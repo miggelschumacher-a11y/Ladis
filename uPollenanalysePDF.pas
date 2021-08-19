@@ -1,0 +1,72 @@
+﻿unit uPollenanalysePDF;
+
+interface
+
+uses
+  SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs, uPDF, uPoaPara,
+  Typen;
+
+type
+  TPollenanalysePDF = class(TPDFdm)
+  private
+    fPoaID: Integer;
+  protected
+    procedure Init; override;
+  public
+    class procedure StaticExecute(aPOA_ID: integer; aSprachen: TStringlist; aCanvasHandle: Cardinal; aNewPageFn: TPdfNewPageFn; aZielTyp: TZielTyp; aStartMitNeuerSeite: Boolean); static;
+    procedure NotOkHandler; override;
+    procedure SpracheNotOk; override;
+    function GetPdfData(aSprache: TSprache; aZielTyp: TZielTyp): Boolean; override;
+    property PoaID: Integer read fPoaID write fPoaID;
+  end;
+
+
+implementation
+
+
+uses uPollenanalyse;
+
+{
+************************************************************************************************************************************************************************************************************************************************ TPollenanalysePDF *************************************************************************************************************************************************************************************************************************************************
+}
+function TPollenanalysePDF.GetPdfData(aSprache: TSprache; aZielTyp: TZielTyp): Boolean;
+var
+  mSprachen : array of TSprache;
+begin
+  SetLength(mSprachen,1);
+  mSprachen[Length(mSprachen)-1] := aSprache;
+  // PDF-Daten der Pollenanalyse aus DB laden.
+  result := TPollenanalyseData.GetPoaData(PoaID,fPDFdata, mSprachen, aZielTyp);
+end;
+
+procedure TPollenanalysePDF.Init;
+begin
+  fInfoText := 'Pollenanalyse zufügen.';
+end;
+
+procedure TPollenanalysePDF.NotOkHandler;
+begin
+  raise Exception.CreateFmt('Keine PDF-Daten für Pollenanalyse (%d) gefunden!',[PoaID]);
+end;
+
+procedure TPollenanalysePDF.SpracheNotOk;
+begin
+  raise Exception.Create('Keine Sprache für Pollenanalyse gesetzt!');
+end;
+
+class procedure TPollenanalysePDF.StaticExecute(aPOA_ID: integer; aSprachen: TStringlist; aCanvasHandle: Cardinal; aNewPageFn: TPdfNewPageFn; aZielTyp: TZielTyp; aStartMitNeuerSeite: Boolean);
+var
+  mPDFdm : TPollenanalysePDF;
+begin
+  mPDFdm := TPollenanalysePDF.CreatePDF_01(nil, aNewPageFn, aZielTyp, aStartMitNeuerSeite, false);
+  try
+    mPDFdm.PoaID := aPOA_ID;
+    mPDFdm.AppendPDF(aSprachen,aCanvasHandle,aNewPageFn,aZielTyp);
+  finally
+    mPDFdm.Free;
+  end;
+end;
+
+
+
+end.

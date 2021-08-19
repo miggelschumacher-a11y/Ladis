@@ -1,0 +1,692 @@
+
+unit dPerformanceInfo;
+
+interface
+
+uses
+  System.SysUtils, System.Classes, Typen, Data.DB, Data.Win.ADODB, uPerformanceInfo;
+
+type
+  TPerformanceInfoStatus = ( pfiNeu, pfiFertig );
+const
+  cPerformanceInfoStatus : array[TPerformanceInfoStatus] of string[12] = ('neu','fertig');
+type
+  TPerformanceInfoData = class(TDataModule)
+    DB: TADOConnection;
+    qrArbeit: TADOQuery;
+    qrInfoSatz: TADOQuery;
+    qrPI: TADOQuery;
+    procedure DataModuleDestroy(Sender: TObject);
+  private
+    fqLoescheAllePruefsaetze: TADOQuery;
+    fqDelete: TADOQuery;
+    fqHistorie: TADOQuery;
+    class function StaticPruefeKunde(aProbe: ProbenType; aLfdNr: integer): Boolean; static;
+  public
+    constructor Create(const aConnectionString : string); reintroduce;
+    procedure AlleLoeschen(aPI: Integer);
+    procedure DruckZeitpunktPBS(aPI : longint; aAnalyseNr, aULfdNr : integer);
+    procedure ErstelleZeitpunktPB(aPI : longint; aAnalyseNr, aULfdNr : integer);
+    procedure ErstelleZeitpunktFertigFuerVersand(aPI: longint; aAnalyseNr, aULfdNr: integer; aZeitpunkt: TDatetime);
+    procedure ErstelleZeitpunktVersand(aPI: longint; aAnalyseNr, aULfdNr: integer; aZeitpunkt: TDatetime);
+    function LadeInfoSatz(aPI : longint; aAnalyseNr, aULfdNr : integer; aAutoCloseQuery : TAutoCloseQuery = acqAutoCloseQuery): Boolean;
+    procedure NeuerAnalysenEintrag(aPI : longint; aAnalyseNr, aULfdNr : integer); overload;
+    procedure ProbeAbschliessen(aPI : longint; aAnalyseNr, aULfdNr : integer);
+    procedure PruefeProbe(aProbe: ProbenType);
+    procedure PruefeProbeInDB(aProbe: ProbenType); overload;
+    procedure SetBelegInfo(aAnzPI, aANzPB, aAnzAnalysen : integer);
+    procedure SetStatus(aPI : longint; aAnalyseNr, aULfdNr : integer; aStatus : TPerformanceInfoStatus);
+    class function StaticAlleLoeschen(const aConnectionString: string; aPI: Integer): Boolean; static;
+    class procedure StaticDruckZeitpunktPBS(const aConnectionString: string; aPI: longint; aAnalyseNr, aULfdNr: integer); static;
+    class procedure StaticErstelleZeitpunktPB(const aConnectionString: string; aPI: longint; aAnalyseNr, aULfdNr: integer); static;
+    class procedure StaticErstelleZeitpunktFertigfuerVersand(const aConnectionString: string; aPI: longint; aAnalyseNr, aULfdNr: integer; aZeitpunkt: TDatetime); static;
+    class procedure StaticErstelleZeitpunktVersand(const aConnectionString: string; aPI: longint; aAnalyseNr, aULfdNr: integer; aZeitpunkt: TDatetime); static;
+    class procedure StaticProbeAbschliessen(const aConnectionString: string; aPI: longint; aAnalyseNr, aULfdNr: integer); static;
+    class procedure StaticPruefeProbe(const aConnectionString: string; aProbe: ProbenType);
+    class procedure StaticSetBelegInfo(const aConnectionString: string; aAnzPI, aANzPB, aAnzAnalysen: integer); static;
+    class procedure StaticSetStatus(const aConnectionString: string; aPI: longint; aAnalyseNr, aULfdNr: integer; aStatus: TPerformanceInfoStatus); static;
+    function Loesche(aID: Integer): Boolean;
+    function LoescheMitHistorie(aID: Integer; aPerformanceInfo: TPerformanceInfo; const aAnwender, aStatus: string): Integer;
+    function InsertLoeschHistorie(aPerformanceInfo: TPerformanceInfo; const aAnwender, aStatus: string): Integer;
+  end;
+
+implementation
+
+uses
+  Funktion, Calls, Sonstig, TypInfo, uStringlistEx, uProbe, Variants, uProbeConst, JclStrings;
+
+  {$R *.dfm}
+
+{
+*********************************************************************************************************************************************************************************************************************************************** TPerformanceInfoData ***********************************************************************************************************************************************************************************************************************************************
+}
+constructor TPerformanceInfoData.Create(const aConnectionString : string);
+begin
+  inherited Create(nil);
+  DB.ConnectionString := aConnectionString;
+
+  fqLoescheAllePruefsaetze := TADOQuery.Create(nil);
+  fqLoescheAllePruefsaetze.Connection := DB;
+  fqLoescheAllePruefsaetze.SQL.Add('update PerformanceInfo_V set Geloescht = 1 where PI = :PI');
+  fqLoescheAllePruefsaetze.Parameters.ParamByName('PI').Direction := TParameterDirection.pdInput;
+  fqLoescheAllePruefsaetze.Parameters.ParamByName('PI').DataType := ftInteger;
+  fqLoescheAllePruefsaetze.Prepared := true;
+
+  fqDelete := TADOQuery.Create(nil);
+  fqDelete.Connection := DB;
+  fqDelete.SQL.Add('delete PerformanceInfo_V where ID = :ID');
+  fqDelete.Parameters.ParamByName('ID').Direction := TParameterDirection.pdInput;
+  fqDelete.Parameters.ParamByName('ID').DataType := ftInteger;
+  fqDelete.Prepared := true;
+
+  fqHistorie := TADOQuery.Create(nil);
+  fqHistorie.Connection := DB;
+  fqHistorie.SQL.Add('insert into Deleted_PerformanceInfo_V(');
+  fqHistorie.SQL.Add(' Datum');
+  fqHistorie.SQL.Add(',PI');
+  fqHistorie.SQL.Add(',AnalyseNr');
+  fqHistorie.SQL.Add(',ULfdnr');
+  fqHistorie.SQL.Add(',Status');
+  fqHistorie.SQL.Add(',AbschlussDatum');
+  fqHistorie.SQL.Add(',AbschlussZeitpunkt');
+  fqHistorie.SQL.Add(',ErstellZeitpunktPB');
+  fqHistorie.SQL.Add(',DruckZeitpunktPBS');
+  fqHistorie.SQL.Add(',Bezeichnung');
+  fqHistorie.SQL.Add(',Geloescht');
+  fqHistorie.SQL.Add(',Menge');
+  fqHistorie.SQL.Add(',Einzelpreis');
+  fqHistorie.SQL.Add(',RabattPreis');
+  fqHistorie.SQL.Add(',GesamtNetto');
+  fqHistorie.SQL.Add(',GesamtBrutto');
+  fqHistorie.SQL.Add(',RabattProzentNeu');
+  fqHistorie.SQL.Add(',MwstPrz');
+  fqHistorie.SQL.Add(',PaketNr');
+  fqHistorie.SQL.Add(',PaketSubNr');
+  fqHistorie.SQL.Add(',LoeschWer');
+  fqHistorie.SQL.Add(',VersandZeitpunkt');
+  fqHistorie.SQL.Add(')values(');
+  fqHistorie.SQL.Add(' :Datum');
+  fqHistorie.SQL.Add(',:PI');
+  fqHistorie.SQL.Add(',:AnalyseNr');
+  fqHistorie.SQL.Add(',:ULfdnr');
+  fqHistorie.SQL.Add(',:Status');
+  fqHistorie.SQL.Add(',:AbschlussDatum');
+  fqHistorie.SQL.Add(',:AbschlussZeitpunkt');
+  fqHistorie.SQL.Add(',:ErstellZeitpunktPB');
+  fqHistorie.SQL.Add(',:DruckZeitpunktPBS');
+  fqHistorie.SQL.Add(',:Bezeichnung');
+  fqHistorie.SQL.Add(',:Geloescht');
+  fqHistorie.SQL.Add(',:Menge');
+  fqHistorie.SQL.Add(',:Einzelpreis');
+  fqHistorie.SQL.Add(',:RabattPreis');
+  fqHistorie.SQL.Add(',:GesamtNetto');
+  fqHistorie.SQL.Add(',:GesamtBrutto');
+  fqHistorie.SQL.Add(',:RabattProzentNeu');
+  fqHistorie.SQL.Add(',:MwstPrz');
+  fqHistorie.SQL.Add(',:PaketNr');
+  fqHistorie.SQL.Add(',:PaketSubNr');
+  fqHistorie.SQL.Add(',:LoeschWer');
+  fqHistorie.SQL.Add(',:VersandZeitpunkt');
+  fqHistorie.SQL.Add(') set :ID = scope_identity()');
+//  fqHistorie.SQL.SaveToFile('Sql.txt');
+  fqHistorie.Parameters.ParamByName('Datum').DataType := ftDateTime;
+  fqHistorie.Parameters.ParamByName('Datum').Direction := pdInput;
+  fqHistorie.Parameters.ParamByName('PI').DataType := ftInteger;
+  fqHistorie.Parameters.ParamByName('PI').Direction := pdInput;
+  fqHistorie.Parameters.ParamByName('ULfdNr').DataType := ftInteger;
+  fqHistorie.Parameters.ParamByName('ULfdNr').Direction := pdInput;
+  fqHistorie.Parameters.ParamByName('AnalyseNr').DataType := ftInteger;
+  fqHistorie.Parameters.ParamByName('AnalyseNr').Direction := pdInput;
+  fqHistorie.Parameters.ParamByName('Menge').DataType := ftFloat;
+  fqHistorie.Parameters.ParamByName('Menge').Direction := pdInput;
+  fqHistorie.Parameters.ParamByName('Einzelpreis').DataType := ftFloat;
+  fqHistorie.Parameters.ParamByName('Einzelpreis').Direction := pdInput;
+  fqHistorie.Parameters.ParamByName('RabattPreis').DataType := ftFloat;
+  fqHistorie.Parameters.ParamByName('RabattPreis').Direction := pdInput;
+  fqHistorie.Parameters.ParamByName('GesamtNetto').DataType := ftFloat;
+  fqHistorie.Parameters.ParamByName('GesamtNetto').Direction := pdInput;
+  fqHistorie.Parameters.ParamByName('GesamtBrutto').DataType := ftFloat;
+  fqHistorie.Parameters.ParamByName('GesamtBrutto').Direction := pdInput;
+  fqHistorie.Parameters.ParamByName('MwstPrz').DataType := ftFloat;
+  fqHistorie.Parameters.ParamByName('MwstPrz').Direction := pdInput;
+  fqHistorie.Parameters.ParamByName('RabattProzentNeu').DataType:= ftFloat;
+  fqHistorie.Parameters.ParamByName('RabattProzentNeu').Direction:= pdInput;
+  fqHistorie.Parameters.ParamByName('PaketNr').DataType := ftInteger;
+  fqHistorie.Parameters.ParamByName('PaketNr').Direction := pdInput;
+  fqHistorie.Parameters.ParamByName('PaketSubNr').DataType := ftInteger;
+  fqHistorie.Parameters.ParamByName('PaketSubNr').Direction := pdInput;
+  fqHistorie.Parameters.ParamByName('Status').DataType := ftString;
+  fqHistorie.Parameters.ParamByName('Status').Direction := pdInput;
+  fqHistorie.Parameters.ParamByName('Bezeichnung').DataType := ftString;
+  fqHistorie.Parameters.ParamByName('Bezeichnung').Direction := pdInput;
+  fqHistorie.Parameters.ParamByName('LoeschWer').DataType := ftString;
+  fqHistorie.Parameters.ParamByName('LoeschWer').Direction := pdInput;
+  fqHistorie.Parameters.ParamByName('VersandZeitpunkt').DataType := ftDateTime;
+  fqHistorie.Parameters.ParamByName('VersandZeitpunkt').Direction := pdInput;
+  fqHistorie.Parameters.ParamByName('AbschlussDatum').DataType := ftDateTime;
+  fqHistorie.Parameters.ParamByName('AbschlussDatum').Direction := pdInput;
+  fqHistorie.Parameters.ParamByName('AbschlussZeitpunkt').DataType := ftDateTime;
+  fqHistorie.Parameters.ParamByName('AbschlussZeitpunkt').Direction := pdInput;
+  fqHistorie.Parameters.ParamByName('ErstellZeitpunktPB').DataType := ftDateTime;
+  fqHistorie.Parameters.ParamByName('ErstellZeitpunktPB').Direction := pdInput;
+  fqHistorie.Parameters.ParamByName('DruckZeitpunktPBS').DataType := ftDateTime;
+  fqHistorie.Parameters.ParamByName('DruckZeitpunktPBS').Direction := pdInput;
+  fqHistorie.Parameters.ParamByName('Geloescht').DataType := ftInteger;
+  fqHistorie.Parameters.ParamByName('Geloescht').Direction := pdInput;
+  fqHistorie.Parameters.ParamByName('ID').DataType := ftInteger;
+  fqHistorie.Parameters.ParamByName('ID').Direction := pdReturnValue;
+  fqHistorie.Prepared := true;
+end;
+
+procedure TPerformanceInfoData.AlleLoeschen(aPI: Integer);
+begin
+  fqLoescheAllePruefsaetze.Parameters.ParamByName('PI').Value := aPI;
+  fqLoescheAllePruefsaetze.ExecSQL;
+end;
+
+procedure TPerformanceInfoData.DataModuleDestroy(Sender: TObject);
+begin
+  fqLoescheAllePruefsaetze.Free;
+  fqDelete.Free;
+  fqHistorie.Free;
+end;
+
+procedure TPerformanceInfoData.DruckZeitpunktPBS(aPI : longint; aAnalyseNr, aULfdNr : integer);
+begin
+  // Ist der Infosatz vorhanden?
+  if not LadeInfoSatz(aPI,aAnalyseNr,aULfdNr, TAutoCloseQuery.acqDoNotAutoCloseQuery)
+  // oder ist der PBS schon gedruckt?
+  or not qrInfoSatz.FieldByName('DruckZeitpunktPBS').IsNull then
+  begin
+    // Es gibt es den Infosatz nicht oder der PBS ist schon gedruckt.
+    exit;
+  end;
+
+  qrArbeit.Close;
+  qrArbeit.Sql.Clear;
+  qrArbeit.Parameters.Clear;
+  qrArbeit.Sql.Add('update PerformanceInfo_V set ');
+  qrArbeit.Sql.Add('  DruckZeitpunktPBS = getdate()');
+  qrArbeit.Sql.Add('where PI = :PI');
+  qrArbeit.Sql.Add('and AnalyseNr = :AnalyseNr');
+  qrArbeit.Sql.Add('and ULfdNr = :ULfdNr');
+  qrArbeit.Parameters.ParamByName('PI').Value := aPI;
+  qrArbeit.Parameters.ParamByName('AnalyseNr').Value := aAnalyseNr;
+  qrArbeit.Parameters.ParamByName('ULfdNr').Value := aULfdNr;
+  qrArbeit.ExecSQL;
+end;
+
+procedure TPerformanceInfoData.ErstelleZeitpunktFertigFuerVersand(aPI: longint; aAnalyseNr, aULfdNr: integer; aZeitpunkt: TDatetime);
+begin
+  // Ist der Infosatz vorhanden?
+  if not LadeInfoSatz(aPI,aAnalyseNr,aULfdNr, TAutoCloseQuery.acqDoNotAutoCloseQuery) then
+  begin
+    // Es gibt den Infosatz nicht oder das Erstellen des Prüfberichtes ist schon geloggt.
+    exit;
+  end;
+
+  qrArbeit.Close;
+  qrArbeit.Sql.Clear;
+  qrArbeit.Parameters.Clear;
+  qrArbeit.Sql.Add('update PerformanceInfo_V set ');
+  qrArbeit.Sql.Add('   FertigFuerVersandZeitpunkt = :Zeitpunkt');
+  qrArbeit.Sql.Add('where PI = :PI');
+  qrArbeit.Sql.Add('and AnalyseNr = :AnalyseNr');
+  qrArbeit.Sql.Add('and ULfdNr = :ULfdNr');
+  qrArbeit.Parameters.ParamByName('PI').Value := aPI;
+  qrArbeit.Parameters.ParamByName('AnalyseNr').Value := aAnalyseNr;
+  qrArbeit.Parameters.ParamByName('ULfdNr').Value := aULfdNr;
+  qrArbeit.Parameters.ParamByName('Zeitpunkt').Value := aZeitpunkt;
+  qrArbeit.ExecSQL;
+end;
+
+procedure TPerformanceInfoData.ErstelleZeitpunktPB(aPI : longint; aAnalyseNr, aULfdNr : integer);
+begin
+  // Ist der Infosatz vorhanden?
+  if not LadeInfoSatz(aPI,aAnalyseNr,aULfdNr, TAutoCloseQuery.acqDoNotAutoCloseQuery)
+  // oder ist das Erstellen des Prüfberichtes schon geloggt
+  or not qrInfoSatz.FieldByName('ErstellZeitpunktPB').IsNull then
+  begin
+    // Es gibt den Infosatz nicht oder das Erstellen des Prüfberichtes ist schon geloggt.
+    exit;
+  end;
+
+  qrArbeit.Close;
+  qrArbeit.Sql.Clear;
+  qrArbeit.Parameters.Clear;
+  qrArbeit.Sql.Add('update PerformanceInfo_V set ');
+  qrArbeit.Sql.Add('  ErstellZeitpunktPB = getdate()');
+  qrArbeit.Sql.Add('where PI = :PI');
+  qrArbeit.Sql.Add('and AnalyseNr = :AnalyseNr');
+  qrArbeit.Sql.Add('and ULfdNr = :ULfdNr');
+  qrArbeit.Parameters.ParamByName('PI').Value := aPI;
+  qrArbeit.Parameters.ParamByName('AnalyseNr').Value := aAnalyseNr;
+  qrArbeit.Parameters.ParamByName('ULfdNr').Value := aULfdNr;
+  qrArbeit.ExecSQL;
+end;
+
+procedure TPerformanceInfoData.ErstelleZeitpunktVersand(aPI: longint; aAnalyseNr, aULfdNr: integer; aZeitpunkt: TDatetime);
+begin
+  // Ist der Infosatz vorhanden?
+  if not LadeInfoSatz(aPI,aAnalyseNr,aULfdNr, TAutoCloseQuery.acqDoNotAutoCloseQuery) then
+  begin
+    // Es gibt den Infosatz nicht oder das Erstellen des Prüfberichtes ist schon geloggt.
+    exit;
+  end;
+
+  qrArbeit.Close;
+  qrArbeit.Sql.Clear;
+  qrArbeit.Parameters.Clear;
+  qrArbeit.Sql.Add('update PerformanceInfo_V set ');
+  qrArbeit.Sql.Add('   VersandZeitpunkt = :Zeitpunkt');
+  qrArbeit.Sql.Add('  ,VersandZeitpunktWer = :Anwender');
+  qrArbeit.Sql.Add('where PI = :PI');
+  qrArbeit.Sql.Add('and AnalyseNr = :AnalyseNr');
+  qrArbeit.Sql.Add('and ULfdNr = :ULfdNr');
+  qrArbeit.Parameters.ParamByName('PI').Value := aPI;
+  qrArbeit.Parameters.ParamByName('AnalyseNr').Value := aAnalyseNr;
+  qrArbeit.Parameters.ParamByName('ULfdNr').Value := aULfdNr;
+  qrArbeit.Parameters.ParamByName('Zeitpunkt').Value := aZeitpunkt;
+  qrArbeit.Parameters.ParamByName('Anwender').Value := JclStrings.StrLeft(Calls.ZugriffKomplettName,50);
+  qrArbeit.ExecSQL;
+end;
+
+function TPerformanceInfoData.InsertLoeschHistorie(aPerformanceInfo: TPerformanceInfo; const aAnwender, aStatus: string): Integer;
+begin
+  fqHistorie.Parameters.ParamByName('PI').Value := aPerformanceInfo.PI;
+  fqHistorie.Parameters.ParamByName('ULfdNr').Value := aPerformanceInfo.ULfdnr;
+  fqHistorie.Parameters.ParamByName('AnalyseNr').Value := aPerformanceInfo.AnalyseNr;
+  fqHistorie.Parameters.ParamByName('Menge').Value := aPerformanceInfo.Menge;
+  fqHistorie.Parameters.ParamByName('Einzelpreis').Value := aPerformanceInfo.Einzelpreis;
+  fqHistorie.Parameters.ParamByName('RabattPreis').Value := aPerformanceInfo.RabattPreis;
+  fqHistorie.Parameters.ParamByName('GesamtNetto').Value := aPerformanceInfo.GesamtNetto;
+  fqHistorie.Parameters.ParamByName('GesamtBrutto').Value := aPerformanceInfo.GesamtBrutto;
+  fqHistorie.Parameters.ParamByName('MwstPrz').Value := 0;//aPerformanceInfo.0;;
+  fqHistorie.Parameters.ParamByName('RabattProzentNeu').Value:= aPerformanceInfo.RabattPrz;
+  fqHistorie.Parameters.ParamByName('PaketNr').Value := aPerformanceInfo.PaketNr;
+  fqHistorie.Parameters.ParamByName('PaketSubNr').Value := aPerformanceInfo.PaketSubNr;
+  fqHistorie.Parameters.ParamByName('Status').Value := aStatus;
+  fqHistorie.Parameters.ParamByName('Bezeichnung').Value := aPerformanceInfo.Bezeichnung;
+  fqHistorie.Parameters.ParamByName('LoeschWer').Value := aAnwender;
+  fqHistorie.ExecSQL;
+  result := (fqHistorie.Parameters.ParamByName('ID').Value);
+end;
+
+function TPerformanceInfoData.LadeInfoSatz(aPI : longint; aAnalyseNr, aULfdNr : integer; aAutoCloseQuery : TAutoCloseQuery = acqAutoCloseQuery): Boolean;
+begin
+  qrInfoSatz.Parameters.ParamByName('PI').Value := aPI;
+  qrInfoSatz.Parameters.ParamByName('AnalyseNr').Value := aAnalyseNr;
+  qrInfoSatz.Parameters.ParamByName('ULfdNr').Value := aULfdNr;
+  qrInfoSatz.Open;
+  result := not qrInfoSatz.IsEmpty;
+
+  if aAutoCloseQuery = TAutoCloseQuery.acqAutoCloseQuery  then
+    qrInfoSatz.Close;
+end;
+
+function TPerformanceInfoData.Loesche(aID: Integer): Boolean;
+begin
+  fqDelete.Parameters.ParamByName('ID').Value := aID;
+  fqDelete.ExecSQL;
+  result := (fqDelete.RowsAffected > 0);
+end;
+
+function TPerformanceInfoData.LoescheMitHistorie(aID: Integer; aPerformanceInfo: TPerformanceInfo; const aAnwender, aStatus: string): Integer;
+begin
+  if Loesche(aID) then
+    InsertLoeschHistorie(aPerformanceInfo, aAnwender, aStatus);
+end;
+
+procedure TPerformanceInfoData.NeuerAnalysenEintrag(aPI : longint; aAnalyseNr, aULfdNr : integer);
+var
+  mQuery : TAdoQuery;
+begin
+  mQuery := TAdoQuery.Create(nil);
+  try
+    mQuery.Connection := DB;
+    mQuery.SQL.Add('INSERT INTO PerformanceInfo_V');
+    mQuery.Sql.Add('( ');
+    mQuery.Sql.Add(' PI');
+    mQuery.Sql.Add(',AnalyseNr');
+    mQuery.Sql.Add(',ULfdNr');
+    mQuery.Sql.Add(',Status');
+    mQuery.Sql.Add(' )');
+    mQuery.Sql.Add('VALUES');
+    mQuery.Sql.Add('( ');
+    mQuery.Sql.Add(' :PI');
+    mQuery.Sql.Add(',:AnalyseNr');
+    mQuery.Sql.Add(',:ULfdNr');
+    mQuery.Sql.Add(',:Status');
+    mQuery.Sql.Add(' )');
+    mQuery.Parameters.ParamByName('PI').Value := aPI;
+    mQuery.Parameters.ParamByName('AnalyseNr').Value := aAnalyseNr;
+    mQuery.Parameters.ParamByName('ULfdNr').Value := aUlfdNr;
+    mQuery.Parameters.ParamByName('Status').Value := cPerformanceInfoStatus[TPerformanceInfoStatus.pfiNeu];
+    mQuery.ExecSQL;
+  finally
+    mQuery.Free;
+  end;
+end;
+
+procedure TPerformanceInfoData.ProbeAbschliessen(aPI : longint; aAnalyseNr, aULfdNr : integer);
+begin
+  qrArbeit.Close;
+  qrArbeit.Sql.Clear;
+  qrArbeit.Parameters.Clear;
+  qrArbeit.Sql.Add('update PerformanceInfo_V set ');
+  qrArbeit.Sql.Add('Status = :NeuStatus');
+  qrArbeit.Sql.Add(',AbschlussDatum = getdate()');
+  qrArbeit.Sql.Add(',AbschlussZeitpunkt = getdate()');
+  qrArbeit.Sql.Add(',AbschlussZeitpunktWer = :Anwender');
+  qrArbeit.Sql.Add('where PI = :PI');
+  qrArbeit.Sql.Add('and AnalyseNr = :AnalyseNr');
+  qrArbeit.Sql.Add('and ULfdNr = :ULfdNr');
+//  qrArbeit.Sql.Add('and Status = :PruefStatus');
+  qrArbeit.Parameters.ParamByName('NeuStatus').Value := cPerformanceInfoStatus[TPerformanceInfoStatus.pfiFertig];
+  qrArbeit.Parameters.ParamByName('PI').Value := aPI;
+  qrArbeit.Parameters.ParamByName('AnalyseNr').Value := aAnalyseNr;
+  qrArbeit.Parameters.ParamByName('ULfdNr').Value := aULfdNr;
+//  qrArbeit.Parameters.ParamByName('PruefStatus').Value := cPerformanceInfoStatus[TPerformanceInfoStatus.pfiNeu];
+  qrArbeit.Parameters.ParamByName('Anwender').Value := JclStrings.StrLeft(Calls.ZugriffKomplettName,50);
+  qrArbeit.ExecSQL;
+end;
+
+procedure TPerformanceInfoData.PruefeProbe(aProbe: ProbenType);
+var
+  I : Integer;
+  mPerformanceInfo : TPerformanceInfo;
+  mqPerf : TAdoQuery;
+begin
+  mqPerf := TAdoQuery.Create(nil);
+  try
+    mqPerf.Connection := DB;
+    DB.BeginTrans;
+    try
+      mqPerf.SQL.Add('select');
+      mqPerf.SQL.Add(' ID');
+      mqPerf.SQL.Add(',PI');
+      mqPerf.SQL.Add(',ULfdNr');
+      mqPerf.SQL.Add(',AnalyseNr');
+      mqPerf.SQL.Add(',Menge');
+      mqPerf.SQL.Add(',Einzelpreis');
+      mqPerf.SQL.Add(',RabattPreis');
+      mqPerf.SQL.Add(',GesamtNetto');
+      mqPerf.SQL.Add(',GesamtBrutto');
+      mqPerf.SQL.Add(',MwstPrz');
+      mqPerf.SQL.Add(',RabattProzentNeu');
+      mqPerf.SQL.Add(',Bezeichnung');
+      mqPerf.SQL.Add(',PaketNr');
+      mqPerf.SQL.Add(',PaketSubNr');
+      mqPerf.SQL.Add(',Status');
+      mqPerf.SQL.Add('from PerformanceInfo_V WITH (ROWLOCK, HOLDLOCK )'); // Selected Rows will be locked.
+      mqPerf.SQL.Add('where 1=1');
+      mqPerf.SQL.Add('and PI = :PI');
+      mqPerf.SQL.Add('and Geloescht = :Geloescht');
+      mqPerf.Parameters.ParamByName('PI').Value := ValI(GetPiKey(aProbe.PIDat,aProbe.PILfd));
+      mqPerf.Parameters.ParamByName('Geloescht').Value := Integer(TProbeConst.TStatus.Existiert);
+      mqPerf.Prepared := true;
+      mqPerf.Open;
+
+      if not mqPerf.IsEmpty then
+      begin
+        // Prüfen, ob die Analysen aus der DB in aProbe sind.
+        while not mqPerf.eof do
+        begin
+          for I := 1 to Length(aProbe.PruefAuftrag) do
+          begin
+            // Ist i ungleich ULfdNr?
+            if (i <> mqPerf.FieldByName('ULfdNr').AsInteger)then
+              continue;
+
+            // Sind Analysen-Nr ungleich?
+            if (aProbe.PruefAuftrag[i].Art <> mqPerf.FieldByName('AnalyseNr').AsInteger) then
+            // MS 09.08.2018
+            // Wenn die folgende Bedingung gegeben ist, wird jedesaml beim Aufruf der Routine
+            // ein neuer Datensatz in der Tabelle "Deleted_PerformanceInfo" angelegt.
+            // Wird so auch nicht mehr gebraucht, da der Kunde jetzt sowohl in der Tabelle "PerformanceInfo"
+            // als auch in "Delete_PerformanceInfo" vorhanden ist.
+//                // ODER
+//                // ist der Kunde nicht (mehr) ok?
+//                or(not (TPerformanceInfoData.StaticPruefeKunde(aProbe,i)))) then
+            begin
+              mPerformanceInfo := TPerformanceInfo.Create;
+              try
+                mPerformanceInfo.PI := mqPerf.FieldByName('PI').AsInteger;
+                mPerformanceInfo.AnalyseNr := mqPerf.FieldByName('AnalyseNr').AsInteger;
+                mPerformanceInfo.ULfdnr := mqPerf.FieldByName('ULfdnr').AsInteger;
+                mPerformanceInfo.Bezeichnung := mqPerf.FieldByName('Bezeichnung').AsString;
+                mPerformanceInfo.Einzelpreis := mqPerf.FieldByName('Einzelpreis').AsFloat;
+                mPerformanceInfo.GesamtBrutto := mqPerf.FieldByName('GesamtBrutto').AsFloat;
+                mPerformanceInfo.GesamtNetto := mqPerf.FieldByName('GesamtNetto').AsFloat;
+                mPerformanceInfo.Menge := mqPerf.FieldByName('Menge').AsFloat;
+                mPerformanceInfo.MwstKz := mqPerf.FieldByName('MwstPrz').AsFloat;
+                mPerformanceInfo.PaketNr := mqPerf.FieldByName('PaketNr').AsInteger;
+                mPerformanceInfo.PaketSubNr := mqPerf.FieldByName('PaketSubNr').AsInteger;
+                mPerformanceInfo.RabattPreis := mqPerf.FieldByName('RabattPreis').AsFloat;
+
+                LoescheMitHistorie(mqPerf.FieldByName('ID').AsInteger,
+                                   mPerformanceInfo,
+                                   Calls.ZugriffKomplettName(),
+                                   mqPerf.FieldByName('Status').AsString);
+              finally
+                mPerformanceInfo.Free;
+              end;
+              // Die Ladis-Analysen muessen nicht mehr weiter geprueft werden.
+              // Daher gleich mit dem naechsten DB-Datensatz weitermachen.
+              break;
+            end;//if
+          end;//for
+          mqPerf.Next;
+        end;// while
+
+        // MS 04.08.2020
+        // An dieser Stelle wurde urspruenglich geprueft, ob eventuell neue DB-Eintraege noetig sind.
+        // Das wird aber auch bei der Berechnung der Prognose gemacht.
+        // Da dieses in unterschiedlichen Threads stattfindet, kann es zu / doppelten Einträgen in der DB kommen!
+        // Deshalb wird die Pruefung jetzt nur noch bei der Berechnung der Prognose ausgefuehrt.
+      end;
+    except
+      on E : Exception do
+      begin
+        if DB.InTransaction then
+          DB.RollbackTrans;
+        raise;
+      end;
+    end;
+  finally
+    if DB.InTransaction then
+      DB.CommitTrans;
+    mqPerf.Free;
+  end;
+end;
+
+procedure TPerformanceInfoData.PruefeProbeInDB(aProbe: ProbenType);
+var
+  I: Integer;
+  mPI : Integer;
+begin
+  mPI := ValI(GetPiKey(aProbe.PIDat,aProbe.PILfd));
+
+  qrPI.Close;
+  qrPI.Parameters.ParamByName('PI').Value := mPI;
+  qrPI.Parameters.ParamByName('Geloescht').Value := Integer(false);
+  qrPI.Open;
+
+  for I := 1 to Length(aProbe.PruefAuftrag) do
+  begin
+    if (aProbe.PruefAuftrag[i].Art > 0) then
+    begin
+
+      if (not TPerformanceInfoData.StaticPruefeKunde(aProbe,i))
+      or (qrPI.Active and qrPI.Locate('PI;AnalyseNr;ULfdNr', VarArrayOf([mPI,aProbe.PruefAuftrag[i].Art,i]), [])) then
+        continue;
+
+      NeuerAnalysenEintrag(mPI, aProbe.PruefAuftrag[i].Art, i);
+    end;
+  end;
+
+end;
+
+procedure TPerformanceInfoData.SetBelegInfo(aAnzPI, aANzPB, aAnzAnalysen : integer);
+begin
+  qrArbeit.Close;
+  qrArbeit.Sql.Clear;
+  qrArbeit.Parameters.Clear;
+  qrArbeit.Sql.Add('select * from BelegInfo_V where Datum = cast(getdate() as date)');
+  qrArbeit.Open;
+  if qrArbeit.IsEmpty then
+    qrArbeit.Insert
+  else
+    qrArbeit.Edit;
+
+  qrArbeit['AnzPI'] := aAnzPI;
+  qrArbeit['AnzPB'] := aAnzPB;
+  qrArbeit['AnzAnalysen'] := aAnzAnalysen;
+  qrArbeit.Post;
+  qrArbeit.Close;
+end;
+
+procedure TPerformanceInfoData.SetStatus(aPI : longint; aAnalyseNr, aULfdNr : integer; aStatus : TPerformanceInfoStatus);
+begin
+  qrArbeit.Close;
+  qrArbeit.Sql.Clear;
+  qrArbeit.Parameters.Clear;
+  qrArbeit.Sql.Add('update PerformanceInfo_V set ');
+  qrArbeit.Sql.Add('Status = :Status');
+  qrArbeit.Sql.Add('where PI = :PI');
+  qrArbeit.Sql.Add('and AnalyseNr = :AnalyseNr');
+  qrArbeit.Sql.Add('and ULfdNr = :ULdNr');
+  qrArbeit.Parameters.ParamByName('Status').Value := cPerformanceInfoStatus[aStatus];
+  qrArbeit.Parameters.ParamByName('PI').Value := aPI;
+  qrArbeit.Parameters.ParamByName('AnalyseNr').Value := aAnalyseNr;
+  qrArbeit.Parameters.ParamByName('ULfdNr').Value := aULfdNr;
+  qrArbeit.ExecSQL;
+end;
+
+class function TPerformanceInfoData.StaticAlleLoeschen(const aConnectionString: string; aPI: Integer): Boolean;
+var
+  mPerformanceInfoData : TPerformanceInfoData;
+begin
+  mPerformanceInfoData := TPerformanceInfoData.Create(aConnectionString);
+  try
+    mPerformanceInfoData.AlleLoeschen(aPI);
+  finally
+    mPerformanceInfoData.Free;
+  end;
+end;
+
+class procedure TPerformanceInfoData.StaticDruckZeitpunktPBS(const aConnectionString: string; aPI: longint; aAnalyseNr, aULfdNr: integer);
+var
+  mPerformanceInfoData : TPerformanceInfoData;
+begin
+  mPerformanceInfoData := TPerformanceInfoData.Create(aConnectionString);
+  try
+    mPerformanceInfoData.DruckZeitpunktPBS(aPI, aAnalyseNr, aULfdNr);
+  finally
+    mPerformanceInfoData.Free;
+  end;
+end;
+
+class procedure TPerformanceInfoData.StaticErstelleZeitpunktFertigfuerVersand(const aConnectionString: string; aPI: longint; aAnalyseNr, aULfdNr: integer; aZeitpunkt: TDatetime);
+var
+  mPerformanceInfoData : TPerformanceInfoData;
+begin
+  mPerformanceInfoData := TPerformanceInfoData.Create(aConnectionString);
+  try
+    mPerformanceInfoData.ErstelleZeitpunktFertigFuerVersand(aPI, aAnalyseNr, aULfdNr, aZeitpunkt);
+  finally
+    mPerformanceInfoData.Free;
+  end;
+end;
+
+class procedure TPerformanceInfoData.StaticErstelleZeitpunktPB(const aConnectionString: string; aPI: longint; aAnalyseNr, aULfdNr: integer);
+var
+  mPerformanceInfoData : TPerformanceInfoData;
+begin
+  mPerformanceInfoData := TPerformanceInfoData.Create(aConnectionString);
+  try
+    mPerformanceInfoData.ErstelleZeitpunktPB(aPI, aAnalyseNr, aULfdNr);
+  finally
+    mPerformanceInfoData.Free;
+  end;
+end;
+
+class procedure TPerformanceInfoData.StaticErstelleZeitpunktVersand(const aConnectionString: string; aPI: longint; aAnalyseNr, aULfdNr: integer; aZeitpunkt: TDatetime);
+var
+  mPerformanceInfoData : TPerformanceInfoData;
+begin
+  mPerformanceInfoData := TPerformanceInfoData.Create(aConnectionString);
+  try
+    mPerformanceInfoData.ErstelleZeitpunktVersand(aPI, aAnalyseNr, aULfdNr, aZeitpunkt);
+  finally
+    mPerformanceInfoData.Free;
+  end;
+end;
+
+class procedure TPerformanceInfoData.StaticProbeAbschliessen(const aConnectionString: string; aPI: longint; aAnalyseNr, aULfdNr: integer);
+var
+  mPerformanceInfoData : TPerformanceInfoData;
+begin
+  mPerformanceInfoData := TPerformanceInfoData.Create(aConnectionString);
+  try
+    mPerformanceInfoData.ProbeAbschliessen(aPI, aAnalyseNr, aULfdNr);
+  finally
+    mPerformanceInfoData.Free;
+  end;
+end;
+
+class function TPerformanceInfoData.StaticPruefeKunde(aProbe: ProbenType; aLfdNr: integer): Boolean;
+const cMinKunde = 11;
+begin
+  result := true;
+
+  if(aProbe.PruefAuftrag[aLfdNr].FuerKunde = 0)and(aProbe.KundenNummer0 > 0)and(aProbe.KundenNummer0 < cMinKunde) then
+    result := false
+  else if(aProbe.PruefAuftrag[aLfdNr].FuerKunde = 1)and(aProbe.KundenNummer1 > 0)and(aProbe.KundenNummer1 < cMinKunde) then
+    result := false
+  else if(aProbe.PruefAuftrag[aLfdNr].FuerKunde = 2)and(aProbe.KundenNummer2 > 0)and(aProbe.KundenNummer2 < cMinKunde) then
+    result := false;
+end;
+
+class procedure TPerformanceInfoData.StaticPruefeProbe(const aConnectionString: string; aProbe: ProbenType);
+var
+  mPerformanceInfoData : TPerformanceInfoData;
+begin
+  mPerformanceInfoData := TPerformanceInfoData.Create(aConnectionString);
+  try
+    mPerformanceInfoData.PruefeProbe(aProbe);
+  finally
+    mPerformanceInfoData.Free;
+  end;
+end;
+
+class procedure TPerformanceInfoData.StaticSetBelegInfo(const aConnectionString: string; aAnzPI, aANzPB, aAnzAnalysen: integer);
+var
+  mPerformanceInfoData : TPerformanceInfoData;
+begin
+  mPerformanceInfoData := TPerformanceInfoData.Create(aConnectionString);
+  try
+    mPerformanceInfoData.SetBelegInfo(aAnzPI, aAnzPB, aAnzAnalysen);
+  finally
+    mPerformanceInfoData.Free;
+  end;
+end;
+
+class procedure TPerformanceInfoData.StaticSetStatus(const aConnectionString: string; aPI: longint; aAnalyseNr, aULfdNr: integer; aStatus: TPerformanceInfoStatus);
+var
+  mPerformanceInfoData : TPerformanceInfoData;
+begin
+  mPerformanceInfoData := TPerformanceInfoData.Create(aConnectionString);
+  try
+    mPerformanceInfoData.SetStatus(aPI, aAnalyseNr, aULfdNr, aStatus);
+  finally
+    mPerformanceInfoData.Free;
+  end;
+end;
+
+
+
+
+
+end.
+

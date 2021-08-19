@@ -1,0 +1,174 @@
+unit uAuftragPos;
+
+interface
+
+uses
+  SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs, uBasisList,
+  Typen, uLafaktu;
+
+type
+  TAuftragPos = class(TInterfacedObject, IFakturBelegPos)
+  private
+    fFileStream: TFileStream;
+    fDbID: Integer;
+    fLadisAuftragPos: LafaktuAuftragPostenType;
+    fPosIndex: Integer;
+    fStatus: TLafaktuStatus;
+    fUlfd: Integer;
+  protected
+    function CreateFileStream(aJahr, aKopfNummer: Integer): TFileStream;
+  public
+    constructor Create(aJahr, aKopfNummer: Integer);
+    destructor Destroy; override;
+    function LadisLoad(aSatzNr: Integer; aFileStream: TFileStream = nil): Boolean;
+    function GetAnzRecords(aFileStream: TFileStream = nil): Integer;
+    class function StaticGetAnzRecords(aFileStream: TFileStream): Integer; static;
+    procedure LadisSave;
+    procedure ClearLadisDaten;
+    function GetDbID: Integer; stdcall;
+    procedure SetDbID(Value: Integer); stdcall;
+    function GetLadisAuftragPos: LafaktuAuftragPostenType; stdcall;
+    procedure SetLadisAuftragPos(Value: LafaktuAuftragPostenType); stdcall;
+    function GetPosIndex: Integer; stdcall;
+    procedure SetPosIndex(Value: Integer); stdcall;
+    function GetStatus: TLafaktuStatus; stdcall;
+    procedure SetStatus(Value: TLafaktuStatus); stdcall;
+    function GetUlfd: Integer; stdcall;
+    procedure SetUlfd(Value: Integer); stdcall;
+    property DbID: Integer read GetDbID write SetDbID;
+    property LadisAuftragPos: LafaktuAuftragPostenType read GetLadisAuftragPos write SetLadisAuftragPos;
+    property PosIndex: Integer read GetPosIndex write SetPosIndex;
+    property Status: TLafaktuStatus read GetStatus write SetStatus;
+    property Ulfd: Integer read GetUlfd write SetUlfd;
+  end;
+
+  TAuftragPosList = class(TBasisList<TAuftragPos>)
+  end;
+
+
+implementation
+
+uses NetzIO, DateUtils, Sonstig;
+
+{
+*************************************************************************************************************************************************************************************************************************************************** TAuftragPos ****************************************************************************************************************************************************************************************************************************************************
+}
+constructor TAuftragPos.Create(aJahr, aKopfNummer: Integer);
+begin
+  inherited Create;
+  fFileStream := CreateFileStream(aJahr, aKopfNummer);
+end;
+
+destructor TAuftragPos.Destroy;
+begin
+  if Assigned(fFileStream)
+  then FreeAndNil(fFileStream);
+  inherited Destroy;
+end;
+
+procedure TAuftragPos.ClearLadisDaten;
+begin
+  Clear(fLadisAuftragPos,Sizeof(AuftragPostenType));
+end;
+
+function TAuftragPos.CreateFileStream(aJahr, aKopfNummer: Integer): TFileStream;
+begin
+  result := TLafaktu.StaticGetRgPosDatei(aJahr, aKopfNummer);
+end;
+
+function TAuftragPos.GetAnzRecords(aFileStream: TFileStream = nil): Integer;
+begin
+  if not Assigned(aFileStream)
+  then raise Exception.Create('TAuftragPos.GetAnzRecords'+#13#10+'FileStream ist nicht gesetzt!');
+
+  result := aFileStream.Size div Sizeof(AuftragPostenType);
+end;
+
+function TAuftragPos.GetDbID: Integer;
+begin
+  result := fDbID;
+end;
+
+function TAuftragPos.GetLadisAuftragPos: LafaktuAuftragPostenType;
+begin
+  result := fLadisAuftragPos;
+end;
+
+function TAuftragPos.GetPosIndex: Integer;
+begin
+  result := fPosIndex;
+end;
+
+function TAuftragPos.GetStatus: TLafaktuStatus;
+begin
+  result := fStatus;
+end;
+
+function TAuftragPos.GetUlfd: Integer;
+begin
+  result := fULfd;
+end;
+
+function TAuftragPos.LadisLoad(aSatzNr: Integer; aFileStream: TFileStream = nil): Boolean;
+begin
+  result := false;
+
+  if not Assigned(aFileStream)
+  then raise Exception.Create('TAuftragPos.LadisLoad'+#13#10+'FileStream ist nicht gesetzt!');
+
+  if(aSatzNr >= GetAnzRecords(aFileStream))
+  then exit;
+
+  aFileStream.Position := aSatzNr * Sizeof(LafaktuAuftragPostenType);
+  aFileStream.Read(fLadisAuftragPos,Sizeof(LafaktuAuftragPostenType));
+  result := true;
+end;
+
+procedure TAuftragPos.LadisSave;
+begin
+end;
+
+procedure TAuftragPos.SetDbID(Value: Integer);
+begin
+  fDbID := Value;
+end;
+
+procedure TAuftragPos.SetLadisAuftragPos(Value: LafaktuAuftragPostenType);
+begin
+  fLadisAuftragPos := Value;
+end;
+
+procedure TAuftragPos.SetPosIndex(Value: Integer);
+begin
+  fPosIndex := Value;
+end;
+
+procedure TAuftragPos.SetStatus(Value: TLafaktuStatus);
+begin
+  fStatus := Value;
+end;
+
+procedure TAuftragPos.SetUlfd(Value: Integer);
+begin
+  fUlfd := Value;
+end;
+
+class function TAuftragPos.StaticGetAnzRecords(aFileStream: TFileStream): Integer;
+var
+  mAuftragPos: TAuftragPos;
+begin
+  if not Assigned(aFileStream)
+  then raise Exception.Create('TAuftragPos.GetAnzRecords'+#13#10+'FileStream ist nicht gesetzt!');
+
+  mAuftragPos := TAuftragPos.Create(0,0);
+  try
+    result := mAuftragPos.GetAnzRecords(aFileStream);
+  finally
+    mAuftragPos.Free;
+  end;
+end;
+
+
+
+
+end.

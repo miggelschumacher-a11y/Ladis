@@ -1,0 +1,287 @@
+unit uGlimsProbePruefauftrag;
+
+interface
+
+uses
+  SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs,
+  uGlims, uStringlistEx, Data.DB, Data.Win.ADODB, Typen, uProbe, uPruefSatz,
+  uGlimsProbeBasis;
+
+type
+  TGlimsProbePruefauftrag = class(TGlimsProbeBasis, IGLimsImport)
+  private
+    fPruefauftragSQL: TStringlistEx;
+    fqGlimsPruefauftrag: TADOQuery;
+    function OpenImportProbenPruefauftraege: Boolean;
+    procedure LockFailPrc(Sender: TObject; const aInfo: string); override;
+  public
+    constructor Create(const aConnectionString: string; aMsgWin: THandle; aUeberschreiben: Boolean); reintroduce;
+    destructor Destroy; override;
+    procedure Import; overload; stdcall;
+    {{
+    Laedt alle Daten fuer die Proben-Pruefauftraege aus der DB.
+    Sie werden geprueft und wenn alles ok ist, in eine Liste gesammelt,ueber die dann
+    die jeweilige Probe aus Ladis geladen wird.
+    Der Datensatz MUSS in Ladis vorhanden sein!
+    Es werden nur die Proben-Pruefauftraege gefuellt.
+    Dann wird der Datensatz zurueckgeschrieben.
+    Erfolgreich importierte Daten werden zum Schluß aus der DB gelöscht.
+    }
+    procedure Execute; override;
+  end;
+
+
+implementation
+
+uses
+  uAnalyse, uConvertDatum, Calls;
+
+{
+********************************************************************************************************************************************************************************************************************************************* TGlimsProbePruefauftrag **********************************************************************************************************************************************************************************************************************************************
+}
+constructor TGlimsProbePruefauftrag.Create(const aConnectionString: string; aMsgWin: THandle; aUeberschreiben: Boolean);
+begin
+  inherited Create(aConnectionString, aMsgWin, aUeberschreiben);
+  fImportTitel := 'Pruefauftrag';
+  fPruefauftragSQL := TStringlistEx.Create();
+
+  fPruefauftragSQL.Add('SELECT SiteID');
+  fPruefauftragSQL.Add('      ,GLIMS_Schema');
+  fPruefauftragSQL.Add('      ,GLIMS_SampleNumber');
+  fPruefauftragSQL.Add('      ,GLIMS_TestNumber');
+  fPruefauftragSQL.Add('      ,PINr');
+  fPruefauftragSQL.Add('      ,P_ULfd');
+  fPruefauftragSQL.Add('      ,Art');
+  fPruefauftragSQL.Add('      ,PaNr');
+  fPruefauftragSQL.Add('      ,PBDat');
+  fPruefauftragSQL.Add('      ,PBLfd');
+  fPruefauftragSQL.Add('      ,ULfd');
+  fPruefauftragSQL.Add('      ,Status');
+  fPruefauftragSQL.Add('      ,PruefErgebnis');
+  fPruefauftragSQL.Add('      ,Abgesendet');
+  fPruefauftragSQL.Add('      ,FibuAusgegeben_');
+  fPruefauftragSQL.Add('      ,FuerKunde');
+  fPruefauftragSQL.Add('      ,NachuntersuchNr');
+  fPruefauftragSQL.Add('      ,WennDannTabNr');
+  fPruefauftragSQL.Add('      ,TerminDat');
+  fPruefauftragSQL.Add('      ,TerminZeit');
+  fPruefauftragSQL.Add('      ,TempSnr');
+  fPruefauftragSQL.Add('      ,ABSent');
+  fPruefauftragSQL.Add('      ,StatusLabor');
+  fPruefauftragSQL.Add('      ,FuerKundeZ1');
+  fPruefauftragSQL.Add('      ,FuerKundeZ2');
+  fPruefauftragSQL.Add('      ,Genehmigt');
+  fPruefauftragSQL.Add('      ,ZusatzPB4KundNr');
+  fPruefauftragSQL.Add('  FROM TOLaDIS_Probe_Pruefauftrag_V');
+  LadisSaveToFile(fPruefauftragSQL);
+
+  fqGlimsPruefauftrag := TADOQuery.Create(nil);
+  fqGlimsPruefauftrag.Connection := fDB;
+  fqGlimsPruefauftrag.Sql.Assign(fPruefauftragSQL);
+  fqGlimsPruefauftrag.Prepared := true;
+end;
+
+destructor TGlimsProbePruefauftrag.Destroy;
+begin
+  FreeAndNil(fqGlimsPruefauftrag);
+  FreeAndNil(fPruefauftragSQL);
+  inherited Destroy;
+end;
+
+{{
+Laedt alle Daten fuer die Proben-Pruefauftraege aus der DB.
+Sie werden geprueft und wenn alles ok ist, in eine Liste gesammelt,ueber die dann
+die jeweilige Probe aus Ladis geladen wird.
+Der Datensatz MUSS in Ladis vorhanden sein!
+Es werden nur die Proben-Pruefauftraege gefuellt.
+Dann wird der Datensatz zurueckgeschrieben.
+Erfolgreich importierte Daten werden zum Schluß aus der DB gelöscht.
+}
+procedure TGlimsProbePruefauftrag.Execute;
+const
+  cPartialSearch = true;
+var
+  mProbe : TProbe;
+  mLadisProbe : ProbenType;
+  mProbenIdent : TProbenIdent;
+  s : string;
+  mUlfd: Integer;
+  mPiStr: string;
+  mSaveAction : TSaveAction;
+  I: Integer;
+begin
+  mProbe := nil;
+
+  if not OpenImportProbenPruefauftraege then
+    exit;
+
+  try
+    fqGlimsPruefauftrag.First;
+    while (not fqGlimsPruefauftrag.Eof) do
+    begin
+      try
+        if ((fqGlimsPruefauftrag.FieldByName('Ulfd').AsInteger < 1)or(fqGlimsPruefauftrag.FieldByName('Ulfd').AsInteger > 30)) then
+          raise EGLimsImport.Create(MakeInfo(Format('Feld "Ulfd" (%d) ist ungültig!',[fqGlimsPruefauftrag.FieldByName('Ulfd').AsInteger]),
+                                             fqGlimsPruefauftrag.FieldByName('SiteID').AsInteger,
+                                             fqGlimsPruefauftrag.FieldByName('GLIMS_Schema').AsString,
+                                             fqGlimsPruefauftrag.FieldByName('GLIMS_SampleNumber').AsInteger,
+                                             fqGlimsPruefauftrag.FieldByName('GLIMS_TestNumber').AsInteger));
+
+        ManageInfo('Prüfe Probe-Prüfauftrag-Analyse -> Ulfd ' + fqGlimsPruefauftrag.FieldByName('Ulfd').AsString, not cIsFehler);
+
+        if (fqGlimsPruefauftrag.FieldByName('Art').AsInteger <= 0) then
+          raise EGLimsImport.Create(MakeInfo(Format('Feld "Art" (%d) ist ungültig!',[fqGlimsPruefauftrag.FieldByName('Art').AsInteger]),
+                                             fqGlimsPruefauftrag.FieldByName('SiteID').AsInteger,
+                                             fqGlimsPruefauftrag.FieldByName('GLIMS_Schema').AsString,
+                                             fqGlimsPruefauftrag.FieldByName('GLIMS_SampleNumber').AsInteger,
+                                             fqGlimsPruefauftrag.FieldByName('GLIMS_TestNumber').AsInteger));
+
+
+        // Gibt es in Ladis eine Analyse mit der Nummer?
+        if (not TAnalyse.StaticAnalyseExists(fqGlimsPruefauftrag.FieldByName('Art').AsInteger, not cPartialSearch)) then
+          // Es gibt in Ladis keine Analyse mit der Nummer.
+          raise EGLimsImport.Create(MakeInfo(Format('Feld "Art" (%d) nicht gefunden!',[fqGlimsPruefauftrag.FieldByName('Art').AsInteger]),
+                                             fqGlimsPruefauftrag.FieldByName('SiteID').AsInteger,
+                                             fqGlimsPruefauftrag.FieldByName('GLIMS_Schema').AsString,
+                                             fqGlimsPruefauftrag.FieldByName('GLIMS_SampleNumber').AsInteger,
+                                             fqGlimsPruefauftrag.FieldByName('GLIMS_TestNumber').AsInteger));
+
+        FillChar(mLadisProbe,SizeOf(mLadisProbe),0);
+        mPiStr := TProbe.Static_GetPI(TProbe.StaticExtractPiDat(fqGlimsPruefauftrag.FieldByName('PiNr').AsString),
+                                      TProbe.StaticExtractPiLfd(fqGlimsPruefauftrag.FieldByName('PiNr').AsString));
+
+        if not TProbe.StaticProbeExists(mPiStr) then
+        begin
+          raise EGLimsImport.CreateFmt(cKeinImport + 'Probe SiteID/GlIMS_Schema "%d/%s" -> Probe mit PI "%s" ist nicht vorhanden!',
+                                     [fqGlimsPruefauftrag.FieldByName('SiteID').AsInteger,
+                                      fqGlimsPruefauftrag.FieldByName('GlIMS_Schema').AsString,mPiStr]);
+        end;
+
+        if not fProbenIdentListe.FindPI(fqGlimsPruefauftrag.FieldByName('PiNr').AsInteger)then
+        begin
+          // Freigabe erfolgt mit fProbenIdentListe.clear oder fProbenIdentListe.Free
+          mProbenIdent := TProbenIdent.Create;
+          mProbenIdent.PI := fqGlimsPruefauftrag.FieldByName('PiNr').AsInteger;
+          mProbenIdent.Ulfd := fqGlimsPruefauftrag.FieldByName('Ulfd').AsInteger;
+          fProbenIdentListe.Add(mProbenIdent);
+        end;
+      except
+        on E: EGLimsImport do
+          ManageInfo(E.Message, cIsFehler);
+      end; //try
+      fqGlimsPruefauftrag.Next;
+    end;//while
+
+    for I := 0 to fProbenIdentListe.Count-1 do
+    begin
+      try
+        fqGlimsPruefauftrag.Filtered := false;
+        // DB-Daten mit der PI und Ulfd des aktuellen Eintrags aus fProbenIdentListe filtern.
+        fqGlimsPruefauftrag.Filter := Format('(PiNr = %d)',[fProbenIdentListe[i].PI]);
+        fqGlimsPruefauftrag.Filtered := true;
+        fqGlimsPruefauftrag.First;
+
+        mPiStr := TProbe.Static_GetPI(TProbe.StaticExtractPiDat(fqGlimsPruefauftrag.FieldByName('PiNr').AsString),
+                                      TProbe.StaticExtractPiLfd(fqGlimsPruefauftrag.FieldByName('PiNr').AsString));
+        mProbe := TProbe.Create;
+        try
+          // Gibt es die Probe in Ladis?
+          if not mProbe.LoadProbe(mPiStr) then
+          begin
+            // Es gibt die Probe nicht Ladis.
+            raise EGLimsImport.CreateFmt(cKeinImport + 'Probe SiteID/GlIMS_Schema "%d/%s" -> Probe mit PI "%s" ist nicht vorhanden!',
+                                       [fqGlimsPruefauftrag.FieldByName('SiteID').AsInteger,
+                                        fqGlimsPruefauftrag.FieldByName('GlIMS_Schema').AsString,mPiStr]);
+          end;
+          // mLadisProbe mit dem in Ladis gefundenen Werten fuellen.
+          mLadisProbe := mProbe.LadisProbe;
+
+          while not fqGlimsPruefauftrag.eof do
+          begin
+            mUlfd := fqGlimsPruefauftrag.FieldByName('Ulfd').AsInteger;
+            // Ab hier werden die Daten jetzt in "mLadisProbe.PruefAuftrag" eingetragen.
+            // Die anderen Proben-Daten werden nicht ueberschrieben.
+            mLadisProbe.PruefAuftrag[mUlfd].Art := fqGlimsPruefauftrag.FieldByName('Art').AsInteger;
+            mLadisProbe.PruefAuftrag[mUlfd].PaNr := fqGlimsPruefauftrag.FieldByName('PaNr').AsInteger;
+            mLadisProbe.PruefAuftrag[mUlfd].PBDat := TConvertDatum.Static_DbDateStrToInt(fqGlimsPruefauftrag.FieldByName('PBDat').AsString);
+            mLadisProbe.PruefAuftrag[mUlfd].PBLfd := fqGlimsPruefauftrag.FieldByName('PBLfd').AsInteger;
+            mLadisProbe.PruefAuftrag[mUlfd].ULfd := fqGlimsPruefauftrag.FieldByName('Ulfd').AsInteger;
+            mLadisProbe.PruefAuftrag[mUlfd].Status := fqGlimsPruefauftrag.FieldByName('Status').AsInteger;
+            mLadisProbe.PruefAuftrag[mUlfd].PruefErgebnis := fqGlimsPruefauftrag.FieldByName('PruefErgebnis').AsInteger;
+      //      GesamtErgebnis? fqGlimsPruefauftrag.FieldByName('GesamtErgebnis').AsInteger;
+            mLadisProbe.PruefAuftrag[mUlfd].Abgesendet := fqGlimsPruefauftrag.FieldByName('Abgesendet').AsInteger;
+            mLadisProbe.PruefAuftrag[mUlfd].FibuAusgegeben_ := fqGlimsPruefauftrag.FieldByName('FibuAusgegeben_').AsInteger;
+            mLadisProbe.PruefAuftrag[mUlfd].FuerKunde := fqGlimsPruefauftrag.FieldByName('FuerKunde').AsInteger;
+            mLadisProbe.PruefAuftrag[mUlfd].NachuntersuchNr := fqGlimsPruefauftrag.FieldByName('NachuntersuchNr').AsInteger;
+            mLadisProbe.PruefAuftrag[mUlfd].WennDannTabNr := fqGlimsPruefauftrag.FieldByName('WennDannTabNr').AsInteger;
+            mLadisProbe.PruefAuftrag[mUlfd].TerminDat:= TConvertDatum.Static_DbDateStrToInt(fqGlimsPruefauftrag.FieldByName('TerminDat').AsString);
+            mLadisProbe.PruefAuftrag[mUlfd].TerminZeit := TConvertDatum.Static_DbTimeStrToInt(fqGlimsPruefauftrag.FieldByName('TerminZeit').AsString);
+            mLadisProbe.PruefAuftrag[mUlfd].TempSnr := fqGlimsPruefauftrag.FieldByName('TempSnr').AsInteger;
+            mLadisProbe.PruefAuftrag[mUlfd].ABSent := fqGlimsPruefauftrag.FieldByName('ABSent').AsInteger;
+            mLadisProbe.PruefAuftrag[mUlfd].StatusLabor := fqGlimsPruefauftrag.FieldByName('StatusLabor').AsInteger;
+            mLadisProbe.PruefAuftrag[mUlfd].Genehmigt := fqGlimsPruefauftrag.FieldByName('Genehmigt').AsInteger;
+            mLadisProbe.PruefAuftrag[mUlfd].FuerKunde := fqGlimsPruefauftrag.FieldByName('FuerKundeZ1').AsInteger;
+            mLadisProbe.PruefAuftrag[mUlfd].ZusatzPB4KundNr :=fqGlimsPruefauftrag.FieldByName('ZusatzPB4KundNr').AsInteger;
+            { TODO : POA fehlt  in Import-Daten fuer Pruefauftrag }
+            // POA ? mLadisProbe.PruefAuftrag[mUlfd].POA := fqGlimsPruefauftrag.FieldByName('PaNr').AsInteger;
+            fqGlimsPruefauftrag.Next;
+          end;// while
+          mProbe.LadisProbe := mLadisProbe;
+
+          mSaveAction := mProbe.SaveProbe;
+          case mSaveAction of
+            TSaveAction.svaNeu : ManageInfo(Format(cImportiert + '(Neu) PI %s',[mProbe.GetPI]), not cIsFehler);
+            TSaveAction.svaUeberschrieben : ManageInfo(Format(cImportiert + ' Probe-Prüfaufträge (Überschrieben) PI %s',[mProbe.GetPI]), not cIsFehler);
+            else
+              ManageInfo(Format(cImportiert + 'PI %s',[mProbe.GetPI]), not cIsFehler)
+          end; //case
+
+          fqGlimsPruefauftrag.First;
+          while not fqGlimsPruefauftrag.IsEmpty do
+            fqGlimsPruefauftrag.Delete;
+        finally
+          FreeAndNil(mProbe);
+        end;
+      except
+        on E : EGLimsImport do
+        begin
+          ManageInfo(E.Message, cIsFehler);
+        end;
+      end;
+    end; //for
+  finally
+    fProbenIdentListe.clear;
+  end;
+end;
+
+procedure TGlimsProbePruefauftrag.Import;
+begin
+//
+ManageInfo('Probe-Prüfauftrag-Import ist noch nicht fertig!', true);
+exit;
+
+  DoImport;
+end;
+
+procedure TGlimsProbePruefauftrag.LockFailPrc(Sender: TObject; const aInfo: string);
+var
+  mProbenIdent : TProbenIdent;
+begin
+  if not fProblemListe.FindPI(fqGlimsPruefauftrag.FieldByName('PiNr').AsInteger) then
+  begin
+    mProbenIdent := TProbenIdent.Create;
+    mProbenIdent.PI := fqGlimsPruefauftrag.FieldByName('PiNr').AsInteger;
+    fProblemListe.Add(mProbenIdent);
+    ManageInfo(Format('PI %d - Probe-Pruefauftrag - Probensatz -> Recordlock besteht - Versuche die Daten beim nächsten Import einzulesen!',[fqGlimsPruefauftrag.FieldByName('PiNr').AsInteger]), not cIsFehler);
+  end;
+end;
+
+function TGlimsProbePruefauftrag.OpenImportProbenPruefauftraege: Boolean;
+begin
+  fqGlimsPruefauftrag.Open;
+  result := not fqGlimsPruefauftrag.IsEmpty;
+end;
+
+
+
+end.

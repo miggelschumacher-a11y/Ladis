@@ -1,0 +1,190 @@
+object DefErgTextAuswahl: TDefErgTextAuswahl
+  Left = 351
+  Top = 499
+  BorderIcons = [biSystemMenu, biMinimize, biHelp]
+  Caption = 'Ergebnistext ausw'#228'hlen'
+  ClientHeight = 454
+  ClientWidth = 255
+  Color = clBtnFace
+  Font.Charset = DEFAULT_CHARSET
+  Font.Color = clWindowText
+  Font.Height = -11
+  Font.Name = 'MS Sans Serif'
+  Font.Style = []
+  OldCreateOrder = True
+  ShowHint = True
+  OnActivate = FormActivate
+  OnClose = JobAustragen
+  OnCreate = JobEintragen
+  OnKeyDown = MerkeKeyDown
+  OnResize = FormResize
+  PixelsPerInch = 96
+  TextHeight = 13
+  object TreeView: TTreeView
+    Left = 0
+    Top = 40
+    Width = 262
+    Height = 425
+    HotTrack = True
+    Indent = 19
+    PopupMenu = PopupMenu1
+    ReadOnly = True
+    RightClickSelect = True
+    TabOrder = 0
+    TabStop = False
+    OnContextPopup = TreeViewContextPopup
+    OnDblClick = TreeViewClick
+    OnKeyDown = MerkeKeyDown
+  end
+  object Panel1: TPanel
+    Left = 0
+    Top = 2
+    Width = 262
+    Height = 33
+    TabOrder = 1
+    object NeuButton: TSpeedButton
+      Left = 8
+      Top = 4
+      Width = 25
+      Height = 25
+      Hint = 'Neuen Ergebnistext anlegen'
+      Glyph.Data = {
+        66010000424D6601000000000000760000002800000014000000140000000100
+        040000000000F000000000000000000000001000000000000000000000000000
+        80000080000000808000800000008000800080800000C0C0C000808080000000
+        FF0000FF000000FFFF00FF000000FF00FF00FFFF0000FFFFFF00FFFFFFFFFFFF
+        FFFFFFFF0000F8FFFFF8FFFF8FFFFF8F0000FF8FFFF8FFFF8FFFF8FF0000FFF8
+        FFF8FFFF8FFF8FFF0000FFFFFFFFFFFFFFFFFFFF0000FFFF000000000000FFFF
+        0000FFFF0FFFFFFFFFF0FFFF0000888F0FFFFFFFFFF0F8880000FFFF0FFFFFFF
+        FFF0FFFF0000FFFF0FFFFFFFFFF0FFFF0000FFFF0FFFFFFFFFF0FFFF0000FFFF
+        0FFFFFFFFFF0FFFF0000888F0FFFFFFFFFF0F8880000FFFF0CCCCCCCCCC0FFFF
+        0000FFFF000000000000FFFF0000FFFFFFFFFFFFFFFFFFFF0000FFF8FFF8FFFF
+        8FFF8FFF0000FF8FFFF8FFFF8FFFF8FF0000F8FFFFF8FFFF8FFFFF8F0000FFFF
+        FFFFFFFFFFFFFFFF0000}
+      OnClick = NeuButtonClick
+    end
+    object HelpButton: TSpeedButton
+      Left = 200
+      Top = 4
+      Width = 25
+      Height = 25
+      Hint = 'Hilfesystem aufrufen'
+      Caption = '?'
+      OnClick = HelpButtonClick
+    end
+    object EndButton: TSpeedButton
+      Left = 232
+      Top = 4
+      Width = 25
+      Height = 25
+      Hint = 'Ende'
+      Glyph.Data = {
+        66010000424D6601000000000000760000002800000014000000140000000100
+        040000000000F000000000000000000000001000000000000000000000000000
+        80000080000000808000800000008000800080800000C0C0C000808080000000
+        FF0000FF000000FFFF00FF000000FF00FF00FFFF0000FFFFFF00FFCE22FFFFFF
+        FFFFECFF0000FFCE2222FFFFFFFFECFF0000FFCE222222FFFFFFECFF0000FFCE
+        22222222FFFFECFF0000FFCE222222222FFFECFF0000FFCE222222222FFFECFF
+        0000FFCE222222222FFFECFF0000FFCE222222222FFFECFF0000FFCE22222222
+        2FFFECFF0000FFCE222222222FFFECFF0000FFCE222222912FFFECFF0000FFCE
+        222222991FFFECFF0000FFCE222222262FFFECFF0000FFCE222222222FFFECFF
+        0000FFCE222222222FFFECFF0000FFCE222222222FFFECFF0000FFCE22222222
+        2FFFECFF0000FFCEEEEEEEEEEEEEECFF0000FFCCCCCCCCCCCCCCCCFF0000FFFF
+        FFFFFFFFFFFFFFFF0000}
+      OnClick = Beenden
+    end
+    object DruButton: TSpeedButton
+      Left = 72
+      Top = 4
+      Width = 25
+      Height = 25
+      Hint = 'Listen drucken'
+      Glyph.Data = {
+        66010000424D6601000000000000760000002800000014000000140000000100
+        040000000000F000000000000000000000001000000000000000000000000000
+        80000080000000808000800000008000800080800000C0C0C000808080000000
+        FF0000FF000000FFFF00FF000000FF00FF00FFFF0000FFFFFF00777777777777
+        7777777700007777777777777777777700007000000000000007777700007077
+        7777777777707777000070777777777777770777000070777777777777778077
+        000070FF99FFFFFFFF0780770000707777777777777F70770000708700000000
+        0007F07700007700FFFFFFFFFF800077000077708FFFFFFFFFF8777700007777
+        788888888888877700007777778FFFFFFFFFF877000077777778FFFFFFFFFF87
+        00007777777788888888888800007777777778FFFFFFFFF8000077777777778F
+        FFFFFFFF00007777777777788888888800007777777777777777777700007777
+        77777777777777770000}
+      OnClick = DrButtonClick
+      OnMouseDown = DruButtonMouseDown
+    end
+    object DelButton: TSpeedButton
+      Left = 40
+      Top = 4
+      Width = 25
+      Height = 25
+      Hint = 'ausgew'#228'hltes Ergebnis l'#246'schen'
+      Glyph.Data = {
+        66010000424D6601000000000000760000002800000014000000140000000100
+        040000000000F000000000000000000000001000000000000000000000000000
+        80000080000000808000800000008000800080800000C0C0C000808080000000
+        FF0000FF000000FFFF00FF000000FF00FF00FFFF0000FFFFFF00FFFFFFFFFFFF
+        FFFFFFFF0000FFFFFFFFFFFFFFFFFFFF0000FFFFFFFFFFFFFFFFFFFF0000FFFF
+        FFFFFFFFFFFFFFFF0000FFF00000000000000FFF0000FFF0FFFFFFFFFFFF0FFF
+        0000FFF0F91FFFFFF91F0FFF0000FFF0FF91FFFF91FF0FFF0000FFF0FFF91FF9
+        1FFF0FFF0000FFF0FFFF9191FFFF0FFF0000FFF0FFFF9191FFFF0FFF0000FFF0
+        FFF91FF91FFF0FFF0000FFF0FF91FFFF91FF0FFF0000FFF0F91FFFFFF91F0FFF
+        0000FFF0CCCCCCCCCCCC0FFF0000FFF0CCCCCCCCCCCC0FFF0000FFF000000000
+        00000FFF0000FFFFFFFFFFFFFFFFFFFF0000FFFFFFFFFFFFFFFFFFFF0000FFFF
+        FFFFFFFFFFFFFFFF0000}
+      OnClick = DelButtonClick
+    end
+  end
+  object PopupMenu1: TPopupMenu
+    Left = 168
+    Top = 8
+    object NeueLohnart1: TMenuItem
+      Caption = 'Neuen Datensatz anlegen'
+      ShortCut = 45
+      OnClick = NeuButtonClick
+    end
+    object Aendern: TMenuItem
+      Caption = 'Datensatz '#228'ndern'
+      ShortCut = 13
+      OnClick = TreeViewClick
+    end
+    object Loeschen: TMenuItem
+      Caption = 'Datensatz l'#246'schen'
+      ShortCut = 46
+      OnClick = DelButtonClick
+    end
+    object N2: TMenuItem
+      Caption = '-'
+    end
+    object Listedrucken1: TMenuItem
+      Caption = 'Drucken verschiedener Listen'
+      ShortCut = 117
+      OnClick = DrButtonClick
+    end
+    object N1: TMenuItem
+      Caption = '-'
+    end
+    object NumerischeSortierung1: TMenuItem
+      Caption = 'Numerische Sortierung'
+      ShortCut = 16462
+      OnClick = NumerischeSortierung1Click
+    end
+    object AlphabetischeSortierung1: TMenuItem
+      Caption = 'Alphabetische Sortierung'
+      ShortCut = 16449
+      OnClick = AlphabetischeSortierung1Click
+    end
+    object Aktualisieren1: TMenuItem
+      Caption = 'Aktualisieren'
+      ShortCut = 116
+      OnClick = AnzeigeRefresh
+    end
+    object MEnde: TMenuItem
+      Caption = 'Beenden'
+      ShortCut = 27
+      OnClick = Beenden
+    end
+  end
+end

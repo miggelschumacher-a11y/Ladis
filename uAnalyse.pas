@@ -1,0 +1,193 @@
+﻿unit uAnalyse;
+
+interface
+
+uses
+  SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs, Typen,
+  System.Generics.Collections, System.Generics.Defaults,uPreis;
+
+type
+  TAnalyse = class(TInterfacedObject)
+  private
+    fLadisAnalyse: AnalyseType;
+    fSatzNr: Integer;
+  public
+    constructor Create(aAnalyse: AnalyseType; aSatzNr: Integer = 0); reintroduce;
+    function AnalyseExists(aPartial: Boolean = true): Boolean; overload;
+    function AnalyseExists(aAnalyseNr: Integer; aPartial: Boolean = true): Boolean; overload;
+    function LoadAnalyse(aAnalyseNr: Integer; aPartial: Boolean = true): Boolean;
+    procedure SaveAnalyseArt;
+    class function StaticAnalyseExists(aAnalyseNr: Integer; aPartial: Boolean = true): Boolean; static;
+    class function StaticNurAnalyseNr(aAnalyseNr: Integer): Integer; static;
+    class function StaticTrimAnalyseNr(aAnalyseNr: Integer): Integer; static;
+    //1 Ohne Version und Filliale
+    function NurAnalyseNr(aAnalyseNr: Integer): Integer;
+    function TrimAnalyseNr(aAnalyseNr: Integer): Integer;
+    property LadisAnalyse: AnalyseType read fLadisAnalyse write fLadisAnalyse;
+    property SatzNr: Integer read fSatzNr;
+  end;
+
+  TAnalysenListe = class(TObjectList<TAnalyse>)
+  public
+    type
+      TSortAnalyseNr = class(TComparer<TAnalyse>)
+      public
+        function Compare(const aAnalyse1, aAnalyse2: TAnalyse): Integer; override;
+      end;
+
+    function FindByAnalyseNr(aAnalyseNr: Integer; aIsSorted: Boolean = false): TAnalyse;
+  end;
+
+implementation
+
+uses
+  Sonstig, Calls;
+
+{
+***************************************************************************************************************************************************************************************************************************************************** TAnalyse *****************************************************************************************************************************************************************************************************************************************************
+}
+constructor TAnalyse.Create(aAnalyse: AnalyseType; aSatzNr: Integer = 0);
+begin
+  inherited Create;
+  fLadisAnalyse := aAnalyse;
+  fSatzNr := aSatzNr;
+end;
+
+function TAnalyse.AnalyseExists(aPartial: Boolean = true): Boolean;
+begin
+  result := AnalyseExists(fLadisAnalyse.Nummer, aPartial);
+end;
+
+function TAnalyse.AnalyseExists(aAnalyseNr: Integer; aPartial: Boolean = true): Boolean;
+var
+  mAnalyseNr : integer;
+begin
+  if aPartial then
+    mAnalyseNr := TrimAnalyseNr(aAnalyseNr)
+  else
+    mAnalyseNr := aAnalyseNr;
+
+  AnalyseVz.SetQuickFlag(true);
+  fSatzNr := AnalyseVz.ReadInt(mAnalyseNr);
+  AnalyseVz.SetQuickFlag(false);
+  result := (fSatzNr > 0);
+end;
+
+function TAnalyse.LoadAnalyse(aAnalyseNr: Integer; aPartial: Boolean = true): Boolean;
+begin
+  result := false;
+  if not AnalyseExists(aAnalyseNr, aPartial) then
+    exit;
+
+  Calls.LoadAnalyseart(fSatzNr,fLadisAnalyse);
+  result := (fLadisAnalyse.Nummer > 0);
+end;
+
+//1 Ohne Version und Filliale
+function TAnalyse.NurAnalyseNr(aAnalyseNr: Integer): Integer;
+var
+  s : string;
+begin
+  result := aAnalyseNr;
+  s := IntToStr(aAnalyseNr);
+  if(Length(s) > 6)then begin
+    s := Copy(s,2,6);
+    result := StrToInt(s);
+  end;
+end;
+
+procedure TAnalyse.SaveAnalyseArt;
+begin
+  Calls.SaveAnalyseart(fSatzNr,fLadisAnalyse);
+end;
+
+class function TAnalyse.StaticAnalyseExists(aAnalyseNr: Integer; aPartial: Boolean = true): Boolean;
+var
+  mLadisAnalyse : AnalyseType;
+begin
+  FillChar(mLadisAnalyse, SizeOf(mLadisAnalyse),0);
+  mLadisAnalyse.Nummer := aAnalyseNr;
+  result := TAnalyse.Create(mLadisAnalyse).AnalyseExists(aPartial);
+end;
+
+class function TAnalyse.StaticNurAnalyseNr(aAnalyseNr: Integer): Integer;
+var
+  mAnalyse: TAnalyse;
+  mLadisAnalyse: AnalyseType;
+begin
+  FillChar(mLadisAnalyse,SizeOf(mLadisAnalyse),0);
+  mLadisAnalyse.Nummer := aAnalyseNr;
+  mAnalyse:= TAnalyse.Create(mLadisAnalyse);
+  try
+    result := mAnalyse.NurAnalyseNr(aAnalyseNr);
+  finally
+    mAnalyse.Free;
+  end;
+end;
+
+class function TAnalyse.StaticTrimAnalyseNr(aAnalyseNr: Integer): Integer;
+var
+  mAnalyse: TAnalyse;
+  mLadisAnalyse: AnalyseType;
+begin
+  FillChar(mLadisAnalyse,SizeOf(mLadisAnalyse),0);
+  mLadisAnalyse.Nummer := aAnalyseNr;
+  mAnalyse:= TAnalyse.Create(mLadisAnalyse);
+  try
+    result := mAnalyse.TrimAnalyseNr(aAnalyseNr);
+  finally
+    mAnalyse.Free;
+  end;
+end;
+
+function TAnalyse.TrimAnalyseNr(aAnalyseNr: Integer): Integer;
+var
+  i,mFiliale,hnr : integer;
+begin
+  result := 0;
+  mFiliale:=Vali(LizPrgNummer);
+  if mFiliale=9999 then
+    mFiliale:=1
+  else
+    mFiliale:=Vali(Rights(Stri(mFiliale),2)); // letzte zwei Stellen aus Programmnummer
+
+  result := aAnalyseNr;
+  result := ValNr(Rights('0'+Stri(mFiliale),2)+Rights('000000'+Stri(result),6)+'0');  // 2+6+1: immer filiale +6st+ lfd=0
+end;
+
+{
+************************************************************************************************************************************************************************************************************************************************** TAnalysenListe **************************************************************************************************************************************************************************************************************************************************
+}
+function TAnalysenListe.FindByAnalyseNr(aAnalyseNr: Integer; aIsSorted: Boolean = false): TAnalyse;
+var
+  mSuchAnalyse : TAnalyse;
+  mIndex : integer;
+  mLadisAnalyse : AnalyseType;
+begin
+  result := nil;
+  FillChar(mLadisAnalyse, SizeOf(mLadisAnalyse), 0);
+  mLadisAnalyse.Nummer := aAnalyseNr;
+  mSuchAnalyse := TAnalyse.Create(mLadisAnalyse);
+  try
+    if not aIsSorted then
+      Sort(TSortAnalyseNr.Create);
+
+    if BinarySearch(mSuchAnalyse, mIndex, TSortAnalyseNr.Create) then begin
+      result := Items[mIndex];
+    end;
+  finally
+    mSuchAnalyse.Free;
+  end;
+end;
+
+{
+****************************************************************************************************************************************************************************************************************************************** TAnalysenListe.TSortAnalyseNr *******************************************************************************************************************************************************************************************************************************************
+}
+function TAnalysenListe.TSortAnalyseNr.Compare(const aAnalyse1, aAnalyse2: TAnalyse): Integer;
+begin
+  result := aAnalyse1.LadisAnalyse.Nummer - aAnalyse2.LadisAnalyse.Nummer;
+end;
+
+
+
+end.

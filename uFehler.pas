@@ -1,0 +1,79 @@
+unit uFehler;
+
+interface
+
+uses
+  SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs,
+  SyncObjs, uFehlerMemData, JvDBUltimGrid;
+
+type
+  IFehler = interface(IInterface)
+    function GetFehlerMemData: TFehlerMemData; stdcall;
+    procedure Init(aGrid: TJvDBUltimGrid); stdcall;
+    procedure AddFehler(aPI: LongWord; const aPB: string; aAnalyseNr: Integer; const aAnalyseBez: string; aKundeNr: Integer; const aKundeName, aFehlerText, aDateinamePB: string); stdcall;
+    procedure Clear; stdcall;
+    property FehlerMemData: TFehlerMemData read GetFehlerMemData;
+  end;
+
+  TFehler = class(TInterfacedObject, IFehler)
+  private
+    fFehlerMemData: TFehlerMemData;
+  protected
+    fConString: string;
+  public
+    constructor Create(const aConnectionString: string); reintroduce;
+    destructor Destroy; override;
+    function GetFehlerMemData: TFehlerMemData; stdcall;
+    procedure Init(aGrid: TJvDBUltimGrid); virtual; stdcall; abstract;
+    procedure AddFehler(aPI: LongWord; const aPB: string; aAnalyseNr: Integer; const aAnalyseBez: string; aKundeNr: Integer; const aKundeName, aFehlerText, aDateinamePB: string); stdcall;
+    procedure Clear; stdcall;
+    property FehlerMemData: TFehlerMemData read GetFehlerMemData;
+  end;
+
+
+implementation
+
+
+{
+***************************************************************************************************************************************************************************************************************************************************** TFehler ******************************************************************************************************************************************************************************************************************************************************
+}
+constructor TFehler.Create(const aConnectionString: string);
+begin
+  inherited Create;
+  fConString := aConnectionString;
+  fFehlerMemData := TFehlerMemData.Create(nil);
+end;
+
+destructor TFehler.Destroy;
+begin
+  FreeAndNil(fFehlerMemData);
+  inherited Destroy;
+end;
+
+procedure TFehler.AddFehler(aPI: LongWord; const aPB: string; aAnalyseNr: Integer; const aAnalyseBez: string; aKundeNr: Integer; const aKundeName, aFehlerText, aDateinamePB: string);
+begin
+  FehlerMemData.mtFehler.Append();
+  FehlerMemData.mtFehler['PI'] := aPI;
+  FehlerMemData.mtFehler['PB'] := aPB;
+  FehlerMemData.mtFehler['AnalyseNr'] := aAnalyseNr;
+  FehlerMemData.mtFehler['AnalyseBez'] := aAnalyseBez;
+  FehlerMemData.mtFehler['KundeNr'] := aKundeNr;
+  FehlerMemData.mtFehler['KundeName'] := aKundeName;
+  FehlerMemData.mtFehler['FehlerText'] := aFehlerText;
+  FehlerMemData.mtFehler['DateinameLangePB_PDF'] := aDateinamePB;
+  FehlerMemData.mtFehler.Post;
+end;
+
+procedure TFehler.Clear;
+begin
+  FehlerMemData.mtFehler.EmptyDataset;
+end;
+
+function TFehler.GetFehlerMemData: TFehlerMemData;
+begin
+  result := fFehlerMemData;
+end;
+
+
+
+end.

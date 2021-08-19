@@ -1,0 +1,830 @@
+object PbVersandForm: TPbVersandForm
+  Left = 0
+  Top = 0
+  Caption = 'Pr'#252'fberichte versenden und abschliessen '
+  ClientHeight = 675
+  ClientWidth = 1402
+  Color = clBtnFace
+  Font.Charset = DEFAULT_CHARSET
+  Font.Color = clWindowText
+  Font.Height = -11
+  Font.Name = 'Tahoma'
+  Font.Style = []
+  KeyPreview = True
+  OldCreateOrder = False
+  Position = poScreenCenter
+  OnClose = FormClose
+  OnResize = FormResize
+  OnShow = FormShow
+  PixelsPerInch = 96
+  TextHeight = 13
+  object JvPanel1: TJvPanel
+    AlignWithMargins = True
+    Left = 10
+    Top = 0
+    Width = 1382
+    Height = 665
+    Margins.Left = 10
+    Margins.Top = 0
+    Margins.Right = 10
+    Margins.Bottom = 10
+    Align = alClient
+    BevelOuter = bvNone
+    TabOrder = 0
+    object JvPanel2: TJvPanel
+      Left = 0
+      Top = 0
+      Width = 1382
+      Height = 65
+      Align = alTop
+      BevelOuter = bvNone
+      TabOrder = 0
+      object Label2: TLabel
+        Left = 334
+        Top = 15
+        Width = 75
+        Height = 16
+        Caption = 'OUT-Ordner'
+        Font.Charset = DEFAULT_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -13
+        Font.Name = 'Tahoma'
+        Font.Style = [fsBold]
+        ParentFont = False
+      end
+      object Label8: TLabel
+        Left = 711
+        Top = 37
+        Width = 81
+        Height = 16
+        Caption = 'Template-DE'
+        Font.Charset = DEFAULT_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -13
+        Font.Name = 'Tahoma'
+        Font.Style = [fsBold]
+        ParentFont = False
+      end
+      object Label9: TLabel
+        Left = 334
+        Top = 37
+        Width = 93
+        Height = 16
+        Caption = 'Archiv-Ordner'
+        Font.Charset = DEFAULT_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -13
+        Font.Name = 'Tahoma'
+        Font.Style = [fsBold]
+        ParentFont = False
+      end
+      object Label10: TLabel
+        Left = 711
+        Top = 15
+        Width = 80
+        Height = 16
+        Caption = 'Template-EN'
+        Font.Charset = DEFAULT_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -13
+        Font.Name = 'Tahoma'
+        Font.Style = [fsBold]
+        ParentFont = False
+      end
+      object btnAbschliessen: TJvBitBtn
+        Left = 220
+        Top = 20
+        Width = 109
+        Height = 25
+        Caption = 'Abschliessen'
+        TabOrder = 1
+        OnClick = btnAbschliessenClick
+      end
+      object btnVersenden: TJvBitBtn
+        Left = 111
+        Top = 20
+        Width = 109
+        Height = 25
+        Caption = 'Versenden'
+        TabOrder = 2
+        OnClick = btnVersendenClick
+      end
+      object edScanPI: TJvEdit
+        AlignWithMargins = True
+        Left = 1188
+        Top = 12
+        Width = 164
+        Height = 19
+        Margins.Left = 5
+        Margins.Top = 5
+        Margins.Right = 5
+        Margins.Bottom = 5
+        BevelInner = bvNone
+        BevelOuter = bvNone
+        EmptyValue = 'Hier scannen'
+        EmptyFontColor = clMedGray
+        Flat = True
+        ParentFlat = False
+        AutoSize = False
+        BorderStyle = bsNone
+        Color = clMoneyGreen
+        Font.Charset = DEFAULT_CHARSET
+        Font.Color = clBlack
+        Font.Height = -21
+        Font.Name = 'Tahoma'
+        Font.Style = [fsBold]
+        MaxLength = 14
+        ParentFont = False
+        TabOrder = 3
+        Visible = False
+        OnEnter = edScanPIEnter
+        OnExit = edScanPIExit
+        OnKeyDown = edScanPIKeyDown
+        NumbersOnly = True
+      end
+      object btnOrdnerDurchSuchen: TButton
+        Left = 2
+        Top = 20
+        Width = 109
+        Height = 25
+        Caption = 'Ordner durchsuchen'
+        TabOrder = 0
+        OnClick = btnOrdnerDurchSuchenClick
+      end
+      object btnTemplateDE: TJvBitBtn
+        Left = 1126
+        Top = 34
+        Width = 21
+        Height = 21
+        Caption = '...'
+        TabOrder = 4
+        OnClick = btnTemplateDEClick
+      end
+      object edTemplateDE: TJvEdit
+        Left = 793
+        Top = 34
+        Width = 332
+        Height = 21
+        EmptyValue = 'Kein Email-Template Deutsch gesetzt'
+        TabOrder = 5
+        OnExit = edTemplateDEExit
+      end
+      object btnOutOrdner: TJvBitBtn
+        Left = 680
+        Top = 11
+        Width = 21
+        Height = 21
+        Caption = '...'
+        TabOrder = 6
+        OnClick = btnOutOrdnerClick
+      end
+      object edOutOrdner: TJvEdit
+        Left = 428
+        Top = 11
+        Width = 250
+        Height = 21
+        EmptyValue = 'Kein OUT-Ordner gesetzt'
+        TabOrder = 7
+        OnExit = edOutOrdnerExit
+      end
+      object btnArchiv: TJvBitBtn
+        Left = 680
+        Top = 34
+        Width = 21
+        Height = 21
+        Caption = '...'
+        TabOrder = 8
+        OnClick = btnArchivClick
+      end
+      object edArchiv: TJvEdit
+        Left = 428
+        Top = 34
+        Width = 250
+        Height = 21
+        EmptyValue = 'Kein Archiv-Ordner gesetzt'
+        TabOrder = 9
+        OnExit = edArchivExit
+      end
+      object edTemplateEN: TJvEdit
+        Left = 794
+        Top = 11
+        Width = 332
+        Height = 21
+        EmptyValue = 'Kein Email-Template Englisch gesetzt'
+        TabOrder = 10
+        OnExit = edTemplateENExit
+      end
+      object btnTemplateEN: TJvBitBtn
+        Left = 1126
+        Top = 11
+        Width = 21
+        Height = 21
+        Caption = '...'
+        TabOrder = 11
+        OnClick = btnTemplateENClick
+      end
+      object btnZeigeFehler: TJvBitBtn
+        Left = 2
+        Top = 47
+        Width = 109
+        Height = 25
+        Caption = 'Pr'#252'fe PB-Nummern'
+        TabOrder = 12
+        Visible = False
+        OnClick = btnZeigeFehlerClick
+      end
+    end
+    object pnMain: TJvPanel
+      Left = 0
+      Top = 65
+      Width = 1382
+      Height = 600
+      Align = alClient
+      BevelOuter = bvNone
+      TabOrder = 1
+      ExplicitTop = 73
+      ExplicitHeight = 592
+      object Splitter: TJvSplitter
+        Left = 900
+        Top = 0
+        Width = 5
+        Height = 600
+        Align = alRight
+        Visible = False
+        ExplicitLeft = 375
+        ExplicitHeight = 503
+      end
+      object JvPanel5: TJvPanel
+        AlignWithMargins = True
+        Left = 0
+        Top = 0
+        Width = 897
+        Height = 600
+        Margins.Left = 0
+        Margins.Top = 0
+        Margins.Bottom = 0
+        Align = alClient
+        BevelOuter = bvNone
+        Constraints.MinHeight = 150
+        Constraints.MinWidth = 555
+        TabOrder = 0
+        ExplicitHeight = 592
+        object grdDatei: TJvDBGrid
+          AlignWithMargins = True
+          Left = 3
+          Top = 106
+          Width = 891
+          Height = 447
+          Align = alClient
+          BorderStyle = bsNone
+          DataSource = srcVersandMst
+          PopupMenu = popDatei
+          TabOrder = 0
+          TitleFont.Charset = DEFAULT_CHARSET
+          TitleFont.Color = clWindowText
+          TitleFont.Height = -11
+          TitleFont.Name = 'Tahoma'
+          TitleFont.Style = []
+          OnDrawColumnCell = grdDateiDrawColumnCell
+          OnKeyDown = grdDateiKeyDown
+          OnKeyUp = grdDateiKeyUp
+          AutoAppend = False
+          OnGetCellProps = grdDateiGetCellProps
+          BevelInner = bvNone
+          BevelOuter = bvNone
+          SelectColumnsDialogStrings.Caption = 'Select columns'
+          SelectColumnsDialogStrings.OK = '&OK'
+          SelectColumnsDialogStrings.NoSelectionWarning = 'At least one column must be visible!'
+          CanDelete = False
+          EditControls = <>
+          RowsHeight = 17
+          TitleRowHeight = 17
+          OnCheckIfBooleanField = grdAnalyseCheckIfBooleanField
+          Columns = <
+            item
+              Expanded = False
+              FieldName = 'NurDateiname'
+              PopupMenu = popDatei
+              ReadOnly = True
+              Title.Caption = 'Datei'
+              Width = 300
+              Visible = True
+            end
+            item
+              Expanded = False
+              FieldName = 'KundeNr'
+              PopupMenu = popDatei
+              ReadOnly = True
+              Title.Caption = 'Kunde-Nr.'
+              Width = 55
+              Visible = True
+            end
+            item
+              Expanded = False
+              FieldName = 'KundeName'
+              PopupMenu = popDatei
+              ReadOnly = True
+              Title.Caption = 'Kunde'
+              Width = 175
+              Visible = True
+            end
+            item
+              Expanded = False
+              FieldName = 'AnzPB'
+              PopupMenu = popDatei
+              ReadOnly = True
+              Title.Caption = '# PB'
+              Visible = True
+            end
+            item
+              Expanded = False
+              FieldName = 'Ok'
+              PopupMenu = popDatei
+              Visible = True
+            end
+            item
+              Expanded = False
+              FieldName = 'EigeneEmail'
+              PopupMenu = popDatei
+              Title.Caption = 'Eigene Email'
+              Visible = True
+            end
+            item
+              Expanded = False
+              FieldName = 'VersandStatus'
+              PopupMenu = popDatei
+              ReadOnly = True
+              Title.Caption = 'VS-Status'
+              Width = 85
+              Visible = True
+            end>
+        end
+        object JvDBNavigator1: TJvDBNavigator
+          Left = 0
+          Top = 575
+          Width = 897
+          Height = 25
+          DataSource = srcVersandMst
+          VisibleButtons = [nbFirst, nbPrior, nbNext, nbLast, nbPost]
+          Align = alBottom
+          Kind = dbnHorizontal
+          TabOrder = 1
+          ExplicitTop = 567
+        end
+        object JvGroupBox3: TJvGroupBox
+          AlignWithMargins = True
+          Left = 0
+          Top = 10
+          Width = 897
+          Height = 88
+          Margins.Left = 0
+          Margins.Top = 10
+          Margins.Right = 0
+          Margins.Bottom = 5
+          Align = alTop
+          Caption = 'In Datei-Ergebnissen suchen'
+          TabOrder = 2
+          object Label4: TLabel
+            Left = 12
+            Top = 57
+            Width = 90
+            Height = 16
+            Caption = 'Kunde suchen'
+            Font.Charset = DEFAULT_CHARSET
+            Font.Color = clWindowText
+            Font.Height = -13
+            Font.Name = 'Tahoma'
+            Font.Style = [fsBold]
+            ParentFont = False
+          end
+          object Label1: TLabel
+            Left = 12
+            Top = 33
+            Width = 84
+            Height = 16
+            Caption = 'Datei suchen'
+            Font.Charset = DEFAULT_CHARSET
+            Font.Color = clWindowText
+            Font.Height = -13
+            Font.Name = 'Tahoma'
+            Font.Style = [fsBold]
+            ParentFont = False
+          end
+          object cmbKunde: TJvComboBox
+            Left = 108
+            Top = 52
+            Width = 193
+            Height = 21
+            AutoDropDown = True
+            DropDownCount = 32
+            Sorted = True
+            TabOrder = 0
+            OnChange = cmbKundeChange
+            OnEnter = cmbKundeEnter
+          end
+          object cmbDatei: TJvComboBox
+            Left = 108
+            Top = 30
+            Width = 193
+            Height = 21
+            AutoComplete = False
+            AutoDropDown = True
+            DropDownCount = 32
+            Sorted = True
+            TabOrder = 1
+            OnChange = edDateiChange
+          end
+        end
+        object stbGrid: TJvStatusBar
+          Left = 0
+          Top = 556
+          Width = 897
+          Height = 19
+          Panels = <>
+          SimplePanel = True
+          ExplicitTop = 548
+        end
+        object JvBitBtn2: TJvBitBtn
+          Left = 305
+          Top = 38
+          Width = 75
+          Height = 25
+          Caption = 'Alle Ok'
+          TabOrder = 4
+          OnClick = JvBitBtn2Click
+        end
+        object JvBitBtn3: TJvBitBtn
+          Left = 305
+          Top = 63
+          Width = 75
+          Height = 25
+          Caption = 'Alle nicht Ok'
+          TabOrder = 5
+          OnClick = JvBitBtn3Click
+        end
+        object JvBitBtn4: TJvBitBtn
+          Left = 475
+          Top = 38
+          Width = 146
+          Height = 25
+          Caption = 'Alle eigene Mail'
+          TabOrder = 6
+          OnClick = JvBitBtn4Click
+        end
+        object JvBitBtn5: TJvBitBtn
+          Left = 475
+          Top = 63
+          Width = 146
+          Height = 25
+          Caption = 'Alle in eine Mail pro Kunde'
+          TabOrder = 7
+          OnClick = JvBitBtn5Click
+        end
+        object btnAuswahlEigeneMail: TJvBitBtn
+          Left = 621
+          Top = 38
+          Width = 163
+          Height = 25
+          Caption = 'Auswahl eigene Mail'
+          TabOrder = 8
+          OnClick = btnAuswahlEigeneMailClick
+        end
+        object btnAuswahlInEineMailProKunde: TJvBitBtn
+          Left = 621
+          Top = 63
+          Width = 163
+          Height = 25
+          Caption = 'Auswahl in eine Mail pro Kunde'
+          TabOrder = 9
+          OnClick = btnAuswahlInEineMailProKundeClick
+        end
+        object btnAuswahlNichtOk: TJvBitBtn
+          Left = 380
+          Top = 63
+          Width = 95
+          Height = 25
+          Caption = 'Auswahl nicht Ok'
+          TabOrder = 10
+          OnClick = btnAuswahlNichtOkClick
+        end
+        object btnAuswahlOk: TJvBitBtn
+          Left = 380
+          Top = 38
+          Width = 95
+          Height = 25
+          Caption = 'Auswahl Ok'
+          TabOrder = 11
+          OnClick = btnAuswahlOkClick
+        end
+      end
+      object pnPB: TJvPanel
+        Left = 905
+        Top = 0
+        Width = 477
+        Height = 600
+        Align = alRight
+        BevelOuter = bvNone
+        TabOrder = 1
+        Visible = False
+        OnResize = FormResize
+        ExplicitHeight = 592
+        object lbStatus: TLabel
+          AlignWithMargins = True
+          Left = 0
+          Top = 103
+          Width = 477
+          Height = 16
+          Margins.Left = 0
+          Margins.Top = 0
+          Margins.Right = 0
+          Align = alTop
+          Font.Charset = DEFAULT_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -13
+          Font.Name = 'Tahoma'
+          Font.Style = [fsBold]
+          ParentFont = False
+          ExplicitWidth = 4
+        end
+        object grdAnalyse: TDBCtrlGrid
+          Left = 0
+          Top = 122
+          Width = 477
+          Height = 263
+          Align = alClient
+          AllowDelete = False
+          AllowInsert = False
+          ColCount = 3
+          DataSource = srcVersandDtl
+          PanelHeight = 87
+          PanelWidth = 153
+          TabOrder = 0
+          ExplicitHeight = 255
+          object Label5: TLabel
+            Left = 6
+            Top = 28
+            Width = 12
+            Height = 13
+            Caption = 'PI'
+            Font.Charset = DEFAULT_CHARSET
+            Font.Color = clWindowText
+            Font.Height = -11
+            Font.Name = 'Tahoma'
+            Font.Style = [fsBold]
+            ParentFont = False
+          end
+          object Label6: TLabel
+            Left = 6
+            Top = 49
+            Width = 65
+            Height = 13
+            Caption = 'Analyse-Nr.'
+            Font.Charset = DEFAULT_CHARSET
+            Font.Color = clWindowText
+            Font.Height = -11
+            Font.Name = 'Tahoma'
+            Font.Style = [fsBold]
+            ParentFont = False
+          end
+          object Label7: TLabel
+            Left = 6
+            Top = 68
+            Width = 82
+            Height = 13
+            Caption = 'Analyse-Name'
+            Font.Charset = DEFAULT_CHARSET
+            Font.Color = clWindowText
+            Font.Height = -11
+            Font.Name = 'Tahoma'
+            Font.Style = [fsBold]
+            ParentFont = False
+          end
+          object Label11: TLabel
+            Left = 6
+            Top = 8
+            Width = 14
+            Height = 13
+            Caption = 'PB'
+            Font.Charset = DEFAULT_CHARSET
+            Font.Color = clWindowText
+            Font.Height = -11
+            Font.Name = 'Tahoma'
+            Font.Style = [fsBold]
+            ParentFont = False
+          end
+          object DBText2: TDBText
+            Left = 91
+            Top = 8
+            Width = 160
+            Height = 17
+            DataField = 'PBmitVersion'
+            DataSource = srcVersandDtl
+          end
+          object DBText3: TDBText
+            Left = 91
+            Top = 28
+            Width = 160
+            Height = 17
+            DataField = 'PI'
+            DataSource = srcVersandDtl
+          end
+          object DBText4: TDBText
+            Left = 91
+            Top = 49
+            Width = 160
+            Height = 17
+            DataField = 'AnalyseNr'
+            DataSource = srcVersandDtl
+          end
+          object DBText5: TDBText
+            Left = 91
+            Top = 68
+            Width = 160
+            Height = 17
+            DataField = 'AnalyseName'
+            DataSource = srcVersandDtl
+          end
+        end
+        object JvGroupBox2: TJvGroupBox
+          AlignWithMargins = True
+          Left = 0
+          Top = 10
+          Width = 477
+          Height = 88
+          Margins.Left = 0
+          Margins.Top = 10
+          Margins.Right = 0
+          Margins.Bottom = 5
+          Align = alTop
+          Caption = 'In Analyse-Ergebnissen suchen'
+          TabOrder = 1
+          object Label3: TLabel
+            Left = 12
+            Top = 34
+            Width = 66
+            Height = 16
+            Caption = 'PB suchen'
+            Font.Charset = DEFAULT_CHARSET
+            Font.Color = clWindowText
+            Font.Height = -13
+            Font.Name = 'Tahoma'
+            Font.Style = [fsBold]
+            ParentFont = False
+          end
+          object PI: TLabel
+            Left = 12
+            Top = 59
+            Width = 63
+            Height = 16
+            Caption = 'PI suchen'
+            Font.Charset = DEFAULT_CHARSET
+            Font.Color = clWindowText
+            Font.Height = -13
+            Font.Name = 'Tahoma'
+            Font.Style = [fsBold]
+            ParentFont = False
+          end
+          object cmbPI: TJvComboBox
+            Left = 81
+            Top = 55
+            Width = 145
+            Height = 21
+            AutoComplete = False
+            AutoDropDown = True
+            DropDownCount = 32
+            Sorted = True
+            TabOrder = 0
+            OnChange = edPIxExit
+            OnEnter = edPIxExit
+          end
+          object cmbPB: TJvComboBox
+            Left = 81
+            Top = 33
+            Width = 145
+            Height = 21
+            AutoComplete = False
+            AutoDropDown = True
+            DropDownCount = 32
+            Sorted = True
+            TabOrder = 1
+            OnChange = edPBExit
+            OnEnter = edPBExit
+          end
+        end
+        object JvPanel3: TJvPanel
+          Left = 0
+          Top = 385
+          Width = 477
+          Height = 215
+          Align = alBottom
+          BevelOuter = bvNone
+          TabOrder = 2
+          ExplicitTop = 377
+          object DBText7: TDBText
+            AlignWithMargins = True
+            Left = 3
+            Top = 3
+            Width = 471
+            Height = 17
+            Align = alTop
+            DataField = 'BemerkungTitel'
+            DataSource = srcVersandDtl
+            ExplicitLeft = 224
+            ExplicitTop = 32
+            ExplicitWidth = 65
+          end
+          object DBMemo1: TDBMemo
+            AlignWithMargins = True
+            Left = 3
+            Top = 26
+            Width = 471
+            Height = 78
+            Align = alTop
+            DataField = 'Bemerkung'
+            DataSource = srcVersandDtl
+            ReadOnly = True
+            TabOrder = 0
+          end
+          object JvPanel4: TJvPanel
+            Left = 0
+            Top = 107
+            Width = 477
+            Height = 108
+            Align = alClient
+            BevelOuter = bvNone
+            TabOrder = 1
+            object DBText6: TDBText
+              AlignWithMargins = True
+              Left = 3
+              Top = 3
+              Width = 471
+              Height = 17
+              Align = alTop
+              DataField = 'BemerkungPbWesenTitel'
+              DataSource = srcVersandDtl
+              ExplicitLeft = 224
+              ExplicitTop = 32
+              ExplicitWidth = 65
+            end
+            object DBMemo2: TDBMemo
+              AlignWithMargins = True
+              Left = 3
+              Top = 26
+              Width = 471
+              Height = 79
+              Align = alClient
+              DataField = 'BemerkungPbWesen'
+              DataSource = srcVersandDtl
+              ReadOnly = True
+              TabOrder = 0
+            end
+          end
+        end
+      end
+    end
+  end
+  object srcVersandDtl: TJvDataSource
+    OnDataSetScrolled = srcVersandDtlDataSetScrolled
+    Left = 368
+    Top = 288
+  end
+  object popDatei: TJvPopupMenu
+    ImageMargin.Left = 0
+    ImageMargin.Top = 0
+    ImageMargin.Right = 0
+    ImageMargin.Bottom = 0
+    ImageSize.Height = 0
+    ImageSize.Width = 0
+    Left = 448
+    Top = 304
+    object PBansehen1: TMenuItem
+      Caption = #214'ffne PB-PDF'
+      OnClick = PBansehen1Click
+    end
+  end
+  object srcVersandMst: TJvDataSource
+    OnDataChange = srcVersandMstDataChange
+    OnUpdateData = srcVersandMstUpdateData
+    Left = 568
+    Top = 288
+  end
+  object selOutOrdner: TJvSelectDirectory
+    Left = 1200
+    Top = 104
+  end
+  object selArchivOrdner: TJvSelectDirectory
+    Left = 1168
+    Top = 96
+  end
+  object OpenTemplateDialog: TFileOpenDialog
+    FavoriteLinks = <>
+    FileTypes = <
+      item
+        DisplayName = 'HTML'
+        FileMask = '*.html'
+      end>
+    Options = [fdoPathMustExist, fdoCreatePrompt]
+    Left = 1280
+    Top = 104
+  end
+end

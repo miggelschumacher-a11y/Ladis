@@ -1,0 +1,275 @@
+unit uPbVersand;
+
+interface
+
+uses
+  SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs,
+  System.Generics.Collections, System.Generics.Defaults, uProbenAnalyse ;
+
+type
+  TPbVersandStatus =  (pbvsUnbestimmt, pbvsNeu, pbvsFertigFuerVersand, pbvsVersendet, pbvsAbgeschlossen, pbvsNeuOhneDatei );
+const
+  cPbVersandStatus : array[TPbVersandStatus] of string[20] = ('Unbestimmt', 'Neu', 'Fertig für Versand', 'Versendet', 'Abgeschlossen', 'NeuOhneDatei');
+
+type
+  IPbVersand = interface(IProbenAnalyse)
+    function GetDatei: string; stdcall;
+    function GetNurDateiname: string; stdcall;
+    function GetEigeneMail: Boolean; stdcall;
+    function GetStatus: TPbVersandStatus; stdcall;
+    procedure SetDatei(Value: string); stdcall;
+    procedure SetEigeneMail(Value: Boolean); stdcall;
+    procedure SetStatus(Value: TPbVersandStatus); stdcall;
+    function GetBemerkung: string; stdcall;
+    function GetBemerkungPbWesen: string; stdcall;
+    procedure SetBemerkung(const Value: string); stdcall;
+    procedure SetBemerkungPbWesen(const Value: string); stdcall;
+    property Datei: string read GetDatei write SetDatei;
+    property NurDateiname: string read GetNurDateiname;
+    property EigeneMail: Boolean read GetEigeneMail write SetEigeneMail;
+    property Status: TPbVersandStatus read GetStatus write SetStatus;
+    property Bemerkung: string read GetBemerkung write SetBemerkung;
+    property BemerkungPbWesen: string read GetBemerkungPbWesen write SetBemerkungPbWesen;
+  end;
+
+  TPbVersand = class(TProbenAnalyse, IPbVersand, IProbenAnalyse)
+  private
+    fDatei: string;
+    fEigeneMail: Boolean;
+    fStatus: TPbVersandStatus;
+    fOk: Boolean;
+    fBemerkung: string;
+    fBemerkungPbWesen: string;
+    fEmailAdressen: TStringList;
+    fUnformatedFileTimeStamp: string;
+    fDbID: Integer;
+    function GetDatei: string; stdcall;
+    function GetEigeneMail: Boolean; stdcall;
+    function GetStatus: TPbVersandStatus; stdcall;
+    procedure SetDatei(Value: string); stdcall;
+    procedure SetEigeneMail(Value: Boolean); stdcall;
+    procedure SetStatus(Value: TPbVersandStatus); stdcall;
+    function GetNurDateiname: string; stdcall;
+    function GetFormatedFileTimestamp: string;
+  public
+    constructor Create(const aDatei, aPB: string; aPI: Integer; const aAnalyse, aAnalyseName: string; aDataRowID, aKundeNr: Integer; const aKundeName: string; aEigeneMail: Boolean; aStatus: TPbVersandStatus; AOk: Boolean; aULfd: integer; const aBemerkung, aBemerkungPbWesen: string; aDbID: Integer; const aFileTimeStamp: string);
+    destructor Destroy; override;
+    function Copy: TPbVersand;
+    class procedure StaticFuelleVersandStatusListe(aListe: TStrings); overload; static;
+    class procedure StaticFuelleVersandStatusListe(aListe: TStrings; aWeglassen: TArray<TPbVersandStatus>); overload; static;
+    function GetBemerkung: string; stdcall;
+    procedure SetBemerkung(const Value: string); stdcall;
+    function GetBemerkungPbWesen: string; stdcall;
+    procedure SetBemerkungPbWesen(const Value: string); stdcall;
+    property Datei: string read GetDatei write SetDatei;
+    property EigeneMail: Boolean read GetEigeneMail write SetEigeneMail;
+    property Status: TPbVersandStatus read GetStatus write SetStatus;
+    {{
+    Wird zurzeit nur verwendet, um zu bestimmen, ob die Daten versendet werden sollen.
+    }
+    property Ok: Boolean read fOk write fOk;
+    property NurDateiname: string read GetNurDateiname;
+    property Bemerkung: string read GetBemerkung write SetBemerkung;
+    property BemerkungPbWesen: string read GetBemerkungPbWesen write SetBemerkungPbWesen;
+    property EmailAdressen: TStringList read fEmailAdressen write fEmailAdressen;
+    property UnformatedFileTimeStamp: string read fUnformatedFileTimeStamp write fUnformatedFileTimeStamp;
+    property DbID: Integer read fDbID write fDbID;
+    property FormatedFileTimestamp: string read GetFormatedFileTimestamp;
+  end;
+
+  TPbVersandListe = class(TProbenAnalysenListe)
+  public
+    type
+      TSortKundeNrEineMail = class(TComparer<IPbVersand>)
+        function Compare(const aPbVersand1, aPbVersand2: IPbVersand): Integer; override;
+      end;
+
+      TSortDatei = class(TComparer<IPbVersand>)
+        function Compare(const aPbVersand1, aPbVersand2: IPbVersand): Integer; override;
+      end;
+
+    function FindDatei(const aDatei: string; aFindList: TPbVersandListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
+    function FindKundeEineMail(aKundeNr: LongWord; aEigeneMail: Boolean; aFindList: TPbVersandListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
+    procedure SortDatei;
+  end;
+
+
+implementation
+
+
+uses Typen, uAnalyse, System.IOUtils, uEMail, System.DateUtils, JclStrings, uException;
+{
+**************************************************************************************************************************************************************************************************************************************************** TPbVersand ****************************************************************************************************************************************************************************************************************************************************
+}
+constructor TPbVersand.Create(const aDatei, aPB: string; aPI: Integer; const aAnalyse, aAnalyseName: string; aDataRowID, aKundeNr: Integer; const aKundeName: string; aEigeneMail: Boolean; aStatus: TPbVersandStatus; AOk: Boolean; aULfd: integer; const aBemerkung, aBemerkungPbWesen: string; aDbID: Integer; const aFileTimeStamp: string);
+begin
+  inherited Create(TProbenAnalyse.StaticGetPB(aPB),
+                   TProbenAnalyse.StaticGetVersion(aPB),
+                   aPI, aAnalyse, aAnalyseName, aKundeNr, aKundeName,
+                   aDataRowID, aULfd);
+  fDatei := aDatei;
+  fEigeneMail := aEigeneMail;
+  fStatus := aStatus;
+  fOk := AOk;
+  fBemerkung := aBemerkung;
+  BemerkungPbWesen := aBemerkungPbWesen;
+  fEmailAdressen := TStringList.Create();
+  TEmail.StaticExtractEmailAdressen(aBemerkung, fEmailAdressen);
+  TEmail.StaticExtractEmailAdressen(aBemerkungPbWesen, fEmailAdressen);
+  // Manchmal wird der Dateiname ohne Pfad uebergeben.
+  // Dann wirft "TFile.GetLastWriteTime(aDatei)" eine Exception.
+  // Deswegen erst mit "FileExists" pruefen.
+//  if(FileExists(aDatei))
+//  then fFileTimeStamp := TFile.GetLastWriteTime(aDatei);
+  fDbID := aDbID;
+  fUnformatedFileTimeStamp := aFileTimeStamp;
+end;
+
+destructor TPbVersand.Destroy;
+begin
+  FreeAndNil(fEmailAdressen);
+  inherited Destroy;
+end;
+
+function TPbVersand.Copy: TPbVersand;
+begin
+  result := TPbVersand.Create(Datei,PbMitVersion,PI, Analyse, AnalyseName,DataRowID,
+                              KundeNr, KundeName, EigeneMail, Status, Ok, ULfd, Bemerkung,
+                              BemerkungPbWesen, DbID, UnformatedFileTimeStamp );
+end;
+
+function TPbVersand.GetBemerkung: string;
+begin
+  result := fBemerkung;
+end;
+
+function TPbVersand.GetBemerkungPbWesen: string;
+begin
+  result := fBemerkungPbWesen;
+end;
+
+function TPbVersand.GetDatei: string;
+begin
+  result := fDatei;
+end;
+
+function TPbVersand.GetEigeneMail: Boolean;
+begin
+  result := fEigeneMail;
+end;
+
+function TPbVersand.GetFormatedFileTimestamp: string;
+var
+  mDay, mMonth, mYear, mHour, mMinute, mSek : string;
+begin
+  result := '';
+
+  if(Trim(fUnformatedFileTimeStamp) <> '')
+  then begin
+    if(length(fUnformatedFileTimeStamp) <> 14)
+    then raise ELadisException.CreateFmt('TPbVersand.GetFormatedFileTimestamp' + #13#10 + '"fUnformatedFileTimeStamp" (%s) ist ungültig!',[fUnformatedFileTimeStamp]);
+
+    mDay := StrLeft(fUnformatedFileTimeStamp,2);
+    mMonth := StrMid(fUnformatedFileTimeStamp,3,2);
+    mYear := StrMid(fUnformatedFileTimeStamp,5,4);
+    mHour := StrMid(fUnformatedFileTimeStamp,9,2);
+    mMinute := StrMid(fUnformatedFileTimeStamp,11,2);
+    mSek := StrRight(fUnformatedFileTimeStamp,2);
+    result := Format('%s.%s.%s %s:%s:%s',[mDay, mMonth, mYear, mHour, mMinute, mSek]);
+  end;
+end;
+
+function TPbVersand.GetNurDateiname: string;
+begin
+  result := TPath.GetFileName(fDatei);
+end;
+
+function TPbVersand.GetStatus: TPbVersandStatus;
+begin
+  result := fStatus;
+end;
+
+procedure TPbVersand.SetBemerkung(const Value: string);
+begin
+  fBemerkung := Value;
+end;
+
+procedure TPbVersand.SetBemerkungPbWesen(const Value: string);
+begin
+  fBemerkungPbWesen := Value;
+end;
+
+procedure TPbVersand.SetDatei(Value: string);
+begin
+  fDatei := Value;
+end;
+
+procedure TPbVersand.SetEigeneMail(Value: Boolean);
+begin
+  fEigeneMail := Value;
+end;
+
+procedure TPbVersand.SetStatus(Value: TPbVersandStatus);
+begin
+  fStatus := Value;
+end;
+
+class procedure TPbVersand.StaticFuelleVersandStatusListe(aListe: TStrings);
+begin
+  TPbVersand.StaticFuelleVersandStatusListe(aListe, TArray<TPbVersandStatus>.Create());
+end;
+
+class procedure TPbVersand.StaticFuelleVersandStatusListe(aListe: TStrings; aWeglassen: TArray<TPbVersandStatus>);
+var
+  I: TPbVersandStatus;
+  mIndex : integer;
+begin
+  aListe.Clear;
+  for I := Low(TPbVersandStatus) to High(TPbVersandStatus)
+  do begin
+    if not TArray.BinarySearch<TPbVersandStatus>(aWegLassen, i, mIndex)
+    then aListe.Add(cPbVersandStatus[i]);
+  end;
+end;
+
+{
+************************************************************************************************************************************************************************************************************************************************* TPbVersandListe **************************************************************************************************************************************************************************************************************************************************
+}
+function TPbVersandListe.FindDatei(const aDatei: string; aFindList: TPbVersandListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
+begin
+  result := Find(TPbVersand.Create(aDatei,'',0,'','',0,0, '', false, TPbVersandStatus.pbvsUnbestimmt, false, 0, '', '',0, ''), aFindList, TComparer<IProbenAnalyse>(TSortDatei.Create), false, aStartIndex);
+end;
+
+function TPbVersandListe.FindKundeEineMail(aKundeNr: LongWord; aEigeneMail: Boolean; aFindList: TPbVersandListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
+begin
+  result := Find(TPbVersand.Create('','',0,'','',0,0, '', aEigeneMail, TPbVersandStatus.pbvsUnbestimmt, false, 0, '', '',0, ''), aFindList, TComparer<IProbenAnalyse>(TSortDatei.Create), false, aStartIndex);
+end;
+
+procedure TPbVersandListe.SortDatei;
+begin
+  Sort((TComparer<IProbenAnalyse>(TPbVersandListe.TSortDatei.Create)));
+end;
+
+{
+******************************************************************************************************************************************************************************************************************************************** TPbVersandListe.TSortDatei ********************************************************************************************************************************************************************************************************************************************
+}
+function TPbVersandListe.TSortDatei.Compare(const aPbVersand1, aPbVersand2: IPbVersand): Integer;
+begin
+  result := CompareStr(aPbVersand1.NurDateiname,aPbVersand2.NurDateiname);
+end;
+
+{
+*************************************************************************************************************************************************************************************************************************************** TPbVersandListe.TSortKundeNrEineMail ***************************************************************************************************************************************************************************************************************************************
+}
+function TPbVersandListe.TSortKundeNrEineMail.Compare(const aPbVersand1, aPbVersand2: IPbVersand): Integer;
+begin
+  result := aPbVersand1.KundeNr - aPbVersand1.KundeNr;
+  if (result = 0) then
+    result := Integer(aPbVersand1.EigeneMail) - Integer(aPbVersand2.EigeneMail);
+end;
+
+
+
+{ TPbVersandListe.TSortPI }
+
+end.

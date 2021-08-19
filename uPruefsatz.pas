@@ -1,0 +1,669 @@
+unit uPruefsatz;
+
+interface
+
+uses
+  SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs, Typen, uKunde, uAnalyse,
+  System.Generics.Collections, System.Generics.Defaults, Mvz, uMessageReceiver, uException;
+
+const
+  cPruefSatz = 'PruefSatz';
+
+type
+  EPruefsatzNichtGefunden = class(ELadisException)
+  end;
+
+  TPruefStatus = ( psOffen, psFertig, psZu, psKorr, paAll);
+   //0=offen, 1=fertig+offen, 2=zu, 3=korr-alt
+const
+  cPruefStatus : array[TPruefStatus] of string[12] = ( 'Offen', 'Fertig', 'Geschlossen', 'Korrektur', 'Alle');
+
+type
+  TAkkreditierStatus = (akkNichtAkkreditiert , akkAusAnalyse, akkUngueltig);
+const
+  cAkkStatusText : array[TAkkreditierStatus] of string[25]  = ('Nicht Akkreditiert', 'siehe Analyse-Art', 'Ungueltig');
+
+type
+  TPruefsatz = class(TInterfacedObject)
+  private
+    fAnalyse: TAnalyse;
+    fKunde: TKunde;
+    fLadisPruefsatz: PruefType;
+    fSatzNr: Integer;
+    fLadisTermin: Integer;
+    fMonatJahr: TMonatJahr;
+    fPruefVzAktuell: TMVerz;
+    fNetJobNr: Integer;
+    fMsgReceiverHandle: THandle;
+    function GetMesswerte(Index: Integer): TLadisMesswerte;
+    procedure SetMesswerte(Index: Integer; Value: TLadisMesswerte);
+    function GetBestGrenzen(Index: Integer): TLadisBestGrenzen;
+    procedure SetBestGrenzen(Index: Integer; Value: TLadisBestGrenzen);
+    function GetLaufend: Boolean;
+    function GetPruefKey: string;
+    function GetPruefberichtNr: LongWord;
+  public
+    constructor Create(aPruefsatz: PruefType; aAnalyse: TAnalyse; aKunde: TKunde = nil); reintroduce; overload;
+    constructor CreateSimple;
+    function Copy: TPruefsatz;
+    class function StaticGetPI(aLadisPruefsatz: PruefType): string; overload; static;
+    function GetPI: string; overload;
+    class function StaticGetPI(aPruefsatz: TPruefsatz): string; overload; static;
+    function LoadPruefsatz(const aPruefKey: string; aMsgReceiver: THandle = 0): Boolean;
+    function PruefSatzExists(aMsgReceiver: THandle = 0): Boolean; overload;
+    function PruefSatzExists(const aPruefKey: string; aMsgReceiver: THandle = 0): Boolean; overload;
+    function SavePruefSatz(aMsgReceiver: THandle = 0): TSaveAction; overload;
+    function SavePruefSatz(aPruefSatz: PruefType; aMsgReceiver: THandle = 0): TSaveAction; overload;
+    class function StaticLoadPruefsatz(const aPruefKey: string; out aLadisPruefsatz: PruefType; aMsgReceiver: THandle = 0): Boolean; static;
+    class function StaticPruefSatzExists(const aPruefKey: string; aMsgReceiver: THandle = 0): Boolean; static;
+    procedure LockExclusiv(aMsgReceiver: THandle = 0); overload;
+    function LockRecord(aMsgReceiver: THandle = 0): Boolean; overload;
+    procedure LockExclusiv(aPruefSatz: PruefType; aMsgReceiver: THandle = 0); overload;
+    function LockRecord(aPruefSatz: PruefType; aMsgReceiver: THandle = 0): Boolean; overload;
+    procedure UnLockExclusiv;
+    procedure UnLockRecord;
+    function SuchePruefSatzArchiv(const aPruefKey: string; aMsgReceiver: THandle = 0): Integer;
+    function SuchePruefSatzLaufend(const aPruefKey: string; aMsgReceiver: THandle = 0): Integer;
+    function AddJob(const aName: string): Integer;
+    class function StaticGetPruefKey(aLadisPruefsatz: PruefType): string; overload; static;
+    class function StaticGetPruefKey(aPiDat: TTag; aPiLfd, aULfd: integer): string; overload; static;
+    class procedure StaticFuellStatusListe(aList: TStrings; aExclude: array of TPruefStatus); static;
+    class function StaticExtractPbDat(const aPbNr: string): Integer; static;
+    class function StaticExtractPbLfd(const aPbNr: string): Integer; static;
+    class function StaticEvalAkkreditierung(const aAkkText: string): TAkkreditierStatus; static;
+    class function StaticGetPB(aLadisPruefsatz: PruefType):string;
+    class procedure StaticFuelleAkkListe(aAkkListe : TStrings); static;
+    property Analyse: TAnalyse read fAnalyse;
+    property BestGrenzen[Index: Integer]: TLadisBestGrenzen read GetBestGrenzen write SetBestGrenzen;
+    property Kunde: TKunde read fKunde;
+    property SatzNr: Integer read fSatzNr;
+    property Laufend: Boolean read GetLaufend;
+    property LadisPruefsatz: PruefType read fLadisPruefsatz write fLadisPruefsatz;
+    property Messwerte[Index: Integer]: TLadisMesswerte read GetMesswerte write SetMesswerte;
+    property LadisTermin: Integer read fLadisTermin write fLadisTermin;
+    property MonatJahr: TMonatJahr read fMonatJahr;
+    property MsgReceiverHandle: THandle read fMsgReceiverHandle write fMsgReceiverHandle;
+    property PruefKey: string read GetPruefKey;
+    property PruefberichtNr: LongWord read GetPruefberichtNr;
+  end;
+
+  TPruefsatzListe = class(TObjectList<TPruefSatz>)
+  public
+    type
+      TSortTermin = class(TComparer<TPruefsatz>)
+      public
+        function Compare(const aPruefsatz1, aPruefsatz2 : TPruefsatz): Integer; override;
+      end;
+
+      TSortUlfd = class(TComparer<TPruefsatz>)
+        function Compare(const aPruefsatz1, aPruefsatz2 : TPruefsatz): Integer; override;
+      end;
+
+      TSortPi = class(TComparer<TPruefsatz>)
+        function Compare(const aPruefsatz1, aPruefsatz2 : TPruefsatz): Integer; override;
+      end;
+
+      TSortPB = class(TComparer<TPruefsatz>)
+        function Compare(const aPruefsatz1, aPruefsatz2 : TPruefsatz): Integer; override;
+      end;
+
+    {{
+    <param name="aPruefberichtNr"> (LongWord) </param>
+    <param name="aIsSorted"> (Boolean) </param>
+    Sucht den Pruefsatz mit der PruefberichtsNr aus den Parametern.
+    }
+    function Find(aPruefberichtNr: LongWord; aIsSorted: Boolean = false): Integer; overload;
+    {{
+    <param name="aPI"> (string) </param>
+    <param name="aULfd"> (Integer) </param>
+    <param name="aIsSorted"> (Boolean) </param>
+    Sucht den Pruefsatz mit der PI und ULfd aus den Parametern.
+    }
+    function Find(const aPI: string; aULfd: Integer; aIsSorted: Boolean = false): Integer; overload;
+  end;
+
+implementation
+
+uses
+  Calls, NetzIO, Sonstig, uProbe;
+
+
+{ TPruefsatz }
+
+{
+**************************************************************************************************************************************************************************************************************************************************** TPruefsatz ****************************************************************************************************************************************************************************************************************************************************
+}
+constructor TPruefsatz.Create(aPruefsatz: PruefType; aAnalyse: TAnalyse; aKunde: TKunde = nil);
+begin
+  CreateSimple;
+  fLadisPruefsatz := aPruefsatz;
+  fAnalyse := aAnalyse;
+  fKunde := aKunde;
+end;
+
+constructor TPruefsatz.CreateSimple;
+begin
+  inherited Create;
+  Fillchar(fLadisPruefsatz, SizeOf(fLadisPruefsatz),0);
+  fMonatJahr := 0;
+end;
+
+function TPruefsatz.AddJob(const aName: string): Integer;
+var i : integer;
+begin
+  Result:=0;
+  for i:=1 to 100 do
+  begin
+    if (Sonstig.JobList[i].Active = 0) then
+    begin
+      Sonstig.JobList[i].Active := 1;
+      Sonstig.JobList[i].Name := aName;
+      result := i;
+      exit;
+    end; //if
+  end;//for
+end;
+
+function TPruefsatz.Copy: TPruefsatz;
+begin
+  if Assigned(fKunde) then
+    result := TPruefsatz.Create(self.fLadisPruefsatz, TAnalyse(self.fAnalyse), TKunde.Create( fKunde.LadisKunde))
+  else
+    result := TPruefsatz.Create(self.fLadisPruefsatz, TAnalyse(self.fAnalyse));
+end;
+
+function TPruefsatz.GetBestGrenzen(Index: Integer): TLadisBestGrenzen;
+begin
+  result := fLadisPruefsatz.BestGrenzen[Index];
+end;
+
+function TPruefsatz.GetLaufend: Boolean;
+begin
+  result := (MonatJahr = 0);
+end;
+
+function TPruefsatz.GetMesswerte(Index: Integer): TLadisMesswerte;
+begin
+  result := fLadisPruefsatz.Messwert[Index];
+end;
+
+function TPruefsatz.GetPI: string;
+begin
+  result := TPruefsatz.StaticGetPI(LadisPruefsatz);
+end;
+
+function TPruefsatz.GetPruefberichtNr: LongWord;
+begin
+  result := ValI(GetPiKey(LadisPruefsatz.PBDat,LadisPruefsatz.PBLfd));
+end;
+
+function TPruefsatz.GetPruefKey: string;
+begin
+  result := Calls.GetPruefKey(fLadisPruefsatz.PIDat,
+                              fLadisPruefsatz.PILfd,
+                              fLadisPruefsatz.Ulfd);
+end;
+
+function TPruefsatz.LoadPruefsatz(const aPruefKey: string; aMsgReceiver: THandle = 0): Boolean;
+begin
+  result := false;
+  if PruefSatzExists(aPruefKey, aMsgReceiver) then
+  begin
+    if Laufend then
+    begin
+      ReadDatenSatz(fPruef, fSatzNr, fLadisPruefsatz);
+      result := true;
+    end
+    else
+    begin
+      if (fSatzNr <= 0) then
+        exit;
+
+      if (fSatzNr < fFilesize(fArPruef)) then
+      begin
+        fSeek(fArPruef,fSatzNr);
+        fRead(fArPruef, fLadisPruefsatz);
+        result := true;
+      end;
+    end;
+  end;
+end;
+
+procedure TPruefsatz.LockExclusiv(aPruefSatz: PruefType; aMsgReceiver: THandle = 0);
+begin
+  LadisPruefSatz := aPruefSatz;
+  // "fSatzNr", "MonatJahr", "fPruefVzAktuell" und "Laufend" werden in "PruefSatzExists" gesetzt.
+  PruefSatzExists(aMsgReceiver);
+
+  if(not Assigned(fPruefVzAktuell))then
+    raise Exception.Create('TPruefsatz.Lock -> "fPruefVzAktuell" ist nicht zugewiesen!');
+
+  fPruefVzAktuell.Lock;
+end;
+
+procedure TPruefsatz.LockExclusiv(aMsgReceiver: THandle = 0);
+begin
+  LockExclusiv(fLadisPruefSatz, aMsgReceiver);
+end;
+
+function TPruefsatz.LockRecord(aPruefSatz: PruefType; aMsgReceiver: THandle = 0): Boolean;
+begin
+  result := false;
+  LadisPruefSatz := aPruefSatz;
+  // "fSatzNr", "MonatJahr", "fPruefVzAktuell" und "Laufend" werden in "PruefSatzExists" gesetzt.
+  if PruefSatzExists(aMsgReceiver) then
+  begin
+    fNetJobNr := AddJob('TPruefsatz.LockRecord');
+    if self.Laufend then
+      result := NetLock(fPruef, fSatznr , fNetJobNr, aMsgReceiver)
+    else
+      result := NetLock(fArPruef, fSatznr , fNetJobNr, aMsgReceiver);
+  end;
+end;
+
+function TPruefsatz.LockRecord(aMsgReceiver: THandle = 0): Boolean;
+begin
+  result := LockRecord(fLadisPruefSatz, aMsgReceiver);
+end;
+
+function TPruefsatz.PruefSatzExists(const aPruefKey: string; aMsgReceiver: THandle = 0): Boolean;
+begin
+  result := false;
+  try
+    fSatzNr := SuchePruefSatzLaufend(aPruefKey, aMsgReceiver);
+    if (fSatzNr > 0) and (fSatzNr < fFilesize(fPruef)) then
+    begin
+      result := true;
+      fPruefVzAktuell := PruefVZ;
+      exit;
+    end;
+
+    fSatzNr := SuchePruefSatzArchiv(aPruefKey, aMsgReceiver);
+    if (fSatzNr > 0) and (fSatzNr < fFilesize(fArPruef)) then
+    begin
+      result := true;
+      fPruefVzAktuell := ArPruefVZ;
+      exit;
+    end;
+  except
+    on E : Exception do
+    begin
+      LadisMessage(E.Message);
+      exit;
+    end;
+  end;
+
+//  if(not result)then
+//    raise EPruefsatzNichtgefunden.Create('TPruefsatz.PruefSatzExists -> "Prüfsatz" nicht gefunden!');
+end;
+
+function TPruefsatz.PruefSatzExists(aMsgReceiver: THandle = 0): Boolean;
+begin
+  result :=  PruefSatzExists(GetPruefKey, aMsgReceiver);
+end;
+
+function TPruefsatz.SavePruefSatz(aPruefSatz: PruefType; aMsgReceiver: THandle = 0): TSaveAction;
+var
+  mNeu : Boolean;
+begin
+  result := TSaveAction.svaNone;
+  if (aPruefSatz.Analyseart <= 0) then
+    exit;
+
+  LadisPruefSatz := aPruefSatz;
+
+  // "fSatzNr", "MonatJahr" und "Laufend" werden in "PruefSatzExists" gesetzt.
+  mNeu := not PruefSatzExists(aMsgReceiver);
+  fPruefVzAktuell.Lock;
+  try
+    if (mNeu) then
+    begin
+      InsertIntegerSatz(fPruef, aPruefSatz.ULfd , fSatzNr);
+      PruefVz.InsertStrTemp(GetPruefKey,fSatzNr);
+      PruefVz.Save;
+      result := TSaveAction.svaNeu;
+    end
+    else
+      result := TSaveAction.svaUeberschrieben;
+
+    if(Laufend)then
+    begin
+        fSeek(fPruef,fSatzNr);
+        fWrite(fPruef,aPruefSatz);
+    end
+    else
+    begin
+      if(not Assigned(ArPruefVz))then
+        raise Exception.Create('TPruefsatz.SavePruefSatz -> Daten können nicht gesichert werden!'+#13#10+'"ArPruefVz" ist nicht zugewiesen!');
+
+      fSeek(fArPruef,fSatzNr);
+      fWrite(fArPruef,aPruefSatz);
+    end;
+  finally
+    fPruefVzAktuell.UnLock;
+  end;
+end;
+
+function TPruefsatz.SavePruefSatz(aMsgReceiver: THandle = 0): TSaveAction;
+begin
+  result := SavePruefSatz(fLadisPruefsatz, aMsgReceiver);
+end;
+
+procedure TPruefsatz.SetBestGrenzen(Index: Integer; Value: TLadisBestGrenzen);
+begin
+  fLadisPruefsatz.BestGrenzen[Index] := Value;
+end;
+
+procedure TPruefsatz.SetMesswerte(Index: Integer; Value: TLadisMesswerte);
+begin
+  fLadisPruefsatz.Messwert[Index] := Value;
+end;
+
+class function TPruefsatz.StaticEvalAkkreditierung(const aAkkText: string): TAkkreditierStatus;
+var
+  i : TAkkreditierStatus;
+begin
+  result := TAkkreditierStatus.akkUngueltig;
+  for I := Low(TAkkreditierStatus) to High(TAkkreditierStatus) do begin
+    if(i <> TAkkreditierStatus.akkUngueltig)
+    and SameText(cAkkStatusText[i],aAkkText) then begin
+      result := i;
+      exit;
+    end;
+  end;
+end;
+
+class function TPruefsatz.StaticExtractPbDat(const aPbNr: string): Integer;
+begin
+  // Die Vorgehensweise zum Ermitteln des PB-Datums ist gleich der zum Ermitteln des PI-Datums.
+  result := TProbe.StaticExtractPiDat(aPbNr);
+end;
+
+class function TPruefsatz.StaticExtractPbLfd(const aPbNr: string): Integer;
+begin
+  // Die Vorgehensweise zum Ermitteln des PB-Lfd ist gleich der zum Ermitteln des PI-Lfd.
+  result := TProbe.StaticExtractPiLfd(aPbNr);
+end;
+
+class procedure TPruefsatz.StaticFuelleAkkListe(aAkkListe : TStrings);
+begin
+  aAkkListe.Clear;
+  aAkkListe.Add(cAkkStatusText[TAkkreditierStatus.akkAusAnalyse]);
+  aAkkListe.Add(cAkkStatusText[TAkkreditierStatus.akkNichtAkkreditiert]);
+end;
+
+class procedure TPruefsatz.StaticFuellStatusListe(aList: TStrings; aExclude: array of TPruefStatus);
+var
+  I: TPruefStatus;
+  mIndex : Integer;
+begin
+  aList.Clear;
+  TArray.Sort<TPruefStatus>(aExclude);
+  for I := Low(TPruefStatus) to High(TPruefStatus) do begin
+    if TArray.BinarySearch<TPruefStatus>(aExclude, i, mIndex) then
+      continue;
+
+    aList.Add(cPruefStatus[i]);
+  end;
+end;
+
+class function TPruefsatz.StaticGetPI(aLadisPruefsatz: PruefType): string;
+begin
+  result := GetPiKey(aLadisPruefsatz.PIDat,aLadisPruefsatz.PiLfd);
+end;
+
+class function TPruefsatz.StaticGetPI(aPruefsatz: TPruefsatz): string;
+begin
+  result := TPruefsatz.StaticGetPI(aPruefsatz.LadisPruefsatz);
+end;
+
+class function TPruefsatz.StaticGetPruefKey(aLadisPruefsatz: PruefType): string;
+var
+  mPruefsatz: TPruefsatz;
+begin
+  mPruefsatz := TPruefsatz.CreateSimple;
+  try
+    mPruefsatz.LadisPruefSatz := aLadisPruefSatz;
+    result := mPruefsatz.GetPruefKey;
+  finally
+    mPruefsatz.Free;
+  end;
+end;
+
+class function TPruefsatz.StaticGetPruefKey(aPiDat: TTag; aPiLfd, aULfd: integer): string;
+var
+  mLadisPruefSatz : PruefType;
+begin
+  FillChar(mLadisPruefSatz, SizeOf(mLadisPruefSatz),0);
+  mLadisPruefSatz.PiDat := aPiDat;
+  mLadisPruefSatz.PiLfd := aPiLfd;
+  mLadisPruefSatz.ULfd := aULfd;
+  result := TPruefsatz.StaticGetPruefKey(mLadisPruefSatz);
+end;
+
+class function TPruefsatz.StaticGetPB(aLadisPruefsatz: PruefType):string;
+var
+  i: integer;
+begin
+  result := GetPiKey(aLadisPruefsatz.PbDat,aLadisPruefsatz.PbLfd);
+  if (aLadisPruefsatz.PbKorrNr = 0)
+  then exit;
+
+  i :=((aLadisPruefsatz.PbKorrNr-1) div 26);  // 0=1..26, 1=27..52 usw
+  if (aLadisPruefsatz.PbKorrNr in [1..26])
+  then
+    result := result + Chr(64 + i + aLadisPruefsatz.PbKorrNr)
+  else
+    result := result + Chr(64 + i) + Chr(96 + ((aLadisPruefsatz.PbKorrNr-1) mod 26)+1)
+end;
+
+
+class function TPruefsatz.StaticLoadPruefsatz(const aPruefKey: string; out aLadisPruefsatz: PruefType; aMsgReceiver: THandle = 0): Boolean;
+var
+  mPruefsatz : TPruefsatz;
+begin
+  result := false;
+  mPruefsatz := TPruefsatz.CreateSimple;
+  try
+    Fillchar(aLadisPruefsatz, SizeOf(aLadisPruefsatz), 0);
+    if mPruefsatz.LoadPruefsatz(aPruefKey, aMsgReceiver) then
+    begin
+      aLadisPruefsatz := mPruefsatz.LadisPruefsatz;
+      result := true;
+    end;
+  finally
+    mPruefsatz.Free;
+  end;
+end;
+
+class function TPruefsatz.StaticPruefSatzExists(const aPruefKey: string; aMsgReceiver: THandle = 0): Boolean;
+var
+  mPruefsatz : TPruefsatz;
+begin
+  mPruefsatz := TPruefsatz.CreateSimple;
+  try
+    result := mPruefsatz.PruefSatzExists(aPruefKey, aMsgReceiver);
+  finally
+    mPruefsatz.Free;
+  end;
+end;
+
+function TPruefsatz.SuchePruefSatzArchiv(const aPruefKey: string; aMsgReceiver: THandle = 0): Integer;
+var
+  mLadisDatum: TTag;
+begin
+  mLadisDatum := TProbe.StaticExtractPiDat(System.Copy(aPruefKey,1,10));
+  fMonatJahr := GetMJausDat(mLadisDatum);
+  OpenArchiv(fMonatJahr);
+  ArPruefVZ.MsgReceiver := aMsgReceiver;
+  result := ArPruefVZ.ReadStr(aPruefKey);
+end;
+
+function TPruefsatz.SuchePruefSatzLaufend(const aPruefKey: string; aMsgReceiver: THandle = 0): Integer;
+begin
+  // Wird in Unit Mvz durchgereicht und verhindert, dass das Pop-Up-Fenster bei Lock-TimeOut aufgeht.
+  PruefVZ.MsgReceiver:= aMsgReceiver;
+  result := PruefVZ.ReadStr(aPruefKey);
+end;
+
+procedure TPruefsatz.UnLockExclusiv;
+begin
+  if(not Assigned(fPruefVzAktuell))then
+    raise Exception.Create('TPruefsatz.UnLock -> "fPruefVzAktuell" ist nicht zugewiesen!');
+
+  fPruefVzAktuell.UnLock;
+end;
+
+procedure TPruefsatz.UnLockRecord;
+begin
+//  if Laufend then
+//    NetUnLock(fPruef, fSatzNr,  fNetJobNr)
+//  else
+//    NetUnLock(fArPruef, fSatzNr,  fNetJobNr);
+
+  DelJob (fNetJobNr);
+end;
+
+
+
+{
+************************************************************************************************************************************************************************************************************************************************* TPruefsatzListe **************************************************************************************************************************************************************************************************************************************************
+}
+{{
+<param name="aPruefberichtNr"> (LongWord) </param>
+<param name="aIsSorted"> (Boolean) </param>
+Sucht den Pruefsatz mit der PruefberichtsNr aus den Parametern.
+}
+function TPruefsatzListe.Find(aPruefberichtNr: LongWord; aIsSorted: Boolean = false): Integer;
+var
+  I: Integer;
+  mSuchPruefsatz : TPruefsatz;
+  // Dummy
+  mLadisPruefSatz : PruefType;
+  // Dummy
+  mLadisAnalyse : AnalyseType;
+begin
+  result := -1;
+  FillChar(mLadisPruefSatz,SizeOf(mLadisPruefSatz),0);
+  Fillchar(mLadisAnalyse, SizeOf(mLadisAnalyse),0);
+
+  if not aIsSorted then
+    Sort(TPruefsatzListe.TSortPB.Create);
+
+  // Das PB-Datum, nach dem gesucht wird.
+  mLadisPruefSatz.PbDat := TPruefsatz.StaticExtractPbDat(IntToStr(aPruefberichtNr));
+  mLadisPruefSatz.PbLfd :=  TPruefsatz.StaticExtractPbLfd(IntToStr(aPruefberichtNr));
+
+  mSuchPruefsatz := TPruefsatz.Create(mLadisPruefSatz,TAnalyse.Create(mLadisAnalyse));
+  try
+    // Suche mit der Instanz von TSortPB durchfuehren
+    if self.BinarySearch(mSuchPruefsatz, i, TPruefsatzListe.TSortPB.Create) then
+      result := i;
+  finally
+    mSuchPruefsatz.Free;
+  end;
+end;
+
+{{
+<param name="aPI"> (string) </param>
+<param name="aULfd"> (Integer) </param>
+<param name="aIsSorted"> (Boolean) </param>
+Sucht den Pruefsatz mit der PI und ULfd aus den Parametern.
+}
+function TPruefsatzListe.Find(const aPI: string; aULfd: Integer; aIsSorted: Boolean = false): Integer;
+var
+  I: Integer;
+  mSuchPruefsatz : TPruefsatz;
+  // Dummy
+  mLadisPruefSatz : PruefType;
+  // Dummy
+  mLadisAnalyse : AnalyseType;
+begin
+  result := -1;
+  FillChar(mLadisPruefSatz,SizeOf(mLadisPruefSatz),0);
+  Fillchar(mLadisAnalyse, SizeOf(mLadisAnalyse),0);
+
+  if not aIsSorted then
+    Sort(TPruefsatzListe.TSortUlfd.Create);
+
+  mLadisPruefSatz.PiDat := TProbe.StaticExtractPiDat(aPI);
+  mLadisPruefSatz.PiLfd := TProbe.StaticExtractPiLfd(aPI);
+  mLadisPruefSatz.ULfd := aUlfd;
+  mSuchPruefsatz := TPruefsatz.Create(mLadisPruefSatz,TAnalyse.Create(mLadisAnalyse));
+  try
+    // Suche mit der Instanz von TSortUlfd durchfuehren
+    if self.BinarySearch(mSuchPruefsatz, i, TPruefsatzListe.TSortUlfd.Create) then
+      result := i;
+  finally
+    mSuchPruefsatz.Free;
+  end;
+end;
+
+{
+********************************************************************************************************************************************************************************************************************************************* TPruefsatzListe.TSortPB **********************************************************************************************************************************************************************************************************************************************
+}
+function TPruefsatzListe.TSortPB.Compare(const aPruefsatz1, aPruefsatz2 : TPruefsatz): Integer;
+begin
+  result := aPruefsatz1.PruefberichtNr - aPruefsatz2.PruefberichtNr;
+end;
+
+{
+********************************************************************************************************************************************************************************************************************************************* TPruefsatzListe.TSortPi **********************************************************************************************************************************************************************************************************************************************
+}
+function TPruefsatzListe.TSortPi.Compare(const aPruefsatz1, aPruefsatz2 : TPruefsatz): Integer;
+begin
+  // PI mit der kleinsten Nummer zuerst.
+  result := CompareText(aPruefsatz1.GetPi, aPruefsatz2.GetPi);
+end;
+
+{
+******************************************************************************************************************************************************************************************************************************************* TPruefsatzListe.TSortTermin ********************************************************************************************************************************************************************************************************************************************
+}
+function TPruefsatzListe.TSortTermin.Compare(const aPruefsatz1, aPruefsatz2 : TPruefsatz): Integer;
+var
+  mSortPi : TPruefsatzListe.TSortPi;
+begin
+  mSortPi := TPruefsatzListe.TSortPi.Create;
+  try
+    // PI mit der kleinsten Nummer zuerst.
+    result := mSortPi.Compare(aPruefsatz1, aPruefsatz2);
+    // Sind die PI gleich?
+    if (result = 0) then
+    begin
+      // Die PI sind gleich.
+      // Kuerzester Termin zuerst.
+      result := aPruefsatz1.LadisTermin - aPruefsatz2.LadisTermin;
+      // Sind die Termine gleich?
+      if (result = 0) then
+        // Die Termine sind gleich
+        // Die kleinere LfdNr der Analyse zuerst nemhen.
+        result := aPruefsatz1.fLadisPruefsatz.Ulfd - aPruefsatz2.fLadisPruefsatz.Ulfd;
+    end;
+  finally
+    mSortPi.Free;
+  end;
+end;
+
+{
+******************************************************************************************************************************************************************************************************************************************** TPruefsatzListe.TSortUlfd *********************************************************************************************************************************************************************************************************************************************
+}
+function TPruefsatzListe.TSortUlfd.Compare(const aPruefsatz1, aPruefsatz2 : TPruefsatz): Integer;
+var
+  mSortPi : TPruefsatzListe.TSortPi;
+begin
+  mSortPi := TPruefsatzListe.TSortPi.Create;
+  try
+    // PI mit der kleinsten Nummer zuerst.
+    result := mSortPi.Compare(aPruefsatz1, aPruefsatz2);
+    // Sind die PI gleich?
+    if (result = 0) then
+      // Die PI sind gleich.
+      // Kleinste ULfd zuerst nehmen.
+      result := aPruefsatz1.fLadisPruefsatz.Ulfd - aPruefsatz2.fLadisPruefsatz.Ulfd;
+  finally
+    mSortPi.Free;
+  end;
+end;
+
+
+end.

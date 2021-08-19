@@ -1,0 +1,266 @@
+object StapelVerarbeitungF: TStapelVerarbeitungF
+  Left = 0
+  Top = 0
+  Margins.Left = 0
+  Margins.Top = 0
+  Margins.Right = 0
+  Margins.Bottom = 0
+  Caption = 'Info'
+  ClientHeight = 600
+  ClientWidth = 850
+  Color = clBtnFace
+  TransparentColorValue = clBtnFace
+  Font.Charset = DEFAULT_CHARSET
+  Font.Color = clWindowText
+  Font.Height = -11
+  Font.Name = 'Tahoma'
+  Font.Style = []
+  KeyPreview = True
+  OldCreateOrder = False
+  Position = poMainFormCenter
+  OnClose = FormClose
+  OnCloseQuery = FormCloseQuery
+  OnCreate = FormCreate
+  OnKeyDown = FormKeyDown
+  OnKeyPress = FormKeyPress
+  PixelsPerInch = 96
+  TextHeight = 13
+  object Panel1: TPanel
+    AlignWithMargins = True
+    Left = 10
+    Top = 10
+    Width = 830
+    Height = 587
+    Margins.Left = 10
+    Margins.Top = 10
+    Margins.Right = 10
+    Align = alClient
+    BevelOuter = bvNone
+    ParentColor = True
+    TabOrder = 0
+    object Panel2: TPanel
+      Left = 0
+      Top = 509
+      Width = 830
+      Height = 78
+      Margins.Left = 10
+      Margins.Top = 0
+      Margins.Right = 10
+      Margins.Bottom = 0
+      Align = alBottom
+      BevelOuter = bvNone
+      TabOrder = 0
+      object lbInfo: TLabel
+        AlignWithMargins = True
+        Left = 3
+        Top = 3
+        Width = 28
+        Height = 13
+        Align = alTop
+        Caption = 'lbInfo'
+      end
+      object btnClose: TButton
+        Left = 459
+        Top = 22
+        Width = 75
+        Height = 25
+        Caption = 'Schliessen'
+        ModalResult = 3
+        TabOrder = 0
+        TabStop = False
+        OnClick = btnCloseClick
+      end
+      object btnExecute: TButton
+        Left = 295
+        Top = 22
+        Width = 158
+        Height = 25
+        Caption = 'Alle in der Liste abschliessen'
+        TabOrder = 1
+        TabStop = False
+        OnClick = btnExecuteClick
+      end
+      object ProgressBar1: TProgressBar
+        AlignWithMargins = True
+        Left = 3
+        Top = 58
+        Width = 824
+        Height = 17
+        Margins.Top = 10
+        Align = alBottom
+        TabOrder = 2
+      end
+    end
+    object Panel5: TPanel
+      Left = 0
+      Top = 222
+      Width = 830
+      Height = 287
+      Align = alBottom
+      BevelOuter = bvNone
+      TabOrder = 1
+      object Splitter1: TSplitter
+        AlignWithMargins = True
+        Left = 289
+        Top = 3
+        Height = 281
+        Margins.Left = 8
+        Margins.Right = 0
+        Beveled = True
+        ExplicitLeft = 288
+        ExplicitTop = 88
+        ExplicitHeight = 100
+      end
+      object pnErfolg: TPanel
+        Left = 0
+        Top = 0
+        Width = 281
+        Height = 287
+        Margins.Left = 10
+        Margins.Top = 0
+        Margins.Right = 10
+        Margins.Bottom = 0
+        Align = alLeft
+        BevelOuter = bvNone
+        TabOrder = 0
+        object Label2: TLabel
+          AlignWithMargins = True
+          Left = 3
+          Top = 3
+          Width = 275
+          Height = 13
+          Align = alTop
+          Caption = 'Erfolg '
+          ExplicitWidth = 31
+        end
+        object mmErfolg: TMemo
+          Left = 0
+          Top = 19
+          Width = 281
+          Height = 268
+          TabStop = False
+          Align = alClient
+          Color = clInfoBk
+          Enabled = False
+          Font.Charset = DEFAULT_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -13
+          Font.Name = 'Tahoma'
+          Font.Style = []
+          Lines.Strings = (
+            'mmErfolg')
+          ParentFont = False
+          ReadOnly = True
+          ScrollBars = ssVertical
+          TabOrder = 0
+        end
+      end
+      object Panel4: TPanel
+        AlignWithMargins = True
+        Left = 302
+        Top = 0
+        Width = 528
+        Height = 287
+        Margins.Left = 10
+        Margins.Top = 0
+        Margins.Right = 0
+        Margins.Bottom = 0
+        Align = alClient
+        BevelOuter = bvNone
+        TabOrder = 1
+        object Label3: TLabel
+          AlignWithMargins = True
+          Left = 3
+          Top = 3
+          Width = 522
+          Height = 13
+          Align = alTop
+          Caption = 'Fehler'
+          ExplicitWidth = 30
+        end
+        object mmFehler: TMemo
+          Left = 0
+          Top = 19
+          Width = 528
+          Height = 268
+          TabStop = False
+          Align = alClient
+          Color = clInfoBk
+          Enabled = False
+          Font.Charset = DEFAULT_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -13
+          Font.Name = 'Tahoma'
+          Font.Style = []
+          Lines.Strings = (
+            'memoErfolg')
+          ParentFont = False
+          ReadOnly = True
+          ScrollBars = ssVertical
+          TabOrder = 0
+        end
+      end
+    end
+    object Panel6: TPanel
+      Left = 0
+      Top = 0
+      Width = 830
+      Height = 222
+      Align = alClient
+      BevelOuter = bvNone
+      TabOrder = 2
+      object lbJob: TLabel
+        AlignWithMargins = True
+        Left = 3
+        Top = 3
+        Width = 824
+        Height = 13
+        Align = alTop
+        Caption = 'Scans'
+        ExplicitWidth = 28
+      end
+      object mmScan: TMemo
+        Left = 0
+        Top = 19
+        Width = 830
+        Height = 181
+        TabStop = False
+        Align = alClient
+        Color = clInfoBk
+        Font.Charset = DEFAULT_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -13
+        Font.Name = 'Tahoma'
+        Font.Style = []
+        Lines.Strings = (
+          'memoErfolg')
+        ParentFont = False
+        ReadOnly = True
+        ScrollBars = ssVertical
+        TabOrder = 0
+      end
+      object Panel7: TPanel
+        Left = 0
+        Top = 200
+        Width = 830
+        Height = 22
+        Margins.Left = 10
+        Margins.Top = 0
+        Margins.Right = 10
+        Margins.Bottom = 0
+        Align = alBottom
+        BevelOuter = bvNone
+        TabOrder = 1
+        object lbPending: TLabel
+          AlignWithMargins = True
+          Left = 3
+          Top = 3
+          Width = 62
+          Height = 13
+          Align = alTop
+          Caption = 'lbScanStatus'
+        end
+      end
+    end
+  end
+end

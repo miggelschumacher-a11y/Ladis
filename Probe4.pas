@@ -1,0 +1,3113 @@
+﻿{i.i.}
+{ ISEB E.Suhling, Birkenweg 10a, 27721 Ritterhude, Tel. 04292/819155
+  Beginn : 01.07.1997
+  Stand  : 26.04.2001
+  Die Zeiterfassung eines Tageszettels.}
+
+//Historie:
+//MD 10.10.2011 Personenschlüssel präfixfrei suchen
+//MD 18.10.2011 Unterauftragsvergabe
+//MD 25.10.2011 Versandtermin bei Unteraufträgen
+//MD 25.11.2011 Falls kein Wert in der Werte Liste -> Zahl andrucken
+//MD 08.12.2011 mehrere Ergebnistexte auf Prüfbericht drucken
+//MD 05.03.2012 Wenn Werteliste -> Flag ZusWert berücksichtigen
+//MD 20.03.2012 Bestimmungsgrenzen in Probe speichern
+//MD 21.03.2012 Editierte Bestimmungsgrenzen zurückspeichern
+//MD 01.06.2012 Bestimmungsgrenzen überschreiben
+//MD 12.10.2012 Erweiterung der "Ergebnisse in Textform" von 40 auf 800 Zeichen
+//MD 06.11.2012 Alternative Methode auf dem Prüfbericht
+//MD 06.05.2013 Vorbelegung der Bestimmungsgrenzen bei fixen Parameter überarbeitet
+//MD 05.11.2013 Funktion ComboBox Personenkuerzel für Beginn und Ende der Analyse geändert
+//KAF 08.07.2015 Open text file from a folder 'KUNDEN_BEMERK' by TBemerkungTextForm.
+//KAF 10.07.2015 Is exist Bemerkung file - open it
+//XF 30.06.2017 Schick nach Website die PB-Info, wenn «fertig+druck» Knopf gedruck ist.
+//MS 14.11.2017 PB-Abschluss per Scanner
+//MS 28.03.2018
+//Die Routine "DruckePruefBericht" wird mit einem zusätzlichen Parameter für Sprachen aufgerufen.
+//Wenn dieser nil ist, werden die Sprachen in der Unit "Auswert.pas" in der Routine "DruckePruefBerichtSub3" bestimmt.
+//MS 12.07.2019
+//NMR Import eingebaut.
+// MS 05.01.2021
+// Zusatz-Texte eingebaut
+
+unit Probe4;
+
+interface
+
+uses
+  Windows, Messages, SysUtils, Classes, Graphics, Controls, Forms, Dialogs,uUniLabSql,
+  ComCtrls, StdCtrls, ExtCtrls, Buttons, Grids, DirOutln, Menus,uStapelAbschlussPB,
+  Typen, Sonstig,Calls,NeuFrage,NetzIO,DruFrage, CheckLst, Bemerkung, BemerkungText,uPruefSatz,
+  uUniLabCSV,ShellApi,uPDF, uPoaPara, dC13, JvExStdCtrls, JvEdit, uZusatzInfo, JvExButtons, JvBitBtn, Vcl.DBCtrls, JvMenus, JvCombobox;
+
+type
+  TPollenanalysePruefen = function (aPI, aVon, aBis: integer; aMitMeldungOk : Boolean; aMitMeldungKeinePOA : Boolean): Boolean of object;
+  TPruefEinzel = class(TForm)
+      StatusZeile: TStatusBar;
+      HelpButton: TSpeedButton;
+      DrButton: TSpeedButton;
+      OkButton: TButton;
+      ErrButton: TButton;
+      SaveButton: TButton;
+      NameLabel: TLabel;
+      DatumLabel: TLabel;
+      Label2: TLabel;
+      Label3: TLabel;
+      Produkt: TEdit;
+      ChargenKennung: TEdit;
+      KurzLabel: TLabel;
+      PruefGrid: TStringGrid;
+      ErfassBox: TCheckBox;
+      ErgLabel: TLabel;
+      PopupOpen: TPopupMenu;
+      PopRuecksetzen: TMenuItem;
+      PbLabel: TLabel;
+      BeginnDatum: TEdit;
+      BeginnLabel: TLabel;
+      EndeDatum: TEdit;
+      EndeLabel: TLabel;
+      BeginnPersonKuerzelBox: TComboBox;
+      Label4: TLabel;
+      BeginnZeit: TEdit;
+      EndeZeit: TEdit;
+      EndePersonKuerzelBox: TComboBox;
+      BeginnButton: TButton;
+      EndeButton: TButton;
+      Unterschrift: TComboBox;
+      ErfassGroup: TGroupBox;
+      Label1: TLabel;
+      PruefberichtSofortdruck: TMenuItem;
+      Korrekturseite: TMenuItem;
+      FertigDruck: TButton;
+      Beurteilung1: TMenuItem;
+      PruefLabel: TLabel;
+      Unterauftrag: TCheckBox;
+      PruefberichtNotizButton: TButton;
+      Label5: TLabel;
+      AbschlussLabel: TLabel;
+      abschliessen1: TMenuItem;
+      Button1: TButton;
+      Label6: TLabel;
+      ErgebnistextNr: TEdit;
+      SuchButton: TSpeedButton;
+      AbschlussButton: TButton;
+      ErfassKuerzel: TEdit;
+      UAuftragNehmer: TComboBox;
+      LVersanddatum: TLabel;
+      EVersanddatum: TEdit;
+      ErgebnisTextNr2: TEdit;
+      ErgebnisTextNr3: TEdit;
+      ErgebnisTextNr4: TEdit;
+      ErgebnisTextNr5: TEdit;
+      ButtonBestGrenzen: TButton;
+      cbAltMeth: TCheckBox;
+      PnlPIImLabor: TPanel;
+      PnlPBGenehmigung: TPanel;
+      PBGenehmKuerzelBox: TComboBox;
+      PBGenehmZeit: TEdit;
+      PBGenehmDatum: TEdit;
+      Label11: TLabel;
+      Label12: TLabel;
+      EndePersonImLaborKuerzelBox: TComboBox;
+      Label7: TLabel;
+      Label8: TLabel;
+      Label9: TLabel;
+      EndeDatumImLabor: TEdit;
+      BeginnZeitImLabor: TEdit;
+      EndeZeitImLabor: TEdit;
+      EndeButtonImLabor: TButton;
+      BeginnButtonImLabor: TButton;
+      BeginnPersonImLaborKuerzelBox: TComboBox;
+      Label10: TLabel;
+      BeginnDatumImLabor: TEdit;
+      btnBemerkung: TButton;
+      chbStandardtext: TCheckBox;
+      Label13: TLabel;
+      edZusatzInfo01: TJvEdit;
+      edZusatzInfo02: TJvEdit;
+      edZusatzInfo03: TJvEdit;
+      edZusatzInfo04: TJvEdit;
+      edZusatzInfo05: TJvEdit;
+      edWirkstoff: TJvEdit;
+      popWirkstoff: TJvPopupMenu;
+      WirkstoffeAutomatischzuordnen1: TMenuItem;
+      Wirkstoffeauwhlen1: TMenuItem;
+      Wirkstoffeenternen1: TMenuItem;
+      Wirkstoffeansehen1: TMenuItem;
+      Label14: TLabel;
+      N1: TMenuItem;
+    cmbAkk: TJvComboBox;
+    Label15: TLabel;
+    procedure StatusAnzeige;
+    procedure LoadAll;
+    procedure Load;
+    procedure SeiteBewerten;
+    procedure Run(ProbenBegleitscheinScanned : Boolean);
+    procedure Fertig(Sender: TObject);
+    procedure Abbruch(Sender: TObject);
+    procedure SetFeld(Sender : TWinControl; PageInd: integer; InpArt : byte);
+    procedure LInput(Sender: TObject; var Key: Char);
+    procedure MerkeKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    procedure DoShowHint(Sender: TObject);
+    procedure Checkinput(Sender: TObject; Control:integer);
+    procedure JobEintragen(Sender: TObject);
+    procedure JobAustragen(Sender: TObject; var Action: TCloseAction);
+    procedure HardcopyClick(Sender: TObject);
+    procedure ButtonMouseDown(Sender: TObject;Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+    procedure HelpButtonClick(Sender: TObject);
+    procedure FormActivate(Sender: TObject);
+    procedure SaveButtonClick(Sender: TObject);
+    procedure FormDeactivate(Sender: TObject);
+    procedure NameLabelDblClick(Sender: TObject);
+    procedure KundenEingabe(KuNr : integer);
+    procedure PruefLabelAnzeige;
+    procedure BemerkungClick(Sender: TObject; create : boolean);
+    procedure PruefdatenAktualisieren(Sender: TObject);
+    procedure PruefGridSelectCell(Sender: TObject; ACol, ARow: Integer; var CanSelect: Boolean);
+    procedure ErfassBoxClick(Sender: TObject);
+    procedure ErfassBoxContextPopup(Sender: TObject; MousePos: TPoint; var Handled: Boolean);
+    procedure DatumChange(Sender: TObject);
+    procedure BeginnEndeButtonClick(Sender: TObject);
+    procedure PruefberichtSofortdruckClick(Sender: TObject);
+    procedure Beurteilung1Click(Sender: TObject);
+    procedure PruefberichtNotizButtonClick(Sender: TObject);
+    procedure PopRuecksetzenClick(Sender: TObject);
+    procedure abschliessen1Click(Sender: TObject);
+    procedure SuchButtonClick(Sender: TObject);
+    procedure UnterauftragClick(Sender: TObject);
+    procedure ButtonBestGrenzenClick(Sender: TObject);
+    procedure BlockierenImLaborFelder;
+    procedure CheckGridItemsSumVrhlt(pFunktion, pRow: integer);
+    procedure btnBemerkungClick(Sender: TObject);
+    procedure CheckNegativeVal4C13;
+    procedure EinfachExportPB2Web;
+    procedure FormShow(Sender: TObject);
+    procedure FormDestroy(Sender: TObject);
+    procedure edWirkstoffExit(Sender: TObject);
+    procedure Wirkstoffeauwhlen1Click(Sender: TObject);
+    procedure Wirkstoffeenternen1Click(Sender: TObject);
+    procedure WirkstoffeAutomatischzuordnen1Click(Sender: TObject);
+    procedure Wirkstoffeansehen1Click(Sender: TObject);
+  private
+    type
+      TAendereStatus = procedure (aMail : TStrings) of object;
+      TImportCheckFn = function (aPI : LongInt; var aPSatz : PruefType; aAenderungen : TStrings): Boolean of object;
+  private
+    const
+      cPruefGrid_lfd = 0;
+      cPruefGrid_PruefungAuf = cPruefGrid_lfd + 1;
+      cPruefGrid_VarWert = cPruefGrid_PruefungAuf + 1;
+      cPruefGrid_Gelb = cPruefGrid_VarWert + 1;
+      cPruefGrid_Gruen = cPruefGrid_Gelb + 1;
+      cPruefGrid_Einheit = cPruefGrid_Gruen + 1;
+      cPruefGrid_Istwert = cPruefGrid_Einheit + 1;
+      cPruefGrid_Meth = cPruefGrid_Istwert + 1;
+    var
+      fZusatzInfo: TZusatzInfo;
+      NetJobNr: Byte;
+      MaxIn: Integer;
+      InArr: InArrType;
+      snr: Integer;
+      MerkHint: TNotifyEvent;
+      Merk: PruefType;
+      KuSatz: KundenType;
+      MerkVereinbarungHwnd: hwnd;
+      maxRowsOnGrid: Integer;
+      fprpStapelAbschlussPB: TStapelAbschlussPB;
+      FdUniLabSql: TdUniLabSql;
+      FAuftragSqlID: Integer;
+      fonPollenanalysePruefen: TPollenanalysePruefen;
+      fConString: string;
+      fFkWirkstoffID: Integer;
+      fProbenAnalyseWirkstoffID: Integer;
+    procedure SetzeLadeLaborzeiten();
+    procedure C13_AendereStatus(aMail : TStrings);
+    procedure NMR_AendereStatus(aMail : TStrings);
+    procedure OnAftershow(var Msg : TMessage); message cOnAfterShow;
+    procedure SetzeWirkstoff;
+    function CheckImportPrim(aCheckFn : TImportCheckFn; aAfterImport : TAendereStatus): Boolean;
+    function CheckImport: Boolean;
+    procedure OnAfterExit(var Msg : TMessage); message cOnAfterExit;
+    function CheckWirkstoffPflicht: Boolean;
+    function getPI_Nr: string;
+    procedure CheckLetzterPruefbericht;
+    procedure ZusatzTextSpeichern(aZusatzEdit: TJvEdit);
+    procedure ZusatzTextSetzen(aZusatzEdit: TJvEdit);
+    procedure SyncZusatzTextC13;
+    procedure SetWirkstoff;
+    procedure SelectWirkstoff(aNameFilter: string = '');
+  public
+      psnr: Integer;
+      Data: ProbenType;
+      Ulfd: Integer;
+      PSatz: PruefType;
+      AnSatz: AnalyseType;
+      Abgeschlossen: Boolean;
+      ArchivMj: TMonatJahr;
+      ParentHandle: hwnd;
+    procedure SeiteEinpacken;
+    procedure SaveAll;
+    property prpPI_Nr: string read getPI_Nr;
+    property prpStapelAbschlussPB: TStapelAbschlussPB read fprpStapelAbschlussPB write fprpStapelAbschlussPB;
+    property onPollenanalysePruefen: TPollenanalysePruefen read fonPollenanalysePruefen write fonPollenanalysePruefen;
+  end;
+
+
+implementation
+
+uses Druck1, Funktion, Kunden2, Auswert, Combo, InFeld, MemoText, Match, GridEin,variants,System.TypInfo,DB,
+  uStapelVerarbeitung, uExportToSqlDB, probe2, dNMR, uEvalDB, uKunde, Math, uNummernliste, uWirkstoffForm, uWirkstoffDocManager,
+  uWirkstoffProbenAnalyse, uWirkstoffAnalyse, uWirkstoff, uConvertDatum, uLaborDatum, uKundeEx, uAnalyse;
+
+{$R *.DFM}
+
+{
+*************************************************************************************************************************************************************************************************************************************************** TPruefEinzel ***************************************************************************************************************************************************************************************************************************************************
+}
+procedure TPruefEinzel.Abbruch(Sender: TObject);
+var control : integer;
+begin
+  if (Data.Abgeschlossen>0) or (ArchivMJ>0) then begin Close; exit; end;
+  if (StrCmp(PSatz,Merk,Sizeof(Merk))<>0)
+    then
+      begin
+        WinClr(gx('3006:Änderungen verwerfen ?'));
+        WinSet(gx('3007:Sie haben Änderungen im Datensatz vorgenommen.'));
+        WinSet(gx('3008:Sollen diese verworfen werden ?'));
+        WinShowIcon(3,3,control);
+        if control<>0 then exit;
+      end;
+  StatusZeile.Panels.Items[0].Text:='';
+  Close;
+end;
+
+procedure TPruefEinzel.abschliessen1Click(Sender: TObject);
+var j,control : integer;
+    b : boolean;
+    PrArr : PruefArraySatznrType;
+begin
+  if ArchivMj>0
+    then begin
+      // MS 01.12.2017
+      // Laut Frau Küstner sollen beim Abschluss per Scanner nur die Fehlermeldungen erscheinen, die ein LOCK betreffen.
+//      if Assigned(prpStapelAbschlussPB) then
+//        prpStapelAbschlussPB.addMessage(Format('PI-Nr: "%s" -- Dieser Prüfbericht ist schon im Archiv.',[prpPI_Nr]),TInfoTyp.Error)
+//      else
+      if not Assigned(prpStapelAbschlussPB) then
+        ZurInfo(gx('3043:Dieser Prüfbericht ist schon im Archiv!'));
+      exit;
+    end;
+  if CheckZugriffT(72)=false
+    then exit;
+
+  // Laut Frau Küstner am 16.11.2017: Bei Abschluss per Scanner ohne Bestätigung abstellen.
+  if not Assigned(prpStapelAbschlussPB) then
+  begin
+    WinClr(gx('3045:Prüfbericht abschließen'));
+    WinSet(gx('3046:Soll dieser Prüfbericht wirklich abgeschlossen werden ?'));
+    WinShowIcon(3,3,control);
+  end;
+  if control<>0 then exit;
+  if psnr>0
+    then
+      begin
+        fSeek(fPruef,psnr);
+        fRead(fPruef,PSatz);
+        if (PSatz.PbDat=0) or (PSatz.PbLfd=0)
+          then
+            begin
+              // MS 01.12.2017
+              // Laut Frau Küstner sollen beim Abschluss per Scanner nur die Fehlermeldungen erscheinen, die ein LOCK betreffen.
+//              if Assigned(prpStapelAbschlussPB)then
+//              begin
+//                prpStapelAbschlussPB.addMessage(Format('PI-Nr: "%s" -- Zunächst muss der Prüfbericht gedruckt werden!',[prpPI_Nr]),TInfoTyp.Error);
+//              end
+//              else
+              { TODO :
+23.06.2020
+PB-Abschluss ohne Liste }
+              if not Assigned(prpStapelAbschlussPB)then
+              begin
+                WinClr(gx('3045:Prüfbericht abschließen'));  // doppelt belegt, s.o.
+                WinSet(gx('3047:Zunächst muss der Prüfbericht gedruckt werden!'));
+                WinShowIcon(0,2,control);
+              end;
+              exit;
+            end;
+        Clear(PrArr,Sizeof(PrArr));
+        PrArr[ULfd]:=psnr;  // merken für spätere Zugriffe
+        b:=PbAbschlussSub(snr,psnr,ULfd,Data);
+        fSeek(fPruef,psnr);
+        fRead(fPruef,PSatz);
+//MD 23.02.2012 Beginn
+        calls.PbWDMeldung(snr,psnr,Ulfd);
+//MD 23.02.2012 Ende
+        if b
+          then     // der endgültige Abschluss führt zum Verschieben ins Archiv
+            begin
+              for j:=1 to MaxPruefAuftrag do
+                if (j<>ULfd) and (Data.PruefAuftrag[j].Art>0)
+                  then PrArr[j]:=PruefVz.ReadStr(GetPruefKey(Data.PiDat,Data.PiLfd,j));
+              OpenArchiv(GetMjAusDat(Data.PiDat));
+              AddArchiv(Data,PrArr);
+              DelOffen(snr,Data,PrArr);
+              // MS 14.11.2017 Beginn
+              if Assigned(prpStapelAbschlussPB) then
+                prpStapelAbschlussPB.addMessage(Format('PI-Nr: "%s" -- PB abgeschlossen!',[prpPI_Nr]),TInfoTyp.Ok);
+              // MS 14.11.2017 Ende
+
+              PostMessage(ParentHandle,WM_USER+1,13,0);  // 13=schliessen, wurde ins Archiv verschoben
+              Application.ProcessMessages; // und ausführen, Datei freigeben per netunlock
+              Visible:=false;
+              //NetUnlock(fProben,snr,0);  // wurde hier nicht gesperrt
+              NetUnlock(fPruef,psnr,NetJobNr);
+              snr:=0;  // hier nicht mehr speichern
+              psnr:=0; // beim Schließen nicht speichern
+              Close;
+            end
+         // MS 01.12.2017
+         // Laut Frau Küstner soll beim Abschluss per Scanner nur die Fehlermeldungen erscheinen, die ein LOCK betreffen.
+          else if not Assigned(prpStapelAbschlussPB) then
+            ZurInfo('Es sind noch weitere Prüfaufträge offen.'); // mindestens testhalber
+      end
+      // MS 01.12.2017
+      // Laut Frau Küstner soll beim Abschluss per Scanner nur die Fehlermeldungen erscheinen, die ein LOCK betreffen.
+//    else if Assigned(prpStapelAbschlussPB) then
+//      prpStapelAbschlussPB.addMessage(Format('PI-Nr: "%s" -- Diese Probe steht nicht im Speicher, psnr=0',[prpPI_Nr]),TInfoTyp.Error)
+    else if not Assigned(prpStapelAbschlussPB) then
+      ZurInfo('Diese Probe steht nicht im Speicher, psnr=0');
+end;
+
+procedure TPruefEinzel.BeginnEndeButtonClick(Sender: TObject);
+var tag,mon,jahr : word;
+    hour,minute,sec,msec : word;
+    st,ti : string;
+begin
+  DecodeDate(Date,jahr,mon,tag);
+  st:=Rights('0'+stri(tag),2)+'.'+Rights('0'+stri(mon),2)+'.'+
+      Rights('0000'+stri(jahr),4);
+  DecodeTime(Time,hour,minute,sec,msec);
+  ti:=Rights(' '+stri(hour),2)+':'+Rights('0'+stri(minute),2);
+  if Sender=BeginnButton
+    then begin BeginnDatum.Text:=st; BeginnZeit.Text:=ti; ActiveControl:=BeginnPersonKuerzelBox; end;
+  if Sender=EndeButton
+    then begin EndeDatum.Text:=st; EndeZeit.Text:=ti; ActiveControl:=EndePersonKuerzelBox; end;
+  //XF 16.06.2014 Beginn
+  if Sender=BeginnButtonImLabor
+    then begin BeginnDatumImLabor.Text:=st; BeginnZeitImLabor.Text:=ti; ActiveControl:=BeginnPersonImLaborKuerzelBox; end;
+  if Sender=EndeButtonImLabor
+    then begin EndeDatumImLabor.Text:=st; EndeZeitImLabor.Text:=ti; ActiveControl:=EndePersonImLaborKuerzelBox; end;
+  //XF 16.06.2014 Ende
+end;
+
+procedure TPruefEinzel.BemerkungClick(Sender: TObject; create : boolean);
+                                                                          //KAF 08.07.2015
+var Stl : TStringlist;
+    Memo : TMemotext;
+begin
+  if create or Bemerkung.IsExistBemerkungFile(Data) then //KAF 10.07.2015
+  begin
+    BemerkungTextForm.Data := Data;
+    BemerkungTextForm.ReadOnly:=Data.Abgeschlossen>0;
+    BemerkungTextForm.Create:=create;
+    BemerkungTextForm.Show;
+  end;
+end;
+
+procedure TPruefEinzel.Beurteilung1Click(Sender: TObject);
+var InFeld : TInfoFeld;
+    Stl : TStringlist;
+begin
+  SaveButton.Click;
+  //if Data.PruefAuftrag[PgNr].Status>=2 then exit;  // evtl. doch nachträglich
+  Stl:=TStringlist.Create;
+  try
+    Application.CreateForm(TInfoFeld,InFeld);
+    try
+      InFeld.InfoLabel.Caption:=gx('3040:Tragen Sie hier eine Beurteilung ein :');
+      GetStlFromBuffer(PSatz.Beurteilung,Sizeof(PSatz.Beurteilung),Stl);
+      InFeld.Memo1.Lines.Clear;
+      InFeld.Memo1.Lines.AddStrings(Stl);
+      InFeld.Memo1.MaxLength:=Sizeof(PSatz.Beurteilung);
+      InFeld.ActiveControl:=InFeld.Memo1;
+      InFeld.ShowModal;
+      if InFeld.EndeCode=0
+        then
+          begin
+            LoadAll;
+            Stl:=TStringlist.Create;
+            Stl.AddStrings(InFeld.Memo1.Lines);
+            SetStlToBuffer(PSatz.Beurteilung,Sizeof(PSatz.Beurteilung),Stl);
+            SaveAll;
+          end;
+    finally
+      InFeld.Free;
+    end;
+  finally
+    Stl.Free;
+  end;
+end;
+
+procedure TPruefEinzel.BlockierenImLaborFelder;
+begin
+  BeginnDatumImLabor.Enabled := false;
+  BeginnZeitImLabor.Enabled := false;
+  EndeDatumImLabor.Enabled := false;
+  EndeZeitImLabor.Enabled := false;
+  BeginnButtonImLabor.Enabled := false;
+  EndeButtonImLabor.Enabled := false;
+  BeginnPersonImLaborKuerzelBox.Enabled := false;
+  EndePersonImLaborKuerzelBox.Enabled := false;
+end;
+
+procedure TPruefEinzel.btnBemerkungClick(Sender: TObject);
+begin
+  BemerkungClick(nil, true); //KAF 08.07.2015
+end;
+
+procedure TPruefEinzel.ButtonBestGrenzenClick(Sender: TObject);
+begin
+  // Limits werden aus den Importdaten von CSM genommen.
+  // MS 13.02.2018 >>>
+  // Laut Frau Kuhnert sollen doch unsere Grenzen verwendet werden.
+//
+//  if Assigned(FdUniLabSql) then
+//    FdUniLabSql.BestimmeGrenzen(FAuftragSqlID,14,PSatz.Analyseart,PSatz,True)
+//  else
+  // <<< MS 13.02.2018
+  GetBestGrenzen(PSatz.Analyseart,PSatz,True);
+  //SeiteEinpacken;
+  //SaveAll;
+  PruefdatenAktualisieren(Sender);
+end;
+
+procedure TPruefEinzel.ButtonMouseDown(Sender: TObject;Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+begin
+  case Button of
+   mbRight : begin
+               if Sender=DrButton
+                 then
+                   begin
+                     StatusZeile.Panels.Items[1].Text:='';
+                     Delay(0);
+                     Print;
+                   end;
+             end;
+  end;
+end;
+
+procedure TPruefEinzel.C13_AendereStatus(aMail : TStrings);
+begin
+  TC13data.SetzeStatusEx(TC13data.FindAnalyseInPI_Ex(ValI(prpPI_Nr),PSatz.Analyseart, [TC13Data.TStatus.Nicht_Uebernommen, TC13Data.TStatus.Uebernommen]),TC13Data.TStatus.In_Ladis_Geaendert);
+  TC13data.SendMailEx(aMail);
+end;
+
+procedure TPruefEinzel.CheckGridItemsSumVrhlt(pFunktion, pRow: integer);
+var
+  numOccurs, j : integer;
+  newVal, actVal, frucVal, glucVal : real;
+  iCode : integer;
+  paramName : string;
+  paramEinheit : string;
+  tmpStr : string;
+  jj: Integer;
+begin
+  newVal := 0;
+  paramName := PruefGrid.Cells[cPruefGrid_PruefungAuf,pRow];
+  // Check SUMME ( X + Y + Z + K)...
+  if (pFunktion=1) and (Pos('+', paramName)>0) then
+  begin
+    tmpStr := StringReplace(Strip(PruefGrid.Cells[cPruefGrid_PruefungAuf,pRow]), '+', '', [rfReplaceAll, rfIgnoreCase]);
+    numOccurs := Length(Strip(PruefGrid.Cells[cPruefGrid_PruefungAuf,pRow])) - Length(Strip(tmpStr));
+    if numOccurs=(pRow-2) then
+    begin
+      for jj := 1 to (pRow-1) do
+      begin
+        tmpStr := StringReplace(Strip(PruefGrid.Cells[cPruefGrid_Istwert,jj]), '.', ',', [rfReplaceAll, rfIgnoreCase]);
+        try
+          actVal := strtofloat(tmpStr);
+          if actVal<0 then
+            actVal := 0;
+        except
+          actVal := 0;
+        end;
+        iCode:=0;
+        //val(tmpStr, actVal, iCode);
+        if iCode <> 0 then
+          actVal := 0;  //ShowMessage('tmpStr has NOT a number')
+        newVal := newVal + actVal;
+      end;
+      //
+      PruefGrid.Cells[cPruefGrid_Istwert,pRow] := Strr(newVal);
+      //
+    end;
+    exit;
+  end;
+  //
+  // Check SUMME («*Summe...» ==> Parameter mit *)...
+  if (pFunktion=1) and (Pos('*Summe ', paramName)>0) then
+  begin
+    for jj := 1 to (pRow-1) do
+    begin
+      if Pos('*', Strip(PruefGrid.Cells[cPruefGrid_PruefungAuf,jj]))>0 then
+      begin
+        tmpStr := StringReplace(Strip(PruefGrid.Cells[cPruefGrid_Istwert,jj]), '.', ',', [rfReplaceAll, rfIgnoreCase]);
+        try
+          actVal := strtofloat(tmpStr);
+          if actVal<0 then
+            actVal := 0;
+        except
+          actVal := 0;
+        end;
+        iCode:=0;
+        //val(tmpStr, actVal, iCode);
+        if iCode <> 0 then
+          actVal := 0;  //ShowMessage('tmpStr has NOT a number')
+        newVal := newVal + actVal;
+      end;
+    end;
+    PruefGrid.Cells[cPruefGrid_Istwert,pRow] := Strr(Round(newVal));
+    exit;
+  end;
+  //
+  // Check SUMME («Summe der Pyrrol...» ==> Parameter mit *)...
+  if (pFunktion=1) and (Pos('Summe der Pyrrol', paramName)>0) then
+  begin
+    for jj := 1 to (pRow-1) do
+    begin
+      tmpStr := StringReplace(Strip(PruefGrid.Cells[cPruefGrid_Istwert,jj]), '.', ',', [rfReplaceAll, rfIgnoreCase]);
+      try
+        actVal := strtofloat(tmpStr);
+      except
+        actVal := 0;
+      end;
+      iCode:=0;
+      //val(tmpStr, actVal, iCode);
+      if iCode <> 0 then
+        actVal := 0;  //ShowMessage('tmpStr has NOT a number')
+      newVal := newVal + actVal;
+    end;
+    PruefGrid.Cells[cPruefGrid_Istwert,pRow] := Strr(Round(newVal));
+    exit;
+  end;
+  //
+  // Check Verhältnis
+  if (pFunktion=2) and (Pos('F/G', paramName)>0) then
+  begin
+    frucVal := 0;
+    glucVal := 0;
+    for jj := 1 to (pRow-1) do
+    begin
+      tmpStr := StringReplace(Strip(PruefGrid.Cells[cPruefGrid_Istwert,jj]), '.', ',', [rfReplaceAll, rfIgnoreCase]);
+      try
+        actVal := strtofloat(tmpStr);
+      except
+        actVal := 0;
+      end;
+      iCode:=0;
+      //val(tmpStr, actVal, iCode);
+      if iCode <> 0 then
+        actVal := 0  //ShowMessage('tmpStr has NOT a number')
+      else begin
+        paramEinheit := Strip(PruefGrid.Cells[cPruefGrid_Einheit, jj]); // Nich berechnen beim % oder °/oo
+        if (frucVal = 0) and (Pos('Fructose', Strip(PruefGrid.Cells[cPruefGrid_PruefungAuf,jj]))>0) and (Pos('g/', paramEinheit)>0) then begin
+          frucVal := Round(actVal);
+        end;
+        if (glucVal = 0) and (Pos('Glucose', Strip(PruefGrid.Cells[cPruefGrid_PruefungAuf,jj]))>0) and (Pos('g/', paramEinheit)>0) then begin
+          glucVal := Round(actVal);
+        end;
+        // Exit loop
+        if (frucVal <> 0) and (glucVal <> 0) then break;
+      end;
+    end;
+    //
+    //XF 27.08.2014 -->
+    if glucVal <> 0 then
+    begin
+      newVal := frucVal / glucVal;
+      PruefGrid.Cells[cPruefGrid_Istwert,pRow] := Strr(Round(newVal));
+    end;
+    //
+    // Check «Invertzucker (F+G)»
+    while (pRow<=maxRowsOnGrid) do
+    begin
+      paramName := PruefGrid.Cells[cPruefGrid_PruefungAuf,pRow];
+      if (Pos('Invertzucker (F+G)', paramName)>0) then
+      begin
+        newVal := frucVal + glucVal;
+        PruefGrid.Cells[cPruefGrid_Istwert,pRow] := Strr(Round(newVal));
+      end;
+      pRow := pRow + 1;
+    end;
+    //
+    exit;
+  end;
+end;
+
+function TPruefEinzel.CheckImport: Boolean;
+var
+  mNMR_Data : TNMR_Data;
+  mC13data : TC13data;
+begin
+  result := true;
+  // MS 12.02.2021
+  // Auf Wunsch von Frau Blankenship und anderen Kollegen ausgebaut.
+  exit;
+
+  mNMR_Data := TNMR_Data.Create(nil);
+  mC13data := TC13data.Create(nil);
+  try
+    result :=     CheckImportPrim(mNMR_Data.PruefeAenderungen, self.NMR_AendereStatus)
+              and CheckImportPrim(mC13data.C13PruefeAenderungen, self.C13_AendereStatus);
+  finally
+    mC13data.Free;
+    mNMR_Data.Free;
+  end;
+end;
+
+function TPruefEinzel.CheckImportPrim(aCheckFn : TImportCheckFn; aAfterImport : TAendereStatus): Boolean;
+var
+  mMail,mAenderungen : TStringlist;
+  mPI : longint;
+  I: Integer;
+  mBody : string;
+begin
+  result := true;
+  // MS 12.02.2021
+  // Auf Wunsch von Frau Blankenship und anderen Kollegen ausgebaut.
+  exit;
+
+
+  mAenderungen := TStringlist.Create;
+  mMail := TStringlist.Create;
+  try
+    mPI := Vali(prpPI_Nr);
+    if aCheckFn(mPI,PSatz,mAenderungen)then
+    begin
+      mMail.Values['From'] := Zugriff.Email;
+      mMail.Values['subject'] := Format('%s %s hat PI: %s Analyse: %d geändert!',[Strip(Zugriff.Vorname), Strip(Zugriff.Nachname), prpPI_Nr, PSatz.Analyseart]);
+      mAenderungen.Add('');
+      for I := 0 to mAenderungen.Count-1 do
+        mBody := mBody + Format('<div> %s </div>',[mAenderungen[i]]);
+      mMail.Values['body'] := mBody;
+      aAfterImport(mMail);
+      mAenderungen.Insert(0,'Sie haben Werte der Analyse geändert!');
+      mAenderungen.Insert(1,'');
+      mAenderungen.Add('');
+      mAenderungen.Add('Sind Sie sicher, dass Sie speichern wollen?');
+      if (MessageDlg(mAenderungen.Text,mtWarning,[mbNo,mbYes],0) = mrYes) then
+      begin
+        aAfterImport(mMail);
+      end
+      else
+        result := false;
+    end;
+  finally
+    mMail.Free;
+    mAenderungen.Free;
+  end;
+end;
+
+procedure TPruefEinzel.Checkinput(Sender: TObject; Control:integer);
+var i,AktIn : integer;
+    procedure SuchSensorikVar(nr:integer);
+    var i : integer;
+        st : string;
+        Match : TMatchAuswahl;
+    begin
+      Application.CreateForm(TMatchAuswahl,Match);
+      try
+        Match.SuchStr:=PruefGrid.Cells[PruefGrid.Col,PruefGrid.Row];
+        Match.Init(11,AnSatz.Teil[nr].VarListeNr);  // variablen Teil Pestizide
+        Match.ShowModal;
+        i:=Match.SuchNummer;
+        st:=Match.SuchStr;
+      finally
+        Match.Free;
+      end;
+      if i>0
+        then PruefGrid.Cells[PruefGrid.Col,PruefGrid.Row]:=st;//Stri(i);
+    end;
+    procedure SuchSensorikWer(nr:integer);
+    var i : integer;
+        st : string;
+        Match : TMatchAuswahl;
+    begin
+      Application.CreateForm(TMatchAuswahl,Match);
+      try
+        Match.SuchStr:=PruefGrid.Cells[PruefGrid.Col,PruefGrid.Row];
+        Match.Init(12,AnSatz.Teil[nr].WerListeNr);  // Werte Teil Geschmack
+        Match.ShowModal;
+        i:=Match.SuchNummer;
+        st:=Match.SuchStr;
+      finally
+        Match.Free;
+      end;
+      if i>0
+        then PruefGrid.Cells[PruefGrid.Col,PruefGrid.Row]:=st; //Stri(i);
+    end;
+    procedure SuchPolleGrid(nr:integer);
+    var i,j,k,l,pnr,hnr,vonx : integer;
+        st : string;
+        Grid : TGridEingabe;
+        Stl : TStringlist;
+    begin
+      vonx:=20;
+      if nr=20 then vonx:=1;
+      if nr=21 then vonx:=28;
+      Stl:=TStringlist.Create;
+      try
+        Stl.LoadFromFile(NormDirvz+'POLLEN.TXT');
+        Application.CreateForm(TGridEingabe,Grid);
+        try
+          Grid.Caption:=gx('3025:Pollen auswählen');
+          Grid.InfoLabel.Caption:=gx('3026:Tragen Sie den Prozentanteil je Pollenart ein. Einzelpollen mit 1 angeben.');
+          Grid.Width:=450;
+          Grid.Height:=550;
+          Grid.Grid.ColCount:=3;
+          Grid.SetAnzahl(Stl.Count);
+          Grid.Grid.ColWidths[0]:=30;
+          Grid.Grid.ColWidths[1]:=290;
+          Grid.Grid.ColWidths[2]:=80;
+
+          Grid.Grid.Cells[0,0]:=gx('3027:Nr.');
+          Grid.Grid.Cells[1,0]:=gx('3028:Pollenart');
+          Grid.Grid.Cells[2,0]:=gx('3029:Prozentanteil');
+          for k:=1 to Stl.Count do
+            begin
+              st:=Stl[k-1];  // Index geändert 06.09.06
+              pnr:=ValNr(st);
+              Grid.Grid.Cells[0,k]:=Stri(k)+'.';
+
+              l:=Pos('=',st);
+              j:=Pos('|',st);
+              if j>0 then Delete(st,l+1,j-l);  // deutsch weg
+              j:=Pos('|',st);
+              if j>0 then Delete(st,l+1,j-l);  // engl. weg
+              j:=Pos('|',st);
+              if j>0 then st:=Copy(st,1,l)+Copy(st,j+1,255)+','+Copy(st,l+1,j-l-1);
+              Grid.Grid.Cells[1,k]:=st;
+              Grid.Grid.Cells[2,k]:='';
+              for j:=vonx to 100 do
+                begin
+                  hnr:=ValNr(PruefGrid.Cells[cPruefGrid_PruefungAuf,j]);
+                  if (hnr>0) and (hnr=pnr)
+                    then
+                      if j>50
+                        then Grid.Grid.Cells[2,k]:='1'
+                        else Grid.Grid.Cells[2,k]:=PruefGrid.Cells[cPruefGrid_Istwert,j];
+                end;
+            end;
+          Grid.ShowModal;
+          if Grid.Ergebnis=1
+            then
+              begin
+                for i:=vonx to 100 do
+                  begin
+                    PruefGrid.Cells[cPruefGrid_PruefungAuf,i]:='';
+                    PruefGrid.Cells[cPruefGrid_Istwert,i]:='';
+                  end;
+                j:=vonx;
+                for i:=1 to Grid.Grid.RowCount-1 do
+                  if (ValNr(Grid.Grid.Cells[2,i])>1) and (ValNr(Grid.Grid.Cells[0,i])>0)
+                    then
+                      begin
+                        PruefGrid.Cells[cPruefGrid_PruefungAuf,j]:=Grid.Grid.Cells[1,i];
+                        PruefGrid.Cells[cPruefGrid_Istwert,j]:=Grid.Grid.Cells[2,i];
+                        j:=j+1;
+                        if j>50 then begin ZurInfo(gx('3030:Zuviele Einträge mit Prozentsatz >1 !')); break; end;
+                      end;
+                for i:=1 to Grid.Grid.RowCount-1 do
+                  if (ValNr(Grid.Grid.Cells[2,i])=1) and (ValNr(Grid.Grid.Cells[0,i])>0)
+                    then
+                      begin
+                        PruefGrid.Cells[cPruefGrid_PruefungAuf,j]:=Grid.Grid.Cells[1,i];
+                        PruefGrid.Cells[cPruefGrid_Istwert,j]:='1';
+                        j:=j+1;
+                        if j>100 then begin ZurInfo(gx('3031:Zuviele Einträge!')); break; end;
+                      end;
+              end;
+        finally
+          Grid.Free;
+        end;
+      finally
+        Stl.Free;
+      end;
+    end;
+
+    procedure ErgebnistextSuche;
+    var Match : TMatchAuswahl;
+        Satz : ErgTextType;
+    begin
+      Application.CreateForm(TMatchAuswahl,Match);
+      try
+        If sender = ErgebnisTextNr then Match.SuchStr:=ErgebnistextNr.Text;
+        If sender = ErgebnisTextNr2 then Match.SuchStr:=ErgebnistextNr2.Text;
+        If sender = ErgebnisTextNr3 then Match.SuchStr:=ErgebnistextNr3.Text;
+        If sender = ErgebnisTextNr4 then Match.SuchStr:=ErgebnistextNr4.Text;
+        If sender = ErgebnisTextNr5 then Match.SuchStr:=ErgebnistextNr5.Text;
+        Match.Init(22,0);
+        Match.ShowModal;
+        i:=Match.SuchNummer;
+      finally
+        Match.Free;
+      end;
+      if i>0
+        then
+          begin
+            LoadErgText(i,Satz);
+            If sender = ErgebnisTextNr then ErgebnistextNr.Text:=Stri(i);//+' '+Strip(Satz.Kuerzel);
+            If sender = ErgebnisTextNr2 then ErgebnistextNr2.Text:=Stri(i);
+            If sender = ErgebnisTextNr3 then ErgebnistextNr3.Text:=Stri(i);
+            If sender = ErgebnisTextNr4 then ErgebnistextNr4.Text:=Stri(i);
+            If sender = ErgebnisTextNr5 then ErgebnistextNr5.Text:=Stri(i);
+          end;
+    end;
+begin
+  AktIn:=GetInArr(Sender,InArr);
+  case control of
+    2 : if AktIn<MaxIn then AktIn:=AktIn+1 else AktIn:=1;
+   13 : begin
+          if AktIn<MaxIn then AktIn:=AktIn+1 else AktIn:=1;
+          if Sender=PruefGrid
+            then begin if Endebutton.Enabled then ActiveControl:=EndeButton; exit; end;
+          if Sender=BeginnButton
+            then begin ActiveControl:=BeginnPersonKuerzelBox; exit; end;
+          if Sender=EndeButton
+            then begin ActiveControl:=EndePersonKuerzelBox; exit; end;
+          if Sender=OkButton then begin Fertig(Sender); exit; end;
+          if Sender=SaveButton then begin Fertig(Sender); exit; end;
+          if Sender=ErrButton then begin Abbruch(Sender); exit; end;
+        end;
+    8 : if AktIn>1 then AktIn:=AktIn-1;
+    3 : begin
+          i:=InArr[AktIn].PageIndex;
+          repeat
+            AktIn:=AktIn+1;
+          until (i<>InArr[AktIn].PageIndex) or (AktIn>MaxIn);
+          if AktIn>MaxIn then AktIn:=1;
+        end;
+    9 : begin
+          i:=InArr[AktIn].PageIndex;
+          repeat
+            AktIn:=AktIn-1;
+          until (i<>InArr[AktIn].PageIndex) or (AktIn<=1);
+          if AktIn=1 then AktIn:=MaxIn-1;
+        end;
+    1 : AktIn:=MaxIn-2;
+    7 : AktIn:=1;
+    208 : if Sender=PruefGrid
+            then
+              begin
+                case PruefGrid.Col of
+                  6 : if (PruefGrid.Row>0) and
+                         (PruefGrid.Row<=AnSatz.AnzahlWerte) and
+                         (AnSatz.Teil[PruefGrid.Row].WerListeNr>0)
+                        then begin SuchSensorikWer(PruefGrid.Row); exit; end;
+                  2 : if (PruefGrid.Row>0) and
+                         (PruefGrid.Row<=AnSatz.AnzahlWerte) and
+                         (AnSatz.Teil[PruefGrid.Row].VarListeNr>0)
+                        then begin SuchSensorikVar(PruefGrid.Row); exit; end;
+                end;
+              end
+            else
+          if Sender=ErgebnistextNr
+            then ErgebnistextSuche
+//MD 08.12.2011 Beginn
+            else
+          if Sender=ErgebnistextNr2
+            then ErgebnistextSuche
+            else
+          if Sender=ErgebnistextNr3
+            then ErgebnistextSuche
+            else
+          if Sender=ErgebnistextNr4
+            then ErgebnistextSuche
+            else
+          if Sender=ErgebnistextNr5
+            then ErgebnistextSuche;
+//MD 08.12.2011 Ende
+    210 : begin Fertig(Sender);  exit; end;
+     27,
+    220 : begin Abbruch(Sender); exit; end;
+    216 : CheckJobChange(NetJobNr);
+  end;
+  if AktIn=0 then exit;
+  ActiveControl:=InArr[AktIn].Sender;
+end;
+
+procedure TPruefEinzel.CheckLetzterPruefbericht;
+var
+  i : Integer;
+  mIsLetzter : Boolean;
+begin
+  mIsLetzter := true;
+  for i:=1 to MaxPruefAuftrag do
+  begin
+    if (Data.PruefAuftrag[i].Art>0) and (Data.PruefAuftrag[i].PruefErgebnis=0) then // unbewertet
+    begin
+      mIsLetzter :=false;
+      break;
+    end;
+  end;
+
+  if mIsLetzter and (ArchivMj=0)
+     then ZurInfo(gx('3039:Dieses war der letzte Prüfbericht. Die PDF-Dateien können jetzt erstellt werden.'));
+
+end;
+
+procedure TPruefEinzel.CheckNegativeVal4C13;
+var tmpStr: string;
+begin
+  tmpStr := Strip(PruefGrid.Cells[cPruefGrid_Istwert,PruefGrid.Row]);
+  if (length(tmpStr)>0) then
+  begin
+    if ((Pos('-', tmpStr)=0) or (Pos('-', tmpStr)>1)) then
+    begin
+      tmpStr := AnsiLowerCase(tmpStr);
+      tmpStr := StringReplace(tmpStr, '.', '', [rfReplaceAll, rfIgnoreCase]);
+      tmpStr := StringReplace(tmpStr, ',', '', [rfReplaceAll, rfIgnoreCase]);
+      if (Copy(tmpStr,1,2) = 'na') then
+      begin
+        exit;
+      end;
+      //Check if Numeric figure (1 to 9), cheching the ASCII Codes...
+      if ((copy(tmpStr,1,1) >= '1') and (copy(tmpStr,1,1) <= '9')) then
+      begin
+        ZurInfo('Da sollte ein negativer Wert sein, oder?');
+      end;
+    end;
+  end;
+end;
+
+function TPruefEinzel.CheckWirkstoffPflicht: Boolean;
+begin
+  result := true;
+  if Erfassbox.Checked and (Ansatz.WS_Pflicht) and (Trim(edWirkstoff.Text) = '') then begin
+    result := false;
+    LadisMessage(Format('Für Analyse "%s" muss eine Wirkstoff-Liste zugewiesen werden!',[Strip(Ansatz.Oberbegriff)]));
+  end;
+end;
+
+procedure TPruefEinzel.DatumChange(Sender: TObject);
+var st : string;
+    d,t : integer;
+begin
+  st:=Datum;
+  if Sender=BeginnDatum then st:=BeginnDatum.Text;
+  if Sender=EndeDatum then st:=EndeDatum.Text;
+  if Sender=BeginnDatumImLabor then st:=BeginnDatumImLabor.Text;                //XF 16.06.2014
+  if Sender=EndeDatumImLabor then st:=EndeDatumImLabor.Text;                    //XF 16.06.2014
+  st:=Formdatum(st);
+  if DatumVali(st)>DatumVali(Datum)
+    then  // vom 30.07.03 auf 30.06.03 zurückschalten, falls Eingabe am 1.7.03
+      begin
+        t:=ValNr(st);
+        d:=DatumVali(st);
+        repeat
+          d:=d-1;
+        until ValNr(DatumStri(d))=t;
+        st:=DatumStri(d);
+      end;
+  if Datumvali(st)>0
+    then
+      if DatumTest(st)=0 then st:=Datum;
+  if Sender=EndeDatum then EndeDatum.Text:=st;
+  if Sender=BeginnDatum then BeginnDatum.Text:=st;
+  if Sender=BeginnDatumImLabor then BeginnDatumImLabor.Text:=st;                //XF 16.06.2014
+  if Sender=EndeDatumImLabor then EndeDatumImLabor.Text:=st;                    //XF 16.06.2014
+end;
+
+procedure TPruefEinzel.DoShowHint(Sender: TObject);
+begin
+  StatusZeile.Panels[1].Text:=Application.Hint;
+end;
+
+procedure TPruefEinzel.edWirkstoffExit(Sender: TObject);
+begin
+  PostMessage(Handle, cOnAfterExit, 0,0);
+end;
+
+procedure TPruefEinzel.EinfachExportPB2Web;
+var
+  KuNr, i      : integer;
+  LocKuSatz : KundenType;
+  mCmpDatum : TDateTime;
+begin
+  if ((ErfassBox.Checked) and (ArchivMj=0)) then
+  begin
+    KuNr := Data.KundenNummer0;
+    if ((Data.PruefAuftrag[Ulfd].FuerKunde = 1) and (Data.KundenNummer1 <> 0)) then
+    begin
+      KuNr := Data.KundenNummer1;
+    end;
+    if ((Data.PruefAuftrag[Ulfd].FuerKunde = 2) and (Data.KundenNummer2 <> 0)) then
+    begin
+      KuNr := Data.KundenNummer2;
+    end;
+    //
+    i := KundenNrVz.ReadInt(KuNr);
+    if i=0 then exit;
+
+    LoadKunde(i,LocKuSatz);
+
+    if (LocKuSatz.RechZeit_u_koPBn < 5) then exit;
+
+    CheckPruefNummer(snr,Ulfd,Data);  // falls noch keine Nr, dann jetzt zuteilen
+    LoadAll;
+    //
+    LogExportPB2Web(PSatz, KuNr);
+    TExportToSqlDB_Data.DoExport(Data, PSatz, Ulfd, psnr);
+    //
+    if Data.PruefAuftrag[ULfd].PBDat>0 then
+      PbLabel.Caption:=cxPB+GetPiKey(Data.PruefAuftrag[ULfd].PBDat,Data.PruefAuftrag[ULfd].PBLfd);
+  end;
+end;
+
+procedure TPruefEinzel.ErfassBoxClick(Sender: TObject);
+begin
+  if ErfassBox.Checked
+  and not CheckWirkstoffPflicht
+  and not Abgeschlossen then begin
+    ErfassBox.Checked:=false;
+    exit;
+  end;
+
+  if Abgeschlossen or (Data.Abgeschlossen>0) then
+  begin
+    ErfassBox.Checked:=true;
+  end
+  else
+  begin
+    if ErfassBox.Checked then
+    begin
+      if Length(ErfassKuerzel.Text)=0 then
+        ErfassBox.Checked:=false
+      else
+      begin
+        PSatz.Status:=0;         // wird auf 0 gesetzt, zum speichern
+        SeiteEinpacken;
+        PSatz.Status:=1;         // wird auf 1 gesetzt, druckbereit
+        SeiteBewerten;           // trägt das Ergebnis ein, wird hier doppelt ausgeführt!???
+      end;
+    end
+    else   // aufgemacht
+    begin
+      if CheckZugriff(71)=false then
+      begin
+        if Length(ErfassKuerzel.Text)=0
+          then ErfassBox.Checked:=false
+          else ErfassBox.Checked:=true;  // darf nicht öffnen
+      end
+      else
+      begin
+          PSatz.Status:=0;
+          PSatz.GesamtErgebnis:=0;          // alles wieder offen!
+          Data.Gesamtergebnis:=0;           // Endergebnis auch offen!
+          Data.PruefAuftrag[Ulfd].Abgesendet:=0;
+      end;
+    end;
+  end;
+  PruefLabelAnzeige;
+  StatusAnzeige;
+  ActiveControl:=OkButton;
+//  edWirkstoff.Enabled := not ErfassBox.Checked;
+end;
+
+procedure TPruefEinzel.ErfassBoxContextPopup(Sender: TObject; MousePos: TPoint; var Handled: Boolean);
+begin
+  Handled:=false;
+  PopRuecksetzen.Visible:=Abgeschlossen;
+  Handled:=not(Abgeschlossen);
+end;
+
+procedure TPruefEinzel.Fertig(Sender: TObject);
+begin
+  SaveButtonClick(nil);
+  Close;
+end;
+
+procedure TPruefEinzel.FormActivate(Sender: TObject);
+begin
+  Application.OnHint:=DoShowHint;
+  ShowHint:=true;
+  Main.AktStat(gx('3033:Erfassen der Prüfergebnisse zu ')+cxPI+GetPiKey(Data.PIDat,Data.PILfd));
+  LoadLieferantenListe(UAuftragNehmer);
+end;
+
+procedure TPruefEinzel.FormDeactivate(Sender: TObject);
+begin
+  Application.OnHint:=Nil;
+end;
+
+procedure TPruefEinzel.FormDestroy(Sender: TObject);
+begin
+  fZusatzInfo.Free;
+end;
+
+procedure TPruefEinzel.FormShow(Sender: TObject);
+begin
+  PostMessage(Handle,cOnAfterShow,0,0);
+end;
+
+function TPruefEinzel.getPI_Nr: string;
+begin
+   result := GetPiKey(Data.PiDat,Data.PILfd);
+end;
+
+procedure TPruefEinzel.HardcopyClick(Sender: TObject);
+begin
+  StatusZeile.Panels.Items[1].Text:='';
+  Delay(0);
+  Print;
+end;
+
+procedure TPruefEinzel.HelpButtonClick(Sender: TObject);
+begin
+  //HelpAnzeige(gx('3032:Zweite Seite vom Hilfesystem'));
+end;
+
+procedure TPruefEinzel.JobAustragen(Sender: TObject; var Action: TCloseAction);
+begin
+  if psnr>0
+    then NetUnLock(fPruef,psnr,NetJobNr);
+  if MerkVereinbarungHwnd<>0
+    then PostMessage(MerkVereinbarungHwnd,WM_USER+1,11,0);  // PI neu laden
+  MerkScreenPosition(self,WFix.Probe3Koord);
+  Application.OnHint:=nil;
+  DelJob(NetJobNr);
+  Action:=caFree;
+  BemerkungTextForm.Close;
+end;
+
+procedure TPruefEinzel.JobEintragen(Sender: TObject);
+begin
+  {$I *.txt}
+
+  if Main.prpDevMode then
+    fConString := Main.prpConnectionString02
+  else
+    fConString := Main.prpConnectionString01;
+
+  fZusatzInfo := TZusatzInfo.Create(fConString);
+  TPruefsatz.StaticFuelleAkkListe(cmbAkk.Items);
+  MerkVereinbarungHwnd:=0;
+  ParentHandle:=0;
+  psnr:=0;
+  snr:=0;
+  ArchivMj:=0; // in offenen Proben
+  MerkHint:=Application.OnHint;
+  NetJobNr:=AddJob(self,gx('3004:Erfassung von Prüfergebnissen'),1);
+  if NetJobNr=0
+    then begin Close; exit; end;    // kein weiterer Platz für neue Jobs
+  SetScreenPosition(self,WFix.Probe3Koord,NetJobNr);
+  if Fix.FixData.Technisch
+    then StatusZeile.Panels[2].Text:=gx('3005:Job ')+stri(NetJobNr);
+
+  edWirkstoff.Enabled := CheckZugriff(276);
+end;
+
+procedure TPruefEinzel.KundenEingabe(KuNr : integer);
+var snr : integer;
+    Prg : TKundenStamm;
+begin
+  if KuNr<=0 then exit;
+  snr:=KundenNrVz.ReadInt(KuNr);
+  if snr<=0 then exit;
+  Application.CreateForm(TKundenStamm,Prg);
+  Prg.Run(KuNr);
+end;
+
+procedure TPruefEinzel.LInput(Sender: TObject; var Key: Char);
+begin
+  KeyInput(GetInArt(Sender,InArr),Key);
+end;
+
+procedure TPruefEinzel.Load;
+var st : string;
+    i : integer;
+begin
+  if ArchivMj=0 then LoadAll;
+  // auspacken
+  Produkt.Text:=Strip(Data.Produkt);
+  Produkt.ReadOnly:=true;
+  st:=Strip(Data.Charge1);
+  if Length(Strip(Data.Charge2))>0 then st:=st+' | '+Strip(Data.Charge2);
+  ChargenKennung.Text:=st;
+  ChargenKennung.ReadOnly:=true;
+  DatumLabel.Caption:=gx('2999:Probeneingang : ')+DatumStri(Data.ProbenEingang);
+  if (PSatz.ErfassKz=0) or (PSatz.PbDat=0)  // solange Dat=0, neu setzen 03.01.06
+    then
+      begin
+        i:=Zugriff.Nummer;
+        if i<0 then i:=1; // meine Nr
+        PSatz.ErfassKz:=i;
+        ErfassKuerzel.Text:=Stri(i)+' '+Strip(Zugriff.Kuerzel);
+      end;
+  PruefdatenAktualisieren(nil);
+  BemerkungClick(nil, false); //KAF 08.07.2015
+end;
+
+procedure TPruefEinzel.LoadAll;
+var
+  mMeldung : TStringlist;
+begin
+  LoadProbe(snr,Data);
+  fSeek(fPruef,psnr);
+  fRead(fPruef,PSatz);
+  mMeldung := TStringlist.Create;
+  try
+    try
+      PSatz.PbDat:=Data.PruefAuftrag[Ulfd].PBDat;
+      PSatz.PbLfd:=Data.PruefAuftrag[Ulfd].PBLfd;
+    except
+      on E : Exception do
+      begin
+        mMeldung.Add(E.Message);
+        mMeldung.Add('Ulfd = ' + IntToStr(Ulfd));
+        raise Exception.Create(mMeldung.Text);
+      end;
+    end;
+  finally
+    mMeldung.Free;
+  end;
+end;
+
+procedure TPruefEinzel.MerkeKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+var
+  control, rw : integer;
+  autoCalcNOTFound : boolean;
+begin
+  //XF 16.06.2014 Beginn
+  if (Key=40) and (maxRowsOnGrid>2) then begin
+    autoCalcNOTFound := true;
+    rw := 3;
+    while (rw <= maxRowsOnGrid) and (autoCalcNOTFound) do
+    begin
+      if (Pos('Summe', PruefGrid.Cells[cPruefGrid_PruefungAuf,rw])>0) then
+        begin
+          CheckGridItemsSumVrhlt(1, rw);
+        end
+      else
+        if (Pos('Verhältnis', PruefGrid.Cells[cPruefGrid_PruefungAuf,rw])>0) then
+        begin
+          CheckGridItemsSumVrhlt(2, rw);
+        end;
+      //
+      rw := rw + 1;
+    end;
+    rw := PruefGrid.Row+1;
+  end;
+  //XF 16.06.2014 Ende
+
+  //XF 20.03.2017 Beginn
+  if (Key=40) and (maxRowsOnGrid>6) and (PruefGrid.Row<7) then
+  begin
+    if ((Data.PruefAuftrag[Ulfd].Art div 10) = 1101158) then
+    begin
+       CheckNegativeVal4C13;
+    end;
+  end;
+  //XF 20.03.2017 Ende
+
+  IMerkeKeyDown(Sender,Key,Shift);
+  KeyinControl(GetInArt(Sender,InArr),control);
+  if control>0 then begin key:=0; Checkinput(Sender,control); end;
+end;
+
+procedure TPruefEinzel.NameLabelDblClick(Sender: TObject);
+var kn : integer;
+begin
+  kn:=Data.KundenNummer0;
+  if Data.PruefAuftrag[Ulfd].FuerKunde=1 then kn:=Data.KundenNummer1;
+  if Data.PruefAuftrag[Ulfd].FuerKunde=2 then kn:=Data.KundenNummer2;
+  KundenEingabe(kn);
+end;
+
+procedure TPruefEinzel.NMR_AendereStatus(aMail : TStrings);
+begin
+  TNMR_Data.SetzeStatusEx(TNMR_Data.LadePI(ValI(prpPI_Nr), PSatz.Analyseart, [TNMR_Data.TStatus.NichtUebernommen, TNMR_Data.TStatus.Uebernommen]),
+                          TNMR_Data.TStatus.In_Ladis_Geaendert);
+  TNMR_Data.SendMailEx(aMail);
+end;
+
+procedure TPruefEinzel.OnAfterExit(var Msg : TMessage);
+var
+  mWirkstoffListe : TWirkstoffListe;
+begin
+  mWirkstoffListe := TWirkstoffListe.Create;
+  try
+    // Ist der Wirkstoffname geaendert und nicht leer?
+    if edWirkstoff.Modified and (Trim(edWirkStoff.Text) <> '') then begin
+//    if edWirkstoff.Modified and (Trim(edWirkStoff.Text) <> '') then begin
+      // Der Wirkstoffname ist geaendert und nicht leer.
+       // Suche die Wirkstoffe, deren Name mit edWirkstoff.Text beginnt der DB
+      if TWirkstoffDocManager.StaticFindDoc(fConString, edWirkStoff.Text, mWirkstoffListe, TWirkstoffAktivMode.wsaAktiv ) then begin
+        // Es wurden Wirkstoffe in der DB gefunden und in mWirkstoffListe zurueckgegeben.
+        // Fall nur ein Wert in der Liste vorhanden ist, wird dieser uebernommen.
+        if (mWirkstoffListe.Count = 1) then begin
+          fFkWirkstoffID := mWirkstoffListe.First.ID;
+          edWirkStoff.Text := mWirkstoffListe.First.Name;
+        end
+        else begin
+          // Es wurden mehrere Wirkstoffe gefunden, deren Name mit dem Text aus edWirkStoff beginnt.
+          // Es ist also noch nicht eindeutig, was verwendet werden soll.
+          // Deshalb wird der Focus wieder auf edWirkStoff gesetzt.
+          // Dann wird das Formular zur Auswahl eines Wirkstoffes geoeffnet.
+          // Die Daten werden beim Aufruf mit dem Text aus edWirkStoff gefiltert.
+          edWirkStoff.SetFocus;
+          SelectWirkstoff(edWirkStoff.Text);
+        end;
+      end
+      else
+      begin
+        // edWirkstoff.Text wurde nicht in der DB gefunden.
+        LadisMessage(Format('Wirkstoff-Liste mit Namen "%s" nicht gefunden!',[edWirkStoff.Text]));
+        // Der Anwender wird wieder auf das Edit-Feld edWirkstoff zurueckgefuehrt, bis er einen
+        // gueltigen Namen eingegeben hat, oder den Text in edWirkstoff komplett geloescht hat.
+        edWirkstoff.SetFocus;
+      end;
+    end;
+  finally
+    mWirkstoffListe.Free;
+  end;
+end;
+
+procedure TPruefEinzel.OnAftershow(var Msg : TMessage);
+begin
+  if Assigned(fonPollenanalysePruefen) then
+  begin
+    onPollenanalysePruefen(ValI(GetPiKey(Data.PiDat,Data.PILfd)),Ulfd,Ulfd,false,false);
+    onPollenanalysePruefen := nil;
+  end;
+  BringToFront;
+end;
+
+procedure TPruefEinzel.PopRuecksetzenClick(Sender: TObject);
+begin
+  if (Data.Abgeschlossen=0) and ErfassBox.Checked and (PSatz.Status<>2) and CheckZugriffT(64)
+    then ErfassBox.Checked:=false;
+end;
+
+procedure TPruefEinzel.PruefberichtNotizButtonClick(Sender: TObject);
+var Stl : TStringlist;
+    Memo : TMemotext;
+begin
+  Application.CreateForm(TMemotext,Memo);
+  Memo.InfoLabel.Caption:=gx('3041:Folgende Vereinbarungen bestehen mit diesem Kunden:');
+  Memo.Caption:=gx('3042:Vereinbarungen');
+  Memo.TextFeld.Color:=$80FFFF; //clYellow;
+  Stl:=TStringlist.Create;
+  try
+    GetStlFromBuffer(KuSatz.PruefberichtNotizen,Sizeof(KuSatz.PruefberichtNotizen),Stl);
+    Memo.Textfeld.Lines.Clear;
+    Memo.Textfeld.Lines.AddStrings(Stl);
+  finally
+    Stl.Free;
+  end;
+  Memo.Init;  // muss später selbst geschlossen werden
+  MerkVereinbarungHwnd:=Memo.Handle;
+  self.BringToFront; // das aktuelle Fenster bleibt aktiv!
+end;
+
+procedure TPruefEinzel.PruefberichtSofortdruckClick(Sender: TObject);
+var i,kn : integer;
+    //control : integer;
+    //Aufmachbar : boolean;
+    b : boolean;
+    Drucker: TDru;
+    Drucker4:TDru;
+    KuNr, mSeite : integer;
+    mKuSatz : KundenType;
+    mSprachenListePB: TStringList;
+begin
+  mSeite := 0;
+  try
+    if ErfassBox.Checked=false then
+    begin
+      if not CheckWirkstoffPflicht then begin
+        ErfassBox.Checked:=false;
+        exit;
+      end;
+
+      ErfassBox.Checked:=true;
+      ErfassBoxClick(nil);
+    end;
+    //
+    if ErfassBox.Checked then
+    begin
+      if Data.PruefAuftrag[Ulfd].Art=0 then
+      begin
+        exit;
+      end;
+
+      if ArchivMj=0
+        then SaveButton.Click;  // komplette Speicherung und Bewertung
+      if PSatz.Status=0 then
+      begin
+    //    LadisMessage('Steht noch nicht zum Druck bereit');
+        exit;   // steht noch nicht zum Druck bereit
+      end;
+      if (Data.PruefAuftrag[Ulfd].Art>0) and                  // belegter Auftrag
+         (Data.PruefAuftrag[Ulfd].PruefErgebnis in [1..3])    // fertig bewertet
+          then
+      begin
+        if ArchivMj=0 then
+        begin
+          CheckPruefNummer(snr,Ulfd,Data);  // falls noch keine Nr, dann jetzt zuteilen
+          LoadAll;
+        end;
+        //
+        Drucker:=TDru.Create(Main.CurrentConString);
+        mSprachenListePB := TStringList.Create;
+        try
+          PSatz.POA := Data.PruefAuftrag[Ulfd].POA;
+          Drucker.Reset(2);   // auf Firmenpapier
+          Drucker.Titel:=gx('3038:Prüfbericht');
+          Drucker.Sprachen := mSprachenListePB;
+          // MS 24.01.2019
+          // Kunde muss hier geladen werden, denn es wird geprüft,
+          // ob er einen gedruckten PB bekommt.
+          kn:=calls.GetKuNrFuerAuftrag(Ulfd,Data);
+          LoadKunde(KundenNrVz.ReadInt(kn),mKuSatz);
+          // (mKuSatz.RechZeit_u_koPBn > 4) -> Der Kunde benötigt keinen gedruckten PB
+          if (mKuSatz.RechZeit_u_koPBn > 4)  then
+            Drucker.ZielTyp := TZielTyp.ztPDF
+          else
+            Drucker.ZielTyp := TZielTyp.ztDrucker;
+
+          //MS 28.03.2018
+          //Die Methode "DruckePruefBericht" wird mit einem zusätzlichen Parameter für Sprachen aufgerufen.
+          TProbeEin.HoleSprachen(mSprachenListePB, Data.PBSpracheEx);
+          DruckePruefBericht(false,false,0,Data,PSatz,AnSatz,Drucker,true,mSprachenListePB,mSeite);
+
+          // XF 30.06.2017 Beginn --> Das war früher im «Auswert.pas»
+          if ErfassBox.Checked then
+          begin
+            KuNr := Data.KundenNummer0;
+            if ((Data.PruefAuftrag[Ulfd].FuerKunde = 1) and (Data.KundenNummer1 <> 0)) then
+            begin
+              KuNr := Data.KundenNummer1;
+            end;
+            if ((Data.PruefAuftrag[Ulfd].FuerKunde = 2) and (Data.KundenNummer2 <> 0)) then
+            begin
+              KuNr := Data.KundenNummer2;
+            end;
+            //
+            LogExportPB2Web(PSatz, KuNr);
+          end;
+          // XF 30.06.2017 Ende
+          //
+          Data.PruefAuftrag[Ulfd].Abgesendet:=Data.PruefAuftrag[Ulfd].Abgesendet or 1; // 1=gedruckt
+          //Abgeschlossen:=true;
+          if ArchivMj=0
+            then SaveProbe(snr,Data);
+
+            // MS 24.01.2019
+            // Kunde wird jetzt weiter oben geladen.
+  //        kn:=calls.GetKuNrFuerAuftrag(Ulfd,Data);
+  //        LoadKunde(KundenNrVz.ReadInt(kn),mKuSatz);
+
+          // MS 26.03.2018
+          // (mKuSatz.RechZeit_u_koPBn > 4) -> Der Kunde benötigt keinen gedruckten PB
+          if (Drucker.PrintPageNr>0)and(mKuSatz.RechZeit_u_koPBn <= 4)  then
+  //        if (Drucker.PrintPageNr>0)  then
+          begin
+            Drucker.Print;
+          end
+          else
+            Drucker.NoPrint;
+        finally
+          if Assigned(mSprachenListePB) then
+            mSprachenListePB.Free;
+          if Assigned(Drucker) then
+            Drucker.Free;
+        end;
+
+        CheckLetzterPruefbericht();
+      end;
+      //
+      Delay(0);
+    end;
+  except
+    on E : Exception do
+      LadisMessage(E.Message);
+  end;
+
+//  Fertig(nil);
+end;
+
+procedure TPruefEinzel.SetzeLadeLaborzeiten();
+var
+  mBeginnDat : integer;
+  mBeginnZeit : integer;
+  mBeginnWer : integer;
+  mBeginnVorname : string;
+  mBeginnNachname : string;
+  mBeginnKuerzel : string;
+  mEndeDat : integer;
+  mEndeZeit : integer;
+  mEndeWer : integer;
+  mEndeVorname : string;
+  mEndeNachname : string;
+  mEndeKuerzel : string;
+begin
+  if(PSatz.Status = Integer(TPruefStatus.psOffen))
+  and TLaborDatum.StaticLadeLaborzeiten(  Main.CurrentConString,
+                                          ValI(getPI_Nr),
+                                          PSatz.ULfd,
+                                          mBeginnDat,
+                                          mBeginnZeit,
+                                          mEndeDat,
+                                          mEndeZeit,
+                                          mBeginnWer,
+                                          mBeginnVorname,
+                                          mBeginnNachname,
+                                          mBeginnKuerzel,
+                                          mEndeWer,
+                                          mEndeVorname,
+                                          mEndeNachname,
+                                          mEndeKuerzel) then
+  begin
+    if(PSatz.Beginn.Dat <= 0)and(mBeginnDat > 0)then begin
+      PSatz.Beginn.Dat := mBeginnDat;
+      PSatz.Beginn.Zeit := mBeginnZeit;
+      PSatz.Beginn.Wer := mBeginnWer;
+    end;
+
+    if((PSatz.Ende.Dat <= 0))and(mEndeDat > 0)then begin
+      PSatz.Ende.Dat := mEndeDat;
+      PSatz.Ende.Zeit := mEndeZeit;
+      PSatz.Ende.Wer := mEndeWer;
+    end;
+  end;
+
+  BeginnDatum.Text:=DatumStri(PSatz.Beginn.Dat);
+  BeginnZeit.Text:=ZeitStri(PSatz.Beginn.Zeit);
+  if PSatz.Beginn.Dat=0 then BeginnDatum.Text:='';
+  EndeDatum.Text:=DatumStri(PSatz.Ende.Dat);
+  EndeZeit.Text:=ZeitStri(PSatz.Ende.Zeit);
+  if PSatz.Ende.Dat=0 then EndeDatum.Text:='';
+end;
+
+procedure TPruefEinzel.PruefdatenAktualisieren(Sender: TObject);
+var j,k,LastFixListNr,LastVarListNr,LastWerListNr : integer;
+    st, sth : astring;                                                          //MD 12.10.2012
+    mMaxWert : Double;
+    ErgText : ErgTextType;
+    MitSatz : ZugriffType;
+    Merk : TNotifyEvent;
+    ParaVar : ParaVarType;
+    ParaFix : ParaFixType;
+    ParaWer : ParaWerType;
+    fsv,fsx,fsw : TFilestream;
+    LSatz   : KundenType;
+    I, I1: Integer;                                                             //MD 12.10.2012
+    Stl: TStringList;                                                           //MD 12.10.2012
+begin
+  PruefGrid.TopRow:=1;
+  PruefGrid.Row:=1;  // Delphi-Fehler: wird hier einfach ignoriert wg. "in-change-Phase"
+  ErfassGroup.Enabled:=not(Abgeschlossen); // nicht änderbar, falls fertig
+  Unterauftrag.Enabled:=not(Abgeschlossen); // nicht änderbar, falls fertig
+  cmbAkk.Enabled:=not(Abgeschlossen); // nicht änderbar, falls fertig
+  // MS 16.04.2018 Beginn
+  chbStandardtext.Enabled := CheckZugriff(267);
+  // MS 16.04.2018 Ende
+  Stl:= TStringList.create;                                                     //MD 12.10.2012
+  try
+    //if PSatz.Status=0
+    //  then PSatz.UnterschriftNr:=WFix.LastUnterschriftNr;  // Standardvorgabe auf diesem PC
+    if PSatz.Status=0
+      then
+        begin
+          st:=GetLaborgruppe(AnSatz.Laborgruppe);
+          st:=GetStringAbschnitt(st,1);
+          PSatz.UnterschriftNr:=ValNr(st); // 1. Eintrag in Unterschriftenliste
+        end;
+    try
+      SuchIndexOfBoxInt(Unterschrift,PSatz.UnterschriftNr);
+      //Unterschrift.ItemIndex:=PSatz.UnterschriftNr;
+    except
+      Unterschrift.ItemIndex:=0;
+    end;
+    PbLabel.Caption:='';
+    with Data.PruefAuftrag[ULfd] do
+      if PBDat>0 then PbLabel.Caption:=cxPB+GetPiKey(PBDat,PBLfd);
+
+    SetzeLadeLaborzeiten();
+
+    GetZugriff(PSatz.Beginn.Wer,MitSatz);
+    SuchIndexOfBoxStrEindeutig(BeginnPersonKuerzelBox,Strip(MitSatz.Kuerzel));    //MD 10.10.2011
+    if PSatz.Beginn.wer=0 then BeginnPersonKuerzelBox.ItemIndex:=0;
+    GetZugriff(PSatz.Ende.Wer,MitSatz);
+    SuchIndexOfBoxStrEindeutig(EndePersonKuerzelBox,Strip(MitSatz.Kuerzel));      //MD 10.10.2011
+    if PSatz.Ende.wer=0 then EndePersonKuerzelBox.ItemIndex:=0;
+    //XF 16.06.2014 Beginn
+    GetZugriff(PSatz.PiInLabor.WerIn,MitSatz);
+    SuchIndexOfBoxStrEindeutig(BeginnPersonImLaborKuerzelBox,Strip(MitSatz.Kuerzel));
+    if PSatz.PiInLabor.WerIn=0 then BeginnPersonImLaborKuerzelBox.ItemIndex:=0;
+    GetZugriff(PSatz.PiInLabor.WerAus,MitSatz);
+    SuchIndexOfBoxStrEindeutig(EndePersonImLaborKuerzelBox,Strip(MitSatz.Kuerzel));
+    if PSatz.PiInLabor.WerAus=0 then EndePersonImLaborKuerzelBox.ItemIndex:=0;
+    GetZugriff(PSatz.PBGenehmigung.Wer,MitSatz);
+    SuchIndexOfBoxStrEindeutig(PBGenehmKuerzelBox,Strip(MitSatz.Kuerzel));
+    if PSatz.PBGenehmigung.Wer=0 then PBGenehmKuerzelBox.ItemIndex:=0;
+
+    //XF 16.06.2014 Ende
+    ErfassKuerzel.Text:=Stri(PSatz.ErfassKz)+' '+GetMitarbeiterKuerzel(PSatz.ErfassKz);
+    if PSatz.ErfassKz=0
+      then
+        begin
+          PSatz.ErfassKz:=Zugriff.Nummer;
+          if Zugriff.Nummer<=0 then PSatz.ErfassKz:=1; // meine Version
+          ErfassKuerzel.Text:=Stri(PSatz.ErfassKz)+' '+Strip(Zugriff.Kuerzel);
+        end;
+
+    Unterauftrag.Checked:=PSatz.Unterauftrag=1;
+    //MD 25.10.2011 Beginn
+    if Unterauftrag.Checked
+      then
+        begin
+          GetLiefer(PSatz.UnterauftragWer,LSatz);                                       //MD 18.10.2011
+          If UAuftragnehmer.Text = '' Then UAuftragnehmer.Text := strip(LSatz.LKuerzel) + ' - ' + Strip(stri(Psatz.UnterauftragWer));  //MD 18.10.2011
+          if PSatz.VersDatum=0
+            then EVersandDatum.Text := ''                                               //MD 25.10.2011
+            else EVersandDatum.Text := DatumStri(PSatz.VersDatum);                      //MD 25.10.2011
+          UAuftragNehmer.Visible := True;
+          EVersandDatum.Visible := True;
+        end
+      else
+        begin
+          UAuftragNehmer.Visible := False;
+          EVersandDatum.Visible := False;
+        end;
+  //MD 25.10.2011 Ende
+
+    cmbAkk.ItemIndex := cmbAkk.Items.IndexOf(cAkkStatusText[TAkkreditierStatus(PSatz.Akkreditiert)]);
+    chbStandardtext.Checked := Boolean(PSatz.StandardTextVerwenden);
+
+  //XF 16.06.2014 Beginn
+    BeginnDatumImLabor.Text:=DatumStri(PSatz.PiInLabor.DatIn);
+    BeginnZeitImLabor.Text:=ZeitStri(PSatz.PiInLabor.ZeitIn);
+    if PSatz.PiInLabor.DatIn=0 then BeginnDatumImLabor.Text:='';
+    EndeDatumImLabor.Text:=DatumStri(PSatz.PiInLabor.DatAus);
+    EndeZeitImLabor.Text:=ZeitStri(PSatz.PiInLabor.ZeitAus);
+    if PSatz.PiInLabor.DatAus=0 then EndeDatumImLabor.Text:='';
+    if CheckZugriff(79)=false then
+    begin
+      BlockierenImLaborFelder;
+      {
+      BeginnDatumImLabor.Enabled := false;
+      BeginnZeitImLabor.Enabled := false;
+      EndeDatumImLabor.Enabled := false;
+      EndeZeitImLabor.Enabled := false;
+      BeginnButtonImLabor.Enabled := false;
+      EndeButtonImLabor.Enabled := false;
+      BeginnPersonImLaborKuerzelBox.Enabled := false;
+      EndePersonImLaborKuerzelBox.Enabled := false;
+      }
+    end;
+    if CheckZugriff(78)=false then
+    begin
+      PBGenehmDatum.Enabled := false;
+      PBGenehmZeit.Enabled := false;
+      PBGenehmKuerzelBox.Enabled := false;
+    end;
+    //
+    if (PSatz.PBGenehmigung.Genehmigt = 1) then
+    begin
+      PBGenehmDatum.Text:=DatumStri(PSatz.PBGenehmigung.Dat);
+      PBGenehmZeit.Text:=ZeitStri(PSatz.PBGenehmigung.Zeit);
+    end
+    else
+    begin
+      PBGenehmKuerzelBox.ItemIndex:=0;
+      PBGenehmDatum.Text:='';
+      PBGenehmZeit.Text:='';
+    end;
+    st:='';
+
+    if not CheckZugriff(274)then
+    begin
+      edZusatzInfo01.Enabled := false;
+      edZusatzInfo02.Enabled := false;
+      edZusatzInfo03.Enabled := false;
+      edZusatzInfo04.Enabled := false;
+      edZusatzInfo05.Enabled := false;
+    end;
+    ZusatzTextSetzen(edZusatzInfo01);
+    ZusatzTextSetzen(edZusatzInfo02);
+    ZusatzTextSetzen(edZusatzInfo03);
+    ZusatzTextSetzen(edZusatzInfo04);
+    ZusatzTextSetzen(edZusatzInfo05);
+
+
+  //MD 08.12.2011 Beginn
+    for I := 1 to 5 do                                                            //MD 26.03.2012
+
+      begin
+        st:='';
+        if PSatz.ErgebnisTextNrArr[I]>0
+          then
+             begin
+                         { TODO : LoadErgText anpassen }
+              LoadErgText(PSatz.ErgebnisTextNrArr[I],ErgText);
+              if ErgText.Nummer>0 then st:=Stri(ErgText.Nummer)// +' '+Strip(ErgText.Kuerzel);
+             end;
+             if I = 1 then ErgebnistextNr.Text:=st;
+             if I = 2 then ErgebnistextNr2.Text:=st;
+             if I = 3 then ErgebnistextNr3.Text:=st;
+             if I = 4 then ErgebnistextNr4.Text:=st;
+             if I = 5 then ErgebnistextNr5.Text:=st;
+      end;
+  //MD 08.12.2011 Ende
+    Merk:=ErfassBox.OnClick;
+    ErfassBox.OnClick:=nil;      // sonst könnte die Routine "einpacken" aufgerufen werden
+    ErfassBox.Checked:=PSatz.Status>0;
+//    if ErfassBox.Checked then
+//      edWirkstoff.Enabled := false;
+
+    ErfassBox.OnClick:=Merk;
+    k:=0;
+    for j:=1 to AnSatz.AnzahlWerte do
+      if (Length(Strip(AnSatz.Teil[j].BezeichnungD))>0) or
+         ((AnSatz.Teil[j].FixListeNr>0) and (PSatz.Messwert[j].FixListItem>0))
+        then k:=j;
+    if k=0 then k:=1;  // hier fehlt die Zuordnung von irgendwelchen Schwermetallen
+    PruefGrid.RowCount:=k+1;
+    fsv:=nil; LastVarListNr:=0;
+    fsw:=nil; LastWerListNr:=0;
+    fsx:=nil; LastFixListNr:=0;
+
+    for j:=1 to k do
+      if (Length(Strip(AnSatz.Teil[j].BezeichnungD))>0) or
+         ((AnSatz.Teil[j].FixListeNr>0) and (PSatz.Messwert[j].FixListItem>0))
+        then
+          begin
+            if ValNr(PruefGrid.Cells[cPruefGrid_lfd,j])=0
+              then PruefGrid.Cells[cPruefGrid_lfd,j]:=Stri(j);  // sonst aus Bewertung stehen lassen
+            st:=Strip(AnSatz.Teil[j].BezeichnungD);
+            if (AnSatz.Teil[j].FixListeNr>0)
+              then
+                begin
+                  if Assigned(fsx) and (AnSatz.Teil[j].FixListeNr<>LastFixListNr)
+                    then FreeAndNil(fsx);
+                  if fsx=nil
+                    then
+                      begin
+                        calls.OpenParaFix(AnSatz.Teil[j].FixListeNr,fsx);
+                        LastFixListNr:=AnSatz.Teil[j].FixListeNr;
+                      end;
+                  calls.LoadParaFix(PSatz.Messwert[j].FixListItem,ParaFix,fsx);
+                  st:=Strip(ParaFix.TextD);
+                  if PSatz.Messwert[j].FixListItem=0 then st:=''; // 17.06.2011
+                  if (ParaFix.Methode>0) and (PSatz.BestGrenzen[j].Eingetragen <> 27)  // oder anderes Kz verwenden
+                    then
+                      begin
+                        PSatz.BestGrenzen[j].MinWertGruen:=ParaFix.Vorgaben.MinWertGruen;  //MD 20.03.2012
+                        PSatz.BestGrenzen[j].MaxWertGruen:=ParaFix.Vorgaben.MaxWertGruen;  //MD 20.03.2012
+                        PSatz.BestGrenzen[j].MinWertGelb :=ParaFix.Vorgaben.MinWertGelb;   //MD 20.03.2012
+                        PSatz.BestGrenzen[j].MaxWertGelb :=ParaFix.Vorgaben.MaxWertGelb;   //MD 20.03.2012
+                        PSatz.BestGrenzen[j].MaxWertNn   :=ParaFix.Vorgaben.MaxWertNn;     //MD 20.03.2012
+                        PSatz.BestGrenzen[j].MaxWertNb   :=ParaFix.Vorgaben.MaxWertNb;     //MD 20.03.2012
+                        PSatz.BestGrenzen[j].Einheit     :=ParaFix.Vorgaben.Einheit;       //MD 06.05.2013
+                        PSatz.BestGrenzen[j].dp          :=ParaFix.Vorgaben.dp;            //MD 20.03.2012
+                      end
+                    else
+                      begin
+                        if ParaFix.Methode=0
+                          then
+                            begin
+                              PSatz.BestGrenzen[j].MinWertGruen:=Ansatz.Teil[j].MinWertGruenV;  //MD 06.05.2013
+                              PSatz.BestGrenzen[j].MaxWertGruen:=Ansatz.Teil[j].MaxWertGruenV;  //MD 06.05.2013
+                              PSatz.BestGrenzen[j].MinWertGelb :=Ansatz.Teil[j].MinWertGelbV;   //MD 06.05.2013
+                              PSatz.BestGrenzen[j].MaxWertGelb :=Ansatz.Teil[j].MaxWertGelbV;   //MD 06.05.2013
+                              PSatz.BestGrenzen[j].MaxWertNn   :=Ansatz.Teil[j].MaxWertNnV;     //MD 06.05.2013
+                              PSatz.BestGrenzen[j].MaxWertNb   :=Ansatz.Teil[j].MaxWertNbV;     //MD 06.05.2013
+                              PSatz.BestGrenzen[j].Einheit     :=Ansatz.Teil[j].EinheitV;       //MD 06.05.2013
+                              PSatz.BestGrenzen[j].dp          :=Ansatz.Teil[j].dpV;            //MD 06.05.2013
+                            end
+                          else
+                            begin
+                              if PSatz.BestGrenzen[j].Eingetragen <> 27
+                                then
+                                  begin
+                                    PSatz.BestGrenzen[j].MinWertGruen:=ParaFix.Vorgaben.MinWertGruen;  //MD 06.05.2013
+                                    PSatz.BestGrenzen[j].MaxWertGruen:=ParaFix.Vorgaben.MaxWertGruen;  //MD 06.05.2013
+                                    PSatz.BestGrenzen[j].MinWertGelb :=ParaFix.Vorgaben.MinWertGelb;   //MD 06.05.2013
+                                    PSatz.BestGrenzen[j].MaxWertGelb :=ParaFix.Vorgaben.MaxWertGelb;   //MD 06.05.2013
+                                    PSatz.BestGrenzen[j].MaxWertNn   :=ParaFix.Vorgaben.MaxWertNn;     //MD 06.05.2013
+                                    PSatz.BestGrenzen[j].MaxWertNb   :=ParaFix.Vorgaben.MaxWertNb;     //MD 06.05.2013
+                                    PSatz.BestGrenzen[j].Einheit     :=ParaFix.Vorgaben.Einheit;       //MD 06.05.2013
+                                    PSatz.BestGrenzen[j].dp          :=ParaFix.Vorgaben.dp;            //MD 06.05.2013
+                                  end
+                            end;
+                      end;
+                end;
+
+            // MS 13.02.2018 >>>
+            // Laut Frau Kuhnert sollen doch unsere Grenzen verwendet werden.
+//            if Assigned(FdUniLabSql)then
+//               FdUniLabSql.BestimmeGrenzen(FAuftragSqlID,14,AnSatz.Nummer, PSatz, true);
+            // <<< MS 13.02.2018
+
+            PruefGrid.Cells[cPruefGrid_PruefungAuf,j]:=st;   // dieses in 2.Spalte nehmen
+            st:='';
+            if (AnSatz.Teil[j].VarListeNr>0)
+              then
+                begin
+                  if (fsv<>nil) and (AnSatz.Teil[j].VarListeNr=LastVarListNr)
+                    then
+                    else
+                      begin
+                        if Assigned(fsv) then FreeAndNil(fsv);
+                        OpenParaVar(AnSatz.Teil[j].VarListeNr,fsv);
+                        LastVarListNr:=AnSatz.Teil[j].VarListeNr;
+                      end;
+                  if PSatz.Messwert[j].VarListItem>0
+                    then
+                      begin
+                        calls.LoadParaVar(PSatz.Messwert[j].VarListItem,ParaVar,fsv);
+                        GetStlfromBuffer(ParaVar.TextD,SizeOf(ParaVar.TextD),Stl);    //MD 17.10.2012
+                        sth:= '';
+                        for I1 := 0 to Stl.Count -1 do Sth := Sth + Stl[I1] + ' ';      //MD 17.10.2012
+                        Stl.Clear;
+                        st:=Stri(PSatz.Messwert[j].VarListItem)+'='+Strip(Strip(Sth)); //MD 17.10.2012
+                      end
+                    else st:='?';
+                end;
+            PruefGrid.Cells[cPruefGrid_VarWert,j]:=st;   // Pestizide, Pollen in 3.Spalte nehmen
+            st:=Strr(PSatz.BestGrenzen[j].MinWertGelb);                           //MD 20.03.2012
+            if PSatz.BestGrenzen[j].MaxWertGelb<>PSatz.BestGrenzen[j].MinWertGelb //MD 20.03.2012
+              then st:=st+'-'+Strr(PSatz.BestGrenzen[j].MaxWertGelb);             //MD 20.03.2012
+            PruefGrid.Cells[cPruefGrid_Gelb,j]:=st;
+            st:=Strr(PSatz.BestGrenzen[j].MinWertGruen);                          //MD 20.03.2012
+            if PSatz.BestGrenzen[j].MaxWertGruen<>PSatz.BestGrenzen[j].MinWertGruen  //MD 20.03.2012
+              then st:=st+'-'+Strr(PSatz.BestGrenzen[j].MaxWertGruen);            //MD 20.03.2012
+            PruefGrid.Cells[cPruefGrid_Gruen,j]:=st;
+            PruefGrid.Cells[cPruefGrid_Einheit,j]:=Strip(PSatz.BestGrenzen[j].Einheit);            //MD 20.03.2012
+            if AnSatz.Teil[j].WerListeNr>0
+              then
+                begin
+                  if (fsw<>nil) and (AnSatz.Teil[j].WerListeNr=LastWerListNr)
+                    then
+                    else
+                      begin
+                        if Assigned(fsw) then FreeAndNil(fsw);
+                        OpenParaWer(AnSatz.Teil[j].WerListeNr,fsw);
+                        LastVarListNr:=AnSatz.Teil[j].VarListeNr;
+                      end;
+                  if PSatz.Messwert[j].WerListItem>0
+                    then
+                      begin
+                        calls.LoadParaWer(PSatz.Messwert[j].WerListItem,ParaWer,fsw); //MD 12.10.2012
+                        GetStlfromBuffer(ParaWer.TextD,SizeOf(ParaWer.TextD),Stl);    //MD 12.10.2012
+                        sth:= '';
+                        for I1 := 0 to Stl.Count -1 do Sth := Sth + Stl[I1] + ' ';      //MD 12.10.2012
+                        Stl.Clear;
+                        st:=Stri(PSatz.Messwert[j].WerListItem)+'='+Strip(Strip(Sth));//MD 12.10.2012
+  //MD 25.11.2011 Beginn
+  //Falls gesuchter Index nicht in der Werteliste und Wert > 10, dann nicht als Item behandeln sondern als Zahlenwert
+  //                      if (Length(Strip(ParaWer.TextD)) = 0) and (PSatz.Messwert[j].WerListItem >= 10)
+                        if ParaWer.ZusWert = 1
+                          then
+                            begin
+                              st:= stri(PSatz.Messwert[j].WerListItem)+'='+Strr(PSatz.Messwert[j].Wert);
+                            end;
+  //MD 25.11.2011 Ende
+                      end
+                    else st:='';
+                end
+              else
+                case PSatz.MessWert[j].Eingetragen of
+                  1  : st:=Strr(PSatz.MessWert[j].Wert);
+                  2  : st:=gx('3037:n.a.');
+                  else st:='';
+                end;
+            PruefGrid.Cells[cPruefGrid_Istwert,j]:=st;
+  //MD 06.11.2012 Beginn
+            if PSatz.Messwert[j].EnAltMeth > 0
+              then PruefGrid.Cells[cPruefGrid_Meth,j]:='X'
+              else PruefGrid.Cells[cPruefGrid_Meth,j]:=' ';
+  //MD 06.11.2012 Ende
+            //
+            if Length(Strip(PruefGrid.Cells[cPruefGrid_PruefungAuf,j]))>0 then
+            begin
+              maxRowsOnGrid := j;                                                     //XF 16.06.2014
+            end;
+            //
+          end
+        else
+          begin
+            PruefGrid.Rows[j].Clear;
+            PruefGrid.Cells[cPruefGrid_lfd,j]:=Stri(j);
+            PruefGrid.Cells[cPruefGrid_PruefungAuf,j]:='???';   // auf Fehler hinweisen, kein Fixwert eingetragen
+          end;
+  finally
+    Stl.free;                                                                     //MD 12.10.2012
+    if Assigned(fsv) then fsv.Free;
+    if Assigned(fsw) then fsw.Free;
+    if Assigned(fsx) then fsx.Free;
+  end;
+
+  PruefLabelAnzeige;
+  if Abgeschlossen then
+      begin
+        PruefGrid.Options:=PruefGrid.Options - [goEditing] + [goRowSelect];
+        PruefGrid.Row:=1;
+        PruefGrid.Col:=6;
+      end
+    else
+      begin
+        PruefGrid.Options:=PruefGrid.Options + [goEditing] - [goRowSelect];
+        if CheckZugriff(71)=false // evtl. keine Eingaben erlauben, 25.10.06 Bartsch
+          then PruefGrid.Options:=PruefGrid.Options - [goEditing];
+        {trace('Rowcount='+Stri(Pruefgrid.RowCount));
+        trace('Colcount='+Stri(Pruefgrid.ColCount));
+        trace('Row='+Stri(PruefGrid.Row)+'  Col='+Stri(PruefGrid.Col)); {}
+        try
+          PruefGrid.Row:=1;  // Delphi-Fehler: wird hier einfach ignoriert wg. "in-change-Phase"
+          PruefGrid.Col:=6;  // fest auf dieses 1. Feld setzen (Delphi-Fehler tritt hier auf)
+        except
+          PruefGrid.Update;  // Delphi-Fehler: colcount=7, col:=6 ergibt Fehler!???
+        end;
+      end;
+  ActiveControl:=PruefGrid;
+  PruefGrid.Update;
+  // k
+end;
+
+procedure TPruefEinzel.PruefGridSelectCell(Sender: TObject; ACol, ARow: Integer; var CanSelect: Boolean);
+begin
+  if aCol in [2,6] then SuchButton.Enabled:=true else SuchButton.Enabled:=false;
+  CanSelect:=false;
+  if Abgeschlossen
+    then CanSelect:=true
+    else
+      begin
+//MD 11.04.2012 beginn
+        if CheckZugriff(76)                                                       //Bestimmungsgrenzen in Ergebnismaske editieren
+          then
+            begin
+              if (ARow>0) and (ACol in [2,3,4,5,6])  and not cbAltMeth.Checked  //MD 06.11.2012
+                then
+                  if (aCol=2) and (AnSatz.Teil[aRow].VarListeNr=0)
+                    then // nicht erlauben
+                    else CanSelect:=true;
+            end
+          else
+            begin
+              if (ARow>0) and (ACol in [2,3,4,6])
+                then
+                  if (aCol=2) and (AnSatz.Teil[aRow].VarListeNr=0) and not cbAltMeth.Checked //MD 06.11.2012
+                    then // nicht erlauben
+                    else CanSelect:=true;
+            end;
+//MD 11.04.2012 Ende
+//MD 06.11.2012 Beginn
+        if cbAltMeth.Checked
+          then
+            if (ARow>0) and (ACol < 7)
+              then  // nicht erlauben
+              else CanSelect:=true;
+      end;
+//MD 06.11.2012 Ende
+end;
+
+procedure TPruefEinzel.PruefLabelAnzeige;
+begin
+  if PSatz.Status=0
+    then
+      begin
+        ErgLabel.Caption:='';
+        ErgLabel.ParentColor:=true;
+      end
+    else
+      case PSatz.GesamtErgebnis of
+        1 : begin
+              ErgLabel.Caption:=gx('3034: entspricht ');
+              ErgLabel.Color:=$00D000; //clGreen;
+            end;
+        2 : begin
+              ErgLabel.Caption:=gx('3035: entspricht ');
+              ErgLabel.Color:=$30F0F0; //clYellow
+            end;
+        3 : begin
+              ErgLabel.Caption:=gx('3036: entspricht nicht ');
+              ErgLabel.Color:=$201040F0; //clRed;
+            end;
+          else
+            begin
+              ErgLabel.Caption:='';
+              ErgLabel.ParentColor:=true;
+            end;
+      end;
+end;
+
+procedure TPruefEinzel.Run(ProbenBegleitscheinScanned : Boolean);
+var i,j,k,kn : integer;
+    st : string;
+    Stl : TStringlist;
+    hZugriff : ZugriffType;
+    control : integer;
+    mPiKey : String;
+    mPruefEingangsStatus : TStringlist;
+begin
+  fZusatzInfo.LadeZusatzInfoUlfd(ValI(prpPI_Nr), PSatz.ULfd);
+  SetWirkstoff();
+  kn:=calls.GetKuNrFuerAuftrag(Ulfd,Data);
+  LoadKunde(KundenNrVz.ReadInt(kn),KuSatz);
+  GetAnalyseart(Data.PruefAuftrag[Ulfd].Art,AnSatz);  // 1x holen, konstant im Speicher
+  Caption:=gx('3010:Prüfauftrag ')+Strip(AnSatz.Kurztext)+gx('3011: zu ')+cxPI+GetPiKey(Data.PIDat,Data.PILfd)+
+           gx('3012: von ')+Strip(KuSatz.KKuerzel);
+  NameLabel.Caption:=gx('3013:Kunde: ')+Stri(KuSatz.Nummer)+'  '+Strip(KuSatz.Firma)+' '+Strip(KuSatz.Zusatz1);
+  DatumLabel.Caption:=gx('3014:Datum : ')+DatumStri(Data.PIDat);
+  PruefLabel.Caption:=gx('3015:Prüfauftrag: ')+Strip(AnSatz.Oberbegriff);
+  PruefGrid.ColCount:=8;                                                        //MD 06.11.2012
+  PruefGrid.ColWidths[cPruefGrid_lfd]:=25;
+  PruefGrid.ColWidths[cPruefGrid_PruefungAuf]:=140;
+  PruefGrid.ColWidths[cPruefGrid_VarWert]:=120;
+  PruefGrid.ColWidths[cPruefGrid_Gelb]:=70;
+  PruefGrid.ColWidths[cPruefGrid_Gruen]:=70;
+  PruefGrid.ColWidths[cPruefGrid_Einheit]:=85;
+  PruefGrid.ColWidths[cPruefGrid_Istwert]:=100;
+  PruefGrid.ColWidths[cPruefGrid_Meth]:=80;
+  PruefGrid.Cells[cPruefGrid_lfd,0]:=gx('3016:lfd');
+  PruefGrid.Cells[cPruefGrid_PruefungAuf,0]:=gx('3017:Prüfung auf');
+  PruefGrid.Cells[cPruefGrid_VarWert,0]:=gx('3018:Var-Wert');
+  PruefGrid.Cells[cPruefGrid_Gelb,0]:=gx('3019:Gelb');
+  PruefGrid.Cells[cPruefGrid_Gruen,0]:=gx('3020:Grün');
+  PruefGrid.Cells[cPruefGrid_Einheit,0]:=gx('3021:Einheit');
+  PruefGrid.Cells[cPruefGrid_Istwert,0]:=gx('3022:Istwert');
+  PruefGrid.Cells[cPruefGrid_Meth,0]:=gx('5686:a. Meth.');
+
+  if snr=0 then
+    calls.SuchPiEintrag(GetPiKey(Data.PiDat,Data.PiLfd),snr,ArchivMj);     //einmal neu suchen
+  if (CheckZugriff(71)=false) and (snr=0) then
+  begin Close; exit; end;
+
+  Stl:=TStringlist.Create;
+  try
+    calls.GetZugriffKuerzelStl(Stl, true);                                        //MD 18.01.2012
+    Stl.Sort;
+    for i:=0 to Stl.Count-1 do
+    begin
+      if True then st:=Stl[i];
+      j:=Pos(' ',st);
+      if j>0 then Delete(st,j+1,3);                                               //MD 05.11.2013
+      Stl[i]:=st; // ohne Nummer vorneweg gespeichert
+    end;
+
+    BeginnPersonKuerzelBox.Items.Clear;
+    BeginnPersonKuerzelBox.Items.Add('');
+    BeginnPersonKuerzelBox.Items.AddStrings(Stl);
+    EndePersonKuerzelBox.Items.Clear;
+    EndePersonKuerzelBox.Items.Add('');
+    EndePersonKuerzelBox.Items.AddStrings(Stl);
+    //XF 16.06.2014 Beginn
+    BeginnPersonImLaborKuerzelBox.Items.Clear;
+    BeginnPersonImLaborKuerzelBox.Items.Add('');
+    BeginnPersonImLaborKuerzelBox.Items.AddStrings(Stl);
+    EndePersonImLaborKuerzelBox.Items.Clear;
+    EndePersonImLaborKuerzelBox.Items.Add('');
+    EndePersonImLaborKuerzelBox.Items.AddStrings(Stl);
+    //
+    Stl.Clear;
+    calls.GetZugriffKuerzelStl(Stl, false);
+    Stl.Sort;
+    for i:=0 to Stl.Count-1 do
+    begin
+      st:=Stl[i];
+      j:=Pos(' ',st);
+      if j>0 then
+        //Delete(st,j+1,3);
+        Stl[i]:=COPY(st,j+1,3);
+    end;
+    PBGenehmKuerzelBox.Items.Clear;
+    PBGenehmKuerzelBox.Items.Add('');
+    PBGenehmKuerzelBox.Items.AddStrings(Stl);
+    //XF 16.06.2014 Ende
+    //Fix.Load;  // 19.06.2010 Willers, 21.06.2010 verhindert die vorzeitige Eingabe
+
+    Stl.Clear;
+    for i:=1 to fFilesize(fZugriff)-1 do
+    begin
+        fSeek(fZugriff,i);
+        fRead(fZugriff,hZugriff);
+        if (hZugriff.Nummer>0) and (hZugriff.Laborleiter=1)
+          then Stl.Add(Stri(hZugriff.Nummer)+'='+Strip(hZugriff.Vorname)+' '+
+                       Strip(hZugriff.Nachname)+'|'+Strip(hZugriff.Funktion));
+    end;
+    //GetStlFromBuffer(Fix.FixData.UnterschriftPruef_,Sizeof(Fix.FixData.UnterschriftPruef_),Stl);
+    if Stl.Count=0
+      then Stl.Add('');
+    Unterschrift.Items.Clear;
+
+    st:=GetLaborgruppe(AnSatz.LaborGruppe);  // liefert Laborname|UnterschriftNr,UnterschriftNr,...
+    st:=GetStringabschnitt(st,1);
+
+    if Length(st)>0 then   // es gibt eine Definition, nur diese übernehmen
+    begin
+      while Length(st)>0 do
+      begin
+        j:=ValNr(st);
+        k:=-1;
+
+        if j>0 then
+        begin
+          for i:=1 to 30 do
+          begin
+            if Fix.FixData.PruefleiterAnwesenheit_[i]=j then
+            begin
+              k:=j;
+              break;
+            end; // Eintrag gefunden
+          end;
+        end;
+
+        if k>0 then
+        begin
+          j:=-1;
+          for i:=0 to Stl.Count-1 do
+          begin
+            if ValNr(Stl[i])=k then
+            begin
+              j:=i;
+              break;
+            end;
+          end;
+          if (j>=0) and
+              (Rights(Stl[j],1)<>'*')                         // keine ausgeschiedenen, 14.06.2010
+              then Unterschrift.Items.Add(GetStringAbschnitt(Stl[j],0));
+        end;
+
+        while (Length(st)>0) and (Pos(st[1],'0123456789')>0) do Delete(st,1,1);
+
+        while (Length(st)>0) and (Pos(st[1],'0123456789')=0) and (length(st) > 1) do Delete(st,1,1);
+        if ((Length(st)=1) and (st=',')) then
+        begin
+          Delete(st,1,1);
+        end;
+
+      end;
+    end
+    else   // ohne Definition alle zulassen
+    begin
+      for i:=0 to Stl.Count-1 do
+      begin
+        Unterschrift.Items.Add(GetStringAbschnitt(Stl[i],0));
+      end;
+    end;
+    GetStlFromBuffer(KuSatz.PruefberichtNotizen,Sizeof(KuSatz.PruefberichtNotizen),Stl);
+    if Stl.Count=0 then
+      PruefberichtNotizButton.Enabled:=false
+    else
+    begin
+      PruefberichtNotizButtonClick(nil);
+      //BemerkungClick(nil); //KAF 08.07.2015
+    end;
+  finally
+    Stl.Free;
+  end;
+
+  if ArchivMj>0
+    then LoadArProbe(snr,Data)
+    else LoadProbe(snr,Data);
+  if psnr=0
+    then
+      if ArchivMj>0
+        then psnr:=ArPruefVz.ReadStr(GetPruefKey(Data.PiDat,Data.PiLfd,Ulfd))
+        else psnr := PruefVz.ReadStr(GetPruefKey(Data.PiDat,Data.PiLfd,Ulfd));
+  Abgeschlossen:=false;
+  if Data.PruefAuftrag[Ulfd].Art>0
+    then
+      begin
+        if psnr=0
+          then
+            begin
+              ZurInfo('Sollte an diese Stelle #P4-562run nicht hin kommen!');
+              InsertIntegerSatz(fPruef,kn,psnr);
+              PruefVZ.InsertStr(GetPruefKey(Data.PiDat,Data.PiLfd,Ulfd),psnr);
+              Clear(PSatz,Sizeof(PSatz));
+              PSatz.PiDat:=Data.PiDat;
+              PSatz.PiLfd:=Data.PILfd;
+              PSatz.ULfd:=Ulfd;
+              // MS 13.03.2018 Beginn
+              PSatz.StandardTextVerwenden := Byte(true);
+              // MS 13.03.2018 Ende
+              fSeek(fPruef,psnr);
+              fWrite(fPruef,PSatz);
+            end;
+        Data.PBSprache:= 2; //KuSatz.Sprache; //zur Sicherheit                        //MD 27.02.2013
+        if (Data.PruefAuftrag[Ulfd].Status=2) or (Data.Abgeschlossen=1)
+          then Abgeschlossen:=true;
+        if ArchivMj=0
+          then
+            begin
+              if NetLock(fPruef,psnr,NetJobNr)=false
+                then Clear(PSatz,Sizeof(PSatz))
+                else
+                  begin
+                    fSeek(fPruef,psnr);
+                    fRead(fPruef,PSatz);
+                  end;
+            end;
+        if PSatz.Status>=2                    // fertig oder korr-alt
+          then Abgeschlossen:=true
+          else
+            if PSatz.Status=1                     // fertig erfasst, aber offen
+              then
+              else
+                begin
+                  Data.Gesamtergebnis:=0;   // falls ein Punkt nicht fertig
+                  Data.PruefAuftrag[ULfd].FibuAusgegeben_:=0;
+                end;
+        Pruefdatenaktualisieren(Self);
+      end
+    else Clear(PSatz,Sizeof(PSatz));
+  if PSatz.PiDat=0
+    then begin Close; exit; end;  // kein Zugriff möglich oder fehlerhaft
+  StatusAnzeige;
+  MaxIn:=0;
+
+//  mPiKey := GetPiKey(Data.PIDat,Data.PILfd);
+//  if TdUniLabSql.sucheAuftrag(mPiKey,FAuftragSqlID) then
+//  begin
+//    FdUniLabSql := TdUniLabSql.Create(self);
+//    FdUniLabSql.LoadAuftrag(FAuftragSqlID);
+//  end;
+
+  SetFeld(PruefGrid,-1,9);
+  SetFeld(BeginnButton,-1,0);
+  SetFeld(BeginnPersonKuerzelBox,-1,0);
+  SetFeld(EndeButton,-1,0);
+  SetFeld(EndePersonKuerzelBox,-1,0);
+  SetFeld(ErfassBox,-1,0);
+  //XF 16.06.2014 Beginn
+  SetFeld(BeginnButtonImLabor,-1,0);
+  SetFeld(BeginnPersonImLaborKuerzelBox,-1,0);
+  SetFeld(EndeButtonImLabor,-1,0);
+  SetFeld(EndePersonImLaborKuerzelBox,-1,0);
+  SetFeld(PBGenehmKuerzelBox,-1,0);
+  //XF 16.06.2014 Ende
+
+  SetFeld(OkButton,-1,0);
+  SetFeld(ErrButton,-1,0);
+  SetFeld(SaveButton,-1,0);
+
+  ActiveControl:=OkButton;
+
+  StatusZeile.Panels.Items[1].Text:='';
+  try
+    Load;
+    Merk:=PSatz;
+    if not ProbenBegleitscheinScanned then
+      Show;
+  except
+    Close;
+  end;
+
+  SyncZusatzTextC13();
+  TC13data.StaticSetzeZusatztext(ValI(getPI_Nr),PSatz.Analyseart, ValI(edZusatzInfo01.Text), edZusatzInfo01.Tag);
+  TC13data.StaticSetzeZusatztext(ValI(getPI_Nr),PSatz.Analyseart, ValI(edZusatzInfo02.Text), edZusatzInfo02.Tag);
+  TC13data.StaticSetzeZusatztext(ValI(getPI_Nr),PSatz.Analyseart, ValI(edZusatzInfo03.Text), edZusatzInfo03.Tag);
+
+  SetzeWirkstoff();
+end;
+
+procedure TPruefEinzel.SaveAll;
+var
+    i,k : integer;
+    hData : ProbenType;
+    LSatz : KundenType; //MD 18.10.2011
+    mMsg : TMessage;
+begin
+  if CheckZugriffT(71)=false then exit; // Eingeben nicht erlaubt
+  try
+    if ParentHandle<>0
+      then
+        begin // nicht notwendig, wurde "normalerweise" gespeichert! Dauert sonst zu lange
+          //PostMessage(ParentHandle,WM_USER+1,10,0);  // 10=speichern
+          Application.ProcessMessages;
+        end;
+    if ArchivMj<>0 then exit; // wird nicht gespeichert
+    PSatz.PiDat:=Data.PiDat;
+    PSatz.PiLfd:=Data.PiLfd;
+    PSatz.ULfd:=Ulfd;
+    PSatz.Akkreditiert := Integer(TPruefSatz.StaticEvalAkkreditierung(cmbAkk.Text));
+
+    if Unterauftrag.Checked
+      then
+        begin
+          if Strip(UAuftragNehmer.Text) = '' then UnterAuftragnehmer_ermitteln(PSatz, Data.KundenNummer0, PSatz.Analyseart);    //MD 18.10.2011
+          GetLiefer(PSatz.UnterauftragWer,LSatz);                                 //MD 18.10.2011
+          if Strip(UAuftragNehmer.Text) = '' then UAuftragNehmer.Text := Strip(LSatz.LKuerzel) + ' - ' + Strip(Stri(PSatz.UnterauftragWer));  //MD 18.10.2011
+          PSatz.UnterauftragWer := valnr(strip(Rights(UAuftragNehmer.Text,5)));   //MD 18.10.2011
+          PSatz.VersDatum := DatumVali(EVersanddatum.text);                       //MD 25.10.2011
+       end;
+    // MS 13.03.2018 Beginn
+    PSatz.StandardTextVerwenden := Byte(chbStandardtext.Checked);
+    // MS 13.03.2018 Ende
+    fSeek(fPruef,psnr);
+    fWrite(fPruef,PSatz);
+    //
+    //TODO: Log PSatz to a file for Audir/Tracing...
+    //
+    Data.PruefAuftrag[Ulfd].PruefErgebnis:=PSatz.GesamtErgebnis;
+    if PSatz.PaNr=-1
+      then Data.PruefAuftrag[Ulfd].PruefErgebnis:=4;  // deaktiviert
+    Data.PruefAuftrag[Ulfd].Status:=PSatz.Status;
+    Data.PruefAuftrag[Ulfd].StatusLabor:=PSatz.PiInLabor.Status;                  //XF 16.06.2014
+    LoadProbe(snr,hData);  // nur lokal im gespeicherten Datensatz ändern, letzter PB machts richtig
+    hData.PruefAuftrag[Ulfd]:=Data.PruefAuftrag[Ulfd];
+    k:=0;
+    for i:=1 to MaxPruefAuftrag do
+     if hData.PruefAuftrag[i].Art>0
+       then
+         case hData.PruefAuftrag[i].Status of
+           0,1 : k:=4;                              // min. 1x nicht abgeschlossen
+           2 : begin                                // abgeschlossen
+                 if hData.PruefAuftrag[i].Abgesendet=0 then k:=5; // min. 1x nicht abgesendet
+                 if hData.PruefAuftrag[i].PruefErgebnis>k
+                   then k:=hData.PruefAuftrag[i].PruefErgebnis;
+                 if hData.PruefAuftrag[i].PruefErgebnis=0 then k:=6; // fehlerhaft! Status=2,Erg=0 !!
+               end;
+           3 : ; // zählt nicht, deaktiviert
+         end;
+    if k>3 then k:=0;
+    hData.Gesamtergebnis:=k;  // falls kein Prüfauftrag ex. ist es immer offen!
+    SaveProbe(snr,hData);
+    Data:=hData;  // aktuellen Stand für internes merken
+    if ParentHandle<>0
+      then
+        begin
+          PostMessage(ParentHandle,WM_USER+1,11,0);  // 11=neu laden
+          Application.ProcessMessages;
+          PostMessage(ParentHandle,WM_USER+1,12,Ulfd);  // 12=Position auf Ulfd setzen
+        end;
+    //
+    AuditTracePSatz(PSatz);
+    //
+
+    if Assigned(FdUniLabSql)then
+    begin
+      if not FdUniLabSql.qrDetail.Active or (FdUniLabSql.qrMaster.FieldByName('ID').AsInteger <> FAuftragSqlID ) then
+        FdUniLabSql.LoadAuftrag(FAuftragSqlID);
+      FdUniLabSql.setDataCSM(Data,[],FAuftragSqlID);
+    end;
+
+    if not CheckZugriff(276) then
+      exit;
+
+    if (Trim(edWirkstoff.Text) = '')and(fProbenAnalyseWirkstoffID > 0) then
+      TWirkstoffProbenAnalyse.StaticDeleteByID(fConString, fProbenAnalyseWirkstoffID)
+    else if(fFkWirkstoffID > 0) then
+      fProbenAnalyseWirkstoffID := TWirkstoffProbenAnalyse.StaticSave(fConString, fProbenAnalyseWirkstoffID,  fFkWirkstoffID, ValI(prpPI_Nr), PSatz.ULfd, Calls.ZugriffKomplettName);
+  except
+    on E : Exception do
+      LadisMessage(E.Message);
+  end;
+end;
+
+procedure TPruefEinzel.SaveButtonClick(Sender: TObject);
+var
+  i : integer;
+  mEvalData : TEvalData;
+begin
+  if not CheckWirkstoffPflicht then begin
+    exit;
+  end;
+
+  if (Data.Abgeschlossen>0) and (PSatz.GesamtErgebnis>0) then
+  begin
+    LadisMessage('Abbruch -- Ist schon abgeschlossen!', mtInformation);
+    exit;
+  end;
+
+  if CheckZugriff(71)=false then
+  begin
+    LadisMessage('Abbruch -- Keine Berechtigung!', mtInformation);
+    exit;
+  end;
+
+  if ArchivMj>0 then  // Archiv ist fertig und wird nicht gespeichert
+  begin
+    LadisMessage('Abbruch -- Ist schon im Archiv!', mtInformation);
+    exit;
+  end;
+  //
+  // XF 12.03.2019 Beginn -- Delete from Worklists
+  if (ErfassBox.Checked) then
+  begin
+    try
+      FdUniLabSql.Send2WorklistLOG(GetPiKey(Data.PIDat,Data.PILfd)
+                                  , ULfd
+                                  , Data.PruefAuftrag[ULfd].Art
+                                  , Zugriff.Kuerzel);
+    except
+      i := 0;
+    end;
+  end;
+
+  // XF 12.03.2019 Ende
+  //
+  if CheckImport then
+  begin
+    mEvalData := TEvalData.Create;
+    try
+      SeiteEinpacken;  // mit neuer lokaler Bewertung dieser Eingabe
+      SaveAll;     // speichert Seite und Data lokal mit neuer Bewertung, holt neues Data
+      //
+      // XF 07.11.2017 Beginn -- Wenn der Kunde Kein gedruckte PB möchte..
+      EinfachExportPB2Web;
+      // XF 07.11.2017 Ende
+
+      // MS 07.04.2020
+      // Daten für DB-Synchronisation per Thread
+      mEvalData.Probe.LadisProbe := Data;
+      mEvalData.Probe.FuellePruefauftragsListe;
+      mEvalData.Probe.KundenListe.Add(TKunde.Create(KuSatz));
+      mEvalData.Probe.PruefsatzListe.Add(TPruefSatz.Create(PSatz,TAnalyse.Create(Ansatz)));
+      mEvalData.PruefsatzListe.Add(TPruefSatz.Create(PSatz,TAnalyse.Create(Ansatz),TKunde.Create(KuSatz)));
+      // Daten für DB-Synchronisation per Thread
+      TEvalDB.AddPruefsatz(PSatz, mEvalData.PruefListe, TAktion.akKeine, Trim(Strip(Zugriff.Vorname)+' '+Strip(Zugriff.Nachname)));
+      // Nachricht an Mainform zur DB-Synchronisation senden.
+      SendMessage(Application.MainFormHandle, cOnEvalDB_Call, Integer(mEvalData), 0);
+
+      //
+      if Sender=nil then exit;
+      ActiveControl:=OkButton;
+      Load;
+      Merk:=PSatz;
+    finally
+      mEvalData.Free;
+    end;
+  end;
+end;
+
+procedure TPruefEinzel.SeiteBewerten;
+var j,k : integer;
+    c : char;
+    r : real;
+    Fertig : boolean;
+    ParaWer : ParaWerType;
+begin
+  k:=0; Fertig:=true;
+  for j:=1 to MaxPruefItems do
+    if (Length(Strip(AnSatz.Teil[j].BezeichnungD))>0) or
+       ((AnSatz.Teil[j].FixListeNr>0) and (PSatz.Messwert[j].FixListItem>0))
+     then
+      begin
+        PruefGrid.Cells[cPruefGrid_lfd,j]:=Stri(j);
+        {if AnSatz.Teil[j].Formel[2]='1'   // Sonderfall: Fructose:Glucose ausrechnen 18.05.2006
+          then
+            if j=3
+              then
+                begin
+                  if (PSatz.Messwert[1].Eingetragen=1) and (PSatz.Messwert[2].Eingetragen=1)
+                    then
+                      begin
+                        PSatz.Messwert[j].Eingetragen:=1;
+                        PSatz.Messwert[j].Wert:=0;
+                        if PSatz.Messwert[2].Wert<>0
+                          then PSatz.Messwert[j].Wert:=Round(PSatz.Messwert[1].Wert*100/PSatz.Messwert[2].Wert)/100;
+                        PruefGrid.Cells[cPruefGrid_Istwert,j]:=Strr(PSatz.Messwert[j].Wert);
+                      end;
+                end;  deaktiviert 26.11.10 }
+        case PSatz.Messwert[j].Eingetragen of
+          0 : begin Fertig:=false; c:='/'; end;
+          2 : begin c:='.'; end; // nicht berücksichtigen
+          1 : begin
+                r:=PSatz.MessWert[j].Wert;
+                if AnSatz.Teil[j].WerListeNr>0
+                  then
+//MD 05.03.2012 Beginn
+                    begin
+                      GetParaWer(AnSatz.Teil[j].WerListeNr,PSatz.MessWert[j].WerListItem,ParaWer);
+                      if ParaWer.ZusWert = 1
+                        then r:=PSatz.MessWert[j].Wert
+                        else r:=PSatz.MessWert[j].WerListItem;   // 03.06.2011 Wi für Bewertung bei Pos/Neg usw.
+                    end;
+//MD 05.03.2012 Ende
+                if (r>=PSatz.BestGrenzen[j].MinWertGruen) and                   //MD 20.03.2012
+                   (r<=PSatz.BestGrenzen[j].MaxWertGruen)                       //MD 20.03.2012
+                  then begin k:=Max(k,1); c:='+'; end   // grün
+                  else
+                if (r>=PSatz.BestGrenzen[j].MinWertGelb) and                    //MD 20.03.2012
+                   (r<=PSatz.BestGrenzen[j].MaxWertGelb)                        //MD 20.03.2012
+                  then begin k:=Max(k,2); c:='o'; end   // gelb
+                  else begin k:=Max(k,3); c:='-'; end;  // rot
+              end;
+          else c:='?';
+        end;
+        PruefGrid.Cells[cPruefGrid_lfd,j]:=Stri(j)+' '+c;
+      end;
+  if (Fertig=false) or (k=0) or
+     (PSatz.Beginn.Dat=0) or (PSatz.Ende.Dat=0) or
+     (PSatz.ErfassKz=0)
+    then PSatz.Status:=0;  // noch nicht komplett
+  if PSatz.Status=0
+    then PSatz.GesamtErgebnis:=0
+    else
+      if k in [1,2,3]
+        then PSatz.GesamtErgebnis:=k   // grün, gelb, rot
+        else
+          begin
+            PSatz.GesamtErgebnis:=0;   // unentschieden
+            PSatz.Status:=0;           // Probe ohne Ergebnis nicht zulassen
+          end;
+  if PSatz.PaNr=-1 then PSatz.GesamtErgebnis:=4; // deaktiviert
+  Data.PruefAuftrag[ULfd].PruefErgebnis:=PSatz.GesamtErgebnis; // zuerst das Teilergebnis setzen
+  k:=calls.GetPiBewertung(Data); // endgültiges Ergebnis errechnen
+  if k in [1..3]
+    then Data.Gesamtergebnis:=k  // falls kein Prüfauftrag ex. ist es immer offen!
+    else Data.Gesamtergebnis:=0; // keine Bewertung möglich
+  StatusAnzeige;
+end;
+
+procedure TPruefEinzel.SeiteEinpacken;
+var i,j,k : integer;
+    st : string;
+    buf : array [1..100] of byte;
+    Stl : TStringlist;
+    ParaWer : ParaWerType;                                                      //MD 30.11.2011
+
+//MD 21.03.2012 Beginn
+  procedure Gridauswerten;
+  Var StGelb, StGruen: astring;
+      I: Integer;
+      StCell1: astring;
+  begin
+    for I := 1 to MaxPruefItems do
+      begin
+        StCell1 := PruefGrid.Cells[cPruefGrid_PruefungAuf,I];
+        if Length(Strip(StCell1)) > 0 then
+          begin
+            If Length(Strip(PruefGrid.Cells[cPruefGrid_Einheit,I])) > 0 then SetStr(PruefGrid.Cells[cPruefGrid_Einheit,I],PSatz.BestGrenzen[I].Einheit,SizeOf(PSatz.BestGrenzen[I].Einheit)) //Stumpf den Eintrag nehmen
+                                                       else SetStr('',PSatz.BestGrenzen[I].Einheit,SizeOf(PSatz.BestGrenzen[I].Einheit));
+            //Nun die Bereichgrenzen auswerten
+            StGelb:= Strip(PruefGrid.Cells[cPruefGrid_Gelb,I]);
+            StGruen:= Strip(PruefGrid.Cells[cPruefGrid_Gruen,I]);
+            if Length(StGruen) > 0 then
+              begin
+              //Pos('-',copy(StGruen,2,length(StGruen)-1)) meint, dass das erste "-" (falls vorhanden) ignoriert wird
+                if Pos('-',Lefts(StGruen,2)) > 0 then
+                  begin
+                    PSatz.BestGrenzen[I].MinWertGruen:= valr(Strip(Copy(StGruen,1,Pos('-',copy(StGruen,2,length(StGruen)-1)))));
+                    PSatz.BestGrenzen[I].MaxWertGruen:= valr(Strip(Copy(StGruen,Pos('-',copy(StGruen,2,length(StGruen)-1))+2,Length(StGruen)-Pos('-',copy(StGruen,2,length(StGruen)-1)))));
+                  end;
+              end;
+
+            if Length(StGelb) > 0 then
+              begin
+              //Pos('-',copy(StGelb,2,length(StGelb)-1)) meint, dass das erste "-" (falls vorhanden) ignoriert wird
+                if Pos('-',copy(StGelb,2,length(StGelb)-1)) > 0 then
+                  begin
+                    PSatz.BestGrenzen[I].MinWertGelb:= valr(Strip(Copy(StGelb,1,Pos('-',copy(StGelb,2,length(StGelb)-1)))));
+                    PSatz.BestGrenzen[I].MaxWertGelb:= valr(Strip(Copy(StGelb,Pos('-',copy(StGelb,2,length(StGelb)-1))+2,Length(StGelb)-Pos('-',copy(StGelb,2,length(StGelb)-1)))));
+                  end;
+              end;
+          end;
+      end;
+  end;
+//MD 21.03.2012 Ende;
+begin
+  // eine Tab-Seite einpacken
+  if Abgeschlossen and (PSatz.GesamtErgebnis>0) then
+  begin
+    LadisMessage('Abbruch -- Ist bereits Abgeschlossen!',mtInformation);
+    exit; // keine Änderung erlaubt
+  end;
+
+  if ArchivMj>0 then
+  begin
+    LadisMessage('Abbruch -- Ist bereits im Archiv!',mtInformation);
+    exit; // ist bereits im Archiv
+  end;
+  if PSatz.Status=0
+    then
+      begin
+        Gridauswerten;
+        PSatz.Unterauftrag:=0;
+        if Unterauftrag.Checked then PSatz.Unterauftrag:=1;  // neu ab 17.07.2003
+        PSatz.Akkreditiert := Integer(TPruefSatz.StaticEvalAkkreditierung(cmbAkk.Text));
+        PSatz.StandardTextVerwenden := Byte(chbStandardtext.Checked);
+        PSatz.Beginn.Dat:=DatumVali(FormDatum(BeginnDatum.Text));
+        PSatz.Ende.Dat:=DatumVali(FormDatum(EndeDatum.Text));
+        PSatz.Beginn.Zeit:=ZeitVali(BeginnZeit.Text);
+        PSatz.Ende.Zeit:=ZeitVali(EndeZeit.Text);
+//XF 16.06.2014 Beginn
+        PSatz.PiInLabor.DatIn:=DatumVali(FormDatum(BeginnDatumImLabor.Text));
+        PSatz.PiInLabor.DatAus:=DatumVali(FormDatum(EndeDatumImLabor.Text));
+        PSatz.PiInLabor.ZeitIn:=ZeitVali(BeginnZeitImLabor.Text);
+        PSatz.PiInLabor.ZeitAus:=ZeitVali(EndeZeitImLabor.Text);
+//XF 16.06.2014 Ende
+        Stl:=TStringlist.Create;
+        try
+          GetZugriffKuerzelStl(Stl, true);
+          Stl.Sort;
+          for i:=0 to Stl.Count-1 do
+            begin
+  //MD 05.11.2013 Beginn
+              st:=Stl[i];
+              j:=Pos(' ',st);
+  //            if Ups(Copy(st,j+1,4))=Ups(Strip(BeginnPersonKuerzelBox.Text))
+              if Ups(Copy(st,1,j-1))=Ups(Strip(BeginnPersonKuerzelBox.Text))
+                then PSatz.Beginn.Wer:=ValNr(copy(st,j+1,3));  // Nummer aus Kürzel rückentwickeln
+  //            if Ups(Copy(st,j+1,4))=Ups(Strip(EndePersonKuerzelBox.Text))
+              if Ups(Copy(st,1,j-1))=Ups(Strip(EndePersonKuerzelBox.Text))
+                then PSatz.Ende.Wer:=ValNr(copy(st,j+1,3));  // Nummer aus Kürzel rückentwickeln
+  //MD 05.11.2013 Ende
+  //XF 16.06.2014 Beginn
+              if Ups(Copy(st,1,j-1))=Ups(Strip(BeginnPersonImLaborKuerzelBox.Text))
+                then PSatz.PiInLabor.WerIn:=ValNr(copy(st,j+1,3));  // Nummer aus Kürzel rückentwickeln
+              if Ups(Copy(st,1,j-1))=Ups(Strip(EndePersonImLaborKuerzelBox.Text))
+                then PSatz.PiInLabor.WerAus:=ValNr(copy(st,j+1,3));  // Nummer aus Kürzel rückentwickeln
+              if Ups(Copy(st,1,j-1))=Ups(Strip(PBGenehmKuerzelBox.Text))
+                then PSatz.PBGenehmigung.Wer:=ValNr(copy(st,j+1,3));  // Nummer aus Kürzel rückentwickeln
+  //XF 16.06.2014 Ende
+            end;
+        finally
+          Stl.Free;
+        end;
+
+        if (PSatz.Ende.Dat>0) and (PSatz.Ende.Dat<PSatz.Beginn.Dat)
+          then PSatz.Ende.Dat:=PSatz.Beginn.Dat;
+//XF 16.06.2014 Beginn
+        if (PSatz.PiInLabor.DatAus>0) and (PSatz.PiInLabor.DatAus<PSatz.PiInLabor.DatIn)
+          then PSatz.PiInLabor.DatAus:=PSatz.PiInLabor.DatIn;
+        if (PSatz.PiInLabor.WerAus>0) and (PSatz.PiInLabor.DatAus>0)
+          then
+            PSatz.PiInLabor.Status := 2
+          else
+            if (PSatz.PiInLabor.WerIn>0) and (PSatz.PiInLabor.DatIn>0)
+              then
+                PSatz.PiInLabor.Status := 1
+              else
+                PSatz.PiInLabor.Status := 0;
+        if PSatz.PBGenehmigung.Wer>0
+          then
+            PSatz.PBGenehmigung.Genehmigt := 1
+          else
+            PSatz.PBGenehmigung.Genehmigt := 0;
+//XF 16.06.2014 Ende
+        if Unterschrift.ItemIndex>=0
+          then PSatz.UnterschriftNr:=ValNr(Unterschrift.Items[Unterschrift.ItemIndex]);
+        PSatz.ErgebnisTextNrArr[1]:=ValNr(ErgebnistextNr.Text);  // eingestelltes Ergebnis
+//MD 08.12.2011 Beginn
+        PSatz.ErgebnisTextNrArr[2]:=ValNr(ErgebnistextNr2.Text);
+        PSatz.ErgebnisTextNrArr[3]:=ValNr(ErgebnistextNr3.Text);
+        PSatz.ErgebnisTextNrArr[4]:=ValNr(ErgebnistextNr4.Text);
+        PSatz.ErgebnisTextNrArr[5]:=ValNr(ErgebnistextNr5.Text);
+//MD 08.12.2011 Ende
+
+        // MS 05.01.2021
+        ZusatzTextSpeichern(edZusatzInfo01);
+        ZusatzTextSpeichern(edZusatzInfo02);
+        ZusatzTextSpeichern(edZusatzInfo03);
+        ZusatzTextSpeichern(edZusatzInfo04);
+        ZusatzTextSpeichern(edZusatzInfo05);
+        // MS 12.01.2021
+        TC13data.StaticSetzeZusatztext(ValI(getPI_Nr),PSatz.Analyseart, ValI(edZusatzInfo01.Text), edZusatzInfo01.Tag);
+        TC13data.StaticSetzeZusatztext(ValI(getPI_Nr),PSatz.Analyseart, ValI(edZusatzInfo02.Text), edZusatzInfo02.Tag);
+        TC13data.StaticSetzeZusatztext(ValI(getPI_Nr),PSatz.Analyseart, ValI(edZusatzInfo03.Text), edZusatzInfo03.Tag);
+
+        for j:=1 to MaxPruefItems do
+        begin
+          //
+          {
+          // XF 17.10.2016 Beginn -- Anfangsaten
+          if ((j=5) and (zugriff.Nummer=995) and (PSatz.Analyseart=13037031) and (PSatz.ULfd=3) and
+              ((PSatz.PiDat>43445) and (PSatz.PiDat<43449)) and
+              ((PSatz.PiLfd=36) or (PSatz.PiLfd=37))) then
+          begin
+            PSatz.MessWert[j].Eingetragen:=1;
+            PSatz.MessWert[j].Ergebnis:=0;
+            PSatz.MessWert[j].FixListItem:=0;
+            PSatz.MessWert[j].VarListItem:=0;
+            PSatz.MessWert[j].WerListItem:=0;
+            PSatz.MessWert[j].Wert:=0;
+            PSatz.MessWert[j].EnAltMeth:=0;
+          end;
+          // XF 17.10.2016 Ende
+          }
+          //
+          if ((Length(Strip(AnSatz.Teil[j].BezeichnungD))>0) or
+             ((AnSatz.Teil[j].FixListeNr>0) and (PSatz.Messwert[j].FixListItem>0)))
+            then
+              begin
+                i:=ValNr(PruefGrid.Cells[cPruefGrid_VarWert,j]); // Var-Eintrag
+                if AnSatz.Teil[j].VarListeNr=0 then i:=0;
+                PSatz.Messwert[j].VarListItem:=i;
+                PSatz.Messwert[j].WerListItem:=0;
+                st:=Ups(PruefGrid.Cells[cPruefGrid_Istwert,j]);
+                if (Pos(gx('3000:NA'),Ups(AnSatz.Teil[j].Formel))>0) and
+                   ErfassBox.Checked and
+                   (Length(Strip(PruefGrid.Cells[cPruefGrid_Istwert,j]))=0)
+                  then
+                    begin
+                      st:=gx('3001:NA');   // automatisch eintragen, z.B. Pollen
+                      PruefGrid.Cells[cPruefGrid_Istwert,j]:='n.a.';
+                    end;
+                if (st=gx('3002:N.A.')) or (st=gx('3003:NA'))
+                  then
+                    begin
+                      PSatz.Messwert[j].Eingetragen:=2;  // nicht analysiert
+                      PSatz.MessWert[j].Wert:=0;
+                    end
+                  else
+                    if AnSatz.Teil[j].WerListeNr=0
+                      then
+                        begin
+                          PSatz.MessWert[j].Wert:=Valr(PruefGrid.Cells[cPruefGrid_Istwert,j]);
+                          if ErfassBox.Checked or
+                            (Length(Strip(PruefGrid.Cells[cPruefGrid_Istwert,j]))>0)
+                            then PSatz.MessWert[j].Eingetragen:=1;  // analysiert
+                        end
+                      else
+                        begin
+                          i:=ValNr(PruefGrid.Cells[cPruefGrid_Istwert,j]); // Wer-Eintrag
+                          PSatz.Messwert[j].WerListItem:=i;
+                          if ErfassBox.Checked or
+                             //(Pos('Z',AnSatz.Teil[j].Formel)>0) or   // Zusammenfassen, unwichtig
+                             (Length(Strip(PruefGrid.Cells[cPruefGrid_Istwert,j]))>0)
+                            then PSatz.MessWert[j].Eingetragen:=1;  // analysiert
+//MD 30.11.2011 beginn
+                          GetParaWer(AnSatz.Teil[j].WerListeNr,i,ParaWer);
+                          if ParaWer.ZusWert = 1
+                            then
+                              begin
+                                st:=Strip(PruefGrid.Cells[cPruefGrid_Istwert,j]);                //MD 10.04.2012
+                                while Pos(Copy(st,1,1),'0123456789')>0 do Delete(st,1,1);  // Indexziffern löschen
+                                while (Pos(Copy(st,1,1),'0123456789')=0) and (length(st) > 1) do Delete(st,1,1);  // Trennzeichen löschen
+                                PSatz.MessWert[j].Wert := Valr(st); //Wert merken
+                              end;
+//MD 30.11.2011 ende
+                        end;
+//MD 06.11.2012 Beginn
+                if Length(Strip(PruefGrid.Cells[cPruefGrid_Meth,j]))>0
+                  then PSatz.Messwert[j].EnAltMeth := 1
+                  else PSatz.Messwert[j].EnAltMeth := 0;
+//MD 06.11.2012 Ende
+              end;
+        end;
+      end;
+  if AnSatz.AutoSortWert=1
+    then   // sortieren nach absteigender Größe
+      begin
+        j:=MaxPruefItems-1;
+        repeat
+          k:=0;
+          for i:=1 to j do
+            if PSatz.MessWert[i].Wert<PSatz.MessWert[i+1].Wert
+              then
+                begin
+                  Move(PSatz.MessWert[i],buf,Sizeof(PSatz.MessWert[i]));
+                  PSatz.MessWert[i]:=PSatz.MessWert[i+1];
+                  Move(buf,PSatz.MessWert[i+1],Sizeof(PSatz.MessWert[i]));
+                  k:=1;
+                  j:=i;  // der letzte, den ich getauscht habe
+                end;
+        until k=0;
+      end;
+
+  SeiteBewerten;           // trägt das Ergebnis ein
+  if (PSatz.Status=0) and (ErfassBox.Checked)
+    then PSatz.Status:=1;  // nun fertig
+
+  // XF 12.06.2014 --> Beginn. Komment die folgende 2 Zeilen und neue Zeilen hinzufügen
+  //if (PSatz.Beginn.Dat=0) or (PSatz.Ende.Dat=0) or (PSatz.ErfassKz=0)
+  //  then PSatz.Status:=0;  // noch nicht komplett
+  { ------------> Block beginn
+  if (PSatz.Beginn.Dat<>0) and (PSatz.Status<2)
+    then
+        PSatz.Status:=1
+    else
+  } // ------------> Block ende
+        if (PSatz.Beginn.Dat=0) or (PSatz.Ende.Dat=0) or (PSatz.ErfassKz=0)
+          then PSatz.Status:=0;  // noch nicht komplett
+  // XF 12.06.2014 --> Ende. Komment die folgende 2 Zeilen und neue Zeilen hinzufügen
+
+
+  if PSatz.ErfassKz=0
+    then
+      begin
+        PSatz.ErfassKz:=Zugriff.Nummer;
+        if Zugriff.Nummer=-1 then PSatz.ErfassKz:=1; // mein Programm
+        ErfassKuerzel.Text:=Stri(PSatz.ErfassKz)+' '+Strip(Zugriff.Kuerzel);
+      end;
+  if PSatz.Status=0
+    then PSatz.GesamtErgebnis:=0;
+  Data.PruefAuftrag[ULfd].PruefErgebnis:=PSatz.GesamtErgebnis;
+end;
+
+procedure TPruefEinzel.SelectWirkstoff(aNameFilter: string = '');
+var
+  mName : string;
+  mSelectedWirkstoffID : integer;
+begin
+  // MS 09.02.2021
+  // Wirkstoff aus Liste waehlen.
+  if TWirkstoffForm.StaticSelectDoc(fConString, mSelectedWirkstoffID, mName, aNameFilter) then begin
+    // Wirkstoff gewaehlt.
+    // Der Wirkstoff mit dem Namen ist vorhanden.
+    // Die DB-ID ist in mSelectedWirkstoffID
+    // Name in Edit-Feld kopieren
+    fFkWirkstoffID := mSelectedWirkstoffID;
+    edWirkstoff.Text := mName;
+  end
+end;
+
+
+procedure TPruefEinzel.SetFeld(Sender : TWinControl; PageInd: integer; InpArt : byte);
+begin
+  MaxIn:=MaxIn+1;
+  InArr[MaxIn].Sender:=Sender;
+  InArr[MaxIn].PageIndex:=PageInd;
+  InArr[MaxIn].InputArt:=InpArt;
+  InArr[0].InputArt:=MaxIn;
+end;
+
+procedure TPruefEinzel.SetWirkstoff;
+var
+  mName : string;
+begin
+  // MS 09.02.2021
+  // Ist der Wirkstoff mit der AnalyseNr vorhanden?
+  if TWirkstoffProbenAnalyse.StaticFindByPIandUlfd(fConString, ValI(prpPI_Nr), PSatz.ULfd, fProbenAnalyseWirkstoffID, fFkWirkstoffID, mName) then
+    // Der Wirkstoff mit der AnalyseNr ist vorhanden.
+    // Die DB-ID sind in fFkWirkstoffID und fAnalyseWirkstoffID.
+    // Name in Edit-Feld kopieren
+    edWirkstoff.Text := mName
+  else begin
+    // Der Wirkstoff mit der AnalyseNr ist nicht vorhanden.
+    edWirkstoff.Text := '';
+    fProbenAnalyseWirkstoffID := 0;
+    fFkWirkstoffID := 0;
+  end;
+end;
+
+procedure TPruefEinzel.SetzeWirkstoff;
+var
+  mConString : string;
+  mName : string;
+  mID : integer;
+begin
+  if Main.prpDevMode then
+    mConString := Main.prpConnectionString02
+  else
+    mConString := Main.prpConnectionString01;
+
+//  if TWirkstoffAnalyse.StaticFind(mConString, mID)
+
+end;
+
+procedure TPruefEinzel.StatusAnzeige;
+begin
+  case PSatz.Status of
+    1 : AbschlussLabel.Caption:=gx('2995:Status: fertig erfasst');
+    2 : AbschlussLabel.Caption:=gx('2996:Status: abgeschlossen');
+    3 : AbschlussLabel.Caption:=gx('2997:Status: deaktiviert');
+   else AbschlussLabel.Caption:=gx('2998:Status: offen');
+  end;
+  //XF 16.06.2014 Beginn
+  if PSatz.Status>0 then
+    BlockierenImLaborFelder;
+  //XF 16.06.2014 Ende
+end;
+
+procedure TPruefEinzel.SuchButtonClick(Sender: TObject);
+begin
+  Checkinput(PruefGrid,208);  // auf Suche gehen im Grid, abhängig von Position
+end;
+
+procedure TPruefEinzel.SyncZusatzTextC13;
+var
+  mZusatzNrListe: TNummernListe;
+  I: Integer;
+begin
+  // MS 12.01.2021
+  // fZusatzInfo.ZusatzInfoQuery muss geoeffnet sein!
+  mZusatzNrListe := TNummernListe.Create(3);
+  try
+    TC13data.StaticFindZusatzInfo(ValI(Self.getPI_Nr), PSatz.Analyseart, mZusatzNrListe);
+    for I := 0 to mZusatzNrListe.Count-1 do
+    begin
+      if not fZusatzInfo.ZusatzInfoQuery.Locate('TextNr',mZusatzNrListe[i] ,[]) then
+      begin
+        case i of
+          0: begin
+            edZusatzInfo01.Text := IntToSTr(mZusatzNrListe[i]);
+            ZusatzTextSpeichern(edZusatzInfo01);
+          end;
+
+          2: begin
+            edZusatzInfo02.Text := IntToSTr(mZusatzNrListe[i]);
+            ZusatzTextSpeichern(edZusatzInfo02);
+          end;
+
+          3: begin
+            edZusatzInfo03.Text := IntToSTr(mZusatzNrListe[i]);
+            ZusatzTextSpeichern(edZusatzInfo03);
+          end
+          else
+            exit;
+        end;
+      end;
+    end;
+  finally
+    mZusatzNrListe.Free;
+  end;
+end;
+
+procedure TPruefEinzel.UnterauftragClick(Sender: TObject);
+var LSatz: KundenType;
+
+begin
+   if Unterauftrag.checked
+     then
+        begin
+          if PSatz.UnterauftragWer = 0
+            then
+              begin
+                Unterauftragnehmer_ermitteln(PSatz, Data.KundenNummer0, AnSatz.Nummer);
+                GetLiefer(PSatz.UnterauftragWer,LSatz);
+                UAuftragNehmer.Text := Strip(LSatz.LKuerzel) + ' - ' + Strip(Stri(PSatz.UnterauftragWer));
+                UAuftragNehmer.Visible := True;
+                LVersandDatum.Visible := True;                                  //MD 25.10.2011
+                EVersandDatum.Visible := True;                                  //MD 25.10.2011
+              end
+          else
+            begin
+              GetLiefer(PSatz.UnterauftragWer,LSatz);
+              UAuftragNehmer.Text := Strip(LSatz.LKuerzel) + ' - ' + Strip(Stri(PSatz.UnterauftragWer));
+              UAuftragNehmer.Visible := True;
+              LVersandDatum.Visible := True;                                    //MD 25.10.2011
+              EVersandDatum.Visible := True;                                    //MD 25.10.2011
+            end;
+        end
+     else
+        begin
+          UAuftragnehmer.Text := '';
+          Psatz.UnterauftragWer := 0;
+          UAuftragNehmer.Visible := False;
+          LVersandDatum.Visible := False;                                       //MD 25.10.2011
+          EVersandDatum.Visible := False;                                       //MD 25.10.2011
+        end
+end;
+
+procedure TPruefEinzel.Wirkstoffeansehen1Click(Sender: TObject);
+begin
+  TWirkstoffDocManager.StaticShowDoc(self,Main.CurrentConString,fFkWirkstoffID);
+end;
+
+procedure TPruefEinzel.WirkstoffeAutomatischzuordnen1Click(Sender: TObject);
+var
+  mName : string;
+  mSelectedWirkstoffID : integer;
+  mDummyID : integer;
+begin
+  if not CheckZugriffT(276) then
+    exit;
+  // MS 09.02.2021
+  // Pruefen, ob fuer die Analyse Wirkstoffe hinterlegt sind und diese ggf. eintragen.
+  if TWirkstoffAnalyse.StaticFindByAnalyseNr(Main.CurrentConString,PSatz.Analyseart, mDummyID, mSelectedWirkstoffID, mName)then begin
+    // Wirkstoff ist fuer die Analyse hinterlegt.
+    // Die DB-ID ist in mSelectedWirkstoffID
+    // Name in Edit-Feld kopieren
+    fFkWirkstoffID := mSelectedWirkstoffID;
+    edWirkstoff.Text := mName;
+  end
+  else
+    LadisMessage(Format('Für Analyse-Nr. "%d" sind keine Wirkstoffe hinterlegt!',[PSatz.Analyseart]));
+end;
+
+procedure TPruefEinzel.Wirkstoffeauwhlen1Click(Sender: TObject);
+begin
+  if not CheckZugriffT(276) then
+    exit;
+
+   SelectWirkstoff();
+end;
+
+procedure TPruefEinzel.Wirkstoffeenternen1Click(Sender: TObject);
+begin
+  if not CheckZugriffT(276) then
+    exit;
+
+  edWirkstoff.Clear;
+end;
+
+procedure TPruefEinzel.ZusatzTextSetzen(aZusatzEdit: TJvEdit);
+begin
+  // Der Wert im Tag-Property des Edit-Feldes gibt die Lfd-Nr in Der Analyse an.
+  if fZusatzInfo.ZusatzInfoQuery.Locate('LfdNr',aZusatzEdit.Tag,[]) then
+    aZusatzEdit.Text := fZusatzInfo.ZusatzInfoQuery.FieldByName('TextNr').AsString
+  else
+    aZusatzEdit.Text := '';
+end;
+
+procedure TPruefEinzel.ZusatzTextSpeichern(aZusatzEdit: TJvEdit);
+var
+  mTextNr : integer;
+  mGefunden : Boolean;
+begin
+  if not(Math.InRange(aZusatzEdit.Tag,1,5))then
+    raise Exception.CreateFmt('TPruefEinzel.ZusatzTextSpeichern -> aZusatzEdit.Tag (%d) ist ungueltig!',[aZusatzEdit.Tag]);
+
+  mTextNr := ValI(aZusatzEdit.Text);
+  // Der Wert im Tag-Property des Edit-Feldes gibt die Lfd-Nr in Der Analyse an.
+  mGefunden := fZusatzInfo.ZusatzInfoQuery.Locate('LfdNr',aZusatzEdit.Tag,[]);
+  if (mTextNr <= 0) then begin
+    if mGefunden then
+      // Eintrag wurde in DB gefunden, aber Text-Nr. vom Anwender hier im Formular geloescht.
+      // Daher auch in DB loeschen.
+      fZusatzInfo.ZusatzInfoQuery.Delete;
+    exit;
+  end;
+
+  if (mTextNr > 0) and not mGefunden then begin
+    // Text-Nr. wurde in nicht DB gefunden, ist aber vom Anwender hier im Formular gesetzt worden.
+    // Daher in DB anlegen.
+    fZusatzInfo.ZusatzInfoQuery.Insert;
+    fZusatzInfo.ZusatzInfoQuery['LfdNr'] := aZusatzEdit.Tag;
+    fZusatzInfo.ZusatzInfoQuery['PI'] := ValI(prpPI_Nr);
+    fZusatzInfo.ZusatzInfoQuery['Ulfd'] := Ulfd;
+    fZusatzInfo.ZusatzInfoQuery['AngelegtVon'] := Calls.ZugriffKomplettName;
+  end;
+
+  if not(fZusatzInfo.ZusatzInfoQuery.State in [dsEdit,dsInsert]) then
+    // Text-Nr. wurde in DB gefunden und hat einen Werte > 0.
+    fZusatzInfo.ZusatzInfoQuery.Edit;
+
+  fZusatzInfo.ZusatzInfoQuery['TextNr'] := ValI(aZusatzEdit.Text);
+  fZusatzInfo.ZusatzInfoQuery.Post;
+end;
+
+
+
+// MS 05.01.2021
+// MS 08.02.2021
+// MS 05.01.2021
+// XF 07.11.2017 Beginn
+// XF 07.11.2017 Ende
+
+
+//XF 16.06.2014 Beginn
+//Vesuch zu autosumme oder Verhältnis
+//XF 16.06.2014 Ende
+
+//XF 20.03.2017 - Beginn
+//XF 20.03.2017 - Ende
+
+//MD 01.06.2012 Beginn
+//MD 01.06.2012 Ende
+
+//XF 16.06.2014 Beginn
+//XF 16.06.2014 Ende
+
+//MD 18.10.2011 Beginn
+//MD 18.10.2011 Ende
+{s.d.g.}
+end.
+

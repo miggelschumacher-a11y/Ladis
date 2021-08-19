@@ -1,0 +1,193 @@
+﻿unit uKunde;
+
+interface
+
+uses
+  SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs, Typen,
+  System.Generics.Collections, System.Generics.Defaults;
+
+type
+  TKunde = class(TInterfacedObject)
+  private
+    fLadisKunde: KundenType;
+    fSatzNr: Integer;
+    procedure SaveAltKunde;
+    procedure SaveNeuKunde;
+    function GetAnsprechpartner(Index: Integer): TLadisAnsprechpartner;
+    procedure SetAnsprechpartner(Index: Integer; Value: TLadisAnsprechpartner);
+  public
+    constructor Create(aLadisKunde: KundenType); reintroduce;
+    constructor CreateSimple;
+    procedure ClearLadisKunde;
+    function Copy: TKunde;
+    function LoadKunde(aKundeNr: Integer): Boolean;
+    function SaveKunde: TSaveAction;
+    property LadisKunde: KundenType read fLadisKunde write fLadisKunde;
+    property Ansprechpartner[Index: Integer]: TLadisAnsprechpartner read GetAnsprechpartner write SetAnsprechpartner;
+  end;
+
+  TKundenListe = class(TObjectList<TKunde>)
+  public
+    type
+      TSortKundeNr = class(TComparer<TKunde>)
+      public
+        function Compare(const aKunde1, aKunde2: TKunde): Integer; override;
+      end;
+
+    function FindByKundeNr(aKundeNr: Integer; aIsSorted: Boolean = false): TKunde;
+  end;
+
+implementation
+
+uses
+  Calls, Sonstig, NetzIO, DateUtils;
+
+{
+****************************************************************************************************************************************************************************************************************************************************** TKunde ******************************************************************************************************************************************************************************************************************************************************
+}
+constructor TKunde.Create(aLadisKunde: KundenType);
+begin
+  inherited Create;
+  fLadisKunde := aLadisKunde;
+end;
+
+constructor TKunde.CreateSimple;
+begin
+  inherited Create;
+end;
+
+procedure TKunde.ClearLadisKunde;
+begin
+  FillChar(fLadisKunde, SizeOf(fLadisKunde), 0);
+end;
+
+function TKunde.Copy: TKunde;
+begin
+  result := TKunde.Create(LadisKunde);
+end;
+
+function TKunde.GetAnsprechpartner(Index: Integer): TLadisAnsprechpartner;
+begin
+  result := fLadisKunde.Ansprechpartner[Index];
+end;
+
+function TKunde.LoadKunde(aKundeNr: Integer): Boolean;
+begin
+  result := false;
+  fSatzNr := KundenNrVz.ReadInt(aKundeNr);
+  if (fSatzNr > 0) then
+  begin
+     Calls.LoadKunde(fSatzNr, fLadisKunde);
+     result := true;
+  end;
+end;
+
+procedure TKunde.SaveAltKunde;
+begin
+  Calls.SaveKunde(fSatzNr,self.fLadisKunde);
+end;
+
+function TKunde.SaveKunde: TSaveAction;
+begin
+  if (fSatzNr = 0) then
+  begin
+    SaveNeuKunde;
+    result :=  svaNeu;
+  end
+  else
+  begin
+    SaveAltKunde;
+    result := svaUeberschrieben;
+  end;
+end;
+
+procedure TKunde.SaveNeuKunde;
+var
+  mMemorystream : TMemorystream;
+  mRecordIdentifikation : TRecordIdentifikation;
+  mJahr, mMonat, mTag : word;
+  mHeute : TDateTime;
+begin
+  mMemorystream := TMemorystream.Create;
+  try
+    Clear(mRecordIdentifikation,SizeOf(mRecordIdentifikation));
+    InsertIntegerSatz(Sonstig.fKunden,
+                      self.fLadisKunde.Nummer,
+                      mRecordIdentifikation.snr);
+
+    mMemorystream.Write(mRecordIdentifikation,Sizeof(mRecordIdentifikation));
+    mMemorystream.Position:= 0;
+    mMemorystream.Read(mRecordIdentifikation,Sizeof(mRecordIdentifikation));
+    KundenNrVz.InsertInt(self.fLadisKunde.Nummer,mRecordIdentifikation.snr);
+    mHeute := now;
+    mJahr := YearOf(mHeute);
+    mMonat := MonthOf(mHeute);
+    mTag := DayOf(mHeute);
+    self.fLadisKunde.CreateDate := DatumGeti(mTag, mMonat ,mJahr);
+    self.fLadisKunde.CreateUser := Zugriff.Nummer;
+    Calls.SaveKunde(mRecordIdentifikation.snr,self.fLadisKunde);
+
+//      mRecordIdentifikation.lfd := FLadisProbe.PILfd;
+//      mMemorystream.Write(mRecordIdentifikation,Sizeof(mRecordIdentifikation));
+//
+//      ProbPiVz.InsertStrTemp(GetPiKey(FLadisProbe.PIDat,FLadisProbe.PILfd),mRecordIdentifikation.snr);
+//      ProbPiVz.Save;
+
+
+
+//      if Length(Strip(Data.KKuerzel))>0
+//        then KundenSuVz.InsertStr(Data.KKuerzel,NeuSnr);
+//      if Length(Strip(Data.Firma))>0
+//        then KundenFiVz.InsertStr(Data.Firma,NeuSnr);
+//
+//      //trace('Neukunde korrigieren');
+//        //MD 07.09.2011
+//      SatzEingabe(NeuNr);
+//      //AnzeigeRefresh(Sender);
+//      ErneutAnzeigen:=true;
+  finally
+    mMemorystream.Free;
+  end;
+end;
+
+procedure TKunde.SetAnsprechpartner(Index: Integer; Value: TLadisAnsprechpartner);
+begin
+  fLadisKunde.Ansprechpartner[Index] := Value;
+end;
+
+{
+*************************************************************************************************************************************************************************************************************************************************** TKundenListe ***************************************************************************************************************************************************************************************************************************************************
+}
+function TKundenListe.FindByKundeNr(aKundeNr: Integer; aIsSorted: Boolean = false): TKunde;
+var
+  mSuchKunde : TKunde;
+  mLadisKunde : KundenType;
+  mIndex : integer;
+begin
+  result := nil;
+  FillChar(mLadisKunde, SizeOf(mLadisKunde),0);
+  mLadisKunde.Nummer := aKundeNr;
+  mSuchKunde := TKunde.Create(mLadisKunde);
+  try
+    if not aIsSorted then
+      Sort(TSortKundeNr.Create);
+
+    if (BinarySearch(mSuchKunde, mIndex, TSortKundeNr.Create)) then begin
+      result := Items[mIndex];
+    end; //if
+  finally
+    mSuchKunde.Free;
+  end;
+end;
+
+{
+******************************************************************************************************************************************************************************************************************************************** TKundenListe.TSortKundeNr *********************************************************************************************************************************************************************************************************************************************
+}
+function TKundenListe.TSortKundeNr.Compare(const aKunde1, aKunde2: TKunde): Integer;
+begin
+  result := aKunde1.LadisKunde.Nummer - aKunde2.LadisKunde.Nummer;
+end;
+
+
+
+end.

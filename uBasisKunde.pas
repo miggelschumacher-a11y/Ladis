@@ -1,0 +1,113 @@
+unit uBasisKunde;
+
+interface
+
+uses
+  SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs,
+  Data.DB, Data.Win.ADODB ;
+
+type
+  TKundeOrderedBy = ( kobNummer, kobFirma);
+
+  {{
+  MS 21.01.2021
+  Basis-Struktur "TKundeDB" und "TKundeEx"
+  }
+  TBasisKunde = class(TInterfacedObject)
+  protected
+    fDB: TADOConnection;
+    fMsgWin: THandle;
+    fKundeSelectQuery: TADOQuery;
+    fKundeSelectSql: TStringList;
+    procedure SetQueryKundeNummer(aQuery: TADOQuery; aKundeNr: Integer);
+    procedure Init; virtual; abstract;
+  public
+    constructor Create(const aConnectionString: string); reintroduce;
+    destructor Destroy; override;
+    function LadeKunde(aKundeNr: Integer; aLockType: TADOLockType; aSendMessage: Boolean = true): Boolean; overload;
+    function LadeBrowKunde(aKundeNr: Integer; aLockType: TADOLockType; aDatasource: TDataSource): Boolean; overload;
+    function SucheKunde(aKundeNr: Integer): Boolean; overload;
+    property MsgWin: THandle read fMsgWin write fMsgWin;
+  end;
+
+
+implementation
+
+uses
+  Typen;
+
+{
+*************************************************************************************************************************************************************************************************************************************************** TBasisKunde ****************************************************************************************************************************************************************************************************************************************************
+}
+constructor TBasisKunde.Create(const aConnectionString: string);
+begin
+  inherited Create;
+  fDB := TADOConnection.Create(nil);
+  fDB.ConnectionString := aConnectionString;
+  fDB.LoginPrompt := false;
+
+  fKundeSelectQuery := TADOQuery.Create(nil);
+  fKundeSelectQuery.Connection := fDB;
+  fKundeSelectQuery.Prepared := true;
+
+  fKundeSelectSql := TStringlist.Create;
+  Init();
+end;
+
+destructor TBasisKunde.Destroy;
+begin
+  fKundeSelectSql.Free;
+  fKundeSelectQuery.Free;
+  fDB.Free;
+  inherited Destroy;
+end;
+
+function TBasisKunde.LadeBrowKunde(aKundeNr: Integer; aLockType: TADOLockType; aDatasource: TDataSource): Boolean;
+begin
+  if Assigned(aDatasource) then
+    aDatasource.Dataset := fKundeSelectQuery;
+
+  result := LadeKunde(aKundeNr, aLockType, false);
+end;
+
+function TBasisKunde.LadeKunde(aKundeNr: Integer; aLockType: TADOLockType; aSendMessage: Boolean = true): Boolean;
+begin
+  fKundeSelectQuery.Close;
+  fKundeSelectQuery.SQL.Clear;
+  fKundeSelectQuery.SQL.AddStrings(fKundeSelectSql);
+  SetQueryKundeNummer(fKundeSelectQuery, aKundeNr);
+  fKundeSelectQuery.LockType := aLockType;
+
+  if (aLockType = TADOLockType.ltBatchOptimistic) then begin
+    fKundeSelectQuery.CursorLocation := clUseClient;
+    fKundeSelectQuery.CursorType := ctStatic;
+  end;
+
+  fKundeSelectQuery.Open;
+
+  result := not fKundeSelectQuery.IsEmpty;
+
+  if aSendMessage then
+  begin
+    PostMessage(MsgWin, cOnKundeSelected,Integer(fKundeSelectQuery),0);
+    Application.ProcessMessages;
+  end;
+end;
+
+procedure TBasisKunde.SetQueryKundeNummer(aQuery: TADOQuery; aKundeNr: Integer);
+begin
+  aQuery.SQL.Add('and Nummer = :KundeNummer');
+  aQuery.Parameters.ParamByName('KundeNummer').DataType := ftInteger;
+  aQuery.Parameters.ParamByName('KundeNummer').Direction := pdInput;
+  aQuery.Parameters.ParamByName('KundeNummer').Value := aKundeNr;
+end;
+
+function TBasisKunde.SucheKunde(aKundeNr: Integer): Boolean;
+begin
+  LadeKunde(aKundeNr, TADOLockType.ltOptimistic, false);
+  result := not fKundeSelectQuery.IsEmpty;
+end;
+
+
+
+end.

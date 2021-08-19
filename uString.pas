@@ -1,0 +1,50 @@
+unit uString;
+
+interface
+
+uses
+  SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs;
+
+type
+  //1 String als Objekt
+  TString = class(TInterfacedObject)
+  private
+    fText: string;
+  public
+    constructor Create(const aText: string);
+    //1 Umlaute durch HTML-Codes ersetzen
+    class function StaticUmlautHTML(const aText: string): string; static;
+    property Text: string read fText write fText;
+  end;
+
+
+implementation
+
+uses
+  JclStrings;
+
+{
+***************************************************************************************************************************************************************************************************************************************************** TString ******************************************************************************************************************************************************************************************************************************************************
+}
+constructor TString.Create(const aText: string);
+begin
+  inherited Create;
+  fText := aText;
+end;
+
+//1 Umlaute durch HTML-Codes ersetzen
+class function TString.StaticUmlautHTML(const aText: string): string;
+begin
+  result := aText;
+  StrReplace(result,'ä','&auml;',[rfReplaceAll]);
+  StrReplace(result,'Ä','&Auml;',[rfReplaceAll]);
+  StrReplace(result,'ö','&ouml;',[rfReplaceAll]);
+  StrReplace(result,'Ö','&Ouml;',[rfReplaceAll]);
+  StrReplace(result,'ü','&uuml;',[rfReplaceAll]);
+  StrReplace(result,'Ü','&Uuml;',[rfReplaceAll]);
+  StrReplace(result,'ß','&szml;',[rfReplaceAll]);
+end;
+
+
+
+end.

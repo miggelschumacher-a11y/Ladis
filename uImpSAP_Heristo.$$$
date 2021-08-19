@@ -1,0 +1,188 @@
+unit uImpSAP_Heristo;
+
+interface
+
+uses
+  System.SysUtils, System.Classes, TypInfo, JclAnsiStrings, uSAP_Heristo;
+
+type
+  THeristoImpHeader = class(TSAP_Heristo)
+  protected
+    function GetZeile(aZeile : Integer): string; override;
+  public
+    procedure GetZeilen(aZeilen: TStringlist); override;
+    procedure Init;
+  end;
+
+  THeristoImpSatzart2 = class(TBasisSatzart2)
+  protected
+    function GetFeld(aZeile : Integer; aFeld : THeristo_Feld): string;
+    function GetZeile(aZeile: Integer): string; override;
+    procedure InitZeile(aZeile : Integer); override;
+  end;
+
+  // Die Klasse wird zum Export von Daten an SAP-Heristo gebraucht.
+  // SAP hat in seiner Beschreibung die Daten-Struktur als Import-Struktur benannt.
+  // Das heißt, für SAP dient sie als Import-Struktur.
+  // Daher hat die Klasse hier den Name "TImpInHeristo", obwohl sie hier zum Export gebraucht wird.
+  TImpInHeristo = class(TSAP_Heristo)
+  private
+    FHeristoImpHeader: THeristoImpHeader;
+    FHeristoImpSatzart2: THeristoImpSatzart2;
+  public
+    constructor Create;
+    destructor Destroy; override;
+    function NeueZeileSatzart2: Integer; overload;
+    function NeueZeileSatzart2(const aAnalyseNr, aParaItem, aWert, aPruefer: string; aStartZeitpunkt, aEndZeitpunkt: TDateTime): Integer; overload;
+    //1 Header-Felder werden in der Methode gesetzt.
+    procedure SetHeader;
+    procedure SetHeaderFeld(aFeld : THeristo_Feld; const aWert : string);
+    procedure SetSatzart2_Feld(aZeile : Integer; aFeld : THeristo_Feld; const aWert : string);
+    property HeristoImpHeader: THeristoImpHeader read FHeristoImpHeader;
+    property HeristoImpSatzart2: THeristoImpSatzart2 read FHeristoImpSatzart2;
+  end;
+
+implementation
+
+uses
+  Calls;
+
+// THeader
+
+{
+****************************************************************************************** THeristoImpHeader *******************************************************************************************
+}
+function THeristoImpHeader.GetZeile(aZeile : Integer): string;
+var
+  i : TImpHeristoFeldHeader;
+begin
+  result := '';
+  for i := Low(TImpHeristoFeldHeader) to High(TImpHeristoFeldHeader) do
+  begin
+    result := result + GetFeldAusZeilenNr(aZeile,i);
+  end;
+end;
+
+procedure THeristoImpHeader.GetZeilen(aZeilen: TStringlist);
+begin
+  aZeilen.Clear;
+  aZeilen.Add(GetZeile(0));
+end;
+
+procedure THeristoImpHeader.Init;
+var
+  i : TImpHeristoFeldHeader;
+begin
+  for I := Low(TImpHeristoFeldHeader) to High(TImpHeristoFeldHeader) do
+    SetFeld(Zeilen, i, cHeristoFuellzeichen);
+  SetFeld(Zeilen, IMP_H_START, '0');
+  SetFeld(Zeilen, IMP_H_STEND, '@');
+end;
+
+// TSatzart2
+{
+***************************************************************************************** THeristoImpSatzart2 ******************************************************************************************
+}
+function THeristoImpSatzart2.GetFeld(aZeile : Integer; aFeld : THeristo_Feld): string;
+var
+  mZeile : TStringlist;
+begin
+  if(aZeile >= Zeilen.Count)then
+  begin
+    result := '';
+    exit;
+  end;
+  mZeile := TStringlist(Zeilen.Objects[aZeile]);
+  result := mZeile.Values[GetEnumName(TypeInfo(THeristo_Feld),Ord(aFeld))];
+end;
+
+function THeristoImpSatzart2.GetZeile(aZeile: Integer): string;
+var
+  i : TImpHeristoFeldSatzart2;
+begin
+  result := '';
+  for i := Low(TImpHeristoFeldSatzart2) to High(TImpHeristoFeldSatzart2) do
+    result := result + GetFeld(aZeile,i);
+end;
+
+procedure THeristoImpSatzart2.InitZeile(aZeile : Integer);
+var
+  i : TImpHeristoFeldSatzart2;
+begin
+  for i := Low(TImpHeristoFeldSatzart2) to High(TImpHeristoFeldSatzart2) do
+    SetFeldInZeile(aZeile,i, StrPadRight(cHeristoFuellzeichen, cHeristoFeldLaengen[i], cHeristoFuellzeichen));
+  SetFeldInZeile(aZeile,IMP_S2_START_H, StrPadRight('2', cHeristoFeldLaengen[IMP_S2_START_H], cHeristoFuellzeichen));
+  SetFeldInZeile(aZeile,IMP_S2_CLOSED,  StrPadRight('X', cHeristoFeldLaengen[IMP_S2_CLOSED], cHeristoFuellzeichen));
+  SetFeldInZeile(aZeile,IMP_S2_VALID_VALS, StrPadRight('1', cHeristoFeldLaengen[IMP_S2_VALID_VALS], cHeristoFuellzeichen));
+  SetFeldInZeile(aZeile,IMP_S2_RES_ORG, StrPadRight('05', cHeristoFeldLaengen[IMP_S2_RES_ORG], cHeristoFuellzeichen));
+  SetFeldInZeile(aZeile,IMP_S2_STEND, StrPadRight('@', cHeristoFeldLaengen[IMP_S2_STEND], cHeristoFuellzeichen));
+end;
+
+{
+******************************************************************************************** TImpInHeristo *********************************************************************************************
+}
+constructor TImpInHeristo.Create;
+begin
+  inherited Create;
+  FHeristoImpHeader := THeristoImpHeader.Create;
+  FHeristoImpSatzart2 := THeristoImpSatzart2.Create;
+end;
+
+destructor TImpInHeristo.Destroy;
+begin
+  FHeristoImpHeader.Free;
+  FHeristoImpSatzart2.Free;
+  inherited Destroy;
+end;
+
+function TImpInHeristo.NeueZeileSatzart2: Integer;
+begin
+  result := FHeristoImpSatzart2.AddZeile;
+end;
+
+function TImpInHeristo.NeueZeileSatzart2(const aAnalyseNr, aParaItem, aWert, aPruefer: string; aStartZeitpunkt, aEndZeitpunkt: TDateTime): Integer;
+var
+  mFWert : Extended;
+  mSWert : string;
+begin
+  result := NeueZeileSatzart2();
+  SetSatzart2_Feld(result-1, IMP_S2_INSPLOT, StrPadRight(HeristoNr, cHeristoFeldLaengen[IMP_S2_INSPLOT], cHeristoFuellzeichen));
+  SetSatzart2_Feld(result-1, IMP_S2_INSPOPER, StrPadRight(aAnalyseNr, cHeristoFeldLaengen[IMP_S2_INSPOPER], cHeristoFuellzeichen));
+  SetSatzart2_Feld(result-1, IMP_S2_INSPCHAR, StrPadRight(aParaItem, cHeristoFeldLaengen[IMP_S2_INSPCHAR], cHeristoFuellzeichen));
+  // Float-Wert prüfen, denn evt. muss Dezimal-Punkt gegen Dezimal-Komma getauscht werden!
+  if TryStrToFloatEx(aWert,mFWert)then
+    mSWert := FloatToStr(mFwert)
+  else
+    mSWert := aWert;
+  SetSatzart2_Feld(result-1, IMP_S2_MEAN_VALUE, StrPadLeft(mSWert, cHeristoFeldLaengen[IMP_S2_MEAN_VALUE], cHeristoFuellzeichen));
+  SetSatzart2_Feld(result-1, IMP_S2_START_DATE, FormatDateTime('yyyymmdd',aStartZeitpunkt));
+  SetSatzart2_Feld(result-1, IMP_S2_START_TIME, FormatDateTime('hhnnss',aStartZeitpunkt));
+  SetSatzart2_Feld(result-1, IMP_S2_END_DATE, FormatDateTime('yyyymmdd',aEndZeitpunkt));
+  SetSatzart2_Feld(result-1, IMP_S2_END_TIME, FormatDateTime('hhnnss',aEndZeitpunkt));
+  SetSatzart2_Feld(result-1, IMP_S2_INSPECTOR, StrPadRight(aPruefer, cHeristoFeldLaengen[IMP_S2_INSPECTOR], cHeristoFuellzeichen));
+end;
+
+procedure TImpInHeristo.SetHeader;
+var
+  mZeitpunkt : TDateTime;
+begin
+  mZeitpunkt := now;
+  HeristoImpHeader.Init();
+  SetHeaderFeld(IMP_H_DATE, FormatDateTime('yyyymmdd',mZeitpunkt));
+  SetHeaderFeld(IMP_H_TIME, FormatDateTime('hhnnss',mZeitpunkt));
+  SetHeaderFeld(IMP_H_SYSTEM, StrPadRight('INTER',cHeristoFeldLaengen[IMP_H_SYSTEM], cHeristoFuellzeichen));
+  // Alle Satzart2-Zeilen und die Header-Zeile
+  SetHeaderFeld(IMP_H_ROWS, StrPadLeft(IntToStr(FHeristoImpSatzart2.AnzZeilen + 1),cHeristoFeldLaengen[IMP_H_ROWS] ,'0'));
+end;
+
+procedure TImpInHeristo.SetHeaderFeld(aFeld : THeristo_Feld; const aWert : string);
+begin
+  FHeristoImpHeader.SetFeld(FHeristoImpHeader.Zeilen, aFeld,aWert);
+end;
+
+procedure TImpInHeristo.SetSatzart2_Feld(aZeile : Integer; aFeld : THeristo_Feld; const aWert : string);
+begin
+  FHeristoImpSatzart2.SetFeldInZeile(aZeile,aFeld,aWert);
+end;
+
+end.

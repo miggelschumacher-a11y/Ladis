@@ -1,0 +1,188 @@
+unit uConvertDatum;
+
+interface
+
+type
+  TConvertDatum = class(TObject)
+  public
+    function DbDateStrToInt(const aDatumText: string; aDelimiter: Char = '-'): Integer;
+    function DbTimeStrToInt(const aDatumtext: string; aDelimiter: Char = ':'): Integer;
+    function DbDateToStr(aDatum : TDatetime; const aFormat : string = 'yyyy-MM-dd'): string;
+    function DbTimeToStr(aTime : TDatetime; const aFormat : string = 'hh:nn:ss.zzzzzzz'): string;
+    class function Static_DbDateStrToInt(const aDatumText: string; aDelimiter: Char = '-'): Integer; static;
+    class function Static_DbTimeStrToInt(const aZeittext: string; aDelimiter: Char = ':'): Integer; static;
+    class function Static_DbDateToStr(aDatum : TDatetime; const aFormat : string = 'yyyy-MM-dd'): string; static;
+    class function Static_DbTimeToStr(aTime : TDatetime; const aFormat : string = 'hh:nn:ss.zzzzzzz'): string; static;
+    class function StaticPrepDateTime(aDatum: TDatetime; aNoMSec: Boolean = true): TDatetime; static;
+    class function StaticSameDateTime(aDatum1, aDatum2: TDatetime; aNoMSec: Boolean = true): Boolean; static;
+  end;
+
+implementation
+
+uses
+  classes, sysutils, sonstig, DateUtils;
+
+{
+************************************************************************************************************************************************************************************************************************************************** TConvertDatum ***************************************************************************************************************************************************************************************************************************************************
+}
+function TConvertDatum.DbDateStrToInt(const aDatumText: string; aDelimiter: Char = '-'): Integer;
+var
+  mSplit: TStringlist;
+  s : string;
+  mDatum : TDateTime;
+begin
+  result := 0;
+  if Trim(aDatumText) = '' then
+    exit;
+
+  if TryStrToDateTime(aDatumText, mDatum) then
+  begin
+    result := DatumVali(FormatDateTime('dd.mm.yyyy', mDatum));
+  end
+  else
+  begin
+    mSplit:= TStringlist.Create;
+    try
+      mSplit.Delimiter := aDelimiter;
+      mSplit.DelimitedText := aDatumText;
+      s := mSplit[2] + '.' + mSplit[1] + '.' + mSplit[0];
+      result := DatumVali(s);
+    finally
+      mSplit.Free;
+    end;
+  end;
+end;
+
+function TConvertDatum.DbDateToStr(aDatum : TDatetime; const aFormat : string = 'yyyy-MM-dd'): string;
+begin
+  result := FormatDateTime(aFormat, aDatum);
+end;
+
+function TConvertDatum.DbTimeStrToInt(const aDatumtext: string; aDelimiter: Char = ':'): Integer;
+var
+  mSplit: TStringlist;
+  s,s1 : string;
+  mDatum : TDateTime;
+begin
+  result := 0;
+  if (Trim(aDatumText) = '') then
+    exit;
+
+  if TryStrToDateTime(aDatumText, mDatum) then
+  begin
+    result := DatumVali(FormatDateTime('hh:nn:ss', mDatum));
+  end
+  else
+  begin
+    mSplit:= TStringlist.Create;
+    try
+      if Pos(aDelimiter, aDatumText) > 1 then
+        mSplit.Delimiter := aDelimiter
+      else
+        exit;
+
+      mSplit.DelimitedText := aDatumText;
+      // Beispiel ->  00:00:00.0000000
+      if(mSplit.Count >= 3)then
+      begin
+        // Beispiel ->  00:00:00.0000000
+        // mSplit[0] -> 00
+        // mSplit[1] -> 00
+        // mSplit[2] -> 00.0000000 oder 00
+        s := mSplit[0] + '.' + mSplit[1];
+        // s -> 00.00
+        // mSplit[2] -> 00.0000000 oder 00
+        mSplit.Delimiter := '.';
+        mSplit.DelimitedText := mSplit[2];
+        if (mSplit.Count < 1)then
+          exit;
+        s := s + '.' + mSplit[0];
+      end
+      else
+        exit;
+      result := ZeitVali(s);
+    finally
+      mSplit.Free;
+    end;
+  end;
+end;
+
+function TConvertDatum.DbTimeToStr(aTime : TDatetime; const aFormat : string = 'hh:nn:ss.zzzzzzz'): string;
+begin
+  result := FormatDateTime(aFormat, aTime);
+end;
+
+class function TConvertDatum.StaticPrepDateTime(aDatum: TDatetime; aNoMSec: Boolean = true): TDatetime;
+var
+  mDay, mMonth, mYear, mMilliSek, mSek, mMinute, mHour: word;
+begin
+  DecodeDate(aDatum,mYear,mMonth,mDay);
+  DecodeTime(aDatum,mHour,mMinute,mSek,mMilliSek);
+  if aNoMSec
+  then mMilliSek := 0;
+
+  result := EncodeDate(mYear,mMonth,mDay) + EncodeTime(mHour,mMinute,mSek,mMilliSek);
+end;
+
+class function TConvertDatum.StaticSameDateTime(aDatum1, aDatum2: TDatetime; aNoMSec: Boolean = true): Boolean;
+begin
+  aDatum1 := TConvertDatum.StaticPrepDateTime(aDatum1, aNoMSec);
+  aDatum2 := TConvertDatum.StaticPrepDateTime(aDatum2, aNoMSec);
+  result := SameDateTime(aDatum1, aDatum2);
+end;
+
+class function TConvertDatum.Static_DbDateStrToInt(const aDatumText: string; aDelimiter: Char = '-'): Integer;
+var
+  mConvertDatum: TConvertDatum;
+begin
+  mConvertDatum:= TConvertDatum.Create;
+  try
+    result := mConvertDatum.DbDateStrToInt(aDatumText, aDelimiter);
+  finally
+    mConvertDatum.Free
+  end;
+end;
+
+class function TConvertDatum.Static_DbDateToStr(aDatum : TDatetime; const aFormat : string = 'yyyy-MM-dd'): string;
+var
+  mConvertDatum: TConvertDatum;
+begin
+  mConvertDatum:= TConvertDatum.Create;
+  try
+    result := mConvertDatum.DbDateToStr(aDatum, aFormat);
+  finally
+    mConvertDatum.Free
+  end;
+end;
+
+class function TConvertDatum.Static_DbTimeStrToInt(const aZeittext: string; aDelimiter: Char = ':'): Integer;
+var
+  mConvertDatum: TConvertDatum;
+begin
+  mConvertDatum:= TConvertDatum.Create;
+  try
+    result := mConvertDatum.DbTimeStrToInt(aZeittext, aDelimiter);
+  finally
+    mConvertDatum.Free
+  end;
+end;
+
+class function TConvertDatum.Static_DbTimeToStr(aTime : TDatetime; const aFormat : string = 'hh:nn:ss.zzzzzzz'): string;
+var
+  mConvertDatum: TConvertDatum;
+begin
+  mConvertDatum:= TConvertDatum.Create;
+  try
+    result := mConvertDatum.DbTimeToStr(aTime, aFormat);
+  finally
+    mConvertDatum.Free
+  end;
+end;
+
+{ TConvertDatum.DbTimeStrToInt }
+
+{ TConvertDatum.Static_DbDateStrToInt }
+
+{ TConvertDatum.Static_DbTimeStrToInt }
+
+end.

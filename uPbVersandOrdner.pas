@@ -1,0 +1,241 @@
+unit uPbVersandOrdner;
+
+interface
+
+uses
+  SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs, uBasisThreads,
+  SyncObjs, uPbVersandManager, uPbVersandDB, Data.DB, Data.Win.ADODB;
+
+type
+  {{
+  Thread zum Verschieben der Dateien aus QuellOrdner
+  zu ZielOrdner.
+  Quell-Ordner ist normalerweise der OUT-Ordner, der in der Regel im Netzwerk ist, und
+  Ziel-Ordner ist lokal auf dem PC/Laptop des angemeldeten Anwenders.
+  }
+  TPbVersandOrdner = class(TBasisThread)
+  private
+    fZielOrdner: string;
+    fLock: TCriticalSection;
+    fLockQuellOrdner: TCriticalSection;
+    fLockZielOrdner: TCriticalSection;
+    fPbVersandManager: TPbVersandManager;
+    fPbVersandDB: TPbVersandDB;
+    fMitarbeiterNr: Integer;
+    fMitInfo: Boolean;
+    fQuellOrdner: string;
+    procedure KopiereDateien;
+    procedure SetQuellOrdner(const Value: string);
+    procedure SetZielOrdner(const Value: string);
+    procedure OrdnerDurchsuchen;
+    procedure SetMitInfo(const Value: Boolean);
+    function GetQuellOrdner: string;
+    function GetZielOrdner: string;
+  protected
+    procedure ExecutePrim; override;
+  public
+    constructor Create(const aConString, aQuellOrdner, aZielOrdner: string; aMitarbeiterNr: Integer; aPbVersandManager: TPbVersandManager); reintroduce;
+    destructor Destroy; override;
+    //1 Loesche Dateien aus dem Ziel-Ordner, die nicht (mehr) im Quell-Ordner sind.
+    procedure SyncZielOrdner;
+    property QuellOrdner: string read GetQuellOrdner write SetQuellOrdner;
+    property ZielOrdner: string read GetZielOrdner write SetZielOrdner;
+    property MitInfo: Boolean read fMitInfo write SetMitInfo;
+  end;
+
+
+implementation
+
+
+uses Typen, System.IOUtils, uPbVersand;
+
+{
+************************************************************************************************************************************************************************************************************************************************* TPbVersandOrdner *************************************************************************************************************************************************************************************************************************************************
+}
+constructor TPbVersandOrdner.Create(const aConString, aQuellOrdner, aZielOrdner: string; aMitarbeiterNr: Integer; aPbVersandManager: TPbVersandManager);
+begin
+  inherited Create;
+  fLock := TCriticalSection.Create();
+  fLockQuellOrdner := TCriticalSection.Create();
+  fLockZielOrdner := TCriticalSection.Create();
+  ZielOrdner := IncludeTrailingBackslash(aZielOrdner);
+  QuellOrdner := IncludeTrailingBackslash(aQuellOrdner);
+  fPbVersandDB := TPbVersandDB.Create(aConString);
+  fMitarbeiterNr := aMitarbeiterNr;
+  fPbVersandManager := aPbVersandManager;
+
+  if DirectoryExists(aQuellOrdner)and DirectoryExists(aZielOrdner)then begin
+    ContinueWork;
+  end;
+end;
+
+destructor TPbVersandOrdner.Destroy;
+begin
+  FreeAndNil(fLockZielOrdner);
+  FreeAndNil(fLockQuellOrdner);
+  FreeAndNil(fPbVersandDB);
+  FreeAndNil(fLock);
+  inherited Destroy;
+end;
+
+procedure TPbVersandOrdner.ExecutePrim;
+var
+  mInfoListe: TStringList;
+begin
+  try
+    if (Trim(QuellOrdner) = '')
+    then PostMessage(Application.MainForm.Handle,cOnOrdnerNotExists,Integer(PChar('TPbVersandOrdner -> Quell-Ordner ist nicht gesetzt!')),0);
+
+    if not (DirectoryExists(QuellOrdner))
+    then PostMessage(Application.MainForm.Handle,cOnOrdnerNotExists,Integer(PChar(Format('TPbVersandOrdner -> Kein Zugriff auf Quell-Ordner: "%s"!', [QuellOrdner]))),0);
+
+    if (Trim(ZielOrdner) = '')
+    then PostMessage(Application.MainForm.Handle,cOnOrdnerNotExists,Integer(PChar('TPbVersandOrdner -> Ziel-Ordner ist nicht gesetzt!')),0);
+
+    if not (DirectoryExists(ZielOrdner))
+    then PostMessage(Application.MainForm.Handle,cOnOrdnerNotExists,Integer(PChar(Format('TPbVersandOrdner -> Kein Zugriff auf Ziel-Ordner: "%s"!', [ZielOrdner]))),0);
+
+    fLock.Acquire;
+    mInfoListe := TStringList.Create();
+    try
+      OrdnerDurchsuchen;
+    finally
+      mInfoListe.Free;
+      fLock.Release;
+    end;
+  finally
+    // Thread anhalten.
+    SuspendWork;
+  end;
+end;
+
+function TPbVersandOrdner.GetQuellOrdner: string;
+begin
+  fLockQuellOrdner.Acquire;
+  try
+    result := fQuellOrdner;
+  finally
+    fLockQuellOrdner.Release;
+  end;
+end;
+
+function TPbVersandOrdner.GetZielOrdner: string;
+begin
+  fLockZielOrdner.Acquire;
+  try
+    result := fZielOrdner;
+  finally
+    fLockZielOrdner.Release;
+  end;
+end;
+
+procedure TPbVersandOrdner.KopiereDateien;
+const
+  cDateiTypen : array[0..2] of string[10] = ('PDF',cExelExtension,'XML');
+var
+  mQuellRec , mZielRec:TSearchRec;
+  mNurDateiname : string;
+  mDateiHandle : THandle;
+  mQuellFileTime: TFileTime;
+  mZielFileTime: TFileTime;
+  I: Integer;
+begin
+  fLock.Acquire;
+  try
+    for I := 0 to Length(cDateiTypen)-1 do begin
+      FillChar(mQuellRec,SizeOf(mQuellRec),0);
+      mDateiHandle := FindFirst(QuellOrdner + '*.' + cDateiTypen[i],faAnyFile, mQuellRec);
+      while (mDateiHandle = 0) do begin
+        try
+          if (mQuellRec.Attr = faDirectory) then
+            continue;
+
+          mNurDateiname := TPath.GetFileName(mQuellRec.Name);
+          if (FileExists(ZielOrdner + mNurDateiname))
+          then begin
+            FindFirst(ZielOrdner + mNurDateiname,faAnyFile, mZielRec);
+            FileTimeToLocalFileTime(mQuellRec.FindData.ftLastWriteTime, mQuellFileTime);
+            if(mZielRec.TimeStamp = mQuellRec.TimeStamp)
+            then continue;
+          end; //if
+
+          CopyFile(Pchar(QuellOrdner + mQuellRec.Name),Pchar(ZielOrdner + mNurDateiname),false);
+        finally
+          mDateiHandle  := FindNext(mQuellRec);
+        end;
+      end; //while
+    end;//for
+  finally
+    fLock.Release;
+  end;
+end;
+
+procedure TPbVersandOrdner.OrdnerDurchsuchen;
+begin
+  fPbVersandManager.OrdnerDurchsuchen(QuellOrdner, MitInfo)
+end;
+
+procedure TPbVersandOrdner.SetMitInfo(const Value: Boolean);
+begin
+  fLock.Acquire;
+  try
+    fMitInfo := value;
+  finally
+    fLock.Release;
+  end;
+end;
+
+procedure TPbVersandOrdner.SetQuellOrdner(const Value: string);
+begin
+  fLockQuellOrdner.Acquire;
+  try
+    fQuellOrdner := IncludeTrailingPathDelimiter(value);
+  finally
+    fLockQuellOrdner.Release;
+  end;
+end;
+
+procedure TPbVersandOrdner.SetZielOrdner(const Value: string);
+begin
+  fLockZielOrdner.Acquire;
+  try
+    fZielOrdner := IncludeTrailingPathDelimiter(value);
+  finally
+    fLockZielOrdner.Release;
+  end;
+end;
+
+//1 Loesche Dateien aus dem Ziel-Ordner, die nicht (mehr) im Quell-Ordner sind.
+procedure TPbVersandOrdner.SyncZielOrdner;
+var
+  mZielRec :TSearchRec;
+  mNurDateiname : string;
+  mDateiHandle : THandle;
+  mQuellFileTime: TFileTime;
+  mZielFileTime: TFileTime;
+begin
+  fLock.Acquire;
+  try
+    FillChar(mZielRec,SizeOf(mZielRec),0);
+    mDateiHandle := FindFirst(ZielOrdner + '*',faAnyFile, mZielRec);
+    while (mDateiHandle = 0) do begin
+      try
+        if (mZielRec.Attr = faDirectory) then
+          continue;
+
+        mNurDateiname := TPath.GetFileName(mZielRec.Name);
+        if not (FileExists(QuellOrdner + mNurDateiname)) then
+          DeleteFile(PWideChar(ZielOrdner + mNurDateiname));
+
+      finally
+        mDateiHandle  := FindNext(mZielRec);
+      end;
+    end; //while
+  finally
+    fLock.Release;
+  end;
+end;
+
+
+
+end.

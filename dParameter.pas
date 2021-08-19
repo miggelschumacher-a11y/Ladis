@@ -1,0 +1,340 @@
+unit dParameter;
+
+interface
+
+uses
+  System.SysUtils, System.Classes, Data.DB, Datasnap.DBClient, Typen, dHeristo;
+
+type
+  TParameterData = class(TDataModule)
+    cdsParaMst: TClientDataSet;
+    cdsParaDtl: TClientDataSet;
+    srcMst: TDataSource;
+    procedure DataModuleCreate(Sender: TObject);
+    procedure DataModuleDestroy(Sender: TObject);
+    procedure cdsParaDtlAfterOpen(DataSet: TDataSet);
+    procedure cdsParaMstAfterOpen(DataSet: TDataSet);
+  private
+    type
+      TParaDtl = class
+      public
+        fAnalyseName : string;
+        fAnalyseNr,
+        fListenNr,
+        fListenSatzNr : Integer;
+        fKategorie : string;
+      end;
+  private
+    { Private-Deklarationen }
+    fArbeitsListe : TStringlist;
+    fHeristoData : THeristoData;
+    procedure NeuerListensatz(const aParaName, aParaNameEN,aAnalyseName : string;aAnalyseNr,aListenNr,aListenSatzNr : Integer; aKategorie : THeristoParaKetegorie);
+    procedure ClearArbeitsliste;
+  public
+    { Public-Deklarationen }
+    procedure LadeParameter();
+    procedure LadeAnalysenParameter();
+    procedure LadeFixParameter();
+    procedure LadeVariableParameter();
+  end;
+
+
+implementation
+
+{%CLASSGROUP 'System.Classes.TPersistent'}
+
+{$R *.dfm}
+
+uses
+  Calls, Sonstig, TypInfo, InfoText, NetzIO, Forms;
+
+procedure TParameterData.cdsParaDtlAfterOpen(DataSet: TDataSet);
+begin
+  DataSet.FieldByName('AnalyseName').DisplayLabel := 'Analysen oder Listen-Name';
+  Dataset.FieldByName('Kategorie').Visible := false;
+end;
+
+
+procedure TParameterData.cdsParaMstAfterOpen(DataSet: TDataSet);
+begin
+  Dataset.FieldByName('ParaNameEN').Visible := false;
+end;
+
+procedure TParameterData.ClearArbeitsliste;
+var
+  I: Integer;
+  mParaDtlListe : TStringlist;
+  j: Integer;
+begin
+  for I := 0 to fArbeitsListe.Count-1 do
+  begin
+    if Assigned(fArbeitsListe.Objects[i]) then
+    begin
+      mParaDtlListe := TStringlist(fArbeitsListe.Objects[i]);
+      for j := 0 to mParaDtlListe.Count-1 do
+      begin
+        mParaDtlListe.Objects[j].Free;
+      end;
+      fArbeitsListe.Objects[i].Free;
+    end;
+  end;
+
+  fArbeitsListe.Clear;
+end;
+
+procedure TParameterData.DataModuleCreate(Sender: TObject);
+begin
+  fArbeitsListe := TStringlist.Create;
+  fHeristoData := THeristoData.Create(self);
+
+  cdsParaMst.Close;
+  cdsParaMst.FieldDefs.Clear;
+  cdsParaMst.IndexDefs.Clear;
+  cdsParaMst.FieldDefs.Add('ParaName',ftString,40);
+  cdsParaMst.FieldDefs.Add('ParaNameEN',ftString,40);
+  cdsParaMst.FieldDefs.Add('HeristoNr',ftInteger);
+  cdsParaMst.IndexDefs.Add('IDX01','ParaName',[]);
+  cdsParaMst.IndexName := 'IDX01';
+  cdsParaMst.CreateDataSet;
+  cdsParaMst.Open;
+
+  cdsParaDtl.Close;
+  cdsParaDtl.FieldDefs.Clear;
+  cdsParaDtl.IndexDefs.Clear;
+  cdsParaDtl.FieldDefs.Add('ParaName',ftString,40);
+  cdsParaDtl.FieldDefs.Add('AnalyseNr',ftInteger);
+  cdsParaDtl.FieldDefs.Add('AnalyseName',ftString,40);
+  cdsParaDtl.FieldDefs.Add('ListenNr',ftInteger);
+  cdsParaDtl.FieldDefs.Add('ListenSatzNr',ftInteger);
+  cdsParaDtl.FieldDefs.Add('Kategorie',ftString, 25);
+  cdsParaDtl.IndexDefs.Add('IDX01','ParaName',[]);
+  cdsParaDtl.IndexName := 'IDX01';
+  cdsParaDtl.CreateDataSet;
+  cdsParaDtl.Open;
+end;
+
+procedure TParameterData.DataModuleDestroy(Sender: TObject);
+begin
+  ClearArbeitsliste;
+  fArbeitsListe.Free;
+end;
+
+procedure TParameterData.LadeAnalysenParameter;
+var
+  nr,sn : integer;
+  mFound : boolean;
+  mAnalyse : AnalyseType;
+  I: Integer;
+  mInfo : TInfoTextanzeige;
+begin
+  mInfo := TInfoTextanzeige.Create(nil);
+  try
+    mInfo.SetMax(fFilesize(fAnalyseart),'');
+    mInfo.SetText('Lade Parameter aus Analysen');
+    AnalyseVz.FirstInt(nr,sn,mFound);
+    while mFound do
+    begin
+      LoadAnalyseart(sn,mAnalyse);
+      if (mAnalyse.DeAktiviert=0)then
+      begin
+        for I := Low(mAnalyse.Teil) to High(mAnalyse.Teil) do
+        begin
+          if (Length(Strip(mAnalyse.Teil[i].BezeichnungD))>0) or (mAnalyse.Teil[i].FixListeNr>0) then
+            NeuerListensatz(mAnalyse.Teil[i].BezeichnungD,
+                            mAnalyse.Teil[i].BezeichnungE,
+                            mAnalyse.Oberbegriff,
+                            mAnalyse.Nummer,
+                            mAnalyse.Teil[i].WerListeNr,
+                            i,
+                            THeristoParaKetegorie.AnalysePara);
+        end;
+      end;
+      AnalyseVz.NextInt(nr,sn,mFound);
+      mInfo.Up;
+    end;
+  finally
+    mInfo.Close;
+  end;
+  Application.ProcessMessages;
+end;
+
+
+procedure TParameterData.LadeFixParameter;
+var
+  nr,sn, sn1 : integer;
+  i : integer;
+  FPSatz : ParaFixType;
+  fs: TFileStream;
+  mListenName : string;
+  mInfo : TInfoTextanzeige;
+begin
+  mInfo := TInfoTextanzeige.Create(nil);
+  try
+    mInfo.SetMax(99,'');
+    mInfo.SetText('Lade Fix-Parameter');
+    for sn:=1 to 99 do
+    begin
+      if FileExists(NormDirVz+'DEFFP'+Stri(sn)+'.DES') then
+      begin
+        OpenParaFix(sn,fs);
+        try
+          LoadParaFix(0,FPSatz,fs);
+          mListenName := FPSatz.TextD;
+          for sn1 :=1 to (fs.Size div Sizeof(FPSatz))-1 do
+          begin
+            LoadParaFix(sn1,FPSatz,fs);
+            if(FPSatz.Nummer > 0)and(FPSatz.deaktiviert = 0) then
+            begin
+              NeuerListensatz(FPSatz.TextD, FPSatz.TextE, mListenName, 0, sn, sn1, THeristoParaKetegorie.FixPara);
+            end;
+          end;
+        finally
+          fs.Free;
+        end;
+      end;
+      mInfo.Up;
+    end;
+  finally
+    mInfo.Close;
+  end;
+  Application.ProcessMessages;
+end;
+
+procedure TParameterData.LadeParameter;
+var
+  I: Integer;
+  mParaDtl : TParaDtl;
+  mParaDtlListe : TStringList;
+  j: Integer;
+  mInfo : TInfoTextanzeige;
+begin
+  ClearArbeitsliste;
+  cdsParaMst.EmptyDataSet;
+  cdsParaMst.DisableControls;
+  cdsParaDtl.EmptyDataSet;
+  cdsParaDtl.DisableControls;
+  LadeAnalysenParameter;
+//  LadeFixParameter;
+//  LadeVariableParameter;
+  mInfo := TInfoTextanzeige.Create(nil);
+  try
+    mInfo.SetMax(fArbeitsListe.Count, '');
+    mInfo.SetText('Liste wird zusammengestellt!');
+    for I := 0 to fArbeitsListe.Count-1 do
+    begin
+      mParaDtlListe := TStringlist(fArbeitsListe.Objects[i]);
+      for j := 0 to mParaDtlListe.Count-1 do
+      begin
+        mParaDtl := TParaDtl(mParaDtlListe.Objects[j]);
+        cdsParaDtl.Insert;
+        cdsParaDtl['ParaName'] := mParaDtlListe[j];
+        cdsParaDtl['AnalyseNr'] := mParaDtl.fAnalyseNr;
+        cdsParaDtl['AnalyseName'] := mParaDtl.fAnalyseName;
+        cdsParaDtl['ListenNr'] := mParaDtl.fListenNr;
+        cdsParaDtl['ListenSatzNr'] := mParaDtl.fListenSatzNr;
+        cdsParaDtl['Kategorie'] := mParaDtl.fKategorie;
+        cdsParaDtl.Post;
+        mInfo.Up;
+      end;
+    end;
+  finally
+    mInfo.Close;
+  end;
+  cdsParaMst.First;
+  cdsParaMst.EnableControls;
+  cdsParaDtl.EnableControls;
+end;
+
+procedure TParameterData.LadeVariableParameter;
+var
+  nr,sn, sn1 : integer;
+  i : integer;
+  VPSatz : ParaVarType;
+  fs: TFileStream;
+  mListenName : string;
+  mInfo : TInfoTextanzeige;
+begin
+  mInfo := TInfoTextanzeige.Create(nil);
+  try
+    mInfo.SetMax(99,'');
+    mInfo.SetText('Lade Variable-Parameter');
+    for sn:=1 to 99 do
+    begin
+      if FileExists(NormDirVz+'DEFVP'+Stri(sn)+'.DES')then
+      begin
+        OpenParaVar(sn,fs);
+        try
+          LoadParaVar(0,VPSatz,fs);
+          mListenName := VPSatz.TextD;
+          for sn1 :=1 to (fs.Size div Sizeof(VPSatz))-1 do
+          begin
+            LoadParaVar(sn1,VPSatz,fs);
+            if(VPSatz.Nummer > 0)and(VPSatz.deaktiviert = 0) then
+            begin
+              NeuerListensatz(VPSatz.TextD, VPSatz.TextE, mListenName, 0, sn, sn1, THeristoParaKetegorie.VariPara);
+            end;
+          end;
+        finally
+          fs.Free;
+        end;
+      end;
+      mInfo.Up;
+    end;
+  finally
+    mInfo.Close;
+  end;
+  Application.ProcessMessages;
+end;
+
+
+procedure TParameterData.NeuerListensatz(const aParaName, aParaNameEN, aAnalyseName: string;
+  aAnalyseNr, aListenNr, aListenSatzNr: Integer; aKategorie : THeristoParaKetegorie);
+var
+  i : integer;
+  mParaDB,
+  mParaDtlListe : TStringlist;
+  mParaDtl : TParaDtl;
+  s1,s2 : string;
+begin
+  mParaDB := TStringList.Create;
+  try
+    s1 := Trim(aParaName);
+    if(s1 = '' )then
+      exit;
+
+    s2 := Uppercase(s1);
+    i := fArbeitsListe.IndexOf(s2);
+    if i < 0 then
+    begin
+      // mParaDtlListe erzeugen.
+      // Speicher-Freigabe erfolgt bei Freigabe von mParaDtlListe.
+      mParaDtlListe := TStringlist.Create;
+      // mParaDtlListe an fArbeitsListe anhängen.
+      fArbeitsListe.AddObject(s2, mParaDtlListe);
+      cdsParaMst.Insert;
+      mParaDB.Values['ParaName'] := s1;
+      if fHeristoData.DoLadeParameter(mParaDB,nil,nil) then
+        cdsParaMst['HeristoNr'] := fHeristoData.qrPara.FieldByName('HeristoNr').AsInteger;
+      cdsParaMst['ParaName'] := s1;
+      cdsParaMst['ParaNameEN'] := Trim(aParaNameEN);
+      cdsParaMst.Post;
+    end
+    else
+      // mParaDtlListe aus fArbeitsListe holen
+      mParaDtlListe := TStringlist(fArbeitsListe.Objects[i]);
+
+    mParaDtl := TParaDtl.Create;
+    mParaDtl.fAnalyseName := aAnalyseName;
+    mParaDtl.fAnalyseNr := aAnalyseNr;
+    mParaDtl.fListenNr := aListenNr;
+    mParaDtl.fListenSatzNr := aListenSatzNr;
+    mParaDtl.fKategorie := GetEnumName(TypeInfo(THeristoParaKetegorie), Ord(aKategorie));
+    // mParaDtl an mParaDtlListe anhängen.
+    mParaDtlListe.AddObject(s1,mParaDtl);
+  finally
+    mParaDB.Free;
+  end;
+end;
+
+
+end.

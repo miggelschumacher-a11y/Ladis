@@ -1,0 +1,70 @@
+object DatumForm: TDatumForm
+  Left = 0
+  Top = 0
+  BorderIcons = []
+  BorderStyle = bsSingle
+  Caption = 'Datum'
+  ClientHeight = 228
+  ClientWidth = 242
+  Color = clBtnFace
+  Font.Charset = DEFAULT_CHARSET
+  Font.Color = clWindowText
+  Font.Height = -11
+  Font.Name = 'Tahoma'
+  Font.Style = []
+  OldCreateOrder = False
+  PixelsPerInch = 96
+  TextHeight = 13
+  object JvPanel1: TJvPanel
+    Left = 0
+    Top = 0
+    Width = 242
+    Height = 228
+    Align = alClient
+    BevelOuter = bvNone
+    TabOrder = 0
+    object JvPanel2: TJvPanel
+      Left = 0
+      Top = 176
+      Width = 242
+      Height = 52
+      Align = alBottom
+      BevelOuter = bvNone
+      TabOrder = 0
+      object BitBtn1: TBitBtn
+        Left = 24
+        Top = 14
+        Width = 83
+        Height = 25
+        Kind = bkOK
+        NumGlyphs = 2
+        TabOrder = 0
+      end
+      object BitBtn2: TBitBtn
+        Left = 135
+        Top = 14
+        Width = 83
+        Height = 25
+        Kind = bkCancel
+        NumGlyphs = 2
+        TabOrder = 1
+      end
+    end
+    object JvMonthCalendar21: TJvMonthCalendar2
+      Left = 0
+      Top = 0
+      Width = 242
+      Height = 176
+      Align = alClient
+      TabStop = True
+      TabOrder = 1
+      Colors.BackColor = clActiveBorder
+      Colors.TitleTextColor = clSilver
+      Colors.MonthBackColor = clSilver
+      DateFirst = 44231.000000000000000000
+      Today = 44231.695217418980000000
+      OnSelect = JvMonthCalendar21Select
+      ExplicitTop = -6
+    end
+  end
+end

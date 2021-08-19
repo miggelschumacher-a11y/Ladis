@@ -1,0 +1,351 @@
+unit uProbenAnalyse;
+
+interface
+
+uses
+  SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs,
+  System.Generics.Collections, System.Generics.Defaults, uBasisList;
+
+type
+  IProbenAnalyse = interface(IInterface)
+    function GetPbMitVersion: string;
+    function GetAnalyse: string; stdcall;
+    function GetAnalyseName: string; stdcall;
+    function GetKundeName: string; stdcall;
+    function GetKundeNr: Integer; stdcall;
+    function GetPB: LongWord; stdcall;
+    function GetPbVersion: string; stdcall;
+    function GetPI: LongWord; stdcall;
+    procedure SetAnalyse(const Value: string); stdcall;
+    procedure SetAnalyseName(Value: string); stdcall;
+    procedure SetKundeName(Value: string); stdcall;
+    function Copy: IProbenAnalyse;
+    procedure SetKundeNr(Value: Integer); stdcall;
+    procedure SetPB(Value: LongWord); stdcall;
+    procedure SetPbVersion(Value: string); stdcall;
+    procedure SetPI(Value: LongWord); stdcall;
+    function GetDataRowID: Integer; stdcall;
+    procedure SetDataRowID(Value: Integer); stdcall;
+    function GetULfd: Integer; stdcall;
+    procedure SetULfd(Value: Integer); stdcall;
+    function GetFehlerInfo: string; stdcall;
+    procedure SetFehlerInfo(const Value: string); stdcall;
+    property Analyse: string read GetAnalyse write SetAnalyse;
+    property PB: LongWord read GetPB write SetPB;
+    property PI: LongWord read GetPI write SetPI;
+    property AnalyseName: string read GetAnalyseName write SetAnalyseName;
+    //1 Die ID eines Clientdatasets
+    property DataRowID: Integer read GetDataRowID write SetDataRowID;
+    property KundeName: string read GetKundeName write SetKundeName;
+    property KundeNr: Integer read GetKundeNr write SetKundeNr;
+    property PbMitVersion: string read GetPbMitVersion;
+    property PbVersion: string read GetPbVersion write SetPbVersion;
+    property ULfd: Integer read GetULfd write SetULfd;
+    property FehlerInfo: string read GetFehlerInfo write SetFehlerInfo;
+  end;
+
+  TProbenAnalyse = class(TInterfacedObject, IProbenAnalyse)
+    procedure SetPbVersion(Value: string); stdcall;
+  private
+    fAnalyse: string;
+    fPB: LongWord;
+    fPI: LongWord;
+    fAnalyseName: string;
+    fDataRowID: Integer;
+    fKundeName: string;
+    fKundeNr: Integer;
+    fPbVersion: string;
+    fULfd: Integer;
+    fFehlerInfo: string;
+    function GetPbMitVersion: string;
+    function GetAnalyse: string; stdcall;
+    function GetAnalyseName: string; stdcall;
+    function GetKundeName: string; stdcall;
+    function GetKundeNr: Integer; stdcall;
+    function GetPB: LongWord; stdcall;
+    function GetPbVersion: string; stdcall;
+    function GetPI: LongWord; stdcall;
+    procedure SetAnalyse(const Value: string); stdcall;
+    procedure SetAnalyseName(Value: string); stdcall;
+    procedure SetKundeName(Value: string); stdcall;
+    procedure SetKundeNr(Value: Integer); stdcall;
+    procedure SetPB(Value: LongWord); stdcall;
+    procedure SetPI(Value: LongWord); stdcall;
+    function GetDataRowID: Integer; stdcall;
+    procedure SetDataRowID(Value: Integer); stdcall;
+  public
+    constructor Create(const aPB: LongWord; const aPbVersion: string; aPI: Integer; const aAnalyse, aAnalyseName: string; aKundeNr: Integer; const aKundeName: string; ADataRowID, aULfd: Integer);
+    function Copy: IProbenAnalyse;
+    class function StaticGetPB(const aPB: string): LongWord; static;
+    class function StaticGetVersion(const aPB: string): string; static;
+    function GetULfd: Integer; stdcall;
+    procedure SetULfd(Value: Integer); stdcall;
+    function GetFehlerInfo: string; stdcall;
+    procedure SetFehlerInfo(const Value: string); stdcall;
+    //1 Die ID eines Clientdatasets
+    property DataRowID: Integer read GetDataRowID write SetDataRowID;
+    property Analyse: string read GetAnalyse write SetAnalyse;
+    property PB: LongWord read GetPB write SetPB;
+    property PI: LongWord read GetPI write SetPI;
+    property AnalyseName: string read GetAnalyseName write SetAnalyseName;
+    property KundeName: string read GetKundeName write SetKundeName;
+    property KundeNr: Integer read GetKundeNr write SetKundeNr;
+    property PbMitVersion: string read GetPbMitVersion;
+    property PbVersion: string read GetPbVersion write SetPbVersion;
+    property ULfd: Integer read GetULfd write SetULfd;
+    property FehlerInfo: string read GetFehlerInfo write SetFehlerInfo;
+  end;
+
+  TProbenAnalysenListe = class(TBasisList<IProbenAnalyse>)
+  public
+    type
+      TSortPB = class(TComparer<IProbenAnalyse>)
+        function Compare(const aProbenAnalyse1, aProbenAnalyse2: IProbenAnalyse): Integer; override;
+      end;
+
+      TSortKundeNr = class(TComparer<IProbenAnalyse>)
+        function Compare(const aProbenAnalyse1, aProbenAnalyse2: IProbenAnalyse): Integer; override;
+      end;
+
+      TSortPI = class(TComparer<IProbenAnalyse>)
+        function Compare(const aProbenAnalyse1, aProbenAnalyse2: IProbenAnalyse): Integer; override;
+      end;
+
+      TSortPiAnalyse = class(TComparer<IProbenAnalyse>)
+        function Compare(const aProbenAnalyse1, aProbenAnalyse2: IProbenAnalyse): Integer; override;
+      end;
+
+    function FindAnalyseInPI(aPI: LongWord; aAnalyse: Integer; aFindList: TProbenAnalysenListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
+    function FindPB(const aPB: string; aFindList: TProbenAnalysenListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
+    function FindKundeNr(aKundeNr: LongWord; aFindList: TProbenAnalysenListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
+    function FindPI(aPI: LongWord; aFindList: TProbenAnalysenListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
+    procedure SortPB;
+  end;
+
+
+implementation
+
+uses
+  JclStrings, uAnalyse, Typen;
+
+{
+************************************************************************************************************************************************************************************************************************************************** TProbenAnalyse **************************************************************************************************************************************************************************************************************************************************
+}
+constructor TProbenAnalyse.Create(const aPB: LongWord; const aPbVersion: string; aPI: Integer; const aAnalyse, aAnalyseName: string; aKundeNr: Integer; const aKundeName: string; ADataRowID, aULfd: Integer);
+begin
+  inherited Create;
+  fPB := aPB;
+  fPI := aPI;
+  fAnalyse := aAnalyse;
+  fAnalyseName := aAnalyseName;
+  fKundeNr := aKundeNr;
+  fKundeName := aKundeName;
+  fPbVersion := aPbVersion;
+  fDataRowID := ADataRowID;
+  fULfd := aULfd;
+end;
+
+function TProbenAnalyse.Copy: IProbenAnalyse;
+begin
+  result := TProbenAnalyse.Create(PB, PbVersion, PI, Analyse, AnalyseName, KundeNr, KundeName, DataRowID, ULfd);
+end;
+
+function TProbenAnalyse.GetAnalyse: string;
+begin
+  result := fAnalyse;
+end;
+
+function TProbenAnalyse.GetAnalyseName: string;
+begin
+  result := fAnalyseName;
+end;
+
+function TProbenAnalyse.GetDataRowID: Integer;
+begin
+  result := fDataRowID;
+end;
+
+function TProbenAnalyse.GetFehlerInfo: string;
+begin
+  result := fFehlerInfo;
+end;
+
+function TProbenAnalyse.GetKundeName: string;
+begin
+  result := fKundeName;
+end;
+
+function TProbenAnalyse.GetKundeNr: Integer;
+begin
+  result := fKundeNr;
+end;
+
+function TProbenAnalyse.GetPB: LongWord;
+begin
+  result := fPB;
+end;
+
+function TProbenAnalyse.GetPbMitVersion: string;
+begin
+  result := IntToStr(PB) + Trim(PbVersion);
+end;
+
+function TProbenAnalyse.GetPbVersion: string;
+begin
+   result := fPbVersion;
+end;
+
+function TProbenAnalyse.GetPI: LongWord;
+begin
+  result := fPI;
+end;
+
+function TProbenAnalyse.GetULfd: Integer;
+begin
+  result := fUlfd;
+end;
+
+procedure TProbenAnalyse.SetAnalyse(const Value: string);
+begin
+  fAnalyse := Value;
+end;
+
+procedure TProbenAnalyse.SetAnalyseName(Value: string);
+begin
+  fAnalyseName := Value;
+end;
+
+procedure TProbenAnalyse.SetDataRowID(Value: Integer);
+begin
+  fDataRowID := Value;
+end;
+
+procedure TProbenAnalyse.SetFehlerInfo(const Value: string);
+begin
+  fFehlerInfo := Value;
+end;
+
+procedure TProbenAnalyse.SetKundeName(Value: string);
+begin
+  fKundeName := Value;
+end;
+
+procedure TProbenAnalyse.SetKundeNr(Value: Integer);
+begin
+  fKundeNr := Value;
+end;
+
+procedure TProbenAnalyse.SetPB(Value: LongWord);
+begin
+  fPB := Value;
+end;
+
+procedure TProbenAnalyse.SetPbVersion(Value: string);
+begin
+  fPbVersion := Value;
+end;
+
+procedure TProbenAnalyse.SetPI(Value: LongWord);
+begin
+  fPI := Value;
+end;
+
+procedure TProbenAnalyse.SetULfd(Value: Integer);
+begin
+  // TODO -cMM : Interface wizard: Implement interface method
+end;
+
+class function TProbenAnalyse.StaticGetPB(const aPB: string): LongWord;
+var
+  mPB : int64;
+  s, mPbVersion : string;
+begin
+  s := StrLeft(aPB,10);
+  TryStrToInt64(s,mPB);
+  result := mPB;
+end;
+
+class function TProbenAnalyse.StaticGetVersion(const aPB: string): string;
+begin
+  result := StrAfter(StrLeft(aPB,10),aPB);
+end;
+
+{
+*********************************************************************************************************************************************************************************************************************************************** TProbenAnalysenListe ***********************************************************************************************************************************************************************************************************************************************
+}
+function TProbenAnalysenListe.FindAnalyseInPI(aPI: LongWord; aAnalyse: Integer; aFindList: TProbenAnalysenListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
+begin
+  result := Find(TProbenAnalyse.Create(0,'',aPI,IntToStr(aAnalyse),'', 0, '', 0, 0), aFindList, TSortPiAnalyse.Create, false, aStartIndex);
+end;
+
+function TProbenAnalysenListe.FindKundeNr(aKundeNr: LongWord; aFindList: TProbenAnalysenListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
+begin
+  result := Find(TProbenAnalyse.Create(0,'',0,'','',aKundeNr,'', 0, 0), aFindList, TSortKundeNr.Create, aSorted, aStartIndex);
+end;
+
+function TProbenAnalysenListe.FindPB(const aPB: string; aFindList: TProbenAnalysenListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
+begin
+  result := Find(TProbenAnalyse.Create(TProbenAnalyse.StaticGetPB(aPB),
+                                       TProbenAnalyse.StaticGetVersion(aPB),
+                                       0,'','',0,'',0,0),
+                                       aFindList, TSortPB.Create, false, aStartIndex);
+end;
+
+function TProbenAnalysenListe.FindPI(aPI: LongWord; aFindList: TProbenAnalysenListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
+begin
+  result := Find(TProbenAnalyse.Create(0,'',aPI,'','',0,'',0, 0), aFindList, TSortPI.Create, aSorted, aStartIndex);
+end;
+
+procedure TProbenAnalysenListe.SortPB;
+begin
+  Sort((TComparer<IProbenAnalyse>(TProbenAnalysenListe.TSortPB.Create)));
+end;
+
+{
+**************************************************************************************************************************************************************************************************************************************** TProbenAnalysenListe.TSortKundeNr *****************************************************************************************************************************************************************************************************************************************
+}
+function TProbenAnalysenListe.TSortKundeNr.Compare(const aProbenAnalyse1, aProbenAnalyse2: IProbenAnalyse): Integer;
+begin
+  result := aProbenAnalyse1.KundeNr - aProbenAnalyse2.KundeNr;
+end;
+
+{
+******************************************************************************************************************************************************************************************************************************************* TProbenAnalysenListe.TSortPB *******************************************************************************************************************************************************************************************************************************************
+}
+function TProbenAnalysenListe.TSortPB.Compare(const aProbenAnalyse1, aProbenAnalyse2: IProbenAnalyse): Integer;
+begin
+  result := aProbenAnalyse1.PB - aProbenAnalyse2.PB;
+//  result := CompareStr(aProbenAnalyse1.PbMitVersion,aProbenAnalyse2.PbMitVersion);
+end;
+
+{
+******************************************************************************************************************************************************************************************************************************************* TProbenAnalysenListe.TSortPI *******************************************************************************************************************************************************************************************************************************************
+}
+function TProbenAnalysenListe.TSortPI.Compare(const aProbenAnalyse1, aProbenAnalyse2: IProbenAnalyse): Integer;
+begin
+  result := aProbenAnalyse1.PI - aProbenAnalyse2.PI;
+end;
+
+{
+*************************************************************************************************************************************************************************************************************************************** TProbenAnalysenListe.TSortPiAnalyse ****************************************************************************************************************************************************************************************************************************************
+}
+function TProbenAnalysenListe.TSortPiAnalyse.Compare(const aProbenAnalyse1, aProbenAnalyse2: IProbenAnalyse): Integer;
+var
+  mAnalyse1, mAnalyse2: Integer;
+begin
+  result := aProbenAnalyse1.PI - aProbenAnalyse2.PI;
+  if(result = 0)
+  then begin
+    result := CompareStr(aProbenAnalyse1.Analyse,aProbenAnalyse2.Analyse);
+    if(result <> 0)
+    then begin
+      TryStrToInt(aProbenAnalyse1.Analyse,mAnalyse1);
+      TryStrToInt(aProbenAnalyse1.Analyse,mAnalyse2);
+      result := TAnalyse.StaticNurAnalyseNr(mAnalyse1) - TAnalyse.StaticNurAnalyseNr(mAnalyse2);
+    end;
+  end;
+end;
+
+
+
+end.

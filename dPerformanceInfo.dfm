@@ -1,0 +1,77 @@
+object PerformanceInfoData: TPerformanceInfoData
+  OldCreateOrder = False
+  OnDestroy = DataModuleDestroy
+  Height = 347
+  Width = 458
+  object DB: TADOConnection
+    LoginPrompt = False
+    Left = 96
+    Top = 24
+  end
+  object qrArbeit: TADOQuery
+    Connection = DB
+    Parameters = <>
+    Left = 96
+    Top = 80
+  end
+  object qrPI: TADOQuery
+    Connection = DB
+    Parameters = <
+      item
+        Name = 'PI'
+        DataType = ftInteger
+        Size = -1
+        Value = Null
+      end
+      item
+        Name = 'Geloescht'
+        Size = -1
+        Value = Null
+      end>
+    Prepared = True
+    SQL.Strings = (
+      'select * from PerformanceInfo_V'
+      'where PI = :PI'
+      'and Geloescht = :Geloescht')
+    Left = 224
+    Top = 24
+  end
+  object qrInfoSatz: TADOQuery
+    Connection = DB
+    Parameters = <
+      item
+        Name = 'PI'
+        Size = -1
+        Value = Null
+      end
+      item
+        Name = 'AnalyseNr'
+        Size = -1
+        Value = Null
+      end
+      item
+        Name = 'ULfdNr'
+        Size = -1
+        Value = Null
+      end>
+    Prepared = True
+    SQL.Strings = (
+      'select'
+      '  ID'
+      ' ,Datum'
+      ' ,PI'
+      ' ,AnalyseNr'
+      ' ,ULfdnr'
+      ' ,Status'
+      ' ,AbschlussDatum'
+      ' ,AbschlussZeitpunkt'
+      ' ,ErstellZeitpunktPB'
+      ' ,DruckZeitpunktPBS'
+      ' FROM PerformanceInfo_V'
+      ' where PI = :PI'
+      ' and AnalyseNr = :AnalyseNr'
+      ' and ULfdNr = :ULfdNr')
+    Left = 224
+    Top = 80
+  end
+end

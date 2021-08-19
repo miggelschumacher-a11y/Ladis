@@ -1,0 +1,34 @@
+unit uRechnung;
+
+interface
+
+uses
+  SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs,
+  uAuftragKopf, uBasisList;
+
+type
+  TRechnungKopf = class(TAuftragKopf)
+  public
+    function GetBelegTyp: Char; override; stdcall;
+  end;
+
+  TRechnungList = class(TBasisList<TRechnungKopf>)
+  end;
+
+
+implementation
+
+{
+************************************************************************************************************************************************************************************************************************************************** TRechnungKopf ***************************************************************************************************************************************************************************************************************************************************
+}
+
+uses uLafaktu;
+
+function TRechnungKopf.GetBelegTyp: Char;
+begin
+  result := TLafaktu.cRechnung;
+end;
+
+
+
+end.
