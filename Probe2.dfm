@@ -26,8 +26,9 @@
   object NameLabel0: TLabel
     Left = 8
     Top = 2
-    Width = 37
+    Width = 398
     Height = 13
+    AutoSize = False
     Caption = 'Kunde :'
     PopupMenu = KundePopup
     ShowAccelChar = False
@@ -35,7 +36,7 @@
     OnDblClick = NameLabel0DblClick
   end
   object DatumLabel: TLabel
-    Left = 773
+    Left = 906
     Top = 4
     Width = 40
     Height = 13
@@ -71,7 +72,7 @@
     Caption = 'Probenbezeichnung 2:'
   end
   object AbschlussLabel: TLabel
-    Left = 709
+    Left = 842
     Top = 17
     Width = 121
     Height = 13
@@ -85,9 +86,10 @@
   end
   object NameLabel1: TLabel
     Left = 8
-    Top = 17
-    Width = 37
+    Top = 18
+    Width = 398
     Height = 13
+    AutoSize = False
     Caption = 'Kunde :'
     PopupMenu = KundePopup
     ShowAccelChar = False
@@ -96,7 +98,7 @@
   end
   object NameLabel2: TLabel
     Left = 8
-    Top = 32
+    Top = 34
     Width = 37
     Height = 13
     Caption = 'Kunde :'
@@ -174,7 +176,7 @@
     ParentFont = False
   end
   object lblKeinPBDruck: TLabel
-    Left = 486
+    Left = 619
     Top = 4
     Width = 209
     Height = 13
@@ -688,10 +690,6 @@
     object TabNachuntersuchung: TTabSheet
       Caption = 'Nachuntersuchung'
       ImageIndex = 3
-      ExplicitLeft = 0
-      ExplicitTop = 0
-      ExplicitWidth = 0
-      ExplicitHeight = 0
       object Label4: TLabel
         Left = 11
         Top = 10
@@ -729,10 +727,6 @@
     object TabWennDann: TTabSheet
       Caption = 'Wenn-Dann'
       ImageIndex = 6
-      ExplicitLeft = 0
-      ExplicitTop = 0
-      ExplicitWidth = 0
-      ExplicitHeight = 0
       object Label21: TLabel
         Left = 11
         Top = 2
@@ -768,10 +762,6 @@
     object TabBemerkung: TTabSheet
       Caption = 'Bemerkung'
       ImageIndex = 2
-      ExplicitLeft = 0
-      ExplicitTop = 0
-      ExplicitWidth = 0
-      ExplicitHeight = 0
       object Label14: TLabel
         Left = 8
         Top = 8
@@ -828,10 +818,6 @@
     object TabErgebnis: TTabSheet
       Caption = 'Ergebnisse'
       ImageIndex = 4
-      ExplicitLeft = 0
-      ExplicitTop = 0
-      ExplicitWidth = 0
-      ExplicitHeight = 0
       object ErgLabel: TLabel
         Left = 661
         Top = 255
@@ -953,21 +939,13 @@
         TabOrder = 10
         OnClick = SBBeurteilungButtonClick
       end
-      object cbXml: TCheckBox
-        Left = 124
-        Top = 340
-        Width = 93
-        Height = 17
-        Caption = 'XML herstellen'
-        TabOrder = 11
-      end
       object GroupBox1: TGroupBox
         Left = 97
         Top = 260
         Width = 218
         Height = 43
         Caption = 'Pr'#252'fberichtssprache'
-        TabOrder = 12
+        TabOrder = 11
         OnExit = GroupBox1Exit
         object chbSprachePB: TCheckListBox
           Left = 9
@@ -1007,7 +985,7 @@
         RowCount = 25
         Options = [goFixedVertLine, goFixedHorzLine, goVertLine, goHorzLine, goRangeSelect, goDrawFocusSelected, goRowSelect, goThumbTracking]
         PopupMenu = ErgebnisPopup
-        TabOrder = 13
+        TabOrder = 12
         OnClick = ErgebnisGridClick
         OnContextPopup = ErgebnisGridContextPopup
         OnDblClick = ErgebnisEingabeButtonClick
@@ -1056,16 +1034,16 @@
     OnKeyDown = MerkeKeyDown
   end
   object cbOnHold: TCheckBox
-    Left = 371
-    Top = 16
+    Left = 617
+    Top = 29
     Width = 164
     Height = 17
     Caption = 'Probe wartet auf Informationen'
     TabOrder = 19
   end
   object cbNachmuster: TCheckBox
-    Left = 371
-    Top = 39
+    Left = 617
+    Top = 52
     Width = 134
     Height = 17
     Caption = 'Nachmuster angefordert'
@@ -1189,6 +1167,30 @@
     TabOrder = 4
     OnChange = Charge1Change
     OnEnter = Charge1Enter
+  end
+  object chbAutoXML1: TCheckBox
+    Left = 412
+    Top = 2
+    Width = 74
+    Height = 17
+    Caption = 'XML '
+    TabOrder = 28
+  end
+  object chbAutoXML2: TCheckBox
+    Left = 412
+    Top = 18
+    Width = 74
+    Height = 17
+    Caption = 'XML'
+    TabOrder = 29
+  end
+  object chbAutoXML3: TCheckBox
+    Left = 412
+    Top = 34
+    Width = 74
+    Height = 17
+    Caption = 'XML'
+    TabOrder = 30
   end
   object ErgebnisPopup: TPopupMenu
     OnPopup = ErgebnisPopupPopup

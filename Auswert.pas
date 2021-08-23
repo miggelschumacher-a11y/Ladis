@@ -4432,7 +4432,7 @@ begin
           end;
         end; // if -> Nevis
 
-        if xmlPrint then //KAF 22.06.2015
+        if xmlPrint then
         begin
           //KAF 18.06.2015 Path to xml-file.
           xmlPath:=NormDirVz;
@@ -4526,7 +4526,8 @@ begin
           Xml.Active:=True;
           Xml.Options:= Xml.Options + [doNodeAutoIndent];//!
 
-          if mPBproPI_XML then
+          if xmlPrint
+          and mPBproPI_XML then
           begin
             // Sollen die XML-Daten per FTP versendet werden?
             if mPB_perFTP  then
@@ -4914,17 +4915,16 @@ begin
             then
               begin
   //MD 19.03.2013 Beginn
-                if (KuNr > 0) and (Data.KundenNummer0 <> KuNr)then
-                  DruckePruefBerichtSub(FormularArt,KuNr,MaxSeitenzahl,Data,PSatz,AnSatz,Drucker,0,True,aSprachen,aAktuelleSeite)
-                else
-                  DruckePruefBerichtSub(FormularArt,Data.KundenNummer0,MaxSeitenzahl,Data,PSatz,AnSatz,Drucker,0,True,aSprachen,aAktuelleSeite);    //MD 17.10.2012
+                if (KuNr > 0) and (Data.KundenNummer0 <> KuNr)
+                then DruckePruefBerichtSub(FormularArt,KuNr,MaxSeitenzahl,Data,PSatz,AnSatz,Drucker,0,True,aSprachen,aAktuelleSeite)
+                else DruckePruefBerichtSub(FormularArt,Data.KundenNummer0,MaxSeitenzahl,Data,PSatz,AnSatz,Drucker,0,True,aSprachen,aAktuelleSeite);    //MD 17.10.2012
   //MD 19.03.2013 Ende
 
+                if (Data.KundenNummer1 > 0)and(Data.KundenNummer1 = Data.PruefAuftrag[PSatz.ULfd].FuerKunde)
+                then DruckePruefBerichtSub(FormularArt,Data.KundenNummer1,MaxSeitenzahl,Data,PSatz,AnSatz,Drucker,1, True,aSprachen,aAktuelleSeite);   //MD 17.10.2012
 
-                if (Data.KundenNummer1 > 0)and(Data.KundenNummer1 = Data.PruefAuftrag[PSatz.ULfd].FuerKunde)then
-                  DruckePruefBerichtSub(FormularArt,Data.KundenNummer1,MaxSeitenzahl,Data,PSatz,AnSatz,Drucker,1, True,aSprachen,aAktuelleSeite);   //MD 17.10.2012
-                if (Data.KundenNummer2 > 0)and(Data.KundenNummer2 = Data.PruefAuftrag[PSatz.ULfd].FuerKunde)then
-                  DruckePruefBerichtSub(FormularArt,Data.KundenNummer2,MaxSeitenzahl,Data,PSatz,AnSatz,Drucker,2, True,aSprachen, aAktuelleSeite);   //MD 17.10.2012
+                if (Data.KundenNummer2 > 0)and(Data.KundenNummer2 = Data.PruefAuftrag[PSatz.ULfd].FuerKunde)
+                then DruckePruefBerichtSub(FormularArt,Data.KundenNummer2,MaxSeitenzahl,Data,PSatz,AnSatz,Drucker,2, True,aSprachen, aAktuelleSeite);   //MD 17.10.2012
               end;
         exit;
       end;
@@ -4936,14 +4936,9 @@ begin
     hDrucker.KundeNr := Drucker.KundeNr;
   end;
   hDrucker.Reset(1);
-  if (ForcedKunde = 0) then
-  begin
-    DruckePruefBerichtSub2(FormularArt,KuNr,0,Data,PSatz,AnSatz,hDrucker,0,True,xmlPrint,aSprachen,aAktuelleSeite); //nur als Test      //MD 17.10.2012
-  end
-  else
-  begin
-    DruckePruefBerichtSub3(FormularArt,KuNr,0,Data,PSatz,AnSatz,hDrucker,0,True,xmlPrint, ForcedKunde, aSprachen,aAktuelleSeite); //XF 20.03.2017
-  end;
+  if (ForcedKunde = 0)
+  then DruckePruefBerichtSub2(FormularArt,KuNr,0,Data,PSatz,AnSatz,hDrucker,0,True,xmlPrint,aSprachen,aAktuelleSeite) //nur als Test      //MD 17.10.2012
+  else DruckePruefBerichtSub3(FormularArt,KuNr,0,Data,PSatz,AnSatz,hDrucker,0,True,xmlPrint, ForcedKunde, aSprachen,aAktuelleSeite); //XF 20.03.2017
 
   MaxSeitenzahl:=hDrucker.PrintPageNr;  // max.Seitenzahl dieses Berichtes
   hDrucker.NoPrint;
