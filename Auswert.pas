@@ -4526,7 +4526,8 @@ begin
           Xml.Active:=True;
           Xml.Options:= Xml.Options + [doNodeAutoIndent];//!
 
-          if mPBproPI_XML then
+          if xmlPrint
+          and mPBproPI_XML then
           begin
             // Sollen die XML-Daten per FTP versendet werden?
             if mPB_perFTP  then
