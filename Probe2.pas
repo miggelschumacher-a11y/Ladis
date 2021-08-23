@@ -223,7 +223,6 @@ type
       TxtNrLabelDruck: TEdit;
       btnBemerkung: TButton;
       btnMibiProbenbegl: TButton;
-      cbXml: TCheckBox;
       cbTatManuell: TCheckBox;
       lblTatManuell: TLabel;
       lblKeinPBDruck: TLabel;
@@ -253,6 +252,9 @@ type
       GroupBox2: TGroupBox;
       Charge3: TEdit;
       btnEtikettLokal: TButton;
+    chbAutoXML1: TCheckBox;
+    chbAutoXML2: TCheckBox;
+    chbAutoXML3: TCheckBox;
     procedure ErgebnisAnzeigeZeile(i:integer);
     procedure UnterauftragTerminBelegen(j:integer; AnSatz:AnalyseType);
     procedure Load;
@@ -418,6 +420,7 @@ type
       fprpStapelAbschlussPB: TStapelAbschlussPB;
       fprpAuftragOhnePi: TfAuftragOhnePi;
       FUniLabSql: TdUniLabSql;
+    procedure EvalKundenXML;
     procedure CheckWirkstoff(aPruefsatz: PruefType; aDrucker: TDru; aKundeNr, aAnalyseNr: Integer; aWirkstoffeEinbindeninPB : Boolean);
     function CheckProbenbezeichnung(aZeile : TEdit; aHg : TColor): Boolean;
     function getStandardTerminTage(aVorgabeTage : Integer): Integer;
@@ -449,6 +452,7 @@ type
     procedure PruefeProbenbezeichnungen;
     function PollenanalysePruefen(aPI, aVon, aBis: integer; aMitMeldungOk : Boolean; aMitMeldungKeinePOA : Boolean): Boolean;
     procedure PruefApisolParameter(aProbe : ProbenType);
+    function BestimmeAutoXML(aKusatz: KundenType):Boolean;
   public
       MerkVereinbarungHwnd: Hwnd;
       ParentHandle: Hwnd;
@@ -7199,6 +7203,17 @@ begin
   end;
 end;
 
+function TProbeEin.BestimmeAutoXML(aKusatz: KundenType):Boolean;
+begin
+  result :=
+     // 1. Kunde
+     ((aKusatz.Nummer = Data.KundenNummer0) and (chbAutoXML1.Checked))
+     // 2. Kunde
+     or ((aKusatz.Nummer = Data.KundenNummer1) and (chbAutoXML2.Checked))
+     // 3. Kunde
+     or ((aKusatz.Nummer = Data.KundenNummer2) and (chbAutoXML3.Checked));
+end;
+
 procedure TProbeEin.PbDruckButtonClick(Sender: TObject);
 var i,PrNr,k,sn : integer;
     mSprache : TSprache;
@@ -7212,6 +7227,7 @@ var i,PrNr,k,sn : integer;
     Drucker,Drucker4 : TDru;
   j: Integer;
   mWirkstoffeEinbindeninPB: Boolean;
+  mAuoXML: Boolean;
     procedure Dr4;
     var st,sh : string;
     begin
@@ -7247,7 +7263,7 @@ var
   mPOA_ZielTyp : TZielTyp;
   mTmpProbe : ProbenType;
   mKundeNr : Integer;
-  mKuSatz : KundenType;
+  mKundeInZeile : KundenType;
   mExportToExcelNevis : TExportToExcelNevis;
   // MS 15.07.2020
   // Die AI koennen jetzt(zumindest für C13-Analysen) auch manuell bestimmt werden.
@@ -7439,6 +7455,7 @@ begin
                       exit;
                     end;
 
+                    GetKunde(GetKuNrFuerAuftrag(i, Data), mKundeInZeile);
                     case PrNr of
                       2 : begin
                             mPOA_ZielTyp := TZielTyp.ztDrucker;
@@ -7490,16 +7507,15 @@ begin
                           end;
                       4 : //if Drucker4<>nil then  // PI-PDF "PDF erstellen"
                           begin
-                            GetKunde(GetKuNrFuerAuftrag(i, Data), mKuSatz);
                             // MS 11.02.2021
                             // "sp" ist die Schleifenvariable der Sprachen
                             // Die Wirkstoffe nur einmal drucken, also wenn "sp" = 0 ist, oder wenn die Wirkstoffe in die PB eingebunden werden sollen.
-                            mWirkstoffeEinbindeninPB := TKundeEx.StaticWirkstoffeInPB(Main.CurrentConString,mKuSatz.Nummer);
+                            mWirkstoffeEinbindeninPB := TKundeEx.StaticWirkstoffeInPB(Main.CurrentConString,mKundeInZeile.Nummer);
                             if (sp = 0)or mWirkstoffeEinbindeninPB then
-                              CheckWirkStoff(PSatz, Drucker4, mKuSatz.Nummer, Ansatz.Nummer, mWirkstoffeEinbindeninPB);
+                              CheckWirkStoff(PSatz, Drucker4, mKundeInZeile.Nummer, Ansatz.Nummer, mWirkstoffeEinbindeninPB);
 
                             // Benötigt der aktuelle Kunde die Daten im Heristo-Format?
-                            if mKuSatz.Heristo then
+                            if mKundeInZeile.Heristo then
                             begin
                               // Der aktuelle Kunde benötigt die Daten im Heristo-Format.
                               FillChar(mTmpProbe,SizeOf(mTmpProbe),0);
@@ -7513,7 +7529,7 @@ begin
                               begin
                                 // Die Parameter der aktuellen Analyse sind nicht im Heristo-Format hinterlegt.
                                 // Fehler in Liste aufnehmen, die weiter unten ausgegeben wird.
-                                mTmpListe.Insert(0,(Format('PB für Zeile: %d Analyse: %d kann nicht erstellt werden!'+#13#10+'Kunde "%s" benötigt die PB-Daten im Heristo-Format!',[i, Data.PruefAuftrag[i].Art, Strip(mKuSatz.Firma)])));
+                                mTmpListe.Insert(0,(Format('PB für Zeile: %d Analyse: %d kann nicht erstellt werden!'+#13#10+'Kunde "%s" benötigt die PB-Daten im Heristo-Format!',[i, Data.PruefAuftrag[i].Art, Strip(mKundeInZeile.Firma)])));
                                 mHeristoFehlerListe.AddStrings(mTmpListe);
                                 // Sofort mit der nächsten Analyen weitermachen
                                 continue;
@@ -7524,7 +7540,7 @@ begin
                             Drucker4.ArchivierungsDoppel := true;
                             Drucker4.DocuwareTyp := TDocuwareTyp.dwtPruefbericht;
                             Drucker4.PDF_Erstellen := true;
-                            Drucker4.KundeNr := mKuSatz.Nummer;
+                            Drucker4.KundeNr := mKundeInZeile.Nummer;
                             Drucker4.PI := getPI_Nr;
                             Drucker4.PB_Nr := GetPiKey(PSatz.PbDat,PSatz.PbLfd);
                             Drucker4.AnalyseNr := PSatz.Analyseart;
@@ -7534,22 +7550,23 @@ begin
                             then exit;
 
                             // Fuer den PB-Versand
-                            mEvalData.PruefsatzListe.Add(TPruefSatz.Create(PSatz,TAnalyse.Create(Ansatz), TKunde.Create(mKusatz)));
+                            mEvalData.PruefsatzListe.Add(TPruefSatz.Create(PSatz,TAnalyse.Create(Ansatz), TKunde.Create(mKundeInZeile)));
                             // Methode TEvalDB.AddPruefsatz ist statisch.
                             // Sie hängt an die Stringlist im Parameter ein Object, das den Record "PSatz" beinhaltet.
                             TEvalDB.AddPruefsatz(PSatz, mEvalData.PruefListe, TAktion.akKeine, Trim(Strip(Zugriff.Vorname)+' '+Strip(Zugriff.Nachname)));
 
                             //MS 05.04.2018
                             //Die Routinen "DruckePruefBericht" bzw. "DruckePruefBericht2" werden mit einem zusätzlichen Parameter für Sprachen aufgerufen.
-                            if (not cbXml.Checked)
+                            mAuoXML := BestimmeAutoXML(mKundeInZeile);
+                            if (not mAuoXML)
                             then DruckePruefBericht(true,false,0,Data,PSatz,AnSatz,Drucker4,(sender = PbDruckButton),mAktuelleSprache, mSeite) // pdf
-                            else DruckePruefBericht2(true,false,0,Data,PSatz,AnSatz,Drucker4,cbXml.Checked,(sender = PbDruckButton),mAktuelleSprache, mSeite); // pdf + XML
+                            else DruckePruefBericht2(true,false,0,Data,PSatz,AnSatz,Drucker4,mAuoXML,(sender = PbDruckButton),mAktuelleSprache, mSeite); // pdf + XML
 
                             if (AnSatz.AdditionalInfo=1)
                             then AiArr[i]:=1;  // gleich noch AI erstellen
 
                             // MS 04.06.2021 Feld zum Weglassen der AI im Kunden-Stamm eingebaut
-                            if(not TKundeEx.StaticZusatzInfoWeglassen(Main.CurrentConString, mKusatz.Nummer))
+                            if(not TKundeEx.StaticZusatzInfoWeglassen(Main.CurrentConString, mKundeInZeile.Nummer))
                             then begin
                               // MS 16.12.2020
                               // Die AI koennen jetzt(zumindest für C13-Analysen) auch manuell bestimmt werden.
@@ -7601,13 +7618,13 @@ begin
                               Drucker4.PDF_Erstellen := true;
                               Drucker4.ArchivierungsDoppel := true;
                               Drucker4.DocuwareTyp := TDocuwareTyp.dwtPruefbericht;
-                              Drucker4.KundeNr := mKuSatz.Nummer;
+                              Drucker4.KundeNr := mKundeInZeile.Nummer;
                               Drucker4.PI := getPI_Nr;
                               Drucker4.PB_Nr := GetPiKey(PSatz.PbDat,PSatz.PbLfd);
                               Drucker4.AnalyseNr := PSatz.Analyseart;
 
                               // Fuer den PB-Versand
-                              mEvalData.PruefsatzListe.Add(TPruefSatz.Create(PSatz,TAnalyse.Create(Ansatz), TKunde.Create(mKusatz)));
+                              mEvalData.PruefsatzListe.Add(TPruefSatz.Create(PSatz,TAnalyse.Create(Ansatz), TKunde.Create(mKundeInZeile)));
                               // Methode TEvalDB.AddPruefsatz ist statisch.
                               // Sie hängt an die Stringlist im Parameter ein Object, das den Record "PSatz" beinhaltet.
                               TEvalDB.AddPruefsatz(PSatz, mEvalData.PruefListe, TAktion.akKeine, Trim(Strip(Zugriff.Vorname)+' '+Strip(Zugriff.Nachname)));
@@ -7615,13 +7632,13 @@ begin
                               // MS 11.02.2021
                               // "sp" ist die Schleifenvariable der Sprachen
                               // Die Wirkstoffe nur einmal drucken, also wenn "sp" = 0 ist, oder wenn die Wirkstoffe in die PB eingebunden werden sollen.
-                              mWirkstoffeEinbindeninPB := TKundeEx.StaticWirkstoffeInPB(Main.CurrentConString,mKuSatz.Nummer);
+                              mWirkstoffeEinbindeninPB := TKundeEx.StaticWirkstoffeInPB(Main.CurrentConString,mKundeInZeile.Nummer);
                               if (sp = 0)or mWirkstoffeEinbindeninPB then
-                                CheckWirkStoff(PSatz, Drucker4, mKuSatz.Nummer, Ansatz.Nummer, mWirkstoffeEinbindeninPB);
+                                CheckWirkStoff(PSatz, Drucker4, mKundeInZeile.Nummer, Ansatz.Nummer, mWirkstoffeEinbindeninPB);
 
                                 //Die Routine "DruckePruefBericht2" wird mit einem zusätzlichen Parameter für Sprachen aufgerufen.
                               // Nur die aktuelle Sprache übergeben.
-                              DruckePruefBericht2(true,false,0,Data,PSatz,AnSatz,Drucker4,cbXml.Checked,(sender = PbDruckButton),mAktuelleSprache, mSeite); // PB-pdf
+                              DruckePruefBericht2(true,false,0,Data,PSatz,AnSatz,Drucker4,BestimmeAutoXML(mKundeInZeile),(sender = PbDruckButton),mAktuelleSprache, mSeite); // PB-pdf
                               Dr4;
                               for j := 0 to fKundenToExcelPB.Count-1 do
                               begin
@@ -7639,7 +7656,7 @@ begin
                               AiArr[i]:=1;  // gleich noch AI erstellen
 
                             // MS 04.06.2021 Feld zum Weglassen der AI im Kunden-Stamm eingebaut
-                            if(not TKundeEx.StaticZusatzInfoWeglassen(Main.CurrentConString, mKusatz.Nummer))then begin
+                            if(not TKundeEx.StaticZusatzInfoWeglassen(Main.CurrentConString, mKundeInZeile.Nummer))then begin
                               // MS 16.12.2020
                               // Die AI koennen jetzt(zumindest für C13-Analysen) auch manuell bestimmt werden.
                               // Das passiert nicht in Ladis, sondern extern.
@@ -8630,6 +8647,21 @@ begin
       end;
 end;
 
+procedure TProbeEin.EvalKundenXML;
+var
+  mKuSatz : KundenType;
+begin
+  // 1. Kunde
+  GetKunde(Data.KundenNummer0,mKuSatz);
+  chbAutoXML1.Checked := mKuSatz.AutoXML;
+  // 2. Kunde
+  GetKunde(Data.KundenNummer1, mKuSatz);
+  chbAutoXML2.Checked := mKuSatz.AutoXML;
+  // 3. Kunde
+  GetKunde(Data.KundenNummer2, mKuSatz);
+  chbAutoXML3.Checked := mKuSatz.AutoXML;
+end;
+
 procedure TProbeEin.Run(Pnr:integer; Dat:TTag; LfdNr:integer; am:TMonatJahr; aProbenBegleitscheinScanned : Boolean);
 var i,j : integer;
     st : string;
@@ -9023,61 +9055,14 @@ begin
 //MD 23.08.2012 Ende
   BemerkungClick(nil, false); //KAF 08.07.2015
   //
-  {
-  if ((Data.KundenNummer0=18970) or (Data.KundenNummer1=18970) or (Data.KundenNummer2=18970) or
-      (Data.KundenNummer0=19143) or (Data.KundenNummer1=19143) or (Data.KundenNummer2=19143)
-      ) then
-  begin
-    cbXML.Enabled := true;
-    cbXML.Checked := true;
-  end
-  else
-  begin
-  }
-  cbXML.Enabled := false;
-  cbXML.Checked := false;
-  if KuSatz.AutoXML then
-  begin
-    cbXML.Checked := true;
-  end;
-  //end;
+  EvalKundenXML();
 
-
-//  if (Data.KundenNummer0=19143) then // Michaud
-//  begin
-//    cbXML.Enabled := true;
-//    cbXML.Checked := true;
-//  end;
-  //
-  // XF, 2018.06.21 //FuerKunde
-  if FileExists('AllowExportXML.TXT') then
-  begin
-    Stl:=TStringlist.Create;
-    Stl.LoadFromFile('AllowExportXML.TXT');
-    for i:=0 to Stl.Count-1 do
-    begin
-      if (ValNr(Stl[i])>0) then
-      begin
-        if ((ValNr(Stl[i])=Data.KundenNummer0) or
-            (ValNr(Stl[i])=Data.KundenNummer1) or
-            (ValNr(Stl[i])=Data.KundenNummer2)
-            ) then
-        begin
-          cbXML.Enabled := true;
-          cbXML.Checked := true;
-          break;
-        end;
-      end;
-    end;
-    Stl.Clear;
-    Stl.Free;
-  end;
-  //
-  //
-  if (Legitimation=995) then
-  begin
-    cbXML.Enabled := true;
-  end;
+  if (Legitimation=995)
+  then begin
+    chbAutoXML1.Enabled := true;
+    chbAutoXML2.Enabled := true;
+    chbAutoXML3.Enabled := true;
+  end;//if
   //
   MibiRefDatum.Text:=FormatDateTime('dd.mm.yyyy', Now);
   mPiKey := GetPiKey(Data.PIDat,Data.PILfd);
