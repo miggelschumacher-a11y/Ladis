@@ -29,13 +29,13 @@ type
     function GetNummer: Integer; stdcall;
     function GetLadisAuftrag: AuftragType; stdcall;
     procedure SetLadisAuftrag(Value: AuftragType); stdcall;
-    function GetBelegTyp: Char; virtual; stdcall; abstract;
+    function GetBelegTyp: AnsiChar; virtual; stdcall; abstract;
     function GetDbID: Integer; stdcall;
     procedure SetDbID(Value: Integer); stdcall;
     property LadisFakturAuftragKopf: AuftragType read fLadisFakturAuftragKopf write fLadisFakturAuftragKopf;
     property AuftragPosList: TAuftragPosList read fAuftragPosList write fAuftragPosList;
     property LadisAuftrag: AuftragType read GetLadisAuftrag write SetLadisAuftrag;
-    property BelegTyp: Char read GetBelegTyp;
+    property BelegTyp: AnsiChar read GetBelegTyp;
     property DbID: Integer read GetDbID write SetDbID;
   end;
 
@@ -55,7 +55,7 @@ begin
   fAuftragPosList := TAuftragPosList.Create();
   mJahr := aJahr;
   fFileStream := CreateFileStream(mJahr);
-  fAuftragKopfMvz := TLafaktu.StaticGetAuftragsKopfIndexDatei(mJahr,BelegTyp);
+  fAuftragKopfMvz := TLafaktu.StaticGetAuftragsKopfIndexDatei(mJahr);
 
 //  InitIndexDatei(mJahr,BelegTyp);
 end;

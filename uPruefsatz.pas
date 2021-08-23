@@ -71,7 +71,7 @@ type
     class function StaticExtractPbDat(const aPbNr: string): Integer; static;
     class function StaticExtractPbLfd(const aPbNr: string): Integer; static;
     class function StaticEvalAkkreditierung(const aAkkText: string): TAkkreditierStatus; static;
-    class function StaticGetPB(aLadisPruefsatz: PruefType):string;
+    class function StaticGetPB(aLadisPruefsatz: PruefType; aMitVersion: Boolean = true): string;
     class procedure StaticFuelleAkkListe(aAkkListe : TStrings); static;
     property Analyse: TAnalyse read fAnalyse;
     property BestGrenzen[Index: Integer]: TLadisBestGrenzen read GetBestGrenzen write SetBestGrenzen;
@@ -407,6 +407,23 @@ begin
   end;
 end;
 
+class function TPruefsatz.StaticGetPB(aLadisPruefsatz: PruefType; aMitVersion: Boolean = true): string;
+var
+  i: integer;
+begin
+  result := GetPiKey(aLadisPruefsatz.PbDat,aLadisPruefsatz.PbLfd);
+  if (aLadisPruefsatz.PbKorrNr = 0)
+  or( not aMitVersion)
+  then exit;
+
+  i :=((aLadisPruefsatz.PbKorrNr-1) div 26);  // 0=1..26, 1=27..52 usw
+  if (aLadisPruefsatz.PbKorrNr in [1..26])
+  then
+    result := result + Chr(64 + i + aLadisPruefsatz.PbKorrNr)
+  else
+    result := result + Chr(64 + i) + Chr(96 + ((aLadisPruefsatz.PbKorrNr-1) mod 26)+1)
+end;
+
 class function TPruefsatz.StaticGetPI(aLadisPruefsatz: PruefType): string;
 begin
   result := GetPiKey(aLadisPruefsatz.PIDat,aLadisPruefsatz.PiLfd);
@@ -440,23 +457,6 @@ begin
   mLadisPruefSatz.ULfd := aULfd;
   result := TPruefsatz.StaticGetPruefKey(mLadisPruefSatz);
 end;
-
-class function TPruefsatz.StaticGetPB(aLadisPruefsatz: PruefType):string;
-var
-  i: integer;
-begin
-  result := GetPiKey(aLadisPruefsatz.PbDat,aLadisPruefsatz.PbLfd);
-  if (aLadisPruefsatz.PbKorrNr = 0)
-  then exit;
-
-  i :=((aLadisPruefsatz.PbKorrNr-1) div 26);  // 0=1..26, 1=27..52 usw
-  if (aLadisPruefsatz.PbKorrNr in [1..26])
-  then
-    result := result + Chr(64 + i + aLadisPruefsatz.PbKorrNr)
-  else
-    result := result + Chr(64 + i) + Chr(96 + ((aLadisPruefsatz.PbKorrNr-1) mod 26)+1)
-end;
-
 
 class function TPruefsatz.StaticLoadPruefsatz(const aPruefKey: string; out aLadisPruefsatz: PruefType; aMsgReceiver: THandle = 0): Boolean;
 var
@@ -523,6 +523,7 @@ begin
 
   DelJob (fNetJobNr);
 end;
+
 
 
 

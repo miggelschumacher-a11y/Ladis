@@ -101,8 +101,10 @@ end;
 procedure TLafaktuExportManager.DoExport;
 var
   mJahr: Integer;
+  mFileStream : TFileStream;
 begin
   fFehler.Clear;
+  fAbbruch := false;
 
   if fMitInfo
   then begin
@@ -113,17 +115,34 @@ begin
   try
     for mJahr := fStartJahr to fEndJahr
     do begin
-      DoExportPrim(mJahr,
-                   TLafaktu.StaticGetRgKopfDatei(mJahr),
-                   TRechnungKopf.Create(mJahr),
-                   DoExportBelegRgKopfDB,
-                   DoExportRgPos);
+      mFileStream := TLafaktu.StaticGetRgKopfDatei(mJahr);
+      if Assigned(mFileStream)
+      then begin
+        try
+          DoExportPrim(mJahr,
+                       mFileStream,
+                       TRechnungKopf.Create(mJahr),
+                       DoExportBelegRgKopfDB,
+                       DoExportRgPos);
+        finally
+          mFileStream.Free;
+        end;
+      end;//if
 
-      DoExportPrim(mJahr,
-                   TLafaktu.StaticGetGuKopfDatei(mJahr),
-                   TGutschriftKopf.Create(mJahr),
-                   DoExportBelegGutKopfDB,
-                   DoExportGutPos);
+      mFileStream := TLafaktu.StaticGetRgKopfDatei(mJahr);
+      if Assigned(mFileStream)
+      then begin
+        try
+          DoExportPrim(mJahr,
+                       mFileStream,
+                       TGutschriftKopf.Create(mJahr),
+                       DoExportBelegGutKopfDB,
+                       DoExportGutPos);
+        finally
+          mFileStream.Free;
+        end;
+      end;//if
+
       if fAbbruch
       then exit;
     end;// for
@@ -287,8 +306,8 @@ begin
     and not fAbbruch
     do begin
       aFakturBelegKopf.LadisLoad(mKopfSatzNr,aFileStream);
-
-      if(aFakturBelegKopf.GetNummer > 0)
+      if((aFakturBelegKopf.GetNummer > 0)
+      and(aFakturBelegKopf.BelegTyp = aFakturBelegKopf.LadisAuftrag.RechGut))
       then begin
         aFakturBelegKopf.DbID := fLafaktuDB.LadeKopf(aFakturBelegKopf.GetNummer);
 
@@ -320,7 +339,7 @@ begin
           aExportBelegPosFn(aJahr,aFakturBelegKopf.GetNummer,mNotEqualPosList);
 //
 //        Falls die Liste „mNotEqualPosList“ nicht leer ist oder „mBelegKopfOk“ „false“ ist, wird per
-//        „EFakturUngleich“-Execption ein Rollback vollzogen.
+//        „EFakturUngleich“-Execption ein Rollback ausgefuehrt.
           if (mNotEqualPosList.Count > 0)
           or not mBelegKopfOk
           then raise EFakturUngleich.Create('');
@@ -332,6 +351,7 @@ begin
 
           on E : Exception
           do begin
+            trace('TLafaktuExportManager.DoExportPrim -> ' + E.Message);
             fLafaktuDB.AdoConnection.RollbackTrans;
 
             if (fFehler.Count > 0)
@@ -339,10 +359,10 @@ begin
 
             fFehler.Add('------ '+aFakturBelegKopf.BelegTyp+' -----');
             fFehler.Add(E.Message);
-            exit;
           end;
         end;
       end;//if
+
       Inc(mKopfSatzNr);
     end;//while
   finally

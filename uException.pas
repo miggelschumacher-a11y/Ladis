@@ -17,6 +17,9 @@ type
     constructor Create; reintroduce;
   end;
 
+  ESend2WorklistLOG = class(ELadisException)
+  end;
+
 implementation
 
 {

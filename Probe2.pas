@@ -9999,38 +9999,38 @@ end;
 
 procedure TProbeEin.WMSteuerung(var iMessage: TWMChar);
 begin
-  if iMessage.CharCode = 10
-    then SaveButtonClick(nil)
-    else
-  if iMessage.CharCode = 11                        // neu laden
-    then begin Load; Merk:=Data; end
-    else
-  if iMessage.CharCode = 12                        // Position setzen
-    then
-      begin
-        if iMessage.KeyData in [1..MaxPruefauftrag]
-          then ErgebnisGrid.Row:=iMessage.KeyData;
-      end
-    else
-  if iMessage.CharCode = 13                        // schlieЯen, ins Archiv verschoben
-    then
-      begin
-        Close;  // evtl. eine Message an Auswahlfenster diesen Kunden zu schlieЯen
-        if true
-          then PostMessage(ParentHandle,WM_USER+1,21,snr)   // 21=Node mit snr schliessen
-          else
-            begin
-              PostMessage(ParentHandle,WM_USER+1,20,Data.KundenNummer0);      // 20=Kundenzweig schliessen
-              if Data.KundenNummer1>0
-                then
-                  PostMessage(ParentHandle,WM_USER+1,20,Data.KundenNummer1);  // 20=Kundenzweig schliessen
-              if Data.KundenNummer2>0
-                then
-                  PostMessage(ParentHandle,WM_USER+1,20,Data.KundenNummer2);  // 20=Kundenzweig schliessen
-            end;
-      end
-    else
-      inherited;   // sucht in der Behandlungsroutine weiter nach oben durch
+    if iMessage.CharCode = 10
+      then SaveButtonClick(nil)
+      else
+    if iMessage.CharCode = 11                        // neu laden
+      then begin Load; Merk:=Data; end
+      else
+    if iMessage.CharCode = 12                        // Position setzen
+      then
+        begin
+          if iMessage.KeyData in [1..MaxPruefauftrag]
+            then ErgebnisGrid.Row:=iMessage.KeyData;
+        end
+      else
+    if iMessage.CharCode = 13                        // schlieЯen, ins Archiv verschoben
+      then
+        begin
+          Close;  // evtl. eine Message an Auswahlfenster diesen Kunden zu schlieЯen
+          if true
+            then PostMessage(ParentHandle,WM_USER+1,21,snr)   // 21=Node mit snr schliessen
+            else
+              begin
+                PostMessage(ParentHandle,WM_USER+1,20,Data.KundenNummer0);      // 20=Kundenzweig schliessen
+                if Data.KundenNummer1>0
+                  then
+                    PostMessage(ParentHandle,WM_USER+1,20,Data.KundenNummer1);  // 20=Kundenzweig schliessen
+                if Data.KundenNummer2>0
+                  then
+                    PostMessage(ParentHandle,WM_USER+1,20,Data.KundenNummer2);  // 20=Kundenzweig schliessen
+              end;
+        end
+      else
+        inherited;   // sucht in der Behandlungsroutine weiter nach oben durch
 end;
 
 procedure TProbeEin.ZusatzPBKundeClick(Sender: TObject);

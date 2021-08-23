@@ -9,7 +9,7 @@ uses
 type
   TRechnungKopf = class(TAuftragKopf)
   public
-    function GetBelegTyp: Char; override; stdcall;
+    function GetBelegTyp: AnsiChar; override; stdcall;
   end;
 
   TRechnungList = class(TBasisList<TRechnungKopf>)
@@ -24,7 +24,7 @@ implementation
 
 uses uLafaktu;
 
-function TRechnungKopf.GetBelegTyp: Char;
+function TRechnungKopf.GetBelegTyp: AnsiChar;
 begin
   result := TLafaktu.cRechnung;
 end;

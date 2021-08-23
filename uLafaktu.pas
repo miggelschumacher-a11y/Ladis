@@ -26,10 +26,10 @@ type
 
   IFakturBelegKopf = interface(IFakturBeleg)
     function GetNummer: Integer; stdcall;
-    function GetBelegTyp: Char; stdcall;
+    function GetBelegTyp: AnsiChar; stdcall;
     function GetLadisAuftrag: AuftragType; stdcall;
     procedure SetLadisAuftrag(Value: AuftragType); stdcall;
-    property BelegTyp: Char read GetBelegTyp;
+    property BelegTyp: AnsiChar read GetBelegTyp;
     property LadisAuftrag: AuftragType read GetLadisAuftrag write SetLadisAuftrag;
   end;
 
@@ -51,7 +51,7 @@ type
   TLafaktu = class(TInterfacedObject)
   private
     //1 Aufrufer muss Instanz von TFileStream freigeben
-    function GetAuftragsKopfDatei(aJahr: Integer; aBelegArt: char): TFileStream;
+    function GetAuftragsKopfDatei(aJahr: Integer): TFileStream;
     //1 Aufrufer muss Instanz von TFileStream freigeben
     function GetAuftragsPosDatei(aJahr: Integer; aBelegArt: char; aKopfNummer: Integer): TFileStream;
   public
@@ -60,7 +60,7 @@ type
       cGutschrift = 'G';
       cExportFehlerProtokollDatei = 'Lafaktu-Export-Fehler-Protokoll';
     //1 Aufrufer muss Instanz von TMVerz freigeben
-    class function StaticGetAuftragsKopfIndexDatei(aJahr: Integer; aBelegArt: char): TMVerz; static;
+    class function StaticGetAuftragsKopfIndexDatei(aJahr: Integer): TMVerz; static;
     //1 Aufrufer muss Instanz von TFileStream freigeben
     class function StaticGetRgKopfDatei(aJahr:Integer): TFileStream; static;
     //1 Aufrufer muss Instanz von TFileStream freigeben
@@ -82,11 +82,11 @@ uses
 ***************************************************************************************************************************************************************************************************************************************************** TLafaktu *****************************************************************************************************************************************************************************************************************************************************
 }
 //1 Aufrufer muss Instanz von TFileStream freigeben
-function TLafaktu.GetAuftragsKopfDatei(aJahr: Integer; aBelegArt: char): TFileStream;
+function TLafaktu.GetAuftragsKopfDatei(aJahr: Integer): TFileStream;
 var
   mFilename : string;
 begin
-  mFilename := NormDirVz+'LAFAKTU\'+ aBelegArt + Noblank(Stri(aJahr))+ '\AUFTRAG'+'.DES';
+  mFilename := NormDirVz+'LAFAKTU\R'+ Noblank(Stri(aJahr))+ '\AUFTRAG'+'.DES';
   if FileExists(mFilename)
   then result := TFileStream.Create(mFilename,fmOpenReadWrite or fmShareDenyNone)
   else result := nil;
@@ -104,10 +104,18 @@ begin
 end;
 
 //1 Aufrufer muss Instanz von TMVerz freigeben
-class function TLafaktu.StaticGetAuftragsKopfIndexDatei(aJahr: Integer; aBelegArt: char): TMVerz;
+class function TLafaktu.StaticGetAuftragsKopfIndexDatei(aJahr: Integer): TMVerz;
+var
+  mFilename : string;
 begin
+  mFilename := NormDirVz+'LAFAKTU\R'+ Noblank(Stri(aJahr))+ '\AUFTRNR.VES';
+  if not FileExists(mFilename)
+  then begin
+    result := nil;
+    exit;
+  end;
   result := TMVerz.Create;
-  result.Assign(NormDirVz+'LAFAKTU\'+ aBelegArt + Noblank(Stri(aJahr))+ '\AUFTRNR.VES',4,0);
+  result.Assign(mFilename,4,0);
 end;
 
 //1 Aufrufer muss Instanz von TFileStream freigeben
@@ -117,7 +125,7 @@ var
 begin
   mLafaktu := TLafaktu.Create;
   try
-    result := mLafaktu.GetAuftragsKopfDatei(aJahr,cGutschrift);
+    result := mLafaktu.GetAuftragsKopfDatei(aJahr);
   finally
     mLafaktu.Free;
   end;
@@ -143,7 +151,7 @@ var
 begin
   mLafaktu := TLafaktu.Create;
   try
-    result := mLafaktu.GetAuftragsKopfDatei(aJahr,cRechnung);
+    result := mLafaktu.GetAuftragsKopfDatei(aJahr);
   finally
     mLafaktu.Free;
   end;

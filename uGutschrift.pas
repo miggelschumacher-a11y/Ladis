@@ -9,7 +9,7 @@ uses
 type
   TGutschriftKopf = class(TAuftragKopf)
   public
-    function GetBelegTyp: Char; override; stdcall;
+    function GetBelegTyp: AnsiChar; override; stdcall;
   end;
 
   TGutschriftList = class(TBasisList<TGutschriftKopf>)
@@ -24,7 +24,7 @@ uses
 {
 ************************************************************************************************************************************************************************************************************************************************* TGutschriftKopf **************************************************************************************************************************************************************************************************************************************************
 }
-function TGutschriftKopf.GetBelegTyp: Char;
+function TGutschriftKopf.GetBelegTyp: AnsiChar;
 begin
   result := TLafaktu.cGutschrift;
 end;

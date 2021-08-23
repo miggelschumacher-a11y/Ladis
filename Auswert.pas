@@ -836,6 +836,36 @@ begin
   DruckePruefBerichtSub3(FormularArt,KuNr,MaxSeitenzahl,Data,PSatz,AnSatz,Drucker,FuerKunde,MitKopf,xmlPrint, 0, aSprachen, aAktuelleSeite);
 end;
 
+procedure PruefPB(aPSatz:PruefType; aAnSatz : AnalyseType);
+var
+  mPbNr: string;
+  mPbNr64: Int64;
+  mFehlerText: TStringList;
+begin
+  mFehlerText := TStringList.Create();
+  try
+    mPbNr := GetPiKey(aPSatz.PbDat,aPSatz.PbLfd);
+    TryStrToInt64(mPbNr,mPbNr64);
+    if (mPbNr64 = 0)
+    then begin
+      mFehlerText.Clear;
+      mFehlerText.Add(Format('PI "%s" Zeile-Nr: %d',[GetPiKey(aPSatz.PiDat,aPSatz.PiLfd), aPSatz.ULfd]));
+      mFehlerText.Add(Format('Analyse-Nr. %d --- %s',[aPSatz.Analyseart, Strip(aAnSatz.Oberbegriff)]));
+      mFehlerText.Add('');
+      mFehlerText.Add('Der Prüfbericht kann nicht gedruckt werden');
+      mFehlerText.Add('Die PB-Nr. ist nicht gesetzt!');
+      mFehlerText.Add('');
+      mFehlerText.Add(Format('PI -> %s',[GetPiKey(aPSatz.PiDat,aPSatz.PiLfd)]));
+      mFehlerText.Add(Format('PB -> %s',[mPbNr]));
+      mFehlerText.Add('');
+      mFehlerText.Add('Bitte prüfen Sie die PI und die PB-Nr!');
+      raise Exception.Create(mFehlerText.Text);
+    end;//if
+  finally
+    mFehlerText.Free;
+  end;
+end;
+
 procedure DruckePruefBerichtSub3(FormularArt:integer; KuNr:integer; MaxSeitenzahl:integer;
                              var Data   : ProbenType;
                              var PSatz  : PruefType;
@@ -914,7 +944,6 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
     mConString : string;
   mXLinksbuendig: integer;
   mXRechtsbuendig: integer;
-  mPbNr64: Int64;
 
     procedure KopiereDB_AI_In_ErgebnisTextNrArr(aNummernListe : TNummernListe);
     var
@@ -1769,6 +1798,9 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
            0 : ;
            1..26 : sh:=Chr(64+PSatz.PbKorrNr);
           end;
+
+          PruefPB(PSatz,Ansatz);
+
           PrintXYreal(2,PageY,st+GetPiKey(PSatz.PbDat,PSatz.PbLfd)+sh);
           xmlPbId:=GetPiKey(PSatz.PbDat,PSatz.PbLfd);
 
@@ -3050,8 +3082,6 @@ var
   mNevisPara : TStringlistEx;
   // MS 17.03.2020
   mOkNevis:Boolean;
-  mFehlerText :  TStringlist;
-  mPbNr : string;
 begin
   mOkNevis := false;
   mPBproPI_XML := false;
@@ -3073,30 +3103,11 @@ begin
   mFTP_PruefResult := TStringlist.Create;
   mPB_Nummer := TStringlist.Create;
   mHeristoFehlerListe := TStringlist.Create;
-  mFehlerText := TStringlist.Create;
   try
     if Main.prpDevMode then
       mConString := Main.prpConnectionString02
     else
       mConString := Main.prpConnectionString01;
-
-    mPbNr := GetPiKey(PSatz.PbDat,PSatz.PbLfd);
-    TryStrToInt64(mPbNr,mPbNr64);
-    if (mPbNr64 = 0)
-    then begin
-      mFehlerText.Clear;
-      mFehlerText.Add(Format('PI "%s" Zeile-Nr: %d',[GetPiKey(PSatz.PiDat,PSatz.PiLfd), PSatz.ULfd]));
-      mFehlerText.Add(Format('Analyse-Nr. %d --- %s',[PSatz.Analyseart, Strip(AnSatz.Oberbegriff)]));
-      mFehlerText.Add('');
-      mFehlerText.Add('Der Prüfbericht kann nicht gedruckt werden');
-      mFehlerText.Add('Die PB-Nr. ist nicht gesetzt!');
-      mFehlerText.Add('');
-      mFehlerText.Add(Format('PI -> %s',[GetPiKey(PSatz.PiDat,PSatz.PiLfd)]));
-      mFehlerText.Add(Format('PB -> %s',[mPbNr]));
-      mFehlerText.Add('');
-      mFehlerText.Add('Bitte prüfen Sie die PI und die PB-Nr!');
-      raise Exception.Create(mFehlerText.Text);
-    end;//if
 
     AddrY:=12.0;  // Vorbelegung, falls im Kopf vergessen
     PageY:=9;
@@ -4780,9 +4791,6 @@ begin
 
     if Assigned(mHeristoFehlerListe) then
       mHeristoFehlerListe.Free;
-
-    if Assigned(mFehlerText) then
-      mFehlerText.Free;
 
     if Assigned(mNevisPara) then
       mNevisPara.Free;
@@ -6641,6 +6649,7 @@ var i,k,y,yy,ay,mx,j,Sprache,ge,MaxSeitenzahl,Unterseite : integer;
           if Sprache=1
             then st:=gx('965:ANALYSIS REPORT No. ')
             else st:=gx('966:PRÜFBERICHT Nr. ');
+
           PrintXY(2,9,st+GetPiKey(PSatz.PbDat,PSatz.PbLfd));
           j:=((PSatz.PbKorrNr-1) div 26);  // 0=1..26, 1=27..52 usw
           case PSatz.PbKorrNr of
@@ -7599,6 +7608,8 @@ var i,y,yy,Len,j,k,mk,Sprache,mx,hx : integer;
            0 : ;
            1..26 : sh:='-'+Stri(Data.SPBVers)
           end;
+
+          PruefPB(PSatz,Ansatz);
           PrintXYreal(2,PageY,st+GetPiKey(Data.PiDat,Data.PiLfd)+sh);
 
           SetSchrift(48,0,0,'Arial');

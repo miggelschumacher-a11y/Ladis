@@ -76,7 +76,6 @@ type
       fBackupVersandList: TPbVersandListe;
       fVersandZeitPunkte: TStringList;
       fMsgWin: THandle;
-      fMailItemListe: TList<TMailItem>;
       fVersendeteDateien: TStringList;
       fAnzMails: Integer;
       fAfterSentChecked: Boolean;
@@ -447,6 +446,7 @@ type
     property MitInfo: Boolean read fMitInfo write fMitInfo;
     property GestartetWann: TDateTime read fGestartetWann;
     property KomplettTimeInfo: string read GetKomplettTimeInfo;
+    property MailList: TList<TMailItem> read fMailList;
   end;
 
 implementation
@@ -511,7 +511,6 @@ begin
   fMitInfo := false;
   fBackupVersandList := TPbVersandListe.Create();
   fVersandZeitPunkte := TStringList.Create();
-  fMailItemListe := TList<TMailItem>.Create();
   fVersendeteDateien := TStringList.Create;
   fOutOrdner := aOutOrdner;
   fInfoTimer := TJvThreadTimer.Create(nil);
@@ -536,7 +535,6 @@ begin
   FreeAndNil(fMailList);
   FreeAndNil(fInfoTimer);
   FreeAndNil(fVersendeteDateien);
-  FreeAndNil(fMailItemListe);
   FreeAndNil(fVersandZeitPunkte);
   FreeAndNil(fBackupVersandList);
   FreeAndNil(fAbschlussMitarbeiterNr);
@@ -807,10 +805,10 @@ end;
 
 {{
 Prueft, ob die Datei in �aDateiname� ein Pruefbericht ist.
-Dann wird versucht die Probe mit der PB-Nummer, die in "aPB" ist, zu laden.
+Dann wird versucht die Probe mit der PB-Nummer, die in �aPB� ist, zu laden.
 Wenn das nicht gelingt, ist die PB-Nr. in �aPB� ungueltig.
 Diese Kontrolle ist notwendig, weil die PB-Nummern in Ladis manchmal verloren gehen.
-(Z.B "0000000000")
+(Z.B �0000000000�)
 }
 function TPbVersandManager.CheckEinenVersand(aPI: LongWord; const aPB, aPbMitVersion: string; aAnalyseNr: Integer; const aAnalyseBez: string; aKundeNr: Integer; const aKundeName, aDateinamePB: string): Boolean;
 var

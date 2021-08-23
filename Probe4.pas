@@ -246,7 +246,7 @@ type
       ArchivMj: TMonatJahr;
       ParentHandle: hwnd;
     procedure SeiteEinpacken;
-    procedure SaveAll;
+    procedure SaveAll();
     property prpPI_Nr: string read getPI_Nr;
     property prpStapelAbschlussPB: TStapelAbschlussPB read fprpStapelAbschlussPB write fprpStapelAbschlussPB;
     property onPollenanalysePruefen: TPollenanalysePruefen read fonPollenanalysePruefen write fonPollenanalysePruefen;
@@ -438,7 +438,7 @@ begin
             Stl:=TStringlist.Create;
             Stl.AddStrings(InFeld.Memo1.Lines);
             SetStlToBuffer(PSatz.Beurteilung,Sizeof(PSatz.Beurteilung),Stl);
-            SaveAll;
+            SaveAll();
           end;
     finally
       InFeld.Free;
@@ -1173,11 +1173,15 @@ begin
     then NetUnLock(fPruef,psnr,NetJobNr);
   if MerkVereinbarungHwnd<>0
     then PostMessage(MerkVereinbarungHwnd,WM_USER+1,11,0);  // PI neu laden
+
+  Application.ProcessMessages;
   MerkScreenPosition(self,WFix.Probe3Koord);
   Application.OnHint:=nil;
   DelJob(NetJobNr);
   Action:=caFree;
-  BemerkungTextForm.Close;
+
+  if Assigned(BemerkungTextForm)
+  then BemerkungTextForm.Close;
 end;
 
 procedure TPruefEinzel.JobEintragen(Sender: TObject);
@@ -1422,8 +1426,7 @@ var i,kn : integer;
     mSprachenListePB: TStringList;
 begin
   mSeite := 0;
-  try
-    if ErfassBox.Checked=false then
+    if ErfassBox.Checked = false then
     begin
       if not CheckWirkstoffPflicht then begin
         ErfassBox.Checked:=false;
@@ -1442,7 +1445,8 @@ begin
       end;
 
       if ArchivMj=0
-        then SaveButton.Click;  // komplette Speicherung und Bewertung
+      then SaveButton.Click;  // komplette Speicherung und Bewertung
+
       if PSatz.Status=0 then
       begin
     //    LadisMessage('Steht noch nicht zum Druck bereit');
@@ -1476,12 +1480,12 @@ begin
           else
             Drucker.ZielTyp := TZielTyp.ztDrucker;
 
+          TProbeEin.HoleSprachen(mSprachenListePB, Data.PBSpracheEx);
           //MS 28.03.2018
           //Die Methode "DruckePruefBericht" wird mit einem zusätzlichen Parameter für Sprachen aufgerufen.
-          TProbeEin.HoleSprachen(mSprachenListePB, Data.PBSpracheEx);
           DruckePruefBericht(false,false,0,Data,PSatz,AnSatz,Drucker,true,mSprachenListePB,mSeite);
 
-          // XF 30.06.2017 Beginn --> Das war früher im «Auswert.pas»
+        // XF 30.06.2017 Beginn --> Das war früher im «Auswert.pas»
           if ErfassBox.Checked then
           begin
             KuNr := Data.KundenNummer0;
@@ -1529,11 +1533,6 @@ begin
       //
       Delay(0);
     end;
-  except
-    on E : Exception do
-      LadisMessage(E.Message);
-  end;
-
 //  Fertig(nil);
 end;
 
@@ -2315,98 +2314,92 @@ begin
   SetzeWirkstoff();
 end;
 
-procedure TPruefEinzel.SaveAll;
+procedure TPruefEinzel.SaveAll();
 var
     i,k : integer;
     hData : ProbenType;
     LSatz : KundenType; //MD 18.10.2011
     mMsg : TMessage;
 begin
-  if CheckZugriffT(71)=false then exit; // Eingeben nicht erlaubt
-  try
-    if ParentHandle<>0
-      then
-        begin // nicht notwendig, wurde "normalerweise" gespeichert! Dauert sonst zu lange
-          //PostMessage(ParentHandle,WM_USER+1,10,0);  // 10=speichern
-          Application.ProcessMessages;
-        end;
-    if ArchivMj<>0 then exit; // wird nicht gespeichert
-    PSatz.PiDat:=Data.PiDat;
-    PSatz.PiLfd:=Data.PiLfd;
-    PSatz.ULfd:=Ulfd;
-    PSatz.Akkreditiert := Integer(TPruefSatz.StaticEvalAkkreditierung(cmbAkk.Text));
+  if CheckZugriffT(71)=false
+  then exit; // Eingeben nicht erlaubt
 
-    if Unterauftrag.Checked
-      then
-        begin
-          if Strip(UAuftragNehmer.Text) = '' then UnterAuftragnehmer_ermitteln(PSatz, Data.KundenNummer0, PSatz.Analyseart);    //MD 18.10.2011
-          GetLiefer(PSatz.UnterauftragWer,LSatz);                                 //MD 18.10.2011
-          if Strip(UAuftragNehmer.Text) = '' then UAuftragNehmer.Text := Strip(LSatz.LKuerzel) + ' - ' + Strip(Stri(PSatz.UnterauftragWer));  //MD 18.10.2011
-          PSatz.UnterauftragWer := valnr(strip(Rights(UAuftragNehmer.Text,5)));   //MD 18.10.2011
-          PSatz.VersDatum := DatumVali(EVersanddatum.text);                       //MD 25.10.2011
+  if ArchivMj<>0
+  then exit; // wird nicht gespeichert
+
+  PSatz.PiDat:=Data.PiDat;
+  PSatz.PiLfd:=Data.PiLfd;
+  PSatz.ULfd:=Ulfd;
+  PSatz.Akkreditiert := Integer(TPruefSatz.StaticEvalAkkreditierung(cmbAkk.Text));
+
+  if Unterauftrag.Checked
+    then
+      begin
+        if Strip(UAuftragNehmer.Text) = '' then UnterAuftragnehmer_ermitteln(PSatz, Data.KundenNummer0, PSatz.Analyseart);    //MD 18.10.2011
+        GetLiefer(PSatz.UnterauftragWer,LSatz);                                 //MD 18.10.2011
+        if Strip(UAuftragNehmer.Text) = '' then UAuftragNehmer.Text := Strip(LSatz.LKuerzel) + ' - ' + Strip(Stri(PSatz.UnterauftragWer));  //MD 18.10.2011
+        PSatz.UnterauftragWer := valnr(strip(Rights(UAuftragNehmer.Text,5)));   //MD 18.10.2011
+        PSatz.VersDatum := DatumVali(EVersanddatum.text);                       //MD 25.10.2011
+     end;
+  // MS 13.03.2018 Beginn
+  PSatz.StandardTextVerwenden := Byte(chbStandardtext.Checked);
+  // MS 13.03.2018 Ende
+  fSeek(fPruef,psnr);
+  fWrite(fPruef,PSatz);
+  //
+  //TODO: Log PSatz to a file for Audir/Tracing...
+  //
+  Data.PruefAuftrag[Ulfd].PruefErgebnis:=PSatz.GesamtErgebnis;
+  if PSatz.PaNr=-1
+    then Data.PruefAuftrag[Ulfd].PruefErgebnis:=4;  // deaktiviert
+  Data.PruefAuftrag[Ulfd].Status:=PSatz.Status;
+  Data.PruefAuftrag[Ulfd].StatusLabor:=PSatz.PiInLabor.Status;                  //XF 16.06.2014
+  LoadProbe(snr,hData);  // nur lokal im gespeicherten Datensatz ändern, letzter PB machts richtig
+  hData.PruefAuftrag[Ulfd]:=Data.PruefAuftrag[Ulfd];
+  k:=0;
+  for i:=1 to MaxPruefAuftrag do
+   if hData.PruefAuftrag[i].Art>0
+     then
+       case hData.PruefAuftrag[i].Status of
+         0,1 : k:=4;                              // min. 1x nicht abgeschlossen
+         2 : begin                                // abgeschlossen
+               if hData.PruefAuftrag[i].Abgesendet=0 then k:=5; // min. 1x nicht abgesendet
+               if hData.PruefAuftrag[i].PruefErgebnis>k
+                 then k:=hData.PruefAuftrag[i].PruefErgebnis;
+               if hData.PruefAuftrag[i].PruefErgebnis=0 then k:=6; // fehlerhaft! Status=2,Erg=0 !!
+             end;
+         3 : ; // zählt nicht, deaktiviert
        end;
-    // MS 13.03.2018 Beginn
-    PSatz.StandardTextVerwenden := Byte(chbStandardtext.Checked);
-    // MS 13.03.2018 Ende
-    fSeek(fPruef,psnr);
-    fWrite(fPruef,PSatz);
-    //
-    //TODO: Log PSatz to a file for Audir/Tracing...
-    //
-    Data.PruefAuftrag[Ulfd].PruefErgebnis:=PSatz.GesamtErgebnis;
-    if PSatz.PaNr=-1
-      then Data.PruefAuftrag[Ulfd].PruefErgebnis:=4;  // deaktiviert
-    Data.PruefAuftrag[Ulfd].Status:=PSatz.Status;
-    Data.PruefAuftrag[Ulfd].StatusLabor:=PSatz.PiInLabor.Status;                  //XF 16.06.2014
-    LoadProbe(snr,hData);  // nur lokal im gespeicherten Datensatz ändern, letzter PB machts richtig
-    hData.PruefAuftrag[Ulfd]:=Data.PruefAuftrag[Ulfd];
-    k:=0;
-    for i:=1 to MaxPruefAuftrag do
-     if hData.PruefAuftrag[i].Art>0
-       then
-         case hData.PruefAuftrag[i].Status of
-           0,1 : k:=4;                              // min. 1x nicht abgeschlossen
-           2 : begin                                // abgeschlossen
-                 if hData.PruefAuftrag[i].Abgesendet=0 then k:=5; // min. 1x nicht abgesendet
-                 if hData.PruefAuftrag[i].PruefErgebnis>k
-                   then k:=hData.PruefAuftrag[i].PruefErgebnis;
-                 if hData.PruefAuftrag[i].PruefErgebnis=0 then k:=6; // fehlerhaft! Status=2,Erg=0 !!
-               end;
-           3 : ; // zählt nicht, deaktiviert
-         end;
-    if k>3 then k:=0;
-    hData.Gesamtergebnis:=k;  // falls kein Prüfauftrag ex. ist es immer offen!
-    SaveProbe(snr,hData);
-    Data:=hData;  // aktuellen Stand für internes merken
-    if ParentHandle<>0
-      then
-        begin
-          PostMessage(ParentHandle,WM_USER+1,11,0);  // 11=neu laden
-          Application.ProcessMessages;
-          PostMessage(ParentHandle,WM_USER+1,12,Ulfd);  // 12=Position auf Ulfd setzen
-        end;
-    //
-    AuditTracePSatz(PSatz);
-    //
+  if k>3 then k:=0;
+  hData.Gesamtergebnis:=k;  // falls kein Prüfauftrag ex. ist es immer offen!
+  SaveProbe(snr,hData);
+  Data:=hData;  // aktuellen Stand für internes merken
+  if ParentHandle<>0
+    then
+      begin
+        PostMessage(ParentHandle,WM_USER+1,11,0);  // 11=neu laden
+        Application.ProcessMessages;
+        PostMessage(ParentHandle,WM_USER+1,12,Ulfd);  // 12=Position auf Ulfd setzen
+        Application.ProcessMessages;
+      end;
+  //
+  AuditTracePSatz(PSatz);
+  //
 
-    if Assigned(FdUniLabSql)then
-    begin
-      if not FdUniLabSql.qrDetail.Active or (FdUniLabSql.qrMaster.FieldByName('ID').AsInteger <> FAuftragSqlID ) then
-        FdUniLabSql.LoadAuftrag(FAuftragSqlID);
-      FdUniLabSql.setDataCSM(Data,[],FAuftragSqlID);
-    end;
-
-    if not CheckZugriff(276) then
-      exit;
-
-    if (Trim(edWirkstoff.Text) = '')and(fProbenAnalyseWirkstoffID > 0) then
-      TWirkstoffProbenAnalyse.StaticDeleteByID(fConString, fProbenAnalyseWirkstoffID)
-    else if(fFkWirkstoffID > 0) then
-      fProbenAnalyseWirkstoffID := TWirkstoffProbenAnalyse.StaticSave(fConString, fProbenAnalyseWirkstoffID,  fFkWirkstoffID, ValI(prpPI_Nr), PSatz.ULfd, Calls.ZugriffKomplettName);
-  except
-    on E : Exception do
-      LadisMessage(E.Message);
+  if Assigned(FdUniLabSql)then
+  begin
+    if not FdUniLabSql.qrDetail.Active or (FdUniLabSql.qrMaster.FieldByName('ID').AsInteger <> FAuftragSqlID ) then
+      FdUniLabSql.LoadAuftrag(FAuftragSqlID);
+    FdUniLabSql.setDataCSM(Data,[],FAuftragSqlID);
   end;
+
+  if not CheckZugriff(276) then
+    exit;
+
+  if (Trim(edWirkstoff.Text) = '')and(fProbenAnalyseWirkstoffID > 0) then
+    TWirkstoffProbenAnalyse.StaticDeleteByID(fConString, fProbenAnalyseWirkstoffID)
+  else if(fFkWirkstoffID > 0) then
+    fProbenAnalyseWirkstoffID := TWirkstoffProbenAnalyse.StaticSave(fConString, fProbenAnalyseWirkstoffID,  fFkWirkstoffID, ValI(prpPI_Nr), PSatz.ULfd, Calls.ZugriffKomplettName);
 end;
 
 procedure TPruefEinzel.SaveButtonClick(Sender: TObject);
@@ -2435,54 +2428,66 @@ begin
     LadisMessage('Abbruch -- Ist schon im Archiv!', mtInformation);
     exit;
   end;
-  //
-  // XF 12.03.2019 Beginn -- Delete from Worklists
-  if (ErfassBox.Checked) then
-  begin
-    try
-      FdUniLabSql.Send2WorklistLOG(GetPiKey(Data.PIDat,Data.PILfd)
-                                  , ULfd
-                                  , Data.PruefAuftrag[ULfd].Art
-                                  , Zugriff.Kuerzel);
-    except
-      i := 0;
+
+    //
+    // XF 12.03.2019 Beginn -- Delete from Worklists
+    if (ErfassBox.Checked) then
+    begin
+      try
+        TdUniLabSql.StaticSend2WorklistLOG( GetPiKey(Data.PIDat,Data.PILfd)
+                                            , ULfd
+                                            , Data.PruefAuftrag[ULfd].Art
+                                            , Zugriff.Kuerzel);
+      except
+        on E : Exception
+        do begin
+          LadisMessage([E.Message,
+                        '',
+                        'procedure StaticSend2WorklistLOG',
+                        '',
+                        'Bei diesem Fehler sollte Sie weiter arbeiten können!',
+                        '',
+                        cMeldenBeiIT
+                       ]);
+          i := 0 ;
+        end;
+      end;//except
     end;
-  end;
 
-  // XF 12.03.2019 Ende
-  //
-  if CheckImport then
-  begin
-    mEvalData := TEvalData.Create;
-    try
-      SeiteEinpacken;  // mit neuer lokaler Bewertung dieser Eingabe
-      SaveAll;     // speichert Seite und Data lokal mit neuer Bewertung, holt neues Data
-      //
-      // XF 07.11.2017 Beginn -- Wenn der Kunde Kein gedruckte PB möchte..
-      EinfachExportPB2Web;
-      // XF 07.11.2017 Ende
+    // XF 12.03.2019 Ende
+    //
+    if CheckImport then
+    begin
+      mEvalData := TEvalData.Create;
+      try
+        SeiteEinpacken;  // mit neuer lokaler Bewertung dieser Eingabe
+        SaveAll();     // speichert Seite und Data lokal mit neuer Bewertung, holt neues Data
+        //
+        // XF 07.11.2017 Beginn -- Wenn der Kunde Kein gedruckte PB möchte..
+        EinfachExportPB2Web;
+        // XF 07.11.2017 Ende
 
-      // MS 07.04.2020
-      // Daten für DB-Synchronisation per Thread
-      mEvalData.Probe.LadisProbe := Data;
-      mEvalData.Probe.FuellePruefauftragsListe;
-      mEvalData.Probe.KundenListe.Add(TKunde.Create(KuSatz));
-      mEvalData.Probe.PruefsatzListe.Add(TPruefSatz.Create(PSatz,TAnalyse.Create(Ansatz)));
-      mEvalData.PruefsatzListe.Add(TPruefSatz.Create(PSatz,TAnalyse.Create(Ansatz),TKunde.Create(KuSatz)));
-      // Daten für DB-Synchronisation per Thread
-      TEvalDB.AddPruefsatz(PSatz, mEvalData.PruefListe, TAktion.akKeine, Trim(Strip(Zugriff.Vorname)+' '+Strip(Zugriff.Nachname)));
-      // Nachricht an Mainform zur DB-Synchronisation senden.
-      SendMessage(Application.MainFormHandle, cOnEvalDB_Call, Integer(mEvalData), 0);
+        // MS 07.04.2020
+        // Daten für DB-Synchronisation per Thread
+        mEvalData.Probe.LadisProbe := Data;
+        mEvalData.Probe.FuellePruefauftragsListe;
+        mEvalData.Probe.KundenListe.Add(TKunde.Create(KuSatz));
+        mEvalData.Probe.PruefsatzListe.Add(TPruefSatz.Create(PSatz,TAnalyse.Create(Ansatz)));
+        mEvalData.PruefsatzListe.Add(TPruefSatz.Create(PSatz,TAnalyse.Create(Ansatz),TKunde.Create(KuSatz)));
+        // Daten für DB-Synchronisation per Thread
+        TEvalDB.AddPruefsatz(PSatz, mEvalData.PruefListe, TAktion.akKeine, Trim(Strip(Zugriff.Vorname)+' '+Strip(Zugriff.Nachname)));
+        // Nachricht an Mainform zur DB-Synchronisation senden.
+        SendMessage(Application.MainFormHandle, cOnEvalDB_Call, Integer(mEvalData), 0);
 
-      //
-      if Sender=nil then exit;
-      ActiveControl:=OkButton;
-      Load;
-      Merk:=PSatz;
-    finally
-      mEvalData.Free;
+        //
+        if Sender=nil then exit;
+        ActiveControl:=OkButton;
+        Load;
+        Merk:=PSatz;
+      finally
+        mEvalData.Free;
+      end;
     end;
-  end;
 end;
 
 procedure TPruefEinzel.SeiteBewerten;
