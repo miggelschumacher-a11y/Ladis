@@ -10,7 +10,7 @@ type
   IFehler = interface(IInterface)
     function GetFehlerMemData: TFehlerMemData; stdcall;
     procedure Init(aGrid: TJvDBUltimGrid); stdcall;
-    procedure AddFehler(aPI: LongWord; const aPB: string; aAnalyseNr: Integer; const aAnalyseBez: string; aKundeNr: Integer; const aKundeName, aFehlerText, aDateinamePB: string); stdcall;
+    procedure AddFehler(aPI: LongWord; const aPB: string; aAnalyseNr: Integer; const aAnalyseBez: string; aKundeNr: Integer; const aKundeName, aFehlerText, aDateinamePB: string; aOk: Boolean); stdcall;
     procedure Clear; stdcall;
     property FehlerMemData: TFehlerMemData read GetFehlerMemData;
   end;
@@ -25,7 +25,7 @@ type
     destructor Destroy; override;
     function GetFehlerMemData: TFehlerMemData; stdcall;
     procedure Init(aGrid: TJvDBUltimGrid); virtual; stdcall; abstract;
-    procedure AddFehler(aPI: LongWord; const aPB: string; aAnalyseNr: Integer; const aAnalyseBez: string; aKundeNr: Integer; const aKundeName, aFehlerText, aDateinamePB: string); stdcall;
+    procedure AddFehler(aPI: LongWord; const aPB: string; aAnalyseNr: Integer; const aAnalyseBez: string; aKundeNr: Integer; const aKundeName, aFehlerText, aDateinamePB: string; aOk: Boolean); stdcall;
     procedure Clear; stdcall;
     property FehlerMemData: TFehlerMemData read GetFehlerMemData;
   end;
@@ -50,7 +50,7 @@ begin
   inherited Destroy;
 end;
 
-procedure TFehler.AddFehler(aPI: LongWord; const aPB: string; aAnalyseNr: Integer; const aAnalyseBez: string; aKundeNr: Integer; const aKundeName, aFehlerText, aDateinamePB: string);
+procedure TFehler.AddFehler(aPI: LongWord; const aPB: string; aAnalyseNr: Integer; const aAnalyseBez: string; aKundeNr: Integer; const aKundeName, aFehlerText, aDateinamePB: string; aOk: Boolean);
 begin
   FehlerMemData.mtFehler.Append();
   FehlerMemData.mtFehler['PI'] := aPI;
@@ -61,6 +61,7 @@ begin
   FehlerMemData.mtFehler['KundeName'] := aKundeName;
   FehlerMemData.mtFehler['FehlerText'] := aFehlerText;
   FehlerMemData.mtFehler['DateinameLangePB_PDF'] := aDateinamePB;
+  FehlerMemData.mtFehler['Ok'] := Integer(aOk);
   FehlerMemData.mtFehler.Post;
 end;
 

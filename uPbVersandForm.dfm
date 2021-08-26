@@ -35,7 +35,7 @@ object PbVersandForm: TPbVersandForm
       Left = 0
       Top = 0
       Width = 1382
-      Height = 65
+      Height = 80
       Align = alTop
       BevelOuter = bvNone
       TabOrder = 0
@@ -225,30 +225,29 @@ object PbVersandForm: TPbVersandForm
       end
       object btnZeigeFehler: TJvBitBtn
         Left = 2
-        Top = 47
+        Top = 45
         Width = 109
         Height = 25
-        Caption = 'Pr'#252'fe PB-Nummern'
+        Caption = 'Daten pr'#252'fen'
         TabOrder = 12
-        Visible = False
         OnClick = btnZeigeFehlerClick
       end
     end
     object pnMain: TJvPanel
       Left = 0
-      Top = 65
+      Top = 80
       Width = 1382
-      Height = 600
+      Height = 585
       Align = alClient
       BevelOuter = bvNone
       TabOrder = 1
-      ExplicitTop = 73
-      ExplicitHeight = 592
+      ExplicitTop = 65
+      ExplicitHeight = 600
       object Splitter: TJvSplitter
         Left = 900
         Top = 0
         Width = 5
-        Height = 600
+        Height = 585
         Align = alRight
         Visible = False
         ExplicitLeft = 375
@@ -259,7 +258,7 @@ object PbVersandForm: TPbVersandForm
         Left = 0
         Top = 0
         Width = 897
-        Height = 600
+        Height = 585
         Margins.Left = 0
         Margins.Top = 0
         Margins.Bottom = 0
@@ -268,13 +267,13 @@ object PbVersandForm: TPbVersandForm
         Constraints.MinHeight = 150
         Constraints.MinWidth = 555
         TabOrder = 0
-        ExplicitHeight = 592
+        ExplicitHeight = 600
         object grdDatei: TJvDBGrid
           AlignWithMargins = True
           Left = 3
           Top = 106
           Width = 891
-          Height = 447
+          Height = 432
           Align = alClient
           BorderStyle = bsNone
           DataSource = srcVersandMst
@@ -361,7 +360,7 @@ object PbVersandForm: TPbVersandForm
         end
         object JvDBNavigator1: TJvDBNavigator
           Left = 0
-          Top = 575
+          Top = 560
           Width = 897
           Height = 25
           DataSource = srcVersandMst
@@ -369,7 +368,7 @@ object PbVersandForm: TPbVersandForm
           Align = alBottom
           Kind = dbnHorizontal
           TabOrder = 1
-          ExplicitTop = 567
+          ExplicitTop = 575
         end
         object JvGroupBox3: TJvGroupBox
           AlignWithMargins = True
@@ -437,12 +436,12 @@ object PbVersandForm: TPbVersandForm
         end
         object stbGrid: TJvStatusBar
           Left = 0
-          Top = 556
+          Top = 541
           Width = 897
           Height = 19
           Panels = <>
           SimplePanel = True
-          ExplicitTop = 548
+          ExplicitTop = 556
         end
         object JvBitBtn2: TJvBitBtn
           Left = 305
@@ -521,13 +520,13 @@ object PbVersandForm: TPbVersandForm
         Left = 905
         Top = 0
         Width = 477
-        Height = 600
+        Height = 585
         Align = alRight
         BevelOuter = bvNone
         TabOrder = 1
         Visible = False
         OnResize = FormResize
-        ExplicitHeight = 592
+        ExplicitHeight = 600
         object lbStatus: TLabel
           AlignWithMargins = True
           Left = 0
@@ -550,16 +549,16 @@ object PbVersandForm: TPbVersandForm
           Left = 0
           Top = 122
           Width = 477
-          Height = 263
+          Height = 248
           Align = alClient
           AllowDelete = False
           AllowInsert = False
           ColCount = 3
           DataSource = srcVersandDtl
-          PanelHeight = 87
+          PanelHeight = 82
           PanelWidth = 153
           TabOrder = 0
-          ExplicitHeight = 255
+          ExplicitHeight = 263
           object Label5: TLabel
             Left = 6
             Top = 28
@@ -713,13 +712,13 @@ object PbVersandForm: TPbVersandForm
         end
         object JvPanel3: TJvPanel
           Left = 0
-          Top = 385
+          Top = 370
           Width = 477
           Height = 215
           Align = alBottom
           BevelOuter = bvNone
           TabOrder = 2
-          ExplicitTop = 377
+          ExplicitTop = 385
           object DBText7: TDBText
             AlignWithMargins = True
             Left = 3

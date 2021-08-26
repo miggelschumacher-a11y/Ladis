@@ -83,7 +83,7 @@ uses
   //FastMM4,  deaktiviert
   Windows, Messages, SysUtils, Classes, Graphics, Controls, //MD 05.08.2011
   Forms, Dialogs, StdCtrls, ExtCtrls, Menus, ComCtrls, Buttons, Mask, FileCtrl,
-  MPlayer, Printers, WinSpool, ComObj, ShlObj, ActiveX,
+  MPlayer, Printers, WinSpool, ComObj, ShlObj, ActiveX,    uLogUser,
   TypInfo,
   Typen,
   Mvz,
@@ -419,6 +419,7 @@ type
     fPrognoseDB : TPrognoseDB;
     fInfoTextListe : TInfoTextManager;
     fPbVersandManager: TPbVersandManager;
+    fLogUserData: TLogUserData;
     procedure ThreadBeenden(aThread : TBasisThread);
     procedure OnEvalDB_Info(var Msg : TMessage);message cOnEvalDB_Info;
     procedure OnPrognosToDB(var Msg : TMessage);message cOnPrognoseToDB;
@@ -489,7 +490,7 @@ uses
  Password, Druck1, Combo, TextEin, Film, AusFrage, Auswert,DefAn2,Paket2,
  ErgTxt1, Paket1, SelEin, StartTop, DefFp1, DefVp1, DefWp1, DefZu1, DefMet1,
  Strukt1, Leg1, LegFrage, Match, Handbuch, GridEinS, fUniLab01,ImpExp,Probe2,
- ProbVor1 , uLarborArbeitsListeForm, uUniLabSql, IniFiles, uLogUser, JclDebug,
+ ProbVor1 , uLarborArbeitsListeForm, uUniLabSql, IniFiles, JclDebug,
  JclHookExcept, uEMail, dFTP, dPerformanceInfo, uParaBrow, uCheckDateiParameter,
  uStringlistEx, uProbe, JclStrings, CsvReader, uPrognose, JclFileUtils, JclAnsiStrings,
  uPerformanceInfo,uImportVonGlims, uGlimsAktion, uDatenCheck, uMesswertInfoForm, uExportToExcel, uPreisForm,
@@ -1498,6 +1499,7 @@ begin
   Application.OnException := AppException;
   JclAddExceptNotifier(LogException);
   setConnectionString;
+  fLogUserData := TLogUserData.Create(self);
   fInfoTextListe := TInfoTextManager.Create;
   fPbVersandManager := TPbVersandManager.Create(CurrentConString,TPbVersandManager.StaticGetLocalOUT);
   //
@@ -2970,7 +2972,7 @@ begin
   StatusZeile.Panels[2].Text:=gx('69:Leg.')+Stri(Zugriff.Nummer)+' '+Strip(Zugriff.Kuerzel);
   ActiveControl:=EndButton;
 
-//  LogUserData.SyncLogs();
+//  fLogUserData.SyncLogs();
 //  // Pruefen, ob Ladis auf anderen Computern mit der LadisPc-Nr. laeuft.
 //  if not LogUserData.PruefMehrfachAnmeldung(HoleLadisPcNr(),SysInfo.ComputerName)then
 //  begin
@@ -2979,16 +2981,17 @@ begin
 //    exit;
 //  end;
 //
-//  try
-//    LogUserData.LogUser(Zugriff.Nummer,
-//                        HoleLadisPcNr(),
-//                        SysInfo.Computername,
-//                        Zugriff.Nachname,
-//                        Zugriff.Vorname);
-//  except
-//    on E : Exception do
-//      AppException(nil,E);
-//  end;
+  try
+    fLogUserData.LoeschePcName(SysInfo.Computername);
+    fLogUserData.LogUser(Zugriff.Nummer,
+                         HoleLadisPcNr(),
+                         SysInfo.Computername,
+                         Zugriff.Nachname,
+                         Zugriff.Vorname);
+  except
+    on E : Exception do
+      AppException(nil,E);
+  end;
 end;
 
 procedure TMain.FormClose(Sender: TObject; var Action: TCloseAction);
@@ -3280,6 +3283,8 @@ begin  // beim Abschluss dieser Hauptmaske sind bereits alle anderen Komponenten
        // freigegeben und zerstört
        // nur noch "lokale" Funktionen stehen zur Verfügung, um Update zu erkennen
 
+  fLogUserData.LoeschePcName(SysInfo.Computername);
+
   if Assigned(fEvalDB)
   then ThreadBeenden(fEvalDB);
 
@@ -3288,7 +3293,6 @@ begin  // beim Abschluss dieser Hauptmaske sind bereits alle anderen Komponenten
 
   if Assigned(fPbVersandManager) then
     fPbVersandManager.Free;
-
 
   sh:=ExcludeTrailingBackslash(ExtractFilePath(ParamStr(0)));
   ChDir(sh);

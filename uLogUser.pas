@@ -57,9 +57,6 @@ type
     function PruefMehrfachAnmeldung(aLadisPcNr: Integer; const aComputerName: string): Boolean;
   end;
 
-var
-  LogUserData: TLogUserData;
-
 implementation
 
 uses
@@ -153,7 +150,7 @@ end;
 
 procedure TLogUserData.LogUserDBBeforeConnect(Sender: TObject);
 begin
-  LogUserDB.ConnectionString := Main.prpConnectionString02;
+  LogUserDB.ConnectionString := Main.CurrentConString;
 //  TMain.LogEvent('procedure TLogUserData.DBBeforeConnect -> Conn-String: ' +LogUserDB.ConnectionString);
 end;
 
@@ -280,15 +277,15 @@ begin
     end;
 
     // Die Liste ist nicht leer.
-    // Jetzt die Eintraege fuer der eingeloggten Benutzer aus der DB holen
+    // Jetzt die Eintraege fuer die eingeloggten Benutzer aus der DB holen
     // und pruefen, ob diese in mAktivePcListe vorhanden sind.
     // Wenn nicht in mLoeschListe aufnehmen.
     qrPcName.Close;
     qrPcName.Open;
     while not qrPcName.Eof do
     begin
-      if not mAktivePcListe.Find(Trim(qrPcName.FieldByName('PcName').AsString), mDummy) then
-        mLoeschListe.Add(Trim(qrPcName.FieldByName('PcName').AsString));
+      if not mAktivePcListe.Find(Trim(qrPcName.FieldByName('PcName').AsString), mDummy)
+      then mLoeschListe.Add(Trim(qrPcName.FieldByName('PcName').AsString));
       qrPcName.Next;
     end;// while
 

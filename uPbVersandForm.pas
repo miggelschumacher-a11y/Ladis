@@ -795,7 +795,7 @@ end;
 
 procedure TPbVersandForm.OnShowPbVersandFehler(var Msg: TMessage);
 begin
-  fPbVersandManager.ShowFehler(self);
+  fPbVersandManager.ShowFehler(self, Boolean(Msg.WParam));
 end;
 
 procedure TPbVersandForm.OrdnerDurchSuchen;

@@ -6,10 +6,11 @@ uses
   {$ifdef UnitTestActive }
   uUnitTestHelper,
   {$endif}
-  SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs, Typen, Mvz,
+  SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs, Typen, Mvz,uException,
   uPruefSatz, uKunde, System.Generics.Collections, Generics.Collections, uObjectList, uProbeConst, System.Generics.Defaults;
 
 type
+  EUngueltigesDatum = class(ELadisException)end;
   {{
   Besteht aus "PI" und "Ulfd" des Ladis-Pruefsatzes.
   }
@@ -405,28 +406,42 @@ end;
 function TProbe.LoadProbePerPB(const aPbNr: string; aMitPruefSatz: Boolean = true; aMonateZurueck: Integer = 11): Boolean;
 var
   mMonatJahr,i: Integer;
+  mFehlerText: TStringlist;
 begin
-  result := false;
-  Clear(FLadisProbe,Sizeof(fLadisProbe));
-  fSatzNr := ProbPbVz.ReadStr(aPbNr);
-  if (fSatzNr > 0) then begin
-    Calls.LoadProbe(fSatzNr, fLadisProbe);
-    result := self.LoadProbe(GetPI, aMitPruefsatz);
-  end else begin
-    mMonatJahr := GetMJ(TProbe.StaticExtractPiMonat(aPbNr), 2000 + TProbe.StaticExtractPiJahr(aPbNr));
-    // max 1 Jahr rückwärts durchsuchen
-    for i := 0 to aMonateZurueck do begin
-      if ArchivExists(mMonatJahr-i) then begin
-        OpenArchiv(mMonatJahr-i);
-        fSatzNr := ArProbPbVz.ReadStr(aPbNr);
-        if (fSatzNr > 0) then begin
-          Calls.LoadArProbe(fSatzNr, fLadisProbe);
-          result := self.LoadProbe(GetPI, aMitPruefsatz);
-          exit;
+  mFehlerText:= TStringlist.Create;
+  try
+    result := false;
+    Clear(FLadisProbe,Sizeof(fLadisProbe));
+    fSatzNr := ProbPbVz.ReadStr(aPbNr);
+    if (fSatzNr > 0) then begin
+      Calls.LoadProbe(fSatzNr, fLadisProbe);
+
+      if (GetPI = '0000000000')
+      then exit;
+
+      result := self.LoadProbe(GetPI, aMitPruefsatz);
+    end else begin
+      mMonatJahr := GetMJ(TProbe.StaticExtractPiMonat(aPbNr), 2000 + TProbe.StaticExtractPiJahr(aPbNr));
+      // max 1 Jahr rückwärts durchsuchen
+      for i := 0 to aMonateZurueck do begin
+        if ArchivExists(mMonatJahr-i) then begin
+          OpenArchiv(mMonatJahr-i);
+          fSatzNr := ArProbPbVz.ReadStr(aPbNr);
+          if (fSatzNr > 0) then begin
+            Calls.LoadArProbe(fSatzNr, fLadisProbe);
+
+            if (GetPI = '0000000000')
+            then exit;
+
+            result := self.LoadProbe(GetPI, aMitPruefsatz);
+            exit;
+          end;//if
         end;//if
-      end;//if
-    end;//for
-  end; //else
+      end;//for
+    end; //else
+  finally
+    mFehlerText.Free;
+  end;
 end;
 
 function TProbe.ProbeExists(const aPI: string): Boolean;
@@ -523,8 +538,13 @@ begin
   // Tag aus PI
   s := System.Copy(aPi,5,2);
   TryStrToInt(s,mTag);
-  mDatum := EncodeDate(mJahr,mMonat,mTag);
-  result := TConvertDatum.Static_DbDateStrToInt(FormatDateTime('yyyy-mm-dd',mDatum));
+  try
+    mDatum := EncodeDate(mJahr,mMonat,mTag);
+    result := TConvertDatum.Static_DbDateStrToInt(FormatDateTime('yyyy-mm-dd',mDatum));
+  except
+    on E : Exception do
+    raise EUngueltigesDatum.Create(E.Message);
+  end;
 end;
 
 class function TProbe.StaticExtractPiJahr(const aPI: string): Integer;
