@@ -195,6 +195,13 @@ object FehlerForm: TFehlerForm
       Caption = #214'ffne PB-PDF'
       Visible = False
     end
+    object ffnePI1: TMenuItem
+      Caption = #214'ffne PI'
+      OnClick = ffnePI1Click
+    end
+    object N2: TMenuItem
+      Caption = '-'
+    end
     object mnAllePbOk: TMenuItem
       Caption = 'Alle Ok'
       Visible = False

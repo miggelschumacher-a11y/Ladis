@@ -859,7 +859,7 @@ begin
 end;
 
 {{
-Daten pr�fen, bevor sie versendet werden.
+Daten prüfen, bevor sie versendet werden.
 Falls es Probleme gibt, werden entsprechende Eintraege
 fuer die Problemliste erzeugt.
 }
@@ -894,40 +894,49 @@ begin
 
       fPbVersandFehler.FehlerMemData.mtFehler.Next;
     end;//while
-    fPbVersandFehler.FehlerMemData.mtFehler.EnableControls;
 
     fPbVersandFehler.Clear;
     ErstellePbNummernListe(mPbNummernListe,VersandListe);
     VersandListe.SortPB;
-    for I := 0 to mPbNummernListe.Count - 1
-    do begin
-      mPbSuchListe.Clear;
-      if VersandListe.FindPB(mPbNummernListe[i],mPbSuchListe,true)
-      then begin
-        for j := 0 to mPbSuchListe.Count - 1
-        do begin
-          mPbVersand := TPbVersand(mPbSuchListe[j]);
+    fProgressbarData.Info := 'Prüfe Daten';
+    fProgressbarData.UntenText := '';
+    fProgressbarData.Max := mPbNummernListe.Count;
+    SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaStart), Integer(fProgressbarData));
+    try
+      for I := 0 to mPbNummernListe.Count - 1
+      do begin
+        mPbSuchListe.Clear;
+        if VersandListe.FindPB(mPbNummernListe[i],mPbSuchListe,true)
+        then begin
+          for j := 0 to mPbSuchListe.Count - 1
+          do begin
+            mPbVersand := TPbVersand(mPbSuchListe[j]);
+            fProgressbarData.UntenText := Format('Prüfe PB "%s"',[mPbVersand.PbMitVersion]);
+            SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaProgress), Integer(fProgressbarData));
+            //
+            if not aAllePruefen
+            and (fPB_NichtmehrPruefenListe.IndexOf(mPbVersand.PbMitVersion) > -1)
+            then continue;
 
-          //
-          if not aAllePruefen
-          and (fPB_NichtmehrPruefenListe.IndexOf(mPbVersand.PbMitVersion) > -1)
-          then continue;
+            TryStrToInt(mPbVersand.Analyse,mAnalyseNr);
+            if not CheckEinenVersand(mPbVersand.PI,
+                                     IntToStr(mPbVersand.PB),
+                                     mPbVersand.PbMitVersion,
+                                     mAnalyseNr,
+                                     mPbVersand.AnalyseName,
+                                     mPbVersand.KundeNr,
+                                     mPbVersand.KundeName,
+                                     mPbVersand.Datei)
+            then result := false;
+          end;//for
+        end;//if
+      end;//for
+    finally
+      fProgressbarData.Info := '';
+      fProgressbarData.UntenText := '';
+      SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaEnd), Integer(fProgressbarData));
+    end;
 
-          TryStrToInt(mPbVersand.Analyse,mAnalyseNr);
-          if not CheckEinenVersand(mPbVersand.PI,
-                                   IntToStr(mPbVersand.PB),
-                                   mPbVersand.PbMitVersion,
-                                   mAnalyseNr,
-                                   mPbVersand.AnalyseName,
-                                   mPbVersand.KundeNr,
-                                   mPbVersand.KundeName,
-                                   mPbVersand.Datei)
-          then result := false;
-        end;//for
-      end;//if
-    end;//for
-
-    fPbVersandFehler.FehlerMemData.mtFehler.DisableControls;
     for I := 0 to mNichtPruefenListe.Count - 1
     do begin
       // Ist der Eintrag aus "mNichtPruefenListe" im Dataset vorhanden?
@@ -941,7 +950,7 @@ begin
       end;//if
     end;//for
 
-    if not fPbVersandFehler.FehlerMemData.mtFehler.Locate('PB',mDataSetPos[i],[])
+    if not fPbVersandFehler.FehlerMemData.mtFehler.Locate('PB',mDataSetPos,[])
     then fPbVersandFehler.FehlerMemData.mtFehler.First;
 
     fPbVersandFehler.FehlerMemData.mtFehler.EnableControls;
@@ -1761,8 +1770,12 @@ begin
 
         DateiExtractData(mOrdner + aDateiListe[k], k, aDateiListe.Count, aExtractFn, aZusatzDatenCheckFn);
       except
-        on E: EPbVersandManager do
-          aInfoListe.Add(E.Message);
+        on E: EPbVersandManager
+        do aInfoListe.Add(E.Message);
+
+        // Sysutils.Exception auch in die Liste schreiben, um auf jeden Fall einen Abbruch vermeiden.
+        on E: Sysutils.Exception
+        do aInfoListe.Add(E.Message);
       end;
     end; // for
   finally
@@ -2603,6 +2616,7 @@ begin
     mInfoListe := TStringList.Create;
     try
       try
+        fPbVersandDB.CleanUp;
         CheckDateien(Zugriff.Nummer);
         // Ausfuehren bevor mtVersandMst und mtVersandDtl geleert werden.
         FuelleVersandListe([pbvsNeu,pbvsNeuOhneDatei, pbvsVersendet], [Zugriff.Nummer],fBackupVersandList);
@@ -3200,8 +3214,8 @@ begin
 
     fFehlerForm.srcFehler.OnUpdateData := onFehlerGridUpdateData;
 
-    fFehlerForm.popFehlerZeile.Items[2].Caption := 'Alle prüfen';
-    fFehlerForm.popFehlerZeile.Items[1].Caption := 'Alle nicht mehr prüfen';
+    fFehlerForm.popFehlerZeile.Items[TFehlerForm.popAlleNichtOk].Caption := 'Alle prüfen';
+    fFehlerForm.popFehlerZeile.Items[TFehlerForm.popAlleOk].Caption := 'Alle nicht mehr prüfen';
 
     for I := 0 to fFehlerForm.grdFehler.Columns.Count-1
     do begin
@@ -3211,6 +3225,7 @@ begin
   end;//if
 
   fFehlerForm.Show;
+  Application.ProcessMessages;
 
   if CheckForErrors(aAllePruefen)
   then LadisMessage('Alles in Ordnung!');
@@ -3667,8 +3682,8 @@ begin
                   // fVersandData.PbVersandListe ist weiter oben nach Datei sortiert
                   ) then
                 begin
-                  for k := 0 to mPbSuchListe.Count - 1 do
-                    fVersandData.PbVersandListe.Remove(TPbVersand(mPbSuchListe[k]));
+                  for k := 0 to mPbSuchListe.Count - 1
+                  do fVersandData.PbVersandListe.Remove(TPbVersand(mPbSuchListe[k]));
                 end; // if
               end; // if
 
@@ -3818,15 +3833,12 @@ end;
 
 function TPbVersandManager.WirkstoffDatenCheck(const aDatei: string; aPbListe: TStringList): Boolean;
 begin
-    result := not IsDateiInListe(aDatei) and IsPbInListe(aPbListe);
+  result := not IsDateiInListe(aDatei) and IsPbInListe(aPbListe);
 end;
 
 function TPbVersandManager.XmlDatenCheck(const aDatei: string; aPbListe: TStringList): Boolean;
 begin
-    result := not IsDateiInListe(aDatei) and IsPbInListe(aPbListe);
+  result := not IsDateiInListe(aDatei) and IsPbInListe(aPbListe);
 end;
-
-
-
 
 end.

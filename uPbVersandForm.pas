@@ -118,6 +118,7 @@ type
     procedure cmbKundeEnter(Sender: TObject);
     procedure cmbKundeChange(Sender: TObject);
     procedure btnZeigeFehlerClick(Sender: TObject);
+    procedure grdAnalyseDblClick(Sender: TObject);
   private
     type
       TVersandFormOrdnerTyp = ( vsoOut, vsoArchiv, vsoTemplateDE, vsoTemplateEN);
@@ -686,6 +687,15 @@ begin
     StringForTrue := '1';
     StringForFalse := '0';
   end;
+end;
+
+procedure TPbVersandForm.grdAnalyseDblClick(Sender: TObject);
+begin
+  if (srcVersandDtl.DataSet.FieldByName('PI').AsInteger > 0)
+  then PostMessage( Application.MainFormHandle,
+                    cOnShowProbe,
+                    srcVersandDtl.DataSet.FieldByName('PI').AsInteger,
+                    0);
 end;
 
 procedure TPbVersandForm.grdDateiDrawColumnCell(Sender: TObject; const Rect: TRect; DataCol: Integer; Column: TColumn; State: TGridDrawState);

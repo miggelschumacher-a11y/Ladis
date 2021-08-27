@@ -241,8 +241,6 @@ object PbVersandForm: TPbVersandForm
       Align = alClient
       BevelOuter = bvNone
       TabOrder = 1
-      ExplicitTop = 65
-      ExplicitHeight = 600
       object Splitter: TJvSplitter
         Left = 900
         Top = 0
@@ -267,7 +265,6 @@ object PbVersandForm: TPbVersandForm
         Constraints.MinHeight = 150
         Constraints.MinWidth = 555
         TabOrder = 0
-        ExplicitHeight = 600
         object grdDatei: TJvDBGrid
           AlignWithMargins = True
           Left = 3
@@ -368,7 +365,6 @@ object PbVersandForm: TPbVersandForm
           Align = alBottom
           Kind = dbnHorizontal
           TabOrder = 1
-          ExplicitTop = 575
         end
         object JvGroupBox3: TJvGroupBox
           AlignWithMargins = True
@@ -441,7 +437,6 @@ object PbVersandForm: TPbVersandForm
           Height = 19
           Panels = <>
           SimplePanel = True
-          ExplicitTop = 556
         end
         object JvBitBtn2: TJvBitBtn
           Left = 305
@@ -526,7 +521,6 @@ object PbVersandForm: TPbVersandForm
         TabOrder = 1
         Visible = False
         OnResize = FormResize
-        ExplicitHeight = 600
         object lbStatus: TLabel
           AlignWithMargins = True
           Left = 0
@@ -550,6 +544,7 @@ object PbVersandForm: TPbVersandForm
           Top = 122
           Width = 477
           Height = 248
+          Hint = 'Doppelklick '#246'ffnet Probe'
           Align = alClient
           AllowDelete = False
           AllowInsert = False
@@ -557,8 +552,10 @@ object PbVersandForm: TPbVersandForm
           DataSource = srcVersandDtl
           PanelHeight = 82
           PanelWidth = 153
+          ParentShowHint = False
           TabOrder = 0
-          ExplicitHeight = 263
+          ShowHint = True
+          OnDblClick = grdAnalyseDblClick
           object Label5: TLabel
             Left = 6
             Top = 28
@@ -718,7 +715,6 @@ object PbVersandForm: TPbVersandForm
           Align = alBottom
           BevelOuter = bvNone
           TabOrder = 2
-          ExplicitTop = 385
           object DBText7: TDBText
             AlignWithMargins = True
             Left = 3

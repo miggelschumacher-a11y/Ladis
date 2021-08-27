@@ -441,6 +441,7 @@ type
     procedure OnSyncOutOrdner (var Msg : TMessage);message cOnSyncOutOrdner;
     procedure OnAfterShow (var Msg : TMessage);message cOnAfterShow;
     procedure OnPbVersandInfo (var Msg : TMessage);message cOnPbVersandInfo;
+    procedure OnShowProbe (var Msg : TMessage);message cOnShowProbe;
     function getCurrentConString:string;
 
     function CheckFreigabe:Boolean;
@@ -908,6 +909,49 @@ begin
 
   if InSendMessage then
     ReplyMessage(1);
+end;
+
+procedure TMain.OnShowProbe (var Msg : TMessage);
+var
+  mProbeEin : TProbeEin;
+  mProbe : TProbe;
+  I: Integer;
+begin
+  if CheckZugriffT(61)=false
+  then exit;
+
+  mProbe := TProbe.Create;
+  try
+    if not mProbe.LoadProbe(IntToStr(Msg.WParam),false)
+    then begin
+      LadisMessage(Format('Konnte PI "%d" nicht finden!',[Msg.WParam]));
+      exit;
+    end;
+
+    for I := 0 to Screen.FormCount-1
+    do begin
+      if(Screen.Forms[i] is TProbeEin)
+      and(TProbeEin(Screen.Forms[i]).prpPI_Nr = mProbe.GetPI)
+      then begin
+        Screen.Forms[i].BringToFront;
+        exit;
+      end; //if
+    end;//for
+
+    Application.CreateForm(TProbeEin,mProbeEin);
+    mProbeEin.prpAuftragOhnePi := nil;
+    mProbeEin.prpMsgWin := Handle;
+    mProbeEin.Visible := false;
+    mProbeEin.ParentHandle:= Handle;
+    mProbeEin.Run(mProbe.LadisProbe.KundenNummer0,
+                  mProbe.LadisProbe.PIDat,
+                  mProbe.LadisProbe.PILfd,
+                  mProbe.MonatJahr,
+                  false // FProbenBegleitscheinScanModus
+                  );
+  finally
+    mProbe.Free;
+  end;
 end;
 
 function TMain.CheckUniqueUser:Boolean;

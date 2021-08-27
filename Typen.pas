@@ -98,8 +98,9 @@ const MaxPruefAuftrag = 30;
       cOnPbOrdnerDone                 = cOnOrdnerNotExists            + 1;                            // MS 27.04.2021
       cOnSyncOutOrdner                = cOnPbOrdnerDone               + 1;                            // MS 29.04.2021
       cOnCheckVersandFormData         = cOnSyncOutOrdner              + 1;                            // MS 30.06.2021
-      cOnPbVersandInfo                = cOnCheckVersandFormData       + 1;                             // MS 21.07.2021
-      cOnShowPbVersandFehler          = cOnPbVersandInfo              + 1;                             // MS 12.08.2021
+      cOnPbVersandInfo                = cOnCheckVersandFormData       + 1;                            // MS 21.07.2021
+      cOnShowPbVersandFehler          = cOnPbVersandInfo              + 1;                            // MS 12.08.2021
+      cOnShowProbe                    = cOnShowPbVersandFehler + 1;                                   // MS 27.08.2021
 
       cErlaubteLager : array[0..2] of string[20] = ('gekühlt','gefroren','Raum-Temperatur');
       cStandardTerminTage     = 5;

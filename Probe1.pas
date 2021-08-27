@@ -838,8 +838,6 @@ begin
 end;
 
 procedure TProbeAuswahl.SatzEingabe(Pnr,Dat,Lfd:integer; ArchivMonat:TMonatJahr;aStapelAbschlussPB: TStapelAbschlussPB = nil);
-var i : Integer;
-    mCmpPiNr : string;
 begin
   if CheckZugriffT(61)=false then exit;
   if FProbenBegleitscheinScanModus then

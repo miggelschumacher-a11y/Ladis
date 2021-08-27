@@ -23,9 +23,12 @@ type
     mnAlleNichtOk: TMenuItem;
     N1: TMenuItem;
     mnAlleNochmalPruefen: TMenuItem;
+    ffnePI1: TMenuItem;
+    N2: TMenuItem;
     procedure grdFehlerDrawColumnCell(Sender: TObject; const Rect: TRect; DataCol: Integer; Column: TColumn; State: TGridDrawState);
     function grdFehlerCheckIfBooleanField(Grid: TJvDBGrid; Field: TField; var StringForTrue, StringForFalse: string): Boolean;
     procedure srcFehlerActiveChanged(Sender: TObject);
+    procedure ffnePI1Click(Sender: TObject);
   private
     {{
     Interface-Zeiger, der im Konstruktor übergeben wird.
@@ -33,6 +36,14 @@ type
     }
     fpFehler: IFehler;
   public
+    const
+      popOeffnePB_PDF          = 0;
+      popOeffnePI              = popOeffnePB_PDF + 1;
+      popTenner1               = popOeffnePI     + 1;
+      popAlleOk                = popTenner1      + 1;
+      popAlleNichtOk           = popAlleOk       + 1;
+      popTenner2               = popAlleNichtOk  + 1;
+      popAlleNochmal           = popTenner2      + 1;
     constructor Create(aOwner: TComponent; aFehler: IFehler); reintroduce;
     procedure SetAlleOk(aStatus: Boolean);
   end;
@@ -52,6 +63,14 @@ begin
   fpFehler.Init(grdFehler);
   grdFehler.AlternateRowColor := Typen.cAlternateRowColor;
   srcFehler.Dataset := fpFehler.FehlerMemData.mtFehler;
+end;
+
+procedure TFehlerForm.ffnePI1Click(Sender: TObject);
+begin
+  PostMessage(Application.MainFormHandle,
+              cOnShowProbe,
+              srcFehler.DataSet.FieldByName('PI').AsInteger,
+              0);
 end;
 
 function TFehlerForm.grdFehlerCheckIfBooleanField(Grid: TJvDBGrid; Field: TField; var StringForTrue, StringForFalse: string): Boolean;

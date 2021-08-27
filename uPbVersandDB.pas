@@ -79,7 +79,7 @@ begin
   fConnection := TAdoConnection.Create(nil);
   fConnection.ConnectionString := aConString;
   fConnection.LoginPrompt := false;
-  fConnection.ConnectionTimeout := 500;
+  fConnection.ConnectionTimeout := 5000;
 
   fSelectSql := TStringList.Create();
 
