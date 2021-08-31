@@ -13,7 +13,7 @@ type
     popDatei: TJvPopupMenu;
     PBansehen1: TMenuItem;
     JvPanel1: TJvPanel;
-    JvPanel2: TJvPanel;
+    pnHeader: TJvPanel;
     pnMain: TJvPanel;
     JvDBNavigator1: TJvDBNavigator;
     PI: TLabel;
@@ -761,6 +761,7 @@ var
 begin
   mErster := true;
   try
+    pnHeader.Enabled := false;
     repeat
       if (WaitForSingleObject(fPbVersandManager.DurchsuchenLaeuftEvent, 500) <> WAIT_OBJECT_0)
       then begin
@@ -773,7 +774,6 @@ begin
           fProgressbarData.Info := 'Durchsuchen läuft noch im Hintergrund';
           fProgressbarData.Max := 0;
           SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaStart), Integer(fProgressbarData));
-          fPbVersandManager.MitInfo := true;
         end;//if
         fProgressbarData.UntenText := fPbVersandManager.KomplettTimeInfo;
         SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaProgress), Integer(fProgressbarData));
@@ -781,10 +781,12 @@ begin
       else break;
     until false;
   finally
+    pnHeader.Enabled := true;
     if Assigned(fProgressbarData)
     then SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaEnd), Integer(fProgressbarData));
   end;
 
+  fPbVersandManager.MitInfo := true;
   CheckData;
 
 //  if (WaitForSingleObject(fPbVersandManager.DurchsuchenLaeuftEvent, 0) = WAIT_OBJECT_0)

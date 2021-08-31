@@ -917,12 +917,11 @@ var
   mProbeEin : TProbeEin;
   mProbe : TProbe;
   I: Integer;
-  mOk : Boolean;
 begin
   if CheckZugriffT(61)=false
   then exit;
 
-  mOk := false;
+  mProbeEin := nil;
   mProbe := TProbe.Create;
   try
     if not mProbe.LoadProbe(IntToStr(Msg.WParam),false)
@@ -938,11 +937,10 @@ begin
       then begin
         mProbeEin := TProbeEin(Screen.Forms[i]);
         Screen.Forms[i].BringToFront;
-        mOk := true;
       end; //if
     end;//for
 
-    if not mOk
+    if not Assigned(mProbeEin)
     then begin
       Application.CreateForm(TProbeEin,mProbeEin);
       mProbeEin.prpAuftragOhnePi := nil;

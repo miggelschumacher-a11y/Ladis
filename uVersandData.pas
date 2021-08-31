@@ -390,7 +390,8 @@ begin
                    mPbVersand.AnalyseName,
                    mPbVersand.BemerkungPbWesen,
                    Integer(mPbVersand.Ok),
-                   mPbVersand.Bemerkung);
+                   mPbVersand.Bemerkung,
+                   mPbVersand.ULfd);
     mPbVersand.DataRowID := mtVersandMstID.AsInteger;
   end; //for
 end;

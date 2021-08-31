@@ -17,6 +17,8 @@ type
   TExtractFn = procedure (const aDatei: string; aPbListe, aPiListe: TStringListEx; aDateiIndex, aDateiAnz: Integer; out aKundeNr: Integer; out aAbgebrochen: Boolean) of object;
   TZusatzDatenCheckFn = function (const aDatei: string; aPbListe: TStringList): Boolean of object;
   TIgnorFn = function (const aDateiname: string): Boolean of object;
+  TInfoFn = reference to procedure;
+
   EPbVersandManager = class(ELadisException)
   end;
 
@@ -90,6 +92,8 @@ type
       im FehlerForm  gefaellt.
       }
       fPB_NichtmehrPruefenListe: TStringList;
+      fLockInfo: TCriticalSection;
+      fLockProgress: TCriticalSection;
     {{
     GetVersandDtl is the read access method of the VersandDtl property.
     }
@@ -313,6 +317,8 @@ type
     Diese Routine sucht in den DB-Daten nach solchen Waisen und l�scht sie.
     }
     procedure LoescheWaisen;
+    function GetMitInfo: Boolean;
+    procedure SetMitInfo(Value: Boolean);
   public
     {{
     Constructor Create overrides the inherited Create.
@@ -421,6 +427,7 @@ type
     procedure ShowFehler(aOwner: TComponent; aAllePruefen: Boolean);
     procedure onDestroyFehlerForm(aSender: TObject);
     procedure onOeffnePB_PDF_Click(aSender: TObject);
+    procedure DoInfo(aInfoFn: TInfoFn);
     {{
     Property VersandDtl is read only and run time only.
     }
@@ -443,7 +450,7 @@ type
     property LokalOut: string read GetLokalOut;
     property MsgWin: THandle read fMsgWin write fMsgWin;
     property DurchsuchenLaeuftEvent: THandle read fDurchsuchenLaeuftEvent;
-    property MitInfo: Boolean read fMitInfo write fMitInfo;
+    property MitInfo: Boolean read GetMitInfo write SetMitInfo;
     property GestartetWann: TDateTime read fGestartetWann;
     property KomplettTimeInfo: string read GetKomplettTimeInfo;
     property MailList: TList<TMailItem> read fMailList;
@@ -521,6 +528,8 @@ begin
   fPB_NichtmehrPruefenListe := TStringList.Create();
   fPB_NichtmehrPruefenListe.Sorted := true;
   fPB_NichtmehrPruefenListe.Duplicates := TDuplicates.dupIgnore;
+  fLockProgress := TCriticalSection.Create();
+  fLockInfo := TCriticalSection.Create();
 end;
 
 {{
@@ -529,6 +538,8 @@ First all owned fields are free'd, finally inherited Destroy is called.
 }
 destructor TPbVersandManager.Destroy;
 begin
+  FreeAndNil(fLockInfo);
+  FreeAndNil(fLockProgress);
   FreeAndNil(fPB_NichtmehrPruefenListe);
   // fPbVersandFehler ist interface
   fPbVersandFehler := nil;
@@ -823,6 +834,7 @@ begin
   try
     // Kann der Pruefbericht mit der PB-Nummer in "aPB" geladen werden?
     if not mProbe.LoadProbePerPB(aPB)
+    or true
     then begin
       // Der Pruefbericht kann nicht mit der PB-Nummer in "aPB" geladen werden.
       result := false;
@@ -861,7 +873,7 @@ begin
 end;
 
 {{
-Daten prüfen, bevor sie versendet werden.
+Daten pr�fen, bevor sie versendet werden.
 Falls es Probleme gibt, werden entsprechende Eintraege
 fuer die Problemliste erzeugt.
 }
@@ -900,10 +912,13 @@ begin
     fPbVersandFehler.Clear;
     ErstellePbNummernListe(mPbNummernListe,VersandListe);
     VersandListe.SortPB;
-    fProgressbarData.Info := 'Prüfe Daten';
-    fProgressbarData.UntenText := '';
-    fProgressbarData.Max := mPbNummernListe.Count;
-    SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaStart), Integer(fProgressbarData));
+    DoInfo(procedure
+           begin
+             fProgressbarData.Info := 'Prüfe Daten';
+             fProgressbarData.UntenText := '';
+             fProgressbarData.Max := mPbNummernListe.Count;
+             SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaStart), Integer(fProgressbarData));
+           end);
     try
       for I := 0 to mPbNummernListe.Count - 1
       do begin
@@ -913,8 +928,11 @@ begin
           for j := 0 to mPbSuchListe.Count - 1
           do begin
             mPbVersand := TPbVersand(mPbSuchListe[j]);
-            fProgressbarData.UntenText := Format('Prüfe PB "%s"',[mPbVersand.PbMitVersion]);
-            SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaProgress), Integer(fProgressbarData));
+            DoInfo(procedure
+                   begin
+                     fProgressbarData.UntenText := Format('Prüfe PB "%s"',[mPbVersand.PbMitVersion]);
+                     SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaProgress), Integer(fProgressbarData));
+                   end);
             //
             if not aAllePruefen
             and (fPB_NichtmehrPruefenListe.IndexOf(mPbVersand.PbMitVersion) > -1)
@@ -934,10 +952,13 @@ begin
         end;//if
       end;//for
     finally
-      fProgressbarData.Info := '';
-      fProgressbarData.UntenText := '';
-      SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaEnd), Integer(fProgressbarData));
-      Application.ProcessMessages;
+      DoInfo(procedure
+             begin
+               fProgressbarData.Info := '';
+               fProgressbarData.UntenText := '';
+               SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaEnd), Integer(fProgressbarData));
+               Application.ProcessMessages;
+             end);
     end;
 
     for I := 0 to mNichtPruefenListe.Count - 1
@@ -1263,7 +1284,9 @@ begin
           VersandDatasetDB.FieldByName('AnalyseNr').AsInteger,
           VersandDatasetDB.FieldByName('AnalyseName').AsString, '',
           // Bemerkung PB-Wesen
-          Integer(mOk), '' // Bemerkung
+          Integer(mOk),
+          '', // Bemerkung
+          VersandDatasetDB.FieldByName('Ulfd').AsInteger
           );
         mSuchListe.Clear;
       end; // if
@@ -1376,10 +1399,14 @@ begin
       SetzeVersandStatus(aDateien, TPbVersandStatus.pbvsFertigFuerVersand);
 
       // Anhaenge
-      fProgressbarData.Info := 'Erstelle Dateianhänge';
-      fProgressbarData.UntenText := '';
-      fProgressbarData.Max := aDateien.Count;
-      SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaStart), Integer(fProgressbarData));
+      DoInfo(procedure
+             begin
+               fProgressbarData.Info := 'Erstelle Dateianhänge';
+               fProgressbarData.UntenText := '';
+               fProgressbarData.Max := aDateien.Count;
+               SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaStart), Integer(fProgressbarData));
+             end);
+
       try
         for I := 0 to aDateien.Count - 1 do
         begin
@@ -1403,13 +1430,19 @@ begin
 
           mMailItem.Attachments.Add(s, olByValue, I + 1, TPath.GetFileName(mDateiAnhaenge[I]));
           // Info fuer den Anwender
-          fProgressbarData.UntenText := Format('Datei "%s" angehängt!',[TPath.GetFileName(aDateien[I])]);
-          SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaProgress), Integer(fProgressbarData));
+          DoInfo(procedure
+                 begin
+                   fProgressbarData.UntenText := Format('Datei "%s" angehängt!',[TPath.GetFileName(aDateien[I])]);
+                   SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaProgress), Integer(fProgressbarData));
+                 end);
         end;
       finally
-        fProgressbarData.Info := '';
-        fProgressbarData.UntenText := '';
-        SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaEnd), Integer(fProgressbarData));
+        DoInfo(procedure
+               begin
+                 fProgressbarData.Info := '';
+                 fProgressbarData.UntenText := '';
+                 SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaEnd), Integer(fProgressbarData));
+               end);
       end;
 
       mMail.Display(true);
@@ -1425,6 +1458,19 @@ begin
     mZusatzEmailAdressen.Free;
     mEmailAdressen.Free;
     // FreeAndNil(fMail);
+  end;
+end;
+
+procedure TPbVersandManager.DoInfo(aInfoFn: TInfoFn);
+begin
+  if not MitInfo
+  then exit;
+
+  fLockProgress.Acquire;
+  try
+    aInfoFn;
+  finally
+    fLockProgress.Release;
   end;
 end;
 
@@ -1473,11 +1519,11 @@ begin
   mSuchOrdner := PrepOrdner(aOrdner);
 
   aDateiListe.Clear;
-  if fMitInfo then
-  begin
-    fProgressbarData.UntenText := 'Durchsuche Ordner ' + mSuchOrdner;
-    SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaStart), Integer(fProgressbarData));
-  end;
+  DoInfo(procedure
+         begin
+           fProgressbarData.UntenText := 'Durchsuche Ordner ' + mSuchOrdner;
+           SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaStart), Integer(fProgressbarData))
+         end);
 
   mDateiHandle := FindFirst(mSuchOrdner + aSuchPrefix + '.' + Trim(aDateiTyp), faAnyFile,mSuchRec);
   while (mDateiHandle = 0) do
@@ -1501,22 +1547,22 @@ begin
       then continue;
 
       aDateiListe.Add(mSuchRec.Name);
-      if fMitInfo then
-      begin
-        fProgressbarData.UntenText := mSuchRec.Name + ' gefunden.';
-        SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaProgress), Integer(fProgressbarData));
-      end;
+      DoInfo(procedure
+       begin
+         fProgressbarData.UntenText := mSuchRec.Name + ' gefunden.';
+         SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaProgress), Integer(fProgressbarData));
+       end);
     finally
       mDateiHandle := FindNext(mSuchRec);
     end;
   end; // while
 
-  if fMitInfo then
-  begin
-    fProgressbarData.Info := '';
-    fProgressbarData.UntenText := '';
-    SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaEnd), Integer(fProgressbarData));
-  end;
+  DoInfo(procedure
+         begin
+           fProgressbarData.Info := '';
+           fProgressbarData.UntenText := '';
+           SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaEnd), Integer(fProgressbarData));
+         end);
 end;
 
 {{
@@ -1751,13 +1797,18 @@ begin
   fVersandData.mtVersandMst.DisableControls;
   fVersandData.mtVersandDtl.DisableControls;
   try
-    if fMitInfo then
-    begin
-      fProgressbarData.UntenText := '';
-      SendMessage(Application.MainFormHandle, cOnProgressbar, Integer(TProgressbarAction.pbaEnd), Integer(fProgressbarData));
-      fProgressbarData.Max := aDateiListe.Count;
-      SendMessage(Application.MainFormHandle, cOnProgressbar, Integer(TProgressbarAction.pbaStart), Integer(fProgressbarData));
-    end;
+    DoInfo(procedure
+           begin
+             fProgressbarData.UntenText := '';
+             fProgressbarData.Info := '';
+             SendMessage(Application.MainFormHandle, cOnProgressbar, Integer(TProgressbarAction.pbaEnd), Integer(fProgressbarData));
+           end);
+
+    DoInfo(procedure
+           begin
+             fProgressbarData.Max := aDateiListe.Count;
+             SendMessage(Application.MainFormHandle, cOnProgressbar, Integer(TProgressbarAction.pbaStart), Integer(fProgressbarData));
+           end);
 
     for k := 0 to aDateiListe.Count - 1 do
     begin
@@ -1765,11 +1816,11 @@ begin
         raise EPbVersandAbbruch.Create();
 
       try
-        if fMitInfo then
-        begin
-          fProgressbarData.Info := Format('Prüfe Datei "%s" --- %d/%d', [aDateiListe[k], k + 1, aDateiListe.Count]);
-          SendMessage(Application.MainFormHandle, cOnProgressbar, Integer(TProgressbarAction.pbaProgress), Integer(fProgressbarData));
-        end;
+        DoInfo(procedure
+               begin
+                 fProgressbarData.Info := Format('Prüfe Datei "%s" --- %d/%d', [aDateiListe[k], k + 1, aDateiListe.Count]);
+                 SendMessage(Application.MainFormHandle, cOnProgressbar, Integer(TProgressbarAction.pbaProgress), Integer(fProgressbarData));
+               end);
 
         DateiExtractData(mOrdner + aDateiListe[k], k, aDateiListe.Count, aExtractFn, aZusatzDatenCheckFn);
       except
@@ -1782,11 +1833,13 @@ begin
       end;
     end; // for
   finally
-    if fMitInfo then
-    begin
-      fProgressbarData.Info := '';
-      SendMessage(Application.MainFormHandle, cOnProgressbar, Integer(TProgressbarAction.pbaEnd), Integer(fProgressbarData));
-    end;
+    DoInfo(procedure
+           begin
+             fProgressbarData.Info := '';
+             fProgressbarData.UntenText := '';
+             SendMessage(Application.MainFormHandle, cOnProgressbar, Integer(TProgressbarAction.pbaEnd), Integer(fProgressbarData));
+           end);
+
     fVersandData.mtVersandMst.EnableControls;
     fVersandData.mtVersandDtl.EnableControls;
   end;
@@ -1846,10 +1899,11 @@ var
 begin
   aKundeNr := cDummyKundeNr;
   mNurDatei := TPath.GetFileName(aDatei);
-  fProgressbarData.Info := Format('Prüfe Datei "%s" --- %d/%d',[mNurDatei, aDateiIndex + 1, aDateiAnz]);
-  if fMitInfo then
-    SendMessage(Application.MainFormHandle, cOnProgressbar,
-      Integer(TProgressbarAction.pbaProgress), Integer(fProgressbarData));
+  DoInfo(procedure
+         begin
+           fProgressbarData.Info := Format('Prüfe Datei "%s" --- %d/%d',[mNurDatei, aDateiIndex + 1, aDateiAnz]);
+           SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaProgress), Integer(fProgressbarData));
+         end);
 
   mNurDatei := TPath.GetFileNameWithoutExtension(aDatei);
   // Beispiel-Dateiname -> PI2102220018-AI2102230342
@@ -1989,9 +2043,11 @@ begin
   oKundeNr := cDummyKundeNr;
   aAbgebrochen := false;
   mNurDatei := TPath.GetFileName(aDatei);
-  fProgressbarData.Info := Format('Prüfe Datei "%s" --- %d/%d',[mNurDatei, aDateiIndex + 1, aDateiAnz]);
-  if fMitInfo then
-    SendMessage(Application.MainFormHandle, cOnProgressbar, Integer(TProgressbarAction.pbaProgress), Integer(fProgressbarData));
+  DoInfo(procedure
+         begin
+           fProgressbarData.Info := Format('Prüfe Datei "%s" --- %d/%d',[mNurDatei, aDateiIndex + 1, aDateiAnz]);
+           SendMessage(Application.MainFormHandle, cOnProgressbar, Integer(TProgressbarAction.pbaProgress), Integer(fProgressbarData));
+         end);
 
   // Beispiel Dateiname -> PI2104120002 - PB2104130745 - List of analytes
   if StrSplit('-', mNurDatei, mPi, s) then
@@ -2020,10 +2076,12 @@ var
 begin
   oKundeNr := cDummyKundeNr;
   mNurDatei := TPath.GetFileName(aDatei);
-  fProgressbarData.Info := Format('Prüfe Datei "%s" --- %d/%d',
-    [mNurDatei, aDateiIndex + 1, aDateiAnz]);
-  if fMitInfo then
-    SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaProgress), Integer(fProgressbarData));
+
+  DoInfo(procedure
+         begin
+           fProgressbarData.Info := Format('Prüfe Datei "%s" --- %d/%d',[mNurDatei, aDateiIndex + 1, aDateiAnz]);
+           SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaProgress), Integer(fProgressbarData));
+         end);
 
   mXML := TXMLDocument.Create(nil);
   mXML.LoadFromFile(aDatei);
@@ -2153,6 +2211,16 @@ end;
 function TPbVersandManager.GetLokalOut: string;
 begin
   result := IncludeTrailingPathDelimiter(TPbVersandManager.StaticGetLocalOUT);
+end;
+
+function TPbVersandManager.GetMitInfo: Boolean;
+begin
+  fLockInfo.Acquire;
+  try
+    Result := fMitInfo;
+  finally
+    fLockInfo.Release;
+  end;
 end;
 
 function TPbVersandManager.GetOutOrdner: string;
@@ -3009,7 +3077,9 @@ var
   mAnalyseNr: Integer;
   mpDateiListe : TStringlist;
   mOk : Boolean;
+  mMailNr : integer;
 begin
+  mMailNr := aMailNr;
   mSuchListe := TPbVersandListe.Create();
   mPbNrListe := TStringlist.Create;
   try
@@ -3054,15 +3124,24 @@ begin
         then begin
           DoEmail(aKundeNr, TStringList(aKundenNrListe.Objects[I]));
           Inc(aMailNr);
-          fProgressbarData.UntenText := Format('Sende Mail %d von %d',[aMailNr, aAnzMails]);
+
+          DoInfo( procedure
+                  begin
+                    fProgressbarData.UntenText := Format('Sende Mail %d von %d',[mMailNr, aAnzMails]);
+                    SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaEnd), Integer(fProgressbarData));
+                  end);
         end
         else begin
           LadisMessage('Beim Prüfen der Versanddaten sind Fehler erkannt worden!');
           PostMessage(MsgWin, cOnShowPbVersandFehler, 0, 0);
         end;
 
-        if fMitInfo
-        then PostMessage(Application.MainFormHandle, cOnProgressbar, Integer(TProgressbarAction.pbaEnd), Integer(fProgressbarData));
+        DoInfo( procedure
+                begin
+                  fProgressbarData.UntenText := '';
+                  fProgressbarData.Info := '';
+                  SendMessage(Application.MainFormHandle, cOnProgressbar, Integer(TProgressbarAction.pbaEnd), Integer(fProgressbarData));
+                end);
 
         PostMessage(MsgWin, cEmailVersandPB, 0, 0);
         Application.ProcessMessages;
@@ -3082,6 +3161,16 @@ end;
 procedure TPbVersandManager.SetAlleOk(aStatus: Boolean);
 begin
     fVersandData.SetAlleOk(aStatus);
+end;
+
+procedure TPbVersandManager.SetMitInfo(Value: Boolean);
+begin
+  fLockInfo.Acquire;
+  try
+    fMitInfo := Value;
+  finally
+    fLockInfo.Release;
+  end;
 end;
 
 procedure TPbVersandManager.SetzeStatusAfterSent(aVersendeteDateien: TStringList);
@@ -3319,9 +3408,13 @@ begin
     mSuchOrdner := PrepOrdner(aOrdner);
     // Den Suchtext exakt auf die PI setzen.
     mSuchText := 'PI' + IntToStr(aPI);
-    fProgressbarData.UntenText := 'Durchsuche Ordner ' + mSuchOrdner;
-    if fMitInfo then
+
+    DoInfo(procedure
+    begin
+      fProgressbarData.UntenText := 'Durchsuche Ordner ' + mSuchOrdner;
       SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaStart), Integer(fProgressbarData));
+    end);
+
     mPbLoeschListe := TPbVersandListe.Create;
     try
       if fVersandData.PbVersandListe.FindPI(aPI, mPbLoeschListe) then
@@ -3360,18 +3453,29 @@ begin
           // Der der Suchtext kommt im gefundenen Dateinamen vor.
           // Gefundenen Dateinamen in Liste aufnehmen.
           aDateiListe.Add(mSuchRec.Name);
-          fProgressbarData.UntenText := mSuchRec.Name + ' gefunden.';
+
+          DoInfo(procedure
+          begin
+            fProgressbarData.UntenText := mSuchRec.Name + ' gefunden.';
+            SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaStart), Integer(fProgressbarData));
+          end);
         end;
-        if fMitInfo then
-          SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaProgress), Integer(fProgressbarData));
+
+        DoInfo( procedure
+                begin
+                  SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaProgress), Integer(fProgressbarData));
+                end);
       finally
         mDateiHandle := FindNext(mSuchRec);
       end;
     end; // while
-    fProgressbarData.Info := '';
-    if fMitInfo then
-      SendMessage(Application.MainFormHandle, cOnProgressbar,
-        Integer(TProgressbarAction.pbaEnd), Integer(fProgressbarData));
+
+    DoInfo( procedure
+            begin
+              fProgressbarData.Info := '';
+              fProgressbarData.UntenText := '';
+              SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaEnd), Integer(fProgressbarData));
+            end);
 
     if (aInfoListe.Count = 0) and (aDateiListe.Count = 0) then
       aInfoListe.Add(Format('Konnte für PI "%d" keine Prüfberichte finden!', [aPI]));
@@ -3626,10 +3730,15 @@ begin
       // Versand-Datenliste nach Datei sortieren
       fVersandData.PbVersandListe.SortDatei;
       // Die PB anhand der gesammelten PB-Nummern abschliessen.
-      fProgressbarData.Info := 'Proben-Analysen abschliessen';
-      fProgressbarData.UntenText := '';
-      fProgressbarData.Max := mPbListe.Count;
-      SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaStart), Integer(fProgressbarData));
+
+      DoInfo( procedure
+              begin
+                fProgressbarData.Info := 'Proben-Analysen abschliessen';
+                fProgressbarData.UntenText := '';
+                fProgressbarData.Max := mPbListe.Count;
+                SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaStart), Integer(fProgressbarData));
+              end);
+
       for I := 0 to mPbListe.Count - 1 do
       begin
         try
@@ -3702,8 +3811,11 @@ begin
             end; // for
           end; // if
 
-          fProgressbarData.UntenText := Format('PB%s abgeschlossen',[mPB]);
-          SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaProgress), Integer(fProgressbarData));
+          DoInfo( procedure
+                  begin
+                    fProgressbarData.UntenText := Format('PB%s abgeschlossen',[mPB]);
+                    SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaProgress), Integer(fProgressbarData));
+                  end);
         except
           on E: EPbVersandManager do
             LadisMessage(E.Message);
@@ -3717,9 +3829,12 @@ begin
       mArchivList.Free;
       mPbListe.Free;
       VersandDatasetDB.EnableControls;
-      fProgressbarData.Info := '';
-      fProgressbarData.UntenText := '';
-      SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaEnd), Integer(fProgressbarData));
+      DoInfo( procedure
+              begin
+                fProgressbarData.Info := '';
+                fProgressbarData.UntenText := '';
+                SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaEnd), Integer(fProgressbarData));
+              end);
     end;
     // PruefeStatus(TPbVersandStatus.pbvsAbgeschlossen);
     PruefeStatus([TPbVersandStatus.pbvsVersendet]);
@@ -3807,11 +3922,12 @@ begin
     // mOutFolder.Display;
   end;
 
-  fProgressbarData.Info := 'Sende E-Mails';
-  fProgressbarData.UntenText := '';
-
-  if fMitInfo
-  then SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaStart), Integer(fProgressbarData));
+  DoInfo( procedure
+          begin
+            fProgressbarData.Info := 'Sende E-Mails';
+            fProgressbarData.UntenText := '';
+            SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaStart), Integer(fProgressbarData));
+          end);
 
   try
     for I := 0 to fKundenListe.Count - 1 do
@@ -3827,10 +3943,13 @@ begin
       fOutlook.Quit;
     end;
     FreeAndNil(fOutlook);
-    fProgressbarData.Info := '';
-    fProgressbarData.UntenText := '';
-    if fMitInfo then
-      SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaEnd), Integer(fProgressbarData));
+
+    DoInfo( procedure
+            begin
+              fProgressbarData.Info := '';
+              fProgressbarData.UntenText := '';
+              SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaEnd), Integer(fProgressbarData));
+            end);
   end;
 end;
 

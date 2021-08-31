@@ -31,7 +31,7 @@ object PbVersandForm: TPbVersandForm
     Align = alClient
     BevelOuter = bvNone
     TabOrder = 0
-    object JvPanel2: TJvPanel
+    object pnHeader: TJvPanel
       Left = 0
       Top = 0
       Width = 1382
