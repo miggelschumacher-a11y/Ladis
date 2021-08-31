@@ -75,7 +75,7 @@ type
   private
     fPbVersandListe: TPbVersandListe;
   public
-    procedure FuelleDatasets(const aKomplettDatei: string; aKundeNr: Integer; const aKundeName: string; aStatus: TPbVersandStatus; aEigeneMail: Integer; aPI, aPbNr: LongWord; const aPbMitVersion: string; aAnalyse: Integer; const aAnalyseName, aBemerkungPbWesen: string; aOk: Integer; const aBemerkung: string);
+    procedure FuelleDatasets(const aKomplettDatei: string; aKundeNr: Integer; const aKundeName: string; aStatus: TPbVersandStatus; aEigeneMail: Integer; aPI, aPbNr: LongWord; const aPbMitVersion: string; aAnalyse: Integer; const aAnalyseName, aBemerkungPbWesen: string; aOk: Integer; const aBemerkung: string; aUlfd: Integer);
     procedure AddInVersandliste(aProbe: TProbe; aPruefsatzIndex: Integer; const aDatei, aPbVersion: string; aOk: Boolean);
     procedure SetAlleEigeneEmail(aStatus: Boolean);
     procedure SetAlleOk(aStatus: Boolean);
@@ -213,7 +213,7 @@ begin
   end;
 end;
 
-procedure TVersandData.FuelleDatasets(const aKomplettDatei: string; aKundeNr: Integer; const aKundeName: string; aStatus: TPbVersandStatus; aEigeneMail: Integer; aPI, aPbNr: LongWord; const aPbMitVersion: string; aAnalyse: Integer; const aAnalyseName, aBemerkungPbWesen: string; aOk: Integer; const aBemerkung: string);
+procedure TVersandData.FuelleDatasets(const aKomplettDatei: string; aKundeNr: Integer; const aKundeName: string; aStatus: TPbVersandStatus; aEigeneMail: Integer; aPI, aPbNr: LongWord; const aPbMitVersion: string; aAnalyse: Integer; const aAnalyseName, aBemerkungPbWesen: string; aOk: Integer; const aBemerkung: string; aUlfd: Integer);
 begin
   if not mtVersandMst.Locate('Datei',aKomplettDatei,[]) then begin
     mtVersandMst.Insert;
@@ -240,6 +240,7 @@ begin
   mtVersandDtl['KundeNr'] := aKundeNr;
   mtVersandDtl['Bemerkung'] := aBemerkung;
   mtVersandDtl['BemerkungPbWesen'] := aBemerkungPbWesen;
+  mtVersandDtl['Ulfd'] := aUlfd;
   mtVersandDtl.Post;
 
   mtVersandMst.Edit;
@@ -401,3 +402,4 @@ end;
 {$R *.dfm}
 
 end.
+

@@ -695,7 +695,7 @@ begin
   then PostMessage( Application.MainFormHandle,
                     cOnShowProbe,
                     srcVersandDtl.DataSet.FieldByName('PI').AsInteger,
-                    0);
+                    srcVersandDtl.DataSet.FieldByName('Ulfd').AsInteger);
 end;
 
 procedure TPbVersandForm.grdDateiDrawColumnCell(Sender: TObject; const Rect: TRect; DataCol: Integer; Column: TColumn; State: TGridDrawState);

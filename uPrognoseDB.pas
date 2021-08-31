@@ -387,24 +387,22 @@ begin
               aPaketSubNr,
               fqPrognose.FieldByName('Status').AsString,
               aKundeNr);
-          end
-          else
-            raise;
+          end;
         end;
       end;
-    finally
-      // Tabelle ist Exklusiv-Lock geoeffnet!
-      // Mit dem Beenden der Transaktion ist die Sperre wieder raus.
-      if fDb.InTransaction then
-        fDb.CommitTrans;
-      fqPrognose.Close;
+    except
+      on e: Exception do
+      begin
+        if Assigned(fInfo) then
+          fInfo.Add(e.Message);
+      end;
     end;
-  except
-    on e: Exception do
-    begin
-      if Assigned(fInfo) then
-        fInfo.Add(e.Message);
-    end;
+  finally
+    // Tabelle ist Exklusiv-Lock geoeffnet!
+    // Mit dem Beenden der Transaktion ist die Sperre wieder raus.
+    if fDb.InTransaction then
+      fDb.CommitTrans;
+    fqPrognose.Close;
   end;
 end;
 

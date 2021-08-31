@@ -696,16 +696,18 @@ begin
           then TryStrToInt(mPtrPbVersand.Analyse,mAnalyseNr)
           else mAnalyseNr := fPbVersandDB.SelectQuery.FieldByName('AnalyseNr').AsInteger;
 
-          fPbVersandDB.IU_Versand( mPtrPbVersand.PbMitVersion,
-                                   mPtrPbVersand.PI,
-                                   mPtrPbVersand.KundeNr,
-                                   TPbVersandStatus.pbvsNeu,
-                                   mAnalyseNr,
-                                   Zugriff.Nummer,
-                                   mPtrPbVersand.Datei,
-                                   mPtrPbVersand.UnformatedFileTimeStamp,
-                                   fPbVersandDB.SelectQuery.FieldByName('Ulfd').AsInteger
-                                   );
+          if((mAnalyseNr > 0)
+          and(fPbVersandDB.SelectQuery.FieldByName('Ulfd').AsInteger > 0))
+          then fPbVersandDB.IU_Versand(mPtrPbVersand.PbMitVersion,
+                                       mPtrPbVersand.PI,
+                                       mPtrPbVersand.KundeNr,
+                                       TPbVersandStatus.pbvsNeu,
+                                       mAnalyseNr,
+                                       Zugriff.Nummer,
+                                       mPtrPbVersand.Datei,
+                                       mPtrPbVersand.UnformatedFileTimeStamp,
+                                       fPbVersandDB.SelectQuery.FieldByName('Ulfd').AsInteger
+                                       );
         end;//if
       end;//if
     end;//for
@@ -935,6 +937,7 @@ begin
       fProgressbarData.Info := '';
       fProgressbarData.UntenText := '';
       SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaEnd), Integer(fProgressbarData));
+      Application.ProcessMessages;
     end;
 
     for I := 0 to mNichtPruefenListe.Count - 1
@@ -2502,7 +2505,7 @@ end;
 
 procedure TPbVersandManager.onInfoTimer(sender: TObject);
 begin
-  PostMessage(Application.MainFormHandle, cOnPbVersandInfo, Integer(PChar(KomplettTimeInfo)), 0);
+  SendMessage(Application.MainFormHandle, cOnPbVersandInfo, Integer(PChar(KomplettTimeInfo)), 0);
 end;
 
 {{
@@ -2958,12 +2961,12 @@ procedure TPbVersandManager.PruefeStatus(aVersandStatus: array of TPbVersandStat
     I: Integer;
     mMitarbeiterNr: Array of Integer;
 begin
-    if fVersandData.mtVersandMst.IsEmpty then
-      exit;
+    if fVersandData.mtVersandMst.IsEmpty
+    then exit;
 
     SetLength(mMitarbeiterNr, Self.AbschlussMitarbeiterNr.Count);
-    for I := 0 to Self.AbschlussMitarbeiterNr.Count - 1 do
-      mMitarbeiterNr[I] := StrToInt(Self.AbschlussMitarbeiterNr[I]);
+    for I := 0 to Self.AbschlussMitarbeiterNr.Count - 1
+    do mMitarbeiterNr[I] := StrToInt(Self.AbschlussMitarbeiterNr[I]);
 
     // Daten aus der �PBVersand_V� laden, die den Status �aVersandStatus� haben.
     LadeVersandDaten(aVersandStatus, TADOLockType.ltReadOnly, mMitarbeiterNr);

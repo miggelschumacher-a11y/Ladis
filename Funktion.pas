@@ -497,7 +497,8 @@ uses
  uPerformanceInfo,uImportVonGlims, uGlimsAktion, uDatenCheck, uMesswertInfoForm, uExportToExcel, uPreisForm,
  DefFP2, uFixParaManager, uAnalysenManager, uPaketManager, uAutoActionManager,
 // uPrintPDF,
- ShellApi, uWirkstoffForm,   System.IOUtils, uMitarbeiterOrdner, uKonfig, uPbVersandForm, uException, uLafaktuExportManager;
+ ShellApi, uWirkstoffForm,   System.IOUtils, uMitarbeiterOrdner, uKonfig, uPbVersandForm, uException, uLafaktuExportManager,
+  Probe4;
 
 
 {$R *.DFM}
@@ -916,10 +917,12 @@ var
   mProbeEin : TProbeEin;
   mProbe : TProbe;
   I: Integer;
+  mOk : Boolean;
 begin
   if CheckZugriffT(61)=false
   then exit;
 
+  mOk := false;
   mProbe := TProbe.Create;
   try
     if not mProbe.LoadProbe(IntToStr(Msg.WParam),false)
@@ -933,22 +936,44 @@ begin
       if(Screen.Forms[i] is TProbeEin)
       and(TProbeEin(Screen.Forms[i]).prpPI_Nr = mProbe.GetPI)
       then begin
+        mProbeEin := TProbeEin(Screen.Forms[i]);
         Screen.Forms[i].BringToFront;
-        exit;
+        mOk := true;
       end; //if
     end;//for
 
-    Application.CreateForm(TProbeEin,mProbeEin);
-    mProbeEin.prpAuftragOhnePi := nil;
-    mProbeEin.prpMsgWin := Handle;
-    mProbeEin.Visible := false;
-    mProbeEin.ParentHandle:= Handle;
-    mProbeEin.Run(mProbe.LadisProbe.KundenNummer0,
-                  mProbe.LadisProbe.PIDat,
-                  mProbe.LadisProbe.PILfd,
-                  mProbe.MonatJahr,
-                  false // FProbenBegleitscheinScanModus
-                  );
+    if not mOk
+    then begin
+      Application.CreateForm(TProbeEin,mProbeEin);
+      mProbeEin.prpAuftragOhnePi := nil;
+      mProbeEin.prpMsgWin := Handle;
+      mProbeEin.Visible := false;
+      mProbeEin.ParentHandle:= Handle;
+      mProbeEin.Run(mProbe.LadisProbe.KundenNummer0,
+                    mProbe.LadisProbe.PIDat,
+                    mProbe.LadisProbe.PILfd,
+                    mProbe.MonatJahr,
+                    false // FProbenBegleitscheinScanModus
+                    );
+    end;//if
+
+    if (Msg.LParam > 0)
+    and (Msg.LParam <= MaxPruefAuftrag)
+    then begin
+      for I := 0 to Screen.FormCount-1
+      do begin
+        if(Screen.Forms[i] is TPruefEinzel)
+        and(TPruefEinzel(Screen.Forms[i]).prpPI_Nr = mProbe.GetPI)
+        and(TPruefEinzel(Screen.Forms[i]).Ulfd = Msg.LParam)
+        then begin
+          Screen.Forms[i].BringToFront;
+          exit;
+        end; //if
+      end;//for
+
+      mProbeEin.ErgebnisGrid.Row := Msg.LParam;
+      mProbeEin.ErgebnisEingabeButton.Click;
+    end;//if
   finally
     mProbe.Free;
   end;

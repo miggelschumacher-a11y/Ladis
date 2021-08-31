@@ -98,7 +98,13 @@ begin
     fLock.Acquire;
     mInfoListe := TStringList.Create();
     try
-      OrdnerDurchsuchen;
+      try
+        OrdnerDurchsuchen;
+      except
+        on E : EPbVersandAbbruch do;
+        on E : Exception do
+          raise
+      end;
     finally
       mInfoListe.Free;
       fLock.Release;

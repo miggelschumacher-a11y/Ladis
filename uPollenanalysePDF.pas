@@ -45,8 +45,20 @@ begin
 end;
 
 procedure TPollenanalysePDF.NotOkHandler;
+var
+  mInfo : TStringlist;
 begin
-  raise Exception.CreateFmt('Keine PDF-Daten für Pollenanalyse (%d) gefunden!',[PoaID]);
+  mInfo := TStringList.Create();
+  try
+    mInfo.Add('Keine PDF-Daten für');
+    mInfo.Add(Format('Pollenanalyse (%d) gefunden!',[PoaID]));
+    mInfo.Add('');
+    mInfo.Add('Sie ist wahrscheinlich noch nicht abgeschlossen!?');
+    mInfo.Add('Bitte wenden Sie sich an die Fach-Abteilung.');
+    raise Exception.Create(mInfo.Text);
+  finally
+    mInfo.Free;
+  end;
 end;
 
 procedure TPollenanalysePDF.SpracheNotOk;

@@ -12,14 +12,12 @@ type
     fSelectSql: TStringList;
     fMitarbeiterWhereSql: TStringList;
     fWhereSql: TStringList;
-    fDeleteQuery: TADOQuery;
     fMitarbeitQuery: TADOQuery;
     fMitarbeiterSelectSql: TStringList;
     fSelectQuery: TADOQuery;
     fUpdateStatusProc: TADOStoredProc;
     fD_Proc01: TADOStoredProc;
     fProcCleanup: TADOStoredProc;
-    fD_Proc02: TADOStoredProc;
     fIU_Proc: TADOStoredProc;
     fConnection: TAdoConnection;
     procedure PrepIdWhereSql;
@@ -32,6 +30,13 @@ type
     function LadeDaten(aQuery: TADOQuery; aID: Integer; aMitarbeiterNr: Array of Integer; aPbVersandStatus: array of TPbVersandStatus; aLockType: TADOLockType; const aPbNr, aNurDatei: string; aFileTimeStamp: TDatetime): Boolean;
     procedure PrepSelectSql;
     procedure SelectSqlBeforePost(aDataset: TDataset);
+    {{
+    Ruft die Stored Procedure "prcD_PbVersand01" auf.
+    Wenn deren Parameter „@PB“ den Wert null hat oder die Parameter "@Status",
+    "@MitarbeiterNr", „@PI“, „@AnalyseNr“ oder „@Ulfd“
+    den Default-Wert -1 haben, werden sie nicht berücksichtigt.
+    }
+    procedure DeleteDbEntryPrim(const aPbNr: string; aStatus: TPbVersandStatus; aMitarbeiterNr: Integer; aPI: Int64; aUlfd, aAnalyseNr: Integer; const aNurDatei: string; aID: int64);
   public
     constructor Create(const aConString: string);
     destructor Destroy; override;
@@ -52,7 +57,15 @@ type
     procedure UpdateVersandStatus(aID: Integer; aStatus: TPbVersandStatus); overload;
     procedure UpdateVersand(const aPB: string; aStatus: TPbVersandStatus); overload;
     procedure DeleteDateiDbEntry(const aNurDatei: string; aStatus: TPbVersandStatus; aMitarbeiterNr: Integer);
+    {{
+    Löscht alle Versand-Einträge mit "aPI", "aUlfd" und "aAnalyseNr"
+    }
+    procedure DeleteDbEntry(aPI: Int64; aUlfd, aAnalyseNr: Integer); overload;
+    {{
+    Löscht alle Versand-Einträge mit "aPbNr", "aStatus" und "aMitarbeiterNr"
+    }
     procedure DeleteDbEntry(const aPbNr: string; aStatus: TPbVersandStatus; aMitarbeiterNr: Integer); overload;
+    class procedure StaticDeleteDbEntry(const aConnectionString: string; aPI: Int64; aUlfd, aAnalyseNr: Integer); overload; static;
     {{
     Legt einen neuen PB-Versand-Datensatz an und gibt dessen DB-ID zurueck oder aendert dessen Daten.
     }
@@ -114,22 +127,11 @@ begin
   fMitarbeitQuery := TADOQuery.Create(nil);
   fMitarbeitQuery.Connection := fConnection;
 
-  fDeleteQuery := TADOQuery.Create(nil);
-  fDeleteQuery.Connection := fConnection;
-  fDeleteQuery.SQL.Add('Delete from PbVersand_V where ID = :ID');
-  fDeleteQuery.Prepared := true;
-
   fD_Proc01 := TADOStoredProc.Create(nil);
   fD_Proc01.ProcedureName := 'prcD_PbVersand01';
   fD_Proc01.Connection := fConnection;
   fD_Proc01.Prepared := true;
   fD_Proc01.Parameters.Refresh;
-
-  fD_Proc02 := TADOStoredProc.Create(nil);
-  fD_Proc02.ProcedureName := 'prcD_PbVersand02';
-  fD_Proc02.Connection := fConnection;
-  fD_Proc02.Prepared := true;
-  fD_Proc02.Parameters.Refresh;
 
   fProcCleanup := TADOStoredProc.Create(nil);
   fProcCleanup.ProcedureName := 'prcCleanUpPbVersand';
@@ -142,9 +144,7 @@ destructor TPbVersandDB.Destroy;
 begin
   FreeAndNil(fConnection);
   FreeAndNil(fProcCleanup);
-  FreeAndNil(fD_Proc02);
   FreeAndNil(fD_Proc01);
-  FreeAndNil(fDeleteQuery);
   FreeAndNil(fMitarbeiterSelectSql);
   FreeAndNil(fMitarbeiterWhereSql);
   FreeAndNil(fMitarbeitQuery);
@@ -163,23 +163,82 @@ end;
 
 procedure TPbVersandDB.DeleteDateiDbEntry(const aNurDatei: string; aStatus: TPbVersandStatus; aMitarbeiterNr: Integer);
 begin
-  fD_Proc02.Parameters.ParamByName('@NurDatei').Value := aNurDatei;
-  fD_Proc02.Parameters.ParamByName('@Status').Value := Integer(aStatus);
-  fD_Proc02.Parameters.ParamByName('@MitarbeiterNr').Value := aMitarbeiterNr;
-  fD_Proc02.ExecProc;
+  DeleteDbEntryPrim('', // aPbNr
+                    aStatus,
+                    aMitarbeiterNr,
+                    -1, //aPI
+                    -1, // aUlfd
+                    -1, // aAnalyseNr
+                    aNurDatei,
+                    0 // aID
+                    );
 end;
 
 procedure TPbVersandDB.DeleteDbEntry(aID: Integer);
 begin
-  fDeleteQuery.Parameters.ParamByName('ID').Value := aID;
-  fDeleteQuery.ExecSQL;
+  DeleteDbEntryPrim( '', // aPbNr
+                     TPbVersandStatus.pbvsUnbestimmt,
+                     -1, // aMitarbeiterNr
+                     -1,
+                     -1,
+                     -1,
+                     '', // aNurDatei
+                     aID
+                     );
 end;
 
+{{
+Löscht alle Versand-Einträge mit "aPI", "aUlfd" und "aAnalyseNr"
+}
+procedure TPbVersandDB.DeleteDbEntry(aPI: Int64; aUlfd, aAnalyseNr: Integer);
+begin
+  DeleteDbEntryPrim('', // aPbNr
+                    TPbVersandStatus.pbvsUnbestimmt,
+                    -1, // aMitarbeiterNr
+                    aPI,
+                    aUlfd,
+                    aAnalyseNr,
+                    '', // aNurDatei
+                    0 // aID
+                    );
+end;
+
+{{
+Löscht alle Versand-Einträge mit "aPbNr", "aStatus" und "aMitarbeiterNr"
+}
 procedure TPbVersandDB.DeleteDbEntry(const aPbNr: string; aStatus: TPbVersandStatus; aMitarbeiterNr: Integer);
 begin
+  DeleteDbEntryPrim(aPbNr,
+                    aStatus,
+                    aMitarbeiterNr,
+                    -1,// aPI
+                    -1,// aUlfd
+                    -1,// aAnalyseNr,
+                    '',// aNurDatei
+                    0  // aID
+                    );
+end;
+
+{{
+Ruft die Stored Procedure "prcD_PbVersand01" auf.
+Wenn deren Parameter „@PB“ den Wert null hat oder die Parameter "@Status",
+"@MitarbeiterNr", „@PI“, „@AnalyseNr“ oder „@Ulfd“
+den Default-Wert -1 haben, werden sie nicht berücksichtigt.
+}
+procedure TPbVersandDB.DeleteDbEntryPrim(const aPbNr: string; aStatus: TPbVersandStatus; aMitarbeiterNr: Integer; aPI: Int64; aUlfd, aAnalyseNr: Integer; const aNurDatei: string; aID: int64);
+begin
+  fD_Proc01.Parameters.ParamByName('@ID').Value := aID;
   fD_Proc01.Parameters.ParamByName('@PB').Value := aPbNr;
-  fD_Proc01.Parameters.ParamByName('@Status').Value := Integer(aStatus);
+
+  if(aStatus = TPbVersandStatus.pbvsUnbestimmt)
+  then fD_Proc01.Parameters.ParamByName('@Status').Value := -1
+  else fD_Proc01.Parameters.ParamByName('@Status').Value := Integer(aStatus);
+
   fD_Proc01.Parameters.ParamByName('@MitarbeiterNr').Value := aMitarbeiterNr;
+  fD_Proc01.Parameters.ParamByName('@PI').Value := aPI;
+  fD_Proc01.Parameters.ParamByName('@Ulfd').Value := aUlfd;
+  fD_Proc01.Parameters.ParamByName('@AnalyseNr').Value := aAnalyseNr;
+  fD_Proc01.Parameters.ParamByName('@NurDatei').Value := aNurDatei;
   fD_Proc01.ExecProc;
 end;
 
@@ -474,6 +533,18 @@ end;
 procedure TPbVersandDB.SelectSqlBeforePost(aDataset: TDataset);
 begin
   raise Exception.Create('SelectSqlBeforePost');
+end;
+
+class procedure TPbVersandDB.StaticDeleteDbEntry(const aConnectionString: string; aPI: Int64; aUlfd, aAnalyseNr: Integer);
+var
+ mPbVersandDB : TPbVersandDB;
+begin
+  mPbVersandDB := TPbVersandDB.Create(aConnectionString);
+  try
+    mPbVersandDB.DeleteDbEntry(aPI, aUlfd, aAnalyseNr);
+  finally
+    mPbVersandDB.Free;
+  end;
 end;
 
 class function TPbVersandDB.StaticEqualFileTimestamp(const aConnectionString, aNurDatei: string; aPbVersandStatus: array of TPbVersandStatus; aFileTimeStamp: TDatetime; aMitarbeiterNr: Integer): Boolean;
