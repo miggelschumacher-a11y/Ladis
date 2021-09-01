@@ -834,7 +834,6 @@ begin
   try
     // Kann der Pruefbericht mit der PB-Nummer in "aPB" geladen werden?
     if not mProbe.LoadProbePerPB(aPB)
-    or true
     then begin
       // Der Pruefbericht kann nicht mit der PB-Nummer in "aPB" geladen werden.
       result := false;

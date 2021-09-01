@@ -228,7 +228,7 @@ object PbVersandForm: TPbVersandForm
         Top = 45
         Width = 109
         Height = 25
-        Caption = 'Daten pr'#252'fen'
+        Caption = 'Fehler-Form '#246'ffnen'
         TabOrder = 12
         OnClick = btnZeigeFehlerClick
       end

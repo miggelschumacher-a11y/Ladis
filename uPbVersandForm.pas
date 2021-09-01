@@ -488,6 +488,7 @@ begin
     exit;
 
   if (Trim(cmbPB.Text) = '')
+  or (Length(cmbPB.Items[cmbPI.ItemIndex]) <> 11)
   then begin
     DoFilterDatei;
     DoFilterAnalyse;

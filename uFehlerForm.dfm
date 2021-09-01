@@ -116,7 +116,7 @@ object FehlerForm: TFehlerForm
             FieldName = 'AnalyseBez'
             PopupMenu = popFehlerZeile
             ReadOnly = True
-            Title.Caption = 'Ananlyse-Name'
+            Title.Caption = 'Analyse-Name'
             Width = 200
             Visible = True
           end
