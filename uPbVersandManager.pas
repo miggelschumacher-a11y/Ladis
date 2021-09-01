@@ -2562,10 +2562,18 @@ end;
 
 procedure TPbVersandManager.onExtrax01(aSender: TObject);
 begin
-  if LadisJaNein('Datensatz aus Versand-Daten löschen?')
+  if fFehlerForm.grdFehler.DataSource.DataSet.IsEmpty
+  then exit;
+
+  if LadisJaNein(['Datensatz wird aus den Versand-Daten gelöscht!','','Sind Sie sicher?'])
   then begin
     fPbVersandDB.UpdateVersandStatus(fFehlerForm.grdFehler.DataSource.DataSet.FieldByName('DB_ID').AsInteger, TPbVersandStatus.pbvsDeleted);
     fFehlerForm.grdFehler.DataSource.DataSet.Delete;
+//    fVersandData.mtVersandMst.EmptyDataSet;
+//    fVersandData.mtVersandDtl.EmptyDataSet;
+    FuelleVersandListe([TPbVersandStatus.pbvsNeu,TPbVersandStatus.pbvsVersendet], [Zugriff.Nummer], VersandListe);
+    if (MsgWin > 0)
+    then PostMessage(MsgWin, cOnCheckVersandFormData, 0, 0);
   end;//if
 end;
 

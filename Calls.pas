@@ -369,7 +369,8 @@ function pruefLagerraum(const aLagerraum : string):Boolean;
 function MessageErlaubt():Boolean;
 procedure LadisMessage(const aMessage : array of string; aType : TMsgDlgType = mtWarning);overload;
 procedure LadisMessage(const aMessage : string; aType : TMsgDlgType = mtWarning);overload;
-function LadisJaNein(const aMessage : string):Boolean;
+function LadisJaNein(const aMessage : string):Boolean;overload;
+function LadisJaNein(const aMessage : array of string):Boolean;overload;
 // MS 24.04.2018 Ende
 // MS 30.04.2018 Beginn
 function GetAnalyseTermin(StartDat:TTag; aAnalyseart, aStandardTage : integer) : TTag;
@@ -11955,6 +11956,22 @@ begin
     MessageDlg(aMessage,aType,[mbOk],0)
   else
     trace(aMessage);
+end;
+
+function LadisJaNein(const aMessage : array of string):Boolean;
+var
+  mMessage : TStringlist;
+  I: Integer;
+begin
+  mMessage := TStringlist.Create;
+  try
+    for I := 0 to Length(aMessage) - 1
+    do mMessage.Add(aMessage[i]);
+
+    result := LadisJaNein(mMessage.Text);
+  finally
+    mMessage.Free;
+  end;
 end;
 
 function LadisJaNein(const aMessage : string):Boolean;

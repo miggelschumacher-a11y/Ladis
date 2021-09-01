@@ -69,6 +69,9 @@ end;
 
 procedure TFehlerForm.ffnePI1Click(Sender: TObject);
 begin
+  if srcFehler.DataSet.IsEmpty
+  then exit;
+
   PostMessage(Application.MainFormHandle,
               cOnShowProbe,
               srcFehler.DataSet.FieldByName('PI').AsInteger,

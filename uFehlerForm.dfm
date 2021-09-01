@@ -28,7 +28,6 @@ object FehlerForm: TFehlerForm
     Align = alClient
     BevelOuter = bvNone
     TabOrder = 0
-    ExplicitWidth = 1104
     object JvPanel2: TJvPanel
       Left = 0
       Top = 0
@@ -37,7 +36,6 @@ object FehlerForm: TFehlerForm
       Align = alClient
       BevelOuter = bvNone
       TabOrder = 0
-      ExplicitWidth = 1104
       object grdFehler: TJvDBUltimGrid
         Left = 0
         Top = 0
@@ -141,6 +139,7 @@ object FehlerForm: TFehlerForm
           item
             Expanded = False
             FieldName = 'DB_ID'
+            PopupMenu = popFehlerZeile
             ReadOnly = True
             Title.Caption = 'DB-ID'
             Visible = True
@@ -165,7 +164,6 @@ object FehlerForm: TFehlerForm
         Align = alBottom
         Kind = dbnHorizontal
         TabOrder = 1
-        ExplicitWidth = 1104
       end
     end
     object JvPanel3: TJvPanel
@@ -176,7 +174,6 @@ object FehlerForm: TFehlerForm
       Align = alBottom
       BevelOuter = bvNone
       TabOrder = 1
-      ExplicitWidth = 1104
       object DBMemo1: TDBMemo
         AlignWithMargins = True
         Left = 0
@@ -191,7 +188,6 @@ object FehlerForm: TFehlerForm
         DataSource = srcFehler
         ReadOnly = True
         TabOrder = 0
-        ExplicitWidth = 1104
       end
     end
   end
