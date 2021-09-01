@@ -7,9 +7,9 @@ uses
   System.Generics.Collections, System.Generics.Defaults, uProbenAnalyse ;
 
 type
-  TPbVersandStatus =  (pbvsUnbestimmt, pbvsNeu, pbvsFertigFuerVersand, pbvsVersendet, pbvsAbgeschlossen, pbvsNeuOhneDatei );
+  TPbVersandStatus =  (pbvsUnbestimmt, pbvsNeu, pbvsFertigFuerVersand, pbvsVersendet, pbvsAbgeschlossen, pbvsNeuOhneDatei, pbvsDeleted );
 const
-  cPbVersandStatus : array[TPbVersandStatus] of string[20] = ('Unbestimmt', 'Neu', 'Fertig für Versand', 'Versendet', 'Abgeschlossen', 'NeuOhneDatei');
+  cPbVersandStatus : array[TPbVersandStatus] of string[20] = ('Unbestimmt', 'Neu', 'Fertig für Versand', 'Versendet', 'Abgeschlossen', 'NeuOhneDatei', 'Deleted');
 
 type
   IPbVersand = interface(IProbenAnalyse)

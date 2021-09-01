@@ -306,10 +306,11 @@ type
     Diese Kontrolle ist notwendig, weil die PB-Nummern in Ladis manchmal verloren gehen.
     (Z.B �0000000000�)
     }
-    function CheckEinenVersand(aPI: LongWord; const aPB, aPbMitVersion: string; aAnalyseNr: Integer; const aAnalyseBez: string; aKundeNr: Integer; const aKundeName, aDateinamePB: string; const aZusatzInfo: string = ''): Boolean;
+    function CheckEinenVersand(aPI: LongWord; const aPB, aPbMitVersion: string; aAnalyseNr: Integer; const aAnalyseBez: string; aKundeNr: Integer; const aKundeName, aDateinamePB: string; aDB_ID: Integer; const aZusatzInfo: string = ''): Boolean;
     procedure onFehlerGridUpdateData(aSender: TObject);
     procedure onAllePruefenClick(aSender: TObject);
     procedure onAlleNichtPruefen(aSender: TObject);
+    procedure onExtrax01(aSender: TObject);
     procedure onAlleNochmalPruefen(aSender: TObject);
     {{
     �XML-, EXCEL-, AI-Dateien usw. sind Dateien, die zu einem PB-PDF geh�ren.
@@ -823,7 +824,7 @@ Wenn das nicht gelingt, ist die PB-Nr. in �aPB� ungueltig.
 Diese Kontrolle ist notwendig, weil die PB-Nummern in Ladis manchmal verloren gehen.
 (Z.B �0000000000�)
 }
-function TPbVersandManager.CheckEinenVersand(aPI: LongWord; const aPB, aPbMitVersion: string; aAnalyseNr: Integer; const aAnalyseBez: string; aKundeNr: Integer; const aKundeName, aDateinamePB: string; const aZusatzInfo: string = ''): Boolean;
+function TPbVersandManager.CheckEinenVersand(aPI: LongWord; const aPB, aPbMitVersion: string; aAnalyseNr: Integer; const aAnalyseBez: string; aKundeNr: Integer; const aKundeName, aDateinamePB: string; aDB_ID: Integer; const aZusatzInfo: string = ''): Boolean;
 var
   mProbe : TProbe;
   mFehlerInfo : TStringlist;
@@ -863,7 +864,8 @@ begin
                                  aKundeName,
                                  mFehlerInfo.Text,
                                  aDateinamePB,
-                                 false);
+                                 false,
+                                 aDB_ID);
     end;//if
   finally
     mFehlerInfo.Free;
@@ -945,7 +947,8 @@ begin
                                      mPbVersand.AnalyseName,
                                      mPbVersand.KundeNr,
                                      mPbVersand.KundeName,
-                                     mPbVersand.Datei)
+                                     mPbVersand.Datei,
+                                     mPbVersand.DbID)
             then result := false;
           end;//for
         end;//if
@@ -2557,6 +2560,15 @@ begin
   fFehlerForm := nil;
 end;
 
+procedure TPbVersandManager.onExtrax01(aSender: TObject);
+begin
+  if LadisJaNein('Datensatz aus Versand-Daten löschen?')
+  then begin
+    fPbVersandDB.UpdateVersandStatus(fFehlerForm.grdFehler.DataSource.DataSet.FieldByName('DB_ID').AsInteger, TPbVersandStatus.pbvsDeleted);
+    fFehlerForm.grdFehler.DataSource.DataSet.Delete;
+  end;//if
+end;
+
 procedure TPbVersandManager.onFehlerGridUpdateData(aSender: TObject);
 var
   mIndex : integer;
@@ -3303,10 +3315,16 @@ begin
     fFehlerForm.mnAlleNochmalPruefen.Visible := true;
     fFehlerForm.mnAlleNochmalPruefen.OnClick := onAlleNochmalPruefen;
 
+    fFehlerForm.mnExtra01.Visible := true;
+    fFehlerForm.mnExtra01.OnClick := onExtrax01;
+    fFehlerForm.popFehlerZeile.Items[TFehlerForm.popExtra01].Caption := 'Aktuellen Datensatz aus Versanddaten löschen';
+
     fFehlerForm.srcFehler.OnUpdateData := onFehlerGridUpdateData;
+
 
     fFehlerForm.popFehlerZeile.Items[TFehlerForm.popAlleNichtOk].Caption := 'Alle prüfen';
     fFehlerForm.popFehlerZeile.Items[TFehlerForm.popAlleOk].Caption := 'Alle nicht mehr prüfen';
+
 
     for I := 0 to fFehlerForm.grdFehler.Columns.Count-1
     do begin
@@ -3689,7 +3707,9 @@ begin
                                     VersandDatasetDB.FieldByName('AnalyseName').AsString,
                                     VersandDatasetDB.FieldByName('KundeNr').AsInteger,
                                     VersandDatasetDB.FieldByName('KundeName').AsString,
-                                    VersandDatasetDB.FieldByName('NurDatei').AsString)
+                                    VersandDatasetDB.FieldByName('NurDatei').AsString,
+                                    VersandDatasetDB.FieldByName('ID').AsInteger)
+
           then begin
             // Die Probe kann nicht in Ladis gefunden werden
             mFehlerListe.Add(mPB);

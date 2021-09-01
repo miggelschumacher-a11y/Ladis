@@ -25,6 +25,7 @@ type
     mnAlleNochmalPruefen: TMenuItem;
     ffnePI1: TMenuItem;
     N2: TMenuItem;
+    mnExtra01: TMenuItem;
     procedure grdFehlerDrawColumnCell(Sender: TObject; const Rect: TRect; DataCol: Integer; Column: TColumn; State: TGridDrawState);
     function grdFehlerCheckIfBooleanField(Grid: TJvDBGrid; Field: TField; var StringForTrue, StringForFalse: string): Boolean;
     procedure srcFehlerActiveChanged(Sender: TObject);
@@ -44,6 +45,7 @@ type
       popAlleNichtOk           = popAlleOk       + 1;
       popTenner2               = popAlleNichtOk  + 1;
       popAlleNochmal           = popTenner2      + 1;
+      popExtra01                = popAlleNochmal + 1;
     constructor Create(aOwner: TComponent; aFehler: IFehler); reintroduce;
     procedure SetAlleOk(aStatus: Boolean);
   end;

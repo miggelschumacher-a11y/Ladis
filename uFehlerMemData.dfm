@@ -53,5 +53,8 @@ object FehlerMemData: TFehlerMemData
       FieldName = 'Ok'
       OnGetText = mtFehlerOkGetText
     end
+    object mtFehlerDB_ID: TIntegerField
+      FieldName = 'DB_ID'
+    end
   end
 end

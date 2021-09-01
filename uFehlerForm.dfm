@@ -3,7 +3,7 @@ object FehlerForm: TFehlerForm
   Top = 0
   Caption = 'Fehler-Info'
   ClientHeight = 646
-  ClientWidth = 1124
+  ClientWidth = 1337
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText
@@ -19,7 +19,7 @@ object FehlerForm: TFehlerForm
     AlignWithMargins = True
     Left = 10
     Top = 10
-    Width = 1104
+    Width = 1317
     Height = 626
     Margins.Left = 10
     Margins.Top = 10
@@ -28,18 +28,20 @@ object FehlerForm: TFehlerForm
     Align = alClient
     BevelOuter = bvNone
     TabOrder = 0
+    ExplicitWidth = 1104
     object JvPanel2: TJvPanel
       Left = 0
       Top = 0
-      Width = 1104
+      Width = 1317
       Height = 398
       Align = alClient
       BevelOuter = bvNone
       TabOrder = 0
+      ExplicitWidth = 1104
       object grdFehler: TJvDBUltimGrid
         Left = 0
         Top = 0
-        Width = 1104
+        Width = 1317
         Height = 373
         Align = alClient
         BorderStyle = bsNone
@@ -137,6 +139,13 @@ object FehlerForm: TFehlerForm
             Visible = True
           end
           item
+            Expanded = False
+            FieldName = 'DB_ID'
+            ReadOnly = True
+            Title.Caption = 'DB-ID'
+            Visible = True
+          end
+          item
             Alignment = taCenter
             Expanded = False
             FieldName = 'Ok'
@@ -149,28 +158,30 @@ object FehlerForm: TFehlerForm
       object JvDBNavigator1: TJvDBNavigator
         Left = 0
         Top = 373
-        Width = 1104
+        Width = 1317
         Height = 25
         DataSource = srcFehler
         VisibleButtons = [nbFirst, nbPrior, nbNext, nbLast]
         Align = alBottom
         Kind = dbnHorizontal
         TabOrder = 1
+        ExplicitWidth = 1104
       end
     end
     object JvPanel3: TJvPanel
       Left = 0
       Top = 398
-      Width = 1104
+      Width = 1317
       Height = 228
       Align = alBottom
       BevelOuter = bvNone
       TabOrder = 1
+      ExplicitWidth = 1104
       object DBMemo1: TDBMemo
         AlignWithMargins = True
         Left = 0
         Top = 3
-        Width = 1104
+        Width = 1317
         Height = 225
         Margins.Left = 0
         Margins.Right = 0
@@ -180,6 +191,7 @@ object FehlerForm: TFehlerForm
         DataSource = srcFehler
         ReadOnly = True
         TabOrder = 0
+        ExplicitWidth = 1104
       end
     end
   end
@@ -215,6 +227,10 @@ object FehlerForm: TFehlerForm
     end
     object mnAlleNochmalPruefen: TMenuItem
       Caption = 'Alle nochmal pr'#252'fen '
+      Visible = False
+    end
+    object mnExtra01: TMenuItem
+      Caption = 'Extra01'
       Visible = False
     end
   end
