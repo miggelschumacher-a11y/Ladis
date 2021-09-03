@@ -262,7 +262,6 @@ type
     mnPreise: TMenuItem;
     tmPbVersandOrdner: TJvThreadTimer;
     StatusBar1: TStatusBar;
-
     procedure Merke;
     procedure MerkeKeyDown(Sender: TObject; var Key: Word;
                            Shift: TShiftState);
@@ -445,6 +444,7 @@ type
     function getCurrentConString:string;
 
     function CheckFreigabe:Boolean;
+    function GetIP_Adress:string;
   public
     { Public-Deklarationen }
     FExcLog : TStringlist;
@@ -478,6 +478,7 @@ type
     property prpDevMode : Boolean read FprpDevMode write FprpDevMode;
     property PbVersandOrdner : TPbVersandOrdner read fPbVersandOrdner write fPbVersandOrdner;
     property PbVersandManager: TPbVersandManager read fPbVersandManager;
+    property IP_Adress: string read GetIP_Adress;
   end;
 
 var
@@ -498,7 +499,7 @@ uses
  DefFP2, uFixParaManager, uAnalysenManager, uPaketManager, uAutoActionManager,
 // uPrintPDF,
  ShellApi, uWirkstoffForm,   System.IOUtils, uMitarbeiterOrdner, uKonfig, uPbVersandForm, uException, uLafaktuExportManager,
-  Probe4;
+  Probe4, JclSysInfo;
 
 
 {$R *.DFM}
@@ -1006,6 +1007,10 @@ begin
   end;
 end;
 
+function TMain.GetIP_Adress:string;
+begin
+  result := Calls.GetLocalIP;
+end;
 
 class procedure TMain.LogEvent(const aLog : string);
 var
@@ -3048,13 +3053,18 @@ begin
 //    exit;
 //  end;
 //
+
   try
-    fLogUserData.LoeschePcName(SysInfo.Computername);
-    fLogUserData.LogUser(Zugriff.Nummer,
-                         HoleLadisPcNr(),
-                         SysInfo.Computername,
-                         Zugriff.Nachname,
-                         Zugriff.Vorname);
+    if(Trim(SysInfo.Computername) <> '')
+    then begin
+      fLogUserData.LoeschePcName(SysInfo.Computername);
+      fLogUserData.LogUser(Zugriff.Nummer,
+                           HoleLadisPcNr(),
+                           SysInfo.Computername,
+                           Zugriff.Nachname,
+                           Zugriff.Vorname,
+                           IP_Adress);
+    end;//if
   except
     on E : Exception do
       AppException(nil,E);
@@ -3172,15 +3182,14 @@ begin
           if JobList[i].Active>0 then JobList[i].Focus;
       end;
 
+
+  // Timer, in dem der Thread "fPbVersandOrdner" gestartet wird, auf jeden Fall abschalten.
+  tmPbVersandOrdner.Enabled := false;
   // Bei Beenden des Threads in "OnDestroy" haengt sich das Programm auf!?
   // Abbruch -> PB-Ordner-Durchsuchen
   fPbVersandManager.DurchsuchenAbbrechen(nil);
-  // Timer, in dem der Thread "fPbVersandOrdner" gestartet wird, auf jeden Fall abschalten.
-  tmPbVersandOrdner.Enabled := false;
   if Assigned(fPbVersandOrdner)
-  then begin
-    ThreadBeenden(fPbVersandOrdner);
-  end;
+  then ThreadBeenden(fPbVersandOrdner);
 end;
 
 procedure TMain.ThreadBeenden(aThread : TBasisThread);

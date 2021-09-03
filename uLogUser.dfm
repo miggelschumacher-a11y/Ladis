@@ -56,6 +56,10 @@ object LogUserData: TLogUserData
       FixedChar = True
       Size = 15
     end
+    object qrLogIP: TStringField
+      FieldName = 'IP'
+      Size = 15
+    end
   end
   object excDelete: TADOQuery
     Connection = LogUserDB

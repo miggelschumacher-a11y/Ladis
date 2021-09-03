@@ -2538,6 +2538,9 @@ procedure TPbVersandManager.onAllePruefenClick(aSender: TObject);
 var
   mID : integer;
 begin
+  if fFehlerForm.grdFehler.DataSource.DataSet.IsEmpty
+  then exit;
+
   fFehlerForm.SetAlleOk(true);
   fFehlerForm.srcFehler.DataSet.DisableControls;
   try

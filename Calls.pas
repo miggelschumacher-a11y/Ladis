@@ -397,6 +397,8 @@ function GetSpecialFolder(hWindow: HWND; Folder: Integer): String;
 function GetUserDocumentFolder:string;
 // MS 17.12.2020
 procedure InitKundeFixParaPreis();
+// MS 03.09.2021
+function GetLocalIP: string;
 
 var
     BioMibiCode, BioMibiFumiCode : Integer;
@@ -408,7 +410,7 @@ uses LZExpand, dPerformanceInfo,
   ExtCtrls, Menus, Buttons, Mask, FileCtrl,uStapelVerarbeitung, StrUtils,
   Funktion, MVz, Film, InfoText, Combo, LegFrage, SelEin, System.IOUtils,
   uDocuware, uDocuwarePruefauftrag, uDocuwarePara, uDocuwareTyp, uPrognose,
-  ActiveX, ShlObj, uReorgLog;
+  ActiveX, ShlObj, uReorgLog, Winsock;
 
 Procedure ReadFileMibiTxt; //KAF 11.06.2015 Read data from FIXPRM_MIBI.TXT and save them to array.
 var
@@ -11948,6 +11950,33 @@ begin
   finally
     mMessage.Free;
   end;
+end;
+
+function GetLocalIP: string;
+type
+  TaPInAddr = array [0..10] of PInAddr;
+  PaPInAddr = ^TaPInAddr;
+var
+  phe: PHostEnt;
+  pptr: PaPInAddr;
+  Buffer: array [0..63] of Ansichar;
+  i: Integer;
+  GInitData: TWSADATA;
+begin
+  WSAStartup($101, GInitData);
+  Result := '';
+  GetHostName(Buffer, SizeOf(Buffer));
+  phe := GetHostByName(Buffer);
+  if phe = nil then
+    Exit;
+  pptr := PaPInAddr(phe^.h_addr_list);
+  i := 0;
+  while pptr^[i] <> nil do
+  begin
+    Result := StrPas(inet_ntoa(pptr^[i]^));
+    Inc(i);
+  end;
+  WSACleanup;
 end;
 
 procedure LadisMessage(const aMessage : string; aType : TMsgDlgType = mtWarning);

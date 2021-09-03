@@ -44,6 +44,7 @@ object FehlerForm: TFehlerForm
         Align = alClient
         BorderStyle = bsNone
         DataSource = srcFehler
+        PopupMenu = popFehlerZeile
         TabOrder = 0
         TitleFont.Charset = DEFAULT_CHARSET
         TitleFont.Color = clWindowText

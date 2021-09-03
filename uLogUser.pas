@@ -28,6 +28,7 @@ type
     WideStringField3: TWideStringField;
     WideStringField4: TWideStringField;
     qrPcName: TADOQuery;
+    qrLogIP: TStringField;
     procedure LogUserDBBeforeConnect(Sender: TObject);
   private
     FID: Integer;
@@ -42,7 +43,7 @@ type
   public
     constructor Create(aOwner: TComponent); reintroduce;
     destructor Destroy; override;
-    function LogUser(aZugriffnummer, aPcNr : integer; const aPcName, aUserName, aUserVorname : string): Integer;
+    function LogUser(aZugriffnummer, aPcNr: integer; const aPcName, aUserName, aUserVorname, aIP: string): Integer;
     procedure UnlogUser(aID : integer = 0);
     procedure LoeschePcName(const aPcName : string);
     procedure SyncLogs;
@@ -86,6 +87,7 @@ begin
   fSelectSql.Add(',PcName');
   fSelectSql.Add(',UserName');
   fSelectSql.Add(',UserVorname');
+  fSelectSql.Add(',IP');
   fSelectSql.Add('FROM login_log');
   fSelectSql.Add('where 1=1');
 end;
@@ -110,9 +112,11 @@ var
   mPara : TParameter;
 begin
   fDeleteWhere.Clear;
+  PrepDeleteWherePcName;
   excDelete.SQL.Clear;
   excDelete.SQL.AddStrings(fDeleteSql);
   excDelete.SQL.AddStrings(fDeleteWhere);
+  PrepSelectWherePcName();
 
   mPara := excDelete.Parameters.FindParam('PcName');
   if Assigned(mPara) then
@@ -132,10 +136,11 @@ begin
   Loesche(aPcName);
 end;
 
-function TLogUserData.LogUser(aZugriffnummer, aPcNr : integer; const aPcName, aUserName, aUserVorname : string): Integer;
+function TLogUserData.LogUser(aZugriffnummer, aPcNr: integer; const aPcName, aUserName, aUserVorname, aIP: string): Integer;
 begin
   fSelectWhere.Clear;
-  OpenLog(0,'');
+  PrepDeleteWherePcName;
+  OpenLog(aPcNr,aPcName);
   qrLog.Insert;
   qrLog['Zugriffnummer'] := aZugriffnummer;
   qrLog['PcNr'] := aPcNr;
@@ -143,6 +148,7 @@ begin
   qrLog['UserName'] := Trim(aUserName);
   qrLog['UserVorName'] := Trim(aUserVorName);
   qrLog['DateIn'] := now;
+  qrLog['IP'] := aIP;
   qrLog.Post;
   FID := qrLog.FieldByName('ID').AsInteger;
   result := qrLog.FieldByName('ID').AsInteger;
@@ -321,3 +327,5 @@ end;
 
 
 end.
+
+
