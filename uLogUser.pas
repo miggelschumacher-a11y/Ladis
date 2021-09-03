@@ -3,7 +3,8 @@
 interface
 
 uses
-  System.SysUtils, System.Classes, Data.DB, Data.Win.ADODB, uStringlistEx;
+  System.SysUtils, System.Classes, Data.DB, Data.Win.ADODB, uStringlistEx,
+  IdBaseComponent, IdComponent, IdRawBase, IdRawClient, IdIcmpClient;
 
 type
   TLogUserData = class(TDataModule)
@@ -29,7 +30,10 @@ type
     WideStringField4: TWideStringField;
     qrPcName: TADOQuery;
     qrLogIP: TStringField;
+    IdIcmpClient1: TIdIcmpClient;
     procedure LogUserDBBeforeConnect(Sender: TObject);
+    procedure IdIcmpClient1Reply(ASender: TComponent;
+      const AReplyStatus: TReplyStatus);
   private
     FID: Integer;
     fDeleteSql: TStringlistEx;
@@ -101,6 +105,14 @@ begin
   inherited Destroy;
 end;
 
+procedure TLogUserData.IdIcmpClient1Reply(ASender: TComponent;
+  const AReplyStatus: TReplyStatus);
+begin
+//  ShowMessage('Received ' + IntToStr(AReplyStatus.BytesReceived) + ' ' +
+//               'Bytes from ' + AReplyStatus.FromIpAddress + ' ' +
+//               'after ' + IntToStr(AReplyStatus.MsRoundTripTime) + ' ms.');
+end;
+
 procedure TLogUserData.LoeschAlleLogs;
 begin
   fDeleteWhere.Clear;
@@ -152,6 +164,8 @@ begin
   qrLog.Post;
   FID := qrLog.FieldByName('ID').AsInteger;
   result := qrLog.FieldByName('ID').AsInteger;
+//  IdIcmpClient1.Host := '172.31.131.44';
+//  IdIcmpClient1.Ping();
 end;
 
 procedure TLogUserData.LogUserDBBeforeConnect(Sender: TObject);

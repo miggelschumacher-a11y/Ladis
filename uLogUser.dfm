@@ -118,4 +118,13 @@ object LogUserData: TLogUserData
     Left = 216
     Top = 40
   end
+  object IdIcmpClient1: TIdIcmpClient
+    Protocol = 1
+    ProtocolIPv6 = 0
+    IPVersion = Id_IPv4
+    PacketSize = 1024
+    OnReply = IdIcmpClient1Reply
+    Left = 64
+    Top = 152
+  end
 end
