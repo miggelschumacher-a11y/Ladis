@@ -1759,10 +1759,10 @@ begin
   fSeek(fAnalyseart,nr);
   fWrite(fAnalyseart,Data);
 
-  if (Trim(edWirkstoff.Text) = '')and(fAnalyseWirkstoffID > 0) then
-    TWirkstoffAnalyse.StaticDeleteByID(fConString, fAnalyseWirkstoffID)
-  else if(fFkWirkstoffID > 0) then
-    fAnalyseWirkstoffID := TWirkstoffAnalyse.StaticSave(fConString, fAnalyseWirkstoffID,  fFkWirkstoffID, Data.Nummer, Calls.ZugriffKomplettName);
+  if (Trim(edWirkstoff.Text) = '')and(fAnalyseWirkstoffID > 0)
+  then TWirkstoffAnalyse.StaticDeleteByID(fConString, fAnalyseWirkstoffID)
+  else if(fFkWirkstoffID > 0)
+  then fAnalyseWirkstoffID := TWirkstoffAnalyse.StaticSave(fConString, fAnalyseWirkstoffID,  fFkWirkstoffID, Data.Nummer, Calls.ZugriffKomplettName);
 end;
 
 procedure TAnalyseDef.SaveButtonClick(Sender: TObject);
