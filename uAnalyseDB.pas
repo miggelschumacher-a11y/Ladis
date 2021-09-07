@@ -1,0 +1,139 @@
+unit uAnalyseDB;
+
+interface
+
+uses
+  SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs,
+  Data.DB, Data.Win.ADODB, uPbVersand, Typen, uException;
+
+type
+  TAnalyseDB = class(TInterfacedObject)
+  private
+    fConString: string;
+    fSelectQuery: TAdoQuery;
+    fSelectSql: TStringList;
+    fWhereSql: TStringList;
+    fUpdateAnalyse: TADOStoredProc;
+    procedure LadeDaten(aQuery: TAdoQuery; aID, aNummer: Integer);
+    procedure PrepWhereNummer;
+    procedure onNewRecord(DataSet: TDataSet);
+  public
+    constructor Create(const aConnectionString: string); reintroduce;
+    destructor Destroy; override;
+    function LadeAnalyseNummer(aNummer: Integer): Boolean;
+    procedure IU_Analyse(aNummer, aDruckeProbenBegleitschein: Integer; aID: Integer = 0);
+    property SelectQuery: TAdoQuery read fSelectQuery;
+  end;
+
+implementation
+
+{
+**************************************************************************************************************************************************************************************************************************************************** TAnalyseDB ****************************************************************************************************************************************************************************************************************************************************
+}
+constructor TAnalyseDB.Create(const aConnectionString: string);
+begin
+  fConString := aConnectionString;
+  fSelectSql := TStringList.Create();
+  fSelectSql.Add('Select');
+  fSelectSql.Add(' Id');
+  fSelectSql.Add(',nummer');
+  fSelectSql.Add(',DruckeProbenBegleitschein');
+  fSelectSql.Add(',LatestDueDate');
+  fSelectSql.Add('from Analyse_V');
+  fSelectSql.Add('where 1= 1');
+
+  fSelectQuery := TAdoQuery.Create(nil);
+  fSelectQuery.ConnectionString := aConnectionString;
+  fSelectQuery.Prepared := true;
+  fSelectQuery.OnNewRecord := onNewRecord;
+
+  fUpdateAnalyse := TADOStoredProc.Create(nil);
+  fUpdateAnalyse.ProcedureName := 'prcIU_Analyse';
+  fUpdateAnalyse.ConnectionString := aConnectionString;
+  fUpdateAnalyse.Parameters.Refresh;
+
+  fWhereSql := TStringList.Create();
+end;
+
+destructor TAnalyseDB.Destroy;
+begin
+  FreeAndNil(fWhereSql);
+  FreeAndNil(fUpdateAnalyse);
+  FreeAndNil(fSelectQuery);
+  FreeAndNil(fSelectSql);
+  inherited Destroy;
+end;
+
+procedure TAnalyseDB.IU_Analyse(aNummer, aDruckeProbenBegleitschein: Integer; aID: Integer = 0);
+begin
+  fUpdateAnalyse.Parameters.ParamByName('@ID').Value := aID;
+  fUpdateAnalyse.Parameters.ParamByName('@Nummer').Value := aNummer;
+  fUpdateAnalyse.Parameters.ParamByName('@DruckeProbenBegleitschein').Value := aDruckeProbenBegleitschein;
+  fUpdateAnalyse.Parameters.ParamByName('@LatestDueDate').Value := aDruckeProbenBegleitschein;
+
+  fUpdateAnalyse.ExecProc;
+end;
+
+function TAnalyseDB.LadeAnalyseNummer(aNummer: Integer): Boolean;
+begin
+  fWhereSql.Clear;
+  PrepWhereNummer;
+  LadeDaten(fSelectQuery, 0, aNummer);
+  result := not fSelectQuery.IsEmpty;
+end;
+
+procedure TAnalyseDB.LadeDaten(aQuery: TAdoQuery; aID, aNummer: Integer);
+var
+  mPara : TParameter;
+  I: Integer;
+  s : string;
+begin
+  aQuery.DisableControls;
+  try
+    aQuery.Close;
+    try
+      aQuery.Sql.Clear;
+      aQuery.Sql.AddStrings(fSelectSql);
+      aQuery.Sql.AddStrings(fWhereSql);
+      aQuery.Prepared := true;
+
+      mPara := aQuery.Parameters.FindParam('ID');
+      if (mPara <> nil) then
+      begin
+        mPara.Direction := TParameterDirection.pdInput;
+        mPara.DataType := TFieldType.ftInteger;
+        mPara.Value := aID;
+      end;
+
+      mPara := aQuery.Parameters.FindParam('Nummer');
+      if (mPara <> nil) then
+      begin
+        mPara.Direction := TParameterDirection.pdInput;
+        mPara.DataType := TFieldType.ftString;
+        mPara.Value := aNummer;
+      end;
+
+   //   LadisSaveToFile(aQuery.SQL);
+      aQuery.Open;
+    except
+      on E : Exception do
+        raise Exception.CreateFmt('TAnalyse.LadeDaten'+#13#10+'%s',[E.Message]);
+    end;
+  finally
+    aQuery.EnableControls;
+  end;
+end;
+
+procedure TAnalyseDB.onNewRecord(DataSet: TDataSet);
+begin
+  fSelectQuery['DruckeProbenBegleitschein'] := 1;
+  fSelectQuery['LatestDueDate'] := 0;
+end;
+
+procedure TAnalyseDB.PrepWhereNummer;
+begin
+  fWhereSql.Add('and Nummer = :Nummer');
+end;
+
+
+end.
