@@ -5902,8 +5902,8 @@ begin
           mPruefAuftrag := SucheFreienPruefauftrag(Data);
           if not Assigned(mPruefAuftrag)
           then begin
-            LadisMessage(Format('Es können maximal %d Analysen',[MaxPruefAuftrag]));
-            LadisMessage('in der Probe aufgenommen werden!');
+            LadisMessage([Format('Es können maximal %d Analysen',[MaxPruefAuftrag]),
+                          'in der Probe aufgenommen werden!']);
             break;
           end;
 
@@ -5924,7 +5924,7 @@ begin
           mPruefAuftrag^.TerminZeit := ZeitVali(IntTerminZeit.Text);
         end;//for
 
-  //      TProbe.StaticEvalLetztenTermin(Main.CurrentConString, Data);
+        TProbe.StaticEvalLetztenTermin(Main.CurrentConString, Data);
         SaveButtonClick(Sender);   // speichert und legt Prüfdatensдtze an
         AddAuftraege(mAnalysartenList);
         exit;
