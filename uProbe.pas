@@ -103,11 +103,13 @@ type
     function HolePruefauftragKundeNr(aIndex: Integer): Integer;
     function LoadProbePerPB(const aPbNr: string; aMitPruefSatz: Boolean = true; aMonateZurueck: Integer = 11): Boolean;
     function FindPruefAuftragPerPbNr(const aPbNr: string): Integer;
-    class function StaticSucheLetztenTermin(const aConString: string; aLadisProbe: ProbenType): TDateTime; static;
+    class function StaticSucheLetztenTermin(aLadisProbe: ProbenType): TDateTime; static;
     function SucheLetztenTermin(aLadisProbe: ProbenType): TDateTime;
     procedure EvalLetztenTermin(var aLadisProbe: ProbenType);
     procedure KeinProbenbegleitschein(aLadisProbe: ProbenType);
     class procedure StaticEvalLetztenTermin(const aConString: string; var aLadisProbe: ProbenType); static;
+    function PruefDruckPBG(aLadisProbe: ProbenType): Boolean;
+    class function StaticPruefDruckPBG(const aConString: string; aLadisProbe: ProbenType): Boolean; static;
     class procedure StaticSetzeAlleTermine(const aConString: string; var aLadisProbe: ProbenType; aHeute: TTag; aStandardTerminTage: Integer); static;
     procedure SetzeTermin(aProbeTermin, aTerminZeit: Integer; aHeute: TTag; aAnalyseNr, aStandardTerminTage: Integer; aLetzterTermin: TDateTime; aPruefAuftrag: PPruefAuftrag);
     class procedure StaticSetzeTermin(const aConString: string; aProbeTermin, aTerminZeit: Integer; aHeute: TTag; aAnalyseNr, aStandardTerminTage: Integer; aLetzterTermin: TDateTime; aPruefAuftrag: PPruefAuftrag); static;
@@ -496,6 +498,22 @@ begin
   result := SuchPiEintrag(aPI, fSatzNr, fMonatJahr);
 end;
 
+function TProbe.PruefDruckPBG(aLadisProbe: ProbenType): Boolean;
+var
+  I: Integer;
+begin
+  result := true;
+  for i:=1 to MaxPruefAuftrag
+  do begin
+    if (aLadisProbe.PruefAuftrag[i].Art > 0)
+    and not fAnalyseDB.ProbenPBG(aLadisProbe.PruefAuftrag[i].Art)
+    then begin
+      result := false;
+      exit;
+    end; //for
+  end;//for
+end;
+
 procedure TProbe.RemoveAnalyse(aPruefSatz: TPruefsatz);
 begin
   PruefsatzListe.Remove(aPruefSatz);
@@ -705,6 +723,19 @@ begin
   result := SuchPiEintrag(aPI, mDummy1, mDummy2);
 end;
 
+class function TProbe.StaticPruefDruckPBG(const aConString: string; aLadisProbe: ProbenType): Boolean;
+var
+  i : Integer;
+  mProbe : TProbe;
+begin
+  mProbe := TProbe.Create(aConString);
+  try
+    result := mProbe.PruefDruckPBG(aLadisProbe);
+  finally
+    mProbe.Free;
+  end;
+end;
+
 class procedure TProbe.StaticSetzeAlleTermine(const aConString: string; var aLadisProbe: ProbenType; aHeute: TTag; aStandardTerminTage: Integer);
 var
   i : Integer;
@@ -755,7 +786,7 @@ begin
   end;
 end;
 
-class function TProbe.StaticSucheLetztenTermin(const aConString: string; aLadisProbe: ProbenType): TDateTime;
+class function TProbe.StaticSucheLetztenTermin(aLadisProbe: ProbenType): TDateTime;
 var
   I: Integer;
   mTempTermin : TDateTime;

@@ -6858,6 +6858,16 @@ begin {DruckeProbenBegleitscheine}
     exit;
   end;
 
+  if not TProbe.StaticPruefDruckPBG(Main.CurrentConString, Data)
+  then begin
+    LadisMessage(['Probenbegleitschein wird nicht gedruckt!'
+                  ,''
+                  ,'Mindestens eine Analyse ist mit'
+                  ,'"Probenbegleitschein nicht drucken"'
+                  ,'gekennzeichnet!']);
+    exit;
+  end;//if
+
 //MD 09.12.2011 Beginn
   found_MB := false;
   found_FM := false;

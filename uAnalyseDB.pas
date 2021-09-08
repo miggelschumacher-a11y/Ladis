@@ -22,6 +22,8 @@ type
     destructor Destroy; override;
     function LadeAnalyseNummer(aNummer: Integer): Boolean;
     procedure IU_Analyse(aNummer, aDruckeProbenBegleitschein, aLetzterTermin: Integer; aID: Integer = 0);
+    function ProbenPBG(aAnalyseNr: Integer): Boolean;
+    class function StaticProbenPBG(const aConString: string; aAnalyseNr: Integer): Boolean; static;
     property SelectQuery: TAdoQuery read fSelectQuery;
   end;
 
@@ -133,6 +135,25 @@ end;
 procedure TAnalyseDB.PrepWhereNummer;
 begin
   fWhereSql.Add('and Nummer = :Nummer');
+end;
+
+function TAnalyseDB.ProbenPBG(aAnalyseNr: Integer): Boolean;
+begin
+  LadeAnalyseNummer(aAnalyseNr);
+  result := not SelectQuery.IsEmpty
+            and (SelectQuery.FieldByName('DruckeProbenBegleitschein').AsInteger = 1);
+end;
+
+class function TAnalyseDB.StaticProbenPBG(const aConString: string; aAnalyseNr: Integer): Boolean;
+var
+  mAnalyseDB: TAnalyseDB;
+begin
+  mAnalyseDB := TAnalyseDB.Create(aConString);
+  try
+    result := mAnalyseDB.ProbenPBG(aAnalyseNr);
+  finally
+    mAnalyseDB.Free;
+  end;
 end;
 
 
