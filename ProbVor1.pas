@@ -1420,6 +1420,9 @@ begin
                     else
                       i := cStandardTerminTage;
 
+                    // Vorläufiger Wert
+                    // Wird weiter unten nochmal geprüft und evtl. geändert.
+                    // Siehe "TProbe.StaticEvalLetztenTermin"
                     Probe.PruefAuftrag[j1].TerminDat:= TKalenderData.KalkTermin(AnSatz.Nummer,d,DatumVali(IntTerminDatum.Text),i);
 
                     Stl:=TStringlist.Create;
@@ -1462,6 +1465,11 @@ begin
                     PruefArr[j1]^:=PrSatz;
                   end;
           end; // Ende der Analysenarten-Abfrage
+
+          TProbe.StaticSetzeAlleTermine(Main.CurrentConString,
+                                        Probe,
+                                        d,
+                                        cStandardTerminTage);
 
             if not prpUniLabModus then
             begin

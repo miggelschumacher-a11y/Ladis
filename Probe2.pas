@@ -453,7 +453,7 @@ type
     function PollenanalysePruefen(aPI, aVon, aBis: integer; aMitMeldungOk : Boolean; aMitMeldungKeinePOA : Boolean): Boolean;
     procedure PruefApisolParameter(aProbe : ProbenType);
     function BestimmeAutoXML(aKusatz: KundenType): Boolean;
-    function SucheFreienPruefauftrag(aProbe: ProbenType): PPruefAuftrag;
+    function SucheFreienPruefauftrag(var aProbe: ProbenType): PPruefAuftrag;
     function SucheFreiePruefauftragZeile(aProbe: ProbenType): Integer;
   public
       MerkVereinbarungHwnd: Hwnd;
@@ -928,12 +928,16 @@ begin
           GetAnalyseart(Data.PruefAuftrag[j].Art,AnSatz);
           d:=DatumVali(Datum);
 
+          // Vorläufiger Wert
+          // Wird weiter unten nochmal geprüft und evtl. geändert.
+          // Siehe "TProbe.StaticEvalLetztenTermin"
           Data.PruefAuftrag[j].TerminDat:= TKalenderData.KalkTermin(AnSatz.Nummer,
                                                                     FHeute,
                                                                     Data.TerminDat,
                                                                     TProbe.StaticErmittleTerminTage(self.getStandardTerminTage));
-
+          TProbe.StaticEvalLetztenTermin(Main.CurrentConString, Data);
           Data.PruefAuftrag[j].TerminZeit := ZeitVali(IntTerminZeit.Text);
+
           try
             if AnSatz.Unterauftrag=1
               then   // Termin einpflegen ab 23.07.2007, hier fьr Neueintrдge per Rechtsklick
@@ -5556,6 +5560,8 @@ begin
         LoadArProbe(snr,Data);
       end;
 
+  TProbe.StaticEvalLetztenTermin(Main.CurrentConString, Data);
+
 //MD 15.04.2013 Beginn
   for I := 1 to MaxPruefAuftrag do MarkedPAs[i]:= 0;
 
@@ -5905,28 +5911,22 @@ begin
 
           Clear(mPruefAuftrag^,Sizeof(mPruefAuftrag^));
           mPruefAuftrag^.Art := hProbe.PruefAuftrag[i].Art;
+
           GetAnalyseart(mPruefAuftrag^.Art,hAnSatz);
           mAnalysartenList.AddObject(IntToStr(mPruefAuftrag^.Ulfd),NeueAnalyseZeile(mPruefAuftrag^.Art));
 
-// TODO:
-//                        Data.PruefAuftrag[j].TerminDat:= TKalenderData.KalkTermin(hAnSatz.Nummer,
-//                                                                                  FHeute,
-//                                                                                  Data.TerminDat,
-//                                                                                  getStandardTerminTage(0));
+          // Vorläufiger Wert
+          // Wird weiter unten nochmal geprüft und evtl. geändert.
+          // Siehe "TProbe.StaticEvalLetztenTermin"
+          mPruefAuftrag^.TerminDat:= TKalenderData.KalkTermin(hAnSatz.Nummer,
+                                                              FHeute,
+                                                              Data.TerminDat,
+                                                              TProbe.StaticErmittleTerminTage(self.getStandardTerminTage));
 
-//                        Data.PruefAuftrag[j].TerminZeit := ZeitVali(IntTerminZeit.Text);
-
-
-          TProbe.StaticSetzeTermin( Data.TerminDat,
-                                    DatumVali(IntTerminDatum.Text),
-                                    FHeute,
-                                    mPruefAuftrag^.Art,
-                                    cStandardTerminTage,
-                                    mPruefAuftrag);
-// TODO:
-//        SetzeAnalysenTermine(hProbe,mAnalysartenList);
+          mPruefAuftrag^.TerminZeit := ZeitVali(IntTerminZeit.Text);
         end;//for
 
+  //      TProbe.StaticEvalLetztenTermin(Main.CurrentConString, Data);
         SaveButtonClick(Sender);   // speichert und legt Prüfdatensдtze an
         AddAuftraege(mAnalysartenList);
         exit;
@@ -9589,7 +9589,7 @@ begin
   StrukturLabel.Caption:=gx('2993:Bereich: ')+st;
 end;
 
-function TProbeEin.SucheFreienPruefauftrag(aProbe: ProbenType): PPruefAuftrag;
+function TProbeEin.SucheFreienPruefauftrag(var aProbe: ProbenType): PPruefAuftrag;
 var
   i : integer;
 begin
@@ -10214,6 +10214,7 @@ end;
 {s.d.g.}
 
 end.
+
 
 
 

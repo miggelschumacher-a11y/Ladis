@@ -103,12 +103,14 @@ type
     function HolePruefauftragKundeNr(aIndex: Integer): Integer;
     function LoadProbePerPB(const aPbNr: string; aMitPruefSatz: Boolean = true; aMonateZurueck: Integer = 11): Boolean;
     function FindPruefAuftragPerPbNr(const aPbNr: string): Integer;
-    class function StaticSucheLetztenTermin(aLadisProbe: ProbenType): TDateTime; static;
-    procedure EvalLetztenTermin(aLadisProbe: ProbenType);
+    class function StaticSucheLetztenTermin(const aConString: string; aLadisProbe: ProbenType): TDateTime; static;
+    function SucheLetztenTermin(aLadisProbe: ProbenType): TDateTime;
+    procedure EvalLetztenTermin(var aLadisProbe: ProbenType);
     procedure KeinProbenbegleitschein(aLadisProbe: ProbenType);
-    class procedure StaticEvalLetztenTermin(aLadisProbe: ProbenType); static;
-    class procedure StaticSetzeAlleTermine(var aLadisProbe: ProbenType; aHeute: TTag); static;
-    class procedure StaticSetzeTermin(aProbeTermin, aTerminZeit: Integer; aHeute: TTag; aAnalyseNr, aStandardTerminTage: Integer; aPruefAuftrag: PPruefAuftrag); static;
+    class procedure StaticEvalLetztenTermin(const aConString: string; var aLadisProbe: ProbenType); static;
+    class procedure StaticSetzeAlleTermine(const aConString: string; var aLadisProbe: ProbenType; aHeute: TTag; aStandardTerminTage: Integer); static;
+    procedure SetzeTermin(aProbeTermin, aTerminZeit: Integer; aHeute: TTag; aAnalyseNr, aStandardTerminTage: Integer; aLetzterTermin: TDateTime; aPruefAuftrag: PPruefAuftrag);
+    class procedure StaticSetzeTermin(const aConString: string; aProbeTermin, aTerminZeit: Integer; aHeute: TTag; aAnalyseNr, aStandardTerminTage: Integer; aLetzterTermin: TDateTime; aPruefAuftrag: PPruefAuftrag); static;
     class function StaticErmittleTerminTage(aVorgabeTageFn: TVorgabeTageFn = nil): Integer; static;
     property KundenAuftrag: string read fKundenAuftrag write fKundenAuftrag;
     property LadisProbe: ProbenType read fLadisProbe write SetLadisProbe;
@@ -291,20 +293,26 @@ begin
   end;
 end;
 
-procedure TProbe.EvalLetztenTermin(aLadisProbe: ProbenType);
+procedure TProbe.EvalLetztenTermin(var aLadisProbe: ProbenType);
 var
   mLetzterTermin : TDateTime;
   i : integer;
 begin
-  mLetzterTermin := StaticSucheLetztenTermin(aLadisProbe);
+  // Letzten Termin aus den Proben-Analysen suchen
+  mLetzterTermin := SucheLetztenTermin(aLadisProbe);
 
   for I := 1 to Length(aLadisProbe.Pruefauftrag)
   do begin
     if (aLadisProbe.Pruefauftrag[i].Art > 0)
+    // Analyse aus den Stammdaten laden
     and fAnalyseDB.LadeAnalyseNummer(aLadisProbe.Pruefauftrag[i].Art)
     then begin
+      // Ist das Flag "LetzterTermin" in den Stammdaten gesetzt?
       if(fAnalyseDB.SelectQuery.FieldByName('LetzterTermin').AsInteger = 1)
-      then aLadisProbe.Pruefauftrag[i].TerminDat := DatumVali(DateToStr(mLetzterTermin));
+      then
+        // Das Flag "LetzterTermin" ist in den Stammdaten gesetzt.
+        // Daher für die Proben-Analyse den vorher ermittelten letzten Termin verwenden.
+        aLadisProbe.Pruefauftrag[i].TerminDat := DatumVali(DateToStr(mLetzterTermin));
     end;//if
   end;//for
 end;
@@ -550,6 +558,25 @@ begin
   end; //for
 end;
 
+procedure TProbe.SetzeTermin(aProbeTermin, aTerminZeit: Integer; aHeute: TTag; aAnalyseNr, aStandardTerminTage: Integer; aLetzterTermin: TDateTime; aPruefAuftrag: PPruefAuftrag);
+begin
+  // Analyse aus den Stammdaten laden
+  if fAnalyseDB.LadeAnalyseNummer(aAnalyseNr)
+  // Ist das Flag "LetzterTermin" in den Stammdaten gesetzt?
+  and (fAnalyseDB.SelectQuery.FieldByName('LetzterTermin').AsInteger = 1)
+  then
+    // Das Flag "LetzterTermin" ist in den Stammdaten gesetzt.
+    // Daher für die Proben-Analyse den letzten "aLetzterTermin" verwenden.
+    aPruefAuftrag^.TerminDat := DatumVali(DateToStr(aLetzterTermin))
+  else
+    aPruefAuftrag^.TerminDat := TKalenderData.KalkTermin(aAnalyseNr,
+                                                         aHeute,
+                                                         aProbeTermin,
+                                                         aStandardTerminTage);
+
+  aPruefAuftrag^.TerminZeit := aTerminZeit;
+end;
+
 //1 Vorbereiten zum Probenbegleitschein-Druck
 procedure TProbe.SortTermin;
 begin
@@ -566,11 +593,11 @@ begin
   else result := cStandardTerminTage;
 end;
 
-class procedure TProbe.StaticEvalLetztenTermin(aLadisProbe: ProbenType);
+class procedure TProbe.StaticEvalLetztenTermin(const aConString: string; var aLadisProbe: ProbenType);
 var
   mProbe: TProbe;
 begin
-  mProbe := TProbe.Create();
+  mProbe := TProbe.Create(aConString);
   try
     mProbe.EvalLetztenTermin(aLadisProbe);
   finally
@@ -678,59 +705,69 @@ begin
   result := SuchPiEintrag(aPI, mDummy1, mDummy2);
 end;
 
-class procedure TProbe.StaticSetzeAlleTermine(var aLadisProbe: ProbenType; aHeute: TTag);
+class procedure TProbe.StaticSetzeAlleTermine(const aConString: string; var aLadisProbe: ProbenType; aHeute: TTag; aStandardTerminTage: Integer);
 var
   i : Integer;
-  mPruefAuftrag: PPruefAuftrag;
   mLadisPruefsatz: PruefType;
-  mPruefKey : string;
+  mLetzterTermin : TDateTime;
+  mPruefauftrag : PPruefauftrag;
+  mProbe : TProbe;
 begin
-  for i:=1 to MaxPruefAuftrag
-  do begin
-    if (aLadisProbe.PruefAuftrag[i].Art > 0)
-    then begin
-      mPruefAuftrag := @aLadisProbe.PruefAuftrag[i];
-      mPruefKey := TPruefSatz.StaticGetPruefKey(aLadisProbe.PiDat,
-                                                aLadisProbe.PiLfd,
-                                                mPruefAuftrag^.Ulfd);
+  mProbe := TProbe.Create(aConString);
+  try
+    // Letzten Termin aus den Proben-Analysen suchen
+    mLetzterTermin := mProbe.SucheLetztenTermin(aLadisProbe);
 
-      if TPruefSatz.StaticLoadPruefsatz(mPruefKey, mLadisPruefsatz)
+    for i:=1 to MaxPruefAuftrag
+    do begin
+      if (aLadisProbe.PruefAuftrag[i].Art > 0)
       then begin
-//        and (mLadisPruefsatz.Status = TPruef
-//        then
-
-//        end;
+        mPruefauftrag := @aLadisProbe.PruefAuftrag[i];
+        mProbe.SetzeTermin(aLadisProbe.TerminDat,
+                           aLadisProbe.TerminZeit,
+                           aHeute,
+                           aLadisProbe.PruefAuftrag[i].Art,
+                           aStandardTerminTage,
+                           mLetzterTermin,
+                           mPruefAuftrag);
       end;
-
-//      TProbe.StaticSetzeTermin(aLadisProbe.TerminDat,
-//                               aLadisProbe.TerminZeit,
-//                               aHeute,
-//                               aLadisProbe.PruefAuftrag[i].Art,
-//                               cStandardTerminTage,
-//                               mPruefAuftrag);
-    end;//if
-  end;//for
+    end;//for
+  finally
+    mProbe.Free;
+  end;
 end;
 
-class procedure TProbe.StaticSetzeTermin(aProbeTermin, aTerminZeit: Integer; aHeute: TTag; aAnalyseNr, aStandardTerminTage: Integer; aPruefAuftrag: PPruefAuftrag);
+class procedure TProbe.StaticSetzeTermin(const aConString: string; aProbeTermin, aTerminZeit: Integer; aHeute: TTag; aAnalyseNr, aStandardTerminTage: Integer; aLetzterTermin: TDateTime; aPruefAuftrag: PPruefAuftrag);
+var
+  mProbe : TProbe;
 begin
-  aPruefAuftrag^.TerminDat := TKalenderData.KalkTermin(aAnalyseNr,
-                                                       aHeute,
-                                                       aProbeTermin,
-                                                       aStandardTerminTage);
-
-  aPruefAuftrag^.TerminZeit := aTerminZeit;
+  mProbe := TProbe.Create;
+  try
+    mProbe.SetzeTermin(aProbeTermin,
+                       aTerminZeit
+                       ,aHeute
+                       ,aAnalyseNr
+                       ,aStandardTerminTage
+                       ,aLetzterTermin
+                       ,aPruefAuftrag);
+  finally
+    mProbe.Free;
+  end;
 end;
 
-class function TProbe.StaticSucheLetztenTermin(aLadisProbe: ProbenType): TDateTime;
+class function TProbe.StaticSucheLetztenTermin(const aConString: string; aLadisProbe: ProbenType): TDateTime;
 var
   I: Integer;
+  mTempTermin : TDateTime;
 begin
   result := 0;
   for I := 1 to Length(aLadisProbe.PruefAuftrag)
   do begin
     if(aLadisProbe.PruefAuftrag[i].Art > 0)
-    then result := Math.Max(result, aLadisProbe.PruefAuftrag[i].TerminDat);
+    then begin
+      TryStrToDateTime(DatumStri(aLadisProbe.PruefAuftrag[i].TerminDat),mTempTermin);
+      result := Math.Max(result, mTempTermin);
+    end;
   end;
 end;
 
@@ -755,6 +792,26 @@ begin
   mLadisProbe.PiDat := aPiDat;
   mLadisProbe.PiLfd := aPiLfd;
   result := Static_GetPI(mLadisProbe);
+end;
+
+function TProbe.SucheLetztenTermin(aLadisProbe: ProbenType): TDateTime;
+var
+  I: Integer;
+  mTempTermin : TDateTime;
+begin
+  result := 0;
+  for I := 1 to Length(aLadisProbe.PruefAuftrag)
+  do begin
+    if(aLadisProbe.PruefAuftrag[i].Art > 0)
+    // Analyse aus den Stammdaten laden
+    and fAnalyseDB.LadeAnalyseNummer(aLadisProbe.Pruefauftrag[i].Art)
+    // Den Termin nur berücksichtigen, wenn in den Analyse-Stammdaten das Flag "LetzterTermin" nicht gesetzt ist.
+    and(fAnalyseDB.SelectQuery.FieldByName('LetzterTermin').AsInteger = 0)
+    then begin
+      TryStrToDateTime(DatumStri(aLadisProbe.PruefAuftrag[i].TerminDat),mTempTermin);
+      result := Math.Max(result, mTempTermin);
+    end;
+  end;
 end;
 
 
