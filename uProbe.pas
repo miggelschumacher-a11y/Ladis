@@ -7,10 +7,14 @@ uses
   uUnitTestHelper,
   {$endif}
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs, Typen, Mvz,uException,
-  uPruefSatz, uKunde, System.Generics.Collections, Generics.Collections, uObjectList, uProbeConst, System.Generics.Defaults;
+  uPruefSatz, uKunde, System.Generics.Collections, Generics.Collections, uObjectList, uProbeConst,
+  System.Generics.Defaults, uAnalyseDB;
 
 type
-  EUngueltigesDatum = class(ELadisException)end;
+  TVorgabeTageFn = function (out aVorgabeTage : integer): Boolean of object;
+  EUngueltigesDatum = class(ELadisException)
+  end;
+
   {{
   Besteht aus "PI" und "Ulfd" des Ladis-Pruefsatzes.
   }
@@ -58,12 +62,13 @@ type
     fPruefsatzListe: TPruefsatzListe;
     fSatzNr: Integer;
     fDatei: string;
+    fAnalyseDB: TAnalyseDB;
     procedure DateiSpeicherReservieren;
     function GetProbePruefauftraege(Index: Integer): TPruefAuftrag;
     procedure SetProbePruefauftraege(Index: Integer; Value: TPruefAuftrag);
     procedure SetLadisProbe(Value: ProbenType);
   public
-    constructor Create; reintroduce;
+    constructor Create(const aConString: string = ''); reintroduce;
     destructor Destroy; override;
     procedure FuellePruefauftragsListe; overload;
     procedure FuellePruefauftragsListe(aPruefArr: PPruefArrayType); overload;
@@ -98,6 +103,13 @@ type
     function HolePruefauftragKundeNr(aIndex: Integer): Integer;
     function LoadProbePerPB(const aPbNr: string; aMitPruefSatz: Boolean = true; aMonateZurueck: Integer = 11): Boolean;
     function FindPruefAuftragPerPbNr(const aPbNr: string): Integer;
+    class function StaticSucheLetztenTermin(aLadisProbe: ProbenType): TDateTime; static;
+    procedure EvalLetztenTermin(aLadisProbe: ProbenType);
+    procedure KeinProbenbegleitschein(aLadisProbe: ProbenType);
+    class procedure StaticEvalLetztenTermin(aLadisProbe: ProbenType); static;
+    class procedure StaticSetzeAlleTermine(var aLadisProbe: ProbenType; aHeute: TTag); static;
+    class procedure StaticSetzeTermin(aProbeTermin, aTerminZeit: Integer; aHeute: TTag; aAnalyseNr, aStandardTerminTage: Integer; aPruefAuftrag: PPruefAuftrag); static;
+    class function StaticErmittleTerminTage(aVorgabeTageFn: TVorgabeTageFn = nil): Integer; static;
     property KundenAuftrag: string read fKundenAuftrag write fKundenAuftrag;
     property LadisProbe: ProbenType read fLadisProbe write SetLadisProbe;
     property MonatJahr: Word read fMonatJahr;
@@ -126,7 +138,8 @@ type
 implementation
 
 uses
-  NetzIO, Sonstig, Calls, uAnalyse, uGlimsProbePruefauftrag, Math, uConvertDatum;
+  NetzIO, Sonstig, Calls, uAnalyse, uGlimsProbePruefauftrag, Math, uConvertDatum,
+  dKalender;
 
 {
 ************************************************************************************************************************************************************************************************************************************************ TProbenIdentListe *************************************************************************************************************************************************************************************************************************************************
@@ -201,15 +214,19 @@ end;
 {
 ****************************************************************************************************************************************************************************************************************************************************** TProbe ******************************************************************************************************************************************************************************************************************************************************
 }
-constructor TProbe.Create;
+constructor TProbe.Create(const aConString: string = '');
 begin
   inherited Create;
   FPruefsatzListe:= TPruefsatzListe.Create;
   FKundenListe := TKundenListe.Create;
+  if(Trim(aConString) <> '')
+  then fAnalyseDB := TAnalyseDB.Create(aConString);
 end;
 
 destructor TProbe.Destroy;
 begin
+  if Assigned(fAnalyseDB)
+  then FreeAndNil(fAnalyseDB);
   PruefsatzListe.Free;
   KundenListe.Free;
   inherited Destroy;
@@ -272,6 +289,24 @@ begin
   finally
     ProbenVz.UnLock;
   end;
+end;
+
+procedure TProbe.EvalLetztenTermin(aLadisProbe: ProbenType);
+var
+  mLetzterTermin : TDateTime;
+  i : integer;
+begin
+  mLetzterTermin := StaticSucheLetztenTermin(aLadisProbe);
+
+  for I := 1 to Length(aLadisProbe.Pruefauftrag)
+  do begin
+    if (aLadisProbe.Pruefauftrag[i].Art > 0)
+    and fAnalyseDB.LadeAnalyseNummer(aLadisProbe.Pruefauftrag[i].Art)
+    then begin
+      if(fAnalyseDB.SelectQuery.FieldByName('LetzterTermin').AsInteger = 1)
+      then aLadisProbe.Pruefauftrag[i].TerminDat := DatumVali(DateToStr(mLetzterTermin));
+    end;//if
+  end;//for
 end;
 
 function TProbe.FindPruefAuftragPerPbNr(const aPbNr: string): Integer;
@@ -376,6 +411,10 @@ begin
     ProbPiVz.UnLock;
     ProbPiVz.SetQuickFlag(false);
   end;
+end;
+
+procedure TProbe.KeinProbenbegleitschein(aLadisProbe: ProbenType);
+begin
 end;
 
 function TProbe.LoadProbe(const aPI: string; aMitPruefsaetze: Boolean = true): Boolean;
@@ -517,6 +556,28 @@ begin
   PruefsatzListe.Sort(TPruefsatzListe.TSortTermin.Create);
 end;
 
+class function TProbe.StaticErmittleTerminTage(aVorgabeTageFn: TVorgabeTageFn = nil): Integer;
+var
+  mVorgabeTage : integer;
+begin
+  if Assigned(aVorgabeTageFn)
+  and aVorgabeTageFn(mVorgabeTage)
+  then result := mVorgabeTage
+  else result := cStandardTerminTage;
+end;
+
+class procedure TProbe.StaticEvalLetztenTermin(aLadisProbe: ProbenType);
+var
+  mProbe: TProbe;
+begin
+  mProbe := TProbe.Create();
+  try
+    mProbe.EvalLetztenTermin(aLadisProbe);
+  finally
+    mProbe.Free;
+  end;
+end;
+
 class function TProbe.StaticExtractPiDat(const aPI: string): Integer;
 var
   mLaenge : integer;
@@ -617,6 +678,62 @@ begin
   result := SuchPiEintrag(aPI, mDummy1, mDummy2);
 end;
 
+class procedure TProbe.StaticSetzeAlleTermine(var aLadisProbe: ProbenType; aHeute: TTag);
+var
+  i : Integer;
+  mPruefAuftrag: PPruefAuftrag;
+  mLadisPruefsatz: PruefType;
+  mPruefKey : string;
+begin
+  for i:=1 to MaxPruefAuftrag
+  do begin
+    if (aLadisProbe.PruefAuftrag[i].Art > 0)
+    then begin
+      mPruefAuftrag := @aLadisProbe.PruefAuftrag[i];
+      mPruefKey := TPruefSatz.StaticGetPruefKey(aLadisProbe.PiDat,
+                                                aLadisProbe.PiLfd,
+                                                mPruefAuftrag^.Ulfd);
+
+      if TPruefSatz.StaticLoadPruefsatz(mPruefKey, mLadisPruefsatz)
+      then begin
+//        and (mLadisPruefsatz.Status = TPruef
+//        then
+
+//        end;
+      end;
+
+//      TProbe.StaticSetzeTermin(aLadisProbe.TerminDat,
+//                               aLadisProbe.TerminZeit,
+//                               aHeute,
+//                               aLadisProbe.PruefAuftrag[i].Art,
+//                               cStandardTerminTage,
+//                               mPruefAuftrag);
+    end;//if
+  end;//for
+end;
+
+class procedure TProbe.StaticSetzeTermin(aProbeTermin, aTerminZeit: Integer; aHeute: TTag; aAnalyseNr, aStandardTerminTage: Integer; aPruefAuftrag: PPruefAuftrag);
+begin
+  aPruefAuftrag^.TerminDat := TKalenderData.KalkTermin(aAnalyseNr,
+                                                       aHeute,
+                                                       aProbeTermin,
+                                                       aStandardTerminTage);
+
+  aPruefAuftrag^.TerminZeit := aTerminZeit;
+end;
+
+class function TProbe.StaticSucheLetztenTermin(aLadisProbe: ProbenType): TDateTime;
+var
+  I: Integer;
+begin
+  result := 0;
+  for I := 1 to Length(aLadisProbe.PruefAuftrag)
+  do begin
+    if(aLadisProbe.PruefAuftrag[i].Art > 0)
+    then result := Math.Max(result, aLadisProbe.PruefAuftrag[i].TerminDat);
+  end;
+end;
+
 class function TProbe.Static_GetPI(aProbe: ProbenType): string;
 var
   mProbe : TProbe;
@@ -639,6 +756,7 @@ begin
   mLadisProbe.PiLfd := aPiLfd;
   result := Static_GetPI(mLadisProbe);
 end;
+
 
 {
 *************************************************************************************************************************************************************************************************************************************************** TProbenListe ***************************************************************************************************************************************************************************************************************************************************

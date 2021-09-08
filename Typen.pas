@@ -722,6 +722,8 @@ In der Kundenverwaltung sollte auf dem Reiter "Rechnungsdaten" unter dem Ankreuz
                        - SizeOf(Cardinal)// MS: 31.07.2018 POA
                      ] of byte; //XF 27.09.2017 (war 4..12) //XF 27.06.2017(war 3..12)  //XF 16.06.2014 //MD 30.08.2012
   end;
+  PPruefAuftrag = ^TPruefAuftrag;
+
 //MD 15.07.2013 Beginn
   ProbenType = record
                   PIDat         : TTag;     // Erfassungsdatum des Auftrags

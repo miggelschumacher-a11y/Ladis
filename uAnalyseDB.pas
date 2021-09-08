@@ -21,7 +21,7 @@ type
     constructor Create(const aConnectionString: string); reintroduce;
     destructor Destroy; override;
     function LadeAnalyseNummer(aNummer: Integer): Boolean;
-    procedure IU_Analyse(aNummer, aDruckeProbenBegleitschein: Integer; aID: Integer = 0);
+    procedure IU_Analyse(aNummer, aDruckeProbenBegleitschein, aLetzterTermin: Integer; aID: Integer = 0);
     property SelectQuery: TAdoQuery read fSelectQuery;
   end;
 
@@ -38,7 +38,7 @@ begin
   fSelectSql.Add(' Id');
   fSelectSql.Add(',nummer');
   fSelectSql.Add(',DruckeProbenBegleitschein');
-  fSelectSql.Add(',LatestDueDate');
+  fSelectSql.Add(',LetzterTermin');
   fSelectSql.Add('from Analyse_V');
   fSelectSql.Add('where 1= 1');
 
@@ -64,12 +64,12 @@ begin
   inherited Destroy;
 end;
 
-procedure TAnalyseDB.IU_Analyse(aNummer, aDruckeProbenBegleitschein: Integer; aID: Integer = 0);
+procedure TAnalyseDB.IU_Analyse(aNummer, aDruckeProbenBegleitschein, aLetzterTermin: Integer; aID: Integer = 0);
 begin
   fUpdateAnalyse.Parameters.ParamByName('@ID').Value := aID;
   fUpdateAnalyse.Parameters.ParamByName('@Nummer').Value := aNummer;
   fUpdateAnalyse.Parameters.ParamByName('@DruckeProbenBegleitschein').Value := aDruckeProbenBegleitschein;
-  fUpdateAnalyse.Parameters.ParamByName('@LatestDueDate').Value := aDruckeProbenBegleitschein;
+  fUpdateAnalyse.Parameters.ParamByName('@LetzterTermin').Value := aLetzterTermin;
 
   fUpdateAnalyse.ExecProc;
 end;
@@ -127,7 +127,7 @@ end;
 procedure TAnalyseDB.onNewRecord(DataSet: TDataSet);
 begin
   fSelectQuery['DruckeProbenBegleitschein'] := 1;
-  fSelectQuery['LatestDueDate'] := 0;
+  fSelectQuery['LetzterTermin'] := 0;
 end;
 
 procedure TAnalyseDB.PrepWhereNummer;

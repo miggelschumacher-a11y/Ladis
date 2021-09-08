@@ -125,7 +125,7 @@ type
 implementation
 
 uses
-  Calls, NetzIO, Sonstig, uProbe;
+  Calls, NetzIO, Sonstig, uProbe, uUnilabSql, dKalender;
 
 
 { TPruefsatz }

@@ -21,7 +21,8 @@ interface
 uses
   Windows, Messages, SysUtils, Classes, Graphics, Controls, Forms, Dialogs,
   ComCtrls, StdCtrls, ExtCtrls, Buttons, ImgList, Grids, DirOutln,Menus,
-  Typen, Calls,Sonstig,NetzIO,DateUtils, JvExButtons, JvBitBtn, JvExStdCtrls, JvEdit;
+  Typen, Calls,Sonstig,NetzIO,DateUtils, JvExButtons, JvBitBtn, JvExStdCtrls, JvEdit,
+  Vcl.DBCtrls, Data.DB, JvDataSource, uAnalyseDB;
 
 type
   TAnalyseDef = class(TForm)
@@ -102,6 +103,9 @@ type
     edWirkstoff: TJvEdit;
     btnWirkstoff: TJvBitBtn;
     chbPflichtWS: TCheckBox;
+    srcAnalyse: TJvDataSource;
+    chbProbenbegleitschein: TDBCheckBox;
+    chbLetzteTermin: TDBCheckBox;
     procedure Load(Nr:integer);
     procedure Save(Nr:integer);
     procedure Decode(var Data:AnalyseType);
@@ -139,6 +143,7 @@ type
     procedure ProbenscheinEinzSpltBoxClick(Sender: TObject);
     procedure btnWirkstoffClick(Sender: TObject);
     procedure edWirkstoffExit(Sender: TObject);
+    procedure FormDestroy(Sender: TObject);
   private
     NetJobNr: Byte;
     MaxIn: Integer;
@@ -151,9 +156,12 @@ type
     fFkWirkstoffID: Integer;
     fAnalyseWirkstoffID: Integer;
     fConString: string;
+    fAnalyseDB: TAnalyseDB;
     procedure SetWirkstoff;
     procedure SelectWirkstoff(const aNameFilter: string = '');
     procedure OnAfterExit(var Msg : TMessage); message cOnAfterExit;
+    procedure SpeicherAnalyseDB;
+    procedure SpeicherWirkstoffDB;
   public
     Data: AnalyseType;
   end;
@@ -1302,22 +1310,24 @@ procedure TAnalyseDef.Fertig(Sender: TObject);
 begin
   Encode(Data);
   if (StrCmp(Merk,Data,SizeOf(Data))<>0) and CheckZugriff(12)
-    then
-      begin
-        if CheckZugriff(12)
-          then
-            begin
+  then begin
+    if CheckZugriff(12)
+    then begin
               Data.Aenderungsdat:=Now;   // neue Datum+Zeit merken
               Data.AenderungWer:=Zugriff.Kuerzel;                               //MD 04.04.2012 merken des
               fSeek(fAnalyseart,snr);
               fWrite(fAnalyseart,Data);
-            end
-          else
-            begin
-              ZurInfo(gx('1134:Zum Speichern dieser Analyse haben Sie keine Berechtigung.'));
-            end;
-      end;
+    end
+    else ZurInfo(gx('1134:Zum Speichern dieser Analyse haben Sie keine Berechtigung.'));
+  end;
   NetUnlock(fAnalyseart,snr,NetJobNr);
+
+  if CheckZugriff(12)
+  then begin
+    SpeicherWirkstoffDB;
+    SpeicherAnalyseDB;
+  end;//if
+
   Close;
 end;
 
@@ -1332,6 +1342,11 @@ procedure TAnalyseDef.FormDeactivate(Sender: TObject);
 begin
   Application.OnHint:=nil;
   ShowHint:=false;
+end;
+
+procedure TAnalyseDef.FormDestroy(Sender: TObject);
+begin
+  fAnalyseDB.Free;
 end;
 
 procedure TAnalyseDef.FreigabePruefenClick(Sender: TObject);
@@ -1735,6 +1750,12 @@ begin
   Merk:=Data;
   Caption:=gx('1160:Eingabe/Korrektur der Analysen-Definition ')+Stri(Nr)+' '+
            Strip(Kuerzel.Text);
+
+  fAnalyseDB := TAnalyseDB.Create(Main.CurrentConString);
+  if not fAnalyseDB.LadeAnalyseNummer(Data.Nummer)
+  then fAnalyseDB.SelectQuery.Insert;
+
+  srcAnalyse.DataSet := fAnalyseDB.SelectQuery;
   Show;
 end;
 
@@ -1759,10 +1780,8 @@ begin
   fSeek(fAnalyseart,nr);
   fWrite(fAnalyseart,Data);
 
-  if (Trim(edWirkstoff.Text) = '')and(fAnalyseWirkstoffID > 0)
-  then TWirkstoffAnalyse.StaticDeleteByID(fConString, fAnalyseWirkstoffID)
-  else if(fFkWirkstoffID > 0)
-  then fAnalyseWirkstoffID := TWirkstoffAnalyse.StaticSave(fConString, fAnalyseWirkstoffID,  fFkWirkstoffID, Data.Nummer, Calls.ZugriffKomplettName);
+  SpeicherWirkstoffDB;
+  SpeicherAnalyseDB;
 end;
 
 procedure TAnalyseDef.SaveButtonClick(Sender: TObject);
@@ -1825,6 +1844,23 @@ begin
   for i:=1 to TeilString.ColCount-1 do
     TeilString.Cells[i,k+1]:=TeilString.Cells[i,k];
   TeilString.Row:=k+1;
+end;
+
+procedure TAnalyseDef.SpeicherAnalyseDB;
+begin
+  if (fAnalyseDB.SelectQuery.State in [dsInsert,dsEdit])
+  then fAnalyseDB.IU_Analyse(fAnalyseDB.SelectQuery.FieldByName('Nummer').AsInteger,
+                             fAnalyseDB.SelectQuery.FieldByName('DruckeProbenBegleitschein').AsInteger,
+                             fAnalyseDB.SelectQuery.FieldByName('LetzterTermin').AsInteger,
+                             fAnalyseDB.SelectQuery.FieldByName('ID').AsInteger);
+end;
+
+procedure TAnalyseDef.SpeicherWirkstoffDB;
+begin
+  if (Trim(edWirkstoff.Text) = '')and(fAnalyseWirkstoffID > 0)
+  then TWirkstoffAnalyse.StaticDeleteByID(fConString, fAnalyseWirkstoffID)
+  else if(fFkWirkstoffID > 0)
+  then fAnalyseWirkstoffID := TWirkstoffAnalyse.StaticSave(fConString, fAnalyseWirkstoffID,  fFkWirkstoffID, Data.Nummer, Calls.ZugriffKomplettName);
 end;
 
 procedure TAnalyseDef.StrukturLabelDblClick(Sender: TObject);
@@ -1953,3 +1989,6 @@ end;
 {s. d. g.}
 
 end.
+
+
+

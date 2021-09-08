@@ -1661,6 +1661,7 @@ begin
           end;
 
           fWrite(fProben,Data);
+
           if prpUniLabModus then
           begin
             mProbeKey := GetPiKey(Data.PIDat,Data.PILfd);
@@ -1735,7 +1736,7 @@ begin
       // und wartet auf die vollständige Abarbeitung der Nachricht.
       // Wichtig, da der Speicher für die Daten sonst evt. zu früh freigegeben wird.
       // Sie unten "FreeAndNil(mEvalData)"
-      // Die Pruefsaetze sind in mEvalData.PruefListe zuerst versenden.
+      // Die Pruefsaetze sind in mEvalData.PruefListe.
       SendMessage(Application.MainFormHandle, cOnEvalDB_Call, Integer(mEvalData), 0);
       // Pruefsaetze nicht nochmal versenden.
       mEvalData.PruefListe.Clear;
@@ -1784,7 +1785,6 @@ begin
           begin
             //trace('#14: vor run ProbeEinPrg');
             Application.CreateForm(TProbeEin,Prg);
-            // Prg.MerkVereinbarungHwnd:=MerkVereinbarungHwnd;  // mitgeben, Fenster ist evtl. geöffnet
             Prg.Run(NeuPnr,NeuDat,LfdNr,0,false);
           end;
     //trace('#15: gestartet');
@@ -2072,10 +2072,11 @@ begin
   if (d=0)
     then
       begin
-        if Assigned(prpUniLab)and(prpUniLab.srcKonfig.DataSet.FieldByName('Fertig_Tage').AsInteger > 0) then
-          j := prpUniLab.srcKonfig.DataSet.FieldByName('Fertig_Tage').AsInteger
-        else
-          j:= cStandardTerminTage;     // 5 Werktage
+        if Assigned(prpUniLab)
+        and(prpUniLab.srcKonfig.DataSet.FieldByName('Fertig_Tage').AsInteger > 0)
+        then j := prpUniLab.srcKonfig.DataSet.FieldByName('Fertig_Tage').AsInteger
+        else j:= cStandardTerminTage;
+
         IntTerminDatum.Text:= DatumStri(TKalenderData.KalkTermin(0,DatumValI(DateToStr(now)),d,j));
       end;
 end;

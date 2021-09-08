@@ -252,9 +252,9 @@ type
       GroupBox2: TGroupBox;
       Charge3: TEdit;
       btnEtikettLokal: TButton;
-    chbAutoXML1: TCheckBox;
-    chbAutoXML2: TCheckBox;
-    chbAutoXML3: TCheckBox;
+      chbAutoXML1: TCheckBox;
+      chbAutoXML2: TCheckBox;
+      chbAutoXML3: TCheckBox;
     procedure ErgebnisAnzeigeZeile(i:integer);
     procedure UnterauftragTerminBelegen(j:integer; AnSatz:AnalyseType);
     procedure Load;
@@ -423,7 +423,7 @@ type
     procedure EvalKundenXML;
     procedure CheckWirkstoff(aPruefsatz: PruefType; aDrucker: TDru; aKundeNr, aAnalyseNr: Integer; aWirkstoffeEinbindeninPB : Boolean);
     function CheckProbenbezeichnung(aZeile : TEdit; aHg : TColor): Boolean;
-    function getStandardTerminTage(aVorgabeTage : Integer): Integer;
+    function getStandardTerminTage(out aVorgabeTage: Integer): Boolean;
     function NeueAnalyseZeile(aArt : Integer): TStringList;
     function getSchwermetalleVorbelegen: Boolean;
     function checkAuftragCSM(aProbenData : ProbenType; aLfdNr : Integer): Boolean;
@@ -452,7 +452,9 @@ type
     procedure PruefeProbenbezeichnungen;
     function PollenanalysePruefen(aPI, aVon, aBis: integer; aMitMeldungOk : Boolean; aMitMeldungKeinePOA : Boolean): Boolean;
     procedure PruefApisolParameter(aProbe : ProbenType);
-    function BestimmeAutoXML(aKusatz: KundenType):Boolean;
+    function BestimmeAutoXML(aKusatz: KundenType): Boolean;
+    function SucheFreienPruefauftrag(aProbe: ProbenType): PPruefAuftrag;
+    function SucheFreiePruefauftragZeile(aProbe: ProbenType): Integer;
   public
       MerkVereinbarungHwnd: Hwnd;
       ParentHandle: Hwnd;
@@ -925,7 +927,12 @@ begin
           AbschlussLabel.Visible:=false;
           GetAnalyseart(Data.PruefAuftrag[j].Art,AnSatz);
           d:=DatumVali(Datum);
-          Data.PruefAuftrag[j].TerminDat:= TKalenderData.KalkTermin(AnSatz.Nummer,FHeute,Data.TerminDat,getStandardTerminTage(0));
+
+          Data.PruefAuftrag[j].TerminDat:= TKalenderData.KalkTermin(AnSatz.Nummer,
+                                                                    FHeute,
+                                                                    Data.TerminDat,
+                                                                    TProbe.StaticErmittleTerminTage(self.getStandardTerminTage));
+
           Data.PruefAuftrag[j].TerminZeit := ZeitVali(IntTerminZeit.Text);
           try
             if AnSatz.Unterauftrag=1
@@ -3110,6 +3117,17 @@ begin
   end;
 end;
 
+function TProbeEin.BestimmeAutoXML(aKusatz: KundenType): Boolean;
+begin
+  result :=
+     // 1. Kunde
+     ((aKusatz.Nummer = Data.KundenNummer0) and (chbAutoXML1.Checked))
+     // 2. Kunde
+     or ((aKusatz.Nummer = Data.KundenNummer1) and (chbAutoXML2.Checked))
+     // 3. Kunde
+     or ((aKusatz.Nummer = Data.KundenNummer2) and (chbAutoXML3.Checked));
+end;
+
 procedure TProbeEin.btnBemerkungClick(Sender: TObject);
 begin
 
@@ -3468,6 +3486,33 @@ begin
   end;
 end;
 
+procedure TProbeEin.CheckWirkstoff(aPruefsatz: PruefType; aDrucker: TDru; aKundeNr, aAnalyseNr: Integer; aWirkstoffeEinbindeninPB : Boolean);
+var
+  mDummyID : integer;
+  mFkWirkStoffID : integer;
+  mName : string;
+  mPB: Int64;
+  mPI: Int64;
+begin
+  // Pruefe, ob es für den Pruefsatz Wirkstoff eingetragen ist.
+  if TWirkstoffProbenAnalyse.StaticFindByPIandUlfd( Main.CurrentConString,
+                                                    ValI(GetPIKey(aPruefsatz.PiDat,aPruefsatz.PiLfd)),
+                                                    aPruefsatz.ULfd,
+                                                    mDummyID,
+                                                    mFkWirkStoffID,
+                                                    mName) then
+  begin
+    TryStrToInt64(self.getPI_Nr,mPI);
+    TryStrToInt64(GetPIKey(aPruefsatz.PbDat,aPruefsatz.PbLfd),mPB);
+    aDrucker.DataListWPA.Add(TDataWPA.Create(mFkWirkStoffID,
+                                             aWirkstoffeEinbindeninPB,
+                                             mName,
+                                             aAnalyseNr,
+                                             mPB,
+                                             mPI));
+  end;
+end;
+
 procedure TProbeEin.dieseKuAuftrNrkopieren1Click(Sender: TObject);
 var i,j,sn : integer;
     st : string;
@@ -3786,7 +3831,7 @@ begin
     then
       begin
 //        Data.TerminDat := TKalenderData.KalkIntTermin(Data.PIDat,getStandardTerminTage(0));
-        Data.TerminDat := TKalenderData.KalkTermin(0,Data.PIDat,Data.PIDat,getStandardTerminTage(0));
+        Data.TerminDat := TKalenderData.KalkTermin(0,Data.PIDat,Data.PIDat,TProbe.StaticErmittleTerminTage(self.getStandardTerminTage));
       end;
   SetStr(IntFirma.Text,Data.IntFirma,Sizeof(Data.IntFirma));
   st:=Strip(IntLand.Text);                 // BR  Brasilien
@@ -4659,6 +4704,21 @@ begin
   DruckeEtikettNetzwerk(Sender);
 end;
 
+procedure TProbeEin.EvalKundenXML;
+var
+  mKuSatz : KundenType;
+begin
+  // 1. Kunde
+  GetKunde(Data.KundenNummer0,mKuSatz);
+  chbAutoXML1.Checked := mKuSatz.AutoXML;
+  // 2. Kunde
+  GetKunde(Data.KundenNummer1, mKuSatz);
+  chbAutoXML2.Checked := mKuSatz.AutoXML;
+  // 3. Kunde
+  GetKunde(Data.KundenNummer2, mKuSatz);
+  chbAutoXML3.Checked := mKuSatz.AutoXML;
+end;
+
 function TProbeEin.EvalPoa(aPruefAuftragIndex : integer; aAktuelleSprache : TStringlist; aDrucker : TDru; var aPSatz : PruefType; aSeite : Integer): Boolean;
 begin
   result := true;
@@ -4834,20 +4894,17 @@ begin
   result := not Visible and Assigned(FUniLabSql);
 end;
 
-function TProbeEin.getStandardTerminTage(aVorgabeTage : Integer): Integer;
+function TProbeEin.getStandardTerminTage(out aVorgabeTage: Integer): Boolean;
 begin
+  aVorgabeTage := 0;
+  result := false;
   if Assigned(prpAuftragOhnePi)
   and(prpAuftragOhnePi.srcKonfig.DataSet.Active)
-  and(prpAuftragOhnePi.srcKonfig.DataSet.FieldByName('Fertig_Tage').AsInteger > 0) then
-    result := prpAuftragOhnePi.srcKonfig.DataSet.FieldByName('Fertig_Tage').AsInteger
-  else
-    result := cStandardTerminTage;
-
-  // Hat der Anwender einen Termin eingeben, der weniger Tage hat,
-  // als die Vorgabetage?
-//  if (aVorgabeTage > 0) and (result > aVorgabeTage) then
-  if (aVorgabeTage > 0)then
-    result := aVorgabeTage;
+  and(prpAuftragOhnePi.srcKonfig.DataSet.FieldByName('Fertig_Tage').AsInteger > 0)
+  then begin
+    aVorgabeTage := prpAuftragOhnePi.srcKonfig.DataSet.FieldByName('Fertig_Tage').AsInteger;
+    result := true;
+  end;
 end;
 
 procedure TProbeEin.GroupBox1Exit(Sender: TObject);
@@ -5053,7 +5110,7 @@ procedure TProbeEin.IntTerminDatumExit(Sender: TObject);
 begin
   if (DatumVali(FormDatum(IntTerminDatum.Text)) = 0)then
   begin
-    Data.TerminDat := TKalenderData.KalkTermin(0,Data.PIDat,Data.PIDat,getStandardTerminTage(0));
+    Data.TerminDat := TKalenderData.KalkTermin(0,Data.PIDat,Data.PIDat,TProbe.StaticErmittleTerminTage(self.getStandardTerminTage));
     IntTerminDatum.Text:=DatumStri(Data.TerminDat);
   end;
 end;
@@ -5753,124 +5810,127 @@ begin
 end;
 
 procedure TProbeEin.mehrereAnalysenhinzufgen1Click(Sender: TObject);
-var i,j,k,control : integer;
-    am,d : TTag;
-    GridAus : TGridAuswahl;
-    hProbe : ProbenType;
-    hAnSatz : AnalyseType;
-    mAnalysartenList : TStringList;
+var i,control : integer;
+  am,d : TTag;
+  GridAus : TGridAuswahl;
+  hProbe : ProbenType;
+  hAnSatz : AnalyseType;
+  mAnalysartenList : TStringList;
+  mPruefAuftrag: PPruefAuftrag;
+  mAnzahlNeu : integer;
 begin
-  //am:=Data.PIDat;
-  //if am=0 then
+  mAnzahlNeu := 0;
   mAnalysartenList := TStringList.Create;
   try
     am:=DatumVali(Datum);
     Clear(hProbe,Sizeof(hProbe));
     repeat
-          // jetzt die Analysenarten abfragen
-          Application.CreateForm(TGridAuswahl,GridAus);
-          try
-            GridAus.Init(Calls.GetStrukturStringAusKey(Data.StrukturKey));
-            GridAus.Vorbelegen(hProbe,hProbe);
-            //GridAus.prpUniLabAuftrag := FUniLabAuftrag;
-            GridAus.ShowModal;
-            GridAus.Auslesen(hProbe);// alle gewьnschten Analysenarten sind eingetragen
-          finally
-            GridAus.Free;
+      // jetzt die Analysenarten abfragen
+      Application.CreateForm(TGridAuswahl,GridAus);
+      try
+        GridAus.Init(Calls.GetStrukturStringAusKey(Data.StrukturKey));
+        GridAus.Vorbelegen(hProbe,hProbe);
+        GridAus.ShowModal;
+        GridAus.Auslesen(hProbe);// alle gewünschten Analysenarten sind eingetragen
+      finally
+        GridAus.Free;
+      end;
+
+      for i:=1 to MaxPruefAuftrag do
+      begin
+        if (hProbe.PruefAuftrag[i].Art > 0)
+        then begin
+          if Assigned(FUniLabSql)
+          and not checkAnalyseCSM(ValI(GetPiKey(Data.PIDat,Data.PILfd)),hProbe.PruefAuftrag[i].Art)
+          then exit;
+
+          Inc(mAnzahlNeu);
+        end;
+      end;
+
+      // Benötigt der aktuelle Kunde die Date nim Heristo-Format?
+      if KuSatz.Heristo
+      then begin
+        // Der aktuelle Kunde benötigt die Daten im Heristo-Format.
+        // THeristoData.PruefeHeristoParameter prüft, ob alle für Parameter aller Analysen
+        // der Probe die entsprechenden Heristo-Parameter hinterlegt sind.
+        // Sind die Parameter der Analysen im Heristo-Format hinterlegt?
+        if not THeristoData.PruefeHeristoParameter(hProbe)
+        then begin
+          LadisMessage(Format('Kunde "%s" benötigt die PB-Daten im Heristo-Format.'+#13#10+'Vorgang wird abgebrochen!',[Strip(KuSatz.Firma)]));
+          exit;
+        end;
+      end;
+
+      if KuSatz.ExportToExcel
+      then begin
+        // Apisol
+        if KuSatz.Nummer = 20358
+        then PruefApisolParameter(hProbe);
+      end;
+
+      WinClr(gx('5457:Prüfauftrдge ergänzen'));
+      WinSet(sx1(gx('5458:%1 Analysen sollen hinzugefügt werden.'),Stri(mAnzahlNeu)));
+
+      if (ArchivMj > 0)
+      then WinSet(gx('5459:Der Abschluss der Probe wird gleichzeitig wieder aufgehoben.'));
+
+      WinSet(gx('5460:Sollen die neuen Prüfaufträge jetzt eingetragen werden?'));
+      WinShowIcon(1,3,control);
+
+      if (control = 0)
+      then begin
+        if ArchivMj>0
+        then begin
+          // zunächst diese PI in lfd. verschieben
+          OpenArchiv(ArchivMj);
+          SaveArProbe(snr,Data);
+          MovePiArchivToLfd(Data.PiDat,Data.PiLfd,snr,ArchivMj); // einmal komplett ummodeln und neues snr+ArchivMJ merken
+          LoadProbe(snr,Data); // aus dem neuen Datenspeicher holen
+          //trace('PI'+GetPiKey(Data.PiDat,Data.PiLfd)+' wurde wieder geцffnet, '+Stri(j)+' Analysen hinzugefьgt.');
+        end;
+
+        for i := 1 to MaxPruefAuftrag do
+        begin
+          if (hProbe.PruefAuftrag[i].Art = 0)
+          then continue;
+
+          mPruefAuftrag := SucheFreienPruefauftrag(Data);
+          if not Assigned(mPruefAuftrag)
+          then begin
+            LadisMessage(Format('Es können maximal %d Analysen',[MaxPruefAuftrag]));
+            LadisMessage('in der Probe aufgenommen werden!');
+            break;
           end;
-          j:=0;
 
-          for i:=1 to MaxPruefAuftrag do
-          begin
-            if hProbe.PruefAuftrag[i].Art > 0 then
-            begin
-              j:=j+1;
-            end;
-          end;
+          Clear(mPruefAuftrag^,Sizeof(mPruefAuftrag^));
+          mPruefAuftrag^.Art := hProbe.PruefAuftrag[i].Art;
+          GetAnalyseart(mPruefAuftrag^.Art,hAnSatz);
+          mAnalysartenList.AddObject(IntToStr(mPruefAuftrag^.Ulfd),NeueAnalyseZeile(mPruefAuftrag^.Art));
 
-          if j=0
-            then exit;
+// TODO:
+//                        Data.PruefAuftrag[j].TerminDat:= TKalenderData.KalkTermin(hAnSatz.Nummer,
+//                                                                                  FHeute,
+//                                                                                  Data.TerminDat,
+//                                                                                  getStandardTerminTage(0));
 
-          if Assigned(FUniLabSql) and not checkAnalyseCSM(ValI(GetPiKey(Data.PIDat,Data.PILfd)),hProbe.PruefAuftrag[j].Art) then
-            exit;
-
-          // Benötigt der aktuelle Kunde die Date nim Heristo-Format?
-          if KuSatz.Heristo then
-          begin
-            // Der aktuelle Kunde benötigt die Daten im Heristo-Format.
-            // THeristoData.PruefeHeristoParameter prüft, ob alle für Parameter aller Analysen
-            // der Probe die entsprechenden Heristo-Parameter hinterlegt sind.
-            // Sind die Parameter der Analysen im Heristo-Format hinterlegt?
-            if not THeristoData.PruefeHeristoParameter(hProbe)then
-            begin
-              LadisMessage(Format('Kunde "%s" benötigt die PB-Daten im Heristo-Format.'+#13#10+'Vorgang wird abgebrochen!',[Strip(KuSatz.Firma)]));
-              exit;
-            end;
-          end;
-
-          if KuSatz.ExportToExcel then
-          begin
-            // Apisol
-            if KuSatz.Nummer = 20358 then
-            begin
-              PruefApisolParameter(hProbe);
-            end;
-          end;
-
-          WinClr(gx('5457:Prьfauftrдge ergдnzen'));
-          WinSet(sx1(gx('5458:%1 Analysen sollen hinzugefügt werden.'),Stri(j)));
-          if ArchivMj>0
-            then WinSet(gx('5459:Der Abschluss der Probe wird gleichzeitig wieder aufgehoben.'));
-          WinSet(gx('5460:Sollen die neuen Prüfauftrдge jetzt eingetragen werden ?'));
-          WinShowIcon(1,3,control);
-          if control=0
-            then
-              begin
-                if ArchivMj>0
-                  then  // zunдchst diese PI in lfd. verschieben
-                    begin
-                      OpenArchiv(ArchivMj);
-                      SaveArProbe(snr,Data);
-                      MovePiArchivToLfd(Data.PiDat,Data.PiLfd,snr,ArchivMj); // einmal komplett ummodeln und neues snr+ArchivMJ merken
-                      LoadProbe(snr,Data); // aus dem neuen Datenspeicher holen
-                      //trace('PI'+GetPiKey(Data.PiDat,Data.PiLfd)+' wurde wieder geцffnet, '+Stri(j)+' Analysen hinzugefьgt.');
-                    end;
-
-                for k:=1 to MaxPruefAuftrag do
-                  if hProbe.PruefAuftrag[k].Art>0
-                    then
-                      begin
-                        j:=0;
-                        for i:=1 to MaxPruefAuftrag do
-                          if Data.PruefAuftrag[i].Art=0
-                            then begin j:=i; break; end;
-                        if j>0
-                          then
-                            begin
-                              Clear(Data.PruefAuftrag[j],Sizeof(Data.PruefAuftrag[j]));
-                              Data.PruefAuftrag[j].Art:=hProbe.PruefAuftrag[k].Art;
-                              GetAnalyseart(Data.PruefAuftrag[j].Art,hAnSatz);
-                              mAnalysartenList.AddObject(IntToStr(j), NeueAnalyseZeile(hProbe.PruefAuftrag[k].Art));
-//                              if(hAnSatz.DauerTageMin > 0)then
-//                              Data.PruefAuftrag[j].TerminDat:= TKalenderData.KalkIntTermin(am,KalkTerminTage(hAnSatz.Nummer,getStandardTerminTage(Data.TerminDat - Data.PIDat)));
-                              Data.PruefAuftrag[j].TerminDat:= TKalenderData.KalkTermin(hAnSatz.Nummer,
-                                                                                        FHeute,
-                                                                                        Data.TerminDat,
-                                                                                        getStandardTerminTage(0));
-                              Data.PruefAuftrag[j].TerminZeit := ZeitVali(IntTerminZeit.Text);
-
-//                              Data.PruefAuftrag[j].TerminDat:= TKalenderData.KalkTermin(hAnSatz.Nummer,
-//                                                                                        FHeute,
-//                                                                                        DatumVali(IntTerminDatum.Text),
-//                                                                                        getStandardTerminTage(0));
-                            end;
-                      end;
+//                        Data.PruefAuftrag[j].TerminZeit := ZeitVali(IntTerminZeit.Text);
 
 
-                SaveButtonClick(Sender);   // speichert und legt Prьfdatensдtze an
-                AddAuftraege(mAnalysartenList);
-                exit;
-              end;
+          TProbe.StaticSetzeTermin( Data.TerminDat,
+                                    DatumVali(IntTerminDatum.Text),
+                                    FHeute,
+                                    mPruefAuftrag^.Art,
+                                    cStandardTerminTage,
+                                    mPruefAuftrag);
+// TODO:
+//        SetzeAnalysenTermine(hProbe,mAnalysartenList);
+        end;//for
+
+        SaveButtonClick(Sender);   // speichert und legt Prüfdatensдtze an
+        AddAuftraege(mAnalysartenList);
+        exit;
+      end; //if
     until false;
   finally
     for I := 0 to mAnalysartenList.Count-1 do
@@ -6301,7 +6361,10 @@ begin
                                 GetAnalyseart(Data.PruefAuftrag[j].Art,hAnSatz);
 //                                Data.PruefAuftrag[j].TerminDat :=
 //                                              TKalenderData.KalkIntTermin(am,TKalenderData.KalkTerminTage(Data.PruefAuftrag[j].Art,am,getStandardTerminTage(termin - am)))
-                                Data.PruefAuftrag[j].TerminDat := TKalenderData.KalkTermin(Data.PruefAuftrag[j].Art,FHeute,termin,getStandardTerminTage(0));
+                                Data.PruefAuftrag[j].TerminDat := TKalenderData.KalkTermin(Data.PruefAuftrag[j].Art,
+                                                                                           FHeute,
+                                                                                           termin,
+                                                                                           TProbe.StaticErmittleTerminTage(self.getStandardTerminTage));
                               end;
                             end;
 
@@ -7174,44 +7237,6 @@ begin
       FreeAndNil(fKundenToExcelPB);
     end;
   end;
-end;
-
-procedure TProbeEin.CheckWirkstoff(aPruefsatz: PruefType; aDrucker: TDru; aKundeNr, aAnalyseNr: Integer; aWirkstoffeEinbindeninPB : Boolean);
-var
-  mDummyID : integer;
-  mFkWirkStoffID : integer;
-  mName : string;
-  mPB: Int64;
-  mPI: Int64;
-begin
-  // Pruefe, ob es für den Pruefsatz Wirkstoff eingetragen ist.
-  if TWirkstoffProbenAnalyse.StaticFindByPIandUlfd( Main.CurrentConString,
-                                                    ValI(GetPIKey(aPruefsatz.PiDat,aPruefsatz.PiLfd)),
-                                                    aPruefsatz.ULfd,
-                                                    mDummyID,
-                                                    mFkWirkStoffID,
-                                                    mName) then
-  begin
-    TryStrToInt64(self.getPI_Nr,mPI);
-    TryStrToInt64(GetPIKey(aPruefsatz.PbDat,aPruefsatz.PbLfd),mPB);
-    aDrucker.DataListWPA.Add(TDataWPA.Create(mFkWirkStoffID,
-                                             aWirkstoffeEinbindeninPB,
-                                             mName,
-                                             aAnalyseNr,
-                                             mPB,
-                                             mPI));
-  end;
-end;
-
-function TProbeEin.BestimmeAutoXML(aKusatz: KundenType):Boolean;
-begin
-  result :=
-     // 1. Kunde
-     ((aKusatz.Nummer = Data.KundenNummer0) and (chbAutoXML1.Checked))
-     // 2. Kunde
-     or ((aKusatz.Nummer = Data.KundenNummer1) and (chbAutoXML2.Checked))
-     // 3. Kunde
-     or ((aKusatz.Nummer = Data.KundenNummer2) and (chbAutoXML3.Checked));
 end;
 
 procedure TProbeEin.PbDruckButtonClick(Sender: TObject);
@@ -8647,21 +8672,6 @@ begin
       end;
 end;
 
-procedure TProbeEin.EvalKundenXML;
-var
-  mKuSatz : KundenType;
-begin
-  // 1. Kunde
-  GetKunde(Data.KundenNummer0,mKuSatz);
-  chbAutoXML1.Checked := mKuSatz.AutoXML;
-  // 2. Kunde
-  GetKunde(Data.KundenNummer1, mKuSatz);
-  chbAutoXML2.Checked := mKuSatz.AutoXML;
-  // 3. Kunde
-  GetKunde(Data.KundenNummer2, mKuSatz);
-  chbAutoXML3.Checked := mKuSatz.AutoXML;
-end;
-
 procedure TProbeEin.Run(Pnr:integer; Dat:TTag; LfdNr:integer; am:TMonatJahr; aProbenBegleitscheinScanned : Boolean);
 var i,j : integer;
     st : string;
@@ -8676,7 +8686,8 @@ begin
   AktDat:=Dat;
   AktLfd:=LfdNr;
   ArchivMj:=am;
-  PopupKunr:=0;                   //15.07.2011 Fehlerhafter Aufruf der Inputbox beim Blдttern verhindern
+  PopupKunr:=0;
+            //15.07.2011 Fehlerhafter Aufruf der Inputbox beim Blдttern verhindern
   LoadKunde(KundenNrVz.ReadInt(AktPnr),KuSatz);
   if KuSatz.Deaktiviert=1         // erweitert am 2.9.06
     then
@@ -9079,7 +9090,6 @@ begin
   if not aProbenBegleitscheinScanned then
   // MS 14.11.2017 Ende
     Show;
-
 end;
 
 procedure TProbeEin.SaveButtonClick(Sender: TObject);
@@ -9554,8 +9564,8 @@ begin
   Match.Init(14,0);
   Match.ShowModal;
   if Match.SuchNummer>0
-    then Result:=Match.SuchNummer
-    else Result:=0;
+  then Result:=Match.SuchNummer
+  else Result:=0;
   Match.Free;
 end;
 
@@ -9577,6 +9587,35 @@ begin
   Match.Free;
   Data.StrukturKey:=Struktur.Kennung;
   StrukturLabel.Caption:=gx('2993:Bereich: ')+st;
+end;
+
+function TProbeEin.SucheFreienPruefauftrag(aProbe: ProbenType): PPruefAuftrag;
+var
+  i : integer;
+begin
+  result := nil;
+  i := SucheFreiePruefauftragZeile(aProbe);
+  if((i > 0)and(i < MaxPruefAuftrag))
+  then begin
+    result :=  Addr(aProbe.PruefAuftrag[i]);
+    FillChar(result^, SizeOf(aProbe.PruefAuftrag[i]),0);
+    result^.Ulfd := i;
+  end;
+end;
+
+function TProbeEin.SucheFreiePruefauftragZeile(aProbe: ProbenType): Integer;
+var
+  i : integer;
+begin
+  result := -1;
+  for i := 1 to MaxPruefAuftrag
+  do begin
+    if (aProbe.PruefAuftrag[i].Art = 0)
+    then begin
+      result := i;
+      exit;
+    end; //if
+  end; //for
 end;
 
 procedure TProbeEin.Termindatumsetzen1Click(Sender: TObject);
@@ -9763,7 +9802,7 @@ begin
                                                                                       // BisDatum übergeben, sondern FHeute.
                                                                                       // Data.WennDannTab[i].TerminDat,
                                                                                       FHeute,
-                                                                                      getStandardTerminTage(0));
+                                                                                      TProbe.StaticErmittleTerminTage(self.getStandardTerminTage));
 
                             Data.PruefAuftrag[j].TerminZeit:=Data.WennDannTab[i].TerminZeit;
                             mAnalyseList.AddObject(IntToStr(j), NeueAnalyseZeile(Data.WennDannTab[i].Art));
@@ -9821,8 +9860,11 @@ begin
                if DatumVali(WdGrid.Cells[5,y])=0
                  then
                    begin
-                     d := TKalenderData.KalkTermin(ValNr(WdGrid.Cells[2,y]),FHeute,0,getStandardTerminTage(0));
-                                                   //getStandardTerminTage(DatumVali(IntTerminDatum.Text) - Data.PIDat));
+                     d := TKalenderData.KalkTermin(ValNr(WdGrid.Cells[2,y]),
+                                                   FHeute,
+                                                   0,
+                                                   TProbe.StaticErmittleTerminTage(self.getStandardTerminTage));
+
                      WdGrid.Cells[5,y]:=DatumStri(d);
                      if (y>1) and (WdGrid.Cells[5,y]=WdGrid.Cells[5,y-1])
                        then WdGrid.Cells[6,y]:=WdGrid.Cells[6,y-1];
@@ -9835,14 +9877,22 @@ begin
                     then
                       begin
                          WdGrid.Cells[3,y]:=Datum;
-                         d := TKalenderData.KalkTermin(ValNr(WdGrid.Cells[2,y]),FHeute,FHeute,getStandardTerminTage(0));
+                         d := TKalenderData.KalkTermin(ValNr(WdGrid.Cells[2,y]),
+                                                       FHeute,
+                                                       FHeute,
+                                                       TProbe.StaticErmittleTerminTage(self.getStandardTerminTage));
+
                          WdGrid.Cells[5,y]:=DatumStri(d);
                       end;
                  end;
          5 : if (DatumVali(WdGrid.Cells[5,y])=0) then
              begin
                WdGrid.Cells[3,y]:= Datum;
-               d := TKalenderData.KalkTermin(ValNr(WdGrid.Cells[2,y]),FHeute,FHeute,getStandardTerminTage(0));
+               d := TKalenderData.KalkTermin(ValNr(WdGrid.Cells[2,y]),
+                                             FHeute,
+                                             FHeute,
+                                             TProbe.StaticErmittleTerminTage(self.getStandardTerminTage));
+
                WdGrid.Cells[5,y]:=DatumStri(d);
              end;
         end;
@@ -9858,7 +9908,8 @@ begin
                         d := TKalenderData.KalkTermin(ValNr(WdGrid.Cells[2,y]),
                                                             DatumVali(WdGrid.Cells[3,y]),
                                                             DatumVali(WdGrid.Cells[3,y]),
-                                                            getStandardTerminTage(0));
+                                                            TProbe.StaticErmittleTerminTage(self.getStandardTerminTage));
+
                         WdGrid.Cells[5,y]:=DatumStri(d);
                       end;
                  end;
@@ -9878,7 +9929,8 @@ begin
                         d := TKalenderData.KalkTermin(ValNr(WdGrid.Cells[2,y]),
                                                             DatumVali(WdGrid.Cells[3,y]),
                                                             DatumVali(WdGrid.Cells[3,y]),
-                                                            getStandardTerminTage(0));
+                                                            TProbe.StaticErmittleTerminTage(self.getStandardTerminTage));
+
                         WdGrid.Cells[3,y]:= Datum;
                       End
                     else
@@ -10162,3 +10214,17 @@ end;
 {s.d.g.}
 
 end.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
