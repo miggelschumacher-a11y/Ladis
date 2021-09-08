@@ -1099,6 +1099,7 @@ begin
       Merk:=Data;
     end;//for
 
+    TProbe.StaticEvalLetztenTermin(Main.CurrentConString, Data);
     SaveProbe(snr,Data);
     Load;
 
@@ -5560,8 +5561,6 @@ begin
         LoadArProbe(snr,Data);
       end;
 
-  TProbe.StaticEvalLetztenTermin(Main.CurrentConString, Data);
-
 //MD 15.04.2013 Beginn
   for I := 1 to MaxPruefAuftrag do MarkedPAs[i]:= 0;
 
@@ -5803,7 +5802,6 @@ begin
   StrukturLabel.Caption:=gx('2748:Bereich: ')+calls.GetStrukturString(Struktur)+' '+st;
   AbschlussLabel.Visible:=Data.Abgeschlossen>0; // in rot anzeigen
 end;
-
 procedure TProbeEin.LockErrInfoFn(aErrInfo : TErrInfo);
 var
   i : Integer;
