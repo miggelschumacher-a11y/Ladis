@@ -481,7 +481,8 @@ uses
      dKalender, uPollenanalyse01, uPollenanalyse, Math, dC13, uNevis ,uNevisDB,
      uCheckDateiParameter, uPruefsatzListeEx, uProbe, uPruefSatz, uPruefsatzPara, uStringlistEx,
      uAnalyse, uKunde, dPerformanceInfo, uDocuwareTyp, uPrognose, System.Generics.Collections,
-     uMesswertInfoDB, uZusatzInfo, uWirkstoffProbenAnalyse, uKundeEx, uWirkstoffDocManager;
+     uMesswertInfoDB, uZusatzInfo, uWirkstoffProbenAnalyse, uKundeEx, uWirkstoffDocManager,
+  uProbenTermin;
 
 
 {$R *.DFM}
@@ -934,8 +935,8 @@ begin
           Data.PruefAuftrag[j].TerminDat:= TKalenderData.KalkTermin(AnSatz.Nummer,
                                                                     FHeute,
                                                                     Data.TerminDat,
-                                                                    TProbe.StaticErmittleTerminTage(self.getStandardTerminTage));
-          TProbe.StaticEvalLetztenTermin(Main.CurrentConString, Data);
+                                                                    TProbenTermin.StaticErmittleTerminTage(self.getStandardTerminTage));
+          TProbenTermin.StaticEvalLetztenTermin(Main.CurrentConString, Data);
           Data.PruefAuftrag[j].TerminZeit := ZeitVali(IntTerminZeit.Text);
 
           try
@@ -1099,7 +1100,7 @@ begin
       Merk:=Data;
     end;//for
 
-    TProbe.StaticEvalLetztenTermin(Main.CurrentConString, Data);
+    TProbenTermin.StaticEvalLetztenTermin(Main.CurrentConString, Data);
     SaveProbe(snr,Data);
     Load;
 
@@ -3836,7 +3837,7 @@ begin
     then
       begin
 //        Data.TerminDat := TKalenderData.KalkIntTermin(Data.PIDat,getStandardTerminTage(0));
-        Data.TerminDat := TKalenderData.KalkTermin(0,Data.PIDat,Data.PIDat,TProbe.StaticErmittleTerminTage(self.getStandardTerminTage));
+        Data.TerminDat := TKalenderData.KalkTermin(0,Data.PIDat,Data.PIDat,TProbenTermin.StaticErmittleTerminTage(self.getStandardTerminTage));
       end;
   SetStr(IntFirma.Text,Data.IntFirma,Sizeof(Data.IntFirma));
   st:=Strip(IntLand.Text);                 // BR  Brasilien
@@ -5115,7 +5116,7 @@ procedure TProbeEin.IntTerminDatumExit(Sender: TObject);
 begin
   if (DatumVali(FormDatum(IntTerminDatum.Text)) = 0)then
   begin
-    Data.TerminDat := TKalenderData.KalkTermin(0,Data.PIDat,Data.PIDat,TProbe.StaticErmittleTerminTage(self.getStandardTerminTage));
+    Data.TerminDat := TKalenderData.KalkTermin(0,Data.PIDat,Data.PIDat,TProbenTermin.StaticErmittleTerminTage(self.getStandardTerminTage));
     IntTerminDatum.Text:=DatumStri(Data.TerminDat);
   end;
 end;
@@ -5919,12 +5920,12 @@ begin
           mPruefAuftrag^.TerminDat:= TKalenderData.KalkTermin(hAnSatz.Nummer,
                                                               FHeute,
                                                               Data.TerminDat,
-                                                              TProbe.StaticErmittleTerminTage(self.getStandardTerminTage));
+                                                              TProbenTermin.StaticErmittleTerminTage(self.getStandardTerminTage));
 
           mPruefAuftrag^.TerminZeit := ZeitVali(IntTerminZeit.Text);
         end;//for
 
-        TProbe.StaticEvalLetztenTermin(Main.CurrentConString, Data);
+        TProbenTermin.StaticEvalLetztenTermin(Main.CurrentConString, Data);
         SaveButtonClick(Sender);   // speichert und legt Prüfdatensдtze an
         AddAuftraege(mAnalysartenList);
         exit;
@@ -6362,7 +6363,7 @@ begin
                                 Data.PruefAuftrag[j].TerminDat := TKalenderData.KalkTermin(Data.PruefAuftrag[j].Art,
                                                                                            FHeute,
                                                                                            termin,
-                                                                                           TProbe.StaticErmittleTerminTage(self.getStandardTerminTage));
+                                                                                           TProbenTermin.StaticErmittleTerminTage(self.getStandardTerminTage));
                               end;
                             end;
 
@@ -9800,7 +9801,7 @@ begin
                                                                                       // BisDatum übergeben, sondern FHeute.
                                                                                       // Data.WennDannTab[i].TerminDat,
                                                                                       FHeute,
-                                                                                      TProbe.StaticErmittleTerminTage(self.getStandardTerminTage));
+                                                                                      TProbenTermin.StaticErmittleTerminTage(self.getStandardTerminTage));
 
                             Data.PruefAuftrag[j].TerminZeit:=Data.WennDannTab[i].TerminZeit;
                             mAnalyseList.AddObject(IntToStr(j), NeueAnalyseZeile(Data.WennDannTab[i].Art));
@@ -9861,7 +9862,7 @@ begin
                      d := TKalenderData.KalkTermin(ValNr(WdGrid.Cells[2,y]),
                                                    FHeute,
                                                    0,
-                                                   TProbe.StaticErmittleTerminTage(self.getStandardTerminTage));
+                                                   TProbenTermin.StaticErmittleTerminTage(self.getStandardTerminTage));
 
                      WdGrid.Cells[5,y]:=DatumStri(d);
                      if (y>1) and (WdGrid.Cells[5,y]=WdGrid.Cells[5,y-1])
@@ -9878,7 +9879,7 @@ begin
                          d := TKalenderData.KalkTermin(ValNr(WdGrid.Cells[2,y]),
                                                        FHeute,
                                                        FHeute,
-                                                       TProbe.StaticErmittleTerminTage(self.getStandardTerminTage));
+                                                       TProbenTermin.StaticErmittleTerminTage(self.getStandardTerminTage));
 
                          WdGrid.Cells[5,y]:=DatumStri(d);
                       end;
@@ -9889,7 +9890,7 @@ begin
                d := TKalenderData.KalkTermin(ValNr(WdGrid.Cells[2,y]),
                                              FHeute,
                                              FHeute,
-                                             TProbe.StaticErmittleTerminTage(self.getStandardTerminTage));
+                                             TProbenTermin.StaticErmittleTerminTage(self.getStandardTerminTage));
 
                WdGrid.Cells[5,y]:=DatumStri(d);
              end;
@@ -9906,7 +9907,7 @@ begin
                         d := TKalenderData.KalkTermin(ValNr(WdGrid.Cells[2,y]),
                                                             DatumVali(WdGrid.Cells[3,y]),
                                                             DatumVali(WdGrid.Cells[3,y]),
-                                                            TProbe.StaticErmittleTerminTage(self.getStandardTerminTage));
+                                                            TProbenTermin.StaticErmittleTerminTage(self.getStandardTerminTage));
 
                         WdGrid.Cells[5,y]:=DatumStri(d);
                       end;
@@ -9927,7 +9928,7 @@ begin
                         d := TKalenderData.KalkTermin(ValNr(WdGrid.Cells[2,y]),
                                                             DatumVali(WdGrid.Cells[3,y]),
                                                             DatumVali(WdGrid.Cells[3,y]),
-                                                            TProbe.StaticErmittleTerminTage(self.getStandardTerminTage));
+                                                            TProbenTermin.StaticErmittleTerminTage(self.getStandardTerminTage));
 
                         WdGrid.Cells[3,y]:= Datum;
                       End

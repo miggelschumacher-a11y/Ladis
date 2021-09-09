@@ -162,7 +162,8 @@ implementation
 
 uses Funktion, Druck1, Match, Memotext, InfoText, GridAusw, GridEin, SelEin,
      Probe2, Probe6, Probe2a, MVz, ImpExp, Variants, System.TypInfo, uUniLabCSV,
-     dKalender, dPerformanceInfo, uPrognose, uEvalDB, uProbe, uKunde ;
+     dKalender, dPerformanceInfo, uPrognose, uEvalDB, uProbe, uKunde ,
+  uProbenTermin;
 
 procedure TProbenVorabfrage.getAPI(var Msg: TMessage);
 begin
@@ -1466,10 +1467,10 @@ begin
                   end;
           end; // Ende der Analysenarten-Abfrage
 
-          TProbe.StaticSetzeAlleTermine(Main.CurrentConString,
-                                        Probe,
-                                        d,
-                                        cStandardTerminTage);
+          TProbenTermin.StaticSetzeAlleTermine( Main.CurrentConString,
+                                                Probe,
+                                                d,
+                                                cStandardTerminTage);
 
             if not prpUniLabModus then
             begin
