@@ -410,7 +410,7 @@ uses LZExpand, dPerformanceInfo,
   ExtCtrls, Menus, Buttons, Mask, FileCtrl,uStapelVerarbeitung, StrUtils,
   Funktion, MVz, Film, InfoText, Combo, LegFrage, SelEin, System.IOUtils,
   uDocuware, uDocuwarePruefauftrag, uDocuwarePara, uDocuwareTyp, uPrognose,
-  ActiveX, ShlObj, uReorgLog, Winsock;
+  ActiveX, ShlObj, uReorgLog, Winsock, uProbeDruckPBG;
 
 Procedure ReadFileMibiTxt; //KAF 11.06.2015 Read data from FIXPRM_MIBI.TXT and save them to array.
 var
@@ -6858,7 +6858,7 @@ begin {DruckeProbenBegleitscheine}
     exit;
   end;
 
-  if not TProbe.StaticPruefDruckPBG(Main.CurrentConString, Data)
+  if not TProbeDruckPBG.StaticPruefDruckPBG(Main.CurrentConString, Data)
   then begin
     LadisMessage(['Probenbegleitschein wird nicht gedruckt!'
                   ,''
