@@ -5,7 +5,7 @@ object PruefEinzel: TPruefEinzel
   BorderStyle = bsSingle
   Caption = 'Pr'#252'fwerte eintragen'
   ClientHeight = 614
-  ClientWidth = 678
+  ClientWidth = 826
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText
@@ -25,7 +25,7 @@ object PruefEinzel: TPruefEinzel
   PixelsPerInch = 96
   TextHeight = 13
   object HelpButton: TSpeedButton
-    Left = 632
+    Left = 788
     Top = 5
     Width = 25
     Height = 25
@@ -33,7 +33,7 @@ object PruefEinzel: TPruefEinzel
     OnClick = HelpButtonClick
   end
   object DrButton: TSpeedButton
-    Left = 602
+    Left = 758
     Top = 5
     Width = 25
     Height = 25
@@ -106,7 +106,7 @@ object PruefEinzel: TPruefEinzel
     Caption = 'Status: offen'
   end
   object SuchButton: TSpeedButton
-    Left = 616
+    Left = 772
     Top = 44
     Width = 48
     Height = 22
@@ -114,7 +114,7 @@ object PruefEinzel: TPruefEinzel
     OnClick = SuchButtonClick
   end
   object LVersanddatum: TLabel
-    Left = 328
+    Left = 501
     Top = 416
     Width = 71
     Height = 13
@@ -247,7 +247,7 @@ object PruefEinzel: TPruefEinzel
   object StatusZeile: TStatusBar
     Left = 0
     Top = 595
-    Width = 678
+    Width = 826
     Height = 19
     Panels = <
       item
@@ -260,9 +260,10 @@ object PruefEinzel: TPruefEinzel
         Width = 50
       end>
     SizeGrip = False
+    ExplicitWidth = 678
   end
   object OkButton: TButton
-    Left = 405
+    Left = 581
     Top = 435
     Width = 75
     Height = 25
@@ -277,7 +278,7 @@ object PruefEinzel: TPruefEinzel
     OnMouseDown = ButtonMouseDown
   end
   object ErrButton: TButton
-    Left = 486
+    Left = 662
     Top = 435
     Width = 75
     Height = 25
@@ -290,7 +291,7 @@ object PruefEinzel: TPruefEinzel
     OnMouseDown = ButtonMouseDown
   end
   object SaveButton: TButton
-    Left = 567
+    Left = 743
     Top = 435
     Width = 75
     Height = 25
@@ -323,7 +324,7 @@ object PruefEinzel: TPruefEinzel
   object PruefGrid: TStringGrid
     Left = 8
     Top = 88
-    Width = 661
+    Width = 810
     Height = 177
     ColCount = 7
     DefaultColWidth = 60
@@ -341,9 +342,9 @@ object PruefEinzel: TPruefEinzel
       18)
   end
   object ErfassGroup: TGroupBox
-    Left = 8
+    Left = 13
     Top = 271
-    Width = 661
+    Width = 805
     Height = 128
     TabOrder = 5
     object KurzLabel: TLabel
@@ -354,7 +355,7 @@ object PruefEinzel: TPruefEinzel
       Caption = 'Personalk'#252'rzel :'
     end
     object ErgLabel: TLabel
-      Left = 599
+      Left = 754
       Top = 28
       Width = 41
       Height = 13
@@ -365,7 +366,7 @@ object PruefEinzel: TPruefEinzel
       Transparent = False
     end
     object PbLabel: TLabel
-      Left = 531
+      Left = 686
       Top = 76
       Width = 39
       Height = 13
@@ -393,7 +394,7 @@ object PruefEinzel: TPruefEinzel
       Caption = 'Untersuchung erfolgt von / bis :'
     end
     object Label1: TLabel
-      Left = 320
+      Left = 475
       Top = 48
       Width = 57
       Height = 13
@@ -416,7 +417,7 @@ object PruefEinzel: TPruefEinzel
       Caption = 'Zusatz-Info (AI)'
     end
     object Label14: TLabel
-      Left = 347
+      Left = 502
       Top = 109
       Width = 48
       Height = 13
@@ -424,7 +425,7 @@ object PruefEinzel: TPruefEinzel
       Caption = 'Wirkstoffe'
     end
     object ErfassBox: TCheckBox
-      Left = 495
+      Left = 650
       Top = 6
       Width = 75
       Height = 17
@@ -517,7 +518,7 @@ object PruefEinzel: TPruefEinzel
       OnClick = BeginnEndeButtonClick
     end
     object Unterschrift: TComboBox
-      Left = 384
+      Left = 539
       Top = 46
       Width = 257
       Height = 21
@@ -527,7 +528,7 @@ object PruefEinzel: TPruefEinzel
       OnKeyPress = LInput
     end
     object FertigDruck: TButton
-      Left = 384
+      Left = 539
       Top = 6
       Width = 96
       Height = 19
@@ -539,7 +540,7 @@ object PruefEinzel: TPruefEinzel
       OnClick = PruefberichtSofortdruckClick
     end
     object Button1: TButton
-      Left = 347
+      Left = 502
       Top = 72
       Width = 125
       Height = 25
@@ -653,7 +654,7 @@ object PruefEinzel: TPruefEinzel
       NumbersOnly = True
     end
     object edWirkstoff: TJvEdit
-      Left = 399
+      Left = 554
       Top = 103
       Width = 139
       Height = 21
@@ -711,14 +712,14 @@ object PruefEinzel: TPruefEinzel
     TabOrder = 7
   end
   object EVersanddatum: TEdit
-    Left = 411
+    Left = 584
     Top = 411
     Width = 73
     Height = 21
     TabOrder = 9
   end
   object ButtonBestGrenzen: TButton
-    Left = 551
+    Left = 707
     Top = 44
     Width = 65
     Height = 22
@@ -727,7 +728,7 @@ object PruefEinzel: TPruefEinzel
     OnClick = ButtonBestGrenzenClick
   end
   object cbAltMeth: TCheckBox
-    Left = 525
+    Left = 681
     Top = 71
     Width = 137
     Height = 17
@@ -736,7 +737,7 @@ object PruefEinzel: TPruefEinzel
     TabOrder = 14
   end
   object PnlPBGenehmigung: TPanel
-    Left = 380
+    Left = 541
     Top = 502
     Width = 277
     Height = 55
@@ -819,8 +820,8 @@ object PruefEinzel: TPruefEinzel
       'Nicht akkreditiert')
   end
   object PopupOpen: TPopupMenu
-    Left = 344
-    Top = 264
+    Left = 336
+    Top = 224
     object PruefberichtSofortdruck: TMenuItem
       Caption = 'Pr'#252'fbericht sofort drucken'
       OnClick = PruefberichtSofortdruckClick
@@ -849,8 +850,8 @@ object PruefEinzel: TPruefEinzel
     ImageMargin.Bottom = 0
     ImageSize.Height = 0
     ImageSize.Width = 0
-    Left = 512
-    Top = 376
+    Left = 472
+    Top = 176
     object WirkstoffeAutomatischzuordnen1: TMenuItem
       Caption = 'Wirkstoffe Automatisch zuordnen'
       OnClick = WirkstoffeAutomatischzuordnen1Click
