@@ -410,7 +410,7 @@ uses LZExpand, dPerformanceInfo,
   ExtCtrls, Menus, Buttons, Mask, FileCtrl,uStapelVerarbeitung, StrUtils,
   Funktion, MVz, Film, InfoText, Combo, LegFrage, SelEin, System.IOUtils,
   uDocuware, uDocuwarePruefauftrag, uDocuwarePara, uDocuwareTyp, uPrognose,
-  ActiveX, ShlObj, uReorgLog, Winsock, uProbeDruckPBG;
+  ActiveX, ShlObj, uReorgLog, Winsock, uProbeDruckPBG, uAnalyseDB;
 
 Procedure ReadFileMibiTxt; //KAF 11.06.2015 Read data from FIXPRM_MIBI.TXT and save them to array.
 var
@@ -6858,16 +6858,6 @@ begin {DruckeProbenBegleitscheine}
     exit;
   end;
 
-  if not TProbeDruckPBG.StaticPruefDruckPBG(Main.CurrentConString, Data)
-  then begin
-    LadisMessage(['Probenbegleitschein wird nicht gedruckt!'
-                  ,''
-                  ,'Mindestens eine Analyse ist mit'
-                  ,'"Probenbegleitschein nicht drucken"'
-                  ,'gekennzeichnet!']);
-    exit;
-  end;//if
-
 //MD 09.12.2011 Beginn
   found_MB := false;
   found_FM := false;
@@ -6880,6 +6870,7 @@ begin {DruckeProbenBegleitscheine}
     and (Data.PruefAuftrag[i].Status = 0)then
     begin
       GetAnalyseart(Data.PruefAuftrag[i].Art,AnSatz);
+
       if (Pos(ups('Bio-MIBI'),ups(AnSatz.Oberbegriff)) > 0)                 //MD 30.12.2011
       or (Pos(ups('Bio-GVO (Species)'),ups(AnSatz.Oberbegriff)) > 0)        //MS 30.05.2018
       or (Pos(ups('Bio- Keimidentifizierung MALDI'),ups(AnSatz.Oberbegriff)) > 0) then   //MS 19.11.2019
@@ -6942,15 +6933,16 @@ begin {DruckeProbenBegleitscheine}
   until ( (i>=MaxPruefAuftrag) or (found_MB and found_SK) or (found_FM and found_SK) );
 
   // Hier ist voruebergehend nur noch ein gueltiger Pruefsatz zum Druck im Array.
-
-//  for i:=1 to MaxPruefAuftrag do
   for i := 0 to aProbe.PruefsatzListe.Count-1 do
   begin
     mPruefSatz := aProbe.PruefsatzListe[i];
+    if not TAnalyseDB.StaticProbenPBG(Main.CurrentConString, mPruefSatz.LadisPruefsatz.Analyseart)
+    then continue;
+
     // Da alle ProbenPruefauftraege bis auf den, der „mPruefsatz“ entspricht,
     // aus dem Array geloescht wurden, wird auch nur dieser gedruckt
-//    if (Data.PruefAuftrag[i].Art>0) and ((Normal) or (Data.PruefAuftrag[i].PaNr = PaNr)) then
-    if (mPruefSatz.LadisPruefsatz.Analyseart > 0) and ((Normal) or (mPruefSatz.LadisPruefsatz.PaNr = PaNr)) then
+    if (mPruefSatz.LadisPruefsatz.Analyseart > 0)
+    and ((Normal) or (mPruefSatz.LadisPruefsatz.PaNr = PaNr)) then
     begin
       GetAnalyseart(mPruefSatz.LadisPruefsatz.Analyseart,AnSatz);
       bm:=0;
