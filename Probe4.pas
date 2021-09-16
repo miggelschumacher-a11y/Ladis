@@ -136,8 +136,8 @@ type
       Wirkstoffeansehen1: TMenuItem;
       Label14: TLabel;
       N1: TMenuItem;
-    cmbAkk: TJvComboBox;
-    Label15: TLabel;
+      cmbAkk: TJvComboBox;
+      Label15: TLabel;
     procedure StatusAnzeige;
     procedure LoadAll;
     procedure Load;
@@ -194,16 +194,16 @@ type
       TImportCheckFn = function (aPI : LongInt; var aPSatz : PruefType; aAenderungen : TStrings): Boolean of object;
   private
     const
-      cPruefGrid_lfd            = 0;
-      cPruefGrid_PruefungAuf    = cPruefGrid_lfd + 1;
-      cPruefGrid_VarWert        = cPruefGrid_PruefungAuf + 1;
-      cPruefGrid_Gelb           = cPruefGrid_VarWert + 1;
-      cPruefGrid_Gruen          = cPruefGrid_Gelb + 1;
-      cPruefGrid_Einheit        = cPruefGrid_Gruen + 1;
-      cPruefGrid_Istwert        = cPruefGrid_Einheit + 1;
-      cPruefGrid_MaxWert        = cPruefGrid_Istwert + 1;
-      cPruefGrid_Meth           = cPruefGrid_MaxWert + 1;
-      cPruefGrid_ColCount       = cPruefGrid_Meth + 1;
+      cPruefGrid_lfd = 0;
+      cPruefGrid_PruefungAuf = cPruefGrid_lfd + 1;
+      cPruefGrid_VarWert = cPruefGrid_PruefungAuf + 1;
+      cPruefGrid_Gelb = cPruefGrid_VarWert + 1;
+      cPruefGrid_Gruen = cPruefGrid_Gelb + 1;
+      cPruefGrid_Einheit = cPruefGrid_Gruen + 1;
+      cPruefGrid_Istwert = cPruefGrid_Einheit + 1;
+      cPruefGrid_MaxWert = cPruefGrid_Istwert + 1;
+      cPruefGrid_Meth = cPruefGrid_MaxWert + 1;
+      cPruefGrid_ColCount = cPruefGrid_Meth + 1;
     var
       fZusatzInfo: TZusatzInfo;
       NetJobNr: Byte;
@@ -222,7 +222,7 @@ type
       fConString: string;
       fFkWirkstoffID: Integer;
       fProbenAnalyseWirkstoffID: Integer;
-    procedure SetzeLadeLaborzeiten();
+    procedure SetzeLadeLaborzeiten;
     procedure C13_AendereStatus(aMail : TStrings);
     procedure NMR_AendereStatus(aMail : TStrings);
     procedure OnAftershow(var Msg : TMessage); message cOnAfterShow;
@@ -248,7 +248,7 @@ type
       ArchivMj: TMonatJahr;
       ParentHandle: hwnd;
     procedure SeiteEinpacken;
-    procedure SaveAll();
+    procedure SaveAll;
     property prpPI_Nr: string read getPI_Nr;
     property prpStapelAbschlussPB: TStapelAbschlussPB read fprpStapelAbschlussPB write fprpStapelAbschlussPB;
     property onPollenanalysePruefen: TPollenanalysePruefen read fonPollenanalysePruefen write fonPollenanalysePruefen;
@@ -259,7 +259,7 @@ implementation
 
 uses Druck1, Funktion, Kunden2, Auswert, Combo, InFeld, MemoText, Match, GridEin,variants,System.TypInfo,DB,
   uStapelVerarbeitung, uExportToSqlDB, probe2, dNMR, uEvalDB, uKunde, Math, uNummernliste, uWirkstoffForm, uWirkstoffDocManager,
-  uWirkstoffProbenAnalyse, uWirkstoffAnalyse, uWirkstoff, uConvertDatum, uLaborDatum, uKundeEx, uAnalyse;
+  uWirkstoffProbenAnalyse, uWirkstoffAnalyse, uWirkstoff, uConvertDatum, uLaborDatum, uKundeEx, uAnalyse, JclStrings;
 
 {$R *.DFM}
 
@@ -1538,59 +1538,6 @@ begin
 //  Fertig(nil);
 end;
 
-procedure TPruefEinzel.SetzeLadeLaborzeiten();
-var
-  mBeginnDat : integer;
-  mBeginnZeit : integer;
-  mBeginnWer : integer;
-  mBeginnVorname : string;
-  mBeginnNachname : string;
-  mBeginnKuerzel : string;
-  mEndeDat : integer;
-  mEndeZeit : integer;
-  mEndeWer : integer;
-  mEndeVorname : string;
-  mEndeNachname : string;
-  mEndeKuerzel : string;
-begin
-  if(PSatz.Status = Integer(TPruefStatus.psOffen))
-  and TLaborDatum.StaticLadeLaborzeiten(  Main.CurrentConString,
-                                          ValI(getPI_Nr),
-                                          PSatz.ULfd,
-                                          mBeginnDat,
-                                          mBeginnZeit,
-                                          mEndeDat,
-                                          mEndeZeit,
-                                          mBeginnWer,
-                                          mBeginnVorname,
-                                          mBeginnNachname,
-                                          mBeginnKuerzel,
-                                          mEndeWer,
-                                          mEndeVorname,
-                                          mEndeNachname,
-                                          mEndeKuerzel) then
-  begin
-    if(PSatz.Beginn.Dat <= 0)and(mBeginnDat > 0)then begin
-      PSatz.Beginn.Dat := mBeginnDat;
-      PSatz.Beginn.Zeit := mBeginnZeit;
-      PSatz.Beginn.Wer := mBeginnWer;
-    end;
-
-    if((PSatz.Ende.Dat <= 0))and(mEndeDat > 0)then begin
-      PSatz.Ende.Dat := mEndeDat;
-      PSatz.Ende.Zeit := mEndeZeit;
-      PSatz.Ende.Wer := mEndeWer;
-    end;
-  end;
-
-  BeginnDatum.Text:=DatumStri(PSatz.Beginn.Dat);
-  BeginnZeit.Text:=ZeitStri(PSatz.Beginn.Zeit);
-  if PSatz.Beginn.Dat=0 then BeginnDatum.Text:='';
-  EndeDatum.Text:=DatumStri(PSatz.Ende.Dat);
-  EndeZeit.Text:=ZeitStri(PSatz.Ende.Zeit);
-  if PSatz.Ende.Dat=0 then EndeDatum.Text:='';
-end;
-
 procedure TPruefEinzel.PruefdatenAktualisieren(Sender: TObject);
 var j,k,LastFixListNr,LastVarListNr,LastWerListNr : integer;
     st, sth : astring;                                                          //MD 12.10.2012
@@ -1604,7 +1551,8 @@ var j,k,LastFixListNr,LastVarListNr,LastWerListNr : integer;
     fsv,fsx,fsw : TFilestream;
     LSatz   : KundenType;
     I, I1: Integer;                                                             //MD 12.10.2012
-    Stl: TStringList;                                                           //MD 12.10.2012
+    Stl: TStringList;
+  mWert: Extended;                                                           //MD 12.10.2012
 begin
   PruefGrid.TopRow:=1;
   PruefGrid.Row:=1;  // Delphi-Fehler: wird hier einfach ignoriert wg. "in-change-Phase"
@@ -1690,52 +1638,46 @@ begin
   //XF 16.06.2014 Beginn
     BeginnDatumImLabor.Text:=DatumStri(PSatz.PiInLabor.DatIn);
     BeginnZeitImLabor.Text:=ZeitStri(PSatz.PiInLabor.ZeitIn);
-    if PSatz.PiInLabor.DatIn=0 then BeginnDatumImLabor.Text:='';
+    if PSatz.PiInLabor.DatIn=0
+    then BeginnDatumImLabor.Text:='';
+
     EndeDatumImLabor.Text:=DatumStri(PSatz.PiInLabor.DatAus);
     EndeZeitImLabor.Text:=ZeitStri(PSatz.PiInLabor.ZeitAus);
-    if PSatz.PiInLabor.DatAus=0 then EndeDatumImLabor.Text:='';
-    if CheckZugriff(79)=false then
-    begin
-      BlockierenImLaborFelder;
-      {
-      BeginnDatumImLabor.Enabled := false;
-      BeginnZeitImLabor.Enabled := false;
-      EndeDatumImLabor.Enabled := false;
-      EndeZeitImLabor.Enabled := false;
-      BeginnButtonImLabor.Enabled := false;
-      EndeButtonImLabor.Enabled := false;
-      BeginnPersonImLaborKuerzelBox.Enabled := false;
-      EndePersonImLaborKuerzelBox.Enabled := false;
-      }
-    end;
-    if CheckZugriff(78)=false then
-    begin
+
+    if PSatz.PiInLabor.DatAus=0
+    then EndeDatumImLabor.Text:='';
+
+    if CheckZugriff(79)=false
+    then BlockierenImLaborFelder;
+
+    if CheckZugriff(78)=false
+    then begin
       PBGenehmDatum.Enabled := false;
       PBGenehmZeit.Enabled := false;
       PBGenehmKuerzelBox.Enabled := false;
     end;
     //
-    if (PSatz.PBGenehmigung.Genehmigt = 1) then
-    begin
+    if (PSatz.PBGenehmigung.Genehmigt = 1)
+    then begin
       PBGenehmDatum.Text:=DatumStri(PSatz.PBGenehmigung.Dat);
       PBGenehmZeit.Text:=ZeitStri(PSatz.PBGenehmigung.Zeit);
     end
-    else
-    begin
+    else begin
       PBGenehmKuerzelBox.ItemIndex:=0;
       PBGenehmDatum.Text:='';
       PBGenehmZeit.Text:='';
     end;
     st:='';
 
-    if not CheckZugriff(274)then
-    begin
+    if not CheckZugriff(274)
+    then begin
       edZusatzInfo01.Enabled := false;
       edZusatzInfo02.Enabled := false;
       edZusatzInfo03.Enabled := false;
       edZusatzInfo04.Enabled := false;
       edZusatzInfo05.Enabled := false;
     end;
+
     ZusatzTextSetzen(edZusatzInfo01);
     ZusatzTextSetzen(edZusatzInfo02);
     ZusatzTextSetzen(edZusatzInfo03);
@@ -1745,7 +1687,6 @@ begin
 
   //MD 08.12.2011 Beginn
     for I := 1 to 5 do                                                            //MD 26.03.2012
-
       begin
         st:='';
         if PSatz.ErgebnisTextNrArr[I]>0
@@ -1846,12 +1787,6 @@ begin
                       end;
                 end;
 
-            // MS 13.02.2018 >>>
-            // Laut Frau Kuhnert sollen doch unsere Grenzen verwendet werden.
-//            if Assigned(FdUniLabSql)then
-//               FdUniLabSql.BestimmeGrenzen(FAuftragSqlID,14,AnSatz.Nummer, PSatz, true);
-            // <<< MS 13.02.2018
-
             PruefGrid.Cells[cPruefGrid_PruefungAuf,j]:=st;   // dieses in 2.Spalte nehmen
             st:='';
             if (AnSatz.Teil[j].VarListeNr>0)
@@ -1879,14 +1814,19 @@ begin
                 end;
             PruefGrid.Cells[cPruefGrid_VarWert,j]:=st;   // Pestizide, Pollen in 3.Spalte nehmen
             st:=Strr(PSatz.BestGrenzen[j].MinWertGelb);                           //MD 20.03.2012
+
             if PSatz.BestGrenzen[j].MaxWertGelb<>PSatz.BestGrenzen[j].MinWertGelb //MD 20.03.2012
-              then st:=st+'-'+Strr(PSatz.BestGrenzen[j].MaxWertGelb);             //MD 20.03.2012
+            then st:=st+'-'+Strr(PSatz.BestGrenzen[j].MaxWertGelb);             //MD 20.03.2012
+
             PruefGrid.Cells[cPruefGrid_Gelb,j]:=st;
             st:=Strr(PSatz.BestGrenzen[j].MinWertGruen);                          //MD 20.03.2012
+
             if PSatz.BestGrenzen[j].MaxWertGruen<>PSatz.BestGrenzen[j].MinWertGruen  //MD 20.03.2012
-              then st:=st+'-'+Strr(PSatz.BestGrenzen[j].MaxWertGruen);            //MD 20.03.2012
+            then st:=st+'-'+Strr(PSatz.BestGrenzen[j].MaxWertGruen);            //MD 20.03.2012
+
             PruefGrid.Cells[cPruefGrid_Gruen,j]:=st;
             PruefGrid.Cells[cPruefGrid_Einheit,j]:=Strip(PSatz.BestGrenzen[j].Einheit);            //MD 20.03.2012
+
             if AnSatz.Teil[j].WerListeNr>0
               then
                 begin
@@ -1926,6 +1866,14 @@ begin
                   else st:='';
                 end;
             PruefGrid.Cells[cPruefGrid_Istwert,j]:=st;
+
+            // cPruefGrid_MaxWert
+            st := PruefGrid.Cells[cPruefGrid_MaxWert,j];
+            if (Trim(st) <> '')
+            and TryStrToFloatEx(st,mWert)
+            then PruefGrid.Cells[cPruefGrid_MaxWert, j] := Strr(mWert)
+            else PruefGrid.Cells[cPruefGrid_MaxWert, j] := '';
+
   //MD 06.11.2012 Beginn
             if PSatz.Messwert[j].EnAltMeth > 0
               then PruefGrid.Cells[cPruefGrid_Meth,j]:='X'
@@ -1955,8 +1903,8 @@ begin
   if Abgeschlossen then
       begin
         PruefGrid.Options:=PruefGrid.Options - [goEditing] + [goRowSelect];
-        PruefGrid.Row:=1;
-        PruefGrid.Col:=6;
+        PruefGrid.Row := 1;
+        PruefGrid.Col := cPruefGrid_Istwert;
       end
     else
       begin
@@ -1967,8 +1915,8 @@ begin
         trace('Colcount='+Stri(Pruefgrid.ColCount));
         trace('Row='+Stri(PruefGrid.Row)+'  Col='+Stri(PruefGrid.Col)); {}
         try
-          PruefGrid.Row:=1;  // Delphi-Fehler: wird hier einfach ignoriert wg. "in-change-Phase"
-          PruefGrid.Col:=6;  // fest auf dieses 1. Feld setzen (Delphi-Fehler tritt hier auf)
+          PruefGrid.Row := 1;  // Delphi-Fehler: wird hier einfach ignoriert wg. "in-change-Phase"
+          PruefGrid.Col := cPruefGrid_Istwert;  // fest auf dieses 1. Feld setzen (Delphi-Fehler tritt hier auf)
         except
           PruefGrid.Update;  // Delphi-Fehler: colcount=7, col:=6 ergibt Fehler!???
         end;
@@ -2333,7 +2281,7 @@ begin
   SetzeWirkstoff();
 end;
 
-procedure TPruefEinzel.SaveAll();
+procedure TPruefEinzel.SaveAll;
 var
     i,k : integer;
     hData : ProbenType;
@@ -2579,7 +2527,8 @@ var i,j,k : integer;
     st : string;
     buf : array [1..100] of byte;
     Stl : TStringlist;
-    ParaWer : ParaWerType;                                                      //MD 30.11.2011
+    ParaWer : ParaWerType;
+  mWert: Extended;                                                      //MD 30.11.2011
 
 //MD 21.03.2012 Beginn
   procedure Gridauswerten;
@@ -2633,9 +2582,9 @@ begin
     LadisMessage('Abbruch -- Ist bereits im Archiv!',mtInformation);
     exit; // ist bereits im Archiv
   end;
+
   if PSatz.Status=0
-    then
-      begin
+  then begin
         Gridauswerten;
         PSatz.Unterauftrag:=0;
         if Unterauftrag.Checked then PSatz.Unterauftrag:=1;  // neu ab 17.07.2003
@@ -2724,16 +2673,20 @@ begin
         for j:=1 to MaxPruefItems do
         begin
           if ((Length(Strip(AnSatz.Teil[j].BezeichnungD))>0)
-          or (     (AnSatz.Teil[j].FixListeNr>0)
-               and (PSatz.Messwert[j].FixListItem>0))
+          or (     (AnSatz.Teil[j].FixListeNr > 0)
+               and (PSatz.Messwert[j].FixListItem > 0))
              )
           then begin
             i:=ValNr(PruefGrid.Cells[cPruefGrid_VarWert,j]); // Var-Eintrag
-            if AnSatz.Teil[j].VarListeNr=0 then i:=0;
+
+            if AnSatz.Teil[j].VarListeNr=0
+            then i:=0;
+
             PSatz.Messwert[j].VarListItem:=i;
             PSatz.Messwert[j].WerListItem:=0;
             // cPruefGrid_Istwert
-            st:=Ups(PruefGrid.Cells[cPruefGrid_Istwert,j]);
+            st := Ups(PruefGrid.Cells[cPruefGrid_Istwert,j]);
+
             if (Pos(gx('3000:NA'),Ups(AnSatz.Teil[j].Formel))>0)
             and ErfassBox.Checked
             and (Length(Strip(PruefGrid.Cells[cPruefGrid_Istwert,j]))=0)
@@ -2750,9 +2703,10 @@ begin
             else if AnSatz.Teil[j].WerListeNr=0
             then begin
               PSatz.MessWert[j].Wert:=Valr(PruefGrid.Cells[cPruefGrid_Istwert,j]);
-              if ErfassBox.Checked or
-                (Length(Strip(PruefGrid.Cells[cPruefGrid_Istwert,j]))>0)
-                then PSatz.MessWert[j].Eingetragen:=1;  // analysiert
+
+              if ErfassBox.Checked
+              or (Length(Strip(PruefGrid.Cells[cPruefGrid_Istwert,j]))>0)
+              then PSatz.MessWert[j].Eingetragen:=1;  // analysiert
             end
             else begin
               i:=ValNr(PruefGrid.Cells[cPruefGrid_Istwert,j]); // Wer-Eintrag
@@ -2782,6 +2736,8 @@ begin
             if Length(Strip(PruefGrid.Cells[cPruefGrid_Meth,j]))>0
             then PSatz.Messwert[j].EnAltMeth := 1
             else PSatz.Messwert[j].EnAltMeth := 0;
+
+
           end;//if
         end;//for
       end;
@@ -2852,7 +2808,6 @@ begin
   end
 end;
 
-
 procedure TPruefEinzel.SetFeld(Sender : TWinControl; PageInd: integer; InpArt : byte);
 begin
   MaxIn:=MaxIn+1;
@@ -2879,6 +2834,59 @@ begin
     fProbenAnalyseWirkstoffID := 0;
     fFkWirkstoffID := 0;
   end;
+end;
+
+procedure TPruefEinzel.SetzeLadeLaborzeiten;
+var
+  mBeginnDat : integer;
+  mBeginnZeit : integer;
+  mBeginnWer : integer;
+  mBeginnVorname : string;
+  mBeginnNachname : string;
+  mBeginnKuerzel : string;
+  mEndeDat : integer;
+  mEndeZeit : integer;
+  mEndeWer : integer;
+  mEndeVorname : string;
+  mEndeNachname : string;
+  mEndeKuerzel : string;
+begin
+  if(PSatz.Status = Integer(TPruefStatus.psOffen))
+  and TLaborDatum.StaticLadeLaborzeiten(  Main.CurrentConString,
+                                          ValI(getPI_Nr),
+                                          PSatz.ULfd,
+                                          mBeginnDat,
+                                          mBeginnZeit,
+                                          mEndeDat,
+                                          mEndeZeit,
+                                          mBeginnWer,
+                                          mBeginnVorname,
+                                          mBeginnNachname,
+                                          mBeginnKuerzel,
+                                          mEndeWer,
+                                          mEndeVorname,
+                                          mEndeNachname,
+                                          mEndeKuerzel) then
+  begin
+    if(PSatz.Beginn.Dat <= 0)and(mBeginnDat > 0)then begin
+      PSatz.Beginn.Dat := mBeginnDat;
+      PSatz.Beginn.Zeit := mBeginnZeit;
+      PSatz.Beginn.Wer := mBeginnWer;
+    end;
+
+    if((PSatz.Ende.Dat <= 0))and(mEndeDat > 0)then begin
+      PSatz.Ende.Dat := mEndeDat;
+      PSatz.Ende.Zeit := mEndeZeit;
+      PSatz.Ende.Wer := mEndeWer;
+    end;
+  end;
+
+  BeginnDatum.Text:=DatumStri(PSatz.Beginn.Dat);
+  BeginnZeit.Text:=ZeitStri(PSatz.Beginn.Zeit);
+  if PSatz.Beginn.Dat=0 then BeginnDatum.Text:='';
+  EndeDatum.Text:=DatumStri(PSatz.Ende.Dat);
+  EndeZeit.Text:=ZeitStri(PSatz.Ende.Zeit);
+  if PSatz.Ende.Dat=0 then EndeDatum.Text:='';
 end;
 
 procedure TPruefEinzel.SetzeWirkstoff;
@@ -3080,6 +3088,7 @@ end;
 
 
 
+
 // MS 05.01.2021
 // MS 08.02.2021
 // MS 05.01.2021
@@ -3104,4 +3113,5 @@ end;
 //MD 18.10.2011 Ende
 {s.d.g.}
 end.
+
 
