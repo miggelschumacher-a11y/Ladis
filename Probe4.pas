@@ -38,7 +38,8 @@ uses
   Windows, Messages, SysUtils, Classes, Graphics, Controls, Forms, Dialogs,uUniLabSql,
   ComCtrls, StdCtrls, ExtCtrls, Buttons, Grids, DirOutln, Menus,uStapelAbschlussPB,
   Typen, Sonstig,Calls,NeuFrage,NetzIO,DruFrage, CheckLst, Bemerkung, BemerkungText,uPruefSatz,
-  uUniLabCSV,ShellApi,uPDF, uPoaPara, dC13, JvExStdCtrls, JvEdit, uZusatzInfo, JvExButtons, JvBitBtn, Vcl.DBCtrls, JvMenus, JvCombobox;
+  uUniLabCSV,ShellApi,uPDF, uPoaPara, dC13, JvExStdCtrls, JvEdit, uZusatzInfo, JvExButtons, JvBitBtn, Vcl.DBCtrls, JvMenus, JvCombobox
+  ,System.Generics.Collections, System.Generics.Defaults, uMesswertExDB;
 
 type
   TPollenanalysePruefen = function (aPI, aVon, aBis: integer; aMitMeldungOk : Boolean; aMitMeldungKeinePOA : Boolean): Boolean of object;
@@ -222,6 +223,9 @@ type
       fConString: string;
       fFkWirkstoffID: Integer;
       fProbenAnalyseWirkstoffID: Integer;
+      fPI64: Int64;
+      fMaxWertListe: TList<Extended>;
+      fMesswertExDB: TMesswertExDB;
     procedure SetzeLadeLaborzeiten;
     procedure C13_AendereStatus(aMail : TStrings);
     procedure NMR_AendereStatus(aMail : TStrings);
@@ -1145,6 +1149,8 @@ end;
 procedure TPruefEinzel.FormDestroy(Sender: TObject);
 begin
   fZusatzInfo.Free;
+  fMesswertExDB.Free;
+  fMaxWertListe.Free;
 end;
 
 procedure TPruefEinzel.FormShow(Sender: TObject);
@@ -1190,10 +1196,11 @@ procedure TPruefEinzel.JobEintragen(Sender: TObject);
 begin
   {$I *.txt}
 
-  if Main.prpDevMode then
-    fConString := Main.prpConnectionString02
-  else
-    fConString := Main.prpConnectionString01;
+  fConString := Main.CurrentConString;
+  fMesswertExDB := TMesswertExDB.Create(Main.CurrentConString);
+  TryStrToInt64(prpPI_Nr, fPI64);
+
+  fMaxWertListe := TList<Extended>.Create;
 
   fZusatzInfo := TZusatzInfo.Create(fConString);
   TPruefsatz.StaticFuelleAkkListe(cmbAkk.Items);
@@ -1716,7 +1723,10 @@ begin
          ((AnSatz.Teil[j].FixListeNr>0) and (PSatz.Messwert[j].FixListItem>0))
         then k:=j;
     if k=0 then k:=1;  // hier fehlt die Zuordnung von irgendwelchen Schwermetallen
+
     PruefGrid.RowCount:=k+1;
+    fMaxWertListe.Add(MinExtended);
+
     fsv:=nil; LastVarListNr:=0;
     fsw:=nil; LastWerListNr:=0;
     fsx:=nil; LastFixListNr:=0;
@@ -1871,7 +1881,10 @@ begin
             st := PruefGrid.Cells[cPruefGrid_MaxWert,j];
             if (Trim(st) <> '')
             and TryStrToFloatEx(st,mWert)
-            then PruefGrid.Cells[cPruefGrid_MaxWert, j] := Strr(mWert)
+            then begin
+              PruefGrid.Cells[cPruefGrid_MaxWert, j] := Strr(mWert);
+              fMaxWertListe[j-1] := mWert;
+            end
             else PruefGrid.Cells[cPruefGrid_MaxWert, j] := '';
 
   //MD 06.11.2012 Beginn
@@ -2363,10 +2376,21 @@ begin
   if not CheckZugriff(276) then
     exit;
 
-  if (Trim(edWirkstoff.Text) = '')and(fProbenAnalyseWirkstoffID > 0) then
-    TWirkstoffProbenAnalyse.StaticDeleteByID(fConString, fProbenAnalyseWirkstoffID)
-  else if(fFkWirkstoffID > 0) then
-    fProbenAnalyseWirkstoffID := TWirkstoffProbenAnalyse.StaticSave(fConString, fProbenAnalyseWirkstoffID,  fFkWirkstoffID, ValI(prpPI_Nr), PSatz.ULfd, Calls.ZugriffKomplettName);
+  if (Trim(edWirkstoff.Text) = '')and(fProbenAnalyseWirkstoffID > 0)
+  then TWirkstoffProbenAnalyse.StaticDeleteByID(fConString, fProbenAnalyseWirkstoffID)
+  else if(fFkWirkstoffID > 0)
+  then fProbenAnalyseWirkstoffID := TWirkstoffProbenAnalyse.StaticSave(fConString, fProbenAnalyseWirkstoffID,  fFkWirkstoffID, ValI(prpPI_Nr), PSatz.ULfd, Calls.ZugriffKomplettName);
+
+
+  for I := 0 to fMaxWertListe.Count-1
+  do begin
+    if (fMaxWertListe[i] > MinExtended)
+    then begin
+      fMaxWertListe.Add(MinExtended);
+
+//      fMesswertExDB.IU_MesswertEx(fPI64, Ulfd, 0);
+    end;
+  end;
 end;
 
 procedure TPruefEinzel.SaveButtonClick(Sender: TObject);
@@ -3113,5 +3137,7 @@ end;
 //MD 18.10.2011 Ende
 {s.d.g.}
 end.
+
+
 
 

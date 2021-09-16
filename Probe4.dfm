@@ -260,7 +260,6 @@ object PruefEinzel: TPruefEinzel
         Width = 50
       end>
     SizeGrip = False
-    ExplicitWidth = 678
   end
   object OkButton: TButton
     Left = 581
