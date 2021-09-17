@@ -1108,7 +1108,6 @@ begin
             if TryStrToInt64(prpPI_Nr,mPI64)
             then TMesswertExDB.StaticLoescheMesswertEx(Main.CurrentConString, mPI64, i);
 
-
             if Assigned(FUniLabSql) then
             begin
               FUniLabSql.deleteAnalyse(FUniLabSql.sucheAuftrag(GetPiKey(Data.PiDat,Data.PiLfd),i));

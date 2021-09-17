@@ -27,7 +27,9 @@ type
     procedure LoescheMesswertEx(aPI: LongWord; aUlfd: Integer);
     procedure IU_MesswertEx(aPI: LongWord; aUlfd, aMesswertZeileNr: Integer; aMaxwert: Double; aID: Integer = 0);
     class procedure StaticLoescheMesswertEx(const aConString: string; aPI: LongWord; aUlfd: Integer); static;
+    class function StaticMaxwertExists(const aConString: string; aPI: LongWord; aUlfd: Integer): Boolean; static;
     procedure FuelleMesswertListe(aPI: LongWord; aUlfd: Integer; aMesswertListe: TMesswertExListe);
+    function MaxwertExists(aPI: LongWord; aUlfd: Integer): Boolean;
     property SelectQuery: TAdoQuery read fSelectQuery;
   end;
 
@@ -169,11 +171,11 @@ begin
   PrepPI_WhereSql;
   PrepUlfdWhereSql;
   LadeDaten(fSelectQuery,
-               0, //ID
-               aPI,
-               aUlfd,
-               0 // ParaNr
-               );
+            0, //ID
+            aPI,
+            aUlfd,
+            0 // ParaNr
+            );
   result := fSelectQuery.FieldByName('ID').AsInteger;
 end;
 
@@ -198,6 +200,24 @@ begin
   fD_MesswertEx.ExecProc;
 end;
 
+function TMesswertExDB.MaxwertExists(aPI: LongWord; aUlfd: Integer): Boolean;
+begin
+  result := false;
+  if(LadePI_Ulfd(aPI, aUlfd) > 0)
+  then begin
+    fSelectQuery.First;
+    while not fSelectQuery.Eof
+    do begin
+      if (fSelectQuery.FieldByName('MaxWert').AsFloat > 0)
+      then begin
+        result := true;
+        exit;
+      end;//if
+      fSelectQuery.Next;
+    end;//while
+  end;//if
+end;
+
 procedure TMesswertExDB.PrepPI_WhereSql;
 begin
   fWhereSql.Add('and PI = :PI');
@@ -220,6 +240,18 @@ begin
   mMesswertExDB := TMesswertExDB.Create(aConstring);
   try
     mMesswertExDB.LoescheMesswertEx(aPI, aUlfd);
+  finally
+    mMesswertExDB.Free;
+  end;
+end;
+
+class function TMesswertExDB.StaticMaxwertExists(const aConString: string; aPI: LongWord; aUlfd: Integer): Boolean;
+var
+  mMesswertExDB : TMesswertExDB;
+begin
+  mMesswertExDB := TMesswertExDB.Create(aConstring);
+  try
+    result := mMesswertExDB.MaxwertExists(aPI, aUlfd);
   finally
     mMesswertExDB.Free;
   end;
