@@ -482,7 +482,7 @@ uses
      uCheckDateiParameter, uPruefsatzListeEx, uProbe, uPruefSatz, uPruefsatzPara, uStringlistEx,
      uAnalyse, uKunde, dPerformanceInfo, uDocuwareTyp, uPrognose, System.Generics.Collections,
      uMesswertInfoDB, uZusatzInfo, uWirkstoffProbenAnalyse, uKundeEx, uWirkstoffDocManager,
-  uProbenTermin;
+  uProbenTermin, uMesswertExDB;
 
 
 {$R *.DFM}
@@ -1041,13 +1041,15 @@ end;
 
 procedure TProbeEin.AnalyseWeg1Click(Sender: TObject);
 var
- i,sn,control, j, mVon, mBis : integer;
+ i,sn,control, j, mVon, mBis, f : integer;
  mPruefKey : string;
  mMsg : TMessage;
  mPruefSatzArray : Array of PruefType;
  mEvalData : TEvalData;
  mKuSatz : KundenType;
  mProbe : TProbe;
+ mPI64: Int64;
+  mTempPruefEinzel: TPruefEinzel;
 begin
   if Data.Abgeschlossen=1 then exit;
   mVon := ErgebnisGrid.Selection.Top;
@@ -1087,8 +1089,26 @@ begin
         then
           begin
             mPruefKey := GetPruefKey(Data.PiDat,Data.PiLfd,i);
+
+            for f := 0 to Screen.FormCount-1
+            do begin
+              if not(Screen.Forms[f] is TPruefEinzel)
+              then continue;
+
+              mTempPruefEinzel := TPruefEinzel(Screen.Forms[f]);
+              if(GetPruefKey(mTempPruefEinzel.PSatz.PiDat,
+                             mTempPruefEinzel.PSatz.PiLfd,
+                             mTempPruefEinzel.PSatz.Ulfd ) = mPruefKey)
+              then mTempPruefEinzel.Close;
+            end;//for
+
             PruefVZ.DeleteStr(mPruefKey,sn);  // Schlьssel wegnehmen
             DeleteDatenSatz(fPruef,sn);
+
+            if TryStrToInt64(prpPI_Nr,mPI64)
+            then TMesswertExDB.StaticLoescheMesswertEx(Main.CurrentConString, mPI64, i);
+
+
             if Assigned(FUniLabSql) then
             begin
               FUniLabSql.deleteAnalyse(FUniLabSql.sucheAuftrag(GetPiKey(Data.PiDat,Data.PiLfd),i));

@@ -4,25 +4,37 @@ interface
 
 uses
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs,
-  System.Generics.Collections, System.Generics.Defaults;
+  System.Generics.Collections, System.Generics.Defaults, Typen, uBasisList;
 
 type
   TMesswertEx = class(TInterfacedObject)
   private
     fDB_ID: Integer;
-    fParaNr: Integer;
+    fMesswertZeileNr: Integer;
     fPI: Integer;
     fUlfd: Integer;
+    fMaxWert: Double;
   public
-    constructor Create(API, AUlfd, AParaNr: Integer; aDB_ID: Integer = 0);
+    constructor Create(aPI, aUlfd, aMesswertZeileNr: Integer; aMaxWert: Double = 0; aDB_ID: Integer = 0);
     property DB_ID: Integer read fDB_ID write fDB_ID;
-    property ParaNr: Integer read fParaNr write fParaNr;
+    property MesswertZeileNr: Integer read fMesswertZeileNr write fMesswertZeileNr;
     property PI: Integer read fPI write fPI;
     property Ulfd: Integer read fUlfd write fUlfd;
+    property MaxWert: Double read fMaxWert write fMaxWert;
   end;
 
-  TMesswertExListe = class(TList<TMesswertEx>)
+  TMesswertExListe = class(TBasisList<TMesswertEx>)
+  public
+    type
+      TSortOrigin = class(TComparer<TMesswertEx>)
+        function Compare(const aMesswertEx1, aMesswertEx2: TMesswertEx): Integer; override;
+      end;
+
+    function Find(aPI: LongWord; aUlfd, aMesswertZeileNr: Integer; aFindList: TMesswertExListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
+    procedure SortPI_Ulfd_Messwertzeile;
+    function AddOrUpdate(aPI, aUlfd, aMesswertZeileNr: Integer; aMaxWert: Double = 0; aDB_ID: Integer = 0): TMesswertEx;
   end;
+
 
 
 implementation
@@ -30,13 +42,74 @@ implementation
 {
 *************************************************************************************************************************************************************************************************************************************************** TMesswertEx ****************************************************************************************************************************************************************************************************************************************************
 }
-constructor TMesswertEx.Create(API, AUlfd, AParaNr: Integer; aDB_ID: Integer = 0);
+
+uses uException;
+
+constructor TMesswertEx.Create(aPI, aUlfd, aMesswertZeileNr: Integer; aMaxWert: Double = 0; aDB_ID: Integer = 0);
 begin
   inherited Create;
   fPI := aPI;
   fUlfd := aUlfd;
-  fParaNr := aParaNr;
+  fMesswertZeileNr := aMesswertZeileNr;
+  fMaxWert := aMaxWert;
   fDB_ID := aDB_ID;
+end;
+
+{
+************************************************************************************************************************************************************************************************************************************************* TMesswertExListe *************************************************************************************************************************************************************************************************************************************************
+}
+function TMesswertExListe.AddOrUpdate(aPI, aUlfd, aMesswertZeileNr: Integer; aMaxWert: Double = 0; aDB_ID: Integer = 0): TMesswertEx;
+var
+  mFindList: TMesswertExListe;
+begin
+  mFindList := TMesswertExListe.Create();
+  try
+    if self.Find(aPI, aUlfd, aMesswertZeileNr, mFindList)
+    then begin
+      if(mFindList.count > 1)
+      then raise ELadisException.CreateFmt('TMesswertExListe.AddOrUpdate -> mFindList.count (%d) darf nur ein Element haben!',[mFindList.count]);
+
+      mFindList.First.MaxWert := aMaxWert;
+      result := mFindList.First;
+    end
+    else begin
+      result := TMesswertEx.Create(aPI, aUlfd, aMesswertZeileNr, aMaxWert, aDB_ID);
+      Add(result);
+    end;
+  finally
+    mFindList.Free;
+  end;
+end;
+
+function TMesswertExListe.Find(aPI: LongWord; aUlfd, aMesswertZeileNr: Integer; aFindList: TMesswertExListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
+var
+  mMesswertEx: TMesswertEx;
+begin
+  mMesswertEx := TMesswertEx.Create(aPI, aUlfd, aMesswertZeileNr);
+  try
+    result := inherited Find(mMesswertEx, aFindList, TMesswertExListe.TSortOrigin.Create, aSorted, aStartIndex);
+  finally
+    mMesswertEx.Free;
+  end;
+end;
+
+procedure TMesswertExListe.SortPI_Ulfd_Messwertzeile;
+begin
+  Sort(TMesswertExListe.TSortOrigin.Create);
+end;
+
+{
+******************************************************************************************************************************************************************************************************************************************* TMesswertExListe.TSortOrigin *******************************************************************************************************************************************************************************************************************************************
+}
+function TMesswertExListe.TSortOrigin.Compare(const aMesswertEx1, aMesswertEx2: TMesswertEx): Integer;
+begin
+  result := (aMesswertEx1.PI - aMesswertEx2.PI);
+  if( result = 0)
+  then begin
+    result := (aMesswertEx1.Ulfd - aMesswertEx2.Ulfd);
+    if( result = 0)
+    then result := (aMesswertEx1.MesswertZeileNr - aMesswertEx2.MesswertZeileNr);
+  end;
 end;
 
 

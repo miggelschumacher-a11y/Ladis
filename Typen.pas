@@ -129,6 +129,7 @@ type
   TAutoCloseQuery = ( acqAutoCloseQuery, acqDoNotAutoCloseQuery );
   TSaveAction = ( svaNone, svaNeu, svaUeberschrieben );
   TEqualResult = ( eqNotEqual, eqEqual, eqNotExists );
+
 const
   cActiveRowBk = clInfoBk;
   cAlternateRowColor = clInactiveBorder;
