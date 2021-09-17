@@ -3795,6 +3795,10 @@ begin
           if mPruefsatzGefunden
           then begin
             Calls.PbAbschliessen(cxPB + mPB, mDummy);
+            mPruefsatzGefunden := TPruefSatz.StaticLoadPruefsatz( GetPruefKey(TProbe.StaticExtractPiDat(mProbe.GetPI),
+                                                                  TProbe.StaticExtractPiLfd(mProbe.GetPI),
+                                                                  mProbe.FindPruefAuftragPerPbNr(mPB)),
+                                                                  mPruefSatz);
           end
           else begin
             mFehlerText.Clear;
