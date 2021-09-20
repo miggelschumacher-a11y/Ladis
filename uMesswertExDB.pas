@@ -24,7 +24,9 @@ type
     destructor Destroy; override;
     function LadePI_Ulfd(aPI: LongWord; aUlfd: Integer): Integer;
     function LadePI_Ulfd_ZeileNr(aPI: LongWord; aUlfd, aMesswertZeileNr: Integer): Integer;
-    procedure LoescheMesswertEx(aPI: LongWord; aUlfd: Integer);
+    procedure LoescheMesswertEx(aID: Integer); overload;
+    procedure LoescheMesswertEx(aID, aPI, aUlfd: Integer); overload;
+    procedure LoescheMesswertEx(aPI: LongWord; aUlfd: Integer); overload;
     procedure IU_MesswertEx(aPI: LongWord; aUlfd, aMesswertZeileNr: Integer; aMaxwert: Double; aID: Integer = 0);
     class procedure StaticLoescheMesswertEx(const aConString: string; aPI: LongWord; aUlfd: Integer); static;
     class function StaticMaxwertExists(const aConString: string; aPI: LongWord; aUlfd: Integer): Boolean; static;
@@ -191,6 +193,20 @@ begin
                aUlfd,
                aMesswertZeileNr);
   result := fSelectQuery.FieldByName('ID').AsInteger;
+end;
+
+procedure TMesswertExDB.LoescheMesswertEx(aID: Integer);
+begin
+  fD_MesswertEx.Parameters.ParamByName('@ID').Value := aID;
+  fD_MesswertEx.ExecProc;
+end;
+
+procedure TMesswertExDB.LoescheMesswertEx(aID, aPI, aUlfd: Integer);
+begin
+  fD_MesswertEx.Parameters.ParamByName('@ID').Value := aID;
+  fD_MesswertEx.Parameters.ParamByName('@PI').Value := aPI;
+  fD_MesswertEx.Parameters.ParamByName('@Ulfd').Value := aUlfd;
+  fD_MesswertEx.ExecProc;
 end;
 
 procedure TMesswertExDB.LoescheMesswertEx(aPI: LongWord; aUlfd: Integer);

@@ -227,9 +227,9 @@ type
   end;
 
 type
-  TResultTitel = (rstParameter, rstDescription, rstResult, rstUnit, rstMaxLevel,rstMethod );
+  TTitelSpalten = (tspParameter, tspDescription, tspResult, tspUnit, tspMaxLevel, tspMethod );
 const
-  cText01 : array[TSprache.Deutsch..TSprache.Englisch, TResultTitel]of string[20] =
+  cTitelText : array[TSprache.Deutsch..TSprache.Englisch, TTitelSpalten]of string[20] =
       ( ('Parameter', 'Ergebnistext', 'Ergebnis','Einheit','Höchstgehalt','Methode'),
         ('Parameter', 'Description', 'Result','Unit','Max. level','Method')
       );
@@ -954,8 +954,8 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
     mZusatzInfoStd: TNummernListe;
     // MS 09.02.2021
     mConString : string;
-  mXLinksbuendig: integer;
-  mXRechtsbuendig: integer;
+    mXLinksbuendig: integer;
+    mXRechtsbuendig: integer;
 
     procedure KopiereDB_AI_In_ErgebnisTextNrArr(aNummernListe : TNummernListe);
     var
@@ -2412,7 +2412,7 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
    procedure Kopfzeile1;
    var
      x : integer;
-     mTextSprache : TSprache;
+     mTitelSprache : TSprache;
    begin
      with Drucker do
        begin
@@ -2424,21 +2424,21 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
          else x := 39;
 
          if(Sprache = 1)
-         then mTextSprache := TSprache.Englisch
-         else mTextSprache := TSprache.Deutsch;
+         then mTitelSprache := TSprache.Englisch
+         else mTitelSprache := TSprache.Deutsch;
 
-         PrintXYreal(2,y+0.0,cText01[mTextSprache,TResultTitel.rstParameter]);
+         PrintXYreal(2,y+0.0,cTitelText[mTitelSprache,TTitelSpalten.tspParameter]);
          if(mMaxwertExists)
          then begin
-           PrintXYreal(x ,y+0.0,cText01[mTextSprache,TResultTitel.rstResult]);
-           PrintXYreal(x + 10 ,y+0.0,cText01[mTextSprache,TResultTitel.rstUnit]);
-           PrintXYreal(x + 18,y+0.0,cText01[mTextSprache,TResultTitel.rstMaxLevel]);
+           PrintXYreal(x ,y+0.0,cTitelText[mTitelSprache,TTitelSpalten.tspResult]);
+           PrintXYreal(x + 10 ,y+0.0,cTitelText[mTitelSprache,TTitelSpalten.tspUnit]);
+           PrintXYreal(x + 18,y+0.0,cTitelText[mTitelSprache,TTitelSpalten.tspMaxLevel]);
          end else
          begin
-           PrintXYreal(x,y+0.0,cText01[mTextSprache,TResultTitel.rstResult]);
-           PrintXYreal(x + 11,y+0.0,cText01[mTextSprache,TResultTitel.rstUnit]);
+           PrintXYreal(x,y+0.0,cTitelText[mTitelSprache,TTitelSpalten.tspResult]);
+           PrintXYreal(x + 11,y+0.0,cTitelText[mTitelSprache,TTitelSpalten.tspUnit]);
          end;
-         PrintXYreal(62,y+0.0,cText01[mTextSprache,TResultTitel.rstMethod]);
+         PrintXYreal(62,y+0.0,cTitelText[mTitelSprache,TTitelSpalten.tspMethod]);
 
          RahmenXY( 1,y,81,y,2,0,0);
          //y:=y+1;  // merken für Rahmenoberkante
@@ -2447,30 +2447,33 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
    end;
 
    procedure Kopfzeile2;
+   var
+     mTitelSprache : TSprache;
    begin
+     if(Sprache = 1)
+     then mTitelSprache := TSprache.Englisch
+     else mTitelSprache := TSprache.Deutsch;
+
      with Drucker do
        begin
          RahmenXY(1,y,81,y,2,0,0);
          SetSchrift(36,0,0,'');
-         case Sprache of
-          1 : begin   // englisch
-                PrintXYreal(2,y+0.0,gx('723:Parameter'));
-                PrintXYreal(28,y+0.0,gx('724:Description'));
-                PrintXYreal(44,y+0.0,gx('725:Result'));
-                PrintXYreal(54,y+0.0,gx('726:Unit'));
-                PrintXYreal(64,y+0.0,gx('727:Method'));
-              end;
-            else
-              begin
-                PrintXYreal(2,y+0.0,gx('728:Parameter'));
-                PrintXYreal(28,y+0.0,gx('729:Ergebnistext'));
-                PrintXYreal(44,y+0.0,gx('730:Ergebnis'));
-                PrintXYreal(54,y+0.0,gx('731:Einheit'));
-                PrintXYreal(64,y+0.0,gx('732:Methode'));
-              end;
+
+         PrintXYreal(2 ,y+0.0,cTitelText[mTitelSprache,TTitelSpalten.tspParameter]);
+         if(mMaxwertExists)
+         then begin
+           PrintXYreal(26 ,y+0.0,cTitelText[mTitelSprache,TTitelSpalten.tspDescription]);
+           PrintXYreal(41 ,y+0.0,cTitelText[mTitelSprache,TTitelSpalten.tspResult]);
+           PrintXYreal(48 ,y+0.0,cTitelText[mTitelSprache,TTitelSpalten.tspUnit]);
+           PrintXYreal(57 ,y+0.0,cTitelText[mTitelSprache,TTitelSpalten.tspMaxLevel]);
+         end else
+         begin
+           PrintXYreal(28,y+0.0,cTitelText[mTitelSprache,TTitelSpalten.tspDescription]);
+           PrintXYreal(44 ,y+0.0,cTitelText[mTitelSprache,TTitelSpalten.tspResult]);
+           PrintXYreal(54 ,y+0.0,cTitelText[mTitelSprache,TTitelSpalten.tspUnit]);
          end;
-         RahmenXY( 1,y,81,y,2,0,0);
-         //y:=y+1;  // merken für Rahmenoberkante
+         PrintXYreal(65,y+0.0,cTitelText[mTitelSprache,TTitelSpalten.tspMethod]);
+
          ry:=y+1;
        end;
    end;
@@ -3884,8 +3887,6 @@ begin
                        else DruckeTextfeldMehrzeilig(39,0.75,st);
                      end;//if
 
-                     //PrintXYreal(50,ry,Warr[i].Einheit);
-
                      if mMaxwertExists
                      then begin
                        PrintXYreal(43,ry, EinheitUebersetzen(Warr[i].Einheit)); //‰ --
@@ -3935,20 +3936,15 @@ begin
                      if(mMaxwertExists)
                      then begin
                        RahmenXY( 1,y,81,k,2,0,0);
-                       RahmenXY(32,y,41,k,0,0,0);
+                       RahmenXY(31,y,41,k,0,0,0);
                        RahmenXY(42,y,49,k,0,0,0);
                        RahmenXY(50,y,60,k,0,0,0);
-//                       RahmenXY(61,y,81,k,0,0,0);
                      end else
                      begin
                        RahmenXY( 1,y,81,k,2,0,0);
                        RahmenXY(38,y,48,k,0,0,0);
                        RahmenXY(61,y,81,k,0,0,0);
                      end;//if
-
-//         if(mMaxwertExists)
-//         then x := 35
-//         else x := 39;
 
                      ry:=k+1;  // ganze Zeile weiterschalten
                    end; // Ende Posten musste gedruckt werden
@@ -3963,9 +3959,8 @@ begin
                  //ry:=y;
                  hx:=0;
                  for i:=1 to AnSatz.AnzahlWerte do
-                  if Warr[i].aktiv=1   // wurde oben abgeprüft, ob gedruckt werden soll
-                  then
-                   begin
+                   if Warr[i].aktiv=1   // wurde oben abgeprüft, ob gedruckt werden soll
+                   then begin
                      ClearResultsParameters();
                      hx:=hx+1;
                      bn:=false;   // keine neue Seite anfangen
@@ -3990,29 +3985,42 @@ begin
                      ry:=k; mk:=k;
                      SetSchrift(36,0,0,'');
                      st:=Warr[i].Para1;
-                     //DruckeTextfeldMehrzeilig(2,1.95,st);
+
                      DruckeTextfeldMehrzeilig(1,2.35,' '+st);
                      st:=Warr[i].Para2;
                      DruckeTextfeldMehrzeilig(28,1.15,st);
                      st:=Warr[i].Wert2;
-                     mXRechtsbuendig := 51;
-                     mXLinksbuendig := mXRechtsbuendig - 8;
-                     if PSatz.BestGrenzen[i].Eingetragen <> 27
-                      then
-                       if AnSatz.Teil[i].dpV>0
-                         then PrintXYR(mXRechtsbuendig,-2,st)
-                         else
-                           // MS 01.03.2021
-                           DruckeTextfeldEx(mXRechtsbuendig,mXLinksbuendig,Trunc(Round(ry)), 0.71,st)
-                      else
-                       if PSatz.BestGrenzen[i].dp>0
-                         then PrintXYR(mXRechtsbuendig,-2,st)
-                         else
-                           // MS 01.03.2021
-                           DruckeTextfeldEx(mXRechtsbuendig,mXLinksbuendig,Trunc(Round(ry)), 0.71,st);
 
-                     //PrintXYreal(54,ry,Warr[i].Einheit);
-                     PrintXYreal(54,ry,EinheitUebersetzen(Warr[i].Einheit)); //‰ --
+                     if mMaxwertExists
+                     then mXRechtsbuendig := 46
+                     else mXRechtsbuendig := 51;
+                     mXLinksbuendig := mXRechtsbuendig - 8;
+
+                     if PSatz.BestGrenzen[i].Eingetragen <> 27
+                     then begin
+                       if (AnSatz.Teil[i].dpV>0)
+                       then PrintXYR(mXRechtsbuendig,-2,st)
+                       // MS 01.03.2021
+                       else DruckeTextfeldEx(mXRechtsbuendig,mXLinksbuendig,Trunc(Round(ry)), 0.71,st);
+                     end
+                     else begin
+                       if PSatz.BestGrenzen[i].dp>0
+                       then PrintXYR(mXRechtsbuendig,-2,st)
+                       // MS 01.03.2021
+                       else DruckeTextfeldEx(mXRechtsbuendig,mXLinksbuendig,Trunc(Round(ry)), 0.71,st);
+                     end;//if
+
+                     if mMaxwertExists
+                     then begin
+                       mMesswertFindListe.Clear;
+                       if (mMesswertListe.Find(mPI64, PSatz.ULfd, i, mMesswertFindListe))
+                       then PrintXYR(62,-2, Strr(mMesswertFindListe.First.MaxWert));
+                     end;
+
+                     if mMaxwertExists
+                     then PrintXYreal(48,ry,EinheitUebersetzen(Warr[i].Einheit))
+                     else PrintXYreal(54,ry,EinheitUebersetzen(Warr[i].Einheit));
+
                      DruckeTextfeldMehrzeilig(64,1.35,Warr[i].Meth);
                      Hochzahl:=Warr[i].Hochzahl;
 
@@ -4046,9 +4054,22 @@ begin
                            Printword(Hochzahl);
                            SetSchrift(36,0,0,'');
                          end;
-                     RahmenXY( 1,y,81,k,2,0,0);
-                     RahmenXY(27,y,42,k,0,0,0);
-                     RahmenXY(53,y,62,k,0,0,0);
+
+
+         if(mMaxwertExists)
+         then begin
+           RahmenXY( 1,y,81,k,2,0,0);
+           RahmenXY(25,y,39,k,0,0,0); //TTitelSpalten.tspDescription
+           RahmenXY(40,y,46,k,0,0,0); //TTitelSpalten.tspResult
+           RahmenXY(47,y,55,k,0,0,0); //TTitelSpalten.tspUnit
+           RahmenXY(56,y,63,k,0,0,0); //TTitelSpalten.tspMaxLevel
+         end else
+         begin
+           RahmenXY( 1,y,81,k,2,0,0);
+           RahmenXY(27,y,42,k,0,0,0);
+           RahmenXY(53,y,62,k,0,0,0);
+         end;
+
                      ry:=k+1;  // ganze Zeile weiterschalten
                    end; // Ende Posten musste gedruckt werden
                   if ry+LegendeYAnz+ErgebnisYAnz+UnterschriftYAnz+1<AnalyseEndY

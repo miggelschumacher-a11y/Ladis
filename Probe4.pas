@@ -1171,7 +1171,11 @@ begin
     do begin
       mTmpList.Clear;
       if fMesswertExListe.Find(fPI64, Ulfd, i, mTmpList)
-      then PruefGrid.Cells[cPruefGrid_MaxWert,i] := Strr(mTmpList.First.MaxWert);
+      then begin
+        if(mTmpList.First.MarkedForDelete)
+        then PruefGrid.Cells[cPruefGrid_MaxWert,i] := ''
+        else PruefGrid.Cells[cPruefGrid_MaxWert,i] := Strr(mTmpList.First.MaxWert);
+      end;//if
     end;//for
   finally
     mTmpList.Free;
@@ -1909,13 +1913,16 @@ begin
 
         // cPruefGrid_MaxWert
         st := PruefGrid.Cells[cPruefGrid_MaxWert,j];
-        if (Trim(st) <> '')
-        and TryStrToFloatEx(st,mWert)
+        if (Trim(st) = '')
+        then begin
+          PruefGrid.Cells[cPruefGrid_MaxWert, j] := '';
+          // Kein Wert, aber für Löschen markieren
+          fMesswertExListe.AddOrUpdate(fPI64, Ulfd,j, true);
+        end else if TryStrToFloatEx(st,mWert)
         then begin
           PruefGrid.Cells[cPruefGrid_MaxWert, j] := Strr(mWert);
-          fMesswertExListe.AddOrUpdate(fPI64, Ulfd,j, mWert);
-        end
-        else PruefGrid.Cells[cPruefGrid_MaxWert, j] := '';
+          fMesswertExListe.AddOrUpdate(fPI64, Ulfd,j, false, mWert);
+        end;
 
 //MD 06.11.2012 Beginn
         if PSatz.Messwert[j].EnAltMeth > 0
@@ -2361,9 +2368,15 @@ begin
   for I := 1 to PruefGrid.RowCount
   do begin
     s := PruefGrid.Cells[cPruefGrid_MaxWert,i];
-    if (Trim(s) <> '')
-    and TryStrToFloatEx(s,mWert)
-    then fMesswertExListe.AddOrUpdate(fPI64, Ulfd, i, mWert);
+
+    if (Trim(s) = '')
+    then begin
+      fMesswertExListe.AddOrUpdate(fPI64, Ulfd, i, true);
+      continue;
+    end;//if
+
+    if TryStrToFloatEx(s,mWert)
+    then fMesswertExListe.AddOrUpdate(fPI64, Ulfd, i, false, mWert);
   end;//for
 
   for I := 0 to fMesswertExListe.Count-1
@@ -2371,6 +2384,12 @@ begin
     mDB_ID := fMesswertExDB.LadePI_Ulfd_ZeileNr(fPI64,
                                                 Ulfd,
                                                 fMesswertExListe[i].MesswertZeileNr);
+
+    if (fMesswertExListe[i].MarkedForDelete)
+    then begin
+      fMesswertExDB.LoescheMesswertEx(mDB_ID);
+      continue;
+    end;//if
 
     fMesswertExDB.IU_MesswertEx(fPI64,
                                 Ulfd,

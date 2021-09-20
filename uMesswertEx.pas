@@ -14,6 +14,7 @@ type
     fPI: Integer;
     fUlfd: Integer;
     fMaxWert: Double;
+    fMarkedForDelete: Boolean;
   public
     constructor Create(aPI, aUlfd, aMesswertZeileNr: Integer; aMaxWert: Double = 0; aDB_ID: Integer = 0);
     property DB_ID: Integer read fDB_ID write fDB_ID;
@@ -21,6 +22,7 @@ type
     property PI: Integer read fPI write fPI;
     property Ulfd: Integer read fUlfd write fUlfd;
     property MaxWert: Double read fMaxWert write fMaxWert;
+    property MarkedForDelete: Boolean read fMarkedForDelete write fMarkedForDelete;
   end;
 
   TMesswertExListe = class(TBasisList<TMesswertEx>)
@@ -32,19 +34,19 @@ type
 
     function Find(aPI: LongWord; aUlfd, aMesswertZeileNr: Integer; aFindList: TMesswertExListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
     procedure SortPI_Ulfd_Messwertzeile;
-    function AddOrUpdate(aPI, aUlfd, aMesswertZeileNr: Integer; aMaxWert: Double = 0; aDB_ID: Integer = 0): TMesswertEx;
+    function AddOrUpdate(aPI, aUlfd, aMesswertZeileNr: Integer; aMarkForDelete: Boolean; aMaxWert: Double = 0; aDB_ID: Integer = 0): TMesswertEx;
   end;
 
 
 
 implementation
 
-{
-*************************************************************************************************************************************************************************************************************************************************** TMesswertEx ****************************************************************************************************************************************************************************************************************************************************
-}
 
 uses uException;
 
+{
+*************************************************************************************************************************************************************************************************************************************************** TMesswertEx ****************************************************************************************************************************************************************************************************************************************************
+}
 constructor TMesswertEx.Create(aPI, aUlfd, aMesswertZeileNr: Integer; aMaxWert: Double = 0; aDB_ID: Integer = 0);
 begin
   inherited Create;
@@ -58,7 +60,7 @@ end;
 {
 ************************************************************************************************************************************************************************************************************************************************* TMesswertExListe *************************************************************************************************************************************************************************************************************************************************
 }
-function TMesswertExListe.AddOrUpdate(aPI, aUlfd, aMesswertZeileNr: Integer; aMaxWert: Double = 0; aDB_ID: Integer = 0): TMesswertEx;
+function TMesswertExListe.AddOrUpdate(aPI, aUlfd, aMesswertZeileNr: Integer; aMarkForDelete: Boolean; aMaxWert: Double = 0; aDB_ID: Integer = 0): TMesswertEx;
 var
   mFindList: TMesswertExListe;
 begin
@@ -79,6 +81,8 @@ begin
   finally
     mFindList.Free;
   end;
+
+  result.MarkedForDelete := aMarkForDelete;
 end;
 
 function TMesswertExListe.Find(aPI: LongWord; aUlfd, aMesswertZeileNr: Integer; aFindList: TMesswertExListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
