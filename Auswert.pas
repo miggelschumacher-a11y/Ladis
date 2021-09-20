@@ -199,7 +199,7 @@ implementation
 uses  Messages, SysUtils, FileCtrl, Dialogs,Math,dC13,System.Generics.Collections,uNevisconst,
       NetzIO, Funktion, Film, InfoText, Combo, dErgebnisText, uNevis, uFixPara, uStringlistEx,
       uPruefPara, uPruefsatz, uAnalyse, uKunde, uDocuwareTyp, uDocuware, uDocuwarePara, uZusatzInfo, uNummernliste, uKundeEx, uAnalysenManager,
-  uProbe, uException, uMesswertExDB;
+  uProbe, uException, uMesswertExDB, uMesswertEx;
 
 const
   cMaxWertFloatFormat = '0.#####';
@@ -226,6 +226,13 @@ type
     Para2E: string;
   end;
 
+type
+  TResultTitel = (rstParameter, rstDescription, rstResult, rstUnit, rstMaxLevel,rstMethod );
+const
+  cText01 : array[TSprache.Deutsch..TSprache.Englisch, TResultTitel]of string[20] =
+      ( ('Parameter', 'Ergebnistext', 'Ergebnis','Einheit','Höchstgehalt','Methode'),
+        ('Parameter', 'Description', 'Result','Unit','Max. level','Method')
+      );
 var
        xmlTemp,
          xmlPath,xmlPathEx,
@@ -914,6 +921,9 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
     LStatz  : Kundentype;
     // Ist in irgendeinem Ergebnis des Prüfsatztes ein Maxwert eingetragen?
     mMaxwertExists : Boolean;
+    mMesswertExDB : TMesswertExDB;
+    mMesswertListe : TMesswertExListe;
+    mMesswertFindListe : TMesswertExListe;
 
     b,bn,KopfFlag,ok18 : boolean;
     //bzarr : array [1..MaxPruefItems] of byte;
@@ -2398,51 +2408,44 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
       mChargenZeilen.Free;
     end;
    end;
+
    procedure Kopfzeile1;
+   var
+     x : integer;
+     mTextSprache : TSprache;
    begin
      with Drucker do
        begin
          RahmenXY(1,y,81,y,2,0,0);
          SetSchrift(36,0,0,'');
-         case Sprache of
-           1 : begin   // englisch
-                 PrintXYreal(2,y+0.0,gx('715:Parameter'));   // 17.02.08 auf 0.0 statt 1.0 gesetzt
 
-                 if(mMaxwertExists)
-                 then begin
-                   PrintXYreal(35,y+0.0,gx('716:Result'));
-                   PrintXYreal(45,y+0.0,gx('717:Unit'));
-                   PrintXYreal(50,y+0.0,'Max. level');
-                 end else
-                 begin
-                   PrintXYreal(39,y+0.0,gx('716:Result'));
-                   PrintXYreal(50,y+0.0,gx('717:Unit'));
-                 end;
-                 PrintXYreal(62,y+0.0,gx('718:Method'));
-               end;
-           else
-               begin
-                 PrintXYreal(2,y+0.0,gx('719:Parameter'));
+         if(mMaxwertExists)
+         then x := 33
+         else x := 39;
 
-                 if(mMaxwertExists)
-                 then begin
-                   PrintXYreal(35,y+0.0,gx('720:Ergebnis'));
-                   PrintXYreal(45,y+0.0,gx('721:Einheit'));
-                   PrintXYreal(50,y+0.0,'Höchstgehalt');
-                 end
-                 else begin
-                   PrintXYreal(39,y+0.0,gx('720:Ergebnis'));
-                   PrintXYreal(50,y+0.0,gx('721:Einheit'));
-                 end;
+         if(Sprache = 1)
+         then mTextSprache := TSprache.Englisch
+         else mTextSprache := TSprache.Deutsch;
 
-                 PrintXYreal(62,y+0.0,gx('722:Methode'));
-               end;
+         PrintXYreal(2,y+0.0,cText01[mTextSprache,TResultTitel.rstParameter]);
+         if(mMaxwertExists)
+         then begin
+           PrintXYreal(x ,y+0.0,cText01[mTextSprache,TResultTitel.rstResult]);
+           PrintXYreal(x + 10 ,y+0.0,cText01[mTextSprache,TResultTitel.rstUnit]);
+           PrintXYreal(x + 18,y+0.0,cText01[mTextSprache,TResultTitel.rstMaxLevel]);
+         end else
+         begin
+           PrintXYreal(x,y+0.0,cText01[mTextSprache,TResultTitel.rstResult]);
+           PrintXYreal(x + 11,y+0.0,cText01[mTextSprache,TResultTitel.rstUnit]);
          end;
+         PrintXYreal(62,y+0.0,cText01[mTextSprache,TResultTitel.rstMethod]);
+
          RahmenXY( 1,y,81,y,2,0,0);
          //y:=y+1;  // merken für Rahmenoberkante
          ry:=y+1;
        end;
    end;
+
    procedure Kopfzeile2;
    begin
      with Drucker do
@@ -2471,6 +2474,7 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
          ry:=y+1;
        end;
    end;
+
    procedure Kopfzeile3;
    begin
      with Drucker do
@@ -2495,6 +2499,7 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
          ry:=y+1;
        end;
    end;
+
    procedure Kopfzeile4; // Pharma
    begin
      with Drucker do
@@ -2527,6 +2532,7 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
          ry:=y+1;
        end;
    end;
+
    procedure Kopfzeile5; // Zusammenfassung
    var Stl : TStringlist;
        LegendeSt : string;
@@ -2560,6 +2566,7 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
          ry:=y+1;
        end;
    end;
+
    procedure Kopfzeile6;
    begin
      with Drucker do
@@ -3125,11 +3132,16 @@ begin
   mFTP_PruefResult := TStringlist.Create;
   mPB_Nummer := TStringlist.Create;
   mHeristoFehlerListe := TStringlist.Create;
+  mMesswertExDB := TMesswertExDB.Create(Main.CurrentConString);
+  mMesswertListe := TMesswertExListe.Create;
+  mMesswertFindListe := TMesswertExListe.Create;
   mMaxwertExists := false;
+
   try
     mConString := Main.CurrentConString;
     if(TryStrToInt64(GetPiKey(Data.PIDat,Data.PILfd),mPi64))
-    then mMaxwertExists := TMesswertExDB.StaticMaxwertExists(mConString, mPI64, PSatz.ULfd);
+    then mMesswertExDB.FuelleMesswertListe(mPI64, PSatz.ULfd, mMesswertListe);
+    mMaxwertExists := (mMesswertListe.Count > 0);
 
     AddrY:=12.0;  // Vorbelegung, falls im Kopf vergessen
     PageY:=9;
@@ -3781,6 +3793,7 @@ begin
           else
           begin
           xmlResultsParameter:='';
+
           case AnSatz.WerteDarstellung of
            1 : begin     // Ergebnis Einheit Methode
                  Anfangsteil(false);  // dieser Teil ist bei jeder Darstellung gleich
@@ -3838,48 +3851,51 @@ begin
                      end;
 
                      if PSatz.BestGrenzen[i].Eingetragen <> 27
-                       then begin
-                           if (Ansatz.Teil[i].dpV>0) or                              //MD 20.03.2012
-                            ((Lefts(st,1)>='0') and (Lefts(st,1)<='9')) or
-                            ((Lefts(st,2)>='-0') and (Lefts(st,2)<='-9')) or            //MD 31.10.2011
-                            ((Strip(st) = 'n.a.') or (Strip(st) = 'n.b.') or (Strip(st) = 'n.d.') or (Strip(st) = 'n.n.')) //MD 31.10.2011
-                           then begin
-                             // in aktueller Zeile, rechtsbündig
-                             if mMaxwertExists
-                             then PrintXYR(47,-2,st)
-                             else PrintXYR(47,-2,st);
-                           end
-                           else begin
-                             if mMaxwertExists
-                             then DruckeTextfeldMehrzeilig(35,0.75,st)
-                             else DruckeTextfeldMehrzeilig(39,0.75,st);
-                           end;
-                       end
-                       else
+                     then begin
+                         if (Ansatz.Teil[i].dpV>0) or                              //MD 20.03.2012
+                          ((Lefts(st,1)>='0') and (Lefts(st,1)<='9')) or
+                          ((Lefts(st,2)>='-0') and (Lefts(st,2)<='-9')) or            //MD 31.10.2011
+                          ((Strip(st) = 'n.a.') or (Strip(st) = 'n.b.') or (Strip(st) = 'n.d.') or (Strip(st) = 'n.n.')) //MD 31.10.2011
+                         then begin
+                           // in aktueller Zeile, rechtsbündig
+                           if mMaxwertExists
+                           then PrintXYR(40,-2,st)
+                           else PrintXYR(47,-2,st);
+                         end
+                         else begin
+                           if mMaxwertExists
+                           then DruckeTextfeldMehrzeilig(35,0.75,st)
+                           else DruckeTextfeldMehrzeilig(39,0.75,st);
+                         end;
+                     end
+                     else if (PSatz.BestGrenzen[i].dp>0) or                              //MD 20.03.2012
+                        ((Lefts(st,1)>='0') and (Lefts(st,1)<='9')) or
+                        ((Lefts(st,2)>='-0') and (Lefts(st,2)<='-9')) or            //MD 31.10.2011
+                        ((Strip(st) = 'n.a.') or (Strip(st) = 'n.b.') or (Strip(st) = 'n.d.') or (Strip(st) = 'n.n.')) //MD 31.10.2011
+                     then begin
+                       // in aktueller Zeile, rechtsbündig
+                       if mMaxwertExists
+                       then PrintXYR(40,-2,st)
+                       else PrintXYR(47,-2,st)
+                     end
+                     else begin
+                       if mMaxwertExists
+                       then DruckeTextfeldMehrzeilig(35,0.75,st)
+                       else DruckeTextfeldMehrzeilig(39,0.75,st);
+                     end;//if
 
-
-//                   PrintXYreal(35,y+0.0,gx('716:Result'));
-//                   PrintXYreal(45,y+0.0,gx('717:Unit'));
-//                   PrintXYreal(50,y+0.0,'Max. level');
-
-
-                         if (PSatz.BestGrenzen[i].dp>0) or                              //MD 20.03.2012
-                            ((Lefts(st,1)>='0') and (Lefts(st,1)<='9')) or
-                            ((Lefts(st,2)>='-0') and (Lefts(st,2)<='-9')) or            //MD 31.10.2011
-                            ((Strip(st) = 'n.a.') or (Strip(st) = 'n.b.') or (Strip(st) = 'n.d.') or (Strip(st) = 'n.n.')) //MD 31.10.2011
-                           then begin
-                             // in aktueller Zeile, rechtsbündig
-                             if mMaxwertExists
-                             then PrintXYR(40,-2,st)
-                             else PrintXYR(40,-2,st)
-                           end
-                           else begin
-                             if mMaxwertExists
-                             then DruckeTextfeldMehrzeilig(35,0.75,st)
-                             else DruckeTextfeldMehrzeilig(39,0.75,st);
-                           end;//if
                      //PrintXYreal(50,ry,Warr[i].Einheit);
-                     PrintXYreal(50,ry, EinheitUebersetzen(Warr[i].Einheit)); //‰ --
+
+                     if mMaxwertExists
+                     then begin
+                       PrintXYreal(43,ry, EinheitUebersetzen(Warr[i].Einheit)); //‰ --
+
+                       mMesswertFindListe.Clear;
+                       if (mMesswertListe.Find(mPI64, PSatz.ULfd, i, mMesswertFindListe))
+                       then PrintXYR(59,-2, Strr(mMesswertFindListe.First.MaxWert));
+                     end
+                     else PrintXYreal(50,ry, EinheitUebersetzen(Warr[i].Einheit)); //‰ --
+
                      DruckeTextfeldMehrzeilig(62,1.55,Warr[i].Meth);
                      Hochzahl:=Warr[i].Hochzahl;
 
@@ -3919,8 +3935,9 @@ begin
                      if(mMaxwertExists)
                      then begin
                        RahmenXY( 1,y,81,k,2,0,0);
-                       RahmenXY(34,y,48,k,0,0,0);
-//                       RahmenXY(49,y,55,k,0,0,0);
+                       RahmenXY(32,y,41,k,0,0,0);
+                       RahmenXY(42,y,49,k,0,0,0);
+                       RahmenXY(50,y,60,k,0,0,0);
 //                       RahmenXY(61,y,81,k,0,0,0);
                      end else
                      begin
@@ -3929,19 +3946,10 @@ begin
                        RahmenXY(61,y,81,k,0,0,0);
                      end;//if
 
-//    function ResultX:real;
-//    begin
-//      if(mMaxwertExists)
-//      then result := 35
-//      else result := 39;
-//    end;
-//
-//    function UnitX:real;
-//    begin
-//      if(mMaxwertExists)
-//      then result := 45
-//      else result := 50;
-//    end;
+//         if(mMaxwertExists)
+//         then x := 35
+//         else x := 39;
+
                      ry:=k+1;  // ganze Zeile weiterschalten
                    end; // Ende Posten musste gedruckt werden
                   if ry+LegendeYAnz+ErgebnisYAnz+UnterschriftYAnz+1<AnalyseEndY
@@ -4863,6 +4871,15 @@ begin
 
     if Assigned(mHeristoFehlerListe) then
       mHeristoFehlerListe.Free;
+
+    if Assigned(mMesswertExDB) then
+      mMesswertExDB.Free;
+
+    if Assigned(mMesswertListe) then
+      mMesswertListe.Free;
+
+    if Assigned(mMesswertFindListe) then
+      mMesswertFindListe.Free;
 
     if Assigned(mNevisPara) then
       mNevisPara.Free;
@@ -8578,6 +8595,7 @@ var i,y,yy,Len,j,k,mk,Sprache,mx,hx : integer;
            ry:=y+1;
          end;
      end; {Kopfzeile1}
+
      procedure Kopfzeile2;
      begin {Kopfzeile2}
        with Drucker do
@@ -8606,6 +8624,7 @@ var i,y,yy,Len,j,k,mk,Sprache,mx,hx : integer;
            ry:=y+1;
          end;
      end; {Kopfzeile2}
+
      procedure Kopfzeile3;
      begin {Kopfzeile3}
        with Drucker do
@@ -8630,6 +8649,7 @@ var i,y,yy,Len,j,k,mk,Sprache,mx,hx : integer;
            ry:=y+1;
          end;
      end; {Kopfzeile3}
+
      procedure Kopfzeile6;
      begin {Kopfzeile6}
        with Drucker do
