@@ -708,8 +708,7 @@ begin
           then TryStrToInt(mPtrPbVersand.Analyse,mAnalyseNr)
           else mAnalyseNr := fPbVersandDB.SelectQuery.FieldByName('AnalyseNr').AsInteger;
 
-          if((mAnalyseNr > 0)
-          and(fPbVersandDB.SelectQuery.FieldByName('Ulfd').AsInteger > 0))
+          if (fPbVersandDB.SelectQuery.FieldByName('Ulfd').AsInteger > 0)
           then fPbVersandDB.IU_Versand(mPtrPbVersand.PbMitVersion,
                                        mPtrPbVersand.PI,
                                        mPtrPbVersand.KundeNr,
