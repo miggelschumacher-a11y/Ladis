@@ -2589,31 +2589,40 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
    end;
 
    procedure Kopfzeile6;
+   var
+     mTitelSprache : TSprache;
    begin
+     if(Sprache = 1)
+     then mTitelSprache := TSprache.Englisch
+     else mTitelSprache := TSprache.Deutsch;
+
      with Drucker do
        begin
          RahmenXY(1,y,81,y,2,0,0);
          SetSchrift(36,0,0,'');
-         case Sprache of
-          1 : begin   // englisch
-                PrintXYreal(2,y+0.0,gx('723:Parameter'));
-                PrintXYreal(23,y+0.0,gx('724:Description'));
-                PrintXYreal(54,y+0.0,gx('725:Result'));
-                PrintXYreal(65,y+0.0,gx('727:Method'));
-              end;
-            else
-              begin
-                PrintXYreal(2,y+0.0,gx('728:Parameter'));
-                PrintXYreal(23,y+0.0,gx('729:Ergebnistext'));
-                PrintXYreal(54,y+0.0,gx('730:Ergebnis'));
-                PrintXYreal(65,y+0.0,gx('732:Methode'));
-              end;
-         end;
+
+         PrintXYreal(2,y+0.0,cTitelText[mTitelSprache,TTitelSpalten.tspParameter]);
+
+         if(mMaxwertExists)
+         then begin
+           PrintXYreal(23,y+0.0,cTitelText[mTitelSprache,TTitelSpalten.tspDescription]);
+           PrintXYreal(46,y+0.0,cTitelText[mTitelSprache,TTitelSpalten.tspResult]);
+           PrintXYreal(56,y+0.0,cTitelText[mTitelSprache,TTitelSpalten.tspMaxLevel]);
+           PrintXYreal(65,y+0.0,cTitelText[mTitelSprache,TTitelSpalten.tspMethod]);
+         end
+         else begin
+           //PrintXYreal(40,y+0.0,cTitelText[mTitelSprache,TTitelSpalten.tspResult]);
+           PrintXYreal(23,y+0.0,cTitelText[mTitelSprache,TTitelSpalten.tspDescription]);
+           PrintXYreal(54,y+0.0,cTitelText[mTitelSprache,TTitelSpalten.tspResult]);
+           PrintXYreal(65,y+0.0,cTitelText[mTitelSprache,TTitelSpalten.tspMethod]);
+         end;//if
+
          RahmenXY( 1,y,81,y,2,0,0);
          //y:=y+1;  // merken für Rahmenoberkante
          ry:=y+1;
        end;
    end;
+
    function UnterAkkreditiert(Zeile:integer; var Hochzahl:string) : string;
    var i,k : integer;
        st : string;
@@ -4519,9 +4528,20 @@ begin
                            Printword(Hochzahl);
                            SetSchrift(36,0,0,'');
                          end;
+
                      RahmenXY( 1,y,81,k,2,0,0);
-                     RahmenXY(22,y,52,k,0,0,0);  // 27 - 20
-                     RahmenXY(22,y,63,k,0,0,0);  // 62 - 66
+
+                     if(mMaxwertExists)
+                     then begin
+                       RahmenXY(22,y,44,k,0,0,0); //TTitelSpalten.tspDescription
+                       RahmenXY(22,y,54,k,0,0,0); //TTitelSpalten.tspResult
+                       RahmenXY(22,y,63,k,0,0,0); //TTitelSpalten.tspMaxLevel
+                     end
+                     else begin
+                       RahmenXY(22,y,52,k,0,0,0);  // 27 - 20
+                       RahmenXY(22,y,63,k,0,0,0);  // 62 - 66
+                     end;//if
+
                      ry:=k+1;  // ganze Zeile weiterschalten
                    end; // Ende Posten musste gedruckt werden
                   if ry+LegendeYAnz+ErgebnisYAnz+UnterschriftYAnz+1<AnalyseEndY
