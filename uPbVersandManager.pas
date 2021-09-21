@@ -704,12 +704,14 @@ begin
         if fPbVersandDB.SelectQuery.IsEmpty
         then begin
           // Das Abfrage-Query ist leer.
+          // Analyse-Nr. setzen
+          // Kann evtl. auch 0 sein.
+          // Wird dann in Thread (siehe uEvalDB) gesetzt.
           if(Trim(mPtrPbVersand.Analyse) <> '')
           then TryStrToInt(mPtrPbVersand.Analyse,mAnalyseNr)
           else mAnalyseNr := fPbVersandDB.SelectQuery.FieldByName('AnalyseNr').AsInteger;
 
-          if((mAnalyseNr > 0)
-          and(fPbVersandDB.SelectQuery.FieldByName('Ulfd').AsInteger > 0))
+          if (fPbVersandDB.SelectQuery.FieldByName('Ulfd').AsInteger > 0)
           then fPbVersandDB.IU_Versand(mPtrPbVersand.PbMitVersion,
                                        mPtrPbVersand.PI,
                                        mPtrPbVersand.KundeNr,

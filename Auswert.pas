@@ -2479,24 +2479,42 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
    end;
 
    procedure Kopfzeile3;
+   var
+     mTitelSprache : TSprache;
    begin
+     if(Sprache = 1)
+     then mTitelSprache := TSprache.Englisch
+     else mTitelSprache := TSprache.Deutsch;
+
      with Drucker do
        begin
          RahmenXY(1,y,81,y,2,0,0);
          SetSchrift(36,0,0,'');
-         case Sprache of
-          1 : begin   // englisch
-                PrintXYreal(2,y+0.0,gx('733:Parameter'));
-                PrintXYreal(40,y+0.0,gx('734:Result'));
-                PrintXYreal(62,y+0.0,gx('735:Method'));
-              end;
-            else
-              begin
-                PrintXYreal(2,y+0.0,gx('736:Parameter'));
-                PrintXYreal(40,y+0.0,gx('737:Ergebnis'));
-                PrintXYreal(62,y+0.0,gx('738:Methode'));
-              end;
-         end;
+
+         PrintXYreal(2, y+0.0,cTitelText[mTitelSprache,TTitelSpalten.tspParameter]);
+
+         if(mMaxwertExists)
+         then begin
+           PrintXYreal(37,y+0.0,cTitelText[mTitelSprache,TTitelSpalten.tspResult]);
+           PrintXYreal(54,y+0.0,cTitelText[mTitelSprache,TTitelSpalten.tspMaxLevel]);
+         end
+         else PrintXYreal(40,y+0.0,cTitelText[mTitelSprache,TTitelSpalten.tspResult]);
+
+         PrintXYreal(62,y+0.0,cTitelText[mTitelSprache,TTitelSpalten.tspMethod]);
+
+//         case Sprache of
+//          1 : begin   // englisch
+//                PrintXYreal(2,y+0.0,gx('733:Parameter'));
+//                PrintXYreal(40,y+0.0,gx('734:Result'));
+//                PrintXYreal(62,y+0.0,gx('735:Method'));
+//              end;
+//            else
+//              begin
+//                PrintXYreal(2,y+0.0,gx('736:Parameter'));
+//                PrintXYreal(40,y+0.0,gx('737:Ergebnis'));
+//                PrintXYreal(62,y+0.0,gx('738:Methode'));
+//              end;
+//         end;
          RahmenXY( 1,y,81,y,2,0,0);
          //y:=y+1;  // merken für Rahmenoberkante
          ry:=y+1;
@@ -4116,15 +4134,44 @@ begin
                      st:=Warr[i].Wert2;
                      if PSatz.Messwert[i].Eingetragen<>2
                        then st:=st+' '+EinheitUebersetzen(Warr[i].Einheit);
+
                      if PSatz.BestGrenzen[i].Eingetragen <> 27
-                      then
-                         if AnSatz.Teil[i].dpV>0                                   //MD 20.03.2012
-                           then PrintXYR(59,-2,st)  // Messwerte werden nicht aufgeteilt
-                           else DruckeTextfeldMehrzeilig(40,1.65,st)
-                      else
-                         if PSatz.BestGrenzen[i].dp>0                                   //MD 20.03.2012
-                           then PrintXYR(59,-2,st)  // Messwerte werden nicht aufgeteilt
-                           else DruckeTextfeldMehrzeilig(40,1.65,st);
+                     then begin
+                       if AnSatz.Teil[i].dpV>0                                   //MD 20.03.2012
+                       then begin
+                          // Messwerte werden nicht aufgeteilt
+                          if(mMaxwertExists)
+                          then PrintXYR(52,-2,st)
+                          else PrintXYR(59,-2,st)
+                       end
+                       else begin
+                         if(mMaxwertExists)
+                         then DruckeTextfeldMehrzeilig(37,1.65,st)
+                         else DruckeTextfeldMehrzeilig(40,1.65,st);
+                       end;
+                     end
+                     else begin
+                        if PSatz.BestGrenzen[i].dp>0                                   //MD 20.03.2012
+                        then begin
+                          // Messwerte werden nicht aufgeteilt
+                          if(mMaxwertExists)
+                          then PrintXYR(52,-2,st)
+                          else PrintXYR(59,-2,st);
+                        end
+                        else begin
+                          if(mMaxwertExists)
+                          then DruckeTextfeldMehrzeilig(37,1.65,st)
+                          else DruckeTextfeldMehrzeilig(40,1.65,st);
+                        end;
+                     end;//if
+
+                     if mMaxwertExists
+                     then begin
+                       mMesswertFindListe.Clear;
+                       if (mMesswertListe.Find(mPI64, PSatz.ULfd, i, mMesswertFindListe))
+                       then PrintXYR(59,-2, Strr(mMesswertFindListe.First.MaxWert));
+                     end;
+
                      DruckeTextfeldMehrzeilig(62,1.55,Warr[i].Meth);
                      Hochzahl:=Warr[i].Hochzahl;
 
@@ -4158,8 +4205,15 @@ begin
                            Printword(Hochzahl);  // an letzten Punkt der Methode anhängen
                            SetSchrift(36,0,0,'');
                          end;
+
                      RahmenXY( 1,y,81,k,2,0,0);
-                     RahmenXY(39,y,60,k,0,0,0);
+                     if(mMaxwertExists)
+                     then begin
+                       RahmenXY(36,y,52,k,0,0,0); //TTitelSpalten.tspResult
+                       RahmenXY(53,y,60,k,0,0,0); //TTitelSpalten.tspMaxLevel
+                     end
+                     else RahmenXY(39,y,60,k,0,0,0);
+
                      ry:=k+1;  // ganze Zeile weiterschalten, kann intern hochgezählt worden sein
                    end; // Ende Posten musste gedruckt werden
                   if ry+LegendeYAnz+ErgebnisYAnz+UnterschriftYAnz+1<AnalyseEndY
