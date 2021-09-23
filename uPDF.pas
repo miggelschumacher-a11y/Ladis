@@ -578,7 +578,14 @@ procedure TPDFdm.SetIdentData(aCanvas: TCanvas; aIdentData: IBasisProbenAnalyse;
 var
   mIdentTexte: TStringList;
   mCanvasX, i: integer;
+  mOrgFontSize : integer;
+  mOrgFontColor : TColor;
 begin
+  mOrgFontSize := aCanvas.Font.Size;
+  mOrgFontColor := aCanvas.Font.Color;
+  aCanvas.Font.Color := clWhite;
+  aCanvas.Font.Size := 1;
+
   mIdentTexte := TStringList.Create();
   try
     mIdentTexte.Clear;
@@ -597,6 +604,9 @@ begin
   finally
     mIdentTexte.Free;
   end;
+
+  aCanvas.Font.Color := mOrgFontColor;
+  aCanvas.Font.Size := mOrgFontSize;
 end;
 
 {{

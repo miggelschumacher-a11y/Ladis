@@ -934,8 +934,7 @@ var
   mSprachenPDF : TStringlist;
   mDataWPA: TDataWPA;
   mTitelPrefix: string;
-  mCanvasX,mLetztePoaSeite: integer;
-  mOrgCanvasFont : TFont;
+  mLetztePoaSeite: integer;
 begin
   with Stream do
   if not NurDataListWPA
@@ -1131,9 +1130,6 @@ begin
     // Den Drucker-Titel, der bis hier erstellt ist, merken.
     mTitelPrefix := Printer.Title;
     // MS 11.02.2021
-    mOrgCanvasFont := Printer.Canvas.Font;
-    Printer.Canvas.Font.Size := 1;
-//    Printer.Canvas.Font.Color := clWhite;
     for j := 0 to DataListWPA.Count-1
     do begin
       mDataWPA := DataListWPA[j];
@@ -1163,7 +1159,6 @@ begin
         Printer.EndDoc;
         Printer.Title := '';
       end;//for
-      Printer.Canvas.Font := mOrgCanvasFont;
     end;
     // Die Wirkstoffe werden nicht in den PB eingebunden, sondern als separates PDF gedruckt.
     // Das soll nur einmal geschehen.

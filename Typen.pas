@@ -125,7 +125,8 @@ type
     // "= Left('abc', 2)"  -> die ersten beiden Zeichen muessen "ab" sein.
     swtLikeAnyWhere); // // "like = '%abc%'";
 
-  TDateiTyp = (dtPruefberichtPDF,
+  TDateiTyp = (dtUnbestimmt,
+               dtPruefberichtPDF,
                dtPruefberichtXML,
                dtPruefberichtExcel,
                dtWirkstoff,

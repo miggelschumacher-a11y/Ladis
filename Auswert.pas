@@ -199,7 +199,7 @@ implementation
 uses  Messages, SysUtils, FileCtrl, Dialogs,Math,dC13,System.Generics.Collections,uNevisconst,
       NetzIO, Funktion, Film, InfoText, Combo, dErgebnisText, uNevis, uFixPara, uStringlistEx,
       uPruefPara, uPruefsatz, uAnalyse, uKunde, uDocuwareTyp, uDocuware, uDocuwarePara, uZusatzInfo, uNummernliste, uKundeEx, uAnalysenManager,
-  uProbe, uException;
+  uProbe, uException, uPB_PDF;
 
 const
   cMaxWertFloatFormat = '0.#####';
@@ -2020,7 +2020,8 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
           // MS 01.07.2021
           // Kunden-Nr. mit weißer Schrift drucken,
           // um beim Durchsuchen des PDFs den Kunden eindeutig zu bestimmen.
-          SetSchrift(1,255,0,'Arial');
+//          SetSchrift(1,255,0,'Arial');
+          SetSchrift(1,0,0,'Arial');
           if(Drucker.KundeNr > 0)
           // MS 21.07.2021
           // Wenn der Anwender „Druck auf anderen Kunden“ ausgelöst hat, ist in „Drucker.KundenNr“ die
@@ -2028,6 +2029,8 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
           // der auf den Prüfbericht erscheint.
           then PrintXYreal(2,ry+1,cKundeNrStart+IntToStr(Drucker.KundeNr)+cKundeNrEnde)
           else PrintXYreal(2,ry+1,cKundeNrStart+IntToStr(Kusatz.Nummer)+cKundeNrEnde);
+
+//          TPB_PDF.StaticSetIdentData(aCanvas: TCanvas; aIdentData: IBasisProbenAnalyse);
 
           SetSchrift(30,0,0,'Arial');
           PrintXYreal(2,ry,st);
