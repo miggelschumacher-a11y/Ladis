@@ -5916,7 +5916,7 @@ begin
 
           // Vorläufiger Wert
           // Wird weiter unten nochmal geprüft und evtl. geändert.
-          // Siehe "TProbe.StaticEvalLetztenTermin"
+          // Siehe "TProbenTermin.StaticEvalLetztenTermin"
           mPruefAuftrag^.TerminDat:= TKalenderData.KalkTermin(hAnSatz.Nummer,
                                                               FHeute,
                                                               Data.TerminDat,
@@ -9594,7 +9594,7 @@ var
 begin
   result := nil;
   i := SucheFreiePruefauftragZeile(aProbe);
-  if((i > 0)and(i < MaxPruefAuftrag))
+  if((i > 0)and(i <= MaxPruefAuftrag))
   then begin
     result :=  Addr(aProbe.PruefAuftrag[i]);
     FillChar(result^, SizeOf(aProbe.PruefAuftrag[i]),0);
