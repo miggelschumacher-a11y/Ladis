@@ -1920,12 +1920,13 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
    procedure Anfangsteil(Folgeseite:boolean);
    var i, mCmpKopfNr, mDakkAbZeile, my,x1,x2,x3,x4, mDritteChargenzeileY : integer;
        mChargenZeilen : TStringlist;
-       s1,s2,s3,st : string;
+       s,s1,s2,s3,st : string;
      //  psa,psb, psc : string;
        r : real;
        Stl : TStringlist;
        ZuSatz : ZusatzTextType;
        LSatz : Kundentype;                                                      //MD 01.11.2011
+       mIdentTexte : TStringlist;
    begin
     Stl:=TStringlist.Create;
     mChargenZeilen := TStringlist.Create;
@@ -2022,19 +2023,41 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
           // um ihn beim Durchsuchen des PDFs zu eindeutig zu bestimmen.
           SetSchrift(1,255,0,'Arial');
 //          SetSchrift(1,0,0,'Arial');
-          if(Drucker.KundeNr > 0)
-          // MS 21.07.2021
-          // Wenn der Anwender „Druck auf anderen Kunden“ ausgelöst hat, ist in „Drucker.KundenNr“ die
-          // Kundennummer des zahlenden Kunden und in „KuSatz.Nummer“ die Kundennummer des Kunden,
-          // der auf den Prüfbericht erscheint.
-          then PrintXYreal(0,1,cKundeNrStart+IntToStr(Drucker.KundeNr)+cKundeNrEnde)
-          else PrintXYreal(0,1,cKundeNrStart+IntToStr(Kusatz.Nummer)+cKundeNrEnde);
+          mIdentTexte := TStringlist.Create;
+          try
+            if(Drucker.KundeNr > 0)
+            // MS 21.07.2021
+            // Wenn der Anwender „Druck auf anderen Kunden“ ausgelöst hat, ist in „Drucker.KundenNr“ die
+            // Kundennummer des zahlenden Kunden und in „KuSatz.Nummer“ die Kundennummer des Kunden,
+            // der auf den Prüfbericht erscheint.
+            then begin
+              PrintXYreal(0,1,cKundeNrStart+IntToStr(Drucker.KundeNr)+cKundeNrEnde);
+              mIdentTexte.Values['KundeNr'] := IntToStr(Drucker.KundeNr);
+            end
+            else begin
+              PrintXYreal(0,1,cKundeNrStart+IntToStr(Kusatz.Nummer)+cKundeNrEnde);
+              mIdentTexte.Values['KundeNr'] := IntToStr(Kusatz.Nummer);
+            end;
 
-          PrintXYreal(0,1.2,cPI_Start + GetPiKey(Data.PIDat,Data.PiLfd) + cPI_End);
-          PrintXYreal(0,1.4,cPB_Start + GetPiKey(PSatz.PbDat,PSatz.PbLfd) + cPB_End);
-          PrintXYreal(0,1.6,cUlfdStart + IntToStr(PSatz.ULfd) + cUlfdEnd);
-          PrintXYreal(0,1.8,cDateiTypStart + IntToStr(Integer(TDateiTyp.dtPruefberichtPDF)) + cDateiTypEnde);
-          PrintXYreal(0,2.0,cAnalyseNrStart + IntToStr(PSatz.Analyseart) + cAnalyseNrEnd);
+            mIdentTexte.Values['PI'] := GetPiKey(Data.PIDat,Data.PiLfd);
+            mIdentTexte.Values['PB'] := GetPiKey(PSatz.PbDat,PSatz.PbLfd);
+            mIdentTexte.Values['Ulfd'] := IntToStr(PSatz.ULfd);
+            mIdentTexte.Values['Datei-Typ'] := IntToStr(Integer(TDateiTyp.dtPruefberichtPDF));
+            mIdentTexte.Values['Analyse-Nr']  := IntToStr(PSatz.Analyseart);
+
+            s := '';
+            for I := 0 to mIdentTexte.Count-1
+            do begin
+
+            end; //for
+//            PrintXYreal(0,1.2,);
+//            PrintXYreal(0,1.4,);
+//            PrintXYreal(0,1.6,);
+//            PrintXYreal(0,1.8,);
+//            PrintXYreal(0,2.0,);
+          finally
+            mIdentTexte.Free;
+          end;
 
           SetSchrift(30,0,0,'Arial');
           PrintXYreal(2,ry,st);

@@ -4,7 +4,8 @@ interface
 
 uses
   System.SysUtils, System.Classes, gtPDFClasses, gtCstPDFDoc, gtExPDFDoc,Typen, uProbenAnalyse,
-  gtExProPDFDoc, gtPDFDoc, Vcl.Graphics, Vcl.Printers, Types, ExtCtrls, uPoaPara, uStringlistEx;
+  gtExProPDFDoc, gtPDFDoc, Vcl.Graphics, Vcl.Printers, Types, ExtCtrls, uPoaPara, uStringlistEx,
+  uPbVersand;
 
 type
   TPdfNewPageFn = procedure of object;
@@ -62,7 +63,8 @@ type
     procedure ExtractKundeNr(aDateiIndex, aDateiAnz: Integer; out aKundeNr: string);
     //1 Sucht in der Datei “gtPDFDoc.FileName” nach allen PI-Nummern und gibt sie in „aPiListe“ zurueck.
     procedure ExtractPI(aPiListe: TStringList; aDateiIndex, aDateiAnz: Integer; aListeLeeren: Boolean = false);
-    procedure ExtractPruefbericht(aPbListe: TStringList; aDateiIndex, aDateiAnz: Integer; aListeLeeren: Boolean = false);
+    procedure ExtractPruefbericht(aPB_VersandListe: TPbVersandListe; aDateiIndex, aDateiAnz: Integer; aListeLeeren: Boolean = false); overload;
+    procedure ExtractPruefbericht(aPbListe: TStringList; aDateiIndex, aDateiAnz: Integer; aListeLeeren: Boolean = false); overload;
     procedure DurchsuchenAbbrechen(Sender: TObject);
     {{
     Sprache des PB bestimmen.
@@ -374,6 +376,104 @@ begin
       mProgressbarData.UntenText := Format('Datei "%s" --- Suche nach PI abgeschlossen!',[TPath.GetFileName(gtPDFDoc.FileName)]);
       SendMessage(Application.MainFormHandle,cOnProgressbar,Integer(TProgressbarAction.pbaEnd),Integer(mProgressbarData));
     end;
+    mProgressbarData.Free;
+  end;
+end;
+
+procedure TPDFdm.ExtractPruefbericht(aPB_VersandListe: TPbVersandListe; aDateiIndex, aDateiAnz: Integer; aListeLeeren: Boolean = false);
+//const
+  // Die Zeilen mit der PB-Nr. sehen in Deutsch so aus "PRÜFBERICHT Nr. XXXXXXXXXX".
+  // Die Zeilen mit der PB-Nr. sehen in Englisch so aus "ANALYSIS REPORT No. XXXXXXXXXX".
+  // In beiden Faellen kann zusaetzlich ein Versions-Kz. -> Beispiel: "2102030229A".
+//  cSuchText : array[TSprache.Deutsch..TSprache.Englisch] of string[30] = ('PRÜFBERICHT Nr.','ANALYSIS REPORT No.');
+var
+  mPbNrOhneVersion,
+  mPbNrMitVersion,
+  mAnalyseNr,
+  mPI,
+  mUlfd,
+  mKundeNr,
+  mDateiTyp: string;
+
+  mTmp64: Int64;
+  mCurrentPage : integer;
+  mFoundList : TgtStringlist;
+  j, mSprachZaehler: Integer;
+  mProgressbarData : TProgressbarHelper;
+  mPbVersand : TPbVersand;
+begin
+  mFoundList := TgtStringlist.Create;
+  try
+    mFoundList.Sorted := true;
+    // Jede PB-Nummer nur einmal in Liste aufnehmen
+    mFoundList.Duplicates := TDuplicates.dupIgnore;
+
+    if MitInfo
+    then begin
+      mProgressbarData := TProgressbarHelper.Create(Integer(self),DurchsuchenAbbrechen);
+      mProgressbarData.Info := Format('Suche PB in "%s" --- Datei %d/%d',[TPath.GetFileName(gtPDFDoc.FileName), aDateiIndex, aDateiAnz]);
+      mProgressbarData.Max := gtPDFDoc.PageCount;
+      SendMessage(Application.MainFormHandle,cOnProgressbar,Integer(TProgressbarAction.pbaStart),Integer(mProgressbarData));
+    end;
+
+    if aListeLeeren then
+      aPB_VersandListe.Clear;
+
+    try
+      // Alle Seiten des PB durchlaufen
+      for mCurrentPage := 1 to gtPDFDoc.PageCount
+      do begin
+        if Abgebrochen then
+          exit;
+
+        mFoundList.Clear;
+        if MitInfo then begin
+          mProgressbarData.UntenText := Format('Suche PB auf Seite %d/%d',[mCurrentPage,gtPDFDoc.PageCount]);
+          SendMessage(Application.MainFormHandle,cOnProgressbar,Integer(TProgressbarAction.pbaProgress),Integer(mProgressbarData));
+        end;
+
+//  cKundeNrStart = 'Kunde-Nr' + cTextStart;
+//  cKundeNrEnde =  cTextende + 'Kunde-Nr';
+//  cAnalyseNrStart = 'Analyse-Nr' + cTextStart;
+//  cAnalyseNrEnd = cTextende + 'Analyse-Nr';
+//  cPI_Start = 'PI' + cTextStart;
+//  cPI_End = cTextende + 'PI';
+//  cPB_Start = 'PB' + cTextStart;
+//  cPB_End = cTextende + 'PB';
+//  cUlfdStart = 'ULfd' + cTextStart;
+//  cUlfdEnd = cTextende + 'Ulfd';
+//  cDateiTypStart = 'DateiTyp' + cTextStart;
+//  cDateiTypEnde = cTextende + 'DateiTyp';
+
+//        gtPDFDoc.SearchFirst .SearchInPage(mCurrentPage, cDateiTypStart, [stCaseSensitive], mFoundList);
+
+
+          mPbNrMitVersion := JclStrings.StrRemoveChars(StrAfter(cPB_SuchText[fPbSprache], mFoundList[j]), [' ']);
+          // String auf 10 Zeichen begrenzen.
+          // Sonst werden solche Dateien  "PI2102030229A.pdf" uebergangen.
+          mPbNrOhneVersion := Copy(mPbNrMitVersion,1,10);
+          // Pruefberichts-Nr gefunden?
+          // In "mPbNrOhneVersion" duerfen jetzt nur noch genau 10 Ziffern enthalten sein.
+//          if StrIsDigit(mPbNrOhneVersion)
+//          and (Length(mPbNrOhneVersion) = 10)
+//          // Wenn noch nicht in der Liste vorhanden, "mPbNrMitVersion" aufnehmen.
+//          // TDuplicates.dupIgnore kann fuer "aPB_VersandListe" nicht verwendet werden,
+//          // weil dies eine automatische Sortierung nach sich zieht, die hier nicht stattfinden darf,
+//          // denn die Liste soll die Reihenfolge der PB-Nummern im PDF widerspiegeln.
+//          and (aPB_VersandListe.IndexOf(mPbNrMitVersion) = -1)
+//          then begin
+//            // Pruefberichts-Nr gefunden
+//            aPB_VersandListe.Add(mPbNrMitVersion);
+//          end;
+      end;//for
+    finally
+      if MitInfo then begin
+        mProgressbarData.UntenText := Format('Datei "%s" --- Suche nach PB abgeschlossen!',[TPath.GetFileName(gtPDFDoc.FileName)]);
+        SendMessage(Application.MainFormHandle,cOnProgressbar,Integer(TProgressbarAction.pbaEnd),Integer(mProgressbarData));
+      end;
+    end;
+  finally
+    mFoundList.Free;
     mProgressbarData.Free;
   end;
 end;
@@ -790,5 +890,7 @@ end;
 
 
 end.
+
+
 
 

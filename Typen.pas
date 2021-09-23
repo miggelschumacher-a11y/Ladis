@@ -195,7 +195,8 @@ const
   cUlfdEnd = cTextende + 'Ulfd';
   cDateiTypStart = 'DateiTyp' + cTextStart;
   cDateiTypEnde = cTextende + 'DateiTyp';
-
+  cID_Start = cTextende + 'ID_Start';
+  cID_Ende = cTextende + 'ID_Ende';
 type
   TRecordIdentifikation = record
     lfd, snr: integer;
