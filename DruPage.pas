@@ -920,23 +920,26 @@ begin // wird mit BrushCopy wegen Abwärtskompatibilität durchgeführt. Geht nicht
 end;
 
 procedure TDruckPage.DruckSeite(Seite : integer; LetzteSeite:boolean);
-var i,k,mx,pp,co, j : integer;
-    b : byte;
-    r : real;
-    w,wo : smallint;
-    pt : TPoint;
-    rect : TRect;
-    st : ansistring;  // geä. 17.11.05 von string
-    ms : TMemorystream;
-    Bitmap : TBitmap;
-    mPoaReferenz : Integer;
-    mSprachenPDF : TStringlist;
-    mDataWPA: TDataWPA;
+var
+  i,k,mx,pp,co, j : integer;
+  b : byte;
+  r : real;
+  w,wo : smallint;
+  pt : TPoint;
+  rect : TRect;
+  st : ansistring;  // geä. 17.11.05 von string
+  ms : TMemorystream;
+  Bitmap : TBitmap;
+  mPoaReferenz : Integer;
+  mSprachenPDF : TStringlist;
+  mDataWPA: TDataWPA;
   mTitelPrefix: string;
-  mLetztePoaSeite: integer;
+  mCanvasX,mLetztePoaSeite: integer;
+  mOrgCanvasFont : TFont;
 begin
   with Stream do
-  if not NurDataListWPA then begin
+  if not NurDataListWPA
+  then begin
     Seek(0,0);
     ReadBuffer(mx,SizeOf(mx));
     if Seite>mx then exit;   // Fehler: Seite gibt es nicht
@@ -957,6 +960,7 @@ begin
     ReadBuffer(XOffset,4);
     ReadBuffer(YOffset,4);
     InitPage(b,'');
+
     while Stream.Position<mx do
       begin
         Stream.ReadBuffer(b,1);
@@ -1092,7 +1096,7 @@ begin
                   Seek(mx,0);    // auf jeden Fall beenden
                 end;
         end;
-      end;
+      end;//while
 
       mSprachenPDF := TStringlist.Create;
       try
@@ -1122,31 +1126,44 @@ begin
       end;
   end; //if
 
-  if (DataListWPA.Count > 0) then begin
+  if (DataListWPA.Count > 0)
+  then begin
     // Den Drucker-Titel, der bis hier erstellt ist, merken.
     mTitelPrefix := Printer.Title;
     // MS 11.02.2021
-    for j := 0 to DataListWPA.Count-1 do begin
+    mOrgCanvasFont := Printer.Canvas.Font;
+    Printer.Canvas.Font.Size := 1;
+//    Printer.Canvas.Font.Color := clWhite;
+    for j := 0 to DataListWPA.Count-1
+    do begin
       mDataWPA := DataListWPA[j];
       // Wenn die Wirkstoffliste in den PB eingebunden wird, sollte nur eine in der Liste sein.
       // Je nach Kunde wird das Wirkstoff-PDF in das PB-PDF eingebunden, oder separat gedruckt.
-      if NurDataListWPA then begin
+      if NurDataListWPA
+      then begin
         // Start - Separater Druck
         // Soll der PB in Englisch gedruckt werden? (Auch, wenn der PB in Englisch UND Deutsch gedruckt werden soll!)
-        if (Sprachen.IndexOf(GetEnumName(TypeInfo(TSprache),Ord(Englisch))) > -1) then
-          Printer.Title := Format('PI%d - PB%d - %s',[mDataWPA.PI, mDataWPA.PB, cWirkstoffDateinameTeilEN ])
-        else
-          Printer.Title := Format('PI%d - PB%d - %s',[mDataWPA.PI, mDataWPA.PB, cWirkstoffDateinameTeilDE ]);
+        if (Sprachen.IndexOf(GetEnumName(TypeInfo(TSprache),Ord(Englisch))) > -1)
+        then Printer.Title := Format('PI%d - PB%d - %s',[mDataWPA.PI, mDataWPA.PB, cWirkstoffDateinameTeilEN ])
+        else Printer.Title := Format('PI%d - PB%d - %s',[mDataWPA.PI, mDataWPA.PB, cWirkstoffDateinameTeilDE ]);
+
         Printer.BeginDoc;
       end;
 
-      TWirkstoffPDF.StaticExecute(ConString, mDataWPA.ID, Printer.Canvas.Handle,InitPageEx, ZielTyp, not NurDataListWPA);
+      TWirkstoffPDF.StaticExecute(ConString,
+                                  mDataWPA,
+                                  Printer.Canvas,
+                                  InitPageEx,
+                                  ZielTyp,
+                                  not NurDataListWPA);
 
-      if NurDataListWPA then begin
+      if NurDataListWPA
+      then begin
         // Ende - Separater Druck
         Printer.EndDoc;
         Printer.Title := '';
-      end;
+      end;//for
+      Printer.Canvas.Font := mOrgCanvasFont;
     end;
     // Die Wirkstoffe werden nicht in den PB eingebunden, sondern als separates PDF gedruckt.
     // Das soll nur einmal geschehen.

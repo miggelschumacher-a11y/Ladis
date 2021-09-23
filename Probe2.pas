@@ -3513,9 +3513,11 @@ begin
     aDrucker.DataListWPA.Add(TDataWPA.Create(mFkWirkStoffID,
                                              aWirkstoffeEinbindeninPB,
                                              mName,
-                                             aAnalyseNr,
+                                             IntToStr(aAnalyseNr),
                                              mPB,
-                                             mPI));
+                                             mPI,
+                                             aKundeNr,
+                                             aPruefsatz.ULfd));
   end;
 end;
 
