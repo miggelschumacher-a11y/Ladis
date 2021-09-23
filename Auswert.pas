@@ -2020,14 +2020,16 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
           // MS 01.07.2021
           // Kunden-Nr. mit weißer Schrift drucken,
           // um beim Durchsuchen des PDFs den Kunden eindeutig zu bestimmen.
-          SetSchrift(1,255,0,'Arial');
+//          SetSchrift(1,255,0,'Arial');
           if(Drucker.KundeNr > 0)
           // MS 21.07.2021
           // Wenn der Anwender „Druck auf anderen Kunden“ ausgelöst hat, ist in „Drucker.KundenNr“ die
           // Kundennummer des zahlenden Kunden und in „KuSatz.Nummer“ die Kundennummer des Kunden,
           // der auf den Prüfbericht erscheint.
-          then PrintXYreal(2,ry+1,cKundeNrStart+IntToStr(Drucker.KundeNr)+cKundeNrEnde)
-          else PrintXYreal(2,ry+1,cKundeNrStart+IntToStr(Kusatz.Nummer)+cKundeNrEnde);
+          then PrintXYreal(0,ry+1,cKundeNrStart+IntToStr(Drucker.KundeNr)+cKundeNrEnde)
+          else PrintXYreal(0,ry+1,cKundeNrStart+IntToStr(Kusatz.Nummer)+cKundeNrEnde);
+
+//          PrintXYreal(0,ry+1,cKundeNrStart+GetPiKey(Data.PIDat,Data.PiLfd)+cKundeNrEnde);
 
           SetSchrift(30,0,0,'Arial');
           PrintXYreal(2,ry,st);

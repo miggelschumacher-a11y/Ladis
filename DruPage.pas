@@ -936,7 +936,8 @@ var i,k,mx,pp,co, j : integer;
   mLetztePoaSeite: integer;
 begin
   with Stream do
-  if not NurDataListWPA then begin
+  if not NurDataListWPA
+  then begin
     Seek(0,0);
     ReadBuffer(mx,SizeOf(mx));
     if Seite>mx then exit;   // Fehler: Seite gibt es nicht

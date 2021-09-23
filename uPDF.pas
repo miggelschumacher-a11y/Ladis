@@ -3,7 +3,7 @@
 interface
 
 uses
-  System.SysUtils, System.Classes, gtPDFClasses, gtCstPDFDoc, gtExPDFDoc,Typen,
+  System.SysUtils, System.Classes, gtPDFClasses, gtCstPDFDoc, gtExPDFDoc,Typen, uProbenAnalyse,
   gtExProPDFDoc, gtPDFDoc, Vcl.Graphics, Vcl.Printers, Types, ExtCtrls, uPoaPara, uStringlistEx;
 
 type
@@ -43,6 +43,10 @@ type
     diese in die jeweiligen Rueckgabe-Liste.
     }
     class procedure StaticExtractPB(const aPDF_File: String; aPbListe: TStringList; aDateiIndex, aDateiAnz: Integer; out aAbgebrochen: Boolean; aMitInfo: Boolean; aListeLeeren: Boolean = false); overload; static;
+    {{
+    Laedt das PDF aus dem Parameter "aPDF-File",
+    sucht darin alle PI-Nummern und kopiert sie in die Rueckgabe-Liste.
+    }
     class procedure StaticExtractPI(const aPDF_File: String; aPiListe: TStringList; aDateiIndex, aDateiAnz: Integer; aListeLeeren: Boolean = false); overload; static;
     class function StaticPDFtoStreamEx(aDest : TStream; const aPDF_File : String; aCanvasHandle : Cardinal): Boolean; overload; static;
     class function PDFtoCanvasEx(const aPDF_File: string; aCanvasHandle: Cardinal; const aInfoText: string; aNewPageFn: TPdfNewPageFn; aZielTyp: TZielTyp; aStartMitNeuerSeite: Boolean): Boolean; overload; static;
@@ -65,6 +69,7 @@ type
     Deutsch oder Englisch sind möglich.
     }
     function SucheSprache: TSprache;
+    procedure SetIdentData(aCanvas: TCanvas; aIdentData: IBasisProbenAnalyse; aDateiTyp: TDateiTyp); virtual;
     property HFaktor: Double read fHFaktor write fHFaktor;
     property WFaktor: Double read fWFaktor write fWFaktor;
     property ZielTyp: TZielTyp read fZielTyp write fZielTyp;
@@ -405,41 +410,39 @@ begin
 
     try
       // Alle Seiten des PB durchlaufen
-      for mCurrentPage := 1 to gtPDFDoc.PageCount do begin
+      for mCurrentPage := 1 to gtPDFDoc.PageCount
+      do begin
         if Abgebrochen then
           exit;
 
+        mFoundList.Clear;
+        if MitInfo then begin
+          mProgressbarData.UntenText := Format('Suche PB auf Seite %d/%d',[mCurrentPage,gtPDFDoc.PageCount]);
+          SendMessage(Application.MainFormHandle,cOnProgressbar,Integer(TProgressbarAction.pbaProgress),Integer(mProgressbarData));
+        end;
+        gtPDFDoc.SearchInPage(mCurrentPage, cPB_SuchText[fPbSprache], [stCaseSensitive], mFoundList);
+
+        for j := 0 to mFoundList.Count-1 do begin
           if Abgebrochen then
             exit;
 
-          mFoundList.Clear;
-          if MitInfo then begin
-            mProgressbarData.UntenText := Format('Suche PB auf Seite %d/%d',[mCurrentPage,gtPDFDoc.PageCount]);
-            SendMessage(Application.MainFormHandle,cOnProgressbar,Integer(TProgressbarAction.pbaProgress),Integer(mProgressbarData));
+          mPbNrMitVersion := JclStrings.StrRemoveChars(StrAfter(cPB_SuchText[fPbSprache], mFoundList[j]), [' ']);
+          // String auf 10 Zeichen begrenzen.
+          // Sonst werden solche Dateien  "PI2102030229A.pdf" uebergangen.
+          mPbNrOhneVersion := Copy(mPbNrMitVersion,1,10);
+          // Pruefberichts-Nr gefunden?
+          // In "mPbNrOhneVersion" duerfen jetzt nur noch genau 10 Ziffern enthalten sein.
+          if StrIsDigit(mPbNrOhneVersion)
+          and (Length(mPbNrOhneVersion) = 10)
+          // Wenn noch nicht in der Liste vorhanden, "mPbNrMitVersion" aufnehmen.
+          // TDuplicates.dupIgnore kann fuer "aPbListe" nicht verwendet werden,
+          // weil dies eine automatische Sortierung nach sich zieht, die hier nicht stattfinden darf,
+          // denn die Liste soll die Reihenfolge der PB-Nummern im PDF widerspiegeln.
+          and (aPbListe.IndexOf(mPbNrMitVersion) = -1) then begin
+            // Pruefberichts-Nr gefunden
+            aPbListe.Add(mPbNrMitVersion);
           end;
-          gtPDFDoc.SearchInPage(mCurrentPage, cPB_SuchText[fPbSprache], [stCaseSensitive], mFoundList);
-
-          for j := 0 to mFoundList.Count-1 do begin
-            if Abgebrochen then
-              exit;
-
-            mPbNrMitVersion := JclStrings.StrRemoveChars(StrAfter(cPB_SuchText[fPbSprache], mFoundList[j]), [' ']);
-            // String auf 10 Zeichen begrenzen.
-            // Sonst werden solche Dateien  "PI2102030229A.pdf" uebergangen.
-            mPbNrOhneVersion := Copy(mPbNrMitVersion,1,10);
-            // Pruefberichts-Nr gefunden?
-            // In "mPbNrOhneVersion" duerfen jetzt nur noch genau 10 Ziffern enthalten sein.
-            if StrIsDigit(mPbNrOhneVersion)
-            and (Length(mPbNrOhneVersion) = 10)
-            // Wenn noch nicht in der Liste vorhanden, "mPbNrMitVersion" aufnehmen.
-            // TDuplicates.dupIgnore kann fuer "aPbListe" nicht verwendet werden,
-            // weil dies eine automatische Sortierung nach sich zieht, die hier nicht stattfinden darf,
-            // denn die Liste soll die Reihenfolge der PB-Nummern im PDF widerspiegeln.
-            and (aPbListe.IndexOf(mPbNrMitVersion) = -1) then begin
-              // Pruefberichts-Nr gefunden
-              aPbListe.Add(mPbNrMitVersion);
-            end;
-          end;//for
+        end;//for
       end;//for
     finally
       if MitInfo then begin
@@ -571,6 +574,41 @@ begin
   PDFtoStreamPrim(aDest);
 end;
 
+procedure TPDFdm.SetIdentData(aCanvas: TCanvas; aIdentData: IBasisProbenAnalyse; aDateiTyp: TDateiTyp);
+var
+  mIdentTexte: TStringList;
+  mCanvasX, i: integer;
+  mOrgFontSize : integer;
+  mOrgFontColor : TColor;
+begin
+  mOrgFontSize := aCanvas.Font.Size;
+  mOrgFontColor := aCanvas.Font.Color;
+  aCanvas.Font.Color := clWhite;
+  aCanvas.Font.Size := 1;
+
+  mIdentTexte := TStringList.Create();
+  try
+    mIdentTexte.Clear;
+    mIdentTexte.Add(cKundeNrStart +  IntToStr(aIdentData.KundeNr) + cKundeNrEnde);
+    mIdentTexte.Add(cPI_Start +  IntToStr(aIdentData.PI) + cPI_End);
+    mIdentTexte.Add(cPB_Start +  IntToStr(aIdentData.PB) + cPB_End);
+    mIdentTexte.Add(cAnalyseNrStart +  aIdentData.Analyse + cAnalyseNrEnd);
+    mIdentTexte.Add(cUlfdStart + IntToStr(aIdentData.Ulfd) + cUlfdEnd);
+    mIdentTexte.Add(cDateiTypStart + IntToStr(Integer(aDateiTyp)) + cDateiTypStart);
+    mCanvasX := 0;
+    for i := 0 to mIdentTexte.Count-1
+    do begin
+      aCanvas.TextOut(mCanvasX,0,mIdentTexte[i]);
+      mCanvasX := mCanvasX + 5 + aCanvas.TextWidth(mIdentTexte[i]);
+    end;//for
+  finally
+    mIdentTexte.Free;
+  end;
+
+  aCanvas.Font.Color := mOrgFontColor;
+  aCanvas.Font.Size := mOrgFontSize;
+end;
+
 {{
 <param name="aPDF_File"> (String) </param>
 <param name="aPbListe"> (TStringList) </param>
@@ -602,6 +640,10 @@ begin
   end;
 end;
 
+{{
+Laedt das PDF aus dem Parameter "aPDF-File",
+sucht darin alle PI-Nummern und kopiert sie in die Rueckgabe-Liste.
+}
 class procedure TPDFdm.StaticExtractPI(const aPDF_File: String; aPiListe: TStringList; aDateiIndex, aDateiAnz: Integer; aListeLeeren: Boolean = false);
 var
   mPDFdm : TPDFdm;
@@ -748,3 +790,5 @@ end;
 
 
 end.
+
+
