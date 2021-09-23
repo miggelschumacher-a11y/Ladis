@@ -45,7 +45,6 @@ type
   end;
 
   TProbenAnalyse = class(TInterfacedObject, IProbenAnalyse)
-    procedure SetPbVersion(Value: string); stdcall;
   private
     fAnalyse: string;
     fPB: LongWord;
@@ -73,6 +72,7 @@ type
     procedure SetPI(Value: LongWord); stdcall;
     function GetDataRowID: Integer; stdcall;
     procedure SetDataRowID(Value: Integer); stdcall;
+    procedure SetPbVersion(Value: string); stdcall;
   public
     constructor Create(const aPB: LongWord; const aPbVersion: string; aPI: Integer; const aAnalyse, aAnalyseName: string; aKundeNr: Integer; const aKundeName: string; ADataRowID, aULfd: Integer);
     function Copy: IProbenAnalyse;
@@ -99,7 +99,11 @@ type
   TProbenAnalysenListe = class(TBasisList<IProbenAnalyse>)
   public
     type
-      TSortPB = class(TComparer<IProbenAnalyse>)
+      TSortPB_MitVersion = class(TComparer<IProbenAnalyse>)
+        function Compare(const aProbenAnalyse1, aProbenAnalyse2: IProbenAnalyse): Integer; override;
+      end;
+
+      TSortPB_OhneVersion = class(TComparer<IProbenAnalyse>)
         function Compare(const aProbenAnalyse1, aProbenAnalyse2: IProbenAnalyse): Integer; override;
       end;
 
@@ -119,7 +123,9 @@ type
     function FindPB(const aPB: string; aFindList: TProbenAnalysenListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
     function FindKundeNr(aKundeNr: LongWord; aFindList: TProbenAnalysenListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
     function FindPI(aPI: LongWord; aFindList: TProbenAnalysenListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
-    procedure SortPB;
+    procedure SortPB_MitVersion;
+    procedure SortPB_OhneVersion;
+    procedure SortPI;
   end;
 
 
@@ -288,7 +294,7 @@ begin
   result := Find(TProbenAnalyse.Create(TProbenAnalyse.StaticGetPB(aPB),
                                        TProbenAnalyse.StaticGetVersion(aPB),
                                        0,'','',0,'',0,0),
-                                       aFindList, TSortPB.Create, false, aStartIndex);
+                                       aFindList, TSortPB_OhneVersion.Create, false, aStartIndex);
 end;
 
 function TProbenAnalysenListe.FindPI(aPI: LongWord; aFindList: TProbenAnalysenListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
@@ -296,9 +302,19 @@ begin
   result := Find(TProbenAnalyse.Create(0,'',aPI,'','',0,'',0, 0), aFindList, TSortPI.Create, aSorted, aStartIndex);
 end;
 
-procedure TProbenAnalysenListe.SortPB;
+procedure TProbenAnalysenListe.SortPB_MitVersion;
 begin
-  Sort((TComparer<IProbenAnalyse>(TProbenAnalysenListe.TSortPB.Create)));
+  Sort((TComparer<IProbenAnalyse>(TProbenAnalysenListe.TSortPB_MitVersion.Create)));
+end;
+
+procedure TProbenAnalysenListe.SortPB_OhneVersion;
+begin
+  Sort((TComparer<IProbenAnalyse>(TProbenAnalysenListe.TSortPB_OhneVersion.Create)));
+end;
+
+procedure TProbenAnalysenListe.SortPI;
+begin
+  Sort((TComparer<IProbenAnalyse>(TProbenAnalysenListe.TSortPI.Create)));
 end;
 
 {
@@ -310,12 +326,19 @@ begin
 end;
 
 {
-******************************************************************************************************************************************************************************************************************************************* TProbenAnalysenListe.TSortPB *******************************************************************************************************************************************************************************************************************************************
+************************************************************************************************************************************************************************************************************************************* TProbenAnalysenListe.TSortPB_MitVersion **************************************************************************************************************************************************************************************************************************************
 }
-function TProbenAnalysenListe.TSortPB.Compare(const aProbenAnalyse1, aProbenAnalyse2: IProbenAnalyse): Integer;
+function TProbenAnalysenListe.TSortPB_MitVersion.Compare(const aProbenAnalyse1, aProbenAnalyse2: IProbenAnalyse): Integer;
+begin
+  result := CompareStr(aProbenAnalyse1.PbMitVersion,aProbenAnalyse2.PbMitVersion);
+end;
+
+{
+************************************************************************************************************************************************************************************************************************************* TProbenAnalysenListe.TSortPB_OhneVersion *************************************************************************************************************************************************************************************************************************************
+}
+function TProbenAnalysenListe.TSortPB_OhneVersion.Compare(const aProbenAnalyse1, aProbenAnalyse2: IProbenAnalyse): Integer;
 begin
   result := aProbenAnalyse1.PB - aProbenAnalyse2.PB;
-//  result := CompareStr(aProbenAnalyse1.PbMitVersion,aProbenAnalyse2.PbMitVersion);
 end;
 
 {

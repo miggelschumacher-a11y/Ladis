@@ -405,41 +405,39 @@ begin
 
     try
       // Alle Seiten des PB durchlaufen
-      for mCurrentPage := 1 to gtPDFDoc.PageCount do begin
+      for mCurrentPage := 1 to gtPDFDoc.PageCount
+      do begin
         if Abgebrochen then
           exit;
 
+        mFoundList.Clear;
+        if MitInfo then begin
+          mProgressbarData.UntenText := Format('Suche PB auf Seite %d/%d',[mCurrentPage,gtPDFDoc.PageCount]);
+          SendMessage(Application.MainFormHandle,cOnProgressbar,Integer(TProgressbarAction.pbaProgress),Integer(mProgressbarData));
+        end;
+        gtPDFDoc.SearchInPage(mCurrentPage, cPB_SuchText[fPbSprache], [stCaseSensitive], mFoundList);
+
+        for j := 0 to mFoundList.Count-1 do begin
           if Abgebrochen then
             exit;
 
-          mFoundList.Clear;
-          if MitInfo then begin
-            mProgressbarData.UntenText := Format('Suche PB auf Seite %d/%d',[mCurrentPage,gtPDFDoc.PageCount]);
-            SendMessage(Application.MainFormHandle,cOnProgressbar,Integer(TProgressbarAction.pbaProgress),Integer(mProgressbarData));
+          mPbNrMitVersion := JclStrings.StrRemoveChars(StrAfter(cPB_SuchText[fPbSprache], mFoundList[j]), [' ']);
+          // String auf 10 Zeichen begrenzen.
+          // Sonst werden solche Dateien  "PI2102030229A.pdf" uebergangen.
+          mPbNrOhneVersion := Copy(mPbNrMitVersion,1,10);
+          // Pruefberichts-Nr gefunden?
+          // In "mPbNrOhneVersion" duerfen jetzt nur noch genau 10 Ziffern enthalten sein.
+          if StrIsDigit(mPbNrOhneVersion)
+          and (Length(mPbNrOhneVersion) = 10)
+          // Wenn noch nicht in der Liste vorhanden, "mPbNrMitVersion" aufnehmen.
+          // TDuplicates.dupIgnore kann fuer "aPbListe" nicht verwendet werden,
+          // weil dies eine automatische Sortierung nach sich zieht, die hier nicht stattfinden darf,
+          // denn die Liste soll die Reihenfolge der PB-Nummern im PDF widerspiegeln.
+          and (aPbListe.IndexOf(mPbNrMitVersion) = -1) then begin
+            // Pruefberichts-Nr gefunden
+            aPbListe.Add(mPbNrMitVersion);
           end;
-          gtPDFDoc.SearchInPage(mCurrentPage, cPB_SuchText[fPbSprache], [stCaseSensitive], mFoundList);
-
-          for j := 0 to mFoundList.Count-1 do begin
-            if Abgebrochen then
-              exit;
-
-            mPbNrMitVersion := JclStrings.StrRemoveChars(StrAfter(cPB_SuchText[fPbSprache], mFoundList[j]), [' ']);
-            // String auf 10 Zeichen begrenzen.
-            // Sonst werden solche Dateien  "PI2102030229A.pdf" uebergangen.
-            mPbNrOhneVersion := Copy(mPbNrMitVersion,1,10);
-            // Pruefberichts-Nr gefunden?
-            // In "mPbNrOhneVersion" duerfen jetzt nur noch genau 10 Ziffern enthalten sein.
-            if StrIsDigit(mPbNrOhneVersion)
-            and (Length(mPbNrOhneVersion) = 10)
-            // Wenn noch nicht in der Liste vorhanden, "mPbNrMitVersion" aufnehmen.
-            // TDuplicates.dupIgnore kann fuer "aPbListe" nicht verwendet werden,
-            // weil dies eine automatische Sortierung nach sich zieht, die hier nicht stattfinden darf,
-            // denn die Liste soll die Reihenfolge der PB-Nummern im PDF widerspiegeln.
-            and (aPbListe.IndexOf(mPbNrMitVersion) = -1) then begin
-              // Pruefberichts-Nr gefunden
-              aPbListe.Add(mPbNrMitVersion);
-            end;
-          end;//for
+        end;//for
       end;//for
     finally
       if MitInfo then begin
