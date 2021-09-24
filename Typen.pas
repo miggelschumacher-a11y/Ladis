@@ -125,7 +125,8 @@ type
     // "= Left('abc', 2)"  -> die ersten beiden Zeichen muessen "ab" sein.
     swtLikeAnyWhere); // // "like = '%abc%'";
 
-  TDateiTyp = (dtPruefberichtPDF,
+  TDateiTyp = (dtUnbestimmt,
+               dtPruefberichtPDF,
                dtPruefberichtXML,
                dtPruefberichtExcel,
                dtWirkstoff,
@@ -195,8 +196,9 @@ const
   cUlfdEnd = cTextende + 'Ulfd';
   cDateiTypStart = 'DateiTyp' + cTextStart;
   cDateiTypEnde = cTextende + 'DateiTyp';
-  cID_Start = cTextende + 'ID_Start';
-  cID_Ende = cTextende + 'ID_Ende';
+  cID_String_Start = 'ID_Start' + cTextStart;
+  cID_String_Ende = cTextende + 'ID_Ende';
+  cStrTimeStamp = 'ddmmyyyyhhnnss';
 type
   TRecordIdentifikation = record
     lfd, snr: integer;

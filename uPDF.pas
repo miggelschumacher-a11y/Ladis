@@ -10,24 +10,33 @@ uses
 type
   TPdfNewPageFn = procedure of object;
   TPDFdm = class(TDataModule)
-    gtPDFDoc: TgtPDFDocument;
+      gtPDFDoc: TgtPDFDocument;
   private
-    FNewPageFn: TPdfNewPageFn;
-    fZielTyp: TZielTyp;
-    fHFaktor: Double;
-    fWFaktor: Double;
-    fSprachen: TStringList;
-    fStartMitNeuerSeite: Boolean;
-    fAbgebrochen: Boolean;
-    fMitInfo: Boolean;
-    fPbSprache: TSprache;
+    const
+      cKundeNr = 'KundeNr';
+      cPI = 'PI';
+      cPB = 'PB';
+      cAnalyseNr = 'AnalyseNr';
+      cUlfd = 'Ulfd';
+      cDateiTyp = 'DateiTyp';
+      cSprache = 'Sprache';
+    var
+      FNewPageFn: TPdfNewPageFn;
+      fZielTyp: TZielTyp;
+      fHFaktor: Double;
+      fWFaktor: Double;
+      fSprachen: TStringList;
+      fStartMitNeuerSeite: Boolean;
+      fAbgebrochen: Boolean;
+      fMitInfo: Boolean;
+      fPbSprache: TSprache;
     function PDFtoCanvasPrim(aCanvasHandle : Cardinal; const aInfoText : string): Boolean;
     function PDFtoStreamPrim(aDest : TStream): Boolean; overload;
     function PDFtoStreamPrim(aDest : TStream; const aPDF_File : String): Boolean; overload;
     procedure NewPage;
   protected
-    fPDFdata: TMemoryStream;
-    fInfoText: string;
+      fPDFdata: TMemoryStream;
+      fInfoText: string;
     procedure Init; virtual; abstract;
   public
     constructor CreatePDF_01(aOwner: TComponent; aNewPageFn: TPdfNewPageFn; aZielTyp: TZielTyp; aStartMitNeuerSeite, aMitInfo: Boolean);
@@ -66,6 +75,8 @@ type
     procedure ExtractPruefbericht(aPB_VersandListe: TPbVersandListe; aDateiIndex, aDateiAnz: Integer; aListeLeeren: Boolean = false); overload;
     procedure ExtractPruefbericht(aPbListe: TStringList; aDateiIndex, aDateiAnz: Integer; aListeLeeren: Boolean = false); overload;
     procedure DurchsuchenAbbrechen(Sender: TObject);
+    class function StaticMakeIdentString(aKundeNr: Integer; aPI: LongWord; const aPbNr: string; aAnalyseNr, aUlfd: Integer; aDateiTyp: TDateiTyp; aSprache: TSprache): string; overload; static;
+    class function StaticMakeIdentString(const aKundeNr, aPI, aPbNr, aAnalyseNr, aUlfd: string; aDateiTyp: TDateiTyp; aSprache: TSprache): string; overload; static;
     {{
     Sprache des PB bestimmen.
     Deutsch oder Englisch sind möglich.
@@ -381,99 +392,109 @@ begin
 end;
 
 procedure TPDFdm.ExtractPruefbericht(aPB_VersandListe: TPbVersandListe; aDateiIndex, aDateiAnz: Integer; aListeLeeren: Boolean = false);
-//const
-  // Die Zeilen mit der PB-Nr. sehen in Deutsch so aus "PRÜFBERICHT Nr. XXXXXXXXXX".
-  // Die Zeilen mit der PB-Nr. sehen in Englisch so aus "ANALYSIS REPORT No. XXXXXXXXXX".
-  // In beiden Faellen kann zusaetzlich ein Versions-Kz. -> Beispiel: "2102030229A".
-//  cSuchText : array[TSprache.Deutsch..TSprache.Englisch] of string[30] = ('PRÜFBERICHT Nr.','ANALYSIS REPORT No.');
 var
-  mPbNrOhneVersion,
-  mPbNrMitVersion,
-  mAnalyseNr,
-  mPI,
+  s : string;
+  mDateiTyp,
   mUlfd,
-  mKundeNr,
-  mDateiTyp: string;
-
-  mTmp64: Int64;
+  mKundeNr : integer;
+  mPi64: Int64;
   mCurrentPage : integer;
-  mFoundList : TgtStringlist;
-  j, mSprachZaehler: Integer;
+  j: Integer;
   mProgressbarData : TProgressbarHelper;
   mPbVersand : TPbVersand;
+  mSearch : TgtSearchElement;
+  mIdentTexte : TStringlist;
 begin
-  mFoundList := TgtStringlist.Create;
+  mProgressbarData := TProgressbarHelper.Create(Integer(self),DurchsuchenAbbrechen);
   try
-    mFoundList.Sorted := true;
-    // Jede PB-Nummer nur einmal in Liste aufnehmen
-    mFoundList.Duplicates := TDuplicates.dupIgnore;
-
     if MitInfo
     then begin
-      mProgressbarData := TProgressbarHelper.Create(Integer(self),DurchsuchenAbbrechen);
-      mProgressbarData.Info := Format('Suche PB in "%s" --- Datei %d/%d',[TPath.GetFileName(gtPDFDoc.FileName), aDateiIndex, aDateiAnz]);
+      mProgressbarData.Info := Format('Suche Identifikationen in "%s" --- Datei %d/%d',[TPath.GetFileName(gtPDFDoc.FileName), aDateiIndex, aDateiAnz]);
       mProgressbarData.Max := gtPDFDoc.PageCount;
       SendMessage(Application.MainFormHandle,cOnProgressbar,Integer(TProgressbarAction.pbaStart),Integer(mProgressbarData));
     end;
 
-    if aListeLeeren then
-      aPB_VersandListe.Clear;
+    if aListeLeeren
+    then aPB_VersandListe.Clear;
 
-    try
-      // Alle Seiten des PB durchlaufen
-      for mCurrentPage := 1 to gtPDFDoc.PageCount
-      do begin
-        if Abgebrochen then
-          exit;
-
-        mFoundList.Clear;
-        if MitInfo then begin
-          mProgressbarData.UntenText := Format('Suche PB auf Seite %d/%d',[mCurrentPage,gtPDFDoc.PageCount]);
-          SendMessage(Application.MainFormHandle,cOnProgressbar,Integer(TProgressbarAction.pbaProgress),Integer(mProgressbarData));
-        end;
-
-//  cKundeNrStart = 'Kunde-Nr' + cTextStart;
-//  cKundeNrEnde =  cTextende + 'Kunde-Nr';
-//  cAnalyseNrStart = 'Analyse-Nr' + cTextStart;
-//  cAnalyseNrEnd = cTextende + 'Analyse-Nr';
-//  cPI_Start = 'PI' + cTextStart;
-//  cPI_End = cTextende + 'PI';
-//  cPB_Start = 'PB' + cTextStart;
-//  cPB_End = cTextende + 'PB';
-//  cUlfdStart = 'ULfd' + cTextStart;
-//  cUlfdEnd = cTextende + 'Ulfd';
-//  cDateiTypStart = 'DateiTyp' + cTextStart;
-//  cDateiTypEnde = cTextende + 'DateiTyp';
-
-//        gtPDFDoc.SearchFirst .SearchInPage(mCurrentPage, cDateiTypStart, [stCaseSensitive], mFoundList);
-
-
-          mPbNrMitVersion := JclStrings.StrRemoveChars(StrAfter(cPB_SuchText[fPbSprache], mFoundList[j]), [' ']);
-          // String auf 10 Zeichen begrenzen.
-          // Sonst werden solche Dateien  "PI2102030229A.pdf" uebergangen.
-          mPbNrOhneVersion := Copy(mPbNrMitVersion,1,10);
-          // Pruefberichts-Nr gefunden?
-          // In "mPbNrOhneVersion" duerfen jetzt nur noch genau 10 Ziffern enthalten sein.
-//          if StrIsDigit(mPbNrOhneVersion)
-//          and (Length(mPbNrOhneVersion) = 10)
-//          // Wenn noch nicht in der Liste vorhanden, "mPbNrMitVersion" aufnehmen.
-//          // TDuplicates.dupIgnore kann fuer "aPB_VersandListe" nicht verwendet werden,
-//          // weil dies eine automatische Sortierung nach sich zieht, die hier nicht stattfinden darf,
-//          // denn die Liste soll die Reihenfolge der PB-Nummern im PDF widerspiegeln.
-//          and (aPB_VersandListe.IndexOf(mPbNrMitVersion) = -1)
-//          then begin
-//            // Pruefberichts-Nr gefunden
-//            aPB_VersandListe.Add(mPbNrMitVersion);
-//          end;
-      end;//for
-    finally
-      if MitInfo then begin
-        mProgressbarData.UntenText := Format('Datei "%s" --- Suche nach PB abgeschlossen!',[TPath.GetFileName(gtPDFDoc.FileName)]);
-        SendMessage(Application.MainFormHandle,cOnProgressbar,Integer(TProgressbarAction.pbaEnd),Integer(mProgressbarData));
+    mSearch := gtPDFDoc.SearchFirst(cID_String_Start, [stCaseSensitive]);
+    // Wurde der Suchbegriff gefunden?
+    if not Assigned(mSearch)
+    then begin
+      // Der Suchbegriff wurde nicht gefunden.
+      // Abbruch
+      if MitInfo
+      then begin
+        mProgressbarData.Max := gtPDFDoc.PageCount;
+        mProgressbarData.Info := Format('Datei "%s" --- Keine Identifikationen gefunden!',[TPath.GetFileName(gtPDFDoc.FileName)]);
+        SendMessage(Application.MainFormHandle,cOnProgressbar,Integer(TProgressbarAction.pbaStart),Integer(mProgressbarData));
       end;
+      exit;
     end;
+
+    mIdentTexte := TStringlist.Create;
+    try
+      mIdentTexte.Delimiter := ';';
+      repeat
+        // Der Suchbegriff wurde gefunden.
+        if Abgebrochen
+        then exit;
+
+        if MitInfo
+        then SendMessage(Application.MainFormHandle,cOnProgressbar,Integer(TProgressbarAction.pbaProgress),Integer(mProgressbarData));
+
+        // Wurde eine Identifikation gefunden?
+        if not Assigned(mSearch)
+        then
+          // Es wurde keine Identifikation mehr gefunden.
+          // Abbruch
+          break;
+
+        // Es wurde eine Identifikation gefunden.
+        s := mSearch.Line;
+        StrReplace(s,cID_String_Start,'',[]);
+        StrReplace(s,cID_String_Ende,'',[]);
+        mIdentTexte.DelimitedText := s;
+
+        TryStrToInt(mIdentTexte.Values[TPDFdm.cDateiTyp],mDateiTyp);
+        if (mDateiTyp <> Integer(TDateiTyp.dtPruefberichtPDF))
+        then exit;
+
+        TryStrToInt64(mIdentTexte.Values[TPDFdm.cPI],mPi64);
+        TryStrToInt(mIdentTexte.Values[TPDFdm.cKundeNr],mKundeNr);
+        TryStrToInt(mIdentTexte.Values[TPDFdm.cUlfd],mUlfd);
+
+        aPB_VersandListe.Add(
+          TPbVersand.Create(
+              gtPDFDoc.FileName,
+              mIdentTexte.Values[cPB] ,
+              mPi64,
+              mIdentTexte.Values[cAnalyseNr],
+              '', // Strip(mAnalyse.LadisAnalyse.Oberbegriff),
+              0, // DatasetRowID
+              mKundeNr, //
+              '', //
+              false, // EigeneMail
+              TPbVersandStatus.pbvsNeu,
+              true, // aOk,
+              mUlfd, // mPruefSatz.LadisPruefsatz.ULfd,
+              '', // mBemerkungPI.Text,
+              '', //
+              0, // DbID
+              FormatDateTime(cStrTimeStamp,TFile.GetLastWriteTime(gtPDFDoc.FileName))));
+
+        mSearch := gtPDFDoc.SearchNext(mSearch);
+      until not Assigned(mSearch);
+     finally
+       mIdentTexte.Free;
+     end;
+
+     if MitInfo
+     then begin
+       mProgressbarData.UntenText := Format('Datei "%s" --- Suche nach PB abgeschlossen!',[TPath.GetFileName(gtPDFDoc.FileName)]);
+       SendMessage(Application.MainFormHandle,cOnProgressbar,Integer(TProgressbarAction.pbaEnd),Integer(mProgressbarData));
+     end;
   finally
-    mFoundList.Free;
     mProgressbarData.Free;
   end;
 end;
@@ -695,6 +716,12 @@ begin
     mIdentTexte.Add(cAnalyseNrStart +  aIdentData.Analyse + cAnalyseNrEnd);
     mIdentTexte.Add(cUlfdStart + IntToStr(aIdentData.Ulfd) + cUlfdEnd);
     mIdentTexte.Add(cDateiTypStart + IntToStr(Integer(aDateiTyp)) + cDateiTypStart);
+    mIdentTexte.Add(cKundeNrStart +  IntToStr(aIdentData.KundeNr) + cKundeNrEnde);
+    mIdentTexte.Add(cPI_Start +  IntToStr(aIdentData.PI) + cPI_End);
+    mIdentTexte.Add(cPB_Start +  IntToStr(aIdentData.PB) + cPB_End);
+    mIdentTexte.Add(cAnalyseNrStart +  aIdentData.Analyse + cAnalyseNrEnd);
+    mIdentTexte.Add(cUlfdStart + IntToStr(aIdentData.Ulfd) + cUlfdEnd);
+    mIdentTexte.Add(cDateiTypStart + IntToStr(Integer(aDateiTyp)) + cDateiTypStart);
     mCanvasX := 0;
     for i := 0 to mIdentTexte.Count-1
     do begin
@@ -757,6 +784,30 @@ begin
   finally
     mPDFdm.Free;
   end;
+end;
+
+class function TPDFdm.StaticMakeIdentString(aKundeNr: Integer; aPI: LongWord; const aPbNr: string; aAnalyseNr, aUlfd: Integer; aDateiTyp: TDateiTyp; aSprache: TSprache): string;
+begin
+  result :=  StaticMakeIdentString(
+               IntToStr(aKundeNr),
+               IntToStr(aPI),
+               Trim(aPbNr),
+               IntToStr(aAnalyseNr),
+               IntToStr(aUlfd),
+               aDateiTyp,
+               aSprache);
+end;
+
+class function TPDFdm.StaticMakeIdentString(const aKundeNr, aPI, aPbNr, aAnalyseNr, aUlfd: string; aDateiTyp: TDateiTyp; aSprache: TSprache): string;
+begin
+  result := TPDFdm.cKundeNr + '=' + Trim(aKundeNr);
+  result := result + ';' + TPDFdm.cPI + '=' + Trim(aPI);
+  result := result + ';' + TPDFdm.cPB + '=' + Trim(aPbNr);
+  result := result + ';' + TPDFdm.cAnalyseNr + '=' + Trim(aAnalyseNr);
+  result := result + ';' + TPDFdm.cUlfd + '=' + Trim(aUlfd);
+  result := result + ';' + TPDFdm.cDateiTyp + '=' + IntToStr(Integer(aDateiTyp));
+  result := result + ';' + TPDFdm.cSprache + '=' + IntToStr(Integer(aSprache));
+  result := cID_String_Start + result + cID_String_Ende;
 end;
 
 class function TPDFdm.StaticPDFtoStreamEx(aDest : TStream; const aPDF_File : String; aCanvasHandle : Cardinal): Boolean;
@@ -890,6 +941,14 @@ end;
 
 
 end.
+
+
+
+
+
+
+
+
 
 
 

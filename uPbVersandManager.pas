@@ -31,7 +31,6 @@ type
   private
     const
       cZusatzEmails = 'Zusatz-Emails';
-      cDatumFormat = 'ddmmyyyyhhnnss';
     var
       {{
       Field fProbe.
@@ -1230,7 +1229,7 @@ begin
           '', // mBemerkungPI.Text,
           '', // BemerkungFileOpen(mLadisProbe, false)
           0, // DbID
-          FormatDateTime(cDatumFormat,TFile.GetLastWriteTime(aDatei))));
+          FormatDateTime(cStrTimeStamp,TFile.GetLastWriteTime(aDatei))));
       except
         on E: EVersandData do
           raise EPbVersandManager.Create(E.Message);
@@ -2015,26 +2014,28 @@ begin
     if not mPDFdm.gtPDFDoc.LoadFromFile(aDatei)
     then raise EPbVersandManager.CreateFmt(cErrorPrefix + 'Fehler beim Laden von "%s"!', [aDatei]);
 
-    mPDFdm.SucheSprache;
-    if (mPDFdm.PbSprache = TSprache.Keine)
-    then raise EPbVersandManager.CreateFmt(cErrorPrefix + 'Datei "%s" --- Keine Sprache gefunden!',[TPath.GetFileName(aDatei)]);
+    mPDFdm.ExtractPruefbericht(aVersandListe, aDateiIndex, aDateiAnz, false);
 
-    mPDFdm.ExtractPruefbericht(mPbListe, aDateiIndex, aDateiAnz);
-    if (mPbListe.Count = 0)
-    then raise EPbVersandManager.CreateFmt(cErrorPrefix + 'Datei "%s" --- Keine PB-Nummer gefunden!',[TPath.GetFileName(aDatei)]);
-
-    mPDFdm.ExtractPI(mPiListe, aDateiIndex, aDateiAnz);
-    if (mPiListe.Count = 0)
-    then raise EPbVersandManager.CreateFmt(cErrorPrefix + 'Datei "%s" --- Keine PI-Nummer gefunden!',[TPath.GetFileName(aDatei)]);
-
-    mPDFdm.ExtractKundeNr(aDateiIndex, aDateiAnz, mKundeNr);
-    if not(TryStrToInt(mKundeNr, aKundeNr))
-    then raise EPbVersandManager.CreateFmt(cErrorPrefix + 'Datei "%s" --- Keine Kunden-Nummer gefunden!',[TPath.GetFileName(aDatei)]);
-
-    for I := 0 to mPbListe.Count - 1
-    do begin
-
-    end;//for
+//    mPDFdm.SucheSprache;
+//    if (mPDFdm.PbSprache = TSprache.Keine)
+//    then raise EPbVersandManager.CreateFmt(cErrorPrefix + 'Datei "%s" --- Keine Sprache gefunden!',[TPath.GetFileName(aDatei)]);
+//
+//    mPDFdm.ExtractPruefbericht(mPbListe, aDateiIndex, aDateiAnz);
+//    if (mPbListe.Count = 0)
+//    then raise EPbVersandManager.CreateFmt(cErrorPrefix + 'Datei "%s" --- Keine PB-Nummer gefunden!',[TPath.GetFileName(aDatei)]);
+//
+//    mPDFdm.ExtractPI(mPiListe, aDateiIndex, aDateiAnz);
+//    if (mPiListe.Count = 0)
+//    then raise EPbVersandManager.CreateFmt(cErrorPrefix + 'Datei "%s" --- Keine PI-Nummer gefunden!',[TPath.GetFileName(aDatei)]);
+//
+//    mPDFdm.ExtractKundeNr(aDateiIndex, aDateiAnz, mKundeNr);
+//    if not(TryStrToInt(mKundeNr, aKundeNr))
+//    then raise EPbVersandManager.CreateFmt(cErrorPrefix + 'Datei "%s" --- Keine Kunden-Nummer gefunden!',[TPath.GetFileName(aDatei)]);
+//
+//    for I := 0 to mPbListe.Count - 1
+//    do begin
+//
+//    end;//for
     //aVersandListe
   finally
     mPDFdm.Free;
@@ -2135,7 +2136,7 @@ begin
         '', // mBemerkungPI.Text,
         '', // BemerkungFileOpen(mLadisProbe, false)
         0, // DbID
-        FormatDateTime(cDatumFormat,TFile.GetLastWriteTime(aDatei))));
+        FormatDateTime(cStrTimeStamp,TFile.GetLastWriteTime(aDatei))));
     end; // if
   end; // for
 end;

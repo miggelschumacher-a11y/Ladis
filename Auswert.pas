@@ -1926,8 +1926,13 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
        Stl : TStringlist;
        ZuSatz : ZusatzTextType;
        LSatz : Kundentype;                                                      //MD 01.11.2011
-       mIdentTexte : TStringlist;
+       mPB_KundeNr : integer;
+       mSprache : TSprache;
    begin
+    if (Sprache=1)
+    then mSprache := TSprache.Englisch
+    else mSprache := TSprache.Deutsch;
+
     Stl:=TStringlist.Create;
     mChargenZeilen := TStringlist.Create;
     try
@@ -2021,43 +2026,30 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
           // MS 01.07.2021
           // Prüfsatz-Daten mit weißer Schrift drucken,
           // um ihn beim Durchsuchen des PDFs zu eindeutig zu bestimmen.
-          SetSchrift(1,255,0,'Arial');
-//          SetSchrift(1,0,0,'Arial');
-          mIdentTexte := TStringlist.Create;
-          try
-            if(Drucker.KundeNr > 0)
-            // MS 21.07.2021
-            // Wenn der Anwender „Druck auf anderen Kunden“ ausgelöst hat, ist in „Drucker.KundenNr“ die
-            // Kundennummer des zahlenden Kunden und in „KuSatz.Nummer“ die Kundennummer des Kunden,
-            // der auf den Prüfbericht erscheint.
-            then begin
-              PrintXYreal(0,1,cKundeNrStart+IntToStr(Drucker.KundeNr)+cKundeNrEnde);
-              mIdentTexte.Values['KundeNr'] := IntToStr(Drucker.KundeNr);
-            end
-            else begin
-              PrintXYreal(0,1,cKundeNrStart+IntToStr(Kusatz.Nummer)+cKundeNrEnde);
-              mIdentTexte.Values['KundeNr'] := IntToStr(Kusatz.Nummer);
-            end;
-
-            mIdentTexte.Values['PI'] := GetPiKey(Data.PIDat,Data.PiLfd);
-            mIdentTexte.Values['PB'] := GetPiKey(PSatz.PbDat,PSatz.PbLfd);
-            mIdentTexte.Values['Ulfd'] := IntToStr(PSatz.ULfd);
-            mIdentTexte.Values['Datei-Typ'] := IntToStr(Integer(TDateiTyp.dtPruefberichtPDF));
-            mIdentTexte.Values['Analyse-Nr']  := IntToStr(PSatz.Analyseart);
-
-            s := '';
-            for I := 0 to mIdentTexte.Count-1
-            do begin
-
-            end; //for
-//            PrintXYreal(0,1.2,);
-//            PrintXYreal(0,1.4,);
-//            PrintXYreal(0,1.6,);
-//            PrintXYreal(0,1.8,);
-//            PrintXYreal(0,2.0,);
-          finally
-            mIdentTexte.Free;
+          SetSchrift(2,255,0,'Arial');
+//          SetSchrift(2,0,0,'Arial');
+          if(Drucker.KundeNr > 0)
+          // MS 21.07.2021
+          // Wenn der Anwender „Druck auf anderen Kunden“ ausgelöst hat, ist in „Drucker.KundenNr“ die
+          // Kundennummer des zahlenden Kunden und in „KuSatz.Nummer“ die Kundennummer des Kunden,
+          // der auf den Prüfbericht erscheint.
+          then begin
+            PrintXYreal(0,1,cKundeNrStart+IntToStr(Drucker.KundeNr)+cKundeNrEnde);
+            mPB_KundeNr := Drucker.KundeNr;
+          end
+          else begin
+            PrintXYreal(0,1,cKundeNrStart+IntToStr(Kusatz.Nummer)+cKundeNrEnde);
+            mPB_KundeNr := Kusatz.Nummer;
           end;
+
+          PrintXYreal(0,1.2,
+                      TPDFdm.StaticMakeIdentString(IntToStr(mPB_KundeNr),
+                                                   GetPiKey(Data.PIDat,Data.PiLfd),
+                                                   GetPiKey(PSatz.PbDat,PSatz.PbLfd),
+                                                   IntToStr(PSatz.Analyseart),
+                                                   IntToStr(PSatz.ULfd),
+                                                   TDateiTyp.dtPruefberichtPDF,
+                                                   mSprache));
 
           SetSchrift(30,0,0,'Arial');
           PrintXYreal(2,ry,st);
