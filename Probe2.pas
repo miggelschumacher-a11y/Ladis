@@ -840,6 +840,7 @@ var i,j,k,mx,control : integer;
     arr : array [1..MaxPruefItems] of integer;
     mMsg : TMessage;
     mTmpProbe : ProbenType;
+    mOk : Boolean;
 //    Kundenauftrag : Char30;
 begin
   //j:=ErgebnisGrid.Selection.Top;
@@ -851,9 +852,23 @@ begin
     then
       begin
         j:=0;
+        mOk := false;
         repeat
           j:=j+1;
-        until (j=MaxPruefAuftrag) or (Data.PruefAuftrag[j].Art=0);
+          if (Data.PruefAuftrag[j].Art = 0)
+          then begin
+            mOk := true;
+            break;
+          end;//if
+        until (j=MaxPruefAuftrag);
+
+        if not mOk
+        then begin
+           LadisMessage([Format('Es können maximal %d Analysen',[MaxPruefAuftrag]),
+                         'in die Probe aufgenommen werden!']);
+          exit;
+        end;
+        //if
 //MD 24.11.2011 Beginn
         if j>1
           then
@@ -5904,7 +5919,7 @@ begin
           if not Assigned(mPruefAuftrag)
           then begin
             LadisMessage([Format('Es können maximal %d Analysen',[MaxPruefAuftrag]),
-                          'in der Probe aufgenommen werden!']);
+                          'in die Probe aufgenommen werden!']);
             break;
           end;
 
