@@ -2793,10 +2793,10 @@ begin
           // Aufbereiten der Daten fuer die Ans�cht im Versand-Formular
           PruefeStatus([TPbVersandStatus.pbvsNeu,TPbVersandStatus.pbvsVersendet,TPbVersandStatus.pbvsAbgeschlossen]);
         finally
-          fPbVersandDB.CleanUp;
           CheckDbEintraege;
           CheckDateien(Zugriff.Nummer);
           CleanLokalOut;
+          fPbVersandDB.CleanUp;
         end;
       finally
         mInfoListe.Free;
