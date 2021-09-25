@@ -1161,7 +1161,7 @@ var
   mAbgebrochen: Boolean;
   mVersandListe : TPbVersandListe;
   mSuchListe : TPbVersandListe;
-  mPrtPbVersaand : TPbVersand;
+  mPrtPbVersand : TPbVersand;
   mKundeNr: Integer;
 begin
   mSuchListe := TPbVersandListe.Create;
@@ -1177,26 +1177,18 @@ begin
     if mAbgebrochen
     then raise EPbVersandManager.Create('Abgebrochen!');
 
-    mVersandListe.SortPB_OhneVersion;
-    // Wenn keine PB-Nummer gefunden wurde, stimmt wahrscheinlich etwas nicht.
     if (mVersandListe.Count = 0)
-    or (mVersandListe.First.PB <= 0)
     then raise EPbVersandManager.CreateFmt('Konnte in Datei "%s" keine PB-Nummern finden!', [aDatei]);
-
-    mVersandListe.SortPI;
-    if (mVersandListe.First.PI <= 0)
-    then raise EPbVersandManager.CreateFmt('Konnte in Datei "%s" keine PI-Nummern finden!', [aDatei]);
 
     for j := 0 to mVersandListe.Count - 1 do
     begin
-      mPrtPbVersaand := mVersandListe[j] as TPbVersand;
-
+      mPrtPbVersand := mVersandListe[j] as TPbVersand;
       // Ist die PI vorhanden?
-      if (mPrtPbVersaand.PI <= 0)
+      if (mPrtPbVersand.PI <= 0)
       // Im aktuellen Eintrag ist keine PI vorhanden.
       then raise EPbVersandManager.CreateFmt('Datei "%s" --- Eintrag mit Index "%d" hat keine PI-Nummer!',[aDatei, j]);
 
-      if (mPrtPbVersaand.PB <= 0)
+      if (mPrtPbVersand.PB <= 0)
       // Im aktuellen Eintrag ist keine PB-Nr. vorhanden.
       then raise EPbVersandManager.CreateFmt('Datei "%s" --- Eintrag mit Index "%d" hat keine PB-Nummer!',[aDatei, j]);
 
@@ -1215,17 +1207,17 @@ begin
       try
         fVersandData.PbVersandListe.Add(TPbVersand.Create(
           aDatei,
-          mPrtPbVersaand.PbMitVersion,
-          mPrtPbVersaand.PI,
-          '', // mAnalyse.LadisAnalyse.Nummer,
+          mPrtPbVersand.PbMitVersion,
+          mPrtPbVersand.PI,
+          mPrtPbVersand.Analyse,
           '', // Strip(mAnalyse.LadisAnalyse.Oberbegriff),
           0, // DatasetRowID
-          mKundeNr, // mKunde.LadisKunde.Nummer,
+          mPrtPbVersand.KundeNr,
           '', // Strip(mKunde.LadisKunde.Firma),
           false, // EigeneMail
           TPbVersandStatus.pbvsNeu,
           true, // aOk,
-          0, // mPruefSatz.LadisPruefsatz.ULfd,
+          mPrtPbVersand.ULfd,
           '', // mBemerkungPI.Text,
           '', // BemerkungFileOpen(mLadisProbe, false)
           0, // DbID

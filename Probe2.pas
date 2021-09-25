@@ -482,7 +482,7 @@ uses
      uCheckDateiParameter, uPruefsatzListeEx, uProbe, uPruefSatz, uPruefsatzPara, uStringlistEx,
      uAnalyse, uKunde, dPerformanceInfo, uDocuwareTyp, uPrognose, System.Generics.Collections,
      uMesswertInfoDB, uZusatzInfo, uWirkstoffProbenAnalyse, uKundeEx, uWirkstoffDocManager,
-  uProbenTermin;
+  uProbenTermin, uProbenAnalyse;
 
 
 {$R *.DFM}
@@ -3515,7 +3515,10 @@ begin
                                              mName,
                                              aAnalyseNr,
                                              mPB,
-                                             mPI));
+                                             mPI,
+                                             TProbenAnalyse.StaticGetVersion(GetPIKey(aPruefsatz.PbDat,aPruefsatz.PbLfd)),
+                                             aPruefsatz.ULfd,
+                                             aKundeNr));
   end;
 end;
 

@@ -82,7 +82,7 @@ type
     Deutsch oder Englisch sind möglich.
     }
     function SucheSprache: TSprache;
-    procedure SetIdentData(aCanvas: TCanvas; aIdentData: IBasisProbenAnalyse; aDateiTyp: TDateiTyp); virtual;
+    procedure SetIdentData(aCanvas: TCanvas; aIdentData: IBasisProbenAnalyse; aDateiTyp: TDateiTyp; aSprache: TSprache); virtual;
     property HFaktor: Double read fHFaktor write fHFaktor;
     property WFaktor: Double read fWFaktor write fWFaktor;
     property ZielTyp: TZielTyp read fZielTyp write fZielTyp;
@@ -639,7 +639,6 @@ begin
     for i := 0 to gtPDFDoc.PageCount-1 do
     begin
       mPageSize := gtPDFDoc.GetPageSize(i+1,muPixels);
-     // LadisMessage(Format('PageSize.Width: %3.5f' +#13#10+ 'Hoehe: %3.5f' +#13#10+ 'Breite: %3.5f',[mPageSize.Width * WFaktor, HFaktor,WFaktor]));
       gtPDFDoc.RenderToDC(aCanvasHandle, //Printer.Canvas.Handle,
                           System.Round(mPageSize.Width * WFaktor),
                           System.Round(mPageSize.Height * HFaktor),
@@ -695,10 +694,8 @@ begin
   PDFtoStreamPrim(aDest);
 end;
 
-procedure TPDFdm.SetIdentData(aCanvas: TCanvas; aIdentData: IBasisProbenAnalyse; aDateiTyp: TDateiTyp);
+procedure TPDFdm.SetIdentData(aCanvas: TCanvas; aIdentData: IBasisProbenAnalyse; aDateiTyp: TDateiTyp; aSprache: TSprache);
 var
-  mIdentTexte: TStringList;
-  mCanvasX, i: integer;
   mOrgFontSize : integer;
   mOrgFontColor : TColor;
 begin
@@ -707,40 +704,21 @@ begin
   aCanvas.Font.Color := clWhite;
   aCanvas.Font.Size := 1;
 
-  mIdentTexte := TStringList.Create();
-  try
-    mIdentTexte.Clear;
-    mIdentTexte.Add(cKundeNrStart +  IntToStr(aIdentData.KundeNr) + cKundeNrEnde);
-    mIdentTexte.Add(cPI_Start +  IntToStr(aIdentData.PI) + cPI_End);
-    mIdentTexte.Add(cPB_Start +  IntToStr(aIdentData.PB) + cPB_End);
-    mIdentTexte.Add(cAnalyseNrStart +  aIdentData.Analyse + cAnalyseNrEnd);
-    mIdentTexte.Add(cUlfdStart + IntToStr(aIdentData.Ulfd) + cUlfdEnd);
-    mIdentTexte.Add(cDateiTypStart + IntToStr(Integer(aDateiTyp)) + cDateiTypStart);
-    mIdentTexte.Add(cKundeNrStart +  IntToStr(aIdentData.KundeNr) + cKundeNrEnde);
-    mIdentTexte.Add(cPI_Start +  IntToStr(aIdentData.PI) + cPI_End);
-    mIdentTexte.Add(cPB_Start +  IntToStr(aIdentData.PB) + cPB_End);
-    mIdentTexte.Add(cAnalyseNrStart +  aIdentData.Analyse + cAnalyseNrEnd);
-    mIdentTexte.Add(cUlfdStart + IntToStr(aIdentData.Ulfd) + cUlfdEnd);
-    mIdentTexte.Add(cDateiTypStart + IntToStr(Integer(aDateiTyp)) + cDateiTypStart);
-    mCanvasX := 0;
-    for i := 0 to mIdentTexte.Count-1
-    do begin
-      aCanvas.TextOut(mCanvasX,0,mIdentTexte[i]);
-      mCanvasX := mCanvasX + 5 + aCanvas.TextWidth(mIdentTexte[i]);
-    end;//for
-  finally
-    mIdentTexte.Free;
-  end;
+  aCanvas.TextOut(0,0,
+                  TPDFdm.StaticMakeIdentString(
+                               IntToStr(aIdentData.KundeNr),
+                               IntToStr(aIdentData.PI),
+                               IntToStr(aIdentData.PB),
+                               aIdentData.Analyse,
+                               IntToStr(aIdentData.Ulfd),
+                               aDateiTyp,
+                               aSprache));
 
   aCanvas.Font.Color := mOrgFontColor;
   aCanvas.Font.Size := mOrgFontSize;
 end;
 
 {{
-<param name="aPDF_File"> (String) </param>
-<param name="aPbListe"> (TStringList) </param>
-<param name="aPiListe"> (TStringList) </param>
-<param name="aListeLeeren"> (Boolean) </param>
 Laedt das PDF aus dem Parameter "aPDF-File",
 sucht darin alle PI- und PB-Nummer und kopiert
 diese in die jeweiligen Rueckgabe-Liste.
@@ -941,6 +919,8 @@ end;
 
 
 end.
+
+
 
 
 
