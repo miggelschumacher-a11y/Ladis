@@ -662,66 +662,61 @@ begin
   mPbVersandListe := TPbVersandListe.Create;
   mDateiVersandListe := TPbVersandListe.Create;
   try
+//    for I := 0 to fVersandData.PbVersandListe.Count - 1
+//    do begin
+//      // Hilfszeiger setzen
+//      mPtrPbVersand := TPbVersand(fVersandData.PbVersandListe[I]);
+//      if fPbVersandDB.LadeVersandDaten(mPtrPbVersand.PbMitVersion, mPtrPbVersand.KundeNr, [pbvsNeu, pbvsNeuOhneDatei, pbvsFertigFuerVersand],[Zugriff.Nummer])
+//      and not fPbVersandDB.SelectQuery.IsEmpty
+//      then begin
+//        if (Trim(mPtrPbVersand.Analyse) = '')
+//        then mPtrPbVersand.Analyse := fPbVersandDB.SelectQuery.FieldByName('AnalyseNr').AsString;
+//
+//        fPbVersandDB.SelectQuery.First;
+//        while not fPbVersandDB.SelectQuery.Eof
+//        do begin
+//          if(fPbVersandDB.SelectQuery.FieldByName('KundeNr').AsInteger <> mPtrPbVersand.KundeNr)
+//          // and (fPbVersandDB.SelectQuery.FieldByName('KundeNr').AsInteger > 0)
+//          and (mPtrPbVersand.KundeNr > 0)
+//          then begin
+//            fPbVersandDB.DeleteDbEntry(fPbVersandDB.SelectQuery.FieldByName('ID').AsInteger);
+//
+//            mExt := (TPath.GetExtension(fPbVersandDB.SelectQuery.FieldByName('NurDatei').AsString));
+//            if SameText(mExt,'.' + cExelExtension)
+//            or SameText(mExt,'.XML')
+//            // or IsWirkstoffliste(fPbVersandDB.SelectQuery.FieldByName('NurDatei').AsString)
+//            then begin
+//              FileDelete(fPbVersandDB.SelectQuery.FieldByName('KomplettDatei').AsString);
+//            end;
+//          end;
+//          fPbVersandDB.SelectQuery.Next;
+//        end;//while
+//      end;
+//    end;//for
+
     for I := 0 to fVersandData.PbVersandListe.Count - 1
     do begin
       // Hilfszeiger setzen
       mPtrPbVersand := TPbVersand(fVersandData.PbVersandListe[I]);
-      if fPbVersandDB.LadeVersandDaten(mPtrPbVersand.PbMitVersion, [pbvsNeu, pbvsNeuOhneDatei, pbvsFertigFuerVersand],[Zugriff.Nummer])
-      and not fPbVersandDB.SelectQuery.IsEmpty
-      then begin
-        if (Trim(mPtrPbVersand.Analyse) = '')
-        then mPtrPbVersand.Analyse := fPbVersandDB.SelectQuery.FieldByName('AnalyseNr').AsString;
-
-        fPbVersandDB.SelectQuery.First;
-        while not fPbVersandDB.SelectQuery.Eof
-        do begin
-          if(fPbVersandDB.SelectQuery.FieldByName('KundeNr').AsInteger <> mPtrPbVersand.KundeNr)
-          // and (fPbVersandDB.SelectQuery.FieldByName('KundeNr').AsInteger > 0)
-          and (mPtrPbVersand.KundeNr > 0)
-          then begin
-            fPbVersandDB.DeleteDbEntry(fPbVersandDB.SelectQuery.FieldByName('ID').AsInteger);
-
-            mExt := (TPath.GetExtension(fPbVersandDB.SelectQuery.FieldByName('NurDatei').AsString));
-            if SameText(mExt,'.' + cExelExtension)
-            or SameText(mExt,'.XML')
-            // or IsWirkstoffliste(fPbVersandDB.SelectQuery.FieldByName('NurDatei').AsString)
-            then begin
-              FileDelete(fPbVersandDB.SelectQuery.FieldByName('KomplettDatei').AsString);
-            end;
-          end;
-          fPbVersandDB.SelectQuery.Next;
-        end;//while
-      end;
-    end;//for
-
-    for I := 0 to fVersandData.PbVersandListe.Count - 1
-    do begin
-      // Hilfszeiger setzen
-      mPtrPbVersand := TPbVersand(fVersandData.PbVersandListe[I]);
-      if fPbVersandDB.LadeVersandDaten(mPtrPbVersand.PbMitVersion, [pbvsNeu, pbvsNeuOhneDatei, pbvsFertigFuerVersand],[Zugriff.Nummer])
+      if fPbVersandDB.LadeVersandDaten(mPtrPbVersand.PbMitVersion, mPtrPbVersand.KundeNr, [pbvsNeu, pbvsNeuOhneDatei, pbvsFertigFuerVersand],[Zugriff.Nummer])
       then begin
         // Ist das Abfrage-Query leer?
         if fPbVersandDB.SelectQuery.IsEmpty
         then begin
           // Das Abfrage-Query ist leer.
-          // Analyse-Nr. setzen
-          // Kann evtl. auch 0 sein.
-          // Wird dann in Thread (siehe uEvalDB) gesetzt.
           if(Trim(mPtrPbVersand.Analyse) <> '')
-          then TryStrToInt(mPtrPbVersand.Analyse,mAnalyseNr)
-          else mAnalyseNr := fPbVersandDB.SelectQuery.FieldByName('AnalyseNr').AsInteger;
+          then TryStrToInt(mPtrPbVersand.Analyse,mAnalyseNr);
 
-          if (fPbVersandDB.SelectQuery.FieldByName('Ulfd').AsInteger > 0)
-          then fPbVersandDB.IU_Versand(mPtrPbVersand.PbMitVersion,
-                                       mPtrPbVersand.PI,
-                                       mPtrPbVersand.KundeNr,
-                                       TPbVersandStatus.pbvsNeu,
-                                       mAnalyseNr,
-                                       Zugriff.Nummer,
-                                       mPtrPbVersand.Datei,
-                                       mPtrPbVersand.UnformatedFileTimeStamp,
-                                       fPbVersandDB.SelectQuery.FieldByName('Ulfd').AsInteger
-                                       );
+          fPbVersandDB.IU_Versand(mPtrPbVersand.PbMitVersion,
+                                  mPtrPbVersand.PI,
+                                  mPtrPbVersand.KundeNr,
+                                  TPbVersandStatus.pbvsNeu,
+                                  mAnalyseNr,
+                                  Zugriff.Nummer,
+                                  mPtrPbVersand.Datei,
+                                  mPtrPbVersand.UnformatedFileTimeStamp,
+                                  mPtrPbVersand.ULfd
+                                  );
         end;//if
       end;//if
     end;//for
@@ -736,7 +731,7 @@ begin
     do begin
       mPtrPbVersand := TPbVersand(fVersandData.PbVersandListe[I]);
       // Laden der Datensaetze mit der PB-Nr und dem Versand-Status "pbvsNeu", "pbvsNeuOhneDatei" oder "pbvsFertigFuerVersand"
-      if fPbVersandDB.LadeVersandDaten(mPtrPbVersand.PbMitVersion, [pbvsNeu, pbvsNeuOhneDatei, pbvsFertigFuerVersand],[Zugriff.Nummer])
+      if fPbVersandDB.LadeVersandDaten(mPtrPbVersand.PbMitVersion, mPtrPbVersand.KundeNr,  [pbvsNeu, pbvsNeuOhneDatei, pbvsFertigFuerVersand],[Zugriff.Nummer])
       // Gibt es Datensaetze mit der PB-Nr und dem Versand-Status "pbvsNeu", "pbvsNeuOhneDatei" oder "pbvsFertigFuerVersand"?
       and not VersandDatasetDB.IsEmpty
       then begin
@@ -749,17 +744,17 @@ begin
         // Jetzt pruefen, ob es in der Datenmenge einen Datensatz mit dem Dateinamen aus dem Listen-Eintrag gibt.
         or VersandDatasetDB.Locate('NurDatei', mPtrPbVersand.NurDateiname, [])
         then begin
-          PruefeKundenAenderung(mGeaenderteKundenListe,
-                                mPtrPbVersand.KundeNr,
-                                VersandDatasetDB.FieldByName('KundeNr').AsInteger,
-                                VersandDatasetDB.FieldByName('PB').AsString,
-                                mKundeNr,
-                                fVersandData.PbVersandListe);
+//          PruefeKundenAenderung(mGeaenderteKundenListe,
+//                                mPtrPbVersand.KundeNr,
+//                                VersandDatasetDB.FieldByName('KundeNr').AsInteger,
+//                                VersandDatasetDB.FieldByName('PB').AsString,
+//                                mKundeNr,
+//                                fVersandData.PbVersandListe);
 
           fPbVersandDB.IU_Versand(
             VersandDatasetDB.FieldByName('PB').AsString,
             VersandDatasetDB.FieldByName('PI').AsInteger,
-            mKundeNr,
+            mPtrPbVersand.KundeNr,
             mPtrPbVersand.Status,
             VersandDatasetDB.FieldByName('AnalyseNr').AsInteger,
             Zugriff.Nummer,
@@ -771,18 +766,18 @@ begin
         else begin
           // Es wurde keine Datei gefunden.
           // Deshalb wird weiter unten ein neuer Datensatz angelegt.
-          PruefeKundenAenderung(mGeaenderteKundenListe,
-                                mPtrPbVersand.KundeNr,
-                                VersandDatasetDB.FieldByName('KundeNr').AsInteger,
-                                VersandDatasetDB.FieldByName('PB').AsString,
-                                mKundeNr,
-                                fVersandData.PbVersandListe);
+//          PruefeKundenAenderung(mGeaenderteKundenListe,
+//                                mPtrPbVersand.KundeNr,
+//                                VersandDatasetDB.FieldByName('KundeNr').AsInteger,
+//                                VersandDatasetDB.FieldByName('PB').AsString,
+//                                mKundeNr,
+//                                fVersandData.PbVersandListe);
 
           // Es gibt keinen Datensatz mit dem Dateinamen (und der PB-Nr. mit Status "pbvsNeu" oder "pbvsFertigFuerVersand").
           fPbVersandDB.IU_Versand(
             VersandDatasetDB.FieldByName('PB').AsString,
             VersandDatasetDB.FieldByName('PI').AsInteger,
-            mKundeNr,
+            mPtrPbVersand.KundeNr,
             mPtrPbVersand.Status,
             VersandDatasetDB.FieldByName('AnalyseNr').AsInteger,
             Zugriff.Nummer,
@@ -796,24 +791,24 @@ begin
     end; // for
 
     // Jetzt die Liste der PB mit den geaenderten Kunden durchgehen
-    for I := 0 to mGeaenderteKundenListe.Count-1
-    do begin
-      mPtrPbVersand := TPbVersand(mGeaenderteKundenListe[i]);
-      if fPbVersandDB.LadeVersandDaten(mPtrPbVersand.PbMitVersion, [pbvsNeu, pbvsNeuOhneDatei, pbvsFertigFuerVersand],[Zugriff.Nummer])
-      then begin
-        //Jeder Datensatz in �VersandDatasetDB� hat die PB-Nr., bei der der Kunde geaendert wurde.
-        while not VersandDatasetDB.Eof
-        do begin
-          if(mPtrPbVersand.KundeNr = VersandDatasetDB.FieldByName('KundeNr').AsInteger)
-          then begin
-            //Der Kunde im Datensatz ist noch der alte.
-            //Das bedeutet, dass Daten, die sich auf den alten Kunden beziehen, geloescht werden muessen.
-            fPbVersandDB.DeleteDbEntry(VersandDatasetDB.FieldByName('ID').AsInteger);
-          end;//if
-          VersandDatasetDB.Next;
-        end;
-      end;//if
-    end;//for
+//  for I := 0 to mGeaenderteKundenListe.Count-1
+//  do begin
+//    mPtrPbVersand := TPbVersand(mGeaenderteKundenListe[i]);
+//    if fPbVersandDB.LadeVersandDaten(mPtrPbVersand.PbMitVersion, [pbvsNeu, pbvsNeuOhneDatei, pbvsFertigFuerVersand],[Zugriff.Nummer])
+//    then begin
+//      //Jeder Datensatz in �VersandDatasetDB� hat die PB-Nr., bei der der Kunde geaendert wurde.
+//      while not VersandDatasetDB.Eof
+//      do begin
+//        if(mPtrPbVersand.KundeNr = VersandDatasetDB.FieldByName('KundeNr').AsInteger)
+//        then begin
+//          //Der Kunde im Datensatz ist noch der alte.
+//          //Das bedeutet, dass Daten, die sich auf den alten Kunden beziehen, geloescht werden muessen.
+//          fPbVersandDB.DeleteDbEntry(VersandDatasetDB.FieldByName('ID').AsInteger);
+//        end;//if
+//        VersandDatasetDB.Next;
+//      end;
+//    end;//if
+//  end;//for
   finally
     mGeaenderteKundenListe.Free;
   end;
@@ -2746,10 +2741,10 @@ begin
           // Aufbereiten der Daten fuer die Ans�cht im Versand-Formular
           PruefeStatus([TPbVersandStatus.pbvsNeu,TPbVersandStatus.pbvsVersendet,TPbVersandStatus.pbvsAbgeschlossen]);
         finally
-          fPbVersandDB.CleanUp;
           CheckDbEintraege;
           CheckDateien(Zugriff.Nummer);
           CleanLokalOut;
+          fPbVersandDB.CleanUp;
         end;
       finally
         mInfoListe.Free;
