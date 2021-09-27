@@ -9609,7 +9609,7 @@ var
 begin
   result := nil;
   i := SucheFreiePruefauftragZeile(aProbe);
-  if((i > 0)and(i < MaxPruefAuftrag))
+  if((i > 0)and(i <= MaxPruefAuftrag))
   then begin
     result :=  Addr(aProbe.PruefAuftrag[i]);
     FillChar(result^, SizeOf(aProbe.PruefAuftrag[i]),0);
