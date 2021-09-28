@@ -71,9 +71,8 @@ begin
   mPDFdm := TWirkstoffPDF.CreatePDF_01(nil, aConnectionString, aNewPageFn, aZielTyp, aStartMitNeuerSeite);
   mSprachen := TStringlist.Create;
   try
-  XXXXXXXXXXXXXXXXX
-    // Sprache setzen. (Siehe Kommentar oben!)
     mPDFdm.Ident := aDataWPA;
+    // Sprache setzen. (Siehe Kommentar oben!)
     mSprachen.Add(GetEnumName(TypeInfo(TSprache), Ord(TSprache.Englisch)));
     mPDFdm.AppendPDF(mSprachen,aCanvas.Handle,aNewPageFn,aZielTyp);
     mPDFdm.SetIdentData(aCanvas, aDataWPA, TDateiTyp.dtWirkstoff, aSprache);

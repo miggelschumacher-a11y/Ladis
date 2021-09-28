@@ -841,19 +841,34 @@ var i,j,k,mx,control : integer;
     mMsg : TMessage;
     mTmpProbe : ProbenType;
 //    Kundenauftrag : Char30;
+    mOk : Boolean;
 begin
   //j:=ErgebnisGrid.Selection.Top;
   j:=ErgebnisGrid.Row;
   if (j<1) or (j>MaxPruefAuftrag) then exit;
   if calls.CheckZugriffT(65)=false then exit;
 
+  mOk := false;
   if Data.PruefAuftrag[j].Art>0
     then
       begin
         j:=0;
-        repeat
-          j:=j+1;
-        until (j=MaxPruefAuftrag) or (Data.PruefAuftrag[j].Art=0);
+        for j := 1 to MaxPruefAuftrag
+        do begin
+          if (Data.PruefAuftrag[j].Art=0)
+          then begin
+            mOk := true;
+            break;
+          end;//if
+        end;
+
+        if not mOk
+        then begin
+          LadisMessage([Format('Es können maximal %d Analysen',[MaxPruefAuftrag]),
+                       'in die Probe aufgenommen werden!']);
+          exit;
+        end;//if
+
 //MD 24.11.2011 Beginn
         if j>1
           then
@@ -5907,7 +5922,7 @@ begin
           if not Assigned(mPruefAuftrag)
           then begin
             LadisMessage([Format('Es können maximal %d Analysen',[MaxPruefAuftrag]),
-                          'in der Probe aufgenommen werden!']);
+                          'in die Probe aufgenommen werden!']);
             break;
           end;
 
