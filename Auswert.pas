@@ -1920,13 +1920,19 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
    procedure Anfangsteil(Folgeseite:boolean);
    var i, mCmpKopfNr, mDakkAbZeile, my,x1,x2,x3,x4, mDritteChargenzeileY : integer;
        mChargenZeilen : TStringlist;
-       s1,s2,s3,st : string;
+       s,s1,s2,s3,st : string;
      //  psa,psb, psc : string;
        r : real;
        Stl : TStringlist;
        ZuSatz : ZusatzTextType;
        LSatz : Kundentype;                                                      //MD 01.11.2011
+       mPB_KundeNr : integer;
+       mSprache : TSprache;
    begin
+    if (Sprache=1)
+    then mSprache := TSprache.Englisch
+    else mSprache := TSprache.Deutsch;
+
     Stl:=TStringlist.Create;
     mChargenZeilen := TStringlist.Create;
     try
@@ -2018,16 +2024,32 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
           else ry:=AddrY+1;
 
           // MS 01.07.2021
-          // Kunden-Nr. mit weißer Schrift drucken,
-          // um beim Durchsuchen des PDFs den Kunden eindeutig zu bestimmen.
-          SetSchrift(1,255,0,'Arial');
+          // Prüfsatz-Daten mit weißer Schrift drucken,
+          // um ihn beim Durchsuchen des PDFs zu eindeutig zu bestimmen.
+          SetSchrift(2,255,0,'Arial');
+//          SetSchrift(2,0,0,'Arial');
           if(Drucker.KundeNr > 0)
           // MS 21.07.2021
           // Wenn der Anwender „Druck auf anderen Kunden“ ausgelöst hat, ist in „Drucker.KundenNr“ die
           // Kundennummer des zahlenden Kunden und in „KuSatz.Nummer“ die Kundennummer des Kunden,
           // der auf den Prüfbericht erscheint.
-          then PrintXYreal(2,ry+1,cKundeNrStart+IntToStr(Drucker.KundeNr)+cKundeNrEnde)
-          else PrintXYreal(2,ry+1,cKundeNrStart+IntToStr(Kusatz.Nummer)+cKundeNrEnde);
+          then begin
+            PrintXYreal(0,1,cKundeNrStart+IntToStr(Drucker.KundeNr)+cKundeNrEnde);
+            mPB_KundeNr := Drucker.KundeNr;
+          end
+          else begin
+            PrintXYreal(0,1,cKundeNrStart+IntToStr(Kusatz.Nummer)+cKundeNrEnde);
+            mPB_KundeNr := Kusatz.Nummer;
+          end;
+
+          PrintXYreal(0,1.2,
+                      TPDFdm.StaticMakeIdentString(IntToStr(mPB_KundeNr),
+                                                   GetPiKey(Data.PIDat,Data.PiLfd),
+                                                   GetPiKey(PSatz.PbDat,PSatz.PbLfd),
+                                                   IntToStr(PSatz.Analyseart),
+                                                   IntToStr(PSatz.ULfd),
+                                                   TDateiTyp.dtPruefberichtPDF,
+                                                   mSprache));
 
           SetSchrift(30,0,0,'Arial');
           PrintXYreal(2,ry,st);

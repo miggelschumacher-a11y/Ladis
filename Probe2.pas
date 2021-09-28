@@ -482,7 +482,7 @@ uses
      uCheckDateiParameter, uPruefsatzListeEx, uProbe, uPruefSatz, uPruefsatzPara, uStringlistEx,
      uAnalyse, uKunde, dPerformanceInfo, uDocuwareTyp, uPrognose, System.Generics.Collections,
      uMesswertInfoDB, uZusatzInfo, uWirkstoffProbenAnalyse, uKundeEx, uWirkstoffDocManager,
-  uProbenTermin;
+  uProbenTermin, uProbenAnalyse;
 
 
 {$R *.DFM}
@@ -840,35 +840,35 @@ var i,j,k,mx,control : integer;
     arr : array [1..MaxPruefItems] of integer;
     mMsg : TMessage;
     mTmpProbe : ProbenType;
-    mOk : Boolean;
 //    Kundenauftrag : Char30;
+    mOk : Boolean;
 begin
   //j:=ErgebnisGrid.Selection.Top;
   j:=ErgebnisGrid.Row;
   if (j<1) or (j>MaxPruefAuftrag) then exit;
   if calls.CheckZugriffT(65)=false then exit;
 
+  mOk := false;
   if Data.PruefAuftrag[j].Art>0
     then
       begin
         j:=0;
-        mOk := false;
-        repeat
-          j:=j+1;
-          if (Data.PruefAuftrag[j].Art = 0)
+        for j := 1 to MaxPruefAuftrag
+        do begin
+          if (Data.PruefAuftrag[j].Art=0)
           then begin
             mOk := true;
             break;
           end;//if
-        until (j=MaxPruefAuftrag);
+        end;
 
         if not mOk
         then begin
-           LadisMessage([Format('Es können maximal %d Analysen',[MaxPruefAuftrag]),
-                         'in die Probe aufgenommen werden!']);
+          LadisMessage([Format('Es können maximal %d Analysen',[MaxPruefAuftrag]),
+                       'in die Probe aufgenommen werden!']);
           exit;
-        end;
-        //if
+        end;//if
+
 //MD 24.11.2011 Beginn
         if j>1
           then
@@ -3530,7 +3530,10 @@ begin
                                              mName,
                                              aAnalyseNr,
                                              mPB,
-                                             mPI));
+                                             mPI,
+                                             TProbenAnalyse.StaticGetVersion(GetPIKey(aPruefsatz.PbDat,aPruefsatz.PbLfd)),
+                                             aPruefsatz.ULfd,
+                                             aKundeNr));
   end;
 end;
 
@@ -5931,7 +5934,7 @@ begin
 
           // Vorläufiger Wert
           // Wird weiter unten nochmal geprüft und evtl. geändert.
-          // Siehe "TProbe.StaticEvalLetztenTermin"
+          // Siehe "TProbenTermin.StaticEvalLetztenTermin"
           mPruefAuftrag^.TerminDat:= TKalenderData.KalkTermin(hAnSatz.Nummer,
                                                               FHeute,
                                                               Data.TerminDat,

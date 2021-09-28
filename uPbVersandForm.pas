@@ -826,7 +826,17 @@ begin
   mInfoListe := TStringList.Create();
   Enabled := false;
   try
+    // Datasets von den Sourcen lösen.
+    // Läuft so schneller.
+    srcVersandMst.DataSet := nil;
+    srcVersandDtl.DataSet := nil;
+    grdDatei.Refresh;
+    Application.ProcessMessages;
     fPbVersandManager.OrdnerDurchsuchen(edOutOrdner.Text, cMitInfo);
+    // Datasets wieder an die Sourcen koppeln.
+    srcVersandMst.DataSet := fPbVersandManager.VersandMst;
+    srcVersandDtl.DataSet := fPbVersandManager.VersandDtl;
+
     grdDatei.DataSource.DataSet.First;
     CheckData();
 

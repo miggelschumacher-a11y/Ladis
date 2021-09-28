@@ -934,9 +934,11 @@ var i,k,mx,pp,co, j : integer;
     mDataWPA: TDataWPA;
   mTitelPrefix: string;
   mLetztePoaSeite: integer;
+  mSprache: TSprache;
 begin
   with Stream do
-  if not NurDataListWPA then begin
+  if not NurDataListWPA
+  then begin
     Seek(0,0);
     ReadBuffer(mx,SizeOf(mx));
     if Seite>mx then exit;   // Fehler: Seite gibt es nicht
@@ -1122,27 +1124,40 @@ begin
       end;
   end; //if
 
-  if (DataListWPA.Count > 0) then begin
+  if (DataListWPA.Count > 0)
+  then begin
     // Den Drucker-Titel, der bis hier erstellt ist, merken.
     mTitelPrefix := Printer.Title;
     // MS 11.02.2021
-    for j := 0 to DataListWPA.Count-1 do begin
+    for j := 0 to DataListWPA.Count-1
+    do begin
       mDataWPA := DataListWPA[j];
+      if (Sprachen.IndexOf(GetEnumName(TypeInfo(TSprache),Ord(Englisch))) > -1)
+      then mSprache := TSprache.Englisch
+      else mSprache := TSprache.Deutsch;
       // Wenn die Wirkstoffliste in den PB eingebunden wird, sollte nur eine in der Liste sein.
       // Je nach Kunde wird das Wirkstoff-PDF in das PB-PDF eingebunden, oder separat gedruckt.
-      if NurDataListWPA then begin
+      if NurDataListWPA
+      then begin
         // Start - Separater Druck
         // Soll der PB in Englisch gedruckt werden? (Auch, wenn der PB in Englisch UND Deutsch gedruckt werden soll!)
-        if (Sprachen.IndexOf(GetEnumName(TypeInfo(TSprache),Ord(Englisch))) > -1) then
-          Printer.Title := Format('PI%d - PB%d - %s',[mDataWPA.PI, mDataWPA.PB, cWirkstoffDateinameTeilEN ])
-        else
-          Printer.Title := Format('PI%d - PB%d - %s',[mDataWPA.PI, mDataWPA.PB, cWirkstoffDateinameTeilDE ]);
+        if (mSprache = TSprache.Englisch)
+        then Printer.Title := Format('PI%d - PB%d - %s',[mDataWPA.PI, mDataWPA.PB, cWirkstoffDateinameTeilEN ])
+        else Printer.Title := Format('PI%d - PB%d - %s',[mDataWPA.PI, mDataWPA.PB, cWirkstoffDateinameTeilDE ]);
+
         Printer.BeginDoc;
       end;
 
-      TWirkstoffPDF.StaticExecute(ConString, mDataWPA.ID, Printer.Canvas.Handle,InitPageEx, ZielTyp, not NurDataListWPA);
+      TWirkstoffPDF.StaticExecute(ConString,
+                                  Printer.Canvas,
+                                  InitPageEx,
+                                  ZielTyp,
+                                  not NurDataListWPA,
+                                  mDataWPA,
+                                  mSprache);
 
-      if NurDataListWPA then begin
+      if NurDataListWPA
+      then begin
         // Ende - Separater Druck
         Printer.EndDoc;
         Printer.Title := '';

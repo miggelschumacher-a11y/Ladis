@@ -7,40 +7,46 @@ uses
   System.Generics.Collections, System.Generics.Defaults, uBasisList;
 
 type
-  IProbenAnalyse = interface(IInterface)
-    function GetPbMitVersion: string;
+  IBasisProbenAnalyse = interface(IInterface)
     function GetAnalyse: string; stdcall;
     function GetAnalyseName: string; stdcall;
     function GetKundeName: string; stdcall;
     function GetKundeNr: Integer; stdcall;
     function GetPB: LongWord; stdcall;
-    function GetPbVersion: string; stdcall;
     function GetPI: LongWord; stdcall;
     procedure SetAnalyse(const Value: string); stdcall;
     procedure SetAnalyseName(Value: string); stdcall;
     procedure SetKundeName(Value: string); stdcall;
-    function Copy: IProbenAnalyse;
     procedure SetKundeNr(Value: Integer); stdcall;
     procedure SetPB(Value: LongWord); stdcall;
-    procedure SetPbVersion(Value: string); stdcall;
     procedure SetPI(Value: LongWord); stdcall;
-    function GetDataRowID: Integer; stdcall;
-    procedure SetDataRowID(Value: Integer); stdcall;
     function GetULfd: Integer; stdcall;
     procedure SetULfd(Value: Integer); stdcall;
-    function GetFehlerInfo: string; stdcall;
-    procedure SetFehlerInfo(const Value: string); stdcall;
+    function GetID: Integer; stdcall;
+    procedure SetID(Value: Integer); stdcall;
     property Analyse: string read GetAnalyse write SetAnalyse;
     property PB: LongWord read GetPB write SetPB;
     property PI: LongWord read GetPI write SetPI;
     property AnalyseName: string read GetAnalyseName write SetAnalyseName;
-    //1 Die ID eines Clientdatasets
-    property DataRowID: Integer read GetDataRowID write SetDataRowID;
     property KundeName: string read GetKundeName write SetKundeName;
     property KundeNr: Integer read GetKundeNr write SetKundeNr;
+    property ULfd: Integer read GetULfd write SetULfd;
+    property ID: Integer read GetID write SetID;
+  end;
+
+  IProbenAnalyse = interface(IBasisProbenAnalyse)
+    function GetPbMitVersion: string;
+    function GetPbVersion: string; stdcall;
+    function Copy: IProbenAnalyse;
+    procedure SetPbVersion(Value: string); stdcall;
+    function GetDataRowID: Integer; stdcall;
+    procedure SetDataRowID(Value: Integer); stdcall;
+    function GetFehlerInfo: string; stdcall;
+    procedure SetFehlerInfo(const Value: string); stdcall;
+    //1 Die ID eines Clientdatasets
+    property DataRowID: Integer read GetDataRowID write SetDataRowID;
     property PbMitVersion: string read GetPbMitVersion;
     property PbVersion: string read GetPbVersion write SetPbVersion;
-    property ULfd: Integer read GetULfd write SetULfd;
     property FehlerInfo: string read GetFehlerInfo write SetFehlerInfo;
   end;
 
@@ -53,6 +59,7 @@ type
     fDataRowID: Integer;
     fKundeName: string;
     fKundeNr: Integer;
+    fID: Integer;
     fPbVersion: string;
     fULfd: Integer;
     fFehlerInfo: string;
@@ -73,15 +80,17 @@ type
     function GetDataRowID: Integer; stdcall;
     procedure SetDataRowID(Value: Integer); stdcall;
     procedure SetPbVersion(Value: string); stdcall;
+    function GetULfd: Integer; stdcall;
+    function GetFehlerInfo: string; stdcall;
+    procedure SetFehlerInfo(const Value: string); stdcall;
+    function GetID: Integer; stdcall;
+    procedure SetID(Value: Integer); stdcall;
   public
     constructor Create(const aPB: LongWord; const aPbVersion: string; aPI: Integer; const aAnalyse, aAnalyseName: string; aKundeNr: Integer; const aKundeName: string; ADataRowID, aULfd: Integer);
     function Copy: IProbenAnalyse;
     class function StaticGetPB(const aPB: string): LongWord; static;
     class function StaticGetVersion(const aPB: string): string; static;
-    function GetULfd: Integer; stdcall;
     procedure SetULfd(Value: Integer); stdcall;
-    function GetFehlerInfo: string; stdcall;
-    procedure SetFehlerInfo(const Value: string); stdcall;
     //1 Die ID eines Clientdatasets
     property DataRowID: Integer read GetDataRowID write SetDataRowID;
     property Analyse: string read GetAnalyse write SetAnalyse;
@@ -94,6 +103,7 @@ type
     property PbVersion: string read GetPbVersion write SetPbVersion;
     property ULfd: Integer read GetULfd write SetULfd;
     property FehlerInfo: string read GetFehlerInfo write SetFehlerInfo;
+    property ID: Integer read GetID write SetID;
   end;
 
   TProbenAnalysenListe = class(TBasisList<IProbenAnalyse>)
@@ -176,6 +186,11 @@ begin
   result := fFehlerInfo;
 end;
 
+function TProbenAnalyse.GetID: Integer;
+begin
+  result := fID;
+end;
+
 function TProbenAnalyse.GetKundeName: string;
 begin
   result := fKundeName;
@@ -229,6 +244,11 @@ end;
 procedure TProbenAnalyse.SetFehlerInfo(const Value: string);
 begin
   fFehlerInfo := Value;
+end;
+
+procedure TProbenAnalyse.SetID(Value: Integer);
+begin
+  fID := Value;
 end;
 
 procedure TProbenAnalyse.SetKundeName(Value: string);

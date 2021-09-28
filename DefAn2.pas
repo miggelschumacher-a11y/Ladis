@@ -1849,10 +1849,15 @@ end;
 procedure TAnalyseDef.SpeicherAnalyseDB;
 begin
   if (fAnalyseDB.SelectQuery.State in [dsInsert,dsEdit])
-  then fAnalyseDB.IU_Analyse(fAnalyseDB.SelectQuery.FieldByName('Nummer').AsInteger,
-                             fAnalyseDB.SelectQuery.FieldByName('DruckeProbenBegleitschein').AsInteger,
-                             fAnalyseDB.SelectQuery.FieldByName('LetzterTermin').AsInteger,
-                             fAnalyseDB.SelectQuery.FieldByName('ID').AsInteger);
+  then begin
+    fAnalyseDB.IU_Analyse(Data.Nummer,
+                          fAnalyseDB.SelectQuery.FieldByName('DruckeProbenBegleitschein').AsInteger,
+                          fAnalyseDB.SelectQuery.FieldByName('LetzterTermin').AsInteger,
+                          fAnalyseDB.SelectQuery.FieldByName('ID').AsInteger);
+
+    fAnalyseDB.SelectQuery.Cancel;
+    fAnalyseDB.LadeAnalyseNummer(Data.Nummer);
+  end;
 end;
 
 procedure TAnalyseDef.SpeicherWirkstoffDB;

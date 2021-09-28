@@ -3,30 +3,40 @@
 interface
 
 uses
-  System.SysUtils, System.Classes, gtPDFClasses, gtCstPDFDoc, gtExPDFDoc,Typen,
-  gtExProPDFDoc, gtPDFDoc, Vcl.Graphics, Vcl.Printers, Types, ExtCtrls, uPoaPara, uStringlistEx;
+  System.SysUtils, System.Classes, gtPDFClasses, gtCstPDFDoc, gtExPDFDoc,Typen, uProbenAnalyse,
+  gtExProPDFDoc, gtPDFDoc, Vcl.Graphics, Vcl.Printers, Types, ExtCtrls, uPoaPara, uStringlistEx,
+  uPbVersand;
 
 type
   TPdfNewPageFn = procedure of object;
   TPDFdm = class(TDataModule)
-    gtPDFDoc: TgtPDFDocument;
+      gtPDFDoc: TgtPDFDocument;
   private
-    FNewPageFn: TPdfNewPageFn;
-    fZielTyp: TZielTyp;
-    fHFaktor: Double;
-    fWFaktor: Double;
-    fSprachen: TStringList;
-    fStartMitNeuerSeite: Boolean;
-    fAbgebrochen: Boolean;
-    fMitInfo: Boolean;
-    fPbSprache: TSprache;
+    const
+      cKundeNr = 'KundeNr';
+      cPI = 'PI';
+      cPB = 'PB';
+      cAnalyseNr = 'AnalyseNr';
+      cUlfd = 'Ulfd';
+      cDateiTyp = 'DateiTyp';
+      cSprache = 'Sprache';
+    var
+      FNewPageFn: TPdfNewPageFn;
+      fZielTyp: TZielTyp;
+      fHFaktor: Double;
+      fWFaktor: Double;
+      fSprachen: TStringList;
+      fStartMitNeuerSeite: Boolean;
+      fAbgebrochen: Boolean;
+      fMitInfo: Boolean;
+      fPbSprache: TSprache;
     function PDFtoCanvasPrim(aCanvasHandle : Cardinal; const aInfoText : string): Boolean;
     function PDFtoStreamPrim(aDest : TStream): Boolean; overload;
     function PDFtoStreamPrim(aDest : TStream; const aPDF_File : String): Boolean; overload;
     procedure NewPage;
   protected
-    fPDFdata: TMemoryStream;
-    fInfoText: string;
+      fPDFdata: TMemoryStream;
+      fInfoText: string;
     procedure Init; virtual; abstract;
   public
     constructor CreatePDF_01(aOwner: TComponent; aNewPageFn: TPdfNewPageFn; aZielTyp: TZielTyp; aStartMitNeuerSeite, aMitInfo: Boolean);
@@ -43,6 +53,10 @@ type
     diese in die jeweiligen Rueckgabe-Liste.
     }
     class procedure StaticExtractPB(const aPDF_File: String; aPbListe: TStringList; aDateiIndex, aDateiAnz: Integer; out aAbgebrochen: Boolean; aMitInfo: Boolean; aListeLeeren: Boolean = false); overload; static;
+    {{
+    Laedt das PDF aus dem Parameter "aPDF-File",
+    sucht darin alle PI-Nummern und kopiert sie in die Rueckgabe-Liste.
+    }
     class procedure StaticExtractPI(const aPDF_File: String; aPiListe: TStringList; aDateiIndex, aDateiAnz: Integer; aListeLeeren: Boolean = false); overload; static;
     class function StaticPDFtoStreamEx(aDest : TStream; const aPDF_File : String; aCanvasHandle : Cardinal): Boolean; overload; static;
     class function PDFtoCanvasEx(const aPDF_File: string; aCanvasHandle: Cardinal; const aInfoText: string; aNewPageFn: TPdfNewPageFn; aZielTyp: TZielTyp; aStartMitNeuerSeite: Boolean): Boolean; overload; static;
@@ -58,13 +72,17 @@ type
     procedure ExtractKundeNr(aDateiIndex, aDateiAnz: Integer; out aKundeNr: string);
     //1 Sucht in der Datei “gtPDFDoc.FileName” nach allen PI-Nummern und gibt sie in „aPiListe“ zurueck.
     procedure ExtractPI(aPiListe: TStringList; aDateiIndex, aDateiAnz: Integer; aListeLeeren: Boolean = false);
-    procedure ExtractPruefbericht(aPbListe: TStringList; aDateiIndex, aDateiAnz: Integer; aListeLeeren: Boolean = false);
+    procedure ExtractPruefbericht(aPB_VersandListe: TPbVersandListe; aDateiIndex, aDateiAnz: Integer; aListeLeeren: Boolean = false); overload;
+    procedure ExtractPruefbericht(aPbListe: TStringList; aDateiIndex, aDateiAnz: Integer; aListeLeeren: Boolean = false); overload;
     procedure DurchsuchenAbbrechen(Sender: TObject);
+    class function StaticMakeIdentString(aKundeNr: Integer; aPI: LongWord; const aPbNr: string; aAnalyseNr, aUlfd: Integer; aDateiTyp: TDateiTyp; aSprache: TSprache): string; overload; static;
+    class function StaticMakeIdentString(const aKundeNr, aPI, aPbNr, aAnalyseNr, aUlfd: string; aDateiTyp: TDateiTyp; aSprache: TSprache): string; overload; static;
     {{
     Sprache des PB bestimmen.
     Deutsch oder Englisch sind möglich.
     }
     function SucheSprache: TSprache;
+    procedure SetIdentData(aCanvas: TCanvas; aIdentData: IBasisProbenAnalyse; aDateiTyp: TDateiTyp; aSprache: TSprache); virtual;
     property HFaktor: Double read fHFaktor write fHFaktor;
     property WFaktor: Double read fWFaktor write fWFaktor;
     property ZielTyp: TZielTyp read fZielTyp write fZielTyp;
@@ -373,6 +391,114 @@ begin
   end;
 end;
 
+procedure TPDFdm.ExtractPruefbericht(aPB_VersandListe: TPbVersandListe; aDateiIndex, aDateiAnz: Integer; aListeLeeren: Boolean = false);
+var
+  s : string;
+  mDateiTyp,
+  mUlfd,
+  mKundeNr : integer;
+  mPi64: Int64;
+  mCurrentPage : integer;
+  j: Integer;
+  mProgressbarData : TProgressbarHelper;
+  mPbVersand : TPbVersand;
+  mSearch : TgtSearchElement;
+  mIdentTexte : TStringlist;
+begin
+  mProgressbarData := TProgressbarHelper.Create(Integer(self),DurchsuchenAbbrechen);
+  try
+    if MitInfo
+    then begin
+      mProgressbarData.Info := Format('Suche Identifikationen in "%s" --- Datei %d/%d',[TPath.GetFileName(gtPDFDoc.FileName), aDateiIndex, aDateiAnz]);
+      mProgressbarData.Max := gtPDFDoc.PageCount;
+      SendMessage(Application.MainFormHandle,cOnProgressbar,Integer(TProgressbarAction.pbaStart),Integer(mProgressbarData));
+    end;
+
+    if aListeLeeren
+    then aPB_VersandListe.Clear;
+
+    mSearch := gtPDFDoc.SearchFirst(cID_String_Start, [stCaseSensitive]);
+    // Wurde der Suchbegriff gefunden?
+    if not Assigned(mSearch)
+    then begin
+      // Der Suchbegriff wurde nicht gefunden.
+      // Abbruch
+      if MitInfo
+      then begin
+        mProgressbarData.Max := gtPDFDoc.PageCount;
+        mProgressbarData.Info := Format('Datei "%s" --- Keine Identifikationen gefunden!',[TPath.GetFileName(gtPDFDoc.FileName)]);
+        SendMessage(Application.MainFormHandle,cOnProgressbar,Integer(TProgressbarAction.pbaStart),Integer(mProgressbarData));
+      end;
+      exit;
+    end;
+
+    mIdentTexte := TStringlist.Create;
+    try
+      mIdentTexte.Delimiter := ';';
+      repeat
+        // Der Suchbegriff wurde gefunden.
+        if Abgebrochen
+        then exit;
+
+        if MitInfo
+        then SendMessage(Application.MainFormHandle,cOnProgressbar,Integer(TProgressbarAction.pbaProgress),Integer(mProgressbarData));
+
+        // Wurde eine Identifikation gefunden?
+        if not Assigned(mSearch)
+        then
+          // Es wurde keine Identifikation mehr gefunden.
+          // Abbruch
+          break;
+
+        // Es wurde eine Identifikation gefunden.
+        s := mSearch.Line;
+        StrReplace(s,cID_String_Start,'',[]);
+        StrReplace(s,cID_String_Ende,'',[]);
+        mIdentTexte.DelimitedText := s;
+
+        TryStrToInt(mIdentTexte.Values[TPDFdm.cDateiTyp],mDateiTyp);
+        if (mDateiTyp <> Integer(TDateiTyp.dtPruefberichtPDF))
+        then exit;
+
+        TryStrToInt64(mIdentTexte.Values[TPDFdm.cPI],mPi64);
+        TryStrToInt(mIdentTexte.Values[TPDFdm.cKundeNr],mKundeNr);
+        TryStrToInt(mIdentTexte.Values[TPDFdm.cUlfd],mUlfd);
+
+        aPB_VersandListe.Add(
+          TPbVersand.Create(
+              gtPDFDoc.FileName,
+              mIdentTexte.Values[cPB] ,
+              mPi64,
+              mIdentTexte.Values[cAnalyseNr],
+              '', // Strip(mAnalyse.LadisAnalyse.Oberbegriff),
+              0, // DatasetRowID
+              mKundeNr, //
+              '', //
+              false, // EigeneMail
+              TPbVersandStatus.pbvsNeu,
+              true, // aOk,
+              mUlfd, // mPruefSatz.LadisPruefsatz.ULfd,
+              '', // mBemerkungPI.Text,
+              '', //
+              0, // DbID
+              FormatDateTime(cStrTimeStamp,TFile.GetLastWriteTime(gtPDFDoc.FileName))));
+
+        mSearch := gtPDFDoc.SearchNext(mSearch);
+      until not Assigned(mSearch);
+     finally
+       mIdentTexte.Free;
+     end;
+
+     if MitInfo
+     then begin
+       mProgressbarData.UntenText := Format('Datei "%s" --- Suche nach PB abgeschlossen!',[TPath.GetFileName(gtPDFDoc.FileName)]);
+       SendMessage(Application.MainFormHandle,cOnProgressbar,Integer(TProgressbarAction.pbaEnd),Integer(mProgressbarData));
+     end;
+  finally
+    mProgressbarData.Free;
+  end;
+end;
+
 procedure TPDFdm.ExtractPruefbericht(aPbListe: TStringList; aDateiIndex, aDateiAnz: Integer; aListeLeeren: Boolean = false);
 //const
   // Die Zeilen mit der PB-Nr. sehen in Deutsch so aus "PRÜFBERICHT Nr. XXXXXXXXXX".
@@ -513,7 +639,6 @@ begin
     for i := 0 to gtPDFDoc.PageCount-1 do
     begin
       mPageSize := gtPDFDoc.GetPageSize(i+1,muPixels);
-     // LadisMessage(Format('PageSize.Width: %3.5f' +#13#10+ 'Hoehe: %3.5f' +#13#10+ 'Breite: %3.5f',[mPageSize.Width * WFaktor, HFaktor,WFaktor]));
       gtPDFDoc.RenderToDC(aCanvasHandle, //Printer.Canvas.Handle,
                           System.Round(mPageSize.Width * WFaktor),
                           System.Round(mPageSize.Height * HFaktor),
@@ -569,11 +694,31 @@ begin
   PDFtoStreamPrim(aDest);
 end;
 
+procedure TPDFdm.SetIdentData(aCanvas: TCanvas; aIdentData: IBasisProbenAnalyse; aDateiTyp: TDateiTyp; aSprache: TSprache);
+var
+  mOrgFontSize : integer;
+  mOrgFontColor : TColor;
+begin
+  mOrgFontSize := aCanvas.Font.Size;
+  mOrgFontColor := aCanvas.Font.Color;
+  aCanvas.Font.Color := clWhite;
+  aCanvas.Font.Size := 1;
+
+  aCanvas.TextOut(0,0,
+                  TPDFdm.StaticMakeIdentString(
+                               IntToStr(aIdentData.KundeNr),
+                               IntToStr(aIdentData.PI),
+                               IntToStr(aIdentData.PB),
+                               aIdentData.Analyse,
+                               IntToStr(aIdentData.Ulfd),
+                               aDateiTyp,
+                               aSprache));
+
+  aCanvas.Font.Color := mOrgFontColor;
+  aCanvas.Font.Size := mOrgFontSize;
+end;
+
 {{
-<param name="aPDF_File"> (String) </param>
-<param name="aPbListe"> (TStringList) </param>
-<param name="aPiListe"> (TStringList) </param>
-<param name="aListeLeeren"> (Boolean) </param>
 Laedt das PDF aus dem Parameter "aPDF-File",
 sucht darin alle PI- und PB-Nummer und kopiert
 diese in die jeweiligen Rueckgabe-Liste.
@@ -600,6 +745,10 @@ begin
   end;
 end;
 
+{{
+Laedt das PDF aus dem Parameter "aPDF-File",
+sucht darin alle PI-Nummern und kopiert sie in die Rueckgabe-Liste.
+}
 class procedure TPDFdm.StaticExtractPI(const aPDF_File: String; aPiListe: TStringList; aDateiIndex, aDateiAnz: Integer; aListeLeeren: Boolean = false);
 var
   mPDFdm : TPDFdm;
@@ -613,6 +762,30 @@ begin
   finally
     mPDFdm.Free;
   end;
+end;
+
+class function TPDFdm.StaticMakeIdentString(aKundeNr: Integer; aPI: LongWord; const aPbNr: string; aAnalyseNr, aUlfd: Integer; aDateiTyp: TDateiTyp; aSprache: TSprache): string;
+begin
+  result :=  StaticMakeIdentString(
+               IntToStr(aKundeNr),
+               IntToStr(aPI),
+               Trim(aPbNr),
+               IntToStr(aAnalyseNr),
+               IntToStr(aUlfd),
+               aDateiTyp,
+               aSprache);
+end;
+
+class function TPDFdm.StaticMakeIdentString(const aKundeNr, aPI, aPbNr, aAnalyseNr, aUlfd: string; aDateiTyp: TDateiTyp; aSprache: TSprache): string;
+begin
+  result := TPDFdm.cKundeNr + '=' + Trim(aKundeNr);
+  result := result + ';' + TPDFdm.cPI + '=' + Trim(aPI);
+  result := result + ';' + TPDFdm.cPB + '=' + Trim(aPbNr);
+  result := result + ';' + TPDFdm.cAnalyseNr + '=' + Trim(aAnalyseNr);
+  result := result + ';' + TPDFdm.cUlfd + '=' + Trim(aUlfd);
+  result := result + ';' + TPDFdm.cDateiTyp + '=' + IntToStr(Integer(aDateiTyp));
+  result := result + ';' + TPDFdm.cSprache + '=' + IntToStr(Integer(aSprache));
+  result := cID_String_Start + result + cID_String_Ende;
 end;
 
 class function TPDFdm.StaticPDFtoStreamEx(aDest : TStream; const aPDF_File : String; aCanvasHandle : Cardinal): Boolean;
@@ -746,3 +919,17 @@ end;
 
 
 end.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
