@@ -909,7 +909,7 @@ begin
 
     fPbVersandFehler.Clear;
     ErstellePbNummernListe(mPbNummernListe,VersandListe);
-    VersandListe.SortPB;
+    VersandListe.SortPB_MitVersion;
     DoInfo(procedure
            begin
              fProgressbarData.Info := 'Prüfe Daten';
@@ -1062,7 +1062,7 @@ begin
   mVersandListeDB := fBackupVersandList;
   if (mVersandListeDB.Count > 0)
   then begin
-    fVersandData.PbVersandListe.SortPB;
+    fVersandData.PbVersandListe.SortPB_MitVersion;
     mVersandListeDB.SortDatei;
     mDatenFindListeDB := TPbVersandListe.Create;
     mDatenFindListeDatei := TPbVersandListe.Create;
@@ -3652,11 +3652,14 @@ procedure TPbVersandManager.VersandSpeichern;
 var
   mDummy: TDru;
   mArchivList: TStringList;
+  mPbUndKunde: TStringList;
   mPbDateiListe: TStringList;
   mPbListe: TStringListEx;
   mPbSuchListe: TPbVersandListe;
-  mPB, mArchivOrdner, mNurDateiName, mOutOrdner: string;
-  I, mIndex: Integer;
+  mPB, mArchivOrdner, mKundeNrStr,
+  mNurDateiName, mOutOrdner,
+  mPruefKey : string;
+  mKundeNr,I, mIndex: Integer;
   j: Integer;
   k: Integer;
   mProbe: TProbe;
@@ -3667,6 +3670,7 @@ var
   mFehlerListe: TStringlist;
   mPruefsatzGefunden: Boolean;
 begin
+  mPbUndKunde:= TStringList.Create;
   mFehlerListe:= TStringlist.Create;
   mFehlerText := TStringlist.Create;
   try
@@ -3694,7 +3698,7 @@ begin
       mPbListe.Sorted := true;
       mPbListe.Duplicates := TDuplicates.dupIgnore;
       // Versand-Datenliste nach PB sortieren
-      fVersandData.PbVersandListe.Sort(TProbenAnalysenListe.TSortPB.Create);
+      fVersandData.PbVersandListe.SortPB_MitVersion;//(TProbenAnalysenListe.TSortPB.Create);
 
       VersandDatasetDB.First;
       // Die PB-Nummern koennen in "AbschlussDataset" mehrfach vorkommen.
@@ -3704,6 +3708,7 @@ begin
       do begin
         try
           mPB := VersandDatasetDB.FieldByName('PB').AsString;
+          mKundeNrStr := VersandDatasetDB.FieldByName('KundeNr').AsString;
 
           // Soll geprüft werden?
           if(fPB_NichtmehrPruefenListe.IndexOf(mPB) < 0)
@@ -3727,7 +3732,7 @@ begin
           if not mProbe.LoadProbePerPB(IntToStr(TProbenAnalyse.StaticGetPB(mPB)),false)
           then continue;
 
-          mIndex := mPbListe.IndexOf(mPB);
+          mIndex := mPbListe.IndexOf(mPB+';'+mKundeNrStr);
 
           // Liste fuer die Dateinamen erzeugen.
           // Jeden Dateinamen nur einmal aufnehmen.
@@ -3736,7 +3741,7 @@ begin
             mPbDateiListe := TStringList.Create;
             mPbDateiListe.Sorted := true;
             mPbDateiListe.Duplicates := TDuplicates.dupIgnore;
-            mIndex := mPbListe.AddObject(mPB, mPbDateiListe);
+            mIndex := mPbListe.AddObject(mPB+';'+mKundeNrStr, mPbDateiListe);
           end;
 
           mPbDateiListe := TStringList(mPbListe.Objects[mIndex]);
@@ -3766,20 +3771,24 @@ begin
                 SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaStart), Integer(fProgressbarData));
               end);
 
+      mPbUndKunde.Delimiter := ';';
       for I := 0 to mPbListe.Count - 1 do
       begin
         try
+          mPbUndKunde.DelimitedText := mPbListe[I];// ;
           // PB-Nummner ohne Versions-Kennung
-          mPB := IntToStr(TProbenAnalyse.StaticGetPB(mPbListe[I]));
+          mPB := IntToStr(TProbenAnalyse.StaticGetPB(mPbUndKunde[0]));
+
           if not mProbe.LoadProbePerPB(IntToStr(TProbenAnalyse.StaticGetPB(mPB)),false)
           then continue;
 
           TProbenAnalyse.StaticGetPB(mPbListe[I]);
           try
-            mPruefsatzGefunden := TPruefSatz.StaticLoadPruefsatz( GetPruefKey(TProbe.StaticExtractPiDat(mProbe.GetPI),
-                                                                  TProbe.StaticExtractPiLfd(mProbe.GetPI),
-                                                                  mProbe.FindPruefAuftragPerPbNr(mPB)),
-                                                                  mPruefSatz);
+            mPruefKey := GetPruefKey(TProbe.StaticExtractPiDat(mProbe.GetPI),
+                                                               TProbe.StaticExtractPiLfd(mProbe.GetPI),
+                                                               mProbe.FindPruefAuftragPerPbNr(mPB));
+
+            mPruefsatzGefunden := TPruefSatz.StaticLoadPruefsatz(mPruefKey, mPruefSatz);
           except
             on E : EUngueltigesDatum do
               mPruefsatzGefunden := false;
@@ -3792,10 +3801,7 @@ begin
           if mPruefsatzGefunden
           then begin
             Calls.PbAbschliessen(cxPB + mPB, mDummy);
-            mPruefsatzGefunden := TPruefSatz.StaticLoadPruefsatz( GetPruefKey(TProbe.StaticExtractPiDat(mProbe.GetPI),
-                                                                  TProbe.StaticExtractPiLfd(mProbe.GetPI),
-                                                                  mProbe.FindPruefAuftragPerPbNr(mPB)),
-                                                                  mPruefSatz);
+            mPruefsatzGefunden := TPruefSatz.StaticLoadPruefsatz(mPruefKey, mPruefSatz);
           end
           else begin
             mFehlerText.Clear;
@@ -3804,12 +3810,24 @@ begin
             raise EPbVersandManager.Create(mFehlerText.Text);
           end; //if
 
+          if not TryStrToInt(mPbUndKunde[1],mKundeNr)
+          then begin
+            LadisMessage([Format('PI%s - Ulfd %d',[mPruefKey,mPruefSatz.ULfd])
+                          ,'Der Prüfsatz ist in Ladis abgeschlossen.'
+                          ,'Allerdings kann er nicht aus den Versand-Daten entfernt'
+                          ,'werden, weil keine Kunden-Nummer gefunden werden konnte!']);
+            exit;
+          end;//if
+
           if (mPruefSatz.Status = 2)
           then begin
             // In DB abschliessen
             TPbVersandDB.StaticUpdateVersand(fConString,
-                                             mPbListe[I],// PB-Nummer mit evtl. Versions-Kennung
-                                             TPbVersandStatus.pbvsAbgeschlossen);
+                                             mPbUndKunde[0],// PB-Nummer mit evtl. Versions-Kennung
+                                             TPbVersandStatus.pbvsAbgeschlossen,
+                                             mKundeNr);
+
+
 
             mPbDateiListe := TStringList(mPbListe.Objects[I]);
             for j := 0 to mPbDateiListe.Count - 1 do
@@ -3874,7 +3892,10 @@ begin
     then begin
       PostMessage(MsgWin, cOnShowPbVersandFehler, 0, 0);
     end;//if
+
     mFehlerListe.Free;
+    mFehlerText.Free;
+    mPbUndKunde.Free;
   end;
 end;
 

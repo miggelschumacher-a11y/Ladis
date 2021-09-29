@@ -57,9 +57,9 @@ type
     aus dem Parameter „aKunde“ entspricht
     }
     class function StaticEqualKundeNr(const aConnectionString, aNurDatei: string; aPbVersandStatus: array of TPbVersandStatus; aMitarbeiterNr, aKundeNr: Integer): Boolean; static;
-    class procedure StaticUpdateVersand(const aConnectionString, aPB: string; aStatus: TPbVersandStatus); static;
+    class procedure StaticUpdateVersand(const aConnectionString, aPB: string; aStatus: TPbVersandStatus; aKundeNr: Integer); static;
     procedure UpdateVersandStatus(aID: Integer; aStatus: TPbVersandStatus); overload;
-    procedure UpdateVersand(const aPB: string; aStatus: TPbVersandStatus); overload;
+    procedure UpdateVersand(const aPB: string; aStatus: TPbVersandStatus; aKundeNr: Integer); overload;
     procedure DeleteDateiDbEntry(const aNurDatei: string; aStatus: TPbVersandStatus; aMitarbeiterNr: Integer);
     {{
     Löscht alle Versand-Einträge mit "aPI", "aUlfd" und "aAnalyseNr"
@@ -630,22 +630,23 @@ begin
   end;
 end;
 
-class procedure TPbVersandDB.StaticUpdateVersand(const aConnectionString, aPB: string; aStatus: TPbVersandStatus);
+class procedure TPbVersandDB.StaticUpdateVersand(const aConnectionString, aPB: string; aStatus: TPbVersandStatus; aKundeNr: Integer);
 var
   mPbVersandDB: TPbVersandDB;
 begin
   mPbVersandDB := TPbVersandDB.Create(aConnectionString);
   try
-    mPbVersandDB.UpdateVersand(aPB,aStatus);
+    mPbVersandDB.UpdateVersand(aPB,aStatus, aKundeNr);
   finally
     mPbVersandDB.Free;
   end;
 end;
 
-procedure TPbVersandDB.UpdateVersand(const aPB: string; aStatus: TPbVersandStatus);
+procedure TPbVersandDB.UpdateVersand(const aPB: string; aStatus: TPbVersandStatus; aKundeNr: Integer);
 begin
   fUpdateStatusProc.Parameters.ParamByName('@ID').Value := 0;
   fUpdateStatusProc.Parameters.ParamByName('@PB').Value := Trim(aPB);
+  fUpdateStatusProc.Parameters.ParamByName('@KundeNr').Value := aKundeNr;
   fUpdateStatusProc.Parameters.ParamByName('@Status').Value := Integer(aStatus);
   fUpdateStatusProc.ExecProc;
 end;

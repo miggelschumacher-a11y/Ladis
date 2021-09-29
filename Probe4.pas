@@ -190,6 +190,8 @@ type
     procedure Wirkstoffeenternen1Click(Sender: TObject);
     procedure WirkstoffeAutomatischzuordnen1Click(Sender: TObject);
     procedure Wirkstoffeansehen1Click(Sender: TObject);
+    procedure PruefGridMouseMove(Sender: TObject; Shift: TShiftState; X,
+      Y: Integer);
   private
     type
       TAendereStatus = procedure (aMail : TStrings) of object;
@@ -1217,6 +1219,8 @@ begin
 end;
 
 procedure TPruefEinzel.JobEintragen(Sender: TObject);
+var
+  I: Integer;
 begin
   {$I *.txt}
 
@@ -1288,8 +1292,8 @@ begin
 
   TryStrToInt64(prpPI_Nr, fPI64);
   fMesswertExDB.FuelleMesswertListe(fPI64, Ulfd, fMesswertExListe);
-  PruefdatenAktualisieren(nil);
   FuelleMaxWert;
+  PruefdatenAktualisieren(nil);
   BemerkungClick(nil, false); //KAF 08.07.2015
 end;
 
@@ -1973,6 +1977,21 @@ begin
   // k
 end;
 
+procedure TPruefEinzel.PruefGridMouseMove(Sender: TObject; Shift: TShiftState;
+  X, Y: Integer);
+var
+  mCol, mRow : integer;
+begin
+  PruefGrid.MouseToCell(x,y,mCol, mRow);
+
+  if (mCol = cPruefGrid_MaxWert)
+  and not CheckZugriff(277)
+  then PruefGrid.Hint := 'Zur Eingabe wird Berechtigung #277 wird benötigt'
+  else PruefGrid.Hint := '';
+
+  Application.ActivateHint(Mouse.CursorPos);
+end;
+
 procedure TPruefEinzel.PruefGridSelectCell(Sender: TObject; ACol, ARow: Integer; var CanSelect: Boolean);
 begin
   if aCol in [cPruefGrid_VarWert,
@@ -2019,6 +2038,9 @@ begin
         then // nicht erlauben
         else CanSelect:=true;
     end;
+
+    if (aCol = cPruefGrid_MaxWert)
+    then CanSelect := CheckZugriff(277);
 
     if cbAltMeth.Checked
     then CanSelect := (ACol = cPruefGrid_Meth);
@@ -3197,6 +3219,7 @@ end;
 //MD 18.10.2011 Ende
 {s.d.g.}
 end.
+
 
 
 

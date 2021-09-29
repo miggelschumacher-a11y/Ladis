@@ -103,8 +103,8 @@ uses Typen, uAnalyse, System.IOUtils, uEMail, System.DateUtils, JclStrings, uExc
 }
 constructor TPbVersand.Create(const aDatei, aPB: string; aPI: Integer; const aAnalyse, aAnalyseName: string; aDataRowID, aKundeNr: Integer; const aKundeName: string; aEigeneMail: Boolean; aStatus: TPbVersandStatus; AOk: Boolean; aULfd: integer; const aBemerkung, aBemerkungPbWesen: string; aDbID: Integer; const aFileTimeStamp: string);
 begin
-  inherited Create(TProbenAnalyse.StaticGetPB(aPB),
-                   TProbenAnalyse.StaticGetVersion(aPB),
+  inherited Create(TPbVersand.StaticGetPB(aPB),
+                   TPbVersand.StaticGetVersion(aPB),
                    aPI, aAnalyse, aAnalyseName, aKundeNr, aKundeName,
                    aDataRowID, aULfd);
   fDatei := aDatei;

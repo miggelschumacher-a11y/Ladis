@@ -590,6 +590,8 @@ begin
   PrgZugriff.Items.Add('275=Wirkstoffe Anlegen/Ändern');
   // MS 10.02.2021
   PrgZugriff.Items.Add('276=Wirkstoffe im Ergebnis-Formular Anlegen/Ändern');
+  // MS 28.09.2021
+  PrgZugriff.Items.Add('277=Ergebnis-Max-Werte im Eintragen/Ändern');
 
   MaxIn:=0;
   SetFeld(KurzName,-1,0);

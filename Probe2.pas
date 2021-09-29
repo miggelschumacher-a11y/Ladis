@@ -482,7 +482,7 @@ uses
      uCheckDateiParameter, uPruefsatzListeEx, uProbe, uPruefSatz, uPruefsatzPara, uStringlistEx,
      uAnalyse, uKunde, dPerformanceInfo, uDocuwareTyp, uPrognose, System.Generics.Collections,
      uMesswertInfoDB, uZusatzInfo, uWirkstoffProbenAnalyse, uKundeEx, uWirkstoffDocManager,
-  uProbenTermin, uMesswertExDB;
+  uProbenTermin, uProbenAnalyse;
 
 
 {$R *.DFM}
@@ -841,19 +841,34 @@ var i,j,k,mx,control : integer;
     mMsg : TMessage;
     mTmpProbe : ProbenType;
 //    Kundenauftrag : Char30;
+    mOk : Boolean;
 begin
   //j:=ErgebnisGrid.Selection.Top;
   j:=ErgebnisGrid.Row;
   if (j<1) or (j>MaxPruefAuftrag) then exit;
   if calls.CheckZugriffT(65)=false then exit;
 
+  mOk := false;
   if Data.PruefAuftrag[j].Art>0
     then
       begin
         j:=0;
-        repeat
-          j:=j+1;
-        until (j=MaxPruefAuftrag) or (Data.PruefAuftrag[j].Art=0);
+        for j := 1 to MaxPruefAuftrag
+        do begin
+          if (Data.PruefAuftrag[j].Art=0)
+          then begin
+            mOk := true;
+            break;
+          end;//if
+        end;
+
+        if not mOk
+        then begin
+          LadisMessage([Format('Es können maximal %d Analysen',[MaxPruefAuftrag]),
+                       'in die Probe aufgenommen werden!']);
+          exit;
+        end;//if
+
 //MD 24.11.2011 Beginn
         if j>1
           then
@@ -1041,15 +1056,13 @@ end;
 
 procedure TProbeEin.AnalyseWeg1Click(Sender: TObject);
 var
- i,sn,control, j, mVon, mBis, f : integer;
+ i,sn,control, j, mVon, mBis : integer;
  mPruefKey : string;
  mMsg : TMessage;
  mPruefSatzArray : Array of PruefType;
  mEvalData : TEvalData;
  mKuSatz : KundenType;
  mProbe : TProbe;
- mPI64: Int64;
-  mTempPruefEinzel: TPruefEinzel;
 begin
   if Data.Abgeschlossen=1 then exit;
   mVon := ErgebnisGrid.Selection.Top;
@@ -1089,25 +1102,8 @@ begin
         then
           begin
             mPruefKey := GetPruefKey(Data.PiDat,Data.PiLfd,i);
-
-            for f := 0 to Screen.FormCount-1
-            do begin
-              if not(Screen.Forms[f] is TPruefEinzel)
-              then continue;
-
-              mTempPruefEinzel := TPruefEinzel(Screen.Forms[f]);
-              if(GetPruefKey(mTempPruefEinzel.PSatz.PiDat,
-                             mTempPruefEinzel.PSatz.PiLfd,
-                             mTempPruefEinzel.PSatz.Ulfd ) = mPruefKey)
-              then mTempPruefEinzel.Close;
-            end;//for
-
             PruefVZ.DeleteStr(mPruefKey,sn);  // Schlьssel wegnehmen
             DeleteDatenSatz(fPruef,sn);
-
-            if TryStrToInt64(prpPI_Nr,mPI64)
-            then TMesswertExDB.StaticLoescheMesswertEx(Main.CurrentConString, mPI64, i);
-
             if Assigned(FUniLabSql) then
             begin
               FUniLabSql.deleteAnalyse(FUniLabSql.sucheAuftrag(GetPiKey(Data.PiDat,Data.PiLfd),i));
@@ -3534,7 +3530,10 @@ begin
                                              mName,
                                              aAnalyseNr,
                                              mPB,
-                                             mPI));
+                                             mPI,
+                                             TProbenAnalyse.StaticGetVersion(GetPIKey(aPruefsatz.PbDat,aPruefsatz.PbLfd)),
+                                             aPruefsatz.ULfd,
+                                             aKundeNr));
   end;
 end;
 
@@ -5923,7 +5922,7 @@ begin
           if not Assigned(mPruefAuftrag)
           then begin
             LadisMessage([Format('Es können maximal %d Analysen',[MaxPruefAuftrag]),
-                          'in der Probe aufgenommen werden!']);
+                          'in die Probe aufgenommen werden!']);
             break;
           end;
 
@@ -5935,7 +5934,7 @@ begin
 
           // Vorläufiger Wert
           // Wird weiter unten nochmal geprüft und evtl. geändert.
-          // Siehe "TProbe.StaticEvalLetztenTermin"
+          // Siehe "TProbenTermin.StaticEvalLetztenTermin"
           mPruefAuftrag^.TerminDat:= TKalenderData.KalkTermin(hAnSatz.Nummer,
                                                               FHeute,
                                                               Data.TerminDat,
@@ -9613,7 +9612,7 @@ var
 begin
   result := nil;
   i := SucheFreiePruefauftragZeile(aProbe);
-  if((i > 0)and(i < MaxPruefAuftrag))
+  if((i > 0)and(i <= MaxPruefAuftrag))
   then begin
     result :=  Addr(aProbe.PruefAuftrag[i]);
     FillChar(result^, SizeOf(aProbe.PruefAuftrag[i]),0);

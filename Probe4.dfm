@@ -332,6 +332,7 @@ object PruefEinzel: TPruefEinzel
     PopupMenu = PopupOpen
     TabOrder = 4
     OnKeyDown = MerkeKeyDown
+    OnMouseMove = PruefGridMouseMove
     OnSelectCell = PruefGridSelectCell
     RowHeights = (
       18
