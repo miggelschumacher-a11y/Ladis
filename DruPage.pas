@@ -1148,13 +1148,13 @@ begin
         Printer.BeginDoc;
       end;
 
-      TWirkstoffPDF.StaticExecute(ConString,
-                                  Printer.Canvas,
-                                  InitPageEx,
-                                  ZielTyp,
-                                  not NurDataListWPA,
-                                  mDataWPA,
-                                  mSprache);
+      TWirkstoffPDF.StaticDoIdentData(ConString,
+                                      Printer.Canvas,
+                                      InitPageEx,
+                                      ZielTyp,
+                                      not NurDataListWPA,
+                                      mDataWPA,
+                                      mSprache);
 
       if NurDataListWPA
       then begin

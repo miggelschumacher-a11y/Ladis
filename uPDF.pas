@@ -34,6 +34,7 @@ type
     function PDFtoStreamPrim(aDest : TStream): Boolean; overload;
     function PDFtoStreamPrim(aDest : TStream; const aPDF_File : String): Boolean; overload;
     procedure NewPage;
+    procedure DoBeforeIdentData(aCanvasHandle: Cardinal; aNewPageFn: TPdfNewPageFn; aZielTyp: TZielTyp);
   protected
       fPDFdata: TMemoryStream;
       fInfoText: string;
@@ -83,6 +84,7 @@ type
     }
     function SucheSprache: TSprache;
     procedure SetIdentData(aCanvas: TCanvas; aIdentData: IBasisProbenAnalyse; aDateiTyp: TDateiTyp; aSprache: TSprache); virtual;
+    procedure DoIdentData(aCanvas: TCanvas; aZielTyp: TZielTyp; aIdentData: IBasisProbenAnalyse; aSprache: TSprache; aNewPageFn: TPdfNewPageFn; aDateiTyp: TDateiTyp);
     property HFaktor: Double read fHFaktor write fHFaktor;
     property WFaktor: Double read fWFaktor write fWFaktor;
     property ZielTyp: TZielTyp read fZielTyp write fZielTyp;
@@ -200,6 +202,28 @@ begin
       Exit;
     end;
   end;
+end;
+
+procedure TPDFdm.DoBeforeIdentData(aCanvasHandle: Cardinal; aNewPageFn: TPdfNewPageFn; aZielTyp: TZielTyp);
+var
+  // Ist hier nur Dummy, muss aber an "AppendPDF" uebergeben werden,
+  // weil dort geprueft wird, ob mind. eine Sprache gesetzt ist.
+  // Wenn das nicht der Fall ist, wirft "AppendPDF" eine Exception!
+  mSprachen : TStringlist;
+begin
+  mSprachen := TStringlist.Create;
+  try
+    mSprachen.Add(GetEnumName(TypeInfo(TSprache), Ord(TSprache.Englisch)));
+    AppendPDF(mSprachen,aCanvasHandle,aNewPageFn,aZielTyp);
+  finally
+    mSprachen.Free;
+  end;
+end;
+
+procedure TPDFdm.DoIdentData(aCanvas: TCanvas; aZielTyp: TZielTyp; aIdentData: IBasisProbenAnalyse; aSprache: TSprache; aNewPageFn: TPdfNewPageFn; aDateiTyp: TDateiTyp);
+begin
+  DoBeforeIdentData(aCanvas.Handle, aNewPageFn, aZielTyp);
+  SetIdentData(aCanvas, aIdentData, aDateiTyp, aSprache);
 end;
 
 procedure TPDFdm.DurchsuchenAbbrechen(Sender: TObject);
@@ -457,8 +481,8 @@ begin
         mIdentTexte.DelimitedText := s;
 
         TryStrToInt(mIdentTexte.Values[TPDFdm.cDateiTyp],mDateiTyp);
-        if (mDateiTyp <> Integer(TDateiTyp.dtPruefberichtPDF))
-        then exit;
+//        if (mDateiTyp <> Integer(TDateiTyp.dtPruefberichtPDF))
+//        then exit;
 
         TryStrToInt64(mIdentTexte.Values[TPDFdm.cPI],mPi64);
         TryStrToInt(mIdentTexte.Values[TPDFdm.cKundeNr],mKundeNr);
@@ -698,6 +722,9 @@ procedure TPDFdm.SetIdentData(aCanvas: TCanvas; aIdentData: IBasisProbenAnalyse;
 var
   mOrgFontSize : integer;
   mOrgFontColor : TColor;
+  // Ist hier nur Dummy, muss aber an "AppendPDF" uebergeben werden,
+  // weil dort geprueft wird, ob mind. eine Sprache gesetzt ist.
+  // Wenn das nicht der Fall ist, wirft "AppendPDF" eine Exception!
 begin
   mOrgFontSize := aCanvas.Font.Size;
   mOrgFontColor := aCanvas.Font.Color;
@@ -719,6 +746,10 @@ begin
 end;
 
 {{
+<param name="aPDF_File"> (String) </param>
+<param name="aPbListe"> (TStringList) </param>
+<param name="aPiListe"> (TStringList) </param>
+<param name="aListeLeeren"> (Boolean) </param>
 Laedt das PDF aus dem Parameter "aPDF-File",
 sucht darin alle PI- und PB-Nummer und kopiert
 diese in die jeweiligen Rueckgabe-Liste.
@@ -778,14 +809,15 @@ end;
 
 class function TPDFdm.StaticMakeIdentString(const aKundeNr, aPI, aPbNr, aAnalyseNr, aUlfd: string; aDateiTyp: TDateiTyp; aSprache: TSprache): string;
 begin
-  result := TPDFdm.cKundeNr + '=' + Trim(aKundeNr);
-  result := result + ';' + TPDFdm.cPI + '=' + Trim(aPI);
-  result := result + ';' + TPDFdm.cPB + '=' + Trim(aPbNr);
-  result := result + ';' + TPDFdm.cAnalyseNr + '=' + Trim(aAnalyseNr);
-  result := result + ';' + TPDFdm.cUlfd + '=' + Trim(aUlfd);
-  result := result + ';' + TPDFdm.cDateiTyp + '=' + IntToStr(Integer(aDateiTyp));
-  result := result + ';' + TPDFdm.cSprache + '=' + IntToStr(Integer(aSprache));
-  result := cID_String_Start + result + cID_String_Ende;
+  result := cID_String_Start
+                  + TPDFdm.cKundeNr   + '=' + Trim(aKundeNr)
+            + ';' + TPDFdm.cPI        + '=' + Trim(aPI)
+            + ';' + TPDFdm.cPB        + '=' + Trim(aPbNr)
+            + ';' + TPDFdm.cAnalyseNr + '=' + Trim(aAnalyseNr)
+            + ';' + TPDFdm.cUlfd      + '=' + Trim(aUlfd)
+            + ';' + TPDFdm.cDateiTyp  + '=' + IntToStr(Integer(aDateiTyp))
+            + ';' + TPDFdm.cSprache   + '=' + IntToStr(Integer(aSprache))
+            + cID_String_Ende;
 end;
 
 class function TPDFdm.StaticPDFtoStreamEx(aDest : TStream; const aPDF_File : String; aCanvasHandle : Cardinal): Boolean;
@@ -919,6 +951,11 @@ end;
 
 
 end.
+
+
+
+
+
 
 
 

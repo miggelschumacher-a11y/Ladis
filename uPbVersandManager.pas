@@ -1199,14 +1199,14 @@ var
   mAbgebrochen: Boolean;
   mVersandListe : TPbVersandListe;
   mSuchListe : TPbVersandListe;
-  mPrtPbVersaand : TPbVersand;
-  mKundeNr: Integer;
+  mPrtPbVersand : TPbVersand;
+  mDummyKundeNr: Integer;
 begin
   mSuchListe := TPbVersandListe.Create;
   mVersandListe := TPbVersandListe.Create;
   try
     // Die Pruefberichts-Nummern in "mVersandListe" kopieren.
-    aExtractFn(aDatei, mVersandListe, aDateiIndex + 1, aDateiAnz, mKundeNr, mAbgebrochen);
+    aExtractFn(aDatei, mVersandListe, aDateiIndex + 1, aDateiAnz, mDummyKundeNr, mAbgebrochen);
 
     if Assigned(aZusatzDatenCheckFn)
     and not aZusatzDatenCheckFn(aDatei, mVersandListe)
@@ -1216,30 +1216,37 @@ begin
     then raise EPbVersandManager.Create('Abgebrochen!');
 
     mVersandListe.SortPB_OhneVersion;
-    // Wenn keine PB-Nummer gefunden wurde, stimmt wahrscheinlich etwas nicht.
+
+    // Wenn keine Identifikations-Daten gefunden wurden, stimmt wahrscheinlich etwas nicht.
     if (mVersandListe.Count = 0)
-    or (mVersandListe.First.PB <= 0)
+    then raise EPbVersandManager.CreateFmt('Konnte in Datei "%s" keine Identifikations-Daten finden!', [aDatei]);
+
+    // Wenn keine PB-Nummer gefunden wurde, stimmt wahrscheinlich etwas nicht.
+    if (mVersandListe.First.PB <= 0)
     then raise EPbVersandManager.CreateFmt('Konnte in Datei "%s" keine PB-Nummern finden!', [aDatei]);
 
     mVersandListe.SortPI;
     if (mVersandListe.First.PI <= 0)
     then raise EPbVersandManager.CreateFmt('Konnte in Datei "%s" keine PI-Nummern finden!', [aDatei]);
 
-    for j := 0 to mVersandListe.Count - 1 do
-    begin
-      mPrtPbVersaand := mVersandListe[j] as TPbVersand;
+    for j := 0 to mVersandListe.Count - 1
+    do begin
+      mPrtPbVersand := mVersandListe[j] as TPbVersand;
 
       // Ist die PI vorhanden?
-      if (mPrtPbVersaand.PI <= 0)
+      if (mPrtPbVersand.PI <= 0)
       // Im aktuellen Eintrag ist keine PI vorhanden.
-      then raise EPbVersandManager.CreateFmt('Datei "%s" --- Eintrag mit Index "%d" hat keine PI-Nummer!',[aDatei, j]);
+      then raise EPbVersandManager.CreateFmt('Datei "%s" --- Identifikations-Eintrag mit Index "%d" hat keine PI-Nummer!',[aDatei, j]);
 
-      if (mPrtPbVersaand.PB <= 0)
+      if (mPrtPbVersand.PB <= 0)
       // Im aktuellen Eintrag ist keine PB-Nr. vorhanden.
-      then raise EPbVersandManager.CreateFmt('Datei "%s" --- Eintrag mit Index "%d" hat keine PB-Nummer!',[aDatei, j]);
+      then raise EPbVersandManager.CreateFmt('Datei "%s" --- Identifikations-Eintrag mit Index "%d" hat keine PB-Nummer!',[aDatei, j]);
 
-      if (mKundeNr = 0)
-      then raise EPbVersandManager.CreateFmt('Datei "%s" --- Keine Kunden-Nummer!',[aDatei]);
+      if (mPrtPbVersand.KundeNr <= 0)
+      then raise EPbVersandManager.CreateFmt('Datei "%s" --- Identifikations-Eintrag mit Index "%d" Keine Kunden-Nummer!',[aDatei, j]);
+
+      if (mPrtPbVersand.ULfd <= 0)
+      then raise EPbVersandManager.CreateFmt('Datei "%s" --- Identifikations-Eintrag mit Index "%d" Keine ULfd-Nummer!',[aDatei, j]);
 
       mNurDatei := TPath.GetFileName(aDatei);
       mNurOrdner := ExtractFilePath(aDatei);
@@ -1250,20 +1257,21 @@ begin
       if not SameText(mNurOrdner, OutOrdner)
       then CopyFile(PChar(aDatei), PChar(LokalOut + mNurDatei), false);
 
+
       try
         fVersandData.PbVersandListe.Add(TPbVersand.Create(
           aDatei,
-          mPrtPbVersaand.PbMitVersion,
-          mPrtPbVersaand.PI,
-          '', // mAnalyse.LadisAnalyse.Nummer,
+          mPrtPbVersand.PbMitVersion,
+          mPrtPbVersand.PI,
+          mPrtPbVersand.Analyse,
           '', // Strip(mAnalyse.LadisAnalyse.Oberbegriff),
           0, // DatasetRowID
-          mKundeNr, // mKunde.LadisKunde.Nummer,
+          mPrtPbVersand.KundeNr, // mKunde.LadisKunde.Nummer,
           '', // Strip(mKunde.LadisKunde.Firma),
           false, // EigeneMail
           TPbVersandStatus.pbvsNeu,
           true, // aOk,
-          0, // mPruefSatz.LadisPruefsatz.ULfd,
+          mPrtPbVersand.ULfd, // mPruefSatz.LadisPruefsatz.ULfd,
           '', // mBemerkungPI.Text,
           '', // BemerkungFileOpen(mLadisProbe, false)
           0, // DbID
@@ -1831,11 +1839,11 @@ var
   mPruefSatzIndex: Integer;
   s, mOrdner: string;
 begin
-  if not Assigned(aExtractFn) then
-    raise EPbVersandManager.Create('ExtractDateien --- aExtractFn ist nicht zugewiesen!');
+  if not Assigned(aExtractFn)
+  then raise EPbVersandManager.Create('ExtractDateien --- aExtractFn ist nicht zugewiesen!');
 
-  if not Assigned(aInfoListe) then
-    raise EPbVersandManager.Create('ExtractDateien --- aInfoListe ist nicht zugewiesen!');
+  if not Assigned(aInfoListe)
+  then raise EPbVersandManager.Create('ExtractDateien --- aInfoListe ist nicht zugewiesen!');
 
   mOrdner := PrepOrdner(aOrdner);
   fVersandData.mtVersandMst.DisableControls;
@@ -1854,8 +1862,8 @@ begin
              SendMessage(Application.MainFormHandle, cOnProgressbar, Integer(TProgressbarAction.pbaStart), Integer(fProgressbarData));
            end);
 
-    for k := 0 to aDateiListe.Count - 1 do
-    begin
+    for k := 0 to aDateiListe.Count - 1
+    do begin
       if fAbbruch then
         raise EPbVersandAbbruch.Create();
 
@@ -2052,26 +2060,28 @@ begin
     if not mPDFdm.gtPDFDoc.LoadFromFile(aDatei)
     then raise EPbVersandManager.CreateFmt(cErrorPrefix + 'Fehler beim Laden von "%s"!', [aDatei]);
 
-    mPDFdm.SucheSprache;
-    if (mPDFdm.PbSprache = TSprache.Keine)
-    then raise EPbVersandManager.CreateFmt(cErrorPrefix + 'Datei "%s" --- Keine Sprache gefunden!',[TPath.GetFileName(aDatei)]);
+    mPDFdm.ExtractPruefbericht(aVersandListe, aDateiIndex, aDateiAnz, false);
 
-    mPDFdm.ExtractPruefbericht(mPbListe, aDateiIndex, aDateiAnz);
-    if (mPbListe.Count = 0)
-    then raise EPbVersandManager.CreateFmt(cErrorPrefix + 'Datei "%s" --- Keine PB-Nummer gefunden!',[TPath.GetFileName(aDatei)]);
-
-    mPDFdm.ExtractPI(mPiListe, aDateiIndex, aDateiAnz);
-    if (mPiListe.Count = 0)
-    then raise EPbVersandManager.CreateFmt(cErrorPrefix + 'Datei "%s" --- Keine PI-Nummer gefunden!',[TPath.GetFileName(aDatei)]);
-
-    mPDFdm.ExtractKundeNr(aDateiIndex, aDateiAnz, mKundeNr);
-    if not(TryStrToInt(mKundeNr, aKundeNr))
-    then raise EPbVersandManager.CreateFmt(cErrorPrefix + 'Datei "%s" --- Keine Kunden-Nummer gefunden!',[TPath.GetFileName(aDatei)]);
-
-    for I := 0 to mPbListe.Count - 1
-    do begin
-
-    end;//for
+//    mPDFdm.SucheSprache;
+//    if (mPDFdm.PbSprache = TSprache.Keine)
+//    then raise EPbVersandManager.CreateFmt(cErrorPrefix + 'Datei "%s" --- Keine Sprache gefunden!',[TPath.GetFileName(aDatei)]);
+//
+//    mPDFdm.ExtractPruefbericht(mPbListe, aDateiIndex, aDateiAnz);
+//    if (mPbListe.Count = 0)
+//    then raise EPbVersandManager.CreateFmt(cErrorPrefix + 'Datei "%s" --- Keine PB-Nummer gefunden!',[TPath.GetFileName(aDatei)]);
+//
+//    mPDFdm.ExtractPI(mPiListe, aDateiIndex, aDateiAnz);
+//    if (mPiListe.Count = 0)
+//    then raise EPbVersandManager.CreateFmt(cErrorPrefix + 'Datei "%s" --- Keine PI-Nummer gefunden!',[TPath.GetFileName(aDatei)]);
+//
+//    mPDFdm.ExtractKundeNr(aDateiIndex, aDateiAnz, mKundeNr);
+//    if not(TryStrToInt(mKundeNr, aKundeNr))
+//    then raise EPbVersandManager.CreateFmt(cErrorPrefix + 'Datei "%s" --- Keine Kunden-Nummer gefunden!',[TPath.GetFileName(aDatei)]);
+//
+//    for I := 0 to mPbListe.Count - 1
+//    do begin
+//
+//    end;//for
     //aVersandListe
   finally
     mPDFdm.Free;
@@ -2330,7 +2340,7 @@ Wirkstofflisten und AI (Zusatz-Informationen) sind auch PDF-Dateien, die aber hi
 }
 function TPbVersandManager.IgnorBeiSuchePbPDF(const aDateiname: string): Boolean;
 begin
-  result := IsWirkstoffliste(aDateiname) or IsAI(aDateiname);
+  result := false; //IsWirkstoffliste(aDateiname) or IsAI(aDateiname);
 end;
 
 //1 Prueft, ob der Dateiname bei der Suche nach Wirkstoff-Listen ignoriert wird.
@@ -2817,9 +2827,9 @@ begin
           // Kundenliste fuellen.
           FuelleKundenListe;
           // Wirkstofflisten suchen
-          SucheWirkstoffDateien(mSuchOrdner, mInfoListe);
+//          SucheWirkstoffDateien(mSuchOrdner, mInfoListe);
           // AI suchen
-          SucheAI_Dateien(mSuchOrdner, mInfoListe);
+//          SucheAI_Dateien(mSuchOrdner, mInfoListe);
           // Jetzt XML- oder Excel-Dateien suchen.
           // Die Reihenfolge spielt keine Rolle.
           // XML-Dateien suchen
@@ -2830,10 +2840,10 @@ begin
           // Aufbereiten der Daten fuer die Ans�cht im Versand-Formular
           PruefeStatus([TPbVersandStatus.pbvsNeu,TPbVersandStatus.pbvsVersendet,TPbVersandStatus.pbvsAbgeschlossen]);
         finally
-          fPbVersandDB.CleanUp;
           CheckDbEintraege;
           CheckDateien(Zugriff.Nummer);
           CleanLokalOut;
+          fPbVersandDB.CleanUp;
         end;
       finally
         mInfoListe.Free;
