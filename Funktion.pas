@@ -235,7 +235,7 @@ type
     ListederINAktivenPCs1: TMenuItem;                                           //XF 23.01.2015
     DeAktivierenKundenvonCSVDatei1: TMenuItem;                                  //XF 25.11.2014
     InhaltPCNet: TMenuItem;
-    TimerHauptMenu: TTimer;                                                     //XF 09.02.2015
+    TimerHauptMenu: TTimer;
     lblLadisVersionInfo: TLabel;
     AnalysecodeausderPrfdateistimmen1: TMenuItem;
     APIProbenohneAuftragerfassen1: TMenuItem;                                   //XF 07.12.2015
@@ -262,6 +262,7 @@ type
     mnPreise: TMenuItem;
     tmPbVersandOrdner: TJvThreadTimer;
     StatusBar1: TStatusBar;
+    StatusBar2: TStatusBar;
     procedure Merke;
     procedure MerkeKeyDown(Sender: TObject; var Key: Word;
                            Shift: TShiftState);
@@ -1218,27 +1219,13 @@ begin
   end;
 end;
 
-function ShowLadisVersionInfo(RootFolder : string; aDevMode : Boolean) : string; //KAF 08.07.2015
+function ShowLadisVersionInfo2(RootFolder : string; aDevMode : Boolean) : string; //KAF 08.07.2015
 var
   FileName : String;
   tf: TextFile;
   f : TStringList;
-  mJclFileVersionInfo : TJclFileVersionInfo;
 begin
   Result := '';
-  try
-    mJclFileVersionInfo :=  TJclFileVersionInfo.Create(ParamStr(0));
-    result := 'Version: '
-              + mJclFileVersionInfo.FileVersionMajor
-              + '.' + StrPadLeft(mJclFileVersionInfo.FileVersionMinor, 2, '0')
-              + '.' + StrPadLeft(mJclFileVersionInfo.FileVersionRelease, 2, '0')
-              + '.' + mJclFileVersionInfo.FileVersionBuild;
-    if aDevMode then
-      result := result + ' (Test)';
-  finally
-    mJclFileVersionInfo.Free;
-  end;
-exit;
   FileName := RootFolder + '\ladis-version-info.txt';
   // Get file contain.
   if FileExist(FileName) then
@@ -1253,6 +1240,29 @@ exit;
     end;
   end;
 end;
+
+
+function ShowLadisVersionInfo1(aDevMode : Boolean) : string;
+var
+  FileName : String;
+  tf: TextFile;
+  f : TStringList;
+  mJclFileVersionInfo : TJclFileVersionInfo;
+begin
+  Result := '';
+  try
+    mJclFileVersionInfo :=  TJclFileVersionInfo.Create(ParamStr(0));
+    result := mJclFileVersionInfo.FileVersionMajor
+              + '.' + StrPadLeft(mJclFileVersionInfo.FileVersionMinor, 2, '0')
+              + '.' + StrPadLeft(mJclFileVersionInfo.FileVersionRelease, 2, '0')
+              + '.' + mJclFileVersionInfo.FileVersionBuild;
+    if aDevMode then
+      result := result + ' (Test)';
+  finally
+    mJclFileVersionInfo.Free;
+  end;
+end;
+
 
 procedure TMain.Checkinput(Sender: TObject; Control:integer);
 begin
@@ -1876,7 +1886,9 @@ begin
   // automatisch Visible setzen und anzeigen,
   // dann zurück zum Hauptprogramm, dann Run usw.
 
-  lblLadisVersionInfo.Caption:=ShowLadisVersionInfo(NormDirVz, prpDevMode); //KAF 08.07.2015
+  lblLadisVersionInfo.Caption:= ShowLadisVersionInfo2(NormDirVz, prpDevMode); //KAF 08.07.2015
+  Statusbar2.Panels[0].Text := ShowLadisVersionInfo1(prpDevMode);
+//  Statusbar2.Panels[1].Text := ShowLadisVersionInfo1(prpDevMode);
   //
   Trace('LOG-IN. LaDIS started using ' + Paramstr(0));
   //

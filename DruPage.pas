@@ -920,21 +920,21 @@ begin // wird mit BrushCopy wegen Abwärtskompatibilität durchgeführt. Geht nicht
 end;
 
 procedure TDruckPage.DruckSeite(Seite : integer; LetzteSeite:boolean);
-var
-  i,k,mx,pp,co, j : integer;
-  b : byte;
-  r : real;
-  w,wo : smallint;
-  pt : TPoint;
-  rect : TRect;
-  st : ansistring;  // geä. 17.11.05 von string
-  ms : TMemorystream;
-  Bitmap : TBitmap;
-  mPoaReferenz : Integer;
-  mSprachenPDF : TStringlist;
-  mDataWPA: TDataWPA;
+var i,k,mx,pp,co, j : integer;
+    b : byte;
+    r : real;
+    w,wo : smallint;
+    pt : TPoint;
+    rect : TRect;
+    st : ansistring;  // geä. 17.11.05 von string
+    ms : TMemorystream;
+    Bitmap : TBitmap;
+    mPoaReferenz : Integer;
+    mSprachenPDF : TStringlist;
+    mDataWPA: TDataWPA;
   mTitelPrefix: string;
   mLetztePoaSeite: integer;
+  mSprache: TSprache;
 begin
   with Stream do
   if not NurDataListWPA
@@ -959,7 +959,6 @@ begin
     ReadBuffer(XOffset,4);
     ReadBuffer(YOffset,4);
     InitPage(b,'');
-
     while Stream.Position<mx do
       begin
         Stream.ReadBuffer(b,1);
@@ -1095,7 +1094,7 @@ begin
                   Seek(mx,0);    // auf jeden Fall beenden
                 end;
         end;
-      end;//while
+      end;
 
       mSprachenPDF := TStringlist.Create;
       try
@@ -1133,13 +1132,16 @@ begin
     for j := 0 to DataListWPA.Count-1
     do begin
       mDataWPA := DataListWPA[j];
+      if (Sprachen.IndexOf(GetEnumName(TypeInfo(TSprache),Ord(Englisch))) > -1)
+      then mSprache := TSprache.Englisch
+      else mSprache := TSprache.Deutsch;
       // Wenn die Wirkstoffliste in den PB eingebunden wird, sollte nur eine in der Liste sein.
       // Je nach Kunde wird das Wirkstoff-PDF in das PB-PDF eingebunden, oder separat gedruckt.
       if NurDataListWPA
       then begin
         // Start - Separater Druck
         // Soll der PB in Englisch gedruckt werden? (Auch, wenn der PB in Englisch UND Deutsch gedruckt werden soll!)
-        if (Sprachen.IndexOf(GetEnumName(TypeInfo(TSprache),Ord(Englisch))) > -1)
+        if (mSprache = TSprache.Englisch)
         then Printer.Title := Format('PI%d - PB%d - %s',[mDataWPA.PI, mDataWPA.PB, cWirkstoffDateinameTeilEN ])
         else Printer.Title := Format('PI%d - PB%d - %s',[mDataWPA.PI, mDataWPA.PB, cWirkstoffDateinameTeilDE ]);
 
@@ -1147,18 +1149,19 @@ begin
       end;
 
       TWirkstoffPDF.StaticExecute(ConString,
-                                  mDataWPA,
                                   Printer.Canvas,
                                   InitPageEx,
                                   ZielTyp,
-                                  not NurDataListWPA);
+                                  not NurDataListWPA,
+                                  mDataWPA,
+                                  mSprache);
 
       if NurDataListWPA
       then begin
         // Ende - Separater Druck
         Printer.EndDoc;
         Printer.Title := '';
-      end;//for
+      end;
     end;
     // Die Wirkstoffe werden nicht in den PB eingebunden, sondern als separates PDF gedruckt.
     // Das soll nur einmal geschehen.

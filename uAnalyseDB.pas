@@ -20,6 +20,7 @@ type
   public
     constructor Create(const aConnectionString: string); reintroduce;
     destructor Destroy; override;
+    function CheckAnalyse(aNummer: Integer; aCreate: Boolean = true): Boolean;
     function LadeAnalyseNummer(aNummer: Integer): Boolean;
     procedure IU_Analyse(aNummer, aDruckeProbenBegleitschein, aLetzterTermin: Integer; aID: Integer = 0);
     function ProbenPBG(aAnalyseNr: Integer): Boolean;
@@ -66,13 +67,37 @@ begin
   inherited Destroy;
 end;
 
+function TAnalyseDB.CheckAnalyse(aNummer: Integer; aCreate: Boolean = true): Boolean;
+var
+  mCreateAnalyse : Boolean;
+begin
+  mCreateAnalyse := aCreate;
+  fWhereSql.Clear;
+  PrepWhereNummer;
+  repeat
+    LadeDaten(fSelectQuery, 0, aNummer);
+    result := not fSelectQuery.IsEmpty;
+
+    if not mCreateAnalyse
+    then exit;
+
+    if fSelectQuery.IsEmpty
+    then begin
+      // Nur einmal versuchen die Analyse einzutragen
+      mCreateAnalyse := false;
+      IU_Analyse(aNummer,
+                 1,  // DruckeProbenBegleitschein
+                 0); // LetzterTermin
+    end; //if
+  until result;
+end;
+
 procedure TAnalyseDB.IU_Analyse(aNummer, aDruckeProbenBegleitschein, aLetzterTermin: Integer; aID: Integer = 0);
 begin
   fUpdateAnalyse.Parameters.ParamByName('@ID').Value := aID;
   fUpdateAnalyse.Parameters.ParamByName('@Nummer').Value := aNummer;
   fUpdateAnalyse.Parameters.ParamByName('@DruckeProbenBegleitschein').Value := aDruckeProbenBegleitschein;
   fUpdateAnalyse.Parameters.ParamByName('@LetzterTermin').Value := aLetzterTermin;
-
   fUpdateAnalyse.ExecProc;
 end;
 
@@ -139,8 +164,8 @@ end;
 
 function TAnalyseDB.ProbenPBG(aAnalyseNr: Integer): Boolean;
 begin
-  LadeAnalyseNummer(aAnalyseNr);
-  result := not SelectQuery.IsEmpty
+  result := CheckAnalyse(aAnalyseNr
+                         ,true) // Wenn kein Eintrag für Analyse vorhanden ist, erzeuge ihn.
             and (SelectQuery.FieldByName('DruckeProbenBegleitschein').AsInteger = 1);
 end;
 

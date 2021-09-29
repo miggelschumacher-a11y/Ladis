@@ -65,7 +65,7 @@ object LegEin: TLegEin
     Top = 39
     Width = 577
     Height = 232
-    ActivePage = tabOrdner
+    ActivePage = TabSheet1
     TabOrder = 2
     object TabAdresse: TTabSheet
       Caption = 'Adresse'
@@ -624,14 +624,6 @@ object LegEin: TLegEin
     OnClick = KennwortNeuButtonClick
   end
   object OpenPictureDialog1: TOpenPictureDialog
-    Filter = 
-      'Alle (*.gif;*.png;*.jpg;*.jpeg;*.bmp;*.tif;*.tiff;*.ico;*.emf;*.' +
-      'wmf)|*.gif;*.png;*.jpg;*.jpeg;*.bmp;*.tif;*.tiff;*.ico;*.emf;*.w' +
-      'mf|GIF-Bild (*.gif)|*.gif|Portable Network Graphics (*.png)|*.pn' +
-      'g|JPEG-Grafikdatei (*.jpg)|*.jpg|JPEG-Grafikdatei (*.jpeg)|*.jpe' +
-      'g|Bitmaps (*.bmp)|*.bmp|TIFF-Grafiken (*.tif)|*.tif|TIFF-Grafike' +
-      'n (*.tiff)|*.tiff|Symbole (*.ico)|*.ico|Erweiterte Metadateien (' +
-      '*.emf)|*.emf|Metadateien (*.wmf)|*.wmf'
     Left = 24
     Top = 304
   end

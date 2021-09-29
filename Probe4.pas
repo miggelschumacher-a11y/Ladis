@@ -38,7 +38,9 @@ uses
   Windows, Messages, SysUtils, Classes, Graphics, Controls, Forms, Dialogs,uUniLabSql,
   ComCtrls, StdCtrls, ExtCtrls, Buttons, Grids, DirOutln, Menus,uStapelAbschlussPB,
   Typen, Sonstig,Calls,NeuFrage,NetzIO,DruFrage, CheckLst, Bemerkung, BemerkungText,uPruefSatz,
-  uUniLabCSV,ShellApi,uPDF, uPoaPara, dC13, JvExStdCtrls, JvEdit, uZusatzInfo, JvExButtons, JvBitBtn, Vcl.DBCtrls, JvMenus, JvCombobox;
+  uUniLabCSV,ShellApi,uPDF, uPoaPara, dC13, JvExStdCtrls, JvEdit, uZusatzInfo, JvExButtons, JvBitBtn, Vcl.DBCtrls, JvMenus, JvCombobox
+  ,System.Generics.Collections, System.Generics.Defaults, uMesswertExDB,
+  uMesswertEx;
 
 type
   TPollenanalysePruefen = function (aPI, aVon, aBis: integer; aMitMeldungOk : Boolean; aMitMeldungKeinePOA : Boolean): Boolean of object;
@@ -136,8 +138,8 @@ type
       Wirkstoffeansehen1: TMenuItem;
       Label14: TLabel;
       N1: TMenuItem;
-    cmbAkk: TJvComboBox;
-    Label15: TLabel;
+      cmbAkk: TJvComboBox;
+      Label15: TLabel;
     procedure StatusAnzeige;
     procedure LoadAll;
     procedure Load;
@@ -188,6 +190,8 @@ type
     procedure Wirkstoffeenternen1Click(Sender: TObject);
     procedure WirkstoffeAutomatischzuordnen1Click(Sender: TObject);
     procedure Wirkstoffeansehen1Click(Sender: TObject);
+    procedure PruefGridMouseMove(Sender: TObject; Shift: TShiftState; X,
+      Y: Integer);
   private
     type
       TAendereStatus = procedure (aMail : TStrings) of object;
@@ -201,7 +205,9 @@ type
       cPruefGrid_Gruen = cPruefGrid_Gelb + 1;
       cPruefGrid_Einheit = cPruefGrid_Gruen + 1;
       cPruefGrid_Istwert = cPruefGrid_Einheit + 1;
-      cPruefGrid_Meth = cPruefGrid_Istwert + 1;
+      cPruefGrid_MaxWert = cPruefGrid_Istwert + 1;
+      cPruefGrid_Meth = cPruefGrid_MaxWert + 1;
+      cPruefGrid_ColCount = cPruefGrid_Meth + 1;
     var
       fZusatzInfo: TZusatzInfo;
       NetJobNr: Byte;
@@ -220,7 +226,10 @@ type
       fConString: string;
       fFkWirkstoffID: Integer;
       fProbenAnalyseWirkstoffID: Integer;
-    procedure SetzeLadeLaborzeiten();
+      fPI64: Int64;
+      fMesswertExListe: TMesswertExListe;
+      fMesswertExDB: TMesswertExDB;
+    procedure SetzeLadeLaborzeiten;
     procedure C13_AendereStatus(aMail : TStrings);
     procedure NMR_AendereStatus(aMail : TStrings);
     procedure OnAftershow(var Msg : TMessage); message cOnAfterShow;
@@ -236,6 +245,7 @@ type
     procedure SyncZusatzTextC13;
     procedure SetWirkstoff;
     procedure SelectWirkstoff(aNameFilter: string = '');
+    procedure FuelleMaxWert;
   public
       psnr: Integer;
       Data: ProbenType;
@@ -246,7 +256,7 @@ type
       ArchivMj: TMonatJahr;
       ParentHandle: hwnd;
     procedure SeiteEinpacken;
-    procedure SaveAll();
+    procedure SaveAll;
     property prpPI_Nr: string read getPI_Nr;
     property prpStapelAbschlussPB: TStapelAbschlussPB read fprpStapelAbschlussPB write fprpStapelAbschlussPB;
     property onPollenanalysePruefen: TPollenanalysePruefen read fonPollenanalysePruefen write fonPollenanalysePruefen;
@@ -257,7 +267,7 @@ implementation
 
 uses Druck1, Funktion, Kunden2, Auswert, Combo, InFeld, MemoText, Match, GridEin,variants,System.TypInfo,DB,
   uStapelVerarbeitung, uExportToSqlDB, probe2, dNMR, uEvalDB, uKunde, Math, uNummernliste, uWirkstoffForm, uWirkstoffDocManager,
-  uWirkstoffProbenAnalyse, uWirkstoffAnalyse, uWirkstoff, uConvertDatum, uLaborDatum, uKundeEx, uAnalyse;
+  uWirkstoffProbenAnalyse, uWirkstoffAnalyse, uWirkstoff, uConvertDatum, uLaborDatum, uKundeEx, uAnalyse, JclStrings;
 
 {$R *.DFM}
 
@@ -1143,11 +1153,35 @@ end;
 procedure TPruefEinzel.FormDestroy(Sender: TObject);
 begin
   fZusatzInfo.Free;
+  fMesswertExDB.Free;
+  fMesswertExListe.Free;
 end;
 
 procedure TPruefEinzel.FormShow(Sender: TObject);
 begin
   PostMessage(Handle,cOnAfterShow,0,0);
+end;
+
+procedure TPruefEinzel.FuelleMaxWert;
+var
+  I: Integer;
+  mTmpList: TMesswertExListe;
+begin
+  mTmpList := TMesswertExListe.Create();
+  try
+    for I := 1 to PruefGrid.RowCount
+    do begin
+      mTmpList.Clear;
+      if fMesswertExListe.Find(fPI64, Ulfd, i, mTmpList)
+      then begin
+        if(mTmpList.First.MarkedForDelete)
+        then PruefGrid.Cells[cPruefGrid_MaxWert,i] := ''
+        else PruefGrid.Cells[cPruefGrid_MaxWert,i] := Strr(mTmpList.First.MaxWert);
+      end;//if
+    end;//for
+  finally
+    mTmpList.Free;
+  end;
 end;
 
 function TPruefEinzel.getPI_Nr: string;
@@ -1185,13 +1219,15 @@ begin
 end;
 
 procedure TPruefEinzel.JobEintragen(Sender: TObject);
+var
+  I: Integer;
 begin
   {$I *.txt}
 
-  if Main.prpDevMode then
-    fConString := Main.prpConnectionString02
-  else
-    fConString := Main.prpConnectionString01;
+  fConString := Main.CurrentConString;
+
+  fMesswertExListe := TMesswertExListe.Create;
+  fMesswertExDB := TMesswertExDB.Create(Main.CurrentConString);
 
   fZusatzInfo := TZusatzInfo.Create(fConString);
   TPruefsatz.StaticFuelleAkkListe(cmbAkk.Items);
@@ -1202,11 +1238,16 @@ begin
   ArchivMj:=0; // in offenen Proben
   MerkHint:=Application.OnHint;
   NetJobNr:=AddJob(self,gx('3004:Erfassung von Prüfergebnissen'),1);
+
   if NetJobNr=0
-    then begin Close; exit; end;    // kein weiterer Platz für neue Jobs
+  then begin
+    Close;
+    exit;
+  end;    // kein weiterer Platz für neue Jobs
+
   SetScreenPosition(self,WFix.Probe3Koord,NetJobNr);
   if Fix.FixData.Technisch
-    then StatusZeile.Panels[2].Text:=gx('3005:Job ')+stri(NetJobNr);
+  then StatusZeile.Panels[2].Text:=gx('3005:Job ')+stri(NetJobNr);
 
   edWirkstoff.Enabled := CheckZugriff(276);
 end;
@@ -1248,6 +1289,10 @@ begin
         PSatz.ErfassKz:=i;
         ErfassKuerzel.Text:=Stri(i)+' '+Strip(Zugriff.Kuerzel);
       end;
+
+  TryStrToInt64(prpPI_Nr, fPI64);
+  fMesswertExDB.FuelleMesswertListe(fPI64, Ulfd, fMesswertExListe);
+  FuelleMaxWert;
   PruefdatenAktualisieren(nil);
   BemerkungClick(nil, false); //KAF 08.07.2015
 end;
@@ -1536,59 +1581,6 @@ begin
 //  Fertig(nil);
 end;
 
-procedure TPruefEinzel.SetzeLadeLaborzeiten();
-var
-  mBeginnDat : integer;
-  mBeginnZeit : integer;
-  mBeginnWer : integer;
-  mBeginnVorname : string;
-  mBeginnNachname : string;
-  mBeginnKuerzel : string;
-  mEndeDat : integer;
-  mEndeZeit : integer;
-  mEndeWer : integer;
-  mEndeVorname : string;
-  mEndeNachname : string;
-  mEndeKuerzel : string;
-begin
-  if(PSatz.Status = Integer(TPruefStatus.psOffen))
-  and TLaborDatum.StaticLadeLaborzeiten(  Main.CurrentConString,
-                                          ValI(getPI_Nr),
-                                          PSatz.ULfd,
-                                          mBeginnDat,
-                                          mBeginnZeit,
-                                          mEndeDat,
-                                          mEndeZeit,
-                                          mBeginnWer,
-                                          mBeginnVorname,
-                                          mBeginnNachname,
-                                          mBeginnKuerzel,
-                                          mEndeWer,
-                                          mEndeVorname,
-                                          mEndeNachname,
-                                          mEndeKuerzel) then
-  begin
-    if(PSatz.Beginn.Dat <= 0)and(mBeginnDat > 0)then begin
-      PSatz.Beginn.Dat := mBeginnDat;
-      PSatz.Beginn.Zeit := mBeginnZeit;
-      PSatz.Beginn.Wer := mBeginnWer;
-    end;
-
-    if((PSatz.Ende.Dat <= 0))and(mEndeDat > 0)then begin
-      PSatz.Ende.Dat := mEndeDat;
-      PSatz.Ende.Zeit := mEndeZeit;
-      PSatz.Ende.Wer := mEndeWer;
-    end;
-  end;
-
-  BeginnDatum.Text:=DatumStri(PSatz.Beginn.Dat);
-  BeginnZeit.Text:=ZeitStri(PSatz.Beginn.Zeit);
-  if PSatz.Beginn.Dat=0 then BeginnDatum.Text:='';
-  EndeDatum.Text:=DatumStri(PSatz.Ende.Dat);
-  EndeZeit.Text:=ZeitStri(PSatz.Ende.Zeit);
-  if PSatz.Ende.Dat=0 then EndeDatum.Text:='';
-end;
-
 procedure TPruefEinzel.PruefdatenAktualisieren(Sender: TObject);
 var j,k,LastFixListNr,LastVarListNr,LastWerListNr : integer;
     st, sth : astring;                                                          //MD 12.10.2012
@@ -1602,7 +1594,8 @@ var j,k,LastFixListNr,LastVarListNr,LastWerListNr : integer;
     fsv,fsx,fsw : TFilestream;
     LSatz   : KundenType;
     I, I1: Integer;                                                             //MD 12.10.2012
-    Stl: TStringList;                                                           //MD 12.10.2012
+    Stl: TStringList;
+    mWert: Extended;                                                           //MD 12.10.2012
 begin
   PruefGrid.TopRow:=1;
   PruefGrid.Row:=1;  // Delphi-Fehler: wird hier einfach ignoriert wg. "in-change-Phase"
@@ -1688,52 +1681,46 @@ begin
   //XF 16.06.2014 Beginn
     BeginnDatumImLabor.Text:=DatumStri(PSatz.PiInLabor.DatIn);
     BeginnZeitImLabor.Text:=ZeitStri(PSatz.PiInLabor.ZeitIn);
-    if PSatz.PiInLabor.DatIn=0 then BeginnDatumImLabor.Text:='';
+    if PSatz.PiInLabor.DatIn=0
+    then BeginnDatumImLabor.Text:='';
+
     EndeDatumImLabor.Text:=DatumStri(PSatz.PiInLabor.DatAus);
     EndeZeitImLabor.Text:=ZeitStri(PSatz.PiInLabor.ZeitAus);
-    if PSatz.PiInLabor.DatAus=0 then EndeDatumImLabor.Text:='';
-    if CheckZugriff(79)=false then
-    begin
-      BlockierenImLaborFelder;
-      {
-      BeginnDatumImLabor.Enabled := false;
-      BeginnZeitImLabor.Enabled := false;
-      EndeDatumImLabor.Enabled := false;
-      EndeZeitImLabor.Enabled := false;
-      BeginnButtonImLabor.Enabled := false;
-      EndeButtonImLabor.Enabled := false;
-      BeginnPersonImLaborKuerzelBox.Enabled := false;
-      EndePersonImLaborKuerzelBox.Enabled := false;
-      }
-    end;
-    if CheckZugriff(78)=false then
-    begin
+
+    if PSatz.PiInLabor.DatAus=0
+    then EndeDatumImLabor.Text:='';
+
+    if CheckZugriff(79)=false
+    then BlockierenImLaborFelder;
+
+    if CheckZugriff(78)=false
+    then begin
       PBGenehmDatum.Enabled := false;
       PBGenehmZeit.Enabled := false;
       PBGenehmKuerzelBox.Enabled := false;
     end;
     //
-    if (PSatz.PBGenehmigung.Genehmigt = 1) then
-    begin
+    if (PSatz.PBGenehmigung.Genehmigt = 1)
+    then begin
       PBGenehmDatum.Text:=DatumStri(PSatz.PBGenehmigung.Dat);
       PBGenehmZeit.Text:=ZeitStri(PSatz.PBGenehmigung.Zeit);
     end
-    else
-    begin
+    else begin
       PBGenehmKuerzelBox.ItemIndex:=0;
       PBGenehmDatum.Text:='';
       PBGenehmZeit.Text:='';
     end;
     st:='';
 
-    if not CheckZugriff(274)then
-    begin
+    if not CheckZugriff(274)
+    then begin
       edZusatzInfo01.Enabled := false;
       edZusatzInfo02.Enabled := false;
       edZusatzInfo03.Enabled := false;
       edZusatzInfo04.Enabled := false;
       edZusatzInfo05.Enabled := false;
     end;
+
     ZusatzTextSetzen(edZusatzInfo01);
     ZusatzTextSetzen(edZusatzInfo02);
     ZusatzTextSetzen(edZusatzInfo03);
@@ -1743,7 +1730,6 @@ begin
 
   //MD 08.12.2011 Beginn
     for I := 1 to 5 do                                                            //MD 26.03.2012
-
       begin
         st:='';
         if PSatz.ErgebnisTextNrArr[I]>0
@@ -1773,175 +1759,190 @@ begin
          ((AnSatz.Teil[j].FixListeNr>0) and (PSatz.Messwert[j].FixListItem>0))
         then k:=j;
     if k=0 then k:=1;  // hier fehlt die Zuordnung von irgendwelchen Schwermetallen
+
     PruefGrid.RowCount:=k+1;
     fsv:=nil; LastVarListNr:=0;
     fsw:=nil; LastWerListNr:=0;
     fsx:=nil; LastFixListNr:=0;
 
     for j:=1 to k do
-      if (Length(Strip(AnSatz.Teil[j].BezeichnungD))>0) or
-         ((AnSatz.Teil[j].FixListeNr>0) and (PSatz.Messwert[j].FixListItem>0))
-        then
-          begin
-            if ValNr(PruefGrid.Cells[cPruefGrid_lfd,j])=0
-              then PruefGrid.Cells[cPruefGrid_lfd,j]:=Stri(j);  // sonst aus Bewertung stehen lassen
-            st:=Strip(AnSatz.Teil[j].BezeichnungD);
-            if (AnSatz.Teil[j].FixListeNr>0)
-              then
-                begin
-                  if Assigned(fsx) and (AnSatz.Teil[j].FixListeNr<>LastFixListNr)
-                    then FreeAndNil(fsx);
-                  if fsx=nil
-                    then
-                      begin
-                        calls.OpenParaFix(AnSatz.Teil[j].FixListeNr,fsx);
-                        LastFixListNr:=AnSatz.Teil[j].FixListeNr;
-                      end;
-                  calls.LoadParaFix(PSatz.Messwert[j].FixListItem,ParaFix,fsx);
-                  st:=Strip(ParaFix.TextD);
-                  if PSatz.Messwert[j].FixListItem=0 then st:=''; // 17.06.2011
-                  if (ParaFix.Methode>0) and (PSatz.BestGrenzen[j].Eingetragen <> 27)  // oder anderes Kz verwenden
-                    then
-                      begin
-                        PSatz.BestGrenzen[j].MinWertGruen:=ParaFix.Vorgaben.MinWertGruen;  //MD 20.03.2012
-                        PSatz.BestGrenzen[j].MaxWertGruen:=ParaFix.Vorgaben.MaxWertGruen;  //MD 20.03.2012
-                        PSatz.BestGrenzen[j].MinWertGelb :=ParaFix.Vorgaben.MinWertGelb;   //MD 20.03.2012
-                        PSatz.BestGrenzen[j].MaxWertGelb :=ParaFix.Vorgaben.MaxWertGelb;   //MD 20.03.2012
-                        PSatz.BestGrenzen[j].MaxWertNn   :=ParaFix.Vorgaben.MaxWertNn;     //MD 20.03.2012
-                        PSatz.BestGrenzen[j].MaxWertNb   :=ParaFix.Vorgaben.MaxWertNb;     //MD 20.03.2012
-                        PSatz.BestGrenzen[j].Einheit     :=ParaFix.Vorgaben.Einheit;       //MD 06.05.2013
-                        PSatz.BestGrenzen[j].dp          :=ParaFix.Vorgaben.dp;            //MD 20.03.2012
-                      end
-                    else
-                      begin
-                        if ParaFix.Methode=0
-                          then
-                            begin
-                              PSatz.BestGrenzen[j].MinWertGruen:=Ansatz.Teil[j].MinWertGruenV;  //MD 06.05.2013
-                              PSatz.BestGrenzen[j].MaxWertGruen:=Ansatz.Teil[j].MaxWertGruenV;  //MD 06.05.2013
-                              PSatz.BestGrenzen[j].MinWertGelb :=Ansatz.Teil[j].MinWertGelbV;   //MD 06.05.2013
-                              PSatz.BestGrenzen[j].MaxWertGelb :=Ansatz.Teil[j].MaxWertGelbV;   //MD 06.05.2013
-                              PSatz.BestGrenzen[j].MaxWertNn   :=Ansatz.Teil[j].MaxWertNnV;     //MD 06.05.2013
-                              PSatz.BestGrenzen[j].MaxWertNb   :=Ansatz.Teil[j].MaxWertNbV;     //MD 06.05.2013
-                              PSatz.BestGrenzen[j].Einheit     :=Ansatz.Teil[j].EinheitV;       //MD 06.05.2013
-                              PSatz.BestGrenzen[j].dp          :=Ansatz.Teil[j].dpV;            //MD 06.05.2013
-                            end
-                          else
-                            begin
-                              if PSatz.BestGrenzen[j].Eingetragen <> 27
-                                then
-                                  begin
-                                    PSatz.BestGrenzen[j].MinWertGruen:=ParaFix.Vorgaben.MinWertGruen;  //MD 06.05.2013
-                                    PSatz.BestGrenzen[j].MaxWertGruen:=ParaFix.Vorgaben.MaxWertGruen;  //MD 06.05.2013
-                                    PSatz.BestGrenzen[j].MinWertGelb :=ParaFix.Vorgaben.MinWertGelb;   //MD 06.05.2013
-                                    PSatz.BestGrenzen[j].MaxWertGelb :=ParaFix.Vorgaben.MaxWertGelb;   //MD 06.05.2013
-                                    PSatz.BestGrenzen[j].MaxWertNn   :=ParaFix.Vorgaben.MaxWertNn;     //MD 06.05.2013
-                                    PSatz.BestGrenzen[j].MaxWertNb   :=ParaFix.Vorgaben.MaxWertNb;     //MD 06.05.2013
-                                    PSatz.BestGrenzen[j].Einheit     :=ParaFix.Vorgaben.Einheit;       //MD 06.05.2013
-                                    PSatz.BestGrenzen[j].dp          :=ParaFix.Vorgaben.dp;            //MD 06.05.2013
-                                  end
-                            end;
-                      end;
-                end;
+      if (Length(Strip(AnSatz.Teil[j].BezeichnungD))>0)
+      or (     (AnSatz.Teil[j].FixListeNr>0)
+           and (PSatz.Messwert[j].FixListItem>0))
+      then begin
+        if ValNr(PruefGrid.Cells[cPruefGrid_lfd,j])=0
+        then PruefGrid.Cells[cPruefGrid_lfd,j]:=Stri(j);  // sonst aus Bewertung stehen lassen
 
-            // MS 13.02.2018 >>>
-            // Laut Frau Kuhnert sollen doch unsere Grenzen verwendet werden.
-//            if Assigned(FdUniLabSql)then
-//               FdUniLabSql.BestimmeGrenzen(FAuftragSqlID,14,AnSatz.Nummer, PSatz, true);
-            // <<< MS 13.02.2018
+        st:=Strip(AnSatz.Teil[j].BezeichnungD);
+        if (AnSatz.Teil[j].FixListeNr>0)
+        then begin
+          if Assigned(fsx)
+          and (AnSatz.Teil[j].FixListeNr<>LastFixListNr)
+          then FreeAndNil(fsx);
 
-            PruefGrid.Cells[cPruefGrid_PruefungAuf,j]:=st;   // dieses in 2.Spalte nehmen
-            st:='';
-            if (AnSatz.Teil[j].VarListeNr>0)
-              then
-                begin
-                  if (fsv<>nil) and (AnSatz.Teil[j].VarListeNr=LastVarListNr)
-                    then
-                    else
-                      begin
-                        if Assigned(fsv) then FreeAndNil(fsv);
-                        OpenParaVar(AnSatz.Teil[j].VarListeNr,fsv);
-                        LastVarListNr:=AnSatz.Teil[j].VarListeNr;
-                      end;
-                  if PSatz.Messwert[j].VarListItem>0
-                    then
-                      begin
-                        calls.LoadParaVar(PSatz.Messwert[j].VarListItem,ParaVar,fsv);
-                        GetStlfromBuffer(ParaVar.TextD,SizeOf(ParaVar.TextD),Stl);    //MD 17.10.2012
-                        sth:= '';
-                        for I1 := 0 to Stl.Count -1 do Sth := Sth + Stl[I1] + ' ';      //MD 17.10.2012
-                        Stl.Clear;
-                        st:=Stri(PSatz.Messwert[j].VarListItem)+'='+Strip(Strip(Sth)); //MD 17.10.2012
-                      end
-                    else st:='?';
-                end;
-            PruefGrid.Cells[cPruefGrid_VarWert,j]:=st;   // Pestizide, Pollen in 3.Spalte nehmen
-            st:=Strr(PSatz.BestGrenzen[j].MinWertGelb);                           //MD 20.03.2012
-            if PSatz.BestGrenzen[j].MaxWertGelb<>PSatz.BestGrenzen[j].MinWertGelb //MD 20.03.2012
-              then st:=st+'-'+Strr(PSatz.BestGrenzen[j].MaxWertGelb);             //MD 20.03.2012
-            PruefGrid.Cells[cPruefGrid_Gelb,j]:=st;
-            st:=Strr(PSatz.BestGrenzen[j].MinWertGruen);                          //MD 20.03.2012
-            if PSatz.BestGrenzen[j].MaxWertGruen<>PSatz.BestGrenzen[j].MinWertGruen  //MD 20.03.2012
-              then st:=st+'-'+Strr(PSatz.BestGrenzen[j].MaxWertGruen);            //MD 20.03.2012
-            PruefGrid.Cells[cPruefGrid_Gruen,j]:=st;
-            PruefGrid.Cells[cPruefGrid_Einheit,j]:=Strip(PSatz.BestGrenzen[j].Einheit);            //MD 20.03.2012
-            if AnSatz.Teil[j].WerListeNr>0
-              then
-                begin
-                  if (fsw<>nil) and (AnSatz.Teil[j].WerListeNr=LastWerListNr)
-                    then
-                    else
-                      begin
-                        if Assigned(fsw) then FreeAndNil(fsw);
-                        OpenParaWer(AnSatz.Teil[j].WerListeNr,fsw);
-                        LastVarListNr:=AnSatz.Teil[j].VarListeNr;
-                      end;
-                  if PSatz.Messwert[j].WerListItem>0
-                    then
-                      begin
-                        calls.LoadParaWer(PSatz.Messwert[j].WerListItem,ParaWer,fsw); //MD 12.10.2012
-                        GetStlfromBuffer(ParaWer.TextD,SizeOf(ParaWer.TextD),Stl);    //MD 12.10.2012
-                        sth:= '';
-                        for I1 := 0 to Stl.Count -1 do Sth := Sth + Stl[I1] + ' ';      //MD 12.10.2012
-                        Stl.Clear;
-                        st:=Stri(PSatz.Messwert[j].WerListItem)+'='+Strip(Strip(Sth));//MD 12.10.2012
-  //MD 25.11.2011 Beginn
-  //Falls gesuchter Index nicht in der Werteliste und Wert > 10, dann nicht als Item behandeln sondern als Zahlenwert
-  //                      if (Length(Strip(ParaWer.TextD)) = 0) and (PSatz.Messwert[j].WerListItem >= 10)
-                        if ParaWer.ZusWert = 1
-                          then
-                            begin
-                              st:= stri(PSatz.Messwert[j].WerListItem)+'='+Strr(PSatz.Messwert[j].Wert);
-                            end;
-  //MD 25.11.2011 Ende
-                      end
-                    else st:='';
-                end
-              else
-                case PSatz.MessWert[j].Eingetragen of
-                  1  : st:=Strr(PSatz.MessWert[j].Wert);
-                  2  : st:=gx('3037:n.a.');
-                  else st:='';
-                end;
-            PruefGrid.Cells[cPruefGrid_Istwert,j]:=st;
-  //MD 06.11.2012 Beginn
-            if PSatz.Messwert[j].EnAltMeth > 0
-              then PruefGrid.Cells[cPruefGrid_Meth,j]:='X'
-              else PruefGrid.Cells[cPruefGrid_Meth,j]:=' ';
-  //MD 06.11.2012 Ende
-            //
-            if Length(Strip(PruefGrid.Cells[cPruefGrid_PruefungAuf,j]))>0 then
-            begin
-              maxRowsOnGrid := j;                                                     //XF 16.06.2014
-            end;
-            //
-          end
-        else
-          begin
-            PruefGrid.Rows[j].Clear;
-            PruefGrid.Cells[cPruefGrid_lfd,j]:=Stri(j);
-            PruefGrid.Cells[cPruefGrid_PruefungAuf,j]:='???';   // auf Fehler hinweisen, kein Fixwert eingetragen
+          if fsx=nil
+          then begin
+            calls.OpenParaFix(AnSatz.Teil[j].FixListeNr,fsx);
+            LastFixListNr:=AnSatz.Teil[j].FixListeNr;
           end;
+
+          calls.LoadParaFix(PSatz.Messwert[j].FixListItem,ParaFix,fsx);
+          st:=Strip(ParaFix.TextD);
+          if PSatz.Messwert[j].FixListItem = 0
+          then st:=''; // 17.06.2011
+
+          if (ParaFix.Methode>0)
+          and (PSatz.BestGrenzen[j].Eingetragen <> 27)  // oder anderes Kz verwenden
+          then begin
+            PSatz.BestGrenzen[j].MinWertGruen:=ParaFix.Vorgaben.MinWertGruen;  //MD 20.03.2012
+            PSatz.BestGrenzen[j].MaxWertGruen:=ParaFix.Vorgaben.MaxWertGruen;  //MD 20.03.2012
+            PSatz.BestGrenzen[j].MinWertGelb :=ParaFix.Vorgaben.MinWertGelb;   //MD 20.03.2012
+            PSatz.BestGrenzen[j].MaxWertGelb :=ParaFix.Vorgaben.MaxWertGelb;   //MD 20.03.2012
+            PSatz.BestGrenzen[j].MaxWertNn   :=ParaFix.Vorgaben.MaxWertNn;     //MD 20.03.2012
+            PSatz.BestGrenzen[j].MaxWertNb   :=ParaFix.Vorgaben.MaxWertNb;     //MD 20.03.2012
+            PSatz.BestGrenzen[j].Einheit     :=ParaFix.Vorgaben.Einheit;       //MD 06.05.2013
+            PSatz.BestGrenzen[j].dp          :=ParaFix.Vorgaben.dp;            //MD 20.03.2012
+          end else
+          begin
+            if ParaFix.Methode=0
+            then begin
+              PSatz.BestGrenzen[j].MinWertGruen:=Ansatz.Teil[j].MinWertGruenV;  //MD 06.05.2013
+              PSatz.BestGrenzen[j].MaxWertGruen:=Ansatz.Teil[j].MaxWertGruenV;  //MD 06.05.2013
+              PSatz.BestGrenzen[j].MinWertGelb :=Ansatz.Teil[j].MinWertGelbV;   //MD 06.05.2013
+              PSatz.BestGrenzen[j].MaxWertGelb :=Ansatz.Teil[j].MaxWertGelbV;   //MD 06.05.2013
+              PSatz.BestGrenzen[j].MaxWertNn   :=Ansatz.Teil[j].MaxWertNnV;     //MD 06.05.2013
+              PSatz.BestGrenzen[j].MaxWertNb   :=Ansatz.Teil[j].MaxWertNbV;     //MD 06.05.2013
+              PSatz.BestGrenzen[j].Einheit     :=Ansatz.Teil[j].EinheitV;       //MD 06.05.2013
+              PSatz.BestGrenzen[j].dp          :=Ansatz.Teil[j].dpV;            //MD 06.05.2013
+            end
+            else begin
+              if PSatz.BestGrenzen[j].Eingetragen <> 27
+              then begin
+                PSatz.BestGrenzen[j].MinWertGruen:=ParaFix.Vorgaben.MinWertGruen;  //MD 06.05.2013
+                PSatz.BestGrenzen[j].MaxWertGruen:=ParaFix.Vorgaben.MaxWertGruen;  //MD 06.05.2013
+                PSatz.BestGrenzen[j].MinWertGelb :=ParaFix.Vorgaben.MinWertGelb;   //MD 06.05.2013
+                PSatz.BestGrenzen[j].MaxWertGelb :=ParaFix.Vorgaben.MaxWertGelb;   //MD 06.05.2013
+                PSatz.BestGrenzen[j].MaxWertNn   :=ParaFix.Vorgaben.MaxWertNn;     //MD 06.05.2013
+                PSatz.BestGrenzen[j].MaxWertNb   :=ParaFix.Vorgaben.MaxWertNb;     //MD 06.05.2013
+                PSatz.BestGrenzen[j].Einheit     :=ParaFix.Vorgaben.Einheit;       //MD 06.05.2013
+                PSatz.BestGrenzen[j].dp          :=ParaFix.Vorgaben.dp;            //MD 06.05.2013
+              end; //if
+            end; //if
+          end;//if
+        end;//if
+
+        PruefGrid.Cells[cPruefGrid_PruefungAuf,j]:=st;   // dieses in 2.Spalte nehmen
+        st:='';
+
+        if (AnSatz.Teil[j].VarListeNr>0)
+        then begin
+          if (fsv<>nil)
+          and (AnSatz.Teil[j].VarListeNr = LastVarListNr)
+          then
+          else
+          begin
+            if Assigned(fsv) then FreeAndNil(fsv);
+            OpenParaVar(AnSatz.Teil[j].VarListeNr,fsv);
+            LastVarListNr := AnSatz.Teil[j].VarListeNr;
+          end;
+
+          if PSatz.Messwert[j].VarListItem > 0
+          then begin
+            calls.LoadParaVar(PSatz.Messwert[j].VarListItem,ParaVar,fsv);
+            GetStlfromBuffer(ParaVar.TextD,SizeOf(ParaVar.TextD),Stl);    //MD 17.10.2012
+            sth:= '';
+
+            for I1 := 0 to Stl.Count -1
+            do Sth := Sth + Stl[I1] + ' ';      //MD 17.10.2012
+
+            Stl.Clear;
+            st:=Stri(PSatz.Messwert[j].VarListItem)+'='+Strip(Strip(Sth)); //MD 17.10.2012
+          end
+          else st:='?';
+        end;
+
+        PruefGrid.Cells[cPruefGrid_VarWert,j]:=st;   // Pestizide, Pollen in 3.Spalte nehmen
+        st:=Strr(PSatz.BestGrenzen[j].MinWertGelb);                           //MD 20.03.2012
+
+        if PSatz.BestGrenzen[j].MaxWertGelb<>PSatz.BestGrenzen[j].MinWertGelb //MD 20.03.2012
+        then st:=st+'-'+Strr(PSatz.BestGrenzen[j].MaxWertGelb);             //MD 20.03.2012
+
+        PruefGrid.Cells[cPruefGrid_Gelb,j]:=st;
+        st:=Strr(PSatz.BestGrenzen[j].MinWertGruen);                          //MD 20.03.2012
+
+        if PSatz.BestGrenzen[j].MaxWertGruen<>PSatz.BestGrenzen[j].MinWertGruen  //MD 20.03.2012
+        then st:=st+'-'+Strr(PSatz.BestGrenzen[j].MaxWertGruen);            //MD 20.03.2012
+
+        PruefGrid.Cells[cPruefGrid_Gruen,j]:=st;
+        PruefGrid.Cells[cPruefGrid_Einheit,j]:=Strip(PSatz.BestGrenzen[j].Einheit);            //MD 20.03.2012
+
+        if AnSatz.Teil[j].WerListeNr > 0
+        then begin
+          if (fsw<>nil) and (AnSatz.Teil[j].WerListeNr=LastWerListNr)
+          then
+          else begin
+            if Assigned(fsw)
+            then FreeAndNil(fsw);
+
+            OpenParaWer(AnSatz.Teil[j].WerListeNr,fsw);
+            LastVarListNr := AnSatz.Teil[j].VarListeNr;
+          end;
+
+          if PSatz.Messwert[j].WerListItem>0
+          then begin
+            calls.LoadParaWer(PSatz.Messwert[j].WerListItem,ParaWer,fsw); //MD 12.10.2012
+
+            GetStlfromBuffer(ParaWer.TextD,SizeOf(ParaWer.TextD),Stl);    //MD 12.10.2012
+            sth:= '';
+
+            for I1 := 0 to Stl.Count -1
+            do Sth := Sth + Stl[I1] + ' ';      //MD 12.10.2012
+
+            Stl.Clear;
+            st:=Stri(PSatz.Messwert[j].WerListItem)+'='+Strip(Strip(Sth));//MD 12.10.2012
+
+            if ParaWer.ZusWert = 1
+            then st:= stri(PSatz.Messwert[j].WerListItem)+'='+Strr(PSatz.Messwert[j].Wert);
+          end
+          else st:='';
+        end
+        else
+          case PSatz.MessWert[j].Eingetragen of
+            1  : st:=Strr(PSatz.MessWert[j].Wert);
+            2  : st:=gx('3037:n.a.');
+            else st:='';
+          end;
+
+        PruefGrid.Cells[cPruefGrid_Istwert,j]:=st;
+
+        // cPruefGrid_MaxWert
+        st := PruefGrid.Cells[cPruefGrid_MaxWert,j];
+        if (Trim(st) = '')
+        then begin
+          PruefGrid.Cells[cPruefGrid_MaxWert, j] := '';
+          // Kein Wert, aber für Löschen markieren
+          fMesswertExListe.AddOrUpdate(fPI64, Ulfd,j, true);
+        end else if TryStrToFloatEx(st,mWert)
+        then begin
+          PruefGrid.Cells[cPruefGrid_MaxWert, j] := Strr(mWert);
+          fMesswertExListe.AddOrUpdate(fPI64, Ulfd,j, false, mWert);
+        end;
+
+//MD 06.11.2012 Beginn
+        if PSatz.Messwert[j].EnAltMeth > 0
+        then PruefGrid.Cells[cPruefGrid_Meth,j]:='X'
+        else PruefGrid.Cells[cPruefGrid_Meth,j]:=' ';
+//MD 06.11.2012 Ende
+        //
+        if Length(Strip(PruefGrid.Cells[cPruefGrid_PruefungAuf,j]))>0
+        then maxRowsOnGrid := j;                                                     //XF 16.06.2014
+      end
+      else
+      begin
+        PruefGrid.Rows[j].Clear;
+        PruefGrid.Cells[cPruefGrid_lfd,j]:=Stri(j);
+        PruefGrid.Cells[cPruefGrid_PruefungAuf,j]:='???';   // auf Fehler hinweisen, kein Fixwert eingetragen
+      end;
   finally
     Stl.free;                                                                     //MD 12.10.2012
     if Assigned(fsv) then fsv.Free;
@@ -1953,8 +1954,8 @@ begin
   if Abgeschlossen then
       begin
         PruefGrid.Options:=PruefGrid.Options - [goEditing] + [goRowSelect];
-        PruefGrid.Row:=1;
-        PruefGrid.Col:=6;
+        PruefGrid.Row := 1;
+        PruefGrid.Col := cPruefGrid_Istwert;
       end
     else
       begin
@@ -1965,8 +1966,8 @@ begin
         trace('Colcount='+Stri(Pruefgrid.ColCount));
         trace('Row='+Stri(PruefGrid.Row)+'  Col='+Stri(PruefGrid.Col)); {}
         try
-          PruefGrid.Row:=1;  // Delphi-Fehler: wird hier einfach ignoriert wg. "in-change-Phase"
-          PruefGrid.Col:=6;  // fest auf dieses 1. Feld setzen (Delphi-Fehler tritt hier auf)
+          PruefGrid.Row := 1;  // Delphi-Fehler: wird hier einfach ignoriert wg. "in-change-Phase"
+          PruefGrid.Col := cPruefGrid_Istwert;  // fest auf dieses 1. Feld setzen (Delphi-Fehler tritt hier auf)
         except
           PruefGrid.Update;  // Delphi-Fehler: colcount=7, col:=6 ergibt Fehler!???
         end;
@@ -1976,41 +1977,74 @@ begin
   // k
 end;
 
+procedure TPruefEinzel.PruefGridMouseMove(Sender: TObject; Shift: TShiftState;
+  X, Y: Integer);
+var
+  mCol, mRow : integer;
+begin
+  PruefGrid.MouseToCell(x,y,mCol, mRow);
+
+  if (mCol = cPruefGrid_MaxWert)
+  and not CheckZugriff(277)
+  then PruefGrid.Hint := 'Zur Eingabe wird Berechtigung #277 wird benötigt'
+  else PruefGrid.Hint := '';
+
+  Application.ActivateHint(Mouse.CursorPos);
+end;
+
 procedure TPruefEinzel.PruefGridSelectCell(Sender: TObject; ACol, ARow: Integer; var CanSelect: Boolean);
 begin
-  if aCol in [2,6] then SuchButton.Enabled:=true else SuchButton.Enabled:=false;
+  if aCol in [cPruefGrid_VarWert,
+              cPruefGrid_Istwert]
+  then SuchButton.Enabled:=true
+  else SuchButton.Enabled:=false;
+
   CanSelect:=false;
   if Abgeschlossen
-    then CanSelect:=true
+  then CanSelect:=true
+  else begin
+    //MD 11.04.2012 beginn
+    if (aRow < 1)then
+      exit;
+
+    if CheckZugriff(76)
+    then begin
+      //Bestimmungsgrenzen in Ergebnismaske editieren
+      if (ACol in [ cPruefGrid_VarWert,
+                    cPruefGrid_Gelb,
+                    cPruefGrid_Gruen,
+                    cPruefGrid_Einheit,
+                    cPruefGrid_Istwert,
+                    cPruefGrid_MaxWert])
+      and not cbAltMeth.Checked  //MD 06.11.2012
+      then
+        if (aCol = cPruefGrid_VarWert)
+        and (AnSatz.Teil[aRow].VarListeNr=0)
+        then // nicht erlauben
+        else CanSelect:=true;
+    end
     else
-      begin
-//MD 11.04.2012 beginn
-        if CheckZugriff(76)                                                       //Bestimmungsgrenzen in Ergebnismaske editieren
-          then
-            begin
-              if (ARow>0) and (ACol in [2,3,4,5,6])  and not cbAltMeth.Checked  //MD 06.11.2012
-                then
-                  if (aCol=2) and (AnSatz.Teil[aRow].VarListeNr=0)
-                    then // nicht erlauben
-                    else CanSelect:=true;
-            end
-          else
-            begin
-              if (ARow>0) and (ACol in [2,3,4,6])
-                then
-                  if (aCol=2) and (AnSatz.Teil[aRow].VarListeNr=0) and not cbAltMeth.Checked //MD 06.11.2012
-                    then // nicht erlauben
-                    else CanSelect:=true;
-            end;
-//MD 11.04.2012 Ende
-//MD 06.11.2012 Beginn
-        if cbAltMeth.Checked
-          then
-            if (ARow>0) and (ACol < 7)
-              then  // nicht erlauben
-              else CanSelect:=true;
-      end;
-//MD 06.11.2012 Ende
+    begin
+      if (ACol in [cPruefGrid_VarWert,
+                   cPruefGrid_Gelb,
+                   cPruefGrid_Gruen,
+                   cPruefGrid_Einheit,
+                   cPruefGrid_Istwert,
+                   cPruefGrid_MaxWert])
+      then
+        if (aCol = cPruefGrid_VarWert)
+        and (AnSatz.Teil[aRow].VarListeNr=0)
+        and not cbAltMeth.Checked //MD 06.11.2012
+        then // nicht erlauben
+        else CanSelect:=true;
+    end;
+
+    if (aCol = cPruefGrid_MaxWert)
+    then CanSelect := CheckZugriff(277);
+
+    if cbAltMeth.Checked
+    then CanSelect := (ACol = cPruefGrid_Meth);
+  end;//if
 end;
 
 procedure TPruefEinzel.PruefLabelAnzeige;
@@ -2062,7 +2096,7 @@ begin
   NameLabel.Caption:=gx('3013:Kunde: ')+Stri(KuSatz.Nummer)+'  '+Strip(KuSatz.Firma)+' '+Strip(KuSatz.Zusatz1);
   DatumLabel.Caption:=gx('3014:Datum : ')+DatumStri(Data.PIDat);
   PruefLabel.Caption:=gx('3015:Prüfauftrag: ')+Strip(AnSatz.Oberbegriff);
-  PruefGrid.ColCount:=8;                                                        //MD 06.11.2012
+  PruefGrid.ColCount := cPruefGrid_ColCount;                                                        //MD 06.11.2012
   PruefGrid.ColWidths[cPruefGrid_lfd]:=25;
   PruefGrid.ColWidths[cPruefGrid_PruefungAuf]:=140;
   PruefGrid.ColWidths[cPruefGrid_VarWert]:=120;
@@ -2071,6 +2105,7 @@ begin
   PruefGrid.ColWidths[cPruefGrid_Einheit]:=85;
   PruefGrid.ColWidths[cPruefGrid_Istwert]:=100;
   PruefGrid.ColWidths[cPruefGrid_Meth]:=80;
+  PruefGrid.ColWidths[cPruefGrid_MaxWert]:=80;
   PruefGrid.Cells[cPruefGrid_lfd,0]:=gx('3016:lfd');
   PruefGrid.Cells[cPruefGrid_PruefungAuf,0]:=gx('3017:Prüfung auf');
   PruefGrid.Cells[cPruefGrid_VarWert,0]:=gx('3018:Var-Wert');
@@ -2079,6 +2114,7 @@ begin
   PruefGrid.Cells[cPruefGrid_Einheit,0]:=gx('3021:Einheit');
   PruefGrid.Cells[cPruefGrid_Istwert,0]:=gx('3022:Istwert');
   PruefGrid.Cells[cPruefGrid_Meth,0]:=gx('5686:a. Meth.');
+  PruefGrid.Cells[cPruefGrid_MaxWert,0]:= 'Max. Wert';
 
   if snr=0 then
     calls.SuchPiEintrag(GetPiKey(Data.PiDat,Data.PiLfd),snr,ArchivMj);     //einmal neu suchen
@@ -2314,12 +2350,15 @@ begin
   SetzeWirkstoff();
 end;
 
-procedure TPruefEinzel.SaveAll();
+procedure TPruefEinzel.SaveAll;
 var
     i,k : integer;
     hData : ProbenType;
     LSatz : KundenType; //MD 18.10.2011
     mMsg : TMessage;
+    mDB_ID: integer;
+    s : string;
+  mWert: Extended;
 begin
   if CheckZugriffT(71)=false
   then exit; // Eingeben nicht erlaubt
@@ -2346,6 +2385,40 @@ begin
   // MS 13.03.2018 Ende
   fSeek(fPruef,psnr);
   fWrite(fPruef,PSatz);
+
+  // cPruefGrid_MaxWert
+  for I := 1 to PruefGrid.RowCount
+  do begin
+    s := PruefGrid.Cells[cPruefGrid_MaxWert,i];
+
+    if (Trim(s) = '')
+    then begin
+      fMesswertExListe.AddOrUpdate(fPI64, Ulfd, i, true);
+      continue;
+    end;//if
+
+    if TryStrToFloatEx(s,mWert)
+    then fMesswertExListe.AddOrUpdate(fPI64, Ulfd, i, false, mWert);
+  end;//for
+
+  for I := 0 to fMesswertExListe.Count-1
+  do begin
+    mDB_ID := fMesswertExDB.LadePI_Ulfd_ZeileNr(fPI64,
+                                                Ulfd,
+                                                fMesswertExListe[i].MesswertZeileNr);
+
+    if (fMesswertExListe[i].MarkedForDelete)
+    then begin
+      fMesswertExDB.LoescheMesswertEx(mDB_ID);
+      continue;
+    end;//if
+
+    fMesswertExDB.IU_MesswertEx(fPI64,
+                                Ulfd,
+                                fMesswertExListe[i].MesswertZeileNr,
+                                fMesswertExListe[i].MaxWert,
+                                mDB_ID);
+  end;
   //
   //TODO: Log PSatz to a file for Audir/Tracing...
   //
@@ -2396,10 +2469,10 @@ begin
   if not CheckZugriff(276) then
     exit;
 
-  if (Trim(edWirkstoff.Text) = '')and(fProbenAnalyseWirkstoffID > 0) then
-    TWirkstoffProbenAnalyse.StaticDeleteByID(fConString, fProbenAnalyseWirkstoffID)
-  else if(fFkWirkstoffID > 0) then
-    fProbenAnalyseWirkstoffID := TWirkstoffProbenAnalyse.StaticSave(fConString, fProbenAnalyseWirkstoffID,  fFkWirkstoffID, ValI(prpPI_Nr), PSatz.ULfd, Calls.ZugriffKomplettName);
+  if (Trim(edWirkstoff.Text) = '')and(fProbenAnalyseWirkstoffID > 0)
+  then TWirkstoffProbenAnalyse.StaticDeleteByID(fConString, fProbenAnalyseWirkstoffID)
+  else if(fFkWirkstoffID > 0)
+  then fProbenAnalyseWirkstoffID := TWirkstoffProbenAnalyse.StaticSave(fConString, fProbenAnalyseWirkstoffID,  fFkWirkstoffID, ValI(prpPI_Nr), PSatz.ULfd, Calls.ZugriffKomplettName);
 end;
 
 procedure TPruefEinzel.SaveButtonClick(Sender: TObject);
@@ -2504,21 +2577,6 @@ begin
      then
       begin
         PruefGrid.Cells[cPruefGrid_lfd,j]:=Stri(j);
-        {if AnSatz.Teil[j].Formel[2]='1'   // Sonderfall: Fructose:Glucose ausrechnen 18.05.2006
-          then
-            if j=3
-              then
-                begin
-                  if (PSatz.Messwert[1].Eingetragen=1) and (PSatz.Messwert[2].Eingetragen=1)
-                    then
-                      begin
-                        PSatz.Messwert[j].Eingetragen:=1;
-                        PSatz.Messwert[j].Wert:=0;
-                        if PSatz.Messwert[2].Wert<>0
-                          then PSatz.Messwert[j].Wert:=Round(PSatz.Messwert[1].Wert*100/PSatz.Messwert[2].Wert)/100;
-                        PruefGrid.Cells[cPruefGrid_Istwert,j]:=Strr(PSatz.Messwert[j].Wert);
-                      end;
-                end;  deaktiviert 26.11.10 }
         case PSatz.Messwert[j].Eingetragen of
           0 : begin Fertig:=false; c:='/'; end;
           2 : begin c:='.'; end; // nicht berücksichtigen
@@ -2575,7 +2633,8 @@ var i,j,k : integer;
     st : string;
     buf : array [1..100] of byte;
     Stl : TStringlist;
-    ParaWer : ParaWerType;                                                      //MD 30.11.2011
+    ParaWer : ParaWerType;
+  mWert: Extended;                                                      //MD 30.11.2011
 
 //MD 21.03.2012 Beginn
   procedure Gridauswerten;
@@ -2629,9 +2688,9 @@ begin
     LadisMessage('Abbruch -- Ist bereits im Archiv!',mtInformation);
     exit; // ist bereits im Archiv
   end;
+
   if PSatz.Status=0
-    then
-      begin
+  then begin
         Gridauswerten;
         PSatz.Unterauftrag:=0;
         if Unterauftrag.Checked then PSatz.Unterauftrag:=1;  // neu ab 17.07.2003
@@ -2719,84 +2778,76 @@ begin
 
         for j:=1 to MaxPruefItems do
         begin
-          //
-          {
-          // XF 17.10.2016 Beginn -- Anfangsaten
-          if ((j=5) and (zugriff.Nummer=995) and (PSatz.Analyseart=13037031) and (PSatz.ULfd=3) and
-              ((PSatz.PiDat>43445) and (PSatz.PiDat<43449)) and
-              ((PSatz.PiLfd=36) or (PSatz.PiLfd=37))) then
-          begin
-            PSatz.MessWert[j].Eingetragen:=1;
-            PSatz.MessWert[j].Ergebnis:=0;
-            PSatz.MessWert[j].FixListItem:=0;
-            PSatz.MessWert[j].VarListItem:=0;
-            PSatz.MessWert[j].WerListItem:=0;
-            PSatz.MessWert[j].Wert:=0;
-            PSatz.MessWert[j].EnAltMeth:=0;
-          end;
-          // XF 17.10.2016 Ende
-          }
-          //
-          if ((Length(Strip(AnSatz.Teil[j].BezeichnungD))>0) or
-             ((AnSatz.Teil[j].FixListeNr>0) and (PSatz.Messwert[j].FixListItem>0)))
-            then
-              begin
-                i:=ValNr(PruefGrid.Cells[cPruefGrid_VarWert,j]); // Var-Eintrag
-                if AnSatz.Teil[j].VarListeNr=0 then i:=0;
-                PSatz.Messwert[j].VarListItem:=i;
-                PSatz.Messwert[j].WerListItem:=0;
-                st:=Ups(PruefGrid.Cells[cPruefGrid_Istwert,j]);
-                if (Pos(gx('3000:NA'),Ups(AnSatz.Teil[j].Formel))>0) and
-                   ErfassBox.Checked and
-                   (Length(Strip(PruefGrid.Cells[cPruefGrid_Istwert,j]))=0)
-                  then
-                    begin
-                      st:=gx('3001:NA');   // automatisch eintragen, z.B. Pollen
-                      PruefGrid.Cells[cPruefGrid_Istwert,j]:='n.a.';
-                    end;
-                if (st=gx('3002:N.A.')) or (st=gx('3003:NA'))
-                  then
-                    begin
-                      PSatz.Messwert[j].Eingetragen:=2;  // nicht analysiert
-                      PSatz.MessWert[j].Wert:=0;
-                    end
-                  else
-                    if AnSatz.Teil[j].WerListeNr=0
-                      then
-                        begin
-                          PSatz.MessWert[j].Wert:=Valr(PruefGrid.Cells[cPruefGrid_Istwert,j]);
-                          if ErfassBox.Checked or
-                            (Length(Strip(PruefGrid.Cells[cPruefGrid_Istwert,j]))>0)
-                            then PSatz.MessWert[j].Eingetragen:=1;  // analysiert
-                        end
-                      else
-                        begin
-                          i:=ValNr(PruefGrid.Cells[cPruefGrid_Istwert,j]); // Wer-Eintrag
-                          PSatz.Messwert[j].WerListItem:=i;
-                          if ErfassBox.Checked or
-                             //(Pos('Z',AnSatz.Teil[j].Formel)>0) or   // Zusammenfassen, unwichtig
-                             (Length(Strip(PruefGrid.Cells[cPruefGrid_Istwert,j]))>0)
-                            then PSatz.MessWert[j].Eingetragen:=1;  // analysiert
-//MD 30.11.2011 beginn
-                          GetParaWer(AnSatz.Teil[j].WerListeNr,i,ParaWer);
-                          if ParaWer.ZusWert = 1
-                            then
-                              begin
-                                st:=Strip(PruefGrid.Cells[cPruefGrid_Istwert,j]);                //MD 10.04.2012
-                                while Pos(Copy(st,1,1),'0123456789')>0 do Delete(st,1,1);  // Indexziffern löschen
-                                while (Pos(Copy(st,1,1),'0123456789')=0) and (length(st) > 1) do Delete(st,1,1);  // Trennzeichen löschen
-                                PSatz.MessWert[j].Wert := Valr(st); //Wert merken
-                              end;
-//MD 30.11.2011 ende
-                        end;
-//MD 06.11.2012 Beginn
-                if Length(Strip(PruefGrid.Cells[cPruefGrid_Meth,j]))>0
-                  then PSatz.Messwert[j].EnAltMeth := 1
-                  else PSatz.Messwert[j].EnAltMeth := 0;
-//MD 06.11.2012 Ende
-              end;
-        end;
+          if ((Length(Strip(AnSatz.Teil[j].BezeichnungD))>0)
+          or (     (AnSatz.Teil[j].FixListeNr > 0)
+               and (PSatz.Messwert[j].FixListItem > 0))
+             )
+          then begin
+            i:=ValNr(PruefGrid.Cells[cPruefGrid_VarWert,j]); // Var-Eintrag
+
+            if AnSatz.Teil[j].VarListeNr=0
+            then i:=0;
+
+            PSatz.Messwert[j].VarListItem:=i;
+            PSatz.Messwert[j].WerListItem:=0;
+            // cPruefGrid_Istwert
+            st := Ups(PruefGrid.Cells[cPruefGrid_Istwert,j]);
+
+            if (Pos(gx('3000:NA'),Ups(AnSatz.Teil[j].Formel))>0)
+            and ErfassBox.Checked
+            and (Length(Strip(PruefGrid.Cells[cPruefGrid_Istwert,j]))=0)
+            then begin
+              st:=gx('3001:NA');   // automatisch eintragen, z.B. Pollen
+              PruefGrid.Cells[cPruefGrid_Istwert,j]:='n.a.';
+            end; //if
+
+            if (st=gx('3002:N.A.')) or (st=gx('3003:NA')) then
+            begin
+              PSatz.Messwert[j].Eingetragen:=2;  // nicht analysiert
+              PSatz.MessWert[j].Wert:=0;
+            end
+            else if AnSatz.Teil[j].WerListeNr=0
+            then begin
+              PSatz.MessWert[j].Wert:=Valr(PruefGrid.Cells[cPruefGrid_Istwert,j]);
+
+              if ErfassBox.Checked
+              or (Length(Strip(PruefGrid.Cells[cPruefGrid_Istwert,j]))>0)
+              then PSatz.MessWert[j].Eingetragen:=1;  // analysiert
+            end
+            else begin
+              i:=ValNr(PruefGrid.Cells[cPruefGrid_Istwert,j]); // Wer-Eintrag
+              PSatz.Messwert[j].WerListItem:=i;
+              if ErfassBox.Checked
+              or (Length(Strip(PruefGrid.Cells[cPruefGrid_Istwert,j]))>0)
+              then PSatz.MessWert[j].Eingetragen:=1;  // analysiert
+
+              GetParaWer(AnSatz.Teil[j].WerListeNr,i,ParaWer);
+              if ParaWer.ZusWert = 1
+              then begin
+                st:=Strip(PruefGrid.Cells[cPruefGrid_Istwert,j]);                //MD 10.04.2012
+
+                // Indexziffern löschen
+                while Pos(Copy(st,1,1),'0123456789')>0
+                do Delete(st,1,1);
+
+                // Trennzeichen löschen
+                while (Pos(Copy(st,1,1),'0123456789')=0)
+                and (length(st) > 1)
+                do Delete(st,1,1);
+
+                PSatz.MessWert[j].Wert := Valr(st); //Wert merken
+              end; //if
+            end; //if
+
+            if Length(Strip(PruefGrid.Cells[cPruefGrid_Meth,j]))>0
+            then PSatz.Messwert[j].EnAltMeth := 1
+            else PSatz.Messwert[j].EnAltMeth := 0;
+
+
+          end;//if
+        end;//for
       end;
+
   if AnSatz.AutoSortWert=1
     then   // sortieren nach absteigender Größe
       begin
@@ -2863,7 +2914,6 @@ begin
   end
 end;
 
-
 procedure TPruefEinzel.SetFeld(Sender : TWinControl; PageInd: integer; InpArt : byte);
 begin
   MaxIn:=MaxIn+1;
@@ -2890,6 +2940,59 @@ begin
     fProbenAnalyseWirkstoffID := 0;
     fFkWirkstoffID := 0;
   end;
+end;
+
+procedure TPruefEinzel.SetzeLadeLaborzeiten;
+var
+  mBeginnDat : integer;
+  mBeginnZeit : integer;
+  mBeginnWer : integer;
+  mBeginnVorname : string;
+  mBeginnNachname : string;
+  mBeginnKuerzel : string;
+  mEndeDat : integer;
+  mEndeZeit : integer;
+  mEndeWer : integer;
+  mEndeVorname : string;
+  mEndeNachname : string;
+  mEndeKuerzel : string;
+begin
+  if(PSatz.Status = Integer(TPruefStatus.psOffen))
+  and TLaborDatum.StaticLadeLaborzeiten(  Main.CurrentConString,
+                                          ValI(getPI_Nr),
+                                          PSatz.ULfd,
+                                          mBeginnDat,
+                                          mBeginnZeit,
+                                          mEndeDat,
+                                          mEndeZeit,
+                                          mBeginnWer,
+                                          mBeginnVorname,
+                                          mBeginnNachname,
+                                          mBeginnKuerzel,
+                                          mEndeWer,
+                                          mEndeVorname,
+                                          mEndeNachname,
+                                          mEndeKuerzel) then
+  begin
+    if(PSatz.Beginn.Dat <= 0)and(mBeginnDat > 0)then begin
+      PSatz.Beginn.Dat := mBeginnDat;
+      PSatz.Beginn.Zeit := mBeginnZeit;
+      PSatz.Beginn.Wer := mBeginnWer;
+    end;
+
+    if((PSatz.Ende.Dat <= 0))and(mEndeDat > 0)then begin
+      PSatz.Ende.Dat := mEndeDat;
+      PSatz.Ende.Zeit := mEndeZeit;
+      PSatz.Ende.Wer := mEndeWer;
+    end;
+  end;
+
+  BeginnDatum.Text:=DatumStri(PSatz.Beginn.Dat);
+  BeginnZeit.Text:=ZeitStri(PSatz.Beginn.Zeit);
+  if PSatz.Beginn.Dat=0 then BeginnDatum.Text:='';
+  EndeDatum.Text:=DatumStri(PSatz.Ende.Dat);
+  EndeZeit.Text:=ZeitStri(PSatz.Ende.Zeit);
+  if PSatz.Ende.Dat=0 then EndeDatum.Text:='';
 end;
 
 procedure TPruefEinzel.SetzeWirkstoff;
@@ -3091,6 +3194,7 @@ end;
 
 
 
+
 // MS 05.01.2021
 // MS 08.02.2021
 // MS 05.01.2021
@@ -3115,4 +3219,9 @@ end;
 //MD 18.10.2011 Ende
 {s.d.g.}
 end.
+
+
+
+
+
 

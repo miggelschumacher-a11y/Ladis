@@ -6,7 +6,7 @@ object Main: TMain
   ActiveControl = EndButton
   BorderIcons = [biMinimize]
   BorderStyle = bsSingle
-  ClientHeight = 81
+  ClientHeight = 105
   ClientWidth = 516
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
@@ -46,14 +46,14 @@ object Main: TMain
     ParentFont = False
   end
   object lblLadisVersionInfo: TLabel
-    Left = 4
+    Left = 3
     Top = 30
-    Width = 3
+    Width = 53
     Height = 13
   end
   object StatusZeile: TStatusBar
     Left = 0
-    Top = 43
+    Top = 48
     Width = 516
     Height = 19
     Panels = <
@@ -67,6 +67,7 @@ object Main: TMain
         Width = 80
       end>
     SizeGrip = False
+    ExplicitTop = 43
   end
   object EndButton: TBitBtn
     Left = 404
@@ -101,11 +102,26 @@ object Main: TMain
   end
   object StatusBar1: TStatusBar
     Left = 0
-    Top = 62
+    Top = 86
     Width = 516
     Height = 19
     Panels = <>
     SimplePanel = True
+    ExplicitTop = 62
+  end
+  object StatusBar2: TStatusBar
+    Left = 0
+    Top = 67
+    Width = 516
+    Height = 19
+    Panels = <
+      item
+        Width = 200
+      end
+      item
+        Width = 50
+      end>
+    ExplicitLeft = 3
   end
   object Menu: TMainMenu
     Left = 360
@@ -665,13 +681,13 @@ object Main: TMain
     Top = 16
   end
   object ApplicationEvents1: TApplicationEvents
-    Left = 72
-    Top = 24
+    Left = 96
+    Top = 65520
   end
   object tmPbVersandOrdner: TJvThreadTimer
     Interval = 10000
     OnTimer = tmPbVersandOrdnerTimer
-    Left = 136
-    Top = 8
+    Left = 168
+    Top = 65520
   end
 end
