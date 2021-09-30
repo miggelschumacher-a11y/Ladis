@@ -184,21 +184,6 @@ type
     procedure ExtractPBundPIausExcel(const aDatei: string; aVersandListe: TPbVersandListe; aDateiIndex, aDateiAnz: Integer; out aKundeNr: Integer; out aAbgebrochen: Boolean); overload;
     //1 Delegate-Methode, die in "DateiExtractPB" aufgerufen wird.
     procedure ExtractPBundPIausPDF(const aDatei: string; aVersandListe: TPbVersandListe; aDateiIndex, aDateiAnz: Integer; out aKundeNr: Integer; out aAbgebrochen: Boolean);
-    {{
-    Delegate-Methode, die in "DateiExtractPB" aufgerufen wird.
-    PB und PI werden aus dem Dateinamen extrahiert
-    }
-    procedure ExtractPBundPIausAI(const aDatei: string; aVersandListe: TPbVersandListe; aDateiIndex, aDateiAnz: Integer; out aKundeNr: Integer; out aAbgebrochen: Boolean);
-    {{
-    Delegate-Methode, die in "DateiExtractPB" aufgerufen wird.
-    PI und PB werden aus dem Dateinamen extrahiert
-    }
-    procedure ExtractPBausWirkstoff(const aDatei: string; aVersandListe: TPbVersandListe; aDateiIndex, aDateiAnz: Integer; out aKundeNr: Integer; out aAbgebrochen: Boolean);
-    {{
-    Delegate-Methode, die in "DateiExtractPB" aufgerufen wird.
-    PB wird aus dem Dateinamen extrahiert
-    }
-    procedure ExtractPBundPIausWirkstoff(const aDatei: string; aVersandListe: TPbVersandListe; aDateiIndex, aDateiAnz: Integer; out oKundeNr: Integer; out aAbgebrochen: Boolean);
     //1 Delegate-Methode, die in "DateiExtractPB" aufgerufen wird.
     procedure ExtractPBausXml(const aDatei: string; aVersandListe: TPbVersandListe; aDateiIndex, aDateiAnz: Integer; out aKundeNr: Integer; out aAbgebrochen: Boolean);
     //1 Delegate-Methode, die in "DateiExtractPB" aufgerufen wird.
@@ -237,14 +222,6 @@ type
     //1 Laden des E-Mail-Templates je nach Sprache.
     function LadeEmailTemplate(aRemoveTags: array of string; aSprache: TSprache): string;
     function GetVersandListe: TPbVersandListe;
-    //1 Laden des E-Mail-Templates je nach Sprache.
-    function IsWirkstoffliste(const aDateiname: string): Boolean;
-    //1 Prueft, ob der Dateiname bei der Suche nach Wirkstoff-Listen ignoriert wird.
-    function IgnorBeiSucheWirkstofflisten(const aDateiname: string): Boolean;
-    //1 Prueft, ob es ich bei dem Dateinamen um eine Wirkstoff-Liste handelt.
-    function IsAI(const aDateiname: string): Boolean;
-    //1 Prueft, ob der Dateiname bei der Suche nach AI-Listen ignoriert wird.
-    function IgnorBeiSucheAI(const aDateiname: string): Boolean;
     {{
     Delegate-Methode, die bei der Suche nach PB-PDF verwendet wird.
     Wirkstofflisten und AI (Zusatz-Informationen) sind auch PDF-Dateien, die aber hier ignoriert werden m�ssen.
@@ -396,12 +373,8 @@ type
     procedure SetAlleOk(aStatus: Boolean);
     procedure DateiExtractData(const aDatei: string; aDateiIndex, aDateiAnz: Integer; aExtractFn: TExtractFn; aZusatzDatenCheckFn: TZusatzDatenCheckFn = nil); overload;
     procedure SucheExcelDateien(aInfoListe: TStringList);
-    procedure SucheAI_Dateien(const aOrdner: string; aInfoListe: TStringList);
-    procedure SucheWirkstoffDateien(const aOrdner: string; aInfoListe: TStringList);
     procedure SucheXmlDateien(aInfoListe: TStringList);
     function ExcelDatenCheck(const aDatei: string; aVersandListe: TPbVersandListe): Boolean;
-    function AI_DatenCheck(const aDatei: string; aVersandListe: TPbVersandListe): Boolean;
-    function WirkstoffDatenCheck(const aDatei: string; aVersandListe: TPbVersandListe): Boolean;
     function XmlDatenCheck(const aDatei: string; aVersandListe: TPbVersandListe): Boolean;
     function IsDateiInListe(const aDatei: string): Boolean;
     procedure DurchsuchenAbbrechen(Sender: TObject);
@@ -559,26 +532,6 @@ begin
   FreeAndNil(fVersandData);
   FreeAndNil(fProbe);
   inherited Destroy;
-end;
-
-function TPbVersandManager.AI_DatenCheck(const aDatei: string; aVersandListe: TPbVersandListe): Boolean;
-var
-  mPbListe: TStringList;
-  I: Integer;
-begin
-// TODO: AI_DatenCheck
-  mPbListe := TStringList.Create;
-  try
-    mPbListe.Sorted := true;
-    mPbListe.Duplicates := TDuplicates.dupIgnore;
-
-    for I := 0 to aVersandListe.Count-1
-    do mPbListe.Add(aVersandListe[i].PbMitVersion);
-
-    result := not IsDateiInListe(aDatei) and IsPbInListe(mPbListe);
-  finally
-    mPbListe.Free;
-  end;
 end;
 
 {{
@@ -1902,53 +1855,11 @@ begin
   ExtractPBundPIausExcel(aDatei, aVersandListe, aDateiIndex, aDateiAnz, aKundeNr, aAbgebrochen);
 end;
 
-{{
-Delegate-Methode, die in "DateiExtractPB" aufgerufen wird.
-PI und PB werden aus dem Dateinamen extrahiert
-}
-procedure TPbVersandManager.ExtractPBausWirkstoff(const aDatei: string; aVersandListe: TPbVersandListe; aDateiIndex, aDateiAnz: Integer; out aKundeNr: Integer; out aAbgebrochen: Boolean);
-begin
-  aKundeNr := cDummyKundeNr;
-  ExtractPBundPIausWirkstoff(aDatei, aVersandListe, aDateiIndex, aDateiAnz, aKundeNr, aAbgebrochen);
-end;
-
 //1 Delegate-Methode, die in "DateiExtractPB" aufgerufen wird.
 procedure TPbVersandManager.ExtractPBausXml(const aDatei: string; aVersandListe: TPbVersandListe; aDateiIndex, aDateiAnz: Integer; out aKundeNr: Integer; out aAbgebrochen: Boolean);
 begin
   aKundeNr := cDummyKundeNr;
   ExtractPBundPIausXml(aDatei, aVersandListe, aDateiIndex, aDateiAnz, aKundeNr, aAbgebrochen);
-end;
-
-{{
-Delegate-Methode, die in "DateiExtractPB" aufgerufen wird.
-PB und PI werden aus dem Dateinamen extrahiert
-}
-procedure TPbVersandManager.ExtractPBundPIausAI(const aDatei: string; aVersandListe: TPbVersandListe; aDateiIndex, aDateiAnz: Integer; out aKundeNr: Integer; out aAbgebrochen: Boolean);
-var
-  s, s1, mNurDatei, mPI, mPB: string;
-begin
-  aKundeNr := cDummyKundeNr;
-  mNurDatei := TPath.GetFileName(aDatei);
-//  DoInfo(procedure
-//         begin
-//           fProgressbarData.Info := Format('Prüfe Datei "%s" --- %d/%d',[mNurDatei, aVersandListe + 1, aDateiAnz]);
-//           SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaProgress), Integer(fProgressbarData));
-//         end);
-{ TODO : ExtractPBundPIausAI }
-  mNurDatei := TPath.GetFileNameWithoutExtension(aDatei);
-  // Beispiel-Dateiname -> PI2102220018-AI2102230342
-//  if StrSplit('-', mNurDatei, mPI, mPB) then
-//  begin
-//    // PI
-//    mPI := StrStripNonNumberChars(mPI);
-//    aPiListe.Add(Trim(mPI));
-//    // PB
-//    mPB := Trim(StrAfter('AI', mPB));
-//    // StrSplit -> Bei Dateinamen wie z.B: PI2107260358-AI2107270030 DG21-0787.pdf
-//    if StrSplit(' ', mPB, s, s1)
-//    then aPbListe.Add(Trim(s))
-//    else aPbListe.Add(Trim(mPB));
-//  end;
 end;
 
 procedure TPbVersandManager.ExtractPBundPIausExcel(const aDatei: string; aVersandListe: TPbVersandListe; aDateiIndex, aDateiAnz: Integer; out aKundeNr: Integer; out aAbgebrochen: Boolean);
@@ -2088,36 +1999,6 @@ begin
     mPiListe.Free;
     mPBListe.Free;
   end;
-end;
-
-{{
-Delegate-Methode, die in "DateiExtractPB" aufgerufen wird.
-PB wird aus dem Dateinamen extrahiert
-}
-procedure TPbVersandManager.ExtractPBundPIausWirkstoff(const aDatei: string; aVersandListe: TPbVersandListe; aDateiIndex, aDateiAnz: Integer; out oKundeNr: Integer; out aAbgebrochen: Boolean);
-
-var
-  s, mNurDatei, mPi, mPB: string;
-begin
-{ TODO : ExtractPBundPIausWirkstoff }
-//  oKundeNr := cDummyKundeNr;
-//  aAbgebrochen := false;
-//  mNurDatei := TPath.GetFileName(aDatei);
-//  DoInfo(procedure
-//         begin
-//           fProgressbarData.Info := Format('Prüfe Datei "%s" --- %d/%d',[mNurDatei, aDateiIndex + 1, aDateiAnz]);
-//           SendMessage(Application.MainFormHandle, cOnProgressbar, Integer(TProgressbarAction.pbaProgress), Integer(fProgressbarData));
-//         end);
-//
-//  // Beispiel Dateiname -> PI2104120002 - PB2104130745 - List of analytes
-//  if StrSplit('-', mNurDatei, mPi, s) then
-//  begin
-//    mPi := StrStripNonNumberChars(mPi);
-//    aPiListe.Add(mPi);
-//    mPB := Trim(StrBefore('-', s));
-//    StrReplace(mPB, 'PB', '', [rfIgnoreCase]);
-//    aVersandListe.Add(Trim(mPB));
-//  end;
 end;
 
 //1 Delegate-Methode, die in "DateiExtractPB" aufgerufen wird.
@@ -2328,12 +2209,6 @@ begin
   result := fVersandData.mtVersandMst;
 end;
 
-//1 Prueft, ob der Dateiname bei der Suche nach AI-Listen ignoriert wird.
-function TPbVersandManager.IgnorBeiSucheAI(const aDateiname: string): Boolean;
-begin
-  result := not IsAI(aDateiname);
-end;
-
 {{
 Delegate-Methode, die bei der Suche nach PB-PDF verwendet wird.
 Wirkstofflisten und AI (Zusatz-Informationen) sind auch PDF-Dateien, die aber hier ignoriert werden m�ssen.
@@ -2341,30 +2216,6 @@ Wirkstofflisten und AI (Zusatz-Informationen) sind auch PDF-Dateien, die aber hi
 function TPbVersandManager.IgnorBeiSuchePbPDF(const aDateiname: string): Boolean;
 begin
   result := false; //IsWirkstoffliste(aDateiname) or IsAI(aDateiname);
-end;
-
-//1 Prueft, ob der Dateiname bei der Suche nach Wirkstoff-Listen ignoriert wird.
-function TPbVersandManager.IgnorBeiSucheWirkstofflisten(const aDateiname: string): Boolean;
-begin
-  result := not IsWirkstoffliste(aDateiname);
-end;
-
-//1 Prueft, ob es ich bei dem Dateinamen um eine Wirkstoff-Liste handelt.
-function TPbVersandManager.IsAI(const aDateiname: string): Boolean;
-var
-  mDummy, mAI, mNurDatei: string;
-  mNr: Int64;
-begin
-  result := false;
-  mNurDatei := TPath.GetFileNameWithoutExtension(aDateiname);
-  // Beispiel-Dateiname -> PI2102220018-AI2102230342
-  if StrSplit('-', mNurDatei, mDummy, mAI) then
-  begin
-    // Pruefen, ob im AI-Teil die 10-Stellige PB-Nr. vorhanden ist.
-    mAI := StrAfter('AI', mAI);
-    mAI := Copy(mAI, 1, 10);
-    result := TryStrToInt64(mAI, mNr);
-  end;
 end;
 
 function TPbVersandManager.IsDateiInListe(const aDatei: string): Boolean;
@@ -2431,16 +2282,6 @@ begin
             and not (SameText(TPath.GetExtension(aDatei),'.' + cExelExtension))
             and not (SameText(TPath.GetExtension(aDatei),'.XML'))
             and not (SameText(TPath.GetExtension(aDatei),'.XMLS'));
-end;
-
-//1 Laden des E-Mail-Templates je nach Sprache.
-function TPbVersandManager.IsWirkstoffliste(const aDateiname: string): Boolean;
-var
-  s: string;
-begin
-  s := StrUpper(aDateiname);
-  result := (StrFind(StrUpper(cWirkstoffDateinameTeilEN), s) > 0) or
-    (StrFind(StrUpper(cWirkstoffDateinameTeilDE), s) > 0);
 end;
 
 function TPbVersandManager.LadeEmailAdressen(aKundeNr: Integer; aEmailAdressen: TStringList): Boolean;
@@ -3473,34 +3314,6 @@ begin
     end;
 end;
 
-procedure TPbVersandManager.SucheAI_Dateien(const aOrdner: string; aInfoListe: TStringList);
-var
-  mDateiListe: TStringList;
-  I: Integer;
-begin
-  // "ExtractPBausAI" ,"IgnorBeiSucheAI," und "AI_DatenCheck" sind Delegate-Proceduren
-  // fuer das Durchsuchen und Pruefen von AI-PDF-Dateien.
-  if not DirectoryExists(aOrdner) then
-    exit;
-
-  mDateiListe := TStringList.Create();
-  try
-    if fAbbruch then
-      raise EPbVersandAbbruch.Create();
-
-    ErstelleDateiListe(aOrdner, '*-AI*', 'PDF', mDateiListe, IgnorBeiSucheAI);
-    // Sind Dateien gefunden geworden?
-    if (mDateiListe.Count > 0)
-    then
-      // Es sind Dateien gefunden geworden
-      // Mit der Delegate-Methode �ExtractPBundPIausAI� die Daten aus Dateien extrahieren und
-      // mit der Delegate-Methode �AI_DatenCheck� die Daten pruefen.
-      ExtractDateien(aOrdner, mDateiListe, ExtractPBundPIausAI, aInfoListe, AI_DatenCheck);
-  finally
-    mDateiListe.Free;
-  end;
-end;
-
 procedure TPbVersandManager.SucheExcelDateien(aInfoListe: TStringList);
 begin
     // "ExtractPBausExcel" und "ExcelDatenCheck" sind Delegate-Proceduren
@@ -3598,33 +3411,6 @@ begin
 
     if (aInfoListe.Count = 0) and (aDateiListe.Count = 0) then
       aInfoListe.Add(Format('Konnte für PI "%d" keine Prüfberichte finden!', [aPI]));
-end;
-
-procedure TPbVersandManager.SucheWirkstoffDateien(const aOrdner: string; aInfoListe: TStringList);
-  var
-    mDateiListe: TStringList;
-    I: Integer;
-begin
-    // "ExtractPBausWirkstoff" ,"WirkstoffDatenCheck," und "IgnorBeiSucheWirkstofflisten" sind Delegate-Proceduren
-    // fuer das Durchsuchen und Pruefen von Wirkstoff-PDF-Dateien.
-    if not DirectoryExists(aOrdner) then
-      exit;
-
-    mDateiListe := TStringList.Create();
-    try
-      if fAbbruch then
-        raise EPbVersandAbbruch.Create();
-
-      ErstelleDateiListe(aOrdner, '*', 'PDF', mDateiListe, IgnorBeiSucheWirkstofflisten);
-      // Sind Dateien gefunden geworden?
-      if (mDateiListe.Count > 0) then
-        // Es sind Dateien gefunden geworden
-        // Mit der Delegate-Methode �ExtractPBausWirkstoff� die Daten aus Dateien extrahieren und
-        // mit der Delegate-Methode �WirkstoffDatenCheck� die Daten pruefen.
-        ExtractDateien(aOrdner, mDateiListe, ExtractPBundPIausWirkstoff, aInfoListe, WirkstoffDatenCheck);
-    finally
-      mDateiListe.Free;
-    end;
 end;
 
 procedure TPbVersandManager.SucheXmlDateien(aInfoListe: TStringList);
@@ -3993,7 +3779,6 @@ begin
   end;
 end;
 
-
 {{
 "aDateiListe" enthaelt die Namen der abgeschlossenen Dateien,
 die hier ins Archiv "aArchivOrdner" verschoben werden.
@@ -4100,14 +3885,10 @@ begin
   end;
 end;
 
-function TPbVersandManager.WirkstoffDatenCheck(const aDatei: string; aVersandListe: TPbVersandListe): Boolean;
-begin
-  result := not IsDateiInListe(aDatei) and IsPbInListe(aVersandListe);
-end;
-
 function TPbVersandManager.XmlDatenCheck(const aDatei: string; aVersandListe: TPbVersandListe): Boolean;
 begin
   result := not IsDateiInListe(aDatei) and IsPbInListe(aVersandListe);
 end;
+
 
 end.
