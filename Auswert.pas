@@ -1689,6 +1689,43 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
       end;
     end;
 
+    procedure SetItendData(aFormularTyp : TFormularTyp);
+    var
+      mSprache : TSprache;
+      mPB_KundeNr : Integer;
+    begin
+      if (Sprache=1)
+      then mSprache := TSprache.Englisch
+      else mSprache := TSprache.Deutsch;
+
+      Drucker.SetSchrift(2,255,0,'Arial');
+//          SetSchrift(2,0,0,'Arial');
+      if(Drucker.KundeNr > 0)
+      // MS 21.07.2021
+      // Wenn der Anwender „Druck auf anderen Kunden“ ausgelöst hat, ist in „Drucker.KundenNr“ die
+      // Kundennummer des zahlenden Kunden und in „KuSatz.Nummer“ die Kundennummer des Kunden,
+      // der auf den Prüfbericht erscheint.
+      then begin
+        Drucker.PrintXYreal(0,1,cKundeNrStart+IntToStr(Drucker.KundeNr)+cKundeNrEnde);
+        mPB_KundeNr := Drucker.KundeNr;
+      end
+      else begin
+        Drucker.PrintXYreal(0,1,cKundeNrStart+IntToStr(Kusatz.Nummer)+cKundeNrEnde);
+        mPB_KundeNr := Kusatz.Nummer;
+      end;
+
+
+      Drucker.PrintXYreal(0,1.2,
+                          TPDFdm.StaticMakeIdentString(IntToStr(mPB_KundeNr),
+                                                       GetPiKey(Data.PIDat,Data.PiLfd),
+                                                       GetPiKey(PSatz.PbDat,PSatz.PbLfd),
+                                                       IntToStr(PSatz.Analyseart),
+                                                       IntToStr(PSatz.ULfd),
+                                                       aFormularTyp,
+                                                       mSprache));
+      Drucker.SetSchrift(30,0,0,'Arial');
+    end;
+
     procedure Drucke_AI(aPageY : Real; aNummernListe : array of TNummernListe);
     var
       mAI_Text : TStringlist;
@@ -1714,21 +1751,23 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
         FillChar(PSatz.ErgebnisTextNrArr, SizeOf(PSatz.ErgebnisTextNrArr), 0);
         // Alle Text-Nummern in mArbeitsListe kopieren.
         // Keine Mehrfach-Eintraege zulassen!
-        for i := 0 to Length(aNummernListe)-1 do begin
+        for i := 0 to Length(aNummernListe)-1
+        do begin
           mAktuelleListe := aNummernListe[i];
-          for j := 0 to mAktuelleListe.Count-1 do begin
-            if(mArbeitsListe.IndexOf(mAktuelleListe.Items[j]) = -1)then
-              mArbeitsListe.Add(mAktuelleListe.Items[j]);
+          for j := 0 to mAktuelleListe.Count-1
+          do begin
+            if(mArbeitsListe.IndexOf(mAktuelleListe.Items[j]) = -1)
+            then mArbeitsListe.Add(mAktuelleListe.Items[j]);
           end; //for
         end; //for
 
         KopiereDB_AI_In_ErgebnisTextNrArr(mArbeitsListe);
         ErmittleAI(mAI_Text);
         mZeile := 1;
-        for I := 0 to mAI_Text.Count-1 do
-        begin
-          if(Trim(mAI_Text[i]) <> '') then
-          begin
+        for I := 0 to mAI_Text.Count-1
+        do begin
+          if(Trim(mAI_Text[i]) <> '')
+          then begin
             Drucker.PrintXYreal(2, aPageY + mZeile * 0.8, mAI_Text[i]);
             Inc(mZeile);
           end;
@@ -1777,6 +1816,7 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
           PrintXYreal(2,PageY+0.5,st);
           RahmenXY(1,Trunc(PageY)-1,81,Trunc(PageY+0.9)+1,2,0,0);
           SetSchrift(34,0,0,'');   // statt 36
+          SetItendData(TFormularTyp.dtZusatzInfo);
         end;
     end;
     procedure PrintKopf;
@@ -2035,35 +2075,8 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
           then ry:=AddrY
           else ry:=AddrY+1;
 
-          // MS 01.07.2021
-          // Prüfsatz-Daten mit weißer Schrift drucken,
-          // um ihn beim Durchsuchen des PDFs zu eindeutig zu bestimmen.
-          SetSchrift(2,255,0,'Arial');
-//          SetSchrift(2,0,0,'Arial');
-          if(Drucker.KundeNr > 0)
-          // MS 21.07.2021
-          // Wenn der Anwender „Druck auf anderen Kunden“ ausgelöst hat, ist in „Drucker.KundenNr“ die
-          // Kundennummer des zahlenden Kunden und in „KuSatz.Nummer“ die Kundennummer des Kunden,
-          // der auf den Prüfbericht erscheint.
-          then begin
-            PrintXYreal(0,1,cKundeNrStart+IntToStr(Drucker.KundeNr)+cKundeNrEnde);
-            mPB_KundeNr := Drucker.KundeNr;
-          end
-          else begin
-            PrintXYreal(0,1,cKundeNrStart+IntToStr(Kusatz.Nummer)+cKundeNrEnde);
-            mPB_KundeNr := Kusatz.Nummer;
-          end;
+          SetItendData(TFormularTyp.dtPruefberichtPDF);
 
-          PrintXYreal(0,1.2,
-                      TPDFdm.StaticMakeIdentString(IntToStr(mPB_KundeNr),
-                                                   GetPiKey(Data.PIDat,Data.PiLfd),
-                                                   GetPiKey(PSatz.PbDat,PSatz.PbLfd),
-                                                   IntToStr(PSatz.Analyseart),
-                                                   IntToStr(PSatz.ULfd),
-                                                   TDateiTyp.dtPruefberichtPDF,
-                                                   mSprache));
-
-          SetSchrift(30,0,0,'Arial');
           PrintXYreal(2,ry,st);
 
           SetSchrift(42,0,0,'Arial');

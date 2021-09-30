@@ -310,7 +310,7 @@ procedure TProbenVorabfrage.FormCreate(Sender: TObject);
 var i : integer;
     PrSatz : PruefType;
 begin
-  {$I *.txt}
+//  {$I *.txt}
   ApiFlag:=false;  // ES 09.01.2016 legt statt PI eine API an
   MerkVereinbarungHwnd:=0;
   LagerraumStl:=nil;

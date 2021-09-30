@@ -2150,8 +2150,8 @@ begin
 
   for I := 0 to mXML.ChildNodes.Count - 1 do
   begin
-    if mXML.ChildNodes[I].NodeName = 'INTERTEKBREMEN_PB' then
-    begin
+    if mXML.ChildNodes[I].NodeName = 'INTERTEKBREMEN_PB'
+    then begin
       // PB-Nummer extrahieren
       mPB_Node := mXML.ChildNodes[I];
       mPB_NrText := Trim(mPB_Node.Attributes['ID']);
@@ -2195,22 +2195,22 @@ procedure TPbVersandManager.FuelleKundenListe;
 var
   I: Integer;
 begin
-  for I := 0 to fVersandData.PbVersandListe.Count - 1 do
-  begin
-    if fAbbruch then
-      raise EPbVersandAbbruch.Create();
+  for I := 0 to fVersandData.PbVersandListe.Count - 1
+  do begin
+    if fAbbruch
+    then raise EPbVersandAbbruch.Create();
 
-    if (fVersandData.PbVersandListe[I].KundeNr > 0) then
-      fKundenListe.Add(IntToStr(fVersandData.PbVersandListe[I].KundeNr));
+    if (fVersandData.PbVersandListe[I].KundeNr > 0)
+    then fKundenListe.Add(IntToStr(fVersandData.PbVersandListe[I].KundeNr));
   end; // while
 
-  for I := 0 to fBackupVersandList.Count - 1 do
-  begin
-    if fAbbruch then
-      raise EPbVersandAbbruch.Create();
+  for I := 0 to fBackupVersandList.Count - 1
+  do begin
+    if fAbbruch
+    then raise EPbVersandAbbruch.Create();
 
-    if (fBackupVersandList[I].KundeNr > 0) then
-      fKundenListe.Add(IntToStr(fBackupVersandList[I].KundeNr));
+    if (fBackupVersandList[I].KundeNr > 0)
+    then fKundenListe.Add(IntToStr(fBackupVersandList[I].KundeNr));
   end; // while
 end;
 
@@ -2817,20 +2817,16 @@ begin
         // Kundenliste leeren
         fKundenListe.Clear;
         try
-          // PB-PDF-Dateien immmer zuerst suchen.
+          // PDF-Dateien zuerst suchen.
           // Normalerweise wird im OUT-Ordner des angemeldeten Ladis-Benutzers gesucht.
           // Durchsuchen des Ordners �mSuchOrdner� nach Dateien des Typs �PDF�.
           // In �mDateiListe� wird das Gefundene zurueckgegeben.
           // Jede Datei wird nur einmal in die Liste aufgenommen.
-          ErstelleDateiListe(mSuchOrdner, '*', 'PDF', mDateiListe, IgnorBeiSuchePbPDF);
+          ErstelleDateiListe(mSuchOrdner, '*', 'PDF', mDateiListe);
           ExtractDateien(mSuchOrdner, mDateiListe, ExtractPBundPIausPDF, mInfoListe);
           // Kundenliste fuellen.
           FuelleKundenListe;
-          // Wirkstofflisten suchen
-//          SucheWirkstoffDateien(mSuchOrdner, mInfoListe);
-          // AI suchen
-//          SucheAI_Dateien(mSuchOrdner, mInfoListe);
-          // Jetzt XML- oder Excel-Dateien suchen.
+          // Jetzt XML- und Excel-Dateien suchen.
           // Die Reihenfolge spielt keine Rolle.
           // XML-Dateien suchen
           SucheXmlDateien(mInfoListe);

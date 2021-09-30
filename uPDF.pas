@@ -76,15 +76,15 @@ type
     procedure ExtractPruefbericht(aPB_VersandListe: TPbVersandListe; aDateiIndex, aDateiAnz: Integer; aListeLeeren: Boolean = false); overload;
     procedure ExtractPruefbericht(aPbListe: TStringList; aDateiIndex, aDateiAnz: Integer; aListeLeeren: Boolean = false); overload;
     procedure DurchsuchenAbbrechen(Sender: TObject);
-    class function StaticMakeIdentString(aKundeNr: Integer; aPI: LongWord; const aPbNr: string; aAnalyseNr, aUlfd: Integer; aDateiTyp: TDateiTyp; aSprache: TSprache): string; overload; static;
-    class function StaticMakeIdentString(const aKundeNr, aPI, aPbNr, aAnalyseNr, aUlfd: string; aDateiTyp: TDateiTyp; aSprache: TSprache): string; overload; static;
+    class function StaticMakeIdentString(aKundeNr: Integer; aPI: LongWord; const aPbNr: string; aAnalyseNr, aUlfd: Integer; aDateiTyp: TFormularTyp; aSprache: TSprache): string; overload; static;
+    class function StaticMakeIdentString(const aKundeNr, aPI, aPbNr, aAnalyseNr, aUlfd: string; aDateiTyp: TFormularTyp; aSprache: TSprache): string; overload; static;
     {{
     Sprache des PB bestimmen.
     Deutsch oder Englisch sind möglich.
     }
-    function SucheSprache: TSprache;
-    procedure SetIdentData(aCanvas: TCanvas; aIdentData: IBasisProbenAnalyse; aDateiTyp: TDateiTyp; aSprache: TSprache); virtual;
-    procedure DoIdentData(aCanvas: TCanvas; aZielTyp: TZielTyp; aIdentData: IBasisProbenAnalyse; aSprache: TSprache; aNewPageFn: TPdfNewPageFn; aDateiTyp: TDateiTyp);
+    function SucheSprache:TSprache;
+    procedure SetIdentData(aCanvas: TCanvas; aIdentData: IBasisProbenAnalyse; aDateiTyp: TFormularTyp; aSprache: TSprache); virtual;
+    procedure DoIdentData(aCanvas: TCanvas; aZielTyp: TZielTyp; aIdentData: IBasisProbenAnalyse; aSprache: TSprache; aNewPageFn: TPdfNewPageFn; aDateiTyp: TFormularTyp);
     property HFaktor: Double read fHFaktor write fHFaktor;
     property WFaktor: Double read fWFaktor write fWFaktor;
     property ZielTyp: TZielTyp read fZielTyp write fZielTyp;
@@ -220,7 +220,7 @@ begin
   end;
 end;
 
-procedure TPDFdm.DoIdentData(aCanvas: TCanvas; aZielTyp: TZielTyp; aIdentData: IBasisProbenAnalyse; aSprache: TSprache; aNewPageFn: TPdfNewPageFn; aDateiTyp: TDateiTyp);
+procedure TPDFdm.DoIdentData(aCanvas: TCanvas; aZielTyp: TZielTyp; aIdentData: IBasisProbenAnalyse; aSprache: TSprache; aNewPageFn: TPdfNewPageFn; aDateiTyp: TFormularTyp);
 begin
   DoBeforeIdentData(aCanvas.Handle, aNewPageFn, aZielTyp);
   SetIdentData(aCanvas, aIdentData, aDateiTyp, aSprache);
@@ -718,7 +718,7 @@ begin
   PDFtoStreamPrim(aDest);
 end;
 
-procedure TPDFdm.SetIdentData(aCanvas: TCanvas; aIdentData: IBasisProbenAnalyse; aDateiTyp: TDateiTyp; aSprache: TSprache);
+procedure TPDFdm.SetIdentData(aCanvas: TCanvas; aIdentData: IBasisProbenAnalyse; aDateiTyp: TFormularTyp; aSprache: TSprache);
 var
   mOrgFontSize : integer;
   mOrgFontColor : TColor;
@@ -795,7 +795,7 @@ begin
   end;
 end;
 
-class function TPDFdm.StaticMakeIdentString(aKundeNr: Integer; aPI: LongWord; const aPbNr: string; aAnalyseNr, aUlfd: Integer; aDateiTyp: TDateiTyp; aSprache: TSprache): string;
+class function TPDFdm.StaticMakeIdentString(aKundeNr: Integer; aPI: LongWord; const aPbNr: string; aAnalyseNr, aUlfd: Integer; aDateiTyp: TFormularTyp; aSprache: TSprache): string;
 begin
   result :=  StaticMakeIdentString(
                IntToStr(aKundeNr),
@@ -807,7 +807,7 @@ begin
                aSprache);
 end;
 
-class function TPDFdm.StaticMakeIdentString(const aKundeNr, aPI, aPbNr, aAnalyseNr, aUlfd: string; aDateiTyp: TDateiTyp; aSprache: TSprache): string;
+class function TPDFdm.StaticMakeIdentString(const aKundeNr, aPI, aPbNr, aAnalyseNr, aUlfd: string; aDateiTyp: TFormularTyp; aSprache: TSprache): string;
 begin
   result := cID_String_Start
                   + TPDFdm.cKundeNr   + '=' + Trim(aKundeNr)
