@@ -67,7 +67,7 @@ begin
   mPDFdm := TWirkstoffPDF.CreatePDF_01(nil, aConnectionString, aNewPageFn, aZielTyp, aStartMitNeuerSeite);
   try
     mPDFdm.Ident := aDataWPA;
-    mPDFdm.DoIdentData(aCanvas, aZielTyp, aDataWPA, aSprache, aNewPageFn, TFormularTyp.dtWirkstoff);
+    mPDFdm.DoIdentData(aCanvas, aZielTyp, aDataWPA, aSprache, aNewPageFn, TFormularTyp.ftWirkstoff);
   finally
     mPDFdm.Free;
   end;
@@ -79,7 +79,7 @@ var
 begin
   mPDFdm := TWirkstoffPDF.CreatePDF_01(nil, '', nil, TZielTyp.ztPDF, false);
   try
-    mPDFdm.SetIdentData(aCanvas, aIdentData, TFormularTyp.dtWirkstoff, aSprache);
+    mPDFdm.SetIdentData(aCanvas, aIdentData, TFormularTyp.ftWirkstoff, aSprache);
   finally
     mPDFdm.Free;
   end;

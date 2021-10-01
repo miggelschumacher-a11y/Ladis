@@ -1816,7 +1816,7 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
           PrintXYreal(2,PageY+0.5,st);
           RahmenXY(1,Trunc(PageY)-1,81,Trunc(PageY+0.9)+1,2,0,0);
           SetSchrift(34,0,0,'');   // statt 36
-          SetItendData(TFormularTyp.dtZusatzInfo);
+          SetItendData(TFormularTyp.ftZusatzInfo);
         end;
     end;
     procedure PrintKopf;
@@ -2075,7 +2075,7 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
           then ry:=AddrY
           else ry:=AddrY+1;
 
-          SetItendData(TFormularTyp.dtPruefberichtPDF);
+          SetItendData(TFormularTyp.ftPruefberichtPDF);
 
           PrintXYreal(2,ry,st);
 

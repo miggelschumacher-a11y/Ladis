@@ -223,11 +223,6 @@ type
     function LadeEmailTemplate(aRemoveTags: array of string; aSprache: TSprache): string;
     function GetVersandListe: TPbVersandListe;
     {{
-    Delegate-Methode, die bei der Suche nach PB-PDF verwendet wird.
-    Wirkstofflisten und AI (Zusatz-Informationen) sind auch PDF-Dateien, die aber hier ignoriert werden m�ssen.
-    }
-    function IgnorBeiSuchePbPDF(const aDateiname: string): Boolean;
-    {{
     Prueft, ob die Dateien in �aDateiListe� an zusaetzliche E-Mail-Adressen versendet werden und
     haengt diese ggfs. im Key-Value-Format an die Dateiliste.
     }
@@ -564,14 +559,14 @@ begin
           then fPbVersandDB.DeleteDbEntry(fPbVersandDB.SelectQuery.FieldByName('ID').AsInteger)
           // Die Datei existiert im Pfad
           // Ist es ein PB-PDF?
-          else if not IsPbPDF(fPbVersandDB.SelectQuery.FieldByName('NurDatei').AsString)
+          else if (fPbVersandDB.SelectQuery.FieldByName('FormularTyp').AsInteger <> Integer(TFormularTyp.ftPruefberichtPDF))
           then begin
             // Es ist kein PB-PDF
             mFoundPB_PDF := false;
             // Datensatz merken
             mGoBackID := fPbVersandDB.SelectQuery.FieldByName('ID').AsInteger;
             try
-              // Pruefen, ob in den Datennsaetzen mit der gleichen PB-Nr. das PB-PDF vorhanden ist.
+              // Pruefen, ob in den Datensaetzen mit der gleichen PB-Nr. das PB-PDF vorhanden ist.
               // Wenn nicht, wird der urspruengliche DB-Eintrag geloescht.
               // Die Situation, dass das PB-PDF nicht vorhanden ist, kann eintreten,
               // wenn der Anwender das PB-PDF aus seinem OUT-Ordner geloescht hat.
@@ -684,7 +679,8 @@ begin
                                   Zugriff.Nummer,
                                   mPtrPbVersand.Datei,
                                   mPtrPbVersand.UnformatedFileTimeStamp,
-                                  mPtrPbVersand.ULfd
+                                  mPtrPbVersand.ULfd,
+                                  mPtrPbVersand.FormularTyp
                                   );
         end;//if
       end;//if
@@ -730,7 +726,9 @@ begin
             mPtrPbVersand.Datei,
             mPtrPbVersand.UnformatedFileTimeStamp,
             fPbVersandDB.SelectQuery.FieldByName('Ulfd').AsInteger,
-            VersandDatasetDB.FieldByName('ID').AsInteger);
+            TFormularTyp(VersandDatasetDB.FieldByName('FormularTyp').AsInteger),
+            VersandDatasetDB.FieldByName('ID').AsInteger
+            )
         end
         else begin
           // Es wurde keine Datei gefunden.
@@ -743,6 +741,7 @@ begin
 //                                fVersandData.PbVersandListe);
 
           // Es gibt keinen Datensatz mit dem Dateinamen (und der PB-Nr. mit Status "pbvsNeu" oder "pbvsFertigFuerVersand").
+          // Neuer Datensatz
           fPbVersandDB.IU_Versand(
             VersandDatasetDB.FieldByName('PB').AsString,
             VersandDatasetDB.FieldByName('PI').AsInteger,
@@ -752,7 +751,8 @@ begin
             Zugriff.Nummer,
             mPtrPbVersand.Datei,
             mPtrPbVersand.UnformatedFileTimeStamp,
-            0 // Ulfd -> Bei 0 wird das Feld in der DB-Tabelle nicht geaendert!
+            mPtrPbVersand.ULfd, // Ulfd -> Bei 0 wird das Feld in der DB-Tabelle nicht geaendert!
+            mPtrPbVersand.FormularTyp
             // Die Datensatz-ID wird hier nicht uebergeben, wodurch ein neuer DB-Eintrag erzeugt wird.
             );
         end; // if
@@ -1228,7 +1228,8 @@ begin
           '', // mBemerkungPI.Text,
           '', // BemerkungFileOpen(mLadisProbe, false)
           0, // DbID
-          FormatDateTime(cDatumFormat,TFile.GetLastWriteTime(aDatei))));
+          FormatDateTime(cDatumFormat,TFile.GetLastWriteTime(aDatei)),
+          mPrtPbVersand.FormularTyp));
       except
         on E: EVersandData do
           raise EPbVersandManager.Create(E.Message);
@@ -1937,7 +1938,8 @@ begin
                             '', // mBemerkungPI.Text,
                             '', // BemerkungFileOpen(mLadisProbe, false)
                             0, // DbID
-                            '' // Timestamp
+                            '', // Timestamp
+                            TFormularTyp.ftPruefberichtExcel
                           ));
       end;
     except
@@ -2063,7 +2065,8 @@ begin
         '', // mBemerkungPI.Text,
         '', // BemerkungFileOpen(mLadisProbe, false)
         0, // DbID
-        FormatDateTime(cDatumFormat,TFile.GetLastWriteTime(aDatei))));
+        FormatDateTime(cDatumFormat,TFile.GetLastWriteTime(aDatei)),
+        TFormularTyp.ftPruefberichtXML));
     end; // if
   end; // for
 end;
@@ -2148,7 +2151,8 @@ begin
             '', // Bemerkung
             '', // Bemerkung-PB-Wesen
             fPbVersandDB.SelectQuery.FieldByName('ID').AsInteger,
-            fPbVersandDB.SelectQuery.FieldByName('FileTimeStamp').AsString));
+            fPbVersandDB.SelectQuery.FieldByName('FileTimeStamp').AsString,
+            TFormularTyp(fPbVersandDB.SelectQuery.FieldByName('FormularTyp').AsInteger)));
       fPbVersandDB.SelectQuery.Next;
     end; // while
   end;
@@ -2207,15 +2211,6 @@ GetVersandMst is the read access method of the VersandMst property.
 function TPbVersandManager.GetVersandMst: TDataSet;
 begin
   result := fVersandData.mtVersandMst;
-end;
-
-{{
-Delegate-Methode, die bei der Suche nach PB-PDF verwendet wird.
-Wirkstofflisten und AI (Zusatz-Informationen) sind auch PDF-Dateien, die aber hier ignoriert werden m�ssen.
-}
-function TPbVersandManager.IgnorBeiSuchePbPDF(const aDateiname: string): Boolean;
-begin
-  result := false; //IsWirkstoffliste(aDateiname) or IsAI(aDateiname);
 end;
 
 function TPbVersandManager.IsDateiInListe(const aDatei: string): Boolean;
@@ -2278,8 +2273,8 @@ end;
 
 function TPbVersandManager.IsPbPDF(const aDatei: string): Boolean;
 begin
-  result := not IgnorBeiSuchePbPDF(aDatei)
-            and not (SameText(TPath.GetExtension(aDatei),'.' + cExelExtension))
+  result := //not IgnorBeiSuchePbPDF(aDatei)
+                not (SameText(TPath.GetExtension(aDatei),'.' + cExelExtension))
             and not (SameText(TPath.GetExtension(aDatei),'.XML'))
             and not (SameText(TPath.GetExtension(aDatei),'.XMLS'));
 end;
@@ -2964,8 +2959,8 @@ begin
                           '', // mBemerkungPI.Text,
                           '', // BemerkungFileOpen(mLadisProbe, false)
                           0, // DbID
-                          '' // Timestamp
-                          ));
+                          '', // Timestamp
+                          TFormularTyp.ftUnbestimmt));
     finally
       mFindListe.Free;
     end;

@@ -1364,8 +1364,8 @@ begin
                                  fBenutzerNr,
                                  '', //const aDatei: string;
                                  '', //aFileTimeStamp
-                                 mPruefsatz.LadisPruefsatz.ULfd
-                                 )
+                                 mPruefsatz.LadisPruefsatz.ULfd,
+                                 TFormularTyp.ftUnbestimmt)
       else begin
         // Fuer den PB gibt es schon mindestens einen Eintrag.
         fPbVersandDB.SelectQuery.First;
@@ -1385,6 +1385,7 @@ begin
                                     fPbVersandDB.SelectQuery.FieldByName('KomplettDatei').AsString,
                                     fPbVersandDB.SelectQuery.FieldByName('FileTimeStamp').AsString,
                                     mPruefsatz.LadisPruefsatz.ULfd, // Ulfd -> Bei 0 wird das Feld in der DB-Tabelle nicht geaendert!
+                                    TFormularTyp(fPbVersandDB.SelectQuery.FieldByName('FormularTyp').AsInteger),
                                     fPbVersandDB.SelectQuery.FieldByName('ID').AsInteger
                                     );
           end;

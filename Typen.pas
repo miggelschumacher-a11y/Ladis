@@ -125,14 +125,14 @@ type
     // "= Left('abc', 2)"  -> die ersten beiden Zeichen muessen "ab" sein.
     swtLikeAnyWhere); // // "like = '%abc%'";
 
-  TFormularTyp = (dtUnbestimmt,
-               dtPruefberichtPDF,
-               dtPruefberichtXML,
-               dtPruefberichtExcel,
-               dtWirkstoff,
-               dtBruker,
-               dtArfd,
-               dtZusatzInfo);
+  TFormularTyp = (ftUnbestimmt,
+               ftPruefberichtPDF,
+               ftPruefberichtXML,
+               ftPruefberichtExcel,
+               ftWirkstoff,
+               ftBruker,
+               ftArfd,
+               ftZusatzInfo);
 
   TInfoTyp = (Ok, Fehler);
   TBelegTyp = (Pruefbericht);

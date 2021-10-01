@@ -4,7 +4,7 @@ interface
 
 uses
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs,
-  System.Generics.Collections, System.Generics.Defaults, uProbenAnalyse ;
+  System.Generics.Collections, System.Generics.Defaults, uProbenAnalyse, Typen ;
 
 type
   TPbVersandStatus =  (pbvsUnbestimmt, pbvsNeu, pbvsFertigFuerVersand, pbvsVersendet, pbvsAbgeschlossen, pbvsNeuOhneDatei, pbvsDeleted );
@@ -24,12 +24,15 @@ type
     function GetBemerkungPbWesen: string; stdcall;
     procedure SetBemerkung(const Value: string); stdcall;
     procedure SetBemerkungPbWesen(const Value: string); stdcall;
+    function GetFormularTyp: TFormularTyp; stdcall;
+    procedure SetFormularTyp(Value: TFormularTyp); stdcall;
     property Datei: string read GetDatei write SetDatei;
     property NurDateiname: string read GetNurDateiname;
     property EigeneMail: Boolean read GetEigeneMail write SetEigeneMail;
     property Status: TPbVersandStatus read GetStatus write SetStatus;
     property Bemerkung: string read GetBemerkung write SetBemerkung;
     property BemerkungPbWesen: string read GetBemerkungPbWesen write SetBemerkungPbWesen;
+    property FormularTyp: TFormularTyp read GetFormularTyp write SetFormularTyp;
   end;
 
   TPbVersand = class(TProbenAnalyse, IPbVersand, IProbenAnalyse)
@@ -43,6 +46,7 @@ type
     fEmailAdressen: TStringList;
     fUnformatedFileTimeStamp: string;
     fDbID: Integer;
+    fFormularTyp: TFormularTyp;
     function GetDatei: string; stdcall;
     function GetEigeneMail: Boolean; stdcall;
     function GetStatus: TPbVersandStatus; stdcall;
@@ -52,15 +56,17 @@ type
     function GetNurDateiname: string; stdcall;
     function GetFormatedFileTimestamp: string;
   public
-    constructor Create(const aDatei, aPB: string; aPI: Integer; const aAnalyse, aAnalyseName: string; aDataRowID, aKundeNr: Integer; const aKundeName: string; aEigeneMail: Boolean; aStatus: TPbVersandStatus; AOk: Boolean; aULfd: integer; const aBemerkung, aBemerkungPbWesen: string; aDbID: Integer; const aFileTimeStamp: string);
+    constructor Create(const aDatei, aPB: string; aPI: Integer; const aAnalyse, aAnalyseName: string; aDataRowID, aKundeNr: Integer; const aKundeName: string; aEigeneMail: Boolean; aStatus: TPbVersandStatus; AOk: Boolean; aULfd: integer; const aBemerkung, aBemerkungPbWesen: string; aDbID: Integer; const aFileTimeStamp: string; aFormularTyp: TFormularTyp);
     destructor Destroy; override;
-    function Copy: TPbVersand;
+    function Copy: IProbenAnalyse;
     class procedure StaticFuelleVersandStatusListe(aListe: TStrings); overload; static;
     class procedure StaticFuelleVersandStatusListe(aListe: TStrings; aWeglassen: TArray<TPbVersandStatus>); overload; static;
     function GetBemerkung: string; stdcall;
     procedure SetBemerkung(const Value: string); stdcall;
     function GetBemerkungPbWesen: string; stdcall;
     procedure SetBemerkungPbWesen(const Value: string); stdcall;
+    function GetFormularTyp: TFormularTyp; stdcall;
+    procedure SetFormularTyp(Value: TFormularTyp); stdcall;
     property Datei: string read GetDatei write SetDatei;
     property EigeneMail: Boolean read GetEigeneMail write SetEigeneMail;
     property Status: TPbVersandStatus read GetStatus write SetStatus;
@@ -75,6 +81,7 @@ type
     property UnformatedFileTimeStamp: string read fUnformatedFileTimeStamp write fUnformatedFileTimeStamp;
     property DbID: Integer read fDbID write fDbID;
     property FormatedFileTimestamp: string read GetFormatedFileTimestamp;
+    property FormularTyp: TFormularTyp read GetFormularTyp write SetFormularTyp;
   end;
 
   TPbVersandListe = class(TProbenAnalysenListe)
@@ -88,8 +95,13 @@ type
         function Compare(const aPbVersand1, aPbVersand2: IPbVersand): Integer; override;
       end;
 
+      TSortPbKundeFormularTypDatei = class(TComparer<IPbVersand>)
+        function Compare(const aPbVersand1, aPbVersand2: IPbVersand): Integer; override;
+      end;
+
     function FindDatei(const aDatei: string; aFindList: TPbVersandListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
     function FindKundeEineMail(aKundeNr: LongWord; aEigeneMail: Boolean; aFindList: TPbVersandListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
+    function FindPbKundeFormularTypDatei(const aDatei: string; aKundeNr: LongWord; aFormularTyp: TFormularTyp; const aPBmitVersion: string; aFindList: TPbVersandListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
     procedure SortDatei;
   end;
 
@@ -97,11 +109,11 @@ type
 implementation
 
 
-uses Typen, uAnalyse, System.IOUtils, uEMail, System.DateUtils, JclStrings, uException;
+uses uAnalyse, System.IOUtils, uEMail, System.DateUtils, JclStrings, uException;
 {
 **************************************************************************************************************************************************************************************************************************************************** TPbVersand ****************************************************************************************************************************************************************************************************************************************************
 }
-constructor TPbVersand.Create(const aDatei, aPB: string; aPI: Integer; const aAnalyse, aAnalyseName: string; aDataRowID, aKundeNr: Integer; const aKundeName: string; aEigeneMail: Boolean; aStatus: TPbVersandStatus; AOk: Boolean; aULfd: integer; const aBemerkung, aBemerkungPbWesen: string; aDbID: Integer; const aFileTimeStamp: string);
+constructor TPbVersand.Create(const aDatei, aPB: string; aPI: Integer; const aAnalyse, aAnalyseName: string; aDataRowID, aKundeNr: Integer; const aKundeName: string; aEigeneMail: Boolean; aStatus: TPbVersandStatus; AOk: Boolean; aULfd: integer; const aBemerkung, aBemerkungPbWesen: string; aDbID: Integer; const aFileTimeStamp: string; aFormularTyp: TFormularTyp);
 begin
   inherited Create(TPbVersand.StaticGetPB(aPB),
                    TPbVersand.StaticGetVersion(aPB),
@@ -123,6 +135,7 @@ begin
 //  then fFileTimeStamp := TFile.GetLastWriteTime(aDatei);
   fDbID := aDbID;
   fUnformatedFileTimeStamp := aFileTimeStamp;
+FormularTyp := aFormularTyp;
 end;
 
 destructor TPbVersand.Destroy;
@@ -131,11 +144,11 @@ begin
   inherited Destroy;
 end;
 
-function TPbVersand.Copy: TPbVersand;
+function TPbVersand.Copy: IProbenAnalyse;
 begin
   result := TPbVersand.Create(Datei,PbMitVersion,PI, Analyse, AnalyseName,DataRowID,
                               KundeNr, KundeName, EigeneMail, Status, Ok, ULfd, Bemerkung,
-                              BemerkungPbWesen, DbID, UnformatedFileTimeStamp );
+                              BemerkungPbWesen, DbID, UnformatedFileTimeStamp, FormularTyp);
 end;
 
 function TPbVersand.GetBemerkung: string;
@@ -179,6 +192,11 @@ begin
   end;
 end;
 
+function TPbVersand.GetFormularTyp: TFormularTyp;
+begin
+  result := fFormularTyp;
+end;
+
 function TPbVersand.GetNurDateiname: string;
 begin
   result := TPath.GetFileName(fDatei);
@@ -209,6 +227,11 @@ begin
   fEigeneMail := Value;
 end;
 
+procedure TPbVersand.SetFormularTyp(Value: TFormularTyp);
+begin
+  fFormularTyp := Value;
+end;
+
 procedure TPbVersand.SetStatus(Value: TPbVersandStatus);
 begin
   fStatus := Value;
@@ -237,12 +260,37 @@ end;
 }
 function TPbVersandListe.FindDatei(const aDatei: string; aFindList: TPbVersandListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
 begin
-  result := Find(TPbVersand.Create(aDatei,'',0,'','',0,0, '', false, TPbVersandStatus.pbvsUnbestimmt, false, 0, '', '',0, ''), aFindList, TComparer<IProbenAnalyse>(TSortDatei.Create), false, aStartIndex);
+  result := Find(TPbVersand.Create(aDatei,'',0,'','',0,0, '', false, TPbVersandStatus.pbvsUnbestimmt, false, 0, '', '',0, '', TFormularTyp.ftUnbestimmt), aFindList, TComparer<IProbenAnalyse>(TSortDatei.Create), false, aStartIndex);
 end;
 
 function TPbVersandListe.FindKundeEineMail(aKundeNr: LongWord; aEigeneMail: Boolean; aFindList: TPbVersandListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
 begin
-  result := Find(TPbVersand.Create('','',0,'','',0,0, '', aEigeneMail, TPbVersandStatus.pbvsUnbestimmt, false, 0, '', '',0, ''), aFindList, TComparer<IProbenAnalyse>(TSortDatei.Create), false, aStartIndex);
+  result := Find(TPbVersand.Create('','',0,'','',0,0, '', aEigeneMail, TPbVersandStatus.pbvsUnbestimmt, false, 0, '', '',0, '', TFormularTyp.ftUnbestimmt), aFindList, TComparer<IProbenAnalyse>(TSortDatei.Create), false, aStartIndex);
+end;
+
+function TPbVersandListe.FindPbKundeFormularTypDatei(const aDatei: string; aKundeNr: LongWord; aFormularTyp: TFormularTyp; const aPBmitVersion: string; aFindList: TPbVersandListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
+begin
+  result := Find(TPbVersand.Create(aDatei,
+                                   aPbmitVersion,
+                                   0,
+                                   '',
+                                   '',
+                                   0,
+                                   aKundeNr,
+                                   '',
+                                   false,
+                                   TPbVersandStatus.pbvsUnbestimmt,
+                                   false,
+                                   0,
+                                   '',
+                                   '',
+                                   0,
+                                   '',
+                                   aFormularTyp),
+                                   aFindList,
+                                   TComparer<IProbenAnalyse>(TSortPbKundeFormularTypDatei.Create),
+                                   false,
+                                   aStartIndex);
 end;
 
 procedure TPbVersandListe.SortDatei;
@@ -266,6 +314,24 @@ begin
   result := aPbVersand1.KundeNr - aPbVersand1.KundeNr;
   if (result = 0) then
     result := Integer(aPbVersand1.EigeneMail) - Integer(aPbVersand2.EigeneMail);
+end;
+
+{
+*********************************************************************************************************************************************************************************************************************************** TPbVersandListe.TSortPbKundeFormularTypDatei ***********************************************************************************************************************************************************************************************************************************
+}
+function TPbVersandListe.TSortPbKundeFormularTypDatei.Compare(const aPbVersand1, aPbVersand2: IPbVersand): Integer;
+begin
+  result := CompareStr(aPbVersand1.PbMitVersion, aPbVersand2.PbMitVersion);
+  if(result = 0)
+  then begin
+    result := aPbVersand1.KundeNr - aPbVersand2.KundeNr;
+    if(result = 0)
+    then begin
+      result := Integer(aPbVersand1.FormularTyp) - Integer(aPbVersand2.FormularTyp);
+      if(result = 0)
+      then  result := CompareStr(aPbVersand1.NurDateiname,aPbVersand2.NurDateiname);
+    end; //if
+  end; //if
 end;
 
 

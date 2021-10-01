@@ -76,7 +76,7 @@ type
     fPbVersandListe: TPbVersandListe;
   public
     procedure FuelleDatasets(const aKomplettDatei: string; aKundeNr: Integer; const aKundeName: string; aStatus: TPbVersandStatus; aEigeneMail: Integer; aPI, aPbNr: LongWord; const aPbMitVersion: string; aAnalyse: Integer; const aAnalyseName, aBemerkungPbWesen: string; aOk: Integer; const aBemerkung: string; aUlfd: Integer);
-    procedure AddInVersandliste(aProbe: TProbe; aPruefsatzIndex: Integer; const aDatei, aPbVersion: string; aOk: Boolean);
+    procedure AddInVersandliste(aProbe: TProbe; aPruefsatzIndex: Integer; const aDatei, aPbVersion: string; aOk: Boolean; aFormularTyp: TFormularTyp);
     procedure SetAlleEigeneEmail(aStatus: Boolean);
     procedure SetAlleOk(aStatus: Boolean);
     procedure VersandlisteToDataset;
@@ -97,7 +97,7 @@ uses
 {
 *************************************************************************************************************************************************************************************************************************************************** TVersandData ***************************************************************************************************************************************************************************************************************************************************
 }
-procedure TVersandData.AddInVersandliste(aProbe: TProbe; aPruefsatzIndex: Integer; const aDatei, aPbVersion: string; aOk: Boolean);
+procedure TVersandData.AddInVersandliste(aProbe: TProbe; aPruefsatzIndex: Integer; const aDatei, aPbVersion: string; aOk: Boolean; aFormularTyp: TFormularTyp);
 var
   mDatum : TDateTime;
   mPruefSatz : TPruefSatz;
@@ -117,16 +117,15 @@ begin
   mKunde := TKunde.Create(mLadisKunde);
   try
     mPruefKey := TPruefSatz.StaticGetPruefKey(aProbe.LadisProbe.PIDat, aProbe.LadisProbe.PILfd, aProbe.PruefsatzListe[aPruefsatzIndex].LadisPruefsatz.ULfd);
-    if not mPruefSatz.LoadPruefsatz(mPruefKey) then
-      raise EVersandData.CreateFmt('TProbeData.ImportPruef' +#13#10+ 'PI "%s" --- Konnte Prüfsatz mit Key "%s" nicht laden!',[aProbe.GetPI, mPruefKey] );
+    if not mPruefSatz.LoadPruefsatz(mPruefKey)
+    then raise EVersandData.CreateFmt('TProbeData.ImportPruef' +#13#10+ 'PI "%s" --- Konnte Prüfsatz mit Key "%s" nicht laden!',[aProbe.GetPI, mPruefKey] );
 
-    if not mAnalyse.LoadAnalyse(aProbe.PruefsatzListe[aPruefsatzIndex].LadisPruefsatz.Analyseart, false) then
-      raise EVersandData.CreateFmt('TProbeData.ImportPruef' +#13#10+ 'PI "%s" --- Konnte Analyse-Nr. "%d" nicht laden!',[aProbe.GetPI, aProbe.PruefsatzListe[aPruefsatzIndex].LadisPruefsatz.Analyseart] );
+    if not mAnalyse.LoadAnalyse(aProbe.PruefsatzListe[aPruefsatzIndex].LadisPruefsatz.Analyseart, false)
+    then raise EVersandData.CreateFmt('TProbeData.ImportPruef' +#13#10+ 'PI "%s" --- Konnte Analyse-Nr. "%d" nicht laden!',[aProbe.GetPI, aProbe.PruefsatzListe[aPruefsatzIndex].LadisPruefsatz.Analyseart] );
 
     mKundeNr := aProbe.HolePruefauftragKundeNr(aProbe.PruefsatzListe[aPruefsatzIndex].LadisPruefsatz.ULfd);
-    if not mKunde.LoadKunde(mKundeNr) then
-      raise EVersandData.CreateFmt('TProbeData.ImportPruef' +#13#10+ 'PI "%s" --- Konnte Kunde-Nr. "%d" nicht laden!',[aProbe.GetPI, mKundeNr]);
-
+    if not mKunde.LoadKunde(mKundeNr)
+    then raise EVersandData.CreateFmt('TProbeData.ImportPruef' +#13#10+ 'PI "%s" --- Konnte Kunde-Nr. "%d" nicht laden!',[aProbe.GetPI, mKundeNr]);
 
     mBemerkungPI := TStringlist.Create;
     try
@@ -147,8 +146,8 @@ begin
                                             mBemerkungPI.Text,
                                             BemerkungFileOpen(mLadisProbe, false),
                                             0,// DbID
-                                            '' // TimeStamp
-                                            ));
+                                            '', // TimeStamp
+                                            aFormularTyp));
     finally
       mBemerkungPI.Free;
     end;
@@ -403,4 +402,5 @@ end;
 {$R *.dfm}
 
 end.
+
 
