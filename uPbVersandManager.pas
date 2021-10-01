@@ -389,7 +389,6 @@ type
     class function StaticGetLocalOUT: string; static;
     procedure SetzeStatusAfterSent(aVersendeteDateien: TStringList);
     procedure CheckFormDatasets(aDateiListe: TStringList);
-    function IsPbPDF(const aDatei: string): Boolean;
     class procedure StaticFuelleVersandListe(const aConString: string; aStatus: array of TPbVersandStatus; aMitarbeiterNr: Array of Integer; aVersandListe: TPbVersandListe); static;
     function GetDuration: string;
     //1 Loescht  die Dateien aus dem Lokal-Out-Ordner, wenn sie nicht in der DB vorhanden sind.
@@ -581,7 +580,7 @@ begin
                 // Ist die aktuelle DB-ID ungleich der Urspruenglichen?
                 if (fPbVersandDB.SelectQuery.FieldByName('ID').AsInteger <> mGoBackID)
                 // Ist der aktuelle Datensatz das PB-PDF?
-                and IsPbPDF(fPbVersandDB.SelectQuery.FieldByName('NurDatei').AsString)
+                and (fPbVersandDB.SelectQuery.FieldByName('FormularTyp').AsInteger = Integer(TFormularTyp.ftPruefberichtPDF))
                 then begin
                   // Der aktuelle Datensatz ist das PB-PDF.
                   // Alles ok. Schleife verlassen.
@@ -2271,14 +2270,6 @@ begin
   end;
 end;
 
-function TPbVersandManager.IsPbPDF(const aDatei: string): Boolean;
-begin
-  result := //not IgnorBeiSuchePbPDF(aDatei)
-                not (SameText(TPath.GetExtension(aDatei),'.' + cExelExtension))
-            and not (SameText(TPath.GetExtension(aDatei),'.XML'))
-            and not (SameText(TPath.GetExtension(aDatei),'.XMLS'));
-end;
-
 function TPbVersandManager.LadeEmailAdressen(aKundeNr: Integer; aEmailAdressen: TStringList): Boolean;
   var
     mKunde: TKunde;
@@ -2404,7 +2395,7 @@ begin
     do begin
       mPtrPbVersand := TPbVersand(mVersandListe[i]);
       // Handelt es sich um ein PB-PDF?
-      if IsPbPDF(mPtrPbVersand.NurDateiname)
+      if (fPbVersandDB.SelectQuery.FieldByName('FormularTyp').AsInteger = Integer(TFormularTyp.ftPruefberichtPDF))
       // Es handelt es sich um ein PB-PDF, was kein Waise sein kann.
       // Daher sofort mit dem naechsten Eintrag weiter machen.
       then continue;
@@ -2428,7 +2419,7 @@ begin
         do begin
           // Das Abfrage-Query ist nicht leer.
           // Ist die Datei ein PB-PDF?
-          if IsPbPDF(fPbVersandDB.SelectQuery.FieldByName('NurDatei').AsString)
+          if (fPbVersandDB.SelectQuery.FieldByName('FormularTyp').AsInteger = Integer(TFormularTyp.ftPruefberichtPDF))
           then begin
             // Die Datei ist ein PB-PDF.
             // Eine PB-Datei kann kein Waise sein!

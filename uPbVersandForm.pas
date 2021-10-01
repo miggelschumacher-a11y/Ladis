@@ -297,7 +297,17 @@ var
   I: Integer;
   mNurDatei : string;
   mVersandList : TPbVersandListe;
+  mOrgCmbDatei : string;
+  mOrgCmbKunde : string;
+  mOrgCmbPB : string;
+  mOrgCmbPI : string;
 begin
+  mOrgCmbDatei := cmbDatei.Text;
+  mOrgCmbKunde:= cmbKunde.Text;
+  mOrgCmbPB := cmbPB.Text;
+  mOrgCmbPI := cmbPI.Text;
+  srcVersandMst.DataSet := nil;
+  srcVersandDtl.DataSet := nil;
   mDateiListe := TStringlist.Create;
   mVersandList := TPbVersandListe.Create;
   try
@@ -341,7 +351,15 @@ begin
     mVersandList.Free;
     mDateiListe.Free;
   end;
+  // Datasets wieder an die Sourcen koppeln.
+  srcVersandMst.DataSet := fPbVersandManager.VersandMst;
+  srcVersandDtl.DataSet := fPbVersandManager.VersandDtl;
+  cmbDatei.Text := mOrgCmbDatei;
+  cmbKunde.Text := mOrgCmbKunde;
+  cmbPB.Text := mOrgCmbPB;
+  cmbPI.Text := mOrgCmbPI;
   DoFilterDatei;
+  DoFilterAnalyse;
   BringToFront;
 end;
 
@@ -414,8 +432,8 @@ begin
   cmbDatei.Color := clWhite;
   cmbKunde.Color := clWhite;
 
-  if not Assigned(grdDatei.DataSource.DataSet) then
-    exit;
+  if not Assigned(grdDatei.DataSource.DataSet)
+  then  exit;
 
   s := '';
   grdDatei.DataSource.DataSet.DisableControls;
@@ -484,11 +502,10 @@ var
 begin
   cmbPB.Color := clWhite;
 
-  if not Assigned(grdDatei.DataSource.DataSet) then
-    exit;
+  if not Assigned(grdDatei.DataSource.DataSet)
+  then exit;
 
-  if (Trim(cmbPB.Text) = '')
-  or (Length(cmbPB.Items[cmbPI.ItemIndex]) <> 11)
+  if not (Length(cmbPB.Text) in [10,11])
   then begin
     DoFilterDatei;
     DoFilterAnalyse;
@@ -501,25 +518,30 @@ begin
     grdDatei.DataSource.DataSet.Filtered := false;
     grdDatei.DataSource.DataSet.Filter := '';
 
-    if fPbVersandManager.VersandListe.FindPB(cmbPB.Text,mFindList) then begin
+    if fPbVersandManager.VersandListe.FindPB(cmbPB.Text,mFindList)
+    then begin
       grdDatei.DataSource.DataSet.Filter := '';
       s := '';
-      for I := 0 to mFindList.Count-1 do begin
-        if (Trim(s) <> '') then
-          s := s + Format(' or (NurDateiname = %s)',[QuotedStr(TPath.GetFileName(TPbVersand(mFindList[i]).Datei))])
-        else
-          s := s + Format('(NurDateiname = %s)',[QuotedStr(TPath.GetFileName(TPbVersand(mFindList[i]).Datei))]);
+
+      for I := 0 to mFindList.Count-1
+      do begin
+        if (Trim(s) <> '')
+        then s := s + Format(' or (NurDateiname = %s)',[QuotedStr(TPath.GetFileName(TPbVersand(mFindList[i]).Datei))])
+        else s := s + Format('(NurDateiname = %s)',[QuotedStr(TPath.GetFileName(TPbVersand(mFindList[i]).Datei))]);
       end;
+
       grdDatei.DataSource.DataSet.Filter := s;
       grdDatei.DataSource.DataSet.Filtered := (Trim(grdDatei.DataSource.DataSet.Filter) <> '');
-      if grdDatei.DataSource.DataSet.Filtered then begin
+      if grdDatei.DataSource.DataSet.Filtered
+      then begin
         cmbPB.Color := Typen.cActiveRowBk;
         cmbDatei.Color := clWhite;
         cmbPI.Color := clWhite;
         cmbKunde.Color := clWhite;
         DoFilterAnalyse;
       end;
-    end else begin
+    end
+    else begin
       DoFilterDatei;
       LadisMessage(Format('PB %s nicht gefunden!',[cmbPB.Text]));
     end;
@@ -836,7 +858,6 @@ begin
     // Datasets wieder an die Sourcen koppeln.
     srcVersandMst.DataSet := fPbVersandManager.VersandMst;
     srcVersandDtl.DataSet := fPbVersandManager.VersandDtl;
-
     grdDatei.DataSource.DataSet.First;
     CheckData();
 
