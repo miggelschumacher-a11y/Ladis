@@ -549,7 +549,7 @@ begin
   fSelectSql.Add(',V.Ulfd');
   fSelectSql.Add(',V.FormularTyp');
   fSelectSql.Add('FROM PbVersand_V V');
-  fSelectSql.Add('join Zugriff on Nummer = V.MitarbeiterNr');
+  fSelectSql.Add('join Zugriff on Zugriff.Nummer = V.MitarbeiterNr');
   fSelectSql.Add('left join Kunden K on K.Nummer = V.KundeNr');
   fSelectSql.Add('left join Defana A on A.Nummer = V.AnalyseNr');
   fSelectSql.Add('where 1=1');

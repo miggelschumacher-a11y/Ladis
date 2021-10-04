@@ -843,8 +843,12 @@ begin
       // Der Pruefbericht kann nicht mit der PB-Nummer in "aPB" geladen werden.
       result := false;
       // Jede PB-Nr nur einmal eintragen
-      if fPbVersandFehler.FehlerMemData.mtFehler.Locate('PB',aPbMitVersion,[])
+//      if fPbVersandFehler.FehlerMemData.mtFehler.Locate('PB',aPbMitVersion,[])
+//      then exit;
+
+      if fPbVersandFehler.FehlerMemData.mtFehler.Locate('DateinameLangePB_PDF',aDateinamePB,[])
       then exit;
+
 
       mFehlerInfo.Clear;
       mFehlerInfo.Add(Format('Konnte die Probe "PI%d" nicht mit der PB-Nr. "%s" finden!',[aPI,aPB]));
@@ -2499,7 +2503,10 @@ begin
 //    fVersandData.mtVersandDtl.EmptyDataSet;
     FuelleVersandListe([TPbVersandStatus.pbvsNeu,TPbVersandStatus.pbvsVersendet], [Zugriff.Nummer], VersandListe);
     if (MsgWin > 0)
-    then PostMessage(MsgWin, cOnCheckVersandFormData, 0, 0);
+    then SendMessage(MsgWin, cOnCheckVersandFormData, 0, 0);
+
+    fFehlerForm.BringToFront;
+    Application.ProcessMessages;
   end;//if
 end;
 
@@ -3569,7 +3576,6 @@ begin
       VersandDatasetDB.First;
       // Die PB-Nummern koennen in "AbschlussDataset" mehrfach vorkommen.
       // Jede PB-Nummer nur EINMAL in mPbListe aufnehmen.
-      // An den Listen-Eintrag ein TStringlist-Objekt mit den Dateinamen haengen. (PDF- XML- und Excel-Dateien)
       while not VersandDatasetDB.Eof
       do begin
         try
@@ -3610,6 +3616,7 @@ begin
             mIndex := mPbListe.AddObject(mPB+';'+mKundeNrStr, mPbDateiListe);
           end;
 
+          // An den Listen-Eintrag ein TStringlist-Objekt mit den Dateinamen haengen. (PDF- XML- und Excel-Dateien)
           mPbDateiListe := TStringList(mPbListe.Objects[mIndex]);
           mPbDateiListe.Add(VersandDatasetDB.FieldByName('KomplettDatei').AsString);
         finally
