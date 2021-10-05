@@ -230,9 +230,12 @@ type
   TTitelSpalten = (tspParameter, tspDescription, tspResult, tspUnit, tspMaxLevel, tspMethod );
 const
   cTitelText : array[TSprache.Deutsch..TSprache.Englisch, TTitelSpalten]of string[20] =
-      ( ('Parameter', 'Ergebnistext', 'Ergebnis','Einheit','Höchstgehalt','Methode'),
+      ( ('Parameter', 'Ergebnistext', 'Ergebnis','Einheit','Höchstw.','Methode'),
         ('Parameter', 'Description', 'Result','Unit','Max. level','Method')
       );
+
+  cMaxWertLen = 10;
+  cMaxWertNachKomma = 5;
 var
        xmlTemp,
          xmlPath,xmlPathEx,
@@ -3198,8 +3201,8 @@ begin
   mPB_Nummer := TStringlist.Create;
   mHeristoFehlerListe := TStringlist.Create;
   mMesswertExDB := TMesswertExDB.Create(Main.CurrentConString);
-  mMesswertListe := TMesswertExListe.Create;
-  mMesswertFindListe := TMesswertExListe.Create;
+  mMesswertListe := TMesswertExListe.Create();
+  mMesswertFindListe := TMesswertExListe.Create();
   mMaxwertExists := false;
 
   try
@@ -3281,10 +3284,9 @@ begin
 //      mSprachenListePB.Add(GetEnumName(TypeInfo(TSprache), ord(TSprache.Englisch)));
     // Diese Methode (DruckePruefBerichtSub3) wird für verschiedene Aktionen verwendet.
     // In einigen werden die Sprachen als Parameter mitgegeben.
-    if Assigned(aSprachen) then
-      mSprachenListePB.AddStrings(aSprachen)
-    else
-    begin
+    if Assigned(aSprachen)
+    then mSprachenListePB.AddStrings(aSprachen)
+    else begin
       // Sprachen sind nicht als Parameter mitgegeben.
       if (KuNr = OrgKuSatz.Nummer) then
       begin
@@ -3350,8 +3352,9 @@ begin
 
         //Sprache:=KuSatz.Sprache;  // vorläufig... könnte extern bestimmt werden
         if Sprache=1
-          then FortsetzungFolgt:=gx('759:to be continued...')
-          else FortsetzungFolgt:=gx('760:Fortsetzung auf der nächsten Seite');
+        then FortsetzungFolgt:=gx('759:to be continued...')
+        else FortsetzungFolgt:=gx('760:Fortsetzung auf der nächsten Seite');
+
         b:=false;
         for i:=1 to fFilesize(fStruktur)-1 do
           begin
@@ -3955,7 +3958,11 @@ begin
 
                        mMesswertFindListe.Clear;
                        if (mMesswertListe.Find(mPI64, PSatz.ULfd, i, mMesswertFindListe))
-                       then PrintXYR(59,-2, Strr(mMesswertFindListe.First.MaxWert));
+                       then begin
+                         if (Sprache = 1)
+                         then PrintXYR(59,-2, Rdmke(cMaxwertLen,cMaxWertNachkomma,mMesswertFindListe.First.MaxWert))
+                         else PrintXYR(59,-2, Rdmk(cMaxwertLen,cMaxWertNachkomma,mMesswertFindListe.First.MaxWert))
+                       end;//if
                      end
                      else PrintXYreal(50,ry, EinheitUebersetzen(Warr[i].Einheit)); //‰ --
 
@@ -4076,7 +4083,11 @@ begin
                      then begin
                        mMesswertFindListe.Clear;
                        if (mMesswertListe.Find(mPI64, PSatz.ULfd, i, mMesswertFindListe))
-                       then PrintXYR(62,-2, Strr(mMesswertFindListe.First.MaxWert));
+                       then begin
+                         if (Sprache = 1)
+                         then PrintXYR(62,-2, Rdmke(cMaxwertLen,cMaxWertNachkomma,mMesswertFindListe.First.MaxWert))
+                         else PrintXYR(62,-2, Rdmk(cMaxwertLen,cMaxWertNachkomma,mMesswertFindListe.First.MaxWert));
+                       end;
                      end;
 
                      if mMaxwertExists
@@ -4213,7 +4224,11 @@ begin
                      then begin
                        mMesswertFindListe.Clear;
                        if (mMesswertListe.Find(mPI64, PSatz.ULfd, i, mMesswertFindListe))
-                       then PrintXYR(59,-2, Strr(mMesswertFindListe.First.MaxWert));
+                       then begin
+                         if (Sprache = 1)
+                         then PrintXYR(59,-2, Rdmke(cMaxwertLen,cMaxWertNachkomma,mMesswertFindListe.First.MaxWert))
+                         else PrintXYR(59,-2, Rdmk(cMaxwertLen,cMaxWertNachkomma,mMesswertFindListe.First.MaxWert));
+                       end;
                      end;
 
                      DruckeTextfeldMehrzeilig(62,1.55,Warr[i].Meth);
@@ -4708,7 +4723,7 @@ begin
                   xmlPathEx := xmlPathEx + '\K'+xmlClientId
                 else
                   xmlPathEx := xmlPathEx + '\K'+stri(ForcedKunde);
-                forcedirectories(xmlPathEx);
+                Sysutils.forcedirectories(xmlPathEx);
                 xmlPathEx := xmlPathEx +'\PI'+xmlPiNumber+'_'+FormatDateTime('YYYDDMM_hhmmss',now)+'.xml'
               end;
             end;
