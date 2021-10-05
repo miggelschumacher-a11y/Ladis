@@ -6184,7 +6184,16 @@ var
         doSave: boolean;
         NetJobNr : integer;
     begin {SetProbBeglLabor}
-      if Length(Strip(ST))=0 then exit;
+      trace('SetProbBeglIOLabor - Enter');
+      trace('SetProbBeglIOLabor - ' + DirList[i]);
+
+      if Length(Strip(ST))=0
+      then begin
+        trace('SetProbBeglIOLabor - Length(Strip(ST))=0');
+        trace('SetProbBeglIOLabor - Leave' + #13#10);
+        exit;
+      end;
+
       snProbe:=ProbPiVz.ReadStr(st);  // 10-stell. PI-Schlüssel
       if snProbe>0 then
       begin
@@ -6228,6 +6237,9 @@ var
             stDate:= Copy(pDat, 7, 2)+'.'+Copy(pDat, 5, 2)+'.'+Copy(pDat, 1, 4);
             tiTime:=Copy(pTim, 1, 2)+':'+Copy(pTim, 3, 2);
             //
+            trace(Format('SetProbBeglIOLabor - PSatz.PBGenehmigung.Genehmigt = %d',[PSatz.PBGenehmigung.Genehmigt]));
+            trace(Format('SetProbBeglIOLabor - PSatz.PiInLabor.Status = %d',[PSatz.PiInLabor.Status]));
+            trace(Format('SetProbBeglIOLabor - pIO = %s',[pIO]));
             doSave := false;
             if ((pIO='FRG') or (pIO='FRN')) then // FRG=Freigegeben; FRN=Nicht Freigeg.
             begin
@@ -6291,6 +6303,7 @@ var
             //
             if doSave then
             begin
+              trace('SetProbBeglIOLabor- doSave = true');
               if ((pIO='FRG') or (pIO='FRN')) then // FRG=Freigegeben; FRN=Nicht Freigeg.
               begin
                 PIAntStatus := PSatz.PBGenehmigung.Genehmigt;
@@ -6315,6 +6328,8 @@ var
                 end;
                 //
                 SaveProbe(snProbe,Data);
+                trace(Format('SetProbBeglIOLabor - Gespeichert --- Data.PruefAuftrag[iZeileNum].Genehmigt = %d',[Data.PruefAuftrag[iZeileNum].Genehmigt]));
+                trace(Format('SetProbBeglIOLabor - Gespeichert --- Data.PruefAuftrag[iZeileNum].StatusLabor = %d',[Data.PruefAuftrag[iZeileNum].StatusLabor]));
                 //
               end;
               //
@@ -6323,14 +6338,19 @@ var
             begin
               PIAntStatus := -1;
               NetUnLock(fPruef,sn,NetJobNr);  // fehlte hier, 09.01.2016 ES
+              trace('SetProbBeglIOLabor - doSave = false');
             end;
             //
           end; { von if NetLock(fPruef, sn, NetJobNr) then...}
           //
-        end; { von if sn<>0 then...}
+        end { von if sn<>0 then...}
+        else trace(Format('SetProbBeglIOLabor - PrüfKey "%s" nicht gefunden',[GetPruefKey(Data.PiDat,Data.PiLfd, iZeileNum)]));
         //
-      end; { von if snProbe>0 then}
+      end { von if snProbe>0 then}
       //
+      else trace('SetProbBeglIOLabor - snProbe = 0');
+
+      trace('SetProbBeglIOLabor - Leave' + #13#10);
     end; {SetProbBeglLabor}
     //
 begin
@@ -6374,59 +6394,89 @@ begin
 
 
   DirList:=TStringList.Create;
+  Stl:=TStringlist.Create;
   delFil := 0;
   try
-    if FindFirst(Path + 'LABPI*.TXT', faArchive, SR) = 0 then
-      begin
-        repeat
-          DirList.Add(Path+SR.Name); //Fill the list
-        until FindNext(SR) <> 0;
-        FindClose(SR);
-      end;
-      //
-      trace('PIInAusLabImport-Anzahl von Dateien ist: '+Stri(DirList.Count));
-      //
-    //do your stuff
-    for i:= 0 to DirList.Count-1 do
-    begin
-      Stl:=TStringlist.Create;
-      if FileExists(DirList[i]) then
-        Stl.LoadFromFile(DirList[i]);
-      try
-        curLin := Stl[0];
-      except
-        on E : Exception do
+    try
+        if FindFirst(Path + 'LABPI*.TXT', faArchive, SR) = 0 then
         begin
-          trace(DirList[i] + ' ist nicht ok!');
-          continue;
+          repeat
+            DirList.Add(Path+SR.Name); //Fill the list
+          until FindNext(SR) <> 0;
+          FindClose(SR);
+        end;
+        //
+        trace('PIInAusLabImport-Anzahl von Dateien ist: '+Stri(DirList.Count));
+        //
+      //do your stuff
+        for i:= 0 to DirList.Count-1 do
+        begin
+          Stl.Clear;
+
+          if FileExists(DirList[i])
+          then Stl.LoadFromFile(DirList[i]);
+
+          trace('PIInAusLabImport-Jetzt importieren: '+DirList[i]);
+          try
+            curLin := Stl[0];
+          except
+            on E : Exception do
+            begin
+              trace(DirList[i] + ' ist nicht ok!');
+              continue;
+            end;
+          end;
+
+          if (Pos('PI', curLin) <= 0)
+          then begin
+            trace('PIInAusLabImport - (Pos(''PI'', curLin) <= 0) : Zeichenfolge "PI" nicht gefunden!');
+            continue;
+          end;//if
+
+          if not((Length(curLin)=33) or (Length(curLin)=37))
+          then begin
+            trace('PIInAusLabImport - not((Length(curLin)=33) or (Length(curLin)=37)) : Zeilenlänge ist ungültig!');
+            continue;
+          end;//if
+
+          if (Pos('PI', curLin)>0) and ((Length(curLin)=33) or (Length(curLin)=37))
+          then begin
+            tmpPI  := Copy(curLin, 3, 10);
+            tmpTst := Copy(curLin, 14, 2);
+            tmpDat := Copy(curLin, 17, 8);
+            tmpTim := Copy(curLin, 25, 4);
+            tmpIO  := Copy(curLin, 30, 3);
+
+            if Length(curLin)=37 then
+              tmpLbnt := Copy(curLIn, 34, 4)
+            else
+              tmpLbnt := '0';
+            //
+            PIAntStatus := 0;
+            SetProbBeglIOLabor(tmpPI, tmpTst, tmpDat, tmpTim, tmpIO, tmpLbnt); // PI aufrufen
+          end;
+          //
+          trace(Format('PIInAusLabImport - PIAntStatus %d',[PIAntStatus]));
+          if PIAntStatus > 0 then
+            if DeleteFile(DirList[i])
+            then begin
+              delFil := delFil + 1;
+              trace(Format('PIInAusLabImport - %s gelöscht',[DirList[i]]));
+            end;
+          trace(Format('PIInAusLabImport - Fertig %s' + #1#3#10,[DirList[i]]));
+          //
+          //
+        end;
+      except
+        on E : Exception
+        do begin
+          trace('PIInAusLabImport --- '+ E.Message);
+          raise;
         end;
       end;
-      if (Pos('PI', curLin)>0) and ((Length(curLin)=33) or (Length(curLin)=37))then
-      begin
-        tmpPI  := Copy(curLin, 3, 10);
-        tmpTst := Copy(curLin, 14, 2);
-        tmpDat := Copy(curLin, 17, 8);
-        tmpTim := Copy(curLin, 25, 4);
-        tmpIO  := Copy(curLin, 30, 3);
-        if Length(curLin)=37 then
-          tmpLbnt := Copy(curLIn, 34, 4)
-        else
-          tmpLbnt := '0';
-        //
-        PIAntStatus := 0;
-        SetProbBeglIOLabor(tmpPI, tmpTst, tmpDat, tmpTim, tmpIO, tmpLbnt); // PI aufrufen
-      end;
-      //
-      if PIAntStatus > 0 then
-        if DeleteFile(DirList[i]) then
-          delFil := delFil + 1;
-      //
-      trace('PIInAusLabImport-Jetzt importieren: '+DirList[i]);
-      //
-      Stl.Free;
-    end;
     //
   finally
+    Stl.Free;
     DirList.Free;
   end;
   //end;

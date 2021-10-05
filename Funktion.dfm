@@ -48,7 +48,7 @@ object Main: TMain
   object lblLadisVersionInfo: TLabel
     Left = 3
     Top = 30
-    Width = 53
+    Width = 3
     Height = 13
   end
   object StatusZeile: TStatusBar
@@ -67,7 +67,6 @@ object Main: TMain
         Width = 80
       end>
     SizeGrip = False
-    ExplicitTop = 43
   end
   object EndButton: TBitBtn
     Left = 404
@@ -107,7 +106,6 @@ object Main: TMain
     Height = 19
     Panels = <>
     SimplePanel = True
-    ExplicitTop = 62
   end
   object StatusBar2: TStatusBar
     Left = 0
@@ -121,7 +119,6 @@ object Main: TMain
       item
         Width = 50
       end>
-    ExplicitLeft = 3
   end
   object Menu: TMainMenu
     Left = 360
