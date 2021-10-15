@@ -109,7 +109,10 @@ uses
   InfoText,
   uInfoTextManager,
   uBasisThreads,
-  uPrognoseDB, uPbVersandOrdner, JvComponentBase, JvThreadTimer, uPbVersandManager;
+  uPrognoseDB, uPbVersandOrdner, JvComponentBase, JvThreadTimer,
+  uPbEmailVersand,
+  uPbEmailVersandData,
+  uPbVersandManager;
 
 type
   TOrdnerThreadDoneFn = procedure of object;
@@ -406,6 +409,7 @@ type
     procedure mnWirkstoffVerwaltungClick(Sender: TObject);
     procedure tmPbVersandOrdnerTimer(Sender: TObject);
     procedure mnTest1Click(Sender: TObject);
+    procedure FormCloseQuery(Sender: TObject; var CanClose: Boolean);
 
   private
     { Private-Deklarationen }
@@ -415,6 +419,9 @@ type
     fTagesstatistikInDB : Boolean;
     fHeristoKonifg: THeristoKonifg;
     fEvalDB: TEvalDB;
+    // Thread
+    fPbEmailVersand: TPbEmailVersand;
+    // Thread
     fPbVersandOrdner : TPbVersandOrdner;
     fPrognoseDB : TPrognoseDB;
     fInfoTextListe : TInfoTextManager;
@@ -442,10 +449,14 @@ type
     procedure OnAfterShow (var Msg : TMessage);message cOnAfterShow;
     procedure OnPbVersandInfo (var Msg : TMessage);message cOnPbVersandInfo;
     procedure OnShowProbe (var Msg : TMessage);message cOnShowProbe;
+    procedure DoCloseLadis(var Msg : TMessage);message cOnCloseLadis;
     function getCurrentConString:string;
-
     function CheckFreigabe:Boolean;
     function GetIP_Adress:string;
+    procedure DoPbVersandEmailDoSend(aPbEmailVersandData : TPbEmailVersandData);
+    procedure DoPbVersandEmailError(aPbEmailVersandData : TPbEmailVersandData);
+  protected
+    procedure WndProc(var msg : TMessage);override;
   public
     { Public-Deklarationen }
     FExcLog : TStringlist;
@@ -500,7 +511,7 @@ uses
  DefFP2, uFixParaManager, uAnalysenManager, uPaketManager, uAutoActionManager,
 // uPrintPDF,
  ShellApi, uWirkstoffForm,   System.IOUtils, uMitarbeiterOrdner, uKonfig, uPbVersandForm, uException, uLafaktuExportManager,
-  Probe4, JclSysInfo;
+  Probe4, JclSysInfo, uPbVersand;
 
 
 {$R *.DFM}
@@ -515,7 +526,7 @@ begin
     result := prpConnectionString01;
 end;
 
-procedure TMain.AppException(sender:TObject; E : Exception);
+procedure TMain.AppException(sender:TObject; E : Sysutils.Exception);
 const cSection = 'Exception-Email-Adressen';
 var
   mIni : TIniFile;
@@ -979,6 +990,11 @@ begin
   end;
 end;
 
+procedure TMain.DoCloseLadis(var Msg : TMessage);
+begin
+  Close;
+end;
+
 function TMain.CheckUniqueUser:Boolean;
 var
   mAktivePCs : TStringlist;
@@ -1011,6 +1027,38 @@ end;
 function TMain.GetIP_Adress:string;
 begin
   result := Calls.GetLocalIP;
+end;
+
+procedure TMain.DoPbVersandEmailDoSend(aPbEmailVersandData : TPbEmailVersandData);
+begin
+  fPbEmailVersand.AddVersandData(aPbEmailVersandData);
+end;
+
+procedure TMain.DoPbVersandEmailError(aPbEmailVersandData : TPbEmailVersandData);
+var
+  s : string;
+begin
+  s := aPbEmailVersandData.MessageText;
+
+  if InSendMessage
+  then ReplyMessage(1);
+
+  LadisMessage(s);
+end;
+
+
+procedure TMain.WndProc(var msg : TMessage);
+begin
+  case msg.Msg of
+    cOnPbVersandEmailDoSend: DoPbVersandEmailDoSend(TPbEmailVersandData(msg.WParam));
+    cOnPbVersandEmailDontWrite,
+    cOnPbVersandEmailError: DoPbVersandEmailError(TPbEmailVersandData(msg.WParam));
+  end; //case
+
+  inherited WndProc(msg);
+
+  if InSendMessage
+  then ReplyMessage(1);
 end;
 
 class procedure TMain.LogEvent(const aLog : string);
@@ -2736,7 +2784,9 @@ begin
       then begin
         TMitarbeiterOrdnerData.StaticSucheOrdner(Zugriff.Nummer, TOrdnerTyp.otPruefbericht, mPbOutOrdner);
         mPbOutOrdner := ExpandUNCFileName(Trim(mPbOutOrdner));
-        // Thread-Init.
+        // Thread-Init
+        fPbEmailVersand := TPbEmailVersand.Create(CurrentConString);
+        // Thread-Init
         fPbVersandOrdner := TPbVersandOrdner.Create(CurrentConString, mPbOutOrdner,TPbVersandManager.StaticGetLocalOUT,Zugriff.Nummer, fPbVersandManager );
         tmPbVersandOrdner.Interval := TKonfig.StaticHoleArchivOrdnerIntervall(CurrentConString);
         tmPbVersandOrdner.Enabled := (Trim(mPbOutOrdner) <> '');
@@ -3202,6 +3252,27 @@ begin
   fPbVersandManager.DurchsuchenAbbrechen(nil);
   if Assigned(fPbVersandOrdner)
   then ThreadBeenden(fPbVersandOrdner);
+
+  if Assigned(fPbEmailVersand)
+  then ThreadBeenden(fPbEmailVersand);
+end;
+
+procedure TMain.FormCloseQuery(Sender: TObject; var CanClose: Boolean);
+begin
+  if Assigned(fPbEmailVersand)
+  and (fPbEmailVersand.MailList.Count > 0)
+  then begin
+    fPbEmailVersand.CloseLadis := true;
+    LadisMessage(['Es gibt offenbar noch offene Emails für Prüfberichte!',
+                  'Diese müssen Sie entweder versenden oder verwerfen!',
+                  '',
+                  'Ladis wird nach Abschluss des letzten',
+                  'Vorgangs automatisch geschlossen.']
+                  );
+    // Evtl. ist an dieser Stellen der Thread für den PB-Versand schon fertig.
+    // Daher nochmal prüfen.
+    CanClose := (fPbEmailVersand.MailList.Count = 0);
+  end;//if
 end;
 
 procedure TMain.ThreadBeenden(aThread : TBasisThread);
@@ -14643,7 +14714,9 @@ var fs1,fs2,fs3,fs4, fs5 : TFilestream;
       except
         fs1:=nil;
       end;
-      if fs1=nil then Exit;
+      if fs1=nil
+      then Exit;
+
       //Kopf der Datei
       CL(true,'Nummer     ',fs1);
       CL(true,'Kategorie_ ',fs1);
@@ -14752,7 +14825,10 @@ var fs1,fs2,fs3,fs4, fs5 : TFilestream;
       except
         fs2:=nil;
       end;
-      if fs2=nil then Exit;
+
+      if fs2=nil
+      then Exit;
+
       CL(true,'KuNr',fs2);
       CL(true,'Ansp_Ind',fs2);
       CL(true,'Anrede  ',fs2);
@@ -14787,7 +14863,10 @@ var fs1,fs2,fs3,fs4, fs5 : TFilestream;
       except
         fs4:=nil;
       end;
-      if fs4=nil then Exit;
+
+      if fs4=nil
+      then Exit;
+
       CL(true,'KuNr',fs4);
       CL(true,'Ana_Ind',fs4);
       CL(true,'ANummer',fs4);
@@ -18579,14 +18658,34 @@ var
     PiSatz   : ProbenType;
     PSatz   : PruefType;
     jahr, mon, tag : word;
+    jahrInt, monInt, tagInt,
     i, sn, snPrf : integer;
     ldfPIs, sentPIs: integer;
-    heuteStrDat, currStrDat: string;
+    mPI_Key,heuteStrDat, currStrDat: string;
     found   : boolean;
-    st : AnsiString;
+    s,st : AnsiString;
+    mDatumPara : TStringList;
 begin
 	//
-  DecodeDate(Date,jahr,mon,tag);
+  mDatumPara := TStringList.Create;
+  try
+    mDatumPara.Text := Trim(ParamStr(4));
+    s := Trim(mDatumPara.Values['/Datum']);
+    if (s <> '')
+    then begin
+      s := mDatumPara.Values['/Datum'];
+      TryStrToInt(Copy(s,1,4),jahrInt);
+      TryStrToInt(Copy(s,5,2),monInt);
+      TryStrToInt(Copy(s,7,2),tagInt);
+      jahr := JahrInt;
+      mon := monInt;
+      tag := tagInt;
+    end
+    else DecodeDate(Date,jahr,mon,tag);
+  finally
+    mDatumPara.Free;
+  end;
+//  DecodeDate(Date,jahr,mon,tag);
   heuteStrDat :=  Rights('0'+stri(tag),2)+'.'+
                   Rights('0'+stri(mon),2)+'.'+
                   Rights('000'+stri(jahr),4);
@@ -18607,18 +18706,21 @@ begin
         currStrDat := DatumStri(PiDat);
         if (currStrDat = heuteStrDat) then
         begin
+          mPI_Key := GetPiKey(PiSatz.PiDat,PiSatz.PiLfd);
           TdUniLabSql.Static_SendProbe2DB(PiSatz);
+          trace(Format('LaDIS SENDTAGPINACHDB - Laufende PI: %s - TdUniLabSql.Static_SendProbe2DB -> OK',[mPI_Key]));
           sentPIs := sentPIs + 1;
           //
           for i := 1 to MaxPruefauftrag do
           begin
-            if ((Pruefauftrag[i].Art > 0) and (Pruefauftrag[i].PaNr > 0)) then
-            begin
+            if (Pruefauftrag[i].Art > 0)
+            then begin
               snPrf := PruefVZ.ReadStr(GetPruefKey(PiDat, PILfd, i));
               if (snPrf > 0) then
               begin
                 GetPruefung(PIDat, PILfd, i, PSatz);
                 TdUniLabSql.Static_SendPruef2DB(PSatz);
+                trace(Format('LaDIS SENDTAGPINACHDB - Laufende PI: %s - uLfd: %d - TdUniLabSql.Static_SendPruef2DB -> OK',[mPI_Key,i]));
               end;
             end;
           end; // ---> FOR i...

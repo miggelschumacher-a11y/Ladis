@@ -63,8 +63,7 @@ const
   cOnHeristo_DataSent = cOnPB_Fehler + 1; // MS 13.06.2019
   cOnHeristoKonfigClosed = cOnHeristo_DataSent + 1; // MS 21.06.2019
   cOnParameterClosed = cOnHeristoKonfigClosed + 1; // MS 21.06.2019
-  cEmailVersandPB = cOnParameterClosed + 1; // MS 17.09.2019
-  cExecutedVersand = cEmailVersandPB + 1; // MS 05.08.2019
+  cExecutedVersand = cOnParameterClosed + 1; // MS 05.08.2019
   cRefreshFilter = cExecutedVersand + 1; // MS 12.09.2019
   cOnParentFormClosed = cRefreshFilter + 1; // MS 13.09.2019
   // MS 10.03.2020
@@ -102,6 +101,11 @@ const
   cOnPbVersandInfo = cOnCheckVersandFormData + 1; // MS 21.07.2021
   cOnShowPbVersandFehler = cOnPbVersandInfo + 1; // MS 12.08.2021
   cOnShowProbe = cOnShowPbVersandFehler + 1; // MS 27.08.2021
+  cOnPbVersandEmailDoSend = cOnShowProbe + 1; // MS 05.10.2021
+  cOnPbVersandEmailIsSent = cOnPbVersandEmailDoSend + 1; // MS 05.10.2021
+  cOnPbVersandEmailDontWrite = cOnPbVersandEmailIsSent + 1; // MS 05.10.2021
+  cOnPbVersandEmailError = cOnPbVersandEmailDontWrite + 1; // MS 05.10.2021
+  cOnCloseLadis = cOnPbVersandEmailError + 1; // MS 12.10.2021
 
   cErlaubteLager: array [0 .. 2] of string[20] = ('gekühlt', 'gefroren',
     'Raum-Temperatur');
@@ -114,6 +118,7 @@ const
   cWirkstoffDateinameTeilEN = 'List of analytes';
   cWirkstoffDateinameTeilDE = 'Untersuchungsspektrum';
   cExelExtension = 'XLSX';
+  cZusatzEmails = 'Zusatz-Emails';
 
 type
 

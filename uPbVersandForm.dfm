@@ -351,7 +351,7 @@ object PbVersandForm: TPbVersandForm
               PopupMenu = popDatei
               ReadOnly = True
               Title.Caption = 'VS-Status'
-              Width = 85
+              Width = 100
               Visible = True
             end>
         end

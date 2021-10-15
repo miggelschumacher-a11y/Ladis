@@ -1457,8 +1457,9 @@ begin
   try
     try
       // Den Thread laufen lassen, bis keine neuen Daten mehr reinkommen.
-      while (fProbenListe.Count > 0) or (fPruefsatzliste.Count > 0) do
-      begin
+      while (fProbenListe.Count > 0)
+      or (fPruefsatzliste.Count > 0)
+      do begin
         fInfo.Clear;
         mProbeGefunden := false;
         mPruefsatzGefunden := false;
@@ -1478,9 +1479,9 @@ begin
               fArbeitsProbe := mProbe.LadisProbe;
               // Ab hier wird jetzt mit mArbeitsProbe fortgefahren,
               // weshalb der Probensatz aus der Liste entfernt werden kann.
-              // Speichern f�r ersten Probensatz freigeben
+              // Speicher für ersten Probensatz freigeben
               fProbenListe.Objects[0].Free;
-              // Ersten Probensatz aus"fProbenListe" l�schen.
+              // Ersten Probensatz aus"fProbenListe" löschen.
               fProbenListe.Delete(0);
             end; // if
           finally
@@ -1494,7 +1495,7 @@ begin
             // Daher "Synchronize"
             Synchronize(PruefeProbe);
 //            PruefeProbe;
-            // Die Methode "EvalEinenDatensatz" bekommt "ExecuteProbe" als Delegate �bergeben.
+            // Die Methode "EvalEinenDatensatz" bekommt "ExecuteProbe" als Delegate übergeben.
             // ExecuteProbe arbeitet mit dem Feld "fArbeitsProbe", das weiter oben gesetzt wurde.
             EvalEinenDatensatz(ExecuteProbe);
 
@@ -1578,7 +1579,7 @@ begin
   // Sind Aenderungen in den Proben-Daten vorhanden?
   if ProbeGeaendert(fArbeitsProbe, mProbeDB) then
   begin
-    // Es sind �nderungen in den Proben-Daten vorhanden.
+    // Es sind Änderungen in den Proben-Daten vorhanden.
     // Proben-Daten in die DB schreiben
     // "DoProbe" wirft bei einem Fehler eine Exception.
     DoProbe(fArbeitsProbe);
@@ -1942,8 +1943,8 @@ end;
 
 function TEvalDB.ProbeGeaendert(aProbe, aProbeDB: ProbenType): Boolean;
 begin
-  result := false;
-  if(   WertGeaendert(aProbe.PIDat,aProbeDB.PIDat)
+  result :=
+       (WertGeaendert(aProbe.PIDat,aProbeDB.PIDat)
      or WertGeaendert(aProbe.PILfd,aProbeDB.PILfd)
      or WertGeaendert(aProbe.KundenNummer0,aProbeDB.KundenNummer0)
      or WertGeaendert(aProbe.KundenNummer1,aProbeDB.KundenNummer1)
@@ -1981,12 +1982,7 @@ begin
      or WertGeaendert(Strip(aProbe.IntKopierGrund),Strip(aProbeDB.IntKopierGrund))
      or WertGeaendert(Trim(GetStrEx(aProbe.Historie, SizeOf(aProbe.Historie))) ,Trim(GetStrEx(aProbeDB.Historie, SizeOf(aProbeDB.Historie))))
      or WertGeaendert(Trim(GetStrEx(aProbe.Infos, SizeOf(aProbe.Infos))) ,Trim(GetStrEx(aProbeDB.Infos, SizeOf(aProbeDB.Infos))))
-     or WertGeaendert(Trim(GetStrEx(aProbe.PaBemerkung, SizeOf(aProbe.PaBemerkung))) ,Trim(GetStrEx(aProbeDB.PaBemerkung, SizeOf(aProbeDB.PaBemerkung))))
-    ) then
-  begin
-    result := true;
-    exit;
-  end;
+     or WertGeaendert(Trim(GetStrEx(aProbe.PaBemerkung, SizeOf(aProbe.PaBemerkung))) ,Trim(GetStrEx(aProbeDB.PaBemerkung, SizeOf(aProbeDB.PaBemerkung)))));
 end;
 
 function TEvalDB.ProbenPruefauftraegeGeandert(aProbe, aProbeDB: ProbenType): Boolean;

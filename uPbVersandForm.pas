@@ -128,7 +128,6 @@ type
     fFrageOrdnerDurchsuchen: Boolean;
     fProgressbarData: TProgressbarHelper;
     procedure OnAftershow(var Msg : TMessage); message cOnAfterShow;
-    procedure OnEmailVersandPB(var Msg : TMessage); message cEmailVersandPB;
     procedure OnShowPbVersandFehler(var Msg : TMessage); message cOnShowPbVersandFehler;
     procedure DoFilterAnalyse;
     procedure DoFilterDatei;
@@ -291,6 +290,11 @@ begin
 //  fFrageOrdnerDurchsuchen := true;
 end;
 
+procedure TPbVersandForm.btnZeigeFehlerClick(Sender: TObject);
+begin
+  PostMessage(Handle, cOnShowPbVersandFehler, 1, 0);
+end;
+
 procedure TPbVersandForm.CheckData;
 var
   mDateiListe : TStringlist;
@@ -313,7 +317,7 @@ begin
   try
     mDateiListe.Sorted := true;
     mDateiListe.Duplicates := TDuplicates.dupIgnore;
-    fPbVersandManager.DbDataToDataset([pbvsNeu, pbvsVersendet], mDateiListe);
+    fPbVersandManager.DbDataToDataset([pbvsNeu, pbvsVersendet,pbvsFertigFuerVersand], mDateiListe);
     fPbVersandManager.CheckFormDatasets(mDateiListe);
     cmbPI.Items.Clear;
     cmbPI.Items.Add('');
@@ -327,7 +331,11 @@ begin
     cmbPB.Items.Clear;
     cmbPB.Items.Add('');
     cmbPB.ItemIndex := 0;
-    fPbVersandManager.FuelleVersandListe([TPbVersandStatus.pbvsNeu,TPbVersandStatus.pbvsVersendet], [Zugriff.Nummer],mVersandList);
+    fPbVersandManager.FuelleVersandListe([TPbVersandStatus.pbvsNeu,
+                                          TPbVersandStatus.pbvsVersendet,
+                                          TPbVersandStatus.pbvsFertigFuerVersand],
+                                          [Zugriff.Nummer],
+                                          mVersandList);
 //    mVersandList.AddRange(fPbVersandManager.VersandListe.ToArray);
     for I := 0 to mVersandList.Count-1
     do begin
@@ -426,6 +434,7 @@ end;
 procedure TPbVersandForm.DoFilterDatei;
 var
   s : string;
+  I: Integer;
 begin
   cmbPI.Color := clWhite;
   cmbPB.Color := clWhite;
@@ -439,14 +448,36 @@ begin
   grdDatei.DataSource.DataSet.DisableControls;
   try
     grdDatei.DataSource.DataSet.Filtered := false;
+    //Der Filter für das Master Grid ist jetzt abgeschaltet.
+    //Jeder Eintrag im Grid entspricht einer Datei.
+    //Wenn diese Dateien versendet wurden, müssen die entsprechenden Grid Zeilen mit dem Status versehen werden.
+    //Das passiert normalerweise unmittelbar, wenn der Versand für die entsprechende Datei abgeschlossen wurde.
+    //Das heißt, wenn der Anwender in Outlook auf dem Sendebutton klickt, wird die entsprechende Aktion durchgeführt.
+    //Da Outlook aber asynchron aufgerufen wird, also der Anwender während die Email zusammengestellt wird,
+    //weiterarbeiten kann, ist es möglich, dass die Einträge im Grid für die Datenzeilen gefiltert sind.
+    //Dann kann der Status für die Zeile nicht sofort gesetzt werden.
+    //Deshalb wird der Dateiname, der ja einer Zeile entspricht, in die Liste „MstVersendetListe“ kopiert,
+    //die hier jetzt nach dem Abschalten des Filters abgearbeitet wird.
+    //Siehe TPbEmailVersand.OnMailSend(Sender: TObject; var Cancel: WordBool);
+
+    for I := 0 to fPbVersandManager.MstVersendetListe.Count- 1
+    do fPbVersandManager.SetzeStatusVersandMst(fPbVersandManager.MstVersendetListe[i], TPbVersandStatus.pbvsVersendet);
+    fPbVersandManager.MstVersendetListe.Clear;
+
+    for I := 0 to fPbVersandManager.MstVerworfeneListe.Count- 1
+    do fPbVersandManager.SetzeStatusVersandMst(fPbVersandManager.MstVerworfeneListe[i], TPbVersandStatus.pbvsNeu);
+    fPbVersandManager.MstVerworfeneListe.Clear;
+
     grdDatei.DataSource.DataSet.Filter := '';
 
-    if (Trim(cmbDatei.Text) <> '') then
-      s := '(Datei like ' +  QuotedStr( '%' + Trim(cmbDatei.Text) + '%') + ')';
+    if (Trim(cmbDatei.Text) <> '')
+    then s := '(Datei like ' +  QuotedStr( '%' + Trim(cmbDatei.Text) + '%') + ')';
 
-    if (Trim(cmbKunde.Text) <> '') then begin
-      if(Trim(s) <> '')then
-        s := s + ' and ';
+    if (Trim(cmbKunde.Text) <> '')
+    then begin
+      if(Trim(s) <> '')
+      then s := s + ' and ';
+
       s := s + '(Kundename like ' +  QuotedStr( '%' + Trim(cmbKunde.Text) + '%') + ')';
     end;
 
@@ -744,11 +775,6 @@ begin
     grdDatei.Options := grdDatei.Options + [dgEditing] - [dgRowSelect,dgMultiSelect];
 end;
 
-procedure TPbVersandForm.btnZeigeFehlerClick(Sender: TObject);
-begin
-  PostMessage(Handle, cOnShowPbVersandFehler, 1, 0);
-end;
-
 procedure TPbVersandForm.JvBitBtn2Click(Sender: TObject);
 begin
   fPbVersandManager.SetAlleOk(true);
@@ -823,12 +849,7 @@ begin
   CheckData;
 end;
 
-procedure TPbVersandForm.OnEmailVersandPB(var Msg : TMessage);
-begin
-//  BringToFront;
-end;
-
-procedure TPbVersandForm.OnShowPbVersandFehler(var Msg: TMessage);
+procedure TPbVersandForm.OnShowPbVersandFehler(var Msg : TMessage);
 begin
   fPbVersandManager.ShowFehler(self, Boolean(Msg.WParam));
 end;
@@ -1039,3 +1060,5 @@ end;
 
 
 end.
+
+

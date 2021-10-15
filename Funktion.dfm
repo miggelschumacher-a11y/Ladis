@@ -24,6 +24,7 @@ object Main: TMain
   WindowMenu = Dateimenue
   OnActivate = FormActivate
   OnClose = FormClose
+  OnCloseQuery = FormCloseQuery
   OnCreate = FormCreate
   OnDestroy = FormDestroy
   OnKeyDown = MerkeKeyDown

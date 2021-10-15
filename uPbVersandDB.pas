@@ -59,6 +59,7 @@ type
     class function StaticEqualKundeNr(const aConnectionString, aNurDatei: string; aPbVersandStatus: array of TPbVersandStatus; aMitarbeiterNr, aKundeNr: Integer): Boolean; static;
     class procedure StaticUpdateVersand(const aConnectionString, aPB: string; aStatus: TPbVersandStatus; aKundeNr: Integer); static;
     procedure UpdateVersandStatus(aID: Integer; aStatus: TPbVersandStatus); overload;
+    procedure UpdateVersandStatus(const aNurDatei: string; aStatus: TPbVersandStatus); overload;
     procedure UpdateVersand(const aPB: string; aStatus: TPbVersandStatus; aKundeNr: Integer); overload;
     procedure DeleteDateiDbEntry(const aNurDatei: string; aStatus: TPbVersandStatus; aMitarbeiterNr: Integer);
     {{
@@ -657,6 +658,13 @@ procedure TPbVersandDB.UpdateVersandStatus(aID: Integer; aStatus: TPbVersandStat
 begin
   fUpdateStatusProc.Parameters.ParamByName('@ID').Value := aID;
   fUpdateStatusProc.Parameters.ParamByName('@PB').Value := '';
+  fUpdateStatusProc.Parameters.ParamByName('@Status').Value := Integer(aStatus);
+  fUpdateStatusProc.ExecProc;
+end;
+
+procedure TPbVersandDB.UpdateVersandStatus(const aNurDatei: string; aStatus: TPbVersandStatus);
+begin
+  fUpdateStatusProc.Parameters.ParamByName('@NurDatei').Value := Trim(aNurDatei);
   fUpdateStatusProc.Parameters.ParamByName('@Status').Value := Integer(aStatus);
   fUpdateStatusProc.ExecProc;
 end;
