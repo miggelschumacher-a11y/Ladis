@@ -22,7 +22,7 @@ type
     destructor Destroy; override;
     function CheckAnalyse(aNummer: Integer; aCreate: Boolean = true): Boolean;
     function LadeAnalyseNummer(aNummer: Integer): Boolean;
-    procedure IU_Analyse(aNummer, aDruckeProbenBegleitschein, aLetzterTermin: Integer; aID: Integer = 0);
+    procedure IU_Analyse(aNummer, aDruckeProbenBegleitschein, aLetzterTermin: Integer; const aMaxLevelTitel: string; aID: Integer = 0);
     function ProbenPBG(aAnalyseNr: Integer): Boolean;
     class function StaticProbenPBG(const aConString: string; aAnalyseNr: Integer): Boolean; static;
     property SelectQuery: TAdoQuery read fSelectQuery;
@@ -42,6 +42,7 @@ begin
   fSelectSql.Add(',nummer');
   fSelectSql.Add(',DruckeProbenBegleitschein');
   fSelectSql.Add(',LetzterTermin');
+  fSelectSql.Add(',MaxLevelTitel');
   fSelectSql.Add('from Analyse_V');
   fSelectSql.Add('where 1= 1');
 
@@ -86,18 +87,21 @@ begin
       // Nur einmal versuchen die Analyse einzutragen
       mCreateAnalyse := false;
       IU_Analyse(aNummer,
-                 1,  // DruckeProbenBegleitschein
-                 0); // LetzterTermin
+                 1, // DruckeProbenBegleitschein
+                 0, // LetzterTermin
+                 '' // MaxwertTitel
+                 );
     end; //if
   until result;
 end;
 
-procedure TAnalyseDB.IU_Analyse(aNummer, aDruckeProbenBegleitschein, aLetzterTermin: Integer; aID: Integer = 0);
+procedure TAnalyseDB.IU_Analyse(aNummer, aDruckeProbenBegleitschein, aLetzterTermin: Integer; const aMaxLevelTitel: string; aID: Integer = 0);
 begin
   fUpdateAnalyse.Parameters.ParamByName('@ID').Value := aID;
   fUpdateAnalyse.Parameters.ParamByName('@Nummer').Value := aNummer;
   fUpdateAnalyse.Parameters.ParamByName('@DruckeProbenBegleitschein').Value := aDruckeProbenBegleitschein;
   fUpdateAnalyse.Parameters.ParamByName('@LetzterTermin').Value := aLetzterTermin;
+  fUpdateAnalyse.Parameters.ParamByName('@MaxLevelTitel').Value := aMaxLevelTitel;
   fUpdateAnalyse.ExecProc;
 end;
 

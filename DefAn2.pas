@@ -106,6 +106,8 @@ type
     srcAnalyse: TJvDataSource;
     chbProbenbegleitschein: TDBCheckBox;
     chbLetzteTermin: TDBCheckBox;
+    edMaxwertTitel: TJvEdit;
+    Label24: TLabel;
     procedure Load(Nr:integer);
     procedure Save(Nr:integer);
     procedure Decode(var Data:AnalyseType);
@@ -1853,6 +1855,7 @@ begin
     fAnalyseDB.IU_Analyse(Data.Nummer,
                           fAnalyseDB.SelectQuery.FieldByName('DruckeProbenBegleitschein').AsInteger,
                           fAnalyseDB.SelectQuery.FieldByName('LetzterTermin').AsInteger,
+                          fAnalyseDB.SelectQuery.FieldByName('MaxLevelTitel').AsString,
                           fAnalyseDB.SelectQuery.FieldByName('ID').AsInteger);
 
     fAnalyseDB.SelectQuery.Cancel;
