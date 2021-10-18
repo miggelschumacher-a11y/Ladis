@@ -199,7 +199,7 @@ implementation
 uses  Messages, SysUtils, FileCtrl, Dialogs,Math,dC13,System.Generics.Collections,uNevisconst,
       NetzIO, Funktion, Film, InfoText, Combo, dErgebnisText, uNevis, uFixPara, uStringlistEx,
       uPruefPara, uPruefsatz, uAnalyse, uKunde, uDocuwareTyp, uDocuware, uDocuwarePara, uZusatzInfo, uNummernliste, uKundeEx, uAnalysenManager,
-  uProbe, uException, uMesswertExDB, uMesswertEx;
+  uProbe, uException, uMesswertExDB, uMesswertEx, uAnalyseDB;
 
 const
   cMaxWertFloatFormat = '0.#####';
@@ -2447,6 +2447,13 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
     end;
    end;
 
+   function ErmittleMaxLevelTitel(aTitelSprache : TSprache; aAnalyseNr : integer):string;
+   begin
+     result := Trim(TAnalyseDB.StaticHoleMaxLevelTitel(Main.CurrentConString, aAnalyseNr, aTitelSprache));
+     if result = ''
+     then result := cTitelText[aTitelSprache,TTitelSpalten.tspMaxLevel];
+   end;
+
    procedure Kopfzeile1;
    var
      x : integer;
@@ -2470,7 +2477,7 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
          then begin
            PrintXYreal(x ,y+0.0,cTitelText[mTitelSprache,TTitelSpalten.tspResult]);
            PrintXYreal(x + 10 ,y+0.0,cTitelText[mTitelSprache,TTitelSpalten.tspUnit]);
-           PrintXYreal(x + 18,y+0.0,cTitelText[mTitelSprache,TTitelSpalten.tspMaxLevel]);
+           PrintXYreal(x + 18,y+0.0, ErmittleMaxLevelTitel(mTitelSprache,AnSatz.Nummer));
          end else
          begin
            PrintXYreal(x,y+0.0,cTitelText[mTitelSprache,TTitelSpalten.tspResult]);
@@ -2503,7 +2510,7 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
            PrintXYreal(26 ,y+0.0,cTitelText[mTitelSprache,TTitelSpalten.tspDescription]);
            PrintXYreal(41 ,y+0.0,cTitelText[mTitelSprache,TTitelSpalten.tspResult]);
            PrintXYreal(48 ,y+0.0,cTitelText[mTitelSprache,TTitelSpalten.tspUnit]);
-           PrintXYreal(57 ,y+0.0,cTitelText[mTitelSprache,TTitelSpalten.tspMaxLevel]);
+           PrintXYreal(57 ,y+0.0, ErmittleMaxLevelTitel(mTitelSprache,AnSatz.Nummer));
          end else
          begin
            PrintXYreal(28,y+0.0,cTitelText[mTitelSprache,TTitelSpalten.tspDescription]);
@@ -2534,7 +2541,7 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
          if(mMaxwertExists)
          then begin
            PrintXYreal(37,y+0.0,cTitelText[mTitelSprache,TTitelSpalten.tspResult]);
-           PrintXYreal(54,y+0.0,cTitelText[mTitelSprache,TTitelSpalten.tspMaxLevel]);
+           PrintXYreal(54,y+0.0,ErmittleMaxLevelTitel(mTitelSprache,AnSatz.Nummer));
          end
          else PrintXYreal(40,y+0.0,cTitelText[mTitelSprache,TTitelSpalten.tspResult]);
 
@@ -2645,7 +2652,7 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
          then begin
            PrintXYreal(23,y+0.0,cTitelText[mTitelSprache,TTitelSpalten.tspDescription]);
            PrintXYreal(46,y+0.0,cTitelText[mTitelSprache,TTitelSpalten.tspResult]);
-           PrintXYreal(56,y+0.0,cTitelText[mTitelSprache,TTitelSpalten.tspMaxLevel]);
+           PrintXYreal(56,y+0.0,ErmittleMaxLevelTitel(mTitelSprache,AnSatz.Nummer));
            PrintXYreal(65,y+0.0,cTitelText[mTitelSprache,TTitelSpalten.tspMethod]);
          end
          else begin

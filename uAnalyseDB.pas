@@ -22,8 +22,10 @@ type
     destructor Destroy; override;
     function CheckAnalyse(aNummer: Integer; aCreate: Boolean = true): Boolean;
     function LadeAnalyseNummer(aNummer: Integer): Boolean;
-    procedure IU_Analyse(aNummer, aDruckeProbenBegleitschein, aLetzterTermin: Integer; const aMaxLevelTitel: string; aID: Integer = 0);
+    procedure IU_Analyse(aNummer, aDruckeProbenBegleitschein, aLetzterTermin: Integer; const aMaxLevelTitelDE, aMaxLevelTitelEN: string; aID: Integer = 0);
     function ProbenPBG(aAnalyseNr: Integer): Boolean;
+    function HoleMaxLevelTitel(aAnalyseNr: Integer; aSprache: TSprache): string;
+    class function StaticHoleMaxLevelTitel(const aConString: string; aAnalyseNr: Integer; aSprache: TSprache): string; static;
     class function StaticProbenPBG(const aConString: string; aAnalyseNr: Integer): Boolean; static;
     property SelectQuery: TAdoQuery read fSelectQuery;
   end;
@@ -42,7 +44,8 @@ begin
   fSelectSql.Add(',nummer');
   fSelectSql.Add(',DruckeProbenBegleitschein');
   fSelectSql.Add(',LetzterTermin');
-  fSelectSql.Add(',MaxLevelTitel');
+  fSelectSql.Add(',MaxLevelTitelDE');
+  fSelectSql.Add(',MaxLevelTitelEN');
   fSelectSql.Add('from Analyse_V');
   fSelectSql.Add('where 1= 1');
 
@@ -89,19 +92,31 @@ begin
       IU_Analyse(aNummer,
                  1, // DruckeProbenBegleitschein
                  0, // LetzterTermin
-                 '' // MaxwertTitel
+                 '', // MaxwertTitelDE
+                 '' // MaxwertTitelEN
                  );
     end; //if
   until result;
 end;
 
-procedure TAnalyseDB.IU_Analyse(aNummer, aDruckeProbenBegleitschein, aLetzterTermin: Integer; const aMaxLevelTitel: string; aID: Integer = 0);
+function TAnalyseDB.HoleMaxLevelTitel(aAnalyseNr: Integer; aSprache: TSprache): string;
+begin
+  fWhereSql.Clear;
+  PrepWhereNummer;
+  LadeDaten(fSelectQuery, 0, aAnalyseNr);
+  if (aSprache = TSprache.Deutsch)
+  then result := fSelectQuery.FieldByName('MaxLevelTitelDE').AsString
+  else result := fSelectQuery.FieldByName('MaxLevelTitelEN').AsString;
+end;
+
+procedure TAnalyseDB.IU_Analyse(aNummer, aDruckeProbenBegleitschein, aLetzterTermin: Integer; const aMaxLevelTitelDE, aMaxLevelTitelEN: string; aID: Integer = 0);
 begin
   fUpdateAnalyse.Parameters.ParamByName('@ID').Value := aID;
   fUpdateAnalyse.Parameters.ParamByName('@Nummer').Value := aNummer;
   fUpdateAnalyse.Parameters.ParamByName('@DruckeProbenBegleitschein').Value := aDruckeProbenBegleitschein;
   fUpdateAnalyse.Parameters.ParamByName('@LetzterTermin').Value := aLetzterTermin;
-  fUpdateAnalyse.Parameters.ParamByName('@MaxLevelTitel').Value := aMaxLevelTitel;
+  fUpdateAnalyse.Parameters.ParamByName('@MaxLevelTitelDE').Value := aMaxLevelTitelDE;
+  fUpdateAnalyse.Parameters.ParamByName('@MaxLevelTitelEN').Value := aMaxLevelTitelEN;
   fUpdateAnalyse.ExecProc;
 end;
 
@@ -171,6 +186,18 @@ begin
   result := CheckAnalyse(aAnalyseNr
                          ,true) // Wenn kein Eintrag für Analyse vorhanden ist, erzeuge ihn.
             and (SelectQuery.FieldByName('DruckeProbenBegleitschein').AsInteger = 1);
+end;
+
+class function TAnalyseDB.StaticHoleMaxLevelTitel(const aConString: string; aAnalyseNr: Integer; aSprache: TSprache): string;
+var
+  mAnalyseDB: TAnalyseDB;
+begin
+  mAnalyseDB := TAnalyseDB.Create(aConString);
+  try
+    result := mAnalyseDB.HoleMaxLevelTitel(aAnalyseNr, aSprache);
+  finally
+    mAnalyseDB.Free;
+  end;
 end;
 
 class function TAnalyseDB.StaticProbenPBG(const aConString: string; aAnalyseNr: Integer): Boolean;
