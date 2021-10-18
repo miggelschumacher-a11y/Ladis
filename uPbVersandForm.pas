@@ -460,13 +460,17 @@ begin
     //die hier jetzt nach dem Abschalten des Filters abgearbeitet wird.
     //Siehe TPbEmailVersand.OnMailSend(Sender: TObject; var Cancel: WordBool);
 
-    for I := 0 to fPbVersandManager.MstVersendetListe.Count- 1
-    do fPbVersandManager.SetzeStatusVersandMst(fPbVersandManager.MstVersendetListe[i], TPbVersandStatus.pbvsVersendet);
-    fPbVersandManager.MstVersendetListe.Clear;
+    fPbVersandManager.DoLocked(procedure
+                               var i :integer;
+                               begin
+                                 for I := 0 to fPbVersandManager.MstVersendetListe.Count- 1
+                                 do fPbVersandManager.SetzeStatusVersandMst(fPbVersandManager.MstVersendetListe[i], TPbVersandStatus.pbvsVersendet);
+                                 fPbVersandManager.MstVersendetListe.Clear;
 
-    for I := 0 to fPbVersandManager.MstVerworfeneListe.Count- 1
-    do fPbVersandManager.SetzeStatusVersandMst(fPbVersandManager.MstVerworfeneListe[i], TPbVersandStatus.pbvsNeu);
-    fPbVersandManager.MstVerworfeneListe.Clear;
+                                 for I := 0 to fPbVersandManager.MstVerworfeneListe.Count- 1
+                                 do fPbVersandManager.SetzeStatusVersandMst(fPbVersandManager.MstVerworfeneListe[i], TPbVersandStatus.pbvsNeu);
+                                 fPbVersandManager.MstVerworfeneListe.Clear;
+                               end);
 
     grdDatei.DataSource.DataSet.Filter := '';
 

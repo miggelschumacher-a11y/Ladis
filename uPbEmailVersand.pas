@@ -20,7 +20,7 @@ type
     fConnectionString: string;
     fPbEmailVersandDataListe: TPbEmailVersandDataListe;
     fLadisCloseLock: TCriticalSection;
-    fMailListLock: TCriticalSection;
+    fListLock: TCriticalSection;
     fMapiNamespace: _NameSpace;
     fOutlook: TOutlookApplication;
     fSentFolder: outlook2000.MAPIFolder;
@@ -81,7 +81,7 @@ begin
   fOutlook := TOutlookApplication.Create(Application);
   fMailList := TObjectList<TMailItem>.Create();
   fPbEmailVersandDataListe := TPbEmailVersandDataListe.Create();
-  fMailListLock := TCriticalSection.Create();
+  fListLock := TCriticalSection.Create();
   ContinueWork;
   fLadisCloseLock := TCriticalSection.Create();
 end;
@@ -89,7 +89,7 @@ end;
 destructor TPbEmailVersand.Destroy;
 begin
   FreeAndNil(fLadisCloseLock);
-  FreeAndNil(fMailListLock);
+  FreeAndNil(fListLock);
   FreeAndNil(fPbEmailVersandDataListe);
   FreeAndNil(fMailList);
   inherited Destroy;
@@ -97,12 +97,11 @@ end;
 
 procedure TPbEmailVersand.AddVersandData(aPbEmailVersandData: TPbEmailVersandData);
 begin
-  fMailListLock.Acquire;
+  fListLock.Acquire;
   try
-
     fPbEmailVersandDataListe.Add(aPbEmailVersandData.Copy);
   finally
-    fMailListLock.Release;
+    fListLock.Release;
   end;
 end;
 
@@ -129,8 +128,12 @@ begin
       TPbEmailVersandData(MailList[i].Tag).Status := TEmailStatus.emsVerworfen;
       Main.PbVersandManager.SetzeStatusDB(TPbEmailVersandData(MailList[i].Tag).DateiAnhaenge,TPbVersandStatus.pbvsNeu);
 
-      for j := 0 to TPbEmailVersandData(MailList[i].Tag).DateiAnhaenge.Count-1
-      do Main.PbVersandManager.MstVerworfeneListe.Add(TPath.GetFileName(TPbEmailVersandData(MailList[i].Tag).DateiAnhaenge[j]));
+      Main.PbVersandManager.DoLocked(procedure
+                                     var j : integer;
+                                     begin
+                                       for j := 0 to TPbEmailVersandData(MailList[i].Tag).DateiAnhaenge.Count-1
+                                       do Main.PbVersandManager.MstVerworfeneListe.Add(TPath.GetFileName(TPbEmailVersandData(MailList[i].Tag).DateiAnhaenge[j]));
+                                     end);
 
       MailList[i].Close(olDiscard);
       MailList.Remove(MailList[i]);
@@ -299,8 +302,15 @@ begin
     TPbEmailVersandData(mMailItem.Tag).Status := TEmailStatus.emsVersendet;
     Main.PbVersandManager.SetzeStatusDB(TPbEmailVersandData(mMailItem.Tag).DateiAnhaenge, TPbVersandStatus.pbvsVersendet);
 
-    for I := 0 to TPbEmailVersandData(mMailItem.Tag).DateiAnhaenge.Count - 1
-    do Main.PbVersandManager.MstVersendetListe.Add(TPath.GetFileName(TPbEmailVersandData(mMailItem.Tag).DateiAnhaenge[i]));
+    Main.PbVersandManager.DoLocked(procedure
+                                   var
+                                     i : integer;
+                                   begin
+                                     for I := 0 to TPbEmailVersandData(mMailItem.Tag).DateiAnhaenge.Count - 1
+                                     do Main.PbVersandManager.MstVersendetListe.Add(TPath.GetFileName(TPbEmailVersandData(mMailItem.Tag).DateiAnhaenge[i]));
+                                   end
+                                   );
+
 
     mZeitpunkt := now;
     for I := 0 to TPbEmailVersandData(mMailItem.Tag).PbVersandListe.Count - 1

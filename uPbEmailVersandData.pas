@@ -9,6 +9,7 @@ uses
 
 type
   TEmailStatus = ( emsNichtVersendet, emsVersendet, emsVerwerfen, emsVerworfen);
+  TDoLockFn = reference to procedure;
 
   TPbEmailVersandData = class(TInterfacedObject)
   private

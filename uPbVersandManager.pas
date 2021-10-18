@@ -18,6 +18,7 @@ type
   TZusatzDatenCheckFn = function (const aDatei: string; aVersandListe: TPbVersandListe): Boolean of object;
   TIgnorFn = function (const aDateiname: string): Boolean of object;
   TInfoFn = reference to procedure;
+  TDoLockFn = reference to procedure;
 
   EPbVersandManager = class(ELadisException)
   end;
@@ -94,8 +95,7 @@ type
       fLockInfo: TCriticalSection;
       fLadeDB_EintraegeLock: TCriticalSection;
       fPrepAbschlussLock: TCriticalSection;
-      fMstVersendetLock: TCriticalSection;
-      fMstVerworfeneLock: TCriticalSection;
+      fListLock: TCriticalSection;
       fStatusPruefLock: TCriticalSection;
       fLockProgress: TCriticalSection;
       fPbEmailVersandDataListe: TPbEmailVersandDataListe;
@@ -299,8 +299,6 @@ type
     procedure LoescheWaisen;
     function GetMitInfo: Boolean;
     procedure SetMitInfo(Value: Boolean);
-    function GetMstVersendetListe: TStringList;
-    function GetMstVerworfeneListe: TStringList;
   public
     {{
     Constructor Create overrides the inherited Create.
@@ -312,6 +310,7 @@ type
     First all owned fields are free'd, finally inherited Destroy is called.
     }
     destructor Destroy; override;
+    procedure DoLocked(aDoLockFn: TDoLockFn);
     {{
     Sucht den Datensatz mit der Datei in "fBackupVersandList"
     und prueft, ob der Kunde darin dem Kunden aus dem Parameter �aKunde� entspricht
@@ -435,8 +434,8 @@ type
     property KomplettTimeInfo: string read GetKomplettTimeInfo;
     property MailList: TList<TMailItem> read fMailList;
     property PbEmailVersandDataListe: TPbEmailVersandDataListe read fPbEmailVersandDataListe write fPbEmailVersandDataListe;
-    property MstVersendetListe: TStringList read GetMstVersendetListe;
-    property MstVerworfeneListe: TStringList read GetMstVerworfeneListe;
+    property MstVersendetListe: TStringList read fMstVersendetListe;
+    property MstVerworfeneListe: TStringList read fMstVerworfeneListe;
   end;
 
 implementation
@@ -518,8 +517,7 @@ begin
   fStatusPruefLock := TCriticalSection.Create();
   fLadeDB_EintraegeLock := TCriticalSection.Create();
   fPrepAbschlussLock := TCriticalSection.Create();
-  fMstVersendetLock := TCriticalSection.Create();
-  fMstVerworfeneLock := TCriticalSection.Create();
+  fListLock := TCriticalSection.Create();
   fMstVersendetListe := TStringList.Create();
   fMstVersendetListe.Sorted := true;
   fMstVersendetListe.Duplicates := TDuplicates.dupIgnore;
@@ -534,8 +532,7 @@ First all owned fields are free'd, finally inherited Destroy is called.
 }
 destructor TPbVersandManager.Destroy;
 begin
-  FreeAndNil(fMstVerworfeneLock);
-  FreeAndNil(fMstVersendetLock);
+  FreeAndNil(fListLock);
   FreeAndNil(fMstVerworfeneListe);
   FreeAndNil(fMstVersendetListe);
   FreeAndNil(fPrepAbschlussLock);
@@ -1520,6 +1517,19 @@ begin
   end;
 end;
 
+procedure TPbVersandManager.DoLocked(aDoLockFn: TDoLockFn);
+begin
+  if not Assigned(aDoLockFn)
+  then exit;
+
+  fListLock.Acquire;
+  try
+    aDoLockFn;
+  finally
+    fListLock.Release;
+  end;
+end;
+
 procedure TPbVersandManager.DurchsuchenAbbrechen(Sender: TObject);
 begin
   fAbbruch := true;
@@ -2232,26 +2242,6 @@ begin
   end;
 end;
 
-function TPbVersandManager.GetMstVersendetListe: TStringList;
-begin
-  fMstVersendetLock.Acquire;
-  try
-    Result := fMstVersendetListe;
-  finally
-    fMstVersendetLock.Release;
-  end;
-end;
-
-function TPbVersandManager.GetMstVerworfeneListe: TStringList;
-begin
-  fMstVerworfeneLock.Acquire;
-  try
-    Result := fMstVerworfeneListe;
-  finally
-    fMstVerworfeneLock.Release;
-  end;
-end;
-
 function TPbVersandManager.GetOutOrdner: string;
 begin
   result := IncludeTrailingPathDelimiter(fOutOrdner);
@@ -2708,7 +2698,7 @@ begin
         fPbVersandDB.CleanUp;
         CheckDateien(Zugriff.Nummer);
         // Ausfuehren bevor mtVersandMst und mtVersandDtl geleert werden.
-        FuelleVersandListe([pbvsNeu,pbvsNeuOhneDatei, pbvsVersendet], [Zugriff.Nummer],fBackupVersandList);
+        FuelleVersandListe([pbvsNeu,pbvsNeuOhneDatei, pbvsVersendet, pbvsFertigFuerVersand], [Zugriff.Nummer],fBackupVersandList);
         // Versand-Tabellen leeren
         fVersandData.mtVersandMst.EmptyDataSet;
         fVersandData.mtVersandDtl.EmptyDataSet;
@@ -2734,7 +2724,10 @@ begin
           SucheExcelDateien(mInfoListe);
           EvalVersion;
           // Aufbereiten der Daten fuer die Ans�cht im Versand-Formular
-          PruefeStatus([TPbVersandStatus.pbvsNeu,TPbVersandStatus.pbvsVersendet,TPbVersandStatus.pbvsAbgeschlossen]);
+          PruefeStatus([pbvsNeu,
+                        pbvsVersendet,
+                        pbvsAbgeschlossen,
+                        pbvsFertigFuerVersand]);
         finally
           CheckDbEintraege;
           CheckDateien(Zugriff.Nummer);
@@ -2752,7 +2745,12 @@ begin
     finally
       mDateiListe.Free;
       LoescheWaisen;
-      FuelleVersandListe([TPbVersandStatus.pbvsNeu,TPbVersandStatus.pbvsVersendet], [Zugriff.Nummer], VersandListe);
+      FuelleVersandListe([pbvsNeu,
+                          pbvsVersendet,
+                          pbvsAbgeschlossen,
+                          pbvsFertigFuerVersand],
+                          [Zugriff.Nummer],
+                          VersandListe);
     end;
   finally
     // Das Ausfuehren dieser Routine wieder zulassen.
