@@ -2476,8 +2476,8 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
          if(mMaxwertExists)
          then begin
            PrintXYreal(x ,y+0.0,cTitelText[mTitelSprache,TTitelSpalten.tspResult]);
-           PrintXYreal(x + 10 ,y+0.0,cTitelText[mTitelSprache,TTitelSpalten.tspUnit]);
-           PrintXYreal(x + 18,y+0.0, ErmittleMaxLevelTitel(mTitelSprache,AnSatz.Nummer));
+           PrintXYreal(x + 10, y+0.0, ErmittleMaxLevelTitel(mTitelSprache,AnSatz.Nummer));
+           PrintXYreal(x + 20 ,y+0.0, cTitelText[mTitelSprache,TTitelSpalten.tspUnit]);
          end else
          begin
            PrintXYreal(x,y+0.0,cTitelText[mTitelSprache,TTitelSpalten.tspResult]);
@@ -2509,8 +2509,8 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
          then begin
            PrintXYreal(26 ,y+0.0,cTitelText[mTitelSprache,TTitelSpalten.tspDescription]);
            PrintXYreal(41 ,y+0.0,cTitelText[mTitelSprache,TTitelSpalten.tspResult]);
-           PrintXYreal(48 ,y+0.0,cTitelText[mTitelSprache,TTitelSpalten.tspUnit]);
-           PrintXYreal(57 ,y+0.0, ErmittleMaxLevelTitel(mTitelSprache,AnSatz.Nummer));
+           PrintXYreal(48 ,y+0.0, ErmittleMaxLevelTitel(mTitelSprache,AnSatz.Nummer));
+           PrintXYreal(57 ,y+0.0,cTitelText[mTitelSprache,TTitelSpalten.tspUnit]);
          end else
          begin
            PrintXYreal(28,y+0.0,cTitelText[mTitelSprache,TTitelSpalten.tspDescription]);
@@ -2540,8 +2540,8 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
 
          if(mMaxwertExists)
          then begin
-           PrintXYreal(37,y+0.0,cTitelText[mTitelSprache,TTitelSpalten.tspResult]);
-           PrintXYreal(54,y+0.0,ErmittleMaxLevelTitel(mTitelSprache,AnSatz.Nummer));
+           PrintXYreal(37,y+0.0,ErmittleMaxLevelTitel(mTitelSprache,AnSatz.Nummer));
+           PrintXYreal(54,y+0.0,cTitelText[mTitelSprache,TTitelSpalten.tspResult]);
          end
          else PrintXYreal(40,y+0.0,cTitelText[mTitelSprache,TTitelSpalten.tspResult]);
 
@@ -2651,8 +2651,8 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
          if(mMaxwertExists)
          then begin
            PrintXYreal(23,y+0.0,cTitelText[mTitelSprache,TTitelSpalten.tspDescription]);
-           PrintXYreal(46,y+0.0,cTitelText[mTitelSprache,TTitelSpalten.tspResult]);
-           PrintXYreal(56,y+0.0,ErmittleMaxLevelTitel(mTitelSprache,AnSatz.Nummer));
+           PrintXYreal(46,y+0.0,ErmittleMaxLevelTitel(mTitelSprache,AnSatz.Nummer));
+           PrintXYreal(56,y+0.0,cTitelText[mTitelSprache,TTitelSpalten.tspResult]);
            PrintXYreal(65,y+0.0,cTitelText[mTitelSprache,TTitelSpalten.tspMethod]);
          end
          else begin
@@ -3961,14 +3961,15 @@ begin
 
                      if mMaxwertExists
                      then begin
-                       PrintXYreal(43,ry, EinheitUebersetzen(Warr[i].Einheit)); //‰ --
+//                       PrintXYreal(43,ry, EinheitUebersetzen(Warr[i].Einheit)); //‰ --
+                       PrintXYreal(53,ry, EinheitUebersetzen(Warr[i].Einheit)); //‰ --
 
                        mMesswertFindListe.Clear;
                        if (mMesswertListe.Find(mPI64, PSatz.ULfd, i, mMesswertFindListe))
                        then begin
                          if (Sprache = 1)
-                         then PrintXYR(59,-2, Rdmke(cMaxwertLen,cMaxWertNachkomma,mMesswertFindListe.First.MaxWert))
-                         else PrintXYR(59,-2, Rdmk(cMaxwertLen,cMaxWertNachkomma,mMesswertFindListe.First.MaxWert))
+                         then PrintXYR(50,-2, Rdmke(cMaxwertLen,cMaxWertNachkomma,mMesswertFindListe.First.MaxWert))
+                         else PrintXYR(50,-2, Rdmk(cMaxwertLen,cMaxWertNachkomma,mMesswertFindListe.First.MaxWert))
                        end;//if
                      end
                      else PrintXYreal(50,ry, EinheitUebersetzen(Warr[i].Einheit)); //‰ --
@@ -4013,8 +4014,10 @@ begin
                      then begin
                        RahmenXY( 1,y,81,k,2,0,0);
                        RahmenXY(31,y,41,k,0,0,0);
-                       RahmenXY(42,y,49,k,0,0,0);
-                       RahmenXY(50,y,60,k,0,0,0);
+                       RahmenXY(42,y,51,k,0,0,0);
+                       RahmenXY(52,y,60,k,0,0,0);
+//                       RahmenXY(42,y,49,k,0,0,0);
+//                       RahmenXY(50,y,60,k,0,0,0);
                      end else
                      begin
                        RahmenXY( 1,y,81,k,2,0,0);
@@ -4141,8 +4144,11 @@ begin
            RahmenXY( 1,y,81,k,2,0,0);
            RahmenXY(25,y,39,k,0,0,0); //TTitelSpalten.tspDescription
            RahmenXY(40,y,46,k,0,0,0); //TTitelSpalten.tspResult
-           RahmenXY(47,y,55,k,0,0,0); //TTitelSpalten.tspUnit
-           RahmenXY(56,y,63,k,0,0,0); //TTitelSpalten.tspMaxLevel
+           RahmenXY(47,y,55,k,0,0,0); //TTitelSpalten.tspMaxLevel
+           RahmenXY(56,y,63,k,0,0,0); //TTitelSpalten.tspUnit
+//           RahmenXY(40,y,46,k,0,0,0); //TTitelSpalten.tspResult
+//           RahmenXY(47,y,55,k,0,0,0); //TTitelSpalten.tspUnit
+//           RahmenXY(56,y,63,k,0,0,0); //TTitelSpalten.tspMaxLevel
          end else
          begin
            RahmenXY( 1,y,81,k,2,0,0);
