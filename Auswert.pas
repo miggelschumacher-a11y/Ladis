@@ -234,8 +234,8 @@ const
         ('Parameter', 'Description', 'Result','Unit','Max. level','Method')
       );
 
-  cMaxWertLen = 10;
-  cMaxWertNachKomma = 5;
+  cMaxWertLen = 8;
+  cMaxWertNachKomma = 4;
 var
        xmlTemp,
          xmlPath,xmlPathEx,
@@ -2540,8 +2540,8 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
 
          if(mMaxwertExists)
          then begin
-           PrintXYreal(37,y+0.0,ErmittleMaxLevelTitel(mTitelSprache,AnSatz.Nummer));
-           PrintXYreal(54,y+0.0,cTitelText[mTitelSprache,TTitelSpalten.tspResult]);
+           PrintXYreal(54,y+0.0,ErmittleMaxLevelTitel(mTitelSprache,AnSatz.Nummer));
+           PrintXYreal(37,y+0.0,cTitelText[mTitelSprache,TTitelSpalten.tspResult]);
          end
          else PrintXYreal(40,y+0.0,cTitelText[mTitelSprache,TTitelSpalten.tspResult]);
 
@@ -4095,13 +4095,13 @@ begin
                        if (mMesswertListe.Find(mPI64, PSatz.ULfd, i, mMesswertFindListe))
                        then begin
                          if (Sprache = 1)
-                         then PrintXYR(62,-2, Rdmke(cMaxwertLen,cMaxWertNachkomma,mMesswertFindListe.First.MaxWert))
-                         else PrintXYR(62,-2, Rdmk(cMaxwertLen,cMaxWertNachkomma,mMesswertFindListe.First.MaxWert));
+                         then PrintXYR(54,-2, Rdmke(cMaxwertLen,cMaxWertNachkomma,mMesswertFindListe.First.MaxWert))
+                         else PrintXYR(54,-2, Rdmk(cMaxwertLen,cMaxWertNachkomma,mMesswertFindListe.First.MaxWert));
                        end;
                      end;
 
                      if mMaxwertExists
-                     then PrintXYreal(48,ry,EinheitUebersetzen(Warr[i].Einheit))
+                     then PrintXYreal(57,ry,EinheitUebersetzen(Warr[i].Einheit))
                      else PrintXYreal(54,ry,EinheitUebersetzen(Warr[i].Einheit));
 
                      DruckeTextfeldMehrzeilig(64,1.35,Warr[i].Meth);
@@ -4209,7 +4209,7 @@ begin
                        then begin
                           // Messwerte werden nicht aufgeteilt
                           if(mMaxwertExists)
-                          then PrintXYR(52,-2,st)
+                          then PrintXYR(51,-2,st)
                           else PrintXYR(59,-2,st)
                        end
                        else begin
@@ -4223,7 +4223,7 @@ begin
                         then begin
                           // Messwerte werden nicht aufgeteilt
                           if(mMaxwertExists)
-                          then PrintXYR(52,-2,st)
+                          then PrintXYR(51,-2,st)
                           else PrintXYR(59,-2,st);
                         end
                         else begin
