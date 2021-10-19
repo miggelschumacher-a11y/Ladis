@@ -72,6 +72,11 @@
 //    Flag "EinXML" aus Kundenstamm wird hierzu abgefragt.
 //MS 11.03.2020
 //Schnittstelle zur "Nevis"-Software eingebaut
+//MS 19.10.2021
+//In den Ergebnissen können jetzt Maximalwerte eingegeben werden.
+//die beim Druck der Prüfberichte berücksichtigt werden, sofern in der entsprechenden Analyse
+//die Ergebnisdarstellung 1,2,3 oder 6 eingestellt ist.
+
 
 
 unit Auswert;
@@ -2651,8 +2656,8 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
          if(mMaxwertExists)
          then begin
            PrintXYreal(23,y+0.0,cTitelText[mTitelSprache,TTitelSpalten.tspDescription]);
-           PrintXYreal(46,y+0.0,ErmittleMaxLevelTitel(mTitelSprache,AnSatz.Nummer));
-           PrintXYreal(56,y+0.0,cTitelText[mTitelSprache,TTitelSpalten.tspResult]);
+           PrintXYreal(45,y+0.0,cTitelText[mTitelSprache,TTitelSpalten.tspResult]);
+           PrintXYreal(55,y+0.0,ErmittleMaxLevelTitel(mTitelSprache,AnSatz.Nummer));
            PrintXYreal(65,y+0.0,cTitelText[mTitelSprache,TTitelSpalten.tspMethod]);
          end
          else begin
@@ -4027,8 +4032,10 @@ begin
 
                      ry:=k+1;  // ganze Zeile weiterschalten
                    end; // Ende Posten musste gedruckt werden
+
                   if ry+LegendeYAnz+ErgebnisYAnz+UnterschriftYAnz+1<AnalyseEndY
-                    then ry:=ry+1;  // Platz genug für eine Leerzeile
+                  then ry:=ry+1;  // Platz genug für eine Leerzeile
+
                   DruckErgebnis;
                   DruckUnterschrift;
                end;
@@ -4101,10 +4108,15 @@ begin
                      end;
 
                      if mMaxwertExists
-                     then PrintXYreal(57,ry,EinheitUebersetzen(Warr[i].Einheit))
-                     else PrintXYreal(54,ry,EinheitUebersetzen(Warr[i].Einheit));
+                     then begin
+                       PrintXYreal(57,ry,EinheitUebersetzen(Warr[i].Einheit));
+                       DruckeTextfeldMehrzeilig(65,1.35,Warr[i].Meth);
+                     end
+                     else begin
+                       PrintXYreal(54,ry,EinheitUebersetzen(Warr[i].Einheit));
+                       DruckeTextfeldMehrzeilig(64,1.35,Warr[i].Meth);
+                     end;
 
-                     DruckeTextfeldMehrzeilig(64,1.35,Warr[i].Meth);
                      Hochzahl:=Warr[i].Hochzahl;
 
                      xmlResultsParameterParam:=Warr[i].Para1;
@@ -4139,29 +4151,28 @@ begin
                          end;
 
 
-         if(mMaxwertExists)
-         then begin
-           RahmenXY( 1,y,81,k,2,0,0);
-           RahmenXY(25,y,39,k,0,0,0); //TTitelSpalten.tspDescription
-           RahmenXY(40,y,46,k,0,0,0); //TTitelSpalten.tspResult
-           RahmenXY(47,y,55,k,0,0,0); //TTitelSpalten.tspMaxLevel
-           RahmenXY(56,y,63,k,0,0,0); //TTitelSpalten.tspUnit
-//           RahmenXY(40,y,46,k,0,0,0); //TTitelSpalten.tspResult
-//           RahmenXY(47,y,55,k,0,0,0); //TTitelSpalten.tspUnit
-//           RahmenXY(56,y,63,k,0,0,0); //TTitelSpalten.tspMaxLevel
-         end else
-         begin
-           RahmenXY( 1,y,81,k,2,0,0);
-           RahmenXY(27,y,42,k,0,0,0);
-           RahmenXY(53,y,62,k,0,0,0);
-         end;
+                   if(mMaxwertExists)
+                   then begin
+                     RahmenXY( 1,y,81,k,2,0,0);
+                     RahmenXY(25,y,39,k,0,0,0); //TTitelSpalten.tspDescription
+                     RahmenXY(40,y,46,k,0,0,0); //TTitelSpalten.tspResult
+                     RahmenXY(47,y,55,k,0,0,0); //TTitelSpalten.tspMaxLevel
+                     RahmenXY(56,y,63,k,0,0,0); //TTitelSpalten.tspUnit
+                   end else
+                   begin
+                     RahmenXY( 1,y,81,k,2,0,0);
+                     RahmenXY(27,y,42,k,0,0,0);
+                     RahmenXY(53,y,62,k,0,0,0);
+                   end;
 
                      ry:=k+1;  // ganze Zeile weiterschalten
-                   end; // Ende Posten musste gedruckt werden
-                  if ry+LegendeYAnz+ErgebnisYAnz+UnterschriftYAnz+1<AnalyseEndY
-                    then ry:=ry+1;  // Platz genug für eine Leerzeile
-                  DruckErgebnis;
-                  DruckUnterschrift;
+                 end; // Ende Posten musste gedruckt werden
+
+                 if ry+LegendeYAnz+ErgebnisYAnz+UnterschriftYAnz+1<AnalyseEndY
+                 then ry:=ry+1;  // Platz genug für eine Leerzeile
+
+                 DruckErgebnis;
+                 DruckUnterschrift;
                end;
            3 : begin     // Ergebnis Methode
                  Anfangsteil(false);  // dieser Teil ist bei jeder Darstellung gleich
@@ -4192,16 +4203,23 @@ begin
                            Anfangsteil(true);
                            Kopfzeile3;
                          end;
-                     k:=ValNr(Strr(ry)); if Round(ry)>k then k:=k+1;
+                     k:=ValNr(Strr(ry));
+
+                     if Round(ry)>k
+                     then k:=k+1;
+
                      ry:=k; mk:=k;
                      SetSchrift(36,0,0,'');
                      st:=Warr[i].Para2;
-                     if Length(st)=0 then st:=Warr[i].Para1;
+
+                     if Length(st)=0
+                     then st:=Warr[i].Para1;
 
                      DruckeTextfeldMehrzeilig(2,2.92,st);
                      st:=Warr[i].Wert2;
+
                      if PSatz.Messwert[i].Eingetragen<>2
-                       then st:=st+' '+EinheitUebersetzen(Warr[i].Einheit);
+                     then st:=st+' '+EinheitUebersetzen(Warr[i].Einheit);
 
                      if PSatz.BestGrenzen[i].Eingetragen <> 27
                      then begin
@@ -4245,8 +4263,8 @@ begin
                      end;
 
                      DruckeTextfeldMehrzeilig(62,1.55,Warr[i].Meth);
-                     Hochzahl:=Warr[i].Hochzahl;
 
+                     Hochzahl:=Warr[i].Hochzahl;
                      xmlResultsParameterParam:=Warr[i].Para1;
                      xmlResultsParameterDescription:=Warr[i].Para2;
                      xmlResultsParameterMethod:=Warr[i].Meth;
@@ -4534,31 +4552,56 @@ begin
                            if (ry+1>=AnalyseEndY)                                   //MD 22.03.2012
                              then bn:=true; // mehr passt nicht auf diese Seite
                          end;
+
                      if bn
-                       then     // Seitenwechsel ist notwendig
-                         begin
-                           SetSchrift(36,0,0,'');
-                           PrintXYreal(2,AnalyseEndY+2,FortsetzungFolgt);           //MD 22.03.2012
-                           PrintNewpage;
-                           Anfangsteil(true);
-                           Kopfzeile6;
-                         end;
-                     k:=ValNr(Strr(ry)); if Round(ry)>k then k:=k+1;
+                     then     // Seitenwechsel ist notwendig
+                     begin
+                       SetSchrift(36,0,0,'');
+                       PrintXYreal(2,AnalyseEndY+2,FortsetzungFolgt);           //MD 22.03.2012
+                       PrintNewpage;
+                       Anfangsteil(true);
+                       Kopfzeile6;
+                     end;
+
+                     k:=ValNr(Strr(ry));
+
+                     if Round(ry)>k
+                     then k:=k+1;
+
                      ry:=k; mk:=k;
+
                      if (Length(Warr[i].Para2)=0) and (Length(Warr[i].Einheit)=0)
-                       then begin Warr[i].Para2:=Warr[i].Wert2; Warr[i].Wert2:=''; end; // nach vorne ziehen
+                     then begin
+                       Warr[i].Para2:=Warr[i].Wert2;
+                       Warr[i].Wert2:='';
+                     end; // nach vorne ziehen
+
                      SetSchrift(36,0,0,'');
                      st:=Warr[i].Para1;
                      DruckeTextfeldMehrzeilig(2,1.6,st);                            //MD 17.10.2012
+
                      st:=Warr[i].Para2;
                      DruckeTextfeldMehrzeilig(23,2.4,st);                           //MD 17.10.2012
                      st:=Warr[i].Wert2;
+
                      if Length(Strip(Warr[i].Einheit))>0
-                       then st:=st+' '+Strip(EinheitUebersetzen(Warr[i].Einheit));
-                     if false //AnSatz.Teil[i].dp>0
-                       then PrintXYR(64,-2,st)
-                       else DruckeTextfeldMehrzeilig(54,0.82,Strip(st));            //MD 17.10.2012
-                     DruckeTextfeldMehrzeilig(65,1.55,Warr[i].Meth);                //MD 17.10.2012
+                     then st:=st+' '+Strip(EinheitUebersetzen(Warr[i].Einheit));
+
+                     if(mMaxwertExists)
+                     then begin
+                       DruckeTextfeldMehrzeilig(44,0.82,Strip(st));            //MD 17.10.2012
+
+                       mMesswertFindListe.Clear;
+                       if (mMesswertListe.Find(mPI64, PSatz.ULfd, i, mMesswertFindListe))
+                       then begin
+                         if (Sprache = 1)
+                         then PrintXYR(61,-2, Rdmke(cMaxwertLen,cMaxWertNachkomma,mMesswertFindListe.First.MaxWert))
+                         else PrintXYR(61,-2, Rdmk(cMaxwertLen,cMaxWertNachkomma,mMesswertFindListe.First.MaxWert));
+                       end;
+                     end
+                     else DruckeTextfeldMehrzeilig(54,0.82,Strip(st));            //MD 17.10.2012
+
+                     DruckeTextfeldMehrzeilig(64,1.55,Warr[i].Meth);                //MD 17.10.2012
                      Hochzahl:=Warr[i].Hochzahl;
 
                      xmlResultsParameterParam:=Warr[i].Para1;
@@ -4596,9 +4639,9 @@ begin
 
                      if(mMaxwertExists)
                      then begin
-                       RahmenXY(22,y,44,k,0,0,0); //TTitelSpalten.tspDescription
-                       RahmenXY(22,y,54,k,0,0,0); //TTitelSpalten.tspResult
-                       RahmenXY(22,y,63,k,0,0,0); //TTitelSpalten.tspMaxLevel
+                       RahmenXY(22,y,42,k,0,0,0); //TTitelSpalten.tspDescription
+                       RahmenXY(22,y,53,k,0,0,0); //TTitelSpalten.tspResult
+                       RahmenXY(22,y,62,k,0,0,0); //TTitelSpalten.tspMaxLevel
                      end
                      else begin
                        RahmenXY(22,y,52,k,0,0,0);  // 27 - 20
@@ -4607,8 +4650,10 @@ begin
 
                      ry:=k+1;  // ganze Zeile weiterschalten
                    end; // Ende Posten musste gedruckt werden
+
                   if ry+LegendeYAnz+ErgebnisYAnz+UnterschriftYAnz+1<AnalyseEndY
-                    then ry:=ry+1;  // Platz genug für eine Leerzeile
+                  then ry:=ry+1;  // Platz genug für eine Leerzeile
+
                   DruckErgebnis;
                   DruckUnterschrift;
                end;
