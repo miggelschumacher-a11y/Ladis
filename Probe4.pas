@@ -1994,6 +1994,18 @@ end;
 
 procedure TPruefEinzel.PruefGridSelectCell(Sender: TObject; ACol, ARow: Integer; var CanSelect: Boolean);
 begin
+//          cPruefGrid_lfd = 0;                          0
+//      cPruefGrid_PruefungAuf = cPruefGrid_lfd + 1;     1
+//      cPruefGrid_VarWert = cPruefGrid_PruefungAuf + 1; 2
+//      cPruefGrid_Gelb = cPruefGrid_VarWert + 1;        3
+//      cPruefGrid_Gruen = cPruefGrid_Gelb + 1;          4
+//      cPruefGrid_Einheit = cPruefGrid_Gruen + 1;       5
+//      cPruefGrid_Istwert = cPruefGrid_Einheit + 1;     6
+//      cPruefGrid_MaxWert = cPruefGrid_Istwert + 1;     7
+//      cPruefGrid_Meth = cPruefGrid_MaxWert + 1;        8
+//      cPruefGrid_ColCount = cPruefGrid_Meth + 1;       9
+
+
   if aCol in [cPruefGrid_VarWert,
               cPruefGrid_Istwert]
   then SuchButton.Enabled:=true
@@ -2028,7 +2040,6 @@ begin
       if (ACol in [cPruefGrid_VarWert,
                    cPruefGrid_Gelb,
                    cPruefGrid_Gruen,
-                   cPruefGrid_Einheit,
                    cPruefGrid_Istwert,
                    cPruefGrid_MaxWert])
       then
