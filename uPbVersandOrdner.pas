@@ -55,6 +55,7 @@ uses Typen, System.IOUtils, uPbVersand;
 constructor TPbVersandOrdner.Create(const aConString, aQuellOrdner, aZielOrdner: string; aMitarbeiterNr: Integer; aPbVersandManager: TPbVersandManager);
 begin
   inherited Create;
+  Priority := tpLowest;
   fLock := TCriticalSection.Create();
   fLockQuellOrdner := TCriticalSection.Create();
   fLockZielOrdner := TCriticalSection.Create();
@@ -64,9 +65,9 @@ begin
   fMitarbeiterNr := aMitarbeiterNr;
   fPbVersandManager := aPbVersandManager;
 
-  if DirectoryExists(aQuellOrdner)and DirectoryExists(aZielOrdner)then begin
-    ContinueWork;
-  end;
+  if DirectoryExists(aQuellOrdner)
+  and DirectoryExists(aZielOrdner)
+  then ContinueWork;
 end;
 
 destructor TPbVersandOrdner.Destroy;

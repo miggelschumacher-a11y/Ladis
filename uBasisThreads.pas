@@ -38,7 +38,7 @@ implementation
 constructor TBasisThread.Create;
 begin
   inherited Create(true);
-  Priority := tpLowest;
+  Priority := tpIdle;
   // Zum Anhalten (SuspendWork) bzw. zum Fortführen (ContinueWork)
   fEvent := CreateEvent(nil,true,true,'');
   SuspendWork;
