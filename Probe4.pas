@@ -40,7 +40,7 @@ uses
   Typen, Sonstig,Calls,NeuFrage,NetzIO,DruFrage, CheckLst, Bemerkung, BemerkungText,uPruefSatz,
   uUniLabCSV,ShellApi,uPDF, uPoaPara, dC13, JvExStdCtrls, JvEdit, uZusatzInfo, JvExButtons, JvBitBtn, Vcl.DBCtrls, JvMenus, JvCombobox
   ,System.Generics.Collections, System.Generics.Defaults, uMesswertExDB,
-  uMesswertEx;
+  uMesswertEx, Vcl.Mask, JvExMask, JvToolEdit, JvMaskEdit;
 
 type
   TPollenanalysePruefen = function (aPI, aVon, aBis: integer; aMitMeldungOk : Boolean; aMitMeldungKeinePOA : Boolean): Boolean of object;

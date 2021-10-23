@@ -394,6 +394,7 @@ type
     function LadeEmailAdressen(aKundeNr: Integer; aEmailAdressen: TStringList): Boolean;
     function IsPbInListe(aVersandListe: TPbVersandListe): Boolean; overload;
     function IsPbInListe(aPbListe: TStringList): Boolean; overload;
+    procedure PI_Loeschen(aPI: LongWord; aMitarbeiterNr: Integer);
     class function StaticGetLocalOUT: string; static;
     procedure SetzeStatusDB(aVersendeteDateien: TStringList; aStatus: TPbVersandStatus);
     procedure CheckFormDatasets(aDateiListe: TStringList);
@@ -2762,6 +2763,11 @@ begin
   end;
 
   RefreshVersandForm;
+end;
+
+procedure TPbVersandManager.PI_Loeschen(aPI: LongWord; aMitarbeiterNr: Integer);
+begin
+  fPbVersandDB.DeleteDbEntry(aPI, aMitarbeiterNr);
 end;
 
 procedure TPbVersandManager.PrepAbschlussDaten(aStatus: TPbVersandStatus);

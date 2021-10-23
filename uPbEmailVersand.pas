@@ -82,8 +82,8 @@ begin
   fMailList := TObjectList<TMailItem>.Create();
   fPbEmailVersandDataListe := TPbEmailVersandDataListe.Create();
   fListLock := TCriticalSection.Create();
-  ContinueWork;
   fLadisCloseLock := TCriticalSection.Create();
+  ContinueWork;
 end;
 
 destructor TPbEmailVersand.Destroy;
@@ -100,6 +100,8 @@ begin
   fListLock.Acquire;
   try
     fPbEmailVersandDataListe.Add(aPbEmailVersandData.Copy);
+    if (Status = TThreadStatus.thrAngehalten)
+    then ContinueWork;
   finally
     fListLock.Release;
   end;
@@ -230,10 +232,7 @@ begin
 end;
 
 procedure TPbEmailVersand.ExecutePrim;
-var
-  s : string;
 begin
-  try
   while (fPbEmailVersandDataListe.Count > 0)
   do begin
     if (fOutlook.ActiveWindow = nil)
@@ -250,10 +249,9 @@ begin
 
   if (fMailList.Count > 0)
   then CheckEmailVerwerfen;
-  except
-    on E : Sysutils.Exception
-    do s := e.Message;
-  end;
+
+  if (fMailList.Count <= 0)
+  then SuspendWork;
 end;
 
 function TPbEmailVersand.GetCloseLadis: Boolean;

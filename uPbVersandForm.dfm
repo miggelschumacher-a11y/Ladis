@@ -797,6 +797,10 @@ object PbVersandForm: TPbVersandForm
       Caption = #214'ffne PB-PDF'
       OnClick = PBansehen1Click
     end
+    object mnPI_Loeschen: TMenuItem
+      Caption = 'PI l'#246'schen'
+      OnClick = mnPI_LoeschenClick
+    end
   end
   object srcVersandMst: TJvDataSource
     OnDataChange = srcVersandMstDataChange

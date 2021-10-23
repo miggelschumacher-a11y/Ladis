@@ -76,6 +76,7 @@ type
     cmbDatei: TJvComboBox;
     cmbPB: TJvComboBox;
     btnZeigeFehler: TJvBitBtn;
+    mnPI_Loeschen: TMenuItem;
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
     procedure btnOrdnerDurchSuchenClick(Sender: TObject);
     function grdAnalyseCheckIfBooleanField(Grid: TJvDBGrid; Field: TField; var StringForTrue, StringForFalse: string): Boolean;
@@ -119,6 +120,7 @@ type
     procedure cmbKundeChange(Sender: TObject);
     procedure btnZeigeFehlerClick(Sender: TObject);
     procedure grdAnalyseDblClick(Sender: TObject);
+    procedure mnPI_LoeschenClick(Sender: TObject);
   private
     type
       TVersandFormOrdnerTyp = ( vsoOut, vsoArchiv, vsoTemplateDE, vsoTemplateEN);
@@ -806,6 +808,21 @@ begin
 
   aGrid.RowCount := (aGrid.Height div aHoehe);
   aGrid.ColCount := (aGrid.Width div aBreite);
+end;
+
+procedure TPbVersandForm.mnPI_LoeschenClick(Sender: TObject);
+begin
+  if grdAnalyse.DataSource.DataSet.IsEmpty
+  then begin
+    LadisMessage('Konnte keine PI finden!');
+    exit;
+  end;//if
+
+  if LadisJaNein(Format('Alle Datensätze im Grid mit der PI%s löschen?',[grdAnalyse.DataSource.DataSet.FieldByName('PI').AsString]))
+  then begin
+    fPbVersandManager.PI_Loeschen(grdAnalyse.DataSource.DataSet.FieldByName('PI').AsInteger, fMitarbeiterNr);
+    CheckData;
+  end;
 end;
 
 procedure TPbVersandForm.OnAftershow(var Msg : TMessage);

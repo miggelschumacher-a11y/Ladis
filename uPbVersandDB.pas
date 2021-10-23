@@ -65,6 +65,10 @@ type
     {{
     Löscht alle Versand-Einträge mit "aPI", "aUlfd" und "aAnalyseNr"
     }
+    procedure DeleteDbEntry(aPI: Int64; aMitarbeiterNr: Integer); overload;
+    {{
+    Löscht alle Versand-Einträge mit "aPI", "aUlfd" und "aAnalyseNr"
+    }
     procedure DeleteDbEntry(aPI: Int64; aUlfd, aAnalyseNr: Integer); overload;
     {{
     Löscht alle Versand-Einträge mit "aPbNr", "aStatus" und "aMitarbeiterNr"
@@ -190,6 +194,22 @@ begin
                      '', // aNurDatei
                      aID
                      );
+end;
+
+{{
+Löscht alle Versand-Einträge mit "aPI", "aUlfd" und "aAnalyseNr"
+}
+procedure TPbVersandDB.DeleteDbEntry(aPI: Int64; aMitarbeiterNr: Integer);
+begin
+  DeleteDbEntryPrim('', // aPbNr
+                    TPbVersandStatus.pbvsUnbestimmt,
+                    aMitarbeiterNr,
+                    aPI,
+                    -1,// ulfd
+                    -1, // AnalyseNr
+                    '', // aNurDatei
+                    0 // aID
+                    );
 end;
 
 {{
