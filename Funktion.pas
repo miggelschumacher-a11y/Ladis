@@ -511,7 +511,7 @@ uses
  DefFP2, uFixParaManager, uAnalysenManager, uPaketManager, uAutoActionManager,
 // uPrintPDF,
  ShellApi, uWirkstoffForm,   System.IOUtils, uMitarbeiterOrdner, uKonfig, uPbVersandForm, uException, uLafaktuExportManager,
-  Probe4, JclSysInfo, uPbVersand;
+  Probe4, JclSysInfo, uPbVersand, uPruefsatz, Math;
 
 
 {$R *.DFM}
@@ -11419,13 +11419,15 @@ var
   mULfdNrStr : string;
   mPB_Nummer : integer;
   mULfdNr: Integer;
+  mStatus: integer;
+  mStatusStr: string;
   mInfo : TStringlistEx;
   mAnzOk : Integer;
   mAnzFehler : Integer;
   mCsvReader : TCsvReader;
 begin
-  if not FileExist(cOrdner + cDatei) then
-  begin
+  if not FileExist(cOrdner + cDatei)
+  then begin
     LadisMessage(cOrdner + cDatei +' ist nicht vorhanden!');
     exit;
   end;
@@ -11438,38 +11440,55 @@ begin
   try
     mCsvReader.CommaSeparator := ';';
     mCsvReader.LoadFromFilename(cOrdner + cDatei);
-    for I := 1 to mCsvReader.Linescount-1 do
-    begin
+    for I := 1 to mCsvReader.Linescount-1
+    do begin
       try
+        // PiNr;ULfd;alte PB-Nr.;Status
+        // Status -> Optional
+        // 2007020240;1;2007060193;1
         mPiStr := Trim(mCsvReader.GetValue('PiNr',i));
-        if (mPiStr = '') then
-          raise Exception.CreateFmt('Datei: %s -> Zeile: %d -> PI ist nicht gesetzt!', [cOrdner + cDatei, i]);
+        if (mPiStr = '')
+        then raise Exception.CreateFmt('Datei: %s -> Zeile: %d -> PI ist nicht gesetzt!', [cOrdner + cDatei, i]);
 
-        if (not mProbe.LoadProbe(mPiStr)) then
-          raise Exception.CreateFmt('Datei: %s -> Zeile: %d -> PI nicht gefunden!', [cOrdner + cDatei, i]);
+        if (not mProbe.LoadProbe(mPiStr))
+        then raise Exception.CreateFmt('Datei: %s -> Zeile: %d -> PI nicht gefunden!', [cOrdner + cDatei, i]);
 
         mPB_NummerStr := Trim(mCsvReader.GetValue('alte PB-Nr.', i));
-        if (Length(mPB_NummerStr) <> 10)or(not TryStrToInt(mPB_NummerStr,mPB_Nummer)) then
-          raise Exception.CreateFmt('Datei: %s -> Zeile: %d -> PB-Nummer ist ungültig!', [cOrdner + cDatei, i]);
+        if (Length(mPB_NummerStr) <> 10)or(not TryStrToInt(mPB_NummerStr,mPB_Nummer))
+        then raise Exception.CreateFmt('Datei: %s -> Zeile: %d -> PB-Nummer ist ungültig!', [cOrdner + cDatei, i]);
 
         mULfdNrStr := Trim(mCsvReader.GetValue('ULfd', i));
-        if not TryStrToInt(mULfdNrStr, mULfdNr)or not(mULfdNr in [1..30]) then
-          raise Exception.CreateFmt('Datei: %s -> Zeile: %d -> ULfd ist nicht gesetzt!', [cOrdner + cDatei, i]);
+        if not TryStrToInt(mULfdNrStr, mULfdNr)or not(mULfdNr in [1..30])
+        then raise Exception.CreateFmt('Datei: %s -> Zeile: %d -> ULfd ist nicht gesetzt!', [cOrdner + cDatei, i]);
+
+        mStatus := -1;
+        mStatusStr := Trim(mCsvReader.GetValue('Status', i));
+        if (Trim(mStatusStr) <> '')
+        then begin
+          if not TryStrToInt(mStatusStr, mStatus)
+          then raise Exception.CreateFmt('Datei: %s -> Zeile: %d -> Status ist nicht gesetzt!', [cOrdner + cDatei, i]);
+
+          //TPruefStatus = ( psOffen, psFertig, psZu, psKorr, paAll);
+          if not Math.InRange(mStatus,Integer(psOffen),Integer(psKorr))
+          then raise Exception.CreateFmt('Datei: %s -> Zeile: %d -> Status (%d) ist ungültig!', [cOrdner + cDatei, i, mStatus]);
+        end;//if
 
         mLadisProbe := mProbe.LadisProbe;
         mLadisProbe.PruefAuftrag[mULfdNr].PBDat := DatumVali(Copy(mPB_NummerStr,5,2)+'.'+Copy(mPB_NummerStr,3,2)+'.20'+Copy(mPB_NummerStr,1,2));
         mLadisProbe.PruefAuftrag[mULfdNr].PBLfd := Vali(Copy(mPB_NummerStr,7,4));
-        mLadisProbe.PruefAuftrag[mULfdNr].Status:= 1; //Status auf erfasst setzen
+
+        if (mStatus > -1)
+        then mLadisProbe.PruefAuftrag[mULfdNr].Status:= mStatus; //Status auf erfasst setzen
+
         mProbe.LadisProbe := mLadisProbe;
-        if (mProbe.MonatJahr = 0) then
-        begin
+        if (mProbe.MonatJahr = 0)
+        then begin
           SaveProbe(mProbe.SatzNr,mLadisProbe);
           mPruefSatzNr :=PruefVz.ReadStr(GetPruefKey(mLadisProbe.PIDat,mLadisProbe.PiLfd,mULfdNr));
           fSeek(fPruef,mPruefSatzNr);
           fRead(fPruef,mPruefSatz);
         end
-        else
-        begin
+        else begin
           OpenArchiv(mProbe.MonatJahr);
           SaveArProbe(mProbe.SatzNr, mLadisProbe);
           mPruefSatzNr :=ArPruefVz.ReadStr(GetPruefKey(mLadisProbe.PiDat,mLadisProbe.PiLfd,mULfdNr));
@@ -11479,24 +11498,28 @@ begin
 
         mPruefSatz.PbDat := mLadisProbe.PruefAuftrag[mULfdNr].PBDat;
         mPruefSatz.PbLfd := mLadisProbe.PruefAuftrag[mULfdNr].PBLfd;
-        mPruefSatz.Status:= 1;
 
-        if (mProbe.MonatJahr = 0) then
-        begin
+        if (mStatus > -1)
+        then mPruefSatz.Status:= mStatus;
+
+        if (mProbe.MonatJahr = 0)
+        then begin
           fSeek(fPruef,mPruefSatzNr);
           fWrite(fPruef,mPruefSatz);
         end
-        else
-        begin
+        else begin
           fSeek(fArPruef,mPruefSatzNr);
           fWrite(fArPruef,mPruefSatz);
         end;
 
-        mInfo.Add(Format('PI: %s -> LfdNr: %d -> PB-Nr: %d gesetzt.',[mPiStr, mUlfdNr, mPB_Nummer]));
+        if (mStatus > -1)
+        then mInfo.Add(Format('PI: %s -> LfdNr: %d -> PB-Nr: %d und Status: %d gesetzt.',[mPiStr, mUlfdNr, mPB_Nummer, mStatus]))
+        else mInfo.Add(Format('PI: %s -> LfdNr: %d -> PB-Nr: %d gesetzt.',[mPiStr, mUlfdNr, mPB_Nummer]));
+
         Inc(mAnzOk);
       except
-        on E : Exception do
-        begin
+        on E : Exception
+        do begin
           Inc(mAnzFehler);
           mInfo.Add(E.Message);
         end;
