@@ -63,7 +63,7 @@ type
     procedure UpdateVersand(const aPB: string; aStatus: TPbVersandStatus; aKundeNr: Integer); overload;
     procedure DeleteDateiDbEntry(const aNurDatei: string; aStatus: TPbVersandStatus; aMitarbeiterNr: Integer);
     {{
-    Löscht alle Versand-Einträge mit "aPI", "aUlfd" und "aAnalyseNr"
+    Löscht alle Versand-Einträge mit "aPI" und "aMitarbeiterNr"
     }
     procedure DeleteDbEntry(aPI: Int64; aMitarbeiterNr: Integer); overload;
     {{
@@ -197,7 +197,7 @@ begin
 end;
 
 {{
-Löscht alle Versand-Einträge mit "aPI", "aUlfd" und "aAnalyseNr"
+Löscht alle Versand-Einträge mit "aPI" und "aMitarbeiterNr"
 }
 procedure TPbVersandDB.DeleteDbEntry(aPI: Int64; aMitarbeiterNr: Integer);
 begin
