@@ -2785,7 +2785,7 @@ begin
         TMitarbeiterOrdnerData.StaticSucheOrdner(Zugriff.Nummer, TOrdnerTyp.otPruefbericht, mPbOutOrdner);
         mPbOutOrdner := ExpandUNCFileName(Trim(mPbOutOrdner));
         // Thread-Init
-        fPbEmailVersand := TPbEmailVersand.Create(CurrentConString);
+        //fPbEmailVersand := TPbEmailVersand.Create(CurrentConString);
         // Thread-Init
         fPbVersandOrdner := TPbVersandOrdner.Create(CurrentConString, mPbOutOrdner,TPbVersandManager.StaticGetLocalOUT,Zugriff.Nummer, fPbVersandManager );
         tmPbVersandOrdner.Interval := TKonfig.StaticHoleArchivOrdnerIntervall(CurrentConString);

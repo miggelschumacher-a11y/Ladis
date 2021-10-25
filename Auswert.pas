@@ -3419,7 +3419,7 @@ begin
         // MS 10.08.2020
         // Initialisierung der zusaeztlicen Werte in "Warr".
         // Diese werden evt. spaeter wieder ueberschrieben.
-        // Momentan werden die Daten nur fuer den Excel-Export fuar den Kunden Apisol verwendet.
+        // Momentan werden die Daten nur fuer den Excel-Export für den Kunden Apisol verwendet.
         for i:=1 to AnSatz.AnzahlWerte do
         begin
          Warr[i].BezeichnungD := Strip(Ansatz.Teil[i].BezeichnungD);
@@ -5225,6 +5225,12 @@ begin
   then begin
     hDrucker.POA_Liste.Assign(Drucker.POA_Liste);
     hDrucker.KundeNr := Drucker.KundeNr;
+    hDrucker.PDF_Erstellen := Drucker.PDF_Erstellen;
+    hDrucker.ZielTyp := Drucker.ZielTyp;
+    hDrucker.DocuwareTyp := Drucker.DocuwareTyp;
+    hDrucker.PI := Drucker.PI;
+    hDrucker.PB_Nr := Drucker.PB_Nr;
+    hDrucker.AnalyseNr := Drucker.AnalyseNr;
   end;
   hDrucker.Reset(1);
   if (ForcedKunde = 0)

@@ -128,14 +128,14 @@ begin
     then begin
       mRefreshVersandForm := true;
       TPbEmailVersandData(MailList[i].Tag).Status := TEmailStatus.emsVerworfen;
-      Main.PbVersandManager.SetzeStatusDB(TPbEmailVersandData(MailList[i].Tag).DateiAnhaenge,TPbVersandStatus.pbvsNeu);
-
-      Main.PbVersandManager.DoLocked(procedure
-                                     var j : integer;
-                                     begin
-                                       for j := 0 to TPbEmailVersandData(MailList[i].Tag).DateiAnhaenge.Count-1
-                                       do Main.PbVersandManager.MstVerworfeneListe.Add(TPath.GetFileName(TPbEmailVersandData(MailList[i].Tag).DateiAnhaenge[j]));
-                                     end);
+//      Main.PbVersandManager.SetzeStatusDB(TPbEmailVersandData(MailList[i].Tag).DateiAnhaenge,TPbVersandStatus.pbvsNeu);
+//
+//      Main.PbVersandManager.DoLocked(procedure
+//                                     var j : integer;
+//                                     begin
+//                                       for j := 0 to TPbEmailVersandData(MailList[i].Tag).DateiAnhaenge.Count-1
+//                                       do Main.PbVersandManager.MstVerworfeneListe.Add(TPath.GetFileName(TPbEmailVersandData(MailList[i].Tag).DateiAnhaenge[j]));
+//                                     end);
 
       MailList[i].Close(olDiscard);
       MailList.Remove(MailList[i]);
@@ -143,8 +143,8 @@ begin
     else Inc(i);
   end; //for
 
-  if mRefreshVersandForm
-  then Main.PbVersandManager.RefreshVersandForm;
+//  if mRefreshVersandForm
+//  then Main.PbVersandManager.RefreshVersandForm;
 
   CheckEmailListe;
 end;
@@ -298,16 +298,16 @@ begin
     // Handler abschalten!
     mMailItem.OnWrite := nil;
     TPbEmailVersandData(mMailItem.Tag).Status := TEmailStatus.emsVersendet;
-    Main.PbVersandManager.SetzeStatusDB(TPbEmailVersandData(mMailItem.Tag).DateiAnhaenge, TPbVersandStatus.pbvsVersendet);
-
-    Main.PbVersandManager.DoLocked(procedure
-                                   var
-                                     i : integer;
-                                   begin
-                                     for I := 0 to TPbEmailVersandData(mMailItem.Tag).DateiAnhaenge.Count - 1
-                                     do Main.PbVersandManager.MstVersendetListe.Add(TPath.GetFileName(TPbEmailVersandData(mMailItem.Tag).DateiAnhaenge[i]));
-                                   end
-                                   );
+//    Main.PbVersandManager.SetzeStatusDB(TPbEmailVersandData(mMailItem.Tag).DateiAnhaenge, TPbVersandStatus.pbvsVersendet);
+//
+//    Main.PbVersandManager.DoLocked(procedure
+//                                   var
+//                                     i : integer;
+//                                   begin
+//                                     for I := 0 to TPbEmailVersandData(mMailItem.Tag).DateiAnhaenge.Count - 1
+//                                     do Main.PbVersandManager.MstVersendetListe.Add(TPath.GetFileName(TPbEmailVersandData(mMailItem.Tag).DateiAnhaenge[i]));
+//                                   end
+//                                   );
 
 
     mZeitpunkt := now;
@@ -323,7 +323,7 @@ begin
     end;//for
 
     MailList.Remove(TMailItem(Sender));
-    Main.PbVersandManager.RefreshVersandForm;
+//    Main.PbVersandManager.RefreshVersandForm;
     CheckEmailListe;
   end;//if
 end;

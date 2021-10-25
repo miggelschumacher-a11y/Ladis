@@ -462,17 +462,17 @@ begin
     //die hier jetzt nach dem Abschalten des Filters abgearbeitet wird.
     //Siehe TPbEmailVersand.OnMailSend(Sender: TObject; var Cancel: WordBool);
 
-    fPbVersandManager.DoLocked(procedure
-                               var i :integer;
-                               begin
-                                 for I := 0 to fPbVersandManager.MstVersendetListe.Count- 1
-                                 do fPbVersandManager.SetzeStatusVersandMst(fPbVersandManager.MstVersendetListe[i], TPbVersandStatus.pbvsVersendet);
-                                 fPbVersandManager.MstVersendetListe.Clear;
-
-                                 for I := 0 to fPbVersandManager.MstVerworfeneListe.Count- 1
-                                 do fPbVersandManager.SetzeStatusVersandMst(fPbVersandManager.MstVerworfeneListe[i], TPbVersandStatus.pbvsNeu);
-                                 fPbVersandManager.MstVerworfeneListe.Clear;
-                               end);
+//    fPbVersandManager.DoLocked(procedure
+//                               var i :integer;
+//                               begin
+//                                 for I := 0 to fPbVersandManager.MstVersendetListe.Count- 1
+//                                 do fPbVersandManager.SetzeStatusVersandMst(fPbVersandManager.MstVersendetListe[i], TPbVersandStatus.pbvsVersendet);
+//                                 fPbVersandManager.MstVersendetListe.Clear;
+//
+//                                 for I := 0 to fPbVersandManager.MstVerworfeneListe.Count- 1
+//                                 do fPbVersandManager.SetzeStatusVersandMst(fPbVersandManager.MstVerworfeneListe[i], TPbVersandStatus.pbvsNeu);
+//                                 fPbVersandManager.MstVerworfeneListe.Clear;
+//                               end);
 
     grdDatei.DataSource.DataSet.Filter := '';
 
@@ -820,7 +820,7 @@ begin
 
   if LadisJaNein(Format('Alle Datensätze im Grid mit der PI%s löschen?',[grdAnalyse.DataSource.DataSet.FieldByName('PI').AsString]))
   then begin
-    fPbVersandManager.PI_Loeschen(grdAnalyse.DataSource.DataSet.FieldByName('PI').AsInteger, fMitarbeiterNr);
+//    fPbVersandManager.PI_Loeschen(grdAnalyse.DataSource.DataSet.FieldByName('PI').AsInteger, fMitarbeiterNr);
     CheckData;
   end;
 end;
