@@ -1205,10 +1205,12 @@ procedure TPruefEinzel.JobAustragen(Sender: TObject; var Action: TCloseAction);
 begin
   if psnr>0
     then NetUnLock(fPruef,psnr,NetJobNr);
+
   if MerkVereinbarungHwnd<>0
-    then PostMessage(MerkVereinbarungHwnd,WM_USER+1,11,0);  // PI neu laden
+  then PostMessage(MerkVereinbarungHwnd,WM_USER+1,11,0);  // PI neu laden
 
   Application.ProcessMessages;
+
   MerkScreenPosition(self,WFix.Probe3Koord);
   Application.OnHint:=nil;
   DelJob(NetJobNr);

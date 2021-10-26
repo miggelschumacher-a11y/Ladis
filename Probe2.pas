@@ -9739,7 +9739,7 @@ end;
 procedure TProbeEin.VermerkeKorrekturPruefsatzClick(Sender: TObject);
 begin
   // Korrektur vermerken
-  // Beim Schliessen vom Ergebnis-Fenster dann abfragen.
+  // Beim Schliessen vom Ergebnis-Fenster abfragen.
   fKorrekturVermerkt := true;
   LadisMessage('Korrekturen sind vermerkt!'+#13#10'(Nicht gespeichert!)');
 end;
