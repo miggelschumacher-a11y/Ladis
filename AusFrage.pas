@@ -487,6 +487,8 @@ end;
 procedure TAuswertFrage.FormCreate(Sender: TObject);
 begin
   {$I *.txt}
+  FUniLabSql := TdUniLabSql.Create(self);
+
   NetJobNr:=AddJob(self,gx('548:Drucklisten-Abfrage'),0);
   if NetJobNr=0
     then begin Close; exit; end;    // kein weiterer Platz für neue Jobs
@@ -1606,10 +1608,15 @@ var
   ii : integer;
   Stl : TStringList;
 begin
-  FUniLabSql.getUserMemoLists(Legitimation, Stl);
-  for ii:=0 to Stl.Count-1 do
-  begin
-    cmbUserAnalysisList.Items.Add(Stl[ii]);
+  Stl := TStringList.Create;
+  try
+    FUniLabSql.getUserMemoLists(Legitimation, Stl);
+    for ii:=0 to Stl.Count-1 do
+    begin
+      cmbUserAnalysisList.Items.Add(Stl[ii]);
+    end;
+  finally
+    Stl.Free;
   end;
 end;
 

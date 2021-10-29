@@ -96,7 +96,7 @@ type
     procedure Send2Worklist(aPI : string; aLfdNr : Integer; aWorklistName : string; aAnalyseart: Integer; aAnalyseDesc : string; aTermin : string; aKunde : string; aProbedesc : string; aLand : string; aStruktur : string; aProdukt : string);
     procedure Send2WorklistLOG(aPI : string; aLfdNr : Integer; aAnalyseart: Integer; aKuerzel : string);
     class procedure StaticSend2WorklistLOG(aPI : string; aLfdNr : Integer; aAnalyseart: Integer; aKuerzel : string); static;
-    procedure getUserMemoLists(aUserNr: Integer; out oListeVonNamen: TStringList);
+    procedure getUserMemoLists(aUserNr: Integer; aListeVonNamen: TStringList);
     procedure getUserMemoAnalysis(aUserNr: Integer; aListeName: string; out oListeVonAnalyen: TStringList);
     procedure SendProbe2DB(PSatz : ProbenType);
     procedure SendPruef2DB(PrSatz : PruefType);
@@ -796,37 +796,34 @@ begin
   end;
 end;
 
-procedure TdUniLabSql.getUserMemoLists(aUserNr: Integer; out oListeVonNamen: TStringList);
-var
-  qry : TADOQuery;
-  mUniLabSql : TdUniLabSql;
+procedure TdUniLabSql.getUserMemoLists(aUserNr: Integer; aListeVonNamen: TStringList);
 begin
   try
-    oListeVonNamen := TStringlist.Create;
-    mUniLabSql := TdUniLabSql.Create(nil);
-    mUniLabSql.Query.SQL.Clear;
-    mUniLabSql.Query.SQL.Add('select distinct ListeName from vw_MyAnalysisLists ');
-    mUniLabSql.Query.SQL.Add('where Zugriff_Nummer=:BENUTZER ');
-  mUniLabSql.Query.SQL.Add('or isPublicList0=0 ');
-    mUniLabSql.Query.SQL.Add('order by ListeName');
-    mUniLabSql.Query.Parameters.ParamByName('BENUTZER').DataType := ftInteger;
-    mUniLabSql.Query.Parameters.ParamByName('BENUTZER').Value := aUserNr;
-    mUniLabSql.Query.Open;
+    aListeVonNamen.Clear;
+    Query.SQL.Clear;
+    Query.SQL.Add('select distinct ListeName from vw_MyAnalysisLists ');
+    Query.SQL.Add('where Zugriff_Nummer=:BENUTZER ');
+    Query.SQL.Add('or isPublicList0=0 ');
+    Query.SQL.Add('order by ListeName');
+    Query.Parameters.ParamByName('BENUTZER').DataType := ftInteger;
+    Query.Parameters.ParamByName('BENUTZER').Value := aUserNr;
+    Query.Open;
     try
-      if mUniLabSql.Query.IsEmpty then
-        exit;
-      mUniLabSql.Query.First;
-      while not mUniLabSql.Query.Eof do
+      if Query.IsEmpty
+      then exit;
+
+      Query.First;
+      while not Query.Eof do
       begin
-        oListeVonNamen.Add(mUniLabSql.Query.FieldByName('ListeName').AsString);
-        mUniLabSql.Query.Next;
+        aListeVonNamen.Add(Query.FieldByName('ListeName').AsString);
+        Query.Next;
       end;
     finally
-      mUniLabSql.Query.Filtered := false;
+      Query.Filtered := false;
     end;
   except
-    on E : Exception do
-      LadisMessage(E.Message,mtWarning);
+    on E : Exception
+    do LadisMessage(E.Message,mtWarning);
   end;
 end;
 
