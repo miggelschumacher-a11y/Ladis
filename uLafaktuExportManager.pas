@@ -11,6 +11,20 @@ type
   TExportFakturKopfDB_Fn = procedure (aBelegKopf: IFakturBelegKopf) of object;
   TExportFakturPosDB_Fn = function (aAuftragKopfNummer: Integer; aAuftragPos: TAuftragPos; aID: Integer): Integer of object;
   TExportFakturPosFn = procedure (aJahr, aNummer: Integer; aNotEqualList: TList<IFakturBelegPos>) of object;
+  TLafaktuActionFn = reference to procedure( aJahr : Integer);
+  TLafaktuFehlerFn = reference to procedure;
+  TSaveAuftragKopfPrimFn = function (aNummer: Integer; aRechGut: AnsiChar; const aKuerzel: string; aAenderungsdat: TDatetime; aKuNummer: integer;
+                                     const aKuName1, aKuName2, aKuStrasse, aKuOrt, aKuTelefon: string;
+                                     aLiNummer: integer; const aLiName1, aLiName2, aLiStrasse, aLiOrt, aLiBemerk, aKuLand: string;
+                                     aPreisTabelle: integer; aBestellDat: Tdatetime;
+                                     const aBestellName, aBestellZeichen, aUnserZeichen, aTermin, aFusstext: string;
+                                     aRechnungFlag: integer; aRechDat: TDateTime;
+                                     const aRechnungNummer: string;
+                                     aRechnungNetto0, aRechnungNetto1, aRechnungNetto2, aRechnungNetto3, aRechnungMwst1, aRechnungMwst2, aRechnungMwst3, aRechnungBrutto1, aRechnungBrutto2, aRechnungBrutto3: int64; aRechnungMwstSatz1, aRechnungMwstSatz2, aRechnungMwstSatz3, aEndbetrag: extended; aSkontoTage: integer; aSkontoProzent: extended; aNettoTage: integer; aSkontoZiel: TDateTime; aSkontoAbzug: int64; aNettoZiel: TDateTime; aErledigt, aFibuFertig: integer;
+                                     const aKuName3: string; aSprache, aMwstKz, aPaList01,
+                                     aPaList02, aPaList03, aPaList04, aPaList05, aPaList06, aPaList07, aPaList08, aPaList09, aPaList10, aPaList11, aPaList12, aPaList13, aPaList14, aPaList15, aPaList16, aPaList17, aPaList18, aPaList19, aPaList20: integer; const aUmstId: string; aAltRgKopf: integer; aLeistVonDat, aLeistBisDat: TDatetime; aUsdEurKurs: extended; aUsdEndbetrag: int64; aSammelKz, aSammelRgNr: integer; aID: integer = 0): Integer;
+   TSaveAuftragKopf = function(aFakturBelegKopf: IFakturBelegKopf; aID: Integer = 0): Integer;
+
   TLafaktuExportManager = class(TInterfacedObject)
   private
     fGutschriftList: TGutschriftList;
@@ -24,7 +38,7 @@ type
     fRechnungFileStream: TFileStream;
     fStartJahr: Integer;
     fEndJahr: Integer;
-    fFehler: TStringList;
+    fFehler: TStringlist;
     fAbbruch: Boolean;
     fMitInfo: Boolean;
     procedure DoExportPrim(aJahr: Integer; aFileStream: TFileStream; aFakturBelegKopf: IFakturBelegKopf; aExportBelegKopfDB: TExportFakturKopfDB_Fn; aExportBelegPosFn: TExportFakturPosFn);
@@ -33,7 +47,6 @@ type
     procedure DoExportRgPos(aJahr, aNummer: Integer; aNotEqualList: TList<IFakturBelegPos>);
     procedure DoExportBelegGutKopfDB(aFakturBelegKopf: IFakturBelegKopf);
     procedure DoExportBelegRgKopfDB(aFakturBelegKopf: IFakturBelegKopf);
-    procedure DoExportBelegRgPosDB(aBelegPos: IFakturBelegPos);
     {{
     Vergleicht den Ladis-Beleg-Kopf mit dem, aus dem DB-Datensatz, auf dem Query aktuell steht.
     Gibt „true“ bei Gleichheit zurueck, sonst „false“.
@@ -46,8 +59,13 @@ type
   public
     constructor Create(const aConnectionString: string; aStartJahr, aEndJahr: Integer; aMitInfo: Boolean); reintroduce;
     destructor Destroy; override;
-    procedure DoExport;
+    procedure DoAction(aActionProc: TLafaktuActionFn; aFehlerProc: TLafaktuFehlerFn = nil; const aInfoText: string = '');
     class procedure StaticDoExport(const aConnectionString: string; aStartJahr, aEndJahr: Integer; aMitInfo: Boolean); static;
+    class procedure StaticShowBelege(const aConnectionString: string); static;
+    procedure DoExport;
+    procedure SetBrowData;
+    procedure DoBrowData(aClearBrowData: Boolean);
+    procedure ClearBrowData;
     property GutschriftList: TGutschriftList read fGutschriftList write fGutschriftList;
     property RechnungList: TRechnungList read fRechnungList write fRechnungList;
   end;
@@ -55,7 +73,7 @@ type
 
 implementation
 
-uses uDatei, Funktion, IOUtils, Sonstig, FmtBCD;
+uses uDatei, Funktion, IOUtils, Sonstig, FmtBCD, uLafaktuBelegForm;
 
 {
 ********************************************************************************************************************************************************************************************************************************************** TLafaktuExportManager ***********************************************************************************************************************************************************************************************************************************************
@@ -83,6 +101,10 @@ begin
   inherited Destroy;
 end;
 
+procedure TLafaktuExportManager.ClearBrowData;
+begin
+end;
+
 function TLafaktuExportManager.CreateFakturPos(aBelegArt: Char; aJahr, aNummer: Integer): IFakturBelegPos;
 begin
   result := nil;
@@ -98,50 +120,24 @@ begin
   fAbbruch := true;
 end;
 
-procedure TLafaktuExportManager.DoExport;
+procedure TLafaktuExportManager.DoAction(aActionProc: TLafaktuActionFn; aFehlerProc: TLafaktuFehlerFn = nil; const aInfoText: string = '');
 var
   mJahr: Integer;
-  mFileStream : TFileStream;
 begin
   fFehler.Clear;
   fAbbruch := false;
 
   if fMitInfo
   then begin
-    fProgressbarData.Info := 'Lafaktu-Export';
+    fProgressbarData.Info := aInfoText;
     SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaStart), Integer(fProgressbarData));
   end;//if
 
   try
     for mJahr := fStartJahr to fEndJahr
     do begin
-      mFileStream := TLafaktu.StaticGetRgKopfDatei(mJahr);
-      if Assigned(mFileStream)
-      then begin
-        try
-          DoExportPrim(mJahr,
-                       mFileStream,
-                       TRechnungKopf.Create(mJahr),
-                       DoExportBelegRgKopfDB,
-                       DoExportRgPos);
-        finally
-          mFileStream.Free;
-        end;
-      end;//if
-
-      mFileStream := TLafaktu.StaticGetRgKopfDatei(mJahr);
-      if Assigned(mFileStream)
-      then begin
-        try
-          DoExportPrim(mJahr,
-                       mFileStream,
-                       TGutschriftKopf.Create(mJahr),
-                       DoExportBelegGutKopfDB,
-                       DoExportGutPos);
-        finally
-          mFileStream.Free;
-        end;
-      end;//if
+      // Action-Proc
+      aActionProc(mJahr);
 
       if fAbbruch
       then exit;
@@ -155,9 +151,89 @@ begin
     end;//if
   end;//finally
 
-  // Etwaige Fehler speichern
-  if (fFehler.Count > 0)
-  then TFile.AppendAllText(TDatei.StaticMakeFileNameTag(TLafaktu.StaticProtokollOrdner,TLafaktu.cExportFehlerProtokollDatei,'.prot'), fFehler.Text);
+  // Fehler-Proc
+  if Assigned(aFehlerProc)
+  then aFehlerProc();
+end;
+
+procedure TLafaktuExportManager.DoBrowData(aClearBrowData: Boolean);
+begin
+  if aClearBrowData
+  then ClearBrowData();
+
+  DoAction(// Action-Proc
+           procedure(aJahr: Integer)
+           var
+             mFileStream : TFileStream;
+           begin
+             mFileStream := TLafaktu.StaticGetRgKopfDatei(aJahr);
+             if Assigned(mFileStream)
+             then begin
+               try
+               finally
+                 mFileStream.Free;
+               end;
+             end;//if
+
+             mFileStream := TLafaktu.StaticGetGuKopfDatei(aJahr);
+             if Assigned(mFileStream)
+             then begin
+               try
+               finally
+                 mFileStream.Free;
+               end;
+             end;//if
+           end,
+           // Fehler-Proc
+           nil,
+           // Info-Text
+           'Lade Rechnungen und Gutschriften');
+end;
+
+procedure TLafaktuExportManager.DoExport;
+begin
+  DoAction(// Action-Proc
+           procedure(aJahr: Integer)
+           var
+             mFileStream : TFileStream;
+           begin
+             mFileStream := TLafaktu.StaticGetRgKopfDatei(aJahr);
+             if Assigned(mFileStream)
+             then begin
+               try
+                 DoExportPrim(aJahr,
+                              mFileStream,
+                              TRechnungKopf.Create(aJahr),
+                              DoExportBelegRgKopfDB,
+                              DoExportRgPos);
+               finally
+                 mFileStream.Free;
+               end;
+             end;//if
+
+             mFileStream := TLafaktu.StaticGetGuKopfDatei(aJahr);
+             if Assigned(mFileStream)
+             then begin
+               try
+                 DoExportPrim(aJahr,
+                              mFileStream,
+                              TGutschriftKopf.Create(aJahr),
+                              DoExportBelegGutKopfDB,
+                              DoExportGutPos);
+               finally
+                 mFileStream.Free;
+               end;
+             end;//if
+           end,
+           // Fehler-Proc
+           procedure
+           begin
+             // Etwaige Fehler speichern
+             if(fFehler.Count > 0)
+             then TFile.AppendAllText(TDatei.StaticMakeFileNameTag(TLafaktu.StaticProtokollOrdner,TLafaktu.cExportFehlerProtokollDatei,'.prot'), fFehler.Text);
+           end,
+           // Info-Text
+           'Lafaktu-Export');
 end;
 
 procedure TLafaktuExportManager.DoExportBelegGutKopfDB(aFakturBelegKopf: IFakturBelegKopf);
@@ -168,10 +244,6 @@ end;
 procedure TLafaktuExportManager.DoExportBelegRgKopfDB(aFakturBelegKopf: IFakturBelegKopf);
 begin
   fLafaktuDB.SaveRgKopf(aFakturBelegKopf as TRechnungKopf);
-end;
-
-procedure TLafaktuExportManager.DoExportBelegRgPosDB(aBelegPos: IFakturBelegPos);
-begin
 end;
 
 procedure TLafaktuExportManager.DoExportGutPos(aJahr, aNummer: Integer; aNotEqualList: TList<IFakturBelegPos>);
@@ -382,6 +454,10 @@ begin
   end;
 end;
 
+procedure TLafaktuExportManager.SetBrowData;
+begin
+end;
+
 class procedure TLafaktuExportManager.StaticDoExport(const aConnectionString: string; aStartJahr, aEndJahr: Integer; aMitInfo: Boolean);
 var
   mLafaktuExportManager: TLafaktuExportManager;
@@ -392,6 +468,22 @@ begin
   finally
     mLafaktuExportManager.Free;
   end;
+end;
+
+class procedure TLafaktuExportManager.StaticShowBelege(const aConnectionString: string);
+var
+  I: Integer;
+begin
+  for I := 0 to Screen.FormCount - 1
+  do begin
+    if(Screen.Forms[i] is TLafaktuBelegForm)
+    then begin
+      Screen.Forms[i].BringToFront;
+      exit;
+    end;//if
+  end;//for
+
+  TLafaktuBelegForm.Create(Application).Show;
 end;
 
 {{

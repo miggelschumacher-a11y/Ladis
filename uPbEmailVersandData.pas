@@ -3,8 +3,8 @@ unit uPbEmailVersandData;
 interface
 
 uses
-  SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs,
-  System.Generics.Collections, System.Generics.Defaults, Typen, uPbVersand,
+  SysUtils,Windows, Messages,Classes,Graphics,Controls, Forms, Dialogs,
+  System.Generics.Collections,System.Generics.Defaults,Typen, uPbVersand,
   SyncObjs;
 
 type

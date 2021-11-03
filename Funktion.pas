@@ -3693,11 +3693,12 @@ procedure TMain.mnTest1Click(Sender: TObject);
 begin
   if prpDevMode
   or (Zugriff.Nummer = 995)
-  then TLafaktuExportManager.StaticDoExport(CurrentConString,
-                                          //  2019,2019,
-                                            2020,yearof(now),
-                                            true // Mit Info
-                                            );
+  then TLafaktuExportManager.StaticShowBelege(CurrentConString);
+//  then TLafaktuExportManager.StaticDoExport(CurrentConString,
+//                                          //  2019,2019,
+//                                            2020,yearof(now),
+//                                            true // Mit Info
+//                                            );
 end;
 
 procedure TMain.mnWirkstoffVerwaltungClick(Sender: TObject);
