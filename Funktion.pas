@@ -481,6 +481,7 @@ type
     // MS 15.07.2021
     // Dieses Flag dient zum An- und Ab-schalten von Aktionen, die nur im Normalbetrieb gebraucht werden
     NORMAL_RUN         : boolean;
+    CLEAN_RESULTS      : boolean;
     class procedure LogEvent(const aLog : string);
     function CheckUniqueUser:Boolean;
     procedure LogException(ExceptObj: TObject; ExceptAddr: Pointer; IsOS: Boolean);
@@ -1792,6 +1793,7 @@ begin
         IMPORT_GLIMS := false;
         FIXPARA_PREIS_KUNDE := false;
         AUTO_ACTION := false;
+        CLEAN_RESULTS := false;
 
 
         for i:=1 to ParamCount do
@@ -1823,6 +1825,8 @@ begin
             if st='/XML-PBEXPALL' then XML_PBEXPALL := True;                    //XF 19.01.2016
             if st='/XML-PDFBATCH' then XML_PDFBATCH := True;                    //XF 12.05.2017
             if st='/SEND-PIS2DB' then SENDTAGPINACHDB := True;                  //XF 18.11.2019
+            if st='/CLEAN_RESULTS' then CLEAN_RESULTS := True;                  //MS 02.11.2021
+
             //
             if (st='/?') or (st='/H')  //##
               then
@@ -1860,6 +1864,7 @@ begin
                   and not PAKET_INIT
                   and not IMPORT_GLIMS
                   and not FIXPARA_PREIS_KUNDE
+                  and not CLEAN_RESULTS
                   and not AUTO_ACTION;
 
   NetDirVz:=NetDirVz+'\';
@@ -2737,6 +2742,7 @@ begin
      or (INAUS_Dateien) or (XML_PBEXPORT) or (XML_PDFBATCH)
      or (FIXPARA_PREIS_KUNDE)
      or (AUTO_ACTION)
+     or (CLEAN_RESULTS)
      or (SENDTAGPINACHDB) then
     begin
       Legitimation:=998;                                                        // Meine Benutzernummer für den Anfang
@@ -3064,6 +3070,14 @@ begin
 //    exit;
 //  end;
   // MS 11.08.2020 Ende
+
+  if CLEAN_RESULTS
+  then begin
+    Calls.LoescheUngueltigeErgebnisDaten();
+    Close;
+    Application.Terminate;
+    exit;
+  end;//if
 
   if IMPORT_GLIMS then
   begin
@@ -15488,6 +15502,8 @@ var fs1,fs2,fs3,fs4, fs5 : TFilestream;
         ErgSatz:ErgebnisType;
         nr: integer;
         st: astring;
+        mNuller : TStringlist;
+    I: Integer;
     begin
       fn:=NormDirVz+OutputFolder+'ERGEBNIS.CSV';
       try
@@ -15511,42 +15527,50 @@ var fs1,fs2,fs3,fs4, fs5 : TFilestream;
       CL(true,'Alternativen9   ',fs1);
       CL(False,'Alternativen10   ',fs1);
 
-     for nr:=1 to fFilesize(fErgebnis)-1 do
-        begin
+     mNuller := TStringlist.Create;
+     try
+       for nr:=1 to fFilesize(fErgebnis)-1
+       do begin
           fSeek(fErgebnis,nr);
           fRead(fErgebnis,ErgSatz);;
           With ErgSatz do
             if Nummer > 0
-              then
-                begin
-                  CL(true,Stri(Nummer),fs1);
-                  CL(true,Kuerzel,fs1);
-                  GetStr(st,TextDE,sizeOf(TextDE));
-                  CL(true,st,fs1);
-                  GetStr(st,Alternativen[1],sizeOf(Alternativen[1]));
-                  CL(true,St,fs1);
-                  GetStr(st,Alternativen[2],sizeOf(Alternativen[2]));
-                  CL(true,St,fs1);
-                  GetStr(st,Alternativen[3],sizeOf(Alternativen[3]));
-                  CL(true,St,fs1);
-                  GetStr(st,Alternativen[4],sizeOf(Alternativen[4]));
-                  CL(true,St,fs1);
-                  GetStr(st,Alternativen[5],sizeOf(Alternativen[5]));
-                  CL(true,St,fs1);
-                  GetStr(st,Alternativen[6],sizeOf(Alternativen[6]));
-                  CL(true,St,fs1);
-                  GetStr(st,Alternativen[7],sizeOf(Alternativen[7]));
-                  CL(true,St,fs1);
-                  GetStr(st,Alternativen[8],sizeOf(Alternativen[8]));
-                  CL(true,St,fs1);
-                  GetStr(st,Alternativen[9],sizeOf(Alternativen[9]));
-                  CL(true,St,fs1);
-                  GetStr(st,Alternativen[10],sizeOf(Alternativen[10]));
-                  CL(False,St,fs1);
-                end;
+            then begin
+              CL(true,Stri(Nummer),fs1);
+              CL(true,Kuerzel,fs1);
+              GetStr(st,TextDE,sizeOf(TextDE));
+              CL(true,st,fs1);
+              GetStr(st,Alternativen[1],sizeOf(Alternativen[1]));
+              CL(true,St,fs1);
+              GetStr(st,Alternativen[2],sizeOf(Alternativen[2]));
+              CL(true,St,fs1);
+              GetStr(st,Alternativen[3],sizeOf(Alternativen[3]));
+              CL(true,St,fs1);
+              GetStr(st,Alternativen[4],sizeOf(Alternativen[4]));
+              CL(true,St,fs1);
+              GetStr(st,Alternativen[5],sizeOf(Alternativen[5]));
+              CL(true,St,fs1);
+              GetStr(st,Alternativen[6],sizeOf(Alternativen[6]));
+              CL(true,St,fs1);
+              GetStr(st,Alternativen[7],sizeOf(Alternativen[7]));
+              CL(true,St,fs1);
+              GetStr(st,Alternativen[8],sizeOf(Alternativen[8]));
+              CL(true,St,fs1);
+              GetStr(st,Alternativen[9],sizeOf(Alternativen[9]));
+              CL(true,St,fs1);
+              GetStr(st,Alternativen[10],sizeOf(Alternativen[10]));
+              CL(False,St,fs1);
+            end
+            else
+              mNuller.Add(IntToStr(nr));
+        end;//for
+        fs1.free;
 
-        end;
-      fs1.free;
+//        for I := 0 to mNuller.Count-1
+//        do DeleteDatenSatz(fErgebnis,StrToInt(mNuller[i]));
+     finally
+       mNuller.Free;
+     end;
     end;
 //Ende ExportErgebnis
 

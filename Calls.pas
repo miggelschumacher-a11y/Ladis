@@ -399,6 +399,8 @@ function GetUserDocumentFolder:string;
 procedure InitKundeFixParaPreis();
 // MS 03.09.2021
 function GetLocalIP: string;
+// MS 02.11.2021
+procedure LoescheUngueltigeErgebnisDaten();
 
 var
     BioMibiCode, BioMibiFumiCode : Integer;
@@ -410,7 +412,7 @@ uses LZExpand, dPerformanceInfo,
   ExtCtrls, Menus, Buttons, Mask, FileCtrl,uStapelVerarbeitung, StrUtils,
   Funktion, MVz, Film, InfoText, Combo, LegFrage, SelEin, System.IOUtils,
   uDocuware, uDocuwarePruefauftrag, uDocuwarePara, uDocuwareTyp, uPrognose,
-  ActiveX, ShlObj, uReorgLog, Winsock, uProbeDruckPBG, uAnalyseDB;
+  ActiveX, ShlObj, uReorgLog, Winsock, uProbeDruckPBG, uAnalyseDB, uDatei;
 
 Procedure ReadFileMibiTxt; //KAF 11.06.2015 Read data from FIXPRM_MIBI.TXT and save them to array.
 var
@@ -12701,6 +12703,72 @@ exit;
     PaketVz.NextInt(pn, sn, found);
   end;
   LadisMessage('Paket-Init done!');
+end;
+
+procedure LoescheUngueltigeErgebnisDaten();
+var
+  mErgebnis : ErgebnisType;
+  mErgebnisListe : array of ErgebnisType;
+  mFound : Boolean;
+  sn,mx, i : Integer;
+  Info : TInfoTextanzeige;
+  mParaFound : Boolean;
+  nr, mFileSize: Integer;
+  mDataBackup: string;
+begin
+  SetLength(mErgebnisListe,0);
+
+  mParaFound := false;
+  for I := 1 to ParamCount do
+  begin
+    if Paramstr(i) = '/CLEAN_RESULTS' then
+    begin
+      mParaFound := true;
+      break;
+    end;
+  end;
+
+  if not mParaFound
+  then exit;
+
+  Info := TInfoTextanzeige.Create(nil);
+  try
+    mFileSize := fFilesize(fErgebnis);
+    Info.SetMax(mFileSize-1,'Ergebnis prüfen');
+
+    for nr:=1 to mFileSize-1
+    do begin
+      fSeek(fErgebnis,nr);
+      fRead(fErgebnis,mErgebnis);
+      Info.Up;
+      if (mErgebnis.Nummer > 0)
+      then begin
+        i := Length(mErgebnisListe)+1;
+        SetLength(mErgebnisListe,i);
+        mErgebnisListe[i-1] := mErgebnis;
+      end; //if
+    end;//for
+
+    fClose(fErgebnis);
+    mDataBackup := TDatei.StaticUniqueFileName(NormDirVz, 'ERGEBNIS', 'DES', TUniqueFileTyp.uqfDateTime);
+    RenameFile(NormDirVz + 'ERGEBNIS.DES', mDataBackup);
+    DeleteFile(NormDirVz + 'ERGEBNIS.VES');
+
+    fAssign(fErgebnis,NormDirVz+'ERGEBNIS.DES',SizeOf(mErgebnis));
+    if fFileSize(fErgebnis)=0
+    then begin
+      Clear(mErgebnis,SizeOf(mErgebnis));
+      fSeek(fErgebnis,0);
+      fWrite(fErgebnis,mErgebnis);
+    end;
+
+    for I := 0 to Length(mErgebnisListe)-1
+    do SaveErgebnis(i+1,mErgebnisListe[i]);
+
+    fClose(fErgebnis);
+  finally
+    Info.Close;
+  end;
 end;
 
 

@@ -1537,43 +1537,39 @@ integer; // 100 = 1.00, 1.1 = 101, 1.10 = 110
 Reserve:
 array [1 .. 22] of Byte;
 end; // 100 Bytes
-ErgebnisType = record Nummer: integer;
-Kuerzel:
-char40;
-TextDE:
-array [1 .. 3800] of Byte; // 2200 Bytes gr��er
-Alternativen:
-array [1 .. 10] of integer;
-Reserve:
-array [1 .. 116] of Byte;
-end; // 4000 Bytes, verdoppelt am 01.05.04
-ErgTextType = record Nummer: integer;
-Kuerzel:
-char40;
-Kennzeichen:
-array [1 .. 6] of Byte;
-Textblock:
-array [1 .. 3950] of Byte;
-end; // 4000 Bytes
-InfoDefType = record EingabeArt: integer; // 0=Std,1=Min
-Reserve:
-array [5 .. 100] of Byte; // Infodef
-end; // 100 Bytes
-InfoBlockType = record KuNr: integer;
-Dat:
-TTag;
-LfdNr:
-Byte; // Blocknummer
-Reserve:
-array [1 .. 993] of Byte;
-e:
-array [1 .. 4000] of Byte;
-end; // 5000 Bytes
 
-TAnalyseZeilen = array [1 .. 10] of integer;
-TAnalyseSpalten = array [1 .. 15] of record e: TAnalyseZeilen;
-Reserve:
-array [1 .. 10] of integer;
+ErgebnisType = record
+  Nummer: integer;
+  Kuerzel: char40;
+  TextDE: array [1 .. 3800] of Byte; // 2200 Bytes gr��er
+  Alternativen: array [1 .. 10] of integer;
+  Reserve: array [1 .. 116] of Byte;
+end; // 4000 Bytes, verdoppelt am 01.05.04
+
+ErgTextType = record
+  Nummer: integer;
+  Kuerzel: char40;
+  Kennzeichen: array [1 .. 6] of Byte;
+  Textblock: array [1 .. 3950] of Byte;
+  end; // 4000 Bytes
+  InfoDefType = record EingabeArt: integer; // 0=Std,1=Min
+  Reserve: array [5 .. 100] of Byte; // Infodef
+end; // 100 Bytes
+
+InfoBlockType = record KuNr: integer;
+  Dat:
+  TTag;
+  LfdNr:
+  Byte; // Blocknummer
+  Reserve:
+  array [1 .. 993] of Byte;
+  e:
+  array [1 .. 4000] of Byte;
+  end; // 5000 Bytes
+
+  TAnalyseZeilen = array [1 .. 10] of integer;
+  TAnalyseSpalten = array [1 .. 15] of record e: TAnalyseZeilen;
+  Reserve: array [1 .. 10] of integer;
 end; // 1200 alt800
 
 // MS 29.09.2020
