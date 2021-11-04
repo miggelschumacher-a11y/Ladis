@@ -7,138 +7,138 @@ uses
 
 type
   TLafaktuMemData = class(TDataModule)
-    memFaktuPos: TClientDataSet;
-    memFaktuKopf: TClientDataSet;
-    memFaktuPosClientID: TAutoIncField;
-    memFaktuPosDB_ID: TIntegerField;
-    memFaktuPosLaNummer: TIntegerField;
-    memFaktuPosBezeichnung: TStringField;
-    memFaktuPosMenge: TFloatField;
-    memFaktuPosEinzelpreis: TFloatField;
-    memFaktuPosGesamtNetto: TLargeintField;
-    memFaktuPosRabattPreis: TLargeintField;
-    memFaktuPosCalcRabattPreis: TFloatField;
-    memFaktuPosCalcGesamtNetto: TFloatField;
-    memFaktuPosMwstKz: TSmallintField;
-    memFaktuPosGesamtBrutto: TLargeintField;
-    memFaktuPosCalcGesamtBrutto: TFloatField;
-    memFaktuPosEinheit: TStringField;
-    memFaktuPosBemerkungsKz: TIntegerField;
-    memFaktuPosPaketFlag: TSmallintField;
-    memFaktuPosStrukturKey: TStringField;
-    memFaktuPosEinzelUSD: TFloatField;
-    memFaktuPosGesamtUSD: TLargeintField;
-    memFaktuPosCalcGesamtUSD: TFloatField;
-    memFaktuPosRabattPrz: TFloatField;
-    memFaktuPosBold: TSmallintField;
-    memFaktuPosStatusTest: TSmallintField;
-    memFaktuKopfClientID: TAutoIncField;
-    memFaktuKopfDB_ID: TIntegerField;
-    memFaktuKopfNummer: TIntegerField;
-    memFaktuKopfRechGut: TStringField;
-    memFaktuKopfKuerzel: TStringField;
-    memFaktuKopfAenderungsDatum: TDateTimeField;
-    memFaktuKopfKuNummer: TIntegerField;
-    memFaktuKopfKuName1: TStringField;
-    memFaktuKopfKuName2: TStringField;
-    memFaktuKopfKuStrasse: TStringField;
-    memFaktuKopfKuOrt: TStringField;
-    memFaktuKopfKuTelefon: TStringField;
-    memFaktuKopfLiNummer: TIntegerField;
-    memFaktuKopfLiName1: TStringField;
-    memFaktuKopfLiName2: TStringField;
-    memFaktuKopfLiStrasse: TStringField;
-    memFaktuKopfLiBemerkung: TBlobField;
-    memFaktuKopfKuLand: TStringField;
-    memFaktuKopfPreisTabelle: TIntegerField;
-    memFaktuKopfBestellDatum: TDateTimeField;
-    memFaktuKopfCalcBestellDatum: TIntegerField;
-    memFaktuKopfBestellName: TStringField;
-    memFaktuKopfBestellZeichen: TStringField;
-    memFaktuKopfUnserZeichen: TStringField;
-    memFaktuKopfTermin: TDateTimeField;
-    memFaktuKopfCalcTermin: TStringField;
-    memFaktuKopfFusstext: TBlobField;
-    memFaktuKopfRechnungFlag: TIntegerField;
-    memFaktuKopfRechDatum: TDateTimeField;
-    memFaktuKopfCalcRechDat: TIntegerField;
-    memFaktuKopfRechungNummer: TStringField;
-    memFaktuKopfRechnungNetto0: TFloatField;
-    memFaktuKopfRechnungNetto1: TFloatField;
-    memFaktuKopfRechnungNetto2: TFloatField;
-    memFaktuKopfRechnungNetto3: TFloatField;
-    memFaktuKopfCalcRechnungNetto0: TIntegerField;
-    memFaktuKopfCalcRechnungNetto1: TIntegerField;
-    memFaktuKopfCalcRechnungNetto2: TIntegerField;
-    memFaktuKopfCalcRechnungNetto3: TIntegerField;
-    memFaktuKopfRechnungMwst0: TFloatField;
-    memFaktuKopfCalcRechnungMwst0: TIntegerField;
-    memFaktuKopfRechnungMwst1: TFloatField;
-    memFaktuKopfCalcRechnungMwst1: TIntegerField;
-    memFaktuKopfRechnungMwst2: TFloatField;
-    memFaktuKopfCalcRechnungMwst2: TIntegerField;
-    memFaktuKopfCalcRechnungBrutto: TIntegerField;
-    memFaktuKopfRechnungBrutto0: TFloatField;
-    memFaktuKopfRechnungBrutto1: TFloatField;
-    memFaktuKopfRechnungBrutto2: TFloatField;
-    memFaktuKopfCalcRechnungBrutto0: TIntegerField;
-    memFaktuKopfCalcRechnungBrutto1: TIntegerField;
-    memFaktuKopfCalcRechnungBrutto2: TIntegerField;
-    memFaktuKopfRechnungMwstSatz0: TFloatField;
-    memFaktuKopfRechnungMwstSatz1: TFloatField;
-    memFaktuKopfRechnungMwstSatz2: TFloatField;
-    memFaktuKopfEndbetrag: TFloatField;
-    memFaktuKopfCalcEndbetrag: TIntegerField;
-    memFaktuKopfSkontoTage: TSmallintField;
-    memFaktuKopfSkontoProzent: TFloatField;
-    memFaktuKopfNettoTage: TSmallintField;
-    memFaktuKopfSkontoAbzug: TFloatField;
-    memFaktuKopfCalcSkontoAbzug: TIntegerField;
-    memFaktuKopfNettoZiel: TDateTimeField;
-    memFaktuKopfCalcNettoZiel: TIntegerField;
-    memFaktuKopfSkontoZiel: TDateTimeField;
-    memFaktuKopfCalcSkontoZiel: TIntegerField;
-    memFaktuKopfErledigt: TSmallintField;
-    memFaktuKopfFibuFertig: TSmallintField;
-    memFaktuKopfKuName3: TStringField;
-    memFaktuKopfSprache: TSmallintField;
-    memFaktuKopfMwstKz: TSmallintField;
-    memFaktuKopfPaList0: TIntegerField;
-    memFaktuKopfPaList1: TIntegerField;
-    memFaktuKopfPaList2: TIntegerField;
-    memFaktuKopfPaList3: TIntegerField;
-    memFaktuKopfPaList4: TIntegerField;
-    memFaktuKopfPaList5: TIntegerField;
-    memFaktuKopfPaList6: TIntegerField;
-    memFaktuKopfPaList7: TIntegerField;
-    memFaktuKopfPaList8: TIntegerField;
-    memFaktuKopfPaList9: TIntegerField;
-    memFaktuKopfPaList10: TIntegerField;
-    memFaktuKopfPaList11: TIntegerField;
-    memFaktuKopfPaList12: TIntegerField;
-    memFaktuKopfPaList13: TIntegerField;
-    memFaktuKopfPaList14: TIntegerField;
-    memFaktuKopfPaList15: TIntegerField;
-    memFaktuKopfPaList16: TIntegerField;
-    memFaktuKopfPaList17: TIntegerField;
-    memFaktuKopfPaList18: TIntegerField;
-    memFaktuKopfPaList19: TIntegerField;
-    memFaktuKopfUmstId: TStringField;
-    memFaktuKopfAltRgKopf: TSmallintField;
-    memFaktuKopfLeistVonDatum: TDateTimeField;
-    memFaktuKopfCalcLeistVonDatum: TIntegerField;
-    memFaktuKopfLeistBisDat: TDateTimeField;
-    memFaktuKopfCalcLeistBisDat: TIntegerField;
-    memFaktuKopfUsdEurKurs: TFloatField;
-    memFaktuKopfUsdEndbetrag: TFloatField;
-    memFaktuKopfCalcUsdEndbetrag: TIntegerField;
-    memFaktuKopfSammelKz: TSmallintField;
-    memFaktuKopfSammelRgNr: TIntegerField;
+    mtFakturPos: TClientDataSet;
+    mtFakturKopf: TClientDataSet;
+    mtFakturPosClientID: TAutoIncField;
+    mtFakturPosDB_ID: TIntegerField;
+    mtFakturPosLaNummer: TIntegerField;
+    mtFakturPosBezeichnung: TStringField;
+    mtFakturPosMenge: TFloatField;
+    mtFakturPosEinzelpreis: TFloatField;
+    mtFakturPosGesamtNetto: TLargeintField;
+    mtFakturPosRabattPreis: TLargeintField;
+    mtFakturPosCalcRabattPreis: TFloatField;
+    mtFakturPosCalcGesamtNetto: TFloatField;
+    mtFakturPosMwstKz: TSmallintField;
+    mtFakturPosGesamtBrutto: TLargeintField;
+    mtFakturPosCalcGesamtBrutto: TFloatField;
+    mtFakturPosEinheit: TStringField;
+    mtFakturPosBemerkungsKz: TIntegerField;
+    mtFakturPosPaketFlag: TSmallintField;
+    mtFakturPosStrukturKey: TStringField;
+    mtFakturPosEinzelUSD: TFloatField;
+    mtFakturPosGesamtUSD: TLargeintField;
+    mtFakturPosCalcGesamtUSD: TFloatField;
+    mtFakturPosRabattPrz: TFloatField;
+    mtFakturPosBold: TSmallintField;
+    mtFakturPosStatusTest: TSmallintField;
+    mtFakturKopfClientID: TAutoIncField;
+    mtFakturKopfDB_ID: TIntegerField;
+    mtFakturKopfNummer: TIntegerField;
+    mtFakturKopfRechGut: TStringField;
+    mtFakturKopfKuerzel: TStringField;
+    mtFakturKopfAenderungsDatum: TDateTimeField;
+    mtFakturKopfKuNummer: TIntegerField;
+    mtFakturKopfKuName1: TStringField;
+    mtFakturKopfKuName2: TStringField;
+    mtFakturKopfKuStrasse: TStringField;
+    mtFakturKopfKuOrt: TStringField;
+    mtFakturKopfKuTelefon: TStringField;
+    mtFakturKopfLiNummer: TIntegerField;
+    mtFakturKopfLiName1: TStringField;
+    mtFakturKopfLiName2: TStringField;
+    mtFakturKopfLiStrasse: TStringField;
+    mtFakturKopfLiBemerkung: TBlobField;
+    mtFakturKopfKuLand: TStringField;
+    mtFakturKopfPreisTabelle: TIntegerField;
+    mtFakturKopfBestellDatum: TDateTimeField;
+    mtFakturKopfCalcBestellDatum: TIntegerField;
+    mtFakturKopfBestellName: TStringField;
+    mtFakturKopfBestellZeichen: TStringField;
+    mtFakturKopfUnserZeichen: TStringField;
+    mtFakturKopfTermin: TDateTimeField;
+    mtFakturKopfCalcTermin: TStringField;
+    mtFakturKopfFusstext: TBlobField;
+    mtFakturKopfRechnungFlag: TIntegerField;
+    mtFakturKopfRechDatum: TDateTimeField;
+    mtFakturKopfCalcRechDat: TIntegerField;
+    mtFakturKopfRechungNummer: TStringField;
+    mtFakturKopfRechnungNetto0: TFloatField;
+    mtFakturKopfRechnungNetto1: TFloatField;
+    mtFakturKopfRechnungNetto2: TFloatField;
+    mtFakturKopfRechnungNetto3: TFloatField;
+    mtFakturKopfCalcRechnungNetto0: TIntegerField;
+    mtFakturKopfCalcRechnungNetto1: TIntegerField;
+    mtFakturKopfCalcRechnungNetto2: TIntegerField;
+    mtFakturKopfCalcRechnungNetto3: TIntegerField;
+    mtFakturKopfRechnungMwst0: TFloatField;
+    mtFakturKopfCalcRechnungMwst0: TIntegerField;
+    mtFakturKopfRechnungMwst1: TFloatField;
+    mtFakturKopfCalcRechnungMwst1: TIntegerField;
+    mtFakturKopfRechnungMwst2: TFloatField;
+    mtFakturKopfCalcRechnungMwst2: TIntegerField;
+    mtFakturKopfCalcRechnungBrutto: TIntegerField;
+    mtFakturKopfRechnungBrutto0: TFloatField;
+    mtFakturKopfRechnungBrutto1: TFloatField;
+    mtFakturKopfRechnungBrutto2: TFloatField;
+    mtFakturKopfCalcRechnungBrutto0: TIntegerField;
+    mtFakturKopfCalcRechnungBrutto1: TIntegerField;
+    mtFakturKopfCalcRechnungBrutto2: TIntegerField;
+    mtFakturKopfRechnungMwstSatz0: TFloatField;
+    mtFakturKopfRechnungMwstSatz1: TFloatField;
+    mtFakturKopfRechnungMwstSatz2: TFloatField;
+    mtFakturKopfEndbetrag: TFloatField;
+    mtFakturKopfCalcEndbetrag: TIntegerField;
+    mtFakturKopfSkontoTage: TSmallintField;
+    mtFakturKopfSkontoProzent: TFloatField;
+    mtFakturKopfNettoTage: TSmallintField;
+    mtFakturKopfSkontoAbzug: TFloatField;
+    mtFakturKopfCalcSkontoAbzug: TIntegerField;
+    mtFakturKopfNettoZiel: TDateTimeField;
+    mtFakturKopfCalcNettoZiel: TIntegerField;
+    mtFakturKopfSkontoZiel: TDateTimeField;
+    mtFakturKopfCalcSkontoZiel: TIntegerField;
+    mtFakturKopfErledigt: TSmallintField;
+    mtFakturKopfFibuFertig: TSmallintField;
+    mtFakturKopfKuName3: TStringField;
+    mtFakturKopfSprache: TSmallintField;
+    mtFakturKopfMwstKz: TSmallintField;
+    mtFakturKopfPaList0: TIntegerField;
+    mtFakturKopfPaList1: TIntegerField;
+    mtFakturKopfPaList2: TIntegerField;
+    mtFakturKopfPaList3: TIntegerField;
+    mtFakturKopfPaList4: TIntegerField;
+    mtFakturKopfPaList5: TIntegerField;
+    mtFakturKopfPaList6: TIntegerField;
+    mtFakturKopfPaList7: TIntegerField;
+    mtFakturKopfPaList8: TIntegerField;
+    mtFakturKopfPaList9: TIntegerField;
+    mtFakturKopfPaList10: TIntegerField;
+    mtFakturKopfPaList11: TIntegerField;
+    mtFakturKopfPaList12: TIntegerField;
+    mtFakturKopfPaList13: TIntegerField;
+    mtFakturKopfPaList14: TIntegerField;
+    mtFakturKopfPaList15: TIntegerField;
+    mtFakturKopfPaList16: TIntegerField;
+    mtFakturKopfPaList17: TIntegerField;
+    mtFakturKopfPaList18: TIntegerField;
+    mtFakturKopfPaList19: TIntegerField;
+    mtFakturKopfAltRgKopf: TSmallintField;
+    mtFakturKopfLeistVonDatum: TDateTimeField;
+    mtFakturKopfCalcLeistVonDatum: TIntegerField;
+    mtFakturKopfLeistBisDat: TDateTimeField;
+    mtFakturKopfCalcLeistBisDat: TIntegerField;
+    mtFakturKopfUsdEurKurs: TFloatField;
+    mtFakturKopfUsdEndbetrag: TFloatField;
+    mtFakturKopfCalcUsdEndbetrag: TIntegerField;
+    mtFakturKopfSammelKz: TSmallintField;
+    mtFakturKopfSammelRgNr: TIntegerField;
+    mtFakturKopfUmstId: TStringField;
     procedure DataModuleCreate(Sender: TObject);
-  private
-    { Private-Deklarationen }
   public
-    { Public-Deklarationen }
+    function SaveAuftragKopf(aNummer: Integer; aRechGut: AnsiChar; const aKuerzel: string; aAenderungsdat: TDatetime; aKuNummer: integer; const aKuName1, aKuName2, aKuStrasse, aKuOrt, aKuTelefon: string; aLiNummer: integer; const aLiName1, aLiName2, aLiStrasse, aLiOrt, aLiBemerk, aKuLand: string; aPreisTabelle: integer; aBestellDat: Tdatetime; const aBestellName, aBestellZeichen, aUnserZeichen, aTermin, aFusstext: string; aRechnungFlag: integer; aRechDat: TDateTime; const aRechnungNummer:
+        string; aRechnungNetto0, aRechnungNetto1, aRechnungNetto2, aRechnungNetto3, aRechnungMwst1, aRechnungMwst2, aRechnungMwst3, aRechnungBrutto1, aRechnungBrutto2, aRechnungBrutto3: int64; aRechnungMwstSatz1, aRechnungMwstSatz2, aRechnungMwstSatz3, aEndbetrag: extended; aSkontoTage: integer; aSkontoProzent: extended; aNettoTage: integer; aSkontoZiel: TDateTime; aSkontoAbzug: int64; aNettoZiel: TDateTime; aErledigt, aFibuFertig: integer; const aKuName3: string; aSprache, aMwstKz, aPaList01,
+        aPaList02, aPaList03, aPaList04, aPaList05, aPaList06, aPaList07, aPaList08, aPaList09, aPaList10, aPaList11, aPaList12, aPaList13, aPaList14, aPaList15, aPaList16, aPaList17, aPaList18, aPaList19, aPaList20: integer; const aUmstId: string; aAltRgKopf: integer; aLeistVonDat, aLeistBisDat: TDatetime; aUsdEurKurs: extended; aUsdEndbetrag: int64; aSammelKz, aSammelRgNr: integer; aID: integer = 0): Integer;
   end;
 
 
@@ -148,14 +148,136 @@ implementation
 
 {$R *.dfm}
 
+{
+************************************************************************************************************************************************************************************************************************************************* TLafaktuMemData **************************************************************************************************************************************************************************************************************************************************
+}
 procedure TLafaktuMemData.DataModuleCreate(Sender: TObject);
 begin
-  if not memFaktuKopf.Active
-  then memFaktuKopf.CreateDataSet;
+  if not mtFakturKopf.Active
+  then mtFakturKopf.CreateDataSet;
 
-  if not memFaktuPos.Active
-  then memFaktuPos.CreateDataSet;
+  if not mtFakturPos.Active
+  then mtFakturPos.CreateDataSet;
+end;
+
+function TLafaktuMemData.SaveAuftragKopf(aNummer: Integer; aRechGut: AnsiChar; const aKuerzel: string; aAenderungsdat: TDatetime; aKuNummer: integer; const aKuName1, aKuName2, aKuStrasse, aKuOrt, aKuTelefon: string; aLiNummer: integer; const aLiName1, aLiName2, aLiStrasse, aLiOrt, aLiBemerk, aKuLand: string; aPreisTabelle: integer; aBestellDat: Tdatetime; const aBestellName, aBestellZeichen, aUnserZeichen, aTermin, aFusstext: string; aRechnungFlag: integer; aRechDat: TDateTime; const
+    aRechnungNummer: string; aRechnungNetto0, aRechnungNetto1, aRechnungNetto2, aRechnungNetto3, aRechnungMwst1, aRechnungMwst2, aRechnungMwst3, aRechnungBrutto1, aRechnungBrutto2, aRechnungBrutto3: int64; aRechnungMwstSatz1, aRechnungMwstSatz2, aRechnungMwstSatz3, aEndbetrag: extended; aSkontoTage: integer; aSkontoProzent: extended; aNettoTage: integer; aSkontoZiel: TDateTime; aSkontoAbzug: int64; aNettoZiel: TDateTime; aErledigt, aFibuFertig: integer; const aKuName3: string; aSprache, aMwstKz,
+    aPaList01, aPaList02, aPaList03, aPaList04, aPaList05, aPaList06, aPaList07, aPaList08, aPaList09, aPaList10, aPaList11, aPaList12, aPaList13, aPaList14, aPaList15, aPaList16, aPaList17, aPaList18, aPaList19, aPaList20: integer; const aUmstId: string; aAltRgKopf: integer; aLeistVonDat, aLeistBisDat: TDatetime; aUsdEurKurs: extended; aUsdEndbetrag: int64; aSammelKz, aSammelRgNr: integer; aID: integer = 0): Integer;
+var
+  mDatum : TDateTime;
+begin
+  if mtFakturKopf.Locate('Nummer',aNummer, [])
+  then mtFakturKopf.Edit
+  else begin
+    mtFakturKopf.Insert;
+    mtFakturKopf['Nummer'] := aNummer;
+  end;
+
+  mtFakturKopf['RechGut'] := aNummer;
+  mtFakturKopf['Kuerzel'] := aKuerzel;
+  mtFakturKopf['AenderungsDatum'] := aAenderungsdat;
+  mtFakturKopf['KuNummer'] := aKuNummer;
+  mtFakturKopf['KuName1'] := aKuName1;
+  mtFakturKopf['KuName2'] := aKuName2;
+  mtFakturKopf['KuName3'] := aKuName2;
+  mtFakturKopf['KuStrasse'] := aKuStrasse;
+  mtFakturKopf['KuOrt'] := aKuOrt;
+  mtFakturKopf['KuTelefon'] := aKuTelefon;
+  mtFakturKopf['LiNummer'] := aLiNummer;
+  mtFakturKopf['LiName1'] := aLiName1;
+  mtFakturKopf['LiName2'] := aLiName2;
+  mtFakturKopf['LiStrasse'] := aLiStrasse;
+  mtFakturKopf['LiBemerkung'] := aLiBemerk;
+  mtFakturKopf['KuLand'] := aKuLand;
+  mtFakturKopf['PreisTabelle'] := aPreisTabelle;
+  mtFakturKopf['BestellDatum'] := aBestellDat;
+//    mtFakturKopfCalcBestellDatum: TIntegerField;
+  mtFakturKopf['BestellName'] := aBestellName;
+  mtFakturKopf['BestellZeichen'] := aBestellZeichen;
+  mtFakturKopf['UnserZeichen'] := aUnserZeichen;
+
+  if TryStrToDateTime(aTermin, mDatum)
+  then mtFakturKopf['Termin'] := mDatum;
+//    mtFakturKopfCalcTermin: TStringField;
+  mtFakturKopf['Fusstext'] := aFusstext;
+  mtFakturKopf['RechnungFlag'] := aRechnungFlag;
+  mtFakturKopf['RechDatum'] := aRechDat;
+//    mtFakturKopfCalcRechDat: TIntegerField;
+  mtFakturKopf['RechungNummer'] := aRechnungNummer;
+  mtFakturKopf['RechnungNetto0'] := aRechnungNetto0 / 100;
+  mtFakturKopf['RechnungNetto1'] := aRechnungNetto1 / 100;
+  mtFakturKopf['RechnungNetto2'] := aRechnungNetto2 / 100;
+  mtFakturKopf['RechnungNetto3'] := aRechnungNetto3 / 100;
+//    mtFakturKopfCalcRechnungNetto0: TIntegerField;
+//    mtFakturKopfCalcRechnungNetto1: TIntegerField;
+//    mtFakturKopfCalcRechnungNetto2: TIntegerField;
+//    mtFakturKopfCalcRechnungNetto3: TIntegerField;
+  mtFakturKopf['RechnungMwst0'] := aRechnungMwst1 / 100;
+//    mtFakturKopfCalcRechnungMwst0: TIntegerField;
+  mtFakturKopf['RechnungMwst1'] := aRechnungMwst2 / 100;
+  mtFakturKopf['RechnungMwst2'] := aRechnungMwst3 / 100;
+//    mtFakturKopfCalcRechnungMwst1: TIntegerField;
+//    mtFakturKopfCalcRechnungMwst2: TIntegerField;
+//    mtFakturKopfCalcRechnungBrutto: TIntegerField;
+  mtFakturKopf['RechnungBrutto0'] := aRechnungBrutto1;
+  mtFakturKopf['RechnungBrutto1'] := aRechnungBrutto2;
+  mtFakturKopf['RechnungBrutto2'] := aRechnungBrutto3;
+//    mtFakturKopfCalcRechnungBrutto0: TIntegerField;
+//    mtFakturKopfCalcRechnungBrutto1: TIntegerField;
+//    mtFakturKopfCalcRechnungBrutto2: TIntegerField;
+  mtFakturKopf['RechnungMwstSatz0'] := aRechnungMwstSatz1;
+  mtFakturKopf['RechnungMwstSatz1'] := aRechnungMwstSatz2;
+  mtFakturKopf['RechnungMwstSatz2'] := aRechnungMwstSatz3;
+  mtFakturKopf['Endbetrag'] := aEndbetrag;
+//    mtFakturKopfCalcEndbetrag: TIntegerField;
+  mtFakturKopf['SkontoTage'] := aSkontoTage;
+  mtFakturKopf['SkontoProzent'] := aSkontoProzent;
+  mtFakturKopf['NettoTage'] := aNettoTage;
+  mtFakturKopf['SkontoAbzug'] := aSkontoAbzug;
+//    mtFakturKopfCalcSkontoAbzug: TIntegerField;
+  mtFakturKopf['NettoZiel'] := aNettoZiel;
+//    mtFakturKopfCalcNettoZiel: TIntegerField;
+  mtFakturKopf['SkontoZiel'] := aSkontoZiel;
+//    mtFakturKopfCalcSkontoZiel: TIntegerField;
+  mtFakturKopf['Erledigt'] := aErledigt;
+  mtFakturKopf['FibuFertig'] := aFibuFertig;
+  mtFakturKopf['Sprache'] := aSprache;
+  mtFakturKopf['MwstKz'] := aMwstKz;
+  mtFakturKopf['PaList0'] := aPaList01;
+  mtFakturKopf['PaList1'] := aPaList02;
+  mtFakturKopf['PaList2'] := aPaList03;
+  mtFakturKopf['PaList3'] := aPaList04;
+  mtFakturKopf['PaList4'] := aPaList05;
+  mtFakturKopf['PaList5'] := aPaList06;
+  mtFakturKopf['PaList6'] := aPaList07;
+  mtFakturKopf['PaList7'] := aPaList08;
+  mtFakturKopf['PaList8'] := aPaList09;
+  mtFakturKopf['PaList9'] := aPaList10;
+  mtFakturKopf['PaList10'] := aPaList11;
+  mtFakturKopf['PaList11'] := aPaList12;
+  mtFakturKopf['PaList12'] := aPaList13;
+  mtFakturKopf['PaList13'] := aPaList14;
+  mtFakturKopf['PaList14'] := aPaList15;
+  mtFakturKopf['PaList15'] := aPaList16;
+  mtFakturKopf['PaList16'] := aPaList17;
+  mtFakturKopf['PaList17'] := aPaList18;
+  mtFakturKopf['PaList18'] := aPaList19;
+  mtFakturKopf['PaList19'] := aPaList20;
+  mtFakturKopfUmstId.AsString := aUmstId;
+//  mtFakturKopf['UmstId'] := aUmstId;  geht nicht?
+  mtFakturKopf['AltRgKopf'] := aAltRgKopf;
+  mtFakturKopf['LeistVonDatum'] := aLeistVonDat;
+//    mtFakturKopfCalcLeistVonDatum: TIntegerField;
+  mtFakturKopf['LeistBisDat'] := aLeistBisDat;
+//    mtFakturKopfCalcLeistBisDat: TIntegerField;
+  mtFakturKopf['UsdEurKurs'] := aUsdEurKurs;
+  mtFakturKopf['UsdEndbetrag'] := aUsdEndbetrag;
+//    mtFakturKopfCalcUsdEndbetrag: TIntegerField;
+  mtFakturKopf['SammelKz'] := aSammelKz;
+  mtFakturKopf['SammelRgNr'] := aSammelRgNr;
+  mtFakturKopf.Post;
 end;
 
 end.
+
 

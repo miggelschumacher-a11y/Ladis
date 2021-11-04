@@ -20,10 +20,6 @@ type
     fWherePosSql: TStringList;
     procedure AuftragKopfBeforePost(aDataset: TDataSet);
     procedure AuftragPosBeforePost(aDataset: TDataSet);
-    function SaveAuftragKopf(aFakturBelegKopf: IFakturBelegKopf; aID: Integer = 0): Integer;
-    function SaveAuftragKopfPrim(aNummer: Integer; aRechGut: AnsiChar; const aKuerzel: string; aAenderungsdat: TDatetime; aKuNummer: integer; const aKuName1, aKuName2, aKuStrasse, aKuOrt, aKuTelefon: string; aLiNummer: integer; const aLiName1, aLiName2, aLiStrasse, aLiOrt, aLiBemerk, aKuLand: string; aPreisTabelle: integer; aBestellDat: Tdatetime; const aBestellName, aBestellZeichen, aUnserZeichen, aTermin, aFusstext: string; aRechnungFlag: integer; aRechDat: TDateTime; const aRechnungNummer:
-        string; aRechnungNetto0, aRechnungNetto1, aRechnungNetto2, aRechnungNetto3, aRechnungMwst1, aRechnungMwst2, aRechnungMwst3, aRechnungBrutto1, aRechnungBrutto2, aRechnungBrutto3: int64; aRechnungMwstSatz1, aRechnungMwstSatz2, aRechnungMwstSatz3, aEndbetrag: extended; aSkontoTage: integer; aSkontoProzent: extended; aNettoTage: integer; aSkontoZiel: TDateTime; aSkontoAbzug: int64; aNettoZiel: TDateTime; aErledigt, aFibuFertig: integer; const aKuName3: string; aSprache, aMwstKz, aPaList01,
-        aPaList02, aPaList03, aPaList04, aPaList05, aPaList06, aPaList07, aPaList08, aPaList09, aPaList10, aPaList11, aPaList12, aPaList13, aPaList14, aPaList15, aPaList16, aPaList17, aPaList18, aPaList19, aPaList20: integer; const aUmstId: string; aAltRgKopf: integer; aLeistVonDat, aLeistBisDat: TDatetime; aUsdEurKurs: extended; aUsdEndbetrag: int64; aSammelKz, aSammelRgNr: integer; aID: integer = 0): Integer;
     function SaveAuftragPos(aAuftragKopfNummer: Integer; aAuftragPos: TAuftragPos; aBelegArt: Char; aID: Integer = 0): Integer;
     function SaveAuftragPosPrim(aAuftragKopfNummer, aBelegNr, aPos: Integer; aBelegArt: char; aLaNummer: integer; const aBezeichnung: string; aMenge, aEinzelpreis, aRabattPreis, aGesamtNetto: extended; aMwstKz: integer; aGesamtBrutto: extended; const aEinheit: string; aBemerkungKennz: integer; aRabattProzent: extended; aBiodataArbeit_, aPaketFlag: integer; const aStrukturKey: string; aEinzelUsd, aGesamtUsd: extended; aStatus: TLafaktuStatus; aUlfd: integer; aID: integer = 0): Integer;
     procedure PrepNummerKopfWhere;
@@ -35,10 +31,11 @@ type
   public
     constructor Create(const aConnectionString: string);
     destructor Destroy; override;
+    function SaveAuftragKopf(aNummer: Integer; aRechGut: AnsiChar; const aKuerzel: string; aAenderungsdat: TDatetime; aKuNummer: integer; const aKuName1, aKuName2, aKuStrasse, aKuOrt, aKuTelefon: string; aLiNummer: integer; const aLiName1, aLiName2, aLiStrasse, aLiOrt, aLiBemerk, aKuLand: string; aPreisTabelle: integer; aBestellDat: Tdatetime; const aBestellName, aBestellZeichen, aUnserZeichen, aTermin, aFusstext: string; aRechnungFlag: integer; aRechDat: TDateTime; const aRechnungNummer:
+        string; aRechnungNetto0, aRechnungNetto1, aRechnungNetto2, aRechnungNetto3, aRechnungMwst1, aRechnungMwst2, aRechnungMwst3, aRechnungBrutto1, aRechnungBrutto2, aRechnungBrutto3: int64; aRechnungMwstSatz1, aRechnungMwstSatz2, aRechnungMwstSatz3, aEndbetrag: extended; aSkontoTage: integer; aSkontoProzent: extended; aNettoTage: integer; aSkontoZiel: TDateTime; aSkontoAbzug: int64; aNettoZiel: TDateTime; aErledigt, aFibuFertig: integer; const aKuName3: string; aSprache, aMwstKz, aPaList01,
+        aPaList02, aPaList03, aPaList04, aPaList05, aPaList06, aPaList07, aPaList08, aPaList09, aPaList10, aPaList11, aPaList12, aPaList13, aPaList14, aPaList15, aPaList16, aPaList17, aPaList18, aPaList19, aPaList20: integer; const aUmstId: string; aAltRgKopf: integer; aLeistVonDat, aLeistBisDat: TDatetime; aUsdEurKurs: extended; aUsdEndbetrag: int64; aSammelKz, aSammelRgNr: integer; aID: integer = 0): Integer;
     function SaveGutPos(aAuftragKopfNummer: Integer; aAuftragPos: TAuftragPos; aID: Integer = 0): Integer;
     function SaveRgPos(aAuftragKopfNummer: Integer; aAuftragPos: TAuftragPos; aID: Integer = 0): Integer;
-    function SaveGutKopf(aGutschriftKopf: TGutschriftKopf): Integer;
-    function SaveRgKopf(aRechnungKopf: TRechnungKopf): Integer;
     function LadeKopf(aNummer: Integer): Integer;
     //1 Laedt alle Positionen eines Beleg-Kopfes
     function LadePos(aNummer, aUlfd: Integer): Boolean;
@@ -355,106 +352,8 @@ begin
   fWherePosSql.Add('and Ulfd = :Ulfd');
 end;
 
-function TLafaktuDB.SaveAuftragKopf(aFakturBelegKopf: IFakturBelegKopf; aID: Integer = 0): Integer;
-var
-  mBestellDatum : TDateTime;
-  mBelegDatum : TDateTime;
-  mSkontoZiel : TDateTime;
-  mNettoZiel : TDateTime;
-  mLeistVonDat : TDateTime;
-  mLeistBisDat: TDateTime;
-begin
-  TryStrToDate(DatumStri(aFakturBelegKopf.LadisAuftrag.BestellDat),mBestellDatum);
-  TryStrToDate(DatumStri(aFakturBelegKopf.LadisAuftrag.RechDat),mBelegDatum);
-  TryStrToDate(DatumStri(aFakturBelegKopf.LadisAuftrag.SkontoZiel),mSkontoZiel);
-  TryStrToDate(DatumStri(aFakturBelegKopf.LadisAuftrag.NettoZiel),mNettoZiel);
-  TryStrToDate(DatumStri(aFakturBelegKopf.LadisAuftrag.LeistVonDat),mLeistVonDat);
-  TryStrToDate(DatumStri(aFakturBelegKopf.LadisAuftrag.LeistBisDat),mLeistBisDat);
 
-  SaveAuftragKopfPrim(aFakturBelegKopf.LadisAuftrag.Nummer,
-                      aFakturBelegKopf.BelegTyp,
-                      Strip(aFakturBelegKopf.LadisAuftrag.Kuerzel),
-                      aFakturBelegKopf.LadisAuftrag.Aenderungsdat,
-                      aFakturBelegKopf.LadisAuftrag.KuNummer,
-                      Strip(aFakturBelegKopf.LadisAuftrag.KuName1),
-                      Strip(aFakturBelegKopf.LadisAuftrag.KuName2),
-                      Strip(aFakturBelegKopf.LadisAuftrag.KuStrasse),
-                      Strip(aFakturBelegKopf.LadisAuftrag.KuOrt),
-                      Strip(aFakturBelegKopf.LadisAuftrag.KuTelefon),
-                      aFakturBelegKopf.LadisAuftrag.LiNummer,
-                      Strip(aFakturBelegKopf.LadisAuftrag.LiName1),
-                      Strip(aFakturBelegKopf.LadisAuftrag.LiName2),
-                      Strip(aFakturBelegKopf.LadisAuftrag.LiStrasse),
-                      Strip(aFakturBelegKopf.LadisAuftrag.LiOrt),
-                      Strip(aFakturBelegKopf.LadisAuftrag.LiBemerk),
-                      Strip(aFakturBelegKopf.LadisAuftrag.KuLand),
-                      aFakturBelegKopf.LadisAuftrag.PreisTabelle,
-                      mBestellDatum,
-                      Strip(aFakturBelegKopf.LadisAuftrag.BestellName),
-                      Strip(aFakturBelegKopf.LadisAuftrag.BestellZeichen),
-                      Strip(aFakturBelegKopf.LadisAuftrag.UnserZeichen),
-                      Strip(aFakturBelegKopf.LadisAuftrag.Termin),
-                      Strip(aFakturBelegKopf.LadisAuftrag.FussText),
-                      aFakturBelegKopf.LadisAuftrag.RechnungFlag,
-                      mBelegDatum,
-                      Strip(aFakturBelegKopf.LadisAuftrag.RechnungNummer),
-                      aFakturBelegKopf.LadisAuftrag.RechnungNetto[0],
-                      aFakturBelegKopf.LadisAuftrag.RechnungNetto[1],
-                      aFakturBelegKopf.LadisAuftrag.RechnungNetto[2],
-                      aFakturBelegKopf.LadisAuftrag.RechnungNetto[3],
-                      aFakturBelegKopf.LadisAuftrag.RechnungMwst[1],
-                      aFakturBelegKopf.LadisAuftrag.RechnungMwst[2],
-                      aFakturBelegKopf.LadisAuftrag.RechnungMwst[3],
-                      aFakturBelegKopf.LadisAuftrag.RechnungBrutto[1],
-                      aFakturBelegKopf.LadisAuftrag.RechnungBrutto[2],
-                      aFakturBelegKopf.LadisAuftrag.RechnungBrutto[3],
-                      aFakturBelegKopf.LadisAuftrag.RechnungMwstSatz[1],
-                      aFakturBelegKopf.LadisAuftrag.RechnungMwstSatz[2],
-                      aFakturBelegKopf.LadisAuftrag.RechnungMwstSatz[3],
-                      aFakturBelegKopf.LadisAuftrag.Endbetrag,
-                      aFakturBelegKopf.LadisAuftrag.SkontoTage,
-                      aFakturBelegKopf.LadisAuftrag.SkontoProzent,
-                      aFakturBelegKopf.LadisAuftrag.NettoTage,
-                      mSkontoZiel,
-                      aFakturBelegKopf.LadisAuftrag.SkontoAbzug,
-                      mNettoZiel,
-                      aFakturBelegKopf.LadisAuftrag.Erledigt,
-                      aFakturBelegKopf.LadisAuftrag.FibuFertig,
-                      Strip(aFakturBelegKopf.LadisAuftrag.KuName3),
-                      aFakturBelegKopf.LadisAuftrag.Sprache,
-                      aFakturBelegKopf.LadisAuftrag.MwstKz,
-                      aFakturBelegKopf.LadisAuftrag.PaList[1],
-                      aFakturBelegKopf.LadisAuftrag.PaList[2],
-                      aFakturBelegKopf.LadisAuftrag.PaList[3],
-                      aFakturBelegKopf.LadisAuftrag.PaList[4],
-                      aFakturBelegKopf.LadisAuftrag.PaList[5],
-                      aFakturBelegKopf.LadisAuftrag.PaList[6],
-                      aFakturBelegKopf.LadisAuftrag.PaList[7],
-                      aFakturBelegKopf.LadisAuftrag.PaList[8],
-                      aFakturBelegKopf.LadisAuftrag.PaList[9],
-                      aFakturBelegKopf.LadisAuftrag.PaList[10],
-                      aFakturBelegKopf.LadisAuftrag.PaList[11],
-                      aFakturBelegKopf.LadisAuftrag.PaList[12],
-                      aFakturBelegKopf.LadisAuftrag.PaList[13],
-                      aFakturBelegKopf.LadisAuftrag.PaList[14],
-                      aFakturBelegKopf.LadisAuftrag.PaList[15],
-                      aFakturBelegKopf.LadisAuftrag.PaList[16],
-                      aFakturBelegKopf.LadisAuftrag.PaList[17],
-                      aFakturBelegKopf.LadisAuftrag.PaList[18],
-                      aFakturBelegKopf.LadisAuftrag.PaList[19],
-                      aFakturBelegKopf.LadisAuftrag.PaList[20],
-                      Strip(aFakturBelegKopf.LadisAuftrag.UmstId),
-                      aFakturBelegKopf.LadisAuftrag.AltRgKopf,
-                      mLeistVonDat,
-                      mLeistBisDat,
-                      aFakturBelegKopf.LadisAuftrag.UsdEurKurs,
-                      aFakturBelegKopf.LadisAuftrag.UsdEndbetrag,
-                      aFakturBelegKopf.LadisAuftrag.SammelKz,
-                      aFakturBelegKopf.LadisAuftrag.SammelRgNr,
-                      aID);
-end;
-
-function TLafaktuDB.SaveAuftragKopfPrim(aNummer: Integer; aRechGut: AnsiChar; const aKuerzel: string; aAenderungsdat: TDatetime; aKuNummer: integer; const aKuName1, aKuName2, aKuStrasse, aKuOrt, aKuTelefon: string; aLiNummer: integer; const aLiName1, aLiName2, aLiStrasse, aLiOrt, aLiBemerk, aKuLand: string; aPreisTabelle: integer; aBestellDat: Tdatetime; const aBestellName, aBestellZeichen, aUnserZeichen, aTermin, aFusstext: string; aRechnungFlag: integer; aRechDat: TDateTime; const
+function TLafaktuDB.SaveAuftragKopf(aNummer: Integer; aRechGut: AnsiChar; const aKuerzel: string; aAenderungsdat: TDatetime; aKuNummer: integer; const aKuName1, aKuName2, aKuStrasse, aKuOrt, aKuTelefon: string; aLiNummer: integer; const aLiName1, aLiName2, aLiStrasse, aLiOrt, aLiBemerk, aKuLand: string; aPreisTabelle: integer; aBestellDat: Tdatetime; const aBestellName, aBestellZeichen, aUnserZeichen, aTermin, aFusstext: string; aRechnungFlag: integer; aRechDat: TDateTime; const
     aRechnungNummer: string; aRechnungNetto0, aRechnungNetto1, aRechnungNetto2, aRechnungNetto3, aRechnungMwst1, aRechnungMwst2, aRechnungMwst3, aRechnungBrutto1, aRechnungBrutto2, aRechnungBrutto3: int64; aRechnungMwstSatz1, aRechnungMwstSatz2, aRechnungMwstSatz3, aEndbetrag: extended; aSkontoTage: integer; aSkontoProzent: extended; aNettoTage: integer; aSkontoZiel: TDateTime; aSkontoAbzug: int64; aNettoZiel: TDateTime; aErledigt, aFibuFertig: integer; const aKuName3: string; aSprache, aMwstKz,
     aPaList01, aPaList02, aPaList03, aPaList04, aPaList05, aPaList06, aPaList07, aPaList08, aPaList09, aPaList10, aPaList11, aPaList12, aPaList13, aPaList14, aPaList15, aPaList16, aPaList17, aPaList18, aPaList19, aPaList20: integer; const aUmstId: string; aAltRgKopf: integer; aLeistVonDat, aLeistBisDat: TDatetime; aUsdEurKurs: extended; aUsdEndbetrag: int64; aSammelKz, aSammelRgNr: integer; aID: integer = 0): Integer;
 begin
@@ -625,19 +524,10 @@ begin
   result := fUI_AuftragPos.Parameters.ParamByName('@ReturnID').Value;
 end;
 
-function TLafaktuDB.SaveGutKopf(aGutschriftKopf: TGutschriftKopf): Integer;
-begin
-  result := SaveAuftragKopf(aGutschriftKopf, aGutschriftKopf.DbID);
-end;
 
 function TLafaktuDB.SaveGutPos(aAuftragKopfNummer: Integer; aAuftragPos: TAuftragPos; aID: Integer = 0): Integer;
 begin
   result := SaveAuftragPos(aAuftragKopfNummer, aAuftragPos, TLafaktu.cGutschrift, aID);
-end;
-
-function TLafaktuDB.SaveRgKopf(aRechnungKopf: TRechnungKopf): Integer;
-begin
-  result := SaveAuftragKopf(aRechnungKopf, aRechnungKopf.DbID)
 end;
 
 function TLafaktuDB.SaveRgPos(aAuftragKopfNummer: Integer; aAuftragPos: TAuftragPos; aID: Integer = 0): Integer;

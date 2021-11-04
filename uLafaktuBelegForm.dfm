@@ -15,6 +15,7 @@ object LafaktuBelegForm: TLafaktuBelegForm
   OnClose = FormClose
   OnCreate = FormCreate
   OnDestroy = FormDestroy
+  OnShow = FormShow
   PixelsPerInch = 96
   TextHeight = 13
   object JvPanel1: TJvPanel
@@ -30,10 +31,6 @@ object LafaktuBelegForm: TLafaktuBelegForm
     Align = alClient
     BevelOuter = bvNone
     TabOrder = 0
-    ExplicitLeft = 304
-    ExplicitTop = 192
-    ExplicitWidth = 185
-    ExplicitHeight = 41
     object JvPanel2: TJvPanel
       Left = 0
       Top = 0
@@ -42,7 +39,6 @@ object LafaktuBelegForm: TLafaktuBelegForm
       Align = alTop
       BevelOuter = bvNone
       TabOrder = 0
-      ExplicitTop = -6
     end
     object JvPanel4: TJvPanel
       Left = 0
@@ -52,10 +48,6 @@ object LafaktuBelegForm: TLafaktuBelegForm
       Align = alClient
       BevelOuter = bvNone
       TabOrder = 1
-      ExplicitLeft = 344
-      ExplicitTop = 120
-      ExplicitWidth = 185
-      ExplicitHeight = 41
       object JvTabControl1: TJvTabControl
         Left = 0
         Top = 0
@@ -67,10 +59,6 @@ object LafaktuBelegForm: TLafaktuBelegForm
           'Rechnungen'
           'Gutschriften')
         TabIndex = 0
-        ExplicitLeft = 272
-        ExplicitTop = 224
-        ExplicitWidth = 289
-        ExplicitHeight = 193
         object grdKopf: TJvDBUltimGrid
           AlignWithMargins = True
           Left = 7
@@ -94,6 +82,7 @@ object LafaktuBelegForm: TLafaktuBelegForm
           EditControls = <>
           RowsHeight = 17
           TitleRowHeight = 17
+          SortWith = swFields
           Columns = <
             item
               Expanded = False
@@ -126,7 +115,7 @@ object LafaktuBelegForm: TLafaktuBelegForm
     end
   end
   object srcKopf: TJvDataSource
-    DataSet = LafaktuMemData.memFaktuKopf
+    DataSet = LafaktuMemData.mtFakturKopf
     Left = 80
     Top = 120
   end
