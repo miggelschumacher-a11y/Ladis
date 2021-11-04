@@ -412,7 +412,8 @@ uses LZExpand, dPerformanceInfo,
   ExtCtrls, Menus, Buttons, Mask, FileCtrl,uStapelVerarbeitung, StrUtils,
   Funktion, MVz, Film, InfoText, Combo, LegFrage, SelEin, System.IOUtils,
   uDocuware, uDocuwarePruefauftrag, uDocuwarePara, uDocuwareTyp, uPrognose,
-  ActiveX, ShlObj, uReorgLog, Winsock, uProbeDruckPBG, uAnalyseDB, uDatei;
+  ActiveX, ShlObj, uReorgLog, Winsock, uProbeDruckPBG, uAnalyseDB, uDatei,
+  uErgebnisEx;
 
 Procedure ReadFileMibiTxt; //KAF 11.06.2015 Read data from FIXPRM_MIBI.TXT and save them to array.
 var
@@ -12707,8 +12708,9 @@ end;
 
 procedure LoescheUngueltigeErgebnisDaten();
 var
-  mErgebnis : ErgebnisType;
-  mErgebnisListe : array of ErgebnisType;
+  mLadisErgebnis : ErgebnisType;
+  mErgebnis : TErgebnisEx;
+  mErgebnisListe : TErgebnisListe;
   mFound : Boolean;
   sn,mx, i : Integer;
   Info : TInfoTextanzeige;
@@ -12716,8 +12718,6 @@ var
   nr, mFileSize: Integer;
   mDataBackup: string;
 begin
-  SetLength(mErgebnisListe,0);
-
   mParaFound := false;
   for I := 1 to ParamCount do
   begin
@@ -12731,6 +12731,10 @@ begin
   if not mParaFound
   then exit;
 
+  TFile.Copy(NormDirVz + 'ERGEBNIS.DES',
+             TDatei.StaticUniqueFileName(NormDirVz, 'ERGEBNIS', 'DES', TUniqueFileTyp.uqfDateTime));
+
+  mErgebnisListe := TErgebnisListe.Create;
   Info := TInfoTextanzeige.Create(nil);
   try
     mFileSize := fFilesize(fErgebnis);
@@ -12738,35 +12742,38 @@ begin
 
     for nr:=1 to mFileSize-1
     do begin
-      fSeek(fErgebnis,nr);
-      fRead(fErgebnis,mErgebnis);
+      LoadErgebnis(nr,mLadisErgebnis);
       Info.Up;
-      if (mErgebnis.Nummer > 0)
+      if (mLadisErgebnis.Nummer > 0)
       then begin
-        i := Length(mErgebnisListe)+1;
-        SetLength(mErgebnisListe,i);
-        mErgebnisListe[i-1] := mErgebnis;
+        mErgebnis := TErgebnisEx.Create;
+        mErgebnis.SatzNr := nr;
+        mErgebnis.LadisErgebnis := mLadisErgebnis;
+        mErgebnisListe.Add(mErgebnis);
       end; //if
     end;//for
 
     fClose(fErgebnis);
-    mDataBackup := TDatei.StaticUniqueFileName(NormDirVz, 'ERGEBNIS', 'DES', TUniqueFileTyp.uqfDateTime);
-    RenameFile(NormDirVz + 'ERGEBNIS.DES', mDataBackup);
-    DeleteFile(NormDirVz + 'ERGEBNIS.VES');
+    DeleteFile(NormDirVz + 'ERGEBNIS.DES');
 
-    fAssign(fErgebnis,NormDirVz+'ERGEBNIS.DES',SizeOf(mErgebnis));
+    fAssign(fErgebnis,NormDirVz+'ERGEBNIS.DES',SizeOf(mLadisErgebnis));
     if fFileSize(fErgebnis)=0
     then begin
-      Clear(mErgebnis,SizeOf(mErgebnis));
+      Clear(mLadisErgebnis,SizeOf(mLadisErgebnis));
       fSeek(fErgebnis,0);
-      fWrite(fErgebnis,mErgebnis);
+      fWrite(fErgebnis,mLadisErgebnis);
     end;
 
-    for I := 0 to Length(mErgebnisListe)-1
-    do SaveErgebnis(i+1,mErgebnisListe[i]);
+    for I := 0 to mErgebnisListe.Count-1
+    do begin
+      mLadisErgebnis := mErgebnisListe[i].LadisErgebnis;
+      mLadisErgebnis.Nummer := i+1;
+      SaveErgebnis(mLadisErgebnis.Nummer, mLadisErgebnis);
+    end;
 
     fClose(fErgebnis);
   finally
+    mErgebnisListe.Free;
     Info.Close;
   end;
 end;
