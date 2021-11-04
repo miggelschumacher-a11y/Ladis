@@ -9,7 +9,7 @@ uses
 type
   TAuftragKopf = class abstract(TInterfacedObject, IFakturBelegKopf)
   private
-    fLadisFakturAuftragKopf: AuftragType;
+//    fLadisFakturAuftragKopf: AuftragType;
     fAuftragPosList: TAuftragPosList;
     fFileStream: TFileStream;
     fDbID: Integer;
@@ -32,7 +32,7 @@ type
     function GetBelegTyp: AnsiChar; virtual; stdcall; abstract;
     function GetDbID: Integer; stdcall;
     procedure SetDbID(Value: Integer); stdcall;
-    property LadisFakturAuftragKopf: AuftragType read fLadisFakturAuftragKopf write fLadisFakturAuftragKopf;
+//    property LadisFakturAuftragKopf: AuftragType read fLadisFakturAuftragKopf write fLadisFakturAuftragKopf;
     property AuftragPosList: TAuftragPosList read fAuftragPosList write fAuftragPosList;
     property LadisAuftrag: AuftragType read GetLadisAuftrag write SetLadisAuftrag;
     property BelegTyp: AnsiChar read GetBelegTyp;
