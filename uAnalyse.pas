@@ -4,7 +4,7 @@ interface
 
 uses
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs, Typen,
-  System.Generics.Collections, System.Generics.Defaults,uPreis;
+  System.Generics.Collections, System.Generics.Defaults,uPreis, uBasisList;
 
 type
   TAnalyse = class(TInterfacedObject)
@@ -27,7 +27,7 @@ type
     property SatzNr: Integer read fSatzNr;
   end;
 
-  TAnalysenListe = class(TObjectList<TAnalyse>)
+  TAnalysenListe = class(TBasisList<TAnalyse>)
   public
     type
       TSortAnalyseNr = class(TComparer<TAnalyse>)
@@ -35,7 +35,15 @@ type
         function Compare(const aAnalyse1, aAnalyse2: TAnalyse): Integer; override;
       end;
 
+      TSortErgebnisDarstellung = class(TComparer<TAnalyse>)
+      public
+        function Compare(const aAnalyse1, aAnalyse2: TAnalyse): Integer; override;
+      end;
+
     function FindByAnalyseNr(aAnalyseNr: Integer; aIsSorted: Boolean = false): TAnalyse;
+    function FindErgebnisDarstellung(aErgebnisDarstellung: Integer; aFindList: TAnalysenListe; aIsSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
+    class function StaticFindErgebnisDarstellung(aErgebnisDarstellung: Integer; aFindList: TAnalysenListe; aIsSorted: Boolean = false; aStartIndex: Integer = 0): Boolean; static;
+    procedure SortErgebnisDarstellung;
   end;
 
 implementation
@@ -180,12 +188,46 @@ begin
   end;
 end;
 
+function TAnalysenListe.FindErgebnisDarstellung(aErgebnisDarstellung: Integer; aFindList: TAnalysenListe; aIsSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
+var
+  mLadisAnalyse : AnalyseType;
+begin
+  FillChar(mLadisAnalyse, SizeOf(mLadisAnalyse), 0);
+  mLadisAnalyse.ErgebnisDarstellung := aErgebnisDarstellung;
+  result := Find(TAnalyse.Create(mLadisAnalyse), aFindList, TComparer<TAnalyse>(TSortErgebnisDarstellung.Create), false, aStartIndex);
+end;
+
+procedure TAnalysenListe.SortErgebnisDarstellung;
+begin
+  Sort(TSortErgebnisDarstellung.Create);
+end;
+
+class function TAnalysenListe.StaticFindErgebnisDarstellung(aErgebnisDarstellung: Integer; aFindList: TAnalysenListe; aIsSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
+var
+  mAnalysenListe: TAnalysenListe;
+begin
+  mAnalysenListe := TAnalysenListe.Create();
+  try
+     result := mAnalysenListe.FindErgebnisDarstellung(aErgebnisDarstellung,aFindList,aIsSorted,aStartIndex);
+  finally
+    mAnalysenListe.Free;
+  end;
+end;
+
 {
 ****************************************************************************************************************************************************************************************************************************************** TAnalysenListe.TSortAnalyseNr *******************************************************************************************************************************************************************************************************************************************
 }
 function TAnalysenListe.TSortAnalyseNr.Compare(const aAnalyse1, aAnalyse2: TAnalyse): Integer;
 begin
   result := aAnalyse1.LadisAnalyse.Nummer - aAnalyse2.LadisAnalyse.Nummer;
+end;
+
+{
+************************************************************************************************************************************************************************************************************************************* TAnalysenListe.TSortErgebnisDarstellung **************************************************************************************************************************************************************************************************************************************
+}
+function TAnalysenListe.TSortErgebnisDarstellung.Compare(const aAnalyse1, aAnalyse2: TAnalyse): Integer;
+begin
+  result := aAnalyse1.LadisAnalyse.ErgebnisDarstellung - aAnalyse2.LadisAnalyse.ErgebnisDarstellung;
 end;
 
 
