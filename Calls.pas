@@ -413,7 +413,7 @@ uses LZExpand, dPerformanceInfo,
   Funktion, MVz, Film, InfoText, Combo, LegFrage, SelEin, System.IOUtils,
   uDocuware, uDocuwarePruefauftrag, uDocuwarePara, uDocuwareTyp, uPrognose,
   ActiveX, ShlObj, uReorgLog, Winsock, uProbeDruckPBG, uAnalyseDB, uDatei,
-  uErgebnisEx;
+  uErgebnisEx, uAnalyse, uAnalysenManager;
 
 Procedure ReadFileMibiTxt; //KAF 11.06.2015 Read data from FIXPRM_MIBI.TXT and save them to array.
 var
@@ -12716,11 +12716,17 @@ var
   Info : TInfoTextanzeige;
   mParaFound : Boolean;
   nr, mFileSize: Integer;
-  mDataBackup: string;
+  mAnalysenSuchListe : TAnalysenListe;
+  mAnalysenManager: TAnalysenManager;
+  mAnalyse : TAnalyse;
+  mLadisAnalyse : AnalyseType;
+  j: Integer;
+  mProtokoll : TStringlist;
+  s : string;
 begin
   mParaFound := false;
-  for I := 1 to ParamCount do
-  begin
+  for I := 1 to ParamCount
+  do begin
     if Paramstr(i) = '/CLEAN_RESULTS' then
     begin
       mParaFound := true;
@@ -12731,12 +12737,23 @@ begin
   if not mParaFound
   then exit;
 
-  TFile.Copy(NormDirVz + 'ERGEBNIS.DES',
-             TDatei.StaticUniqueFileName(NormDirVz, 'ERGEBNIS', 'DES', TUniqueFileTyp.uqfDateTime));
-
+  mProtokoll := TStringlist.Create;
+  mAnalysenManager := TAnalysenManager.Create;
+  mAnalysenSuchListe := TAnalysenListe.Create;
   mErgebnisListe := TErgebnisListe.Create;
   Info := TInfoTextanzeige.Create(nil);
   try
+    // Backups erstellen
+    s := TDatei.StaticUniqueFileName(NormDirVz, 'ERGEBNIS', 'DES', TUniqueFileTyp.uqfDateTime);
+    TFile.Copy(NormDirVz + 'ERGEBNIS.DES',s);
+    mProtokoll.Add(Format('Kopie von ERGEBNIS.DES mit Namen %s erstellt',[s]));
+
+    s := TDatei.StaticUniqueFileName(NormDirVz, 'DEFANALY', 'DES', TUniqueFileTyp.uqfDateTime);
+    TFile.Copy(NormDirVz + 'DEFANALY.DES', s);
+    mProtokoll.Add(Format('Kopie von DEFANALY.DES mit Namen %s erstellt',[s]));
+    //Leerzeile
+    mProtokoll.Add('');
+
     mFileSize := fFilesize(fErgebnis);
     Info.SetMax(mFileSize-1,'Ergebnis prüfen');
 
@@ -12747,15 +12764,22 @@ begin
       if (mLadisErgebnis.Nummer > 0)
       then begin
         mErgebnis := TErgebnisEx.Create;
-        mErgebnis.SatzNr := nr;
+        //mLadisErgebnis.Nummer stellt die Satznummer dar.
+        //Diese wird als Referenz für die Darstellungsmethode in den Analysen verwendet.
+        //Normalerweise muss der Wert gleich „nr“ sein.
+        //mErgebnis.SatzNr auf mLadisErgebnis.Nummer, um später vergleichen zu können.
+        mErgebnis.SatzNr := mLadisErgebnis.Nummer;
         mErgebnis.LadisErgebnis := mLadisErgebnis;
         mErgebnisListe.Add(mErgebnis);
       end; //if
     end;//for
 
     fClose(fErgebnis);
+
+   // Ergebnis-Datei löschen
     DeleteFile(NormDirVz + 'ERGEBNIS.DES');
 
+    // Ergebnis-Datei neu erstellen.
     fAssign(fErgebnis,NormDirVz+'ERGEBNIS.DES',SizeOf(mLadisErgebnis));
     if fFileSize(fErgebnis)=0
     then begin
@@ -12764,15 +12788,50 @@ begin
       fWrite(fErgebnis,mLadisErgebnis);
     end;
 
+    mAnalysenManager.FuelleAnalysenListeAusLadis(false); // false => Auch inaktive laden
+    mAnalysenManager.AnalysenListe.SortErgebnisDarstellung;
+
     for I := 0 to mErgebnisListe.Count-1
     do begin
-      mLadisErgebnis := mErgebnisListe[i].LadisErgebnis;
+      mErgebnis := mErgebnisListe[i];
+      mLadisErgebnis := mErgebnis.LadisErgebnis;
+      mAnalysenSuchListe.Clear;
+      // Liste der Analysen mit der ErgebnisDarstellungs-Nummer = mLadisErgebnis.SatzNr laden
+      mAnalysenManager.AnalysenListe.FindErgebnisDarstellung(mErgebnis.SatzNr, mAnalysenSuchListe);
+      // mLadisErgebnis.Nummer auf i + 1 setzen.
       mLadisErgebnis.Nummer := i+1;
+      // Jetzt die ErgebnisDarstellung-Nummer in den gefunden Analysen
+      // aus der mAnalysenSuchListe auf die mLadisErgebnis.Nummer setzen.
+      // Die ErgebnisDarstellung-Nummer kann, aber muss sich nicht geändert haben.
+      for j := 0 to mAnalysenSuchListe.Count-1
+      do begin
+        mAnalyse := mAnalysenSuchListe[j];
+        mLadisAnalyse := mAnalyse.LadisAnalyse;
+        mProtokoll.Add(Format('Analyse-Nr: %-8d Analyse-Name: %-30s --- Alte Ergebnis-Nr: %-8d Neue Ergebnis-Nr: %-8d',
+                       [mLadisAnalyse.Nummer,
+                        Strip(mLadisAnalyse.Oberbegriff),
+                        mLadisAnalyse.ErgebnisDarstellung,
+                        mLadisErgebnis.Nummer
+                        ]));
+        // Wenn die Nummern gleich sind, sofort zur nächsten Analyse gehen
+        if (mLadisAnalyse.ErgebnisDarstellung = mLadisErgebnis.Nummer)
+        then continue;
+
+        mLadisAnalyse.ErgebnisDarstellung := mLadisErgebnis.Nummer;
+        mAnalyse.LadisAnalyse := mLadisAnalyse;
+        mAnalyse.SaveAnalyseArt;
+      end; //for
+      // Jetzt das Ergebnis speichern.
       SaveErgebnis(mLadisErgebnis.Nummer, mLadisErgebnis);
     end;
 
+    // Protokoll speichern
+    mProtokoll.SaveToFile('Analysen-ErgebnisDarstellung.txt');
     fClose(fErgebnis);
   finally
+    mProtokoll.Free;
+    mAnalysenManager.Free;
+    mAnalysenSuchListe.Free;
     mErgebnisListe.Free;
     Info.Close;
   end;
