@@ -14854,7 +14854,8 @@ var fs1,fs2,fs3,fs4, fs5 : TFilestream;
       CL(true,'UpdatedOnDate',fs1);                                             //XF 11.08.2016
       CL(true,'FibuKundenNummer',fs1);                                          //XF 11.08.2016
       CL(true,'DruckPBNichtNotig',fs1);                                         //XF 27.01.2017
-      CL(false,'Rechnungszeit',fs1);                                            //XF 27.01.2017
+      CL(true,'Rechnungszeit',fs1);                                             //XF 27.01.2017
+      CL(false,'FixParaPreisNr',fs1);                                           //MS 08.11.2021
 
       fn:=NormDirVz+OutputFolder+'KUNDEN_ANSP.CSV';
       try
@@ -15032,14 +15033,18 @@ var fs1,fs2,fs3,fs4, fs5 : TFilestream;
                   if (RechZeit_u_koPBn > 4) then
                   begin
                     CL(true,'1',fs1);
-                    CL(false,Stri((RechZeit_u_koPBn-5)),fs1);
+                    CL(true,Stri((RechZeit_u_koPBn-5)),fs1);
                   end
                   else
                   begin
                     CL(true,'0',fs1);
-                    CL(false,Stri(RechZeit_u_koPBn),fs1);
+                    CL(true,Stri(RechZeit_u_koPBn),fs1);
                   end;
                   //XF 23.01.2016 Ende
+
+                  //MS 08.11.2021
+                  CL(false,Stri(FixParaPreisNr),fs1);
+
 
                   for I := 1 to 10 do
                     begin
@@ -15196,7 +15201,10 @@ var fs1,fs2,fs3,fs4, fs5 : TFilestream;
       CL(true,'FaktuNotizen2',fs1);
       CL(true,'PaNotizen    ',fs1);
       CL(true,'Partner    ',fs1);
-      CL(false,'ProbLagerZeit',fs1);
+      CL(true,'ProbLagerZeit',fs1);
+      //MS 08.11.2021
+      CL(false,'FixParaPreisNr',fs1);
+
 
       fn:=NormDirVz+OutputFolder+'LIEFERANTEN_ANSP.CSV';
       try
@@ -15339,7 +15347,10 @@ var fs1,fs2,fs3,fs4, fs5 : TFilestream;
                   GetStr(sh,PaNotizen,SizeOf(PaNotizen));
                   CL(true,sh,fs1);
                   CL(true,Stri(Partner),fs1);
-                  CL(false,Stri(ProbLagerZeit),fs1);
+                  CL(true,Stri(ProbLagerZeit),fs1);
+                  //MS 08.11.2021
+                  CL(false,Stri(FixParaPreisNr),fs1);
+
                   for I := 1 to 10 do
                     begin
                       if Length(Strip(Ansprechpartner[I].Name)) > 0
@@ -18085,6 +18096,9 @@ Begin
   //
   Trace('Beginn Export');
   //
+  ExportKunden(fs1, fs2, fs4);
+  ExportLieferanten(fs1, fs2);
+exit;
   ExportProben(fs1,fs2,fs3,fs4, fs5);
   Trace('Export Proben beendet ');
   ExportPruef(fs1,fs2);
