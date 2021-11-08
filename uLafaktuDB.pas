@@ -14,14 +14,13 @@ type
     fQR_AuftragPos: TADOQuery;
     fUI_AuftragPos: TADOStoredProc;
     fAdoConnection: TAdoConnection;
-    fSelectKopfSql: TStringList;
-    fSelectPosSql: TStringList;
-    fWhereKopfSql: TStringList;
-    fWherePosSql: TStringList;
+    fSelectKopfSql: TStringlist;
+    fSelectPosSql: TStringlist;
+    fWhereKopfSql: TStringlist;
+    fWherePosSql: TStringlist;
     procedure AuftragKopfBeforePost(aDataset: TDataSet);
     procedure AuftragPosBeforePost(aDataset: TDataSet);
-    function SaveAuftragPos(aAuftragKopfNummer: Integer; aAuftragPos: TAuftragPos; aBelegArt: Char; aID: Integer = 0): Integer;
-    function SaveAuftragPosPrim(aAuftragKopfNummer, aBelegNr, aPos: Integer; aBelegArt: char; aLaNummer: integer; const aBezeichnung: string; aMenge, aEinzelpreis, aRabattPreis, aGesamtNetto: extended; aMwstKz: integer; aGesamtBrutto: extended; const aEinheit: string; aBemerkungKennz: integer; aRabattProzent: extended; aBiodataArbeit_, aPaketFlag: integer; const aStrukturKey: string; aEinzelUsd, aGesamtUsd: extended; aStatus: TLafaktuStatus; aUlfd: integer; aID: integer = 0): Integer;
+    function SaveAuftragPos(aBelegKopf: IFakturBelegKopf; aAuftragPos: TAuftragPos; aBelegArt: Char; aID: Integer = 0): Integer;
     procedure PrepNummerKopfWhere;
     procedure PrepPosWhere;
     procedure PrepNummerPosWhere;
@@ -31,11 +30,12 @@ type
   public
     constructor Create(const aConnectionString: string);
     destructor Destroy; override;
+    function SaveAuftragPosPrim(aAuftragKopfNummer, aBelegNr, aPos: Integer; aBelegArt: char; aLaNummer: integer; const aBezeichnung: string; aMenge, aEinzelpreis, aRabattPreis, aGesamtNetto: extended; aMwstKz: integer; aGesamtBrutto: extended; const aEinheit: string; aBemerkungKennz: integer; aRabattProzent: extended; aBiodataArbeit_, aPaketFlag: integer; const aStrukturKey: string; aEinzelUsd, aGesamtUsd: extended; aStatus: TLafaktuStatus; aUlfd: integer; aID: integer = 0): Integer;
     function SaveAuftragKopf(aNummer: Integer; aRechGut: AnsiChar; const aKuerzel: string; aAenderungsdat: TDatetime; aKuNummer: integer; const aKuName1, aKuName2, aKuStrasse, aKuOrt, aKuTelefon: string; aLiNummer: integer; const aLiName1, aLiName2, aLiStrasse, aLiOrt, aLiBemerk, aKuLand: string; aPreisTabelle: integer; aBestellDat: Tdatetime; const aBestellName, aBestellZeichen, aUnserZeichen, aTermin, aFusstext: string; aRechnungFlag: integer; aRechDat: TDateTime; const aRechnungNummer:
         string; aRechnungNetto0, aRechnungNetto1, aRechnungNetto2, aRechnungNetto3, aRechnungMwst1, aRechnungMwst2, aRechnungMwst3, aRechnungBrutto1, aRechnungBrutto2, aRechnungBrutto3: int64; aRechnungMwstSatz1, aRechnungMwstSatz2, aRechnungMwstSatz3, aEndbetrag: extended; aSkontoTage: integer; aSkontoProzent: extended; aNettoTage: integer; aSkontoZiel: TDateTime; aSkontoAbzug: int64; aNettoZiel: TDateTime; aErledigt, aFibuFertig: integer; const aKuName3: string; aSprache, aMwstKz, aPaList01,
         aPaList02, aPaList03, aPaList04, aPaList05, aPaList06, aPaList07, aPaList08, aPaList09, aPaList10, aPaList11, aPaList12, aPaList13, aPaList14, aPaList15, aPaList16, aPaList17, aPaList18, aPaList19, aPaList20: integer; const aUmstId: string; aAltRgKopf: integer; aLeistVonDat, aLeistBisDat: TDatetime; aUsdEurKurs: extended; aUsdEndbetrag: int64; aSammelKz, aSammelRgNr: integer; aID: integer = 0): Integer;
-    function SaveGutPos(aAuftragKopfNummer: Integer; aAuftragPos: TAuftragPos; aID: Integer = 0): Integer;
-    function SaveRgPos(aAuftragKopfNummer: Integer; aAuftragPos: TAuftragPos; aID: Integer = 0): Integer;
+    function SaveGutPos(aBelegKopf: IFakturBelegKopf; aAuftragPos: TAuftragPos; aID: Integer = 0): Integer;
+    function SaveRgPos(aBelegKopf: IFakturBelegKopf; aAuftragPos: TAuftragPos; aID: Integer = 0): Integer;
     function LadeKopf(aNummer: Integer): Integer;
     //1 Laedt alle Positionen eines Beleg-Kopfes
     function LadePos(aNummer, aUlfd: Integer): Boolean;
@@ -352,7 +352,6 @@ begin
   fWherePosSql.Add('and Ulfd = :Ulfd');
 end;
 
-
 function TLafaktuDB.SaveAuftragKopf(aNummer: Integer; aRechGut: AnsiChar; const aKuerzel: string; aAenderungsdat: TDatetime; aKuNummer: integer; const aKuName1, aKuName2, aKuStrasse, aKuOrt, aKuTelefon: string; aLiNummer: integer; const aLiName1, aLiName2, aLiStrasse, aLiOrt, aLiBemerk, aKuLand: string; aPreisTabelle: integer; aBestellDat: Tdatetime; const aBestellName, aBestellZeichen, aUnserZeichen, aTermin, aFusstext: string; aRechnungFlag: integer; aRechDat: TDateTime; const
     aRechnungNummer: string; aRechnungNetto0, aRechnungNetto1, aRechnungNetto2, aRechnungNetto3, aRechnungMwst1, aRechnungMwst2, aRechnungMwst3, aRechnungBrutto1, aRechnungBrutto2, aRechnungBrutto3: int64; aRechnungMwstSatz1, aRechnungMwstSatz2, aRechnungMwstSatz3, aEndbetrag: extended; aSkontoTage: integer; aSkontoProzent: extended; aNettoTage: integer; aSkontoZiel: TDateTime; aSkontoAbzug: int64; aNettoZiel: TDateTime; aErledigt, aFibuFertig: integer; const aKuName3: string; aSprache, aMwstKz,
     aPaList01, aPaList02, aPaList03, aPaList04, aPaList05, aPaList06, aPaList07, aPaList08, aPaList09, aPaList10, aPaList11, aPaList12, aPaList13, aPaList14, aPaList15, aPaList16, aPaList17, aPaList18, aPaList19, aPaList20: integer; const aUmstId: string; aAltRgKopf: integer; aLeistVonDat, aLeistBisDat: TDatetime; aUsdEurKurs: extended; aUsdEndbetrag: int64; aSammelKz, aSammelRgNr: integer; aID: integer = 0): Integer;
@@ -447,10 +446,10 @@ begin
   result := fIU_AuftragKopf.Parameters.ParamByName('@ReturnID').Value;
 end;
 
-function TLafaktuDB.SaveAuftragPos(aAuftragKopfNummer: Integer; aAuftragPos: TAuftragPos; aBelegArt: Char; aID: Integer = 0): Integer;
+function TLafaktuDB.SaveAuftragPos(aBelegKopf: IFakturBelegKopf; aAuftragPos: TAuftragPos; aBelegArt: Char; aID: Integer = 0): Integer;
 begin
-  result := SaveAuftragPosPrim(aAuftragKopfNummer,
-                               aAuftragKopfNummer, //aBelegNr
+  result := SaveAuftragPosPrim(aBelegKopf.LadisAuftrag.Nummer,
+                               aBelegKopf.LadisAuftrag.Nummer, //aBelegNr
                                aAuftragPos.PosIndex,
                                aBelegArt,
                                aAuftragPos.LadisAuftragPos.LaNummer, // aLaNummer: integer;
@@ -524,15 +523,14 @@ begin
   result := fUI_AuftragPos.Parameters.ParamByName('@ReturnID').Value;
 end;
 
-
-function TLafaktuDB.SaveGutPos(aAuftragKopfNummer: Integer; aAuftragPos: TAuftragPos; aID: Integer = 0): Integer;
+function TLafaktuDB.SaveGutPos(aBelegKopf: IFakturBelegKopf; aAuftragPos: TAuftragPos; aID: Integer = 0): Integer;
 begin
-  result := SaveAuftragPos(aAuftragKopfNummer, aAuftragPos, TLafaktu.cGutschrift, aID);
+  result := SaveAuftragPos(aBelegKopf, aAuftragPos, TLafaktu.cGutschrift, aID);
 end;
 
-function TLafaktuDB.SaveRgPos(aAuftragKopfNummer: Integer; aAuftragPos: TAuftragPos; aID: Integer = 0): Integer;
+function TLafaktuDB.SaveRgPos(aBelegKopf: IFakturBelegKopf; aAuftragPos: TAuftragPos; aID: Integer = 0): Integer;
 begin
-  result := SaveAuftragPos(aAuftragKopfNummer, aAuftragPos, TLafaktu.cRechnung, aID);
+  result := SaveAuftragPos(aBelegKopf, aAuftragPos, TLafaktu.cRechnung, aID);
 end;
 
 class function TLafaktuDB.StaticLaden(const aConnectionString: string; aNummer: Integer): Int64;
@@ -546,6 +544,8 @@ begin
     mLafaktuDB.Free;
   end;
 end;
+
+
 
 
 
