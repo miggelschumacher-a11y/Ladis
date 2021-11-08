@@ -3695,7 +3695,6 @@ begin
   or (Zugriff.Nummer = 995)
   then
     TLafaktuExportManager.StaticShowBelege(CurrentConString);
-
 exit;
     TLafaktuExportManager.StaticDoExport(CurrentConString,
                                           //  2019,2019,

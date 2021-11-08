@@ -9,13 +9,13 @@ uses
 type
   TAuftragKopf = class abstract(TInterfacedObject, IFakturBelegKopf)
   private
-//    fLadisFakturAuftragKopf: AuftragType;
+    fLadisFakturAuftragKopf: AuftragType;
     fAuftragPosList: TAuftragPosList;
     fFileStream: TFileStream;
     fDbID: Integer;
   protected
     fAuftragKopfMvz: TMVerz;
-    fCommFileNr: integer;
+    fCommFileNr: Integer;
     function CreateFileStream(aJahr: Integer): TFileStream;
     procedure InitIndexDatei(aJahr: Integer; aBelegArt: Char);
   public
@@ -32,7 +32,7 @@ type
     function GetBelegTyp: AnsiChar; virtual; stdcall; abstract;
     function GetDbID: Integer; stdcall;
     procedure SetDbID(Value: Integer); stdcall;
-//    property LadisFakturAuftragKopf: AuftragType read fLadisFakturAuftragKopf write fLadisFakturAuftragKopf;
+    function LadisLoadBelegNr(aBelegNr, aJahr: Integer; aFileStream: TFileStream): Boolean; stdcall;
     property AuftragPosList: TAuftragPosList read fAuftragPosList write fAuftragPosList;
     property LadisAuftrag: AuftragType read GetLadisAuftrag write SetLadisAuftrag;
     property BelegTyp: AnsiChar read GetBelegTyp;
@@ -118,6 +118,20 @@ begin
   aFileStream.Read(fLadisFakturAuftragKopf,Sizeof(fLadisFakturAuftragKopf));
   EntschluesselnBuf(fLadisFakturAuftragKopf,sizeOf(fLadisFakturAuftragKopf));
   result := (fLadisFakturAuftragKopf.Nummer > 0);
+end;
+
+function TAuftragKopf.LadisLoadBelegNr(aBelegNr, aJahr: Integer; aFileStream: TFileStream): Boolean;
+var
+  mMVerz : TMVerz;
+  mSatzNr : integer;
+begin
+  mMVerz := TLafaktu.StaticGetAuftragsKopfIndexDatei(aJahr);
+  try
+    mSatzNr := mMVerz.ReadInt(aBelegNr);
+    result := LadisLoad(mSatzNr,aFileStream);
+  finally
+    mMVerz.Free;
+  end;
 end;
 
 procedure TAuftragKopf.LadisSave(aSatzNr: Integer; aFileStream: TFileStream = nil);

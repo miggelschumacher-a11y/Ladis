@@ -14,8 +14,12 @@ type
   end;
 
   TLafaktuStatus = (lafOk, lafUngleich, lafNichtvorhanden);
+  TLafakturBelegTyp = ( laRechnung, laGutschrift);
 
+const
+  cLafakturBelegTyp : array[TLafakturBelegTyp] of String[1] = ('R', 'G');
 
+type
   IFakturBeleg = interface(IInterface)
     function LadisLoad(aSatzNr: Integer; aFileStream: TFileStream = nil): Boolean;
     function GetAnzRecords(aFileStream: TFileStream = nil): Integer;
@@ -29,6 +33,7 @@ type
     function GetBelegTyp: AnsiChar; stdcall;
     function GetLadisAuftrag: AuftragType; stdcall;
     procedure SetLadisAuftrag(Value: AuftragType); stdcall;
+    function LadisLoadBelegNr(aBelegNr, aJahr: Integer; aFileStream: TFileStream): Boolean; stdcall;
     property BelegTyp: AnsiChar read GetBelegTyp;
     property LadisAuftrag: AuftragType read GetLadisAuftrag write SetLadisAuftrag;
   end;
@@ -86,6 +91,7 @@ function TLafaktu.GetAuftragsKopfDatei(aJahr: Integer): TFileStream;
 var
   mFilename : string;
 begin
+  // Auch die Gutschriften sind (trotz des irreführenden '\R') in der Datei.
   mFilename := NormDirVz+'LAFAKTU\R'+ Noblank(Stri(aJahr))+ '\AUFTRAG'+'.DES';
   if FileExists(mFilename)
   then result := TFileStream.Create(mFilename,fmOpenReadWrite or fmShareDenyNone)
@@ -108,6 +114,7 @@ class function TLafaktu.StaticGetAuftragsKopfIndexDatei(aJahr: Integer): TMVerz;
 var
   mFilename : string;
 begin
+  // Auch die Gutschriften sind (trotz des irreführenden '\R') in der Datei.
   mFilename := NormDirVz+'LAFAKTU\R'+ Noblank(Stri(aJahr))+ '\AUFTRNR.VES';
   if not FileExists(mFilename)
   then begin

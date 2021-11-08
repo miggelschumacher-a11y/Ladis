@@ -66,6 +66,7 @@ type
     procedure DoExport;
     procedure DoMemData(aClearBrowData: Boolean);
     procedure ClearBrowData;
+    function LadeEinenBeleg(aBelegNr, aJahr: Integer; aLafakturBelegTyp: TLafakturBelegTyp): Boolean;
     property GutschriftList: TGutschriftList read fGutschriftList write fGutschriftList;
     property RechnungList: TRechnungList read fRechnungList write fRechnungList;
     property LafaktuMemData: TLafaktuMemData read fLafaktuMemData write fLafaktuMemData;
@@ -510,13 +511,13 @@ begin
   while (mKopfSatzNr < mAnzRecords)
   and not fAbbruch
   do begin
+    // Kopf-Daten aus Ladis laden.
     aFakturBelegKopf.LadisLoad(mKopfSatzNr,aFileStream);
+
     if((aFakturBelegKopf.GetNummer > 0)
     and(aFakturBelegKopf.BelegTyp = aFakturBelegKopf.LadisAuftrag.RechGut))
     then begin
       try
-        // Kopf-Daten aus Ladis laden.
-        aFakturBelegKopf.LadisLoad(mKopfSatzNr,aFileStream);
         // DB-ID holen. (Falls vorhanden)
         aFakturBelegKopf.DbID := fLafaktuDB.LadeKopf(aFakturBelegKopf.GetNummer);
 
@@ -559,6 +560,38 @@ end;
 function TLafaktuExportManager.GetMemDataPos: TDataset;
 begin
   result := fLafaktuMemData.mtFakturPos;
+end;
+
+function TLafaktuExportManager.LadeEinenBeleg(aBelegNr, aJahr: Integer; aLafakturBelegTyp: TLafakturBelegTyp): Boolean;
+var
+  mFileStream : TFileStream;
+  mFakturBelegKopf : IFakturBelegKopf;
+begin
+  result := false;
+  if (aLafakturBelegTyp = TLafakturBelegTyp.laRechnung)
+  then begin
+    mFileStream := TLafaktu.StaticGetRgKopfDatei(aJahr);
+    mFakturBelegKopf := TRechnungKopf.Create(aJahr);
+  end
+  else begin
+    mFileStream := TLafaktu.StaticGetGuKopfDatei(aJahr);
+    mFakturBelegKopf := TGutschriftKopf.Create(aJahr);
+  end;
+
+  if Assigned(mFileStream)
+  then begin
+    try
+      if mFakturBelegKopf.LadisLoadBelegNr(aBelegNr, aJahr, mFileStream)
+      then begin
+        result := true;
+        SaveAuftragKopf(mFakturBelegKopf,
+                        fLafaktuMemData.SaveAuftragKopf,
+                        mFakturBelegKopf.DbID);
+      end;//if
+    finally
+      mFileStream.Free;
+    end;
+  end;//if
 end;
 
 function TLafaktuExportManager.SaveAuftragKopf(aFakturBelegKopf: IFakturBelegKopf; aSaveAuftragKopfPrimFn: TSaveAuftragKopfPrimFn; aID: Integer = 0): Integer;
