@@ -29,6 +29,7 @@ type
     fLCID: Integer;
     fParameterDB: TParameterDB;
     fWorksheet: _Worksheet;
+    fKundeNr: Integer;
     procedure CloseExcel; virtual;
     function GetFirstEmptyRow: Integer; virtual; abstract;
     function MakeExcel02: string; virtual;
