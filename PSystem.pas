@@ -5,7 +5,9 @@ interface
 uses
   Windows, Messages, SysUtils, Classes, Graphics, Controls, Forms, Dialogs,
   StdCtrls, Buttons, ComCtrls, ExtCtrls, Grids, Printers,
-  Calls, Sonstig, NetzIO, Typen, uKonfig, Data.DB, JvDataSource, JvExButtons, JvBitBtn, JvExStdCtrls, JvEdit, JvDialogs, JvBaseDlg, JvSelectDirectory;
+  Calls, Sonstig, NetzIO, Typen, uKonfig, Data.DB, JvDataSource, JvExButtons, JvBitBtn, JvExStdCtrls, JvEdit, JvDialogs, JvBaseDlg, JvSelectDirectory,
+  uEMail, JvExExtCtrls, JvExtComponent, JvPanel, Vcl.DBGrids, JvExDBGrids,
+  JvDBGrid, JvDBUltimGrid, Vcl.DBCtrls, JvDBControls;
 
 
 type
@@ -116,8 +118,17 @@ type
     srcKonfig: TJvDataSource;
     edArchivOrdner: TJvEdit;
     Label17: TLabel;
-    JvBitBtn1: TJvBitBtn;
+    btnArchivOrdner: TJvBitBtn;
     SelectDirectory: TJvSelectDirectory;
+    TabSheet3: TTabSheet;
+    Label18: TLabel;
+    edBrukerOrdner: TJvEdit;
+    btnBrukerOrdner: TJvBitBtn;
+    srcMail: TJvDataSource;
+    JvPanel1: TJvPanel;
+    JvPanel2: TJvPanel;
+    JvDBUltimGrid1: TJvDBUltimGrid;
+    JvDBNavigator1: TJvDBNavigator;
     procedure SetFeld(Sender : TWinControl; PageInd: integer; InpArt : byte);
     procedure Merke;
     procedure JobEintragen(Sender: TObject);
@@ -142,16 +153,21 @@ type
     procedure FormButtonClick(Sender: TObject);
     procedure FormTestButtonClick(Sender: TObject);
     procedure PaNrButtonClick(Sender: TObject);
-    procedure JvBitBtn1Click(Sender: TObject);
+    procedure btnArchivOrdnerClick(Sender: TObject);
     procedure edArchivOrdnerExit(Sender: TObject);
+    procedure btnBrukerOrdnerClick(Sender: TObject);
+    procedure edBrukerOrdnerExit(Sender: TObject);
   private
     { Private-Deklarationen }
+    fEmail : TEmail;
     NetJobNr : byte;  // eine Unique-Variable zur internen Unterscheidung
     MaxIn : integer;  // Zähler für Eingabe-Felder
     InArr : InArrType;
     MerkHint : TNotifyEvent;
     fKonfig : TKonfig;
+    procedure OnNewBrukerMail(DataSet: TDataSet);
     procedure SetArchivOrdner(const aOrdner : string);
+    procedure SetBrukerOrdner(const aOrdner : string);
   public
     { Public-Deklarationen }
   end;
@@ -275,16 +291,35 @@ begin
   Fix.Save;
 
   if (Trim(edArchivOrdner.Text) <> '')
-  and not DirectoryExists(edArchivOrdner.Text) then
-    LadisMessage(Format('"%s" existiert nicht!',[edArchivOrdner.Text]));
+  and not DirectoryExists(edArchivOrdner.Text)
+  then LadisMessage(Format('Archiv-Ordner "%s" existiert nicht!',[edArchivOrdner.Text]));
 
-  if (fKonfig.SelectQuery.State in [dsInsert,dsEdit]) then
-    fKonfig.SelectQuery.Post;
+  if (Trim(edArchivOrdner.Text) <> '')
+  and not DirectoryExists(edBrukerOrdner.Text)
+  then LadisMessage(Format('Bruker-Ordner "%s" existiert nicht!',[edBrukerOrdner.Text]));
+
+  if (fKonfig.SelectQuery.State in [dsInsert,dsEdit])
+  then fKonfig.SelectQuery.Post;
 end;
 
 procedure TSystemEinstellung.JobEintragen(Sender: TObject);
+var
+  mPara: TStringlist;
+  i : integer;
 begin
   {$I *.txt}
+  fEmail := TEmail.Create(self);
+  fEmail.qrEmail.OnNewRecord := OnNewBrukerMail;
+
+  mPara := TStringlist.Create;
+  try
+    mPara.Values[TEmail.cParaEmailTyp] := TEmail.cEmailTyp[TEmail.TEmailTyp.Bruker];
+    fEmail.LadeEmailAdressen(mPara);
+    srcMail.Dataset := fEmail.qrEmail;
+  finally
+    mPara.Free;
+  end;
+
   fKonfig := TKonfig.Create(Main.CurrentConString);
   fKonfig.Oeffne;
   srcKonfig.DataSet := fKonfig.SelectQuery;
@@ -300,21 +335,37 @@ end;
 
 procedure TSystemEinstellung.SetArchivOrdner(const aOrdner : string);
 begin
-  if fKonfig.SelectQuery.IsEmpty then
-    fKonfig.SelectQuery.Insert;
+  if fKonfig.SelectQuery.IsEmpty
+  then fKonfig.SelectQuery.Insert;
 
-  if not (fKonfig.SelectQuery.State in [dsInsert,dsEdit]) then
-    fKonfig.SelectQuery.Edit;
+  if not (fKonfig.SelectQuery.State in [dsInsert,dsEdit])
+  then fKonfig.SelectQuery.Edit;
 
   edArchivOrdner.Text := aOrdner;
 end;
 
-
-procedure TSystemEinstellung.JvBitBtn1Click(Sender: TObject);
+procedure TSystemEinstellung.SetBrukerOrdner(const aOrdner : string);
 begin
-  if SelectDirectory.Execute(Handle) then begin
-    SetArchivOrdner(SelectDirectory.Directory);
-  end;
+  if fKonfig.SelectQuery.IsEmpty
+  then fKonfig.SelectQuery.Insert;
+
+  if not (fKonfig.SelectQuery.State in [dsInsert,dsEdit])
+  then fKonfig.SelectQuery.Edit;
+
+  edBrukerOrdner.Text := aOrdner;
+end;
+
+
+procedure TSystemEinstellung.btnArchivOrdnerClick(Sender: TObject);
+begin
+  if SelectDirectory.Execute(Handle)
+  then SetArchivOrdner(SelectDirectory.Directory);
+end;
+
+procedure TSystemEinstellung.btnBrukerOrdnerClick(Sender: TObject);
+begin
+  if SelectDirectory.Execute(Handle)
+  then SetBrukerOrdner(SelectDirectory.Directory);
 end;
 
 procedure TSystemEinstellung.JobAustragen(Sender: TObject; var Action: TCloseAction);
@@ -610,6 +661,13 @@ begin
   if control>0 then begin key:=0; Checkinput(Sender,control); end;
 end;
 
+procedure TSystemEinstellung.OnNewBrukerMail(DataSet: TDataSet);
+begin
+  Dataset['AngelegtVon'] := Calls.ZugriffKomplettName;
+  Dataset['EmailTyp'] := TEmail.cEmailTyp[TEmail.TEmailTyp.Bruker];
+  Dataset['Aktiv'] := 1;
+end;
+
 procedure TSystemEinstellung.HardcopyClick(Sender: TObject);
 begin
   StatusZeile.Panels.Items[1].Text:='';
@@ -690,12 +748,20 @@ end;
 
 procedure TSystemEinstellung.edArchivOrdnerExit(Sender: TObject);
 begin
-  if (Trim(edArchivOrdner.Text) = '') then
-    exit;
+  if (Trim(edArchivOrdner.Text) = '')
+  then exit;
 
-  if not DirectoryExists(edArchivOrdner.Text) then begin
-    LadisMessage(Format('"%s" existiert nicht!',[edArchivOrdner.Text]));
-  end;
+  if not DirectoryExists(edArchivOrdner.Text)
+  then LadisMessage(Format('"%s" existiert nicht!',[edArchivOrdner.Text]));
+end;
+
+procedure TSystemEinstellung.edBrukerOrdnerExit(Sender: TObject);
+begin
+  if (Trim(edBrukerOrdner.Text) = '')
+  then exit;
+
+  if not DirectoryExists(edBrukerOrdner.Text)
+  then LadisMessage(Format('"%s" existiert nicht!',[edBrukerOrdner.Text]));
 end;
 
 procedure TSystemEinstellung.FormDeactivate(Sender: TObject);

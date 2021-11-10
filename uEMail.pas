@@ -35,8 +35,10 @@ type
                                  // Z.B. bei der Excel-Schnittstelle "Apisol-Nevis"
                 Prognose,  // Kennzeichnet die Email-Adresse, die bei Fehlern bei der Prognose aufgetreten sind.
                           // Sollte nur intern versendet werden!
-                ImportVonGLIMS // Kennzeichnet die Email-Adresse, die bei Fehlern aus dem Import von GLIMS-Daten aufgetreten sind.
-                               // Sollte nur intern versendet werden!
+                ImportVonGLIMS, // Kennzeichnet die Email-Adresse, die bei Fehlern aus dem Import von GLIMS-Daten aufgetreten sind.
+                                // Sollte nur intern versendet werden!
+                Bruker // Kennzeichnet die Email-Adresse, die bei Fehlern im Zusammenhang mir den Bruker-PDF-Dateien aufgetreten sind.
+                       // Sollte nur intern versendet werden!
               );
   public
     const
@@ -45,7 +47,7 @@ type
       cParaEmailTyp = 'EMAIL_TYP';
       cParaAktiv = 'AKTIV';
       cParaEmailAdresse = 'EMAIL_ADRESSE';
-      cEmailTyp: array[TEmailTyp] of string[30] = ('Versand an Kunde', 'Versand-Intern', 'FTP an Kunde', 'PB-Versand', 'AnHeristoKunde', 'ParaCheckFehler', 'Prognose', 'ImportVonGLIMS' );
+      cEmailTyp: array[TEmailTyp] of string[30] = ('Versand an Kunde', 'Versand-Intern', 'FTP an Kunde', 'PB-Versand', 'AnHeristoKunde', 'ParaCheckFehler', 'Prognose', 'ImportVonGLIMS', 'Bruker' );
     function SendeEmailSMTP(aMail: TStrings): Boolean;
     class function SendeEmailSMTP_Ex(aMail: TStrings): Boolean;
     class function EmailSMTP(aMail: TStrings): Boolean; static;

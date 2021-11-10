@@ -17,6 +17,7 @@ type
     destructor Destroy; override;
     function Oeffne: Boolean;
     class function StaticHoleArchivOrdner(const aConnectionString: string): string; static;
+    class function StaticHoleBrukerOrdner(const aConnectionString: string): string; static;
     {{
     Gibt das Intervall für das Durchsuchen des Archivordners in Sekunden zurück
     }
@@ -48,6 +49,7 @@ begin
   fSelectSql.Add(',EmailTemplateFileDE');
   fSelectSql.Add(',EmailTemplateFileEN');
   fSelectSql.Add(',ArchivOrdnerIntervall');
+  fSelectSql.Add(',BrukerOrdner');
   fSelectSql.Add('FROM Konfig');
   fSelectSql.Add('where 1=1');
 
@@ -138,6 +140,19 @@ begin
     result := Math.Max(mKonfig.SelectQuery.FieldByname('ArchivOrdnerIntervall').AsInteger, 1);
     if aReturnMilliSek then
       result := result * 1000;
+  finally
+    mKonfig.Free;
+  end;
+end;
+
+class function TKonfig.StaticHoleBrukerOrdner(const aConnectionString: string): string;
+var
+  mKonfig: TKonfig;
+begin
+  mKonfig := TKonfig.Create(aConnectionString);
+  try
+    mKonfig.Oeffne;
+    result := ExpandUNCFileName(mKonfig.SelectQuery.FieldByname('BrukerOrdner').Asstring);
   finally
     mKonfig.Free;
   end;

@@ -22,7 +22,7 @@ uses
   Windows, Messages, SysUtils, Classes, Graphics, Controls, Forms, Dialogs,
   ComCtrls, StdCtrls, ExtCtrls, Buttons, ImgList, Grids, DirOutln,Menus,
   Typen, Calls,Sonstig,NetzIO,DateUtils, JvExButtons, JvBitBtn, JvExStdCtrls, JvEdit,
-  Vcl.DBCtrls, Data.DB, JvDataSource, uAnalyseDB;
+  Vcl.DBCtrls, Data.DB, JvDataSource, uAnalyseDB, JvDBCheckBox;
 
 type
   TAnalyseDef = class(TForm)
@@ -111,6 +111,7 @@ type
     JvEdit1: TJvEdit;
     DBComboBox1: TDBComboBox;
     Label26: TLabel;
+    JvDBCheckBox1: TJvDBCheckBox;
     procedure Load(Nr:integer);
     procedure Save(Nr:integer);
     procedure Decode(var Data:AnalyseType);
@@ -1860,6 +1861,7 @@ begin
                           fAnalyseDB.SelectQuery.FieldByName('LetzterTermin').AsInteger,
                           fAnalyseDB.SelectQuery.FieldByName('MaxLevelTitelDE').AsString,
                           fAnalyseDB.SelectQuery.FieldByName('MaxLevelTitelEN').AsString,
+                          fAnalyseDB.SelectQuery.FieldByName('Bruker').AsInteger,
                           fAnalyseDB.SelectQuery.FieldByName('ID').AsInteger);
 
     fAnalyseDB.SelectQuery.Cancel;
