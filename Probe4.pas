@@ -209,7 +209,6 @@ type
       cPruefGrid_Meth = cPruefGrid_MaxWert + 1;
       cPruefGrid_ColCount = cPruefGrid_Meth + 1;
     var
-      fPruefberichtSofortdruckAktiv  : Boolean;
       fZusatzInfo: TZusatzInfo;
       NetJobNr: Byte;
       MaxIn: Integer;
@@ -1134,9 +1133,6 @@ end;
 
 procedure TPruefEinzel.Fertig(Sender: TObject);
 begin
-  if fPruefberichtSofortdruckAktiv
-  then exit;
-
   SaveButtonClick(nil);
   Close;
 end;
@@ -1476,8 +1472,6 @@ var i,kn : integer;
     mKuSatz : KundenType;
     mSprachenListePB: TStringList;
 begin
-  fPruefberichtSofortdruckAktiv := true;
-  try
     mSeite := 0;
     if ErfassBox.Checked = false then
     begin
@@ -1582,9 +1576,6 @@ begin
 
       Delay(0);
     end;
-  finally
-    fPruefberichtSofortdruckAktiv := false;
-  end;
 //  Fertig(nil);
 end;
 
@@ -2498,9 +2489,6 @@ var
   i : integer;
   mEvalData : TEvalData;
 begin
-  if fPruefberichtSofortdruckAktiv
-  then exit;
-
   if not CheckWirkstoffPflicht then begin
     exit;
   end;

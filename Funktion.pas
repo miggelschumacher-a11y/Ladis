@@ -3273,6 +3273,7 @@ end;
 
 procedure TMain.FormCloseQuery(Sender: TObject; var CanClose: Boolean);
 begin
+  CanClose := true;
   if Assigned(fPbEmailVersand)
   and (fPbEmailVersand.MailList.Count > 0)
   then begin

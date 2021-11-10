@@ -6852,7 +6852,7 @@ var //j,gr,nu,wd,
         end;
     end; {DruckeVorblattSnsrk}
 var
-  m, n : integer;
+  mAnzahlPBG, mAnz, m, n : integer;
   mPruefSatz : TPruefsatz;
 begin {DruckeProbenBegleitscheine}
   if not Assigned(aProbe) then
@@ -6939,7 +6939,8 @@ begin {DruckeProbenBegleitscheine}
   for i := 0 to aProbe.PruefsatzListe.Count-1 do
   begin
     mPruefSatz := aProbe.PruefsatzListe[i];
-    if not TAnalyseDB.StaticProbenPBG(Main.CurrentConString, mPruefSatz.LadisPruefsatz.Analyseart)
+    mAnzahlPBG := TAnalyseDB.StaticProbenPBG(Main.CurrentConString, mPruefSatz.LadisPruefsatz.Analyseart);
+    if (mAnzahlPBG = 0)
     then continue;
 
     // Da alle ProbenPruefauftraege bis auf den, der „mPruefsatz“ entspricht,
@@ -6949,34 +6950,34 @@ begin {DruckeProbenBegleitscheine}
     begin
       GetAnalyseart(mPruefSatz.LadisPruefsatz.Analyseart,AnSatz);
       bm:=0;
-      for j:=1 to AnSatz.AnzahlWerte do                                     //MD 13.01.2012
-        begin
-          k:=ValNr(AnSatz.Teil[j].Formel[1]);
-          if k>0
-            then SetFlag(k,bm);
-        end;
+      for mAnz := 0 to mAnzahlPBG-1
+      do begin
+        for j:=1 to AnSatz.AnzahlWerte do                                     //MD 13.01.2012
+          begin
+            k:=ValNr(AnSatz.Teil[j].Formel[1]);
+            if k>0
+              then SetFlag(k,bm);
+          end;
 
-      if bm=0 then
-      begin
-        if IsPrintBioMibi then //KAF 18.06.2015
+        if bm=0 then
         begin
-          if (mPruefSatz.LadisPruefsatz.Analyseart = BioMibiCode)
-          OR (mPruefSatz.LadisPruefsatz.Analyseart = BioMibiFumiCode)
-          or isDeckblattAnalyse(mPruefSatz.LadisPruefsatz.Analyseart) then
-           DruckeEinzelProbenBegleitschein1(mPruefSatz.LadisPruefsatz.ULfd ,0,Data,Drucker, kopiegedruckt, kopiedrucken, IsPrintBioMibi, MibiRefDatumPBg)
+          if IsPrintBioMibi then //KAF 18.06.2015
+          begin
+            if (mPruefSatz.LadisPruefsatz.Analyseart = BioMibiCode)
+            OR (mPruefSatz.LadisPruefsatz.Analyseart = BioMibiFumiCode)
+            or isDeckblattAnalyse(mPruefSatz.LadisPruefsatz.Analyseart) then
+             DruckeEinzelProbenBegleitschein1(mPruefSatz.LadisPruefsatz.ULfd ,0,Data,Drucker, kopiegedruckt, kopiedrucken, IsPrintBioMibi, MibiRefDatumPBg)
+          end
+          else
+            DruckeEinzelProbenBegleitschein(mPruefSatz.LadisPruefsatz.ULfd ,0,Data,Drucker, kopiegedruckt, kopiedrucken)
         end
         else
-          DruckeEinzelProbenBegleitschein(mPruefSatz.LadisPruefsatz.ULfd ,0,Data,Drucker, kopiegedruckt, kopiedrucken)
-      end
-      else
-        for j:=1 to 9 do
-          if Isset(j,bm) and not IsPrintBioMibi //KAF 18.06.2015
-            then DruckeEinzelProbenBegleitschein(mPruefSatz.LadisPruefsatz.ULfd ,j,Data,Drucker, kopiegedruckt, kopiedrucken);
+          for j:=1 to 9 do
+            if Isset(j,bm) and not IsPrintBioMibi //KAF 18.06.2015
+              then DruckeEinzelProbenBegleitschein(mPruefSatz.LadisPruefsatz.ULfd ,j,Data,Drucker, kopiegedruckt, kopiedrucken);
+      end;//for
 
-      if Main.prpDevMode then
-        TPerformanceInfoData.StaticDruckZeitpunktPBS(Main.prpConnectionString02, ValI(TProbe.Static_GetPI(Data)), mPruefSatz.LadisPruefsatz.Analyseart, mPruefSatz.LadisPruefsatz.ULfd)
-      else
-        TPerformanceInfoData.StaticDruckZeitpunktPBS(Main.prpConnectionString01, ValI(TProbe.Static_GetPI(Data)), mPruefSatz.LadisPruefsatz.Analyseart, mPruefSatz.LadisPruefsatz.ULfd);
+      TPerformanceInfoData.StaticDruckZeitpunktPBS(Main.CurrentConString, ValI(TProbe.Static_GetPI(Data)), mPruefSatz.LadisPruefsatz.Analyseart, mPruefSatz.LadisPruefsatz.ULfd)
     end;
   end;// for
 end; {DruckeProbenBegleitscheine}

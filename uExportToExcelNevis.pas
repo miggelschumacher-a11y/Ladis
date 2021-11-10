@@ -519,6 +519,7 @@ begin
         mExportToExcel := TExportToExcelNevis(aExportListe.Objects[aExportListe.Count-1]);
       end;
 
+      mExportToExcel.fKundeNr := StrToInt(aPara.Values[TNevisConst.KundeNr]);
       // TNevisZeile entspricht einer Excel-Zeile.
       mNevisZeile := TNevisZeile.create();
       try
