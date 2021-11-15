@@ -23,10 +23,10 @@ type
     function CheckAnalyse(aNummer: Integer; aCreate: Boolean = true): Boolean;
     function LadeAnalyseNummer(aNummer: Integer): Boolean;
     procedure IU_Analyse(aNummer, aDruckeProbenBegleitschein, aLetzterTermin: Integer; const aMaxLevelTitelDE, aMaxLevelTitelEN: string; aID: Integer = 0);
-    function ProbenPBG(aAnalyseNr: Integer): integer;
+    function ProbenPBG(aAnalyseNr: Integer): Boolean;
     function HoleMaxLevelTitel(aAnalyseNr: Integer; aSprache: TSprache): string;
     class function StaticHoleMaxLevelTitel(const aConString: string; aAnalyseNr: Integer; aSprache: TSprache): string; static;
-    class function StaticProbenPBG(const aConString: string; aAnalyseNr: Integer): integer; static;
+    class function StaticProbenPBG(const aConString: string; aAnalyseNr: Integer): Boolean; static;
     property SelectQuery: TAdoQuery read fSelectQuery;
   end;
 
@@ -181,11 +181,11 @@ begin
   fWhereSql.Add('and Nummer = :Nummer');
 end;
 
-function TAnalyseDB.ProbenPBG(aAnalyseNr: Integer): integer;
+function TAnalyseDB.ProbenPBG(aAnalyseNr: Integer): Boolean;
 begin
-  result := 0;
-  if CheckAnalyse(aAnalyseNr ,true) // true => Wenn kein Eintrag für Analyse vorhanden ist, erzeuge ihn.
-  then result := SelectQuery.FieldByName('DruckeProbenBegleitschein').AsInteger;
+  result := CheckAnalyse(aAnalyseNr
+                         ,true) // Wenn kein Eintrag für Analyse vorhanden ist, erzeuge ihn.
+            and (SelectQuery.FieldByName('DruckeProbenBegleitschein').AsInteger = 1);
 end;
 
 class function TAnalyseDB.StaticHoleMaxLevelTitel(const aConString: string; aAnalyseNr: Integer; aSprache: TSprache): string;
@@ -200,7 +200,7 @@ begin
   end;
 end;
 
-class function TAnalyseDB.StaticProbenPBG(const aConString: string; aAnalyseNr: Integer): integer;
+class function TAnalyseDB.StaticProbenPBG(const aConString: string; aAnalyseNr: Integer): Boolean;
 var
   mAnalyseDB: TAnalyseDB;
 begin
