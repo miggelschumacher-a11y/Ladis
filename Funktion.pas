@@ -14815,8 +14815,9 @@ var fs1,fs2,fs3,fs4, fs5 : TFilestream;
       CL(true,'PreisKategorie ',fs1);
       CL(true,'Sperrflag  ',fs1);
       CL(true,'Mwstkz     ',fs1);
-//      CL(true,'RabattProzent_Alt ',fs1);
-      CL(true,'RechnungUSD',fs1);
+      // Statt RabattProzent_Alt wird RechnungUSD exportiert.
+      // Der Spaltentitel darf aber nicht geändert werden.
+      CL(true,'RabattProzent_Alt ',fs1);
       CL(true,'SkontoTage ',fs1);
       CL(true,'SkontoProzent ',fs1);
       CL(true,'NettoTage  ',fs1);
@@ -15175,8 +15176,9 @@ var fs1,fs2,fs3,fs4, fs5 : TFilestream;
       CL(true,'PreisKategorie ',fs1);
       CL(true,'Sperrflag  ',fs1);
       CL(true,'Mwstkz     ',fs1);
-//      CL(true,'RabattProzent ',fs1);
-      CL(true,'RechnungUSD',fs1);
+      // Statt RabattProzent wird RechnungUSD exportiert.
+      // Der Spaltentitel darf aber nicht geändert werden.
+      CL(true,'RabattProzent ',fs1);
       CL(true,'SkontoTage ',fs1);
       CL(true,'SkontoProzent ',fs1);
       CL(true,'NettoTage  ',fs1);
