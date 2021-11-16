@@ -18100,9 +18100,6 @@ Begin
   //
   Trace('Beginn Export');
   //
-  ExportKunden(fs1, fs2, fs4);
-  ExportLieferanten(fs1, fs2);
-exit;
   ExportProben(fs1,fs2,fs3,fs4, fs5);
   Trace('Export Proben beendet ');
   ExportPruef(fs1,fs2);
