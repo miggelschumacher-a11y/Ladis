@@ -1,5 +1,5 @@
 :: MS 17.11.2021
-:: Diese Batch-Datei nimmt die Ladis.exe als Basis zum Anlegen der Spezialversionen von Ladis, die in verschiedenen anderen Batch-Dateien aufgerufen werden.
+:: Diese Batch-Datei nimmt die Dateingabe (Die hoffentlich eine Ladis.exe ist) als Basis zum Anlegen der Spezialversionen von Ladis, die in verschiedenen anderen Batch-Dateien aufgerufen werden.
 :: Beispiel-Spezial-Version: Ladis_2_Export.exe
 :: Wenn die Spezialversionen bereits existieren, wird eine jeweilige Kopie mit dem Format <Dateiname>_bis_ yyyymmdd„“  angelegt.
 :: Beispiel-Spezial-Version: Ladis_2_Export_bis_20211117
