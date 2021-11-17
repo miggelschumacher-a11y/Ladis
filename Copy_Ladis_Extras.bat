@@ -9,36 +9,62 @@ echo off
 setlocal EnableDelayedExpansion
 set mypath=%cd%
 set mydate=%date:~6,4%%date:~3,2%%date:~0,2%
-set Ladis=!mypath!\Ladis.exe
+rem set NeuLadis=!mypath!\Ladis.exe
 set BackupDatei=""
 set OriginalDatei=""
 set ZielVerzeichnis=C:\Temp
 set Done=false
+set Eingabe=""
 
-for %%D in (Ladis_LFDPIS_2DB, Ladis_Pbs_2_Pdf,Ladis_2_Export) DO (
+
+:repeat
+	set /P Eingabe=Geben Sie die Ladis-Version ein:
+	set Eingabe="!Eingabe!"
+    if not exist !Eingabe! (
+	    set /P nochmal=Datei existiert nicht --- Nochmal eingeben? [J,N]
+		if /I !nochmal!==J (
+			goto :repeat
+		)
+			
+        if /I !nochmal!==N (
+		    echo 'exit'
+			exit 0
+        )		
+	)
+	
+call set NeuLadis=!mypath!\!Eingabe!	
+for %%D in (Ladis,Ladis_LFDPIS_2DB, Ladis_Pbs_2_Pdf,Ladis_2_Export) DO (
 	call set Done=false
 	call set BackupDatei=!mypath!\%%D_bis_!mydate!.exe
-    call set OriginalDatei=!mypath!\%%D.exe
+	call set OriginalDatei=!mypath!\%%D.exe
     rem Prüfen, ob es die BackupDatei schon gibt
+
 	if exist !BackupDatei! (
 		rem BackupDatei existiert 
 		for %%V in (_A,_B,_C,_D,_E,_F,_G,_H) DO (
 			if !Done!==false (
 				call set BackupDatei=!mypath!\%%D_bis_!mydate!%%V.exe
-				:: Prüfen, ob es die BackupDatei schon gibt
+				rem Prüfen, ob es die BackupDatei schon gibt
 				if not exist !BackupDatei! (
-					:: Die BackupDatei existiert nicht 
+					rem Die BackupDatei existiert nicht 
 					call set Done=true
 				)
 			)
 		)
 	)
-  
+    
 	if exist !OriginalDatei! (	
 		move !OriginalDatei! !BackupDatei! 
 		echo !OriginalDatei! zu !BackupDatei! umbenannt		
-	)			
-	xcopy /y !Ladis! !OriginalDatei!* 
+	)	
+	
+	if %%D==Ladis (
+		move !NeuLadis! !mypath!\Ladis.exe
+		call set NeuLadis=!mypath!\Ladis.exe
+	) else if not %%D==Ladis (
+		xcopy /y !NeuLadis! !OriginalDatei!* 
+	)
+	
 	echo !OriginalDatei! angelegt
 )
 
