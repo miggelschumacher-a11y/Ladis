@@ -43,7 +43,7 @@ begin
   for i:=1 to MaxPruefAuftrag
   do begin
     if (aLadisProbe.PruefAuftrag[i].Art > 0)
-    and not fAnalyseDB.ProbenPBG(aLadisProbe.PruefAuftrag[i].Art)
+    and (fAnalyseDB.ProbenPBG(aLadisProbe.PruefAuftrag[i].Art) <= 0)
     then begin
       result := false;
       exit;

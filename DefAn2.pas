@@ -104,12 +104,13 @@ type
     btnWirkstoff: TJvBitBtn;
     chbPflichtWS: TCheckBox;
     srcAnalyse: TJvDataSource;
-    chbProbenbegleitschein: TDBCheckBox;
     chbLetzteTermin: TDBCheckBox;
     edMaxwertTitel: TJvEdit;
     Label24: TLabel;
     Label25: TLabel;
     JvEdit1: TJvEdit;
+    DBComboBox1: TDBComboBox;
+    Label26: TLabel;
     procedure Load(Nr:integer);
     procedure Save(Nr:integer);
     procedure Decode(var Data:AnalyseType);
