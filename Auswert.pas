@@ -204,7 +204,7 @@ implementation
 uses  Messages, SysUtils, FileCtrl, Dialogs,Math,dC13,System.Generics.Collections,uNevisconst,
       NetzIO, Funktion, Film, InfoText, Combo, dErgebnisText, uNevis, uFixPara, uStringlistEx,
       uPruefPara, uPruefsatz, uAnalyse, uKunde, uDocuwareTyp, uDocuware, uDocuwarePara, uZusatzInfo, uNummernliste, uKundeEx, uAnalysenManager,
-  uProbe, uException, uMesswertExDB, uMesswertEx, uAnalyseDB;
+  uProbe, uException, uMesswertExDB, uMesswertEx, uAnalyseDB, JclStrings;
 
 const
   cMaxWertFloatFormat = '0.#####';
@@ -239,8 +239,6 @@ const
         ('Parameter', 'Description', 'Result','Unit','Max. level','Method')
       );
 
-  cMaxWertLen = 8;
-  cMaxWertNachKomma = 4;
 var
        xmlTemp,
          xmlPath,xmlPathEx,
@@ -2571,6 +2569,24 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
        end;
    end;
 
+   function CalcMaxwertStr(aSprache: byte; aMaxwert: double):string;
+   var
+     s : string;
+     mGesamtLaenge,
+     mNachkommaStellen : integer;
+   begin
+     s := FloatToStr(aMaxwert);
+     mGesamtLaenge := Length(s);
+
+     s := FloatToStr(Frac(aMaxwert));
+     s := StrAfter(',',s);
+     mNachkommaStellen := Length(s);
+
+     if (aSprache = 1)
+     then result := Rdmke(mGesamtLaenge,mNachkommaStellen,aMaxwert)
+     else result := Rdmk(mGesamtLaenge,mNachkommaStellen,aMaxwert);
+   end;
+
    procedure Kopfzeile4; // Pharma
    begin
      with Drucker do
@@ -3971,11 +3987,7 @@ begin
 
                        mMesswertFindListe.Clear;
                        if (mMesswertListe.Find(mPI64, PSatz.ULfd, i, mMesswertFindListe))
-                       then begin
-                         if (Sprache = 1)
-                         then PrintXYR(50,-2, Rdmke(cMaxwertLen,cMaxWertNachkomma,mMesswertFindListe.First.MaxWert))
-                         else PrintXYR(50,-2, Rdmk(cMaxwertLen,cMaxWertNachkomma,mMesswertFindListe.First.MaxWert))
-                       end;//if
+                       then PrintXYR(50,-2, CalcMaxwertStr(Sprache,mMesswertFindListe.First.MaxWert))
                      end
                      else PrintXYreal(50,ry, EinheitUebersetzen(Warr[i].Einheit)); //‰ --
 
@@ -4100,11 +4112,7 @@ begin
                      then begin
                        mMesswertFindListe.Clear;
                        if (mMesswertListe.Find(mPI64, PSatz.ULfd, i, mMesswertFindListe))
-                       then begin
-                         if (Sprache = 1)
-                         then PrintXYR(54,-2, Rdmke(cMaxwertLen,cMaxWertNachkomma,mMesswertFindListe.First.MaxWert))
-                         else PrintXYR(54,-2, Rdmk(cMaxwertLen,cMaxWertNachkomma,mMesswertFindListe.First.MaxWert));
-                       end;
+                       then PrintXYR(54,-2, CalcMaxwertStr(Sprache, mMesswertFindListe.First.MaxWert));
                      end;
 
                      if mMaxwertExists
@@ -4255,11 +4263,7 @@ begin
                      then begin
                        mMesswertFindListe.Clear;
                        if (mMesswertListe.Find(mPI64, PSatz.ULfd, i, mMesswertFindListe))
-                       then begin
-                         if (Sprache = 1)
-                         then PrintXYR(59,-2, Rdmke(cMaxwertLen,cMaxWertNachkomma,mMesswertFindListe.First.MaxWert))
-                         else PrintXYR(59,-2, Rdmk(cMaxwertLen,cMaxWertNachkomma,mMesswertFindListe.First.MaxWert));
-                       end;
+                       then PrintXYR(59,-2, CalcMaxwertStr(Sprache,mMesswertFindListe.First.MaxWert));
                      end;
 
                      DruckeTextfeldMehrzeilig(62,1.55,Warr[i].Meth);
@@ -4593,11 +4597,7 @@ begin
 
                        mMesswertFindListe.Clear;
                        if (mMesswertListe.Find(mPI64, PSatz.ULfd, i, mMesswertFindListe))
-                       then begin
-                         if (Sprache = 1)
-                         then PrintXYR(61,-2, Rdmke(cMaxwertLen,cMaxWertNachkomma,mMesswertFindListe.First.MaxWert))
-                         else PrintXYR(61,-2, Rdmk(cMaxwertLen,cMaxWertNachkomma,mMesswertFindListe.First.MaxWert));
-                       end;
+                       then PrintXYR(61,-2, CalcMaxwertStr(Sprache,mMesswertFindListe.First.MaxWert));
                      end
                      else DruckeTextfeldMehrzeilig(54,0.82,Strip(st));            //MD 17.10.2012
 
