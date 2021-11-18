@@ -430,6 +430,7 @@ type
     procedure onDestroyFehlerForm(aSender: TObject);
     procedure onOeffnePB_PDF_Click(aSender: TObject);
     procedure DoInfo(aInfoFn: TInfoFn);
+    procedure PI_Loeschen(aPI: Int64; aMitarbeiterNr: Integer);
     {{
     Property VersandDtl is read only and run time only.
     }
@@ -2776,6 +2777,11 @@ begin
 
   if (MsgWin > 0)
   then PostMessage(MsgWin, cOnCheckVersandFormData, 0, 0);
+end;
+
+procedure TPbVersandManager.PI_Loeschen(aPI: Int64; aMitarbeiterNr: Integer);
+begin
+  fPbVersandDB.DeleteDbEntry(aPI,aMitarbeiterNr);
 end;
 
 procedure TPbVersandManager.PrepAbschlussDaten(aStatus: TPbVersandStatus);

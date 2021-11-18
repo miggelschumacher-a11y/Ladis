@@ -820,7 +820,7 @@ begin
 
   if LadisJaNein(Format('Alle Datensätze im Grid mit der PI%s löschen?',[grdAnalyse.DataSource.DataSet.FieldByName('PI').AsString]))
   then begin
-//    fPbVersandManager.PI_Loeschen(grdAnalyse.DataSource.DataSet.FieldByName('PI').AsInteger, fMitarbeiterNr);
+    fPbVersandManager.PI_Loeschen(grdAnalyse.DataSource.DataSet.FieldByName('PI').AsInteger, fMitarbeiterNr);
     CheckData;
   end;
 end;
