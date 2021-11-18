@@ -397,6 +397,7 @@ type
     procedure DateiExtractData(const aDatei: string; aDateiIndex, aDateiAnz: Integer; aExtractFn: TExtractFn; aZusatzDatenCheckFn: TZusatzDatenCheckFn = nil); overload;
     procedure SucheExcelDateien(aInfoListe: TStringList);
     procedure SucheAI_Dateien(const aOrdner: string; aInfoListe: TStringList);
+    procedure SucheBrukerDateien(const aOrdner: string; aInfoListe: TStringList);
     procedure SucheWirkstoffDateien(const aOrdner: string; aInfoListe: TStringList);
     procedure SucheXmlDateien(aInfoListe: TStringList);
     function ExcelDatenCheck(const aDatei: string; aPbListe: TStringList): Boolean;
@@ -429,6 +430,7 @@ type
     procedure onDestroyFehlerForm(aSender: TObject);
     procedure onOeffnePB_PDF_Click(aSender: TObject);
     procedure DoInfo(aInfoFn: TInfoFn);
+    procedure PI_Loeschen(aPI: Int64; aMitarbeiterNr: Integer);
     {{
     Property VersandDtl is read only and run time only.
     }
@@ -2777,6 +2779,11 @@ begin
   then PostMessage(MsgWin, cOnCheckVersandFormData, 0, 0);
 end;
 
+procedure TPbVersandManager.PI_Loeschen(aPI: Int64; aMitarbeiterNr: Integer);
+begin
+  fPbVersandDB.DeleteDbEntry(aPI,aMitarbeiterNr);
+end;
+
 procedure TPbVersandManager.PrepAbschlussDaten(aStatus: TPbVersandStatus);
   var
     mBm: TBookmark;
@@ -3407,6 +3414,33 @@ begin
         // Mit der Delegate-Methode �ExtractPBundPIausAI� die Daten aus Dateien extrahieren und
         // mit der Delegate-Methode �AI_DatenCheck� die Daten pruefen.
         ExtractDateien(aOrdner, mDateiListe, ExtractPBundPIausAI, aInfoListe, AI_DatenCheck);
+    finally
+      mDateiListe.Free;
+    end;
+end;
+
+procedure TPbVersandManager.SucheBrukerDateien(const aOrdner: string; aInfoListe: TStringList);
+  var
+    mDateiListe: TStringList;
+    I: Integer;
+begin
+    // "ExtractPBausWirkstoff" ,"WirkstoffDatenCheck," und "IgnorBeiSucheWirkstofflisten" sind Delegate-Proceduren
+    // fuer das Durchsuchen und Pruefen von Wirkstoff-PDF-Dateien.
+    if not DirectoryExists(aOrdner)
+    then exit;
+
+    mDateiListe := TStringList.Create();
+    try
+      if fAbbruch
+      then raise EPbVersandAbbruch.Create();
+
+      ErstelleDateiListe(aOrdner, '*', 'PDF', mDateiListe, IgnorBeiSucheWirkstofflisten);
+      // Sind Dateien gefunden geworden?
+      if (mDateiListe.Count > 0)
+           // Es sind Dateien gefunden geworden
+           // Mit der Delegate-Methode �ExtractPBausWirkstoff� die Daten aus Dateien extrahieren und
+           // mit der Delegate-Methode �WirkstoffDatenCheck� die Daten pruefen.
+      then ExtractDateien(aOrdner, mDateiListe, ExtractPBundPIausWirkstoff, aInfoListe, WirkstoffDatenCheck);
     finally
       mDateiListe.Free;
     end;
