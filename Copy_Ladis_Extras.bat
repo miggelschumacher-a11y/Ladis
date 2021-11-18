@@ -1,7 +1,7 @@
 :: MS 17.11.2021
 :: Diese Batch-Datei startet mit einer Eingabeaufforderung, für eine neu zu Installierende Ladis-Version.
 :: Die alte Version wird als Backup gesichert. (Z.B Ladis_bis_20211012.exe)
-:: Außerdem wird die Dateingabe als Basis zum Anlegen der Spezialversionen von Ladis, die in verschiedenen anderen Batch-Dateien aufgerufen werden.
+:: Außerdem wird die Dateingabe als Basis zum Anlegen der Spezialversionen von Ladis verwendet, die in verschiedenen anderen Batch-Dateien aufgerufen werden.
 :: Beispiel-Spezial-Version: Ladis_2_Export.exe
 :: Wenn die Spezialversionen bereits existieren, wird eine jeweilige Kopie mit dem Format <Dateiname>_bis_ yyyymmdd„“  angelegt.
 :: Beispiel-Spezial-Version: Ladis_2_Export_bis_20211117
