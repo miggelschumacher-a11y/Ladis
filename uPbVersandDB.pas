@@ -9,11 +9,11 @@ uses
 type
   TPbVersandDB = class(TObject)
   private
-    fSelectSql: TStringList;
-    fMitarbeiterWhereSql: TStringList;
-    fWhereSql: TStringList;
+    fSelectSql: TStringlist;
+    fMitarbeiterWhereSql: TStringlist;
+    fWhereSql: TStringlist;
     fMitarbeitQuery: TADOQuery;
-    fMitarbeiterSelectSql: TStringList;
+    fMitarbeiterSelectSql: TStringlist;
     fSelectQuery: TADOQuery;
     fUpdateStatusProc: TADOStoredProc;
     fD_Proc01: TADOStoredProc;
@@ -76,9 +76,10 @@ type
     procedure DeleteDbEntry(const aPbNr: string; aStatus: TPbVersandStatus; aMitarbeiterNr: Integer); overload;
     class procedure StaticDeleteDbEntry(const aConnectionString: string; aPI: Int64; aUlfd, aAnalyseNr: Integer); overload; static;
     {{
-    Legt einen neuen PB-Versand-Datensatz an und gibt dessen DB-ID zurueck oder aendert dessen Daten.
+    Falls der PB-Versand-Datensatz nicht vorhanden ist, legt die Routine einen neuen an und gibt dessen DB-ID zurück
+    Falls der PB-Versand-Datensatz  vorhanden ist, ändert die Routine dessen Daten.
     }
-    function IU_Versand(const aPB: string; aPI, aKundeNr: Integer; aStatus: TPbVersandStatus; aAnalyse, aMitarbeiterNr: Integer; const aDatei, aFileTimeStamp: string; aUlfd: Integer; aFormularTyp: TFormularTyp; aID: Integer = 0): Integer; overload;
+    function IU_Versand(aPI, aKundeNr: Integer; aStatus: TPbVersandStatus; aAnalyse, aMitarbeiterNr: Integer; const aDatei, aFileTimeStamp: string; aUlfd: Integer; aFormularTyp: TFormularTyp; aID: Integer = 0): Integer; overload;
     procedure DeleteDbEntry(aID: Integer); overload;
     //1 Loescht alle Datensaetze mit dem Status "versendet"
     procedure CleanUp;
@@ -278,9 +279,10 @@ begin
 end;
 
 {{
-Legt einen neuen PB-Versand-Datensatz an und gibt dessen DB-ID zurueck oder aendert dessen Daten.
+Falls der PB-Versand-Datensatz nicht vorhanden ist, legt die Routine einen neuen an und gibt dessen DB-ID zurück
+Falls der PB-Versand-Datensatz  vorhanden ist, ändert die Routine dessen Daten.
 }
-function TPbVersandDB.IU_Versand(const aPB: string; aPI, aKundeNr: Integer; aStatus: TPbVersandStatus; aAnalyse, aMitarbeiterNr: Integer; const aDatei, aFileTimeStamp: string; aUlfd: Integer; aFormularTyp: TFormularTyp; aID: Integer = 0): Integer;
+function TPbVersandDB.IU_Versand(aPI, aKundeNr: Integer; aStatus: TPbVersandStatus; aAnalyse, aMitarbeiterNr: Integer; const aDatei, aFileTimeStamp: string; aUlfd: Integer; aFormularTyp: TFormularTyp; aID: Integer = 0): Integer;
 begin
   // Wenn "aID" 0 ist, wird von der Stored-Procedure ein neuer Datensatz angelegt.
   fIU_Proc.Parameters.ParamByName('@ID').value := aID;
