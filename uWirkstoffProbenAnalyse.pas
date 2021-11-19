@@ -6,7 +6,7 @@ uses
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs,
   Data.DB, Data.Win.ADODB, Variants, Typen, System.Generics.Collections,
   System.Generics.Defaults, uWirkstoffDocManager,
-  uProbenAnalyse;
+  uProbenAnalyse, uProbenAnalysePDF;
 
 type
   TWirkstoffProbenAnalyse = class(TObject)
@@ -36,37 +36,10 @@ type
     function Save(aID, aFkWirkstoff, aPI, aUlfd: Integer; const aAngelegtVon: string): Integer;
   end;
 
-  TCopyModeWS = (cmwsAlle, cmwsInPbEingebundene, cmwsSeparatePDF);
 
-  { {
-    11.02.2021
-    Basis-Daten fuer die Wirkstoff-Proben-Analyse (WPA)
-    Wird im Augenblick zur Erstellung der PDF verwendet.
-  }
-  {{
-  11.02.2021
-  Basis-Daten fuer die Wirkstoff-Proben-Analyse (WPA)
-  Wird im Augenblick zur Erstellung der PDF verwendet.
-  }
-  TDataWPA = class(TProbenAnalyse, IBasisProbenAnalyse)
-  private
-    fInPBeinbinden: Boolean;
-    fName: string;
+  TDataWPA = class(TProbenAnalysePDF, IProbenAnalysePDF)
   public
-    constructor Create(aID: Integer; aInPBeinbinden: Boolean; const aName: string; aAnalyseNr: Integer; aPB, aPI: LongWord; aPbVersion: string; aUlfd, aKundeNr: Integer);
-    function Copy: TDataWPA;
-    {{
-    True -> Das Wirkstoff-PDF soll in das PB-PDF eingebunden werden.
-    False -> Fuer das Wirkstoff-PDF wird eine eigene Datei erzeugt.
-    }
-    property InPBeinbinden: Boolean read fInPBeinbinden write fInPBeinbinden;
-    property Name: string read fName write fName;
-  end;
-
-  TDataListWPA = class(TList<TDataWPA>)
-  public
-    procedure Copy(aDest: TDataListWPA; aCopyMode: TCopyModeWS = cmwsAlle);
-    function Find(aWirkstoffID: Integer): Boolean;
+    function CopyAnalysePDF: IProbenAnalysePDF; override;
   end;
 
 implementation
@@ -334,67 +307,12 @@ end;
 {
 ***************************************************************************************************************************************************************************************************************************************************** TDataWPA *****************************************************************************************************************************************************************************************************************************************************
 }
-constructor TDataWPA.Create(aID: Integer; aInPBeinbinden: Boolean; const aName: string; aAnalyseNr: Integer; aPB, aPI: LongWord; aPbVersion: string; aUlfd, aKundeNr: Integer);
+function TDataWPA.CopyAnalysePDF: IProbenAnalysePDF;
 begin
-  inherited Create(aPB,aPbVersion,aPI,IntToStr(aAnalyseNr),'',aKundenr,'',0,aUlfd);
-  fInPBeinbinden := aInPBeinbinden;
-  fName := aName;
-  ID := aID;
-end;
-
-function TDataWPA.Copy: TDataWPA;
-var
-  mTmp : integer;
-begin
-  TryStrToInt(Analyse,mTmp);
-  result := TDataWPA.Create(ID, InPBeinbinden, Name, mTmp, PB, PI, PbVersion, Ulfd, KundeNr );
+  result := TDataWPA.Create(ID, InPBeinbinden, Name, AnalyseAsInt, PB, PI, PbVersion, Ulfd, KundeNr );
 end;
 
 {
   *************************************************************************************************************************************************************************************************************************************************** TDataListWPA ***************************************************************************************************************************************************************************************************************************************************
 }
-{
-*************************************************************************************************************************************************************************************************************************************************** TDataListWPA ***************************************************************************************************************************************************************************************************************************************************
-}
-procedure TDataListWPA.Copy(aDest: TDataListWPA; aCopyMode: TCopyModeWS = cmwsAlle);
-var
-  I: Integer;
-begin
-  aDest.Clear;
-  for I := 0 to Count - 1 do
-  begin
-    case aCopyMode of
-      cmwsInPbEingebundene:
-        begin
-          if Items[I].InPBeinbinden then
-            aDest.Add(Items[I].Copy);
-        end; // cmwsInPbEingebundene
-
-      cmwsSeparatePDF:
-        begin
-          if not Items[I].InPBeinbinden then
-            aDest.Add(Items[I].Copy);
-        end; // cmwsInPbEingebundene
-
-    else
-      aDest.Add(Items[I].Copy);
-    end; // case
-  end;
-end;
-
-function TDataListWPA.Find(aWirkstoffID: Integer): Boolean;
-var
-  I: Integer;
-begin
-  result := false;
-  for I := 0 to Count - 1 do
-  begin
-    if (Items[I].ID = aWirkstoffID) then
-    begin
-      result := true;
-      exit;
-    end;
-  end; // for
-end;
-
 end.

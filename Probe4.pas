@@ -190,8 +190,7 @@ type
     procedure Wirkstoffeenternen1Click(Sender: TObject);
     procedure WirkstoffeAutomatischzuordnen1Click(Sender: TObject);
     procedure Wirkstoffeansehen1Click(Sender: TObject);
-    procedure PruefGridMouseMove(Sender: TObject; Shift: TShiftState; X,
-      Y: Integer);
+    procedure PruefGridMouseMove(Sender: TObject; Shift: TShiftState; X, Y: Integer);
   private
     type
       TAendereStatus = procedure (aMail : TStrings) of object;
@@ -1975,8 +1974,7 @@ begin
   // k
 end;
 
-procedure TPruefEinzel.PruefGridMouseMove(Sender: TObject; Shift: TShiftState;
-  X, Y: Integer);
+procedure TPruefEinzel.PruefGridMouseMove(Sender: TObject; Shift: TShiftState; X, Y: Integer);
 var
   mCol, mRow : integer;
 begin

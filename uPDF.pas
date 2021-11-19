@@ -82,7 +82,7 @@ type
     Sprache des PB bestimmen.
     Deutsch oder Englisch sind möglich.
     }
-    function SucheSprache:TSprache;
+    function SucheSprache: TSprache;
     procedure SetIdentData(aCanvas: TCanvas; aIdentData: IBasisProbenAnalyse; aDateiTyp: TFormularTyp; aSprache: TSprache); virtual;
     procedure DoIdentData(aCanvas: TCanvas; aZielTyp: TZielTyp; aIdentData: IBasisProbenAnalyse; aSprache: TSprache; aNewPageFn: TPdfNewPageFn; aDateiTyp: TFormularTyp);
     property HFaktor: Double read fHFaktor write fHFaktor;

@@ -15,8 +15,8 @@ type
     fInfo: string;
     fUntenText: string;
     fAbbruchFn: TNotifyEvent;
-    fNeuMax : Boolean;
-    fCountUp : Boolean;
+    fNeuMax: Boolean;
+    fCountUp: Boolean;
   public
     constructor Create(aInfoTextID: Integer; aAbbruchFn: TNotifyEvent = nil);
     property Max: Integer read fMax write fMax;

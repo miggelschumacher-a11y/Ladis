@@ -3547,15 +3547,15 @@ begin
   begin
     TryStrToInt64(self.getPI_Nr,mPI);
     TryStrToInt64(GetPIKey(aPruefsatz.PbDat,aPruefsatz.PbLfd),mPB);
-    aDrucker.DataListWPA.Add(TDataWPA.Create(mFkWirkStoffID,
-                                             aWirkstoffeEinbindeninPB,
-                                             mName,
-                                             aAnalyseNr,
-                                             mPB,
-                                             mPI,
-                                             TProbenAnalyse.StaticGetVersion(GetPIKey(aPruefsatz.PbDat,aPruefsatz.PbLfd)),
-                                             aPruefsatz.ULfd,
-                                             aKundeNr));
+    aDrucker.WirkstoffListPDF.Add(TDataWPA.Create( mFkWirkStoffID,
+                                                   aWirkstoffeEinbindeninPB,
+                                                   mName,
+                                                   aAnalyseNr,
+                                                   mPB,
+                                                   mPI,
+                                                   TProbenAnalyse.StaticGetVersion(GetPIKey(aPruefsatz.PbDat,aPruefsatz.PbLfd)),
+                                                   aPruefsatz.ULfd,
+                                                   aKundeNr));
   end;
 end;
 

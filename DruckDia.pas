@@ -14,7 +14,8 @@ interface
 
 uses
   Windows, Messages, SysUtils, Classes, Graphics, Controls, Forms, Dialogs,
-  StdCtrls, ExtCtrls, Buttons, DruPage, Menus, uPDF, uPoaPara, Typen, uWirkstoffProbenAnalyse;
+  StdCtrls, ExtCtrls, Buttons, DruPage, Menus, uPDF, uPoaPara, Typen, uWirkstoffProbenAnalyse,
+  uProbenAnalysePDF;
 
 type
   TMethod = procedure of object;
@@ -92,7 +93,8 @@ type
     PStream : TFileStream;
     DruckerNummer : integer;
     fConString: string;
-    fDataListWPA : TDataListWPA;
+    fWirkstoffListPDF: TDatenProbenAnalysePDF_List;
+    fBrukerListPDF: TDatenProbenAnalysePDF_List;
   public
     { Public-Deklarationen }
     Titel : string;
@@ -102,7 +104,8 @@ type
     Sprachen : TStringlist;
     // MS 11.02.2021
     property ConString : string read fConString write fConString;
-    property DataListWPA : TDataListWPA read fDataListWPA write fDataListWPA;
+    property WirkstoffListPDF: TDatenProbenAnalysePDF_List read fWirkstoffListPDF write fWirkstoffListPDF;
+    property BrukerListPDF: TDatenProbenAnalysePDF_List read fBrukerListPDF write fBrukerListPDF;
   end;
 
 
@@ -151,12 +154,14 @@ begin
   CheckAllesClick(Sender);
   Sprachen := TStringlist.Create;
   POA_Liste := TPoaList.Create;
-  fDataListWPA := TDataListWPA.Create;
+  fWirkstoffListPDF := TDatenProbenAnalysePDF_List.Create;
+  fBrukerListPDF := TDatenProbenAnalysePDF_List.Create;
 end;
 
 procedure TDruckDialog.FormDestroy(Sender: TObject);
 begin
-  fDataListWPA.Free;
+  fWirkstoffListPDF.Free;
+  fBrukerListPDF.Free;
   POA_Liste.Free;
   Sprachen.Free;
 end;
@@ -419,10 +424,12 @@ begin
     //DruckPage.Stream:=PStream;
     DruckPage.Sprachen := Sprachen;
     DruckPage.POA_Liste.Assign(self.POA_Liste);
-    DataListWPA.Copy(DruckPage.DataListWPA);
+    WirkstoffListPDF.Copy(DruckPage.WirkstoffListPDF);
+    BrukerListPDF.Copy(DruckPage.BrukerListPDF);
     DruckPage.ZielTyp := ZielTyp;
     // Eventuell Wirkstoffliste in PB-PDF einbinden
-    DataListWPA.Copy(DruckPage.DataListWPA, TCopyModeWS.cmwsInPbEingebundene);
+    WirkstoffListPDF.Copy(DruckPage.WirkstoffListPDF, TCopyModeProbenAnalysePDF.cmpapInPbEingebundene);
+    BrukerListPDF.Copy(DruckPage.BrukerListPDF, TCopyModeProbenAnalysePDF.cmpapInPbEingebundene);
     DruckPage.ConString := ConString;
     DruckPage.Ausdruck(FileName,Von,Bis,not(CheckRueckwaerts.Checked),z);
   finally
@@ -430,12 +437,13 @@ begin
   end;
 
   // Wirkstoffliste drucken?
-  if (DataListWPA.Count > 0)then begin
+  if (WirkstoffListPDF.Count > 0)
+  then begin
     // Wirkstoffliste als eigenes PDF drucken.
     DruckPage:=TDruckPage.Create;
     try
-      DruckPage.NurDataListWPA := true;
-      DataListWPA.Copy(DruckPage.DataListWPA, TCopyModeWS.cmwsSeparatePDF);
+      DruckPage.NurWirkstoffListPDF := true;
+      WirkstoffListPDF.Copy(DruckPage.WirkstoffListPDF, TCopyModeProbenAnalysePDF.cmpapSeparatePDF);
       DruckPage.ZielTyp := ZielTyp;
       DruckPage.Sprachen := self.Sprachen;
       DruckPage.Titel:= Titel;
@@ -445,6 +453,25 @@ begin
       DruckPage.Free;
     end;
   end;
+
+  // Brukerliste drucken?
+  if (BrukerListPDF.Count > 0)
+  then begin
+    // Brukerlisteals eigenes PDF drucken.
+    DruckPage:=TDruckPage.Create;
+    try
+      DruckPage.NurBrukerListPDF := true;
+      BrukerListPDF.Copy(DruckPage.BrukerListPDF, TCopyModeProbenAnalysePDF.cmpapSeparatePDF);
+      DruckPage.ZielTyp := ZielTyp;
+      DruckPage.Sprachen := self.Sprachen;
+      DruckPage.Titel:= Titel;
+      DruckPage.ConString := ConString;
+      DruckPage.Ausdruck(FileName,Von,Bis,true,1);
+    finally
+      DruckPage.Free;
+    end;
+  end;
+
 
   sh:=GetCurrentDir;             // wurde evtl. umgeschaltet
   if st<>sh

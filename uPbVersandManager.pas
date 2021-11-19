@@ -3426,24 +3426,24 @@ procedure TPbVersandManager.SucheBrukerDateien(const aOrdner: string; aInfoListe
 begin
     // "ExtractPBausWirkstoff" ,"WirkstoffDatenCheck," und "IgnorBeiSucheWirkstofflisten" sind Delegate-Proceduren
     // fuer das Durchsuchen und Pruefen von Wirkstoff-PDF-Dateien.
-    if not DirectoryExists(aOrdner)
-    then exit;
-
-    mDateiListe := TStringList.Create();
-    try
-      if fAbbruch
-      then raise EPbVersandAbbruch.Create();
-
-      ErstelleDateiListe(aOrdner, '*', 'PDF', mDateiListe, IgnorBeiSucheWirkstofflisten);
-      // Sind Dateien gefunden geworden?
-      if (mDateiListe.Count > 0)
-           // Es sind Dateien gefunden geworden
-           // Mit der Delegate-Methode �ExtractPBausWirkstoff� die Daten aus Dateien extrahieren und
-           // mit der Delegate-Methode �WirkstoffDatenCheck� die Daten pruefen.
-      then ExtractDateien(aOrdner, mDateiListe, ExtractPBundPIausWirkstoff, aInfoListe, WirkstoffDatenCheck);
-    finally
-      mDateiListe.Free;
-    end;
+//    if not DirectoryExists(aOrdner)
+//    then exit;
+//
+//    mDateiListe := TStringList.Create();
+//    try
+//      if fAbbruch
+//      then raise EPbVersandAbbruch.Create();
+//
+//      ErstelleDateiListe(aOrdner, '*', 'PDF', mDateiListe, IgnorBeiSucheWirkstofflisten);
+//      // Sind Dateien gefunden geworden?
+//      if (mDateiListe.Count > 0)
+//           // Es sind Dateien gefunden geworden
+//           // Mit der Delegate-Methode �ExtractPBausWirkstoff� die Daten aus Dateien extrahieren und
+//           // mit der Delegate-Methode �WirkstoffDatenCheck� die Daten pruefen.
+//      then ExtractDateien(aOrdner, mDateiListe, ExtractPBundPIausWirkstoff, aInfoListe, WirkstoffDatenCheck);
+//    finally
+//      mDateiListe.Free;
+//    end;
 end;
 
 procedure TPbVersandManager.SucheExcelDateien(aInfoListe: TStringList);

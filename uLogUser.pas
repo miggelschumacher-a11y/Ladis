@@ -32,8 +32,7 @@ type
     qrLogIP: TStringField;
     IdIcmpClient1: TIdIcmpClient;
     procedure LogUserDBBeforeConnect(Sender: TObject);
-    procedure IdIcmpClient1Reply(ASender: TComponent;
-      const AReplyStatus: TReplyStatus);
+    procedure IdIcmpClient1Reply(ASender: TComponent; const AReplyStatus: TReplyStatus);
   private
     FID: Integer;
     fDeleteSql: TStringlistEx;
@@ -105,8 +104,7 @@ begin
   inherited Destroy;
 end;
 
-procedure TLogUserData.IdIcmpClient1Reply(ASender: TComponent;
-  const AReplyStatus: TReplyStatus);
+procedure TLogUserData.IdIcmpClient1Reply(ASender: TComponent; const AReplyStatus: TReplyStatus);
 begin
 //  ShowMessage('Received ' + IntToStr(AReplyStatus.BytesReceived) + ' ' +
 //               'Bytes from ' + AReplyStatus.FromIpAddress + ' ' +

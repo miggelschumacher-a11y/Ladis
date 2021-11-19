@@ -2569,7 +2569,7 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
        end;
    end;
 
-   function CalcMaxwertStr(aSprache: byte; aMaxwert: double):string;
+   function MakeFloatStr(aSprache: byte; aMaxwert: double):string;
    var
      s : string;
      mGesamtLaenge,
@@ -3987,7 +3987,7 @@ begin
 
                        mMesswertFindListe.Clear;
                        if (mMesswertListe.Find(mPI64, PSatz.ULfd, i, mMesswertFindListe))
-                       then PrintXYR(50,-2, CalcMaxwertStr(Sprache,mMesswertFindListe.First.MaxWert))
+                       then PrintXYR(50,-2, MakeFloatStr(Sprache,mMesswertFindListe.First.MaxWert))
                      end
                      else PrintXYreal(50,ry, EinheitUebersetzen(Warr[i].Einheit)); //‰ --
 
@@ -4112,7 +4112,7 @@ begin
                      then begin
                        mMesswertFindListe.Clear;
                        if (mMesswertListe.Find(mPI64, PSatz.ULfd, i, mMesswertFindListe))
-                       then PrintXYR(54,-2, CalcMaxwertStr(Sprache, mMesswertFindListe.First.MaxWert));
+                       then PrintXYR(54,-2, MakeFloatStr(Sprache, mMesswertFindListe.First.MaxWert));
                      end;
 
                      if mMaxwertExists
@@ -4263,7 +4263,7 @@ begin
                      then begin
                        mMesswertFindListe.Clear;
                        if (mMesswertListe.Find(mPI64, PSatz.ULfd, i, mMesswertFindListe))
-                       then PrintXYR(59,-2, CalcMaxwertStr(Sprache,mMesswertFindListe.First.MaxWert));
+                       then PrintXYR(59,-2, MakeFloatStr(Sprache,mMesswertFindListe.First.MaxWert));
                      end;
 
                      DruckeTextfeldMehrzeilig(62,1.55,Warr[i].Meth);
@@ -4597,7 +4597,7 @@ begin
 
                        mMesswertFindListe.Clear;
                        if (mMesswertListe.Find(mPI64, PSatz.ULfd, i, mMesswertFindListe))
-                       then PrintXYR(61,-2, CalcMaxwertStr(Sprache,mMesswertFindListe.First.MaxWert));
+                       then PrintXYR(61,-2, MakeFloatStr(Sprache,mMesswertFindListe.First.MaxWert));
                      end
                      else DruckeTextfeldMehrzeilig(54,0.82,Strip(st));            //MD 17.10.2012
 

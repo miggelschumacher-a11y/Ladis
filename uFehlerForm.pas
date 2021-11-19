@@ -10,42 +10,42 @@ uses
 
 type
   TFehlerForm = class(TForm)
-    JvPanel1: TJvPanel;
-    grdFehler: TJvDBUltimGrid;
-    JvPanel2: TJvPanel;
-    JvPanel3: TJvPanel;
-    DBMemo1: TDBMemo;
-    JvDBNavigator1: TJvDBNavigator;
-    srcFehler: TJvDataSource;
-    popFehlerZeile: TPopupMenu;
-    mnOeffnePB_PDF: TMenuItem;
-    mnAllePbOk: TMenuItem;
-    mnAlleNichtOk: TMenuItem;
-    N1: TMenuItem;
-    mnAlleNochmalPruefen: TMenuItem;
-    ffnePI1: TMenuItem;
-    N2: TMenuItem;
-    mnExtra01: TMenuItem;
+      JvPanel1: TJvPanel;
+      grdFehler: TJvDBUltimGrid;
+      JvPanel2: TJvPanel;
+      JvPanel3: TJvPanel;
+      DBMemo1: TDBMemo;
+      JvDBNavigator1: TJvDBNavigator;
+      srcFehler: TJvDataSource;
+      popFehlerZeile: TPopupMenu;
+      mnOeffnePB_PDF: TMenuItem;
+      mnAllePbOk: TMenuItem;
+      mnAlleNichtOk: TMenuItem;
+      N1: TMenuItem;
+      mnAlleNochmalPruefen: TMenuItem;
+      ffnePI1: TMenuItem;
+      N2: TMenuItem;
+      mnExtra01: TMenuItem;
     procedure grdFehlerDrawColumnCell(Sender: TObject; const Rect: TRect; DataCol: Integer; Column: TColumn; State: TGridDrawState);
     function grdFehlerCheckIfBooleanField(Grid: TJvDBGrid; Field: TField; var StringForTrue, StringForFalse: string): Boolean;
     procedure srcFehlerActiveChanged(Sender: TObject);
     procedure ffnePI1Click(Sender: TObject);
   private
-    {{
-    Interface-Zeiger, der im Konstruktor übergeben wird.
-    Es wird keine Instanz erzeugt.
-    }
-    fpFehler: IFehler;
+      {{
+      Interface-Zeiger, der im Konstruktor übergeben wird.
+      Es wird keine Instanz erzeugt.
+      }
+      fpFehler: IFehler;
   public
     const
-      popOeffnePB_PDF          = 0;
-      popOeffnePI              = popOeffnePB_PDF + 1;
-      popTenner1               = popOeffnePI     + 1;
-      popAlleOk                = popTenner1      + 1;
-      popAlleNichtOk           = popAlleOk       + 1;
-      popTenner2               = popAlleNichtOk  + 1;
-      popAlleNochmal           = popTenner2      + 1;
-      popExtra01                = popAlleNochmal + 1;
+      popOeffnePB_PDF = 0;
+      popOeffnePI = popOeffnePB_PDF + 1;
+      popTenner1 = popOeffnePI     + 1;
+      popAlleOk = popTenner1      + 1;
+      popAlleNichtOk = popAlleOk       + 1;
+      popTenner2 = popAlleNichtOk  + 1;
+      popAlleNochmal = popTenner2      + 1;
+      popExtra01 = popAlleNochmal + 1;
     constructor Create(aOwner: TComponent; aFehler: IFehler); reintroduce;
     procedure SetAlleOk(aStatus: Boolean);
   end;
@@ -115,11 +115,11 @@ begin
   end;
 end;
 
-
 procedure TFehlerForm.srcFehlerActiveChanged(Sender: TObject);
 begin
 
 end;
+
 
 {$R *.dfm}
 

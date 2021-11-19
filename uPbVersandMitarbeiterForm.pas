@@ -28,7 +28,7 @@ type
   private
     fPbVersandManager: TPbVersandManager;
     fAutoSelectAnwender: Boolean;
-    function isAnwender:Boolean;
+    function isAnwender: Boolean;
     procedure OnAftershow(var Msg : TMessage); message cOnAfterShow;
   public
     constructor Create(aOwner: TComponent; aPbVersandManager: TPbVersandManager);
@@ -56,11 +56,6 @@ begin
 //  Grid.AlternateRowColor := cAlternateRowColor;
 end;
 
-procedure TPbVersandMitarbeiterForm.FormShow(Sender: TObject);
-begin
-  PostMessage(Handle, cOnAfterShow, 0,0);
-end;
-
 procedure TPbVersandMitarbeiterForm.btnAbschlussClick(Sender: TObject);
 var
   i : integer;
@@ -75,6 +70,11 @@ begin
     end;
   end;
   TPbAbschlussForm.StaticShow(Owner,fPbVersandManager, TPbVersandStatus.pbvsVersendet);
+end;
+
+procedure TPbVersandMitarbeiterForm.FormShow(Sender: TObject);
+begin
+  PostMessage(Handle, cOnAfterShow, 0,0);
 end;
 
 procedure TPbVersandMitarbeiterForm.GridDrawColumnCell(Sender: TObject; const Rect: TRect; DataCol: Integer; Column: TColumn; State: TGridDrawState);
@@ -97,6 +97,14 @@ begin
   end;
 end;
 
+function TPbVersandMitarbeiterForm.isAnwender: Boolean;
+begin
+  result := false;
+  if srcMitarbeiter.Dataset.Active
+  then  result := SameText(srcMitarbeiter.DataSet.FieldByName('Vorname').AsString, Strip(Zugriff.Vorname))
+                  and SameText(srcMitarbeiter.DataSet.FieldByName('Nachname').AsString, Strip(Zugriff.Nachname));
+end;
+
 procedure TPbVersandMitarbeiterForm.JvBitBtn1Click(Sender: TObject);
 begin
   Grid.SelectAll;
@@ -107,17 +115,9 @@ begin
   Grid.UnselectAll;
 end;
 
-procedure TPbVersandMitarbeiterForm.OnAftershow(var Msg: TMessage);
+procedure TPbVersandMitarbeiterForm.OnAftershow(var Msg : TMessage);
 begin
   srcMitarbeiterDataChange(nil, nil);
-end;
-
-function TPbVersandMitarbeiterForm.isAnwender:Boolean;
-begin
-  result := false;
-  if srcMitarbeiter.Dataset.Active
-  then  result := SameText(srcMitarbeiter.DataSet.FieldByName('Vorname').AsString, Strip(Zugriff.Vorname))
-                  and SameText(srcMitarbeiter.DataSet.FieldByName('Nachname').AsString, Strip(Zugriff.Nachname));
 end;
 
 procedure TPbVersandMitarbeiterForm.srcMitarbeiterDataChange(Sender: TObject; Field: TField);

@@ -129,6 +129,7 @@ type
     JvPanel2: TJvPanel;
     JvDBUltimGrid1: TJvDBUltimGrid;
     JvDBNavigator1: TJvDBNavigator;
+    OpenDialog2: TOpenDialog;
     procedure SetFeld(Sender : TWinControl; PageInd: integer; InpArt : byte);
     procedure Merke;
     procedure JobEintragen(Sender: TObject);

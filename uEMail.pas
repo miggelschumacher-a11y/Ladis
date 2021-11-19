@@ -60,14 +60,14 @@ type
     class function StaticExtractEmailAdressen(const aQuelle: string; aEmailAdressen: TStringList): Boolean; static;
     function ExtractEmailAdressen(const aQuelle: string; aEmailAdressen: TStringList; aDelimiter: ansichar): Boolean;
     {{
-    In den Ladis-Daten werden die E-Mail-Adressen für die PB unter 
+    In den Ladis-Daten werden die E-Mail-Adressen für die PB unter
     anderen auch in Frei-Text-Feldern gespeichert, in denen manchmal
     zum Ende des Textes unleserliche Zeichen enthalten sind.
     Deshalb haben wir beschlossen, wenn fuenf Leerzeichen hintereinander
     folgen, den Text nur bis hier zu nutzen.
-    Das bedeutet also, die Routine sucht im Tex nach den ersten 
-    fuenf hintereinander folgenden Leerzeichen und gibt in „aText“ 
-    alles was davor steht zurueck. 
+    Das bedeutet also, die Routine sucht im Tex nach den ersten
+    fuenf hintereinander folgenden Leerzeichen und gibt in „aText“
+    alles was davor steht zurueck.
     }
     class procedure StaticClean(var aText: string); static;
   end;
@@ -363,14 +363,14 @@ begin
 end;
 
 {{
-In den Ladis-Daten werden die E-Mail-Adressen für die PB unter 
+In den Ladis-Daten werden die E-Mail-Adressen für die PB unter
 anderen auch in Frei-Text-Feldern gespeichert, in denen manchmal
 zum Ende des Textes unleserliche Zeichen enthalten sind.
 Deshalb haben wir beschlossen, wenn fuenf Leerzeichen hintereinander
 folgen, den Text nur bis hier zu nutzen.
-Das bedeutet also, die Routine sucht im Tex nach den ersten 
-fuenf hintereinander folgenden Leerzeichen und gibt in „aText“ 
-alles was davor steht zurueck. 
+Das bedeutet also, die Routine sucht im Tex nach den ersten
+fuenf hintereinander folgenden Leerzeichen und gibt in „aText“
+alles was davor steht zurueck.
 }
 class procedure TEmail.StaticClean(var aText: string);
 var

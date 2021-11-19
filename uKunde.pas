@@ -13,8 +13,8 @@ type
     fSatzNr: Integer;
     procedure SaveAltKunde;
     procedure SaveNeuKunde;
-    function GetAnsprechpartner(Index: Integer): TLadisAnsprechpartner;
-    procedure SetAnsprechpartner(Index: Integer; Value: TLadisAnsprechpartner);
+    function GetAnsprechpartner(Index: Integer): TLadisAnsprechPartner;
+    procedure SetAnsprechpartner(Index: Integer; Value: TLadisAnsprechPartner);
   public
     constructor Create(aLadisKunde: KundenType); reintroduce;
     constructor CreateSimple;
@@ -23,7 +23,7 @@ type
     function LoadKunde(aKundeNr: Integer): Boolean;
     function SaveKunde: TSaveAction;
     property LadisKunde: KundenType read fLadisKunde write fLadisKunde;
-    property Ansprechpartner[Index: Integer]: TLadisAnsprechpartner read GetAnsprechpartner write SetAnsprechpartner;
+    property Ansprechpartner[Index: Integer]: TLadisAnsprechPartner read GetAnsprechpartner write SetAnsprechpartner;
   end;
 
   TKundenListe = class(TObjectList<TKunde>)
@@ -66,7 +66,7 @@ begin
   result := TKunde.Create(LadisKunde);
 end;
 
-function TKunde.GetAnsprechpartner(Index: Integer): TLadisAnsprechpartner;
+function TKunde.GetAnsprechpartner(Index: Integer): TLadisAnsprechPartner;
 begin
   result := fLadisKunde.Ansprechpartner[Index];
 end;
@@ -150,7 +150,7 @@ begin
   end;
 end;
 
-procedure TKunde.SetAnsprechpartner(Index: Integer; Value: TLadisAnsprechpartner);
+procedure TKunde.SetAnsprechpartner(Index: Integer; Value: TLadisAnsprechPartner);
 begin
   fLadisKunde.Ansprechpartner[Index] := Value;
 end;
