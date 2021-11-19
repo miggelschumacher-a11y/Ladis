@@ -663,7 +663,6 @@ begin
         DruckPage:=TDruckPage.Create;
         try
           DruckPage.POA_Liste.Assign(self.POA_Liste);
-//          DataListWPA.Copy(DruckPage.DataListWPA);
           DruckPage.Titel:= ErstelleTitel;
           DruckPage.ZielTyp := ZielTyp;
           DruckPage.ConString := ConString;
@@ -678,6 +677,7 @@ begin
 
   DruckPage:=TDruckPage.Create;
   try
+    // Vorbereiten Pollen-List.
     DruckPage.POA_Liste.Assign(self.POA_Liste);
     // Vorbereiten der Wirkstoff-Listen-Daten, die in das PB-PDF eingebunden werden sollen.
     WirkstoffListPDF.Copy(DruckPage.WirkstoffListPDF, TCopyModeProbenAnalysePDF.cmpapInPbEingebundene);

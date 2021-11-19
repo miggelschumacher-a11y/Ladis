@@ -96,6 +96,7 @@ end;
 }
 function TDatenProbenAnalysePDF.CopyAnalysePDF: IProbenAnalysePDF;
 begin
+  result := TDatenProbenAnalysePDF.Create(ID, InPBeinbinden, Name, AnalyseAsInt, PB, PI, PbVersion, Ulfd, KundeNr );
 end;
 
 {

@@ -3547,15 +3547,15 @@ begin
   begin
     TryStrToInt64(self.getPI_Nr,mPI);
     TryStrToInt64(GetPIKey(aPruefsatz.PbDat,aPruefsatz.PbLfd),mPB);
-    aDrucker.WirkstoffListPDF.Add(TDataWPA.Create( mFkWirkStoffID,
-                                                   aWirkstoffeEinbindeninPB,
-                                                   mName,
-                                                   aAnalyseNr,
-                                                   mPB,
-                                                   mPI,
-                                                   TProbenAnalyse.StaticGetVersion(GetPIKey(aPruefsatz.PbDat,aPruefsatz.PbLfd)),
-                                                   aPruefsatz.ULfd,
-                                                   aKundeNr));
+    aDrucker.WirkstoffListPDF.Add(TWirkstoffPBA.Create(  mFkWirkStoffID,
+                                                         aWirkstoffeEinbindeninPB,
+                                                         mName,
+                                                         aAnalyseNr,
+                                                         mPB,
+                                                         mPI,
+                                                         TProbenAnalyse.StaticGetVersion(GetPIKey(aPruefsatz.PbDat,aPruefsatz.PbLfd)),
+                                                         aPruefsatz.ULfd,
+                                                         aKundeNr));
   end;
 end;
 
@@ -7173,6 +7173,7 @@ begin
 
                     // MS 10.03.2021
                     mWirkstoffeEinbindeninPB := TKundeEx.StaticWirkstoffeInPB(Main.CurrentConString,mKuSatz.Nummer);
+                    // Wirkstoff -> Drucker
                     CheckWirkStoff(PSatz, Drucker, mKuSatz.Nummer, Ansatz.Nummer, mWirkstoffeEinbindeninPB);
 
                     if Drucker4 <> nil then
@@ -7194,12 +7195,9 @@ begin
                       Drucker4.DocuwareTyp := TDocuwareTyp.dwtPruefbericht;
                       Drucker4.PDF_Erstellen := true;
 
+                      // Wirkstoff -> Drucker4
                       CheckWirkStoff(PSatz, Drucker4, mKuSatz.Nummer, Ansatz.Nummer, mWirkstoffeEinbindeninPB);
                       DruckePruefBericht(True,false,KuNr,Data,PSatz,AnSatz,Drucker4,(sender = PbDruckButton),mSprachenListePB, mSeitenZaehler02);
-
-                      // Fuer die Prognose
-//                      if not Assigned(mProbe.KundenListe.FindByKundeNr(mKusatz.Nummer))
-//                      then mProbe.KundenListe.Add(TKunde.Create(mKuSatz));
 
                       mEvalData.PruefsatzListe.Add(TPruefSatz.Create(PSatz,TAnalyse.Create(Ansatz), TKunde.Create(mKusatz)));
                       mEvalData.Probe.LadisProbe := Data;
@@ -7575,12 +7573,12 @@ begin
                             // "sp" ist die Schleifenvariable der Sprachen
                             // Die Wirkstoffe nur einmal drucken, also wenn "sp" = 0 ist, oder wenn die Wirkstoffe in die PB eingebunden werden sollen.
                             mWirkstoffeEinbindeninPB := TKundeEx.StaticWirkstoffeInPB(Main.CurrentConString,mKundeInZeile.Nummer);
-                            if (sp = 0)or mWirkstoffeEinbindeninPB then
-                              CheckWirkStoff(PSatz, Drucker4, mKundeInZeile.Nummer, Ansatz.Nummer, mWirkstoffeEinbindeninPB);
+                            if (sp = 0)or mWirkstoffeEinbindeninPB
+                            then CheckWirkStoff(PSatz, Drucker4, mKundeInZeile.Nummer, Ansatz.Nummer, mWirkstoffeEinbindeninPB);
 
                             // Benötigt der aktuelle Kunde die Daten im Heristo-Format?
-                            if mKundeInZeile.Heristo then
-                            begin
+                            if mKundeInZeile.Heristo
+                            then begin
                               // Der aktuelle Kunde benötigt die Daten im Heristo-Format.
                               FillChar(mTmpProbe,SizeOf(mTmpProbe),0);
                               mTmpProbe.PruefAuftrag[i] := Data.PruefAuftrag[i];
@@ -7697,8 +7695,8 @@ begin
                               // "sp" ist die Schleifenvariable der Sprachen
                               // Die Wirkstoffe nur einmal drucken, also wenn "sp" = 0 ist, oder wenn die Wirkstoffe in die PB eingebunden werden sollen.
                               mWirkstoffeEinbindeninPB := TKundeEx.StaticWirkstoffeInPB(Main.CurrentConString,mKundeInZeile.Nummer);
-                              if (sp = 0)or mWirkstoffeEinbindeninPB then
-                                CheckWirkStoff(PSatz, Drucker4, mKundeInZeile.Nummer, Ansatz.Nummer, mWirkstoffeEinbindeninPB);
+                              if (sp = 0)or mWirkstoffeEinbindeninPB
+                              then CheckWirkStoff(PSatz, Drucker4, mKundeInZeile.Nummer, Ansatz.Nummer, mWirkstoffeEinbindeninPB);
 
                                 //Die Routine "DruckePruefBericht2" wird mit einem zusätzlichen Parameter für Sprachen aufgerufen.
                               // Nur die aktuelle Sprache übergeben.

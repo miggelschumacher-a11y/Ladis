@@ -457,7 +457,7 @@ begin
   // Brukerliste drucken?
   if (BrukerListPDF.Count > 0)
   then begin
-    // Brukerlisteals eigenes PDF drucken.
+    // Brukerliste als eigenes PDF drucken.
     DruckPage:=TDruckPage.Create;
     try
       DruckPage.NurBrukerListPDF := true;
