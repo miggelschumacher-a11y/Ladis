@@ -684,6 +684,7 @@ begin
     // Vorbereiten der der Bruker-Listen-Daten, die in das PB-PDF eingebunden werden sollen.
     BrukerListPDF.Copy(DruckPage.BrukerListPDF, TCopyModeProbenAnalysePDF.cmpapInPbEingebundene);
     DruckPage.NurWirkstoffListPDF := false;
+    DruckPage.NurBrukerListPDF := false;
     DruckPage.ZielTyp := ZielTyp;
     DruckPage.Sprachen := self.Sprachen;
     DruckPage.Titel:= ErstelleTitel;
@@ -699,7 +700,7 @@ begin
     try
       // Nur Wirkstoff-PDF drucken
       DruckPage.NurWirkstoffListPDF := true;
-      // Vorbereiten der der Wirkstoff-Listen-Daten, die als eigenes PBF gedruckt werden sollen
+      // Vorbereiten der Wirkstoff-Listen-Daten, die als eigenes PBF gedruckt werden sollen
       WirkstoffListPDF.Copy(DruckPage.WirkstoffListPDF, TCopyModeProbenAnalysePDF.cmpapSeparatePDF);
       DruckPage.ZielTyp := ZielTyp;
       DruckPage.Sprachen := self.Sprachen;
@@ -717,7 +718,7 @@ begin
     try
       // Nur Bruker-PDF drucken
       DruckPage.NurBrukerListPDF := true;
-      // Vorbereiten der der Bruker-Listen-Daten, die als eigenes PBF gedruckt werden sollen
+      // Vorbereiten der Bruker-Listen-Daten, die als eigenes PBF gedruckt werden sollen
       BrukerListPDF.Copy(DruckPage.BrukerListPDF, TCopyModeProbenAnalysePDF.cmpapSeparatePDF);
       DruckPage.ZielTyp := ZielTyp;
       DruckPage.Sprachen := self.Sprachen;
