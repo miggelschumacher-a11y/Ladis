@@ -700,6 +700,8 @@ begin
     try
       // Nur Wirkstoff-PDF drucken
       DruckPage.NurWirkstoffListPDF := true;
+      // Sichergehen, daﬂ Bruker-PDF abgeschaltet ist.
+      DruckPage.NurBrukerListPDF := false;
       // Vorbereiten der Wirkstoff-Listen-Daten, die als eigenes PBF gedruckt werden sollen
       WirkstoffListPDF.Copy(DruckPage.WirkstoffListPDF, TCopyModeProbenAnalysePDF.cmpapSeparatePDF);
       DruckPage.ZielTyp := ZielTyp;
@@ -718,6 +720,8 @@ begin
     try
       // Nur Bruker-PDF drucken
       DruckPage.NurBrukerListPDF := true;
+      // Sichergehen, daﬂ Wirkstoffliste abgeschaltet ist.
+      DruckPage.NurWirkstoffListPDF := false;
       // Vorbereiten der Bruker-Listen-Daten, die als eigenes PBF gedruckt werden sollen
       BrukerListPDF.Copy(DruckPage.BrukerListPDF, TCopyModeProbenAnalysePDF.cmpapSeparatePDF);
       DruckPage.ZielTyp := ZielTyp;

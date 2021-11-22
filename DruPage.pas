@@ -383,13 +383,13 @@ var i,k,mx,pp,co, j : integer;
     Bitmap : TBitmap;
     mPoaReferenz : Integer;
     mSprachenPDF : TStringlist;
-    mDataWPA: IProbenAnalysePDF;
+    mExtraPDF: IProbenAnalysePDF;
   mTitelPrefix: string;
   mLetztePoaSeite: integer;
   mSprache: TSprache;
 begin
   with Stream do
-  if not NurWirkstoffListPDF
+  if not (NurWirkstoffListPDF or NurBrukerListPDF)
   then begin
     Seek(0,0);
     ReadBuffer(mx,SizeOf(mx));
@@ -583,7 +583,7 @@ begin
     // MS 11.02.2021
     for j := 0 to WirkstoffListPDF.Count-1
     do begin
-      mDataWPA := WirkstoffListPDF[j];
+      mExtraPDF := WirkstoffListPDF[j];
       if (Sprachen.IndexOf(GetEnumName(TypeInfo(TSprache),Ord(Englisch))) > -1)
       then mSprache := TSprache.Englisch
       else mSprache := TSprache.Deutsch;
@@ -594,8 +594,8 @@ begin
         // Start - Separater Druck
         // Soll der PB in Englisch gedruckt werden? (Auch, wenn der PB in Englisch UND Deutsch gedruckt werden soll!)
         if (mSprache = TSprache.Englisch)
-        then Printer.Title := Format('PI%d - PB%d - %s',[mDataWPA.PI, mDataWPA.PB, cWirkstoffDateinameTeilEN ])
-        else Printer.Title := Format('PI%d - PB%d - %s',[mDataWPA.PI, mDataWPA.PB, cWirkstoffDateinameTeilDE ]);
+        then Printer.Title := Format('PI%d - PB%d - %s',[mExtraPDF.PI, mExtraPDF.PB, cWirkstoffDateinameTeilEN ])
+        else Printer.Title := Format('PI%d - PB%d - %s',[mExtraPDF.PI, mExtraPDF.PB, cWirkstoffDateinameTeilDE ]);
 
         Printer.BeginDoc;
       end;
@@ -605,7 +605,7 @@ begin
                                       InitPageEx,
                                       ZielTyp,
                                       not NurWirkstoffListPDF,
-                                      mDataWPA,
+                                      mExtraPDF,
                                       mSprache);
 
       if NurWirkstoffListPDF

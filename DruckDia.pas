@@ -421,7 +421,10 @@ begin
     Val(CopyEdit.Text,z,j);
     st:=GetCurrentDir;             // merken, was aktuell ist
     DruckPage.Titel:=Titel;
-    //DruckPage.Stream:=PStream;
+    // Sichergehen, daﬂ Bruker abgeschaltet ist.
+    DruckPage.NurBrukerListPDF := false;
+    // Sichergehen, daﬂ Wirkstoffliste abgeschaltet ist.
+    DruckPage.NurWirkstoffListPDF := false;
     DruckPage.Sprachen := Sprachen;
     DruckPage.POA_Liste.Assign(self.POA_Liste);
     WirkstoffListPDF.Copy(DruckPage.WirkstoffListPDF);
@@ -442,7 +445,10 @@ begin
     // Wirkstoffliste als eigenes PDF drucken.
     DruckPage:=TDruckPage.Create;
     try
+      // Nur Wirkstoff-PDF drucken
       DruckPage.NurWirkstoffListPDF := true;
+      // Sichergehen, daﬂ Bruker abgeschaltet ist.
+      DruckPage.NurBrukerListPDF := false;
       WirkstoffListPDF.Copy(DruckPage.WirkstoffListPDF, TCopyModeProbenAnalysePDF.cmpapSeparatePDF);
       DruckPage.ZielTyp := ZielTyp;
       DruckPage.Sprachen := self.Sprachen;
@@ -460,7 +466,10 @@ begin
     // Brukerliste als eigenes PDF drucken.
     DruckPage:=TDruckPage.Create;
     try
+      // Nur Bruker-PDF drucken
       DruckPage.NurBrukerListPDF := true;
+      // Sichergehen, daﬂ Wirkstoffliste abgeschaltet ist.
+      DruckPage.NurWirkstoffListPDF := false;
       BrukerListPDF.Copy(DruckPage.BrukerListPDF, TCopyModeProbenAnalysePDF.cmpapSeparatePDF);
       DruckPage.ZielTyp := ZielTyp;
       DruckPage.Sprachen := self.Sprachen;
