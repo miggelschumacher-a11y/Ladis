@@ -25,7 +25,9 @@ type
     procedure IU_Analyse(aNummer, aDruckeProbenBegleitschein, aLetzterTermin: Integer; const aMaxLevelTitelDE, aMaxLevelTitelEN: string; aBruker: Integer; aID: Integer = 0);
     function ProbenPBG(aAnalyseNr: Integer): Integer;
     function HoleMaxLevelTitel(aAnalyseNr: Integer; aSprache: TSprache): string;
+    function IsBruker(aAnalyseNr: Integer): Boolean;
     class function StaticHoleMaxLevelTitel(const aConString: string; aAnalyseNr: Integer; aSprache: TSprache): string; static;
+    class function StaticIsBruker(const aConString: string; aAnalyseNr: Integer): Boolean; static;
     class function StaticProbenPBG(const aConString: string; aAnalyseNr: Integer): Integer; static;
     property SelectQuery: TAdoQuery read fSelectQuery;
   end;
@@ -109,6 +111,14 @@ begin
   if (aSprache = TSprache.Deutsch)
   then result := fSelectQuery.FieldByName('MaxLevelTitelDE').AsString
   else result := fSelectQuery.FieldByName('MaxLevelTitelEN').AsString;
+end;
+
+function TAnalyseDB.IsBruker(aAnalyseNr: Integer): Boolean;
+begin
+  fWhereSql.Clear;
+  PrepWhereNummer;
+  LadeDaten(fSelectQuery, 0, aAnalyseNr);
+  result := (fSelectQuery.FieldByName('Bruker').AsInteger = 1);
 end;
 
 procedure TAnalyseDB.IU_Analyse(aNummer, aDruckeProbenBegleitschein, aLetzterTermin: Integer; const aMaxLevelTitelDE, aMaxLevelTitelEN: string; aBruker: Integer; aID: Integer = 0);
@@ -198,6 +208,18 @@ begin
   mAnalyseDB := TAnalyseDB.Create(aConString);
   try
     result := mAnalyseDB.HoleMaxLevelTitel(aAnalyseNr, aSprache);
+  finally
+    mAnalyseDB.Free;
+  end;
+end;
+
+class function TAnalyseDB.StaticIsBruker(const aConString: string; aAnalyseNr: Integer): Boolean;
+var
+  mAnalyseDB: TAnalyseDB;
+begin
+  mAnalyseDB := TAnalyseDB.Create(aConString);
+  try
+    result := mAnalyseDB.IsBruker(aAnalyseNr);
   finally
     mAnalyseDB.Free;
   end;

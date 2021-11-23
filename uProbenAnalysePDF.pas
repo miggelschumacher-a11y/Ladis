@@ -14,13 +14,14 @@ type
     procedure SetInPBeinbinden(Value: Boolean); stdcall;
     procedure SetName(Value: string); stdcall;
     {{
-    True -> Das Wirkstoff-PDF soll in das PB-PDF eingebunden werden.
-    False -> Fuer das Wirkstoff-PDF wird eine eigene Datei erzeugt.
+    True -> Das PDF soll in das PB-PDF eingebunden werden.
+    False -> Fuer das PDF wird eine eigene Datei erzeugt.
     }
     property InPBeinbinden: Boolean read GetInPBeinbinden write SetInPBeinbinden;
     property Name: string read GetName write SetName;
   end;
 
+  //1 Enthält Informationen, ob das PDF Im Prüfbericht eingebunden werden soll oder nicht.
   TProbenAnalysePDF = class(TProbenAnalyse, IProbenAnalysePDF)
   private
     fInPBeinbinden: Boolean;
@@ -33,8 +34,8 @@ type
     procedure SetInPBeinbinden(Value: Boolean); stdcall;
     procedure SetName(Value: string); stdcall;
     {{
-    True -> Das Wirkstoff-PDF soll in das PB-PDF eingebunden werden.
-    False -> Fuer das Wirkstoff-PDF wird eine eigene Datei erzeugt.
+    True -> Das PDF soll in das PB-PDF eingebunden werden.
+    False -> Fuer das PDF wird eine eigene Datei erzeugt.
     }
     property InPBeinbinden: Boolean read GetInPBeinbinden write SetInPBeinbinden;
     property Name: string read GetName write SetName;
@@ -42,16 +43,6 @@ type
 
   TCopyModeProbenAnalysePDF  = (cmpapAlle, cmpapInPbEingebundene, cmpapSeparatePDF);
 
-
-  {{
-  19.11.2021
-  Proben-Analyse-PDF-Daten
-  Wird zur Erstellung der PDF verwendet.
-  }
-  TDatenProbenAnalysePDF = class(TProbenAnalysePDF, IProbenAnalysePDF)
-  public
-    function CopyAnalysePDF: IProbenAnalysePDF;
-  end;
 
   TDatenProbenAnalysePDF_List = class(TList<IProbenAnalysePDF>)
   public
@@ -89,14 +80,6 @@ end;
 procedure TProbenAnalysePDF.SetName(Value: string);
 begin
   fName := value;
-end;
-
-{
-********************************************************************************************************************************************************************************************************************************************** TDatenProbenAnalysePDF **********************************************************************************************************************************************************************************************************************************************
-}
-function TDatenProbenAnalysePDF.CopyAnalysePDF: IProbenAnalysePDF;
-begin
-  result := TDatenProbenAnalysePDF.Create(ID, InPBeinbinden, Name, AnalyseAsInt, PB, PI, PbVersion, Ulfd, KundeNr );
 end;
 
 {

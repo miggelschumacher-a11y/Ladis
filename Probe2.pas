@@ -422,6 +422,7 @@ type
       FUniLabSql: TdUniLabSql;
     procedure EvalKundenXML;
     procedure CheckWirkstoff(aPruefsatz: PruefType; aDrucker: TDru; aKundeNr, aAnalyseNr: Integer; aWirkstoffeEinbindeninPB : Boolean);
+    procedure CheckBruker(aPruefsatz: PruefType; aDrucker: TDru; aAnalyseNr: Integer);
     function CheckProbenbezeichnung(aZeile : TEdit; aHg : TColor): Boolean;
     function getStandardTerminTage(out aVorgabeTage: Integer): Boolean;
     function NeueAnalyseZeile(aArt : Integer): TStringList;
@@ -482,7 +483,8 @@ uses
      uCheckDateiParameter, uPruefsatzListeEx, uProbe, uPruefSatz, uPruefsatzPara, uStringlistEx,
      uAnalyse, uKunde, dPerformanceInfo, uDocuwareTyp, uPrognose, System.Generics.Collections,
      uMesswertInfoDB, uZusatzInfo, uWirkstoffProbenAnalyse, uKundeEx, uWirkstoffDocManager,
-  uProbenTermin, uProbenAnalyse, uMesswertExDB;
+  uProbenTermin, uProbenAnalyse, uMesswertExDB, uAnalyseDB,
+  uBrukerProbenAnalyse;
 
 
 {$R *.DFM}
@@ -3557,6 +3559,26 @@ begin
                                                          aPruefsatz.ULfd,
                                                          aKundeNr));
   end;
+end;
+
+procedure TProbeEin.CheckBruker(aPruefsatz: PruefType; aDrucker: TDru; aAnalyseNr: Integer);
+var
+  mPB: Int64;
+  mPI: Int64;
+  mName : string;
+begin
+  if TAnalyseDB.StaticIsBruker(Main.CurrentConString, aAnalyseNr)
+  then begin
+    TryStrToInt64(self.getPI_Nr,mPI);
+    TryStrToInt64(GetPIKey(aPruefsatz.PbDat,aPruefsatz.PbLfd),mPB);
+//    aDrucker.BrukerListPDF.Add(TBrukerPBA.Create(mName,
+//                                                 aAnalyseNr,
+//                                                 mPB,
+//                                                 mPI,
+//                                                 TProbenAnalyse.StaticGetVersion(GetPIKey(aPruefsatz.PbDat,aPruefsatz.PbLfd)),
+//                                                 aPruefsatz.ULfd,
+//                                                 aKundeNr));
+  end; //if
 end;
 
 procedure TProbeEin.dieseKuAuftrNrkopieren1Click(Sender: TObject);
@@ -7175,6 +7197,8 @@ begin
                     mWirkstoffeEinbindeninPB := TKundeEx.StaticWirkstoffeInPB(Main.CurrentConString,mKuSatz.Nummer);
                     // Wirkstoff -> Drucker
                     CheckWirkStoff(PSatz, Drucker, mKuSatz.Nummer, Ansatz.Nummer, mWirkstoffeEinbindeninPB);
+                    // Bruker -Drucker
+                    CheckBruker(PSatz, Drucker, Ansatz.Nummer);
 
                     if Drucker4 <> nil then
                     begin
@@ -7197,6 +7221,9 @@ begin
 
                       // Wirkstoff -> Drucker4
                       CheckWirkStoff(PSatz, Drucker4, mKuSatz.Nummer, Ansatz.Nummer, mWirkstoffeEinbindeninPB);
+                      // Bruker -Drucker4
+                      CheckBruker(PSatz, Drucker4, Ansatz.Nummer);
+                      // Jetzt den PB drucken
                       DruckePruefBericht(True,false,KuNr,Data,PSatz,AnSatz,Drucker4,(sender = PbDruckButton),mSprachenListePB, mSeitenZaehler02);
 
                       mEvalData.PruefsatzListe.Add(TPruefSatz.Create(PSatz,TAnalyse.Create(Ansatz), TKunde.Create(mKusatz)));
@@ -7576,6 +7603,12 @@ begin
                             if (sp = 0)or mWirkstoffeEinbindeninPB
                             then CheckWirkStoff(PSatz, Drucker4, mKundeInZeile.Nummer, Ansatz.Nummer, mWirkstoffeEinbindeninPB);
 
+                            // MS 23.11.2021
+                            // "sp" ist die Schleifenvariable der Sprachen
+                            // Die Bruker nur einmal drucken, also wenn "sp" = 0 ist
+                            if (sp = 0)
+                            then CheckBruker(PSatz, Drucker4, Ansatz.Nummer);
+
                             // Benötigt der aktuelle Kunde die Daten im Heristo-Format?
                             if mKundeInZeile.Heristo
                             then begin
@@ -7695,8 +7728,14 @@ begin
                               // "sp" ist die Schleifenvariable der Sprachen
                               // Die Wirkstoffe nur einmal drucken, also wenn "sp" = 0 ist, oder wenn die Wirkstoffe in die PB eingebunden werden sollen.
                               mWirkstoffeEinbindeninPB := TKundeEx.StaticWirkstoffeInPB(Main.CurrentConString,mKundeInZeile.Nummer);
-                              if (sp = 0)or mWirkstoffeEinbindeninPB
+                              if (sp = 0) or mWirkstoffeEinbindeninPB
                               then CheckWirkStoff(PSatz, Drucker4, mKundeInZeile.Nummer, Ansatz.Nummer, mWirkstoffeEinbindeninPB);
+
+                              // MS 23.11.2021
+                              // "sp" ist die Schleifenvariable der Sprachen
+                              // Die Bruker nur einmal drucken, also wenn "sp" = 0 ist
+                              if (sp = 0)
+                              then CheckBruker(PSatz, Drucker4, Ansatz.Nummer);
 
                                 //Die Routine "DruckePruefBericht2" wird mit einem zusätzlichen Parameter für Sprachen aufgerufen.
                               // Nur die aktuelle Sprache übergeben.

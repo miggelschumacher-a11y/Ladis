@@ -94,6 +94,7 @@ type
       fPB_NichtmehrPruefenListe: TStringList;
       fLockInfo: TCriticalSection;
       fLockProgress: TCriticalSection;
+      fBrukerOrdner: string;
     {{
     GetVersandDtl is the read access method of the VersandDtl property.
     }
@@ -194,6 +195,11 @@ type
     PI und PB werden aus dem Dateinamen extrahiert
     }
     procedure ExtractPBausWirkstoff(const aDatei: string; aPbListe: TStringListEx; aDateiIndex, aDateiAnz: Integer; out aKundeNr: Integer; out aAbgebrochen: Boolean);
+    {{
+    Delegate-Methode, die in "DateiExtractPB" aufgerufen wird.
+    PB wird aus dem Dateinamen extrahiert
+    }
+    procedure ExtractPBundPIausBruker(const aDatei: string; aPbListe, aPiListe: TStringListEx; aDateiIndex, aDateiAnz: Integer; out oKundeNr: Integer; out aAbgebrochen: Boolean);
     {{
     Delegate-Methode, die in "DateiExtractPB" aufgerufen wird.
     PB wird aus dem Dateinamen extrahiert
@@ -397,11 +403,12 @@ type
     procedure DateiExtractData(const aDatei: string; aDateiIndex, aDateiAnz: Integer; aExtractFn: TExtractFn; aZusatzDatenCheckFn: TZusatzDatenCheckFn = nil); overload;
     procedure SucheExcelDateien(aInfoListe: TStringList);
     procedure SucheAI_Dateien(const aOrdner: string; aInfoListe: TStringList);
-    procedure SucheBrukerDateien(const aOrdner: string; aInfoListe: TStringList);
+    procedure SucheBrukerDateien(aInfoListe: TStringList);
     procedure SucheWirkstoffDateien(const aOrdner: string; aInfoListe: TStringList);
     procedure SucheXmlDateien(aInfoListe: TStringList);
     function ExcelDatenCheck(const aDatei: string; aPbListe: TStringList): Boolean;
     function AI_DatenCheck(const aDatei: string; aPbListe: TStringList): Boolean;
+    function BrukerDatenCheck(const aDatei: string; aPbListe: TStringList): Boolean;
     function WirkstoffDatenCheck(const aDatei: string; aPbListe: TStringList): Boolean;
     function XmlDatenCheck(const aDatei: string; aPbListe: TStringList): Boolean;
     function IsDateiInListe(const aDatei: string): Boolean;
@@ -431,6 +438,7 @@ type
     procedure onOeffnePB_PDF_Click(aSender: TObject);
     procedure DoInfo(aInfoFn: TInfoFn);
     procedure PI_Loeschen(aPI: Int64; aMitarbeiterNr: Integer);
+    function CheckBrukerOrdner(aInfoListe: TStringList): Boolean;
     {{
     Property VersandDtl is read only and run time only.
     }
@@ -464,7 +472,7 @@ implementation
 uses uPDF, uPruefsatz, Calls, uShowPDF, System.IOUtils, Sonstig, Excel_TLB,
   JclStrings, Druck1, uProbenAnalyse, dPerformanceInfo, uKonfig, Vcl.Menus,
   JclFileUtils, System.DateUtils, uEmailDB, Funktion, uDatei, uKunde, uString,
-  uEMail, uMitarbeiterOrdner, uConvertDatum, JvDataSource;
+  uEMail, uMitarbeiterOrdner, uConvertDatum, JvDataSource, uAnalyseDB;
 
 const
   cDummyKundeNr = -1;
@@ -565,6 +573,34 @@ end;
 function TPbVersandManager.AI_DatenCheck(const aDatei: string; aPbListe: TStringList): Boolean;
 begin
   result := not IsDateiInListe(aDatei) and IsPbInListe(aPbListe);
+end;
+
+function TPbVersandManager.BrukerDatenCheck(const aDatei: string; aPbListe: TStringList): Boolean;
+begin
+  result := not IsDateiInListe(aDatei) and IsPbInListe(aPbListe);
+end;
+
+function TPbVersandManager.CheckBrukerOrdner(aInfoListe: TStringList): Boolean;
+var
+  s : string;
+begin
+  result := false;
+  s := TKonfig.StaticHoleBrukerOrdner(fConString);
+
+  if(Trim(s) = '')
+  then begin
+    aInfoListe.Add('Bruker-Ordner ist nicht gesetzt!');
+    exit;
+  end; //if
+
+  if not DirectoryExists(s)
+  then begin
+    aInfoListe.Add(Format('Konnte Bruker-Ordner "%s" nicht finden!',[s]));
+    exit;
+  end;//if
+
+  fBrukerOrdner := s;
+  result := true;
 end;
 
 {{
@@ -1925,6 +1961,35 @@ begin
   end;
 end;
 
+{{
+Delegate-Methode, die in "DateiExtractPB" aufgerufen wird.
+}
+procedure TPbVersandManager.ExtractPBundPIausBruker(const aDatei: string; aPbListe, aPiListe: TStringListEx; aDateiIndex, aDateiAnz: Integer; out oKundeNr: Integer; out aAbgebrochen: Boolean);
+
+var
+  s, mNurDatei, mPi, mPB: string;
+begin
+  oKundeNr := cDummyKundeNr;
+  aAbgebrochen := false;
+  mNurDatei := TPath.GetFileName(aDatei);
+  DoInfo(procedure
+         begin
+           fProgressbarData.Info := Format('Prüfe Datei "%s" --- %d/%d',[mNurDatei, aDateiIndex + 1, aDateiAnz]);
+           SendMessage(Application.MainFormHandle, cOnProgressbar, Integer(TProgressbarAction.pbaProgress), Integer(fProgressbarData));
+         end);
+
+// TODO:
+//   Beispiel Dateiname -> PI2104120002 - PB2104130745 - List of analytes
+//if StrSplit('-', mNurDatei, mPi, s) then
+//begin
+//  mPi := StrStripNonNumberChars(mPi);
+//  aPiListe.Add(mPi);
+//  mPB := Trim(StrBefore('-', s));
+//  StrReplace(mPB, 'PB', '', [rfIgnoreCase]);
+//  aPbListe.Add(Trim(mPB));
+//  end;
+end;
+
 procedure TPbVersandManager.ExtractPBundPIausExcel(const aDatei: string; aPbListe, aPiListe: TStringListEx; aDateiIndex, aDateiAnz: Integer; out aKundeNr: Integer; out aAbgebrochen: Boolean);
 var
   mExcel: TExcelApplication;
@@ -2744,6 +2809,10 @@ begin
           SucheXmlDateien(mInfoListe);
           // Excel-Dateien suchen
           SucheExcelDateien(mInfoListe);
+          // Bruker-Dateien suchen
+          if CheckBrukerOrdner(mInfoListe)
+          then SucheBrukerDateien(mInfoListe);
+
           EvalVersion;
           // Aufbereiten der Daten fuer die Ans�cht im Versand-Formular
           PruefeStatus([TPbVersandStatus.pbvsNeu,TPbVersandStatus.pbvsVersendet,TPbVersandStatus.pbvsAbgeschlossen]);
@@ -3398,13 +3467,13 @@ procedure TPbVersandManager.SucheAI_Dateien(const aOrdner: string; aInfoListe: T
 begin
     // "ExtractPBausAI" ,"IgnorBeiSucheAI," und "AI_DatenCheck" sind Delegate-Proceduren
     // fuer das Durchsuchen und Pruefen von AI-PDF-Dateien.
-    if not DirectoryExists(aOrdner) then
-      exit;
+    if not DirectoryExists(aOrdner)
+    then exit;
 
     mDateiListe := TStringList.Create();
     try
-      if fAbbruch then
-        raise EPbVersandAbbruch.Create();
+      if fAbbruch
+      then raise EPbVersandAbbruch.Create();
 
       ErstelleDateiListe(aOrdner, '*-AI*', 'PDF', mDateiListe, IgnorBeiSucheAI);
       // Sind Dateien gefunden geworden?
@@ -3419,11 +3488,29 @@ begin
     end;
 end;
 
-procedure TPbVersandManager.SucheBrukerDateien(const aOrdner: string; aInfoListe: TStringList);
-  var
-    mDateiListe: TStringList;
-    I: Integer;
+procedure TPbVersandManager.SucheBrukerDateien(aInfoListe: TStringList);
+var
+  mDateiListe: TStringList;
+  I: Integer;
+  mPrtPbVersand : TPbVersand;
 begin
+//  if (VersandListe.Count <= 0)
+//  then exit;
+
+  if fAbbruch
+  then raise EPbVersandAbbruch.Create();
+
+  mDateiListe := TStringList.Create();
+  try
+    // Bruker-Beispiel-Datei -> pi2109230004_BrukerReport.pdf
+    ErstelleDateiListe(fBrukerOrdner, 'pi*_BrukerReport', 'PDF', mDateiListe);
+    for I := 0 to mDateiListe.Count-1
+    do ExtractDateien(fBrukerOrdner, mDateiListe, ExtractPBundPIausBruker, aInfoListe, BrukerDatenCheck);
+  finally
+    mDateiListe.Free;
+  end;
+
+  //    VersandListe
     // "ExtractPBausWirkstoff" ,"WirkstoffDatenCheck," und "IgnorBeiSucheWirkstofflisten" sind Delegate-Proceduren
     // fuer das Durchsuchen und Pruefen von Wirkstoff-PDF-Dateien.
 //    if not DirectoryExists(aOrdner)
