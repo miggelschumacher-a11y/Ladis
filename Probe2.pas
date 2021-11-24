@@ -422,7 +422,7 @@ type
       FUniLabSql: TdUniLabSql;
     procedure EvalKundenXML;
     procedure CheckWirkstoff(aPruefsatz: PruefType; aDrucker: TDru; aKundeNr, aAnalyseNr: Integer; aWirkstoffeEinbindeninPB : Boolean);
-    procedure CheckBruker(aPruefsatz: PruefType; aDrucker: TDru; aKundeNr, aAnalyseNr: Integer);
+    procedure CheckBruker(aPruefsatz: PruefType; aDrucker: TDru; aKundeNr: Integer; aAnSatz: AnalyseType; aMitInfo: Boolean = false);
     function CheckProbenbezeichnung(aZeile : TEdit; aHg : TColor): Boolean;
     function getStandardTerminTage(out aVorgabeTage: Integer): Boolean;
     function NeueAnalyseZeile(aArt : Integer): TStringList;
@@ -484,7 +484,7 @@ uses
      uAnalyse, uKunde, dPerformanceInfo, uDocuwareTyp, uPrognose, System.Generics.Collections,
      uMesswertInfoDB, uZusatzInfo, uWirkstoffProbenAnalyse, uKundeEx, uWirkstoffDocManager,
   uProbenTermin, uProbenAnalyse, uMesswertExDB, uAnalyseDB,
-  uBrukerProbenAnalyse, uPbVersandManager;
+  uBrukerProbenAnalyse, uPbVersandManager, uEMail;
 
 
 {$R *.DFM}
@@ -3561,24 +3561,74 @@ begin
   end;
 end;
 
-procedure TProbeEin.CheckBruker(aPruefsatz: PruefType; aDrucker: TDru; aKundeNr, aAnalyseNr: Integer);
+procedure TProbeEin.CheckBruker(aPruefsatz: PruefType; aDrucker: TDru; aKundeNr: Integer; aAnSatz: AnalyseType; aMitInfo: Boolean = false);
 var
   mPB: Int64;
   mPI: Int64;
   mBrukerDateiname : string;
+  mEmailPara: TStringlist;
+  mMailBody: TStringlist;
+  mInfo: TStringlist;
+  mEmail : TEmail;
+  I: Integer;
 begin
-  if TAnalyseDB.StaticIsBruker(Main.CurrentConString, aAnalyseNr)
+  if TAnalyseDB.StaticIsBruker(Main.CurrentConString, aAnsatz.Nummer)
   then begin
     TryStrToInt64(self.getPI_Nr,mPI);
     TryStrToInt64(GetPIKey(aPruefsatz.PbDat,aPruefsatz.PbLfd),mPB);
     if TPbVersandManager.StaticFindBrukerPDF(Main.CurrentConString,mPI, mBrukerDateiname)
     then aDrucker.BrukerListPDF.Add(TBrukerPBA.Create( mBrukerDateiname,
-                                                       aAnalyseNr,
+                                                       aAnsatz.Nummer,
                                                        mPB,
                                                        mPI,
                                                        TProbenAnalyse.StaticGetVersion(GetPIKey(aPruefsatz.PbDat,aPruefsatz.PbLfd)),
                                                        aPruefsatz.ULfd,
-                                                       aKundeNr));
+                                                       aKundeNr))
+    else if aMitInfo then
+    begin
+      mEmail := TEmail.Create(nil);
+      mInfo := TStringlist.Create;
+      mMailBody := TStringlist.Create;
+      mEmailPara := TStringlist.Create;
+      try
+        mInfo.Add(Format('PI: %s',[self.getPI_Nr]));
+        mInfo.Add(Format('Analyse-Nr: %d',[aAnsatz.Nummer]));
+        mInfo.Add(Format('Analyse-Name: %s',[Strip(aAnsatz.Oberbegriff)]));
+        mMailBody.AddStrings(mInfo);
+
+        mEmailPara.Values[TEmail.cParaEmailTyp] := TEmail.cEmailTyp[TEmail.TEmailTyp.Bruker];
+        if (mEmail.LadeEmailAdressen(mEmailPara) > 0)
+        then begin
+          mInfo.Add('');
+          mInfo.Add('An folgende Email-Adressen');
+          mInfo.Add('wird das Problem gesendet:');
+          mMailBody.Add('');
+          mMailBody.Add(Format('Sachbearbeiter: %s',[Calls.ZugriffKomplettName]));
+
+          mEmailPara.Values['From'] := 'Ladis-No-Reply@intertek.com';
+          mEmailPara.Values['Subject'] := 'Keine Bruker-Datei gefunden';
+          mEmailPara.Values['Body'] := mMailBody.Text;
+          mEmail.qrEmail.First;
+          while not mEmail.qrEmail.Eof
+          do begin
+            mEmailPara.Values[Format('to%.2d', [i + 1])] := Trim(mEmail.qrEMail.FieldByName('Email').AsString);
+            mInfo.Add(mEmail.qrEMail.FieldByName('Email').AsString);
+            mEmail.qrEmail.Next;
+          end;//while
+        end;//if
+
+        mEmail.SendeEmailSMTP(mEmailPara);
+        mInfo.Insert(0,'Der PB wird erstellt,');
+        mInfo.Insert(1,'aber es wurde keine Bruker-Datei gefunden!');
+        mInfo.Insert(2,'');
+        LadisMessage(mInfo.Text);
+      finally
+        mInfo.Free;
+        mMailBody.Free;
+        mEmailPara.Free;
+        mEmail.Free;
+      end;// try
+    end;//if
   end; //if
 end;
 
@@ -7199,7 +7249,12 @@ begin
                     // Wirkstoff -> Drucker
                     CheckWirkStoff(PSatz, Drucker, mKuSatz.Nummer, Ansatz.Nummer, mWirkstoffeEinbindeninPB);
                     // Bruker -Drucker
-                    CheckBruker(PSatz, Drucker, mKuSatz.Nummer, Ansatz.Nummer);
+                    CheckBruker(PSatz,
+                                Drucker,
+                                mKuSatz.Nummer,
+                                Ansatz,
+                                true // MitInfo -> Wenn Fehler auftritt
+                                );
 
                     if Drucker4 <> nil then
                     begin
@@ -7223,7 +7278,7 @@ begin
                       // Wirkstoff -> Drucker4
                       CheckWirkStoff(PSatz, Drucker4, mKuSatz.Nummer, Ansatz.Nummer, mWirkstoffeEinbindeninPB);
                       // Bruker -Drucker4
-                      CheckBruker(PSatz, Drucker4, mKuSatz.Nummer, Ansatz.Nummer);
+                      CheckBruker(PSatz, Drucker4, mKuSatz.Nummer, Ansatz);
                       // Jetzt den PB drucken
                       DruckePruefBericht(True,false,KuNr,Data,PSatz,AnSatz,Drucker4,(sender = PbDruckButton),mSprachenListePB, mSeitenZaehler02);
 
@@ -7608,7 +7663,12 @@ begin
                             // "sp" ist die Schleifenvariable der Sprachen
                             // Die Bruker nur einmal drucken, also wenn "sp" = 0 ist
                             if (sp = 0)
-                            then CheckBruker(PSatz, Drucker4, mKundeInZeile.Nummer, Ansatz.Nummer);
+                            then CheckBruker(PSatz,
+                                             Drucker4,
+                                             mKundeInZeile.Nummer,
+                                             Ansatz,
+                                             true // MitInfo -> Wenn Fehler auftritt
+                                             );
 
                             // Benötigt der aktuelle Kunde die Daten im Heristo-Format?
                             if mKundeInZeile.Heristo
@@ -7736,7 +7796,12 @@ begin
                               // "sp" ist die Schleifenvariable der Sprachen
                               // Die Bruker-Daten nur einmal drucken, also wenn "sp" = 0 ist
                               if (sp = 0)
-                              then CheckBruker(PSatz, Drucker4, mKundeInZeile.Nummer, Ansatz.Nummer);
+                              then CheckBruker(PSatz,
+                                               Drucker4,
+                                               mKundeInZeile.Nummer,
+                                               Ansatz,
+                                               true // MitInfo -> Wenn Fehler auftritt
+                                               );
 
                                 //Die Routine "DruckePruefBericht2" wird mit einem zusätzlichen Parameter für Sprachen aufgerufen.
                               // Nur die aktuelle Sprache übergeben.
