@@ -184,7 +184,7 @@ begin
 
     for I := 0 to fSprachen.Count-1 do
     begin
-      // PDF-Daten aus DB laden.
+      // PDF-Daten aus DB oder Datei laden.
       mAktuelleSprache := TSprache(GetEnumValue(TypeInfo(TSprache), aSprachen[i]));
       if GetPdfData(mAktuelleSprache, aZielTyp) then
       begin
@@ -293,14 +293,14 @@ begin
         // Abbruch
         break;
 
-      // Es wurde eine Analysen-Nr. gefunden.
-      // ANALYSIS REQUESTED: Honey profiling by NMR (017700)
-       s := StrAfter(cAnalyse_SuchText[PbSprache], mSearch.Line);
-       s1 := StrReverse(s);
-       s1 := JclStrings.StrBefore('(',s1);
-       JclStrings.StrReplace(s1,')', '', []);
-       s1 := StrReverse(s1);
-       aAnalyseListe.Add(s1);
+     // Es wurde eine Analysen-Nr. gefunden.
+     // ANALYSIS REQUESTED: Honey profiling by NMR (017700)
+      s := StrAfter(cAnalyse_SuchText[PbSprache], mSearch.Line);
+      s1 := StrReverse(s);
+      s1 := JclStrings.StrBefore('(',s1);
+      JclStrings.StrReplace(s1,')', '', []);
+      s1 := StrReverse(s1);
+      aAnalyseListe.Add(s1);
       mSearch := gtPDFDoc.SearchNext(mSearch);
     until not Assigned(mSearch);
   finally
@@ -571,8 +571,8 @@ begin
       SendMessage(Application.MainFormHandle,cOnProgressbar,Integer(TProgressbarAction.pbaStart),Integer(mProgressbarData));
     end;
 
-    if aListeLeeren then
-      aPbListe.Clear;
+    if aListeLeeren
+    then aPbListe.Clear;
 
     try
       // Alle Seiten des PB durchlaufen
@@ -582,15 +582,17 @@ begin
           exit;
 
         mFoundList.Clear;
-        if MitInfo then begin
+        if MitInfo
+        then begin
           mProgressbarData.UntenText := Format('Suche PB auf Seite %d/%d',[mCurrentPage,gtPDFDoc.PageCount]);
           SendMessage(Application.MainFormHandle,cOnProgressbar,Integer(TProgressbarAction.pbaProgress),Integer(mProgressbarData));
         end;
         gtPDFDoc.SearchInPage(mCurrentPage, cPB_SuchText[fPbSprache], [stCaseSensitive], mFoundList);
 
-        for j := 0 to mFoundList.Count-1 do begin
-          if Abgebrochen then
-            exit;
+        for j := 0 to mFoundList.Count-1
+        do begin
+          if Abgebrochen
+          then exit;
 
           mPbNrMitVersion := JclStrings.StrRemoveChars(StrAfter(cPB_SuchText[fPbSprache], mFoundList[j]), [' ']);
           // String auf 10 Zeichen begrenzen.
@@ -604,14 +606,16 @@ begin
           // TDuplicates.dupIgnore kann fuer "aPbListe" nicht verwendet werden,
           // weil dies eine automatische Sortierung nach sich zieht, die hier nicht stattfinden darf,
           // denn die Liste soll die Reihenfolge der PB-Nummern im PDF widerspiegeln.
-          and (aPbListe.IndexOf(mPbNrMitVersion) = -1) then begin
+          and (aPbListe.IndexOf(mPbNrMitVersion) = -1)
+          then begin
             // Pruefberichts-Nr gefunden
             aPbListe.Add(mPbNrMitVersion);
           end;
         end;//for
       end;//for
     finally
-      if MitInfo then begin
+      if MitInfo
+      then begin
         mProgressbarData.UntenText := Format('Datei "%s" --- Suche nach PB abgeschlossen!',[TPath.GetFileName(gtPDFDoc.FileName)]);
         SendMessage(Application.MainFormHandle,cOnProgressbar,Integer(TProgressbarAction.pbaEnd),Integer(mProgressbarData));
       end;
@@ -624,7 +628,8 @@ end;
 
 procedure TPDFdm.NewPage;
 begin
-  if not Assigned(FNewPageFn) then
+  if not Assigned(FNewPageFn)
+  then
     { TODO : Fehler -> TPDFdm.NewPage }
     raise Exception.Create('TPDFdm.NewPage');
   FNewPageFn();
@@ -743,9 +748,6 @@ procedure TPDFdm.SetIdentData(aCanvas: TCanvas; aIdentData: IBasisProbenAnalyse;
 var
   mOrgFontSize : integer;
   mOrgFontColor : TColor;
-  // Ist hier nur Dummy, muss aber an "AppendPDF" uebergeben werden,
-  // weil dort geprueft wird, ob mind. eine Sprache gesetzt ist.
-  // Wenn das nicht der Fall ist, wirft "AppendPDF" eine Exception!
 begin
   mOrgFontSize := aCanvas.Font.Size;
   mOrgFontColor := aCanvas.Font.Color;

@@ -403,7 +403,7 @@ type
     procedure DateiExtractData(const aDatei: string; aDateiIndex, aDateiAnz: Integer; aExtractFn: TExtractFn; aZusatzDatenCheckFn: TZusatzDatenCheckFn = nil); overload;
     procedure SucheExcelDateien(aInfoListe: TStringList);
     procedure SucheAI_Dateien(const aOrdner: string; aInfoListe: TStringList);
-    procedure SucheBrukerDateien(aInfoListe: TStringList);
+    procedure DoBrukerDateien;
     procedure SucheWirkstoffDateien(const aOrdner: string; aInfoListe: TStringList);
     procedure SucheXmlDateien(aInfoListe: TStringList);
     function ExcelDatenCheck(const aDatei: string; aPbListe: TStringList): Boolean;
@@ -438,7 +438,11 @@ type
     procedure onOeffnePB_PDF_Click(aSender: TObject);
     procedure DoInfo(aInfoFn: TInfoFn);
     procedure PI_Loeschen(aPI: Int64; aMitarbeiterNr: Integer);
-    function CheckBrukerOrdner(aInfoListe: TStringList): Boolean;
+    function CheckBrukerOrdner: Boolean;
+    //1 Gibt den Dateinamen des Bruker-PDFs zurück.
+    function FindBrukerPDF(aPI: Int64; const aBrukerOrdner: string): string;
+    //1 Gibt den Dateinamen des Bruker-PDFs zurück.
+    class function StaticFindBrukerPDF(const aConString: string; aPI: Int64): string; static;
     {{
     Property VersandDtl is read only and run time only.
     }
@@ -465,6 +469,7 @@ type
     property GestartetWann: TDateTime read fGestartetWann;
     property KomplettTimeInfo: string read GetKomplettTimeInfo;
     property MailList: TList<TMailItem> read fMailList;
+    property BrukerOrdner: string read fBrukerOrdner;
   end;
 
 implementation
@@ -472,7 +477,8 @@ implementation
 uses uPDF, uPruefsatz, Calls, uShowPDF, System.IOUtils, Sonstig, Excel_TLB,
   JclStrings, Druck1, uProbenAnalyse, dPerformanceInfo, uKonfig, Vcl.Menus,
   JclFileUtils, System.DateUtils, uEmailDB, Funktion, uDatei, uKunde, uString,
-  uEMail, uMitarbeiterOrdner, uConvertDatum, JvDataSource, uAnalyseDB;
+  uEMail, uMitarbeiterOrdner, uConvertDatum, JvDataSource, uAnalyseDB,
+  uBrukerPDF;
 
 const
   cDummyKundeNr = -1;
@@ -580,24 +586,17 @@ begin
   result := not IsDateiInListe(aDatei) and IsPbInListe(aPbListe);
 end;
 
-function TPbVersandManager.CheckBrukerOrdner(aInfoListe: TStringList): Boolean;
+function TPbVersandManager.CheckBrukerOrdner: Boolean;
 var
   s : string;
 begin
   result := false;
   s := TKonfig.StaticHoleBrukerOrdner(fConString);
-
-  if(Trim(s) = '')
-  then begin
-    aInfoListe.Add('Bruker-Ordner ist nicht gesetzt!');
-    exit;
-  end; //if
+  if(s= '')
+  then raise EBrukerOrdner.Create('Bruker-Ordner ist nicht gesetzt');
 
   if not DirectoryExists(s)
-  then begin
-    aInfoListe.Add(Format('Konnte Bruker-Ordner "%s" nicht finden!',[s]));
-    exit;
-  end;//if
+  then raise EBrukerOrdner.Create('Bruker-Ordner nicht gefunden');
 
   fBrukerOrdner := s;
   result := true;
@@ -1342,6 +1341,68 @@ begin
   end;
 end;
 
+procedure TPbVersandManager.DoBrukerDateien;
+const
+  cErrorPrefix = 'TPbVersandManager.DoBrukerDateien' + #13#10;
+var
+  mDateiListe: TStringList;
+  I: Integer;
+  mPrtPbVersand : TPbVersand;
+  mPDFdm: TPDFdm;
+  mDatei, mKundeNr: string;
+  mBrukerListe : TPbVersandListe;
+begin
+//  if (VersandListe.Count <= 0)
+//  then exit;
+
+  if fAbbruch
+  then raise EPbVersandAbbruch.Create();
+
+  mBrukerListe := TPbVersandListe.Create;
+  mPDFdm := TPDFdm.Create(nil);
+  try
+    // Bruker-Beispiel-Datei -> pi2109230004_BrukerReport.pdf
+    ErstelleDateiListe(fBrukerOrdner, 'pi*_BrukerReport', 'PDF', mDateiListe);
+
+    for I := 0 to mDateiListe.Count-1
+    do begin
+      mDatei := mDateiListe[i];
+      if not mPDFdm.gtPDFDoc.LoadFromFile(mDatei)
+      then raise EPbVersandManager.CreateFmt(cErrorPrefix + 'Fehler beim Laden von "%s"!', [mDatei]);
+
+      mPDFdm.ExtractPruefbericht(mBrukerListe, i, mDateiListe.Count);
+
+         // ExtractDateien(mSuchOrdner, mDateiListe, ExtractPBundPIausPDF, mInfoListe);
+    end;//for
+  finally
+    mBrukerListe.Free;
+    mPDFdm.Free;
+    mDateiListe.Free;
+  end;
+
+  //    VersandListe
+    // "ExtractPBausWirkstoff" ,"WirkstoffDatenCheck," und "IgnorBeiSucheWirkstofflisten" sind Delegate-Proceduren
+    // fuer das Durchsuchen und Pruefen von Wirkstoff-PDF-Dateien.
+//    if not DirectoryExists(aOrdner)
+//    then exit;
+//
+//    mDateiListe := TStringList.Create();
+//    try
+//      if fAbbruch
+//      then raise EPbVersandAbbruch.Create();
+//
+//      ErstelleDateiListe(aOrdner, '*', 'PDF', mDateiListe, IgnorBeiSucheWirkstofflisten);
+//      // Sind Dateien gefunden geworden?
+//      if (mDateiListe.Count > 0)
+//           // Es sind Dateien gefunden geworden
+//           // Mit der Delegate-Methode �ExtractPBausWirkstoff� die Daten aus Dateien extrahieren und
+//           // mit der Delegate-Methode �WirkstoffDatenCheck� die Daten pruefen.
+//      then ExtractDateien(aOrdner, mDateiListe, ExtractPBundPIausWirkstoff, aInfoListe, WirkstoffDatenCheck);
+//    finally
+//      mDateiListe.Free;
+//    end;
+end;
+
 {{
 procedure VersendeEmail.
 aPB.
@@ -1891,8 +1952,7 @@ var
 begin
   mDummy := TStringListEx.Create;
   try
-    ExtractPBundPIausExcel(aDatei, aPbListe, mDummy, aDateiIndex, aDateiAnz,
-      aKundeNr, aAbgebrochen);
+    ExtractPBundPIausExcel(aDatei, aPbListe, mDummy, aDateiIndex, aDateiAnz, aKundeNr, aAbgebrochen);
   finally
     mDummy.Free;
   end;
@@ -1963,6 +2023,7 @@ end;
 
 {{
 Delegate-Methode, die in "DateiExtractPB" aufgerufen wird.
+PB wird aus dem Dateinamen extrahiert
 }
 procedure TPbVersandManager.ExtractPBundPIausBruker(const aDatei: string; aPbListe, aPiListe: TStringListEx; aDateiIndex, aDateiAnz: Integer; out oKundeNr: Integer; out aAbgebrochen: Boolean);
 
@@ -1978,6 +2039,14 @@ begin
            SendMessage(Application.MainFormHandle, cOnProgressbar, Integer(TProgressbarAction.pbaProgress), Integer(fProgressbarData));
          end);
 
+
+
+
+
+
+
+
+         //   f ExtractPruefbericht(aPB_VersandListe: TPbVersandListe; aDateiIndex, aDateiAnz: Integer; aListeLeeren: Boolean = false);
 // TODO:
 //   Beispiel Dateiname -> PI2104120002 - PB2104130745 - List of analytes
 //if StrSplit('-', mNurDatei, mPi, s) then
@@ -2075,26 +2144,24 @@ begin
   aKundeNr := cDummyKundeNr;
   mPDFdm := TPDFdm.Create(nil);
   try
-    if not mPDFdm.gtPDFDoc.LoadFromFile(aDatei) then
-      raise EPbVersandManager.CreateFmt(cErrorPrefix + 'Fehler beim Laden von "%s"!', [aDatei]);
+    if not mPDFdm.gtPDFDoc.LoadFromFile(aDatei)
+    then raise EPbVersandManager.CreateFmt(cErrorPrefix + 'Fehler beim Laden von "%s"!', [aDatei]);
 
     mPDFdm.SucheSprache;
-    if (mPDFdm.PbSprache = TSprache.Keine) then
-      raise EPbVersandManager.CreateFmt(cErrorPrefix + 'Datei "%s" --- Keine Sprache gefunden!',[TPath.GetFileName(aDatei)]);
-
+    if (mPDFdm.PbSprache = TSprache.Keine)
+    then raise EPbVersandManager.CreateFmt(cErrorPrefix + 'Datei "%s" --- Keine Sprache gefunden!',[TPath.GetFileName(aDatei)]);
+    // PB
     mPDFdm.ExtractPruefbericht(aPbListe, aDateiIndex, aDateiAnz);
-    if (aPbListe.Count = 0) then
-      raise EPbVersandManager.CreateFmt
-        (cErrorPrefix + 'Datei "%s" --- Keine PB-Nummer gefunden!',[TPath.GetFileName(aDatei)]);
-
+    if (aPbListe.Count = 0)
+    then raise EPbVersandManager.CreateFmt(cErrorPrefix + 'Datei "%s" --- Keine PB-Nummer gefunden!',[TPath.GetFileName(aDatei)]);
+    // PI
     mPDFdm.ExtractPI(aPiListe, aDateiIndex, aDateiAnz);
-    if (aPiListe.Count = 0) then
-      raise EPbVersandManager.CreateFmt
-        (cErrorPrefix + 'Datei "%s" --- Keine PI-Nummer gefunden!',[TPath.GetFileName(aDatei)]);
-
+    if (aPiListe.Count = 0)
+    then raise EPbVersandManager.CreateFmt(cErrorPrefix + 'Datei "%s" --- Keine PI-Nummer gefunden!',[TPath.GetFileName(aDatei)]);
+    // Kunde
     mPDFdm.ExtractKundeNr(aDateiIndex, aDateiAnz, mKundeNr);
-    if not(TryStrToInt(mKundeNr, aKundeNr)) then
-      raise EPbVersandManager.CreateFmt(cErrorPrefix + 'Datei "%s" --- Keine Kunden-Nummer gefunden!',[TPath.GetFileName(aDatei)]);
+    if not(TryStrToInt(mKundeNr, aKundeNr))
+    then raise EPbVersandManager.CreateFmt(cErrorPrefix + 'Datei "%s" --- Keine Kunden-Nummer gefunden!',[TPath.GetFileName(aDatei)]);
   finally
     mPDFdm.Free;
   end;
@@ -2175,6 +2242,39 @@ begin
 
     end; // if
   end; // for
+end;
+
+//1 Gibt den Dateinamen des Bruker-PDFs zurück.
+function TPbVersandManager.FindBrukerPDF(aPI: Int64; const aBrukerOrdner: string): string;
+var
+  i : integer;
+  mPiDateiListe : TStringList;
+  s : string;
+begin
+  result := '';
+  mPiDateiListe := TStringList.Create();
+  try
+    // Wiederholungen zuerst suchen
+    for I := 0 to 4
+    do begin
+      case i of
+        0: s := 'pi'+IntToStr(aPI)+'www_BrukerReport';
+        1: s := 'pi'+IntToStr(aPI)+'ww_BrukerReport';
+        2: s := 'pi'+IntToStr(aPI)+'w_BrukerReport';
+        3: s := 'pi'+IntToStr(aPI)+'_BrukerReport';
+      end;
+
+      ErstelleDateiListe(aBrukerOrdner, s, 'PDF', mPiDateiListe);
+      if(mPiDateiListe.Count > 0)
+      then begin
+        result := IncludeTrailingPathDelimiter(aBrukerOrdner) + s + '.PDF';
+        exit;
+      end;//if
+    end;//for
+
+  finally
+    mPiDateiListe.Free;
+  end;
 end;
 
 {{
@@ -2810,8 +2910,13 @@ begin
           // Excel-Dateien suchen
           SucheExcelDateien(mInfoListe);
           // Bruker-Dateien suchen
-          if CheckBrukerOrdner(mInfoListe)
-          then SucheBrukerDateien(mInfoListe);
+          try
+            if CheckBrukerOrdner()
+            then DoBrukerDateien();
+          except
+            on E: Sysutils.Exception
+            do mInfoListe.Add(E.Message);
+          end;
 
           EvalVersion;
           // Aufbereiten der Daten fuer die Ans�cht im Versand-Formular
@@ -3429,6 +3534,21 @@ begin
   then LadisMessage('Alles in Ordnung!');
 end;
 
+//1 Gibt den Dateinamen des Bruker-PDFs zurück.
+class function TPbVersandManager.StaticFindBrukerPDF(const aConString: string; aPI: Int64): string;
+var
+  mPbVersandManager: TPbVersandManager;
+begin
+  result := '';
+  mPbVersandManager := TPbVersandManager.Create(aConString, '');
+  try
+    if mPbVersandManager.CheckBrukerOrdner
+    then result := mPbVersandManager.FindBrukerPDF(aPI,mPbVersandManager.BrukerOrdner);
+  finally
+    mPbVersandManager.Free;
+  end;
+end;
+
 class procedure TPbVersandManager.StaticFuelleVersandListe(const aConString: string; aStatus: array of TPbVersandStatus; aMitarbeiterNr: Array of Integer; aVersandListe: TPbVersandListe);
   var
     mPbVersandManager: TPbVersandManager;
@@ -3486,51 +3606,6 @@ begin
     finally
       mDateiListe.Free;
     end;
-end;
-
-procedure TPbVersandManager.SucheBrukerDateien(aInfoListe: TStringList);
-var
-  mDateiListe: TStringList;
-  I: Integer;
-  mPrtPbVersand : TPbVersand;
-begin
-//  if (VersandListe.Count <= 0)
-//  then exit;
-
-  if fAbbruch
-  then raise EPbVersandAbbruch.Create();
-
-  mDateiListe := TStringList.Create();
-  try
-    // Bruker-Beispiel-Datei -> pi2109230004_BrukerReport.pdf
-    ErstelleDateiListe(fBrukerOrdner, 'pi*_BrukerReport', 'PDF', mDateiListe);
-    for I := 0 to mDateiListe.Count-1
-    do ExtractDateien(fBrukerOrdner, mDateiListe, ExtractPBundPIausBruker, aInfoListe, BrukerDatenCheck);
-  finally
-    mDateiListe.Free;
-  end;
-
-  //    VersandListe
-    // "ExtractPBausWirkstoff" ,"WirkstoffDatenCheck," und "IgnorBeiSucheWirkstofflisten" sind Delegate-Proceduren
-    // fuer das Durchsuchen und Pruefen von Wirkstoff-PDF-Dateien.
-//    if not DirectoryExists(aOrdner)
-//    then exit;
-//
-//    mDateiListe := TStringList.Create();
-//    try
-//      if fAbbruch
-//      then raise EPbVersandAbbruch.Create();
-//
-//      ErstelleDateiListe(aOrdner, '*', 'PDF', mDateiListe, IgnorBeiSucheWirkstofflisten);
-//      // Sind Dateien gefunden geworden?
-//      if (mDateiListe.Count > 0)
-//           // Es sind Dateien gefunden geworden
-//           // Mit der Delegate-Methode �ExtractPBausWirkstoff� die Daten aus Dateien extrahieren und
-//           // mit der Delegate-Methode �WirkstoffDatenCheck� die Daten pruefen.
-//      then ExtractDateien(aOrdner, mDateiListe, ExtractPBundPIausWirkstoff, aInfoListe, WirkstoffDatenCheck);
-//    finally
-//      mDateiListe.Free;
-//    end;
 end;
 
 procedure TPbVersandManager.SucheExcelDateien(aInfoListe: TStringList);

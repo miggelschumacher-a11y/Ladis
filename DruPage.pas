@@ -15,7 +15,7 @@ interface
 uses
   Windows, Messages, SysUtils, Classes, Graphics, Controls, Forms, TypInfo,
   StdCtrls, ExtCtrls, Printers, ComCtrls, WinSpool, Typen, Dialogs, uPDF, uPoaPara, uWirkstoffProbenAnalyse,
-  uProbenAnalysePDF;
+  uProbenAnalysePDF, uPbVersand;
 
 type
   TDruckPage = class(TObject)
@@ -78,7 +78,8 @@ type
 implementation
 
 //uses Sonstig;
-uses Sonstig, Calls, uPollenanalyse,IniFiles, System.IOUtils, uPollenanalysePDF, uWirkstoffPDF;
+uses Sonstig, Calls, uPollenanalyse,IniFiles, System.IOUtils, uPollenanalysePDF, uWirkstoffPDF,
+  uBrukerPDF;
 
 {
 **************************************************************************************************************************************************************************************************************************************************** TDruckPage ****************************************************************************************************************************************************************************************************************************************************
@@ -383,8 +384,8 @@ var i,k,mx,pp,co, j : integer;
     Bitmap : TBitmap;
     mPoaReferenz : Integer;
     mSprachenPDF : TStringlist;
-    mExtraPDF: IProbenAnalysePDF;
-  mTitelPrefix: string;
+    mWirkstoffPDF: IProbenAnalysePDF;
+    mBrukerPDF: IProbenAnalysePDF;
   mLetztePoaSeite: integer;
   mSprache: TSprache;
 begin
@@ -578,12 +579,10 @@ begin
 
   if (WirkstoffListPDF.Count > 0)
   then begin
-    // Den Drucker-Titel, der bis hier erstellt ist, merken.
-    mTitelPrefix := Printer.Title;
     // MS 11.02.2021
     for j := 0 to WirkstoffListPDF.Count-1
     do begin
-      mExtraPDF := WirkstoffListPDF[j];
+      mWirkstoffPDF := WirkstoffListPDF[j];
       if (Sprachen.IndexOf(GetEnumName(TypeInfo(TSprache),Ord(Englisch))) > -1)
       then mSprache := TSprache.Englisch
       else mSprache := TSprache.Deutsch;
@@ -594,8 +593,8 @@ begin
         // Start - Separater Druck
         // Soll der PB in Englisch gedruckt werden? (Auch, wenn der PB in Englisch UND Deutsch gedruckt werden soll!)
         if (mSprache = TSprache.Englisch)
-        then Printer.Title := Format('PI%d - PB%d - %s',[mExtraPDF.PI, mExtraPDF.PB, cWirkstoffDateinameTeilEN ])
-        else Printer.Title := Format('PI%d - PB%d - %s',[mExtraPDF.PI, mExtraPDF.PB, cWirkstoffDateinameTeilDE ]);
+        then Printer.Title := Format('PI%d - PB%d - %s',[mWirkstoffPDF.PI, mWirkstoffPDF.PB, cWirkstoffDateinameTeilEN ])
+        else Printer.Title := Format('PI%d - PB%d - %s',[mWirkstoffPDF.PI, mWirkstoffPDF.PB, cWirkstoffDateinameTeilDE ]);
 
         Printer.BeginDoc;
       end;
@@ -605,7 +604,7 @@ begin
                                       InitPageEx,
                                       ZielTyp,
                                       not NurWirkstoffListPDF,
-                                      mExtraPDF,
+                                      mWirkstoffPDF,
                                       mSprache);
 
       if NurWirkstoffListPDF
@@ -620,7 +619,35 @@ begin
     // Daher hier jetzt die Liste leeren.
     if NurWirkstoffListPDF
     then WirkstoffListPDF.Clear;
-  end;
+  end; //if
+
+  if (BrukerListPDF.Count > 0)
+  then begin
+    // MS 23.11.2021
+    for j := 0 to BrukerListPDF.Count-1
+    do begin
+      mBrukerPDF := BrukerListPDF[j];
+      if (Sprachen.IndexOf(GetEnumName(TypeInfo(TSprache),Ord(Englisch))) > -1)
+      then mSprache := TSprache.Englisch
+      else mSprache := TSprache.Deutsch;
+
+      TBrukerPDF.StaticDoIdentData(ConString,
+                                   Printer.Canvas,
+                                   InitPageEx,
+                                   ZielTyp,
+                                   true, // Start mit neuer Seite
+                                   mBrukerPDF,
+                                   mSprache);
+
+      Printer.EndDoc;
+      Printer.Title := '';
+    end;
+    // Die Wirkstoffe werden nicht in den PB eingebunden, sondern als separates PDF gedruckt.
+    // Das soll nur einmal geschehen.
+    // Daher hier jetzt die Liste leeren.
+    if NurWirkstoffListPDF
+    then WirkstoffListPDF.Clear;
+  end; //if
 end;
 
 function TDruckPage.GetFarbe(Farbwert:integer): Integer;

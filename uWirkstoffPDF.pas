@@ -16,7 +16,6 @@ type
     procedure Init; override;
   public
     constructor CreatePDF_01(aOwner: TComponent; const aConnectionString: string; aNewPageFn: TPdfNewPageFn; aZielTyp: TZielTyp; aStartMitNeuerSeite: Boolean); reintroduce;
-    class procedure StaticDoIdentData(aCanvas: TCanvas; aSprache: TSprache; aIdentData: IBasisProbenAnalyse); overload; static;
     procedure NotOkHandler; override;
     procedure SpracheNotOk; override;
     function GetPdfData(aSprache: TSprache; aZielTyp: TZielTyp): Boolean; override;
@@ -73,18 +72,7 @@ begin
   end;
 end;
 
-class procedure TWirkstoffPDF.StaticDoIdentData(aCanvas: TCanvas; aSprache: TSprache; aIdentData: IBasisProbenAnalyse);
-var
-  mPDFdm : TWirkstoffPDF;
-begin
-  mPDFdm := TWirkstoffPDF.CreatePDF_01(nil, '', nil, TZielTyp.ztPDF, false);
-  try
-    mPDFdm.SetIdentData(aCanvas, aIdentData, TFormularTyp.ftWirkstoff, aSprache);
-  finally
-    mPDFdm.Free;
-  end;
-end;
-
 
 
 end.
+
