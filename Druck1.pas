@@ -113,7 +113,7 @@ type
 
 implementation
 
-uses Sonstig, Calls, DruckDia, DruPage, Math;
+uses Sonstig, Calls, DruckDia, DruPage, Math, uBrukerPDF, TypInfo;
 
 procedure TDru.Reset(WFixDruckerNr:integer);  {##}
 var i : integer;
@@ -642,9 +642,11 @@ end;
 //XF 16.06.2014 Ende
 
 procedure TDru.Print;
-var i,mx : integer;
+var i,j,mx : integer;
     vz : string;
     DruckPage : TDruckPage;
+    mBrukerPDF: IProbenAnalysePDF;
+    mSprache : TSprache;
 begin
   if AktPageBegin>0 then PrintNewPage;
   //fStream.SetSize(Stream.Position);
@@ -681,10 +683,7 @@ begin
     DruckPage.POA_Liste.Assign(self.POA_Liste);
     // Vorbereiten der Wirkstoff-Listen-Daten, die in das PB-PDF eingebunden werden sollen.
     WirkstoffListPDF.Copy(DruckPage.WirkstoffListPDF, TCopyModeProbenAnalysePDF.cmpapInPbEingebundene);
-    // Vorbereiten der der Bruker-Listen-Daten, die in das PB-PDF eingebunden werden sollen.
-    BrukerListPDF.Copy(DruckPage.BrukerListPDF, TCopyModeProbenAnalysePDF.cmpapInPbEingebundene);
     DruckPage.NurWirkstoffListPDF := false;
-    DruckPage.NurBrukerListPDF := false;
     DruckPage.ZielTyp := ZielTyp;
     DruckPage.Sprachen := self.Sprachen;
     DruckPage.Titel:= ErstelleTitel;
@@ -700,8 +699,6 @@ begin
     try
       // Nur Wirkstoff-PDF drucken
       DruckPage.NurWirkstoffListPDF := true;
-      // Sichergehen, daß Bruker-PDF abgeschaltet ist.
-      DruckPage.NurBrukerListPDF := false;
       // Vorbereiten der Wirkstoff-Listen-Daten, die als eigenes PBF gedruckt werden sollen
       WirkstoffListPDF.Copy(DruckPage.WirkstoffListPDF, TCopyModeProbenAnalysePDF.cmpapSeparatePDF);
       DruckPage.ZielTyp := ZielTyp;
@@ -714,26 +711,28 @@ begin
     end;
   end;
 
+  // Brukerliste drucken?
   if (BrukerListPDF.Count > 0)
   then begin
-    DruckPage:=TDruckPage.Create;
-    try
-      // Nur Bruker-PDF drucken
-      DruckPage.NurBrukerListPDF := true;
-      // Sichergehen, daß Wirkstoffliste abgeschaltet ist.
-      DruckPage.NurWirkstoffListPDF := false;
-      // Vorbereiten der Bruker-Listen-Daten, die als eigenes PBF gedruckt werden sollen
-      BrukerListPDF.Copy(DruckPage.BrukerListPDF, TCopyModeProbenAnalysePDF.cmpapSeparatePDF);
-      DruckPage.ZielTyp := ZielTyp;
-      DruckPage.Sprachen := self.Sprachen;
-      DruckPage.Titel:= ErstelleTitel;
-      DruckPage.ConString := ConString;
-      DruckPage.Ausdruck(FileName,1,mx,true,1);
-    finally
-      DruckPage.Free;
-    end;
-  end;
+    if (BrukerListPDF.Count > 0)
+    then begin
+      // MS 23.11.2021
+      for j := 0 to BrukerListPDF.Count-1
+      do begin
+        mBrukerPDF := BrukerListPDF[j];
+        if (Sprachen.IndexOf(GetEnumName(TypeInfo(TSprache),Ord(Englisch))) > -1)
+        then mSprache := TSprache.Englisch
+        else mSprache := TSprache.Deutsch;
 
+        TBrukerPDF.StaticDoIdentData(ConString,
+                                     ZielTyp,
+                                     mBrukerPDF,
+                                     mSprache);
+      end;
+
+      BrukerListPDF.Clear;
+    end; //if
+  end;
 
   if GetCurrentDir<>vz
     then SetCurrentDir(vz);      // zurückschalten auf ehemaliges Verzeichnis, auch LW

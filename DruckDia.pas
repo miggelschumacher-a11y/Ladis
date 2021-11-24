@@ -111,7 +111,7 @@ type
 
 implementation
 
-uses Preview, Sonstig, Printers, Calls;
+uses Preview, Sonstig, Printers, Calls, uBrukerPDF, TypInfo;
 
 {$R *.DFM}
 
@@ -370,6 +370,8 @@ procedure TDruckDialog.DruOkButtonClick(Sender: TObject);
 var i,Von,Bis,j,z : integer;
     st,sh : string;
     DruckPage : TDruckPage;
+    mBrukerPDF: IProbenAnalysePDF;
+    mSprache : TSprache;
 begin
   for i:=1 to ParamCount do
     if ParamStr(i)='/NOPRINT' then exit;   //## neu ab 22.10.2004 wg. AFH
@@ -421,18 +423,14 @@ begin
     Val(CopyEdit.Text,z,j);
     st:=GetCurrentDir;             // merken, was aktuell ist
     DruckPage.Titel:=Titel;
-    // Sichergehen, daß Bruker abgeschaltet ist.
-    DruckPage.NurBrukerListPDF := false;
     // Sichergehen, daß Wirkstoffliste abgeschaltet ist.
     DruckPage.NurWirkstoffListPDF := false;
     DruckPage.Sprachen := Sprachen;
     DruckPage.POA_Liste.Assign(self.POA_Liste);
     WirkstoffListPDF.Copy(DruckPage.WirkstoffListPDF);
-    BrukerListPDF.Copy(DruckPage.BrukerListPDF);
     DruckPage.ZielTyp := ZielTyp;
     // Eventuell Wirkstoffliste in PB-PDF einbinden
     WirkstoffListPDF.Copy(DruckPage.WirkstoffListPDF, TCopyModeProbenAnalysePDF.cmpapInPbEingebundene);
-    BrukerListPDF.Copy(DruckPage.BrukerListPDF, TCopyModeProbenAnalysePDF.cmpapInPbEingebundene);
     DruckPage.ConString := ConString;
     DruckPage.Ausdruck(FileName,Von,Bis,not(CheckRueckwaerts.Checked),z);
   finally
@@ -447,8 +445,6 @@ begin
     try
       // Nur Wirkstoff-PDF drucken
       DruckPage.NurWirkstoffListPDF := true;
-      // Sichergehen, daß Bruker abgeschaltet ist.
-      DruckPage.NurBrukerListPDF := false;
       WirkstoffListPDF.Copy(DruckPage.WirkstoffListPDF, TCopyModeProbenAnalysePDF.cmpapSeparatePDF);
       DruckPage.ZielTyp := ZielTyp;
       DruckPage.Sprachen := self.Sprachen;
@@ -463,22 +459,24 @@ begin
   // Brukerliste drucken?
   if (BrukerListPDF.Count > 0)
   then begin
-    // Brukerliste als eigenes PDF drucken.
-    DruckPage:=TDruckPage.Create;
-    try
-      // Nur Bruker-PDF drucken
-      DruckPage.NurBrukerListPDF := true;
-      // Sichergehen, daß Wirkstoffliste abgeschaltet ist.
-      DruckPage.NurWirkstoffListPDF := false;
-      BrukerListPDF.Copy(DruckPage.BrukerListPDF, TCopyModeProbenAnalysePDF.cmpapSeparatePDF);
-      DruckPage.ZielTyp := ZielTyp;
-      DruckPage.Sprachen := self.Sprachen;
-      DruckPage.Titel:= Titel;
-      DruckPage.ConString := ConString;
-      DruckPage.Ausdruck(FileName,Von,Bis,true,1);
-    finally
-      DruckPage.Free;
-    end;
+    if (BrukerListPDF.Count > 0)
+    then begin
+      // MS 23.11.2021
+      for j := 0 to BrukerListPDF.Count-1
+      do begin
+        mBrukerPDF := BrukerListPDF[j];
+        if (Sprachen.IndexOf(GetEnumName(TypeInfo(TSprache),Ord(Englisch))) > -1)
+        then mSprache := TSprache.Englisch
+        else mSprache := TSprache.Deutsch;
+
+        TBrukerPDF.StaticDoIdentData(ConString,
+                                     ZielTyp,
+                                     mBrukerPDF,
+                                     mSprache);
+      end;
+
+      BrukerListPDF.Clear;
+    end; //if
   end;
 
 

@@ -41,8 +41,7 @@ type
     fBrukerListPDF: TDatenProbenAnalysePDF_List;
     fConString: string;
     fZielTyp: TZielTyp;
-    fNurBrukerListPDF: Boolean;
-    fNurWirkstoffListPDF: Boolean;
+    fNurWirkstoffListPDF : Boolean;
     function GetFarbe(Farbwert:integer): Integer;
     procedure DrawBackground(VonPixX,VonPixY,PixWidth,PixHeight,BackgroundFarbByte : integer);
     function BerechnePixX(CharPosX:integer): Integer;
@@ -67,11 +66,9 @@ type
     destructor destroy; override;
     property POA_Liste: TPoaList read fPOA_Liste;
     property WirkstoffListPDF: TDatenProbenAnalysePDF_List read fWirkstoffListPDF write fWirkstoffListPDF;
-    property BrukerListPDF: TDatenProbenAnalysePDF_List read fBrukerListPDF write fBrukerListPDF;
     property ConString: string read fConString write fConString;
     property ZielTyp: TZielTyp read fZielTyp write fZielTyp;
     property NurWirkstoffListPDF: Boolean read fNurWirkstoffListPDF write fNurWirkstoffListPDF;
-    property NurBrukerListPDF: Boolean read fNurBrukerListPDF write fNurBrukerListPDF;
   end;
 
 
@@ -89,14 +86,12 @@ begin
   inherited Create;
   FPOA_Liste := TPoaList.Create;
   fWirkstoffListPDF := TDatenProbenAnalysePDF_List.Create;
-  fBrukerListPDF := TDatenProbenAnalysePDF_List.Create;
 end;
 
 destructor TDruckPage.destroy;
 begin
   FPOA_Liste.Free;
   fWirkstoffListPDF.Free;
-  fBrukerListPDF.Free;
   inherited;
 end;
 
@@ -385,12 +380,11 @@ var i,k,mx,pp,co, j : integer;
     mPoaReferenz : Integer;
     mSprachenPDF : TStringlist;
     mWirkstoffPDF: IProbenAnalysePDF;
-    mBrukerPDF: IProbenAnalysePDF;
   mLetztePoaSeite: integer;
   mSprache: TSprache;
 begin
   with Stream do
-  if not (NurWirkstoffListPDF or NurBrukerListPDF)
+  if not NurWirkstoffListPDF
   then begin
     Seek(0,0);
     ReadBuffer(mx,SizeOf(mx));
@@ -619,25 +613,6 @@ begin
     // Daher hier jetzt die Liste leeren.
     if NurWirkstoffListPDF
     then WirkstoffListPDF.Clear;
-  end; //if
-
-  if (BrukerListPDF.Count > 0)
-  then begin
-    // MS 23.11.2021
-    for j := 0 to BrukerListPDF.Count-1
-    do begin
-      mBrukerPDF := BrukerListPDF[j];
-      if (Sprachen.IndexOf(GetEnumName(TypeInfo(TSprache),Ord(Englisch))) > -1)
-      then mSprache := TSprache.Englisch
-      else mSprache := TSprache.Deutsch;
-
-      TBrukerPDF.StaticDoIdentData(ConString,
-                                   ZielTyp,
-                                   mBrukerPDF,
-                                   mSprache);
-    end;
-
-    BrukerListPDF.Clear;
   end; //if
 end;
 
