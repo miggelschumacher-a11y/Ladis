@@ -631,25 +631,13 @@ begin
       then mSprache := TSprache.Englisch
       else mSprache := TSprache.Deutsch;
 
-      Printer.BeginDoc;
-      try
-        TBrukerPDF.StaticDoIdentData(ConString,
-                                     Printer.Canvas,
-                                     InitPageEx,
-                                     ZielTyp,
-                                     true, // Start mit neuer Seite
-                                     mBrukerPDF,
-                                     mSprache);
-      finally
-        Printer.EndDoc;
-      end;
-      Printer.Title := '';
+      TBrukerPDF.StaticDoIdentData(ConString,
+                                   ZielTyp,
+                                   mBrukerPDF,
+                                   mSprache);
     end;
-    // Die Wirkstoffe werden nicht in den PB eingebunden, sondern als separates PDF gedruckt.
-    // Das soll nur einmal geschehen.
-    // Daher hier jetzt die Liste leeren.
-    if NurWirkstoffListPDF
-    then WirkstoffListPDF.Clear;
+
+    BrukerListPDF.Clear;
   end; //if
 end;
 

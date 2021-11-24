@@ -32,7 +32,7 @@ type
       fPbSprache: TSprache;
     function PDFtoCanvasPrim(aCanvasHandle : Cardinal; const aInfoText : string): Boolean;
     procedure NewPage;
-    procedure DoBeforeIdentData(aCanvasHandle: Cardinal; aNewPageFn: TPdfNewPageFn; aZielTyp: TZielTyp);
+    procedure DoBeforeIdentData(aCanvasHandle: Cardinal; aNewPageFn: TPdfNewPageFn; aZielTyp: TZielTyp); virtual;
   protected
       fPDFdata: TMemoryStream;
       fInfoText: string;
@@ -43,6 +43,7 @@ type
     constructor CreatePDF_01(aOwner: TComponent; aNewPageFn: TPdfNewPageFn; aZielTyp: TZielTyp; aStartMitNeuerSeite, aMitInfo: Boolean);
     constructor CreatePDF_02(aOwner: TComponent; aNewPageFn: TPdfNewPageFn; aStartMitNeuerSeite, aMitInfo: Boolean);
     destructor Destroy; override;
+    procedure DoIdentData(aZielTyp: TZielTyp; aIdentData: IBasisProbenAnalyse; aSprache: TSprache; aDateiTyp: TFormularTyp); overload;
     class function StaticPDFtoStreamEx(aDest, aPDF_Stream: TStream; const aInfoText: string; aCanvasHandle: Cardinal; aNewPageFn: TPdfNewPageFn; aStartMitNeuerSeite: Boolean): Boolean; overload; static;
     {{
     <param name="aPDF_File"> (String) </param>
@@ -84,7 +85,7 @@ type
     }
     function SucheSprache: TSprache;
     procedure SetIdentData(aCanvas: TCanvas; aIdentData: IBasisProbenAnalyse; aDateiTyp: TFormularTyp; aSprache: TSprache); virtual;
-    procedure DoIdentData(aCanvas: TCanvas; aZielTyp: TZielTyp; aIdentData: IBasisProbenAnalyse; aSprache: TSprache; aNewPageFn: TPdfNewPageFn; aDateiTyp: TFormularTyp);
+    procedure DoIdentData(aCanvas: TCanvas; aZielTyp: TZielTyp; aIdentData: IBasisProbenAnalyse; aSprache: TSprache; aNewPageFn: TPdfNewPageFn; aDateiTyp: TFormularTyp); overload;
     property HFaktor: Double read fHFaktor write fHFaktor;
     property WFaktor: Double read fWFaktor write fWFaktor;
     property ZielTyp: TZielTyp read fZielTyp write fZielTyp;
@@ -224,6 +225,22 @@ procedure TPDFdm.DoIdentData(aCanvas: TCanvas; aZielTyp: TZielTyp; aIdentData: I
 begin
   DoBeforeIdentData(aCanvas.Handle, aNewPageFn, aZielTyp);
   SetIdentData(aCanvas, aIdentData, aDateiTyp, aSprache);
+end;
+
+procedure TPDFdm.DoIdentData(aZielTyp: TZielTyp; aIdentData: IBasisProbenAnalyse; aSprache: TSprache; aDateiTyp: TFormularTyp);
+begin
+  if GetPdfData(aSprache, aZielTyp)
+  then begin
+    gtPDFDoc.DocInfo.Keywords :=
+        TPDFdm.StaticMakeIdentString(IntToStr(aIdentData.KundeNr),
+                                     IntToStr(aIdentData.PI),
+                                     IntToStr(aIdentData.PB),
+                                     aIdentData.Analyse,
+                                     IntToStr(aIdentData.Ulfd),
+                                     aDateiTyp,
+                                     aSprache);
+    gtPDFDoc.SaveChanges();
+  end;
 end;
 
 procedure TPDFdm.DurchsuchenAbbrechen(Sender: TObject);
@@ -750,8 +767,8 @@ var
 begin
   mOrgFontSize := aCanvas.Font.Size;
   mOrgFontColor := aCanvas.Font.Color;
-  aCanvas.Font.Color := clWhite;
-  aCanvas.Font.Size := 1;
+  aCanvas.Font.Color := clBlack;
+  aCanvas.Font.Size := 10;
 
   aCanvas.TextOut(0,0,
                   TPDFdm.StaticMakeIdentString(
@@ -973,6 +990,9 @@ end;
 
 
 end.
+
+
+
 
 
 

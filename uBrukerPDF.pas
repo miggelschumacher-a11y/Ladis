@@ -20,7 +20,7 @@ type
   public
     constructor CreatePDF_01(aOwner: TComponent; const aConnectionString: string; aNewPageFn: TPdfNewPageFn; aZielTyp: TZielTyp; aStartMitNeuerSeite: Boolean); reintroduce;
     class function StaticCheckBrukerOrdner(const aConString: string; out aOrdner: string): Boolean; static;
-    class procedure StaticDoIdentData(const aConString: string; aCanvas: TCanvas; aNewPageFn: TPdfNewPageFn; aZielTyp: TZielTyp; aStartMitNeuerSeite: Boolean; aDataWPA: IProbenAnalysePDF; aSprache: TSprache); static;
+    class procedure StaticDoIdentData(const aConString: string; aZielTyp: TZielTyp; aDataWPA: IProbenAnalysePDF; aSprache: TSprache); static;
     function GetPdfData(aSprache: TSprache; aZielTyp: TZielTyp): Boolean; override;
     function CheckBrukerOrdner(out aOrdner: string): Boolean;
     property Ident: IBasisProbenAnalyse read fIdent write fIdent;
@@ -30,7 +30,7 @@ type
 implementation
 
 
-uses uPbVersandManager;
+uses uPbVersandManager, Printers, System.IOUtils;
 
 {
 **************************************************************************************************************************************************************************************************************************************************** TBrukerPDF ****************************************************************************************************************************************************************************************************************************************************
@@ -64,7 +64,7 @@ begin
   result := false;
   try
     if TPbVersandManager.StaticFindBrukerPDF(fConnectionString, Ident.PI, fDateinamePDF)
-    then fPDFdata.LoadFromFile(fDateinamePDF);
+    then gtPDFDoc.LoadFromFile(fDateinamePDF);
   except
     on E : Exception
     do raise Exception.CreateFmt('BrukerPDF.GetPdfData -> %s --- %s',[fDateinamePDF, E.Message]);
@@ -95,18 +95,19 @@ begin
   end;
 end;
 
-class procedure TBrukerPDF.StaticDoIdentData(const aConString: string; aCanvas: TCanvas; aNewPageFn: TPdfNewPageFn; aZielTyp: TZielTyp; aStartMitNeuerSeite: Boolean; aDataWPA: IProbenAnalysePDF; aSprache: TSprache);
+class procedure TBrukerPDF.StaticDoIdentData(const aConString: string; aZielTyp: TZielTyp; aDataWPA: IProbenAnalysePDF; aSprache: TSprache);
 var
   mBrukerPDF : TBrukerPDF;
 begin
   mBrukerPDF := TBrukerPDF.CreatePDF_01(nil,
                                         aConString,
-                                        aNewPageFn,
+                                        nil, // aNewPageFn,
                                         aZielTyp,
-                                        aStartMitNeuerSeite);
+                                        false // StartMitNeuerSeite
+                                        );
   try
     mBrukerPDF.Ident := aDataWPA;
-    mBrukerPDF.DoIdentData(aCanvas, aZielTyp, aDataWPA, aSprache, aNewPageFn, TFormularTyp.ftBruker);
+    mBrukerPDF.DoIdentData(aZielTyp, aDataWPA, aSprache, TFormularTyp.ftBruker);
   finally
     mBrukerPDF.Free;
   end;
