@@ -3565,20 +3565,20 @@ procedure TProbeEin.CheckBruker(aPruefsatz: PruefType; aDrucker: TDru; aKundeNr,
 var
   mPB: Int64;
   mPI: Int64;
-  mName : string;
+  mBrukerDateiname : string;
 begin
   if TAnalyseDB.StaticIsBruker(Main.CurrentConString, aAnalyseNr)
   then begin
     TryStrToInt64(self.getPI_Nr,mPI);
     TryStrToInt64(GetPIKey(aPruefsatz.PbDat,aPruefsatz.PbLfd),mPB);
-    mName := TPbVersandManager.StaticFindBrukerPDF(Main.CurrentConString,mPI);
-    aDrucker.BrukerListPDF.Add(TBrukerPBA.Create(mName,
-                                                 aAnalyseNr,
-                                                 mPB,
-                                                 mPI,
-                                                 TProbenAnalyse.StaticGetVersion(GetPIKey(aPruefsatz.PbDat,aPruefsatz.PbLfd)),
-                                                 aPruefsatz.ULfd,
-                                                 aKundeNr));
+    if TPbVersandManager.StaticFindBrukerPDF(Main.CurrentConString,mPI, mBrukerDateiname)
+    then aDrucker.BrukerListPDF.Add(TBrukerPBA.Create( mBrukerDateiname,
+                                                       aAnalyseNr,
+                                                       mPB,
+                                                       mPI,
+                                                       TProbenAnalyse.StaticGetVersion(GetPIKey(aPruefsatz.PbDat,aPruefsatz.PbLfd)),
+                                                       aPruefsatz.ULfd,
+                                                       aKundeNr));
   end; //if
 end;
 

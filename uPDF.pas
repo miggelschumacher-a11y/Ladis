@@ -31,13 +31,13 @@ type
       fMitInfo: Boolean;
       fPbSprache: TSprache;
     function PDFtoCanvasPrim(aCanvasHandle : Cardinal; const aInfoText : string): Boolean;
-    function PDFtoStreamPrim(aDest : TStream): Boolean; overload;
-    function PDFtoStreamPrim(aDest : TStream; const aPDF_File : String): Boolean; overload;
     procedure NewPage;
     procedure DoBeforeIdentData(aCanvasHandle: Cardinal; aNewPageFn: TPdfNewPageFn; aZielTyp: TZielTyp);
   protected
       fPDFdata: TMemoryStream;
       fInfoText: string;
+    function PDFtoStreamPrim(aDest : TStream): Boolean; overload;
+    function PDFtoStreamPrim(aDest : TStream; const aPDF_File : String): Boolean; overload;
     procedure Init; virtual; abstract;
   public
     constructor CreatePDF_01(aOwner: TComponent; aNewPageFn: TPdfNewPageFn; aZielTyp: TZielTyp; aStartMitNeuerSeite, aMitInfo: Boolean);
@@ -636,13 +636,9 @@ begin
 end;
 
 function TPDFdm.PDFtoCanvas(const aPDF_File : String ; aCanvasHandle : Cardinal; const aInfoText : string): Boolean;
-var
-  mPDFdm : TPDFdm;
 begin
-  if not gtPDFDoc.LoadFromFile(aPDF_File) then
-  begin
-    raise Exception.CreateFmt('TPDFdm.PDFtoCanvas -> %s',[aPDF_File]);
-  end;
+  if not gtPDFDoc.LoadFromFile(aPDF_File)
+  then raise Exception.CreateFmt('TPDFdm.PDFtoCanvas -> %s',[aPDF_File]);
   PDFtoCanvasPrim(aCanvasHandle, aInfoText);
 end;
 
@@ -715,6 +711,7 @@ var
   mStream : TMemoryStream;
   mBuffer : array of Byte;
 begin
+  result := false;
   { TODO : Noch nicht getestet! -> TPDFdm.PDFtoStreamPrim }
   mStream := TMemoryStream.Create;
   try
@@ -730,6 +727,8 @@ begin
       aDest.Write(Pointer(mBuffer)^,Length(mBuffer));
       mStream.Clear;
     end;
+    aDest.Position := 0;
+    result := true;
   finally
     mStream.Free;
   end;
@@ -974,6 +973,7 @@ end;
 
 
 end.
+
 
 
 

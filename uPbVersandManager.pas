@@ -439,10 +439,10 @@ type
     procedure DoInfo(aInfoFn: TInfoFn);
     procedure PI_Loeschen(aPI: Int64; aMitarbeiterNr: Integer);
     function CheckBrukerOrdner: Boolean;
+    //1 Gibt den Dateinamen mit Pfad des Bruker-PDFs in "aKomplettDateiname" zurück.
+    function FindBrukerPDF(aPI: Int64; const aBrukerOrdner: string; out aKomplettDateiname: string): Boolean;
     //1 Gibt den Dateinamen des Bruker-PDFs zurück.
-    function FindBrukerPDF(aPI: Int64; const aBrukerOrdner: string): string;
-    //1 Gibt den Dateinamen des Bruker-PDFs zurück.
-    class function StaticFindBrukerPDF(const aConString: string; aPI: Int64): string; static;
+    class function StaticFindBrukerPDF(const aConString: string; aPI: Int64; out aKomplettDateiname: string): Boolean; static;
     {{
     Property VersandDtl is read only and run time only.
     }
@@ -2244,14 +2244,15 @@ begin
   end; // for
 end;
 
-//1 Gibt den Dateinamen des Bruker-PDFs zurück.
-function TPbVersandManager.FindBrukerPDF(aPI: Int64; const aBrukerOrdner: string): string;
+//1 Gibt den Dateinamen mit Pfad des Bruker-PDFs in "aKomplettDateiname" zurück.
+function TPbVersandManager.FindBrukerPDF(aPI: Int64; const aBrukerOrdner: string; out aKomplettDateiname: string): Boolean;
 var
   i : integer;
   mPiDateiListe : TStringList;
   s : string;
 begin
-  result := '';
+  result := false;
+  aKomplettDateiname := '';
   mPiDateiListe := TStringList.Create();
   try
     // Wiederholungen zuerst suchen
@@ -2267,7 +2268,8 @@ begin
       ErstelleDateiListe(aBrukerOrdner, s, 'PDF', mPiDateiListe);
       if(mPiDateiListe.Count > 0)
       then begin
-        result := IncludeTrailingPathDelimiter(aBrukerOrdner) + s + '.PDF';
+        aKomplettDateiname := IncludeTrailingPathDelimiter(aBrukerOrdner) + s + '.PDF';
+        result := true;
         exit;
       end;//if
     end;//for
@@ -3535,15 +3537,15 @@ begin
 end;
 
 //1 Gibt den Dateinamen des Bruker-PDFs zurück.
-class function TPbVersandManager.StaticFindBrukerPDF(const aConString: string; aPI: Int64): string;
+class function TPbVersandManager.StaticFindBrukerPDF(const aConString: string; aPI: Int64; out aKomplettDateiname: string): Boolean;
 var
   mPbVersandManager: TPbVersandManager;
+  mBrukerOrdner : string;
 begin
-  result := '';
   mPbVersandManager := TPbVersandManager.Create(aConString, '');
   try
-    if mPbVersandManager.CheckBrukerOrdner
-    then result := mPbVersandManager.FindBrukerPDF(aPI,mPbVersandManager.BrukerOrdner);
+    result :=     TBrukerPDf.StaticCheckBrukerOrdner(aConString,mBrukerOrdner)
+              and mPbVersandManager.FindBrukerPDF(aPI,mBrukerOrdner, aKomplettDateiname);
   finally
     mPbVersandManager.Free;
   end;

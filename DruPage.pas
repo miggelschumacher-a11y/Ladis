@@ -631,15 +631,18 @@ begin
       then mSprache := TSprache.Englisch
       else mSprache := TSprache.Deutsch;
 
-      TBrukerPDF.StaticDoIdentData(ConString,
-                                   Printer.Canvas,
-                                   InitPageEx,
-                                   ZielTyp,
-                                   true, // Start mit neuer Seite
-                                   mBrukerPDF,
-                                   mSprache);
-
-      Printer.EndDoc;
+      Printer.BeginDoc;
+      try
+        TBrukerPDF.StaticDoIdentData(ConString,
+                                     Printer.Canvas,
+                                     InitPageEx,
+                                     ZielTyp,
+                                     true, // Start mit neuer Seite
+                                     mBrukerPDF,
+                                     mSprache);
+      finally
+        Printer.EndDoc;
+      end;
       Printer.Title := '';
     end;
     // Die Wirkstoffe werden nicht in den PB eingebunden, sondern als separates PDF gedruckt.
