@@ -43,7 +43,7 @@ type
     constructor CreatePDF_01(aOwner: TComponent; aNewPageFn: TPdfNewPageFn; aZielTyp: TZielTyp; aStartMitNeuerSeite, aMitInfo: Boolean);
     constructor CreatePDF_02(aOwner: TComponent; aNewPageFn: TPdfNewPageFn; aStartMitNeuerSeite, aMitInfo: Boolean);
     destructor Destroy; override;
-    procedure DoIdentData(aZielTyp: TZielTyp; aIdentData: IBasisProbenAnalyse; aSprache: TSprache; aDateiTyp: TFormularTyp); overload;
+    procedure DoIdentData(aZielTyp: TZielTyp; aIdentData: IBasisProbenAnalyse; aSprache: TSprache; aDateiTyp: TFormularTyp; aUeberschreiben: Boolean = true); overload;
     class function StaticPDFtoStreamEx(aDest, aPDF_Stream: TStream; const aInfoText: string; aCanvasHandle: Cardinal; aNewPageFn: TPdfNewPageFn; aStartMitNeuerSeite: Boolean): Boolean; overload; static;
     {{
     <param name="aPDF_File"> (String) </param>
@@ -74,7 +74,7 @@ type
     procedure ExtractKundeNr(aDateiIndex, aDateiAnz: Integer; out aKundeNr: string);
     //1 Sucht in der Datei “gtPDFDoc.FileName” nach allen PI-Nummern und gibt sie in „aPiListe“ zurueck.
     procedure ExtractPI(aPiListe: TStringList; aDateiIndex, aDateiAnz: Integer; aListeLeeren: Boolean = false);
-    procedure ExtractPruefbericht(aPB_VersandListe: TPbVersandListe; aDateiIndex, aDateiAnz: Integer; aListeLeeren: Boolean = false); overload;
+    procedure ExtractPruefbericht(aPB_VersandListe: TPbVersandListe; aDateiIndex, aDateiAnz: Integer; aSuchInKeywords: Boolean; aListeLeeren: Boolean = false); overload;
     procedure ExtractPruefbericht(aPbListe: TStringList; aDateiIndex, aDateiAnz: Integer; aListeLeeren: Boolean = false); overload;
     procedure DurchsuchenAbbrechen(Sender: TObject);
     class function StaticMakeIdentString(aKundeNr: Integer; aPI: LongWord; const aPbNr: string; aAnalyseNr, aUlfd: Integer; aDateiTyp: TFormularTyp; aSprache: TSprache): string; overload; static;
@@ -227,19 +227,36 @@ begin
   SetIdentData(aCanvas, aIdentData, aDateiTyp, aSprache);
 end;
 
-procedure TPDFdm.DoIdentData(aZielTyp: TZielTyp; aIdentData: IBasisProbenAnalyse; aSprache: TSprache; aDateiTyp: TFormularTyp);
+procedure TPDFdm.DoIdentData(aZielTyp: TZielTyp; aIdentData: IBasisProbenAnalyse; aSprache: TSprache; aDateiTyp: TFormularTyp; aUeberschreiben: Boolean = true);
+var
+  mKeywordsLines : TStringList;
 begin
   if GetPdfData(aSprache, aZielTyp)
   then begin
-    gtPDFDoc.DocInfo.Keywords :=
-        TPDFdm.StaticMakeIdentString(IntToStr(aIdentData.KundeNr),
-                                     IntToStr(aIdentData.PI),
-                                     IntToStr(aIdentData.PB),
-                                     aIdentData.Analyse,
-                                     IntToStr(aIdentData.Ulfd),
-                                     aDateiTyp,
-                                     aSprache);
-    gtPDFDoc.SaveChanges();
+    mKeywordsLines := TStringList.Create;
+    try
+      mKeywordsLines.Sorted := true;
+      mKeywordsLines.Duplicates := TDuplicates.dupIgnore;
+
+      if aUeberschreiben
+      then gtPDFDoc.DocInfo.Keywords := '';
+
+      if (Trim(gtPDFDoc.DocInfo.Keywords) <> '')
+      then mKeywordsLines.Text := gtPDFDoc.DocInfo.Keywords;
+
+      mKeywordsLines.Add(TPDFdm.StaticMakeIdentString( IntToStr(aIdentData.KundeNr),
+                                                       IntToStr(aIdentData.PI),
+                                                       IntToStr(aIdentData.PB),
+                                                       aIdentData.Analyse,
+                                                       IntToStr(aIdentData.Ulfd),
+                                                       aDateiTyp,
+                                                       aSprache));
+
+      gtPDFDoc.DocInfo.Keywords := mKeywordsLines.Text;
+      gtPDFDoc.SaveChanges();
+    finally
+      mKeywordsLines.Free;
+    end;
   end;
 end;
 
@@ -432,7 +449,7 @@ begin
   end;
 end;
 
-procedure TPDFdm.ExtractPruefbericht(aPB_VersandListe: TPbVersandListe; aDateiIndex, aDateiAnz: Integer; aListeLeeren: Boolean = false);
+procedure TPDFdm.ExtractPruefbericht(aPB_VersandListe: TPbVersandListe; aDateiIndex, aDateiAnz: Integer; aSuchInKeywords: Boolean; aListeLeeren: Boolean = false);
 var
   s : string;
   mFormularTyp,
@@ -458,6 +475,14 @@ begin
 
     if aListeLeeren
     then aPB_VersandListe.Clear;
+
+    if aSuchInKeywords
+    then begin
+
+    end else
+    begin
+
+    end;//if
 
     mSearch := gtPDFDoc.SearchFirst(cID_String_Start, [stCaseSensitive]);
     // Wurde der Suchbegriff gefunden?
@@ -487,10 +512,9 @@ begin
 
         // Wurde eine Identifikation gefunden?
         if not Assigned(mSearch)
-        then
-          // Es wurde keine Identifikation mehr gefunden.
-          // Abbruch
-          break;
+        // Es wurde keine Identifikation mehr gefunden.
+        // Abbruch
+        then break;
 
         // Es wurde eine Identifikation gefunden.
         s := mSearch.Line;
@@ -767,8 +791,8 @@ var
 begin
   mOrgFontSize := aCanvas.Font.Size;
   mOrgFontColor := aCanvas.Font.Color;
-  aCanvas.Font.Color := clBlack;
-  aCanvas.Font.Size := 10;
+  aCanvas.Font.Color := clWhite;
+  aCanvas.Font.Size := 1;
 
   aCanvas.TextOut(0,0,
                   TPDFdm.StaticMakeIdentString(
@@ -800,13 +824,13 @@ begin
   mPDFdm := TPDFdm.Create(nil);
   try
     mPDFdm.MitInfo := aMitInfo;
-    if not mPDFdm.gtPDFDoc.LoadFromFile(aPDF_File) then
-      raise Exception.CreateFmt('Fehler beim Laden von "%s"!',[aPDF_File]);
+    if not mPDFdm.gtPDFDoc.LoadFromFile(aPDF_File)
+    then raise Exception.CreateFmt('Fehler beim Laden von "%s"!',[aPDF_File]);
 
     mPDFdm.SucheSprache;
-    if (mPDFdm.PbSprache = TSprache.Keine) then
-      // Es wurde keine Sprache gefunden
-      raise ELadisException.CreateFmt('Datei "%s" --- Keine gefunden!',[TPath.GetFileName(aPDF_File)]);
+    if (mPDFdm.PbSprache = TSprache.Keine)
+    // Es wurde keine Sprache gefunden
+    then raise ELadisException.CreateFmt('Datei "%s" --- Keine gefunden!',[TPath.GetFileName(aPDF_File)]);
 
     mPDFdm.ExtractPruefbericht(aPbListe, aDateiIndex, aDateiAnz, aListeLeeren);
   finally
@@ -990,6 +1014,10 @@ end;
 
 
 end.
+
+
+
+
 
 
 

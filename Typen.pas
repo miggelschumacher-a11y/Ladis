@@ -175,7 +175,7 @@ const
 // MS 10.09.2019
   cSpracheKurzText : array[Low(TSprache)..High(TSprache)] of string = ('DE', 'EN', '');
   cKeineBerechtigung = 'Sie haben keine Berechtigung';
-  cZiffern = ['0','1','2','3','4','5','6','7','8','9'];
+  cZiffern : array[0..9] of char = ('0','1','2','3','4','5','6','7','8','9');
 
   cTextStart = '>>>';
   cTextende = '<<<';

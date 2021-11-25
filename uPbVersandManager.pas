@@ -32,6 +32,10 @@ type
     const
       cZusatzEmails = 'Zusatz-Emails';
       cDatumFormat = 'ddmmyyyyhhnnss';
+      cBrukerKeineWiederholung = '_BrukerReport';
+      cBrukerErsteWiederholung = 'w_BrukerReport';
+      cBrukerZweiteWiederholung = 'ww_BrukerReport';
+      cBrukerDritteWiederholung = 'www_BrukerReport';
     var
       {{
       Field fProbe.
@@ -400,7 +404,7 @@ type
     procedure ShowDoc(aOwner: TComponent; const aOrdner, aDatei: string);
     procedure SetAlleEigeneMail(aStatus: Boolean);
     procedure SetAlleOk(aStatus: Boolean);
-    procedure DateiExtractData(const aDatei: string; aDateiIndex, aDateiAnz: Integer; aExtractFn: TExtractFn; aZusatzDatenCheckFn: TZusatzDatenCheckFn = nil); overload;
+    procedure ExtractDateiData(const aDatei: string; aDateiIndex, aDateiAnz: Integer; aExtractFn: TExtractFn; aZusatzDatenCheckFn: TZusatzDatenCheckFn = nil); overload;
     procedure SucheExcelDateien(aInfoListe: TStringList);
     procedure SucheAI_Dateien(const aOrdner: string; aInfoListe: TStringList);
     procedure DoBrukerDateien;
@@ -439,8 +443,12 @@ type
     procedure DoInfo(aInfoFn: TInfoFn);
     procedure PI_Loeschen(aPI: Int64; aMitarbeiterNr: Integer);
     function CheckBrukerOrdner: Boolean;
-    //1 Gibt den Dateinamen mit Pfad des Bruker-PDFs in "aKomplettDateiname" zurück.
-    function FindBrukerPDF(aPI: Int64; const aBrukerOrdner: string; out aKomplettDateiname: string): Boolean;
+    {{
+    Sucht in den Dateinamen im Bruker-Ordner "aBrukerOrdner" nach der PI.
+    Wenn der Dateiname gefunden wurde, wird er in "aKomplettDateiname" zurückgegeben und das Resultat der Routine ist true.
+    }
+    function FindBrukerPDF(aPI: Int64; const aBrukerOrdner: string; out aKomplettDateiname: string): Boolean; overload;
+    function FindBrukerPDF(const aBrukerOrdner: string; aDateiListe: TStringList; aWdhLevel: array of string): Boolean; overload;
     //1 Gibt den Dateinamen des Bruker-PDFs zurück.
     class function StaticFindBrukerPDF(const aConString: string; aPI: Int64; out aKomplettDateiname: string): Boolean; static;
     {{
@@ -1177,105 +1185,6 @@ begin
   end;
 end;
 
-procedure TPbVersandManager.DateiExtractData(const aDatei: string; aDateiIndex, aDateiAnz: Integer; aExtractFn: TExtractFn; aZusatzDatenCheckFn: TZusatzDatenCheckFn = nil);
-var
-  j, k: Integer;
-  mPiNummer: Int64;
-  mPbNummer: Int64;
-  mPruefSatzIndex: Integer;
-  s, mNurDatei, mNurOrdner, mPbVersion: string;
-  mAbgebrochen: Boolean;
-  mPbListe: TStringListEx;
-  mPiListe: TStringListEx;
-  mKundeNr: Integer;
-begin
-  mPiListe := TStringListEx.Create();
-  mPbListe := TStringListEx.Create();
-  try
-    // Jede PI nur einmal in die Liste aufnehmen.
-    mPiListe.Sorted := true;
-    mPiListe.Duplicates := TDuplicates.dupIgnore;
-    // Jeden PB nur einmal in die Liste aufnehmen.
-    mPbListe.Sorted := true;
-    mPbListe.Duplicates := TDuplicates.dupIgnore;
-    // Die Pruefberichts-Nummern in die Rueckgabe-Liste kopieren.
-    aExtractFn(aDatei, mPbListe, mPiListe, aDateiIndex + 1, aDateiAnz, mKundeNr, mAbgebrochen);
-
-    if Assigned(aZusatzDatenCheckFn) and not aZusatzDatenCheckFn(aDatei, mPbListe)
-    then exit;
-
-    if mAbgebrochen
-    then raise EPbVersandManager.Create('Abgebrochen!');
-
-    // Wenn keine PB-Nummer gefunden wurde, stimmt wahrscheinlich etwas nicht.
-    if (mPbListe.Count = 0)
-    then raise EPbVersandManager.CreateFmt('Konnte in Datei "%s" keine PB-Nummern finden!', [aDatei]);
-
-    if(mPiListe.Count <= 0)
-    or not(TryStrToInt64(mPiListe[0], mPiNummer))
-    or (mPiNummer = 0)
-    then raise EPbVersandManager.CreateFmt('Konnte in Datei "%s" keine PI-Nummern finden!', [aDatei]);
-
-    for j := 0 to mPbListe.Count - 1 do
-    begin
-      mPbVersion := Copy(mPbListe[j], 11, Length(mPbListe[j]));
-
-      s := Copy(mPbListe[j], 1, 10);
-      // Ist der aktuelle Eintrag aus PB-Liste ein ganzzahliger Wert?
-      if not TryStrToInt64(s, mPbNummer)
-      then
-        // Der aktuelle Eintrag aus PB-Liste ist kein ganzzahliger Wert.
-        raise EPbVersandManager.CreateFmt('Datei "%s" --- Wert "%s" ist keine PB-Nummer!',[aDatei, mPbListe[j]]);
-
-      if (mKundeNr = 0)
-      then raise EPbVersandManager.CreateFmt('Datei "%s" --- Keine Kunden-Nummer!',[aDatei]);
-
-      if not TryStrToInt64(s, mPbNummer)
-      then
-        // Der aktuelle Eintrag aus PB-Liste ist kein ganzzahliger Wert.
-        raise EPbVersandManager.CreateFmt('Datei "%s" --- Wert "%s" ist keine PB-Nummer!',[aDatei, mPbListe[j]]);
-
-      mNurDatei := TPath.GetFileName(aDatei);
-      mNurOrdner := ExtractFilePath(aDatei);
-
-      if not SameText(mNurOrdner, LokalOut) then
-        CopyFile(PChar(aDatei), PChar(LokalOut + mNurDatei), false);
-
-      if not SameText(mNurOrdner, OutOrdner) then
-      begin
-        CopyFile(PChar(aDatei), PChar(LokalOut + mNurDatei), false);
-        // MoveFile(Pchar(aDatei),PChar(OutOrdner + mNurDatei));
-      end;
-
-      try
-        fVersandData.PbVersandListe.Add(TPbVersand.Create(
-          aDatei,
-          mPbListe[j],
-          mPiNummer,
-          '', // mAnalyse.LadisAnalyse.Nummer,
-          '', // Strip(mAnalyse.LadisAnalyse.Oberbegriff),
-          0, // DatasetRowID
-          mKundeNr, // mKunde.LadisKunde.Nummer,
-          '', // Strip(mKunde.LadisKunde.Firma),
-          false, // EigeneMail
-          TPbVersandStatus.pbvsNeu, true, // aOk,
-          0, // mPruefSatz.LadisPruefsatz.ULfd,
-          '', // mBemerkungPI.Text,
-          '', // BemerkungFileOpen(mLadisProbe, false)
-          0, // DbID
-          FormatDateTime(cDatumFormat,TFile.GetLastWriteTime(aDatei)),
-          TFormularTyp.ftUnbestimmt));
-      except
-        on E: EVersandData do
-          raise EPbVersandManager.Create(E.Message);
-      end;
-    end; // for
-  finally
-    mPiListe.Free;
-    mPbListe.Free;
-  end;
-end;
-
 procedure TPbVersandManager.DbDataToDataset(aStatus: array of TPbVersandStatus; aDateiListe: TStringList);
 var
   mOrgFiltered: Boolean;
@@ -1344,12 +1253,15 @@ end;
 procedure TPbVersandManager.DoBrukerDateien;
 const
   cErrorPrefix = 'TPbVersandManager.DoBrukerDateien' + #13#10;
+  cSucheInKeywords = true;
 var
   mDateiListe: TStringList;
   I: Integer;
   mPrtPbVersand : TPbVersand;
   mPDFdm: TPDFdm;
-  mDatei, mKundeNr: string;
+  mDatei,
+  mKundeNr,
+  mKomplettDateiname: string;
   mBrukerListe : TPbVersandListe;
 begin
 //  if (VersandListe.Count <= 0)
@@ -1359,10 +1271,25 @@ begin
   then raise EPbVersandAbbruch.Create();
 
   mBrukerListe := TPbVersandListe.Create;
+  mDateiListe:= TStringList.Create;
   mPDFdm := TPDFdm.Create(nil);
   try
-    // Bruker-Beispiel-Datei -> pi2109230004_BrukerReport.pdf
-    ErstelleDateiListe(fBrukerOrdner, 'pi*_BrukerReport', 'PDF', mDateiListe);
+    mDateiListe.Sorted := true;
+    mDateiListe.Duplicates := TDuplicates.dupIgnore;
+
+    for I := 0 to fBackupVersandList.Count-1
+    do begin
+      mPrtPbVersand := fBackupVersandList[i] as TPbVersand;
+      if FindBrukerPDF(mPrtPbVersand.PI, fBrukerOrdner, mKomplettDateiname)
+      then mDateiListe.Add(mKomplettDateiname);
+    end;
+
+    for I := 0 to VersandListe.Count-1
+    do begin
+      mPrtPbVersand := VersandListe[i] as TPbVersand;
+      if FindBrukerPDF(mPrtPbVersand.PI, fBrukerOrdner, mKomplettDateiname)
+      then mDateiListe.Add(mKomplettDateiname);
+    end;
 
     for I := 0 to mDateiListe.Count-1
     do begin
@@ -1370,11 +1297,12 @@ begin
       if not mPDFdm.gtPDFDoc.LoadFromFile(mDatei)
       then raise EPbVersandManager.CreateFmt(cErrorPrefix + 'Fehler beim Laden von "%s"!', [mDatei]);
 
-      mPDFdm.ExtractPruefbericht(mBrukerListe, i, mDateiListe.Count);
+      mPDFdm.ExtractPruefbericht(mBrukerListe, i, mDateiListe.Count, cSucheInKeywords);
 
          // ExtractDateien(mSuchOrdner, mDateiListe, ExtractPBundPIausPDF, mInfoListe);
     end;//for
   finally
+    mDateiListe.Free;
     mBrukerListe.Free;
     mPDFdm.Free;
     mDateiListe.Free;
@@ -1873,6 +1801,105 @@ begin
   result := not IsDateiInListe(aDatei) and IsPbInListe(aPbListe);
 end;
 
+procedure TPbVersandManager.ExtractDateiData(const aDatei: string; aDateiIndex, aDateiAnz: Integer; aExtractFn: TExtractFn; aZusatzDatenCheckFn: TZusatzDatenCheckFn = nil);
+var
+  j, k: Integer;
+  mPiNummer: Int64;
+  mPbNummer: Int64;
+  mPruefSatzIndex: Integer;
+  s, mNurDatei, mNurOrdner, mPbVersion: string;
+  mAbgebrochen: Boolean;
+  mPbListe: TStringListEx;
+  mPiListe: TStringListEx;
+  mKundeNr: Integer;
+begin
+  mPiListe := TStringListEx.Create();
+  mPbListe := TStringListEx.Create();
+  try
+    // Jede PI nur einmal in die Liste aufnehmen.
+    mPiListe.Sorted := true;
+    mPiListe.Duplicates := TDuplicates.dupIgnore;
+    // Jeden PB nur einmal in die Liste aufnehmen.
+    mPbListe.Sorted := true;
+    mPbListe.Duplicates := TDuplicates.dupIgnore;
+    // Die Pruefberichts-Nummern in die Rueckgabe-Liste kopieren.
+    aExtractFn(aDatei, mPbListe, mPiListe, aDateiIndex + 1, aDateiAnz, mKundeNr, mAbgebrochen);
+
+    if Assigned(aZusatzDatenCheckFn) and not aZusatzDatenCheckFn(aDatei, mPbListe)
+    then exit;
+
+    if mAbgebrochen
+    then raise EPbVersandManager.Create('Abgebrochen!');
+
+    // Wenn keine PB-Nummer gefunden wurde, stimmt wahrscheinlich etwas nicht.
+    if (mPbListe.Count = 0)
+    then raise EPbVersandManager.CreateFmt('Konnte in Datei "%s" keine PB-Nummern finden!', [aDatei]);
+
+    if(mPiListe.Count <= 0)
+    or not(TryStrToInt64(mPiListe[0], mPiNummer))
+    or (mPiNummer = 0)
+    then raise EPbVersandManager.CreateFmt('Konnte in Datei "%s" keine PI-Nummern finden!', [aDatei]);
+
+    for j := 0 to mPbListe.Count - 1 do
+    begin
+      mPbVersion := Copy(mPbListe[j], 11, Length(mPbListe[j]));
+
+      s := Copy(mPbListe[j], 1, 10);
+      // Ist der aktuelle Eintrag aus PB-Liste ein ganzzahliger Wert?
+      if not TryStrToInt64(s, mPbNummer)
+      then
+        // Der aktuelle Eintrag aus PB-Liste ist kein ganzzahliger Wert.
+        raise EPbVersandManager.CreateFmt('Datei "%s" --- Wert "%s" ist keine PB-Nummer!',[aDatei, mPbListe[j]]);
+
+      if (mKundeNr = 0)
+      then raise EPbVersandManager.CreateFmt('Datei "%s" --- Keine Kunden-Nummer!',[aDatei]);
+
+      if not TryStrToInt64(s, mPbNummer)
+      then
+        // Der aktuelle Eintrag aus PB-Liste ist kein ganzzahliger Wert.
+        raise EPbVersandManager.CreateFmt('Datei "%s" --- Wert "%s" ist keine PB-Nummer!',[aDatei, mPbListe[j]]);
+
+      mNurDatei := TPath.GetFileName(aDatei);
+      mNurOrdner := ExtractFilePath(aDatei);
+
+      if not SameText(mNurOrdner, LokalOut) then
+        CopyFile(PChar(aDatei), PChar(LokalOut + mNurDatei), false);
+
+      if not SameText(mNurOrdner, OutOrdner) then
+      begin
+        CopyFile(PChar(aDatei), PChar(LokalOut + mNurDatei), false);
+        // MoveFile(Pchar(aDatei),PChar(OutOrdner + mNurDatei));
+      end;
+
+      try
+        fVersandData.PbVersandListe.Add(TPbVersand.Create(
+          aDatei,
+          mPbListe[j],
+          mPiNummer,
+          '', // mAnalyse.LadisAnalyse.Nummer,
+          '', // Strip(mAnalyse.LadisAnalyse.Oberbegriff),
+          0, // DatasetRowID
+          mKundeNr, // mKunde.LadisKunde.Nummer,
+          '', // Strip(mKunde.LadisKunde.Firma),
+          false, // EigeneMail
+          TPbVersandStatus.pbvsNeu, true, // aOk,
+          0, // mPruefSatz.LadisPruefsatz.ULfd,
+          '', // mBemerkungPI.Text,
+          '', // BemerkungFileOpen(mLadisProbe, false)
+          0, // DbID
+          FormatDateTime(cDatumFormat,TFile.GetLastWriteTime(aDatei)),
+          TFormularTyp.ftUnbestimmt));
+      except
+        on E: EVersandData do
+          raise EPbVersandManager.Create(E.Message);
+      end;
+    end; // for
+  finally
+    mPiListe.Free;
+    mPbListe.Free;
+  end;
+end;
+
 {{
 Ruft fuer jede Datei in "aDateiListe" die Procedure "TPDFdm.StaticExtractPBundPI" auf.
 "TPDFdm.StaticExtractPBundPI" gibt jeweils eine Liste mit den Nummern der PI und PB zurueck.
@@ -1923,7 +1950,7 @@ begin
                  SendMessage(Application.MainFormHandle, cOnProgressbar, Integer(TProgressbarAction.pbaProgress), Integer(fProgressbarData));
                end);
 
-        DateiExtractData(mOrdner + aDateiListe[k], k, aDateiListe.Count, aExtractFn, aZusatzDatenCheckFn);
+        ExtractDateiData(mOrdner + aDateiListe[k], k, aDateiListe.Count, aExtractFn, aZusatzDatenCheckFn);
       except
         on E: EPbVersandManager
         do aInfoListe.Add(E.Message);
@@ -2244,38 +2271,98 @@ begin
   end; // for
 end;
 
-//1 Gibt den Dateinamen mit Pfad des Bruker-PDFs in "aKomplettDateiname" zurück.
+{{
+Sucht in den Dateinamen im Bruker-Ordner "aBrukerOrdner" nach der PI.
+Wenn der Dateiname gefunden wurde, wird er in "aKomplettDateiname" zurückgegeben und das Resultat der Routine ist true.
+}
 function TPbVersandManager.FindBrukerPDF(aPI: Int64; const aBrukerOrdner: string; out aKomplettDateiname: string): Boolean;
 var
   i : integer;
-  mPiDateiListe : TStringList;
-  s : string;
+  mDateiListe : TStringList;
+  mPiStr : string;
 begin
   result := false;
   aKomplettDateiname := '';
-  mPiDateiListe := TStringList.Create();
+  mDateiListe := TStringList.Create();
   try
+    mPiStr := IntToStr(aPI);
     // Wiederholungen zuerst suchen
-    for I := 0 to 4
+    for I := 0 to 3
     do begin
       case i of
-        0: s := 'pi'+IntToStr(aPI)+'www_BrukerReport';
-        1: s := 'pi'+IntToStr(aPI)+'ww_BrukerReport';
-        2: s := 'pi'+IntToStr(aPI)+'w_BrukerReport';
-        3: s := 'pi'+IntToStr(aPI)+'_BrukerReport';
+        // Dritte Wiederholung
+        0 : ErstelleDateiListe(aBrukerOrdner, 'pi'+mPiStr+cBrukerDritteWiederholung, 'PDF', mDateiListe );
+        // Zweite Wiederholung
+        1 : ErstelleDateiListe(aBrukerOrdner, 'pi'+mPiStr+cBrukerZweiteWiederholung, 'PDF', mDateiListe);
+        // Erste Wiederholung
+        2 : ErstelleDateiListe(aBrukerOrdner, 'pi'+mPiStr+cBrukerErsteWiederholung, 'PDF', mDateiListe);
+        // Keine Wiederholung
+        3 : ErstelleDateiListe(aBrukerOrdner, 'pi'+mPiStr+cBrukerKeineWiederholung, 'PDF', mDateiListe);
       end;
 
-      ErstelleDateiListe(aBrukerOrdner, s, 'PDF', mPiDateiListe);
-      if(mPiDateiListe.Count > 0)
+      if(mDateiListe.Count > 0)
       then begin
-        aKomplettDateiname := IncludeTrailingPathDelimiter(aBrukerOrdner) + s + '.PDF';
+        aKomplettDateiname := IncludeTrailingPathDelimiter(aBrukerOrdner) + mDateiListe[0];
         result := true;
         exit;
       end;//if
     end;//for
-
   finally
-    mPiDateiListe.Free;
+    mDateiListe.Free;
+  end;
+end;
+
+function TPbVersandManager.FindBrukerPDF(const aBrukerOrdner: string; aDateiListe: TStringList; aWdhLevel: array of string): Boolean;
+var
+  i,j : integer;
+  mTmpList : TStringlist;
+  mPiList : TStringlist;
+  s,mPiNr : string;
+begin
+  result := false;
+  aDateiListe.Clear;
+  mTmpList := TStringlist.Create;
+  mPiList := TStringlist.Create;
+  try
+    mPiList.Sorted := true;
+    mPiList.Duplicates := TDuplicates.dupIgnore;
+    // Pro Wiederholung haben die Dateinamen ein "w".
+    // Bruker-Beispiel-Datei
+    // pi2109230004_BrukerReport.pdf -> Keine Wiederholung
+    // pi2109230004w_BrukerReport.pdf -> Erste Wiederholung
+    // pi2109230004ww_BrukerReport.pdf -> Zweite Wiederholung
+    // pi2109230004www_BrukerReport.pdf -> Dritte Wiederholung
+    for I := 0 to Length(aWdhLevel)-1
+    do begin
+      ErstelleDateiListe(aBrukerOrdner, 'pi*'+aWdhLevel[i], 'PDF', mTmpList);
+
+      if (mTmpList.Count > 0)
+      then begin
+        // Da es für eine PI mehrere (Wiederholungen) Brucker-Dateien geben kann,
+        // muss jetzt sichergestellt werden, dass die korrekte Datei (letzte Wiederholung)
+        // verwendet wird. In dem Zusammenhang ist es wichtig, dass „aWdhLevel“
+        // mit der höchstmöglichen Wiederholung beginnt!
+        for j := 0 to mTmpList.Count - 1
+        do begin
+          // Aus dem Dateinamen die PI extrahieren
+          // Beispiel: pi2109230004_BrukerReport -> pi2109230004
+          mPiNr := StrKeepChars(mTmpList[j], cZiffern );
+          s := StrBefore (mPiNr,mTmpList[j]) + mPiNr;
+          // Gibt es die PI schon in der Liste?
+          // Wenn es die Datei schon in der Liste gibt, handelt es sich bei dem
+          // entsprechenden Listeneintrag um eine Wiederholung, die Vorrang hat.
+          if (mPiList.IndexOf(s) < 0)
+          // Es gibt die PI noch nicht in der Liste
+          then aDateiListe.Add(mTmpList[j]);
+          // In Liste aufnehmen (Duplikate werden ignoriert
+          mPiList.Add(s);
+        end; //for
+      end;//if
+    end; //for
+    result := (aDateiListe.Count > 0);
+  finally
+    mPiList.Free;
+    mTmpList.Free;
   end;
 end;
 
