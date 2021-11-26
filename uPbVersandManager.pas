@@ -330,6 +330,7 @@ type
     procedure LoescheWaisen;
     function GetMitInfo: Boolean;
     procedure SetMitInfo(Value: Boolean);
+    procedure KopiereInOutOrdner(const aDatei: string);
   public
     {{
     Constructor Create overrides the inherited Create.
@@ -1262,15 +1263,10 @@ var
   mDatei,
   mKundeNr,
   mKomplettDateiname: string;
-  mBrukerListe : TPbVersandListe;
 begin
-//  if (VersandListe.Count <= 0)
-//  then exit;
-
   if fAbbruch
   then raise EPbVersandAbbruch.Create();
 
-  mBrukerListe := TPbVersandListe.Create;
   mDateiListe:= TStringList.Create;
   mPDFdm := TPDFdm.Create(nil);
   try
@@ -1297,15 +1293,12 @@ begin
       if not mPDFdm.gtPDFDoc.LoadFromFile(mDatei)
       then raise EPbVersandManager.CreateFmt(cErrorPrefix + 'Fehler beim Laden von "%s"!', [mDatei]);
 
-      mPDFdm.ExtractPruefbericht(mBrukerListe, i, mDateiListe.Count, cSucheInKeywords);
-
-         // ExtractDateien(mSuchOrdner, mDateiListe, ExtractPBundPIausPDF, mInfoListe);
+      mPDFdm.ExtractPruefbericht(VersandListe, i, mDateiListe.Count, cSucheInKeywords);
+      KopiereInOutOrdner(mDatei);
     end;//for
   finally
     mDateiListe.Free;
-    mBrukerListe.Free;
     mPDFdm.Free;
-    mDateiListe.Free;
   end;
 
   //    VersandListe
@@ -1822,7 +1815,7 @@ begin
     // Jeden PB nur einmal in die Liste aufnehmen.
     mPbListe.Sorted := true;
     mPbListe.Duplicates := TDuplicates.dupIgnore;
-    // Die Pruefberichts-Nummern in die Rueckgabe-Liste kopieren.
+    // Die Pruefberichts-Nummern und die PI-Nummern in die Rueckgabe-Listen kopieren.
     aExtractFn(aDatei, mPbListe, mPiListe, aDateiIndex + 1, aDateiAnz, mKundeNr, mAbgebrochen);
 
     if Assigned(aZusatzDatenCheckFn) and not aZusatzDatenCheckFn(aDatei, mPbListe)
@@ -1847,29 +1840,26 @@ begin
       s := Copy(mPbListe[j], 1, 10);
       // Ist der aktuelle Eintrag aus PB-Liste ein ganzzahliger Wert?
       if not TryStrToInt64(s, mPbNummer)
-      then
-        // Der aktuelle Eintrag aus PB-Liste ist kein ganzzahliger Wert.
-        raise EPbVersandManager.CreateFmt('Datei "%s" --- Wert "%s" ist keine PB-Nummer!',[aDatei, mPbListe[j]]);
+      // Der aktuelle Eintrag aus PB-Liste ist kein ganzzahliger Wert.
+      then raise EPbVersandManager.CreateFmt('Datei "%s" --- Wert "%s" ist keine PB-Nummer!',[aDatei, mPbListe[j]]);
 
       if (mKundeNr = 0)
       then raise EPbVersandManager.CreateFmt('Datei "%s" --- Keine Kunden-Nummer!',[aDatei]);
 
       if not TryStrToInt64(s, mPbNummer)
-      then
         // Der aktuelle Eintrag aus PB-Liste ist kein ganzzahliger Wert.
-        raise EPbVersandManager.CreateFmt('Datei "%s" --- Wert "%s" ist keine PB-Nummer!',[aDatei, mPbListe[j]]);
+      then raise EPbVersandManager.CreateFmt('Datei "%s" --- Wert "%s" ist keine PB-Nummer!',[aDatei, mPbListe[j]]);
 
-      mNurDatei := TPath.GetFileName(aDatei);
-      mNurOrdner := ExtractFilePath(aDatei);
-
-      if not SameText(mNurOrdner, LokalOut) then
-        CopyFile(PChar(aDatei), PChar(LokalOut + mNurDatei), false);
-
-      if not SameText(mNurOrdner, OutOrdner) then
-      begin
-        CopyFile(PChar(aDatei), PChar(LokalOut + mNurDatei), false);
-        // MoveFile(Pchar(aDatei),PChar(OutOrdner + mNurDatei));
-      end;
+      KopiereInOutOrdner(aDatei);
+// TODO:
+//    mNurDatei := TPath.GetFileName(aDatei);
+//    mNurOrdner := ExtractFilePath(aDatei);
+//
+//    if not SameText(mNurOrdner, LokalOut)
+//    then CopyFile(PChar(aDatei), PChar(LokalOut + mNurDatei), false);
+//
+//    if not SameText(mNurOrdner, OutOrdner)
+//    then CopyFile(PChar(aDatei), PChar(LokalOut + mNurDatei), false);
 
       try
         fVersandData.PbVersandListe.Add(TPbVersand.Create(
@@ -1915,11 +1905,11 @@ var
   mPruefSatzIndex: Integer;
   s, mOrdner: string;
 begin
-  if not Assigned(aExtractFn) then
-    raise EPbVersandManager.Create('ExtractDateien --- aExtractFn ist nicht zugewiesen!');
+  if not Assigned(aExtractFn)
+  then raise EPbVersandManager.Create('ExtractDateien --- aExtractFn ist nicht zugewiesen!');
 
-  if not Assigned(aInfoListe) then
-    raise EPbVersandManager.Create('ExtractDateien --- aInfoListe ist nicht zugewiesen!');
+  if not Assigned(aInfoListe)
+  then raise EPbVersandManager.Create('ExtractDateien --- aInfoListe ist nicht zugewiesen!');
 
   mOrdner := PrepOrdner(aOrdner);
   fVersandData.mtVersandMst.DisableControls;
@@ -1938,10 +1928,10 @@ begin
              SendMessage(Application.MainFormHandle, cOnProgressbar, Integer(TProgressbarAction.pbaStart), Integer(fProgressbarData));
            end);
 
-    for k := 0 to aDateiListe.Count - 1 do
-    begin
-      if fAbbruch then
-        raise EPbVersandAbbruch.Create();
+    for k := 0 to aDateiListe.Count - 1
+    do begin
+      if fAbbruch
+      then raise EPbVersandAbbruch.Create();
 
       try
         DoInfo(procedure
@@ -2603,6 +2593,21 @@ begin
   s := StrUpper(aDateiname);
   result := (StrFind(StrUpper(cWirkstoffDateinameTeilEN), s) > 0) or
     (StrFind(StrUpper(cWirkstoffDateinameTeilDE), s) > 0);
+end;
+
+procedure TPbVersandManager.KopiereInOutOrdner(const aDatei: string);
+var
+  mNurDatei,
+  mNurOrdner: string;
+begin
+  mNurDatei := TPath.GetFileName(aDatei);
+  mNurOrdner := ExtractFilePath(aDatei);
+
+  if not SameText(mNurOrdner, LokalOut)
+  then CopyFile(PChar(aDatei), PChar(LokalOut + mNurDatei), false);
+
+  if not SameText(mNurOrdner, OutOrdner)
+  then CopyFile(PChar(aDatei), PChar(LokalOut + mNurDatei), false);
 end;
 
 function TPbVersandManager.LadeEmailAdressen(aKundeNr: Integer; aEmailAdressen: TStringList): Boolean;
@@ -4122,16 +4127,17 @@ begin
             mPbDateiListe := TStringList(mPbListe.Objects[I]);
             for j := 0 to mPbDateiListe.Count - 1 do
             begin
-              if fVersandData.mtVersandMst.Locate('Datei',mPbDateiListe[j], []) then
-              begin
+              if fVersandData.mtVersandMst.Locate('Datei',mPbDateiListe[j], [])
+              then begin
                 // Abgeschlossene nicht mehr in Versand-Formular zeigen
                 fVersandData.mtVersandMst.Delete;
                 // Abgeschlossene auch aus Versandliste entfernen.
                 mPbSuchListe.Clear;
-                if fVersandData.PbVersandListe.FindDatei
-                  (TPath.GetFileName(mPbDateiListe[j]), mPbSuchListe, true
-                  // fVersandData.PbVersandListe ist weiter oben nach Datei sortiert
-                  ) then
+                if fVersandData.PbVersandListe.FindDatei(
+                    TPath.GetFileName(mPbDateiListe[j]),
+                    mPbSuchListe,
+                    true// fVersandData.PbVersandListe ist weiter oben nach Datei sortiert
+                ) then
                 begin
                   for k := 0 to mPbSuchListe.Count - 1
                   do fVersandData.PbVersandListe.Remove(TPbVersand(mPbSuchListe[k]));
@@ -4142,8 +4148,8 @@ begin
 
               FileMove(OutOrdner + mNurDateiName,
                 TDatei.StaticUniqueFileName(mArchivOrdner,TPath.GetFileNameWithoutExtension(mPbDateiListe[j]),
-                TPath.GetExtension(mPbDateiListe[j]),
-                TUniqueFileTyp.uqfNumber), false (* Nicht ueberschreiben *) );
+                                            TPath.GetExtension(mPbDateiListe[j]),
+                                            TUniqueFileTyp.uqfNumber), false (* Nicht ueberschreiben *) );
 
               FileDelete(LokalOut + mNurDateiName);
               FileDelete(mPbDateiListe[j]);

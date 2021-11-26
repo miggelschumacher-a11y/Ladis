@@ -456,16 +456,21 @@ var
   mUlfd, mKundeNr : integer;
   mPi64: Int64;
   mCurrentPage : integer;
-  j: Integer;
+  i,j: Integer;
   mProgressbarData : TProgressbarHelper;
   mPbVersand : TPbVersand;
   mSearch : TgtSearchElement;
   mIdentTexte : TStringlist;
+  mIdentListe: TStringlist;
   mFindList: TPbVersandListe;
 begin
   mProgressbarData := TProgressbarHelper.Create(Integer(self),DurchsuchenAbbrechen);
+  mIdentListe:= TStringlist.Create;
   mFindList:= TPbVersandListe.Create;
   try
+    mIdentListe.Sorted := true;
+    mIdentListe.Duplicates := TDuplicates.dupIgnore;;
+
     if MitInfo
     then begin
       mProgressbarData.Info := Format('Suche Identifikationen in "%s" --- Datei %d/%d',[TPath.GetFileName(gtPDFDoc.FileName), aDateiIndex, aDateiAnz]);
@@ -478,15 +483,19 @@ begin
 
     if aSuchInKeywords
     then begin
-
+      mIdentListe.Text := gtPDFDoc.DocInfo.Keywords;
     end else
     begin
-
+      mSearch := gtPDFDoc.SearchFirst(cID_String_Start, [stCaseSensitive]);
+      repeat
+        if Assigned(mSearch)
+        then mIdentListe.Add(mSearch.Line);
+        mSearch := gtPDFDoc.SearchNext(mSearch);
+      until not Assigned(mSearch);
     end;//if
 
-    mSearch := gtPDFDoc.SearchFirst(cID_String_Start, [stCaseSensitive]);
     // Wurde der Suchbegriff gefunden?
-    if not Assigned(mSearch)
+    if (mIdentListe.Count <= 0)
     then begin
       // Der Suchbegriff wurde nicht gefunden.
       // Abbruch
@@ -502,7 +511,8 @@ begin
     mIdentTexte := TStringlist.Create;
     try
       mIdentTexte.Delimiter := ';';
-      repeat
+      for i := 0 to mIdentListe.Count-1
+      do begin
         // Der Suchbegriff wurde gefunden.
         if Abgebrochen
         then exit;
@@ -510,66 +520,56 @@ begin
         if MitInfo
         then SendMessage(Application.MainFormHandle,cOnProgressbar,Integer(TProgressbarAction.pbaProgress),Integer(mProgressbarData));
 
-        // Wurde eine Identifikation gefunden?
-        if not Assigned(mSearch)
-        // Es wurde keine Identifikation mehr gefunden.
-        // Abbruch
-        then break;
-
         // Es wurde eine Identifikation gefunden.
-        s := mSearch.Line;
-        try
-          if (Trim(s) = '')
-          then continue;
+        s := mIdentListe[i];
+        if (Trim(s) = '')
+        then continue;
 
-          StrReplace(s,cID_String_Start,'',[]);
-          StrReplace(s,cID_String_Ende,'',[]);
-          mIdentTexte.DelimitedText := s;
+        StrReplace(s,cID_String_Start,'',[]);
+        StrReplace(s,cID_String_Ende,'',[]);
+        mIdentTexte.DelimitedText := s;
 
-          TryStrToInt(mIdentTexte.Values[TPDFdm.cDateiTyp],mFormularTyp);
-          if not(TFormularTyp(mFormularTyp) in  [ TFormularTyp.ftPruefberichtPDF,
-                                                  TFormularTyp.ftWirkstoff,
-                                                  TFormularTyp.ftZusatzInfo,
-                                                  TFormularTyp.ftBruker,
-                                                  TFormularTyp.ftArfd])
-          then mFormularTyp := Integer(TFormularTyp.ftUnbestimmt);
+        TryStrToInt(mIdentTexte.Values[TPDFdm.cDateiTyp],mFormularTyp);
+        if not(TFormularTyp(mFormularTyp) in  [ TFormularTyp.ftPruefberichtPDF,
+                                                TFormularTyp.ftWirkstoff,
+                                                TFormularTyp.ftZusatzInfo,
+                                                TFormularTyp.ftBruker,
+                                                TFormularTyp.ftArfd])
+        then mFormularTyp := Integer(TFormularTyp.ftUnbestimmt);
 
-          TryStrToInt64(mIdentTexte.Values[TPDFdm.cPI],mPi64);
-          TryStrToInt(mIdentTexte.Values[TPDFdm.cKundeNr],mKundeNr);
-          TryStrToInt(mIdentTexte.Values[TPDFdm.cUlfd],mUlfd);
+        TryStrToInt64(mIdentTexte.Values[TPDFdm.cPI],mPi64);
+        TryStrToInt(mIdentTexte.Values[TPDFdm.cKundeNr],mKundeNr);
+        TryStrToInt(mIdentTexte.Values[TPDFdm.cUlfd],mUlfd);
 
-          mFindList.Clear;
-          if aPB_VersandListe.FindPbKundeFormularTypDatei(
-                TPath.GetFileName(gtPDFDoc.FileName),
-                mKundeNr,
-                TFormularTyp(mFormularTyp),
-                mIdentTexte.Values[cPB],
-                mFindList)
-          then continue;
+        mFindList.Clear;
+        if aPB_VersandListe.FindPbKundeFormularTypDatei(
+              TPath.GetFileName(gtPDFDoc.FileName),
+              mKundeNr,
+              TFormularTyp(mFormularTyp),
+              mIdentTexte.Values[cPB],
+              mFindList)
+        then continue;
 
-          aPB_VersandListe.Add(
-            TPbVersand.Create(
-                gtPDFDoc.FileName,
-                mIdentTexte.Values[cPB],
-                mPi64,
-                mIdentTexte.Values[cAnalyseNr],
-                '', // Strip(mAnalyse.LadisAnalyse.Oberbegriff),
-                0, // DatasetRowID
-                mKundeNr, //
-                '', //
-                false, // EigeneMail
-                TPbVersandStatus.pbvsNeu,
-                true, // aOk,
-                mUlfd, // mPruefSatz.LadisPruefsatz.ULfd,
-                '', // mBemerkungPI.Text,
-                '', //
-                0, // DbID
-                FormatDateTime(cStrTimeStamp,TFile.GetLastWriteTime(gtPDFDoc.FileName)),
-                TFormularTyp(mFormularTyp)));
-        finally
-          mSearch := gtPDFDoc.SearchNext(mSearch);
-        end;
-      until not Assigned(mSearch);
+        aPB_VersandListe.Add(
+          TPbVersand.Create(
+              gtPDFDoc.FileName,
+              mIdentTexte.Values[cPB],
+              mPi64,
+              mIdentTexte.Values[cAnalyseNr],
+              '', // Strip(mAnalyse.LadisAnalyse.Oberbegriff),
+              0, // DatasetRowID
+              mKundeNr, //
+              '', //
+              false, // EigeneMail
+              TPbVersandStatus.pbvsNeu,
+              true, // aOk,
+              mUlfd, // mPruefSatz.LadisPruefsatz.ULfd,
+              '', // mBemerkungPI.Text,
+              '', //
+              0, // DbID
+              FormatDateTime(cStrTimeStamp,TFile.GetLastWriteTime(gtPDFDoc.FileName)),
+              TFormularTyp(mFormularTyp)));
+      end;// for
      finally
        mIdentTexte.Free;
      end;
@@ -580,6 +580,7 @@ begin
        SendMessage(Application.MainFormHandle,cOnProgressbar,Integer(TProgressbarAction.pbaEnd),Integer(mProgressbarData));
      end;
   finally
+    mIdentListe.Free;
     mFindList.Free;
     mProgressbarData.Free;
   end;
