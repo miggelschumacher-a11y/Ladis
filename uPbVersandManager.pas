@@ -1301,7 +1301,8 @@ begin
   finally
     mSuchListe.Free;
     VersandMst.Filtered := mOrgFiltered;
-//    VersandMst.EnableControls;
+
+    //    VersandMst.EnableControls;
 //    VersandDtl.EnableControls;
   end;
 end;
