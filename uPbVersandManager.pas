@@ -1301,7 +1301,7 @@ begin
     mPDFdm.Free;
   end;
 
-  //    VersandListe
+ //    VersandListe
     // "ExtractPBausWirkstoff" ,"WirkstoffDatenCheck," und "IgnorBeiSucheWirkstofflisten" sind Delegate-Proceduren
     // fuer das Durchsuchen und Pruefen von Wirkstoff-PDF-Dateien.
 //    if not DirectoryExists(aOrdner)
