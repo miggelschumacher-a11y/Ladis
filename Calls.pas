@@ -413,7 +413,7 @@ uses LZExpand, dPerformanceInfo,
   Funktion, MVz, Film, InfoText, Combo, LegFrage, SelEin, System.IOUtils,
   uDocuware, uDocuwarePruefauftrag, uDocuwarePara, uDocuwareTyp, uPrognose,
   ActiveX, ShlObj, uReorgLog, Winsock, uProbeDruckPBG, uAnalyseDB, uDatei,
-  uErgebnisEx, uAnalyse, uAnalysenManager;
+  uErgebnisEx, uAnalyse, uAnalysenManager, JclStrings;
 
 Procedure ReadFileMibiTxt; //KAF 11.06.2015 Read data from FIXPRM_MIBI.TXT and save them to array.
 var
@@ -5403,6 +5403,32 @@ var i,j,k,{h,}y,my,lz,bz,NuNr,WdNr,Gruppe, zeileFuerUAuftrag, koef : integer;
                 NuTermin,NuTermZeit : TTag;
             end;
 
+    procedure DruckeMonatFettPI(aLeft, aTop, aSchriftGroesse: integer);
+    var
+      mPiStr, s, mRest : string;
+      x, mMonatBreite : Real;
+
+    begin
+      mPiStr := cxPI+GetPiKey(Data.PiDat,Data.PiLfd);
+      // Den Text "PI" und das Jahr aus dem PI-String extrahieren
+      s := Trim(StrLeft(mPiStr, 4));
+      Drucker.PrintXYreal(aLeft,aTop,s);
+      // Den Monat aus dem PI-String extrahieren
+      s := Trim(StrAfter(s, mPiStr));
+      s := Trim(StrLeft(s, 2));
+      // Fett drucken
+      Drucker.SetStyle(1,0,0);
+      mMonatBreite := GetArialTextLen(aSchriftgroesse,1,0,0,s);
+      x := aLeft + 4 - 2 * mMonatBreite;
+      Drucker.PrintXYreal(x ,aTop,s);
+      // Den Rest des PI-Strings drucken
+      mRest := Trim(StrRestOf(mPiStr, 7));
+      // Nicht mehr fett drucken
+      Drucker.SetStyle(-1,0,0);
+      x := aLeft + 4 + 2 - 2 * mMonatBreite;
+      Drucker.PrintXYreal(x ,aTop,mRest);
+    end;
+
     procedure Kopf;
     var st : string;
         Bitmap,bm : TBitmap;
@@ -5553,7 +5579,7 @@ var i,j,k,{h,}y,my,lz,bz,NuNr,WdNr,Gruppe, zeileFuerUAuftrag, koef : integer;
       //SetStyle(1,0,0);                                                        //XF 04.12.2015
       SetStyle(0,0,0);                                                          //XF 04.12.2015
       SetSchrift(40,0,0,'');
-      PrintXY(23,7,cxPI+GetPiKey(Data.PiDat,Data.PiLfd));
+      DruckeMonatFettPI(23,7, 40);
       SetStyle(1,0,0);                                                          //XF 04.12.2015
       SetSchrift(38,0,0,'');
 
