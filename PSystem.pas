@@ -295,7 +295,7 @@ begin
   and not DirectoryExists(edArchivOrdner.Text)
   then LadisMessage(Format('Archiv-Ordner "%s" existiert nicht!',[edArchivOrdner.Text]));
 
-  if (Trim(edArchivOrdner.Text) <> '')
+  if (Trim(edBrukerOrdner.Text) <> '')
   and not DirectoryExists(edBrukerOrdner.Text)
   then LadisMessage(Format('Bruker-Ordner "%s" existiert nicht!',[edBrukerOrdner.Text]));
 
