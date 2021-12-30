@@ -178,8 +178,8 @@ begin
           // Für die Liste bzw. Fehlermeldung reicht aber der erste gefundene Datensatz.
           fqGlimsMesswert.locate('PiNr',mPiListe[i],[]);
           // Existiert die Probe in Ladis?
-          if not TProbe.StaticProbeExists(mPiListe[i]) then
-          begin
+          if not TProbe.StaticProbeExists(mPiListe[i])
+          then begin
             // Die Probe existiert nicht in Ladis.
             raise EGLimsImport.Create(MakeInfo(Format('"PI" %d nicht gefunden!',[fqGlimsMesswert.FieldByName('PiNr').AsInteger]),
                                                  fqGlimsMesswert.FieldByName('SiteID').AsInteger,
@@ -239,8 +239,18 @@ begin
           // Der Pruefsatz ist abgeschlossen.
           // MS 12.03.2021
           // Nach Absprache mit Xavier und Frau Kuhnert werden die Daten geloescht.
-          while not fqGlimsMesswert.IsEmpty do
+          while not fqGlimsMesswert.IsEmpty
+          do begin
+            ManageInfo(MakeInfo(Format('"PI" %d -> Prüfsatz (Ulfd: %d) ist schon abgeschlossen!',
+                                      [fqGlimsMesswert.FieldByName('PiNr').AsInteger,
+                                       fqGlimsMesswert.FieldByName('Ulfd').AsInteger]),
+                                       fqGlimsMesswert.FieldByName('SiteID').AsInteger,
+                                       fqGlimsMesswert.FieldByName('GLIMS_Schema').AsString,
+                                       fqGlimsMesswert.FieldByName('GLIMS_SampleNumber').AsInteger,
+                                       fqGlimsMesswert.FieldByName('GLIMS_TestNumber').AsInteger),
+                                       cIsFehler);
             fqGlimsMesswert.Delete;
+          end;
           // Sofort zurueck zum Anfang der Schleife
           continue;
         end;
@@ -352,9 +362,11 @@ begin
 
           fDb.CommitTrans;
         except
-          on E : EGLimsImport do begin
-            if fDb.InTransaction then
-              fDb.RollbackTrans;
+          on E : EGLimsImport
+          do begin
+            if fDb.InTransaction
+            then fDb.RollbackTrans;
+
             ManageInfo(E.Message, cIsFehler);
           end;
         end;

@@ -14,14 +14,19 @@ type
     procedure Import; stdcall;
     function GetFehlerListe: TStringlistEx; stdcall;
     function GetInfo: TStringlistEx; stdcall;
+    function GetImportProtFooter: string;
+    function GetImportProtHeader: string;
     property FehlerListe: TStringlistEx read GetFehlerListe;
     property Info: TStringlistEx read GetInfo;
+    property ImportProtFooter: string read GetImportProtFooter;
+    property ImportProtHeader: string read GetImportProtHeader;
   end;
 
   TGlims = class(TInterfacedObject)
   private
       fMsgWin: THandle;
       fUeberschreiben: Boolean;
+      fImportProtHeader: string;
     procedure CheckFieldIntDataType(const aFieldname: string; aDataset: TDataSet);
   protected
       fInfo: TStringlistEx;
@@ -46,10 +51,12 @@ type
     function MakeInfo(const aText: string; aSiteID: Integer; const aGlimsSchema: string; aGlimsSampleNr, aGlimsTestNr: Integer): string;
     procedure LogImportEnde; virtual;
     procedure LogImportStart; virtual;
-    procedure ManageInfo(const aText: string; aIsFehler: Boolean); virtual;
+    procedure ManageInfo(const aText: string; aIsFehler: Boolean; aInsertAtIndex: Integer = -1); virtual;
     procedure PrepImport; virtual; abstract;
+    function GetImportProtHeader: string;
+    function GetImportProtFooter: string;
   public
-    constructor Create(const aConnectionString: string; aMsgWin: THandle; aUeberschreiben: Boolean); reintroduce;
+    constructor Create(const aConnectionString: string; aMsgWin: THandle; aUeberschreiben: Boolean; const aImportTitel: string); reintroduce;
     destructor Destroy; override;
     function GetInfo: TStringlistEx; stdcall;
     function GetFehlerListe: TStringlistEx; stdcall;
@@ -59,6 +66,8 @@ type
     property MsgWin: THandle read fMsgWin write fMsgWin;
     property Ueberschreiben: Boolean read fUeberschreiben write fUeberschreiben;
     property FehlerListe: TStringlistEx read GetFehlerListe;
+    property ImportProtHeader: string read fImportProtHeader;
+    property ImportProtFooter: string read GetImportProtFooter;
   end;
 
 
@@ -68,7 +77,7 @@ implementation
 {
 ****************************************************************************************************************************************************************************************************************************************************** TGlims ******************************************************************************************************************************************************************************************************************************************************
 }
-constructor TGlims.Create(const aConnectionString: string; aMsgWin: THandle; aUeberschreiben: Boolean);
+constructor TGlims.Create(const aConnectionString: string; aMsgWin: THandle; aUeberschreiben: Boolean; const aImportTitel: string);
 begin
   inherited Create;
   fInfo := TStringlistEx.Create;
@@ -79,6 +88,15 @@ begin
   fUeberschreiben := aUeberschreiben;
   fFehlerListe := TStringlistEx.Create();
   fMessageReveiver := TMessageReceiver.Create(WndProc);
+
+  fImportTitel := aImportTitel;
+  fImportProtHeader := FormatDateTime('dd.mm.yyyy hh:nn:ss', now) + ' --- Import-Start';
+  if Trim(fImportTitel) <> ''
+  then fImportProtHeader := fImportProtHeader + ' --- ' + fImportTitel;
+
+  if Ueberschreiben
+  then fImportProtHeader := fImportProtHeader + ' (Mit Überschreiben)'
+  else fImportProtHeader := fImportProtHeader + ' (Ohne Überschreiben)';
 end;
 
 destructor TGlims.Destroy;
@@ -125,22 +143,27 @@ end;
 procedure TGlims.DoImport;
 begin
   fSaveAction := TSaveAction.svaNone;
-  try
-    // Virtuell
-    LogImportStart;
-    // Abstract
-    PrepImport;
-    // Abstract
-    Execute;
-  finally
-    // Virtuell
-    LogImportEnde;
-  end;//finally
+  // Abstract
+  PrepImport;
+  // Abstract
+  Execute;
 end;
 
 function TGlims.GetFehlerListe: TStringlistEx;
 begin
   result := fFehlerListe;
+end;
+
+function TGlims.GetImportProtFooter: string;
+begin
+  result := FormatDateTime('dd.mm.yyyy hh:nn:ss', now) + ' --- Import-Ende';
+  if (Trim(fImportTitel) <> '')
+  then result := result + ' --- ' + fImportTitel;
+end;
+
+function TGlims.GetImportProtHeader: string;
+begin
+  result := fImportProtHeader;
 end;
 
 function TGlims.GetInfo: TStringlistEx;
@@ -153,27 +176,16 @@ var
   s : string;
 begin
   s := FormatDateTime('dd.mm.yyyy hh:nn:ss', now) + ' --- Import-Ende';
-  if Trim(fImportTitel) <> '' then
-    s := s + ' --- ' + fImportTitel;
+  if Trim(fImportTitel) <> ''
+  then s := s + ' --- ' + fImportTitel;
 
   ManageInfo(s,not cIsFehler);
   ManageInfo('',not cIsFehler);
 end;
 
 procedure TGlims.LogImportStart;
-var
-  s : string;
 begin
-  s := FormatDateTime('dd.mm.yyyy hh:nn:ss', now) + ' --- Import-Start';
-  if Trim(fImportTitel) <> '' then
-    s := s + ' --- ' + fImportTitel;
-
-  if Ueberschreiben then
-    s := s + ' (Mit Überschreiben)'
-  else
-    s := s + ' (Ohne Überschreiben)';
-
-  ManageInfo(s,not cIsFehler);
+  ManageInfo(fImportProtHeader,not cIsFehler,0);
 end;
 
 function TGlims.MakeInfo(const aText: string; aSiteID: Integer; const aGlimsSchema: string; aGlimsSampleNr, aGlimsTestNr: Integer): string;
@@ -181,12 +193,18 @@ begin
   result := Format( cKeinImport + 'SiteID/GlIMS_Schema/GLIMS_SampleNumber/GLIMS_TestNumber "%d/%s/%d/%d" -> %s!',[aSiteID,aGlimsSchema,aGlimsSampleNr,aGlimsTestNr ,aText])
 end;
 
-procedure TGlims.ManageInfo(const aText: string; aIsFehler: Boolean);
+procedure TGlims.ManageInfo(const aText: string; aIsFehler: Boolean; aInsertAtIndex: Integer = -1);
 begin
-  Info.Add(aText);
+  if(aInsertAtIndex > -1)
+  then Info.Insert(aInsertAtIndex,aText)
+  else Info.add(aText);
 
-  if aIsFehler then
-     FehlerListe.add(aText);
+  if aIsFehler
+  then begin
+    if(aInsertAtIndex > -1)
+    then FehlerListe.Insert(aInsertAtIndex,aText)
+    else FehlerListe.add(aText);
+  end;
 
   PostMessage(MsgWin, cOnImportAusGLIMS, Integer(PChar(aText)),0);
   Application.ProcessMessages;

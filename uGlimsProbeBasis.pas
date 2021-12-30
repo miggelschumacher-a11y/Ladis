@@ -27,7 +27,7 @@ implementation
 }
 constructor TGlimsProbeBasis.Create(const aConnectionString: string; aMsgWin: THandle; aUeberschreiben: Boolean);
 begin
-  inherited Create(aConnectionString, aMsgWin, aUeberschreiben);
+  inherited Create(aConnectionString, aMsgWin, aUeberschreiben,'Probe');
   fProbenIdentListe := TProbenIdentListe.Create();
   fProblemListe:= TProbenIdentListe.Create();
 end;

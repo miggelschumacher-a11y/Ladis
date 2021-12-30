@@ -39,7 +39,7 @@ uses
 }
 constructor TGLimsKunde.Create(const aConnectionString: string; aMsgWin: THandle; aUeberschreiben: Boolean);
 begin
-  inherited Create(aConnectionString, aMsgWin, aUeberschreiben);
+  inherited Create(aConnectionString, aMsgWin, aUeberschreiben,'Kunde');
   fImportTitel := 'Kunde';
   fSelectKundeSql := TStringlistEx.Create;
   fSelectKundeSql.Add('SELECT');

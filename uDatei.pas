@@ -160,6 +160,10 @@ begin
   case aUniqueFileTyp of
     uqfDateTime: result := MakeFileNameDateTime(mOrdner, aDateiname, aExt);
     uqfNumber: result := MakeFileNameInteger(mOrdner, aDateiname, aExt, mDateiNr);
+    else begin
+      result := MakeFileNameTag(mOrdner, aDateiname, aExt);
+      exit;
+    end;
   end;//case
 
   repeat

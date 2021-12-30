@@ -12,6 +12,7 @@ type
   private
       fInifile: TInifile;
       fConnectionStr: string;
+      fProtokollHeader: string;
       fFehlerListe: TStringlistEx;
       fProtokoll: TStringlistEx;
     procedure SendFehlerMail;
@@ -48,7 +49,7 @@ implementation
 
 uses
   uGlimsAnsprechPartner, uGlimsKunde, uDatei,uGlimsProbe, uGlimsMesswert, Calls, uEmail,
-  JclAnsiStrings, uGlimsPruef, uGlimsProbePruefauftrag, Typen, Sonstig, DateUtils;
+  JclAnsiStrings, uGlimsPruef, uGlimsProbePruefauftrag, Typen, Sonstig, DateUtils, IOUtils;
 
 {
 *************************************************************************************************************************************************************************************************************************************************** TGlimsAktion ***************************************************************************************************************************************************************************************************************************************************
@@ -91,7 +92,8 @@ begin
   mDateiListe := TDateiListe.Create;
   try
     mDateiHandle := FindFirst(self.ProtokollOrdner + '*' + cProtokollExt, faAnyFile, mSuchRec);
-    while (mDateiHandle = 0) do begin
+    while (mDateiHandle = 0)
+    do begin
       mDatei := TDatei.Create;
       mDatei.SearchRec := mSuchRec;
       mDateiListe.Add(mDatei);
@@ -100,9 +102,10 @@ begin
 
     mDateiListe.Sort(TDateiListe.TSortByTimeStamp.Create);
     mVergleichsZeitpunkt := IncDay(Now, -30);
-    for I := 0 to mDateiListe.Count-1 do begin
-      if(mDateiListe[i].SearchTimestamp <= mVergleichsZeitpunkt)then
-        SysUtils.DeleteFile(self.ProtokollOrdner + mDateiListe[i].SearchRec.Name)
+    for I := 0 to mDateiListe.Count-1
+    do begin
+      if(mDateiListe[i].SearchTimestamp <= mVergleichsZeitpunkt)
+      then SysUtils.DeleteFile(self.ProtokollOrdner + mDateiListe[i].SearchRec.Name)
       else
         // Die Liste ist nach Erstell-Zeitpunkt aufsteigend sortiert.
         // Wenn also der Erstell-Zeitpunkt der aktuellen Datei groesser als der "mVergleichsZeitpunkt" ist,
@@ -189,19 +192,34 @@ begin
       end;
     end;//case
 
-    if Assigned(mGLimsImport) then
-    begin
+    if Assigned(mGLimsImport)
+    then begin
       mGLimsImport.Import;
-      fFehlerListe.AddStrings(mGLimsImport.FehlerListe);
-      fProtokoll.AddStrings(mGLimsImport.Info);
+      if(mGLimsImport.FehlerListe.Count > 0)
+      then begin
+        fFehlerListe.Add(mGLimsImport.ImportProtHeader);
+        fFehlerListe.AddStrings(mGLimsImport.FehlerListe);
+        fFehlerListe.Add(mGLimsImport.ImportProtFooter);
+        // Leerzeile
+        fFehlerListe.Add('');
+      end;
+
+      if(mGLimsImport.Info.Count > 0)
+      then begin
+        fProtokoll.Add(mGLimsImport.ImportProtHeader);
+        fProtokoll.AddStrings(mGLimsImport.Info);
+        fProtokoll.Add(mGLimsImport.ImportProtFooter);
+        // Leerzeile
+        fProtokoll.Add('');
+      end;
     end;
   end; //for
 
-  if (fFehlerListe.Count > 0) then
-    SendFehlerMail;
+  if (fFehlerListe.Count > 0)
+  then SendFehlerMail;
 
-  if (fProtokoll.Count > 0) then
-    DoProtokoll;
+  if (fProtokoll.Count > 0)
+  then DoProtokoll;
 end;
 
 procedure TGlimsAktion.DoProtokoll;
@@ -216,26 +234,28 @@ begin
 end;
 
 procedure TGlimsAktion.SaveProtokoll;
-const
-  cDateTimeFormat = 'ddmmyyyy-hhnnsszzz';
+//const
+//  cDateTimeFormat = 'ddmmyyyy-hhnnsszzz';
 var
   mDateiname : string;
 begin
   ForceDirectories(ProtokollOrdner);
-  mDateiname := ProtokollOrdner + cProtokollDateiname + '-' + FormatDateTime(cDateTimeFormat, now) + cProtokollExt;
-  repeat
-    // Pruefen des Dateinamens
-    // Gibt es den Dateiname schon?
-    if not (FileExists(mDateiname))then
-      // Es gibt den Dateinamen nicht.
-      // Schleife verlassen.
-      break;
-    // Es gibt den Dateinamen schon.
-    // Daher eine Milli-Sekunde warten. Dann neuen Dateinamen erzeugen.
-    Sleep(1);
-    mDateiname := ProtokollOrdner + cProtokollDateiname + '-' + FormatDateTime(cDateTimeFormat, now) + cProtokollExt;
-  until false;
-  fProtokoll.SaveToFile(mDateiname);
+  mDateiname := TDatei.StaticUniqueFileName(ProtokollOrdner,cProtokollDateiname,'txt',uqfTag);
+//  mDateiname := ProtokollOrdner + cProtokollDateiname + '-' + FormatDateTime(cDateTimeFormat, now) + cProtokollExt;
+//  repeat
+//    // Pruefen des Dateinamens
+//    // Gibt es den Dateiname schon?
+//    if not (FileExists(mDateiname))then
+//      // Es gibt den Dateinamen nicht.
+//      // Schleife verlassen.
+//      break;
+//    // Es gibt den Dateinamen schon.
+//    // Daher eine Milli-Sekunde warten. Dann neuen Dateinamen erzeugen.
+//    Sleep(1);
+//    mDateiname := ProtokollOrdner + cProtokollDateiname + '-' + FormatDateTime(cDateTimeFormat, now) + cProtokollExt;
+//  until false;
+  TFile.AppendAllText(mDateiname,fProtokoll.Text);
+//  fProtokoll.SaveToFile(mDateiname);
 end;
 
 procedure TGlimsAktion.SendFehlerMail;
@@ -290,13 +310,12 @@ begin
     TAktion.impMesswerte : mGLimsImport := TGLimsMesswert.Create(aConnectionString, aMsgWin, aUeberschreiben);
     TAktion.impPruef : mGLimsImport := TGLimsPruef.Create(aConnectionString, aMsgWin, aUeberschreiben);
     TAktion.impProbePruefauftrag : mGLimsImport := TGlimsProbePruefauftrag.Create(aConnectionString, aMsgWin, aUeberschreiben);
-    else
-      exit;
+    else exit;
   end;
 
   mGLimsImport.Import;
-  if Assigned(aProtokoll) then
-     aProtokoll.AddStrings(mGLimsImport.Info);
+  if Assigned(aProtokoll)
+  then aProtokoll.AddStrings(mGLimsImport.Info);
 end;
 
 

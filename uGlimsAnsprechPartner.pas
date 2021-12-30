@@ -43,13 +43,13 @@ uses
 }
 constructor TGlimsAnsprechPartner.Create(const aConnectionString: string; aMsgWin: THandle; aUeberschreiben: Boolean);
 begin
-  inherited Create(aConnectionString,aMsgWin,aUeberschreiben);
+  inherited Create(aConnectionString,aMsgWin,aUeberschreiben,'Ansprechpartner');
   Init(fDB);
 end;
 
 constructor TGlimsAnsprechPartner.CreateMitParaDB(aMsgWin: THandle; aUeberschreiben: Boolean; aConnection: TAdoConnection);
 begin
-  inherited Create(aConnection.ConnectionString,aMsgWin,aUeberschreiben);
+  inherited Create(aConnection.ConnectionString,aMsgWin,aUeberschreiben,'Ansprechpartner');
   // DB-Connection wird sofort wieder freigegeben.
   FreeAndNil(fDB);
   // DB-Connection wird mit Parameter "aConnection" gesetzt.
