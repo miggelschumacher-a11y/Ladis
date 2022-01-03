@@ -14,7 +14,7 @@ type
     { Private-Deklarationen }
   public
     { Public-Deklarationen }
-    function ladeAuftraege(aPI : integer):Boolean;
+    function ladeAuftraege(aPI : int64):Boolean;
     class procedure SyncPruefAuftraege(var aData : ProbenType);
   end;
 
@@ -31,7 +31,7 @@ begin
 //  TMain.LogEvent('procedure TSyncData.DBBeforeConnect -> Conn-String: ' +DB.ConnectionString);
 end;
 
-function TSyncData.ladeAuftraege(aPI : integer):Boolean;
+function TSyncData.ladeAuftraege(aPI : int64):Boolean;
 begin
   result := false;
   try
@@ -50,13 +50,16 @@ var
   mImPortalGeaendert : Boolean;
   mSyncData : TSyncData;
   i : Integer;
+  mPI64: int64;
 begin
   // MS 17.04.2018 Beginn
   // Pr�fen, ob es �nderungen im Portal gab.
   mSyncData := TSyncData.Create(nil);
   try
     try
-      if mSyncData.ladeAuftraege(StrToInt(GetPiKey(aData.PiDat,aData.PILfd))) then
+      TryStrToInt64(GetPiKey(aData.PiDat,aData.PILfd),mPI64);
+//      if mSyncData.ladeAuftraege(StrToInt(GetPiKey(aData.PiDat,aData.PILfd))) then
+      if mSyncData.ladeAuftraege(mPI64) then
       begin
           mImPortalGeaendert := false;
           for i:=1 to MaxPruefAuftrag do
