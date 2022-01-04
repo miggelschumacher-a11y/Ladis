@@ -932,7 +932,7 @@ var i,k,mx,pp,co, j : integer;
     mPoaReferenz : Integer;
     mSprachenPDF : TStringlist;
     mDataWPA: TDataWPA;
-  mTitelPrefix: string;
+  s,mTitelPrefix: string;
   mLetztePoaSeite: integer;
   mSprache: TSprache;
 begin
@@ -1142,9 +1142,8 @@ begin
         // Start - Separater Druck
         // Soll der PB in Englisch gedruckt werden? (Auch, wenn der PB in Englisch UND Deutsch gedruckt werden soll!)
         if (mSprache = TSprache.Englisch)
-        then Printer.Title := Format('PI%d - PB%d - %s',[mDataWPA.PI, mDataWPA.PB, cWirkstoffDateinameTeilEN ])
-        else Printer.Title := Format('PI%d - PB%d - %s',[mDataWPA.PI, mDataWPA.PB, cWirkstoffDateinameTeilDE ]);
-
+        then Printer.Title := Format('PI%s - PB%s - %s',[IntToStr(mDataWPA.PI), IntToStr(mDataWPA.PB), cWirkstoffDateinameTeilEN ])
+        else Printer.Title := Format('PI%s - PB%s - %s',[IntToStr(mDataWPA.PI), IntToStr(mDataWPA.PB), cWirkstoffDateinameTeilDE ]);
         Printer.BeginDoc;
       end;
 

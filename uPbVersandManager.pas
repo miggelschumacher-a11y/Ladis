@@ -2047,7 +2047,7 @@ var
 begin
   oKundeNr := cDummyKundeNr;
   aAbgebrochen := false;
-  mNurDatei := TPath.GetFileName(aDatei);
+  mNurDatei := Trim(TPath.GetFileName(aDatei));
   DoInfo(procedure
          begin
            fProgressbarData.Info := Format('Prüfe Datei "%s" --- %d/%d',[mNurDatei, aDateiIndex + 1, aDateiAnz]);
@@ -2055,12 +2055,14 @@ begin
          end);
 
   // Beispiel Dateiname -> PI2104120002 - PB2104130745 - List of analytes
-  if StrSplit('-', mNurDatei, mPi, s) then
+  s := StrBefore('PB', mNurDatei);
+  mPI := Trim(StrKeepChars(s,cZiffern));
+  if (mPI <> '') then
   begin
-    mPi := StrStripNonNumberChars(mPi);
     aPiListe.Add(mPi);
-    mPB := Trim(StrBefore('-', s));
-    StrReplace(mPB, 'PB', '', [rfIgnoreCase]);
+    // PB-Nummer extrahieren
+    s := Trim(StrAfter('PB',mNurDatei));
+    mPB := Trim(StrKeepChars(s,cZiffern));
     aPbListe.Add(Trim(mPB));
   end;
 end;

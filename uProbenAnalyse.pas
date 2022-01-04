@@ -86,7 +86,7 @@ type
     function GetID: Integer; stdcall;
     procedure SetID(Value: Integer); stdcall;
   public
-    constructor Create(const aPB: LongWord; const aPbVersion: string; aPI: Integer; const aAnalyse, aAnalyseName: string; aKundeNr: Integer; const aKundeName: string; ADataRowID, aULfd: Integer);
+    constructor Create(const aPB: LongWord; const aPbVersion: string; aPI: LongWord; const aAnalyse, aAnalyseName: string; aKundeNr: Integer; const aKundeName: string; ADataRowID, aULfd: Integer);
     function Copy: IProbenAnalyse;
     class function StaticGetPB(const aPB: string): LongWord; static;
     class function StaticGetVersion(const aPB: string): string; static;
@@ -147,7 +147,7 @@ uses
 {
 ************************************************************************************************************************************************************************************************************************************************** TProbenAnalyse **************************************************************************************************************************************************************************************************************************************************
 }
-constructor TProbenAnalyse.Create(const aPB: LongWord; const aPbVersion: string; aPI: Integer; const aAnalyse, aAnalyseName: string; aKundeNr: Integer; const aKundeName: string; ADataRowID, aULfd: Integer);
+constructor TProbenAnalyse.Create(const aPB: LongWord; const aPbVersion: string; aPI: LongWord; const aAnalyse, aAnalyseName: string; aKundeNr: Integer; const aKundeName: string; ADataRowID, aULfd: Integer);
 begin
   inherited Create;
   fPB := aPB;
