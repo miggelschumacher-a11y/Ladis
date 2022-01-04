@@ -78,7 +78,7 @@ type
     {{
     Legt einen neuen PB-Versand-Datensatz an und gibt dessen DB-ID zurueck oder aendert dessen Daten.
     }
-    function IU_Versand(const aPB: string; aPI, aKundeNr: Integer; aStatus: TPbVersandStatus; aAnalyse, aMitarbeiterNr: Integer; const aDatei, aFileTimeStamp: string; aUlfd: Integer; aFormularTyp: TFormularTyp; aID: Integer = 0): Integer; overload;
+    function IU_Versand(const aPB: string; aPI: Int64; aKundeNr: Integer; aStatus: TPbVersandStatus; aAnalyse, aMitarbeiterNr: Integer; const aDatei, aFileTimeStamp: string; aUlfd: Integer; aFormularTyp: TFormularTyp; aID: Integer = 0): Integer; overload;
     procedure DeleteDbEntry(aID: Integer); overload;
     //1 Loescht alle Datensaetze mit dem Status "versendet"
     procedure CleanUp;
@@ -280,7 +280,7 @@ end;
 {{
 Legt einen neuen PB-Versand-Datensatz an und gibt dessen DB-ID zurueck oder aendert dessen Daten.
 }
-function TPbVersandDB.IU_Versand(const aPB: string; aPI, aKundeNr: Integer; aStatus: TPbVersandStatus; aAnalyse, aMitarbeiterNr: Integer; const aDatei, aFileTimeStamp: string; aUlfd: Integer; aFormularTyp: TFormularTyp; aID: Integer = 0): Integer;
+function TPbVersandDB.IU_Versand(const aPB: string; aPI: Int64; aKundeNr: Integer; aStatus: TPbVersandStatus; aAnalyse, aMitarbeiterNr: Integer; const aDatei, aFileTimeStamp: string; aUlfd: Integer; aFormularTyp: TFormularTyp; aID: Integer = 0): Integer;
 begin
   // Wenn "aID" 0 ist, wird von der Stored-Procedure ein neuer Datensatz angelegt.
   fIU_Proc.Parameters.ParamByName('@ID').value := aID;

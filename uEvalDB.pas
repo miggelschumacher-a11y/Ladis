@@ -1330,6 +1330,7 @@ var
   mPruefSatzIndex : integer;
   mPruefsatz: TPruefsatz;
   I: Integer;
+  mPI64: int64;
 begin
   if not Assigned(fPbVersandManager)
   then exit;
@@ -1352,12 +1353,12 @@ begin
       if not Assigned(mKunde)
       then EEvalDB.CreateFmt('TEvalDB.DoVersand'+#13#10+'PI "%s" Konnte Kunde für ULfd "%d" nicht finden!', [mPruefsatz.GetPI,mPruefsatz.LadisPruefsatz.ULfd]);
 
-
+      TryStrToInt64(mPruefsatz.GetPI,mPI64);
       fPbVersandDB.LadeVersandDaten(mPB, [pbvsNeu, pbvsNeuOhneDatei,pbvsFertigFuerVersand], [fBenutzerNr]);
       if fPbVersandDB.SelectQuery.IsEmpty
       then
         fPbVersandDB.IU_Versand( mPB,
-                                 StrToInt(mPruefsatz.GetPI),
+                                 mPI64,
                                  mKunde.LadisKunde.Nummer,
                                  TPbVersandStatus.pbvsNeuOhneDatei,
                                  mPruefsatz.Analyse.LadisAnalyse.Nummer,
