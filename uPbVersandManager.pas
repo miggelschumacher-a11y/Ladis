@@ -659,7 +659,7 @@ var
   mGeaenderteKundenListe,
   mPbVersandListe,
   mDateiVersandListe : TPbVersandListe;
-  mExt : string;
+  s, mExt : string;
 begin
   mPbVersandListe := TPbVersandListe.Create;
   mDateiVersandListe := TPbVersandListe.Create;
@@ -756,7 +756,7 @@ begin
 
           fPbVersandDB.IU_Versand(
             VersandDatasetDB.FieldByName('PB').AsString,
-            VersandDatasetDB.FieldByName('PI').AsInteger,
+            VersandDatasetDB.FieldByName('PI').AsLargeInt,
             mPtrPbVersand.KundeNr,
             mPtrPbVersand.Status,
             VersandDatasetDB.FieldByName('AnalyseNr').AsInteger,
@@ -781,7 +781,7 @@ begin
           // Es gibt keinen Datensatz mit dem Dateinamen (und der PB-Nr. mit Status "pbvsNeu" oder "pbvsFertigFuerVersand").
           fPbVersandDB.IU_Versand(
             VersandDatasetDB.FieldByName('PB').AsString,
-            VersandDatasetDB.FieldByName('PI').AsInteger,
+            VersandDatasetDB.FieldByName('PI').AsLargeInt,
             mPtrPbVersand.KundeNr,
             mPtrPbVersand.Status,
             VersandDatasetDB.FieldByName('AnalyseNr').AsInteger,
@@ -1284,7 +1284,7 @@ begin
           VersandDatasetDB.FieldByName('KundeNr').AsInteger,
           VersandDatasetDB.FieldByName('KundeName').AsString,
           TPbVersandStatus(VersandDatasetDB.FieldByName('Status').AsInteger),
-          Integer(mEigeneMail), VersandDatasetDB.FieldByName('PI').AsInteger,
+          Integer(mEigeneMail), VersandDatasetDB.FieldByName('PI').AsLargeInt,
           TPbVersand.StaticGetPB(VersandDatasetDB.FieldByName('PB').AsString),
           VersandDatasetDB.FieldByName('PB').AsString,
           VersandDatasetDB.FieldByName('AnalyseNr').AsInteger,
@@ -2182,7 +2182,7 @@ begin
         TPbVersand.Create(
             fPbVersandDB.SelectQuery.FieldByName('KomplettDatei').AsString,
             fPbVersandDB.SelectQuery.FieldByName('PB').AsString,
-            fPbVersandDB.SelectQuery.FieldByName('PI').AsInteger,
+            fPbVersandDB.SelectQuery.FieldByName('PI').AsLargeInt,
             fPbVersandDB.SelectQuery.FieldByName('AnalyseNr').AsString,
             fPbVersandDB.SelectQuery.FieldByName('AnalyseName').AsString,
             mDataRowID,
@@ -2441,7 +2441,7 @@ begin
             continue;
 
           fVersandData.mtAbschluss.Insert();
-          fVersandData.mtAbschluss['PI'] := fPbVersandDB.SelectQuery.FieldByName('PI').AsInteger;
+          fVersandData.mtAbschluss['PI'] := fPbVersandDB.SelectQuery.FieldByName('PI').AsLargeInt;
           fVersandData.mtAbschluss['KundeNr'] := fPbVersandDB.SelectQuery.FieldByName('KundeNr').AsInteger;
           fVersandData.mtAbschluss['KundeName'] := fPbVersandDB.SelectQuery.FieldByName('KundeName').AsString;
           fVersandData.mtAbschluss['PB'] := fPbVersandDB.SelectQuery.FieldByName('PB').AsString;
@@ -3755,7 +3755,7 @@ begin
           // Soll geprüft werden?
           if(fPB_NichtmehrPruefenListe.IndexOf(mPB) < 0)
           // Kann die Probe in Ladis gefunden werden?
-          and not CheckEinenVersand(VersandDatasetDB.FieldByName('PI').AsInteger,
+          and not CheckEinenVersand(VersandDatasetDB.FieldByName('PI').AsLargeInt,
                                     IntToStr(TProbenAnalyse.StaticGetPB(mPB)), //ohne Version
                                     mPB, //mit Version
                                     VersandDatasetDB.FieldByName('AnalyseNr').AsInteger,

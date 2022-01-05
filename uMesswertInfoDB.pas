@@ -287,7 +287,7 @@ begin
     if (mPara <> nil) then
     begin
       mPara.Direction := TParameterDirection.pdInput;
-      mPara.DataType := TFieldType.ftInteger;
+      mPara.DataType := TFieldType.ftLargeInt;
       mPara.Value := aPI;
     end;
 
@@ -428,7 +428,7 @@ begin
   if Assigned(mPara) then
   begin
     mPara.Direction := TParameterDirection.pdInput;
-    mPara.DataType := TFieldType.ftInteger;
+    mPara.DataType := TFieldType.ftLargeInt;
     mPara.Value := ValI(aPara.Values['PI']);
   end;
 
