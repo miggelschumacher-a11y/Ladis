@@ -25,26 +25,26 @@ type
   public
     constructor Create(const aConnectionString : string); reintroduce;
     procedure AlleLoeschen(aPI: Integer);
-    procedure DruckZeitpunktPBS(aPI : longint; aAnalyseNr, aULfdNr : integer);
-    procedure ErstelleZeitpunktPB(aPI : longint; aAnalyseNr, aULfdNr : integer);
-    procedure ErstelleZeitpunktFertigFuerVersand(aPI: longint; aAnalyseNr, aULfdNr: integer; aZeitpunkt: TDatetime);
-    procedure ErstelleZeitpunktVersand(aPI: longint; aAnalyseNr, aULfdNr: integer; aZeitpunkt: TDatetime);
-    function LadeInfoSatz(aPI : longint; aAnalyseNr, aULfdNr : integer; aAutoCloseQuery : TAutoCloseQuery = acqAutoCloseQuery): Boolean;
-    procedure NeuerAnalysenEintrag(aPI : longint; aAnalyseNr, aULfdNr : integer); overload;
-    procedure ProbeAbschliessen(aPI : longint; aAnalyseNr, aULfdNr : integer);
+    procedure DruckZeitpunktPBS(aPI : Int64; aAnalyseNr, aULfdNr : integer);
+    procedure ErstelleZeitpunktPB(aPI : Int64; aAnalyseNr, aULfdNr : integer);
+    procedure ErstelleZeitpunktFertigFuerVersand(aPI: Int64; aAnalyseNr, aULfdNr: integer; aZeitpunkt: TDatetime);
+    procedure ErstelleZeitpunktVersand(aPI: Int64; aAnalyseNr, aULfdNr: integer; aZeitpunkt: TDatetime);
+    function LadeInfoSatz(aPI : Int64; aAnalyseNr, aULfdNr : integer; aAutoCloseQuery : TAutoCloseQuery = acqAutoCloseQuery): Boolean;
+    procedure NeuerAnalysenEintrag(aPI : Int64; aAnalyseNr, aULfdNr : integer); overload;
+    procedure ProbeAbschliessen(aPI : Int64; aAnalyseNr, aULfdNr : integer);
     procedure PruefeProbe(aProbe: ProbenType);
     procedure PruefeProbeInDB(aProbe: ProbenType); overload;
     procedure SetBelegInfo(aAnzPI, aANzPB, aAnzAnalysen : integer);
-    procedure SetStatus(aPI : longint; aAnalyseNr, aULfdNr : integer; aStatus : TPerformanceInfoStatus);
+    procedure SetStatus(aPI : Int64; aAnalyseNr, aULfdNr : integer; aStatus : TPerformanceInfoStatus);
     class function StaticAlleLoeschen(const aConnectionString: string; aPI: Integer): Boolean; static;
-    class procedure StaticDruckZeitpunktPBS(const aConnectionString: string; aPI: longint; aAnalyseNr, aULfdNr: integer); static;
-    class procedure StaticErstelleZeitpunktPB(const aConnectionString: string; aPI: longint; aAnalyseNr, aULfdNr: integer); static;
-    class procedure StaticErstelleZeitpunktFertigfuerVersand(const aConnectionString: string; aPI: longint; aAnalyseNr, aULfdNr: integer; aZeitpunkt: TDatetime); static;
-    class procedure StaticErstelleZeitpunktVersand(const aConnectionString: string; aPI: longint; aAnalyseNr, aULfdNr: integer; aZeitpunkt: TDatetime); static;
-    class procedure StaticProbeAbschliessen(const aConnectionString: string; aPI: longint; aAnalyseNr, aULfdNr: integer); static;
+    class procedure StaticDruckZeitpunktPBS(const aConnectionString: string; aPI: Int64; aAnalyseNr, aULfdNr: integer); static;
+    class procedure StaticErstelleZeitpunktPB(const aConnectionString: string; aPI: Int64; aAnalyseNr, aULfdNr: integer); static;
+    class procedure StaticErstelleZeitpunktFertigfuerVersand(const aConnectionString: string; aPI: Int64; aAnalyseNr, aULfdNr: integer; aZeitpunkt: TDatetime); static;
+    class procedure StaticErstelleZeitpunktVersand(const aConnectionString: string; aPI: Int64; aAnalyseNr, aULfdNr: integer; aZeitpunkt: TDatetime); static;
+    class procedure StaticProbeAbschliessen(const aConnectionString: string; aPI: Int64; aAnalyseNr, aULfdNr: integer); static;
     class procedure StaticPruefeProbe(const aConnectionString: string; aProbe: ProbenType);
     class procedure StaticSetBelegInfo(const aConnectionString: string; aAnzPI, aANzPB, aAnzAnalysen: integer); static;
-    class procedure StaticSetStatus(const aConnectionString: string; aPI: longint; aAnalyseNr, aULfdNr: integer; aStatus: TPerformanceInfoStatus); static;
+    class procedure StaticSetStatus(const aConnectionString: string; aPI: Int64; aAnalyseNr, aULfdNr: integer; aStatus: TPerformanceInfoStatus); static;
     function Loesche(aID: Integer): Boolean;
     function LoescheMitHistorie(aID: Integer; aPerformanceInfo: TPerformanceInfo; const aAnwender, aStatus: string): Integer;
     function InsertLoeschHistorie(aPerformanceInfo: TPerformanceInfo; const aAnwender, aStatus: string): Integer;
@@ -191,7 +191,7 @@ begin
   fqHistorie.Free;
 end;
 
-procedure TPerformanceInfoData.DruckZeitpunktPBS(aPI : longint; aAnalyseNr, aULfdNr : integer);
+procedure TPerformanceInfoData.DruckZeitpunktPBS(aPI : Int64; aAnalyseNr, aULfdNr : integer);
 begin
   // Ist der Infosatz vorhanden?
   if not LadeInfoSatz(aPI,aAnalyseNr,aULfdNr, TAutoCloseQuery.acqDoNotAutoCloseQuery)
@@ -216,7 +216,7 @@ begin
   qrArbeit.ExecSQL;
 end;
 
-procedure TPerformanceInfoData.ErstelleZeitpunktFertigFuerVersand(aPI: longint; aAnalyseNr, aULfdNr: integer; aZeitpunkt: TDatetime);
+procedure TPerformanceInfoData.ErstelleZeitpunktFertigFuerVersand(aPI: Int64; aAnalyseNr, aULfdNr: integer; aZeitpunkt: TDatetime);
 begin
   // Ist der Infosatz vorhanden?
   if not LadeInfoSatz(aPI,aAnalyseNr,aULfdNr, TAutoCloseQuery.acqDoNotAutoCloseQuery) then
@@ -240,7 +240,7 @@ begin
   qrArbeit.ExecSQL;
 end;
 
-procedure TPerformanceInfoData.ErstelleZeitpunktPB(aPI : longint; aAnalyseNr, aULfdNr : integer);
+procedure TPerformanceInfoData.ErstelleZeitpunktPB(aPI : Int64; aAnalyseNr, aULfdNr : integer);
 begin
   // Ist der Infosatz vorhanden?
   if not LadeInfoSatz(aPI,aAnalyseNr,aULfdNr, TAutoCloseQuery.acqDoNotAutoCloseQuery)
@@ -265,7 +265,7 @@ begin
   qrArbeit.ExecSQL;
 end;
 
-procedure TPerformanceInfoData.ErstelleZeitpunktVersand(aPI: longint; aAnalyseNr, aULfdNr: integer; aZeitpunkt: TDatetime);
+procedure TPerformanceInfoData.ErstelleZeitpunktVersand(aPI: Int64; aAnalyseNr, aULfdNr: integer; aZeitpunkt: TDatetime);
 begin
   // Ist der Infosatz vorhanden?
   if not LadeInfoSatz(aPI,aAnalyseNr,aULfdNr, TAutoCloseQuery.acqDoNotAutoCloseQuery) then
@@ -312,7 +312,7 @@ begin
   result := (fqHistorie.Parameters.ParamByName('ID').Value);
 end;
 
-function TPerformanceInfoData.LadeInfoSatz(aPI : longint; aAnalyseNr, aULfdNr : integer; aAutoCloseQuery : TAutoCloseQuery = acqAutoCloseQuery): Boolean;
+function TPerformanceInfoData.LadeInfoSatz(aPI : Int64; aAnalyseNr, aULfdNr : integer; aAutoCloseQuery : TAutoCloseQuery = acqAutoCloseQuery): Boolean;
 begin
   qrInfoSatz.Parameters.ParamByName('PI').Value := aPI;
   qrInfoSatz.Parameters.ParamByName('AnalyseNr').Value := aAnalyseNr;
@@ -337,7 +337,7 @@ begin
     InsertLoeschHistorie(aPerformanceInfo, aAnwender, aStatus);
 end;
 
-procedure TPerformanceInfoData.NeuerAnalysenEintrag(aPI : longint; aAnalyseNr, aULfdNr : integer);
+procedure TPerformanceInfoData.NeuerAnalysenEintrag(aPI : Int64; aAnalyseNr, aULfdNr : integer);
 var
   mQuery : TAdoQuery;
 begin
@@ -368,7 +368,7 @@ begin
   end;
 end;
 
-procedure TPerformanceInfoData.ProbeAbschliessen(aPI : longint; aAnalyseNr, aULfdNr : integer);
+procedure TPerformanceInfoData.ProbeAbschliessen(aPI : Int64; aAnalyseNr, aULfdNr : integer);
 begin
   qrArbeit.Close;
   qrArbeit.Sql.Clear;
@@ -396,6 +396,7 @@ var
   I : Integer;
   mPerformanceInfo : TPerformanceInfo;
   mqPerf : TAdoQuery;
+  mPI64: int64;
 begin
   mqPerf := TAdoQuery.Create(nil);
   try
@@ -422,7 +423,8 @@ begin
       mqPerf.SQL.Add('where 1=1');
       mqPerf.SQL.Add('and PI = :PI');
       mqPerf.SQL.Add('and Geloescht = :Geloescht');
-      mqPerf.Parameters.ParamByName('PI').Value := ValI(GetPiKey(aProbe.PIDat,aProbe.PILfd));
+      TryStrToInt64(GetPiKey(aProbe.PIDat,aProbe.PILfd), mPI64);
+      mqPerf.Parameters.ParamByName('PI').Value := mPI64;
       mqPerf.Parameters.ParamByName('Geloescht').Value := Integer(TProbeConst.TStatus.Existiert);
       mqPerf.Prepared := true;
       mqPerf.Open;
@@ -546,7 +548,7 @@ begin
   qrArbeit.Close;
 end;
 
-procedure TPerformanceInfoData.SetStatus(aPI : longint; aAnalyseNr, aULfdNr : integer; aStatus : TPerformanceInfoStatus);
+procedure TPerformanceInfoData.SetStatus(aPI : Int64; aAnalyseNr, aULfdNr : integer; aStatus : TPerformanceInfoStatus);
 begin
   qrArbeit.Close;
   qrArbeit.Sql.Clear;
@@ -575,7 +577,7 @@ begin
   end;
 end;
 
-class procedure TPerformanceInfoData.StaticDruckZeitpunktPBS(const aConnectionString: string; aPI: longint; aAnalyseNr, aULfdNr: integer);
+class procedure TPerformanceInfoData.StaticDruckZeitpunktPBS(const aConnectionString: string; aPI: Int64; aAnalyseNr, aULfdNr: integer);
 var
   mPerformanceInfoData : TPerformanceInfoData;
 begin
@@ -587,7 +589,7 @@ begin
   end;
 end;
 
-class procedure TPerformanceInfoData.StaticErstelleZeitpunktFertigfuerVersand(const aConnectionString: string; aPI: longint; aAnalyseNr, aULfdNr: integer; aZeitpunkt: TDatetime);
+class procedure TPerformanceInfoData.StaticErstelleZeitpunktFertigfuerVersand(const aConnectionString: string; aPI: Int64; aAnalyseNr, aULfdNr: integer; aZeitpunkt: TDatetime);
 var
   mPerformanceInfoData : TPerformanceInfoData;
 begin
@@ -599,7 +601,7 @@ begin
   end;
 end;
 
-class procedure TPerformanceInfoData.StaticErstelleZeitpunktPB(const aConnectionString: string; aPI: longint; aAnalyseNr, aULfdNr: integer);
+class procedure TPerformanceInfoData.StaticErstelleZeitpunktPB(const aConnectionString: string; aPI: Int64; aAnalyseNr, aULfdNr: integer);
 var
   mPerformanceInfoData : TPerformanceInfoData;
 begin
@@ -611,7 +613,7 @@ begin
   end;
 end;
 
-class procedure TPerformanceInfoData.StaticErstelleZeitpunktVersand(const aConnectionString: string; aPI: longint; aAnalyseNr, aULfdNr: integer; aZeitpunkt: TDatetime);
+class procedure TPerformanceInfoData.StaticErstelleZeitpunktVersand(const aConnectionString: string; aPI: Int64; aAnalyseNr, aULfdNr: integer; aZeitpunkt: TDatetime);
 var
   mPerformanceInfoData : TPerformanceInfoData;
 begin
@@ -623,7 +625,7 @@ begin
   end;
 end;
 
-class procedure TPerformanceInfoData.StaticProbeAbschliessen(const aConnectionString: string; aPI: longint; aAnalyseNr, aULfdNr: integer);
+class procedure TPerformanceInfoData.StaticProbeAbschliessen(const aConnectionString: string; aPI: Int64; aAnalyseNr, aULfdNr: integer);
 var
   mPerformanceInfoData : TPerformanceInfoData;
 begin
@@ -672,7 +674,7 @@ begin
   end;
 end;
 
-class procedure TPerformanceInfoData.StaticSetStatus(const aConnectionString: string; aPI: longint; aAnalyseNr, aULfdNr: integer; aStatus: TPerformanceInfoStatus);
+class procedure TPerformanceInfoData.StaticSetStatus(const aConnectionString: string; aPI: Int64; aAnalyseNr, aULfdNr: integer; aStatus: TPerformanceInfoStatus);
 var
   mPerformanceInfoData : TPerformanceInfoData;
 begin

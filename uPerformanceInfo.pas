@@ -18,7 +18,7 @@ type
     fMwstKz: Double;
     fPaketNr: Integer;
     fPaketSubNr: Integer;
-    fPI: Integer;
+    fPI: int64;
     fRabattPreis: Double;
     fRabattPrz: Double;
     fULfdnr: Integer;
@@ -34,7 +34,7 @@ type
     property MwstKz: Double read fMwstKz write fMwstKz;
     property PaketNr: Integer read fPaketNr write fPaketNr;
     property PaketSubNr: Integer read fPaketSubNr write fPaketSubNr;
-    property PI: Integer read fPI write fPI;
+    property PI: int64 read fPI write fPI;
     property RabattPreis: Double read fRabattPreis write fRabattPreis;
     property RabattPrz: Double read fRabattPrz write fRabattPrz;
     property ULfdnr: Integer read fULfdnr write fULfdnr;
