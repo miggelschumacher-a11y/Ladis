@@ -98,7 +98,7 @@ begin
       while not mtVersandDtl.Eof do begin
         PbVersandListe.Add(TPbVersand.Create( mtVersandMstDatei.AsString,
                                               mtVersandDtlPbMitVersion.AsString,
-                                              mtVersandDtlPI.AsInteger,
+                                              mtVersandDtlPI.AsLargeInt,
                                               mtVersandDtlAnalyseNr.AsInteger,
                                               mtVersandDtlAnalyseName.AsString,
                                               mtVersandMstID.AsInteger,
@@ -178,7 +178,7 @@ begin
 
     PbVersandListe.Add(TPbVersand.Create( mtVersandMstDatei.AsString,
                                           mtVersandDtlPbMitVersion.AsString,
-                                          mtVersandDtlPI.AsInteger,
+                                          mtVersandDtlPI.AsLargeInt,
                                           mtVersandDtlAnalyseNr.AsInteger,
                                           mtVersandDtlAnalyseName.AsString,
                                           mtVersandMstID.AsInteger,

@@ -56,7 +56,7 @@ type
     function GetNurDateiname: string; stdcall;
     function GetFormatedFileTimestamp: string;
   public
-    constructor Create(const aDatei, aPB: string; aPI: Integer; const aAnalyse, aAnalyseName: string; aDataRowID, aKundeNr: Integer; const aKundeName: string; aEigeneMail: Boolean; aStatus: TPbVersandStatus; AOk: Boolean; aULfd: integer; const aBemerkung, aBemerkungPbWesen: string; aDbID: Integer; const aFileTimeStamp: string; aFormularTyp: TFormularTyp);
+    constructor Create(const aDatei, aPB: string; aPI: Int64; const aAnalyse, aAnalyseName: string; aDataRowID, aKundeNr: Integer; const aKundeName: string; aEigeneMail: Boolean; aStatus: TPbVersandStatus; AOk: Boolean; aULfd: integer; const aBemerkung, aBemerkungPbWesen: string; aDbID: Integer; const aFileTimeStamp: string; aFormularTyp: TFormularTyp);
     destructor Destroy; override;
     function Copy: IProbenAnalyse;
     class procedure StaticFuelleVersandStatusListe(aListe: TStrings); overload; static;
@@ -113,7 +113,7 @@ uses uAnalyse, System.IOUtils, uEMail, System.DateUtils, JclStrings, uException;
 {
 **************************************************************************************************************************************************************************************************************************************************** TPbVersand ****************************************************************************************************************************************************************************************************************************************************
 }
-constructor TPbVersand.Create(const aDatei, aPB: string; aPI: Integer; const aAnalyse, aAnalyseName: string; aDataRowID, aKundeNr: Integer; const aKundeName: string; aEigeneMail: Boolean; aStatus: TPbVersandStatus; AOk: Boolean; aULfd: integer; const aBemerkung, aBemerkungPbWesen: string; aDbID: Integer; const aFileTimeStamp: string; aFormularTyp: TFormularTyp);
+constructor TPbVersand.Create(const aDatei, aPB: string; aPI: Int64; const aAnalyse, aAnalyseName: string; aDataRowID, aKundeNr: Integer; const aKundeName: string; aEigeneMail: Boolean; aStatus: TPbVersandStatus; AOk: Boolean; aULfd: integer; const aBemerkung, aBemerkungPbWesen: string; aDbID: Integer; const aFileTimeStamp: string; aFormularTyp: TFormularTyp);
 begin
   inherited Create(TPbVersand.StaticGetPB(aPB),
                    TPbVersand.StaticGetVersion(aPB),
