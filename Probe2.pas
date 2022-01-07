@@ -273,7 +273,7 @@ type
     procedure JobEintragen(Sender: TObject);
     procedure JobAustragen(Sender: TObject; var Action: TCloseAction);
     procedure HardcopyClick(Sender: TObject);
-    procedure FormActivate(Sender: TObject);
+    procedure Prov(Sender: TObject);
     procedure SaveButtonClick(Sender: TObject);
     procedure FormDeactivate(Sender: TObject);
     procedure PaabschließenClick(Sender: TObject);
@@ -427,12 +427,12 @@ type
     function NeueAnalyseZeile(aArt : Integer): TStringList;
     function getSchwermetalleVorbelegen: Boolean;
     function checkAuftragCSM(aProbenData : ProbenType; aLfdNr : Integer): Boolean;
-    function checkAnalyseCSM(aPI, aAnalyse : Integer): Boolean;
+    function checkAnalyseCSM(aPI: Int64; aAnalyse : Integer): Boolean;
     procedure AddAuftraege(aAnalysartenList: TStringList);
     procedure AddAuftrag(aProbenData : ProbenType; aLfdNr : Integer);
     procedure OnAftershow(var Msg : TMessage); message cOnAfterShow;
     function EvalPoa(aPruefAuftragIndex : integer; aAktuelleSprache : TStringlist; aDrucker : TDru; var aPSatz : PruefType; aSeite : Integer): Boolean;
-    function PruefVersion(var aReferenz : Cardinal; aPI, aZeile : Integer): Boolean;
+    function PruefVersion(var aReferenz : Cardinal; aPI: int64; aZeile : Integer): Boolean;
     procedure EntfernePIausVersandDaten;
     procedure NMR_Import(var aPrSatz: PruefType; aSnr, aFileNr: integer);
     procedure VermerkeKorrekturPruefsatzClick(Sender: TObject);
@@ -450,7 +450,7 @@ type
     procedure OnHeristo_DataReceived(var Msg : TMessage); message cOnHeristo_DataSent;
     procedure OnExportForNevisExcel(var Msg : TMessage); message cOnExportForNevisExcel;
     procedure PruefeProbenbezeichnungen;
-    function PollenanalysePruefen(aPI, aVon, aBis: integer; aMitMeldungOk : Boolean; aMitMeldungKeinePOA : Boolean): Boolean;
+    function PollenanalysePruefen(aPI: Int64; aVon, aBis: integer; aMitMeldungOk : Boolean; aMitMeldungKeinePOA : Boolean): Boolean;
     procedure PruefApisolParameter(aProbe : ProbenType);
     function BestimmeAutoXML(aKusatz: KundenType): Boolean;
     function SucheFreienPruefauftrag(var aProbe: ProbenType): PPruefAuftrag;
@@ -590,7 +590,7 @@ end;
 
 procedure TProbeEin.AddAuftraege(aAnalysartenList: TStringList);
 var
-  mPi: Integer;
+  mPi: Int64;
   i,j, mZeile: Integer;
   mAnalysartenZeile : TStringlist;
   mMsg : TMessage;
@@ -598,7 +598,7 @@ begin
   if Assigned(FUniLabSql) then
   begin
     try
-      mPi := ValI(GetPiKey(Data.PIDat, Data.PILfd));
+      mPi := StrToInt64(GetPiKey(Data.PIDat, Data.PILfd));
       for i := 1 to MaxPruefAuftrag  do
       begin
         j := aAnalysartenList.IndexOf(IntToStr(i));
@@ -622,12 +622,12 @@ end;
 
 procedure TProbeEin.AddAuftrag(aProbenData : ProbenType; aLfdNr : Integer);
 var
-  mPi: Integer;
+  mPi: Int64;
 begin
   if Assigned(FUniLabSql) then
   begin
     try
-      mPi := ValI(GetPiKey(Data.PIDat, Data.PILfd));
+      mPi := StrToInt64(GetPiKey(Data.PIDat, Data.PILfd));
       TdUniLabSql.AddAuftrag(Data, mPi,aLfdNr,aProbenData.PruefAuftrag[aLfdNr].Art,
                              Trim(Strip(Zugriff.Vorname)+' '+Strip(Zugriff.Nachname)));
     except
@@ -842,6 +842,7 @@ var i,j,k,mx,control : integer;
     mTmpProbe : ProbenType;
 //    Kundenauftrag : Char30;
     mOk : Boolean;
+    mPI64: Int64;
 begin
   //j:=ErgebnisGrid.Selection.Top;
   j:=ErgebnisGrid.Row;
@@ -908,11 +909,12 @@ begin
     Match.SuchStrukturKey:=Data.StrukturKey;  // nur die Analysen anzeigen, die passen
     Match.Init(1,0);
 
+    TryStrToInt64(GetPiKey(Data.PIDat,Data.PILfd),mPI64);
     Match.ShowModal;
     if Match.SuchNummer>0
       then
         begin
-          if Assigned(FUniLabSql) and not checkAnalyseCSM(ValI(GetPiKey(Data.PIDat,Data.PILfd)),Match.SuchNummer) then
+          if Assigned(FUniLabSql) and not checkAnalyseCSM(mPI64,Match.SuchNummer) then
             exit;
 
           // Benötigt der aktuelle Kunde die Daten im Heristo-Format?
@@ -1001,9 +1003,10 @@ begin
             begin
               if(Data.PruefAuftrag[k].Art > 0)then
               begin
-                TdUniLabSql.AddAuftrag(Data,ValI(GetPiKey(Data.PIDat,Data.PILfd)),j,
-                                                 Data.PruefAuftrag[j].Art,
-                                                 Trim(Strip(Zugriff.Vorname)+' '+Strip(Zugriff.Nachname)));
+//                TdUniLabSql.AddAuftrag(Data,
+//                                       mPI64,
+//                                       Data.PruefAuftrag[j].Art,
+//                                       Trim(Strip(Zugriff.Vorname)+' '+Strip(Zugriff.Nachname)));
                 mMsg.Msg := cUniLabRefresh;
                 MessageAllForms(mMsg,[]);
                 break;
@@ -3348,7 +3351,7 @@ begin
   PruefeProbenbezeichnungen();
 end;
 
-function TProbeEin.checkAnalyseCSM(aPI, aAnalyse : Integer): Boolean;
+function TProbeEin.checkAnalyseCSM(aPI: int64; aAnalyse : Integer): Boolean;
 var
   mFehlerListe : TStringlist;
 begin
@@ -3538,8 +3541,9 @@ var
   mPI: Int64;
 begin
   // Pruefe, ob es für den Pruefsatz Wirkstoff eingetragen ist.
+  TryStrToInt64(GetPIKey(aPruefsatz.PiDat,aPruefsatz.PiLfd),mPI);
   if TWirkstoffProbenAnalyse.StaticFindByPIandUlfd( Main.CurrentConString,
-                                                    ValI(GetPIKey(aPruefsatz.PiDat,aPruefsatz.PiLfd)),
+                                                    mPI,
                                                     aPruefsatz.ULfd,
                                                     mDummyID,
                                                     mFkWirkStoffID,
@@ -4474,10 +4478,6 @@ begin
         Prg.PSatz:=PSatz;
         Prg.ParentHandle:=Self.Handle;
         Prg.Run(false);
-
-//        Application.ProcessMessages;
-// Prg.onPollenanalysePruefen := PollenanalysePruefen;
-//  PollenanalysePruefen(ValI(GetPiKey(Data.PIDat,Data.PILfd)), i, i, false, false);
       end;
     end;
   end;
@@ -4766,6 +4766,8 @@ begin
 end;
 
 function TProbeEin.EvalPoa(aPruefAuftragIndex : integer; aAktuelleSprache : TStringlist; aDrucker : TDru; var aPSatz : PruefType; aSeite : Integer): Boolean;
+var
+  mPI: int64;
 begin
   result := true;
   if (Data.Abgeschlossen > 0) or not (Data.PruefAuftrag[aPruefAuftragIndex].Status in [0,1]) then
@@ -4781,7 +4783,8 @@ begin
       exit;
     end;
 
-    if not PollenanalysePruefen(ValI(GetPiKey(Data.PIDat,Data.PILfd)), 1, MaxPruefAuftrag, false, true)then
+    TryStrToInt64(GetPiKey(Data.PIDat,Data.PILfd), mPI);
+    if not PollenanalysePruefen(mPI, 1, MaxPruefAuftrag, false, true)then
     begin
       result := false;
       exit;
@@ -4901,7 +4904,9 @@ begin
       end;
 end;
 
-procedure TProbeEin.FormActivate(Sender: TObject);
+procedure TProbeEin.Prov(Sender: TObject);
+var
+  mPI: Int64;
 begin
   Application.OnHint:=DoShowHint;
   mnPollenanalysesetzen.Visible := CheckZugriff(268);
@@ -4915,7 +4920,8 @@ begin
     if CheckOnActivate then
     begin
       CheckOnActivate := false;
-      PollenanalysePruefen(ValI(GetPiKey(Data.PIDat,Data.PILfd)), 1, MaxPruefAuftrag, false, false);
+      TryStrToInt64(GetPiKey(Data.PIDat,Data.PILfd), mPI);
+      PollenanalysePruefen(mPI, 1, MaxPruefAuftrag, false, false);
     end;
   end;
 end;
@@ -5863,6 +5869,7 @@ var i,control : integer;
   mAnalysartenList : TStringList;
   mPruefAuftrag: PPruefAuftrag;
   mAnzahlNeu : integer;
+  mPI64: int64;
 begin
   mAnzahlNeu := 0;
   mAnalysartenList := TStringList.Create;
@@ -5885,8 +5892,9 @@ begin
       begin
         if (hProbe.PruefAuftrag[i].Art > 0)
         then begin
+          TryStrToInt64(GetPiKey(Data.PIDat,Data.PILfd),mPI64);
           if Assigned(FUniLabSql)
-          and not checkAnalyseCSM(ValI(GetPiKey(Data.PIDat,Data.PILfd)),hProbe.PruefAuftrag[i].Art)
+          and not checkAnalyseCSM(mPI64,hProbe.PruefAuftrag[i].Art)
           then exit;
 
           Inc(mAnzahlNeu);
@@ -7096,6 +7104,7 @@ var von, bis, DrNr, KuNr, i,sp, sn,
     mProbe : TProbe;
     mExportToExcelNevis : TExportToExcelNevis;
     mExcelDateiname : string;
+    mPI64: Int64;
 begin
       {TProbeEin.PBaufanderenKundendrucken1Click}
   mExcelDateiname := '';
@@ -7230,7 +7239,8 @@ begin
               if (not TKundeEx.StaticZusatzInfoWeglassen(Main.CurrentConString, mKusatz.Nummer))
               then begin
                 // MS 17.03.2021 --- AI
-                if TZusatzInfo.StaticFindZusatzInfo(Main.CurrentConString, ValI(GetPiKey(Data.PIDat,Data.PILfd)),PSatz.ULfd )
+                TryStrToInt64(GetPiKey(Data.PIDat,Data.PILfd),mPI64);
+                if TZusatzInfo.StaticFindZusatzInfo(Main.CurrentConString, mPi64 ,PSatz.ULfd )
                 or TC13data.StaticFindZusatzInfo(ValI(getPI_Nr),Ansatz.Nummer)
                 then begin
                   Drucker4:=TDru.Create(Main.CurrentConString);
@@ -7292,6 +7302,7 @@ var i,PrNr,k,sn : integer;
   j: Integer;
   mWirkstoffeEinbindeninPB: Boolean;
   mAuoXML: Boolean;
+  mPi64: Int64;
     procedure Dr4;
     var st,sh : string;
     begin
@@ -7640,7 +7651,8 @@ begin
                               mHatZusatzInfoC13[i] := (TC13data.StaticFindZusatzInfo(ValI(getPI_Nr),Ansatz.Nummer));
                               // MS 05.01.2021
                               // Die AI koennen jetzt auch manuell bestimmt werden.
-                              mHatStandardZusatzInfo[i] := TZusatzInfo.StaticFindZusatzInfo(Main.CurrentConString, ValI(GetPiKey(Data.PIDat,Data.PILfd)),i);
+                              TryStrToInt64(GetPiKey(Data.PIDat,Data.PILfd),mPi64);
+                              mHatStandardZusatzInfo[i] := TZusatzInfo.StaticFindZusatzInfo(Main.CurrentConString, mPI64 ,i);
                             end;
 
                             TPerformanceInfoData.StaticErstelleZeitpunktPB(Main.CurrentConString,
@@ -7726,7 +7738,8 @@ begin
                               // Das passiert nicht in Ladis, sondern extern.
                               // Es werden bis zu drei Kennz-Zahlen fuer die Zusatzinformationen in eine DB-Tabelle geschrieben,
                               // die dann in Ladis ausgelesen wird.
-                              mHatZusatzInfoC13[i] := (TC13data.StaticFindZusatzInfo(ValI(GetPiKey(Data.PIDat,Data.PILfd)),Ansatz.Nummer));
+                              TryStrToInt64(GetPiKey(Data.PIDat,Data.PILfd), mPi64);
+                              mHatZusatzInfoC13[i] := (TC13data.StaticFindZusatzInfo(mPi64,Ansatz.Nummer));
                               // MS 05.01.2021
                               // Die AI koennen jetzt auch manuell bestimmt werden.
                               mHatStandardZusatzInfo[i] := TZusatzInfo.StaticFindZusatzInfo(Main.CurrentConString,ValI(getPI_Nr),i);
@@ -8289,11 +8302,14 @@ begin
 end;
 
 procedure TProbeEin.PollenanalysenPruefenClick(Sender: TObject);
+var
+  mPI64: int64;
 begin
-  PollenanalysePruefen(ValI(GetPiKey(Data.PIDat,Data.PILfd)), 1, MaxPruefAuftrag, true, true);
+  TryStrToInt64(GetPiKey(Data.PIDat,Data.PILfd),mPI64);
+  PollenanalysePruefen(mPI64, 1, MaxPruefAuftrag, true, true);
 end;
 
-function TProbeEin.PollenanalysePruefen(aPI, aVon, aBis: integer; aMitMeldungOk : Boolean; aMitMeldungKeinePOA : Boolean): Boolean;
+function TProbeEin.PollenanalysePruefen(aPI: Int64; aVon, aBis: integer; aMitMeldungOk : Boolean; aMitMeldungKeinePOA : Boolean): Boolean;
 var
   I : Integer;
   mPoaGefunden : Boolean;
@@ -8338,7 +8354,8 @@ end;
 procedure TProbeEin.Pollenanalysesetzen1Click(Sender: TObject);
 var mPoaNr : string;
     mNr : Cardinal;
-    mPI, von, bis : Integer;
+    mPI, mCmpPI64: Int64;
+    von, bis : Integer;
     mAnsatz : AnalyseType;
   I: Integer;
   mMeldungen : TStringlist;
@@ -8389,7 +8406,8 @@ begin
     end;
 
     mPI := TPollenanalyseData.LadePI(mNr);
-    if(mPI <> ValI(GetPiKey(Data.PIDat,Data.PILfd))) then
+    TryStrToInt64(GetPiKey(Data.PIDat,Data.PILfd),mCmpPI64);
+    if(mPI <> mCmpPI64) then
     begin
       LadisMessage('Pollenanalyse "'+IntTostr(mNr)+'" gehört nicht zu dieser PI!',mtWarning);
       exit;
@@ -8570,7 +8588,7 @@ begin
   end;
 end;
 
-function TProbeEin.PruefVersion(var aReferenz : Cardinal; aPI, aZeile : Integer): Boolean;
+function TProbeEin.PruefVersion(var aReferenz : Cardinal; aPI: Int64; aZeile : Integer): Boolean;
 var
   mTmpRef : Cardinal;
   mMeldungen: TStringlist;
@@ -9751,6 +9769,7 @@ var i,j,k,gr,mxwd : integer;
     mAnalyseList : TStringlist;
     mAnsatz : AnalyseType;
     s : string;
+  mPI64: Int64;
 begin
   mAnalyseList := TStringlist.Create;
   try
@@ -9822,7 +9841,8 @@ begin
                   WDGrid.Cells[4,i]:=Stri(Data.WennDannTab[i].WdWer)+' '+GetMitarbeiterKuerzel(Data.WennDannTab[i].WdWer);
                   WDGrid.Cells[5,i]:=DatumStri(Data.WennDannTab[i].TerminDat);
                   WDGrid.Cells[6,i]:='';
-                  if not Assigned(FUniLabSql) or checkAnalyseCSM(ValI(GetPiKey(Data.PIDat,Data.PILfd)), Data.WennDannTab[i].Art)then
+                  TryStrToInt64(GetPiKey(Data.PIDat,Data.PILfd),mPI64);
+                  if not Assigned(FUniLabSql) or checkAnalyseCSM(mPI64, Data.WennDannTab[i].Art)then
                   begin
                     for j:=1 to MaxPruefauftrag do
                       if Data.PruefAuftrag[j].Art=0

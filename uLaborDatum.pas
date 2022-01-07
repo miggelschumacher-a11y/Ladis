@@ -16,11 +16,11 @@ type
     {{
     Laedt den Start-, End-Zeitpunkt und die entsprechenden Mitarbeiterdaten für die PI und die laufende Nummer (Ulfd)
     }
-    function LadeLaborzeiten(aPI: LongWord; aULfd: integer; out aBeginnDatum, aBeginnZeit, aEndDatum, aEndZeit, aBeginnMitarbeiterNr: Integer; out aBeginnMitarbeiterVorname, aBeginnMitarbeiterNachname, aBeginnKuerzel: string; out aEndMitarbeiterNr: Integer; out aEndMitarbeiterVorname, aEndMitarbeiterNachname, aEndKuerzel: string): Boolean;
+    function LadeLaborzeiten(aPI: Int64; aULfd: integer; out aBeginnDatum, aBeginnZeit, aEndDatum, aEndZeit, aBeginnMitarbeiterNr: Integer; out aBeginnMitarbeiterVorname, aBeginnMitarbeiterNachname, aBeginnKuerzel: string; out aEndMitarbeiterNr: Integer; out aEndMitarbeiterVorname, aEndMitarbeiterNachname, aEndKuerzel: string): Boolean;
     {{
     Laedt den Start-, End-Zeitpunkt und die entsprechenden Mitarbeiterdaten für die PI und die laufende Nummer (Ulfd)
     }
-    class function StaticLadeLaborzeiten(const aConnectionString: string; aPI: LongWord; aULfd: integer; out aBeginnDatum, aBeginnZeit, aEndDatum, aEndZeit, aBeginnMitarbeiterNr: Integer; out aBeginnMitarbeiterVorname, aBeginnMitarbeiterNachname, aBeginnKuerzel: string; out aEndMitarbeiterNr: Integer; out aEndMitarbeiterVorname, aEndMitarbeiterNachname, aEndKuerzel: string): Boolean; static;
+    class function StaticLadeLaborzeiten(const aConnectionString: string; aPI: Int64; aULfd: integer; out aBeginnDatum, aBeginnZeit, aEndDatum, aEndZeit, aBeginnMitarbeiterNr: Integer; out aBeginnMitarbeiterVorname, aBeginnMitarbeiterNachname, aBeginnKuerzel: string; out aEndMitarbeiterNr: Integer; out aEndMitarbeiterVorname, aEndMitarbeiterNachname, aEndKuerzel: string): Boolean; static;
   end;
 
 
@@ -48,7 +48,7 @@ end;
 {{
 Laedt den Start-, End-Zeitpunkt und die entsprechenden Mitarbeiterdaten für die PI und die laufende Nummer (Ulfd)
 }
-function TLaborDatum.LadeLaborzeiten(aPI: LongWord; aULfd: integer; out aBeginnDatum, aBeginnZeit, aEndDatum, aEndZeit, aBeginnMitarbeiterNr: Integer; out aBeginnMitarbeiterVorname, aBeginnMitarbeiterNachname, aBeginnKuerzel: string; out aEndMitarbeiterNr: Integer; out aEndMitarbeiterVorname, aEndMitarbeiterNachname, aEndKuerzel: string): Boolean;
+function TLaborDatum.LadeLaborzeiten(aPI: Int64; aULfd: integer; out aBeginnDatum, aBeginnZeit, aEndDatum, aEndZeit, aBeginnMitarbeiterNr: Integer; out aBeginnMitarbeiterVorname, aBeginnMitarbeiterNachname, aBeginnKuerzel: string; out aEndMitarbeiterNr: Integer; out aEndMitarbeiterVorname, aEndMitarbeiterNachname, aEndKuerzel: string): Boolean;
 begin
   result := false;
   fLaborDatumPrc.Parameters.ParamByName('@PI').Value := aPI;
@@ -73,7 +73,7 @@ end;
 {{
 Laedt den Start-, End-Zeitpunkt und die entsprechenden Mitarbeiterdaten für die PI und die laufende Nummer (Ulfd)
 }
-class function TLaborDatum.StaticLadeLaborzeiten(const aConnectionString: string; aPI: LongWord; aULfd: integer; out aBeginnDatum, aBeginnZeit, aEndDatum, aEndZeit, aBeginnMitarbeiterNr: Integer; out aBeginnMitarbeiterVorname, aBeginnMitarbeiterNachname, aBeginnKuerzel: string; out aEndMitarbeiterNr: Integer; out aEndMitarbeiterVorname, aEndMitarbeiterNachname, aEndKuerzel: string): Boolean;
+class function TLaborDatum.StaticLadeLaborzeiten(const aConnectionString: string; aPI: Int64; aULfd: integer; out aBeginnDatum, aBeginnZeit, aEndDatum, aEndZeit, aBeginnMitarbeiterNr: Integer; out aBeginnMitarbeiterVorname, aBeginnMitarbeiterNachname, aBeginnKuerzel: string; out aEndMitarbeiterNr: Integer; out aEndMitarbeiterVorname, aEndMitarbeiterNachname, aEndKuerzel: string): Boolean;
 var
   mLaborDatum: TLaborDatum;
 begin

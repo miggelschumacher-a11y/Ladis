@@ -48,12 +48,23 @@ type
     function Loesche(aID: Integer): Boolean;
     function LoescheMitHistorie(aID: Integer; aPerformanceInfo: TPerformanceInfo; const aAnwender, aStatus: string): Integer;
     function InsertLoeschHistorie(aPerformanceInfo: TPerformanceInfo; const aAnwender, aStatus: string): Integer;
+    {{
+    Prüft, ob für die Ladis-Pruefsätze in der PerformanceInfo-Tabelle Einträge
+    vorhanden sind. Falls nicht, werden sie angelegt.
+    }
+    procedure EvalData(aStartJahr, aStartMonat: Integer);
+    {{
+    Prüft, ob für die Ladis-Pruefsätze in der PerformanceInfo-Tabelle Einträge
+    vorhanden sind. Falls nicht, werden sie angelegt.
+    }
+    class procedure StaticEvalData(const aConnectionString: string; aVonJahr, aVonMonat: Integer); static;
   end;
 
 implementation
 
 uses
-  Funktion, Calls, Sonstig, TypInfo, uStringlistEx, uProbe, Variants, uProbeConst, JclStrings;
+  Funktion, Calls, Sonstig, TypInfo, uStringlistEx, uProbe, Variants, uProbeConst, JclStrings,
+  DateUtils, uPruefsatz;
 
   {$R *.dfm}
 
@@ -291,6 +302,66 @@ begin
   qrArbeit.ExecSQL;
 end;
 
+{{
+Prüft, ob für die Ladis-Pruefsätze in der PerformanceInfo-Tabelle Einträge
+vorhanden sind. Falls nicht, werden sie angelegt.
+}
+procedure TPerformanceInfoData.EvalData(aStartJahr, aStartMonat: Integer);
+var
+  mFound : Boolean;
+  st : Ansistring;
+  mPruefsatz : PruefType;
+  sn,mx : Integer;
+  mVonMonat, j,m, mJahr, mMonat, mBisMonat: Integer;
+  mHeute: TDatetime;
+  mPI64: int64;
+begin
+  st:='';
+  sn := 0;
+  PruefVz.FirstStr(st,sn,mFound);
+  while mFound
+  do begin
+    LoadPruef(sn, mPruefsatz);
+
+    TryStrToInt64(TPruefsatz.StaticGetPI(mPruefSatz), mPI64);
+    if not LadeInfoSatz(mPI64, mPruefsatz.Analyseart, mPruefsatz.ULfd)
+    then NeuerAnalysenEintrag(mPI64, mPruefsatz.Analyseart, mPruefsatz.ULfd);
+
+    PruefVz.NextStr(st,sn,mFound);
+  end;
+
+  mHeute := now;
+  mJahr := DateUtils.YearOf(mHeute);
+  mMonat := DateUtils.MonthOf(mHeute);
+  mVonMonat := aStartMonat;
+
+  for j := aStartJahr to mJahr
+  do begin
+    if(j = mJahr)
+    then mBisMonat := mMonat
+    else mBisMonat := 12;
+
+    for m := mVonMonat to mBisMonat
+    do begin
+      OpenArchiv(GetMJ(m,j));
+      ArPruefVz.SetQuickFlag(true);
+      st:='';
+      ArPruefVz.FirstStr(st,sn,mFound);
+      while mFound
+      do begin
+        LoadArPruef(sn,mPruefsatz);
+
+        TryStrToInt64(TPruefsatz.StaticGetPI(mPruefSatz), mPI64);
+        if not LadeInfoSatz(mPI64, mPruefsatz.Analyseart, mPruefsatz.ULfd)
+        then NeuerAnalysenEintrag(mPI64, mPruefsatz.Analyseart, mPruefsatz.ULfd);
+
+        ArPruefVz.NextStr(st,sn,mFound);
+      end;
+    end;
+    mVonMonat := 1;
+  end;
+end;
+
 function TPerformanceInfoData.InsertLoeschHistorie(aPerformanceInfo: TPerformanceInfo; const aAnwender, aStatus: string): Integer;
 begin
   fqHistorie.Parameters.ParamByName('PI').Value := aPerformanceInfo.PI;
@@ -505,9 +576,9 @@ end;
 procedure TPerformanceInfoData.PruefeProbeInDB(aProbe: ProbenType);
 var
   I: Integer;
-  mPI : Integer;
+  mPI : Int64;
 begin
-  mPI := ValI(GetPiKey(aProbe.PIDat,aProbe.PILfd));
+  TryStrToInt64(GetPiKey(aProbe.PIDat,aProbe.PILfd), mPi);
 
   qrPI.Close;
   qrPI.Parameters.ParamByName('PI').Value := mPI;
@@ -625,6 +696,22 @@ begin
   end;
 end;
 
+{{
+Prüft, ob für die Ladis-Pruefsätze in der PerformanceInfo-Tabelle Einträge
+vorhanden sind. Falls nicht, werden sie angelegt.
+}
+class procedure TPerformanceInfoData.StaticEvalData(const aConnectionString: string; aVonJahr, aVonMonat: Integer);
+var
+  mPerformanceInfoData: TPerformanceInfoData;
+begin
+  mPerformanceInfoData:= TPerformanceInfoData.Create(aConnectionString);
+  try
+    mPerformanceInfoData.EvalData(aVonJahr, aVonMonat);
+  finally
+    mPerformanceInfoData.Free;
+  end;
+end;
+
 class procedure TPerformanceInfoData.StaticProbeAbschliessen(const aConnectionString: string; aPI: Int64; aAnalyseNr, aULfdNr: integer);
 var
   mPerformanceInfoData : TPerformanceInfoData;
@@ -691,4 +778,8 @@ end;
 
 
 end.
+
+
+
+
 

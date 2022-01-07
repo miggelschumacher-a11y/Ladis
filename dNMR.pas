@@ -33,13 +33,13 @@ type
     { Public-Deklarationen }
     procedure SetzeStatus(aID: Integer; aStatus: TStatus);
     class procedure SetzeStatusEx(aID: Integer; aStatus: TStatus);
-    class function FindeAenderungenEx(aPI: LongInt; aPrSatz: PruefType; aAenderungen: TStrings): Integer; static;
-    function PruefeAenderungen(aPI: LongInt; var aPrSatz: PruefType; aAenderungen: TStrings): Boolean;
-    function FindPIinMessung(aPI: LongInt; aAnalyseNr: Integer; aStatus: TStatus): Integer; overload;
-    function FindPIinMessung(aPI: LongInt; aAnalyseNr: Integer; aStatus: array of TStatus): Integer; overload;
-    class function LadePI(aPI: LongInt; aAnalyseNr: Integer; aStatus: array of TStatus): Integer;
-    function NMR_Pruefen(aPI: LongInt; var aPrSatz: PruefType): Boolean;
-    class function NMR_PruefenEx(aPI: LongInt; var aPrSatz: PruefType): Boolean;
+    class function FindeAenderungenEx(aPI: Int64; aPrSatz: PruefType; aAenderungen: TStrings): Integer; static;
+    function PruefeAenderungen(aPI: Int64; var aPrSatz: PruefType; aAenderungen: TStrings): Boolean;
+    function FindPIinMessung(aPI: Int64; aAnalyseNr: Integer; aStatus: TStatus): Integer; overload;
+    function FindPIinMessung(aPI: Int64; aAnalyseNr: Integer; aStatus: array of TStatus): Integer; overload;
+    class function LadePI(aPI: Int64; aAnalyseNr: Integer; aStatus: array of TStatus): Integer;
+    function NMR_Pruefen(aPI: Int64; var aPrSatz: PruefType): Boolean;
+    class function NMR_PruefenEx(aPI: Int64; var aPrSatz: PruefType): Boolean;
     procedure SendMail(aMail: TStrings);
     class procedure SendMailEx(aMail: TStrings);
   end;
@@ -85,7 +85,7 @@ begin
   end;
 end;
 
-function TNMR_Data.NMR_Pruefen(aPI: LongInt; var aPrSatz: PruefType): Boolean;
+function TNMR_Data.NMR_Pruefen(aPI: Int64; var aPrSatz: PruefType): Boolean;
 var
   i: Integer;
   mAnsatz: AnalyseType;
@@ -104,7 +104,7 @@ begin
   end;
 end;
 
-class function TNMR_Data.FindeAenderungenEx(aPI: LongInt; aPrSatz: PruefType;
+class function TNMR_Data.FindeAenderungenEx(aPI: Int64; aPrSatz: PruefType;
   aAenderungen: TStrings): Integer;
 var
   mDB: TNMR_Data;
@@ -118,7 +118,7 @@ begin
   end;
 end;
 
-function TNMR_Data.FindPIinMessung(aPI, aAnalyseNr: Integer;
+function TNMR_Data.FindPIinMessung(aPI: Int64; aAnalyseNr: Integer;
   aStatus: array of TStatus): Integer;
 var
   i: Integer;
@@ -132,7 +132,7 @@ begin
   end;
 end;
 
-class function TNMR_Data.LadePI(aPI, aAnalyseNr: Integer; aStatus: array of TStatus): Integer;
+class function TNMR_Data.LadePI(aPI: Int64; aAnalyseNr: Integer; aStatus: array of TStatus): Integer;
 var
   mNMR_Data : TNMR_Data;
 begin
@@ -144,7 +144,7 @@ begin
   end;
 end;
 
-function TNMR_Data.PruefeAenderungen(aPI: LongInt; var aPrSatz: PruefType; aAenderungen: TStrings): Boolean;
+function TNMR_Data.PruefeAenderungen(aPI: Int64; var aPrSatz: PruefType; aAenderungen: TStrings): Boolean;
 var
   mFehler: TStringlist;
 begin
@@ -168,8 +168,7 @@ begin
   TMesswert.PruefeMesswert(aWertName, aWert, aPrSatz, aMesswertIndex, aResult);
 end;
 
-function TNMR_Data.FindPIinMessung(aPI: LongInt; aAnalyseNr: Integer;
-  aStatus: TStatus): Integer;
+function TNMR_Data.FindPIinMessung(aPI: Int64; aAnalyseNr: Integer; aStatus: TStatus): Integer;
 begin
   qrMessung.Close;
   qrMessung.Parameters.Clear;
@@ -180,8 +179,7 @@ begin
   result := qrMessung.FieldByName('ID').AsInteger;
 end;
 
-class function TNMR_Data.NMR_PruefenEx(aPI: LongInt;
-  var aPrSatz: PruefType): Boolean;
+class function TNMR_Data.NMR_PruefenEx(aPI: Int64; var aPrSatz: PruefType): Boolean;
 var
   mNRM_Data: TNMR_Data;
 begin

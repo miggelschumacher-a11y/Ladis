@@ -22,22 +22,20 @@ type
     procedure cdsProbeBeforeDelete(DataSet: TDataSet);
   private
     fInfoListe: TStringlist;
-    { Private-Deklarationen }
-    function MakePI(aDatum : TDateTime; aLfdNr : Integer):Integer;
-    function ExtractDatumAusPI(aPI : Integer):TDateTime;
-    function ExtractLfdNrAusPI(aPI : Integer):integer;
-    procedure FuelleProbe(aProbe : ProbenType; aPI, aRecNo : Integer);
+    function MakePI(aDatum : TDateTime; aLfdNr : Integer): Integer;
+    function ExtractDatumAusPI(aPI : Int64): TDateTime;
+    function ExtractLfdNrAusPI(aPI: int64): Integer;
+    procedure FuelleProbe(aProbe: ProbenType; aPI: Int64; aRecNo: Integer);
     procedure FuellePruefauftrag(aProbe : ProbenType; aPI : Integer; mMonatJahr : Integer);
-    procedure FuelleNU(aProbe : ProbenType; aPI : Integer);
+    procedure FuelleNU(aProbe: ProbenType; aPI: Int64);
     procedure FuelleWD(aProbe : ProbenType; aPI : Integer);
-    procedure FuellePruef(aPruef: PruefType; aPI: Integer);
-    procedure FuelleMesswert(aPruef: PruefType; aPI, aULfd: Integer);
-    procedure FuelleBestGtenze(aPruef: PruefType; aPI, aULfd: Integer);
+    procedure FuellePruef(aPruef: PruefType; aPI: Int64);
+    procedure FuelleMesswert(aPruef: PruefType; aPI: Int64; aULfd: Integer);
+    procedure FuelleBestGtenze(aPruef: PruefType; aPI: int64; aULfd: Integer);
   public
-    { Public-Deklarationen }
-    procedure Lade(aPI : Integer);
-    procedure Clear();
-    property InfoListe : TStringlist read fInfoListe;
+    procedure Lade(aPI: Int64);
+    procedure Clear;
+    property InfoListe: TStringlist read fInfoListe;
   end;
 
 implementation
@@ -49,6 +47,9 @@ implementation
 uses
   Calls,Sonstig, InfoText, NetzIO, DateUtils, Mvz;
 
+{
+************************************************************************************************************************************************************************************************************************************************** TProbenTypData **************************************************************************************************************************************************************************************************************************************************
+}
 procedure TProbenTypData.cdsProbeBeforeDelete(DataSet: TDataSet);
 begin
   while not cdsBestGrenze.IsEmpty do
@@ -83,7 +84,7 @@ begin
   cdsProbe.FieldDefs.Clear;
   cdsProbe.IndexDefs.Clear;
   cdsProbe.FieldDefs.Add('RecNo',ftInteger);
-  cdsProbe.FieldDefs.Add('PI',ftInteger);
+  cdsProbe.FieldDefs.Add('PI',ftLargeInt);
   cdsProbe.FieldDefs.Add('PIDat',ftInteger);
   cdsProbe.FieldDefs.Add('PILfd',ftInteger);
   cdsProbe.FieldDefs.Add('KundenNummer0',ftInteger);
@@ -306,131 +307,12 @@ begin
   cdsBestGrenze.FieldByName('ULfd').Visible := false;
 end;
 
-procedure TProbenTypData.FuellePruef(aPruef: PruefType; aPI: Integer);
-var
-  mTextListe : TStringlist;
-begin
-  mTextListe := TStringlist.Create;
-  try
-    cdsPruef.Insert;
-    cdsPruef['PI'] := aPI;
-    cdsPruef['PiDat'] := aPruef.PiDat;
-    cdsPruef['PiLfd'] := aPruef.PiLfd;
-    cdsPruef['ULfd'] := aPruef.ULfd;
-    cdsPruef['PbDat'] := aPruef.PiDat;
-    cdsPruef['PbLfd'] :=  aPruef.PbLfd;
-    cdsPruef['PbKorrNr'] :=  aPruef.PbKorrNr;
-    cdsPruef['PaNr'] :=  aPruef.PaNr;
-    cdsPruef['Analyseart'] :=  aPruef.Analyseart;
-    cdsPruef['UnterschriftNr'] :=  aPruef.UnterschriftNr;
-    cdsPruef['Status'] :=  aPruef.Status;
-    cdsPruef['GesamtErgebnis'] :=  aPruef.GesamtErgebnis;
-    cdsPruef['Akkreditiert'] :=  aPruef.Akkreditiert;
-    cdsPruef['Unterauftrag'] :=  aPruef.Unterauftrag;
-    cdsPruef['UnterauftragWer'] :=  aPruef.UnterauftragWer;
-    cdsPruef['Beginn_Wer'] :=  aPruef.Beginn.Wer;
-    cdsPruef['Beginn_Dat'] :=  aPruef.Beginn.Dat;
-    cdsPruef['Beginn_Zeit'] :=  aPruef.Beginn.Zeit;
-    cdsPruef['Ende_Wer'] :=  aPruef.Ende.Wer;
-    cdsPruef['Ende_Dat'] :=  aPruef.Ende.Dat;
-    cdsPruef['Ende_Zeit'] :=  aPruef.Ende.Zeit;
-    cdsPruef['Beurteilung'] := Strip(aPruef.Beurteilung);
-    cdsPruef['AbschlussDat'] :=  aPruef.AbschlussDat ;
-    cdsPruef['ErfassKz'] :=  aPruef.ErfassKz;
-    cdsPruef['KundenAuftrag'] :=  Strip(aPruef.KundenAuftrag);
-    cdsPruef['VersDatum'] :=  aPruef.VersDatum;
-    cdsPruef['ErgebnisTextNrArr_01'] :=  aPruef.ErgebnisTextNrArr[1];
-    cdsPruef['ErgebnisTextNrArr_02'] :=  aPruef.ErgebnisTextNrArr[2];
-    cdsPruef['ErgebnisTextNrArr_03'] :=  aPruef.ErgebnisTextNrArr[3];
-    cdsPruef['ErgebnisTextNrArr_04'] :=  aPruef.ErgebnisTextNrArr[4];
-    cdsPruef['ErgebnisTextNrArr_05'] :=  aPruef.ErgebnisTextNrArr[5];
-    mTextListe.Clear;
-    GetStlFromBuffer(aPruef.Historie,Sizeof(aPruef.Historie),mTextListe);
-    cdsPruef['Historie'] := mTextListe.Text;
-    cdsPruef['PBGenehmigung_Genehmigt'] := aPruef.PBGenehmigung.Genehmigt;
-    cdsPruef['PBGenehmigung_Wer'] :=  aPruef.PBGenehmigung.Wer;
-    cdsPruef['PBGenehmigung_Dat'] :=  aPruef.PBGenehmigung.Dat;
-    cdsPruef['PBGenehmigung_zeit'] := aPruef.PBGenehmigung.Zeit;
-    cdsPruef['PiInLabor_Status'] :=  aPruef.PiInLabor.Status;
-    cdsPruef['PiInLabor_WerIn'] :=  aPruef.PiInLabor.WerIn;
-    cdsPruef['PiInLabor_DatIn'] :=  aPruef.PiInLabor.DatIn;
-    cdsPruef['PiInLabor_ZeitIn'] :=  aPruef.PiInLabor.ZeitIn;
-    cdsPruef['PiInLabor_WerAus'] :=  aPruef.PiInLabor.WerAus;
-    cdsPruef['PiInLabor_DatAus'] :=  aPruef.PiInLabor.DatAus;
-    cdsPruef['PiInLabor_ZeitAus'] :=  aPruef.PiInLabor.ZeitAus;
-    cdsPruef['StandardTextVerwenden'] :=  aPruef.StandardTextVerwenden;
-    cdsPruef['POA'] :=  aPruef.POA;
-    cdsPruef.Post;
-  finally
-    mTextListe.Free;
-  end;
-end;
-
-procedure TProbenTypData.FuellePruefauftrag(aProbe: ProbenType; aPI : Integer; mMonatJahr : Integer);
-var
-  I,mRecNo, mPruefSatzNr : Integer;
-  mPruef: PruefType;
-begin
-  mRecNo := 1;
-  for I := 1 to Length(aProbe.PruefAuftrag) do
-  begin
-    if aProbe.PruefAuftrag[i].Art > 0 then
-    begin
-      cdsProbePruefauftrag.Insert;
-      cdsProbePruefauftrag['RecNo'] := mRecNo;
-      Inc(mRecNo);
-      cdsProbePruefauftrag['PI'] := aPI;
-      cdsProbePruefauftrag['Art'] := aProbe.PruefAuftrag[i].Art;
-      cdsProbePruefauftrag['PaNr'] := aProbe.PruefAuftrag[i].PaNr;
-      cdsProbePruefauftrag['PBDat'] := aProbe.PruefAuftrag[i].PaNr;
-      cdsProbePruefauftrag['PBLfd'] := aProbe.PruefAuftrag[i].PBLfd;
-      cdsProbePruefauftrag['ULfd'] := aProbe.PruefAuftrag[i].ULfd;
-      cdsProbePruefauftrag['PseudoULfd'] := i;
-      cdsProbePruefauftrag['Status'] := aProbe.PruefAuftrag[i].Status;
-      cdsProbePruefauftrag['PruefErgebnis'] := aProbe.PruefAuftrag[i].PruefErgebnis;
-      cdsProbePruefauftrag['Abgesendet'] := aProbe.PruefAuftrag[i].Abgesendet;
-      cdsProbePruefauftrag['FibuAusgegeben_'] := aProbe.PruefAuftrag[i].FibuAusgegeben_;
-      cdsProbePruefauftrag['FuerKunde'] := aProbe.PruefAuftrag[i].FuerKunde;
-      cdsProbePruefauftrag['NachuntersuchNr'] := aProbe.PruefAuftrag[i].NachuntersuchNr;
-      cdsProbePruefauftrag['WennDannTabNr'] := aProbe.PruefAuftrag[i].WennDannTabNr;
-      cdsProbePruefauftrag['TerminDat'] := DatumStri(aProbe.PruefAuftrag[i].TerminDat);
-      cdsProbePruefauftrag['TerminZeit'] := aProbe.PruefAuftrag[i].TerminZeit;
-      cdsProbePruefauftrag['TempSnr'] := aProbe.PruefAuftrag[i].TempSnr;
-      cdsProbePruefauftrag['ABSent'] := aProbe.PruefAuftrag[i].ABSent;
-      cdsProbePruefauftrag['StatusLabor'] := aProbe.PruefAuftrag[i].StatusLabor;
-      cdsProbePruefauftrag['Genehmigt'] := aProbe.PruefAuftrag[i].Genehmigt;
-      cdsProbePruefauftrag['ZusatzPB4KundNr'] := aProbe.PruefAuftrag[i].ZusatzPB4KundNr;
-      cdsProbePruefauftrag['POA'] := aProbe.PruefAuftrag[i].POA;
-      cdsProbePruefauftrag.Post;
-      mPruefSatzNr := PruefVZ.ReadStr(GetPruefKey(aProbe.PiDat,aProbe.PiLfd,i));
-      if mPruefSatzNr <= 0 then
-      begin
-        OpenArchiv(mMonatJahr);
-        mPruefSatzNr := ArPruefVZ.ReadStr(GetPruefKey(aProbe.PiDat,aProbe.PiLfd,i));
-        if mPruefSatzNr <= 0 then
-        begin
-          fInfoListe.Add(Format('PI: %d --- Prüfauftrag %d -- Prüfsatz nicht gefunden!',[aPI,i]));
-          exit;
-        end
-        else
-          ReadDatenSatz(fArPruef,mPruefSatzNr,mPruef);
-      end
-      else
-        ReadDatenSatz(fPruef,mPruefSatzNr,mPruef);
-
-      FuellePruef(mPruef, aPI);
-      FuelleMesswert(mPruef, aPI,i);
-      FuelleBestGtenze(mPruef, aPI,i);
-    end;
-  end;
-end;
-
 procedure TProbenTypData.DataModuleDestroy(Sender: TObject);
 begin
   fInfoListe.Free;
 end;
 
-function TProbenTypData.ExtractDatumAusPI(aPI: Integer): TDateTime;
+function TProbenTypData.ExtractDatumAusPI(aPI : Int64): TDateTime;
 var
   s : string;
 begin
@@ -439,16 +321,15 @@ begin
   result := StrToDate(s);
 end;
 
-function TProbenTypData.ExtractLfdNrAusPI(aPI: Integer): integer;
+function TProbenTypData.ExtractLfdNrAusPI(aPI: int64): Integer;
 var
   s : string;
 begin
   s := IntToStr(aPI);
-  result := StrToInt(Copy(s,7,Length(s)));
+  result := StrToInt64(Copy(s,7,Length(s)));
 end;
 
-procedure TProbenTypData.FuelleBestGtenze(aPruef: PruefType; aPI,
-  aULfd: Integer);
+procedure TProbenTypData.FuelleBestGtenze(aPruef: PruefType; aPI: int64; aULfd: Integer);
 var
   I : Integer;
 begin
@@ -471,7 +352,7 @@ begin
   end;
 end;
 
-procedure TProbenTypData.FuelleMesswert(aPruef: PruefType; aPI, aULfd: Integer);
+procedure TProbenTypData.FuelleMesswert(aPruef: PruefType; aPI: Int64; aULfd: Integer);
 var
   I: Integer;
 begin
@@ -492,7 +373,7 @@ begin
   end;
 end;
 
-procedure TProbenTypData.FuelleNU(aProbe: ProbenType; aPI: Integer);
+procedure TProbenTypData.FuelleNU(aProbe: ProbenType; aPI: Int64);
 var
   I: Integer;
 begin
@@ -510,26 +391,7 @@ begin
   end;
 end;
 
-procedure TProbenTypData.FuelleWD(aProbe: ProbenType; aPI: Integer);
-var
-  I: Integer;
-begin
-  for I := 1 to Length(aProbe.WennDannTab) do
-  begin
-    cdsWD.Insert;
-    cdsWD['RecNo'] := i;
-    cdsWD['PI'] := aPI;
-    cdsWD['Art'] := aProbe.WennDannTab[i].Art;
-    cdsWD['WdWer'] := aProbe.WennDannTab[i].WdWer;
-    cdsWD['WdGrp'] := aProbe.WennDannTab[i].WdGrp;
-    cdsWD['WdDat'] := aProbe.WennDannTab[i].WdDat;
-    cdsWD['TerminDat'] := aProbe.WennDannTab[i].TerminDat;
-    cdsWD['TerminZeit'] := aProbe.WennDannTab[i].TerminZeit;
-    cdsWD.Post;
-  end;
-end;
-
-procedure TProbenTypData.FuelleProbe(aProbe: ProbenType; aPI, aRecNo : Integer);
+procedure TProbenTypData.FuelleProbe(aProbe: ProbenType; aPI: Int64; aRecNo: Integer);
 var
   mTextListe : TStringlist;
 begin
@@ -601,7 +463,145 @@ begin
   end;
 end;
 
-procedure TProbenTypData.Lade(aPI : integer);
+procedure TProbenTypData.FuellePruef(aPruef: PruefType; aPI: Int64);
+var
+  mTextListe : TStringlist;
+begin
+  mTextListe := TStringlist.Create;
+  try
+    cdsPruef.Insert;
+    cdsPruef['PI'] := aPI;
+    cdsPruef['PiDat'] := aPruef.PiDat;
+    cdsPruef['PiLfd'] := aPruef.PiLfd;
+    cdsPruef['ULfd'] := aPruef.ULfd;
+    cdsPruef['PbDat'] := aPruef.PiDat;
+    cdsPruef['PbLfd'] :=  aPruef.PbLfd;
+    cdsPruef['PbKorrNr'] :=  aPruef.PbKorrNr;
+    cdsPruef['PaNr'] :=  aPruef.PaNr;
+    cdsPruef['Analyseart'] :=  aPruef.Analyseart;
+    cdsPruef['UnterschriftNr'] :=  aPruef.UnterschriftNr;
+    cdsPruef['Status'] :=  aPruef.Status;
+    cdsPruef['GesamtErgebnis'] :=  aPruef.GesamtErgebnis;
+    cdsPruef['Akkreditiert'] :=  aPruef.Akkreditiert;
+    cdsPruef['Unterauftrag'] :=  aPruef.Unterauftrag;
+    cdsPruef['UnterauftragWer'] :=  aPruef.UnterauftragWer;
+    cdsPruef['Beginn_Wer'] :=  aPruef.Beginn.Wer;
+    cdsPruef['Beginn_Dat'] :=  aPruef.Beginn.Dat;
+    cdsPruef['Beginn_Zeit'] :=  aPruef.Beginn.Zeit;
+    cdsPruef['Ende_Wer'] :=  aPruef.Ende.Wer;
+    cdsPruef['Ende_Dat'] :=  aPruef.Ende.Dat;
+    cdsPruef['Ende_Zeit'] :=  aPruef.Ende.Zeit;
+    cdsPruef['Beurteilung'] := Strip(aPruef.Beurteilung);
+    cdsPruef['AbschlussDat'] :=  aPruef.AbschlussDat ;
+    cdsPruef['ErfassKz'] :=  aPruef.ErfassKz;
+    cdsPruef['KundenAuftrag'] :=  Strip(aPruef.KundenAuftrag);
+    cdsPruef['VersDatum'] :=  aPruef.VersDatum;
+    cdsPruef['ErgebnisTextNrArr_01'] :=  aPruef.ErgebnisTextNrArr[1];
+    cdsPruef['ErgebnisTextNrArr_02'] :=  aPruef.ErgebnisTextNrArr[2];
+    cdsPruef['ErgebnisTextNrArr_03'] :=  aPruef.ErgebnisTextNrArr[3];
+    cdsPruef['ErgebnisTextNrArr_04'] :=  aPruef.ErgebnisTextNrArr[4];
+    cdsPruef['ErgebnisTextNrArr_05'] :=  aPruef.ErgebnisTextNrArr[5];
+    mTextListe.Clear;
+    GetStlFromBuffer(aPruef.Historie,Sizeof(aPruef.Historie),mTextListe);
+    cdsPruef['Historie'] := mTextListe.Text;
+    cdsPruef['PBGenehmigung_Genehmigt'] := aPruef.PBGenehmigung.Genehmigt;
+    cdsPruef['PBGenehmigung_Wer'] :=  aPruef.PBGenehmigung.Wer;
+    cdsPruef['PBGenehmigung_Dat'] :=  aPruef.PBGenehmigung.Dat;
+    cdsPruef['PBGenehmigung_zeit'] := aPruef.PBGenehmigung.Zeit;
+    cdsPruef['PiInLabor_Status'] :=  aPruef.PiInLabor.Status;
+    cdsPruef['PiInLabor_WerIn'] :=  aPruef.PiInLabor.WerIn;
+    cdsPruef['PiInLabor_DatIn'] :=  aPruef.PiInLabor.DatIn;
+    cdsPruef['PiInLabor_ZeitIn'] :=  aPruef.PiInLabor.ZeitIn;
+    cdsPruef['PiInLabor_WerAus'] :=  aPruef.PiInLabor.WerAus;
+    cdsPruef['PiInLabor_DatAus'] :=  aPruef.PiInLabor.DatAus;
+    cdsPruef['PiInLabor_ZeitAus'] :=  aPruef.PiInLabor.ZeitAus;
+    cdsPruef['StandardTextVerwenden'] :=  aPruef.StandardTextVerwenden;
+    cdsPruef['POA'] :=  aPruef.POA;
+    cdsPruef.Post;
+  finally
+    mTextListe.Free;
+  end;
+end;
+
+procedure TProbenTypData.FuellePruefauftrag(aProbe : ProbenType; aPI : Integer; mMonatJahr : Integer);
+var
+  I,mRecNo, mPruefSatzNr : Integer;
+  mPruef: PruefType;
+begin
+  mRecNo := 1;
+  for I := 1 to Length(aProbe.PruefAuftrag) do
+  begin
+    if aProbe.PruefAuftrag[i].Art > 0 then
+    begin
+      cdsProbePruefauftrag.Insert;
+      cdsProbePruefauftrag['RecNo'] := mRecNo;
+      Inc(mRecNo);
+      cdsProbePruefauftrag['PI'] := aPI;
+      cdsProbePruefauftrag['Art'] := aProbe.PruefAuftrag[i].Art;
+      cdsProbePruefauftrag['PaNr'] := aProbe.PruefAuftrag[i].PaNr;
+      cdsProbePruefauftrag['PBDat'] := aProbe.PruefAuftrag[i].PaNr;
+      cdsProbePruefauftrag['PBLfd'] := aProbe.PruefAuftrag[i].PBLfd;
+      cdsProbePruefauftrag['ULfd'] := aProbe.PruefAuftrag[i].ULfd;
+      cdsProbePruefauftrag['PseudoULfd'] := i;
+      cdsProbePruefauftrag['Status'] := aProbe.PruefAuftrag[i].Status;
+      cdsProbePruefauftrag['PruefErgebnis'] := aProbe.PruefAuftrag[i].PruefErgebnis;
+      cdsProbePruefauftrag['Abgesendet'] := aProbe.PruefAuftrag[i].Abgesendet;
+      cdsProbePruefauftrag['FibuAusgegeben_'] := aProbe.PruefAuftrag[i].FibuAusgegeben_;
+      cdsProbePruefauftrag['FuerKunde'] := aProbe.PruefAuftrag[i].FuerKunde;
+      cdsProbePruefauftrag['NachuntersuchNr'] := aProbe.PruefAuftrag[i].NachuntersuchNr;
+      cdsProbePruefauftrag['WennDannTabNr'] := aProbe.PruefAuftrag[i].WennDannTabNr;
+      cdsProbePruefauftrag['TerminDat'] := DatumStri(aProbe.PruefAuftrag[i].TerminDat);
+      cdsProbePruefauftrag['TerminZeit'] := aProbe.PruefAuftrag[i].TerminZeit;
+      cdsProbePruefauftrag['TempSnr'] := aProbe.PruefAuftrag[i].TempSnr;
+      cdsProbePruefauftrag['ABSent'] := aProbe.PruefAuftrag[i].ABSent;
+      cdsProbePruefauftrag['StatusLabor'] := aProbe.PruefAuftrag[i].StatusLabor;
+      cdsProbePruefauftrag['Genehmigt'] := aProbe.PruefAuftrag[i].Genehmigt;
+      cdsProbePruefauftrag['ZusatzPB4KundNr'] := aProbe.PruefAuftrag[i].ZusatzPB4KundNr;
+      cdsProbePruefauftrag['POA'] := aProbe.PruefAuftrag[i].POA;
+      cdsProbePruefauftrag.Post;
+      mPruefSatzNr := PruefVZ.ReadStr(GetPruefKey(aProbe.PiDat,aProbe.PiLfd,i));
+      if mPruefSatzNr <= 0 then
+      begin
+        OpenArchiv(mMonatJahr);
+        mPruefSatzNr := ArPruefVZ.ReadStr(GetPruefKey(aProbe.PiDat,aProbe.PiLfd,i));
+        if mPruefSatzNr <= 0 then
+        begin
+          fInfoListe.Add(Format('PI: %d --- Prüfauftrag %d -- Prüfsatz nicht gefunden!',[aPI,i]));
+          exit;
+        end
+        else
+          ReadDatenSatz(fArPruef,mPruefSatzNr,mPruef);
+      end
+      else
+        ReadDatenSatz(fPruef,mPruefSatzNr,mPruef);
+
+      FuellePruef(mPruef, aPI);
+      FuelleMesswert(mPruef, aPI,i);
+      FuelleBestGtenze(mPruef, aPI,i);
+    end;
+  end;
+end;
+
+procedure TProbenTypData.FuelleWD(aProbe : ProbenType; aPI : Integer);
+var
+  I: Integer;
+begin
+  for I := 1 to Length(aProbe.WennDannTab) do
+  begin
+    cdsWD.Insert;
+    cdsWD['RecNo'] := i;
+    cdsWD['PI'] := aPI;
+    cdsWD['Art'] := aProbe.WennDannTab[i].Art;
+    cdsWD['WdWer'] := aProbe.WennDannTab[i].WdWer;
+    cdsWD['WdGrp'] := aProbe.WennDannTab[i].WdGrp;
+    cdsWD['WdDat'] := aProbe.WennDannTab[i].WdDat;
+    cdsWD['TerminDat'] := aProbe.WennDannTab[i].TerminDat;
+    cdsWD['TerminZeit'] := aProbe.WennDannTab[i].TerminZeit;
+    cdsWD.Post;
+  end;
+end;
+
+procedure TProbenTypData.Lade(aPI: Int64);
 var
   sn, mj, i, mRecNo : integer;
   st : string;
@@ -665,7 +665,7 @@ begin
   end;
 end;
 
-function TProbenTypData.MakePI(aDatum: TDateTime; aLfdNr: Integer): Integer;
+function TProbenTypData.MakePI(aDatum : TDateTime; aLfdNr : Integer): Integer;
 var
   s : string;
 begin
@@ -674,3 +674,4 @@ begin
 end;
 
 end.
+

@@ -9306,7 +9306,7 @@ end;
 function PbAbschlussSub(PiSnr,PbSnr,ULfd:integer; var PiSatz:ProbenType) : boolean;
 var k : integer;
     PbSatz:PruefType;
-    mPI : longint;
+    mPI : Int64;
 begin                        // Bedingung: vorher muss PiSnr per Netlock gesperrt worden sein
   Result:=false;             // kein Abschluss durchgeführt
   Clear(PiSatz,Sizeof(PiSatz));
@@ -9351,7 +9351,7 @@ begin                        // Bedingung: vorher muss PiSnr per Netlock gesperr
   if PbSatz.Status = 2 then
   begin
     { TODO : FTP - PB hier prüfen }
-    mPI := ValI(GetPIKey(PbSatz.PIDat,PbSatz.PiLfd));
+    TryStrToInt64(GetPIKey(PbSatz.PIDat,PbSatz.PiLfd),mPI);
     { DONE : Heristo - PB hier prüfen. }
     // Ändere den Status von "nicht_abgeschlossen" zu "nicht_versendet".
     THeristoData.AendereStatus( mPI,PbSatz.Analyseart, PbSatz.ULfd, THeristoVorgang.AnHeristo, THeristoStatus.nicht_abgeschlossen, THeristoStatus.nicht_versendet);

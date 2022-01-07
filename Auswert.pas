@@ -3413,8 +3413,9 @@ begin
           // Das passiert nicht in Ladis, sondern extern.
           // Es werden bis zu drei Zahlen in eine DB-Tabelle geschrieben, die dann in Ladis ausgelesen wird.
           // Die folgende Routine prueft, ob es derartige Zahlen gibt und schreibt sie in die Liste mZusatzInfoC13.
-          TC13data.StaticFindZusatzInfo(ValI(GetPiKey(Data.PIDat,Data.PILfd)),Ansatz.Nummer, mZusatzInfoC13);
-          TZusatzInfo.StaticFindZusatzInfo(Main.CurrentConString, ValI(GetPiKey(Data.PIDat,Data.PILfd)), PSatz.ULfd , mZusatzInfoStd);
+          TryStrToInt64(GetPiKey(Data.PIDat,Data.PILfd),mPI64);
+          TC13data.StaticFindZusatzInfo(mPI64,Ansatz.Nummer, mZusatzInfoC13);
+          TZusatzInfo.StaticFindZusatzInfo(Main.CurrentConString, mPi64, PSatz.ULfd , mZusatzInfoStd);
           // Testdaten
 //          mZusatzInfoC13.Add(3004);
 //          mZusatzInfoC13.Add(3005);

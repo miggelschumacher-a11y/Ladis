@@ -120,7 +120,7 @@ var
   mNevisPara: TStringlistEx;
   mSprache : TSprache;
   mPruefSatz: TPruefsatz;
-  mPI: DWord;
+  mPI: Int64;
   I, j: Integer;
   mExportListe : TStringlistEx;
   mPara: TStringlistEx;
@@ -131,7 +131,7 @@ begin
   mNevisPara := TStringlistEx.Create;
   mExportListe := TStringlistEx.Create;
   try
-    mPI := ValI(GetPiKey(aProbe.LadisProbe.PIDat,aProbe.LadisProbe.PILfd));
+    TryStrToInt64(GetPiKey(aProbe.LadisProbe.PIDat,aProbe.LadisProbe.PILfd),mPI);
     for I := 0 to aPruefsatzListe.Count-1 do
     begin
       mPruefSatz := TPruefsatz(aPruefsatzListe.Objects[i]);

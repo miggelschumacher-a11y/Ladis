@@ -266,6 +266,7 @@ type
     tmPbVersandOrdner: TJvThreadTimer;
     StatusBar1: TStatusBar;
     StatusBar2: TStatusBar;
+    EvalPerformanceInfo1: TMenuItem;
     procedure Merke;
     procedure MerkeKeyDown(Sender: TObject; var Key: Word;
                            Shift: TShiftState);
@@ -410,6 +411,7 @@ type
     procedure tmPbVersandOrdnerTimer(Sender: TObject);
     procedure mnTest1Click(Sender: TObject);
     procedure FormCloseQuery(Sender: TObject; var CanClose: Boolean);
+    procedure EvalPerformanceInfo1Click(Sender: TObject);
 
   private
     { Private-Deklarationen }
@@ -10008,6 +10010,59 @@ begin
   fs.Free;
 end;
 
+
+procedure TMain.EvalPerformanceInfo1Click(Sender: TObject);
+var
+  mOk: Boolean;
+  s : string;
+  mIntWert : integer;
+  mEingabenListe: TIntegerList;
+  mHeute : TDateTime;
+begin
+  if CheckZugriffT(278)=false
+  then exit;
+
+  mHeute := now;
+  mEingabenListe:= TIntegerList.Create;
+  try
+    repeat
+      s := '';
+      if(mEingabenListe.Count = 0)
+      then mOk := Dialogs.InputQuery('Start-Jahr', Format('Jahr von 2019 bis %d sind erlaubt',[DateUtils.YearOf(mHeute)]), s)
+      else mOk := Dialogs.InputQuery('Start-Monat', 'Monat - Eingabe von 1 bis 12 ist erlaubt', s);
+
+      if not mOk
+      then exit;
+
+      if ((Trim(s) = '')
+      or(not TryStrToInt(s,mIntWert)))
+      then begin
+        if(mEingabenListe.Count = 0)
+        then LadisMessage('Das Jahr ist ungültig!')
+        else LadisMessage('Der Monat ist ungültig!');
+        continue;
+      end;
+
+      if((mEingabenListe.Count = 0)and(not Math.InRange(mIntWert,2019,DateUtils.YearOf(mHeute))))
+      then begin
+        LadisMessage('Das Jahr ist ungültig!');
+        continue;
+      end;
+
+      if((mEingabenListe.Count > 0)and(not Math.InRange(mIntWert,1,12)))
+      then begin
+        LadisMessage('Der Monat ist ungültig!');
+        continue;
+      end;
+
+      mEingabenListe.Add(mIntWert);
+    until (mEingabenListe.Count >= 2);
+
+    TPerformanceInfoData.StaticEvalData(CurrentConString,mEingabenListe[0],mEingabenListe[1]);
+  finally
+    mEingabenListe.Free;
+  end;
+end;
 
 //MD 20.09.2011 Ende
 

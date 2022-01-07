@@ -88,10 +88,10 @@ type
     procedure bestimmeSatz(const aParameter, aHighLimit : string; out oSatzNr : Integer; out oAnalyseNr : integer; out oID : Integer); overload;
     procedure bestimmeSatz(aAnalyseNr, aSatzNr : Integer; out oHighLimit : string; out oID : Integer); overload;
     function findAnalyseNr(aAnalyseNr : Integer): Boolean;
-    class function CheckAnalyseNr(aPI, aAnalyse : Integer; aFehlerliste : TStrings): Boolean; static;
+    class function CheckAnalyseNr(aPI: Int64; aAnalyse : Integer; aFehlerliste : TStrings): Boolean; static;
     function findParameter(const aParameter : string): Boolean;
     function holeAnalysenNummern(aMasterID : Integer; aAnalysenNrListe : TStrings): Boolean;
-    class function AddAuftrag(aProbenData : ProbenType; aFromPI, aLfdNr, aAnalyseArt : Integer; const aBenutzer : string): Integer; static;
+    class function AddAuftrag(aProbenData : ProbenType; aFromPI: Int64; aLfdNr, aAnalyseArt : Integer; const aBenutzer : string): Integer; static;
     class function CheckAuftrag(aProbenData : ProbenType; aLfdNr : Integer; aFehlerliste : TStrings): Boolean; static;
     procedure Send2Worklist(aPI : string; aLfdNr : Integer; aWorklistName : string; aAnalyseart: Integer; aAnalyseDesc : string; aTermin : string; aKunde : string; aProbedesc : string; aLand : string; aStruktur : string; aProdukt : string);
     procedure Send2WorklistLOG(aPI : string; aLfdNr : Integer; aAnalyseart: Integer; aKuerzel : string);
@@ -118,7 +118,7 @@ uses Variants,Dialogs, Funktion, uEmail, uException;
 {
 *************************************************************************************************************************************************************************************************************************************************** TdUniLabSql ****************************************************************************************************************************************************************************************************************************************************
 }
-class function TdUniLabSql.AddAuftrag(aProbenData : ProbenType; aFromPI, aLfdNr, aAnalyseArt : Integer; const aBenutzer : string): Integer;
+class function TdUniLabSql.AddAuftrag(aProbenData : ProbenType; aFromPI: Int64; aLfdNr, aAnalyseArt : Integer; const aBenutzer : string): Integer;
 var
   mAltData, mNeuData : TdUniLabSql;
   mAnSatz : AnalyseType;
@@ -362,7 +362,7 @@ begin
   end;
 end;
 
-class function TdUniLabSql.CheckAnalyseNr(aPI, aAnalyse : Integer; aFehlerliste : TStrings): Boolean;
+class function TdUniLabSql.CheckAnalyseNr(aPI: Int64; aAnalyse : Integer; aFehlerliste : TStrings): Boolean;
 var
   mPruefData : TdUniLabSql;
 begin
@@ -389,14 +389,15 @@ var
   mParaID, i : Integer;
   mHighLimit : string; // Ist hier nur Dummy
   mPruefData : TdUniLabSql;
+  mPi64: int64;
 begin
   aFehlerliste.Clear;
   mPruefData := TdUniLabSql.Create(nil);
   try
     if(aProbenData.PruefAuftrag[aLfdNr].Art > 0)then
     begin
-      if not mPruefData.CheckAnalyseNr(ValI(GetPiKey(aProbenData.PIDat,aProbenData.PILfd)),
-                                       aProbenData.PruefAuftrag[aLfdNr].Art, aFehlerliste)then
+      TryStrToInt64(GetPiKey(aProbenData.PIDat,aProbenData.PILfd),mPI64);
+      if not mPruefData.CheckAnalyseNr(mPi64, aProbenData.PruefAuftrag[aLfdNr].Art, aFehlerliste)then
         exit;
       GetAnalyseArt(aProbenData.PruefAuftrag[aLfdNr].Art,mAnSatz);
       GetPruefung(aProbenData.PiDat, aProbenData.PILfd, aLfdNr, mPruefSatz);

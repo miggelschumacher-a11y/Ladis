@@ -41,7 +41,7 @@ type
     procedure SetBestGrenzen(Index: Integer; Value: TLadisBestGrenzen);
     function GetLaufend: Boolean;
     function GetPruefKey: string;
-    function GetPruefberichtNr: LongWord;
+    function GetPruefberichtNr: Int64;
   public
     constructor Create(aPruefsatz: PruefType; aAnalyse: TAnalyse; aKunde: TKunde = nil); reintroduce; overload;
     constructor CreateSimple;
@@ -84,7 +84,7 @@ type
     property MonatJahr: TMonatJahr read fMonatJahr;
     property MsgReceiverHandle: THandle read fMsgReceiverHandle write fMsgReceiverHandle;
     property PruefKey: string read GetPruefKey;
-    property PruefberichtNr: LongWord read GetPruefberichtNr;
+    property PruefberichtNr: Int64 read GetPruefberichtNr;
   end;
 
   TPruefsatzListe = class(TObjectList<TPruefSatz>)
@@ -192,9 +192,12 @@ begin
   result := TPruefsatz.StaticGetPI(LadisPruefsatz);
 end;
 
-function TPruefsatz.GetPruefberichtNr: LongWord;
+function TPruefsatz.GetPruefberichtNr: Int64;
+var
+  mPI64: Int64;
 begin
-  result := ValI(GetPiKey(LadisPruefsatz.PBDat,LadisPruefsatz.PBLfd));
+  TryStrToInt64(GetPiKey(LadisPruefsatz.PBDat,LadisPruefsatz.PBLfd), mPI64);
+  result := mPi64;
 end;
 
 function TPruefsatz.GetPruefKey: string;

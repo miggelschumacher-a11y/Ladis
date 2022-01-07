@@ -627,6 +627,14 @@ object Main: TMain
         Caption = 'PI In/Aus Lab Import'
         OnClick = PIInAusLabImport1Click
       end
+      object EvalPerformanceInfo1: TMenuItem
+        Caption = 'Fehlende Performance-Info-DB-Eintr'#228'ge anlegen  '
+        Hint = 
+          'Pr'#252'ft, ob f'#252'r die Ladis-Pruefs'#228'tze in der PerformanceInfo-Tabell' +
+          'e Eintr'#228'ge vorhanden sind. Falls nicht, werden sie angelegt.'
+        Visible = False
+        OnClick = EvalPerformanceInfo1Click
+      end
     end
     object Hilfe: TMenuItem
       Caption = '&Hilfe'

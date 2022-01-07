@@ -592,6 +592,8 @@ begin
   PrgZugriff.Items.Add('276=Wirkstoffe im Ergebnis-Formular Anlegen/Ändern');
   // MS 28.09.2021
   PrgZugriff.Items.Add('277=Ergebnis-Max-Werte im Eintragen/Ändern');
+  // MS 06.01.2022
+  PrgZugriff.Items.Add('278=Fehlende Performance-Info DB-Einträge anlegen');
 
   MaxIn:=0;
   SetFeld(KurzName,-1,0);

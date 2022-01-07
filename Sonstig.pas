@@ -246,7 +246,8 @@ function  Strip(st:astring) : astring;
 function  LStrip(st:astring) : astring;
 function  StrCmp(var s1,s2; l:integer) : integer;
 function  Stri(i:integer) : string;
-function  Vali(st:shortstring) : integer;
+function  Vali(st:shortstring) : int64;
+//function  Vali(st:shortstring) : integer;
 function  ValNr(st:shortstring) : integer;
 //function StrToFloatEx(st:shortstring) : Double;
 function  ZeitValiDezimal(st:string) : integer;
@@ -979,20 +980,39 @@ begin
   if sh=st then;
 end;
 
-function Vali(st:shortstring) : integer;
-  var i,j,n : integer;
+function Vali(st:shortstring) : int64;
+  var mWert64:  int64;
   begin
-    n:=pos('-',st);
-    j:=0;
-    for i:=1 to length(st) do
-      begin
-        if pos(st[i],'0123456789 +-')>0 then j:=i;
-        if pos(st[i],'0123456789')=0 then st[i]:=' ';
-      end;
-    st:=NoBlank(Lefts(st,j));
-    val(st,j,i);
-    if n=0 then Vali:=j else Vali:=-j;
+    TryStrToInt64(st,mWert64);
+    result := mWert64;
+//    n:=pos('-',st);
+//    j:=0;
+//    for i:=1 to length(st) do
+//      begin
+//        if pos(st[i],'0123456789 +-')>0 then j:=i;
+//        if pos(st[i],'0123456789')=0 then st[i]:=' ';
+//      end;
+//    st:=NoBlank(Lefts(st,j));
+//    val(st,j,i);
+//    if n=0 then Vali:=j else Vali:=-j;
+
   end;
+
+//function Vali(st:shortstring) : integer;
+//  var i,j,n : integer;
+//  begin
+//    n:=pos('-',st);
+//    j:=0;
+//    for i:=1 to length(st) do
+//      begin
+//        if pos(st[i],'0123456789 +-')>0 then j:=i;
+//        if pos(st[i],'0123456789')=0 then st[i]:=' ';
+//      end;
+//    st:=NoBlank(Lefts(st,j));
+//    val(st,j,i);
+//    if n=0 then Vali:=j else Vali:=-j;
+//  end;
+
 
 function ValNr(st:shortstring) : integer;
   var i : integer;
