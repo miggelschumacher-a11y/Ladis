@@ -16,7 +16,7 @@ type
   public
     constructor Create(const aConnectionString: string; aMsgWin: THandle; aUeberschreiben: Boolean); reintroduce;
     destructor Destroy; override;
-    procedure DoProbenIdentliste(aPI, aULfdNr: Integer);
+    procedure DoProbenIdentliste(aPI: int64; aULfdNr: Integer);
   end;
 
 
@@ -39,7 +39,7 @@ begin
   inherited Destroy;
 end;
 
-procedure TGlimsProbeBasis.DoProbenIdentliste(aPI, aULfdNr: Integer);
+procedure TGlimsProbeBasis.DoProbenIdentliste(aPI: int64; aULfdNr: Integer);
 var
   mProbenIdent : TProbenIdent;
 begin

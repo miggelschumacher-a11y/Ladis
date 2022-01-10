@@ -31,7 +31,7 @@ type
     constructor Create(const aConnectionString: string; aMsgWin: THandle; aUeberschreiben: Boolean);
     constructor CreateMitParaDB(aMsgWin: THandle; aUeberschreiben: Boolean; aConnection: TAdoConnection); reintroduce;
     destructor Destroy; override;
-    function OpenImportPruef(aPI, aULfdNr: Integer): Boolean;
+    function OpenImportPruef(aPI: int64; aULfdNr: Integer): Boolean;
     procedure Import; stdcall;
     {{
     Laedt alle Daten fuer die Pruefsaetze aus der DB.
@@ -41,10 +41,10 @@ type
     Erfolgreich importierte Daten werden zum Schluß aus der DB gelöscht.
     }
     procedure Execute; override;
-    procedure FuellePartial(aPI, aULfdNr: Integer; var aLadisPruefSatz: PruefType);
-    class procedure StaticFuellePartial(const aConnectionString: string; aPI, aULfdNr: Integer; var aPruefSatz: PruefType); static;
+    procedure FuellePartial(aPI:int64; aULfdNr: Integer; var aLadisPruefSatz: PruefType);
+    class procedure StaticFuellePartial(const aConnectionString: string; aPI: int64; aULfdNr: Integer; var aPruefSatz: PruefType); static;
     procedure FuelleLadisPruefsatz(var aLadisPruefSatz: PruefType; aPartial: Boolean = false);
-    procedure LoescheAusDB(aPI, aULfd: Integer); overload;
+    procedure LoescheAusDB(aPI: int64; aULfd: Integer); overload;
     procedure LoescheAusDB(const aGLIMS_Schema: string; aSiteID, aGLIMS_SampleNumber, aGLIMS_TestNumber: integer); overload;
   end;
 
@@ -298,7 +298,7 @@ begin
   aLadisPruefSatz.POA := fqPruef.FieldByName('POA').AsInteger;
 end;
 
-procedure TGlimsPruef.FuellePartial(aPI, aULfdNr: Integer; var aLadisPruefSatz: PruefType);
+procedure TGlimsPruef.FuellePartial(aPI:int64; aULfdNr: Integer; var aLadisPruefSatz: PruefType);
 const
   cPartial = true;
 begin
@@ -421,7 +421,7 @@ begin
   end;
 end;
 
-procedure TGlimsPruef.LoescheAusDB(aPI, aULfd: Integer);
+procedure TGlimsPruef.LoescheAusDB(aPI: int64; aULfd: Integer);
 begin
   fDeletePruefProc02.Parameters.ParamByName('@PINr').Value := IntToStr(aPI);
   fDeletePruefProc02.Parameters.ParamByName('@Ulfd').Value := aUlfd;
@@ -437,7 +437,7 @@ begin
   fDeletePruefProc01.ExecProc;
 end;
 
-function TGlimsPruef.OpenImportPruef(aPI, aULfdNr: Integer): Boolean;
+function TGlimsPruef.OpenImportPruef(aPI: int64; aULfdNr: Integer): Boolean;
 var
   mPara : TParameter;
 begin
@@ -449,7 +449,7 @@ begin
   if (mPara <> nil) then
   begin
     mPara.Direction := TParameterDirection.pdInput;
-    mPara.DataType := TFieldType.ftInteger;
+    mPara.DataType := TFieldType.ftLargeInt;
     mPara.Value := aPI;
   end;
 
@@ -475,7 +475,7 @@ begin
   aSql.Add('and Ulfd = :Ulfd');
 end;
 
-class procedure TGlimsPruef.StaticFuellePartial(const aConnectionString: string; aPI, aULfdNr: Integer; var aPruefSatz: PruefType);
+class procedure TGlimsPruef.StaticFuellePartial(const aConnectionString: string; aPI: int64; aULfdNr: Integer; var aPruefSatz: PruefType);
 var
   mGlimsPruef: TGlimsPruef;
   aDummy: Boolean;

@@ -20,10 +20,10 @@ type
   }
   TProbenIdent = class(TObject)
   private
-    fPI: Integer;
+    fPI: Int64;
     fUlfd: Integer;
   public
-    property PI: Integer read fPI write fPI;
+    property PI: Int64 read fPI write fPI;
     property Ulfd: Integer read fUlfd write fUlfd;
   end;
 
@@ -45,8 +45,8 @@ type
       end;
 
   public
-    function FindPI(aPI: Integer; aIsSorted: Boolean = false): Boolean;
-    function FindSatz(aPI, aULfd: Integer; aIsSorted: Boolean = false): Boolean;
+    function FindPI(aPI: int64; aIsSorted: Boolean = false): Boolean;
+    function FindSatz(aPI: Int64; aULfd: Integer; aIsSorted: Boolean = false): Boolean;
     procedure SortByPi;
     procedure SortByPiUlfd;
   end;
@@ -138,7 +138,7 @@ uses
 {
 ************************************************************************************************************************************************************************************************************************************************ TProbenIdentListe *************************************************************************************************************************************************************************************************************************************************
 }
-function TProbenIdentListe.FindPI(aPI: Integer; aIsSorted: Boolean = false): Boolean;
+function TProbenIdentListe.FindPI(aPI: Int64; aIsSorted: Boolean = false): Boolean;
 var
   mDummy : integer;
   mSuchMesswertIdent : TProbenIdent;
@@ -157,7 +157,7 @@ begin
   end;
 end;
 
-function TProbenIdentListe.FindSatz(aPI, aULfd: Integer; aIsSorted: Boolean = false): Boolean;
+function TProbenIdentListe.FindSatz(aPI: Int64; aULfd: Integer; aIsSorted: Boolean = false): Boolean;
 var
   mDummy : integer;
   mMesswertIdent : TProbenIdent;

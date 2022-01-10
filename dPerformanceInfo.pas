@@ -80,7 +80,7 @@ begin
   fqLoescheAllePruefsaetze.Connection := DB;
   fqLoescheAllePruefsaetze.SQL.Add('update PerformanceInfo_V set Geloescht = 1 where PI = :PI');
   fqLoescheAllePruefsaetze.Parameters.ParamByName('PI').Direction := TParameterDirection.pdInput;
-  fqLoescheAllePruefsaetze.Parameters.ParamByName('PI').DataType := ftInteger;
+  fqLoescheAllePruefsaetze.Parameters.ParamByName('PI').DataType := ftLargeint;
   fqLoescheAllePruefsaetze.Prepared := true;
 
   fqDelete := TADOQuery.Create(nil);
@@ -142,7 +142,7 @@ begin
 //  fqHistorie.SQL.SaveToFile('Sql.txt');
   fqHistorie.Parameters.ParamByName('Datum').DataType := ftDateTime;
   fqHistorie.Parameters.ParamByName('Datum').Direction := pdInput;
-  fqHistorie.Parameters.ParamByName('PI').DataType := ftInteger;
+  fqHistorie.Parameters.ParamByName('PI').DataType := ftLargeInt;
   fqHistorie.Parameters.ParamByName('PI').Direction := pdInput;
   fqHistorie.Parameters.ParamByName('ULfdNr').DataType := ftInteger;
   fqHistorie.Parameters.ParamByName('ULfdNr').Direction := pdInput;

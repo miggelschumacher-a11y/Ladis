@@ -1040,7 +1040,7 @@ begin
     qrMaster.Parameters.Clear;
     erstelleMasterBaseSQL(qrMaster.SQL);
     qrMaster.SQL.Add('where LadisPI = :PI');
-    qrMaster.Parameters.ParamByName('PI').DataType := ftInteger;
+    qrMaster.Parameters.ParamByName('PI').DataType := ftLargeInt;
     qrMaster.Parameters.ParamByName('PI').Value := aPI;
     // Wenn LfdNr gesetzt ist, wird versucht einen bestimmten Auftrag zu laden.
     // Wenn LfdNr nicht gesetzt ist, wird versucht alle Auftr�ge mit der entsprecheden PI zu laden.
