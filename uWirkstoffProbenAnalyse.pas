@@ -6,7 +6,7 @@ uses
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs,
   Data.DB, Data.Win.ADODB, Variants, Typen, System.Generics.Collections,
   System.Generics.Defaults, uWirkstoffDocManager,
-  uProbenAnalyse;
+  uProbenAnalyse, uProbenAnalysePDF;
 
 type
   TWirkstoffProbenAnalyse = class(TObject)
@@ -38,11 +38,6 @@ type
 
   TCopyModeWS = (cmwsAlle, cmwsInPbEingebundene, cmwsSeparatePDF);
 
-  { {
-    11.02.2021
-    Basis-Daten fuer die Wirkstoff-Proben-Analyse (WPA)
-    Wird im Augenblick zur Erstellung der PDF verwendet.
-  }
   {{
   11.02.2021
   Basis-Daten fuer die Wirkstoff-Proben-Analyse (WPA)
@@ -67,6 +62,11 @@ type
   public
     procedure Copy(aDest: TDataListWPA; aCopyMode: TCopyModeWS = cmwsAlle);
     function Find(aWirkstoffID: Integer): Boolean;
+  end;
+
+  TWirkstoffPBA = class(TProbenAnalysePDF, IProbenAnalysePDF)
+  public
+    function CopyAnalysePDF: IProbenAnalysePDF; override;
   end;
 
 implementation
@@ -395,5 +395,13 @@ begin
     end;
   end; // for
 end;
+
+{ TWirkstoffPBA }
+
+function TWirkstoffPBA.CopyAnalysePDF: IProbenAnalysePDF;
+begin
+  result := TWirkstoffPBA.Create(ID, InPBeinbinden, Name, AnalyseAsInt, PB, PI, PbVersion, Ulfd, KundeNr );
+end;
+
 
 end.
