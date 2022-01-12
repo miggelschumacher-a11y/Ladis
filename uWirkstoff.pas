@@ -9,10 +9,10 @@ uses
 type
   TWirkstoff = class(TObject)
   private
-    fID: Integer;
+    fID: Int64;
     fName: string;
   public
-    property ID: Integer read fID write fID;
+    property ID: Int64 read fID write fID;
     property Name: string read fName write fName;
   end;
 
