@@ -24,7 +24,7 @@ type
       fMinWertNB: Double;
       fMinWertNN: Double;
       fParaNr: Integer;
-      fPI: Integer;
+      fPI: Int64;
       fSiteID: Integer;
       fUlfd: Integer;
       fVarListItem: Integer;
@@ -47,7 +47,7 @@ type
     property MinWertNB: Double read fMinWertNB write fMinWertNB;
     property MinWertNN: Double read fMinWertNN write fMinWertNN;
     property ParaNr: Integer read fParaNr write fParaNr;
-    property PI: Integer read fPI write fPI;
+    property PI: Int64 read fPI write fPI;
     property SiteID: Integer read fSiteID write fSiteID;
     property Ulfd: Integer read fUlfd write fUlfd;
     property VarListItem: Integer read fVarListItem write fVarListItem;
