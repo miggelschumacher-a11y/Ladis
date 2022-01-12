@@ -751,10 +751,10 @@ end;
 
 procedure TPbVersandForm.grdAnalyseDblClick(Sender: TObject);
 begin
-  if (srcVersandDtl.DataSet.FieldByName('PI').AsInteger > 0)
+  if (srcVersandDtl.DataSet.FieldByName('PI').AsLargeInt> 0)
   then PostMessage( Application.MainFormHandle,
                     cOnShowProbe,
-                    srcVersandDtl.DataSet.FieldByName('PI').AsInteger,
+                    srcVersandDtl.DataSet.FieldByName('PI').AsLargeInt,
                     srcVersandDtl.DataSet.FieldByName('Ulfd').AsInteger);
 end;
 
@@ -820,7 +820,7 @@ begin
 
   if LadisJaNein(Format('Alle Datensätze im Grid mit der PI%s löschen?',[grdAnalyse.DataSource.DataSet.FieldByName('PI').AsString]))
   then begin
-    fPbVersandManager.PI_Loeschen(grdAnalyse.DataSource.DataSet.FieldByName('PI').AsInteger, fMitarbeiterNr);
+    fPbVersandManager.PI_Loeschen(grdAnalyse.DataSource.DataSet.FieldByName('PI').AsLargeInt, fMitarbeiterNr);
     CheckData;
   end;
 end;
