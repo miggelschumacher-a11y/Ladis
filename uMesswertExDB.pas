@@ -91,7 +91,7 @@ begin
   fSelectQuery.First;
   while not fSelectQuery.Eof
   do begin
-    aMesswertListe.Add(TMesswertEx.Create(fSelectQuery.FieldByName('PI').AsInteger,
+    aMesswertListe.Add(TMesswertEx.Create(fSelectQuery.FieldByName('PI').AsLargeInt,
                                           fSelectQuery.FieldByName('Ulfd').AsInteger,
                                           fSelectQuery.FieldByName('MesswertZeileNr').AsInteger,
                                           fSelectQuery.FieldByName('MaxWert').AsFloat,

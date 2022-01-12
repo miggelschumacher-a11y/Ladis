@@ -27,7 +27,7 @@ type
     fWhereDeleteMesswertInfo: TStringlistEx;
     fDeleteSqlMesswertInfo: TStringlistEx;
     fWhereMesswertInfo: TStringlistEx;
-    function LadeMesswertePrim(aPI, aULfd: Integer; aStatus: TMesswertInfoStatus; aAngelegtAm: TDateTime; aOrderBy: array of TMesswertInfoOrderBy; aDatasource: TDataSource = nil): Boolean;
+    function LadeMesswertePrim(aPI: int64; aULfd: Integer; aStatus: TMesswertInfoStatus; aAngelegtAm: TDateTime; aOrderBy: array of TMesswertInfoOrderBy; aDatasource: TDataSource = nil): Boolean;
     procedure PrepWhereSelectAngelegtAm;
     procedure PrepWhereDeleteID;
     procedure PrepWhereDeletePI;
@@ -36,20 +36,20 @@ type
     procedure PrepWhereSelectStatus;
     procedure PrepWhereDeleteUlfd;
     procedure PrepWhereSelectUlfd;
-    procedure DeleteMesswertInfoPrim(aID, aPI, aULfd: Integer; aStatus: TMesswertInfoStatus);
+    procedure DeleteMesswertInfoPrim(aID: integer; aPI: int64; aULfd: Integer; aStatus: TMesswertInfoStatus);
   public
     constructor Create(const aConnectionString: string);
     destructor Destroy; override;
-    function LadeMesswerte(aPI, aULfd: integer; aStatus: TMesswertInfoStatus; aOrderBy: array of TMesswertInfoOrderBy; aDatasource: TDataSource = nil): Boolean; overload;
+    function LadeMesswerte(aPI: int64; aULfd: integer; aStatus: TMesswertInfoStatus; aOrderBy: array of TMesswertInfoOrderBy; aDatasource: TDataSource = nil): Boolean; overload;
     function LadeMesswerte(aStatus: TMesswertInfoStatus; aOrderBy: array of TMesswertInfoOrderBy; aDatasource: TDataSource = nil): Boolean; overload;
     function LadeMesswerte(aStatus: TMesswertInfoStatus; aAngelegtAm: TDateTime; aOrderBy: array of TMesswertInfoOrderBy; aDatasource: TDataSource = nil): Boolean; overload;
-    function InsertMesswertInfo(const aAnwender: string; aPI, aULfd: integer; aStatus: TMesswertInfoStatus): Integer;
+    function InsertMesswertInfo(const aAnwender: string; aPI: int64; aULfd: integer; aStatus: TMesswertInfoStatus): Integer;
     procedure DeleteMesswertInfo(aID: Integer); overload;
-    procedure DeleteMesswertInfo(aPI, aULfd: Integer; aStatus: TMesswertInfoStatus); overload;
+    procedure DeleteMesswertInfo(aPI: int64; aULfd: Integer; aStatus: TMesswertInfoStatus); overload;
     class procedure StaticUpdateMesswertInfo(const aConnectionString: string; aPI, aULfd: Integer; aStatus: TMesswertInfoStatus; aChangeValues: TStringlistEx); static;
     procedure UpdateMesswertInfo(aID: Integer; aPara: TStringlistEx);
     //1 Gibt die ID des erstem gefundenen Messwerts zurueck
-    function FindMesswert(aPI, aULfd: Integer; aStatus: TMesswertInfoStatus): Integer;
+    function FindMesswert(aPI: int64; aULfd: Integer; aStatus: TMesswertInfoStatus): Integer;
   end;
 
 
@@ -120,7 +120,7 @@ begin
   fqInsertMesswertInfo.Parameters.ParamByName('Status').Direction := TParameterDirection.pdInput;
   fqInsertMesswertInfo.Parameters.ParamByName('Status').DataType := TFieldType.ftSmallint;
   fqInsertMesswertInfo.Parameters.ParamByName('PI').Direction := TParameterDirection.pdInput;
-  fqInsertMesswertInfo.Parameters.ParamByName('PI').DataType := TFieldType.ftInteger;
+  fqInsertMesswertInfo.Parameters.ParamByName('PI').DataType := TFieldType.ftLargeint;
   fqInsertMesswertInfo.Parameters.ParamByName('Ulfd').Direction := TParameterDirection.pdInput;
   fqInsertMesswertInfo.Parameters.ParamByName('Ulfd').DataType := TFieldType.ftInteger;
   fqInsertMesswertInfo.Parameters.ParamByName('ID').DataType := ftInteger;
@@ -159,7 +159,7 @@ begin
   DeleteMesswertInfoPrim(aID, 0, 0, TMesswertInfoStatus.misUngueltig);
 end;
 
-procedure TMesswertInfoDB.DeleteMesswertInfo(aPI, aULfd: Integer; aStatus: TMesswertInfoStatus);
+procedure TMesswertInfoDB.DeleteMesswertInfo(aPI: int64; aULfd: Integer; aStatus: TMesswertInfoStatus);
 begin
   fWhereDeleteMesswertInfo.Clear;
   PrepWhereDeletePI;
@@ -168,7 +168,7 @@ begin
   DeleteMesswertInfoPrim(0, aPI, aUlfd, aStatus);
 end;
 
-procedure TMesswertInfoDB.DeleteMesswertInfoPrim(aID, aPI, aULfd: Integer; aStatus: TMesswertInfoStatus);
+procedure TMesswertInfoDB.DeleteMesswertInfoPrim(aID: integer; aPI: int64; aULfd: Integer; aStatus: TMesswertInfoStatus);
 var
   mPara : TParameter;
   I: Integer;
@@ -190,7 +190,7 @@ begin
     if (mPara <> nil) then
     begin
       mPara.Direction := TParameterDirection.pdInput;
-      mPara.DataType := TFieldType.ftInteger;
+      mPara.DataType := TFieldType.ftLargeint;
       mPara.Value := aPI;
     end;
 
@@ -217,7 +217,7 @@ begin
   end;
 end;
 
-function TMesswertInfoDB.FindMesswert(aPI, aULfd: Integer; aStatus: TMesswertInfoStatus): Integer;
+function TMesswertInfoDB.FindMesswert(aPI: int64; aULfd: Integer; aStatus: TMesswertInfoStatus): Integer;
 begin
   result := 0;
   LadeMesswerte(aPI,aULfd,aStatus,[]);
@@ -225,7 +225,7 @@ begin
     result := fqMesswertInfo.FieldByName('ID').AsInteger;
 end;
 
-function TMesswertInfoDB.InsertMesswertInfo(const aAnwender: string; aPI, aULfd: integer; aStatus: TMesswertInfoStatus): Integer;
+function TMesswertInfoDB.InsertMesswertInfo(const aAnwender: string; aPI: int64; aULfd: integer; aStatus: TMesswertInfoStatus): Integer;
 begin
   fqInsertMesswertInfo.Parameters.ParamByName('AngelegtVon').Value := aAnwender;
   fqInsertMesswertInfo.Parameters.ParamByName('Status').Value := Integer(aStatus);
@@ -235,7 +235,7 @@ begin
   result := (fqInsertMesswertInfo.Parameters.ParamByName('ID').Value);
 end;
 
-function TMesswertInfoDB.LadeMesswerte(aPI, aULfd: integer; aStatus: TMesswertInfoStatus; aOrderBy: array of TMesswertInfoOrderBy; aDatasource: TDataSource = nil): Boolean;
+function TMesswertInfoDB.LadeMesswerte(aPI: int64; aULfd: integer; aStatus: TMesswertInfoStatus; aOrderBy: array of TMesswertInfoOrderBy; aDatasource: TDataSource = nil): Boolean;
 begin
   fWhereMesswertInfo.clear;
   PrepWhereSelectPI;
@@ -259,7 +259,7 @@ begin
   LadeMesswertePrim(0,0, aStatus,aAngelegtAm, aOrderBy, aDatasource);
 end;
 
-function TMesswertInfoDB.LadeMesswertePrim(aPI, aULfd: Integer; aStatus: TMesswertInfoStatus; aAngelegtAm: TDateTime; aOrderBy: array of TMesswertInfoOrderBy; aDatasource: TDataSource = nil): Boolean;
+function TMesswertInfoDB.LadeMesswertePrim(aPI: int64; aULfd: Integer; aStatus: TMesswertInfoStatus; aAngelegtAm: TDateTime; aOrderBy: array of TMesswertInfoOrderBy; aDatasource: TDataSource = nil): Boolean;
 var
   mPara : TParameter;
   I: Integer;
@@ -287,7 +287,7 @@ begin
     if (mPara <> nil) then
     begin
       mPara.Direction := TParameterDirection.pdInput;
-      mPara.DataType := TFieldType.ftInteger;
+      mPara.DataType := TFieldType.ftLargeInt;
       mPara.Value := aPI;
     end;
 
@@ -428,7 +428,7 @@ begin
   if Assigned(mPara) then
   begin
     mPara.Direction := TParameterDirection.pdInput;
-    mPara.DataType := TFieldType.ftInteger;
+    mPara.DataType := TFieldType.ftLargeInt;
     mPara.Value := ValI(aPara.Values['PI']);
   end;
 

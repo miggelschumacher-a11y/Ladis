@@ -13,41 +13,41 @@ type
       qrMail: TADOQuery;
       qrPI: TADOQuery;
       upStatus: TADOQuery;
-    upTextNr: TADOQuery;
+      upTextNr: TADOQuery;
     procedure DBBeforeConnect(Sender: TObject);
+  public
+    type
+      TStatus = (Nicht_Uebernommen, Uebernommen, In_Ladis_Geaendert);
   private
     const
       cC13EALC_Parameter: array [0..13] of string = ('Protein' ,'Honig','Fructose (F)', 'Glucose (G)', 'Disaccharide', 'Trisaccharide', 'Oligosaccharide', 'Delta d13C (F-G)', 'Delta d13C (max.)', 'Gehalt an C4-Zuckern', 'F/G-Verhältnis', 'Disaccharidanteil','Trisaccharidanteil','Oligosaccharidanteil');
       cWertFormat = '0.00';
     procedure PruefeMesswert(const aWertName, aTestWert : string;aPrSatz : PruefType; aMesswertIndex : Integer; aAenderungen : TStrings; const aFormat : string = cWertFormat);
     procedure SetzeMesswert(const aTestWert : string;var aPrSatz : PruefType; aMesswertIndex : Integer; const aFormat : string = cWertFormat);
-  public
-    type
-      TStatus = (Nicht_Uebernommen, Uebernommen, In_Ladis_Geaendert);
+
   public
     const
       cStatus: array [TStatus] of string = ('Nicht Uebernommen', 'Uebernommen', 'In_Ladis_Geaendert');
-    class function C13FindeAenderungenEx(aPI : Integer; aPrSatz : PruefType; aAenderungen : TStrings): Integer;
-    function C13PruefeAenderungen(aPI : LongInt; var aPrSatz : PruefType; aAenderungen : TStrings): Boolean;
-    function C13Pruefen(aPI : Integer; var aPrSatz : PruefType): Boolean;
-    class function C13PruefenEx(aPI : Integer; var aPrSatz : PruefType): Boolean;
-    function FindAnalyseInPI(aPI, aAnalyseNr : Integer; aStatus : TStatus; aClose : Boolean = true): Integer;
-    class function FindAnalyseInPI_Ex(aPI, aAnalyseNr : Integer; aStatus : array of TStatus): Integer; overload;
-    class function FindAnalyseInPI_Ex(aPI, aAnalyseNr : Integer; aStatus : TStatus): Integer; overload;
+    class function C13FindeAenderungenEx(aPI : Int64; aPrSatz : PruefType; aAenderungen : TStrings): Integer;
+    function C13PruefeAenderungen(aPI: Int64; var aPrSatz: PruefType; aAenderungen: TStrings): Boolean;
+    function C13Pruefen(aPI : Int64; var aPrSatz : PruefType): Boolean;
+    class function C13PruefenEx(aPI : Int64; var aPrSatz : PruefType): Boolean;
+    function FindAnalyseInPI(aPI: Int64; aAnalyseNr : Integer; aStatus : TStatus; aClose : Boolean = true): Integer;
+    class function FindAnalyseInPI_Ex(aPI: Int64; aAnalyseNr: Integer; aStatus: array of TStatus): Integer; overload;
+    class function FindAnalyseInPI_Ex(aPI: Int64; aAnalyseNr: Integer; aStatus: TStatus): Integer;overload;
     //1 Prueft, ob Zusatz-Informationen vorhanden sind.
-    function FindZusatzInfo(aPI, aAnalyseNr: Integer): Boolean; overload;
+    function FindZusatzInfo(aPI: Int64; aAnalyseNr: Integer): Boolean; overload;
     //1 Prueft, ob Zusatz-Informationen vorhanden sind und gibt diese gegebenfalls in "aZusatzInfoListe" zurueck.
-    function FindZusatzInfo(aPI, aAnalyseNr: Integer; aZusatzInfoListe: TNummernListe): Boolean; overload;
+    function FindZusatzInfo(aPI: Int64; aAnalyseNr: Integer; aZusatzInfoListe: TNummernListe): Boolean; overload;
     procedure SendMail(aMail : TStrings);
     class procedure SendMailEx(aMail : TStrings);
     procedure SetzeStatus(aID : Integer; aStatus : TStatus);
     class procedure SetzeStatusEx(aID : Integer; aStatus : TStatus);
-    //1 Prueft, ob Zusatz-Informationen vorhanden sind.
-    class function StaticFindZusatzInfo(aPI, aAnalyseNr: Integer): Boolean; overload; static;
-    //1 Prueft, ob Zusatz-Informationen vorhanden sind und gibt diese gegebenfalls in "aZusatzInfoListe" zurueck.
-    class function StaticFindZusatzInfo(aPI, aAnalyseNr: Integer; aZusatzInfoListe: TNummernListe): Boolean; overload; static;
     procedure SetzeZusatztext(aID, aTextNrWert, aTextNrIndex: Integer);
-    class procedure StaticSetzeZusatztext(aPI, aAnalyseNr, aTextNrWert, aTextNrIndex: Integer); static;
+    class procedure StaticSetzeZusatztext(aPI: Int64; aAnalyseNr, aTextNrWert, aTextNrIndex: Integer); static;
+    //1 Prueft, ob Zusatz-Informationen vorhanden sind.
+    class function StaticFindZusatzInfo(aPI: Int64; aAnalyseNr: Integer): Boolean;overload;
+    class function StaticFindZusatzInfo(aPI: Int64; aAnalyseNr: Integer; aZusatzInfoListe: TNummernListe): Boolean;overload;
   end;
 
 
@@ -64,7 +64,7 @@ uses Funktion,Calls,Sonstig, TypInfo, Data.FmtBcd, StrUtils, Math;
 {
 ***************************************************************************************************************************************************************************************************************************************************** TC13data *****************************************************************************************************************************************************************************************************************************************************
 }
-class function TC13data.C13FindeAenderungenEx(aPI : Integer; aPrSatz : PruefType; aAenderungen : TStrings): Integer;
+class function TC13data.C13FindeAenderungenEx(aPI : Int64; aPrSatz : PruefType; aAenderungen : TStrings): Integer;
 var
   mDB : TC13data;
 begin
@@ -75,9 +75,9 @@ begin
   finally
     mDB.Free;
   end;
-end;{ TC13data.C13FindeAenderungenEx }
+end;
 
-function TC13data.C13PruefeAenderungen(aPI : LongInt; var aPrSatz : PruefType; aAenderungen : TStrings): Boolean;
+function TC13data.C13PruefeAenderungen(aPI: Int64; var aPrSatz: PruefType; aAenderungen: TStrings): Boolean;
 var
   i : integer;
   mAnsatz : AnalyseType;
@@ -179,9 +179,9 @@ begin
     end;
   end;
   result := (aAenderungen.Count > 0);
-end;{ TC13data.C13PruefeAenderungen }
+end;
 
-function TC13data.C13Pruefen(aPI : Integer; var aPrSatz : PruefType): Boolean;
+function TC13data.C13Pruefen(aPI : Int64; var aPrSatz : PruefType): Boolean;
 var
   i : integer;
   mAnsatz : AnalyseType;
@@ -297,9 +297,9 @@ begin
       qrPI['Status'] := cStatus[TStatus.Uebernommen];
       qrPI.Post;
   end;
-end;{ TC13data.C13Pruefen }
+end;
 
-class function TC13data.C13PruefenEx(aPI : Integer; var aPrSatz : PruefType): Boolean;
+class function TC13data.C13PruefenEx(aPI : Int64; var aPrSatz : PruefType): Boolean;
 var
   mDB : TC13data;
 begin
@@ -310,7 +310,7 @@ begin
   finally
     mDB.Free;
   end;
-end;{ TC13data.C13PruefenEx }
+end;
 
 procedure TC13data.DBBeforeConnect(Sender: TObject);
 begin
@@ -318,9 +318,9 @@ begin
     DB.ConnectionString := Main.prpConnectionString02
   else
     DB.ConnectionString := Main.prpConnectionString01;
-end;{ TC13data.DBBeforeConnect }
+end;
 
-function TC13data.FindAnalyseInPI(aPI, aAnalyseNr : Integer; aStatus : TStatus; aClose : Boolean = true): Integer;
+function TC13data.FindAnalyseInPI(aPI: Int64; aAnalyseNr : Integer; aStatus : TStatus; aClose : Boolean = true): Integer;
 
 begin
   qrPI.Close;
@@ -331,9 +331,9 @@ begin
   result := qrPI.FieldByName('ID').AsInteger;
   if aClose then
     qrPI.Close;
-end;{ TC13data.FindAnalyseInPI }
+end;
 
-class function TC13data.FindAnalyseInPI_Ex(aPI, aAnalyseNr : Integer; aStatus : array of TStatus): Integer;
+class function TC13data.FindAnalyseInPI_Ex(aPI: Int64; aAnalyseNr: Integer; aStatus: array of TStatus): Integer;
 var
   mDB : TC13data;
   I: Integer;
@@ -350,9 +350,9 @@ begin
   finally
     mDB.Free;
   end;
-end;{ TC13data.FindAnalyseInPI_Ex }
+end;
 
-class function TC13data.FindAnalyseInPI_Ex(aPI, aAnalyseNr : Integer; aStatus : TStatus): Integer;
+class function TC13data.FindAnalyseInPI_Ex(aPI: Int64; aAnalyseNr: Integer; aStatus: TStatus): Integer;
 var
   mDB : TC13data;
 begin
@@ -362,10 +362,10 @@ begin
   finally
     mDB.Free;
   end;
-end;{ TC13data.FindAnalyseInPI_Ex }
+end;
 
 //1 Prueft, ob Zusatz-Informationen vorhanden sind.
-function TC13data.FindZusatzInfo(aPI, aAnalyseNr: Integer): Boolean;
+function TC13data.FindZusatzInfo(aPI: Int64; aAnalyseNr: Integer): Boolean;
 var
   mZusatzInfoListe : TNummernListe;
 begin
@@ -375,10 +375,10 @@ begin
   finally
     mZusatzInfoListe.Free;
   end;
-end;{ TC13data.FindZusatzInfo }
+end;
 
 //1 Prueft, ob Zusatz-Informationen vorhanden sind und gibt diese gegebenfalls in "aZusatzInfoListe" zurueck.
-function TC13data.FindZusatzInfo(aPI, aAnalyseNr: Integer; aZusatzInfoListe: TNummernListe): Boolean;
+function TC13data.FindZusatzInfo(aPI: Int64; aAnalyseNr: Integer; aZusatzInfoListe: TNummernListe): Boolean;
 var
   mStatus : TStatus;
 begin
@@ -408,12 +408,12 @@ begin
       exit;
     end;
   end;//for
-end;{ TC13data.FindZusatzInfo }
+end;
 
 procedure TC13data.PruefeMesswert(const aWertName, aTestWert : string;aPrSatz : PruefType; aMesswertIndex : Integer; aAenderungen : TStrings; const aFormat : string = cWertFormat);
 begin
   TMesswert.PruefeMesswert(aWertName,aTestWert,aPrSatz,aMesswertIndex,aAenderungen,aFormat);
-end;{ TC13data.PruefeMesswert }
+end;
 
 procedure TC13data.SendMail(aMail : TStrings);
 var
@@ -429,7 +429,7 @@ begin
     qrMail.Next;
   end;
   TEmail.SendeEmailSMTP_Ex(aMail);
-end;{ TC13data.SendMail }
+end;
 
 class procedure TC13data.SendMailEx(aMail : TStrings);
 var
@@ -441,19 +441,19 @@ begin
   finally
     mDB.Free;
   end;
-end;{ TC13data.SendMailEx }
+end;
 
 procedure TC13data.SetzeMesswert(const aTestWert : string;var aPrSatz : PruefType; aMesswertIndex : Integer; const aFormat : string = cWertFormat);
 begin
   TMesswert.SetzeMesswert(aTestWert,aPrSatz,aMesswertIndex,aFormat);
-end;{ TC13data.SetzeMesswert }
+end;
 
 procedure TC13data.SetzeStatus(aID : Integer; aStatus : TStatus);
 begin
   upStatus.Parameters.ParamByName('Status').Value := cStatus[aStatus];
   upStatus.Parameters.ParamByName('ID').Value := aID;
   upStatus.ExecSQL;
-end;{ TC13data.SetzeStatus }
+end;
 
 class procedure TC13data.SetzeStatusEx(aID : Integer; aStatus : TStatus);
 var
@@ -465,7 +465,7 @@ begin
   finally
     mDB.Free;
   end;
-end;{ TC13data.SetzeStatusEx }
+end;
 
 procedure TC13data.SetzeZusatztext(aID, aTextNrWert, aTextNrIndex: Integer);
 var
@@ -492,10 +492,36 @@ begin
   finally
     mSql.Free;
   end;
-end;{ TC13data.SetzeStatus }
+end;
 
+//1 Prueft, ob Zusatz-Informationen vorhanden sind.
+class function TC13data.StaticFindZusatzInfo(aPI: Int64; aAnalyseNr: Integer): Boolean;
+var
+  mDB : TC13data;
+begin
+  mDB := TC13data.Create(nil);
+  try
+    result := mDB.FindZusatzInfo(aPI, aAnalyseNr);
+  finally
+    mDB.Free;
+  end;
+end;
 
-class procedure TC13data.StaticSetzeZusatztext(aPI, aAnalyseNr, aTextNrWert, aTextNrIndex: Integer);
+//1 Prueft, ob Zusatz-Informationen vorhanden sind und gibt diese gegebenfalls in "aZusatzInfoListe" zurueck.
+class function TC13data.StaticFindZusatzInfo(aPI: Int64; aAnalyseNr: Integer; aZusatzInfoListe: TNummernListe): Boolean;
+var
+  mDB : TC13data;
+begin
+  mDB := TC13data.Create(nil);
+  try
+    result := mDB.FindZusatzInfo(aPI, aAnalyseNr, aZusatzInfoListe);
+  finally
+    mDB.Free;
+  end;
+end;
+
+//1 Prueft, ob Zusatz-Informationen vorhanden sind und gibt diese gegebenfalls in "aZusatzInfoListe" zurueck.
+class procedure TC13data.StaticSetzeZusatztext(aPI: Int64; aAnalyseNr, aTextNrWert, aTextNrIndex: Integer);
 var
   mC13data : TC13data;
   mID : integer;
@@ -513,34 +539,11 @@ begin
 end;
 
 
-//1 Prueft, ob Zusatz-Informationen vorhanden sind.
-class function TC13data.StaticFindZusatzInfo(aPI, aAnalyseNr: Integer): Boolean;
-var
-  mDB : TC13data;
-begin
-  mDB := TC13data.Create(nil);
-  try
-    result := mDB.FindZusatzInfo(aPI, aAnalyseNr);
-  finally
-    mDB.Free;
-  end;
-end;{ TC13data.StaticFindZusatzInfo }
-
-//1 Prueft, ob Zusatz-Informationen vorhanden sind und gibt diese gegebenfalls in "aZusatzInfoListe" zurueck.
-class function TC13data.StaticFindZusatzInfo(aPI, aAnalyseNr: Integer; aZusatzInfoListe: TNummernListe): Boolean;
-var
-  mDB : TC13data;
-begin
-  mDB := TC13data.Create(nil);
-  try
-    result := mDB.FindZusatzInfo(aPI, aAnalyseNr, aZusatzInfoListe);
-  finally
-    mDB.Free;
-  end;
-end;{ TC13data.StaticFindZusatzInfo }
 
 
 
 
 
 end.
+
+

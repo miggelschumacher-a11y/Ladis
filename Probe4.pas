@@ -43,7 +43,7 @@ uses
   uMesswertEx, Vcl.Mask, JvExMask, JvToolEdit, JvMaskEdit;
 
 type
-  TPollenanalysePruefen = function (aPI, aVon, aBis: integer; aMitMeldungOk : Boolean; aMitMeldungKeinePOA : Boolean): Boolean of object;
+  TPollenanalysePruefen = function (aPI: Int64; aVon, aBis: integer; aMitMeldungOk : Boolean; aMitMeldungKeinePOA : Boolean): Boolean of object;
   TPruefEinzel = class(TForm)
       StatusZeile: TStatusBar;
       HelpButton: TSpeedButton;
@@ -194,7 +194,7 @@ type
   private
     type
       TAendereStatus = procedure (aMail : TStrings) of object;
-      TImportCheckFn = function (aPI : LongInt; var aPSatz : PruefType; aAenderungen : TStrings): Boolean of object;
+      TImportCheckFn = function (aPI : Int64; var aPSatz : PruefType; aAenderungen : TStrings): Boolean of object;
   private
     const
       cPruefGrid_lfd = 0;
@@ -1424,10 +1424,13 @@ begin
 end;
 
 procedure TPruefEinzel.OnAftershow(var Msg : TMessage);
+var
+  mPI64: int64;
 begin
   if Assigned(fonPollenanalysePruefen) then
   begin
-    onPollenanalysePruefen(ValI(GetPiKey(Data.PiDat,Data.PILfd)),Ulfd,Ulfd,false,false);
+    TryStrToInt64(GetPiKey(Data.PiDat,Data.PILfd),mPI64);
+    onPollenanalysePruefen(mPI64,Ulfd,Ulfd,false,false);
     onPollenanalysePruefen := nil;
   end;
   BringToFront;
@@ -3040,12 +3043,14 @@ procedure TPruefEinzel.SyncZusatzTextC13;
 var
   mZusatzNrListe: TNummernListe;
   I: Integer;
+  mPI64: Int64;
 begin
   // MS 12.01.2021
   // fZusatzInfo.ZusatzInfoQuery muss geoeffnet sein!
   mZusatzNrListe := TNummernListe.Create(3);
   try
-    TC13data.StaticFindZusatzInfo(ValI(Self.getPI_Nr), PSatz.Analyseart, mZusatzNrListe);
+    mPI64 :=  StrToInt64(Self.getPI_Nr);
+    TC13data.StaticFindZusatzInfo(mPI64, PSatz.Analyseart, mZusatzNrListe);
     for I := 0 to mZusatzNrListe.Count-1 do
     begin
       if not fZusatzInfo.ZusatzInfoQuery.Locate('TextNr',mZusatzNrListe[i] ,[]) then
@@ -3166,6 +3171,7 @@ procedure TPruefEinzel.ZusatzTextSpeichern(aZusatzEdit: TJvEdit);
 var
   mTextNr : integer;
   mGefunden : Boolean;
+  mPI64: int64;
 begin
   if not(Math.InRange(aZusatzEdit.Tag,1,5))then
     raise Exception.CreateFmt('TPruefEinzel.ZusatzTextSpeichern -> aZusatzEdit.Tag (%d) ist ungueltig!',[aZusatzEdit.Tag]);
@@ -3186,7 +3192,8 @@ begin
     // Daher in DB anlegen.
     fZusatzInfo.ZusatzInfoQuery.Insert;
     fZusatzInfo.ZusatzInfoQuery['LfdNr'] := aZusatzEdit.Tag;
-    fZusatzInfo.ZusatzInfoQuery['PI'] := ValI(prpPI_Nr);
+    TryStrToInt64(prpPI_Nr, mPI64);
+    fZusatzInfo.ZusatzInfoQuery['PI'] := mPI64;
     fZusatzInfo.ZusatzInfoQuery['Ulfd'] := Ulfd;
     fZusatzInfo.ZusatzInfoQuery['AngelegtVon'] := Calls.ZugriffKomplettName;
   end;

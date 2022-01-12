@@ -23,11 +23,11 @@ type
   public
     constructor Create(const aConnectionString: string); reintroduce;
     destructor Destroy; override;
-    function AddDaten(const aPI: Integer; aAnalyseNr: Integer; const aBezeichnung: string; aEinzelpreis, aGesamtBrutto, aGesamtNetto, aMenge, aMwstKz, aRabattPreis, aRabattProzent: Double; aULfd, aPaketNr, aPaketSubNr, aKundeNr: Integer): Integer;
-    function InsertPrognose(const aPI: Integer; aAnalyseNr: Integer; const aBezeichnung: string; aEinzelpreis, aGesamtBrutto, aGesamtNetto, aMenge, aMwstKz, aRabattPreis, aRabattProzentNeu: Double; aULfd, aPaketNr, aPaketSubNr: Integer; const aStatus: string; aKundeNr: Integer): Integer;
-    function LadePrognose(const aPI: Integer; aULfdNr, aAnalyseNr: Integer; aStatus: TProbeConst.TStatus; const aTableHints: string): Boolean;
-    function SavePrognose(const aPI: Integer; aAnalyseNr: Integer; const aBezeichnung: string; aEinzelpreis, aGesamtBrutto, aGesamtNetto, aMenge, aMwstKz, aRabattPreis, aRabattProzentNeu: Double; aULfd, aPaketNr, aPaketSubNr, aKundeNr: Integer): Integer;
-    procedure UpdatePrognose(aID: Integer; const aPI: integer; aAnalyseNr: Integer; const aBezeichnung: string; aEinzelpreis, aGesamtBrutto, aGesamtNetto, aMenge, aMwstKz, aRabattPreis, aRabattProzentNeu: Double; aULfd, aPaketNr, aPaketSubNr: Integer; const aStatus: string; aKundeNr: Integer);
+    function AddDaten(const aPI: Int64; aAnalyseNr: Integer; const aBezeichnung: string; aEinzelpreis, aGesamtBrutto, aGesamtNetto, aMenge, aMwstKz, aRabattPreis, aRabattProzent: Double; aULfd, aPaketNr, aPaketSubNr, aKundeNr: Integer): Integer;
+    function InsertPrognose(const aPI: Int64; aAnalyseNr: Integer; const aBezeichnung: string; aEinzelpreis, aGesamtBrutto, aGesamtNetto, aMenge, aMwstKz, aRabattPreis, aRabattProzentNeu: Double; aULfd, aPaketNr, aPaketSubNr: Integer; const aStatus: string; aKundeNr: Integer): Integer;
+    function LadePrognose(const aPI: Int64; aULfdNr, aAnalyseNr: Integer; aStatus: TProbeConst.TStatus; const aTableHints: string): Boolean;
+    function SavePrognose(const aPI: Int64; aAnalyseNr: Integer; const aBezeichnung: string; aEinzelpreis, aGesamtBrutto, aGesamtNetto, aMenge, aMwstKz, aRabattPreis, aRabattProzentNeu: Double; aULfd, aPaketNr, aPaketSubNr, aKundeNr: Integer): Integer;
+    procedure UpdatePrognose(aID: Integer; const aPI: Int64; aAnalyseNr: Integer; const aBezeichnung: string; aEinzelpreis, aGesamtBrutto, aGesamtNetto, aMenge, aMwstKz, aRabattPreis, aRabattProzentNeu: Double; aULfd, aPaketNr, aPaketSubNr: Integer; const aStatus: string; aKundeNr: Integer);
   end;
 
 
@@ -88,7 +88,7 @@ begin
   fqInsertPrognose.SQL.Add(',:PaketSubNr');
   fqInsertPrognose.SQL.Add(',:Status ) set :ID = scope_identity()');
 
-  fqInsertPrognose.Parameters.ParamByName('PI').DataType := ftInteger;
+  fqInsertPrognose.Parameters.ParamByName('PI').DataType := ftLargeInt;
   fqInsertPrognose.Parameters.ParamByName('PI').Direction := pdInput;
   fqInsertPrognose.Parameters.ParamByName('ULfdNr').DataType := ftInteger;
   fqInsertPrognose.Parameters.ParamByName('ULfdNr').Direction := pdInput;
@@ -143,7 +143,7 @@ begin
   fqUpdatePrognose.SQL.Add(',Status = :Status');
   fqUpdatePrognose.SQL.Add('where ID = :ID');
 
-  fqUpdatePrognose.Parameters.ParamByName('PI').DataType := ftInteger;
+  fqUpdatePrognose.Parameters.ParamByName('PI').DataType := ftLargeInt;
   fqUpdatePrognose.Parameters.ParamByName('PI').Direction := pdInput;
   fqUpdatePrognose.Parameters.ParamByName('ULfdNr').DataType := ftInteger;
   fqUpdatePrognose.Parameters.ParamByName('ULfdNr').Direction := pdInput;
@@ -219,7 +219,7 @@ begin
   inherited Destroy;
 end;
 
-function TPrognoseDB.AddDaten(const aPI: Integer; aAnalyseNr: Integer; const aBezeichnung: string; aEinzelpreis, aGesamtBrutto, aGesamtNetto, aMenge, aMwstKz, aRabattPreis, aRabattProzent: Double; aULfd, aPaketNr, aPaketSubNr, aKundeNr: Integer): Integer;
+function TPrognoseDB.AddDaten(const aPI: Int64; aAnalyseNr: Integer; const aBezeichnung: string; aEinzelpreis, aGesamtBrutto, aGesamtNetto, aMenge, aMwstKz, aRabattPreis, aRabattProzent: Double; aULfd, aPaketNr, aPaketSubNr, aKundeNr: Integer): Integer;
 var
   mPerformanceInfo : TPerformanceInfo;
 begin
@@ -293,7 +293,7 @@ begin
   end;
 end;
 
-function TPrognoseDB.InsertPrognose(const aPI: Integer; aAnalyseNr: Integer; const aBezeichnung: string; aEinzelpreis, aGesamtBrutto, aGesamtNetto, aMenge, aMwstKz, aRabattPreis, aRabattProzentNeu: Double; aULfd, aPaketNr, aPaketSubNr: Integer; const aStatus: string; aKundeNr: Integer): Integer;
+function TPrognoseDB.InsertPrognose(const aPI: Int64; aAnalyseNr: Integer; const aBezeichnung: string; aEinzelpreis, aGesamtBrutto, aGesamtNetto, aMenge, aMwstKz, aRabattPreis, aRabattProzentNeu: Double; aULfd, aPaketNr, aPaketSubNr: Integer; const aStatus: string; aKundeNr: Integer): Integer;
 begin
   fqInsertPrognose.Parameters.ParamByName('PI').Value := aPI;
   fqInsertPrognose.Parameters.ParamByName('ULfdNr').Value := aULfd;
@@ -314,14 +314,14 @@ begin
   result := (fqInsertPrognose.Parameters.ParamByName('ID').Value);
 end;
 
-function TPrognoseDB.LadePrognose(const aPI: Integer; aULfdNr, aAnalyseNr: Integer; aStatus: TProbeConst.TStatus; const aTableHints: string): Boolean;
+function TPrognoseDB.LadePrognose(const aPI: Int64; aULfdNr, aAnalyseNr: Integer; aStatus: TProbeConst.TStatus; const aTableHints: string): Boolean;
 begin
   fqPrognose.Close;
   fqPrognose.SQL.Clear;
   fqPrognose.SQL.AddStrings(fqPrognoseSQL);
   fqPrognose.SQL.Add(aTableHints);
   fqPrognose.SQL.AddStrings(fqPrognoseWhere);
-  fqPrognose.Parameters.ParamByName('PI').DataType := ftInteger;
+  fqPrognose.Parameters.ParamByName('PI').DataType := ftLargeInt;
   fqPrognose.Parameters.ParamByName('PI').Direction := pdInput;
   fqPrognose.Parameters.ParamByName('PI').Value := aPI;
   fqPrognose.Parameters.ParamByName('AnalyseNr').DataType := ftInteger;
@@ -337,7 +337,7 @@ begin
   result := not fqPrognose.IsEmpty;
 end;
 
-function TPrognoseDB.SavePrognose(const aPI: Integer; aAnalyseNr: Integer; const aBezeichnung: string; aEinzelpreis, aGesamtBrutto, aGesamtNetto, aMenge, aMwstKz, aRabattPreis, aRabattProzentNeu: Double; aULfd, aPaketNr, aPaketSubNr, aKundeNr: Integer): Integer;
+function TPrognoseDB.SavePrognose(const aPI: Int64; aAnalyseNr: Integer; const aBezeichnung: string; aEinzelpreis, aGesamtBrutto, aGesamtNetto, aMenge, aMwstKz, aRabattPreis, aRabattProzentNeu: Double; aULfd, aPaketNr, aPaketSubNr, aKundeNr: Integer): Integer;
 begin
   try
     try
@@ -406,7 +406,7 @@ begin
   end;
 end;
 
-procedure TPrognoseDB.UpdatePrognose(aID: Integer; const aPI: integer; aAnalyseNr: Integer; const aBezeichnung: string; aEinzelpreis, aGesamtBrutto, aGesamtNetto, aMenge, aMwstKz, aRabattPreis, aRabattProzentNeu: Double; aULfd, aPaketNr, aPaketSubNr: Integer; const aStatus: string; aKundeNr: Integer);
+procedure TPrognoseDB.UpdatePrognose(aID: Integer; const aPI: Int64; aAnalyseNr: Integer; const aBezeichnung: string; aEinzelpreis, aGesamtBrutto, aGesamtNetto, aMenge, aMwstKz, aRabattPreis, aRabattProzentNeu: Double; aULfd, aPaketNr, aPaketSubNr: Integer; const aStatus: string; aKundeNr: Integer);
 begin
   fqUpdatePrognose.Parameters.ParamByName('PI').Value := aPI;
   fqUpdatePrognose.Parameters.ParamByName('ULfdNr').Value := aULfd;

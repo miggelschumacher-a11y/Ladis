@@ -27,7 +27,7 @@ type
     procedure grdMesswerteKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure edPiFilterChange(Sender: TObject);
   private
-    fPI: Integer;
+    fPI: Int64;
     fUlfd: Integer;
     fMesswertInfoDB: TMesswertInfoDB;
     procedure LadeMesswerte;
@@ -226,7 +226,7 @@ procedure TMesswertInfoForm.SaveRowKey;
 begin
   if Assigned(srcMesswerte.Dataset) then
   begin
-    fPI := srcMesswerte.Dataset.FieldByName('PI').AsInteger;
+    fPI := srcMesswerte.Dataset.FieldByName('PI').AsLargeInt;
     fUlfd := srcMesswerte.Dataset.FieldByName('Ulfd').AsInteger;
   end;
 end;

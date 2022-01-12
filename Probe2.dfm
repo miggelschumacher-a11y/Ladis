@@ -14,7 +14,7 @@
   Font.Style = []
   OldCreateOrder = True
   ShowHint = True
-  OnActivate = FormActivate
+  OnActivate = Prov
   OnClose = JobAustragen
   OnCreate = JobEintragen
   OnDeactivate = FormDeactivate

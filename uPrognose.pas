@@ -1103,13 +1103,15 @@ var
   mBuchungsZeile: TStringlistEx;
   mPerformanceInfo : TPerformanceInfo;
   I: Integer;
+  mPI64: int64;
 begin
   mPerformanceInfo := TPerformanceInfo.Create;
   try
     for I := 0 to aErgebnisse.Count - 1 do
     begin
       mBuchungsZeile := TStringlistEx(aErgebnisse.Objects[I]);
-      mPerformanceInfo.PI := ValI(aErgebnisse[i]);
+      TryStrToInt64(aErgebnisse[i],mPI64);
+      mPerformanceInfo.PI := mPI64;
       mPerformanceInfo.AnalyseNr := ValI(mBuchungsZeile.Values[cAnalyseNr]);
       mPerformanceInfo.Bezeichnung := mBuchungsZeile.Values[cBezeichnung];
       mPerformanceInfo.Einzelpreis := Valr(mBuchungsZeile.Values[cEinzelpreis]);

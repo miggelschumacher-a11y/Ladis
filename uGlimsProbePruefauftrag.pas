@@ -73,7 +73,7 @@ begin
   fPruefauftragSQL.Add('      ,Genehmigt');
   fPruefauftragSQL.Add('      ,ZusatzPB4KundNr');
   fPruefauftragSQL.Add('  FROM TOLaDIS_Probe_Pruefauftrag_V');
-  LadisSaveToFile(fPruefauftragSQL);
+//  LadisSaveToFile(fPruefauftragSQL);
 
   fqGlimsPruefauftrag := TADOQuery.Create(nil);
   fqGlimsPruefauftrag.Connection := fDB;

@@ -22,14 +22,14 @@ type
   public
     constructor Create(const aConnectionString: string);
     destructor Destroy; override;
-    function LadePrim(aPI, aULfd: integer): Boolean;
-    procedure LadeZusatzInfoPI(aPI: Integer);
-    procedure LadeZusatzInfoUlfd(aPI, aULfd: Integer);
-    function FindZusatzInfo(aPI, aULfd: Integer; aNummerListe: TNummernListe): Boolean;
-    class function StaticFindZusatzInfo(const aConnectionString: string; aPI, aULfd: Integer): Boolean; overload;
+    function LadePrim(aPI: Int64; aULfd: integer): Boolean;
+    procedure LadeZusatzInfoPI(aPI: Int64);
+    procedure LadeZusatzInfoUlfd(aPI: Int64; aULfd: Integer);
+    function FindZusatzInfo(aPI: Int64; aULfd: Integer; aNummerListe: TNummernListe): Boolean;
+    class function StaticFindZusatzInfo(const aConnectionString: string; aPI: Int64; aULfd: Integer): Boolean; overload;
     class function StaticFindZusatzInfo(const aConnectionString: string; aPI, aULfd: Integer; aNummerListe: TNummernListe): Boolean; overload;
-    procedure Loesche(aPI, aULfd: Integer);
-    class procedure StaticLoesche(const aConnectionString: string; aPI, aULfd: Integer);
+    procedure Loesche(aPI: Int64; aULfd: Integer);
+    class procedure StaticLoesche(const aConnectionString: string; aPI: Int64; aULfd: Integer);
     property NummernListe: TNummernListe read fNummernListe write fNummernListe;
     property ZusatzInfoQuery: TADOQuery read fZusatzInfoQuery;
   end;
@@ -113,7 +113,7 @@ begin
   inherited Destroy;
 end;
 
-function TZusatzInfo.FindZusatzInfo(aPI, aULfd: Integer; aNummerListe: TNummernListe): Boolean;
+function TZusatzInfo.FindZusatzInfo(aPI: Int64; aULfd: Integer; aNummerListe: TNummernListe): Boolean;
 var
   I: Integer;
 begin
@@ -138,7 +138,7 @@ begin
   result := (aNummerListe.Count > 0);
 end;
 
-function TZusatzInfo.LadePrim(aPI, aULfd: integer): Boolean;
+function TZusatzInfo.LadePrim(aPI: Int64; aULfd: integer): Boolean;
 var
   mPara : TParameter;
   I: Integer;
@@ -154,7 +154,7 @@ begin
     if (mPara <> nil) then
     begin
       mPara.Direction := TParameterDirection.pdInput;
-      mPara.DataType := TFieldType.ftInteger;
+      mPara.DataType := TFieldType.ftLargeInt;
       mPara.Value := aPI;
     end;
 
@@ -174,14 +174,14 @@ begin
   end;
 end;
 
-procedure TZusatzInfo.LadeZusatzInfoPI(aPI: Integer);
+procedure TZusatzInfo.LadeZusatzInfoPI(aPI: Int64);
 begin
   fWhereZusatzInfoSql.clear;
   PrepWhereSelectPI(fWhereZusatzInfoSql);
   LadePrim(aPI,0);
 end;
 
-procedure TZusatzInfo.LadeZusatzInfoUlfd(aPI, aULfd: Integer);
+procedure TZusatzInfo.LadeZusatzInfoUlfd(aPI: Int64; aULfd: Integer);
 begin
   fWhereZusatzInfoSql.clear;
   PrepWhereSelectPI(fWhereZusatzInfoSql);
@@ -189,7 +189,7 @@ begin
   LadePrim(aPI, aUlfd);
 end;
 
-procedure TZusatzInfo.Loesche(aPI, aULfd: Integer);
+procedure TZusatzInfo.Loesche(aPI: Int64; aULfd: Integer);
 begin
   fZusatzInfoDelQuery.Parameters.ParamByName('PI').Value := aPI;
   fZusatzInfoDelQuery.Parameters.ParamByName('Ulfd').Value := aUlfd;
@@ -206,7 +206,19 @@ begin
   aWhereSql.Add('and Ulfd = :Ulfd');
 end;
 
-class function TZusatzInfo.StaticFindZusatzInfo(const aConnectionString: string; aPI, aULfd: Integer): Boolean;
+class function TZusatzInfo.StaticFindZusatzInfo(const aConnectionString: string; aPI, aULfd: Integer; aNummerListe: TNummernListe): Boolean;
+var
+  mZusatzInfo: TZusatzInfo;
+begin
+  mZusatzInfo := TZusatzInfo.Create(aConnectionString);
+  try
+    result := mZusatzInfo.FindZusatzInfo(aPI, aULfd, aNummerListe);
+  finally
+    mZusatzInfo.Free;
+  end;
+end;
+
+class function TZusatzInfo.StaticFindZusatzInfo(const aConnectionString: string; aPI: Int64; aULfd: Integer): Boolean;
 var
   mZusatzInfo: TZusatzInfo;
   mNummerListe : TNummernListe;
@@ -221,19 +233,7 @@ begin
   end;
 end;
 
-class function TZusatzInfo.StaticFindZusatzInfo(const aConnectionString: string; aPI, aULfd: Integer; aNummerListe: TNummernListe): Boolean;
-var
-  mZusatzInfo: TZusatzInfo;
-begin
-  mZusatzInfo := TZusatzInfo.Create(aConnectionString);
-  try
-    result := mZusatzInfo.FindZusatzInfo(aPI, aULfd, aNummerListe);
-  finally
-    mZusatzInfo.Free;
-  end;
-end;
-
-class procedure TZusatzInfo.StaticLoesche(const aConnectionString: string; aPI, aULfd: Integer);
+class procedure TZusatzInfo.StaticLoesche(const aConnectionString: string; aPI: Int64; aULfd: Integer);
 var
   mZusatzInfo: TZusatzInfo;
 begin

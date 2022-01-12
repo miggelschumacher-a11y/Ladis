@@ -21,27 +21,27 @@ type
     fprpConnectionString01: string;
     FFilenames: TStringList;
     procedure setConnectionString;
-    function ladePI(aPara : TStringlist): Integer; overload;
+    function ladePI(aPara : TStringlist): Int64; overload;
     procedure SavePDFtoFile01(const aOrdner, aFeld, aSprachKuezrel : string; aAnalyseNr : Integer);
     procedure SavePDFtoFile02(const aOrdner : string; aAnalyseNr : Integer; aSprache : TSprache);
-    function ExecuteQuery(aQuery : TADOQuery; aPara: TStringlist): Integer;
+    function ExecuteQuery(aQuery : TADOQuery; aPara: TStringlist): Int64;
   public
     type
       TStatus = ( Ohne, Bearbeitbar, Abgeschlossen);
-    class function PruefVersion(aReferenz : Cardinal; out aMaxReferenz : Cardinal; aPI : Integer; aMeldungen: TStringlist): Boolean; static;
+    class function PruefVersion(aReferenz : Cardinal; out aMaxReferenz : Cardinal; aPI : Int64; aMeldungen: TStringlist): Boolean; static;
     class procedure SaveToFile(const aOrdner : string; aPara : TStringlist; aAnalyseNr : Integer); static;
     class function SuchePOA(aPara : TStringlist): Cardinal; overload; static;
     class function SuchePOA(aID : Integer): Cardinal; overload; static;
     class function SuchePOAinPI(aPI : Cardinal): Cardinal; static;
     function LadeID(aReferenz: Cardinal; aSources : array of TDataSource; aStatus : TStatus): Integer;
-    class function GetMaxID(aPI : Integer): Integer;
+    class function GetMaxID(aPI : Int64): Integer;
     class function PoaExists(aID : Integer): Boolean;
     class function IsAbgeschlossen(aReferenz : Integer): Boolean;
-    class function LadePI(aReferenz : Cardinal): Integer; overload;
-    class function PrepPDF(aOwner: TComponent; aPoaRef, aAnalyseNr : Integer; aSprachen : array of TSprache; aFileNames : TStrings = nil): TShowPDF;
+    class function LadePI(aReferenz : Cardinal): Int64; overload;
+    class function PrepPDF(aOwner: TComponent; aPoaRef: Int64; aAnalyseNr : Integer; aSprachen : array of TSprache; aFileNames : TStrings = nil): TShowPDF;
     class function PrepMultiPDF(aOwner: TComponent; aPara, aMeldungen : TStringlist): TShowPDF;
     class function GetPoaData(aReferenz : Cardinal; aStream : TMemoryStream; aSprachen : array of TSprache; aZielTyp : TZielTyp): Boolean;
-    function LadeMaxID(aPI : Integer; aStatus : TStatus;out oMaxRef : Cardinal): Integer;
+    function LadeMaxID(aPI : Int64; aStatus : TStatus;out oMaxRef : Cardinal): Integer;
     procedure SavePDFtoFile(const aOrdner : string; aPara : TStringlist; aAnalyseNr : Integer; aSprache : TSprache); overload;
     procedure SavePDFtoFile(const aOrdner : string; aPara : TStringlist; aAnalyseNr : Integer; aSprachen : array of TSprache); overload;
     property prpConnectionString01: string read fprpConnectionString01;
@@ -96,7 +96,7 @@ begin
 //  TMain.LogEvent('procedure TPollenanalyseData.DBBeforeConnect -> Conn-String: ' +DB.ConnectionString);
 end;
 
-function TPollenanalyseData.ExecuteQuery(aQuery : TADOQuery; aPara: TStringlist): Integer;
+function TPollenanalyseData.ExecuteQuery(aQuery : TADOQuery; aPara: TStringlist): Int64;
 begin
   result := 0;
   try
@@ -134,7 +134,7 @@ begin
     aQuery.Prepared := true;
     aQuery.Open;
     if not aQuery.IsEmpty then
-      result := aQuery.FieldByName('ID').AsInteger;
+      result := aQuery.FieldByName('ID').AsLargeInt;
   except
     on E : Exception do
     begin
@@ -143,7 +143,7 @@ begin
   end;
 end;
 
-class function TPollenanalyseData.GetMaxID(aPI : Integer): Integer;
+class function TPollenanalyseData.GetMaxID(aPI : Int64): Integer;
 var
   mPollenanalyseData : TPollenanalyseData;
   mDummy : Cardinal;
@@ -227,7 +227,7 @@ begin
   end;
 end;
 
-function TPollenanalyseData.LadeMaxID(aPI : Integer; aStatus : TStatus;out oMaxRef : Cardinal): Integer;
+function TPollenanalyseData.LadeMaxID(aPI : Int64; aStatus : TStatus;out oMaxRef : Cardinal): Integer;
 var
   mMaxRef : Int64;
 begin
@@ -252,7 +252,7 @@ begin
   result := qrMaxID.FieldByName('MAX_ID').AsInteger;
 end;
 
-class function TPollenanalyseData.LadePI(aReferenz : Cardinal): Integer;
+class function TPollenanalyseData.LadePI(aReferenz : Cardinal): Int64;
 var
   mPollenanalyseData : TPollenanalyseData;
   mPara : TStringlist;
@@ -263,14 +263,14 @@ begin
   try
      mPara.Values['Referenz'] := IntToStr(aReferenz);
      if mPollenanalyseData.ExecuteQuery(mPollenanalyseData.qrPDF01, mPara) > 0 then
-       result := mPollenanalyseData.qrPDF01.FieldByName('PI').AsInteger;
+       result := mPollenanalyseData.qrPDF01.FieldByName('PI').AsLargeInt;
   finally
     mPara.Free;
     mPollenanalyseData.Free;
   end;
 end;
 
-function TPollenanalyseData.ladePI(aPara : TStringlist): Integer;
+function TPollenanalyseData.ladePI(aPara : TStringlist): Int64;
 begin
   result := ExecuteQuery(qrPDF01,aPara);
 end;
@@ -318,7 +318,7 @@ begin
   end;
 end;
 
-class function TPollenanalyseData.PrepPDF(aOwner: TComponent; aPoaRef, aAnalyseNr : Integer; aSprachen : array of TSprache; aFileNames : TStrings = nil): TShowPDF;
+class function TPollenanalyseData.PrepPDF(aOwner: TComponent; aPoaRef: int64; aAnalyseNr : Integer; aSprachen : array of TSprache; aFileNames : TStrings = nil): TShowPDF;
 var
   mPollenanalyseData : TPollenanalyseData;
   mPara : TStringList;
@@ -350,7 +350,7 @@ begin
   end;
 end;
 
-class function TPollenanalyseData.PruefVersion(aReferenz : Cardinal; out aMaxReferenz : Cardinal; aPI : Integer; aMeldungen: TStringlist): Boolean;
+class function TPollenanalyseData.PruefVersion(aReferenz : Cardinal; out aMaxReferenz : Cardinal; aPI : Int64; aMeldungen: TStringlist): Boolean;
 var
   mPollenanalyseData : TPollenanalyseData;
   mMaxID, mID : Integer;

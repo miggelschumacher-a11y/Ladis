@@ -6,7 +6,7 @@ uses
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs,
   Data.DB, Data.Win.ADODB, Variants, Typen, System.Generics.Collections,
   System.Generics.Defaults, uWirkstoffDocManager,
-  uProbenAnalyse, uProbenAnalysePDF;
+  uProbenAnalyse;
 
 type
   TWirkstoffProbenAnalyse = class(TObject)
@@ -21,30 +21,52 @@ type
     procedure PrepDocUlfdWhereSql;
     procedure PrepDocIdWhereSql;
     procedure PrepDocPIWhereSql;
-    procedure Delete(aID: Integer; aPI: LongWord; aUlfd: Integer);
+    procedure Delete(aID: Integer; aPI: Int64; aUlfd: Integer);
   public
     constructor Create(const aConnectionString: string);
     destructor Destroy; override;
     procedure DeleteByID(aID: Integer);
-    procedure DeleteBy_PI_Ulfd(aPI: LongWord; aUlfd: Integer);
-    function LadeDoc(aQuery: TADOQuery; aID, aPI, aUlfd, aFkWirkstoff: Integer; aMitDokument: TWirkstoffLoadMode = wslOhneDoc): Boolean;
-    function FindByPIandUlfd(aPI, aUlfd: Integer; out aID, aFkWirkstoff: Integer; out aName: string): Boolean;
-    class procedure StaticDeleteByID(const aConnectionString: string; aID: Integer); static;
-    class procedure StaticDeleteBy_PI_Ulfd(const aConnectionString: string; aPI: LongWord; aUlfd: Integer); static;
-    class function StaticFindByPIandUlfd(const aConnectionString: string; aPI, aUlfd: Integer; out aID, aFkWirkstoff: Integer; out aName: string): Boolean; static;
-    class function StaticSave(const aConnectionString: string; aID, aFkWirkstoff, aPI, aUlfd: Integer; const aAngelegtVon: string): Integer; static;
-    function Save(aID, aFkWirkstoff, aPI, aUlfd: Integer; const aAngelegtVon: string): Integer;
+    procedure DeleteBy_PI_Ulfd(aPI: Int64; aUlfd: Integer);
+    function LadeDoc(aQuery: TADOQuery; aID: Integer; aPI: Int64; aUlfd, aFkWirkstoff: Integer; aMitDokument: TWirkstoffLoadMode = wslOhneDoc): Boolean;
+    function FindByPIandUlfd(aPI: Int64; aUlfd: Integer; out aID, aFkWirkstoff: Integer; out aName: string): Boolean;
+    class procedure StaticDeleteByID(const aConnectionString: string; aID: Int64); static;
+    class procedure StaticDeleteBy_PI_Ulfd(const aConnectionString: string; aPI: Int64; aUlfd: Integer); static;
+    class function StaticFindByPIandUlfd(const aConnectionString: string; aPI: Int64; aUlfd: Integer; out aID, aFkWirkstoff: Integer; out aName: string): Boolean; static;
+    class function StaticSave(const aConnectionString: string; aID, aFkWirkstoff: Integer; aPI: Int64; aUlfd: Integer; const aAngelegtVon: string): Integer; static;
+    function Save(aID, aFkWirkstoff: Integer; aPI: Int64; aUlfd: Integer; const aAngelegtVon: string): Integer;
   end;
 
+  TCopyModeWS = (cmwsAlle, cmwsInPbEingebundene, cmwsSeparatePDF);
 
+  { {
+    11.02.2021
+    Basis-Daten fuer die Wirkstoff-Proben-Analyse (WPA)
+    Wird im Augenblick zur Erstellung der PDF verwendet.
+  }
   {{
   11.02.2021
-  PBA -> Proben-Analyse 
+  Basis-Daten fuer die Wirkstoff-Proben-Analyse (WPA)
   Wird im Augenblick zur Erstellung der PDF verwendet.
   }
-  TWirkstoffPBA = class(TProbenAnalysePDF, IProbenAnalysePDF)
+  TDataWPA = class(TProbenAnalyse, IBasisProbenAnalyse)
+  private
+    fInPBeinbinden: Boolean;
+    fName: string;
   public
-    function CopyAnalysePDF: IProbenAnalysePDF; override;
+    constructor Create(aID: Integer; aInPBeinbinden: Boolean; const aName: string; aAnalyseNr: Integer; aPB: LongWord; aPI: Int64; aPbVersion: string; aUlfd, aKundeNr: Integer);
+    function Copy: TDataWPA;
+    {{
+    True -> Das Wirkstoff-PDF soll in das PB-PDF eingebunden werden.
+    False -> Fuer das Wirkstoff-PDF wird eine eigene Datei erzeugt.
+    }
+    property InPBeinbinden: Boolean read fInPBeinbinden write fInPBeinbinden;
+    property Name: string read fName write fName;
+  end;
+
+  TDataListWPA = class(TList<TDataWPA>)
+  public
+    procedure Copy(aDest: TDataListWPA; aCopyMode: TCopyModeWS = cmwsAlle);
+    function Find(aWirkstoffID: Integer): Boolean;
   end;
 
 implementation
@@ -88,7 +110,7 @@ begin
   inherited Destroy;
 end;
 
-procedure TWirkstoffProbenAnalyse.Delete(aID: Integer; aPI: LongWord; aUlfd: Integer);
+procedure TWirkstoffProbenAnalyse.Delete(aID: Integer; aPI: Int64; aUlfd: Integer);
 begin
   if (aID > 0) then
   begin
@@ -111,12 +133,12 @@ begin
   Delete(aID, 0, 0);
 end;
 
-procedure TWirkstoffProbenAnalyse.DeleteBy_PI_Ulfd(aPI: LongWord; aUlfd: Integer);
+procedure TWirkstoffProbenAnalyse.DeleteBy_PI_Ulfd(aPI: Int64; aUlfd: Integer);
 begin
   Delete(0, aPI, aUlfd);
 end;
 
-function TWirkstoffProbenAnalyse.FindByPIandUlfd(aPI, aUlfd: Integer; out aID, aFkWirkstoff: Integer; out aName: string): Boolean;
+function TWirkstoffProbenAnalyse.FindByPIandUlfd(aPI: Int64; aUlfd: Integer; out aID, aFkWirkstoff: Integer; out aName: string): Boolean;
 begin
   fDocWhereSql.Clear;
   PrepDocPIWhereSql;
@@ -139,7 +161,7 @@ begin
   end;
 end;
 
-function TWirkstoffProbenAnalyse.LadeDoc(aQuery: TADOQuery; aID, aPI, aUlfd, aFkWirkstoff: Integer; aMitDokument: TWirkstoffLoadMode = wslOhneDoc): Boolean;
+function TWirkstoffProbenAnalyse.LadeDoc(aQuery: TADOQuery; aID: Integer; aPI: Int64; aUlfd, aFkWirkstoff: Integer; aMitDokument: TWirkstoffLoadMode = wslOhneDoc): Boolean;
 var
   mPara: TParameter;
   I: Integer;
@@ -175,7 +197,7 @@ begin
       if (mPara <> nil) then
       begin
         mPara.Direction := TParameterDirection.pdInput;
-        mPara.DataType := TFieldType.ftInteger;
+        mPara.DataType := TFieldType.ftLargeint;
         mPara.Value := aPI;
       end;
 
@@ -239,7 +261,7 @@ begin
   fDocSelectSql.Add('where 1=1');
 end;
 
-function TWirkstoffProbenAnalyse.Save(aID, aFkWirkstoff, aPI, aUlfd: Integer; const aAngelegtVon: string): Integer;
+function TWirkstoffProbenAnalyse.Save(aID, aFkWirkstoff: Integer; aPI: Int64; aUlfd: Integer; const aAngelegtVon: string): Integer;
 begin
   if (aID > 0) then
     fSaveProc.Parameters.ParamByName('@ID').Value := aID
@@ -256,7 +278,7 @@ begin
   result := fSaveProc.Parameters.ParamByName('@ReturnID').Value;
 end;
 
-class procedure TWirkstoffProbenAnalyse.StaticDeleteByID(const aConnectionString: string; aID: Integer);
+class procedure TWirkstoffProbenAnalyse.StaticDeleteByID(const aConnectionString: string; aID: Int64);
 var
   mWirkstoffProbenAnalyse: TWirkstoffProbenAnalyse;
 begin
@@ -268,7 +290,7 @@ begin
   end;
 end;
 
-class procedure TWirkstoffProbenAnalyse.StaticDeleteBy_PI_Ulfd(const aConnectionString: string; aPI: LongWord; aUlfd: Integer);
+class procedure TWirkstoffProbenAnalyse.StaticDeleteBy_PI_Ulfd(const aConnectionString: string; aPI: Int64; aUlfd: Integer);
 var
   mWirkstoffProbenAnalyse: TWirkstoffProbenAnalyse;
 begin
@@ -280,20 +302,19 @@ begin
   end;
 end;
 
-class function TWirkstoffProbenAnalyse.StaticFindByPIandUlfd(const aConnectionString: string; aPI, aUlfd: Integer; out aID, aFkWirkstoff: Integer; out aName: string): Boolean;
+class function TWirkstoffProbenAnalyse.StaticFindByPIandUlfd(const aConnectionString: string; aPI: Int64; aUlfd: Integer; out aID, aFkWirkstoff: Integer; out aName: string): Boolean;
 var
   mWirkstoffProbenAnalyse: TWirkstoffProbenAnalyse;
 begin
   mWirkstoffProbenAnalyse := TWirkstoffProbenAnalyse.Create(aConnectionString);
   try
-    result := mWirkstoffProbenAnalyse.FindByPIandUlfd(aPI, aUlfd, aID,
-      aFkWirkstoff, aName);
+    result := mWirkstoffProbenAnalyse.FindByPIandUlfd(aPI, aUlfd, aID, aFkWirkstoff, aName);
   finally
     mWirkstoffProbenAnalyse.Free;
   end;
 end;
 
-class function TWirkstoffProbenAnalyse.StaticSave(const aConnectionString: string; aID, aFkWirkstoff, aPI, aUlfd: Integer; const aAngelegtVon: string): Integer;
+class function TWirkstoffProbenAnalyse.StaticSave(const aConnectionString: string; aID, aFkWirkstoff: Integer; aPI: Int64; aUlfd: Integer; const aAngelegtVon: string): Integer;
 var
   mWirkstoffProbenAnalyse: TWirkstoffProbenAnalyse;
 begin
@@ -307,14 +328,72 @@ begin
 end;
 
 {
-************************************************************************************************************************************************************************************************************************************************** TWirkstoffPBA ***************************************************************************************************************************************************************************************************************************************************
+  ***************************************************************************************************************************************************************************************************************************************************** TDataWPA *****************************************************************************************************************************************************************************************************************************************************
 }
-function TWirkstoffPBA.CopyAnalysePDF: IProbenAnalysePDF;
+{
+***************************************************************************************************************************************************************************************************************************************************** TDataWPA *****************************************************************************************************************************************************************************************************************************************************
+}
+constructor TDataWPA.Create(aID: Integer; aInPBeinbinden: Boolean; const aName: string; aAnalyseNr: Integer; aPB: LongWord; aPI: Int64; aPbVersion: string; aUlfd, aKundeNr: Integer);
 begin
-  result := TWirkstoffPBA.Create(ID, InPBeinbinden, Name, AnalyseAsInt, PB, PI, PbVersion, Ulfd, KundeNr );
+  inherited Create(aPB,aPbVersion,aPI,IntToStr(aAnalyseNr),'',aKundenr,'',0,aUlfd);
+  fInPBeinbinden := aInPBeinbinden;
+  fName := aName;
+  ID := aID;
+end;
+
+function TDataWPA.Copy: TDataWPA;
+var
+  mTmp : integer;
+begin
+  TryStrToInt(Analyse,mTmp);
+  result := TDataWPA.Create(ID, InPBeinbinden, Name, mTmp, PB, PI, PbVersion, Ulfd, KundeNr );
 end;
 
 {
   *************************************************************************************************************************************************************************************************************************************************** TDataListWPA ***************************************************************************************************************************************************************************************************************************************************
 }
+{
+*************************************************************************************************************************************************************************************************************************************************** TDataListWPA ***************************************************************************************************************************************************************************************************************************************************
+}
+procedure TDataListWPA.Copy(aDest: TDataListWPA; aCopyMode: TCopyModeWS = cmwsAlle);
+var
+  I: Integer;
+begin
+  aDest.Clear;
+  for I := 0 to Count - 1 do
+  begin
+    case aCopyMode of
+      cmwsInPbEingebundene:
+        begin
+          if Items[I].InPBeinbinden then
+            aDest.Add(Items[I].Copy);
+        end; // cmwsInPbEingebundene
+
+      cmwsSeparatePDF:
+        begin
+          if not Items[I].InPBeinbinden then
+            aDest.Add(Items[I].Copy);
+        end; // cmwsInPbEingebundene
+
+    else
+      aDest.Add(Items[I].Copy);
+    end; // case
+  end;
+end;
+
+function TDataListWPA.Find(aWirkstoffID: Integer): Boolean;
+var
+  I: Integer;
+begin
+  result := false;
+  for I := 0 to Count - 1 do
+  begin
+    if (Items[I].ID = aWirkstoffID) then
+    begin
+      result := true;
+      exit;
+    end;
+  end; // for
+end;
+
 end.

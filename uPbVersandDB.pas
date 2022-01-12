@@ -79,7 +79,7 @@ type
     Falls der PB-Versand-Datensatz nicht vorhanden ist, legt die Routine einen neuen an und gibt dessen DB-ID zurück
     Falls der PB-Versand-Datensatz  vorhanden ist, ändert die Routine dessen Daten.
     }
-    function IU_Versand(const aPB: string; aPI, aKundeNr: Integer; aStatus: TPbVersandStatus; aAnalyse, aMitarbeiterNr: Integer; const aDatei, aFileTimeStamp: string; aUlfd: Integer; aFormularTyp: TFormularTyp; aID: Integer = 0): Integer; overload;
+    function IU_Versand(const aPB: string; aPI: Int64; aKundeNr: Integer; aStatus: TPbVersandStatus; aAnalyse, aMitarbeiterNr: Integer; const aDatei, aFileTimeStamp: string; aUlfd: Integer; aFormularTyp: TFormularTyp; aID: Integer = 0): Integer; overload;
     procedure DeleteDbEntry(aID: Integer); overload;
     //1 Loescht alle Datensaetze mit dem Status "versendet"
     procedure CleanUp;
@@ -282,7 +282,7 @@ end;
 Falls der PB-Versand-Datensatz nicht vorhanden ist, legt die Routine einen neuen an und gibt dessen DB-ID zurück
 Falls der PB-Versand-Datensatz  vorhanden ist, ändert die Routine dessen Daten.
 }
-function TPbVersandDB.IU_Versand(const aPB: string; aPI, aKundeNr: Integer; aStatus: TPbVersandStatus; aAnalyse, aMitarbeiterNr: Integer; const aDatei, aFileTimeStamp: string; aUlfd: Integer; aFormularTyp: TFormularTyp; aID: Integer = 0): Integer;
+function TPbVersandDB.IU_Versand(const aPB: string; aPI: Int64; aKundeNr: Integer; aStatus: TPbVersandStatus; aAnalyse, aMitarbeiterNr: Integer; const aDatei, aFileTimeStamp: string; aUlfd: Integer; aFormularTyp: TFormularTyp; aID: Integer = 0): Integer;
 begin
   // Wenn "aID" 0 ist, wird von der Stored-Procedure ein neuer Datensatz angelegt.
   fIU_Proc.Parameters.ParamByName('@ID').value := aID;
@@ -377,7 +377,7 @@ begin
       if (mPara <> nil) then
       begin
         mPara.Direction := TParameterDirection.pdInput;
-        mPara.DataType := TFieldType.ftInteger;
+        mPara.DataType := TFieldType.ftLargeInt;
         mPara.Value := aPI;
       end;
 
