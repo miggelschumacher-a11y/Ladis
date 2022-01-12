@@ -100,12 +100,13 @@ const MaxPruefAuftrag = 30;
       cOnCheckVersandFormData         = cOnSyncOutOrdner              + 1;                            // MS 30.06.2021
       cOnPbVersandInfo                = cOnCheckVersandFormData       + 1;                            // MS 21.07.2021
       cOnShowPbVersandFehler          = cOnPbVersandInfo              + 1;                            // MS 12.08.2021
-      cOnShowProbe                    = cOnShowPbVersandFehler + 1;                                   // MS 27.08.2021
-      cOnPbVersandEmailDoSend         = cOnShowProbe + 1;                                             // MS 05.10.2021
-      cOnPbVersandEmailIsSent         = cOnPbVersandEmailDoSend + 1;                                  // MS 05.10.2021
-      cOnPbVersandEmailDontWrite      = cOnPbVersandEmailIsSent + 1;                                  // MS 05.10.2021
-      cOnPbVersandEmailError          = cOnPbVersandEmailDontWrite + 1;                               // MS 05.10.2021
-      cOnCloseLadis                   = cOnPbVersandEmailError + 1;                                   // MS 12.10.2021
+      cOnShowProbe                    = cOnShowPbVersandFehler        + 1;                            // MS 27.08.2021
+      cOnPbVersandEmailDoSend         = cOnShowProbe                  + 1;                            // MS 05.10.2021
+      cOnPbVersandEmailIsSent         = cOnPbVersandEmailDoSend       + 1;                            // MS 05.10.2021
+      cOnPbVersandEmailDontWrite      = cOnPbVersandEmailIsSent       + 1;                            // MS 05.10.2021
+      cOnPbVersandEmailError          = cOnPbVersandEmailDontWrite    + 1;                            // MS 05.10.2021
+      cOnCloseLadis                   = cOnPbVersandEmailError        + 1;                            // MS 12.10.2021
+      cOnLafaktuLoading               = cOnCloseLadis                 + 1;                            // MS 04.11.2021
 
       cErlaubteLager : array[0..2] of string[20] = ('gekühlt','gefroren','Raum-Temperatur');
       cStandardTerminTage     = 5;
@@ -174,7 +175,7 @@ const
 // MS 10.09.2019
   cSpracheKurzText : array[Low(TSprache)..High(TSprache)] of string = ('DE', 'EN', '');
   cKeineBerechtigung = 'Sie haben keine Berechtigung';
-  cZiffern : array[0..9] of char =('0','1','2','3','4','5','6','7','8','9');
+  cZiffern : array[0..9] of char = ('0','1','2','3','4','5','6','7','8','9');
 
   cTextStart = '>>>';
   cTextende = '<<<';
