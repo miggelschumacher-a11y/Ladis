@@ -86,7 +86,7 @@ type
     ZielTyp : TZielTyp;
     Sprachen : TStringlist;
     // MS: 14.06.2019
-    // True, talls in Probe2.pas der Button "PDF erstellen" geklickt wurde
+    // True, falls in Probe2.pas der Button "PDF erstellen" geklickt wurde
     PDF_Erstellen: Boolean;
     constructor create(const aConString : string); reintroduce;
     destructor destroy; override;
