@@ -85,6 +85,7 @@ type
     procedure SetFehlerInfo(const Value: string); stdcall;
     function GetID: Integer; stdcall;
     procedure SetID(Value: Integer); stdcall;
+    function GetAnalyseAsInt: Integer;
   public
     constructor Create(const aPB: LongWord; const aPbVersion: string; aPI: int64; const aAnalyse, aAnalyseName: string; aKundeNr: Integer; const aKundeName: string; ADataRowID, aULfd: Integer);
     function Copy: IProbenAnalyse;
@@ -104,6 +105,7 @@ type
     property ULfd: Integer read GetULfd write SetULfd;
     property FehlerInfo: string read GetFehlerInfo write SetFehlerInfo;
     property ID: Integer read GetID write SetID;
+    property AnalyseAsInt: Integer read GetAnalyseAsInt;
   end;
 
   TProbenAnalysenListe = class(TBasisList<IProbenAnalyse>)
@@ -169,6 +171,14 @@ end;
 function TProbenAnalyse.GetAnalyse: string;
 begin
   result := fAnalyse;
+end;
+
+function TProbenAnalyse.GetAnalyseAsInt: Integer;
+var
+  mAnalyseNr: Integer;
+begin
+  TryStrToInt(Analyse,mAnalyseNr);
+  result := mAnalyseNr;
 end;
 
 function TProbenAnalyse.GetAnalyseName: string;
