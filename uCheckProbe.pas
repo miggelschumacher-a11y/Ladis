@@ -10,12 +10,12 @@ type
   TCheckProbe = class(TInterfacedObject)
   private
     fMvzDatei: string;
-    fPI: Integer;
+    fPI: Int64;
     fSatzNr: Integer;
   public
     function Copy: TCheckProbe;
     property MvzDatei: string read fMvzDatei write fMvzDatei;
-    property PI: Integer read fPI write fPI;
+    property PI: Int64 read fPI write fPI;
     property SatzNr: Integer read fSatzNr write fSatzNr;
   end;
 
@@ -30,8 +30,8 @@ type
         function Compare(const aCheckProbe1 , aCheckProbe2 : TCheckProbe): Integer; override;
       end;
 
-    function Find(aPI, aSatzNr: integer; const aDatei: string; aIsSorted: Boolean = false): Boolean;
-    procedure ExtractPItoList(aPI: integer; aProbenListe: TCheckProbeList);
+    function Find(aPI: int64; aSatzNr: integer; const aDatei: string; aIsSorted: Boolean = false): Boolean;
+    procedure ExtractPItoList(aPI: int64; aProbenListe: TCheckProbeList);
   end;
 
 
@@ -51,7 +51,7 @@ end;
 {
 ************************************************************************************************************************************************************************************************************************************************* TCheckProbeList **************************************************************************************************************************************************************************************************************************************************
 }
-procedure TCheckProbeList.ExtractPItoList(aPI: integer; aProbenListe: TCheckProbeList);
+procedure TCheckProbeList.ExtractPItoList(aPI: int64; aProbenListe: TCheckProbeList);
 var
   I: Integer;
 begin
@@ -65,7 +65,7 @@ begin
   end;
 end;
 
-function TCheckProbeList.Find(aPI, aSatzNr: integer; const aDatei: string; aIsSorted: Boolean = false): Boolean;
+function TCheckProbeList.Find(aPI: int64; aSatzNr: integer; const aDatei: string; aIsSorted: Boolean = false): Boolean;
 var
   mSuchCheckProbe : TCheckProbe;
   i : integer;

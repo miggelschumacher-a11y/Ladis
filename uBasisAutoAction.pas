@@ -10,10 +10,10 @@ type
 
   TAutoActionPara = class(TObject)
   private
-    fPI: Integer;
+    fPI: Int64;
     fULfd: Integer;
   public
-    property PI: Integer read fPI write fPI;
+    property PI: Int64 read fPI write fPI;
     property ULfd: Integer read fULfd write fULfd;
   end;
 
