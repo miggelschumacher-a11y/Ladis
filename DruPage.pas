@@ -210,7 +210,7 @@ begin
             for Seite:=BisSeite downto VonSeite do DruckSeite(Seite,Seite=VonSeite);
           end;
 
-      if Printer.Printing then
+       if Printer.Printing then
       begin
         // Auf jeden Fall Printer beenden.
         Printer.EndDoc;  // wurde per Newpage bereits gedruckt
@@ -587,8 +587,8 @@ begin
         // Start - Separater Druck
         // Soll der PB in Englisch gedruckt werden? (Auch, wenn der PB in Englisch UND Deutsch gedruckt werden soll!)
         if (mSprache = TSprache.Englisch)
-        then Printer.Title := Format('PI%d - PB%d - %s',[mWirkstoffPDF.PI, mWirkstoffPDF.PB, cWirkstoffDateinameTeilEN ])
-        else Printer.Title := Format('PI%d - PB%d - %s',[mWirkstoffPDF.PI, mWirkstoffPDF.PB, cWirkstoffDateinameTeilDE ]);
+        then Printer.Title := Format('PI%s - PB%s - %s',[IntToStr(mWirkstoffPDF.PI), IntToStr(mWirkstoffPDF.PB), cWirkstoffDateinameTeilEN ])
+        else Printer.Title := Format('PI%s - PB%s - %s',[IntToStr(mWirkstoffPDF.PI), IntToStr(mWirkstoffPDF.PB), cWirkstoffDateinameTeilDE ]);
 
         Printer.BeginDoc;
       end;

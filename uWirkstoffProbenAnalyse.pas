@@ -25,7 +25,7 @@ type
   public
     constructor Create(const aConnectionString: string);
     destructor Destroy; override;
-    procedure DeleteByID(aID: Integer);
+    procedure DeleteByID(aID: int64);
     procedure DeleteBy_PI_Ulfd(aPI: Int64; aUlfd: Integer);
     function LadeDoc(aQuery: TADOQuery; aID: Integer; aPI: Int64; aUlfd, aFkWirkstoff: Integer; aMitDokument: TWirkstoffLoadMode = wslOhneDoc): Boolean;
     function FindByPIandUlfd(aPI: Int64; aUlfd: Integer; out aID, aFkWirkstoff: Integer; out aName: string): Boolean;
@@ -64,6 +64,11 @@ type
     function Find(aWirkstoffID: Integer): Boolean;
   end;
 
+  {{
+  11.02.2021
+  PBA -> Proben-Analyse
+  Wird im Augenblick zur Erstellung der PDF verwendet.
+  }
   TWirkstoffPBA = class(TProbenAnalysePDF, IProbenAnalysePDF)
   public
     function CopyAnalysePDF: IProbenAnalysePDF; override;
@@ -128,7 +133,7 @@ begin
   fDeleteProc.ExecProc;
 end;
 
-procedure TWirkstoffProbenAnalyse.DeleteByID(aID: Integer);
+procedure TWirkstoffProbenAnalyse.DeleteByID(aID: int64);
 begin
   Delete(aID, 0, 0);
 end;
@@ -365,15 +370,15 @@ begin
     case aCopyMode of
       cmwsInPbEingebundene:
         begin
-          if Items[I].InPBeinbinden then
-            aDest.Add(Items[I].Copy);
+          if Items[I].InPBeinbinden
+          then aDest.Add(Items[I].Copy);
         end; // cmwsInPbEingebundene
 
       cmwsSeparatePDF:
         begin
-          if not Items[I].InPBeinbinden then
-            aDest.Add(Items[I].Copy);
-        end; // cmwsInPbEingebundene
+          if not Items[I].InPBeinbinden
+          then aDest.Add(Items[I].Copy);
+        end; // cmwsSeparatePDF
 
     else
       aDest.Add(Items[I].Copy);
@@ -398,6 +403,9 @@ end;
 
 { TWirkstoffPBA }
 
+{
+************************************************************************************************************************************************************************************************************************************************** TWirkstoffPBA ***************************************************************************************************************************************************************************************************************************************************
+}
 function TWirkstoffPBA.CopyAnalysePDF: IProbenAnalysePDF;
 begin
   result := TWirkstoffPBA.Create(ID, InPBeinbinden, Name, AnalyseAsInt, PB, PI, PbVersion, Ulfd, KundeNr );
