@@ -6509,8 +6509,10 @@ var
   mData : TStrings;
   mResults : TStringList;
   i : integer;
+  s : string;
 begin
-  if (Assigned(FPI_XML_Data))and(Msg.LParam = StrToInt(prpPI_Nr))then
+  s := PChar(Msg.LParam);
+  if (Assigned(FPI_XML_Data))and(s = prpPI_Nr)then
   begin
     mData := TStrings(Pointer(Msg.WParam));
     i := mData.IndexOf('ResultsParameter');
