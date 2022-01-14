@@ -1060,7 +1060,7 @@ begin
 
     LoadKunde(i,LocKuSatz);
 
-    if (LocKuSatz.RechZeit_u_koPBn < 5) then exit;
+//    if (LocKuSatz.RechZeit_u_koPBn < 5) then exit;
 
     CheckPruefNummer(snr,Ulfd,Data);  // falls noch keine Nr, dann jetzt zuteilen
     LoadAll;
