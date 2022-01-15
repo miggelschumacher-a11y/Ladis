@@ -295,9 +295,11 @@ begin
   and not DirectoryExists(edArchivOrdner.Text)
   then LadisMessage(Format('Archiv-Ordner "%s" existiert nicht!',[edArchivOrdner.Text]));
 
-  if (Trim(edBrukerOrdner.Text) <> '')
-  and not DirectoryExists(edBrukerOrdner.Text)
-  then LadisMessage(Format('Bruker-Ordner "%s" existiert nicht!',[edBrukerOrdner.Text]));
+  edBrukerOrdnerExit(nil);
+//  mOrdner := ExpandUNCFileName(edBrukerOrdner.Text);
+//  if (Trim(edBrukerOrdner.Text) <> '')
+//  and not DirectoryExists(mOrdner)
+//  then LadisMessage(Format('Bruker-Ordner "%s" existiert nicht!',[edBrukerOrdner.Text]));
 
   if (fKonfig.SelectQuery.State in [dsInsert,dsEdit])
   then fKonfig.SelectQuery.Post;
@@ -353,7 +355,7 @@ begin
   if not (fKonfig.SelectQuery.State in [dsInsert,dsEdit])
   then fKonfig.SelectQuery.Edit;
 
-  edBrukerOrdner.Text := aOrdner;
+  edBrukerOrdner.Text := ExpandUNCFileName(aOrdner);
 end;
 
 
@@ -366,7 +368,7 @@ end;
 procedure TSystemEinstellung.btnBrukerOrdnerClick(Sender: TObject);
 begin
   if SelectDirectory.Execute(Handle)
-  then SetBrukerOrdner(SelectDirectory.Directory);
+  then SetBrukerOrdner(ExpandUNCFileName(SelectDirectory.Directory));
 end;
 
 procedure TSystemEinstellung.JobAustragen(Sender: TObject; var Action: TCloseAction);
@@ -757,11 +759,14 @@ begin
 end;
 
 procedure TSystemEinstellung.edBrukerOrdnerExit(Sender: TObject);
+var
+  mOrdner : string;
 begin
   if (Trim(edBrukerOrdner.Text) = '')
   then exit;
 
-  if not DirectoryExists(edBrukerOrdner.Text)
+  mOrdner := ExpandUNCFileName(edBrukerOrdner.Text);
+  if not DirectoryExists(mOrdner)
   then LadisMessage(Format('"%s" existiert nicht!',[edBrukerOrdner.Text]));
 end;
 
