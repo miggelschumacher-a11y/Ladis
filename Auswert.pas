@@ -4875,7 +4875,7 @@ begin
               mSammelPB.Values['AnalyseKurzText'] := xmlAnalysisKurzText;
               mSammelPB.Values['AnalyseStart'] := DateFormat(xmlAnalysisStart);
               mSammelPB.Values['AnalyseEnde'] := DateFormat(xmlAnalysisEnd);
-              for x := 0 to Screen.FormCount-1 do
+              for x := 0 to Screen.FormCount-1
                 // Es muss gewartet werden bis die Nachricht verarbeitet worden ist.
                 // Daher SendMessage verwenden!
                 // MS 08.03.2019
@@ -4886,7 +4886,7 @@ begin
                 // Daten mit dem Status "nicht_versendet" in die SQL-DB geschrieben.
                 // Der eigentliche Versand erfolgt später.
                 // Siehe in probe2.pas -> FPI_XML_Data.ErstelleXML02
-                SendMessage(Screen.Forms[x].Handle,cOnPB_DataSent,Integer(mSammelPB),StrToInt(xmlPiNumber));
+              do SendMessage(Screen.Forms[x].Handle,cOnPB_DataSent,Integer(mSammelPB),Integer(PChar(xmlPiNumber)));
             end;
           end
           else
