@@ -7249,7 +7249,7 @@ begin
                     Drucker.Sprachen := mSprachenListePB;
                     // MS 10.03.2021
                     Drucker.ZielTyp := TZielTyp.ztDrucker;
-                    Drucker.KundeNr := KuSatz.Nummer;
+                    Drucker.KundeNr := mKuSatz.Nummer;
                     Drucker.PI := getPI_Nr;
                     Drucker.PB_Nr := GetPiKey(PSatz.PbDat,PSatz.PbLfd);
                     Drucker.AnalyseNr := PSatz.Analyseart;

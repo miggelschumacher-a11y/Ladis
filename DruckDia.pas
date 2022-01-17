@@ -456,28 +456,21 @@ begin
     end;
   end;
 
-  // Brukerliste drucken?
-  if (BrukerListPDF.Count > 0)
-  then begin
-    if (BrukerListPDF.Count > 0)
-    then begin
-      // MS 23.11.2021
-      for j := 0 to BrukerListPDF.Count-1
-      do begin
-        mBrukerPDF := BrukerListPDF[j];
-        if (Sprachen.IndexOf(GetEnumName(TypeInfo(TSprache),Ord(Englisch))) > -1)
-        then mSprache := TSprache.Englisch
-        else mSprache := TSprache.Deutsch;
+  // MS 23.11.2021
+  for j := 0 to BrukerListPDF.Count-1
+  do begin
+    // Brukerliste drucken
+    mBrukerPDF := BrukerListPDF[j];
+    if (Sprachen.IndexOf(GetEnumName(TypeInfo(TSprache),Ord(Englisch))) > -1)
+    then mSprache := TSprache.Englisch
+    else mSprache := TSprache.Deutsch;
 
-        TBrukerPDF.StaticDoIdentData(ConString,
-                                     ZielTyp,
-                                     mBrukerPDF,
-                                     mSprache);
-      end;
-
-      BrukerListPDF.Clear;
-    end; //if
+    TBrukerPDF.StaticDoIdentData(ConString,
+                                 ZielTyp,
+                                 mBrukerPDF,
+                                 mSprache);
   end;
+  BrukerListPDF.Clear;
 
 
   sh:=GetCurrentDir;             // wurde evtl. umgeschaltet
