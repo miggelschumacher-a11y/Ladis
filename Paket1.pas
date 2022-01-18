@@ -113,38 +113,10 @@ begin
 end;
 
 procedure TPaketAuswahl.mnAlphaSortClick(Sender: TObject);
-var
-  I: Integer;
-  n1 : TTreeNode;
-  Info : TInfoTextanzeige;
-  mPaket : PaketType;
 begin
-  fPaketList.SortByPaketKuerzel;
   fAktivPaketList.SortByPaketKuerzel;
   fInAktivPaketList.SortByPaketKuerzel;
-  TreeView.Items.BeginUpdate;
-  //Visible:=false;
-  Application.CreateForm(TInfoTextanzeige,Info);
-  Info.SetMax(100,'');
-  TreeView.ReadOnly:=true;
-  TreeView.Indent:=12;
-  TreeView.RightClickSelect:=true;
-  TreeView.Items.Clear;
-
-  n1:=TreeView.Items.AddObjectFirst(nil,gx('2369:Paketpreise für Analysen'),Ptr(0)); // 0. Stufe = Anker
-  Info.SetMax(fPaketList.Count ,sx1(gx('2370:Es sind %1 Paketpreise gespeichert'),Stri(fPaketList.Count)));
-  for I := fPaketList.Count-1 downto 0 do begin
-    mPaket := fPaketList.Items[i].LadisPaket;
-    TreeView.Items.AddChildObjectFirst(n1,Stri(mPaket.Nummer)+' '+Strip(mPaket.Kuerzel),Ptr(mPaket.Nummer));
-  end;//for
-
-  TreeView.Items.AddChildObjectFirst(n1,gx('2371:<Neuer Paketpreis>'),Ptr(-1)); // 1. Unterstufe
-  n1.Expand(true);  // vollständig aufblättern
-  Info.Close;
-  TreeView.Items.Item[0].Selected:=true;
-  TreeView.TopItem:=TreeView.Items.GetFirstNode;
-  TreeView.Items.EndUpdate;
-  Delay(0);
+  rdgStatusClick(nil);
 end;
 
 procedure TPaketAuswahl.JobEintragen(Sender: TObject);
@@ -487,7 +459,6 @@ end;
 procedure TPaketAuswahl.NumSortClick(Sender: TObject);
 var i,mx,snr : integer;
     Satz : PaketType;
-    n1 : TTreeNode;
     Info : TInfoTextanzeige;
     ms : TMemorystream;
 begin
@@ -498,12 +469,6 @@ begin
   TreeView.Items.BeginUpdate;
   Application.CreateForm(TInfoTextanzeige,Info);
   Info.SetMax(100,'');
-  TreeView.ReadOnly:=true;
-  TreeView.Indent:=12;
-  TreeView.RightClickSelect:=true;
-  TreeView.Items.Clear;
-
-  n1:=TreeView.Items.AddObjectFirst(nil,gx('2372:Paketpreise für Analysen'),Ptr(0));
 
   Info.SetMax(PaketVz.Anzahl div 16,sx1(gx('2373:Es sind %1 Paketpreise gespeichert'),Stri(PaketVz.Anzahl)));
   ms:=TMemorystream.Create;
@@ -515,8 +480,8 @@ begin
       ms.Position:=i*4;
       ms.Read(snr,4);
       LoadPaket(snr,Satz);
-      TreeView.Items.AddChildObjectFirst(n1,Stri(Satz.Nummer)+
-               ' '+Strip(Satz.Kuerzel),Ptr(Satz.Nummer));
+//      TreeView.Items.AddChildObjectFirst(n1,Stri(Satz.Nummer)+
+//               ' '+Strip(Satz.Kuerzel),Ptr(Satz.Nummer));
 
       if(Satz.Aktiv)
       then fAktivPaketList.Add(TPaket.Create(Satz,snr))
@@ -527,11 +492,8 @@ begin
   then fPaketList := fAktivPaketList
   else fPaketList := fInAktivPaketList;
 
-  TreeView.Items.AddChildObjectFirst(n1,gx('2374:<Neuer Paketpreis>'),Ptr(-1)); // 1. Unterstufe
-  n1.Expand(true);
-  TreeView.TopItem:=TreeView.Items.GetFirstNode;
+  rdgStatusClick(nil);
   Info.Close;
-  TreeView.Items.EndUpdate;
   Delay(0);
 end;
 
