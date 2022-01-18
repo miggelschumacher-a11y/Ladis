@@ -6636,7 +6636,7 @@ end;
 
 procedure TProbeEin.OnPB_Fehler(var Msg : TMessage);
 begin
-  if (Msg.LParam = StrToInt(prpPI_Nr))then
+  if (PChar(Msg.LParam) = prpPI_Nr)then
     F_PB_PruefenInXML.AddStrings(TStrings(Pointer(Msg.WParam)));
 end;
 

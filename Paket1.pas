@@ -10,7 +10,8 @@ interface
 uses
   Windows, Messages, SysUtils, Classes, Graphics, Controls, Forms, Dialogs,
   ComCtrls, StdCtrls, ExtCtrls, Buttons, ImgList,
-  Typen, Calls,Sonstig,NeuFrage,NetzIO,DruFrage, Grids, DirOutln, Menus, uPaket;
+  Typen, Calls,Sonstig,NeuFrage,NetzIO,DruFrage, Grids, DirOutln, Menus, uPaket,
+  JvExExtCtrls, JvRadioGroup, JvExtComponent, JvPanel;
 
 type
   TPaketAuswahl = class(TForm)
@@ -34,6 +35,8 @@ type
     Aktualisieren1: TMenuItem;
     MEnde: TMenuItem;
     mnAlphaSort: TMenuItem;
+    JvPanel1: TJvPanel;
+    rdgStatus: TJvRadioGroup;
     procedure Run;
     procedure Checkinput(Sender: TObject; Control:integer);
     procedure MerkeKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
@@ -61,8 +64,12 @@ type
     procedure MatchClick(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure mnAlphaSortClick(Sender: TObject);
+    procedure rdgStatusClick(Sender: TObject);
   private
     { Private-Deklarationen }
+    type
+      TStatus = ( aktiv, inaktiv);
+    var
     NetJobNr : byte;  // eine Unique-Variable zur internen Unterscheidung
     snr   : integer;  // als Such- und Blätter-Merker
     MerkHint : TNotifyEvent;
@@ -70,6 +77,8 @@ type
     ErneutAnzeigen: boolean;
     MerkSelected : integer;
     fPaketList : TPaketList;
+    fAktivPaketList : TPaketList;
+    fInAktivPaketList : TPaketList;
   public
     { Public-Deklarationen }
     Data : PaketType;
@@ -104,42 +113,19 @@ begin
 end;
 
 procedure TPaketAuswahl.mnAlphaSortClick(Sender: TObject);
-var
-  I: Integer;
-  n1 : TTreeNode;
-  Info : TInfoTextanzeige;
-  mPaket : PaketType;
 begin
-  fPaketList.SortByPaketKuerzel;
-  TreeView.Items.BeginUpdate;
-  //Visible:=false;
-  Application.CreateForm(TInfoTextanzeige,Info);
-  Info.SetMax(100,'');
-  TreeView.ReadOnly:=true;
-  TreeView.Indent:=12;
-  TreeView.RightClickSelect:=true;
-  TreeView.Items.Clear;
-
-  n1:=TreeView.Items.AddObjectFirst(nil,gx('2369:Paketpreise für Analysen'),Ptr(0)); // 0. Stufe = Anker
-  Info.SetMax(fPaketList.Count ,sx1(gx('2370:Es sind %1 Paketpreise gespeichert'),Stri(fPaketList.Count)));
-  for I := fPaketList.Count-1 downto 0 do begin
-    mPaket := fPaketList.Items[i].LadisPaket;
-    TreeView.Items.AddChildObjectFirst(n1,Stri(mPaket.Nummer)+' '+Strip(mPaket.Kuerzel),Ptr(mPaket.Nummer));
-  end;//for
-
-  TreeView.Items.AddChildObjectFirst(n1,gx('2371:<Neuer Paketpreis>'),Ptr(-1)); // 1. Unterstufe
-  n1.Expand(true);  // vollständig aufblättern
-  Info.Close;
-  TreeView.Items.Item[0].Selected:=true;
-  TreeView.TopItem:=TreeView.Items.GetFirstNode;
-  TreeView.Items.EndUpdate;
-  Delay(0);
+  fAktivPaketList.SortByPaketKuerzel;
+  fInAktivPaketList.SortByPaketKuerzel;
+  rdgStatusClick(nil);
 end;
 
 procedure TPaketAuswahl.JobEintragen(Sender: TObject);
 begin
   {$I *.txt}
-  fPaketList := TPaketList.Create;
+  fAktivPaketList := TPaketList.Create;
+  fInAktivPaketList := TPaketList.Create;
+  fPaketList := fAktivPaketList;
+
   MerkHint:=Application.OnHint;
   NetJobNr:=AddJob(self,gx('2347:Paketpreis - Auswahl'),0);
   ErneutAnzeigen:=false;
@@ -396,7 +382,8 @@ end;
 
 procedure TPaketAuswahl.FormDestroy(Sender: TObject);
 begin
-  fPaketList.Free;
+  fAktivPaketList.Free;
+  fInAktivPaketList.Free;
 end;
 
 procedure TPaketAuswahl.Hierarchie(Sender: TObject);
@@ -406,7 +393,9 @@ var i,mx,snr : integer;
     Info : TInfoTextanzeige;
     ms : TMemorystream;
 begin
-  fPaketList.Clear;
+  fAktivPaketList.Clear;
+  fInAktivPaketList.Clear;;
+
   AnzeigeArt:=0;
   TreeView.Items.BeginUpdate;
   //Visible:=false;
@@ -430,8 +419,15 @@ begin
       LoadPaket(snr,Satz);
       TreeView.Items.AddChildObjectFirst(n1,Stri(Satz.Nummer)+' '+
                                              Strip(Satz.Kuerzel),Ptr(Satz.Nummer));
-      fPaketList.Add(TPaket.Create(Satz,snr));
+      if(Satz.Aktiv)
+      then fAktivPaketList.Add(TPaket.Create(Satz,snr))
+      else fInAktivPaketList.Add(TPaket.Create(Satz,snr));
     end;
+
+  if (TStatus(rdgStatus.ItemIndex) = TStatus.aktiv)
+  then fPaketList.AddRange(fAktivPaketList)
+  else fPaketList.AddRange(fInAktivPaketList);
+
   TreeView.Items.AddChildObjectFirst(n1,gx('2371:<Neuer Paketpreis>'),Ptr(-1)); // 1. Unterstufe
   n1.Expand(true);  // vollständig aufblättern
   ms.Free;
@@ -463,21 +459,16 @@ end;
 procedure TPaketAuswahl.NumSortClick(Sender: TObject);
 var i,mx,snr : integer;
     Satz : PaketType;
-    n1 : TTreeNode;
     Info : TInfoTextanzeige;
     ms : TMemorystream;
 begin
-  fPaketList.Clear;
+  fAktivPaketList.Clear;
+  fInAktivPaketList.Clear;
+
   AnzeigeArt:=1;
   TreeView.Items.BeginUpdate;
   Application.CreateForm(TInfoTextanzeige,Info);
   Info.SetMax(100,'');
-  TreeView.ReadOnly:=true;
-  TreeView.Indent:=12;
-  TreeView.RightClickSelect:=true;
-  TreeView.Items.Clear;
-
-  n1:=TreeView.Items.AddObjectFirst(nil,gx('2372:Paketpreise für Analysen'),Ptr(0));
 
   Info.SetMax(PaketVz.Anzahl div 16,sx1(gx('2373:Es sind %1 Paketpreise gespeichert'),Stri(PaketVz.Anzahl)));
   ms:=TMemorystream.Create;
@@ -489,16 +480,49 @@ begin
       ms.Position:=i*4;
       ms.Read(snr,4);
       LoadPaket(snr,Satz);
-      TreeView.Items.AddChildObjectFirst(n1,Stri(Satz.Nummer)+
-               ' '+Strip(Satz.Kuerzel),Ptr(Satz.Nummer));
-      fPaketList.Add(TPaket.Create(Satz,snr));
+//      TreeView.Items.AddChildObjectFirst(n1,Stri(Satz.Nummer)+
+//               ' '+Strip(Satz.Kuerzel),Ptr(Satz.Nummer));
+
+      if(Satz.Aktiv)
+      then fAktivPaketList.Add(TPaket.Create(Satz,snr))
+      else fInAktivPaketList.Add(TPaket.Create(Satz,snr));
     end;
-  TreeView.Items.AddChildObjectFirst(n1,gx('2374:<Neuer Paketpreis>'),Ptr(-1)); // 1. Unterstufe
-  n1.Expand(true);
-  TreeView.TopItem:=TreeView.Items.GetFirstNode;
+
+  if (TStatus(rdgStatus.ItemIndex) = TStatus.aktiv)
+  then fPaketList := fAktivPaketList
+  else fPaketList := fInAktivPaketList;
+
+  rdgStatusClick(nil);
   Info.Close;
-  TreeView.Items.EndUpdate;
   Delay(0);
+end;
+
+procedure TPaketAuswahl.rdgStatusClick(Sender: TObject);
+var
+  I: Integer;
+  mTreeNode: TTreeNode;
+  mPaket: PaketType;
+begin
+  if(TStatus(rdgStatus.ItemIndex) = TStatus.aktiv)
+  then fPaketList := fAktivPaketList
+  else fPaketList := fInAktivPaketList;
+
+  TreeView.ReadOnly:=true;
+  TreeView.Indent:=12;
+  TreeView.RightClickSelect:=true;
+  TreeView.Items.Clear;
+
+  mTreeNode := TreeView.Items.AddObjectFirst(nil,gx('2369:Paketpreise für Analysen'),Ptr(0)); // 0. Stufe = Anker
+  for I := fPaketList.Count-1 downto 0 do begin
+    mPaket := fPaketList.Items[i].LadisPaket;
+    TreeView.Items.AddChildObjectFirst(mTreeNode,Stri(mPaket.Nummer)+' '+Strip(mPaket.Kuerzel),Ptr(mPaket.Nummer));
+  end;//for
+
+  TreeView.Items.AddChildObjectFirst(mTreeNode,gx('2371:<Neuer Paketpreis>'),Ptr(-1)); // 1. Unterstufe
+  mTreeNode.Expand(true);  // vollständig aufblättern
+  TreeView.Items.Item[0].Selected:=true;
+  TreeView.TopItem:=TreeView.Items.GetFirstNode;
+  TreeView.Items.EndUpdate;
 end;
 
 procedure TPaketAuswahl.AnzeigeRefresh(Sender: TObject);
