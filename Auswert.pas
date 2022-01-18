@@ -3121,7 +3121,7 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
     for i := 0 to Screen.FormCount-1 do
       // Es muss gewartet werden, bis die Nachricht verarbeitet worden ist.
       // Daher SendMessage verwenden!
-      SendMessage(Screen.Forms[i].Handle,cOnPB_Fehler,Integer(aFTP_PruefListe),StrToInt(xmlPiNumber));
+      SendMessage(Screen.Forms[i].Handle,cOnPB_Fehler,Integer(aFTP_PruefListe),Integer(PChar(xmlPiNumber)));
   end;
 
   function GetUnterschrift(aUnterschriftListe : TStringlist):string;
