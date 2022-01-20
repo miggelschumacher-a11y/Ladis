@@ -524,7 +524,7 @@ begin
             begin
               mPerformanceInfo := TPerformanceInfo.Create;
               try
-                mPerformanceInfo.PI := mqPerf.FieldByName('PI').AsInteger;
+                mPerformanceInfo.PI := mqPerf.FieldByName('PI').AsLargeInt;
                 mPerformanceInfo.AnalyseNr := mqPerf.FieldByName('AnalyseNr').AsInteger;
                 mPerformanceInfo.ULfdnr := mqPerf.FieldByName('ULfdnr').AsInteger;
                 mPerformanceInfo.Bezeichnung := mqPerf.FieldByName('Bezeichnung').AsString;
