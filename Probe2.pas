@@ -7744,6 +7744,7 @@ begin
                               mHatZusatzInfoC13[i] := (TC13data.StaticFindZusatzInfo(mPi64,Ansatz.Nummer));
                               // MS 05.01.2021
                               // Die AI koennen jetzt auch manuell bestimmt werden.
+
                               mHatStandardZusatzInfo[i] := TZusatzInfo.StaticFindZusatzInfo(Main.CurrentConString,ValI(getPI_Nr),i);
                             end;
 

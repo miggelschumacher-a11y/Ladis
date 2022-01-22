@@ -34,7 +34,7 @@ type
 implementation
 
 uses
-  dPerformanceInfo;
+  dPerformanceInfo, Typen;
 
 {
 *************************************************************************************************************************************************************************************************************************************************** TPrognoseDB ****************************************************************************************************************************************************************************************************************************************************
@@ -88,7 +88,8 @@ begin
   fqInsertPrognose.SQL.Add(',:PaketSubNr');
   fqInsertPrognose.SQL.Add(',:Status ) set :ID = scope_identity()');
 
-  fqInsertPrognose.Parameters.ParamByName('PI').DataType := ftLargeInt;
+  fqInsertPrognose.Parameters.ParamByName('PI').DataType := ftString;
+  fqInsertPrognose.Parameters.ParamByName('PI').Size := cPI_StringSize;
   fqInsertPrognose.Parameters.ParamByName('PI').Direction := pdInput;
   fqInsertPrognose.Parameters.ParamByName('ULfdNr').DataType := ftInteger;
   fqInsertPrognose.Parameters.ParamByName('ULfdNr').Direction := pdInput;
@@ -143,7 +144,8 @@ begin
   fqUpdatePrognose.SQL.Add(',Status = :Status');
   fqUpdatePrognose.SQL.Add('where ID = :ID');
 
-  fqUpdatePrognose.Parameters.ParamByName('PI').DataType := ftLargeInt;
+  fqUpdatePrognose.Parameters.ParamByName('PI').DataType := ftString;
+  fqUpdatePrognose.Parameters.ParamByName('PI').Size := cPI_StringSize;
   fqUpdatePrognose.Parameters.ParamByName('PI').Direction := pdInput;
   fqUpdatePrognose.Parameters.ParamByName('ULfdNr').DataType := ftInteger;
   fqUpdatePrognose.Parameters.ParamByName('ULfdNr').Direction := pdInput;

@@ -65,7 +65,7 @@ type
     class procedure Refresh(aDataset : TDataset; aIndexField : string = 'ID');
     function Load(aPara : TStrings): Boolean;
     procedure LoadAuftrag(aID : Integer); overload;
-    function LoadAuftrag(aPI, aLfdNr : integer): Boolean; overload;
+    function LoadAuftrag(aPI: Int64; aLfdNr : integer): Boolean; overload;
     procedure UpdateProbe(aID : Integer; const aLadisPI : string; aStatus : TUniLabCSV.TStatus);
     procedure UpdatePA(aID, aPA: Integer);
     procedure setPruefAnalyseArt(aID,aAnalyseArt : Integer);
@@ -1031,7 +1031,7 @@ begin
   end;
 end;
 
-function TdUniLabSql.LoadAuftrag(aPI, aLfdNr : integer): Boolean;
+function TdUniLabSql.LoadAuftrag(aPI: Int64; aLfdNr : integer): Boolean;
 begin
   result := false;
   try
@@ -1040,8 +1040,9 @@ begin
     qrMaster.Parameters.Clear;
     erstelleMasterBaseSQL(qrMaster.SQL);
     qrMaster.SQL.Add('where LadisPI = :PI');
-    qrMaster.Parameters.ParamByName('PI').DataType := ftLargeInt;
-    qrMaster.Parameters.ParamByName('PI').Value := aPI;
+    qrMaster.Parameters.ParamByName('PI').DataType := ftString;
+    qrMaster.Parameters.ParamByName('PI').Size := cPI_StringSize;
+    qrMaster.Parameters.ParamByName('PI').Value := IntToStr(aPI);
     // Wenn LfdNr gesetzt ist, wird versucht einen bestimmten Auftrag zu laden.
     // Wenn LfdNr nicht gesetzt ist, wird versucht alle Auftr�ge mit der entsprecheden PI zu laden.
     if(aLfdNr > 0)then

@@ -1041,7 +1041,6 @@ end;
 procedure TPruefEinzel.EinfachExportPB2Web;
 var
   KuNr, i      : integer;
-  LocKuSatz : KundenType;
   mCmpDatum : TDateTime;
 begin
   if ((ErfassBox.Checked) and (ArchivMj=0)) then
@@ -1059,9 +1058,7 @@ begin
     i := KundenNrVz.ReadInt(KuNr);
     if i=0 then exit;
 
-    LoadKunde(i,LocKuSatz);
-
-    if (LocKuSatz.RechZeit_u_koPBn < 5) then exit;
+//    if (LocKuSatz.RechZeit_u_koPBn < 5) then exit;
 
     CheckPruefNummer(snr,Ulfd,Data);  // falls noch keine Nr, dann jetzt zuteilen
     LoadAll;

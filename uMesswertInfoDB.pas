@@ -120,7 +120,8 @@ begin
   fqInsertMesswertInfo.Parameters.ParamByName('Status').Direction := TParameterDirection.pdInput;
   fqInsertMesswertInfo.Parameters.ParamByName('Status').DataType := TFieldType.ftSmallint;
   fqInsertMesswertInfo.Parameters.ParamByName('PI').Direction := TParameterDirection.pdInput;
-  fqInsertMesswertInfo.Parameters.ParamByName('PI').DataType := TFieldType.ftLargeint;
+  fqInsertMesswertInfo.Parameters.ParamByName('PI').DataType := TFieldType.ftString;
+  fqInsertMesswertInfo.Parameters.ParamByName('PI').Size := cPI_StringSize;
   fqInsertMesswertInfo.Parameters.ParamByName('Ulfd').Direction := TParameterDirection.pdInput;
   fqInsertMesswertInfo.Parameters.ParamByName('Ulfd').DataType := TFieldType.ftInteger;
   fqInsertMesswertInfo.Parameters.ParamByName('ID').DataType := ftInteger;
