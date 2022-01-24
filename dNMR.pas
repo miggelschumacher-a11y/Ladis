@@ -172,7 +172,7 @@ function TNMR_Data.FindPIinMessung(aPI: Int64; aAnalyseNr: Integer; aStatus: TSt
 begin
   qrMessung.Close;
   qrMessung.Parameters.Clear;
-  qrMessung.Parameters.CreateParameter('PI', ftLargeint, pdInput, 8, aPI);
+  qrMessung.Parameters.CreateParameter('PI', ftString, pdInput, 10, IntToStr(aPI));
   qrMessung.Parameters.CreateParameter('AnalyseNr', ftInteger, pdInput, 4, aAnalyseNr);
   qrMessung.Parameters.CreateParameter('Status', ftString, pdInput, 25, GetEnumName(TypeInfo(TStatus), ord(aStatus)));
   qrMessung.Open;

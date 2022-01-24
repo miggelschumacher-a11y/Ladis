@@ -297,7 +297,7 @@ end;
 
 function TPrognoseDB.InsertPrognose(const aPI: Int64; aAnalyseNr: Integer; const aBezeichnung: string; aEinzelpreis, aGesamtBrutto, aGesamtNetto, aMenge, aMwstKz, aRabattPreis, aRabattProzentNeu: Double; aULfd, aPaketNr, aPaketSubNr: Integer; const aStatus: string; aKundeNr: Integer): Integer;
 begin
-  fqInsertPrognose.Parameters.ParamByName('PI').Value := aPI;
+  fqInsertPrognose.Parameters.ParamByName('PI').Value := IntToStr(aPI);
   fqInsertPrognose.Parameters.ParamByName('ULfdNr').Value := aULfd;
   fqInsertPrognose.Parameters.ParamByName('AnalyseNr').Value := aAnalyseNr;
   fqInsertPrognose.Parameters.ParamByName('KundeNr').Value := aKundeNr;
@@ -323,7 +323,8 @@ begin
   fqPrognose.SQL.AddStrings(fqPrognoseSQL);
   fqPrognose.SQL.Add(aTableHints);
   fqPrognose.SQL.AddStrings(fqPrognoseWhere);
-  fqPrognose.Parameters.ParamByName('PI').DataType := ftLargeInt;
+  fqPrognose.Parameters.ParamByName('PI').DataType := ftString;
+  fqPrognose.Parameters.ParamByName('PI').Size:= cPI_StringSize;
   fqPrognose.Parameters.ParamByName('PI').Direction := pdInput;
   fqPrognose.Parameters.ParamByName('PI').Value := aPI;
   fqPrognose.Parameters.ParamByName('AnalyseNr').DataType := ftInteger;
@@ -410,7 +411,7 @@ end;
 
 procedure TPrognoseDB.UpdatePrognose(aID: Integer; const aPI: Int64; aAnalyseNr: Integer; const aBezeichnung: string; aEinzelpreis, aGesamtBrutto, aGesamtNetto, aMenge, aMwstKz, aRabattPreis, aRabattProzentNeu: Double; aULfd, aPaketNr, aPaketSubNr: Integer; const aStatus: string; aKundeNr: Integer);
 begin
-  fqUpdatePrognose.Parameters.ParamByName('PI').Value := aPI;
+  fqUpdatePrognose.Parameters.ParamByName('PI').Value := IntToStr(aPI);
   fqUpdatePrognose.Parameters.ParamByName('ULfdNr').Value := aULfd;
   fqUpdatePrognose.Parameters.ParamByName('AnalyseNr').Value := aAnalyseNr;
   fqUpdatePrognose.Parameters.ParamByName('KundeNr').Value := aKundeNr;
