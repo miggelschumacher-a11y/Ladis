@@ -1256,14 +1256,21 @@ end;
 procedure TPbVersandManager.DeleteIfExists(const aDateiname: string; aPbVersandListe: TPbVersandListe);
 var
   i : integer;
+  mFindList : TPbVersandListe;
 begin
-   if aPbVersandListe.FindDatei(TPath.GetFileName(mSuchRec.Name),mFindList)
-   then begin
-     for I := 0 to mFindList.Count-1
-     do begin
-       aPbVersandListe.Remove(mFindList[i]);
-     end;
-   end;
+  mFindList := TPbVersandListe.Create;
+  try
+    if aPbVersandListe.FindDatei(TPath.GetFileName(aDateiname),mFindList)
+    then begin
+      for I := 0 to mFindList.Count-1
+      do begin
+        fPbVersandDB.DeleteDbEntry(TPbVersand(mFindList[i]).DbID);
+        aPbVersandListe.Remove(mFindList[i]);
+      end;
+    end;
+  finally
+    mFindList.Free;
+  end;
 end;
 
 procedure TPbVersandManager.DoBrukerDateien;
