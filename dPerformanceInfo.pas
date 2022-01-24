@@ -24,7 +24,7 @@ type
     class function StaticPruefeKunde(aProbe: ProbenType; aLfdNr: integer): Boolean; static;
   public
     constructor Create(const aConnectionString : string); reintroduce;
-    procedure AlleLoeschen(aPI: Integer);
+    procedure AlleLoeschen(aPI: Int64);
     procedure DruckZeitpunktPBS(aPI : Int64; aAnalyseNr, aULfdNr : integer);
     procedure ErstelleZeitpunktPB(aPI : Int64; aAnalyseNr, aULfdNr : integer);
     procedure ErstelleZeitpunktFertigFuerVersand(aPI: Int64; aAnalyseNr, aULfdNr: integer; aZeitpunkt: TDatetime);
@@ -36,7 +36,7 @@ type
     procedure PruefeProbeInDB(aProbe: ProbenType); overload;
     procedure SetBelegInfo(aAnzPI, aANzPB, aAnzAnalysen : integer);
     procedure SetStatus(aPI : Int64; aAnalyseNr, aULfdNr : integer; aStatus : TPerformanceInfoStatus);
-    class function StaticAlleLoeschen(const aConnectionString: string; aPI: Integer): Boolean; static;
+    class function StaticAlleLoeschen(const aConnectionString: string; aPI: Int64): Boolean; static;
     class procedure StaticDruckZeitpunktPBS(const aConnectionString: string; aPI: Int64; aAnalyseNr, aULfdNr: integer); static;
     class procedure StaticErstelleZeitpunktPB(const aConnectionString: string; aPI: Int64; aAnalyseNr, aULfdNr: integer); static;
     class procedure StaticErstelleZeitpunktFertigfuerVersand(const aConnectionString: string; aPI: Int64; aAnalyseNr, aULfdNr: integer; aZeitpunkt: TDatetime); static;
@@ -80,7 +80,8 @@ begin
   fqLoescheAllePruefsaetze.Connection := DB;
   fqLoescheAllePruefsaetze.SQL.Add('update PerformanceInfo_V set Geloescht = 1 where PI = :PI');
   fqLoescheAllePruefsaetze.Parameters.ParamByName('PI').Direction := TParameterDirection.pdInput;
-  fqLoescheAllePruefsaetze.Parameters.ParamByName('PI').DataType := ftLargeint;
+  fqLoescheAllePruefsaetze.Parameters.ParamByName('PI').DataType := ftString;
+  fqLoescheAllePruefsaetze.Parameters.ParamByName('PI').Size := cPI_StringSize;
   fqLoescheAllePruefsaetze.Prepared := true;
 
   fqDelete := TADOQuery.Create(nil);
@@ -142,7 +143,8 @@ begin
 //  fqHistorie.SQL.SaveToFile('Sql.txt');
   fqHistorie.Parameters.ParamByName('Datum').DataType := ftDateTime;
   fqHistorie.Parameters.ParamByName('Datum').Direction := pdInput;
-  fqHistorie.Parameters.ParamByName('PI').DataType := ftLargeInt;
+  fqHistorie.Parameters.ParamByName('PI').DataType := ftString;
+  fqHistorie.Parameters.ParamByName('PI').Size := cPI_StringSize;
   fqHistorie.Parameters.ParamByName('PI').Direction := pdInput;
   fqHistorie.Parameters.ParamByName('ULfdNr').DataType := ftInteger;
   fqHistorie.Parameters.ParamByName('ULfdNr').Direction := pdInput;
@@ -189,9 +191,9 @@ begin
   fqHistorie.Prepared := true;
 end;
 
-procedure TPerformanceInfoData.AlleLoeschen(aPI: Integer);
+procedure TPerformanceInfoData.AlleLoeschen(aPI: Int64);
 begin
-  fqLoescheAllePruefsaetze.Parameters.ParamByName('PI').Value := aPI;
+  fqLoescheAllePruefsaetze.Parameters.ParamByName('PI').Value := IntToStr(aPI);
   fqLoescheAllePruefsaetze.ExecSQL;
 end;
 
@@ -636,7 +638,7 @@ begin
   qrArbeit.ExecSQL;
 end;
 
-class function TPerformanceInfoData.StaticAlleLoeschen(const aConnectionString: string; aPI: Integer): Boolean;
+class function TPerformanceInfoData.StaticAlleLoeschen(const aConnectionString: string; aPI: Int64): Boolean;
 var
   mPerformanceInfoData : TPerformanceInfoData;
 begin

@@ -165,6 +165,8 @@ const
   // MS 26.11.2020
   // Parameter fuer Kunden-Browser
   cMultiSelect = true;
+  // MS 22.01.2022
+  cPI_StringSize = 10;
 type
   // Reihenfolge nicht �ndern!!
   TSprache = (Deutsch, Englisch, Keine);

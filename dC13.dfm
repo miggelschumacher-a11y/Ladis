@@ -36,13 +36,13 @@ object C13data: TC13data
   end
   object qrPI: TADOQuery
     Connection = DB
+    CursorType = ctStatic
     Parameters = <
       item
         Name = 'PI'
         Attributes = [paSigned, paNullable]
-        DataType = ftLargeint
-        Precision = 19
-        Size = 8
+        DataType = ftString
+        Size = 10
         Value = Null
       end
       item
@@ -92,7 +92,8 @@ object C13data: TC13data
       '      ,[AI_02]'
       '      ,[AI_03]'
       'from C13'
-      'where PI = :PI'
+      'where 1=1'
+      'and PI = :PI'
       'and AnalyseNr = :AnalyseNr'
       'and Status = :Status')
     Left = 56

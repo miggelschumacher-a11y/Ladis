@@ -27,7 +27,7 @@ type
     procedure LadeZusatzInfoUlfd(aPI: Int64; aULfd: Integer);
     function FindZusatzInfo(aPI: Int64; aULfd: Integer; aNummerListe: TNummernListe): Boolean;
     class function StaticFindZusatzInfo(const aConnectionString: string; aPI: Int64; aULfd: Integer): Boolean; overload;
-    class function StaticFindZusatzInfo(const aConnectionString: string; aPI, aULfd: Integer; aNummerListe: TNummernListe): Boolean; overload;
+    class function StaticFindZusatzInfo(const aConnectionString: string; aPI: Int64; aULfd: Integer; aNummerListe: TNummernListe): Boolean; overload;
     procedure Loesche(aPI: Int64; aULfd: Integer);
     class procedure StaticLoesche(const aConnectionString: string; aPI: Int64; aULfd: Integer);
     property NummernListe: TNummernListe read fNummernListe write fNummernListe;
@@ -154,8 +154,8 @@ begin
     if (mPara <> nil) then
     begin
       mPara.Direction := TParameterDirection.pdInput;
-      mPara.DataType := TFieldType.ftLargeInt;
-      mPara.Value := aPI;
+      mPara.DataType := TFieldType.ftString;
+      mPara.Value := IntToStr(aPI);
     end;
 
     mPara := fZusatzInfoQuery.Parameters.FindParam('Ulfd');
@@ -206,7 +206,7 @@ begin
   aWhereSql.Add('and Ulfd = :Ulfd');
 end;
 
-class function TZusatzInfo.StaticFindZusatzInfo(const aConnectionString: string; aPI, aULfd: Integer; aNummerListe: TNummernListe): Boolean;
+class function TZusatzInfo.StaticFindZusatzInfo(const aConnectionString: string; aPI: Int64; aULfd: Integer; aNummerListe: TNummernListe): Boolean;
 var
   mZusatzInfo: TZusatzInfo;
 begin

@@ -56,7 +56,7 @@ type
 implementation
 
 uses
-  Calls,Sonstig;
+  Calls,Sonstig, Typen;
 
 const
   cMesswertInfoOrderBy : array[TMesswertInfoOrderBy]of string[12] = ('PI', 'AngelegtAm', 'Status');
@@ -120,7 +120,8 @@ begin
   fqInsertMesswertInfo.Parameters.ParamByName('Status').Direction := TParameterDirection.pdInput;
   fqInsertMesswertInfo.Parameters.ParamByName('Status').DataType := TFieldType.ftSmallint;
   fqInsertMesswertInfo.Parameters.ParamByName('PI').Direction := TParameterDirection.pdInput;
-  fqInsertMesswertInfo.Parameters.ParamByName('PI').DataType := TFieldType.ftLargeint;
+  fqInsertMesswertInfo.Parameters.ParamByName('PI').DataType := TFieldType.ftString;
+  fqInsertMesswertInfo.Parameters.ParamByName('PI').Size := cPI_StringSize;
   fqInsertMesswertInfo.Parameters.ParamByName('Ulfd').Direction := TParameterDirection.pdInput;
   fqInsertMesswertInfo.Parameters.ParamByName('Ulfd').DataType := TFieldType.ftInteger;
   fqInsertMesswertInfo.Parameters.ParamByName('ID').DataType := ftInteger;
@@ -229,7 +230,7 @@ function TMesswertInfoDB.InsertMesswertInfo(const aAnwender: string; aPI: int64;
 begin
   fqInsertMesswertInfo.Parameters.ParamByName('AngelegtVon').Value := aAnwender;
   fqInsertMesswertInfo.Parameters.ParamByName('Status').Value := Integer(aStatus);
-  fqInsertMesswertInfo.Parameters.ParamByName('PI').Value := aPI;
+  fqInsertMesswertInfo.Parameters.ParamByName('PI').Value := IntToStr(aPI);
   fqInsertMesswertInfo.Parameters.ParamByName('Ulfd').Value := aULfd;
   fqInsertMesswertInfo.ExecSQL;
   result := (fqInsertMesswertInfo.Parameters.ParamByName('ID').Value);

@@ -993,8 +993,6 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
           // MS 05.01.2021
           // Wird ab jetzt auch für alle anderen Analysen berücksichtigt.
           // --------------
-          // AI wird nur auf den PB gedruckt, wenn sie nicht in der AI aus der DB kommt,
-          // oder, es wird gerade eine AI gedruckt.
           // PSatz.ErgebnisTextNrArr wird von aussen fuer die Routine vorbereitet!
           if (PSatz.ErgebnisTextNrArr[l] > 0)then
           begin
@@ -1747,7 +1745,6 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
         // MS 05.01.2021
         // Wird ab jetzt auch für alle anderen Analysen berücksichtigt.
         // --------------
-        // AI wird nur auf den PB gedruckt, wenn sie nicht in der AI aus der DB kommt, oder, es wird gerade eine AI gedruckt.
         // In PSatz.ErgebnisTextNrArr werden die AI gesetzt.
         // Falls in PSatz.ErgebnisTextNrArr Werte aus Ladis vorhanden sind, werden sie eventuell mit den DB-Werten ueberschrieben.
         // Ob die AI gedruckt wird oder nicht, wird in der Routine ErmittleAI entschieden. (siehe unten)
