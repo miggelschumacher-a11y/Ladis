@@ -452,6 +452,7 @@ type
     function FindBrukerPDF(const aBrukerOrdner: string; aDateiListe: TStringList; aWdhLevel: array of string): Boolean; overload;
     //1 Gibt den Dateinamen des Bruker-PDFs zurück.
     class function StaticFindBrukerPDF(const aConString: string; aPI: Int64; out aKomplettDateiname: string): Boolean; static;
+    procedure DeleteIfExists(const aDateiname: string; aPbVersandListe: TPbVersandListe);
     {{
     Property VersandDtl is read only and run time only.
     }
@@ -1252,6 +1253,19 @@ begin
   end;
 end;
 
+procedure TPbVersandManager.DeleteIfExists(const aDateiname: string; aPbVersandListe: TPbVersandListe);
+var
+  i : integer;
+begin
+   if aPbVersandListe.FindDatei(TPath.GetFileName(mSuchRec.Name),mFindList)
+   then begin
+     for I := 0 to mFindList.Count-1
+     do begin
+       aPbVersandListe.Remove(mFindList[i]);
+     end;
+   end;
+end;
+
 procedure TPbVersandManager.DoBrukerDateien;
 const
   cErrorPrefix = 'TPbVersandManager.DoBrukerDateien' + #13#10;
@@ -1539,7 +1553,7 @@ var
   mSuchRec : TSearchRec;
   s1, s2, mSuchOrdner: string;
   mDateiHandle: THandle;
-  I: Integer;
+  mPbVersand: TPbVersand;
 begin
   mSuchOrdner := PrepOrdner(aOrdner);
 
@@ -1570,6 +1584,12 @@ begin
       // Ist das Datum der Dateien im Lokal-Out und im OUT-Ordner gleich?
 //      and TConvertDatum.StaticSameDateTime(TFile.GetLastWriteTime(LokalOut + mSuchRec.Name),TFile.GetLastWriteTime(mSuchOrdner + mSuchRec.Name))
       then continue;
+
+      if IsDateiInListe(mSuchRec.Name)
+      then begin
+        DeleteIfExists(mSuchRec.Name,fVersandData.PbVersandListe);
+        DeleteIfExists(mSuchRec.Name,fBackupVersandList);
+      end;
 
       aDateiListe.Add(mSuchRec.Name);
       DoInfo(procedure

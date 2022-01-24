@@ -176,7 +176,7 @@ begin
   DeleteDbEntryPrim('', // aPbNr
                     aStatus,
                     aMitarbeiterNr,
-                    -1, //aPI
+                    -1, // aPI
                     -1, // aUlfd
                     -1, // aAnalyseNr
                     aNurDatei,
@@ -189,9 +189,9 @@ begin
   DeleteDbEntryPrim( '', // aPbNr
                      TPbVersandStatus.pbvsUnbestimmt,
                      -1, // aMitarbeiterNr
-                     -1,
-                     -1,
-                     -1,
+                     -1, // aPI
+                     -1, // aUlfd
+                     -1, // aAnalyseNr
                      '', // aNurDatei
                      aID
                      );
