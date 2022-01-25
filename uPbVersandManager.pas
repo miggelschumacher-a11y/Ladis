@@ -1561,6 +1561,7 @@ var
   s1, s2, mSuchOrdner: string;
   mDateiHandle: THandle;
   mPbVersand: TPbVersand;
+  mCheckLastWriteTimeResult: TEqualResult;
 begin
   mSuchOrdner := PrepOrdner(aOrdner);
 
@@ -1585,18 +1586,20 @@ begin
         continue;
 
       // Vergleicht den TimeStamp der letzten Aenderung der Datei mit dem aus "fBackupVersandList".
-      if (CheckLastWriteTime(mSuchOrdner + mSuchRec.Name) = eqEqual)
-      // Die Datei existiert bereits im Lokal-Out-Ordner
-//      and FileExists(LokalOut + mSuchRec.Name)
-      // Ist das Datum der Dateien im Lokal-Out und im OUT-Ordner gleich?
-//      and TConvertDatum.StaticSameDateTime(TFile.GetLastWriteTime(LokalOut + mSuchRec.Name),TFile.GetLastWriteTime(mSuchOrdner + mSuchRec.Name))
+      // Wenn sich nichts geändert hat, kann sofort an den Schleifenanfang zurückgesprungen werden.
+      // In CheckLastWriteTime wird geprüft, ob die Datei in fBackupVersandList vorhanden ist.
+      // Falls nicht gibt CheckLastWriteTime eqNotExists zurück.
+      mCheckLastWriteTimeResult := CheckLastWriteTime(mSuchOrdner + mSuchRec.Name);
+      if (mCheckLastWriteTimeResult = eqEqual)
       then continue;
 
-      if IsDateiInListe(mSuchRec.Name)
-      then begin
-        DeleteIfExists(mSuchRec.Name,fVersandData.PbVersandListe);
-        DeleteIfExists(mSuchRec.Name,fBackupVersandList);
-      end;
+      // MS 25.01.2022
+      // Wenn mCheckLastWriteTimeResult den Wert eqNotEqual hat, ist die Datei in der Liste und somit auch in der Datenbank vorhanden.
+      // Da die Timestamps der Datenbank und der Datei unterschiedlich sind,
+      // muss der Eintrag aus der Datenbank und fBackupVersandList gelöscht werden.
+      // Sonst werden keine neuen Einträge für die DB erzeugt!
+      if (mCheckLastWriteTimeResult = eqNotEqual)
+      then DeleteIfExists(mSuchRec.Name,fBackupVersandList);
 
       aDateiListe.Add(mSuchRec.Name);
       DoInfo(procedure
