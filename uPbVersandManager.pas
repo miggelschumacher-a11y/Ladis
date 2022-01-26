@@ -1264,6 +1264,7 @@ begin
     then begin
       for I := 0 to mFindList.Count-1
       do begin
+//        fPbVersandDB.DeleteDbEntry(TPbVersand(mFindList[i]).PbMitVersion);
         fPbVersandDB.DeleteDbEntry(TPbVersand(mFindList[i]).DbID);
         aPbVersandListe.Remove(mFindList[i]);
       end;

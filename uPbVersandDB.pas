@@ -38,7 +38,7 @@ type
     "@MitarbeiterNr", „@PI“, „@AnalyseNr“ oder „@Ulfd“
     den Default-Wert -1 haben, werden sie nicht berücksichtigt.
     }
-    procedure DeleteDbEntryPrim(const aPbNr: string; aStatus: TPbVersandStatus; aMitarbeiterNr: Integer; aPI: Int64; aUlfd, aAnalyseNr: Integer; const aNurDatei: string; aID: int64);
+    procedure DeleteDbEntryPrim(const aPbNr, aAllePB: string; aStatus: TPbVersandStatus; aMitarbeiterNr: Integer; aPI: Int64; aUlfd, aAnalyseNr: Integer; const aNurDatei: string; aID: int64);
   public
     constructor Create(const aConString: string);
     destructor Destroy; override;
@@ -70,6 +70,10 @@ type
     Löscht alle Versand-Einträge mit "aPI", "aUlfd" und "aAnalyseNr"
     }
     procedure DeleteDbEntry(aPI: Int64; aUlfd, aAnalyseNr: Integer); overload;
+    {{
+    Löscht alle Versand-Einträge mit "aPbNr"
+    }
+    procedure DeleteDbEntry(const aPbNr: string); overload;
     {{
     Löscht alle Versand-Einträge mit "aPbNr", "aStatus" und "aMitarbeiterNr"
     }
@@ -174,6 +178,7 @@ end;
 procedure TPbVersandDB.DeleteDateiDbEntry(const aNurDatei: string; aStatus: TPbVersandStatus; aMitarbeiterNr: Integer);
 begin
   DeleteDbEntryPrim('', // aPbNr
+                    '', // aAllePB
                     aStatus,
                     aMitarbeiterNr,
                     -1, // aPI
@@ -187,6 +192,7 @@ end;
 procedure TPbVersandDB.DeleteDbEntry(aID: Integer);
 begin
   DeleteDbEntryPrim( '', // aPbNr
+                     '', // aAllePB
                      TPbVersandStatus.pbvsUnbestimmt,
                      -1, // aMitarbeiterNr
                      -1, // aPI
@@ -203,6 +209,7 @@ Löscht alle Versand-Einträge mit "aPI" und "aMitarbeiterNr"
 procedure TPbVersandDB.DeleteDbEntry(aPI: Int64; aMitarbeiterNr: Integer);
 begin
   DeleteDbEntryPrim('', // aPbNr
+                    '', // aAllePB
                     TPbVersandStatus.pbvsUnbestimmt,
                     aMitarbeiterNr,
                     aPI,
@@ -219,6 +226,7 @@ Löscht alle Versand-Einträge mit "aPI", "aUlfd" und "aAnalyseNr"
 procedure TPbVersandDB.DeleteDbEntry(aPI: Int64; aUlfd, aAnalyseNr: Integer);
 begin
   DeleteDbEntryPrim('', // aPbNr
+                    '', // aAllePB
                     TPbVersandStatus.pbvsUnbestimmt,
                     -1, // aMitarbeiterNr
                     aPI,
@@ -230,11 +238,29 @@ begin
 end;
 
 {{
+Löscht alle Versand-Einträge mit "aPbNr"
+}
+procedure TPbVersandDB.DeleteDbEntry(const aPbNr: string);
+begin
+  DeleteDbEntryPrim('',
+                    aPbNr,
+                    TPbVersandStatus.pbvsUnbestimmt,
+                    -1,// aMitarbeiterNr
+                    -1,// aPI
+                    -1,// aUlfd
+                    -1,// aAnalyseNr,
+                    '',// aNurDatei
+                    0  // aID
+                    );
+end;
+
+{{
 Löscht alle Versand-Einträge mit "aPbNr", "aStatus" und "aMitarbeiterNr"
 }
 procedure TPbVersandDB.DeleteDbEntry(const aPbNr: string; aStatus: TPbVersandStatus; aMitarbeiterNr: Integer);
 begin
   DeleteDbEntryPrim(aPbNr,
+                    '', // aAllePB
                     aStatus,
                     aMitarbeiterNr,
                     -1,// aPI
@@ -251,17 +277,18 @@ Wenn deren Parameter „@PB“ den Wert null hat oder die Parameter "@Status",
 "@MitarbeiterNr", „@PI“, „@AnalyseNr“ oder „@Ulfd“
 den Default-Wert -1 haben, werden sie nicht berücksichtigt.
 }
-procedure TPbVersandDB.DeleteDbEntryPrim(const aPbNr: string; aStatus: TPbVersandStatus; aMitarbeiterNr: Integer; aPI: Int64; aUlfd, aAnalyseNr: Integer; const aNurDatei: string; aID: int64);
+procedure TPbVersandDB.DeleteDbEntryPrim(const aPbNr, aAllePB: string; aStatus: TPbVersandStatus; aMitarbeiterNr: Integer; aPI: Int64; aUlfd, aAnalyseNr: Integer; const aNurDatei: string; aID: int64);
 begin
-  fD_Proc01.Parameters.ParamByName('@ID').Value := aID;
+  fD_Proc01.Parameters.ParamByName('@ID').Value := IntToStr(aID);
   fD_Proc01.Parameters.ParamByName('@PB').Value := aPbNr;
+  fD_Proc01.Parameters.ParamByName('@AllePB').Value := aAllePB;
 
   if(aStatus = TPbVersandStatus.pbvsUnbestimmt)
   then fD_Proc01.Parameters.ParamByName('@Status').Value := -1
   else fD_Proc01.Parameters.ParamByName('@Status').Value := Integer(aStatus);
 
   fD_Proc01.Parameters.ParamByName('@MitarbeiterNr').Value := aMitarbeiterNr;
-  fD_Proc01.Parameters.ParamByName('@PI').Value := aPI;
+  fD_Proc01.Parameters.ParamByName('@PI').Value := IntToStr(aPI);
   fD_Proc01.Parameters.ParamByName('@Ulfd').Value := aUlfd;
   fD_Proc01.Parameters.ParamByName('@AnalyseNr').Value := aAnalyseNr;
   fD_Proc01.Parameters.ParamByName('@NurDatei').Value := aNurDatei;
