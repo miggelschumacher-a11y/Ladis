@@ -70,6 +70,7 @@ type
     alles was davor steht zurueck.
     }
     class procedure StaticClean(var aText: string); static;
+    class procedure StaticAddAdressToPara(aParaList: TStringlist; const aAdress: string; aNr: integer); static;
   end;
 
 implementation
@@ -362,13 +363,18 @@ begin
   end;
 end;
 
+class procedure TEmail.StaticAddAdressToPara(aParaList: TStringlist; const aAdress: string; aNr: integer);
+begin
+  aParaList.Values[Format('to%.2d', [aNr + 1])] := Trim(aAdress);
+end;
+
 {{
 In den Ladis-Daten werden die E-Mail-Adressen für die PB unter
 anderen auch in Frei-Text-Feldern gespeichert, in denen manchmal
 zum Ende des Textes unleserliche Zeichen enthalten sind.
 Deshalb haben wir beschlossen, wenn fuenf Leerzeichen hintereinander
 folgen, den Text nur bis hier zu nutzen.
-Das bedeutet also, die Routine sucht im Tex nach den ersten
+Das bedeutet also, die Routine sucht im Text nach den ersten
 fuenf hintereinander folgenden Leerzeichen und gibt in „aText“
 alles was davor steht zurueck.
 }

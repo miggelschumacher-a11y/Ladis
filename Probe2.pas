@@ -3613,10 +3613,12 @@ begin
           mEmailPara.Values['Subject'] := 'Keine Bruker-Datei gefunden';
           mEmailPara.Values['Body'] := mMailBody.Text;
           mEmail.qrEmail.First;
+          i := 1;
           while not mEmail.qrEmail.Eof
           do begin
-            mEmailPara.Values[Format('to%.2d', [i + 1])] := Trim(mEmail.qrEMail.FieldByName('Email').AsString);
-            mInfo.Add(mEmail.qrEMail.FieldByName('Email').AsString);
+            TEmail.StaticAddAdressToPara(mEmailPara,mEmail.qrEMail.FieldByName('Email').AsString, i);
+            mInfo.Add(Trim(mEmail.qrEMail.FieldByName('Email').AsString));
+            Inc(i);
             mEmail.qrEmail.Next;
           end;//while
         end;//if
