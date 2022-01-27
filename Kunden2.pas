@@ -2,16 +2,16 @@
 { ISEB E.Suhling, Birkenweg 10a, 27721 Ritterhude, Tel. 04292/819155
   Beginn : 01.07.1997
   Stand  : 26.11.2002
-  Die Betriebe-Verwaltung wird als Instanz mit einem Formular durchgefьhrt.}
+  Die Betriebe-Verwaltung wird als Instanz mit einem Formular durchgeführt.}
 
 //Historie:
-//MD 06.09.2011 Das Lдnderkennzeichen muss bei jeden Kunden gefьllt sein
-//MD 07.09.2011 Erkennung eines neu angelegten Kunden fьr das automatische Setzen des MwStKz bei deutschen Kunden
+//MD 06.09.2011 Das Länderkennzeichen muss bei jeden Kunden gefüllt sein
+//MD 07.09.2011 Erkennung eines neu angelegten Kunden für das automatische Setzen des MwStKz bei deutschen Kunden
 //MD 18.10.2011 Unterauftragsnehmer
-//MD 16.08.2012 Neue eMail-Adressen- Felder fьr AB und RG
-//MD 06.09.2012 Eine Дnderung der neuen eMail-Adressen- Felder sollen nicht zu einer FiBu- Ьbergabe fьhren
-//MD 20.09.2012 Neue Rechte fьr Felder im Kundenstamm
-//MD 03.12.2013 Feld Land aus Kundenstamm entfallen dafьr Infofeld
+//MD 16.08.2012 Neue eMail-Adressen- Felder für AB und RG
+//MD 06.09.2012 Eine Дnderung der neuen eMail-Adressen- Felder sollen nicht zu einer FiBu- übergabe führen
+//MD 20.09.2012 Neue Rechte für Felder im Kundenstamm
+//MD 03.12.2013 Feld Land aus Kundenstamm entfallen dafür Infofeld
 //KAF 27.05.2015 Added fields (CreateUser, CreateDate, UpdateUser, UpdateDate) to KundenType: who and when created or updated.
 //ES 20.06.2016 Data.FibuKuNr
 
@@ -315,7 +315,7 @@ type
     // MS 21.01.2021
     fKundeEx : TKundeEx;
     NetJobNr : byte;  // eine Unique-Variable zur internen Unterscheidung
-    MaxIn : integer;  // Zдhler fьr Eingabe-Felder
+    MaxIn : integer;  // Zдhler für Eingabe-Felder
     InArr : InArrType;
     MerkHint : TNotifyEvent;
     NeuKunde : boolean;
@@ -485,7 +485,7 @@ begin
   Strasse.Text:=Strip(Data.KStrasse);
   Plz.Text:=Strip(Data.Plz);
   Land.Text:=Strip(landausLandKz(Data.Landkz, true));                                 //MD 03.12.2013
-  {if Length(Strip(Data.Land))=0          fьr feste Liste und nur-Liste-mцglich
+  {if Length(Strip(Data.Land))=0          für feste Liste und nur-Liste-mцglich
     then Land.ItemIndex:=0
     else SuchIndexOfBoxStr(Land,Strip(Data.Land));}
   LandKz.Text:=Strip(Data.LandKz);
@@ -954,8 +954,8 @@ begin
 
         Data.Mwstkz:=0; if MwstKz.Checked then Data.Mwstkz:=1;
         Data.InterCompanyKz:=0; if InterCompany1.Checked then Data.InterCompanyKz:=1; // 13.12.2013
-        if NeuKunde and    // 04.10.2010 bei Neukunden einmal automatisch setzen fьr Inlandskunden
-           ((Strip(Data.LandKz)='D') or (Strip(Data.LandKz)=gx('1737:DE')))     //MD 01.09.2011 Abprьfung LandKz- Lдnge auf 0 raus
+        if NeuKunde and    // 04.10.2010 bei Neukunden einmal automatisch setzen für Inlandskunden
+           ((Strip(Data.LandKz)='D') or (Strip(Data.LandKz)=gx('1737:DE')))     //MD 01.09.2011 Abprüfung LandKz- Lдnge auf 0 raus
           then begin Data.Mwstkz:=1; MwstKz.Checked:=true; NeuKunde:=false; end;
         Data.RabattProzent_Neu:=Valr(Rabatt.Text);                              //MD 29.08.2012
         // MS 13.03.2018 Beginn
@@ -995,7 +995,7 @@ begin
   MerkHint:=Application.OnHint;
   NetJobNr:=AddJob(self,gx('1738:Kundenstamm - Eingabe'),1);
   if NetJobNr=0
-    then begin Close; exit; end;    // kein weiterer Platz fьr neue Jobs
+    then begin Close; exit; end;    // kein weiterer Platz für neue Jobs
   SetScreenPosition(self,WFix.Kunden2Koord,NetJobNr);
   if Fix.FixData.Technisch
     then StatusZeile.Panels[2].Text:=gx('1739:Job ')+stri(NetJobNr);
@@ -1011,7 +1011,7 @@ begin
   Application.OnHint:=MerkHint;
   DelJob(NetJobNr);
   if snr=0
-    then Action:=caHide    // nur Auswahl durchfьhren
+    then Action:=caHide    // nur Auswahl durchführen
     else Action:=caFree;
   //trace('Mem='+Stri(AllocMemSize)+' belegt (Kunden2-#3)');
   //trace('Kundeneingabe wird geschlossen');
@@ -1078,7 +1078,7 @@ var i : integer;
       if Data.eMail<>Merk.eMail then stl.add('Email');
       if Data.ABeMail<>Merk.ABeMail then stl.add('AB-EMail');                                //MD 06.09.2012
       if Data.RGeMail<>Merk.RGeMail then stl.add('RG-Email');                                //MD 06.09.2012
-      if Data.KKuerzel<>Merk.KKuerzel then stl.add('Kunden-Kьrzel');
+      if Data.KKuerzel<>Merk.KKuerzel then stl.add('Kunden-Kürzel');
       if Data.Notizen<>Merk.Notizen then stl.add('Notizel');
       if Data.KStrasse<>Merk.KStrasse then stl.add('Strasse');
       for I := 1 to 10 do
@@ -1218,7 +1218,7 @@ var i,j : integer;
     fs : TFilestream;
 begin
   if LaNr=0
-    then snr:=0       // im Daten-Auswahlfeld fьr Suchfunktionen
+    then snr:=0       // im Daten-Auswahlfeld für Suchfunktionen
     else
       begin
         snr:=KundenNrVz.ReadInt(LaNr);
@@ -1655,7 +1655,7 @@ var control : integer;
                         if Stl.Count>0 then PrintLine(gx('1780:Faktu-Notizen:'));
                         for i:=0 to Stl.Count-1 do PrintLine(Stl[i]);
                         GetStlFromBuffer(Data.FaktuNotizen2,Sizeof(Data.FaktuNotizen2),Stl);
-                        if Stl.Count>0 then PrintLine(gx('5444:Bemerkung fьr Rechnungsstellung:'));
+                        if Stl.Count>0 then PrintLine(gx('5444:Bemerkung für Rechnungsstellung:'));
                         for i:=0 to Stl.Count-1 do PrintLine(Stl[i]);
                         PrintWord(gx('1781:Preiskategorie: ')+Stri(Data.PreisKategorie));
                         if Data.RabattProzent_neu>0 then PrintWord('  '+Strr(Data.RabattProzent_neu)+gx('1782:% Rabatt'));
@@ -1724,14 +1724,14 @@ end;
 
 procedure TKundenStamm.InfoExtraKostenPBClick(Sender: TObject);
 begin
-  {alt ohne Abprьfung von MD, umgeschrieben von ES am 04.03.2014 lt. Peix
+  {alt ohne Abprüfung von MD, umgeschrieben von ES am 04.03.2014 lt. Peix
   if InfoExtraKostenPB.Checked
     then TxtWerWann.Text:= Strip(Datum) + ' ' + Strip(Zugriff.Kuerzel)
     else TxtWerWann.Text:='';}
   if InfoExtraKostenPB.Checked   // setzen des Hдkchens
     then
       begin
-        if Length(Strip(Data.KundeInformiert))=0   // nicht ьberschreiben, immer stehen lassen
+        if Length(Strip(Data.KundeInformiert))=0   // nicht überschreiben, immer stehen lassen
           then
             begin
               TxtWerWann.Text:= Strip(Datum) + ' ' + Strip(Zugriff.Kuerzel);
@@ -1740,7 +1740,7 @@ begin
       end
     else
       if Checkzugriff(75)
-        then            // nur Prьfleiter haben diese Berechtigung
+        then            // nur Prüfleiter haben diese Berechtigung
           begin
             Blank(Data.KundeInformiert,Sizeof(Data.KundeInformiert));
             TxtWerWann.Text:='';

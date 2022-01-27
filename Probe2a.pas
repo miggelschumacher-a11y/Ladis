@@ -13,27 +13,27 @@
 //MD 24.11.2011 Kundenauftragsnummer merken
 //MD 01.12.2011 verlдngerte Probenlagerzeit
 //MD 12.12.2011 Bei Fix- Parametern nicht mehr fragen, falls aus einer Fix-Liste kein Parameter ausgewдhlt
-//MD 28.12.2011 gemerkte Kundenauftragsnummer in Prьfsatz zurьckspeichern
+//MD 28.12.2011 gemerkte Kundenauftragsnummer in Prüfsatz zurückspeichern
 //MD 16.01.2012 Kundenauftragsnummer merken
 //MD 23.01.2012 Keine Nachuntersuchung bei gesperrten Kunden
-//MD 10.02.2012 Terminzeit nicht lцschen
-//MD 16.02.2012 Gemerkte Kundennummer beim "Job austragen wieder lцschen"
+//MD 10.02.2012 Terminzeit nicht löschen
+//MD 16.02.2012 Gemerkte Kundennummer beim "Job austragen wieder löschen"
 //MD 27.02.2012 Spalte "aufgenommen am" und "aufgenommen von" sperren "vereinfachte Datumseingabe" eingebaut
 //MD 23.05.2012 Bestimmungsgrenzen vorbelegen
 //MD 03.08.2012 Parameter und Bestimmungsgrenzen auf die Termi- Auftragsbestдtigung
 //MD 16.08.2012 Automatische AB wird an anderer Stelle gerufen
 //MD 30.08.2012 PA abschlieЯen auf Button, Neue Spalte im Ergebnisgrid
-//MD 27.09.2012 Mail Button eingefьgt
-//MD 05.10.2012 Doppelte Analysenart bei Nachuntersuchungen mцglich
+//MD 27.09.2012 Mail Button eingefügt
+//MD 05.10.2012 Doppelte Analysenart bei Nachuntersuchungen möglich
 //MD 18.10.2012 FuerKunde- Eintrag geдndert
-//MD 15.11.2012 Kundenauftragsnummer lцschen
+//MD 15.11.2012 Kundenauftragsnummer löschen
 //MD 18.01.2013 Analysenummer und Text farbig hinterlegen, wenn Analyse per Unterauftrag vergeben wird
-//MD 27.02.2013 Prьfberichtssprache setzen und in der Probe merken
-//MD 04.06.2013 Prьfberichte auf anderen Kunden einzeln
+//MD 27.02.2013 Prüfberichtssprache setzen und in der Probe merken
+//MD 04.06.2013 Prüfberichte auf anderen Kunden einzeln
 //MD 05.06.2013 Bei Paketpreisen wird die Versionsnummer der Analysearten ignoriert
-//MD 06.06.2013 Wenn Prьfauftrag fьr anderen Kunden, dann die achte Spalte ("Fьr Kunde") farbig markieren
-//MD 13.06.2013 Druckkennzeichen fьr Proben- Papiere
-//MD 27.09.2013 Kenzeichen "OnHold" und "Nachmuster" im Probendatensatz eingefьhrt
+//MD 06.06.2013 Wenn Prüfauftrag für anderen Kunden, dann die achte Spalte ("Für Kunde") farbig markieren
+//MD 13.06.2013 Druckkennzeichen für Proben- Papiere
+//MD 27.09.2013 Kenzeichen "OnHold" und "Nachmuster" im Probendatensatz eingeführt
 //MD 03.12.2013 Feld Land aus Kundenstamm entfallen
 //ES 04.01.2014 ErgebnisGrid OnDraw greift auf Array zu um Unterauftrдge zu entscheiden, beim Aufbau belegen
 //XF 18.12.2014 Status «ERFASST» hat Vorrang von IN/AUS Labor Status
@@ -250,7 +250,7 @@ type
   private
     { Private-Deklarationen }
     NetJobNr : byte;  // eine Unique-Variable zur internen Unterscheidung
-    MaxIn : integer;  // Zдhler fьr Eingabe-Felder
+    MaxIn : integer;  // Zдhler für Eingabe-Felder
     InArr : InArrType;
     snr   : integer;  // zum Laden und speichern
     MerkHint : TNotifyEvent;
@@ -579,12 +579,12 @@ begin
   i:=Pos(' ',st); if i>0 then Delete(st,i,255);
   st:=Ups(st);
   if st='*'
-    then  // ungьltig, noch nicht ausgewдhlt
+    then  // ungültig, noch nicht ausgewдhlt
     else
       if Copy(st,1,1)='_'
       then st:='_'  // siehe Kunde
       else
-      if (Copy(st,1,1)<'A') or (Copy(st,1,1)>'Z') then st:='';  // kein gьltiges Kennzeichen
+      if (Copy(st,1,1)<'A') or (Copy(st,1,1)>'Z') then st:='';  // kein gültiges Kennzeichen
   SetStr(st,Data.HerkunftslandKz,Sizeof(Data.HerkunftslandKz));
   Data.TerminDat:=DatumVali(IntTerminDatum.Text);
   Data.TerminZeit:=ZeitVali(IntTerminZeit.Text);
@@ -604,12 +604,12 @@ begin
   i:=Pos(' ',st); if i>0 then Delete(st,i,255);
   st:=Ups(st);
   if st='*'
-    then  // ungьltig, noch nicht ausgewдhlt
+    then  // ungültig, noch nicht ausgewдhlt
     else
       if Copy(st,1,1)='_'
       then st:='_'  // siehe Kunde
       else
-        if (Copy(st,1,1)<'A') or (Copy(st,1,1)>'Z') then st:='';  // kein gьltiges Kennzeichen
+        if (Copy(st,1,1)<'A') or (Copy(st,1,1)>'Z') then st:='';  // kein gültiges Kennzeichen
   SetStr(st,Data.IntLandKz,Sizeof(Data.IntLandKz)); // nur die Kennung speichern
   SetStr(IntAenderGrund.Text,Data.IntKopierGrund,Sizeof(Data.IntKopierGrund));
 
@@ -685,7 +685,7 @@ begin
           then
             begin
               SchwermetalleFragen(WerteDatei,AnSatz,PrSatz,nil);
-              //Grundsдtzlich fьr alle Parameter die Bereichsgrenzen neu laden
+              //Grundsдtzlich für alle Parameter die Bereichsgrenzen neu laden
               GetBestGrenzen(Ansatz.Nummer,PrSatz,True);
               fSeek(fPruef,sn);
               fWrite(fPruef,PrSatz);
@@ -708,7 +708,7 @@ begin
   BelegeSorteNeu:=true;
   NetJobNr:=AddJob(self,gx('2756:Erfassung eines Probeneingangs'),1);
   if NetJobNr=0
-    then begin Close; exit; end;    // kein weiterer Platz fьr neue Jobs
+    then begin Close; exit; end;    // kein weiterer Platz für neue Jobs
   SetScreenPosition(self,WFix.Probe2Koord,NetJobNr);
   if Fix.FixData.Technisch
     then StatusZeile.Panels[2].Text:=gx('2757:Job ')+stri(NetJobNr);
@@ -769,7 +769,7 @@ var InFeld : TInputTextfeld;
 begin
   Stl:=TStringlist.Create;
   Application.CreateForm(TInputTextfeld,InFeld);
-  InFeld.SetGroesse(500,150,gx('5701:Beurteilung fьr Sammelprьfbericht'),gx('5702:Tragen Sie hier die Beurteilung ein (max. 200 Zeichen):'));
+  InFeld.SetGroesse(500,150,gx('5701:Beurteilung für Sammelprüfbericht'),gx('5702:Tragen Sie hier die Beurteilung ein (max. 200 Zeichen):'));
   GetStlFromBuffer(Data.SPB_Beurteilung,Sizeof(Data.SPB_Beurteilung),Stl);
   InFeld.Memo1.Lines.Clear;
   InFeld.Memo1.Lines.AddStrings(Stl);
@@ -824,7 +824,7 @@ var PrNr,k : integer;
                 if Copy(st,1,2)<>Copy(sh,1,2)
                   then Chdir(Copy(st,1,2));
                 if st<>sh
-                  then ChDir(st);            // zurьckschalten
+                  then ChDir(st);            // zurückschalten
                 GetDir(0,sh);
                 if sh<>st
                   then SetCurrentDir(st); // nochmals als Notbremse mit anderem Befehl
@@ -837,17 +837,17 @@ begin
   if Sender=SBPdfButton then PrNr:=4;  // unter PB abspeichern
 
   MultiKunde:=(Data.KundenNummer1<>0) or (Data.KundenNummer2<>0);
-  Drucker:=nil;   // fьr Ausdrucke
+  Drucker:=nil;   // für Ausdrucke
   Drucker4:=nil;
   if PrNr=2
     then
       begin
         Drucker:=TDru.Create(Main.CurrentConString);
         Drucker.Reset($12); // mit PB und evtl. archiviert
-        Drucker.Titel:=gx('2823:Prьfberichte')
+        Drucker.Titel:=gx('2823:Prüfberichte')
       end;
     k:=Vali(Inputbox(GX('5716:PB auf einen anderen Kunden drucken'),gx('5717:Kundennummer (0= Kein anderer Kunde)'),'0'));
-    Drucker4:=nil;  // fьr Fax+PDF
+    Drucker4:=nil;  // für Fax+PDF
     case PrNr of
       4 : begin
            Drucker4:=TDru.Create(Main.CurrentConString);      // Fax und PDF
@@ -856,7 +856,7 @@ begin
            Drucker4.Titel:=cxAPI+GetPiKey(Data.PiDat,Data.PiLfd)+st;
           end;
       2 : ; // kein PDF-Druck wдhrend des Druckens
-      5 : ; // keinen Drucker anlegen fьr PB-PDF
+      5 : ; // keinen Drucker anlegen für PB-PDF
     end;
     if Drucker4<>nil
       then DruckeSammelPruefBericht(true,k,Data,Drucker4); // als PDF
@@ -890,7 +890,7 @@ Var I, PACount, PA, control, SNr: Integer;
     Stl: TstringList;
 
 begin
-//Sind Prьfauftrдge selectiert?
+//Sind Prüfauftrдge selectiert?
   PACount:= 0;
   PA:= 0;
   for I := 1 to Maxpruefauftrag do
@@ -901,7 +901,7 @@ begin
   if (PACount < 2) or (PA < 2) then exit;
 
   //Sollen selektierte PAs zu SB zusammengefasst werden?
-  WinClr(gx('5699:Sammelprьfberichtsversion neu anlegen'));
+  WinClr(gx('5699:Sammelprüfberichtsversion neu anlegen'));
   WinSet(gx('5700:Sollen selektierte PAs zu SB zusammengefasst werden ?'));
   WinShowIcon(3,3,control);
   if control=0
@@ -961,7 +961,7 @@ begin
       begin
         WinClr(gx('2767:Leeren Datensatz entfernen?'));
         WinSet(sx1(gx('2768:Der Datensatz %1 ist leer.'),cxAPI+GetPiKey(Merk.PiDat,Merk.PiLfd)));
-        WinSet(gx('2770:Soll er wieder gelцscht werden ?'));
+        WinSet(gx('2770:Soll er wieder gelöscht werden ?'));
         WinShowIcon(1,3,control);
         if control=0
           then
@@ -997,7 +997,7 @@ procedure TAvProbeEin.Fertig(Sender: TObject);
 var i,j,k : integer;
     st : string;
 begin
-  SaveButtonClick(Sender);   // speichert und legt Prьfdatensдtze an
+  SaveButtonClick(Sender);   // speichert und legt Prüfdatensдtze an
   Merk:=Data;
   if not prpUniLabModus then
   begin
@@ -1113,7 +1113,7 @@ begin
   if KuSatz.Deaktiviert=1         // erweitert am 2.9.06
     then
       begin
-        WinClr(gx('2771:Probe fьr deaktivierten Kunden'));
+        WinClr(gx('2771:Probe für deaktivierten Kunden'));
         WinSet(gx('2772:Der Kunde ')+Strip(KuSatz.KKuerzel)+gx('2773: ist z.Zt. deaktiviert.'));
         WinSet(gx('2774:Soll er wieder aktiviert werden?'));
         WinShowIcon(1,3,i);
@@ -1151,7 +1151,7 @@ begin
     then   // nur bei offenen PIs sperren
       begin
         Close;
-        exit;      // keine Korrektur mцglich wegen Netzwerksperre
+        exit;      // keine Korrektur möglich wegen Netzwerksperre
       end;
 
   LoadAvProbe(snr,Data);
@@ -1167,7 +1167,7 @@ begin
         data.PBSprache:= 2; //KuSatz.Sprache; //Zur Sicherheit                        //MD 27.02.2013
         SaveAvProbe(snr,Data);
 
-        {if Valr(Data.StrukturKey)=0  // ohne Struktur wird der Datensatz gelцscht
+        {if Valr(Data.StrukturKey)=0  // ohne Struktur wird der Datensatz gelöscht
           then
             begin
               AvProbenVz.DeleteStr(GetProbenKey(Data.KundenNummer0,Data.PiDat,Data.PiLfd),snr);
@@ -1391,7 +1391,7 @@ begin
         for i:=1 to MaxPruefAuftrag do
           if Data.PruefAuftrag[i].Art>0 then ErgebnisGrid.Row:=i;
       end;
-//MD 23.08.2012 Fьr neues Recht "77=Bestimmte Felder im Probeneingang editieren" Felder auf "ReadOnly" setzen
+//MD 23.08.2012 Für neues Recht "77=Bestimmte Felder im Probeneingang editieren" Felder auf "ReadOnly" setzen
 //Zusдtzlich muss das Recht 62=Eine Probe дndern vergeben sein
   if false
   then  // nicht bei Probenvorerfassung, ausgeblendet 09.01.2016 ES
@@ -1434,17 +1434,17 @@ end;
 //MD 07.05.2013 Beginn
 procedure TAvProbeEin.Charge1Exit(Sender: TObject);
 begin
-if GetArialTextLen(36,1,0,0,charge1.Text)>4.7 then                              //4.7 zoll ist der minimal verfьgbar Platz auf dem Prьfbericht
+if GetArialTextLen(36,1,0,0,charge1.Text)>4.7 then                              //4.7 zoll ist der minimal verfügbar Platz auf dem Prüfbericht
   begin
-    zurinfo(gx('5703:Der eingegebene Text fьr Probenbezeichnung 1 ist zu lang! Bitte дndern.'));
+    zurinfo(gx('5703:Der eingegebene Text für Probenbezeichnung 1 ist zu lang! Bitte дndern.'));
   end;
 end;
 
 procedure TAvProbeEin.Charge2Exit(Sender: TObject);
 begin
-if GetArialTextLen(36,1,0,0,charge2.Text)>4.7 then                              //4.7 zoll ist der minimal verfьgbar Platz auf dem Prьfbericht
+if GetArialTextLen(36,1,0,0,charge2.Text)>4.7 then                              //4.7 zoll ist der minimal verfügbar Platz auf dem Prüfbericht
   begin
-    zurinfo(gx('5704:Der eingegebene Text fьr Probenbezeichnung 2 ist zu lang! Bitte дndern.'));
+    zurinfo(gx('5704:Der eingegebene Text für Probenbezeichnung 2 ist zu lang! Bitte дndern.'));
   end;
 end;
 //MD 07.05.2013 Ende
@@ -1622,9 +1622,9 @@ begin
         if KuSatz.Sperrflag=1         // 1=gesperrter Kunde -> Keine Nachuntersuchung
           then
             begin
-              WinClr(gx('5376:Probe fьr gesperrten Kunden'));
+              WinClr(gx('5376:Probe für gesperrten Kunden'));
               WinSet(sx1(gx('5377:Der Kunde %1 ist z.Zt. gesperrt.'),Strip(KuSatz.KKuerzel)));
-              WinSet(gx('5461:Soll die Erfassung dennoch durchgefьhrt werden ?'));
+              WinSet(gx('5461:Soll die Erfassung dennoch durchgeführt werden ?'));
               WinShowIcon(3,3,i);
               if i<>0
                 then
@@ -1655,7 +1655,7 @@ begin
     begin
       Reset(0);
       StartPage(2,0,0);
-      PrintStand(gx('2866:Alle Infos ьber eine Probe'));
+      PrintStand(gx('2866:Alle Infos über eine Probe'));
       SetSchrift(38,0,0,'');
       PrintXY(1,5,gx('2867:Proben-Nr.   : ')+GetPiKey(Data.PIDat,Data.PiLfd));
       if AvProbenVz.ReadStr(GetProbenKey(Data.KundenNummer0,Data.PiDat,Data.PiLfd)) > 0
@@ -1671,8 +1671,8 @@ begin
       PrintXY(1,11,gx('2872:Abgeschlossen-Kennzeichen : ')+Stri(Data.Abgeschlossen));
       PrintXY(57,11,gx('2873:0=offen, 1=abgeschl.'));
       PrintXY(1,12,gx('2874:Gesamtergebnis-Kennz.     : ')+Stri(Data.Gesamtergebnis));
-      PrintXY(57,12,gx('2875:0=offen, 1=grьn,2=gelb,3=rot'));
-      PrintXY(1,14,gx('2876:Liste der Prьfauftrдge...'));
+      PrintXY(57,12,gx('2875:0=offen, 1=grün,2=gelb,3=rot'));
+      PrintXY(1,14,gx('2876:Liste der Prüfauftrдge...'));
       PrintXY( 1,16,gx('2877:lfd'));
       PrintXY( 8,16,gx('2878:Analyse'));
       PrintXY(17,16,gx('2879:PB-Nummer'));
@@ -1689,7 +1689,7 @@ begin
          begin
            PrintNewPage;
            pz:= 0;
-           PrintStand(gx('2866:Alle Infos ьber eine Probe'));
+           PrintStand(gx('2866:Alle Infos über eine Probe'));
            SetSchrift(38,0,0,'');
            PrintXY(1,5,gx('2867:Proben-Nr.   : ')+GetPiKey(Data.PIDat,Data.PiLfd));
            sn := AvProbenVz.ReadStr(GetProbenKey(Data.KundenNummer0,Data.PiDat,Data.PiLfd));
@@ -1718,7 +1718,7 @@ var sDatum : astring;
     dDatum : TTag;
     I, von, bis : Integer;
 begin
-sDatum:= Inputbox(gx('5552:Termin fьr markierte Analysen der Probe setzen'),gx('5553:Bitte Datum eingeben:'),'T');
+sDatum:= Inputbox(gx('5552:Termin für markierte Analysen der Probe setzen'),gx('5553:Bitte Datum eingeben:'),'T');
 dDatum:= ParseDatum(sDatum);
 //zurinfo(datumstri(dDatum));
 von:=ErgebnisGrid.Selection.Top;
@@ -1773,7 +1773,7 @@ begin
   if Data.KundenNummer1>0 then Kubis:=1;
   if Data.KundenNummer2>0 then Kubis:=2;
   if Kubis=0 then begin ZurInfo(gx('2906:Zunдchst einen weiteren Kunden zuordnen.')); exit; end;
-  st:=Strip(InputBox(gx('2907:Prьfauftrag einem Kunden zuordnen'),gx('2908:Welchen Kunden (1-')+Stri(Kubis+1)+gx('2909:) zuordnen ?'),''));
+  st:=Strip(InputBox(gx('2907:Prüfauftrag einem Kunden zuordnen'),gx('2908:Welchen Kunden (1-')+Stri(Kubis+1)+gx('2909:) zuordnen ?'),''));
   if Length(st)=0 then exit;
   Kubis:=ValNr(st)-1;
   if (Kubis<0) or (Kubis>2) then exit;
@@ -1898,7 +1898,7 @@ begin
   if Sender<>nil
     then
       begin
-        AktPnr:=Ku0; // eingefьgt am 04.12.06
+        AktPnr:=Ku0; // eingefügt am 04.12.06
         CheckKuEintrag(Data.KundenNummer0,Ku0);
         CheckKuEintrag(Data.KundenNummer1,Ku1);
         CheckKuEintrag(Data.KundenNummer2,Ku2);
@@ -1947,7 +1947,7 @@ begin
         SaveButtonClick(nil);
       end;
   if PopupKunr=0 then exit;
-  st:=Strip(InputBox(Stri(PopupKunr)+gx('2931:. Kunde'),gx('2932:Ku-Auftragsnummer fьr ')+Stri(PopupKunr)+gx('2933:. Kunden:'),''));
+  st:=Strip(InputBox(Stri(PopupKunr)+gx('2931:. Kunde'),gx('2932:Ku-Auftragsnummer für ')+Stri(PopupKunr)+gx('2933:. Kunden:'),''));
 //  if Length(st)=0 then exit;
   for i:=1 to MaxPruefAuftrag do
     if Data.PruefAuftrag[i].Art>0
@@ -2071,12 +2071,12 @@ var i : integer;
       if fRika=INVALID_HANDLE_VALUE
         then
           begin
-            ZurInfo(gx('2942:Der AnschluЯ ')+ComNr+gx('2943: konnte nicht geцffnet werden...'));
+            ZurInfo(gx('2942:Der AnschluЯ ')+ComNr+gx('2943: konnte nicht geöffnet werden...'));
             exit;
           end;
       SetupComm(fRika,$6000,$100);
 
-      tiout.ReadIntervalTimeout:=MAXDWORD; // speziell: ohne warten aus read zurьck
+      tiout.ReadIntervalTimeout:=MAXDWORD; // speziell: ohne warten aus read zurück
       tiout.ReadTotalTimeoutMultiplier:=0;
       tiout.ReadTotalTimeoutConstant:=0;
       SetCommTimeouts(fRika,tiout);
@@ -2146,7 +2146,7 @@ procedure TAvProbeEin.SorteDblClick(Sender: TObject);
 var Prg : TTextEingabe;
 begin
   Application.CreateForm(TTextEingabe,Prg);
-  Prg.Init(18);   // ermцglicht die Bearbeitung der Datei SORTEN.TXT
+  Prg.Init(18);   // ermöglicht die Bearbeitung der Datei SORTEN.TXT
   BelegeSorteNeu:=true;
 end;
 
@@ -2156,7 +2156,7 @@ var nr,sn : integer;
     st,sh,sa : astring;
     Action: TCloseAction;
 begin
-  SaveButtonClick(Sender);   // speichert und legt Prьfdatensдtze an
+  SaveButtonClick(Sender);   // speichert und legt Prüfdatensдtze an
   Vorwaerts:=Sender=RightButton;
   sh:=GetProbenKey(Data.KundenNummer0,Data.PiDat,Data.PiLfd);
   nr:=0;
@@ -2177,7 +2177,7 @@ begin
               else AvProbenVz.NextStr(st,sn,found);
           end;
       end
-    else   // rьckwдrts suchen
+    else   // rückwдrts suchen
       begin
         if found=false
           then AvProbenVz.LastStr(st,sn,found);
@@ -2194,7 +2194,7 @@ begin
   if Length(st)=0 then nr:=0;
 
   if nr=0
-    then ZurInfo(sx2(gx('2990:Es gibt keine weitere Probe vom %1 fьr Kunde %2'),DatumStri(Data.PiDat),Stri(Data.KundenNummer0)))
+    then ZurInfo(sx2(gx('2990:Es gibt keine weitere Probe vom %1 für Kunde %2'),DatumStri(Data.PiDat),Stri(Data.KundenNummer0)))
     else
       begin
         if nr>0
@@ -2236,7 +2236,7 @@ begin
   if Copy(st,1,1)='_'
     then st:='_'  // siehe Kunde
     else
-      if (Copy(st,1,1)<'A') or (Copy(st,1,1)>'Z') then st:='';  // kein gьltiges Kennzeichen
+      if (Copy(st,1,1)<'A') or (Copy(st,1,1)>'Z') then st:='';  // kein gültiges Kennzeichen
   Herkunftsland.ItemIndex:=0;
   if Length(st)>0
     then
