@@ -9238,6 +9238,7 @@ begin
     chbAutoXML1.Enabled := true;
     chbAutoXML2.Enabled := true;
     chbAutoXML3.Enabled := true;
+    WdGrid.Enabled:= true;
   end;//if
   //
   MibiRefDatum.Text:=FormatDateTime('dd.mm.yyyy', Now);
