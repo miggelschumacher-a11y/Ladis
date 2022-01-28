@@ -154,6 +154,7 @@ var
   mProbenIdent : TProbenIdent;
   mSaveMessage : string;
   mPiListe : TStringlist;
+  mPruefKey: string;
 begin
   mPiListe := TStringlist.Create;
   try
@@ -232,6 +233,10 @@ begin
                                                     fqGlimsMesswert.FieldByName('GLIMS_SampleNumber').AsInteger,
                                                     fqGlimsMesswert.FieldByName('GLIMS_TestNumber').AsInteger));
         end;
+
+//        mPruefKey :=
+
+//        if(mLadisPruefSatz.)
 
         // Ist der Pruefsatz abgeschlossen?
         if(mLadisPruefSatz.Status > 1)then

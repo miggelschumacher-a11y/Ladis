@@ -8,7 +8,16 @@ uses
 
 type
   TTextbausteinLadeKategorie = ( lkgAlles, lkgBrowse, lkgEdit );
-  TTextbausteinKategorie01 = ( ktg01Ungueltig, ktg01Textbaustein, ktg01KundeText, ktg01VersandPB, ktg01Sensorik, ktg01ZusatzText, ktg01ErgebnisText );
+
+  TTextbausteinKategorie01 = (  ktg01Ungueltig,
+                                ktg01Textbaustein,
+                                ktg01KundeText,
+                                ktg01VersandPB,
+                                ktg01Sensorik,
+                                ktg01ZusatzText,
+                                ktg01ErgebnisText,
+                                ktg01AuftragsBestaetigungLink);
+
   TTextbausteinKategorie02 = ( ktg02Keine );
   TTextbausteinKategorie03 = ( ktg03Keine );
 
@@ -27,18 +36,19 @@ type
     fSelectTextbausteinFromSql: TStringlistEx;
     fWhereSelectKundeText: TStringlistEx;
     fWhereSelectTextbaustein: TStringlistEx;
-    function LadeTextbausteine(aID: Integer; const aSuchbegriff: string; aLadeKategorie: TTextbausteinLadeKategorie; aKundeNr: Integer; aQuery: TADOQuery): Boolean; overload;
+    function LadeTextbausteine(aID: Integer; const aSuchbegriff: string; aKategorie: TTextbausteinKategorie01; aKundeNr: Integer; aQuery: TADOQuery): Boolean; overload;
     procedure PrepKundeTextSql(aID, aKundeNr: Integer; const aBezeichnung: string; aLadeKategorie: TTextbausteinLadeKategorie; aQuery: TADOQuery);
     procedure PrepTextbausteinSql(aID: Integer; const aBezeichnung: string; aLadeKategorie: TTextbausteinLadeKategorie; aQuery: TADOQuery);
-    procedure PrepWhereBezeichnung(aSql: TStringlistEx);
-    procedure PrepWhereID(aSql: TStringlistEx);
-    procedure PrepWhereKategorie01(aSql: TStringlistEx);
-    procedure PrepWhereKundeNr(aSql: TStringlistEx);
+    procedure PrepWhereBezeichnung(aSql: TStrings);
+    procedure PrepWhereID(aSql: TStrings);
+    procedure PrepWhereKategorie01(aSql: TStrings);
+    procedure PrepWhereKundeNr(aSql: TStrings);
+    procedure GueltigAbGetText(Sender: TField; var Text: string; DisplayText: Boolean);
   public
     constructor Create(const aConnectionString: string); reintroduce;
     destructor Destroy; override;
     procedure LadeKundenTextbausteine(aKundeNr, aTextID: Integer);
-    function LadeTextbausteineBrow(aDatasource: TDataSource): Boolean; overload;
+    function LadeTextbausteine(aDatasource: TDataSource; aKategorie: TTextbausteinKategorie01): Boolean; overload;
     function LadeTextbausteineEdit(aID: Integer; aDatasource: TDataSource): Boolean; overload;
     procedure OnAfterOpenTextbaustein(aDataset: TDataset);
     procedure OnAfterPostTextbaustein(aDataset: TDataset);
@@ -74,6 +84,7 @@ begin
   fSelectTextbausteinBasisSql.Add(',Kategorie01');
   fSelectTextbausteinBasisSql.Add(',Kategorie02');
   fSelectTextbausteinBasisSql.Add(',Kategorie03');
+  fSelectTextbausteinBasisSql.Add(',GueltigAb');
 
   fSelectTextbausteinBlobsSql := TStringlistEx.Create();
   fSelectTextbausteinBlobsSql.Add(',InhaltDE');
@@ -110,6 +121,7 @@ begin
   fSelectKundenTextBasisSql.Add(',Kategorie02');
   fSelectKundenTextBasisSql.Add(',Kategorie03');
   fSelectKundenTextBasisSql.Add(',Bezeichnung');
+  fSelectKundenTextBasisSql.Add(',GueltigAb');
 
   fSelectKundenTextBlobSql := TStringlistEx.Create();
   fSelectKundenTextBlobSql.Add(',InhaltDE');
@@ -145,56 +157,82 @@ begin
   inherited Destroy;
 end;
 
+procedure TTextbausteinManager.GueltigAbGetText(Sender: TField;
+  var Text: string; DisplayText: Boolean);
+begin
+  Text := '';
+  if (Sender.AsDateTime = 0)
+  then exit;
+
+  Text := FormatDateTime('dd.mm.yyyy', Sender.AsDateTime);
+end;
+
 procedure TTextbausteinManager.LadeKundenTextbausteine(aKundeNr, aTextID: Integer);
 begin
   SelectKundenTextQuery.DisableControls;
   try
     PrepKundeTextSql(aTextID, aKundeNr, '', lkgBrowse, SelectKundenTextQuery);
-    LadeTextbausteine(aTextID,'', lkgBrowse, aKundeNr, SelectKundenTextQuery);
+//    LadeTextbausteine(aTextID,'',  lkgBrowse, aKundeNr, SelectKundenTextQuery);
     SelectKundenTextQuery.Sort := 'KundeNr;Bezeichnung';
   finally
     SelectKundenTextQuery.EnableControls;
   end;
 end;
 
-function TTextbausteinManager.LadeTextbausteine(aID: Integer; const aSuchbegriff: string; aLadeKategorie: TTextbausteinLadeKategorie; aKundeNr: Integer; aQuery: TADOQuery): Boolean;
+function TTextbausteinManager.LadeTextbausteine(aID: Integer; const aSuchbegriff: string; aKategorie: TTextbausteinKategorie01; aKundeNr: Integer; aQuery: TADOQuery): Boolean;
 var
   mPara : TParameter;
 begin
   aQuery.close;
 
   mPara := aQuery.Parameters.FindParam('ID');
-  if (mPara <> nil) then begin
+  if (mPara <> nil)
+  then begin
     mPara.Direction := TParameterDirection.pdInput;
     mPara.DataType := TFieldType.ftInteger;
     mPara.Value := aID;
   end;
 
   mPara := aQuery.Parameters.FindParam('KundeNr');
-  if (mPara <> nil) then begin
+  if (mPara <> nil)
+  then begin
     mPara.Direction := TParameterDirection.pdInput;
     mPara.DataType := TFieldType.ftInteger;
     mPara.Value := aKundeNr;
   end;
 
+  mPara := aQuery.Parameters.FindParam('Kategorie01');
+  if (mPara <> nil)
+  then begin
+    mPara.Direction := TParameterDirection.pdInput;
+    mPara.DataType := TFieldType.ftInteger;
+    mPara.Value := Integer(aKategorie);
+  end;
 
   mPara := aQuery.Parameters.FindParam('Bezeichnung');
-  if (mPara <> nil) then begin
+  if (mPara <> nil)
+  then begin
     mPara.Direction := TParameterDirection.pdInput;
     mPara.DataType := TFieldType.ftString;
     mPara.Value := aSuchbegriff;
   end;
 
+  LadisSaveToFile(aQuery.SQL);
   aQuery.Open;
+  aQuery.FieldByName('GueltigAb').OnGetText := GueltigAbGetText;
   result := not aQuery.IsEmpty;
 end;
 
-function TTextbausteinManager.LadeTextbausteineBrow(aDatasource: TDataSource): Boolean;
+function TTextbausteinManager.LadeTextbausteine(aDatasource: TDataSource; aKategorie: TTextbausteinKategorie01): Boolean;
 begin
   fqSelectTextbausteinBrow.DisableControls;
   try
-    PrepTextbausteinSql(0,'',lkgBrowse, fqSelectTextbausteinBrow);
-    LadeTextbausteine(0,'', lkgBrowse, cKeinKunde, fqSelectTextbausteinBrow);
+    fqSelectTextbausteinBrow.Sql.Clear;
+    fqSelectTextbausteinBrow.Sql.AddStrings(fSelectTextbausteinBasisSql);
+    fqSelectTextbausteinBrow.Sql.AddStrings(fSelectTextbausteinFromSql);
+
+    PrepWhereKategorie01(fqSelectTextbausteinBrow.SQL);
+    LadeTextbausteine(0,'', aKategorie , cKeinKunde, fqSelectTextbausteinBrow);
     fqSelectTextbausteinBrow.Sort := 'Bezeichnung';
 
     if(fqSelectTextbausteinEdit.Active)then
@@ -208,9 +246,10 @@ end;
 
 function TTextbausteinManager.LadeTextbausteineEdit(aID: Integer; aDatasource: TDataSource): Boolean;
 begin
-  PrepTextbausteinSql(aID,'', lkgEdit, fqSelectTextbausteinEdit);
-  LadeTextbausteine(aID,'', lkgEdit, cKeinKunde, fqSelectTextbausteinEdit);
-  aDataSource.Dataset := fqSelectTextbausteinEdit;
+  raise Exception.Create('LadeTextbausteineEdit -> noch nicht fertig');
+//  PrepTextbausteinSql(aID,'', lkgEdit, fqSelectTextbausteinEdit);
+//  LadeTextbausteine(aID,'', lkgEdit, cKeinKunde, fqSelectTextbausteinEdit);
+//  aDataSource.Dataset := fqSelectTextbausteinEdit;
 end;
 
 procedure TTextbausteinManager.OnAfterOpenTextbaustein(aDataset: TDataset);
@@ -231,6 +270,7 @@ end;
 
 procedure TTextbausteinManager.OnNewRecordTextbaustein(aDataset: TDataset);
 begin
+  aDataset['GueltigAb'] := now;
   aDataset['AngelegtVon'] := Calls.ZugriffKomplettName;
   aDataset['Kategorie01'] := Integer(ktg01Textbaustein);
 end;
@@ -284,22 +324,22 @@ begin
   aQuery.Sql.AddStrings(fWhereSelectTextbaustein);
 end;
 
-procedure TTextbausteinManager.PrepWhereBezeichnung(aSql: TStringlistEx);
+procedure TTextbausteinManager.PrepWhereBezeichnung(aSql: TStrings);
 begin
   aSql.Add('and Bezeichnung  = :Bezeichnung');
 end;
 
-procedure TTextbausteinManager.PrepWhereID(aSql: TStringlistEx);
+procedure TTextbausteinManager.PrepWhereID(aSql: TStrings);
 begin
   aSql.Add('and ID = :ID');
 end;
 
-procedure TTextbausteinManager.PrepWhereKategorie01(aSql: TStringlistEx);
+procedure TTextbausteinManager.PrepWhereKategorie01(aSql: TStrings);
 begin
   aSql.Add('and Kategorie01 = :Kategorie01');
 end;
 
-procedure TTextbausteinManager.PrepWhereKundeNr(aSql: TStringlistEx);
+procedure TTextbausteinManager.PrepWhereKundeNr(aSql: TStrings);
 begin
   aSql.Add('and KundeNr = :KundeNr');
 end;

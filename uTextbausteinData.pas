@@ -86,7 +86,8 @@ end;
 
 function TTextbausteinData.LadeTextbausteineBrow(aDatasource: TDataSource): Boolean;
 begin
-  fTextbausteinManager.LadeTextbausteineBrow(aDatasource);
+  raise Exception.Create('LadeTextbausteineBrow -> Noch nicht fertig!');
+//  fTextbausteinManager.LadeTextbausteine(aDatasource);
 end;
 
 function TTextbausteinData.LadeTextbausteineEdit(aID: Integer; aDatasource: TDataSource): Boolean;

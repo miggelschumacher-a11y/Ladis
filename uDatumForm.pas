@@ -48,6 +48,10 @@ begin
     else
       mDatumForm.Top := aTop;
 
+    if (aDatum > 0)
+    then mDatumForm.JvMonthCalendar21.DateFirst := aDatum
+    else mDatumForm.JvMonthCalendar21.DateFirst := now;
+
     if (mDatumForm.ShowModal = mrOk) then begin
       result := true;
       aDatum := mDatumForm.SelectedDate;

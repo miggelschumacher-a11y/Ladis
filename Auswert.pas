@@ -6387,17 +6387,18 @@ var i,j,mx,sn,Seite,FusstextZeilen,Tabs,FormularNr : integer;
               then
                 begin
                   // MS 11.01.2021
-                  //if Data.RechDat>=DatumGeti(27,1,2010)
-  //                  then st:=gx('831:Our current General Terms and Conditions shall apply.')
-  //                  else st:=gx('832:Our current General Terms and Conditions shall apply.');
                   mTextListe.Add(gx('832:Our current General Terms and Conditions shall apply.'));
-                  mTextListe.Add('We look forward to receiving your orders via our order sheet (https://www.intertek.com/WorkArea/DownloadAsset.aspx?id=34359824805) and');
-                  mTextListe.Add('kindly ask you to send them to orders.bremen@intertek.com.');
+                  // MS 28.01.2022
+                  mTextListe.Add('We look forward to receiving your orders via our order sheet');
+                  mTextListe.Add('(https://www.intertek.com/food/general-food-order-sheet-2022/ or https://www.intertek.com/food/bee-product-order-sheet-2022/)');
+                  mTextListe.Add('and kindly ask you to send them to orders.bremen@intertek.com.');
                 end
               else
               begin
                 mTextListe.Add(gx('833:Es gelten unsere Allgemeinen Geschäftsbedingungen in der derzeit gültigen Fassung.'));
-                mTextListe.Add('Wir freuen uns auf weitere Bestellungen über unser Bestellformular (https://www.intertek.com/WorkArea/DownloadAsset.aspx?id=34359824805)');
+                // MS 28.01.2022
+                mTextListe.Add('Wir freuen uns auf weitere Bestellungen über unser Bestellformular');
+                mTextListe.Add('(https://www.intertek.com/food/general-food-order-sheet-2022/ oder https://www.intertek.com/food/bee-product-order-sheet-2022/)');
                 mTextListe.Add('von Ihrem Unternehmen und bitten Sie, diese an orders.bremen@intertek.com zu senden.');
               end;
 
@@ -6449,17 +6450,16 @@ var i,j,mx,sn,Seite,FusstextZeilen,Tabs,FormularNr : integer;
               then
                 begin
                   if Data.RechDat>=DatumGeti(27,1,2010) then begin
-                    // MS 11.01.2021
-  //                  then st:=gx('831:Our current General Terms and Conditions shall apply.')
-  //                  else st:=gx('832:Our current General Terms and Conditions shall apply.');
                     mTextListe.Add(gx('832:Our current General Terms and Conditions shall apply.'));
-                    mTextListe.Add('We look forward to receiving your orders via our order sheet (https://www.intertek.com/WorkArea/DownloadAsset.aspx?id=34359824805) and');
+                    mTextListe.Add('We look forward to receiving your orders via our order sheet');
+                    mTextListe.Add('(https://www.intertek.com/food/general-food-order-sheet-2022/ or https://www.intertek.com/food/bee-product-order-sheet-2022/)');
                     mTextListe.Add('kindly ask you to send them to orders.bremen@intertek.com.');
                   end;
                 end
               else begin
                 mTextListe.Add(gx('833:Es gelten unsere Allgemeinen Geschäftsbedingungen in der derzeit gültigen Fassung.'));
-                mTextListe.Add('Wir freuen uns auf weitere Bestellungen über unser Bestellformular (https://www.intertek.com/WorkArea/DownloadAsset.aspx?id=34359824805)');
+                mTextListe.Add('Wir freuen uns auf weitere Bestellungen über unser Bestellformular');
+                mTextListe.Add('(https://www.intertek.com/food/general-food-order-sheet-2022/ oder https://www.intertek.com/food/bee-product-order-sheet-2022/)');
                 mTextListe.Add('von Ihrem Unternehmen und bitten Sie, diese an orders.bremen@intertek.com zu senden.');
 
               end;
@@ -6523,9 +6523,6 @@ var i,j,mx,sn,Seite,FusstextZeilen,Tabs,FormularNr : integer;
              st:=st +  '@@sa' + gx('5756: Please examine the enclosed order confirmation carefully and inform us immediately in case of any discrepancies.')+'@@';
              st:=st +  '@@sa' + ''+'@@';
              st:=st +  '@@sa' + sx1(gx('5757:If you agree with the order confirmation, please click here (%1).'), sMailtoK)+'@@';
-             //
-             //st:=st + '@@sa <a href="' + strip(sMailtoK) + '">MailOK</a> @@'; ---> Nur einen Test!
-             //
              st:=st +  '@@sa' + gx('5758: The analysis will be started immediately to transmit the results to you by the date mentioned in the order confirmation.')+'@@';
              st:=st +  '@@sa' + gx('5759: If the results will become available earlier, we will send them to you without any delay.')+'@@';
              st:=st +  '@@sa' + ''+'@@';
@@ -6533,10 +6530,10 @@ var i,j,mx,sn,Seite,FusstextZeilen,Tabs,FormularNr : integer;
              st:=st +  '@@sa' + gx('5761: You will receive an updated order confirmation shortly.')+'@@';
              st:=st +  '@@sa' + ''+'@@';
 
-             st:=st +  '@@sa' + sx3(gx('5808:If the previous link does not work properly, please send us manually an e-mail to %1 with the subject «%2» or «%3».'), sMailAdr, sBeterfK, sBeterfR)+'@@';             st:=st +  '@@sa' + ''+'@@';
-             // MS 12.01.2021
-             st:=st +  '@@sa' + 'We look forward to receiving your orders via our order sheet (https://www.intertek.com/WorkArea/DownloadAsset.aspx?id=34359824805) and kindly ask you to send them to orders.bremen@intertek.com.@@';
-             //
+             st:=st +  '@@sa' + sx3(gx('5808:If the previous link does not work properly, please send us manually an e-mail to %1 with the subject «%2» or «%3».'), sMailAdr, sBeterfK, sBeterfR)+'@@';
+             st:=st +  '@@sa' + ''+'@@';
+             st:=st +  '@@sa' + 'We look forward to receiving your orders via our order sheet (https://www.intertek.com/food/general-food-order-sheet-2022/ or https://www.intertek.com/food/bee-product-order-sheet-2022/)@@';
+             st:=st +  '@@sa' + 'and kindly ask you to send them to orders.bremen@intertek.com.@@';
              st:=st +  '@@sa' + gx('5762:Thank you very much in advance!')+'@@';
              st:=st +  '@@sa' + ''+'@@';
              st:=st +  '@@sa' + gx('5763:Best regards,')+'@@';
@@ -6578,9 +6575,8 @@ var i,j,mx,sn,Seite,FusstextZeilen,Tabs,FormularNr : integer;
              st:=st +  '@@sa' + ''+'@@';
              st:=st +  '@@sa' + sx3(gx('5807:Falls der vorgegebene link nicht funktioniert, schreiben Sie uns bitte eine e-mail an %1 mit dem Betreff «%2» oder mit dem Betreff «%3».'), sMailAdr, sBeterfK, sBeterfR)+'@@';
              st:=st +  '@@sa' + ''+'@@';
-             // MS 12.01.2021
-             st:=st +  '@@sa' + 'Wir freuen uns auf weitere Bestellungen über unser Bestellformular (https://www.intertek.com/WorkArea/DownloadAsset.aspx?id=34359824805) von Ihrem Unternehmen und bitten Sie, diese an orders.bremen@intertek.com zu senden.@@';
-             //
+             st:=st +  '@@sa' + 'Wir freuen uns auf weitere Bestellungen über unser Bestellformular (https://www.intertek.com/food/general-food-order-sheet-2022/ oder https://www.intertek.com/food/bee-product-order-sheet-2022/)'+'@@';
+             st:=st +  '@@sa' + 'von Ihrem Unternehmen und bitten Sie, diese an orders.bremen@intertek.com zu senden.@@';
              st:=st +  '@@sa' + gx('5742:Vielen Dank im Voraus!')+'@@';
              st:=st +  '@@sa' + ''+'@@';
              st:=st +  '@@sa' + gx('5743:Mit freundlichen Grüßen')+'@@';

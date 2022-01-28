@@ -56,6 +56,7 @@ object DatumForm: TDatumForm
       Width = 242
       Height = 176
       Align = alClient
+      ParentColor = False
       TabStop = True
       TabOrder = 1
       Colors.BackColor = clActiveBorder
@@ -64,7 +65,6 @@ object DatumForm: TDatumForm
       DateFirst = 44231.000000000000000000
       Today = 44231.695217418980000000
       OnSelect = JvMonthCalendar21Select
-      ExplicitTop = -6
     end
   end
 end
