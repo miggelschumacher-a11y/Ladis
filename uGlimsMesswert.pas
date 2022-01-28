@@ -154,7 +154,7 @@ var
   mProbenIdent : TProbenIdent;
   mSaveMessage : string;
   mPiListe : TStringlist;
-  mPruefKey: string;
+  mPI_Key: string;
 begin
   mPiListe := TStringlist.Create;
   try
@@ -234,9 +234,19 @@ begin
                                                     fqGlimsMesswert.FieldByName('GLIMS_TestNumber').AsInteger));
         end;
 
-//        mPruefKey :=
-
-//        if(mLadisPruefSatz.)
+        mPI_Key := GetPIKey(mLadisPruefSatz.PiDat,mLadisPruefSatz.PiLfd);
+        // Ist die richtige PI geladen worden?
+        if(fqGlimsMesswert.FieldByName('PiNr').AsString <> mPI_Key)
+        then begin
+          raise EGLimsImport.Create(MakeInfo(Format('"PI" %s -> Die aus Ladis geladene PI (%s) ist falsch!',
+                                                   [mPI_Key,
+                                                    fqGlimsMesswert.FieldByName('PiNr').AsString,
+                                                    fqGlimsMesswert.FieldByName('Ulfd').AsInteger]),
+                                                    fqGlimsMesswert.FieldByName('SiteID').AsInteger,
+                                                    fqGlimsMesswert.FieldByName('GLIMS_Schema').AsString,
+                                                    fqGlimsMesswert.FieldByName('GLIMS_SampleNumber').AsInteger,
+                                                    fqGlimsMesswert.FieldByName('GLIMS_TestNumber').AsInteger));
+        end;
 
         // Ist der Pruefsatz abgeschlossen?
         if(mLadisPruefSatz.Status > 1)then
@@ -347,12 +357,13 @@ begin
                 mPruefSatz.UnLockRecord;
               end;
 
-              // Alle alten Datensaetze mit dem Status "TMesswertInfoStatus.misInLadisEingetragen" aus der Protokoll-Tabelle loeschen.
+              // Alle alten Datensaetze mit dem Status "TMesswertInfoStatus.misInLadisEingetragen" aus der Kontroll-Tabelle loeschen.
+              // Die Tabelle dient als Kontrolltabelle, damit Ladis weiß, ob die Daten eingetragen worden sind oder nicht.
               fMesswertInfoDB.DeleteMesswertInfo(fProbenIdentListe[i].PI,
                                                  fProbenIdentListe[i].Ulfd,
                                                  TMesswertInfoStatus.misInLadisEingetragen);
 
-              // Neuen Datensatz mit dem Status "TMesswertInfoStatus.misInLadisEingetragen" in die Protokoll-Tabelle eintragen.
+              // Neuen Datensatz mit dem Status "TMesswertInfoStatus.misInLadisEingetragen" in die Kontroll-Tabelle eintragen.
               fMesswertInfoDB.InsertMesswertInfo(Calls.ZugriffKomplettName,
                                                  fProbenIdentListe[i].PI,
                                                  fProbenIdentListe[i].Ulfd,
