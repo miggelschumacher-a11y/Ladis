@@ -205,9 +205,10 @@ begin
     if(aInsertAtIndex > -1)
     then FehlerListe.Insert(aInsertAtIndex,aText)
     else FehlerListe.add(aText);
+
+    Trace(aText);
   end;
 
-  Trace(aText);
   PostMessage(MsgWin, cOnImportAusGLIMS, Integer(PChar(aText)),0);
   Application.ProcessMessages;
 end;
