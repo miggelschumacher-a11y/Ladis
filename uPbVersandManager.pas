@@ -331,6 +331,7 @@ type
     function GetMitInfo: Boolean;
     procedure SetMitInfo(Value: Boolean);
     procedure KopiereInOutOrdner(const aDatei: string);
+    procedure CheckBruker(aPbVersandListe: TPbVersandListe; aDateiListe: TStringList);
   public
     {{
     Constructor Create overrides the inherited Create.
@@ -594,6 +595,22 @@ end;
 function TPbVersandManager.BrukerDatenCheck(const aDatei: string; aPbListe: TStringList): Boolean;
 begin
   result := not IsDateiInListe(aDatei) and IsPbInListe(aPbListe);
+end;
+
+procedure TPbVersandManager.CheckBruker(aPbVersandListe: TPbVersandListe; aDateiListe: TStringList);
+var
+  I: Integer;
+  mKomplettDateiname: string;
+  mPrtPbVersand : TPbVersand;
+begin
+  for I := 0 to aPbVersandListe.Count-1
+  do begin
+    mPrtPbVersand := aPbVersandListe[i] as TPbVersand;
+    if (mPrtPbVersand.Status = TPbVersandStatus.pbvsNeu)
+    and TAnalyseDB.StaticIsBruker(Main.CurrentConString, mPrtPbVersand.AnalyseAsInt)
+    and FindBrukerPDF(mPrtPbVersand.PI, fBrukerOrdner, mKomplettDateiname)
+    then aDateiListe.Add(mKomplettDateiname);
+  end;
 end;
 
 function TPbVersandManager.CheckBrukerOrdner: Boolean;
@@ -1283,9 +1300,10 @@ var
   I: Integer;
   mPrtPbVersand : TPbVersand;
   mPDFdm: TPDFdm;
-  mDatei,
-  mKundeNr,
-  mKomplettDateiname: string;
+  mDatei : string;
+// TODO:
+//mKundeNr,
+//mKomplettDateiname: string;
 begin
   if fAbbruch
   then raise EPbVersandAbbruch.Create();
@@ -1296,19 +1314,8 @@ begin
     mDateiListe.Sorted := true;
     mDateiListe.Duplicates := TDuplicates.dupIgnore;
 
-    for I := 0 to fBackupVersandList.Count-1
-    do begin
-      mPrtPbVersand := fBackupVersandList[i] as TPbVersand;
-      if FindBrukerPDF(mPrtPbVersand.PI, fBrukerOrdner, mKomplettDateiname)
-      then mDateiListe.Add(mKomplettDateiname);
-    end;
-
-    for I := 0 to VersandListe.Count-1
-    do begin
-      mPrtPbVersand := VersandListe[i] as TPbVersand;
-      if FindBrukerPDF(mPrtPbVersand.PI, fBrukerOrdner, mKomplettDateiname)
-      then mDateiListe.Add(mKomplettDateiname);
-    end;
+    CheckBruker(fBackupVersandList, mDateiListe);
+    CheckBruker(VersandListe, mDateiListe);
 
     for I := 0 to mDateiListe.Count-1
     do begin
