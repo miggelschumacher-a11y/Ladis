@@ -151,14 +151,14 @@ begin
   end;//if
 
   try
-    for mJahr := fStartJahr to fEndJahr
-    do begin
+//    for mJahr := fStartJahr to fEndJahr
+//    do begin
       // Action-Proc
       aActionProc(mJahr);
 
-      if fAbbruch
-      then exit;
-    end;// for
+//      if fAbbruch
+//      then exit;
+//    end;// for
   finally
     if fMitInfo
     then begin
@@ -297,10 +297,14 @@ var
   mBelegListe:  TLafaktuBelegKopfListe;
   mFakturBelegKopf: IFakturBelegKopf;
   mLafaktuBelegTyp : TLafaktuBelegTyp;
+  mVonDatum: TDateTime;
+  mBisDatum: TDateTime;
 begin
   mBelegListe:= TLafaktuBelegKopfListe.Create;
   mNotEqualPosList := TList<IFakturBelegPos>.Create();
   try
+    TryStrToDateTime('01.12.2021 00:00:00', mVonDatum);
+    mBisDatum:= now;
     for mLafaktuBelegTyp := Low(TLafaktuBelegTyp) to High(TLafaktuBelegTyp)
     do begin
       if fAbbruch
@@ -309,8 +313,8 @@ begin
       if not(mLafaktuBelegTyp in [laRechnung,laGutschrift])
       then Continue;
 
-      LadisLoadVonBisBelegDatum(DateUtils.IncWeek(now,-52),
-                                DateUtils.IncWeek(now,-48),
+      LadisLoadVonBisBelegDatum(mVonDatum, //DateUtils.IncWeek(now,-52),
+                                mBisDatum, // DateUtils.IncWeek(now,-48),
                                 mBelegListe,
                                 mLafaktuBelegTyp);
 
