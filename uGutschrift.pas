@@ -4,12 +4,13 @@ interface
 
 uses
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs,
-  uAuftragKopf, uBasisList;
+  uLafaktu, uAuftragKopf, uBasisList;
 
 type
   TGutschriftKopf = class(TAuftragKopf)
   public
     function GetBelegTyp: AnsiChar; override; stdcall;
+    function CreateAuftragsKopf(aJahr: Integer): IFakturBelegKopf; override;
   end;
 
   TGutschriftList = class(TBasisList<TGutschriftKopf>)
@@ -18,12 +19,16 @@ type
 
 implementation
 
-uses
-  uLafaktu;
+
 
 {
 ************************************************************************************************************************************************************************************************************************************************* TGutschriftKopf **************************************************************************************************************************************************************************************************************************************************
 }
+function TGutschriftKopf.CreateAuftragsKopf(aJahr: Integer): IFakturBelegKopf;
+begin
+  result := TGutschriftKopf.Create(aJahr);
+end;
+
 function TGutschriftKopf.GetBelegTyp: AnsiChar;
 begin
   result := TLafaktu.cGutschrift;

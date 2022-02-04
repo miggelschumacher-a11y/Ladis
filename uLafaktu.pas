@@ -4,8 +4,7 @@ interface
 
 uses
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs,
-  uException,Typen,Mvz;
-
+  uException,Typen,Mvz, System.Generics.Collections, System.Generics.Defaults;
 type
   ELafaktu = class(ELadisException)
   end;
@@ -14,14 +13,17 @@ type
   end;
 
   TLafaktuStatus = (lafOk, lafUngleich, lafNichtvorhanden);
-  TLafakturBelegTyp = ( laRechnung, laGutschrift);
+  TLafaktuBelegTyp = ( laRechnung, laGutschrift);
 
 const
-  cLafakturBelegTyp : array[TLafakturBelegTyp] of String[1] = ('R', 'G');
+  cLafaktuBelegTyp : array[TLafaktuBelegTyp] of String[1] = ('R', 'G');
 
 type
+  IFakturBelegKopf = interface;
+  TLafaktuBelegKopfListe = class;
+
   IFakturBeleg = interface(IInterface)
-    function LadisLoad(aSatzNr: Integer; aFileStream: TFileStream = nil): Boolean;
+    function LadisLoad(aSatzNr: Integer; aFileStream: TFileStream): Boolean;
     function GetAnzRecords(aFileStream: TFileStream = nil): Integer;
     function GetDbID: Integer; stdcall;
     procedure SetDbID(Value: Integer); stdcall;
@@ -33,7 +35,8 @@ type
     function GetBelegTyp: AnsiChar; stdcall;
     function GetLadisAuftrag: AuftragType; stdcall;
     procedure SetLadisAuftrag(Value: AuftragType); stdcall;
-    function LadisLoadBelegNr(aBelegNr, aJahr: Integer; aFileStream: TFileStream): Boolean; stdcall;
+    function LadisLoadBelegNr(aBelegNr, aJahr: Integer; aBelegTyp: TLafaktuBelegTyp): Boolean; stdcall;
+    procedure LadisLoadVonBisBelegDatum(aVonDatum, aBisDatum: TDateTime; aBelegListe: TLafaktuBelegKopfListe; aBelegTyp: TLafaktuBelegTyp);
     property BelegTyp: AnsiChar read GetBelegTyp;
     property LadisAuftrag: AuftragType read GetLadisAuftrag write SetLadisAuftrag;
   end;
@@ -75,6 +78,9 @@ type
     //1 Aufrufer muss Instanz von TFileStream freigeben
     class function StaticGetRgPosDatei(aJahr, aKopfNummer: Integer): TFileStream; static;
     class function StaticProtokollOrdner: string; static;
+  end;
+
+  TLafaktuBelegKopfListe = class(TList<IFakturBelegKopf>)
   end;
 
 

@@ -4,12 +4,13 @@ interface
 
 uses
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs,
-  uAuftragKopf, uBasisList;
+  uLafaktu, uAuftragKopf, uBasisList;
 
 type
   TRechnungKopf = class(TAuftragKopf)
   public
     function GetBelegTyp: AnsiChar; override; stdcall;
+    function CreateAuftragsKopf(aJahr: Integer): IFakturBelegKopf; override;
   end;
 
   TRechnungList = class(TBasisList<TRechnungKopf>)
@@ -18,11 +19,15 @@ type
 
 implementation
 
+
+
 {
 ************************************************************************************************************************************************************************************************************************************************** TRechnungKopf ***************************************************************************************************************************************************************************************************************************************************
 }
-
-uses uLafaktu;
+function TRechnungKopf.CreateAuftragsKopf(aJahr: Integer): IFakturBelegKopf;
+begin
+  result := TRechnungKopf.Create(aJahr);
+end;
 
 function TRechnungKopf.GetBelegTyp: AnsiChar;
 begin

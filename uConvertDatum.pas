@@ -7,8 +7,10 @@ type
   public
     function DbDateStrToInt(const aDatumText: string; aDelimiter: Char = '-'): Integer;
     function DbTimeStrToInt(const aDatumtext: string; aDelimiter: Char = ':'): Integer;
+    function IntDateToDateTime(const aIntDatum: Integer): TDateTime;
     function DbDateToStr(aDatum : TDatetime; const aFormat : string = 'yyyy-MM-dd'): string;
     function DbTimeToStr(aTime : TDatetime; const aFormat : string = 'hh:nn:ss.zzzzzzz'): string;
+    class function StaticIntDateToDateTime(const aIntDatum: Integer): TDateTime; static;
     class function Static_DbDateStrToInt(const aDatumText: string; aDelimiter: Char = '-'): Integer; static;
     class function Static_DbTimeStrToInt(const aZeittext: string; aDelimiter: Char = ':'): Integer; static;
     class function Static_DbDateToStr(aDatum : TDatetime; const aFormat : string = 'yyyy-MM-dd'): string; static;
@@ -110,6 +112,23 @@ end;
 function TConvertDatum.DbTimeToStr(aTime : TDatetime; const aFormat : string = 'hh:nn:ss.zzzzzzz'): string;
 begin
   result := FormatDateTime(aFormat, aTime);
+end;
+
+function TConvertDatum.IntDateToDateTime(const aIntDatum: Integer): TDateTime;
+begin
+  result := StrToDateDef(DatumStri(aIntDatum), 0);
+end;
+
+class function TConvertDatum.StaticIntDateToDateTime(const aIntDatum: Integer): TDateTime;
+var
+  mConvertDatum: TConvertDatum;
+begin
+  mConvertDatum:= TConvertDatum.Create;
+  try
+    result := mConvertDatum.IntDateToDateTime(aIntDatum);
+  finally
+    mConvertDatum.Free
+  end;
 end;
 
 class function TConvertDatum.StaticPrepDateTime(aDatum: TDatetime; aNoMSec: Boolean = true): TDatetime;

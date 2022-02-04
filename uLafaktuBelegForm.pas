@@ -67,9 +67,9 @@ begin
   TryStrToInt(edBelegNr.Text,mBelegNrInt);
   TryStrToInt(cmbJahr.Text,mJahrInt);
 
-  if not fLafaktuExportManager.LadeEinenBeleg(mBelegNrInt,mJahrInt,TLafakturBelegTyp(tabBeleg.TabIndex))
+  if not fLafaktuExportManager.LadeEinenBeleg(mBelegNrInt,mJahrInt,TLafaktuBelegTyp(tabBeleg.TabIndex))
   then begin
-     if (TLafakturBelegTyp(tabBeleg.TabIndex) = TLafakturBelegTyp.laRechnung)
+     if (TLafaktuBelegTyp(tabBeleg.TabIndex) = TLafaktuBelegTyp.laRechnung)
      then mBelegTypStr := 'Rechnung'
      else mBelegTypStr := 'Gutschrift';
 
