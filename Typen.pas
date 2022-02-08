@@ -107,6 +107,14 @@ const MaxPruefAuftrag = 30;
       cOnPbVersandEmailError          = cOnPbVersandEmailDontWrite    + 1;                            // MS 05.10.2021
       cOnCloseLadis                   = cOnPbVersandEmailError        + 1;                            // MS 12.10.2021
       cOnLafaktuLoading               = cOnCloseLadis                 + 1;                            // MS 04.11.2021
+      cOnLafaktuExportStart           = cOnLafaktuLoading             + 1;                            // MS 08.02.2022
+      cOnLafaktuExportInfo            = cOnLafaktuExportStart         + 1;                            // MS 08.02.2022
+      cOnLafaktuExportEnd             = cOnLafaktuExportInfo          + 1;                            // MS 08.02.2022
+      cOnLafaktuBelegExportStart      = cOnLafaktuExportEnd           + 1;                            // MS 08.02.2022
+      cOnLafaktuExportError           = cOnLafaktuBelegExportStart    + 1;                            // MS 08.02.2022
+      cOnLafaktuStartBelegPruefung    = cOnLafaktuExportError         + 1;                            // MS 08.02.2022
+      cOnLafaktuEndBelegPruefung      = cOnLafaktuStartBelegPruefung  + 1;                            // MS 08.02.2022
+
 
       cErlaubteLager : array[0..2] of string[20] = ('gekühlt','gefroren','Raum-Temperatur');
       cStandardTerminTage     = 5;

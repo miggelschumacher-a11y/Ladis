@@ -7,7 +7,7 @@ uses
   Vcl.Controls, Vcl.Forms, Vcl.Dialogs, Vcl.ExtCtrls, JvExExtCtrls, Typen,
   JvExtComponent, JvPanel, Data.DB, JvDataSource, Vcl.Grids, Vcl.DBGrids,
   JvExDBGrids, JvDBGrid, JvDBUltimGrid, Vcl.ComCtrls, JvExComCtrls, JvComCtrls,
-  uLafaktuExportManager, Vcl.StdCtrls, JvExStdCtrls, JvCombobox, JvEdit,
+  uLafaktuManager, Vcl.StdCtrls, JvExStdCtrls, JvCombobox, JvEdit,
   Vcl.ActnList, Vcl.Buttons, JvExButtons, JvBitBtn, JvExControls,
   JvEmbeddedForms, uLafaktuBelegKomplettForm;
 
@@ -34,13 +34,13 @@ type
     procedure FormShow(Sender: TObject);
     procedure btnLadeBelegNrClick(Sender: TObject);
   private
-    fLafaktuBelegKomplettForm : TLafaktuBelegKomplettForm;
-    fLafaktuExportManager: TLafaktuExportManager;
+    fLafaktuBelegKomplettForm: TLafaktuBelegKomplettForm;
+    fLafaktuManager: TLafaktuManager;
     procedure OnAftershow(var Msg : TMessage);
     procedure OnLafaktuLoading(var Msg : TMessage);
-    procedure WndProc(var msg : TMessage);override;
+    procedure WndProc(var msg : TMessage); override;
   public
-    property LafaktuExportManager: TLafaktuExportManager read fLafaktuExportManager write fLafaktuExportManager;
+    property LafaktuManager: TLafaktuManager read fLafaktuManager write fLafaktuManager;
   end;
 
 implementation
@@ -67,7 +67,7 @@ begin
   TryStrToInt(edBelegNr.Text,mBelegNrInt);
   TryStrToInt(cmbJahr.Text,mJahrInt);
 
-  if not fLafaktuExportManager.LadeEinenBeleg(mBelegNrInt,mJahrInt,TLafaktuBelegTyp(tabBeleg.TabIndex))
+  if not fLafaktuManager.LadeEinenBeleg(mBelegNrInt,mJahrInt,TLafaktuBelegTyp(tabBeleg.TabIndex))
   then begin
      if (TLafaktuBelegTyp(tabBeleg.TabIndex) = TLafaktuBelegTyp.laRechnung)
      then mBelegTypStr := 'Rechnung'
@@ -84,27 +84,24 @@ end;
 
 procedure TLafaktuBelegForm.FormCreate(Sender: TObject);
 var
-  mJahr : integer;
   I: Integer;
 begin
-  mJahr := YearOf(now);
-  fLafaktuExportManager := TLafaktuExportManager.Create(Main.CurrentConString,mJahr, mJahr, true);
-  fLafaktuExportManager.MsgWin := Handle;
-  srcKopf.DataSet := fLafaktuExportManager.MemDataKopf;
+  fLafaktuManager := TLafaktuManager.Create(Main.CurrentConString,true, Handle);
+  srcKopf.DataSet := fLafaktuManager.MemDataKopf;
   grdKopf.SortedField := 'RechungNummer';
   fLafaktuBelegKomplettForm := TLafaktuBelegKomplettForm.Create(self);
   JvEmbeddedFormPanel1.FormLink := fLafaktuBelegKomplettForm.JvEmbeddedFormLink1;
 
   cmbJahr.Items.Clear;
-  for I := mJahr downto mJahr-10
-  do cmbJahr.Items.Add(IntToStr(i));
+//  for I := mJahr downto mJahr-10
+//  do cmbJahr.Items.Add(IntToStr(i));
 
   cmbJahr.ItemIndex := 0;
 end;
 
 procedure TLafaktuBelegForm.FormDestroy(Sender: TObject);
 begin
-  fLafaktuExportManager.Free;
+  fLafaktuManager.Free;
 end;
 
 procedure TLafaktuBelegForm.FormShow(Sender: TObject);
@@ -125,7 +122,7 @@ begin
   if LadisJaNein(['Faktur-Daten werden geladen!',
                  '',
                  'Aktion abbrechen?'])
-  then fLafaktuExportManager.DoAbbruch(nil);
+  then fLafaktuManager.DoAbbruch(nil);
 end;
 
 procedure TLafaktuBelegForm.WndProc(var msg : TMessage);
@@ -139,6 +136,7 @@ begin
 end;
 
 end.
+
 
 
 

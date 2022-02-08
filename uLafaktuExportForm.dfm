@@ -1,0 +1,130 @@
+object LafaktuExportForm: TLafaktuExportForm
+  Left = 0
+  Top = 0
+  Caption = 'Lafaktu-Export'
+  ClientHeight = 476
+  ClientWidth = 557
+  Color = clBtnFace
+  Font.Charset = DEFAULT_CHARSET
+  Font.Color = clWindowText
+  Font.Height = -11
+  Font.Name = 'Tahoma'
+  Font.Style = []
+  OldCreateOrder = False
+  Position = poScreenCenter
+  PixelsPerInch = 96
+  TextHeight = 13
+  object JvPanel1: TJvPanel
+    AlignWithMargins = True
+    Left = 10
+    Top = 0
+    Width = 537
+    Height = 466
+    Margins.Left = 10
+    Margins.Top = 0
+    Margins.Right = 10
+    Margins.Bottom = 10
+    Align = alClient
+    BevelOuter = bvNone
+    TabOrder = 0
+    object JvPanel2: TJvPanel
+      Left = 0
+      Top = 36
+      Width = 537
+      Height = 430
+      Align = alClient
+      BevelOuter = bvNone
+      TabOrder = 0
+      object lbPruef: TJvBehaviorLabel
+        AlignWithMargins = True
+        Left = 3
+        Top = 397
+        Width = 531
+        Height = 13
+        Behavior = 'Blinking'
+        Align = alBottom
+        Alignment = taCenter
+        ExplicitWidth = 3
+      end
+      object mmProtokoll: TMemo
+        AlignWithMargins = True
+        Left = 3
+        Top = 3
+        Width = 531
+        Height = 388
+        Align = alClient
+        BevelInner = bvNone
+        BorderStyle = bsNone
+        Color = clInfoBk
+        ReadOnly = True
+        ScrollBars = ssBoth
+        TabOrder = 0
+      end
+      object ProgressBar: TJvProgressBar
+        Left = 0
+        Top = 413
+        Width = 537
+        Height = 17
+        Align = alBottom
+        Smooth = True
+        TabOrder = 1
+      end
+    end
+    object JvPanel3: TJvPanel
+      AlignWithMargins = True
+      Left = 3
+      Top = 3
+      Width = 531
+      Height = 30
+      Align = alTop
+      BevelOuter = bvNone
+      TabOrder = 1
+      object Label1: TLabel
+        Left = 8
+        Top = 16
+        Width = 18
+        Height = 13
+        Caption = 'Von'
+      end
+      object Label2: TLabel
+        Left = 159
+        Top = 16
+        Width = 13
+        Height = 13
+        Caption = 'Bis'
+      end
+      object cmbVon: TJvDateTimePicker
+        Left = 31
+        Top = 9
+        Width = 122
+        Height = 21
+        Date = 44600.320261041670000000
+        Time = 44600.320261041670000000
+        TabOrder = 0
+        DropDownDate = 44600.000000000000000000
+        ShowToday = False
+      end
+      object cmbBis: TJvDateTimePicker
+        Left = 177
+        Top = 9
+        Width = 122
+        Height = 21
+        Date = 44600.320261041670000000
+        Time = 44600.320261041670000000
+        ShowCheckbox = True
+        Checked = False
+        TabOrder = 1
+        DropDownDate = 44600.000000000000000000
+      end
+      object btnStart: TButton
+        Left = 303
+        Top = 5
+        Width = 75
+        Height = 25
+        Caption = 'Start'
+        TabOrder = 2
+        OnClick = btnStartClick
+      end
+    end
+  end
+end

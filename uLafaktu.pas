@@ -14,7 +14,7 @@ type
 
   TLafaktuStatus = (lafOk, lafUngleich, lafNichtvorhanden);
   TLafaktuBelegTyp = ( laRechnung, laGutschrift);
-
+  TLadisLoadAbbruchFn = function: boolean of object;
 const
   cLafaktuBelegTyp : array[TLafaktuBelegTyp] of String[1] = ('R', 'G');
 
@@ -36,7 +36,7 @@ type
     function GetLadisAuftrag: AuftragType; stdcall;
     procedure SetLadisAuftrag(Value: AuftragType); stdcall;
     function LadisLoadBelegNr(aBelegNr, aJahr: Integer; aBelegTyp: TLafaktuBelegTyp): Boolean; stdcall;
-    procedure LadisLoadVonBisBelegDatum(aVonDatum, aBisDatum: TDateTime; aBelegListe: TLafaktuBelegKopfListe; aBelegTyp: TLafaktuBelegTyp);
+    procedure LadisLoadVonBisBelegDatum(aVonDatum, aBisDatum: TDateTime; aBelegListe: TLafaktuBelegKopfListe; aBelegTyp: TLafaktuBelegTyp; aMsgWin: THandle; aLadisLoadAbbruchFn: TLadisLoadAbbruchFn);
     property BelegTyp: AnsiChar read GetBelegTyp;
     property LadisAuftrag: AuftragType read GetLadisAuftrag write SetLadisAuftrag;
   end;

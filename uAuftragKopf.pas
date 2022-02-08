@@ -8,7 +8,6 @@ uses
 
 type
   TLadisLoadKopfFn = reference to procedure(aKopf: IFakturBelegKopf);
-
   TLadisKopfData = class(TObject)
   private
     fLadisFakturAuftragKopf: AuftragType;
@@ -23,6 +22,7 @@ type
     fFileStream: TFileStream;
     fDbID: Integer;
     fLadisKopfData: TLadisKopfData;
+    fMsgWin: THandle;
   protected
     fAuftragKopfMvz: TMVerz;
     fCommFileNr: Integer;
@@ -34,7 +34,7 @@ type
     function GetAnzRecords(aFileStream: TFileStream = nil): Integer;
     class function StaticGetAnzRecords(aFileStream: TFileStream): Integer; static;
     function LadisLoad(aSatzNr: Integer; aFileStream: TFileStream): Boolean; overload;
-    procedure LadisLoad(aJahr: Integer; aLadisLoadFn: TLadisLoadKopfFn; aBelegTyp: TLafaktuBelegTyp); overload;
+    procedure LadisLoad(aJahr: Integer; aLadisLoadFn: TLadisLoadKopfFn; aBelegTyp: TLafaktuBelegTyp; aLadisLoadAbbruchFn: TLadisLoadAbbruchFn); overload;
     procedure LadisSave(aSatzNr: Integer; aFileStream: TFileStream = nil);
     procedure ClearLadisDaten;
     function GetNummer: Integer; stdcall;
@@ -45,13 +45,14 @@ type
     procedure SetDbID(Value: Integer); stdcall;
     function LadisLoadBelegNr(aBelegNr, aJahr: Integer; aBelegTyp: TLafaktuBelegTyp): Boolean; overload; stdcall;
     function LadisLoadBelegNr(aBelegNr: Integer; aBelegTyp: TLafaktuBelegTyp): Boolean; overload; stdcall;
-    procedure LadisLoadVonBisBelegDatum(aVonDatum, aBisDatum: TDateTime; aBelegListe: TLafaktuBelegKopfListe; aBelegTyp: TLafaktuBelegTyp); overload;
+    procedure LadisLoadVonBisBelegDatum(aVonDatum, aBisDatum: TDateTime; aBelegListe: TLafaktuBelegKopfListe; aBelegTyp: TLafaktuBelegTyp; aMsgWin: THandle; aLadisLoadAbbruchFn: TLadisLoadAbbruchFn); overload;
     function CreateAuftragsKopf(aJahr: Integer): IFakturBelegKopf; virtual; abstract;
     property AuftragPosList: TAuftragPosList read fAuftragPosList write fAuftragPosList;
     property LadisAuftrag: AuftragType read GetLadisAuftrag write SetLadisAuftrag;
     property BelegTyp: AnsiChar read GetBelegTyp;
     property DbID: Integer read GetDbID write SetDbID;
     property LadisKopfData: TLadisKopfData read fLadisKopfData write fLadisKopfData;
+    property MsgWin: THandle read fMsgWin write fMsgWin;
   end;
 
 
@@ -146,7 +147,7 @@ begin
   result := (mLadisFakturAuftragKopf.Nummer > 0);
 end;
 
-procedure TAuftragKopf.LadisLoad(aJahr: Integer; aLadisLoadFn: TLadisLoadKopfFn; aBelegTyp: TLafaktuBelegTyp);
+procedure TAuftragKopf.LadisLoad(aJahr: Integer; aLadisLoadFn: TLadisLoadKopfFn; aBelegTyp: TLafaktuBelegTyp; aLadisLoadAbbruchFn: TLadisLoadAbbruchFn);
 var
   mAnzRecords: Integer;
   mKopfSatzNr: Integer;
@@ -166,6 +167,9 @@ begin
     mAnzRecords := GetAnzRecords(fFileStream);
     while (mKopfSatzNr < mAnzRecords)
     do begin
+      if aLadisLoadAbbruchFn
+      then exit;
+
       mAuftragKopf:= CreateAuftragsKopf(aJahr);
       try
         if mAuftragKopf.LadisLoad(mKopfSatzNr, fFileStream)
@@ -229,13 +233,14 @@ begin
   end;//for
 end;
 
-procedure TAuftragKopf.LadisLoadVonBisBelegDatum(aVonDatum, aBisDatum: TDateTime; aBelegListe: TLafaktuBelegKopfListe; aBelegTyp: TLafaktuBelegTyp);
+procedure TAuftragKopf.LadisLoadVonBisBelegDatum(aVonDatum, aBisDatum: TDateTime; aBelegListe: TLafaktuBelegKopfListe; aBelegTyp: TLafaktuBelegTyp; aMsgWin: THandle; aLadisLoadAbbruchFn: TLadisLoadAbbruchFn);
 var
   mJahr: Integer;
   i :Integer;
   mVonJahr: Integer;
   mBisJahr: Integer;
 begin
+  i := 0;
   aBelegListe.Clear;
   mVonJahr := YearOf(aVonDatum);
   mBisJahr := YearOf(aBisDatum);
@@ -246,12 +251,26 @@ begin
               procedure(aKopf:IFakturBelegKopf)
               var
                 mBelegDatum: TDateTime;
+                s : string;
               begin
                 mBelegDatum := TConvertDatum.StaticIntDateToDateTime(aKopf.LadisAuftrag.RechDat);
+
+                if (aMsgWin > 0)
+                and (i mod 50 = 0)
+                then begin
+                  s := Format('Prüfe Beleg-Nr: %d',[aKopf.LadisAuftrag.Nummer]);
+                  SendMessage(aMsgWin, cOnLafaktuExportInfo, Integer(PChar(s)), 0);
+                end;
+                Inc(i);
+                Application.ProcessMessages;
+
                 if ((mBelegDatum >= Trunc(aVonDatum))and(aVonDatum < DateUtils.IncDay(Trunc(aBisDatum))))
-                then aBelegListe.Add(aKopf);
+                then begin
+                  aBelegListe.Add(aKopf);
+                end;
               end,
-              aBelegTyp)
+              aBelegTyp,
+              aLadisLoadAbbruchFn)
   end;//for
 end;
 

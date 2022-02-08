@@ -513,8 +513,8 @@ uses
  uPerformanceInfo,uImportVonGlims, uGlimsAktion, uDatenCheck, uMesswertInfoForm, uExportToExcel, uPreisForm,
  DefFP2, uFixParaManager, uAnalysenManager, uPaketManager, uAutoActionManager,
 // uPrintPDF,
- ShellApi, uWirkstoffForm,   System.IOUtils, uMitarbeiterOrdner, uKonfig, uPbVersandForm, uException, uLafaktuExportManager,
-  Probe4, JclSysInfo, uPbVersand, uPruefsatz, Math;
+ ShellApi, uWirkstoffForm,   System.IOUtils, uMitarbeiterOrdner, uKonfig, uPbVersandForm, uException, uLafaktuManager,
+  Probe4, JclSysInfo, uPbVersand, uPruefsatz, Math, uLafaktuExportForm;
 
 
 {$R *.DFM}
@@ -3697,12 +3697,12 @@ begin
   if prpDevMode
   or (Zugriff.Nummer = 995)
   then
-
-    TLafaktuExportManager.StaticDoExport(CurrentConString,
-                                          //  2019,2019,
-                                            2020,yearof(now),
-                                            true // Mit Info
-                                            );
+    TLafaktuExportForm.StaticShowForm(CurrentConString);
+//    TLafaktuManager.StaticDoExport(CurrentConString,
+//                                   //  2019,2019,
+//                                   2020,yearof(now),
+//                                   true // Mit Info
+//                                   );
 //    TLafaktuExportManager.StaticShowBelege(CurrentConString);
 
 end;
@@ -17156,6 +17156,16 @@ var fs1,fs2,fs3,fs4, fs5 : TFilestream;
        CL(true,'PaList18       ',fs1);
        CL(true,'PaList19       ',fs1);
        CL(true,'PaList20       ',fs1);
+       CL(true,'PaList21       ',fs1);
+       CL(true,'PaList22       ',fs1);
+       CL(true,'PaList23       ',fs1);
+       CL(true,'PaList24       ',fs1);
+       CL(true,'PaList25       ',fs1);
+       CL(true,'PaList26       ',fs1);
+       CL(true,'PaList27       ',fs1);
+       CL(true,'PaList28       ',fs1);
+       CL(true,'PaList29       ',fs1);
+       CL(true,'PaList30       ',fs1);
        CL(true,'UmstId         ',fs1);
        CL(true,'AltRgKopf      ',fs1);
        CL(true,'LeistVonDat    ',fs1);
