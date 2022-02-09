@@ -12,6 +12,7 @@ object LafaktuExportForm: TLafaktuExportForm
   Font.Style = []
   OldCreateOrder = False
   Position = poScreenCenter
+  OnClose = FormClose
   PixelsPerInch = 96
   TextHeight = 13
   object JvPanel1: TJvPanel

@@ -1265,7 +1265,13 @@ In der Kundenverwaltung sollte auf dem Reiter "Rechnungsdaten" unter dem Ankreuz
                   UsdEndbetrag   : int64;
                   SammelKz       : byte;  // 1=Sammelrechnung enth�lt Proforma-Rechnungen
                   SammelRgNr     : integer; // wird in Proforma-Rg belegt, wenn Sammelrechnung geschrieben ist
-                  Reserve    : array [1440..1500] of byte;
+
+                  PaList2        : array [21..30] of integer; // Liste der PA-Nr. 2.Teil ab 16.03.2015
+                  UsdArt         : byte;  // 0=USD, 1=CAD  27.08.2019 neu
+                  KeinePapierRg  : byte;  // 0=ok, 1=nicht drucken
+                  Reserve    : array [1490..1500] of byte;
+                  LogIdErfassung : integer;  // 28.01.2016 Ersterfasser hier merken
+                  LogIdDrucken   : integer;  // 28.01.2016 Ersten Druck hier merken
                 end;
 
    LafaktuAuftragPostenType = record

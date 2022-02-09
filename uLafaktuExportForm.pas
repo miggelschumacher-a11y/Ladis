@@ -22,6 +22,7 @@ type
     ProgressBar: TJvProgressBar;
     lbPruef: TJvBehaviorLabel;
     procedure btnStartClick(Sender: TObject);
+    procedure FormClose(Sender: TObject; var Action: TCloseAction);
   private
     fLafaktuManager: TLafaktuManager;
     fLaeuft: Boolean;
@@ -167,6 +168,12 @@ begin
   Application.ProcessMessages;
 end;
 
+procedure TLafaktuExportForm.FormClose(Sender: TObject;
+  var Action: TCloseAction);
+begin
+  Action := caFree;
+end;
+
 class procedure TLafaktuExportForm.StaticShowForm(const aConnectionString: string);
 var
   i : integer;
@@ -186,15 +193,20 @@ end;
 
 procedure TLafaktuExportForm.WndProc(var msg : TMessage);
 begin
-  case msg.Msg of
-    cOnLafaktuExportStart: DoStartExport;
-    cOnLafaktuExportInfo: DoExportInfo(PChar(msg.WParam), msg.LParam);
-    cOnLafaktuExportEnd: DoEndExport(PChar(msg.WParam));
-    cOnLafaktuBelegExportStart: DoLafaktuBelegExportStart(PChar(msg.WParam), msg.LParam);
-    cOnLafaktuExportError: DoExportError(PChar(msg.WParam));
-    cOnLafaktuStartBelegPruefung: DoLafaktuStartBelegPruefung(PChar(msg.WParam));
-    cOnLafaktuEndBelegPruefung: DoLafaktuEndBelegPruefung();
-  end; //case
+  try
+    case msg.Msg of
+      cOnLafaktuExportStart: DoStartExport;
+      cOnLafaktuExportInfo: DoExportInfo(PChar(msg.WParam), msg.LParam);
+      cOnLafaktuExportEnd: DoEndExport(PChar(msg.WParam));
+      cOnLafaktuBelegExportStart: DoLafaktuBelegExportStart(PChar(msg.WParam), msg.LParam);
+      cOnLafaktuExportError: DoExportError(PChar(msg.WParam));
+      cOnLafaktuStartBelegPruefung: DoLafaktuStartBelegPruefung(PChar(msg.WParam));
+      cOnLafaktuEndBelegPruefung: DoLafaktuEndBelegPruefung();
+    end; //case
+  except
+    on E : Exception do
+      raise Exception.Create('xxx');
+  end;
 
   inherited WndProc(msg);
 

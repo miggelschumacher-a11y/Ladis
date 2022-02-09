@@ -256,7 +256,7 @@ begin
                 mBelegDatum := TConvertDatum.StaticIntDateToDateTime(aKopf.LadisAuftrag.RechDat);
 
                 if (aMsgWin > 0)
-                and (i mod 50 = 0)
+                and (i mod 10 = 0)
                 then begin
                   s := Format('Prüfe Beleg-Nr: %d',[aKopf.LadisAuftrag.Nummer]);
                   SendMessage(aMsgWin, cOnLafaktuExportInfo, Integer(PChar(s)), 0);
@@ -264,7 +264,7 @@ begin
                 Inc(i);
                 Application.ProcessMessages;
 
-                if ((mBelegDatum >= Trunc(aVonDatum))and(aVonDatum < DateUtils.IncDay(Trunc(aBisDatum))))
+                if ((mBelegDatum >= Trunc(aVonDatum))and(mBelegDatum < DateUtils.IncDay(Trunc(aBisDatum))))
                 then begin
                   aBelegListe.Add(aKopf);
                 end;

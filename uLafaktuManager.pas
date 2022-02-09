@@ -18,7 +18,7 @@ type
   TLafaktuDoLockedMemDataFn = reference to procedure;
   TSaveAuftragKopfPrimFn = function (aNummer: Integer; aRechGut: AnsiChar; const aKuerzel: string; aAenderungsdat: TDatetime; aKuNummer: integer; const aKuName1, aKuName2, aKuStrasse, aKuOrt, aKuTelefon: string; aLiNummer: integer; const aLiName1, aLiName2, aLiStrasse, aLiOrt, aLiBemerk, aKuLand: string; aPreisTabelle: integer; aBestellDat: Tdatetime; const aBestellName, aBestellZeichen, aUnserZeichen, aTermin, aFusstext: string; aRechnungFlag: integer; aRechDat: TDateTime; const
       aRechnungNummer: string; aRechnungNetto0, aRechnungNetto1, aRechnungNetto2, aRechnungNetto3, aRechnungMwst1, aRechnungMwst2, aRechnungMwst3, aRechnungBrutto1, aRechnungBrutto2, aRechnungBrutto3: int64; aRechnungMwstSatz1, aRechnungMwstSatz2, aRechnungMwstSatz3, aEndbetrag: extended; aSkontoTage: integer; aSkontoProzent: extended; aNettoTage: integer; aSkontoZiel: TDateTime; aSkontoAbzug: int64; aNettoZiel: TDateTime; aErledigt, aFibuFertig: integer; const aKuName3: string; aSprache,
-      aMwstKz, aPaList01, aPaList02, aPaList03, aPaList04, aPaList05, aPaList06, aPaList07, aPaList08, aPaList09, aPaList10, aPaList11, aPaList12, aPaList13, aPaList14, aPaList15, aPaList16, aPaList17, aPaList18, aPaList19, aPaList20: integer; const aUmstId: string; aAltRgKopf: integer; aLeistVonDat, aLeistBisDat: TDatetime; aUsdEurKurs: extended; aUsdEndbetrag: int64; aSammelKz, aSammelRgNr: integer; aID: integer = 0): Integer of object;
+      aMwstKz, aPaList01, aPaList02, aPaList03, aPaList04, aPaList05, aPaList06, aPaList07, aPaList08, aPaList09, aPaList10, aPaList11, aPaList12, aPaList13, aPaList14, aPaList15, aPaList16, aPaList17, aPaList18, aPaList19, aPaList20, aPaList21, aPaList22, aPaList23, aPaList24, aPaList25, aPaList26, aPaList27, aPaList28, aPaList29, aPaList30: integer; const aUmstId: string; aAltRgKopf: integer; aLeistVonDat, aLeistBisDat: TDatetime; aUsdEurKurs: extended; aUsdEndbetrag: int64; aSammelKz, aSammelRgNr: integer; aID: integer = 0): Integer of object;
   TSaveAuftragPosPrimFn = function (aAuftragKopfNummer, aBelegNr, aPos: Integer; aBelegArt: char; aLaNummer: integer; const aBezeichnung: string; aMenge, aEinzelpreis, aRabattPreis, aGesamtNetto: extended; aMwstKz: integer; aGesamtBrutto: extended; const aEinheit: string; aBemerkungKennz: integer; aRabattProzent: extended; aBiodataArbeit_, aPaketFlag: integer; const aStrukturKey: string; aEinzelUsd, aGesamtUsd: extended; aStatus: TLafaktuStatus; aUlfd: integer; aID: integer = 0): Integer of
       object;
   TSaveAuftragKopf = function (aFakturBelegKopf: IFakturBelegKopf; aID: Integer = 0): Integer of object;
@@ -189,7 +189,7 @@ begin
   then raise ELadisException.Create('Von-Datum ist größer als Bis-Datum!');
   fAbbruch := false;
 
-  SendMessage(MsgWin,cOnLafaktuExportStart,0,0);
+  SendMessage(MsgWin,cOnLafaktuExportStart,Integer(PChar('')),0);
   DoAction(// Action-Proc
            procedure(aJahr: Integer)
            begin
@@ -215,7 +215,7 @@ begin
            // Info-Text
            'Lafaktu-Export');
 
-  SendMessage(MsgWin,cOnLafaktuExportEnd,0,0);
+  SendMessage(MsgWin,cOnLafaktuExportEnd,Integer(PChar('')),0);
 end;
 
 procedure TLafaktuManager.DoExportBelegKopfDB(aFakturBelegKopf: IFakturBelegKopf);
@@ -287,7 +287,7 @@ begin
                               mBelegListe,
                               aLafaktuBelegTyp);
 
-    SendMessage(MsgWin,cOnLafaktuEndBelegPruefung , 0, 0);
+    SendMessage(MsgWin,cOnLafaktuEndBelegPruefung , Integer(PChar('')), 0);
 
     if fMitInfo
     then begin
@@ -308,7 +308,7 @@ begin
       if fAbbruch
       then exit;
 
-      if i mod 50 = 0
+      if i mod 10 = 0
       then begin
         if(mExportInfoListe.count > 0)
         then begin
@@ -319,7 +319,6 @@ begin
       end;
 
       mFakturBelegKopf := mBelegListe[i];
-
 
       if((mFakturBelegKopf.GetNummer > 0)
       and(mFakturBelegKopf.BelegTyp = mFakturBelegKopf.LadisAuftrag.RechGut))
@@ -771,6 +770,16 @@ begin
                           aFakturBelegKopf.LadisAuftrag.PaList[18],
                           aFakturBelegKopf.LadisAuftrag.PaList[19],
                           aFakturBelegKopf.LadisAuftrag.PaList[20],
+                          aFakturBelegKopf.LadisAuftrag.PaList2[21],
+                          aFakturBelegKopf.LadisAuftrag.PaList2[22],
+                          aFakturBelegKopf.LadisAuftrag.PaList2[23],
+                          aFakturBelegKopf.LadisAuftrag.PaList2[24],
+                          aFakturBelegKopf.LadisAuftrag.PaList2[25],
+                          aFakturBelegKopf.LadisAuftrag.PaList2[26],
+                          aFakturBelegKopf.LadisAuftrag.PaList2[27],
+                          aFakturBelegKopf.LadisAuftrag.PaList2[28],
+                          aFakturBelegKopf.LadisAuftrag.PaList2[29],
+                          aFakturBelegKopf.LadisAuftrag.PaList2[30],
                           Strip(aFakturBelegKopf.LadisAuftrag.UmstId),
                           aFakturBelegKopf.LadisAuftrag.AltRgKopf,
                           mLeistVonDat,
