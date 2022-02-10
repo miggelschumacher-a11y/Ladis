@@ -273,16 +273,10 @@ begin
     if not(aLafaktuBelegTyp in [laRechnung,laGutschrift])
     then exit;
 
-    if(aLafaktuBelegTyp = laRechnung)
-    then SendMessage(MsgWin,cOnLafaktuStartBelegPruefung , Integer(PChar('Erstelle Rechnungs-Liste')), 0)
-    else SendMessage(MsgWin,cOnLafaktuStartBelegPruefung , Integer(PChar('Erstelle Gutschrifts-Liste')), 0);
-
     LadisLoadVonBisBelegDatum(aVonDatum,
                               aBisDatum,
                               mBelegListe,
                               aLafaktuBelegTyp);
-
-    SendMessage(MsgWin,cOnLafaktuEndBelegPruefung , Integer(PChar('')), 0);
 
     if fMitInfo
     then begin
@@ -694,7 +688,7 @@ begin
                     if(aLadisKopfFnData.LafaktuBelegTyp = TLafaktuBelegTyp.laRechnung)
                     then s := Format('%d Rechnungen in %s gefunden',[aLadisKopfFnData.AnzahlRecords, aLadisKopfFnData.Dateiname])
                     else s := Format('%d Gutschriften in %s gefunden',[aLadisKopfFnData.AnzahlRecords, aLadisKopfFnData.Dateiname]);
-                    SendMessage(MsgWin, cOnLafaktuExportInfo, Integer(PChar(s)), 0);
+                    SendMessage(MsgWin, cOnLafaktuStartBelegPruefung, Integer(PChar(s)), 0);
                   end;
                   Inc(i);
                   Application.ProcessMessages;
@@ -719,6 +713,14 @@ begin
                   if ((mBelegDatum >= Trunc(aVonDatum))and(mBelegDatum < DateUtils.IncDay(Trunc(aBisDatum))))
                   then begin
                     aBelegListe.Add(aKopf);
+                    aLadisKopfFnData.TouchedRecords := aBelegListe.Count;
+                    if (MsgWin > 0)
+                    then begin
+                      if(aLadisKopfFnData.LafaktuBelegTyp = TLafaktuBelegTyp.laRechnung)
+                      then s := Format('Rechnung %d vom %s in Liste eingetragen',[aKopf.LadisAuftrag.Nummer, FormatDateTime('dd.mm.yyyy',TConvertDatum.StaticIntDateToDateTime(aKopf.LadisAuftrag.RechDat))])
+                      else s := Format('Gutschrift %d vom %s in Liste eingetragen',[aKopf.LadisAuftrag.Nummer, FormatDateTime('dd.mm.yyyy',TConvertDatum.StaticIntDateToDateTime(aKopf.LadisAuftrag.RechDat))]);
+                      SendMessage(MsgWin, cOnLafaktuExportInfo, Integer(PChar(s)), i);
+                    end;
                   end;
                 end,
                 // TLadisAbbruchKopfFn = reference to function (var aLadisKopfFnData: TLafaktuKopfLoadData): Boolean;
@@ -736,7 +738,7 @@ begin
                     if(aLadisKopfFnData.LafaktuBelegTyp = TLafaktuBelegTyp.laRechnung)
                     then s := Format('%d Rechnungen für den Export vorbereitet',[aLadisKopfFnData.TouchedRecords])
                     else s := Format('%d Gutschriften für den Export vorbereitet',[aLadisKopfFnData.TouchedRecords]);
-                    SendMessage(MsgWin, cOnLafaktuExportInfo, Integer(PChar(s)), i);
+                    SendMessage(MsgWin, cOnLafaktuEndBelegPruefung, Integer(PChar(s)), i);
                   end;//if
                 end
                 )

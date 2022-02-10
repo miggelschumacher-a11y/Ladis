@@ -20,7 +20,6 @@ type
     Label2: TLabel;
     btnStart: TButton;
     ProgressBar: TJvProgressBar;
-    lbPruef: TJvBehaviorLabel;
     procedure btnStartClick(Sender: TObject);
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
   private
@@ -142,20 +141,13 @@ end;
 
 procedure TLafaktuExportForm.DoLafaktuEndBelegPruefung;
 begin
-  lbPruef.Caption := '';
-  lbPruef.BehaviorOptions.Active := false;
-  lbPruef.Visible := false;
-  ProgressBar.Marquee := False;
   ProgressBar.Position := 0;
   Application.ProcessMessages;
 end;
 
 procedure TLafaktuExportForm.DoLafaktuStartBelegPruefung(aInfoText: string);
 begin
-  lbPruef.Caption := aInfoText;
-  lbPruef.Visible := true;
-  lbPruef.BehaviorOptions.Active := true;
-  ProgressBar.Marquee := true;
+  ProgressBar.Position := 0;
   Application.ProcessMessages;
 end;
 
@@ -205,7 +197,7 @@ begin
     end; //case
   except
     on E : Exception do
-      raise Exception.Create('xxx');
+      raise Exception.Create('Fehler -> TLafaktuExportForm.WndProc');
   end;
 
   inherited WndProc(msg);

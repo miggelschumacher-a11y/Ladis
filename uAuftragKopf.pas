@@ -46,7 +46,6 @@ type
     procedure SetDbID(Value: Integer); stdcall;
     function LadisLoadBelegNr(aBelegNr, aJahr: Integer; aBelegTyp: TLafaktuBelegTyp): Boolean; overload; stdcall;
     function LadisLoadBelegNr(aBelegNr: Integer; aBelegTyp: TLafaktuBelegTyp): Boolean; overload; stdcall;
-    procedure LadisLoadVonBisBelegDatum(aVonDatum, aBisDatum: TDateTime; aBelegListe: TLafaktuBelegKopfListe; aBelegTyp: TLafaktuBelegTyp; aMsgWin: THandle; aAbbruchFn: TLadisAbbruchKopfFn); overload;
     function CreateAuftragsKopf(aJahr: Integer): IFakturBelegKopf; virtual; abstract;
     property AuftragPosList: TAuftragPosList read fAuftragPosList write fAuftragPosList;
     property LadisAuftrag: AuftragType read GetLadisAuftrag write SetLadisAuftrag;
@@ -248,79 +247,6 @@ begin
     finally
       mMVerz.Free;
     end;
-  end;//for
-end;
-
-procedure TAuftragKopf.LadisLoadVonBisBelegDatum(aVonDatum, aBisDatum: TDateTime; aBelegListe: TLafaktuBelegKopfListe; aBelegTyp: TLafaktuBelegTyp; aMsgWin: THandle; aAbbruchFn: TLadisAbbruchKopfFn);
-var
-  mJahr: Integer;
-  i :Integer;
-  mVonJahr: Integer;
-  mBisJahr: Integer;
-begin
-  i := 0;
-  aBelegListe.Clear;
-  mVonJahr := YearOf(aVonDatum);
-  mBisJahr := YearOf(aBisDatum);
-  for mJahr := mVonJahr to mBisJahr
-  do begin
-    LadisLoad(mJahr,
-              aBelegTyp,
-              // TLadisBeforeLoadKopfFn = reference to procedure(aLadisKopfFnData: TLadisKopfFnData);
-              procedure (var aLadisKopfFnData: TLafaktuKopfLoadData)
-              var
-                s : string;
-              begin
-                if (aMsgWin > 0)
-                and (i mod 10 = 0)
-                then begin
-                  if(aLadisKopfFnData.LafaktuBelegTyp = TLafaktuBelegTyp.laRechnung)
-                  then s := Format('%d Rechnungen in %s gefunden',[aLadisKopfFnData.AnzahlRecords, aLadisKopfFnData.Dateiname])
-                  else s := Format('%d Gutschriften in %s gefunden',[aLadisKopfFnData.AnzahlRecords, aLadisKopfFnData.Dateiname]);
-                  SendMessage(aMsgWin, cOnLafaktuExportInfo, Integer(PChar(s)), 0);
-                end;
-                Inc(i);
-                Application.ProcessMessages;
-              end,
-              // TLadisLoadKopfFn = reference to procedure(aKopf: IFakturBelegKopf);
-              procedure(aKopf:IFakturBelegKopf; var aLadisKopfFnData: TLafaktuKopfLoadData)
-              var
-                mBelegDatum: TDateTime;
-                s : string;
-              begin
-                mBelegDatum := TConvertDatum.StaticIntDateToDateTime(aKopf.LadisAuftrag.RechDat);
-
-                if (aMsgWin > 0)
-                and (i mod 10 = 0)
-                then begin
-                  s := Format('Prüfe Beleg-Nr: %d',[aKopf.LadisAuftrag.Nummer]);
-                  SendMessage(aMsgWin, cOnLafaktuExportInfo, Integer(PChar(s)), i);
-                end;//if
-                Inc(i);
-                Application.ProcessMessages;
-
-                if ((mBelegDatum >= Trunc(aVonDatum))and(mBelegDatum < DateUtils.IncDay(Trunc(aBisDatum))))
-                then begin
-                  aBelegListe.Add(aKopf);
-                  aLadisKopfFnData.TouchedRecords := aBelegListe.count;
-                end;//if
-              end,
-              // Delegat -> TLadisAbbruchKopfFn
-              aAbbruchFn,
-              //TLadisAfterLoadKopfFn = reference to procedure(aLadisKopfFnData: TLadisKopfFnData);
-              procedure (var aLadisKopfFnData: TLafaktuKopfLoadData)
-              var
-                s: string;
-              begin
-                if (aMsgWin > 0)
-                then begin
-                  if(aLadisKopfFnData.LafaktuBelegTyp = TLafaktuBelegTyp.laRechnung)
-                  then s := Format('%d Rechnungen für den Export vorbereitet',[aLadisKopfFnData.TouchedRecords])
-                  else s := Format('%d Gutschriften für den Export vorbereitet',[aLadisKopfFnData.TouchedRecords]);
-                  SendMessage(aMsgWin, cOnLafaktuExportInfo, Integer(PChar(s)), i);
-                end;//if
-              end
-              )
   end;//for
 end;
 

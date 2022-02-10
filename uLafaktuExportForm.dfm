@@ -36,23 +36,12 @@ object LafaktuExportForm: TLafaktuExportForm
       Align = alClient
       BevelOuter = bvNone
       TabOrder = 0
-      object lbPruef: TJvBehaviorLabel
-        AlignWithMargins = True
-        Left = 3
-        Top = 397
-        Width = 531
-        Height = 13
-        Behavior = 'Blinking'
-        Align = alBottom
-        Alignment = taCenter
-        ExplicitWidth = 3
-      end
       object mmProtokoll: TMemo
         AlignWithMargins = True
         Left = 3
         Top = 3
         Width = 531
-        Height = 388
+        Height = 407
         Align = alClient
         BevelInner = bvNone
         BorderStyle = bsNone
@@ -60,6 +49,7 @@ object LafaktuExportForm: TLafaktuExportForm
         ReadOnly = True
         ScrollBars = ssBoth
         TabOrder = 0
+        ExplicitHeight = 388
       end
       object ProgressBar: TJvProgressBar
         Left = 0
