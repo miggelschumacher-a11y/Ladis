@@ -18,7 +18,8 @@ type
   TLafaktuDoLockedMemDataFn = reference to procedure;
   TSaveAuftragKopfPrimFn = function (aNummer: Integer; aRechGut: AnsiChar; const aKuerzel: string; aAenderungsdat: TDatetime; aKuNummer: integer; const aKuName1, aKuName2, aKuStrasse, aKuOrt, aKuTelefon: string; aLiNummer: integer; const aLiName1, aLiName2, aLiStrasse, aLiOrt, aLiBemerk, aKuLand: string; aPreisTabelle: integer; aBestellDat: Tdatetime; const aBestellName, aBestellZeichen, aUnserZeichen, aTermin, aFusstext: string; aRechnungFlag: integer; aRechDat: TDateTime; const
       aRechnungNummer: string; aRechnungNetto0, aRechnungNetto1, aRechnungNetto2, aRechnungNetto3, aRechnungMwst1, aRechnungMwst2, aRechnungMwst3, aRechnungBrutto1, aRechnungBrutto2, aRechnungBrutto3: int64; aRechnungMwstSatz1, aRechnungMwstSatz2, aRechnungMwstSatz3, aEndbetrag: extended; aSkontoTage: integer; aSkontoProzent: extended; aNettoTage: integer; aSkontoZiel: TDateTime; aSkontoAbzug: int64; aNettoZiel: TDateTime; aErledigt, aFibuFertig: integer; const aKuName3: string; aSprache,
-      aMwstKz, aPaList01, aPaList02, aPaList03, aPaList04, aPaList05, aPaList06, aPaList07, aPaList08, aPaList09, aPaList10, aPaList11, aPaList12, aPaList13, aPaList14, aPaList15, aPaList16, aPaList17, aPaList18, aPaList19, aPaList20, aPaList21, aPaList22, aPaList23, aPaList24, aPaList25, aPaList26, aPaList27, aPaList28, aPaList29, aPaList30: integer; const aUmstId: string; aAltRgKopf: integer; aLeistVonDat, aLeistBisDat: TDatetime; aUsdEurKurs: extended; aUsdEndbetrag: int64; aSammelKz, aSammelRgNr: integer; aID: integer = 0): Integer of object;
+      aMwstKz, aPaList01, aPaList02, aPaList03, aPaList04, aPaList05, aPaList06, aPaList07, aPaList08, aPaList09, aPaList10, aPaList11, aPaList12, aPaList13, aPaList14, aPaList15, aPaList16, aPaList17, aPaList18, aPaList19, aPaList20, aPaList21, aPaList22, aPaList23, aPaList24, aPaList25, aPaList26, aPaList27, aPaList28, aPaList29, aPaList30: integer; const aUmstId: string; aAltRgKopf: integer; aLeistVonDat, aLeistBisDat: TDatetime; aUsdEurKurs: extended; aUsdEndbetrag: int64; aSammelKz,
+      aSammelRgNr: integer; aID: integer = 0): Integer of object;
   TSaveAuftragPosPrimFn = function (aAuftragKopfNummer, aBelegNr, aPos: Integer; aBelegArt: char; aLaNummer: integer; const aBezeichnung: string; aMenge, aEinzelpreis, aRabattPreis, aGesamtNetto: extended; aMwstKz: integer; aGesamtBrutto: extended; const aEinheit: string; aBemerkungKennz: integer; aRabattProzent: extended; aBiodataArbeit_, aPaketFlag: integer; const aStrukturKey: string; aEinzelUsd, aGesamtUsd: extended; aStatus: TLafaktuStatus; aUlfd: integer; aID: integer = 0): Integer of
       object;
   TSaveAuftragKopf = function (aFakturBelegKopf: IFakturBelegKopf; aID: Integer = 0): Integer of object;
@@ -39,7 +40,7 @@ type
     fLafaktuMemData: TLafaktuMemData;
     fMsgWin: THandle;
     fMemDataIsLoadingEvent: THandle;
-    procedure DoExportPrim(aJahr: Integer; aFileStream: TFileStream; aFakturBelegKopf: IFakturBelegKopf; aExportBelegKopfDB: TFakturKopfDB_Fn; aExportBelegPosFn: TFakturPosFn);
+    procedure DoExportPrim(aVonDatum, aBisDatum: TDateTime; aExportBelegKopfDB: TFakturKopfDB_Fn; aExportBelegPosFn: TFakturPosFn; aLafaktuBelegTyp: TLafaktuBelegTyp);
     procedure DoMemDataPrim(aJahr: Integer; aFileStream: TFileStream; aFakturBelegKopf: IFakturBelegKopf);
     function SaveAuftragKopf(aFakturBelegKopf: IFakturBelegKopf; aSaveAuftragKopfPrimFn: TSaveAuftragKopfPrimFn): Integer;
     function SaveAuftragPos(aBelegKopf: IFakturBelegKopf; aAuftragPos: TAuftragPos; aID: Integer): Integer;
@@ -71,7 +72,7 @@ type
     procedure DoMemData(aClearBrowData: Boolean);
     procedure ClearBrowData;
     function LadeEinenBeleg(aBelegNr, aJahr: Integer; aLafakturBelegTyp: TLafaktuBelegTyp): Boolean;
-    function CheckAbbruch: Boolean;
+    function CheckAbbruch(var aLoadData: TLafaktuKopfLoadData): Boolean;
     property GutschriftList: TGutschriftList read fGutschriftList write fGutschriftList;
     property RechnungList: TRechnungList read fRechnungList write fRechnungList;
     property LafaktuMemData: TLafaktuMemData read fLafaktuMemData write fLafaktuMemData;
@@ -115,7 +116,7 @@ begin
   inherited Destroy;
 end;
 
-function TLafaktuManager.CheckAbbruch: Boolean;
+function TLafaktuManager.CheckAbbruch(var aLoadData: TLafaktuKopfLoadData): Boolean;
 begin
   result := fAbbruch;
 end;
@@ -156,14 +157,14 @@ begin
   end;//if
 
   try
-    for mJahr := 2021 to 2022
-    do begin
+//    for mJahr := fStartJahr to fEndJahr
+//    do begin
       // Action-Proc
       aActionProc(mJahr);
 
-      if fAbbruch
-      then exit;
-    end;// for
+//      if fAbbruch
+//      then exit;
+//    end;// for
   finally
     if fMitInfo
     then begin
@@ -176,7 +177,6 @@ begin
   // Fehler-Proc
   if Assigned(aFehlerProc)
   then aFehlerProc();
-
 end;
 
 procedure TLafaktuManager.DoCopyBelegKopfToMemTable(aFakturBelegKopf: IFakturBelegKopf);
@@ -186,39 +186,25 @@ end;
 
 procedure TLafaktuManager.DoExport(aVonDatum, aBisDatum: TDateTime);
 begin
-  fMitInfo := true;
+  if Trunc(aVonDatum) > Trunc(aBisDatum)
+  then raise ELadisException.Create('Von-Datum ist größer als Bis-Datum!');
+  fAbbruch := false;
+
+  SendMessage(MsgWin,cOnLafaktuExportStart,Integer(PChar('')),0);
   DoAction(// Action-Proc
            procedure(aJahr: Integer)
-           var
-             mFileStream : TFileStream;
            begin
-             mFileStream := TLafaktu.StaticGetRgKopfDatei(aJahr);
-             if Assigned(mFileStream)
-             then begin
-               try
-                 DoExportPrim(aJahr,
-                              mFileStream,
-                              TRechnungKopf.Create(aJahr),
-                              DoExportBelegKopfDB,
-                              DoExportRgPos);
-               finally
-                 mFileStream.Free;
-               end;
-             end;//if
+             DoExportPrim(aVonDatum,
+                          aBisDatum,
+                          DoExportBelegKopfDB,
+                          DoExportRgPos,
+                          TLafaktuBelegTyp.laRechnung);
 
-             mFileStream := TLafaktu.StaticGetGuKopfDatei(aJahr);
-             if Assigned(mFileStream)
-             then begin
-               try
-                 DoExportPrim(aJahr,
-                              mFileStream,
-                              TGutschriftKopf.Create(aJahr),
-                              DoExportBelegKopfDB,
-                              DoExportGutPos);
-               finally
-                 mFileStream.Free;
-               end;
-             end;//if
+             DoExportPrim(aVonDatum,
+                          aBisDatum,
+                          DoExportBelegKopfDB,
+                          DoExportGutPos,
+                          TLafaktuBelegTyp.laGutschrift);
            end,
            // Fehler-Proc
            procedure
@@ -229,6 +215,8 @@ begin
            end,
            // Info-Text
            'Lafaktu-Export');
+
+  SendMessage(MsgWin,cOnLafaktuExportEnd,Integer(PChar('')),0);
 end;
 
 procedure TLafaktuManager.DoExportBelegKopfDB(aFakturBelegKopf: IFakturBelegKopf);
@@ -270,79 +258,115 @@ begin
         end);
 end;
 
-procedure TLafaktuManager.DoExportPrim(aJahr: Integer; aFileStream: TFileStream; aFakturBelegKopf: IFakturBelegKopf; aExportBelegKopfDB: TFakturKopfDB_Fn; aExportBelegPosFn: TFakturPosFn);
+procedure TLafaktuManager.DoExportPrim(aVonDatum, aBisDatum: TDateTime; aExportBelegKopfDB: TFakturKopfDB_Fn; aExportBelegPosFn: TFakturPosFn; aLafaktuBelegTyp: TLafaktuBelegTyp);
 var
-  mAnzRecords : integer;
-  mKopfSatzNr: integer;
+  i : integer;
+  mJahr: integer;
   mPosSatzNr: integer;
   mBelegKopfOk: Boolean;
   mNotEqualPosList: TList<IFakturBelegPos>;
+  mBelegListe:  TLafaktuBelegKopfListe;
+  mFakturBelegKopf: IFakturBelegKopf;
+  mExportInfoListe: TStringlist;
 begin
-  if not Assigned(aFileStream)
-  then exit;
-
-  mAnzRecords := aFakturBelegKopf.GetAnzRecords(aFileStream);
-
-  if(mAnzRecords <= 0)
-  then exit;
-
+  mExportInfoListe:= TStringlist.Create;
+  mBelegListe:= TLafaktuBelegKopfListe.Create;
   mNotEqualPosList := TList<IFakturBelegPos>.Create();
   try
-    mKopfSatzNr := 0;
+    if fAbbruch
+    then exit;
+
+    if not(aLafaktuBelegTyp in [laRechnung,laGutschrift])
+    then exit;
+
+    if(aLafaktuBelegTyp = laRechnung)
+    then SendMessage(MsgWin,cOnLafaktuStartBelegPruefung , Integer(PChar('Erstelle Rechnungs-Liste')), 0)
+    else SendMessage(MsgWin,cOnLafaktuStartBelegPruefung , Integer(PChar('Erstelle Gutschrifts-Liste')), 0);
+
+    LadisLoadVonBisBelegDatum(aVonDatum,
+                              aBisDatum,
+                              mBelegListe,
+                              aLafaktuBelegTyp);
+
+    SendMessage(MsgWin,cOnLafaktuEndBelegPruefung , Integer(PChar('')), 0);
 
     if fMitInfo
     then begin
-      fProgressbarData.Max := mAnzRecords;
+      fProgressbarData.Max := mBelegListe.Count;
       fProgressbarData.NeuMax := true;
       SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaProgress), Integer(fProgressbarData));
     end;//if
 
-    while (mKopfSatzNr < mAnzRecords)
-    and not fAbbruch
+    if (mBelegListe.Count > 0)
+    then begin
+      if(aLafaktuBelegTyp = laRechnung)
+      then SendMessage(MsgWin,cOnLafaktuBelegExportStart, Integer(PChar(Format('Starte Export von %d Rechnungen', [mBelegListe.Count]))), mBelegListe.Count)
+      else SendMessage(MsgWin,cOnLafaktuBelegExportStart, Integer(PChar(Format('Starte Export von %d Gutschriften', [mBelegListe.Count]))), mBelegListe.Count);
+    end;//if
+
+    for I := 0 to mBelegListe.Count-1
     do begin
-      aFakturBelegKopf.LadisLoad(mKopfSatzNr,aFileStream);
-      if((aFakturBelegKopf.GetNummer > 0)
-      and(aFakturBelegKopf.BelegTyp = aFakturBelegKopf.LadisAuftrag.RechGut))
+      if fAbbruch
+      then exit;
+
+      if i mod 10 = 0
       then begin
-        aFakturBelegKopf.DbID := fLafaktuDB.LadeKopf(aFakturBelegKopf.GetNummer);
+        if(mExportInfoListe.count > 0)
+        then begin
+          SendMessage(MsgWin,cOnLafaktuExportInfo, Integer(PChar(mExportInfoListe.Text)), mExportInfoListe.count);
+          mExportInfoListe.Clear;
+        end;
+        Application.ProcessMessages;
+      end;
+
+      mFakturBelegKopf := mBelegListe[i];
+
+      if((mFakturBelegKopf.GetNummer > 0)
+      and(mFakturBelegKopf.BelegTyp = mFakturBelegKopf.LadisAuftrag.RechGut))
+      then begin
+        mFakturBelegKopf.DbID := fLafaktuDB.LadeKopf(mFakturBelegKopf.GetNummer);
 
         if fMitInfo
         then begin
           fProgressbarData.NeuMax := false;
           fProgressbarData.CountUp := true;
-          fProgressbarData.UntenText := 'Beleg-Nr: ' + IntToStr(aFakturBelegKopf.GetNummer);
-          fProgressbarData.Info := Format('Lafaktu-Export --- Jahr %d --- %s --- %d/%d',[aJahr, aFakturBelegKopf.BelegTyp, mKopfSatzNr+1, mAnzRecords]);
+          fProgressbarData.UntenText := 'Beleg-Nr: ' + IntToStr(mFakturBelegKopf.GetNummer);
+//          fProgressbarData.Info := Format('Lafaktu-Export --- Jahr %d --- %s --- %d/%d',[aJahr, mFakturBelegKopf.BelegTyp, i+1, mBelegListe.Count]);
           SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaProgress), Integer(fProgressbarData));
         end;//if
 
         fLafaktuDB.AdoConnection.BeginTrans;
         try
-//
-//        Die Daten des Fakturkopfes aus Ladis werden mit denen aus der DB geprueft.
-//        Wenn sie gleich sind, wird mBelegKopfOk auf „true“ gesetzt, sonst auf „false“.
-          if VergleicheKopf(aFakturBelegKopf.LadisAuftrag)
+  //        Die Daten des Fakturkopfes aus Ladis werden mit denen aus der DB geprueft.
+  //        Wenn sie gleich sind, wird mBelegKopfOk auf „true“ gesetzt, sonst auf „false“.
+          if VergleicheKopf(mFakturBelegKopf.LadisAuftrag)
           then begin
             mBelegKopfOk := true;
-            aExportBelegKopfDB(aFakturBelegKopf);
+            aExportBelegKopfDB(mFakturBelegKopf);
           end
           else mBelegKopfOk := false;
-//
-//        Jeder Ladis-Datensatz der Faktur-Positionen wird in "aExportBelegPos"
-//        mit dem Entsprechenden aus der DB geprueft.
-//        Wenn Ungleichheiten auftreten, werden sie in der Liste „mNotEqualPosList“ gesammelt.
+  //        Jeder Ladis-Datensatz der Faktur-Positionen wird in "aExportBelegPos"
+  //        mit dem Entsprechenden aus der DB geprueft.
+  //        Wenn Ungleichheiten auftreten, werden sie in der Liste „mNotEqualPosList“ gesammelt.
           mNotEqualPosList.Clear;
-          aExportBelegPosFn(aFakturBelegKopf,aJahr,aFakturBelegKopf.GetNummer,mNotEqualPosList);
-//
-//        Falls die Liste „mNotEqualPosList“ nicht leer ist oder „mBelegKopfOk“ „false“ ist, wird per
-//        „EFakturUngleich“-Execption ein Rollback ausgefuehrt.
+//          aExportBelegPosFn(mFakturBelegKopf,aJahr,mFakturBelegKopf.GetNummer,mNotEqualPosList);
+  //        Falls die Liste „mNotEqualPosList“ nicht leer ist oder „mBelegKopfOk“ „false“ ist, wird per
+  //        „EFakturUngleich“-Execption ein Rollback ausgefuehrt.
           if (mNotEqualPosList.Count > 0)
           or not mBelegKopfOk
           then raise EFakturUngleich.Create('');
-//        Alles Ok
+  //        Alles Ok
           fLafaktuDB.AdoConnection.CommitTrans;
+
+          if (mFakturBelegKopf.DbID = 0)
+          then mExportInfoListe.Add(Format('Beleg-Nr: %d in DB angelegt!', [mFakturBelegKopf.GetNummer]))
+          else mExportInfoListe.Add(Format('Beleg-Nr: %d in DB geändert!', [mFakturBelegKopf.GetNummer]))
         except
           on E : EFakturUngleich
-          do fLafaktuDB.AdoConnection.RollbackTrans;
+          do begin
+            fLafaktuDB.AdoConnection.RollbackTrans;
+            SendMessage(MsgWin,cOnLafaktuExportError, Integer(PChar(E.Message)), 0);
+          end;
 
           on E : Exception
           do begin
@@ -352,18 +376,21 @@ begin
             if (fFehler.Count > 0)
             then fFehler.Add('');
 
-            fFehler.Add('------ '+aFakturBelegKopf.BelegTyp+' -----');
+            fFehler.Add('------ '+mFakturBelegKopf.BelegTyp+' -----');
             fFehler.Add(E.Message);
+
+            SendMessage(MsgWin,cOnLafaktuExportError, Integer(PChar(E.Message)), 0);
           end;
         end;
       end;//if
-
-      Inc(mKopfSatzNr);
     end;//while
   finally
+    mExportInfoListe.Free;
+    mBelegListe.Free;
     mNotEqualPosList.Free;
   end;
 end;
+
 procedure TLafaktuManager.DoExportRgPos(aBelegKopf: IFakturBelegKopf; aJahr, aNummer: Integer; aNotEqualList: TList<IFakturBelegPos>);
 var
   mFileStream : TFileStream;

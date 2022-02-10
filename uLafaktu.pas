@@ -14,7 +14,6 @@ type
 
   TLafaktuStatus = (lafOk, lafUngleich, lafNichtvorhanden);
   TLafaktuBelegTyp = ( laRechnung, laGutschrift);
-  TLadisLoadAbbruchFn = function: boolean of object;
 const
   cLafaktuBelegTyp : array[TLafaktuBelegTyp] of String[1] = ('R', 'G');
 
@@ -22,6 +21,24 @@ type
   IFakturBelegKopf = interface;
   TLafaktuBelegKopfListe = class;
 
+  TLafaktuKopfLoadData = class(TObject)
+  private
+    fAnzahlRecords: Integer;
+    fLafaktuBelegTyp: TLafaktuBelegTyp;
+    fDateiname: string;
+    fTouchedRecords: Integer;
+  public
+    property AnzahlRecords: Integer read fAnzahlRecords write fAnzahlRecords;
+    property LafaktuBelegTyp: TLafaktuBelegTyp read fLafaktuBelegTyp write fLafaktuBelegTyp;
+    property Dateiname: string read fDateiname write fDateiname;
+    property TouchedRecords: Integer read fTouchedRecords write fTouchedRecords;
+  end;
+
+  TLadisLoadKopfFn = reference to procedure(aKopf: IFakturBelegKopf; var aLadisKopfFnData: TLafaktuKopfLoadData);
+  TLadisBeforeLoadKopfFn = reference to procedure(var aLadisKopfFnData: TLafaktuKopfLoadData);
+  TLadisAfterLoadKopfFn = reference to procedure(var aLadisKopfFnData: TLafaktuKopfLoadData);
+
+  TLadisAbbruchKopfFn = function (var aLadisKopfFnData: TLafaktuKopfLoadData): Boolean of object;
   IFakturBeleg = interface(IInterface)
     function LadisLoad(aSatzNr: Integer; aFileStream: TFileStream): Boolean;
     function GetAnzRecords(aFileStream: TFileStream = nil): Integer;
@@ -36,7 +53,7 @@ type
     function GetLadisAuftrag: AuftragType; stdcall;
     procedure SetLadisAuftrag(Value: AuftragType); stdcall;
     function LadisLoadBelegNr(aBelegNr, aJahr: Integer; aBelegTyp: TLafaktuBelegTyp): Boolean; stdcall;
-    procedure LadisLoadVonBisBelegDatum(aVonDatum, aBisDatum: TDateTime; aBelegListe: TLafaktuBelegKopfListe; aBelegTyp: TLafaktuBelegTyp; aMsgWin: THandle; aLadisLoadAbbruchFn: TLadisLoadAbbruchFn);
+    procedure LadisLoadVonBisBelegDatum(aVonDatum, aBisDatum: TDateTime; aBelegListe: TLafaktuBelegKopfListe; aBelegTyp: TLafaktuBelegTyp; aMsgWin: THandle; aAbbruchFn: TLadisAbbruchKopfFn);
     property BelegTyp: AnsiChar read GetBelegTyp;
     property LadisAuftrag: AuftragType read GetLadisAuftrag write SetLadisAuftrag;
   end;
