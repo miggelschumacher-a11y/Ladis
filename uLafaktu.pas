@@ -37,8 +37,8 @@ type
   TLadisLoadKopfFn = reference to procedure(aKopf: IFakturBelegKopf; var aLadisKopfFnData: TLafaktuKopfLoadData);
   TLadisBeforeLoadKopfFn = reference to procedure(var aLadisKopfFnData: TLafaktuKopfLoadData);
   TLadisAfterLoadKopfFn = reference to procedure(var aLadisKopfFnData: TLafaktuKopfLoadData);
+  TLadisAbbruchKopfFn = reference to function (var aLadisKopfFnData: TLafaktuKopfLoadData): Boolean;
 
-  TLadisAbbruchKopfFn = function (var aLadisKopfFnData: TLafaktuKopfLoadData): Boolean of object;
   IFakturBeleg = interface(IInterface)
     function LadisLoad(aSatzNr: Integer; aFileStream: TFileStream): Boolean;
     function GetAnzRecords(aFileStream: TFileStream = nil): Integer;
@@ -53,7 +53,8 @@ type
     function GetLadisAuftrag: AuftragType; stdcall;
     procedure SetLadisAuftrag(Value: AuftragType); stdcall;
     function LadisLoadBelegNr(aBelegNr, aJahr: Integer; aBelegTyp: TLafaktuBelegTyp): Boolean; stdcall;
-    procedure LadisLoadVonBisBelegDatum(aVonDatum, aBisDatum: TDateTime; aBelegListe: TLafaktuBelegKopfListe; aBelegTyp: TLafaktuBelegTyp; aMsgWin: THandle; aAbbruchFn: TLadisAbbruchKopfFn);
+    procedure LadisLoad(aJahr: Integer; aBelegTyp: TLafaktuBelegTyp; aBeforeLoadFn: TLadisBeforeLoadKopfFn; aLadisLoadFn: TLadisLoadKopfFn; aAbbruchFn: TLadisAbbruchKopfFn; aAfterLoadFn: TLadisAfterLoadKopfFn); overload;
+    function LadisLoad(aSatzNr: Integer; aFileStream: TFileStream): Boolean; overload;
     property BelegTyp: AnsiChar read GetBelegTyp;
     property LadisAuftrag: AuftragType read GetLadisAuftrag write SetLadisAuftrag;
   end;

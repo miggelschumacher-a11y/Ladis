@@ -72,7 +72,6 @@ type
     procedure DoMemData(aClearBrowData: Boolean);
     procedure ClearBrowData;
     function LadeEinenBeleg(aBelegNr, aJahr: Integer; aLafakturBelegTyp: TLafaktuBelegTyp): Boolean;
-    function CheckAbbruch(var aLoadData: TLafaktuKopfLoadData): Boolean;
     property GutschriftList: TGutschriftList read fGutschriftList write fGutschriftList;
     property RechnungList: TRechnungList read fRechnungList write fRechnungList;
     property LafaktuMemData: TLafaktuMemData read fLafaktuMemData write fLafaktuMemData;
@@ -86,7 +85,7 @@ type
 implementation
 
 uses uDatei, Funktion, IOUtils, Sonstig, FmtBCD, uLafaktuBelegForm, DateUtils,
-  Calls;
+  Calls, uConvertDatum;
 
 {
 ************************************************************************************************************************************************************************************************************************************************* TLafaktuManager **************************************************************************************************************************************************************************************************************************************************
@@ -114,11 +113,6 @@ begin
   FreeAndNil(fRechnungList);
   FreeAndNil(fGutschriftList);
   inherited Destroy;
-end;
-
-function TLafaktuManager.CheckAbbruch(var aLoadData: TLafaktuKopfLoadData): Boolean;
-begin
-  result := fAbbruch;
 end;
 
 procedure TLafaktuManager.ClearBrowData;
@@ -668,6 +662,10 @@ end;
 
 procedure TLafaktuManager.LadisLoadVonBisBelegDatum(aVonDatum, aBisDatum: TDateTime; aBelegListe: TLafaktuBelegKopfListe; aBelegTyp: TLafaktuBelegTyp);
 var
+  mJahr: Integer;
+  i :Integer;
+  mVonJahr: Integer;
+  mBisJahr: Integer;
   mAuftragKopf : IFakturBelegKopf;
 begin
   case aBelegTyp of
@@ -677,7 +675,72 @@ begin
   end;
 
   try
-    mAuftragKopf.LadisLoadVonBisBelegDatum(aVonDatum, aBisDatum, aBelegListe, aBelegTyp, 0, CheckAbbruch);
+    i := 0;
+    aBelegListe.Clear;
+    mVonJahr := YearOf(aVonDatum);
+    mBisJahr := YearOf(aBisDatum);
+    for mJahr := mVonJahr to mBisJahr
+    do begin
+      mAuftragKopf.LadisLoad(mJahr,
+                aBelegTyp,
+                // TLadisBeforeLoadKopfFn = reference to procedure(aLadisKopfFnData: TLadisKopfFnData);
+                procedure (var aLadisKopfFnData: TLafaktuKopfLoadData)
+                var
+                  s : string;
+                begin
+                  if (MsgWin > 0)
+                  and (i mod 10 = 0)
+                  then begin
+                    if(aLadisKopfFnData.LafaktuBelegTyp = TLafaktuBelegTyp.laRechnung)
+                    then s := Format('%d Rechnungen in %s gefunden',[aLadisKopfFnData.AnzahlRecords, aLadisKopfFnData.Dateiname])
+                    else s := Format('%d Gutschriften in %s gefunden',[aLadisKopfFnData.AnzahlRecords, aLadisKopfFnData.Dateiname]);
+                    SendMessage(MsgWin, cOnLafaktuExportInfo, Integer(PChar(s)), 0);
+                  end;
+                  Inc(i);
+                  Application.ProcessMessages;
+                end,
+                // TLadisLoadKopfFn = reference to procedure(aKopf: IFakturBelegKopf);
+                procedure(aKopf:IFakturBelegKopf; var aLadisKopfFnData: TLafaktuKopfLoadData)
+                var
+                  mBelegDatum: TDateTime;
+                  s : string;
+                begin
+                  mBelegDatum := TConvertDatum.StaticIntDateToDateTime(aKopf.LadisAuftrag.RechDat);
+
+                  if (MsgWin > 0)
+                  and (i mod 10 = 0)
+                  then begin
+                    s := Format('Prüfe Beleg-Nr: %d',[aKopf.LadisAuftrag.Nummer]);
+                    SendMessage(MsgWin, cOnLafaktuExportInfo, Integer(PChar(s)), i);
+                  end;
+                  Inc(i);
+                  Application.ProcessMessages;
+
+                  if ((mBelegDatum >= Trunc(aVonDatum))and(mBelegDatum < DateUtils.IncDay(Trunc(aBisDatum))))
+                  then begin
+                    aBelegListe.Add(aKopf);
+                  end;
+                end,
+                // TLadisAbbruchKopfFn = reference to function (var aLadisKopfFnData: TLafaktuKopfLoadData): Boolean;
+                function (var aLadisKopfFnData: TLafaktuKopfLoadData):Boolean
+                begin
+                  result := fAbbruch;
+                end,
+                //TLadisAfterLoadKopfFn = reference to procedure(aLadisKopfFnData: TLadisKopfFnData);
+                procedure (var aLadisKopfFnData: TLafaktuKopfLoadData)
+                var
+                  s: string;
+                begin
+                  if (MsgWin > 0)
+                  then begin
+                    if(aLadisKopfFnData.LafaktuBelegTyp = TLafaktuBelegTyp.laRechnung)
+                    then s := Format('%d Rechnungen für den Export vorbereitet',[aLadisKopfFnData.TouchedRecords])
+                    else s := Format('%d Gutschriften für den Export vorbereitet',[aLadisKopfFnData.TouchedRecords]);
+                    SendMessage(MsgWin, cOnLafaktuExportInfo, Integer(PChar(s)), i);
+                  end;//if
+                end
+                )
+    end;//for
   finally
     mAuftragKopf := nil;
   end;
