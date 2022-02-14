@@ -9,7 +9,6 @@ uses
 type
   TRechnungKopf = class(TAuftragKopf)
   public
-    function GetBelegTyp: AnsiChar; override; stdcall;
     function CreateAuftragsKopf(aJahr: Integer): IFakturBelegKopf; override;
   end;
 
@@ -27,11 +26,6 @@ implementation
 function TRechnungKopf.CreateAuftragsKopf(aJahr: Integer): IFakturBelegKopf;
 begin
   result := TRechnungKopf.Create(aJahr);
-end;
-
-function TRechnungKopf.GetBelegTyp: AnsiChar;
-begin
-  result := TLafaktu.cRechnung;
 end;
 
 

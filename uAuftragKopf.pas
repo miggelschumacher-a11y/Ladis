@@ -41,7 +41,7 @@ type
     function GetNummer: Integer; stdcall;
     function GetLadisAuftrag: AuftragType; stdcall;
     procedure SetLadisAuftrag(Value: AuftragType); stdcall;
-    function GetBelegTyp: AnsiChar; virtual; stdcall; abstract;
+    function GetBelegTyp: AnsiChar; virtual; stdcall;
     function GetDbID: Integer; stdcall;
     procedure SetDbID(Value: Integer); stdcall;
     function LadisLoadBelegNr(aBelegNr, aJahr: Integer; aBelegTyp: TLafaktuBelegTyp): Boolean; overload; stdcall;
@@ -108,6 +108,11 @@ begin
   then raise Exception.Create('TAuftragKopf.GetAnzRecords'+#13#10+'FileStream ist nicht gesetzt!');
 
   result := aFileStream.Size div Sizeof(AuftragType)
+end;
+
+function TAuftragKopf.GetBelegTyp: AnsiChar;
+begin
+  result := fLadisKopfData.fLadisFakturAuftragKopf.RechGut;
 end;
 
 function TAuftragKopf.GetDbID: Integer;

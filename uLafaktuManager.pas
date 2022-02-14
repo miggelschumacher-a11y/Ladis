@@ -262,6 +262,7 @@ var
   mBelegListe:  TLafaktuBelegKopfListe;
   mFakturBelegKopf: IFakturBelegKopf;
   mExportInfoListe: TStringlist;
+  mActionStr: string;
 begin
   mExportInfoListe:= TStringlist.Create;
   mBelegListe:= TLafaktuBelegKopfListe.Create;
@@ -290,7 +291,13 @@ begin
       if(aLafaktuBelegTyp = laRechnung)
       then SendMessage(MsgWin,cOnLafaktuBelegExportStart, Integer(PChar(Format('Starte Export von %d Rechnungen', [mBelegListe.Count]))), mBelegListe.Count)
       else SendMessage(MsgWin,cOnLafaktuBelegExportStart, Integer(PChar(Format('Starte Export von %d Gutschriften', [mBelegListe.Count]))), mBelegListe.Count);
-    end;//if
+    end else
+    begin
+      if(aLafaktuBelegTyp = laRechnung)
+      then SendMessage(MsgWin,cOnLafaktuBelegExportStart, Integer(PChar('Keine Rechnungen gefunden')), mBelegListe.Count)
+      else SendMessage(MsgWin,cOnLafaktuBelegExportStart, Integer(PChar('Keine Gutschriften gefunden')), mBelegListe.Count);
+      exit;
+    end;
 
     for I := 0 to mBelegListe.Count-1
     do begin
@@ -347,8 +354,12 @@ begin
           fLafaktuDB.AdoConnection.CommitTrans;
 
           if (mFakturBelegKopf.DbID = 0)
-          then mExportInfoListe.Add(Format('Beleg-Nr: %d in DB angelegt!', [mFakturBelegKopf.GetNummer]))
-          else mExportInfoListe.Add(Format('Beleg-Nr: %d in DB geändert!', [mFakturBelegKopf.GetNummer]))
+          then mActionStr := 'angelegt'
+          else mActionStr := 'geändert';
+
+          if(aLafaktuBelegTyp = laRechnung)
+          then mExportInfoListe.Add(Format('Rechnung-Nr: %d vom %s in DB %s!', [mFakturBelegKopf.GetNummer,FormatDateTime('dd.mm.yyyy',TConvertDatum.StaticIntDateToDateTime(mFakturBelegKopf.LadisAuftrag.RechDat)), mActionStr]))
+          else mExportInfoListe.Add(Format('Gutschrift-Nr: %d vom %s in DB %s!', [mFakturBelegKopf.GetNummer,FormatDateTime('dd.mm.yyyy',TConvertDatum.StaticIntDateToDateTime(mFakturBelegKopf.LadisAuftrag.RechDat)), mActionStr]))
         except
           on E : EFakturUngleich
           do begin
@@ -669,7 +680,6 @@ begin
   end;
 
   try
-    i := 0;
     aBelegListe.Clear;
     mVonJahr := YearOf(aVonDatum);
     mBisJahr := YearOf(aBisDatum);
@@ -683,7 +693,6 @@ begin
                   s : string;
                 begin
                   if (MsgWin > 0)
-                  and (i mod 10 = 0)
                   then begin
                     if(aLadisKopfFnData.LafaktuBelegTyp = TLafaktuBelegTyp.laRechnung)
                     then s := Format('%d Rechnungen in %s gefunden',[aLadisKopfFnData.AnzahlRecords, aLadisKopfFnData.Dateiname])
@@ -700,27 +709,27 @@ begin
                   s : string;
                 begin
                   mBelegDatum := TConvertDatum.StaticIntDateToDateTime(aKopf.LadisAuftrag.RechDat);
-
-                  if (MsgWin > 0)
-                  and (i mod 10 = 0)
-                  then begin
-                    s := Format('Prüfe Beleg-Nr: %d',[aKopf.LadisAuftrag.Nummer]);
-                    SendMessage(MsgWin, cOnLafaktuExportInfo, Integer(PChar(s)), i);
-                  end;
-                  Inc(i);
                   Application.ProcessMessages;
 
                   if ((mBelegDatum >= Trunc(aVonDatum))and(mBelegDatum < DateUtils.IncDay(Trunc(aBisDatum))))
                   then begin
+                    if(aLadisKopfFnData.LafaktuBelegTyp = TLafaktuBelegTyp.laRechnung)
+                    then begin
+                      if(aKopf.LadisAuftrag.RechGut <> TLafaktu.cRechnung)
+                      then exit;
+                      s := Format('Rechnung %d vom %s in Liste eingetragen',[aKopf.LadisAuftrag.Nummer, FormatDateTime('dd.mm.yyyy',TConvertDatum.StaticIntDateToDateTime(aKopf.LadisAuftrag.RechDat))])
+                    end
+                    else begin
+                      if(aKopf.LadisAuftrag.RechGut <> TLafaktu.cGutschrift)
+                      then exit;
+                      s := Format('Gutschrift %d vom %s in Liste eingetragen',[aKopf.LadisAuftrag.Nummer, FormatDateTime('dd.mm.yyyy',TConvertDatum.StaticIntDateToDateTime(aKopf.LadisAuftrag.RechDat))]);
+                    end;
+
                     aBelegListe.Add(aKopf);
                     aLadisKopfFnData.TouchedRecords := aBelegListe.Count;
+
                     if (MsgWin > 0)
-                    then begin
-                      if(aLadisKopfFnData.LafaktuBelegTyp = TLafaktuBelegTyp.laRechnung)
-                      then s := Format('Rechnung %d vom %s in Liste eingetragen',[aKopf.LadisAuftrag.Nummer, FormatDateTime('dd.mm.yyyy',TConvertDatum.StaticIntDateToDateTime(aKopf.LadisAuftrag.RechDat))])
-                      else s := Format('Gutschrift %d vom %s in Liste eingetragen',[aKopf.LadisAuftrag.Nummer, FormatDateTime('dd.mm.yyyy',TConvertDatum.StaticIntDateToDateTime(aKopf.LadisAuftrag.RechDat))]);
-                      SendMessage(MsgWin, cOnLafaktuExportInfo, Integer(PChar(s)), i);
-                    end;
+                    then SendMessage(MsgWin, cOnLafaktuExportInfo, Integer(PChar(s)), i);
                   end;
                 end,
                 // TLadisAbbruchKopfFn = reference to function (var aLadisKopfFnData: TLafaktuKopfLoadData): Boolean;
