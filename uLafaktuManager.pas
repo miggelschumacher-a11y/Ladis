@@ -63,7 +63,7 @@ type
   public
     constructor Create(const aConnectionString: string; aMitInfo: Boolean; aMsgWin: THandle); reintroduce;
     destructor Destroy; override;
-    procedure LadisLoadVonBisBelegDatum(aVonDatum, aBisDatum: TDateTime; aBelegListe: TLafaktuBelegKopfListe; aBelegTyp: TLafaktuBelegTyp); overload; stdcall;
+    procedure LadisLoadVonBisBelegDatum(aVonDatum, aBisDatum: TDateTime; aBelegListe: TLafaktuKopfDataListe; aBelegTyp: TLafaktuBelegTyp); overload; stdcall;
     procedure DoAbbruch(Sender: TObject);
     procedure DoAction(aActionProc: TLafaktuActionFn; aFehlerProc: TLafaktuFehlerFn = nil; const aInfoText: string = '');
     class procedure StaticDoExport(const aConnectionString: string; aVonDatum, aBisDatum: TDateTime; aMitInfo: Boolean); static;
@@ -259,13 +259,14 @@ var
   mPosSatzNr: integer;
   mBelegKopfOk: Boolean;
   mNotEqualPosList: TList<IFakturBelegPos>;
-  mBelegListe:  TLafaktuBelegKopfListe;
-  mFakturBelegKopf: IFakturBelegKopf;
+  mBelegListe:  TLafaktuKopfDataListe;
+//  mLadisKopfData: TLadisKopfData;
+  mHilfsBelegKopf: IFakturBelegKopf;
   mExportInfoListe: TStringlist;
   mActionStr: string;
 begin
   mExportInfoListe:= TStringlist.Create;
-  mBelegListe:= TLafaktuBelegKopfListe.Create;
+  mBelegListe:= TLafaktuKopfDataListe.Create;
   mNotEqualPosList := TList<IFakturBelegPos>.Create();
   try
     if fAbbruch
@@ -299,33 +300,28 @@ begin
       exit;
     end;
 
+    case aLafaktuBelegTyp of
+      laRechnung: mHilfsBelegKopf := TRechnungKopf.Create(0);
+      laGutschrift: mHilfsBelegKopf := TGutschriftKopf.Create(0);
+      else exit;
+    end;
+
     for I := 0 to mBelegListe.Count-1
     do begin
       if fAbbruch
       then exit;
 
-      if i mod 10 = 0
-      then begin
-        if(mExportInfoListe.count > 0)
-        then begin
-          SendMessage(MsgWin,cOnLafaktuExportInfo, Integer(PChar(mExportInfoListe.Text)), mExportInfoListe.count);
-          mExportInfoListe.Clear;
-        end;
-        Application.ProcessMessages;
-      end;
+      mHilfsBelegKopf.LadisAuftrag := mBelegListe[i].LadisFakturAuftragKopf;
 
-      mFakturBelegKopf := mBelegListe[i];
-
-      if((mFakturBelegKopf.GetNummer > 0)
-      and(mFakturBelegKopf.BelegTyp = mFakturBelegKopf.LadisAuftrag.RechGut))
+      if(mHilfsBelegKopf.LadisAuftrag.Nummer > 0)
       then begin
-        mFakturBelegKopf.DbID := fLafaktuDB.LadeKopf(mFakturBelegKopf.GetNummer);
+        mHilfsBelegKopf.DbID := fLafaktuDB.LadeKopf(mHilfsBelegKopf.LadisAuftrag.Nummer);
 
         if fMitInfo
         then begin
           fProgressbarData.NeuMax := false;
           fProgressbarData.CountUp := true;
-          fProgressbarData.UntenText := 'Beleg-Nr: ' + IntToStr(mFakturBelegKopf.GetNummer);
+          fProgressbarData.UntenText := 'Beleg-Nr: ' + IntToStr(mHilfsBelegKopf.LadisAuftrag.Nummer);
 //          fProgressbarData.Info := Format('Lafaktu-Export --- Jahr %d --- %s --- %d/%d',[aJahr, mFakturBelegKopf.BelegTyp, i+1, mBelegListe.Count]);
           SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaProgress), Integer(fProgressbarData));
         end;//if
@@ -334,10 +330,10 @@ begin
         try
   //        Die Daten des Fakturkopfes aus Ladis werden mit denen aus der DB geprueft.
   //        Wenn sie gleich sind, wird mBelegKopfOk auf „true“ gesetzt, sonst auf „false“.
-          if VergleicheKopf(mFakturBelegKopf.LadisAuftrag)
+          if VergleicheKopf(mHilfsBelegKopf.LadisAuftrag)
           then begin
             mBelegKopfOk := true;
-            aExportBelegKopfDB(mFakturBelegKopf);
+            aExportBelegKopfDB(mHilfsBelegKopf);
           end
           else mBelegKopfOk := false;
   //        Jeder Ladis-Datensatz der Faktur-Positionen wird in "aExportBelegPos"
@@ -353,13 +349,13 @@ begin
   //        Alles Ok
           fLafaktuDB.AdoConnection.CommitTrans;
 
-          if (mFakturBelegKopf.DbID = 0)
+          if (mHilfsBelegKopf.DbID = 0)
           then mActionStr := 'angelegt'
           else mActionStr := 'geändert';
 
           if(aLafaktuBelegTyp = laRechnung)
-          then mExportInfoListe.Add(Format('Rechnung-Nr: %d vom %s in DB %s!', [mFakturBelegKopf.GetNummer,FormatDateTime('dd.mm.yyyy',TConvertDatum.StaticIntDateToDateTime(mFakturBelegKopf.LadisAuftrag.RechDat)), mActionStr]))
-          else mExportInfoListe.Add(Format('Gutschrift-Nr: %d vom %s in DB %s!', [mFakturBelegKopf.GetNummer,FormatDateTime('dd.mm.yyyy',TConvertDatum.StaticIntDateToDateTime(mFakturBelegKopf.LadisAuftrag.RechDat)), mActionStr]))
+          then mExportInfoListe.Add(Format('Rechnung-Nr: %d vom %s in DB %s!', [mHilfsBelegKopf.GetNummer,FormatDateTime('dd.mm.yyyy',TConvertDatum.StaticIntDateToDateTime(mHilfsBelegKopf.LadisAuftrag.RechDat)), mActionStr]))
+          else mExportInfoListe.Add(Format('Gutschrift-Nr: %d vom %s in DB %s!', [mHilfsBelegKopf.GetNummer,FormatDateTime('dd.mm.yyyy',TConvertDatum.StaticIntDateToDateTime(mHilfsBelegKopf.LadisAuftrag.RechDat)), mActionStr]))
         except
           on E : EFakturUngleich
           do begin
@@ -375,14 +371,21 @@ begin
             if (fFehler.Count > 0)
             then fFehler.Add('');
 
-            fFehler.Add('------ '+mFakturBelegKopf.BelegTyp+' -----');
+            fFehler.Add('------ '+mHilfsBelegKopf.BelegTyp+' -----');
             fFehler.Add(E.Message);
 
             SendMessage(MsgWin,cOnLafaktuExportError, Integer(PChar(E.Message)), 0);
           end;
         end;
       end;//if
-    end;//while
+
+      if(mExportInfoListe.count > 0)
+      then begin
+        SendMessage(MsgWin,cOnLafaktuExportInfo, Integer(PChar(mExportInfoListe.Text)), mExportInfoListe.count);
+        mExportInfoListe.Clear;
+      end;
+      Application.ProcessMessages;
+    end;//for
   finally
     mExportInfoListe.Free;
     mBelegListe.Free;
@@ -665,7 +668,7 @@ begin
   end;
 end;
 
-procedure TLafaktuManager.LadisLoadVonBisBelegDatum(aVonDatum, aBisDatum: TDateTime; aBelegListe: TLafaktuBelegKopfListe; aBelegTyp: TLafaktuBelegTyp);
+procedure TLafaktuManager.LadisLoadVonBisBelegDatum(aVonDatum, aBisDatum: TDateTime; aBelegListe: TLafaktuKopfDataListe; aBelegTyp: TLafaktuBelegTyp);
 var
   mJahr: Integer;
   i :Integer;
@@ -673,19 +676,20 @@ var
   mBisJahr: Integer;
   mAuftragKopf : IFakturBelegKopf;
 begin
-  case aBelegTyp of
-    TLafaktuBelegTyp.laRechnung: mAuftragKopf := TRechnungKopf.Create(0);
-    TLafaktuBelegTyp.laGutschrift: mAuftragKopf := TGutschriftKopf.Create(0);
-    else exit;
-  end;
+  aBelegListe.Clear;
+  mVonJahr := YearOf(aVonDatum);
+  mBisJahr := YearOf(aBisDatum);
+  for mJahr := mVonJahr to mBisJahr
+  do begin
+    case aBelegTyp of
+      TLafaktuBelegTyp.laRechnung: mAuftragKopf := TRechnungKopf.Create(mJahr);
+      TLafaktuBelegTyp.laGutschrift: mAuftragKopf := TGutschriftKopf.Create(mJahr);
+      else exit;
+    end;
 
-  try
-    aBelegListe.Clear;
-    mVonJahr := YearOf(aVonDatum);
-    mBisJahr := YearOf(aBisDatum);
-    for mJahr := mVonJahr to mBisJahr
-    do begin
-      mAuftragKopf.LadisLoad(mJahr,
+    try
+      mAuftragKopf.LadisLoad(
+                mJahr,
                 aBelegTyp,
                 // TLadisBeforeLoadKopfFn = reference to procedure(aLadisKopfFnData: TLadisKopfFnData);
                 procedure (var aLadisKopfFnData: TLafaktuKopfLoadData)
@@ -703,26 +707,26 @@ begin
                   Application.ProcessMessages;
                 end,
                 // TLadisLoadKopfFn = reference to procedure(aKopf: IFakturBelegKopf);
-                procedure(aKopf:IFakturBelegKopf; var aLadisKopfFnData: TLafaktuKopfLoadData)
+                procedure(aKopf:TLadisKopfData; var aLadisKopfFnData: TLafaktuKopfLoadData)
                 var
                   mBelegDatum: TDateTime;
                   s : string;
                 begin
-                  mBelegDatum := TConvertDatum.StaticIntDateToDateTime(aKopf.LadisAuftrag.RechDat);
+                  mBelegDatum := TConvertDatum.StaticIntDateToDateTime(aKopf.LadisFakturAuftragKopf.RechDat);
                   Application.ProcessMessages;
 
                   if ((mBelegDatum >= Trunc(aVonDatum))and(mBelegDatum < DateUtils.IncDay(Trunc(aBisDatum))))
                   then begin
                     if(aLadisKopfFnData.LafaktuBelegTyp = TLafaktuBelegTyp.laRechnung)
                     then begin
-                      if(aKopf.LadisAuftrag.RechGut <> TLafaktu.cRechnung)
+                      if(aKopf.LadisFakturAuftragKopf.RechGut <> TLafaktu.cRechnung)
                       then exit;
-                      s := Format('Rechnung %d vom %s in Liste eingetragen',[aKopf.LadisAuftrag.Nummer, FormatDateTime('dd.mm.yyyy',TConvertDatum.StaticIntDateToDateTime(aKopf.LadisAuftrag.RechDat))])
+                      s := Format('Rechnung %d vom %s in Liste eingetragen',[aKopf.LadisFakturAuftragKopf.Nummer, FormatDateTime('dd.mm.yyyy',TConvertDatum.StaticIntDateToDateTime(aKopf.LadisFakturAuftragKopf.RechDat))])
                     end
                     else begin
-                      if(aKopf.LadisAuftrag.RechGut <> TLafaktu.cGutschrift)
+                      if(aKopf.LadisFakturAuftragKopf.RechGut <> TLafaktu.cGutschrift)
                       then exit;
-                      s := Format('Gutschrift %d vom %s in Liste eingetragen',[aKopf.LadisAuftrag.Nummer, FormatDateTime('dd.mm.yyyy',TConvertDatum.StaticIntDateToDateTime(aKopf.LadisAuftrag.RechDat))]);
+                      s := Format('Gutschrift %d vom %s in Liste eingetragen',[aKopf.LadisFakturAuftragKopf.Nummer, FormatDateTime('dd.mm.yyyy',TConvertDatum.StaticIntDateToDateTime(aKopf.LadisFakturAuftragKopf.RechDat))]);
                     end;
 
                     aBelegListe.Add(aKopf);
@@ -750,11 +754,11 @@ begin
                     SendMessage(MsgWin, cOnLafaktuEndBelegPruefung, Integer(PChar(s)), i);
                   end;//if
                 end
-                )
-    end;//for
-  finally
-    mAuftragKopf := nil;
-  end;
+                );
+    finally
+      mAuftragKopf := nil;
+    end;
+  end;//for
 end;
 
 function TLafaktuManager.SaveAuftragKopf(aFakturBelegKopf: IFakturBelegKopf; aSaveAuftragKopfPrimFn: TSaveAuftragKopfPrimFn): Integer;

@@ -4,7 +4,8 @@ interface
 
 uses
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs,
-  uException,Typen,Mvz, System.Generics.Collections, System.Generics.Defaults;
+  uException,Typen,Mvz, System.Generics.Collections, System.Generics.Defaults,
+  uBasisList;
 type
   ELafaktu = class(ELadisException)
   end;
@@ -19,7 +20,7 @@ const
 
 type
   IFakturBelegKopf = interface;
-  TLafaktuBelegKopfListe = class;
+  TLafaktuKopfDataListe = class;
 
   TLafaktuKopfLoadData = class(TObject)
   private
@@ -34,7 +35,17 @@ type
     property TouchedRecords: Integer read fTouchedRecords write fTouchedRecords;
   end;
 
-  TLadisLoadKopfFn = reference to procedure(aKopf: IFakturBelegKopf; var aLadisKopfFnData: TLafaktuKopfLoadData);
+  TLadisKopfData = class(TObject)
+  private
+    fLadisFakturAuftragKopf: AuftragType;
+    fDatenbankID: Integer;
+  public
+    procedure ClearLadisDaten;
+    property LadisFakturAuftragKopf: AuftragType read fLadisFakturAuftragKopf write fLadisFakturAuftragKopf;
+    property DatenbankID: Integer read fDatenbankID write fDatenbankID;
+  end;
+
+  TLadisLoadKopfFn = reference to procedure(aKopf: TLadisKopfData; var aLadisKopfFnData: TLafaktuKopfLoadData);
   TLadisBeforeLoadKopfFn = reference to procedure(var aLadisKopfFnData: TLafaktuKopfLoadData);
   TLadisAfterLoadKopfFn = reference to procedure(var aLadisKopfFnData: TLafaktuKopfLoadData);
   TLadisAbbruchKopfFn = reference to function (var aLadisKopfFnData: TLafaktuKopfLoadData): Boolean;
@@ -98,7 +109,7 @@ type
     class function StaticProtokollOrdner: string; static;
   end;
 
-  TLafaktuBelegKopfListe = class(TList<IFakturBelegKopf>)
+  TLafaktuKopfDataListe = class(TBasislist<TLadisKopfData>)
   end;
 
 
@@ -106,6 +117,14 @@ implementation
 
 uses
   Sonstig;
+
+{
+************************************************************************************************************************************************************************************************************************************************** TLadisKopfData **************************************************************************************************************************************************************************************************************************************************
+}
+procedure TLadisKopfData.ClearLadisDaten;
+begin
+  Clear(fLadisFakturAuftragKopf,Sizeof(fLadisFakturAuftragKopf));
+end;
 
 {
 ***************************************************************************************************************************************************************************************************************************************************** TLafaktu *****************************************************************************************************************************************************************************************************************************************************

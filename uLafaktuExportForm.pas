@@ -69,6 +69,7 @@ begin
   try
     if fLaeuft
     then begin
+      mmProtokoll.Lines.Clear;
       btnStart.Caption := 'Stop';
       if cmbBis.Checked
       then LafaktuManager.DoExport(cmbVon.DateTime, cmbBis.DateTime)

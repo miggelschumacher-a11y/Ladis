@@ -7,16 +7,6 @@ uses
   uAuftragPos, uLafaktu, Typen, Mvz;
 
 type
-
-
-  TLadisKopfData = class(TObject)
-  private
-    fLadisFakturAuftragKopf: AuftragType;
-  public
-    procedure ClearLadisDaten;
-    property LadisFakturAuftragKopf: AuftragType read fLadisFakturAuftragKopf write fLadisFakturAuftragKopf;
-  end;
-
   TAuftragKopf = class abstract(TInterfacedObject, IFakturBelegKopf)
   private
     fAuftragPosList: TAuftragPosList;
@@ -24,6 +14,7 @@ type
     fDbID: Integer;
     fLadisKopfData: TLadisKopfData;
     fMsgWin: THandle;
+    fLadisKopfFnData: TLafaktuKopfLoadData;
   protected
     fAuftragKopfMvz: TMVerz;
     fCommFileNr: Integer;
@@ -35,6 +26,7 @@ type
     function GetAnzRecords(aFileStream: TFileStream = nil): Integer;
     class function StaticGetAnzRecords(aFileStream: TFileStream): Integer; static;
     function LadisLoad(aSatzNr: Integer; aFileStream: TFileStream): Boolean; overload;
+    class function StaticLadisLoad(aSatzNr: Integer; aFileStream: TFileStream; aJahr: Integer = 0): IFakturBelegKopf; overload; static;
     procedure LadisLoad(aJahr: Integer; aBelegTyp: TLafaktuBelegTyp; aBeforeLoadFn: TLadisBeforeLoadKopfFn; aLadisLoadFn: TLadisLoadKopfFn; aAbbruchFn: TLadisAbbruchKopfFn; aAfterLoadFn: TLadisAfterLoadKopfFn); overload;
     procedure LadisSave(aSatzNr: Integer; aFileStream: TFileStream = nil);
     procedure ClearLadisDaten;
@@ -61,13 +53,6 @@ implementation
 
 uses NetzIO, DateUtils, uDatei, Sonstig, uConvertDatum, Math, System.IOUtils;
 
-{
-************************************************************************************************************************************************************************************************************************************************** TLadisKopfData **************************************************************************************************************************************************************************************************************************************************
-}
-procedure TLadisKopfData.ClearLadisDaten;
-begin
-  Clear(fLadisFakturAuftragKopf,Sizeof(fLadisFakturAuftragKopf));
-end;
 
 {
 *************************************************************************************************************************************************************************************************************************************************** TAuftragKopf ***************************************************************************************************************************************************************************************************************************************************
@@ -81,10 +66,12 @@ begin
   fFileStream := CreateFileStream(mJahr);
   fAuftragKopfMvz := TLafaktu.StaticGetAuftragsKopfIndexDatei(mJahr);
   fLadisKopfData := TLadisKopfData.Create();
+  fLadisKopfFnData := TLafaktuKopfLoadData.Create();
 end;
 
 destructor TAuftragKopf.Destroy;
 begin
+  FreeAndNil(fLadisKopfFnData);
   FreeAndNil(fLadisKopfData);
   fAuftragKopfMvz.Free;
   FreeAndNil(fFileStream);
@@ -112,7 +99,7 @@ end;
 
 function TAuftragKopf.GetBelegTyp: AnsiChar;
 begin
-  result := fLadisKopfData.fLadisFakturAuftragKopf.RechGut;
+  result := fLadisKopfData.LadisFakturAuftragKopf.RechGut;
 end;
 
 function TAuftragKopf.GetDbID: Integer;
@@ -122,12 +109,12 @@ end;
 
 function TAuftragKopf.GetLadisAuftrag: AuftragType;
 begin
-  result := self.LadisKopfData.fLadisFakturAuftragKopf;
+  result := self.LadisKopfData.LadisFakturAuftragKopf;
 end;
 
 function TAuftragKopf.GetNummer: Integer;
 begin
-  result := self.LadisKopfData.fLadisFakturAuftragKopf.Nummer;
+  result := self.LadisKopfData.LadisFakturAuftragKopf.Nummer;
 end;
 
 procedure TAuftragKopf.InitIndexDatei(aJahr: Integer; aBelegArt: Char);
@@ -156,59 +143,48 @@ procedure TAuftragKopf.LadisLoad(aJahr: Integer; aBelegTyp: TLafaktuBelegTyp; aB
 var
   mKopfSatzNr: Integer;
   mMVerz: TMVerz;
-  mAuftragKopf: IFakturBelegKopf;
-  mLadisKopfFnData: TLafaktuKopfLoadData;
+  mLadisKopfData: TLadisKopfData;
 begin
-  mMVerz := TLafaktu.StaticGetAuftragsKopfIndexDatei(aJahr);
-  mLadisKopfFnData:= TLafaktuKopfLoadData.Create;
-  try
+  fLadisKopfFnData.AnzahlRecords := 0;
+  fLadisKopfFnData.Dateiname := '';
+  fLadisKopfFnData.TouchedRecords := 0;
+//  mMVerz := TLafaktu.StaticGetAuftragsKopfIndexDatei(aJahr);
     if aBelegTyp = TLafaktuBelegTyp.laRechnung
     then begin
-      mLadisKopfFnData.LafaktuBelegTyp := TLafaktuBelegTyp.laRechnung;
+      fLadisKopfFnData.LafaktuBelegTyp := TLafaktuBelegTyp.laRechnung;
       fFileStream := TLafaktu.StaticGetRgKopfDatei(aJahr);
     end
     else begin
-      mLadisKopfFnData.LafaktuBelegTyp := TLafaktuBelegTyp.laGutschrift;
+      fLadisKopfFnData.LafaktuBelegTyp := TLafaktuBelegTyp.laGutschrift;
       fFileStream := TLafaktu.StaticGetGuKopfDatei(aJahr);
     end;//if
 
     if not Assigned(fFileStream)
     then exit;
 
-    mLadisKopfFnData.AnzahlRecords := GetAnzRecords(fFileStream);
-    mLadisKopfFnData.Dateiname := TPath.GetFileName(fFileStream.FileName);
+    fLadisKopfFnData.AnzahlRecords := GetAnzRecords(fFileStream);
+    fLadisKopfFnData.Dateiname := TPath.GetFileName(fFileStream.FileName);
     mKopfSatzNr := 0;
 
     if Assigned(aBeforeLoadFn)
-    then aBeforeLoadFn(mLadisKopfFnData);
+    then aBeforeLoadFn(fLadisKopfFnData);
 
-    while (mKopfSatzNr < mLadisKopfFnData.AnzahlRecords)
+    while (mKopfSatzNr < fLadisKopfFnData.AnzahlRecords)
     do begin
       if Assigned(aAbbruchFn)
-      and aAbbruchFn(mLadisKopfFnData)
+      and aAbbruchFn(fLadisKopfFnData)
       then exit;
 
-      mAuftragKopf:= CreateAuftragsKopf(aJahr);
-      try
-        if mAuftragKopf.LadisLoad(mKopfSatzNr, fFileStream)
-        then aLadisLoadFn(mAuftragKopf, mLadisKopfFnData)
-        else mAuftragKopf := nil;
-      except
-        on E : Exception
-        do begin
-          mAuftragKopf := nil;
-          raise;
-        end;
+      if LadisLoad(mKopfSatzNr, fFileStream)
+      then begin
+        mLadisKopfData := self.fLadisKopfData;
+        aLadisLoadFn(mLadisKopfData, fLadisKopfFnData);
       end;
       Inc(mKopfSatzNr);
     end;
 
     if Assigned(aAfterLoadFn)
-    then aAfterLoadFn(mLadisKopfFnData);
-  finally
-    mLadisKopfFnData.Free;
-    mMVerz.Free;
-  end;
+    then aAfterLoadFn(fLadisKopfFnData);
 end;
 
 function TAuftragKopf.LadisLoadBelegNr(aBelegNr, aJahr: Integer; aBelegTyp: TLafaktuBelegTyp): Boolean;
@@ -273,6 +249,17 @@ class function TAuftragKopf.StaticGetAnzRecords(aFileStream: TFileStream): Integ
 begin
   result := aFileStream.Size div Sizeof(AuftragType)
 end;
+
+class function TAuftragKopf.StaticLadisLoad(aSatzNr: Integer; aFileStream: TFileStream; aJahr: Integer = 0): IFakturBelegKopf;
+var
+  mAuftragKopf: TAuftragKopf;
+begin
+  mAuftragKopf := TAuftragKopf.Create(aJahr);
+  if not mAuftragKopf.LadisLoad(aSatzNr,aFileStream)
+  then result := nil
+  else result := mAuftragKopf;
+end;
+
 
 
 

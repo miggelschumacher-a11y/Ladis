@@ -18,7 +18,7 @@ type
     fDB: TADOConnection;
     fMsgWin: THandle;
     fKundeSelectQuery: TADOQuery;
-    fKundeSelectSql: TStringList;
+    fKundeSelectSql: TStringlist;
     procedure SetQueryKundeNummer(aQuery: TADOQuery; aKundeNr: Integer);
     procedure Init; virtual; abstract;
   public

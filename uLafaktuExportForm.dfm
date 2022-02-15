@@ -49,7 +49,6 @@ object LafaktuExportForm: TLafaktuExportForm
         ReadOnly = True
         ScrollBars = ssBoth
         TabOrder = 0
-        ExplicitHeight = 388
       end
       object ProgressBar: TJvProgressBar
         Left = 0
