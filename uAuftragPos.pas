@@ -20,7 +20,7 @@ type
   public
     constructor Create(aJahr, aKopfNummer: Integer);
     destructor Destroy; override;
-    function LadisLoad(aSatzNr: Integer; aFileStream: TFileStream = nil): Boolean;
+    function LadisLoad(aSatzNr: Integer; aFileStream: TFileStream; var aLadisFakturAuftrag: AuftragType): Boolean;
     function GetAnzRecords(aFileStream: TFileStream = nil): Integer;
     class function StaticGetAnzRecords(aFileStream: TFileStream): Integer; static;
     procedure LadisSave;
@@ -109,7 +109,7 @@ begin
   result := fULfd;
 end;
 
-function TAuftragPos.LadisLoad(aSatzNr: Integer; aFileStream: TFileStream = nil): Boolean;
+function TAuftragPos.LadisLoad(aSatzNr: Integer; aFileStream: TFileStream; var aLadisFakturAuftrag: AuftragType): Boolean;
 begin
   result := false;
 

@@ -467,6 +467,7 @@ var
   mKopfSatzNr: integer;
   mPosSatzNr: integer;
   mBelegTyp : Char;
+  mAuftragType: AuftragType;
 begin
   if not Assigned(aFileStream)
   then exit;
@@ -489,7 +490,7 @@ begin
   and not fAbbruch
   do begin
     // Kopf-Daten aus Ladis laden.
-    aFakturBelegKopf.LadisLoad(mKopfSatzNr,aFileStream);
+    aFakturBelegKopf.LadisLoad(mKopfSatzNr,aFileStream, mAuftragType);
 
     if((aFakturBelegKopf.GetNummer > 0)
     and(aFakturBelegKopf.BelegTyp = aFakturBelegKopf.LadisAuftrag.RechGut))
@@ -546,6 +547,7 @@ var
   mFakturPos: IFakturBelegPos;
   mBetrag : Int64;
   mNextPosNrOk : Boolean;
+  mAuftragType: AuftragType;
 begin
   if(aNummer <= 0)
   or not Assigned(aFileStream)
@@ -567,7 +569,7 @@ begin
     try
       mFakturPos := CreateFakturPos(aBelegArt, aJahr, aNummer);
 
-      if not mFakturPos.LadisLoad(mSatzNr,aFileStream)
+      if not mFakturPos.LadisLoad(mSatzNr,aFileStream,mAuftragType)
       then continue;
 
       if((mFakturPos.LadisAuftragPos.LaNummer > 0)
@@ -765,6 +767,7 @@ end;
 
 function TLafaktuManager.SaveAuftragKopf(aFakturBelegKopf: IFakturBelegKopf; aSaveAuftragKopfPrimFn: TSaveAuftragKopfPrimFn): Integer;
 var
+  mAenderungsDatumStr : string;
   mBestellDatum : TDateTime;
   mBelegDatum : TDateTime;
   mSkontoZiel : TDateTime;
@@ -778,6 +781,8 @@ begin
   TryStrToDate(DatumStri(aFakturBelegKopf.LadisAuftrag.NettoZiel),mNettoZiel);
   TryStrToDate(DatumStri(aFakturBelegKopf.LadisAuftrag.LeistVonDat),mLeistVonDat);
   TryStrToDate(DatumStri(aFakturBelegKopf.LadisAuftrag.LeistBisDat),mLeistBisDat);
+
+  mAenderungsDatumStr := DateTimeToStr(aFakturBelegKopf.LadisAuftrag.Aenderungsdat);
 
   aSaveAuftragKopfPrimFn( aFakturBelegKopf.LadisAuftrag.Nummer,
                           aFakturBelegKopf.BelegTyp,
