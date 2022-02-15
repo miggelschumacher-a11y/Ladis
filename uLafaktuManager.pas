@@ -279,9 +279,6 @@ begin
   mNotEqualPosList := TList<IFakturBelegPos>.Create();
 
   try
-//    if not(aLafaktuBelegTyp in [laRechnung,laGutschrift])
-//    then exit;
-
     LadisLoadVonBisBelegDatum(aVonDatum,
                               aBisDatum,
                               mBelegListe,
@@ -380,13 +377,16 @@ begin
         end;
       end;//if
 
-      if(mExportInfoListe.count > 0)
+      if(mExportInfoListe.count mod 10 = 0)
       then begin
         SendMessage(MsgWin,cOnLafaktuExportInfo, Integer(PChar(mExportInfoListe.Text)), mExportInfoListe.count);
         mExportInfoListe.Clear;
       end;
       Application.ProcessMessages;
     end;//for
+
+    if(mExportInfoListe.count > 0)
+    then SendMessage(MsgWin,cOnLafaktuExportInfo, Integer(PChar(mExportInfoListe.Text)), mExportInfoListe.count);
   finally
     mExportInfoListe.Free;
     mBelegListe.Free;

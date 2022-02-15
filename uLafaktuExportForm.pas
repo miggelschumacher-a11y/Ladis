@@ -156,7 +156,6 @@ procedure TLafaktuExportForm.DoStartExport;
 begin
   mmProtokoll.Clear;
   mmProtokoll.Lines.Add(Format('Export gestartet um %s',[FormatDateTime('dd.mm.yyyy hh:nn', now)]));
-  mmProtokoll.Lines.Add('');
   ProgressBar.Position := 0;
   Application.ProcessMessages;
 end;
