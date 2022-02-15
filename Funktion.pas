@@ -409,7 +409,7 @@ type
     procedure mnPreiseClick(Sender: TObject);
     procedure mnWirkstoffVerwaltungClick(Sender: TObject);
     procedure tmPbVersandOrdnerTimer(Sender: TObject);
-    procedure mnTest1Click(Sender: TObject);
+    procedure mnLafaktuClick(Sender: TObject);
     procedure FormCloseQuery(Sender: TObject; var CanClose: Boolean);
     procedure EvalPerformanceInfo1Click(Sender: TObject);
 
@@ -3680,8 +3680,8 @@ end;
 
 procedure TMain.mnPreiseClick(Sender: TObject);
 begin
-  if not CheckZugriff(273) then
-  begin
+  if not CheckZugriff(273)
+  then begin
     LadisMessage(cKeineBerechtigung + ' (273)!');
     exit;
   end;
@@ -3692,12 +3692,15 @@ begin
     TPreisForm.StaticShowPreise(prpConnectionString01);
 end;
 
-procedure TMain.mnTest1Click(Sender: TObject);
+procedure TMain.mnLafaktuClick(Sender: TObject);
 begin
-  if prpDevMode
-  or (Zugriff.Nummer = 995)
-  then
-    TLafaktuExportForm.StaticShowForm(CurrentConString);
+  if not CheckZugriff(279)
+  then begin
+    LadisMessage(cKeineBerechtigung + ' (279)!');
+    exit;
+  end;
+
+  TLafaktuExportForm.StaticShowForm(CurrentConString);
 //    TLafaktuManager.StaticDoExport(CurrentConString,
 //                                   //  2019,2019,
 //                                   2020,yearof(now),

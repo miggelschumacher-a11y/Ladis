@@ -266,7 +266,8 @@ implementation
 
 uses Druck1, Funktion, Kunden2, Auswert, Combo, InFeld, MemoText, Match, GridEin,variants,System.TypInfo,DB,
   uStapelVerarbeitung, uExportToSqlDB, probe2, dNMR, uEvalDB, uKunde, Math, uNummernliste, uWirkstoffForm, uWirkstoffDocManager,
-  uWirkstoffProbenAnalyse, uWirkstoffAnalyse, uWirkstoff, uConvertDatum, uLaborDatum, uKundeEx, uAnalyse, JclStrings;
+  uWirkstoffProbenAnalyse, uWirkstoffAnalyse, uWirkstoff, uConvertDatum, uLaborDatum, uKundeEx, uAnalyse, JclStrings,
+  uAnalyseDB, uPbVersandManager;
 
 {$R *.DFM}
 
@@ -1470,18 +1471,42 @@ var i,kn : integer;
     KuNr, mSeite : integer;
     mKuSatz : KundenType;
     mSprachenListePB: TStringList;
+    mTmpDatum: TDatetime;
+  mPI: Int64;
+  mBrukerDateiname: string;
 begin
     mSeite := 0;
     if ErfassBox.Checked = false then
     begin
-      if not CheckWirkstoffPflicht then begin
+      if not CheckWirkstoffPflicht
+      then begin
         ErfassBox.Checked:=false;
         exit;
       end;
 
+      if not TryStrToDateTime(BeginnDatum.Text,mTmpDatum)
+      then begin
+        LadisMessage('Beginn-Datum der Untersuchung ist nicht gesetzt');
+        exit;
+      end;//if
+
+      if not TryStrToDateTime(EndeDatum.Text,mTmpDatum)
+      then begin
+        LadisMessage('Ende-Datum der Untersuchung ist nicht gesetzt');
+        exit;
+      end;//if
+
+  //    GetAnalyseart(Data.PruefAuftrag[i].Art,AnSatz);
+      if not TPbVersandManager.StaticCheckBruker( Main.CurrentConString,
+                                                  PSatz,
+                                                  AnSatz,
+                                                  true) //Mit Info
+      then exit;
+
       ErfassBox.Checked:=true;
       ErfassBoxClick(nil);
     end;
+
     //
     if ErfassBox.Checked then
     begin

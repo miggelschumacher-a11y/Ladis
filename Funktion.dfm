@@ -339,9 +339,9 @@ object Main: TMain
         Caption = 'Preisverwaltung'
         OnClick = mnPreiseClick
       end
-      object mnTest1: TMenuItem
-        Caption = 'Test'
-        OnClick = mnTest1Click
+      object mnLafaktu: TMenuItem
+        Caption = 'Lafaktu'
+        OnClick = mnLafaktuClick
       end
     end
     object Datenerfassung1: TMenuItem

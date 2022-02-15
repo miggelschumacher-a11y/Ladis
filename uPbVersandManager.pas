@@ -18,6 +18,7 @@ type
   TZusatzDatenCheckFn = function (const aDatei: string; aPbListe: TStringList): Boolean of object;
   TIgnorFn = function (const aDateiname: string): Boolean of object;
   TInfoFn = reference to procedure;
+  TBrukerOkFn = reference to procedure;
 
   EPbVersandManager = class(ELadisException)
   end;
@@ -331,7 +332,7 @@ type
     function GetMitInfo: Boolean;
     procedure SetMitInfo(Value: Boolean);
     procedure KopiereInOutOrdner(const aDatei: string);
-    procedure CheckBruker(aPbVersandListe: TPbVersandListe; aDateiListe: TStringList);
+    procedure CheckBruker(aPbVersandListe: TPbVersandListe; aDateiListe: TStringList); overload;
   public
     {{
     Constructor Create overrides the inherited Create.
@@ -453,6 +454,8 @@ type
     function FindBrukerPDF(const aBrukerOrdner: string; aDateiListe: TStringList; aWdhLevel: array of string): Boolean; overload;
     //1 Gibt den Dateinamen des Bruker-PDFs zurück.
     class function StaticFindBrukerPDF(const aConString: string; aPI: Int64; out aKomplettDateiname: string): Boolean; static;
+    class function StaticCheckBruker(const aConnectionString: string; aPruefsatz: PruefType; aAnSatz: AnalyseType; aMitInfo: Boolean; aBrukerOkFn: TBrukerOkFn = nil): Boolean;
+    function CheckBruker(aPruefsatz: PruefType; aAnSatz: AnalyseType; aMitInfo: Boolean; aBrukerOkFn: TBrukerOkFn = nil): Boolean; overload;
     procedure DeleteIfExists(const aDateiname: string; aPbVersandListe: TPbVersandListe);
     {{
     Property VersandDtl is read only and run time only.
@@ -595,6 +598,76 @@ end;
 function TPbVersandManager.BrukerDatenCheck(const aDatei: string; aPbListe: TStringList): Boolean;
 begin
   result := not IsDateiInListe(aDatei) and IsPbInListe(aPbListe);
+end;
+
+function TPbVersandManager.CheckBruker(aPruefsatz: PruefType; aAnSatz: AnalyseType; aMitInfo: Boolean; aBrukerOkFn: TBrukerOkFn = nil): Boolean;
+var
+  mEmailPara: TStringlist;
+  mMailBody: TStringlist;
+  mInfo: TStringlist;
+  mEmail : TEmail;
+  I: Integer;
+  mPI: Int64;
+  mBrukerDateiname : string;
+begin
+  result := true;
+  if TAnalyseDB.StaticIsBruker(Main.CurrentConString, aAnsatz.Nummer)
+  then begin
+    TryStrToInt64(GetPIKey(aPruefSatz.PiDat,aPruefSatz.PiLfd),mPI);
+    if TPbVersandManager.StaticFindBrukerPDF(Main.CurrentConString,mPI, mBrukerDateiname)
+    then begin
+      if Assigned(aBrukerOkFn)
+      then aBrukerOkFn;
+    end
+    else result := false;
+  end;
+
+  if not result and aMitInfo
+  then begin
+    mEmail := TEmail.Create(nil);
+    mInfo := TStringlist.Create;
+    mMailBody := TStringlist.Create;
+    mEmailPara := TStringlist.Create;
+    try
+      mInfo.Add(Format('PI: %s',[GetPIKey(aPruefSatz.PiDat,aPruefSatz.PiLfd)]));
+      mInfo.Add(Format('Analyse-Nr: %d',[aAnsatz.Nummer]));
+      mInfo.Add(Format('Analyse-Name: %s',[Strip(aAnsatz.Oberbegriff)]));
+      mMailBody.AddStrings(mInfo);
+
+      mEmailPara.Values[TEmail.cParaEmailTyp] := TEmail.cEmailTyp[TEmail.TEmailTyp.Bruker];
+      if (mEmail.LadeEmailAdressen(mEmailPara) > 0)
+      then begin
+        mInfo.Add('');
+        mInfo.Add('An folgende Email-Adressen');
+        mInfo.Add('wird das Problem gesendet:');
+        mMailBody.Add('');
+        mMailBody.Add(Format('Sachbearbeiter: %s',[Calls.ZugriffKomplettName]));
+
+        mEmailPara.Values['From'] := 'Ladis-No-Reply@intertek.com';
+        mEmailPara.Values['Subject'] := 'Keine Bruker-Datei gefunden';
+        mEmailPara.Values['Body'] := mMailBody.Text;
+        mEmail.qrEmail.First;
+        i := 1;
+        while not mEmail.qrEmail.Eof
+        do begin
+          TEmail.StaticAddAdressToPara(mEmailPara,mEmail.qrEMail.FieldByName('Email').AsString, i);
+          mInfo.Add(Trim(mEmail.qrEMail.FieldByName('Email').AsString));
+          Inc(i);
+          mEmail.qrEmail.Next;
+        end;//while
+      end;//if
+
+      mEmail.SendeEmailSMTP(mEmailPara);
+      mInfo.Insert(0,'Es wurde keine Bruker-Datei gefunden!');
+      mInfo.Insert(1,'');
+      LadisMessage(mInfo.Text);
+    finally
+      mInfo.Free;
+      mMailBody.Free;
+      mEmailPara.Free;
+      mEmail.Free;
+    end;// try
+  end; //if
 end;
 
 procedure TPbVersandManager.CheckBruker(aPbVersandListe: TPbVersandListe; aDateiListe: TStringList);
@@ -3668,6 +3741,19 @@ begin
   if CheckForErrors(aAllePruefen)
   then LadisMessage('Alles in Ordnung!');
 end;
+
+class function TPbVersandManager.StaticCheckBruker(const aConnectionString: string; aPruefsatz: PruefType; aAnSatz: AnalyseType; aMitInfo: Boolean; aBrukerOkFn: TBrukerOkFn = nil): Boolean;
+var
+  mPbVersandManager : TPbVersandManager;
+begin
+  mPbVersandManager := TPbVersandManager.Create(aConnectionString, '');
+  try
+    result := mPbVersandManager.CheckBruker(aPruefsatz,aAnSatz,aMitInfo,aBrukerOkFn);
+  finally
+    mPbVersandManager.Free;
+  end;
+end;
+
 
 //1 Gibt den Dateinamen des Bruker-PDFs zurück.
 class function TPbVersandManager.StaticFindBrukerPDF(const aConString: string; aPI: Int64; out aKomplettDateiname: string): Boolean;

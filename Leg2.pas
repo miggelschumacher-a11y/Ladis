@@ -594,6 +594,8 @@ begin
   PrgZugriff.Items.Add('277=Ergebnis-Max-Werte im Eintragen/Ändern');
   // MS 06.01.2022
   PrgZugriff.Items.Add('278=Fehlende Performance-Info DB-Einträge anlegen');
+  // MS 15.02.2022
+  PrgZugriff.Items.Add('279=Lafaktu-Export');
 
   MaxIn:=0;
   SetFeld(KurzName,-1,0);
