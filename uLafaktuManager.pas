@@ -265,15 +265,22 @@ var
   mExportInfoListe: TStringlist;
   mActionStr: string;
 begin
+  case aLafaktuBelegTyp of
+    laRechnung: mHilfsBelegKopf := TRechnungKopf.Create(0);
+    laGutschrift: mHilfsBelegKopf := TGutschriftKopf.Create(0);
+    else exit;
+  end;
+
+  if fAbbruch
+  then exit;
+
   mExportInfoListe:= TStringlist.Create;
   mBelegListe:= TLafaktuKopfDataListe.Create;
   mNotEqualPosList := TList<IFakturBelegPos>.Create();
-  try
-    if fAbbruch
-    then exit;
 
-    if not(aLafaktuBelegTyp in [laRechnung,laGutschrift])
-    then exit;
+  try
+//    if not(aLafaktuBelegTyp in [laRechnung,laGutschrift])
+//    then exit;
 
     LadisLoadVonBisBelegDatum(aVonDatum,
                               aBisDatum,
@@ -300,18 +307,12 @@ begin
       exit;
     end;
 
-    case aLafaktuBelegTyp of
-      laRechnung: mHilfsBelegKopf := TRechnungKopf.Create(0);
-      laGutschrift: mHilfsBelegKopf := TGutschriftKopf.Create(0);
-      else exit;
-    end;
-
     for I := 0 to mBelegListe.Count-1
     do begin
       if fAbbruch
       then exit;
 
-      mHilfsBelegKopf.LadisAuftrag := mBelegListe[i].LadisFakturAuftragKopf;
+      mHilfsBelegKopf.LadisAuftrag := mBelegListe[i].LadisFakturAuftragType;
 
       if(mHilfsBelegKopf.LadisAuftrag.Nummer > 0)
       then begin
@@ -390,6 +391,7 @@ begin
     mExportInfoListe.Free;
     mBelegListe.Free;
     mNotEqualPosList.Free;
+    mHilfsBelegKopf := nil;
   end;
 end;
 
@@ -712,21 +714,21 @@ begin
                   mBelegDatum: TDateTime;
                   s : string;
                 begin
-                  mBelegDatum := TConvertDatum.StaticIntDateToDateTime(aKopf.LadisFakturAuftragKopf.RechDat);
+                  mBelegDatum := TConvertDatum.StaticIntDateToDateTime(aKopf.LadisFakturAuftragType.RechDat);
                   Application.ProcessMessages;
 
                   if ((mBelegDatum >= Trunc(aVonDatum))and(mBelegDatum < DateUtils.IncDay(Trunc(aBisDatum))))
                   then begin
                     if(aLadisKopfFnData.LafaktuBelegTyp = TLafaktuBelegTyp.laRechnung)
                     then begin
-                      if(aKopf.LadisFakturAuftragKopf.RechGut <> TLafaktu.cRechnung)
+                      if(aKopf.LadisFakturAuftragType.RechGut <> TLafaktu.cRechnung)
                       then exit;
-                      s := Format('Rechnung %d vom %s in Liste eingetragen',[aKopf.LadisFakturAuftragKopf.Nummer, FormatDateTime('dd.mm.yyyy',TConvertDatum.StaticIntDateToDateTime(aKopf.LadisFakturAuftragKopf.RechDat))])
+                      s := Format('Rechnung %d vom %s in Liste eingetragen',[aKopf.LadisFakturAuftragType.Nummer, FormatDateTime('dd.mm.yyyy',TConvertDatum.StaticIntDateToDateTime(aKopf.LadisFakturAuftragType.RechDat))])
                     end
                     else begin
-                      if(aKopf.LadisFakturAuftragKopf.RechGut <> TLafaktu.cGutschrift)
+                      if(aKopf.LadisFakturAuftragType.RechGut <> TLafaktu.cGutschrift)
                       then exit;
-                      s := Format('Gutschrift %d vom %s in Liste eingetragen',[aKopf.LadisFakturAuftragKopf.Nummer, FormatDateTime('dd.mm.yyyy',TConvertDatum.StaticIntDateToDateTime(aKopf.LadisFakturAuftragKopf.RechDat))]);
+                      s := Format('Gutschrift %d vom %s in Liste eingetragen',[aKopf.LadisFakturAuftragType.Nummer, FormatDateTime('dd.mm.yyyy',TConvertDatum.StaticIntDateToDateTime(aKopf.LadisFakturAuftragType.RechDat))]);
                     end;
 
                     aBelegListe.Add(aKopf);

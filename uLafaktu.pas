@@ -37,11 +37,11 @@ type
 
   TLadisKopfData = class(TObject)
   private
-    fLadisFakturAuftragKopf: AuftragType;
+    fLadisFakturAuftragType: AuftragType;
     fDatenbankID: Integer;
   public
     procedure ClearLadisDaten;
-    property LadisFakturAuftragKopf: AuftragType read fLadisFakturAuftragKopf write fLadisFakturAuftragKopf;
+    property LadisFakturAuftragType: AuftragType read fLadisFakturAuftragType write fLadisFakturAuftragType;
     property DatenbankID: Integer read fDatenbankID write fDatenbankID;
   end;
 
@@ -123,7 +123,7 @@ uses
 }
 procedure TLadisKopfData.ClearLadisDaten;
 begin
-  Clear(fLadisFakturAuftragKopf,Sizeof(fLadisFakturAuftragKopf));
+  Clear(fLadisFakturAuftragType,Sizeof(fLadisFakturAuftragType));
 end;
 
 {

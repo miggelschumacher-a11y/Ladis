@@ -99,7 +99,7 @@ end;
 
 function TAuftragKopf.GetBelegTyp: AnsiChar;
 begin
-  result := fLadisKopfData.LadisFakturAuftragKopf.RechGut;
+  result := fLadisKopfData.LadisFakturAuftragType.RechGut;
 end;
 
 function TAuftragKopf.GetDbID: Integer;
@@ -109,12 +109,12 @@ end;
 
 function TAuftragKopf.GetLadisAuftrag: AuftragType;
 begin
-  result := self.LadisKopfData.LadisFakturAuftragKopf;
+  result := self.LadisKopfData.LadisFakturAuftragType;
 end;
 
 function TAuftragKopf.GetNummer: Integer;
 begin
-  result := self.LadisKopfData.LadisFakturAuftragKopf.Nummer;
+  result := self.LadisKopfData.LadisFakturAuftragType.Nummer;
 end;
 
 procedure TAuftragKopf.InitIndexDatei(aJahr: Integer; aBelegArt: Char);
@@ -135,7 +135,7 @@ begin
   aFileStream.Position := aSatzNr * Sizeof(mLadisFakturAuftragKopf);
   aFileStream.Read(mLadisFakturAuftragKopf,Sizeof(mLadisFakturAuftragKopf));
   EntschluesselnBuf(mLadisFakturAuftragKopf,sizeOf(mLadisFakturAuftragKopf));
-  LadisKopfData.LadisFakturAuftragKopf := mLadisFakturAuftragKopf;
+  LadisKopfData.LadisFakturAuftragType := mLadisFakturAuftragKopf;
   result := (mLadisFakturAuftragKopf.Nummer > 0);
 end;
 
@@ -242,7 +242,7 @@ end;
 
 procedure TAuftragKopf.SetLadisAuftrag(Value: AuftragType);
 begin
-  LadisKopfData.LadisFakturAuftragKopf := Value;
+  LadisKopfData.LadisFakturAuftragType := Value;
 end;
 
 class function TAuftragKopf.StaticGetAnzRecords(aFileStream: TFileStream): Integer;
