@@ -54,6 +54,7 @@ constructor TLafaktuExportForm.Create(const aConnectionString: string);
 begin
   inherited Create(Application);
   fLafaktuManager := TLafaktuManager.Create(aConnectionString, false, Handle);
+  cmbBis.Datetime := now;
   cmbVon.DateTime := DateUtils.IncDay(Trunc(cmbBis.Datetime) - 7);
 end;
 
@@ -71,9 +72,11 @@ begin
     then begin
       mmProtokoll.Lines.Clear;
       btnStart.Caption := 'Stop';
-      if cmbBis.Checked
-      then LafaktuManager.DoExport(cmbVon.DateTime, cmbBis.DateTime)
-      else LafaktuManager.DoExport(cmbVon.DateTime, now);
+      LafaktuManager.DoExport(cmbVon.DateTime, cmbBis.DateTime);
+//
+//      if cmbBis.Checked
+//      then LafaktuManager.DoExport(cmbVon.DateTime, cmbBis.DateTime)
+//      else LafaktuManager.DoExport(cmbVon.DateTime, now);
     end else
     begin
       btnStart.Caption := 'Start';

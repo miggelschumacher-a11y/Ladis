@@ -101,7 +101,6 @@ object LafaktuExportForm: TLafaktuExportForm
         Height = 21
         Date = 44600.320261041670000000
         Time = 44600.320261041670000000
-        ShowCheckbox = True
         Checked = False
         TabOrder = 1
         DropDownDate = 44600.000000000000000000
