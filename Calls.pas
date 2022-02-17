@@ -106,7 +106,7 @@ uses Forms,Classes,StdCtrls,ComCtrls,Windows, Messages, Controls,Dialogs,
      //XF 19.12.2014 ---> Noch nicht!
      // GR32, GR32_Transforms -> Bibliothekspfad setzen: C:\Projekte\LaDIS_Test\graphics32\graphics32-master\Source
      GR32, GR32_Transforms,
-     DateUtils, NetzIO, Mapi, ComObj,
+     DateUtils, NetzIO, Mapi, ComObj,Math,
      Barcode, dHeristo, uPruefSatz, uProbe;
 
 type
@@ -6544,7 +6544,14 @@ begin
       PrintXYR(79,y+1,gx('2685:Herkunftsland: ')+strip(Data.HerkunftslandKz));
       //XF 07.04.2016 Ende - Struktur und Herkunfstland
 
+      PrintNr := Math.Max(PrintNr,26);
       RahmenXY(1,y,80,PrintNr-1,1,0,0);  // um alle Prüfaufträge, evtl. mehrzeilig
+      // Rahmen für Stempel
+      RahmenXY(60,PrintNr-8,80,PrintNr-1,1,0,0);
+      PrintXY(65,PrintNr-8,'Ersteinwaage');
+      // Rahmen für Gefäß
+      RahmenXY(60,PrintNr-1,80,PrintNr-1,1,0,0);
+      PrintXY(61,PrintNr-1,'Gefäß    1   2   3   4   5   6');
 
       //XF 28.04.2015 --> Speichern Zeile um «für Unterauftrag» zu drucken...
       zeileFuerUAuftrag := y;
