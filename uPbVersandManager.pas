@@ -605,6 +605,7 @@ var
   mEmailPara: TStringlist;
   mMailBody: TStringlist;
   mInfo: TStringlist;
+  mFrage: TStringlist;
   mEmail : TEmail;
   I: Integer;
   mPI: Int64;
@@ -628,6 +629,7 @@ begin
     mInfo := TStringlist.Create;
     mMailBody := TStringlist.Create;
     mEmailPara := TStringlist.Create;
+    mFrage:= TStringlist.Create;
     try
       mInfo.Add(Format('PI: %s',[GetPIKey(aPruefSatz.PiDat,aPruefSatz.PiLfd)]));
       mInfo.Add(Format('Analyse-Nr: %d',[aAnsatz.Nummer]));
@@ -638,8 +640,8 @@ begin
       if (mEmail.LadeEmailAdressen(mEmailPara) > 0)
       then begin
         mInfo.Add('');
-        mInfo.Add('An folgende Email-Adressen');
-        mInfo.Add('wird das Problem gesendet:');
+        mInfo.Add('Folgende Email-Adressen zur Benachrichtigung gefunden');
+        mInfo.Add('');
         mMailBody.Add('');
         mMailBody.Add(Format('Sachbearbeiter: %s',[Calls.ZugriffKomplettName]));
 
@@ -657,11 +659,15 @@ begin
         end;//while
       end;//if
 
-      mEmail.SendeEmailSMTP(mEmailPara);
-      mInfo.Insert(0,'Es wurde keine Bruker-Datei gefunden!');
-      mInfo.Insert(1,'');
-      LadisMessage(mInfo.Text);
+      mFrage.Text := mInfo.Text;
+      mFrage.Insert(0,'Es wurde keine Bruker-Datei gefunden!');
+      mFrage.Insert(1,'');
+      mFrage.Add('');
+      mFrage.Add('Senden?');
+      if LadisJaNein(mFrage.Text)
+      then mEmail.SendeEmailSMTP(mEmailPara);
     finally
+      mFrage.Free;
       mInfo.Free;
       mMailBody.Free;
       mEmailPara.Free;

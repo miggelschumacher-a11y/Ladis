@@ -1075,8 +1075,22 @@ procedure TPruefEinzel.ErfassBoxClick(Sender: TObject);
 begin
   if ErfassBox.Checked
   and not CheckWirkstoffPflicht
-  and not Abgeschlossen then begin
+  and not Abgeschlossen
+  then begin
     ErfassBox.Checked:=false;
+    Application.ProcessMessages;
+    exit;
+  end;
+
+  if ErfassBox.Checked
+  and not Abgeschlossen
+  and not TPbVersandManager.StaticCheckBruker( Main.CurrentConString,
+                                               PSatz,
+                                               AnSatz,
+                                               true) //Mit Info
+  then begin
+    ErfassBox.Checked:=false;
+    Application.ProcessMessages;
     exit;
   end;
 
@@ -1496,12 +1510,13 @@ begin
         exit;
       end;//if
 
-  //    GetAnalyseart(Data.PruefAuftrag[i].Art,AnSatz);
       if not TPbVersandManager.StaticCheckBruker( Main.CurrentConString,
                                                   PSatz,
                                                   AnSatz,
                                                   true) //Mit Info
-      then exit;
+      then begin
+        exit;
+      end;
 
       ErfassBox.Checked:=true;
       ErfassBoxClick(nil);
