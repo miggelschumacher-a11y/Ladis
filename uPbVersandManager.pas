@@ -631,6 +631,8 @@ begin
     mEmailPara := TStringlist.Create;
     mFrage:= TStringlist.Create;
     try
+      mInfo.Add('Es wurde keine Bruker-Datei gefunden!');
+      mInfo.Add('');
       mInfo.Add(Format('PI: %s',[GetPIKey(aPruefSatz.PiDat,aPruefSatz.PiLfd)]));
       mInfo.Add(Format('Analyse-Nr: %d',[aAnsatz.Nummer]));
       mInfo.Add(Format('Analyse-Name: %s',[Strip(aAnsatz.Oberbegriff)]));
@@ -657,15 +659,13 @@ begin
           Inc(i);
           mEmail.qrEmail.Next;
         end;//while
-      end;//if
 
-      mFrage.Text := mInfo.Text;
-      mFrage.Insert(0,'Es wurde keine Bruker-Datei gefunden!');
-      mFrage.Insert(1,'');
-      mFrage.Add('');
-      mFrage.Add('Senden?');
-      if LadisJaNein(mFrage.Text)
-      then mEmail.SendeEmailSMTP(mEmailPara);
+        mInfo.Add('');
+        mInfo.Add('Senden?');
+        if LadisJaNein(mInfo.Text)
+        then mEmail.SendeEmailSMTP(mEmailPara);
+      end
+      else LadisMessage(mInfo.Text);
     finally
       mFrage.Free;
       mInfo.Free;
