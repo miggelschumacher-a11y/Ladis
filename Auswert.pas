@@ -4660,14 +4660,16 @@ begin
           PrintNewpage;
           // MS: 28.01.2019
           // An dieser Stelle befinden wir uns in einer For-Schleife für die Sprachen.
-          // Der Wert mAktuelleSeite wird nachdem diese Schleife beendet ist,
+          // Der Wert mAktuelleSeite wird, nachdem diese Schleife beendet ist,
           // auf den VAR-Parameter aAktuelleSeite addiert.
           mAktuelleSeite := Drucker.AktuelleSeitenAnzahl;
           if (PSatz.POA > 0)
           then begin
             // Parameter für die Pollenanalyse setzen, damit diese auch, wenn mehrere PB
             // gedruckt werden, direkt nach dem relevanten PB gedruckt wird.
-            Drucker.POA_Liste.AddPara(PSatz.POA,Math.Max(2, mMerkSeite + mAktuelleSeite ),mSprachenListePB[mSprachIndex]);
+            if(PSatz.ULfd = 1)
+            then Drucker.POA_Liste.AddPara(PSatz.POA,Math.Max(1, mMerkSeite + mAktuelleSeite ),mSprachenListePB[mSprachIndex])
+            else Drucker.POA_Liste.AddPara(PSatz.POA,Math.Max(2, mMerkSeite + mAktuelleSeite ),mSprachenListePB[mSprachIndex]);
           end;
           //
         end;//with
