@@ -631,7 +631,18 @@ begin
     mEmailPara := TStringlist.Create;
     mFrage:= TStringlist.Create;
     try
-      mInfo.Add('Es wurde keine Bruker-Datei gefunden!');
+      try
+        CheckBrukerOrdner();
+        mInfo.Add('Es wurde keine relevante Bruker-Datei');
+        mInfo.Add(Format('im Verzeichnis "%s" gefunden!',[fBrukerOrdner]));
+      except
+        on E : EBrukerOrdner
+        do begin
+          mInfo.Add('Druckerdatei konnte nicht geprüft werden!');
+          mInfo.Add('');
+          mInfo.Add(E.Message);
+        end;
+      end;
       mInfo.Add('');
       mInfo.Add(Format('PI: %s',[GetPIKey(aPruefSatz.PiDat,aPruefSatz.PiLfd)]));
       mInfo.Add(Format('Analyse-Nr: %d',[aAnsatz.Nummer]));
