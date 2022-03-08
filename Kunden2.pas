@@ -1454,6 +1454,7 @@ begin
   srcKunde.Dataset.OnNewRecord := OnNewRecord;
   if srcKunde.Dataset.IsEmpty then begin
     srcKunde.Dataset.Insert;
+    srcKunde.Dataset['WirkstoffeInPB'] := 0;
     srcKunde.Dataset.Post;
   end;
 

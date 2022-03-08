@@ -1082,17 +1082,17 @@ begin
     exit;
   end;
 
-//  if ErfassBox.Checked
-//  and not Abgeschlossen
-//  and not TPbVersandManager.StaticCheckBruker( Main.CurrentConString,
-//                                               PSatz,
-//                                               AnSatz,
-//                                               true) //Mit Info
-//  then begin
-//    ErfassBox.Checked:=false;
-//    Application.ProcessMessages;
-//    exit;
-//  end;
+  if ErfassBox.Checked
+  and not Abgeschlossen
+  and not TPbVersandManager.StaticCheckBruker( Main.CurrentConString,
+                                               PSatz,
+                                               AnSatz,
+                                               true) //Mit Info
+  then begin
+    ErfassBox.Checked:=false;
+    Application.ProcessMessages;
+    exit;
+  end;
 
   if Abgeschlossen or (Data.Abgeschlossen>0) then
   begin
@@ -2394,11 +2394,7 @@ begin
                                                PSatz,
                                                AnSatz,
                                                true) //Mit Info
-  then begin
-    Application.ProcessMessages;
-    exit;
-  end;
-
+  then Application.ProcessMessages;
 
   SyncZusatzTextC13();
   TC13data.StaticSetzeZusatztext(ValI(getPI_Nr),PSatz.Analyseart, ValI(edZusatzInfo01.Text), edZusatzInfo01.Tag);

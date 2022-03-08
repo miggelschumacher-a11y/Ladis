@@ -235,7 +235,7 @@ begin
   CurrDate:=DatumGeti(D,M,Y);
   Data.CreateUser:=Zugriff.Nummer;
   Data.CreateDate:=CurrDate;
-
+  Data.KeineGedruckteRg := true;
   SaveKunde(NeuSnr,Data);
   if Length(Strip(Data.KKuerzel))>0
     then KundenSuVz.InsertStr(Data.KKuerzel,NeuSnr);
