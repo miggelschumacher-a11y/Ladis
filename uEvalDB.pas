@@ -1213,25 +1213,30 @@ begin
        or (aEvalData.Probe.Status = TProbeConst.TStatus.Geloescht))
     then begin
       // Der ProbenPruefauftrag aus DB ist NICHT in der Liste der ProbenPruefauftraege aus Ladis vorhanden.
-      DoLoescheProbenPruefauftrag(fqProbePruefauftrag.FieldByName('REC_ID').AsInteger);
+      try
+        DoLoescheProbenPruefauftrag(fqProbePruefauftrag.FieldByName('REC_ID').AsInteger);
 
-      DoLoeschePruefsatz(fqProbePruefauftrag.FieldByName('PINr').AsString,
-                         fqProbePruefauftrag.FieldByName('Art').AsInteger,
-                         fqProbePruefauftrag.FieldByName('P_ULfd').AsInteger);
+        DoLoeschePruefsatz(fqProbePruefauftrag.FieldByName('PINr').AsString,
+                           fqProbePruefauftrag.FieldByName('Art').AsInteger,
+                           fqProbePruefauftrag.FieldByName('P_ULfd').AsInteger);
 
-      TZusatzInfo.StaticLoesche(fDb.ConnectionString,
-                                fqProbePruefauftrag.FieldByName('PINr').AsLargeInt,
-                                fqProbePruefauftrag.FieldByName('P_ULfd').AsInteger);
+        TZusatzInfo.StaticLoesche(fDb.ConnectionString,
+                                  fqProbePruefauftrag.FieldByName('PINr').AsLargeInt,
+                                  fqProbePruefauftrag.FieldByName('P_ULfd').AsInteger);
 
-      TWirkstoffProbenAnalyse.StaticDeleteBy_PI_Ulfd(fDB.ConnectionString,
-                                                     fqProbePruefauftrag.FieldByName('PINr').AsLargeInt,
-                                                     fqProbePruefauftrag.FieldByName('P_ULfd').AsInteger);
+        TWirkstoffProbenAnalyse.StaticDeleteBy_PI_Ulfd(fDB.ConnectionString,
+                                                       fqProbePruefauftrag.FieldByName('PINr').AsLargeInt,
+                                                       fqProbePruefauftrag.FieldByName('P_ULfd').AsInteger);
 
-      // Alle Datensätze aus den PB-Versand-Daten löschen.
-      TPbVersandDB.StaticDeleteDbEntry(self.fDB.ConnectionString,
-                                       fqProbePruefauftrag.FieldByName('PINr').AsLargeInt,
-                                       fqProbePruefauftrag.FieldByName('P_ULfd').AsInteger,
-                                       fqProbePruefauftrag.FieldByName('Art').AsInteger);
+        // Alle Datensätze aus den PB-Versand-Daten löschen.
+        TPbVersandDB.StaticDeleteDbEntry(self.fDB.ConnectionString,
+                                         fqProbePruefauftrag.FieldByName('PINr').AsLargeInt,
+                                         fqProbePruefauftrag.FieldByName('P_ULfd').AsInteger,
+                                         fqProbePruefauftrag.FieldByName('Art').AsInteger);
+      except
+        on E : Exception do
+          Trace('TEvalDB.DoProbenPruefauftragGeloeschte' + CRLF + E.Message);
+      end;
     end;//if
 
     fqProbePruefauftrag.Next;
