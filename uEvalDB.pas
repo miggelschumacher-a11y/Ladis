@@ -8,7 +8,8 @@ uses
   IdComponent, IdTCPConnection, IdTCPClient, IdExplicitTLSClientServerBase,uProbe,
   IdMessageClient, IdSMTPBase, Datasnap.DBClient, IniFiles, uLkJSON, Variants,uKunde,
   uBasisThreads, SyncObjs, uStringlistEx, uObjectList, System.Generics.Collections, uWirkstoffProbenAnalyse,
-  uPbVersandDB, uPbVersandManager, uPruefsatz;
+  uPbVersandDB, uPbVersandManager, uPruefsatz, uBasisList,
+  System.Generics.Defaults;
 
 type
   EEvalDB = class(Exception)
@@ -26,10 +27,21 @@ type
   public
     constructor Create; reintroduce;
     destructor Destroy; override;
+    function Copy: TEvalData;
     property Anwender: string read fAnwender write fAnwender;
     property Probe: TProbe read fProbe write fProbe;
     property PruefsatzListe: TPruefsatzListe read fPruefsatz write fPruefsatz;
     property PruefListe: TStringList read fPruefListe write fPruefListe;
+  end;
+
+  TEvalDataList = class(TBasisList<TEvalData>)
+    type
+      TSortPI = class(TComparer<TEvalData>)
+        function Compare(const aEvalData1, aEvalData2: TEvalData): Integer; override;
+      end;
+
+    function FindPI(const aPI: string; aFindList: TEvalDataList; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
+    procedure SortPI;
   end;
 
   TLadisPruefSatz = class(TObject)
@@ -79,7 +91,6 @@ type
     fprcProbe: TADOStoredProc;
     fprcProbePruefauftrag: TADOStoredProc;
     fprcPruef: TADOStoredProc;
-    fProbenListe: TStringList;
     fProbenPruefauftragsListeDB: TStringList;
     fPruefsatzliste: TStringList;
     fqLoescheProbenPruefauftrag: TADOQuery;
@@ -94,8 +105,10 @@ type
     fPbVersandManager: TPbVersandManager;
     //1 Enthaelt Object von Typ TPruefsatz
     fPruefsatzListeEx: TPruefsatzListe;
-    procedure AddProbe(aProbe: TProbe);
-    procedure AddProbeZuBearbeitungsListe(aProbe: TProbe);
+    fEvalDataList: TEvalDataList;
+    fArbeitsEvalData: TEvalData;
+    procedure AddProbe(aEvalData: TEvalData);
+    procedure AddProbeZuBearbeitungsListe(aEvalData: TEvalData);
     procedure AddPruefsatzZuBearbeitungsListe(aPruefsatz: PruefType; aAktion: TAktion; const aAnwender: string);
     procedure ClearListe(aPruefsatzListe: TStringList);
     procedure CopyDbMesswerte(var aPruefsatzDB: PruefType);
@@ -113,10 +126,10 @@ type
     Proben-Pruefauftraege abgehandelt sind!
     }
     procedure DoNachuntersuchung(aProbe: ProbenType);
-    procedure DoppelteProbenEntfernen(const aSuchPara: string);
+    procedure DoppelteProbenEntfernen(const aSuchPI: string);
     procedure DoppeltePruefsaetzeEntfernen(const aSuchPara: string);
     function DoProbe(aProbe: ProbenType): Boolean;
-    procedure DoProbenPruefauftragGeloeschte(aProbe: ProbenType);
+    procedure DoProbenPruefauftragGeloeschte(aEvalData: TEvalData);
     function DoProbePruefauftrag(aProbe: ProbenType): Boolean;
     function DoPruefsatz(aPruefsatz: PruefType): Boolean;
     {{
@@ -175,12 +188,13 @@ type
     class function MakePruefsatzIndex(aPruefsatz: PruefType): string; static;
     procedure PruefeProbe;
     procedure SyncDB(aEvalData: TEvalData);
+    property EvalDataList: TEvalDataList read fEvalDataList;
   end;
 
 implementation
 
 uses
-  uConvertDatum, dPerformanceInfo, Calls, uZusatzInfo, uPbVersand;
+  uConvertDatum, dPerformanceInfo, Calls, uZusatzInfo, uPbVersand, uProbeConst;
 
 { TEvalDB }
 
@@ -211,6 +225,54 @@ begin
   inherited Destroy;
 end;
 
+function TEvalData.Copy: TEvalData;
+var
+  i : integer;
+begin
+  result := TEvalData.Create;
+  result.fProbe := self.fProbe.Copy;
+  result.Anwender := self.Anwender;
+  result.fPruefListe.Assign(self.fPruefListe);
+  for I := 0 to self.PruefsatzListe.Count - 1
+  do result.PruefsatzListe.add(self.PruefsatzListe[i]);
+end;
+
+{
+************************************************************************************************************************************************************************************************************************************************** TEvalDataList ***************************************************************************************************************************************************************************************************************************************************
+}
+function TEvalDataList.FindPI(const aPI: string; aFindList: TEvalDataList; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
+var
+  mTmp: TEvalData;
+  mTmpLadisProbe: ProbenType;
+begin
+  if not aSorted
+  then SortPI;
+
+  mTmp := TEvalData.Create;
+  try
+    FillChar(mTmpLadisProbe,SizeOf(mTmpLadisProbe),0);
+    mTmpLadisProbe.PiDat := TProbe.StaticExtractPiDat(aPI);
+    mTmpLadisProbe.PiLfd := TProbe.StaticExtractPiLfd(aPI);
+    mTmp.Probe.LadisProbe := mTmpLadisProbe;
+    result := Find(mTmp, aFindList, TSortPI.Create, false, aStartIndex);
+  finally
+    mTmp.Free;
+  end;
+end;
+
+procedure TEvalDataList.SortPI;
+begin
+  Sort((TComparer<TEvalData>(TEvalDataList.TSortPI.Create)));
+end;
+
+{
+********************************************************************************************************************************************************************************************************************************************** TEvalDataList.TSortPI ***********************************************************************************************************************************************************************************************************************************************
+}
+function TEvalDataList.TSortPI.Compare(const aEvalData1, aEvalData2: TEvalData): Integer;
+begin
+  result := CompareStr(aEvalData1.Probe.GetPI,aEvalData2.Probe.GetPI);
+end;
+
 {
 ***************************************************************************************************************************************************************************************************************************************************** TEvalDB ******************************************************************************************************************************************************************************************************************************************************
 }
@@ -220,7 +282,7 @@ begin
   fBenutzer := aBenutzer;
   fBenutzerNr := aBenutzerNr;
   fDevMode := aDevMode;
-  fProbenliste := TStringlist.Create;
+//  fProbenliste := TStringlist.Create;
   fPruefsatzliste := TStringlist.Create;
   fProbenPruefauftragsListeDB := TStringlist.Create;
   fLock:= TCriticalSection.Create;
@@ -610,6 +672,7 @@ begin
   then
     fPbVersandManager := TPbVersandManager.Create(aConnectionString, aOutOrdner);
   fPruefsatzListeEx := TPruefsatzListe.Create();
+  fEvalDataList := TEvalDataList.Create();
 end;
 
 destructor TEvalDB.Destroy;
@@ -619,8 +682,9 @@ begin
     fPbVersandManager.Free;
 
   fPbVersandDB.Free;
-  ClearListe(fProbenliste);
-  fProbenliste.Free;
+//  ClearListe(fProbenliste);
+//  fProbenliste.Free;
+  FreeAndNil(fEvalDataList);
   ClearListe(fPruefsatzliste);
   fPruefsatzliste.Free;
   ClearListe(fProbenPruefauftragsListeDB);
@@ -636,15 +700,16 @@ begin
   fDB.Free;
 end;
 
-procedure TEvalDB.AddProbe(aProbe: TProbe);
+procedure TEvalDB.AddProbe(aEvalData: TEvalData);
 begin
-  fProbenliste.AddObject(GetPI(aProbe.LadisProbe), aProbe.Copy);
+//  fProbenliste.AddObject(GetPI(aEvalData.Probe.LadisProbe), aEvalData.Probe.Copy);
+  EvalDataList.Add(aEvalData.Copy);
 end;
 
-procedure TEvalDB.AddProbeZuBearbeitungsListe(aProbe: TProbe);
+procedure TEvalDB.AddProbeZuBearbeitungsListe(aEvalData: TEvalData);
 begin
-  DoppelteProbenEntfernen(GetPI(aProbe.LadisProbe));
-  AddProbe(aProbe);
+  DoppelteProbenEntfernen(GetPI(aEvalData.Probe.LadisProbe));
+  AddProbe(aEvalData);
 end;
 
 class procedure TEvalDB.AddPruefsatz(aPruefsatz: PruefType; aPruefsatzListe: TStringList; aAktion: TAktion; const aAnwender: string);
@@ -992,16 +1057,21 @@ begin
   end;
 end;
 
-procedure TEvalDB.DoppelteProbenEntfernen(const aSuchPara: string);
+procedure TEvalDB.DoppelteProbenEntfernen(const aSuchPI: string);
 var
   i : integer;
+  mFindList: TEvalDataList;
 begin
-  repeat
-    i := fProbenListe.IndexOf(aSuchPara);
-    if i = -1 then
-      break;
-    fProbenListe.Delete(i);
-  until false;
+  mFindList := TEvalDataList.Create;
+  try
+    if EvalDataList.FindPI(aSuchPI, mFindList)
+    then begin
+      for I := 0 to mFindList.Count - 1
+      do EvalDataList.Remove(mFindList[i]);
+    end;
+  finally
+    mFindList.Free;
+  end;
 end;
 
 procedure TEvalDB.DoppeltePruefsaetzeEntfernen(const aSuchPara: string);
@@ -1118,28 +1188,30 @@ begin
   end;
 end;
 
-procedure TEvalDB.DoProbenPruefauftragGeloeschte(aProbe: ProbenType);
+procedure TEvalDB.DoProbenPruefauftragGeloeschte(aEvalData: TEvalData);
 var
   I: Integer;
   mLadisProbenPruefauftrag : TLadisProbenPruefauftrag;
   mPruefsatz : TPruefsatz;
+  s: string;
 begin
   fqProbePruefauftrag.First;
   // Alle ProbenPruefauftraege aus der DB prüfen.
   while not fqProbePruefauftrag.Eof do
   begin
-    i := fProbenPruefauftragsListeDB.IndexOf(MakeProbenPruefauftragIndex(aProbe,fqProbePruefauftrag.FieldByName('P_ULfd').AsInteger));
+    i := fProbenPruefauftragsListeDB.IndexOf(MakeProbenPruefauftragIndex(aEvalData.Probe.LadisProbe ,fqProbePruefauftrag.FieldByName('P_ULfd').AsInteger));
     if (i = -1) then
     begin
       fInfo.Add('Fehler in "TEvalDB.DoProbenPruefauftragGeloeschte"');
-      fInfo.Add(Format('fPI: "%s" -- P_Ulfd: "%d" Satz nicht gefunden!',[GetPI(aProbe),fqProbePruefauftrag.FieldByName('P_ULfd').AsInteger]));
+      fInfo.Add(Format('fPI: "%s" -- P_Ulfd: "%d" Satz nicht gefunden!',[GetPI(aEvalData.Probe.LadisProbe),fqProbePruefauftrag.FieldByName('P_ULfd').AsInteger]));
       raise EEvalDB.Create(fInfo.Text);
     end;
     mLadisProbenPruefauftrag := TLadisProbenPruefauftrag(fProbenPruefauftragsListeDB.Objects[i]);
 
     // Ist der ProbenPruefauftrag aus DB in der Liste der ProbenPruefauftraege aus Ladis vorhanden?
-    if(mLadisProbenPruefauftrag.AnalyseNr <= 0)then
-    begin
+    if(   (mLadisProbenPruefauftrag.AnalyseNr <= 0)
+       or (aEvalData.Probe.Status = TProbeConst.TStatus.Geloescht))
+    then begin
       // Der ProbenPruefauftrag aus DB ist NICHT in der Liste der ProbenPruefauftraege aus Ladis vorhanden.
       DoLoescheProbenPruefauftrag(fqProbePruefauftrag.FieldByName('REC_ID').AsInteger);
 
@@ -1148,16 +1220,16 @@ begin
                          fqProbePruefauftrag.FieldByName('P_ULfd').AsInteger);
 
       TZusatzInfo.StaticLoesche(fDb.ConnectionString,
-                                fqProbePruefauftrag.FieldByName('PINr').AsInteger,
+                                fqProbePruefauftrag.FieldByName('PINr').AsLargeInt,
                                 fqProbePruefauftrag.FieldByName('P_ULfd').AsInteger);
 
       TWirkstoffProbenAnalyse.StaticDeleteBy_PI_Ulfd(fDB.ConnectionString,
-                                                     fqProbePruefauftrag.FieldByName('PINr').AsInteger,
+                                                     fqProbePruefauftrag.FieldByName('PINr').AsLargeInt,
                                                      fqProbePruefauftrag.FieldByName('P_ULfd').AsInteger);
 
       // Alle Datensätze aus den PB-Versand-Daten löschen.
       TPbVersandDB.StaticDeleteDbEntry(self.fDB.ConnectionString,
-                                       fqProbePruefauftrag.FieldByName('PINr').AsInteger,
+                                       fqProbePruefauftrag.FieldByName('PINr').AsLargeInt,
                                        fqProbePruefauftrag.FieldByName('P_ULfd').AsInteger,
                                        fqProbePruefauftrag.FieldByName('Art').AsInteger);
     end;//if
@@ -1458,7 +1530,7 @@ begin
   try
     try
       // Den Thread laufen lassen, bis keine neuen Daten mehr reinkommen.
-      while (fProbenListe.Count > 0)
+      while (fEvalDataList.Count > 0)
       or (fPruefsatzliste.Count > 0)
       do begin
         fInfo.Clear;
@@ -1471,19 +1543,31 @@ begin
           fLock.Acquire;
           try
             // Sind noch Proben in "fProbenListe"
-            if (fProbenListe.Count > 0) then
+//            if (fProbenListe.Count > 0) then
+//            begin
+//              // Es sind noch Proben in "fProbenListe"
+//              mProbeGefunden := true;
+//              // Ersten Probensatz aus "fProbenListe" in Arbeitssatz kopieren
+//              mProbe := TProbe(fProbenListe.Objects[0]).Copy;
+//              fArbeitsProbe := mProbe.LadisProbe;
+//              // Ab hier wird jetzt mit fArbeitsProbe fortgefahren,
+//              // weshalb der Probensatz aus der Liste entfernt werden kann.
+//              // Speicher für ersten Probensatz freigeben
+//              fProbenListe.Objects[0].Free;
+//              // Ersten Probensatz aus"fProbenListe" löschen.
+//              fProbenListe.Delete(0);
+//            end; // if
+
+            // Sind noch Proben in "fEvalDataList"
+            if (fEvalDataList.Count > 0) then
             begin
-              // Es sind noch Proben in "fProbenListe"
+              // Es sind noch Proben in "fEvalDataList"
               mProbeGefunden := true;
-              // Ersten Probensatz aus "fProbenListe" in Arbeitssatz kopieren
-              mProbe := TProbe(fProbenListe.Objects[0]).Copy;
-              fArbeitsProbe := mProbe.LadisProbe;
-              // Ab hier wird jetzt mit mArbeitsProbe fortgefahren,
-              // weshalb der Probensatz aus der Liste entfernt werden kann.
-              // Speicher für ersten Probensatz freigeben
-              fProbenListe.Objects[0].Free;
-              // Ersten Probensatz aus"fProbenListe" löschen.
-              fProbenListe.Delete(0);
+              // Ersten Probensatz aus "fEvalDataList" in Arbeitssatz kopieren
+              fArbeitsEvalData := EvalDataList[0].Copy;
+              fArbeitsProbe := fArbeitsEvalData.Probe.LadisProbe;
+              // Ersten ArbeitsEvalData aus "fEvalDataList" löschen.
+              EvalDataList.Delete(0);
             end; // if
           finally
             // Sperre freigeben
@@ -1494,8 +1578,8 @@ begin
           begin
             // TPerformanceInfoData wird verwendet und diese Klasse benutzt die VCL!
             // Daher "Synchronize"
-            Synchronize(PruefeProbe);
-//            PruefeProbe;
+//            Synchronize(PruefeProbe);
+            PruefeProbe;
             // Die Methode "EvalEinenDatensatz" bekommt "ExecuteProbe" als Delegate übergeben.
             // ExecuteProbe arbeitet mit dem Feld "fArbeitsProbe", das weiter oben gesetzt wurde.
             EvalEinenDatensatz(ExecuteProbe);
@@ -1550,8 +1634,8 @@ begin
           if Assigned(mProbe)
           then FreeAndNil(mProbe);
         end;
-      end; // while (fProbenListe.Count > 0) or (fPruefsatzliste.Count > 0) do
-      // fProbenListe und fPruefsatzliste sind leer.
+      end; // while (fEvalDataList.Count > 0) or (fPruefsatzliste.Count > 0) do
+      // fEvalDataList und fPruefsatzliste sind leer.
       DoVersand();
     finally
       // Thread anhalten.
@@ -1603,7 +1687,7 @@ begin
   // Loesche die ProbenPruefauftrags-Saetze aus der DB, die in Ladis nicht mehr vorhanden sind.
   // (Die vielleicht auch von einem Anwender geloescht wurden.)
   // "DoProbenPruefauftragGeloeschte" wirft bei einem Fehler eine Exception.
-  DoProbenPruefauftragGeloeschte(fArbeitsProbe);
+  DoProbenPruefauftragGeloeschte(fArbeitsEvalData);
   // Nachuntersuchungen
   DoNachuntersuchung(fArbeitsProbe);
   // WennDann
@@ -2185,7 +2269,7 @@ begin
   fLock.Acquire;
   try
     // Die Proben-Daten "aEvalData" an Bearbeitungsliste haengen.
-    AddProbeZuBearbeitungsListe(aEvalData.Probe);
+    AddProbeZuBearbeitungsListe(aEvalData);
     // Die Pruefsaetze aus dem Uebergabe-Parameter in die Pruefsatz-Liste des Threads kopieren.
     FuellePruefsatzliste(aEvalData.PruefListe);
     FuellePruefsatzlisteEx(aEvalData.PruefsatzListe);
