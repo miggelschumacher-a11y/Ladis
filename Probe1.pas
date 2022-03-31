@@ -110,6 +110,7 @@ type
     mnCSM: TMenuItem;
     SpeedButton1: TSpeedButton;
     procedure WMSteuerung(var iMessage: TWMChar); message WM_USER+1;
+    procedure OnGanzePI_Geloescht(var aMsg: TMessage); message cOnGanzePI_Geloescht;
     procedure Run;
     procedure Beenden(Sender: TObject);
     procedure Checkinput(Sender: TObject; Control:integer);
@@ -127,6 +128,7 @@ type
     procedure LoadSatz(sn:integer; var Satz:ProbenType);
     procedure SaveSatz(sn:integer; var Satz:ProbenType);
     procedure DelPi(snr:integer);
+    procedure DelPiPrim(snr:integer);
     procedure DelPv(snr:integer);
     procedure DelButtonClick(Sender: TObject);
     procedure HardcopyClick(Sender: TObject);
@@ -287,6 +289,11 @@ begin
       end
     else
       inherited;   // sucht in der Behandlungsroutine weiter nach oben durch
+end;
+
+procedure TProbeAuswahl.OnGanzePI_Geloescht(var aMsg : TMessage);
+begin
+  DelPiPrim(aMsg.wParam);
 end;
 
 procedure TProbeAuswahl.JobEintragen(Sender: TObject);
@@ -861,21 +868,18 @@ begin
   Prg.Run(Pnr,Dat,Lfd);
 end;
 
-procedure TProbeAuswahl.DelPi(snr:integer);
+procedure TProbeAuswahl.DelPiPrim(snr:integer);
 var i,k,sn,KuNr : integer;
     sh : string;
     n1 : TTreeNode;
-    mEvalData : TEvalData;
     mKuSatz : KundenType;
 begin
-  if NetLock(fProben,snr,NetJobNr)=false then exit;
-  mEvalData := TEvalData.Create;
+  if NetLock(fProben,snr,NetJobNr)=false
+  then exit;
+
   try
     LoadSatz(snr,Data);
     GetKunde(Data.KundenNummer0, mKuSatz);
-    mEvalData.Probe.Status := TProbeConst.TStatus.Geloescht;
-    mEvalData.Probe.LadisProbe := Data;
-    mEvalData.Probe.KundenListe.Add(TKunde.Create(mKuSatz));
 
     for i:=1 to MaxPruefAuftrag do
       with Data.PruefAuftrag[i] do
@@ -894,10 +898,13 @@ begin
             end;
     ProbPiVz.DeleteStr(GetPiKey(Data.PiDat,Data.PiLfd),snr);
     ProbenVz.DeleteStr(GetProbenKey(Data.KundenNummer0,Data.PiDat,Data.PiLfd),snr);
+
     if Data.KundenNummer1>0
-      then ProbenVz.DeleteStr(GetProbenKey(Data.KundenNummer1,Data.PiDat,Data.PiLfd),snr);
+    then ProbenVz.DeleteStr(GetProbenKey(Data.KundenNummer1,Data.PiDat,Data.PiLfd),snr);
+
     if Data.KundenNummer2>0
-      then ProbenVz.DeleteStr(GetProbenKey(Data.KundenNummer2,Data.PiDat,Data.PiLfd),snr);
+    then ProbenVz.DeleteStr(GetProbenKey(Data.KundenNummer2,Data.PiDat,Data.PiLfd),snr);
+
     DeleteDatenSatz(fProben,snr);
 
     for k:=0 to 2 do
@@ -930,8 +937,31 @@ begin
                   end;
             end;
       end;
+  finally
+    NetUnlock(fProben,snr,NetJobNr);
+  end;
+end;
 
-    SendMessage(Application.MainFormHandle, cOnEvalDB_Call, Integer(mEvalData), 0);
+procedure TProbeAuswahl.DelPi(snr:integer);
+var
+  mEvalData : TEvalData;
+  mKuSatz : KundenType;
+begin
+  if NetLock(fProben,snr,NetJobNr)=false
+  then exit;
+
+  mEvalData := TEvalData.Create;
+  try
+    LoadSatz(snr,Data);
+    GetKunde(Data.KundenNummer0, mKuSatz);
+    mEvalData.Probe.SatzNr := snr;
+    mEvalData.Probe.Status := TProbeConst.TStatus.Geloescht;
+    mEvalData.Probe.LadisProbe := Data;
+    mEvalData.Probe.KundenListe.Add(TKunde.Create(mKuSatz));
+    mEvalData.MessageWin := Self.Handle;
+    mEvalData.MessageType := cOnGanzePI_Geloescht;
+    PostMessage(Application.MainFormHandle, cOnEvalDB_Call, Integer(mEvalData), 0);
+    Application.ProcessMessages;
   finally
     NetUnlock(fProben,snr,NetJobNr);
     mEvalData.Free;

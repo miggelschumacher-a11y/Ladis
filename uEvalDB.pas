@@ -24,6 +24,8 @@ type
     fProbe: TProbe;
     fPruefsatz: TPruefsatzListe;
     fPruefListe: TStringList;
+    fMessageType: LongWord;
+    fMessageWin: THandle;
   public
     constructor Create; reintroduce;
     destructor Destroy; override;
@@ -32,6 +34,8 @@ type
     property Probe: TProbe read fProbe write fProbe;
     property PruefsatzListe: TPruefsatzListe read fPruefsatz write fPruefsatz;
     property PruefListe: TStringList read fPruefListe write fPruefListe;
+    property MessageType: LongWord read fMessageType write fMessageType;
+    property MessageWin: THandle read fMessageWin write fMessageWin;
   end;
 
   TEvalDataList = class(TBasisList<TEvalData>)
@@ -232,6 +236,8 @@ begin
   result := TEvalData.Create;
   result.fProbe := self.fProbe.Copy;
   result.Anwender := self.Anwender;
+  result.MessageType:= self.MessageType;
+  result.MessageWin:= self.MessageWin;
   result.fPruefListe.Assign(self.fPruefListe);
   for I := 0 to self.PruefsatzListe.Count - 1
   do result.PruefsatzListe.add(self.PruefsatzListe[i]);
@@ -1233,6 +1239,7 @@ begin
                                          fqProbePruefauftrag.FieldByName('PINr').AsLargeInt,
                                          fqProbePruefauftrag.FieldByName('P_ULfd').AsInteger,
                                          fqProbePruefauftrag.FieldByName('Art').AsInteger);
+
       except
         on E : Exception do
           Trace('TEvalDB.DoProbenPruefauftragGeloeschte' + CRLF + E.Message);
@@ -1241,6 +1248,10 @@ begin
 
     fqProbePruefauftrag.Next;
   end;//while
+
+  // Ladis über die Beendigung des Löschvorgangs informieren.
+  if(aEvalData.MessageType = cOnGanzePI_Geloescht)
+  then PostMessage(aEvalData.MessageWin, aEvalData.MessageType, aEvalData.Probe.SatzNr, 0);
 end;
 
 function TEvalDB.DoProbePruefauftrag(aProbe: ProbenType): Boolean;

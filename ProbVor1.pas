@@ -1741,14 +1741,6 @@ begin
 
       ms.Free;
 
-      // SendMessage sendet die Daten "mEvalData" für die Synchronisation der DB
-      // und wartet auf die vollständige Abarbeitung der Nachricht.
-      // Wichtig, da der Speicher für die Daten sonst evt. zu früh freigegeben wird.
-      // Sie unten "FreeAndNil(mEvalData)"
-      // Die Pruefsaetze sind in mEvalData.PruefListe.
-      SendMessage(Application.MainFormHandle, cOnEvalDB_Call, Integer(mEvalData), 0);
-      // Pruefsaetze nicht nochmal versenden.
-      mEvalData.PruefListe.Clear;
       for I := 0 to mProbenListe.Count-1 do
       begin
         mEvalData.Probe.LadisProbe := mProbenListe[i].LadisProbe;
@@ -1759,6 +1751,8 @@ begin
         // Hier werden jetzt nur noch die Proben versendet.
         SendMessage(Application.MainFormHandle, cOnEvalDB_Call, Integer(mEvalData), 0);
         TPrognose.StaticDoPrognose(mProbenListe[i]);
+        // Prüfsätze nicht nochmal versenden
+        mEvalData.PruefListe.Clear;
       end;
 
       if Assigned(Info) then Info.Up;
