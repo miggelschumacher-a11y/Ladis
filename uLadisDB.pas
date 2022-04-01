@@ -73,11 +73,6 @@ type
     mtWennDannID: TAutoIncField;
     mtWennDannRefProbe: TIntegerField;
     mtWennDannArt: TIntegerField;
-    mtWennDannWdWer: TWordField;
-    mtWennDannWdGrp: TByteField;
-    mtWennDannWdDat: TIntegerField;
-    mtWennDannTerminDat: TIntegerField;
-    mtWennDannTerminZeit: TIntegerField;
     mtPruefAuftragID: TAutoIncField;
     mtPruefAuftragRefProbe: TIntegerField;
     mtPruefAuftragArt: TIntegerField;
@@ -169,6 +164,11 @@ type
     mtBestGrenzeEinheit: TStringField;
     mtBestGrenzedp: TByteField;
     mtBestGrenzeEingetragen: TByteField;
+    mtWennDannWdWer: TWordField;
+    mtWennDannWdGrp: TByteField;
+    mtWennDannWdDat: TIntegerField;
+    mtWennDannTerminDat: TIntegerField;
+    mtWennDannTerminZeit: TIntegerField;
   private
     { Private-Deklarationen }
   public
