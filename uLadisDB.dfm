@@ -284,11 +284,155 @@ object LadisDB: TLadisDB
     Left = 448
     Top = 240
   end
-  object ClientDataSet4: TClientDataSet
+  object mtPruef: TClientDataSet
     Aggregates = <>
     Params = <>
-    Left = 376
-    Top = 232
+    Left = 72
+    Top = 264
+    object mtPruefID: TAutoIncField
+      FieldName = 'ID'
+    end
+    object mtPruefRefProbe: TIntegerField
+      FieldName = 'RefProbe'
+    end
+    object mtPruefPiDat: TIntegerField
+      FieldName = 'PiDat'
+    end
+    object mtPruefPiLfd: TWordField
+      FieldName = 'PiLfd'
+    end
+    object mtPruefULfd: TByteField
+      FieldName = 'ULfd'
+    end
+    object mtPruefPbDat: TIntegerField
+      FieldName = 'PbDat'
+    end
+    object mtPruefPbLfd: TWordField
+      FieldName = 'PbLfd'
+    end
+    object mtPruefPbKorrNr: TByteField
+      FieldName = 'PbKorrNr'
+    end
+    object mtPruefPaNr: TIntegerField
+      FieldName = 'PaNr'
+    end
+    object mtPruefAnalyseart: TIntegerField
+      FieldName = 'Analyseart'
+    end
+    object mtPruefUnterschriftNr: TWordField
+      FieldName = 'UnterschriftNr'
+    end
+    object mtPruefStatus: TByteField
+      FieldName = 'Status'
+    end
+    object mtPruefGesamtErgebnis: TByteField
+      FieldName = 'GesamtErgebnis'
+    end
+    object mtPruefAkkreditiert: TByteField
+      FieldName = 'Akkreditiert'
+    end
+    object mtPruefUnterauftrag: TByteField
+      FieldName = 'Unterauftrag'
+    end
+    object mtPruefUnterauftragWer: TIntegerField
+      FieldName = 'UnterauftragWer'
+    end
+    object mtPruefBeginnWer: TWordField
+      FieldName = 'BeginnWer'
+    end
+    object mtPruefBeginnDat: TIntegerField
+      FieldName = 'BeginnDat'
+    end
+    object mtPruefBeginnZeit: TIntegerField
+      FieldName = 'BeginnZeit'
+    end
+    object mtPruefEndeWer: TWordField
+      FieldName = 'EndeWer'
+    end
+    object mtPruefEndeDat: TIntegerField
+      FieldName = 'EndeDat'
+    end
+    object mtPruefEndeZeit: TIntegerField
+      FieldName = 'EndeZeit'
+    end
+    object mtPruefBeurteilung: TMemoField
+      FieldName = 'Beurteilung'
+      BlobType = ftMemo
+    end
+    object mtPruefAbschlussDat: TIntegerField
+      FieldName = 'AbschlussDat'
+    end
+    object mtPruefErfassKz: TWordField
+      FieldName = 'ErfassKz'
+    end
+    object mtPruefKundenAuftrag: TStringField
+      FieldName = 'KundenAuftrag'
+      Size = 30
+    end
+    object mtPruefVersDatum: TIntegerField
+      FieldName = 'VersDatum'
+    end
+    object mtPruefErgebnisTextNrArr1: TIntegerField
+      FieldName = 'ErgebnisTextNrArr1'
+    end
+    object mtPruefErgebnisTextNrArr2: TIntegerField
+      FieldName = 'ErgebnisTextNrArr2'
+    end
+    object mtPruefErgebnisTextNrArr3: TIntegerField
+      FieldName = 'ErgebnisTextNrArr3'
+    end
+    object mtPruefErgebnisTextNrArr4: TIntegerField
+      FieldName = 'ErgebnisTextNrArr4'
+    end
+    object mtPruefErgebnisTextNrArr5: TIntegerField
+      FieldName = 'ErgebnisTextNrArr5'
+    end
+    object mtPruefHistorie: TMemoField
+      FieldName = 'Historie'
+      BlobType = ftMemo
+    end
+    object mtPruefPBGenehmigungGenehmigt: TByteField
+      FieldName = 'PBGenehmigungGenehmigt'
+    end
+    object mtPruefPBGenehmigungWer: TWordField
+      FieldName = 'PBGenehmigungWer'
+    end
+    object mtPruefPBGenehmigungDat: TIntegerField
+      FieldName = 'PBGenehmigungDat'
+    end
+    object mtPruefPBGenehmigungZeit: TIntegerField
+      FieldName = 'PBGenehmigungZeit'
+    end
+    object mtPruefPiInLaborStatus: TByteField
+      FieldName = 'PiInLaborStatus'
+    end
+    object mtPruefPiInLaborWerIn: TWordField
+      FieldName = 'PiInLaborWerIn'
+    end
+    object mtPruefPiInLaborDatIn: TIntegerField
+      FieldName = 'PiInLaborDatIn'
+    end
+    object mtPruefPiInLaborZeitIn: TIntegerField
+      FieldName = 'PiInLaborZeitIn'
+    end
+    object mtPruefPiInLaborWerAus: TWordField
+      FieldName = 'PiInLaborWerAus'
+    end
+    object mtPruefPiInLaborDatAus: TIntegerField
+      FieldName = 'PiInLaborDatAus'
+    end
+    object mtPruefPiInLaborZeitAus: TIntegerField
+      FieldName = 'PiInLaborZeitAus'
+    end
+    object mtPruefStandardTextVerwenden: TByteField
+      FieldName = 'StandardTextVerwenden'
+    end
+    object mtPruefPOA: TLongWordField
+      FieldName = 'POA'
+    end
+    object mtPruefPruefauftragKategorie: TByteField
+      FieldName = 'PruefauftragKategorie'
+    end
   end
   object mtNachuntersuch: TClientDataSet
     Aggregates = <>
@@ -316,5 +460,44 @@ object LadisDB: TLadisDB
     object mtNachuntersuchNachPer: TByteField
       FieldName = 'NachPer'
     end
+  end
+  object mtMesswert: TClientDataSet
+    Aggregates = <>
+    Params = <>
+    Left = 248
+    Top = 40
+    object mtMesswertID: TAutoIncField
+      FieldName = 'ID'
+    end
+    object mtMesswertRefPruef: TIntegerField
+      FieldName = 'RefPruef'
+    end
+    object mtMesswertEingetragen: TByteField
+      FieldName = 'Eingetragen'
+    end
+    object mtMesswertErgebnis: TByteField
+      FieldName = 'Ergebnis'
+    end
+    object mtMesswertFixListItem: TWordField
+      FieldName = 'FixListItem'
+    end
+    object mtMesswertVarListItem: TWordField
+      FieldName = 'VarListItem'
+    end
+    object mtMesswertWerListItem: TWordField
+      FieldName = 'WerListItem'
+    end
+    object mtMesswertWert: TFloatField
+      FieldName = 'Wert'
+    end
+    object mtMesswertEnAltMeth: TByteField
+      FieldName = 'EnAltMeth'
+    end
+  end
+  object ClientDataSet2: TClientDataSet
+    Aggregates = <>
+    Params = <>
+    Left = 464
+    Top = 376
   end
 end
