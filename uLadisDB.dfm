@@ -7,6 +7,9 @@ object LadisDB: TLadisDB
     Params = <>
     Left = 72
     Top = 40
+    object mtProbeID: TAutoIncField
+      FieldName = 'ID'
+    end
     object mtProbePIData: TIntegerField
       FieldName = 'PIData'
     end
@@ -171,6 +174,81 @@ object LadisDB: TLadisDB
     object mtProbeCharge3: TStringField
       FieldName = 'Charge3'
       Size = 75
+    end
+  end
+  object mtWennDann: TClientDataSet
+    Aggregates = <>
+    Params = <>
+    Left = 72
+    Top = 152
+    object mtWennDannID: TAutoIncField
+      FieldName = 'ID'
+    end
+    object mtWennDannRefProbe: TIntegerField
+      FieldName = 'RefProbe'
+    end
+    object mtWennDannArt: TIntegerField
+      FieldName = 'Art'
+    end
+    object mtWennDannWdWer: TWordField
+      FieldName = 'WdWer'
+    end
+    object mtWennDannWdGrp: TByteField
+      FieldName = 'WdGrp'
+    end
+    object mtWennDannWdDat: TIntegerField
+      FieldName = 'WdDat'
+    end
+    object mtWennDannTerminDat: TIntegerField
+      FieldName = 'TerminDat'
+    end
+    object mtWennDannTerminZeit: TIntegerField
+      FieldName = 'TerminZeit'
+    end
+  end
+  object ClientDataSet2: TClientDataSet
+    Aggregates = <>
+    Params = <>
+    Left = 456
+    Top = 152
+  end
+  object ClientDataSet3: TClientDataSet
+    Aggregates = <>
+    Params = <>
+    Left = 448
+    Top = 240
+  end
+  object ClientDataSet4: TClientDataSet
+    Aggregates = <>
+    Params = <>
+    Left = 376
+    Top = 232
+  end
+  object mtNachuntersuch: TClientDataSet
+    Aggregates = <>
+    Params = <>
+    Left = 72
+    Top = 96
+    object mtNachuntersuchID: TAutoIncField
+      FieldName = 'ID'
+    end
+    object mtNachuntersuchRefProbe: TIntegerField
+      FieldName = 'RefProbe'
+    end
+    object mtNachuntersuchNachAm: TIntegerField
+      FieldName = 'NachAm'
+    end
+    object mtNachuntersuchTerminDat: TIntegerField
+      FieldName = 'TerminDat'
+    end
+    object mtNachuntersuchTerminZeit: TIntegerField
+      FieldName = 'TerminZeit'
+    end
+    object mtNachuntersuchNachWer: TWordField
+      FieldName = 'NachWer'
+    end
+    object mtNachuntersuchNachPer: TByteField
+      FieldName = 'NachPer'
     end
   end
 end

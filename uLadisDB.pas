@@ -57,6 +57,27 @@ type
     mtProbeVersenderLandKz: TStringField;
     mtProbePBSpracheEx: TByteField;
     mtProbeCharge3: TStringField;
+    mtWennDann: TClientDataSet;
+    ClientDataSet2: TClientDataSet;
+    ClientDataSet3: TClientDataSet;
+    ClientDataSet4: TClientDataSet;
+    mtNachuntersuch: TClientDataSet;
+    mtProbeID: TAutoIncField;
+    mtNachuntersuchID: TAutoIncField;
+    mtNachuntersuchRefProbe: TIntegerField;
+    mtNachuntersuchNachAm: TIntegerField;
+    mtNachuntersuchTerminDat: TIntegerField;
+    mtNachuntersuchTerminZeit: TIntegerField;
+    mtNachuntersuchNachWer: TWordField;
+    mtNachuntersuchNachPer: TByteField;
+    mtWennDannID: TAutoIncField;
+    mtWennDannRefProbe: TIntegerField;
+    mtWennDannArt: TIntegerField;
+    mtWennDannWdWer: TWordField;
+    mtWennDannWdGrp: TByteField;
+    mtWennDannWdDat: TIntegerField;
+    mtWennDannTerminDat: TIntegerField;
+    mtWennDannTerminZeit: TIntegerField;
   private
     { Private-Deklarationen }
   public
