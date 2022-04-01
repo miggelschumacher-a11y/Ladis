@@ -1161,10 +1161,63 @@ object LadisDB: TLadisDB
     end
   end
   object mtMesswert: TClientDataSet
+    Active = True
     Aggregates = <>
+    FieldDefs = <
+      item
+        Name = 'ID'
+        DataType = ftAutoInc
+      end
+      item
+        Name = 'RefPruef'
+        DataType = ftInteger
+      end
+      item
+        Name = 'Eingetragen'
+        DataType = ftByte
+      end
+      item
+        Name = 'Ergebnis'
+        DataType = ftByte
+      end
+      item
+        Name = 'FixListItem'
+        DataType = ftWord
+      end
+      item
+        Name = 'VarListItem'
+        DataType = ftWord
+      end
+      item
+        Name = 'WerListItem'
+        DataType = ftWord
+      end
+      item
+        Name = 'Wert'
+        DataType = ftFloat
+      end
+      item
+        Name = 'EnAltMeth'
+        DataType = ftByte
+      end>
+    IndexDefs = <
+      item
+        Name = 'mtMesswertIndex1'
+        Fields = 'RefPruef'
+      end>
     Params = <>
+    StoreDefs = True
     Left = 248
     Top = 40
+    Data = {
+      E10000009619E0BD010000001800000009000000000003000000E10002494404
+      0001000000010007535542545950450200490008004175746F696E6300085265
+      66507275656604000100000000000B45696E676574726167656E010002000000
+      00000845726765626E697301000200000000000B4669784C6973744974656D02
+      000200000000000B5661724C6973744974656D02000200000000000B5765724C
+      6973744974656D02000200000000000457657274080004000000000009456E41
+      6C744D657468010002000000000001000C4155544F494E4356414C5545040001
+      0001000000}
     object mtMesswertID: TAutoIncField
       FieldName = 'ID'
     end
@@ -1194,10 +1247,73 @@ object LadisDB: TLadisDB
     end
   end
   object mtBestGrenze: TClientDataSet
+    Active = True
     Aggregates = <>
+    FieldDefs = <
+      item
+        Name = 'ID'
+        DataType = ftAutoInc
+      end
+      item
+        Name = 'RefPruef'
+        DataType = ftInteger
+      end
+      item
+        Name = 'MinWertGruen'
+        DataType = ftFloat
+      end
+      item
+        Name = 'MaxWertGruen'
+        DataType = ftFloat
+      end
+      item
+        Name = 'MinWertGelb'
+        DataType = ftFloat
+      end
+      item
+        Name = 'MaxWertGelb'
+        DataType = ftFloat
+      end
+      item
+        Name = 'MaxWertNn'
+        DataType = ftFloat
+      end
+      item
+        Name = 'MaxWertNb'
+        DataType = ftFloat
+      end
+      item
+        Name = 'Einheit'
+        DataType = ftString
+        Size = 20
+      end
+      item
+        Name = 'dp'
+        DataType = ftByte
+      end
+      item
+        Name = 'Eingetragen'
+        DataType = ftByte
+      end>
+    IndexDefs = <
+      item
+        Name = 'mtBestGrenzeIndex1'
+        Fields = 'RefPruef'
+      end>
     Params = <>
+    StoreDefs = True
     Left = 248
     Top = 96
+    Data = {
+      120100009619E0BD01000000180000000B000000000003000000120102494404
+      0001000000010007535542545950450200490008004175746F696E6300085265
+      66507275656604000100000000000C4D696E57657274477275656E0800040000
+      0000000C4D617857657274477275656E08000400000000000B4D696E57657274
+      47656C6208000400000000000B4D61785765727447656C620800040000000000
+      094D6178576572744E6E0800040000000000094D6178576572744E6208000400
+      000000000745696E686569740100490000000100055749445448020002001400
+      02647001000200000000000B45696E676574726167656E010002000000000001
+      000C4155544F494E4356414C55450400010001000000}
     object mtBestGrenzeID: TAutoIncField
       FieldName = 'ID'
     end
