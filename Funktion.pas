@@ -112,7 +112,7 @@ uses
   uPrognoseDB, uPbVersandOrdner, JvComponentBase, JvThreadTimer,
   uPbEmailVersand,
   uPbEmailVersandData,
-  uPbVersandManager;
+  uPbVersandManager, uProbenBrow;
 
 type
   TOrdnerThreadDoneFn = procedure of object;
@@ -267,6 +267,7 @@ type
     StatusBar1: TStatusBar;
     StatusBar2: TStatusBar;
     EvalPerformanceInfo1: TMenuItem;
+    mnProben: TMenuItem;
     procedure Merke;
     procedure MerkeKeyDown(Sender: TObject; var Key: Word;
                            Shift: TShiftState);
@@ -412,6 +413,7 @@ type
     procedure mnLafaktuClick(Sender: TObject);
     procedure FormCloseQuery(Sender: TObject; var CanClose: Boolean);
     procedure EvalPerformanceInfo1Click(Sender: TObject);
+    procedure mnProbenClick(Sender: TObject);
 
   private
     { Private-Deklarationen }
@@ -3690,6 +3692,11 @@ begin
     TPreisForm.StaticShowPreise(prpConnectionString02)
   else
     TPreisForm.StaticShowPreise(prpConnectionString01);
+end;
+
+procedure TMain.mnProbenClick(Sender: TObject);
+begin
+  TProbenBrow.StaticShow;
 end;
 
 procedure TMain.mnLafaktuClick(Sender: TObject);

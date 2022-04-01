@@ -11,6 +11,8 @@ object ProbenBrow: TProbenBrow
   Font.Name = 'Tahoma'
   Font.Style = []
   OldCreateOrder = False
+  Position = poScreenCenter
+  OnClose = FormClose
   PixelsPerInch = 96
   TextHeight = 13
   object JvPanel1: TJvPanel
@@ -47,6 +49,7 @@ object ProbenBrow: TProbenBrow
       Width = 949
       Height = 534
       Align = alClient
+      DataSource = srcProbe
       TabOrder = 1
       TitleFont.Charset = DEFAULT_CHARSET
       TitleFont.Color = clWindowText

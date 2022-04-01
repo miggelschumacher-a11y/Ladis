@@ -4,12 +4,12 @@ interface
 
 uses
   System.SysUtils, System.Classes, Datasnap.DBClient, Data.DB, JvMemoryDataset,
-  JvDataSource;
+  JvDataSource, uProbe;
 
 type
   TLadisDB = class(TDataModule)
     mtProbe: TClientDataSet;
-    mtProbePIData: TIntegerField;
+    mtProbePIDat: TIntegerField;
     mtProbePILfd: TWordField;
     mtProbeKundennummer0: TIntegerField;
     mtProbeKundennummer1: TWordField;
@@ -174,21 +174,21 @@ type
     srcPruef: TJvDataSource;
     JvDataSource7: TJvDataSource;
     procedure DataModuleCreate(Sender: TObject);
-  private
-    { Private-Deklarationen }
   public
-    { Public-Deklarationen }
+    function IU_Probe(aProbe: TProbe): Integer;
   end;
-
-var
-  LadisDB: TLadisDB;
 
 implementation
 
 {%CLASSGROUP 'System.Classes.TPersistent'}
 
+uses Sonstig, uExportToSqlDB;
+
 {$R *.dfm}
 
+{
+***************************************************************************************************************************************************************************************************************************************************** TLadisDB *****************************************************************************************************************************************************************************************************************************************************
+}
 procedure TLadisDB.DataModuleCreate(Sender: TObject);
 begin
   if(not mtProbe.Active)
@@ -213,4 +213,59 @@ begin
   then mtBestGrenze.CreateDataSet;
 end;
 
+function TLadisDB.IU_Probe(aProbe: TProbe): Integer;
+begin
+  mtProbe.Insert();
+  mtProbe['PIDat'] := aProbe.LadisProbe.PIDat;
+  mtProbe['PILfd'] := aProbe.LadisProbe.PILfd;
+  mtProbe['Kundennummer0'] := aProbe.LadisProbe.KundenNummer0;
+  mtProbe['Kundennummer1'] := aProbe.LadisProbe.KundenNummer1;
+  mtProbe['Kundennummer2'] := aProbe.LadisProbe.KundenNummer2;
+  mtProbe['KopieNr'] := aProbe.LadisProbe.KopieNr;
+  mtProbe['StrukturKey'] := Strip(aProbe.LadisProbe.StrukturKey);
+  mtProbe['VorlaeufigKz'] := aProbe.LadisProbe.VorlaeufigKz;
+  mtProbe['Abgeschlossen'] := aProbe.LadisProbe.Abgeschlossen;
+  mtProbe['Gesamtergebnis'] := aProbe.LadisProbe.Gesamtergebnis;
+  mtProbe['PVDat'] := aProbe.LadisProbe.PVDat;
+  mtProbe['PVLfd'] := aProbe.LadisProbe.PVLfd;
+  mtProbe['WDDruckStufe'] := aProbe.LadisProbe.WDDruckStufe;
+  mtProbe['PBSprache'] := aProbe.LadisProbe.PBSprache;
+  mtProbe['ErfassKz'] := aProbe.LadisProbe.ErfassKz;
+  mtProbe['ProbenEingang'] := aProbe.LadisProbe.ProbenEingang;
+  mtProbe['VerfallDat'] := aProbe.LadisProbe.VerfallDat;
+  mtProbe['EingangPer'] := aProbe.LadisProbe.EingangPer;
+  mtProbe['Verpackung'] := aProbe.LadisProbe.VerfallDat;
+  mtProbe['Anzahl'] := Strip(aProbe.LadisProbe.Anzahl);
+  mtProbe['Temperatur'] := Strip(aProbe.LadisProbe.Temperatur);
+  mtProbe['Sicherung'] := aProbe.LadisProbe.Sicherung;
+  TExportToSqlDB_Data.SetTextField(mtProbeInfos,aProbe.LadisProbe.Infos);
+  mtProbe['Produkt'] := Strip(aProbe.LadisProbe.Produkt);
+  mtProbe['Charge1'] := Strip(aProbe.LadisProbe.Charge1);
+  mtProbe['Charge2'] := Strip(aProbe.LadisProbe.Charge2);
+  mtProbe['Probenentnahme'] := Strip(aProbe.LadisProbe.Probenentnahme);
+  mtProbe['TerminDat'] := aProbe.LadisProbe.TerminDat;
+  mtProbe['TerminZeit'] := aProbe.LadisProbe.TerminZeit;
+  mtProbe['IntFirma'] := Strip(aProbe.LadisProbe.IntFirma);
+  mtProbe['IntLandKz'] := Strip(aProbe.LadisProbe.IntLandKz);
+  mtProbe['LagerraumKz'] := aProbe.LadisProbe.LagerraumKz;
+  mtProbe['HerkunftslandKz'] := Strip(aProbe.LadisProbe.HerkunftslandKz);
+  mtProbe['IntKopierGrund'] := Strip(aProbe.LadisProbe.IntKopierGrund);
+  TExportToSqlDB_Data.SetTextField(mtProbePaBemerkung, aProbe.LadisProbe.PaBemerkung);
+  mtProbe['Siegelnummer'] := Strip(aProbe.LadisProbe.Siegelnummer);
+  mtProbe['ProbLagerZeit'] := aProbe.LadisProbe.ProbLagerZeit;
+  TExportToSqlDB_Data.SetTextField(mtProbeHistorie, aProbe.LadisProbe.Historie);
+  mtProbe['DruckKz'] := aProbe.LadisProbe.DruckKz;
+  mtProbe['SPBVers'] := aProbe.LadisProbe.SPBVers;
+  mtProbe['SPB_PAs'] := Strip(aProbe.LadisProbe.SPB_PAs);
+  mtProbe['SPB_Dat'] := aProbe.LadisProbe.SPB_Dat;
+  TExportToSqlDB_Data.SetTextField(mtProbeSPB_Beurteilung, aProbe.LadisProbe.SPB_Beurteilung);
+  mtProbe['OnHold'] := aProbe.LadisProbe.OnHold;
+  mtProbe['Nachmuster'] := aProbe.LadisProbe.Nachmuster;
+  mtProbe['VersenderLandKz'] := Strip(aProbe.LadisProbe.VersenderLandKz);
+  mtProbe['PBSpracheEx'] := aProbe.LadisProbe.PBSpracheEx;
+  mtProbe['Charge3'] := Strip(aProbe.LadisProbe.Charge3);
+  mtProbe.Post;
+end;
+
 end.
+
