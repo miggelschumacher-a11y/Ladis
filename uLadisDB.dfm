@@ -494,10 +494,43 @@ object LadisDB: TLadisDB
       FieldName = 'EnAltMeth'
     end
   end
-  object ClientDataSet2: TClientDataSet
+  object mtBestGrenze: TClientDataSet
     Aggregates = <>
     Params = <>
-    Left = 464
-    Top = 376
+    Left = 248
+    Top = 96
+    object mtBestGrenzeID: TAutoIncField
+      FieldName = 'ID'
+    end
+    object mtBestGrenzeRefPruef: TIntegerField
+      FieldName = 'RefPruef'
+    end
+    object mtBestGrenzeMinWertGruen: TFloatField
+      FieldName = 'MinWertGruen'
+    end
+    object mtBestGrenzeMaxWertGruen: TFloatField
+      FieldName = 'MaxWertGruen'
+    end
+    object mtBestGrenzeMinWertGelb: TFloatField
+      FieldName = 'MinWertGelb'
+    end
+    object mtBestGrenzeMaxWertGelb: TFloatField
+      FieldName = 'MaxWertGelb'
+    end
+    object mtBestGrenzeMaxWertNn: TFloatField
+      FieldName = 'MaxWertNn'
+    end
+    object mtBestGrenzeMaxWertNb: TFloatField
+      FieldName = 'MaxWertNb'
+    end
+    object mtBestGrenzeEinheit: TStringField
+      FieldName = 'Einheit'
+    end
+    object mtBestGrenzedp: TByteField
+      FieldName = 'dp'
+    end
+    object mtBestGrenzeEingetragen: TByteField
+      FieldName = 'Eingetragen'
+    end
   end
 end

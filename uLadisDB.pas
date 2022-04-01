@@ -148,7 +148,7 @@ type
     mtPruefPOA: TLongWordField;
     mtPruefPruefauftragKategorie: TByteField;
     mtMesswert: TClientDataSet;
-    ClientDataSet2: TClientDataSet;
+    mtBestGrenze: TClientDataSet;
     mtMesswertID: TAutoIncField;
     mtMesswertRefPruef: TIntegerField;
     mtMesswertEingetragen: TByteField;
@@ -158,6 +158,17 @@ type
     mtMesswertWerListItem: TWordField;
     mtMesswertWert: TFloatField;
     mtMesswertEnAltMeth: TByteField;
+    mtBestGrenzeID: TAutoIncField;
+    mtBestGrenzeRefPruef: TIntegerField;
+    mtBestGrenzeMinWertGruen: TFloatField;
+    mtBestGrenzeMaxWertGruen: TFloatField;
+    mtBestGrenzeMinWertGelb: TFloatField;
+    mtBestGrenzeMaxWertGelb: TFloatField;
+    mtBestGrenzeMaxWertNn: TFloatField;
+    mtBestGrenzeMaxWertNb: TFloatField;
+    mtBestGrenzeEinheit: TStringField;
+    mtBestGrenzedp: TByteField;
+    mtBestGrenzeEingetragen: TByteField;
   private
     { Private-Deklarationen }
   public
