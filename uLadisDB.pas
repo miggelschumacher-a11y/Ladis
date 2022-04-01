@@ -3,7 +3,8 @@ unit uLadisDB;
 interface
 
 uses
-  System.SysUtils, System.Classes, Datasnap.DBClient, Data.DB, JvMemoryDataset;
+  System.SysUtils, System.Classes, Datasnap.DBClient, Data.DB, JvMemoryDataset,
+  JvDataSource;
 
 type
   TLadisDB = class(TDataModule)
@@ -169,6 +170,10 @@ type
     mtWennDannWdDat: TIntegerField;
     mtWennDannTerminDat: TIntegerField;
     mtWennDannTerminZeit: TIntegerField;
+    srcProbe: TJvDataSource;
+    srcPruef: TJvDataSource;
+    JvDataSource7: TJvDataSource;
+    procedure DataModuleCreate(Sender: TObject);
   private
     { Private-Deklarationen }
   public
@@ -183,5 +188,29 @@ implementation
 {%CLASSGROUP 'System.Classes.TPersistent'}
 
 {$R *.dfm}
+
+procedure TLadisDB.DataModuleCreate(Sender: TObject);
+begin
+  if(not mtProbe.Active)
+  then mtProbe.CreateDataSet;
+
+  if(not mtPruef.Active)
+  then mtPruef.CreateDataSet;
+
+  if(not mtNachuntersuch.Active)
+  then mtNachuntersuch.CreateDataSet;
+
+  if(not mtWennDann.Active)
+  then mtWennDann.CreateDataSet;
+
+  if(not mtPruefAuftrag.Active)
+  then mtPruefAuftrag.CreateDataSet;
+
+  if(not mtMesswert.Active)
+  then mtMesswert.CreateDataSet;
+
+  if(not mtBestGrenze.Active)
+  then mtBestGrenze.CreateDataSet;
+end;
 
 end.
