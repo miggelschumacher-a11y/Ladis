@@ -13,6 +13,7 @@ object ProbenBrow: TProbenBrow
   OldCreateOrder = False
   Position = poScreenCenter
   OnClose = FormClose
+  OnShow = FormShow
   PixelsPerInch = 96
   TextHeight = 13
   object JvPanel1: TJvPanel
@@ -65,7 +66,7 @@ object ProbenBrow: TProbenBrow
           Expanded = False
           FieldName = 'CALC_PI'
           Title.Caption = 'PI'
-          Width = 60
+          Width = 65
           Visible = True
         end
         item
@@ -79,18 +80,6 @@ object ProbenBrow: TProbenBrow
           Expanded = False
           FieldName = 'Produkt'
           Width = 120
-          Visible = True
-        end
-        item
-          Expanded = False
-          Visible = True
-        end
-        item
-          Expanded = False
-          Visible = True
-        end
-        item
-          Expanded = False
           Visible = True
         end>
     end

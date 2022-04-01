@@ -6,7 +6,7 @@ uses
   Winapi.Windows, Winapi.Messages, System.SysUtils, System.Variants, System.Classes, Vcl.Graphics,
   Vcl.Controls, Vcl.Forms, Vcl.Dialogs, Vcl.ExtCtrls, JvExExtCtrls,
   JvExtComponent, JvPanel, Data.DB, JvDataSource, Vcl.Grids, Vcl.DBGrids,
-  JvExDBGrids, JvDBGrid, JvDBUltimGrid, uProbeManager;
+  JvExDBGrids, JvDBGrid, JvDBUltimGrid, uProbeManager, Typen;
 
 type
   TProbenBrow = class(TForm)
@@ -17,8 +17,10 @@ type
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
     procedure grdProbeDrawColumnCell(Sender: TObject; const Rect: TRect;
       DataCol: Integer; Column: TColumn; State: TGridDrawState);
+    procedure FormShow(Sender: TObject);
   private
     fProbeManager: TProbeManager;
+    procedure OnAftershow(var Msg : TMessage); message cOnAfterShow;
   public
     constructor Create; overload;
     destructor Destroy; override;
@@ -33,14 +35,15 @@ implementation
 *************************************************************************************************************************************************************************************************************************************************** TProbenBrow ****************************************************************************************************************************************************************************************************************************************************
 }
 
-uses Typen, uDBGridExtras;
+uses uDBGridExtras;
+
 constructor TProbenBrow.Create;
 begin
   inherited Create(Application);
   fProbeManager := TProbeManager.Create();
-  fProbeManager.LadeProben(2022, srcProbe);
   grdProbe.AlternateRowColor := Typen.cAlternateRowColor;
-//  srcProbe
+  srcProbe.DataSet := fProbeManager.LadisDB.mtProbe;
+  srcProbe.DataSet.Open;
 end;
 
 destructor TProbenBrow.Destroy;
@@ -54,10 +57,21 @@ begin
   Action := caFree;
 end;
 
+procedure TProbenBrow.FormShow(Sender: TObject);
+begin
+  PostMessage(Handle, cOnAfterShow, 0, 0);
+end;
+
 procedure TProbenBrow.grdProbeDrawColumnCell(Sender: TObject; const Rect: TRect;
   DataCol: Integer; Column: TColumn; State: TGridDrawState);
 begin
   TDBGridExtras.StaticDrawRow(grdProbe,Rect,Column.Field, Typen.cActiveRowBk,State,[]);
+  Application.ProcessMessages;
+end;
+
+procedure TProbenBrow.OnAftershow(var Msg: TMessage);
+begin
+  fProbeManager.LadeProben(2022, srcProbe);
 end;
 
 class procedure TProbenBrow.StaticShow;
