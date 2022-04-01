@@ -206,11 +206,77 @@ object LadisDB: TLadisDB
       FieldName = 'TerminZeit'
     end
   end
-  object ClientDataSet2: TClientDataSet
+  object mtPruefAuftrag: TClientDataSet
     Aggregates = <>
     Params = <>
-    Left = 456
-    Top = 152
+    Left = 72
+    Top = 208
+    object mtPruefAuftragID: TAutoIncField
+      FieldName = 'ID'
+    end
+    object mtPruefAuftragRefProbe: TIntegerField
+      FieldName = 'RefProbe'
+    end
+    object mtPruefAuftragArt: TIntegerField
+      FieldName = 'Art'
+    end
+    object mtPruefAuftragPaNr: TIntegerField
+      FieldName = 'PaNr'
+    end
+    object mtPruefAuftragPBDat: TIntegerField
+      FieldName = 'PBDat'
+    end
+    object mtPruefAuftragPBLfd: TWordField
+      FieldName = 'PBLfd'
+    end
+    object mtPruefAuftragULfd: TByteField
+      FieldName = 'ULfd'
+    end
+    object mtPruefAuftragStatus: TByteField
+      FieldName = 'Status'
+    end
+    object mtPruefAuftragPruefErgebnis: TByteField
+      FieldName = 'PruefErgebnis'
+    end
+    object mtPruefAuftragAbgesendet: TByteField
+      FieldName = 'Abgesendet'
+    end
+    object mtPruefAuftragFibuAusgegeben_: TByteField
+      FieldName = 'FibuAusgegeben_'
+    end
+    object mtPruefAuftragFuerKunde: TByteField
+      FieldName = 'FuerKunde'
+    end
+    object mtPruefAuftragNachuntersuchNr: TByteField
+      FieldName = 'NachuntersuchNr'
+    end
+    object mtPruefAuftragWennDannTabNr: TByteField
+      FieldName = 'WennDannTabNr'
+    end
+    object mtPruefAuftragTerminDat: TIntegerField
+      FieldName = 'TerminDat'
+    end
+    object mtPruefAuftragTerminZeit: TIntegerField
+      FieldName = 'TerminZeit'
+    end
+    object mtPruefAuftragTempSnr: TIntegerField
+      FieldName = 'TempSnr'
+    end
+    object mtPruefAuftragABSent: TByteField
+      FieldName = 'ABSent'
+    end
+    object mtPruefAuftragStatusLabor: TByteField
+      FieldName = 'StatusLabor'
+    end
+    object mtPruefAuftragGenehmigt: TByteField
+      FieldName = 'Genehmigt'
+    end
+    object mtPruefAuftragZusatzPB4KundNr: TIntegerField
+      FieldName = 'ZusatzPB4KundNr'
+    end
+    object mtPruefAuftragPOA: TLongWordField
+      FieldName = 'POA'
+    end
   end
   object ClientDataSet3: TClientDataSet
     Aggregates = <>

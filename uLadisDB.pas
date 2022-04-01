@@ -58,7 +58,7 @@ type
     mtProbePBSpracheEx: TByteField;
     mtProbeCharge3: TStringField;
     mtWennDann: TClientDataSet;
-    ClientDataSet2: TClientDataSet;
+    mtPruefAuftrag: TClientDataSet;
     ClientDataSet3: TClientDataSet;
     ClientDataSet4: TClientDataSet;
     mtNachuntersuch: TClientDataSet;
@@ -78,6 +78,28 @@ type
     mtWennDannWdDat: TIntegerField;
     mtWennDannTerminDat: TIntegerField;
     mtWennDannTerminZeit: TIntegerField;
+    mtPruefAuftragID: TAutoIncField;
+    mtPruefAuftragRefProbe: TIntegerField;
+    mtPruefAuftragArt: TIntegerField;
+    mtPruefAuftragPaNr: TIntegerField;
+    mtPruefAuftragPBDat: TIntegerField;
+    mtPruefAuftragPBLfd: TWordField;
+    mtPruefAuftragULfd: TByteField;
+    mtPruefAuftragStatus: TByteField;
+    mtPruefAuftragPruefErgebnis: TByteField;
+    mtPruefAuftragAbgesendet: TByteField;
+    mtPruefAuftragFibuAusgegeben_: TByteField;
+    mtPruefAuftragFuerKunde: TByteField;
+    mtPruefAuftragNachuntersuchNr: TByteField;
+    mtPruefAuftragWennDannTabNr: TByteField;
+    mtPruefAuftragTerminDat: TIntegerField;
+    mtPruefAuftragTerminZeit: TIntegerField;
+    mtPruefAuftragTempSnr: TIntegerField;
+    mtPruefAuftragABSent: TByteField;
+    mtPruefAuftragStatusLabor: TByteField;
+    mtPruefAuftragGenehmigt: TByteField;
+    mtPruefAuftragZusatzPB4KundNr: TIntegerField;
+    mtPruefAuftragPOA: TLongWordField;
   private
     { Private-Deklarationen }
   public
