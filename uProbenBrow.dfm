@@ -2,7 +2,7 @@ object ProbenBrow: TProbenBrow
   Left = 0
   Top = 0
   Caption = 'Proben'
-  ClientHeight = 665
+  ClientHeight = 1000
   ClientWidth = 969
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
@@ -21,7 +21,7 @@ object ProbenBrow: TProbenBrow
     Left = 10
     Top = 0
     Width = 949
-    Height = 655
+    Height = 990
     Margins.Left = 10
     Margins.Top = 0
     Margins.Right = 10
@@ -29,6 +29,16 @@ object ProbenBrow: TProbenBrow
     Align = alClient
     BevelOuter = bvNone
     TabOrder = 0
+    ExplicitHeight = 655
+    object JvSplitter1: TJvSplitter
+      Left = 0
+      Top = 315
+      Width = 949
+      Height = 5
+      Cursor = crVSplit
+      Align = alBottom
+      ExplicitTop = 237
+    end
     object JvPanel2: TJvPanel
       Left = 0
       Top = 0
@@ -37,12 +47,13 @@ object ProbenBrow: TProbenBrow
       Align = alTop
       BevelOuter = bvNone
       TabOrder = 0
+      ExplicitTop = -6
     end
     object grdProbe: TJvDBUltimGrid
       Left = 0
       Top = 121
       Width = 949
-      Height = 534
+      Height = 194
       Align = alClient
       BorderStyle = bsNone
       DataSource = srcProbe
@@ -83,9 +94,287 @@ object ProbenBrow: TProbenBrow
           Visible = True
         end>
     end
+    object JvPanel3: TJvPanel
+      Left = 0
+      Top = 320
+      Width = 949
+      Height = 670
+      Align = alBottom
+      BevelOuter = bvNone
+      TabOrder = 2
+      object JvPageControl1: TJvPageControl
+        Left = 0
+        Top = 0
+        Width = 949
+        Height = 670
+        ActivePage = TabSheet1
+        Align = alClient
+        TabOrder = 0
+        ExplicitHeight = 415
+        object TabSheet1: TTabSheet
+          Caption = 'Probe'
+          ExplicitLeft = 0
+          object Label7: TLabel
+            Left = 327
+            Top = 10
+            Width = 39
+            Height = 13
+            Caption = 'Struktur'
+          end
+          object Label8: TLabel
+            Left = 327
+            Top = 32
+            Width = 44
+            Height = 13
+            Caption = 'Charge 1'
+          end
+          object Label9: TLabel
+            Left = 327
+            Top = 55
+            Width = 44
+            Height = 13
+            Caption = 'Charge 2'
+          end
+          object Label10: TLabel
+            Left = 327
+            Top = 78
+            Width = 44
+            Height = 13
+            Caption = 'Charge 3'
+          end
+          object DBMemo1: TDBMemo
+            Left = 352
+            Top = 245
+            Width = 185
+            Height = 89
+            DataSource = srcProbe
+            TabOrder = 0
+          end
+          object JvEdit2: TJvEdit
+            Left = 399
+            Top = 3
+            Width = 121
+            Height = 21
+            TabOrder = 1
+            DataConnector.DataSource = srcProbe
+            DataConnector.DataField = 'StrukturKey'
+          end
+          object JvRollOut3: TJvRollOut
+            Left = 568
+            Top = 264
+            Width = 145
+            Height = 170
+            Caption = 'JvRollOut3'
+            TabOrder = 2
+            FAWidth = 145
+            FAHeight = 170
+            FCWidth = 22
+            FCHeight = 22
+          end
+          object JvPanel4: TJvPanel
+            Left = 0
+            Top = 0
+            Width = 313
+            Height = 642
+            Align = alLeft
+            BevelOuter = bvNone
+            TabOrder = 3
+            object roKunden: TJvRollOut
+              Left = 0
+              Top = 0
+              Width = 313
+              Height = 642
+              Align = alClient
+              Caption = 'Kunden'
+              Placement = plLeft
+              TabOrder = 0
+              ExplicitWidth = 257
+              FAWidth = 313
+              FAHeight = 642
+              FCWidth = 22
+              FCHeight = 22
+              object JvGroupBox1: TJvGroupBox
+                AlignWithMargins = True
+                Left = 24
+                Top = 164
+                Width = 285
+                Height = 74
+                Align = alTop
+                Caption = 'Kunde 2'
+                TabOrder = 0
+                ExplicitLeft = 28
+                ExplicitTop = 84
+                ExplicitWidth = 262
+                object Label1: TLabel
+                  Left = 16
+                  Top = 24
+                  Width = 39
+                  Height = 13
+                  Caption = 'Nummer'
+                end
+                object Label2: TLabel
+                  Left = 16
+                  Top = 46
+                  Width = 26
+                  Height = 13
+                  Caption = 'Firma'
+                end
+                object JvEdit1: TJvEdit
+                  Left = 61
+                  Top = 17
+                  Width = 214
+                  Height = 21
+                  TabOrder = 0
+                  DataConnector.DataSource = srcProbe
+                  DataConnector.DataField = 'Kundennummer2'
+                end
+                object JvEdit3: TJvEdit
+                  Left = 61
+                  Top = 40
+                  Width = 214
+                  Height = 21
+                  TabOrder = 1
+                  DataConnector.DataSource = srcProbe
+                  DataConnector.DataField = 'K2Firma'
+                end
+              end
+              object JvGroupBox2: TJvGroupBox
+                AlignWithMargins = True
+                Left = 24
+                Top = 84
+                Width = 285
+                Height = 74
+                Align = alTop
+                Caption = 'Kunde 1'
+                TabOrder = 1
+                ExplicitTop = 4
+                ExplicitWidth = 262
+                object Label3: TLabel
+                  Left = 16
+                  Top = 24
+                  Width = 39
+                  Height = 13
+                  Caption = 'Nummer'
+                end
+                object Label4: TLabel
+                  Left = 16
+                  Top = 46
+                  Width = 26
+                  Height = 13
+                  Caption = 'Firma'
+                end
+                object JvEdit4: TJvEdit
+                  Left = 61
+                  Top = 17
+                  Width = 214
+                  Height = 21
+                  TabOrder = 0
+                  DataConnector.DataSource = srcProbe
+                  DataConnector.DataField = 'Kundennummer1'
+                end
+                object JvEdit5: TJvEdit
+                  Left = 61
+                  Top = 40
+                  Width = 214
+                  Height = 21
+                  TabOrder = 1
+                  DataConnector.DataSource = srcProbe
+                  DataConnector.DataField = 'K1Firma'
+                end
+              end
+              object JvGroupBox3: TJvGroupBox
+                AlignWithMargins = True
+                Left = 24
+                Top = 4
+                Width = 285
+                Height = 74
+                Align = alTop
+                Caption = 'Kunde 0'
+                TabOrder = 2
+                ExplicitWidth = 262
+                object Label5: TLabel
+                  Left = 16
+                  Top = 24
+                  Width = 39
+                  Height = 13
+                  Caption = 'Nummer'
+                end
+                object Label6: TLabel
+                  Left = 16
+                  Top = 46
+                  Width = 26
+                  Height = 13
+                  Caption = 'Firma'
+                end
+                object JvEdit6: TJvEdit
+                  Left = 61
+                  Top = 17
+                  Width = 214
+                  Height = 21
+                  TabOrder = 0
+                  DataConnector.DataSource = srcProbe
+                  DataConnector.DataField = 'Kundennummer0'
+                end
+                object JvEdit7: TJvEdit
+                  Left = 61
+                  Top = 40
+                  Width = 214
+                  Height = 21
+                  TabOrder = 1
+                  DataConnector.DataSource = srcProbe
+                  DataConnector.DataField = 'K0Firma'
+                end
+              end
+            end
+          end
+          object JvEdit8: TJvEdit
+            Left = 399
+            Top = 26
+            Width = 460
+            Height = 21
+            TabOrder = 4
+            DataConnector.DataSource = srcProbe
+            DataConnector.DataField = 'Charge1'
+          end
+          object JvEdit9: TJvEdit
+            Left = 399
+            Top = 49
+            Width = 460
+            Height = 21
+            TabOrder = 5
+            DataConnector.DataSource = srcProbe
+            DataConnector.DataField = 'Charge2'
+          end
+          object JvEdit10: TJvEdit
+            Left = 399
+            Top = 72
+            Width = 460
+            Height = 21
+            TabOrder = 6
+            DataConnector.DataSource = srcProbe
+            DataConnector.DataField = 'Charge3'
+          end
+        end
+        object TabSheet2: TTabSheet
+          Caption = 'Probe-Pr'#252'fauftrag'
+          ImageIndex = 1
+          ExplicitHeight = 387
+        end
+        object TabSheet3: TTabSheet
+          Caption = 'Pr'#252'f'
+          ImageIndex = 2
+          ExplicitHeight = 387
+        end
+      end
+    end
   end
   object srcProbe: TJvDataSource
-    Left = 448
-    Top = 264
+    Left = 360
+    Top = 176
+  end
+  object JvMultiStringHolder1: TJvMultiStringHolder
+    MultipleStrings = <>
+    Left = 728
+    Top = 136
   end
 end

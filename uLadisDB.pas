@@ -4,7 +4,7 @@ interface
 
 uses
   System.SysUtils, System.Classes, Datasnap.DBClient, Data.DB, JvMemoryDataset,
-  JvDataSource, uProbe;
+  JvDataSource, uProbe, uKunde, Typen;
 
 type
   TLadisDB = class(TDataModule)
@@ -175,8 +175,16 @@ type
     JvDataSource7: TJvDataSource;
     mtProbeCalc_PI: TStringField;
     mtProbeCalc_PI_Datum: TDateTimeField;
+    mtProbeK2Firma: TStringField;
+    mtProbeK0Firma: TStringField;
+    mtProbeK1Firma: TStringField;
     procedure DataModuleCreate(Sender: TObject);
     procedure mtProbeCalcFields(DataSet: TDataSet);
+    procedure DataModuleDestroy(Sender: TObject);
+  private
+    fKunde0: TKunde;
+    fKunde1: TKunde;
+    fKunde2: TKunde;
   public
     function IU_Probe(aProbe: TProbe): Integer;
   end;
@@ -214,6 +222,17 @@ begin
 
   if(not mtBestGrenze.Active)
   then mtBestGrenze.CreateDataSet;
+
+  fKunde0 := TKunde.CreateSimple;
+  fKunde1 := TKunde.CreateSimple;
+  fKunde2 := TKunde.CreateSimple;
+end;
+
+procedure TLadisDB.DataModuleDestroy(Sender: TObject);
+begin
+  fKunde0.Free;
+  fKunde1.Free;
+  fKunde2.Free;
 end;
 
 function TLadisDB.IU_Probe(aProbe: TProbe): Integer;
@@ -267,6 +286,25 @@ begin
   mtProbe['VersenderLandKz'] := Strip(aProbe.LadisProbe.VersenderLandKz);
   mtProbe['PBSpracheEx'] := aProbe.LadisProbe.PBSpracheEx;
   mtProbe['Charge3'] := Strip(aProbe.LadisProbe.Charge3);
+
+  if(aProbe.LadisProbe.KundenNummer0 > 0)
+  then begin
+    fKunde0.LoadKunde(aProbe.LadisProbe.KundenNummer0);
+    mtProbe['K0Firma'] := Strip(fKunde0.LadisKunde.Firma);
+  end;
+
+  if(aProbe.LadisProbe.KundenNummer1 > 0)
+  then begin
+    fKunde1.LoadKunde(aProbe.LadisProbe.KundenNummer1);
+    mtProbe['K1Firma'] := Strip(fKunde1.LadisKunde.Firma);
+  end;
+
+  if(aProbe.LadisProbe.KundenNummer2 > 0)
+  then begin
+    fKunde2.LoadKunde(aProbe.LadisProbe.KundenNummer2);
+    mtProbe['K2Firma'] := Strip(fKunde2.LadisKunde.Firma);
+  end;
+
   mtProbe.Post;
 end;
 
@@ -274,7 +312,10 @@ procedure TLadisDB.mtProbeCalcFields(DataSet: TDataSet);
 begin
   mtProbe['Calc_PI'] := TProbe.Static_GetPI(mtProbePIDat.AsInteger,mtProbePILfd.AsInteger);
   mtProbe['Calc_PI_Datum'] := TConvertDatum.StaticIntDateToDateTime(mtProbePIDat.AsInteger);
+
 end;
 
 end.
+
+
 
