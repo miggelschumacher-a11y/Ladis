@@ -9,6 +9,7 @@ object LadisDB: TLadisDB
     FieldDefs = <
       item
         Name = 'ID'
+        Attributes = [faReadonly]
         DataType = ftAutoInc
       end
       item
@@ -228,11 +229,12 @@ object LadisDB: TLadisDB
       end>
     Params = <>
     StoreDefs = True
+    OnCalcFields = mtProbeCalcFields
     Left = 72
     Top = 40
     Data = {
       010500009619E0BD010000001800000032000000000003000000010502494404
-      0001000000010007535542545950450200490008004175746F696E6300055049
+      0001000200010007535542545950450200490008004175746F696E6300055049
       44617404000100000000000550494C666402000200000000000D4B756E64656E
       6E756D6D65723004000100000000000D4B756E64656E6E756D6D657231020002
       00000000000D4B756E64656E6E756D6D6572320400010000000000074B6F7069
@@ -439,6 +441,16 @@ object LadisDB: TLadisDB
     object mtProbeCharge3: TStringField
       FieldName = 'Charge3'
       Size = 75
+    end
+    object mtProbeCalc_PI: TStringField
+      FieldKind = fkCalculated
+      FieldName = 'Calc_PI'
+      Calculated = True
+    end
+    object mtProbeCalc_PI_Datum: TDateTimeField
+      FieldKind = fkCalculated
+      FieldName = 'Calc_PI_Datum'
+      Calculated = True
     end
   end
   object mtWennDann: TClientDataSet

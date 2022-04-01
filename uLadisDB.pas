@@ -173,7 +173,10 @@ type
     srcProbe: TJvDataSource;
     srcPruef: TJvDataSource;
     JvDataSource7: TJvDataSource;
+    mtProbeCalc_PI: TStringField;
+    mtProbeCalc_PI_Datum: TDateTimeField;
     procedure DataModuleCreate(Sender: TObject);
+    procedure mtProbeCalcFields(DataSet: TDataSet);
   public
     function IU_Probe(aProbe: TProbe): Integer;
   end;
@@ -182,7 +185,7 @@ implementation
 
 {%CLASSGROUP 'System.Classes.TPersistent'}
 
-uses Sonstig, uExportToSqlDB;
+uses Sonstig, uExportToSqlDB, uConvertDatum;
 
 {$R *.dfm}
 
@@ -265,6 +268,12 @@ begin
   mtProbe['PBSpracheEx'] := aProbe.LadisProbe.PBSpracheEx;
   mtProbe['Charge3'] := Strip(aProbe.LadisProbe.Charge3);
   mtProbe.Post;
+end;
+
+procedure TLadisDB.mtProbeCalcFields(DataSet: TDataSet);
+begin
+  mtProbe['Calc_PI'] := TProbe.Static_GetPI(mtProbePIDat.AsInteger,mtProbePILfd.AsInteger);
+  mtProbe['Calc_PI_Datum'] := TConvertDatum.StaticIntDateToDateTime(mtProbePIDat.AsInteger);
 end;
 
 end.

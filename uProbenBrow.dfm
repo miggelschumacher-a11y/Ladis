@@ -28,10 +28,6 @@ object ProbenBrow: TProbenBrow
     Align = alClient
     BevelOuter = bvNone
     TabOrder = 0
-    ExplicitLeft = 296
-    ExplicitTop = 48
-    ExplicitWidth = 185
-    ExplicitHeight = 41
     object JvPanel2: TJvPanel
       Left = 0
       Top = 0
@@ -40,28 +36,63 @@ object ProbenBrow: TProbenBrow
       Align = alTop
       BevelOuter = bvNone
       TabOrder = 0
-      ExplicitTop = 544
-      ExplicitWidth = 969
     end
-    object JvDBUltimGrid1: TJvDBUltimGrid
+    object grdProbe: TJvDBUltimGrid
       Left = 0
       Top = 121
       Width = 949
       Height = 534
       Align = alClient
+      BorderStyle = bsNone
       DataSource = srcProbe
+      Options = [dgTitles, dgIndicator, dgColumnResize, dgColLines, dgRowLines, dgTabs, dgAlwaysShowSelection, dgConfirmDelete, dgCancelOnExit, dgTitleClick, dgTitleHotTrack]
       TabOrder = 1
       TitleFont.Charset = DEFAULT_CHARSET
       TitleFont.Color = clWindowText
       TitleFont.Height = -11
       TitleFont.Name = 'Tahoma'
       TitleFont.Style = []
+      OnDrawColumnCell = grdProbeDrawColumnCell
+      BevelInner = bvNone
       SelectColumnsDialogStrings.Caption = 'Select columns'
       SelectColumnsDialogStrings.OK = '&OK'
       SelectColumnsDialogStrings.NoSelectionWarning = 'At least one column must be visible!'
       EditControls = <>
       RowsHeight = 17
       TitleRowHeight = 17
+      Columns = <
+        item
+          Expanded = False
+          FieldName = 'CALC_PI'
+          Title.Caption = 'PI'
+          Width = 60
+          Visible = True
+        end
+        item
+          Expanded = False
+          FieldName = 'Calc_PI_Datum'
+          Title.Caption = 'PI-Datum'
+          Width = 60
+          Visible = True
+        end
+        item
+          Expanded = False
+          FieldName = 'Produkt'
+          Width = 120
+          Visible = True
+        end
+        item
+          Expanded = False
+          Visible = True
+        end
+        item
+          Expanded = False
+          Visible = True
+        end
+        item
+          Expanded = False
+          Visible = True
+        end>
     end
   end
   object srcProbe: TJvDataSource
