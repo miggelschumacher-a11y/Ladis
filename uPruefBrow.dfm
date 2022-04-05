@@ -229,6 +229,18 @@ object PruefBrow: TPruefBrow
       ClearControlExpressions = <>
       AutoFill = False
     end
+    object cmbAnalyseNr_Bind: TBindList
+      Category = 'Listen'
+      ControlComponent = cmbAnalyseNr
+      SourceComponent = BindScopeDB1
+      FormatExpressions = <
+        item
+          ControlExpression = 'Text'
+          SourceExpression = 'Analyseart.AsString'
+        end>
+      FormatControlExpressions = <>
+      ClearControlExpressions = <>
+    end
   end
   object BindingsList2: TBindingsList
     Methods = <>
@@ -244,18 +256,6 @@ object PruefBrow: TPruefBrow
         item
           ControlExpression = 'Text'
           SourceExpression = 'PbNr.AsString'
-        end>
-      FormatControlExpressions = <>
-      ClearControlExpressions = <>
-    end
-    object cmbAnalyseNr_Bind: TBindList
-      Category = 'Listen'
-      ControlComponent = cmbAnalyseNr
-      SourceComponent = BindScopeDB1
-      FormatExpressions = <
-        item
-          ControlExpression = 'Text'
-          SourceExpression = 'Analyseart.AsString'
         end>
       FormatControlExpressions = <>
       ClearControlExpressions = <>
