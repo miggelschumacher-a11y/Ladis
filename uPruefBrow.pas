@@ -9,7 +9,7 @@ uses
   JvDBUltimGrid, Data.DB, JvDataSource, uLadisDB, uProbeManager, Typen,
   Data.Bind.EngExt, Vcl.Bind.DBEngExt, System.Rtti, System.Bindings.Outputs,
   Vcl.Bind.Editors, Data.Bind.Components, Vcl.StdCtrls, JvExStdCtrls,
-  JvCombobox, JvDBCombobox, Data.Bind.DBScope;
+  JvCombobox, JvDBCombobox, Data.Bind.DBScope, Vcl.DBCtrls, JvDBControls;
 
 type
   TPruefBrowExtraSortFn = procedure (aItemListe: TStringlist) of object;
@@ -48,12 +48,12 @@ type
     Button1: TButton;
     cmbJahr: TJvComboBox;
     Label8: TLabel;
+    JvDBNavigator1: TJvDBNavigator;
     procedure FormShow(Sender: TObject);
     procedure grdPruefDrawColumnCell(Sender: TObject; const Rect: TRect; DataCol: Integer; Column: TColumn; State: TGridDrawState);
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
     procedure Button1Click(Sender: TObject);
-    procedure grdPruefTitleBtnClick(Sender: TObject; ACol: Integer;
-      Field: TField);
+    procedure grdPruefTitleClick(Column: TColumn);
   private
     fProbeManager: TProbeManager;
     procedure OnAftershow(var Msg : TMessage); message cOnAfterShow;
@@ -150,10 +150,10 @@ begin
   TDBGridExtras.StaticDrawRow(grdPruef,Rect,Column.Field, Typen.cActiveRowBk,State,[]);
 end;
 
-procedure TPruefBrow.grdPruefTitleBtnClick(Sender: TObject; ACol: Integer;
-  Field: TField);
+procedure TPruefBrow.grdPruefTitleClick(Column: TColumn);
 begin
-  ProbeManager.SortPruefDataset(Field.FieldName);
+  ProbeManager.SortPruefDataset(Column.FieldName);
+  grdPruef.Refresh;
 end;
 
 procedure TPruefBrow.OnAftershow(var Msg : TMessage);

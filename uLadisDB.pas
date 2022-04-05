@@ -325,9 +325,9 @@ begin
   mtPruef['PI'] := StrToInt64(TProbe.Static_GetPI(aPruefsatz.LadisPruefsatz.PIDat,aPruefsatz.LadisPruefsatz.PILfd));
   mtPruef['PbNr'] := StrToInt64(TProbe.Static_GetPI(aPruefsatz.LadisPruefsatz.PbDat,aPruefsatz.LadisPruefsatz.PbLfd));
   mtPruef['KundeNummer'] := aKundeNummer;
-  mtPruef['KundeName1'] := aFirma;
+  mtPruef['KundeName1'] := Trim(aFirma);
   mtPruef['Analyseart'] := aPruefsatz.LadisPruefsatz.Analyseart;
-  mtPruef['AnalyseName'] := aAnalysenName;
+  mtPruef['AnalyseName'] := Trim(aAnalysenName);
   mtPruef['RefProbe'] := aProbeID;
   mtPruef['PbDat'] := aPruefsatz.LadisPruefsatz.PbDat;
   mtPruef['PbLfd'] := aPruefsatz.LadisPruefsatz.PbLfd;

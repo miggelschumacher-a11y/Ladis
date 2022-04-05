@@ -916,6 +916,34 @@ object LadisDB: TLadisDB
       item
         Name = 'mtPruefIndex11'
         Fields = 'PI'
+      end
+      item
+        Name = 'mtPruefIndex12'
+        Fields = 'PbNr'
+      end
+      item
+        Name = 'mtPruefIndex13'
+        Fields = 'AnalyseArt'
+      end
+      item
+        Name = 'mtPruefIndex14'
+        Fields = 'AnalyseName'
+      end
+      item
+        Name = 'mtPruefIndex15'
+        Fields = 'PB_Datum'
+      end
+      item
+        Name = 'mtPruefIndex16'
+        Fields = 'PaNr'
+      end
+      item
+        Name = 'mtPruefIndex17'
+        Fields = 'KundeNummer'
+      end
+      item
+        Name = 'mtPruefIndex18'
+        Fields = 'KundeName1'
       end>
     IndexFieldNames = 'RefProbe'
     MasterFields = 'ID'

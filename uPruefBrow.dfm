@@ -213,7 +213,7 @@ object PruefBrow: TPruefBrow
         Left = 0
         Top = 0
         Width = 1026
-        Height = 560
+        Height = 535
         Align = alClient
         BorderStyle = bsNone
         DataSource = srcPruef
@@ -225,8 +225,8 @@ object PruefBrow: TPruefBrow
         TitleFont.Name = 'Tahoma'
         TitleFont.Style = []
         OnDrawColumnCell = grdPruefDrawColumnCell
+        OnTitleClick = grdPruefTitleClick
         BevelInner = bvNone
-        OnTitleBtnClick = grdPruefTitleBtnClick
         SelectColumnsDialogStrings.Caption = 'Select columns'
         SelectColumnsDialogStrings.OK = '&OK'
         SelectColumnsDialogStrings.NoSelectionWarning = 'At least one column must be visible!'
@@ -283,6 +283,20 @@ object PruefBrow: TPruefBrow
             Width = 200
             Visible = True
           end>
+      end
+      object JvDBNavigator1: TJvDBNavigator
+        Left = 0
+        Top = 535
+        Width = 1026
+        Height = 25
+        DataSource = srcPruef
+        VisibleButtons = [nbFirst, nbPrior, nbNext, nbLast]
+        Align = alBottom
+        Kind = dbnHorizontal
+        TabOrder = 1
+        ExplicitLeft = 616
+        ExplicitTop = 360
+        ExplicitWidth = 240
       end
     end
   end
