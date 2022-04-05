@@ -66,7 +66,7 @@ type
                  fltPB,
                  fltAnalyseNummer,
                  fltAnalyseName,
-                 fltPbNr,
+                 fltPaNr,
                  fltPbDatum,
                  fltKundeNr,
                  fltKundeName);
@@ -168,24 +168,40 @@ begin
 
     if(Trim(cmbPB.Text) <> '')
     then begin
-//      s := '(PI like ' +  QuotedStr( '%' + Trim(cmbPI.Text) + '%') + ')';
       s := '(PBNr = ' +  Trim(cmbPB.Text) + ')';
       fFilterListe[Integer(TFilter.fltPB)] := s;
     end;
 
-//
-//
-//    if (Trim(cmbDatei.Text) <> '')
-//    then s := '(Datei like ' +  QuotedStr( '%' + Trim(cmbDatei.Text) + '%') + ')';
-//
-//    if (Trim(cmbKunde.Text) <> '')
-//    then begin
-//      if(Trim(s) <> '')
-//      then s := s + ' and ';
-//
-//      s := s + '(Kundename like ' +  QuotedStr( '%' + Trim(cmbKunde.Text) + '%') + ')';
-//    end;
-//
+    if(Trim(cmbPANr.Text) <> '')
+    then begin
+      s := '(PaNr = ' +  Trim(cmbPANr.Text) + ')';
+      fFilterListe[Integer(TFilter.fltPaNr)] := s;
+    end;
+
+    if(Trim(cmbKundeNr.Text) <> '')
+    then begin
+      s := '(KundeNummer = ' +  Trim(cmbKundeNr.Text) + ')';
+      fFilterListe[Integer(TFilter.fltKundeNr)] := s;
+    end;
+
+    if(Trim(cmbAnalyseNr.Text) <> '')
+    then begin
+      s := '(Analyseart = ' +  Trim(cmbAnalyseNr.Text) + ')';
+      fFilterListe[Integer(TFilter.fltAnalyseNummer)] := s;
+    end;
+
+    if(Trim(cmbAnalyseName.Text) <> '')
+    then begin
+      s := '(AnalyseName = ' +  QuotedStr(Trim(cmbAnalyseName.Text)) + ')';
+      fFilterListe[Integer(TFilter.fltAnalyseName)] := s;
+    end;
+
+    if(Trim(cmbKundeName.Text) <> '')
+    then begin
+      s := '(KundeName1 = ' +  QuotedStr( Trim(cmbKundeName.Text)) + ')';
+      fFilterListe[Integer(TFilter.fltKundeName)] := s;
+    end;
+
     s := '';
     for I := 0 to fFilterListe.Count - 1
     do begin
