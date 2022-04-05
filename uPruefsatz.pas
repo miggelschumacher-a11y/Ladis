@@ -632,9 +632,11 @@ var
 begin
   mJahresListe:= TStringlist.Create;
   try
-    mJahresListe.Add('PRUEF.des');
     if(aJahr > 0)
     then mJahresListe.Add('PRUF' + IntToStr(aJahr) + '.des');
+
+    if(aJahr = YearOf(now))
+    then mJahresListe.Add('PRUEF.des');
 
     for I := 0 to mJahresListe.Count - 1
     do begin

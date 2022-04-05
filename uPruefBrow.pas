@@ -116,8 +116,8 @@ begin
   mAktuellesJahr := YearOf(now);
   for I := mAktuellesJahr downto mAktuellesJahr-3
   do cmbJahr.Items.Add(IntToStr(i));
-
   cmbJahr.ItemIndex := 0;
+
   fFilterListe := TStringList.Create();
   for f := Low(TFilter)  to High(TFilter)
   do fFilterListe.Add('');
@@ -161,7 +161,6 @@ begin
 
     if(Trim(cmbPI.Text)<> '')
     then begin
-//      s := '(PI like ' +  QuotedStr( '%' + Trim(cmbPI.Text) + '%') + ')';
       s := '(PI = ' +  Trim(cmbPI.Text) + ')';
       fFilterListe[Integer(TFilter.fltPI)] := s;
     end;

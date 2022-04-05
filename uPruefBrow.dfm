@@ -43,7 +43,7 @@ object PruefBrow: TPruefBrow
       TabOrder = 0
       object Label8: TLabel
         Left = 177
-        Top = 98
+        Top = 97
         Width = 21
         Height = 13
         Caption = 'Jahr'
@@ -210,7 +210,6 @@ object PruefBrow: TPruefBrow
         Width = 145
         Height = 21
         Style = csDropDownList
-        Sorted = True
         TabOrder = 2
       end
     end
