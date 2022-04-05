@@ -41,6 +41,7 @@ object PruefBrow: TPruefBrow
       Align = alTop
       BevelOuter = bvNone
       TabOrder = 0
+      ExplicitLeft = 16
       object PI: TLabel
         Left = 16
         Top = 24
@@ -50,14 +51,28 @@ object PruefBrow: TPruefBrow
       end
       object Label1: TLabel
         Left = 16
-        Top = 54
+        Top = 50
         Width = 12
         Height = 13
         Caption = 'PB'
       end
+      object Label2: TLabel
+        Left = 190
+        Top = 25
+        Width = 57
+        Height = 13
+        Caption = 'Analyse-Nr.'
+      end
+      object Label3: TLabel
+        Left = 190
+        Top = 50
+        Width = 69
+        Height = 13
+        Caption = 'Analyse-Name'
+      end
       object cmbPB: TJvComboBox
-        Left = 32
-        Top = 48
+        Left = 33
+        Top = 44
         Width = 145
         Height = 21
         Style = csDropDownList
@@ -65,13 +80,33 @@ object PruefBrow: TPruefBrow
         TabOrder = 0
       end
       object cmbPI: TJvComboBox
-        Left = 32
+        Left = 33
         Top = 21
         Width = 145
         Height = 21
         Style = csDropDownList
         Sorted = True
         TabOrder = 1
+      end
+      object cmbAnalyseNr: TJvComboBox
+        Left = 265
+        Top = 21
+        Width = 145
+        Height = 21
+        Style = csDropDownList
+        Sorted = True
+        TabOrder = 2
+        Items.Strings = (
+          '')
+      end
+      object JvComboBox2: TJvComboBox
+        Left = 265
+        Top = 44
+        Width = 145
+        Height = 21
+        Style = csDropDownList
+        Sorted = True
+        TabOrder = 3
       end
     end
     object JvPanel3: TJvPanel
@@ -172,15 +207,15 @@ object PruefBrow: TPruefBrow
   end
   object BindScopeDB1: TBindScopeDB
     DataSource = srcPruef
-    Left = 440
-    Top = 40
+    Left = 464
+    Top = 72
   end
   object BindingsList1: TBindingsList
     Methods = <>
     OutputConverters = <>
     UseAppManager = True
-    Left = 552
-    Top = 40
+    Left = 544
+    Top = 72
     object cmbPI_Bind: TBindList
       Category = 'Listen'
       ControlComponent = cmbPI
@@ -199,8 +234,8 @@ object PruefBrow: TPruefBrow
     Methods = <>
     OutputConverters = <>
     UseAppManager = True
-    Left = 648
-    Top = 48
+    Left = 640
+    Top = 72
     object cmbPB_Bind: TBindList
       Category = 'Listen'
       ControlComponent = cmbPB
@@ -209,6 +244,18 @@ object PruefBrow: TPruefBrow
         item
           ControlExpression = 'Text'
           SourceExpression = 'PbNr.AsString'
+        end>
+      FormatControlExpressions = <>
+      ClearControlExpressions = <>
+    end
+    object cmbAnalyseNr_Bind: TBindList
+      Category = 'Listen'
+      ControlComponent = cmbAnalyseNr
+      SourceComponent = BindScopeDB1
+      FormatExpressions = <
+        item
+          ControlExpression = 'Text'
+          SourceExpression = 'Analyseart.AsString'
         end>
       FormatControlExpressions = <>
       ClearControlExpressions = <>

@@ -27,6 +27,11 @@ type
     cmbPI: TJvComboBox;
     BindingsList2: TBindingsList;
     cmbPB_Bind: TBindList;
+    cmbAnalyseNr: TJvComboBox;
+    Label2: TLabel;
+    Label3: TLabel;
+    JvComboBox2: TJvComboBox;
+    cmbAnalyseNr_Bind: TBindList;
     procedure FormShow(Sender: TObject);
     procedure grdPruefDrawColumnCell(Sender: TObject; const Rect: TRect; DataCol: Integer; Column: TColumn; State: TGridDrawState);
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
@@ -105,6 +110,7 @@ begin
     try
       mTmp.Duplicates := TDuplicates.dupIgnore;
       mTmp.Sorted := true;
+
       cmbPI_Bind.FillList;
       cmbPI.Items.Insert(0,'');
       mTmp.Assign(cmbPI.Items);
@@ -116,7 +122,14 @@ begin
       mTmp.Assign(cmbPB.Items);
       cmbPB.Items.Clear;
       cmbPB.Items.Assign(mTmp);
+
+      cmbAnalyseNr_Bind.FillList;
+      cmbAnalyseNr.Items.Insert(0,'');
+      mTmp.Assign(cmbPB.Items);
+      cmbAnalyseNr.Items.Clear;
+      cmbAnalyseNr.Items.Assign(mTmp);
     finally
+      mTmp.Free;
     end;
   end
   else grdPruef.DataSource.DataSet.DisableControls;
