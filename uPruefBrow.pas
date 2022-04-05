@@ -9,7 +9,8 @@ uses
   JvDBUltimGrid, Data.DB, JvDataSource, uLadisDB, uProbeManager, Typen,
   Data.Bind.EngExt, Vcl.Bind.DBEngExt, System.Rtti, System.Bindings.Outputs,
   Vcl.Bind.Editors, Data.Bind.Components, Vcl.StdCtrls, JvExStdCtrls,
-  JvCombobox, JvDBCombobox, Data.Bind.DBScope, Vcl.DBCtrls, JvDBControls;
+  JvCombobox, JvDBCombobox, Data.Bind.DBScope, Vcl.DBCtrls, JvDBControls,
+  Vcl.ComCtrls, JvExComCtrls, JvStatusBar;
 
 type
   TPruefBrowExtraSortFn = procedure (aItemListe: TStringlist) of object;
@@ -49,11 +50,13 @@ type
     cmbJahr: TJvComboBox;
     Label8: TLabel;
     JvDBNavigator1: TJvDBNavigator;
+    JvStatusBar1: TJvStatusBar;
     procedure FormShow(Sender: TObject);
     procedure grdPruefDrawColumnCell(Sender: TObject; const Rect: TRect; DataCol: Integer; Column: TColumn; State: TGridDrawState);
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
     procedure Button1Click(Sender: TObject);
     procedure grdPruefTitleClick(Column: TColumn);
+    procedure srcPruefDataChange(Sender: TObject; Field: TField);
   private
     fProbeManager: TProbeManager;
     procedure OnAftershow(var Msg : TMessage); message cOnAfterShow;
@@ -196,6 +199,11 @@ begin
   finally
     mTmp_NummernListe.Free;
   end;
+end;
+
+procedure TPruefBrow.srcPruefDataChange(Sender: TObject; Field: TField);
+begin
+  JvStatusBar1.Panels[0].Text := Format('%d/%d',[grdPruef.DataSource.DataSet.RecNo, grdPruef.DataSource.DataSet.RecordCount]);
 end;
 
 class procedure TPruefBrow.StaticShow;

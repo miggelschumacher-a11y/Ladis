@@ -213,7 +213,7 @@ object PruefBrow: TPruefBrow
         Left = 0
         Top = 0
         Width = 1026
-        Height = 535
+        Height = 516
         Align = alClient
         BorderStyle = bsNone
         DataSource = srcPruef
@@ -286,7 +286,7 @@ object PruefBrow: TPruefBrow
       end
       object JvDBNavigator1: TJvDBNavigator
         Left = 0
-        Top = 535
+        Top = 516
         Width = 1026
         Height = 25
         DataSource = srcPruef
@@ -294,14 +294,26 @@ object PruefBrow: TPruefBrow
         Align = alBottom
         Kind = dbnHorizontal
         TabOrder = 1
-        ExplicitLeft = 616
-        ExplicitTop = 360
-        ExplicitWidth = 240
+        ExplicitLeft = 18
+        ExplicitTop = 471
+      end
+      object JvStatusBar1: TJvStatusBar
+        Left = 0
+        Top = 541
+        Width = 1026
+        Height = 19
+        Panels = <
+          item
+            Width = 100
+          end>
+        ExplicitLeft = -16
+        ExplicitTop = 540
       end
     end
   end
   object srcPruef: TJvDataSource
     DataSet = LadisDB.mtPruef
+    OnDataChange = srcPruefDataChange
     Left = 440
     Top = 288
   end
