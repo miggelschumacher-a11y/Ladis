@@ -41,7 +41,6 @@ object PruefBrow: TPruefBrow
       Align = alTop
       BevelOuter = bvNone
       TabOrder = 0
-      ExplicitLeft = 16
       object PI: TLabel
         Left = 16
         Top = 24
@@ -57,18 +56,46 @@ object PruefBrow: TPruefBrow
         Caption = 'PB'
       end
       object Label2: TLabel
-        Left = 190
+        Left = 399
         Top = 25
         Width = 57
         Height = 13
         Caption = 'Analyse-Nr.'
       end
       object Label3: TLabel
-        Left = 190
-        Top = 50
+        Left = 399
+        Top = 47
         Width = 69
         Height = 13
         Caption = 'Analyse-Name'
+      end
+      object Label4: TLabel
+        Left = 192
+        Top = 50
+        Width = 47
+        Height = 13
+        Caption = 'PB-Datum'
+      end
+      object Label5: TLabel
+        Left = 192
+        Top = 24
+        Width = 32
+        Height = 13
+        Caption = 'PA-Nr.'
+      end
+      object Label6: TLabel
+        Left = 625
+        Top = 25
+        Width = 49
+        Height = 13
+        Caption = 'Kunde-Nr.'
+      end
+      object Label7: TLabel
+        Left = 625
+        Top = 50
+        Width = 61
+        Height = 13
+        Caption = 'Kunde-Name'
       end
       object cmbPB: TJvComboBox
         Left = 33
@@ -91,7 +118,7 @@ object PruefBrow: TPruefBrow
         TabOrder = 1
       end
       object cmbAnalyseNr: TJvComboBox
-        Left = 265
+        Left = 474
         Top = 21
         Width = 145
         Height = 21
@@ -101,14 +128,58 @@ object PruefBrow: TPruefBrow
         Items.Strings = (
           '')
       end
-      object JvComboBox2: TJvComboBox
-        Left = 265
+      object cmbAnalyseName: TJvComboBox
+        Left = 474
         Top = 44
         Width = 145
         Height = 21
         Style = csDropDownList
         Sorted = True
         TabOrder = 3
+      end
+      object JvComboBox1: TJvComboBox
+        Left = 245
+        Top = 44
+        Width = 145
+        Height = 21
+        Style = csDropDownList
+        Sorted = True
+        TabOrder = 4
+        Items.Strings = (
+          '')
+      end
+      object JvComboBox3: TJvComboBox
+        Left = 245
+        Top = 21
+        Width = 145
+        Height = 21
+        Style = csDropDownList
+        Sorted = True
+        TabOrder = 5
+        Items.Strings = (
+          '')
+      end
+      object cmbKundeNr: TJvComboBox
+        Left = 692
+        Top = 21
+        Width = 145
+        Height = 21
+        Style = csDropDownList
+        Sorted = True
+        TabOrder = 6
+        Items.Strings = (
+          '')
+      end
+      object cmbKundeName: TJvComboBox
+        Left = 692
+        Top = 44
+        Width = 145
+        Height = 21
+        Style = csDropDownList
+        Sorted = True
+        TabOrder = 7
+        Items.Strings = (
+          '')
       end
     end
     object JvPanel3: TJvPanel
@@ -170,14 +241,12 @@ object PruefBrow: TPruefBrow
             Expanded = False
             FieldName = 'PbNr'
             Title.Caption = 'PB-Nr.'
-            Width = 64
             Visible = True
           end
           item
             Expanded = False
             FieldName = 'PB_Datum'
             Title.Caption = 'PB-Datum'
-            Width = 64
             Visible = True
           end
           item

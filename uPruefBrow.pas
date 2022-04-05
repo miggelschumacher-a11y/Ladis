@@ -28,9 +28,17 @@ type
     cmbAnalyseNr: TJvComboBox;
     Label2: TLabel;
     Label3: TLabel;
-    JvComboBox2: TJvComboBox;
+    cmbAnalyseName: TJvComboBox;
     cmbAnalyseNr_Bind: TBindList;
     cmbPB_Bind: TBindList;
+    JvComboBox1: TJvComboBox;
+    Label4: TLabel;
+    Label5: TLabel;
+    JvComboBox3: TJvComboBox;
+    cmbKundeNr: TJvComboBox;
+    Label6: TLabel;
+    Label7: TLabel;
+    cmbKundeName: TJvComboBox;
     procedure FormShow(Sender: TObject);
     procedure grdPruefDrawColumnCell(Sender: TObject; const Rect: TRect; DataCol: Integer; Column: TColumn; State: TGridDrawState);
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
