@@ -396,7 +396,7 @@ object PruefBrow: TPruefBrow
       FormatExpressions = <
         item
           ControlExpression = 'Text'
-          SourceExpression = 'FormatDateTime('#39'yyyy.mm.dd'#39',PB_Datum.AsDateTime)'
+          SourceExpression = 'FormatDateTime('#39'dd.mm.yyyy'#39',PB_Datum.AsDateTime)'
         end>
       FormatControlExpressions = <>
       ClearControlExpressions = <>
