@@ -33,7 +33,7 @@ object PruefBrow: TPruefBrow
       Left = 0
       Top = 0
       Width = 1026
-      Height = 153
+      Height = 105
       Margins.Left = 10
       Margins.Top = 0
       Margins.Right = 10
@@ -42,75 +42,80 @@ object PruefBrow: TPruefBrow
       BevelOuter = bvNone
       TabOrder = 0
       object PI: TLabel
-        Left = 16
-        Top = 24
+        Left = 1
+        Top = 9
         Width = 10
         Height = 13
         Caption = 'PI'
       end
       object Label1: TLabel
-        Left = 16
-        Top = 50
+        Left = 1
+        Top = 35
         Width = 12
         Height = 13
         Caption = 'PB'
       end
       object Label2: TLabel
-        Left = 399
-        Top = 25
+        Left = 384
+        Top = 10
         Width = 57
         Height = 13
         Caption = 'Analyse-Nr.'
       end
       object Label3: TLabel
-        Left = 399
-        Top = 47
+        Left = 384
+        Top = 32
         Width = 69
         Height = 13
         Caption = 'Analyse-Name'
       end
       object Label4: TLabel
-        Left = 192
-        Top = 50
+        Left = 177
+        Top = 35
         Width = 47
         Height = 13
         Caption = 'PB-Datum'
       end
       object Label5: TLabel
-        Left = 192
-        Top = 24
+        Left = 177
+        Top = 9
         Width = 32
         Height = 13
         Caption = 'PA-Nr.'
       end
       object Label6: TLabel
-        Left = 625
-        Top = 25
+        Left = 610
+        Top = 10
         Width = 49
         Height = 13
         Caption = 'Kunde-Nr.'
       end
       object Label7: TLabel
-        Left = 625
-        Top = 50
+        Left = 610
+        Top = 35
         Width = 61
         Height = 13
         Caption = 'Kunde-Name'
       end
+      object Label8: TLabel
+        Left = 177
+        Top = 66
+        Width = 21
+        Height = 13
+        Caption = 'Jahr'
+      end
       object cmbPB: TJvComboBox
-        Left = 33
-        Top = 44
+        Left = 18
+        Top = 29
         Width = 145
         Height = 21
         Style = csDropDownList
         Sorted = True
         TabOrder = 0
-        Items.Strings = (
-          '')
       end
       object cmbPI: TJvComboBox
-        Left = 33
-        Top = 21
+        Left = 18
+        Top = 6
         Width = 145
         Height = 21
         Style = csDropDownList
@@ -118,75 +123,83 @@ object PruefBrow: TPruefBrow
         TabOrder = 1
       end
       object cmbAnalyseNr: TJvComboBox
-        Left = 474
-        Top = 21
+        Left = 459
+        Top = 6
         Width = 145
         Height = 21
         Style = csDropDownList
         Sorted = True
         TabOrder = 2
-        Items.Strings = (
-          '')
       end
       object cmbAnalyseName: TJvComboBox
-        Left = 474
-        Top = 44
+        Left = 459
+        Top = 29
         Width = 145
         Height = 21
         Style = csDropDownList
         Sorted = True
         TabOrder = 3
       end
-      object JvComboBox1: TJvComboBox
-        Left = 245
-        Top = 44
+      object cmbPbDatum: TJvComboBox
+        Left = 230
+        Top = 29
         Width = 145
         Height = 21
         Style = csDropDownList
         Sorted = True
         TabOrder = 4
-        Items.Strings = (
-          '')
       end
-      object JvComboBox3: TJvComboBox
-        Left = 245
-        Top = 21
+      object cmbPaNr: TJvComboBox
+        Left = 230
+        Top = 6
         Width = 145
         Height = 21
         Style = csDropDownList
         Sorted = True
         TabOrder = 5
-        Items.Strings = (
-          '')
       end
       object cmbKundeNr: TJvComboBox
-        Left = 692
-        Top = 21
+        Left = 677
+        Top = 6
         Width = 145
         Height = 21
         Style = csDropDownList
         Sorted = True
         TabOrder = 6
-        Items.Strings = (
-          '')
       end
       object cmbKundeName: TJvComboBox
-        Left = 692
-        Top = 44
+        Left = 677
+        Top = 29
         Width = 145
         Height = 21
         Style = csDropDownList
         Sorted = True
         TabOrder = 7
-        Items.Strings = (
-          '')
+      end
+      object Button1: TButton
+        Left = 18
+        Top = 56
+        Width = 145
+        Height = 25
+        Caption = 'Daten laden'
+        TabOrder = 8
+        OnClick = Button1Click
+      end
+      object cmbJahr: TJvComboBox
+        Left = 230
+        Top = 60
+        Width = 145
+        Height = 21
+        Style = csDropDownList
+        Sorted = True
+        TabOrder = 9
       end
     end
     object JvPanel3: TJvPanel
       Left = 0
-      Top = 153
+      Top = 105
       Width = 1026
-      Height = 512
+      Height = 560
       Margins.Left = 10
       Margins.Top = 0
       Margins.Right = 10
@@ -194,11 +207,13 @@ object PruefBrow: TPruefBrow
       Align = alClient
       BevelOuter = bvNone
       TabOrder = 1
+      ExplicitTop = 153
+      ExplicitHeight = 512
       object grdPruef: TJvDBUltimGrid
         Left = 0
         Top = 0
         Width = 1026
-        Height = 512
+        Height = 560
         Align = alClient
         BorderStyle = bsNone
         DataSource = srcPruef
@@ -211,13 +226,13 @@ object PruefBrow: TPruefBrow
         TitleFont.Style = []
         OnDrawColumnCell = grdPruefDrawColumnCell
         BevelInner = bvNone
+        OnTitleBtnClick = grdPruefTitleBtnClick
         SelectColumnsDialogStrings.Caption = 'Select columns'
         SelectColumnsDialogStrings.OK = '&OK'
         SelectColumnsDialogStrings.NoSelectionWarning = 'At least one column must be visible!'
         EditControls = <>
         RowsHeight = 17
         TitleRowHeight = 17
-        SortWith = swFields
         Columns = <
           item
             Expanded = False
@@ -278,15 +293,15 @@ object PruefBrow: TPruefBrow
   end
   object BindScopeDB1: TBindScopeDB
     DataSource = srcPruef
-    Left = 464
-    Top = 72
+    Left = 512
+    Top = 192
   end
   object BindingsList1: TBindingsList
     Methods = <>
     OutputConverters = <>
     UseAppManager = True
-    Left = 544
-    Top = 72
+    Left = 608
+    Top = 184
     object cmbPI_Bind: TBindList
       Category = 'Listen'
       ControlComponent = cmbPI
@@ -300,6 +315,30 @@ object PruefBrow: TPruefBrow
       ClearControlExpressions = <>
       AutoFill = False
     end
+    object cmbPB_Bind: TBindList
+      Category = 'Listen'
+      ControlComponent = cmbPB
+      SourceComponent = BindScopeDB1
+      FormatExpressions = <
+        item
+          ControlExpression = 'Text'
+          SourceExpression = 'PbNr.AsString'
+        end>
+      FormatControlExpressions = <>
+      ClearControlExpressions = <>
+    end
+    object cmbPaNr_Bind: TBindList
+      Category = 'Listen'
+      ControlComponent = cmbPaNr
+      SourceComponent = BindScopeDB1
+      FormatExpressions = <
+        item
+          ControlExpression = 'Text'
+          SourceExpression = 'PaNr.AsString'
+        end>
+      FormatControlExpressions = <>
+      ClearControlExpressions = <>
+    end
     object cmbAnalyseNr_Bind: TBindList
       Category = 'Listen'
       ControlComponent = cmbAnalyseNr
@@ -312,14 +351,50 @@ object PruefBrow: TPruefBrow
       FormatControlExpressions = <>
       ClearControlExpressions = <>
     end
-    object cmbPB_Bind: TBindList
+    object cmbAnalyseName_Bind: TBindList
       Category = 'Listen'
-      ControlComponent = cmbPB
+      ControlComponent = cmbAnalyseName
       SourceComponent = BindScopeDB1
       FormatExpressions = <
         item
           ControlExpression = 'Text'
-          SourceExpression = 'PbNr.AsString'
+          SourceExpression = 'AnalyseName.AsString'
+        end>
+      FormatControlExpressions = <>
+      ClearControlExpressions = <>
+    end
+    object cmbPBDatum_Bind: TBindList
+      Category = 'Listen'
+      ControlComponent = cmbPbDatum
+      SourceComponent = BindScopeDB1
+      FormatExpressions = <
+        item
+          ControlExpression = 'Text'
+          SourceExpression = 'FormatDateTime('#39'yyyy.mm.dd'#39',PB_Datum.AsDateTime)'
+        end>
+      FormatControlExpressions = <>
+      ClearControlExpressions = <>
+    end
+    object cmbKundeNr_Bind: TBindList
+      Category = 'Listen'
+      ControlComponent = cmbKundeNr
+      SourceComponent = BindScopeDB1
+      FormatExpressions = <
+        item
+          ControlExpression = 'Text'
+          SourceExpression = 'KundeNummer.AsString'
+        end>
+      FormatControlExpressions = <>
+      ClearControlExpressions = <>
+    end
+    object cmbKundeName_Bind: TBindList
+      Category = 'Listen'
+      ControlComponent = cmbKundeName
+      SourceComponent = BindScopeDB1
+      FormatExpressions = <
+        item
+          ControlExpression = 'Text'
+          SourceExpression = 'KundeName1'#13#10'.AsString'
         end>
       FormatControlExpressions = <>
       ClearControlExpressions = <>

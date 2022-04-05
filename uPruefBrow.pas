@@ -12,6 +12,7 @@ uses
   JvCombobox, JvDBCombobox, Data.Bind.DBScope;
 
 type
+  TPruefBrowExtraSortFn = procedure (aItemListe: TStringlist) of object;
   TPruefBrow = class(TForm)
     JvPanel1: TJvPanel;
     JvPanel2: TJvPanel;
@@ -31,21 +32,34 @@ type
     cmbAnalyseName: TJvComboBox;
     cmbAnalyseNr_Bind: TBindList;
     cmbPB_Bind: TBindList;
-    JvComboBox1: TJvComboBox;
+    cmbPbDatum: TJvComboBox;
     Label4: TLabel;
     Label5: TLabel;
-    JvComboBox3: TJvComboBox;
+    cmbPaNr: TJvComboBox;
     cmbKundeNr: TJvComboBox;
     Label6: TLabel;
     Label7: TLabel;
     cmbKundeName: TJvComboBox;
+    cmbPaNr_Bind: TBindList;
+    cmbAnalyseName_Bind: TBindList;
+    cmbPBDatum_Bind: TBindList;
+    cmbKundeNr_Bind: TBindList;
+    cmbKundeName_Bind: TBindList;
+    Button1: TButton;
+    cmbJahr: TJvComboBox;
+    Label8: TLabel;
     procedure FormShow(Sender: TObject);
     procedure grdPruefDrawColumnCell(Sender: TObject; const Rect: TRect; DataCol: Integer; Column: TColumn; State: TGridDrawState);
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
+    procedure Button1Click(Sender: TObject);
+    procedure grdPruefTitleBtnClick(Sender: TObject; ACol: Integer;
+      Field: TField);
   private
     fProbeManager: TProbeManager;
     procedure OnAftershow(var Msg : TMessage); message cOnAfterShow;
     procedure OnPruefsatzInMemTable(var Msg : TMessage); message cOnPruefsatzInMemTable;
+    procedure FuelleCombo(aCombo: TJvComboBox; aBindList: TBindList; aPruefBrowExtraSortFn: TPruefBrowExtraSortFn = nil);
+    procedure SortNummern(aNummerListe: TStringList);
   public
     constructor Create;
     destructor Destroy; override;
@@ -58,7 +72,7 @@ implementation
 
 {$R *.dfm}
 
-uses uDBGridExtras, uInfoTextManager;
+uses uDBGridExtras, uInfoTextManager, DateUtils, uNummernliste;
 
 { TPruefBrow }
 
@@ -66,6 +80,8 @@ uses uDBGridExtras, uInfoTextManager;
 **************************************************************************************************************************************************************************************************************************************************** TPruefBrow ****************************************************************************************************************************************************************************************************************************************************
 }
 constructor TPruefBrow.Create;
+var
+  i, mAktuellesJahr : integer;
 begin
   inherited Create(Application);
   fProbeManager := TProbeManager.Create();
@@ -74,14 +90,25 @@ begin
   fProbeManager.LadisDB.mtPruef.MasterSource := nil;
   fProbeManager.LadisDB.mtPruef.MasterFields := '';
   srcPruef.DataSet := fProbeManager.LadisDB.mtPruef;
-  srcPruef.DataSet.Open;
   grdPruef.SortedField := 'PI';
+  fProbeManager.SortPruefDataset('PI');
+
+  mAktuellesJahr := YearOf(now);
+  for I := mAktuellesJahr downto mAktuellesJahr-3
+  do cmbJahr.Items.Add(IntToStr(i));
+
+  cmbJahr.ItemIndex := 0;
 end;
 
 destructor TPruefBrow.Destroy;
 begin
   FreeAndNil(fProbeManager);
   inherited Destroy;
+end;
+
+procedure TPruefBrow.Button1Click(Sender: TObject);
+begin
+  fProbeManager.LadePruef(StrToInt(cmbJahr.Text));
 end;
 
 procedure TPruefBrow.FormClose(Sender: TObject; var Action: TCloseAction);
@@ -94,52 +121,81 @@ begin
   PostMessage(Handle, cOnAfterShow, 0, 0);
 end;
 
+procedure TPruefBrow.FuelleCombo(aCombo: TJvComboBox; aBindList: TBindList; aPruefBrowExtraSortFn: TPruefBrowExtraSortFn = nil);
+var
+  mTmp: TStringList;
+begin
+  mTmp:= TStringList.Create;
+  try
+    mTmp.Duplicates := TDuplicates.dupIgnore;
+    mTmp.Sorted := true;
+
+    aBindList.FillList;
+    mTmp.Assign(aCombo.Items);
+
+    if(Assigned(aPruefBrowExtraSortFn))
+    then aPruefBrowExtraSortFn(mTmp);
+
+    aCombo.Items.Clear;
+    aCombo.Items.Assign(mTmp);
+    aCombo.Items.Insert(0,'');
+  finally
+    mTmp.Free;
+  end;
+end;
+
 procedure TPruefBrow.grdPruefDrawColumnCell(Sender: TObject; const Rect: TRect; DataCol: Integer; Column: TColumn; State: TGridDrawState);
 begin
   Application.ProcessMessages;
   TDBGridExtras.StaticDrawRow(grdPruef,Rect,Column.Field, Typen.cActiveRowBk,State,[]);
 end;
 
-procedure TPruefBrow.OnAftershow(var Msg : TMessage);
+procedure TPruefBrow.grdPruefTitleBtnClick(Sender: TObject; ACol: Integer;
+  Field: TField);
 begin
-  fProbeManager.LadePruef(2020);
+  ProbeManager.SortPruefDataset(Field.FieldName);
 end;
 
-procedure TPruefBrow.OnPruefsatzInMemTable(var Msg: TMessage);
-var
-  mTmp: TStringList;
+procedure TPruefBrow.OnAftershow(var Msg : TMessage);
+begin
+  self.Resize;
+end;
+
+procedure TPruefBrow.OnPruefsatzInMemTable(var Msg : TMessage);
 begin
   grdPruef.DataSource.DataSet.EnableControls;
   Application.ProcessMessages;
   if(Msg.WParam = Integer(TProgressbarAction.pbaEnd))
   then begin
-    mTmp := TStringList.Create;
-    try
-      mTmp.Duplicates := TDuplicates.dupIgnore;
-      mTmp.Sorted := true;
-
-      cmbPI_Bind.FillList;
-      cmbPI.Items.Insert(0,'');
-      mTmp.Assign(cmbPI.Items);
-      cmbPI.Items.Clear;
-      cmbPI.Items.Assign(mTmp);
-
-      cmbPB_Bind.FillList;
-      cmbPB.Items.Insert(0,'');
-      mTmp.Assign(cmbPB.Items);
-      cmbPB.Items.Clear;
-      cmbPB.Items.Assign(mTmp);
-
-      cmbAnalyseNr_Bind.FillList;
-      cmbAnalyseNr.Items.Insert(0,'');
-      mTmp.Assign(cmbPB.Items);
-      cmbAnalyseNr.Items.Clear;
-      cmbAnalyseNr.Items.Assign(mTmp);
-    finally
-      mTmp.Free;
-    end;
+    FuelleCombo(cmbPI,cmbPI_Bind,SortNummern);
+    FuelleCombo(cmbPB,cmbPB_Bind,SortNummern);
+    FuelleCombo(cmbAnalyseNr,cmbAnalyseNr_Bind,SortNummern);
+    FuelleCombo(cmbAnalyseName,cmbAnalyseName_Bind);
+    FuelleCombo(cmbPaNr, cmbPaNr_Bind,SortNummern);
+    FuelleCombo(cmbKundeNr, cmbKundeNr_Bind,SortNummern);
+    FuelleCombo(cmbKundeName, cmbKundeName_Bind);
+    FuelleCombo(cmbPbDatum, cmbPBDatum_Bind);
   end
   else grdPruef.DataSource.DataSet.DisableControls;
+end;
+
+procedure TPruefBrow.SortNummern(aNummerListe: TStringList);
+var
+  mTmp_NummernListe: TNummernliste;
+  I: Integer;
+begin
+  mTmp_NummernListe:= TNummernliste.Create;
+  try
+    for I := 0 to aNummerListe.Count - 1
+    do mTmp_NummernListe.Add(StrToInt64(aNummerListe[i]));
+    mTmp_NummernListe.Sort;
+
+    aNummerListe.Clear;
+    for I := 0 to mTmp_NummernListe.Count - 1
+    do aNummerListe.Add(IntToStr(mTmp_NummernListe[i]));
+  finally
+    mTmp_NummernListe.Free;
+  end;
 end;
 
 class procedure TPruefBrow.StaticShow;
@@ -158,6 +214,11 @@ begin
   TPruefBrow.Create().Show();
 end;
 
+
 end.
+
+
+
+
 
 

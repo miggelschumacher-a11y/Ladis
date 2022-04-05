@@ -18,6 +18,7 @@ type
     destructor Destroy; override;
     procedure LadeProben(aJahr: Integer; aDatasource: TJvDataSource);
     procedure LadePruef(aJahr: Integer);
+    procedure SortPruefDataset(const aIndexFieldName: string);
     property LadisDB: TLadisDB read fLadisDB;
     property ProbenListe: TProbenListe read fProbenListe;
     property PruefsatzListe: TPruefsatzListe read fPruefsatzListe;
@@ -190,6 +191,11 @@ begin
   finally
     mProgressbarData.Free;
   end;
+end;
+
+procedure TProbeManager.SortPruefDataset(const aIndexFieldName: string);
+begin
+  LadisDB.mtPruef.IndexFieldNames := aIndexFieldName;
 end;
 
 
