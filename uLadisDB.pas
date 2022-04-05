@@ -4,7 +4,7 @@ interface
 
 uses
   System.SysUtils, System.Classes, Datasnap.DBClient, Data.DB, JvMemoryDataset,
-  JvDataSource, uProbe, uPruefSatz, uKunde, Typen, Datasnap.Provider;
+  JvDataSource, uProbe, uPruefSatz, uKunde, Typen, Datasnap.Provider, SimpleDS;
 
 type
   TLadisDB = class(TDataModule)
@@ -214,6 +214,7 @@ begin
 
   if(not mtPruef.Active)
   then mtPruef.CreateDataSet;
+  mtPruef.LogChanges := false;
 
   if(not mtNachuntersuch.Active)
   then mtNachuntersuch.CreateDataSet;
@@ -321,55 +322,54 @@ begin
   mtPruef['PIDat'] := aPruefsatz.LadisPruefsatz.PIDat;
   mtPruef['PILfd'] := aPruefsatz.LadisPruefsatz.PILfd;
   mtPruef['ULfd'] := aPruefsatz.LadisPruefsatz.ULfd;
-  mtPruef['PI'] := TProbe.Static_GetPI(mtPruef.FieldByName('PIDat').AsInteger,mtPruef.FieldByName('PILfd').AsInteger);
-  mtPruef['PbNr'] := StrToInt64(TProbe.Static_GetPI(mtPruef.FieldByName('PbDat').AsInteger,mtPruef.FieldByName('PbLfd').AsInteger));
+  mtPruef['PI'] := TProbe.Static_GetPI(aPruefsatz.LadisPruefsatz.PIDat,aPruefsatz.LadisPruefsatz.PILfd);
+  mtPruef['PbNr'] := StrToInt64(TProbe.Static_GetPI(aPruefsatz.LadisPruefsatz.PbDat,aPruefsatz.LadisPruefsatz.PbLfd));
   mtPruef['KundeNummer'] := aKundeNummer;
   mtPruef['KundeName1'] := aFirma;
   mtPruef['Analyseart'] := aPruefsatz.LadisPruefsatz.Analyseart;
   mtPruef['AnalyseName'] := aAnalysenName;
-
-//  mtPruef['RefProbe'] := aProbeID;
-//  mtPruef['PbDat'] := aPruefsatz.LadisPruefsatz.PbDat;
-//  mtPruef['PbLfd'] := aPruefsatz.LadisPruefsatz.PbLfd;
-//  mtPruef['PbKorrNr'] := aPruefsatz.LadisPruefsatz.PbKorrNr;
-//  mtPruef['PaNr'] := aPruefsatz.LadisPruefsatz.PaNr;
-//  mtPruef['UnterschriftNr'] := aPruefsatz.LadisPruefsatz.UnterschriftNr;
-//  mtPruef['Status'] := aPruefsatz.LadisPruefsatz.Status;
-//  mtPruef['GesamtErgebnis'] := aPruefsatz.LadisPruefsatz.GesamtErgebnis;
-//  mtPruef['Akkreditiert'] := aPruefsatz.LadisPruefsatz.Akkreditiert;
-//  mtPruef['Unterauftrag'] := aPruefsatz.LadisPruefsatz.Unterauftrag;
-//  mtPruef['UnterauftragWer'] := aPruefsatz.LadisPruefsatz.UnterauftragWer;
-//  mtPruef['BeginnWer'] := aPruefsatz.LadisPruefsatz.Beginn.Wer;
-//  mtPruef['BeginnDat'] := aPruefsatz.LadisPruefsatz.Beginn.Dat;
-//  mtPruef['BeginnZeit'] := aPruefsatz.LadisPruefsatz.Beginn.Zeit;
-//  mtPruef['EndeWer'] := aPruefsatz.LadisPruefsatz.Ende.Wer;
-//  mtPruef['EndeDat'] := aPruefsatz.LadisPruefsatz.Ende.Dat;
-//  mtPruef['EndeZeit'] := aPruefsatz.LadisPruefsatz.Ende.Zeit;
-//  mtPruef['Beurteilung'] := Strip(aPruefsatz.LadisPruefsatz.Beurteilung);
-//  mtPruef['AbschlussDat'] := aPruefsatz.LadisPruefsatz.AbschlussDat;
-//  mtPruef['ErfassKz'] := aPruefsatz.LadisPruefsatz.ErfassKz;
-//  mtPruef['KundenAuftrag'] := Strip(aPruefsatz.LadisPruefsatz.KundenAuftrag);
-//  mtPruef['VersDatum'] := aPruefsatz.LadisPruefsatz.VersDatum;
-//  mtPruef['ErgebnisTextNrArr1'] := aPruefsatz.LadisPruefsatz.ErgebnisTextNrArr[1];
-//  mtPruef['ErgebnisTextNrArr2'] := aPruefsatz.LadisPruefsatz.ErgebnisTextNrArr[2];
-//  mtPruef['ErgebnisTextNrArr3'] := aPruefsatz.LadisPruefsatz.ErgebnisTextNrArr[3];
-//  mtPruef['ErgebnisTextNrArr4'] := aPruefsatz.LadisPruefsatz.ErgebnisTextNrArr[4];
-//  mtPruef['ErgebnisTextNrArr5'] := aPruefsatz.LadisPruefsatz.ErgebnisTextNrArr[5];
-//  TExportToSqlDB_Data.SetTextField(mtPruefHistorie,aPruefsatz.LadisPruefsatz.Historie);
-//  mtPruef['PBGenehmigungGenehmigt'] := aPruefsatz.LadisPruefsatz.PBGenehmigung.Genehmigt;
-//  mtPruef['PBGenehmigungWer'] := aPruefsatz.LadisPruefsatz.PBGenehmigung.Wer;
-//  mtPruef['PBGenehmigungDat'] := aPruefsatz.LadisPruefsatz.PBGenehmigung.Dat;
-//  mtPruef['PBGenehmigungZeit'] := aPruefsatz.LadisPruefsatz.PBGenehmigung.Zeit;
-//  mtPruef['PiInLaborStatus'] := aPruefsatz.LadisPruefsatz.PiInLabor.Status;
-//  mtPruef['PiInLaborWerIn'] := aPruefsatz.LadisPruefsatz.PiInLabor.WerIn;
-//  mtPruef['PiInLaborDatIn'] := aPruefsatz.LadisPruefsatz.PiInLabor.DatIn;
-//  mtPruef['PiInLaborZeitIn'] := aPruefsatz.LadisPruefsatz.PiInLabor.ZeitIn;
-//  mtPruef['PiInLaborWerAus'] := aPruefsatz.LadisPruefsatz.PiInLabor.WerAus;
-//  mtPruef['PiInLaborDatAus'] := aPruefsatz.LadisPruefsatz.PiInLabor.DatAus;
-//  mtPruef['PiInLaborZeitAus'] := aPruefsatz.LadisPruefsatz.PiInLabor.ZeitAus;
-//  mtPruef['StandardTextVerwenden'] := aPruefsatz.LadisPruefsatz.StandardTextVerwenden;
-//  mtPruef['POA'] := aPruefsatz.LadisPruefsatz.POA;
-//  mtPruef['PruefauftragKategorie'] := Integer(aPruefsatz.LadisPruefsatz.PruefauftragKategorie);
+  mtPruef['RefProbe'] := aProbeID;
+  mtPruef['PbDat'] := aPruefsatz.LadisPruefsatz.PbDat;
+  mtPruef['PbLfd'] := aPruefsatz.LadisPruefsatz.PbLfd;
+  mtPruef['PbKorrNr'] := aPruefsatz.LadisPruefsatz.PbKorrNr;
+  mtPruef['PaNr'] := aPruefsatz.LadisPruefsatz.PaNr;
+  mtPruef['UnterschriftNr'] := aPruefsatz.LadisPruefsatz.UnterschriftNr;
+  mtPruef['Status'] := aPruefsatz.LadisPruefsatz.Status;
+  mtPruef['GesamtErgebnis'] := aPruefsatz.LadisPruefsatz.GesamtErgebnis;
+  mtPruef['Akkreditiert'] := aPruefsatz.LadisPruefsatz.Akkreditiert;
+  mtPruef['Unterauftrag'] := aPruefsatz.LadisPruefsatz.Unterauftrag;
+  mtPruef['UnterauftragWer'] := aPruefsatz.LadisPruefsatz.UnterauftragWer;
+  mtPruef['BeginnWer'] := aPruefsatz.LadisPruefsatz.Beginn.Wer;
+  mtPruef['BeginnDat'] := aPruefsatz.LadisPruefsatz.Beginn.Dat;
+  mtPruef['BeginnZeit'] := aPruefsatz.LadisPruefsatz.Beginn.Zeit;
+  mtPruef['EndeWer'] := aPruefsatz.LadisPruefsatz.Ende.Wer;
+  mtPruef['EndeDat'] := aPruefsatz.LadisPruefsatz.Ende.Dat;
+  mtPruef['EndeZeit'] := aPruefsatz.LadisPruefsatz.Ende.Zeit;
+  mtPruef['Beurteilung'] := Strip(aPruefsatz.LadisPruefsatz.Beurteilung);
+  mtPruef['AbschlussDat'] := aPruefsatz.LadisPruefsatz.AbschlussDat;
+  mtPruef['ErfassKz'] := aPruefsatz.LadisPruefsatz.ErfassKz;
+  mtPruef['KundenAuftrag'] := Strip(aPruefsatz.LadisPruefsatz.KundenAuftrag);
+  mtPruef['VersDatum'] := aPruefsatz.LadisPruefsatz.VersDatum;
+  mtPruef['ErgebnisTextNrArr1'] := aPruefsatz.LadisPruefsatz.ErgebnisTextNrArr[1];
+  mtPruef['ErgebnisTextNrArr2'] := aPruefsatz.LadisPruefsatz.ErgebnisTextNrArr[2];
+  mtPruef['ErgebnisTextNrArr3'] := aPruefsatz.LadisPruefsatz.ErgebnisTextNrArr[3];
+  mtPruef['ErgebnisTextNrArr4'] := aPruefsatz.LadisPruefsatz.ErgebnisTextNrArr[4];
+  mtPruef['ErgebnisTextNrArr5'] := aPruefsatz.LadisPruefsatz.ErgebnisTextNrArr[5];
+  TExportToSqlDB_Data.SetTextField(mtPruef.FieldByName('Historie'),aPruefsatz.LadisPruefsatz.Historie);
+  mtPruef['PBGenehmigungGenehmigt'] := aPruefsatz.LadisPruefsatz.PBGenehmigung.Genehmigt;
+  mtPruef['PBGenehmigungWer'] := aPruefsatz.LadisPruefsatz.PBGenehmigung.Wer;
+  mtPruef['PBGenehmigungDat'] := aPruefsatz.LadisPruefsatz.PBGenehmigung.Dat;
+  mtPruef['PBGenehmigungZeit'] := aPruefsatz.LadisPruefsatz.PBGenehmigung.Zeit;
+  mtPruef['PiInLaborStatus'] := aPruefsatz.LadisPruefsatz.PiInLabor.Status;
+  mtPruef['PiInLaborWerIn'] := aPruefsatz.LadisPruefsatz.PiInLabor.WerIn;
+  mtPruef['PiInLaborDatIn'] := aPruefsatz.LadisPruefsatz.PiInLabor.DatIn;
+  mtPruef['PiInLaborZeitIn'] := aPruefsatz.LadisPruefsatz.PiInLabor.ZeitIn;
+  mtPruef['PiInLaborWerAus'] := aPruefsatz.LadisPruefsatz.PiInLabor.WerAus;
+  mtPruef['PiInLaborDatAus'] := aPruefsatz.LadisPruefsatz.PiInLabor.DatAus;
+  mtPruef['PiInLaborZeitAus'] := aPruefsatz.LadisPruefsatz.PiInLabor.ZeitAus;
+  mtPruef['StandardTextVerwenden'] := aPruefsatz.LadisPruefsatz.StandardTextVerwenden;
+  mtPruef['POA'] := aPruefsatz.LadisPruefsatz.POA;
+  mtPruef['PruefauftragKategorie'] := Integer(aPruefsatz.LadisPruefsatz.PruefauftragKategorie);
 
   if(aPruefsatz.LadisPruefsatz.PbDat > 0)
   then mtPruef['PB_Datum'] := TConvertDatum.StaticIntDateToDateTime(aPruefsatz.LadisPruefsatz.PbDat);

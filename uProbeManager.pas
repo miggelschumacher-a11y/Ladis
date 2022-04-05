@@ -29,7 +29,7 @@ type
 implementation
 
 uses Forms, Windows, SysUtils, JclStrings, Typen, uNummernliste, Sonstig, Calls,
-  uConvertDatum, DateUtils, uInfoTextManager;
+  uConvertDatum, DateUtils, uInfoTextManager, Math;
 
 {
   ************************************************************************************************************************************************************************************************************************************************** TProbeManager ***************************************************************************************************************************************************************************************************************************************************
@@ -111,6 +111,7 @@ var
   mFirma : string;
   mCmpJahr: Integer;
   mProgressbarData: TProgressbarHelper;
+  mMessageComp : integer;
 begin
   KundenListe.Clear;
   KundenListe.FuelleAusLadis;
@@ -127,7 +128,13 @@ begin
     mProgressbarData.Max := PruefsatzListe.count;
     SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaStart), Integer(mProgressbarData));
 
+    LadisDB.mtPruef.LogChanges := false;
     LadisDB.mtPruef.DisableControls;
+    AnalysenListe.Sort(TAnalysenListe.TSortAnalyseNr.Create);
+    ProbenListe.Sort(TProbenListe.TSortPi.Create);
+    KundenListe.Sort(TKundenListe.TSortKundeNr.Create);
+    mMessageComp := Max(1, (PruefsatzListe.count-1) div 100);
+
     for I := 0 to PruefsatzListe.count-1
     do begin
       SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaProgress), Integer(mProgressbarData));
@@ -142,14 +149,14 @@ begin
       mFirma := '';
       mAnalysenName := '';
 
-      mPtrAnalyse := AnalysenListe.FindByAnalyseNr(PruefsatzListe[i].LadisPruefsatz.Analyseart);
+      mPtrAnalyse := AnalysenListe.FindByAnalyseNr(PruefsatzListe[i].LadisPruefsatz.Analyseart, true);
       if Assigned(mPtrAnalyse)
       then mAnalysenName := Strip(mPtrAnalyse.LadisAnalyse.Oberbegriff);
-
-      if(ProbenListe.FindFirst(PruefsatzListe[i].GetPI,mPtrProbe))
+//
+      if(ProbenListe.FindFirst(PruefsatzListe[i].GetPI,mPtrProbe, true))
       then begin
         mLadisProbe := mPtrProbe.LadisProbe;
-        mPrtKunde := KundenListe.FindByKundeNr(GetKuNrFuerAuftrag(PruefsatzListe[i].LadisPruefsatz.ULfd, mLadisProbe));
+        mPrtKunde := KundenListe.FindByKundeNr(GetKuNrFuerAuftrag(PruefsatzListe[i].LadisPruefsatz.ULfd, mLadisProbe), true);
         if Assigned(mPrtKunde)
         then begin
           mFirma := Strip(mPrtKunde.LadisKunde.Firma);
@@ -166,7 +173,7 @@ begin
 //      mProgressbarData.UntenText := Format('Prüfe PB "%s"',[mPbVersand.PbMitVersion]);
 
 
-      if(i mod 50 = 0)
+      if(i mod mMessageComp = 0)
       then begin
         PostMessage(MsgWin,cOnPruefsatzInMemTable,0,0);
         Application.ProcessMessages;

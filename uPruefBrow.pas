@@ -48,7 +48,8 @@ begin
   fProbeManager := TProbeManager.Create();
   fProbeManager.MsgWin := Handle;
   grdPruef.AlternateRowColor := Typen.cAlternateRowColor;
-  fProbeManager.LadisDB.mtPruef.DisableConstraints;
+  fProbeManager.LadisDB.mtPruef.MasterSource := nil;
+  fProbeManager.LadisDB.mtPruef.MasterFields := '';
   srcPruef.DataSet := fProbeManager.LadisDB.mtPruef;
   srcPruef.DataSet.Open;
 end;

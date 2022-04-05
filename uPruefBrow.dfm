@@ -98,14 +98,12 @@ object PruefBrow: TPruefBrow
             Expanded = False
             FieldName = 'PbNr'
             Title.Caption = 'PB-Nr.'
-            Width = 64
             Visible = True
           end
           item
             Expanded = False
             FieldName = 'PB_Datum'
             Title.Caption = 'PB-Datum'
-            Width = 64
             Visible = True
           end
           item
@@ -124,7 +122,6 @@ object PruefBrow: TPruefBrow
             Expanded = False
             FieldName = 'KundeName1'
             Title.Caption = 'Firma'
-            Width = 64
             Visible = True
           end>
       end
