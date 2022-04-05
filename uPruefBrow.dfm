@@ -78,6 +78,8 @@ object PruefBrow: TPruefBrow
         Style = csDropDownList
         Sorted = True
         TabOrder = 0
+        Items.Strings = (
+          '')
       end
       object cmbPI: TJvComboBox
         Left = 33
@@ -241,13 +243,6 @@ object PruefBrow: TPruefBrow
       FormatControlExpressions = <>
       ClearControlExpressions = <>
     end
-  end
-  object BindingsList2: TBindingsList
-    Methods = <>
-    OutputConverters = <>
-    UseAppManager = True
-    Left = 640
-    Top = 72
     object cmbPB_Bind: TBindList
       Category = 'Listen'
       ControlComponent = cmbPB
