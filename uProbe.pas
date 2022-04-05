@@ -125,20 +125,23 @@ type
       end;
 
     function Find(const aPI: string; aIsSorted: Boolean = false): Integer; overload;
+    function FindFirst(const aPI: string; var aProbe: TProbe; aIsSorted: Boolean = false): Boolean; overload;
     function Find(const aPI: string; aFindList: TProbenListe; aIsSorted: Boolean = false; aStartIndex: Integer = 0; aCount: Integer = 0): Boolean; overload;
     procedure FuelleAusArchiv(aMonatJahrListe: TList<Integer>; aMitPruefsaetze: Boolean = true);
+    function LadisLoad(aSatzNr: Integer; aFileStream: TFileStream; var aProbe: ProbenType): Boolean; overload;
+    procedure Fuelle(aJahr: Integer);
+    function GetAnzRecords(aFileStream: TFileStream = nil): Integer;
   end;
 
 implementation
 
 uses
   NetzIO, Sonstig, Calls, uAnalyse, uGlimsProbePruefauftrag, Math, uConvertDatum,
-  dKalender;
-
+  dKalender, DateUtils, uDatei, System.IOUtils;
 {
 ************************************************************************************************************************************************************************************************************************************************ TProbenIdentListe *************************************************************************************************************************************************************************************************************************************************
 }
-function TProbenIdentListe.FindPI(aPI: Int64; aIsSorted: Boolean = false): Boolean;
+function TProbenIdentListe.FindPI(aPI: int64; aIsSorted: Boolean = false): Boolean;
 var
   mDummy : integer;
   mSuchMesswertIdent : TProbenIdent;
@@ -699,6 +702,73 @@ begin
   end;
 end;
 
+function TProbenListe.FindFirst(const aPI: string; var aProbe: TProbe; aIsSorted: Boolean = false): Boolean;
+var
+  mProbenListe : TProbenListe;
+begin
+  result := false;
+  mProbenListe := TProbenListe.create;
+  try
+    Find(aPI, mProbenListe, aIsSorted);
+    if(mProbenListe.count > 0)
+    then begin
+      result := true;
+      aProbe := mProbenListe[0];
+    end; //if
+  finally
+    FreeAndNil(mProbenListe);
+  end;
+end;
+
+procedure TProbenListe.Fuelle(aJahr: Integer);
+var
+  mKopfSatzNr: Integer;
+  mMVerz: TMVerz;
+  mAnzahlRecords: Integer;
+  s,mDateiname: string;
+  mFileStream: TFileStream;
+  mProbe: TProbe;
+  mLadisProbe: ProbenType;
+  mJahresListe: TStringlist;
+  I: Integer;
+begin
+  mJahresListe:= TStringlist.Create;
+  try
+    mJahresListe.Add('PROBEN.des');
+    if(aJahr > 0) 
+    then mJahresListe.Add('PROB' + IntToStr(aJahr) + '.des');
+
+    for I := 0 to mJahresListe.Count - 1
+    do begin
+      s := NormDirVz + mJahresListe[i];
+      if not (FileExist(s))
+      then continue;
+
+      mFileStream := TFileStream.Create(s, fmOpenReadWrite or fmShareDenyNone);
+      try
+        mAnzahlRecords := GetAnzRecords(mFileStream);
+        mDateiname := TPath.GetFileName(mFileStream.FileName);
+        mKopfSatzNr := 0;
+
+        while (mKopfSatzNr < mAnzahlRecords)
+        do begin
+          if LadisLoad(mKopfSatzNr, mFileStream, mLadisProbe)
+          then begin
+            mProbe := TProbe.Create;
+            mProbe.LadisProbe := mLadisProbe;
+            Add(mProbe);
+          end;
+          Inc(mKopfSatzNr);
+        end; //while
+      finally
+        mFileStream.Free;
+      end;
+    end;//for
+  finally
+    mJahresListe.Free;
+  end;
+end;
+
 procedure TProbenListe.FuelleAusArchiv(aMonatJahrListe: TList<Integer>; aMitPruefsaetze: Boolean = true);
 var
   i : integer;
@@ -734,6 +804,29 @@ begin
     Add(mProbe);
     aMvz.NextStr(mPiStr,sn,mFound);
   end;//while
+end;
+
+function TProbenListe.GetAnzRecords(aFileStream: TFileStream = nil): Integer;
+begin
+  if not Assigned(aFileStream)
+  then raise Exception.Create('TProbenListe.GetAnzRecords'+#13#10+'FileStream ist nicht gesetzt!');
+  result := aFileStream.Size div Sizeof(ProbenType)
+end;
+
+function TProbenListe.LadisLoad(aSatzNr: Integer; aFileStream: TFileStream; var aProbe: ProbenType): Boolean;
+begin
+  result := false;
+  if not Assigned(aFileStream)
+  then raise Exception.Create('TProbenListe.LadisLoad'+#13#10+'FileStream ist nicht gesetzt!');
+
+  if(aSatzNr >= GetAnzRecords(aFileStream))
+  then exit;
+
+  aFileStream.Position := aSatzNr * Sizeof(aProbe);
+  aFileStream.Read(aProbe,Sizeof(aProbe));
+  EntschluesselnBuf(aProbe,sizeOf(aProbe));
+  result :=     (aProbe.PiDat > 0)
+            and (aProbe.PiLfd > 0);
 end;
 
 {

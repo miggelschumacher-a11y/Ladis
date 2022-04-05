@@ -41,7 +41,10 @@ type
       end;
 
     function FindByAnalyseNr(aAnalyseNr: Integer; aIsSorted: Boolean = false): TAnalyse;
+    procedure FuelleAusLadis; overload;
+    function LadisLoad(aSatzNr: Integer; aFileStream: TFileStream; var aAnSatz: AnalyseType): Boolean;
     function FindErgebnisDarstellung(aErgebnisDarstellung: Integer; aFindList: TAnalysenListe; aIsSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
+    function GetAnzRecords(aFileStream: TFileStream = nil): Integer;
     class function StaticFindErgebnisDarstellung(aErgebnisDarstellung: Integer; aFindList: TAnalysenListe; aIsSorted: Boolean = false; aStartIndex: Integer = 0): Boolean; static;
     procedure SortErgebnisDarstellung;
   end;
@@ -49,7 +52,7 @@ type
 implementation
 
 uses
-  Sonstig, Calls;
+  Sonstig, Calls, System.IOUtils, NetzIO;
 
 {
 ***************************************************************************************************************************************************************************************************************************************************** TAnalyse *****************************************************************************************************************************************************************************************************************************************************
@@ -195,6 +198,53 @@ begin
   FillChar(mLadisAnalyse, SizeOf(mLadisAnalyse), 0);
   mLadisAnalyse.ErgebnisDarstellung := aErgebnisDarstellung;
   result := Find(TAnalyse.Create(mLadisAnalyse), aFindList, TComparer<TAnalyse>(TSortErgebnisDarstellung.Create), false, aStartIndex);
+end;
+
+procedure TAnalysenListe.FuelleAusLadis;
+var
+  mSatzNr: Integer;
+  mAnzahlRecords: Integer;
+  mDateiname: string;
+  mFileStream: TFileStream;
+  mLadisAnalyse: AnalyseType;
+begin
+  mFileStream := TFileStream.Create(NormDirVz + 'Defanaly.des', fmOpenReadWrite or fmShareDenyNone);
+  try
+    mAnzahlRecords := GetAnzRecords(mFileStream);
+    mDateiname := TPath.GetFileName(mFileStream.FileName);
+    mSatzNr := 1;
+
+    while (mSatzNr < mAnzahlRecords)
+    do begin
+      if LadisLoad(mSatzNr, mFileStream, mLadisAnalyse)
+      then Add(TAnalyse.Create(mLadisAnalyse, mSatzNr));
+      Inc(mSatzNr);
+    end; //while
+  finally
+    mFileStream.Free;
+  end;
+end;
+
+function TAnalysenListe.GetAnzRecords(aFileStream: TFileStream = nil): Integer;
+begin
+  if not Assigned(aFileStream)
+  then raise Exception.Create('TAnalysenListe.GetAnzRecords'+#13#10+'FileStream ist nicht gesetzt!');
+  result := aFileStream.Size div Sizeof(AnalyseType)
+end;
+
+function TAnalysenListe.LadisLoad(aSatzNr: Integer; aFileStream: TFileStream; var aAnSatz: AnalyseType): Boolean;
+begin
+  result := false;
+  if not Assigned(aFileStream)
+  then raise Exception.Create('TAnalysenListe.LadisLoad'+#13#10+'FileStream ist nicht gesetzt!');
+
+  if(aSatzNr >= GetAnzRecords(aFileStream))
+  then exit;
+
+  aFileStream.Position := aSatzNr * Sizeof(aAnSatz);
+  aFileStream.Read(aAnsatz,Sizeof(aAnSatz));
+  EntschluesselnBuf(aAnsatz,sizeOf(aAnSatz));
+  result := (aAnsatz.Nummer > 0);
 end;
 
 procedure TAnalysenListe.SortErgebnisDarstellung;

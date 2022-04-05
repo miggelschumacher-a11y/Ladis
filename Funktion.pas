@@ -267,7 +267,7 @@ type
     StatusBar1: TStatusBar;
     StatusBar2: TStatusBar;
     EvalPerformanceInfo1: TMenuItem;
-    mnProben: TMenuItem;
+    mnPruefAuftragsliste: TMenuItem;
     procedure Merke;
     procedure MerkeKeyDown(Sender: TObject; var Key: Word;
                            Shift: TShiftState);
@@ -413,7 +413,7 @@ type
     procedure mnLafaktuClick(Sender: TObject);
     procedure FormCloseQuery(Sender: TObject; var CanClose: Boolean);
     procedure EvalPerformanceInfo1Click(Sender: TObject);
-    procedure mnProbenClick(Sender: TObject);
+    procedure mnPruefAuftragslisteClick(Sender: TObject);
 
   private
     { Private-Deklarationen }
@@ -516,7 +516,8 @@ uses
  DefFP2, uFixParaManager, uAnalysenManager, uPaketManager, uAutoActionManager,
 // uPrintPDF,
  ShellApi, uWirkstoffForm,   System.IOUtils, uMitarbeiterOrdner, uKonfig, uPbVersandForm, uException, uLafaktuManager,
-  Probe4, JclSysInfo, uPbVersand, uPruefsatz, Math, uLafaktuExportForm;
+  Probe4, JclSysInfo, uPbVersand, uPruefsatz, Math, uLafaktuExportForm,
+  uPruefBrow;
 
 
 {$R *.DFM}
@@ -3694,9 +3695,9 @@ begin
     TPreisForm.StaticShowPreise(prpConnectionString01);
 end;
 
-procedure TMain.mnProbenClick(Sender: TObject);
+procedure TMain.mnPruefAuftragslisteClick(Sender: TObject);
 begin
-  TProbenBrow.StaticShow;
+  TPruefBrow.StaticShow;
 end;
 
 procedure TMain.mnLafaktuClick(Sender: TObject);

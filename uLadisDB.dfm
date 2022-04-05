@@ -690,6 +690,7 @@ object LadisDB: TLadisDB
   end
   object mtPruef: TClientDataSet
     Aggregates = <>
+    AutoCalcFields = False
     FieldDefs = <
       item
         Name = 'ID'
@@ -879,6 +880,33 @@ object LadisDB: TLadisDB
       item
         Name = 'PruefauftragKategorie'
         DataType = ftByte
+      end
+      item
+        Name = 'PI'
+        DataType = ftString
+        Size = 10
+      end
+      item
+        Name = 'KundeNummer'
+        DataType = ftInteger
+      end
+      item
+        Name = 'KundeName1'
+        DataType = ftString
+        Size = 50
+      end
+      item
+        Name = 'PbNr'
+        DataType = ftLargeint
+      end
+      item
+        Name = 'AnalyseName'
+        DataType = ftString
+        Size = 30
+      end
+      item
+        Name = 'PB_Datum'
+        DataType = ftDateTime
       end>
     IndexDefs = <
       item
@@ -1036,6 +1064,27 @@ object LadisDB: TLadisDB
     end
     object mtPruefPruefauftragKategorie: TByteField
       FieldName = 'PruefauftragKategorie'
+    end
+    object mtPruefPI: TStringField
+      FieldName = 'PI'
+      Size = 10
+    end
+    object mtPruefKundeNummer: TIntegerField
+      FieldName = 'KundeNummer'
+    end
+    object mtPruefKundeName1: TStringField
+      FieldName = 'KundeName1'
+      Size = 50
+    end
+    object mtPruefAnalyseName: TStringField
+      FieldName = 'AnalyseName'
+      Size = 30
+    end
+    object mtPruefPB_Datum: TDateTimeField
+      FieldName = 'PB_Datum'
+    end
+    object mtPruefPbNr: TLargeintField
+      FieldName = 'PbNr'
     end
   end
   object mtNachuntersuch: TClientDataSet

@@ -386,9 +386,9 @@ object Main: TMain
         Caption = 'Messwert-Import-Info'
         OnClick = mnMesswertImportInfoClick
       end
-      object mnProben: TMenuItem
-        Caption = 'Proben-Liste'
-        OnClick = mnProbenClick
+      object mnPruefAuftragsliste: TMenuItem
+        Caption = 'Pr'#252'fauftrags-Liste'
+        OnClick = mnPruefAuftragslisteClick
       end
     end
     object Auswertungen1: TMenuItem

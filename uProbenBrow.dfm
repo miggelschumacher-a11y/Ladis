@@ -29,7 +29,6 @@ object ProbenBrow: TProbenBrow
     Align = alClient
     BevelOuter = bvNone
     TabOrder = 0
-    ExplicitHeight = 655
     object JvSplitter1: TJvSplitter
       Left = 0
       Top = 315
@@ -47,7 +46,6 @@ object ProbenBrow: TProbenBrow
       Align = alTop
       BevelOuter = bvNone
       TabOrder = 0
-      ExplicitTop = -6
     end
     object grdProbe: TJvDBUltimGrid
       Left = 0
@@ -110,10 +108,8 @@ object ProbenBrow: TProbenBrow
         ActivePage = TabSheet1
         Align = alClient
         TabOrder = 0
-        ExplicitHeight = 415
         object TabSheet1: TTabSheet
           Caption = 'Probe'
-          ExplicitLeft = 0
           object Label7: TLabel
             Left = 327
             Top = 10
@@ -142,34 +138,38 @@ object ProbenBrow: TProbenBrow
             Height = 13
             Caption = 'Charge 3'
           end
+          object Label11: TLabel
+            Left = 327
+            Top = 188
+            Width = 25
+            Height = 13
+            Caption = 'Infos'
+          end
+          object Label12: TLabel
+            Left = 327
+            Top = 95
+            Width = 70
+            Height = 13
+            Caption = 'PA-Bemerkung'
+          end
           object DBMemo1: TDBMemo
-            Left = 352
-            Top = 245
-            Width = 185
+            Left = 403
+            Top = 95
+            Width = 460
             Height = 89
+            DataField = 'PaBemerkung'
             DataSource = srcProbe
+            ScrollBars = ssBoth
             TabOrder = 0
           end
           object JvEdit2: TJvEdit
-            Left = 399
+            Left = 403
             Top = 3
             Width = 121
             Height = 21
             TabOrder = 1
             DataConnector.DataSource = srcProbe
             DataConnector.DataField = 'StrukturKey'
-          end
-          object JvRollOut3: TJvRollOut
-            Left = 568
-            Top = 264
-            Width = 145
-            Height = 170
-            Caption = 'JvRollOut3'
-            TabOrder = 2
-            FAWidth = 145
-            FAHeight = 170
-            FCWidth = 22
-            FCHeight = 22
           end
           object JvPanel4: TJvPanel
             Left = 0
@@ -178,7 +178,7 @@ object ProbenBrow: TProbenBrow
             Height = 642
             Align = alLeft
             BevelOuter = bvNone
-            TabOrder = 3
+            TabOrder = 2
             object roKunden: TJvRollOut
               Left = 0
               Top = 0
@@ -188,7 +188,6 @@ object ProbenBrow: TProbenBrow
               Caption = 'Kunden'
               Placement = plLeft
               TabOrder = 0
-              ExplicitWidth = 257
               FAWidth = 313
               FAHeight = 642
               FCWidth = 22
@@ -202,9 +201,6 @@ object ProbenBrow: TProbenBrow
                 Align = alTop
                 Caption = 'Kunde 2'
                 TabOrder = 0
-                ExplicitLeft = 28
-                ExplicitTop = 84
-                ExplicitWidth = 262
                 object Label1: TLabel
                   Left = 16
                   Top = 24
@@ -247,8 +243,6 @@ object ProbenBrow: TProbenBrow
                 Align = alTop
                 Caption = 'Kunde 1'
                 TabOrder = 1
-                ExplicitTop = 4
-                ExplicitWidth = 262
                 object Label3: TLabel
                   Left = 16
                   Top = 24
@@ -291,7 +285,6 @@ object ProbenBrow: TProbenBrow
                 Align = alTop
                 Caption = 'Kunde 0'
                 TabOrder = 2
-                ExplicitWidth = 262
                 object Label5: TLabel
                   Left = 16
                   Top = 24
@@ -328,42 +321,50 @@ object ProbenBrow: TProbenBrow
             end
           end
           object JvEdit8: TJvEdit
-            Left = 399
+            Left = 403
             Top = 26
             Width = 460
             Height = 21
-            TabOrder = 4
+            TabOrder = 3
             DataConnector.DataSource = srcProbe
             DataConnector.DataField = 'Charge1'
           end
           object JvEdit9: TJvEdit
-            Left = 399
+            Left = 403
             Top = 49
             Width = 460
             Height = 21
-            TabOrder = 5
+            TabOrder = 4
             DataConnector.DataSource = srcProbe
             DataConnector.DataField = 'Charge2'
           end
           object JvEdit10: TJvEdit
-            Left = 399
+            Left = 403
             Top = 72
             Width = 460
             Height = 21
-            TabOrder = 6
+            TabOrder = 5
             DataConnector.DataSource = srcProbe
             DataConnector.DataField = 'Charge3'
+          end
+          object DBMemo2: TDBMemo
+            Left = 403
+            Top = 186
+            Width = 460
+            Height = 89
+            DataField = 'Infos'
+            DataSource = srcProbe
+            ScrollBars = ssBoth
+            TabOrder = 6
           end
         end
         object TabSheet2: TTabSheet
           Caption = 'Probe-Pr'#252'fauftrag'
           ImageIndex = 1
-          ExplicitHeight = 387
         end
         object TabSheet3: TTabSheet
           Caption = 'Pr'#252'f'
           ImageIndex = 2
-          ExplicitHeight = 387
         end
       end
     end
@@ -371,10 +372,5 @@ object ProbenBrow: TProbenBrow
   object srcProbe: TJvDataSource
     Left = 360
     Top = 176
-  end
-  object JvMultiStringHolder1: TJvMultiStringHolder
-    MultipleStrings = <>
-    Left = 728
-    Top = 136
   end
 end

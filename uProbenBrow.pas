@@ -18,14 +18,12 @@ type
     srcProbe: TJvDataSource;
     JvPanel3: TJvPanel;
     JvSplitter1: TJvSplitter;
-    JvMultiStringHolder1: TJvMultiStringHolder;
     JvPageControl1: TJvPageControl;
     TabSheet1: TTabSheet;
     TabSheet2: TTabSheet;
     TabSheet3: TTabSheet;
     DBMemo1: TDBMemo;
     JvEdit2: TJvEdit;
-    JvRollOut3: TJvRollOut;
     JvPanel4: TJvPanel;
     roKunden: TJvRollOut;
     JvEdit1: TJvEdit;
@@ -50,6 +48,9 @@ type
     Label9: TLabel;
     JvEdit10: TJvEdit;
     Label10: TLabel;
+    Label11: TLabel;
+    DBMemo2: TDBMemo;
+    Label12: TLabel;
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
     procedure grdProbeDrawColumnCell(Sender: TObject; const Rect: TRect;
       DataCol: Integer; Column: TColumn; State: TGridDrawState);
@@ -101,8 +102,8 @@ end;
 procedure TProbenBrow.grdProbeDrawColumnCell(Sender: TObject; const Rect: TRect;
   DataCol: Integer; Column: TColumn; State: TGridDrawState);
 begin
-  TDBGridExtras.StaticDrawRow(grdProbe,Rect,Column.Field, Typen.cActiveRowBk,State,[]);
   Application.ProcessMessages;
+  TDBGridExtras.StaticDrawRow(grdProbe,Rect,Column.Field, Typen.cActiveRowBk,State,[]);
 end;
 
 procedure TProbenBrow.OnAftershow(var Msg: TMessage);

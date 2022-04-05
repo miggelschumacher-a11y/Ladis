@@ -35,12 +35,15 @@ type
       end;
 
     function FindByKundeNr(aKundeNr: Integer; aIsSorted: Boolean = false): TKunde;
+    procedure FuelleAusLadis; overload;
+    function LadisLoad(aSatzNr: Integer; aFileStream: TFileStream; var aKundenSatz: KundenType): Boolean;
+    function GetAnzRecords(aFileStream: TFileStream = nil): Integer;
   end;
 
 implementation
 
 uses
-  Calls, Sonstig, NetzIO, DateUtils;
+  Calls, Sonstig, NetzIO, DateUtils, System.IOUtils;
 
 {
 ****************************************************************************************************************************************************************************************************************************************************** TKunde ******************************************************************************************************************************************************************************************************************************************************
@@ -178,6 +181,58 @@ begin
   finally
     mSuchKunde.Free;
   end;
+end;
+
+procedure TKundenListe.FuelleAusLadis;
+var
+  mSatzNr: Integer;
+//  mMVerz: TMVerz;
+  mAnzahlRecords: Integer;
+  mDateiname: string;
+  mFileStream: TFileStream;
+  mKunde: TKunde;
+  mLadisKundenSatz: KundenType;
+begin
+  mFileStream := TFileStream.Create(NormDirVz + 'Kunden.des', fmOpenReadWrite or fmShareDenyNone);
+  try
+    mAnzahlRecords := GetAnzRecords(mFileStream);
+    mDateiname := TPath.GetFileName(mFileStream.FileName);
+    mSatzNr := 1;
+
+    while (mSatzNr < mAnzahlRecords)
+    do begin
+      if LadisLoad(mSatzNr, mFileStream, mLadisKundenSatz)
+      then begin
+        mKunde := TKunde.Create(mLadisKundenSatz);
+        Add(mKunde);
+      end;
+      Inc(mSatzNr);
+    end; //while
+  finally
+    mFileStream.Free;
+  end;
+end;
+
+function TKundenListe.GetAnzRecords(aFileStream: TFileStream = nil): Integer;
+begin
+  if not Assigned(aFileStream)
+  then raise Exception.Create('TKundenListe.GetAnzRecords'+#13#10+'FileStream ist nicht gesetzt!');
+  result := aFileStream.Size div Sizeof(KundenType)
+end;
+
+function TKundenListe.LadisLoad(aSatzNr: Integer; aFileStream: TFileStream; var aKundenSatz: KundenType): Boolean;
+begin
+  result := false;
+  if not Assigned(aFileStream)
+  then raise Exception.Create('TKundenListe.LadisLoad'+#13#10+'FileStream ist nicht gesetzt!');
+
+  if(aSatzNr >= GetAnzRecords(aFileStream))
+  then exit;
+
+  aFileStream.Position := aSatzNr * Sizeof(aKundenSatz);
+  aFileStream.Read(aKundenSatz,Sizeof(aKundenSatz));
+  EntschluesselnBuf(aKundenSatz,sizeOf(aKundenSatz));
+  result := (aKundenSatz.Nummer > 0);
 end;
 
 {
