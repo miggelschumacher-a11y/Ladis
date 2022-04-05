@@ -10,7 +10,7 @@ uses
   Data.Bind.EngExt, Vcl.Bind.DBEngExt, System.Rtti, System.Bindings.Outputs,
   Vcl.Bind.Editors, Data.Bind.Components, Vcl.StdCtrls, JvExStdCtrls,
   JvCombobox, JvDBCombobox, Data.Bind.DBScope, Vcl.DBCtrls, JvDBControls,
-  Vcl.ComCtrls, JvExComCtrls, JvStatusBar;
+  Vcl.ComCtrls, JvExComCtrls, JvStatusBar, JvGroupBox;
 
 type
   TPruefBrowExtraSortFn = procedure (aItemListe: TStringlist) of object;
@@ -46,19 +46,34 @@ type
     cmbPBDatum_Bind: TBindList;
     cmbKundeNr_Bind: TBindList;
     cmbKundeName_Bind: TBindList;
-    Button1: TButton;
+    btnLoad: TButton;
     cmbJahr: TJvComboBox;
     Label8: TLabel;
     JvDBNavigator1: TJvDBNavigator;
     JvStatusBar1: TJvStatusBar;
+    grpFilter: TJvGroupBox;
     procedure FormShow(Sender: TObject);
     procedure grdPruefDrawColumnCell(Sender: TObject; const Rect: TRect; DataCol: Integer; Column: TColumn; State: TGridDrawState);
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
-    procedure Button1Click(Sender: TObject);
     procedure grdPruefTitleClick(Column: TColumn);
     procedure srcPruefDataChange(Sender: TObject; Field: TField);
+    procedure cmbPIChange(Sender: TObject);
+    procedure btnLoadClick(Sender: TObject);
+    procedure grpFilterCheckBoxClick(Sender: TObject);
+  private
+    type
+      TFilter = (fltPI,
+                 fltPB,
+                 fltAnalyseNummer,
+                 fltAnalyseName,
+                 fltPbNr,
+                 fltPbDatum,
+                 fltKundeNr,
+                 fltKundeName);
   private
     fProbeManager: TProbeManager;
+    fFilterListe: TStringList;
+    fLoading: Boolean;
     procedure OnAftershow(var Msg : TMessage); message cOnAfterShow;
     procedure OnPruefsatzInMemTable(var Msg : TMessage); message cOnPruefsatzInMemTable;
     procedure FuelleCombo(aCombo: TJvComboBox; aBindList: TBindList; aPruefBrowExtraSortFn: TPruefBrowExtraSortFn = nil);
@@ -67,6 +82,7 @@ type
     constructor Create;
     destructor Destroy; override;
     class procedure StaticShow; static;
+    procedure DoFilter;
     property ProbeManager: TProbeManager read fProbeManager write fProbeManager;
   end;
 
@@ -85,6 +101,7 @@ uses uDBGridExtras, uInfoTextManager, DateUtils, uNummernliste;
 constructor TPruefBrow.Create;
 var
   i, mAktuellesJahr : integer;
+  f : TFilter;
 begin
   inherited Create(Application);
   fProbeManager := TProbeManager.Create();
@@ -101,17 +118,91 @@ begin
   do cmbJahr.Items.Add(IntToStr(i));
 
   cmbJahr.ItemIndex := 0;
+  fFilterListe := TStringList.Create();
+  for f := Low(TFilter)  to High(TFilter)
+  do fFilterListe.Add('');
 end;
 
 destructor TPruefBrow.Destroy;
 begin
+  FreeAndNil(fFilterListe);
   FreeAndNil(fProbeManager);
   inherited Destroy;
 end;
 
-procedure TPruefBrow.Button1Click(Sender: TObject);
+procedure TPruefBrow.btnLoadClick(Sender: TObject);
 begin
+  fLoading := true;
   fProbeManager.LadePruef(StrToInt(cmbJahr.Text));
+  fLoading := false;
+end;
+
+procedure TPruefBrow.cmbPIChange(Sender: TObject);
+begin
+  DoFilter;
+end;
+
+procedure TPruefBrow.DoFilter;
+var
+  s : string;
+  I: integer;
+begin
+  if not Assigned(grdPruef.DataSource.DataSet)
+  or fLoading
+  then exit;
+
+  s := '';
+  grdPruef.DataSource.DataSet.DisableControls;
+  try
+    grdPruef.DataSource.DataSet.Filter := '';
+
+    for I := 0 to fFilterListe.Count - 1
+    do fFilterListe[i] := '';
+
+    if(Trim(cmbPI.Text)<> '')
+    then begin
+//      s := '(PI like ' +  QuotedStr( '%' + Trim(cmbPI.Text) + '%') + ')';
+      s := '(PI = ' +  Trim(cmbPI.Text) + ')';
+      fFilterListe[Integer(TFilter.fltPI)] := s;
+    end;
+
+    if(Trim(cmbPB.Text) <> '')
+    then begin
+//      s := '(PI like ' +  QuotedStr( '%' + Trim(cmbPI.Text) + '%') + ')';
+      s := '(PBNr = ' +  Trim(cmbPB.Text) + ')';
+      fFilterListe[Integer(TFilter.fltPB)] := s;
+    end;
+
+//
+//
+//    if (Trim(cmbDatei.Text) <> '')
+//    then s := '(Datei like ' +  QuotedStr( '%' + Trim(cmbDatei.Text) + '%') + ')';
+//
+//    if (Trim(cmbKunde.Text) <> '')
+//    then begin
+//      if(Trim(s) <> '')
+//      then s := s + ' and ';
+//
+//      s := s + '(Kundename like ' +  QuotedStr( '%' + Trim(cmbKunde.Text) + '%') + ')';
+//    end;
+//
+    s := '';
+    for I := 0 to fFilterListe.Count - 1
+    do begin
+      if(Trim(fFilterListe[i]) = '')
+      then Continue;
+
+      if(Trim(s) <> '')
+      then s := s + ' and ';
+
+      s := s + fFilterListe[i];
+    end;
+
+    grdPruef.DataSource.DataSet.Filter := s;
+    grdPruef.DataSource.DataSet.Filtered := grpFilter.Checked and (Trim(s) <> '');
+  finally
+    grdPruef.DataSource.DataSet.EnableControls;
+  end;
 end;
 
 procedure TPruefBrow.FormClose(Sender: TObject; var Action: TCloseAction);
@@ -157,6 +248,11 @@ procedure TPruefBrow.grdPruefTitleClick(Column: TColumn);
 begin
   ProbeManager.SortPruefDataset(Column.FieldName);
   grdPruef.Refresh;
+end;
+
+procedure TPruefBrow.grpFilterCheckBoxClick(Sender: TObject);
+begin
+  grdPruef.DataSource.DataSet.Filtered := grpFilter.Checked;
 end;
 
 procedure TPruefBrow.OnAftershow(var Msg : TMessage);
@@ -223,7 +319,11 @@ begin
 end;
 
 
+
 end.
+
+
+
 
 
 

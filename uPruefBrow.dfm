@@ -33,7 +33,7 @@ object PruefBrow: TPruefBrow
       Left = 0
       Top = 0
       Width = 1026
-      Height = 105
+      Height = 121
       Margins.Left = 10
       Margins.Top = 0
       Margins.Right = 10
@@ -41,165 +41,184 @@ object PruefBrow: TPruefBrow
       Align = alTop
       BevelOuter = bvNone
       TabOrder = 0
-      object PI: TLabel
-        Left = 1
-        Top = 9
-        Width = 10
-        Height = 13
-        Caption = 'PI'
-      end
-      object Label1: TLabel
-        Left = 1
-        Top = 35
-        Width = 12
-        Height = 13
-        Caption = 'PB'
-      end
-      object Label2: TLabel
-        Left = 384
-        Top = 10
-        Width = 57
-        Height = 13
-        Caption = 'Analyse-Nr.'
-      end
-      object Label3: TLabel
-        Left = 384
-        Top = 32
-        Width = 69
-        Height = 13
-        Caption = 'Analyse-Name'
-      end
-      object Label4: TLabel
-        Left = 177
-        Top = 35
-        Width = 47
-        Height = 13
-        Caption = 'PB-Datum'
-      end
-      object Label5: TLabel
-        Left = 177
-        Top = 9
-        Width = 32
-        Height = 13
-        Caption = 'PA-Nr.'
-      end
-      object Label6: TLabel
-        Left = 610
-        Top = 10
-        Width = 49
-        Height = 13
-        Caption = 'Kunde-Nr.'
-      end
-      object Label7: TLabel
-        Left = 610
-        Top = 35
-        Width = 61
-        Height = 13
-        Caption = 'Kunde-Name'
-      end
       object Label8: TLabel
         Left = 177
-        Top = 66
+        Top = 98
         Width = 21
         Height = 13
         Caption = 'Jahr'
       end
-      object cmbPB: TJvComboBox
+      object btnLoad: TButton
         Left = 18
-        Top = 29
+        Top = 88
         Width = 145
-        Height = 21
-        Style = csDropDownList
-        Sorted = True
+        Height = 25
+        Caption = 'Daten laden'
         TabOrder = 0
+        OnClick = btnLoadClick
       end
-      object cmbPI: TJvComboBox
-        Left = 18
-        Top = 6
-        Width = 145
-        Height = 21
-        Style = csDropDownList
-        Sorted = True
+      object grpFilter: TJvGroupBox
+        Left = 0
+        Top = 5
+        Width = 841
+        Height = 81
+        Caption = 'Filter'
         TabOrder = 1
+        Checkable = True
+        PropagateEnable = True
+        OnCheckBoxClick = grpFilterCheckBoxClick
+        object Label1: TLabel
+          Left = 9
+          Top = 49
+          Width = 12
+          Height = 13
+          Caption = 'PB'
+        end
+        object Label2: TLabel
+          Left = 392
+          Top = 24
+          Width = 57
+          Height = 13
+          Caption = 'Analyse-Nr.'
+        end
+        object Label3: TLabel
+          Left = 392
+          Top = 46
+          Width = 69
+          Height = 13
+          Caption = 'Analyse-Name'
+        end
+        object Label4: TLabel
+          Left = 185
+          Top = 49
+          Width = 47
+          Height = 13
+          Caption = 'PB-Datum'
+        end
+        object Label5: TLabel
+          Left = 185
+          Top = 23
+          Width = 32
+          Height = 13
+          Caption = 'PA-Nr.'
+        end
+        object Label6: TLabel
+          Left = 618
+          Top = 24
+          Width = 49
+          Height = 13
+          Caption = 'Kunde-Nr.'
+        end
+        object Label7: TLabel
+          Left = 618
+          Top = 49
+          Width = 61
+          Height = 13
+          Caption = 'Kunde-Name'
+        end
+        object PI: TLabel
+          Left = 9
+          Top = 23
+          Width = 10
+          Height = 13
+          Caption = 'PI'
+        end
+        object cmbAnalyseName: TJvComboBox
+          Left = 467
+          Top = 43
+          Width = 145
+          Height = 21
+          Style = csDropDownList
+          Sorted = True
+          TabOrder = 5
+          OnChange = cmbPIChange
+        end
+        object cmbAnalyseNr: TJvComboBox
+          Left = 467
+          Top = 19
+          Width = 145
+          Height = 21
+          Style = csDropDownList
+          Sorted = True
+          TabOrder = 4
+          OnChange = cmbPIChange
+        end
+        object cmbKundeName: TJvComboBox
+          Left = 685
+          Top = 43
+          Width = 145
+          Height = 21
+          Style = csDropDownList
+          Sorted = True
+          TabOrder = 7
+          OnChange = cmbPIChange
+        end
+        object cmbKundeNr: TJvComboBox
+          Left = 685
+          Top = 20
+          Width = 145
+          Height = 21
+          Style = csDropDownList
+          Sorted = True
+          TabOrder = 6
+          OnChange = cmbPIChange
+        end
+        object cmbPaNr: TJvComboBox
+          Left = 238
+          Top = 20
+          Width = 145
+          Height = 21
+          Style = csDropDownList
+          Sorted = True
+          TabOrder = 2
+          OnChange = cmbPIChange
+        end
+        object cmbPB: TJvComboBox
+          Left = 26
+          Top = 43
+          Width = 145
+          Height = 21
+          Style = csDropDownList
+          Sorted = True
+          TabOrder = 1
+          OnChange = cmbPIChange
+        end
+        object cmbPbDatum: TJvComboBox
+          Left = 238
+          Top = 43
+          Width = 145
+          Height = 21
+          Style = csDropDownList
+          Sorted = True
+          TabOrder = 3
+          OnChange = cmbPIChange
+        end
+        object cmbPI: TJvComboBox
+          Left = 26
+          Top = 20
+          Width = 145
+          Height = 21
+          Style = csDropDownList
+          Sorted = True
+          TabOrder = 0
+          OnChange = cmbPIChange
+        end
       end
-      object cmbAnalyseNr: TJvComboBox
-        Left = 459
-        Top = 6
+      object cmbJahr: TJvComboBox
+        Left = 203
+        Top = 90
         Width = 145
         Height = 21
         Style = csDropDownList
         Sorted = True
         TabOrder = 2
       end
-      object cmbAnalyseName: TJvComboBox
-        Left = 459
-        Top = 29
-        Width = 145
-        Height = 21
-        Style = csDropDownList
-        Sorted = True
-        TabOrder = 3
-      end
-      object cmbPbDatum: TJvComboBox
-        Left = 230
-        Top = 29
-        Width = 145
-        Height = 21
-        Style = csDropDownList
-        Sorted = True
-        TabOrder = 4
-      end
-      object cmbPaNr: TJvComboBox
-        Left = 230
-        Top = 6
-        Width = 145
-        Height = 21
-        Style = csDropDownList
-        Sorted = True
-        TabOrder = 5
-      end
-      object cmbKundeNr: TJvComboBox
-        Left = 677
-        Top = 6
-        Width = 145
-        Height = 21
-        Style = csDropDownList
-        Sorted = True
-        TabOrder = 6
-      end
-      object cmbKundeName: TJvComboBox
-        Left = 677
-        Top = 29
-        Width = 145
-        Height = 21
-        Style = csDropDownList
-        Sorted = True
-        TabOrder = 7
-      end
-      object Button1: TButton
-        Left = 18
-        Top = 56
-        Width = 145
-        Height = 25
-        Caption = 'Daten laden'
-        TabOrder = 8
-        OnClick = Button1Click
-      end
-      object cmbJahr: TJvComboBox
-        Left = 230
-        Top = 60
-        Width = 145
-        Height = 21
-        Style = csDropDownList
-        Sorted = True
-        TabOrder = 9
-      end
     end
     object JvPanel3: TJvPanel
       Left = 0
-      Top = 105
+      Top = 121
       Width = 1026
-      Height = 560
+      Height = 544
       Margins.Left = 10
       Margins.Top = 0
       Margins.Right = 10
@@ -213,7 +232,7 @@ object PruefBrow: TPruefBrow
         Left = 0
         Top = 0
         Width = 1026
-        Height = 516
+        Height = 500
         Align = alClient
         BorderStyle = bsNone
         DataSource = srcPruef
@@ -286,7 +305,7 @@ object PruefBrow: TPruefBrow
       end
       object JvDBNavigator1: TJvDBNavigator
         Left = 0
-        Top = 516
+        Top = 500
         Width = 1026
         Height = 25
         DataSource = srcPruef
@@ -299,7 +318,7 @@ object PruefBrow: TPruefBrow
       end
       object JvStatusBar1: TJvStatusBar
         Left = 0
-        Top = 541
+        Top = 525
         Width = 1026
         Height = 19
         Panels = <
