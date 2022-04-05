@@ -648,7 +648,7 @@ begin
       try
         mAnzahlRecords := GetAnzRecords(mFileStream);
         mDateiname := TPath.GetFileName(mFileStream.FileName);
-        mSatzNr := 1;
+        mSatzNr := 0;
 
         while (mSatzNr < mAnzahlRecords)
         do begin

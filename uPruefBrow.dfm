@@ -75,42 +75,42 @@ object PruefBrow: TPruefBrow
           Caption = 'PB'
         end
         object Label2: TLabel
-          Left = 392
+          Left = 379
           Top = 24
           Width = 57
           Height = 13
           Caption = 'Analyse-Nr.'
         end
         object Label3: TLabel
-          Left = 392
+          Left = 379
           Top = 46
           Width = 69
           Height = 13
           Caption = 'Analyse-Name'
         end
         object Label4: TLabel
-          Left = 185
+          Left = 176
           Top = 49
           Width = 47
           Height = 13
           Caption = 'PB-Datum'
         end
         object Label5: TLabel
-          Left = 185
+          Left = 176
           Top = 23
           Width = 32
           Height = 13
           Caption = 'PA-Nr.'
         end
         object Label6: TLabel
-          Left = 618
+          Left = 605
           Top = 24
           Width = 49
           Height = 13
           Caption = 'Kunde-Nr.'
         end
         object Label7: TLabel
-          Left = 618
+          Left = 605
           Top = 49
           Width = 61
           Height = 13
@@ -124,7 +124,7 @@ object PruefBrow: TPruefBrow
           Caption = 'PI'
         end
         object cmbAnalyseName: TJvComboBox
-          Left = 467
+          Left = 454
           Top = 43
           Width = 145
           Height = 21
@@ -134,7 +134,7 @@ object PruefBrow: TPruefBrow
           OnChange = cmbPIChange
         end
         object cmbAnalyseNr: TJvComboBox
-          Left = 467
+          Left = 454
           Top = 19
           Width = 145
           Height = 21
@@ -144,7 +144,7 @@ object PruefBrow: TPruefBrow
           OnChange = cmbPIChange
         end
         object cmbKundeName: TJvComboBox
-          Left = 685
+          Left = 672
           Top = 43
           Width = 145
           Height = 21
@@ -154,7 +154,7 @@ object PruefBrow: TPruefBrow
           OnChange = cmbPIChange
         end
         object cmbKundeNr: TJvComboBox
-          Left = 685
+          Left = 672
           Top = 20
           Width = 145
           Height = 21
@@ -164,7 +164,7 @@ object PruefBrow: TPruefBrow
           OnChange = cmbPIChange
         end
         object cmbPaNr: TJvComboBox
-          Left = 238
+          Left = 229
           Top = 20
           Width = 145
           Height = 21
@@ -184,7 +184,7 @@ object PruefBrow: TPruefBrow
           OnChange = cmbPIChange
         end
         object cmbPbDatum: TJvComboBox
-          Left = 238
+          Left = 229
           Top = 43
           Width = 145
           Height = 21
