@@ -11,7 +11,8 @@ object PruefBrow: TPruefBrow
   Font.Name = 'Tahoma'
   Font.Style = []
   OldCreateOrder = False
-  Position = poMainFormCenter
+  Position = poScreenCenter
+  OnClose = FormClose
   OnShow = FormShow
   PixelsPerInch = 96
   TextHeight = 13
@@ -40,6 +41,38 @@ object PruefBrow: TPruefBrow
       Align = alTop
       BevelOuter = bvNone
       TabOrder = 0
+      object PI: TLabel
+        Left = 16
+        Top = 24
+        Width = 10
+        Height = 13
+        Caption = 'PI'
+      end
+      object Label1: TLabel
+        Left = 16
+        Top = 54
+        Width = 12
+        Height = 13
+        Caption = 'PB'
+      end
+      object cmbPB: TJvComboBox
+        Left = 32
+        Top = 48
+        Width = 145
+        Height = 21
+        Style = csDropDownList
+        Sorted = True
+        TabOrder = 0
+      end
+      object cmbPI: TJvComboBox
+        Left = 32
+        Top = 21
+        Width = 145
+        Height = 21
+        Style = csDropDownList
+        Sorted = True
+        TabOrder = 1
+      end
     end
     object JvPanel3: TJvPanel
       Left = 0
@@ -76,6 +109,7 @@ object PruefBrow: TPruefBrow
         EditControls = <>
         RowsHeight = 17
         TitleRowHeight = 17
+        SortWith = swFields
         Columns = <
           item
             Expanded = False
@@ -92,18 +126,21 @@ object PruefBrow: TPruefBrow
             Expanded = False
             FieldName = 'AnalyseName'
             Title.Caption = 'Analyse-Name'
+            Width = 200
             Visible = True
           end
           item
             Expanded = False
             FieldName = 'PbNr'
             Title.Caption = 'PB-Nr.'
+            Width = 64
             Visible = True
           end
           item
             Expanded = False
             FieldName = 'PB_Datum'
             Title.Caption = 'PB-Datum'
+            Width = 64
             Visible = True
           end
           item
@@ -122,13 +159,59 @@ object PruefBrow: TPruefBrow
             Expanded = False
             FieldName = 'KundeName1'
             Title.Caption = 'Firma'
+            Width = 200
             Visible = True
           end>
       end
     end
   end
   object srcPruef: TJvDataSource
+    DataSet = LadisDB.mtPruef
     Left = 440
     Top = 288
+  end
+  object BindScopeDB1: TBindScopeDB
+    DataSource = srcPruef
+    Left = 440
+    Top = 40
+  end
+  object BindingsList1: TBindingsList
+    Methods = <>
+    OutputConverters = <>
+    UseAppManager = True
+    Left = 552
+    Top = 40
+    object cmbPI_Bind: TBindList
+      Category = 'Listen'
+      ControlComponent = cmbPI
+      SourceComponent = BindScopeDB1
+      FormatExpressions = <
+        item
+          ControlExpression = 'Text'
+          SourceExpression = 'PI.AsString'
+        end>
+      FormatControlExpressions = <>
+      ClearControlExpressions = <>
+      AutoFill = False
+    end
+  end
+  object BindingsList2: TBindingsList
+    Methods = <>
+    OutputConverters = <>
+    UseAppManager = True
+    Left = 648
+    Top = 48
+    object cmbPB_Bind: TBindList
+      Category = 'Listen'
+      ControlComponent = cmbPB
+      SourceComponent = BindScopeDB1
+      FormatExpressions = <
+        item
+          ControlExpression = 'Text'
+          SourceExpression = 'PbNr.AsString'
+        end>
+      FormatControlExpressions = <>
+      ClearControlExpressions = <>
+    end
   end
 end

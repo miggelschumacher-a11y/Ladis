@@ -124,7 +124,8 @@ begin
 
   mProgressbarData:= TProgressbarHelper.Create(Integer(self));
   try
-    mProgressbarData.UntenText := 'Prüfsatz';
+    mProgressbarData.Info := 'Lade Prüf-Aufträge';
+    mProgressbarData.UntenText := '';
     mProgressbarData.Max := PruefsatzListe.count;
     SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaStart), Integer(mProgressbarData));
 
@@ -137,6 +138,7 @@ begin
 
     for I := 0 to PruefsatzListe.count-1
     do begin
+      mProgressbarData.UntenText := Format('%d/%d',[i+1,PruefsatzListe.count]);
       SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaProgress), Integer(mProgressbarData));
 
       mCmpJahr := TProbe.StaticExtractPiJahr(PruefsatzListe[i].GetPI);
@@ -170,19 +172,19 @@ begin
                        mFirma,
                        mAnalysenName);
 
-//      mProgressbarData.UntenText := Format('Prüfe PB "%s"',[mPbVersand.PbMitVersion]);
-
-
       if(i mod mMessageComp = 0)
       then begin
         PostMessage(MsgWin,cOnPruefsatzInMemTable,0,0);
         Application.ProcessMessages;
       end; //if
     end; //for
+    LadisDB.mtPruef.LogChanges := true;
+    LadisDB.mtPruef.First;
     LadisDB.mtPruef.EnableControls;
 
     mProgressbarData.Info := '';
     mProgressbarData.UntenText := '';
+    PostMessage(MsgWin,cOnPruefsatzInMemTable,Integer(TProgressbarAction.pbaEnd),0);
     SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaEnd), Integer(mProgressbarData));
     Application.ProcessMessages;
   finally

@@ -178,12 +178,12 @@ type
     mtProbeK2Firma: TStringField;
     mtProbeK0Firma: TStringField;
     mtProbeK1Firma: TStringField;
-    mtPruefPI: TStringField;
     mtPruefKundeNummer: TIntegerField;
     mtPruefKundeName1: TStringField;
     mtPruefAnalyseName: TStringField;
     mtPruefPB_Datum: TDateTimeField;
     mtPruefPbNr: TLargeintField;
+    mtPruefPI: TLargeintField;
     procedure DataModuleCreate(Sender: TObject);
     procedure mtProbeCalcFields(DataSet: TDataSet);
     procedure DataModuleDestroy(Sender: TObject);
@@ -322,7 +322,7 @@ begin
   mtPruef['PIDat'] := aPruefsatz.LadisPruefsatz.PIDat;
   mtPruef['PILfd'] := aPruefsatz.LadisPruefsatz.PILfd;
   mtPruef['ULfd'] := aPruefsatz.LadisPruefsatz.ULfd;
-  mtPruef['PI'] := TProbe.Static_GetPI(aPruefsatz.LadisPruefsatz.PIDat,aPruefsatz.LadisPruefsatz.PILfd);
+  mtPruef['PI'] := StrToInt64(TProbe.Static_GetPI(aPruefsatz.LadisPruefsatz.PIDat,aPruefsatz.LadisPruefsatz.PILfd));
   mtPruef['PbNr'] := StrToInt64(TProbe.Static_GetPI(aPruefsatz.LadisPruefsatz.PbDat,aPruefsatz.LadisPruefsatz.PbLfd));
   mtPruef['KundeNummer'] := aKundeNummer;
   mtPruef['KundeName1'] := aFirma;

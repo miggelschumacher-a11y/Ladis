@@ -8,7 +8,8 @@ uses
   JvExtComponent, JvPanel, Vcl.Grids, Vcl.DBGrids, JvExDBGrids, JvDBGrid,
   JvDBUltimGrid, Data.DB, JvDataSource, uLadisDB, uProbeManager, Typen,
   Data.Bind.EngExt, Vcl.Bind.DBEngExt, System.Rtti, System.Bindings.Outputs,
-  Vcl.Bind.Editors, Data.Bind.Components;
+  Vcl.Bind.Editors, Data.Bind.Components, Vcl.StdCtrls, JvExStdCtrls,
+  JvCombobox, JvDBCombobox, Data.Bind.DBScope;
 
 type
   TPruefBrow = class(TForm)
@@ -17,8 +18,18 @@ type
     JvPanel3: TJvPanel;
     grdPruef: TJvDBUltimGrid;
     srcPruef: TJvDataSource;
+    BindScopeDB1: TBindScopeDB;
+    BindingsList1: TBindingsList;
+    cmbPI_Bind: TBindList;
+    PI: TLabel;
+    cmbPB: TJvComboBox;
+    Label1: TLabel;
+    cmbPI: TJvComboBox;
+    BindingsList2: TBindingsList;
+    cmbPB_Bind: TBindList;
     procedure FormShow(Sender: TObject);
     procedure grdPruefDrawColumnCell(Sender: TObject; const Rect: TRect; DataCol: Integer; Column: TColumn; State: TGridDrawState);
+    procedure FormClose(Sender: TObject; var Action: TCloseAction);
   private
     fProbeManager: TProbeManager;
     procedure OnAftershow(var Msg : TMessage); message cOnAfterShow;
@@ -35,7 +46,7 @@ implementation
 
 {$R *.dfm}
 
-uses uDBGridExtras;
+uses uDBGridExtras, uInfoTextManager;
 
 { TPruefBrow }
 
@@ -52,12 +63,18 @@ begin
   fProbeManager.LadisDB.mtPruef.MasterFields := '';
   srcPruef.DataSet := fProbeManager.LadisDB.mtPruef;
   srcPruef.DataSet.Open;
+  grdPruef.SortedField := 'PI';
 end;
 
 destructor TPruefBrow.Destroy;
 begin
   FreeAndNil(fProbeManager);
   inherited Destroy;
+end;
+
+procedure TPruefBrow.FormClose(Sender: TObject; var Action: TCloseAction);
+begin
+  Action:= caFree;
 end;
 
 procedure TPruefBrow.FormShow(Sender: TObject);
@@ -77,10 +94,32 @@ begin
 end;
 
 procedure TPruefBrow.OnPruefsatzInMemTable(var Msg: TMessage);
+var
+  mTmp: TStringList;
 begin
   grdPruef.DataSource.DataSet.EnableControls;
   Application.ProcessMessages;
-  grdPruef.DataSource.DataSet.DisableControls;
+  if(Msg.WParam = Integer(TProgressbarAction.pbaEnd))
+  then begin
+    mTmp := TStringList.Create;
+    try
+      mTmp.Duplicates := TDuplicates.dupIgnore;
+      mTmp.Sorted := true;
+      cmbPI_Bind.FillList;
+      cmbPI.Items.Insert(0,'');
+      mTmp.Assign(cmbPI.Items);
+      cmbPI.Items.Clear;
+      cmbPI.Items.Assign(mTmp);
+
+      cmbPB_Bind.FillList;
+      cmbPB.Items.Insert(0,'');
+      mTmp.Assign(cmbPB.Items);
+      cmbPB.Items.Clear;
+      cmbPB.Items.Assign(mTmp);
+    finally
+    end;
+  end
+  else grdPruef.DataSource.DataSet.DisableControls;
 end;
 
 class procedure TPruefBrow.StaticShow;

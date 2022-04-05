@@ -883,8 +883,7 @@ object LadisDB: TLadisDB
       end
       item
         Name = 'PI'
-        DataType = ftString
-        Size = 10
+        DataType = ftLargeint
       end
       item
         Name = 'KundeNummer'
@@ -1065,10 +1064,6 @@ object LadisDB: TLadisDB
     object mtPruefPruefauftragKategorie: TByteField
       FieldName = 'PruefauftragKategorie'
     end
-    object mtPruefPI: TStringField
-      FieldName = 'PI'
-      Size = 10
-    end
     object mtPruefKundeNummer: TIntegerField
       FieldName = 'KundeNummer'
     end
@@ -1085,6 +1080,9 @@ object LadisDB: TLadisDB
     end
     object mtPruefPbNr: TLargeintField
       FieldName = 'PbNr'
+    end
+    object mtPruefPI: TLargeintField
+      FieldName = 'PI'
     end
   end
   object mtNachuntersuch: TClientDataSet
