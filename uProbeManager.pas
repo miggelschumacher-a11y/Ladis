@@ -2,7 +2,7 @@ unit uProbeManager;
 
 interface
 
-uses uLadisDB, uProbe, JvDataSource, uPruefsatz, uKunde, uAnalyse;
+uses uLadisDB, uProbe, JvDataSource, uPruefsatz, uKunde, uAnalyse, Classes ;
 
 type
   TProbeManager = class(TInterfacedObject)
@@ -13,11 +13,12 @@ type
     fKundenListe: TKundenListe;
     fAnalysenListe: TAnalysenListe;
     fMsgWin: THandle;
+    fAbbruch: Boolean;
   public
     constructor Create;
     destructor Destroy; override;
     procedure LadeProben(aJahr: Integer; aDatasource: TJvDataSource);
-    procedure LadePruef(aVonDatum, aBisDatum: TDateTime);
+    procedure LadePruef(aVonDatum, aBisDatum: TDateTime; aAbbruchFn: TNotifyEvent);
     procedure SortPruefDataset(const aIndexFieldName: string);
     property LadisDB: TLadisDB read fLadisDB;
     property ProbenListe: TProbenListe read fProbenListe;
@@ -25,6 +26,7 @@ type
     property KundenListe: TKundenListe read fKundenListe;
     property AnalysenListe: TAnalysenListe read fAnalysenListe;
     property MsgWin: THandle read fMsgWin write fMsgWin;
+    property Abbruch: Boolean read fAbbruch write fAbbruch;
   end;
 
 implementation
@@ -100,7 +102,7 @@ begin
 
 end;
 
-procedure TProbeManager.LadePruef(aVonDatum, aBisDatum: TDateTime);
+procedure TProbeManager.LadePruef(aVonDatum, aBisDatum: TDateTime; aAbbruchFn: TNotifyEvent);
 var
   i : integer;
   mPtrProbe: TProbe;
@@ -114,16 +116,30 @@ var
   mProgressbarData: TProgressbarHelper;
   mModuloWert : integer;
 begin
+  ProbenListe.Clear;
+  ProbenListe.FuelleAusLadis(aVonDatum,aBisDatum);
+
+  if(ProbenListe.Count = 0)
+  then begin
+    LadisMessage('Keine Proben gefunden');
+    exit;
+  end;
+
+  PruefsatzListe.Clear;
+  PruefsatzListe.FuelleAusLadis(aVonDatum,aBisDatum);
+
+  if(PruefsatzListe.Count = 0)
+  then begin
+    LadisMessage('Keine Prüfaufträge gefunden');
+    exit;
+  end;
+
   KundenListe.Clear;
   KundenListe.FuelleAusLadis;
   AnalysenListe.Clear;
   AnalysenListe.FuelleAusLadis;
-  ProbenListe.Clear;
-  ProbenListe.FuelleAusLadis(aVonDatum,aBisDatum);
-  PruefsatzListe.Clear;
-  PruefsatzListe.FuelleAusLadis(aVonDatum,aBisDatum);
 
-  mProgressbarData:= TProgressbarHelper.Create(Integer(self));
+  mProgressbarData:= TProgressbarHelper.Create(Integer(self), aAbbruchFn);
   try
     mProgressbarData.Info := 'Lade Prüf-Aufträge';
     mProgressbarData.UntenText := '';
@@ -140,6 +156,12 @@ begin
 
     for I := 0 to PruefsatzListe.count-1
     do begin
+      if Abbruch
+      then begin
+        Abbruch := false;
+        exit;
+      end;
+
       mProgressbarData.UntenText := Format('%d/%d',[i+1,PruefsatzListe.count]);
       mKundeNr := 0;
       mFirma := '';
@@ -176,13 +198,12 @@ begin
     LadisDB.mtPruef.LogChanges := true;
     LadisDB.mtPruef.First;
     LadisDB.mtPruef.EnableControls;
-
+  finally
     mProgressbarData.Info := '';
     mProgressbarData.UntenText := '';
     PostMessage(MsgWin,cOnPruefsatzInMemTable,Integer(TProgressbarAction.pbaEnd),0);
     SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaEnd), Integer(mProgressbarData));
     Application.ProcessMessages;
-  finally
     mProgressbarData.Free;
   end;
 end;

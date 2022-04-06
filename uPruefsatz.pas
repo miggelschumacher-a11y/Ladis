@@ -130,7 +130,7 @@ implementation
 
 uses
   Calls, NetzIO, Sonstig, uProbe, uUnilabSql, dKalender,
-  DateUtils, uDatei, uConvertDatum, Math, System.IOUtils;
+  DateUtils, uDatei, uConvertDatum, Math, System.IOUtils, uInfoTextManager;
 
 
 { TPruefsatz }
@@ -621,14 +621,19 @@ var
   mPiDatum,
   mVonNurDatum,
   mBisNurDatum : TDateTime;
+  mProgressbarHelper : TProgressbarHelper;
 begin
   mVonNurDatum := Trunc(aVonDatum);
   mBisNurDatum := Trunc(aBisDatum);
 
+  mProgressbarHelper := TProgressbarHelper.Create(Integer(Self));
   mPruefDateiListe:= TStringlist.Create;
   try
     mPruefDateiListe.Add(NormDirVz + '\Samples\PRUEF.des');
     TDatei.StaticErstelleArchivDateiListe(NormDirVz  + 'Samples\','Pruf','des', mPruefDateiListe, false, mVonNurDatum, mBisNurDatum);
+
+    mProgressbarHelper.UntenText := 'Durchsuche Prüf-Dateien';
+    SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaStart), Integer(mProgressbarHelper));
 
     for I := 0 to mPruefDateiListe.Count - 1
     do begin
@@ -643,6 +648,8 @@ begin
         do begin
           if LadisLoad(mSatzNr, mFileStream, mLadisPruefSatz)
           then begin
+            mProgressbarHelper.UntenText :=  Format('Prüfe Auftrags-Analyse #%d aus PI%',[mLadisPruefsatz.Ulfd, TPruefSatz.StaticGetPI(mLadisPruefsatz)]);
+            SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaProgress), Integer(mProgressbarHelper));
             mPiDatum := TConvertDatum.StaticIntDateToDateTime(mLadisPruefSatz.PiDat);
             if DateTimeInRange(mPiDatum, mVonNurDatum, mBisNurDatum)
             then begin
@@ -657,8 +664,13 @@ begin
         mFileStream.Free;
       end;
     end;//for
+
+    mProgressbarHelper.Info := '';
+    mProgressbarHelper.UntenText := '';
+    SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaEnd), Integer(mProgressbarHelper));
   finally
     mPruefDateiListe.Free;
+    mProgressbarHelper.Free;
   end;
 end;
 

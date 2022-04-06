@@ -85,6 +85,7 @@ type
     destructor Destroy; override;
     class procedure StaticShow; static;
     procedure DoFilter;
+    procedure Abbruch(aObject: TObject);
     property ProbeManager: TProbeManager read fProbeManager write fProbeManager;
   end;
 
@@ -93,7 +94,7 @@ implementation
 
 {$R *.dfm}
 
-uses uDBGridExtras, uInfoTextManager, DateUtils, uNummernliste;
+uses uDBGridExtras, uInfoTextManager, DateUtils, uNummernliste, Calls;
 
 { TPruefBrow }
 
@@ -129,11 +130,23 @@ begin
   inherited Destroy;
 end;
 
+procedure TPruefBrow.Abbruch(aObject: TObject);
+begin
+  if LadisJaNein('Abbrechen?')
+  then begin
+    fProbeManager.Abbruch := true;
+    fLoading := false;
+  end;
+end;
+
 procedure TPruefBrow.btnLoadClick(Sender: TObject);
 begin
-  fLoading := true;
-  fProbeManager.LadePruef(cmbVonDatum.Date,cmbBisDatum.Date);
-  fLoading := false;
+  if not fProbeManager.Abbruch
+  then begin
+    fLoading := true;
+    fProbeManager.LadePruef(cmbVonDatum.Date,cmbBisDatum.Date,Abbruch);
+    fLoading := false;
+  end;
 end;
 
 procedure TPruefBrow.cmbPIChange(Sender: TObject);
@@ -335,6 +348,8 @@ end;
 
 
 end.
+
+
 
 
 

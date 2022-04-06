@@ -41,15 +41,16 @@ object PruefBrow: TPruefBrow
       Align = alTop
       BevelOuter = bvNone
       TabOrder = 0
+      ExplicitLeft = -320
       object Label8: TLabel
-        Left = 176
+        Left = 167
         Top = 98
         Width = 18
         Height = 13
         Caption = 'Von'
       end
       object Label9: TLabel
-        Left = 321
+        Left = 312
         Top = 98
         Width = 13
         Height = 13
@@ -212,7 +213,7 @@ object PruefBrow: TPruefBrow
         end
       end
       object cmbVonDatum: TJvDateTimePicker
-        Left = 200
+        Left = 191
         Top = 92
         Width = 113
         Height = 21
@@ -222,7 +223,7 @@ object PruefBrow: TPruefBrow
         DropDownDate = 44657.000000000000000000
       end
       object cmbBisDatum: TJvDateTimePicker
-        Left = 339
+        Left = 330
         Top = 92
         Width = 113
         Height = 21

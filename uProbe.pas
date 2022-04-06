@@ -137,7 +137,7 @@ implementation
 
 uses
   NetzIO, Sonstig, Calls, uAnalyse, uGlimsProbePruefauftrag, Math, uConvertDatum,
-  dKalender, DateUtils, uDatei, System.IOUtils;
+  dKalender, DateUtils, uDatei, System.IOUtils, uInfoTextManager;
 {
 ************************************************************************************************************************************************************************************************************************************************ TProbenIdentListe *************************************************************************************************************************************************************************************************************************************************
 }
@@ -771,14 +771,19 @@ var
   mPiDatum,
   mVonNurDatum,
   mBisNurDatum : TDateTime;
+  mProgressbarHelper : TProgressbarHelper;
 begin
   mVonNurDatum := Trunc(aVonDatum);
   mBisNurDatum := Trunc(aBisDatum);
 
+  mProgressbarHelper := TProgressbarHelper.Create(Integer(Self));
   mProbenDateiListe:= TStringlist.Create;
   try
     mProbenDateiListe.Add(NormDirVz + '\Samples\PROBEN.des');
     TDatei.StaticErstelleArchivDateiListe(NormDirVz + 'Samples\','Prob','des', mProbenDateiListe, false, mVonNurDatum, mBisNurDatum);
+
+    mProgressbarHelper.UntenText := 'Durchsuche Proben-Dateien';
+    SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaStart), Integer(mProgressbarHelper));
 
     for I := 0 to mProbenDateiListe.Count - 1
     do begin
@@ -793,6 +798,8 @@ begin
         do begin
           if LadisLoad(mKopfSatzNr, mFileStream, mLadisProbe)
           then begin
+            mProgressbarHelper.UntenText :=  'Prüfe PI' + TProbe.Static_GetPI(mLadisProbe);
+            SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaProgress), Integer(mProgressbarHelper));
             mPiDatum := TConvertDatum.StaticIntDateToDateTime(mLadisProbe.PiDat);
             if DateTimeInRange(mPiDatum, mVonNurDatum, mBisNurDatum)
             then begin
@@ -807,8 +814,13 @@ begin
         mFileStream.Free;
       end;
     end;//for
+
+    mProgressbarHelper.Info := '';
+    mProgressbarHelper.UntenText := '';
+    SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaEnd), Integer(mProgressbarHelper));
   finally
     mProbenDateiListe.Free;
+    mProgressbarHelper.Free;
   end;
 end;
 

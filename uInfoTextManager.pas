@@ -89,7 +89,8 @@ begin
   fInfoForm := TInfoTextAnzeige.Create(Application);
   fInfoForm.Position := TPosition.poScreenCenter;
 
-  if Assigned(aAbbruchFn)then begin
+  if Assigned(aAbbruchFn)
+  then begin
     fInfoForm.pnAbbruch.Visible := true;
     fInfoForm.Height := fInfoForm.Height + fInfoForm.pnAbbruch.Height;
     fInfoForm.btnAbbruch.OnClick := aAbbruchFn;
