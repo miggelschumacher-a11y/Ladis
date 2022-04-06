@@ -141,12 +141,11 @@ end;
 
 procedure TPruefBrow.btnLoadClick(Sender: TObject);
 begin
-  if not fProbeManager.Abbruch
-  then begin
-    fLoading := true;
-    fProbeManager.LadePruef(cmbVonDatum.Date,cmbBisDatum.Date,Abbruch);
-    fLoading := false;
-  end;
+  btnLoad.Enabled := false;
+  fLoading := true;
+  fProbeManager.LadePruef(cmbVonDatum.Date,cmbBisDatum.Date,Abbruch);
+  fLoading := false;
+  btnLoad.Enabled := true;
 end;
 
 procedure TPruefBrow.cmbPIChange(Sender: TObject);

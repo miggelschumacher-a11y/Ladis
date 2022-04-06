@@ -116,8 +116,15 @@ var
   mProgressbarData: TProgressbarHelper;
   mModuloWert : integer;
 begin
+  Abbruch := false;
+  PruefsatzListe.Abbruch := false;
+  ProbenListe.Abbruch := false;
+
   ProbenListe.Clear;
-  ProbenListe.FuelleAusLadis(aVonDatum,aBisDatum);
+  ProbenListe.FuelleAusLadis(aVonDatum,aBisDatum, fAbbruch);
+
+  if Abbruch or fAbbruch
+  then exit;
 
   if(ProbenListe.Count = 0)
   then begin
@@ -126,7 +133,10 @@ begin
   end;
 
   PruefsatzListe.Clear;
-  PruefsatzListe.FuelleAusLadis(aVonDatum,aBisDatum);
+  PruefsatzListe.FuelleAusLadis(aVonDatum,aBisDatum,fAbbruch);
+
+  if Abbruch or fAbbruch
+  then exit;
 
   if(PruefsatzListe.Count = 0)
   then begin
@@ -157,10 +167,7 @@ begin
     for I := 0 to PruefsatzListe.count-1
     do begin
       if Abbruch
-      then begin
-        Abbruch := false;
-        exit;
-      end;
+      then exit;
 
       mProgressbarData.UntenText := Format('%d/%d',[i+1,PruefsatzListe.count]);
       mKundeNr := 0;

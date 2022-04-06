@@ -117,6 +117,7 @@ type
 
   TProbenListe = class(TObjectList<TProbe>)
   private
+    fAbbruch: Boolean;
     procedure FuelleAusArchivPrim(aMvz: TMVerz; aLoadProbeProc : TLoadProbeProc; aMitPruefsaetze: Boolean = true);
   public
     type
@@ -127,10 +128,12 @@ type
     function Find(const aPI: string; aIsSorted: Boolean = false): Integer; overload;
     function FindFirst(const aPI: string; var aProbe: TProbe; aIsSorted: Boolean = false): Boolean; overload;
     function Find(const aPI: string; aFindList: TProbenListe; aIsSorted: Boolean = false; aStartIndex: Integer = 0; aCount: Integer = 0): Boolean; overload;
+    procedure DoAbbruch(aObject: TObject);
     procedure FuelleAusArchiv(aMonatJahrListe: TList<Integer>; aMitPruefsaetze: Boolean = true);
     function LadisLoad(aSatzNr: Integer; aFileStream: TFileStream; var aProbe: ProbenType): Boolean; overload;
-    procedure FuelleAusLadis(aVonDatum, aBisDatum: TDateTime);
+    procedure FuelleAusLadis(aVonDatum, aBisDatum: TDateTime; var aAbbruch: Boolean);
     function GetAnzRecords(aFileStream: TFileStream = nil): Integer;
+    property Abbruch: Boolean read fAbbruch write fAbbruch;
   end;
 
 implementation
@@ -658,6 +661,12 @@ end;
 {
 *************************************************************************************************************************************************************************************************************************************************** TProbenListe ***************************************************************************************************************************************************************************************************************************************************
 }
+procedure TProbenListe.DoAbbruch(aObject: TObject);
+begin
+  if LadisJaNein('Abbrechen?')
+  then Abbruch := true;
+end;
+
 function TProbenListe.Find(const aPI: string; aIsSorted: Boolean = false): Integer;
 var
   mProbenListe : TProbenListe;
@@ -757,7 +766,7 @@ begin
   end;//while
 end;
 
-procedure TProbenListe.FuelleAusLadis(aVonDatum, aBisDatum: TDateTime);
+procedure TProbenListe.FuelleAusLadis(aVonDatum, aBisDatum: TDateTime; var aAbbruch: Boolean);
 var
   mKopfSatzNr: Integer;
   mMVerz: TMVerz;
@@ -776,30 +785,41 @@ begin
   mVonNurDatum := Trunc(aVonDatum);
   mBisNurDatum := Trunc(aBisDatum);
 
-  mProgressbarHelper := TProgressbarHelper.Create(Integer(Self));
+  mProgressbarHelper := TProgressbarHelper.Create(Integer(Self), DoAbbruch);
   mProbenDateiListe:= TStringlist.Create;
   try
     mProbenDateiListe.Add(NormDirVz + '\Samples\PROBEN.des');
     TDatei.StaticErstelleArchivDateiListe(NormDirVz + 'Samples\','Prob','des', mProbenDateiListe, false, mVonNurDatum, mBisNurDatum);
 
-    mProgressbarHelper.UntenText := 'Durchsuche Proben-Dateien';
-    SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaStart), Integer(mProgressbarHelper));
-
     for I := 0 to mProbenDateiListe.Count - 1
     do begin
+      if Abbruch
+      then begin
+        aAbbruch := true;
+        exit;
+      end;
+
       s := mProbenDateiListe[i];
       mFileStream := TFileStream.Create(s, fmOpenReadWrite or fmShareDenyNone);
       try
         mAnzahlRecords := GetAnzRecords(mFileStream);
+        mProgressbarHelper.Info := Format('Durchsuche Proben-Datei %s --- %d/%d',[TPath.GetFileName(mProbenDateiListe[i]),i+1,mProbenDateiListe.Count]);
+        mProgressbarHelper.Max := mAnzahlRecords;
+        SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaStart), Integer(mProgressbarHelper));
         mDateiname := TPath.GetFileName(mFileStream.FileName);
         mKopfSatzNr := 0;
 
         while (mKopfSatzNr < mAnzahlRecords)
         do begin
+          if Abbruch
+          then begin
+            aAbbruch := true;
+            exit;
+          end;
+
           if LadisLoad(mKopfSatzNr, mFileStream, mLadisProbe)
           then begin
             mProgressbarHelper.UntenText :=  'Prüfe PI' + TProbe.Static_GetPI(mLadisProbe);
-            SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaProgress), Integer(mProgressbarHelper));
             mPiDatum := TConvertDatum.StaticIntDateToDateTime(mLadisProbe.PiDat);
             if DateTimeInRange(mPiDatum, mVonNurDatum, mBisNurDatum)
             then begin
@@ -808,16 +828,17 @@ begin
               Add(mProbe);
             end;//if
           end;
+          mProgressbarHelper.UntenText := '';
+          SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaProgress), Integer(mProgressbarHelper));
           Inc(mKopfSatzNr);
         end; //while
       finally
+        mProgressbarHelper.Info := '';
+        mProgressbarHelper.UntenText := '';
+        SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaEnd), Integer(mProgressbarHelper));
         mFileStream.Free;
       end;
     end;//for
-
-    mProgressbarHelper.Info := '';
-    mProgressbarHelper.UntenText := '';
-    SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaEnd), Integer(mProgressbarHelper));
   finally
     mProbenDateiListe.Free;
     mProgressbarHelper.Free;
