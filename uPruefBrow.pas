@@ -10,7 +10,8 @@ uses
   Data.Bind.EngExt, Vcl.Bind.DBEngExt, System.Rtti, System.Bindings.Outputs,
   Vcl.Bind.Editors, Data.Bind.Components, Vcl.StdCtrls, JvExStdCtrls,
   JvCombobox, JvDBCombobox, Data.Bind.DBScope, Vcl.DBCtrls, JvDBControls,
-  Vcl.ComCtrls, JvExComCtrls, JvStatusBar, JvGroupBox, JvDateTimePicker;
+  Vcl.ComCtrls, JvExComCtrls, JvStatusBar, JvGroupBox, JvDateTimePicker,
+  Vcl.Menus, JvMenus;
 
 type
   TPruefBrowExtraSortFn = procedure (aItemListe: TStringlist) of object;
@@ -23,9 +24,7 @@ type
     BindScopeDB1: TBindScopeDB;
     BindingsList1: TBindingsList;
     cmbPI_Bind: TBindList;
-    PI: TLabel;
     cmbPB: TJvComboBox;
-    Label1: TLabel;
     cmbPI: TJvComboBox;
     cmbAnalyseNr: TJvComboBox;
     Label2: TLabel;
@@ -54,6 +53,12 @@ type
     cmbBisDatum: TJvDateTimePicker;
     Label8: TLabel;
     Label9: TLabel;
+    Button1: TButton;
+    Button2: TButton;
+    JvPopupMenu1: TJvPopupMenu;
+    mnPIoeffnen: TMenuItem;
+    mnAnalyseoeffnen: TMenuItem;
+    mnKundeOeffnen: TMenuItem;
     procedure FormShow(Sender: TObject);
     procedure grdPruefDrawColumnCell(Sender: TObject; const Rect: TRect; DataCol: Integer; Column: TColumn; State: TGridDrawState);
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
@@ -62,6 +67,14 @@ type
     procedure cmbPIChange(Sender: TObject);
     procedure btnLoadClick(Sender: TObject);
     procedure grpFilterCheckBoxClick(Sender: TObject);
+    procedure Button1Click(Sender: TObject);
+    procedure Button2Click(Sender: TObject);
+    procedure grdPruefEditButtonClick(Sender: TObject);
+    procedure mnAnalyseoeffnenClick(Sender: TObject);
+    procedure mnPIoeffnenClick(Sender: TObject);
+    procedure mnKundeOeffnenClick(Sender: TObject);
+    procedure cmbBisDatumExit(Sender: TObject);
+    procedure cmbVonDatumExit(Sender: TObject);
   private
     type
       TFilter = (fltPI,
@@ -80,6 +93,8 @@ type
     procedure OnPruefsatzInMemTable(var Msg : TMessage); message cOnPruefsatzInMemTable;
     procedure FuelleCombo(aCombo: TJvComboBox; aBindList: TBindList; aPruefBrowExtraSortFn: TPruefBrowExtraSortFn = nil);
     procedure SortNummern(aNummerListe: TStringList);
+    procedure ResetFilter(aCombo: TJvComboBox);
+    procedure CheckDatum(aDatum: TDateTime);
   public
     constructor Create;
     destructor Destroy; override;
@@ -148,9 +163,44 @@ begin
   btnLoad.Enabled := true;
 end;
 
+procedure TPruefBrow.Button1Click(Sender: TObject);
+begin
+  ResetFilter(cmbPI);
+end;
+
+procedure TPruefBrow.Button2Click(Sender: TObject);
+begin
+  ResetFilter(cmbPB);
+end;
+
+procedure TPruefBrow.CheckDatum(aDatum: TDateTime);
+begin
+  if(trunc(aDatum) > trunc(now))
+  then begin
+    LadisMessage('Datum darf nicht in der Zukunft sein!');
+    aDatum := now;
+  end;
+end;
+
+procedure TPruefBrow.cmbBisDatumExit(Sender: TObject);
+begin
+  CheckDatum(cmbBisDatum.DateTime);
+
+  if (cmbVonDatum.DateTime > cmbBisDatum.DateTime)
+  then cmbVonDatum.DateTime := cmbBisDatum.DateTime;
+end;
+
 procedure TPruefBrow.cmbPIChange(Sender: TObject);
 begin
   DoFilter;
+end;
+
+procedure TPruefBrow.cmbVonDatumExit(Sender: TObject);
+begin
+  CheckDatum(cmbVonDatum.DateTime);
+
+  if (cmbVonDatum.DateTime < cmbBisDatum.DateTime)
+  then cmbBisDatum.DateTime := cmbVonDatum.DateTime;
 end;
 
 procedure TPruefBrow.DoFilter;
@@ -270,6 +320,13 @@ begin
   TDBGridExtras.StaticDrawRow(grdPruef,Rect,Column.Field, Typen.cActiveRowBk,State,[]);
 end;
 
+procedure TPruefBrow.grdPruefEditButtonClick(Sender: TObject);
+var
+  i : integer;
+begin
+  i := 0 ;
+end;
+
 procedure TPruefBrow.grdPruefTitleClick(Column: TColumn);
 begin
   ProbeManager.SortPruefDataset(Column.FieldName);
@@ -279,6 +336,38 @@ end;
 procedure TPruefBrow.grpFilterCheckBoxClick(Sender: TObject);
 begin
   grdPruef.DataSource.DataSet.Filtered := grpFilter.Checked;
+end;
+
+procedure TPruefBrow.mnAnalyseoeffnenClick(Sender: TObject);
+begin
+  if srcPruef.DataSet.IsEmpty
+  or (srcPruef.DataSet.FieldByName('AnalyseArt').AsInteger = 0)
+  then exit;
+
+  PostMessage( Application.MainFormHandle , cOnShowAnalyse, grdPruef.DataSource.DataSet.FieldByName('AnalyseArt').AsInteger , 0);
+  Application.ProcessMessages;
+end;
+
+procedure TPruefBrow.mnKundeOeffnenClick(Sender: TObject);
+begin
+  if srcPruef.DataSet.IsEmpty
+  or (srcPruef.DataSet.FieldByName('KundeNummer').AsInteger = 0)
+  then exit;
+
+  PostMessage(Application.MainFormHandle,
+              cOnShowKunde,
+              srcPruef.DataSet.FieldByName('KundeNummer').AsInteger, 0);
+end;
+
+procedure TPruefBrow.mnPIoeffnenClick(Sender: TObject);
+begin
+  if srcPruef.DataSet.IsEmpty
+  then exit;
+
+  PostMessage(Application.MainFormHandle,
+              cOnShowProbe,
+              srcPruef.DataSet.FieldByName('PI').AsInteger,
+              srcPruef.DataSet.FieldByName('ULfd').AsInteger);
 end;
 
 procedure TPruefBrow.OnAftershow(var Msg : TMessage);
@@ -302,6 +391,15 @@ begin
     FuelleCombo(cmbPbDatum, cmbPBDatum_Bind);
   end
   else grdPruef.DataSource.DataSet.DisableControls;
+end;
+
+procedure TPruefBrow.ResetFilter(aCombo: TJvComboBox);
+begin
+  if(aCombo.Items.Count > 0)
+  then begin
+    aCombo.ItemIndex := 0;
+    DoFilter;
+  end;
 end;
 
 procedure TPruefBrow.SortNummern(aNummerListe: TStringList);
@@ -347,6 +445,9 @@ end;
 
 
 end.
+
+
+
 
 
 

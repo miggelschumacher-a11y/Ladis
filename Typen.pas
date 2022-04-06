@@ -117,6 +117,7 @@ const MaxPruefAuftrag = 30;
       cOnGanzePI_Geloescht            = cOnLafaktuEndBelegPruefung    + 1;                            // MS 30.03.2022
       cOnAnalyseAusPI_Geloescht       = cOnGanzePI_Geloescht          + 1;                            // MS 30.03.2022
       cOnPruefsatzInMemTable          = cOnAnalyseAusPI_Geloescht     + 1;                            // MS 04.04.2022
+      cOnShowKunde                    = cOnPruefsatzInMemTable        + 1;                            // MS 06.04.2022
 
 
       cErlaubteLager : array[0..2] of string[20] = ('gekühlt','gefroren','Raum-Temperatur');

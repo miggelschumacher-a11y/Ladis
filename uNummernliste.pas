@@ -7,12 +7,12 @@ uses
   System.Generics.Collections, System.Generics.Defaults, Dialogs;
 
 type
-  TNummernliste = class(TList<Integer>)
+  TNummernliste = class(TList<Int64>)
   private
-    fMaxAnzahl: Integer;
+    fMaxAnzahl: Int64;
   public
-    constructor Create(aMaxAnzahl: Integer = MaxInt);
-    property MaxAnzahl: Integer read fMaxAnzahl write fMaxAnzahl;
+    constructor Create(aMaxAnzahl: Int64 = MaxInt);
+    property MaxAnzahl: Int64 read fMaxAnzahl write fMaxAnzahl;
   end;
 
 
@@ -21,7 +21,7 @@ implementation
 {
 ************************************************************************************************************************************************************************************************************************************************** TNummernliste ***************************************************************************************************************************************************************************************************************************************************
 }
-constructor TNummernliste.Create(aMaxAnzahl: Integer = MaxInt);
+constructor TNummernliste.Create(aMaxAnzahl: Int64 = MaxInt);
 begin
   inherited Create;
   fMaxAnzahl := aMaxAnzahl;

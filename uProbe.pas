@@ -8,7 +8,7 @@ uses
   {$endif}
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs, Typen, Mvz,uException,
   uPruefSatz, uKunde, System.Generics.Collections, Generics.Collections, uObjectList, uProbeConst,
-  System.Generics.Defaults, uAnalyseDB;
+  System.Generics.Defaults, uAnalyseDB, uNummernliste;
 
 type
   TVorgabeTageFn = function (out aVorgabeTage : integer): Boolean of object;
@@ -129,7 +129,7 @@ type
     function FindFirst(const aPI: string; var aProbe: TProbe; aIsSorted: Boolean = false): Boolean; overload;
     function Find(const aPI: string; aFindList: TProbenListe; aIsSorted: Boolean = false; aStartIndex: Integer = 0; aCount: Integer = 0): Boolean; overload;
     procedure DoAbbruch(aObject: TObject);
-    procedure FuelleAusArchiv(aMonatJahrListe: TList<Integer>; aMitPruefsaetze: Boolean = true);
+    procedure FuelleAusArchiv(aMonatJahrListe: TNummernListe; aMitPruefsaetze: Boolean = true);
     function LadisLoad(aSatzNr: Integer; aFileStream: TFileStream; var aProbe: ProbenType): Boolean; overload;
     procedure FuelleAusLadis(aVonDatum, aBisDatum: TDateTime; var aAbbruch: Boolean);
     function GetAnzRecords(aFileStream: TFileStream = nil): Integer;
@@ -729,7 +729,7 @@ begin
   end;
 end;
 
-procedure TProbenListe.FuelleAusArchiv(aMonatJahrListe: TList<Integer>; aMitPruefsaetze: Boolean = true);
+procedure TProbenListe.FuelleAusArchiv(aMonatJahrListe: TNummernListe; aMitPruefsaetze: Boolean = true);
 var
   i : integer;
 begin

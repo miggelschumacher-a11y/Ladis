@@ -454,6 +454,7 @@ type
     procedure OnPbVersandInfo (var Msg : TMessage);message cOnPbVersandInfo;
     procedure OnShowProbe (var Msg : TMessage);message cOnShowProbe;
     procedure DoCloseLadis(var Msg : TMessage);message cOnCloseLadis;
+    procedure OnShowKunde(var Msg : TMessage);message cOnShowKunde;
     function getCurrentConString:string;
     function CheckFreigabe:Boolean;
     function GetIP_Adress:string;
@@ -517,7 +518,7 @@ uses
 // uPrintPDF,
  ShellApi, uWirkstoffForm,   System.IOUtils, uMitarbeiterOrdner, uKonfig, uPbVersandForm, uException, uLafaktuManager,
   Probe4, JclSysInfo, uPbVersand, uPruefsatz, Math, uLafaktuExportForm,
-  uPruefBrow;
+  uPruefBrow, Kunden2;
 
 
 {$R *.DFM}
@@ -928,6 +929,25 @@ begin
 
   if InSendMessage then
     ReplyMessage(1);
+end;
+
+procedure TMain.OnShowKunde(var Msg : TMessage);
+var
+  I: Integer;
+begin
+  if CheckZugriffT(21)=false then exit;
+
+  for I := 0 to Screen.FormCount-1
+  do begin
+    if(Screen.Forms[i] is TKundenStamm)
+    and(TKundenStamm(Screen.Forms[i]).Data.Nummer = Msg.WParam)
+    then begin
+      Screen.Forms[i].BringToFront;
+      exit;
+    end; //if
+  end;//for
+
+  TKundenStamm.Create(Application).Run(Msg.WParam);
 end;
 
 procedure TMain.OnShowProbe (var Msg : TMessage);

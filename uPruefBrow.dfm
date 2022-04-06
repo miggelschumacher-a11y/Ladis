@@ -68,71 +68,57 @@ object PruefBrow: TPruefBrow
       object grpFilter: TJvGroupBox
         Left = 0
         Top = 5
-        Width = 833
+        Width = 865
         Height = 81
         Caption = 'Filter'
         TabOrder = 1
         Checkable = True
         PropagateEnable = True
         OnCheckBoxClick = grpFilterCheckBoxClick
-        object Label1: TLabel
-          Left = 9
-          Top = 49
-          Width = 12
-          Height = 13
-          Caption = 'PB'
-        end
         object Label2: TLabel
-          Left = 379
+          Left = 407
           Top = 24
           Width = 57
           Height = 13
           Caption = 'Analyse-Nr.'
         end
         object Label3: TLabel
-          Left = 379
+          Left = 407
           Top = 46
           Width = 69
           Height = 13
           Caption = 'Analyse-Name'
         end
         object Label4: TLabel
-          Left = 176
+          Left = 204
           Top = 49
           Width = 47
           Height = 13
           Caption = 'PB-Datum'
         end
         object Label5: TLabel
-          Left = 176
+          Left = 204
           Top = 23
           Width = 32
           Height = 13
           Caption = 'PA-Nr.'
         end
         object Label6: TLabel
-          Left = 605
+          Left = 633
           Top = 24
           Width = 49
           Height = 13
           Caption = 'Kunde-Nr.'
         end
         object Label7: TLabel
-          Left = 605
+          Left = 633
           Top = 49
           Width = 61
           Height = 13
           Caption = 'Kunde-Name'
         end
-        object PI: TLabel
-          Left = 9
-          Top = 23
-          Width = 10
-          Height = 13
-          Caption = 'PI'
-        end
         object cmbAnalyseName: TJvComboBox
-          Left = 454
+          Left = 482
           Top = 43
           Width = 145
           Height = 21
@@ -142,7 +128,7 @@ object PruefBrow: TPruefBrow
           OnChange = cmbPIChange
         end
         object cmbAnalyseNr: TJvComboBox
-          Left = 454
+          Left = 482
           Top = 19
           Width = 145
           Height = 21
@@ -152,7 +138,7 @@ object PruefBrow: TPruefBrow
           OnChange = cmbPIChange
         end
         object cmbKundeName: TJvComboBox
-          Left = 672
+          Left = 700
           Top = 43
           Width = 145
           Height = 21
@@ -162,7 +148,7 @@ object PruefBrow: TPruefBrow
           OnChange = cmbPIChange
         end
         object cmbKundeNr: TJvComboBox
-          Left = 672
+          Left = 700
           Top = 20
           Width = 145
           Height = 21
@@ -172,7 +158,7 @@ object PruefBrow: TPruefBrow
           OnChange = cmbPIChange
         end
         object cmbPaNr: TJvComboBox
-          Left = 229
+          Left = 257
           Top = 20
           Width = 145
           Height = 21
@@ -182,7 +168,7 @@ object PruefBrow: TPruefBrow
           OnChange = cmbPIChange
         end
         object cmbPB: TJvComboBox
-          Left = 26
+          Left = 54
           Top = 43
           Width = 145
           Height = 21
@@ -192,7 +178,7 @@ object PruefBrow: TPruefBrow
           OnChange = cmbPIChange
         end
         object cmbPbDatum: TJvComboBox
-          Left = 229
+          Left = 257
           Top = 43
           Width = 145
           Height = 21
@@ -202,7 +188,7 @@ object PruefBrow: TPruefBrow
           OnChange = cmbPIChange
         end
         object cmbPI: TJvComboBox
-          Left = 26
+          Left = 54
           Top = 20
           Width = 145
           Height = 21
@@ -210,6 +196,26 @@ object PruefBrow: TPruefBrow
           Sorted = True
           TabOrder = 0
           OnChange = cmbPIChange
+          Items.Strings = (
+            '')
+        end
+        object Button1: TButton
+          Left = 6
+          Top = 19
+          Width = 47
+          Height = 23
+          Caption = 'PI'
+          TabOrder = 9
+          OnClick = Button1Click
+        end
+        object Button2: TButton
+          Left = 6
+          Top = 42
+          Width = 47
+          Height = 23
+          Caption = 'PB'
+          TabOrder = 10
+          OnClick = Button2Click
         end
       end
       object cmbVonDatum: TJvDateTimePicker
@@ -220,6 +226,7 @@ object PruefBrow: TPruefBrow
         Date = 44657.353979108800000000
         Time = 44657.353979108800000000
         TabOrder = 2
+        OnExit = cmbVonDatumExit
         DropDownDate = 44657.000000000000000000
       end
       object cmbBisDatum: TJvDateTimePicker
@@ -230,6 +237,7 @@ object PruefBrow: TPruefBrow
         Date = 44657.353992858800000000
         Time = 44657.353992858800000000
         TabOrder = 3
+        OnExit = cmbBisDatumExit
         DropDownDate = 44657.000000000000000000
       end
     end
@@ -253,7 +261,7 @@ object PruefBrow: TPruefBrow
         Align = alClient
         BorderStyle = bsNone
         DataSource = srcPruef
-        Options = [dgTitles, dgIndicator, dgColumnResize, dgColLines, dgRowLines, dgTabs, dgRowSelect, dgConfirmDelete, dgCancelOnExit, dgTitleClick, dgTitleHotTrack]
+        PopupMenu = JvPopupMenu1
         TabOrder = 0
         TitleFont.Charset = DEFAULT_CHARSET
         TitleFont.Color = clWindowText
@@ -261,6 +269,7 @@ object PruefBrow: TPruefBrow
         TitleFont.Name = 'Tahoma'
         TitleFont.Style = []
         OnDrawColumnCell = grdPruefDrawColumnCell
+        OnEditButtonClick = grdPruefEditButtonClick
         OnTitleClick = grdPruefTitleClick
         BevelInner = bvNone
         SelectColumnsDialogStrings.Caption = 'Select columns'
@@ -278,12 +287,14 @@ object PruefBrow: TPruefBrow
           item
             Expanded = False
             FieldName = 'Analyseart'
+            ReadOnly = True
             Title.Caption = 'Analyse-Nr.'
             Visible = True
           end
           item
             Expanded = False
             FieldName = 'AnalyseName'
+            ReadOnly = True
             Title.Caption = 'Analyse-Name'
             Width = 200
             Visible = True
@@ -291,30 +302,35 @@ object PruefBrow: TPruefBrow
           item
             Expanded = False
             FieldName = 'PbNr'
+            ReadOnly = True
             Title.Caption = 'PB-Nr.'
             Visible = True
           end
           item
             Expanded = False
             FieldName = 'PB_Datum'
+            ReadOnly = True
             Title.Caption = 'PB-Datum'
             Visible = True
           end
           item
             Expanded = False
             FieldName = 'PaNr'
+            ReadOnly = True
             Title.Caption = 'PA-Nr.'
             Visible = True
           end
           item
             Expanded = False
             FieldName = 'KundeNummer'
+            ReadOnly = True
             Title.Caption = 'Kunde-Nr'
             Visible = True
           end
           item
             Expanded = False
             FieldName = 'KundeName1'
+            ReadOnly = True
             Title.Caption = 'Firma'
             Width = 200
             Visible = True
@@ -346,8 +362,8 @@ object PruefBrow: TPruefBrow
   object srcPruef: TJvDataSource
     DataSet = LadisDB.mtPruef
     OnDataChange = srcPruefDataChange
-    Left = 440
-    Top = 288
+    Left = 304
+    Top = 240
   end
   object BindScopeDB1: TBindScopeDB
     DataSource = srcPruef
@@ -456,6 +472,28 @@ object PruefBrow: TPruefBrow
         end>
       FormatControlExpressions = <>
       ClearControlExpressions = <>
+    end
+  end
+  object JvPopupMenu1: TJvPopupMenu
+    ImageMargin.Left = 0
+    ImageMargin.Top = 0
+    ImageMargin.Right = 0
+    ImageMargin.Bottom = 0
+    ImageSize.Height = 0
+    ImageSize.Width = 0
+    Left = 176
+    Top = 248
+    object mnPIoeffnen: TMenuItem
+      Caption = 'PI '#246'ffnen'
+      OnClick = mnPIoeffnenClick
+    end
+    object mnAnalyseoeffnen: TMenuItem
+      Caption = 'Analyse '#246'ffnen'
+      OnClick = mnAnalyseoeffnenClick
+    end
+    object mnKundeOeffnen: TMenuItem
+      Caption = 'Kunde '#246'ffnen'
+      OnClick = mnKundeOeffnenClick
     end
   end
 end
