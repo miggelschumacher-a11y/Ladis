@@ -10,7 +10,7 @@ uses
   Data.Bind.EngExt, Vcl.Bind.DBEngExt, System.Rtti, System.Bindings.Outputs,
   Vcl.Bind.Editors, Data.Bind.Components, Vcl.StdCtrls, JvExStdCtrls,
   JvCombobox, JvDBCombobox, Data.Bind.DBScope, Vcl.DBCtrls, JvDBControls,
-  Vcl.ComCtrls, JvExComCtrls, JvStatusBar, JvGroupBox;
+  Vcl.ComCtrls, JvExComCtrls, JvStatusBar, JvGroupBox, JvDateTimePicker;
 
 type
   TPruefBrowExtraSortFn = procedure (aItemListe: TStringlist) of object;
@@ -47,11 +47,13 @@ type
     cmbKundeNr_Bind: TBindList;
     cmbKundeName_Bind: TBindList;
     btnLoad: TButton;
-    cmbJahr: TJvComboBox;
-    Label8: TLabel;
     JvDBNavigator1: TJvDBNavigator;
     JvStatusBar1: TJvStatusBar;
     grpFilter: TJvGroupBox;
+    cmbVonDatum: TJvDateTimePicker;
+    cmbBisDatum: TJvDateTimePicker;
+    Label8: TLabel;
+    Label9: TLabel;
     procedure FormShow(Sender: TObject);
     procedure grdPruefDrawColumnCell(Sender: TObject; const Rect: TRect; DataCol: Integer; Column: TColumn; State: TGridDrawState);
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
@@ -100,7 +102,6 @@ uses uDBGridExtras, uInfoTextManager, DateUtils, uNummernliste;
 }
 constructor TPruefBrow.Create;
 var
-  i, mAktuellesJahr : integer;
   f : TFilter;
 begin
   inherited Create(Application);
@@ -113,10 +114,8 @@ begin
   grdPruef.SortedField := 'PI';
   fProbeManager.SortPruefDataset('PI');
 
-  mAktuellesJahr := YearOf(now);
-  for I := mAktuellesJahr downto mAktuellesJahr-3
-  do cmbJahr.Items.Add(IntToStr(i));
-  cmbJahr.ItemIndex := 0;
+  cmbVonDatum.Date := now;
+  cmbBisDatum.Date := cmbVonDatum.Date;
 
   fFilterListe := TStringList.Create();
   for f := Low(TFilter)  to High(TFilter)
@@ -133,7 +132,7 @@ end;
 procedure TPruefBrow.btnLoadClick(Sender: TObject);
 begin
   fLoading := true;
-  fProbeManager.LadePruef(StrToInt(cmbJahr.Text));
+  fProbeManager.LadePruef(cmbVonDatum.Date,cmbBisDatum.Date);
   fLoading := false;
 end;
 

@@ -17,7 +17,7 @@ type
     constructor Create;
     destructor Destroy; override;
     procedure LadeProben(aJahr: Integer; aDatasource: TJvDataSource);
-    procedure LadePruef(aJahr: Integer);
+    procedure LadePruef(aVonDatum, aBisDatum: TDateTime);
     procedure SortPruefDataset(const aIndexFieldName: string);
     property LadisDB: TLadisDB read fLadisDB;
     property ProbenListe: TProbenListe read fProbenListe;
@@ -100,7 +100,7 @@ begin
 
 end;
 
-procedure TProbeManager.LadePruef(aJahr: Integer);
+procedure TProbeManager.LadePruef(aVonDatum, aBisDatum: TDateTime);
 var
   i : integer;
   mPtrProbe: TProbe;
@@ -112,16 +112,16 @@ var
   mFirma : string;
   mCmpJahr: Integer;
   mProgressbarData: TProgressbarHelper;
-  mMessageComp : integer;
+  mModuloWert : integer;
 begin
   KundenListe.Clear;
   KundenListe.FuelleAusLadis;
   AnalysenListe.Clear;
   AnalysenListe.FuelleAusLadis;
   ProbenListe.Clear;
-  ProbenListe.Fuelle(aJahr);
+  ProbenListe.FuelleAusLadis(aVonDatum,aBisDatum);
   PruefsatzListe.Clear;
-  PruefsatzListe.LadisLoad(aJahr);
+  PruefsatzListe.FuelleAusLadis(aVonDatum,aBisDatum);
 
   mProgressbarData:= TProgressbarHelper.Create(Integer(self));
   try
@@ -135,19 +135,12 @@ begin
     AnalysenListe.Sort(TAnalysenListe.TSortAnalyseNr.Create);
     ProbenListe.Sort(TProbenListe.TSortPi.Create);
     KundenListe.Sort(TKundenListe.TSortKundeNr.Create);
-    mMessageComp := Max(1, (PruefsatzListe.count-1) div 100);
+    mModuloWert := Max(1, (PruefsatzListe.count-1) div 100);
+    mProgressbarData.StepCount := mModuloWert;
 
     for I := 0 to PruefsatzListe.count-1
     do begin
       mProgressbarData.UntenText := Format('%d/%d',[i+1,PruefsatzListe.count]);
-      SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaProgress), Integer(mProgressbarData));
-
-      mCmpJahr := TProbe.StaticExtractPiJahr(PruefsatzListe[i].GetPI);
-      if(   (aJahr > 0)
-         and(TProbe.StaticExtractPiJahr(PruefsatzListe[i].GetPI) <> aJahr - 2000)
-         )
-      then Continue;
-
       mKundeNr := 0;
       mFirma := '';
       mAnalysenName := '';
@@ -173,10 +166,11 @@ begin
                        mFirma,
                        mAnalysenName);
 
-      if(i mod mMessageComp = 0)
+      if(i mod mModuloWert = 0)
       then begin
         PostMessage(MsgWin,cOnPruefsatzInMemTable,0,0);
         Application.ProcessMessages;
+        SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaProgress), Integer(mProgressbarData));
       end; //if
     end; //for
     LadisDB.mtPruef.LogChanges := true;

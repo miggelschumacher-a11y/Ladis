@@ -120,7 +120,7 @@ type
     Sucht den Pruefsatz mit der PI und ULfd aus den Parametern.
     }
     function Find(const aPI: string; aULfd: Integer; aIsSorted: Boolean = false): Integer; overload;
-    procedure LadisLoad(aJahr: Integer); overload;
+    procedure FuelleAusLadis(aVonDatum, aBisDatum: TDateTime); overload;
     procedure FuellePruefSatzListe(aJahr: Integer);
     function GetAnzRecords(aFileStream: TFileStream = nil): Integer;
     function LadisLoad(aSatzNr: Integer; aFileStream: TFileStream; var aPruefsatz: PruefType): Boolean; overload;
@@ -608,18 +608,7 @@ begin
   end;
 end;
 
-procedure TPruefsatzListe.FuellePruefSatzListe(aJahr: Integer);
-begin
-end;
-
-function TPruefsatzListe.GetAnzRecords(aFileStream: TFileStream = nil): Integer;
-begin
-  if not Assigned(aFileStream)
-  then raise Exception.Create('TPruefsatzListe.GetAnzRecords'+#13#10+'FileStream ist nicht gesetzt!');
-  result := aFileStream.Size div Sizeof(PruefType)
-end;
-
-procedure TPruefsatzListe.LadisLoad(aJahr: Integer);
+procedure TPruefsatzListe.FuelleAusLadis(aVonDatum, aBisDatum: TDateTime);
 var
   mSatzNr: Integer;
   mAnzahlRecords: Integer;
@@ -627,23 +616,23 @@ var
   mFileStream: TFileStream;
   mPruefSatz: TPruefsatz;
   mLadisPruefSatz: PruefType;
-  mJahresListe: TStringlist;
+  mPruefDateiListe: TStringlist;
   I: Integer;
+  mPiDatum,
+  mVonNurDatum,
+  mBisNurDatum : TDateTime;
 begin
-  mJahresListe:= TStringlist.Create;
+  mVonNurDatum := Trunc(aVonDatum);
+  mBisNurDatum := Trunc(aBisDatum);
+
+  mPruefDateiListe:= TStringlist.Create;
   try
-    if(aJahr > 0)
-    then mJahresListe.Add('PRUF' + IntToStr(aJahr) + '.des');
+    mPruefDateiListe.Add(NormDirVz + '\Samples\PRUEF.des');
+    TDatei.StaticErstelleArchivDateiListe(NormDirVz  + 'Samples\','Pruf','des', mPruefDateiListe, false, mVonNurDatum, mBisNurDatum);
 
-    if(aJahr = YearOf(now))
-    then mJahresListe.Add('PRUEF.des');
-
-    for I := 0 to mJahresListe.Count - 1
+    for I := 0 to mPruefDateiListe.Count - 1
     do begin
-      s := NormDirVz + mJahresListe[i];
-      if not (FileExist(s))
-      then continue;
-
+      s := mPruefDateiListe[i];
       mFileStream := TFileStream.Create(s, fmOpenReadWrite or fmShareDenyNone);
       try
         mAnzahlRecords := GetAnzRecords(mFileStream);
@@ -654,9 +643,13 @@ begin
         do begin
           if LadisLoad(mSatzNr, mFileStream, mLadisPruefSatz)
           then begin
-            mPruefSatz := TPruefsatz.CreateSimple;
-            mPruefSatz.LadisPruefsatz := mLadisPruefSatz;
-            Add(mPruefSatz);
+            mPiDatum := TConvertDatum.StaticIntDateToDateTime(mLadisPruefSatz.PiDat);
+            if DateTimeInRange(mPiDatum, mVonNurDatum, mBisNurDatum)
+            then begin
+              mPruefSatz := TPruefsatz.CreateSimple;
+              mPruefSatz.LadisPruefsatz := mLadisPruefSatz;
+              Add(mPruefSatz);
+            end;//if
           end;
           Inc(mSatzNr);
         end; //while
@@ -665,8 +658,19 @@ begin
       end;
     end;//for
   finally
-    mJahresListe.Free;
+    mPruefDateiListe.Free;
   end;
+end;
+
+procedure TPruefsatzListe.FuellePruefSatzListe(aJahr: Integer);
+begin
+end;
+
+function TPruefsatzListe.GetAnzRecords(aFileStream: TFileStream = nil): Integer;
+begin
+  if not Assigned(aFileStream)
+  then raise Exception.Create('TPruefsatzListe.GetAnzRecords'+#13#10+'FileStream ist nicht gesetzt!');
+  result := aFileStream.Size div Sizeof(PruefType)
 end;
 
 function TPruefsatzListe.LadisLoad(aSatzNr: Integer; aFileStream: TFileStream; var aPruefsatz: PruefType): Boolean;

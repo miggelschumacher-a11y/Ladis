@@ -891,8 +891,7 @@ begin
 
       fInfoTextListe.SetText(mProgressbarHelper.InfoTextID,mProgressbarHelper.Info);
       if mProgressbarHelper.CountUp
-      then//if
-        fInfoTextListe.Up(mProgressbarHelper.InfoTextID);
+      then fInfoTextListe.Up(mProgressbarHelper.InfoTextID, mProgressbarHelper.StepCount);
     end; //pbaProgress
 
     pbaEnd: begin

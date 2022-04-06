@@ -42,11 +42,18 @@ object PruefBrow: TPruefBrow
       BevelOuter = bvNone
       TabOrder = 0
       object Label8: TLabel
-        Left = 177
-        Top = 97
-        Width = 21
+        Left = 176
+        Top = 98
+        Width = 18
         Height = 13
-        Caption = 'Jahr'
+        Caption = 'Von'
+      end
+      object Label9: TLabel
+        Left = 321
+        Top = 98
+        Width = 13
+        Height = 13
+        Caption = 'Bis'
       end
       object btnLoad: TButton
         Left = 18
@@ -60,7 +67,7 @@ object PruefBrow: TPruefBrow
       object grpFilter: TJvGroupBox
         Left = 0
         Top = 5
-        Width = 841
+        Width = 833
         Height = 81
         Caption = 'Filter'
         TabOrder = 1
@@ -204,13 +211,25 @@ object PruefBrow: TPruefBrow
           OnChange = cmbPIChange
         end
       end
-      object cmbJahr: TJvComboBox
-        Left = 203
-        Top = 90
-        Width = 145
+      object cmbVonDatum: TJvDateTimePicker
+        Left = 200
+        Top = 92
+        Width = 113
         Height = 21
-        Style = csDropDownList
+        Date = 44657.353979108800000000
+        Time = 44657.353979108800000000
         TabOrder = 2
+        DropDownDate = 44657.000000000000000000
+      end
+      object cmbBisDatum: TJvDateTimePicker
+        Left = 339
+        Top = 92
+        Width = 113
+        Height = 21
+        Date = 44657.353992858800000000
+        Time = 44657.353992858800000000
+        TabOrder = 3
+        DropDownDate = 44657.000000000000000000
       end
     end
     object JvPanel3: TJvPanel
@@ -225,8 +244,6 @@ object PruefBrow: TPruefBrow
       Align = alClient
       BevelOuter = bvNone
       TabOrder = 1
-      ExplicitTop = 153
-      ExplicitHeight = 512
       object grdPruef: TJvDBUltimGrid
         Left = 0
         Top = 0
@@ -312,8 +329,6 @@ object PruefBrow: TPruefBrow
         Align = alBottom
         Kind = dbnHorizontal
         TabOrder = 1
-        ExplicitLeft = 18
-        ExplicitTop = 471
       end
       object JvStatusBar1: TJvStatusBar
         Left = 0
@@ -324,8 +339,6 @@ object PruefBrow: TPruefBrow
           item
             Width = 100
           end>
-        ExplicitLeft = -16
-        ExplicitTop = 540
       end
     end
   end

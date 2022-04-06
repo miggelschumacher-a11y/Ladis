@@ -17,6 +17,7 @@ type
     fAbbruchFn: TNotifyEvent;
     fNeuMax: Boolean;
     fCountUp: Boolean;
+    fStepCount: Integer;
   public
     constructor Create(aInfoTextID: Integer; aAbbruchFn: TNotifyEvent = nil);
     property Max: Integer read fMax write fMax;
@@ -25,6 +26,7 @@ type
     property Info: string read fInfo write fInfo;
     property UntenText: string read fUntenText write fUntenText;
     property InfoTextID: Integer read fInfoTextID;
+    property StepCount: Integer read fStepCount write fStepCount;
     property AbbruchFn: TNotifyEvent read fAbbruchFn write fAbbruchFn;
   end;
 
@@ -33,7 +35,7 @@ type
     procedure SetMax(aMaxWert: Integer; const aTextUnten: string); stdcall;
     procedure SetText(const aTextOben: string); stdcall;
     procedure SetTextUnten(const aText: string); stdcall;
-    procedure Up; stdcall;
+    procedure Up(aStepAdd: integer = 0); stdcall;
     procedure Show; stdcall;
   end;
 
@@ -47,7 +49,7 @@ type
     function IsInfo(aID: Integer): IInfoText; stdcall;
     procedure SetMax(aMaxWert: Integer; const aTextUnten: string); stdcall;
     procedure SetText(const aTextOben: string); stdcall;
-    procedure Up; stdcall;
+    procedure Up(aStepAdd: integer = 0); stdcall;
     procedure Show; stdcall;
     procedure SetTextUnten(const aText: string); stdcall;
   end;
@@ -59,7 +61,7 @@ type
     procedure SetMax(aInfoTextID, aMaxWert: Integer; const aTextUnten: string); stdcall;
     procedure SetText(aInfoTextID: Integer; const aTextOben: string); stdcall;
     procedure SetTextUnten(aInfoTextID: Integer; const aTextUnten: string); stdcall;
-    procedure Up(aInfoTextID: Integer); stdcall;
+    procedure Up(aInfoTextID: Integer; aStepAdd: Integer = 1); stdcall;
     procedure Show(aInfoTextID: Integer); stdcall;
     procedure Delete(aInfoTextID: Integer); reintroduce;
   end;
@@ -75,6 +77,7 @@ begin
   fInfoTextID := aInfoTextID;
   fAbbruchFn := aAbbruchFn;
   CountUp := true;
+  fStepCount := 1;
 end;
 
 {
@@ -131,9 +134,9 @@ begin
   fInfoForm.Show;
 end;
 
-procedure TInfoText.Up;
+procedure TInfoText.Up(aStepAdd: integer = 0);
 begin
-  fInfoForm.Up;
+  fInfoForm.Up(aStepAdd);
 end;
 
 {
@@ -206,14 +209,14 @@ begin
   mInfoText.Show;
 end;
 
-procedure TInfoTextManager.Up(aInfoTextID: Integer);
+procedure TInfoTextManager.Up(aInfoTextID: Integer; aStepAdd: Integer = 1);
 var
   mInfoText : IInfoText;
 begin
-  if not Find(aInfoTextID,mInfoText) then
-    exit;
+  if not Find(aInfoTextID,mInfoText)
+  then  exit;
 
-  mInfoText.Up;
+  mInfoText.Up(aStepAdd);
 end;
 
 

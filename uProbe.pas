@@ -129,7 +129,7 @@ type
     function Find(const aPI: string; aFindList: TProbenListe; aIsSorted: Boolean = false; aStartIndex: Integer = 0; aCount: Integer = 0): Boolean; overload;
     procedure FuelleAusArchiv(aMonatJahrListe: TList<Integer>; aMitPruefsaetze: Boolean = true);
     function LadisLoad(aSatzNr: Integer; aFileStream: TFileStream; var aProbe: ProbenType): Boolean; overload;
-    procedure Fuelle(aJahr: Integer);
+    procedure FuelleAusLadis(aVonDatum, aBisDatum: TDateTime);
     function GetAnzRecords(aFileStream: TFileStream = nil): Integer;
   end;
 
@@ -720,55 +720,6 @@ begin
   end;
 end;
 
-procedure TProbenListe.Fuelle(aJahr: Integer);
-var
-  mKopfSatzNr: Integer;
-  mMVerz: TMVerz;
-  mAnzahlRecords: Integer;
-  s,mDateiname: string;
-  mFileStream: TFileStream;
-  mProbe: TProbe;
-  mLadisProbe: ProbenType;
-  mJahresListe: TStringlist;
-  I: Integer;
-begin
-  mJahresListe:= TStringlist.Create;
-  try
-    mJahresListe.Add('PROBEN.des');
-    if(aJahr > 0) 
-    then mJahresListe.Add('PROB' + IntToStr(aJahr) + '.des');
-
-    for I := 0 to mJahresListe.Count - 1
-    do begin
-      s := NormDirVz + mJahresListe[i];
-      if not (FileExist(s))
-      then continue;
-
-      mFileStream := TFileStream.Create(s, fmOpenReadWrite or fmShareDenyNone);
-      try
-        mAnzahlRecords := GetAnzRecords(mFileStream);
-        mDateiname := TPath.GetFileName(mFileStream.FileName);
-        mKopfSatzNr := 0;
-
-        while (mKopfSatzNr < mAnzahlRecords)
-        do begin
-          if LadisLoad(mKopfSatzNr, mFileStream, mLadisProbe)
-          then begin
-            mProbe := TProbe.Create;
-            mProbe.LadisProbe := mLadisProbe;
-            Add(mProbe);
-          end;
-          Inc(mKopfSatzNr);
-        end; //while
-      finally
-        mFileStream.Free;
-      end;
-    end;//for
-  finally
-    mJahresListe.Free;
-  end;
-end;
-
 procedure TProbenListe.FuelleAusArchiv(aMonatJahrListe: TList<Integer>; aMitPruefsaetze: Boolean = true);
 var
   i : integer;
@@ -804,6 +755,61 @@ begin
     Add(mProbe);
     aMvz.NextStr(mPiStr,sn,mFound);
   end;//while
+end;
+
+procedure TProbenListe.FuelleAusLadis(aVonDatum, aBisDatum: TDateTime);
+var
+  mKopfSatzNr: Integer;
+  mMVerz: TMVerz;
+  mAnzahlRecords: Integer;
+  s,mDateiname: string;
+  mFileStream: TFileStream;
+  mProbe: TProbe;
+  mLadisProbe: ProbenType;
+  mProbenDateiListe: TStringlist;
+  I: Integer;
+  mPiDatum,
+  mVonNurDatum,
+  mBisNurDatum : TDateTime;
+begin
+  mVonNurDatum := Trunc(aVonDatum);
+  mBisNurDatum := Trunc(aBisDatum);
+
+  mProbenDateiListe:= TStringlist.Create;
+  try
+    mProbenDateiListe.Add(NormDirVz + '\Samples\PROBEN.des');
+    TDatei.StaticErstelleArchivDateiListe(NormDirVz + 'Samples\','Prob','des', mProbenDateiListe, false, mVonNurDatum, mBisNurDatum);
+
+    for I := 0 to mProbenDateiListe.Count - 1
+    do begin
+      s := mProbenDateiListe[i];
+      mFileStream := TFileStream.Create(s, fmOpenReadWrite or fmShareDenyNone);
+      try
+        mAnzahlRecords := GetAnzRecords(mFileStream);
+        mDateiname := TPath.GetFileName(mFileStream.FileName);
+        mKopfSatzNr := 0;
+
+        while (mKopfSatzNr < mAnzahlRecords)
+        do begin
+          if LadisLoad(mKopfSatzNr, mFileStream, mLadisProbe)
+          then begin
+            mPiDatum := TConvertDatum.StaticIntDateToDateTime(mLadisProbe.PiDat);
+            if DateTimeInRange(mPiDatum, mVonNurDatum, mBisNurDatum)
+            then begin
+              mProbe := TProbe.Create;
+              mProbe.LadisProbe := mLadisProbe;
+              Add(mProbe);
+            end;//if
+          end;
+          Inc(mKopfSatzNr);
+        end; //while
+      finally
+        mFileStream.Free;
+      end;
+    end;//for
+  finally
+    mProbenDateiListe.Free;
+  end;
 end;
 
 function TProbenListe.GetAnzRecords(aFileStream: TFileStream = nil): Integer;

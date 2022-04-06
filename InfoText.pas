@@ -20,7 +20,7 @@ type
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
     procedure SetText(OText:shortstring);
     procedure SetMax(MaxWert:integer; UnterText:shortstring);
-    procedure Up;
+    procedure Up(aAddSteps: integer = 1);
   private
     { Private-Deklarationen }
     Count : integer;
@@ -64,9 +64,9 @@ begin
   Application.ProcessMessages;
 end;
 
-procedure TInfoTextanzeige.Up;
+procedure TInfoTextanzeige.Up(aAddSteps: integer = 1);
 begin
-  Count:=Count+1;
+  Count:=Count + aAddSteps;
   ProgressBar.Position:=Count;
   Show;
   Application.ProcessMessages;
