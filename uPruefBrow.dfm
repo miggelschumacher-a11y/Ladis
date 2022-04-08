@@ -102,6 +102,7 @@ object PruefBrow: TPruefBrow
           Top = 43
           Width = 145
           Height = 21
+          AutoComplete = False
           Style = csDropDownList
           Sorted = True
           TabOrder = 7

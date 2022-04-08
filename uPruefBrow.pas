@@ -154,8 +154,10 @@ begin
   fProbeManager := TProbeManager.Create();
   fProbeManager.MsgWin := Handle;
   grdPruef.AlternateRowColor := Typen.cAlternateRowColor;
+  fProbeManager.LadisDB.mtPruef.Close;
   fProbeManager.LadisDB.mtPruef.MasterSource := nil;
   fProbeManager.LadisDB.mtPruef.MasterFields := '';
+  fProbeManager.LadisDB.mtPruef.Open;
   srcPruef.DataSet := fProbeManager.LadisDB.mtPruef;
   grdPruef.SortedField := 'PI';
   fProbeManager.SortPruefDataset('PI');
