@@ -4,7 +4,8 @@ interface
 
 uses
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs, Typen, uKunde, uAnalyse,
-  System.Generics.Collections, System.Generics.Defaults, Mvz, uMessageReceiver, uException;
+  System.Generics.Collections, System.Generics.Defaults, Mvz, uMessageReceiver, uException,
+  uBasisList;
 
 const
   cPruefSatz = 'PruefSatz';
@@ -88,7 +89,7 @@ type
     property PruefberichtNr: Int64 read GetPruefberichtNr;
   end;
 
-  TPruefsatzListe = class(TObjectList<TPruefSatz>)
+  TPruefsatzListe = class(TBasisList<TPruefSatz>)
   private
     fAbbruch: Boolean;
     fNurLaufende: Boolean;
@@ -618,8 +619,8 @@ begin
   FillChar(mLadisPruefSatz,SizeOf(mLadisPruefSatz),0);
   Fillchar(mLadisAnalyse, SizeOf(mLadisAnalyse),0);
 
-  if not aIsSorted then
-    Sort(TPruefsatzListe.TSortUlfd.Create);
+  if not aIsSorted
+  then Sort(TPruefsatzListe.TSortUlfd.Create);
 
   mLadisPruefSatz.PiDat := TProbe.StaticExtractPiDat(aPI);
   mLadisPruefSatz.PiLfd := TProbe.StaticExtractPiLfd(aPI);

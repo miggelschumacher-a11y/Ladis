@@ -1119,6 +1119,7 @@ object LadisDB: TLadisDB
     end
     object mtPruefPB_Datum: TDateTimeField
       FieldName = 'PB_Datum'
+      OnGetText = mtPruefPB_DatumGetText
     end
     object mtPruefPbNr: TLargeintField
       FieldName = 'PbNr'

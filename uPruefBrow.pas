@@ -11,59 +11,63 @@ uses
   Vcl.Bind.Editors, Data.Bind.Components, Vcl.StdCtrls, JvExStdCtrls,
   JvCombobox, JvDBCombobox, Data.Bind.DBScope, Vcl.DBCtrls, JvDBControls,
   Vcl.ComCtrls, JvExComCtrls, JvStatusBar, JvGroupBox, JvDateTimePicker,
-  Vcl.Menus, JvMenus, JvCheckBox;
+  Vcl.Menus, JvMenus, JvCheckBox, Vcl.Mask;
 
 type
   TPruefBrowExtraSortFn = procedure (aItemListe: TStringlist) of object;
   TPruefBrow = class(TForm)
-    JvPanel1: TJvPanel;
-    JvPanel2: TJvPanel;
-    JvPanel3: TJvPanel;
-    grdPruef: TJvDBUltimGrid;
-    srcPruef: TJvDataSource;
-    BindScopeDB1: TBindScopeDB;
-    BindingsList1: TBindingsList;
-    cmbPI_Bind: TBindList;
-    cmbPB: TJvComboBox;
-    cmbPI: TJvComboBox;
-    cmbAnalyseNr: TJvComboBox;
-    cmbAnalyseName: TJvComboBox;
-    cmbAnalyseNr_Bind: TBindList;
-    cmbPB_Bind: TBindList;
-    cmbPbDatum: TJvComboBox;
-    cmbPaNr: TJvComboBox;
-    cmbKundeNr: TJvComboBox;
-    cmbKundeName: TJvComboBox;
-    cmbPaNr_Bind: TBindList;
-    cmbAnalyseName_Bind: TBindList;
-    cmbPBDatum_Bind: TBindList;
-    cmbKundeNr_Bind: TBindList;
-    cmbKundeName_Bind: TBindList;
-    btnLoad: TButton;
-    JvDBNavigator1: TJvDBNavigator;
-    JvStatusBar1: TJvStatusBar;
-    grpFilter: TJvGroupBox;
-    cmbVonDatum: TJvDateTimePicker;
-    cmbBisDatum: TJvDateTimePicker;
-    Label8: TLabel;
-    Label9: TLabel;
-    Button1: TButton;
-    Button2: TButton;
-    JvPopupMenu1: TJvPopupMenu;
-    mnPIoeffnen: TMenuItem;
-    mnAnalyseoeffnen: TMenuItem;
-    mnKundeOeffnen: TMenuItem;
-    chbNurLaufende: TJvCheckBox;
-    cmbStatus: TJvComboBox;
-    Button3: TButton;
-    Button4: TButton;
-    Button5: TButton;
-    Button6: TButton;
-    Button7: TButton;
-    Button8: TButton;
-    Button9: TButton;
-    cmbAuswahl: TJvComboBox;
-    Button10: TButton;
+      JvPanel1: TJvPanel;
+      JvPanel2: TJvPanel;
+      JvPanel3: TJvPanel;
+      grdPruef: TJvDBUltimGrid;
+      srcPruef: TJvDataSource;
+      BindScopeDB1: TBindScopeDB;
+      BindingsList1: TBindingsList;
+      cmbPI_Bind: TBindList;
+      cmbPB: TJvComboBox;
+      cmbPI: TJvComboBox;
+      cmbAnalyseNr: TJvComboBox;
+      cmbAnalyseName: TJvComboBox;
+      cmbAnalyseNr_Bind: TBindList;
+      cmbPB_Bind: TBindList;
+      cmbPbDatum: TJvComboBox;
+      cmbPaNr: TJvComboBox;
+      cmbKundeNr: TJvComboBox;
+      cmbKundeName: TJvComboBox;
+      cmbPaNr_Bind: TBindList;
+      cmbAnalyseName_Bind: TBindList;
+      cmbPBDatum_Bind: TBindList;
+      cmbKundeNr_Bind: TBindList;
+      cmbKundeName_Bind: TBindList;
+      btnLoad: TButton;
+      JvDBNavigator1: TJvDBNavigator;
+      JvStatusBar1: TJvStatusBar;
+      grpFilter: TJvGroupBox;
+      cmbVonDatum: TJvDateTimePicker;
+      cmbBisDatum: TJvDateTimePicker;
+      Label8: TLabel;
+      Label9: TLabel;
+      Button1: TButton;
+      Button2: TButton;
+      JvPopupMenu1: TJvPopupMenu;
+      mnPIoeffnen: TMenuItem;
+      mnAnalyseoeffnen: TMenuItem;
+      mnKundeOeffnen: TMenuItem;
+      chbNurLaufende: TJvCheckBox;
+      cmbStatus: TJvComboBox;
+      Button3: TButton;
+      Button4: TButton;
+      Button5: TButton;
+      Button6: TButton;
+      Button7: TButton;
+      Button8: TButton;
+      Button9: TButton;
+      cmbAuswahl: TJvComboBox;
+      Button10: TButton;
+      MainMenu1: TMainMenu;
+      Aktion1: TMenuItem;
+      PBinPortal1: TMenuItem;
+    Button11: TButton;
     procedure FormShow(Sender: TObject);
     procedure grdPruefDrawColumnCell(Sender: TObject; const Rect: TRect; DataCol: Integer; Column: TColumn; State: TGridDrawState);
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
@@ -85,15 +89,15 @@ type
     procedure Button7Click(Sender: TObject);
     procedure Button8Click(Sender: TObject);
     procedure Button9Click(Sender: TObject);
-    function grdPruefCheckIfBooleanField(Grid: TJvDBGrid; Field: TField;
-      var StringForTrue, StringForFalse: string): Boolean;
+    function grdPruefCheckIfBooleanField(Grid: TJvDBGrid; Field: TField; var StringForTrue, StringForFalse: string): Boolean;
     procedure Button10Click(Sender: TObject);
+    procedure PBinPortal1Click(Sender: TObject);
+    procedure Button11Click(Sender: TObject);
   private
     type
       TAuswahl = (Alle,
                   Ausgewaehlte,
                   NichtAusgewaehlte);
-
       TFilter = (fltPI,
                  fltPB,
                  fltAnalyseNummer,
@@ -105,9 +109,12 @@ type
                  fltStatus,
                  fltAuswahl);
   private
-    fProbeManager: TProbeManager;
-    fFilterListe: TStringList;
-    fLoading: Boolean;
+    const
+      cOhne = 'Ohne';
+    var
+      fProbeManager: TProbeManager;
+      fFilterListe: TStringList;
+      fLoading: Boolean;
     procedure OnAftershow(var Msg : TMessage); message cOnAfterShow;
     procedure OnPruefsatzInMemTable(var Msg : TMessage); message cOnPruefsatzInMemTable;
     procedure OnAfterExit(var Msg : TMessage); message cOnAfterExit;
@@ -115,7 +122,7 @@ type
     procedure SortNummern(aNummerListe: TStringList);
     procedure ResetFilter(aCombo: TJvComboBox);
     procedure CheckDatum(aDatum: TDateTime);
-    function PruefNull(const aText: string): string;
+    function PruefNull(const aText: string; const aNullWert: string = '0'): string;
   public
     constructor Create;
     destructor Destroy; override;
@@ -200,6 +207,34 @@ end;
 procedure TPruefBrow.Button10Click(Sender: TObject);
 begin
   ResetFilter(cmbAuswahl);
+end;
+
+procedure TPruefBrow.Button11Click(Sender: TObject);
+begin
+  if(grdPruef.DataSource.DataSet.IsEmpty)
+  then begin
+    LadisMessage('Keine Daten vorhanden!');
+    exit;
+  end;//if
+
+  if LadisJaNein(['Löschvorgang betrifft nur diese Ansicht!',
+                  'Es werden alle Daten ungeachtet',
+                  'der Filtereinstellungen gelöscht!',
+                  'Die Daten werder NICHT von der Festplatte gelöscht!',
+                  '',
+
+                  'Daten aus Ansicht löschen?'])
+  then begin
+    ProbeManager.AllePruefDatenLoeschen;
+    cmbPI.Items.Clear;
+    cmbPB.Items.Clear;
+    cmbAnalyseNr.Items.Clear;
+    cmbAnalyseName.Items.Clear;
+    cmbPaNr.Items.Clear;
+    cmbPbDatum.Items.Clear;
+    cmbKundeNr.Items.Clear;
+    cmbKundeName.Items.Clear;
+  end;
 end;
 
 procedure TPruefBrow.Button1Click(Sender: TObject);
@@ -295,6 +330,12 @@ begin
     then begin
       s := '(PBNr = ' +  PruefNull(cmbPB.Text) + ')';
       fFilterListe[Integer(TFilter.fltPB)] := s;
+    end;
+
+    if(Trim(cmbPbDatum.Text) <> '')
+    then begin
+      s := '(PB_Datum = ' +  QuotedStr(PruefNull(cmbPbDatum.Text,'30.12.1899')) + ')';
+      fFilterListe[Integer(TFilter.fltPbDatum)] := s;
     end;
 
     if(Trim(cmbPANr.Text) <> '')
@@ -395,18 +436,33 @@ begin
     aCombo.Items.Clear;
     aCombo.Items.Assign(mTmp);
     i := aCombo.Items.IndexOf('0');
-    if( i >= 0)
+    if(i >= 0)
     then begin
-      aCombo.Items.Delete(i);
-      aCombo.Items.Insert(1,'Ohne');
+      while(i >= 0)
+      do begin
+        aCombo.Items.Delete(i);
+        i := aCombo.Items.IndexOf('0');
+      end;//while
+      aCombo.Items.Insert(1,cOhne);
+    end
+    else begin
+      i := aCombo.Items.IndexOf('30.12.1899');
+      if(i >= 0)
+      then begin
+        while(i >= 0)
+        do begin
+          aCombo.Items.Delete(i);
+          i := aCombo.Items.IndexOf('30.12.1899');
+        end;//while
+        aCombo.Items.Insert(1,cOhne);
+      end;//if
     end;//if
   finally
     mTmp.Free;
   end;
 end;
 
-function TPruefBrow.grdPruefCheckIfBooleanField(Grid: TJvDBGrid; Field: TField;
-  var StringForTrue, StringForFalse: string): Boolean;
+function TPruefBrow.grdPruefCheckIfBooleanField(Grid: TJvDBGrid; Field: TField; var StringForTrue, StringForFalse: string): Boolean;
 begin
   result := false;
   if SameText(Field.FieldName, 'Ok')
@@ -484,7 +540,6 @@ end;
 
 procedure TPruefBrow.OnAftershow(var Msg : TMessage);
 begin
-  self.Refresh;
 end;
 
 procedure TPruefBrow.OnPruefsatzInMemTable(var Msg : TMessage);
@@ -505,10 +560,15 @@ begin
   else grdPruef.DataSource.DataSet.DisableControls;
 end;
 
-function TPruefBrow.PruefNull(const aText: string): string;
+procedure TPruefBrow.PBinPortal1Click(Sender: TObject);
 begin
-  if(SameText(aText,'Ohne'))
-  then result := '0'
+  ProbeManager.PbToPortal;
+end;
+
+function TPruefBrow.PruefNull(const aText: string; const aNullWert: string = '0'): string;
+begin
+  if(SameText(aText,cOhne))
+  then result := aNullWert
   else result := Trim(aText);
 end;
 
@@ -564,6 +624,7 @@ end;
 
 
 end.
+
 
 
 

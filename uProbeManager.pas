@@ -22,6 +22,8 @@ type
     procedure LadePruef(aVonDatum, aBisDatum: TDateTime; aNurLaufende: Boolean; aAbbruchFn: TNotifyEvent);
     procedure SortPruefDataset(const aIndexFieldName: string);
     procedure DoAbbruch(aObject: TObject);
+    procedure PBtoPortal;
+    procedure AllePruefDatenLoeschen;
     property LadisDB: TLadisDB read fLadisDB;
     property ProbenListe: TProbenListe read fProbenListe;
     property PruefsatzListe: TPruefsatzListe read fPruefsatzListe;
@@ -60,6 +62,13 @@ begin
   FreeAndNil(fProbenListe);
   FreeAndNil(fLadisDB);
   inherited Destroy;
+end;
+
+procedure TProbeManager.AllePruefDatenLoeschen;
+begin
+  LadisDB.mtPruef.EmptyDataSet;
+  LadisDB.mtPruef.Filtered := false;
+  LadisDB.mtPruef.Filter := '';
 end;
 
 procedure TProbeManager.DoAbbruch(aObject: TObject);
@@ -224,6 +233,40 @@ begin
     SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaEnd), Integer(mProgressbarData));
     Application.ProcessMessages;
     mProgressbarData.Free;
+  end;
+end;
+
+procedure TProbeManager.PBtoPortal;
+var
+  mAltIndex: integer;
+  mSuchIndex: integer;
+  mPtrPruefSatz: TPruefsatz;
+begin
+  LadisDB.mtPruef.DisableControls;
+  try
+    PruefsatzListe.Sort(TPruefsatzListe.TSortUlfd.Create);
+    mAltIndex := LadisDB.mtPruefID.AsInteger;
+    LadisDB.mtPruef.First;
+    while not LadisDB.mtPruef.Eof
+    do begin
+      if(LadisDB.mtPruefOk.AsInteger = 1)
+      then begin
+        mSuchIndex := PruefsatzListe.Find(LadisDB.mtPruefPI.AsString,
+                                          LadisDB.mtPruefULfd.AsInteger,
+                                          true // Ist sortiert
+                                          );
+        if(mSuchIndex > -1)
+        then begin
+          mPtrPruefSatz := PruefsatzListe[mSuchIndex];
+          LogExportPB2Web(mPtrPruefSatz.LadisPruefsatz,
+                          LadisDB.mtPruefKundeNummer.AsInteger);
+        end;//if
+      end;
+      LadisDB.mtPruef.Next;
+    end;//while
+    LadisDB.mtPruef.Locate('ID',mAltIndex,[]);
+  finally
+    LadisDB.mtPruef.EnableControls;
   end;
 end;
 

@@ -197,6 +197,8 @@ type
     procedure mtPruefNewRecord(DataSet: TDataSet);
     procedure mtPruefOkGetText(Sender: TField; var Text: string;
       DisplayText: Boolean);
+    procedure mtPruefPB_DatumGetText(Sender: TField; var Text: string;
+      DisplayText: Boolean);
   private
     fKunde0: TKunde;
     fKunde1: TKunde;
@@ -388,7 +390,8 @@ begin
   mtPruef['PruefauftragKategorie'] := Integer(aPruefsatz.LadisPruefsatz.PruefauftragKategorie);
 
   if(aPruefsatz.LadisPruefsatz.PbDat > 0)
-  then mtPruef['PB_Datum'] := TConvertDatum.StaticIntDateToDateTime(aPruefsatz.LadisPruefsatz.PbDat);
+  then mtPruef['PB_Datum'] := TConvertDatum.StaticIntDateToDateTime(aPruefsatz.LadisPruefsatz.PbDat)
+  else mtPruef['PB_Datum'] := 0;
 
   mtPruef.Post;
 end;
@@ -425,6 +428,14 @@ begin
   if(Sender.AsLargeInt = 0)
   then Text := ''
   else Text := IntToStr(Sender.AsLargeInt) + TPbVersand.StaticGetVersion(Sender.AsString);
+end;
+
+procedure TLadisDB.mtPruefPB_DatumGetText(Sender: TField; var Text: string;
+  DisplayText: Boolean);
+begin
+  if(Sender.AsString = '30.12.1899')
+  then Text := ''
+  else Text := Sender.AsString;
 end;
 
 procedure TLadisDB.mtPruefStatusGetText(Sender: TField; var Text: string;

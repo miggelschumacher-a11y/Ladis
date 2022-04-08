@@ -10,6 +10,7 @@ object PruefBrow: TPruefBrow
   Font.Height = -11
   Font.Name = 'Tahoma'
   Font.Style = []
+  Menu = MainMenu1
   OldCreateOrder = False
   Position = poScreenCenter
   OnClose = FormClose
@@ -42,16 +43,16 @@ object PruefBrow: TPruefBrow
       Align = alTop
       BevelOuter = bvNone
       TabOrder = 0
-      ExplicitWidth = 1026
+      ExplicitTop = 16
       object Label8: TLabel
-        Left = 175
+        Left = 325
         Top = 98
         Width = 18
         Height = 13
         Caption = 'Von'
       end
       object Label9: TLabel
-        Left = 320
+        Left = 470
         Top = 98
         Width = 13
         Height = 13
@@ -77,7 +78,7 @@ object PruefBrow: TPruefBrow
         PropagateEnable = True
         OnCheckBoxClick = grpFilterCheckBoxClick
         object cmbAnalyseName: TJvComboBox
-          Left = 491
+          Left = 488
           Top = 43
           Width = 145
           Height = 21
@@ -87,7 +88,7 @@ object PruefBrow: TPruefBrow
           OnChange = cmbPIChange
         end
         object cmbAnalyseNr: TJvComboBox
-          Left = 491
+          Left = 488
           Top = 18
           Width = 145
           Height = 21
@@ -97,7 +98,7 @@ object PruefBrow: TPruefBrow
           OnChange = cmbPIChange
         end
         object cmbKundeName: TJvComboBox
-          Left = 715
+          Left = 712
           Top = 43
           Width = 145
           Height = 21
@@ -107,7 +108,7 @@ object PruefBrow: TPruefBrow
           OnChange = cmbPIChange
         end
         object cmbKundeNr: TJvComboBox
-          Left = 715
+          Left = 712
           Top = 18
           Width = 145
           Height = 21
@@ -117,7 +118,7 @@ object PruefBrow: TPruefBrow
           OnChange = cmbPIChange
         end
         object cmbPaNr: TJvComboBox
-          Left = 263
+          Left = 260
           Top = 18
           Width = 145
           Height = 21
@@ -137,7 +138,7 @@ object PruefBrow: TPruefBrow
           OnChange = cmbPIChange
         end
         object cmbPbDatum: TJvComboBox
-          Left = 263
+          Left = 260
           Top = 43
           Width = 145
           Height = 21
@@ -145,6 +146,8 @@ object PruefBrow: TPruefBrow
           Sorted = True
           TabOrder = 3
           OnChange = cmbPIChange
+          Items.Strings = (
+            '')
         end
         object cmbPI: TJvComboBox
           Left = 54
@@ -163,7 +166,10 @@ object PruefBrow: TPruefBrow
           Top = 17
           Width = 47
           Height = 23
+          Hint = 'Filter zur'#252'cksetzen'
           Caption = 'PI'
+          ParentShowHint = False
+          ShowHint = True
           TabOrder = 9
           OnClick = Button1Click
         end
@@ -172,12 +178,15 @@ object PruefBrow: TPruefBrow
           Top = 42
           Width = 47
           Height = 23
+          Hint = 'Filter zur'#252'cksetzen'
           Caption = 'PB'
+          ParentShowHint = False
+          ShowHint = True
           TabOrder = 10
           OnClick = Button2Click
         end
         object cmbStatus: TJvComboBox
-          Left = 925
+          Left = 921
           Top = 18
           Width = 145
           Height = 21
@@ -186,70 +195,91 @@ object PruefBrow: TPruefBrow
           OnChange = cmbPIChange
         end
         object Button3: TButton
-          Left = 204
+          Left = 201
           Top = 17
           Width = 58
           Height = 23
+          Hint = 'Filter zur'#252'cksetzen'
           Caption = 'Pa-Nr'
+          ParentShowHint = False
+          ShowHint = True
           TabOrder = 12
           OnClick = Button3Click
         end
         object Button4: TButton
-          Left = 204
+          Left = 201
           Top = 42
           Width = 58
           Height = 23
+          Hint = 'Filter zur'#252'cksetzen'
           Caption = 'PB-Datum'
+          ParentShowHint = False
+          ShowHint = True
           TabOrder = 13
           OnClick = Button4Click
         end
         object Button5: TButton
-          Left = 411
+          Left = 408
           Top = 17
           Width = 79
           Height = 23
+          Hint = 'Filter zur'#252'cksetzen'
           Caption = 'Analyse-Nr.'
+          ParentShowHint = False
+          ShowHint = True
           TabOrder = 14
           OnClick = Button5Click
         end
         object Button6: TButton
-          Left = 411
+          Left = 408
           Top = 42
           Width = 79
           Height = 23
+          Hint = 'Filter zur'#252'cksetzen'
           Caption = 'Analyse-Name'
+          ParentShowHint = False
+          ShowHint = True
           TabOrder = 15
           OnClick = Button6Click
         end
         object Button7: TButton
-          Left = 639
+          Left = 636
           Top = 17
           Width = 75
           Height = 23
+          Hint = 'Filter zur'#252'cksetzen'
           Caption = 'Kunde-Nr.'
+          ParentShowHint = False
+          ShowHint = True
           TabOrder = 16
           OnClick = Button7Click
         end
         object Button8: TButton
-          Left = 639
+          Left = 636
           Top = 42
           Width = 75
           Height = 23
+          Hint = 'Filter zur'#252'cksetzen'
           Caption = 'Kunde-Name'
+          ParentShowHint = False
+          ShowHint = True
           TabOrder = 17
           OnClick = Button8Click
         end
         object Button9: TButton
-          Left = 864
+          Left = 860
           Top = 17
           Width = 60
           Height = 23
+          Hint = 'Filter zur'#252'cksetzen'
           Caption = 'Status'
+          ParentShowHint = False
+          ShowHint = True
           TabOrder = 18
           OnClick = Button9Click
         end
         object cmbAuswahl: TJvComboBox
-          Left = 925
+          Left = 921
           Top = 43
           Width = 145
           Height = 21
@@ -262,17 +292,20 @@ object PruefBrow: TPruefBrow
             'Nicht  ausgew'#228'hlte')
         end
         object Button10: TButton
-          Left = 864
+          Left = 860
           Top = 42
           Width = 60
           Height = 23
+          Hint = 'Filter zur'#252'cksetzen'
           Caption = 'Ausw'#228'hlen'
+          ParentShowHint = False
+          ShowHint = True
           TabOrder = 20
           OnClick = Button10Click
         end
       end
       object cmbVonDatum: TJvDateTimePicker
-        Left = 199
+        Left = 349
         Top = 92
         Width = 113
         Height = 21
@@ -283,7 +316,7 @@ object PruefBrow: TPruefBrow
         DropDownDate = 44657.000000000000000000
       end
       object cmbBisDatum: TJvDateTimePicker
-        Left = 338
+        Left = 488
         Top = 92
         Width = 113
         Height = 21
@@ -294,7 +327,7 @@ object PruefBrow: TPruefBrow
         DropDownDate = 44657.000000000000000000
       end
       object chbNurLaufende: TJvCheckBox
-        Left = 457
+        Left = 607
         Top = 96
         Width = 86
         Height = 17
@@ -305,6 +338,18 @@ object PruefBrow: TPruefBrow
         LinkedControls = <
           item
           end>
+      end
+      object Button11: TButton
+        Left = 163
+        Top = 88
+        Width = 145
+        Height = 25
+        Hint = 'Daten werden nicht von der Festplatte gel'#246'scht!'
+        Caption = 'Daten aus Ansicht l'#246'schen'
+        ParentShowHint = False
+        ShowHint = True
+        TabOrder = 5
+        OnClick = Button11Click
       end
     end
     object JvPanel3: TJvPanel
@@ -527,7 +572,7 @@ object PruefBrow: TPruefBrow
       FormatExpressions = <
         item
           ControlExpression = 'Text'
-          SourceExpression = 'FormatDateTime('#39'dd.mm.yyyy'#39',PB_Datum.AsDateTime)'
+          SourceExpression = 'PB_Datum.AsString'
         end>
       FormatControlExpressions = <>
       ClearControlExpressions = <>
@@ -577,6 +622,17 @@ object PruefBrow: TPruefBrow
     object mnKundeOeffnen: TMenuItem
       Caption = 'Kunde '#246'ffnen'
       OnClick = mnKundeOeffnenClick
+    end
+  end
+  object MainMenu1: TMainMenu
+    Left = 384
+    Top = 432
+    object Aktion1: TMenuItem
+      Caption = 'Aktion'
+      object PBinPortal1: TMenuItem
+        Caption = 'PB in Portal'
+        OnClick = PBinPortal1Click
+      end
     end
   end
 end
