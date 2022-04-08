@@ -184,6 +184,7 @@ type
     mtPruefPB_Datum: TDateTimeField;
     mtPruefPbNr: TLargeintField;
     mtPruefPI: TLargeintField;
+    mtPruefOk: TSmallintField;
     procedure DataModuleCreate(Sender: TObject);
     procedure mtProbeCalcFields(DataSet: TDataSet);
     procedure DataModuleDestroy(Sender: TObject);
@@ -192,6 +193,9 @@ type
     procedure mtPruefPbNrGetText(Sender: TField; var Text: string;
       DisplayText: Boolean);
     procedure mtPruefStatusGetText(Sender: TField; var Text: string;
+      DisplayText: Boolean);
+    procedure mtPruefNewRecord(DataSet: TDataSet);
+    procedure mtPruefOkGetText(Sender: TField; var Text: string;
       DisplayText: Boolean);
   private
     fKunde0: TKunde;
@@ -394,6 +398,17 @@ begin
   mtProbe['Calc_PI'] := TProbe.Static_GetPI(mtProbePIDat.AsInteger,mtProbePILfd.AsInteger);
   mtProbe['Calc_PI_Datum'] := TConvertDatum.StaticIntDateToDateTime(mtProbePIDat.AsInteger);
 
+end;
+
+procedure TLadisDB.mtPruefNewRecord(DataSet: TDataSet);
+begin
+  Dataset['Ok'] := 0;
+end;
+
+procedure TLadisDB.mtPruefOkGetText(Sender: TField; var Text: string;
+  DisplayText: Boolean);
+begin
+  Text := '';
 end;
 
 procedure TLadisDB.mtPruefPaNrGetText(Sender: TField; var Text: string;

@@ -177,7 +177,7 @@ object PruefBrow: TPruefBrow
           OnClick = Button2Click
         end
         object cmbStatus: TJvComboBox
-          Left = 912
+          Left = 925
           Top = 18
           Width = 145
           Height = 21
@@ -240,13 +240,35 @@ object PruefBrow: TPruefBrow
           OnClick = Button8Click
         end
         object Button9: TButton
-          Left = 863
+          Left = 864
           Top = 17
-          Width = 48
+          Width = 60
           Height = 23
           Caption = 'Status'
           TabOrder = 18
           OnClick = Button9Click
+        end
+        object cmbAuswahl: TJvComboBox
+          Left = 925
+          Top = 43
+          Width = 145
+          Height = 21
+          Style = csDropDownList
+          TabOrder = 19
+          OnChange = cmbPIChange
+          Items.Strings = (
+            'Alle'
+            'Ausgew'#228'hlte'
+            'Nicht  ausgew'#228'hlte')
+        end
+        object Button10: TButton
+          Left = 864
+          Top = 42
+          Width = 60
+          Height = 23
+          Caption = 'Ausw'#228'hlen'
+          TabOrder = 20
+          OnClick = Button10Click
         end
       end
       object cmbVonDatum: TJvDateTimePicker
@@ -314,7 +336,6 @@ object PruefBrow: TPruefBrow
         TitleFont.Name = 'Tahoma'
         TitleFont.Style = []
         OnDrawColumnCell = grdPruefDrawColumnCell
-        OnEditButtonClick = grdPruefEditButtonClick
         OnTitleClick = grdPruefTitleClick
         BevelInner = bvNone
         SelectColumnsDialogStrings.Caption = 'Select columns'
@@ -323,10 +344,12 @@ object PruefBrow: TPruefBrow
         EditControls = <>
         RowsHeight = 17
         TitleRowHeight = 17
+        OnCheckIfBooleanField = grdPruefCheckIfBooleanField
         Columns = <
           item
             Expanded = False
             FieldName = 'PI'
+            ReadOnly = True
             Visible = True
           end
           item
@@ -383,6 +406,14 @@ object PruefBrow: TPruefBrow
           item
             Expanded = False
             FieldName = 'Status'
+            ReadOnly = True
+            Visible = True
+          end
+          item
+            Expanded = False
+            FieldName = 'Ok'
+            Title.Caption = 'Ausw'#228'hlen'
+            Width = 55
             Visible = True
           end>
       end

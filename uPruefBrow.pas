@@ -62,6 +62,8 @@ type
     Button7: TButton;
     Button8: TButton;
     Button9: TButton;
+    cmbAuswahl: TJvComboBox;
+    Button10: TButton;
     procedure FormShow(Sender: TObject);
     procedure grdPruefDrawColumnCell(Sender: TObject; const Rect: TRect; DataCol: Integer; Column: TColumn; State: TGridDrawState);
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
@@ -72,7 +74,6 @@ type
     procedure grpFilterCheckBoxClick(Sender: TObject);
     procedure Button1Click(Sender: TObject);
     procedure Button2Click(Sender: TObject);
-    procedure grdPruefEditButtonClick(Sender: TObject);
     procedure mnAnalyseoeffnenClick(Sender: TObject);
     procedure mnPIoeffnenClick(Sender: TObject);
     procedure mnKundeOeffnenClick(Sender: TObject);
@@ -84,8 +85,15 @@ type
     procedure Button7Click(Sender: TObject);
     procedure Button8Click(Sender: TObject);
     procedure Button9Click(Sender: TObject);
+    function grdPruefCheckIfBooleanField(Grid: TJvDBGrid; Field: TField;
+      var StringForTrue, StringForFalse: string): Boolean;
+    procedure Button10Click(Sender: TObject);
   private
     type
+      TAuswahl = (Alle,
+                  Ausgewaehlte,
+                  NichtAusgewaehlte);
+
       TFilter = (fltPI,
                  fltPB,
                  fltAnalyseNummer,
@@ -94,7 +102,8 @@ type
                  fltPbDatum,
                  fltKundeNr,
                  fltKundeName,
-                 fltStatus);
+                 fltStatus,
+                 fltAuswahl);
   private
     fProbeManager: TProbeManager;
     fFilterListe: TStringList;
@@ -186,6 +195,11 @@ begin
                           Abbruch);
   fLoading := false;
   btnLoad.Enabled := true;
+end;
+
+procedure TPruefBrow.Button10Click(Sender: TObject);
+begin
+  ResetFilter(cmbAuswahl);
 end;
 
 procedure TPruefBrow.Button1Click(Sender: TObject);
@@ -322,6 +336,16 @@ begin
       end;
     end;
 
+    if(Trim(cmbAuswahl.Text) <> '')
+    then begin
+      case TAuswahl(cmbAuswahl.ItemIndex) of
+        TAuswahl.Ausgewaehlte : s := '(Ok = 1)';
+        TAuswahl.NichtAusgewaehlte : s := '(Ok = 0)';
+        else s := '';
+      end;//case
+      fFilterListe[Integer(TFilter.fltAuswahl)] := s;
+    end;
+
     s := '';
     for I := 0 to fFilterListe.Count - 1
     do begin
@@ -381,17 +405,22 @@ begin
   end;
 end;
 
+function TPruefBrow.grdPruefCheckIfBooleanField(Grid: TJvDBGrid; Field: TField;
+  var StringForTrue, StringForFalse: string): Boolean;
+begin
+  result := false;
+  if SameText(Field.FieldName, 'Ok')
+  then begin
+    result := true;
+    StringForTrue := '1';
+    StringForFalse := '0';
+  end;
+end;
+
 procedure TPruefBrow.grdPruefDrawColumnCell(Sender: TObject; const Rect: TRect; DataCol: Integer; Column: TColumn; State: TGridDrawState);
 begin
   Application.ProcessMessages;
-  TDBGridExtras.StaticDrawRow(grdPruef,Rect,Column.Field, Typen.cActiveRowBk,State,[]);
-end;
-
-procedure TPruefBrow.grdPruefEditButtonClick(Sender: TObject);
-var
-  i : integer;
-begin
-  i := 0 ;
+  TDBGridExtras.StaticDrawRow(grdPruef,Rect,Column.Field, Typen.cActiveRowBk,State,['Ok']);
 end;
 
 procedure TPruefBrow.grdPruefTitleClick(Column: TColumn);
