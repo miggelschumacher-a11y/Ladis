@@ -106,6 +106,7 @@ type
     procedure SortNummern(aNummerListe: TStringList);
     procedure ResetFilter(aCombo: TJvComboBox);
     procedure CheckDatum(aDatum: TDateTime);
+    function PruefNull(const aText: string): string;
   public
     constructor Create;
     destructor Destroy; override;
@@ -272,31 +273,31 @@ begin
 
     if(Trim(cmbPI.Text)<> '')
     then begin
-      s := '(PI = ' +  Trim(cmbPI.Text) + ')';
+      s := '(PI = ' +  PruefNull(cmbPI.Text) + ')';
       fFilterListe[Integer(TFilter.fltPI)] := s;
     end;
 
     if(Trim(cmbPB.Text) <> '')
     then begin
-      s := '(PBNr = ' +  Trim(cmbPB.Text) + ')';
+      s := '(PBNr = ' +  PruefNull(cmbPB.Text) + ')';
       fFilterListe[Integer(TFilter.fltPB)] := s;
     end;
 
     if(Trim(cmbPANr.Text) <> '')
     then begin
-      s := '(PaNr = ' +  Trim(cmbPANr.Text) + ')';
+      s := '(PaNr = ' +  PruefNull(cmbPANr.Text) + ')';
       fFilterListe[Integer(TFilter.fltPaNr)] := s;
     end;
 
     if(Trim(cmbKundeNr.Text) <> '')
     then begin
-      s := '(KundeNummer = ' +  Trim(cmbKundeNr.Text) + ')';
+      s := '(KundeNummer = ' +  PruefNull(cmbKundeNr.Text) + ')';
       fFilterListe[Integer(TFilter.fltKundeNr)] := s;
     end;
 
     if(Trim(cmbAnalyseNr.Text) <> '')
     then begin
-      s := '(Analyseart = ' +  Trim(cmbAnalyseNr.Text) + ')';
+      s := '(Analyseart = ' +  PruefNull(cmbAnalyseNr.Text) + ')';
       fFilterListe[Integer(TFilter.fltAnalyseNummer)] := s;
     end;
 
@@ -353,6 +354,7 @@ end;
 procedure TPruefBrow.FuelleCombo(aCombo: TJvComboBox; aBindList: TBindList; aPruefBrowExtraSortFn: TPruefBrowExtraSortFn = nil);
 var
   mTmp: TStringList;
+  i : integer;
 begin
   mTmp:= TStringList.Create;
   try
@@ -365,9 +367,15 @@ begin
     if(Assigned(aPruefBrowExtraSortFn))
     then aPruefBrowExtraSortFn(mTmp);
 
+    mTmp.Add('');
     aCombo.Items.Clear;
     aCombo.Items.Assign(mTmp);
-    aCombo.Items.Insert(0,'');
+    i := aCombo.Items.IndexOf('0');
+    if( i >= 0)
+    then begin
+      aCombo.Items.Delete(i);
+      aCombo.Items.Insert(1,'Ohne');
+    end;//if
   finally
     mTmp.Free;
   end;
@@ -429,7 +437,7 @@ begin
               srcPruef.DataSet.FieldByName('ULfd').AsInteger);
 end;
 
-procedure TPruefBrow.OnAfterExit(var Msg: TMessage);
+procedure TPruefBrow.OnAfterExit(var Msg : TMessage);
 var
   mSender: TJvDateTimePicker;
 begin
@@ -466,6 +474,13 @@ begin
     FuelleCombo(cmbPbDatum, cmbPBDatum_Bind);
   end
   else grdPruef.DataSource.DataSet.DisableControls;
+end;
+
+function TPruefBrow.PruefNull(const aText: string): string;
+begin
+  if(SameText(aText,'Ohne'))
+  then result := '0'
+  else result := Trim(aText);
 end;
 
 procedure TPruefBrow.ResetFilter(aCombo: TJvComboBox);
@@ -520,6 +535,9 @@ end;
 
 
 end.
+
+
+
 
 
 
