@@ -14,19 +14,21 @@ type
     fAnalysenListe: TAnalysenListe;
     fMsgWin: THandle;
     fAbbruch: Boolean;
+    procedure SetAbbruch(Value: Boolean);
   public
     constructor Create;
     destructor Destroy; override;
     procedure LadeProben(aJahr: Integer; aDatasource: TJvDataSource);
-    procedure LadePruef(aVonDatum, aBisDatum: TDateTime; aAbbruchFn: TNotifyEvent);
+    procedure LadePruef(aVonDatum, aBisDatum: TDateTime; aNurLaufende: Boolean; aAbbruchFn: TNotifyEvent);
     procedure SortPruefDataset(const aIndexFieldName: string);
+    procedure DoAbbruch(aObject: TObject);
     property LadisDB: TLadisDB read fLadisDB;
     property ProbenListe: TProbenListe read fProbenListe;
     property PruefsatzListe: TPruefsatzListe read fPruefsatzListe;
     property KundenListe: TKundenListe read fKundenListe;
     property AnalysenListe: TAnalysenListe read fAnalysenListe;
     property MsgWin: THandle read fMsgWin write fMsgWin;
-    property Abbruch: Boolean read fAbbruch write fAbbruch;
+    property Abbruch: Boolean read fAbbruch write SetAbbruch;
   end;
 
 implementation
@@ -58,6 +60,12 @@ begin
   FreeAndNil(fProbenListe);
   FreeAndNil(fLadisDB);
   inherited Destroy;
+end;
+
+procedure TProbeManager.DoAbbruch(aObject: TObject);
+begin
+  if LadisJaNein('Abbrechen?')
+  then Abbruch := true;
 end;
 
 procedure TProbeManager.LadeProben(aJahr: Integer; aDatasource: TJvDataSource);
@@ -102,7 +110,7 @@ begin
 
 end;
 
-procedure TProbeManager.LadePruef(aVonDatum, aBisDatum: TDateTime; aAbbruchFn: TNotifyEvent);
+procedure TProbeManager.LadePruef(aVonDatum, aBisDatum: TDateTime; aNurLaufende: Boolean; aAbbruchFn: TNotifyEvent);
 var
   i : integer;
   mPtrProbe: TProbe;
@@ -118,12 +126,14 @@ var
 begin
   Abbruch := false;
   PruefsatzListe.Abbruch := false;
+  PruefsatzListe.onAbbruch := aAbbruchFn;
   ProbenListe.Abbruch := false;
+  ProbenListe.onAbbruch := aAbbruchFn;
 
   ProbenListe.Clear;
-  ProbenListe.FuelleAusLadis(aVonDatum,aBisDatum, fAbbruch);
+  ProbenListe.FuelleAusLadis(aVonDatum,aBisDatum, aNurLaufende);
 
-  if Abbruch or fAbbruch
+  if Abbruch
   then exit;
 
   if(ProbenListe.Count = 0)
@@ -133,9 +143,9 @@ begin
   end;
 
   PruefsatzListe.Clear;
-  PruefsatzListe.FuelleAusLadis(aVonDatum,aBisDatum,fAbbruch);
+  PruefsatzListe.FuelleAusLadis(aVonDatum,aBisDatum, aNurLaufende);
 
-  if Abbruch or fAbbruch
+  if Abbruch
   then exit;
 
   if(PruefsatzListe.Count = 0)
@@ -213,6 +223,13 @@ begin
     Application.ProcessMessages;
     mProgressbarData.Free;
   end;
+end;
+
+procedure TProbeManager.SetAbbruch(Value: Boolean);
+begin
+  fAbbruch := Value;
+  ProbenListe.Abbruch := Value;
+  PruefsatzListe.Abbruch := Value;
 end;
 
 procedure TProbeManager.SortPruefDataset(const aIndexFieldName: string);

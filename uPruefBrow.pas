@@ -11,7 +11,7 @@ uses
   Vcl.Bind.Editors, Data.Bind.Components, Vcl.StdCtrls, JvExStdCtrls,
   JvCombobox, JvDBCombobox, Data.Bind.DBScope, Vcl.DBCtrls, JvDBControls,
   Vcl.ComCtrls, JvExComCtrls, JvStatusBar, JvGroupBox, JvDateTimePicker,
-  Vcl.Menus, JvMenus;
+  Vcl.Menus, JvMenus, JvCheckBox;
 
 type
   TPruefBrowExtraSortFn = procedure (aItemListe: TStringlist) of object;
@@ -59,6 +59,7 @@ type
     mnPIoeffnen: TMenuItem;
     mnAnalyseoeffnen: TMenuItem;
     mnKundeOeffnen: TMenuItem;
+    chbNurLaufende: TJvCheckBox;
     procedure FormShow(Sender: TObject);
     procedure grdPruefDrawColumnCell(Sender: TObject; const Rect: TRect; DataCol: Integer; Column: TColumn; State: TGridDrawState);
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
@@ -74,6 +75,7 @@ type
     procedure mnPIoeffnenClick(Sender: TObject);
     procedure mnKundeOeffnenClick(Sender: TObject);
     procedure cmbBisDatumExit(Sender: TObject);
+    procedure chbNurLaufendeClick(Sender: TObject);
   private
     type
       TFilter = (fltPI,
@@ -129,6 +131,7 @@ begin
   srcPruef.DataSet := fProbeManager.LadisDB.mtPruef;
   grdPruef.SortedField := 'PI';
   fProbeManager.SortPruefDataset('PI');
+  chbNurLaufendeClick(nil);
 
   cmbVonDatum.Date := now;
   cmbBisDatum.Date := cmbVonDatum.Date;
@@ -158,7 +161,10 @@ procedure TPruefBrow.btnLoadClick(Sender: TObject);
 begin
   btnLoad.Enabled := false;
   fLoading := true;
-  fProbeManager.LadePruef(cmbVonDatum.Date,cmbBisDatum.Date,Abbruch);
+  fProbeManager.LadePruef(cmbVonDatum.Date,
+                          cmbBisDatum.Date,
+                          chbNurLaufende.Checked,
+                          Abbruch);
   fLoading := false;
   btnLoad.Enabled := true;
 end;
@@ -171,6 +177,19 @@ end;
 procedure TPruefBrow.Button2Click(Sender: TObject);
 begin
   ResetFilter(cmbPB);
+end;
+
+procedure TPruefBrow.chbNurLaufendeClick(Sender: TObject);
+begin
+  if chbNurLaufende.Checked
+  then begin
+    cmbVonDatum.Color := clGray;
+    cmbBisDatum.Color := clGray;
+  end else
+  begin
+    cmbVonDatum.Color := clBlack;
+    cmbBisDatum.Color := clBlack;
+  end;//if
 end;
 
 procedure TPruefBrow.CheckDatum(aDatum: TDateTime);
@@ -367,15 +386,12 @@ begin
   mSender := TJvDateTimePicker(Msg.WParam);
   CheckDatum(mSender.DateTime);
 
-  if(mSender = cmbVonDatum)
+  if (cmbVonDatum.DateTime > cmbBisDatum.DateTime)
   then begin
-    if (cmbVonDatum.DateTime > cmbBisDatum.DateTime)
+    if(mSender = cmbVonDatum)
+    then cmbBisDatum.DateTime := cmbVonDatum.DateTime
+    else if(mSender = cmbBisDatum)
     then cmbVonDatum.DateTime := cmbBisDatum.DateTime;
-  end
-  else
-  if(mSender = cmbBisDatum) then begin
-    if (cmbVonDatum.DateTime < cmbBisDatum.DateTime)
-    then cmbBisDatum.DateTime := cmbVonDatum.DateTime;
   end;
 end;
 

@@ -187,6 +187,10 @@ type
     procedure DataModuleCreate(Sender: TObject);
     procedure mtProbeCalcFields(DataSet: TDataSet);
     procedure DataModuleDestroy(Sender: TObject);
+    procedure mtPruefPaNrGetText(Sender: TField; var Text: string;
+      DisplayText: Boolean);
+    procedure mtPruefPbNrGetText(Sender: TField; var Text: string;
+      DisplayText: Boolean);
   private
     fKunde0: TKunde;
     fKunde1: TKunde;
@@ -200,7 +204,7 @@ implementation
 
 {%CLASSGROUP 'System.Classes.TPersistent'}
 
-uses Sonstig, uExportToSqlDB, uConvertDatum, uAnalyse;
+uses Sonstig, uExportToSqlDB, uConvertDatum, uAnalyse, Variants, uPbVersand;
 
 {$R *.dfm}
 
@@ -317,8 +321,14 @@ begin
 end;
 
 function TLadisDB.IU_Pruef(aPruefsatz: TPruefsatz; aProbeID, aKundeNummer: Integer; const aFirma, aAnalysenName: string): Integer;
+var
+  mPI64 : int64;
 begin
-  mtPruef.Insert();
+  mPi64 := StrToInt64(TProbe.Static_GetPI(aPruefsatz.LadisPruefsatz.PIDat,aPruefsatz.LadisPruefsatz.PILfd));
+  if(mtPruef.Locate('PI;Ulfd', VarArrayOf([mPI64,aPruefsatz.LadisPruefsatz.ULfd]),[]))
+  then mtPruef.Edit
+  else mtPruef.Insert();
+
   mtPruef['PIDat'] := aPruefsatz.LadisPruefsatz.PIDat;
   mtPruef['PILfd'] := aPruefsatz.LadisPruefsatz.PILfd;
   mtPruef['ULfd'] := aPruefsatz.LadisPruefsatz.ULfd;
@@ -382,6 +392,22 @@ begin
   mtProbe['Calc_PI'] := TProbe.Static_GetPI(mtProbePIDat.AsInteger,mtProbePILfd.AsInteger);
   mtProbe['Calc_PI_Datum'] := TConvertDatum.StaticIntDateToDateTime(mtProbePIDat.AsInteger);
 
+end;
+
+procedure TLadisDB.mtPruefPaNrGetText(Sender: TField; var Text: string;
+  DisplayText: Boolean);
+begin
+  if(Sender.AsLargeInt = 0)
+  then Text := ''
+  else Text := IntToStr(Sender.AsLargeInt);
+end;
+
+procedure TLadisDB.mtPruefPbNrGetText(Sender: TField; var Text: string;
+  DisplayText: Boolean);
+begin
+  if(Sender.AsLargeInt = 0)
+  then Text := ''
+  else Text := IntToStr(Sender.AsLargeInt) + TPbVersand.StaticGetVersion(Sender.AsString);
 end;
 
 end.

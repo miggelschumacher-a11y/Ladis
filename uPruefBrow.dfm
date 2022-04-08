@@ -42,14 +42,14 @@ object PruefBrow: TPruefBrow
       BevelOuter = bvNone
       TabOrder = 0
       object Label8: TLabel
-        Left = 167
+        Left = 175
         Top = 98
         Width = 18
         Height = 13
         Caption = 'Von'
       end
       object Label9: TLabel
-        Left = 312
+        Left = 320
         Top = 98
         Width = 13
         Height = 13
@@ -218,7 +218,7 @@ object PruefBrow: TPruefBrow
         end
       end
       object cmbVonDatum: TJvDateTimePicker
-        Left = 191
+        Left = 199
         Top = 92
         Width = 113
         Height = 21
@@ -229,7 +229,7 @@ object PruefBrow: TPruefBrow
         DropDownDate = 44657.000000000000000000
       end
       object cmbBisDatum: TJvDateTimePicker
-        Left = 330
+        Left = 338
         Top = 92
         Width = 113
         Height = 21
@@ -238,6 +238,20 @@ object PruefBrow: TPruefBrow
         TabOrder = 3
         OnExit = cmbBisDatumExit
         DropDownDate = 44657.000000000000000000
+      end
+      object chbNurLaufende: TJvCheckBox
+        Left = 457
+        Top = 96
+        Width = 86
+        Height = 17
+        Caption = 'Nur Laufende'
+        Checked = True
+        State = cbChecked
+        TabOrder = 4
+        OnClick = chbNurLaufendeClick
+        LinkedControls = <
+          item
+          end>
       end
     end
     object JvPanel3: TJvPanel

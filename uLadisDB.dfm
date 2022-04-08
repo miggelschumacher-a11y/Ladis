@@ -695,6 +695,7 @@ object LadisDB: TLadisDB
     FieldDefs = <
       item
         Name = 'ID'
+        Attributes = [faReadonly]
         DataType = ftAutoInc
       end
       item
@@ -955,7 +956,7 @@ object LadisDB: TLadisDB
     Top = 264
     Data = {
       C00400009619E0BD010000001800000035000000000003000000C00402494404
-      0001000000010007535542545950450200490008004175746F696E6300085265
+      0001000200010007535542545950450200490008004175746F696E6300085265
       6650726F6265040001000000000005506944617404000100000000000550694C
       6664020002000000000004554C66640100020000000000055062446174040001
       00000000000550624C666402000200000000000850624B6F72724E7201000200
@@ -1019,9 +1020,11 @@ object LadisDB: TLadisDB
     end
     object mtPruefPaNr: TIntegerField
       FieldName = 'PaNr'
+      OnGetText = mtPruefPaNrGetText
     end
     object mtPruefAnalyseart: TIntegerField
       FieldName = 'Analyseart'
+      OnGetText = mtPruefPaNrGetText
     end
     object mtPruefUnterschriftNr: TWordField
       FieldName = 'UnterschriftNr'
@@ -1139,6 +1142,7 @@ object LadisDB: TLadisDB
     end
     object mtPruefKundeNummer: TIntegerField
       FieldName = 'KundeNummer'
+      OnGetText = mtPruefPaNrGetText
     end
     object mtPruefKundeName1: TStringField
       FieldName = 'KundeName1'
@@ -1153,6 +1157,7 @@ object LadisDB: TLadisDB
     end
     object mtPruefPbNr: TLargeintField
       FieldName = 'PbNr'
+      OnGetText = mtPruefPbNrGetText
     end
     object mtPruefPI: TLargeintField
       FieldName = 'PI'

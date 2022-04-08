@@ -90,6 +90,8 @@ type
   TPruefsatzListe = class(TObjectList<TPruefSatz>)
   private
     fAbbruch: Boolean;
+    fNurLaufende: Boolean;
+    fonAbbruch: TNotifyEvent;
   public
     type
       TSortTermin = class(TComparer<TPruefsatz>)
@@ -122,12 +124,13 @@ type
     Sucht den Pruefsatz mit der PI und ULfd aus den Parametern.
     }
     function Find(const aPI: string; aULfd: Integer; aIsSorted: Boolean = false): Integer; overload;
-    procedure FuelleAusLadis(aVonDatum, aBisDatum: TDateTime; var aAbbruch: Boolean); overload;
+    procedure FuelleAusLadis(aVonDatum, aBisDatum: TDateTime; aNurLaufende: Boolean); overload;
     procedure FuellePruefSatzListe(aJahr: Integer);
     function GetAnzRecords(aFileStream: TFileStream = nil): Integer;
     function LadisLoad(aSatzNr: Integer; aFileStream: TFileStream; var aPruefsatz: PruefType): Boolean; overload;
-    procedure DoAbbruch(aObject: TObject);
     property Abbruch: Boolean read fAbbruch write fAbbruch;
+    property NurLaufende: Boolean read fNurLaufende write fNurLaufende;
+    property onAbbruch: TNotifyEvent read fonAbbruch write fonAbbruch;
   end;
 
 implementation
@@ -542,12 +545,6 @@ end;
 {
 ************************************************************************************************************************************************************************************************************************************************* TPruefsatzListe **************************************************************************************************************************************************************************************************************************************************
 }
-procedure TPruefsatzListe.DoAbbruch(aObject: TObject);
-begin
-  if LadisJaNein('Abbrechen?')
-  then Abbruch := true;
-end;
-
 {{
 <param name="aPruefberichtNr"> (LongWord) </param>
 <param name="aIsSorted"> (Boolean) </param>
@@ -618,9 +615,10 @@ begin
   end;
 end;
 
-procedure TPruefsatzListe.FuelleAusLadis(aVonDatum, aBisDatum: TDateTime; var aAbbruch: Boolean);
+procedure TPruefsatzListe.FuelleAusLadis(aVonDatum, aBisDatum: TDateTime; aNurLaufende: Boolean);
 var
   mSatzNr: Integer;
+  mModuloWert: Integer;
   mAnzahlRecords: Integer;
   s,mDateiname: string;
   mFileStream: TFileStream;
@@ -636,24 +634,26 @@ begin
   mVonNurDatum := Trunc(aVonDatum);
   mBisNurDatum := Trunc(aBisDatum);
 
-  mProgressbarHelper := TProgressbarHelper.Create(Integer(Self), DoAbbruch);
+  mProgressbarHelper := TProgressbarHelper.Create(Integer(Self), fonAbbruch);
   mPruefDateiListe:= TStringlist.Create;
   try
     mPruefDateiListe.Add(NormDirVz + '\Samples\PRUEF.des');
-    TDatei.StaticErstelleArchivDateiListe(NormDirVz  + 'Samples\','Pruf','des', mPruefDateiListe, false, mVonNurDatum, mBisNurDatum);
+    if not NurLaufende
+    then TDatei.StaticErstelleArchivDateiListe(NormDirVz  + 'Samples\','Pruf','des', mPruefDateiListe, false, mVonNurDatum, mBisNurDatum);
 
     for I := 0 to mPruefDateiListe.Count - 1
     do begin
-      if Abbruch
-      then begin
-        aAbbruch := true;
-        exit;
-      end;
+      if(Abbruch)
+      then exit;
 
       s := mPruefDateiListe[i];
       mFileStream := TFileStream.Create(s, fmOpenReadWrite or fmShareDenyNone);
       try
         mAnzahlRecords := GetAnzRecords(mFileStream);
+
+        mModuloWert := Max(1, (mAnzahlRecords-1) div 100);
+        mProgressbarHelper.StepCount := mModuloWert;
+
         mDateiname := TPath.GetFileName(mFileStream.FileName);
         mSatzNr := 0;
 
@@ -663,11 +663,8 @@ begin
 
         while (mSatzNr < mAnzahlRecords)
         do begin
-          if Abbruch
-          then begin
-            aAbbruch := true;
-            exit;
-          end;
+          if(Abbruch)
+          then exit;
 
           if LadisLoad(mSatzNr, mFileStream, mLadisPruefSatz)
           then begin
@@ -680,8 +677,12 @@ begin
               Add(mPruefSatz);
             end;//if
           end;
-          SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaProgress), Integer(mProgressbarHelper));
-          mProgressbarHelper.UntenText :=  '';
+
+          if(mSatzNr mod mModuloWert = 0)
+          then begin
+            SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaProgress), Integer(mProgressbarHelper));
+            mProgressbarHelper.UntenText :=  '';
+          end; //if
           Inc(mSatzNr);
         end; //while
       finally
