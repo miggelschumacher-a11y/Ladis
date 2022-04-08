@@ -13,7 +13,7 @@ type
   EPruefsatzNichtGefunden = class(ELadisException)
   end;
 
-  TPruefStatus = ( psOffen, psFertig, psZu, psKorr, paAll);
+  TPruefStatus = ( psOffen, psFertig, psZu, psKorr, psAll);
    //0=offen, 1=fertig+offen, 2=zu, 3=korr-alt
 const
   cPruefStatus : array[TPruefStatus] of string[12] = ( 'Offen', 'Fertig', 'Geschlossen', 'Korrektur', 'Alle');
@@ -73,6 +73,7 @@ type
     class function StaticEvalAkkreditierung(const aAkkText: string): TAkkreditierStatus; static;
     class function StaticGetPB(aLadisPruefsatz: PruefType; aMitVersion: Boolean = true): string;
     class procedure StaticFuelleAkkListe(aAkkListe : TStrings); static;
+    class function StaticGetStatusEnum(const aStatusText: string; var aPruefStatus: TPruefStatus): Boolean; static;
     property Analyse: TAnalyse read fAnalyse;
     property BestGrenzen[Index: Integer]: TLadisBestGrenzen read GetBestGrenzen write SetBestGrenzen;
     property Kunde: TKunde read fKunde;
@@ -124,7 +125,7 @@ type
     Sucht den Pruefsatz mit der PI und ULfd aus den Parametern.
     }
     function Find(const aPI: string; aULfd: Integer; aIsSorted: Boolean = false): Integer; overload;
-    procedure FuelleAusLadis(aVonDatum, aBisDatum: TDateTime; aNurLaufende: Boolean); overload;
+    procedure FuelleAusLadis(aVonDatum, aBisDatum: TDateTime); overload;
     procedure FuellePruefSatzListe(aJahr: Integer);
     function GetAnzRecords(aFileStream: TFileStream = nil): Integer;
     function LadisLoad(aSatzNr: Integer; aFileStream: TFileStream; var aPruefsatz: PruefType): Boolean; overload;
@@ -136,7 +137,7 @@ type
 implementation
 
 uses
-  Calls, NetzIO, Sonstig, uProbe, uUnilabSql, dKalender,
+  Calls, NetzIO, Sonstig, uProbe, uUnilabSql, dKalender,   TypInfo,
   DateUtils, uDatei, uConvertDatum, Math, System.IOUtils, uInfoTextManager;
 
 
@@ -473,6 +474,24 @@ begin
   result := TPruefsatz.StaticGetPruefKey(mLadisPruefSatz);
 end;
 
+class function TPruefsatz.StaticGetStatusEnum(const aStatusText: string; var aPruefStatus: TPruefStatus): Boolean;
+var
+   i : TPruefStatus;
+begin
+  aPruefStatus := TPruefStatus.psOffen;
+  result := false;
+
+  for I := Low(TPruefStatus) to High(TPruefStatus)
+  do begin
+    if (SameText(aStatusText, cPruefStatus[i]))
+    then begin
+      result := true;
+      aPruefStatus := i;
+      exit;
+    end;//if
+  end;//for
+end;
+
 class function TPruefsatz.StaticLoadPruefsatz(const aPruefKey: string; out aLadisPruefsatz: PruefType; aMsgReceiver: THandle = 0): Boolean;
 var
   mPruefsatz : TPruefsatz;
@@ -615,7 +634,7 @@ begin
   end;
 end;
 
-procedure TPruefsatzListe.FuelleAusLadis(aVonDatum, aBisDatum: TDateTime; aNurLaufende: Boolean);
+procedure TPruefsatzListe.FuelleAusLadis(aVonDatum, aBisDatum: TDateTime);
 var
   mSatzNr: Integer;
   mModuloWert: Integer;

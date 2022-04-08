@@ -191,6 +191,8 @@ type
       DisplayText: Boolean);
     procedure mtPruefPbNrGetText(Sender: TField; var Text: string;
       DisplayText: Boolean);
+    procedure mtPruefStatusGetText(Sender: TField; var Text: string;
+      DisplayText: Boolean);
   private
     fKunde0: TKunde;
     fKunde1: TKunde;
@@ -204,7 +206,7 @@ implementation
 
 {%CLASSGROUP 'System.Classes.TPersistent'}
 
-uses Sonstig, uExportToSqlDB, uConvertDatum, uAnalyse, Variants, uPbVersand;
+uses Sonstig, uExportToSqlDB, uConvertDatum, uAnalyse, Variants, uPbVersand, Math;
 
 {$R *.dfm}
 
@@ -408,6 +410,14 @@ begin
   if(Sender.AsLargeInt = 0)
   then Text := ''
   else Text := IntToStr(Sender.AsLargeInt) + TPbVersand.StaticGetVersion(Sender.AsString);
+end;
+
+procedure TLadisDB.mtPruefStatusGetText(Sender: TField; var Text: string;
+  DisplayText: Boolean);
+begin
+  if(Math.InRange(Sender.AsInteger, Integer(Low(TPruefStatus)), Integer(High(TPruefStatus))))
+  then Text := cPruefStatus[TPruefStatus(Sender.AsInteger)]
+  else Text := Format('Status %d ist unzulässig!',[Sender.AsInteger]);
 end;
 
 end.

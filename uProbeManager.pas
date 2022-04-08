@@ -127,11 +127,13 @@ begin
   Abbruch := false;
   PruefsatzListe.Abbruch := false;
   PruefsatzListe.onAbbruch := aAbbruchFn;
+  PruefsatzListe.NurLaufende := aNurLaufende;
   ProbenListe.Abbruch := false;
   ProbenListe.onAbbruch := aAbbruchFn;
+  ProbenListe.NurLaufende := aNurLaufende;
 
   ProbenListe.Clear;
-  ProbenListe.FuelleAusLadis(aVonDatum,aBisDatum, aNurLaufende);
+  ProbenListe.FuelleAusLadis(aVonDatum,aBisDatum);
 
   if Abbruch
   then exit;
@@ -143,7 +145,7 @@ begin
   end;
 
   PruefsatzListe.Clear;
-  PruefsatzListe.FuelleAusLadis(aVonDatum,aBisDatum, aNurLaufende);
+  PruefsatzListe.FuelleAusLadis(aVonDatum,aBisDatum);
 
   if Abbruch
   then exit;

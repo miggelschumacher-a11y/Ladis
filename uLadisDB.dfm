@@ -1031,6 +1031,7 @@ object LadisDB: TLadisDB
     end
     object mtPruefStatus: TByteField
       FieldName = 'Status'
+      OnGetText = mtPruefStatusGetText
     end
     object mtPruefGesamtErgebnis: TByteField
       FieldName = 'GesamtErgebnis'

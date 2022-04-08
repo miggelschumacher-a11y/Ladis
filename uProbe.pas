@@ -132,7 +132,7 @@ type
     function Find(const aPI: string; aFindList: TProbenListe; aIsSorted: Boolean = false; aStartIndex: Integer = 0; aCount: Integer = 0): Boolean; overload;
     procedure FuelleAusArchiv(aMonatJahrListe: TNummernListe; aMitPruefsaetze: Boolean = true);
     function LadisLoad(aSatzNr: Integer; aFileStream: TFileStream; var aProbe: ProbenType): Boolean; overload;
-    procedure FuelleAusLadis(aVonDatum, aBisDatum: TDateTime; aNurLaufende: Boolean);
+    procedure FuelleAusLadis(aVonDatum, aBisDatum: TDateTime);
     function GetAnzRecords(aFileStream: TFileStream = nil): Integer;
     property Abbruch: Boolean read fAbbruch write fAbbruch;
     property NurLaufende: Boolean read fNurLaufende write fNurLaufende;
@@ -763,7 +763,7 @@ begin
   end;//while
 end;
 
-procedure TProbenListe.FuelleAusLadis(aVonDatum, aBisDatum: TDateTime; aNurLaufende: Boolean);
+procedure TProbenListe.FuelleAusLadis(aVonDatum, aBisDatum: TDateTime);
 var
   mSatzNr: Integer;
   mModuloWert: integer;

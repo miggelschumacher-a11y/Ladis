@@ -27,18 +27,12 @@ type
     cmbPB: TJvComboBox;
     cmbPI: TJvComboBox;
     cmbAnalyseNr: TJvComboBox;
-    Label2: TLabel;
-    Label3: TLabel;
     cmbAnalyseName: TJvComboBox;
     cmbAnalyseNr_Bind: TBindList;
     cmbPB_Bind: TBindList;
     cmbPbDatum: TJvComboBox;
-    Label4: TLabel;
-    Label5: TLabel;
     cmbPaNr: TJvComboBox;
     cmbKundeNr: TJvComboBox;
-    Label6: TLabel;
-    Label7: TLabel;
     cmbKundeName: TJvComboBox;
     cmbPaNr_Bind: TBindList;
     cmbAnalyseName_Bind: TBindList;
@@ -60,6 +54,14 @@ type
     mnAnalyseoeffnen: TMenuItem;
     mnKundeOeffnen: TMenuItem;
     chbNurLaufende: TJvCheckBox;
+    cmbStatus: TJvComboBox;
+    Button3: TButton;
+    Button4: TButton;
+    Button5: TButton;
+    Button6: TButton;
+    Button7: TButton;
+    Button8: TButton;
+    Button9: TButton;
     procedure FormShow(Sender: TObject);
     procedure grdPruefDrawColumnCell(Sender: TObject; const Rect: TRect; DataCol: Integer; Column: TColumn; State: TGridDrawState);
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
@@ -75,7 +77,13 @@ type
     procedure mnPIoeffnenClick(Sender: TObject);
     procedure mnKundeOeffnenClick(Sender: TObject);
     procedure cmbBisDatumExit(Sender: TObject);
-    procedure chbNurLaufendeClick(Sender: TObject);
+    procedure Button3Click(Sender: TObject);
+    procedure Button4Click(Sender: TObject);
+    procedure Button5Click(Sender: TObject);
+    procedure Button6Click(Sender: TObject);
+    procedure Button7Click(Sender: TObject);
+    procedure Button8Click(Sender: TObject);
+    procedure Button9Click(Sender: TObject);
   private
     type
       TFilter = (fltPI,
@@ -85,7 +93,8 @@ type
                  fltPaNr,
                  fltPbDatum,
                  fltKundeNr,
-                 fltKundeName);
+                 fltKundeName,
+                 fltStatus);
   private
     fProbeManager: TProbeManager;
     fFilterListe: TStringList;
@@ -111,7 +120,8 @@ implementation
 
 {$R *.dfm}
 
-uses uDBGridExtras, uInfoTextManager, DateUtils, uNummernliste, Calls;
+uses uDBGridExtras, uInfoTextManager, DateUtils, uNummernliste, Calls,TypInfo,
+  uPruefsatz;
 
 { TPruefBrow }
 
@@ -121,6 +131,7 @@ uses uDBGridExtras, uInfoTextManager, DateUtils, uNummernliste, Calls;
 constructor TPruefBrow.Create;
 var
   f : TFilter;
+  i : TPruefStatus;
 begin
   inherited Create(Application);
   fProbeManager := TProbeManager.Create();
@@ -131,7 +142,14 @@ begin
   srcPruef.DataSet := fProbeManager.LadisDB.mtPruef;
   grdPruef.SortedField := 'PI';
   fProbeManager.SortPruefDataset('PI');
-  chbNurLaufendeClick(nil);
+
+  cmbStatus.Items.Clear;
+  cmbStatus.Items.Add('');
+  for i := Low(TPruefStatus) to High(TPruefStatus)
+  do begin
+    if(not(i in [TPruefStatus.psKorr,TPruefStatus.psAll]))
+    then cmbStatus.Items.Add(cPruefStatus[i]);
+  end;
 
   cmbVonDatum.Date := now;
   cmbBisDatum.Date := cmbVonDatum.Date;
@@ -179,17 +197,39 @@ begin
   ResetFilter(cmbPB);
 end;
 
-procedure TPruefBrow.chbNurLaufendeClick(Sender: TObject);
+procedure TPruefBrow.Button3Click(Sender: TObject);
 begin
-  if chbNurLaufende.Checked
-  then begin
-    cmbVonDatum.Color := clGray;
-    cmbBisDatum.Color := clGray;
-  end else
-  begin
-    cmbVonDatum.Color := clBlack;
-    cmbBisDatum.Color := clBlack;
-  end;//if
+  ResetFilter(cmbPaNr);
+end;
+
+procedure TPruefBrow.Button4Click(Sender: TObject);
+begin
+  ResetFilter(cmbPbDatum);
+end;
+
+procedure TPruefBrow.Button5Click(Sender: TObject);
+begin
+  ResetFilter(cmbAnalyseNr);
+end;
+
+procedure TPruefBrow.Button6Click(Sender: TObject);
+begin
+  ResetFilter(cmbAnalyseName);
+end;
+
+procedure TPruefBrow.Button7Click(Sender: TObject);
+begin
+  ResetFilter(cmbKundeNr);
+end;
+
+procedure TPruefBrow.Button8Click(Sender: TObject);
+begin
+  ResetFilter(cmbKundeName);
+end;
+
+procedure TPruefBrow.Button9Click(Sender: TObject);
+begin
+  ResetFilter(cmbStatus);
 end;
 
 procedure TPruefBrow.CheckDatum(aDatum: TDateTime);
@@ -216,6 +256,7 @@ procedure TPruefBrow.DoFilter;
 var
   s : string;
   I: integer;
+  mPruefStatus: TPruefStatus;
 begin
   if not Assigned(grdPruef.DataSource.DataSet)
   or fLoading
@@ -269,6 +310,15 @@ begin
     then begin
       s := '(KundeName1 = ' +  QuotedStr( Trim(cmbKundeName.Text)) + ')';
       fFilterListe[Integer(TFilter.fltKundeName)] := s;
+    end;
+
+    if(Trim(cmbStatus.Text) <> '')
+    then begin
+      if TPruefsatz.StaticGetStatusEnum(cmbStatus.Text, mPruefStatus)
+      then begin
+        s := '(Status = ' +  IntToStr(Integer(mPruefStatus)) + ')';
+        fFilterListe[Integer(TFilter.fltStatus)] := s;
+      end;
     end;
 
     s := '';
