@@ -41,7 +41,6 @@ object PruefBrow: TPruefBrow
       Align = alTop
       BevelOuter = bvNone
       TabOrder = 0
-      ExplicitLeft = -320
       object Label8: TLabel
         Left = 167
         Top = 98
@@ -226,7 +225,7 @@ object PruefBrow: TPruefBrow
         Date = 44657.353979108800000000
         Time = 44657.353979108800000000
         TabOrder = 2
-        OnExit = cmbVonDatumExit
+        OnExit = cmbBisDatumExit
         DropDownDate = 44657.000000000000000000
       end
       object cmbBisDatum: TJvDateTimePicker

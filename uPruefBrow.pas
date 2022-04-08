@@ -74,7 +74,6 @@ type
     procedure mnPIoeffnenClick(Sender: TObject);
     procedure mnKundeOeffnenClick(Sender: TObject);
     procedure cmbBisDatumExit(Sender: TObject);
-    procedure cmbVonDatumExit(Sender: TObject);
   private
     type
       TFilter = (fltPI,
@@ -91,6 +90,7 @@ type
     fLoading: Boolean;
     procedure OnAftershow(var Msg : TMessage); message cOnAfterShow;
     procedure OnPruefsatzInMemTable(var Msg : TMessage); message cOnPruefsatzInMemTable;
+    procedure OnAfterExit(var Msg : TMessage); message cOnAfterExit;
     procedure FuelleCombo(aCombo: TJvComboBox; aBindList: TBindList; aPruefBrowExtraSortFn: TPruefBrowExtraSortFn = nil);
     procedure SortNummern(aNummerListe: TStringList);
     procedure ResetFilter(aCombo: TJvComboBox);
@@ -178,29 +178,19 @@ begin
   if(trunc(aDatum) > trunc(now))
   then begin
     LadisMessage('Datum darf nicht in der Zukunft sein!');
+
     aDatum := now;
   end;
 end;
 
 procedure TPruefBrow.cmbBisDatumExit(Sender: TObject);
 begin
-  CheckDatum(cmbBisDatum.DateTime);
-
-  if (cmbVonDatum.DateTime > cmbBisDatum.DateTime)
-  then cmbVonDatum.DateTime := cmbBisDatum.DateTime;
+  PostMessage(Handle, cOnAfterExit, Integer(Sender), 0);
 end;
 
 procedure TPruefBrow.cmbPIChange(Sender: TObject);
 begin
   DoFilter;
-end;
-
-procedure TPruefBrow.cmbVonDatumExit(Sender: TObject);
-begin
-  CheckDatum(cmbVonDatum.DateTime);
-
-  if (cmbVonDatum.DateTime < cmbBisDatum.DateTime)
-  then cmbBisDatum.DateTime := cmbVonDatum.DateTime;
 end;
 
 procedure TPruefBrow.DoFilter;
@@ -370,9 +360,28 @@ begin
               srcPruef.DataSet.FieldByName('ULfd').AsInteger);
 end;
 
+procedure TPruefBrow.OnAfterExit(var Msg: TMessage);
+var
+  mSender: TJvDateTimePicker;
+begin
+  mSender := TJvDateTimePicker(Msg.WParam);
+  CheckDatum(mSender.DateTime);
+
+  if(mSender = cmbVonDatum)
+  then begin
+    if (cmbVonDatum.DateTime > cmbBisDatum.DateTime)
+    then cmbVonDatum.DateTime := cmbBisDatum.DateTime;
+  end
+  else
+  if(mSender = cmbBisDatum) then begin
+    if (cmbVonDatum.DateTime < cmbBisDatum.DateTime)
+    then cmbBisDatum.DateTime := cmbVonDatum.DateTime;
+  end;
+end;
+
 procedure TPruefBrow.OnAftershow(var Msg : TMessage);
 begin
-  self.Resize;
+  self.Refresh;
 end;
 
 procedure TPruefBrow.OnPruefsatzInMemTable(var Msg : TMessage);
