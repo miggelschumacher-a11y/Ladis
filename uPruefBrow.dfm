@@ -34,7 +34,7 @@ object PruefBrow: TPruefBrow
       Left = 0
       Top = 0
       Width = 1120
-      Height = 121
+      Height = 135
       Margins.Left = 10
       Margins.Top = 0
       Margins.Right = 10
@@ -43,22 +43,29 @@ object PruefBrow: TPruefBrow
       BevelOuter = bvNone
       TabOrder = 0
       object Label8: TLabel
-        Left = 501
-        Top = 98
+        Left = 669
+        Top = 107
         Width = 18
         Height = 13
         Caption = 'Von'
       end
       object Label9: TLabel
-        Left = 646
-        Top = 98
+        Left = 814
+        Top = 107
         Width = 13
         Height = 13
         Caption = 'Bis'
       end
+      object Label1: TLabel
+        Left = 9
+        Top = 107
+        Width = 23
+        Height = 13
+        Caption = 'Scan'
+      end
       object btnLoad: TButton
-        Left = 18
-        Top = 88
+        Left = 212
+        Top = 96
         Width = 145
         Height = 25
         Caption = 'Daten laden'
@@ -304,8 +311,8 @@ object PruefBrow: TPruefBrow
         end
       end
       object cmbVonDatum: TJvDateTimePicker
-        Left = 525
-        Top = 92
+        Left = 693
+        Top = 101
         Width = 113
         Height = 21
         Date = 44657.353979108800000000
@@ -315,8 +322,8 @@ object PruefBrow: TPruefBrow
         DropDownDate = 44657.000000000000000000
       end
       object cmbBisDatum: TJvDateTimePicker
-        Left = 664
-        Top = 92
+        Left = 832
+        Top = 101
         Width = 113
         Height = 21
         Date = 44657.353992858800000000
@@ -326,8 +333,8 @@ object PruefBrow: TPruefBrow
         DropDownDate = 44657.000000000000000000
       end
       object chbNurLaufende: TJvCheckBox
-        Left = 783
-        Top = 96
+        Left = 951
+        Top = 105
         Width = 86
         Height = 17
         Caption = 'Nur Laufende'
@@ -339,8 +346,8 @@ object PruefBrow: TPruefBrow
           end>
       end
       object Button11: TButton
-        Left = 163
-        Top = 88
+        Left = 357
+        Top = 96
         Width = 145
         Height = 25
         Hint = 'Daten werden nicht von der Festplatte gel'#246'scht!'
@@ -350,12 +357,30 @@ object PruefBrow: TPruefBrow
         TabOrder = 5
         OnClick = Button11Click
       end
+      object Button12: TButton
+        Left = 502
+        Top = 96
+        Width = 80
+        Height = 25
+        Caption = 'Alle Ausw'#228'hlen'
+        TabOrder = 6
+        OnClick = Button12Click
+      end
+      object Button13: TButton
+        Left = 582
+        Top = 96
+        Width = 80
+        Height = 25
+        Caption = 'Alle Abw'#228'hlen'
+        TabOrder = 7
+        OnClick = Button13Click
+      end
     end
     object JvPanel3: TJvPanel
       Left = 0
-      Top = 201
+      Top = 135
       Width = 1120
-      Height = 464
+      Height = 530
       Margins.Left = 10
       Margins.Top = 0
       Margins.Right = 10
@@ -363,13 +388,13 @@ object PruefBrow: TPruefBrow
       Align = alClient
       BevelOuter = bvNone
       TabOrder = 1
-      ExplicitTop = 121
-      ExplicitHeight = 544
+      ExplicitTop = 201
+      ExplicitHeight = 464
       object grdPruef: TJvDBUltimGrid
         Left = 0
         Top = 0
         Width = 1120
-        Height = 420
+        Height = 486
         Align = alClient
         BorderStyle = bsNone
         DataSource = srcPruef
@@ -466,7 +491,7 @@ object PruefBrow: TPruefBrow
       end
       object JvDBNavigator1: TJvDBNavigator
         Left = 0
-        Top = 420
+        Top = 486
         Width = 1120
         Height = 25
         DataSource = srcPruef
@@ -474,71 +499,49 @@ object PruefBrow: TPruefBrow
         Align = alBottom
         Kind = dbnHorizontal
         TabOrder = 1
-        ExplicitTop = 500
+        ExplicitTop = 420
       end
       object JvStatusBar1: TJvStatusBar
         Left = 0
-        Top = 445
+        Top = 511
         Width = 1120
         Height = 19
         Panels = <
           item
             Width = 100
           end>
-        ExplicitTop = 525
+        ExplicitTop = 445
       end
     end
-    object JvRollOut1: TJvRollOut
-      Left = 0
-      Top = 121
-      Width = 1120
-      Height = 80
-      Align = alTop
-      Caption = 'Einzelne Datens'#228'tze laden'
+    object edScanPI: TJvEdit
+      AlignWithMargins = True
+      Left = 40
+      Top = 101
+      Width = 164
+      Height = 20
+      Margins.Left = 5
+      Margins.Top = 5
+      Margins.Right = 5
+      Margins.Bottom = 5
+      BevelInner = bvNone
+      BevelOuter = bvNone
+      EmptyValue = 'Hier scannen'
+      EmptyFontColor = clMedGray
+      Flat = True
+      ParentFlat = False
+      BorderStyle = bsNone
+      Color = clMoneyGreen
+      Font.Charset = DEFAULT_CHARSET
+      Font.Color = clBlack
+      Font.Height = -13
+      Font.Name = 'Tahoma'
+      Font.Style = []
+      MaxLength = 14
+      ParentFont = False
       TabOrder = 2
-      ToggleAnywhere = False
-      FAWidth = 145
-      FAHeight = 80
-      FCWidth = 22
-      FCHeight = 22
-      object Label1: TLabel
-        Left = 12
-        Top = 40
-        Width = 23
-        Height = 13
-        Caption = 'Scan'
-      end
-      object edScanPI: TJvEdit
-        AlignWithMargins = True
-        Left = 38
-        Top = 22
-        Width = 164
-        Height = 34
-        Margins.Left = 5
-        Margins.Top = 5
-        Margins.Right = 5
-        Margins.Bottom = 5
-        BevelInner = bvNone
-        BevelOuter = bvNone
-        EmptyValue = 'Hier scannen'
-        EmptyFontColor = clMedGray
-        Flat = True
-        ParentFlat = False
-        AutoSize = False
-        BorderStyle = bsNone
-        Color = clMoneyGreen
-        Font.Charset = DEFAULT_CHARSET
-        Font.Color = clBlack
-        Font.Height = -21
-        Font.Name = 'Tahoma'
-        Font.Style = [fsBold]
-        MaxLength = 14
-        ParentFont = False
-        TabOrder = 0
-        OnEnter = edScanPIEnter
-        OnKeyDown = edScanPIKeyDown
-        NumbersOnly = True
-      end
+      OnEnter = edScanPIEnter
+      OnKeyDown = edScanPIKeyDown
+      NumbersOnly = True
     end
   end
   object srcPruef: TJvDataSource

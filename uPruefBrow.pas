@@ -67,10 +67,11 @@ type
       MainMenu1: TMainMenu;
       Aktion1: TMenuItem;
       PBinPortal1: TMenuItem;
-    Button11: TButton;
-    JvRollOut1: TJvRollOut;
-    Label1: TLabel;
-    edScanPI: TJvEdit;
+      Button11: TButton;
+      Label1: TLabel;
+      edScanPI: TJvEdit;
+      Button12: TButton;
+      Button13: TButton;
     procedure FormShow(Sender: TObject);
     procedure grdPruefDrawColumnCell(Sender: TObject; const Rect: TRect; DataCol: Integer; Column: TColumn; State: TGridDrawState);
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
@@ -98,8 +99,9 @@ type
     procedure Button11Click(Sender: TObject);
     procedure edScanPIEnter(Sender: TObject);
     procedure edScanPIExit(Sender: TObject);
-    procedure edScanPIKeyDown(Sender: TObject; var Key: Word;
-      Shift: TShiftState);
+    procedure edScanPIKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    procedure Button12Click(Sender: TObject);
+    procedure Button13Click(Sender: TObject);
   private
     type
       TAuswahl = (Alle,
@@ -130,6 +132,9 @@ type
     procedure ResetFilter(aCombo: TJvComboBox);
     procedure CheckDatum(aDatum: TDateTime);
     function PruefNull(const aText: string; const aNullWert: string = '0'): string;
+    procedure AnAbWaehlen(aStatus: Boolean);
+    function CheckAuswahl: Boolean;
+    procedure FuelleCombos;
   public
     constructor Create;
     destructor Destroy; override;
@@ -201,6 +206,29 @@ begin
   end;
 end;
 
+procedure TPruefBrow.AnAbWaehlen(aStatus: Boolean);
+var
+  mID : integer;
+begin
+  if grdPruef.DataSource.DataSet.IsEmpty
+  then exit;
+
+  mID := grdPruef.DataSource.DataSet.FieldByName('ID').AsInteger;
+  grdPruef.DataSource.DataSet.DisableControls;
+  try
+    grdPruef.DataSource.DataSet.First;
+    while not grdPruef.DataSource.DataSet.Eof
+    do begin
+      grdPruef.DataSource.DataSet.Edit;
+      grdPruef.DataSource.DataSet['Ok'] := Integer(aStatus);
+      grdPruef.DataSource.DataSet.Next;
+    end;//while
+    grdPruef.DataSource.DataSet.Locate('ID',mID,[]);
+  finally
+    grdPruef.DataSource.DataSet.EnableControls;
+  end;
+end;
+
 procedure TPruefBrow.btnLoadClick(Sender: TObject);
 begin
   btnLoad.Enabled := false;
@@ -219,6 +247,8 @@ begin
 end;
 
 procedure TPruefBrow.Button11Click(Sender: TObject);
+var
+  mID : integer;
 begin
   if(grdPruef.DataSource.DataSet.IsEmpty)
   then begin
@@ -226,15 +256,22 @@ begin
     exit;
   end;//if
 
+
+  if not CheckAuswahl
+  then begin
+    LadisMessage('Keine Daten ausgewählt!');
+    exit;
+  end;//if
+
   if LadisJaNein(['Löschvorgang betrifft nur diese Ansicht!',
-                  'Es werden alle Daten ungeachtet',
+                  'Es werden alle ausgwählten Daten ungeachtet',
                   'der Filtereinstellungen gelöscht!',
-                  'Die Daten werder NICHT von der Festplatte gelöscht!',
+                  'Die Daten werden NICHT von der Festplatte gelöscht!',
                   '',
 
-                  'Daten aus Ansicht löschen?'])
+                  'Auswahl-Daten aus Ansicht löschen?'])
   then begin
-    ProbeManager.AllePruefDatenLoeschen;
+    ProbeManager.AuswahlLoeschen;
     cmbPI.Items.Clear;
     cmbPB.Items.Clear;
     cmbAnalyseNr.Items.Clear;
@@ -243,7 +280,21 @@ begin
     cmbPbDatum.Items.Clear;
     cmbKundeNr.Items.Clear;
     cmbKundeName.Items.Clear;
+    mID := grdPruef.DataSource.DataSet.FieldByName('ID').AsInteger;
+    FuelleCombos;
+    grdPruef.DataSource.DataSet.Locate('ID',mID,[]);
+    Refresh;    
   end;
+end;
+
+procedure TPruefBrow.Button12Click(Sender: TObject);
+begin
+  AnAbWaehlen(true);
+end;
+
+procedure TPruefBrow.Button13Click(Sender: TObject);
+begin
+  AnAbWaehlen(false);
 end;
 
 procedure TPruefBrow.Button1Click(Sender: TObject);
@@ -289,6 +340,33 @@ end;
 procedure TPruefBrow.Button9Click(Sender: TObject);
 begin
   ResetFilter(cmbStatus);
+end;
+
+function TPruefBrow.CheckAuswahl: Boolean;
+var
+  mID : integer;
+begin
+  result := False;;
+  if grdPruef.DataSource.DataSet.IsEmpty
+  then exit;
+
+  mID := grdPruef.DataSource.DataSet.FieldByName('ID').AsInteger;
+  grdPruef.DataSource.DataSet.DisableControls;
+  try
+    grdPruef.DataSource.DataSet.First;
+    while not grdPruef.DataSource.DataSet.Eof
+    do begin
+      if (grdPruef.DataSource.DataSet.FieldByName('ID').AsInteger = 1)
+      then begin
+        result := true;
+        break;
+      end;
+      grdPruef.DataSource.DataSet.Next;
+    end;//while
+    grdPruef.DataSource.DataSet.Locate('ID',mID,[]);
+  finally
+    grdPruef.DataSource.DataSet.EnableControls;
+  end;
 end;
 
 procedure TPruefBrow.CheckDatum(aDatum: TDateTime);
@@ -453,8 +531,7 @@ begin
   end;
 end;
 
-procedure TPruefBrow.edScanPIKeyDown(Sender: TObject; var Key: Word;
-  Shift: TShiftState);
+procedure TPruefBrow.edScanPIKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
 begin
   if (Key = VK_RETURN)
   then begin
@@ -518,6 +595,18 @@ begin
   finally
     mTmp.Free;
   end;
+end;
+
+procedure TPruefBrow.FuelleCombos;
+begin
+  FuelleCombo(cmbPI,cmbPI_Bind,SortNummern);
+  FuelleCombo(cmbPB,cmbPB_Bind,SortNummern);
+  FuelleCombo(cmbAnalyseNr,cmbAnalyseNr_Bind,SortNummern);
+  FuelleCombo(cmbAnalyseName,cmbAnalyseName_Bind);
+  FuelleCombo(cmbPaNr, cmbPaNr_Bind,SortNummern);
+  FuelleCombo(cmbKundeNr, cmbKundeNr_Bind,SortNummern);
+  FuelleCombo(cmbKundeName, cmbKundeName_Bind);
+  FuelleCombo(cmbPbDatum, cmbPBDatum_Bind);
 end;
 
 function TPruefBrow.grdPruefCheckIfBooleanField(Grid: TJvDBGrid; Field: TField; var StringForTrue, StringForFalse: string): Boolean;
@@ -605,16 +694,7 @@ begin
   grdPruef.DataSource.DataSet.EnableControls;
   Application.ProcessMessages;
   if(Msg.WParam = Integer(TProgressbarAction.pbaEnd))
-  then begin
-    FuelleCombo(cmbPI,cmbPI_Bind,SortNummern);
-    FuelleCombo(cmbPB,cmbPB_Bind,SortNummern);
-    FuelleCombo(cmbAnalyseNr,cmbAnalyseNr_Bind,SortNummern);
-    FuelleCombo(cmbAnalyseName,cmbAnalyseName_Bind);
-    FuelleCombo(cmbPaNr, cmbPaNr_Bind,SortNummern);
-    FuelleCombo(cmbKundeNr, cmbKundeNr_Bind,SortNummern);
-    FuelleCombo(cmbKundeName, cmbKundeName_Bind);
-    FuelleCombo(cmbPbDatum, cmbPBDatum_Bind);
-  end
+  then FuelleCombos
   else grdPruef.DataSource.DataSet.DisableControls;
 end;
 
@@ -681,7 +761,11 @@ end;
 
 
 
+
 end.
+
+
+
 
 
 

@@ -26,7 +26,7 @@ type
     procedure SortPruefDataset(const aIndexFieldName: string);
     procedure DoAbbruch(aObject: TObject);
     procedure PBtoPortal;
-    procedure AllePruefDatenLoeschen;
+    procedure AuswahlLoeschen;
     procedure LadeEinenPruefauftrag(const aPI: string; aUlfd: Integer);
     procedure LadeEineProbe(const aPI: string);
     property LadisDB: TLadisDB read fLadisDB;
@@ -70,11 +70,27 @@ begin
   inherited Destroy;
 end;
 
-procedure TProbeManager.AllePruefDatenLoeschen;
+procedure TProbeManager.AuswahlLoeschen;
+var
+  mID : integer;
 begin
-  LadisDB.mtPruef.EmptyDataSet;
-  LadisDB.mtPruef.Filtered := false;
-  LadisDB.mtPruef.Filter := '';
+  if LadisDB.mtPruef.IsEmpty
+  then exit;
+
+  mID := LadisDB.mtPruef.FieldByName('ID').AsInteger;
+  LadisDB.mtPruef.DisableControls;
+  try
+    LadisDB.mtPruef.First;
+    while not LadisDB.mtPruef.Eof
+    do begin
+      if (LadisDB.mtPruef.FieldByName('Ok').AsInteger = 1)
+      then LadisDB.mtPruef.Delete
+      else LadisDB.mtPruef.Next;
+    end;//while
+    LadisDB.mtPruef.Locate('ID',mID,[]);
+  finally
+    LadisDB.mtPruef.EnableControls;
+  end;
 end;
 
 procedure TProbeManager.DoAbbruch(aObject: TObject);
@@ -91,8 +107,10 @@ var
 begin
   KundenListe.Clear;
   KundenListe.FuelleAusLadis;
+  KundenListe.Sort(TKundenListe.TSortKundeNr.Create);
   AnalysenListe.Clear;
   AnalysenListe.FuelleAusLadis;
+  AnalysenListe.Sort(TAnalysenListe.TSortAnalyseNr.Create);
 
   if not ProbenListe.FindFirst(aPI, mPtrProbe)
   then begin
