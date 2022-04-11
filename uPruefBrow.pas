@@ -11,7 +11,7 @@ uses
   Vcl.Bind.Editors, Data.Bind.Components, Vcl.StdCtrls, JvExStdCtrls,
   JvCombobox, JvDBCombobox, Data.Bind.DBScope, Vcl.DBCtrls, JvDBControls,
   Vcl.ComCtrls, JvExComCtrls, JvStatusBar, JvGroupBox, JvDateTimePicker,
-  Vcl.Menus, JvMenus, JvCheckBox, Vcl.Mask;
+  Vcl.Menus, JvMenus, JvCheckBox, Vcl.Mask, JvEdit, JvRollOut;
 
 type
   TPruefBrowExtraSortFn = procedure (aItemListe: TStringlist) of object;
@@ -68,6 +68,9 @@ type
       Aktion1: TMenuItem;
       PBinPortal1: TMenuItem;
     Button11: TButton;
+    JvRollOut1: TJvRollOut;
+    Label1: TLabel;
+    edScanPI: TJvEdit;
     procedure FormShow(Sender: TObject);
     procedure grdPruefDrawColumnCell(Sender: TObject; const Rect: TRect; DataCol: Integer; Column: TColumn; State: TGridDrawState);
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
@@ -93,6 +96,10 @@ type
     procedure Button10Click(Sender: TObject);
     procedure PBinPortal1Click(Sender: TObject);
     procedure Button11Click(Sender: TObject);
+    procedure edScanPIEnter(Sender: TObject);
+    procedure edScanPIExit(Sender: TObject);
+    procedure edScanPIKeyDown(Sender: TObject; var Key: Word;
+      Shift: TShiftState);
   private
     type
       TAuswahl = (Alle,
@@ -138,7 +145,7 @@ implementation
 {$R *.dfm}
 
 uses uDBGridExtras, uInfoTextManager, DateUtils, uNummernliste, Calls,TypInfo,
-  uPruefsatz;
+  uPruefsatz, uScan;
 
 { TPruefBrow }
 
@@ -405,6 +412,52 @@ begin
     grdPruef.DataSource.DataSet.Filtered := grpFilter.Checked and (Trim(s) <> '');
   finally
     grdPruef.DataSource.DataSet.EnableControls;
+  end;
+end;
+
+procedure TPruefBrow.edScanPIEnter(Sender: TObject);
+begin
+  edScanPI.Clear;
+  edScanPI.Font.Color := clBlack;
+  edScanPI.Color := clWhite;
+end;
+
+procedure TPruefBrow.edScanPIExit(Sender: TObject);
+var
+  mPI : Int64;
+  s,s1 : string;
+  mUlfd: Integer;
+begin
+  mUlfd := 0;
+  s1 := Trim(Trim(edScanPi.Text));
+  if (Length(s1) >= 10)
+  then begin
+    if (Length(s1) > 10)
+    then TScan.StaticEvalScan(s1,s, mUlfd)
+    else s := s1;
+
+    TryStrToInt64(s,mPI);
+    Enabled := false;
+    try
+      ProbeManager.LadeEinenPruefauftrag(s,mUlfd);
+      edScanPI.Clear;
+      if not edScanPI.Focused
+      then edScanPI.SetFocus;
+    finally
+      Enabled := true;
+    end;
+  end;//if
+  edScanPI.Color := clMoneyGreen;
+end;
+
+procedure TPruefBrow.edScanPIKeyDown(Sender: TObject; var Key: Word;
+  Shift: TShiftState);
+begin
+  if (Key = VK_RETURN)
+  then begin
+    Key := 0;
+//    FindNextControl(edScanPI,True,True,True);
+    edScanPIExit(sender);
   end;
 end;
 

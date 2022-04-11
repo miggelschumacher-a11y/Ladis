@@ -1,7 +1,7 @@
 object PruefBrow: TPruefBrow
   Left = 0
   Top = 0
-  Caption = 'PruefBrow'
+  Caption = 'Pr'#252'f-Auftr'#228'ge'
   ClientHeight = 675
   ClientWidth = 1140
   Color = clBtnFace
@@ -30,7 +30,6 @@ object PruefBrow: TPruefBrow
     Align = alClient
     BevelOuter = bvNone
     TabOrder = 0
-    ExplicitWidth = 1026
     object JvPanel2: TJvPanel
       Left = 0
       Top = 0
@@ -43,16 +42,15 @@ object PruefBrow: TPruefBrow
       Align = alTop
       BevelOuter = bvNone
       TabOrder = 0
-      ExplicitTop = 16
       object Label8: TLabel
-        Left = 325
+        Left = 501
         Top = 98
         Width = 18
         Height = 13
         Caption = 'Von'
       end
       object Label9: TLabel
-        Left = 470
+        Left = 646
         Top = 98
         Width = 13
         Height = 13
@@ -306,7 +304,7 @@ object PruefBrow: TPruefBrow
         end
       end
       object cmbVonDatum: TJvDateTimePicker
-        Left = 349
+        Left = 525
         Top = 92
         Width = 113
         Height = 21
@@ -317,7 +315,7 @@ object PruefBrow: TPruefBrow
         DropDownDate = 44657.000000000000000000
       end
       object cmbBisDatum: TJvDateTimePicker
-        Left = 488
+        Left = 664
         Top = 92
         Width = 113
         Height = 21
@@ -328,7 +326,7 @@ object PruefBrow: TPruefBrow
         DropDownDate = 44657.000000000000000000
       end
       object chbNurLaufende: TJvCheckBox
-        Left = 607
+        Left = 783
         Top = 96
         Width = 86
         Height = 17
@@ -355,9 +353,9 @@ object PruefBrow: TPruefBrow
     end
     object JvPanel3: TJvPanel
       Left = 0
-      Top = 121
+      Top = 172
       Width = 1120
-      Height = 544
+      Height = 493
       Margins.Left = 10
       Margins.Top = 0
       Margins.Right = 10
@@ -365,12 +363,13 @@ object PruefBrow: TPruefBrow
       Align = alClient
       BevelOuter = bvNone
       TabOrder = 1
-      ExplicitWidth = 1026
+      ExplicitTop = 121
+      ExplicitHeight = 544
       object grdPruef: TJvDBUltimGrid
         Left = 0
         Top = 0
         Width = 1120
-        Height = 500
+        Height = 449
         Align = alClient
         BorderStyle = bsNone
         DataSource = srcPruef
@@ -418,6 +417,7 @@ object PruefBrow: TPruefBrow
             FieldName = 'PbNr'
             ReadOnly = True
             Title.Caption = 'PB-Nr.'
+            Width = 64
             Visible = True
           end
           item
@@ -425,6 +425,7 @@ object PruefBrow: TPruefBrow
             FieldName = 'PB_Datum'
             ReadOnly = True
             Title.Caption = 'PB-Datum'
+            Width = 64
             Visible = True
           end
           item
@@ -465,7 +466,7 @@ object PruefBrow: TPruefBrow
       end
       object JvDBNavigator1: TJvDBNavigator
         Left = 0
-        Top = 500
+        Top = 449
         Width = 1120
         Height = 25
         DataSource = srcPruef
@@ -473,18 +474,70 @@ object PruefBrow: TPruefBrow
         Align = alBottom
         Kind = dbnHorizontal
         TabOrder = 1
-        ExplicitWidth = 1026
+        ExplicitTop = 500
       end
       object JvStatusBar1: TJvStatusBar
         Left = 0
-        Top = 525
+        Top = 474
         Width = 1120
         Height = 19
         Panels = <
           item
             Width = 100
           end>
-        ExplicitWidth = 1026
+        ExplicitTop = 525
+      end
+    end
+    object JvRollOut1: TJvRollOut
+      Left = 0
+      Top = 121
+      Width = 1120
+      Height = 51
+      Align = alTop
+      Caption = 'Einzelne Datens'#228'tze laden'
+      TabOrder = 2
+      ToggleAnywhere = False
+      FAWidth = 145
+      FAHeight = 51
+      FCWidth = 22
+      FCHeight = 22
+      object Label1: TLabel
+        Left = 12
+        Top = 26
+        Width = 23
+        Height = 13
+        Caption = 'Scan'
+      end
+      object edScanPI: TJvEdit
+        AlignWithMargins = True
+        Left = 38
+        Top = 22
+        Width = 164
+        Height = 19
+        Margins.Left = 5
+        Margins.Top = 5
+        Margins.Right = 5
+        Margins.Bottom = 5
+        BevelInner = bvNone
+        BevelOuter = bvNone
+        EmptyValue = 'Hier scannen'
+        EmptyFontColor = clMedGray
+        Flat = True
+        ParentFlat = False
+        AutoSize = False
+        BorderStyle = bsNone
+        Color = clMoneyGreen
+        Font.Charset = DEFAULT_CHARSET
+        Font.Color = clBlack
+        Font.Height = -21
+        Font.Name = 'Tahoma'
+        Font.Style = [fsBold]
+        MaxLength = 14
+        ParentFont = False
+        TabOrder = 0
+        OnEnter = edScanPIEnter
+        OnKeyDown = edScanPIKeyDown
+        NumbersOnly = True
       end
     end
   end

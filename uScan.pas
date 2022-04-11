@@ -20,9 +20,9 @@ type
 
   TScan = class(TInterfacedObject)
   public
-    class function StaticEvalScan(const aScanText: string; out aResultText: string): Boolean; overload; static;
-    class procedure StaticEvalScan(const aScanText: string; out aScanType: TScanType; out aResultText: string); overload; static;
-    class function StaticAV_Etikettendrucker(const aScanText: string): string; static;
+    class function StaticEvalScan(const aScanText: string; out aResultText: string; out aUlfd: Integer): Boolean; overload; static;
+    class procedure StaticEvalScan(const aScanText: string; out aScanType: TScanType; out aResultText: string; out aUlfd: Integer); overload; static;
+    class procedure StaticAV_Etikettendrucker(const aScanText: string; out aPI: string; out aUlfd: Integer); static;
   end;
 
 
@@ -34,7 +34,7 @@ uses Sonstig, Calls;
 {
 ****************************************************************************************************************************************************************************************************************************************************** TScan *******************************************************************************************************************************************************************************************************************************************************
 }
-class function TScan.StaticAV_Etikettendrucker(const aScanText: string): string;
+class procedure TScan.StaticAV_Etikettendrucker(const aScanText: string; out aPI: string; out aUlfd: Integer);
 var
   mNr: Integer;
   mLfd: Integer;
@@ -43,18 +43,19 @@ begin
   s := aScanText;
   mNr :=Vali(Copy(s,2,4));
   mLfd :=Vali(Copy(s,6,4));
-  result := GetPiKey(ScanDatumtoDatum(mNr),mLfd);
+  aUlfd :=Vali(Copy(s,10,2));  // lfd. Nummer im PI-Datensatz
+  aPI := GetPiKey(ScanDatumtoDatum(mNr),mLfd);
 end;
 
-class function TScan.StaticEvalScan(const aScanText: string; out aResultText: string): Boolean;
+class function TScan.StaticEvalScan(const aScanText: string; out aResultText: string; out aUlfd: Integer): Boolean;
 var
   mScanType : TScanType;
 begin
-  TScan.StaticEvalScan(aScanText,mScanType,aResultText);
+  TScan.StaticEvalScan(aScanText,mScanType,aResultText, aUlfd);
   result := (mScanType <> sctUnbekannt);
 end;
 
-class procedure TScan.StaticEvalScan(const aScanText: string; out aScanType: TScanType; out aResultText: string);
+class procedure TScan.StaticEvalScan(const aScanText: string; out aScanType: TScanType; out aResultText: string; out aUlfd: Integer);
 var
   s: string;
 begin
@@ -95,7 +96,7 @@ begin
     // Doppelte Barcode-Information
       aScanType := sctDoppelteBarcodeInfo;
 
-    aResultText := TScan.StaticAV_Etikettendrucker(s);
+    TScan.StaticAV_Etikettendrucker(s,aResultText, aUlfd);
     exit;
   end;
 

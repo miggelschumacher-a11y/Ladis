@@ -2,7 +2,8 @@ unit uProbeManager;
 
 interface
 
-uses uLadisDB, uProbe, JvDataSource, uPruefsatz, uKunde, uAnalyse, Classes ;
+uses uLadisDB, uProbe, JvDataSource, uPruefsatz, uKunde, uAnalyse, Classes,
+     uFehlerForm ;
 
 type
   TProbeManager = class(TInterfacedObject)
@@ -14,7 +15,9 @@ type
     fAnalysenListe: TAnalysenListe;
     fMsgWin: THandle;
     fAbbruch: Boolean;
+    fFehlerForm: TFehlerForm;
     procedure SetAbbruch(Value: Boolean);
+    procedure PruefsatzToMemTable(aPruefsatz: TPruefsatz; aRefToProbe: Integer = 0);
   public
     constructor Create;
     destructor Destroy; override;
@@ -24,6 +27,8 @@ type
     procedure DoAbbruch(aObject: TObject);
     procedure PBtoPortal;
     procedure AllePruefDatenLoeschen;
+    procedure LadeEinenPruefauftrag(const aPI: string; aUlfd: Integer);
+    procedure LadeEineProbe(const aPI: string);
     property LadisDB: TLadisDB read fLadisDB;
     property ProbenListe: TProbenListe read fProbenListe;
     property PruefsatzListe: TPruefsatzListe read fPruefsatzListe;
@@ -31,6 +36,7 @@ type
     property AnalysenListe: TAnalysenListe read fAnalysenListe;
     property MsgWin: THandle read fMsgWin write fMsgWin;
     property Abbruch: Boolean read fAbbruch write SetAbbruch;
+    property FehlerForm: TFehlerForm read fFehlerForm;
   end;
 
 implementation
@@ -75,6 +81,32 @@ procedure TProbeManager.DoAbbruch(aObject: TObject);
 begin
   if LadisJaNein('Abbrechen?')
   then Abbruch := true;
+end;
+
+procedure TProbeManager.LadeEinenPruefauftrag(const aPI: string; aUlfd: Integer);
+begin
+  if not ProbenListe.AddEineProbe(aPI)
+  then begin
+    SendMessage(MsgWin, cOnProbeNichtGefunden, Integer(PChar(aPI)), 0);
+    exit;
+  end;
+
+  if not PruefsatzListe.AddEinenPruefauftrag(aPI, aUlfd)
+  then begin
+    SendMessage(MsgWin, cOnPruefauftragNichtGefunden, Integer(PChar(aPI)), 0);
+    exit;
+  end;
+
+
+end;
+
+procedure TProbeManager.LadeEineProbe(const aPI: string);
+begin
+  if ProbenListe.AddEineProbe(aPI)
+  then begin
+
+  end
+  else SendMessage(MsgWin, cOnProbeNichtGefunden, Integer(PChar(aPI)), 0);
 end;
 
 procedure TProbeManager.LadeProben(aJahr: Integer; aDatasource: TJvDataSource);
@@ -191,6 +223,7 @@ begin
       then exit;
 
       mProgressbarData.UntenText := Format('%d/%d',[i+1,PruefsatzListe.count]);
+
       mKundeNr := 0;
       mFirma := '';
       mAnalysenName := '';
@@ -215,6 +248,7 @@ begin
                        mKundeNr,
                        mFirma,
                        mAnalysenName);
+
 
       if(i mod mModuloWert = 0)
       then begin
@@ -268,6 +302,42 @@ begin
   finally
     LadisDB.mtPruef.EnableControls;
   end;
+end;
+
+procedure TProbeManager.PruefsatzToMemTable(aPruefsatz: TPruefsatz; aRefToProbe: Integer = 0);
+var
+  mKundeNr: Integer;
+  mFirma: string;
+  mAnalysenName: string;
+  mPtrAnalyse: TAnalyse;
+  mLadisProbe: ProbenType;
+  mPtrProbe: TProbe;
+  mPrtKunde: TKunde;
+begin
+  mKundeNr := 0;
+  mFirma := '';
+  mAnalysenName := '';
+
+  mPtrAnalyse := AnalysenListe.FindByAnalyseNr(aPruefsatz.LadisPruefsatz.Analyseart, true);
+  if Assigned(mPtrAnalyse)
+  then mAnalysenName := Strip(mPtrAnalyse.LadisAnalyse.Oberbegriff);
+  //
+  if(ProbenListe.FindFirst(aPruefsatz.GetPI,mPtrProbe, true))
+  then begin
+    mLadisProbe := mPtrProbe.LadisProbe;
+    mPrtKunde := KundenListe.FindByKundeNr(GetKuNrFuerAuftrag(aPruefsatz.LadisPruefsatz.ULfd, mLadisProbe), true);
+    if Assigned(mPrtKunde)
+    then begin
+      mFirma := Strip(mPrtKunde.LadisKunde.Firma);
+      mKundeNr := mPrtKunde.LadisKunde.Nummer;
+    end;
+  end;
+
+  LadisDB.IU_Pruef(aPruefsatz,
+                   aRefToProbe,
+                   mKundeNr,
+                   mFirma,
+                   mAnalysenName);
 end;
 
 procedure TProbeManager.SetAbbruch(Value: Boolean);

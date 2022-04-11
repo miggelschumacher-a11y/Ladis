@@ -661,11 +661,12 @@ var
   mPI : Int64;
   mInfoListe : TStringlist;
   s,s1 : string;
+  mUlfd: integer;
 begin
   s1 := Trim(Trim(edScanPi.Text));
   if (Length(s1) >= 10) then begin
     if (Length(s1) > 10) then
-      TScan.StaticEvalScan(s1,s)
+      TScan.StaticEvalScan(s1,s, mUlfd)
     else
       s := s1;
 

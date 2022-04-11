@@ -134,6 +134,7 @@ type
     function LadisLoad(aSatzNr: Integer; aFileStream: TFileStream; var aProbe: ProbenType): Boolean; overload;
     procedure FuelleAusLadis(aVonDatum, aBisDatum: TDateTime);
     function GetAnzRecords(aFileStream: TFileStream = nil): Integer;
+    function AddEineProbe(const aPI: string): Boolean;
     property Abbruch: Boolean read fAbbruch write fAbbruch;
     property NurLaufende: Boolean read fNurLaufende write fNurLaufende;
     property onAbbruch: TNotifyEvent read fonAbbruch write fonAbbruch;
@@ -403,9 +404,10 @@ begin
   result := false;
   Clear(FLadisProbe,Sizeof(FLadisProbe));
 
-  if (SuchPiEintrag(aPI, FSatzNr, FMonatJahr)) then
-  begin
-    if (FMonatJahr = 0)then
+  if (SuchPiEintrag(aPI, FSatzNr, FMonatJahr))
+  then begin
+    if (FMonatJahr = 0)
+    then
       Calls.LoadProbe(FSatzNr ,FLadisProbe)
     else
     begin
@@ -417,8 +419,8 @@ begin
     gUnitTestHelper.CallCountLoadProbe := gUnitTestHelper.CallCountLoadProbe + 1;
     {$endif}
 
-    if aMitPruefSaetze then
-      FuellePruefauftragsListe();
+    if aMitPruefSaetze
+    then FuellePruefauftragsListe();
     result := true;
   end;
 end;
@@ -664,6 +666,20 @@ end;
 {
 *************************************************************************************************************************************************************************************************************************************************** TProbenListe ***************************************************************************************************************************************************************************************************************************************************
 }
+function TProbenListe.AddEineProbe(const aPI: string): Boolean;
+var
+  mProbe: TProbe;
+begin
+  result := false;
+  if TProbe.StaticProbeExists(aPI)
+  then begin
+    mProbe:= TProbe.Create;
+    mProbe.LoadProbe(aPI);
+    Add(mProbe);
+    result := true;
+  end;//if
+end;
+
 function TProbenListe.Find(const aPI: string; aIsSorted: Boolean = false): Integer;
 var
   mProbenListe : TProbenListe;
@@ -756,8 +772,8 @@ begin
     mProbe.LadisProbe := mPiSatz;
     mProbe.Datei := aMvz.FileName;
     mProbe.SatzNr := sn;
-    if aMitPruefsaetze then
-      mProbe.FuellePruefauftragsListe;
+    if aMitPruefsaetze
+    then mProbe.FuellePruefauftragsListe;
     Add(mProbe);
     aMvz.NextStr(mPiStr,sn,mFound);
   end;//while
