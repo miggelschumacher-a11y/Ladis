@@ -353,9 +353,9 @@ object PruefBrow: TPruefBrow
     end
     object JvPanel3: TJvPanel
       Left = 0
-      Top = 172
+      Top = 178
       Width = 1120
-      Height = 493
+      Height = 487
       Margins.Left = 10
       Margins.Top = 0
       Margins.Right = 10
@@ -369,7 +369,7 @@ object PruefBrow: TPruefBrow
         Left = 0
         Top = 0
         Width = 1120
-        Height = 449
+        Height = 443
         Align = alClient
         BorderStyle = bsNone
         DataSource = srcPruef
@@ -466,7 +466,7 @@ object PruefBrow: TPruefBrow
       end
       object JvDBNavigator1: TJvDBNavigator
         Left = 0
-        Top = 449
+        Top = 443
         Width = 1120
         Height = 25
         DataSource = srcPruef
@@ -478,7 +478,7 @@ object PruefBrow: TPruefBrow
       end
       object JvStatusBar1: TJvStatusBar
         Left = 0
-        Top = 474
+        Top = 468
         Width = 1120
         Height = 19
         Panels = <
@@ -492,18 +492,18 @@ object PruefBrow: TPruefBrow
       Left = 0
       Top = 121
       Width = 1120
-      Height = 51
+      Height = 57
       Align = alTop
       Caption = 'Einzelne Datens'#228'tze laden'
       TabOrder = 2
       ToggleAnywhere = False
       FAWidth = 145
-      FAHeight = 51
+      FAHeight = 57
       FCWidth = 22
       FCHeight = 22
       object Label1: TLabel
         Left = 12
-        Top = 26
+        Top = 32
         Width = 23
         Height = 13
         Caption = 'Scan'
@@ -513,7 +513,7 @@ object PruefBrow: TPruefBrow
         Left = 38
         Top = 22
         Width = 164
-        Height = 19
+        Height = 24
         Margins.Left = 5
         Margins.Top = 5
         Margins.Right = 5

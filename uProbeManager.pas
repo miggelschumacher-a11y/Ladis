@@ -57,7 +57,9 @@ begin
   fProbenListe := TProbenListe.Create();
   fPruefsatzListe := TPruefsatzListe.Create();
   fKundenListe := TKundenListe.Create();
+  KundenListe.FuelleAusLadis;
   fAnalysenListe := TAnalysenListe.Create();
+  AnalysenListe.FuelleAusLadis;
 end;
 
 destructor TProbeManager.Destroy;
@@ -84,6 +86,8 @@ begin
 end;
 
 procedure TProbeManager.LadeEinenPruefauftrag(const aPI: string; aUlfd: Integer);
+var
+  mPruefSatz: TPruefsatz;
 begin
   if not ProbenListe.AddEineProbe(aPI)
   then begin
@@ -91,13 +95,13 @@ begin
     exit;
   end;
 
-  if not PruefsatzListe.AddEinenPruefauftrag(aPI, aUlfd)
+  //  Speicher wird für mPrüfAufsatz in AddEinenPrüfauftrag angefordert.
+  if not PruefsatzListe.AddEinenPruefauftrag(aPI, aUlfd, mPruefSatz)
   then begin
     SendMessage(MsgWin, cOnPruefauftragNichtGefunden, Integer(PChar(aPI)), 0);
     exit;
-  end;
-
-
+  end
+  else PruefsatzToMemTable(mPruefSatz);
 end;
 
 procedure TProbeManager.LadeEineProbe(const aPI: string);
@@ -144,23 +148,11 @@ begin
   finally
     mMonatJahrListe.Free;
   end;
-
-  // class function StaticExtractPiJahr(const aPI: string): Integer; static;
-  // class function StaticExtractPiLfd(const aPI: string): Integer; static;
-  // class function StaticExtractPiMonat(const aPI: string): Integer; static;
-
 end;
 
 procedure TProbeManager.LadePruef(aVonDatum, aBisDatum: TDateTime; aNurLaufende: Boolean; aAbbruchFn: TNotifyEvent);
 var
   i : integer;
-  mPtrProbe: TProbe;
-  mLadisProbe: ProbenType;
-  mPrtKunde : TKunde;
-  mPtrAnalyse: TAnalyse;
-  mAnalysenName: string;
-  mKundeNr: integer;
-  mFirma : string;
   mCmpJahr: Integer;
   mProgressbarData: TProgressbarHelper;
   mModuloWert : integer;
@@ -223,32 +215,7 @@ begin
       then exit;
 
       mProgressbarData.UntenText := Format('%d/%d',[i+1,PruefsatzListe.count]);
-
-      mKundeNr := 0;
-      mFirma := '';
-      mAnalysenName := '';
-
-      mPtrAnalyse := AnalysenListe.FindByAnalyseNr(PruefsatzListe[i].LadisPruefsatz.Analyseart, true);
-      if Assigned(mPtrAnalyse)
-      then mAnalysenName := Strip(mPtrAnalyse.LadisAnalyse.Oberbegriff);
-//
-      if(ProbenListe.FindFirst(PruefsatzListe[i].GetPI,mPtrProbe, true))
-      then begin
-        mLadisProbe := mPtrProbe.LadisProbe;
-        mPrtKunde := KundenListe.FindByKundeNr(GetKuNrFuerAuftrag(PruefsatzListe[i].LadisPruefsatz.ULfd, mLadisProbe), true);
-        if Assigned(mPrtKunde)
-        then begin
-          mFirma := Strip(mPrtKunde.LadisKunde.Firma);
-          mKundeNr := mPrtKunde.LadisKunde.Nummer;
-        end;
-      end;
-
-      LadisDB.IU_Pruef(PruefsatzListe[i],
-                       0, // Keine Referenz zu mtProbe
-                       mKundeNr,
-                       mFirma,
-                       mAnalysenName);
-
+      PruefsatzToMemTable(PruefsatzListe[i]);
 
       if(i mod mModuloWert = 0)
       then begin

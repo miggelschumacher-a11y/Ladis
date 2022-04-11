@@ -130,7 +130,7 @@ type
     procedure FuellePruefSatzListe(aJahr: Integer);
     function GetAnzRecords(aFileStream: TFileStream = nil): Integer;
     function LadisLoad(aSatzNr: Integer; aFileStream: TFileStream; var aPruefsatz: PruefType): Boolean; overload;
-    function AddEinenPruefauftrag(const aPI: string; aUlfd: Integer): Boolean;
+    function AddEinenPruefauftrag(const aPI: string; aUlfd: Integer; out aPruefsatz: TPruefsatz): Boolean;
     property Abbruch: Boolean read fAbbruch write fAbbruch;
     property NurLaufende: Boolean read fNurLaufende write fNurLaufende;
     property onAbbruch: TNotifyEvent read fonAbbruch write fonAbbruch;
@@ -566,25 +566,24 @@ end;
 {
 ************************************************************************************************************************************************************************************************************************************************* TPruefsatzListe **************************************************************************************************************************************************************************************************************************************************
 }
-function TPruefsatzListe.AddEinenPruefauftrag(const aPI: string; aUlfd: Integer): Boolean;
+function TPruefsatzListe.AddEinenPruefauftrag(const aPI: string; aUlfd: Integer; out aPruefsatz: TPruefsatz): Boolean;
 var
   mLadisPruefsatz: PruefType;
-  mPruefSatz: TPruefSatz;
 begin
   result := false;
   FillChar(mLadisPruefsatz, SizeOf(mLadisPruefsatz),0);
   mLadisPruefsatz.PiDat := TProbe.StaticExtractPiDat(aPI);
   mLadisPruefsatz.PiLfd := TProbe.StaticExtractPiLfd(aPI);
   mLadisPruefsatz.ULfd := aUlfd;
-  mPruefSatz:= TPruefSatz.CreateSimple;
-  mPruefSatz.LadisPruefsatz := mLadisPruefsatz;
-  if mPruefSatz.PruefSatzExists(TPruefSatz.StaticGetPruefKey(mLadisPruefsatz))
+  aPruefsatz := TPruefSatz.CreateSimple;
+  aPruefsatz.LadisPruefsatz := mLadisPruefsatz;
+  if aPruefsatz.PruefSatzExists(TPruefSatz.StaticGetPruefKey(mLadisPruefsatz))
   then begin
-    mPruefSatz.LoadPruefsatz(TPruefSatz.StaticGetPruefKey(mLadisPruefsatz));
-    Add(mPruefSatz);
+    aPruefsatz.LoadPruefsatz(TPruefSatz.StaticGetPruefKey(mLadisPruefsatz));
+    Add(aPruefsatz);
     result := true;
   end
-  else mPruefSatz.Free;
+  else aPruefsatz.Free;
 end;
 
 {{

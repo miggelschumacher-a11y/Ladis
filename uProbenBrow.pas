@@ -52,8 +52,7 @@ type
     DBMemo2: TDBMemo;
     Label12: TLabel;
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
-    procedure grdProbeDrawColumnCell(Sender: TObject; const Rect: TRect;
-      DataCol: Integer; Column: TColumn; State: TGridDrawState);
+    procedure grdProbeDrawColumnCell(Sender: TObject; const Rect: TRect; DataCol: Integer; Column: TColumn; State: TGridDrawState);
     procedure FormShow(Sender: TObject);
   private
     fProbeManager: TProbeManager;
@@ -68,12 +67,12 @@ type
 
 implementation
 
-{
-*************************************************************************************************************************************************************************************************************************************************** TProbenBrow ****************************************************************************************************************************************************************************************************************************************************
-}
 
 uses uDBGridExtras;
 
+{
+*************************************************************************************************************************************************************************************************************************************************** TProbenBrow ****************************************************************************************************************************************************************************************************************************************************
+}
 constructor TProbenBrow.Create;
 begin
   inherited Create(Application);
@@ -99,14 +98,13 @@ begin
   PostMessage(Handle, cOnAfterShow, 0, 0);
 end;
 
-procedure TProbenBrow.grdProbeDrawColumnCell(Sender: TObject; const Rect: TRect;
-  DataCol: Integer; Column: TColumn; State: TGridDrawState);
+procedure TProbenBrow.grdProbeDrawColumnCell(Sender: TObject; const Rect: TRect; DataCol: Integer; Column: TColumn; State: TGridDrawState);
 begin
   Application.ProcessMessages;
   TDBGridExtras.StaticDrawRow(grdProbe,Rect,Column.Field, Typen.cActiveRowBk,State,[]);
 end;
 
-procedure TProbenBrow.OnAftershow(var Msg: TMessage);
+procedure TProbenBrow.OnAftershow(var Msg : TMessage);
 begin
   fProbeManager.LadeProben(2022, srcProbe);
 end;

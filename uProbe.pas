@@ -8,7 +8,7 @@ uses
   {$endif}
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs, Typen, Mvz,uException,
   uPruefSatz, uKunde, System.Generics.Collections, Generics.Collections, uObjectList, uProbeConst,
-  System.Generics.Defaults, uAnalyseDB, uNummernliste;
+  System.Generics.Defaults, uAnalyseDB, uNummernliste, uBasisList;
 
 type
   TVorgabeTageFn = function (out aVorgabeTage : integer): Boolean of object;
@@ -115,7 +115,7 @@ type
     property Datei: string read fDatei write fDatei;
   end;
 
-  TProbenListe = class(TObjectList<TProbe>)
+  TProbenListe = class(TBasisList<TProbe>)
   private
     fAbbruch: Boolean;
     fNurLaufende: Boolean;
@@ -127,9 +127,8 @@ type
         function Compare(const aProbe1, aProbe2: TProbe): Integer; override;
       end;
 
-    function Find(const aPI: string; aIsSorted: Boolean = false): Integer; overload;
     function FindFirst(const aPI: string; var aProbe: TProbe; aIsSorted: Boolean = false): Boolean; overload;
-    function Find(const aPI: string; aFindList: TProbenListe; aIsSorted: Boolean = false; aStartIndex: Integer = 0; aCount: Integer = 0): Boolean; overload;
+    function FindPI(const aPI: string; aFindList: TProbenListe; aIsSorted: Boolean = false; aStartIndex: Integer = 0): Boolean; overload;
     procedure FuelleAusArchiv(aMonatJahrListe: TNummernListe; aMitPruefsaetze: Boolean = true);
     function LadisLoad(aSatzNr: Integer; aFileStream: TFileStream; var aProbe: ProbenType): Boolean; overload;
     procedure FuelleAusLadis(aVonDatum, aBisDatum: TDateTime);
@@ -680,22 +679,25 @@ begin
   end;//if
 end;
 
-function TProbenListe.Find(const aPI: string; aIsSorted: Boolean = false): Integer;
+function TProbenListe.FindFirst(const aPI: string; var aProbe: TProbe; aIsSorted: Boolean = false): Boolean;
 var
   mProbenListe : TProbenListe;
 begin
-  result := -1;
+  result := false;
   mProbenListe := TProbenListe.create;
   try
-    Find(aPI, mProbenListe, aIsSorted);
-    if(mProbenListe.count > 0)then
-      result := 0;
+    FindPI(aPI, mProbenListe, aIsSorted);
+    if(mProbenListe.count > 0)
+    then begin
+      result := true;
+      aProbe := mProbenListe[0];
+    end; //if
   finally
     FreeAndNil(mProbenListe);
   end;
 end;
 
-function TProbenListe.Find(const aPI: string; aFindList: TProbenListe; aIsSorted: Boolean = false; aStartIndex: Integer = 0; aCount: Integer = 0): Boolean;
+function TProbenListe.FindPI(const aPI: string; aFindList: TProbenListe; aIsSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
 var
   mIndex : integer;
   mSuchProbe : TProbe;
@@ -705,40 +707,12 @@ begin
   mSuchProbe := TProbe.Create;
   try
     FillChar(mLadisProbe, SizeOf(mLadisProbe), 0);
-    if(not aIsSorted)then
-      Sort(TSortPi.Create);
-
     mLadisProbe.PiDat := TProbe.StaticExtractPiDat(aPI);
     mLadisProbe.PiLfd := TProbe.StaticExtractPiLfd(aPI);
     mSuchProbe.LadisProbe := mLadisProbe;
-
-    if  TArray.BinarySearch<TProbe>(self.ToArray, mSuchProbe, mIndex, TSortPi.Create, 0, self.count) then
-//    if self.BinarySearch (mProbe,mIndex,TSortPi.Create) then
-    begin
-      aFindList.Add(Self.Extract(self.Items[mIndex]));
-      Find(aPI, aFindList, cIsSorted, mIndex, self.Count);
-    end;
-    result := (aFindList.Count > 0);
+    result := Find(mSuchProbe, aFindList, TSortPI.Create, aIsSorted, aStartIndex);
   finally
     FreeAndNil(mSuchProbe);
-  end;
-end;
-
-function TProbenListe.FindFirst(const aPI: string; var aProbe: TProbe; aIsSorted: Boolean = false): Boolean;
-var
-  mProbenListe : TProbenListe;
-begin
-  result := false;
-  mProbenListe := TProbenListe.create;
-  try
-    Find(aPI, mProbenListe, aIsSorted);
-    if(mProbenListe.count > 0)
-    then begin
-      result := true;
-      aProbe := mProbenListe[0];
-    end; //if
-  finally
-    FreeAndNil(mProbenListe);
   end;
 end;
 
