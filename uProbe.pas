@@ -670,6 +670,9 @@ var
   mProbe: TProbe;
 begin
   result := false;
+  if FindFirst(aPI, mProbe)
+  then exit;
+
   if TProbe.StaticProbeExists(aPI)
   then begin
     mProbe:= TProbe.Create;
