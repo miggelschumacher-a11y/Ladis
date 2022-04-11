@@ -430,24 +430,27 @@ var
 begin
   mUlfd := 0;
   s1 := Trim(Trim(edScanPi.Text));
-  if (Length(s1) >= 10)
-  then begin
-    if (Length(s1) > 10)
-    then TScan.StaticEvalScan(s1,s, mUlfd)
-    else s := s1;
+  try
+    if (Length(s1) >= 10)
+    then begin
+      if (Length(s1) > 10)
+      then TScan.StaticEvalScan(s1,s, mUlfd)
+      else s := s1;
 
-    TryStrToInt64(s,mPI);
-    Enabled := false;
-    try
-      ProbeManager.LadeEinenPruefauftrag(s,mUlfd);
-      edScanPI.Clear;
-      if not edScanPI.Focused
-      then edScanPI.SetFocus;
-    finally
-      Enabled := true;
-    end;
-  end;//if
-  edScanPI.Color := clMoneyGreen;
+      TryStrToInt64(s,mPI);
+      Enabled := false;
+      try
+        ProbeManager.LadeEinenPruefauftrag(s,mUlfd);
+      finally
+        Enabled := true;
+      end;
+    end;//if
+  finally
+    edScanPI.Clear;
+    if not edScanPI.Focused
+    then edScanPI.SetFocus;
+    edScanPI.Color := clMoneyGreen;
+  end;
 end;
 
 procedure TPruefBrow.edScanPIKeyDown(Sender: TObject; var Key: Word;

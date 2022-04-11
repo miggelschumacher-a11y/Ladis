@@ -57,9 +57,7 @@ begin
   fProbenListe := TProbenListe.Create();
   fPruefsatzListe := TPruefsatzListe.Create();
   fKundenListe := TKundenListe.Create();
-  KundenListe.FuelleAusLadis;
   fAnalysenListe := TAnalysenListe.Create();
-  AnalysenListe.FuelleAusLadis;
 end;
 
 destructor TProbeManager.Destroy;
@@ -87,21 +85,37 @@ end;
 
 procedure TProbeManager.LadeEinenPruefauftrag(const aPI: string; aUlfd: Integer);
 var
+  mIndex: integer;
   mPruefSatz: TPruefsatz;
+  mPtrProbe: TProbe;
 begin
-  if not ProbenListe.AddEineProbe(aPI)
+  KundenListe.Clear;
+  KundenListe.FuelleAusLadis;
+  AnalysenListe.Clear;
+  AnalysenListe.FuelleAusLadis;
+
+  if not ProbenListe.FindFirst(aPI, mPtrProbe)
   then begin
-    SendMessage(MsgWin, cOnProbeNichtGefunden, Integer(PChar(aPI)), 0);
-    exit;
+    if not ProbenListe.AddEineProbe(aPI)
+    then begin
+      SendMessage(MsgWin, cOnProbeNichtGefunden, Integer(PChar(aPI)), 0);
+      exit;
+    end;
+    mPtrProbe := ProbenListe.Last;
   end;
 
-  //  Speicher wird für mPrüfAufsatz in AddEinenPrüfauftrag angefordert.
-  if not PruefsatzListe.AddEinenPruefauftrag(aPI, aUlfd, mPruefSatz)
+  mIndex := PruefsatzListe.Find(mPtrProbe.GetPI, aULfd);
+  if(mIndex < 0)
   then begin
-    SendMessage(MsgWin, cOnPruefauftragNichtGefunden, Integer(PChar(aPI)), 0);
-    exit;
+    //  Speicher wird für mPrüfAufsatz in AddEinenPrüfauftrag angefordert.
+    if not PruefsatzListe.AddEinenPruefauftrag(mPtrProbe.GetPI, aUlfd, mPruefSatz)
+    then begin
+      SendMessage(MsgWin, cOnPruefauftragNichtGefunden, Integer(PChar(mPtrProbe.GetPI)), 0);
+      exit;
+    end;
+    PruefsatzToMemTable(mPruefSatz);
   end
-  else PruefsatzToMemTable(mPruefSatz);
+  else PruefsatzToMemTable(PruefsatzListe[mIndex]);
 end;
 
 procedure TProbeManager.LadeEineProbe(const aPI: string);

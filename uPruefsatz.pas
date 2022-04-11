@@ -577,7 +577,8 @@ begin
   mLadisPruefsatz.ULfd := aUlfd;
   aPruefsatz := TPruefSatz.CreateSimple;
   aPruefsatz.LadisPruefsatz := mLadisPruefsatz;
-  if aPruefsatz.PruefSatzExists(TPruefSatz.StaticGetPruefKey(mLadisPruefsatz))
+  if  not (Find( aPI, aULfd) >= 0)
+  or aPruefsatz.PruefSatzExists(TPruefSatz.StaticGetPruefKey(mLadisPruefsatz))
   then begin
     aPruefsatz.LoadPruefsatz(TPruefSatz.StaticGetPruefKey(mLadisPruefsatz));
     Add(aPruefsatz);
