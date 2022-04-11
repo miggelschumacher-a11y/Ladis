@@ -256,7 +256,6 @@ begin
     exit;
   end;//if
 
-
   if not CheckAuswahl
   then begin
     LadisMessage('Keine Daten ausgewählt!');
@@ -356,7 +355,7 @@ begin
     grdPruef.DataSource.DataSet.First;
     while not grdPruef.DataSource.DataSet.Eof
     do begin
-      if (grdPruef.DataSource.DataSet.FieldByName('ID').AsInteger = 1)
+      if (grdPruef.DataSource.DataSet.FieldByName('Ok').AsInteger = 1)
       then begin
         result := true;
         break;
