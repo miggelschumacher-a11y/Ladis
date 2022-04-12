@@ -26,10 +26,14 @@ type
       ffnePI1: TMenuItem;
       N2: TMenuItem;
       mnExtra01: TMenuItem;
+    mnOeffneAnalyse: TMenuItem;
+    mnOeffneKunde: TMenuItem;
     procedure grdFehlerDrawColumnCell(Sender: TObject; const Rect: TRect; DataCol: Integer; Column: TColumn; State: TGridDrawState);
     function grdFehlerCheckIfBooleanField(Grid: TJvDBGrid; Field: TField; var StringForTrue, StringForFalse: string): Boolean;
     procedure srcFehlerActiveChanged(Sender: TObject);
     procedure ffnePI1Click(Sender: TObject);
+    procedure mnOeffneAnalyseClick(Sender: TObject);
+    procedure mnOeffneKundeClick(Sender: TObject);
   private
       {{
       Interface-Zeiger, der im Konstruktor übergeben wird.
@@ -40,7 +44,9 @@ type
     const
       popOeffnePB_PDF = 0;
       popOeffnePI = popOeffnePB_PDF + 1;
-      popTenner1 = popOeffnePI     + 1;
+      popKunde = popOeffnePI + 1;
+      popAnalyse = popKunde + 1;
+      popTenner1 = popAnalyse + 1;
       popAlleOk = popTenner1      + 1;
       popAlleNichtOk = popAlleOk       + 1;
       popTenner2 = popAlleNichtOk  + 1;
@@ -74,8 +80,8 @@ begin
 
   PostMessage(Application.MainFormHandle,
               cOnShowProbe,
-              srcFehler.DataSet.FieldByName('PI').AsInteger,
-              0);
+              srcFehler.DataSet.FieldByName('PI').AsLargeInt,
+              srcFehler.DataSet.FieldByName('Ulfd').AsInteger);
 end;
 
 function TFehlerForm.grdFehlerCheckIfBooleanField(Grid: TJvDBGrid; Field: TField; var StringForTrue, StringForFalse: string): Boolean;
@@ -92,6 +98,27 @@ end;
 procedure TFehlerForm.grdFehlerDrawColumnCell(Sender: TObject; const Rect: TRect; DataCol: Integer; Column: TColumn; State: TGridDrawState);
 begin
   TDBGridExtras.StaticDrawRow(grdFehler,Rect,Column.Field, Typen.cActiveRowBk,State,['Ok']);
+end;
+
+procedure TFehlerForm.mnOeffneKundeClick(Sender: TObject);
+begin
+  if srcFehler.DataSet.IsEmpty
+  or (srcFehler.DataSet.FieldByName('KundeNr').AsInteger = 0)
+  then exit;
+
+  PostMessage(Application.MainFormHandle,
+              cOnShowKunde,
+              srcFehler.DataSet.FieldByName('KundeNr').AsInteger, 0);
+end;
+
+procedure TFehlerForm.mnOeffneAnalyseClick(Sender: TObject);
+begin
+  if srcFehler.DataSet.IsEmpty
+  or (srcFehler.DataSet.FieldByName('AnalyseNr').AsInteger = 0)
+  then exit;
+
+  PostMessage( Application.MainFormHandle , cOnShowAnalyse, grdFehler.DataSource.DataSet.FieldByName('AnalyseNr').AsInteger , 0);
+  Application.ProcessMessages;
 end;
 
 procedure TFehlerForm.SetAlleOk(aStatus: Boolean);

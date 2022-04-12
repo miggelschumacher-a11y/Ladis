@@ -15,6 +15,8 @@ uses
 
 type
   TPruefBrowExtraSortFn = procedure (aItemListe: TStringlist) of object;
+  TPruefBrowAktionFn = reference to procedure;
+
   TPruefBrow = class(TForm)
       JvPanel1: TJvPanel;
       JvPanel2: TJvPanel;
@@ -135,6 +137,8 @@ type
     procedure AnAbWaehlen(aStatus: Boolean);
     function CheckAuswahl: Boolean;
     procedure FuelleCombos;
+    procedure Aktion(AktionFn: TPruefBrowAktionFn);
+    procedure AuswahlLoeschen;
   public
     constructor Create;
     destructor Destroy; override;
@@ -206,26 +210,71 @@ begin
   end;
 end;
 
+procedure TPruefBrow.Aktion(AktionFn: TPruefBrowAktionFn);
+begin
+  if(grdPruef.DataSource.DataSet.IsEmpty)
+  then begin
+    LadisMessage('Keine Daten vorhanden!');
+    exit;
+  end;//if
+
+  if not CheckAuswahl
+  then begin
+    LadisMessage('Keine Daten ausgewählt!');
+    exit;
+  end;//if
+
+  AktionFn;
+end;
+
 procedure TPruefBrow.AnAbWaehlen(aStatus: Boolean);
 var
   mID : integer;
 begin
-  if grdPruef.DataSource.DataSet.IsEmpty
+  if ProbeManager.LadisDB.mtPruef.IsEmpty
   then exit;
 
-  mID := grdPruef.DataSource.DataSet.FieldByName('ID').AsInteger;
-  grdPruef.DataSource.DataSet.DisableControls;
+  mID := ProbeManager.LadisDB.mtPruef.FieldByName('ID').AsInteger;
+  ProbeManager.LadisDB.mtPruef.DisableControls;
   try
-    grdPruef.DataSource.DataSet.First;
-    while not grdPruef.DataSource.DataSet.Eof
+    ProbeManager.LadisDB.mtPruef.First;
+    while not ProbeManager.LadisDB.mtPruef.Eof
     do begin
-      grdPruef.DataSource.DataSet.Edit;
-      grdPruef.DataSource.DataSet['Ok'] := Integer(aStatus);
-      grdPruef.DataSource.DataSet.Next;
+      ProbeManager.LadisDB.mtPruef.Edit;
+      ProbeManager.LadisDB.mtPruef['Ok'] := Integer(aStatus);
+      ProbeManager.LadisDB.mtPruef.Next;
     end;//while
-    grdPruef.DataSource.DataSet.Locate('ID',mID,[]);
+    ProbeManager.LadisDB.mtPruef.Locate('ID',mID,[]);
   finally
-    grdPruef.DataSource.DataSet.EnableControls;
+    ProbeManager.LadisDB.mtPruef.EnableControls;
+  end;
+end;
+
+procedure TPruefBrow.AuswahlLoeschen;
+var
+  mID : integer;
+begin
+  if LadisJaNein(['Löschvorgang betrifft nur diese Ansicht!',
+                  'Es werden alle ausgwählten Daten ungeachtet',
+                  'der Filtereinstellungen gelöscht!',
+                  'Die Daten werden NICHT von der Festplatte gelöscht!',
+                  '',
+
+                  'Auswahl-Daten aus Ansicht löschen?'])
+  then begin
+    ProbeManager.AuswahlLoeschen;
+    cmbPI.Items.Clear;
+    cmbPB.Items.Clear;
+    cmbAnalyseNr.Items.Clear;
+    cmbAnalyseName.Items.Clear;
+    cmbPaNr.Items.Clear;
+    cmbPbDatum.Items.Clear;
+    cmbKundeNr.Items.Clear;
+    cmbKundeName.Items.Clear;
+    mID := grdPruef.DataSource.DataSet.FieldByName('ID').AsInteger;
+    FuelleCombos;
+    grdPruef.DataSource.DataSet.Locate('ID',mID,[]);
+    Refresh;
   end;
 end;
 
@@ -247,43 +296,8 @@ begin
 end;
 
 procedure TPruefBrow.Button11Click(Sender: TObject);
-var
-  mID : integer;
 begin
-  if(grdPruef.DataSource.DataSet.IsEmpty)
-  then begin
-    LadisMessage('Keine Daten vorhanden!');
-    exit;
-  end;//if
-
-  if not CheckAuswahl
-  then begin
-    LadisMessage('Keine Daten ausgewählt!');
-    exit;
-  end;//if
-
-  if LadisJaNein(['Löschvorgang betrifft nur diese Ansicht!',
-                  'Es werden alle ausgwählten Daten ungeachtet',
-                  'der Filtereinstellungen gelöscht!',
-                  'Die Daten werden NICHT von der Festplatte gelöscht!',
-                  '',
-
-                  'Auswahl-Daten aus Ansicht löschen?'])
-  then begin
-    ProbeManager.AuswahlLoeschen;
-    cmbPI.Items.Clear;
-    cmbPB.Items.Clear;
-    cmbAnalyseNr.Items.Clear;
-    cmbAnalyseName.Items.Clear;
-    cmbPaNr.Items.Clear;
-    cmbPbDatum.Items.Clear;
-    cmbKundeNr.Items.Clear;
-    cmbKundeName.Items.Clear;
-    mID := grdPruef.DataSource.DataSet.FieldByName('ID').AsInteger;
-    FuelleCombos;
-    grdPruef.DataSource.DataSet.Locate('ID',mID,[]);
-    Refresh;    
-  end;
+  Aktion(AuswahlLoeschen);
 end;
 
 procedure TPruefBrow.Button12Click(Sender: TObject);
@@ -699,7 +713,7 @@ end;
 
 procedure TPruefBrow.PBinPortal1Click(Sender: TObject);
 begin
-  ProbeManager.PbToPortal;
+  Aktion(ProbeManager.PbToPortal);
 end;
 
 function TPruefBrow.PruefNull(const aText: string; const aNullWert: string = '0'): string;
@@ -762,6 +776,9 @@ end;
 
 
 end.
+
+
+
 
 
 

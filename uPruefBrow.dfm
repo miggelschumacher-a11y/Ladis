@@ -388,8 +388,6 @@ object PruefBrow: TPruefBrow
       Align = alClient
       BevelOuter = bvNone
       TabOrder = 1
-      ExplicitTop = 201
-      ExplicitHeight = 464
       object grdPruef: TJvDBUltimGrid
         Left = 0
         Top = 0
@@ -499,7 +497,6 @@ object PruefBrow: TPruefBrow
         Align = alBottom
         Kind = dbnHorizontal
         TabOrder = 1
-        ExplicitTop = 420
       end
       object JvStatusBar1: TJvStatusBar
         Left = 0
@@ -510,7 +507,6 @@ object PruefBrow: TPruefBrow
           item
             Width = 100
           end>
-        ExplicitTop = 445
       end
     end
     object edScanPI: TJvEdit
@@ -518,7 +514,7 @@ object PruefBrow: TPruefBrow
       Left = 40
       Top = 101
       Width = 164
-      Height = 20
+      Height = 19
       Margins.Left = 5
       Margins.Top = 5
       Margins.Right = 5
@@ -669,16 +665,16 @@ object PruefBrow: TPruefBrow
     Left = 176
     Top = 248
     object mnPIoeffnen: TMenuItem
-      Caption = 'PI '#246'ffnen'
+      Caption = #214'ffne PI'
       OnClick = mnPIoeffnenClick
     end
-    object mnAnalyseoeffnen: TMenuItem
-      Caption = 'Analyse '#246'ffnen'
-      OnClick = mnAnalyseoeffnenClick
-    end
     object mnKundeOeffnen: TMenuItem
-      Caption = 'Kunde '#246'ffnen'
+      Caption = #214'ffne Kunde '
       OnClick = mnKundeOeffnenClick
+    end
+    object mnAnalyseoeffnen: TMenuItem
+      Caption = #214'ffne Analyse '
+      OnClick = mnAnalyseoeffnenClick
     end
   end
   object MainMenu1: TMainMenu

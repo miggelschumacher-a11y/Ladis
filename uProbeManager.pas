@@ -3,9 +3,14 @@ unit uProbeManager;
 interface
 
 uses uLadisDB, uProbe, JvDataSource, uPruefsatz, uKunde, uAnalyse, Classes,
-     uFehlerForm ;
+     uFehlerForm, uFehler, JvDBUltimGrid, Vcl.DBGrids ;
 
 type
+  TProbeManagerInfo = class(TFehler)
+  public
+    procedure Init(aGrid: TJvDBUltimGrid); override; stdcall;
+  end;
+
   TProbeManager = class(TInterfacedObject)
   private
     fLadisDB: TLadisDB;
@@ -15,7 +20,8 @@ type
     fAnalysenListe: TAnalysenListe;
     fMsgWin: THandle;
     fAbbruch: Boolean;
-    fFehlerForm: TFehlerForm;
+    fInfoForm: TFehlerForm;
+    fProbeManagerInfo: IFehler;
     procedure SetAbbruch(Value: Boolean);
     procedure PruefsatzToMemTable(aPruefsatz: TPruefsatz; aRefToProbe: Integer = 0);
   public
@@ -29,6 +35,8 @@ type
     procedure AuswahlLoeschen;
     procedure LadeEinenPruefauftrag(const aPI: string; aUlfd: Integer);
     procedure LadeEineProbe(const aPI: string);
+    procedure ShowInfo(aOwner: TComponent; const aCaption: string = 'Info');
+    procedure onDestroyFehlerForm(aSender: TObject);
     property LadisDB: TLadisDB read fLadisDB;
     property ProbenListe: TProbenListe read fProbenListe;
     property PruefsatzListe: TPruefsatzListe read fPruefsatzListe;
@@ -36,17 +44,47 @@ type
     property AnalysenListe: TAnalysenListe read fAnalysenListe;
     property MsgWin: THandle read fMsgWin write fMsgWin;
     property Abbruch: Boolean read fAbbruch write SetAbbruch;
-    property FehlerForm: TFehlerForm read fFehlerForm;
+    property FehlerForm: TFehlerForm read fInfoForm;
+    property ProbeManagerFehler: IFehler read fProbeManagerInfo;
   end;
 
 implementation
 
 uses Forms, Windows, SysUtils, JclStrings, Typen, uNummernliste, Sonstig, Calls,
-  uConvertDatum, DateUtils, uInfoTextManager, Math;
+  uConvertDatum, DateUtils, uInfoTextManager, Math, Menus, System.IOUtils;
 
 {
   ************************************************************************************************************************************************************************************************************************************************** TProbeManager ***************************************************************************************************************************************************************************************************************************************************
 }
+{
+************************************************************************************************************************************************************************************************************************************************ TProbeManagerInfo *************************************************************************************************************************************************************************************************************************************************
+}
+procedure TProbeManagerInfo.Init(aGrid: TJvDBUltimGrid);
+var
+  I: Integer;
+begin
+  aGrid.Options := aGrid.Options + [dgRowSelect] - [dgEditing];
+  for I := 0 to aGrid.Columns.Count - 1
+  do begin
+    if((SameText(aGrid.Columns[i].FieldName,'ID'))
+    or (SameText(aGrid.Columns[i].FieldName,'DB_ID'))
+    or (SameText(aGrid.Columns[i].FieldName,'DateinameLangePB_PDF')))
+    then begin
+      aGrid.Columns[i].Visible := false;
+      Continue;
+    end;
+
+    if(SameText(aGrid.Columns[i].FieldName,'NurDateinamePB_PDF'))
+    then begin
+      aGrid.Columns[i].Title.Caption := 'Datei';
+      Continue;
+    end;
+
+    if(SameText(aGrid.Columns[i].FieldName,'Ok'))
+    then aGrid.Columns[i].Title.Caption := 'Status';
+  end;//for
+end;
+
 {
 ************************************************************************************************************************************************************************************************************************************************** TProbeManager ***************************************************************************************************************************************************************************************************************************************************
 }
@@ -58,10 +96,14 @@ begin
   fPruefsatzListe := TPruefsatzListe.Create();
   fKundenListe := TKundenListe.Create();
   fAnalysenListe := TAnalysenListe.Create();
+  fProbeManagerInfo := TProbeManagerInfo.Create('');
 end;
 
 destructor TProbeManager.Destroy;
 begin
+  fProbeManagerInfo := nil;
+  if Assigned(fInfoForm)
+  then fInfoForm.Free;
   FreeAndNil(fAnalysenListe);
   FreeAndNil(fKundenListe);
   FreeAndNil(fPruefsatzListe);
@@ -269,36 +311,112 @@ begin
   end;
 end;
 
+procedure TProbeManager.onDestroyFehlerForm(aSender: TObject);
+begin
+  fInfoForm := nil;
+end;
+
 procedure TProbeManager.PBtoPortal;
 var
   mAltIndex: integer;
   mSuchIndex: integer;
   mPtrPruefSatz: TPruefsatz;
+  mPtrProbe: TProbe;
+  mInfo: TStringlist;
+  mPtrAnalyse: TAnalyse;
+  mDateiname: string;
+  mOk: Boolean;
 begin
   LadisDB.mtPruef.DisableControls;
+  mInfo:= TStringlist.Create;
   try
     PruefsatzListe.Sort(TPruefsatzListe.TSortUlfd.Create);
+    AnalysenListe.Sort(TAnalysenListe.TSortAnalyseNr.Create);
+    ProbenListe.Sort(TProbenListe.TSortPi.Create);
     mAltIndex := LadisDB.mtPruefID.AsInteger;
+    fProbeManagerInfo.FehlerMemData.mtFehler.DisableControls;
+    fProbeManagerInfo.FehlerMemData.mtFehler.EmptyDataSet;
     LadisDB.mtPruef.First;
     while not LadisDB.mtPruef.Eof
     do begin
-      if(LadisDB.mtPruefOk.AsInteger = 1)
-      then begin
-        mSuchIndex := PruefsatzListe.Find(LadisDB.mtPruefPI.AsString,
-                                          LadisDB.mtPruefULfd.AsInteger,
-                                          true // Ist sortiert
-                                          );
-        if(mSuchIndex > -1)
+      try
+        if(LadisDB.mtPruefOk.AsInteger = 1)
         then begin
-          mPtrPruefSatz := PruefsatzListe[mSuchIndex];
-          LogExportPB2Web(mPtrPruefSatz.LadisPruefsatz,
-                          LadisDB.mtPruefKundeNummer.AsInteger);
-        end;//if
+          mInfo.Clear;
+          mOk := true;
+          mDateiname := '';
+          //
+          if (not ProbenListe.FindFirst(LadisDB.mtPruefPI.AsString,mPtrProbe, true))
+          then mInfo.Add(Format('Probe nicht gefunden',[LadisDB.mtPruefPI.AsString]));
+
+          if(mPtrProbe.ProbePruefauftraege[LadisDB.mtPruefULfd.AsInteger].Art <= 0)
+          then mInfo.Add(Format('Probe %s --- Analyse mit Lfd-Nr. %d --- Analyse-Nr. nicht vorhanden',
+                                  [LadisDB.mtPruefPI.AsString,
+                                   LadisDB.mtPruefULfd.AsInteger]));
+
+          mPtrAnalyse := AnalysenListe.FindByAnalyseNr(mPtrProbe.ProbePruefauftraege[LadisDB.mtPruefULfd.AsInteger].Art, true);
+          if not Assigned(mPtrAnalyse)
+          then mInfo.Add(Format('Analyse %d nicht in Arbeitsliste vorhanden!',[mPtrProbe.ProbePruefauftraege[LadisDB.mtPruefULfd.AsInteger].Art]));
+
+          if(not mPtrProbe.ProbePruefauftraege[LadisDB.mtPruefULfd.AsInteger].PruefErgebnis in [1..3])
+          then mInfo.Add(Format('Probe %s --- Analyse %d mit Lfd-Nr. %d --- Prüf-Ergebnis für PB unzulässig!',
+                                  [LadisDB.mtPruefPI.AsString,
+                                   mPtrProbe.ProbePruefauftraege[LadisDB.mtPruefULfd.AsInteger].Art,
+                                   LadisDB.mtPruefULfd.AsInteger]));
+
+          if(LadisDB.mtPruefPbNr.AsLargeInt <= 0)
+          then mInfo.Add(Format('Probe %s --- Analyse %d mit Lfd-Nr. %d --- Keine PB-Nummer vorhanden!',
+                                  [LadisDB.mtPruefPI.AsString,
+                                   mPtrProbe.ProbePruefauftraege[LadisDB.mtPruefULfd.AsInteger].Art,
+                                   LadisDB.mtPruefULfd.AsInteger]));
+
+
+          // Wenn nichts in mInfo steht, ist alles ok.
+          if(mInfo.Count = 0)
+          then begin
+            mSuchIndex := PruefsatzListe.Find(LadisDB.mtPruefPI.AsString,
+                                              LadisDB.mtPruefULfd.AsInteger,
+                                              true // Ist sortiert
+                                              );
+            if(mSuchIndex > -1)
+            then begin
+              mPtrPruefSatz := PruefsatzListe[mSuchIndex];
+              mDateiname := LogExportPB2Web(mPtrPruefSatz.LadisPruefsatz,
+                                            LadisDB.mtPruefKundeNummer.AsInteger);
+              mInfo.Add(Format('Daten in Datei "..\%s" geschrieben',[mDateiname]));
+            end else
+            begin
+              mOk := false;
+              mInfo.Add('Prüfsatz nicht in Arbeitsliste vorhanden!');
+            end;//if
+          end else mOk := false;
+
+          fProbeManagerInfo.AddFehler(LadisDB.mtPruefPI.AsLargeInt,
+                                      LadisDB.mtPruefPbNr.Text,
+                                      LadisDB.mtPruefAnalyseart.AsInteger,
+                                      LadisDB.mtPruefAnalyseName.AsString,
+                                      LadisDB.mtPruefKundeNummer.AsInteger,
+                                      LadisDB.mtPruefKundeName1.AsString,
+                                      mInfo.Text,
+                                      TPath.GetFileName(mDateiname),
+                                      mOk,
+                                      0, // ProbeRef
+                                      LadisDB.mtPruefULfd.AsInteger
+                                      );
+
+        end;
+      finally
+        LadisDB.mtPruef.Next;
       end;
-      LadisDB.mtPruef.Next;
     end;//while
+
     LadisDB.mtPruef.Locate('ID',mAltIndex,[]);
+    fProbeManagerInfo.FehlerMemData.mtFehler.First;
+    fProbeManagerInfo.FehlerMemData.mtFehler.EnableControls;
+
+    ShowInfo(nil,'Info --- "PB in Portal"');
   finally
+    mInfo.Free;
     LadisDB.mtPruef.EnableControls;
   end;
 end;
@@ -344,6 +462,51 @@ begin
   fAbbruch := Value;
   ProbenListe.Abbruch := Value;
   PruefsatzListe.Abbruch := Value;
+end;
+
+procedure TProbeManager.ShowInfo(aOwner: TComponent; const aCaption: string = 'Info');
+var
+  mMenuItem : TMenuItem;
+  I: Integer;
+begin
+  if not Assigned(fInfoForm)
+  then begin
+    fInfoForm := TFehlerForm.Create(aOwner,self.ProbeManagerFehler);
+    fInfoForm.Caption := aCaption;
+    fInfoForm.OnDestroy := onDestroyFehlerForm;
+
+    fInfoForm.mnOeffnePB_PDF.Visible := false;
+//    fFehlerForm.mnOeffnePB_PDF.OnClick := onOeffnePB_PDF_Click;
+
+    fInfoForm.mnAllePbOk.Visible := False;
+//    fFehlerForm.mnAllePbOk.OnClick := onAllePruefenClick;
+
+    fInfoForm.mnAlleNichtOk.Visible := false;
+//    fFehlerForm.mnAlleNichtOk.OnClick := onAlleNichtPruefen;
+
+    fInfoForm.mnAlleNochmalPruefen.Visible := false;
+//    fFehlerForm.mnAlleNochmalPruefen.OnClick := onAlleNochmalPruefen;
+
+    fInfoForm.mnExtra01.Visible := False;
+//    fFehlerForm.mnExtra01.OnClick := onExtrax01;
+//    fFehlerForm.popFehlerZeile.Items[TFehlerForm.popExtra01].Caption := 'Aktuellen Datensatz aus Versanddaten löschen';
+
+//    fFehlerForm.srcFehler.OnUpdateData := onFehlerGridUpdateData;
+
+
+//    fFehlerForm.popFehlerZeile.Items[TFehlerForm.popAlleNichtOk].Caption := 'Alle prüfen';
+//    fFehlerForm.popFehlerZeile.Items[TFehlerForm.popAlleOk].Caption := 'Alle nicht mehr prüfen';
+
+
+//    for I := 0 to fFehlerForm.grdFehler.Columns.Count-1
+//    do begin
+//      if SameText(fFehlerForm.grdFehler.Columns[i].FieldName, 'Ok')
+//      then fFehlerForm.grdFehler.Columns[i].Title.Caption := 'Nicht prüfen';
+//    end;
+  end;//if
+
+  fInfoForm.Show;
+  Application.ProcessMessages;
 end;
 
 procedure TProbeManager.SortPruefDataset(const aIndexFieldName: string);

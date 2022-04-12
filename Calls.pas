@@ -331,7 +331,7 @@ procedure DruckeEinzelProbenBegleitschein1(Nr,Untergruppe:integer;
 function  isEULand(stLandKz:string) : boolean;                                  //XF 20.01.2016
 procedure AuditTracePSatz(PrSatz : PruefType);                                  //XF 29.09.2016
 procedure AuditTraceProbe(PSatz : ProbenType);                                  //XF 29.09.2016
-procedure LogExportPB2Web(PrSatz : PruefType; KundNr : integer);                //XF 27.01.2017
+function LogExportPB2Web(PrSatz : PruefType; KundNr : integer):string;         //XF 27.01.2017
 function getBenoetigeMenge(aProbe : ProbenType):Double;
 function isMengeOk(aVorhandeneMenge, aBenoetigteMenge : Double):Boolean;
 procedure MessageAllForms(aMessage : Cardinal; aExcludeForms : array of THandle; aUsePostMessage : Boolean = true);overload;
@@ -10768,7 +10768,7 @@ end;
 //XF 29.09.2016 Ende
 
 //XF 27.01.2017 Beginn. PB Datei log
-procedure LogExportPB2Web(PrSatz : PruefType; KundNr : integer);
+function LogExportPB2Web(PrSatz : PruefType; KundNr : integer):string;
 var hd, I : integer;
     st, sh, trenn, nameLog :astring;
     MySettings : TFormatSettings;
@@ -10827,6 +10827,7 @@ begin
     end;
 //    LadisMessage('"LogExportPB2Web" -> Daten für das Portal bereitgestellt! ' + NormDirVz+nameLog , mtWarning);
   end;
+  result := nameLog;
 end;
 //XF 27.01.2017 Ende
 

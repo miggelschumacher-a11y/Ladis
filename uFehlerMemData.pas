@@ -20,6 +20,7 @@ type
     mtFehlerNurDateinamePB_PDF: TStringField;
     mtFehlerOk: TSmallintField;
     mtFehlerDB_ID: TIntegerField;
+    mtFehlerUlfd: TSmallintField;
     procedure DataModuleCreate(Sender: TObject);
     procedure mtFehlerCalcFields(DataSet: TDataSet);
     procedure mtFehlerOkGetText(Sender: TField; var Text: string; DisplayText: Boolean);

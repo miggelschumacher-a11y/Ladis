@@ -317,7 +317,7 @@ type
     Diese Kontrolle ist notwendig, weil die PB-Nummern in Ladis manchmal verloren gehen.
     (Z.B �0000000000�)
     }
-    function CheckEinenVersand(aPI: LongWord; const aPB, aPbMitVersion: string; aAnalyseNr: Integer; const aAnalyseBez: string; aKundeNr: Integer; const aKundeName, aDateinamePB: string; aDB_ID: Integer; const aZusatzInfo: string = ''): Boolean;
+    function CheckEinenVersand(aPI: LongWord; const aPB, aPbMitVersion: string; aAnalyseNr: Integer; const aAnalyseBez: string; aKundeNr: Integer; const aKundeName, aDateinamePB: string; aDB_ID, aUlfd: Integer; const aZusatzInfo: string = ''): Boolean;
     procedure onFehlerGridUpdateData(aSender: TObject);
     procedure onAllePruefenClick(aSender: TObject);
     procedure onAlleNichtPruefen(aSender: TObject);
@@ -979,7 +979,7 @@ Wenn das nicht gelingt, ist die PB-Nr. in �aPB� ungueltig.
 Diese Kontrolle ist notwendig, weil die PB-Nummern in Ladis manchmal verloren gehen.
 (Z.B �0000000000�)
 }
-function TPbVersandManager.CheckEinenVersand(aPI: LongWord; const aPB, aPbMitVersion: string; aAnalyseNr: Integer; const aAnalyseBez: string; aKundeNr: Integer; const aKundeName, aDateinamePB: string; aDB_ID: Integer; const aZusatzInfo: string = ''): Boolean;
+function TPbVersandManager.CheckEinenVersand(aPI: LongWord; const aPB, aPbMitVersion: string; aAnalyseNr: Integer; const aAnalyseBez: string; aKundeNr: Integer; const aKundeName, aDateinamePB: string; aDB_ID, aUlfd: Integer; const aZusatzInfo: string = ''): Boolean;
 var
   mProbe : TProbe;
   mFehlerInfo : TStringlist;
@@ -1020,7 +1020,8 @@ begin
                                  mFehlerInfo.Text,
                                  aDateinamePB,
                                  false,
-                                 aDB_ID);
+                                 aDB_ID,
+                                 aULfd);
     end;//if
   finally
     mFehlerInfo.Free;
@@ -1103,7 +1104,9 @@ begin
                                      mPbVersand.KundeNr,
                                      mPbVersand.KundeName,
                                      mPbVersand.Datei,
-                                     mPbVersand.DbID)
+                                     mPbVersand.DbID,
+                                     mPbVersand.ULfd
+                                     )
             then result := false;
           end;//for
         end;//if
@@ -3771,7 +3774,6 @@ begin
   end;
 end;
 
-
 //1 Gibt den Dateinamen des Bruker-PDFs zurück.
 class function TPbVersandManager.StaticFindBrukerPDF(const aConString: string; aPI: Int64; out aKomplettDateiname: string): Boolean;
 var
@@ -4160,8 +4162,8 @@ begin
                                     VersandDatasetDB.FieldByName('KundeNr').AsInteger,
                                     VersandDatasetDB.FieldByName('KundeName').AsString,
                                     VersandDatasetDB.FieldByName('NurDatei').AsString,
-                                    VersandDatasetDB.FieldByName('ID').AsInteger)
-
+                                    VersandDatasetDB.FieldByName('ID').AsInteger,
+                                    VersandDatasetDB.FieldByName('Ulfd').AsInteger)
           then begin
             // Die Probe kann nicht in Ladis gefunden werden
             mFehlerListe.Add(mPB);
@@ -4454,5 +4456,6 @@ function TPbVersandManager.XmlDatenCheck(const aDatei: string; aPbListe: TString
 begin
   result := not IsDateiInListe(aDatei) and IsPbInListe(aPbListe);
 end;
+
 
 end.

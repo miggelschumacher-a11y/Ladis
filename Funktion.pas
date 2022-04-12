@@ -964,7 +964,7 @@ begin
   try
     if not mProbe.LoadProbe(IntToStr(Msg.WParam),false)
     then begin
-      LadisMessage(Format('Konnte PI "%d" nicht finden!',[Msg.WParam]));
+      LadisMessage(Format('Konnte PI "%s" nicht finden!',[IntToStr(Msg.WParam)]));
       exit;
     end;
 

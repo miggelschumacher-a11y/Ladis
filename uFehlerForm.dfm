@@ -11,7 +11,7 @@ object FehlerForm: TFehlerForm
   Font.Name = 'Tahoma'
   Font.Style = []
   OldCreateOrder = False
-  Position = poOwnerFormCenter
+  Position = poScreenCenter
   Visible = True
   PixelsPerInch = 96
   TextHeight = 13
@@ -207,6 +207,14 @@ object FehlerForm: TFehlerForm
     object ffnePI1: TMenuItem
       Caption = #214'ffne PI'
       OnClick = ffnePI1Click
+    end
+    object mnOeffneKunde: TMenuItem
+      Caption = #214'ffne Kunde'
+      OnClick = mnOeffneKundeClick
+    end
+    object mnOeffneAnalyse: TMenuItem
+      Caption = #214'ffne Analyse'
+      OnClick = mnOeffneAnalyseClick
     end
     object N2: TMenuItem
       Caption = '-'
