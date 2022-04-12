@@ -596,6 +596,8 @@ begin
   PrgZugriff.Items.Add('278=Fehlende Performance-Info DB-Einträge anlegen');
   // MS 15.02.2022
   PrgZugriff.Items.Add('279=Lafaktu-Export');
+  // MS 12.02.2022
+  PrgZugriff.Items.Add('280=PB-Daten für das Portal erstellen');
 
   MaxIn:=0;
   SetFeld(KurzName,-1,0);

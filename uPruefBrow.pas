@@ -713,7 +713,11 @@ end;
 
 procedure TPruefBrow.PBinPortal1Click(Sender: TObject);
 begin
-  Aktion(ProbeManager.PbToPortal);
+  if CheckZugriffT(280)=false
+  then exit;
+
+  if LadisJaNein('PB-Daten für das Portal erzeugen?')
+  then Aktion(ProbeManager.PbToPortal);
 end;
 
 function TPruefBrow.PruefNull(const aText: string; const aNullWert: string = '0'): string;
