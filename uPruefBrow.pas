@@ -526,7 +526,10 @@ begin
     then begin
       if (Length(s1) > 10)
       then TScan.StaticEvalScan(s1,s, mUlfd)
-      else s := s1;
+      else begin
+        LadisMessage('Konnte PI oder Lfd-Nr. der Proben-Analyse nicht ermitteln!');
+        exit;
+      end;
 
       TryStrToInt64(s,mPI);
       Enabled := false;
@@ -713,7 +716,11 @@ end;
 
 procedure TPruefBrow.PBinPortal1Click(Sender: TObject);
 begin
-  Aktion(ProbeManager.PbToPortal);
+  if CheckZugriffT(280)=false
+  then exit;
+
+  if LadisJaNein('PB-Daten für das Portal erzeugen?')
+  then Aktion(ProbeManager.PbToPortal);
 end;
 
 function TPruefBrow.PruefNull(const aText: string; const aNullWert: string = '0'): string;

@@ -34,7 +34,7 @@ object PruefBrow: TPruefBrow
       Left = 0
       Top = 0
       Width = 1120
-      Height = 135
+      Height = 129
       Margins.Left = 10
       Margins.Top = 0
       Margins.Right = 10
@@ -43,15 +43,15 @@ object PruefBrow: TPruefBrow
       BevelOuter = bvNone
       TabOrder = 0
       object Label8: TLabel
-        Left = 669
-        Top = 107
+        Left = 359
+        Top = 104
         Width = 18
         Height = 13
         Caption = 'Von'
       end
       object Label9: TLabel
-        Left = 814
-        Top = 107
+        Left = 504
+        Top = 104
         Width = 13
         Height = 13
         Caption = 'Bis'
@@ -311,8 +311,8 @@ object PruefBrow: TPruefBrow
         end
       end
       object cmbVonDatum: TJvDateTimePicker
-        Left = 693
-        Top = 101
+        Left = 383
+        Top = 98
         Width = 113
         Height = 21
         Date = 44657.353979108800000000
@@ -322,8 +322,8 @@ object PruefBrow: TPruefBrow
         DropDownDate = 44657.000000000000000000
       end
       object cmbBisDatum: TJvDateTimePicker
-        Left = 832
-        Top = 101
+        Left = 522
+        Top = 98
         Width = 113
         Height = 21
         Date = 44657.353992858800000000
@@ -333,8 +333,8 @@ object PruefBrow: TPruefBrow
         DropDownDate = 44657.000000000000000000
       end
       object chbNurLaufende: TJvCheckBox
-        Left = 951
-        Top = 105
+        Left = 641
+        Top = 102
         Width = 86
         Height = 17
         Caption = 'Nur Laufende'
@@ -346,7 +346,7 @@ object PruefBrow: TPruefBrow
           end>
       end
       object Button11: TButton
-        Left = 357
+        Left = 732
         Top = 96
         Width = 145
         Height = 25
@@ -358,7 +358,7 @@ object PruefBrow: TPruefBrow
         OnClick = Button11Click
       end
       object Button12: TButton
-        Left = 502
+        Left = 877
         Top = 96
         Width = 80
         Height = 25
@@ -367,7 +367,7 @@ object PruefBrow: TPruefBrow
         OnClick = Button12Click
       end
       object Button13: TButton
-        Left = 582
+        Left = 957
         Top = 96
         Width = 80
         Height = 25
@@ -378,9 +378,9 @@ object PruefBrow: TPruefBrow
     end
     object JvPanel3: TJvPanel
       Left = 0
-      Top = 135
+      Top = 129
       Width = 1120
-      Height = 530
+      Height = 536
       Margins.Left = 10
       Margins.Top = 0
       Margins.Right = 10
@@ -388,11 +388,13 @@ object PruefBrow: TPruefBrow
       Align = alClient
       BevelOuter = bvNone
       TabOrder = 1
+      ExplicitTop = 135
+      ExplicitHeight = 530
       object grdPruef: TJvDBUltimGrid
         Left = 0
         Top = 0
         Width = 1120
-        Height = 486
+        Height = 492
         Align = alClient
         BorderStyle = bsNone
         DataSource = srcPruef
@@ -489,7 +491,7 @@ object PruefBrow: TPruefBrow
       end
       object JvDBNavigator1: TJvDBNavigator
         Left = 0
-        Top = 486
+        Top = 492
         Width = 1120
         Height = 25
         DataSource = srcPruef
@@ -497,16 +499,18 @@ object PruefBrow: TPruefBrow
         Align = alBottom
         Kind = dbnHorizontal
         TabOrder = 1
+        ExplicitTop = 486
       end
       object JvStatusBar1: TJvStatusBar
         Left = 0
-        Top = 511
+        Top = 517
         Width = 1120
         Height = 19
         Panels = <
           item
             Width = 100
           end>
+        ExplicitTop = 511
       end
     end
     object edScanPI: TJvEdit
