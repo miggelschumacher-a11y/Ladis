@@ -17,7 +17,7 @@ object PruefBrow: TPruefBrow
   OnShow = FormShow
   PixelsPerInch = 96
   TextHeight = 13
-  object JvPanel1: TJvPanel
+  object pnMain: TJvPanel
     AlignWithMargins = True
     Left = 10
     Top = 0
@@ -58,7 +58,7 @@ object PruefBrow: TPruefBrow
       end
       object Label1: TLabel
         Left = 9
-        Top = 107
+        Top = 104
         Width = 23
         Height = 13
         Caption = 'Scan'
@@ -485,7 +485,7 @@ object PruefBrow: TPruefBrow
             Expanded = False
             FieldName = 'Ok'
             Title.Caption = 'Ausw'#228'hlen'
-            Width = 55
+            Width = 60
             Visible = True
           end>
       end
@@ -516,7 +516,7 @@ object PruefBrow: TPruefBrow
     object edScanPI: TJvEdit
       AlignWithMargins = True
       Left = 40
-      Top = 101
+      Top = 100
       Width = 164
       Height = 19
       Margins.Left = 5
@@ -568,11 +568,12 @@ object PruefBrow: TPruefBrow
       FormatExpressions = <
         item
           ControlExpression = 'Text'
-          SourceExpression = 'PI.AsString'
+          SourceExpression = 'PI.Text'
         end>
       FormatControlExpressions = <>
       ClearControlExpressions = <>
       AutoFill = False
+      BufferCount = 1000000
     end
     object cmbPB_Bind: TBindList
       Category = 'Listen'
@@ -682,8 +683,8 @@ object PruefBrow: TPruefBrow
     end
   end
   object MainMenu1: TMainMenu
-    Left = 384
-    Top = 432
+    Left = 520
+    Top = 264
     object Aktion1: TMenuItem
       Caption = 'Aktion'
       object PBinPortal1: TMenuItem

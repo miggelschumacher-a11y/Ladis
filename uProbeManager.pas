@@ -24,6 +24,7 @@ type
     fProbeManagerInfo: IFehler;
     procedure SetAbbruch(Value: Boolean);
     procedure PruefsatzToMemTable(aPruefsatz: TPruefsatz; aRefToProbe: Integer = 0);
+    procedure LadeEinenPruefauftragPrim(const aPI: string; aUlfd: Integer);
   public
     constructor Create;
     destructor Destroy; override;
@@ -146,6 +147,7 @@ var
   mIndex: integer;
   mPruefSatz: TPruefsatz;
   mPtrProbe: TProbe;
+  I: Integer;
 begin
   KundenListe.Clear;
   KundenListe.FuelleAusLadis;
@@ -164,13 +166,41 @@ begin
     mPtrProbe := ProbenListe.Last;
   end;
 
-  mIndex := PruefsatzListe.Find(mPtrProbe.GetPI, aULfd);
+
+  if(aUlfd <= 0)
+  then begin
+    for I := 1 to MaxPruefAuftrag
+    do LadeEinenPruefauftragPrim(aPI,i);
+  end
+  else LadeEinenPruefauftragPrim(aPI,aULfd);
+
+//  mIndex := PruefsatzListe.Find(mPtrProbe.GetPI, aULfd);
+//  if(mIndex < 0)
+//  then begin
+//    //  Speicher wird für mPrüfAufsatz in AddEinenPrüfauftrag angefordert.
+//    if not PruefsatzListe.AddEinenPruefauftrag(mPtrProbe.GetPI, aUlfd, mPruefSatz)
+//    then begin
+//      SendMessage(MsgWin, cOnPruefauftragNichtGefunden, Integer(PChar(mPtrProbe.GetPI)), 0);
+//      exit;
+//    end;
+//    PruefsatzToMemTable(mPruefSatz);
+//  end
+//  else PruefsatzToMemTable(PruefsatzListe[mIndex]);
+end;
+
+procedure TProbeManager.LadeEinenPruefauftragPrim(const aPI: string; aUlfd: Integer);
+var
+  mIndex: integer;
+  mPruefSatz: TPruefsatz;
+  I: Integer;
+begin
+  mIndex := PruefsatzListe.Find(aPI, aULfd);
   if(mIndex < 0)
   then begin
     //  Speicher wird für mPrüfAufsatz in AddEinenPrüfauftrag angefordert.
-    if not PruefsatzListe.AddEinenPruefauftrag(mPtrProbe.GetPI, aUlfd, mPruefSatz)
+    if not PruefsatzListe.AddEinenPruefauftrag(aPI, aUlfd, mPruefSatz)
     then begin
-      SendMessage(MsgWin, cOnPruefauftragNichtGefunden, Integer(PChar(mPtrProbe.GetPI)), 0);
+      SendMessage(MsgWin, cOnPruefauftragNichtGefunden, Integer(PChar(aPI)), 0);
       exit;
     end;
     PruefsatzToMemTable(mPruefSatz);
@@ -230,8 +260,10 @@ var
   mCmpJahr: Integer;
   mProgressbarData: TProgressbarHelper;
   mModuloWert : integer;
+  mOrgFilterStatus : Boolean;
 begin
   Abbruch := false;
+  mOrgFilterStatus := LadisDB.mtPruef.Filtered;
   PruefsatzListe.Abbruch := false;
   PruefsatzListe.onAbbruch := aAbbruchFn;
   PruefsatzListe.NurLaufende := aNurLaufende;
@@ -277,6 +309,8 @@ begin
 
     LadisDB.mtPruef.LogChanges := false;
     LadisDB.mtPruef.DisableControls;
+    LadisDB.mtPruef.Filtered := False;
+
     AnalysenListe.Sort(TAnalysenListe.TSortAnalyseNr.Create);
     ProbenListe.Sort(TProbenListe.TSortPi.Create);
     KundenListe.Sort(TKundenListe.TSortKundeNr.Create);
@@ -299,6 +333,7 @@ begin
       end; //if
     end; //for
     LadisDB.mtPruef.LogChanges := true;
+    LadisDB.mtPruef.Filtered := mOrgFilterStatus;
     LadisDB.mtPruef.First;
     LadisDB.mtPruef.EnableControls;
   finally
@@ -474,35 +509,11 @@ begin
     fInfoForm := TFehlerForm.Create(aOwner,self.ProbeManagerFehler);
     fInfoForm.Caption := aCaption;
     fInfoForm.OnDestroy := onDestroyFehlerForm;
-
     fInfoForm.mnOeffnePB_PDF.Visible := false;
-//    fFehlerForm.mnOeffnePB_PDF.OnClick := onOeffnePB_PDF_Click;
-
     fInfoForm.mnAllePbOk.Visible := False;
-//    fFehlerForm.mnAllePbOk.OnClick := onAllePruefenClick;
-
     fInfoForm.mnAlleNichtOk.Visible := false;
-//    fFehlerForm.mnAlleNichtOk.OnClick := onAlleNichtPruefen;
-
     fInfoForm.mnAlleNochmalPruefen.Visible := false;
-//    fFehlerForm.mnAlleNochmalPruefen.OnClick := onAlleNochmalPruefen;
-
     fInfoForm.mnExtra01.Visible := False;
-//    fFehlerForm.mnExtra01.OnClick := onExtrax01;
-//    fFehlerForm.popFehlerZeile.Items[TFehlerForm.popExtra01].Caption := 'Aktuellen Datensatz aus Versanddaten löschen';
-
-//    fFehlerForm.srcFehler.OnUpdateData := onFehlerGridUpdateData;
-
-
-//    fFehlerForm.popFehlerZeile.Items[TFehlerForm.popAlleNichtOk].Caption := 'Alle prüfen';
-//    fFehlerForm.popFehlerZeile.Items[TFehlerForm.popAlleOk].Caption := 'Alle nicht mehr prüfen';
-
-
-//    for I := 0 to fFehlerForm.grdFehler.Columns.Count-1
-//    do begin
-//      if SameText(fFehlerForm.grdFehler.Columns[i].FieldName, 'Ok')
-//      then fFehlerForm.grdFehler.Columns[i].Title.Caption := 'Nicht prüfen';
-//    end;
   end;//if
 
   fInfoForm.Show;

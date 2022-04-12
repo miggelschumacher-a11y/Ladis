@@ -27,8 +27,9 @@ var
   mInflateRect : TRect;
 begin
   if not Assigned(aField)
-  or not Assigned(aDBGrid) then
-    exit;
+  or not Assigned(aDBGrid)
+  or (aDBGrid.DataSource.DataSet.ControlsDisabled)
+  then exit;
 
   if SameText(aField.FieldName,aFieldName)then begin
     mInflateRect := aRect;

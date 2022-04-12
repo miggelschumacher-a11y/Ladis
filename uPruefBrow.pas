@@ -18,7 +18,7 @@ type
   TPruefBrowAktionFn = reference to procedure;
 
   TPruefBrow = class(TForm)
-      JvPanel1: TJvPanel;
+    pnMain: TJvPanel;
       JvPanel2: TJvPanel;
       JvPanel3: TJvPanel;
       grdPruef: TJvDBUltimGrid;
@@ -129,7 +129,7 @@ type
     procedure OnAftershow(var Msg : TMessage); message cOnAfterShow;
     procedure OnPruefsatzInMemTable(var Msg : TMessage); message cOnPruefsatzInMemTable;
     procedure OnAfterExit(var Msg : TMessage); message cOnAfterExit;
-    procedure FuelleCombo(aCombo: TJvComboBox; aBindList: TBindList; aPruefBrowExtraSortFn: TPruefBrowExtraSortFn = nil);
+    procedure FuelleCombo(aCombo: TJvComboBox; aBindList: TBindList; aBufferCount: Integer; aPruefBrowExtraSortFn: TPruefBrowExtraSortFn = nil);
     procedure SortNummern(aNummerListe: TStringList);
     procedure ResetFilter(aCombo: TJvComboBox);
     procedure CheckDatum(aDatum: TDateTime);
@@ -225,6 +225,7 @@ begin
   end;//if
 
   AktionFn;
+  PostMessage(Handle, cOnAfterShow, 0, 0);
 end;
 
 procedure TPruefBrow.AnAbWaehlen(aStatus: Boolean);
@@ -242,12 +243,14 @@ begin
     do begin
       ProbeManager.LadisDB.mtPruef.Edit;
       ProbeManager.LadisDB.mtPruef['Ok'] := Integer(aStatus);
+      ProbeManager.LadisDB.mtPruef.Post;
       ProbeManager.LadisDB.mtPruef.Next;
     end;//while
     ProbeManager.LadisDB.mtPruef.Locate('ID',mID,[]);
   finally
     ProbeManager.LadisDB.mtPruef.EnableControls;
   end;
+  PostMessage(Handle, cOnAfterShow, 0, 0);
 end;
 
 procedure TPruefBrow.AuswahlLoeschen;
@@ -280,14 +283,15 @@ end;
 
 procedure TPruefBrow.btnLoadClick(Sender: TObject);
 begin
-  btnLoad.Enabled := false;
+  pnMain.Enabled := false;
   fLoading := true;
   fProbeManager.LadePruef(cmbVonDatum.Date,
                           cmbBisDatum.Date,
                           chbNurLaufende.Checked,
                           Abbruch);
   fLoading := false;
-  btnLoad.Enabled := true;
+  pnMain.Enabled := true;
+  PostMessage(Handle, cOnAfterShow, 0, 0);
 end;
 
 procedure TPruefBrow.Button10Click(Sender: TObject);
@@ -504,6 +508,7 @@ begin
   finally
     grdPruef.DataSource.DataSet.EnableControls;
   end;
+  PostMessage(Handle, cOnAfterShow, 0, 0);
 end;
 
 procedure TPruefBrow.edScanPIEnter(Sender: TObject);
@@ -525,16 +530,20 @@ begin
     if (Length(s1) >= 10)
     then begin
       if (Length(s1) > 10)
-      then TScan.StaticEvalScan(s1,s, mUlfd)
-      else begin
-        LadisMessage('Konnte PI oder Lfd-Nr. der Proben-Analyse nicht ermitteln!');
-        exit;
+      then begin
+        if TScan.StaticEvalScan(s1,s, mUlfd)
+        then begin
+          LadisMessage('Konnte PI oder Lfd-Nr. der Proben-Analyse nicht ermitteln!');
+          exit;
+        end
+        else s1 := s;
       end;
 
-      TryStrToInt64(s,mPI);
+      TryStrToInt64(s1,mPI);
+
       Enabled := false;
       try
-        ProbeManager.LadeEinenPruefauftrag(s,mUlfd);
+        ProbeManager.LadeEinenPruefauftrag(s1,mUlfd);
       finally
         Enabled := true;
       end;
@@ -567,15 +576,21 @@ begin
   PostMessage(Handle, cOnAfterShow, 0, 0);
 end;
 
-procedure TPruefBrow.FuelleCombo(aCombo: TJvComboBox; aBindList: TBindList; aPruefBrowExtraSortFn: TPruefBrowExtraSortFn = nil);
+procedure TPruefBrow.FuelleCombo(aCombo: TJvComboBox; aBindList: TBindList; aBufferCount: Integer; aPruefBrowExtraSortFn: TPruefBrowExtraSortFn = nil);
 var
   mTmp: TStringList;
   i : integer;
+  mOrgText: string;
 begin
   mTmp:= TStringList.Create;
   try
     mTmp.Duplicates := TDuplicates.dupIgnore;
     mTmp.Sorted := true;
+
+
+    aCombo.Items.Capacity := MaxInt;
+    mOrgText := aCombo.Text;
+    aBindList.BufferCount := aBufferCount;
 
     aBindList.FillList;
     mTmp.Assign(aCombo.Items);
@@ -608,21 +623,72 @@ begin
         aCombo.Items.Insert(1,cOhne);
       end;//if
     end;//if
+
+    i := aCombo.Items.IndexOf(mOrgText);
+    if(i > -1)
+    then aCombo.ItemIndex := i;
   finally
     mTmp.Free;
   end;
 end;
 
 procedure TPruefBrow.FuelleCombos;
+var
+  mBufferCount : integer;
+  mProgressbarData: TProgressbarHelper;
+  mOrgFilterStatus: Boolean;
 begin
-  FuelleCombo(cmbPI,cmbPI_Bind,SortNummern);
-  FuelleCombo(cmbPB,cmbPB_Bind,SortNummern);
-  FuelleCombo(cmbAnalyseNr,cmbAnalyseNr_Bind,SortNummern);
-  FuelleCombo(cmbAnalyseName,cmbAnalyseName_Bind);
-  FuelleCombo(cmbPaNr, cmbPaNr_Bind,SortNummern);
-  FuelleCombo(cmbKundeNr, cmbKundeNr_Bind,SortNummern);
-  FuelleCombo(cmbKundeName, cmbKundeName_Bind);
-  FuelleCombo(cmbPbDatum, cmbPBDatum_Bind);
+  mOrgFilterStatus := srcPruef.DataSet.Filtered;
+  srcPruef.DataSet.Filtered := False;
+  mProgressbarData:= TProgressbarHelper.Create(Integer(self));
+  try
+    mProgressbarData.Info := 'Initialisiere Filter';
+    mProgressbarData.UntenText := '';
+    mProgressbarData.Max := 8;
+    SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaStart), Integer(mProgressbarData));
+
+    mBufferCount := srcPruef.DataSet.RecordCount;
+    srcPruef.EventsEnabled := False;
+
+    FuelleCombo(cmbPI,cmbPI_Bind,mBufferCount,SortNummern);
+    mProgressbarData.UntenText := 'Initialisiere PI-Filter';
+    SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaProgress), Integer(mProgressbarData));
+
+    FuelleCombo(cmbPB,cmbPB_Bind,mBufferCount,SortNummern);
+    mProgressbarData.UntenText := 'Initialisiere PB-Filter';
+    SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaProgress), Integer(mProgressbarData));
+
+    FuelleCombo(cmbAnalyseNr,cmbAnalyseNr_Bind,mBufferCount,SortNummern);
+    mProgressbarData.UntenText := 'Initialisiere Analyse-Nummer-Filter';
+    SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaProgress), Integer(mProgressbarData));
+
+    FuelleCombo(cmbAnalyseName,cmbAnalyseName_Bind,mBufferCount);
+    mProgressbarData.UntenText := 'Initialisiere Analyse-Name-Filter';
+    SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaProgress), Integer(mProgressbarData));
+
+    FuelleCombo(cmbPaNr, cmbPaNr_Bind,mBufferCount,SortNummern);
+    mProgressbarData.UntenText := 'Initialisiere PA-Nr-Filter';
+    SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaProgress), Integer(mProgressbarData));
+
+    FuelleCombo(cmbKundeNr, cmbKundeNr_Bind,mBufferCount,SortNummern);
+    mProgressbarData.UntenText := 'Initialisiere Kunde-Nummer-Filter';
+    SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaProgress), Integer(mProgressbarData));
+
+    FuelleCombo(cmbKundeName, cmbKundeName_Bind, mBufferCount);
+    mProgressbarData.UntenText := 'Initialisiere Kunde-Name-Filter';
+    SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaProgress), Integer(mProgressbarData));
+
+    FuelleCombo(cmbPbDatum, cmbPBDatum_Bind, mBufferCount);
+    mProgressbarData.UntenText := 'Initialisiere PB-Datum-Filter';
+    SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaProgress), Integer(mProgressbarData));
+
+    srcPruef.EventsEnabled := true;
+  finally
+    mProgressbarData.Info := '';
+    mProgressbarData.UntenText := '';
+    SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaEnd), Integer(mProgressbarData));
+    srcPruef.DataSet.Filtered := mOrgFilterStatus;
+  end;
 end;
 
 function TPruefBrow.grdPruefCheckIfBooleanField(Grid: TJvDBGrid; Field: TField; var StringForTrue, StringForFalse: string): Boolean;
@@ -638,7 +704,6 @@ end;
 
 procedure TPruefBrow.grdPruefDrawColumnCell(Sender: TObject; const Rect: TRect; DataCol: Integer; Column: TColumn; State: TGridDrawState);
 begin
-  Application.ProcessMessages;
   TDBGridExtras.StaticDrawRow(grdPruef,Rect,Column.Field, Typen.cActiveRowBk,State,['Ok']);
 end;
 
@@ -703,6 +768,7 @@ end;
 
 procedure TPruefBrow.OnAftershow(var Msg : TMessage);
 begin
+  Refresh;
 end;
 
 procedure TPruefBrow.OnPruefsatzInMemTable(var Msg : TMessage);
@@ -783,6 +849,7 @@ end;
 
 
 end.
+
 
 
 
