@@ -119,6 +119,7 @@ end;
 procedure TProbeManager.AuswahlLoeschen;
 var
   mID : integer;
+  mPrtSuchSatz: TPruefSatz;
 begin
   if LadisDB.mtPruef.IsEmpty
   then exit;
@@ -126,17 +127,27 @@ begin
   mID := LadisDB.mtPruef.FieldByName('ID').AsInteger;
   LadisDB.mtPruef.DisableControls;
   try
+    PruefsatzListe.SortPI_ULfd;
     LadisDB.mtPruef.First;
     while not LadisDB.mtPruef.Eof
     do begin
       if (LadisDB.mtPruef.FieldByName('Ok').AsInteger = 1)
-      then LadisDB.mtPruef.Delete
+      then begin
+        mPrtSuchSatz := PruefsatzListe.FindPI_Ulfd( LadisDB.mtPruef.FieldByName('PI').AsString,
+                                                    LadisDB.mtPruef.FieldByName('Ulfd').AsInteger,
+                                                    true);
+        if(Assigned(mPrtSuchSatz))
+        then mPrtSuchSatz.Geloescht := true;
+
+        LadisDB.mtPruef.Delete;
+      end
       else LadisDB.mtPruef.Next;
     end;//while
     LadisDB.mtPruef.Locate('ID',mID,[]);
   finally
     LadisDB.mtPruef.EnableControls;
   end;
+  PostMessage(MsgWin, cOnPruefauftragGeloescht, 0,0);
 end;
 
 procedure TProbeManager.DoAbbruch(aObject: TObject);
@@ -184,8 +195,8 @@ var
   mPruefSatz: TPruefsatz;
   I: Integer;
 begin
-  mIndex := PruefsatzListe.Find(aPI, aULfd);
-  if(mIndex < 0)
+  mPruefSatz := PruefsatzListe.FindPI_Ulfd(aPI, aULfd);
+  if(not Assigned(mPruefSatz))
   then begin
     //  Speicher wird für mPrüfAufsatz in AddEinenPrüfauftrag angefordert.
     if not PruefsatzListe.AddEinenPruefauftrag(aPI, aUlfd, mPruefSatz)
@@ -195,7 +206,7 @@ begin
     end;
     PruefsatzToMemTable(mPruefSatz);
   end
-  else PruefsatzToMemTable(PruefsatzListe[mIndex]);
+  else PruefsatzToMemTable(mPruefSatz);
 end;
 
 procedure TProbeManager.LadeEineProbe(const aPI: string);
@@ -344,13 +355,13 @@ end;
 procedure TProbeManager.PBtoPortal;
 var
   mAltIndex: integer;
-  mSuchIndex: integer;
   mPtrPruefSatz: TPruefsatz;
   mPtrProbe: TProbe;
   mInfo: TStringlist;
   mPtrAnalyse: TAnalyse;
   mDateiname: string;
   mOk: Boolean;
+  mPruefSatz: TPruefsatz;
 begin
   LadisDB.mtPruef.DisableControls;
   mInfo:= TStringlist.Create;
@@ -399,13 +410,12 @@ begin
           // Wenn nichts in mInfo steht, ist alles ok.
           if(mInfo.Count = 0)
           then begin
-            mSuchIndex := PruefsatzListe.Find(LadisDB.mtPruefPI.AsString,
-                                              LadisDB.mtPruefULfd.AsInteger,
-                                              true // Ist sortiert
-                                              );
-            if(mSuchIndex > -1)
+            mPruefSatz := PruefsatzListe.FindPI_Ulfd(LadisDB.mtPruefPI.AsString,
+                                                     LadisDB.mtPruefULfd.AsInteger,
+                                                     true // Ist sortiert
+                                                     );
+            if(Assigned(mPruefSatz))
             then begin
-              mPtrPruefSatz := PruefsatzListe[mSuchIndex];
               mDateiname := LogExportPB2Web(mPtrPruefSatz.LadisPruefsatz,
                                             LadisDB.mtPruefKundeNummer.AsInteger);
               mInfo.Add(Format('Daten in Datei "..\%s" geschrieben',[mDateiname]));

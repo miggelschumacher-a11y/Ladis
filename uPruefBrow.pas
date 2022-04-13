@@ -141,6 +141,7 @@ type
     procedure AuswahlLoeschen;
   protected
     procedure OnProbeNichtGefunden(var Message: TMessage); message cOnProbeNichtGefunden;
+    procedure OnPruefauftragGeloescht(var Message: TMessage); message cOnPruefauftragGeloescht;
   public
     constructor Create;
     destructor Destroy; override;
@@ -583,16 +584,19 @@ var
 begin
   mTmp:= TStringList.Create;
   try
-    mTmp.Duplicates := TDuplicates.dupIgnore;
-    mTmp.Sorted := true;
-
+//    mTmp.Duplicates := TDuplicates.dupIgnore;
+//    mTmp.Sorted := true;
 
     aCombo.Items.Capacity := MaxInt;
     mOrgText := aCombo.Text;
     aBindList.BufferCount := aBufferCount;
 
     aBindList.FillList;
-    mTmp.Assign(aCombo.Items);
+    for I := 0 to aCombo.Items.Count - 1
+    do begin
+      if(mTmp.IndexOf(aCombo.Items[i]) = -1)
+      then mTmp.Add(aCombo.Items[i]);
+    end;//for
 
     if(Assigned(aPruefBrowExtraSortFn))
     then aPruefBrowExtraSortFn(mTmp);
@@ -608,7 +612,6 @@ begin
         aCombo.Items.Delete(i);
         i := aCombo.Items.IndexOf('0');
       end;//while
-      aCombo.Items.Insert(1,cOhne);
     end
     else begin
       i := aCombo.Items.IndexOf('30.12.1899');
@@ -619,9 +622,11 @@ begin
           aCombo.Items.Delete(i);
           i := aCombo.Items.IndexOf('30.12.1899');
         end;//while
-        aCombo.Items.Insert(1,cOhne);
       end;//if
     end;//if
+
+    aCombo.Items.Insert(0,'');
+    aCombo.Items.Insert(1,cOhne);
 
     i := aCombo.Items.IndexOf(mOrgText);
     if(i > -1)
@@ -775,6 +780,27 @@ begin
   LadisMessage('PI ' + PChar(Message.WParam) + ' nicht gefunden!');
 end;
 
+procedure TPruefBrow.OnPruefauftragGeloescht(var Message: TMessage);
+var
+  mLoeschListe: TPruefsatzListe;
+  mPtrPruefSatz: TPruefsatz;
+  I: Integer;
+begin
+  mLoeschListe := TPruefsatzListe.Create;
+  try
+    if ProbeManager.PruefSatzListe.FindGeloeschte(mLoeschListe)
+    then begin
+      for I := 0 to mLoeschListe.Count - 1
+      do begin
+        mPtrPruefSatz := mLoeschListe[i];
+        ProbeManager.PruefSatzListe.Remove(mPtrPruefSatz);
+      end;//for
+    end;//if
+  finally
+    mLoeschListe.Free;
+  end;
+end;
+
 procedure TPruefBrow.OnPruefsatzInMemTable(var Msg : TMessage);
 begin
   grdPruef.DataSource.DataSet.EnableControls;
@@ -853,6 +879,7 @@ end;
 
 
 end.
+
 
 
 

@@ -90,13 +90,14 @@ var
   mKomplettInfo : TStringlistEx;
   mInfo : TStringlistEx;
   mPiLfdNr : integer;
-  I, mIndex: Integer;
+  I: Integer;
   mLadisDatum : Integer;
   s, mPiStr : string;
   mProbe : TProbe;
   mInfoWin : TInfoTextanzeige;
   mAnzTage : integer;
   mDatenCheckData : TDatenCheckData;
+  mPruefSatz: TPruefSatz;
 begin
   mKomplettInfo := TStringlistEx.Create;
   mInfo := TStringlistEx.Create;
@@ -144,13 +145,11 @@ begin
             begin
               if (mProbe.LadisProbe.PruefAuftrag[i].Art > 0) then
               begin
-                mIndex := mProbe.PruefsatzListe.Find(mProbe.GetPI, i);
-                if (mIndex < 0) then
-                begin
-                  continue;
-                end;
+                mPruefSatz := mProbe.PruefsatzListe.FindPI_Ulfd(mProbe.GetPI, i);
+                if (not Assigned(mPruefSatz))
+                then continue;
 
-                PasstPruefsatzZuPruefauftrag(TPruefSatz(mProbe.PruefsatzListe[mIndex]).LadisPruefsatz,
+                PasstPruefsatzZuPruefauftrag(mPruefSatz.LadisPruefsatz,
                                              mProbe.LadisProbe,i,mInfo);
                 if (mInfo.Count > 0) then
                 begin

@@ -98,7 +98,6 @@ object PruefBrow: TPruefBrow
           Width = 145
           Height = 21
           Style = csDropDownList
-          Sorted = True
           TabOrder = 4
           OnChange = cmbPIChange
         end
@@ -119,7 +118,6 @@ object PruefBrow: TPruefBrow
           Width = 145
           Height = 21
           Style = csDropDownList
-          Sorted = True
           TabOrder = 6
           OnChange = cmbPIChange
         end
@@ -129,7 +127,6 @@ object PruefBrow: TPruefBrow
           Width = 145
           Height = 21
           Style = csDropDownList
-          Sorted = True
           TabOrder = 2
           OnChange = cmbPIChange
         end
@@ -139,7 +136,6 @@ object PruefBrow: TPruefBrow
           Width = 145
           Height = 21
           Style = csDropDownList
-          Sorted = True
           TabOrder = 1
           OnChange = cmbPIChange
         end
@@ -149,7 +145,6 @@ object PruefBrow: TPruefBrow
           Width = 145
           Height = 21
           Style = csDropDownList
-          Sorted = True
           TabOrder = 3
           OnChange = cmbPIChange
           Items.Strings = (
@@ -161,7 +156,6 @@ object PruefBrow: TPruefBrow
           Width = 145
           Height = 21
           Style = csDropDownList
-          Sorted = True
           TabOrder = 0
           OnChange = cmbPIChange
           Items.Strings = (
@@ -388,8 +382,6 @@ object PruefBrow: TPruefBrow
       Align = alClient
       BevelOuter = bvNone
       TabOrder = 1
-      ExplicitTop = 135
-      ExplicitHeight = 530
       object grdPruef: TJvDBUltimGrid
         Left = 0
         Top = 0
@@ -499,7 +491,6 @@ object PruefBrow: TPruefBrow
         Align = alBottom
         Kind = dbnHorizontal
         TabOrder = 1
-        ExplicitTop = 486
       end
       object JvStatusBar1: TJvStatusBar
         Left = 0
@@ -510,7 +501,6 @@ object PruefBrow: TPruefBrow
           item
             Width = 100
           end>
-        ExplicitTop = 511
       end
     end
     object edScanPI: TJvEdit
