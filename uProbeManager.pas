@@ -3,9 +3,12 @@ unit uProbeManager;
 interface
 
 uses uLadisDB, uProbe, JvDataSource, uPruefsatz, uKunde, uAnalyse, Classes,
-     uFehlerForm, uFehler, JvDBUltimGrid, Vcl.DBGrids ;
+     uFehlerForm, uFehler, JvDBUltimGrid, Vcl.DBGrids, uException ;
 
 type
+//  ELadeEinenPruefauftrag = class(ELadisException)
+//  end;
+
   TProbeManagerInfo = class(TFehler)
   public
     procedure Init(aGrid: TJvDBUltimGrid); override; stdcall;
@@ -173,19 +176,6 @@ begin
     do LadeEinenPruefauftragPrim(aPI,i);
   end
   else LadeEinenPruefauftragPrim(aPI,aULfd);
-
-//  mIndex := PruefsatzListe.Find(mPtrProbe.GetPI, aULfd);
-//  if(mIndex < 0)
-//  then begin
-//    //  Speicher wird für mPrüfAufsatz in AddEinenPrüfauftrag angefordert.
-//    if not PruefsatzListe.AddEinenPruefauftrag(mPtrProbe.GetPI, aUlfd, mPruefSatz)
-//    then begin
-//      SendMessage(MsgWin, cOnPruefauftragNichtGefunden, Integer(PChar(mPtrProbe.GetPI)), 0);
-//      exit;
-//    end;
-//    PruefsatzToMemTable(mPruefSatz);
-//  end
-//  else PruefsatzToMemTable(PruefsatzListe[mIndex]);
 end;
 
 procedure TProbeManager.LadeEinenPruefauftragPrim(const aPI: string; aUlfd: Integer);

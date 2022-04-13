@@ -14,6 +14,10 @@ type
   EPruefsatzNichtGefunden = class(ELadisException)
   end;
 
+  EPruefsatzUngueltig = class(ELadisException)
+  end;
+
+
   TPruefStatus = ( psOffen, psFertig, psZu, psKorr, psAll);
    //0=offen, 1=fertig+offen, 2=zu, 3=korr-alt
 const
@@ -130,7 +134,7 @@ type
     procedure FuellePruefSatzListe(aJahr: Integer);
     function GetAnzRecords(aFileStream: TFileStream = nil): Integer;
     function LadisLoad(aSatzNr: Integer; aFileStream: TFileStream; var aPruefsatz: PruefType): Boolean; overload;
-    function AddEinenPruefauftrag(const aPI: string; aUlfd: Integer; out aPruefsatz: TPruefsatz): Boolean;
+    function AddEinenPruefauftrag(const aPI: string; aUlfd: Integer; out aPruefsatz: TPruefsatz; aCheckPruefSatz: Boolean = true): Boolean;
     property Abbruch: Boolean read fAbbruch write fAbbruch;
     property NurLaufende: Boolean read fNurLaufende write fNurLaufende;
     property onAbbruch: TNotifyEvent read fonAbbruch write fonAbbruch;
@@ -566,25 +570,50 @@ end;
 {
 ************************************************************************************************************************************************************************************************************************************************* TPruefsatzListe **************************************************************************************************************************************************************************************************************************************************
 }
-function TPruefsatzListe.AddEinenPruefauftrag(const aPI: string; aUlfd: Integer; out aPruefsatz: TPruefsatz): Boolean;
+function TPruefsatzListe.AddEinenPruefauftrag(const aPI: string; aUlfd: Integer; out aPruefsatz: TPruefsatz; aCheckPruefSatz: Boolean = true): Boolean;
 var
   mLadisPruefsatz: PruefType;
 begin
   result := false;
-  FillChar(mLadisPruefsatz, SizeOf(mLadisPruefsatz),0);
-  mLadisPruefsatz.PiDat := TProbe.StaticExtractPiDat(aPI);
-  mLadisPruefsatz.PiLfd := TProbe.StaticExtractPiLfd(aPI);
-  mLadisPruefsatz.ULfd := aUlfd;
-  aPruefsatz := TPruefSatz.CreateSimple;
-  aPruefsatz.LadisPruefsatz := mLadisPruefsatz;
-  if  not (Find( aPI, aULfd) >= 0)
-  or aPruefsatz.PruefSatzExists(TPruefSatz.StaticGetPruefKey(mLadisPruefsatz))
+  if not(Find( aPI, aULfd) >= 0)
   then begin
-    aPruefsatz.LoadPruefsatz(TPruefSatz.StaticGetPruefKey(mLadisPruefsatz));
-    Add(aPruefsatz);
-    result := true;
-  end
-  else aPruefsatz.Free;
+    FillChar(mLadisPruefsatz, SizeOf(mLadisPruefsatz),0);
+    mLadisPruefsatz.PiDat := TProbe.StaticExtractPiDat(aPI);
+    mLadisPruefsatz.PiLfd := TProbe.StaticExtractPiLfd(aPI);
+    mLadisPruefsatz.ULfd := aUlfd;
+    try
+      aPruefsatz := TPruefSatz.CreateSimple;
+      aPruefsatz.LadisPruefsatz := mLadisPruefsatz;
+
+      if not aPruefsatz.PruefSatzExists(TPruefSatz.StaticGetPruefKey(mLadisPruefsatz))
+      then raise EPruefsatzUngueltig.Create('');
+
+      if not aPruefsatz.LoadPruefsatz(TPruefSatz.StaticGetPruefKey(mLadisPruefsatz))
+      then raise EPruefsatzUngueltig.Create('');
+
+      if(aPruefsatz.LadisPruefsatz.AnalyseArt <= 0)
+      then raise EPruefsatzUngueltig.Create('');
+
+      Add(aPruefsatz);
+      result := true;
+    except
+      on E: EPruefsatzUngueltig
+      do aPruefsatz.Free;
+    end;
+  end;
+//
+//
+//
+//  or aPruefsatz.PruefSatzExists(TPruefSatz.StaticGetPruefKey(mLadisPruefsatz))
+//  then begin
+//    aPruefsatz.LoadPruefsatz(TPruefSatz.StaticGetPruefKey(mLadisPruefsatz));
+//    if(aPruefsatz.LadisPruefsatz.AnalyseArt > 0)
+//    then begin
+//      Add(aPruefsatz);
+//      result := true;
+//    end;
+//  end
+//  else aPruefsatz.Free;
 end;
 
 {{

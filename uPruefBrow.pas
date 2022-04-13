@@ -18,7 +18,7 @@ type
   TPruefBrowAktionFn = reference to procedure;
 
   TPruefBrow = class(TForm)
-    pnMain: TJvPanel;
+      pnMain: TJvPanel;
       JvPanel2: TJvPanel;
       JvPanel3: TJvPanel;
       grdPruef: TJvDBUltimGrid;
@@ -139,6 +139,8 @@ type
     procedure FuelleCombos;
     procedure Aktion(AktionFn: TPruefBrowAktionFn);
     procedure AuswahlLoeschen;
+  protected
+    procedure OnProbeNichtGefunden(var Message: TMessage); message cOnProbeNichtGefunden;
   public
     constructor Create;
     destructor Destroy; override;
@@ -520,7 +522,6 @@ end;
 
 procedure TPruefBrow.edScanPIExit(Sender: TObject);
 var
-  mPI : Int64;
   s,s1 : string;
   mUlfd: Integer;
 begin
@@ -531,15 +532,13 @@ begin
     then begin
       if (Length(s1) > 10)
       then begin
-        if TScan.StaticEvalScan(s1,s, mUlfd)
+        if not TScan.StaticEvalScan(s1,s, mUlfd)
         then begin
           LadisMessage('Konnte PI oder Lfd-Nr. der Proben-Analyse nicht ermitteln!');
           exit;
         end
         else s1 := s;
       end;
-
-      TryStrToInt64(s1,mPI);
 
       Enabled := false;
       try
@@ -771,6 +770,11 @@ begin
   Refresh;
 end;
 
+procedure TPruefBrow.OnProbeNichtGefunden(var Message: TMessage);
+begin
+  LadisMessage('PI ' + PChar(Message.WParam) + ' nicht gefunden!');
+end;
+
 procedure TPruefBrow.OnPruefsatzInMemTable(var Msg : TMessage);
 begin
   grdPruef.DataSource.DataSet.EnableControls;
@@ -849,6 +853,7 @@ end;
 
 
 end.
+
 
 
 
