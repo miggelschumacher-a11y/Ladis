@@ -421,16 +421,11 @@ begin
       if(mIndex < 0)
       then break;
 
-      if(mIndex > -1)
-      then begin
-        if(mIndex = aCombo.ItemIndex)
-        then aCombo.ItemIndex := 0;
-        aCombo.Items.Delete(mIndex);
-      end;
+      if(mIndex = aCombo.ItemIndex)
+      then aCombo.ItemIndex := 0;
+      aCombo.Items.Delete(mIndex);
     until (True);
   end;//for
-  aCombo.Update;
-  aCombo.Refresh;
 end;
 
 procedure TPruefBrow.DoFilter;
