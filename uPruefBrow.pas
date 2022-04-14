@@ -139,6 +139,7 @@ type
     procedure FuelleCombos;
     procedure Aktion(AktionFn: TPruefBrowAktionFn);
     procedure AuswahlLoeschen;
+    procedure ComboCheck(aCombo: TJvComboBox; aLoeschListe: TStringList);
   protected
     procedure OnProbeNichtGefunden(var Message: TMessage); message cOnProbeNichtGefunden;
     procedure OnPruefauftragGeloescht(var Message: TMessage); message cOnPruefauftragGeloescht;
@@ -269,17 +270,17 @@ begin
                   'Auswahl-Daten aus Ansicht löschen?'])
   then begin
     ProbeManager.AuswahlLoeschen;
-    cmbPI.Items.Clear;
-    cmbPB.Items.Clear;
-    cmbAnalyseNr.Items.Clear;
-    cmbAnalyseName.Items.Clear;
-    cmbPaNr.Items.Clear;
-    cmbPbDatum.Items.Clear;
-    cmbKundeNr.Items.Clear;
-    cmbKundeName.Items.Clear;
-    mID := grdPruef.DataSource.DataSet.FieldByName('ID').AsInteger;
-    FuelleCombos;
-    grdPruef.DataSource.DataSet.Locate('ID',mID,[]);
+//    cmbPI.Items.Clear;
+//    cmbPB.Items.Clear;
+//    cmbAnalyseNr.Items.Clear;
+//    cmbAnalyseName.Items.Clear;
+//    cmbPaNr.Items.Clear;
+//    cmbPbDatum.Items.Clear;
+//    cmbKundeNr.Items.Clear;
+//    cmbKundeName.Items.Clear;
+//    mID := grdPruef.DataSource.DataSet.FieldByName('ID').AsInteger;
+//    FuelleCombos;
+//    grdPruef.DataSource.DataSet.Locate('ID',mID,[]);
     Refresh;
   end;
 end;
@@ -407,6 +408,29 @@ end;
 procedure TPruefBrow.cmbPIChange(Sender: TObject);
 begin
   DoFilter;
+end;
+
+procedure TPruefBrow.ComboCheck(aCombo: TJvComboBox; aLoeschListe: TStringList);
+var
+  i, mIndex : integer;
+begin
+  for I := 0 to aLoeschListe.Count - 1
+  do begin
+    repeat
+      mIndex := aCombo.Items.IndexOf(aLoeschListe[i]);
+      if(mIndex < 0)
+      then break;
+
+      if(mIndex > -1)
+      then begin
+        if(mIndex = aCombo.ItemIndex)
+        then aCombo.ItemIndex := 0;
+        aCombo.Items.Delete(mIndex);
+      end;
+    until (True);
+  end;//for
+  aCombo.Update;
+  aCombo.Refresh;
 end;
 
 procedure TPruefBrow.DoFilter;
@@ -601,7 +625,6 @@ begin
     if(Assigned(aPruefBrowExtraSortFn))
     then aPruefBrowExtraSortFn(mTmp);
 
-    mTmp.Add('');
     aCombo.Items.Clear;
     aCombo.Items.Assign(mTmp);
     i := aCombo.Items.IndexOf('0');
@@ -782,23 +805,42 @@ end;
 
 procedure TPruefBrow.OnPruefauftragGeloescht(var Message: TMessage);
 var
-  mLoeschListe: TPruefsatzListe;
+  mPrtLoeschListen: TStringlist;
+  mPrtLoeschItemsListe: TStringlist;
   mPtrPruefSatz: TPruefsatz;
-  I: Integer;
+  I, mIndex: Integer;
 begin
-  mLoeschListe := TPruefsatzListe.Create;
-  try
-    if ProbeManager.PruefSatzListe.FindGeloeschte(mLoeschListe)
-    then begin
-      for I := 0 to mLoeschListe.Count - 1
-      do begin
-        mPtrPruefSatz := mLoeschListe[i];
-        ProbeManager.PruefSatzListe.Remove(mPtrPruefSatz);
-      end;//for
-    end;//if
-  finally
-    mLoeschListe.Free;
-  end;
+  mPrtLoeschListen := TStringlist(Message.WParam);
+
+  mIndex := mPrtLoeschListen.IndexOf('PI');
+  mPrtLoeschItemsListe := TStringList(mPrtLoeschListen.Objects[mIndex]);
+  ComboCheck(cmbPI, mPrtLoeschItemsListe);
+
+  mIndex := mPrtLoeschListen.IndexOf('PB');
+  mPrtLoeschItemsListe := TStringList(mPrtLoeschListen.Objects[mIndex]);
+  ComboCheck(cmbPB, mPrtLoeschItemsListe);
+
+  mIndex := mPrtLoeschListen.IndexOf('Kunde-Nr');
+  mPrtLoeschItemsListe := TStringList(mPrtLoeschListen.Objects[mIndex]);
+  ComboCheck(cmbKundeNr, mPrtLoeschItemsListe);
+
+  mIndex := mPrtLoeschListen.IndexOf('Kunde-Name');
+  mPrtLoeschItemsListe := TStringList(mPrtLoeschListen.Objects[mIndex]);
+  ComboCheck(cmbKundeName, mPrtLoeschItemsListe);
+
+  mIndex := mPrtLoeschListen.IndexOf('PA');
+  mPrtLoeschItemsListe := TStringList(mPrtLoeschListen.Objects[mIndex]);
+  ComboCheck(cmbPaNr, mPrtLoeschItemsListe);
+
+  mIndex := mPrtLoeschListen.IndexOf('Analyse-Nr');
+  mPrtLoeschItemsListe := TStringList(mPrtLoeschListen.Objects[mIndex]);
+  ComboCheck(cmbAnalyseNr, mPrtLoeschItemsListe);
+
+  mIndex := mPrtLoeschListen.IndexOf('Analyse-Name');
+  mPrtLoeschItemsListe := TStringList(mPrtLoeschListen.Objects[mIndex]);
+  ComboCheck(cmbAnalyseName, mPrtLoeschItemsListe);
+
+  DoFilter;
 end;
 
 procedure TPruefBrow.OnPruefsatzInMemTable(var Msg : TMessage);
@@ -879,6 +921,7 @@ end;
 
 
 end.
+
 
 
 

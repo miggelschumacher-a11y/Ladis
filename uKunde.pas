@@ -57,6 +57,7 @@ end;
 constructor TKunde.CreateSimple;
 begin
   inherited Create;
+  ClearLadisKunde;
 end;
 
 procedure TKunde.ClearLadisKunde;

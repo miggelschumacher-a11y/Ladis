@@ -40,7 +40,6 @@ type
     fPruefVzAktuell: TMVerz;
     fNetJobNr: Integer;
     fMsgReceiverHandle: THandle;
-    fGeloescht: Boolean;
     function GetMesswerte(Index: Integer): TLadisMesswerte;
     procedure SetMesswerte(Index: Integer; Value: TLadisMesswerte);
     function GetBestGrenzen(Index: Integer): TLadisBestGrenzen;
@@ -92,7 +91,6 @@ type
     property MsgReceiverHandle: THandle read fMsgReceiverHandle write fMsgReceiverHandle;
     property PruefKey: string read GetPruefKey;
     property PruefberichtNr: Int64 read GetPruefberichtNr;
-    property Geloescht: Boolean read fGeloescht write fGeloescht;
   end;
 
   TPruefsatzListe = class(TBasisList<TPruefSatz>)
@@ -107,10 +105,6 @@ type
         function Compare(const aPruefsatz1, aPruefsatz2 : TPruefsatz): Integer; override;
       end;
 
-      TSortGeloeschte = class(TComparer<TPruefsatz>)
-        function Compare(const aPruefsatz1, aPruefsatz2 : TPruefsatz): Integer; override;
-      end;
-
       TSortUlfd = class(TComparer<TPruefsatz>)
         function Compare(const aPruefsatz1, aPruefsatz2 : TPruefsatz): Integer; override;
       end;
@@ -119,23 +113,42 @@ type
         function Compare(const aPruefsatz1, aPruefsatz2 : TPruefsatz): Integer; override;
       end;
 
+      TSortKundeNr = class(TComparer<TPruefsatz>)
+        function Compare(const aPruefsatz1, aPruefsatz2 : TPruefsatz): Integer; override;
+      end;
+
+      TSortPB_Datum = class(TComparer<TPruefsatz>)
+        function Compare(const aPruefsatz1, aPruefsatz2 : TPruefsatz): Integer; override;
+      end;
+
+      TSortAnalyseNr = class(TComparer<TPruefsatz>)
+        function Compare(const aPruefsatz1, aPruefsatz2 : TPruefsatz): Integer; override;
+      end;
+
+      TSortPA = class(TComparer<TPruefsatz>)
+        function Compare(const aPruefsatz1, aPruefsatz2 : TPruefsatz): Integer; override;
+      end;
+
       TSortPB = class(TComparer<TPruefsatz>)
         function Compare(const aPruefsatz1, aPruefsatz2 : TPruefsatz): Integer; override;
       end;
 
+    function FindKundeNr(aKundeNr: Integer; aIsSorted: Boolean = false): TPruefsatz;
     {{
     <param name="aPruefberichtNr"> (LongWord) </param>
     <param name="aIsSorted"> (Boolean) </param>
     Sucht den Pruefsatz mit der PruefberichtsNr aus den Parametern.
     }
-    function FindPB(aPruefberichtNr: LongWord; aIsSorted: Boolean = false): Integer;
+    function FindPB(aPruefberichtNr: LongWord; aIsSorted: Boolean = false): TPruefsatz;
     {{
-    <param name="aPI"> (string) </param>
-    <param name="aULfd"> (Integer) </param>
+    <param name="aPruefberichtNr"> (LongWord) </param>
     <param name="aIsSorted"> (Boolean) </param>
-    Sucht den Pruefsatz mit der PI und ULfd aus den Parametern.
+    Sucht den Pruefsatz mit der PruefberichtsNr aus den Parametern.
     }
-    function FindGeloeschte(aLoeschListe: TPruefsatzListe; aIsSorted: Boolean = false): Boolean; overload;
+    function FindPB_Datum(aPBintDatum: Integer; aIsSorted: Boolean = false): TPruefsatz;
+    function FindAnalyseNr(aAnalyseNr: Integer; aIsSorted: Boolean = false): TPruefsatz;
+    function FindPA(const aPA: Integer; aIsSorted: Boolean = false): TPruefsatz;
+    function FindPI(const aPI: string; aIsSorted: Boolean = false): TPruefsatz; overload;
     {{
     <param name="aPI"> (string) </param>
     <param name="aULfd"> (Integer) </param>
@@ -632,29 +645,86 @@ begin
 //  else aPruefsatz.Free;
 end;
 
-{{
-<param name="aPI"> (string) </param>
-<param name="aULfd"> (Integer) </param>
-<param name="aIsSorted"> (Boolean) </param>
-Sucht den Pruefsatz mit der PI und ULfd aus den Parametern.
-}
-function TPruefsatzListe.FindGeloeschte(aLoeschListe: TPruefsatzListe; aIsSorted: Boolean = false): Boolean;
+function TPruefsatzListe.FindAnalyseNr(aAnalyseNr: Integer; aIsSorted: Boolean = false): TPruefsatz;
 var
   I: Integer;
   mSuchPruefsatz : TPruefsatz;
+  // Dummy
+  mLadisPruefSatz : PruefType;
+  // Dummy
   mLadisAnalyse : AnalyseType;
+  mSuchListe: TPruefsatzListe;
 begin
-  result := false;
+  result := nil;
+  FillChar(mLadisPruefSatz,SizeOf(mLadisPruefSatz),0);
+  Fillchar(mLadisAnalyse, SizeOf(mLadisAnalyse),0);
+  mLadisAnalyse.Nummer := aAnalyseNr;
 
-  if not aIsSorted
-  then Sort(TPruefsatzListe.TSortGeloeschte.Create);
-
-  mSuchPruefsatz := TPruefsatz.CreateSimple;
-  mSuchPruefsatz.Geloescht := true;
-  aLoeschListe.Clear;
+  mSuchPruefsatz := TPruefsatz.Create(mLadisPruefSatz,TAnalyse.Create(mLadisAnalyse));
+  mSuchListe:= TPruefsatzListe.Create;
   try
-    result := Find(mSuchPruefsatz, aLoeschListe, TPruefsatzListe.TSortGeloeschte.Create, true);
+    // Suche mit der Instanz von TSortAnalyseNr durchfuehren
+    if Find(mSuchPruefsatz, mSuchListe, TPruefsatzListe.TSortAnalyseNr.Create, aIsSorted)
+    then result := mSuchListe[0]
   finally
+    mSuchListe.Free;
+    mSuchPruefsatz.Free;
+  end;
+end;
+
+function TPruefsatzListe.FindKundeNr(aKundeNr: Integer; aIsSorted: Boolean = false): TPruefsatz;
+var
+  mKunde: TKunde;
+  mLadisKunde: KundenType;
+  mDummyLadisPruefSatz: PruefType;
+  mDummyLadisAnalyse: AnalyseType;
+  mSuchPruefsatz: TPruefsatz;
+  I: Integer;
+  mSuchListe: TPruefsatzListe;
+begin
+  result := nil;
+  FillChar(mDummyLadisPruefSatz,SizeOf(mDummyLadisPruefSatz),0);
+  FillChar(mDummyLadisAnalyse,SizeOf(mDummyLadisAnalyse),0);
+
+  FillChar(mLadisKunde, SizeOf(mLadisKunde),0);
+  mLadisKunde.Nummer := aKundeNr;
+
+  mSuchListe:= TPruefsatzListe.Create;
+  mKunde:= TKunde.Create(mLadisKunde);
+  mSuchPruefsatz := TPruefsatz.Create(mDummyLadisPruefSatz,TAnalyse.Create(mDummyLadisAnalyse), mKunde);
+  try
+    // Suche mit der Instanz von TSortKundeNr durchfuehren
+    if Find(mSuchPruefsatz, mSuchListe, TPruefsatzListe.TSortKundeNr.Create, aIsSorted)
+    then result := mSuchListe[0];
+  finally
+    mSuchListe.Free;
+    mSuchPruefsatz.Free;
+  end;
+end;
+
+function TPruefsatzListe.FindPA(const aPA: Integer; aIsSorted: Boolean = false): TPruefsatz;
+var
+  I: Integer;
+  mSuchPruefsatz : TPruefsatz;
+  // Dummy
+  mLadisPruefSatz : PruefType;
+  // Dummy
+  mLadisAnalyse : AnalyseType;
+  mSuchListe: TPruefsatzListe;
+begin
+  result := nil;
+  FillChar(mLadisPruefSatz,SizeOf(mLadisPruefSatz),0);
+  Fillchar(mLadisAnalyse, SizeOf(mLadisAnalyse),0);
+
+  mLadisPruefSatz.PaNr := aPA;
+  mSuchPruefsatz := TPruefsatz.Create(mLadisPruefSatz,TAnalyse.Create(mLadisAnalyse));
+  mSuchListe:= TPruefsatzListe.Create;
+  try
+    // Suche mit der Instanz von TSortPA durchfuehren
+    if Find(mSuchPruefsatz, mSuchListe, TPruefsatzListe.TSortPA.Create, aIsSorted)
+    then result := mSuchListe[0]
+  finally
+    mSuchListe.Free;
     mSuchPruefsatz.Free;
   end;
 end;
@@ -664,7 +734,7 @@ end;
 <param name="aIsSorted"> (Boolean) </param>
 Sucht den Pruefsatz mit der PruefberichtsNr aus den Parametern.
 }
-function TPruefsatzListe.FindPB(aPruefberichtNr: LongWord; aIsSorted: Boolean = false): Integer;
+function TPruefsatzListe.FindPB(aPruefberichtNr: LongWord; aIsSorted: Boolean = false): TPruefsatz;
 var
   I: Integer;
   mSuchPruefsatz : TPruefsatz;
@@ -672,24 +742,86 @@ var
   mLadisPruefSatz : PruefType;
   // Dummy
   mLadisAnalyse : AnalyseType;
+  mSuchListe: TPruefsatzListe;
 begin
-  result := -1;
+  result := nil;
   FillChar(mLadisPruefSatz,SizeOf(mLadisPruefSatz),0);
   Fillchar(mLadisAnalyse, SizeOf(mLadisAnalyse),0);
-
-  if not aIsSorted then
-    Sort(TPruefsatzListe.TSortPB.Create);
 
   // Das PB-Datum, nach dem gesucht wird.
   mLadisPruefSatz.PbDat := TPruefsatz.StaticExtractPbDat(IntToStr(aPruefberichtNr));
   mLadisPruefSatz.PbLfd :=  TPruefsatz.StaticExtractPbLfd(IntToStr(aPruefberichtNr));
 
+  mSuchListe:= TPruefsatzListe.Create;
   mSuchPruefsatz := TPruefsatz.Create(mLadisPruefSatz,TAnalyse.Create(mLadisAnalyse));
   try
     // Suche mit der Instanz von TSortPB durchfuehren
-    if self.BinarySearch(mSuchPruefsatz, i, TPruefsatzListe.TSortPB.Create) then
-      result := i;
+    if Find(mSuchPruefsatz, mSuchListe, TPruefsatzListe.TSortPB.Create, aIsSorted)
+    then result := mSuchListe[0];
   finally
+    mSuchListe.Free;
+    mSuchPruefsatz.Free;
+  end;
+end;
+
+{{
+<param name="aPruefberichtNr"> (LongWord) </param>
+<param name="aIsSorted"> (Boolean) </param>
+Sucht den Pruefsatz mit der PruefberichtsNr aus den Parametern.
+}
+function TPruefsatzListe.FindPB_Datum(aPBintDatum: Integer; aIsSorted: Boolean = false): TPruefsatz;
+var
+  I: Integer;
+  mSuchPruefsatz : TPruefsatz;
+  // Dummy
+  mLadisPruefSatz : PruefType;
+  // Dummy
+  mLadisAnalyse : AnalyseType;
+  mSuchListe: TPruefsatzListe;
+begin
+  result := nil;
+  FillChar(mLadisPruefSatz,SizeOf(mLadisPruefSatz),0);
+  Fillchar(mLadisAnalyse, SizeOf(mLadisAnalyse),0);
+
+  // Das PB-Datum, nach dem gesucht wird.
+  mLadisPruefSatz.PbDat := aPBintDatum;
+
+  mSuchListe:= TPruefsatzListe.Create;
+  mSuchPruefsatz := TPruefsatz.Create(mLadisPruefSatz,TAnalyse.Create(mLadisAnalyse));
+  try
+    // Suche mit der Instanz von TSortPB_Datum  durchfuehren
+    if Find(mSuchPruefsatz, mSuchListe, TPruefsatzListe.TSortPB_Datum.Create, aIsSorted)
+    then result := mSuchListe[0];
+  finally
+    mSuchListe.Free;
+    mSuchPruefsatz.Free;
+  end;
+end;
+
+function TPruefsatzListe.FindPI(const aPI: string; aIsSorted: Boolean = false): TPruefsatz;
+var
+  I: Integer;
+  mSuchPruefsatz : TPruefsatz;
+  // Dummy
+  mLadisPruefSatz : PruefType;
+  // Dummy
+  mLadisAnalyse : AnalyseType;
+  mSuchListe: TPruefsatzListe;
+begin
+  result := nil;
+  FillChar(mLadisPruefSatz,SizeOf(mLadisPruefSatz),0);
+  Fillchar(mLadisAnalyse, SizeOf(mLadisAnalyse),0);
+
+  mLadisPruefSatz.PiDat := TProbe.StaticExtractPiDat(aPI);
+  mLadisPruefSatz.PiLfd := TProbe.StaticExtractPiLfd(aPI);
+  mSuchPruefsatz := TPruefsatz.Create(mLadisPruefSatz,TAnalyse.Create(mLadisAnalyse));
+  mSuchListe:= TPruefsatzListe.Create;
+  try
+    // Suche mit der Instanz von TSortPI durchfuehren
+    if Find(mSuchPruefsatz, mSuchListe, TPruefsatzListe.TSortPI.Create, aIsSorted)
+    then result := mSuchListe[0]
+  finally
+    mSuchListe.Free;
     mSuchPruefsatz.Free;
   end;
 end;
@@ -713,9 +845,6 @@ begin
   result := nil;
   FillChar(mLadisPruefSatz,SizeOf(mLadisPruefSatz),0);
   Fillchar(mLadisAnalyse, SizeOf(mLadisAnalyse),0);
-
-  if not aIsSorted
-  then Sort(TPruefsatzListe.TSortUlfd.Create);
 
   mLadisPruefSatz.PiDat := TProbe.StaticExtractPiDat(aPI);
   mLadisPruefSatz.PiLfd := TProbe.StaticExtractPiLfd(aPI);
@@ -849,11 +978,30 @@ begin
 end;
 
 {
-***************************************************************************************************************************************************************************************************************************************** TPruefsatzListe.TSortGeloeschte ******************************************************************************************************************************************************************************************************************************************
+****************************************************************************************************************************************************************************************************************************************** TPruefsatzListe.TSortAnalyseNr ******************************************************************************************************************************************************************************************************************************************
 }
-function TPruefsatzListe.TSortGeloeschte.Compare(const aPruefsatz1, aPruefsatz2 : TPruefsatz): Integer;
+function TPruefsatzListe.TSortAnalyseNr.Compare(const aPruefsatz1, aPruefsatz2 : TPruefsatz): Integer;
 begin
-  result := Integer(aPruefsatz1.Geloescht) - Integer(aPruefsatz2.Geloescht);
+  result := aPruefsatz1.LadisPruefSatz.AnalyseArt - aPruefsatz2.LadisPruefSatz.AnalyseArt;
+end;
+
+{
+******************************************************************************************************************************************************************************************************************************************* TPruefsatzListe.TSortKundeNr *******************************************************************************************************************************************************************************************************************************************
+}
+function TPruefsatzListe.TSortKundeNr.Compare(const aPruefsatz1, aPruefsatz2 : TPruefsatz): Integer;
+begin
+  if ( Assigned(aPruefsatz1.Kunde)
+  and  Assigned(aPruefsatz2.Kunde))
+  then result := aPruefsatz1.Kunde.LadisKunde.Nummer - aPruefsatz2.Kunde.LadisKunde.Nummer
+  else result := 0;
+end;
+
+{
+********************************************************************************************************************************************************************************************************************************************* TPruefsatzListe.TSortPA **********************************************************************************************************************************************************************************************************************************************
+}
+function TPruefsatzListe.TSortPA.Compare(const aPruefsatz1, aPruefsatz2 : TPruefsatz): Integer;
+begin
+  result := aPruefsatz1.LadisPruefSatz.PaNr - aPruefsatz2.LadisPruefSatz.PaNr;
 end;
 
 {
@@ -862,6 +1010,14 @@ end;
 function TPruefsatzListe.TSortPB.Compare(const aPruefsatz1, aPruefsatz2 : TPruefsatz): Integer;
 begin
   result := aPruefsatz1.PruefberichtNr - aPruefsatz2.PruefberichtNr;
+end;
+
+{
+****************************************************************************************************************************************************************************************************************************************** TPruefsatzListe.TSortPB_Datum *******************************************************************************************************************************************************************************************************************************************
+}
+function TPruefsatzListe.TSortPB_Datum.Compare(const aPruefsatz1, aPruefsatz2 : TPruefsatz): Integer;
+begin
+  result := aPruefsatz1.LadisPruefSatz.PbDat - aPruefsatz2.LadisPruefSatz.PbDat;
 end;
 
 {

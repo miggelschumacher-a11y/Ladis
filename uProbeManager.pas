@@ -55,7 +55,8 @@ type
 implementation
 
 uses Forms, Windows, SysUtils, JclStrings, Typen, uNummernliste, Sonstig, Calls,
-  uConvertDatum, DateUtils, uInfoTextManager, Math, Menus, System.IOUtils;
+  uConvertDatum, DateUtils, uInfoTextManager, Math, Menus, System.IOUtils,
+  Variants;
 
 {
   ************************************************************************************************************************************************************************************************************************************************** TProbeManager ***************************************************************************************************************************************************************************************************************************************************
@@ -119,35 +120,148 @@ end;
 procedure TProbeManager.AuswahlLoeschen;
 var
   mID : integer;
+  mAfterDeleteID: integer;
   mPrtSuchSatz: TPruefSatz;
+  mPiListe: TStringList;
+  mPbListe: TStringList;
+  mKundeNrListe: TStringList;
+  mKundeNameListe: TStringList;
+  mPaNrListe: TStringList;
+  mPBDatumListe: TStringList;
+  mAnalyseNrListe: TStringList;
+  mAnalyseNameListe: TStringList;
+  mLoeschListe: TStringList;
+  mPiText: string;
+  mPI: Int64;
+  mPB: Int64;
+  mPA: integer;
+  mKundeNr: Integer;
+  mKundeName: string;
+  mPBintDatum: integer;
+  mPB_Datum: string;
+  mAnalyseNr: integer;
+  mAnalyseName: string;
+  mIndex, mUlfd: integer;
 begin
   if LadisDB.mtPruef.IsEmpty
   then exit;
 
+  mLoeschListe:= TStringList.Create;
+
+  mPiListe:= TStringList.Create;
+  mPiListe.Duplicates := TDuplicates.dupIgnore;
+  mPiListe.Sorted := true;
+  mLoeschListe.AddObject('PI', mPiListe);
+
+  mPbListe:= TStringList.Create;
+  mPbListe.Duplicates := TDuplicates.dupIgnore;
+  mPbListe.Sorted := true;
+  mLoeschListe.AddObject('PB', mPbListe);
+
+  mKundeNrListe:= TStringList.Create;
+  mKundeNrListe.Duplicates := TDuplicates.dupIgnore;
+  mKundeNrListe.Sorted := true;
+  mLoeschListe.AddObject('Kunde-Nr', mKundeNrListe);
+
+  mKundeNameListe:= TStringList.Create;
+  mKundeNameListe.Duplicates := TDuplicates.dupIgnore;
+  mKundeNameListe.Sorted := true;
+  mLoeschListe.AddObject('Kunde-Name', mKundeNameListe);
+
+  mPaNrListe:= TStringList.Create;
+  mPaNrListe.Duplicates := TDuplicates.dupIgnore;
+  mPaNrListe.Sorted := true;
+  mLoeschListe.AddObject('PA', mPaNrListe);
+
+  mPBDatumListe:= TStringList.Create;
+  mPBDatumListe.Duplicates := TDuplicates.dupIgnore;
+  mPBDatumListe.Sorted := true;
+  mLoeschListe.AddObject('PB', mPBDatumListe);
+
+  mAnalyseNrListe:= TStringList.Create;
+  mAnalyseNrListe.Duplicates := TDuplicates.dupIgnore;
+  mAnalyseNrListe.Sorted := true;
+  mLoeschListe.AddObject('Analyse-Nr', mAnalyseNrListe);
+
+  mAnalyseNameListe:= TStringList.Create;
+  mAnalyseNameListe.Duplicates := TDuplicates.dupIgnore;
+  mAnalyseNameListe.Sorted := true;
+  mLoeschListe.AddObject('Analyse-Name', mAnalyseNameListe);
+
   mID := LadisDB.mtPruef.FieldByName('ID').AsInteger;
   LadisDB.mtPruef.DisableControls;
   try
-    PruefsatzListe.SortPI_ULfd;
     LadisDB.mtPruef.First;
     while not LadisDB.mtPruef.Eof
     do begin
       if (LadisDB.mtPruef.FieldByName('Ok').AsInteger = 1)
       then begin
-        mPrtSuchSatz := PruefsatzListe.FindPI_Ulfd( LadisDB.mtPruef.FieldByName('PI').AsString,
-                                                    LadisDB.mtPruef.FieldByName('Ulfd').AsInteger,
-                                                    true);
-        if(Assigned(mPrtSuchSatz))
-        then mPrtSuchSatz.Geloescht := true;
+        mPrtSuchSatz := PruefsatzListe.FindPI_Ulfd( LadisDB.mtPruefPI.AsString,
+                                                    LadisDB.mtPruefUlfd.AsInteger);
+        mPI:= LadisDB.mtPruefPI.AsLargeInt;
+        mPiText:= IntToStr(LadisDB.mtPruefPI.AsLargeInt);
+        mUlfd:=LadisDB.mtPruefUlfd.AsInteger;
+        mPB:= LadisDB.mtPruefPbNr.AsLargeInt;
+        mPA:= LadisDB.mtPruefPaNr.AsInteger;
+        mKundeNr:= LadisDB.mtPruefKundeNummer.AsInteger;
+        mKundeName:= LadisDB.mtPruefKundeName1.AsString;
+        mPBintDatum:= LadisDB.mtPruefPbDat.AsInteger;
+        mPB_Datum:= LadisDB.mtPruefPB_Datum.AsString;
+        mAnalyseNr:= LadisDB.mtPruefAnalyseart.AsInteger;
+        mAnalyseName:= LadisDB.mtPruefAnalyseName.AsString;
 
         LadisDB.mtPruef.Delete;
+        mAfterDeleteID := LadisDB.mtPruef.FieldByName('ID').AsInteger;
+        if not LadisDB.mtPruef.Locate('PI;Ulfd',VarArrayOf([mPI,mUlfd]),[])
+        then begin
+          mIndex := PruefsatzListe.IndexOf(mPrtSuchSatz);
+          if(mIndex > -1)
+          then PruefsatzListe.Delete(mIndex);
+
+          if(PruefsatzListe.FindPI(mPiText) = nil)
+          then mPiListe.Add(mPiText);
+
+          if ((mPB > 0)
+          and (PruefsatzListe.FindPB(mPB) = nil))
+          then mPBListe.Add(IntToStr(mPB));
+
+          if(PruefsatzListe.FindPA(mPA) = nil)
+          then mPaNrListe.Add(IntToStr(mPA));
+
+          if(PruefsatzListe.FindKundeNr(mKundeNr) = nil)
+          then begin
+            mKundeNrListe.Add(IntToStr(mKundeNr));
+            mKundeNameListe.Add(mKundeName);
+          end;
+
+          if(PruefsatzListe.FindAnalyseNr(mAnalyseNr) = nil)
+          then begin
+            mAnalyseNrListe.Add(IntToStr(mAnalyseNr));
+            mAnalyseNameListe.Add(mAnalyseName);
+          end;
+
+          if(PruefsatzListe.FindPB_Datum(mPBintDatum) = nil)
+          then mPBDatumListe.Add(mPB_Datum);
+        end;//if
+        LadisDB.mtPruef.Locate('ID',mAfterDeleteID,[]);
       end
       else LadisDB.mtPruef.Next;
     end;//while
     LadisDB.mtPruef.Locate('ID',mID,[]);
+    PostMessage(MsgWin, cOnPruefauftragGeloescht, Integer(mLoeschListe),0);
+    Application.ProcessMessages;
   finally
+    mPiListe.Free;
+    mPbListe.Free;
+    mKundeNrListe.Free;
+    mKundeNameListe.Free;
+    mPaNrListe.Free;
+    mPBDatumListe.Free;
+    mAnalyseNrListe.Free;
+    mAnalyseNameListe.Free;
+    mLoeschListe.Free;
     LadisDB.mtPruef.EnableControls;
   end;
-  PostMessage(MsgWin, cOnPruefauftragGeloescht, 0,0);
 end;
 
 procedure TProbeManager.DoAbbruch(aObject: TObject);
@@ -355,13 +469,12 @@ end;
 procedure TProbeManager.PBtoPortal;
 var
   mAltIndex: integer;
-  mPtrPruefSatz: TPruefsatz;
   mPtrProbe: TProbe;
   mInfo: TStringlist;
   mPtrAnalyse: TAnalyse;
   mDateiname: string;
   mOk: Boolean;
-  mPruefSatz: TPruefsatz;
+  mPtrPruefSatz: TPruefsatz;
 begin
   LadisDB.mtPruef.DisableControls;
   mInfo:= TStringlist.Create;
@@ -410,11 +523,11 @@ begin
           // Wenn nichts in mInfo steht, ist alles ok.
           if(mInfo.Count = 0)
           then begin
-            mPruefSatz := PruefsatzListe.FindPI_Ulfd(LadisDB.mtPruefPI.AsString,
+            mPtrPruefSatz := PruefsatzListe.FindPI_Ulfd(LadisDB.mtPruefPI.AsString,
                                                      LadisDB.mtPruefULfd.AsInteger,
                                                      true // Ist sortiert
                                                      );
-            if(Assigned(mPruefSatz))
+            if(Assigned(mPtrPruefSatz))
             then begin
               mDateiname := LogExportPB2Web(mPtrPruefSatz.LadisPruefsatz,
                                             LadisDB.mtPruefKundeNummer.AsInteger);
@@ -435,7 +548,7 @@ begin
                                       mInfo.Text,
                                       TPath.GetFileName(mDateiname),
                                       mOk,
-                                      0, // ProbeRef
+                                      0, // ProbeRef wird hier nicht gebraucht
                                       LadisDB.mtPruefULfd.AsInteger
                                       );
 
