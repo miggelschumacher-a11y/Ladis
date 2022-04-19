@@ -225,8 +225,9 @@ begin
         mAnalyseName:= LadisDB.mtPruefAnalyseName.AsString;
 
         LadisDB.mtPruef.Delete;
-        mLoopLevelID := LadisDB.mtPruef.FieldByName('ID').AsInteger;
         // Der Datensatz mit "PI;Ulfd" ist aus mtPruef gelöscht worden
+        // Dataset-Cursor merken
+        mLoopLevelID := LadisDB.mtPruef.FieldByName('ID').AsInteger;
 
         // Prüfen, ob es noch weitere Datensätze mit der PI gibt.
         if not LadisDB.mtPruef.Locate('PI',mPI,[])
