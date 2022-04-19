@@ -36,6 +36,11 @@ type
     procedure SortPruefDataset(const aIndexFieldName: string);
     procedure DoAbbruch(aObject: TObject);
     procedure PBtoPortal;
+    {{
+    Löscht die selektierten Daten aus mtPruef.
+    Danach werden gegebenenfalls Lösch-Listen gefüllt,
+    die dann per Message versendet werden. 
+    }
     procedure AuswahlLoeschen;
     procedure LadeEinenPruefauftrag(const aPI: string; aUlfd: Integer);
     procedure LadeEineProbe(const aPI: string);
@@ -117,6 +122,11 @@ begin
   inherited Destroy;
 end;
 
+{{
+Löscht die selektierten Daten aus mtPruef.
+Danach werden gegebenenfalls Lösch-Listen gefüllt,
+die dann per Message versendet werden. 
+}
 procedure TProbeManager.AuswahlLoeschen;
 var
   mProcLevelID,
