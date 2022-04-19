@@ -815,6 +815,10 @@ begin
   mPrtLoeschItemsListe := TStringList(mPrtLoeschListen.Objects[mIndex]);
   ComboCheck(cmbPB, mPrtLoeschItemsListe);
 
+  mIndex := mPrtLoeschListen.IndexOf('PB-Datum');
+  mPrtLoeschItemsListe := TStringList(mPrtLoeschListen.Objects[mIndex]);
+  ComboCheck(cmbPbDatum, mPrtLoeschItemsListe);
+
   mIndex := mPrtLoeschListen.IndexOf('Kunde-Nr');
   mPrtLoeschItemsListe := TStringList(mPrtLoeschListen.Objects[mIndex]);
   ComboCheck(cmbKundeNr, mPrtLoeschItemsListe);
