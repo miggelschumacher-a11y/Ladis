@@ -38,8 +38,9 @@ type
     procedure PBtoPortal;
     {{
     Löscht die selektierten Daten aus mtPruef.
-    Danach werden gegebenenfalls Lösch-Listen gefüllt,
-    die dann per Message versendet werden. 
+    Danach wird geprüft, ob es noch weitere Datensätze mit der PI, PB usw. in mtPuef gibt.
+    Wenn nicht, wird ein Eintrag in die entsprechende Löschliste gemacht, die dann später per Message versendet wird.
+
     }
     procedure AuswahlLoeschen;
     procedure LadeEinenPruefauftrag(const aPI: string; aUlfd: Integer);
@@ -124,8 +125,9 @@ end;
 
 {{
 Löscht die selektierten Daten aus mtPruef.
-Danach werden gegebenenfalls Lösch-Listen gefüllt,
-die dann per Message versendet werden. 
+Danach wird geprüft, ob es noch weitere Datensätze mit der PI, PB usw. in mtPuef gibt.
+Wenn nicht, wird ein Eintrag in die entsprechende Löschliste gemacht, die dann später per Message versendet wird.
+
 }
 procedure TProbeManager.AuswahlLoeschen;
 var
