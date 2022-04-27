@@ -5403,30 +5403,35 @@ var i,j,k,{h,}y,my,lz,bz,NuNr,WdNr,Gruppe, zeileFuerUAuftrag, koef : integer;
                 NuTermin,NuTermZeit : TTag;
             end;
 
-    procedure DruckeMonatFettPI(aLeft, aTop, aSchriftGroesse: integer);
+    procedure DruckePI(aLeft, aTop, aSchriftGroesse: integer);
     var
-      mPiStr, s, mRest : string;
-      x, mMonatBreite : Real;
+      mPiStr, s: string;
+      x, mBreite : Real;
 
     begin
-      mPiStr := cxPI+GetPiKey(Data.PiDat,Data.PiLfd);
-      // Den Text "PI" und das Jahr aus dem PI-String extrahieren
-      s := Trim(StrLeft(mPiStr, 4));
+      mPiStr := GetPiKey(Data.PiDat,Data.PiLfd);
+      // Das Jahr aus dem PI-String extrahieren
+      s := cxPI + IntToStr(TProbe.StaticExtractPiJahr(mPiStr));
       Drucker.PrintXYreal(aLeft,aTop,s);
       // Den Monat aus dem PI-String extrahieren
-      s := Trim(StrAfter(s, mPiStr));
-      s := Trim(StrLeft(s, 2));
-      // Fett drucken
+      s := StrPadLeft(IntToStr(TProbe.StaticExtractPiMonat(mPiStr)),2,'0');
+      // Den Monat fett drucken
       Drucker.SetStyle(1,0,0);
-      mMonatBreite := GetArialTextLen(aSchriftgroesse,1,0,0,s);
-      x := aLeft + 4 - 2 * mMonatBreite;
+      mBreite := GetArialTextLen(aSchriftgroesse,1,0,0,s);
+      x := aLeft + 4 - 2 * mBreite;
       Drucker.PrintXYreal(x ,aTop,s);
-      // Den Rest des PI-Strings drucken
-      mRest := Trim(StrRestOf(mPiStr, 7));
-      // Nicht mehr fett drucken
+      // Den Tag des PI-Strings nicht fett drucken
       Drucker.SetStyle(-1,0,0);
-      x := aLeft + 4 + 2 - 2 * mMonatBreite;
-      Drucker.PrintXYreal(x ,aTop,mRest);
+      s := StrPadLeft(IntToStr(TProbe.StaticExtractPiTag(mPiStr)),2,'0');
+      mBreite := GetArialTextLen(aSchriftgroesse,1,0,0,s);
+      x := aLeft + 4 + 2 - 2 * mBreite;
+      Drucker.PrintXYreal(x ,aTop,s);
+      // Die LfdNr. fett drucken
+      Drucker.SetStyle(1,0,0);
+      s := '-' + StrPadLeft(IntToStr(TProbe.StaticExtractPiLfd(mPiStr)),4,'0');
+      mBreite := GetArialTextLen(aSchriftgroesse,1,0,0,s);
+      x := aLeft + 4 + 3 + 2 * mBreite;
+      Drucker.PrintXYreal(x ,aTop,s);
     end;
 
     procedure Kopf;
@@ -5579,7 +5584,7 @@ var i,j,k,{h,}y,my,lz,bz,NuNr,WdNr,Gruppe, zeileFuerUAuftrag, koef : integer;
       //SetStyle(1,0,0);                                                        //XF 04.12.2015
       SetStyle(0,0,0);                                                          //XF 04.12.2015
       SetSchrift(40,0,0,'');
-      DruckeMonatFettPI(23,7, 40);
+      DruckePI(23,7, 40);
       SetStyle(1,0,0);                                                          //XF 04.12.2015
       SetSchrift(38,0,0,'');
 
