@@ -597,7 +597,7 @@ begin
   // MS 15.02.2022
   PrgZugriff.Items.Add('279=Lafaktu-Export');
   // MS 12.02.2022
-  PrgZugriff.Items.Add('280=PB-Daten für das Portal erstellen');
+  PrgZugriff.Items.Add('280=Prüfaufträge');
 
   MaxIn:=0;
   SetFeld(KurzName,-1,0);

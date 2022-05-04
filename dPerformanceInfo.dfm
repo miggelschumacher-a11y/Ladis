@@ -30,6 +30,7 @@ object PerformanceInfoData: TPerformanceInfoData
       end>
     Prepared = True
     SQL.Strings = (
+      'Wird zur Laufzeit gesetzt'
       'select * from PerformanceInfo_V'
       'where PI = :PI'
       'and Geloescht = :Geloescht')
@@ -73,5 +74,20 @@ object PerformanceInfoData: TPerformanceInfoData
       ' and ULfdNr = :ULfdNr')
     Left = 224
     Top = 80
+  end
+  object qrSucheEingtragGLIMS: TADOQuery
+    Connection = DB
+    Parameters = <>
+    SQL.Strings = (
+      'Wird zur Laufzeit gesetzt')
+    Left = 96
+    Top = 152
+  end
+  object prcIU: TADOStoredProc
+    Connection = DB
+    ProcedureName = 'prcIU_PerformanceInfo'
+    Parameters = <>
+    Left = 224
+    Top = 152
   end
 end

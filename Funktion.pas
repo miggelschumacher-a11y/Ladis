@@ -3716,6 +3716,12 @@ end;
 
 procedure TMain.mnPruefAuftragslisteClick(Sender: TObject);
 begin
+  if not CheckZugriff(280)
+  then begin
+    LadisMessage(cKeineBerechtigung + ' (280)!');
+    exit;
+  end;
+
   TPruefBrow.StaticShow;
 end;
 
@@ -14947,7 +14953,8 @@ var fs1,fs2,fs3,fs4, fs5 : TFilestream;
       CL(true,'FibuKundenNummer',fs1);                                          //XF 11.08.2016
       CL(true,'DruckPBNichtNotig',fs1);                                         //XF 27.01.2017
       CL(true,'Rechnungszeit',fs1);                                             //XF 27.01.2017
-      CL(false,'FixParaPreisNr',fs1);                                           //MS 08.11.2021
+      CL(true,'FixParaPreisNr',fs1);                                            //MS 08.11.2021
+      CL(false,'KeineGedruckteRg',fs1);                                         //MS 03.05.2022
 
       fn:=NormDirVz+OutputFolder+'KUNDEN_ANSP.CSV';
       try
@@ -15135,7 +15142,9 @@ var fs1,fs2,fs3,fs4, fs5 : TFilestream;
                   //XF 23.01.2016 Ende
 
                   //MS 08.11.2021
-                  CL(false,Stri(FixParaPreisNr),fs1);
+                  CL(true,Stri(FixParaPreisNr),fs1);
+                  //MS 03.05.2022
+                  CL(false,Stri(Integer(KeineGedruckteRg)),fs1);
 
 
                   for I := 1 to 10 do
@@ -15297,7 +15306,9 @@ var fs1,fs2,fs3,fs4, fs5 : TFilestream;
       CL(true,'Partner    ',fs1);
       CL(true,'ProbLagerZeit',fs1);
       //MS 08.11.2021
-      CL(false,'FixParaPreisNr',fs1);
+      CL(true,'FixParaPreisNr',fs1);
+      //MS 03.05.2022
+      CL(false,'KeineGedruckteRg',fs1);
 
 
       fn:=NormDirVz+OutputFolder+'LIEFERANTEN_ANSP.CSV';
@@ -15443,7 +15454,9 @@ var fs1,fs2,fs3,fs4, fs5 : TFilestream;
                   CL(true,Stri(Partner),fs1);
                   CL(true,Stri(ProbLagerZeit),fs1);
                   //MS 08.11.2021
-                  CL(false,Stri(FixParaPreisNr),fs1);
+                  CL(true,Stri(FixParaPreisNr),fs1);
+                  //MS 03.05.2021
+                  CL(false,Stri(Integer(KeineGedruckteRg)),fs1);
 
                   for I := 1 to 10 do
                     begin

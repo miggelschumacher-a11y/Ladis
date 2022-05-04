@@ -16,12 +16,24 @@ type
     qrArbeit: TADOQuery;
     qrInfoSatz: TADOQuery;
     qrPI: TADOQuery;
+    qrSucheEingtragGLIMS: TADOQuery;
+    prcIU: TADOStoredProc;
     procedure DataModuleDestroy(Sender: TObject);
   private
     fqLoescheAllePruefsaetze: TADOQuery;
     fqDelete: TADOQuery;
     fqHistorie: TADOQuery;
+    fSelectSql: TStringList;
+    fWhereSql: TStringList;
     class function StaticPruefeKunde(aProbe: ProbenType; aLfdNr: integer): Boolean; static;
+    procedure PrepGeloeschtWhereSql;
+    procedure PrepGlimsSchemaWhereSql;
+    procedure PrepID_WhereSql;
+    procedure PrepAnalyseNrWhereSql;
+    procedure PrepPI_WhereSql;
+    procedure PrepUlfdNrWhereSql;
+    procedure PrepGlimsSiteID_WhereSql;
+    procedure PrepGimsSampleNumberWhereSql;
   public
     constructor Create(const aConnectionString : string); reintroduce;
     procedure AlleLoeschen(aPI: Int64);
@@ -29,7 +41,8 @@ type
     procedure ErstelleZeitpunktPB(aPI : Int64; aAnalyseNr, aULfdNr : integer);
     procedure ErstelleZeitpunktFertigFuerVersand(aPI: Int64; aAnalyseNr, aULfdNr: integer; aZeitpunkt: TDatetime);
     procedure ErstelleZeitpunktVersand(aPI: Int64; aAnalyseNr, aULfdNr: integer; aZeitpunkt: TDatetime);
-    function LadeInfoSatz(aPI : Int64; aAnalyseNr, aULfdNr : integer; aAutoCloseQuery : TAutoCloseQuery = acqAutoCloseQuery): Boolean;
+    function LadeDaten(aQuery: TADOQuery; aID: Integer; aPI: Int64; aAnalyseNr, aULfdNr, aGLIMS_SiteID: integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber, aGeloescht: Integer; aAutoCloseQuery: TAutoCloseQuery = acqAutoCloseQuery): Boolean;
+    function LadeInfoSatz(aPI: Int64; aAnalyseNr, aULfdNr: integer; aAutoCloseQuery: TAutoCloseQuery = acqAutoCloseQuery): Boolean;
     procedure NeuerAnalysenEintrag(aPI : Int64; aAnalyseNr, aULfdNr : integer); overload;
     procedure ProbeAbschliessen(aPI : Int64; aAnalyseNr, aULfdNr : integer);
     procedure PruefeProbe(aProbe: ProbenType);
@@ -58,6 +71,10 @@ type
     vorhanden sind. Falls nicht, werden sie angelegt.
     }
     class procedure StaticEvalData(const aConnectionString: string; aVonJahr, aVonMonat: Integer); static;
+    class function StaticSucheGlimsEintrag(const aConnectionString: string; aGLIMS_SiteID: Integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber: Integer): Boolean; static;
+    function EvalGlimsEintrag(aGLIMS_SiteID: Integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber: Integer): Boolean;
+    class function StaticEvalGlimsEintrag(const aConnectionString: string; aGLIMS_SiteID: Integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber: Integer): Boolean; static;
+    function SucheGlimsEintrag(aGLIMS_SiteID: Integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber: Integer): Boolean;
   end;
 
 implementation
@@ -75,6 +92,50 @@ constructor TPerformanceInfoData.Create(const aConnectionString : string);
 begin
   inherited Create(nil);
   DB.ConnectionString := aConnectionString;
+
+  fSelectSql := TStringList.Create();
+  fSelectSql.Add('SELECT');
+  fSelectSql.Add('ID');
+  fSelectSql.Add(',Datum');
+  fSelectSql.Add(',PI');
+  fSelectSql.Add(',AnalyseNr');
+  fSelectSql.Add(',ULfdnr');
+  fSelectSql.Add(',Status');
+  fSelectSql.Add(',AbschlussDatum');
+  fSelectSql.Add(',AbschlussZeitpunkt');
+  fSelectSql.Add(',ErstellZeitpunktPB');
+  fSelectSql.Add(',DruckZeitpunktPBS');
+  fSelectSql.Add(',Bezeichnung');
+  fSelectSql.Add(',Geloescht');
+  fSelectSql.Add(',Menge');
+  fSelectSql.Add(',Einzelpreis');
+  fSelectSql.Add(',RabattPreis');
+  fSelectSql.Add(',GesamtNetto');
+  fSelectSql.Add(',GesamtBrutto');
+  fSelectSql.Add(',RabattProzentNeu');
+  fSelectSql.Add(',MwstPrz');
+  fSelectSql.Add(',PaketNr');
+  fSelectSql.Add(',PaketSubNr');
+  fSelectSql.Add(',KundeNr');
+  fSelectSql.Add(',VersandZeitpunkt');
+  fSelectSql.Add(',FertigFuerVersandZeitpunkt');
+  fSelectSql.Add(',VersandZeitpunktWer');
+  fSelectSql.Add(',AbschlussZeitpunktWer');
+  fSelectSql.Add(',PA');
+  fSelectSql.Add(',GLIMS_SiteID');
+  fSelectSql.Add(',GLIMS_Schema');
+  fSelectSql.Add(',GLIMS_SampleNumber');
+  fSelectSql.Add(',GLIMS_ImportiertWann');
+  fSelectSql.Add(',MitarbeiterNr');
+  fSelectSql.Add(',GLIMS_MitarbeiterNr');
+  fSelectSql.Add('FROM PerformanceInfo_V');
+  fSelectSql.Add('where 1=1');
+
+  qrPI.Sql.Clear;
+  qrPI.Sql.AddStrings(fSelectSql);
+
+  qrSucheEingtragGLIMS.Sql.Clear;
+  qrSucheEingtragGLIMS.Sql.AddStrings(fSelectSql);
 
   fqLoescheAllePruefsaetze := TADOQuery.Create(nil);
   fqLoescheAllePruefsaetze.Connection := DB;
@@ -189,6 +250,8 @@ begin
   fqHistorie.Parameters.ParamByName('ID').DataType := ftInteger;
   fqHistorie.Parameters.ParamByName('ID').Direction := pdReturnValue;
   fqHistorie.Prepared := true;
+
+  fWhereSql := TStringList.Create();
 end;
 
 procedure TPerformanceInfoData.AlleLoeschen(aPI: Int64);
@@ -199,6 +262,8 @@ end;
 
 procedure TPerformanceInfoData.DataModuleDestroy(Sender: TObject);
 begin
+  fWhereSql.Free;
+  fSelectSql.Free;
   fqLoescheAllePruefsaetze.Free;
   fqDelete.Free;
   fqHistorie.Free;
@@ -364,6 +429,13 @@ begin
   end;
 end;
 
+function TPerformanceInfoData.EvalGlimsEintrag(aGLIMS_SiteID: Integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber: Integer): Boolean;
+begin
+  if(SucheGlimsEintrag(aGLIMS_SiteID, aGLIMS_Schema, aGLIMS_SampleNumber) = false)
+  then
+  else;
+end;
+
 function TPerformanceInfoData.InsertLoeschHistorie(aPerformanceInfo: TPerformanceInfo; const aAnwender, aStatus: string): Integer;
 begin
   fqHistorie.Parameters.ParamByName('PI').Value := aPerformanceInfo.PI;
@@ -385,16 +457,134 @@ begin
   result := (fqHistorie.Parameters.ParamByName('ID').Value);
 end;
 
-function TPerformanceInfoData.LadeInfoSatz(aPI : Int64; aAnalyseNr, aULfdNr : integer; aAutoCloseQuery : TAutoCloseQuery = acqAutoCloseQuery): Boolean;
+function TPerformanceInfoData.LadeDaten(aQuery: TADOQuery; aID: Integer; aPI: Int64; aAnalyseNr, aULfdNr, aGLIMS_SiteID: integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber, aGeloescht: Integer; aAutoCloseQuery: TAutoCloseQuery = acqAutoCloseQuery): Boolean;
+var
+  mPara : TParameter;
+  s : string;
 begin
-  qrInfoSatz.Parameters.ParamByName('PI').Value := aPI;
-  qrInfoSatz.Parameters.ParamByName('AnalyseNr').Value := aAnalyseNr;
-  qrInfoSatz.Parameters.ParamByName('ULfdNr').Value := aULfdNr;
-  qrInfoSatz.Open;
-  result := not qrInfoSatz.IsEmpty;
+  result := false;
+  aQuery.DisableControls;
+  try
+    aQuery.Close;
+    try
+      aQuery.Sql.Clear;
+      aQuery.Sql.AddStrings(fSelectSql);
+      aQuery.Sql.AddStrings(fWhereSql);
+      aQuery.Prepared := true;
 
-  if aAutoCloseQuery = TAutoCloseQuery.acqAutoCloseQuery  then
-    qrInfoSatz.Close;
+      mPara := aQuery.Parameters.FindParam('ID');
+      if (mPara <> nil) then
+      begin
+        mPara.Direction := TParameterDirection.pdInput;
+        mPara.DataType := TFieldType.ftInteger;
+        mPara.Value := aID;
+      end;
+
+      mPara := aQuery.Parameters.FindParam('GLIMS_SiteID');
+      if (mPara <> nil) then
+      begin
+        mPara.Direction := TParameterDirection.pdInput;
+        mPara.DataType := TFieldType.ftString;
+        mPara.Value := aGLIMS_SiteID;
+      end;
+
+      mPara := aQuery.Parameters.FindParam('GLIMS_Schema');
+      if (mPara <> nil) then
+      begin
+        mPara.Direction := TParameterDirection.pdInput;
+        mPara.DataType := TFieldType.ftString;
+        mPara.Value := aGLIMS_Schema;
+      end;
+
+      mPara := aQuery.Parameters.FindParam('GLIMS_SampleNumber');
+      if (mPara <> nil) then
+      begin
+        mPara.Direction := TParameterDirection.pdInput;
+        mPara.DataType := TFieldType.ftDateTime;
+        mPara.Value := aGLIMS_SampleNumber;
+      end;
+
+      mPara := aQuery.Parameters.FindParam('PI');
+      if (mPara <> nil) then
+      begin
+        mPara.Direction := TParameterDirection.pdInput;
+        mPara.DataType := TFieldType.ftLargeInt;
+        mPara.Value := aPI;
+      end;
+
+      mPara := aQuery.Parameters.FindParam('AnalyseNr');
+      if (mPara <> nil) then
+      begin
+        mPara.Direction := TParameterDirection.pdInput;
+        mPara.DataType := TFieldType.ftInteger;
+        mPara.Value := aAnalyseNr;
+      end;
+
+      mPara := aQuery.Parameters.FindParam('ULfdnr');
+      if (mPara <> nil) then
+      begin
+        mPara.Direction := TParameterDirection.pdInput;
+        mPara.DataType := TFieldType.ftInteger;
+        mPara.Value := aULfdnr;
+      end;
+
+      mPara := aQuery.Parameters.FindParam('Geloescht');
+      if (mPara <> nil) then
+      begin
+        mPara.Direction := TParameterDirection.pdInput;
+        mPara.DataType := TFieldType.ftInteger;
+        mPara.Value := aGeloescht;
+      end;
+
+//    for I := 0 to Length(aMitarbeiterNr)-1 do begin
+//      mPara := aQuery.Parameters.FindParam('MitarbeiterNr' + IntToStr(i));
+//      if (mPara <> nil) then
+//      begin
+//        mPara.Direction := TParameterDirection.pdInput;
+//        mPara.DataType := TFieldType.ftInteger;
+//        mPara.Value := aMitarbeiterNr[i];
+//      end;
+//    end;//for
+
+//    mPara := aQuery.Parameters.FindParam('KundeNr');
+//    if (mPara <> nil) then
+//    begin
+//      mPara.Direction := TParameterDirection.pdInput;
+//      mPara.DataType := TFieldType.ftInteger;
+//      mPara.Value := aKundeNr;
+//    end;
+
+//      LadisSaveToFile(aQuery.SQL);
+      aQuery.Open;
+      result := not aQuery.IsEmpty;
+
+      if aAutoCloseQuery = TAutoCloseQuery.acqAutoCloseQuery
+      then aQuery.Close;
+    except
+      on E : Exception do
+        raise Exception.CreateFmt('TPerformanceInfoData.LadeDaten'+#13#10+'%s',[E.Message]);
+    end;
+  finally
+    aQuery.EnableControls;
+  end;
+end;
+
+function TPerformanceInfoData.LadeInfoSatz(aPI: Int64; aAnalyseNr, aULfdNr: integer; aAutoCloseQuery: TAutoCloseQuery = acqAutoCloseQuery): Boolean;
+begin
+  fWhereSql.Clear;
+  PrepPI_WhereSql;
+  PrepAnalyseNrWhereSql;
+  PrepUlfdNrWhereSql;
+  result := LadeDaten(qrInfoSatz,
+                      0, //aID
+                      aPI,
+                      aAnalyseNr,
+                      aULfdNr,
+                      0, //aGLIMS_SiteID
+                      '',// aGLIMS_Schema
+                      0, // aGLIMS_SampleNumber
+                      0,  // aGeloescht
+                      aAutoCloseQuery);
 end;
 
 function TPerformanceInfoData.Loesche(aID: Integer): Boolean;
@@ -439,6 +629,46 @@ begin
   finally
     mQuery.Free;
   end;
+end;
+
+procedure TPerformanceInfoData.PrepAnalyseNrWhereSql;
+begin
+  fWhereSql.Add('and AnalyseNr = :AnalyseNr');
+end;
+
+procedure TPerformanceInfoData.PrepGeloeschtWhereSql;
+begin
+  fWhereSql.Add('and Geloescht = :Geloescht');
+end;
+
+procedure TPerformanceInfoData.PrepGimsSampleNumberWhereSql;
+begin
+  fWhereSql.Add('and GLIMS_SampleNumber = :GLIMS_SampleNumber');
+end;
+
+procedure TPerformanceInfoData.PrepGlimsSchemaWhereSql;
+begin
+  fWhereSql.Add('and GLIMS_Schema = :GLIMS_Schema');
+end;
+
+procedure TPerformanceInfoData.PrepGlimsSiteID_WhereSql;
+begin
+  fWhereSql.Add('and GLIMS_SiteID = :GLIMS_SiteID');
+end;
+
+procedure TPerformanceInfoData.PrepID_WhereSql;
+begin
+  fWhereSql.Add('and ID = :ID');
+end;
+
+procedure TPerformanceInfoData.PrepPI_WhereSql;
+begin
+  fWhereSql.Add('and PI = :PI');
+end;
+
+procedure TPerformanceInfoData.PrepUlfdNrWhereSql;
+begin
+  fWhereSql.Add('and ULfdnr = :ULfdnr');
 end;
 
 procedure TPerformanceInfoData.ProbeAbschliessen(aPI : Int64; aAnalyseNr, aULfdNr : integer);
@@ -714,6 +944,18 @@ begin
   end;
 end;
 
+class function TPerformanceInfoData.StaticEvalGlimsEintrag(const aConnectionString: string; aGLIMS_SiteID: Integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber: Integer): Boolean;
+var
+  mPerformanceInfoData: TPerformanceInfoData;
+begin
+  mPerformanceInfoData:= TPerformanceInfoData.Create(aConnectionString);
+  try
+    mPerformanceInfoData.EvalGlimsEintrag(aGLIMS_SiteID, aGLIMS_Schema, aGLIMS_SampleNumber);
+  finally
+    mPerformanceInfoData.Free;
+  end;
+end;
+
 class procedure TPerformanceInfoData.StaticProbeAbschliessen(const aConnectionString: string; aPI: Int64; aAnalyseNr, aULfdNr: integer);
 var
   mPerformanceInfoData : TPerformanceInfoData;
@@ -775,11 +1017,53 @@ begin
   end;
 end;
 
+class function TPerformanceInfoData.StaticSucheGlimsEintrag(const aConnectionString: string; aGLIMS_SiteID: Integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber: Integer): Boolean;
+var
+  mPerformanceInfoData: TPerformanceInfoData;
+begin
+  mPerformanceInfoData:= TPerformanceInfoData.Create(aConnectionString);
+  try
+    mPerformanceInfoData.SucheGlimsEintrag(aGLIMS_SiteID, aGLIMS_Schema, aGLIMS_SampleNumber);
+  finally
+    mPerformanceInfoData.Free;
+  end;
+end;
+
+function TPerformanceInfoData.SucheGlimsEintrag(aGLIMS_SiteID: Integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber: Integer): Boolean;
+begin
+  fWhereSql.Clear;
+  PrepGlimsSiteID_WhereSql;
+  PrepGlimsSchemaWhereSql;
+  PrepGimsSampleNumberWhereSql;
+  result := LadeDaten(qrInfoSatz,
+                      0, //aID
+                      0, //aPI
+                      0, //aAnalyseNr,
+                      0, //aULfdNr,
+                      aGLIMS_SiteID,
+                      aGLIMS_Schema,
+                      aGLIMS_SampleNumber,
+                      0,  // aGeloescht
+                      TAutoCloseQuery.acqDoNotAutoCloseQuery);
+end;
+
 
 
 
 
 end.
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

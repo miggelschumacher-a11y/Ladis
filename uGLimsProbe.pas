@@ -24,7 +24,7 @@ type
 implementation
 
 uses
-  Sonstig, uConvertDatum, Calls, uGlimsProbePruefauftrag;
+  Sonstig, uConvertDatum, Calls, uGlimsProbePruefauftrag, dPerformanceInfo;
 
 {
 *************************************************************************************************************************************************************************************************************************************************** TGLimsProbe ****************************************************************************************************************************************************************************************************************************************************
@@ -258,8 +258,16 @@ begin
 
           mSaveAction := mProbe.SaveProbe;
           case mSaveAction of
-            TSaveAction.svaNeu : ManageInfo(Format(cImportiert + '(Neu) PI %s',[mProbe.GetPI]), not cIsFehler);
-            TSaveAction.svaUeberschrieben : ManageInfo(Format(cImportiert + '(Überschrieben) PI %s',[mProbe.GetPI]), not cIsFehler);
+            TSaveAction.svaNeu :
+            begin
+              ManageInfo(Format(cImportiert + '(Neu) PI %s',[mProbe.GetPI]), not cIsFehler);
+            end;
+
+            TSaveAction.svaUeberschrieben :
+            begin
+              ManageInfo(Format(cImportiert + '(Überschrieben) PI %s',[mProbe.GetPI]), not cIsFehler);
+            end;
+
             else
               ManageInfo(Format(cImportiert + 'PI %s',[mProbe.GetPI]), not cIsFehler)
           end; //case
@@ -267,6 +275,11 @@ begin
         finally
           mProbe.Free;
         end;
+
+        TPerformanceInfoData.StaticEvalGlimsEintrag(self.fDB.ConnectionString,
+                                                    fqGlimsProbe.FieldByName('SiteID').AsInteger,
+                                                    fqGlimsProbe.FieldByName('GlIMS_Schema').AsString,
+                                                    fqGlimsProbe.FieldByName('GLIMS_SampleNumber').AsInteger);
       except
         on E : EGLimsImport do begin
           ManageInfo(E.Message, cIsFehler);
