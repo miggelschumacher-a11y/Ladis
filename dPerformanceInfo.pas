@@ -758,8 +758,8 @@ end;
 
 function TPerformanceInfoData.LoescheMitHistorie(aID: Integer; aPerformanceInfo: TPerformanceInfo; const aAnwender, aStatus: string): Integer;
 begin
-  if Loesche(aID) then
-    InsertLoeschHistorie(aPerformanceInfo, aAnwender, aStatus);
+  if Loesche(aID)
+  then InsertLoeschHistorie(aPerformanceInfo, aAnwender, aStatus);
 end;
 
 procedure TPerformanceInfoData.NeuerAnalysenEintrag(aID: Integer; aDatum: TDateTime; aPI: Int64; aAnalyseNr, aULfdNr: integer; const aStatus: string; aAbschlussDatum, aAbschlussZeitpunkt, aErstellZeitpunktPB, aDruckZeitpunktPBS: TDateTime; const aBezeichnung: string; aGeloescht: Integer; aMenge, aEinzelpreis, aRabattPreis, aGesamtNetto, aGesamtBrutto: Extended; aRabattProzentNeu, aMwstPrz: Double; aPaketNr, aPaketSubNr, aKundeNr: Integer; aVersandZeitpunkt, aFertigFuerVersandZeitpunkt:
