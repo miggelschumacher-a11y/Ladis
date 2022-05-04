@@ -20,6 +20,12 @@ type
   ESend2WorklistLOG = class(ELadisException)
   end;
 
+  EGLIMS_MitarbeiterNrNichtGefunden = class(ELadisException)
+  end;
+
+  ELadisMitarbeiterNrNichtGefunden = class(ELadisException)
+  end;
+
 implementation
 
 {

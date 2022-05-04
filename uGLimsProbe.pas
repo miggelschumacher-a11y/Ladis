@@ -24,7 +24,8 @@ type
 implementation
 
 uses
-  Sonstig, uConvertDatum, Calls, uGlimsProbePruefauftrag, dPerformanceInfo;
+  Sonstig, uConvertDatum, Calls, uGlimsProbePruefauftrag, dPerformanceInfo,
+  uException;
 
 {
 *************************************************************************************************************************************************************************************************************************************************** TGLimsProbe ****************************************************************************************************************************************************************************************************************************************************
@@ -106,7 +107,9 @@ var
   mPiStr : string;
   mSaveAction : TSaveAction;
   mGlimsProbePruefauftrag : TGlimsProbePruefauftrag;
+  mGLIMS_MitarbeiterNr: Integer;
 begin
+  mGLIMS_MitarbeiterNr:= 0;  // TODO : GLIMS_MitarbeiterNr
   mSaveAction := TSaveAction.svaNone;
   try
     OpenImportProben;
@@ -276,10 +279,33 @@ begin
           mProbe.Free;
         end;
 
-        TPerformanceInfoData.StaticEvalGlimsEintrag(self.fDB.ConnectionString,
-                                                    fqGlimsProbe.FieldByName('SiteID').AsInteger,
-                                                    fqGlimsProbe.FieldByName('GlIMS_Schema').AsString,
-                                                    fqGlimsProbe.FieldByName('GLIMS_SampleNumber').AsInteger);
+        try
+          TPerformanceInfoData.StaticEvalGlimsEintrag(self.fDB.ConnectionString,
+                                                      fqGlimsProbe.FieldByName('SiteID').AsInteger,
+                                                      fqGlimsProbe.FieldByName('GlIMS_Schema').AsString,
+                                                      fqGlimsProbe.FieldByName('GLIMS_SampleNumber').AsInteger,
+                                                      mGLIMS_MitarbeiterNr
+                                                      );
+        except
+          on E : EGLIMS_MitarbeiterNrNichtGefunden
+          do begin
+            raise EGLimsImport.CreateFmt( 'Probe SiteID/GlIMS_Schema "%d/%s" GLIMS-MitarbeiterNr. %d -> GLIMS-Mitarbeiter-Nr. ist keinem Ladis-Benutzer zugeordnet!',
+                                        [fqGlimsProbe.FieldByName('SiteID').AsInteger,
+                                         fqGlimsProbe.FieldByName('GlIMS_Schema').AsString,
+                                         fqGlimsProbe.FieldByName('PiLfdr').AsInteger,
+                                         mGLIMS_MitarbeiterNr]);
+          end;
+
+          on E : ELadisMitarbeiterNrNichtGefunden
+          do begin
+            raise EGLimsImport.CreateFmt( 'Probe SiteID/GlIMS_Schema "%d/%s" GLIMS-MitarbeiterNr. %d -> Ladis-Mitarbeiter-Nr. ist nicht gesetzt!',
+                                        [fqGlimsProbe.FieldByName('SiteID').AsInteger,
+                                         fqGlimsProbe.FieldByName('GlIMS_Schema').AsString,
+                                         fqGlimsProbe.FieldByName('PiLfdr').AsInteger,
+                                         mGLIMS_MitarbeiterNr]);
+          end;
+        end;
+
       except
         on E : EGLimsImport do begin
           ManageInfo(E.Message, cIsFehler);
