@@ -20,10 +20,7 @@ type
     constructor Create(const aConnectionString: string); reintroduce;
     destructor Destroy; override;
     function AddDaten(aDaten: TPerformanceInfo): Integer;
-    function InsertPrognose(const aPI: Int64; aAnalyseNr: Integer; const aBezeichnung: string; aEinzelpreis, aGesamtBrutto, aGesamtNetto, aMenge, aMwstKz, aRabattPreis, aRabattProzentNeu: Double; aULfd, aPaketNr, aPaketSubNr: Integer; const aStatus: string; aKundeNr: Integer): Integer;
-    function LadePrognose(const aPI: Int64; aULfdNr, aAnalyseNr: Integer; aStatus: TProbeConst.TStatus; const aTableHints: string): Boolean;
     function SavePrognose(const aPI: Int64; aAnalyseNr: Integer; const aBezeichnung: string; aEinzelpreis, aGesamtBrutto, aGesamtNetto, aMenge, aMwstKz, aRabattPreis, aRabattProzentNeu: Double; aULfd, aPaketNr, aPaketSubNr, aKundeNr, aMitarbeiterNr: Integer): Integer;
-    procedure UpdatePrognose(aID: Integer; const aPI: Int64; aAnalyseNr: Integer; const aBezeichnung: string; aEinzelpreis, aGesamtBrutto, aGesamtNetto, aMenge, aMwstKz, aRabattPreis, aRabattProzentNeu: Double; aULfd, aPaketNr, aPaketSubNr: Integer; const aStatus: string; aKundeNr: Integer);
   end;
 
 
@@ -278,51 +275,6 @@ begin
   end;
 end;
 
-function TPrognoseDB.InsertPrognose(const aPI: Int64; aAnalyseNr: Integer; const aBezeichnung: string; aEinzelpreis, aGesamtBrutto, aGesamtNetto, aMenge, aMwstKz, aRabattPreis, aRabattProzentNeu: Double; aULfd, aPaketNr, aPaketSubNr: Integer; const aStatus: string; aKundeNr: Integer): Integer;
-begin
-//  fqInsertPrognose.Parameters.ParamByName('PI').Value := IntToStr(aPI);
-//  fqInsertPrognose.Parameters.ParamByName('ULfdNr').Value := aULfd;
-//  fqInsertPrognose.Parameters.ParamByName('AnalyseNr').Value := aAnalyseNr;
-//  fqInsertPrognose.Parameters.ParamByName('KundeNr').Value := aKundeNr;
-//  fqInsertPrognose.Parameters.ParamByName('Menge').Value := aMenge;
-//  fqInsertPrognose.Parameters.ParamByName('Einzelpreis').Value := aEinzelpreis;
-//  fqInsertPrognose.Parameters.ParamByName('RabattPreis').Value := aRabattPreis;
-//  fqInsertPrognose.Parameters.ParamByName('GesamtNetto').Value := aGesamtNetto;
-//  fqInsertPrognose.Parameters.ParamByName('GesamtBrutto').Value := aGesamtBrutto;
-//  fqInsertPrognose.Parameters.ParamByName('MwstPrz').Value := aMwstKz;
-//  fqInsertPrognose.Parameters.ParamByName('RabattProzentNeu').Value := aRabattProzentNeu;
-//  fqInsertPrognose.Parameters.ParamByName('PaketNr').Value := aPaketNr;
-//  fqInsertPrognose.Parameters.ParamByName('PaketSubNr').Value := aPaketSubNr;
-//  fqInsertPrognose.Parameters.ParamByName('Status').Value := aStatus;
-//  fqInsertPrognose.Parameters.ParamByName('Bezeichnung').Value := Copy(aBezeichnung, 1, 40);
-//  fqInsertPrognose.ExecSQL;
-//  result := (fqInsertPrognose.Parameters.ParamByName('ID').Value);
-end;
-
-function TPrognoseDB.LadePrognose(const aPI: Int64; aULfdNr, aAnalyseNr: Integer; aStatus: TProbeConst.TStatus; const aTableHints: string): Boolean;
-begin
-//  fqPrognose.Close;
-//  fqPrognose.SQL.Clear;
-//  fqPrognose.SQL.AddStrings(fqPrognoseSQL);
-//  fqPrognose.SQL.Add(aTableHints);
-//  fqPrognose.SQL.AddStrings(fqPrognoseWhere);
-//  fqPrognose.Parameters.ParamByName('PI').DataType := ftString;
-//  fqPrognose.Parameters.ParamByName('PI').Size:= cPI_StringSize;
-//  fqPrognose.Parameters.ParamByName('PI').Direction := pdInput;
-//  fqPrognose.Parameters.ParamByName('PI').Value := aPI;
-//  fqPrognose.Parameters.ParamByName('AnalyseNr').DataType := ftInteger;
-//  fqPrognose.Parameters.ParamByName('AnalyseNr').Direction := pdInput;
-//  fqPrognose.Parameters.ParamByName('AnalyseNr').Value := aAnalyseNr;
-//  fqPrognose.Parameters.ParamByName('Ulfd').DataType := ftInteger;
-//  fqPrognose.Parameters.ParamByName('Ulfd').Direction := pdInput;
-//  fqPrognose.Parameters.ParamByName('Ulfd').Value := aULfdNr;
-//  fqPrognose.Parameters.ParamByName('Geloescht').DataType := ftInteger;
-//  fqPrognose.Parameters.ParamByName('Geloescht').Direction := pdInput;
-//  fqPrognose.Parameters.ParamByName('Geloescht').Value := Integer(aStatus);
-//  fqPrognose.Open;
-//  result := not fqPrognose.IsEmpty;
-end;
-
 function TPrognoseDB.SavePrognose(const aPI: Int64; aAnalyseNr: Integer; const aBezeichnung: string; aEinzelpreis, aGesamtBrutto, aGesamtNetto, aMenge, aMwstKz, aRabattPreis, aRabattProzentNeu: Double; aULfd, aPaketNr, aPaketSubNr, aKundeNr, aMitarbeiterNr: Integer): Integer;
 var
   mStatus: string;
@@ -396,27 +348,6 @@ begin
     if fPerformanceInfoData.DB.InTransaction
     then fPerformanceInfoData.DB.CommitTrans;
   end;
-end;
-
-procedure TPrognoseDB.UpdatePrognose(aID: Integer; const aPI: Int64; aAnalyseNr: Integer; const aBezeichnung: string; aEinzelpreis, aGesamtBrutto, aGesamtNetto, aMenge, aMwstKz, aRabattPreis, aRabattProzentNeu: Double; aULfd, aPaketNr, aPaketSubNr: Integer; const aStatus: string; aKundeNr: Integer);
-begin
-//  fqUpdatePrognose.Parameters.ParamByName('PI').Value := IntToStr(aPI);
-//  fqUpdatePrognose.Parameters.ParamByName('ULfdNr').Value := aULfd;
-//  fqUpdatePrognose.Parameters.ParamByName('AnalyseNr').Value := aAnalyseNr;
-//  fqUpdatePrognose.Parameters.ParamByName('KundeNr').Value := aKundeNr;
-//  fqUpdatePrognose.Parameters.ParamByName('Menge').Value := aMenge;
-//  fqUpdatePrognose.Parameters.ParamByName('Einzelpreis').Value := aEinzelpreis;
-//  fqUpdatePrognose.Parameters.ParamByName('RabattPreis').Value := aRabattPreis;
-//  fqUpdatePrognose.Parameters.ParamByName('GesamtNetto').Value := aGesamtNetto;
-//  fqUpdatePrognose.Parameters.ParamByName('GesamtBrutto').Value := aGesamtBrutto;
-//  fqUpdatePrognose.Parameters.ParamByName('MwstPrz').Value := aMwstKz;
-//  fqUpdatePrognose.Parameters.ParamByName('RabattProzentNeu').Value := aRabattProzentNeu;
-//  fqUpdatePrognose.Parameters.ParamByName('PaketNr').Value := aPaketNr;
-//  fqUpdatePrognose.Parameters.ParamByName('PaketSubNr').Value := aPaketSubNr;
-//  fqUpdatePrognose.Parameters.ParamByName('Status').Value := aStatus;
-//  fqUpdatePrognose.Parameters.ParamByName('Bezeichnung').Value := Copy(aBezeichnung, 1, 40);
-//  fqUpdatePrognose.Parameters.ParamByName('ID').Value := aID;
-//  fqUpdatePrognose.ExecSQL;
 end;
 
 
