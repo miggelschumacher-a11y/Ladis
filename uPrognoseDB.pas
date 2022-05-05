@@ -336,10 +336,10 @@ begin
         aMitarbeiterNr,
         fPerformanceInfoData.qrInfoSatz.FieldByName('GLIMS_MitarbeiterNr').AsInteger);
       except
-        on e: Exception do
-        begin
-          if Assigned(fInfo) then
-            fInfo.Add(e.Message);
+        on e: Exception
+        do begin
+          if Assigned(fInfo)
+          then fInfo.Add(e.Message);
         end;
     end;
   finally

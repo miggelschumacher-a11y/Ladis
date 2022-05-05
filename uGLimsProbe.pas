@@ -25,7 +25,7 @@ implementation
 
 uses
   Sonstig, uConvertDatum, Calls, uGlimsProbePruefauftrag, dPerformanceInfo,
-  uException;
+  uException, dGlimsLog;
 
 {
 *************************************************************************************************************************************************************************************************************************************************** TGLimsProbe ****************************************************************************************************************************************************************************************************************************************************
@@ -279,6 +279,7 @@ begin
           mProbe.Free;
         end;
 
+        // PerformanceInfo
         try
           TPerformanceInfoData.StaticEvalGlimsEintrag(self.fDB.ConnectionString,
                                                       fqGlimsProbe.FieldByName('SiteID').AsInteger,

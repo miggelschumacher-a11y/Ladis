@@ -34,7 +34,7 @@ type
 implementation
 
 uses
-  uAnalyse, uConvertDatum, Calls;
+  uAnalyse, uConvertDatum, Calls, dGlimsLog;
 
 {
 ********************************************************************************************************************************************************************************************************************************************* TGlimsProbePruefauftrag **********************************************************************************************************************************************************************************************************************************************
@@ -236,9 +236,27 @@ begin
               ManageInfo(Format(cImportiert + 'PI %s',[mProbe.GetPI]), not cIsFehler)
           end; //case
 
+          // GLIMS-Probe-Log
+          try
+            TGlimsLog.StaticEvalPI_Log(self.fDB.ConnectionString,
+                                       fqGlimsPruefauftrag.FieldByName('SiteID').AsInteger,
+                                       fqGlimsPruefauftrag.FieldByName('GlIMS_Schema').AsString,
+                                       fqGlimsPruefauftrag.FieldByName('GLIMS_SampleNumber').AsInteger,
+                                       fqGlimsPruefauftrag.FieldByName('GLIMS_TestNumber').AsInteger,
+                                       fqGlimsPruefauftrag.FieldByName('PiNr').AsString,
+                                       fqGlimsPruefauftrag.FieldByName('Ulfd').AsInteger);
+          except
+            on E : Exception do
+              raise EGLimsImport.Create(MakeInfo(E.Message,
+                                                 fqGlimsPruefauftrag.FieldByName('SiteID').AsInteger,
+                                                 fqGlimsPruefauftrag.FieldByName('GLIMS_Schema').AsString,
+                                                 fqGlimsPruefauftrag.FieldByName('GLIMS_SampleNumber').AsInteger,
+                                                 fqGlimsPruefauftrag.FieldByName('GLIMS_TestNumber').AsInteger));
+          end;
+
           fqGlimsPruefauftrag.First;
-          while not fqGlimsPruefauftrag.IsEmpty do
-            fqGlimsPruefauftrag.Delete;
+          while not fqGlimsPruefauftrag.IsEmpty
+          do fqGlimsPruefauftrag.Delete;
         finally
           FreeAndNil(mProbe);
         end;
