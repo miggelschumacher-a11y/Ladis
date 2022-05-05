@@ -37,7 +37,6 @@ type
     procedure PrepGimsSampleNumberWhereSql;
   public
     constructor Create(const aConnectionString : string); reintroduce;
-    procedure PresetParameter(aParaQuery: TADOQuery);
     procedure AlleLoeschen(aPI: Int64);
     procedure DruckZeitpunktPBS(aPI : Int64; aAnalyseNr, aULfdNr : integer);
     procedure ErstelleZeitpunktPB(aPI : Int64; aAnalyseNr, aULfdNr : integer);
@@ -399,7 +398,6 @@ begin
                         mPruefsatz.ULfd,
                         TAutoCloseQuery.acqDoNotAutoCloseQuery)
     then begin
-      PresetParameter(qrInfoSatz);
       SpeicherAnalysenEintrag(
         0, // ID
         MinDateTime,
@@ -467,7 +465,6 @@ begin
                             mPruefsatz.ULfd,
                             TAutoCloseQuery.acqDoNotAutoCloseQuery)
         then begin
-          PresetParameter(qrInfoSatz);
           SpeicherAnalysenEintrag(
             0, // ID
             MinDateTime,
@@ -522,7 +519,6 @@ var
   mFehler: TStringlist;
 begin
   mVorhanden := SucheGlimsEintrag(aGLIMS_SiteID, aGLIMS_Schema, aGLIMS_SampleNumber);
-  PresetParameter(qrSuch);
 
   if(mVorhanden)
   then begin
@@ -809,47 +805,6 @@ end;
 procedure TPerformanceInfoData.PrepUlfdNrWhereSql;
 begin
   fWhereSql.Add('and ULfdnr = :ULfdnr');
-end;
-
-procedure TPerformanceInfoData.PresetParameter(aParaQuery: TADOQuery);
-begin
-  prcIU.Parameters.ParamByName('@ID').Value := aParaQuery.FieldByName('ID').AsInteger;
-
-//           @ID bigint = 0
-//           ,@Datum datetime
-//           ,@PI bigint
-//           ,@AnalyseNr int
-//           ,@ULfdnr int
-//           ,@Status nvarchar(25)
-//           ,@AbschlussDatum date
-//           ,@AbschlussZeitpunkt datetime
-//           ,@ErstellZeitpunktPB datetime
-//           ,@DruckZeitpunktPBS datetime
-//           ,@Bezeichnung nvarchar(40)
-//           ,@Geloescht int
-//           ,@Menge numeric(10,4)
-//           ,@Einzelpreis numeric(15,5)
-//           ,@RabattPreis numeric(15,5)
-//           ,@GesamtNetto numeric(15,5)
-//           ,@GesamtBrutto numeric(15,5)
-//           ,@RabattProzentNeu numeric(4,2)
-//           ,@MwstPrz numeric(5,2)
-//           ,@PaketNr int
-//           ,@PaketSubNr int
-//           ,@KundeNr int
-//           ,@VersandZeitpunkt datetime
-//           ,@FertigFuerVersandZeitpunkt datetime
-//           ,@VersandZeitpunktWer nvarchar(50)
-//           ,@AbschlussZeitpunktWer nvarchar(50)
-//           ,@PA int
-//           ,@GLIMS_SiteID int
-//           ,@GLIMS_Schema nvarchar(20)
-//           ,@GLIMS_SampleNumber int
-//           ,@GLIMS_ImportiertWann datetime
-//           ,@MitarbeiterNr int
-//           ,@GLIMS_MitarbeiterNr int
-//		   ,@ReturnID int = 0 output
-
 end;
 
 procedure TPerformanceInfoData.ProbeAbschliessen(aPI : Int64; aAnalyseNr, aULfdNr : integer);
@@ -1311,6 +1266,7 @@ end;
 
 
 end.
+
 
 
 
