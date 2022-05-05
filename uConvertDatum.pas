@@ -21,6 +21,7 @@ type
     class function StaticPrepDateTime(aDatum: TDatetime; aNoMSec: Boolean = true): TDatetime; static;
     class function StaticSameDateTime(aDatum1, aDatum2: TDatetime; aNoMSec: Boolean = true): Boolean; static;
     class function StaticCheckDateTimeField(aDateTimeField: TDateTimeField): TDateTime; static;
+    class function StaticCheckDateTimeString(const aValue: string): TDateTime; static;
     class function StaticPrepDateForDB(aValue: TDateTime): Variant; static;
     class function StaticPrepDateTimeForDB(aValue: TDateTime): Variant; static;
   end;
@@ -130,6 +131,24 @@ begin
   if(aDateTimeField.IsNull)
   then result := MinDateTime
   else result := aDateTimeField.AsDateTime;
+end;
+
+class function TConvertDatum.StaticCheckDateTimeString(const aValue: string): TDateTime;
+var
+  mDatum: TDateTime;
+begin
+  if(Trim(aValue) = '')
+  then result := MinDateTime
+  else begin
+    if TryStrToDateTime(aValue,mDatum)
+    or TryStrToDate(aValue,mDatum)
+    then begin
+      result := mDatum;
+      exit;
+    end;
+
+    result := MinDateTime
+  end; //if
 end;
 
 class function TConvertDatum.StaticIntDateToDateTime(const aIntDatum: Integer): TDateTime;

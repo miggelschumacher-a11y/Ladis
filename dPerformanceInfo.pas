@@ -105,7 +105,7 @@ begin
   fSelectSql.Add(',AnalyseNr');
   fSelectSql.Add(',ULfdnr');
   fSelectSql.Add(',Status');
-  fSelectSql.Add(',AbschlussDatum');
+  fSelectSql.Add(',cast(AbschlussDatum as datetime) AbschlussDatum');
   fSelectSql.Add(',AbschlussZeitpunkt');
   fSelectSql.Add(',ErstellZeitpunktPB');
   fSelectSql.Add(',DruckZeitpunktPBS');
@@ -1098,7 +1098,7 @@ begin
   prcIU.Parameters.ParamByName('@AbschlussZeitpunkt').Value := TConvertDatum.StaticPrepDateTimeForDB(aAbschlussZeitpunkt);
   prcIU.Parameters.ParamByName('@ErstellZeitpunktPB').Value := TConvertDatum.StaticPrepDateTimeForDB(aErstellZeitpunktPB);
   prcIU.Parameters.ParamByName('@DruckZeitpunktPBS').Value := TConvertDatum.StaticPrepDateTimeForDB(aDruckZeitpunktPBS);
-  prcIU.Parameters.ParamByName('@Bezeichnung').Value := aBezeichnung;
+  prcIU.Parameters.ParamByName('@Bezeichnung').Value := StrLeft(aBezeichnung,40);
   prcIU.Parameters.ParamByName('@Geloescht').Value := aGeloescht;
   prcIU.Parameters.ParamByName('@Menge').Value := aMenge;
   prcIU.Parameters.ParamByName('@Einzelpreis').Value := aEinzelpreis;
