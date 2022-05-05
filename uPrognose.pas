@@ -278,8 +278,8 @@ begin
       mEndbetrag := 0;
       PreiseErmitteln(aProbe.LadisProbe, aProbe.KundenListe[i].LadisKunde , mAnzahlPAs, mAnzahlPos,mEndbetrag, mPaNrStl, mBuchStl);
       ResultsToDB(mBuchStl);
-      if Assigned(fInfo) and (fInfo.Count > 0) then
-        SendeMail;
+      if Assigned(fInfo) and (fInfo.Count > 0)
+      then SendeMail;
     end;
   finally
     mPaNrStl.Free;

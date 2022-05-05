@@ -2,6 +2,9 @@ unit uConvertDatum;
 
 interface
 
+uses
+  Data.DB;
+
 type
   TConvertDatum = class(TObject)
   public
@@ -17,12 +20,15 @@ type
     class function Static_DbTimeToStr(aTime : TDatetime; const aFormat : string = 'hh:nn:ss.zzzzzzz'): string; static;
     class function StaticPrepDateTime(aDatum: TDatetime; aNoMSec: Boolean = true): TDatetime; static;
     class function StaticSameDateTime(aDatum1, aDatum2: TDatetime; aNoMSec: Boolean = true): Boolean; static;
+    class function StaticCheckDateTimeField(aDateTimeField: TDateTimeField): TDateTime; static;
+    class function StaticPrepDateForDB(aValue: TDateTime): Variant; static;
+    class function StaticPrepDateTimeForDB(aValue: TDateTime): Variant; static;
   end;
 
 implementation
 
 uses
-  classes, sysutils, sonstig, DateUtils;
+  classes, sysutils, sonstig, DateUtils, variants;
 
 {
 ************************************************************************************************************************************************************************************************************************************************** TConvertDatum ***************************************************************************************************************************************************************************************************************************************************
@@ -119,6 +125,13 @@ begin
   result := StrToDateDef(DatumStri(aIntDatum), 0);
 end;
 
+class function TConvertDatum.StaticCheckDateTimeField(aDateTimeField: TDateTimeField): TDateTime;
+begin
+  if(aDateTimeField.IsNull)
+  then result := MinDateTime
+  else result := aDateTimeField.AsDateTime;
+end;
+
 class function TConvertDatum.StaticIntDateToDateTime(const aIntDatum: Integer): TDateTime;
 var
   mConvertDatum: TConvertDatum;
@@ -131,6 +144,15 @@ begin
   end;
 end;
 
+class function TConvertDatum.StaticPrepDateForDB(aValue: TDateTime): Variant;
+var
+  s : string;
+begin
+  if(aValue = MinDateTime)
+  then result := NULL
+  else result := Static_DbDateToStr(aValue);
+end;
+
 class function TConvertDatum.StaticPrepDateTime(aDatum: TDatetime; aNoMSec: Boolean = true): TDatetime;
 var
   mDay, mMonth, mYear, mMilliSek, mSek, mMinute, mHour: word;
@@ -141,6 +163,17 @@ begin
   then mMilliSek := 0;
 
   result := EncodeDate(mYear,mMonth,mDay) + EncodeTime(mHour,mMinute,mSek,mMilliSek);
+end;
+
+class function TConvertDatum.StaticPrepDateTimeForDB(aValue: TDateTime): Variant;
+var
+  s : string;
+begin
+  if(aValue = MinDateTime)
+  then result := null
+  else begin
+    result := aValue;
+  end;
 end;
 
 class function TConvertDatum.StaticSameDateTime(aDatum1, aDatum2: TDatetime; aNoMSec: Boolean = true): Boolean;

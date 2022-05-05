@@ -3486,11 +3486,11 @@ begin  // beim Abschluss dieser Hauptmaske sind bereits alle anderen Komponenten
   if Assigned(fEvalDB)
   then ThreadBeenden(fEvalDB);
 
-  if Assigned(fPrognoseDB) then
-  ThreadBeenden(fPrognoseDB);
+  if Assigned(fPrognoseDB)
+  then ThreadBeenden(fPrognoseDB);
 
-  if Assigned(fPbVersandManager) then
-    fPbVersandManager.Free;
+  if Assigned(fPbVersandManager)
+  then fPbVersandManager.Free;
 
   sh:=ExcludeTrailingBackslash(ExtractFilePath(ParamStr(0)));
   ChDir(sh);
@@ -19291,32 +19291,8 @@ begin
 end;
 
 procedure TMain.OnPrognosToDB(var Msg : TMessage);
-var
-  mPerformanceInfo : TPerformanceInfo;
 begin
-  mPerformanceInfo := TPerformanceInfo(Msg.WParam).Copy;
-  try
-    if InSendMessage then
-      ReplyMessage(1);
-
-    fPrognoseDB.AddDaten( mPerformanceInfo.PI,
-                          mPerformanceInfo.AnalyseNr,
-                          mPerformanceInfo.Bezeichnung,
-                          mPerformanceInfo.Einzelpreis,
-                          mPerformanceInfo.GesamtBrutto,
-                          mPerformanceInfo.GesamtNetto,
-                          mPerformanceInfo.Menge,
-                          mPerformanceInfo.MwstKz,
-                          mPerformanceInfo.RabattPreis,
-                          mPerformanceInfo.RabattPrz,
-                          mPerformanceInfo.ULfdnr,
-                          mPerformanceInfo.PaketNr,
-                          mPerformanceInfo.PaketSubNr,
-                          mPerformanceInfo.KundeNr
-                         );
-  finally
-    mPerformanceInfo.Free;
-  end;
+  fPrognoseDB.AddDaten(TPerformanceInfo(Msg.WParam).Copy);
 end;
 
 initialization

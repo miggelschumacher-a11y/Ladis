@@ -35,17 +35,17 @@ type
     procedure PrepUlfdNrWhereSql;
     procedure PrepGlimsSiteID_WhereSql;
     procedure PrepGimsSampleNumberWhereSql;
-    procedure PresetParameter(aParaQuery: TADOQuery);
   public
     constructor Create(const aConnectionString : string); reintroduce;
+    procedure PresetParameter(aParaQuery: TADOQuery);
     procedure AlleLoeschen(aPI: Int64);
     procedure DruckZeitpunktPBS(aPI : Int64; aAnalyseNr, aULfdNr : integer);
     procedure ErstelleZeitpunktPB(aPI : Int64; aAnalyseNr, aULfdNr : integer);
     procedure ErstelleZeitpunktFertigFuerVersand(aPI: Int64; aAnalyseNr, aULfdNr: integer; aZeitpunkt: TDatetime);
     procedure ErstelleZeitpunktVersand(aPI: Int64; aAnalyseNr, aULfdNr: integer; aZeitpunkt: TDatetime);
-    function LadeDaten(aQuery: TADOQuery; aID: Integer; aPI: Int64; aAnalyseNr, aULfdNr, aGLIMS_SiteID: integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber, aGeloescht: Integer; aAutoCloseQuery: TAutoCloseQuery = acqAutoCloseQuery): Boolean;
-    function LadeInfoSatz(aPI: Int64; aAnalyseNr, aULfdNr: integer; aAutoCloseQuery: TAutoCloseQuery = acqAutoCloseQuery): Boolean;
-    procedure NeuerAnalysenEintrag(aID: Integer; aDatum: TDateTime; aPI: Int64; aAnalyseNr, aULfdNr: integer; const aStatus: string; aAbschlussDatum, aAbschlussZeitpunkt, aErstellZeitpunktPB, aDruckZeitpunktPBS: TDateTime; const aBezeichnung: string; aGeloescht: Integer; aMenge, aEinzelpreis, aRabattPreis, aGesamtNetto, aGesamtBrutto: Extended; aRabattProzentNeu, aMwstPrz: Double; aPaketNr, aPaketSubNr, aKundeNr: Integer; aVersandZeitpunkt, aFertigFuerVersandZeitpunkt: TDateTime; const
+    function LadeDaten(aQuery: TADOQuery; aID: Integer; aPI: Int64; aAnalyseNr, aULfdNr, aGLIMS_SiteID: integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber, aGeloescht: Integer; aAutoCloseQuery: TAutoCloseQuery; const aTableHints: string = ''): Boolean;
+    function LadeInfoSatz(aPI: Int64; aAnalyseNr, aULfdNr: integer; aAutoCloseQuery: TAutoCloseQuery; const aTableHints: string = ''): Boolean;
+    procedure SpeicherAnalysenEintrag(aID: Integer; aDatum: TDateTime; aPI: Int64; aAnalyseNr, aULfdNr: integer; const aStatus: string; aAbschlussDatum, aAbschlussZeitpunkt, aErstellZeitpunktPB, aDruckZeitpunktPBS: TDateTime; const aBezeichnung: string; aGeloescht: Integer; aMenge, aEinzelpreis, aRabattPreis, aGesamtNetto, aGesamtBrutto: Extended; aRabattProzentNeu, aMwstPrz: Double; aPaketNr, aPaketSubNr, aKundeNr: Integer; aVersandZeitpunkt, aFertigFuerVersandZeitpunkt: TDateTime; const
         aVersandZeitpunktWer, aAbschlussZeitpunktWer: string; aPA, aGLIMS_SiteID: Integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber: Integer; aGLIMS_ImportiertWann: TDateTime; aMitarbeiterNr, aGLIMS_MitarbeiterNr: Integer); overload;
     procedure ProbeAbschliessen(aPI : Int64; aAnalyseNr, aULfdNr : integer);
     procedure PruefeProbe(aProbe: ProbenType);
@@ -84,7 +84,7 @@ implementation
 
 uses
   Funktion, Calls, Sonstig, TypInfo, uStringlistEx, uProbe, Variants, uProbeConst, JclStrings,
-  DateUtils, uPruefsatz, uMitarbeiterOrdner, uException;
+  DateUtils, uPruefsatz, uMitarbeiterOrdner, uException, uConvertDatum;
 
   {$R *.dfm}
 
@@ -95,6 +95,7 @@ constructor TPerformanceInfoData.Create(const aConnectionString : string);
 begin
   inherited Create(nil);
   DB.ConnectionString := aConnectionString;
+  prcIU.Parameters.Refresh;
 
   fSelectSql := TStringList.Create();
   fSelectSql.Add('SELECT');
@@ -132,7 +133,6 @@ begin
   fSelectSql.Add(',MitarbeiterNr');
   fSelectSql.Add(',GLIMS_MitarbeiterNr');
   fSelectSql.Add('FROM PerformanceInfo_V');
-  fSelectSql.Add('where 1=1');
 
   qrPI.Sql.Clear;
   qrPI.Sql.AddStrings(fSelectSql);
@@ -394,10 +394,13 @@ begin
     LoadPruef(sn, mPruefsatz);
 
     TryStrToInt64(TPruefsatz.StaticGetPI(mPruefSatz), mPI64);
-    if not LadeInfoSatz(mPI64, mPruefsatz.Analyseart, mPruefsatz.ULfd)
+    if not LadeInfoSatz(mPI64,
+                        mPruefsatz.Analyseart,
+                        mPruefsatz.ULfd,
+                        TAutoCloseQuery.acqDoNotAutoCloseQuery)
     then begin
       PresetParameter(qrInfoSatz);
-      NeuerAnalysenEintrag(
+      SpeicherAnalysenEintrag(
         0, // ID
         MinDateTime,
         mPI64,
@@ -459,20 +462,23 @@ begin
         LoadArPruef(sn,mPruefsatz);
 
         TryStrToInt64(TPruefsatz.StaticGetPI(mPruefSatz), mPI64);
-        if not LadeInfoSatz(mPI64, mPruefsatz.Analyseart, mPruefsatz.ULfd)
+        if not LadeInfoSatz(mPI64,
+                            mPruefsatz.Analyseart,
+                            mPruefsatz.ULfd,
+                            TAutoCloseQuery.acqDoNotAutoCloseQuery)
         then begin
           PresetParameter(qrInfoSatz);
-          NeuerAnalysenEintrag(
+          SpeicherAnalysenEintrag(
             0, // ID
             MinDateTime,
             mPI64,
             mPruefsatz.Analyseart,
             mPruefsatz.ULfd,
             '', // Status
-            MinDateTime, // qrSuch.FieldByName('AbschlussDatum').AsDateTime,
-            MinDateTime, // qrSuch.FieldByName('AbschlussZeitpunkt').AsDateTime,
-            now, //qrSuch.FieldByName('ErstellZeitpunktPB').AsDateTime,
-            MinDateTime, // qrSuch.FieldByName('DruckZeitpunktPBS').AsDateTime,
+            MinDateTime, // AbschlussDatum
+            MinDateTime, // AbschlussZeitpunkt
+            now, //ErstellZeitpunktPB
+            MinDateTime, // DruckZeitpunktPBS
             '', // Bezeichnung
             0, // Geloescht,
             0, // Menge
@@ -485,8 +491,8 @@ begin
             0, // PaketNr
             0, // PaketSubNr
             0, // KundeNr
-            MinDateTime, // qrSuch.FieldByName('VersandZeitpunkt').AsInteger,
-            MinDateTime, // qrSuch.FieldByName('FertigFuerVersandZeitpunkt').AsDateTime,
+            MinDateTime, // VersandZeitpunkt
+            MinDateTime, // FertigFuerVersandZeitpunkt
             '', // VersandZeitpunktWer
             '', // AbschlussZeitpunktWer
             0, //  PA
@@ -532,7 +538,7 @@ begin
                                                                                        mGLIMS_MitarbeiterNr,
                                                                                        mLadis_MitarbeiterNr);
 
-  NeuerAnalysenEintrag(
+  SpeicherAnalysenEintrag(
     qrSuch.FieldByName('ID').AsInteger,
     qrSuch.FieldByName('Datum').AsDateTime,
     qrSuch.FieldByName('PI').AsLargeInt,
@@ -619,7 +625,7 @@ begin
   result := (fqHistorie.Parameters.ParamByName('ID').Value);
 end;
 
-function TPerformanceInfoData.LadeDaten(aQuery: TADOQuery; aID: Integer; aPI: Int64; aAnalyseNr, aULfdNr, aGLIMS_SiteID: integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber, aGeloescht: Integer; aAutoCloseQuery: TAutoCloseQuery = acqAutoCloseQuery): Boolean;
+function TPerformanceInfoData.LadeDaten(aQuery: TADOQuery; aID: Integer; aPI: Int64; aAnalyseNr, aULfdNr, aGLIMS_SiteID: integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber, aGeloescht: Integer; aAutoCloseQuery: TAutoCloseQuery; const aTableHints: string = ''): Boolean;
 var
   mPara : TParameter;
   s : string;
@@ -631,6 +637,8 @@ begin
     try
       aQuery.Sql.Clear;
       aQuery.Sql.AddStrings(fSelectSql);
+      aQuery.Sql.Add(aTableHints);
+      aQuery.Sql.Add('where 1=1');
       aQuery.Sql.AddStrings(fWhereSql);
       aQuery.Prepared := true;
 
@@ -716,7 +724,7 @@ begin
 //      mPara.Value := aKundeNr;
 //    end;
 
-//      LadisSaveToFile(aQuery.SQL);
+  //    LadisSaveToFile(aQuery.SQL);
       aQuery.Open;
       result := not aQuery.IsEmpty;
 
@@ -731,7 +739,7 @@ begin
   end;
 end;
 
-function TPerformanceInfoData.LadeInfoSatz(aPI: Int64; aAnalyseNr, aULfdNr: integer; aAutoCloseQuery: TAutoCloseQuery = acqAutoCloseQuery): Boolean;
+function TPerformanceInfoData.LadeInfoSatz(aPI: Int64; aAnalyseNr, aULfdNr: integer; aAutoCloseQuery: TAutoCloseQuery; const aTableHints: string = ''): Boolean;
 begin
   fWhereSql.Clear;
   PrepPI_WhereSql;
@@ -746,7 +754,8 @@ begin
                       '',// aGLIMS_Schema
                       0, // aGLIMS_SampleNumber
                       0,  // aGeloescht
-                      aAutoCloseQuery);
+                      aAutoCloseQuery,
+                      aTableHints);
 end;
 
 function TPerformanceInfoData.Loesche(aID: Integer): Boolean;
@@ -760,72 +769,6 @@ function TPerformanceInfoData.LoescheMitHistorie(aID: Integer; aPerformanceInfo:
 begin
   if Loesche(aID)
   then InsertLoeschHistorie(aPerformanceInfo, aAnwender, aStatus);
-end;
-
-procedure TPerformanceInfoData.NeuerAnalysenEintrag(aID: Integer; aDatum: TDateTime; aPI: Int64; aAnalyseNr, aULfdNr: integer; const aStatus: string; aAbschlussDatum, aAbschlussZeitpunkt, aErstellZeitpunktPB, aDruckZeitpunktPBS: TDateTime; const aBezeichnung: string; aGeloescht: Integer; aMenge, aEinzelpreis, aRabattPreis, aGesamtNetto, aGesamtBrutto: Extended; aRabattProzentNeu, aMwstPrz: Double; aPaketNr, aPaketSubNr, aKundeNr: Integer; aVersandZeitpunkt, aFertigFuerVersandZeitpunkt:
-    TDateTime; const aVersandZeitpunktWer, aAbschlussZeitpunktWer: string; aPA, aGLIMS_SiteID: Integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber: Integer; aGLIMS_ImportiertWann: TDateTime; aMitarbeiterNr, aGLIMS_MitarbeiterNr: Integer);
-var
-  mQuery : TAdoQuery;
-begin
-//           @ID bigint = 0
-//           ,@Datum datetime
-//           ,@PI bigint
-//           ,@AnalyseNr int
-//           ,@ULfdnr int
-//           ,@Status nvarchar(25)
-//           ,@AbschlussDatum date
-//           ,@AbschlussZeitpunkt datetime
-//           ,@ErstellZeitpunktPB datetime
-//           ,@DruckZeitpunktPBS datetime
-//           ,@Bezeichnung nvarchar(40)
-//           ,@Geloescht int
-//           ,@Menge numeric(10,4)
-//           ,@Einzelpreis numeric(15,5)
-//           ,@RabattPreis numeric(15,5)
-//           ,@GesamtNetto numeric(15,5)
-//           ,@GesamtBrutto numeric(15,5)
-//           ,@RabattProzentNeu numeric(4,2)
-//           ,@MwstPrz numeric(5,2)
-//           ,@PaketNr int
-//           ,@PaketSubNr int
-//           ,@KundeNr int
-//           ,@VersandZeitpunkt datetime
-//           ,@FertigFuerVersandZeitpunkt datetime
-//           ,@VersandZeitpunktWer nvarchar(50)
-//           ,@AbschlussZeitpunktWer nvarchar(50)
-//           ,@PA int
-//           ,@GLIMS_SiteID int
-//           ,@GLIMS_Schema nvarchar(20)
-//           ,@GLIMS_SampleNumber int
-//           ,@GLIMS_ImportiertWann datetime
-//           ,@MitarbeiterNr int
-//           ,@GLIMS_MitarbeiterNr int
-
-  mQuery := TAdoQuery.Create(nil);
-  try
-    mQuery.Connection := DB;
-    mQuery.SQL.Add('INSERT INTO PerformanceInfo_V');
-    mQuery.Sql.Add('( ');
-    mQuery.Sql.Add(' PI');
-    mQuery.Sql.Add(',AnalyseNr');
-    mQuery.Sql.Add(',ULfdNr');
-    mQuery.Sql.Add(',Status');
-    mQuery.Sql.Add(' )');
-    mQuery.Sql.Add('VALUES');
-    mQuery.Sql.Add('( ');
-    mQuery.Sql.Add(' :PI');
-    mQuery.Sql.Add(',:AnalyseNr');
-    mQuery.Sql.Add(',:ULfdNr');
-    mQuery.Sql.Add(',:Status');
-    mQuery.Sql.Add(' )');
-    mQuery.Parameters.ParamByName('PI').Value := aPI;
-    mQuery.Parameters.ParamByName('AnalyseNr').Value := aAnalyseNr;
-    mQuery.Parameters.ParamByName('ULfdNr').Value := aUlfdNr;
-    mQuery.Parameters.ParamByName('Status').Value := cPerformanceInfoStatus[TPerformanceInfoStatus.pfiNeu];
-    mQuery.ExecSQL;
-  finally
-    mQuery.Free;
-  end;
 end;
 
 procedure TPerformanceInfoData.PrepAnalyseNrWhereSql;
@@ -870,7 +813,7 @@ end;
 
 procedure TPerformanceInfoData.PresetParameter(aParaQuery: TADOQuery);
 begin
-  prcIU.Parameters.ParamValues['@ID'] := aParaQuery.FieldByName('ID').AsLargeInt;
+  prcIU.Parameters.ParamByName('@ID').Value := aParaQuery.FieldByName('ID').AsInteger;
 
 //           @ID bigint = 0
 //           ,@Datum datetime
@@ -1064,7 +1007,7 @@ begin
       or (qrPI.Active and qrPI.Locate('PI;AnalyseNr;ULfdNr', VarArrayOf([mPI,aProbe.PruefAuftrag[i].Art,i]), []))
       then continue;
 
-      NeuerAnalysenEintrag(
+      SpeicherAnalysenEintrag(
         0, // ID
         MinDateTime,// Datum
         mPI,
@@ -1138,6 +1081,47 @@ begin
   qrArbeit.Parameters.ParamByName('AnalyseNr').Value := aAnalyseNr;
   qrArbeit.Parameters.ParamByName('ULfdNr').Value := aULfdNr;
   qrArbeit.ExecSQL;
+end;
+
+procedure TPerformanceInfoData.SpeicherAnalysenEintrag(aID: Integer; aDatum: TDateTime; aPI: Int64; aAnalyseNr, aULfdNr: integer; const aStatus: string; aAbschlussDatum, aAbschlussZeitpunkt, aErstellZeitpunktPB, aDruckZeitpunktPBS: TDateTime; const aBezeichnung: string; aGeloescht: Integer; aMenge, aEinzelpreis, aRabattPreis, aGesamtNetto, aGesamtBrutto: Extended; aRabattProzentNeu, aMwstPrz: Double; aPaketNr, aPaketSubNr, aKundeNr: Integer; aVersandZeitpunkt, aFertigFuerVersandZeitpunkt:
+    TDateTime; const aVersandZeitpunktWer, aAbschlussZeitpunktWer: string; aPA, aGLIMS_SiteID: Integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber: Integer; aGLIMS_ImportiertWann: TDateTime; aMitarbeiterNr, aGLIMS_MitarbeiterNr: Integer);
+var
+  mQuery : TAdoQuery;
+begin
+  prcIU.Parameters.ParamByName('@ID').Value := aID;
+  prcIU.Parameters.ParamByName('@Datum').Value := TConvertDatum.StaticPrepDateTimeForDB(aDatum);
+  prcIU.Parameters.ParamByName('@PI').Value := aPI;
+  prcIU.Parameters.ParamByName('@AnalyseNr').Value := aAnalyseNr;
+  prcIU.Parameters.ParamByName('@ULfdnr').Value := aULfdNr;
+  prcIU.Parameters.ParamByName('@Status').Value := aStatus;
+  prcIU.Parameters.ParamByName('@AbschlussDatum').Value := TConvertDatum.StaticPrepDateForDB(aAbschlussDatum);
+  prcIU.Parameters.ParamByName('@AbschlussZeitpunkt').Value := TConvertDatum.StaticPrepDateTimeForDB(aAbschlussZeitpunkt);
+  prcIU.Parameters.ParamByName('@ErstellZeitpunktPB').Value := TConvertDatum.StaticPrepDateTimeForDB(aErstellZeitpunktPB);
+  prcIU.Parameters.ParamByName('@DruckZeitpunktPBS').Value := TConvertDatum.StaticPrepDateTimeForDB(aDruckZeitpunktPBS);
+  prcIU.Parameters.ParamByName('@Bezeichnung').Value := aBezeichnung;
+  prcIU.Parameters.ParamByName('@Geloescht').Value := aGeloescht;
+  prcIU.Parameters.ParamByName('@Menge').Value := aMenge;
+  prcIU.Parameters.ParamByName('@Einzelpreis').Value := aEinzelpreis;
+  prcIU.Parameters.ParamByName('@RabattPreis').Value := aRabattPreis;
+  prcIU.Parameters.ParamByName('@GesamtNetto').Value := aGesamtNetto;
+  prcIU.Parameters.ParamByName('@GesamtBrutto').Value := aGesamtBrutto;
+  prcIU.Parameters.ParamByName('@RabattProzentNeu').Value := aRabattProzentNeu;
+  prcIU.Parameters.ParamByName('@MwstPrz').Value := aMwstPrz;
+  prcIU.Parameters.ParamByName('@PaketNr').Value := aPaketNr;
+  prcIU.Parameters.ParamByName('@PaketSubNr').Value := aPaketSubNr;
+  prcIU.Parameters.ParamByName('@KundeNr').Value := aKundeNr;
+  prcIU.Parameters.ParamByName('@VersandZeitpunkt').Value := TConvertDatum.StaticPrepDateTimeForDB(aVersandZeitpunkt);
+  prcIU.Parameters.ParamByName('@FertigFuerVersandZeitpunkt').Value := TConvertDatum.StaticPrepDateTimeForDB(aFertigFuerVersandZeitpunkt);
+  prcIU.Parameters.ParamByName('@VersandZeitpunktWer').Value := aVersandZeitpunktWer;
+  prcIU.Parameters.ParamByName('@AbschlussZeitpunktWer').Value := aAbschlussZeitpunktWer;
+  prcIU.Parameters.ParamByName('@PA').Value := aPA;
+  prcIU.Parameters.ParamByName('@GLIMS_SiteID').Value := aGLIMS_SiteID;
+  prcIU.Parameters.ParamByName('@GLIMS_Schema').Value := aGLIMS_Schema;
+  prcIU.Parameters.ParamByName('@GLIMS_SampleNumber').Value := aGLIMS_SampleNumber;
+  prcIU.Parameters.ParamByName('@GLIMS_ImportiertWann').Value := TConvertDatum.StaticPrepDateTimeForDB(aGLIMS_ImportiertWann);
+  prcIU.Parameters.ParamByName('@MitarbeiterNr').Value := aMitarbeiterNr;
+  prcIU.Parameters.ParamByName('@GLIMS_MitarbeiterNr').Value := aGLIMS_MitarbeiterNr;
+  prcIU.ExecProc;
 end;
 
 class function TPerformanceInfoData.StaticAlleLoeschen(const aConnectionString: string; aPI: Int64): Boolean;
@@ -1327,6 +1311,11 @@ end;
 
 
 end.
+
+
+
+
+
 
 
 

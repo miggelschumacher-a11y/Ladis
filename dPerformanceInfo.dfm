@@ -87,6 +87,7 @@ object PerformanceInfoData: TPerformanceInfoData
     Connection = DB
     ProcedureName = 'prcIU_PerformanceInfo'
     Parameters = <>
+    Prepared = True
     Left = 224
     Top = 152
   end
