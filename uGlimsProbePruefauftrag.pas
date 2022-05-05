@@ -34,7 +34,7 @@ type
 implementation
 
 uses
-  uAnalyse, uConvertDatum, Calls, dGlimsLog;
+  uAnalyse, uConvertDatum, Calls, dGlimsLog, dPerformanceInfo, uException;
 
 {
 ********************************************************************************************************************************************************************************************************************************************* TGlimsProbePruefauftrag **********************************************************************************************************************************************************************************************************************************************
@@ -109,11 +109,13 @@ var
   mPiStr: string;
   mSaveAction : TSaveAction;
   I: Integer;
+  mGLIMS_MitarbeiterNr: Integer;
 begin
   mProbe := nil;
+  mGLIMS_MitarbeiterNr:= 0;  // TODO : GLIMS_MitarbeiterNr
 
-  if not OpenImportProbenPruefauftraege then
-    exit;
+  if not OpenImportProbenPruefauftraege
+  then exit;
 
   try
     fqGlimsPruefauftrag.First;
@@ -157,8 +159,8 @@ begin
                                       fqGlimsPruefauftrag.FieldByName('GlIMS_Schema').AsString,mPiStr]);
         end;
 
-        if not fProbenIdentListe.FindPI(fqGlimsPruefauftrag.FieldByName('PiNr').AsInteger)then
-        begin
+        if not fProbenIdentListe.FindPI(fqGlimsPruefauftrag.FieldByName('PiNr').AsInteger)
+        then begin
           // Freigabe erfolgt mit fProbenIdentListe.clear oder fProbenIdentListe.Free
           mProbenIdent := TProbenIdent.Create;
           mProbenIdent.PI := fqGlimsPruefauftrag.FieldByName('PiNr').AsInteger;
@@ -252,6 +254,34 @@ begin
                                                  fqGlimsPruefauftrag.FieldByName('GLIMS_Schema').AsString,
                                                  fqGlimsPruefauftrag.FieldByName('GLIMS_SampleNumber').AsInteger,
                                                  fqGlimsPruefauftrag.FieldByName('GLIMS_TestNumber').AsInteger));
+          end;
+
+          // PerformanceInfo
+          try
+            TPerformanceInfoData.StaticEvalGlimsEintrag(self.fDB.ConnectionString,
+                                                        fqGlimsPruefauftrag.FieldByName('SiteID').AsInteger,
+                                                        fqGlimsPruefauftrag.FieldByName('GlIMS_Schema').AsString,
+                                                        fqGlimsPruefauftrag.FieldByName('GLIMS_SampleNumber').AsInteger,
+                                                        mGLIMS_MitarbeiterNr
+                                                        );
+          except
+            on E : EGLIMS_MitarbeiterNrNichtGefunden
+            do begin
+              raise EGLimsImport.CreateFmt( 'Probe SiteID/GlIMS_Schema "%d/%s" GLIMS-MitarbeiterNr. %d -> GLIMS-Mitarbeiter-Nr. ist keinem Ladis-Benutzer zugeordnet!',
+                                          [fqGlimsPruefauftrag.FieldByName('SiteID').AsInteger,
+                                           fqGlimsPruefauftrag.FieldByName('GlIMS_Schema').AsString,
+                                           fqGlimsPruefauftrag.FieldByName('PiLfdr').AsInteger,
+                                           mGLIMS_MitarbeiterNr]);
+            end;
+
+            on E : ELadisMitarbeiterNrNichtGefunden
+            do begin
+              raise EGLimsImport.CreateFmt( 'Probe SiteID/GlIMS_Schema "%d/%s" GLIMS-MitarbeiterNr. %d -> Ladis-Mitarbeiter-Nr. ist nicht gesetzt!',
+                                          [fqGlimsPruefauftrag.FieldByName('SiteID').AsInteger,
+                                           fqGlimsPruefauftrag.FieldByName('GlIMS_Schema').AsString,
+                                           fqGlimsPruefauftrag.FieldByName('PiLfdr').AsInteger,
+                                           mGLIMS_MitarbeiterNr]);
+            end;
           end;
 
           fqGlimsPruefauftrag.First;

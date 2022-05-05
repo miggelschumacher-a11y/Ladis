@@ -107,9 +107,7 @@ var
   mPiStr : string;
   mSaveAction : TSaveAction;
   mGlimsProbePruefauftrag : TGlimsProbePruefauftrag;
-  mGLIMS_MitarbeiterNr: Integer;
 begin
-  mGLIMS_MitarbeiterNr:= 0;  // TODO : GLIMS_MitarbeiterNr
   mSaveAction := TSaveAction.svaNone;
   try
     OpenImportProben;
@@ -139,11 +137,24 @@ begin
           begin
             // Es gibt die Probe in Ladis schon.
             // Ueberschreiben erlaubt?
-            if not Ueberschreiben then
-              // Ueberschreiben ist nicht erlaubt.
+            if not Ueberschreiben
+            then // Ueberschreiben ist nicht erlaubt.
               raise EGLimsImport.CreateFmt(cKeinImport + 'Probe SiteID/GlIMS_Schema "%d/%s" -> Probe mit PI "%s" ist schon vorhanden!',
                                          [fqGlimsProbe.FieldByName('SiteID').AsInteger,
                                           fqGlimsProbe.FieldByName('GlIMS_Schema').AsString,mPiStr]);
+
+           // Ist die richtige PI geladen worden?
+            if(mProbe.GetPI <> fqGlimsProbe.FieldByName('PiNr').AsString)
+            then begin
+              raise EGLimsImport.Create(MakeInfo(Format('"PI" %s -> Die aus Ladis geladene PI (%s) ist falsch!',
+                                                 [mProbe.GetPI,
+                                                  fqGlimsProbe.FieldByName('PiNr').AsString,
+                                                  fqGlimsProbe.FieldByName('Ulfd').AsInteger]),
+                                                  fqGlimsProbe.FieldByName('SiteID').AsInteger,
+                                                  fqGlimsProbe.FieldByName('GLIMS_Schema').AsString,
+                                                  fqGlimsProbe.FieldByName('GLIMS_SampleNumber').AsInteger,
+                                                  fqGlimsProbe.FieldByName('GLIMS_TestNumber').AsInteger));
+            end;
             // mLadisProbe mit dem in Ladis gefundenen Werten fuellen.
             mLadisProbe := mProbe.LadisProbe;
           end;
@@ -259,6 +270,7 @@ begin
             mLadisProbe.HerkunftslandKz := mKuSatz.LandKz;
           end;
 
+          mProbe.LadisProbe := mLadisProbe;
           mSaveAction := mProbe.SaveProbe;
           case mSaveAction of
             TSaveAction.svaNeu :
@@ -278,35 +290,6 @@ begin
         finally
           mProbe.Free;
         end;
-
-        // PerformanceInfo
-        try
-          TPerformanceInfoData.StaticEvalGlimsEintrag(self.fDB.ConnectionString,
-                                                      fqGlimsProbe.FieldByName('SiteID').AsInteger,
-                                                      fqGlimsProbe.FieldByName('GlIMS_Schema').AsString,
-                                                      fqGlimsProbe.FieldByName('GLIMS_SampleNumber').AsInteger,
-                                                      mGLIMS_MitarbeiterNr
-                                                      );
-        except
-          on E : EGLIMS_MitarbeiterNrNichtGefunden
-          do begin
-            raise EGLimsImport.CreateFmt( 'Probe SiteID/GlIMS_Schema "%d/%s" GLIMS-MitarbeiterNr. %d -> GLIMS-Mitarbeiter-Nr. ist keinem Ladis-Benutzer zugeordnet!',
-                                        [fqGlimsProbe.FieldByName('SiteID').AsInteger,
-                                         fqGlimsProbe.FieldByName('GlIMS_Schema').AsString,
-                                         fqGlimsProbe.FieldByName('PiLfdr').AsInteger,
-                                         mGLIMS_MitarbeiterNr]);
-          end;
-
-          on E : ELadisMitarbeiterNrNichtGefunden
-          do begin
-            raise EGLimsImport.CreateFmt( 'Probe SiteID/GlIMS_Schema "%d/%s" GLIMS-MitarbeiterNr. %d -> Ladis-Mitarbeiter-Nr. ist nicht gesetzt!',
-                                        [fqGlimsProbe.FieldByName('SiteID').AsInteger,
-                                         fqGlimsProbe.FieldByName('GlIMS_Schema').AsString,
-                                         fqGlimsProbe.FieldByName('PiLfdr').AsInteger,
-                                         mGLIMS_MitarbeiterNr]);
-          end;
-        end;
-
       except
         on E : EGLimsImport do begin
           ManageInfo(E.Message, cIsFehler);
@@ -322,8 +305,8 @@ end;
 
 procedure TGLimsProbe.Import;
 begin
-  ManageInfo('Proben-Import ist noch nicht freigegeben!', true);
-  exit;
+//  ManageInfo('Proben-Import ist noch nicht freigegeben!', true);
+//  exit;
 
   DoImport;
 end;
