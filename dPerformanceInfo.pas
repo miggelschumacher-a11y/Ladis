@@ -34,7 +34,6 @@ type
     procedure PrepPI_WhereSql;
     procedure PrepUlfdNrWhereSql;
     procedure PrepGlimsSiteID_WhereSql;
-    procedure PrepGlimsSiteID_WhereSql1;
     procedure PrepGimsSampleNumberWhereSql;
   public
     constructor Create(const aConnectionString : string); reintroduce;
@@ -674,9 +673,11 @@ begin
   try
     aQuery.Close;
     try
+      aQuery.Parameters.Clear;
       aQuery.Sql.Clear;
       aQuery.Sql.AddStrings(fSelectSql);
-      aQuery.Sql.Add(aTableHints);
+      if(Trim(aTableHints) <> '')
+      then aQuery.Sql.Add(aTableHints);
       aQuery.Sql.Add('where 1=1');
       aQuery.Sql.AddStrings(fWhereSql);
       aQuery.Prepared := true;
@@ -693,7 +694,7 @@ begin
       if (mPara <> nil) then
       begin
         mPara.Direction := TParameterDirection.pdInput;
-        mPara.DataType := TFieldType.ftString;
+        mPara.DataType := TFieldType.ftInteger;
         mPara.Value := aGLIMS_SiteID;
       end;
 
@@ -709,7 +710,7 @@ begin
       if (mPara <> nil) then
       begin
         mPara.Direction := TParameterDirection.pdInput;
-        mPara.DataType := TFieldType.ftDateTime;
+        mPara.DataType := TFieldType.ftInteger;
         mPara.Value := aGLIMS_SampleNumber;
       end;
 
@@ -763,7 +764,7 @@ begin
 //      mPara.Value := aKundeNr;
 //    end;
 
-  //    LadisSaveToFile(aQuery.SQL);
+//      LadisSaveToFile(aQuery.SQL);
       aQuery.Open;
       result := not aQuery.IsEmpty;
 
@@ -831,11 +832,6 @@ begin
 end;
 
 procedure TPerformanceInfoData.PrepGlimsSiteID_WhereSql;
-begin
-  fWhereSql.Add('and GLIMS_SiteID = :GLIMS_SiteID');
-end;
-
-procedure TPerformanceInfoData.PrepGlimsSiteID_WhereSql1;
 begin
   fWhereSql.Add('and GLIMS_SiteID = :GLIMS_SiteID');
 end;
@@ -1362,6 +1358,7 @@ end;
 
 
 end.
+
 
 
 

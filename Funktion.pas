@@ -431,7 +431,6 @@ type
     fInfoTextListe : TInfoTextManager;
     fPbVersandManager: TPbVersandManager;
     fLogUserData: TLogUserData;
-    procedure ThreadBeenden(aThread : TBasisThread);
     procedure OnEvalDB_Info(var Msg : TMessage);message cOnEvalDB_Info;
     procedure OnPrognosToDB(var Msg : TMessage);message cOnPrognoseToDB;
     procedure setConnectionString;
@@ -487,6 +486,7 @@ type
     // Dieses Flag dient zum An- und Ab-schalten von Aktionen, die nur im Normalbetrieb gebraucht werden
     NORMAL_RUN         : boolean;
     CLEAN_RESULTS      : boolean;
+    procedure ThreadBeenden(aThread : TBasisThread);
     class procedure LogEvent(const aLog : string);
     function CheckUniqueUser:Boolean;
     procedure LogException(ExceptObj: TObject; ExceptAddr: Pointer; IsOS: Boolean);
@@ -497,6 +497,8 @@ type
     property PbVersandOrdner : TPbVersandOrdner read fPbVersandOrdner write fPbVersandOrdner;
     property PbVersandManager: TPbVersandManager read fPbVersandManager;
     property IP_Adress: string read GetIP_Adress;
+    property PrognoseDB : TPrognoseDB read fPrognoseDB;
+
   end;
 
 var
