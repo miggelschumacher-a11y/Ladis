@@ -107,8 +107,10 @@ var
   mPiStr : string;
   mSaveAction : TSaveAction;
   mGlimsProbePruefauftrag : TGlimsProbePruefauftrag;
+  mFehler: TStringList;
 begin
   mSaveAction := TSaveAction.svaNone;
+//  mFehler:= TStringList.create;
   try
     OpenImportProben;
     while not fqGlimsProbe.Eof do
@@ -130,6 +132,17 @@ begin
           mLadisProbe.PIDat := TConvertDatum.Static_DbDateStrToInt(fqGlimsProbe.FieldByName('PiDat').AsString);
           mLadisProbe.PILfd := fqGlimsProbe.FieldByName('PiLfd').AsInteger;
           mPiStr := GetPiKey(mLadisProbe.PIDat, mLadisProbe.PILfd);
+
+          if(Trim(mPiStr) <> Trim(fqGlimsProbe.FieldByName('PiNr').AsString))
+          then begin
+            raise EGLimsImport.Create(
+              MakeInfo(Format('Ermittelte PI "%s" aus den Import-Daten (PiDat, PiLfd) ist ungleich der PI "%s" aus Import-Daten  (PiNr)!',[mPiStr,fqGlimsProbe.FieldByName('PiNr').AsString]),
+                       fqGlimsProbe.FieldByName('SiteID').AsInteger,
+                       fqGlimsProbe.FieldByName('GLIMS_Schema').AsString,
+                       fqGlimsProbe.FieldByName('GLIMS_SampleNumber').AsInteger,
+                       0 // GLIMS_Test-Nr. gibt es hier nicht
+                       ));
+          end;
           ManageInfo(Format('Prüfe Probe -> PI%s',[mPiStr]), not cIsFehler);
 
           // Gibt es die Probe in Ladis schon?
@@ -146,14 +159,13 @@ begin
            // Ist die richtige PI geladen worden?
             if(mProbe.GetPI <> fqGlimsProbe.FieldByName('PiNr').AsString)
             then begin
-              raise EGLimsImport.Create(MakeInfo(Format('"PI" %s -> Die aus Ladis geladene PI (%s) ist falsch!',
-                                                 [mProbe.GetPI,
-                                                  fqGlimsProbe.FieldByName('PiNr').AsString,
-                                                  fqGlimsProbe.FieldByName('Ulfd').AsInteger]),
-                                                  fqGlimsProbe.FieldByName('SiteID').AsInteger,
-                                                  fqGlimsProbe.FieldByName('GLIMS_Schema').AsString,
-                                                  fqGlimsProbe.FieldByName('GLIMS_SampleNumber').AsInteger,
-                                                  fqGlimsProbe.FieldByName('GLIMS_TestNumber').AsInteger));
+              raise EGLimsImport.Create(
+              MakeInfo(Format('"PI" %s -> Die aus Ladis geladene PI (%s) ist falsch!',[mProbe.GetPI,fqGlimsProbe.FieldByName('PiNr').AsString]),
+                       fqGlimsProbe.FieldByName('SiteID').AsInteger,
+                       fqGlimsProbe.FieldByName('GLIMS_Schema').AsString,
+                       fqGlimsProbe.FieldByName('GLIMS_SampleNumber').AsInteger,
+                       0 // GLIMS_Test-Nr. gibt es hier nicht
+                       ));
             end;
             // mLadisProbe mit dem in Ladis gefundenen Werten fuellen.
             mLadisProbe := mProbe.LadisProbe;
@@ -273,18 +285,9 @@ begin
           mProbe.LadisProbe := mLadisProbe;
           mSaveAction := mProbe.SaveProbe;
           case mSaveAction of
-            TSaveAction.svaNeu :
-            begin
-              ManageInfo(Format(cImportiert + '(Neu) PI %s',[mProbe.GetPI]), not cIsFehler);
-            end;
-
-            TSaveAction.svaUeberschrieben :
-            begin
-              ManageInfo(Format(cImportiert + '(Überschrieben) PI %s',[mProbe.GetPI]), not cIsFehler);
-            end;
-
-            else
-              ManageInfo(Format(cImportiert + 'PI %s',[mProbe.GetPI]), not cIsFehler)
+            TSaveAction.svaNeu : ManageInfo(Format(cImportiert + '(Neu) PI %s',[mProbe.GetPI]), not cIsFehler);
+            TSaveAction.svaUeberschrieben : ManageInfo(Format(cImportiert + '(Überschrieben) PI %s',[mProbe.GetPI]), not cIsFehler);
+            else ManageInfo(Format(cImportiert + 'PI %s',[mProbe.GetPI]), not cIsFehler)
           end; //case
           fqGlimsProbe.Delete;
         finally

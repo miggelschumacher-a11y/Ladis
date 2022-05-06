@@ -122,54 +122,70 @@ begin
     while (not fqGlimsPruefauftrag.Eof) do
     begin
       try
-        if ((fqGlimsPruefauftrag.FieldByName('Ulfd').AsInteger < 1)or(fqGlimsPruefauftrag.FieldByName('Ulfd').AsInteger > 30)) then
-          raise EGLimsImport.Create(MakeInfo(Format('Feld "Ulfd" (%d) ist ungültig!',[fqGlimsPruefauftrag.FieldByName('Ulfd').AsInteger]),
-                                             fqGlimsPruefauftrag.FieldByName('SiteID').AsInteger,
-                                             fqGlimsPruefauftrag.FieldByName('GLIMS_Schema').AsString,
-                                             fqGlimsPruefauftrag.FieldByName('GLIMS_SampleNumber').AsInteger,
-                                             fqGlimsPruefauftrag.FieldByName('GLIMS_TestNumber').AsInteger));
+      { TODO : GLIMS-Mitarbeiter-Nr prüfen }
+//  if not mGLIMS_MitarbeiterNrGefunden
+//  then begin
+//    mFehler:= TStringlist.Create;
+//    try
+//      mFehler.Add(Format('GLIMS_SiteID: %d',[aGLIMS_SiteID]));
+//      mFehler.Add(Format('GLIMS_Schema: %s',[aGLIMS_Schema]));
+//      mFehler.Add(Format('GLIMS_SampleNumber: %d',[aGLIMS_SampleNumber]));
+//      mFehler.Add('');
+//      mFehler.Add('GLIMS-Mitarbeiter-Nr. nicht gefunden!');
+//      raise EGLIMS_MitarbeiterNrNichtGefunden.Create(mFehler.Text);
+//    finally
+//      mFehler.Free;
+//    end;
+//  end;//if
+
+
+        if ((fqGlimsPruefauftrag.FieldByName('Ulfd').AsInteger < 1)or(fqGlimsPruefauftrag.FieldByName('Ulfd').AsInteger > 30))
+        then raise EGLimsImport.Create(MakeInfo(Format('Feld "Ulfd" (%d) ist ungültig!',[fqGlimsPruefauftrag.FieldByName('Ulfd').AsInteger]),
+                                       fqGlimsPruefauftrag.FieldByName('SiteID').AsInteger,
+                                       fqGlimsPruefauftrag.FieldByName('GLIMS_Schema').AsString,
+                                       fqGlimsPruefauftrag.FieldByName('GLIMS_SampleNumber').AsInteger,
+                                       fqGlimsPruefauftrag.FieldByName('GLIMS_TestNumber').AsInteger));
 
         ManageInfo('Prüfe Probe-Prüfauftrag-Analyse -> Ulfd ' + fqGlimsPruefauftrag.FieldByName('Ulfd').AsString, not cIsFehler);
 
-        if (fqGlimsPruefauftrag.FieldByName('Art').AsInteger <= 0) then
-          raise EGLimsImport.Create(MakeInfo(Format('Feld "Art" (%d) ist ungültig!',[fqGlimsPruefauftrag.FieldByName('Art').AsInteger]),
-                                             fqGlimsPruefauftrag.FieldByName('SiteID').AsInteger,
-                                             fqGlimsPruefauftrag.FieldByName('GLIMS_Schema').AsString,
-                                             fqGlimsPruefauftrag.FieldByName('GLIMS_SampleNumber').AsInteger,
-                                             fqGlimsPruefauftrag.FieldByName('GLIMS_TestNumber').AsInteger));
+        if (fqGlimsPruefauftrag.FieldByName('Art').AsInteger <= 0)
+        then raise EGLimsImport.Create(MakeInfo(Format('Feld "Art" (%d) ist ungültig!',[fqGlimsPruefauftrag.FieldByName('Art').AsInteger]),
+                                       fqGlimsPruefauftrag.FieldByName('SiteID').AsInteger,
+                                       fqGlimsPruefauftrag.FieldByName('GLIMS_Schema').AsString,
+                                       fqGlimsPruefauftrag.FieldByName('GLIMS_SampleNumber').AsInteger,
+                                       fqGlimsPruefauftrag.FieldByName('GLIMS_TestNumber').AsInteger));
 
 
         // Gibt es in Ladis eine Analyse mit der Nummer?
-        if (not TAnalyse.StaticAnalyseExists(fqGlimsPruefauftrag.FieldByName('Art').AsInteger, not cPartialSearch)) then
-          // Es gibt in Ladis keine Analyse mit der Nummer.
-          raise EGLimsImport.Create(MakeInfo(Format('Feld "Art" (%d) nicht gefunden!',[fqGlimsPruefauftrag.FieldByName('Art').AsInteger]),
-                                             fqGlimsPruefauftrag.FieldByName('SiteID').AsInteger,
-                                             fqGlimsPruefauftrag.FieldByName('GLIMS_Schema').AsString,
-                                             fqGlimsPruefauftrag.FieldByName('GLIMS_SampleNumber').AsInteger,
-                                             fqGlimsPruefauftrag.FieldByName('GLIMS_TestNumber').AsInteger));
+        if (not TAnalyse.StaticAnalyseExists(fqGlimsPruefauftrag.FieldByName('Art').AsInteger, not cPartialSearch))
+        // Es gibt in Ladis keine Analyse mit der Nummer.
+        then raise EGLimsImport.Create(MakeInfo(Format('Feld "Art" (%d) nicht gefunden!',[fqGlimsPruefauftrag.FieldByName('Art').AsInteger]),
+                                       fqGlimsPruefauftrag.FieldByName('SiteID').AsInteger,
+                                       fqGlimsPruefauftrag.FieldByName('GLIMS_Schema').AsString,
+                                       fqGlimsPruefauftrag.FieldByName('GLIMS_SampleNumber').AsInteger,
+                                       fqGlimsPruefauftrag.FieldByName('GLIMS_TestNumber').AsInteger));
 
         FillChar(mLadisProbe,SizeOf(mLadisProbe),0);
         mPiStr := TProbe.Static_GetPI(TProbe.StaticExtractPiDat(fqGlimsPruefauftrag.FieldByName('PiNr').AsString),
                                       TProbe.StaticExtractPiLfd(fqGlimsPruefauftrag.FieldByName('PiNr').AsString));
 
-        if not TProbe.StaticProbeExists(mPiStr) then
-        begin
-          raise EGLimsImport.CreateFmt(cKeinImport + 'Probe SiteID/GlIMS_Schema "%d/%s" -> Probe mit PI "%s" ist nicht vorhanden!',
-                                     [fqGlimsPruefauftrag.FieldByName('SiteID').AsInteger,
-                                      fqGlimsPruefauftrag.FieldByName('GlIMS_Schema').AsString,mPiStr]);
-        end;
+        if not TProbe.StaticProbeExists(mPiStr)
+        then raise EGLimsImport.CreateFmt(cKeinImport + 'Probe SiteID/GlIMS_Schema "%d/%s" -> Probe mit PI "%s" ist nicht vorhanden!',
+                                         [fqGlimsPruefauftrag.FieldByName('SiteID').AsInteger,
+                                         fqGlimsPruefauftrag.FieldByName('GlIMS_Schema').AsString,mPiStr]);
 
-        if not fProbenIdentListe.FindPI(fqGlimsPruefauftrag.FieldByName('PiNr').AsInteger)
+        if not fProbenIdentListe.FindSatz(fqGlimsPruefauftrag.FieldByName('PiNr').AsLargeInt,
+                                          fqGlimsPruefauftrag.FieldByName('Ulfd').AsInteger)
         then begin
           // Freigabe erfolgt mit fProbenIdentListe.clear oder fProbenIdentListe.Free
           mProbenIdent := TProbenIdent.Create;
-          mProbenIdent.PI := fqGlimsPruefauftrag.FieldByName('PiNr').AsInteger;
+          mProbenIdent.PI := fqGlimsPruefauftrag.FieldByName('PiNr').AsLargeInt;
           mProbenIdent.Ulfd := fqGlimsPruefauftrag.FieldByName('Ulfd').AsInteger;
           fProbenIdentListe.Add(mProbenIdent);
-        end;
+        end; //if
       except
-        on E: EGLimsImport do
-          ManageInfo(E.Message, cIsFehler);
+        on E: EGLimsImport
+        do ManageInfo(E.Message, cIsFehler);
       end; //try
       fqGlimsPruefauftrag.Next;
     end;//while
@@ -179,7 +195,7 @@ begin
       try
         fqGlimsPruefauftrag.Filtered := false;
         // DB-Daten mit der PI und Ulfd des aktuellen Eintrags aus fProbenIdentListe filtern.
-        fqGlimsPruefauftrag.Filter := Format('(PiNr = %d)',[fProbenIdentListe[i].PI]);
+        fqGlimsPruefauftrag.Filter := Format('(PiNr = %s and Ulfd = %d)',[IntToStr(fProbenIdentListe[i].PI), fProbenIdentListe[i].Ulfd]);
         fqGlimsPruefauftrag.Filtered := true;
         fqGlimsPruefauftrag.First;
 
@@ -262,7 +278,34 @@ begin
                                                         fqGlimsPruefauftrag.FieldByName('SiteID').AsInteger,
                                                         fqGlimsPruefauftrag.FieldByName('GlIMS_Schema').AsString,
                                                         fqGlimsPruefauftrag.FieldByName('GLIMS_SampleNumber').AsInteger,
-                                                        mGLIMS_MitarbeiterNr
+                                                        mGLIMS_MitarbeiterNr,
+                                                        now,
+                                                        fqGlimsPruefauftrag.FieldByName('PiNr').AsLargeInt,
+                                                        0, // aAnalyseNr
+                                                        fqGlimsPruefauftrag.FieldByName('Ulfd').AsInteger,
+                                                        cPerformanceInfoStatus[TPerformanceInfoStatus.pfiNeu],// aStatus
+                                                        MinDateTime, // aAbschlussDatum
+                                                        MinDateTime, // aAbschlussZeitpunkt
+                                                        MinDateTime, // aErstellZeitpunktPB
+                                                        MinDateTime, // aDruckZeitpunktPBS
+                                                        '', // aBezeichnung
+                                                        0, // aGeloescht
+                                                        0, // aMenge,
+                                                        0, // aEinzelpreis,
+                                                        0, // aRabattPreis,
+                                                        0, // aGesamtNetto,
+                                                        0, // aGesamtBrutto
+                                                        0, // aRabattProzentNeu
+                                                        0, // aMwstPrz
+                                                        0, // aPaketNr,
+                                                        0, // aPaketSubNr
+                                                        fqGlimsPruefauftrag.FieldByName('FuerKunde').AsInteger,
+                                                        MinDateTime, // aVersandZeitpunkt
+                                                        MinDateTime, // aFertigFuerVersandZeitpunkt
+                                                        '', // aVersandZeitpunktWer
+                                                        '', // aAbschlussZeitpunktWer
+                                                        fqGlimsPruefauftrag.FieldByName('PaNr').AsInteger,
+                                                        MinDateTime // aGLIMS_ImportiertWann
                                                         );
           except
             on E : EGLIMS_MitarbeiterNrNichtGefunden
@@ -305,8 +348,8 @@ end;
 procedure TGlimsProbePruefauftrag.Import;
 begin
 //
-ManageInfo('Probe-Prüfauftrag-Import ist noch nicht fertig!', true);
-exit;
+//ManageInfo('Probe-Prüfauftrag-Import ist noch nicht fertig!', true);
+//exit;
 
   DoImport;
 end;

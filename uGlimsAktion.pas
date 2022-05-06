@@ -121,7 +121,7 @@ procedure TGlimsAktion.DoImport;
 const
   cKundeSection = 'Import-Kunde-Aus-GLIMS';
   cProbeSection = 'Import-Probe-Aus-GLIMS';
-  cProbePruefAuftragSection = 'Import-Probe-Pruefauftrag-Aus-GLIMS';
+  cProbePruefAuftragSection = 'Import-ProbePruefauftrag-Aus-GLIMS';
   cAnsprechpartnerSection = 'Import-Ansprechpartner-Aus-GLIMS';
   cMesswertPruefSection = 'Import-MesswertPruef-Aus-GLIMS';
   cPruefSection = 'Import-Pruef-Aus-GLIMS';

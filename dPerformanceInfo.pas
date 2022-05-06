@@ -34,6 +34,7 @@ type
     procedure PrepPI_WhereSql;
     procedure PrepUlfdNrWhereSql;
     procedure PrepGlimsSiteID_WhereSql;
+    procedure PrepGlimsSiteID_WhereSql1;
     procedure PrepGimsSampleNumberWhereSql;
   public
     constructor Create(const aConnectionString : string); reintroduce;
@@ -73,10 +74,13 @@ type
     vorhanden sind. Falls nicht, werden sie angelegt.
     }
     class procedure StaticEvalData(const aConnectionString: string; aVonJahr, aVonMonat: Integer); static;
-    class function StaticSucheGlimsEintrag(const aConnectionString: string; aGLIMS_SiteID: Integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber: Integer): Boolean; static;
-    function EvalGlimsEintrag(aGLIMS_SiteID: Integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber, aGLIMS_MitarbeiterNr: Integer): Boolean;
-    class function StaticEvalGlimsEintrag(const aConnectionString: string; aGLIMS_SiteID: Integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber, aGLIMS_MitarbeiterNr: Integer): Boolean; static;
-    function SucheGlimsEintrag(aGLIMS_SiteID: Integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber: Integer): Boolean;
+    class function StaticSucheProbenGlimsEintrag(const aConnectionString: string; aGLIMS_SiteID: Integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber: Integer): Boolean; static;
+    function EvalGlimsEintrag(aGLIMS_SiteID: Integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber, aGLIMS_MitarbeiterNr: Integer; aDatum: TDateTime; aPI: Int64; aAnalyseNr, aULfdNr: integer; const aStatus: string; aAbschlussDatum, aAbschlussZeitpunkt, aErstellZeitpunktPB, aDruckZeitpunktPBS: TDateTime; const aBezeichnung: string; aGeloescht: Integer; aMenge, aEinzelpreis, aRabattPreis, aGesamtNetto, aGesamtBrutto: Extended; aRabattProzentNeu, aMwstPrz: Double; aPaketNr, aPaketSubNr,
+        aKundeNr: Integer; aVersandZeitpunkt, aFertigFuerVersandZeitpunkt: TDateTime; const aVersandZeitpunktWer, aAbschlussZeitpunktWer: string; aPA: Integer; aGLIMS_ImportiertWann: TDateTime): Boolean;
+    class function StaticEvalGlimsEintrag(const aConnectionString: string; aGLIMS_SiteID: Integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber, aGLIMS_MitarbeiterNr: Integer; aDatum: TDateTime; aPI: Int64; aAnalyseNr, aULfdNr: integer; const aStatus: string; aAbschlussDatum, aAbschlussZeitpunkt, aErstellZeitpunktPB, aDruckZeitpunktPBS: TDateTime; const aBezeichnung: string; aGeloescht: Integer; aMenge, aEinzelpreis, aRabattPreis, aGesamtNetto, aGesamtBrutto: Extended; aRabattProzentNeu,
+        aMwstPrz: Double; aPaketNr, aPaketSubNr, aKundeNr: Integer; aVersandZeitpunkt, aFertigFuerVersandZeitpunkt: TDateTime; const aVersandZeitpunktWer, aAbschlussZeitpunktWer: string; aPA: Integer; aGLIMS_ImportiertWann: TDateTime): Boolean; static;
+    function SucheGlimsProbenEintrag(aGLIMS_SiteID: Integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber: Integer): Boolean;
+    function SucheGlimsPruefEintrag(aGLIMS_SiteID: Integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber, aULfd: Integer): Boolean;
   end;
 
 implementation
@@ -133,9 +137,11 @@ begin
   fSelectSql.Add(',GLIMS_MitarbeiterNr');
   fSelectSql.Add('FROM PerformanceInfo_V');
 
+  qrPI.ConnectionString := aConnectionString;
   qrPI.Sql.Clear;
   qrPI.Sql.AddStrings(fSelectSql);
 
+  qrSuch.ConnectionString := aConnectionString;
   qrSuch.Sql.Clear;
   qrSuch.Sql.AddStrings(fSelectSql);
 
@@ -155,7 +161,8 @@ begin
   fqDelete.Prepared := true;
 
   fqHistorie := TADOQuery.Create(nil);
-  fqHistorie.Connection := DB;
+//  fqHistorie.Connection := DB;
+  fqHistorie.ConnectionString := aConnectionString;
   fqHistorie.SQL.Add('insert into Deleted_PerformanceInfo_V(');
   fqHistorie.SQL.Add(' Datum');
   fqHistorie.SQL.Add(',PI');
@@ -404,7 +411,7 @@ begin
         mPI64,
         mPruefsatz.Analyseart,
         mPruefsatz.ULfd,
-        '', // Status
+        cPerformanceInfoStatus[TPerformanceInfoStatus.pfiNeu], // Status
         MinDateTime, // qrSuch.FieldByName('AbschlussDatum').AsDateTime,
         MinDateTime, // qrSuch.FieldByName('AbschlussZeitpunkt').AsDateTime,
         now, //qrSuch.FieldByName('ErstellZeitpunktPB').AsDateTime,
@@ -471,7 +478,7 @@ begin
             mPI64,
             mPruefsatz.Analyseart,
             mPruefsatz.ULfd,
-            '', // Status
+            cPerformanceInfoStatus[TPerformanceInfoStatus.pfiNeu], // Status
             MinDateTime, // AbschlussDatum
             MinDateTime, // AbschlussZeitpunkt
             now, //ErstellZeitpunktPB
@@ -509,95 +516,131 @@ begin
   end;
 end;
 
-function TPerformanceInfoData.EvalGlimsEintrag(aGLIMS_SiteID: Integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber, aGLIMS_MitarbeiterNr: Integer): Boolean;
+function TPerformanceInfoData.EvalGlimsEintrag(aGLIMS_SiteID: Integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber, aGLIMS_MitarbeiterNr: Integer; aDatum: TDateTime; aPI: Int64; aAnalyseNr, aULfdNr: integer; const aStatus: string; aAbschlussDatum, aAbschlussZeitpunkt, aErstellZeitpunktPB, aDruckZeitpunktPBS: TDateTime; const aBezeichnung: string; aGeloescht: Integer; aMenge, aEinzelpreis, aRabattPreis, aGesamtNetto, aGesamtBrutto: Extended; aRabattProzentNeu, aMwstPrz: Double; aPaketNr,
+    aPaketSubNr, aKundeNr: Integer; aVersandZeitpunkt, aFertigFuerVersandZeitpunkt: TDateTime; const aVersandZeitpunktWer, aAbschlussZeitpunktWer: string; aPA: Integer; aGLIMS_ImportiertWann: TDateTime): Boolean;
 var
-  mVorhanden: Boolean;
-  mGLIMS_ImportiertWann: TDateTime;
-  mGLIMS_MitarbeiterNr: integer;
   mLadis_MitarbeiterNr: integer;
   mGLIMS_MitarbeiterNrGefunden: Boolean;
   mFehler: TStringlist;
+  mBezeichnung: string;
 begin
-  mVorhanden := SucheGlimsEintrag(aGLIMS_SiteID, aGLIMS_Schema, aGLIMS_SampleNumber);
+  mLadis_MitarbeiterNr := 995;
+  mGLIMS_MitarbeiterNrGefunden := TMitarbeiterOrdnerData.StaticSucheLadisMitarbeiterNr(aGLIMS_MitarbeiterNr,
+                                                                                       mLadis_MitarbeiterNr);
+{ TODO : Diesen Code-Block nur im Test deaktivieren. }
+//  if not mGLIMS_MitarbeiterNrGefunden
+//  then begin
+//    mFehler:= TStringlist.Create;
+//    try
+//      mFehler.Add(Format('GLIMS_SiteID: %d',[aGLIMS_SiteID]));
+//      mFehler.Add(Format('GLIMS_Schema: %s',[aGLIMS_Schema]));
+//      mFehler.Add(Format('GLIMS_SampleNumber: %d',[aGLIMS_SampleNumber]));
+//      mFehler.Add('');
+//      mFehler.Add('GLIMS-Mitarbeiter-Nr. nicht gefunden!');
+//      raise EGLIMS_MitarbeiterNrNichtGefunden.Create(mFehler.Text);
+//    finally
+//      mFehler.Free;
+//    end;
+//  end;//if
 
-  if(mVorhanden)
+  if(mLadis_MitarbeiterNr <= 0)
   then begin
-    mGLIMS_ImportiertWann := qrSuch.FieldByName('GLIMS_ImportiertWann').AsDateTime;
-    mGLIMS_MitarbeiterNr := qrSuch.FieldByName('GLIMS_MitarbeiterNr').AsInteger;
-  end else
-  begin
-    mGLIMS_ImportiertWann := now;
-    mGLIMS_MitarbeiterNr := aGLIMS_MitarbeiterNr;
+    mFehler:= TStringlist.Create;
+    try
+      mFehler.Add(Format('GLIMS_SiteID: %d',[aGLIMS_SiteID]));
+      mFehler.Add(Format('GLIMS_Schema: %s',[aGLIMS_Schema]));
+      mFehler.Add(Format('GLIMS_SampleNumber: %d',[aGLIMS_SampleNumber]));
+      mFehler.Add('');
+      mFehler.Add('Ladis-Mitarbeiter-Nr. nicht gefunden!');
+      raise ELadisMitarbeiterNrNichtGefunden.Create(mFehler.Text);
+    finally
+      mFehler.Free;
+    end;
   end;//if
 
-  mGLIMS_MitarbeiterNrGefunden := TMitarbeiterOrdnerData.StaticSucheLadisMitarbeiterNr(qrSuch.ConnectionString,
-                                                                                       mGLIMS_MitarbeiterNr,
-                                                                                       mLadis_MitarbeiterNr);
+  if(SucheGlimsPruefEintrag(aGLIMS_SiteID,
+                            aGLIMS_Schema,
+                            aGLIMS_SampleNumber,
+                            aULfdNr) = true)
+  then begin
+    // Es gibt schon einen Eintrag in der PerformanceInfo-Tabelle
+    if(aAnalyseNr = qrSuch.FieldByName('AnalyseNr').AsInteger)
+    then mBezeichnung := qrSuch.FieldByName('Bezeichnung').AsString
+    else mBezeichnung := aBeZeichnung;
 
-  SpeicherAnalysenEintrag(
-    qrSuch.FieldByName('ID').AsInteger,
-    qrSuch.FieldByName('Datum').AsDateTime,
-    qrSuch.FieldByName('PI').AsLargeInt,
-    qrSuch.FieldByName('AnalyseNr').AsInteger,
-    qrSuch.FieldByName('ULfdNr').AsInteger,
-    qrSuch.FieldByName('Status').AsString,
-    qrSuch.FieldByName('AbschlussDatum').AsDateTime,
-    qrSuch.FieldByName('AbschlussZeitpunkt').AsDateTime,
-    qrSuch.FieldByName('ErstellZeitpunktPB').AsDateTime,
-    qrSuch.FieldByName('DruckZeitpunktPBS').AsDateTime,
-    qrSuch.FieldByName('Bezeichnung').AsString,
-    qrSuch.FieldByName('Geloescht').AsInteger,
-    qrSuch.FieldByName('Menge').AsFloat,
-    qrSuch.FieldByName('Einzelpreis').AsFloat,
-    qrSuch.FieldByName('RabattPreis').AsFloat,
-    qrSuch.FieldByName('GesamtNetto').AsFloat,
-    qrSuch.FieldByName('GesamtBrutto').AsFloat,
-    qrSuch.FieldByName('RabattProzentNeu').AsFloat,
-    qrSuch.FieldByName('MwstPrz').AsFloat,
-    qrSuch.FieldByName('PaketNr').AsInteger,
-    qrSuch.FieldByName('PaketSubNr').AsInteger,
-    qrSuch.FieldByName('KundeNr').AsInteger,
-    qrSuch.FieldByName('VersandZeitpunkt').AsInteger,
-    qrSuch.FieldByName('FertigFuerVersandZeitpunkt').AsDateTime,
-    qrSuch.FieldByName('VersandZeitpunktWer').AsString,
-    qrSuch.FieldByName('AbschlussZeitpunktWer').AsString,
-    qrSuch.FieldByName('PA').AsInteger,
-    aGLIMS_SiteID,
-    aGLIMS_Schema,
-    aGLIMS_SampleNumber,
-    mGLIMS_ImportiertWann,
-    mLadis_MitarbeiterNr,
-    mGLIMS_MitarbeiterNr);
-
-    if not mGLIMS_MitarbeiterNrGefunden
-    then begin
-      mFehler:= TStringlist.Create;
-      try
-        mFehler.Add(Format('GLIMS_SiteID: %d',[aGLIMS_SiteID]));
-        mFehler.Add(Format('GLIMS_Schema: %s',[aGLIMS_Schema]));
-        mFehler.Add(Format('GLIMS_SampleNumber: %d',[aGLIMS_SampleNumber]));
-        mFehler.Add('');
-        mFehler.Add('GLIMS-Mitarbeiter-Nr. nicht gefunden!');
-        raise EGLIMS_MitarbeiterNrNichtGefunden.Create(mFehler.Text);
-      finally
-        mFehler.Free;
-      end;
-    end;//if
-
-    if(mLadis_MitarbeiterNr <= 0)
-    then begin
-      mFehler:= TStringlist.Create;
-      try
-        mFehler.Add(Format('GLIMS_SiteID: %d',[aGLIMS_SiteID]));
-        mFehler.Add(Format('GLIMS_Schema: %s',[aGLIMS_Schema]));
-        mFehler.Add(Format('GLIMS_SampleNumber: %d',[aGLIMS_SampleNumber]));
-        mFehler.Add('');
-        mFehler.Add('Ladis-Mitarbeiter-Nr. nicht gefunden!');
-        raise ELadisMitarbeiterNrNichtGefunden.Create(mFehler.Text);
-      finally
-        mFehler.Free;
-      end;
-    end;//if
+    SpeicherAnalysenEintrag(
+      qrSuch.FieldByName('ID').AsInteger,
+      qrSuch.FieldByName('Datum').AsDateTime,
+      aPI,
+      aAnalyseNr,
+      aULfdNr,
+      qrSuch.FieldByName('Status').AsString,
+      qrSuch.FieldByName('AbschlussDatum').AsDateTime,
+      qrSuch.FieldByName('AbschlussZeitpunkt').AsDateTime,
+      qrSuch.FieldByName('ErstellZeitpunktPB').AsDateTime,
+      qrSuch.FieldByName('DruckZeitpunktPBS').AsDateTime,
+      mBezeichnung,
+      qrSuch.FieldByName('Geloescht').AsInteger,
+      qrSuch.FieldByName('Menge').AsFloat,
+      qrSuch.FieldByName('Einzelpreis').AsFloat,
+      qrSuch.FieldByName('RabattPreis').AsFloat,
+      qrSuch.FieldByName('GesamtNetto').AsFloat,
+      qrSuch.FieldByName('GesamtBrutto').AsFloat,
+      qrSuch.FieldByName('RabattProzentNeu').AsFloat,
+      qrSuch.FieldByName('MwstPrz').AsFloat,
+      qrSuch.FieldByName('PaketNr').AsInteger,
+      qrSuch.FieldByName('PaketSubNr').AsInteger,
+      aKundeNr,
+      qrSuch.FieldByName('VersandZeitpunkt').AsDateTime,
+      qrSuch.FieldByName('FertigFuerVersandZeitpunkt').AsDateTime,
+      qrSuch.FieldByName('VersandZeitpunktWer').AsString,
+      qrSuch.FieldByName('AbschlussZeitpunktWer').AsString,
+      aPA,
+      aGLIMS_SiteID,
+      aGLIMS_Schema,
+      aGLIMS_SampleNumber,
+      aGLIMS_ImportiertWann,
+      mLadis_MitarbeiterNr,
+      aGLIMS_MitarbeiterNr);
+  end else
+  begin
+    // Es noch keinen Eintrag in der PerformanceInfo-Tabelle
+    SpeicherAnalysenEintrag(
+        0, // ID
+        aDatum,
+        aPI,
+        aAnalyseNr,
+        aULfdNr,
+        aStatus,
+        aAbschlussDatum,
+        aAbschlussZeitpunkt,
+        aErstellZeitpunktPB,
+        aDruckZeitpunktPBS,
+        aBezeichnung,
+        aGeloescht,
+        aMenge,
+        aEinzelpreis,
+        aRabattPreis,
+        aGesamtNetto,
+        aGesamtBrutto,
+        aRabattProzentNeu,
+        aMwstPrz,
+        aPaketNr,
+        aPaketSubNr,
+        aKundeNr,
+        aVersandZeitpunkt,
+        aFertigFuerVersandZeitpunkt,
+        aVersandZeitpunktWer,
+        aAbschlussZeitpunktWer,
+        aPA,
+        aGLIMS_SiteID,
+        aGLIMS_Schema,
+        aGLIMS_SampleNumber,
+        aGLIMS_ImportiertWann,
+        mLadis_MitarbeiterNr,
+        aGLIMS_MitarbeiterNr
+        );
+  end;//if
 end;
 
 function TPerformanceInfoData.InsertLoeschHistorie(aPerformanceInfo: TPerformanceInfo; const aAnwender, aStatus: string): Integer;
@@ -792,6 +835,11 @@ begin
   fWhereSql.Add('and GLIMS_SiteID = :GLIMS_SiteID');
 end;
 
+procedure TPerformanceInfoData.PrepGlimsSiteID_WhereSql1;
+begin
+  fWhereSql.Add('and GLIMS_SiteID = :GLIMS_SiteID');
+end;
+
 procedure TPerformanceInfoData.PrepID_WhereSql;
 begin
   fWhereSql.Add('and ID = :ID');
@@ -969,10 +1017,10 @@ begin
         aProbe.PruefAuftrag[i].Art,
         i, // Ulfd
         '', // Status
-        MinDateTime, // qrSuch.FieldByName('AbschlussDatum').AsDateTime,
-        MinDateTime, // qrSuch.FieldByName('AbschlussZeitpunkt').AsDateTime,
-        now, //qrSuch.FieldByName('ErstellZeitpunktPB').AsDateTime,
-        MinDateTime, // qrSuch.FieldByName('DruckZeitpunktPBS').AsDateTime,
+        MinDateTime, // AbschlussDatum,
+        MinDateTime, // AbschlussZeitpunkt
+        now, // ErstellZeitpunktPB
+        MinDateTime, // DruckZeitpunktPBS
         '', // Bezeichnung
         0, // Geloescht,
         0, // Menge
@@ -1156,7 +1204,8 @@ begin
   end;
 end;
 
-class function TPerformanceInfoData.StaticEvalGlimsEintrag(const aConnectionString: string; aGLIMS_SiteID: Integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber, aGLIMS_MitarbeiterNr: Integer): Boolean;
+class function TPerformanceInfoData.StaticEvalGlimsEintrag(const aConnectionString: string; aGLIMS_SiteID: Integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber, aGLIMS_MitarbeiterNr: Integer; aDatum: TDateTime; aPI: Int64; aAnalyseNr, aULfdNr: integer; const aStatus: string; aAbschlussDatum, aAbschlussZeitpunkt, aErstellZeitpunktPB, aDruckZeitpunktPBS: TDateTime; const aBezeichnung: string; aGeloescht: Integer; aMenge, aEinzelpreis, aRabattPreis, aGesamtNetto, aGesamtBrutto: Extended;
+    aRabattProzentNeu, aMwstPrz: Double; aPaketNr, aPaketSubNr, aKundeNr: Integer; aVersandZeitpunkt, aFertigFuerVersandZeitpunkt: TDateTime; const aVersandZeitpunktWer, aAbschlussZeitpunktWer: string; aPA: Integer; aGLIMS_ImportiertWann: TDateTime): Boolean;
 var
   mPerformanceInfoData: TPerformanceInfoData;
 begin
@@ -1165,7 +1214,34 @@ begin
     mPerformanceInfoData.EvalGlimsEintrag(aGLIMS_SiteID,
                                           aGLIMS_Schema,
                                           aGLIMS_SampleNumber,
-                                          aGLIMS_MitarbeiterNr);
+                                          aGLIMS_MitarbeiterNr,
+                                          aDatum,
+                                          aPI,
+                                          aAnalyseNr,
+                                          aULfdNr,
+                                          aStatus,
+                                          aAbschlussDatum,
+                                          aAbschlussZeitpunkt,
+                                          aErstellZeitpunktPB,
+                                          aDruckZeitpunktPBS,
+                                          aBezeichnung,
+                                          aGeloescht,
+                                          aMenge,
+                                          aEinzelpreis,
+                                          aRabattPreis,
+                                          aGesamtNetto,
+                                          aGesamtBrutto,
+                                          aRabattProzentNeu,
+                                          aMwstPrz,
+                                          aPaketNr,
+                                          aPaketSubNr,
+                                          aKundeNr,
+                                          aVersandZeitpunkt,
+                                          aFertigFuerVersandZeitpunkt,
+                                          aVersandZeitpunktWer,
+                                          aAbschlussZeitpunktWer,
+                                          aPA,
+                                          aGLIMS_ImportiertWann);
   finally
     mPerformanceInfoData.Free;
   end;
@@ -1232,19 +1308,19 @@ begin
   end;
 end;
 
-class function TPerformanceInfoData.StaticSucheGlimsEintrag(const aConnectionString: string; aGLIMS_SiteID: Integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber: Integer): Boolean;
+class function TPerformanceInfoData.StaticSucheProbenGlimsEintrag(const aConnectionString: string; aGLIMS_SiteID: Integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber: Integer): Boolean;
 var
   mPerformanceInfoData: TPerformanceInfoData;
 begin
   mPerformanceInfoData:= TPerformanceInfoData.Create(aConnectionString);
   try
-    mPerformanceInfoData.SucheGlimsEintrag(aGLIMS_SiteID, aGLIMS_Schema, aGLIMS_SampleNumber);
+    mPerformanceInfoData.SucheGlimsProbenEintrag(aGLIMS_SiteID, aGLIMS_Schema, aGLIMS_SampleNumber);
   finally
     mPerformanceInfoData.Free;
   end;
 end;
 
-function TPerformanceInfoData.SucheGlimsEintrag(aGLIMS_SiteID: Integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber: Integer): Boolean;
+function TPerformanceInfoData.SucheGlimsProbenEintrag(aGLIMS_SiteID: Integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber: Integer): Boolean;
 begin
   fWhereSql.Clear;
   PrepGlimsSiteID_WhereSql;
@@ -1262,11 +1338,37 @@ begin
                       TAutoCloseQuery.acqDoNotAutoCloseQuery);
 end;
 
+function TPerformanceInfoData.SucheGlimsPruefEintrag(aGLIMS_SiteID: Integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber, aULfd: Integer): Boolean;
+begin
+  fWhereSql.Clear;
+  PrepGlimsSiteID_WhereSql;
+  PrepGlimsSchemaWhereSql;
+  PrepGimsSampleNumberWhereSql;
+  PrepUlfdNrWhereSql;
+  result := LadeDaten(qrSuch,
+                      0, //aID
+                      0, //aPI
+                      0, //aAnalyseNr,
+                      aULfd,
+                      aGLIMS_SiteID,
+                      aGLIMS_Schema,
+                      aGLIMS_SampleNumber,
+                      0,  // aGeloescht
+                      TAutoCloseQuery.acqDoNotAutoCloseQuery);
+end;
+
 
 
 
 
 end.
+
+
+
+
+
+
+
 
 
 

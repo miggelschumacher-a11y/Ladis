@@ -30,8 +30,8 @@ type
     function LadeAlleOrdner(aMitarbeiterNr: LongWord): Boolean;
     class procedure StaticSetzeOrdner(aMitarbeiterNr: LongWord; aOrdnerTyp: TOrdnerTyp; const aOrdner: string; aRefresh: Boolean = false); overload; static;
     class function StaticSucheOrdner(aMitarbeiterNr: LongWord; aOrdnerTyp: TOrdnerTyp; out aOrdner: string; aRefresh: Boolean = false): Boolean; overload; static;
-    class function StaticSucheLadisMitarbeiterNr(const aConnectionString: string; aGLIMS_MitarbeiterNr: Integer; out aLadisMitarbeiterNr: Integer): Boolean; overload; static;
-    function SucheLadisMitarbeiterNr(aGLIMS_MitarbeiterNr, aLadisMitarbeiterNr: Integer): Boolean; overload;
+    class function StaticSucheLadisMitarbeiterNr(aGLIMS_MitarbeiterNr: Integer; out aLadisMitarbeiterNr: Integer): Boolean; overload; static;
+    function SucheLadisMitarbeiterNr(aGLIMS_MitarbeiterNr: Integer; out aLadisMitarbeiterNr: Integer): Boolean; overload;
     function SucheOrdner(aMitarbeiterNr: LongWord; aOrdnerTyp: TOrdnerTyp; out aOrdner: string; aRefresh: Boolean = false): Boolean; overload;
     function SucheOrdner(const aRefMitarbeiter: string; aOrdnerTyp: TOrdnerTyp; out aOrdner: string; aRefresh: Boolean = false): Boolean; overload;
     procedure SetzeOrdner(aOrdnerTyp: TOrdnerTyp; const aOrdner: string; aMitarbeiterNr: LongWord);
@@ -197,7 +197,7 @@ begin
   end;
 end;
 
-class function TMitarbeiterOrdnerData.StaticSucheLadisMitarbeiterNr(const aConnectionString: string; aGLIMS_MitarbeiterNr: Integer; out aLadisMitarbeiterNr: Integer): Boolean;
+class function TMitarbeiterOrdnerData.StaticSucheLadisMitarbeiterNr(aGLIMS_MitarbeiterNr: Integer; out aLadisMitarbeiterNr: Integer): Boolean;
 var
   mMitarbeiterOrdnerData: TMitarbeiterOrdnerData;
 begin
@@ -221,11 +221,14 @@ begin
   end;
 end;
 
-function TMitarbeiterOrdnerData.SucheLadisMitarbeiterNr(aGLIMS_MitarbeiterNr, aLadisMitarbeiterNr: Integer): Boolean;
+function TMitarbeiterOrdnerData.SucheLadisMitarbeiterNr(aGLIMS_MitarbeiterNr: Integer; out aLadisMitarbeiterNr: Integer): Boolean;
 begin
   result := false;
-  fWhereSql.clear;
+  if(aGLIMS_MitarbeiterNr <= 0)
+  then exit;
 
+  fWhereSql.clear;
+  PrepGLIMS_MitarbeiterNrWhereSql;
   if LadeOrdner(qrOrdnerMA,
                 '', // RefMitarbeiter,
                 0, // Ladis-MitarbeiterNr,
@@ -266,6 +269,9 @@ begin
 end;
 
 end.
+
+
+
 
 
 
