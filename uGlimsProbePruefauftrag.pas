@@ -206,15 +206,15 @@ begin
 
         mPiStr := fqGlimsPruefauftrag.FieldByName('PiNr').AsString;
 
-//        if not mProbenListe.FindFirst(mPiStr,mProbe)
-//        then begin
-//          mProbe := TProbe.Create;
-//          mProbenIstNeu := true;
-//        end
-//        else mProbenIstNeu := False;
+        if not mProbenListe.FindFirst(mPiStr,mProbe)
+        then begin
+          mProbe := TProbe.Create;
+          mProbenIstNeu := true;
+        end
+        else mProbenIstNeu := False;
 
-        mProbe := TProbe.Create;
-        mProbenListe.Add(mProbe);
+//        mProbe := TProbe.Create;
+//        mProbenListe.Add(mProbe);
         try
           // Gibt es die Probe in Ladis?
           if not mProbe.LoadProbe(mPiStr) then
@@ -320,16 +320,17 @@ begin
                                                         MinDateTime // aGLIMS_ImportiertWann
                                                         );
 
-//            FillChar(mKuSatz, SizeOf(mKuSatz),0);
-//            { TODO : Ist im Feld "FuerKunde" die Kundennummer ? }
-//            GetKunde(fqGlimsPruefauftrag.FieldByName('FuerKunde').AsInteger, mKuSatz);
-//            // Fuer die Prognose
-//            if not Assigned(mProbe.KundenListe.FindByKundeNr(mKusatz.Nummer))
-//            then mProbe.KundenListe.Add(TKunde.Create(mKuSatz));
-  //          TPrognose.StaticDoPrognose(mProbe);
+            FillChar(mKuSatz, SizeOf(mKuSatz),0);
+            { TODO : Ist im Feld "FuerKunde" die Kundennummer ? }
+            GetKunde(fqGlimsPruefauftrag.FieldByName('FuerKunde').AsInteger, mKuSatz);
+            // Fuer die Prognose
+            if not Assigned(mProbe.KundenListe.FindByKundeNr(mKusatz.Nummer))
+            then mProbe.KundenListe.Add(TKunde.Create(mKuSatz));
 
-//            if mProbenIstNeu
-//            then mProbenListe.Add(mProbe);
+            TPrognose.StaticDoPrognose(mProbe);
+
+            if mProbenIstNeu
+            then mProbenListe.Add(mProbe);
           except
             on E : EGLIMS_MitarbeiterNrNichtGefunden
             do begin
@@ -355,9 +356,9 @@ begin
           do fqGlimsPruefauftrag.Delete;
 
         finally
-//          if not mProbenListe.FindFirst(mPiStr,mProbe)
-//          and mProbenIstNeu
-//          mProbe.Free;
+          if not mProbenListe.FindFirst(mPiStr,mProbe)
+          and mProbenIstNeu
+          then mProbe.Free;
         end;
       except
         on E : EGLimsImport do
@@ -367,11 +368,11 @@ begin
       end;
     end; //for
 
-//    for I := 0 to mProbenListe.Count-1
-//    do begin
+    for I := 0 to mProbenListe.Count-1
+    do begin
 //      mProbenListe[i].LoadProbe(mProbenListe[i].GetPI);
 //      TPrognose.StaticDoPrognose(mProbenListe[i]);
-//    end;
+    end;
 
     if Assigned(Main.PrognoseDB)
     then Main.ThreadBeenden(Main.PrognoseDB);
