@@ -3,7 +3,7 @@ object MesswertInfoForm: TMesswertInfoForm
   Top = 0
   Caption = 'Messwert-Import-Info'
   ClientHeight = 692
-  ClientWidth = 525
+  ClientWidth = 602
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText
@@ -21,7 +21,7 @@ object MesswertInfoForm: TMesswertInfoForm
     AlignWithMargins = True
     Left = 10
     Top = 10
-    Width = 505
+    Width = 582
     Height = 672
     Margins.Left = 10
     Margins.Top = 10
@@ -30,15 +30,16 @@ object MesswertInfoForm: TMesswertInfoForm
     Align = alClient
     BevelOuter = bvNone
     TabOrder = 0
-    object grdMesswerte: TJvDBGrid
+    ExplicitWidth = 505
+    object grdImport: TJvDBGrid
       Left = 0
-      Top = 25
-      Width = 505
-      Height = 622
+      Top = 29
+      Width = 582
+      Height = 618
       Hint = 'Doppelklick oder RETURN '#246'ffnet Probe'
       Align = alClient
       BorderStyle = bsNone
-      DataSource = srcMesswerte
+      DataSource = srcImport
       Font.Charset = DEFAULT_CHARSET
       Font.Color = clWindowText
       Font.Height = -11
@@ -55,8 +56,8 @@ object MesswertInfoForm: TMesswertInfoForm
       TitleFont.Height = -11
       TitleFont.Name = 'Tahoma'
       TitleFont.Style = []
-      OnDblClick = grdMesswerteDblClick
-      OnKeyDown = grdMesswerteKeyDown
+      OnDblClick = grdImportDblClick
+      OnKeyDown = grdImportKeyDown
       AlternateRowColor = clInactiveBorder
       SelectColumnsDialogStrings.Caption = 'Select columns'
       SelectColumnsDialogStrings.OK = '&OK'
@@ -96,6 +97,12 @@ object MesswertInfoForm: TMesswertInfoForm
         end
         item
           Expanded = False
+          FieldName = 'DruckZeitpunktPBS'
+          Title.Caption = 'Druck PBG'
+          Visible = True
+        end
+        item
+          Expanded = False
           FieldName = 'ID'
           Title.Caption = 'DB-ID'
           Width = 65
@@ -105,20 +112,21 @@ object MesswertInfoForm: TMesswertInfoForm
     object JvDBNavigator1: TJvDBNavigator
       Left = 0
       Top = 647
-      Width = 505
+      Width = 582
       Height = 25
-      DataSource = srcMesswerte
+      DataSource = srcImport
       VisibleButtons = [nbFirst, nbPrior, nbNext, nbLast, nbRefresh]
       Align = alBottom
       Kind = dbnHorizontal
       TabOrder = 1
       BeforeAction = JvDBNavigator1BeforeAction
+      ExplicitWidth = 505
     end
     object JvPanel2: TJvPanel
       Left = 0
       Top = 0
-      Width = 505
-      Height = 25
+      Width = 582
+      Height = 29
       Align = alTop
       BevelOuter = bvNone
       TabOrder = 2
@@ -129,19 +137,27 @@ object MesswertInfoForm: TMesswertInfoForm
         Height = 13
         Caption = 'PI-Filter'
       end
-      object edPiFilter: TJvEdit
-        Left = 41
-        Top = 0
-        Width = 75
-        Height = 21
-        EmptyValue = 'PI'
+      object chbDruck_PBGoffen: TCheckBox
+        Left = 167
+        Top = 5
+        Width = 121
+        Height = 17
+        Caption = 'Druck-PBG ist offen'
         TabOrder = 0
-        OnChange = edPiFilterChange
+        OnClick = edPiFilterChange
+      end
+      object cmbPI: TJvComboBox
+        Left = 40
+        Top = 2
+        Width = 121
+        Height = 21
+        Style = csDropDownList
+        TabOrder = 1
       end
     end
   end
-  object srcMesswerte: TJvDataSource
-    Left = 168
+  object srcImport: TJvDataSource
+    Left = 160
     Top = 200
   end
   object TimerMesswerte: TJvTimer
@@ -150,5 +166,29 @@ object MesswertInfoForm: TMesswertInfoForm
     OnTimer = TimerMesswerteTimer
     Left = 160
     Top = 272
+  end
+  object BindingsList1: TBindingsList
+    Methods = <>
+    OutputConverters = <>
+    UseAppManager = True
+    Left = 296
+    Top = 96
+    object cmbPI_Bind: TBindList
+      Category = 'Listen'
+      ControlComponent = cmbPI
+      SourceComponent = BindScopeDB1
+      FormatExpressions = <
+        item
+          ControlExpression = 'Text'
+          SourceExpression = 'PI.Text'
+        end>
+      FormatControlExpressions = <>
+      ClearControlExpressions = <>
+    end
+  end
+  object BindScopeDB1: TBindScopeDB
+    DataSource = srcImport
+    Left = 192
+    Top = 96
   end
 end

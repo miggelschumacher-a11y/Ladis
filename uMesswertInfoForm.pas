@@ -6,32 +6,47 @@ uses
   Winapi.Windows, Winapi.Messages, System.SysUtils, System.Variants, System.Classes, Vcl.Graphics,
   Vcl.Controls, Vcl.Forms, Vcl.Dialogs, uMesswertInfoDB, Vcl.ExtCtrls, JvExExtCtrls, JvExtComponent,
   JvPanel, Data.DB, JvDataSource, Vcl.DBCtrls, JvDBControls, Vcl.Grids, Vcl.DBGrids, JvExDBGrids, JvDBGrid,
-  Typen, JvTimer, Vcl.StdCtrls, JvExStdCtrls, JvEdit ;
+  Typen, JvTimer, Vcl.StdCtrls, JvExStdCtrls, JvEdit, Data.Bind.EngExt,
+  Vcl.Bind.DBEngExt, Data.Bind.Components, Data.Bind.DBScope, JvCombobox,
+  System.Rtti, System.Bindings.Outputs, Vcl.Bind.Editors ;
 
 type
   TMesswertInfoForm = class(TForm)
-    JvPanel1: TJvPanel;
-    grdMesswerte: TJvDBGrid;
-    JvDBNavigator1: TJvDBNavigator;
-    srcMesswerte: TJvDataSource;
-    TimerMesswerte: TJvTimer;
-    JvPanel2: TJvPanel;
-    Label1: TLabel;
-    edPiFilter: TJvEdit;
+      JvPanel1: TJvPanel;
+      grdImport: TJvDBGrid;
+      JvDBNavigator1: TJvDBNavigator;
+      srcImport: TJvDataSource;
+      TimerMesswerte: TJvTimer;
+      JvPanel2: TJvPanel;
+      Label1: TLabel;
+      chbDruck_PBGoffen: TCheckBox;
+      cmbPI: TJvComboBox;
+      BindingsList1: TBindingsList;
+      BindScopeDB1: TBindScopeDB;
+    cmbPI_Bind: TBindList;
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
     procedure TimerMesswerteTimer(Sender: TObject);
     procedure FormShow(Sender: TObject);
     procedure JvDBNavigator1BeforeAction(Sender: TObject; Button: TNavigateBtn);
-    procedure grdMesswerteDblClick(Sender: TObject);
+    procedure grdImportDblClick(Sender: TObject);
     procedure FormActivate(Sender: TObject);
-    procedure grdMesswerteKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    procedure grdImportKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure edPiFilterChange(Sender: TObject);
   private
-    fPI: Int64;
-    fUlfd: Integer;
-    fMesswertInfoDB: TMesswertInfoDB;
+    type
+      TFilter = (fltPI,
+                 fltPBG_Druck);
+  private
+    const
+      cOhne = 'Ohne';
+    var
+      fPI: Int64;
+      fUlfd: Integer;
+      fMesswertInfoDB: TMesswertInfoDB;
+      fFilterListe: TStringList;
     procedure LadeMesswerte;
     procedure SaveRowKey;
+    function PruefNull(const aText: string; const aNullWert: string = '0'): string;
   protected
     procedure OnAfterShow(var Message: TMessage); message cOnAfterShow;
     procedure RefreshMesswertInfo(var Message: TMessage); message cOnRefreshMesswertInfo;
@@ -39,6 +54,7 @@ type
     constructor Create(const aConnectionString: string);
     destructor Destroy; override;
     class procedure StaticShowMesswertInfo(const aConnectionString: string); static;
+    procedure DoFilter;
   end;
 
 
@@ -53,27 +69,82 @@ uses
 ************************************************************************************************************************************************************************************************************************************************ TMesswertInfoForm *************************************************************************************************************************************************************************************************************************************************
 }
 constructor TMesswertInfoForm.Create(const aConnectionString: string);
+var
+  f : TFilter;
 begin
   inherited Create(Application);
   fMesswertInfoDB := TMesswertInfoDB.Create(aConnectionString);
-//  TimerMesswerte.Interval := 1000 * 5;
+  fFilterListe := TStringList.Create();
+  for f := Low(TFilter)  to High(TFilter)
+  do fFilterListe.Add('');
 end;
 
 destructor TMesswertInfoForm.Destroy;
 begin
+  FreeAndNil(fFilterListe);
   FreeAndNil(fMesswertInfoDB);
   inherited Destroy;
 end;
 
+procedure TMesswertInfoForm.DoFilter;
+var
+  s : string;
+  I: integer;
+  mPruefStatus: TPruefStatus;
+begin
+  if not Assigned(grdImport.DataSource.Dataset)
+  or not grdImport.DataSource.Dataset.Active
+  then exit;
+
+  s := '';
+  grdImport.DataSource.DataSet.DisableControls;
+  try
+    grdImport.DataSource.DataSet.Filter := '';
+
+    for I := 0 to fFilterListe.Count - 1
+    do fFilterListe[i] := '';
+
+    if(Trim(cmbPI.Text)<> '')
+    then begin
+      s := '(PI = ' +  PruefNull(cmbPI.Text) + ')';
+      fFilterListe[Integer(TFilter.fltPI)] := s;
+    end;
+
+//  grdImport.DataSource.DataSet.Filtered := false;
+//  grdImport.DataSource.DataSet.Filter := 'PIStr like ' +  QuotedStr('%' + edPiFilter.Text + '%');
+//  grdImport.DataSource.DataSet.Filtered := Trim(edPiFilter.Text) <> '';
+//  grdImport.Refresh;
+
+
+    if(chbDruck_PBGoffen.Checked)
+    then begin
+      s := '(DruckZeitpunktPBS > ' + QuotedStr('30.12.1899') + ')';
+      fFilterListe[Integer(TFilter.fltPBG_Druck)] := s;
+    end;
+
+    s := '';
+    for I := 0 to fFilterListe.Count - 1
+    do begin
+      if(Trim(fFilterListe[i]) = '')
+      then Continue;
+
+      if(Trim(s) <> '')
+      then s := s + ' and ';
+
+      s := s + fFilterListe[i];
+    end;
+
+    grdImport.DataSource.DataSet.Filter := s;
+    grdImport.DataSource.DataSet.Filtered := (Trim(s) <> '');
+  finally
+    grdImport.DataSource.DataSet.EnableControls;
+  end;
+//PostMessage(Handle, cOnAfterShow, 0, 0);
+end;
+
 procedure TMesswertInfoForm.edPiFilterChange(Sender: TObject);
 begin
-  if not Assigned(grdMesswerte.DataSource.Dataset) or not grdMesswerte.DataSource.Dataset.Active then
-    exit;
-
-  grdMesswerte.DataSource.DataSet.Filtered := false;
-  grdMesswerte.DataSource.DataSet.Filter := 'PIStr like ' +  QuotedStr('%' + edPiFilter.Text + '%');
-  grdMesswerte.DataSource.DataSet.Filtered := Trim(edPiFilter.Text) <> '';
-  grdMesswerte.Refresh;
+  DoFilter;
 end;
 
 procedure TMesswertInfoForm.FormActivate(Sender: TObject);
@@ -91,7 +162,7 @@ begin
   PostMessage(Handle, cOnAfterShow, 0,0);
 end;
 
-procedure TMesswertInfoForm.grdMesswerteDblClick(Sender: TObject);
+procedure TMesswertInfoForm.grdImportDblClick(Sender: TObject);
 var
   mProbe : TProbe;
   mProbeEin : TProbeEin;
@@ -99,20 +170,20 @@ var
   mPruefEinzel :  TPruefEinzel;
   I: Integer;
 begin
-  if srcMesswerte.DataSet.IsEmpty then
+  if srcImport.DataSet.IsEmpty then
     exit;
 
   mProbe := TProbe.Create;
   try
-    if not mProbe.LoadProbe(srcMesswerte.DataSet.FieldByName('PI').AsString) then
-      raise Exception.CreateFmt('TMesswertInfoForm.grdMesswerteDblClick'+#13#10+
-                                'Konnte PI%s nicht laden!',[srcMesswerte.DataSet.FieldByName('PI').AsString]);
+    if not mProbe.LoadProbe(srcImport.DataSet.FieldByName('PI').AsString) then
+      raise Exception.CreateFmt('TMesswertInfoForm.grdImportDblClick'+#13#10+
+                                'Konnte PI%s nicht laden!',[srcImport.DataSet.FieldByName('PI').AsString]);
 
-    if(mProbe.GetPI <> srcMesswerte.DataSet.FieldByName('PI').AsString)then
-      raise Exception.CreateFmt('TMesswertInfoForm.grdMesswerteDblClick'+#13#10+
+    if(mProbe.GetPI <> srcImport.DataSet.FieldByName('PI').AsString)then
+      raise Exception.CreateFmt('TMesswertInfoForm.grdImportDblClick'+#13#10+
                                 'Gefundene PI%s stimmt nicht mit Such-PI%s überein!'+#13#10+
                                 'Daten sind wahrscheinlich defekt!',
-                                [mProbe.GetPI,srcMesswerte.DataSet.FieldByName('PI').AsString]);
+                                [mProbe.GetPI,srcImport.DataSet.FieldByName('PI').AsString]);
 
     for I := 0 to Screen.FormCount-1 do
     begin
@@ -124,7 +195,7 @@ begin
         begin
           mProbeEin.WindowState := TWindowState.wsNormal;
           mProbeEin.BringToFront;
-          mProbeEin.SelectAnalyseZeile(srcMesswerte.DataSet.FieldByName('Ulfd').AsInteger);
+          mProbeEin.SelectAnalyseZeile(srcImport.DataSet.FieldByName('Ulfd').AsInteger);
           break;
         end;
       end;
@@ -142,16 +213,16 @@ begin
                     mProbe.LadisProbe.PILfd,
                     mProbe.MonatJahr,
                     false);
-      mProbeEin.SelectAnalyseZeile(srcMesswerte.DataSet.FieldByName('Ulfd').AsInteger);
+      mProbeEin.SelectAnalyseZeile(srcImport.DataSet.FieldByName('Ulfd').AsInteger);
     end;
 
     mPruefSatz := TPruefSatz.CreateSimple;
     try
       if not mPruefSatz.LoadPruefsatz(TPruefSatz.StaticGetPruefKey(mProbe.LadisProbe.PIDat,
                                                                    mProbe.LadisProbe.PILfd,
-                                                                   srcMesswerte.DataSet.FieldByName('Ulfd').AsInteger)) then
-        raise Exception.CreateFmt('TMesswertInfoForm.grdMesswerteDblClick'+#13#10+
-                                  'PI%s -- Prüfsatz (%d) nicht gefunden!',[mProbe.GetPI,srcMesswerte.DataSet.FieldByName('Ulfd').AsInteger]);
+                                                                   srcImport.DataSet.FieldByName('Ulfd').AsInteger)) then
+        raise Exception.CreateFmt('TMesswertInfoForm.grdImportDblClick'+#13#10+
+                                  'PI%s -- Prüfsatz (%d) nicht gefunden!',[mProbe.GetPI,srcImport.DataSet.FieldByName('Ulfd').AsInteger]);
 
       for I := 0 to Screen.FormCount-1 do
       begin
@@ -171,7 +242,7 @@ begin
       if not Assigned(mPruefEinzel) then
       begin
         Application.CreateForm(TPruefEinzel,mPruefEinzel);
-        mPruefEinzel.Ulfd := srcMesswerte.DataSet.FieldByName('Ulfd').AsInteger;
+        mPruefEinzel.Ulfd := srcImport.DataSet.FieldByName('Ulfd').AsInteger;
         mPruefEinzel.Data := mProbe.LadisProbe;
         mPruefEinzel.PSatz := mPruefSatz.LadisPruefsatz;
         mPruefEinzel.ArchivMj := mPruefSatz.MonatJahr ;
@@ -186,10 +257,10 @@ begin
   end;
 end;
 
-procedure TMesswertInfoForm.grdMesswerteKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+procedure TMesswertInfoForm.grdImportKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
 begin
   if(Key = VK_RETURN)then
-    grdMesswerteDblClick(nil);
+    grdImportDblClick(nil);
 end;
 
 procedure TMesswertInfoForm.JvDBNavigator1BeforeAction(Sender: TObject; Button: TNavigateBtn);
@@ -207,14 +278,22 @@ end;
 procedure TMesswertInfoForm.LadeMesswerte;
 begin
   SaveRowKey;
-  fMesswertInfoDB.LadeMesswerte(TMesswertInfoStatus.misInLadisEingetragen,[TMesswertInfoOrderBy.mioAngelegtAm], srcMesswerte);
-  if ((fPI > 0)and(fUlfd > 0)) then
-    srcMesswerte.Dataset.Locate('PI;Ulfd',VarArrayOf([fPI,fUlfd]),[]);
+  fMesswertInfoDB.LadeMesswerte(TMesswertInfoStatus.misInLadisEingetragen,[TMesswertInfoOrderBy.mioAngelegtAm], srcImport);
+  if ((fPI > 0)and(fUlfd > 0))
+  then srcImport.Dataset.Locate('PI;Ulfd',VarArrayOf([fPI,fUlfd]),[]);
+  cmbPI_Bind.FillList;
 end;
 
 procedure TMesswertInfoForm.OnAfterShow(var Message: TMessage);
 begin
   TimerMesswerte.Enabled := true;
+end;
+
+function TMesswertInfoForm.PruefNull(const aText: string; const aNullWert: string = '0'): string;
+begin
+  if(SameText(aText,cOhne))
+  then result := aNullWert
+  else result := Trim(aText);
 end;
 
 procedure TMesswertInfoForm.RefreshMesswertInfo(var Message: TMessage);
@@ -224,10 +303,10 @@ end;
 
 procedure TMesswertInfoForm.SaveRowKey;
 begin
-  if Assigned(srcMesswerte.Dataset) then
+  if Assigned(srcImport.Dataset) then
   begin
-    fPI := srcMesswerte.Dataset.FieldByName('PI').AsLargeInt;
-    fUlfd := srcMesswerte.Dataset.FieldByName('Ulfd').AsInteger;
+    fPI := srcImport.Dataset.FieldByName('PI').AsLargeInt;
+    fUlfd := srcImport.Dataset.FieldByName('Ulfd').AsInteger;
   end;
 end;
 
@@ -253,3 +332,6 @@ begin
 end;
 
 end.
+
+
+
