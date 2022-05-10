@@ -20,12 +20,12 @@ type
     edPiFilter: TJvEdit;
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
     procedure TimerMesswerteTimer(Sender: TObject);
-    procedure FormShow(Sender: TObject);
     procedure JvDBNavigator1BeforeAction(Sender: TObject; Button: TNavigateBtn);
     procedure grdMesswerteDblClick(Sender: TObject);
     procedure FormActivate(Sender: TObject);
     procedure grdMesswerteKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure edPiFilterChange(Sender: TObject);
+    procedure FormShow(Sender: TObject);
   private
     fPI: Int64;
     fUlfd: Integer;
