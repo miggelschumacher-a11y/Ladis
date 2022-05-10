@@ -319,7 +319,7 @@ begin
                                                         '', // aVersandZeitpunktWer
                                                         '', // aAbschlussZeitpunktWer
                                                         fqGlimsPruefauftrag.FieldByName('PaNr').AsInteger,
-                                                        MinDateTime, // aGLIMS_ImportiertWann
+                                                        now, // aGLIMS_ImportiertWann
                                                         mLadisMitarbeiter);
 
             FillChar(mKuSatz, SizeOf(mKuSatz),0);
