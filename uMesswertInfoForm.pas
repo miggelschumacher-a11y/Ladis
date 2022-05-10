@@ -63,7 +63,7 @@ implementation
 {$R *.dfm}
 
 uses
-  uProbe, uPruefSatz, Calls, Probe2, Probe4;
+  uProbe, uPruefSatz, Calls, Probe2, Probe4, uNummernliste;
 
 {
 ************************************************************************************************************************************************************************************************************************************************ TMesswertInfoForm *************************************************************************************************************************************************************************************************************************************************
@@ -106,15 +106,9 @@ begin
 
     if(Trim(cmbPI.Text)<> '')
     then begin
-      s := '(PI = ' +  PruefNull(cmbPI.Text) + ')';
+      s := '(PIStr like ' + QuotedStr('%' + PruefNull(cmbPI.Text + '%'))+')';
       fFilterListe[Integer(TFilter.fltPI)] := s;
     end;
-
-//  grdImport.DataSource.DataSet.Filtered := false;
-//  grdImport.DataSource.DataSet.Filter := 'PIStr like ' +  QuotedStr('%' + edPiFilter.Text + '%');
-//  grdImport.DataSource.DataSet.Filtered := Trim(edPiFilter.Text) <> '';
-//  grdImport.Refresh;
-
 
     if(chbDruck_PBGoffen.Checked)
     then begin
@@ -259,8 +253,8 @@ end;
 
 procedure TMesswertInfoForm.grdImportKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
 begin
-  if(Key = VK_RETURN)then
-    grdImportDblClick(nil);
+  if(Key = VK_RETURN)
+  then grdImportDblClick(nil);
 end;
 
 procedure TMesswertInfoForm.JvDBNavigator1BeforeAction(Sender: TObject; Button: TNavigateBtn);
@@ -276,12 +270,46 @@ begin
 end;
 
 procedure TMesswertInfoForm.LadeMesswerte;
+var
+  mTmpList : TStringlist;
+  mTmpPI_List: TNummernliste;
+  I: Integer;
+  mPI64: Int64;
+  mPI_Text: string;
 begin
   SaveRowKey;
   fMesswertInfoDB.LadeMesswerte(TMesswertInfoStatus.misInLadisEingetragen,[TMesswertInfoOrderBy.mioAngelegtAm], srcImport);
   if ((fPI > 0)and(fUlfd > 0))
   then srcImport.Dataset.Locate('PI;Ulfd',VarArrayOf([fPI,fUlfd]),[]);
-  cmbPI_Bind.FillList;
+
+  mTmpPI_List:= TNummernliste.Create();
+  mTmpList := TStringList.Create;
+  try
+    cmbPI.Sorted := true;
+    cmbPI_Bind.FillList;
+
+    for I := 0 to cmbPI.Items.Count - 1
+    do begin
+      TryStrToInt64(cmbPI.Items[i],mPi64);
+      mTmpPI_List.Add(mPi64);
+    end;//for
+
+    mTmpPI_List.Sort();
+    for I := 0 to mTmpPI_List.Count - 1
+    do begin
+      mPI_Text := IntToStr(mTmpPI_List[i]);
+      if(mTmpList.IndexOf(mPI_Text) = -1)
+      and (Trim(mPI_Text) <> '')
+      then mTmpList.Add(mPI_Text);
+    end;//for
+
+    cmbPI.Items.Clear;
+    cmbPI.Items.AddStrings(mTmpList);
+    cmbPI.Items.Insert(0,'');
+  finally
+    mTmpPI_List.Free;
+    mTmpList.Free;
+  end;
 end;
 
 procedure TMesswertInfoForm.OnAfterShow(var Message: TMessage);
@@ -303,8 +331,8 @@ end;
 
 procedure TMesswertInfoForm.SaveRowKey;
 begin
-  if Assigned(srcImport.Dataset) then
-  begin
+  if Assigned(srcImport.Dataset)
+  then begin
     fPI := srcImport.Dataset.FieldByName('PI').AsLargeInt;
     fUlfd := srcImport.Dataset.FieldByName('Ulfd').AsInteger;
   end;

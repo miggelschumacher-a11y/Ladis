@@ -30,7 +30,6 @@ object MesswertInfoForm: TMesswertInfoForm
     Align = alClient
     BevelOuter = bvNone
     TabOrder = 0
-    ExplicitWidth = 505
     object grdImport: TJvDBGrid
       Left = 0
       Top = 29
@@ -120,7 +119,6 @@ object MesswertInfoForm: TMesswertInfoForm
       Kind = dbnHorizontal
       TabOrder = 1
       BeforeAction = JvDBNavigator1BeforeAction
-      ExplicitWidth = 505
     end
     object JvPanel2: TJvPanel
       Left = 0
@@ -153,6 +151,7 @@ object MesswertInfoForm: TMesswertInfoForm
         Height = 21
         Style = csDropDownList
         TabOrder = 1
+        OnChange = edPiFilterChange
       end
     end
   end
