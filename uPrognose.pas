@@ -63,6 +63,7 @@ type
       fCancelPrognoseZeitraum: Boolean;
       fInfo: TStringlistEx;
       fPaketListe: TPrognose.TPaketList;
+      fLadisMitarbeiterNr: Integer;
     procedure AddInfo(const aText: string);
     procedure BestimmePaketeFuerAuftragszeilen(aPaNr: Integer);
     function HoleAnalyseAuftragIndex(aAnalyseNr: Integer; aAuftragAnalysenListe, aIgnorelist: TStringlistEx): Integer;
@@ -84,15 +85,17 @@ type
       cRabattProzentNeu = 'RabattProzentNeu';
       cULfd = 'ULfd';
       cKundeNr = 'KundeNr';
+      cLadisMitarbeiterNr = 'LadisMitarbeiterNr';
     constructor Create(aInfo: TStringlistEx = nil); reintroduce;
     destructor Destroy; reintroduce; override;
     procedure CancelPrognoseZeitraum(Sender: TObject);
     procedure DoPrognose(aProbe: TProbe);
     procedure DoPrognoseZeitraum(aVonDatum: TDateTime; aBisDatum: TDateTime = 0);
     procedure PreiseErmitteln(aProbe: ProbenType; aKunde: KundenType; var AnzahlPAs, AnzahlPos: Integer; var Endbetrag: real; var PaNrStl, BuchStl: TStringlistEx);
-    class procedure StaticDoPrognose(aProbe: TProbe; aInfo: TStringlistEx = nil); overload; static;
+    class procedure StaticDoPrognose(aProbe: TProbe; aLadisMitarbeiterNr: Integer = 0); overload; static;
     class procedure StaticDoPrognose(aAnalysen: TStringlistEx; aInfo: TStringlistEx = nil); overload; static;
     class procedure StaticDoPrognoseZeitraum(const aConnectionString, aBenutzer: string; aVonDatum: TDateTime; aBisDatum: TDateTime = 0); static;
+    property LadisMitarbeiterNr: Integer read fLadisMitarbeiterNr write fLadisMitarbeiterNr;
   end;
 
 implementation
@@ -283,6 +286,7 @@ begin
                       mEndbetrag,
                       mPaNrStl,
                       mBuchStl);
+
       ResultsToDB(mBuchStl);
       if Assigned(fInfo) and (fInfo.Count > 0)
       then SendeMail;
@@ -783,6 +787,7 @@ end;
     // st:=st+Rdm64(AuSatz.GesamtBrutto)+';';
     mBuchzeile.Values[cMwstKz] := Stri(AuSatz.MwstKz);
     // st:=st+Stri(AuSatz.MwstKz)+';';
+    mBuchzeile.Values[cLadisMitarbeiterNr] := IntToStr(LadisMitarbeiterNr);
 
     if AuSatz.MwstKz in [1 .. 3] then
       mBuchzeile.Values[cMwstKz] := Strr(Fix.FixData.MwStSatz[AuSatz.MwstKz])
@@ -1131,6 +1136,7 @@ begin
       mPerformanceInfo.RabattPrz := Valr(mBuchungsZeile.Values[cRabattProzentNeu]);
       mPerformanceInfo.ULfdnr := ValI(mBuchungsZeile.Values[cULfd]);
       mPerformanceInfo.KundeNr := ValI(mBuchungsZeile.Values[cKundeNr]);
+      mPerformanceInfo.MitarbeiterNr := ValI(mBuchungsZeile.Values[cLadisMitarbeiterNr]);
 
       SendMessage(Application.MainFormHandle, cOnPrognoseToDB,Integer(mPerformanceInfo), 0);
     end;
@@ -1164,7 +1170,7 @@ begin
   end;
 end;
 
-class procedure TPrognose.StaticDoPrognose(aProbe: TProbe; aInfo: TStringlistEx = nil);
+class procedure TPrognose.StaticDoPrognose(aProbe: TProbe; aLadisMitarbeiterNr: Integer = 0);
 var
   mPrognose: TPrognose;
   mInfo : TStringlistEx;
@@ -1172,6 +1178,7 @@ begin
   mInfo := TStringlistEx.Create;
   mPrognose := TPrognose.Create(mInfo);
   try
+    mPrognose.LadisMitarbeiterNr := aLadisMitarbeiterNr;
     mPrognose.DoPrognose(aProbe);
   finally
     mInfo.Free;

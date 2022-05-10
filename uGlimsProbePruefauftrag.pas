@@ -110,6 +110,7 @@ var
   mPiStr: string;
   mSaveAction : TSaveAction;
   I: Integer;
+  mLadisMitarbeiter,
   mGLIMS_MitarbeiterNr: Integer;
   mProbenListe: TProbenListe;
   mKuSatz: KundenType;
@@ -117,6 +118,7 @@ var
 begin
   mProbe := nil;
   mGLIMS_MitarbeiterNr:= 0;  // TODO : GLIMS_MitarbeiterNr
+  mLadisMitarbeiter := 0;
 
   if not OpenImportProbenPruefauftraege
   then exit;
@@ -317,8 +319,8 @@ begin
                                                         '', // aVersandZeitpunktWer
                                                         '', // aAbschlussZeitpunktWer
                                                         fqGlimsPruefauftrag.FieldByName('PaNr').AsInteger,
-                                                        MinDateTime // aGLIMS_ImportiertWann
-                                                        );
+                                                        MinDateTime, // aGLIMS_ImportiertWann
+                                                        mLadisMitarbeiter);
 
             FillChar(mKuSatz, SizeOf(mKuSatz),0);
             { TODO : Ist im Feld "FuerKunde" die Kundennummer ? }
@@ -327,7 +329,7 @@ begin
             if not Assigned(mProbe.KundenListe.FindByKundeNr(mKusatz.Nummer))
             then mProbe.KundenListe.Add(TKunde.Create(mKuSatz));
 
-            TPrognose.StaticDoPrognose(mProbe);
+            TPrognose.StaticDoPrognose(mProbe,mLadisMitarbeiter);
 
             if mProbenIstNeu
             then mProbenListe.Add(mProbe);
@@ -337,7 +339,7 @@ begin
               raise EGLimsImport.CreateFmt( 'Probe SiteID/GlIMS_Schema "%d/%s" GLIMS-MitarbeiterNr. %d -> GLIMS-Mitarbeiter-Nr. ist keinem Ladis-Benutzer zugeordnet!',
                                           [fqGlimsPruefauftrag.FieldByName('SiteID').AsInteger,
                                            fqGlimsPruefauftrag.FieldByName('GlIMS_Schema').AsString,
-                                           fqGlimsPruefauftrag.FieldByName('PiLfdr').AsInteger,
+                                           fqGlimsPruefauftrag.FieldByName('P_ULfd').AsInteger,
                                            mGLIMS_MitarbeiterNr]);
             end;
 
@@ -346,7 +348,7 @@ begin
               raise EGLimsImport.CreateFmt( 'Probe SiteID/GlIMS_Schema "%d/%s" GLIMS-MitarbeiterNr. %d -> Ladis-Mitarbeiter-Nr. ist nicht gesetzt!',
                                           [fqGlimsPruefauftrag.FieldByName('SiteID').AsInteger,
                                            fqGlimsPruefauftrag.FieldByName('GlIMS_Schema').AsString,
-                                           fqGlimsPruefauftrag.FieldByName('PiLfdr').AsInteger,
+                                           fqGlimsPruefauftrag.FieldByName('P_ULfd').AsInteger,
                                            mGLIMS_MitarbeiterNr]);
             end;
           end;
@@ -368,11 +370,11 @@ begin
       end;
     end; //for
 
-    for I := 0 to mProbenListe.Count-1
-    do begin
+//    for I := 0 to mProbenListe.Count-1
+//    do begin
 //      mProbenListe[i].LoadProbe(mProbenListe[i].GetPI);
 //      TPrognose.StaticDoPrognose(mProbenListe[i]);
-    end;
+//    end;
 
     if Assigned(Main.PrognoseDB)
     then Main.ThreadBeenden(Main.PrognoseDB);

@@ -338,6 +338,7 @@ begin
       except
         on e: Exception
         do begin
+          fPerformanceInfoData.DB.RollbackTrans;
           if Assigned(fInfo)
           then fInfo.Add(e.Message);
         end;
