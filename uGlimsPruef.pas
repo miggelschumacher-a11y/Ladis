@@ -108,6 +108,7 @@ var
   mDummy : integer;
   mPiListe: TStringlist;
   s : string;
+  mVorhanden: Boolean;
 begin
   mPiListe:= TStringlist.Create;
   try
@@ -118,8 +119,8 @@ begin
       fSelectWherePruefSql.Clear;
       // Abfrage ohne Where-Parameter oeffnen
       OpenImportPruef(mDummy,mDummy);
-      if fqPruef.IsEmpty then
-        exit;
+      if fqPruef.IsEmpty
+      then exit;
 
       while (not fqPruef.Eof) do
       begin
@@ -138,7 +139,7 @@ begin
           if not TProbe.StaticProbeExists(mPiListe[i]) then
           begin
             // Die Probe existiert nicht in Ladis.
-            raise EGLimsImport.Create(MakeInfo(Format('"PI" %d nicht gefunden!',[fqPruef.FieldByName('PiNr').AsInteger]),
+            raise EGLimsImport.Create(MakeInfo(Format('"PI" %s nicht gefunden!',[fqPruef.FieldByName('PiNr').AsString]),
                                                fqPruef.FieldByName('SiteID').AsInteger,
                                                fqPruef.FieldByName('GLIMS_Schema').AsString,
                                                fqPruef.FieldByName('GLIMS_SampleNumber').AsInteger,
@@ -148,7 +149,7 @@ begin
           // Die Probe existiert in Ladis.
           // Daten in Probenliste eintragen.
           // Mehrfach-Eintraege werden nicht zugelassen.
-          DoProbenIdentliste(fqPruef.FieldByName('PiNr').AsInteger,
+          DoProbenIdentliste(fqPruef.FieldByName('PiNr').AsLargeInt,
                              fqPruef.FieldByName('Ulfd').AsInteger);
         except
           on E : EGLimsImport do
@@ -168,7 +169,7 @@ begin
         try
           fqPruef.Filtered := false;
           // DB-Daten mit der PI und Ulfd des aktuellen Eintrags aus fProbenIdentListe filtern.
-          fqPruef.Filter := Format('(PiNr = %d) and (Ulfd = %d)',[fProbenIdentListe[i].PI,fProbenIdentListe[i].Ulfd]);
+          fqPruef.Filter := Format('(PiNr = %s) and (Ulfd = %d)',[IntToStr(fProbenIdentListe[i].PI),fProbenIdentListe[i].Ulfd]);
           fqPruef.Filtered := true;
 
           FillChar(mLadisPruefSatz, SizeOf(mLadisPruefSatz), 0);
@@ -176,18 +177,24 @@ begin
 
           // Pruefsatz aus Ladis laden
           // Der Datensatz muss nicht vorhanden sein.
-          TPruefSatz.StaticLoadPruefsatz(GetPruefKey(TProbe.StaticExtractPiDat(fqPruef.FieldByName('PiNr').AsString),
-                                                     TProbe.StaticExtractPiLfd(fqPruef.FieldByName('PiNr').AsString),
-                                                     fqPruef.FieldByName('ULfd').AsInteger)
-                                                     ,mLadisPruefSatz
-                                                     ,fMessageReveiver.MsgReceiver);
+          if TPruefSatz.StaticLoadPruefsatz(GetPruefKey( TProbe.StaticExtractPiDat(fqPruef.FieldByName('PiNr').AsString)
+                                                        ,TProbe.StaticExtractPiLfd(fqPruef.FieldByName('PiNr').AsString)
+                                                        ,fqPruef.FieldByName('ULfd').AsInteger)
+                                            ,mLadisPruefSatz
+                                            ,fMessageReveiver.MsgReceiver)
+          then mVorhanden := true
+          else begin
+            mVorhanden := false;
+            mLadisPruefSatz.PiDat := TProbe.StaticExtractPiDat(fqPruef.FieldByName('PiNr').AsString);
+            mLadisPruefSatz.PiLfd := TProbe.StaticExtractPiLfd(fqPruef.FieldByName('PiNr').AsString);
+          end; //if
 
           // Ist der Pruefsatz abgeschlossen?
           if(mLadisPruefSatz.Status > 2)then
           begin
             // Der Pruefsatz ist abgeschlossen.
-            raise EGLimsImport.Create(MakeInfo(Format('"PI" %d -> Prüfsatz (Ulfd: %d) ist abgeschlossen!',
-                                                     [fqPruef.FieldByName('PiNr').AsInteger,
+            raise EGLimsImport.Create(MakeInfo(Format('"PI" %s -> Prüfsatz (Ulfd: %d) ist abgeschlossen!',
+                                                     [fqPruef.FieldByName('PiNr').AsString,
                                                       fqPruef.FieldByName('Ulfd').AsInteger]),
                                                       fqPruef.FieldByName('SiteID').AsInteger,
                                                       fqPruef.FieldByName('GLIMS_Schema').AsString,
@@ -199,11 +206,12 @@ begin
           mPruefSatz := TPruefSatz.Create(mLadisPruefSatz,TAnalyse.Create(mLadisAnalyse));
           try
             mPruefSatz.MsgReceiverHandle := fMessageReveiver.MsgReceiver;
-            if mPruefSatz.LockRecord(fMessageReveiver.MsgReceiver) then
+            if not mVorhanden
+            or mPruefSatz.LockRecord(fMessageReveiver.MsgReceiver) then
             begin
               try
                 FuelleLadisPruefsatz(mLadisPruefSatz);
-                s := Format(cImportiert + 'PI %d - Prüfsatz Ulfd %d ',[fqPruef.FieldByName('PiNr').AsInteger,fqPruef.FieldByName('ULfd').AsInteger]);
+                s := Format(cImportiert + 'PI %s - Prüfsatz Ulfd %d ',[fqPruef.FieldByName('PiNr').AsString,fqPruef.FieldByName('ULfd').AsInteger]);
 
                 case mPruefSatz.SavePruefSatz(mLadisPruefSatz, fMessageReveiver.MsgReceiver) of
                   TSaveAction.svaNeu : s := '(Neu) ' + s;
@@ -211,7 +219,7 @@ begin
                 end; //case
 
                 //fqPruef.Delete;
-                LoescheAusDB(fqPruef.FieldByName('PiNr').AsInteger,
+                LoescheAusDB(fqPruef.FieldByName('PiNr').AsLargeInt,
                              fqPruef.FieldByName('Ulfd').AsInteger);
                 ManageInfo(s, not cIsFehler);
               finally
@@ -222,16 +230,14 @@ begin
             FreeAndNil(mPruefSatz);
           end;
         except
-          on E : EGLimsImport do
-          begin
-            ManageInfo(E.Message, cIsFehler);
-          end;
+          on E : EGLimsImport
+          do ManageInfo(E.Message, cIsFehler);
         end;
         Sleep(TGlims.cPauseTime);
       end;//for
     except
-      on E: Exception do
-        ManageInfo(E.Message, cIsFehler);
+      on E: Exception
+      do ManageInfo(E.Message, cIsFehler);
     end; //try
   finally
     mPiListe.Free;
@@ -241,6 +247,7 @@ end;
 procedure TGlimsPruef.FuelleLadisPruefsatz(var aLadisPruefSatz: PruefType; aPartial: Boolean = false);
 begin
   FillChar(aLadisPruefSatz.Beurteilung,SizeOf(aLadisPruefSatz.Beurteilung),0);
+
   SetStr(fqPruef.FieldByName('Beurteilung').AsString,
          aLadisPruefSatz.Beurteilung ,
          Math.Min(Length(fqPruef.FieldByName('Beurteilung').AsString), SizeOf(aLadisPruefSatz.Beurteilung)));
@@ -258,8 +265,8 @@ begin
   aLadisPruefSatz.Ende.Dat := TConvertDatum.Static_DbDateStrToInt(fqPruef.FieldByName('Ende_Dat').AsString);
   aLadisPruefSatz.Ende.Zeit := TConvertDatum.Static_DbTimeStrToInt(fqPruef.FieldByName('Ende_Zeit').AsString);
 
-  if aPartial then
-    exit;
+  if aPartial
+  then exit;
 
   aLadisPruefSatz.PiDat := TConvertDatum.Static_DbDateStrToInt(fqPruef.FieldByName('PiDat').AsString);
   aLadisPruefSatz.ULfd := fqPruef.FieldByName('ULfd').AsInteger;
@@ -275,13 +282,13 @@ begin
   aLadisPruefSatz.Akkreditiert := fqPruef.FieldByName('Akkreditiert').AsInteger;
   aLadisPruefSatz.Unterauftrag := fqPruef.FieldByName('Unterauftrag').AsInteger;
   aLadisPruefSatz.UnterauftragWer:= fqPruef.FieldByName('UnterauftragWer').AsInteger;
-  aLadisPruefSatz.AbschlussDat := fqPruef.FieldByName('AbschlussDat').AsInteger;
+  aLadisPruefSatz.AbschlussDat := TConvertDatum.Static_DbDateStrToInt(fqPruef.FieldByName('AbschlussDat').AsString);
   aLadisPruefSatz.ErfassKz := fqPruef.FieldByName('ErfassKz').AsInteger;
   SetStr(fqPruef.FieldByName('KundenAuftrag').AsString, aLadisPruefSatz.KundenAuftrag, SizeOf(aLadisPruefSatz.KundenAuftrag));
-  aLadisPruefSatz.VersDatum := fqPruef.FieldByName('VersDatum').AsInteger;
+  aLadisPruefSatz.VersDatum :=  TConvertDatum.Static_DbDateStrToInt(fqPruef.FieldByName('VersDatum').AsString);
 
   SetStr(fqPruef.FieldByName('Historie').AsString,
-         aLadisPruefSatz,
+         aLadisPruefSatz.Historie ,
          SizeOf(aLadisPruefSatz.Historie));
 
   aLadisPruefSatz.PiInLabor.WerIn := fqPruef.FieldByName('PiInLabor_WerIn').AsInteger;
@@ -305,7 +312,8 @@ begin
   fSelectWherePruefSql.Clear;
   PrepWherePI(fSelectWherePruefSql);
   PrepWhereUlfd(fSelectWherePruefSql);
-  if OpenImportPruef(aPI, aULfdnr) then begin
+  if OpenImportPruef(aPI, aULfdnr)
+  then begin
     FuelleLadisPruefsatz(aLadisPruefSatz,cPartial);
     // Der Datensatz ist abgearbeitet und kann geloescht werden.
     LoescheAusDB(aPi, aUlfdnr);
@@ -319,6 +327,7 @@ end;
 
 procedure TGlimsPruef.Init(aDB: TAdoConnection);
 begin
+  fImportProtHeader := 'Pruef';
   fImportTitel := 'Pruef';
   fSelectPruefSql := TStringlistEx.Create();
   fSelectPruefSql.Add('select SiteID');
@@ -410,14 +419,14 @@ procedure TGlimsPruef.LockFailPrc(Sender: TObject; const aInfo: string);
 var
   mProbenIdent : TProbenIdent;
 begin
-  if not fProblemListe.FindSatz(fqPruef.FieldByName('PiNr').AsInteger,
-                                      fqPruef.FieldByName('ULfd').AsInteger) then
-  begin
+  if not fProblemListe.FindSatz(fqPruef.FieldByName('PiNr').AsLargeInt,
+                                fqPruef.FieldByName('ULfd').AsInteger)
+  then begin
     mProbenIdent := TProbenIdent.Create;
-    mProbenIdent.PI := fqPruef.FieldByName('PiNr').AsInteger;
+    mProbenIdent.PI := fqPruef.FieldByName('PiNr').AsLargeInt;
     mProbenIdent.Ulfd := fqPruef.FieldByName('ULfd').AsInteger;
     fProblemListe.Add(mProbenIdent);
-    ManageInfo(Format('PI %d - Prüfsatz Ulfd %d - Pruefsatz -> Recordlock besteht - Versuche die Daten beim nächsten Import einzulesen!',[fqPruef.FieldByName('PiNr').AsInteger,fqPruef.FieldByName('ULfd').AsInteger]), not cIsFehler);
+    ManageInfo(Format('PI %s - Prüfsatz Ulfd %d - Pruefsatz -> Recordlock besteht - Versuche die Daten beim nächsten Import einzulesen!',[fqPruef.FieldByName('PiNr').AsString,fqPruef.FieldByName('ULfd').AsInteger]), not cIsFehler);
   end;
 end;
 

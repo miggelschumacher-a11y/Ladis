@@ -41,6 +41,7 @@ type
     procedure mnPIoeffnenClick(Sender: TObject);
     procedure mnKundeOeffnenClick(Sender: TObject);
     procedure mnAnalyseoeffnenClick(Sender: TObject);
+    procedure FormClose(Sender: TObject; var Action: TCloseAction);
   private
     type
       TFilter = (fltPI,
@@ -141,6 +142,11 @@ begin
     grdPruef.DataSource.DataSet.EnableControls;
   end;
 //PostMessage(Handle, cOnAfterShow, 0, 0);
+end;
+
+procedure TGlimsImportForm.FormClose(Sender: TObject; var Action: TCloseAction);
+begin
+  Action := caFree;
 end;
 
 procedure TGlimsImportForm.FormShow(Sender: TObject);

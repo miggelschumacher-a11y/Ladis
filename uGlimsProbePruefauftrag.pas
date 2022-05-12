@@ -44,6 +44,7 @@ constructor TGlimsProbePruefauftrag.Create(const aConnectionString: string; aMsg
 begin
   inherited Create(aConnectionString, aMsgWin, aUeberschreiben);
   fImportTitel := 'Pruefauftrag';
+  fImportProtHeader := 'Pruefauftrag';
   fPruefauftragSQL := TStringlistEx.Create();
 
   fPruefauftragSQL.Add('SELECT SiteID');
@@ -231,7 +232,7 @@ begin
                                          fqGlimsPruefauftrag.FieldByName('GlIMS_Schema').AsString,mPiStr]);
           end;
           // mLadisProbe mit dem in Ladis gefundenen Werten fuellen.
-          mLadisProbe := mProbe.LadisProbe;
+          // mLadisProbe := mProbe.LadisProbe;
 
           while not fqGlimsPruefauftrag.eof do
           begin
@@ -265,13 +266,13 @@ begin
           end;// while
           mProbe.LadisProbe := mLadisProbe;
 
-          mSaveAction := mProbe.SaveProbe;
-          case mSaveAction of
-            TSaveAction.svaNeu : ManageInfo(Format(cImportiert + '(Neu) PI %s',[mProbe.GetPI]), not cIsFehler);
-            TSaveAction.svaUeberschrieben : ManageInfo(Format(cImportiert + ' Probe-Prüfaufträge (Überschrieben) PI %s',[mProbe.GetPI]), not cIsFehler);
-            else ManageInfo(Format(cImportiert + 'PI %s',[mProbe.GetPI]), not cIsFehler)
-          end; //case
-
+//          mSaveAction := mProbe.SaveProbe;
+//          case mSaveAction of
+//            TSaveAction.svaNeu : ManageInfo(Format(cImportiert + '(Neu) PI %s',[mProbe.GetPI]), not cIsFehler);
+//            TSaveAction.svaUeberschrieben : ManageInfo(Format(cImportiert + ' Probe-Prüfaufträge (Überschrieben) PI %s',[mProbe.GetPI]), not cIsFehler);
+//            else ManageInfo(Format(cImportiert + 'PI %s',[mProbe.GetPI]), not cIsFehler)
+//          end; //case
+//
           // GLIMS-Probe-Log
           try
             TGlimsLog.StaticEvalPI_Log(self.fDB.ConnectionString,
@@ -339,7 +340,7 @@ begin
             // Fuer die Prognose
             if not Assigned(mProbe.KundenListe.FindByKundeNr(mKusatz.Nummer))
             then mProbe.KundenListe.Add(TKunde.Create(mKuSatz));
-
+            // Nur neue Proben in die Liste aufnehmen
             if mProbenIstNeu
             then mProbenListe.Add(mProbe);
           except
@@ -381,9 +382,22 @@ begin
 
     for I := 0 to mProbenListe.Count-1
     do begin
+      mSaveAction := mProbenListe[i].SaveProbe;
+      case mSaveAction of
+        TSaveAction.svaNeu : ManageInfo(Format(cImportiert + '(Neu) PI %s',[mProbenListe[i].GetPI]), not cIsFehler);
+        TSaveAction.svaUeberschrieben : ManageInfo(Format(cImportiert + ' Probe-Prüfaufträge (Überschrieben) PI %s',[mProbenListe[i].GetPI]), not cIsFehler);
+        else ManageInfo(Format(cImportiert + 'PI %s',[mProbenListe[i].GetPI]), not cIsFehler)
+      end; //case
+
       mProbenListe[i].LoadProbe(mProbenListe[i].GetPI);
+      // Prognose berechnen
       TPrognose.StaticDoPrognose(mProbenListe[i],
                                  mLadisMitarbeiter,
+                                 // Im normalen Gebrauch von Ladis werden nach der Berechnung der Prognose
+                                 // die Daten per Message an einem Thread vom Typ TPrognoseDB übergeben, der diese dann in die Datenbank einträgt.
+                                 // Hier wird eine anonyme Methode verwendet, um die Datenbankeinträge auszuführen.
+                                 // Diese Methode ist ein optionaler Parameter.
+                                 // Das heißt, wenn sie gesetzt ist, werden keine Daten an einen Thread übergeben.
                                  procedure(aPerformanceInfo: TPerformanceInfo)
                                  begin
                                    mPrognoseDB.SavePrognose( aPerformanceInfo.PI,
@@ -405,12 +419,13 @@ begin
                                  );
     end;
 
-    if Assigned(mPrognoseDB)
-    then Main.ThreadBeenden(mPrognoseDB);
   finally
-//    mPrognoseDB.Terminate;
     mProbenListe.Clear;
     fProbenIdentListe.clear;
+    // Der Thread hat hier zwar keine Aufgabe,
+    // aber er läuft und muss deshalb beendet werden.
+    if Assigned(mPrognoseDB)
+    then Main.ThreadBeenden(mPrognoseDB);
   end;
 end;
 

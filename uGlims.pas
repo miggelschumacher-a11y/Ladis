@@ -26,9 +26,9 @@ type
   private
       fMsgWin: THandle;
       fUeberschreiben: Boolean;
-      fImportProtHeader: string;
     procedure CheckFieldIntDataType(const aFieldname: string; aDataset: TDataSet);
   protected
+      fImportProtHeader: string;
       fInfo: TStringlistEx;
       fFehlerListe: TStringlistEx;
       fImportTitel: string;
