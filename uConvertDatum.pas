@@ -8,6 +8,8 @@ uses
 type
   TConvertDatum = class(TObject)
   public
+    const cMinDateTime = '30.12.1899 00:00:00.000';
+//    const cMinDateTime = '1899-12-30 00:00:00.000';
     function DbDateStrToInt(const aDatumText: string; aDelimiter: Char = '-'): Integer;
     function DbTimeStrToInt(const aDatumtext: string; aDelimiter: Char = ':'): Integer;
     function IntDateToDateTime(const aIntDatum: Integer): TDateTime;
@@ -129,7 +131,7 @@ end;
 class function TConvertDatum.StaticCheckDateTimeField(aDateTimeField: TDateTimeField): TDateTime;
 begin
   if(aDateTimeField.IsNull)
-  then result := MinDateTime
+  then result := StrToDateTime(cMinDateTime)
   else result := aDateTimeField.AsDateTime;
 end;
 
@@ -138,7 +140,7 @@ var
   mDatum: TDateTime;
 begin
   if(Trim(aValue) = '')
-  then result := MinDateTime
+  then result := StrToDateTime(cMinDateTime)
   else begin
     if TryStrToDateTime(aValue,mDatum)
     or TryStrToDate(aValue,mDatum)
@@ -147,7 +149,7 @@ begin
       exit;
     end;
 
-    result := MinDateTime
+    result := StrToDateTime(cMinDateTime);
   end; //if
 end;
 
@@ -167,7 +169,7 @@ class function TConvertDatum.StaticPrepDateForDB(aValue: TDateTime): Variant;
 var
   s : string;
 begin
-  if(aValue = MinDateTime)
+  if(aValue = StrToDateTime(cMinDateTime))
   then result := NULL
   else result := Static_DbDateToStr(aValue);
 end;
@@ -188,7 +190,7 @@ class function TConvertDatum.StaticPrepDateTimeForDB(aValue: TDateTime): Variant
 var
   s : string;
 begin
-  if(aValue = MinDateTime)
+  if(aValue = StrToDateTime(cMinDateTime))
   then result := null
   else begin
     result := aValue;

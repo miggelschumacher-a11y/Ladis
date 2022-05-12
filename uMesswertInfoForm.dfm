@@ -96,12 +96,6 @@ object MesswertInfoForm: TMesswertInfoForm
         end
         item
           Expanded = False
-          FieldName = 'DruckZeitpunktPBS'
-          Title.Caption = 'Druck PBG'
-          Visible = True
-        end
-        item
-          Expanded = False
           FieldName = 'ID'
           Title.Caption = 'DB-ID'
           Width = 65
@@ -135,22 +129,13 @@ object MesswertInfoForm: TMesswertInfoForm
         Height = 13
         Caption = 'PI-Filter'
       end
-      object chbDruck_PBGoffen: TCheckBox
-        Left = 167
-        Top = 5
-        Width = 121
-        Height = 17
-        Caption = 'Druck-PBG ist offen'
-        TabOrder = 0
-        OnClick = edPiFilterChange
-      end
       object cmbPI: TJvComboBox
         Left = 40
         Top = 2
         Width = 121
         Height = 21
         Style = csDropDownList
-        TabOrder = 1
+        TabOrder = 0
         OnChange = edPiFilterChange
       end
     end

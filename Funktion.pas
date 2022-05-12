@@ -258,7 +258,6 @@ type
     EinenodermehrereDatenstzeeinlesen1: TMenuItem;
     EineodermehrerePBNummernnachtragen1: TMenuItem;
     Prognose1: TMenuItem;
-    mnImportVonGlobal: TMenuItem;
     DatenCheck1: TMenuItem;
     mnMesswertImportInfo: TMenuItem;
     estExcel1: TMenuItem;
@@ -268,6 +267,7 @@ type
     StatusBar2: TStatusBar;
     EvalPerformanceInfo1: TMenuItem;
     mnPruefAuftragsliste: TMenuItem;
+    FoodLimsImport1: TMenuItem;
     procedure Merke;
     procedure MerkeKeyDown(Sender: TObject; var Key: Word;
                            Shift: TShiftState);
@@ -414,6 +414,7 @@ type
     procedure FormCloseQuery(Sender: TObject; var CanClose: Boolean);
     procedure EvalPerformanceInfo1Click(Sender: TObject);
     procedure mnPruefAuftragslisteClick(Sender: TObject);
+    procedure FoodLimsImport1Click(Sender: TObject);
 
   private
     { Private-Deklarationen }
@@ -520,7 +521,7 @@ uses
 // uPrintPDF,
  ShellApi, uWirkstoffForm,   System.IOUtils, uMitarbeiterOrdner, uKonfig, uPbVersandForm, uException, uLafaktuManager,
   Probe4, JclSysInfo, uPbVersand, uPruefsatz, Math, uLafaktuExportForm,
-  uPruefBrow, Kunden2;
+  uPruefBrow, Kunden2, uGlimsImportForm;
 
 
 {$R *.DFM}
@@ -3564,6 +3565,11 @@ procedure TMain.PrgInfoMenuClick(Sender: TObject);
 begin
   Application.HelpCommand(15,0);  // ruft immer den Hilfe-Inhalt als Buch auf
   //Application.HelpCommand(Help_Contents,0);
+end;
+
+procedure TMain.FoodLimsImport1Click(Sender: TObject);
+begin
+  TGlimsImportForm.StaticShow(Application, CurrentConString);
 end;
 
 procedure TMain.FormActivate(Sender: TObject);

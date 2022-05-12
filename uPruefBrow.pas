@@ -909,6 +909,7 @@ begin
     if (Screen.Forms[i] is TPruefBrow) then
     begin
       Screen.Forms[i].BringToFront;
+      Screen.Forms[i].WindowState := TWindowState.wsNormal;
       exit;
     end;
   end;

@@ -88,7 +88,6 @@ begin
   fSelectSqlMesswerteInfo.Add(',case');
   fSelectSqlMesswerteInfo.Add('   when (a.oberbegriff is not null) then a.oberbegriff else b.oberbegriff');
   fSelectSqlMesswerteInfo.Add('end AnalyseBez');
-  fSelectSqlMesswerteInfo.Add(',per.DruckZeitpunktPBS');
   fSelectSqlMesswerteInfo.Add('from ImpMesswertInfo_V mw');
   fSelectSqlMesswerteInfo.Add('left join PerformanceInfo_V per on per.PI = mw.PI');
   fSelectSqlMesswerteInfo.Add('                                and per.ulfdnr = mw.ulfd');

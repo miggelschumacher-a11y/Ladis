@@ -91,4 +91,10 @@ object PerformanceInfoData: TPerformanceInfoData
     Left = 224
     Top = 152
   end
+  object qrBrow: TADOQuery
+    Connection = DB
+    Parameters = <>
+    Left = 96
+    Top = 216
+  end
 end

@@ -434,7 +434,6 @@ object PruefBrow: TPruefBrow
             FieldName = 'PbNr'
             ReadOnly = True
             Title.Caption = 'PB-Nr.'
-            Width = 64
             Visible = True
           end
           item
@@ -442,7 +441,6 @@ object PruefBrow: TPruefBrow
             FieldName = 'PB_Datum'
             ReadOnly = True
             Title.Caption = 'PB-Datum'
-            Width = 64
             Visible = True
           end
           item

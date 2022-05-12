@@ -19,7 +19,6 @@ type
       TimerMesswerte: TJvTimer;
       JvPanel2: TJvPanel;
       Label1: TLabel;
-      chbDruck_PBGoffen: TCheckBox;
       cmbPI: TJvComboBox;
       BindingsList1: TBindingsList;
       BindScopeDB1: TBindScopeDB;
@@ -110,11 +109,11 @@ begin
       fFilterListe[Integer(TFilter.fltPI)] := s;
     end;
 
-    if(chbDruck_PBGoffen.Checked)
-    then begin
-      s := '(DruckZeitpunktPBS > ' + QuotedStr('30.12.1899') + ')';
-      fFilterListe[Integer(TFilter.fltPBG_Druck)] := s;
-    end;
+//    if(chbDruck_PBGoffen.Checked)
+//    then begin
+//      s := '(DruckZeitpunktPBS > ' + QuotedStr('30.12.1899') + ')';
+//      fFilterListe[Integer(TFilter.fltPBG_Druck)] := s;
+//    end;
 
     s := '';
     for I := 0 to fFilterListe.Count - 1

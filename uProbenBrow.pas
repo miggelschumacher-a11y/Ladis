@@ -118,6 +118,7 @@ begin
     if (Screen.Forms[i] is TProbenBrow) then
     begin
       Screen.Forms[i].BringToFront;
+      Screen.Forms[i].WindowState := TWindowState.wsNormal;
       exit;
     end;
   end;

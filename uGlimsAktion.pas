@@ -48,8 +48,13 @@ type
 implementation
 
 uses
-  uGlimsAnsprechPartner, uGlimsKunde, uDatei,uGlimsProbe, uGlimsMesswert, Calls, uEmail,
-  JclAnsiStrings, uGlimsPruef, uGlimsProbePruefauftrag, Typen, Sonstig, DateUtils, IOUtils;
+  uGlimsAnsprechPartner, uGlimsKunde, uDatei,uGlimsProbe, uGlimsMesswert, Calls, uEmail,Math,
+  JclAnsiStrings, uGlimsPruef, uGlimsProbePruefauftrag, Typen, Sonstig, DateUtils,
+  IOUtils, JclStrings, uException;
+
+type
+  EStopzeit = class(ELadisException)
+  end;
 
 {
 *************************************************************************************************************************************************************************************************************************************************** TGlimsAktion ***************************************************************************************************************************************************************************************************************************************************
@@ -119,6 +124,7 @@ end;
 
 procedure TGlimsAktion.DoImport;
 const
+  cGlimsImport = 'GLIMS-Import';
   cKundeSection = 'Import-Kunde-Aus-GLIMS';
   cProbeSection = 'Import-Probe-Aus-GLIMS';
   cProbePruefAuftragSection = 'Import-ProbePruefauftrag-Aus-GLIMS';
@@ -130,96 +136,135 @@ const
 var
   mAktion: TAktion;
   mGLimsImport : IGLimsImport;
+  mGLimsImportFrequenz: integer;
+  mAktuelleZeit: TDateTime;
+  s,mStopZeitStr: string;
+  mStopZeit: TDateTime;
+  mJahr, mMonat, mTag, mStunde, mMinute: integer;
 begin
   fFehlerListe.Clear;
   // Import-Aktionen aus Ini-Datei holen.
-  for mAktion := Low(TAktion) to High(TAktion) do
-  begin
-    mGLimsImport := nil;
-    case mAktion of
-      TAktion.impKunde :
-      begin
-        if fInifile.ReadBool(cKundeSection,cImport, false) then
-        begin
-          mGLimsImport := TGlimsKunde.Create(fConnectionStr, 0,
-                                             fInifile.ReadBool(cKundeSection, cUeberschreiben, false));
-        end;
-      end;
+  mGLimsImportFrequenz := Math.Max(fInifile.ReadInteger(cGlimsImport, 'GLimsImportFrequenz', 100),0);
+  mStopZeitStr := fInifile.ReadString(cGlimsImport, 'Stopzeit', '');
 
-      TAktion.impProbe :
-      begin
-        if fInifile.ReadBool(cProbeSection,cImport, false) then
-        begin
-          mGLimsImport := TGLimsProbe.Create(fConnectionStr, 0,
-                                             fInifile.ReadBool(cProbeSection, cUeberschreiben, false));
-        end;
-      end;
+  mAktuelleZeit := now;
+  mJahr := YearOf(mAktuelleZeit);
+  mMonat := MonthOf(mAktuelleZeit);
+  mTag := DayOfTheMonth(mAktuelleZeit);
 
-      TAktion.impProbePruefauftrag :
-      begin
-        if fInifile.ReadBool(cProbePruefAuftragSection,cImport, false) then
-        begin
-          mGLimsImport := TGlimsProbePruefauftrag.Create(fConnectionStr, 0,
-                                                         fInifile.ReadBool(cProbePruefAuftragSection, cUeberschreiben, false));
-        end;
-      end;
+  try
+    s := StrBefore(':',mStopZeitStr);
+    TryStrToInt(s,mStunde);
+    if(Math.InRange(mStunde, 0, 24) = false)
+    then raise EStopzeit.Create('Stunde');
 
-      TAktion.impAnsprechPartner :
-      begin
-        if fInifile.ReadBool(cAnsprechpartnerSection,cImport, false) then
-        begin
-          mGLimsImport := TGlimsAnsprechPartner.Create(fConnectionStr, 0,
-                                                       fInifile.ReadBool(cAnsprechpartnerSection, cUeberschreiben, false));
-        end;
-      end;
+    s := StrAfter(':',mStopZeitStr);
+    TryStrToInt(s,mMinute);
+    if(Math.InRange(mMinute, 0, 60) = false)
+    then raise EStopzeit.Create('Minute');
 
-      TAktion.impMesswerte :
-      begin
-        if fInifile.ReadBool(cMesswertPruefSection,cImport, false) then
-        begin
-          mGLimsImport := TGlimsMesswert.Create(fConnectionStr, 0,
-                                                fInifile.ReadBool(cMesswertPruefSection, cUeberschreiben, false));
-        end;
-      end;
+    mStopZeit := EncodeDateTime(mJahr, mMonat, mTag, mStunde, mMinute, 0, 0);
+  except
+    on E : EStopzeit
+    do mStopZeit := EncodeDateTime(mJahr, mMonat, mTag, 19, 30, 0, 0);
+  end; //except
 
-      TAktion.impPruef :
-      begin
-        if fInifile.ReadBool(cPruefSection,cImport, false) then
+  repeat
+    for mAktion := Low(TAktion) to High(TAktion) do
+    begin
+      mGLimsImport := nil;
+      case mAktion of
+        TAktion.impKunde :
         begin
-          mGLimsImport := TGlimsPruef.Create(fConnectionStr, 0,
-                                             fInifile.ReadBool(cPruefSection, cUeberschreiben, false));
+          if fInifile.ReadBool(cKundeSection,cImport, false) then
+          begin
+            mGLimsImport := TGlimsKunde.Create(fConnectionStr, 0,
+                                               fInifile.ReadBool(cKundeSection, cUeberschreiben, false));
+          end;
         end;
-      end;
-    end;//case
 
-    if Assigned(mGLimsImport)
-    then begin
-      mGLimsImport.Import;
-      if(mGLimsImport.FehlerListe.Count > 0)
+        TAktion.impProbe :
+        begin
+          if fInifile.ReadBool(cProbeSection,cImport, false) then
+          begin
+            mGLimsImport := TGLimsProbe.Create(fConnectionStr, 0,
+                                               fInifile.ReadBool(cProbeSection, cUeberschreiben, false));
+          end;
+        end;
+
+        TAktion.impProbePruefauftrag :
+        begin
+          if fInifile.ReadBool(cProbePruefAuftragSection,cImport, false) then
+          begin
+            mGLimsImport := TGlimsProbePruefauftrag.Create(fConnectionStr, 0,
+                                                           fInifile.ReadBool(cProbePruefAuftragSection, cUeberschreiben, false));
+          end;
+        end;
+
+        TAktion.impAnsprechPartner :
+        begin
+          if fInifile.ReadBool(cAnsprechpartnerSection,cImport, false) then
+          begin
+            mGLimsImport := TGlimsAnsprechPartner.Create(fConnectionStr, 0,
+                                                         fInifile.ReadBool(cAnsprechpartnerSection, cUeberschreiben, false));
+          end;
+        end;
+
+        TAktion.impMesswerte :
+        begin
+          if fInifile.ReadBool(cMesswertPruefSection,cImport, false) then
+          begin
+            mGLimsImport := TGlimsMesswert.Create(fConnectionStr, 0,
+                                                  fInifile.ReadBool(cMesswertPruefSection, cUeberschreiben, false));
+          end;
+        end;
+
+        TAktion.impPruef :
+        begin
+          if fInifile.ReadBool(cPruefSection,cImport, false) then
+          begin
+            mGLimsImport := TGlimsPruef.Create(fConnectionStr, 0,
+                                               fInifile.ReadBool(cPruefSection, cUeberschreiben, false));
+          end;
+        end;
+      end;//case
+
+      if Assigned(mGLimsImport)
       then begin
-        fFehlerListe.Add(mGLimsImport.ImportProtHeader);
-        fFehlerListe.AddStrings(mGLimsImport.FehlerListe);
-        fFehlerListe.Add(mGLimsImport.ImportProtFooter);
-        // Leerzeile
-        fFehlerListe.Add('');
+        mGLimsImport.Import;
+        if(mGLimsImport.FehlerListe.Count > 0)
+        then begin
+          fFehlerListe.Add(mGLimsImport.ImportProtHeader);
+          fFehlerListe.AddStrings(mGLimsImport.FehlerListe);
+          fFehlerListe.Add(mGLimsImport.ImportProtFooter);
+          // Leerzeile
+          fFehlerListe.Add('');
+        end;
+
+        if(mGLimsImport.Info.Count > 0)
+        then begin
+          fProtokoll.Add(mGLimsImport.ImportProtHeader);
+          fProtokoll.AddStrings(mGLimsImport.Info);
+          fProtokoll.Add(mGLimsImport.ImportProtFooter);
+          // Leerzeile
+          fProtokoll.Add('');
+        end;
       end;
 
-      if(mGLimsImport.Info.Count > 0)
-      then begin
-        fProtokoll.Add(mGLimsImport.ImportProtHeader);
-        fProtokoll.AddStrings(mGLimsImport.Info);
-        fProtokoll.Add(mGLimsImport.ImportProtFooter);
-        // Leerzeile
-        fProtokoll.Add('');
-      end;
-    end;
-  end; //for
+      mGLimsImport := nil;
+    end; //for
 
-  if (fFehlerListe.Count > 0)
-  then SendFehlerMail;
+    if (fFehlerListe.Count > 0)
+    then SendFehlerMail;
 
-  if (fProtokoll.Count > 0)
-  then DoProtokoll;
+    if (fProtokoll.Count > 0)
+    then DoProtokoll;
+
+    if(now >= mStopzeit)
+    then break;
+
+    sleep(mGLimsImportFrequenz);
+  until false;
 end;
 
 procedure TGlimsAktion.DoProtokoll;

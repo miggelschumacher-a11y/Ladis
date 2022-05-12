@@ -35,7 +35,7 @@ implementation
 
 uses
   uAnalyse, uConvertDatum, Calls, dGlimsLog, dPerformanceInfo, uException,
-  uPrognose, Funktion, uKunde;
+  uPrognose, Funktion, uKunde, uPrognoseDB, uPerformanceInfo, Sonstig;
 
 {
 ********************************************************************************************************************************************************************************************************************************************* TGlimsProbePruefauftrag **********************************************************************************************************************************************************************************************************************************************
@@ -115,6 +115,9 @@ var
   mProbenListe: TProbenListe;
   mKuSatz: KundenType;
   mProbenIstNeu: Boolean;
+  mPrognoseDB : TPrognoseDB;
+  mLadisAnalyse: AnalyseType;
+  mAnalyse: TAnalyse;
 begin
   mProbe := nil;
   mGLIMS_MitarbeiterNr:= 0;  // TODO : GLIMS_MitarbeiterNr
@@ -123,6 +126,7 @@ begin
   if not OpenImportProbenPruefauftraege
   then exit;
 
+  mPrognoseDB := TPrognoseDB.Create(fDB.ConnectionString);
   mProbenListe:= TProbenListe.Create;
   try
     fqGlimsPruefauftrag.First;
@@ -288,39 +292,46 @@ begin
 
           // PerformanceInfo
           try
-            TPerformanceInfoData.StaticEvalGlimsEintrag(self.fDB.ConnectionString,
-                                                        fqGlimsPruefauftrag.FieldByName('SiteID').AsInteger,
-                                                        fqGlimsPruefauftrag.FieldByName('GlIMS_Schema').AsString,
-                                                        fqGlimsPruefauftrag.FieldByName('GLIMS_SampleNumber').AsInteger,
-                                                        mGLIMS_MitarbeiterNr,
-                                                        now,
-                                                        fqGlimsPruefauftrag.FieldByName('PiNr').AsLargeInt,
-                                                        fqGlimsPruefauftrag.FieldByName('Art').AsInteger,
-                                                        fqGlimsPruefauftrag.FieldByName('Ulfd').AsInteger,
-                                                        cPerformanceInfoStatus[TPerformanceInfoStatus.pfiNeu],// aStatus
-                                                        MinDateTime, // aAbschlussDatum
-                                                        MinDateTime, // aAbschlussZeitpunkt
-                                                        MinDateTime, // aErstellZeitpunktPB
-                                                        MinDateTime, // aDruckZeitpunktPBS
-                                                        '', // aBezeichnung
-                                                        0, // aGeloescht
-                                                        0, // aMenge,
-                                                        0, // aEinzelpreis,
-                                                        0, // aRabattPreis,
-                                                        0, // aGesamtNetto,
-                                                        0, // aGesamtBrutto
-                                                        0, // aRabattProzentNeu
-                                                        0, // aMwstPrz
-                                                        0, // aPaketNr,
-                                                        0, // aPaketSubNr
-                                                        fqGlimsPruefauftrag.FieldByName('FuerKunde').AsInteger,
-                                                        MinDateTime, // aVersandZeitpunkt
-                                                        MinDateTime, // aFertigFuerVersandZeitpunkt
-                                                        '', // aVersandZeitpunktWer
-                                                        '', // aAbschlussZeitpunktWer
-                                                        fqGlimsPruefauftrag.FieldByName('PaNr').AsInteger,
-                                                        now, // aGLIMS_ImportiertWann
-                                                        mLadisMitarbeiter);
+            FillChar(mLadisAnalyse, SizeOf(mLadisAnalyse),0);
+            mAnalyse := TAnalyse.Create(mLadisAnalyse);
+            try
+              mAnalyse.LoadAnalyse(fqGlimsPruefauftrag.FieldByName('Art').AsInteger, False);
+              TPerformanceInfoData.StaticEvalGlimsEintrag(self.fDB.ConnectionString,
+                                                          fqGlimsPruefauftrag.FieldByName('SiteID').AsInteger,
+                                                          fqGlimsPruefauftrag.FieldByName('GlIMS_Schema').AsString,
+                                                          fqGlimsPruefauftrag.FieldByName('GLIMS_SampleNumber').AsInteger,
+                                                          mGLIMS_MitarbeiterNr,
+                                                          now,
+                                                          fqGlimsPruefauftrag.FieldByName('PiNr').AsLargeInt,
+                                                          fqGlimsPruefauftrag.FieldByName('Art').AsInteger,
+                                                          fqGlimsPruefauftrag.FieldByName('Ulfd').AsInteger,
+                                                          cPerformanceInfoStatus[TPerformanceInfoStatus.pfiNeu],// aStatus
+                                                          StrToDateTime(TConvertDatum.cMinDateTime), // aAbschlussDatum
+                                                          StrToDateTime(TConvertDatum.cMinDateTime), // aAbschlussZeitpunkt
+                                                          StrToDateTime(TConvertDatum.cMinDateTime), // aErstellZeitpunktPB
+                                                          StrToDateTime(TConvertDatum.cMinDateTime), // aDruckZeitpunktPBS
+                                                          Strip(mAnalyse.LadisAnalyse.Oberbegriff), // aBezeichnung
+                                                          0, // aGeloescht
+                                                          0, // aMenge,
+                                                          0, // aEinzelpreis,
+                                                          0, // aRabattPreis,
+                                                          0, // aGesamtNetto,
+                                                          0, // aGesamtBrutto
+                                                          0, // aRabattProzentNeu
+                                                          0, // aMwstPrz
+                                                          0, // aPaketNr,
+                                                          0, // aPaketSubNr
+                                                          fqGlimsPruefauftrag.FieldByName('FuerKunde').AsInteger,
+                                                          StrToDateTime(TConvertDatum.cMinDateTime), // aVersandZeitpunkt
+                                                          StrToDateTime(TConvertDatum.cMinDateTime), // aFertigFuerVersandZeitpunkt
+                                                          '', // aVersandZeitpunktWer
+                                                          '', // aAbschlussZeitpunktWer
+                                                          fqGlimsPruefauftrag.FieldByName('PaNr').AsInteger,
+                                                          now, // aGLIMS_ImportiertWann
+                                                          mLadisMitarbeiter);
+            finally
+              mAnalyse.Free;
+            end;
 
             FillChar(mKuSatz, SizeOf(mKuSatz),0);
             { TODO : Ist im Feld "FuerKunde" die Kundennummer ? }
@@ -328,8 +339,6 @@ begin
             // Fuer die Prognose
             if not Assigned(mProbe.KundenListe.FindByKundeNr(mKusatz.Nummer))
             then mProbe.KundenListe.Add(TKunde.Create(mKuSatz));
-
-            TPrognose.StaticDoPrognose(mProbe,mLadisMitarbeiter);
 
             if mProbenIstNeu
             then mProbenListe.Add(mProbe);
@@ -370,15 +379,36 @@ begin
       end;
     end; //for
 
-//    for I := 0 to mProbenListe.Count-1
-//    do begin
-//      mProbenListe[i].LoadProbe(mProbenListe[i].GetPI);
-//      TPrognose.StaticDoPrognose(mProbenListe[i]);
-//    end;
+    for I := 0 to mProbenListe.Count-1
+    do begin
+      mProbenListe[i].LoadProbe(mProbenListe[i].GetPI);
+      TPrognose.StaticDoPrognose(mProbenListe[i],
+                                 mLadisMitarbeiter,
+                                 procedure(aPerformanceInfo: TPerformanceInfo)
+                                 begin
+                                   mPrognoseDB.SavePrognose( aPerformanceInfo.PI,
+                                                             aPerformanceInfo.AnalyseNr,
+                                                             aPerformanceInfo.Bezeichnung,
+                                                             aPerformanceInfo.Einzelpreis,
+                                                             aPerformanceInfo.GesamtBrutto,
+                                                             aPerformanceInfo.GesamtNetto,
+                                                             aPerformanceInfo.Menge,
+                                                             aPerformanceInfo.MwstKz,
+                                                             aPerformanceInfo.RabattPreis,
+                                                             aPerformanceInfo.RabattPrz,
+                                                             aPerformanceInfo.ULfdnr,
+                                                             aPerformanceInfo.PaketNr,
+                                                             aPerformanceInfo.PaketSubNr,
+                                                             aPerformanceInfo.KundeNr,
+                                                             aPerformanceInfo.MitarbeiterNr);
+                                 end
+                                 );
+    end;
 
-    if Assigned(Main.PrognoseDB)
-    then Main.ThreadBeenden(Main.PrognoseDB);
+    if Assigned(mPrognoseDB)
+    then Main.ThreadBeenden(mPrognoseDB);
   finally
+//    mPrognoseDB.Terminate;
     mProbenListe.Clear;
     fProbenIdentListe.clear;
   end;

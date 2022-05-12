@@ -1160,7 +1160,7 @@ begin
     try
       mProbe.LadisProbe := Data;
       mProbe.KundenListe.Add(TKunde.Create(mKuSatz));
-      TPrognose.StaticDoPrognose(mProbe);
+      TPrognose.StaticDoPrognose(mProbe, Zugriff.Nummer);
     finally
       mProbe.Free;
     end;
@@ -7304,7 +7304,7 @@ begin
                       SendMessage(Application.MainFormHandle, cOnEvalDB_Call, Integer(mEvalData), 0);
                       mProbe.LadisProbe := Data;
                       if (mProbe.KundenListe.Count > 0)
-                      then TPrognose.StaticDoPrognose(mProbe);
+                      then TPrognose.StaticDoPrognose(mProbe, Zugriff.Nummer);
                     end;
                     // MS 28.03.2018
                     //Die Routine "DruckePruefBericht" wird mit einem zusätzlichen Parameter für Sprachen aufgerufen.
@@ -9471,7 +9471,7 @@ begin
     SendMessage(Application.MainFormHandle, cOnEvalDB_Call, Integer(mEvalData), 0);
     mProbe.LadisProbe := Data;
     if (mProbe.KundenListe.Count > 0)
-    then TPrognose.StaticDoPrognose(mProbe);
+    then TPrognose.StaticDoPrognose(mProbe, Zugriff.Nummer);
   finally
     mEvalData.Free;
     mProbe.Free;

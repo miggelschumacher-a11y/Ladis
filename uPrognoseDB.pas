@@ -338,6 +338,7 @@ begin
       except
         on e: Exception
         do begin
+          fPerformanceInfoData.qrInfoSatz.Close;
           fPerformanceInfoData.DB.RollbackTrans;
           if Assigned(fInfo)
           then fInfo.Add(e.Message);
@@ -348,6 +349,7 @@ begin
     // Mit dem Beenden der Transaktion ist die Sperre wieder raus.
     if fPerformanceInfoData.DB.InTransaction
     then fPerformanceInfoData.DB.CommitTrans;
+    fPerformanceInfoData.qrInfoSatz.Close;
   end;
 end;
 

@@ -5,9 +5,12 @@ interface
 uses
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs,
   Data.DB, Data.Win.ADODB, Typen, uStringlistEx, System.Generics.Collections,
-  Generics.Defaults, uObjectList, uProbe;
+  Generics.Defaults, uObjectList, uProbe, uPerformanceInfo;
 
 type
+  TPrognose = class;
+  TPrognoseSaveFn = reference to procedure(aPerformanceInfo: TPerformanceInfo);
+
   TPrognose = class(TInterfacedObject)
   private
     type
@@ -68,7 +71,7 @@ type
     procedure BestimmePaketeFuerAuftragszeilen(aPaNr: Integer);
     function HoleAnalyseAuftragIndex(aAnalyseNr: Integer; aAuftragAnalysenListe, aIgnorelist: TStringlistEx): Integer;
     function IsPaketZeile(aZeile, aAnalyseNr, aPaNr: Integer; out aAuftragAnalyse: TAuftragAnalyse): Boolean;
-    procedure ResultsToDB(aErgebnisse: TStringlistEx);
+    procedure ResultsToDB(aErgebnisse: TStringlistEx; aPrognoseSaveFn: TPrognoseSaveFn = nil);
     procedure SendeMail;
   public
     const
@@ -89,10 +92,10 @@ type
     constructor Create(aInfo: TStringlistEx = nil); reintroduce;
     destructor Destroy; reintroduce; override;
     procedure CancelPrognoseZeitraum(Sender: TObject);
-    procedure DoPrognose(aProbe: TProbe);
+    procedure DoPrognose(aProbe: TProbe; aPrognoseSaveFn: TPrognoseSaveFn = nil);
     procedure DoPrognoseZeitraum(aVonDatum: TDateTime; aBisDatum: TDateTime = 0);
     procedure PreiseErmitteln(aProbe: ProbenType; aKunde: KundenType; var AnzahlPAs, AnzahlPos: Integer; var Endbetrag: real; var PaNrStl, BuchStl: TStringlistEx);
-    class procedure StaticDoPrognose(aProbe: TProbe; aLadisMitarbeiterNr: Integer = 0); overload; static;
+    class procedure StaticDoPrognose(aProbe: TProbe; aLadisMitarbeiterNr: Integer; aPrognoseSaveFn: TPrognoseSaveFn = nil); overload; static;
     class procedure StaticDoPrognose(aAnalysen: TStringlistEx; aInfo: TStringlistEx = nil); overload; static;
     class procedure StaticDoPrognoseZeitraum(const aConnectionString, aBenutzer: string; aVonDatum: TDateTime; aBisDatum: TDateTime = 0); static;
     property LadisMitarbeiterNr: Integer read fLadisMitarbeiterNr write fLadisMitarbeiterNr;
@@ -102,7 +105,7 @@ implementation
 
 uses
   Calls, Sonstig, NetzIO, dPerformanceInfo, uEmail, JclAnsiStrings, DateUtils, uKunde,
-  JvProgressDialog, uPerformanceInfo, uEvalDB, uPruefsatz;
+  JvProgressDialog, uEvalDB, uPruefsatz;
 
 {
   **************************************************************************************************************************************************************************************************************************************************** TPrognose *****************************************************************************************************************************************************************************************************************************************************
@@ -261,7 +264,7 @@ begin
   fCancelPrognoseZeitraum := true;
 end;
 
-procedure TPrognose.DoPrognose(aProbe: TProbe);
+procedure TPrognose.DoPrognose(aProbe: TProbe; aPrognoseSaveFn: TPrognoseSaveFn = nil);
 var
   I: Integer;
   mAnzahlPAs, mAnzahlPos: Integer;
@@ -287,7 +290,7 @@ begin
                       mPaNrStl,
                       mBuchStl);
 
-      ResultsToDB(mBuchStl);
+      ResultsToDB(mBuchStl,aPrognoseSaveFn);
       if Assigned(fInfo) and (fInfo.Count > 0)
       then SendeMail;
     end;
@@ -948,18 +951,19 @@ begin
     PrSatz := aProbe;
     Kusatz := aKunde;
 
-    if BuchStl = nil then
-      BuchStl := TStringlistEx.Create;
+    if BuchStl = nil
+    then BuchStl := TStringlistEx.Create;
+
     BuchStl.Clear;
     // diese Stringliste liefert alle Buchungen, die auftreten werden, mit Labcode/Paketnr,Preis usw.
-    if PaNrStl = nil then
-      PaNrStl := TStringlistEx.Create;
+    if PaNrStl = nil
+    then PaNrStl := TStringlistEx.Create;
+
     PaNrStl.Clear;
     // diese Stringliste liefert alle PA-Nummern und den Separator | und die Anzahl der Posten dazu
     PrSatz.PiDat := DatumVali(DatumStri(PrSatz.PiDat));
-    for I := 1 to MaxPruefAuftrag do
-      PrSatz.PruefAuftrag[I].PBDat :=
-        DatumVali(DatumStri(PrSatz.PruefAuftrag[I].PBDat));
+    for I := 1 to MaxPruefAuftrag
+    do PrSatz.PruefAuftrag[I].PBDat := DatumVali(DatumStri(PrSatz.PruefAuftrag[I].PBDat));
 
     fAuftragAnalysenListe.Clear;
     for ze := 1 to MaxPruefAuftrag do
@@ -1000,11 +1004,11 @@ begin
 
       mPiStr := GetPiKey(aProbe.PIDat, aProbe.PILfd);
       for ze := 1 to MaxPruefAuftrag do
-        if PrSatz.PruefAuftrag[ze].Art > 0 then
+        if PrSatz.PruefAuftrag[ze].Art > 0
+        then begin
           if (PrSatz.PruefAuftrag[ze].Status in [0, 1, 2])
           // 1=erfaßt, 2=fertig, 3=deaktiviert
-          then
-          begin
+          then begin
             if PrSatz.PruefAuftrag[ze].PaNr = PaNr then
             begin
               LoadAnalyseart(AnalyseVz.ReadInt(PrSatz.PruefAuftrag[ze].Art), AnSatz);
@@ -1093,8 +1097,9 @@ begin
                 n64 := n64 + Val64(Rdm(r));
                 z := z + 1; // Posten zählen
               end; // kein Paketpreis verwendet
-            end;
-          end;
+            end; //if
+          end; //if
+        end;//if
       PaNrStl[PaSn] := PaNrStl[PaSn] + '|' + Stri(z);
     end;
     Endbetrag := n64 / 100; // der Gesamt-Nettobetrag wird zurückgeliefert
@@ -1109,7 +1114,7 @@ begin
   end; // except
 end;
 
-procedure TPrognose.ResultsToDB(aErgebnisse: TStringlistEx);
+procedure TPrognose.ResultsToDB(aErgebnisse: TStringlistEx; aPrognoseSaveFn: TPrognoseSaveFn = nil);
 var
   mBuchungsZeile: TStringlistEx;
   mPerformanceInfo : TPerformanceInfo;
@@ -1138,7 +1143,9 @@ begin
       mPerformanceInfo.KundeNr := ValI(mBuchungsZeile.Values[cKundeNr]);
       mPerformanceInfo.MitarbeiterNr := ValI(mBuchungsZeile.Values[cLadisMitarbeiterNr]);
 
-      SendMessage(Application.MainFormHandle, cOnPrognoseToDB,Integer(mPerformanceInfo), 0);
+      if Assigned(aPrognoseSaveFn)
+      then aPrognoseSaveFn(mPerformanceInfo)
+      else SendMessage(Application.MainFormHandle, cOnPrognoseToDB,Integer(mPerformanceInfo), 0);
     end;
   finally
     mPerformanceInfo.Free;
@@ -1170,7 +1177,7 @@ begin
   end;
 end;
 
-class procedure TPrognose.StaticDoPrognose(aProbe: TProbe; aLadisMitarbeiterNr: Integer = 0);
+class procedure TPrognose.StaticDoPrognose(aProbe: TProbe; aLadisMitarbeiterNr: Integer; aPrognoseSaveFn: TPrognoseSaveFn = nil);
 var
   mPrognose: TPrognose;
   mInfo : TStringlistEx;
@@ -1179,7 +1186,7 @@ begin
   mPrognose := TPrognose.Create(mInfo);
   try
     mPrognose.LadisMitarbeiterNr := aLadisMitarbeiterNr;
-    mPrognose.DoPrognose(aProbe);
+    mPrognose.DoPrognose(aProbe, aPrognoseSaveFn);
   finally
     mInfo.Free;
     mPrognose.Free;
