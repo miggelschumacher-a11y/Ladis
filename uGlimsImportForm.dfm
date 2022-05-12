@@ -43,6 +43,19 @@ object GlimsImportForm: TGlimsImportForm
         Height = 13
         Caption = 'PI'
       end
+      object Label2: TLabel
+        Left = 176
+        Top = 8
+        Width = 355
+        Height = 19
+        Caption = 'Probenbegleitschein muss gedruckt werden'
+        Font.Charset = DEFAULT_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -16
+        Font.Name = 'Tahoma'
+        Font.Style = [fsBold]
+        ParentFont = False
+      end
       object cmbPI: TJvComboBox
         Left = 15
         Top = 8
@@ -53,36 +66,20 @@ object GlimsImportForm: TGlimsImportForm
         OnChange = cmbPIChange
       end
     end
-    object JvPanel3: TJvPanel
-      Left = 0
-      Top = 433
-      Width = 743
-      Height = 105
-      Align = alBottom
-      BevelOuter = bvNone
-      TabOrder = 1
-      object JvStatusBar1: TJvStatusBar
-        Left = 0
-        Top = 86
-        Width = 743
-        Height = 19
-        Panels = <>
-        SimplePanel = True
-      end
-    end
     object JvPanel4: TJvPanel
       Left = 0
       Top = 33
       Width = 743
-      Height = 400
+      Height = 505
       Align = alClient
       BevelOuter = bvNone
-      TabOrder = 2
+      TabOrder = 1
+      ExplicitHeight = 400
       object grdPruef: TJvDBUltimGrid
         Left = 0
         Top = 0
         Width = 743
-        Height = 375
+        Height = 461
         Align = alClient
         DataSource = srcPruef
         PopupMenu = JvPopupMenu1
@@ -143,7 +140,7 @@ object GlimsImportForm: TGlimsImportForm
       end
       object JvDBNavigator1: TJvDBNavigator
         Left = 0
-        Top = 375
+        Top = 461
         Width = 743
         Height = 25
         DataSource = srcPruef
@@ -151,6 +148,16 @@ object GlimsImportForm: TGlimsImportForm
         Align = alBottom
         Kind = dbnHorizontal
         TabOrder = 1
+        ExplicitTop = 312
+      end
+      object JvStatusBar1: TJvStatusBar
+        Left = 0
+        Top = 486
+        Width = 743
+        Height = 19
+        Panels = <>
+        SimplePanel = True
+        ExplicitTop = 485
       end
     end
   end

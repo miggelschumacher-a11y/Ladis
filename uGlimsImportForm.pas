@@ -16,7 +16,6 @@ type
   TGlimsImportForm = class(TForm)
       JvPanel1: TJvPanel;
       JvPanel2: TJvPanel;
-      JvPanel3: TJvPanel;
       JvPanel4: TJvPanel;
       grdPruef: TJvDBUltimGrid;
       JvDBNavigator1: TJvDBNavigator;
@@ -32,6 +31,7 @@ type
     mnPIoeffnen: TMenuItem;
     mnKundeOeffnen: TMenuItem;
     mnAnalyseoeffnen: TMenuItem;
+    Label2: TLabel;
     procedure FormShow(Sender: TObject);
     procedure cmbPIChange(Sender: TObject);
     procedure grdPruefDrawColumnCell(Sender: TObject; const Rect: TRect;
@@ -261,7 +261,9 @@ end;
 
 procedure TGlimsImportForm.srcPruefDataSetScrolled(Sender: TObject);
 begin
-  JvStatusBar1.SimpleText := Format('%d/%d',[srcPruef.DataSet.RecNo,srcPruef.DataSet.RecordCount]);
+  if srcPruef.DataSet.IsEmpty
+  then JvStatusBar1.SimpleText := ''
+  else JvStatusBar1.SimpleText := Format('%d/%d',[srcPruef.DataSet.RecNo,srcPruef.DataSet.RecordCount]);
 end;
 
 class procedure TGlimsImportForm.StaticShow(aOwner: TComponent; const aConnectionString: string);
