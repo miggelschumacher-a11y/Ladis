@@ -327,7 +327,6 @@ end;
 
 procedure TGlimsPruef.Init(aDB: TAdoConnection);
 begin
-  fImportProtHeader := 'Pruef';
   fImportTitel := 'Pruef';
   fSelectPruefSql := TStringlistEx.Create();
   fSelectPruefSql.Add('select SiteID');

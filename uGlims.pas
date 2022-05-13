@@ -164,7 +164,9 @@ end;
 
 function TGlims.GetImportProtHeader: string;
 begin
-  result := fImportProtHeader;
+  result := FormatDateTime('dd.mm.yyyy hh:nn:ss', now) + ' --- Import-Start';
+  if (Trim(fImportTitel) <> '')
+  then result := result + ' --- ' + fImportTitel;
 end;
 
 function TGlims.GetInfo: TStringlistEx;
@@ -173,14 +175,8 @@ begin
 end;
 
 procedure TGlims.LogImportEnde;
-var
-  s : string;
 begin
-  s := FormatDateTime('dd.mm.yyyy hh:nn:ss', now) + ' --- Import-Ende';
-  if Trim(fImportTitel) <> ''
-  then s := s + ' --- ' + fImportTitel;
-
-  ManageInfo(s,not cIsFehler);
+  ManageInfo(ImportProtFooter,not cIsFehler);
   ManageInfo('',not cIsFehler);
 end;
 

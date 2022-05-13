@@ -85,6 +85,7 @@ begin
   inherited Destroy;
 end;
 
+//1 Loescht alte Protokolle
 procedure TGlimsAktion.CheckProtokollOrdner;
 var
   mSuchRec: TSearchRec;
@@ -203,6 +204,7 @@ begin
 
         TAktion.impAnsprechPartner :
         begin
+          continue;
           if fInifile.ReadBool(cAnsprechpartnerSection,cImport, false) then
           begin
             mGLimsImport := TGlimsAnsprechPartner.Create(fConnectionStr, 0,
@@ -212,6 +214,7 @@ begin
 
         TAktion.impMesswerte :
         begin
+          continue;
           if fInifile.ReadBool(cMesswertPruefSection,cImport, false) then
           begin
             mGLimsImport := TGlimsMesswert.Create(fConnectionStr, 0,
@@ -221,6 +224,7 @@ begin
 
         TAktion.impPruef :
         begin
+          continue;
           if fInifile.ReadBool(cPruefSection,cImport, false) then
           begin
             mGLimsImport := TGlimsPruef.Create(fConnectionStr, 0,
