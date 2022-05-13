@@ -12,6 +12,7 @@ type
   private
     fPruefauftragSQL: TStringlistEx;
     fqGlimsPruefauftrag: TADOQuery;
+    fD_Proc: TADOStoredProc;
     function OpenImportProbenPruefauftraege: Boolean;
     procedure LockFailPrc(Sender: TObject; const aInfo: string); override;
   public
@@ -28,6 +29,7 @@ type
     Erfolgreich importierte Daten werden zum Schluß aus der DB gelöscht.
     }
     procedure Execute; override;
+    procedure Delete(aGLIMS_SiteID: integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber, aGLIMS_TestNumber: Integer);
   end;
 
 
@@ -82,13 +84,28 @@ begin
   fqGlimsPruefauftrag.CursorType := TCursorType.ctOpenForwardOnly;
   fqGlimsPruefauftrag.Sql.Assign(fPruefauftragSQL);
   fqGlimsPruefauftrag.Prepared := true;
+
+  fD_Proc := TADOStoredProc.Create(nil);
+  fD_Proc.Connection := fDB;
+  fD_Proc.ProcedureName := 'D_TOLaDIS_Probe_Pruefauftrag_V';
+  fD_Proc.Parameters.Refresh;
 end;
 
 destructor TGlimsProbePruefauftrag.Destroy;
 begin
+  FreeAndNil(fD_Proc);
   FreeAndNil(fqGlimsPruefauftrag);
   FreeAndNil(fPruefauftragSQL);
   inherited Destroy;
+end;
+
+procedure TGlimsProbePruefauftrag.Delete(aGLIMS_SiteID: integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber, aGLIMS_TestNumber: Integer);
+begin
+  fD_Proc.Parameters.ParamByName('@GLIMS_SiteID').Value := aGLIMS_SiteID;
+  fD_Proc.Parameters.ParamByName('@GLIMS_Schema').Value := aGLIMS_Schema;
+  fD_Proc.Parameters.ParamByName('@GLIMS_SampleNumber').Value := aGLIMS_SampleNumber;
+  fD_Proc.Parameters.ParamByName('@GLIMS_TestNumber').Value := aGLIMS_TestNumber;
+  fD_Proc.ExecProc;
 end;
 
 {{
@@ -317,13 +334,17 @@ begin
 
         mPtrProbe.LadisProbe := mLadisProbe;
         // Wenn alles geklappt hat, kann der Datensatz gelöscht werden.
-        fqGlimsPruefauftrag.Delete;
+        Delete(fqGlimsPruefauftrag.FieldByName('SiteID').AsInteger,
+               fqGlimsPruefauftrag.FieldByName('GlIMS_Schema').AsString,
+               fqGlimsPruefauftrag.FieldByName('GLIMS_SampleNumber').AsInteger,
+               fqGlimsPruefauftrag.FieldByName('GLIMS_TestNumber').AsInteger);
+
+        fqGlimsPruefauftrag.Next;
       except
         on E : Exception do
         begin
           ManageInfo(E.Message, cIsFehler);
           // Falls ein Fehler aufgetreten ist, wird der Datensatz nicht gelöscht, sondern gleich zum nächsten gegangen.
-          fqGlimsPruefauftrag.next;
         end;
       end;
     end; //while

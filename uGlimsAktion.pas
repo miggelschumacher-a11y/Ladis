@@ -214,7 +214,6 @@ begin
 
         TAktion.impMesswerte :
         begin
-          continue;
           if fInifile.ReadBool(cMesswertPruefSection,cImport, false) then
           begin
             mGLimsImport := TGlimsMesswert.Create(fConnectionStr, 0,
@@ -224,7 +223,6 @@ begin
 
         TAktion.impPruef :
         begin
-          continue;
           if fInifile.ReadBool(cPruefSection,cImport, false) then
           begin
             mGLimsImport := TGlimsPruef.Create(fConnectionStr, 0,

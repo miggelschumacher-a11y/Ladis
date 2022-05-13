@@ -154,250 +154,207 @@ var
   mLadisBestGrenzen: TLadisBestGrenzen;
   mProbenIdent : TProbenIdent;
   mSaveMessage : string;
-  mPiListe : TStringlist;
   mPI_Key: string;
 begin
-  mPiListe := TStringlist.Create;
   try
-    mPiListe.Sorted := true;
-    mPiListe.Duplicates := TDuplicates.dupIgnore;
-    try
-      OpenImportMesswerte;
-      if fqGlimsMesswert.IsEmpty
-      then exit;
+    OpenImportMesswerte;
+    fqGlimsMesswert.First;
+    while (not fqGlimsMesswert.Eof)
+    do begin
+      // Die PI muss in "fqGlimsMesswert" existieren.
+      // Evtl. ist sie sogar mehrfach vorhanden.
+      // Existiert die Probe in Ladis?
+      if not TProbe.StaticProbeExists(fqGlimsMesswert.FieldByName('PiNr').AsString)
+      then begin
+        // Die Probe existiert nicht in Ladis.
+        raise EGLimsImport.Create(MakeInfo( Format('"PI" %s nicht gefunden!',[fqGlimsMesswert.FieldByName('PiNr').AsString]),
+                                            fqGlimsMesswert.FieldByName('SiteID').AsInteger,
+                                            fqGlimsMesswert.FieldByName('GLIMS_Schema').AsString,
+                                            fqGlimsMesswert.FieldByName('GLIMS_SampleNumber').AsInteger,
+                                            fqGlimsMesswert.FieldByName('GLIMS_TestNumber').AsInteger));
+      end;
 
-      while (not fqGlimsMesswert.Eof) do
+      FillChar(mLadisPruefSatz, SizeOf(mLadisPruefSatz), 0);
+      FillChar(mLadisAnalyse, SizeOf(mLadisAnalyse), 0);
+
+      // Ist der Pruefsatz in Ladis vorhanden?
+      if not TPruefSatz.StaticLoadPruefsatz(GetPruefKey(TProbe.StaticExtractPiDat(fqGlimsMesswert.FieldByName('PiNr').AsString),
+                                                        TProbe.StaticExtractPiLfd(fqGlimsMesswert.FieldByName('PiNr').AsString),
+                                                        fqGlimsMesswert.FieldByName('ULfd').AsInteger)
+                                            ,mLadisPruefSatz
+                                            ,fMessageReveiver.MsgReceiver) then
       begin
-        mPiListe.Add(fqGlimsMesswert.FieldByName('PiNr').AsString);
+        // Der Pruefsatz ist nicht in Ladis vorhanden.
+        MakeInfo(Format('"PI" %s -> Prüfsatz (Ulfd: %d) nicht gefunden!',[fqGlimsMesswert.FieldByName('PiNr').AsString,
+                                                                          fqGlimsMesswert.FieldByName('Ulfd').AsInteger]),
+                 fqGlimsMesswert.FieldByName('SiteID').AsInteger,
+                 fqGlimsMesswert.FieldByName('GLIMS_Schema').AsString,
+                 fqGlimsMesswert.FieldByName('GLIMS_SampleNumber').AsInteger,
+                 fqGlimsMesswert.FieldByName('GLIMS_TestNumber').AsInteger);
+
         fqGlimsMesswert.Next;
-      end; //while
+        // Sofort zurueck zum Anfang der Schleife
+        Continue;
+      end;
 
-      for I := 0 to mPiListe.Count-1
-      do begin
-        try
-          // Die PI muss in "fqGlimsMesswert" existieren.
-          // Evtl. ist sie sogar mehrfach vorhanden.
-          // Für die Liste bzw. Fehlermeldung reicht aber der erste gefundene Datensatz.
-          fqGlimsMesswert.locate('PiNr',mPiListe[i],[]);
-          // Existiert die Probe in Ladis?
-          if not TProbe.StaticProbeExists(mPiListe[i])
-          then begin
-            // Die Probe existiert nicht in Ladis.
-            raise EGLimsImport.Create(MakeInfo(Format('"PI" %s nicht gefunden!',[fqGlimsMesswert.FieldByName('PiNr').AsString]),
-                                                 fqGlimsMesswert.FieldByName('SiteID').AsInteger,
-                                                 fqGlimsMesswert.FieldByName('GLIMS_Schema').AsString,
-                                                 fqGlimsMesswert.FieldByName('GLIMS_SampleNumber').AsInteger,
-                                                 fqGlimsMesswert.FieldByName('GLIMS_TestNumber').AsInteger));
-          end;
-          // Die Probe existiert in Ladis.
-          // Daten in Probenliste eintragen.
-          DoProbenIdentliste(fqGlimsMesswert.FieldByName('PiNr').AsLargeInt,
-                             fqGlimsMesswert.FieldByName('Ulfd').AsInteger);
-        except
-          on E : EGLimsImport do
-          begin
-            ManageInfo(E.Message, cIsFehler);
-          end;
-        end;
-      end; //for
+      mPI_Key := GetPIKey(mLadisPruefSatz.PiDat,mLadisPruefSatz.PiLfd);
+      // Ist die richtige PI geladen worden?
+      if(fqGlimsMesswert.FieldByName('PiNr').AsString <> mPI_Key)
+      then begin
+        MakeInfo(Format('"PI" %s -> Die aus Ladis geladene PI (%s) ist falsch!',[mPI_Key,fqGlimsMesswert.FieldByName('PiNr').AsString,
+                fqGlimsMesswert.FieldByName('Ulfd').AsInteger]),
+                fqGlimsMesswert.FieldByName('SiteID').AsInteger,
+                fqGlimsMesswert.FieldByName('GLIMS_Schema').AsString,
+                fqGlimsMesswert.FieldByName('GLIMS_SampleNumber').AsInteger,
+                fqGlimsMesswert.FieldByName('GLIMS_TestNumber').AsInteger);
 
+        fqGlimsMesswert.Next;
+        // Sofort zurueck zum Anfang der Schleife
+        continue;
+      end;
 
-      // fProbenIdentListe nach PI.
-      fProbenIdentListe.SortByPi();
-
-      // Alle Eintraege in der Liste abarbeiten.
-      for I := 0 to fProbenIdentListe.Count-1 do
+      // Ist der Pruefsatz abgeschlossen?
+      if(mLadisPruefSatz.Status > 1)then
       begin
-        fqGlimsMesswert.Filtered := false;
-        // DB-Daten mit der PI und Ulfd des aktuellen Eintrags aus fProbenIdentListe filtern.
-        fqGlimsMesswert.Filter := Format('(PiNr = %s) and (Ulfd = %d)',[InttoStr(fProbenIdentListe[i].PI),fProbenIdentListe[i].Ulfd]);
-        fqGlimsMesswert.Filtered := true;
+        // Der Pruefsatz ist abgeschlossen.
+        // MS 12.03.2021
+        // Nach Absprache mit Xavier und Frau Kuhnert werden die Daten geloescht.
+        ManageInfo(MakeInfo(Format('"PI" %s -> Prüfsatz (Ulfd: %d) ist schon abgeschlossen!',
+                                   [fqGlimsMesswert.FieldByName('PiNr').AsString,
+                                    fqGlimsMesswert.FieldByName('Ulfd').AsInteger]),
+                                    fqGlimsMesswert.FieldByName('SiteID').AsInteger,
+                                    fqGlimsMesswert.FieldByName('GLIMS_Schema').AsString,
+                                    fqGlimsMesswert.FieldByName('GLIMS_SampleNumber').AsInteger,
+                                    fqGlimsMesswert.FieldByName('GLIMS_TestNumber').AsInteger),
+                                    cIsFehler);
 
-        FillChar(mLadisPruefSatz, SizeOf(mLadisPruefSatz), 0);
-        FillChar(mLadisAnalyse, SizeOf(mLadisAnalyse), 0);
+        fqGlimsMesswert.Delete;
+        // Sofort zurueck zum Anfang der Schleife
+        continue;
+      end;
 
-        // Datenmenge KANN nicht leer sein und ist gefiltert auf PI und Ulfd.
-        fqGlimsMesswert.First;
-        // Ist der Pruefsatz in Ladis vorhanden?
-        if not TPruefSatz.StaticLoadPruefsatz(GetPruefKey(TProbe.StaticExtractPiDat(fqGlimsMesswert.FieldByName('PiNr').AsString),
-                                                          TProbe.StaticExtractPiLfd(fqGlimsMesswert.FieldByName('PiNr').AsString),
-                                                          fqGlimsMesswert.FieldByName('ULfd').AsInteger)
-                                              ,mLadisPruefSatz
-                                              ,fMessageReveiver.MsgReceiver) then
-        begin
-          // Der Pruefsatz ist nicht in Ladis vorhanden.
-          raise EGLimsImport.Create(MakeInfo(Format('"PI" %s -> Prüfsatz (Ulfd: %d) nicht gefunden!',
-                                                   [fqGlimsMesswert.FieldByName('PiNr').AsString,
-                                                    fqGlimsMesswert.FieldByName('Ulfd').AsInteger]),
-                                                    fqGlimsMesswert.FieldByName('SiteID').AsInteger,
-                                                    fqGlimsMesswert.FieldByName('GLIMS_Schema').AsString,
-                                                    fqGlimsMesswert.FieldByName('GLIMS_SampleNumber').AsInteger,
-                                                    fqGlimsMesswert.FieldByName('GLIMS_TestNumber').AsInteger));
-        end;
+      try
+        fDB.BeginTrans;
+        // Analysenummer aus Ladis-Pruefsatz holen
+        mLadisAnalyse.Nummer := mLadisPruefSatz.Analyseart;
 
-        mPI_Key := GetPIKey(mLadisPruefSatz.PiDat,mLadisPruefSatz.PiLfd);
-        // Ist die richtige PI geladen worden?
-        if(fqGlimsMesswert.FieldByName('PiNr').AsString <> mPI_Key)
-        then begin
-          raise EGLimsImport.Create(MakeInfo(Format('"PI" %s -> Die aus Ladis geladene PI (%s) ist falsch!',
-                                                   [mPI_Key,
-                                                    fqGlimsMesswert.FieldByName('PiNr').AsString,
-                                                    fqGlimsMesswert.FieldByName('Ulfd').AsInteger]),
-                                                    fqGlimsMesswert.FieldByName('SiteID').AsInteger,
-                                                    fqGlimsMesswert.FieldByName('GLIMS_Schema').AsString,
-                                                    fqGlimsMesswert.FieldByName('GLIMS_SampleNumber').AsInteger,
-                                                    fqGlimsMesswert.FieldByName('GLIMS_TestNumber').AsInteger));
-        end;
+        // Ladis-Pruefsatz teilweise fuellen.
+        // 27.10.2020 -> Zurzeit werden Beurteilungstext und ZusatzTexte gesetzt.
+        fGlimsPruef.FuellePartial(fqGlimsMesswert.FieldByName('PiNr').AsLargeInt,
+                                  fqGlimsMesswert.FieldByName('Ulfd').AsInteger,
+                                  mLadisPruefSatz);
 
-        // Ist der Pruefsatz abgeschlossen?
-        if(mLadisPruefSatz.Status > 1)then
-        begin
-          // Der Pruefsatz ist abgeschlossen.
-          // MS 12.03.2021
-          // Nach Absprache mit Xavier und Frau Kuhnert werden die Daten geloescht.
-          while not fqGlimsMesswert.IsEmpty
-          do begin
-            ManageInfo(MakeInfo(Format('"PI" %d -> Prüfsatz (Ulfd: %d) ist schon abgeschlossen!',
-                                      [fqGlimsMesswert.FieldByName('PiNr').AsInteger,
-                                       fqGlimsMesswert.FieldByName('Ulfd').AsInteger]),
-                                       fqGlimsMesswert.FieldByName('SiteID').AsInteger,
-                                       fqGlimsMesswert.FieldByName('GLIMS_Schema').AsString,
-                                       fqGlimsMesswert.FieldByName('GLIMS_SampleNumber').AsInteger,
-                                       fqGlimsMesswert.FieldByName('GLIMS_TestNumber').AsInteger),
-                                       cIsFehler);
-            fqGlimsMesswert.Delete;
-          end;
-          // Sofort zurueck zum Anfang der Schleife
-          continue;
-        end;
-
+        // PruefSatz-Instanz mit LadisPruefsatz erzeugen
+        mPruefSatz := TPruefSatz.Create(mLadisPruefSatz,TAnalyse.Create(mLadisAnalyse));
         try
-          fDB.BeginTrans;
-          // Analysenummer aus Ladis-Pruefsatz holen
-          mLadisAnalyse.Nummer := mLadisPruefSatz.Analyseart;
-
-          // Ladis-Pruefsatz teilweise fuellen.
-          // 27.10.2020 -> Zurzeit werden Beurteilungstext und ZusatzTexte gesetzt.
-          fGlimsPruef.FuellePartial(fqGlimsMesswert.FieldByName('PiNr').AsLargeInt,
-                                    fqGlimsMesswert.FieldByName('Ulfd').AsInteger,
-                                    mLadisPruefSatz);
-
-          // PruefSatz-Instanz mit LadisPruefsatz erzeugen
-          mPruefSatz := TPruefSatz.Create(mLadisPruefSatz,TAnalyse.Create(mLadisAnalyse));
-          try
-            mPruefSatz.MsgReceiverHandle := fMessageReveiver.MsgReceiver;
-            if mPruefSatz.LockRecord(fMessageReveiver.MsgReceiver) then
-            begin
-              try
-                // Ist ParaNr aus den DB-Daten im Bereich des Arrays mLadisPruefSatz.BestGrenzen?
-                if ((fqGlimsMesswert.FieldByName('ParaNr').AsInteger < 1)
-                or  (fqGlimsMesswert.FieldByName('ParaNr').AsInteger > Length(mLadisPruefSatz.BestGrenzen))) then
-                begin
-                  // Der ParaNr aus den DB-Daten ist nicht im Bereich des Arrays mLadisPruefSatz.BestGrenzen.
-                  raise EGLimsImport.Create(MakeInfo(Format('Feld "ParaNr" %d ist ungültig!',[fqGlimsMesswert.FieldByName('ParaNr').AsInteger]),
-                                                     fqGlimsMesswert.FieldByName('SiteID').AsInteger,
-                                                     fqGlimsMesswert.FieldByName('GLIMS_Schema').AsString,
-                                                     fqGlimsMesswert.FieldByName('GLIMS_SampleNumber').AsInteger,
-                                                     fqGlimsMesswert.FieldByName('GLIMS_TestNumber').AsInteger));
-                end;
-
-                mSaveMessage := Format(cImportiert + 'PI %s - Prüfsatz Ulfd %d - Messwerte',[fqGlimsMesswert.FieldByName('PiNr').AsString,fqGlimsMesswert.FieldByName('ULfd').AsInteger]);
-                // Datenmenge ist gefiltert auf PI und Ulfd.
-                // Jetzt die Arrays mLadisPruefSatz.Messwert und mLadisPruefSatz.BestGrenzen mit den DB-Daten fuellen
-                while (not fqGlimsMesswert.Eof) do
-                begin
-                  try
-                    // Record mLadisMessWerte intialisieren
-                    FillChar(mLadisMessWerte, SizeOf(mLadisMessWerte), 0);
-                    mLadisMessWerte.Eingetragen := fqGlimsMesswert.FieldByName('Eingetragen').AsInteger;
-                    mLadisMessWerte.Ergebnis := fqGlimsMesswert.FieldByName('Ergebnis').AsInteger;
-                    mLadisMessWerte.FixListItem := fqGlimsMesswert.FieldByName('FixListItem').AsInteger;
-                    mLadisMessWerte.VarListItem := fqGlimsMesswert.FieldByName('VarListItem').AsInteger;
-                    mLadisMessWerte.WerListItem := fqGlimsMesswert.FieldByName('WerListItem').AsInteger;
-                    mLadisMessWerte.Wert := fqGlimsMesswert.FieldByName('Wert').AsFloat;
-                    mLadisMessWerte.EnAltMeth := fqGlimsMesswert.FieldByName('Altern_Methode').AsInteger;
-                    // Record mLadisMessWerte in Array mLadisPruefSatz.Messwert kopieren
-                    mLadisPruefSatz.Messwert[fqGlimsMesswert.FieldByName('ParaNr').AsInteger] := mLadisMessWerte;
-
-                    // Record mLadisBestGrenzen intialisieren
-                    FillChar(mLadisBestGrenzen, SizeOf(mLadisBestGrenzen), 0);
-                    mLadisBestGrenzen.MinWertGruen := fqGlimsMesswert.FieldByName('MinWertGruen').AsFloat;
-                    mLadisBestGrenzen.MaxWertGruen := fqGlimsMesswert.FieldByName('MaxWertGruen').AsFloat;
-                    mLadisBestGrenzen.MinWertGelb := fqGlimsMesswert.FieldByName('MinWertGelb').AsFloat;
-                    mLadisBestGrenzen.MaxWertGelb := fqGlimsMesswert.FieldByName('MaxWertGelb').AsFloat;
-                    mLadisBestGrenzen.MaxWertNn := fqGlimsMesswert.FieldByName('MaxWertNn').AsFloat;
-                    mLadisBestGrenzen.MaxWertNb := fqGlimsMesswert.FieldByName('MaxWertNb').AsFloat;
-
-                    Sonstig.SetStr(fqGlimsMesswert.FieldByName('Einheit').AsString,
-                                   mLadisBestGrenzen.Einheit,
-                                   SizeOf(mLadisBestGrenzen.Einheit));
-
-                    mLadisBestGrenzen.dp := fqGlimsMesswert.FieldByName('dp').AsInteger;
-                    mLadisBestGrenzen.Eingetragen := fqGlimsMesswert.FieldByName('Eingetragen').AsInteger;
-                    // Record mLadisBestGrenzen in Array mLadisPruefSatz.BestGrenzen kopieren
-                    mLadisPruefSatz.BestGrenzen[fqGlimsMesswert.FieldByName('ParaNr').AsInteger] := mLadisBestGrenzen;
-                    // Der Datensatz ist abgearbeitet und kann geloescht werden.
-                    // Allerdings muss das Loeschen weiter unten noch mit Commit bestaetigt werden.
-                    fqGlimsMesswert.Delete;
-                  except
-                    on E : EGLimsImport do begin
-                      ManageInfo(E.Message, cIsFehler);
-                      // Es gab ein Problem mit dem Datensatz.
-                      // Daher mit dem nächsten weitermachen.
-                      fqGlimsMesswert.Next;
-                    end;
-                  end;
-                end;//while
-
-                case mPruefSatz.SavePruefSatz(mLadisPruefSatz, fMessageReveiver.MsgReceiver) of
-                  TSaveAction.svaNeu : mSaveMessage := '(Neu) ' + mSaveMessage;
-                  TSaveAction.svaUeberschrieben : mSaveMessage := '(Überschrieben) ' + mSaveMessage;
-                end; //case
-                ManageInfo(mSaveMessage, not cIsFehler);
-              finally
-                mPruefSatz.UnLockRecord;
+          mPruefSatz.MsgReceiverHandle := fMessageReveiver.MsgReceiver;
+          if mPruefSatz.LockRecord(fMessageReveiver.MsgReceiver) then
+          begin
+            try
+              // Ist ParaNr aus den DB-Daten im Bereich des Arrays mLadisPruefSatz.BestGrenzen?
+              if ((fqGlimsMesswert.FieldByName('ParaNr').AsInteger < 1)
+              or  (fqGlimsMesswert.FieldByName('ParaNr').AsInteger > Length(mLadisPruefSatz.BestGrenzen))) then
+              begin
+                // Der ParaNr aus den DB-Daten ist nicht im Bereich des Arrays mLadisPruefSatz.BestGrenzen.
+                raise EGLimsImport.Create(MakeInfo(Format('Feld "ParaNr" %d ist ungültig!',[fqGlimsMesswert.FieldByName('ParaNr').AsInteger]),
+                                                   fqGlimsMesswert.FieldByName('SiteID').AsInteger,
+                                                   fqGlimsMesswert.FieldByName('GLIMS_Schema').AsString,
+                                                   fqGlimsMesswert.FieldByName('GLIMS_SampleNumber').AsInteger,
+                                                   fqGlimsMesswert.FieldByName('GLIMS_TestNumber').AsInteger));
               end;
 
-              // Alle alten Datensaetze mit dem Status "TMesswertInfoStatus.misInLadisEingetragen" aus der Kontroll-Tabelle loeschen.
-              // Die Tabelle dient als Kontrolltabelle, damit Ladis weiß, ob die Daten eingetragen worden sind oder nicht.
-              fMesswertInfoDB.DeleteMesswertInfo(fProbenIdentListe[i].PI,
-                                                 fProbenIdentListe[i].Ulfd,
-                                                 TMesswertInfoStatus.misInLadisEingetragen);
+              mSaveMessage := Format(cImportiert + 'PI %s - Prüfsatz Ulfd %d - Messwerte',[fqGlimsMesswert.FieldByName('PiNr').AsString,fqGlimsMesswert.FieldByName('ULfd').AsInteger]);
+              // Datenmenge ist gefiltert auf PI und Ulfd.
+              // Jetzt die Arrays mLadisPruefSatz.Messwert und mLadisPruefSatz.BestGrenzen mit den DB-Daten fuellen
+              try
+                // Record mLadisMessWerte intialisieren
+                FillChar(mLadisMessWerte, SizeOf(mLadisMessWerte), 0);
+                mLadisMessWerte.Eingetragen := fqGlimsMesswert.FieldByName('Eingetragen').AsInteger;
+                mLadisMessWerte.Ergebnis := fqGlimsMesswert.FieldByName('Ergebnis').AsInteger;
+                mLadisMessWerte.FixListItem := fqGlimsMesswert.FieldByName('FixListItem').AsInteger;
+                mLadisMessWerte.VarListItem := fqGlimsMesswert.FieldByName('VarListItem').AsInteger;
+                mLadisMessWerte.WerListItem := fqGlimsMesswert.FieldByName('WerListItem').AsInteger;
+                mLadisMessWerte.Wert := fqGlimsMesswert.FieldByName('Wert').AsFloat;
+                mLadisMessWerte.EnAltMeth := fqGlimsMesswert.FieldByName('Altern_Methode').AsInteger;
+                // Record mLadisMessWerte in Array mLadisPruefSatz.Messwert kopieren
+                mLadisPruefSatz.Messwert[fqGlimsMesswert.FieldByName('ParaNr').AsInteger] := mLadisMessWerte;
 
-              // Neuen Datensatz mit dem Status "TMesswertInfoStatus.misInLadisEingetragen" in die Kontroll-Tabelle eintragen.
-              fMesswertInfoDB.InsertMesswertInfo(Calls.ZugriffKomplettName,
-                                                 fProbenIdentListe[i].PI,
-                                                 fProbenIdentListe[i].Ulfd,
-                                                 TMesswertInfoStatus.misInLadisEingetragen);
+                // Record mLadisBestGrenzen intialisieren
+                FillChar(mLadisBestGrenzen, SizeOf(mLadisBestGrenzen), 0);
+                mLadisBestGrenzen.MinWertGruen := fqGlimsMesswert.FieldByName('MinWertGruen').AsFloat;
+                mLadisBestGrenzen.MaxWertGruen := fqGlimsMesswert.FieldByName('MaxWertGruen').AsFloat;
+                mLadisBestGrenzen.MinWertGelb := fqGlimsMesswert.FieldByName('MinWertGelb').AsFloat;
+                mLadisBestGrenzen.MaxWertGelb := fqGlimsMesswert.FieldByName('MaxWertGelb').AsFloat;
+                mLadisBestGrenzen.MaxWertNn := fqGlimsMesswert.FieldByName('MaxWertNn').AsFloat;
+                mLadisBestGrenzen.MaxWertNb := fqGlimsMesswert.FieldByName('MaxWertNb').AsFloat;
 
-              // Warten, damit andere Benutzer ihre Locks setzen koennen.
-              Sleep(TGlims.cPauseTime);
-            end;//if
-          finally
-            mPruefSatz.Free;
-          end;
+                Sonstig.SetStr(fqGlimsMesswert.FieldByName('Einheit').AsString,
+                               mLadisBestGrenzen.Einheit,
+                               SizeOf(mLadisBestGrenzen.Einheit));
 
-          fDb.CommitTrans;
-        except
-          on E : EGLimsImport
-          do begin
-            if fDb.InTransaction
-            then fDb.RollbackTrans;
+                mLadisBestGrenzen.dp := fqGlimsMesswert.FieldByName('dp').AsInteger;
+                mLadisBestGrenzen.Eingetragen := fqGlimsMesswert.FieldByName('Eingetragen').AsInteger;
+                // Record mLadisBestGrenzen in Array mLadisPruefSatz.BestGrenzen kopieren
+                mLadisPruefSatz.BestGrenzen[fqGlimsMesswert.FieldByName('ParaNr').AsInteger] := mLadisBestGrenzen;
 
-            ManageInfo(E.Message, cIsFehler);
-          end;
+                // Alle alten Datensaetze mit dem Status "TMesswertInfoStatus.misInLadisEingetragen" aus der Kontroll-Tabelle loeschen.
+                fMesswertInfoDB.DeleteMesswertInfo(fqGlimsMesswert.FieldByName('PiNr').AsLargeInt,
+                                                   fqGlimsMesswert.FieldByName('Ulfd').AsInteger,
+                                                   TMesswertInfoStatus.misInLadisEingetragen);
+
+                // Neuen Datensatz mit dem Status "TMesswertInfoStatus.misInLadisEingetragen" in die Kontroll-Tabelle eintragen.
+                fMesswertInfoDB.InsertMesswertInfo(Calls.ZugriffKomplettName,
+                                                   fqGlimsMesswert.FieldByName('PiNr').AsLargeInt,
+                                                   fqGlimsMesswert.FieldByName('Ulfd').AsInteger,
+                                                   TMesswertInfoStatus.misInLadisEingetragen);
+
+                // Der Datensatz ist abgearbeitet und kann geloescht werden.
+                // Allerdings muss das Loeschen weiter unten noch mit Commit bestaetigt werden.
+                fqGlimsMesswert.Delete;
+              except
+                on E : EGLimsImport do begin
+                  ManageInfo(E.Message, cIsFehler);
+                  // Es gab ein Problem mit dem Datensatz.
+                  // Daher mit dem nächsten weitermachen.
+                  fqGlimsMesswert.Next;
+                  Continue;
+                end;
+              end; // except
+
+              case mPruefSatz.SavePruefSatz(mLadisPruefSatz, fMessageReveiver.MsgReceiver) of
+                TSaveAction.svaNeu : mSaveMessage := '(Neu) ' + mSaveMessage;
+                TSaveAction.svaUeberschrieben : mSaveMessage := '(Überschrieben) ' + mSaveMessage;
+              end; //case
+              ManageInfo(mSaveMessage, not cIsFehler);
+            finally
+              mPruefSatz.UnLockRecord;
+            end;
+
+            // Warten, damit andere Benutzer ihre Locks setzen koennen.
+            Sleep(TGlims.cPauseTime);
+          end;//if
+        finally
+          mPruefSatz.Free;
         end;
-      end; //while
-    except
-      on E: Exception
-      do begin
-        if fDb.InTransaction
-        then fDb.RollbackTrans;
-        ManageInfo(E.Message, cIsFehler);
+
+        fDb.CommitTrans;
+      except
+        on E : EGLimsImport
+        do begin
+          if fDb.InTransaction
+          then fDb.RollbackTrans;
+
+          ManageInfo(E.Message, cIsFehler);
+        end;
       end;
+    end; //while
+  except
+    on E: Exception
+    do begin
+      if fDb.InTransaction
+      then fDb.RollbackTrans;
+      ManageInfo(E.Message, cIsFehler);
     end;
-  finally
-    mPiListe.Free;
   end;
 end;
 

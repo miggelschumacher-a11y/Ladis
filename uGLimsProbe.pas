@@ -11,6 +11,7 @@ type
   private
     fSelectSql: TStringlistEx;
     fqGlimsProbe: TADOQuery;
+    fD_Proc: TADOStoredProc;
     fPiListe: TStringlistEx;
     function OpenImportProben: Boolean;
   public
@@ -18,6 +19,7 @@ type
     destructor Destroy; override;
     procedure Import; stdcall;
     procedure Execute; override;
+    procedure Delete(aGLIMS_SiteID: integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber: Integer);
   end;
 
 
@@ -88,14 +90,28 @@ begin
   fqGlimsProbe.Sql.Assign(fSelectSql);
   fqGlimsProbe.Prepared := true;
   fPiListe := TStringlistEx.Create();
+
+  fD_Proc := TADOStoredProc.Create(nil);
+  fD_Proc.Connection := fDB;
+  fD_Proc.ProcedureName := 'D_TOLaDIS_Proben_V';
+  fD_Proc.Parameters.Refresh;
 end;
 
 destructor TGLimsProbe.Destroy;
 begin
+  FreeAndNil(fD_Proc);
   FreeAndNil(fPiListe);
   fqGlimsProbe.Free;
   fSelectSql.Free;
   inherited Destroy;
+end;
+
+procedure TGLimsProbe.Delete(aGLIMS_SiteID: integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber: Integer);
+begin
+  fD_Proc.Parameters.ParamByName('@GLIMS_SiteID').Value := aGLIMS_SiteID;
+  fD_Proc.Parameters.ParamByName('@GLIMS_Schema').Value := aGLIMS_Schema;
+  fD_Proc.Parameters.ParamByName('@GLIMS_SampleNumber').Value := aGLIMS_SampleNumber;
+  fD_Proc.ExecProc;
 end;
 
 procedure TGLimsProbe.Execute;
@@ -290,15 +306,17 @@ begin
             TSaveAction.svaUeberschrieben : ManageInfo(Format(cImportiert + '(Überschrieben) PI %s',[mProbe.GetPI]), not cIsFehler);
             else ManageInfo(Format(cImportiert + 'PI %s',[mProbe.GetPI]), not cIsFehler)
           end; //case
-          fqGlimsProbe.Delete;
-        finally
-          mProbe.Free;
+
+          Delete(fqGlimsProbe.FieldByName('SiteID').AsInteger,
+                 fqGlimsProbe.FieldByName('GLIMS_Schema').AsString,
+                 fqGlimsProbe.FieldByName('GLIMS_SampleNumber').AsInteger);
+        except
+          on E : EGLimsImport
+          do ManageInfo(E.Message, cIsFehler);
         end;
-      except
-        on E : EGLimsImport do begin
-          ManageInfo(E.Message, cIsFehler);
-          fqGlimsProbe.Next;
-        end;
+      finally
+        mProbe.Free;
+        fqGlimsProbe.Next;
       end;
     end; // while
   except
