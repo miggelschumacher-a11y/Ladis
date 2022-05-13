@@ -79,6 +79,7 @@ begin
 
   fqGlimsPruefauftrag := TADOQuery.Create(nil);
   fqGlimsPruefauftrag.Connection := fDB;
+  fqGlimsPruefauftrag.CursorType := TCursorType.ctOpenForwardOnly;
   fqGlimsPruefauftrag.Sql.Assign(fPruefauftragSQL);
   fqGlimsPruefauftrag.Prepared := true;
 end;
@@ -204,7 +205,6 @@ begin
     for I := 0 to mProbenListe.Count-1 do
     begin
       mPtrProbe := mProbenListe[i];
-      mPtrProbe.GetPI;
       fqGlimsPruefauftrag.Filtered := false;
       // DB-Daten mit der PI und Ulfd des aktuellen Eintrags aus fProbenListe filtern.
       fqGlimsPruefauftrag.Filter := Format('(PiNr = %s)',[mPtrProbe.GetPI]);
@@ -258,12 +258,12 @@ begin
                                        fqGlimsPruefauftrag.FieldByName('PiNr').AsString,
                                        fqGlimsPruefauftrag.FieldByName('Ulfd').AsInteger);
           except
-            on E : Exception do
-              raise EGLimsImport.Create(MakeInfo(E.Message,
-                                                 fqGlimsPruefauftrag.FieldByName('SiteID').AsInteger,
-                                                 fqGlimsPruefauftrag.FieldByName('GLIMS_Schema').AsString,
-                                                 fqGlimsPruefauftrag.FieldByName('GLIMS_SampleNumber').AsInteger,
-                                                 fqGlimsPruefauftrag.FieldByName('GLIMS_TestNumber').AsInteger));
+            on E : Exception
+            do raise EGLimsImport.Create(MakeInfo(E.Message,
+                                                  fqGlimsPruefauftrag.FieldByName('SiteID').AsInteger,
+                                                  fqGlimsPruefauftrag.FieldByName('GLIMS_Schema').AsString,
+                                                  fqGlimsPruefauftrag.FieldByName('GLIMS_SampleNumber').AsInteger,
+                                                  fqGlimsPruefauftrag.FieldByName('GLIMS_TestNumber').AsInteger));
           end;
 
           // PerformanceInfo
@@ -334,7 +334,9 @@ begin
                                            mGLIMS_MitarbeiterNr]);
             end; // except
           end; // except
-          fqGlimsPruefauftrag.Next;
+
+          fqGlimsPruefauftrag.Delete;
+//          fqGlimsPruefauftrag.Next;
         end;// while
         mPtrProbe.LadisProbe := mLadisProbe;
 
@@ -373,9 +375,9 @@ begin
                                    end
                                    );
 
-        fqGlimsPruefauftrag.First;
-        while not fqGlimsPruefauftrag.IsEmpty
-        do fqGlimsPruefauftrag.Delete;
+//        fqGlimsPruefauftrag.First;
+//        while not fqGlimsPruefauftrag.IsEmpty
+//        do fqGlimsPruefauftrag.Delete;
       except
         on E : EGLimsImport do
         begin

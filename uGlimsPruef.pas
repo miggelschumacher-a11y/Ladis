@@ -387,6 +387,7 @@ begin
   fqPruef := TADOQuery.Create(nil);
   fqPruef.SQL.Assign(fSelectPruefSql);
   fqPruef.Connection := aDB;
+  fqPruef.CursorType := TCursorType.ctOpenForwardOnly;
   fqPruef.Prepared := true;
 
   fSelectWherePruefSql := TStringlistEx.Create();

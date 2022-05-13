@@ -84,6 +84,7 @@ begin
 
   fqGlimsProbe := TADOQuery.Create(nil);
   fqGlimsProbe.Connection := fDB;
+  fqGlimsProbe.CursorType := TCursorType.ctOpenForwardOnly;
   fqGlimsProbe.Sql.Assign(fSelectSql);
   fqGlimsProbe.Prepared := true;
   fPiListe := TStringlistEx.Create();

@@ -98,10 +98,11 @@ begin
   fqGlimsMesswert := TADOQuery.Create(nil);
   fqGlimsMesswert.SQL.AddStrings(fSelectMesswertSql);
   fqGlimsMesswert.Connection := fDB;
+//  fqGlimsMesswert.CursorXXType := TCursorType.ctOpenForwardOnly;
   fqGlimsMesswert.Prepared := true;
   fMesswertInfoDB := TMesswertInfoDB.Create(aConnectionString);
   fMesswertInfoDB.LadeMesswerte(TMesswertInfoStatus.misInLadisEingetragen,[]);
-  // DB-Connection wird uebergeben, damit beide DB-Aktionen unter der gerselben Transaktion laufen.
+  // DB-Connection wird uebergeben, damit beide DB-Aktionen unter der gleichen Transaktion laufen.
   fGlimsPruef := TGlimsPruef.CreateMitParaDB(aMsgWin, aUeberschreiben, fDB);
 
   fDeleteMesswertSql := TStringlistEx.Create();
