@@ -9,6 +9,7 @@ uses
 type
   TGlimsAnsprechPartner = class(TGlims, IGLimsImport)
   private
+    fD_Proc: TADOStoredProc;
     fqGlimsAnsprechPartner: TADOQuery;
     fSelectAnsprechpartner: TStringlistEx;
     {{
@@ -26,6 +27,7 @@ type
     function OpenAnsprechpartner(aGLIMS_ClientId: Integer): Boolean;
     //1 Laedt die Ansprechpartner eines Kunden
     procedure LadeKundeAnsprechpartner(aGLIMS_ClientId: Integer; var aLadisKunde: KundenType); overload;
+    procedure Delete(aGLIMS_SiteID: integer; const aGLIMS_ClientId: Integer; aGLIMS_ContactId: Integer);
     //1 Laedt die Ansprechpartner eines Kunden
     class procedure StaticLadeKundeAnsprechpartner(const aConnectionString: string; aMsgWin: THandle; aUeberschreiben: Boolean; aGLIMS_ClientId: Integer; var aLadisKunde: KundenType); overload; static;
     //1 Laedt die Ansprechpartner eines Kunden
@@ -58,9 +60,18 @@ end;
 
 destructor TGlimsAnsprechPartner.Destroy;
 begin
+  FreeAndNil(fD_Proc);
   FreeAndNil(fProblemListe);
   FreeAndNil(fqGlimsAnsprechPartner);
   inherited Destroy;
+end;
+
+procedure TGlimsAnsprechPartner.Delete(aGLIMS_SiteID: integer; const aGLIMS_ClientId: Integer; aGLIMS_ContactId: Integer);
+begin
+  fD_Proc.Parameters.ParamByName('@SiteID').Value := aGLIMS_SiteID;
+  fD_Proc.Parameters.ParamByName('@GLIMS_ClientId').Value := aGLIMS_ClientId;
+  fD_Proc.Parameters.ParamByName('@GLIMS_ContactId').Value := aGLIMS_ContactId;
+  fD_Proc.ExecProc;
 end;
 
 procedure TGlimsAnsprechPartner.Import;
@@ -76,7 +87,8 @@ begin
   // SQL-Select Command
   fSelectAnsprechpartner := TStringlistEx.Create();
   fSelectAnsprechpartner.Add('Select');
-  fSelectAnsprechpartner.Add(' GLIMS_ClientId');
+  fSelectAnsprechpartner.Add(' SiteID');
+  fSelectAnsprechpartner.Add(',GLIMS_ClientId');
   fSelectAnsprechpartner.Add(',GLIMS_ContactId');
   fSelectAnsprechpartner.Add(',ChangedOn');
   fSelectAnsprechpartner.Add(',Nummer');
@@ -100,8 +112,14 @@ begin
   fqGlimsAnsprechPartner.Parameters.ParamByName('GLIMS_ClientId').Direction := TParameterDirection.pdInput;
   // Speicher fuer Liste
   fProblemListe := TAnsprechpartnerListe.Create();
+
+  fD_Proc := TADOStoredProc.Create(nil);
+  fD_Proc.Connection := aConnection;
+  fD_Proc.ProcedureName := 'D_TOLaDIS_Ansprechpartner_V';
+  fD_Proc.Parameters.Refresh;
 end;
 
+//1 Laedt die Ansprechpartner eines Kunden
 procedure TGlimsAnsprechPartner.LadeKundeAnsprechpartner(aGLIMS_ClientId: Integer; var aLadisKunde: KundenType);
 var
   mAnsprechpartnerListe: TAnsprechpartnerListe;
@@ -110,24 +128,26 @@ begin
   mAnsprechpartnerListe := TAnsprechpartnerListe.Create;
   try
     LadeKundeAnsprechpartner(aGLIMS_ClientId, mAnsprechpartnerListe, aLadisKunde.Nummer);
-    for I := 0 to Math.Min(mAnsprechpartnerListe.Count - 1, cMaxLadisAnsprechPartner-1) do begin
-      aLadisKunde.Ansprechpartner[i] := mAnsprechpartnerListe[i-1].LadisAnsprechPartner;
-    end;//for
+    for I := 0 to Math.Min(mAnsprechpartnerListe.Count - 1, cMaxLadisAnsprechPartner-1)
+    do aLadisKunde.Ansprechpartner[i+1] := mAnsprechpartnerListe[i-1].LadisAnsprechPartner;
   finally
     mAnsprechpartnerListe.Free;
   end;
 end;
 
+//1 Laedt die Ansprechpartner eines Kunden
 procedure TGlimsAnsprechPartner.LadeKundeAnsprechpartner(aGLIMS_ClientId: Integer; aAnsprechpartnerListe: TAnsprechpartnerListe; aKundeNr: Integer);
 var
   mLadisAnsprechPartner: TLadisAnsprechPartner;
   s : string;
 begin
   aAnsprechpartnerListe.Clear;
-  if OpenAnsprechpartner(aGLIMS_ClientId) then begin
+  if OpenAnsprechpartner(aGLIMS_ClientId)
+  then begin
     fqGlimsAnsprechPartner.First;
     while (not fqGlimsAnsprechPartner.eof
-    and (aAnsprechpartnerListe.Count < cMaxLadisAnsprechPartner)) do begin
+    and (aAnsprechpartnerListe.Count < cMaxLadisAnsprechPartner))
+    do begin
       FillChar(mLadisAnsprechPartner,SizeOf(mLadisAnsprechPartner),0);
       // Anrede
       s := Trim(fqGlimsAnsprechPartner.FieldByName('Titel').AsString);
@@ -152,7 +172,12 @@ begin
       SetStr(s,mLadisAnsprechPartner.Handy,Math.Min(Length(s),SizeOf(mLadisAnsprechPartner.Handy)));
 
       aAnsprechpartnerListe.Add(TAnsprechpartner.Create(mLadisAnsprechPartner, aKundeNr));
-      fqGlimsAnsprechPartner.Delete;
+
+      Delete(fqGlimsAnsprechPartner.FieldByName('SiteID').AsInteger,
+             fqGlimsAnsprechPartner.FieldByName('GLIMS_ClientId').AsInteger,
+             fqGlimsAnsprechPartner.FieldByName('GLIMS_ContactId').AsInteger);
+
+      fqGlimsAnsprechPartner.next;
     end;//while
   end; //if
 end;
@@ -170,6 +195,7 @@ begin
   fProblemListe.Clear;
 end;
 
+//1 Laedt die Ansprechpartner eines Kunden
 class procedure TGlimsAnsprechPartner.StaticLadeKundeAnsprechpartner(const aConnectionString: string; aMsgWin: THandle; aUeberschreiben: Boolean; aGLIMS_ClientId: Integer; var aLadisKunde: KundenType);
 var
   mGlimsAnsprechPartner : TGlimsAnsprechPartner;
