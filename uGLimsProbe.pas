@@ -317,6 +317,7 @@ begin
       finally
         mProbe.Free;
         fqGlimsProbe.Next;
+        Sleep(TGlims.cPauseTime);
       end;
     end; // while
   except

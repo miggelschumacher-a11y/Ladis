@@ -34,7 +34,7 @@ type
       fImportTitel: string;
     const
       cImportiert = 'Importiert -> ';
-      cPauseTime = 50;
+      cPauseTime = 0;
     var
       fMessageReveiver: TMessageReceiver;
     const

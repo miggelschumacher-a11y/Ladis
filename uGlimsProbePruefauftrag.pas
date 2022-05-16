@@ -340,6 +340,7 @@ begin
                fqGlimsPruefauftrag.FieldByName('GLIMS_TestNumber').AsInteger);
 
         fqGlimsPruefauftrag.Next;
+        Sleep(TGlims.cPauseTime);
       except
         on E : Exception do
         begin

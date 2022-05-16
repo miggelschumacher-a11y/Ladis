@@ -281,28 +281,21 @@ begin
 end;
 
 procedure TGlimsAktion.SaveProtokoll;
-//const
-//  cDateTimeFormat = 'ddmmyyyy-hhnnsszzz';
 var
   mDateiname : string;
 begin
   ForceDirectories(ProtokollOrdner);
   mDateiname := TDatei.StaticUniqueFileName(ProtokollOrdner,cProtokollDateiname,'txt',uqfTag);
-//  mDateiname := ProtokollOrdner + cProtokollDateiname + '-' + FormatDateTime(cDateTimeFormat, now) + cProtokollExt;
-//  repeat
-//    // Pruefen des Dateinamens
-//    // Gibt es den Dateiname schon?
-//    if not (FileExists(mDateiname))then
-//      // Es gibt den Dateinamen nicht.
-//      // Schleife verlassen.
-//      break;
-//    // Es gibt den Dateinamen schon.
-//    // Daher eine Milli-Sekunde warten. Dann neuen Dateinamen erzeugen.
-//    Sleep(1);
-//    mDateiname := ProtokollOrdner + cProtokollDateiname + '-' + FormatDateTime(cDateTimeFormat, now) + cProtokollExt;
-//  until false;
-  TFile.AppendAllText(mDateiname,fProtokoll.Text);
-//  fProtokoll.SaveToFile(mDateiname);
+  try
+    TFile.AppendAllText(mDateiname,fProtokoll.Text);
+    fProtokoll.Clear;
+  except
+    // Es gab Probleme dem Schreiben in die Protkoll-Datei.
+    // Evtl. hat sie jemand geöffnet.
+    // Die Daten in fProtokoll werden gelöscht, wenn mehr als 10000 Zeilen darin sind.   //
+    if fProtokoll.Count > 10000
+    then fProtokoll.Clear;
+  end;
 end;
 
 procedure TGlimsAktion.SendFehlerMail;
@@ -314,16 +307,16 @@ begin
   mAdressen := TStringlist.Create;
   try
     mPara.Values[TEmail.cParaEmailTyp] := TEmail.cEmailTyp[TEmail.TEmailTyp.ImportVonGLIMS];
-    if TEmail.LadeEmailAdressen(mPara, mAdressen)then
-    begin
+    if TEmail.LadeEmailAdressen(mPara, mAdressen)
+    then begin
       mPara.Values['From'] := 'Ladis@intertek.com';
       mPara.Values['subject'] := 'Fehler beim Import von GLIMS';
 
-      for I := 0 to mAdressen.Count-1 do
-        mPara.Values['to'+ StrPadLeft(IntToStr(i+1),2,'0')] := mAdressen[i];
+      for I := 0 to mAdressen.Count-1
+      do mPara.Values['to'+ StrPadLeft(IntToStr(i+1),2,'0')] := mAdressen[i];
 
-      for I := 0 to fFehlerListe.Count-1 do
-        mPara.Values['Body'] := mPara.Values['Body'] + fFehlerListe[i] + '<br>';
+      for I := 0 to fFehlerListe.Count-1
+      do mPara.Values['Body'] := mPara.Values['Body'] + fFehlerListe[i] + '<br>';
 
       mPara.Values['Body'] := mPara.Values['Body'] + '<br><br>';
       TEmail.SendeEmailSMTP_Ex(mPara);

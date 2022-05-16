@@ -214,8 +214,8 @@ begin
         end;
       finally
         fqPruef.next;
+        Sleep(TGlims.cPauseTime);
       end;
-//      Sleep(TGlims.cPauseTime);
     end;//while
   except
     on E: Exception
