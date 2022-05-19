@@ -10,7 +10,9 @@ type
   TGLimsKunde = class(TGlims, IGLimsImport)
   private
     fD_Proc: TADOStoredProc;
+    IU_KundeToMatch: TADOStoredProc;
     fSelectKundeSql: TStringlistEx;
+    fqFindUpload: TADOQuery;
     fqKunde: TADOQuery;
     fAnsprechpartner: TGlimsAnsprechPartner;
     procedure OpenImportKunden;
@@ -19,12 +21,18 @@ type
   protected
     fProblemListe: TKundenListe;
     procedure PrepImport; override;
+    function GetStartzeit: TDateTime; stdcall;
+    procedure SetStartzeit(Value: TDateTime); stdcall;
   public
     constructor Create(const aConnectionString: string; aMsgWin: THandle; aUeberschreiben: Boolean); reintroduce;
     destructor Destroy; override;
     procedure Delete(aGLIMS_SiteID: integer; const aGLIMS_ClientId: Integer);
     procedure Import; stdcall;
     procedure Execute; override;
+    function FindUploadedKunde(aGLIMS_SiteID, aGLIMS_ClientId: integer; var aLadisKundeNr: Integer): Boolean;
+    class function StaticFindUploadedKunde(const aConnectionString: string; aGLIMS_SiteID, aGLIMS_ClientId: integer; var aLadisKundeNr: Integer): Boolean; static;
+    procedure LogKundeToMatch(aGLIMS_SiteID, aGLIMS_ClientId, aKundeNr: integer; aDatum: TDateTime);
+    class procedure StaticLogKundeToMatch(const aConnectionString: string; aGLIMS_SiteID, aGLIMS_ClientId, aKundeNr: integer; aDatum: TDateTime); static;
     property GlimsAnsprechpartner: TGlimsAnsprechPartner read fAnsprechpartner;
   end;
 
@@ -82,20 +90,34 @@ begin
   fqKunde.Sql.Assign(fSelectKundeSql);
   fqKunde.Prepared := true;
   // Ansprechpartner bekommt als Parameter die DB-Connection.
-  fAnsprechpartner := TGlimsAnsprechPartner.CreateMitParaDB(aMsgWin, aUeberschreiben, fDB);
+//  fAnsprechpartner := TGlimsAnsprechPartner.CreateMitParaDB(aMsgWin, aUeberschreiben, fDB);
   fProblemListe := TKundenListe.Create();
 
   fD_Proc := TADOStoredProc.Create(nil);
   fD_Proc.Connection := fDB;
   fD_Proc.ProcedureName := 'D_TOLaDIS_Kunden_V';
   fD_Proc.Parameters.Refresh;
+
+  IU_KundeToMatch := TADOStoredProc.Create(nil);
+  IU_KundeToMatch.Connection := fDB;
+  IU_KundeToMatch.ProcedureName := 'IU_Kunden2Match_V';
+  IU_KundeToMatch.Parameters.Refresh;
+
+  fqFindUpload := TADOQuery.Create(nil);
+  fqFindUpload.Connection := fDB;
+  fqFindUpload.Sql.Add('SELECT Nummer');
+  fqFindUpload.Sql.Add('FROM Kunden2Match_V');
+  fqFindUpload.Sql.Add('where SiteID = :SiteID');
+  fqFindUpload.Sql.Add('and GFL_CLientId = :GLIMS_ClientId');
 end;
 
 destructor TGLimsKunde.Destroy;
 begin
+  FreeAndNil(IU_KundeToMatch);
+  FreeAndNil(fqFindUpload);
   FreeAndNil(fD_Proc);
   FreeAndNil(fProblemListe);
-  FreeAndNil(fAnsprechpartner);
+//  FreeAndNil(fAnsprechpartner);
   FreeAndNil(fqKunde);
   FreeAndNil(fSelectKundeSql);
   inherited Destroy;
@@ -128,6 +150,7 @@ begin
             continue;
           end;
 
+          // Kunde in Ladis suchen
           if (mKunde.LoadKunde(fqKunde.FieldByName('Nummer').AsInteger))
           and not Ueberschreiben
           then begin
@@ -242,21 +265,26 @@ begin
                          mLadisKunde.eMail,
                          Length(fqKunde.FieldByName('eMail').AsString));
 
-          GlimsAnsprechPartner.LadeKundeAnsprechpartner(fqKunde.FieldByName('GLIMS_ClientId').AsInteger,mLadisKunde);
+//          GlimsAnsprechPartner.LadeKundeAnsprechpartner(fqKunde.FieldByName('GLIMS_ClientId').AsInteger,mLadisKunde);
           mKunde.LadisKunde := mLadisKunde;
 
           if (mKunde.SaveKunde = TSaveAction.svaNeu)
-          then ManageInfo(Format(cImportiert + 'Kunde-Nummer %d --- %s! ' + cNeuerDatenSatz,
+          then ManageInfo(Format('Kunde -- ' + cImportiert + 'Nummer %d --- %s! ' + cNeuerDatenSatz,
                                  [fqKunde.FieldByName('Nummer').AsInteger,
                                   fqKunde.FieldByName('Firma').AsString]),
                           not cIsFehler)
-          else ManageInfo(Format(cImportiert + 'Kunde-Nummer %d --- %s! ' + cUeberschrieben,
+          else ManageInfo(Format('Kunde -- ' + cImportiert + 'Nummer %d --- %s! ' + cUeberschrieben,
                                 [fqKunde.FieldByName('Nummer').AsInteger,
                                  fqKunde.FieldByName('Firma').AsString]),
                           not cIsFehler);
 
           Delete(fqKunde.FieldByName('SiteID').AsInteger,
                  fqKunde.FieldByName('GLIMS_ClientId').AsInteger);
+
+          LogKundeToMatch(fqKunde.FieldByName('SiteID').AsInteger,
+                          fqKunde.FieldByName('GLIMS_ClientId').AsInteger,
+                          mKunde.LadisKunde.Nummer,
+                          now);
         finally
           fqKunde.Next;
         end;
@@ -265,9 +293,31 @@ begin
       FreeAndNil(mKunde);
     end;
   except
-    on E : Exception do
-      ManageInfo(E.Message, cIsFehler);
+    on E : Exception
+    do ManageInfo(E.Message, cIsFehler);
   end;
+end;
+
+function TGLimsKunde.FindUploadedKunde(aGLIMS_SiteID, aGLIMS_ClientId: integer; var aLadisKundeNr: Integer): Boolean;
+begin
+  fqFindUpload.Close;
+  fqFindUpload.Parameters.ParamByName('SiteID').Value := aGLIMS_SiteID;
+  fqFindUpload.Parameters.ParamByName('GLIMS_ClientId').Value := aGLIMS_ClientId;
+  fqFindUpload.Open;
+
+  if(fqFindUpload.IsEmpty = false)
+  then begin
+    result := true;
+    aLadisKundeNr := fqFindUpload.FieldByName('Nummer').AsInteger;
+  end
+  else result := false;
+
+  fqFindUpload.Close;
+end;
+
+function TGLimsKunde.GetStartzeit: TDateTime;
+begin
+  result := StartZeit;
 end;
 
 procedure TGLimsKunde.Import;
@@ -288,6 +338,15 @@ begin
   end;
 end;
 
+procedure TGLimsKunde.LogKundeToMatch(aGLIMS_SiteID, aGLIMS_ClientId, aKundeNr: integer; aDatum: TDateTime);
+begin
+  IU_KundeToMatch.Parameters.ParamByName('@SiteID').Value := aGLIMS_SiteID;
+  IU_KundeToMatch.Parameters.ParamByName('@GFL_CLientId').Value := aGLIMS_ClientId;
+  IU_KundeToMatch.Parameters.ParamByName('@Nummer').Value := aKundeNr;
+  IU_KundeToMatch.Parameters.ParamByName('@UploadOn').Value := aDatum;
+  IU_KundeToMatch.ExecProc;
+end;
+
 procedure TGLimsKunde.OpenImportKunden;
 begin
   fqKunde.Open;
@@ -301,6 +360,35 @@ end;
 procedure TGLimsKunde.PrepWhereKundeNr(aSql: TStringlistEx);
 begin
   aSql.Add('and PiNr = :PiNr');
+end;
+
+procedure TGLimsKunde.SetStartzeit(Value: TDateTime);
+begin
+  Startzeit := Value;
+end;
+
+class function TGLimsKunde.StaticFindUploadedKunde(const aConnectionString: string; aGLIMS_SiteID, aGLIMS_ClientId: integer; var aLadisKundeNr: Integer): Boolean;
+var
+  mGLimsKunde: TGLimsKunde;
+begin
+  mGLimsKunde:= TGLimsKunde.Create(aConnectionString, 0, false);
+  try
+    result := mGLimsKunde.FindUploadedKunde(aGLIMS_SiteID, aGLIMS_ClientId, aLadisKundeNr);
+  finally
+    mGLimsKunde.Free;
+  end;
+end;
+
+class procedure TGLimsKunde.StaticLogKundeToMatch(const aConnectionString: string; aGLIMS_SiteID, aGLIMS_ClientId, aKundeNr: integer; aDatum: TDateTime);
+var
+  mGLimsKunde: TGLimsKunde;
+begin
+  mGLimsKunde:= TGLimsKunde.Create(aConnectionString,0,False);
+  try
+    mGLimsKunde.LogKundeToMatch(aGLIMS_SiteID, aGLIMS_ClientId, aKundeNr, aDatum);
+  finally
+    mGLimsKunde.Free;
+  end;
 end;
 
 

@@ -186,11 +186,12 @@ begin
         if not TProbe.StaticProbeExists(fqGlimsMesswert.FieldByName('PiNr').AsString)
         then begin
           // Die Probe existiert nicht in Ladis.
-          raise EGLimsImport.Create(MakeInfo( Format('"PI" %s nicht gefunden!',[fqGlimsMesswert.FieldByName('PiNr').AsString]),
-                                              fqGlimsMesswert.FieldByName('SiteID').AsInteger,
-                                              fqGlimsMesswert.FieldByName('GLIMS_Schema').AsString,
-                                              fqGlimsMesswert.FieldByName('GLIMS_SampleNumber').AsInteger,
-                                              fqGlimsMesswert.FieldByName('GLIMS_TestNumber').AsInteger));
+          Continue;
+//          raise EGLimsImport.Create(MakeInfo( Format('"PI" %s nicht gefunden!',[fqGlimsMesswert.FieldByName('PiNr').AsString]),
+//                                              fqGlimsMesswert.FieldByName('SiteID').AsInteger,
+//                                              fqGlimsMesswert.FieldByName('GLIMS_Schema').AsString,
+//                                              fqGlimsMesswert.FieldByName('GLIMS_SampleNumber').AsInteger,
+//                                              fqGlimsMesswert.FieldByName('GLIMS_TestNumber').AsInteger));
         end;
 
         FillChar(mLadisPruefSatz, SizeOf(mLadisPruefSatz), 0);
@@ -284,7 +285,10 @@ begin
                                                      fqGlimsMesswert.FieldByName('GLIMS_TestNumber').AsInteger));
                 end;
 
-                mSaveMessage := Format(cImportiert + 'PI %s - Prüfsatz Ulfd %d - Messwerte',[fqGlimsMesswert.FieldByName('PiNr').AsString,fqGlimsMesswert.FieldByName('ULfd').AsInteger]);
+                mSaveMessage := Format('Messwert -- ' + cImportiert + 'PI %s -- Prüfsatz Ulfd %d -- Para-Nr. %d',
+                                      [fqGlimsMesswert.FieldByName('PiNr').AsString,
+                                       fqGlimsMesswert.FieldByName('ULfd').AsInteger,
+                                       fqGlimsMesswert.FieldByName('ParaNr').AsInteger]);
                 // Datenmenge ist gefiltert auf PI und Ulfd.
                 // Jetzt die Arrays mLadisPruefSatz.Messwert und mLadisPruefSatz.BestGrenzen mit den DB-Daten fuellen
                 try

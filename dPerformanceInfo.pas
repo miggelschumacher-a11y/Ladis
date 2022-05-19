@@ -26,6 +26,7 @@ type
     fqDelete: TADOQuery;
     fqHistorie: TADOQuery;
     fSelectSql: TStringList;
+    fOrderSql: TStringList;
     fWhereSql: TStringList;
     class function StaticPruefeKunde(aProbe: ProbenType; aLfdNr: integer): Boolean; static;
     procedure PrepGeloeschtWhereSql;
@@ -264,6 +265,7 @@ begin
   fqHistorie.Prepared := true;
 
   fWhereSql := TStringList.Create();
+  fOrderSql := TStringList.Create();
 end;
 
 procedure TPerformanceInfoData.AlleLoeschen(aPI: Int64);
@@ -274,6 +276,7 @@ end;
 
 procedure TPerformanceInfoData.DataModuleDestroy(Sender: TObject);
 begin
+  fOrderSql.Free;
   fWhereSql.Free;
   fSelectSql.Free;
   fqLoescheAllePruefsaetze.Free;
@@ -286,8 +289,8 @@ begin
   // Ist der Infosatz vorhanden?
   if not LadeInfoSatz(aPI,aAnalyseNr,aULfdNr, TAutoCloseQuery.acqDoNotAutoCloseQuery)
   // oder ist der PBS schon gedruckt?
-  or not qrInfoSatz.FieldByName('DruckZeitpunktPBS').IsNull then
-  begin
+  or not qrInfoSatz.FieldByName('DruckZeitpunktPBS').IsNull
+  then begin
     // Es gibt es den Infosatz nicht oder der PBS ist schon gedruckt.
     exit;
   end;
@@ -410,15 +413,15 @@ begin
     then begin
       SpeicherAnalysenEintrag(
         0, // ID
-        StrToDateTime(TConvertDatum.cMinDateTime),
+        StrToDateTime(TConvertDatum.Static_GetMinDateTimeStr),
         mPI64,
         mPruefsatz.Analyseart,
         mPruefsatz.ULfd,
         cPerformanceInfoStatus[TPerformanceInfoStatus.pfiNeu], // Status
-        StrToDateTime(TConvertDatum.cMinDateTime), // qrSuch.FieldByName('AbschlussDatum').AsDateTime,
-        StrToDateTime(TConvertDatum.cMinDateTime), // qrSuch.FieldByName('AbschlussZeitpunkt').AsDateTime,
+        StrToDateTime(TConvertDatum.Static_GetMinDateTimeStr), // qrSuch.FieldByName('AbschlussDatum').AsDateTime,
+        StrToDateTime(TConvertDatum.Static_GetMinDateTimeStr), // qrSuch.FieldByName('AbschlussZeitpunkt').AsDateTime,
         now, //qrSuch.FieldByName('ErstellZeitpunktPB').AsDateTime,
-        StrToDateTime(TConvertDatum.cMinDateTime), // qrSuch.FieldByName('DruckZeitpunktPBS').AsDateTime,
+        StrToDateTime(TConvertDatum.Static_GetMinDateTimeStr), // qrSuch.FieldByName('DruckZeitpunktPBS').AsDateTime,
         '', // Bezeichnung
         0, // Geloescht,
         0, // Menge
@@ -431,15 +434,15 @@ begin
         0, // PaketNr
         0, // PaketSubNr
         0, // KundeNr
-        StrToDateTime(TConvertDatum.cMinDateTime), // qrSuch.FieldByName('VersandZeitpunkt').AsInteger,
-        StrToDateTime(TConvertDatum.cMinDateTime), // qrSuch.FieldByName('FertigFuerVersandZeitpunkt').AsDateTime,
+        StrToDateTime(TConvertDatum.Static_GetMinDateTimeStr), // qrSuch.FieldByName('VersandZeitpunkt').AsInteger,
+        StrToDateTime(TConvertDatum.Static_GetMinDateTimeStr), // qrSuch.FieldByName('FertigFuerVersandZeitpunkt').AsDateTime,
         '', // VersandZeitpunktWer
         '', // AbschlussZeitpunktWer
         0, //  PA
         0, //  GLIMS_SiteID,
         '', // GLIMS_Schema,
         0, //  GLIMS_SampleNumber
-        StrToDateTime(TConvertDatum.cMinDateTime), // GLIMS_ImportiertWann,
+        StrToDateTime(TConvertDatum.Static_GetMinDateTimeStr), // GLIMS_ImportiertWann,
         0, // Ladis_MitarbeiterNr,
         0 // GLIMS_MitarbeiterNr
         );
@@ -477,15 +480,15 @@ begin
         then begin
           SpeicherAnalysenEintrag(
             0, // ID
-            StrToDateTime(TConvertDatum.cMinDateTime),
+            StrToDateTime(TConvertDatum.Static_GetMinDateTimeStr),
             mPI64,
             mPruefsatz.Analyseart,
             mPruefsatz.ULfd,
             cPerformanceInfoStatus[TPerformanceInfoStatus.pfiNeu], // Status
-            StrToDateTime(TConvertDatum.cMinDateTime), // AbschlussDatum
-            StrToDateTime(TConvertDatum.cMinDateTime), // AbschlussZeitpunkt
+            StrToDateTime(TConvertDatum.Static_GetMinDateTimeStr), // AbschlussDatum
+            StrToDateTime(TConvertDatum.Static_GetMinDateTimeStr), // AbschlussZeitpunkt
             now, //ErstellZeitpunktPB
-            StrToDateTime(TConvertDatum.cMinDateTime), // DruckZeitpunktPBS
+            StrToDateTime(TConvertDatum.Static_GetMinDateTimeStr), // DruckZeitpunktPBS
             '', // Bezeichnung
             0, // Geloescht,
             0, // Menge
@@ -498,15 +501,15 @@ begin
             0, // PaketNr
             0, // PaketSubNr
             0, // KundeNr
-            StrToDateTime(TConvertDatum.cMinDateTime), // VersandZeitpunkt
-            StrToDateTime(TConvertDatum.cMinDateTime), // FertigFuerVersandZeitpunkt
+            StrToDateTime(TConvertDatum.Static_GetMinDateTimeStr), // VersandZeitpunkt
+            StrToDateTime(TConvertDatum.Static_GetMinDateTimeStr), // FertigFuerVersandZeitpunkt
             '', // VersandZeitpunktWer
             '', // AbschlussZeitpunktWer
             0, //  PA
             0, //  GLIMS_SiteID,
             '', // GLIMS_Schema,
             0, //  GLIMS_SampleNumber
-            StrToDateTime(TConvertDatum.cMinDateTime), // GLIMS_ImportiertWann,
+            StrToDateTime(TConvertDatum.Static_GetMinDateTimeStr), // GLIMS_ImportiertWann,
             0, // Ladis_MitarbeiterNr,
             0 // GLIMS_MitarbeiterNr
             );
@@ -694,6 +697,7 @@ begin
       then aQuery.Sql.Add(aTableHints);
       aQuery.Sql.Add('where 1=1');
       aQuery.Sql.AddStrings(fWhereSql);
+      aQuery.Sql.AddStrings(fOrderSql);
       aQuery.Prepared := true;
 
       mPara := aQuery.Parameters.FindParam('ID');
@@ -775,7 +779,7 @@ begin
         mPara.Direction := TParameterDirection.pdInput;
         mPara.DataType := TFieldType.ftDateTime;
         //1899-12-30 00:00:00.000
-        if(aDruckZeitpunktPBS = StrToDateTime(TConvertDatum.cMinDateTime))
+        if(aDruckZeitpunktPBS = StrToDateTime(TConvertDatum.Static_GetMinDateTimeStr))
         then mPara.Value := null
         else mPara.Value := aDruckZeitpunktPBS;
       end;
@@ -799,7 +803,7 @@ begin
 //      mPara.Value := aKundeNr;
 //    end;
 
-    //  LadisSaveToFile(aQuery.SQL);
+ //     LadisSaveToFile(aQuery.SQL);
       aQuery.Open;
       result := not aQuery.IsEmpty;
 
@@ -817,6 +821,7 @@ end;
 function TPerformanceInfoData.LadeInfoSatz(aPI: Int64; aAnalyseNr, aULfdNr: integer; aAutoCloseQuery: TAutoCloseQuery; const aTableHints: string = ''): Boolean;
 begin
   fWhereSql.Clear;
+  fOrderSql.Clear;
   PrepPI_WhereSql;
   PrepAnalyseNrWhereSql;
   PrepUlfdNrWhereSql;
@@ -830,7 +835,7 @@ begin
                       0, // aGLIMS_SampleNumber
                       0, // aGeloescht
                       aAutoCloseQuery,
-                      StrToDateTime(TConvertDatum.cMinDateTime), // aDruckZeitpunktPBS
+                      StrToDateTime(TConvertDatum.Static_GetMinDateTimeStr), // aDruckZeitpunktPBS
                       0, // GLIMS_SiteID_Groesser
                       aTableHints);
 end;
@@ -838,8 +843,10 @@ end;
 function TPerformanceInfoData.LadeNichtGedrucktePBG(aDataSource: TDataSource = nil): Boolean;
 begin
   fWhereSql.Clear;
+  fOrderSql.Clear;
   PrepGlimsSiteIDGroesser_WhereSql;
   PrepPBGisNull_WhereSql;
+  fOrderSql.Add('order by PI');
   result := LadeDaten(qrBrow,
                       0, //aID
                       0, // aPI,
@@ -850,7 +857,7 @@ begin
                       0, // aGLIMS_SampleNumber
                       0, // aGeloescht
                       TAutoCloseQuery.acqDoNotAutoCloseQuery,
-                      StrToDateTime(TConvertDatum.cMinDateTime), // aDruckZeitpunktPBS
+                      StrToDateTime(TConvertDatum.Static_GetMinDateTimeStr), // aDruckZeitpunktPBS
                       0 // GLIMS_SiteID_Groesser
                       );
   if(Assigned(aDataSource))
@@ -1077,15 +1084,15 @@ begin
 
       SpeicherAnalysenEintrag(
         0, // ID
-        StrToDateTime(TConvertDatum.cMinDateTime),// Datum
+        StrToDateTime(TConvertDatum.Static_GetMinDateTimeStr),// Datum
         mPI,
         aProbe.PruefAuftrag[i].Art,
         i, // Ulfd
         '', // Status
-        StrToDateTime(TConvertDatum.cMinDateTime), // AbschlussDatum,
-        StrToDateTime(TConvertDatum.cMinDateTime), // AbschlussZeitpunkt
+        StrToDateTime(TConvertDatum.Static_GetMinDateTimeStr), // AbschlussDatum,
+        StrToDateTime(TConvertDatum.Static_GetMinDateTimeStr), // AbschlussZeitpunkt
         now, // ErstellZeitpunktPB
-        StrToDateTime(TConvertDatum.cMinDateTime), // DruckZeitpunktPBS
+        StrToDateTime(TConvertDatum.Static_GetMinDateTimeStr), // DruckZeitpunktPBS
         '', // Bezeichnung
         0, // Geloescht,
         0, // Menge
@@ -1098,15 +1105,15 @@ begin
         0, // PaketNr
         0, // PaketSubNr
         0, // KundeNr
-        StrToDateTime(TConvertDatum.cMinDateTime), // qrSuch.FieldByName('VersandZeitpunkt').AsInteger,
-        StrToDateTime(TConvertDatum.cMinDateTime), // qrSuch.FieldByName('FertigFuerVersandZeitpunkt').AsDateTime,
+        StrToDateTime(TConvertDatum.Static_GetMinDateTimeStr), // qrSuch.FieldByName('VersandZeitpunkt').AsInteger,
+        StrToDateTime(TConvertDatum.Static_GetMinDateTimeStr), // qrSuch.FieldByName('FertigFuerVersandZeitpunkt').AsDateTime,
         '', // VersandZeitpunktWer
         '', // AbschlussZeitpunktWer
         0, //  PA
         0, //  GLIMS_SiteID,
         '', // GLIMS_Schema,
         0, //  GLIMS_SampleNumber
-        StrToDateTime(TConvertDatum.cMinDateTime), // GLIMS_ImportiertWann,
+        StrToDateTime(TConvertDatum.Static_GetMinDateTimeStr), // GLIMS_ImportiertWann,
         0, // Ladis_MitarbeiterNr,
         0 // GLIMS_MitarbeiterNr
         );
@@ -1390,6 +1397,7 @@ end;
 function TPerformanceInfoData.SucheGlimsProbenEintrag(aGLIMS_SiteID: Integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber: Integer): Boolean;
 begin
   fWhereSql.Clear;
+  fOrderSql.Clear;
   PrepGlimsSiteID_WhereSql;
   PrepGlimsSchemaWhereSql;
   PrepGimsSampleNumberWhereSql;
@@ -1411,6 +1419,7 @@ end;
 function TPerformanceInfoData.SucheGlimsPruefEintrag(aGLIMS_SiteID: Integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber, aULfd: Integer; const aTableHints: string = ''): Boolean;
 begin
   fWhereSql.Clear;
+  fOrderSql.Clear;
   PrepGlimsSiteID_WhereSql;
   PrepGlimsSchemaWhereSql;
   PrepGimsSampleNumberWhereSql;
@@ -1435,6 +1444,7 @@ end;
 
 
 end.
+
 
 
 

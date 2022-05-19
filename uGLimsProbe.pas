@@ -302,8 +302,8 @@ begin
           mProbe.LadisProbe := mLadisProbe;
           mSaveAction := mProbe.SaveProbe;
           case mSaveAction of
-            TSaveAction.svaNeu : ManageInfo(Format(cImportiert + '(Neu) PI %s',[mProbe.GetPI]), not cIsFehler);
-            TSaveAction.svaUeberschrieben : ManageInfo(Format(cImportiert + '(Überschrieben) PI %s',[mProbe.GetPI]), not cIsFehler);
+            TSaveAction.svaNeu : ManageInfo(Format('Probe -- ' + cImportiert + '(Neu) PI %s',[mProbe.GetPI]), not cIsFehler);
+            TSaveAction.svaUeberschrieben : ManageInfo('Probe -- ' + Format(cImportiert + '(Überschrieben) PI %s',[mProbe.GetPI]), not cIsFehler);
             else ManageInfo(Format(cImportiert + 'PI %s',[mProbe.GetPI]), not cIsFehler)
           end; //case
 
@@ -321,8 +321,8 @@ begin
       end;
     end; // while
   except
-    on E : Exception do
-      ManageInfo(E.Message, cIsFehler);
+    on E : Exception
+    do ManageInfo(E.Message, cIsFehler);
   end;
 end;
 

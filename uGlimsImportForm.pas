@@ -10,7 +10,7 @@ uses
   JvTimer, Typen, Vcl.StdCtrls, JvExStdCtrls, JvCombobox, Data.Bind.EngExt,
   Vcl.Bind.DBEngExt, System.Rtti, System.Bindings.Outputs, Data.Bind.Components,
   Data.Bind.DBScope, Vcl.Bind.Editors, Vcl.ComCtrls, JvExComCtrls, JvStatusBar,
-  Vcl.Menus, JvMenus;
+  Vcl.Menus, JvMenus, Data.Win.ADODB;
 
 type
   TGlimsImportForm = class(TForm)
@@ -23,9 +23,6 @@ type
       JvTimer1: TJvTimer;
       cmbPI: TJvComboBox;
       Label1: TLabel;
-      BindScopeDB1: TBindScopeDB;
-      BindingsList1: TBindingsList;
-      cmbPI_Bind: TBindList;
     JvStatusBar1: TJvStatusBar;
     JvPopupMenu1: TJvPopupMenu;
     mnPIoeffnen: TMenuItem;
@@ -56,7 +53,7 @@ type
   public
     constructor Create(aOwner: TComponent; const aConnectionString: string);
     destructor Destroy; override;
-    procedure Refresh;
+    procedure DoRefresh;
     class procedure StaticShow(aOwner: TComponent; const aConnectionString: string); static;
     procedure DoFilter;
     property PerformanceInfoData: TPerformanceInfoData read fPerformanceInfoData;
@@ -171,7 +168,8 @@ begin
   end;
 
   try
-    PerformanceInfoData.LadeNichtGedrucktePBG(srcPruef);
+    // PerformanceInfoData.LadeNichtGedrucktePBG(srcPruef);
+    DoRefresh;
   finally
     if(Assigned(srcPruef.DataSet))
     then begin
@@ -215,7 +213,7 @@ end;
 
 procedure TGlimsImportForm.OnAftershow(var Msg : TMessage);
 begin
-  Refresh;
+  DoRefresh;
   JvTimer1.Enabled := true;
 end;
 
@@ -226,50 +224,50 @@ begin
   else result := Trim(aText);
 end;
 
-procedure TGlimsImportForm.Refresh;
+procedure TGlimsImportForm.DoRefresh;
 var
-  mTmpList : TStringlist;
   mTmpPI_List: TNummernliste;
   I: Integer;
   mPI64: Int64;
   mPI_Text: string;
 begin
   mTmpPI_List:= TNummernliste.Create();
-  mTmpList := TStringList.Create;
   try
     PerformanceInfoData.LadeNichtGedrucktePBG(srcPruef);
-    cmbPI.Sorted := true;
-    cmbPI_Bind.FillList;
 
-    for I := 0 to cmbPI.Items.Count - 1
+    srcPruef.DataSet.DisableControls;
+    srcPruef.DataSet.First;
+    while not srcPruef.DataSet.Eof
     do begin
-      TryStrToInt64(cmbPI.Items[i],mPi64);
-      mTmpPI_List.Add(mPi64);
-    end;//for
+      mTmpPI_List.Add(srcPruef.DataSet.FieldByName('PI').AsLargeInt);
+      srcPruef.DataSet.Next;
+    end;//while
+    srcPruef.DataSet.First;
+    srcPruef.DataSet.EnableControls;
 
     mTmpPI_List.Sort();
+
+    cmbPI.Items.Clear;
     for I := 0 to mTmpPI_List.Count - 1
     do begin
       mPI_Text := IntToStr(mTmpPI_List[i]);
-      if(mTmpList.IndexOf(mPI_Text) = -1)
+      if(cmbPI.Items.IndexOf(mPI_Text) = -1)
       and (Trim(mPI_Text) <> '')
-      then mTmpList.Add(mPI_Text);
+      then cmbPI.Items.Add(mPI_Text);
     end;//for
 
-    cmbPI.Items.Clear;
-    cmbPI.Items.AddStrings(mTmpList);
     cmbPI.Items.Insert(0,'');
   finally
     mTmpPI_List.Free;
-    mTmpList.Free;
   end;
+
 end;
 
 procedure TGlimsImportForm.srcPruefDataSetScrolled(Sender: TObject);
 begin
   if srcPruef.DataSet.IsEmpty
   then JvStatusBar1.SimpleText := ''
-  else JvStatusBar1.SimpleText := Format('%d/%d',[srcPruef.DataSet.RecNo,srcPruef.DataSet.RecordCount]);
+  else JvStatusBar1.SimpleText := Format('%d/%d',[TAdoQuery(srcPruef.DataSet).RecNo,TAdoQuery(srcPruef.DataSet).RecordCount]);
 end;
 
 class procedure TGlimsImportForm.StaticShow(aOwner: TComponent; const aConnectionString: string);

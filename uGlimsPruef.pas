@@ -134,12 +134,13 @@ begin
           // Existiert die Probe in Ladis?
           if not TProbe.StaticProbeExists(fqPruef.FieldByName('PiNr').AsString) then
           begin
+            Continue;
             // Die Probe existiert nicht in Ladis.
-            raise EGLimsImport.Create(MakeInfo(Format('"PI" %s nicht gefunden!',[fqPruef.FieldByName('PiNr').AsString]),
-                                               fqPruef.FieldByName('SiteID').AsInteger,
-                                               fqPruef.FieldByName('GLIMS_Schema').AsString,
-                                               fqPruef.FieldByName('GLIMS_SampleNumber').AsInteger,
-                                               fqPruef.FieldByName('GLIMS_TestNumber').AsInteger));
+//            raise EGLimsImport.Create(MakeInfo(Format('"PI" %s nicht gefunden!',[fqPruef.FieldByName('PiNr').AsString]),
+//                                               fqPruef.FieldByName('SiteID').AsInteger,
+//                                               fqPruef.FieldByName('GLIMS_Schema').AsString,
+//                                               fqPruef.FieldByName('GLIMS_SampleNumber').AsInteger,
+//                                               fqPruef.FieldByName('GLIMS_TestNumber').AsInteger));
           end;
 
           FillChar(mLadisPruefSatz, SizeOf(mLadisPruefSatz), 0);
@@ -188,7 +189,7 @@ begin
             begin
               try
                 FuelleLadisPruefsatz(mLadisPruefSatz);
-                s := Format(cImportiert + 'PI %s - Prüfsatz Ulfd %d ',[fqPruef.FieldByName('PiNr').AsString,fqPruef.FieldByName('ULfd').AsInteger]);
+                s := Format('Prüfsatz -- ' +  cImportiert + 'PI %s - Ulfd %d ',[fqPruef.FieldByName('PiNr').AsString,fqPruef.FieldByName('ULfd').AsInteger]);
 
                 case mPruefSatz.SavePruefSatz(mLadisPruefSatz, fMessageReveiver.MsgReceiver) of
                   TSaveAction.svaNeu : s := '(Neu) ' + s;

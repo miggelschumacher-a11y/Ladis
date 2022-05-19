@@ -43,7 +43,7 @@ begin
   try
     result := StrToDate(Format('%d.%d.%d', [Tag,Monat,Jahr]));
   except
-    result := StrToDate(TConvertDatum.cMinDateTime);
+    result := StrToDate(TConvertDatum.Static_GetMinDateTimeStr);
   end;
 end;
 

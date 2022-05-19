@@ -16,16 +16,20 @@ type
     function GetInfo: TStringlistEx; stdcall;
     function GetImportProtFooter: string;
     function GetImportProtHeader: string;
+    function GetStartzeit: TDateTime; stdcall;
+    procedure SetStartzeit(Value: TDateTime); stdcall;
     property FehlerListe: TStringlistEx read GetFehlerListe;
     property Info: TStringlistEx read GetInfo;
     property ImportProtFooter: string read GetImportProtFooter;
     property ImportProtHeader: string read GetImportProtHeader;
+    property Startzeit: TDateTime read GetStartzeit write SetStartzeit;
   end;
 
   TGlims = class(TInterfacedObject)
   private
       fMsgWin: THandle;
       fUeberschreiben: Boolean;
+      fStartzeit: TDateTime;
     procedure CheckFieldIntDataType(const aFieldname: string; aDataset: TDataSet);
   protected
       fImportProtHeader: string;
@@ -55,6 +59,8 @@ type
     procedure PrepImport; virtual; abstract;
     function GetImportProtHeader: string;
     function GetImportProtFooter: string;
+    function GetStartzeit: TDateTime;
+    procedure SetStartzeit(Value: TDateTime);
   public
     constructor Create(const aConnectionString: string; aMsgWin: THandle; aUeberschreiben: Boolean; const aImportTitel: string); reintroduce;
     destructor Destroy; override;
@@ -68,6 +74,7 @@ type
     property FehlerListe: TStringlistEx read GetFehlerListe;
     property ImportProtHeader: string read fImportProtHeader;
     property ImportProtFooter: string read GetImportProtFooter;
+    property Startzeit: TDateTime read GetStartzeit write SetStartzeit;
   end;
 
 
@@ -174,6 +181,11 @@ begin
   result := fInfo;
 end;
 
+function TGlims.GetStartzeit: TDateTime;
+begin
+  Result := fStartzeit;
+end;
+
 procedure TGlims.LogImportEnde;
 begin
   ManageInfo(ImportProtFooter,not cIsFehler);
@@ -207,6 +219,11 @@ begin
 
   PostMessage(MsgWin, cOnImportAusGLIMS, Integer(PChar(aText)),0);
   Application.ProcessMessages;
+end;
+
+procedure TGlims.SetStartzeit(Value: TDateTime);
+begin
+  fStartzeit := Value;
 end;
 
 procedure TGlims.WndProc(var msg : TMessage);

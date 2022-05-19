@@ -11,34 +11,45 @@ type
   private
     fD_Proc: TADOStoredProc;
     fqGlimsAnsprechPartner: TADOQuery;
-    fSelectAnsprechpartner: TStringlistEx;
+    fIU_ContactToMatch: TADOStoredProc;
+    fSelectSql: TStringlistEx;
+    fWhereSql: TStringlist;
     {{
     Wenn keine eigene DB-Connection verwendet wird, erfolgt auch keine Speicherfreigabe.
     }
     procedure Init(aConnection : TAdoConnection);
+    procedure PrepGLIMS_ClientID;
+    procedure PrepGLIMS_ContactId;
+    procedure PrepChangedOn;
+    procedure PrepGLIMS_SiteID;
+    procedure SetzeAnsprechpartner(var aLadisAnsprechpartner: TLadisAnsprechpartner; aQuery: TADOQuery);
   protected
     fProblemListe: TAnsprechpartnerListe;
     procedure PrepImport; override;
+    function GetStartzeit: TDateTime; stdcall;
+    procedure SetStartzeit(Value: TDateTime); stdcall;
   public
     constructor Create(const aConnectionString: string; aMsgWin: THandle; aUeberschreiben: Boolean); reintroduce;
     constructor CreateMitParaDB(aMsgWin: THandle; aUeberschreiben: Boolean; aConnection: TAdoConnection); reintroduce;
     destructor Destroy; override;
+    procedure Execute; override;
     procedure Import; stdcall;
-    function OpenAnsprechpartner(aGLIMS_ClientId: Integer): Boolean;
+    function LadeDaten(aQuery: TADOQuery; aGLIMS_SiteID, aGLIMS_ClientId, aGLIMS_ContactId: integer; aChangedOn: TDateTime): Boolean;
     //1 Laedt die Ansprechpartner eines Kunden
-    procedure LadeKundeAnsprechpartner(aGLIMS_ClientId: Integer; var aLadisKunde: KundenType); overload;
+    procedure LadeKundeAnsprechpartner(aGLIMS_SiteID, aGLIMS_ClientId: integer; var aLadisKunde: KundenType); overload;
+    //1 Laedt die Ansprechpartner eines Kunden
+    function LadeKundeAnsprechpartner(aQuery: TADOQuery): Boolean; overload;
+    procedure LogContactToMatch(aGLIMS_SiteID, aKundeNr, aGFL_ContactID, aAnsPos: integer; aDatum: TDateTime);
     procedure Delete(aGLIMS_SiteID: integer; const aGLIMS_ClientId: Integer; aGLIMS_ContactId: Integer);
     //1 Laedt die Ansprechpartner eines Kunden
-    class procedure StaticLadeKundeAnsprechpartner(const aConnectionString: string; aMsgWin: THandle; aUeberschreiben: Boolean; aGLIMS_ClientId: Integer; var aLadisKunde: KundenType); overload; static;
-    //1 Laedt die Ansprechpartner eines Kunden
-    procedure LadeKundeAnsprechpartner(aGLIMS_ClientId: Integer; aAnsprechpartnerListe: TAnsprechpartnerListe; aKundeNr: Integer); overload;
+    procedure LadeKundeAnsprechpartner(aGLIMS_SiteID, aGLIMS_ClientId: integer; aAnsprechpartnerListe: TAnsprechpartnerListe; aKundeNr: Integer); overload;
   end;
 
 
 implementation
 
 uses
-  Sonstig, Math;
+  Sonstig, Math, uGLimsKunde, uKunde;
 
 {
 ********************************************************************************************************************************************************************************************************************************************** TGlimsAnsprechPartner ***********************************************************************************************************************************************************************************************************************************************
@@ -60,7 +71,9 @@ end;
 
 destructor TGlimsAnsprechPartner.Destroy;
 begin
+  FreeAndNil(fWhereSql);
   FreeAndNil(fD_Proc);
+  FreeAndNil(fIU_ContactToMatch);
   FreeAndNil(fProblemListe);
   FreeAndNil(fqGlimsAnsprechPartner);
   inherited Destroy;
@@ -74,6 +87,86 @@ begin
   fD_Proc.ExecProc;
 end;
 
+procedure TGlimsAnsprechPartner.Execute;
+var
+  mKundeNummer: integer;
+  mKunde: TKunde;
+  mLadisKunde : KundenType;
+  mInfo: TStringList;
+  mLadisAnsprechPartner: TLadisAnsprechPartner;
+begin
+  try
+    mInfo:= TStringList.Create;
+    mKunde:= TKunde.CreateSimple;
+    // Lädt alle Datensätze, die zum Import bereitstehen
+    LadeKundeAnsprechpartner(fqGlimsAnsprechPartner);
+    try
+      while not fqGlimsAnsprechPartner.Eof
+      do begin
+        try
+          if not (mKunde.LoadKunde(fqGlimsAnsprechPartner.FieldByName('Nummer').AsInteger))
+          then begin
+            mInfo.Clear;
+            mInfo.Add(Format(cKeinImport + 'Konnte Kunde %d nicht in Ladis finden!',[fqGlimsAnsprechPartner.FieldByName('Nummer').AsInteger]));
+            mInfo.Add(Format('SiteID %d',[fqGlimsAnsprechPartner.FieldByName('SiteID').AsInteger]));
+            mInfo.Add(Format('GLIMS_ClientId %d',[fqGlimsAnsprechPartner.FieldByName('GLIMS_ClientId').AsInteger]));
+            ManageInfo(mInfo.Text,cIsFehler);
+            continue;
+          end;
+
+          FillChar(mLadisKunde, SizeOf(mLadisKunde), 0);
+          mLadisKunde := mKunde.LadisKunde;
+
+          if(Math.InRange(fqGlimsAnsprechPartner.FieldByName('AnspPos').AsInteger, 1, Length(mLadisKunde.Ansprechpartner)) = false)
+          then begin
+            mInfo.Clear;
+            mInfo.Add(Format(cKeinImport + 'AnspPos %d ist ungültig!',[fqGlimsAnsprechPartner.FieldByName('AnspPos').AsInteger]));
+            mInfo.Add(Format('SiteID %d',[fqGlimsAnsprechPartner.FieldByName('SiteID').AsInteger]));
+            mInfo.Add(Format('GLIMS_ClientId %d',[fqGlimsAnsprechPartner.FieldByName('GLIMS_ClientId').AsInteger]));
+            ManageInfo(mInfo.Text,cIsFehler);
+            continue;
+          end;
+
+          SetzeAnsprechpartner(mLadisAnsprechPartner,fqGlimsAnsprechPartner);
+          mLadisKunde.Ansprechpartner[fqGlimsAnsprechPartner.FieldByName('AnspPos').AsInteger] := mLadisAnsprechPartner;
+          mKunde.LadisKunde := mLadisKunde;
+
+          mKunde.SaveKunde;
+          mInfo.Clear;
+          mInfo.Add(Format('Ansprechpartner -- ' + cImportiert + 'Kunde-Nummer %d! ',[mKunde.LadisKunde.Nummer]) + cUeberschrieben);
+          mInfo.Add(Format('SiteID %d',[fqGlimsAnsprechPartner.FieldByName('SiteID').AsInteger]));
+          mInfo.Add(Format('GLIMS_ClientId %d',[fqGlimsAnsprechPartner.FieldByName('GLIMS_ClientId').AsInteger]));
+          mInfo.Add(Format('GLIMS_ContactId %d',[fqGlimsAnsprechPartner.FieldByName('GLIMS_ContactId').AsInteger]));
+          ManageInfo(mInfo.Text,not cIsFehler);
+
+          Delete(fqGlimsAnsprechPartner.FieldByName('SiteID').AsInteger,
+                 fqGlimsAnsprechPartner.FieldByName('GLIMS_ClientId').AsInteger,
+                 fqGlimsAnsprechPartner.FieldByName('GLIMS_ContactId').AsInteger);
+
+          LogContactToMatch(fqGlimsAnsprechPartner.FieldByName('SiteID').AsInteger,
+                            mKunde.LadisKunde.Nummer,
+                            fqGlimsAnsprechPartner.FieldByName('GLIMS_ContactId').AsInteger,
+                            fqGlimsAnsprechPartner.FieldByName('AnspPos').AsInteger,
+                            now);
+        finally
+          fqGlimsAnsprechPartner.Next;
+        end;
+      end; // while
+    finally
+      mInfo.Free;
+      FreeAndNil(mKunde);
+    end;
+  except
+    on E : Exception
+    do ManageInfo(E.Message, cIsFehler);
+  end;
+end;
+
+function TGlimsAnsprechPartner.GetStartzeit: TDateTime;
+begin
+  result := StartZeit;
+end;
+
 procedure TGlimsAnsprechPartner.Import;
 begin
   DoImport;
@@ -85,31 +178,34 @@ Wenn keine eigene DB-Connection verwendet wird, erfolgt auch keine Speicherfreig
 procedure TGlimsAnsprechPartner.Init(aConnection : TAdoConnection);
 begin
   // SQL-Select Command
-  fSelectAnsprechpartner := TStringlistEx.Create();
-  fSelectAnsprechpartner.Add('Select');
-  fSelectAnsprechpartner.Add(' SiteID');
-  fSelectAnsprechpartner.Add(',GLIMS_ClientId');
-  fSelectAnsprechpartner.Add(',GLIMS_ContactId');
-  fSelectAnsprechpartner.Add(',ChangedOn');
-  fSelectAnsprechpartner.Add(',Nummer');
-  fSelectAnsprechpartner.Add(',AnspPos');
-  fSelectAnsprechpartner.Add(',Deaktiviert');
-  fSelectAnsprechpartner.Add(',Titel');
-  fSelectAnsprechpartner.Add(',Vorname');
-  fSelectAnsprechpartner.Add(',Name');
-  fSelectAnsprechpartner.Add(',Telefon');
-  fSelectAnsprechpartner.Add(',Telefax');
-  fSelectAnsprechpartner.Add(',Handy');
-  fSelectAnsprechpartner.Add(',eMail');
-  fSelectAnsprechpartner.Add(',Notiz');
-  fSelectAnsprechpartner.Add('FROM TOLaDIS_Ansprechpartner_V');
-  fSelectAnsprechpartner.Add('where GLIMS_ClientId = :GLIMS_ClientId');
+  fSelectSql := TStringlistEx.Create();
+  fSelectSql.Add('Select');
+  fSelectSql.Add(' SiteID');
+  fSelectSql.Add(',GLIMS_ClientId');
+  fSelectSql.Add(',GLIMS_ContactId');
+  fSelectSql.Add(',ChangedOn');
+  fSelectSql.Add(',Nummer');
+  fSelectSql.Add(',AnspPos');
+  fSelectSql.Add(',Deaktiviert');
+  fSelectSql.Add(',Titel');
+  fSelectSql.Add(',Vorname');
+  fSelectSql.Add(',Name');
+  fSelectSql.Add(',Telefon');
+  fSelectSql.Add(',Telefax');
+  fSelectSql.Add(',Handy');
+  fSelectSql.Add(',eMail');
+  fSelectSql.Add(',Notiz');
+  fSelectSql.Add('FROM TOLaDIS_Ansprechpartner_V');
+
+  fWhereSql := TStringlistEx.Create();
+
+  fSelectSql.Add('where 1=1'); // GLIMS_ClientId = :GLIMS_ClientId');
   // ADO-Query
   fqGlimsAnsprechPartner := TADOQuery.Create(nil);
   fqGlimsAnsprechPartner.Connection := aConnection;
-  fqGlimsAnsprechPartner.SQL.Assign(fSelectAnsprechpartner);
-  fqGlimsAnsprechPartner.Parameters.ParamByName('GLIMS_ClientId').DataType := TFieldType.ftInteger;
-  fqGlimsAnsprechPartner.Parameters.ParamByName('GLIMS_ClientId').Direction := TParameterDirection.pdInput;
+//  fqGlimsAnsprechPartner.SQL.Assign(fSelectSql);
+//  fqGlimsAnsprechPartner.Parameters.ParamByName('GLIMS_ClientId').DataType := TFieldType.ftInteger;
+//  fqGlimsAnsprechPartner.Parameters.ParamByName('GLIMS_ClientId').Direction := TParameterDirection.pdInput;
   // Speicher fuer Liste
   fProblemListe := TAnsprechpartnerListe.Create();
 
@@ -117,32 +213,105 @@ begin
   fD_Proc.Connection := aConnection;
   fD_Proc.ProcedureName := 'D_TOLaDIS_Ansprechpartner_V';
   fD_Proc.Parameters.Refresh;
+
+  fIU_ContactToMatch:= TADOStoredProc.Create(nil);
+  fIU_ContactToMatch.Connection := aConnection;
+  fIU_ContactToMatch.ProcedureName := 'IU_Contact2Match_V';
+  fIU_ContactToMatch.Parameters.Refresh;
+end;
+
+function TGlimsAnsprechPartner.LadeDaten(aQuery: TADOQuery; aGLIMS_SiteID, aGLIMS_ClientId, aGLIMS_ContactId: integer; aChangedOn: TDateTime): Boolean;
+var
+  mPara : TParameter;
+  I: Integer;
+  s : string;
+begin
+  result := false;
+  aQuery.DisableControls;
+  try
+    aQuery.Close;
+    try
+      aQuery.Sql.Clear;
+      aQuery.Sql.AddStrings(fSelectSql);
+      aQuery.Sql.AddStrings(fWhereSql);
+      aQuery.Prepared := true;
+
+      mPara := aQuery.Parameters.FindParam('GLIMS_SiteID');
+      if (mPara <> nil) then
+      begin
+        mPara.Direction := TParameterDirection.pdInput;
+        mPara.DataType := TFieldType.ftInteger;
+        mPara.Value := aGLIMS_SiteID;
+      end;
+
+      mPara := aQuery.Parameters.FindParam('GLIMS_ClientId');
+      if (mPara <> nil) then
+      begin
+        mPara.Direction := TParameterDirection.pdInput;
+        mPara.DataType := TFieldType.ftString;
+        mPara.Value := aGLIMS_ClientId;
+      end;
+
+      mPara := aQuery.Parameters.FindParam('GLIMS_ContactId');
+      if (mPara <> nil) then
+      begin
+        mPara.Direction := TParameterDirection.pdInput;
+        mPara.DataType := TFieldType.ftString;
+        mPara.Value := aGLIMS_ContactId;
+      end;
+
+      mPara := aQuery.Parameters.FindParam('ChangedOn');
+      if (mPara <> nil) then
+      begin
+        mPara.Direction := TParameterDirection.pdInput;
+        mPara.DataType := TFieldType.ftDateTime;
+        mPara.Value := aChangedOn;
+      end;
+
+   //   LadisSaveToFile(aQuery.SQL);
+      aQuery.Open;
+      result := not aQuery.IsEmpty;
+    except
+      on E : Exception do
+        raise Exception.CreateFmt('LadeAnsprechpartner.LadeDaten'+#13#10+'%s',[E.Message]);
+    end;
+  finally
+    aQuery.EnableControls;
+  end;
 end;
 
 //1 Laedt die Ansprechpartner eines Kunden
-procedure TGlimsAnsprechPartner.LadeKundeAnsprechpartner(aGLIMS_ClientId: Integer; var aLadisKunde: KundenType);
+procedure TGlimsAnsprechPartner.LadeKundeAnsprechpartner(aGLIMS_SiteID, aGLIMS_ClientId: integer; var aLadisKunde: KundenType);
 var
   mAnsprechpartnerListe: TAnsprechpartnerListe;
   I: Integer;
 begin
   mAnsprechpartnerListe := TAnsprechpartnerListe.Create;
   try
-    LadeKundeAnsprechpartner(aGLIMS_ClientId, mAnsprechpartnerListe, aLadisKunde.Nummer);
+    LadeKundeAnsprechpartner(aGLIMS_SiteID, aGLIMS_ClientId, mAnsprechpartnerListe, aLadisKunde.Nummer);
     for I := 0 to Math.Min(mAnsprechpartnerListe.Count - 1, cMaxLadisAnsprechPartner-1)
-    do aLadisKunde.Ansprechpartner[i+1] := mAnsprechpartnerListe[i-1].LadisAnsprechPartner;
+    do aLadisKunde.Ansprechpartner[i+1] := mAnsprechpartnerListe[i].LadisAnsprechPartner;
   finally
     mAnsprechpartnerListe.Free;
   end;
 end;
 
 //1 Laedt die Ansprechpartner eines Kunden
-procedure TGlimsAnsprechPartner.LadeKundeAnsprechpartner(aGLIMS_ClientId: Integer; aAnsprechpartnerListe: TAnsprechpartnerListe; aKundeNr: Integer);
+procedure TGlimsAnsprechPartner.LadeKundeAnsprechpartner(aGLIMS_SiteID, aGLIMS_ClientId: integer; aAnsprechpartnerListe: TAnsprechpartnerListe; aKundeNr: Integer);
 var
   mLadisAnsprechPartner: TLadisAnsprechPartner;
   s : string;
 begin
   aAnsprechpartnerListe.Clear;
-  if OpenAnsprechpartner(aGLIMS_ClientId)
+  fWhereSql.Clear;
+  PrepGLIMS_SiteID;
+  PrepGLIMS_ClientID;
+  PrepChangedOn;
+  if LadeDaten(fqGlimsAnsprechPartner,
+               aGLIMS_SiteID,
+               aGLIMS_ClientId,
+               0, // GLIMS_ContactId
+               Startzeit)
   then begin
     fqGlimsAnsprechPartner.First;
     while (not fqGlimsAnsprechPartner.eof
@@ -182,12 +351,46 @@ begin
   end; //if
 end;
 
-function TGlimsAnsprechPartner.OpenAnsprechpartner(aGLIMS_ClientId: Integer): Boolean;
+//1 Laedt die Ansprechpartner eines Kunden
+function TGlimsAnsprechPartner.LadeKundeAnsprechpartner(aQuery: TADOQuery): Boolean;
 begin
-  fqGlimsAnsprechPartner.Close;
-  fqGlimsAnsprechPartner.Parameters.ParamByName('GLIMS_ClientId').Value := aGLIMS_ClientId;
-  fqGlimsAnsprechPartner.Open;
-  result := not fqGlimsAnsprechPartner.IsEmpty;
+  fWhereSql.Clear;
+  PrepChangedOn;
+  result := LadeDaten( fqGlimsAnsprechPartner,
+                       0, // GLIMS_SiteID,
+                       0, // GLIMS_ClientId,
+                       0,  // GLIMS_ContactId
+                       Startzeit);
+end;
+
+procedure TGlimsAnsprechPartner.LogContactToMatch(aGLIMS_SiteID, aKundeNr, aGFL_ContactID, aAnsPos: integer; aDatum: TDateTime);
+begin
+  fIU_ContactToMatch.Parameters.ParamByName('@SiteId').Value := aGLIMS_SiteID;
+  fIU_ContactToMatch.Parameters.ParamByName('@Nummer').Value := aKundeNr;
+  fIU_ContactToMatch.Parameters.ParamByName('@GFL_ContactID').Value := aGFL_ContactID;
+  fIU_ContactToMatch.Parameters.ParamByName('@AnspPos').Value := aAnsPos;
+  fIU_ContactToMatch.Parameters.ParamByName('@UploadOn').Value := aDatum;
+  fIU_ContactToMatch.ExecProc;
+end;
+
+procedure TGlimsAnsprechPartner.PrepChangedOn;
+begin
+   fWhereSql.Add('and ChangedOn <= :ChangedOn');
+end;
+
+procedure TGlimsAnsprechPartner.PrepGLIMS_ClientID;
+begin
+  fWhereSql.Add('and GLIMS_ClientId = :GLIMS_ClientId');
+end;
+
+procedure TGlimsAnsprechPartner.PrepGLIMS_ContactId;
+begin
+   fWhereSql.Add('and GLIMS_ContactId = :GLIMS_ContactId');
+end;
+
+procedure TGlimsAnsprechPartner.PrepGLIMS_SiteID;
+begin
+   fWhereSql.Add('and SiteID = :SiteID');
 end;
 
 procedure TGlimsAnsprechPartner.PrepImport;
@@ -195,17 +398,37 @@ begin
   fProblemListe.Clear;
 end;
 
-//1 Laedt die Ansprechpartner eines Kunden
-class procedure TGlimsAnsprechPartner.StaticLadeKundeAnsprechpartner(const aConnectionString: string; aMsgWin: THandle; aUeberschreiben: Boolean; aGLIMS_ClientId: Integer; var aLadisKunde: KundenType);
-var
-  mGlimsAnsprechPartner : TGlimsAnsprechPartner;
+procedure TGlimsAnsprechPartner.SetStartzeit(Value: TDateTime);
 begin
-  mGlimsAnsprechPartner := TGlimsAnsprechPartner.Create(aConnectionString, aMsgWin , aUeberschreiben);
-  try
-    mGlimsAnsprechPartner.LadeKundeAnsprechpartner(aGLIMS_ClientId, aLadisKunde);
-  finally
-    mGlimsAnsprechPartner.Free;
-  end;
+  Startzeit := Value;
+end;
+
+procedure TGlimsAnsprechPartner.SetzeAnsprechpartner(var aLadisAnsprechpartner: TLadisAnsprechpartner; aQuery: TADOQuery);
+var
+  s : string;
+begin
+  FillChar(aLadisAnsprechpartner,SizeOf(aLadisAnsprechpartner),0);
+  // Anrede
+  s := Trim(aQuery.FieldByName('Titel').AsString);
+  SetStr(s,aLadisAnsprechPartner.Anrede,Math.Min(Length(s),SizeOf(aLadisAnsprechPartner.Anrede)));
+  // Vorname
+  s := Trim(aQuery.FieldByName('Vorname').AsString);
+  SetStr(s,aLadisAnsprechPartner.Vorname,Math.Min(Length(s),SizeOf(aLadisAnsprechPartner.Vorname)));
+  // Name
+  s := Trim(aQuery.FieldByName('Name').AsString);
+  SetStr(s,aLadisAnsprechPartner.Name,Math.Min(Length(s),SizeOf(aLadisAnsprechPartner.Name)));
+  // Notiz
+  s := Trim(aQuery.FieldByName('Notiz').AsString);
+  SetStr(s,aLadisAnsprechPartner.Notiz,Math.Min(Length(s),SizeOf(aLadisAnsprechPartner.Notiz)));
+  // Email
+  s := Trim(aQuery.FieldByName('Email').AsString);
+  SetStr(s,aLadisAnsprechPartner.eMail,Math.Min(Length(s),SizeOf(aLadisAnsprechPartner.eMail)));
+  // Telefon
+  s := Trim(aQuery.FieldByName('Telefon').AsString);
+  SetStr(s,aLadisAnsprechPartner.Telefon,Math.Min(Length(s),SizeOf(aLadisAnsprechPartner.Telefon)));
+  // Handy
+  s := Trim(aQuery.FieldByName('Handy').AsString);
+  SetStr(s,aLadisAnsprechPartner.Handy,Math.Min(Length(s),SizeOf(aLadisAnsprechPartner.Handy)));
 end;
 
 

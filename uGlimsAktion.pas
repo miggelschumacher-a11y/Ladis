@@ -50,7 +50,7 @@ implementation
 uses
   uGlimsAnsprechPartner, uGlimsKunde, uDatei,uGlimsProbe, uGlimsMesswert, Calls, uEmail,Math,
   JclAnsiStrings, uGlimsPruef, uGlimsProbePruefauftrag, Typen, Sonstig, DateUtils,
-  IOUtils, JclStrings, uException;
+  IOUtils, JclStrings, uException, uConvertDatum;
 
 type
   EStopzeit = class(ELadisException)
@@ -142,6 +142,7 @@ var
   s,mStopZeitStr: string;
   mStopZeit: TDateTime;
   mJahr, mMonat, mTag, mStunde, mMinute: integer;
+  mStartzeit: TDatetime;
 begin
   fFehlerListe.Clear;
   // Import-Aktionen aus Ini-Datei holen.
@@ -170,7 +171,10 @@ begin
     do mStopZeit := EncodeDateTime(mJahr, mMonat, mTag, 19, 30, 0, 0);
   end; //except
 
+  TConvertDatum.Static_GetMinDateTimeStr;
+
   repeat
+    mStartzeit := now;
     for mAktion := Low(TAktion) to High(TAktion) do
     begin
       mGLimsImport := nil;
@@ -204,7 +208,6 @@ begin
 
         TAktion.impAnsprechPartner :
         begin
-          continue;
           if fInifile.ReadBool(cAnsprechpartnerSection,cImport, false) then
           begin
             mGLimsImport := TGlimsAnsprechPartner.Create(fConnectionStr, 0,
@@ -233,6 +236,7 @@ begin
 
       if Assigned(mGLimsImport)
       then begin
+        mGLimsImport.Startzeit := mStartzeit;
         mGLimsImport.Import;
         if(mGLimsImport.FehlerListe.Count > 0)
         then begin

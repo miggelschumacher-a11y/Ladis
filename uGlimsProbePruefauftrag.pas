@@ -183,14 +183,15 @@ begin
                                        fqGlimsPruefauftrag.FieldByName('GLIMS_TestNumber').AsInteger));
 
 
-        // Gibt es in Ladis eine Analyse mit der Nummer?
+          // Gibt es in Ladis eine Analyse mit der Nummer?
         if (not TAnalyse.StaticAnalyseExists(fqGlimsPruefauftrag.FieldByName('Art').AsInteger, not cPartialSearch))
         // Es gibt in Ladis keine Analyse mit der Nummer.
-        then raise EGLimsImport.Create(MakeInfo(Format('Feld "Art" (%d) nicht gefunden!',[fqGlimsPruefauftrag.FieldByName('Art').AsInteger]),
-                                       fqGlimsPruefauftrag.FieldByName('SiteID').AsInteger,
-                                       fqGlimsPruefauftrag.FieldByName('GLIMS_Schema').AsString,
-                                       fqGlimsPruefauftrag.FieldByName('GLIMS_SampleNumber').AsInteger,
-                                       fqGlimsPruefauftrag.FieldByName('GLIMS_TestNumber').AsInteger));
+        then Continue;
+//          raise EGLimsImport.Create(MakeInfo(Format('Feld "Art" (%d) nicht gefunden!',[fqGlimsPruefauftrag.FieldByName('Art').AsInteger]),
+//                                       fqGlimsPruefauftrag.FieldByName('SiteID').AsInteger,
+//                                       fqGlimsPruefauftrag.FieldByName('GLIMS_Schema').AsString,
+//                                       fqGlimsPruefauftrag.FieldByName('GLIMS_SampleNumber').AsInteger,
+//                                       fqGlimsPruefauftrag.FieldByName('GLIMS_TestNumber').AsInteger));
 
         mPiStr := TProbe.Static_GetPI(TProbe.StaticExtractPiDat(fqGlimsPruefauftrag.FieldByName('PiNr').AsString),
                                       TProbe.StaticExtractPiLfd(fqGlimsPruefauftrag.FieldByName('PiNr').AsString));
@@ -279,10 +280,10 @@ begin
                                                         fqGlimsPruefauftrag.FieldByName('Art').AsInteger,
                                                         fqGlimsPruefauftrag.FieldByName('Ulfd').AsInteger,
                                                         cPerformanceInfoStatus[TPerformanceInfoStatus.pfiNeu],// aStatus
-                                                        StrToDateTime(TConvertDatum.cMinDateTime), // aAbschlussDatum
-                                                        StrToDateTime(TConvertDatum.cMinDateTime), // aAbschlussZeitpunkt
-                                                        StrToDateTime(TConvertDatum.cMinDateTime), // aErstellZeitpunktPB
-                                                        StrToDateTime(TConvertDatum.cMinDateTime), // aDruckZeitpunktPBS
+                                                        StrToDateTime(TConvertDatum.Static_GetMinDateTimeStr), // aAbschlussDatum
+                                                        StrToDateTime(TConvertDatum.Static_GetMinDateTimeStr), // aAbschlussZeitpunkt
+                                                        StrToDateTime(TConvertDatum.Static_GetMinDateTimeStr), // aErstellZeitpunktPB
+                                                        StrToDateTime(TConvertDatum.Static_GetMinDateTimeStr), // aDruckZeitpunktPBS
                                                         Strip(mAnalyse.LadisAnalyse.Oberbegriff), // aBezeichnung
                                                         0, // aGeloescht
                                                         0, // aMenge,
@@ -295,8 +296,8 @@ begin
                                                         0, // aPaketNr,
                                                         0, // aPaketSubNr
                                                         fqGlimsPruefauftrag.FieldByName('FuerKunde').AsInteger,
-                                                        StrToDateTime(TConvertDatum.cMinDateTime), // aVersandZeitpunkt
-                                                        StrToDateTime(TConvertDatum.cMinDateTime), // aFertigFuerVersandZeitpunkt
+                                                        StrToDateTime(TConvertDatum.Static_GetMinDateTimeStr), // aVersandZeitpunkt
+                                                        StrToDateTime(TConvertDatum.Static_GetMinDateTimeStr), // aFertigFuerVersandZeitpunkt
                                                         '', // aVersandZeitpunktWer
                                                         '', // aAbschlussZeitpunktWer
                                                         fqGlimsPruefauftrag.FieldByName('PaNr').AsInteger,
@@ -356,8 +357,8 @@ begin
       try
         mSaveAction := mPtrProbe.SaveProbe;
         case mSaveAction of
-          TSaveAction.svaNeu : ManageInfo(Format(cImportiert + '(Neu) PI %s',[mPtrProbe.GetPI]), not cIsFehler);
-          TSaveAction.svaUeberschrieben : ManageInfo(Format(cImportiert + ' Probe-Prüfaufträge (Überschrieben) PI %s',[mPtrProbe.GetPI]), not cIsFehler);
+          TSaveAction.svaNeu : ManageInfo(Format('Probe-Prüfauftrag -- ' + cImportiert + '(Neu) PI %s',[mPtrProbe.GetPI]), not cIsFehler);
+          TSaveAction.svaUeberschrieben : ManageInfo(Format('Probe-Prüfauftrag -- ' + cImportiert + '(Überschrieben) PI %s',[mPtrProbe.GetPI]), not cIsFehler);
           else ManageInfo(Format(cImportiert + 'PI %s',[mPtrProbe.GetPI]), not cIsFehler)
         end; //case
 

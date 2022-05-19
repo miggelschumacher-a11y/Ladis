@@ -75,7 +75,6 @@ object GlimsImportForm: TGlimsImportForm
       Align = alClient
       BevelOuter = bvNone
       TabOrder = 1
-      ExplicitHeight = 400
       object grdPruef: TJvDBUltimGrid
         Left = 0
         Top = 0
@@ -149,7 +148,6 @@ object GlimsImportForm: TGlimsImportForm
         Align = alBottom
         Kind = dbnHorizontal
         TabOrder = 1
-        ExplicitTop = 312
       end
       object JvStatusBar1: TJvStatusBar
         Left = 0
@@ -158,7 +156,6 @@ object GlimsImportForm: TGlimsImportForm
         Height = 19
         Panels = <>
         SimplePanel = True
-        ExplicitTop = 485
       end
     end
   end
@@ -172,31 +169,6 @@ object GlimsImportForm: TGlimsImportForm
     OnTimer = JvTimer1Timer
     Left = 520
     Top = 184
-  end
-  object BindScopeDB1: TBindScopeDB
-    DataSource = srcPruef
-    Left = 160
-    Top = 104
-  end
-  object BindingsList1: TBindingsList
-    Methods = <>
-    OutputConverters = <>
-    UseAppManager = True
-    Left = 256
-    Top = 112
-    object cmbPI_Bind: TBindList
-      Category = 'Listen'
-      ControlComponent = cmbPI
-      SourceComponent = BindScopeDB1
-      FormatExpressions = <
-        item
-          ControlExpression = 'Text'
-          SourceExpression = 'PI.Text'
-        end>
-      FormatControlExpressions = <>
-      ClearControlExpressions = <>
-      AutoFill = False
-    end
   end
   object JvPopupMenu1: TJvPopupMenu
     ImageMargin.Left = 0

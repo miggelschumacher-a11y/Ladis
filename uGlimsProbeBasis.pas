@@ -12,6 +12,8 @@ type
   protected
     fProblemListe: TProbenIdentListe;
     procedure PrepImport; override;
+    function GetStartzeit: TDateTime; stdcall;
+    procedure SetStartzeit(Value: TDateTime); stdcall;
   public
     constructor Create(const aConnectionString: string; aMsgWin: THandle; aUeberschreiben: Boolean); reintroduce;
     destructor Destroy; override;
@@ -35,9 +37,19 @@ begin
   inherited Destroy;
 end;
 
+function TGlimsProbeBasis.GetStartzeit: TDateTime;
+begin
+  result := StartZeit;
+end;
+
 procedure TGlimsProbeBasis.PrepImport;
 begin
   fProblemListe.Clear;
+end;
+
+procedure TGlimsProbeBasis.SetStartzeit(Value: TDateTime);
+begin
+  Startzeit := Value;
 end;
 
 
