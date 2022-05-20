@@ -4292,12 +4292,26 @@ begin
 
               mNurDateiName := TPath.GetFileName(mPbDateiListe[j]);
 
-              FileMove(OutOrdner + mNurDateiName,
-                TDatei.StaticUniqueFileName(mArchivOrdner,TPath.GetFileNameWithoutExtension(mPbDateiListe[j]),
-                                            TPath.GetExtension(mPbDateiListe[j]),
-                                            TUniqueFileTyp.uqfNumber), false (* Nicht ueberschreiben *) );
+              if(FileExists(OutOrdner + mNurDateiName))
+              // Falls die Datei im Out-Ordner existiert, wird sie in das Archiv verschoben.
+              then FileMove( OutOrdner + mNurDateiName,
+                             TDatei.StaticUniqueFileName(mArchivOrdner,TPath.GetFileNameWithoutExtension(mPbDateiListe[j]),
+                                                         TPath.GetExtension(mPbDateiListe[j]),
+                                                         TUniqueFileTyp.uqfNumber),
+                                                         false (* Nicht ueberschreiben *) )
 
+              else
+              // Die Datei existiert nicht im Auto Ordner.
+              // Daher die Datei aus Ihrem original Ordner in das Archiv verschieben.
+                FileMove( mPbDateiListe[j],
+                          TDatei.StaticUniqueFileName(mArchivOrdner,TPath.GetFileNameWithoutExtension(mPbDateiListe[j]),
+                                                      TPath.GetExtension(mPbDateiListe[j]),
+                                                      TUniqueFileTyp.uqfNumber),
+                                                      false (* Nicht ueberschreiben *) );
+              // Egal woher die Datei ursprünglich gekommen ist, jetzt ist sie im Archivordner.
+              // Die Datei im LocalOut-Ordner löschen.
               FileDelete(LokalOut + mNurDateiName);
+              // Die Datei im Ursprungs-Ordner löschen.
               FileDelete(mPbDateiListe[j]);
             end; // for
           end; // if
