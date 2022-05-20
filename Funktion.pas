@@ -665,8 +665,9 @@ var
 begin
   // Die Daten kommen aus verschiedenen Units.
   mEvalData := TEvalData(Pointer(Msg.WParam));
-  if InSendMessage then
-    ReplyMessage(1);
+  if InSendMessage
+  then ReplyMessage(1);
+
   fEvalDB.SyncDB(mEvalData);
 end;
 
@@ -2825,14 +2826,13 @@ begin
         tmPbVersandOrdner.Enabled := (Trim(mPbOutOrdner) <> '');
 
         if not Assigned(fEvalDB)
-        then
-          fEvalDB := TEvalDB.CreateEvalDB(self.CurrentConString,
-                                         cOnEvalDB_Info,
-                                         Application.MainFormHandle,
-                                         prpDevMode,
-                                         Trim(Trim(Zugriff.Vorname) + ' ' + Trim(Zugriff.Nachname)),
-                                         Zugriff.Nummer,
-                                         mPbOutOrdner);
+        then fEvalDB := TEvalDB.CreateEvalDB(self.CurrentConString,
+                                             cOnEvalDB_Info,
+                                             Application.MainFormHandle,
+                                             prpDevMode,
+                                             Trim(Trim(Zugriff.Vorname) + ' ' + Trim(Zugriff.Nachname)),
+                                             Zugriff.Nummer,
+                                             mPbOutOrdner);
       end;//if
     end;
   fFlushAll;

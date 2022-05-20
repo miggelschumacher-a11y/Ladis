@@ -844,7 +844,7 @@ function TPerformanceInfoData.LadeNichtGedrucktePBG(aDataSource: TDataSource = n
 begin
   fWhereSql.Clear;
   fOrderSql.Clear;
-  PrepGlimsSiteIDGroesser_WhereSql;
+//  PrepGlimsSiteIDGroesser_WhereSql;
   PrepPBGisNull_WhereSql;
   fOrderSql.Add('order by PI');
   result := LadeDaten(qrBrow,

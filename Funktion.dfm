@@ -379,7 +379,7 @@ object Main: TMain
         OnClick = ProbenBegleitscheininLabor1Click
       end
       object FoodLimsImport1: TMenuItem
-        Caption = 'Food-Lims-Import'
+        Caption = 'Proben-Begleitschein fehlt'
         OnClick = FoodLimsImport1Click
       end
       object mnMesswertImportInfo: TMenuItem

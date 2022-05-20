@@ -65,6 +65,8 @@ object GlimsImportForm: TGlimsImportForm
         Style = csDropDownList
         TabOrder = 0
         OnChange = cmbPIChange
+        OnCloseUp = cmbPICloseUp
+        OnDropDown = cmbPIDropDown
       end
     end
     object JvPanel4: TJvPanel

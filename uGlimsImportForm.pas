@@ -39,6 +39,8 @@ type
     procedure mnKundeOeffnenClick(Sender: TObject);
     procedure mnAnalyseoeffnenClick(Sender: TObject);
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
+    procedure cmbPIDropDown(Sender: TObject);
+    procedure cmbPICloseUp(Sender: TObject);
   private
     type
       TFilter = (fltPI,
@@ -67,6 +69,16 @@ uses uNummernliste, uDBGridExtras;
 {
 ************************************************************************************************************************************************************************************************************************************************* TGlimsImportForm *************************************************************************************************************************************************************************************************************************************************
 }
+procedure TGlimsImportForm.cmbPICloseUp(Sender: TObject);
+begin
+  JvTimer1.Enabled := true;
+end;
+
+procedure TGlimsImportForm.cmbPIDropDown(Sender: TObject);
+begin
+  JvTimer1.Enabled := false;
+end;
+
 constructor TGlimsImportForm.Create(aOwner: TComponent; const aConnectionString: string);
 var
   f: TFilter;
@@ -268,6 +280,7 @@ begin
   if srcPruef.DataSet.IsEmpty
   then JvStatusBar1.SimpleText := ''
   else JvStatusBar1.SimpleText := Format('%d/%d',[TAdoQuery(srcPruef.DataSet).RecNo,TAdoQuery(srcPruef.DataSet).RecordCount]);
+
 end;
 
 class procedure TGlimsImportForm.StaticShow(aOwner: TComponent; const aConnectionString: string);
