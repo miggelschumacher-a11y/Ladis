@@ -1420,46 +1420,50 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
         for i:=0 to MethodenStl.Count-1 do
           begin
             GetMethode(ValNr(MethodenStl[i]),Methode);
-            if Sprache=1 then st:=Methode.VerfahrenE else st:=Methode.VerfahrenD;
+            if Sprache=1
+            then st:=Methode.VerfahrenE
+            else st:=Methode.VerfahrenD;
+
             st:=Strip(st);
             if Length(st)>0
-              then
-                begin
-                  z:=z+1;
-                  //hStl.Add('('+Chr(64+z)+') '+st);  // für später merken zum Anzeigen in den Legenden
-                  hStl.Add('('+Stri(z)+') '+st);  // Ziffer für später merken zum Anzeigen in den Legenden
-                  MethodenStl[i]:=MethodenStl[i]+'A'+Stri(z);  // Unterpunkt anzeigen mit Nummer
-                end;
+            then begin
+              z:=z+1;
+              //hStl.Add('('+Chr(64+z)+') '+st);  // für später merken zum Anzeigen in den Legenden
+              hStl.Add('('+Stri(z)+') '+st);  // Ziffer für später merken zum Anzeigen in den Legenden
+              MethodenStl[i]:=MethodenStl[i]+'A'+Stri(z);  // Unterpunkt anzeigen mit Nummer
+            end;
+
   //          if AnSatz.Akkreditiert=1
             if (Methode.AccNac = 1)
             and (AnSatz.Akkreditiert=1)                   //MD 30.12.2011 //MD 02.01.2012
-            // MS 22.04.2021 "Nicht-Akkreditierung" erzwungen vom Anwender
-            and (TAkkreditierStatus(PSatz.Akkreditiert) <> TAkkreditierStatus.akkNichtAkkreditiert) then
-                begin
-                  MethodenStl[i]:=MethodenStl[i]+'a';  // acc anzeigen
-                  for j:=1 to MaxPruefItems do
-  //MD 06.11.2012 Beginn
-                    begin                                   //falls die Methode mehrmals in der Analyse vorkommt,
-                      if AnSatz.Teil[j].MethodeNr=Methode.Nummer                    //auch hier das "acc"- zeichen setzen
-                        then MethodenAcc[j]:=1;  // für die Anzeige merken, (a) angeben
-                      if AnSatz.Teil[j].AltMethodeNr=Methode.Nummer
-                        then  MethodenAcc[j]:=1;  // für die Anzeige merken, (a) angeben
-                      if AnSatz.Teil[j].FixListeNr > 0
-                        then
-                          begin
-                            getParaFix(AnSatz.Teil[j].FixListeNr,PSatz.Messwert[j].FixListItem,ParaFix);
-                            if ParaFix.Methode = Methode.Nummer
-                              then MethodenAcc[j]:=1;  // für die Anzeige merken, (a) angeben
-                          end;
-                      if AnSatz.Teil[j].FixListeNr > 0
-                        then
-                          begin
-                            getParaFix(AnSatz.Teil[j].FixListeNr,PSatz.Messwert[j].FixListItem,ParaFix);
-                            if ParaFix.AltMethodeNr = Methode.Nummer
-                              then MethodenAcc[j]:=1;  // für die Anzeige merken, (a) angeben
-                          end;
-                    end;
-                end;
+            // MS 22.04.2021 "Akkreditierung" erzwungen vom Anwender
+            and (TAkkreditierStatus(PSatz.Akkreditiert) <> TAkkreditierStatus.akkNichtAkkreditiert)
+            then begin
+              MethodenStl[i]:=MethodenStl[i]+'a';  // acc anzeigen
+              for j:=1 to MaxPruefItems
+              do begin
+//MD 06.11.2012 Beginn
+                  //falls die Methode mehrmals in der Analyse vorkommt,
+                  if AnSatz.Teil[j].MethodeNr=Methode.Nummer                    //auch hier das "acc"- zeichen setzen
+                    then MethodenAcc[j]:=1;  // für die Anzeige merken, (a) angeben
+                  if AnSatz.Teil[j].AltMethodeNr=Methode.Nummer
+                    then  MethodenAcc[j]:=1;  // für die Anzeige merken, (a) angeben
+                  if AnSatz.Teil[j].FixListeNr > 0
+                    then
+                      begin
+                        getParaFix(AnSatz.Teil[j].FixListeNr,PSatz.Messwert[j].FixListItem,ParaFix);
+                        if ParaFix.Methode = Methode.Nummer
+                          then MethodenAcc[j]:=1;  // für die Anzeige merken, (a) angeben
+                      end;
+                  if AnSatz.Teil[j].FixListeNr > 0
+                    then
+                      begin
+                        getParaFix(AnSatz.Teil[j].FixListeNr,PSatz.Messwert[j].FixListItem,ParaFix);
+                        if ParaFix.AltMethodeNr = Methode.Nummer
+                          then MethodenAcc[j]:=1;  // für die Anzeige merken, (a) angeben
+                      end;
+                end; //for
+            end; //if
   //MD 06.11.2012 Ende
           end;
           St:='';
@@ -3548,7 +3552,7 @@ begin
                                  // Nur Test!
                                  // if i = 15 then
                                  begin
-                                    { TODO : Hier evt. die Daten aus der Zählung im Portal einbauen. }
+                                    { DONE : Hier evt. die Daten aus der Zählung im Portal einbauen. }
                                   //  b := true;
                                   //  PSatz.Messwert[i].VarListItem := 22;
                                  end;
@@ -4008,7 +4012,7 @@ begin
                      if MitHeristo then
                      begin
                        THeristoData.PruefeHeristoParameter(PSatz.ULfd,AnSatz.Nummer,Trim(Strip(AnSatz.Teil[i].BezeichnungD)),mHeristoFehlerListe);
-                       { TODO -cHeristo : mAnHeristo.NeueZeileSatzart2('THeristoData.AnalyseNr2Heristo(AnSatz.Nummer)' }
+                       { DONE -cHeristo : mAnHeristo.NeueZeileSatzart2('THeristoData.AnalyseNr2Heristo(AnSatz.Nummer)' }
                        mAnHeristo.NeueZeileSatzart2('',
                                                     IntToStr(THeristoData.AnalysePara2Heristo(Warr[i].Para1, TSprache(Sprache))),
                                                     Trim(Warr[i].Wert2),
@@ -4139,7 +4143,7 @@ begin
                      if MitHeristo then
                      begin
                        THeristoData.PruefeHeristoParameter(PSatz.ULfd,AnSatz.Nummer,Trim(Strip(AnSatz.Teil[i].BezeichnungD)),mHeristoFehlerListe);
-                       { TODO -cHeristo : mAnHeristo.NeueZeileSatzart2('THeristoData.AnalyseNr2Heristo(AnSatz.Nummer)' }
+                       { DONE -cHeristo : mAnHeristo.NeueZeileSatzart2('THeristoData.AnalyseNr2Heristo(AnSatz.Nummer)' }
                        mAnHeristo.NeueZeileSatzart2('',
                                                     IntToStr(THeristoData.AnalysePara2Heristo(Warr[i].Para1,TSprache(Sprache))),
                                                     Trim(Warr[i].Wert2),
@@ -4281,7 +4285,7 @@ begin
                      if MitHeristo then
                      begin
                        THeristoData.PruefeHeristoParameter(PSatz.ULfd,AnSatz.Nummer,Trim(Strip(AnSatz.Teil[i].BezeichnungD)),mHeristoFehlerListe);
-                       { TODO -cHeristo : mAnHeristo.NeueZeileSatzart2('THeristoData.AnalyseNr2Heristo(AnSatz.Nummer)' }
+                       { DONE -cHeristo : mAnHeristo.NeueZeileSatzart2('THeristoData.AnalyseNr2Heristo(AnSatz.Nummer)' }
                        mAnHeristo.NeueZeileSatzart2('',
                                                     IntToStr(THeristoData.AnalysePara2Heristo(Warr[i].Para1,TSprache(Sprache))),
                                                     Trim(Warr[i].Wert2),
@@ -4385,7 +4389,7 @@ begin
                      if MitHeristo then
                      begin
                        THeristoData.PruefeHeristoParameter(PSatz.ULfd,AnSatz.Nummer,Trim(Strip(AnSatz.Teil[i].BezeichnungD)),mHeristoFehlerListe);
-                       { TODO -cHeristo : mAnHeristo.NeueZeileSatzart2('THeristoData.AnalyseNr2Heristo(AnSatz.Nummer)' }
+                       { DONE -cHeristo : mAnHeristo.NeueZeileSatzart2('THeristoData.AnalyseNr2Heristo(AnSatz.Nummer)' }
                        mAnHeristo.NeueZeileSatzart2('',
                                                     IntToStr(THeristoData.AnalysePara2Heristo(Warr[i].Para1,TSprache(Sprache))),
                                                     Trim(Warr[i].Wert2),
@@ -4514,7 +4518,7 @@ begin
                            if MitHeristo then
                            begin
                              THeristoData.PruefeHeristoParameter(PSatz.ULfd,AnSatz.Nummer,Trim(Strip(AnSatz.Teil[i].BezeichnungD)),mHeristoFehlerListe);
-                             { TODO -cHeristo : mAnHeristo.NeueZeileSatzart2('THeristoData.AnalyseNr2Heristo(AnSatz.Nummer)' }
+                             { DONE -cHeristo : mAnHeristo.NeueZeileSatzart2('THeristoData.AnalyseNr2Heristo(AnSatz.Nummer)' }
                              mAnHeristo.NeueZeileSatzart2('',
                                                           IntToStr(THeristoData.AnalysePara2Heristo(Warr[i].Para1,TSprache(Sprache))),
                                                           Trim(Warr[i].Wert2),
@@ -4616,7 +4620,7 @@ begin
                      if MitHeristo then
                      begin
                        THeristoData.PruefeHeristoParameter(PSatz.ULfd,AnSatz.Nummer,Trim(Strip(AnSatz.Teil[i].BezeichnungD)),mHeristoFehlerListe);
-                       { TODO -cHeristo : mAnHeristo.NeueZeileSatzart2('THeristoData.AnalyseNr2Heristo(AnSatz.Nummer)' }
+                       { DONE -cHeristo : mAnHeristo.NeueZeileSatzart2('THeristoData.AnalyseNr2Heristo(AnSatz.Nummer)' }
                        mAnHeristo.NeueZeileSatzart2('',
                                                     IntToStr(THeristoData.AnalysePara2Heristo(Warr[i].Para1,TSprache(Sprache))),
                                                     Trim(Warr[i].Wert2),
@@ -4954,7 +4958,7 @@ begin
                     { DONE : ChildValues ['DESCRIPTION1']:=Trim(xmlPiNumberDescription1); }
                     ChildValues ['DESCRIPTION1']:=Trim(xmlPiNumberDescription1);
                     //ChildValues ['DESCRIPTION2']:=Trim(xmlPiNumberDescription2);
-                    { TODO : ChildValues ['DESCRIPTION2']:=Trim(haystack); }
+                    { DONE : ChildValues ['DESCRIPTION2']:=Trim(haystack); }
                     // MS: 11.12.0218
                     // Laut Xavier keine Daten für xmlPiNumberDescription2
                     //ChildValues ['DESCRIPTION2']:=Trim(haystack);
