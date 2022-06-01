@@ -16,7 +16,7 @@ type
     function OpenImportProbenPruefauftraege: Boolean;
     procedure LockFailPrc(Sender: TObject; const aInfo: string); override;
   public
-    constructor Create(const aConnectionString: string; aMsgWin: THandle; aUeberschreiben: Boolean); reintroduce;
+    constructor Create(const aConnectionString: string; aMsgWin: THandle; aUeberschreiben: Boolean; aSiteID: Integer); reintroduce;
     destructor Destroy; override;
     procedure Import; overload; stdcall;
     {{
@@ -42,9 +42,9 @@ uses
 {
 ********************************************************************************************************************************************************************************************************************************************* TGlimsProbePruefauftrag **********************************************************************************************************************************************************************************************************************************************
 }
-constructor TGlimsProbePruefauftrag.Create(const aConnectionString: string; aMsgWin: THandle; aUeberschreiben: Boolean);
+constructor TGlimsProbePruefauftrag.Create(const aConnectionString: string; aMsgWin: THandle; aUeberschreiben: Boolean; aSiteID: Integer);
 begin
-  inherited Create(aConnectionString, aMsgWin, aUeberschreiben);
+  inherited Create(aConnectionString, aMsgWin, aUeberschreiben, aSiteID);
   fImportTitel := 'Probe-Pruefauftrag';
 //  fImportProtHeader := 'Pruefauftrag';
   fPruefauftragSQL := TStringlistEx.Create();
@@ -77,6 +77,7 @@ begin
   fPruefauftragSQL.Add('      ,Genehmigt');
   fPruefauftragSQL.Add('      ,ZusatzPB4KundNr');
   fPruefauftragSQL.Add('  FROM TOLaDIS_Probe_Pruefauftrag_V');
+  fPruefauftragSQL.Add('where SiteID = :SiteID');
 //  LadisSaveToFile(fPruefauftragSQL);
 
   fqGlimsPruefauftrag := TADOQuery.Create(nil);
@@ -430,6 +431,7 @@ end;
 
 function TGlimsProbePruefauftrag.OpenImportProbenPruefauftraege: Boolean;
 begin
+  DoSiteID(fqGlimsPruefauftrag);
   fqGlimsPruefauftrag.Open;
   result := not fqGlimsPruefauftrag.IsEmpty;
 end;

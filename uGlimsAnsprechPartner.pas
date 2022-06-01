@@ -29,8 +29,8 @@ type
     function GetStartzeit: TDateTime; stdcall;
     procedure SetStartzeit(Value: TDateTime); stdcall;
   public
-    constructor Create(const aConnectionString: string; aMsgWin: THandle; aUeberschreiben: Boolean); reintroduce;
-    constructor CreateMitParaDB(aMsgWin: THandle; aUeberschreiben: Boolean; aConnection: TAdoConnection); reintroduce;
+    constructor Create(const aConnectionString: string; aMsgWin: THandle; aUeberschreiben: Boolean; aSiteID: Integer); reintroduce;
+    constructor CreateMitParaDB(aMsgWin: THandle; aUeberschreiben: Boolean; aConnection: TAdoConnection; aSiteID: Integer); reintroduce;
     destructor Destroy; override;
     procedure Execute; override;
     procedure Import; stdcall;
@@ -54,15 +54,15 @@ uses
 {
 ********************************************************************************************************************************************************************************************************************************************** TGlimsAnsprechPartner ***********************************************************************************************************************************************************************************************************************************************
 }
-constructor TGlimsAnsprechPartner.Create(const aConnectionString: string; aMsgWin: THandle; aUeberschreiben: Boolean);
+constructor TGlimsAnsprechPartner.Create(const aConnectionString: string; aMsgWin: THandle; aUeberschreiben: Boolean; aSiteID: Integer);
 begin
-  inherited Create(aConnectionString,aMsgWin,aUeberschreiben,'Ansprechpartner');
+  inherited Create(aConnectionString,aMsgWin,aUeberschreiben,'Ansprechpartner', aSiteID);
   Init(fDB);
 end;
 
-constructor TGlimsAnsprechPartner.CreateMitParaDB(aMsgWin: THandle; aUeberschreiben: Boolean; aConnection: TAdoConnection);
+constructor TGlimsAnsprechPartner.CreateMitParaDB(aMsgWin: THandle; aUeberschreiben: Boolean; aConnection: TAdoConnection; aSiteID: Integer);
 begin
-  inherited Create(aConnection.ConnectionString,aMsgWin,aUeberschreiben,'Ansprechpartner');
+  inherited Create(aConnection.ConnectionString,aMsgWin,aUeberschreiben,'Ansprechpartner', aSiteID);
   // DB-Connection wird sofort wieder freigegeben.
   FreeAndNil(fDB);
   // DB-Connection wird mit Parameter "aConnection" gesetzt.
@@ -196,16 +196,12 @@ begin
   fSelectSql.Add(',eMail');
   fSelectSql.Add(',Notiz');
   fSelectSql.Add('FROM TOLaDIS_Ansprechpartner_V');
+  fSelectSql.Add('where 1=1');
 
   fWhereSql := TStringlistEx.Create();
-
-  fSelectSql.Add('where 1=1'); // GLIMS_ClientId = :GLIMS_ClientId');
   // ADO-Query
   fqGlimsAnsprechPartner := TADOQuery.Create(nil);
   fqGlimsAnsprechPartner.Connection := aConnection;
-//  fqGlimsAnsprechPartner.SQL.Assign(fSelectSql);
-//  fqGlimsAnsprechPartner.Parameters.ParamByName('GLIMS_ClientId').DataType := TFieldType.ftInteger;
-//  fqGlimsAnsprechPartner.Parameters.ParamByName('GLIMS_ClientId').Direction := TParameterDirection.pdInput;
   // Speicher fuer Liste
   fProblemListe := TAnsprechpartnerListe.Create();
 
@@ -236,7 +232,7 @@ begin
       aQuery.Sql.AddStrings(fWhereSql);
       aQuery.Prepared := true;
 
-      mPara := aQuery.Parameters.FindParam('GLIMS_SiteID');
+      mPara := aQuery.Parameters.FindParam('SiteID');
       if (mPara <> nil) then
       begin
         mPara.Direction := TParameterDirection.pdInput;
@@ -355,9 +351,10 @@ end;
 function TGlimsAnsprechPartner.LadeKundeAnsprechpartner(aQuery: TADOQuery): Boolean;
 begin
   fWhereSql.Clear;
+  PrepGLIMS_SiteID;
   PrepChangedOn;
   result := LadeDaten( fqGlimsAnsprechPartner,
-                       0, // GLIMS_SiteID,
+                       SiteID,
                        0, // GLIMS_ClientId,
                        0,  // GLIMS_ContactId
                        Startzeit);

@@ -33,7 +33,7 @@ type
   protected
     procedure CheckDataTypes(aDataset: TDataSet); override;
   public
-    constructor Create(const aConnectionString: string; aMsgWin: THandle; aUeberschreiben: Boolean); reintroduce;
+    constructor Create(const aConnectionString: string; aMsgWin: THandle; aUeberschreiben: Boolean; aSiteID: Integer); reintroduce;
     destructor Destroy; override;
     procedure Delete(aGLIMS_SiteID: integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber, aGLIMS_TestNumber, aGLIMS_Result_ID: Integer);
     procedure Import; stdcall;
@@ -62,9 +62,9 @@ uses
 {
 ************************************************************************************************************************************************************************************************************************************************** TGlimsMesswert **************************************************************************************************************************************************************************************************************************************************
 }
-constructor TGlimsMesswert.Create(const aConnectionString: string; aMsgWin: THandle; aUeberschreiben: Boolean);
+constructor TGlimsMesswert.Create(const aConnectionString: string; aMsgWin: THandle; aUeberschreiben: Boolean; aSiteID: Integer);
 begin
-  inherited Create(aConnectionString, aMsgWin, aUeberschreiben);
+  inherited Create(aConnectionString, aMsgWin, aUeberschreiben, aSiteID);
   fImportTitel := 'Messwerte';
   fMesswert := TMesswert.Create();
   fSelectMesswertSql := TStringlistEx.Create();
@@ -97,6 +97,7 @@ begin
   fSelectMesswertSql.Add('FROM TOLadis_Messwert_Pruef_V');
   fSelectMesswertSql.Add('where 1=1');
 
+
   fqGlimsMesswert := TADOQuery.Create(nil);
   fqGlimsMesswert.SQL.AddStrings(fSelectMesswertSql);
   fqGlimsMesswert.Connection := fDB;
@@ -105,7 +106,7 @@ begin
   fMesswertInfoDB := TMesswertInfoDB.Create(aConnectionString);
   fMesswertInfoDB.LadeMesswerte(TMesswertInfoStatus.misInLadisEingetragen,[]);
   // DB-Connection wird uebergeben, damit beide DB-Aktionen unter der gleichen Transaktion laufen.
-  fGlimsPruef := TGlimsPruef.CreateMitParaDB(aMsgWin, aUeberschreiben, fDB);
+  fGlimsPruef := TGlimsPruef.CreateMitParaDB(aMsgWin, aUeberschreiben, fDB, aSiteID);
 
   fDeleteMesswertSql := TStringlistEx.Create();
   fDeleteMesswertSql.Add('delete FROM TOLadis_Messwert_Pruef_V where 1=1');
@@ -447,6 +448,7 @@ end;
 procedure TGlimsMesswert.OpenImportMesswerte;
 begin
 //  LadisSaveToFile(fqGlimsMesswert.Sql);
+  DoSiteID(fqGlimsMesswert);
   fqGlimsMesswert.Open;
 end;
 

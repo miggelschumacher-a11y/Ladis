@@ -24,7 +24,7 @@ type
     function GetStartzeit: TDateTime; stdcall;
     procedure SetStartzeit(Value: TDateTime); stdcall;
   public
-    constructor Create(const aConnectionString: string; aMsgWin: THandle; aUeberschreiben: Boolean); reintroduce;
+    constructor Create(const aConnectionString: string; aMsgWin: THandle; aUeberschreiben: Boolean; aSiteID: Integer); reintroduce;
     destructor Destroy; override;
     procedure Delete(aGLIMS_SiteID: integer; const aGLIMS_ClientId: Integer);
     procedure Import; stdcall;
@@ -45,9 +45,9 @@ uses
 {
 *************************************************************************************************************************************************************************************************************************************************** TGLimsKunde ****************************************************************************************************************************************************************************************************************************************************
 }
-constructor TGLimsKunde.Create(const aConnectionString: string; aMsgWin: THandle; aUeberschreiben: Boolean);
+constructor TGLimsKunde.Create(const aConnectionString: string; aMsgWin: THandle; aUeberschreiben: Boolean; aSiteID: Integer);
 begin
-  inherited Create(aConnectionString, aMsgWin, aUeberschreiben,'Kunde');
+  inherited Create(aConnectionString, aMsgWin, aUeberschreiben,'Kunde',aSiteID);
   fImportTitel := 'Kunde';
   fSelectKundeSql := TStringlistEx.Create;
   fSelectKundeSql.Add('SELECT');
@@ -84,6 +84,7 @@ begin
   fSelectKundeSql.Add(', Telefon ');
   fSelectKundeSql.Add(', eMail ');
   fSelectKundeSql.Add('FROM TOLaDIS_Kunden_V');
+  fSelectKundeSql.Add('where SiteID = :SiteID');
 
   fqKunde := TADOQuery.Create(nil);
   fqKunde.Connection := fDB;
@@ -349,6 +350,7 @@ end;
 
 procedure TGLimsKunde.OpenImportKunden;
 begin
+  DoSiteID(fqKunde);
   fqKunde.Open;
 end;
 
@@ -371,7 +373,7 @@ class function TGLimsKunde.StaticFindUploadedKunde(const aConnectionString: stri
 var
   mGLimsKunde: TGLimsKunde;
 begin
-  mGLimsKunde:= TGLimsKunde.Create(aConnectionString, 0, false);
+  mGLimsKunde:= TGLimsKunde.Create(aConnectionString, 0, false, aGLIMS_ClientId);
   try
     result := mGLimsKunde.FindUploadedKunde(aGLIMS_SiteID, aGLIMS_ClientId, aLadisKundeNr);
   finally
@@ -383,7 +385,7 @@ class procedure TGLimsKunde.StaticLogKundeToMatch(const aConnectionString: strin
 var
   mGLimsKunde: TGLimsKunde;
 begin
-  mGLimsKunde:= TGLimsKunde.Create(aConnectionString,0,False);
+  mGLimsKunde:= TGLimsKunde.Create(aConnectionString,0,False, aGLIMS_ClientId);
   try
     mGLimsKunde.LogKundeToMatch(aGLIMS_SiteID, aGLIMS_ClientId, aKundeNr, aDatum);
   finally

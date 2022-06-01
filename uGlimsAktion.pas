@@ -37,7 +37,7 @@ type
     constructor Create(const aConnectionStr: string);
     destructor Destroy; override;
     class procedure StaticImport(const aConnectionString: string); overload; static;
-    class procedure StaticImport(aAktion: TAktion; const aConnectionString: string; aMsgWin: THandle; aUeberschreiben, aSendFehlerMail: Boolean; aProtokoll: TStringlistEx = nil); overload; static;
+    class procedure StaticImport(aAktion: TAktion; const aConnectionString: string; aMsgWin: THandle; aUeberschreiben, aSendFehlerMail: Boolean; aSiteID: Integer; aProtokoll: TStringlistEx = nil); overload; static;
     procedure DoImport;
     //1 Loescht alte Protokolle
     procedure CheckProtokollOrdner;
@@ -143,11 +143,16 @@ var
   mStopZeit: TDateTime;
   mJahr, mMonat, mTag, mStunde, mMinute: integer;
   mStartzeit: TDatetime;
+  mSiteID: Integer;
 begin
   fFehlerListe.Clear;
   // Import-Aktionen aus Ini-Datei holen.
   mGLimsImportFrequenz := Math.Max(fInifile.ReadInteger(cGlimsImport, 'GLimsImportFrequenz', 100),0);
   mStopZeitStr := fInifile.ReadString(cGlimsImport, 'Stopzeit', '');
+  mSiteID := fInifile.ReadInteger(cGlimsImport, 'SiteID', 0);
+
+  if(mSiteID <= 0)
+  then raise Exception.CreateFmt('TGlimsAktion.DoImport - SiteID (%d) ist ungültig!',[mSiteID]);
 
   mAktuelleZeit := now;
   mJahr := YearOf(mAktuelleZeit);
@@ -184,7 +189,8 @@ begin
           if fInifile.ReadBool(cKundeSection,cImport, false) then
           begin
             mGLimsImport := TGlimsKunde.Create(fConnectionStr, 0,
-                                               fInifile.ReadBool(cKundeSection, cUeberschreiben, false));
+                                               fInifile.ReadBool(cKundeSection, cUeberschreiben, false),
+                                               mSiteID);
           end;
         end;
 
@@ -193,7 +199,8 @@ begin
           if fInifile.ReadBool(cProbeSection,cImport, false) then
           begin
             mGLimsImport := TGLimsProbe.Create(fConnectionStr, 0,
-                                               fInifile.ReadBool(cProbeSection, cUeberschreiben, false));
+                                               fInifile.ReadBool(cProbeSection, cUeberschreiben, false),
+                                               mSiteID);
           end;
         end;
 
@@ -202,7 +209,8 @@ begin
           if fInifile.ReadBool(cProbePruefAuftragSection,cImport, false) then
           begin
             mGLimsImport := TGlimsProbePruefauftrag.Create(fConnectionStr, 0,
-                                                           fInifile.ReadBool(cProbePruefAuftragSection, cUeberschreiben, false));
+                                                           fInifile.ReadBool(cProbePruefAuftragSection, cUeberschreiben, false),
+                                                           mSiteID);
           end;
         end;
 
@@ -211,7 +219,8 @@ begin
           if fInifile.ReadBool(cAnsprechpartnerSection,cImport, false) then
           begin
             mGLimsImport := TGlimsAnsprechPartner.Create(fConnectionStr, 0,
-                                                         fInifile.ReadBool(cAnsprechpartnerSection, cUeberschreiben, false));
+                                                         fInifile.ReadBool(cAnsprechpartnerSection, cUeberschreiben, false),
+                                                         mSiteID);
           end;
         end;
 
@@ -220,7 +229,8 @@ begin
           if fInifile.ReadBool(cMesswertPruefSection,cImport, false) then
           begin
             mGLimsImport := TGlimsMesswert.Create(fConnectionStr, 0,
-                                                  fInifile.ReadBool(cMesswertPruefSection, cUeberschreiben, false));
+                                                  fInifile.ReadBool(cMesswertPruefSection, cUeberschreiben, false),
+                                                  mSiteID);
           end;
         end;
 
@@ -229,7 +239,8 @@ begin
           if fInifile.ReadBool(cPruefSection,cImport, false) then
           begin
             mGLimsImport := TGlimsPruef.Create(fConnectionStr, 0,
-                                               fInifile.ReadBool(cPruefSection, cUeberschreiben, false));
+                                               fInifile.ReadBool(cPruefSection, cUeberschreiben, false),
+                                               mSiteID);
           end;
         end;
       end;//case
@@ -255,7 +266,7 @@ begin
           // Leerzeile
           fProtokoll.Add('');
         end;
-      end;
+      end; //if
 
       mGLimsImport := nil;
     end; //for
@@ -343,17 +354,17 @@ begin
   end;
 end;
 
-class procedure TGlimsAktion.StaticImport(aAktion: TAktion; const aConnectionString: string; aMsgWin: THandle; aUeberschreiben, aSendFehlerMail: Boolean; aProtokoll: TStringlistEx = nil);
+class procedure TGlimsAktion.StaticImport(aAktion: TAktion; const aConnectionString: string; aMsgWin: THandle; aUeberschreiben, aSendFehlerMail: Boolean; aSiteID: Integer; aProtokoll: TStringlistEx = nil);
 var
   mGLimsImport : IGLimsImport;
 begin
   case aAktion of
-    TAktion.impKunde : mGLimsImport := TGlimsKunde.Create(aConnectionString, aMsgWin, aUeberschreiben);
-    TAktion.impAnsprechPartner : mGLimsImport := TGlimsAnsprechPartner.Create(aConnectionString, aMsgWin, aUeberschreiben);
-    TAktion.impProbe : mGLimsImport := TGLimsProbe.Create(aConnectionString, aMsgWin, aUeberschreiben);
-    TAktion.impMesswerte : mGLimsImport := TGLimsMesswert.Create(aConnectionString, aMsgWin, aUeberschreiben);
-    TAktion.impPruef : mGLimsImport := TGLimsPruef.Create(aConnectionString, aMsgWin, aUeberschreiben);
-    TAktion.impProbePruefauftrag : mGLimsImport := TGlimsProbePruefauftrag.Create(aConnectionString, aMsgWin, aUeberschreiben);
+    TAktion.impKunde : mGLimsImport := TGlimsKunde.Create(aConnectionString, aMsgWin, aUeberschreiben, aSiteID);
+    TAktion.impAnsprechPartner : mGLimsImport := TGlimsAnsprechPartner.Create(aConnectionString, aMsgWin, aUeberschreiben, aSiteID);
+    TAktion.impProbe : mGLimsImport := TGLimsProbe.Create(aConnectionString, aMsgWin, aUeberschreiben, aSiteID);
+    TAktion.impMesswerte : mGLimsImport := TGLimsMesswert.Create(aConnectionString, aMsgWin, aUeberschreiben, aSiteID);
+    TAktion.impPruef : mGLimsImport := TGLimsPruef.Create(aConnectionString, aMsgWin, aUeberschreiben, aSiteID);
+    TAktion.impProbePruefauftrag : mGLimsImport := TGlimsProbePruefauftrag.Create(aConnectionString, aMsgWin, aUeberschreiben, aSiteID);
     else exit;
   end;
 

@@ -15,7 +15,7 @@ type
     fPiListe: TStringlistEx;
     function OpenImportProben: Boolean;
   public
-    constructor Create(const aConnectionString: string; aMsgWin: THandle; aUeberschreiben: Boolean); reintroduce;
+    constructor Create(const aConnectionString: string; aMsgWin: THandle; aUeberschreiben: Boolean; aSiteID: Integer); reintroduce;
     destructor Destroy; override;
     procedure Import; stdcall;
     procedure Execute; override;
@@ -32,9 +32,9 @@ uses
 {
 *************************************************************************************************************************************************************************************************************************************************** TGLimsProbe ****************************************************************************************************************************************************************************************************************************************************
 }
-constructor TGLimsProbe.Create(const aConnectionString: string; aMsgWin: THandle; aUeberschreiben: Boolean);
+constructor TGLimsProbe.Create(const aConnectionString: string; aMsgWin: THandle; aUeberschreiben: Boolean; aSiteID: Integer);
 begin
-  inherited Create(aConnectionString, aMsgWin, aUeberschreiben);
+  inherited Create(aConnectionString, aMsgWin, aUeberschreiben,aSiteID);
   fImportTitel := 'Probe';
   fSelectSql := TStringlistEx.Create;
   fSelectSql.Add('SELECT');
@@ -83,6 +83,7 @@ begin
   fSelectSql.Add(',Historie');
   fSelectSql.Add(',VersenderLand');
   fSelectSql.Add('FROM TOLaDIS_Proben_V');
+  fSelectSql.Add('where SiteID = :SiteID');
 
   fqGlimsProbe := TADOQuery.Create(nil);
   fqGlimsProbe.Connection := fDB;
@@ -336,6 +337,7 @@ end;
 
 function TGLimsProbe.OpenImportProben: Boolean;
 begin
+  DoSiteID(fqGlimsProbe);
   fqGlimsProbe.Open;
   result := not fqGlimsProbe.IsEmpty;
 end;

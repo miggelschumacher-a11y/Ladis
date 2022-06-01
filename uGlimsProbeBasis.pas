@@ -15,7 +15,7 @@ type
     function GetStartzeit: TDateTime; stdcall;
     procedure SetStartzeit(Value: TDateTime); stdcall;
   public
-    constructor Create(const aConnectionString: string; aMsgWin: THandle; aUeberschreiben: Boolean); reintroduce;
+    constructor Create(const aConnectionString: string; aMsgWin: THandle; aUeberschreiben: Boolean; aSiteID: Integer); reintroduce;
     destructor Destroy; override;
   end;
 
@@ -25,9 +25,9 @@ implementation
 {
 ************************************************************************************************************************************************************************************************************************************************* TGlimsProbeBasis *************************************************************************************************************************************************************************************************************************************************
 }
-constructor TGlimsProbeBasis.Create(const aConnectionString: string; aMsgWin: THandle; aUeberschreiben: Boolean);
+constructor TGlimsProbeBasis.Create(const aConnectionString: string; aMsgWin: THandle; aUeberschreiben: Boolean; aSiteID: Integer);
 begin
-  inherited Create(aConnectionString, aMsgWin, aUeberschreiben,'Probe');
+  inherited Create(aConnectionString, aMsgWin, aUeberschreiben,'Probe', aSiteID);
   fProblemListe:= TProbenIdentListe.Create();
 end;
 

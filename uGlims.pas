@@ -30,6 +30,7 @@ type
       fMsgWin: THandle;
       fUeberschreiben: Boolean;
       fStartzeit: TDateTime;
+      fSiteID: Integer;
     procedure CheckFieldIntDataType(const aFieldname: string; aDataset: TDataSet);
   protected
       fImportProtHeader: string;
@@ -49,6 +50,7 @@ type
     var
       fDB: TADOConnection;
       fSaveAction: TSaveAction;
+    procedure PrepWhereSiteID(aSql: TStringlistEx);
     procedure CheckDataTypes(aDataset: TDataSet); virtual;
     procedure LockFailPrc(Sender: TObject; const aInfo: string); virtual; abstract;
     procedure WndProc(var msg : TMessage);
@@ -61,8 +63,9 @@ type
     function GetImportProtFooter: string;
     function GetStartzeit: TDateTime;
     procedure SetStartzeit(Value: TDateTime);
+    procedure DoSiteID(aQuery: TADOQuery);
   public
-    constructor Create(const aConnectionString: string; aMsgWin: THandle; aUeberschreiben: Boolean; const aImportTitel: string); reintroduce;
+    constructor Create(const aConnectionString: string; aMsgWin: THandle; aUeberschreiben: Boolean; const aImportTitel: string; aSiteID: Integer); reintroduce;
     destructor Destroy; override;
     function GetInfo: TStringlistEx; stdcall;
     function GetFehlerListe: TStringlistEx; stdcall;
@@ -75,6 +78,7 @@ type
     property ImportProtHeader: string read fImportProtHeader;
     property ImportProtFooter: string read GetImportProtFooter;
     property Startzeit: TDateTime read GetStartzeit write SetStartzeit;
+    property SiteID: Integer read fSiteID;
   end;
 
 
@@ -85,9 +89,10 @@ uses Sonstig;
 {
 ****************************************************************************************************************************************************************************************************************************************************** TGlims ******************************************************************************************************************************************************************************************************************************************************
 }
-constructor TGlims.Create(const aConnectionString: string; aMsgWin: THandle; aUeberschreiben: Boolean; const aImportTitel: string);
+constructor TGlims.Create(const aConnectionString: string; aMsgWin: THandle; aUeberschreiben: Boolean; const aImportTitel: string; aSiteID: Integer);
 begin
   inherited Create;
+  fSiteID := aSiteID;
   fInfo := TStringlistEx.Create;
   fDB := TADOConnection.Create(nil);
   fDB.ConnectionString := aConnectionString;
@@ -157,6 +162,19 @@ begin
   Execute;
 end;
 
+procedure TGlims.DoSiteID(aQuery: TADOQuery);
+var
+  mPara : TParameter;
+begin
+  mPara := aQuery.Parameters.FindParam('SiteID');
+  if (mPara <> nil) then
+  begin
+    mPara.Direction := TParameterDirection.pdInput;
+    mPara.DataType := TFieldType.ftInteger;
+    mPara.Value := SiteID;
+  end;
+end;
+
 function TGlims.GetFehlerListe: TStringlistEx;
 begin
   result := fFehlerListe;
@@ -219,6 +237,11 @@ begin
 
   PostMessage(MsgWin, cOnImportAusGLIMS, Integer(PChar(aText)),0);
   Application.ProcessMessages;
+end;
+
+procedure TGlims.PrepWhereSiteID(aSql: TStringlistEx);
+begin
+  aSql.Add('and SiteID = :SiteID');
 end;
 
 procedure TGlims.SetStartzeit(Value: TDateTime);
