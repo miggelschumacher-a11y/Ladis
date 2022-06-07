@@ -1599,7 +1599,7 @@ var i,j : integer;
           if (PCListe[j].Belegt=1) and
               (not (Exp_Daten or FTP_Daten or FTP_Transfer or IMPORT_GLIMS or
                     INAUS_Dateien or XML_PBEXPORT or XML_PBEXPALL or
-                    XML_PDFBATCH or SENDTAGPINACHDB)) //XF 30.09.2016
+                    XML_PDFBATCH or SENDTAGPINACHDB or fTagesstatistikInDB )) //XF 30.09.2016
           then
             begin
               FileClose(fh); fh:=0;
@@ -1822,6 +1822,7 @@ begin
         FIXPARA_PREIS_KUNDE := false;
         AUTO_ACTION := false;
         CLEAN_RESULTS := false;
+        fTagesstatistikInDB := false;
 
 
         for i:=1 to ParamCount do
@@ -1854,6 +1855,7 @@ begin
             if st='/XML-PDFBATCH' then XML_PDFBATCH := True;                    //XF 12.05.2017
             if st='/SEND-PIS2DB' then SENDTAGPINACHDB := True;                  //XF 18.11.2019
             if st='/CLEAN_RESULTS' then CLEAN_RESULTS := True;                  //MS 02.11.2021
+            if st='/TagesstatistikInBB' then fTagesstatistikInDB := True;        //MS 07.06.2022
 
             //
             if (st='/?') or (st='/H')  //##
@@ -1893,7 +1895,8 @@ begin
                   and not IMPORT_GLIMS
                   and not FIXPARA_PREIS_KUNDE
                   and not CLEAN_RESULTS
-                  and not AUTO_ACTION;
+                  and not AUTO_ACTION
+                  and not fTagesstatistikInDB;
 
   NetDirVz:=NetDirVz+'\';
   NormDirVz:=OrigDirVz;
@@ -2861,7 +2864,7 @@ begin
   //XF 07.04.2015 Beginn
   if (not Exp_Daten) and (not FTP_Daten) and (not FTP_Transfer) and (not INAUS_Dateien) and
      (not XML_PBEXPORT) and (not XML_PDFBATCH) and (not SENDTAGPINACHDB)
-     and (not IMPORT_GLIMS) then
+     and (not IMPORT_GLIMS) and not fTagesstatistikInDB then
   begin
     if (Legitimation=-1) and (Passwort.Zugriff.Nummer=0) then
     begin
