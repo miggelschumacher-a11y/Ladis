@@ -144,6 +144,8 @@ var
   mJahr, mMonat, mTag, mStunde, mMinute: integer;
   mStartzeit: TDatetime;
   mSiteID: Integer;
+  mSearchRec : TSearchRec;
+  mMaxStopZeit : TDateTime;
 begin
   fFehlerListe.Clear;
   // Import-Aktionen aus Ini-Datei holen.
@@ -158,6 +160,7 @@ begin
   mJahr := YearOf(mAktuelleZeit);
   mMonat := MonthOf(mAktuelleZeit);
   mTag := DayOfTheMonth(mAktuelleZeit);
+  mMaxStopZeit := EncodeDateTime(mJahr, mMonat, mTag, 19, 30, 0, 0);
 
   try
     s := StrBefore(':',mStopZeitStr);
@@ -171,14 +174,22 @@ begin
     then raise EStopzeit.Create('Minute');
 
     mStopZeit := EncodeDateTime(mJahr, mMonat, mTag, mStunde, mMinute, 0, 0);
+    if(mStopZeit > mMaxStopZeit)
+    then mStopZeit := mMaxStopZeit;
   except
     on E : EStopzeit
-    do mStopZeit := EncodeDateTime(mJahr, mMonat, mTag, 19, 30, 0, 0);
+    do mStopZeit := mMaxStopZeit;
   end; //except
 
   TConvertDatum.Static_GetMinDateTimeStr;
 
   repeat
+    if FindFirst(OrigDirVz + 'LAB-IMPORT\AMPEL.ROT', faArchive, mSearchRec) = 0
+    then begin
+      Application.Terminate;
+      exit;
+    end;
+
     mStartzeit := now;
     for mAktion := Low(TAktion) to High(TAktion) do
     begin
