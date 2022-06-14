@@ -80,7 +80,6 @@ type
     mnPI_Loeschen: TMenuItem;
     JvDBCheckBox1: TJvDBCheckBox;
     Label12: TLabel;
-    DBImage1: TDBImage;
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
     procedure btnOrdnerDurchSuchenClick(Sender: TObject);
     function grdAnalyseCheckIfBooleanField(Grid: TJvDBGrid; Field: TField; var StringForTrue, StringForFalse: string): Boolean;

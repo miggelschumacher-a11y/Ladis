@@ -689,15 +689,6 @@ object PbVersandForm: TPbVersandForm
             ValueChecked = '1'
             ValueUnchecked = '0'
           end
-          object DBImage1: TDBImage
-            Left = 48
-            Top = 16
-            Width = 105
-            Height = 105
-            DataField = 'GenehmigtImg'
-            DataSource = srcVersandDtl
-            TabOrder = 1
-          end
         end
         object JvGroupBox2: TJvGroupBox
           AlignWithMargins = True
