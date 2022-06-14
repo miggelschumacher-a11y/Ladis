@@ -4,7 +4,8 @@ interface
 
 uses
   Winapi.Windows, Winapi.Messages, System.SysUtils, System.Variants, System.Classes, Vcl.Graphics, uPbVersandManager,Typen,
-  Vcl.Controls, Vcl.Forms, Vcl.Dialogs, uVersandData, Vcl.DBCtrls, JvDBControls, Vcl.Grids, Vcl.DBGrids, JvExDBGrids, JvDBGrid, JvDBUltimGrid, Vcl.StdCtrls, Vcl.Buttons, JvExButtons, JvBitBtn, Vcl.ExtCtrls, JvExExtCtrls, JvExtComponent, JvPanel, Data.DB, JvDataSource, uPbVersand;
+  Vcl.Controls, Vcl.Forms, Vcl.Dialogs, uVersandData, Vcl.DBCtrls, JvDBControls, Vcl.Grids, Vcl.DBGrids, JvExDBGrids, JvDBGrid, JvDBUltimGrid, Vcl.StdCtrls, Vcl.Buttons, JvExButtons, JvBitBtn, Vcl.ExtCtrls, JvExExtCtrls, JvExtComponent, JvPanel, Data.DB, JvDataSource,
+  uPbVersand;
 
 type
   TPbAbschlussForm = class(TForm)
@@ -61,13 +62,16 @@ class procedure TPbAbschlussForm.StaticShow(aOwner: TComponent; aVersandManager:
 var
   mPbAbschlussForm: TPbAbschlussForm;
   i : integer;
+  d: TDateTime;
 begin
   aVersandManager.AbschlussMitarbeiterNr.Clear;
   aVersandManager.AbschlussMitarbeiterNr.Add(IntToStr(Zugriff.Nummer));
-  aVersandManager.PrepAbschlussDaten(aStatus);
+  aVersandManager.PrepAbschlussDaten(aStatus,
+                                     true // Genehmigt prüfen
+                                     );
   if aVersandManager.VersandDatasetDB.IsEmpty then begin
     // Keine Daten
-    LadisMessage('Keine Versand-Daten vorhanden!', mtInformation);
+    LadisMessage(['Keine bzw. keine genehmigten Daten vorhanden!' ], mtInformation);
     exit;
   end;
 
@@ -75,26 +79,32 @@ begin
   try
     mPbAbschlussForm.VersandStatus := aStatus;
     // aStatus = TPbVersandStatus.pbvsNeu
-    if (aStatus = TPbVersandStatus.pbvsNeu) then begin
+    if (aStatus = TPbVersandStatus.pbvsNeu)
+    then begin
       mPbAbschlussForm.srcAbschluss.DataSet := aVersandManager.VersandDatasetDB;
       mPbAbschlussForm.Caption := 'Prüfberichte versenden';
       mPbAbschlussForm.btnAbschluss.Caption := 'Versenden';
-      for I := 0 to mPbAbschlussForm.Grid.Columns.Count-1 do begin
+      for I := 0 to mPbAbschlussForm.Grid.Columns.Count-1
+      do begin
         // Der Versender wird ausgeblendet.
         if SameText(mPbAbschlussForm.Grid.Columns[i].FieldName,'Vorname')
-        or SameText(mPbAbschlussForm.Grid.Columns[i].FieldName,'Nachname') then begin
+        or SameText(mPbAbschlussForm.Grid.Columns[i].FieldName,'Nachname')
+        then begin
           mPbAbschlussForm.Grid.Columns[i].Visible := false;
         end; // if
       end;//for
     end
     // aStatus = TPbVersandStatus.pbvsVersendet
-    else if (aStatus = TPbVersandStatus.pbvsVersendet) then begin
+    else if (aStatus = TPbVersandStatus.pbvsVersendet)
+    then begin
       mPbAbschlussForm.srcAbschluss.DataSet := aVersandManager.ArbeitDataset;
       // Pruefen, ob der Archiv-Ordner in Ordnung ist.
       aVersandManager.PruefeArchivOrdner;
       // Der Dateiname wird ausgeblendet.
-      for I := 0 to mPbAbschlussForm.Grid.Columns.Count-1 do begin
-        if SameText(mPbAbschlussForm.Grid.Columns[i].FieldName,'NurDatei') then begin
+      for I := 0 to mPbAbschlussForm.Grid.Columns.Count-1
+      do begin
+        if SameText(mPbAbschlussForm.Grid.Columns[i].FieldName,'NurDatei')
+        then begin
           mPbAbschlussForm.Grid.Columns[i].Visible := false;
           break;
         end; // if

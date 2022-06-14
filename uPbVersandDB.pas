@@ -13,6 +13,7 @@ type
     fMitarbeiterWhereSql: TStringlist;
     fWhereSql: TStringlist;
     fMitarbeitQuery: TADOQuery;
+    fPbVerlaufQuery: TADOQuery;
     fMitarbeiterSelectSql: TStringlist;
     fSelectQuery: TADOQuery;
     fUpdateStatusProc: TADOStoredProc;
@@ -87,6 +88,7 @@ type
     procedure DeleteDbEntry(aID: Integer); overload;
     //1 Loescht alle Datensaetze mit dem Status "versendet"
     procedure CleanUp;
+    function Genehmigt(aPbNr: int64; aKorrekturNr: Integer): Boolean;
     property SelectQuery: TADOQuery read fSelectQuery;
     property MitarbeitQuery: TADOQuery read fMitarbeitQuery;
   end;
@@ -152,10 +154,19 @@ begin
   fProcCleanup.Connection := fConnection;
   fProcCleanup.Prepared := true;
   fProcCleanup.Parameters.Refresh;
+
+  fPbVerlaufQuery := TADOQuery.Create(nil);
+  fPbVerlaufQuery.Connection := fConnection;
+  fPbVerlaufQuery.Sql.Add('select Genehmigt_Dat');
+  fPbVerlaufQuery.Sql.Add('from wpbverlauf');
+  fPbVerlaufQuery.Sql.Add('where PbNr = :PbNr');
+  fPbVerlaufQuery.Sql.Add('and PbKorrNr = :PbKorrNr');
+  fPbVerlaufQuery.Prepared := true;
 end;
 
 destructor TPbVersandDB.Destroy;
 begin
+  FreeAndNil(fPbVerlaufQuery);
   FreeAndNil(fConnection);
   FreeAndNil(fProcCleanup);
   FreeAndNil(fD_Proc01);
@@ -305,6 +316,16 @@ begin
   end;
 end;
 
+function TPbVersandDB.Genehmigt(aPbNr: int64; aKorrekturNr: Integer): Boolean;
+begin
+  fPbVerlaufQuery.Close;
+  fPbVerlaufQuery.Parameters.ParamByname('PbNr').Value := aPbNr;
+  fPbVerlaufQuery.Parameters.ParamByname('PbKorrNr').Value := aKorrekturNr;
+  fPbVerlaufQuery.Open;
+  result := Trim(fPbVerlaufQuery.FieldByName('Genehmigt_Dat').AsString) <> '';
+  fPbVerlaufQuery.Close;
+end;
+
 {{
 Falls der PB-Versand-Datensatz nicht vorhanden ist, legt die Routine einen neuen an und gibt dessen DB-ID zurück
 Falls der PB-Versand-Datensatz  vorhanden ist, ändert die Routine dessen Daten.
@@ -426,7 +447,7 @@ begin
         mPara.Value := aKundeNr;
       end;
 
-   //   LadisSaveToFile(aQuery.SQL);
+ //     LadisSaveToFile(aQuery.SQL);
       aQuery.Open;
       result := aQuery.Active;
     except
@@ -598,6 +619,11 @@ begin
   fSelectSql.Add(',V.KomplettDatei');
   fSelectSql.Add(',V.Ulfd');
   fSelectSql.Add(',V.FormularTyp');
+  fSelectSql.Add(',V.Genehmigt_Wer');
+  fSelectSql.Add(',V.Genehmigt_Dat');
+  fSelectSql.Add(',case ');
+  fSelectSql.Add('   when V.Genehmigt_Dat is not null then 1 else 0');
+  fSelectSql.Add(' end Genehmigt');
   fSelectSql.Add('FROM PbVersand_V V');
   fSelectSql.Add('join Zugriff on Zugriff.Nummer = V.MitarbeiterNr');
   fSelectSql.Add('left join Kunden K on K.Nummer = V.KundeNr');

@@ -421,7 +421,7 @@ type
     function IsDateiInListe(const aDatei: string): Boolean;
     procedure DurchsuchenAbbrechen(Sender: TObject);
     procedure VersandSpeichern;
-    procedure PrepAbschlussDaten(aStatus: TPbVersandStatus);
+    procedure PrepAbschlussDaten(aStatus: TPbVersandStatus; aCheckGenehmigt: Boolean = false);
     {{
     Es gibt in der DB die View �PbVersand_V�, in der die Daten mit einem Versand-Status gespeichert
     werden. Diese Routine hier laedt die Daten mit dem VS-Status �aVersandStatus� und gibt sie an die
@@ -500,8 +500,14 @@ const
 type
   // Hilfsklasse, die an eine TStringlist angehaengt wird.
   TVersion = class(TObject)
+  private
+    fPbVersion: string;
+    fPbVersionInt: Integer;
+    procedure SetPbVersion(const Value: string);
+    procedure SetPbVersionInt(const Value: Integer);
   public
-    PbVersion: string;
+    property PbVersion: string read fPbVersion write SetPbVersion;
+    property PbVersionInt: Integer read fPbVersionInt write SetPbVersionInt;
   end;
 
   {
@@ -1348,7 +1354,8 @@ begin
           // Bemerkung PB-Wesen
           Integer(mOk),
           '', // Bemerkung
-          VersandDatasetDB.FieldByName('Ulfd').AsInteger
+          VersandDatasetDB.FieldByName('Ulfd').AsInteger,
+          (Trim(VersandDatasetDB.FieldByName('Genehmigt_Dat').AsString) <> '')
           );
         mSuchListe.Clear;
       end; // if
@@ -1931,13 +1938,16 @@ var
   j, k: Integer;
   mPiNummer: Int64;
   mPbNummer: Int64;
-  mPruefSatzIndex: Integer;
-  s, mNurDatei, mNurOrdner, mPbVersion: string;
+  mPruefSatzIndex,
+  mPbVersionInt: Integer;
+  s, mNurDatei, mNurOrdner: string;
   mAbgebrochen: Boolean;
   mPbListe: TStringListEx;
   mPiListe: TStringListEx;
   mKundeNr: Integer;
+  mVersion : TVersion;
 begin
+  mVersion := TVersion.Create;
   mPiListe := TStringListEx.Create();
   mPbListe := TStringListEx.Create();
   try
@@ -1967,20 +1977,20 @@ begin
 
     for j := 0 to mPbListe.Count - 1 do
     begin
-      mPbVersion := Copy(mPbListe[j], 11, Length(mPbListe[j]));
-
       s := Copy(mPbListe[j], 1, 10);
       // Ist der aktuelle Eintrag aus PB-Liste ein ganzzahliger Wert?
       if not TryStrToInt64(s, mPbNummer)
       // Der aktuelle Eintrag aus PB-Liste ist kein ganzzahliger Wert.
       then raise EPbVersandManager.CreateFmt('Datei "%s" --- Wert "%s" ist keine PB-Nummer!',[aDatei, mPbListe[j]]);
 
+      mVersion.PbVersion := Copy(mPbListe[j], 11, Length(mPbListe[j]));
+      // Ist der Prüfbericht genehmigt?
+//      if not fPbVersandDB.Genehmigt(mPbNummer,mVersion.PbVersionInt)
+//      // Der Prüfbericht ist nicht genehmigt.
+//      then continue;
+
       if (mKundeNr = 0)
       then raise EPbVersandManager.CreateFmt('Datei "%s" --- Keine Kunden-Nummer!',[aDatei]);
-
-      if not TryStrToInt64(s, mPbNummer)
-        // Der aktuelle Eintrag aus PB-Liste ist kein ganzzahliger Wert.
-      then raise EPbVersandManager.CreateFmt('Datei "%s" --- Wert "%s" ist keine PB-Nummer!',[aDatei, mPbListe[j]]);
 
       KopiereInOutOrdner(aDatei);
 // TODO:
@@ -1993,6 +2003,7 @@ begin
 //    if not SameText(mNurOrdner, OutOrdner)
 //    then CopyFile(PChar(aDatei), PChar(LokalOut + mNurDatei), false);
 
+      mVersion.PbVersion := Copy(mPbListe[j], 11, Length(mPbListe[j]));
       try
         fVersandData.PbVersandListe.Add(TPbVersand.Create(
           aDatei,
@@ -2010,7 +2021,8 @@ begin
           '', // BemerkungFileOpen(mLadisProbe, false)
           0, // DbID
           FormatDateTime(cDatumFormat,TFile.GetLastWriteTime(aDatei)),
-          TFormularTyp.ftUnbestimmt));
+          TFormularTyp.ftUnbestimmt,
+          fPbVersandDB.Genehmigt(mPbNummer,mVersion.PbVersionInt)));
       except
         on E: EVersandData do
           raise EPbVersandManager.Create(E.Message);
@@ -2019,6 +2031,7 @@ begin
   finally
     mPiListe.Free;
     mPbListe.Free;
+    mVersion.Free;
   end;
 end;
 
@@ -2571,7 +2584,9 @@ begin
             '', // Bemerkung-PB-Wesen
             fPbVersandDB.SelectQuery.FieldByName('ID').AsInteger,
             fPbVersandDB.SelectQuery.FieldByName('FileTimeStamp').AsString,
-            TFormularTyp(fPbVersandDB.SelectQuery.FieldByName('FormularTyp').AsInteger)));
+            TFormularTyp(fPbVersandDB.SelectQuery.FieldByName('FormularTyp').AsInteger),
+            (Trim(fPbVersandDB.SelectQuery.FieldByName('Genehmigt_Dat').AsString) <> '')
+            ));
 
       fPbVersandDB.SelectQuery.Next;
     end; // while
@@ -3186,7 +3201,7 @@ begin
   fPbVersandDB.DeleteDbEntry(aPI,aMitarbeiterNr);
 end;
 
-procedure TPbVersandManager.PrepAbschlussDaten(aStatus: TPbVersandStatus);
+procedure TPbVersandManager.PrepAbschlussDaten(aStatus: TPbVersandStatus; aCheckGenehmigt: Boolean = false);
   var
     mBm: TBookmark;
     I: Integer;
@@ -3205,8 +3220,18 @@ begin
     // Lade alle Daten mit dem Status �aStatus� und den Mitarbeiter-Nummern im Array �mMitarbeiterNr�
     LadeVersandDaten(aStatus, TADOLockType.ltOptimistic, mMitarbeiterNr);
 
-    if (aStatus <> TPbVersandStatus.pbvsNeu) or VersandMst.IsEmpty then
-      exit;
+    if (aCheckGenehmigt)
+    then begin
+      VersandDatasetDB.Filtered := False;
+      VersandDatasetDB.Filter := '(Genehmigt = 1)';
+      VersandDatasetDB.Filtered := true;
+      if VersandDatasetDB.IsEmpty
+      then exit;
+    end;//if
+
+    if (aStatus <> TPbVersandStatus.pbvsNeu)
+    or VersandMst.IsEmpty
+    then exit;
 
     mBm := VersandMst.Bookmark;
     VersandMst.DisableControls;
@@ -3216,17 +3241,17 @@ begin
     try
       fVersandData.PbVersandListe.SortDatei;
       VersandMst.First;
-      while not VersandMst.Eof do
-      begin
+      while not VersandMst.Eof
+      do begin
         try
-          if (VersandMst.FieldByName('OK').AsInteger = 1) then
-            mFilter.Add(VersandMst.FieldByName('NurDateiname').AsString);
+          if (VersandMst.FieldByName('OK').AsInteger = 1)
+          then mFilter.Add(VersandMst.FieldByName('NurDateiname').AsString);
 
           if (VersandMst.FieldByName('OK').AsInteger = 0)
           or (TPbVersandStatus(VersandMst.FieldByName('VersandStatus').AsInteger) <> aStatus)
           // Jede Datei nur einmal in das Dataset aufnehmen
-          or VersandDatasetDB.Locate('NurDatei',VersandMst.FieldByName('NurDateiname').AsString, []) then
-            continue;
+          or VersandDatasetDB.Locate('NurDatei',VersandMst.FieldByName('NurDateiname').AsString, [])
+          then continue;
 
           // mSuchListe.Clear;
           // fVersandData.PbVersandListe.FindDatei(VersandMst.FieldByName('Datei').AsString,
@@ -3262,8 +3287,8 @@ begin
       for I := 0 to mFilter.Count - 1 do
       begin
         s := s + Format('(NurDatei = %s)', [StrSingleQuote(mFilter[I])]);
-        if (I < mFilter.Count - 1) then
-          s := s + ' or ';
+        if (I < mFilter.Count - 1)
+        then s := s + ' or ';
       end;
       VersandDatasetDB.Filtered := false;
       VersandDatasetDB.Filter := s;
@@ -3444,7 +3469,8 @@ begin
                           '', // BemerkungFileOpen(mLadisProbe, false)
                           0, // DbID
                           '', // Timestamp
-                          TFormularTyp.ftUnbestimmt));
+                          TFormularTyp.ftUnbestimmt,
+                          false));
     finally
       mFindListe.Free;
     end;
@@ -4469,6 +4495,25 @@ end;
 function TPbVersandManager.XmlDatenCheck(const aDatei: string; aPbListe: TStringList): Boolean;
 begin
   result := not IsDateiInListe(aDatei) and IsPbInListe(aPbListe);
+end;
+
+{
+***************************************************************************************************************************************************************************************************************************************************** TVersion *****************************************************************************************************************************************************************************************************************************************************
+}
+procedure TVersion.SetPbVersion(const Value: string);
+begin
+  fPbVersion := Value;
+  if(length(Value) > 0)
+  then fPbVersionInt := Ord(Value[1]) - 64
+  else fPbVersionInt := 0;
+end;
+
+procedure TVersion.SetPbVersionInt(const Value: Integer);
+begin
+  fPbVersionInt := Value;
+  if(Value > 0)
+  then fPbVersion := Chr(Value + 64)
+  else fPbVersion := '';
 end;
 
 

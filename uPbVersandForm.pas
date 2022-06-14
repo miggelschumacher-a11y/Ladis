@@ -5,7 +5,8 @@ interface
 uses
   Winapi.Windows, Winapi.Messages, System.SysUtils, System.Variants, System.Classes, Vcl.Graphics,uDBGridExtras,uInfoTextManager,
   Vcl.Controls, Vcl.Forms, Vcl.Dialogs, Vcl.ExtCtrls, JvExExtCtrls, JvExtComponent, JvPanel, Vcl.DBCtrls, JvDBControls, Vcl.Grids, Vcl.DBGrids, JvExDBGrids, JvDBGrid, Data.DB, JvDataSource, Data.Bind.EngExt, Vcl.Bind.DBEngExt, System.Rtti, System.Bindings.Outputs, Vcl.Bind.Editors, Data.Bind.Components, Typen, JvSplitter, Vcl.StdCtrls, JvExStdCtrls, JvCombobox, Vcl.Menus, JvMenus,
-  uPbVersandManager, JvDBCombobox, Vcl.DBCGrids, JvEdit, Vcl.Buttons, JvExButtons, JvBitBtn, JvSplit, Vcl.ComCtrls, JvExComCtrls, JvStatusBar, JvGroupBox, JvBaseDlg, JvSelectDirectory, JvRollOut;
+  uPbVersandManager, JvDBCombobox, Vcl.DBCGrids, JvEdit, Vcl.Buttons, JvExButtons, JvBitBtn, JvSplit, Vcl.ComCtrls, JvExComCtrls, JvStatusBar, JvGroupBox, JvBaseDlg, JvSelectDirectory, JvRollOut,
+  JvDBCheckBox, JvDBImage;
 
 type
   TPbVersandForm = class(TForm)
@@ -77,6 +78,9 @@ type
     cmbPB: TJvComboBox;
     btnZeigeFehler: TJvBitBtn;
     mnPI_Loeschen: TMenuItem;
+    JvDBCheckBox1: TJvDBCheckBox;
+    Label12: TLabel;
+    DBImage1: TDBImage;
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
     procedure btnOrdnerDurchSuchenClick(Sender: TObject);
     function grdAnalyseCheckIfBooleanField(Grid: TJvDBGrid; Field: TField; var StringForTrue, StringForFalse: string): Boolean;
@@ -154,7 +158,8 @@ implementation
 
 uses
   TypInfo, uPruefsatz, Calls, uPbVersand, uMitarbeiterOrdner, Funktion, Sonstig, uPbAbschlussForm, uPbVersandMitarbeiterForm,
-  System.IOUtils, uKonfig, uScan, uBasisAutoAction, uBasisThreads;
+  System.IOUtils, uKonfig, uScan, uBasisAutoAction, uBasisThreads,
+  Vcl.Imaging.pngimage;
 
 const
   cKachelHoehe = 95;
@@ -760,8 +765,24 @@ begin
 end;
 
 procedure TPbVersandForm.grdDateiDrawColumnCell(Sender: TObject; const Rect: TRect; DataCol: Integer; Column: TColumn; State: TGridDrawState);
+var
+  mImage: TPngImage;
 begin
   TDBGridExtras.StaticDrawRow(grdDatei,Rect,Column.Field, Typen.cActiveRowBk,State,['Ok','EigeneEmail']);
+
+  if(Column.Field.FieldName = 'Genehmigt')
+  then begin
+    mImage:= TPngImage.Create;
+    try
+      if(grdDatei.DataSource.DataSet.FieldByName('Genehmigt').AsInteger = 1)
+      then mImage.LoadFromFile(NormDirVz + 'icons\flag_green.png')
+      else mImage.LoadFromFile(NormDirVz + 'icons\flag_red.png');
+
+      grdDatei.Canvas.Draw(Rect.Left + (Rect.Right - Rect.Left) div 2 - mImage.Width div 2, Rect.Top, mImage);
+    finally
+      mImage.Free;
+    end;
+  end;
 end;
 
 procedure TPbVersandForm.grdDateiGetCellProps(Sender: TObject; Field: TField; AFont: TFont; var Background: TColor);

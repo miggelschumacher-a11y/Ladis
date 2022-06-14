@@ -99,6 +99,14 @@ object VersandData: TVersandData
         Name = 'Nachname'
         DataType = ftString
         Size = 50
+      end
+      item
+        Name = 'Genehmigt'
+        DataType = ftSmallint
+      end
+      item
+        Name = 'GenehmigtImg'
+        DataType = ftBlob
       end>
     IndexDefs = <
       item
@@ -193,6 +201,9 @@ object VersandData: TVersandData
       FieldName = 'Nachname'
       Size = 50
     end
+    object mtVersandDtlGenehmigt: TSmallintField
+      FieldName = 'Genehmigt'
+    end
   end
   object scrVersandDatei: TJvDataSource
     DataSet = mtVersandMst
@@ -251,6 +262,10 @@ object VersandData: TVersandData
         Name = 'NurDateiname'
         DataType = ftString
         Size = 150
+      end
+      item
+        Name = 'Genehmigt'
+        DataType = ftSmallint
       end>
     IndexDefs = <>
     IndexFieldNames = 'Datei'
@@ -301,6 +316,10 @@ object VersandData: TVersandData
     object mtVersandMstNurDateiname: TStringField
       FieldName = 'NurDateiname'
       Size = 150
+    end
+    object mtVersandMstGenehmigt: TSmallintField
+      FieldName = 'Genehmigt'
+      OnGetText = mtVersandMstGenehmigtGetText
     end
   end
   object srcVersandDtl: TJvDataSource
