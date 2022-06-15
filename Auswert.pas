@@ -99,6 +99,7 @@ const
    cVerfuegbareChargenPlatzDE = 52;
    cFTP_TransferOrdner = 'FTP_Transfer';
    cHeristo_TransferOrdner = 'Heristo_Transfer';
+   cDruckAufAnderenKunden = -1;
 
 procedure CheckTextFit(var aText, aRest : string; aX4 : Integer);
 
@@ -169,7 +170,7 @@ procedure DruckePruefBericht3(MitLogo,AiFlag:boolean; KuNr:integer;
                              var aAktuelleSeite : integer
                              );
 
-procedure DruckePruefBericht4(MitLogo,AiFlag:boolean; KuNr:integer;
+procedure DruckePruefBericht4(MitLogo,AiFlag:boolean; aKundeNr:integer;
                              var Data   : ProbenType;
                              var PSatz  : PruefType;
                              var AnSatz : AnalyseType;
@@ -4426,7 +4427,11 @@ begin
                   and (Data.PruefAuftrag[i].PBLfd>0)
                   and (Data.PruefAuftrag[i].Art<>AnSatz.Nummer)
                   and (Data.PruefAuftrag[i].PBDat <= MerkPBDatum)
-                  and (FuerKunde = Data.PruefAuftrag[i].FuerKunde)                   //MD 17.10.2012
+                  and (    (Drucker.KundenIndex = Data.PruefAuftrag[i].FuerKunde)
+                        or (Drucker.KundenIndex = cDruckAufAnderenKunden)
+                      )
+                   //MD 17.10.2012
+//                  and (FuerKunde = Data.PruefAuftrag[i].FuerKunde)                   //MD 17.10.2012
                   then
     //MD 06.03.2013 Beginn
                       IF (Data.PruefAuftrag[i].Art = 11018011) or (Data.PruefAuftrag[i].Art = 13037170)
@@ -5174,22 +5179,24 @@ begin
   DruckePruefBericht4(MitLogo,AiFlag,KuNr,Data,PSatz,AnSatz,Drucker,xmlPrint,false, 0,aEinBerichtWennMehrsprachig,aSprachen,aAktuelleSeite);
 end;
 
-procedure DruckePruefBericht4(MitLogo,AiFlag:boolean; KuNr:integer;
-                             var Data   : ProbenType;
-                             var PSatz  : PruefType;
-                             var AnSatz : AnalyseType;
-                             var Drucker: TDru;
-                             xmlPrint   : boolean;
-                             isBatchJob : boolean;  //XF 19.01.2016
-                             ForcedKunde: integer;  //XF 20.03.2017
-                             // MS 26.03.2018 Beginn
-                             // Falls Flag gesetzt ist, wird bei mehreren Sprachen
-                             // nur ein Bericht erzeugt, sonst wird für jede Sprache
-                             // ein eigener generiert.
-                             aEinBerichtWennMehrsprachig : Boolean; // MS 26.03.2018 Ende
-                             aSprachen : TStrings;
-                             var aAktuelleSeite : integer
-                             );
+procedure DruckePruefBericht4( MitLogo,
+                               AiFlag:boolean;
+                               aKundeNr:integer;
+                               var Data   : ProbenType;
+                               var PSatz  : PruefType;
+                               var AnSatz : AnalyseType;
+                               var Drucker: TDru;
+                               xmlPrint   : boolean;
+                               isBatchJob : boolean;  //XF 19.01.2016
+                               ForcedKunde: integer;  //XF 20.03.2017
+                               // MS 26.03.2018 Beginn
+                               // Falls Flag gesetzt ist, wird bei mehreren Sprachen
+                               // nur ein Bericht erzeugt, sonst wird für jede Sprache
+                               // ein eigener generiert.
+                               aEinBerichtWennMehrsprachig : Boolean; // MS 26.03.2018 Ende
+                               aSprachen : TStrings;
+                               var aAktuelleSeite : integer
+                               );
 var MaxSeitenzahl,FormularArt, mOrgSeite : integer;
     hDrucker : TDru;
     mAnzSprachen : integer;
@@ -5203,22 +5210,55 @@ begin
     hDrucker:=TDru.Create(Main.CurrentConString);
     hDrucker.POA_Liste.Assign(Drucker.POA_Liste);
     hDrucker.Reset(1);
-    DruckePruefBerichtSub(FormularArt,Data.KundenNummer0,0,Data,PSatz,AnSatz,hDrucker,0,True,aSprachen,aAktuelleSeite); //nur als Test       //MD 17.10.2012
-    MaxSeitenzahl:=hDrucker.PrintPageNr;  // max.Seitenzahl dieses Berichtes
+    hDrucker.KundenIndex := Drucker.KundenIndex;
+
+    DruckePruefBerichtSub(FormularArt,
+                          Data.KundenNummer0,
+                          MaxSeitenzahl,
+                          Data,
+                          PSatz,
+                          AnSatz,
+                          hDrucker,
+                          ForcedKunde,
+                          True,
+                          aSprachen,
+                          aAktuelleSeite); //nur als Test       //MD 17.10.2012
+
+    MaxSeitenzahl := hDrucker.PrintPageNr;  // max.Seitenzahl dieses Berichtes
     hDrucker.NoPrint;
     Drucker.POA_Liste.Assign(hDrucker.POA_Liste);
     hDrucker.Free;
 
-    if MaxSeitenzahl>0
+    if MaxSeitenzahl > 0
     then MaxSeitenzahl:=MaxSeitenzahl-1;
 
-    if MaxSeitenzahl>0
+    if MaxSeitenzahl > 0
     then begin
 //MD 19.03.2013 Beginn
-      if (KuNr > 0)
-      and (Data.KundenNummer0 <> KuNr)
-      then DruckePruefBerichtSub(FormularArt,KuNr,MaxSeitenzahl,Data,PSatz,AnSatz,Drucker,0,True,aSprachen,aAktuelleSeite)
-      else DruckePruefBerichtSub(FormularArt,Data.KundenNummer0,MaxSeitenzahl,Data,PSatz,AnSatz,Drucker,0,True,aSprachen,aAktuelleSeite);    //MD 17.10.2012
+      if (aKundeNr > 0)
+      and (Data.KundenNummer0 <> aKundeNr)
+      then DruckePruefBerichtSub(FormularArt,
+                                 aKundeNr,
+                                 MaxSeitenzahl,
+                                 Data,
+                                 PSatz,
+                                 AnSatz,
+                                 Drucker,
+                                 aKundeNr,
+                                 True,
+                                 aSprachen,
+                                 aAktuelleSeite)
+      else DruckePruefBerichtSub(FormularArt,
+                                 Data.KundenNummer0,
+                                 MaxSeitenzahl,
+                                 Data,
+                                 PSatz,
+                                 AnSatz,
+                                 Drucker,
+                                 aKundeNr,
+                                 True,
+                                 aSprachen,
+                                 aAktuelleSeite);    //MD 17.10.2012
 //MD 19.03.2013 Ende
 
       if (Data.KundenNummer1 > 0)
@@ -5237,6 +5277,7 @@ begin
   then begin
     hDrucker.POA_Liste.Assign(Drucker.POA_Liste);
     hDrucker.KundeNr := Drucker.KundeNr;
+    hDrucker.KundenIndex := Drucker.KundenIndex;
     hDrucker.PDF_Erstellen := Drucker.PDF_Erstellen;
     hDrucker.ZielTyp := Drucker.ZielTyp;
     hDrucker.DocuwareTyp := Drucker.DocuwareTyp;
@@ -5246,8 +5287,8 @@ begin
   end;
   hDrucker.Reset(1);
   if (ForcedKunde = 0)
-  then DruckePruefBerichtSub2(FormularArt,KuNr,0,Data,PSatz,AnSatz,hDrucker,0,True,xmlPrint,aSprachen,aAktuelleSeite) //nur als Test      //MD 17.10.2012
-  else DruckePruefBerichtSub3(FormularArt,KuNr,0,Data,PSatz,AnSatz,hDrucker,0,True,xmlPrint, ForcedKunde, aSprachen,aAktuelleSeite); //XF 20.03.2017
+  then DruckePruefBerichtSub2(FormularArt,aKundeNr,0,Data,PSatz,AnSatz,hDrucker,0,True,xmlPrint,aSprachen,aAktuelleSeite) //nur als Test      //MD 17.10.2012
+  else DruckePruefBerichtSub3(FormularArt,aKundeNr,0,Data,PSatz,AnSatz,hDrucker,0,True,xmlPrint, ForcedKunde, aSprachen,aAktuelleSeite); //XF 20.03.2017
 
   MaxSeitenzahl:=hDrucker.PrintPageNr;  // max.Seitenzahl dieses Berichtes
   hDrucker.NoPrint;
@@ -5287,7 +5328,7 @@ begin
 
   mOrgSeite := aAktuelleSeite;
   if MaxSeitenzahl>0
-    then DruckePruefBerichtSub(FormularArt,KuNr,MaxSeitenzahl,Data,PSatz,AnSatz,Drucker,0,True,aSprachen,aAktuelleSeite);  //MD 17.10.2012
+    then DruckePruefBerichtSub(FormularArt,aKundeNr,MaxSeitenzahl,Data,PSatz,AnSatz,Drucker,0,True,aSprachen,aAktuelleSeite);  //MD 17.10.2012
   aAktuelleSeite := mOrgSeite;
   //
   if (isBatchJob) then exit;

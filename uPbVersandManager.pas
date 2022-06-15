@@ -702,7 +702,7 @@ begin
   for I := 0 to aPbVersandListe.Count-1
   do begin
     mPrtPbVersand := aPbVersandListe[i] as TPbVersand;
-    if (mPrtPbVersand.Status = TPbVersandStatus.pbvsNeu)
+    if (mPrtPbVersand.Status in [TPbVersandStatus.pbvsNeu,TPbVersandStatus.pbvsNeuOhneDatei])
     and TAnalyseDB.StaticIsBruker(Main.CurrentConString, mPrtPbVersand.AnalyseAsInt)
     and FindBrukerPDF(mPrtPbVersand.PI, fBrukerOrdner, mKomplettDateiname)
     then aDateiListe.Add(mKomplettDateiname);
@@ -1309,12 +1309,14 @@ var
   mSuchListe: TPbVersandListe;
   mPbVersand: TPbVersand;
   mEigeneMail, mOk: Boolean;
+  mVersion: TVersion;
 begin
   aDateiListe.Clear;
   // VersandListe.Clear;
   VersandDatasetDB.Filtered := false;
   fPbVersandDB.LadeVersandDaten(aStatus, TADOLockType.ltOptimistic,Zugriff.Nummer);
 
+  mVersion := TVersion.Create;
   mSuchListe := TPbVersandListe.Create;
   mOrgFiltered := VersandMst.Filtered;
 //  VersandMst.DisableControls;
@@ -1341,6 +1343,8 @@ begin
         end;
 
         aDateiListe.Add(VersandDatasetDB.FieldByName('NurDatei').AsString);
+        mVersion.PbVersion := TPbVersand.StaticGetVersion(VersandDatasetDB.FieldByName('PB').AsString);
+
         fVersandData.FuelleDatasets(
           VersandDatasetDB.FieldByName('KomplettDatei').AsString,
           VersandDatasetDB.FieldByName('KundeNr').AsInteger,
@@ -1355,13 +1359,15 @@ begin
           Integer(mOk),
           '', // Bemerkung
           VersandDatasetDB.FieldByName('Ulfd').AsInteger,
-          (Trim(VersandDatasetDB.FieldByName('Genehmigt_Dat').AsString) <> '')
+          fPbVersandDB.Genehmigt(TPbVersand.StaticGetPB(VersandDatasetDB.FieldByName('PB').AsString),
+                                         mVersion.PbVersionInt)
           );
         mSuchListe.Clear;
       end; // if
       VersandDatasetDB.Next;
     end; // while
   finally
+    mVersion.Free;
     mSuchListe.Free;
     VersandMst.Filtered := mOrgFiltered;
 
@@ -2541,6 +2547,7 @@ var
   mDataRowID: Integer;
   mOk: Boolean;
   mEigeneMail: Boolean;
+  mVersion: TVersion;
 begin
   aVersandListe.Clear;
   // Laden der Versand-Daten aus der DB
@@ -2565,29 +2572,35 @@ begin
         mEigeneMail := false;
       end; // else
 
-      // In "aVersandListe" eintragen
-      aVersandListe.Add(
-        TPbVersand.Create(
-            fPbVersandDB.SelectQuery.FieldByName('KomplettDatei').AsString,
-            fPbVersandDB.SelectQuery.FieldByName('PB').AsString,
-            fPbVersandDB.SelectQuery.FieldByName('PI').AsLargeInt,
-            fPbVersandDB.SelectQuery.FieldByName('AnalyseNr').AsString,
-            fPbVersandDB.SelectQuery.FieldByName('AnalyseName').AsString,
-            mDataRowID,
-            fPbVersandDB.SelectQuery.FieldByName('KundeNr').AsInteger,
-            fPbVersandDB.SelectQuery.FieldByName('KundeName').AsString,
-            mEigeneMail,
-            TPbVersandStatus(fPbVersandDB.SelectQuery.FieldByName('Status').AsInteger),
-            mOk,
-            fPbVersandDB.SelectQuery.FieldByName('Ulfd').AsInteger,
-            '', // Bemerkung
-            '', // Bemerkung-PB-Wesen
-            fPbVersandDB.SelectQuery.FieldByName('ID').AsInteger,
-            fPbVersandDB.SelectQuery.FieldByName('FileTimeStamp').AsString,
-            TFormularTyp(fPbVersandDB.SelectQuery.FieldByName('FormularTyp').AsInteger),
-            (Trim(fPbVersandDB.SelectQuery.FieldByName('Genehmigt_Dat').AsString) <> '')
-            ));
-
+      mVersion := TVersion.Create;
+      try
+        mVersion.PbVersion := TPbVersand.StaticGetVersion(VersandDatasetDB.FieldByName('PB').AsString);
+        // In "aVersandListe" eintragen
+        aVersandListe.Add(
+          TPbVersand.Create(
+              fPbVersandDB.SelectQuery.FieldByName('KomplettDatei').AsString,
+              fPbVersandDB.SelectQuery.FieldByName('PB').AsString,
+              fPbVersandDB.SelectQuery.FieldByName('PI').AsLargeInt,
+              fPbVersandDB.SelectQuery.FieldByName('AnalyseNr').AsString,
+              fPbVersandDB.SelectQuery.FieldByName('AnalyseName').AsString,
+              mDataRowID,
+              fPbVersandDB.SelectQuery.FieldByName('KundeNr').AsInteger,
+              fPbVersandDB.SelectQuery.FieldByName('KundeName').AsString,
+              mEigeneMail,
+              TPbVersandStatus(fPbVersandDB.SelectQuery.FieldByName('Status').AsInteger),
+              mOk,
+              fPbVersandDB.SelectQuery.FieldByName('Ulfd').AsInteger,
+              '', // Bemerkung
+              '', // Bemerkung-PB-Wesen
+              fPbVersandDB.SelectQuery.FieldByName('ID').AsInteger,
+              fPbVersandDB.SelectQuery.FieldByName('FileTimeStamp').AsString,
+              TFormularTyp(fPbVersandDB.SelectQuery.FieldByName('FormularTyp').AsInteger),
+              fPbVersandDB.Genehmigt(TPbVersand.StaticGetPB(VersandDatasetDB.FieldByName('PB').AsString),
+                                                            mVersion.PbVersionInt)
+              ));
+      finally
+        mVersion.Free;
+      end;
       fPbVersandDB.SelectQuery.Next;
     end; // while
   end;

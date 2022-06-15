@@ -59,6 +59,7 @@ type
     mtAbschlussNurDatei: TStringField;
     mtVersandMstGenehmigt: TSmallintField;
     mtVersandDtlGenehmigt: TSmallintField;
+    mtVersandDtlGenehmigtImg: TBlobField;
     procedure DataModuleCreate(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
     procedure mtVersandMstNewRecord(DataSet: TDataSet);
@@ -95,8 +96,8 @@ type
 implementation
 
 uses
-  Sonstig,uPruefsatz, uAnalyse, uKunde, Variants, uProbenAnalyse, System.IOUtils, Bemerkung;
-
+  Sonstig,uPruefsatz, uAnalyse, uKunde, Variants, uProbenAnalyse, System.IOUtils,
+  Vcl.Graphics,Vcl.Imaging.pngimage, Bemerkung;
 
 {
 *************************************************************************************************************************************************************************************************************************************************** TVersandData ***************************************************************************************************************************************************************************************************************************************************
@@ -219,6 +220,10 @@ begin
 end;
 
 procedure TVersandData.FuelleDatasets(const aKomplettDatei: string; aKundeNr: Integer; const aKundeName: string; aStatus: TPbVersandStatus; aEigeneMail: Integer; aPI, aPbNr: LongWord; const aPbMitVersion: string; aAnalyse: Integer; const aAnalyseName, aBemerkungPbWesen: string; aOk: Integer; const aBemerkung: string; aUlfd: Integer; aGenehmigt: Boolean);
+var
+  mBmp : TBitmap;
+  mPng : TPngImage;
+  mImageStream : TMemoryStream;
 begin
   if not mtVersandMst.Locate('Datei',aKomplettDatei,[]) then begin
     mtVersandMst.Insert;
@@ -232,8 +237,8 @@ begin
     mtVersandMst.Post;
   end;
 
-  if(mtVersandDtl.Locate('PbMitVersion',aPbMitVersion,[]))then
-    exit;
+  if(mtVersandDtl.Locate('PbMitVersion',aPbMitVersion,[]))
+  then exit;
 
   mtVersandDtl.Insert();
   mtVersandDtl['MasterRef'] := mtVersandMstID.AsInteger;
@@ -247,8 +252,25 @@ begin
   mtVersandDtl['BemerkungPbWesen'] := aBemerkungPbWesen;
   mtVersandDtl['Ulfd'] := aUlfd;
   mtVersandDtl['Genehmigt'] := Integer(aGenehmigt);
-  mtVersandDtl.Post;
 
+  mBmp := TBitmap.Create;
+  mPng := TPngImage.Create;
+  mImageStream := TMemoryStream.Create;
+  try
+    if(mtVersandDtl.FieldByName('Genehmigt').AsInteger = 1)
+    then mPng.LoadFromFile(NormDirVz + 'icons\flag_green.png')
+    else mPng.LoadFromFile(NormDirVz + 'icons\flag_red.png');
+
+    mBmp.Assign( mPng);
+    mBmp.SaveToStream(mImageStream);
+    mtVersandDtlGenehmigtImg.LoadFromStream(mImageStream);
+  finally
+    mImageStream.Free;
+    mPng.Free;
+    mBmp.Free;
+  end;
+
+  mtVersandDtl.Post;
   mtVersandMst.Edit;
   mtVersandMst['AnzPB'] := mtVersandMstAnzPB.AsInteger + 1;
   mtVersandMst.Post;

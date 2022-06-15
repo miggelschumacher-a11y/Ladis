@@ -367,11 +367,9 @@ begin
     aQuery.Close;
     try
       aQuery.LockType := aLockType;
-      if(aLockType =TADOLockType.ltBatchOptimistic) then begin
-        aQuery.CursorType := ctStatic;
-      end else begin
-        aQuery.CursorType := TCursorType.ctStatic;
-      end;
+      if(aLockType = TADOLockType.ltBatchOptimistic)
+      then aQuery.CursorType := ctStatic
+      else aQuery.CursorType := TCursorType.ctStatic;
 
       aQuery.Sql.Clear;
       PrepSelectSql;
@@ -395,10 +393,11 @@ begin
         mPara.Value := aPbNr;
       end;
 
-      for I := 0 to Length(aPbVersandStatus)-1 do begin
+      for I := 0 to Length(aPbVersandStatus)-1
+      do begin
         mPara := aQuery.Parameters.FindParam('Status' + IntToStr(i));
-        if (mPara <> nil) then
-        begin
+        if (mPara <> nil)
+        then begin
           mPara.Direction := TParameterDirection.pdInput;
           mPara.DataType := TFieldType.ftInteger;
           mPara.Value := Integer(aPbVersandStatus[i]);
@@ -406,8 +405,8 @@ begin
       end;//for
 
       mPara := aQuery.Parameters.FindParam('NurDatei');
-      if (mPara <> nil) then
-      begin
+      if (mPara <> nil)
+      then begin
         mPara.Direction := TParameterDirection.pdInput;
         mPara.DataType := TFieldType.ftString;
         mPara.Value := aNurDatei;
@@ -619,11 +618,6 @@ begin
   fSelectSql.Add(',V.KomplettDatei');
   fSelectSql.Add(',V.Ulfd');
   fSelectSql.Add(',V.FormularTyp');
-  fSelectSql.Add(',V.Genehmigt_Wer');
-  fSelectSql.Add(',V.Genehmigt_Dat');
-  fSelectSql.Add(',case ');
-  fSelectSql.Add('   when V.Genehmigt_Dat is not null then 1 else 0');
-  fSelectSql.Add(' end Genehmigt');
   fSelectSql.Add('FROM PbVersand_V V');
   fSelectSql.Add('join Zugriff on Zugriff.Nummer = V.MitarbeiterNr');
   fSelectSql.Add('left join Kunden K on K.Nummer = V.KundeNr');

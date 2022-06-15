@@ -67,6 +67,7 @@ type
       fPI: string;
       fPB_Nr: string;
       fKundeNr: integer;
+      fKundenIndex: integer;
       fDocuwareTyp : TDocuwareTyp;
       fTitelAnalyse,
       fConString: string;
@@ -99,6 +100,7 @@ type
     property PI: string read fPI write fPI;
     property PB_Nr: string read fPB_Nr write fPB_Nr;
     property KundeNr : integer read fKundeNr write fKundeNr;
+    property KundenIndex : integer read fKundenIndex write fKundenIndex;
     property DocuwareTyp : TDocuwareTyp read fDocuwareTyp write fDocuwareTyp;
     // MS: 11.02.2021
     // Wirkstoff-Liste

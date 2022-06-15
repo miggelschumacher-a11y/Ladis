@@ -78,8 +78,7 @@ type
     cmbPB: TJvComboBox;
     btnZeigeFehler: TJvBitBtn;
     mnPI_Loeschen: TMenuItem;
-    JvDBCheckBox1: TJvDBCheckBox;
-    Label12: TLabel;
+    JvDBImage1: TJvDBImage;
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
     procedure btnOrdnerDurchSuchenClick(Sender: TObject);
     function grdAnalyseCheckIfBooleanField(Grid: TJvDBGrid; Field: TField; var StringForTrue, StringForFalse: string): Boolean;

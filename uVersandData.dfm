@@ -204,6 +204,9 @@ object VersandData: TVersandData
     object mtVersandDtlGenehmigt: TSmallintField
       FieldName = 'Genehmigt'
     end
+    object mtVersandDtlGenehmigtImg: TBlobField
+      FieldName = 'GenehmigtImg'
+    end
   end
   object scrVersandDatei: TJvDataSource
     DataSet = mtVersandMst

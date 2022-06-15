@@ -2,7 +2,7 @@ object PbVersandForm: TPbVersandForm
   Left = 0
   Top = 0
   Caption = 'Pr'#252'fberichte versenden und abschliessen '
-  ClientHeight = 741
+  ClientHeight = 789
   ClientWidth = 1434
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
@@ -23,7 +23,7 @@ object PbVersandForm: TPbVersandForm
     Left = 10
     Top = 0
     Width = 1414
-    Height = 731
+    Height = 779
     Margins.Left = 10
     Margins.Top = 0
     Margins.Right = 10
@@ -31,8 +31,7 @@ object PbVersandForm: TPbVersandForm
     Align = alClient
     BevelOuter = bvNone
     TabOrder = 0
-    ExplicitWidth = 1382
-    ExplicitHeight = 665
+    ExplicitHeight = 731
     object pnHeader: TJvPanel
       Left = 0
       Top = 0
@@ -41,7 +40,6 @@ object PbVersandForm: TPbVersandForm
       Align = alTop
       BevelOuter = bvNone
       TabOrder = 0
-      ExplicitWidth = 1382
       object Label2: TLabel
         Left = 334
         Top = 15
@@ -240,17 +238,16 @@ object PbVersandForm: TPbVersandForm
       Left = 0
       Top = 80
       Width = 1414
-      Height = 651
+      Height = 699
       Align = alClient
       BevelOuter = bvNone
       TabOrder = 1
-      ExplicitWidth = 1382
-      ExplicitHeight = 585
+      ExplicitHeight = 651
       object Splitter: TJvSplitter
         Left = 932
         Top = 0
         Width = 5
-        Height = 651
+        Height = 699
         Align = alRight
         Visible = False
         ExplicitLeft = 375
@@ -261,7 +258,7 @@ object PbVersandForm: TPbVersandForm
         Left = 0
         Top = 0
         Width = 929
-        Height = 651
+        Height = 699
         Margins.Left = 0
         Margins.Top = 0
         Margins.Bottom = 0
@@ -270,14 +267,13 @@ object PbVersandForm: TPbVersandForm
         Constraints.MinHeight = 150
         Constraints.MinWidth = 555
         TabOrder = 0
-        ExplicitWidth = 897
-        ExplicitHeight = 585
+        ExplicitHeight = 743
         object grdDatei: TJvDBGrid
           AlignWithMargins = True
           Left = 3
           Top = 106
           Width = 923
-          Height = 498
+          Height = 546
           Align = alClient
           BorderStyle = bsNone
           DataSource = srcVersandMst
@@ -365,13 +361,13 @@ object PbVersandForm: TPbVersandForm
               Expanded = False
               FieldName = 'Genehmigt'
               ReadOnly = True
-              Width = 55
-              Visible = True
+              Width = -1
+              Visible = False
             end>
         end
         object JvDBNavigator1: TJvDBNavigator
           Left = 0
-          Top = 626
+          Top = 674
           Width = 929
           Height = 25
           DataSource = srcVersandMst
@@ -379,8 +375,7 @@ object PbVersandForm: TPbVersandForm
           Align = alBottom
           Kind = dbnHorizontal
           TabOrder = 1
-          ExplicitTop = 560
-          ExplicitWidth = 897
+          ExplicitTop = 626
         end
         object JvGroupBox3: TJvGroupBox
           AlignWithMargins = True
@@ -395,7 +390,6 @@ object PbVersandForm: TPbVersandForm
           Align = alTop
           Caption = 'In Datei-Ergebnissen suchen'
           TabOrder = 2
-          ExplicitWidth = 897
           object Label4: TLabel
             Left = 12
             Top = 57
@@ -449,13 +443,12 @@ object PbVersandForm: TPbVersandForm
         end
         object stbGrid: TJvStatusBar
           Left = 0
-          Top = 607
+          Top = 655
           Width = 929
           Height = 19
           Panels = <>
           SimplePanel = True
-          ExplicitTop = 541
-          ExplicitWidth = 897
+          ExplicitTop = 607
         end
         object JvBitBtn2: TJvBitBtn
           Left = 305
@@ -534,14 +527,13 @@ object PbVersandForm: TPbVersandForm
         Left = 937
         Top = 0
         Width = 477
-        Height = 651
+        Height = 699
         Align = alRight
         BevelOuter = bvNone
         TabOrder = 1
         Visible = False
         OnResize = FormResize
-        ExplicitLeft = 905
-        ExplicitHeight = 585
+        ExplicitHeight = 651
         object lbStatus: TLabel
           AlignWithMargins = True
           Left = 0
@@ -564,21 +556,21 @@ object PbVersandForm: TPbVersandForm
           Left = 0
           Top = 122
           Width = 477
-          Height = 314
+          Height = 362
           Hint = 'Doppelklick '#246'ffnet Probe'
           Align = alClient
           AllowDelete = False
           AllowInsert = False
           ColCount = 3
           DataSource = srcVersandDtl
-          PanelHeight = 104
+          PanelHeight = 120
           PanelWidth = 153
           ParentShowHint = False
           TabOrder = 0
           ShowHint = True
           OnDblClick = grdAnalyseDblClick
           ExplicitWidth = 476
-          ExplicitHeight = 276
+          ExplicitHeight = 345
           object Label5: TLabel
             Left = 6
             Top = 28
@@ -663,31 +655,18 @@ object PbVersandForm: TPbVersandForm
             DataField = 'AnalyseName'
             DataSource = srcVersandDtl
           end
-          object Label12: TLabel
+          object JvDBImage1: TJvDBImage
             Left = 6
-            Top = 86
-            Width = 62
-            Height = 13
-            Caption = 'Genehmigt'
-            Font.Charset = DEFAULT_CHARSET
-            Font.Color = clWindowText
-            Font.Height = -11
-            Font.Name = 'Tahoma'
-            Font.Style = [fsBold]
-            ParentFont = False
-          end
-          object JvDBCheckBox1: TJvDBCheckBox
-            Left = 80
-            Top = 84
-            Width = 24
-            Height = 17
-            Alignment = taLeftJustify
-            DataField = 'Genehmigt'
+            Top = 87
+            Width = 27
+            Height = 26
+            BorderStyle = bsNone
+            DataField = 'GenehmigtImg'
             DataSource = srcVersandDtl
-            ReadOnly = True
             TabOrder = 0
-            ValueChecked = '1'
-            ValueUnchecked = '0'
+            Visible = False
+            BevelOuter = bvNone
+            Transparent = True
           end
         end
         object JvGroupBox2: TJvGroupBox
@@ -758,13 +737,13 @@ object PbVersandForm: TPbVersandForm
         end
         object JvPanel3: TJvPanel
           Left = 0
-          Top = 436
+          Top = 484
           Width = 477
           Height = 215
           Align = alBottom
           BevelOuter = bvNone
           TabOrder = 2
-          ExplicitTop = 370
+          ExplicitTop = 436
           object DBText7: TDBText
             AlignWithMargins = True
             Left = 3
