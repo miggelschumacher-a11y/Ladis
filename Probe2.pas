@@ -7601,10 +7601,9 @@ begin
 
                   if sn>0 then
                   begin
-                    if ArchivMj=0 then
-                      ReadDatenSatz(fPruef,sn,PSatz)
-                    else
-                      ReadDatenSatz(fArPruef,sn,PSatz);
+                    if ArchivMj=0
+                    then ReadDatenSatz(fPruef,sn,PSatz)
+                    else ReadDatenSatz(fArPruef,sn,PSatz);
 
                     if not PasstPruefsatzZuPruefauftrag(PSatz, Data, i, mPSatzFehlerInfo) then
                     begin

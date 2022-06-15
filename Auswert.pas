@@ -4422,10 +4422,12 @@ begin
                  //ry:=y;
                  hx:=0;
                  for i:=1 to MaxPruefAuftrag do
-                  if (Data.PruefAuftrag[i].PBDat>0) and (Data.PruefAuftrag[i].PBLfd>0) and
-                     (Data.PruefAuftrag[i].Art<>AnSatz.Nummer) and (Data.PruefAuftrag[i].PBDat <= MerkPBDatum) and
-                     (FuerKunde = Data.PruefAuftrag[i].FuerKunde)                   //MD 17.10.2012
-                   then
+                  if (Data.PruefAuftrag[i].PBDat>0)
+                  and (Data.PruefAuftrag[i].PBLfd>0)
+                  and (Data.PruefAuftrag[i].Art<>AnSatz.Nummer)
+                  and (Data.PruefAuftrag[i].PBDat <= MerkPBDatum)
+                  and (FuerKunde = Data.PruefAuftrag[i].FuerKunde)                   //MD 17.10.2012
+                  then
     //MD 06.03.2013 Beginn
                       IF (Data.PruefAuftrag[i].Art = 11018011) or (Data.PruefAuftrag[i].Art = 13037170)
                         then //gilt nur für PA- Projekt (11018011) oder GVO- Projekt (13037170)
@@ -5194,35 +5196,41 @@ var MaxSeitenzahl,FormularArt, mOrgSeite : integer;
 begin
   if MitLogo then FormularArt:=2 else FormularArt:=1;  // Pdf / Drucker
   if AiFlag then FormularArt:=FormularArt+2; // AI mit 3 o. 4 abrufen
-  if AnSatz.WerteDarstellung=5    // Zusammenfassender Prüfbericht wird für alle 3 Kunden gedruckt
-    then
-      begin
-        hDrucker:=TDru.Create(Main.CurrentConString);
-        hDrucker.POA_Liste.Assign(Drucker.POA_Liste);
-        hDrucker.Reset(1);
-          DruckePruefBerichtSub(FormularArt,Data.KundenNummer0,0,Data,PSatz,AnSatz,hDrucker,0,True,aSprachen,aAktuelleSeite); //nur als Test       //MD 17.10.2012
-          MaxSeitenzahl:=hDrucker.PrintPageNr;  // max.Seitenzahl dieses Berichtes
-          hDrucker.NoPrint;
-          Drucker.POA_Liste.Assign(hDrucker.POA_Liste);
-          hDrucker.Free;
-          if MaxSeitenzahl>0 then MaxSeitenzahl:=MaxSeitenzahl-1;
-          if MaxSeitenzahl>0
-            then
-              begin
-  //MD 19.03.2013 Beginn
-                if (KuNr > 0) and (Data.KundenNummer0 <> KuNr)
-                then DruckePruefBerichtSub(FormularArt,KuNr,MaxSeitenzahl,Data,PSatz,AnSatz,Drucker,0,True,aSprachen,aAktuelleSeite)
-                else DruckePruefBerichtSub(FormularArt,Data.KundenNummer0,MaxSeitenzahl,Data,PSatz,AnSatz,Drucker,0,True,aSprachen,aAktuelleSeite);    //MD 17.10.2012
-  //MD 19.03.2013 Ende
 
-                if (Data.KundenNummer1 > 0)and(Data.KundenNummer1 = Data.PruefAuftrag[PSatz.ULfd].FuerKunde)
-                then DruckePruefBerichtSub(FormularArt,Data.KundenNummer1,MaxSeitenzahl,Data,PSatz,AnSatz,Drucker,1, True,aSprachen,aAktuelleSeite);   //MD 17.10.2012
+  // Zusammenfassender Prüfbericht wird für alle 3 Kunden gedruckt
+  if AnSatz.WerteDarstellung=5
+  then begin
+    hDrucker:=TDru.Create(Main.CurrentConString);
+    hDrucker.POA_Liste.Assign(Drucker.POA_Liste);
+    hDrucker.Reset(1);
+    DruckePruefBerichtSub(FormularArt,Data.KundenNummer0,0,Data,PSatz,AnSatz,hDrucker,0,True,aSprachen,aAktuelleSeite); //nur als Test       //MD 17.10.2012
+    MaxSeitenzahl:=hDrucker.PrintPageNr;  // max.Seitenzahl dieses Berichtes
+    hDrucker.NoPrint;
+    Drucker.POA_Liste.Assign(hDrucker.POA_Liste);
+    hDrucker.Free;
 
-                if (Data.KundenNummer2 > 0)and(Data.KundenNummer2 = Data.PruefAuftrag[PSatz.ULfd].FuerKunde)
-                then DruckePruefBerichtSub(FormularArt,Data.KundenNummer2,MaxSeitenzahl,Data,PSatz,AnSatz,Drucker,2, True,aSprachen, aAktuelleSeite);   //MD 17.10.2012
-              end;
-        exit;
-      end;
+    if MaxSeitenzahl>0
+    then MaxSeitenzahl:=MaxSeitenzahl-1;
+
+    if MaxSeitenzahl>0
+    then begin
+//MD 19.03.2013 Beginn
+      if (KuNr > 0)
+      and (Data.KundenNummer0 <> KuNr)
+      then DruckePruefBerichtSub(FormularArt,KuNr,MaxSeitenzahl,Data,PSatz,AnSatz,Drucker,0,True,aSprachen,aAktuelleSeite)
+      else DruckePruefBerichtSub(FormularArt,Data.KundenNummer0,MaxSeitenzahl,Data,PSatz,AnSatz,Drucker,0,True,aSprachen,aAktuelleSeite);    //MD 17.10.2012
+//MD 19.03.2013 Ende
+
+      if (Data.KundenNummer1 > 0)
+      and(Data.KundenNummer1 = Data.PruefAuftrag[PSatz.ULfd].FuerKunde)
+      then DruckePruefBerichtSub(FormularArt,Data.KundenNummer1,MaxSeitenzahl,Data,PSatz,AnSatz,Drucker,1, True,aSprachen,aAktuelleSeite);   //MD 17.10.2012
+
+      if (Data.KundenNummer2 > 0)
+      and(Data.KundenNummer2 = Data.PruefAuftrag[PSatz.ULfd].FuerKunde)
+      then DruckePruefBerichtSub(FormularArt,Data.KundenNummer2,MaxSeitenzahl,Data,PSatz,AnSatz,Drucker,2, True,aSprachen, aAktuelleSeite);   //MD 17.10.2012
+    end;//if
+    exit;
+  end;
 
   hDrucker:=TDru.Create(Main.CurrentConString);
   if Assigned(Drucker)
