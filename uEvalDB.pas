@@ -1442,7 +1442,28 @@ begin
       then EEvalDB.CreateFmt('TEvalDB.DoVersand'+#13#10+'PI "%s" Konnte Kunde für ULfd "%d" nicht finden!', [mPruefsatz.GetPI,mPruefsatz.LadisPruefsatz.ULfd]);
 
       TryStrToInt64(mPruefsatz.GetPI,mPI64);
-      fPbVersandDB.LadeVersandDaten(mPB, [pbvsNeu, pbvsNeuOhneDatei,pbvsFertigFuerVersand], [fBenutzerNr]);
+      // Alle Datensätze des Prüfberichts laden, die den Status neu neu ohne Datei oder fertig für Versand haben.
+      fPbVersandDB.LadeVersandDaten(mPB,
+                                    [pbvsNeu,
+                                     pbvsNeuOhneDatei,
+                                     pbvsFertigFuerVersand],
+                                    [] // Alle Mitarbeiter-Nr
+                                    );
+      // Jetzt prüfen, ob es Datensätze mit der Prüfberichts-Nummer aber anderer Mitarbeiter-Nummer als die eigene gibt.
+      // Wenn es einen oder mehrerer solcher Datensätze gibt, braucht für die eigene Mitarbeiternummer nichts mehr angelegt oder geändert werden.
+      // Den Filter so setzen, dass alle Datensätze ungleich der eigenen Mitarbeiter Nummer übrig bleiben.
+      fPbVersandDB.SelectQuery.Filtered := false;
+      fPbVersandDB.SelectQuery.Filter := 'MitarbeiterNr <> ' + IntToStr(fBenutzerNr);
+      fPbVersandDB.SelectQuery.Filtered := true;
+      if not fPbVersandDB.SelectQuery.IsEmpty
+      // Wenn das Dataset jetzt nicht leer ist, gibt es schon mind einen Datensatz von anderen Mitarbeitern und der PB-Nummer.
+      // Mit nächstem Datensatz weitermachen.
+      then continue;
+      // Das DataSet ist nicht leer. Jetzt den Filter auf die eigene Mitarbeiter-Nr. setzen.
+      fPbVersandDB.SelectQuery.Filtered := false;
+      fPbVersandDB.SelectQuery.Filter := 'MitarbeiterNr = ' + IntToStr(fBenutzerNr);
+      fPbVersandDB.SelectQuery.Filtered := true;
+      // Prüfen, ob es für die eigene Mitarbeiter-Nummer mit der Prüfberichts-Nummer bereits eine Datensatz gibt.
       if fPbVersandDB.SelectQuery.IsEmpty
       then
         fPbVersandDB.IU_Versand( mPB,
@@ -1466,7 +1487,7 @@ begin
           or((fPbVersandDB.SelectQuery.FieldByName('Ulfd').AsInteger <> mPruefsatz.LadisPruefsatz.ULfd)and(mPruefsatz.LadisPruefsatz.ULfd > 0))
           then begin
             fPbVersandDB.IU_Versand(fPbVersandDB.SelectQuery.FieldByName('PB').AsString,
-                                    fPbVersandDB.SelectQuery.FieldByName('PI').AsInteger,
+                                    fPbVersandDB.SelectQuery.FieldByName('PI').AsLargeInt,
                                     fPbVersandDB.SelectQuery.FieldByName('KundeNr').AsInteger,
                                     TPbVersandStatus(fPbVersandDB.SelectQuery.FieldByName('Status').AsInteger),
                                     mPruefsatz.Analyse.LadisAnalyse.Nummer,

@@ -221,7 +221,6 @@ end;
 
 procedure TVersandData.FuelleDatasets(const aKomplettDatei: string; aKundeNr: Integer; const aKundeName: string; aStatus: TPbVersandStatus; aEigeneMail: Integer; aPI, aPbNr: LongWord; const aPbMitVersion: string; aAnalyse: Integer; const aAnalyseName, aBemerkungPbWesen: string; aOk: Integer; const aBemerkung: string; aUlfd: Integer; aGenehmigt: Boolean);
 var
-  mBmp : TBitmap;
   mPng : TPngImage;
   mImageStream : TMemoryStream;
 begin
@@ -253,7 +252,6 @@ begin
   mtVersandDtl['Ulfd'] := aUlfd;
   mtVersandDtl['Genehmigt'] := Integer(aGenehmigt);
 
-  mBmp := TBitmap.Create;
   mPng := TPngImage.Create;
   mImageStream := TMemoryStream.Create;
   try
@@ -261,13 +259,11 @@ begin
     then mPng.LoadFromFile(NormDirVz + 'icons\flag_green.png')
     else mPng.LoadFromFile(NormDirVz + 'icons\flag_red.png');
 
-    mBmp.Assign( mPng);
-    mBmp.SaveToStream(mImageStream);
+    mPng.SaveToStream(mImageStream);
     mtVersandDtlGenehmigtImg.LoadFromStream(mImageStream);
   finally
     mImageStream.Free;
     mPng.Free;
-    mBmp.Free;
   end;
 
   mtVersandDtl.Post;

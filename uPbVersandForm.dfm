@@ -31,7 +31,6 @@ object PbVersandForm: TPbVersandForm
     Align = alClient
     BevelOuter = bvNone
     TabOrder = 0
-    ExplicitHeight = 731
     object pnHeader: TJvPanel
       Left = 0
       Top = 0
@@ -242,7 +241,6 @@ object PbVersandForm: TPbVersandForm
       Align = alClient
       BevelOuter = bvNone
       TabOrder = 1
-      ExplicitHeight = 651
       object Splitter: TJvSplitter
         Left = 932
         Top = 0
@@ -267,7 +265,6 @@ object PbVersandForm: TPbVersandForm
         Constraints.MinHeight = 150
         Constraints.MinWidth = 555
         TabOrder = 0
-        ExplicitHeight = 743
         object grdDatei: TJvDBGrid
           AlignWithMargins = True
           Left = 3
@@ -287,6 +284,7 @@ object PbVersandForm: TPbVersandForm
           OnDrawColumnCell = grdDateiDrawColumnCell
           OnKeyDown = grdDateiKeyDown
           OnKeyUp = grdDateiKeyUp
+          OnMouseMove = grdDateiMouseMove
           AutoAppend = False
           OnGetCellProps = grdDateiGetCellProps
           BevelInner = bvNone
@@ -358,9 +356,12 @@ object PbVersandForm: TPbVersandForm
               Visible = True
             end
             item
+              Alignment = taCenter
               Expanded = False
               FieldName = 'Genehmigt'
               ReadOnly = True
+              Title.Alignment = taCenter
+              Title.Caption = 'G'
               Width = -1
               Visible = False
             end>
@@ -375,7 +376,6 @@ object PbVersandForm: TPbVersandForm
           Align = alBottom
           Kind = dbnHorizontal
           TabOrder = 1
-          ExplicitTop = 626
         end
         object JvGroupBox3: TJvGroupBox
           AlignWithMargins = True
@@ -448,7 +448,6 @@ object PbVersandForm: TPbVersandForm
           Height = 19
           Panels = <>
           SimplePanel = True
-          ExplicitTop = 607
         end
         object JvBitBtn2: TJvBitBtn
           Left = 305
@@ -533,7 +532,6 @@ object PbVersandForm: TPbVersandForm
         TabOrder = 1
         Visible = False
         OnResize = FormResize
-        ExplicitHeight = 651
         object lbStatus: TLabel
           AlignWithMargins = True
           Left = 0
@@ -570,10 +568,10 @@ object PbVersandForm: TPbVersandForm
           ShowHint = True
           OnDblClick = grdAnalyseDblClick
           ExplicitWidth = 476
-          ExplicitHeight = 345
+          ExplicitHeight = 1086
           object Label5: TLabel
             Left = 6
-            Top = 28
+            Top = 49
             Width = 12
             Height = 13
             Caption = 'PI'
@@ -586,7 +584,7 @@ object PbVersandForm: TPbVersandForm
           end
           object Label6: TLabel
             Left = 6
-            Top = 49
+            Top = 70
             Width = 65
             Height = 13
             Caption = 'Analyse-Nr.'
@@ -599,7 +597,7 @@ object PbVersandForm: TPbVersandForm
           end
           object Label7: TLabel
             Left = 6
-            Top = 68
+            Top = 89
             Width = 82
             Height = 13
             Caption = 'Analyse-Name'
@@ -612,7 +610,7 @@ object PbVersandForm: TPbVersandForm
           end
           object Label11: TLabel
             Left = 6
-            Top = 8
+            Top = 29
             Width = 14
             Height = 13
             Caption = 'PB'
@@ -625,7 +623,7 @@ object PbVersandForm: TPbVersandForm
           end
           object DBText2: TDBText
             Left = 91
-            Top = 8
+            Top = 29
             Width = 160
             Height = 17
             DataField = 'PBmitVersion'
@@ -633,7 +631,7 @@ object PbVersandForm: TPbVersandForm
           end
           object DBText3: TDBText
             Left = 91
-            Top = 28
+            Top = 49
             Width = 160
             Height = 17
             DataField = 'PI'
@@ -641,7 +639,7 @@ object PbVersandForm: TPbVersandForm
           end
           object DBText4: TDBText
             Left = 91
-            Top = 49
+            Top = 70
             Width = 160
             Height = 17
             DataField = 'AnalyseNr'
@@ -649,24 +647,30 @@ object PbVersandForm: TPbVersandForm
           end
           object DBText5: TDBText
             Left = 91
-            Top = 68
+            Top = 89
             Width = 160
             Height = 17
             DataField = 'AnalyseName'
             DataSource = srcVersandDtl
           end
           object JvDBImage1: TJvDBImage
-            Left = 6
-            Top = 87
-            Width = 27
-            Height = 26
+            Left = 3
+            Top = 4
+            Width = 25
+            Height = 23
             BorderStyle = bsNone
             DataField = 'GenehmigtImg'
             DataSource = srcVersandDtl
+            ParentColor = True
+            ParentShowHint = False
+            QuickDraw = False
+            ShowHint = False
             TabOrder = 0
-            Visible = False
+            OnMouseMove = JvDBImage1MouseMove
+            BevelInner = bvNone
             BevelOuter = bvNone
             Transparent = True
+            OnGetGraphicClass = JvDBImage1GetGraphicClass
           end
         end
         object JvGroupBox2: TJvGroupBox
@@ -743,7 +747,6 @@ object PbVersandForm: TPbVersandForm
           Align = alBottom
           BevelOuter = bvNone
           TabOrder = 2
-          ExplicitTop = 436
           object DBText7: TDBText
             AlignWithMargins = True
             Left = 3

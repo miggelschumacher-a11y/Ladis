@@ -20,6 +20,8 @@ type
     procedure SetDatei(Value: string); stdcall;
     procedure SetEigeneMail(Value: Boolean); stdcall;
     procedure SetStatus(Value: TPbVersandStatus); stdcall;
+    function GetBrukerFehlt: Boolean;
+    procedure SetBrukerFehlt(Value: Boolean); stdcall;
     function GetBemerkung: string; stdcall;
     function GetBemerkungPbWesen: string; stdcall;
     procedure SetBemerkung(const Value: string); stdcall;
@@ -33,6 +35,7 @@ type
     property Bemerkung: string read GetBemerkung write SetBemerkung;
     property BemerkungPbWesen: string read GetBemerkungPbWesen write SetBemerkungPbWesen;
     property FormularTyp: TFormularTyp read GetFormularTyp write SetFormularTyp;
+    property BrukerFehlt: Boolean read GetBrukerFehlt write SetBrukerFehlt;
   end;
 
   TPbVersand = class(TProbenAnalyse, IPbVersand, IProbenAnalyse)
@@ -48,6 +51,8 @@ type
     fDbID: Integer;
     fFormularTyp: TFormularTyp;
     fGenehmigt: Boolean;
+    fBrukerFehlt: Boolean;
+    fBrukerFehlt2: Boolean;
     function GetDatei: string; stdcall;
     function GetEigeneMail: Boolean; stdcall;
     function GetStatus: TPbVersandStatus; stdcall;
@@ -68,6 +73,8 @@ type
     procedure SetBemerkungPbWesen(const Value: string); stdcall;
     function GetFormularTyp: TFormularTyp; stdcall;
     procedure SetFormularTyp(Value: TFormularTyp); stdcall;
+    function GetBrukerFehlt: Boolean;
+    procedure SetBrukerFehlt(Value: Boolean); stdcall;
     property Datei: string read GetDatei write SetDatei;
     property EigeneMail: Boolean read GetEigeneMail write SetEigeneMail;
     property Status: TPbVersandStatus read GetStatus write SetStatus;
@@ -84,6 +91,7 @@ type
     property FormatedFileTimestamp: string read GetFormatedFileTimestamp;
     property FormularTyp: TFormularTyp read GetFormularTyp write SetFormularTyp;
     property Genehmigt: Boolean read fGenehmigt write fGenehmigt;
+    property BrukerFehlt: Boolean read GetBrukerFehlt write SetBrukerFehlt;
   end;
 
   TPbVersandListe = class(TProbenAnalysenListe)
@@ -94,6 +102,10 @@ type
       end;
 
       TSortDatei = class(TComparer<IPbVersand>)
+        function Compare(const aPbVersand1, aPbVersand2: IPbVersand): Integer; override;
+      end;
+
+      TSortBrukerFehlt = class(TComparer<IPbVersand>)
         function Compare(const aPbVersand1, aPbVersand2: IPbVersand): Integer; override;
       end;
 
@@ -164,6 +176,11 @@ begin
   result := fBemerkungPbWesen;
 end;
 
+function TPbVersand.GetBrukerFehlt: Boolean;
+begin
+  result := fBrukerFehlt;
+end;
+
 function TPbVersand.GetDatei: string;
 begin
   result := fDatei;
@@ -218,6 +235,11 @@ end;
 procedure TPbVersand.SetBemerkungPbWesen(const Value: string);
 begin
   fBemerkungPbWesen := Value;
+end;
+
+procedure TPbVersand.SetBrukerFehlt(Value: Boolean);
+begin
+  fBrukerFehlt := Value;
 end;
 
 procedure TPbVersand.SetDatei(Value: string);
@@ -300,6 +322,14 @@ end;
 procedure TPbVersandListe.SortDatei;
 begin
   Sort((TComparer<IProbenAnalyse>(TPbVersandListe.TSortDatei.Create)));
+end;
+
+{
+***************************************************************************************************************************************************************************************************************************************** TPbVersandListe.TSortBrukerFehlt *****************************************************************************************************************************************************************************************************************************************
+}
+function TPbVersandListe.TSortBrukerFehlt.Compare(const aPbVersand1, aPbVersand2: IPbVersand): Integer;
+begin
+  result := Integer(aPbVersand1.BrukerFehlt) - Integer(aPbVersand2.BrukerFehlt);
 end;
 
 {

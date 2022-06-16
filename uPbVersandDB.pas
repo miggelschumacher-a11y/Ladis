@@ -572,6 +572,9 @@ var
   I: Integer;
   s : string;
 begin
+  if(Length(aMitarbeiterNr) <= 0)
+  then exit;
+
   s := '';
   for I := 0 to Length(aMitarbeiterNr)-1 do begin
     s := s + ':MitarbeiterNr' + IntToStr(i);
@@ -645,6 +648,9 @@ var
   I: Integer;
   s : string;
 begin
+  if(Length(aPbVersandStatus) <= 0)
+  then exit;
+
   s := '';
   for I := 0 to Length(aPbVersandStatus)-1 do begin
     s := s + ':Status' + IntToStr(i);

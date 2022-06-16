@@ -123,9 +123,17 @@ type
     procedure btnZeigeFehlerClick(Sender: TObject);
     procedure grdAnalyseDblClick(Sender: TObject);
     procedure mnPI_LoeschenClick(Sender: TObject);
+    procedure JvDBImage1GetGraphicClass(Sender: TObject; AStream: TMemoryStream;
+      var GraphicClass: TGraphicClass);
+    procedure grdDateiMouseMove(Sender: TObject; Shift: TShiftState; X,
+      Y: Integer);
+    procedure JvDBImage1MouseMove(Sender: TObject; Shift: TShiftState; X,
+      Y: Integer);
   private
     type
       TVersandFormOrdnerTyp = ( vsoOut, vsoArchiv, vsoTemplateDE, vsoTemplateEN);
+    const
+      cGridDateiCol_Genehmigt = 7;
   private
     fPbVersandManager: TPbVersandManager;
     fMitarbeiterNr: Integer;
@@ -529,8 +537,8 @@ end;
 
 procedure TPbVersandForm.edOutOrdnerExit(Sender: TObject);
 begin
-  if edOutOrdner.Modified then
-    PruefeOutOrdner;
+  if edOutOrdner.Modified
+  then PruefeOutOrdner;
   edOutOrdner.Modified := false;
 end;
 
@@ -801,6 +809,20 @@ begin
     grdDatei.Options := grdDatei.Options + [dgEditing] - [dgRowSelect,dgMultiSelect];
 end;
 
+procedure TPbVersandForm.grdDateiMouseMove(Sender: TObject; Shift: TShiftState;
+  X, Y: Integer);
+var
+  mCol, mRow : integer;
+begin
+  grdDatei.MouseToCell(x,y,mCol, mRow);
+
+  if (mCol = cGridDateiCol_Genehmigt)
+  then grdDatei.Hint := 'Genehmigt'
+  else grdDatei.Hint := '';
+
+  Application.ActivateHint(Mouse.CursorPos);
+end;
+
 procedure TPbVersandForm.JvBitBtn2Click(Sender: TObject);
 begin
   fPbVersandManager.SetAlleOk(true);
@@ -819,6 +841,31 @@ end;
 procedure TPbVersandForm.JvBitBtn5Click(Sender: TObject);
 begin
   fPbVersandManager.SetAlleEigeneMail(false);
+end;
+
+procedure TPbVersandForm.JvDBImage1GetGraphicClass(Sender: TObject;
+  AStream: TMemoryStream; var GraphicClass: TGraphicClass);
+var
+  mBild: TPngImage;
+begin
+  GraphicClass := TPngImage;
+  mBild := TPngImage.Create;
+  try
+    mBild.TransparentColor := clWhite;
+    mBild.Transparent := true;
+    mBild.SaveToStream(aStream);
+  finally
+    mBild.Free;
+  end;
+end;
+
+procedure TPbVersandForm.JvDBImage1MouseMove(Sender: TObject;
+  Shift: TShiftState; X, Y: Integer);
+begin
+  if (srcVersandDtl.Dataset.FieldByName('Genehmigt').AsInteger = 1)
+  then grdDatei.Hint := 'Genehmigt'
+  else grdDatei.Hint := 'Nicht genehmigt';
+  Application.ActivateHint(Mouse.CursorPos);
 end;
 
 procedure TPbVersandForm.KalkGridPanel(aGrid: TDbCtrlGrid; aBreite, aHoehe: Integer);

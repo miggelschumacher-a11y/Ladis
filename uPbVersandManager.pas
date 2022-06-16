@@ -704,8 +704,14 @@ begin
     mPrtPbVersand := aPbVersandListe[i] as TPbVersand;
     if (mPrtPbVersand.Status in [TPbVersandStatus.pbvsNeu,TPbVersandStatus.pbvsNeuOhneDatei])
     and TAnalyseDB.StaticIsBruker(Main.CurrentConString, mPrtPbVersand.AnalyseAsInt)
-    and FindBrukerPDF(mPrtPbVersand.PI, fBrukerOrdner, mKomplettDateiname)
-    then aDateiListe.Add(mKomplettDateiname);
+    then begin
+      if FindBrukerPDF(mPrtPbVersand.PI, fBrukerOrdner, mKomplettDateiname)
+      then begin
+         mPrtPbVersand.BrukerFehlt := false;
+         aDateiListe.Add(mKomplettDateiname);
+      end
+      else mPrtPbVersand.BrukerFehlt := true;
+    end;
   end;
 end;
 
@@ -3215,14 +3221,16 @@ begin
 end;
 
 procedure TPbVersandManager.PrepAbschlussDaten(aStatus: TPbVersandStatus; aCheckGenehmigt: Boolean = false);
-  var
-    mBm: TBookmark;
-    I: Integer;
-    mMitarbeiterNr: Array of Integer;
-    mSuchListe: TPbVersandListe;
-    mPbVersand: TPbVersand;
-    mFilter: TStringList;
-    s: string;
+var
+  mBm: TBookmark;
+  I: Integer;
+  mMitarbeiterNr: Array of Integer;
+  mSuchListe: TPbVersandListe;
+  mPbVersand: TPbVersand;
+  mFilter: TStringList;
+  s: string;
+  mVersion: TVersion;
+  mOk: Boolean;
 begin
     VersandDatasetDB.Close;
 
@@ -3233,17 +3241,32 @@ begin
     // Lade alle Daten mit dem Status �aStatus� und den Mitarbeiter-Nummern im Array �mMitarbeiterNr�
     LadeVersandDaten(aStatus, TADOLockType.ltOptimistic, mMitarbeiterNr);
 
-    if (aCheckGenehmigt)
+    mOk := not VersandDatasetDB.IsEmpty;
+    if mOk and (aCheckGenehmigt)
     then begin
-      VersandDatasetDB.Filtered := False;
-      VersandDatasetDB.Filter := '(Genehmigt = 1)';
-      VersandDatasetDB.Filtered := true;
-      if VersandDatasetDB.IsEmpty
-      then exit;
+      mOk := false;
+      mVersion := TVersion.Create;
+      try
+        while not VersandDatasetDB.Eof
+        do begin
+          mVersion.PbVersion := TPbVersand.StaticGetVersion(VersandDatasetDB.FieldByName('PB').AsString);
+          if fPbVersandDB.Genehmigt(TPbVersand.StaticGetPB(VersandDatasetDB.FieldByName('PB').AsString),
+                                                           mVersion.PbVersionInt)
+          then begin
+            mOk := true;
+            break;
+          end;
+          VersandDatasetDB.Next;
+        end;//while
+      finally
+        mVersion.Free;
+        if not mOk
+        then VersandDatasetDB.Close;
+      end;
     end;//if
 
-    if (aStatus <> TPbVersandStatus.pbvsNeu)
-    or VersandMst.IsEmpty
+    if not mOk
+    or (aStatus <> TPbVersandStatus.pbvsNeu)
     then exit;
 
     mBm := VersandMst.Bookmark;
