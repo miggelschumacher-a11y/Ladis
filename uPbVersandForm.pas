@@ -78,7 +78,7 @@ type
     cmbPB: TJvComboBox;
     btnZeigeFehler: TJvBitBtn;
     mnPI_Loeschen: TMenuItem;
-    JvDBImage1: TJvDBImage;
+    imgGenehmigt: TJvDBImage;
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
     procedure btnOrdnerDurchSuchenClick(Sender: TObject);
     function grdAnalyseCheckIfBooleanField(Grid: TJvDBGrid; Field: TField; var StringForTrue, StringForFalse: string): Boolean;
@@ -123,11 +123,11 @@ type
     procedure btnZeigeFehlerClick(Sender: TObject);
     procedure grdAnalyseDblClick(Sender: TObject);
     procedure mnPI_LoeschenClick(Sender: TObject);
-    procedure JvDBImage1GetGraphicClass(Sender: TObject; AStream: TMemoryStream;
+    procedure imgGenehmigtGetGraphicClass(Sender: TObject; AStream: TMemoryStream;
       var GraphicClass: TGraphicClass);
     procedure grdDateiMouseMove(Sender: TObject; Shift: TShiftState; X,
       Y: Integer);
-    procedure JvDBImage1MouseMove(Sender: TObject; Shift: TShiftState; X,
+    procedure imgGenehmigtMouseMove(Sender: TObject; Shift: TShiftState; X,
       Y: Integer);
   private
     type
@@ -843,7 +843,7 @@ begin
   fPbVersandManager.SetAlleEigeneMail(false);
 end;
 
-procedure TPbVersandForm.JvDBImage1GetGraphicClass(Sender: TObject;
+procedure TPbVersandForm.imgGenehmigtGetGraphicClass(Sender: TObject;
   AStream: TMemoryStream; var GraphicClass: TGraphicClass);
 var
   mBild: TPngImage;
@@ -859,13 +859,15 @@ begin
   end;
 end;
 
-procedure TPbVersandForm.JvDBImage1MouseMove(Sender: TObject;
+procedure TPbVersandForm.imgGenehmigtMouseMove(Sender: TObject;
   Shift: TShiftState; X, Y: Integer);
 begin
+  imgGenehmigt.ShowHint := false;
   if (srcVersandDtl.Dataset.FieldByName('Genehmigt').AsInteger = 1)
-  then grdDatei.Hint := 'Genehmigt'
-  else grdDatei.Hint := 'Nicht genehmigt';
-  Application.ActivateHint(Mouse.CursorPos);
+  then imgGenehmigt.Hint := 'Genehmigt'
+  else imgGenehmigt.Hint := 'Nicht genehmigt';
+  imgGenehmigt.ShowHint := true;
+//  Application.ActivateHint(Mouse.CursorPos);
 end;
 
 procedure TPbVersandForm.KalkGridPanel(aGrid: TDbCtrlGrid; aBreite, aHoehe: Integer);

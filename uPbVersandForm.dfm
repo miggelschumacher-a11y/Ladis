@@ -653,7 +653,7 @@ object PbVersandForm: TPbVersandForm
             DataField = 'AnalyseName'
             DataSource = srcVersandDtl
           end
-          object JvDBImage1: TJvDBImage
+          object imgGenehmigt: TJvDBImage
             Left = 3
             Top = 4
             Width = 25
@@ -666,11 +666,11 @@ object PbVersandForm: TPbVersandForm
             QuickDraw = False
             ShowHint = False
             TabOrder = 0
-            OnMouseMove = JvDBImage1MouseMove
+            OnMouseMove = imgGenehmigtMouseMove
             BevelInner = bvNone
             BevelOuter = bvNone
             Transparent = True
-            OnGetGraphicClass = JvDBImage1GetGraphicClass
+            OnGetGraphicClass = imgGenehmigtGetGraphicClass
           end
         end
         object JvGroupBox2: TJvGroupBox

@@ -317,7 +317,7 @@ type
     Diese Kontrolle ist notwendig, weil die PB-Nummern in Ladis manchmal verloren gehen.
     (Z.B �0000000000�)
     }
-    function CheckEinenVersand(aPI: LongWord; const aPB, aPbMitVersion: string; aAnalyseNr: Integer; const aAnalyseBez: string; aKundeNr: Integer; const aKundeName, aDateinamePB: string; aDB_ID, aUlfd: Integer; const aZusatzInfo: string = ''): Boolean;
+    function CheckEinenVersand(aPI: int64; const aPB, aPbMitVersion: string; aAnalyseNr: Integer; const aAnalyseBez: string; aKundeNr: Integer; const aKundeName, aDateinamePB: string; aDB_ID, aUlfd: Integer; aBrukerFehlt: Boolean; const aZusatzInfo: string = ''): Boolean;
     procedure onFehlerGridUpdateData(aSender: TObject);
     procedure onAllePruefenClick(aSender: TObject);
     procedure onAlleNichtPruefen(aSender: TObject);
@@ -991,7 +991,7 @@ Wenn das nicht gelingt, ist die PB-Nr. in �aPB� ungueltig.
 Diese Kontrolle ist notwendig, weil die PB-Nummern in Ladis manchmal verloren gehen.
 (Z.B �0000000000�)
 }
-function TPbVersandManager.CheckEinenVersand(aPI: LongWord; const aPB, aPbMitVersion: string; aAnalyseNr: Integer; const aAnalyseBez: string; aKundeNr: Integer; const aKundeName, aDateinamePB: string; aDB_ID, aUlfd: Integer; const aZusatzInfo: string = ''): Boolean;
+function TPbVersandManager.CheckEinenVersand(aPI: int64; const aPB, aPbMitVersion: string; aAnalyseNr: Integer; const aAnalyseBez: string; aKundeNr: Integer; const aKundeName, aDateinamePB: string; aDB_ID, aUlfd: Integer; aBrukerFehlt: Boolean; const aZusatzInfo: string = ''): Boolean;
 var
   mProbe : TProbe;
   mFehlerInfo : TStringlist;
@@ -1010,10 +1010,10 @@ begin
       then exit;
 
       mFehlerInfo.Clear;
-      mFehlerInfo.Add(Format('Konnte die Probe "PI%d" nicht mit der PB-Nr. "%s" finden!',[aPI,aPB]));
+      mFehlerInfo.Add(Format('Konnte die Probe "PI%s" nicht mit der PB-Nr. "%s" finden!',[IntToStr(aPI),aPB]));
       mFehlerInfo.Add('Mögliche Ursache');
       mFehlerInfo.Add(Format('-> Die PB-Nr. "%s" ist ungültig!',[aPB]));
-      mFehlerInfo.Add(Format('-> Die Probe "PI%d" ist nicht mehr vorhanden!',[aPI]));
+      mFehlerInfo.Add(Format('-> Die Probe "PI%s" ist nicht mehr vorhanden!',[IntToStr(aPI)]));
       mFehlerInfo.Add('---');
       mFehlerInfo.Add('Prüfen Sie bitte folgendes:');
       mFehlerInfo.Add('-> Probe in Ladis vorhanden?');
@@ -1035,6 +1035,36 @@ begin
                                  aDB_ID,
                                  aULfd);
     end;//if
+
+// TODO: if aBrukerFehlt
+//  then begin
+//    mFehlerInfo.Clear;
+//    mFehlerInfo.Add(Format('Konnte die Probe "PI%d" nicht mit der PB-Nr. "%s" finden!',[aPI,aPB]));
+//    mFehlerInfo.Add('Mögliche Ursache');
+//    mFehlerInfo.Add(Format('-> Die PB-Nr. "%s" ist ungültig!',[aPB]));
+//    mFehlerInfo.Add(Format('-> Die Probe "PI%d" ist nicht mehr vorhanden!',[aPI]));
+//    mFehlerInfo.Add('---');
+//    mFehlerInfo.Add('Prüfen Sie bitte folgendes:');
+//    mFehlerInfo.Add('-> Probe in Ladis vorhanden?');
+//    mFehlerInfo.Add('-> Kann die Probe mit der PB-Nr. in Ladis geladen werden?');
+//    mFehlerInfo.Add('-> PB-PDF in Ordnung?');
+//
+//    if(Trim(aZusatzInfo) <> '')
+//    then mFehlerInfo.Add(aZusatzInfo);
+//
+//    fPbVersandFehler.AddFehler(aPI,
+//                               aPbMitVersion,
+//                               aAnalyseNr,
+//                               aAnalyseBez,
+//                               aKundeNr,
+//                               aKundeName,
+//                               mFehlerInfo.Text,
+//                               aDateinamePB,
+//                               false,
+//                               aDB_ID,
+//                               aULfd);
+//
+//  end;//if
   finally
     mFehlerInfo.Free;
     mProbe.Free;
@@ -1117,7 +1147,8 @@ begin
                                      mPbVersand.KundeName,
                                      mPbVersand.Datei,
                                      mPbVersand.DbID,
-                                     mPbVersand.ULfd
+                                     mPbVersand.ULfd,
+                                     mPbVersand.BrukerFehlt
                                      )
             then result := false;
           end;//for
@@ -1413,9 +1444,6 @@ var
   mPrtPbVersand : TPbVersand;
   mPDFdm: TPDFdm;
   mDatei : string;
-// TODO:
-//mKundeNr,
-//mKomplettDateiname: string;
 begin
   if fAbbruch
   then raise EPbVersandAbbruch.Create();
@@ -4225,7 +4253,9 @@ begin
                                     VersandDatasetDB.FieldByName('KundeName').AsString,
                                     VersandDatasetDB.FieldByName('NurDatei').AsString,
                                     VersandDatasetDB.FieldByName('ID').AsInteger,
-                                    VersandDatasetDB.FieldByName('Ulfd').AsInteger)
+                                    VersandDatasetDB.FieldByName('Ulfd').AsInteger,
+                                    false // Nur Dummy. Bruker ist nicht relevant
+                                    )
           then begin
             // Die Probe kann nicht in Ladis gefunden werden
             mFehlerListe.Add(mPB);
