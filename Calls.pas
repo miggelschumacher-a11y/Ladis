@@ -6913,7 +6913,7 @@ begin {DruckeProbenBegleitscheine}
       begin
 //        17.06.2022
 //        Zukünftig soll die Routine "TAnalyseDB.StaticVorblattPBG" die Nummer des Vorblattes zurückgeben.
-//        Momentan ist der Code noch nicht richtig programmiert.
+//        Momentan ist der Code noch nicht vollständig programmiert.
 //        Datenbank-Einträge mit dem Wert ungleich 0, werden als Druck ohne Vorblatt interpretiert.
         if (TAnalyseDB.StaticVorblattPBG(Main.CurrentConString, Data.PruefAuftrag[i].Art) <> 0)
         then continue;
