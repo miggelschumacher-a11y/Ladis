@@ -495,6 +495,7 @@ end;
 
 function TProbe.PruefeEineGenehmigung(aPruefauftragIndex: Integer): Boolean;
 begin
+  result := fLadisProbe.PruefAuftrag[aPruefauftragIndex].Genehmigt = 1;
 end;
 
 function TProbe.PruefeGenehmigungen: Boolean;
