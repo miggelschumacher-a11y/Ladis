@@ -62,7 +62,7 @@ implementation
 
 uses Forms, Windows, SysUtils, JclStrings, Typen, uNummernliste, Sonstig, Calls,
   uConvertDatum, DateUtils, uInfoTextManager, Math, Menus, System.IOUtils,
-  Variants;
+  Variants, uFehlerMemData;
 
 {
   ************************************************************************************************************************************************************************************************************************************************** TProbeManager ***************************************************************************************************************************************************************************************************************************************************
@@ -493,6 +493,7 @@ var
   mDateiname: string;
   mOk: Boolean;
   mPtrPruefSatz: TPruefsatz;
+  mFehlerID: Integer;
 begin
   LadisDB.mtPruef.DisableControls;
   mInfo:= TStringlist.Create;
@@ -557,6 +558,10 @@ begin
             end;//if
           end else mOk := false;
 
+          if fProbeManagerInfo.FehlerMemData.mtFehler.Locate('PB',LadisDB.mtPruefPbNr.Text,[])
+          then mFehlerID := fProbeManagerInfo.FehlerMemData.mtFehler.FieldByName('ID').AsInteger
+          else mFehlerID := 0;
+
           fProbeManagerInfo.AddFehler(LadisDB.mtPruefPI.AsLargeInt,
                                       LadisDB.mtPruefPbNr.Text,
                                       LadisDB.mtPruefAnalyseart.AsInteger,
@@ -567,7 +572,9 @@ begin
                                       TPath.GetFileName(mDateiname),
                                       mOk,
                                       0, // ProbeRef wird hier nicht gebraucht
-                                      LadisDB.mtPruefULfd.AsInteger
+                                      LadisDB.mtPruefULfd.AsInteger,
+                                      mFehlerID,
+                                      fhlProbeManager
                                       );
 
         end;

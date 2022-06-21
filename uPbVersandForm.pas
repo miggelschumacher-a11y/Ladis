@@ -305,7 +305,10 @@ end;
 
 procedure TPbVersandForm.btnZeigeFehlerClick(Sender: TObject);
 begin
-  PostMessage(Handle, cOnShowPbVersandFehler, 1, 0);
+  PostMessage(Handle,
+              cOnShowPbVersandFehler,
+              Integer(fPbVersandManager.VersandCheckList),
+              0);
 end;
 
 procedure TPbVersandForm.CheckData;
@@ -941,7 +944,7 @@ end;
 
 procedure TPbVersandForm.OnShowPbVersandFehler(var Msg : TMessage);
 begin
-  fPbVersandManager.ShowFehler(self, Boolean(Msg.WParam));
+  fPbVersandManager.ShowFehler(self, TVersandCheckList(Msg.WParam));
 end;
 
 procedure TPbVersandForm.OrdnerDurchSuchen;

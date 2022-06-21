@@ -63,20 +63,32 @@ var
   mPbAbschlussForm: TPbAbschlussForm;
   i : integer;
   d: TDateTime;
+  mVersandCheck: TVersandCheck;
 begin
   aVersandManager.AbschlussMitarbeiterNr.Clear;
   aVersandManager.AbschlussMitarbeiterNr.Add(IntToStr(Zugriff.Nummer));
-  aVersandManager.PrepAbschlussDaten(aStatus,
-                                     true // Genehmigt prüfen
-                                     );
+  aVersandManager.PrepAbschlussDaten(aStatus);
+
   if aVersandManager.VersandDatasetDB.IsEmpty then begin
     // Keine Daten
-    LadisMessage(['Keine bzw. keine genehmigten Daten vorhanden!' ], mtInformation);
+    LadisMessage(['Keine Daten vorhanden!' ], mtInformation);
     exit;
   end;
 
   mPbAbschlussForm := TPbAbschlussForm.Create(aOwner, aVersandManager);
   try
+    if not aVersandManager.PruefeGenehmigungen(aVersandManager.VersandDatasetDB,
+                                               true // Alle Fehler aus Dataset löschen
+                                               )
+    then begin
+      PostMessage(aVersandManager.MsgWin,
+                  cOnShowPbVersandFehler,
+                  Integer(aVersandManager.VersandCheckList),
+                  0);
+      Application.ProcessMessages;
+      exit;
+    end;//if
+
     mPbAbschlussForm.VersandStatus := aStatus;
     // aStatus = TPbVersandStatus.pbvsNeu
     if (aStatus = TPbVersandStatus.pbvsNeu)
@@ -121,3 +133,5 @@ end;
 {$R *.dfm}
 
 end.
+
+

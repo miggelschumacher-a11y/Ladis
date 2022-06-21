@@ -6,6 +6,10 @@ uses
   System.SysUtils, System.Classes, Data.DB, Datasnap.DBClient;
 
 type
+  TFehlerType = ( fhlGenehmigung,
+                  fhlPIperPBladen,
+                  fhlProbeManager );
+
   TFehlerMemData = class(TDataModule)
     mtFehler: TClientDataSet;
     mtFehlerID: TAutoIncField;
@@ -21,6 +25,7 @@ type
     mtFehlerOk: TSmallintField;
     mtFehlerDB_ID: TIntegerField;
     mtFehlerUlfd: TSmallintField;
+    mtFehlerFehlerTyp: TSmallintField;
     procedure DataModuleCreate(Sender: TObject);
     procedure mtFehlerCalcFields(DataSet: TDataSet);
     procedure mtFehlerOkGetText(Sender: TField; var Text: string; DisplayText: Boolean);

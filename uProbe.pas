@@ -15,6 +15,22 @@ type
   EUngueltigesDatum = class(ELadisException)
   end;
 
+  //1 Pruefauftrag-Genehmigung
+  TGenehmigung = class(TInterfacedObject)
+  private
+    fGenehmigt: Boolean;
+    fPruefauftragIndex: Integer;
+    fPruefauftragIstVorhanden: Boolean;
+  public
+    property Genehmigt: Boolean read fGenehmigt write fGenehmigt;
+    property PruefauftragIndex: Integer read fPruefauftragIndex write fPruefauftragIndex;
+    property PruefauftragIstVorhanden: Boolean read fPruefauftragIstVorhanden write fPruefauftragIstVorhanden;
+  end;
+
+  TGenehmigungsListe = class(TObjectList<TGenehmigung>)
+  end;
+
+
   {{
   Besteht aus "PI" und "Ulfd" des Ladis-Pruefsatzes.
   }
@@ -51,7 +67,6 @@ type
     procedure SortByPiUlfd;
   end;
 
-
   TProbe = class(TInterfacedObject)
   private
     fAktion: TProbeConst.TStatus;
@@ -63,6 +78,7 @@ type
     fSatzNr: Integer;
     fDatei: string;
     fAnalyseDB: TAnalyseDB;
+    fGenehmigungen: TGenehmigungsListe;
     procedure DateiSpeicherReservieren;
     function GetProbePruefauftraege(Index: Integer): TPruefAuftrag;
     procedure SetProbePruefauftraege(Index: Integer; Value: TPruefAuftrag);
@@ -104,6 +120,8 @@ type
     function LoadProbePerPB(const aPbNr: string; aMitPruefSatz: Boolean = true; aMonateZurueck: Integer = 11): Boolean;
     function FindPruefAuftragPerPbNr(const aPbNr: string): Integer;
     procedure KeinProbenbegleitschein(aLadisProbe: ProbenType);
+    function PruefeEineGenehmigung(aPruefauftragIndex: Integer): Boolean;
+    function PruefeGenehmigungen: Boolean;
     property KundenAuftrag: string read fKundenAuftrag write fKundenAuftrag;
     property LadisProbe: ProbenType read fLadisProbe write SetLadisProbe;
     property MonatJahr: Word read fMonatJahr;
@@ -113,6 +131,7 @@ type
     property KundenListe: TKundenListe read fKundenListe write fKundenListe;
     property ProbePruefauftraege[Index: Integer]: TPruefAuftrag read GetProbePruefauftraege write SetProbePruefauftraege;
     property Datei: string read fDatei write fDatei;
+    property Genehmigungen: TGenehmigungsListe read fGenehmigungen write fGenehmigungen;
   end;
 
   TProbenListe = class(TBasisList<TProbe>)
@@ -144,6 +163,7 @@ implementation
 uses
   NetzIO, Sonstig, Calls, uAnalyse, uGlimsProbePruefauftrag, Math, uConvertDatum,
   dKalender, DateUtils, uDatei, System.IOUtils, uInfoTextManager;
+
 {
 ************************************************************************************************************************************************************************************************************************************************ TProbenIdentListe *************************************************************************************************************************************************************************************************************************************************
 }
@@ -222,10 +242,12 @@ begin
   inherited Create;
   FPruefsatzListe:= TPruefsatzListe.Create;
   FKundenListe := TKundenListe.Create;
+  fGenehmigungen := TGenehmigungsListe.Create();
 end;
 
 destructor TProbe.Destroy;
 begin
+  FreeAndNil(fGenehmigungen);
   PruefsatzListe.Free;
   KundenListe.Free;
   inherited Destroy;
@@ -434,7 +456,8 @@ begin
     result := false;
     Clear(FLadisProbe,Sizeof(fLadisProbe));
     fSatzNr := ProbPbVz.ReadStr(aPbNr);
-    if (fSatzNr > 0) then begin
+    if (fSatzNr > 0)
+    then begin
       Calls.LoadProbe(fSatzNr, fLadisProbe);
 
       if (GetPI = '0000000000')
@@ -468,6 +491,31 @@ end;
 function TProbe.ProbeExists(const aPI: string): Boolean;
 begin
   result := SuchPiEintrag(aPI, fSatzNr, fMonatJahr);
+end;
+
+function TProbe.PruefeEineGenehmigung(aPruefauftragIndex: Integer): Boolean;
+begin
+end;
+
+function TProbe.PruefeGenehmigungen: Boolean;
+var
+  I : Integer;
+  mGenehmigung : TGenehmigung;
+begin
+  Genehmigungen.Clear;
+  for I := 1 to Length(fLadisProbe.PruefAuftrag)
+  do begin
+    mGenehmigung  := TGenehmigung.Create();
+    mGenehmigung.PruefauftragIndex := i;
+    Genehmigungen.Add(mGenehmigung);
+
+    if (fLadisProbe.PruefAuftrag[i].Art <= 0)
+    then Continue;
+
+    mGenehmigung.PruefauftragIstVorhanden := true;
+    if PruefeEineGenehmigung(i)
+    then mGenehmigung.Genehmigt := true;
+  end;//for
 end;
 
 procedure TProbe.RemoveAnalyse(aPruefSatz: TPruefsatz);
@@ -660,7 +708,6 @@ begin
   mLadisProbe.PiLfd := aPiLfd;
   result := Static_GetPI(mLadisProbe);
 end;
-
 
 {
 *************************************************************************************************************************************************************************************************************************************************** TProbenListe ***************************************************************************************************************************************************************************************************************************************************
