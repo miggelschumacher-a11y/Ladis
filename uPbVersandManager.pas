@@ -335,7 +335,7 @@ type
     Diese Kontrolle ist notwendig, weil die PB-Nummern in Ladis manchmal verloren gehen.
     (Z.B �0000000000�)
     }
-    function CheckEinenVersand(aPI: int64; const aPB, aPbMitVersion: string; aAnalyseNr: Integer; const aAnalyseBez: string; aKundeNr: Integer; const aKundeName, aDateinamePB: string; aDB_ID, aUlfd: Integer; aBrukerFehlt: Boolean; const aZusatzInfo: string = ''): Boolean;
+    function CheckEinenVersand(aPI: int64; const aPB, aPbMitVersion: string; aAnalyseNr: Integer; const aAnalyseBez: string; aKundeNr: Integer; const aKundeName, aDateinamePB: string; aDB_ID, aUlfd: Integer; aBrukerFehlt: Boolean; var aProbe: TProbe; const aZusatzInfo: string = ''): Boolean;
     procedure onFehlerGridUpdateData(aSender: TObject);
     procedure onAllePruefenClick(aSender: TObject);
     procedure onAlleNichtPruefen(aSender: TObject);
@@ -1014,20 +1014,18 @@ Wenn das nicht gelingt, ist die PB-Nr. in �aPB� ungueltig.
 Diese Kontrolle ist notwendig, weil die PB-Nummern in Ladis manchmal verloren gehen.
 (Z.B �0000000000�)
 }
-function TPbVersandManager.CheckEinenVersand(aPI: int64; const aPB, aPbMitVersion: string; aAnalyseNr: Integer; const aAnalyseBez: string; aKundeNr: Integer; const aKundeName, aDateinamePB: string; aDB_ID, aUlfd: Integer; aBrukerFehlt: Boolean; const aZusatzInfo: string = ''): Boolean;
+function TPbVersandManager.CheckEinenVersand(aPI: int64; const aPB, aPbMitVersion: string; aAnalyseNr: Integer; const aAnalyseBez: string; aKundeNr: Integer; const aKundeName, aDateinamePB: string; aDB_ID, aUlfd: Integer; aBrukerFehlt: Boolean; var aProbe: TProbe; const aZusatzInfo: string = ''): Boolean;
 var
-  mProbe : TProbe;
   mFehlerInfo : TStringlist;
   mPbNrControlListe: TStringlist;
   mFehlerID: Integer;
 begin
   result := true;
-  mProbe := TProbe.Create;
   mPbNrControlListe:= TStringlist.Create;
   mFehlerInfo := TStringlist.Create;
   try
     // Kann der Pruefbericht mit der PB-Nummer in "aPB" geladen werden?
-    if not mProbe.LoadProbePerPB(aPB)
+    if not aProbe.LoadProbePerPB(aPB)
     then begin
       // Der Pruefbericht kann nicht mit der PB-Nummer in "aPB" geladen werden.
       result := false;
@@ -1096,7 +1094,6 @@ begin
 //  end;//if
   finally
     mFehlerInfo.Free;
-    mProbe.Free;
   end;
 end;
 
@@ -1226,11 +1223,14 @@ var
   mPbVersand : TPbVersand;
   mNichtPruefenListe : TList<String>;
   mDataSetPos : string;
+  // Hier nur Dummy
+  mProbe: TProbe;
 begin
   result := true;
   mNichtPruefenListe := TList<String>.Create;
   mPbNummernListe := TStringlist.Create;
   mPbSuchListe := TPbVersandListe.Create;
+  mProbe:= TProbe.Create;
   try
     mDataSetPos := fPbVersandFehler.FehlerMemData.mtFehler.FieldByName('PB').AsString;
     fPbVersandFehler.FehlerMemData.mtFehler.DisableControls;
@@ -1285,7 +1285,8 @@ begin
                                      mPbVersand.Datei,
                                      mPbVersand.DbID,
                                      mPbVersand.ULfd,
-                                     mPbVersand.BrukerFehlt
+                                     mPbVersand.BrukerFehlt,
+                                     mProbe
                                      )
             then result := false;
           end;//for
@@ -1319,6 +1320,7 @@ begin
 
     fPbVersandFehler.FehlerMemData.mtFehler.EnableControls;
   finally
+    mProbe.Free;
     mNichtPruefenListe.Free;
     mPbSuchListe.Free;
     mPbNummernListe.Free;
@@ -3559,7 +3561,8 @@ begin
                                      aDataset.FieldByname('NurDatei').AsString,
                                      aDataset.FieldByname('ID').AsInteger,
                                      aDataset.FieldByname('Ulfd').AsInteger,
-                                     false //BrukerFehlt
+                                     false, //BrukerFehlt
+                                     mProbe
                                      );
             if mOk
             // Die Probe konnte per PB-Nr geladen werden.
@@ -4338,7 +4341,9 @@ var
   // Bei "true" wird das Fehler-Fromular geöffnet
   mFehlerListe: TStringlist;
   mPruefsatzGefunden: Boolean;
+  mProbeDummy: TProbe;
 begin
+  mProbeDummy:= TProbe.Create;
   mPbUndKunde:= TStringList.Create;
   mFehlerListe:= TStringlist.Create;
   mFehlerText := TStringlist.Create;
@@ -4392,7 +4397,8 @@ begin
                                     VersandDatasetDB.FieldByName('NurDatei').AsString,
                                     VersandDatasetDB.FieldByName('ID').AsInteger,
                                     VersandDatasetDB.FieldByName('Ulfd').AsInteger,
-                                    false // Nur Dummy. Bruker ist nicht relevant
+                                    false, // Nur Dummy. Bruker ist nicht relevant
+                                    mProbeDummy
                                     )
           then begin
             // Die Probe kann nicht in Ladis gefunden werden
@@ -4578,7 +4584,7 @@ begin
     then begin
       PostMessage(MsgWin, cOnShowPbVersandFehler, 0, 0);
     end;//if
-
+    mProbeDummy.Free;
     mFehlerListe.Free;
     mFehlerText.Free;
     mPbUndKunde.Free;
