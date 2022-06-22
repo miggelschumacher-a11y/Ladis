@@ -159,7 +159,7 @@ type
     destructor Destroy; override;
     class procedure StaticShow(const aConnectionString: string; aPbVersandMananger: TPbVersandManager); static;
     class function StaticInstanceIsActive: Boolean; static;
-    procedure PruefeGenehmigungen;
+    procedure PruefeGenehmigungen(aShowFehlerForm: Boolean);
   end;
 
 implementation
@@ -268,7 +268,7 @@ end;
 
 procedure TPbVersandForm.btnGenehmigtClick(Sender: TObject);
 begin
-  PruefeGenehmigungen;
+  PruefeGenehmigungen(true (*ShowFehlerForm*) );
 end;
 
 procedure TPbVersandForm.btnOrdnerDurchSuchenClick(Sender: TObject);
@@ -1006,7 +1006,7 @@ begin
   PruefeOrdner(edArchiv, ExpandUNCFileName(TKonfig.StaticHoleArchivOrdner(Main.CurrentConString)), vsoArchiv);
 end;
 
-procedure TPbVersandForm.PruefeGenehmigungen;
+procedure TPbVersandForm.PruefeGenehmigungen(aShowFehlerForm: Boolean);
 var
   mMasterID: integer;
   mDetailID: integer;
@@ -1043,7 +1043,7 @@ begin
                                                                                      aProbe
                                                                                      );
                                      end,
-                                   // TAddFehlerFn
+                                     // TAddFehlerFn
                                      procedure(aVersandFehler: IFehler; aFehlerInfo: TStringlist)
                                      begin
                                         aVersandFehler.AddFehler(grdAnalyse.DataSource.DataSet.FieldByname('PI').AsLargeInt,
@@ -1079,6 +1079,7 @@ begin
   end;
 
   if not mOk
+  and aShowFehlerForm
   then begin
     fPbVersandManager.VersandCheckList.Clear;
     PostMessage(fPbVersandManager.MsgWin,
@@ -1246,6 +1247,7 @@ end;
 
 
 end.
+
 
 
 

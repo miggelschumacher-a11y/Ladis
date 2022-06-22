@@ -374,7 +374,8 @@ object PbVersandForm: TPbVersandForm
               ReadOnly = True
               Title.Alignment = taCenter
               Title.Caption = 'G'
-              Visible = False
+              Width = 25
+              Visible = True
             end>
         end
         object JvDBNavigator1: TJvDBNavigator
