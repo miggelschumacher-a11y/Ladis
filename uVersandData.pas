@@ -252,19 +252,19 @@ begin
   mtVersandDtl['Ulfd'] := aUlfd;
   mtVersandDtl['Genehmigt'] := Integer(aGenehmigt);
 
-  mPng := TPngImage.Create;
-  mImageStream := TMemoryStream.Create;
-  try
-    if(mtVersandDtl.FieldByName('Genehmigt').AsInteger = 1)
-    then mPng.LoadFromFile(NormDirVz + 'icons\flag_green.png')
-    else mPng.LoadFromFile(NormDirVz + 'icons\flag_red.png');
-
-    mPng.SaveToStream(mImageStream);
-    mtVersandDtlGenehmigtImg.LoadFromStream(mImageStream);
-  finally
-    mImageStream.Free;
-    mPng.Free;
-  end;
+//  mPng := TPngImage.Create;
+//  mImageStream := TMemoryStream.Create;
+//  try
+//    if(mtVersandDtl.FieldByName('Genehmigt').AsInteger = 1)
+//    then mPng.LoadFromFile(NormDirVz + 'icons\flag_green.png')
+//    else mPng.LoadFromFile(NormDirVz + 'icons\flag_red.png');
+//
+//    mPng.SaveToStream(mImageStream);
+//    mtVersandDtlGenehmigtImg.LoadFromStream(mImageStream);
+//  finally
+//    mImageStream.Free;
+//    mPng.Free;
+//  end;
 
   mtVersandDtl.Post;
   mtVersandMst.Edit;

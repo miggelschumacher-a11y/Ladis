@@ -312,9 +312,11 @@ end;
 
 procedure TPbVersandForm.btnZeigeFehlerClick(Sender: TObject);
 begin
+ // Wenn die Checkliste leer ist, wird kein Prüfen ausgelöst.
+  fPbVersandManager.VersandCheck.VersandCheckListe.Clear;
   PostMessage(Handle,
               cOnShowPbVersandFehler,
-              Integer(fPbVersandManager.VersandCheckList),
+              Integer(fPbVersandManager.VersandCheck),
               0);
 end;
 
@@ -834,16 +836,30 @@ end;
 
 procedure TPbVersandForm.imgGenehmigtGetGraphicClass(Sender: TObject; AStream: TMemoryStream; var GraphicClass: TGraphicClass);
 var
-  mBild: TPngImage;
+  mImage: TPngImage;
+  mImageStream : TMemoryStream;
 begin
   GraphicClass := TPngImage;
-  mBild := TPngImage.Create;
+  mImage:= TPngImage.Create;
+  mImageStream := TMemoryStream.Create;
   try
-    mBild.TransparentColor := clWhite;
-    mBild.Transparent := true;
-    mBild.SaveToStream(aStream);
+//    if(grdAnalyse.DataSource.DataSet.FieldByName('Genehmigt').AsInteger = 1)
+//    then mImage.LoadFromFile(NormDirVz + 'icons\flag_green.png')
+//    else mImage.LoadFromFile(NormDirVz + 'icons\flag_red.png');
+
+//    if(grdAnalyse.DataSource.DataSet.FieldByName('Genehmigt').AsInteger = 1)
+//    then TJvDBImage(sender).Picture.LoadFromFile(NormDirVz + 'icons\flag_green.png')
+//    else TJvDBImage(sender).Picture.LoadFromFile(NormDirVz + 'icons\flag_red.png');
+
+
+//    grdAnalyse.DataSource.DataSet.Edit;
+//    mImage.SaveToStream(mImageStream);
+//    grdAnalyse.DataSource.DataSet.Edit;
+//    TBlobField(grdAnalyse.DataSource.DataSet.FieldByName('GenehmigtImg')).LoadFromStream(mImageStream);
+//    grdAnalyse.DataSource.DataSet.Post;
   finally
-    mBild.Free;
+    mImageStream.Free;
+    mImage.Free;
   end;
 end;
 
@@ -934,6 +950,7 @@ begin
 
   fPbVersandManager.MitInfo := true;
   CheckData;
+  PruefeGenehmigungen(false (* Fehlerform nicht öffnen *));
 
 //  if (WaitForSingleObject(fPbVersandManager.DurchsuchenLaeuftEvent, 0) = WAIT_OBJECT_0)
 //  then begin
@@ -948,12 +965,12 @@ end;
 
 procedure TPbVersandForm.OnPruefePB(var Message: TMessage);
 begin
-  PruefeGenehmigungen;
+  PruefeGenehmigungen( true (*ShowFehlerForm*) );
 end;
 
 procedure TPbVersandForm.OnShowPbVersandFehler(var Msg : TMessage);
 begin
-  fPbVersandManager.ShowFehler(self, TVersandCheckList(Msg.WParam));
+  fPbVersandManager.ShowFehler(self, TVersandCheck(Msg.WParam));
 end;
 
 procedure TPbVersandForm.OrdnerDurchSuchen;
@@ -1008,23 +1025,20 @@ end;
 
 procedure TPbVersandForm.PruefeGenehmigungen(aShowFehlerForm: Boolean);
 var
-  mMasterID: integer;
-  mDetailID: integer;
   mOk: Boolean;
+  mAlleGenehmigtInDatei: Boolean;
   mIgnorPbList: TStringList;
-
 begin
   mIgnorPbList := TStringList.Create();
   fPbVersandManager.PbVersandFehler.Clear;
-  mMasterID := grdDatei.DataSource.DataSet.FieldByName('ID').AsInteger;
-  mDetailID := grdAnalyse.DataSource.DataSet.FieldByName('ID').AsInteger;
   Enabled := false;
   try
     grdDatei.DataSource.DataSet.First;
     while not grdDatei.DataSource.DataSet.Eof
     do begin
+      mAlleGenehmigtInDatei := false;
       grdAnalyse.DataSource.DataSet.First;
-      mOk := fPbVersandManager.PruefeGenehmigungen(
+      if not fPbVersandManager.PruefeGenehmigungen(
                                      grdAnalyse.DataSource.DataSet,
                                      // TCheckEinenVersandFn
                                      function(aProbe: TProbe; const aPbNrText:string):Boolean
@@ -1068,26 +1082,28 @@ begin
                                      end,
                                      mIgnorPbList
                                      )
-             and mOk;
+      then mOk := false
+      else mAlleGenehmigtInDatei := true;
+
+      grdDatei.DataSource.DataSet.Edit;
+      grdDatei.DataSource.DataSet.FieldByName('Genehmigt').AsInteger := Integer(mAlleGenehmigtInDatei);
       grdDatei.DataSource.DataSet.Next;
     end;//while
   finally
     mIgnorPbList.Free;
     Enabled := true;
-    grdDatei.DataSource.DataSet.Locate('ID',mMasterID,[]);
-    grdAnalyse.DataSource.DataSet.Locate('ID',mDetailID,[]);
   end;
 
   if not mOk
   and aShowFehlerForm
   then begin
-    fPbVersandManager.VersandCheckList.Clear;
+    // Wenn die Checkliste leer ist, wird kein Prüfen ausgelöst.
+    fPbVersandManager.VersandCheck.VersandCheckListe.Clear;
     PostMessage(fPbVersandManager.MsgWin,
                 cOnShowPbVersandFehler,
-                Integer(fPbVersandManager.VersandCheckList),
+                Integer(fPbVersandManager.VersandCheck),
                 0);
     Application.ProcessMessages;
-    fPbVersandManager.VersandCheckList.Clear;
   end;//if
 end;
 

@@ -128,10 +128,10 @@ begin
     then begin
       // Die Daten sind gerade geprüft worden.
       // Wenn die Checkliste leer ist, wird kein Prüfen ausgelöst.
-      aVersandManager.VersandCheckList.Clear;
+      aVersandManager.VersandCheck.VersandCheckListe.Clear;
       PostMessage(aVersandManager.MsgWin,
                   cOnShowPbVersandFehler,
-                  Integer(aVersandManager.VersandCheckList),
+                  Integer(aVersandManager.VersandCheck),
                   0);
       Application.ProcessMessages;
       exit;

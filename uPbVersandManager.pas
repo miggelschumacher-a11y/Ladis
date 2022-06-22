@@ -28,18 +28,11 @@ type
 
   TVersandCheck = class(TObject)
   private
-    fVersandCheckType: TFehlerType;
-    fAllePruefen: Boolean;
-    fDataset: TDataset;
-    fVersandListe: TPbVersandListe;
+    fVersandCheckListe: TBasisList<TFehlerType>;
   public
-    property VersandListe: TPbVersandListe read fVersandListe write fVersandListe;
-    property AllePruefen: Boolean read fAllePruefen write fAllePruefen;
-    property Dataset: TDataset read fDataset write fDataset;
-    property VersandCheckType: TFehlerType read fVersandCheckType write fVersandCheckType;
-  end;
-
-  TVersandCheckList = class(TBasisList<TVersandCheck>)
+    constructor Create; reintroduce;
+    destructor Destroy; override;
+    property VersandCheckListe: TBasisList<TFehlerType> read fVersandCheckListe write fVersandCheckListe;
   end;
 
   EPbVersandManager = class(ELadisException)
@@ -122,7 +115,9 @@ type
       fLockInfo: TCriticalSection;
       fLockProgress: TCriticalSection;
       fBrukerOrdner: string;
-      fVersandCheckList: TVersandCheckList;
+      fVersandCheck: TVersandCheck;
+      fGreenFlag: TMemoryStream;
+      fRedFlag: TMemoryStream;
     {{
     GetVersandDtl is the read access method of the VersandDtl property.
     }
@@ -463,7 +458,7 @@ type
     function GetDuration: string;
     //1 Loescht  die Dateien aus dem Lokal-Out-Ordner, wenn sie nicht in der DB vorhanden sind.
     procedure CleanLokalOut;
-    procedure ShowFehler(aOwner: TComponent; aVersandCheckList: TVersandCheckList);
+    procedure ShowFehler(aOwner: TComponent; aVersandCheck: TVersandCheck);
     procedure onDestroyFehlerForm(aSender: TObject);
     procedure onOeffnePB_PDF_Click(aSender: TObject);
     procedure DoInfo(aInfoFn: TInfoFn);
@@ -507,8 +502,8 @@ type
     property KomplettTimeInfo: string read GetKomplettTimeInfo;
     property MailList: TList<TMailItem> read fMailList;
     property BrukerOrdner: string read fBrukerOrdner;
-    property VersandCheckList: TVersandCheckList read fVersandCheckList write fVersandCheckList;
     property PbVersandFehler: IFehler read fPbVersandFehler;
+    property VersandCheck: TVersandCheck read fVersandCheck write fVersandCheck;
   end;
 
 implementation
@@ -545,6 +540,20 @@ type
   Constructor Create overrides the inherited Create.
   First inherited Create is called, then the internal data structure is initialized
 }
+{
+************************************************************************************************************************************************************************************************************************************************** TVersandCheck ***************************************************************************************************************************************************************************************************************************************************
+}
+constructor TVersandCheck.Create;
+begin
+  VersandCheckListe := TBasisList<TFehlerType>.Create();
+end;
+
+destructor TVersandCheck.Destroy;
+begin
+  FreeAndNil(fVersandCheckListe);
+  inherited Destroy;
+end;
+
 {
 ************************************************************************************************************************************************************************************************************************************************ EPbVersandAbbruch *************************************************************************************************************************************************************************************************************************************************
 }
@@ -593,7 +602,11 @@ begin
   fPB_NichtmehrPruefenListe.Duplicates := TDuplicates.dupIgnore;
   fLockProgress := TCriticalSection.Create();
   fLockInfo := TCriticalSection.Create();
-  fVersandCheckList := TVersandCheckList.Create();
+  fVersandCheck := TVersandCheck.Create();
+  fRedFlag := TMemoryStream.Create();
+  fRedFlag.LoadFromFile(NormDirVz + 'icons\flag_red.png');
+  fGreenFlag := TMemoryStream.Create();
+  fGreenFlag.LoadFromFile(NormDirVz + 'icons\flag_green.png');
 end;
 
 {{
@@ -602,7 +615,9 @@ First all owned fields are free'd, finally inherited Destroy is called.
 }
 destructor TPbVersandManager.Destroy;
 begin
-  FreeAndNil(fVersandCheckList);
+  FreeAndNil(fGreenFlag);
+  FreeAndNil(fRedFlag);
+  FreeAndNil(fVersandCheck);
   FreeAndNil(fLockInfo);
   FreeAndNil(fLockProgress);
   FreeAndNil(fPB_NichtmehrPruefenListe);
@@ -3026,11 +3041,12 @@ procedure TPbVersandManager.onAlleNochmalPruefen(aSender: TObject);
 var
   mVersandCheck: TVersandCheck;
 begin
+  Application.ProcessMessages;
   fPB_NichtmehrPruefenListe.Clear;
-
+  VersandCheck.VersandCheckListe.Clear;
   PostMessage(MsgWin,
               cOnPruefePB,
-              Integer(VersandCheckList),
+              Integer(VersandCheck),
               0);
 end;
 
@@ -3528,7 +3544,8 @@ var
   mFehlerInfo: TStringList;
   mPbNrText: string;
   mProbe: TProbe;
-  mOk: Boolean;
+  mAktuellerOk: Boolean;
+  mAlleOk: Boolean;
 begin
   if(aClearFehler)
   then begin
@@ -3536,7 +3553,7 @@ begin
     fPB_NichtmehrPruefenListe.Clear;
   end;
 
-  mOk := true;
+  mAlleOk := true;
   mID := aDataset.FieldByName('ID').AsInteger;
   aDataset.DisableControls;
   try
@@ -3547,31 +3564,44 @@ begin
       while not aDataset.Eof
       do begin
         try
+          mAktuellerOk := true;
           mFehlerInfo.Clear;
           mPbNrText := IntToStr(TProbenAnalyse.StaticGetPB(aDataset.FieldByname('PB').AsString));
-          // Soll geprüft werden?
-//          if(fPB_NichtmehrPruefenListe.IndexOf(mPbNrText) >= 0)
-//          then continue;
           // Prüfen, ob die PB-Nummer schon in der Liste ist.
           if(aIgnorPbListe.indexOf(mPbNrText) < 0)
           then begin
             // Die PB-Nummer ist noch nicht in der Liste.
             aIgnorPbListe.Add(mPbNrText);
-            mOk := aCheckEinenVersandFn(mProbe, mPbNrText);
-
-            if mOk
-            // Die Probe konnte per PB-Nr geladen werden.
-            // Jetzt prüfen, ob sie genehmigt ist.
-            and not aPruefeEineGenehmigungFn(mProbe)
+            if aCheckEinenVersandFn(mProbe, mPbNrText)
             then begin
-              // Sie ist nicht genehmigt.
-              mOk := False;
-              mFehlerInfo.Add(Format('Der PB-Nr. "%s" aus der Probe "PI%s" ist nicht genehmigt!',[mPbNrText,aDataset.FieldByname('PI').AsString]));
-              mFehlerInfo.Add('Melden Sie sich deswegen beim zuständigen Prüfleiter!');
+              // Die Probe konnte per PB-Nr geladen werden.
+              // Jetzt prüfen, ob der PB genehmigt ist.
+              if not aPruefeEineGenehmigungFn(mProbe)
+              then begin
+                // Er ist nicht genehmigt.
+                mAktuellerOk := false;
+                mAlleOk := false;
+                mFehlerInfo.Add(Format('Der PB-Nr. "%s" aus der Probe "PI%s" ist nicht genehmigt!',[mPbNrText,aDataset.FieldByname('PI').AsString]));
+                mFehlerInfo.Add('Melden Sie sich deswegen beim zuständigen Prüfleiter!');
 
-              aAddFehlerFn(fPbVersandFehler,mFehlerInfo);
-            end;//if
+                aAddFehlerFn(fPbVersandFehler,mFehlerInfo);
+              end;
+            end;
+          end;//
+
+          if(aDataset.FindField('Genehmigt') <> nil)
+          then begin
+            aDataset.Edit;
+            aDataset.FieldByName('Genehmigt').AsInteger := Integer(mAktuellerOk);
+            if(aDataset.FindField('GenehmigtImg') <> nil)
+            then begin
+              if (aDataset.FieldByName('Genehmigt').AsInteger = 1)
+              then TBlobField(aDataset.FieldByName('GenehmigtImg')).LoadFromStream(fGreenFlag)
+              else TBlobField(aDataset.FieldByName('GenehmigtImg')).LoadFromStream(fRedFlag);
+            end;//
+            aDataset.Post;
           end;//if
+
         finally
           aDataset.Next;
         end;
@@ -3584,7 +3614,7 @@ begin
     mProbe.Free;
     mFehlerInfo.Free;
   end;
-  result := mOk;
+  result := mAlleOk;
 end;
 
 {{
@@ -3912,7 +3942,7 @@ begin
   end;
 end;
 
-procedure TPbVersandManager.ShowFehler(aOwner: TComponent; aVersandCheckList: TVersandCheckList);
+procedure TPbVersandManager.ShowFehler(aOwner: TComponent; aVersandCheck: TVersandCheck);
 var
   mMenuItem : TMenuItem;
   I: Integer;
@@ -3949,7 +3979,7 @@ begin
     for I := 0 to fFehlerForm.grdFehler.Columns.Count-1
     do begin
       if SameText(fFehlerForm.grdFehler.Columns[i].FieldName, 'Ok')
-      then fFehlerForm.grdFehler.Columns[i].Title.Caption := 'Nicht prüfen';
+      then fFehlerForm.grdFehler.Columns[i].Visible := false;// fFehlerForm.grdFehler.Columns[i].Title.Caption := 'Nicht prüfen';
     end;
   end;//if
 
@@ -3960,20 +3990,20 @@ begin
   fFehlerForm.WindowState := TWindowState.wsNormal;
 
   Application.ProcessMessages;
+  aVersandCheck.VersandCheckListe.Clear;
 
-  for I := 0 to aVersandCheckList.Count - 1
-  do begin
-    mOk:= true;
+//  for I := 0 to aVersandCheck.VersandCheckListe.Count - 1
+//  do begin
+//    mOk:= true;
 
-    if aVersandCheckList[i].VersandCheckType = TFehlerType.fhlPIperPBladen
-    then mOk := CheckPiPerPbNummer(aVersandCheckList[i].AllePruefen);
+//    if aVersandCheck.VersandCheckListe = TFehlerType.fhlPIperPBladen
+//    then mOk := CheckPiPerPbNummer(aVersandCheckList[i].AllePruefen);
     { TODO : PruefeGenehmigungen }
 //    else mOk := PruefeGenehmigungen(aVersandCheckList[i].Dataset);
 
-    if mOk
-    then LadisMessage('Alles in Ordnung!');
-  end;//for
-
+//    if mOk
+//    then LadisMessage('Alles in Ordnung!');
+//  end;//for
 end;
 
 class function TPbVersandManager.StaticCheckBruker(const aConnectionString: string; aPruefsatz: PruefType; aAnSatz: AnalyseType; aMitInfo: Boolean; aBrukerOkFn: TBrukerOkFn = nil): Boolean;
