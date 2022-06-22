@@ -12,6 +12,7 @@ type
     procedure Init(aGrid: TJvDBUltimGrid); stdcall;
     procedure AddFehler(aPI: int64; const aPB: string; aAnalyseNr: Integer; const aAnalyseBez: string; aKundeNr: Integer; const aKundeName, aFehlerText, aDateinamePB: string; aOk: Boolean; aDB_ID, aUlfd, aID: Integer; aFehlerTyp: TFehlerType); stdcall;
     procedure Clear; stdcall;
+    function LocatePB(const aPB: string): Integer;
     property FehlerMemData: TFehlerMemData read GetFehlerMemData;
   end;
 
@@ -27,6 +28,7 @@ type
     procedure Init(aGrid: TJvDBUltimGrid); virtual; stdcall; abstract;
     procedure AddFehler(aPI: int64; const aPB: string; aAnalyseNr: Integer; const aAnalyseBez: string; aKundeNr: Integer; const aKundeName, aFehlerText, aDateinamePB: string; aOk: Boolean; aDB_ID, aUlfd, aID: Integer; aFehlerTyp: TFehlerType); stdcall;
     procedure Clear; stdcall;
+    function LocatePB(const aPB: string): Integer;
     property FehlerMemData: TFehlerMemData read GetFehlerMemData;
   end;
 
@@ -80,6 +82,11 @@ end;
 function TFehler.GetFehlerMemData: TFehlerMemData;
 begin
   result := fFehlerMemData;
+end;
+
+function TFehler.LocatePB(const aPB: string): Integer;
+begin
+  result := FehlerMemData.LocatePB(aPB);
 end;
 
 

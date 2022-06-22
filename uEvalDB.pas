@@ -14,7 +14,7 @@ uses
 type
   EEvalDB = class(Exception)
   end;
-
+  { TODO -cExtrafields : Extrafields }
 //  TOnCmpPruefsaetze = function (aPruefsatz1, aPruefsatz2: PruefType): Boolean of object;
   TEvalEinenDatenDatensatzPrc = procedure of object;
   //1 Enthaelt die Probe und die Pr�fauftrage, die an den Synchronisations-Thread uebergeben werden.

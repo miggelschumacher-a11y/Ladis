@@ -34,7 +34,7 @@ implementation
 
 
 uses
-  Funktion, Sonstig, Calls;
+  Funktion, Sonstig, Calls, uProbe, uFehler, uFehlerMemData;
 
 {
 ************************************************************************************************************************************************************************************************************************************************* TPbAbschlussForm *************************************************************************************************************************************************************************************************************************************************
@@ -64,6 +64,7 @@ var
   i : integer;
   d: TDateTime;
   mVersandCheck: TVersandCheck;
+  mIgnorList: TStringList;
 begin
   aVersandManager.AbschlussMitarbeiterNr.Clear;
   aVersandManager.AbschlussMitarbeiterNr.Add(IntToStr(Zugriff.Nummer));
@@ -75,12 +76,59 @@ begin
     exit;
   end;
 
+  mIgnorList:= TStringList.Create;
   mPbAbschlussForm := TPbAbschlussForm.Create(aOwner, aVersandManager);
   try
-    if not aVersandManager.PruefeGenehmigungen(aVersandManager.VersandDatasetDB,
-                                               true // Alle Fehler aus Dataset löschen
-                                               )
+    if not aVersandManager.PruefeGenehmigungen(
+       aVersandManager.VersandDatasetDB,
+       // TCheckEinenVersandFn
+       function(aProbe: TProbe; const aPbNrText:string):Boolean
+       begin
+         result := aVersandManager.CheckEinenVersand(
+                        aVersandManager.VersandDatasetDB.FieldByname('PI').AsLargeInt,
+                        aPbNrText,
+                        aVersandManager.VersandDatasetDB.FieldByname('PB').AsString,
+                        aVersandManager.VersandDatasetDB.FieldByname('AnalyseNr').AsInteger,
+                        aVersandManager.VersandDatasetDB.FieldByname('AnalyseName').AsString,
+                        aVersandManager.VersandDatasetDB.FieldByname('KundeNr').AsInteger,
+                        aVersandManager.VersandDatasetDB.FieldByname('KundeName').AsString,
+                        aVersandManager.VersandDatasetDB.FieldByname('NurDatei').AsString,
+                        aVersandManager.VersandDatasetDB.FieldByname('ID').AsInteger,
+                        aVersandManager.VersandDatasetDB.FieldByname('Ulfd').AsInteger,
+                        false, //BrukerFehlt
+                        aProbe
+                        );
+       end,
+       // TAddFehlerFn
+       procedure(aVersandFehler: IFehler; aFehlerInfo: TStringlist)
+       begin
+          aVersandFehler.AddFehler(aVersandManager.VersandDatasetDB.FieldByname('PI').AsLargeInt,
+                                   aVersandManager.VersandDatasetDB.FieldByname('PB').AsString,
+                                   aVersandManager.VersandDatasetDB.FieldByname('AnalyseNr').AsInteger,
+                                   aVersandManager.VersandDatasetDB.FieldByname('AnalyseName').AsString,
+                                   aVersandManager.VersandDatasetDB.FieldByname('KundeNr').AsInteger,
+                                   aVersandManager.VersandDatasetDB.FieldByname('KundeName').AsString,
+                                   aFehlerInfo.Text,
+                                   aVersandManager.VersandDatasetDB.FieldByname('NurDatei').AsString,
+                                   false, // Ok
+                                   aVersandManager.VersandDatasetDB.FieldByname('ID').AsInteger,
+                                   aVersandManager.VersandDatasetDB.FieldByname('Ulfd').AsInteger,
+                                   aVersandFehler.FehlerMemData.LocatePB(aVersandManager.VersandDatasetDB.FieldByname('PB').AsString),
+                                   fhlProbeManager
+                                   );
+       end,
+       // TPruefeEineGenehmigungFn
+       function(aProbe: TProbe):Boolean
+       begin
+         result := aProbe.PruefeEineGenehmigung(aVersandManager.VersandDatasetDB.FieldByname('Ulfd').AsInteger);
+       end,
+       mIgnorList,
+       true // Alle Fehler aus Dataset löschen
+       )
     then begin
+      // Die Daten sind gerade geprüft worden.
+      // Wenn die Checkliste leer ist, wird kein Prüfen ausgelöst.
+      aVersandManager.VersandCheckList.Clear;
       PostMessage(aVersandManager.MsgWin,
                   cOnShowPbVersandFehler,
                   Integer(aVersandManager.VersandCheckList),
@@ -124,6 +172,7 @@ begin
     end;
     mPbAbschlussForm.ShowModal;
   finally
+    mIgnorList.Free;
     aVersandManager.VersandDatasetDB.Filtered := false;
     mPbAbschlussForm.Free;
   end;
@@ -133,5 +182,6 @@ end;
 {$R *.dfm}
 
 end.
+
 
 

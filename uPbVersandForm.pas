@@ -10,75 +10,76 @@ uses
 
 type
   TPbVersandForm = class(TForm)
-    srcVersandDtl: TJvDataSource;
-    popDatei: TJvPopupMenu;
-    PBansehen1: TMenuItem;
-    JvPanel1: TJvPanel;
-    pnHeader: TJvPanel;
-    pnMain: TJvPanel;
-    JvDBNavigator1: TJvDBNavigator;
-    PI: TLabel;
-    btnOrdnerDurchSuchen: TButton;
-    Label3: TLabel;
-    btnVersenden: TJvBitBtn;
-    JvPanel5: TJvPanel;
-    grdDatei: TJvDBGrid;
-    srcVersandMst: TJvDataSource;
-    grdAnalyse: TDBCtrlGrid;
-    Label5: TLabel;
-    Label6: TLabel;
-    Label7: TLabel;
-    Label11: TLabel;
-    DBText2: TDBText;
-    DBText3: TDBText;
-    DBText4: TDBText;
-    DBText5: TDBText;
-    Label1: TLabel;
-    pnPB: TJvPanel;
-    lbStatus: TLabel;
-    Splitter: TJvSplitter;
-    Label4: TLabel;
-    edScanPI: TJvEdit;
-    JvGroupBox2: TJvGroupBox;
-    JvGroupBox3: TJvGroupBox;
-    edOutOrdner: TJvEdit;
-    Label2: TLabel;
-    btnOutOrdner: TJvBitBtn;
-    selOutOrdner: TJvSelectDirectory;
-    JvBitBtn2: TJvBitBtn;
-    JvBitBtn3: TJvBitBtn;
-    JvBitBtn4: TJvBitBtn;
-    JvBitBtn5: TJvBitBtn;
-    btnAbschliessen: TJvBitBtn;
-    JvPanel3: TJvPanel;
-    DBMemo1: TDBMemo;
-    DBText6: TDBText;
-    DBMemo2: TDBMemo;
-    DBText7: TDBText;
-    JvPanel4: TJvPanel;
-    Label8: TLabel;
-    edArchiv: TJvEdit;
-    btnArchiv: TJvBitBtn;
-    selArchivOrdner: TJvSelectDirectory;
-    edTemplateDE: TJvEdit;
-    Label9: TLabel;
-    btnTemplateDE: TJvBitBtn;
-    OpenTemplateDialog: TFileOpenDialog;
-    Label10: TLabel;
-    edTemplateEN: TJvEdit;
-    btnTemplateEN: TJvBitBtn;
-    stbGrid: TJvStatusBar;
-    btnAuswahlOk: TJvBitBtn;
-    btnAuswahlNichtOk: TJvBitBtn;
-    btnAuswahlEigeneMail: TJvBitBtn;
-    btnAuswahlInEineMailProKunde: TJvBitBtn;
-    cmbPI: TJvComboBox;
-    cmbKunde: TJvComboBox;
-    cmbDatei: TJvComboBox;
-    cmbPB: TJvComboBox;
-    btnZeigeFehler: TJvBitBtn;
-    mnPI_Loeschen: TMenuItem;
-    imgGenehmigt: TJvDBImage;
+      srcVersandDtl: TJvDataSource;
+      popDatei: TJvPopupMenu;
+      PBansehen1: TMenuItem;
+      JvPanel1: TJvPanel;
+      pnHeader: TJvPanel;
+      pnMain: TJvPanel;
+      JvDBNavigator1: TJvDBNavigator;
+      PI: TLabel;
+      btnOrdnerDurchSuchen: TButton;
+      Label3: TLabel;
+      btnVersenden: TJvBitBtn;
+      JvPanel5: TJvPanel;
+      grdDatei: TJvDBGrid;
+      srcVersandMst: TJvDataSource;
+      grdAnalyse: TDBCtrlGrid;
+      Label5: TLabel;
+      Label6: TLabel;
+      Label7: TLabel;
+      Label11: TLabel;
+      DBText2: TDBText;
+      DBText3: TDBText;
+      DBText4: TDBText;
+      DBText5: TDBText;
+      Label1: TLabel;
+      pnPB: TJvPanel;
+      lbStatus: TLabel;
+      Splitter: TJvSplitter;
+      Label4: TLabel;
+      edScanPI: TJvEdit;
+      JvGroupBox2: TJvGroupBox;
+      JvGroupBox3: TJvGroupBox;
+      edOutOrdner: TJvEdit;
+      Label2: TLabel;
+      btnOutOrdner: TJvBitBtn;
+      selOutOrdner: TJvSelectDirectory;
+      JvBitBtn2: TJvBitBtn;
+      JvBitBtn3: TJvBitBtn;
+      JvBitBtn4: TJvBitBtn;
+      JvBitBtn5: TJvBitBtn;
+      btnAbschliessen: TJvBitBtn;
+      JvPanel3: TJvPanel;
+      DBMemo1: TDBMemo;
+      DBText6: TDBText;
+      DBMemo2: TDBMemo;
+      DBText7: TDBText;
+      JvPanel4: TJvPanel;
+      Label8: TLabel;
+      edArchiv: TJvEdit;
+      btnArchiv: TJvBitBtn;
+      selArchivOrdner: TJvSelectDirectory;
+      edTemplateDE: TJvEdit;
+      Label9: TLabel;
+      btnTemplateDE: TJvBitBtn;
+      OpenTemplateDialog: TFileOpenDialog;
+      Label10: TLabel;
+      edTemplateEN: TJvEdit;
+      btnTemplateEN: TJvBitBtn;
+      stbGrid: TJvStatusBar;
+      btnAuswahlOk: TJvBitBtn;
+      btnAuswahlNichtOk: TJvBitBtn;
+      btnAuswahlEigeneMail: TJvBitBtn;
+      btnAuswahlInEineMailProKunde: TJvBitBtn;
+      cmbPI: TJvComboBox;
+      cmbKunde: TJvComboBox;
+      cmbDatei: TJvComboBox;
+      cmbPB: TJvComboBox;
+      btnZeigeFehler: TJvBitBtn;
+      mnPI_Loeschen: TMenuItem;
+      imgGenehmigt: TJvDBImage;
+      btnGenehmigt: TJvBitBtn;
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
     procedure btnOrdnerDurchSuchenClick(Sender: TObject);
     function grdAnalyseCheckIfBooleanField(Grid: TJvDBGrid; Field: TField; var StringForTrue, StringForFalse: string): Boolean;
@@ -123,22 +124,21 @@ type
     procedure btnZeigeFehlerClick(Sender: TObject);
     procedure grdAnalyseDblClick(Sender: TObject);
     procedure mnPI_LoeschenClick(Sender: TObject);
-    procedure imgGenehmigtGetGraphicClass(Sender: TObject; AStream: TMemoryStream;
-      var GraphicClass: TGraphicClass);
-    procedure grdDateiMouseMove(Sender: TObject; Shift: TShiftState; X,
-      Y: Integer);
-    procedure imgGenehmigtMouseMove(Sender: TObject; Shift: TShiftState; X,
-      Y: Integer);
+    procedure imgGenehmigtGetGraphicClass(Sender: TObject; AStream: TMemoryStream; var GraphicClass: TGraphicClass);
+    procedure grdDateiMouseMove(Sender: TObject; Shift: TShiftState; X, Y: Integer);
+    procedure imgGenehmigtMouseMove(Sender: TObject; Shift: TShiftState; X, Y: Integer);
+    procedure btnGenehmigtClick(Sender: TObject);
   private
     type
       TVersandFormOrdnerTyp = ( vsoOut, vsoArchiv, vsoTemplateDE, vsoTemplateEN);
+  private
     const
       cGridDateiCol_Genehmigt = 7;
-  private
-    fPbVersandManager: TPbVersandManager;
-    fMitarbeiterNr: Integer;
-    fFrageOrdnerDurchsuchen: Boolean;
-    fProgressbarData: TProgressbarHelper;
+    var
+      fPbVersandManager: TPbVersandManager;
+      fMitarbeiterNr: Integer;
+      fFrageOrdnerDurchsuchen: Boolean;
+      fProgressbarData: TProgressbarHelper;
     procedure OnAftershow(var Msg : TMessage); message cOnAfterShow;
     procedure OnShowPbVersandFehler(var Msg : TMessage); message cOnShowPbVersandFehler;
     procedure DoFilterAnalyse;
@@ -153,11 +153,13 @@ type
     procedure SetBooleanField(const aFieldName: string; aStatus: Boolean);
   protected
     procedure OnCheckVersandFormData(var Message: TMessage); message cOnCheckVersandFormData;
+    procedure OnPruefePB(var Message: TMessage); message cOnPruefePB;
   public
     constructor Create(aOwner: TComponent; aPbVersandManager: TPbVersandManager); reintroduce;
     destructor Destroy; override;
     class procedure StaticShow(const aConnectionString: string; aPbVersandMananger: TPbVersandManager); static;
     class function StaticInstanceIsActive: Boolean; static;
+    procedure PruefeGenehmigungen;
   end;
 
 implementation
@@ -165,7 +167,7 @@ implementation
 uses
   TypInfo, uPruefsatz, Calls, uPbVersand, uMitarbeiterOrdner, Funktion, Sonstig, uPbAbschlussForm, uPbVersandMitarbeiterForm,
   System.IOUtils, uKonfig, uScan, uBasisAutoAction, uBasisThreads,
-  Vcl.Imaging.pngimage;
+  Vcl.Imaging.pngimage, uProbe, uFehler, uFehlerMemData;
 
 const
   cKachelHoehe = 95;
@@ -262,6 +264,11 @@ end;
 procedure TPbVersandForm.btnAuswahlOkClick(Sender: TObject);
 begin
   SetBooleanField('Ok', true);
+end;
+
+procedure TPbVersandForm.btnGenehmigtClick(Sender: TObject);
+begin
+  PruefeGenehmigungen;
 end;
 
 procedure TPbVersandForm.btnOrdnerDurchSuchenClick(Sender: TObject);
@@ -812,8 +819,7 @@ begin
     grdDatei.Options := grdDatei.Options + [dgEditing] - [dgRowSelect,dgMultiSelect];
 end;
 
-procedure TPbVersandForm.grdDateiMouseMove(Sender: TObject; Shift: TShiftState;
-  X, Y: Integer);
+procedure TPbVersandForm.grdDateiMouseMove(Sender: TObject; Shift: TShiftState; X, Y: Integer);
 var
   mCol, mRow : integer;
 begin
@@ -824,6 +830,31 @@ begin
   else grdDatei.Hint := '';
 
   Application.ActivateHint(Mouse.CursorPos);
+end;
+
+procedure TPbVersandForm.imgGenehmigtGetGraphicClass(Sender: TObject; AStream: TMemoryStream; var GraphicClass: TGraphicClass);
+var
+  mBild: TPngImage;
+begin
+  GraphicClass := TPngImage;
+  mBild := TPngImage.Create;
+  try
+    mBild.TransparentColor := clWhite;
+    mBild.Transparent := true;
+    mBild.SaveToStream(aStream);
+  finally
+    mBild.Free;
+  end;
+end;
+
+procedure TPbVersandForm.imgGenehmigtMouseMove(Sender: TObject; Shift: TShiftState; X, Y: Integer);
+begin
+  imgGenehmigt.ShowHint := false;
+  if (srcVersandDtl.Dataset.FieldByName('Genehmigt').AsInteger = 1)
+  then imgGenehmigt.Hint := 'Genehmigt'
+  else imgGenehmigt.Hint := 'Nicht genehmigt';
+  imgGenehmigt.ShowHint := true;
+//  Application.ActivateHint(Mouse.CursorPos);
 end;
 
 procedure TPbVersandForm.JvBitBtn2Click(Sender: TObject);
@@ -844,33 +875,6 @@ end;
 procedure TPbVersandForm.JvBitBtn5Click(Sender: TObject);
 begin
   fPbVersandManager.SetAlleEigeneMail(false);
-end;
-
-procedure TPbVersandForm.imgGenehmigtGetGraphicClass(Sender: TObject;
-  AStream: TMemoryStream; var GraphicClass: TGraphicClass);
-var
-  mBild: TPngImage;
-begin
-  GraphicClass := TPngImage;
-  mBild := TPngImage.Create;
-  try
-    mBild.TransparentColor := clWhite;
-    mBild.Transparent := true;
-    mBild.SaveToStream(aStream);
-  finally
-    mBild.Free;
-  end;
-end;
-
-procedure TPbVersandForm.imgGenehmigtMouseMove(Sender: TObject;
-  Shift: TShiftState; X, Y: Integer);
-begin
-  imgGenehmigt.ShowHint := false;
-  if (srcVersandDtl.Dataset.FieldByName('Genehmigt').AsInteger = 1)
-  then imgGenehmigt.Hint := 'Genehmigt'
-  else imgGenehmigt.Hint := 'Nicht genehmigt';
-  imgGenehmigt.ShowHint := true;
-//  Application.ActivateHint(Mouse.CursorPos);
 end;
 
 procedure TPbVersandForm.KalkGridPanel(aGrid: TDbCtrlGrid; aBreite, aHoehe: Integer);
@@ -942,6 +946,11 @@ begin
   CheckData;
 end;
 
+procedure TPbVersandForm.OnPruefePB(var Message: TMessage);
+begin
+  PruefeGenehmigungen;
+end;
+
 procedure TPbVersandForm.OnShowPbVersandFehler(var Msg : TMessage);
 begin
   fPbVersandManager.ShowFehler(self, TVersandCheckList(Msg.WParam));
@@ -995,6 +1004,90 @@ end;
 procedure TPbVersandForm.PruefeArchivOrdner;
 begin
   PruefeOrdner(edArchiv, ExpandUNCFileName(TKonfig.StaticHoleArchivOrdner(Main.CurrentConString)), vsoArchiv);
+end;
+
+procedure TPbVersandForm.PruefeGenehmigungen;
+var
+  mMasterID: integer;
+  mDetailID: integer;
+  mOk: Boolean;
+  mIgnorPbList: TStringList;
+
+begin
+  mIgnorPbList := TStringList.Create();
+  fPbVersandManager.PbVersandFehler.Clear;
+  mMasterID := grdDatei.DataSource.DataSet.FieldByName('ID').AsInteger;
+  mDetailID := grdAnalyse.DataSource.DataSet.FieldByName('ID').AsInteger;
+  Enabled := false;
+  try
+    grdDatei.DataSource.DataSet.First;
+    while not grdDatei.DataSource.DataSet.Eof
+    do begin
+      grdAnalyse.DataSource.DataSet.First;
+      mOk := fPbVersandManager.PruefeGenehmigungen(
+                                     grdAnalyse.DataSource.DataSet,
+                                     // TCheckEinenVersandFn
+                                     function(aProbe: TProbe; const aPbNrText:string):Boolean
+                                     begin
+                                       result := fPbVersandManager.CheckEinenVersand(grdAnalyse.DataSource.DataSet.FieldByname('PI').AsLargeInt,
+                                                                                     aPbNrText,
+                                                                                     grdAnalyse.DataSource.DataSet.FieldByname('PB').AsString,
+                                                                                     grdAnalyse.DataSource.DataSet.FieldByname('AnalyseNr').AsInteger,
+                                                                                     grdAnalyse.DataSource.DataSet.FieldByname('AnalyseName').AsString,
+                                                                                     grdAnalyse.DataSource.DataSet.FieldByname('KundeNr').AsInteger,
+                                                                                     grdAnalyse.DataSource.DataSet.FieldByname('KundeName').AsString,
+                                                                                     TPath.GetFileName(grdAnalyse.DataSource.DataSet.FieldByname('Datei').AsString),
+                                                                                     grdAnalyse.DataSource.DataSet.FieldByname('ID').AsInteger,
+                                                                                     grdAnalyse.DataSource.DataSet.FieldByname('Ulfd').AsInteger,
+                                                                                     false, //BrukerFehlt
+                                                                                     aProbe
+                                                                                     );
+                                     end,
+                                   // TAddFehlerFn
+                                     procedure(aVersandFehler: IFehler; aFehlerInfo: TStringlist)
+                                     begin
+                                        aVersandFehler.AddFehler(grdAnalyse.DataSource.DataSet.FieldByname('PI').AsLargeInt,
+                                                                 grdAnalyse.DataSource.DataSet.FieldByname('PB').AsString,
+                                                                 grdAnalyse.DataSource.DataSet.FieldByname('AnalyseNr').AsInteger,
+                                                                 grdAnalyse.DataSource.DataSet.FieldByname('AnalyseName').AsString,
+                                                                 grdAnalyse.DataSource.DataSet.FieldByname('KundeNr').AsInteger,
+                                                                 grdAnalyse.DataSource.DataSet.FieldByname('KundeName').AsString,
+                                                                 aFehlerInfo.Text,
+                                                                 TPath.GetFileName(grdAnalyse.DataSource.DataSet.FieldByname('Datei').AsString),
+                                                                 false, // Ok
+                                                                 grdAnalyse.DataSource.DataSet.FieldByname('ID').AsInteger,
+                                                                 grdAnalyse.DataSource.DataSet.FieldByname('Ulfd').AsInteger,
+                                                                 aVersandFehler.FehlerMemData.LocatePB(grdAnalyse.DataSource.Dataset.FieldByname('PB').AsString),
+                                                                 fhlGenehmigung
+                                                                 );
+                                     end,
+                                     // TPruefeEineGenehmigungFn
+                                     function(aProbe: TProbe):Boolean
+                                     begin
+                                       result := aProbe.PruefeEineGenehmigung(grdAnalyse.DataSource.DataSet.FieldByname('Ulfd').AsInteger);
+                                     end,
+                                     mIgnorPbList
+                                     )
+             and mOk;
+      grdDatei.DataSource.DataSet.Next;
+    end;//while
+  finally
+    mIgnorPbList.Free;
+    Enabled := true;
+    grdDatei.DataSource.DataSet.Locate('ID',mMasterID,[]);
+    grdAnalyse.DataSource.DataSet.Locate('ID',mDetailID,[]);
+  end;
+
+  if not mOk
+  then begin
+    fPbVersandManager.VersandCheckList.Clear;
+    PostMessage(fPbVersandManager.MsgWin,
+                cOnShowPbVersandFehler,
+                Integer(fPbVersandManager.VersandCheckList),
+                0);
+    Application.ProcessMessages;
+    fPbVersandManager.VersandCheckList.Clear;
+  end;//if
 end;
 
 procedure TPbVersandForm.PruefeOrdner(aEingabeFeld: TJvEdit; const aOrdnerDB: string; aOrdnerTyp: TVersandFormOrdnerTyp);
@@ -1153,5 +1246,18 @@ end;
 
 
 end.
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
