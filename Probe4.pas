@@ -1272,7 +1272,6 @@ begin
   then StatusZeile.Panels[2].Text:=gx('3005:Job ')+stri(NetJobNr);
 
   edWirkstoff.Enabled := CheckZugriff(276);
-  chkGenehmigt.Checked := Data.PruefAuftrag[Ulfd].Genehmigt = 1;
 end;
 
 procedure TPruefEinzel.KundenEingabe(KuNr : integer);
@@ -2153,6 +2152,8 @@ begin
   NameLabel.Caption:=gx('3013:Kunde: ')+Stri(KuSatz.Nummer)+'  '+Strip(KuSatz.Firma)+' '+Strip(KuSatz.Zusatz1);
   DatumLabel.Caption:=gx('3014:Datum : ')+DatumStri(Data.PIDat);
   PruefLabel.Caption:=gx('3015:Prüfauftrag: ')+Strip(AnSatz.Oberbegriff);
+  chkGenehmigt.Checked := Data.PruefAuftrag[Ulfd].Genehmigt = 1;
+
   PruefGrid.ColCount := cPruefGrid_ColCount;                                                        //MD 06.11.2012
   PruefGrid.ColWidths[cPruefGrid_lfd]:=25;
   PruefGrid.ColWidths[cPruefGrid_PruefungAuf]:=140;
