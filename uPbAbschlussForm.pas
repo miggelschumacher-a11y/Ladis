@@ -34,7 +34,7 @@ implementation
 
 
 uses
-  Funktion, Sonstig, Calls, uProbe, uFehler, uFehlerMemData;
+  Funktion, Sonstig, Calls, uProbe, uFehler, uFehlerMemData, uProbenAnalyse;
 
 {
 ************************************************************************************************************************************************************************************************************************************************* TPbAbschlussForm *************************************************************************************************************************************************************************************************************************************************
@@ -64,7 +64,7 @@ var
   i : integer;
   d: TDateTime;
   mVersandCheck: TVersandCheck;
-  mIgnorList: TStringList;
+  mIgnorList: TVersandCheckList;
 begin
   aVersandManager.AbschlussMitarbeiterNr.Clear;
   aVersandManager.AbschlussMitarbeiterNr.Add(IntToStr(Zugriff.Nummer));
@@ -76,13 +76,13 @@ begin
     exit;
   end;
 
-  mIgnorList:= TStringList.Create;
+  mIgnorList:= TVersandCheckList.Create;
   mPbAbschlussForm := TPbAbschlussForm.Create(aOwner, aVersandManager);
   try
     if not aVersandManager.PruefeGenehmigungen(
        aVersandManager.VersandDatasetDB,
        // TCheckEinenVersandFn
-       function(aProbe: TProbe; const aPbNrText:string):Boolean
+       function(aProbe: TProbe; aVersandCheck: TVersandCheck; const aPbNrText:string):Boolean
        begin
          result := aVersandManager.CheckEinenVersand(
                         aVersandManager.VersandDatasetDB.FieldByname('PI').AsLargeInt,
@@ -96,7 +96,8 @@ begin
                         aVersandManager.VersandDatasetDB.FieldByname('ID').AsInteger,
                         aVersandManager.VersandDatasetDB.FieldByname('Ulfd').AsInteger,
                         false, //BrukerFehlt
-                        aProbe
+                        aProbe,
+                        aVersandCheck
                         );
        end,
        // TAddFehlerFn
@@ -123,15 +124,40 @@ begin
          result := aProbe.PruefeEineGenehmigung(aVersandManager.VersandDatasetDB.FieldByname('Ulfd').AsInteger);
        end,
        mIgnorList,
+       // TSucheVersandCheckFn
+       function (aDataset: TDataset; aVersandCheckList: TVersandCheckList):TVersandCheck
+       var
+         mFindVersandCheckList: TVersandCheckList;
+       begin
+         mFindVersandCheckList:= TVersandCheckList.Create;
+         try
+           if not aVersandCheckList.FindPB(aDataset.FieldByname('PB').AsString, mFindVersandCheckList)
+           then begin
+             result := TVersandCheck.Create(TProbenAnalyse.StaticGetPB(aDataset.FieldByname('PB').AsString),
+                                            TProbenAnalyse.StaticGetVersion(aDataset.FieldByname('PB').AsString),
+                                            aDataset.FieldByname('PI').AsLargeInt,
+                                            aDataset.FieldByname('AnalyseNr').AsString,
+                                            aDataset.FieldByname('AnalyseName').AsString,
+                                            aDataset.FieldByname('KundeNr').AsInteger,
+                                            aDataset.FieldByname('KundeName').AsString,
+                                            0, // ADataRowID,
+                                            aDataset.FieldByname('Ulfd').AsInteger);
+             aVersandCheckList.Add(result);
+           end
+           else result := TVersandCheck(mFindVersandCheckList[0]);
+         finally
+           mFindVersandCheckList.Free;
+         end;
+       end,
        true // Alle Fehler aus Dataset löschen
        )
     then begin
       // Die Daten sind gerade geprüft worden.
       // Wenn die Checkliste leer ist, wird kein Prüfen ausgelöst.
-      aVersandManager.VersandCheck.VersandCheckListe.Clear;
+      { TODO -ccOnShowPbVersandFehler : cOnShowPbVersandFehler }
       PostMessage(aVersandManager.MsgWin,
                   cOnShowPbVersandFehler,
-                  Integer(aVersandManager.VersandCheck),
+                  0,
                   0);
       Application.ProcessMessages;
       exit;

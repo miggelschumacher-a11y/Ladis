@@ -40,7 +40,7 @@ uses
   Typen, Sonstig,Calls,NeuFrage,NetzIO,DruFrage, CheckLst, Bemerkung, BemerkungText,uPruefSatz,
   uUniLabCSV,ShellApi,uPDF, uPoaPara, dC13, JvExStdCtrls, JvEdit, uZusatzInfo, JvExButtons, JvBitBtn, Vcl.DBCtrls, JvMenus, JvCombobox
   ,System.Generics.Collections, System.Generics.Defaults, uMesswertExDB,
-  uMesswertEx, Vcl.Mask, JvExMask, JvToolEdit, JvMaskEdit;
+  uMesswertEx, Vcl.Mask, JvExMask, JvToolEdit, JvMaskEdit, JvCheckBox;
 
 type
   TPollenanalysePruefen = function (aPI: Int64; aVon, aBis: integer; aMitMeldungOk : Boolean; aMitMeldungKeinePOA : Boolean): Boolean of object;
@@ -140,6 +140,7 @@ type
       N1: TMenuItem;
       cmbAkk: TJvComboBox;
       Label15: TLabel;
+    chkGenehmigt: TJvCheckBox;
     procedure StatusAnzeige;
     procedure LoadAll;
     procedure Load;
@@ -191,6 +192,7 @@ type
     procedure WirkstoffeAutomatischzuordnen1Click(Sender: TObject);
     procedure Wirkstoffeansehen1Click(Sender: TObject);
     procedure PruefGridMouseMove(Sender: TObject; Shift: TShiftState; X, Y: Integer);
+    procedure btnGenehmigenClick(Sender: TObject);
   private
     type
       TAendereStatus = procedure (aMail : TStrings) of object;
@@ -473,6 +475,13 @@ end;
 procedure TPruefEinzel.btnBemerkungClick(Sender: TObject);
 begin
   BemerkungClick(nil, true); //KAF 08.07.2015
+end;
+
+procedure TPruefEinzel.btnGenehmigenClick(Sender: TObject);
+begin
+  if(Data.PruefAuftrag[Ulfd].Genehmigt = 1)
+  then Data.PruefAuftrag[Ulfd].Genehmigt := 0
+  else Data.PruefAuftrag[Ulfd].Genehmigt := 1
 end;
 
 procedure TPruefEinzel.ButtonBestGrenzenClick(Sender: TObject);
@@ -1263,6 +1272,7 @@ begin
   then StatusZeile.Panels[2].Text:=gx('3005:Job ')+stri(NetJobNr);
 
   edWirkstoff.Enabled := CheckZugriff(276);
+  chkGenehmigt.Checked := Data.PruefAuftrag[Ulfd].Genehmigt = 1;
 end;
 
 procedure TPruefEinzel.KundenEingabe(KuNr : integer);
@@ -2946,9 +2956,12 @@ begin
         if Zugriff.Nummer=-1 then PSatz.ErfassKz:=1; // mein Programm
         ErfassKuerzel.Text:=Stri(PSatz.ErfassKz)+' '+Strip(Zugriff.Kuerzel);
       end;
-  if PSatz.Status=0
-    then PSatz.GesamtErgebnis:=0;
+
+ if PSatz.Status=0
+ then PSatz.GesamtErgebnis:=0;
+
   Data.PruefAuftrag[ULfd].PruefErgebnis:=PSatz.GesamtErgebnis;
+  Data.PruefAuftrag[Ulfd].Genehmigt := Integer(chkGenehmigt.Checked);
 end;
 
 procedure TPruefEinzel.SelectWirkstoff(aNameFilter: string = '');

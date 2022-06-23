@@ -167,7 +167,7 @@ implementation
 uses
   TypInfo, uPruefsatz, Calls, uPbVersand, uMitarbeiterOrdner, Funktion, Sonstig, uPbAbschlussForm, uPbVersandMitarbeiterForm,
   System.IOUtils, uKonfig, uScan, uBasisAutoAction, uBasisThreads,
-  Vcl.Imaging.pngimage, uProbe, uFehler, uFehlerMemData;
+  Vcl.Imaging.pngimage, uProbe, uFehler, uFehlerMemData, uProbenAnalyse;
 
 const
   cKachelHoehe = 95;
@@ -313,10 +313,10 @@ end;
 procedure TPbVersandForm.btnZeigeFehlerClick(Sender: TObject);
 begin
  // Wenn die Checkliste leer ist, wird kein Prüfen ausgelöst.
-  fPbVersandManager.VersandCheck.VersandCheckListe.Clear;
+ { TODO -ccOnShowPbVersandFehler : cOnShowPbVersandFehler }
   PostMessage(Handle,
               cOnShowPbVersandFehler,
-              Integer(fPbVersandManager.VersandCheck),
+              0,
               0);
 end;
 
@@ -970,7 +970,7 @@ end;
 
 procedure TPbVersandForm.OnShowPbVersandFehler(var Msg : TMessage);
 begin
-  fPbVersandManager.ShowFehler(self, TVersandCheck(Msg.WParam));
+  fPbVersandManager.ShowFehler(self);
 end;
 
 procedure TPbVersandForm.OrdnerDurchSuchen;
@@ -1027,9 +1027,9 @@ procedure TPbVersandForm.PruefeGenehmigungen(aShowFehlerForm: Boolean);
 var
   mOk: Boolean;
   mAlleGenehmigtInDatei: Boolean;
-  mIgnorPbList: TStringList;
+  mVersandCheckList: TVersandCheckList;
 begin
-  mIgnorPbList := TStringList.Create();
+  mVersandCheckList := TVersandCheckList.Create();
   fPbVersandManager.PbVersandFehler.Clear;
   Enabled := false;
   try
@@ -1041,7 +1041,7 @@ begin
       if not fPbVersandManager.PruefeGenehmigungen(
                                      grdAnalyse.DataSource.DataSet,
                                      // TCheckEinenVersandFn
-                                     function(aProbe: TProbe; const aPbNrText:string):Boolean
+                                     function(aProbe: TProbe; aVersandCheck: TVersandCheck; const aPbNrText:string):Boolean
                                      begin
                                        result := fPbVersandManager.CheckEinenVersand(grdAnalyse.DataSource.DataSet.FieldByname('PI').AsLargeInt,
                                                                                      aPbNrText,
@@ -1054,7 +1054,8 @@ begin
                                                                                      grdAnalyse.DataSource.DataSet.FieldByname('ID').AsInteger,
                                                                                      grdAnalyse.DataSource.DataSet.FieldByname('Ulfd').AsInteger,
                                                                                      false, //BrukerFehlt
-                                                                                     aProbe
+                                                                                     aProbe,
+                                                                                     aVersandCheck
                                                                                      );
                                      end,
                                      // TAddFehlerFn
@@ -1080,7 +1081,32 @@ begin
                                      begin
                                        result := aProbe.PruefeEineGenehmigung(grdAnalyse.DataSource.DataSet.FieldByname('Ulfd').AsInteger);
                                      end,
-                                     mIgnorPbList
+                                     mVersandCheckList,
+                                     // TSucheVersandCheckFn
+                                     function (aDataset: TDataset; aVersandCheckList: TVersandCheckList):TVersandCheck
+                                     var
+                                       mFindVersandCheckList: TVersandCheckList;
+                                     begin
+                                       mFindVersandCheckList:= TVersandCheckList.Create;
+                                       try
+                                         if not aVersandCheckList.FindPB(aDataset.FieldByname('PB').AsString, mFindVersandCheckList)
+                                         then begin
+                                           result := TVersandCheck.Create(TProbenAnalyse.StaticGetPB(aDataset.FieldByname('PB').AsString),
+                                                                          TProbenAnalyse.StaticGetVersion(aDataset.FieldByname('PB').AsString),
+                                                                          aDataset.FieldByname('PI').AsLargeInt,
+                                                                          aDataset.FieldByname('AnalyseNr').AsString,
+                                                                          aDataset.FieldByname('AnalyseName').AsString,
+                                                                          aDataset.FieldByname('KundeNr').AsInteger,
+                                                                          aDataset.FieldByname('KundeName').AsString,
+                                                                          aDataset.FieldByname('ID').AsInteger, // ADataRowID,
+                                                                          aDataset.FieldByname('Ulfd').AsInteger);
+                                           aVersandCheckList.Add(result);
+                                         end
+                                         else result := TVersandCheck(mFindVersandCheckList[0]);
+                                       finally
+                                         mFindVersandCheckList.Free;
+                                       end;
+                                     end
                                      )
       then mOk := false
       else mAlleGenehmigtInDatei := true;
@@ -1090,7 +1116,7 @@ begin
       grdDatei.DataSource.DataSet.Next;
     end;//while
   finally
-    mIgnorPbList.Free;
+    mVersandCheckList.Free;
     Enabled := true;
   end;
 
@@ -1098,10 +1124,10 @@ begin
   and aShowFehlerForm
   then begin
     // Wenn die Checkliste leer ist, wird kein Prüfen ausgelöst.
-    fPbVersandManager.VersandCheck.VersandCheckListe.Clear;
+    { TODO -ccOnShowPbVersandFehler : cOnShowPbVersandFehler }
     PostMessage(fPbVersandManager.MsgWin,
                 cOnShowPbVersandFehler,
-                Integer(fPbVersandManager.VersandCheck),
+                0,
                 0);
     Application.ProcessMessages;
   end;//if
@@ -1263,6 +1289,7 @@ end;
 
 
 end.
+
 
 
 

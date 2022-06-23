@@ -8,32 +8,41 @@ uses
   Data.DB, uInfoTextManager,
   outlook2000,
   // Outlook_TLB,
-  ComObj, ActiveX, variants,
+  ComObj, ActiveX, variants, uProbenAnalyse,
   uPbVersand, uStringlistEx, JvThreadTimer,
   System.Generics.Collections, System.Generics.Defaults,
   uPB_XML, XMLDoc, XMLIntf, uPbVersandDB, Data.Win.ADODB, uException, uPbVersandFehler, uFehlerForm, uFehler,
   uBasisList, uFehlerMemData;
 
 type
+  IVersandCheck = interface(IProbenAnalyse)
+  end;
+
+  TVersandCheck = class(TProbenAnalyse, IVersandCheck, IProbenAnalyse)
+  private
+    fVersandCheckListe: TBasisList<TFehlerType>;
+  public
+    constructor Create(const aPB: int64; const aPbVersion: string; aPI: int64; const aAnalyse, aAnalyseName: string; aKundeNr: Integer; const aKundeName: string; ADataRowID, aULfd: Integer);
+    destructor Destroy; override;
+    property VersandCheckListe: TBasisList<TFehlerType> read fVersandCheckListe write fVersandCheckListe;
+  end;
+
+  TVersandCheckList = class(TProbenAnalysenListe)
+  end;
+
+
   TExtractFn = procedure (const aDatei: string; aPbListe, aPiListe: TStringListEx; aDateiIndex, aDateiAnz: Integer; out aKundeNr: Integer; out aAbgebrochen: Boolean) of object;
   TZusatzDatenCheckFn = function (const aDatei: string; aPbListe: TStringList): Boolean of object;
   TIgnorFn = function (const aDateiname: string): Boolean of object;
   TInfoFn = reference to procedure;
   TBrukerOkFn = reference to procedure;
   TCheckEinenVersandFn = reference to function(aProbe: TProbe;
+                                               aVersandCheck: TVersandCheck;
                                                const aPbNrText: string):Boolean;
   TAddFehlerFn = reference to procedure(aVersandFehler: IFehler; aFehlerInfo: TStringlist);
   TPruefeEineGenehmigungFn = reference to function(aProbe: TProbe):Boolean;
+  TSucheVersandCheckFn = reference to function(aDataset: TDataset; aVersandCheckList: TVersandCheckList):TVersandCheck;
 
-
-  TVersandCheck = class(TObject)
-  private
-    fVersandCheckListe: TBasisList<TFehlerType>;
-  public
-    constructor Create; reintroduce;
-    destructor Destroy; override;
-    property VersandCheckListe: TBasisList<TFehlerType> read fVersandCheckListe write fVersandCheckListe;
-  end;
 
   EPbVersandManager = class(ELadisException)
   end;
@@ -43,6 +52,7 @@ type
     constructor Create;
   end;
 
+  // Hilfsklasse
   TPbVersandManager = class(TObject)
   private
     const
@@ -115,7 +125,6 @@ type
       fLockInfo: TCriticalSection;
       fLockProgress: TCriticalSection;
       fBrukerOrdner: string;
-      fVersandCheck: TVersandCheck;
       fGreenFlag: TMemoryStream;
       fRedFlag: TMemoryStream;
     {{
@@ -360,8 +369,8 @@ type
     Diese Kontrolle ist notwendig, weil die PB-Nummern in Ladis manchmal verloren gehen.
     (Z.B �0000000000�)
     }
-    function CheckEinenVersand(aPI: int64; const aPB, aPbMitVersion: string; aAnalyseNr: Integer; const aAnalyseBez: string; aKundeNr: Integer; const aKundeName, aDateinamePB: string; aDB_ID, aUlfd: Integer; aBrukerFehlt: Boolean; const aProbe: TProbe; const aZusatzInfo: string = ''): Boolean;
-    function PruefeGenehmigungen(aDataset: TDataset; aCheckEinenVersandFn: TCheckEinenVersandFn; aAddFehlerFn: TAddFehlerFn; aPruefeEineGenehmigungFn: TPruefeEineGenehmigungFn; aIgnorPbListe: TStringList; aClearFehler: Boolean = false): Boolean;
+    function CheckEinenVersand(aPI: int64; const aPB, aPbMitVersion: string; aAnalyseNr: Integer; const aAnalyseBez: string; aKundeNr: Integer; const aKundeName, aDateinamePB: string; aDB_ID, aUlfd: Integer; aBrukerFehlt: Boolean; const aProbe: TProbe; aVersandCheck: TVersandCheck; const aZusatzInfo: string = ''): Boolean;
+    function PruefeGenehmigungen(aDataset: TDataset; aCheckEinenVersandFn: TCheckEinenVersandFn; aAddFehlerFn: TAddFehlerFn; aPruefeEineGenehmigungFn: TPruefeEineGenehmigungFn; aVersandCheckList: TVersandCheckList; aSucheVersandCheckFn: TSucheVersandCheckFn; aClearFehler: Boolean = false): Boolean;
     {{
     Sucht den Datensatz mit der Datei in "fBackupVersandList"
     und prueft, ob der Kunde darin dem Kunden aus dem Parameter �aKunde� entspricht
@@ -458,7 +467,7 @@ type
     function GetDuration: string;
     //1 Loescht  die Dateien aus dem Lokal-Out-Ordner, wenn sie nicht in der DB vorhanden sind.
     procedure CleanLokalOut;
-    procedure ShowFehler(aOwner: TComponent; aVersandCheck: TVersandCheck);
+    procedure ShowFehler(aOwner: TComponent);
     procedure onDestroyFehlerForm(aSender: TObject);
     procedure onOeffnePB_PDF_Click(aSender: TObject);
     procedure DoInfo(aInfoFn: TInfoFn);
@@ -503,22 +512,8 @@ type
     property MailList: TList<TMailItem> read fMailList;
     property BrukerOrdner: string read fBrukerOrdner;
     property PbVersandFehler: IFehler read fPbVersandFehler;
-    property VersandCheck: TVersandCheck read fVersandCheck write fVersandCheck;
   end;
 
-implementation
-
-uses uPDF, uPruefsatz, Calls, uShowPDF, System.IOUtils, Sonstig, Excel_TLB,
-  JclStrings, Druck1, uProbenAnalyse, dPerformanceInfo, uKonfig, Vcl.Menus,
-  JclFileUtils, System.DateUtils, uEmailDB, Funktion, uDatei, uKunde, uString,
-  uEMail, uMitarbeiterOrdner, uConvertDatum, JvDataSource, uAnalyseDB,
-  uBrukerPDF;
-
-const
-  cDummyKundeNr = -1;
-
-type
-  // Hilfsklasse
   TVersion = class(TObject)
   private
     fPbVersion: string;
@@ -530,22 +525,53 @@ type
     property PbVersionInt: Integer read fPbVersionInt write SetPbVersionInt;
   end;
 
-  {
-    ************************************************************************************************************************************************************************************************************************************************ EPbVersandAbbruch *************************************************************************************************************************************************************************************************************************************************
-  }
-{
-  ************************************************************************************************************************************************************************************************************************************************ TPbVersandManager *************************************************************************************************************************************************************************************************************************************************
-}
-{ {
-  Constructor Create overrides the inherited Create.
-  First inherited Create is called, then the internal data structure is initialized
-}
+implementation
+
+uses uPDF, uPruefsatz, Calls, uShowPDF, System.IOUtils, Sonstig, Excel_TLB,
+  JclStrings, Druck1, dPerformanceInfo, uKonfig, Vcl.Menus,
+  JclFileUtils, System.DateUtils, uEmailDB, Funktion, uDatei, uKunde, uString,
+  uEMail, uMitarbeiterOrdner, uConvertDatum, JvDataSource, uAnalyseDB,
+  uBrukerPDF;
+
+const
+  cDummyKundeNr = -1;
+
 {
 ************************************************************************************************************************************************************************************************************************************************** TVersandCheck ***************************************************************************************************************************************************************************************************************************************************
 }
-constructor TVersandCheck.Create;
+constructor TVersandCheck.Create(const aPB: int64; const aPbVersion: string; aPI: int64; const aAnalyse, aAnalyseName: string; aKundeNr: Integer; const aKundeName: string; ADataRowID, aULfd: Integer);
 begin
-  VersandCheckListe := TBasisList<TFehlerType>.Create();
+  inherited Create(aPB,
+                   aPbVersion,
+                   aPI,
+                   aAnalyse,
+                   aAnalyseName,
+                   aKundeNr,
+                   aKundeName,
+                   aDataRowID,
+                   aULfd);
+
+// TODO:
+//fDatei := aDatei;
+//fEigeneMail := aEigeneMail;
+//fStatus := aStatus;
+//fOk := AOk;
+//fBemerkung := aBemerkung;
+//BemerkungPbWesen := aBemerkungPbWesen;
+//fEmailAdressen := TStringList.Create();
+//TEmail.StaticExtractEmailAdressen(aBemerkung, fEmailAdressen);
+//TEmail.StaticExtractEmailAdressen(aBemerkungPbWesen, fEmailAdressen);
+//// Manchmal wird der Dateiname ohne Pfad uebergeben.
+//// Dann wirft "TFile.GetLastWriteTime(aDatei)" eine Exception.
+//// Deswegen erst mit "FileExists" pruefen.
+////  if(FileExists(aDatei))
+////  then fFileTimeStamp := TFile.GetLastWriteTime(aDatei);
+//fDbID := aDbID;
+//fUnformatedFileTimeStamp := aFileTimeStamp;
+//FormularTyp := aFormularTyp;
+//fGenehmigt := aGenehmigt;
+
+  fVersandCheckListe := TBasisList<TFehlerType>.Create();
 end;
 
 destructor TVersandCheck.Destroy;
@@ -554,6 +580,7 @@ begin
   inherited Destroy;
 end;
 
+
 {
 ************************************************************************************************************************************************************************************************************************************************ EPbVersandAbbruch *************************************************************************************************************************************************************************************************************************************************
 }
@@ -561,7 +588,6 @@ constructor EPbVersandAbbruch.Create;
 begin
   inherited Create('Vom Anwender abgebrochen!');
 end;
-
 
 {
 ************************************************************************************************************************************************************************************************************************************************ TPbVersandManager *************************************************************************************************************************************************************************************************************************************************
@@ -602,7 +628,6 @@ begin
   fPB_NichtmehrPruefenListe.Duplicates := TDuplicates.dupIgnore;
   fLockProgress := TCriticalSection.Create();
   fLockInfo := TCriticalSection.Create();
-  fVersandCheck := TVersandCheck.Create();
   fRedFlag := TMemoryStream.Create();
   fRedFlag.LoadFromFile(NormDirVz + 'icons\flag_red.png');
   fGreenFlag := TMemoryStream.Create();
@@ -617,7 +642,6 @@ destructor TPbVersandManager.Destroy;
 begin
   FreeAndNil(fGreenFlag);
   FreeAndNil(fRedFlag);
-  FreeAndNil(fVersandCheck);
   FreeAndNil(fLockInfo);
   FreeAndNil(fLockProgress);
   FreeAndNil(fPB_NichtmehrPruefenListe);
@@ -1034,13 +1058,18 @@ Wenn das nicht gelingt, ist die PB-Nr. in �aPB� ungueltig.
 Diese Kontrolle ist notwendig, weil die PB-Nummern in Ladis manchmal verloren gehen.
 (Z.B �0000000000�)
 }
-function TPbVersandManager.CheckEinenVersand(aPI: int64; const aPB, aPbMitVersion: string; aAnalyseNr: Integer; const aAnalyseBez: string; aKundeNr: Integer; const aKundeName, aDateinamePB: string; aDB_ID, aUlfd: Integer; aBrukerFehlt: Boolean; const aProbe: TProbe; const aZusatzInfo: string = ''): Boolean;
+function TPbVersandManager.CheckEinenVersand(aPI: int64; const aPB, aPbMitVersion: string; aAnalyseNr: Integer; const aAnalyseBez: string; aKundeNr: Integer; const aKundeName, aDateinamePB: string; aDB_ID, aUlfd: Integer; aBrukerFehlt: Boolean; const aProbe: TProbe; aVersandCheck: TVersandCheck; const aZusatzInfo: string = ''): Boolean;
 var
   mFehlerInfo : TStringlist;
   mPbNrControlListe: TStringlist;
   mFehlerID: Integer;
 begin
+  result := false;
+  // Wurde schon vergeblich versucht die Probe per PB-Nr. zuladen?
+  if (aVersandCheck.VersandCheckListe.IndexOf(fhlPIperPBladen) > -1 )
+  then exit;
   result := true;
+
   mPbNrControlListe:= TStringlist.Create;
   mFehlerInfo := TStringlist.Create;
   try
@@ -1048,6 +1077,7 @@ begin
     if not aProbe.LoadProbePerPB(aPB)
     then begin
       // Der Pruefbericht kann nicht mit der PB-Nummer in "aPB" geladen werden.
+      aVersandCheck.VersandCheckListe.Add(fhlPIperPBladen);
       result := false;
       mFehlerInfo.Clear;
       mFehlerInfo.Add(Format('Konnte die Probe "PI%s" nicht mit der PB-Nr. "%s" finden!',[IntToStr(aPI),aPB]));
@@ -1247,104 +1277,104 @@ var
   mProbe: TProbe;
 begin
   result := true;
-  mNichtPruefenListe := TList<String>.Create;
-  mPbNummernListe := TStringlist.Create;
-  mPbSuchListe := TPbVersandListe.Create;
-  mProbe:= TProbe.Create;
-  try
-    mDataSetPos := fPbVersandFehler.FehlerMemData.mtFehler.FieldByName('PB').AsString;
-    fPbVersandFehler.FehlerMemData.mtFehler.DisableControls;
-    fPbVersandFehler.FehlerMemData.mtFehler.First;
-    while not fPbVersandFehler.FehlerMemData.mtFehler.Eof
-    do begin
-      // Hat das OK-Feld den Wert 1?
-      // Wenn ja, in Liste merken
-      if(fPbVersandFehler.FehlerMemData.mtFehler.FieldByName('OK').AsInteger = 1)
-      then mNichtPruefenListe.Add(fPbVersandFehler.FehlerMemData.mtFehler.FieldByName('PB').AsString);
-
-      fPbVersandFehler.FehlerMemData.mtFehler.Next;
-    end;//while
-
-    fPbVersandFehler.Clear;
-    ErstellePbNummernListe(mPbNummernListe,VersandListe);
-    VersandListe.SortPB_MitVersion;
-    DoInfo(procedure
-           begin
-             fProgressbarData.Info := 'Prüfe Daten';
-             fProgressbarData.UntenText := '';
-             fProgressbarData.Max := mPbNummernListe.Count;
-             SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaStart), Integer(fProgressbarData));
-           end);
-    try
-      for I := 0 to mPbNummernListe.Count - 1
-      do begin
-        mPbSuchListe.Clear;
-        if VersandListe.FindPB(mPbNummernListe[i],mPbSuchListe,true)
-        then begin
-          for j := 0 to mPbSuchListe.Count - 1
-          do begin
-            mPbVersand := TPbVersand(mPbSuchListe[j]);
-            DoInfo(procedure
-                   begin
-                     fProgressbarData.UntenText := Format('Prüfe PB "%s"',[mPbVersand.PbMitVersion]);
-                     SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaProgress), Integer(fProgressbarData));
-                   end);
-            //
-            if not aAllePruefen
-            and (fPB_NichtmehrPruefenListe.IndexOf(mPbVersand.PbMitVersion) > -1)
-            then continue;
-
-            TryStrToInt(mPbVersand.Analyse,mAnalyseNr);
-            if not CheckEinenVersand(mPbVersand.PI,
-                                     IntToStr(mPbVersand.PB),
-                                     mPbVersand.PbMitVersion,
-                                     mAnalyseNr,
-                                     mPbVersand.AnalyseName,
-                                     mPbVersand.KundeNr,
-                                     mPbVersand.KundeName,
-                                     mPbVersand.Datei,
-                                     mPbVersand.DbID,
-                                     mPbVersand.ULfd,
-                                     mPbVersand.BrukerFehlt,
-                                     mProbe
-                                     )
-            then result := false;
-          end;//for
-        end;//if
-      end;//for
-    finally
-      DoInfo(procedure
-             begin
-               fProgressbarData.Info := '';
-               fProgressbarData.UntenText := '';
-               SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaEnd), Integer(fProgressbarData));
-               Application.ProcessMessages;
-             end);
-    end;
-
-    for I := 0 to mNichtPruefenListe.Count - 1
-    do begin
-      // Ist der Eintrag aus "mNichtPruefenListe" im Dataset vorhanden?
-      if fPbVersandFehler.FehlerMemData.mtFehler.Locate('PB',mNichtPruefenListe[i],[])
-      then begin
-        // Der Eintrag aus "mNichtPruefenListe" ist im Dataset vorhanden.
-        // Daher das Datensatz-Feld im Dataeset entsprechend setzen.
-        fPbVersandFehler.FehlerMemData.mtFehler.Edit;
-        fPbVersandFehler.FehlerMemData.mtFehler['Ok'] := 1;
-        fPbVersandFehler.FehlerMemData.mtFehler.Post;
-      end;//if
-    end;//for
-
-    if not fPbVersandFehler.FehlerMemData.mtFehler.Locate('PB',mDataSetPos,[])
-    then fPbVersandFehler.FehlerMemData.mtFehler.First;
-
-    fPbVersandFehler.FehlerMemData.mtFehler.EnableControls;
-  finally
-    mProbe.Free;
-    mNichtPruefenListe.Free;
-    mPbSuchListe.Free;
-    mPbNummernListe.Free;
-  end;
+//  mNichtPruefenListe := TList<String>.Create;
+//  mPbNummernListe := TStringlist.Create;
+//  mPbSuchListe := TPbVersandListe.Create;
+//  mProbe:= TProbe.Create;
+//  try
+//    mDataSetPos := fPbVersandFehler.FehlerMemData.mtFehler.FieldByName('PB').AsString;
+//    fPbVersandFehler.FehlerMemData.mtFehler.DisableControls;
+//    fPbVersandFehler.FehlerMemData.mtFehler.First;
+//    while not fPbVersandFehler.FehlerMemData.mtFehler.Eof
+//    do begin
+//      // Hat das OK-Feld den Wert 1?
+//      // Wenn ja, in Liste merken
+//      if(fPbVersandFehler.FehlerMemData.mtFehler.FieldByName('OK').AsInteger = 1)
+//      then mNichtPruefenListe.Add(fPbVersandFehler.FehlerMemData.mtFehler.FieldByName('PB').AsString);
+//
+//      fPbVersandFehler.FehlerMemData.mtFehler.Next;
+//    end;//while
+//
+//    fPbVersandFehler.Clear;
+//    ErstellePbNummernListe(mPbNummernListe,VersandListe);
+//    VersandListe.SortPB_MitVersion;
+//    DoInfo(procedure
+//           begin
+//             fProgressbarData.Info := 'Prüfe Daten';
+//             fProgressbarData.UntenText := '';
+//             fProgressbarData.Max := mPbNummernListe.Count;
+//             SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaStart), Integer(fProgressbarData));
+//           end);
+//    try
+//      for I := 0 to mPbNummernListe.Count - 1
+//      do begin
+//        mPbSuchListe.Clear;
+//        if VersandListe.FindPB(mPbNummernListe[i],mPbSuchListe,true)
+//        then begin
+//          for j := 0 to mPbSuchListe.Count - 1
+//          do begin
+//            mPbVersand := TPbVersand(mPbSuchListe[j]);
+//            DoInfo(procedure
+//                   begin
+//                     fProgressbarData.UntenText := Format('Prüfe PB "%s"',[mPbVersand.PbMitVersion]);
+//                     SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaProgress), Integer(fProgressbarData));
+//                   end);
+//            //
+//            if not aAllePruefen
+//            and (fPB_NichtmehrPruefenListe.IndexOf(mPbVersand.PbMitVersion) > -1)
+//            then continue;
+//
+//            TryStrToInt(mPbVersand.Analyse,mAnalyseNr);
+//            if not CheckEinenVersand(mPbVersand.PI,
+//                                     IntToStr(mPbVersand.PB),
+//                                     mPbVersand.PbMitVersion,
+//                                     mAnalyseNr,
+//                                     mPbVersand.AnalyseName,
+//                                     mPbVersand.KundeNr,
+//                                     mPbVersand.KundeName,
+//                                     mPbVersand.Datei,
+//                                     mPbVersand.DbID,
+//                                     mPbVersand.ULfd,
+//                                     mPbVersand.BrukerFehlt,
+//                                     mProbe
+//                                     )
+//            then result := false;
+//          end;//for
+//        end;//if
+//      end;//for
+//    finally
+//      DoInfo(procedure
+//             begin
+//               fProgressbarData.Info := '';
+//               fProgressbarData.UntenText := '';
+//               SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaEnd), Integer(fProgressbarData));
+//               Application.ProcessMessages;
+//             end);
+//    end;
+//
+//    for I := 0 to mNichtPruefenListe.Count - 1
+//    do begin
+//      // Ist der Eintrag aus "mNichtPruefenListe" im Dataset vorhanden?
+//      if fPbVersandFehler.FehlerMemData.mtFehler.Locate('PB',mNichtPruefenListe[i],[])
+//      then begin
+//        // Der Eintrag aus "mNichtPruefenListe" ist im Dataset vorhanden.
+//        // Daher das Datensatz-Feld im Dataeset entsprechend setzen.
+//        fPbVersandFehler.FehlerMemData.mtFehler.Edit;
+//        fPbVersandFehler.FehlerMemData.mtFehler['Ok'] := 1;
+//        fPbVersandFehler.FehlerMemData.mtFehler.Post;
+//      end;//if
+//    end;//for
+//
+//    if not fPbVersandFehler.FehlerMemData.mtFehler.Locate('PB',mDataSetPos,[])
+//    then fPbVersandFehler.FehlerMemData.mtFehler.First;
+//
+//    fPbVersandFehler.FehlerMemData.mtFehler.EnableControls;
+//  finally
+//    mProbe.Free;
+//    mNichtPruefenListe.Free;
+//    mPbSuchListe.Free;
+//    mPbNummernListe.Free;
+//  end;
 end;
 
 //1 Loescht  die Dateien aus dem Lokal-Out-Ordner, wenn sie nicht in der DB vorhanden sind.
@@ -3043,10 +3073,10 @@ var
 begin
   Application.ProcessMessages;
   fPB_NichtmehrPruefenListe.Clear;
-  VersandCheck.VersandCheckListe.Clear;
+  { TODO -ccOnShowPbVersandFehler : cOnShowPbVersandFehler }
   PostMessage(MsgWin,
               cOnPruefePB,
-              Integer(VersandCheck),
+              0,
               0);
 end;
 
@@ -3538,14 +3568,15 @@ begin
     result := true;
 end;
 
-function TPbVersandManager.PruefeGenehmigungen(aDataset: TDataset; aCheckEinenVersandFn: TCheckEinenVersandFn; aAddFehlerFn: TAddFehlerFn; aPruefeEineGenehmigungFn: TPruefeEineGenehmigungFn; aIgnorPbListe: TStringList; aClearFehler: Boolean = false): Boolean;
+function TPbVersandManager.PruefeGenehmigungen(aDataset: TDataset; aCheckEinenVersandFn: TCheckEinenVersandFn; aAddFehlerFn: TAddFehlerFn; aPruefeEineGenehmigungFn: TPruefeEineGenehmigungFn; aVersandCheckList: TVersandCheckList; aSucheVersandCheckFn: TSucheVersandCheckFn; aClearFehler: Boolean = false): Boolean;
 var
   mID, mFehlerID: Integer;
   mFehlerInfo: TStringList;
   mPbNrText: string;
   mProbe: TProbe;
-  mAktuellerOk: Boolean;
+  mAktuellerGenehmigt: Boolean;
   mAlleOk: Boolean;
+  mPtrVersandCheck: TVersandCheck;
 begin
   if(aClearFehler)
   then begin
@@ -3564,35 +3595,38 @@ begin
       while not aDataset.Eof
       do begin
         try
-          mAktuellerOk := true;
+          mAktuellerGenehmigt := false;
           mFehlerInfo.Clear;
           mPbNrText := IntToStr(TProbenAnalyse.StaticGetPB(aDataset.FieldByname('PB').AsString));
-          // Prüfen, ob die PB-Nummer schon in der Liste ist.
-          if(aIgnorPbListe.indexOf(mPbNrText) < 0)
+          //
+          mPtrVersandCheck := aSucheVersandCheckFn(aDataset,aVersandCheckList);
+          // Die PB-Nummer ist noch nicht in der Liste.
+          if aCheckEinenVersandFn(mProbe, mPtrVersandCheck, mPbNrText)
           then begin
-            // Die PB-Nummer ist noch nicht in der Liste.
-            aIgnorPbListe.Add(mPbNrText);
-            if aCheckEinenVersandFn(mProbe, mPbNrText)
+            // Die Probe konnte per PB-Nr geladen werden.
+            // Wurde die Genehmigung schon geprüft?
+            if (mPtrVersandCheck.VersandCheckListe.IndexOf(fhlGenehmigung) < 0)
             then begin
-              // Die Probe konnte per PB-Nr geladen werden.
+              // Die Genehmigung wurde noch nicht geprüft.
               // Jetzt prüfen, ob der PB genehmigt ist.
               if not aPruefeEineGenehmigungFn(mProbe)
               then begin
-                // Er ist nicht genehmigt.
-                mAktuellerOk := false;
-                mAlleOk := false;
+                // Der PB ist nicht genehmigt.
+                mPtrVersandCheck.VersandCheckListe.Add(fhlGenehmigung);
+                mAktuellerGenehmigt := false;
                 mFehlerInfo.Add(Format('Der PB-Nr. "%s" aus der Probe "PI%s" ist nicht genehmigt!',[mPbNrText,aDataset.FieldByname('PI').AsString]));
                 mFehlerInfo.Add('Melden Sie sich deswegen beim zuständigen Prüfleiter!');
-
                 aAddFehlerFn(fPbVersandFehler,mFehlerInfo);
-              end;
-            end;
-          end;//
+              end
+              // Der PB ist genehmigt.
+              else mAktuellerGenehmigt := true;
+           end;
+          end;//if
 
           if(aDataset.FindField('Genehmigt') <> nil)
           then begin
             aDataset.Edit;
-            aDataset.FieldByName('Genehmigt').AsInteger := Integer(mAktuellerOk);
+            aDataset.FieldByName('Genehmigt').AsInteger := Integer(mAktuellerGenehmigt);
             if(aDataset.FindField('GenehmigtImg') <> nil)
             then begin
               if (aDataset.FieldByName('Genehmigt').AsInteger = 1)
@@ -3603,6 +3637,7 @@ begin
           end;//if
 
         finally
+          mAlleOk := mAlleOk and mAktuellerGenehmigt;
           aDataset.Next;
         end;
       end;//while
@@ -3942,7 +3977,7 @@ begin
   end;
 end;
 
-procedure TPbVersandManager.ShowFehler(aOwner: TComponent; aVersandCheck: TVersandCheck);
+procedure TPbVersandManager.ShowFehler(aOwner: TComponent);
 var
   mMenuItem : TMenuItem;
   I: Integer;
@@ -3988,9 +4023,7 @@ begin
 
   fFehlerForm.BringToFront;
   fFehlerForm.WindowState := TWindowState.wsNormal;
-
   Application.ProcessMessages;
-  aVersandCheck.VersandCheckListe.Clear;
 
 //  for I := 0 to aVersandCheck.VersandCheckListe.Count - 1
 //  do begin
@@ -4396,7 +4429,6 @@ begin
         try
           mPB := VersandDatasetDB.FieldByName('PB').AsString;
           mKundeNrStr := VersandDatasetDB.FieldByName('KundeNr').AsString;
-
           // Soll geprüft werden?
           if(fPB_NichtmehrPruefenListe.IndexOf(mPB) < 0)
           // Kann die Probe in Ladis gefunden werden?
@@ -4411,7 +4443,17 @@ begin
                                     VersandDatasetDB.FieldByName('ID').AsInteger,
                                     VersandDatasetDB.FieldByName('Ulfd').AsInteger,
                                     false, // Nur Dummy. Bruker ist nicht relevant
-                                    mProbeDummy
+                                    mProbeDummy,
+                                    // Nur Dummy
+                                    TVersandCheck.Create(TProbenAnalyse.StaticGetPB(mPB),
+                                                    TProbenAnalyse.StaticGetVersion(VersandDatasetDB.FieldByName('PB').AsString),
+                                                    VersandDatasetDB.FieldByName('PI').AsLargeInt,
+                                                    VersandDatasetDB.FieldByname('AnalyseNr').AsString,
+                                                    VersandDatasetDB.FieldByname('AnalyseName').AsString,
+                                                    VersandDatasetDB.FieldByname('KundeNr').AsInteger,
+                                                    VersandDatasetDB.FieldByname('KundeName').AsString,
+                                                    0, // ADataRowID,
+                                                    VersandDatasetDB.FieldByname('Ulfd').AsInteger)
                                     )
           then begin
             // Die Probe kann nicht in Ladis gefunden werden
