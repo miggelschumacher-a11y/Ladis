@@ -3563,6 +3563,9 @@ var
   mAktuellerGenehmigt: Boolean;
   mAlleOk: Boolean;
   mPtrVersandCheck: TVersandCheck;
+  mPtrPruefSatz: TPruefSatz;
+  I: Integer;
+  mPbNrAusPruefAuftrag: string;
 begin
   if(aClearFehler)
   then begin
@@ -3594,21 +3597,44 @@ begin
             if (mPtrVersandCheck.VersandCheckListe.IndexOf(fhlGenehmigung) < 0)
             then begin
               // Die Genehmigung wurde noch nicht geprüft.
-              // Jetzt prüfen, ob der PB genehmigt ist.
-              if not aPruefeEineGenehmigungFn(mProbe)
-              then begin
-                // Der PB ist nicht genehmigt.
-                mPtrVersandCheck.VersandCheckListe.Add(fhlGenehmigung);
-                mAktuellerGenehmigt := false;
-                mFehlerInfo.Add(Format('Der PB-Nr. "%s" aus der Probe "PI%s" ist nicht genehmigt!',[mPbNrText,aDataset.FieldByname('PI').AsString]));
-                mFehlerInfo.Add('Melden Sie sich deswegen beim zuständigen Prüfleiter!');
-                aAddFehlerFn(fPbVersandFehler,mFehlerInfo);
-              end
+              //
+              for I := 0 to Length(mProbe.LadisProbe.PruefAuftrag) - 1
+              do begin
+                mPbNrAusPruefAuftrag := TPruefSatz.StaticGetPB(mProbe.LadisProbe.PruefAuftrag[i+1].PbDat,
+                                                               mProbe.LadisProbe.PruefAuftrag[i+1].PbLfd);
+                if (mPbNrAusPruefAuftrag = mPbNrText)
+                then begin
+//                  mPtrVersandCheck.VersandCheckListe.Add(fhlPBistUngleich);
+//                  mAktuellerGenehmigt := false;
+//                  mFehlerInfo.Add(Format('Die PB-Nr. "%s" aus dem Proben-Prüfauftrag ist ungleich der aus dem Dataset "%s"!',[mPbNrAusPruefAuftrag,mPbNrText]));
+//                  mFehlerInfo.Add('Melden Sie sich deswegen beim zuständigen Prüfleiter!');
+//                  aAddFehlerFn(fPbVersandFehler,mFehlerInfo);
+//                  continue;
+//                end; //if
+
+                // Jetzt prüfen, ob der PB genehmigt ist.
+                  if (mProbe.LadisProbe.PruefAuftrag[i+1].Genehmigt <> 1)
+//                if not mProbe.PruefeEineGenehmigung(aDataset.FieldByname('Ulfd').AsInteger)
+                  then begin
+                   // Der PB ist nicht genehmigt.
+                    mPtrVersandCheck.VersandCheckListe.Add(fhlGenehmigung);
+                    mAktuellerGenehmigt := false;
+                    mFehlerInfo.Add(Format('Der PB mit Nummer "%s" aus der Probe "PI%s" ist nicht genehmigt!',[mPbNrText,aDataset.FieldByname('PI').AsString]));
+                    mFehlerInfo.Add('Melden Sie sich deswegen beim zuständigen Prüfleiter!');
+                    aAddFehlerFn(fPbVersandFehler,mFehlerInfo);
+                   end
+                   else mAktuellerGenehmigt := true;
+
+                   break;
+                 end; //if
+              end;//for
+
               // Der PB ist genehmigt.
-              else mAktuellerGenehmigt := true;
-           end;
+//              else mAktuellerGenehmigt := true;
+            end;//if
           end;//if
 
+        finally
           if(aDataset.FindField('Genehmigt') <> nil)
           then begin
             aDataset.Edit;
@@ -3622,7 +3648,6 @@ begin
             aDataset.Post;
           end;//if
 
-        finally
           mAlleOk := mAlleOk and mAktuellerGenehmigt;
           aDataset.Next;
         end;
