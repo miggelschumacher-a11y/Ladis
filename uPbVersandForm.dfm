@@ -548,7 +548,7 @@ object PbVersandForm: TPbVersandForm
           AlignWithMargins = True
           Left = 0
           Top = 103
-          Width = 4
+          Width = 477
           Height = 16
           Margins.Left = 0
           Margins.Top = 0
@@ -560,12 +560,13 @@ object PbVersandForm: TPbVersandForm
           Font.Name = 'Tahoma'
           Font.Style = [fsBold]
           ParentFont = False
+          ExplicitWidth = 4
         end
         object grdAnalyse: TDBCtrlGrid
           Left = 0
           Top = 122
-          Width = 476
-          Height = 360
+          Width = 477
+          Height = 362
           Hint = 'Doppelklick '#246'ffnet Probe'
           Align = alClient
           AllowDelete = False
@@ -575,11 +576,10 @@ object PbVersandForm: TPbVersandForm
           PanelHeight = 120
           PanelWidth = 153
           ParentShowHint = False
+          PopupMenu = PopupMenu1
           TabOrder = 0
           ShowHint = True
           OnDblClick = grdAnalyseDblClick
-          ExplicitWidth = 477
-          ExplicitHeight = 362
           object Label5: TLabel
             Left = 6
             Top = 49
@@ -868,5 +868,13 @@ object PbVersandForm: TPbVersandForm
     Options = [fdoPathMustExist, fdoCreatePrompt]
     Left = 1280
     Top = 104
+  end
+  object PopupMenu1: TPopupMenu
+    Left = 1160
+    Top = 360
+    object PIffnen1: TMenuItem
+      Caption = 'PI '#246'ffnen'
+      OnClick = grdAnalyseDblClick
+    end
   end
 end

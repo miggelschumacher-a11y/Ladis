@@ -80,6 +80,8 @@ type
       mnPI_Loeschen: TMenuItem;
       imgGenehmigt: TJvDBImage;
       btnGenehmigt: TJvBitBtn;
+    PopupMenu1: TPopupMenu;
+    PIffnen1: TMenuItem;
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
     procedure btnOrdnerDurchSuchenClick(Sender: TObject);
     function grdAnalyseCheckIfBooleanField(Grid: TJvDBGrid; Field: TField; var StringForTrue, StringForFalse: string): Boolean;
