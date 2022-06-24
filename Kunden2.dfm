@@ -345,7 +345,7 @@ object KundenStamm: TKundenStamm
       end
       object chbEinXML: TCheckBox
         Left = 655
-        Top = 33
+        Top = 32
         Width = 149
         Height = 17
         Caption = 'Ein XML f'#252'r alle PB einer PI '
@@ -353,7 +353,7 @@ object KundenStamm: TKundenStamm
       end
       object chbPB_perFTP: TCheckBox
         Left = 655
-        Top = 56
+        Top = 54
         Width = 134
         Height = 17
         Caption = 'PB per FTP versenden'
@@ -361,7 +361,7 @@ object KundenStamm: TKundenStamm
       end
       object chbAutoXML: TCheckBox
         Left = 655
-        Top = 102
+        Top = 98
         Width = 97
         Height = 17
         Hint = 'XML automatisch im Auftrag setzen'
@@ -370,7 +370,7 @@ object KundenStamm: TKundenStamm
       end
       object chbHeristo: TCheckBox
         Left = 655
-        Top = 79
+        Top = 76
         Width = 159
         Height = 17
         Caption = 'PB f'#252'r Heristo erstellen'
@@ -378,7 +378,7 @@ object KundenStamm: TKundenStamm
       end
       object chbProbenbezeichnung1_In_PB_PDF: TCheckBox
         Left = 655
-        Top = 125
+        Top = 120
         Width = 198
         Height = 17
         Caption = 'Probenbezeichnung #1 in PB-PDF'
@@ -386,7 +386,7 @@ object KundenStamm: TKundenStamm
       end
       object chbExportExcel: TCheckBox
         Left = 655
-        Top = 150
+        Top = 142
         Width = 198
         Height = 17
         Caption = 'Export - Analysen-Ergebnisse in Excel'
@@ -394,7 +394,7 @@ object KundenStamm: TKundenStamm
       end
       object chbEigeneParameter: TCheckBox
         Left = 655
-        Top = 173
+        Top = 164
         Width = 198
         Height = 17
         Caption = 'Export - Eigene Parameter'
@@ -402,7 +402,7 @@ object KundenStamm: TKundenStamm
       end
       object chbKeineGedruckteRg: TCheckBox
         Left = 656
-        Top = 196
+        Top = 186
         Width = 198
         Height = 17
         Caption = 'Gedruckte Rechnung NICHT n'#246'tig'
@@ -410,7 +410,7 @@ object KundenStamm: TKundenStamm
       end
       object chbAutoUnterschriftPB: TJvDBCheckBox
         Left = 656
-        Top = 219
+        Top = 208
         Width = 198
         Height = 17
         Caption = 'Auto-Unterschrift bei Druck-PB'
@@ -422,13 +422,28 @@ object KundenStamm: TKundenStamm
       end
       object JvDBCheckBox1: TJvDBCheckBox
         Left = 656
-        Top = 242
+        Top = 230
         Width = 198
         Height = 17
         Caption = 'Wirkstoffe in PB-PDF einbinden'
         DataField = 'WirkstoffeInPB'
         DataSource = srcKunde
         TabOrder = 27
+        ValueChecked = '1'
+        ValueUnchecked = '0'
+      end
+      object JvDBCheckBox3: TJvDBCheckBox
+        Left = 656
+        Top = 252
+        Width = 198
+        Height = 17
+        Hint = 
+          'Der Kunde m'#246'chte sein PB-PDF erst, wenn alle Auftr'#228'ge fertig sin' +
+          'd.'
+        Caption = 'Auftrag komplett in ein PB-PDF'
+        DataField = 'KompletterAuftragInPB'
+        DataSource = srcKunde
+        TabOrder = 28
         ValueChecked = '1'
         ValueUnchecked = '0'
       end

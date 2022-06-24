@@ -8,7 +8,8 @@ uses
 type
   TFehlerType = ( fhlGenehmigung,
                   fhlPIperPBladen,
-                  fhlProbeManager );
+                  fhlProbeManager,
+                  fhlKomplettAuftragsKunde );
 
   TFehlerMemData = class(TDataModule)
     mtFehler: TClientDataSet;

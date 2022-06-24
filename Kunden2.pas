@@ -272,6 +272,7 @@ type
     JvPanel2: TJvPanel;
     JvDBCheckBox1: TJvDBCheckBox;
     JvDBCheckBox2: TJvDBCheckBox;
+    JvDBCheckBox3: TJvDBCheckBox;
 //MD 16.08.2012 Ende
 //MD 18.10.2011 Ende
     procedure ZeigeAnsprech(lnr:integer);
@@ -981,6 +982,7 @@ begin
   aDataset['Nummer'] := Data.Nummer;
   aDataset['AutoUnterschriftPB'] := Integer(False);
   aDataset['ZusatzInfoWeglassen'] := Integer(False);
+  aDataset['KompletterAuftragInPB'] := Integer(False);
 end;
 
 procedure TKundenStamm.JobEintragen(Sender: TObject);
@@ -1452,7 +1454,8 @@ begin
   // MS 21.01.2021
   fKundeEx.LadeBrowKunde(Data.Nummer, TAdoLockType.ltBatchOptimistic, srcKunde);
   srcKunde.Dataset.OnNewRecord := OnNewRecord;
-  if srcKunde.Dataset.IsEmpty then begin
+  if srcKunde.Dataset.IsEmpty
+  then begin
     srcKunde.Dataset.Insert;
     srcKunde.Dataset['WirkstoffeInPB'] := 0;
     srcKunde.Dataset.Post;

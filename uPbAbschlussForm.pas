@@ -142,7 +142,7 @@ begin
          end;
        end,
        true // Alle Fehler aus Dataset löschen
-       )
+       ) // PruefeGenehmigungen
     then begin
       // Die Daten sind gerade geprüft worden.
       // Wenn die Checkliste leer ist, wird kein Prüfen ausgelöst.
@@ -200,6 +200,7 @@ end;
 {$R *.dfm}
 
 end.
+
 
 
 

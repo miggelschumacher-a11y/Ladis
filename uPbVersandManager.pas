@@ -47,6 +47,7 @@ type
   TAddFehlerFn = reference to procedure(aVersandFehler: IFehler; aFehlerInfo: TStringlist);
   TPruefeEineGenehmigungFn = reference to function(aProbe: TProbe):Boolean;
   TSucheVersandCheckFn = reference to function(aDataset: TDataset; aVersandCheckList: TVersandCheckList):TVersandCheck;
+  TCheckKundeKomplettAuftragFn = reference to function(aDataset: TDataset, var aKundeNr: integer):Boolean;
 
 
   EPbVersandManager = class(ELadisException)
@@ -489,6 +490,7 @@ type
     class function StaticCheckBruker(const aConnectionString: string; aPruefsatz: PruefType; aAnSatz: AnalyseType; aMitInfo: Boolean; aBrukerOkFn: TBrukerOkFn = nil): Boolean;
     function CheckBruker(aPruefsatz: PruefType; aAnSatz: AnalyseType; aMitInfo: Boolean; aBrukerOkFn: TBrukerOkFn = nil): Boolean; overload;
     procedure DeleteIfExists(const aDateiname: string; aPbVersandListe: TPbVersandListe);
+    procedure CheckKomplettAuftragsKunden(aDataset: TDataset; aVersandCheckList: TVersandCheckList; aCheckKundeKomplettAuftragFn: TCheckKundeKomplettAuftragFn);
     {{
     Property VersandDtl is read only and run time only.
     }
@@ -536,7 +538,7 @@ uses uPDF, uPruefsatz, Calls, uShowPDF, System.IOUtils, Sonstig, Excel_TLB,
   JclStrings, Druck1, dPerformanceInfo, uKonfig, Vcl.Menus,
   JclFileUtils, System.DateUtils, uEmailDB, Funktion, uDatei, uKunde, uString,
   uEMail, uMitarbeiterOrdner, uConvertDatum, JvDataSource, uAnalyseDB,
-  uBrukerPDF;
+  uBrukerPDF, uKundeEx;
 
 const
   cDummyKundeNr = -1;
@@ -1159,6 +1161,37 @@ begin
   finally
     fVersandData.mtVersandMst.Filtered := mOrgFiltered;
     fVersandData.mtVersandMst.EnableControls;
+  end;
+end;
+
+procedure TPbVersandManager.CheckKomplettAuftragsKunden(aDataset: TDataset; aVersandCheckList: TVersandCheckList; aCheckKundeKomplettAuftragFn: TCheckKundeKomplettAuftragFn);
+var
+  mBm : TBookmark;
+  mKundeNr: Integer;
+begin
+  mBm := aDataset.Bookmark;
+  aDataset.DisableControls;
+  try
+    aDataset.First;
+    while not aDataset.Eof
+    do begin
+      try
+        //Prüft, ob der Kunde im aktuellen Daten-Satz nur komplette Aufträge bekommt.
+        if not aCheckKundeKomplettAuftragFn(aDataset,mKundNr)
+        then continue;
+        // Der Kunde im aktuellen Datensatz bekommt nur komplette Aufträge
+
+
+      finally
+        aDataset.Next;
+      end;
+    end;//while
+
+    if aDataset.BookmarkValid(mBm)
+    then aDataset.GotoBookmark(mBm);
+  finally
+    aDataset.FreeBookmark(mBm);
+    aDataset.EnableControls;
   end;
 end;
 
