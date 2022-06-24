@@ -18,11 +18,16 @@ type
   IVersandCheck = interface(IProbenAnalyse)
   end;
 
+  {{
+  Wird im Versandmodul zum Prüfen der Auftragsanalysen verwendet.
+  Im Property VersandCheckliste wird vermerkt, was geprüft wurde.
+  }
   TVersandCheck = class(TProbenAnalyse, IVersandCheck, IProbenAnalyse)
   private
     fVersandCheckListe: TBasisList<TFehlerType>;
   public
-    constructor Create(const aPB: int64; const aPbVersion: string; aPI: int64; const aAnalyse, aAnalyseName: string; aKundeNr: Integer; const aKundeName: string; ADataRowID, aULfd: Integer);
+    //1 Es wird nur die Prüfberichts-Nummer gebraucht.
+    constructor Create(const aPbMitVersion: string); overload;
     destructor Destroy; override;
     property VersandCheckListe: TBasisList<TFehlerType> read fVersandCheckListe write fVersandCheckListe;
   end;
@@ -539,38 +544,19 @@ const
 {
 ************************************************************************************************************************************************************************************************************************************************** TVersandCheck ***************************************************************************************************************************************************************************************************************************************************
 }
-constructor TVersandCheck.Create(const aPB: int64; const aPbVersion: string; aPI: int64; const aAnalyse, aAnalyseName: string; aKundeNr: Integer; const aKundeName: string; ADataRowID, aULfd: Integer);
+//1 Es wird nur die Prüfberichts-Nummer gebraucht.
+constructor TVersandCheck.Create(const aPbMitVersion: string);
 begin
-  inherited Create(aPB,
-                   aPbVersion,
-                   aPI,
-                   aAnalyse,
-                   aAnalyseName,
-                   aKundeNr,
-                   aKundeName,
-                   aDataRowID,
-                   aULfd);
-
-// TODO:
-//fDatei := aDatei;
-//fEigeneMail := aEigeneMail;
-//fStatus := aStatus;
-//fOk := AOk;
-//fBemerkung := aBemerkung;
-//BemerkungPbWesen := aBemerkungPbWesen;
-//fEmailAdressen := TStringList.Create();
-//TEmail.StaticExtractEmailAdressen(aBemerkung, fEmailAdressen);
-//TEmail.StaticExtractEmailAdressen(aBemerkungPbWesen, fEmailAdressen);
-//// Manchmal wird der Dateiname ohne Pfad uebergeben.
-//// Dann wirft "TFile.GetLastWriteTime(aDatei)" eine Exception.
-//// Deswegen erst mit "FileExists" pruefen.
-////  if(FileExists(aDatei))
-////  then fFileTimeStamp := TFile.GetLastWriteTime(aDatei);
-//fDbID := aDbID;
-//fUnformatedFileTimeStamp := aFileTimeStamp;
-//FormularTyp := aFormularTyp;
-//fGenehmigt := aGenehmigt;
-
+  inherited Create(TProbenAnalyse.StaticGetPB(aPbMitVersion),
+                   TProbenAnalyse.StaticGetVersion(aPbMitVersion),
+                   0,  //PI
+                   '', //AnalyseNr
+                   '', //AnalyseName
+                   0,  //KundeNr
+                   '', //KundeName
+                   0, // ADataRowID,
+                   0 //Ulfd
+                   );
   fVersandCheckListe := TBasisList<TFehlerType>.Create();
 end;
 

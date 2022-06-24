@@ -87,7 +87,7 @@ type
     procedure SetID(Value: Integer); stdcall;
     function GetAnalyseAsInt: Integer;
   public
-    constructor Create(const aPB: int64; const aPbVersion: string; aPI: int64; const aAnalyse, aAnalyseName: string; aKundeNr: Integer; const aKundeName: string; ADataRowID, aULfd: Integer);
+    constructor Create(const aPB: int64; const aPbVersion: string; aPI: int64; const aAnalyse, aAnalyseName: string; aKundeNr: Integer; const aKundeName: string; ADataRowID, aULfd: Integer); overload;
     function Copy: IProbenAnalyse;
     class function StaticGetPB(const aPB: string): Int64; static;
     class function StaticGetVersion(const aPB: string): string; static;

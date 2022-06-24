@@ -133,15 +133,7 @@ begin
          try
            if not aVersandCheckList.FindPB(aDataset.FieldByname('PB').AsString, mFindVersandCheckList)
            then begin
-             result := TVersandCheck.Create(TProbenAnalyse.StaticGetPB(aDataset.FieldByname('PB').AsString),
-                                            TProbenAnalyse.StaticGetVersion(aDataset.FieldByname('PB').AsString),
-                                            aDataset.FieldByname('PI').AsLargeInt,
-                                            aDataset.FieldByname('AnalyseNr').AsString,
-                                            aDataset.FieldByname('AnalyseName').AsString,
-                                            aDataset.FieldByname('KundeNr').AsInteger,
-                                            aDataset.FieldByname('KundeName').AsString,
-                                            0, // ADataRowID,
-                                            aDataset.FieldByname('Ulfd').AsInteger);
+             result := TVersandCheck.Create(aDataset.FieldByname('PB').AsString);
              aVersandCheckList.Add(result);
            end
            else result := TVersandCheck(mFindVersandCheckList[0]);
