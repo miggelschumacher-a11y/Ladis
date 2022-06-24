@@ -47,7 +47,7 @@ type
   TAddFehlerFn = reference to procedure(aVersandFehler: IFehler; aFehlerInfo: TStringlist);
   TPruefeEineGenehmigungFn = reference to function(aProbe: TProbe):Boolean;
   TSucheVersandCheckFn = reference to function(aDataset: TDataset; aVersandCheckList: TVersandCheckList):TVersandCheck;
-  TCheckKundeKomplettAuftragFn = reference to function(aDataset: TDataset, var aKundeNr: integer):Boolean;
+  TCheckKundeKomplettAuftragFn = reference to function(aDataset: TDataset; var aKundeNr: integer):Boolean;
 
 
   EPbVersandManager = class(ELadisException)
@@ -1177,7 +1177,7 @@ begin
     do begin
       try
         //Prüft, ob der Kunde im aktuellen Daten-Satz nur komplette Aufträge bekommt.
-        if not aCheckKundeKomplettAuftragFn(aDataset,mKundNr)
+        if not aCheckKundeKomplettAuftragFn(aDataset,mKundeNr)
         then continue;
         // Der Kunde im aktuellen Datensatz bekommt nur komplette Aufträge
 
