@@ -234,7 +234,6 @@ type
     procedure C13_AendereStatus(aMail : TStrings);
     procedure NMR_AendereStatus(aMail : TStrings);
     procedure OnAftershow(var Msg : TMessage); message cOnAfterShow;
-    procedure SetzeWirkstoff;
     function CheckImportPrim(aCheckFn : TImportCheckFn; aAfterImport : TAendereStatus): Boolean;
     function CheckImport: Boolean;
     procedure OnAfterExit(var Msg : TMessage); message cOnAfterExit;
@@ -1002,7 +1001,8 @@ end;
 function TPruefEinzel.CheckWirkstoffPflicht: Boolean;
 begin
   result := true;
-  if Erfassbox.Checked and (Ansatz.WS_Pflicht) and (Trim(edWirkstoff.Text) = '') then begin
+  if Erfassbox.Checked and (Ansatz.WS_Pflicht) and (Trim(edWirkstoff.Text) = '')
+  then begin
     result := false;
     LadisMessage(Format('Für Analyse "%s" muss eine Wirkstoff-Liste zugewiesen werden!',[Strip(Ansatz.Oberbegriff)]));
   end;
@@ -2412,7 +2412,6 @@ begin
   TC13data.StaticSetzeZusatztext(ValI(getPI_Nr),PSatz.Analyseart, ValI(edZusatzInfo02.Text), edZusatzInfo02.Tag);
   TC13data.StaticSetzeZusatztext(ValI(getPI_Nr),PSatz.Analyseart, ValI(edZusatzInfo03.Text), edZusatzInfo03.Tag);
 
-  SetzeWirkstoff();
 end;
 
 procedure TPruefEinzel.SaveAll;
@@ -2531,8 +2530,8 @@ begin
     FdUniLabSql.setDataCSM(Data,[],FAuftragSqlID);
   end;
 
-  if not CheckZugriff(276) then
-    exit;
+  if not CheckZugriff(276)
+  then exit;
 
   if (Trim(edWirkstoff.Text) = '')and(fProbenAnalyseWirkstoffID > 0)
   then TWirkstoffProbenAnalyse.StaticDeleteByID(fConString, fProbenAnalyseWirkstoffID)
@@ -3063,21 +3062,6 @@ begin
   if PSatz.Ende.Dat=0 then EndeDatum.Text:='';
 end;
 
-procedure TPruefEinzel.SetzeWirkstoff;
-var
-  mConString : string;
-  mName : string;
-  mID : integer;
-begin
-  if Main.prpDevMode then
-    mConString := Main.prpConnectionString02
-  else
-    mConString := Main.prpConnectionString01;
-
-//  if TWirkstoffAnalyse.StaticFind(mConString, mID)
-
-end;
-
 procedure TPruefEinzel.StatusAnzeige;
 begin
   case PSatz.Status of
@@ -3202,8 +3186,8 @@ end;
 
 procedure TPruefEinzel.Wirkstoffeauwhlen1Click(Sender: TObject);
 begin
-  if not CheckZugriffT(276) then
-    exit;
+  if not CheckZugriffT(276)
+  then exit;
 
    SelectWirkstoff();
 end;

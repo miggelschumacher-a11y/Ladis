@@ -276,6 +276,7 @@ end;
 procedure TPbVersandForm.btnOrdnerDurchSuchenClick(Sender: TObject);
 begin
   OrdnerDurchSuchen;
+  PruefeGenehmigungen(true (*ShowFehlerForm*) );
 end;
 
 procedure TPbVersandForm.btnOutOrdnerClick(Sender: TObject);
