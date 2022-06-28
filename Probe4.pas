@@ -1744,6 +1744,7 @@ begin
       PBGenehmDatum.Enabled := false;
       PBGenehmZeit.Enabled := false;
       PBGenehmKuerzelBox.Enabled := false;
+      chkGenehmigt.Enabled := false;
     end;
     //
     if (PSatz.PBGenehmigung.Genehmigt = 1)
@@ -2152,7 +2153,7 @@ begin
   NameLabel.Caption:=gx('3013:Kunde: ')+Stri(KuSatz.Nummer)+'  '+Strip(KuSatz.Firma)+' '+Strip(KuSatz.Zusatz1);
   DatumLabel.Caption:=gx('3014:Datum : ')+DatumStri(Data.PIDat);
   PruefLabel.Caption:=gx('3015:Prüfauftrag: ')+Strip(AnSatz.Oberbegriff);
-  chkGenehmigt.Checked := Data.PruefAuftrag[Ulfd].Genehmigt = 1;
+  chkGenehmigt.Checked := Boolean(PSatz.PBGenehmigung.Genehmigt);
 
   PruefGrid.ColCount := cPruefGrid_ColCount;                                                        //MD 06.11.2012
   PruefGrid.ColWidths[cPruefGrid_lfd]:=25;
@@ -2961,7 +2962,9 @@ begin
  then PSatz.GesamtErgebnis:=0;
 
   Data.PruefAuftrag[ULfd].PruefErgebnis:=PSatz.GesamtErgebnis;
+  PSatz.PBGenehmigung.Genehmigt := Integer(chkGenehmigt.Checked);
   Data.PruefAuftrag[Ulfd].Genehmigt := Integer(chkGenehmigt.Checked);
+
 end;
 
 procedure TPruefEinzel.SelectWirkstoff(aNameFilter: string = '');

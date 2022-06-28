@@ -120,8 +120,18 @@ begin
        end,
        // TPruefeEineGenehmigungFn
        function(aProbe: TProbe):Boolean
+       var
+         i : integer;
        begin
-         result := aProbe.PruefeEineGenehmigung(aVersandManager.VersandDatasetDB.FieldByname('Ulfd').AsInteger);
+         result := false;
+         for I := 0 to aProbe.PruefsatzListe.Count - 1
+         do begin
+           if aProbe.PruefsatzListe[i].LadisPruefsatz.ULfd = aVersandManager.VersandDatasetDB.FieldByname('Ulfd').AsInteger
+           then begin
+             result := aProbe.PruefsatzListe[i].LadisPruefsatz.PBGenehmigung.Genehmigt = 1;
+             exit;
+           end;
+         end;//for
        end,
        mIgnorList,
        // TSucheVersandCheckFn
@@ -200,6 +210,8 @@ end;
 {$R *.dfm}
 
 end.
+
+
 
 
 
