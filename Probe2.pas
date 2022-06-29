@@ -4216,6 +4216,13 @@ begin
               end;
             // MS 11.03.2020
 
+            if sn>0
+            then begin
+              Data.PruefAuftrag[i].Genehmigt := PrSatz.PBGenehmigung.Genehmigt;
+              Data.PruefAuftrag[i].Status := PrSatz.Status;
+            end;
+
+
             case Data.PruefAuftrag[i].Status of
                  0 :
                     begin
@@ -4284,14 +4291,9 @@ begin
           end;
 
 // MS 13.11.2017 Beginn
-          if Data.PruefAuftrag[i].Genehmigt = 0 then
-          begin
-            ErgebnisGrid.Cells[cGridErgebnis_Genehmigt,i]:= '-';
-          end
-          else
-          begin
-            ErgebnisGrid.Cells[cGridErgebnis_Genehmigt,i]:= 'Ja';
-          end;
+          if Data.PruefAuftrag[i].Genehmigt = 0
+          then ErgebnisGrid.Cells[cGridErgebnis_Genehmigt,i]:= '-'
+          else ErgebnisGrid.Cells[cGridErgebnis_Genehmigt,i]:= 'Ja';
 // MS 13.11.2017 Ende
 
           st:=DatumStri(d); Delete(st,7,2);

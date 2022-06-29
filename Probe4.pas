@@ -234,7 +234,6 @@ type
     procedure C13_AendereStatus(aMail : TStrings);
     procedure NMR_AendereStatus(aMail : TStrings);
     procedure OnAftershow(var Msg : TMessage); message cOnAfterShow;
-    procedure SetzeWirkstoff;
     function CheckImportPrim(aCheckFn : TImportCheckFn; aAfterImport : TAendereStatus): Boolean;
     function CheckImport: Boolean;
     procedure OnAfterExit(var Msg : TMessage); message cOnAfterExit;
@@ -1002,7 +1001,8 @@ end;
 function TPruefEinzel.CheckWirkstoffPflicht: Boolean;
 begin
   result := true;
-  if Erfassbox.Checked and (Ansatz.WS_Pflicht) and (Trim(edWirkstoff.Text) = '') then begin
+  if Erfassbox.Checked and (Ansatz.WS_Pflicht) and (Trim(edWirkstoff.Text) = '')
+  then begin
     result := false;
     LadisMessage(Format('Für Analyse "%s" muss eine Wirkstoff-Liste zugewiesen werden!',[Strip(Ansatz.Oberbegriff)]));
   end;
@@ -1744,6 +1744,7 @@ begin
       PBGenehmDatum.Enabled := false;
       PBGenehmZeit.Enabled := false;
       PBGenehmKuerzelBox.Enabled := false;
+      chkGenehmigt.Enabled := false;
     end;
     //
     if (PSatz.PBGenehmigung.Genehmigt = 1)
@@ -2152,7 +2153,7 @@ begin
   NameLabel.Caption:=gx('3013:Kunde: ')+Stri(KuSatz.Nummer)+'  '+Strip(KuSatz.Firma)+' '+Strip(KuSatz.Zusatz1);
   DatumLabel.Caption:=gx('3014:Datum : ')+DatumStri(Data.PIDat);
   PruefLabel.Caption:=gx('3015:Prüfauftrag: ')+Strip(AnSatz.Oberbegriff);
-  chkGenehmigt.Checked := Data.PruefAuftrag[Ulfd].Genehmigt = 1;
+  chkGenehmigt.Checked := Boolean(PSatz.PBGenehmigung.Genehmigt);
 
   PruefGrid.ColCount := cPruefGrid_ColCount;                                                        //MD 06.11.2012
   PruefGrid.ColWidths[cPruefGrid_lfd]:=25;
@@ -2412,7 +2413,6 @@ begin
   TC13data.StaticSetzeZusatztext(ValI(getPI_Nr),PSatz.Analyseart, ValI(edZusatzInfo02.Text), edZusatzInfo02.Tag);
   TC13data.StaticSetzeZusatztext(ValI(getPI_Nr),PSatz.Analyseart, ValI(edZusatzInfo03.Text), edZusatzInfo03.Tag);
 
-  SetzeWirkstoff();
 end;
 
 procedure TPruefEinzel.SaveAll;
@@ -2531,8 +2531,8 @@ begin
     FdUniLabSql.setDataCSM(Data,[],FAuftragSqlID);
   end;
 
-  if not CheckZugriff(276) then
-    exit;
+  if not CheckZugriff(276)
+  then exit;
 
   if (Trim(edWirkstoff.Text) = '')and(fProbenAnalyseWirkstoffID > 0)
   then TWirkstoffProbenAnalyse.StaticDeleteByID(fConString, fProbenAnalyseWirkstoffID)
@@ -2962,7 +2962,9 @@ begin
  then PSatz.GesamtErgebnis:=0;
 
   Data.PruefAuftrag[ULfd].PruefErgebnis:=PSatz.GesamtErgebnis;
+  PSatz.PBGenehmigung.Genehmigt := Integer(chkGenehmigt.Checked);
   Data.PruefAuftrag[Ulfd].Genehmigt := Integer(chkGenehmigt.Checked);
+
 end;
 
 procedure TPruefEinzel.SelectWirkstoff(aNameFilter: string = '');
@@ -3061,21 +3063,6 @@ begin
   EndeDatum.Text:=DatumStri(PSatz.Ende.Dat);
   EndeZeit.Text:=ZeitStri(PSatz.Ende.Zeit);
   if PSatz.Ende.Dat=0 then EndeDatum.Text:='';
-end;
-
-procedure TPruefEinzel.SetzeWirkstoff;
-var
-  mConString : string;
-  mName : string;
-  mID : integer;
-begin
-  if Main.prpDevMode then
-    mConString := Main.prpConnectionString02
-  else
-    mConString := Main.prpConnectionString01;
-
-//  if TWirkstoffAnalyse.StaticFind(mConString, mID)
-
 end;
 
 procedure TPruefEinzel.StatusAnzeige;
@@ -3202,8 +3189,8 @@ end;
 
 procedure TPruefEinzel.Wirkstoffeauwhlen1Click(Sender: TObject);
 begin
-  if not CheckZugriffT(276) then
-    exit;
+  if not CheckZugriffT(276)
+  then exit;
 
    SelectWirkstoff();
 end;

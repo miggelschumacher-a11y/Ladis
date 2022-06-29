@@ -15,14 +15,14 @@ uses
   uBasisList, uFehlerMemData;
 
 type
-  IVersandCheck = interface(IProbenAnalyse)
+  IVersandCheck = interface(IPbVersand)
   end;
 
   {{
   Wird im Versandmodul zum Prüfen der Auftragsanalysen verwendet.
   Im Property VersandCheckliste wird vermerkt, was geprüft wurde.
   }
-  TVersandCheck = class(TProbenAnalyse, IVersandCheck, IProbenAnalyse)
+  TVersandCheck = class(TPbVersand, IVersandCheck, IProbenAnalyse)
   private
     fVersandCheckListe: TBasisList<TFehlerType>;
   public
@@ -32,7 +32,7 @@ type
     property VersandCheckListe: TBasisList<TFehlerType> read fVersandCheckListe write fVersandCheckListe;
   end;
 
-  TVersandCheckList = class(TProbenAnalysenListe)
+  TVersandCheckList = class(TPbVersandListe)
   end;
 
 
@@ -549,16 +549,37 @@ const
 //1 Es wird nur die Prüfberichts-Nummer gebraucht.
 constructor TVersandCheck.Create(const aPbMitVersion: string);
 begin
-  inherited Create(TProbenAnalyse.StaticGetPB(aPbMitVersion),
-                   TProbenAnalyse.StaticGetVersion(aPbMitVersion),
-                   0,  //PI
-                   '', //AnalyseNr
-                   '', //AnalyseName
-                   0,  //KundeNr
-                   '', //KundeName
-                   0, // ADataRowID,
-                   0 //Ulfd
+//  inherited Create(TProbenAnalyse.StaticGetPB(aPbMitVersion),
+//                   TProbenAnalyse.StaticGetVersion(aPbMitVersion),
+//                   0,  //PI
+//                   '', //AnalyseNr
+//                   '', //AnalyseName
+//                   0,  //KundeNr
+//                   '', //KundeName
+//                   0, // ADataRowID,
+//                   0 //Ulfd
+//                   );
+
+  inherited Create('', // aDatei,
+                   aPbMitVersion,
+                   0, // aPI
+                   '', // aAnalyse,
+                   '',// aAnalyseName
+                   0, // aDataRowID
+                   0, // aKundeNr
+                   '',// aKundeName
+                   false, // aEigeneMail
+                   TPbVersandStatus.pbvsUnbestimmt,
+                   false, // aOk
+                   0, // aULfd
+                   '', // aBemerkung,
+                   '', // aBemerkungPbWesen
+                    0, // aDbID
+                   '', //  aFileTimeStamp
+                   TFormularTyp.ftUnbestimmt,
+                   false // Genehmigt
                    );
+
   fVersandCheckListe := TBasisList<TFehlerType>.Create();
 end;
 
@@ -3593,9 +3614,12 @@ var
   mFehlerInfo: TStringList;
   mPbNrText: string;
   mProbe: TProbe;
-  mAktuellerGenehmigt: Boolean;
+//  mAktuellerGenehmigt: Boolean;
   mAlleOk: Boolean;
   mPtrVersandCheck: TVersandCheck;
+  mPtrPruefSatz: TPruefSatz;
+  I: Integer;
+  mPbNrAusPruefAuftrag: string;
 begin
   if(aClearFehler)
   then begin
@@ -3614,38 +3638,65 @@ begin
       while not aDataset.Eof
       do begin
         try
-          mAktuellerGenehmigt := false;
           mFehlerInfo.Clear;
-          mPbNrText := IntToStr(TProbenAnalyse.StaticGetPB(aDataset.FieldByname('PB').AsString));
-          //
           mPtrVersandCheck := aSucheVersandCheckFn(aDataset,aVersandCheckList);
-          // Die PB-Nummer ist noch nicht in der Liste.
-          if aCheckEinenVersandFn(mProbe, mPtrVersandCheck, mPbNrText)
+          // Wurde schon geprüft, ob die Probe per PB-Nr geladen werden konnte?
+          // Wenn das der Fall ist, wurde auch die Genehmigung schon geprüft.
+          // Daher gibt es nicht weiter zu tun.
+          if (mPtrVersandCheck.VersandCheckListe.IndexOf(fhlPIperPBladen) < 0)
           then begin
-            // Die Probe konnte per PB-Nr geladen werden.
-            // Wurde die Genehmigung schon geprüft?
-            if (mPtrVersandCheck.VersandCheckListe.IndexOf(fhlGenehmigung) < 0)
+            // Es wurde noch nicht geprüft, ob die Probe per PB-Nr geladen werden kann.
+            mPbNrText := IntToStr(TProbenAnalyse.StaticGetPB(aDataset.FieldByname('PB').AsString));
+            // Kann die Probe per PB-Nr geladen werden?
+            if aCheckEinenVersandFn(mProbe, mPtrVersandCheck, mPbNrText)
             then begin
-              // Die Genehmigung wurde noch nicht geprüft.
-              // Jetzt prüfen, ob der PB genehmigt ist.
-              if not aPruefeEineGenehmigungFn(mProbe)
-              then begin
-                // Der PB ist nicht genehmigt.
-                mPtrVersandCheck.VersandCheckListe.Add(fhlGenehmigung);
-                mAktuellerGenehmigt := false;
-                mFehlerInfo.Add(Format('Der PB-Nr. "%s" aus der Probe "PI%s" ist nicht genehmigt!',[mPbNrText,aDataset.FieldByname('PI').AsString]));
+              // Die Probe konnte per PB-Nr geladen werden.
+              // Jetzt die Genehmigung prüfen.
+              if(aPruefeEineGenehmigungFn(mProbe))
+              then mPtrVersandCheck.Genehmigt := true
+              else begin
+               // Der PB ist nicht genehmigt.
+                mFehlerInfo.Add(Format('Der PB mit Nummer "%s" aus der Probe "PI%s" ist nicht genehmigt!',[mPbNrText,aDataset.FieldByname('PI').AsString]));
                 mFehlerInfo.Add('Melden Sie sich deswegen beim zuständigen Prüfleiter!');
                 aAddFehlerFn(fPbVersandFehler,mFehlerInfo);
-              end
-              // Der PB ist genehmigt.
-              else mAktuellerGenehmigt := true;
-           end;
+              end;//if
+              // Vermerk für das Prüfen der Genehmigung in Versand-Check eintragen.
+              // Das ist zwar nicht nötig, aber es vervollständigt die Information für den PB
+              mPtrVersandCheck.VersandCheckListe.Add(fhlGenehmigung);
+            end;//if
+            // Vermerk für das Prüfen des Ladens per PB-Nr in Versand-Check eintragen.
+            mPtrVersandCheck.VersandCheckListe.add(fhlPIperPBladen);
           end;//if
 
+//          aProbe: TProbe;
+//                                             aVersandCheck: TVersandCheck;
+//                                             const aPbNrText: string
+//
+//          for I := 0 to Length(mProbe.LadisProbe.PruefAuftrag) - 1
+//          do begin
+//            mPbNrAusPruefAuftrag := TPruefSatz.StaticGetPB(mProbe.LadisProbe.PruefAuftrag[i+1].PbDat,
+//                                                           mProbe.LadisProbe.PruefAuftrag[i+1].PbLfd);
+//            if (mPbNrAusPruefAuftrag = mPbNrText)
+//            then begin
+//            // Jetzt prüfen, ob der PB genehmigt ist.
+//              if (mProbe.LadisProbe.PruefAuftrag[i+1].Genehmigt <> 1)
+//              then begin
+//               // Der PB ist nicht genehmigt.
+//                mPtrVersandCheck.VersandCheckListe.Add(fhlGenehmigung);
+//                mFehlerInfo.Add(Format('Der PB mit Nummer "%s" aus der Probe "PI%s" ist nicht genehmigt!',[mPbNrText,aDataset.FieldByname('PI').AsString]));
+//                mFehlerInfo.Add('Melden Sie sich deswegen beim zuständigen Prüfleiter!');
+//                aAddFehlerFn(fPbVersandFehler,mFehlerInfo);
+//              end
+//              // Der PB ist genehmigt.
+//              else mPtrVersandCheck.Genehmigt := true;
+//              break;
+//            end; //if
+//          end;//for
+        finally
           if(aDataset.FindField('Genehmigt') <> nil)
           then begin
             aDataset.Edit;
-            aDataset.FieldByName('Genehmigt').AsInteger := Integer(mAktuellerGenehmigt);
+            aDataset.FieldByName('Genehmigt').AsInteger := Integer(mPtrVersandCheck.Genehmigt);
             if(aDataset.FindField('GenehmigtImg') <> nil)
             then begin
               if (aDataset.FieldByName('Genehmigt').AsInteger = 1)
@@ -3655,8 +3706,7 @@ begin
             aDataset.Post;
           end;//if
 
-        finally
-          mAlleOk := mAlleOk and mAktuellerGenehmigt;
+          mAlleOk := mAlleOk and mPtrVersandCheck.Genehmigt;
           aDataset.Next;
         end;
       end;//while
@@ -4464,15 +4514,15 @@ begin
                                     false, // Nur Dummy. Bruker ist nicht relevant
                                     mProbeDummy,
                                     // Nur Dummy
-                                    TVersandCheck.Create(TProbenAnalyse.StaticGetPB(mPB),
-                                                    TProbenAnalyse.StaticGetVersion(VersandDatasetDB.FieldByName('PB').AsString),
-                                                    VersandDatasetDB.FieldByName('PI').AsLargeInt,
-                                                    VersandDatasetDB.FieldByname('AnalyseNr').AsString,
-                                                    VersandDatasetDB.FieldByname('AnalyseName').AsString,
-                                                    VersandDatasetDB.FieldByname('KundeNr').AsInteger,
-                                                    VersandDatasetDB.FieldByname('KundeName').AsString,
-                                                    0, // ADataRowID,
-                                                    VersandDatasetDB.FieldByname('Ulfd').AsInteger)
+                                    TVersandCheck.Create(mPB)
+//                                                    TProbenAnalyse.StaticGetVersion(VersandDatasetDB.FieldByName('PB').AsString),
+//                                                    VersandDatasetDB.FieldByName('PI').AsLargeInt,
+//                                                    VersandDatasetDB.FieldByname('AnalyseNr').AsString,
+//                                                    VersandDatasetDB.FieldByname('AnalyseName').AsString,
+//                                                    VersandDatasetDB.FieldByname('KundeNr').AsInteger,
+//                                                    VersandDatasetDB.FieldByname('KundeName').AsString,
+//                                                    0, // ADataRowID,
+//                                                    VersandDatasetDB.FieldByname('Ulfd').AsInteger)
                                     )
           then begin
             // Die Probe kann nicht in Ladis gefunden werden

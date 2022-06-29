@@ -50,7 +50,7 @@ object KundenStamm: TKundenStamm
     Margins.Top = 0
     Margins.Right = 10
     Margins.Bottom = 0
-    ActivePage = TabAdresse
+    ActivePage = TabAnsprech
     Align = alClient
     TabOrder = 1
     object TabAdresse: TTabSheet
@@ -239,6 +239,7 @@ object KundenStamm: TKundenStamm
         Top = 112
         Width = 305
         Height = 74
+        MaxLength = 200
         TabOrder = 13
         WantTabs = True
         OnKeyDown = MerkeKeyDown
@@ -1721,6 +1722,7 @@ object KundenStamm: TKundenStamm
         Font.Height = -11
         Font.Name = 'MS Sans Serif'
         Font.Style = []
+        MaxLength = 400
         ParentFont = False
         TabOrder = 10
         WantTabs = True
@@ -1754,6 +1756,7 @@ object KundenStamm: TKundenStamm
         Top = 104
         Width = 193
         Height = 105
+        MaxLength = 400
         TabOrder = 11
         WantTabs = True
         OnKeyDown = MerkeKeyDown

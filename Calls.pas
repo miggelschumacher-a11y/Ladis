@@ -401,6 +401,8 @@ procedure InitKundeFixParaPreis();
 function GetLocalIP: string;
 // MS 02.11.2021
 procedure LoescheUngueltigeErgebnisDaten();
+// MS 27.06.2022
+procedure SetzeGenehmigt();
 
 var
     BioMibiCode, BioMibiFumiCode : Integer;
@@ -12754,6 +12756,44 @@ exit;
     PaketVz.NextInt(pn, sn, found);
   end;
   LadisMessage('Paket-Init done!');
+end;
+
+procedure SetzeGenehmigt();
+var
+  pn, sn, i, mFileSize : Integer;
+  found: Boolean;
+  mProbensatz : ProbenType;
+begin
+ mFileSize := fFilesize(fProben);
+
+  for sn := 1 to mFileSize-1
+  do begin
+    LoadProbe(sn, mProbensatz);
+    for I := 1 to Length(mProbensatz.PruefAuftrag)
+    do mProbensatz.PruefAuftrag[i].Genehmigt := 1;
+    SaveProbe(sn,mProbensatz);
+  end;
+
+//  ProbenVz.FirstInt(pn, sn, found);
+//  while found do
+//    ProbenVz.NextInt(pn, sn, found);
+
+//  for nr:=1 to mFileSize-1
+//  do begin
+//    LoadErgebnis(nr,mLadisErgebnis);
+//    Info.Up;
+//    if (mLadisErgebnis.Nummer > 0)
+//    then begin
+//      mErgebnis := TErgebnisEx.Create;
+//      //mLadisErgebnis.Nummer stellt die Satznummer dar.
+//      //Diese wird als Referenz für die Darstellungsmethode in den Analysen verwendet.
+//      //Normalerweise muss der Wert gleich „nr“ sein.
+//      //mErgebnis.SatzNr auf mLadisErgebnis.Nummer, um später vergleichen zu können.
+//      mErgebnis.SatzNr := mLadisErgebnis.Nummer;
+//      mErgebnis.LadisErgebnis := mLadisErgebnis;
+//      mErgebnisListe.Add(mErgebnis);
+//    end; //if
+//  end;//for
 end;
 
 procedure LoescheUngueltigeErgebnisDaten();
