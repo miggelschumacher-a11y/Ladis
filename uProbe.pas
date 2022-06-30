@@ -112,6 +112,7 @@ type
     procedure CopyProbePruefauftraege(var aLadisProbe: ProbenType); overload;
     procedure FuelleProbePruefauftraege(const aLadisProbe: ProbenType);
     class function StaticExtractPiDat(const aPI: string): Integer; static;
+    class function StaticGenehmigt(aLadisProbe: ProbenType; aUlfd: Integer): Boolean; static;
     class function StaticExtractPiJahr(const aPI: string): Integer; static;
     class function StaticExtractPiLfd(const aPI: string): Integer; static;
     class function StaticExtractPiMonat(const aPI: string): Integer; static;
@@ -122,6 +123,7 @@ type
     procedure KeinProbenbegleitschein(aLadisProbe: ProbenType);
     function PruefeEineGenehmigung(aPruefauftragIndex: Integer): Boolean;
     function PruefeGenehmigungen: Boolean;
+    function Genehmigt(aUlfd: Integer): Boolean;
     property KundenAuftrag: string read fKundenAuftrag write fKundenAuftrag;
     property LadisProbe: ProbenType read fLadisProbe write SetLadisProbe;
     property MonatJahr: Word read fMonatJahr;
@@ -374,6 +376,39 @@ begin
       FLadisProbe.PruefAuftrag[i].Art := aPruefArr^[i].Analyseart;
     end;
   end;
+end;
+
+function TProbe.Genehmigt(aUlfd: Integer): Boolean;
+var
+  i : integer;
+begin
+  result := PruefeEineGenehmigung(aUlfd);
+
+  // Falls die Prüfsatz-Liste geladen wurde, diese zuerst prüfen.
+//for I := 0 to PruefsatzListe.Count - 1
+//do begin
+//  if (PruefsatzListe[i].LadisPruefsatz.ULfd = aUlfd)
+//  then begin
+//    result := PruefsatzListe[i].LadisPruefsatz.PBGenehmigung.Genehmigt = 1;
+//    break;
+//  end;
+//end;//for
+
+//for I := 1 to Length(LadisProbe.PruefAuftrag)
+//do begin
+//  if (i = aUlfd)
+//  then begin
+//    // Wenn result „true“ ist, wurde die Genehmigung bereits in der Prüfsatz-Liste gefunden
+//    if(result = true)
+//    // Den Genehmigungsstatus in den Prüfauftrag der Probe eintragen
+//    then LadisProbe.PruefAuftrag[i].Genehmigt = 1
+//    // result ist "false"
+//    // In den Prüf-Sätzen wurde also kein Genehmigungsstatus mit dem Wert "true" gefunden.
+//    // Der dazugehörige Prüfsatz wird hier jetzt nicht mit dem Status “Genehmigt“ versehen!
+//    else result := (LadisProbe.PruefAuftrag[i].Genehmigt = 1);
+//    exit;
+//  end;
+//end;//for
 end;
 
 function TProbe.GetPI: string;
@@ -675,6 +710,20 @@ begin
   s := System.Copy(aPi,5,2);
   TryStrToInt(s,mJahr);
   result := mJahr;
+end;
+
+class function TProbe.StaticGenehmigt(aLadisProbe: ProbenType; aUlfd: Integer): Boolean;
+
+var
+  mProbe: TProbe;
+begin
+  mProbe := TProbe.Create();
+  try
+    mProbe.LadisProbe := aLadisProbe;
+    mProbe.Genehmigt(aUlfd);
+  finally
+    mProbe.Free;
+  end;
 end;
 
 class function TProbe.StaticProbeExists(const aPI: string): Boolean;

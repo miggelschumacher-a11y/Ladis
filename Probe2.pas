@@ -4156,6 +4156,7 @@ var j,sn : integer;
     TmpKuSatz : KundenType;
     mDummy : integer;
     mWirkstoffName : string;
+    mProbe: TProbe;
 begin
     //XF Patch Begin ***
     //if (Data.PILfd=193) and (i=5) and (Data.PruefAuftrag[i].Art=0) then
@@ -4216,11 +4217,11 @@ begin
               end;
             // MS 11.03.2020
 
-            if sn>0
-            then begin
-              Data.PruefAuftrag[i].Genehmigt := PrSatz.PBGenehmigung.Genehmigt;
-              Data.PruefAuftrag[i].Status := PrSatz.Status;
-            end;
+//            if sn>0
+//            then begin
+//              Data.PruefAuftrag[i].Genehmigt := PrSatz.PBGenehmigung.Genehmigt;
+////              Data.PruefAuftrag[i].Status := PrSatz.Status;
+//            end;
 
 
             case Data.PruefAuftrag[i].Status of
@@ -5880,7 +5881,7 @@ begin
   AnalyseVz.SetQuickFlag(true);
   // MS 17.04.2018 Beginn
   // Prüfen, ob es Änderungen im Portal gab.
-  TSyncData.SyncPruefAuftraege(Data);
+  TSyncData.StaticSyncGenehmigungPruefAuftraege(Data);
   // MS 17.04.2018 Ende
 
   for i:=1 to MaxPruefAuftrag do

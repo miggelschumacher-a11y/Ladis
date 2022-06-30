@@ -34,7 +34,8 @@ implementation
 
 
 uses
-  Funktion, Sonstig, Calls, uProbe, uFehler, uFehlerMemData, uProbenAnalyse;
+  Funktion, Sonstig, Calls, uProbe, uFehler, uFehlerMemData, uProbenAnalyse,
+  dSyncDB;
 
 {
 ************************************************************************************************************************************************************************************************************************************************* TPbAbschlussForm *************************************************************************************************************************************************************************************************************************************************
@@ -121,17 +122,13 @@ begin
        // TPruefeEineGenehmigungFn
        function(aProbe: TProbe):Boolean
        var
-         i : integer;
+         mLadisProbe: ProbenType;
        begin
-         result := false;
-         for I := 0 to aProbe.PruefsatzListe.Count - 1
-         do begin
-           if aProbe.PruefsatzListe[i].LadisPruefsatz.ULfd = aVersandManager.VersandDatasetDB.FieldByname('Ulfd').AsInteger
-           then begin
-             result := aProbe.PruefsatzListe[i].LadisPruefsatz.PBGenehmigung.Genehmigt = 1;
-             exit;
-           end;
-         end;//for
+         // Prüfen, ob die Genehmigung im Portal geändert wurde.
+         mLadisProbe := aProbe.LadisProbe;
+         TSyncData.StaticSyncGenehmigungPruefAuftraege(mLadisProbe,aVersandManager.VersandDatasetDB.FieldByname('Ulfd').AsInteger);
+         aProbe.LadisProbe := mLadisProbe;
+         result := aProbe.Genehmigt(aVersandManager.VersandDatasetDB.FieldByname('Ulfd').AsInteger);
        end,
        mIgnorList,
        // TSucheVersandCheckFn
@@ -210,6 +207,8 @@ end;
 {$R *.dfm}
 
 end.
+
+
 
 
 

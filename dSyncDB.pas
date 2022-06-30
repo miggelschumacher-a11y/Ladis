@@ -10,12 +10,9 @@ type
     DB: TADOConnection;
     qrAuftraege: TADOQuery;
     procedure DBBeforeConnect(Sender: TObject);
-  private
-    { Private-Deklarationen }
   public
-    { Public-Deklarationen }
-    function ladeAuftraege(aPI : int64):Boolean;
-    class procedure SyncPruefAuftraege(var aData : ProbenType);
+    function ladeAuftraege(aPI : int64): Boolean;
+    class procedure StaticSyncGenehmigungPruefAuftraege(var aData: ProbenType; aUlfd: Integer = 0);
   end;
 
 implementation
@@ -25,13 +22,16 @@ implementation
 uses Funktion, Calls;
 
 {$R *.dfm}
+{
+**************************************************************************************************************************************************************************************************************************************************** TSyncData *****************************************************************************************************************************************************************************************************************************************************
+}
 procedure TSyncData.DBBeforeConnect(Sender: TObject);
 begin
   DB.ConnectionString := Main.prpConnectionString01;
 //  TMain.LogEvent('procedure TSyncData.DBBeforeConnect -> Conn-String: ' +DB.ConnectionString);
 end;
 
-function TSyncData.ladeAuftraege(aPI : int64):Boolean;
+function TSyncData.ladeAuftraege(aPI : int64): Boolean;
 begin
   result := false;
   try
@@ -45,7 +45,7 @@ begin
   end;
 end;
 
-class procedure TSyncData.SyncPruefAuftraege(var aData : ProbenType);
+class procedure TSyncData.StaticSyncGenehmigungPruefAuftraege(var aData: ProbenType; aUlfd: Integer = 0);
 var
   mImPortalGeaendert : Boolean;
   mSyncData : TSyncData;
@@ -64,6 +64,10 @@ begin
           mImPortalGeaendert := false;
           for i:=1 to MaxPruefAuftrag do
           begin
+            if(aUlfd > 0)
+            and (aUlfd <> i)
+            then continue;
+
             if aData.PruefAuftrag[i].Art>0 then
             begin
               if(mSyncData.qrAuftraege.Locate('P_ULfd',i,[])) then
@@ -100,3 +104,4 @@ end;
 
 
 end.
+

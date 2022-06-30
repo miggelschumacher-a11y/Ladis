@@ -168,7 +168,7 @@ implementation
 
 uses
   TypInfo, uPruefsatz, Calls, uPbVersand, uMitarbeiterOrdner, Funktion, Sonstig, uPbAbschlussForm, uPbVersandMitarbeiterForm,
-  System.IOUtils, uKonfig, uScan, uBasisAutoAction, uBasisThreads,
+  System.IOUtils, uKonfig, uScan, uBasisAutoAction, uBasisThreads,  dSyncDB,
   Vcl.Imaging.pngimage, uProbe, uFehler, uFehlerMemData, uProbenAnalyse;
 
 const
@@ -1082,17 +1082,13 @@ begin
                                      // TPruefeEineGenehmigungFn
                                      function(aProbe: TProbe):Boolean
                                      var
-                                       i : integer;
+                                       mLadisProbe: ProbenType;
                                      begin
-                                       result := false;
-                                       for I := 0 to aProbe.PruefsatzListe.Count - 1
-                                       do begin
-                                         if aProbe.PruefsatzListe[i].LadisPruefsatz.ULfd = grdAnalyse.DataSource.DataSet.FieldByname('Ulfd').AsInteger
-                                         then begin
-                                           result := aProbe.PruefsatzListe[i].LadisPruefsatz.PBGenehmigung.Genehmigt = 1;
-                                           exit;
-                                         end;
-                                       end;//for
+                                       // Prüfen, ob im die Genehmigunden im Portal geändert wurden.
+                                       mLadisProbe := aProbe.LadisProbe;
+                                       TSyncData.StaticSyncGenehmigungPruefAuftraege(mLadisProbe,grdAnalyse.DataSource.DataSet.FieldByname('Ulfd').AsInteger);
+                                       aProbe.LadisProbe := mLadisProbe;
+                                       result := aProbe.Genehmigt(grdAnalyse.DataSource.DataSet.FieldByname('Ulfd').AsInteger);
                                      end,
                                      mVersandCheckList,
                                      // TSucheVersandCheckFn
@@ -1294,6 +1290,8 @@ end;
 
 
 end.
+
+
 
 
 

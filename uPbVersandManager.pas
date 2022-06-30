@@ -538,7 +538,7 @@ uses uPDF, uPruefsatz, Calls, uShowPDF, System.IOUtils, Sonstig, Excel_TLB,
   JclStrings, Druck1, dPerformanceInfo, uKonfig, Vcl.Menus,
   JclFileUtils, System.DateUtils, uEmailDB, Funktion, uDatei, uKunde, uString,
   uEMail, uMitarbeiterOrdner, uConvertDatum, JvDataSource, uAnalyseDB,
-  uBrukerPDF, uKundeEx;
+  uBrukerPDF, uKundeEx, dSyncDB;
 
 const
   cDummyKundeNr = -1;
@@ -3620,6 +3620,7 @@ var
   mPtrPruefSatz: TPruefSatz;
   I: Integer;
   mPbNrAusPruefAuftrag: string;
+  mLadisProbe: ProbenType;
 begin
   if(aClearFehler)
   then begin
