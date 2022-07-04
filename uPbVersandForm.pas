@@ -364,7 +364,7 @@ begin
                                           TPbVersandStatus.pbvsFertigFuerVersand],
                                           [Zugriff.Nummer],
                                           mVersandList);
-//    mVersandList.AddRange(fPbVersandManager.VersandListe.ToArray);
+
     for I := 0 to mVersandList.Count-1
     do begin
       if cmbPI.Items.IndexOf(IntToStr(mVersandList[i].PI)) = -1
@@ -1031,10 +1031,13 @@ var
   mOk: Boolean;
   mAlleGenehmigtInDatei: Boolean;
   mVersandCheckList: TVersandCheckList;
+  mProbe: TProbe;
+  mLadisProbe: ProbenType;
 begin
   mVersandCheckList := TVersandCheckList.Create();
   fPbVersandManager.PbVersandFehler.Clear;
   Enabled := false;
+  mProbe := TProbe.Create();
   try
     grdDatei.DataSource.DataSet.First;
     while not grdDatei.DataSource.DataSet.Eof
@@ -1112,11 +1115,25 @@ begin
       then mOk := false
       else mAlleGenehmigtInDatei := true;
 
+      grdAnalyse.DataSource.DataSet.First;
+      while not grdAnalyse.DataSource.DataSet.Eof
+      do begin
+        if mProbe.LoadProbePerPB(grdAnalyse.DataSource.DataSet.FieldByName('PB').AsString)
+        then begin
+          mLadisProbe := mProbe.LadisProbe;
+          grdAnalyse.DataSource.DataSet.Edit;
+          grdAnalyse.DataSource.DataSet.FieldByName('Bemerkung').AsString := GetStrEx(mLadisProbe.Infos, Length(mLadisProbe.Infos));
+          grdAnalyse.DataSource.DataSet.FieldByName('BemerkungPbWesen').AsString := GetStrEx(mLadisProbe.PaBemerkung, Length(mLadisProbe.PaBemerkung));
+        end;//if
+        grdAnalyse.DataSource.DataSet.Next;
+      end;//while
+
       grdDatei.DataSource.DataSet.Edit;
       grdDatei.DataSource.DataSet.FieldByName('Genehmigt').AsInteger := Integer(mAlleGenehmigtInDatei);
       grdDatei.DataSource.DataSet.Next;
     end;//while
   finally
+    mProbe.Free;
     mVersandCheckList.Free;
     Enabled := true;
   end;
@@ -1290,6 +1307,8 @@ end;
 
 
 end.
+
+
 
 
 

@@ -376,7 +376,7 @@
     Top = 159
     Width = 1101
     Height = 388
-    ActivePage = TabErgebnis
+    ActivePage = TabBemerkung
     TabOrder = 15
     OnChange = PageControl1Change
     object TabEingang: TTabSheet
@@ -770,10 +770,6 @@
     object TabBemerkung: TTabSheet
       Caption = 'Bemerkung'
       ImageIndex = 2
-      ExplicitLeft = 0
-      ExplicitTop = 0
-      ExplicitWidth = 0
-      ExplicitHeight = 0
       object Label14: TLabel
         Left = 8
         Top = 8

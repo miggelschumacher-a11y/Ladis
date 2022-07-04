@@ -336,11 +336,6 @@ type
     Falls nicht, wird ein Eintrag fuer die Problemliste erzeugt.
     }
     function CheckPiPerPbNummer(aAllePruefen: Boolean): Boolean;
-    {{
-    Fuellt "aListe" mit den PB-Nummern aus "aVersandListe".
-    "aListe" darf keine Duplicate aufnehmen!
-    }
-    procedure ErstellePbNummernListe(aListe: TStringList; aVersandListe: TPbVersandListe; aClearList : Boolean = true);
     procedure onFehlerGridUpdateData(aSender: TObject);
     procedure onAllePruefenClick(aSender: TObject);
     procedure onAlleNichtPruefen(aSender: TObject);
@@ -356,6 +351,11 @@ type
     procedure SetMitInfo(Value: Boolean);
     procedure KopiereInOutOrdner(const aDatei: string);
     procedure CheckBruker(aPbVersandListe: TPbVersandListe; aDateiListe: TStringList); overload;
+    {{
+    Fuellt "aListe" mit den PB-Nummern aus "aVersandListe".
+    "aListe" darf keine Duplicate aufnehmen!
+    }
+    procedure ErstellePbNummernListe(aListe: TStringList; aVersandListe: TPbVersandListe; aClearList : Boolean = true);
   public
     {{
     Constructor Create overrides the inherited Create.
@@ -466,6 +466,7 @@ type
     function IsPbInListe(aPbListe: TStringList): Boolean;
     class function StaticGetLocalOUT: string; static;
     procedure SetzeStatusAfterSent(aVersendeteDateien: TStringList);
+    //1 Achtung! Nicht Thread-Safe!
     procedure CheckFormDatasets(aDateiListe: TStringList);
     function IsPbPDF(const aDatei: string): Boolean;
     class procedure StaticFuelleVersandListe(const aConString: string; aStatus: array of TPbVersandStatus; aMitarbeiterNr: Array of Integer; aVersandListe: TPbVersandListe); static;
@@ -1157,29 +1158,28 @@ end;
 
 procedure TPbVersandManager.CheckFormDatasets(aDateiListe: TStringList);
 var
-  mOrgFiltered: Boolean;
+  mOrgMstFiltered: Boolean;
   mOrgID: Integer;
 begin
   mOrgID := fVersandData.mtVersandMst.FieldByName('ID').AsInteger;
-  mOrgFiltered := fVersandData.mtVersandMst.Filtered;
+  mOrgMstFiltered := fVersandData.mtVersandMst.Filtered;
   fVersandData.mtVersandMst.DisableControls;
   fVersandData.mtVersandMst.Filtered := false;
   try
-    if fVersandData.mtVersandMst.IsEmpty then
-      exit;
+    if fVersandData.mtVersandMst.IsEmpty
+    then exit;
 
     fVersandData.mtVersandMst.First;
-    while not fVersandData.mtVersandMst.Eof do
-    begin
-      if (aDateiListe.IndexOf(fVersandData.mtVersandMst.FieldByName('NurDateiname').AsString) = -1) then
-        fVersandData.mtVersandMst.Delete
-      else
-        fVersandData.mtVersandMst.Next;
-    end;
+    while not fVersandData.mtVersandMst.Eof
+    do begin
+      if (aDateiListe.IndexOf(fVersandData.mtVersandMst.FieldByName('NurDateiname').AsString) = -1)
+      then fVersandData.mtVersandMst.Delete
+      else fVersandData.mtVersandMst.Next;
+    end;//for
 
     fVersandData.mtVersandMst.Locate('ID', mOrgID, []);
   finally
-    fVersandData.mtVersandMst.Filtered := mOrgFiltered;
+    fVersandData.mtVersandMst.Filtered := mOrgMstFiltered;
     fVersandData.mtVersandMst.EnableControls;
   end;
 end;
@@ -1506,17 +1506,18 @@ begin
           VersandDatasetDB.FieldByName('KundeNr').AsInteger,
           VersandDatasetDB.FieldByName('KundeName').AsString,
           TPbVersandStatus(VersandDatasetDB.FieldByName('Status').AsInteger),
-          Integer(mEigeneMail), VersandDatasetDB.FieldByName('PI').AsLargeInt,
+          Integer(mEigeneMail),
+          VersandDatasetDB.FieldByName('PI').AsLargeInt,
           TPbVersand.StaticGetPB(VersandDatasetDB.FieldByName('PB').AsString),
           VersandDatasetDB.FieldByName('PB').AsString,
           VersandDatasetDB.FieldByName('AnalyseNr').AsInteger,
-          VersandDatasetDB.FieldByName('AnalyseName').AsString, '',
-          // Bemerkung PB-Wesen
+          VersandDatasetDB.FieldByName('AnalyseName').AsString,
+           '', // Bemerkung PB-Wesen
           Integer(mOk),
           '', // Bemerkung
           VersandDatasetDB.FieldByName('Ulfd').AsInteger,
           fPbVersandDB.Genehmigt(TPbVersand.StaticGetPB(VersandDatasetDB.FieldByName('PB').AsString),
-                                         mVersion.PbVersionInt)
+                                 mVersion.PbVersionInt)
           );
         mSuchListe.Clear;
       end; // if
