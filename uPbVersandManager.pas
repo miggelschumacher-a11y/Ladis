@@ -63,7 +63,6 @@ type
   private
     const
       cZusatzEmails = 'Zusatz-Emails';
-      cDatumFormat = 'ddmmyyyyhhnnss';
       cBrukerKeineWiederholung = '_BrukerReport';
       cBrukerErsteWiederholung = 'w_BrukerReport';
       cBrukerZweiteWiederholung = 'ww_BrukerReport';
@@ -2180,7 +2179,7 @@ begin
           '', // mBemerkungPI.Text,
           '', // BemerkungFileOpen(mLadisProbe, false)
           0, // DbID
-          FormatDateTime(cDatumFormat,TFile.GetLastWriteTime(aDatei)),
+          FormatDateTime(cStrTimeStamp,TFile.GetLastWriteTime(aDatei)),
           TFormularTyp.ftUnbestimmt,
           fPbVersandDB.Genehmigt(mPbNummer,mVersion.PbVersionInt)));
       except
@@ -3327,13 +3326,14 @@ begin
           // Excel-Dateien suchen
           SucheExcelDateien(mInfoListe);
           // Bruker-Dateien suchen
-          try
-            if CheckBrukerOrdner()
-            then DoBrukerDateien();
-          except
-            on E: Sysutils.Exception
-            do mInfoListe.Add(E.Message);
-          end;
+// TODO: CheckBrukerOrdner
+//        try
+//          if CheckBrukerOrdner()
+//          then DoBrukerDateien();
+//        except
+//          on E: Sysutils.Exception
+//          do mInfoListe.Add(E.Message);
+//        end;
 
           EvalVersion;
           // Aufbereiten der Daten fuer die Ans�cht im Versand-Formular

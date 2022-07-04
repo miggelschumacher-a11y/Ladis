@@ -76,7 +76,7 @@ implementation
 
 //uses Sonstig;
 uses Sonstig, Calls, uPollenanalyse,IniFiles, System.IOUtils, uPollenanalysePDF, uWirkstoffPDF,
-  uBrukerPDF;
+  uBrukerPDF, uInterfaces;
 
 {
 **************************************************************************************************************************************************************************************************************************************************** TDruckPage ****************************************************************************************************************************************************************************************************************************************************
@@ -585,11 +585,7 @@ begin
       if NurWirkstoffListPDF
       then begin
         // Start - Separater Druck
-        // Soll der PB in Englisch gedruckt werden? (Auch, wenn der PB in Englisch UND Deutsch gedruckt werden soll!)
-        if (mSprache = TSprache.Englisch)
-        then Printer.Title := Format('PI%s - PB%s - %s',[IntToStr(mWirkstoffPDF.PI), IntToStr(mWirkstoffPDF.PB), cWirkstoffDateinameTeilEN ])
-        else Printer.Title := Format('PI%s - PB%s - %s',[IntToStr(mWirkstoffPDF.PI), IntToStr(mWirkstoffPDF.PB), cWirkstoffDateinameTeilDE ]);
-
+        Printer.Title := mWirkstoffPDF.onPrinterTitelFn(mSprache);
         Printer.BeginDoc;
       end;
 

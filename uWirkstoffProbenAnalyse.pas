@@ -6,9 +6,11 @@ uses
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs,
   Data.DB, Data.Win.ADODB, Variants, Typen, System.Generics.Collections,
   System.Generics.Defaults, uWirkstoffDocManager,
-  uProbenAnalyse, uProbenAnalysePDF;
+  uProbenAnalyse, uProbenAnalysePDF, uInterfaces;
 
 type
+  TCopyModeWS = (cmwsAlle, cmwsInPbEingebundene, cmwsSeparatePDF);
+
   TWirkstoffProbenAnalyse = class(TObject)
   private
     fDeleteProc: TADOStoredProc;
@@ -35,8 +37,6 @@ type
     class function StaticSave(const aConnectionString: string; aID, aFkWirkstoff: Integer; aPI: Int64; aUlfd: Integer; const aAngelegtVon: string): Integer; static;
     function Save(aID, aFkWirkstoff: Integer; aPI: Int64; aUlfd: Integer; const aAngelegtVon: string): Integer;
   end;
-
-  TCopyModeWS = (cmwsAlle, cmwsInPbEingebundene, cmwsSeparatePDF);
 
   {{
   11.02.2021
@@ -71,13 +71,17 @@ type
   }
   TWirkstoffPBA = class(TProbenAnalysePDF, IProbenAnalysePDF)
   public
+    constructor Create(aID: Integer; aInPBeinbinden: Boolean; const aName: string; aAnalyseNr: Integer; aPB: LongWord; aPI: int64; aPbVersion: string; aUlfd, aKundeNr: Integer);
     function CopyAnalysePDF: IProbenAnalysePDF; override;
+    function GetPrintTitel(aSprache: TSprache): string;
   end;
 
 implementation
 
 {
-  ********************************************************************************************************************************************************************************************************************************************* TWirkstoffProbenAnalyse **********************************************************************************************************************************************************************************************************************************************
+  ********************************************************************************************************************************************************************************************************************************************* TWirkstoffProbenAnalyse **********************************************************************************************************************************************************************************************
+
+uses uInterfaces;************************************************
 }
 {
 ********************************************************************************************************************************************************************************************************************************************* TWirkstoffProbenAnalyse **********************************************************************************************************************************************************************************************************************************************
@@ -406,9 +410,22 @@ end;
 {
 ************************************************************************************************************************************************************************************************************************************************** TWirkstoffPBA ***************************************************************************************************************************************************************************************************************************************************
 }
+constructor TWirkstoffPBA.Create(aID: Integer; aInPBeinbinden: Boolean; const aName: string; aAnalyseNr: Integer; aPB: LongWord; aPI: int64; aPbVersion: string; aUlfd, aKundeNr: Integer);
+begin
+  inherited Create(aID, aInPBeinbinden, aName, aAnalyseNr, aPB, aPI, aPbVersion, aUlfd, aKundeNr);
+  fonPrinterTitelFn := GetPrintTitel;
+end;
+
 function TWirkstoffPBA.CopyAnalysePDF: IProbenAnalysePDF;
 begin
   result := TWirkstoffPBA.Create(ID, InPBeinbinden, Name, AnalyseAsInt, PB, PI, PbVersion, Ulfd, KundeNr );
+end;
+
+function TWirkstoffPBA.GetPrintTitel(aSprache: TSprache): string;
+begin
+  if aSprache = TSprache.Englisch
+  then result := Format('PI%s - PB%s - %s',[IntToStr(PI), IntToStr(PB), cWirkstoffDateinameTeilEN ])
+  else result := Format('PI%s - PB%s - %s',[IntToStr(PI), IntToStr(PB), cWirkstoffDateinameTeilDE ]);
 end;
 
 

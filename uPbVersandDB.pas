@@ -85,6 +85,11 @@ type
     Falls der PB-Versand-Datensatz  vorhanden ist, ändert die Routine dessen Daten.
     }
     function IU_Versand(const aPB: string; aPI: Int64; aKundeNr: Integer; aStatus: TPbVersandStatus; aAnalyse, aMitarbeiterNr: Integer; const aDatei, aFileTimeStamp: string; aUlfd: Integer; aFormularTyp: TFormularTyp; aID: Integer = 0): Integer; overload;
+    {{
+    Falls der PB-Versand-Datensatz nicht vorhanden ist, legt die Routine einen neuen an und gibt dessen DB-ID zurück
+    Falls der PB-Versand-Datensatz  vorhanden ist, ändert die Routine dessen Daten.
+    }
+    class function StaticIU_Versand(const aConnectionString, aPB: string; aPI: Int64; aKundeNr: Integer; aStatus: TPbVersandStatus; aAnalyse, aMitarbeiterNr: Integer; const aDatei, aFileTimeStamp: string; aUlfd: Integer; aFormularTyp: TFormularTyp; aID: Integer = 0): Integer; overload; static;
     procedure DeleteDbEntry(aID: Integer); overload;
     //1 Loescht alle Datensaetze mit dem Status "versendet"
     procedure CleanUp;
@@ -703,6 +708,32 @@ begin
     result := mPbVersandDB.LadeVersandDaten(aPbVersandStatus,aNurDatei, aMitarbeiterNr)
               and not mPbVersandDB.SelectQuery.IsEmpty
               and (mPbVersandDB.SelectQuery.FieldByName('KundeNr').AsInteger = aKundeNr);
+  finally
+    mPbVersandDB.Free;
+  end;
+end;
+
+{{
+Falls der PB-Versand-Datensatz nicht vorhanden ist, legt die Routine einen neuen an und gibt dessen DB-ID zurück
+Falls der PB-Versand-Datensatz  vorhanden ist, ändert die Routine dessen Daten.
+}
+class function TPbVersandDB.StaticIU_Versand(const aConnectionString, aPB: string; aPI: Int64; aKundeNr: Integer; aStatus: TPbVersandStatus; aAnalyse, aMitarbeiterNr: Integer; const aDatei, aFileTimeStamp: string; aUlfd: Integer; aFormularTyp: TFormularTyp; aID: Integer = 0): Integer;
+var
+  mPbVersandDB : TPbVersandDB;
+begin
+  mPbVersandDB := TPbVersandDB.Create(aConnectionString);
+  try
+    result := mPbVersandDB.IU_Versand(aPB,
+                                      aPI,
+                                      aKundeNr,
+                                      aStatus,
+                                      aAnalyse,
+                                      aMitarbeiterNr,
+                                      aDatei,
+                                      aFileTimeStamp,
+                                      aUlfd,
+                                      aFormularTyp,
+                                      aID);
   finally
     mPbVersandDB.Free;
   end;

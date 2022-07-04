@@ -136,8 +136,6 @@ const MaxPruefAuftrag = 30;
       cExelExtension = 'XLSX';
       cZusatzEmails = 'Zusatz-Emails';
 type
-
-
   // MS 24.02.2021
   // Bestimmt, ob ein SQL-Where-Parameter partial ("like"), oder die ersten X-Zeichen ,oder genau ("=") passen muss.
   TSqlWhereTyp = ( swtGenau, // "= 'abc'"
@@ -212,6 +210,7 @@ const
   cID_String_Start = 'ID_Start' + cTextStart;
   cID_String_Ende = cTextende + 'ID_Ende';
   cStrTimeStamp = 'ddmmyyyyhhnnss';
+
 
 type
   TRecordIdentifikation = record

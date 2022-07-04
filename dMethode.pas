@@ -5,6 +5,7 @@ interface
 uses
   System.SysUtils, System.Classes, Data.DB, Data.Win.ADODB;
 
+{ TODO : Sprache übergeben }
 type
   TMethodeData = class(TDataModule)
     MethodeQuery: TADOQuery;

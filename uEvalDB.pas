@@ -8,12 +8,13 @@ uses
   IdComponent, IdTCPConnection, IdTCPClient, IdExplicitTLSClientServerBase,uProbe,
   IdMessageClient, IdSMTPBase, Datasnap.DBClient, IniFiles, uLkJSON, Variants,uKunde,
   uBasisThreads, SyncObjs, uStringlistEx, uObjectList, System.Generics.Collections, uWirkstoffProbenAnalyse,
-  uPbVersandDB, uPbVersandManager, uPruefsatz, uBasisList,
+  uPbVersandDB, uPbVersandManager, uPruefsatz, uBasisList,  uPbVersand,
   System.Generics.Defaults;
 
 type
   EEvalDB = class(Exception)
   end;
+
   { TODO -cExtrafields : Extrafields }
 //  TOnCmpPruefsaetze = function (aPruefsatz1, aPruefsatz2: PruefType): Boolean of object;
   TEvalEinenDatenDatensatzPrc = procedure of object;
@@ -26,6 +27,7 @@ type
     fPruefListe: TStringList;
     fMessageType: LongWord;
     fMessageWin: THandle;
+    fPbVersandListe: TPbVersandListe;
   public
     constructor Create; reintroduce;
     destructor Destroy; override;
@@ -36,6 +38,7 @@ type
     property PruefListe: TStringList read fPruefListe write fPruefListe;
     property MessageType: LongWord read fMessageType write fMessageType;
     property MessageWin: THandle read fMessageWin write fMessageWin;
+    property PbVersandListe: TPbVersandListe read fPbVersandListe write fPbVersandListe;
   end;
 
   TEvalDataList = class(TBasisList<TEvalData>)
@@ -111,6 +114,7 @@ type
     fPruefsatzListeEx: TPruefsatzListe;
     fEvalDataList: TEvalDataList;
     fArbeitsEvalData: TEvalData;
+    fPbVersandListe: TPbVersandListe;
     procedure AddProbe(aEvalData: TEvalData);
     procedure AddProbeZuBearbeitungsListe(aEvalData: TEvalData);
     procedure AddPruefsatzZuBearbeitungsListe(aPruefsatz: PruefType; aAktion: TAktion; const aAnwender: string);
@@ -193,12 +197,13 @@ type
     procedure PruefeProbe;
     procedure SyncDB(aEvalData: TEvalData);
     property EvalDataList: TEvalDataList read fEvalDataList;
+    property PbVersandListe: TPbVersandListe read fPbVersandListe write fPbVersandListe;
   end;
 
 implementation
 
 uses
-  uConvertDatum, dPerformanceInfo, Calls, uZusatzInfo, uPbVersand, uProbeConst;
+  uConvertDatum, dPerformanceInfo, Calls, uZusatzInfo, uProbeConst;
 
 { TEvalDB }
 
@@ -211,17 +216,19 @@ begin
   PruefListe := TStringlist.Create;
   fProbe := TProbe.Create;
   fPruefsatz := TPruefsatzListe.Create();
+  fPbVersandListe := TPbVersandListe.Create();
 end;
 
 destructor TEvalData.Destroy;
 var
   I: Integer;
 begin
+  FreeAndNil(fPbVersandListe);
   FreeAndNil(fPruefsatz);
   for I := 0 to PruefListe.Count-1 do
   begin
-    if Assigned(PruefListe.Objects[i]) then
-      PruefListe.Objects[i].Free;
+    if Assigned(PruefListe.Objects[i])
+    then PruefListe.Objects[i].Free;
   end;
 
   PruefListe.Free;
@@ -675,14 +682,16 @@ begin
 
   if (Trim(aOutOrdner) <> '')
   and DirectoryExists(aOutOrdner)
-  then
-    fPbVersandManager := TPbVersandManager.Create(aConnectionString, aOutOrdner);
+  then fPbVersandManager := TPbVersandManager.Create(aConnectionString, aOutOrdner);
+
   fPruefsatzListeEx := TPruefsatzListe.Create();
   fEvalDataList := TEvalDataList.Create();
+fPbVersandListe := TPbVersandListe.Create();
 end;
 
 destructor TEvalDB.Destroy;
 begin
+FreeAndNil(fPbVersandListe);
   FreeAndNil(fPruefsatzListeEx);
   if Assigned(fPbVersandManager)then
     fPbVersandManager.Free;
@@ -1417,18 +1426,48 @@ var
   mPB : string;
   mPruefSatzIndex : integer;
   mPruefsatz: TPruefsatz;
-  I: Integer;
+  i, mDbID: Integer;
   mPI64: int64;
+  mPtrVersand: TPbVersand;
 begin
   if not Assigned(fPbVersandManager)
   then exit;
 
   fLock.Acquire;
   try
+    for I := 0 to fPbVersandListe.Count - 1
+    do begin
+      mPtrVersand := TPbVersand(PbVersandListe[i]);
+      fPbVersandDB.LadeVersandDaten(mPtrVersand.PbMitVersion,
+                                    [pbvsNeu,
+                                     pbvsNeuOhneDatei,
+                                     pbvsFertigFuerVersand],
+                                    [fBenutzerNr] // Eigene Mitarbeiter-Nr
+                                    );
+
+      if(fPbVersandDB.SelectQuery.Locate('FormularTyp',Integer(mPtrVersand.FormularTyp), []))
+      then mDbID := fPbVersandDB.SelectQuery.FieldByName('ID').AsInteger
+      else mDbID := 0;
+
+      TPbVersandDB.StaticIU_Versand(fDB.ConnectionString,
+                                    mPtrVersand.PbMitVersion,
+                                    mPtrVersand.PI,
+                                    mPtrVersand.KundeNr,
+                                    mPtrVersand.Status,
+                                    mPtrVersand.AnalyseAsInt,
+                                    fBenutzerNr,
+                                    mPtrVersand.Datei,
+                                    mPtrVersand.UnformatedFileTimeStamp,
+                                    mPtrVersand.Ulfd,
+                                    mPtrVersand.FormularTyp,
+                                    mDbID);
+    end;//for
+    fPbVersandListe.Clear;
+
     for I := 0 to fPruefsatzListeEx.Count-1
     do begin
       mPruefsatz := fPruefsatzListeEx[i];
-      // Pruefsaetze ohne PB-Datum nicht anlegen
+      // Pruefsaetze ohne PB-Datum nicht berücksichtigen
       if (mPruefsatz.LadisPruefsatz.PbDat <= 0)
       then continue;
 
@@ -1442,7 +1481,7 @@ begin
       then EEvalDB.CreateFmt('TEvalDB.DoVersand'+#13#10+'PI "%s" Konnte Kunde für ULfd "%d" nicht finden!', [mPruefsatz.GetPI,mPruefsatz.LadisPruefsatz.ULfd]);
 
       TryStrToInt64(mPruefsatz.GetPI,mPI64);
-      // Alle Datensätze des Prüfberichts laden, die den Status neu neu ohne Datei oder fertig für Versand haben.
+      // Alle Datensätze des Prüfberichts laden, die den Status "neu", "neu ohne Datei" oder "fertig für Versand" haben.
       fPbVersandDB.LadeVersandDaten(mPB,
                                     [pbvsNeu,
                                      pbvsNeuOhneDatei,
@@ -1463,7 +1502,7 @@ begin
       fPbVersandDB.SelectQuery.Filtered := false;
       fPbVersandDB.SelectQuery.Filter := 'MitarbeiterNr = ' + IntToStr(fBenutzerNr);
       fPbVersandDB.SelectQuery.Filtered := true;
-      // Prüfen, ob es für die eigene Mitarbeiter-Nummer mit der Prüfberichts-Nummer bereits eine Datensatz gibt.
+      // Prüfen, ob es für die eigene Mitarbeiter-Nummer mit der Prüfberichts-Nummer bereits einen Datensatz gibt.
       if fPbVersandDB.SelectQuery.IsEmpty
       then
         fPbVersandDB.IU_Versand( mPB,
@@ -1508,6 +1547,14 @@ begin
     fLock.Release
   end;
 end;
+
+{{
+Prueft, ob WD angelegt werden müssen.
+WICHTIG!
+Die Routine darf erst aufgerufen werden nachdem die
+Proben-Pruefauftraege abgehandelt sind!
+}
+
 
 {{
 Prueft, ob WD angelegt werden müssen.
@@ -2310,12 +2357,17 @@ begin
     // Die Pruefsaetze aus dem Uebergabe-Parameter in die Pruefsatz-Liste des Threads kopieren.
     FuellePruefsatzliste(aEvalData.PruefListe);
     FuellePruefsatzlisteEx(aEvalData.PruefsatzListe);
+
+//    for I := 0 to aEvalData.PbVersandListe.Count - 1
+//    do begin
+    fPbVersandListe.AddRange(aEvalData.PbVersandListe);
+//    end;//for
   finally
     fLock.Release;
   end;
 
-  if (Status = TThreadStatus.thrAngehalten) then
-    ContinueWork;
+  if (Status = TThreadStatus.thrAngehalten)
+  then ContinueWork;
 end;
 
 function TEvalDB.WertGeaendert(const aWert1, aWert2: variant): Boolean;
