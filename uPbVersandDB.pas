@@ -13,6 +13,7 @@ type
     fMitarbeiterWhereSql: TStringlist;
     fWhereSql: TStringlist;
     fMitarbeitQuery: TADOQuery;
+    fPbVerlaufQuery: TADOQuery;
     fMitarbeiterSelectSql: TStringlist;
     fSelectQuery: TADOQuery;
     fUpdateStatusProc: TADOStoredProc;
@@ -84,9 +85,15 @@ type
     Falls der PB-Versand-Datensatz  vorhanden ist, ändert die Routine dessen Daten.
     }
     function IU_Versand(const aPB: string; aPI: Int64; aKundeNr: Integer; aStatus: TPbVersandStatus; aAnalyse, aMitarbeiterNr: Integer; const aDatei, aFileTimeStamp: string; aUlfd: Integer; aFormularTyp: TFormularTyp; aID: Integer = 0): Integer; overload;
+    {{
+    Falls der PB-Versand-Datensatz nicht vorhanden ist, legt die Routine einen neuen an und gibt dessen DB-ID zurück
+    Falls der PB-Versand-Datensatz  vorhanden ist, ändert die Routine dessen Daten.
+    }
+    class function StaticIU_Versand(const aConnectionString, aPB: string; aPI: Int64; aKundeNr: Integer; aStatus: TPbVersandStatus; aAnalyse, aMitarbeiterNr: Integer; const aDatei, aFileTimeStamp: string; aUlfd: Integer; aFormularTyp: TFormularTyp; aID: Integer = 0): Integer; overload; static;
     procedure DeleteDbEntry(aID: Integer); overload;
     //1 Loescht alle Datensaetze mit dem Status "versendet"
     procedure CleanUp;
+    function Genehmigt(aPbNr: int64; aKorrekturNr: Integer): Boolean;
     property SelectQuery: TADOQuery read fSelectQuery;
     property MitarbeitQuery: TADOQuery read fMitarbeitQuery;
   end;
@@ -152,10 +159,19 @@ begin
   fProcCleanup.Connection := fConnection;
   fProcCleanup.Prepared := true;
   fProcCleanup.Parameters.Refresh;
+
+  fPbVerlaufQuery := TADOQuery.Create(nil);
+  fPbVerlaufQuery.Connection := fConnection;
+  fPbVerlaufQuery.Sql.Add('select Genehmigt_Dat');
+  fPbVerlaufQuery.Sql.Add('from wpbverlauf');
+  fPbVerlaufQuery.Sql.Add('where PbNr = :PbNr');
+  fPbVerlaufQuery.Sql.Add('and PbKorrNr = :PbKorrNr');
+  fPbVerlaufQuery.Prepared := true;
 end;
 
 destructor TPbVersandDB.Destroy;
 begin
+  FreeAndNil(fPbVerlaufQuery);
   FreeAndNil(fConnection);
   FreeAndNil(fProcCleanup);
   FreeAndNil(fD_Proc01);
@@ -305,6 +321,16 @@ begin
   end;
 end;
 
+function TPbVersandDB.Genehmigt(aPbNr: int64; aKorrekturNr: Integer): Boolean;
+begin
+  fPbVerlaufQuery.Close;
+  fPbVerlaufQuery.Parameters.ParamByname('PbNr').Value := aPbNr;
+  fPbVerlaufQuery.Parameters.ParamByname('PbKorrNr').Value := aKorrekturNr;
+  fPbVerlaufQuery.Open;
+  result := Trim(fPbVerlaufQuery.FieldByName('Genehmigt_Dat').AsString) <> '';
+  fPbVerlaufQuery.Close;
+end;
+
 {{
 Falls der PB-Versand-Datensatz nicht vorhanden ist, legt die Routine einen neuen an und gibt dessen DB-ID zurück
 Falls der PB-Versand-Datensatz  vorhanden ist, ändert die Routine dessen Daten.
@@ -346,11 +372,9 @@ begin
     aQuery.Close;
     try
       aQuery.LockType := aLockType;
-      if(aLockType =TADOLockType.ltBatchOptimistic) then begin
-        aQuery.CursorType := ctStatic;
-      end else begin
-        aQuery.CursorType := TCursorType.ctStatic;
-      end;
+      if(aLockType = TADOLockType.ltBatchOptimistic)
+      then aQuery.CursorType := ctStatic
+      else aQuery.CursorType := TCursorType.ctStatic;
 
       aQuery.Sql.Clear;
       PrepSelectSql;
@@ -374,10 +398,11 @@ begin
         mPara.Value := aPbNr;
       end;
 
-      for I := 0 to Length(aPbVersandStatus)-1 do begin
+      for I := 0 to Length(aPbVersandStatus)-1
+      do begin
         mPara := aQuery.Parameters.FindParam('Status' + IntToStr(i));
-        if (mPara <> nil) then
-        begin
+        if (mPara <> nil)
+        then begin
           mPara.Direction := TParameterDirection.pdInput;
           mPara.DataType := TFieldType.ftInteger;
           mPara.Value := Integer(aPbVersandStatus[i]);
@@ -385,8 +410,8 @@ begin
       end;//for
 
       mPara := aQuery.Parameters.FindParam('NurDatei');
-      if (mPara <> nil) then
-      begin
+      if (mPara <> nil)
+      then begin
         mPara.Direction := TParameterDirection.pdInput;
         mPara.DataType := TFieldType.ftString;
         mPara.Value := aNurDatei;
@@ -426,7 +451,7 @@ begin
         mPara.Value := aKundeNr;
       end;
 
-   //   LadisSaveToFile(aQuery.SQL);
+ //     LadisSaveToFile(aQuery.SQL);
       aQuery.Open;
       result := aQuery.Active;
     except
@@ -552,6 +577,9 @@ var
   I: Integer;
   s : string;
 begin
+  if(Length(aMitarbeiterNr) <= 0)
+  then exit;
+
   s := '';
   for I := 0 to Length(aMitarbeiterNr)-1 do begin
     s := s + ':MitarbeiterNr' + IntToStr(i);
@@ -625,6 +653,9 @@ var
   I: Integer;
   s : string;
 begin
+  if(Length(aPbVersandStatus) <= 0)
+  then exit;
+
   s := '';
   for I := 0 to Length(aPbVersandStatus)-1 do begin
     s := s + ':Status' + IntToStr(i);
@@ -677,6 +708,32 @@ begin
     result := mPbVersandDB.LadeVersandDaten(aPbVersandStatus,aNurDatei, aMitarbeiterNr)
               and not mPbVersandDB.SelectQuery.IsEmpty
               and (mPbVersandDB.SelectQuery.FieldByName('KundeNr').AsInteger = aKundeNr);
+  finally
+    mPbVersandDB.Free;
+  end;
+end;
+
+{{
+Falls der PB-Versand-Datensatz nicht vorhanden ist, legt die Routine einen neuen an und gibt dessen DB-ID zurück
+Falls der PB-Versand-Datensatz  vorhanden ist, ändert die Routine dessen Daten.
+}
+class function TPbVersandDB.StaticIU_Versand(const aConnectionString, aPB: string; aPI: Int64; aKundeNr: Integer; aStatus: TPbVersandStatus; aAnalyse, aMitarbeiterNr: Integer; const aDatei, aFileTimeStamp: string; aUlfd: Integer; aFormularTyp: TFormularTyp; aID: Integer = 0): Integer;
+var
+  mPbVersandDB : TPbVersandDB;
+begin
+  mPbVersandDB := TPbVersandDB.Create(aConnectionString);
+  try
+    result := mPbVersandDB.IU_Versand(aPB,
+                                      aPI,
+                                      aKundeNr,
+                                      aStatus,
+                                      aAnalyse,
+                                      aMitarbeiterNr,
+                                      aDatei,
+                                      aFileTimeStamp,
+                                      aUlfd,
+                                      aFormularTyp,
+                                      aID);
   finally
     mPbVersandDB.Free;
   end;

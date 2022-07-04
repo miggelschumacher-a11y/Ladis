@@ -25,12 +25,12 @@ type
     cmbPI_Bind: TBindList;
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
     procedure TimerMesswerteTimer(Sender: TObject);
-    procedure FormShow(Sender: TObject);
     procedure JvDBNavigator1BeforeAction(Sender: TObject; Button: TNavigateBtn);
     procedure grdImportDblClick(Sender: TObject);
     procedure FormActivate(Sender: TObject);
     procedure grdImportKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure edPiFilterChange(Sender: TObject);
+    procedure FormShow(Sender: TObject);
   private
     type
       TFilter = (fltPI,

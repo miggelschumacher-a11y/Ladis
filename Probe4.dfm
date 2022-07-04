@@ -740,7 +740,7 @@ object PruefEinzel: TPruefEinzel
     Left = 541
     Top = 502
     Width = 277
-    Height = 55
+    Height = 81
     BorderWidth = 1
     BorderStyle = bsSingle
     TabOrder = 17
@@ -788,6 +788,15 @@ object PruefEinzel: TPruefEinzel
       OnExit = DatumChange
       OnKeyDown = MerkeKeyDown
       OnKeyPress = LInput
+    end
+    object chkGenehmigt: TJvCheckBox
+      Left = 23
+      Top = 52
+      Width = 72
+      Height = 17
+      Caption = 'Genehmigt'
+      TabOrder = 3
+      LinkedControls = <>
     end
   end
   object btnBemerkung: TButton

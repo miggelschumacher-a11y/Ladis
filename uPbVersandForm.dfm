@@ -2,8 +2,8 @@ object PbVersandForm: TPbVersandForm
   Left = 0
   Top = 0
   Caption = 'Pr'#252'fberichte versenden und abschliessen '
-  ClientHeight = 675
-  ClientWidth = 1402
+  ClientHeight = 789
+  ClientWidth = 1434
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText
@@ -22,8 +22,8 @@ object PbVersandForm: TPbVersandForm
     AlignWithMargins = True
     Left = 10
     Top = 0
-    Width = 1382
-    Height = 665
+    Width = 1414
+    Height = 779
     Margins.Left = 10
     Margins.Top = 0
     Margins.Right = 10
@@ -34,7 +34,7 @@ object PbVersandForm: TPbVersandForm
     object pnHeader: TJvPanel
       Left = 0
       Top = 0
-      Width = 1382
+      Width = 1414
       Height = 80
       Align = alTop
       BevelOuter = bvNone
@@ -232,20 +232,32 @@ object PbVersandForm: TPbVersandForm
         TabOrder = 12
         OnClick = btnZeigeFehlerClick
       end
+      object btnGenehmigt: TJvBitBtn
+        Left = 111
+        Top = 45
+        Width = 109
+        Height = 25
+        Hint = 'Pr'#252'ft alle Genehmigungen der gelisteten Analysen'
+        Caption = 'Genehmigung pr'#252'fen'
+        ParentShowHint = False
+        ShowHint = True
+        TabOrder = 13
+        OnClick = btnGenehmigtClick
+      end
     end
     object pnMain: TJvPanel
       Left = 0
       Top = 80
-      Width = 1382
-      Height = 585
+      Width = 1414
+      Height = 699
       Align = alClient
       BevelOuter = bvNone
       TabOrder = 1
       object Splitter: TJvSplitter
-        Left = 900
+        Left = 932
         Top = 0
         Width = 5
-        Height = 585
+        Height = 699
         Align = alRight
         Visible = False
         ExplicitLeft = 375
@@ -255,8 +267,8 @@ object PbVersandForm: TPbVersandForm
         AlignWithMargins = True
         Left = 0
         Top = 0
-        Width = 897
-        Height = 585
+        Width = 929
+        Height = 699
         Margins.Left = 0
         Margins.Top = 0
         Margins.Bottom = 0
@@ -269,8 +281,8 @@ object PbVersandForm: TPbVersandForm
           AlignWithMargins = True
           Left = 3
           Top = 106
-          Width = 891
-          Height = 432
+          Width = 923
+          Height = 546
           Align = alClient
           BorderStyle = bsNone
           DataSource = srcVersandMst
@@ -284,6 +296,7 @@ object PbVersandForm: TPbVersandForm
           OnDrawColumnCell = grdDateiDrawColumnCell
           OnKeyDown = grdDateiKeyDown
           OnKeyUp = grdDateiKeyUp
+          OnMouseMove = grdDateiMouseMove
           AutoAppend = False
           OnGetCellProps = grdDateiGetCellProps
           BevelInner = bvNone
@@ -353,12 +366,22 @@ object PbVersandForm: TPbVersandForm
               Title.Caption = 'VS-Status'
               Width = 100
               Visible = True
+            end
+            item
+              Alignment = taCenter
+              Expanded = False
+              FieldName = 'Genehmigt'
+              ReadOnly = True
+              Title.Alignment = taCenter
+              Title.Caption = 'G'
+              Width = 25
+              Visible = True
             end>
         end
         object JvDBNavigator1: TJvDBNavigator
           Left = 0
-          Top = 560
-          Width = 897
+          Top = 674
+          Width = 929
           Height = 25
           DataSource = srcVersandMst
           VisibleButtons = [nbFirst, nbPrior, nbNext, nbLast, nbPost]
@@ -370,7 +393,7 @@ object PbVersandForm: TPbVersandForm
           AlignWithMargins = True
           Left = 0
           Top = 10
-          Width = 897
+          Width = 929
           Height = 88
           Margins.Left = 0
           Margins.Top = 10
@@ -432,8 +455,8 @@ object PbVersandForm: TPbVersandForm
         end
         object stbGrid: TJvStatusBar
           Left = 0
-          Top = 541
-          Width = 897
+          Top = 655
+          Width = 929
           Height = 19
           Panels = <>
           SimplePanel = True
@@ -512,10 +535,10 @@ object PbVersandForm: TPbVersandForm
         end
       end
       object pnPB: TJvPanel
-        Left = 905
+        Left = 937
         Top = 0
         Width = 477
-        Height = 585
+        Height = 699
         Align = alRight
         BevelOuter = bvNone
         TabOrder = 1
@@ -543,22 +566,23 @@ object PbVersandForm: TPbVersandForm
           Left = 0
           Top = 122
           Width = 477
-          Height = 248
+          Height = 362
           Hint = 'Doppelklick '#246'ffnet Probe'
           Align = alClient
           AllowDelete = False
           AllowInsert = False
           ColCount = 3
           DataSource = srcVersandDtl
-          PanelHeight = 82
+          PanelHeight = 120
           PanelWidth = 153
           ParentShowHint = False
+          PopupMenu = PopupMenu1
           TabOrder = 0
           ShowHint = True
           OnDblClick = grdAnalyseDblClick
           object Label5: TLabel
             Left = 6
-            Top = 28
+            Top = 49
             Width = 12
             Height = 13
             Caption = 'PI'
@@ -571,7 +595,7 @@ object PbVersandForm: TPbVersandForm
           end
           object Label6: TLabel
             Left = 6
-            Top = 49
+            Top = 70
             Width = 65
             Height = 13
             Caption = 'Analyse-Nr.'
@@ -584,7 +608,7 @@ object PbVersandForm: TPbVersandForm
           end
           object Label7: TLabel
             Left = 6
-            Top = 68
+            Top = 89
             Width = 82
             Height = 13
             Caption = 'Analyse-Name'
@@ -597,7 +621,7 @@ object PbVersandForm: TPbVersandForm
           end
           object Label11: TLabel
             Left = 6
-            Top = 8
+            Top = 29
             Width = 14
             Height = 13
             Caption = 'PB'
@@ -610,7 +634,7 @@ object PbVersandForm: TPbVersandForm
           end
           object DBText2: TDBText
             Left = 91
-            Top = 8
+            Top = 29
             Width = 160
             Height = 17
             DataField = 'PBmitVersion'
@@ -618,7 +642,7 @@ object PbVersandForm: TPbVersandForm
           end
           object DBText3: TDBText
             Left = 91
-            Top = 28
+            Top = 49
             Width = 160
             Height = 17
             DataField = 'PI'
@@ -626,7 +650,7 @@ object PbVersandForm: TPbVersandForm
           end
           object DBText4: TDBText
             Left = 91
-            Top = 49
+            Top = 70
             Width = 160
             Height = 17
             DataField = 'AnalyseNr'
@@ -634,11 +658,30 @@ object PbVersandForm: TPbVersandForm
           end
           object DBText5: TDBText
             Left = 91
-            Top = 68
+            Top = 89
             Width = 160
             Height = 17
             DataField = 'AnalyseName'
             DataSource = srcVersandDtl
+          end
+          object imgGenehmigt: TJvDBImage
+            Left = 3
+            Top = 4
+            Width = 25
+            Height = 23
+            BorderStyle = bsNone
+            DataField = 'GenehmigtImg'
+            DataSource = srcVersandDtl
+            ParentColor = True
+            ParentShowHint = False
+            QuickDraw = False
+            ShowHint = False
+            TabOrder = 0
+            OnMouseMove = imgGenehmigtMouseMove
+            BevelInner = bvNone
+            BevelOuter = bvNone
+            Transparent = True
+            OnGetGraphicClass = imgGenehmigtGetGraphicClass
           end
         end
         object JvGroupBox2: TJvGroupBox
@@ -709,7 +752,7 @@ object PbVersandForm: TPbVersandForm
         end
         object JvPanel3: TJvPanel
           Left = 0
-          Top = 370
+          Top = 484
           Width = 477
           Height = 215
           Align = alBottom
@@ -825,5 +868,13 @@ object PbVersandForm: TPbVersandForm
     Options = [fdoPathMustExist, fdoCreatePrompt]
     Left = 1280
     Top = 104
+  end
+  object PopupMenu1: TPopupMenu
+    Left = 1160
+    Top = 360
+    object PIffnen1: TMenuItem
+      Caption = 'PI '#246'ffnen'
+      OnClick = grdAnalyseDblClick
+    end
   end
 end

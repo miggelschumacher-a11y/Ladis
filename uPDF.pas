@@ -568,7 +568,8 @@ begin
               '', //
               0, // DbID
               FormatDateTime(cStrTimeStamp,TFile.GetLastWriteTime(gtPDFDoc.FileName)),
-              TFormularTyp(mFormularTyp)));
+              TFormularTyp(mFormularTyp),
+              false));
       end;// for
      finally
        mIdentTexte.Free;

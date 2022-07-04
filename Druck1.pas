@@ -67,6 +67,7 @@ type
       fPI: string;
       fPB_Nr: string;
       fKundeNr: integer;
+      fKundenIndex: integer;
       fDocuwareTyp : TDocuwareTyp;
       fTitelAnalyse,
       fConString: string;
@@ -99,6 +100,7 @@ type
     property PI: string read fPI write fPI;
     property PB_Nr: string read fPB_Nr write fPB_Nr;
     property KundeNr : integer read fKundeNr write fKundeNr;
+    property KundenIndex : integer read fKundenIndex write fKundenIndex;
     property DocuwareTyp : TDocuwareTyp read fDocuwareTyp write fDocuwareTyp;
     // MS: 11.02.2021
     // Wirkstoff-Liste
@@ -712,18 +714,18 @@ begin
   end;
 
   // MS 23.11.2021
-  for j := 0 to BrukerListPDF.Count-1
-  do begin
-    mBrukerPDF := BrukerListPDF[j];
-    if (Sprachen.IndexOf(GetEnumName(TypeInfo(TSprache),Ord(Englisch))) > -1)
-    then mSprache := TSprache.Englisch
-    else mSprache := TSprache.Deutsch;
-
-    TBrukerPDF.StaticDoIdentData(ConString,
-                                 ZielTyp,
-                                 mBrukerPDF,
-                                 mSprache);
-  end;
+//  for j := 0 to BrukerListPDF.Count-1
+//  do begin
+//    mBrukerPDF := BrukerListPDF[j];
+//    if (Sprachen.IndexOf(GetEnumName(TypeInfo(TSprache),Ord(Englisch))) > -1)
+//    then mSprache := TSprache.Englisch
+//    else mSprache := TSprache.Deutsch;
+//
+//    TBrukerPDF.StaticDoIdentData(ConString,
+//                                 ZielTyp,
+//                                 mBrukerPDF,
+//                                 mSprache);
+//  end;
 
   BrukerListPDF.Clear;
 

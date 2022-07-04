@@ -10,8 +10,9 @@ type
   IFehler = interface(IInterface)
     function GetFehlerMemData: TFehlerMemData; stdcall;
     procedure Init(aGrid: TJvDBUltimGrid); stdcall;
-    procedure AddFehler(aPI: int64; const aPB: string; aAnalyseNr: Integer; const aAnalyseBez: string; aKundeNr: Integer; const aKundeName, aFehlerText, aDateinamePB: string; aOk: Boolean; aDB_ID: Integer; aUlfd: integer); stdcall;
+    procedure AddFehler(aPI: int64; const aPB: string; aAnalyseNr: Integer; const aAnalyseBez: string; aKundeNr: Integer; const aKundeName, aFehlerText, aDateinamePB: string; aOk: Boolean; aDB_ID, aUlfd, aID: Integer; aFehlerTyp: TFehlerType); stdcall;
     procedure Clear; stdcall;
+    function LocatePB(const aPB: string): Integer;
     property FehlerMemData: TFehlerMemData read GetFehlerMemData;
   end;
 
@@ -25,8 +26,9 @@ type
     destructor Destroy; override;
     function GetFehlerMemData: TFehlerMemData; stdcall;
     procedure Init(aGrid: TJvDBUltimGrid); virtual; stdcall; abstract;
-    procedure AddFehler(aPI: int64; const aPB: string; aAnalyseNr: Integer; const aAnalyseBez: string; aKundeNr: Integer; const aKundeName, aFehlerText, aDateinamePB: string; aOk: Boolean; aDB_ID, aUlfd: Integer); stdcall;
+    procedure AddFehler(aPI: int64; const aPB: string; aAnalyseNr: Integer; const aAnalyseBez: string; aKundeNr: Integer; const aKundeName, aFehlerText, aDateinamePB: string; aOk: Boolean; aDB_ID, aUlfd, aID: Integer; aFehlerTyp: TFehlerType); stdcall;
     procedure Clear; stdcall;
+    function LocatePB(const aPB: string): Integer;
     property FehlerMemData: TFehlerMemData read GetFehlerMemData;
   end;
 
@@ -50,20 +52,25 @@ begin
   inherited Destroy;
 end;
 
-procedure TFehler.AddFehler(aPI: int64; const aPB: string; aAnalyseNr: Integer; const aAnalyseBez: string; aKundeNr: Integer; const aKundeName, aFehlerText, aDateinamePB: string; aOk: Boolean; aDB_ID, aUlfd: Integer);
+procedure TFehler.AddFehler(aPI: int64; const aPB: string; aAnalyseNr: Integer; const aAnalyseBez: string; aKundeNr: Integer; const aKundeName, aFehlerText, aDateinamePB: string; aOk: Boolean; aDB_ID, aUlfd, aID: Integer; aFehlerTyp: TFehlerType);
 begin
-  FehlerMemData.mtFehler.Append();
+  if(aID > 0)
+  then FehlerMemData.mtFehler.Edit()
+  else FehlerMemData.mtFehler.Append();
+
   FehlerMemData.mtFehler['PI'] := aPI;
   FehlerMemData.mtFehler['PB'] := aPB;
   FehlerMemData.mtFehler['AnalyseNr'] := aAnalyseNr;
   FehlerMemData.mtFehler['AnalyseBez'] := aAnalyseBez;
   FehlerMemData.mtFehler['KundeNr'] := aKundeNr;
   FehlerMemData.mtFehler['KundeName'] := aKundeName;
-  FehlerMemData.mtFehler['FehlerText'] := aFehlerText;
+  FehlerMemData.mtFehler['FehlerText'] := FehlerMemData.mtFehlerFehlerText.AsString + aFehlerText;
   FehlerMemData.mtFehler['DateinameLangePB_PDF'] := aDateinamePB;
   FehlerMemData.mtFehler['Ok'] := Integer(aOk);
   FehlerMemData.mtFehler['DB_ID'] := aDB_ID;
   FehlerMemData.mtFehler['Ulfd'] := aUlfd;
+  FehlerMemData.mtFehler['FehlerTyp'] := Integer(aFehlerTyp);
+//  TVersandCheckType
   FehlerMemData.mtFehler.Post;
 end;
 
@@ -75,6 +82,11 @@ end;
 function TFehler.GetFehlerMemData: TFehlerMemData;
 begin
   result := fFehlerMemData;
+end;
+
+function TFehler.LocatePB(const aPB: string): Integer;
+begin
+  result := FehlerMemData.LocatePB(aPB);
 end;
 
 

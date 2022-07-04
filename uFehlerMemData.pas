@@ -6,6 +6,11 @@ uses
   System.SysUtils, System.Classes, Data.DB, Datasnap.DBClient;
 
 type
+  TFehlerType = ( fhlGenehmigung,
+                  fhlPIperPBladen,
+                  fhlProbeManager,
+                  fhlKomplettAuftragsKunde );
+
   TFehlerMemData = class(TDataModule)
     mtFehler: TClientDataSet;
     mtFehlerID: TAutoIncField;
@@ -21,9 +26,12 @@ type
     mtFehlerOk: TSmallintField;
     mtFehlerDB_ID: TIntegerField;
     mtFehlerUlfd: TSmallintField;
+    mtFehlerFehlerTyp: TSmallintField;
     procedure DataModuleCreate(Sender: TObject);
     procedure mtFehlerCalcFields(DataSet: TDataSet);
     procedure mtFehlerOkGetText(Sender: TField; var Text: string; DisplayText: Boolean);
+  public
+    function LocatePB(const aPB: string): Integer;
   end;
 
 
@@ -45,6 +53,13 @@ begin
   then mtFehler.CreateDataSet;
 end;
 
+function TFehlerMemData.LocatePB(const aPB: string): Integer;
+begin
+  if(mtFehler.Locate('PB',aPB,[]))
+  then result := mtFehler.FieldByName('ID').AsInteger
+  else result := 0;
+end;
+
 procedure TFehlerMemData.mtFehlerCalcFields(DataSet: TDataSet);
 begin
   Dataset['NurDateinamePB_PDF'] := TPath.GetFileName(mtFehlerDateinameLangePB_PDF.AsString);
@@ -56,3 +71,5 @@ begin
 end;
 
 end.
+
+

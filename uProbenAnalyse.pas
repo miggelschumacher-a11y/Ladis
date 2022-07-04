@@ -12,20 +12,20 @@ type
     function GetAnalyseName: string; stdcall;
     function GetKundeName: string; stdcall;
     function GetKundeNr: Integer; stdcall;
-    function GetPB: LongWord; stdcall;
+    function GetPB: Int64; stdcall;
     function GetPI: Int64; stdcall;
     procedure SetAnalyse(const Value: string); stdcall;
     procedure SetAnalyseName(Value: string); stdcall;
     procedure SetKundeName(Value: string); stdcall;
     procedure SetKundeNr(Value: Integer); stdcall;
-    procedure SetPB(Value: LongWord); stdcall;
+    procedure SetPB(Value: Int64); stdcall;
     procedure SetPI(Value: Int64); stdcall;
     function GetULfd: Integer; stdcall;
     procedure SetULfd(Value: Integer); stdcall;
     function GetID: Integer; stdcall;
     procedure SetID(Value: Integer); stdcall;
     property Analyse: string read GetAnalyse write SetAnalyse;
-    property PB: LongWord read GetPB write SetPB;
+    property PB: Int64 read GetPB write SetPB;
     property PI: Int64 read GetPI write SetPI;
     property AnalyseName: string read GetAnalyseName write SetAnalyseName;
     property KundeName: string read GetKundeName write SetKundeName;
@@ -53,7 +53,7 @@ type
   TProbenAnalyse = class(TInterfacedObject, IProbenAnalyse)
   private
     fAnalyse: string;
-    fPB: LongWord;
+    fPB: Int64;
     fPI: Int64;
     fAnalyseName: string;
     fDataRowID: Integer;
@@ -68,14 +68,14 @@ type
     function GetAnalyseName: string; stdcall;
     function GetKundeName: string; stdcall;
     function GetKundeNr: Integer; stdcall;
-    function GetPB: LongWord; stdcall;
+    function GetPB: Int64; stdcall;
     function GetPbVersion: string; stdcall;
     function GetPI: Int64; stdcall;
     procedure SetAnalyse(const Value: string); stdcall;
     procedure SetAnalyseName(Value: string); stdcall;
     procedure SetKundeName(Value: string); stdcall;
     procedure SetKundeNr(Value: Integer); stdcall;
-    procedure SetPB(Value: LongWord); stdcall;
+    procedure SetPB(Value: Int64); stdcall;
     procedure SetPI(Value: Int64); stdcall;
     function GetDataRowID: Integer; stdcall;
     procedure SetDataRowID(Value: Integer); stdcall;
@@ -87,15 +87,15 @@ type
     procedure SetID(Value: Integer); stdcall;
     function GetAnalyseAsInt: Integer;
   public
-    constructor Create(const aPB: LongWord; const aPbVersion: string; aPI: int64; const aAnalyse, aAnalyseName: string; aKundeNr: Integer; const aKundeName: string; ADataRowID, aULfd: Integer);
+    constructor Create(const aPB: int64; const aPbVersion: string; aPI: int64; const aAnalyse, aAnalyseName: string; aKundeNr: Integer; const aKundeName: string; ADataRowID, aULfd: Integer); overload;
     function Copy: IProbenAnalyse;
-    class function StaticGetPB(const aPB: string): LongWord; static;
+    class function StaticGetPB(const aPB: string): Int64; static;
     class function StaticGetVersion(const aPB: string): string; static;
     procedure SetULfd(Value: Integer); stdcall;
     //1 Die ID eines Clientdatasets
     property DataRowID: Integer read GetDataRowID write SetDataRowID;
     property Analyse: string read GetAnalyse write SetAnalyse;
-    property PB: LongWord read GetPB write SetPB;
+    property PB: Int64 read GetPB write SetPB;
     property PI: Int64 read GetPI write SetPI;
     property AnalyseName: string read GetAnalyseName write SetAnalyseName;
     property KundeName: string read GetKundeName write SetKundeName;
@@ -149,7 +149,7 @@ uses
 {
 ************************************************************************************************************************************************************************************************************************************************** TProbenAnalyse **************************************************************************************************************************************************************************************************************************************************
 }
-constructor TProbenAnalyse.Create(const aPB: LongWord; const aPbVersion: string; aPI: int64; const aAnalyse, aAnalyseName: string; aKundeNr: Integer; const aKundeName: string; ADataRowID, aULfd: Integer);
+constructor TProbenAnalyse.Create(const aPB: int64; const aPbVersion: string; aPI: int64; const aAnalyse, aAnalyseName: string; aKundeNr: Integer; const aKundeName: string; ADataRowID, aULfd: Integer);
 begin
   inherited Create;
   fPB := aPB;
@@ -211,7 +211,7 @@ begin
   result := fKundeNr;
 end;
 
-function TProbenAnalyse.GetPB: LongWord;
+function TProbenAnalyse.GetPB: Int64;
 begin
   result := fPB;
 end;
@@ -271,7 +271,7 @@ begin
   fKundeNr := Value;
 end;
 
-procedure TProbenAnalyse.SetPB(Value: LongWord);
+procedure TProbenAnalyse.SetPB(Value: Int64);
 begin
   fPB := Value;
 end;
@@ -291,7 +291,7 @@ begin
   // TODO -cMM : Interface wizard: Implement interface method
 end;
 
-class function TProbenAnalyse.StaticGetPB(const aPB: string): LongWord;
+class function TProbenAnalyse.StaticGetPB(const aPB: string): Int64;
 var
   mPB : int64;
   s, mPbVersion : string;

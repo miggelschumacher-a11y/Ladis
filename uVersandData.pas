@@ -57,6 +57,9 @@ type
     mtAbschlussStatus: TSmallintField;
     mtAbschlussPB: TStringField;
     mtAbschlussNurDatei: TStringField;
+    mtVersandMstGenehmigt: TSmallintField;
+    mtVersandDtlGenehmigt: TSmallintField;
+    mtVersandDtlGenehmigtImg: TBlobField;
     procedure DataModuleCreate(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
     procedure mtVersandMstNewRecord(DataSet: TDataSet);
@@ -72,10 +75,12 @@ type
     }
     procedure mtVersandMstAfterPost(DataSet: TDataSet);
     procedure mtVersandDtlCalcFields(DataSet: TDataSet);
+    procedure mtVersandMstGenehmigtGetText(Sender: TField; var Text: string;
+      DisplayText: Boolean);
   private
     fPbVersandListe: TPbVersandListe;
   public
-    procedure FuelleDatasets(const aKomplettDatei: string; aKundeNr: Integer; const aKundeName: string; aStatus: TPbVersandStatus; aEigeneMail: Integer; aPI, aPbNr: LongWord; const aPbMitVersion: string; aAnalyse: Integer; const aAnalyseName, aBemerkungPbWesen: string; aOk: Integer; const aBemerkung: string; aUlfd: Integer);
+    procedure FuelleDatasets(const aKomplettDatei: string; aKundeNr: Integer; const aKundeName: string; aStatus: TPbVersandStatus; aEigeneMail: Integer; aPI, aPbNr: LongWord; const aPbMitVersion: string; aAnalyse: Integer; const aAnalyseName, aBemerkungPbWesen: string; aOk: Integer; const aBemerkung: string; aUlfd: Integer; aGenehmigt: Boolean);
     procedure AddInVersandliste(aProbe: TProbe; aPruefsatzIndex: Integer; const aDatei, aPbVersion: string; aOk: Boolean; aFormularTyp: TFormularTyp);
     procedure SetAlleEigeneEmail(aStatus: Boolean);
     procedure SetAlleOk(aStatus: Boolean);
@@ -91,8 +96,8 @@ type
 implementation
 
 uses
-  Sonstig,uPruefsatz, uAnalyse, uKunde, Variants, uProbenAnalyse, System.IOUtils, Bemerkung;
-
+  Sonstig,uPruefsatz, uAnalyse, uKunde, Variants, uProbenAnalyse, System.IOUtils,
+  Vcl.Graphics,Vcl.Imaging.pngimage, Bemerkung;
 
 {
 *************************************************************************************************************************************************************************************************************************************************** TVersandData ***************************************************************************************************************************************************************************************************************************************************
@@ -147,7 +152,9 @@ begin
                                             BemerkungFileOpen(mLadisProbe, false),
                                             0,// DbID
                                             '', // TimeStamp
-                                            aFormularTyp));
+                                            aFormularTyp,
+                                            false // Dummy-Version
+                                             ));
     finally
       mBemerkungPI.Free;
     end;
@@ -212,7 +219,10 @@ begin
   end;
 end;
 
-procedure TVersandData.FuelleDatasets(const aKomplettDatei: string; aKundeNr: Integer; const aKundeName: string; aStatus: TPbVersandStatus; aEigeneMail: Integer; aPI, aPbNr: LongWord; const aPbMitVersion: string; aAnalyse: Integer; const aAnalyseName, aBemerkungPbWesen: string; aOk: Integer; const aBemerkung: string; aUlfd: Integer);
+procedure TVersandData.FuelleDatasets(const aKomplettDatei: string; aKundeNr: Integer; const aKundeName: string; aStatus: TPbVersandStatus; aEigeneMail: Integer; aPI, aPbNr: LongWord; const aPbMitVersion: string; aAnalyse: Integer; const aAnalyseName, aBemerkungPbWesen: string; aOk: Integer; const aBemerkung: string; aUlfd: Integer; aGenehmigt: Boolean);
+var
+  mPng : TPngImage;
+  mImageStream : TMemoryStream;
 begin
   if not mtVersandMst.Locate('Datei',aKomplettDatei,[]) then begin
     mtVersandMst.Insert;
@@ -226,8 +236,8 @@ begin
     mtVersandMst.Post;
   end;
 
-  if(mtVersandDtl.Locate('PbMitVersion',aPbMitVersion,[]))then
-    exit;
+  if(mtVersandDtl.Locate('PbMitVersion',aPbMitVersion,[]))
+  then exit;
 
   mtVersandDtl.Insert();
   mtVersandDtl['MasterRef'] := mtVersandMstID.AsInteger;
@@ -240,17 +250,34 @@ begin
   mtVersandDtl['Bemerkung'] := aBemerkung;
   mtVersandDtl['BemerkungPbWesen'] := aBemerkungPbWesen;
   mtVersandDtl['Ulfd'] := aUlfd;
-  mtVersandDtl.Post;
+  mtVersandDtl['Genehmigt'] := Integer(aGenehmigt);
 
+//  mPng := TPngImage.Create;
+//  mImageStream := TMemoryStream.Create;
+//  try
+//    if(mtVersandDtl.FieldByName('Genehmigt').AsInteger = 1)
+//    then mPng.LoadFromFile(NormDirVz + 'icons\flag_green.png')
+//    else mPng.LoadFromFile(NormDirVz + 'icons\flag_red.png');
+//
+//    mPng.SaveToStream(mImageStream);
+//    mtVersandDtlGenehmigtImg.LoadFromStream(mImageStream);
+//  finally
+//    mImageStream.Free;
+//    mPng.Free;
+//  end;
+
+  mtVersandDtl.Post;
   mtVersandMst.Edit;
-  mtVersandMstAnzPB.AsInteger := mtVersandMstAnzPB.AsInteger + 1;
+  mtVersandMst['AnzPB'] := mtVersandMstAnzPB.AsInteger + 1;
   mtVersandMst.Post;
 end;
 
 procedure TVersandData.mtVersandDtlCalcFields(DataSet: TDataSet);
 begin
-  Dataset['BemerkungTitel'] := 'Bemerkung --- PI' + mtVersandDtlPI.AsString;
-  Dataset['BemerkungPbWesenTitel'] := 'Bemerkung --- PB-Wesen';
+//  Dataset['BemerkungTitel'] := 'Bemerkung --- PI' + mtVersandDtlPI.AsString;
+//  Dataset['BemerkungPbWesenTitel'] := 'Bemerkung --- PB-Wesen';
+  Dataset['BemerkungTitel'] := 'Bemerkung --- PB-Wesen';
+  Dataset['BemerkungPbWesenTitel'] := 'Bemerkung --- Prüfauftrag ' + Trim(mtVersandDtlPI.AsString);
 end;
 
 procedure TVersandData.mtVersandDtlPBGetText(Sender: TField; var Text: string; DisplayText: Boolean);
@@ -288,6 +315,12 @@ begin
     mtVersandDtl.Delete;
 end;
 
+procedure TVersandData.mtVersandMstGenehmigtGetText(Sender: TField;
+  var Text: string; DisplayText: Boolean);
+begin
+  Text := '';
+end;
+
 procedure TVersandData.mtVersandMstKundeNrGetText(Sender: TField; var Text: string; DisplayText: Boolean);
 begin
   Text := '';
@@ -298,6 +331,7 @@ begin
   Dataset['VersandStatus'] := Integer(TPbVersandStatus.pbvsNeu);
   Dataset['Ok'] := 1;
   Dataset['EigeneEmail'] := 1;
+  Dataset['Genehmigt'] := 0;
 end;
 
 procedure TVersandData.mtVersandMstVersandstatusGetText(Sender: TField; var Text: string; DisplayText: Boolean);
@@ -390,7 +424,9 @@ begin
                    mPbVersand.BemerkungPbWesen,
                    Integer(mPbVersand.Ok),
                    mPbVersand.Bemerkung,
-                   mPbVersand.ULfd);
+                   mPbVersand.ULfd,
+                   mPbVersand.Genehmigt
+                   );
     mPbVersand.DataRowID := mtVersandMstID.AsInteger;
   end; //for
 end;
@@ -402,5 +438,8 @@ end;
 {$R *.dfm}
 
 end.
+
+
+
 
 

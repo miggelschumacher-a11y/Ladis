@@ -4,24 +4,72 @@ object FehlerMemData: TFehlerMemData
   Height = 269
   Width = 327
   object mtFehler: TClientDataSet
-    Active = True
     Aggregates = <>
+    FieldDefs = <
+      item
+        Name = 'ID'
+        Attributes = [faReadonly]
+        DataType = ftAutoInc
+      end
+      item
+        Name = 'PI'
+        DataType = ftLargeint
+      end
+      item
+        Name = 'PB'
+        DataType = ftString
+        Size = 12
+      end
+      item
+        Name = 'AnalyseNr'
+        DataType = ftInteger
+      end
+      item
+        Name = 'AnalyseBez'
+        DataType = ftString
+        Size = 100
+      end
+      item
+        Name = 'KundeNr'
+        DataType = ftInteger
+      end
+      item
+        Name = 'KundeName'
+        DataType = ftString
+        Size = 100
+      end
+      item
+        Name = 'FehlerText'
+        DataType = ftMemo
+        Size = 4000
+      end
+      item
+        Name = 'DateinameLangePB_PDF'
+        DataType = ftString
+        Size = 200
+      end
+      item
+        Name = 'Ok'
+        DataType = ftSmallint
+      end
+      item
+        Name = 'DB_ID'
+        DataType = ftInteger
+      end
+      item
+        Name = 'Ulfd'
+        DataType = ftSmallint
+      end
+      item
+        Name = 'FehlerTyp'
+        DataType = ftSmallint
+      end>
+    IndexDefs = <>
     Params = <>
+    StoreDefs = True
     OnCalcFields = mtFehlerCalcFields
     Left = 72
     Top = 32
-    Data = {
-      520100009619E0BD01000000180000000C000000000003000000520102494404
-      0001000000010007535542545950450200490008004175746F696E6300025049
-      08000100000000000250420100490000000100055749445448020002000C0009
-      416E616C7973654E7204000100000000000A416E616C79736542657A01004900
-      00000100055749445448020002006400074B756E64654E720400010000000000
-      094B756E64654E616D6501004900000001000557494454480200020064000A46
-      65686C65725465787404004B0000000200075355425459504502004900050054
-      6578740005574944544802000200A00F1444617465696E616D654C616E676550
-      425F504446010049000000010005574944544802000200C800024F6B02000100
-      000000000544425F4944040001000000000004556C6664020001000000000001
-      000C4155544F494E4356414C55450400010001000000}
     object mtFehlerID: TAutoIncField
       FieldName = 'ID'
       Visible = False
@@ -71,6 +119,9 @@ object FehlerMemData: TFehlerMemData
     end
     object mtFehlerUlfd: TSmallintField
       FieldName = 'Ulfd'
+    end
+    object mtFehlerFehlerTyp: TSmallintField
+      FieldName = 'FehlerTyp'
     end
   end
 end

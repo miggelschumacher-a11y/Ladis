@@ -76,7 +76,8 @@ type
     class function StaticExtractPbDat(const aPbNr: string): Integer; static;
     class function StaticExtractPbLfd(const aPbNr: string): Integer; static;
     class function StaticEvalAkkreditierung(const aAkkText: string): TAkkreditierStatus; static;
-    class function StaticGetPB(aLadisPruefsatz: PruefType; aMitVersion: Boolean = true): string;
+    class function StaticGetPB(aPbDat, aPbLfd: Integer; aKorrekturNr: Integer = 0): string; overload;
+    class function StaticGetPB(aLadisPruefsatz: PruefType; aMitVersion: Boolean = true): string; overload;
     class procedure StaticFuelleAkkListe(aAkkListe : TStrings); static;
     class function StaticGetStatusEnum(const aStatusText: string; var aPruefStatus: TPruefStatus): Boolean; static;
     property Analyse: TAnalyse read fAnalyse;
@@ -463,6 +464,20 @@ begin
   end;
 end;
 
+class function TPruefsatz.StaticGetPB(aPbDat, aPbLfd: Integer; aKorrekturNr: Integer = 0): string;
+var
+  i: integer;
+begin
+  result := GetPiKey(aPbDat,aPbLfd);
+  if (aKorrekturNr = 0)
+  then exit;
+
+  i :=((aKorrekturNr-1) div 26);  // 0=1..26, 1=27..52 usw
+  if (aKorrekturNr in [1..26])
+  then result := result + Chr(64 + i + aKorrekturNr)
+  else result := result + Chr(64 + i) + Chr(96 + ((aKorrekturNr-1) mod 26)+1)
+end;
+
 class function TPruefsatz.StaticGetPB(aLadisPruefsatz: PruefType; aMitVersion: Boolean = true): string;
 var
   i: integer;
@@ -474,10 +489,8 @@ begin
 
   i :=((aLadisPruefsatz.PbKorrNr-1) div 26);  // 0=1..26, 1=27..52 usw
   if (aLadisPruefsatz.PbKorrNr in [1..26])
-  then
-    result := result + Chr(64 + i + aLadisPruefsatz.PbKorrNr)
-  else
-    result := result + Chr(64 + i) + Chr(96 + ((aLadisPruefsatz.PbKorrNr-1) mod 26)+1)
+  then result := result + Chr(64 + i + aLadisPruefsatz.PbKorrNr)
+  else result := result + Chr(64 + i) + Chr(96 + ((aLadisPruefsatz.PbKorrNr-1) mod 26)+1)
 end;
 
 class function TPruefsatz.StaticGetPI(aLadisPruefsatz: PruefType): string;

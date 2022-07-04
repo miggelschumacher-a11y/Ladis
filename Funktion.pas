@@ -1984,6 +1984,7 @@ begin
      (not XML_PDFBATCH) and
      (not IMPORT_GLIMS) and
      (not AUTO_ACTION) and
+     (not PAKET_INIT) and
      (not SENDTAGPINACHDB) then
     CheckReorganisierung;
 end;
@@ -2770,9 +2771,12 @@ begin
      or FTP_Transfer // MS 06.03.2019
      or fTagesstatistikInDB
      or IMPORT_GLIMS // MS 18.08.2019
-     or (INAUS_Dateien) or (XML_PBEXPORT) or (XML_PDFBATCH)
+     or (INAUS_Dateien)
+     or (XML_PBEXPORT)
+     or (XML_PDFBATCH)
      or (FIXPARA_PREIS_KUNDE)
      or (AUTO_ACTION)
+     or (PAKET_INIT)
      or (CLEAN_RESULTS)
      or (SENDTAGPINACHDB) then
     begin
@@ -3094,7 +3098,7 @@ begin
   // MS 11.08.2020 Start
 //  if PAKET_INIT then
 //  begin
-//    Calls.InitPaket;
+//    Calls.SetzeGenehmigt();
 //    Close;
 //    Application.Terminate;
 //    exit;

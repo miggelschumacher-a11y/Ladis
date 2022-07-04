@@ -6,7 +6,7 @@ uses
   Winapi.Windows, Winapi.Messages, System.SysUtils, System.Variants, System.Classes, Vcl.Graphics,
   Vcl.Controls, Vcl.Forms, Vcl.Dialogs, Vcl.ExtCtrls, JvExExtCtrls, JvExtComponent,
   JvPanel, Vcl.Grids, Vcl.DBGrids, JvExDBGrids, JvDBGrid, JvDBUltimGrid, Data.DB, JvDataSource,
-  Vcl.DBCtrls, JvDBControls, Vcl.StdCtrls, uFehler, Vcl.Menus;
+  Vcl.DBCtrls, JvDBControls, Vcl.StdCtrls, uFehler, Vcl.Menus, Typen;
 
 type
   TFehlerForm = class(TForm)
@@ -26,20 +26,23 @@ type
       ffnePI1: TMenuItem;
       N2: TMenuItem;
       mnExtra01: TMenuItem;
-    mnOeffneAnalyse: TMenuItem;
-    mnOeffneKunde: TMenuItem;
+      mnOeffneAnalyse: TMenuItem;
+      mnOeffneKunde: TMenuItem;
     procedure grdFehlerDrawColumnCell(Sender: TObject; const Rect: TRect; DataCol: Integer; Column: TColumn; State: TGridDrawState);
     function grdFehlerCheckIfBooleanField(Grid: TJvDBGrid; Field: TField; var StringForTrue, StringForFalse: string): Boolean;
     procedure srcFehlerActiveChanged(Sender: TObject);
     procedure ffnePI1Click(Sender: TObject);
     procedure mnOeffneAnalyseClick(Sender: TObject);
     procedure mnOeffneKundeClick(Sender: TObject);
+    procedure FormShow(Sender: TObject);
   private
       {{
       Interface-Zeiger, der im Konstruktor übergeben wird.
       Es wird keine Instanz erzeugt.
       }
       fpFehler: IFehler;
+  protected
+    procedure OnAfterShow(var Message: TMessage); message cOnAfterShow;
   public
     const
       popOeffnePB_PDF = 0;
@@ -60,7 +63,7 @@ type
 implementation
 
 
-uses uDBGridExtras, Typen;
+uses uDBGridExtras, Calls;
 {
 *************************************************************************************************************************************************************************************************************************************************** TFehlerForm ****************************************************************************************************************************************************************************************************************************************************
 }
@@ -84,6 +87,11 @@ begin
               srcFehler.DataSet.FieldByName('Ulfd').AsInteger);
 end;
 
+procedure TFehlerForm.FormShow(Sender: TObject);
+begin
+  PostMessage(Handle, cOnAfterShow, 0,0);
+end;
+
 function TFehlerForm.grdFehlerCheckIfBooleanField(Grid: TJvDBGrid; Field: TField; var StringForTrue, StringForFalse: string): Boolean;
 begin
   result := false;
@@ -100,6 +108,16 @@ begin
   TDBGridExtras.StaticDrawRow(grdFehler,Rect,Column.Field, Typen.cActiveRowBk,State,['Ok']);
 end;
 
+procedure TFehlerForm.mnOeffneAnalyseClick(Sender: TObject);
+begin
+  if srcFehler.DataSet.IsEmpty
+  or (srcFehler.DataSet.FieldByName('AnalyseNr').AsInteger = 0)
+  then exit;
+
+  PostMessage( Application.MainFormHandle , cOnShowAnalyse, grdFehler.DataSource.DataSet.FieldByName('AnalyseNr').AsInteger , 0);
+  Application.ProcessMessages;
+end;
+
 procedure TFehlerForm.mnOeffneKundeClick(Sender: TObject);
 begin
   if srcFehler.DataSet.IsEmpty
@@ -111,14 +129,10 @@ begin
               srcFehler.DataSet.FieldByName('KundeNr').AsInteger, 0);
 end;
 
-procedure TFehlerForm.mnOeffneAnalyseClick(Sender: TObject);
+procedure TFehlerForm.OnAfterShow(var Message: TMessage);
 begin
-  if srcFehler.DataSet.IsEmpty
-  or (srcFehler.DataSet.FieldByName('AnalyseNr').AsInteger = 0)
-  then exit;
-
-  PostMessage( Application.MainFormHandle , cOnShowAnalyse, grdFehler.DataSource.DataSet.FieldByName('AnalyseNr').AsInteger , 0);
-  Application.ProcessMessages;
+  if grdFehler.DataSource.DataSet.IsEmpty
+  then LadisMessage('Alles in Ordnung');
 end;
 
 procedure TFehlerForm.SetAlleOk(aStatus: Boolean);
@@ -151,3 +165,4 @@ end;
 {$R *.dfm}
 
 end.
+

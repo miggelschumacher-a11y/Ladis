@@ -7,6 +7,12 @@ uses
   System.Generics.Collections, System.Generics.Defaults;
 
 type
+  TPbXmlErstellModus = (
+     pxemOhne,
+     pxemAllePBinEineDatei,
+     pxemProPBeineDatei
+  );
+
   TKunde = class(TInterfacedObject)
   private
     fLadisKunde: KundenType;
@@ -22,6 +28,8 @@ type
     function Copy: TKunde;
     function LoadKunde(aKundeNr: Integer): Boolean;
     function SaveKunde: TSaveAction;
+    function PbXmlErstellModus: TPbXmlErstellModus;
+    class function StaticPbXmlErstellModus(aKundeNr: Integer): TPbXmlErstellModus; static;
     property LadisKunde: KundenType read fLadisKunde write fLadisKunde;
     property Ansprechpartner[Index: Integer]: TLadisAnsprechPartner read GetAnsprechpartner write SetAnsprechpartner;
   end;
@@ -84,6 +92,12 @@ begin
      Calls.LoadKunde(fSatzNr, fLadisKunde);
      result := true;
   end;
+end;
+
+function TKunde.PbXmlErstellModus: TPbXmlErstellModus;
+begin
+{ TODO : TKunde.PbXmlErstellModus: PbXmlErstellModus; }
+
 end;
 
 procedure TKunde.SaveAltKunde;
@@ -157,6 +171,11 @@ end;
 procedure TKunde.SetAnsprechpartner(Index: Integer; Value: TLadisAnsprechPartner);
 begin
   fLadisKunde.Ansprechpartner[Index] := Value;
+end;
+
+class function TKunde.StaticPbXmlErstellModus(aKundeNr: Integer): TPbXmlErstellModus;
+begin
+{ TODO : TKunde.StaticPbXmlErstellModus(aKundeNr: Integer): PbXmlErstellModus; }
 end;
 
 {

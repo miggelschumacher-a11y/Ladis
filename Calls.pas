@@ -401,6 +401,8 @@ procedure InitKundeFixParaPreis();
 function GetLocalIP: string;
 // MS 02.11.2021
 procedure LoescheUngueltigeErgebnisDaten();
+// MS 27.06.2022
+procedure SetzeGenehmigt();
 
 var
     BioMibiCode, BioMibiFumiCode : Integer;
@@ -6907,70 +6909,80 @@ begin {DruckeProbenBegleitscheine}
   kopiegedruckt:= false;                                                        //MD 02.07.2013
   i:=1;                                                                         //MD 15.07.2013
   repeat
-    if (Data.PruefAuftrag[i].Art>0)
-    and (Data.PruefAuftrag[i].Status = 0)then
-    begin
-      GetAnalyseart(Data.PruefAuftrag[i].Art,AnSatz);
-
-      if (Pos(ups('Bio-MIBI'),ups(AnSatz.Oberbegriff)) > 0)                 //MD 30.12.2011
-      or (Pos(ups('Bio-GVO (Species)'),ups(AnSatz.Oberbegriff)) > 0)        //MS 30.05.2018
-      or (Pos(ups('Bio- Keimidentifizierung MALDI'),ups(AnSatz.Oberbegriff)) > 0) then   //MS 19.11.2019
+    try
+      if (Data.PruefAuftrag[i].Art>0)
+      and (Data.PruefAuftrag[i].Status = 0)then
       begin
-        if (Pos(ups('Füllmenge'),ups(AnSatz.Oberbegriff)) > 0) then
+//        17.06.2022
+//        Zukünftig soll die Routine "TAnalyseDB.StaticVorblattPBG" die Nummer des Vorblattes zurückgeben.
+//        Momentan ist der Code noch nicht vollständig programmiert.
+//        Datenbank-Einträge mit dem Wert ungleich 0, werden als Druck ohne Vorblatt interpretiert.
+{ TODO : StaticVorblattPBG }
+//        if (TAnalyseDB.StaticVorblattPBG(Main.CurrentConString, Data.PruefAuftrag[i].Art) <> 0)
+//        then continue;
+
+        GetAnalyseart(Data.PruefAuftrag[i].Art,AnSatz);
+
+        if (Pos(ups('Bio-MIBI'),ups(AnSatz.Oberbegriff)) > 0)                 //MD 30.12.2011
+        or (Pos(ups('Bio-GVO (Species)'),ups(AnSatz.Oberbegriff)) > 0)        //MS 30.05.2018
+        or (Pos(ups('Bio- Keimidentifizierung MALDI'),ups(AnSatz.Oberbegriff)) > 0) then   //MS 19.11.2019
         begin
-          if (not found_FM) then DruckeVorblatt_(Drucker);
-            found_FM := True;
+          if (Pos(ups('Füllmenge'),ups(AnSatz.Oberbegriff)) > 0) then
+          begin
+            if (not found_FM) then DruckeVorblatt_(Drucker);
+              found_FM := True;
+          end
+          else
+          begin
+            if (not found_MB) then DruckeVorblatt(Drucker);
+              found_MB := True;
+          end;
         end
         else
         begin
-          if (not found_MB) then DruckeVorblatt(Drucker);
+          if (((AnSatz.Nummer div 10)=1110781) or
+              ((AnSatz.Nummer div 10)=1101543) or
+              ((AnSatz.Nummer div 10)=1162009) or                                 //XF 09.01.2017
+              ((AnSatz.Nummer div 10)=1162014) or                                 //XF 09.01.2017
+              ((AnSatz.Nummer div 10)=1162011) or                                 //XF 09.01.2017
+              ((AnSatz.Nummer div 10)=1107580) or                                 //XF 09.01.2017
+              ((AnSatz.Nummer div 10)=1107581) or                                 //XF 09.01.2017
+              ((AnSatz.Nummer div 10)=1107572) or                                 //XF 09.01.2017
+              ((AnSatz.Nummer div 10)=1107573)                                    //XF 09.01.2017
+              ) then                                                              //XF 24.08.2016
+          begin
+            if (not found_MB) then
+              DruckeVorblatt(Drucker); //KAF 18.08.2015
             found_MB := True;
-        end;
-      end
-      else
-      begin
-        if (((AnSatz.Nummer div 10)=1110781) or
-            ((AnSatz.Nummer div 10)=1101543) or
-            ((AnSatz.Nummer div 10)=1162009) or                                 //XF 09.01.2017
-            ((AnSatz.Nummer div 10)=1162014) or                                 //XF 09.01.2017
-            ((AnSatz.Nummer div 10)=1162011) or                                 //XF 09.01.2017
-            ((AnSatz.Nummer div 10)=1107580) or                                 //XF 09.01.2017
-            ((AnSatz.Nummer div 10)=1107581) or                                 //XF 09.01.2017
-            ((AnSatz.Nummer div 10)=1107572) or                                 //XF 09.01.2017
-            ((AnSatz.Nummer div 10)=1107573)                                    //XF 09.01.2017
-            ) then                                                              //XF 24.08.2016
-        begin
-          if (not found_MB) then
-            DruckeVorblatt(Drucker); //KAF 18.08.2015
-          found_MB := True;
+          end;
+
+          if (Pos(ups('Füllmenge'),ups(AnSatz.Oberbegriff)) > 0) then
+          begin
+            if (not found_FM) then DruckeVorblatt_(Drucker); //XF 24.09.2015
+            found_FM := True;
+          end;
+          //
+          //XF 06.09.2016 Beginn
+          if (((AnSatz.Nummer div 10)=1103628) or ((AnSatz.Nummer div 10)=1036290) or
+              ((AnSatz.Nummer div 10)=1036380) or ((AnSatz.Nummer div 10)=1036281)) then
+          begin
+            if (not found_SK) then DruckeVorblattSnsrk(Drucker);
+            found_SK := True;
+          end;
+          //XF 06.09.2016 Ende
+          //
         end;
 
-        if (Pos(ups('Füllmenge'),ups(AnSatz.Oberbegriff)) > 0) then
+        // MS 04.06.2019
+        // Vorblatt für 'Kristallisation Honig'
+        if (Pos(ups('Kristallisation Honig'),ups(AnSatz.Oberbegriff)) > 0) then
         begin
-          if (not found_FM) then DruckeVorblatt_(Drucker); //XF 24.09.2015
-          found_FM := True;
+          DruckeVorblattK_Honig(Drucker);
         end;
-        //
-        //XF 06.09.2016 Beginn
-        if (((AnSatz.Nummer div 10)=1103628) or ((AnSatz.Nummer div 10)=1036290) or
-            ((AnSatz.Nummer div 10)=1036380) or ((AnSatz.Nummer div 10)=1036281)) then
-        begin
-          if (not found_SK) then DruckeVorblattSnsrk(Drucker);
-          found_SK := True;
-        end;
-        //XF 06.09.2016 Ende
-        //
-      end;
-
-      // MS 04.06.2019
-      // Vorblatt für 'Kristallisation Honig'
-      if (Pos(ups('Kristallisation Honig'),ups(AnSatz.Oberbegriff)) > 0) then
-      begin
-        DruckeVorblattK_Honig(Drucker);
-      end;
-    end;//if
-
-    i:=i+1;
+      end;//if
+    finally
+      i:=i+1;
+    end;
   until ( (i>=MaxPruefAuftrag) or (found_MB and found_SK) or (found_FM and found_SK) );
 
   // Hier ist voruebergehend nur noch ein gueltiger Pruefsatz zum Druck im Array.
@@ -12744,6 +12756,44 @@ exit;
     PaketVz.NextInt(pn, sn, found);
   end;
   LadisMessage('Paket-Init done!');
+end;
+
+procedure SetzeGenehmigt();
+var
+  pn, sn, i, mFileSize : Integer;
+  found: Boolean;
+  mProbensatz : ProbenType;
+begin
+ mFileSize := fFilesize(fProben);
+
+  for sn := 1 to mFileSize-1
+  do begin
+    LoadProbe(sn, mProbensatz);
+    for I := 1 to Length(mProbensatz.PruefAuftrag)
+    do mProbensatz.PruefAuftrag[i].Genehmigt := 1;
+    SaveProbe(sn,mProbensatz);
+  end;
+
+//  ProbenVz.FirstInt(pn, sn, found);
+//  while found do
+//    ProbenVz.NextInt(pn, sn, found);
+
+//  for nr:=1 to mFileSize-1
+//  do begin
+//    LoadErgebnis(nr,mLadisErgebnis);
+//    Info.Up;
+//    if (mLadisErgebnis.Nummer > 0)
+//    then begin
+//      mErgebnis := TErgebnisEx.Create;
+//      //mLadisErgebnis.Nummer stellt die Satznummer dar.
+//      //Diese wird als Referenz für die Darstellungsmethode in den Analysen verwendet.
+//      //Normalerweise muss der Wert gleich „nr“ sein.
+//      //mErgebnis.SatzNr auf mLadisErgebnis.Nummer, um später vergleichen zu können.
+//      mErgebnis.SatzNr := mLadisErgebnis.Nummer;
+//      mErgebnis.LadisErgebnis := mLadisErgebnis;
+//      mErgebnisListe.Add(mErgebnis);
+//    end; //if
+//  end;//for
 end;
 
 procedure LoescheUngueltigeErgebnisDaten();
