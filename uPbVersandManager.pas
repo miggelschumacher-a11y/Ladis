@@ -1156,6 +1156,7 @@ begin
   end;
 end;
 
+//1 Achtung! Nicht Thread-Safe!
 procedure TPbVersandManager.CheckFormDatasets(aDateiListe: TStringList);
 var
   mOrgMstFiltered: Boolean;
@@ -1628,6 +1629,7 @@ var
   s, mTemplateText, mSignature: string;
   mKunde: TKunde;
   mDateiAnhaenge: TStringList;
+  mFehlendeDateien: TStringList;
   mMail : TMailItem;
 begin
   mKunde := TKunde.CreateSimple;
@@ -1635,7 +1637,10 @@ begin
   mEmailAdressen := TStringList.Create;
   mZusatzEmailAdressen := TStringList.Create;
   mDateiAnhaenge := TStringList.Create;
+  mFehlendeDateien:= TStringList.Create;
   try
+    mFehlendeDateien.Sorted := true;
+    mFehlendeDateien.Duplicates := TDuplicates.dupIgnore;
     mDateiAnhaenge.Sorted := true;
     mDateiAnhaenge.Duplicates := TDuplicates.dupIgnore;
     mMail := TMailItem.Create(Application);
@@ -1689,8 +1694,8 @@ begin
           for I := 0 to mEmailAdressen.Count - 1 do
           begin
             try
-              if (TEmail.StaticIsEmailValid(mEmailAdressen[I])) then
-                mMailItem.Recipients.Add(mEmailAdressen[I]);
+              if (TEmail.StaticIsEmailValid(mEmailAdressen[I]))
+              then mMailItem.Recipients.Add(mEmailAdressen[I]);
             except
               on SysUtils.Exception do
                 raise SysUtils.Exception.CreateFmt('"%s" ist keine gültige Email-Adresse!' + #13 + #10 +
@@ -1733,14 +1738,21 @@ begin
           mDateiAnhaenge.Add(aDateien[I]);
         end; // for
 
+        mFehlendeDateien.Clear;
         for I := 0 to mDateiAnhaenge.Count - 1 do
         begin
           s := Self.LokalOut + TPath.GetFileName(mDateiAnhaenge[I]);
-          if not FileExists(s) then
-          begin
-            LadisMessage(Format('Anhang-Datei "%s" nicht gefunden!', [s]));
-            continue;
-          end;
+          if not FileExists(s)
+          then begin
+            mFehlendeDateien.add(Format('Anhang-Datei "%s" nicht gefunden!', [s]));
+            s := IncludeTrailingPathDelimiter(fBrukerOrdner) + TPath.GetFileName(mDateiAnhaenge[I]);
+            if not FileExists(s)
+            then begin
+              mFehlendeDateien.add(Format('Anhang-Datei "%s" nicht gefunden!', [s]));
+              LadisMessage(mFehlendeDateien.Text);
+              continue;
+            end; //if
+          end;//if
 
           mMailItem.Attachments.Add(s, olByValue, I + 1, TPath.GetFileName(mDateiAnhaenge[I]));
           // Info fuer den Anwender
@@ -1771,6 +1783,7 @@ begin
     mKunde.Free;
     mZusatzEmailAdressen.Free;
     mEmailAdressen.Free;
+    mFehlendeDateien.Free;
     // FreeAndNil(fMail);
   end;
 end;
@@ -4754,6 +4767,9 @@ begin
   fVersendeteDateien.Clear;
   fVersandZeitPunkte.Clear;
   fKundenListe.Clear;
+  //
+  // Setzt fBrukerOrdner, wenn der Pfad in der DB abgelegt ist.
+  CheckBrukerOrdner;
   // Problemliste leeren.
   // Wird ggfs. in "ErstelleEinzelEmailVersandListe" bzw. "ErstelleSammelVersandListe" gefuellt;
   ErstelleEinzelEmailVersandListe;
