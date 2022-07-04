@@ -148,42 +148,42 @@ var
   mMaxStopZeit : TDateTime;
 begin
   fFehlerListe.Clear;
-  // Import-Aktionen aus Ini-Datei holen.
-  mGLimsImportFrequenz := Math.Max(fInifile.ReadInteger(cGlimsImport, 'GLimsImportFrequenz', 100),0);
-  mStopZeitStr := fInifile.ReadString(cGlimsImport, 'Stopzeit', '');
-  mSiteID := fInifile.ReadInteger(cGlimsImport, 'SiteID', 0);
-
-  if(mSiteID <= 0)
-  then raise Exception.CreateFmt('TGlimsAktion.DoImport - SiteID (%d) ist ungültig!',[mSiteID]);
-
-  mAktuelleZeit := now;
-  mJahr := YearOf(mAktuelleZeit);
-  mMonat := MonthOf(mAktuelleZeit);
-  mTag := DayOfTheMonth(mAktuelleZeit);
-  mMaxStopZeit := EncodeDateTime(mJahr, mMonat, mTag, 19, 30, 0, 0);
-
-  try
-    s := StrBefore(':',mStopZeitStr);
-    TryStrToInt(s,mStunde);
-    if(Math.InRange(mStunde, 0, 24) = false)
-    then raise EStopzeit.Create('Stunde');
-
-    s := StrAfter(':',mStopZeitStr);
-    TryStrToInt(s,mMinute);
-    if(Math.InRange(mMinute, 0, 60) = false)
-    then raise EStopzeit.Create('Minute');
-
-    mStopZeit := EncodeDateTime(mJahr, mMonat, mTag, mStunde, mMinute, 0, 0);
-    if(mStopZeit > mMaxStopZeit)
-    then mStopZeit := mMaxStopZeit;
-  except
-    on E : EStopzeit
-    do mStopZeit := mMaxStopZeit;
-  end; //except
-
-  TConvertDatum.Static_GetMinDateTimeStr;
-
   repeat
+    // Import-Aktionen aus Ini-Datei holen.
+    mGLimsImportFrequenz := Math.Max(fInifile.ReadInteger(cGlimsImport, 'GLimsImportFrequenz', 100),0);
+    mStopZeitStr := fInifile.ReadString(cGlimsImport, 'Stopzeit', '');
+    mSiteID := fInifile.ReadInteger(cGlimsImport, 'SiteID', 0);
+
+    if(mSiteID <= 0)
+    then raise Exception.CreateFmt('TGlimsAktion.DoImport - SiteID (%d) ist ungültig!',[mSiteID]);
+
+    mAktuelleZeit := now;
+    mJahr := YearOf(mAktuelleZeit);
+    mMonat := MonthOf(mAktuelleZeit);
+    mTag := DayOfTheMonth(mAktuelleZeit);
+    mMaxStopZeit := EncodeDateTime(mJahr, mMonat, mTag, 19, 30, 0, 0);
+
+    try
+      s := StrBefore(':',mStopZeitStr);
+      TryStrToInt(s,mStunde);
+      if(Math.InRange(mStunde, 0, 24) = false)
+      then raise EStopzeit.Create('Stunde');
+
+      s := StrAfter(':',mStopZeitStr);
+      TryStrToInt(s,mMinute);
+      if(Math.InRange(mMinute, 0, 60) = false)
+      then raise EStopzeit.Create('Minute');
+
+      mStopZeit := EncodeDateTime(mJahr, mMonat, mTag, mStunde, mMinute, 0, 0);
+      if(mStopZeit > mMaxStopZeit)
+      then mStopZeit := mMaxStopZeit;
+    except
+      on E : EStopzeit
+      do mStopZeit := mMaxStopZeit;
+    end; //except
+
+    TConvertDatum.Static_GetMinDateTimeStr;
+
     if FindFirst(OrigDirVz + 'LAB-IMPORT\AMPEL.ROT', faArchive, mSearchRec) = 0
     then begin
       Application.Terminate;
