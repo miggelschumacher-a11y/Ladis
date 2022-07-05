@@ -15,6 +15,7 @@ type
   public
     constructor Create;
     destructor Destroy; override;
+    procedure Clear;
     property Nummer: Integer read fNummer write fNummer;
     property TextDEU: TStringList read fTextDEU write fTextDEU;
     property TextEn: TStringList read fTextEn write fTextEn;
@@ -41,6 +42,13 @@ begin
   FreeAndNil(fTextDEU);
   FreeAndNil(fTextEN);
   inherited Destroy;
+end;
+
+procedure TMethode.Clear;
+begin
+  Nummer := 0;
+  TextDeu.Clear;
+  TextEN.Clear;
 end;
 
 
