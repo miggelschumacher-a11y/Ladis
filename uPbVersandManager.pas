@@ -1745,6 +1745,7 @@ begin
           if not FileExists(s)
           then begin
             mFehlendeDateien.add(Format('Anhang-Datei "%s" nicht gefunden!', [s]));
+            // Ist die Datei im Bruker-Ordner?
             s := IncludeTrailingPathDelimiter(fBrukerOrdner) + TPath.GetFileName(mDateiAnhaenge[I]);
             if not FileExists(s)
             then begin
