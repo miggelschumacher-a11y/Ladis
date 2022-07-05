@@ -205,7 +205,8 @@ implementation
 uses  Messages, SysUtils, FileCtrl, Dialogs,Math,dC13,System.Generics.Collections,uNevisconst,
       NetzIO, Funktion, Film, InfoText, Combo, dErgebnisText, uNevis, uFixPara, uStringlistEx,
       uPruefPara, uPruefsatz, uAnalyse, uKunde, uDocuwareTyp, uDocuware, uDocuwarePara, uZusatzInfo, uNummernliste, uKundeEx, uAnalysenManager,
-  uProbe, uException, uMesswertExDB, uMesswertEx, uAnalyseDB, JclStrings;
+  uProbe, uException, uMesswertExDB, uMesswertEx, uAnalyseDB, JclStrings,
+  dMethode, uMethode, uMethodenManager;
 
 const
   cMaxWertFloatFormat = '0.#####';
@@ -1290,11 +1291,16 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
           result:= k;
         end;
 //MD 31.01.2012 Ende
-
+    var
+      mMethodenListe: TMethodenListe;
+      mMethodenManager: TMethodenManager;
+      mMethode: TMethode;
     begin
       // 1. Teil: Ergebnis lt. Analysenart holen und auswerten
       if Formularart in [3,4] then exit; // Ergebnis nicht beim AI
 
+      mMethodenManager:= TMethodenManager.Create(Application);
+      mMethodenListe:= TMethodenListe.Create;
       mErgebnisExt := TStringlist.Create;
       try
         Stl:=TStringlist.Create;
@@ -1418,100 +1424,119 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
 
   //MD 06.11.2012 Ende
         z:=0;
-        for i:=0 to MethodenStl.Count-1 do
-          begin
-            GetMethode(ValNr(MethodenStl[i]),Methode);
-            if Sprache=1
-            then st:=Methode.VerfahrenE
-            else st:=Methode.VerfahrenD;
+        mMethodenListe.Clear;
+        for i:=0 to MethodenStl.Count-1
+        do begin
+          { TODO -cMethode : GetMethode }
+          GetMethode(ValNr(MethodenStl[i]),Methode);
 
-            st:=Strip(st);
-            if Length(st)>0
-            then begin
-              z:=z+1;
-              //hStl.Add('('+Chr(64+z)+') '+st);  // für später merken zum Anzeigen in den Legenden
-              hStl.Add('('+Stri(z)+') '+st);  // Ziffer für später merken zum Anzeigen in den Legenden
-              MethodenStl[i]:=MethodenStl[i]+'A'+Stri(z);  // Unterpunkt anzeigen mit Nummer
-            end;
+          mMethode:= TMethode.Create;
+          if mMethodenManager.FindMethode(ValNr(MethodenStl[i]), mMethode)
+          then mMethodenListe.Add(mMethode)
+          else mMethode.Free;
 
-  //          if AnSatz.Akkreditiert=1
-            if (Methode.AccNac = 1)
-            and (AnSatz.Akkreditiert=1)                   //MD 30.12.2011 //MD 02.01.2012
-            // MS 22.04.2021 "Akkreditierung" erzwungen vom Anwender
-            and (TAkkreditierStatus(PSatz.Akkreditiert) <> TAkkreditierStatus.akkNichtAkkreditiert)
-            then begin
-              MethodenStl[i]:=MethodenStl[i]+'a';  // acc anzeigen
-              for j:=1 to MaxPruefItems
-              do begin
-//MD 06.11.2012 Beginn
-                  //falls die Methode mehrmals in der Analyse vorkommt,
-                  if AnSatz.Teil[j].MethodeNr=Methode.Nummer                    //auch hier das "acc"- zeichen setzen
-                    then MethodenAcc[j]:=1;  // für die Anzeige merken, (a) angeben
-                  if AnSatz.Teil[j].AltMethodeNr=Methode.Nummer
-                    then  MethodenAcc[j]:=1;  // für die Anzeige merken, (a) angeben
-                  if AnSatz.Teil[j].FixListeNr > 0
-                    then
-                      begin
-                        getParaFix(AnSatz.Teil[j].FixListeNr,PSatz.Messwert[j].FixListItem,ParaFix);
-                        if ParaFix.Methode = Methode.Nummer
-                          then MethodenAcc[j]:=1;  // für die Anzeige merken, (a) angeben
-                      end;
-                  if AnSatz.Teil[j].FixListeNr > 0
-                    then
-                      begin
-                        getParaFix(AnSatz.Teil[j].FixListeNr,PSatz.Messwert[j].FixListItem,ParaFix);
-                        if ParaFix.AltMethodeNr = Methode.Nummer
-                          then MethodenAcc[j]:=1;  // für die Anzeige merken, (a) angeben
-                      end;
-                end; //for
-            end; //if
-  //MD 06.11.2012 Ende
+          if Sprache=1
+          then st:=Methode.VerfahrenE
+          else st:=Methode.VerfahrenD;
+
+          st:=Strip(st);
+          if Length(st)>0
+          then begin
+            z:=z+1;
+            //hStl.Add('('+Chr(64+z)+') '+st);  // für später merken zum Anzeigen in den Legenden
+            hStl.Add('('+Stri(z)+') '+st);  // Ziffer für später merken zum Anzeigen in den Legenden
+            MethodenStl[i]:=MethodenStl[i]+'A'+Stri(z);  // Unterpunkt anzeigen mit Nummer
           end;
+
+//          if AnSatz.Akkreditiert=1
+          if (Methode.AccNac = 1)
+          and (AnSatz.Akkreditiert=1)                   //MD 30.12.2011 //MD 02.01.2012
+          // MS 22.04.2021 "Akkreditierung" erzwungen vom Anwender
+          and (TAkkreditierStatus(PSatz.Akkreditiert) <> TAkkreditierStatus.akkNichtAkkreditiert)
+          then begin
+            MethodenStl[i]:=MethodenStl[i]+'a';  // acc anzeigen
+            for j:=1 to MaxPruefItems
+            do begin
+//MD 06.11.2012 Beginn
+               //falls die Methode mehrmals in der Analyse vorkommt,
+               if AnSatz.Teil[j].MethodeNr=Methode.Nummer                    //auch hier das "acc"- zeichen setzen
+               then MethodenAcc[j]:=1;  // für die Anzeige merken, (a) angeben
+
+               if AnSatz.Teil[j].AltMethodeNr=Methode.Nummer
+               then  MethodenAcc[j]:=1;  // für die Anzeige merken, (a) angeben
+
+               if AnSatz.Teil[j].FixListeNr > 0
+               then begin
+                 getParaFix(AnSatz.Teil[j].FixListeNr,PSatz.Messwert[j].FixListItem,ParaFix);
+                 if ParaFix.Methode = Methode.Nummer
+                 then MethodenAcc[j]:=1;  // für die Anzeige merken, (a) angeben
+               end;
+
+               if AnSatz.Teil[j].FixListeNr > 0
+               then begin
+                 getParaFix(AnSatz.Teil[j].FixListeNr,PSatz.Messwert[j].FixListItem,ParaFix);
+
+                 if ParaFix.AltMethodeNr = Methode.Nummer
+                 then MethodenAcc[j]:=1;  // für die Anzeige merken, (a) angeben
+               end;//if
+            end; //for
+          end; //if
+  //MD 06.11.2012 Ende
+        end;//for
+
           St:='';
           Stl:=TStringlist.Create;
-          if Sprache=1 then
-              begin
-    //MD 01.11.2011 Begin
-                Getliefer(PSatz.UnterauftragWer,LSatz);
-    //MD 01.11.2011 Ende
-                if (PSatz.Unterauftrag=1) and (LSatz.Partner = 0) and TAnalysenManager.StaticCheckUnterauftrag(mConString,Ansatz.Nummer)                   //MD 01.11.2011
-                  then Stl.Add(gx('664:(S) : Placed with subcontractor.'));
-                Stl.Add(gx('665:(a) : accredited method.'));
-                Stl.Add(gx('666:(na) : not accredited method.'));
-    //            GetAnalyseart(Psatz.Analyseart,AnSatz);                             //MD 12.12.2011
-    //            if pos('BIO-',ups(AnSatz.Oberbegriff))> 0 then Stl.Add(gx('5544:(n.n.) : nicht nachweisbar.'));         //MD 12.12.2011
+          if Sprache=1
+          then begin
+//MD 01.11.2011 Begin
+            Getliefer(PSatz.UnterauftragWer,LSatz);
+//MD 01.11.2011 Ende
+            if (PSatz.Unterauftrag=1)
+            and (LSatz.Partner = 0)
+            and TAnalysenManager.StaticCheckUnterauftrag(mConString,Ansatz.Nummer)                   //MD 01.11.2011
+            then Stl.Add(gx('664:(S) : Placed with subcontractor.'));
 
-    //MD 01.12.2011 Beginn
-                if (PSatz.UnterauftragWer = 70815 {Linden}) and
-                   ((ValNr(LizPrgNummer) = 11001) or (ValNr(LizPrgNummer) = 9999))
-                     then Stl.Add('(L) : location Linden.');
-    //MD 01.12.2011 Ende
-                // Verfahrenstexte aus Methoden hinzufügen als Unterpunkte mit Großbuchstaben
-                for i:=0 to hStl.Count-1 do
-                  Stl.Add(hStl[i]);
-                if AnSatz.WerteDarstellung=5 then Stl.Clear;  // Zusammenfassung
-                if PSatz.PbKorrNr>0   // 17.04.2008
-                  then
-                    begin
-                      j:=PSatz.PbKorrNr-1;
-                      case j of
-                       0 : sh:='';  // Vorgänger war Original
-                       1..26 : sh:=Chr(64+j);
-                       else sh:='';
-                      end;
-                      sh:=GetPiKey(PSatz.PbDat,PSatz.PbLfd)+sh;
-                      if PSatz.PbKorrNr=1
-                        then sh:=sh+gx('667: dated ')+DatumStri(PSatz.PbDat);
-                      Stl.Add(gx('668:<@This report replaces report no. ')+sh+'.@>');
-                    end;
-              end
-            else
-              begin
+            Stl.Add(gx('665:(a) : accredited method.'));
+            Stl.Add(gx('666:(na) : not accredited method.'));
+//            GetAnalyseart(Psatz.Analyseart,AnSatz);                             //MD 12.12.2011
+//            if pos('BIO-',ups(AnSatz.Oberbegriff))> 0 then Stl.Add(gx('5544:(n.n.) : nicht nachweisbar.'));         //MD 12.12.2011
+
+//MD 01.12.2011 Beginn
+            if (PSatz.UnterauftragWer = 70815 {Linden}) and
+               ((ValNr(LizPrgNummer) = 11001) or (ValNr(LizPrgNummer) = 9999))
+                 then Stl.Add('(L) : location Linden.');
+//MD 01.12.2011 Ende
+            // Verfahrenstexte aus Methoden hinzufügen als Unterpunkte mit Großbuchstaben
+            for i:=0 to hStl.Count-1
+            do Stl.Add(hStl[i]);
+
+            for i:=0 to mMethodenListe.Count-1
+            do Stl.AddStrings(mMethodenListe[i].TextEn);
+
+            if AnSatz.WerteDarstellung=5 then Stl.Clear;  // Zusammenfassung
+            if PSatz.PbKorrNr>0   // 17.04.2008
+            then begin
+              j:=PSatz.PbKorrNr-1;
+              case j of
+               0 : sh:='';  // Vorgänger war Original
+               1..26 : sh:=Chr(64+j);
+               else sh:='';
+              end;
+              sh:=GetPiKey(PSatz.PbDat,PSatz.PbLfd)+sh;
+              if PSatz.PbKorrNr=1
+                then sh:=sh+gx('667: dated ')+DatumStri(PSatz.PbDat);
+              Stl.Add(gx('668:<@This report replaces report no. ')+sh+'.@>');
+            end;//if
+          end
+          else
+          begin
     //MD 01.11.2011 Begin
                 Getliefer(PSatz.UnterauftragWer,LSatz);
     //MD 01.11.2011 Ende
-                if (PSatz.Unterauftrag=1) and (LSatz.Partner = 0)and TAnalysenManager.StaticCheckUnterauftrag(mConString,Ansatz.Nummer) then
-                  Stl.Add(gx('670:(U) : Unterauftragsvergabe.'));
+                if (PSatz.Unterauftrag=1)
+                and (LSatz.Partner = 0)
+                and TAnalysenManager.StaticCheckUnterauftrag(mConString,Ansatz.Nummer)
+                then Stl.Add(gx('670:(U) : Unterauftragsvergabe.'));
 
                 Stl.Add(gx('671:(a) : akkreditierte Methode.'));
                 Stl.Add(gx('672:(na) : nicht akkreditierte Methode.'));
@@ -1522,24 +1547,34 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
     //MD 01.12.2011 Ende
 
                 // Verfahrenstexte aus Methoden hinzufügen als Unterpunkte mit Großbuchstaben
-                for i:=0 to hStl.Count-1 do
-                  Stl.Add(hStl[i]);
-                if AnSatz.WerteDarstellung=5 then Stl.Clear;  // Zusammenfassung
+                for i:=0 to hStl.Count-1
+                do Stl.Add(hStl[i]);
+
+                for i:=0 to mMethodenListe.Count-1
+                do Stl.AddStrings(mMethodenListe[i].TextDEU);
+
+                if AnSatz.WerteDarstellung=5
+                then Stl.Clear;  // Zusammenfassung
+
                 if PSatz.PbKorrNr>0
-                  then
-                    begin
+                then begin
     //                  if Length(st)>0 then Stl.Add(st);
-                      j:=PSatz.PbKorrNr-1;  // die Vorversion bezeichnen
-                      case j of
-                       0 : sh:='';
-                       1..26 : sh:=Chr(64+j);
-                       else sh:='';
-                      end;
-                      sh:=GetPiKey(PSatz.PbDat,PSatz.PbLfd)+sh;
-                      if PSatz.PbKorrNr=1 then sh:=sh+gx('673: vom ')+DatumStri(PSatz.PbDat);
-                      Stl.Add(gx('674:<@Dieser Prüfbericht ersetzt Prüfbericht Nr. ')+sh+'.@>');
-                    end;
+                  j:=PSatz.PbKorrNr-1;  // die Vorversion bezeichnen
+                  case j of
+                   0 : sh:='';
+                   1..26 : sh:=Chr(64+j);
+                   else sh:='';
+                  end;
+                  sh:=GetPiKey(PSatz.PbDat,PSatz.PbLfd)+sh;
+
+                  if PSatz.PbKorrNr=1
+                  then sh:=sh+gx('673: vom ')+DatumStri(PSatz.PbDat);
+
+                  Stl.Add(gx('674:<@Dieser Prüfbericht ersetzt Prüfbericht Nr. ')+sh+'.@>');
+                end;//if
               end;
+
+
           st:='';
 
           for i:=0 to Stl.Count-1 do
@@ -1694,6 +1729,8 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
                   end;
             end;
       finally
+        mMethodenManager.Free;
+        mMethodenListe.Free;
         mErgebnisExt.Free;
       end;
     end;
@@ -3796,8 +3833,10 @@ begin
         //MD 23.03.2012 Ende
                          if (PSatz.Messwert[i].EnAltMeth > 0) and (AnSatz.Teil[i].AltMethodeNr > 0)
                            then
+                           { TODO -cMethode : GetMethode }
                              GetMethode(AnSatz.Teil[i].AltMethodeNr,Methode)
                            else
+                           { TODO -cMethode : GetMethode }
                              GetMethode(AnSatz.Teil[i].MethodeNr,Methode);
                          st:=Strip(Methode.Methode)+UnterAkkreditiert(i,Hochzahl);
                          if FormularArt in [3,4]  // nicht bei AI
@@ -8766,8 +8805,10 @@ var i,y,yy,Len,j,k,mk,Sprache,mx,hx : integer;
                        Warr[i].Einheit:=Strip(PSatz.BestGrenzen[i].Einheit);
                    if (PSatz.Messwert[i].EnAltMeth > 0) and (AnSatz.Teil[i].AltMethodeNr > 0)
                      then
+                     { TODO -cMethode : GetMethode }
                        GetMethode(AnSatz.Teil[i].AltMethodeNr,Methode)
                      else
+                     { TODO -cMethode : GetMethode }
                        GetMethode(AnSatz.Teil[i].MethodeNr,Methode);
                    st:=Strip(Methode.Methode)+UnterAkkreditiert(i,Hochzahl);
                    if FormularArt in [3,4]  // nicht bei AI
@@ -9619,6 +9660,7 @@ var i,y,yy,Len,j,k,mk,Sprache,mx,hx : integer;
       z:=0;
       for i:=0 to MethodenStl.Count-1 do
         begin
+        { TODO -cMethode : GetMethode }
           GetMethode(ValNr(MethodenStl[i]),Methode);
           if Sprache=1 then st:=Methode.VerfahrenE else st:=Methode.VerfahrenD;
           st:=Strip(st);

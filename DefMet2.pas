@@ -16,7 +16,7 @@ interface
 uses
   Windows, Messages, SysUtils, Classes, Graphics, Controls, Forms, Dialogs,
   ComCtrls, StdCtrls, ExtCtrls, Buttons, ImgList, Grids, DirOutln,Menus,
-  Typen, Calls,Sonstig,NetzIO;
+  Typen, Calls,Sonstig,NetzIO, dMethode, Data.DB, JvDataSource, Vcl.DBCtrls;
 
 type
   TDefMethodenEingabe = class(TForm)
@@ -37,7 +37,10 @@ type
     Fixiert: TLabel;
     DrButton: TSpeedButton;
     lVerwendetin: TLabel;                                                       //MD 14.01.2013
-    mVerwendetin: TMemo;                                                        //MD 14.01.2013
+    mVerwendetin: TMemo;
+    srcMethode: TJvDataSource;
+    DBMemo1: TDBMemo;
+    DBMemo2: TDBMemo;                                                        //MD 14.01.2013
     procedure Load(Nr:integer);
     procedure Save(Nr:integer);
     procedure Decode;
@@ -57,7 +60,9 @@ type
     procedure FormActivate(Sender: TObject);
     procedure SaveButtonClick(Sender: TObject);
     procedure FormDeactivate(Sender: TObject);
-    procedure GetAnalyseartfuerMethode(Met: Integer; var Stl:Tstringlist);      //MD 14.01.2013
+    procedure GetAnalyseartfuerMethode(Met: Integer; var Stl:Tstringlist);
+    procedure DBMemo1Change(Sender: TObject);
+    procedure DBMemo1Enter(Sender: TObject);      //MD 14.01.2013
   private
     { Private-Deklarationen }
     NetJobNr : byte;  // eine Unique-Variable zur internen Unterscheidung
@@ -67,6 +72,7 @@ type
     snr   : integer;  // als Such- und Blätter-Merker
     Merk  : MethodeType;
     MerkNeuflag : boolean;
+    fMethodeData: TMethodeData;
   public
     { Public-Deklarationen }
     Data  : MethodeType;
@@ -95,6 +101,7 @@ begin
   fSeek(fMethode,nr);
   fRead(fMethode,Data);
   Decode;
+  fMethodeData.SetDatasource(Data.Nummer,srcMethode);
 end;
 
 procedure TDefMethodenEingabe.Save(nr:integer);
@@ -104,6 +111,26 @@ begin
   Encode;
   fSeek(fMethode,nr);
   fWrite(fMethode,Data);
+
+  if(srcMethode.DataSet.State in [dsInsert,dsEdit])
+  then begin
+    srcMethode.DataSet['Nummer'] := Data.Nummer;
+    srcMethode.DataSet['Bezeichnung'] := Strip(Data.Bezeichnung);
+    srcMethode.DataSet.Post;
+  end;
+end;
+
+procedure TDefMethodenEingabe.DBMemo1Change(Sender: TObject);
+begin
+  if TDBMemo(Sender).Focused
+  and (Length(TDBMemo(Sender).Text) >= TDBMemo(Sender).MaxLength)
+  then LadisMessage(Format('Maximale Textlänge von %d erreicht!',[TDBMemo(Sender).MaxLength]));
+end;
+
+procedure TDefMethodenEingabe.DBMemo1Enter(Sender: TObject);
+begin
+  if (Length(TDBMemo(Sender).Text) >= TDBMemo(Sender).MaxLength)
+  then LadisMessage(Format('Maximale Textlänge von %d erreicht!',[TDBMemo(Sender).MaxLength]));
 end;
 
 procedure TDefMethodenEingabe.Decode;
@@ -136,6 +163,7 @@ end;
 procedure TDefMethodenEingabe.JobEintragen(Sender: TObject);
 begin
   {$I *.txt}
+  fMethodeData:= TMethodeData.Create(Self);
   MerkHint:=Application.OnHint;
   NetJobNr:=AddJob(self,gx('1320:Methoden-Definition'),1);
   if NetJobNr=0
@@ -143,6 +171,7 @@ begin
   SetScreenPosition(self,WFix.JobKoordinate[NetJobNr],NetJobNr);
   if Fix.FixData.Technisch
     then StatusZeile.Panels[2].Text:=gx('1321:Job ')+stri(NetJobNr);
+
 end;
 
 procedure TDefMethodenEingabe.JobAustragen(Sender: TObject; var Action: TCloseAction);
@@ -170,6 +199,9 @@ procedure TDefMethodenEingabe.Abbruch(Sender: TObject);
 begin
   StatusZeile.Panels.Items[0].Text:='';
   Close;
+
+  if(srcMethode.DataSet.State in [dsInsert,dsEdit])
+  then srcMethode.DataSet.Cancel;
 end;
 
 procedure TDefMethodenEingabe.Fertig(Sender: TObject);

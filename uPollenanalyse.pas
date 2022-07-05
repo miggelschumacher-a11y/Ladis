@@ -6,6 +6,22 @@ uses
   System.SysUtils, System.Classes, Data.DB, Data.Win.ADODB, Typen, System.IOUtils, uShowPDF, vcl.graphics,
   vcl.imaging.Jpeg, PngImage, uPDF, uPoaPara;
 
+{ TODO -cPolle : Daten für XML }
+//  select
+//   p.Familie,
+//   p.GenusSpeciesDE,
+//   p.GenusSpeciesEN,
+//   p.Nectar
+//
+//  from PollenanalysePI PI
+//  join PollenAnalyseMst m on m.Fk_PollenanalysePI = PI.ID
+//  join PollenAnalyseDtl d on d.FK_PollenAnalyseMst = m.id
+//  join PollenArt P on P.ID = d.Fk_PollenArt
+//  where PI.PI = 2204050227
+// -- and Familie = 'Apiaceae'
+// and selected = 1
+// order by Nectar desc, p.Familie
+
 type
   TPollenanalyseData = class(TDataModule)
     DB: TADOConnection;

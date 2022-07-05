@@ -3,9 +3,10 @@ object DataDB: TDataDB
   Height = 373
   Width = 438
   object DB: TADOConnection
+    Connected = True
     ConnectionString = 
       'Provider=SQLOLEDB.1;Password=Winter2015!;Persist Security Info=T' +
-      'rue;User ID=ladis;Initial Catalog=LadisLOGFS;Data Source=EDEUBRE' +
+      'rue;User ID=ladis;Initial Catalog=Test_Ladis;Data Source=EDEUBRE' +
       'APP003\SQLBRE03;Use Procedure for Prepare=1;Auto Translate=True;' +
       'Packet Size=4096;Workstation ID=ESEBREPC041;Use Encryption for D' +
       'ata=False;Tag with column collation when possible=False'
