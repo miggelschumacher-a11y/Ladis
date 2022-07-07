@@ -577,7 +577,8 @@ begin
                     0, // aDbID
                    '', //  aFileTimeStamp
                    TFormularTyp.ftUnbestimmt,
-                   false // Genehmigt
+                   false, // Genehmigt
+                   0 // PaNr
                    );
 
   fVersandCheckListe := TBasisList<TFehlerType>.Create();
@@ -2179,24 +2180,29 @@ begin
 
       mVersion.PbVersion := Copy(mPbListe[j], 11, Length(mPbListe[j]));
       try
-        fVersandData.PbVersandListe.Add(TPbVersand.Create(
-          aDatei,
-          mPbListe[j],
-          mPiNummer,
-          '', // mAnalyse.LadisAnalyse.Nummer,
-          '', // Strip(mAnalyse.LadisAnalyse.Oberbegriff),
-          0, // DatasetRowID
-          mKundeNr, // mKunde.LadisKunde.Nummer,
-          '', // Strip(mKunde.LadisKunde.Firma),
-          false, // EigeneMail
-          TPbVersandStatus.pbvsNeu, true, // aOk,
-          0, // mPruefSatz.LadisPruefsatz.ULfd,
-          '', // mBemerkungPI.Text,
-          '', // BemerkungFileOpen(mLadisProbe, false)
-          0, // DbID
-          FormatDateTime(cStrTimeStamp,TFile.GetLastWriteTime(aDatei)),
-          TFormularTyp.ftUnbestimmt,
-          fPbVersandDB.Genehmigt(mPbNummer,mVersion.PbVersionInt)));
+        fVersandData.PbVersandListe.Add(
+          TPbVersand.Create(
+            aDatei,
+            mPbListe[j],
+            mPiNummer,
+            '', // mAnalyse.LadisAnalyse.Nummer,
+            '', // Strip(mAnalyse.LadisAnalyse.Oberbegriff),
+            0, // DatasetRowID
+            mKundeNr, // mKunde.LadisKunde.Nummer,
+            '', // Strip(mKunde.LadisKunde.Firma),
+            false, // EigeneMail
+            TPbVersandStatus.pbvsNeu, true, // aOk,
+            0, // mPruefSatz.LadisPruefsatz.ULfd,
+            '', // mBemerkungPI.Text,
+            '', // BemerkungFileOpen(mLadisProbe, false)
+            0, // DbID
+            FormatDateTime(cStrTimeStamp,TFile.GetLastWriteTime(aDatei)),
+            TFormularTyp.ftUnbestimmt,
+            fPbVersandDB.Genehmigt(mPbNummer,mVersion.PbVersionInt),
+            { TODO -cPa-Nr : Pa-Nr }
+            0 // PaNr
+            )// Create
+          ); //Add
       except
         on E: EVersandData do
           raise EPbVersandManager.Create(E.Message);
@@ -2764,7 +2770,8 @@ begin
               fPbVersandDB.SelectQuery.FieldByName('FileTimeStamp').AsString,
               TFormularTyp(fPbVersandDB.SelectQuery.FieldByName('FormularTyp').AsInteger),
               fPbVersandDB.Genehmigt(TPbVersand.StaticGetPB(VersandDatasetDB.FieldByName('PB').AsString),
-                                                            mVersion.PbVersionInt)
+                                                            mVersion.PbVersionInt),
+              0 // PaNr
               ));
       finally
         mVersion.Free;
@@ -3791,7 +3798,9 @@ begin
                           0, // DbID
                           '', // Timestamp
                           TFormularTyp.ftUnbestimmt,
-                          false));
+                          false,
+                          0 // PaNr
+                          ));
     finally
       mFindListe.Free;
     end;

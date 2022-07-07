@@ -3565,7 +3565,8 @@ begin
                                             mPI,
                                             TProbenAnalyse.StaticGetVersion(GetPIKey(aPruefsatz.PbDat,aPruefsatz.PbLfd)),
                                             aPruefsatz.ULfd,
-                                            aKunde.Nummer);
+                                            aKunde.Nummer,
+                                            aPruefsatz.PaNr);
     aDrucker.WirkstoffListPDF.Add(mWirkstoffPBA);
 
 //    mVersion:= TVersion.Create;
@@ -3627,7 +3628,8 @@ begin
                                                      mPI,
                                                      TProbenAnalyse.StaticGetVersion(GetPIKey(aPruefsatz.PbDat,aPruefsatz.PbLfd)),
                                                      aPruefsatz.ULfd,
-                                                     aKunde.Nummer));
+                                                     aKunde.Nummer,
+                                                     aPruefsatz.PaNr));
 
       mVersion:= TVersion.Create;
       try
@@ -3649,7 +3651,9 @@ begin
                                          0, // DbID
                                          FormatDateTime(cStrTimestamp,TFile.GetLastWriteTime(mBrukerDateiname)),
                                          TFormularTyp.ftBruker,
-                                         TProbe.StaticGenehmigt(Data,aPruefsatz.ULfd));
+                                         TProbe.StaticGenehmigt(Data,aPruefsatz.ULfd),
+                                         aPruefsatz.PaNr
+                                         );
       finally
         mVersion.Free;
       end;

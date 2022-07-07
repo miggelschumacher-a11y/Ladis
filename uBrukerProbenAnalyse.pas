@@ -16,7 +16,7 @@ type
   }
   TBrukerPBA = class(TProbenAnalysePDF, IProbenAnalysePDF)
   public
-    constructor Create(const aName: string; aAnalyseNr: Integer; aPB, aPI: LongWord; aPbVersion: string; aUlfd, aKundeNr: Integer); reintroduce;
+    constructor Create(const aName: string; aAnalyseNr: Integer; aPB, aPI: LongWord; aPbVersion: string; aUlfd, aKundeNr, aPA: Integer); reintroduce;
     function CopyAnalysePDF: IProbenAnalysePDF; override;
   end;
 
@@ -26,16 +26,16 @@ implementation
 {
 **************************************************************************************************************************************************************************************************************************************************** TBrukerPBA ****************************************************************************************************************************************************************************************************************************************************
 }
-constructor TBrukerPBA.Create(const aName: string; aAnalyseNr: Integer; aPB, aPI: LongWord; aPbVersion: string; aUlfd, aKundeNr: Integer);
+constructor TBrukerPBA.Create(const aName: string; aAnalyseNr: Integer; aPB, aPI: LongWord; aPbVersion: string; aUlfd, aKundeNr, aPA: Integer);
 begin
   inherited Create(0, //ID
                    false, //aInPBeinbinden,
-                   aName, aAnalyseNr, aPB, aPI, aPbVersion, aUlfd, aKundeNr);
+                   aName, aAnalyseNr, aPB, aPI, aPbVersion, aUlfd, aKundeNr, aPA);
 end;
 
 function TBrukerPBA.CopyAnalysePDF: IProbenAnalysePDF;
 begin
-  result := TBrukerPBA.Create(Name, AnalyseAsInt, PB, PI, PbVersion, Ulfd, KundeNr );
+  result := TBrukerPBA.Create(Name, AnalyseAsInt, PB, PI, PbVersion, Ulfd, KundeNr, PA );
 end;
 
 

@@ -33,7 +33,7 @@ type
   protected
     fonPrinterTitelFn: TGetPrinterTitelFn;
   public
-    constructor Create(aID: Integer; aInPBeinbinden: Boolean; const aName: string; aAnalyseNr: Integer; aPB: LongWord; aPI: int64; aPbVersion: string; aUlfd, aKundeNr: Integer);
+    constructor Create(aID: Integer; aInPBeinbinden: Boolean; const aName: string; aAnalyseNr: Integer; aPB: LongWord; aPI: int64; aPbVersion: string; aUlfd, aKundeNr, aPA: Integer);
     function CopyAnalysePDF: IProbenAnalysePDF; virtual; abstract;
     function GetInPBeinbinden: Boolean; stdcall;
     function GetName: string; stdcall;
@@ -67,9 +67,9 @@ implementation
 {
 ************************************************************************************************************************************************************************************************************************************************ TProbenAnalysePDF *************************************************************************************************************************************************************************************************************************************************
 }
-constructor TProbenAnalysePDF.Create(aID: Integer; aInPBeinbinden: Boolean; const aName: string; aAnalyseNr: Integer; aPB: LongWord; aPI: int64; aPbVersion: string; aUlfd, aKundeNr: Integer);
+constructor TProbenAnalysePDF.Create(aID: Integer; aInPBeinbinden: Boolean; const aName: string; aAnalyseNr: Integer; aPB: LongWord; aPI: int64; aPbVersion: string; aUlfd, aKundeNr, aPA: Integer);
 begin
-  inherited Create(aPB,aPbVersion,aPI,IntToStr(aAnalyseNr),'',aKundenr,'',0,aUlfd);
+  inherited Create(aPB,aPbVersion,aPI,IntToStr(aAnalyseNr),'',aKundenr,'',0,aUlfd, aPA);
   fInPBeinbinden := aInPBeinbinden;
   fName := aName;
   ID := aID;

@@ -166,6 +166,7 @@ begin
     // aStatus = TPbVersandStatus.pbvsNeu
     if (aStatus = TPbVersandStatus.pbvsNeu)
     then begin
+// TODO -cKomplette PI: Nur komplette PI prüfen
       mPbAbschlussForm.srcAbschluss.DataSet := aVersandManager.VersandDatasetDB;
       mPbAbschlussForm.Caption := 'Prüfberichte versenden';
       mPbAbschlussForm.btnAbschluss.Caption := 'Versenden';
