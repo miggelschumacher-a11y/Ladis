@@ -7321,10 +7321,11 @@ begin
 //      for i:= von to bis do
 //      begin
 //        // Daten in Kontroll-Liste.
-//        AddProbenAnalyse(mKuSatz,
-//                         Data.PruefAuftrag[i],
-//                         i,
-//                         ProbenAnalysenListe);
+//        if (Data.PruefAuftrag[i].Art>0)
+//        then AddProbenAnalyse( mKuSatz,
+//                               Data.PruefAuftrag[i],
+//                               i,
+//                               ProbenAnalysenListe);
 //
 //        if (Data.PruefAuftrag[i].Art>0) and                     // belegter Auftrag
 //           (Data.PruefAuftrag[i].PruefErgebnis in [1..3]) and   // fertig bewertet
@@ -7655,10 +7656,11 @@ begin
       begin
         GetKunde(GetKuNrFuerAuftrag(i, Data), mKundeInZeile);
         // Daten in Kontroll-Liste.
-        AddProbenAnalyse(mKundeInZeile,
-                         Data.PruefAuftrag[i],
-                         i,
-                         ProbenAnalysenListe);
+        if (Data.PruefAuftrag[i].Art>0)
+        then AddProbenAnalyse( mKundeInZeile,
+                               Data.PruefAuftrag[i],
+                               i,
+                               ProbenAnalysenListe);
 
         if (Data.PruefAuftrag[i].Art>0) and                     // belegter Auftrag
            (Data.PruefAuftrag[i].PruefErgebnis in [1..3]) and   // fertig bewertet
