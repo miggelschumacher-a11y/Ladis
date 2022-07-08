@@ -8959,6 +8959,7 @@ begin
     if (mFindKundenAnalysenListe.Count <> mFindKundenDruckListe.Count)
     then result := LadisJaNein([Format('Kunde: %s',[Strip(aKunde.Firma)]),
                                'möchte seine Ergebnisse in einem Prüfbericht!',
+                               '', // Leerzeile
                                'Trotzdem erstellen?']);
   finally
     mFindKundenDruckListe.Free;
