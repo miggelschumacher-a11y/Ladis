@@ -8957,7 +8957,7 @@ begin
     // Die Anzahl der gefundenen Analysen, die für den Kunden gedruckt werden sollen,
     // muss gleich der Anzahl der Analysen für den Kunden in der Probe sein.
     if (mFindKundenAnalysenListe.Count <> mFindKundenDruckListe.Count)
-    then result := LadisJaNein([Format('Kunde: %s',[Strip(aKunde.Firma)]),
+    then result := LadisJaNein([Format('Kunde: "%s"',[Strip(aKunde.Firma)]),
                                'möchte seine Ergebnisse in einem Prüfbericht!',
                                '', // Leerzeile
                                'Trotzdem erstellen?']);
