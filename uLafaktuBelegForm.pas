@@ -85,6 +85,7 @@ end;
 procedure TLafaktuBelegForm.FormCreate(Sender: TObject);
 var
   I: Integer;
+  mJahr: integer;
 begin
   fLafaktuManager := TLafaktuManager.Create(Main.CurrentConString,true, Handle);
   srcKopf.DataSet := fLafaktuManager.MemDataKopf;
@@ -92,9 +93,10 @@ begin
   fLafaktuBelegKomplettForm := TLafaktuBelegKomplettForm.Create(self);
   JvEmbeddedFormPanel1.FormLink := fLafaktuBelegKomplettForm.JvEmbeddedFormLink1;
 
+  mJahr := YearOf(now);
   cmbJahr.Items.Clear;
-//  for I := mJahr downto mJahr-10
-//  do cmbJahr.Items.Add(IntToStr(i));
+  for I := mJahr downto mJahr-10
+  do cmbJahr.Items.Add(IntToStr(i));
 
   cmbJahr.ItemIndex := 0;
 end;
@@ -111,7 +113,7 @@ end;
 
 procedure TLafaktuBelegForm.OnAftershow(var Msg : TMessage);
 begin
-//  fLafaktuExportManager.DoMemData(true); // true => ClearBrowData
+  fLafaktuManager.DoMemData(true); // true => ClearBrowData
 end;
 
 procedure TLafaktuBelegForm.OnLafaktuLoading(var Msg : TMessage);
