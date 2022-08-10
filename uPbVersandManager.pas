@@ -128,6 +128,7 @@ type
       }
       fPB_NichtmehrPruefenListe: TStringList;
       fLockInfo: TCriticalSection;
+      fLockDurchsuchen: TCriticalSection;
       fLockProgress: TCriticalSection;
       fBrukerOrdner: string;
       fGreenFlag: TMemoryStream;
@@ -642,6 +643,7 @@ begin
   fRedFlag.LoadFromFile(NormDirVz + 'icons\flag_red.png');
   fGreenFlag := TMemoryStream.Create();
   fGreenFlag.LoadFromFile(NormDirVz + 'icons\flag_green.png');
+  fLockDurchsuchen := TCriticalSection.Create();
 end;
 
 {{
@@ -650,6 +652,7 @@ First all owned fields are free'd, finally inherited Destroy is called.
 }
 destructor TPbVersandManager.Destroy;
 begin
+  FreeAndNil(fLockDurchsuchen);
   FreeAndNil(fGreenFlag);
   FreeAndNil(fRedFlag);
   FreeAndNil(fLockInfo);
@@ -3289,14 +3292,18 @@ var
   mOrgFilteredDtl: Boolean;
 begin
   // Wird der Ordner schon durchsucht?
-  if (WaitForSingleObject(fDurchsuchenLaeuftEvent, 0) <> WAIT_OBJECT_0)
-  then
-    // Der Ordner wird schon durchsucht.
-    exit;
+  if (WaitForSingleObject(fDurchsuchenLaeuftEvent, 500) <> WAIT_OBJECT_0)
+  // Der Ordner wird schon durchsucht.
+  then exit;
 
   try
-    // Damit gewartet wird, bis das Durchsuchen des Ordners fertig ist.
-    ResetEvent(fDurchsuchenLaeuftEvent);
+    fLockDurchsuchen.Enter;
+    try
+      // Damit gewartet wird, bis das Durchsuchen des Ordners fertig ist.
+      ResetEvent(fDurchsuchenLaeuftEvent);
+    finally
+      fLockDurchsuchen.Release;
+    end;
     fGestartetWann := now;
     fInfoTimer.Enabled := true;
 
@@ -3380,8 +3387,13 @@ begin
       FuelleVersandListe([TPbVersandStatus.pbvsNeu,TPbVersandStatus.pbvsVersendet], [Zugriff.Nummer], VersandListe);
     end;
   finally
-    // Das Ausfuehren dieser Routine wieder zulassen.
-    SetEvent(fDurchsuchenLaeuftEvent);
+    fLockDurchsuchen.Enter;
+    try
+      // Das Ausfuehren dieser Routine wieder zulassen.
+      SetEvent(fDurchsuchenLaeuftEvent);
+    finally
+      fLockDurchsuchen.Release;
+    end;
     fInfoTimer.Enabled := false;
     Application.ProcessMessages;
     s := 'Durchsuchen des OUT-Ordners abgeschlossen um ' + FormatDateTime('hh:nn:ss',now);

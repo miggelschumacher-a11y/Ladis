@@ -681,6 +681,10 @@ object PruefBrow: TPruefBrow
         Caption = 'PB in Portal'
         OnClick = PBinPortal1Click
       end
+      object Genehmigungprfen1: TMenuItem
+        Caption = 'Genehmigung pr'#252'fen'
+        OnClick = Genehmigungprfen1Click
+      end
     end
   end
 end

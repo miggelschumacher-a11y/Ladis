@@ -200,6 +200,7 @@ begin
                 '', // aBezeichnung
                 MethodeQuery
               );
+  aDataSource.DataSet := MethodeQuery;
 end;
 
 class function TMethodeData.StaticExtractVerfahrenExDEU(aNummer: Integer; aExtractDest: TStringList): Boolean;

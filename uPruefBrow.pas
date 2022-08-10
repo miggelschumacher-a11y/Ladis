@@ -74,6 +74,7 @@ type
       edScanPI: TJvEdit;
       Button12: TButton;
       Button13: TButton;
+    Genehmigungprfen1: TMenuItem;
     procedure FormShow(Sender: TObject);
     procedure grdPruefDrawColumnCell(Sender: TObject; const Rect: TRect; DataCol: Integer; Column: TColumn; State: TGridDrawState);
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
@@ -104,6 +105,7 @@ type
     procedure edScanPIKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure Button12Click(Sender: TObject);
     procedure Button13Click(Sender: TObject);
+    procedure Genehmigungprfen1Click(Sender: TObject);
   private
     type
       TAuswahl = (Alle,
@@ -158,7 +160,7 @@ implementation
 {$R *.dfm}
 
 uses uDBGridExtras, uInfoTextManager, DateUtils, uNummernliste, Calls,TypInfo,
-  uPruefsatz, uScan;
+  uPruefsatz, uScan, dSyncDB, uProbe;
 
 { TPruefBrow }
 
@@ -234,11 +236,12 @@ end;
 
 procedure TPruefBrow.AnAbWaehlen(aStatus: Boolean);
 var
-  mID : integer;
+  mID, i : integer;
 begin
   if ProbeManager.LadisDB.mtPruef.IsEmpty
   then exit;
 
+  i := 0;
   mID := ProbeManager.LadisDB.mtPruef.FieldByName('ID').AsInteger;
   ProbeManager.LadisDB.mtPruef.DisableControls;
   try
@@ -247,8 +250,15 @@ begin
     do begin
       ProbeManager.LadisDB.mtPruef.Edit;
       ProbeManager.LadisDB.mtPruef['Ok'] := Integer(aStatus);
-      ProbeManager.LadisDB.mtPruef.Post;
+//      ProbeManager.LadisDB.mtPruef.Post;
       ProbeManager.LadisDB.mtPruef.Next;
+      Inc(i);
+      if(i mod 50 = 0)
+      then begin
+        ProbeManager.LadisDB.mtPruef.EnableControls;
+        Application.ProcessMessages;
+        ProbeManager.LadisDB.mtPruef.DisableControls;
+      end;//if
     end;//while
     ProbeManager.LadisDB.mtPruef.Locate('ID',mID,[]);
   finally
@@ -711,6 +721,41 @@ begin
     SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaEnd), Integer(mProgressbarData));
     srcPruef.DataSet.Filtered := mOrgFilterStatus;
   end;
+end;
+
+procedure TPruefBrow.Genehmigungprfen1Click(Sender: TObject);
+begin
+  Aktion(procedure
+         var
+           mProbe: TProbe;
+           mLadisProbe: ProbenType;
+         begin
+           mProbe:= TProbe.Create;
+           try
+             grdPruef.DataSource.DataSet.First;
+             while not grdPruef.DataSource.DataSet.Eof
+             do begin
+               try
+                 if not mProbe.LoadProbe(grdPruef.DataSource.DataSet.FieldByName('PI').AsString)
+                 then begin
+                   Continue;
+                 end;//if
+
+                 mLadisProbe := mProbe.LadisProbe;
+                 TSyncData.StaticSyncGenehmigungPruefAuftraege(mLadisProbe,
+                                                               grdPruef.DataSource.DataSet.FieldByname('Ulfd').AsInteger);
+                 mProbe.LadisProbe := mLadisProbe;
+                 mProbe.Genehmigt(grdPruef.DataSource.DataSet.FieldByname('Ulfd').AsInteger)
+               finally
+                 grdPruef.DataSource.DataSet.Next;
+               end;
+             end;//while
+           finally
+              mProbe.Free;
+           end;
+         end
+         );
+
 end;
 
 function TPruefBrow.grdPruefCheckIfBooleanField(Grid: TJvDBGrid; Field: TField; var StringForTrue, StringForFalse: string): Boolean;

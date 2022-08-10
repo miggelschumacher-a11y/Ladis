@@ -188,12 +188,11 @@ begin
   DoAction(// Action-Proc
            procedure(aJahr: Integer)
            begin
-// TODO:
-//           DoExportPrim(aVonDatum,
-//                        aBisDatum,
-//                        DoExportBelegKopfDB,
-//                        DoExportRgPos,
-//                        TLafaktuBelegTyp.laRechnung);
+             DoExportPrim(aVonDatum,
+                          aBisDatum,
+                          DoExportBelegKopfDB,
+                          DoExportRgPos,
+                          TLafaktuBelegTyp.laRechnung);
 
              DoExportPrim(aVonDatum,
                           aBisDatum,
