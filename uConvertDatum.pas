@@ -198,10 +198,5 @@ begin
   end;
 end;
 
-{ TConvertDatum.DbTimeStrToInt }
-
-{ TConvertDatum.Static_DbDateStrToInt }
-
-{ TConvertDatum.Static_DbTimeStrToInt }
 
 end.

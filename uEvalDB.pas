@@ -203,7 +203,7 @@ type
 implementation
 
 uses
-  uConvertDatum, dPerformanceInfo, Calls, uZusatzInfo, uProbeConst;
+  uConvertDatum, dPerformanceInfo, Calls, uZusatzInfo, uProbeConst, dSyncDB;
 
 { TEvalDB }
 
@@ -1753,6 +1753,19 @@ begin
     // "DoProbe" wirft bei einem Fehler eine Exception.
     DoProbe(fArbeitsProbe);
   end; // if ProbeGeaendert then
+
+  TSyncData.StaticSetExtraFields(
+     GetPI(fArbeitsProbe),
+     fArbeitsProbe.DruckKz,
+     fArbeitsProbe.OnHold,
+     fArbeitsProbe.NachMuster,
+     fArbeitsProbe.SPBVers,
+     Strip(fArbeitsProbe.SPB_PAs),
+     TConvertDatum.StaticIntDateToDateTime(fArbeitsProbe.SPB_Dat),
+     GetStrEx(fArbeitsProbe.SPB_Beurteilung, SizeOf(fArbeitsProbe.SPB_Beurteilung))
+     );
+
+//    const aPI: string; aDruckKz, aOnHold, aNachMuster, aSPBVers: Integer; SPB_PAs: TStringList; aSPB_Dat: TDatetime; aSPB_Beurteilung: TStringList; aRecID: Integer = 0): Integer;
 
   // Lade alle ProbePruefauftraege, die bereits f�r die aktuelle fPI in der DB sind.
   LadeProbePruefauftraege(GetPI(fArbeitsProbe));
