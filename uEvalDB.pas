@@ -1765,8 +1765,6 @@ begin
      GetStrEx(fArbeitsProbe.SPB_Beurteilung, SizeOf(fArbeitsProbe.SPB_Beurteilung))
      );
 
-//    const aPI: string; aDruckKz, aOnHold, aNachMuster, aSPBVers: Integer; SPB_PAs: TStringList; aSPB_Dat: TDatetime; aSPB_Beurteilung: TStringList; aRecID: Integer = 0): Integer;
-
   // Lade alle ProbePruefauftraege, die bereits f�r die aktuelle fPI in der DB sind.
   LadeProbePruefauftraege(GetPI(fArbeitsProbe));
 

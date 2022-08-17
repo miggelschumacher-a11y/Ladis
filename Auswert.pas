@@ -1292,15 +1292,14 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
         end;
 //MD 31.01.2012 Ende
     var
-      mMethodenListe: TMethodenListe;
       mMethodenManager: TMethodenManager;
       mMethode: TMethode;
+      mMethodeText: string;
     begin
       // 1. Teil: Ergebnis lt. Analysenart holen und auswerten
       if Formularart in [3,4] then exit; // Ergebnis nicht beim AI
 
       mMethodenManager:= TMethodenManager.Create(Application);
-      mMethodenListe:= TMethodenListe.Create;
       mErgebnisExt := TStringlist.Create;
       try
         Stl:=TStringlist.Create;
@@ -1424,16 +1423,10 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
 
   //MD 06.11.2012 Ende
         z:=0;
-        mMethodenListe.Clear;
         for i:=0 to MethodenStl.Count-1
         do begin
           { TODO -cMethode : GetMethode }
           GetMethode(ValNr(MethodenStl[i]),Methode);
-
-          mMethode:= TMethode.Create;
-          if mMethodenManager.FindMethode(ValNr(MethodenStl[i]), mMethode)
-          then mMethodenListe.Add(mMethode)
-          else mMethode.Free;
 
           if Sprache=1
           then st:=Methode.VerfahrenE
@@ -1443,8 +1436,19 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
           if Length(st)>0
           then begin
             z:=z+1;
-            //hStl.Add('('+Chr(64+z)+') '+st);  // für später merken zum Anzeigen in den Legenden
-            hStl.Add('('+Stri(z)+') '+st);  // Ziffer für später merken zum Anzeigen in den Legenden
+            mMethodeText := '('+Stri(z)+') '+st;  // Ziffer für später merken zum Anzeigen in den Legenden
+            mMethode:= TMethode.Create;
+            try
+              if mMethodenManager.FindMethode(ValNr(MethodenStl[i]), mMethode)
+              then begin
+                if (Sprache=1)
+                then mMethodeText := mMethodeText + ' ' + mMethode.TextInOneLineEN// Ziffer für später merken zum Anzeigen in den Legenden
+                else mMethodeText := mMethodeText + ' ' + mMethode.TextInOneLineDEU;  // Ziffer für später merken zum Anzeigen in den Legenden
+              end;
+            finally
+              mMethode.Free;
+            end;//try
+            hStl.Add(mMethodeText);
             MethodenStl[i]:=MethodenStl[i]+'A'+Stri(z);  // Unterpunkt anzeigen mit Nummer
           end;
 
@@ -1510,9 +1514,6 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
             for i:=0 to hStl.Count-1
             do Stl.Add(hStl[i]);
 
-            for i:=0 to mMethodenListe.Count-1
-            do Stl.AddStrings(mMethodenListe[i].TextEn);
-
             if AnSatz.WerteDarstellung=5 then Stl.Clear;  // Zusammenfassung
             if PSatz.PbKorrNr>0   // 17.04.2008
             then begin
@@ -1549,9 +1550,6 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
                 // Verfahrenstexte aus Methoden hinzufügen als Unterpunkte mit Großbuchstaben
                 for i:=0 to hStl.Count-1
                 do Stl.Add(hStl[i]);
-
-                for i:=0 to mMethodenListe.Count-1
-                do Stl.AddStrings(mMethodenListe[i].TextDEU);
 
                 if AnSatz.WerteDarstellung=5
                 then Stl.Clear;  // Zusammenfassung
@@ -1730,7 +1728,6 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
             end;
       finally
         mMethodenManager.Free;
-        mMethodenListe.Free;
         mErgebnisExt.Free;
       end;
     end;
