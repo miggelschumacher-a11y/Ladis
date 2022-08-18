@@ -256,8 +256,8 @@ begin
           // Nach Absprache mit Xavier und Frau Kuhnert werden die Daten geloescht.
           while not fqGlimsMesswert.IsEmpty
           do begin
-            ManageInfo(MakeInfo(Format('"PI" %d -> Prüfsatz (Ulfd: %d) ist schon abgeschlossen!',
-                                      [fqGlimsMesswert.FieldByName('PiNr').AsInteger,
+            ManageInfo(MakeInfo(Format('"PI" %s -> Prüfsatz (Ulfd: %d) ist schon abgeschlossen!',
+                                      [fqGlimsMesswert.FieldByName('PiNr').AsString,
                                        fqGlimsMesswert.FieldByName('Ulfd').AsInteger]),
                                        fqGlimsMesswert.FieldByName('SiteID').AsInteger,
                                        fqGlimsMesswert.FieldByName('GLIMS_Schema').AsString,
