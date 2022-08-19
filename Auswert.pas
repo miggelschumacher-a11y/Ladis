@@ -1445,13 +1445,12 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
               if mMethodenManager.FindMethode(ValNr(MethodenStl[i]), mMethode)
               then begin
                 if (Sprache=1)
-                then hStl.AddStrings(mMethode.TextEN) //  mMethodeText := mMethodeText + ' ' + mMethode.TextEN.Text
-                else hStl.AddStrings(mMethode.TextDEU); //  mMethodeText := mMethodeText + ' ' + mMethode.TextDEU.Text;
+                then hStl.AddStrings(mMethode.TextEN)
+                else hStl.AddStrings(mMethode.TextDEU);
               end;
             finally
               mMethode.Free;
             end;//try
-//            hStl.Add(mMethodeText);
             MethodenStl[i]:=MethodenStl[i]+'A'+Stri(z);  // Unterpunkt anzeigen mit Nummer
           end;
 
