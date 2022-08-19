@@ -1454,7 +1454,6 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
             MethodenStl[i]:=MethodenStl[i]+'A'+Stri(z);  // Unterpunkt anzeigen mit Nummer
           end;
 
-//          if AnSatz.Akkreditiert=1
           if (Methode.AccNac = 1)
           and (AnSatz.Akkreditiert=1)                   //MD 30.12.2011 //MD 02.01.2012
           // MS 22.04.2021 "Akkreditierung" erzwungen vom Anwender
