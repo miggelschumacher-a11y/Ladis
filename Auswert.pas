@@ -1291,6 +1291,7 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
           result:= k;
         end;
 //MD 31.01.2012 Ende
+    const cMaxLengthLegendRow = 6.5;
     var
       mMethodenManager: TMethodenManager;
       mMethode: TMethode;
@@ -1437,18 +1438,20 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
           then begin
             z:=z+1;
             mMethodeText := '('+Stri(z)+') '+st;  // Ziffer für später merken zum Anzeigen in den Legenden
+            hStl.Add(mMethodeText);
+
             mMethode:= TMethode.Create;
             try
               if mMethodenManager.FindMethode(ValNr(MethodenStl[i]), mMethode)
               then begin
                 if (Sprache=1)
-                then mMethodeText := mMethodeText + ' ' + mMethode.TextInOneLineEN// Ziffer für später merken zum Anzeigen in den Legenden
-                else mMethodeText := mMethodeText + ' ' + mMethode.TextInOneLineDEU;  // Ziffer für später merken zum Anzeigen in den Legenden
+                then hStl.AddStrings(mMethode.TextEN) //  mMethodeText := mMethodeText + ' ' + mMethode.TextEN.Text
+                else hStl.AddStrings(mMethode.TextDEU); //  mMethodeText := mMethodeText + ' ' + mMethode.TextDEU.Text;
               end;
             finally
               mMethode.Free;
             end;//try
-            hStl.Add(mMethodeText);
+//            hStl.Add(mMethodeText);
             MethodenStl[i]:=MethodenStl[i]+'A'+Stri(z);  // Unterpunkt anzeigen mit Nummer
           end;
 
@@ -1577,11 +1580,13 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
 
           for i:=0 to Stl.Count-1 do
             begin
-              if (GetArialTextLen(34,0,0,0,st+' '+Stl[i])>6.5) or
+
+              if (GetArialTextLen(34,0,0,0,st+' '+Stl[i])> cMaxLengthLegendRow) or
                  (Pos('<@',Stl[i])>0) or (Pos('@>',st)>0)  // neu ab 17.04.2008
                 then
                   begin
-                    while GetArialTextLen(34,0,0,0,st)<6.5 do st:=' '+st+' ';
+                    while GetArialTextLen(34,0,0,0,st)< cMaxLengthLegendRow
+                    do st:=' '+st+' ';
                     LegendeStl.Add(st);
                     st:=Stl[i];
                   end
@@ -1590,7 +1595,8 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
           if Length(st)>0
             then
               begin
-                while GetArialTextLen(34,0,0,0,st)<6.5 do st:=' '+st+' ';
+                while GetArialTextLen(34,0,0,0,st) < cMaxLengthLegendRow
+                do st:=' '+st+' ';
                 LegendeStl.Add(st);
               end;
           Stl.Clear;
@@ -1601,7 +1607,8 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
             then
                begin
                  st:= 'habilité par INAO.';
-                 while GetArialTextLen(34,0,0,0,st)<6.5 do st:=' '+st+' ';
+                 while GetArialTextLen(34,0,0,0,st) < cMaxLengthLegendRow
+                 do st:=' '+st+' ';
                  LegendeStl.Add(st);
                end;
     //MD 25.10.2012 Ende
@@ -1618,7 +1625,8 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
           for i:=0 to Stl.Count-1 do
             begin
               st:=Stl[i];
-              while GetArialTextLen(34,0,0,0,st)<6.5 do st:=' '+st+' ';
+              while GetArialTextLen(34,0,0,0,st) < cMaxLengthLegendRow
+              do st:=' '+st+' ';
               LegendeStl.Add(st);
             end;
         Stl.Free;

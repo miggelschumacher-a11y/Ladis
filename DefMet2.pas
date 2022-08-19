@@ -36,11 +36,11 @@ type
     Label3: TLabel;
     Fixiert: TLabel;
     DrButton: TSpeedButton;
-    lVerwendetin: TLabel;                                                       //MD 14.01.2013
+    lVerwendetin: TLabel;
     mVerwendetin: TMemo;
     srcMethode: TJvDataSource;
     DBMemo1: TDBMemo;
-    DBMemo2: TDBMemo;                                                        //MD 14.01.2013
+    DBMemo2: TDBMemo;
     procedure Load(Nr:integer);
     procedure Save(Nr:integer);
     procedure Decode;
@@ -50,8 +50,7 @@ type
     procedure Abbruch(Sender: TObject);
     procedure SetFeld(Sender : TWinControl; PageInd: integer; InpArt : byte);
     procedure LInput(Sender: TObject; var Key: Char);
-    procedure MerkeKeyDown(Sender: TObject; var Key: Word;
-                           Shift: TShiftState);
+    procedure MerkeKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure DoShowHint(Sender: TObject);
     procedure Checkinput(Sender: TObject; Control:integer);
     procedure JobEintragen(Sender: TObject);
@@ -62,20 +61,19 @@ type
     procedure FormDeactivate(Sender: TObject);
     procedure GetAnalyseartfuerMethode(Met: Integer; var Stl:Tstringlist);
     procedure DBMemo1Change(Sender: TObject);
-    procedure DBMemo1Enter(Sender: TObject);      //MD 14.01.2013
+    procedure DBMemo1Enter(Sender: TObject);
   private
-    { Private-Deklarationen }
-    NetJobNr : byte;  // eine Unique-Variable zur internen Unterscheidung
-    MaxIn : integer;  // Zähler für Eingabe-Felder
-    InArr : InArrType;
-    MerkHint : TNotifyEvent;
-    snr   : integer;  // als Such- und Blätter-Merker
-    Merk  : MethodeType;
-    MerkNeuflag : boolean;
+    NetJobNr: Byte;
+    MaxIn: Integer;
+    InArr: InArrType;
+    MerkHint: TNotifyEvent;
+    snr: Integer;
+    Merk: MethodeType;
+    MerkNeuflag: Boolean;
     fMethodeData: TMethodeData;
+    procedure SaveEx;
   public
-    { Public-Deklarationen }
-    Data  : MethodeType;
+    Data: MethodeType;
   end;
 
 
@@ -85,116 +83,9 @@ uses Druck1, Funktion, InText;
 
 {$R *.DFM}
 
-procedure TDefMethodenEingabe.SetFeld(Sender : TWinControl;
-                           PageInd: integer;
-                           InpArt : byte);
-begin
-  MaxIn:=MaxIn+1;
-  InArr[MaxIn].Sender:=Sender;
-  InArr[MaxIn].PageIndex:=PageInd;
-  InArr[MaxIn].InputArt:=InpArt;
-  InArr[0].InputArt:=MaxIn;
-end;
-
-procedure TDefMethodenEingabe.Load(nr:integer);
-begin
-  fSeek(fMethode,nr);
-  fRead(fMethode,Data);
-  Decode;
-  fMethodeData.SetDatasource(Data.Nummer,srcMethode);
-end;
-
-procedure TDefMethodenEingabe.Save(nr:integer);
-begin
-  if nr=0 then exit;
-  if CheckZugriffT(52)=false then exit;
-  Encode;
-  fSeek(fMethode,nr);
-  fWrite(fMethode,Data);
-
-  if(srcMethode.DataSet.State in [dsInsert,dsEdit])
-  then begin
-    srcMethode.DataSet['Nummer'] := Data.Nummer;
-    srcMethode.DataSet['Bezeichnung'] := Strip(Data.Bezeichnung);
-    srcMethode.DataSet.Post;
-  end;
-end;
-
-procedure TDefMethodenEingabe.DBMemo1Change(Sender: TObject);
-begin
-  if TDBMemo(Sender).Focused
-  and (Length(TDBMemo(Sender).Text) >= TDBMemo(Sender).MaxLength)
-  then LadisMessage(Format('Maximale Textlänge von %d erreicht!',[TDBMemo(Sender).MaxLength]));
-end;
-
-procedure TDefMethodenEingabe.DBMemo1Enter(Sender: TObject);
-begin
-  if (Length(TDBMemo(Sender).Text) >= TDBMemo(Sender).MaxLength)
-  then LadisMessage(Format('Maximale Textlänge von %d erreicht!',[TDBMemo(Sender).MaxLength]));
-end;
-
-procedure TDefMethodenEingabe.Decode;
-var Stl:Tstringlist;
-begin
-  Stl:=TStringlist.Create;                                                      //MD 14.01.2013
-  Bezeichnung.Text:=Strip(Data.Bezeichnung);
-  Methode.Text:=Strip(Data.Methode);
-  VerfahrenD.Text:=Strip(Data.VerfahrenD);
-  VerfahrenE.Text:=Strip(Data.VerfahrenE);
-  acc.Checked:=Data.AccNac=1;
-  Fixiert.Visible:=Data.fixiert=1;
-  Fixiert.Caption:=gx('1319:Methode kann nicht mehr geändert werden');
-  GetAnalyseartfuerMethode(Data.Nummer, Stl);                                   //MD 14.01.2013
-  mVerwendetin.Lines.Clear;                                                     //MD 14.01.2013
-  mVerwendetin.Lines.AddStrings(Stl);                                           //MD 14.01.2013
-  Stl.Free;                                                                     //MD 14.01.2013
-end;
-
-procedure TDefMethodenEingabe.Encode;
-begin
-  SetStr(Bezeichnung.Text,Data.Bezeichnung,Sizeof(Data.Bezeichnung));
-  SetStr(Methode.Text,Data.Methode,Sizeof(Data.Methode));
-  Data.AccNac:=0;
-  if acc.Checked then Data.AccNac:=1;
-  SetStr(VerfahrenD.Text,Data.VerfahrenD,Sizeof(Data.VerfahrenD));
-  SetStr(VerfahrenE.Text,Data.VerfahrenE,Sizeof(Data.VerfahrenE));
-end;
-
-procedure TDefMethodenEingabe.JobEintragen(Sender: TObject);
-begin
-  {$I *.txt}
-  fMethodeData:= TMethodeData.Create(Self);
-  MerkHint:=Application.OnHint;
-  NetJobNr:=AddJob(self,gx('1320:Methoden-Definition'),1);
-  if NetJobNr=0
-    then begin Close; exit; end;    // kein weiterer Platz für neue Jobs
-  SetScreenPosition(self,WFix.JobKoordinate[NetJobNr],NetJobNr);
-  if Fix.FixData.Technisch
-    then StatusZeile.Panels[2].Text:=gx('1321:Job ')+stri(NetJobNr);
-
-end;
-
-procedure TDefMethodenEingabe.JobAustragen(Sender: TObject; var Action: TCloseAction);
-begin
-  if snr>0
-    then NetUnLock(fMethode,snr,NetJobNr);
-  MerkScreenPosition(self,WFix.JobKoordinate[NetJobNr]);
-  Application.OnHint:=MerkHint;
-  DelJob(NetJobNr);
-  Action:=caFree;
-end;
-
-procedure TDefMethodenEingabe.SaveButtonClick(Sender: TObject);
-begin
-  Save(snr);
-  if Merk.Bezeichnung<>Data.Bezeichnung
-    then
-      begin
-        MethodeSuVz.DeleteStr(Merk.Bezeichnung,snr);
-        MethodeSuVz.InsertStr(Data.Bezeichnung,snr);
-      end;
-end;
-
+{
+*********************************************************************************************************************************************************************************************************************************************** TDefMethodenEingabe ************************************************************************************************************************************************************************************************************************************************
+}
 procedure TDefMethodenEingabe.Abbruch(Sender: TObject);
 begin
   StatusZeile.Panels.Items[0].Text:='';
@@ -202,59 +93,6 @@ begin
 
   if(srcMethode.DataSet.State in [dsInsert,dsEdit])
   then srcMethode.DataSet.Cancel;
-end;
-
-procedure TDefMethodenEingabe.Fertig(Sender: TObject);
-begin
-  Encode;
-  if (StrCmp(Merk,Data,SizeOf(Data))<>0) 
-    then
-      begin
-        if CheckZugriff(52)
-          then
-            begin
-              Data.Aenderungsdat:=Now;   // neue Datum+Zeit merken
-              SaveButtonClick(nil);
-            end
-          else
-            begin
-              ZurInfo(gx('1322:Zum Speichern dieser Methode haben Sie keine Berechtigung.'));
-            end;
-      end;
-  Close;
-end;
-
-procedure TDefMethodenEingabe.Run(Nr:integer; NeuFlag:boolean);
-begin
-  MerkNeuFlag:=NeuFlag;
-  snr:=MethodeNrVz.ReadInt(Nr);
-  if NetLock(fMethode,snr,NetJobNr)=false
-    then
-      begin
-        snr:=0;
-        Close;
-        exit;      // keine Korrektur möglich
-      end;
-
-  MaxIn:=0;
-  SetFeld(Bezeichnung ,-1,0);
-  SetFeld(Methode     ,-1,0);
-  SetFeld(VerfahrenD  ,-1,0);
-  SetFeld(VerfahrenE  ,-1,0);
-  SetFeld(acc         ,-1,0);
-
-  SetFeld(OkButton,-1,0);
-  SetFeld(ErrButton,-1,0);
-  SetFeld(SaveButton,-1,0);
-
-  ActiveControl:=Bezeichnung;
-  StatusZeile.Panels.Items[1].Text:='';
-
-  Load(snr);
-  Merk:=Data;
-  Caption:=gx('1323:Eingabe/Korrektur der Methode ')+Stri(Nr)+' '+
-           Strip(Bezeichnung.Text);
-  Show;
 end;
 
 procedure TDefMethodenEingabe.Checkinput(Sender: TObject; Control:integer);
@@ -294,18 +132,34 @@ begin
   ActiveControl:=InArr[AktIn].Sender;
 end;
 
-procedure TDefMethodenEingabe.LInput(Sender: TObject; var Key: Char);
+procedure TDefMethodenEingabe.DBMemo1Change(Sender: TObject);
 begin
-  KeyInput(GetInArt(Sender,InArr),Key);
+  if TDBMemo(Sender).Focused
+  and (Length(TDBMemo(Sender).Text) >= TDBMemo(Sender).MaxLength)
+  then LadisMessage(Format('Maximale Textlänge von %d erreicht!',[TDBMemo(Sender).MaxLength]));
 end;
 
-procedure TDefMethodenEingabe.MerkeKeyDown(Sender: TObject; var Key: Word;
-                                  Shift: TShiftState);
-var control : integer;
+procedure TDefMethodenEingabe.DBMemo1Enter(Sender: TObject);
 begin
-  IMerkeKeyDown(Sender,Key,Shift);
-  KeyinControl(GetInArt(Sender,InArr),control);
-  if control>0 then begin key:=0; Checkinput(Sender,control); end;
+  if (Length(TDBMemo(Sender).Text) >= TDBMemo(Sender).MaxLength)
+  then LadisMessage(Format('Maximale Textlänge von %d erreicht!',[TDBMemo(Sender).MaxLength]));
+end;
+
+procedure TDefMethodenEingabe.Decode;
+var Stl:Tstringlist;
+begin
+  Stl:=TStringlist.Create;                                                      //MD 14.01.2013
+  Bezeichnung.Text:=Strip(Data.Bezeichnung);
+  Methode.Text:=Strip(Data.Methode);
+  VerfahrenD.Text:=Strip(Data.VerfahrenD);
+  VerfahrenE.Text:=Strip(Data.VerfahrenE);
+  acc.Checked:=Data.AccNac=1;
+  Fixiert.Visible:=Data.fixiert=1;
+  Fixiert.Caption:=gx('1319:Methode kann nicht mehr geändert werden');
+  GetAnalyseartfuerMethode(Data.Nummer, Stl);                                   //MD 14.01.2013
+  mVerwendetin.Lines.Clear;                                                     //MD 14.01.2013
+  mVerwendetin.Lines.AddStrings(Stl);                                           //MD 14.01.2013
+  Stl.Free;                                                                     //MD 14.01.2013
 end;
 
 procedure TDefMethodenEingabe.DoShowHint(Sender: TObject);
@@ -313,7 +167,6 @@ begin
   StatusZeile.Panels[1].Text:=Application.Hint;
 end;
 
-//MD 15.02.2012 Beginn
 procedure TDefMethodenEingabe.DrButtonClick(Sender: TObject);
     procedure Einzelliste;
         var st : string;
@@ -358,7 +211,38 @@ procedure TDefMethodenEingabe.DrButtonClick(Sender: TObject);
 begin
   Einzelliste;
 end;
-//MD 15.02.2012 Ende
+
+procedure TDefMethodenEingabe.Encode;
+begin
+  SetStr(Bezeichnung.Text,Data.Bezeichnung,Sizeof(Data.Bezeichnung));
+  SetStr(Methode.Text,Data.Methode,Sizeof(Data.Methode));
+  Data.AccNac:=0;
+  if acc.Checked then Data.AccNac:=1;
+  SetStr(VerfahrenD.Text,Data.VerfahrenD,Sizeof(Data.VerfahrenD));
+  SetStr(VerfahrenE.Text,Data.VerfahrenE,Sizeof(Data.VerfahrenE));
+end;
+
+procedure TDefMethodenEingabe.Fertig(Sender: TObject);
+begin
+  Encode;
+  if (StrCmp(Merk,Data,SizeOf(Data))<>0)
+    then
+      begin
+        if CheckZugriff(52)
+          then
+            begin
+              Data.Aenderungsdat:=Now;   // neue Datum+Zeit merken
+              SaveButtonClick(nil);
+            end
+          else
+            begin
+              ZurInfo(gx('1322:Zum Speichern dieser Methode haben Sie keine Berechtigung.'));
+            end;
+      end;
+
+  SaveEx;
+  Close;
+end;
 
 procedure TDefMethodenEingabe.FormActivate(Sender: TObject);
 begin
@@ -373,15 +257,14 @@ begin
   ShowHint:=false;
 end;
 
-//MD 14.01.2013 Beginn
-Procedure TDefMethodenEingabe.GetAnalyseartfuerMethode(Met:Integer; var Stl:Tstringlist);
+procedure TDefMethodenEingabe.GetAnalyseartfuerMethode(Met: Integer; var Stl:Tstringlist);
 var Analyse: AnalyseType;
     ParaFix: ParaFixType;
     sn, nr, I, j, LastfixListNr: Integer;
     found: Boolean;
     st: aString;
     fsx: Tfilestream;
-Begin
+begin
   //Überschrift
   Stl.Add(gx('1056:Oberbegriff')+#9+#9+gx('5505:Analyseart')+' '+gx('5689:Deakt.')+'  '+'FL'+' '+gx('5690:ParaName'));
   AnalyseVz.Firstint(nr,sn,found);
@@ -436,7 +319,131 @@ Begin
     end;
 //Stl.Sort;
 end;
+
+procedure TDefMethodenEingabe.JobAustragen(Sender: TObject; var Action: TCloseAction);
+begin
+  if snr>0
+    then NetUnLock(fMethode,snr,NetJobNr);
+  MerkScreenPosition(self,WFix.JobKoordinate[NetJobNr]);
+  Application.OnHint:=MerkHint;
+  DelJob(NetJobNr);
+  Action:=caFree;
+end;
+
+procedure TDefMethodenEingabe.JobEintragen(Sender: TObject);
+begin
+  {$I *.txt}
+  fMethodeData:= TMethodeData.Create(Self);
+  MerkHint:=Application.OnHint;
+  NetJobNr:=AddJob(self,gx('1320:Methoden-Definition'),1);
+  if NetJobNr=0
+    then begin Close; exit; end;    // kein weiterer Platz für neue Jobs
+  SetScreenPosition(self,WFix.JobKoordinate[NetJobNr],NetJobNr);
+  if Fix.FixData.Technisch
+    then StatusZeile.Panels[2].Text:=gx('1321:Job ')+stri(NetJobNr);
+
+end;
+
+procedure TDefMethodenEingabe.LInput(Sender: TObject; var Key: Char);
+begin
+  KeyInput(GetInArt(Sender,InArr),Key);
+end;
+
+procedure TDefMethodenEingabe.Load(Nr:integer);
+begin
+  fSeek(fMethode,nr);
+  fRead(fMethode,Data);
+  Decode;
+  fMethodeData.SetDatasource(Data.Nummer,srcMethode);
+end;
+
+procedure TDefMethodenEingabe.MerkeKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+var control : integer;
+begin
+  IMerkeKeyDown(Sender,Key,Shift);
+  KeyinControl(GetInArt(Sender,InArr),control);
+  if control>0 then begin key:=0; Checkinput(Sender,control); end;
+end;
+
+procedure TDefMethodenEingabe.Run(Nr:integer; NeuFlag:boolean);
+begin
+  MerkNeuFlag:=NeuFlag;
+  snr:=MethodeNrVz.ReadInt(Nr);
+  if NetLock(fMethode,snr,NetJobNr)=false
+    then
+      begin
+        snr:=0;
+        Close;
+        exit;      // keine Korrektur möglich
+      end;
+
+  MaxIn:=0;
+  SetFeld(Bezeichnung ,-1,0);
+  SetFeld(Methode     ,-1,0);
+  SetFeld(VerfahrenD  ,-1,0);
+  SetFeld(VerfahrenE  ,-1,0);
+  SetFeld(acc         ,-1,0);
+
+  SetFeld(OkButton,-1,0);
+  SetFeld(ErrButton,-1,0);
+  SetFeld(SaveButton,-1,0);
+
+  ActiveControl:=Bezeichnung;
+  StatusZeile.Panels.Items[1].Text:='';
+
+  Load(snr);
+  Merk:=Data;
+  Caption:=gx('1323:Eingabe/Korrektur der Methode ')+Stri(Nr)+' '+
+           Strip(Bezeichnung.Text);
+  Show;
+end;
+
+procedure TDefMethodenEingabe.Save(Nr:integer);
+begin
+  if nr=0 then exit;
+  if CheckZugriffT(52)=false then exit;
+  Encode;
+  fSeek(fMethode,nr);
+  fWrite(fMethode,Data);
+  SaveEx;
+end;
+
+procedure TDefMethodenEingabe.SaveButtonClick(Sender: TObject);
+begin
+  Save(snr);
+  if Merk.Bezeichnung<>Data.Bezeichnung
+    then
+      begin
+        MethodeSuVz.DeleteStr(Merk.Bezeichnung,snr);
+        MethodeSuVz.InsertStr(Data.Bezeichnung,snr);
+      end;
+end;
+
+procedure TDefMethodenEingabe.SaveEx;
+begin
+  if(srcMethode.DataSet.State in [dsInsert,dsEdit])
+  then begin
+    srcMethode.DataSet['Nummer'] := Data.Nummer;
+    srcMethode.DataSet['Bezeichnung'] := Strip(Data.Bezeichnung);
+    srcMethode.DataSet.Post;
+  end;
+end;
+
+procedure TDefMethodenEingabe.SetFeld(Sender : TWinControl; PageInd: integer; InpArt : byte);
+begin
+  MaxIn:=MaxIn+1;
+  InArr[MaxIn].Sender:=Sender;
+  InArr[MaxIn].PageIndex:=PageInd;
+  InArr[MaxIn].InputArt:=InpArt;
+  InArr[0].InputArt:=MaxIn;
+end;
+
+//MD 15.02.2012 Beginn
+//MD 15.02.2012 Ende
+
+//MD 14.01.2013 Beginn
 //MD 14.01.2013 Ende
 
 {s.d.g.}
 end.
+
