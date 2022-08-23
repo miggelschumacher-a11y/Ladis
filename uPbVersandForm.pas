@@ -168,7 +168,7 @@ implementation
 
 uses
   TypInfo, uPruefsatz, Calls, uPbVersand, uMitarbeiterOrdner, Funktion, Sonstig, uPbAbschlussForm, uPbVersandMitarbeiterForm,
-  System.IOUtils, uKonfig, uScan, uBasisAutoAction, uBasisThreads,  dSyncDB,
+  System.IOUtils, uKonfig, uScan, uBasisAutoAction, uBasisThreads,  dSyncDB, Bemerkung,
   Vcl.Imaging.pngimage, uProbe, uFehler, uFehlerMemData, uProbenAnalyse;
 
 const
@@ -1122,7 +1122,8 @@ begin
         then begin
           mLadisProbe := mProbe.LadisProbe;
           grdAnalyse.DataSource.DataSet.Edit;
-          grdAnalyse.DataSource.DataSet.FieldByName('Bemerkung').AsString := GetStrEx(mLadisProbe.Infos, Length(mLadisProbe.Infos));
+//          grdAnalyse.DataSource.DataSet.FieldByName('Bemerkung').AsString := GetStrEx(mLadisProbe.Infos, Length(mLadisProbe.Infos));
+          grdAnalyse.DataSource.DataSet.FieldByName('Bemerkung').AsString :=  BemerkungFileOpen(mLadisProbe, false);
           grdAnalyse.DataSource.DataSet.FieldByName('BemerkungPbWesen').AsString := GetStrEx(mLadisProbe.PaBemerkung, Length(mLadisProbe.PaBemerkung));
         end;//if
         grdAnalyse.DataSource.DataSet.Next;
