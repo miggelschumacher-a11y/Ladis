@@ -3,7 +3,7 @@ unit dMethode;
 interface
 
 uses
-  System.SysUtils, System.Classes, Data.DB, Data.Win.ADODB;
+  System.SysUtils, System.Classes, Data.DB, Data.Win.ADODB, Typen;
 
 { TODO : Sprache übergeben }
 type
@@ -17,6 +17,7 @@ type
     procedure PrepIdWhereSql;
     procedure PrepNummerWhereSql;
     function LadeDaten(aREC_ID, aNummer: Integer; const aBezeichnung: string; aQuery: TADOQuery = nil): Boolean; overload;
+    function ExtractVerfahrenEx(aNummer: Integer; aSprache: TSprache; aExtractDest: TStringList): Boolean;
   public
     constructor Create(aOwner: TComponent); reintroduce;
     destructor Destroy; override;
@@ -71,26 +72,27 @@ begin
   inherited Destroy;
 end;
 
-function TMethodeData.ExtractVerfahrenExDEU(aNummer: Integer; aExtractDest: TStringList): Boolean;
+function TMethodeData.ExtractVerfahrenEx(aNummer: Integer; aSprache: TSprache; aExtractDest: TStringList): Boolean;
 begin
   result := false;
   aExtractDest.Clear;
   if LadeDaten(aNummer)
   then begin
-    aExtractDest.Text := MethodeQuery.FieldByName('VerfahrenExD').AsString;
+    if(aSprache = TSprache.Englisch)
+    then aExtractDest.Text := MethodeQuery.FieldByName('VerfahrenExE').AsString
+    else aExtractDest.Text := MethodeQuery.FieldByName('VerfahrenExD').AsString;
     result := true;
   end;//if
 end;
 
+function TMethodeData.ExtractVerfahrenExDEU(aNummer: Integer; aExtractDest: TStringList): Boolean;
+begin
+  result := ExtractVerfahrenEx(aNummer, TSprache.Deutsch, aExtractDest);
+end;
+
 function TMethodeData.ExtractVerfahrenExEN(aNummer: Integer; aExtractDest: TStringList): Boolean;
 begin
-  result := false;
-  aExtractDest.Clear;
-  if LadeDaten(aNummer)
-  then begin
-    aExtractDest.Text := MethodeQuery.FieldByName('VerfahrenExE').AsString;
-    result := true;
-  end;//if
+  result := ExtractVerfahrenEx(aNummer, TSprache.Englisch, aExtractDest);
 end;
 
 function TMethodeData.LadeDaten(aREC_ID, aNummer: Integer; const aBezeichnung: string; aQuery: TADOQuery = nil): Boolean;
@@ -198,6 +200,7 @@ begin
                 '', // aBezeichnung
                 MethodeQuery
               );
+  aDataSource.DataSet := MethodeQuery;
 end;
 
 class function TMethodeData.StaticExtractVerfahrenExDEU(aNummer: Integer; aExtractDest: TStringList): Boolean;
@@ -225,6 +228,7 @@ begin
 end;
 
 end.
+
 
 
 

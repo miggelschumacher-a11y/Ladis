@@ -4,7 +4,7 @@ interface
 
 uses
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs, Typen,
-  System.Generics.Collections, System.Generics.Defaults;
+  System.Generics.Collections, System.Generics.Defaults, uBasisList;
 
 type
   TPbXmlErstellModus = (
@@ -34,7 +34,7 @@ type
     property Ansprechpartner[Index: Integer]: TLadisAnsprechPartner read GetAnsprechpartner write SetAnsprechpartner;
   end;
 
-  TKundenListe = class(TObjectList<TKunde>)
+  TKundenListe = class(TBasisList<TKunde>)
   public
     type
       TSortKundeNr = class(TComparer<TKunde>)
@@ -42,7 +42,8 @@ type
         function Compare(const aKunde1, aKunde2: TKunde): Integer; override;
       end;
 
-    function FindByKundeNr(aKundeNr: Integer; aIsSorted: Boolean = false): TKunde;
+    function FindByKundeNr(aKundeNr: Integer; aIsSorted: Boolean = false): TKunde; overload;
+    function FindByKundeNr(aKundeNr: Integer; aFindList: TKundenListe; aIsSorted: Boolean = false; aStartIndex: Integer = 0): Boolean; overload;
     procedure FuelleAusLadis; overload;
     function LadisLoad(aSatzNr: Integer; aFileStream: TFileStream; var aKundenSatz: KundenType): Boolean;
     function GetAnzRecords(aFileStream: TFileStream = nil): Integer;
@@ -183,21 +184,29 @@ end;
 }
 function TKundenListe.FindByKundeNr(aKundeNr: Integer; aIsSorted: Boolean = false): TKunde;
 var
+  mFindList: TKundenListe;
+begin
+  result := nil;
+  mFindList:= TKundenListe.Create;
+  try
+    if FindByKundeNr(aKundeNr, mFindList,  aIsSorted, 0)
+    then result := mFindList[0];
+  finally
+    mFindList.Free;
+  end;
+end;
+
+function TKundenListe.FindByKundeNr(aKundeNr: Integer; aFindList: TKundenListe; aIsSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
+var
   mSuchKunde : TKunde;
   mLadisKunde : KundenType;
   mIndex : integer;
 begin
-  result := nil;
   FillChar(mLadisKunde, SizeOf(mLadisKunde),0);
   mLadisKunde.Nummer := aKundeNr;
   mSuchKunde := TKunde.Create(mLadisKunde);
   try
-    if not aIsSorted then
-      Sort(TSortKundeNr.Create);
-
-    if (BinarySearch(mSuchKunde, mIndex, TSortKundeNr.Create)) then begin
-      result := Items[mIndex];
-    end; //if
+    result := Find(mSuchKunde, aFindList, TSortKundeNr.Create, false, aStartIndex);
   finally
     mSuchKunde.Free;
   end;

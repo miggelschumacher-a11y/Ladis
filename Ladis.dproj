@@ -113,14 +113,14 @@
 			<DCC_StrictVarStrings>true</DCC_StrictVarStrings>
 			<DCC_LongStrings>true</DCC_LongStrings>
 			<DCC_AssertionsAtRuntime>true</DCC_AssertionsAtRuntime>
-			<VerInfo_MinorVer>7</VerInfo_MinorVer>
+			<VerInfo_MinorVer>8</VerInfo_MinorVer>
 			<VerInfo_MajorVer>2022</VerInfo_MajorVer>
-			<VerInfo_Release>1</VerInfo_Release>
+			<VerInfo_Release>10</VerInfo_Release>
 			<Debugger_SymbolSourcePath>C:\Projekte\LaDIS_Test;$(Debugger_SymbolSourcePath)</Debugger_SymbolSourcePath>
 			<DCC_TypedAtParameter>false</DCC_TypedAtParameter>
 			<DCC_MapFile>3</DCC_MapFile>
 			<VerInfo_IncludeVerInfo>true</VerInfo_IncludeVerInfo>
-			<VerInfo_Keys>CompanyName=;FileDescription=;FileVersion=2022.7.1.0;InternalName=;LegalCopyright=;LegalTrademarks=;OriginalFilename=;ProductName=;ProductVersion=1.0.0.0;Comments=</VerInfo_Keys>
+			<VerInfo_Keys>CompanyName=;FileDescription=;FileVersion=2022.8.10.0;InternalName=;LegalCopyright=;LegalTrademarks=;OriginalFilename=;ProductName=;ProductVersion=1.0.0.0;Comments=</VerInfo_Keys>
 			<VerInfo_Locale>1033</VerInfo_Locale>
 		</PropertyGroup>
 		<ItemGroup>
@@ -699,6 +699,8 @@
 				<Form>DataDB</Form>
 				<DesignClass>TDataModule</DesignClass>
 			</DCCReference>
+			<DCCReference Include="uMethode.pas"/>
+			<DCCReference Include="uMethodenManager.pas"/>
 			<None Include="ModelSupport_Ladis\default.txvpck"/>
 			<None Include="ModelSupport_Ladis\LaDis\default.txvpck"/>
 			<None Include="ModelSupport_Ladis\BemerkungText\default.txvpck"/>

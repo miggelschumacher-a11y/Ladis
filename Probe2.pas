@@ -83,7 +83,8 @@ uses
   Typen, NetzIO,Sonstig,Calls,NeuFrage,DruFrage, CheckLst, Bemerkung, BemerkungText, System.TypInfo,
   fUniLabAuftrag,uUniLabCSV, dSyncDB, InfoText, uShowPDF, Druck1, uPDF, uPoaPara, uPB_XML,
   uKorrektur, dFTP, dHeristo, uAnHeristo, dNMR, frxClass, frxBarcode, Data.DB, Datasnap.DBClient, frxDBSet,
-  uExportToExcel,uExportToExcelNevis, uEvalDB;
+  uExportToExcel,uExportToExcelNevis, uEvalDB, uKundeEx, uPruefSatz, uProbe,
+  uProbenAnalyse;
 
 
 type
@@ -420,6 +421,8 @@ type
       fprpStapelAbschlussPB: TStapelAbschlussPB;
       fprpAuftragOhnePi: TfAuftragOhnePi;
       FUniLabSql: TdUniLabSql;
+      fProbenAnalysenListe: TProbenAnalysenListe;
+      fCmpProbenAnalysenListe: TProbenAnalysenListe;
     procedure EvalKundenXML;
     procedure CheckWirkstoff(aEvalData : TEvalData; aPruefsatz: PruefType; aDrucker: TDru; aKunde: KundenType; aAnSatz: AnalyseType; aWirkstoffeEinbindeninPB : Boolean);
     procedure CheckBruker(aEvalData : TEvalData; aPruefsatz: PruefType; aDrucker: TDru; aKunde: KundenType; aAnSatz: AnalyseType; aMitInfo: Boolean = false);
@@ -464,11 +467,20 @@ type
     procedure C13_Import(var aPrSatz : PruefType; aSnr, aFileNr : integer);
     procedure SelectAnalyseZeile(aZeile : integer);
     class procedure HoleSprachen(mSprachenListePB: TStringList;aSucheIn : Byte);
+    {{
+    Prüft, ob der Kunde einen Prüfbericht möchte.
+    In "aProbenAnalysenListe" sind alle Analysen der Probe.
+    In "aDruckListe" sind alle Analysen, die in den Prüfbericht einfließen sollen.
+    }
+    function PruefeKomplettPB(aKunde: KundenType; aProbenAnalysenListe, aDruckListe: TProbenAnalysenListe): Boolean;
+    procedure AddProbenAnalyse(aKunde: KundenType; aProbePruefauftrag: TPruefAuftrag; aULfd: Integer; aProbenAnalysenListe: TProbenAnalysenListe);
     property prpPI_Nr: string read getPI_Nr;
     property prpMsgWin: THandle read fprpMsgWin write fprpMsgWin;
     property prpStapelAbschlussPB: TStapelAbschlussPB read fprpStapelAbschlussPB write fprpStapelAbschlussPB;
     property prpAuftragOhnePi: TfAuftragOhnePi read fprpAuftragOhnePi write fprpAuftragOhnePi;
     property prpSchwermetalleVorbelegen: Boolean read getSchwermetalleVorbelegen;
+    property ProbenAnalysenListe: TProbenAnalysenListe read fProbenAnalysenListe write fProbenAnalysenListe;
+    property DruckAnalysenListe: TProbenAnalysenListe read fCmpProbenAnalysenListe write fCmpProbenAnalysenListe;
   end;
 
   //procedure logXFEmail(pWho:string);  // Das ist zum testen                   //XF 04.06.2014
@@ -480,10 +492,10 @@ uses
      Funktion, Kunden2, Auswert, Combo, Match, Probe4, MemoText, GridEin, GridAusw,
      SelEin, TextEin, ProbeNU, scktcomp, InText, System.UITypes, uStapelVerarbeitung,
      dKalender, uPollenanalyse01, uPollenanalyse, Math, dC13, uNevis ,uNevisDB,
-     uCheckDateiParameter, uPruefsatzListeEx, uProbe, uPruefSatz, uPruefsatzPara, uStringlistEx,
+     uCheckDateiParameter, uPruefsatzListeEx, uPruefsatzPara, uStringlistEx,
      uAnalyse, uKunde, dPerformanceInfo, uDocuwareTyp, uPrognose, System.Generics.Collections,
-     uMesswertInfoDB, uZusatzInfo, uWirkstoffProbenAnalyse, uKundeEx, uWirkstoffDocManager,
-  uProbenTermin, uProbenAnalyse, uMesswertExDB, uAnalyseDB,System.IOUtils,
+     uMesswertInfoDB, uZusatzInfo, uWirkstoffProbenAnalyse, uWirkstoffDocManager,
+  uProbenTermin, uMesswertExDB, uAnalyseDB,System.IOUtils,
   uBrukerProbenAnalyse, uPbVersandManager, uEMail, uPbVersand;
 
 
@@ -637,6 +649,28 @@ begin
         LadisMessage(e.Message, mtWarning);
     end;
   end;
+end;
+
+procedure TProbeEin.AddProbenAnalyse(aKunde: KundenType; aProbePruefauftrag: TPruefAuftrag; aULfd: Integer; aProbenAnalysenListe: TProbenAnalysenListe);
+var
+  mPB64: Int64;
+  mPI64: Int64;
+begin
+  TryStrToInt64(getPI_Nr,mPI64);
+  TryStrToInt64(TPruefsatz.StaticGetPB(aProbePruefauftrag.PBDat,aProbePruefauftrag.PBLfd),mPB64);
+
+  aProbenAnalysenListe.Add(
+    TProbenAnalyse.Create(
+       mPB64,
+       '', // aPbVersion
+       mPI64,
+       IntToStr(aProbePruefauftrag.Art),
+       '', // aAnalyseName
+       aKunde.Nummer,
+       '', // aKundeName
+       0, //  ADataRowID,
+       aULfd,
+       aProbePruefauftrag.PaNr));
 end;
 
 procedure TProbeEin.Aktualisieren1Click(Sender: TObject);
@@ -3353,7 +3387,7 @@ begin
   PruefeProbenbezeichnungen();
 end;
 
-function TProbeEin.checkAnalyseCSM(aPI: int64; aAnalyse : Integer): Boolean;
+function TProbeEin.checkAnalyseCSM(aPI: Int64; aAnalyse : Integer): Boolean;
 var
   mFehlerListe : TStringlist;
 begin
@@ -3395,6 +3429,113 @@ begin
       mFehlerListe.Free;
     end;
   end;
+end;
+
+procedure TProbeEin.CheckBruker(aEvalData : TEvalData; aPruefsatz: PruefType; aDrucker: TDru; aKunde: KundenType; aAnSatz: AnalyseType; aMitInfo: Boolean = false);
+var
+  mPB: Int64;
+  mPI: Int64;
+  mBrukerDateiname : string;
+  mEmailPara: TStringlist;
+  mMailBody: TStringlist;
+  mInfo: TStringlist;
+  mEmail : TEmail;
+  I: Integer;
+  mPbVersand: TPbVersand;
+  mVersion: TVersion;
+begin
+  if TAnalyseDB.StaticIsBruker(Main.CurrentConString, aAnsatz.Nummer)
+  then begin
+    TryStrToInt64(self.getPI_Nr,mPI);
+    TryStrToInt64(GetPIKey(aPruefsatz.PbDat,aPruefsatz.PbLfd),mPB);
+    if TPbVersandManager.StaticFindBrukerPDF(Main.CurrentConString,mPI, mBrukerDateiname)
+    then begin
+      aDrucker.BrukerListPDF.Add(TBrukerPBA.Create(  mBrukerDateiname,
+                                                     aAnsatz.Nummer,
+                                                     mPB,
+                                                     mPI,
+                                                     TProbenAnalyse.StaticGetVersion(GetPIKey(aPruefsatz.PbDat,aPruefsatz.PbLfd)),
+                                                     aPruefsatz.ULfd,
+                                                     aKunde.Nummer,
+                                                     aPruefsatz.PaNr));
+
+      mVersion:= TVersion.Create;
+      try
+        mVersion.PbVersionInt := aPruefsatz.PbKorrNr;
+        mPbVersand := TPbVersand.Create( mBrukerDateiname,
+                                         IntToStr(mPB) + mVersion.PbVersion,
+                                         mPI,
+                                         IntToStr(aAnsatz.Nummer),
+                                         Strip(aAnsatz.Oberbegriff),
+                                         0, // DatasetRowID
+                                         aKunde.Nummer,
+                                         Strip(aKunde.Firma),
+                                         false, // EigeneMail
+                                         TPbVersandStatus.pbvsNeu,
+                                         true, // aOk,
+                                         aPruefSatz.ULfd,
+                                         '', // mBemerkungPI.Text,
+                                         '', // BemerkungFileOpen(mLadisProbe, false)
+                                         0, // DbID
+                                         FormatDateTime(cStrTimestamp,TFile.GetLastWriteTime(mBrukerDateiname)),
+                                         TFormularTyp.ftBruker,
+                                         TProbe.StaticGenehmigt(Data,aPruefsatz.ULfd),
+                                         aPruefsatz.PaNr
+                                         );
+      finally
+        mVersion.Free;
+      end;
+
+      aEvalData.PbVersandListe.Add(mPbVersand);
+    end
+    else if aMitInfo then
+    begin
+      mEmail := TEmail.Create(nil);
+      mInfo := TStringlist.Create;
+      mMailBody := TStringlist.Create;
+      mEmailPara := TStringlist.Create;
+      try
+        mInfo.Add(Format('PI: %s',[self.getPI_Nr]));
+        mInfo.Add(Format('Analyse-Nr: %d',[aAnsatz.Nummer]));
+        mInfo.Add(Format('Analyse-Name: %s',[Strip(aAnsatz.Oberbegriff)]));
+        mMailBody.AddStrings(mInfo);
+
+        mEmailPara.Values[TEmail.cParaEmailTyp] := TEmail.cEmailTyp[TEmail.TEmailTyp.Bruker];
+        if (mEmail.LadeEmailAdressen(mEmailPara) > 0)
+        then begin
+          mInfo.Add('');
+          mInfo.Add('An folgende Email-Adressen');
+          mInfo.Add('wird das Problem gesendet:');
+          mMailBody.Add('');
+          mMailBody.Add(Format('Sachbearbeiter: %s',[Calls.ZugriffKomplettName]));
+
+          mEmailPara.Values['From'] := 'Ladis-No-Reply@intertek.com';
+          mEmailPara.Values['Subject'] := 'Keine Bruker-Datei gefunden';
+          mEmailPara.Values['Body'] := mMailBody.Text;
+          mEmail.qrEmail.First;
+          i := 1;
+          while not mEmail.qrEmail.Eof
+          do begin
+            TEmail.StaticAddAdressToPara(mEmailPara,mEmail.qrEMail.FieldByName('Email').AsString, i);
+            mInfo.Add(Trim(mEmail.qrEMail.FieldByName('Email').AsString));
+            Inc(i);
+            mEmail.qrEmail.Next;
+          end;//while
+        end;//if
+
+        mEmail.SendeEmailSMTP(mEmailPara);
+        mInfo.Insert(0,'Der PB wird erstellt,');
+        mInfo.Insert(1,'aber es wurde keine Bruker-Datei gefunden!');
+        mInfo.Insert(2,'');
+        LadisMessage(mInfo.Text);
+      finally
+        mInfo.Free;
+        mMailBody.Free;
+        mEmailPara.Free;
+        mEmail.Free;
+      end;// try
+    end;//if
+  end; //if
 end;
 
 procedure TProbeEin.Checkinput(Sender: TObject; Control:integer);
@@ -3565,7 +3706,8 @@ begin
                                             mPI,
                                             TProbenAnalyse.StaticGetVersion(GetPIKey(aPruefsatz.PbDat,aPruefsatz.PbLfd)),
                                             aPruefsatz.ULfd,
-                                            aKunde.Nummer);
+                                            aKunde.Nummer,
+                                            aPruefsatz.PaNr);
     aDrucker.WirkstoffListPDF.Add(mWirkstoffPBA);
 
 //    mVersion:= TVersion.Create;
@@ -3600,110 +3742,6 @@ begin
 ////
 //    aEvalData.PbVersandListe.Add(mPbVersand);
   end;//if
-end;
-
-procedure TProbeEin.CheckBruker(aEvalData : TEvalData; aPruefsatz: PruefType; aDrucker: TDru; aKunde: KundenType; aAnSatz: AnalyseType; aMitInfo: Boolean = false);
-var
-  mPB: Int64;
-  mPI: Int64;
-  mBrukerDateiname : string;
-  mEmailPara: TStringlist;
-  mMailBody: TStringlist;
-  mInfo: TStringlist;
-  mEmail : TEmail;
-  I: Integer;
-  mPbVersand: TPbVersand;
-  mVersion: TVersion;
-begin
-  if TAnalyseDB.StaticIsBruker(Main.CurrentConString, aAnsatz.Nummer)
-  then begin
-    TryStrToInt64(self.getPI_Nr,mPI);
-    TryStrToInt64(GetPIKey(aPruefsatz.PbDat,aPruefsatz.PbLfd),mPB);
-    if TPbVersandManager.StaticFindBrukerPDF(Main.CurrentConString,mPI, mBrukerDateiname)
-    then begin
-      aDrucker.BrukerListPDF.Add(TBrukerPBA.Create(  mBrukerDateiname,
-                                                     aAnsatz.Nummer,
-                                                     mPB,
-                                                     mPI,
-                                                     TProbenAnalyse.StaticGetVersion(GetPIKey(aPruefsatz.PbDat,aPruefsatz.PbLfd)),
-                                                     aPruefsatz.ULfd,
-                                                     aKunde.Nummer));
-
-      mVersion:= TVersion.Create;
-      try
-        mVersion.PbVersionInt := aPruefsatz.PbKorrNr;
-        mPbVersand := TPbVersand.Create( mBrukerDateiname,
-                                         IntToStr(mPB) + mVersion.PbVersion,
-                                         mPI,
-                                         IntToStr(aAnsatz.Nummer),
-                                         Strip(aAnsatz.Oberbegriff),
-                                         0, // DatasetRowID
-                                         aKunde.Nummer,
-                                         Strip(aKunde.Firma),
-                                         false, // EigeneMail
-                                         TPbVersandStatus.pbvsNeu,
-                                         true, // aOk,
-                                         aPruefSatz.ULfd,
-                                         '', // mBemerkungPI.Text,
-                                         '', // BemerkungFileOpen(mLadisProbe, false)
-                                         0, // DbID
-                                         FormatDateTime(cStrTimestamp,TFile.GetLastWriteTime(mBrukerDateiname)),
-                                         TFormularTyp.ftBruker,
-                                         TProbe.StaticGenehmigt(Data,aPruefsatz.ULfd));
-      finally
-        mVersion.Free;
-      end;
-
-      aEvalData.PbVersandListe.Add(mPbVersand);
-    end
-    else if aMitInfo then
-    begin
-      mEmail := TEmail.Create(nil);
-      mInfo := TStringlist.Create;
-      mMailBody := TStringlist.Create;
-      mEmailPara := TStringlist.Create;
-      try
-        mInfo.Add(Format('PI: %s',[self.getPI_Nr]));
-        mInfo.Add(Format('Analyse-Nr: %d',[aAnsatz.Nummer]));
-        mInfo.Add(Format('Analyse-Name: %s',[Strip(aAnsatz.Oberbegriff)]));
-        mMailBody.AddStrings(mInfo);
-
-        mEmailPara.Values[TEmail.cParaEmailTyp] := TEmail.cEmailTyp[TEmail.TEmailTyp.Bruker];
-        if (mEmail.LadeEmailAdressen(mEmailPara) > 0)
-        then begin
-          mInfo.Add('');
-          mInfo.Add('An folgende Email-Adressen');
-          mInfo.Add('wird das Problem gesendet:');
-          mMailBody.Add('');
-          mMailBody.Add(Format('Sachbearbeiter: %s',[Calls.ZugriffKomplettName]));
-
-          mEmailPara.Values['From'] := 'Ladis-No-Reply@intertek.com';
-          mEmailPara.Values['Subject'] := 'Keine Bruker-Datei gefunden';
-          mEmailPara.Values['Body'] := mMailBody.Text;
-          mEmail.qrEmail.First;
-          i := 1;
-          while not mEmail.qrEmail.Eof
-          do begin
-            TEmail.StaticAddAdressToPara(mEmailPara,mEmail.qrEMail.FieldByName('Email').AsString, i);
-            mInfo.Add(Trim(mEmail.qrEMail.FieldByName('Email').AsString));
-            Inc(i);
-            mEmail.qrEmail.Next;
-          end;//while
-        end;//if
-
-        mEmail.SendeEmailSMTP(mEmailPara);
-        mInfo.Insert(0,'Der PB wird erstellt,');
-        mInfo.Insert(1,'aber es wurde keine Bruker-Datei gefunden!');
-        mInfo.Insert(2,'');
-        LadisMessage(mInfo.Text);
-      finally
-        mInfo.Free;
-        mMailBody.Free;
-        mEmailPara.Free;
-        mEmail.Free;
-      end;// try
-    end;//if
-  end; //if
 end;
 
 procedure TProbeEin.dieseKuAuftrNrkopieren1Click(Sender: TObject);
@@ -5050,28 +5088,6 @@ begin
       end;
 end;
 
-procedure TProbeEin.Prov(Sender: TObject);
-var
-  mPI: Int64;
-begin
-  Application.OnHint:=DoShowHint;
-  mnPollenanalysesetzen.Visible := CheckZugriff(268);
-  mnKorrektur.Visible := CheckZugriff(269);
-
-  ShowHint:=true;
-  Main.AktStat(gx('2804:Erfassung der Probe ')+cxPI+GetPiKey(AktDat,AktLfd));
-  if (PageControl1.ActivePage=TabErgebnis) then
-  begin
-    Load;
-    if CheckOnActivate then
-    begin
-      CheckOnActivate := false;
-      TryStrToInt64(GetPiKey(Data.PIDat,Data.PILfd), mPI);
-      PollenanalysePruefen(mPI, 1, MaxPruefAuftrag, false, false);
-    end;
-  end;
-end;
-
 procedure TProbeEin.FormDeactivate(Sender: TObject);
 begin
   ShowHint:=false;
@@ -5315,6 +5331,8 @@ end;
 
 procedure TProbeEin.JobAustragen(Sender: TObject; var Action: TCloseAction);
 begin
+  fProbenAnalysenListe.Free;
+  fCmpProbenAnalysenListe.Free;
   if MerkVereinbarungHwnd<>0
     then PostMessage(MerkVereinbarungHwnd,WM_USER+1,11,0);
   if MerkListboxNummern<>nil then MerkListboxNummern.Free;
@@ -5349,6 +5367,8 @@ begin
 //    fPruefPara := TPruefPara.Create(Main.prpConnectionString02)
 //  else
 //    fPruefPara := TPruefPara.Create(Main.prpConnectionString01);
+  fProbenAnalysenListe := TProbenAnalysenListe.Create;
+  fCmpProbenAnalysenListe := TProbenAnalysenListe.Create;
   CheckOnActivate := true;
   MerkHint:=Application.OnHint;
   MerkListboxNummern:=nil;
@@ -5995,6 +6015,7 @@ begin
   StrukturLabel.Caption:=gx('2748:Bereich: ')+calls.GetStrukturString(Struktur)+' '+st;
   AbschlussLabel.Visible:=Data.Abgeschlossen>0; // in rot anzeigen
 end;
+
 procedure TProbeEin.LockErrInfoFn(aErrInfo : TErrInfo);
 var
   i : Integer;
@@ -7291,7 +7312,38 @@ begin
       HoleSprachen(mSprachenListePB,mKuSatz.PBSprache);
       mSeitenZaehler01 := 0;
       mSeitenZaehler02 := 0;
-//            for i:= bis downto von
+
+// Muss hier wahrscheinlich nicht geprüft werden!
+//      // Kontroll-Liste leeren.
+//      ProbenAnalysenListe.Clear;
+//      // Druck-Liste leeren.
+//      DruckAnalysenListe.Clear;
+//      for i:= von to bis do
+//      begin
+//        // Daten in Kontroll-Liste.
+//        if (Data.PruefAuftrag[i].Art>0)
+//        then AddProbenAnalyse( mKuSatz,
+//                               Data.PruefAuftrag[i],
+//                               i,
+//                               ProbenAnalysenListe);
+//
+//        if (Data.PruefAuftrag[i].Art>0) and                     // belegter Auftrag
+//           (Data.PruefAuftrag[i].PruefErgebnis in [1..3]) and   // fertig bewertet
+//           (i>=ErgebnisGrid.Selection.Top) and
+//           (i<=ErgebnisGrid.Selection.Bottom)
+//        then begin
+//          // Daten in Vergleichs-Kontroll-Liste.
+//          AddProbenAnalyse(mKuSatz,
+//                           Data.PruefAuftrag[i],
+//                           i,
+//                           DruckAnalysenListe);
+//        end; //if
+//      end; //for
+//
+//      // Prüfen, ob der Kunde seine Ergebnisse in einem Prüfbericht bekommen möchte.
+//      if not PruefeKomplettPB(mKuSatz,ProbenAnalysenListe,DruckAnalysenListe)
+//      then exit;
+
       for i:= von to bis
       do begin
         if (Data.PruefAuftrag[i].Art>0)
@@ -7299,11 +7351,11 @@ begin
 //          and (Data.PruefAuftrag[i].FuerKunde = mKundeIndex)
         then begin
           if ArchivMj>0
-            then sn:=ArPruefVZ.ReadStr(GetPruefKey(Data.PiDat,Data.PiLfd,i))
-            else sn:=PruefVZ.ReadStr(GetPruefKey(Data.PiDat,Data.PiLfd,i));
+          then sn:=ArPruefVZ.ReadStr(GetPruefKey(Data.PiDat,Data.PiLfd,i))
+          else sn:=PruefVZ.ReadStr(GetPruefKey(Data.PiDat,Data.PiLfd,i));
 
-          if sn>0 then
-          begin
+          if sn>0
+          then begin
             if ArchivMj>0
             then begin
               fSeek(fArPruef,sn);
@@ -7548,7 +7600,6 @@ begin
   mExcelDateiname := '';
   FillChar(mHatZusatzInfoC13, Length(mHatZusatzInfoC13), false);
   FillChar(mHatStandardZusatzInfo, Length(mHatStandardZusatzInfo), false);
-
   F_PB_PruefenInXML := TStringlist.Create;
   FPI_XML_Data := TPI_XML_Data.Create;
   mEvalData := TEvalData.Create;
@@ -7594,20 +7645,37 @@ begin
       end;
       //
       Load;
+      // Kontroll-Liste leeren.
+      ProbenAnalysenListe.Clear;
+      // Vergleichs-Kontroll-Liste leeren.
+      DruckAnalysenListe.Clear;
       Clear(fk,Sizeof(fk));
       Clear(AiArr,Sizeof(AiArr));
       k:=0;
       for i:=1 to MaxPruefAuftrag do
       begin
+        GetKunde(GetKuNrFuerAuftrag(i, Data), mKundeInZeile);
+        // Daten in Kontroll-Liste.
+        if (Data.PruefAuftrag[i].Art>0)
+        then AddProbenAnalyse( mKundeInZeile,
+                               Data.PruefAuftrag[i],
+                               i,
+                               ProbenAnalysenListe);
+
         if (Data.PruefAuftrag[i].Art>0) and                     // belegter Auftrag
            (Data.PruefAuftrag[i].PruefErgebnis in [1..3]) and   // fertig bewertet
            (i>=ErgebnisGrid.Selection.Top) and
-           (i<=ErgebnisGrid.Selection.Bottom) then
-        begin
+           (i<=ErgebnisGrid.Selection.Bottom)
+        then begin
+          // Daten in Vergleichs-Kontroll-Liste.
+          AddProbenAnalyse(mKundeInZeile,
+                           Data.PruefAuftrag[i],
+                           i,
+                           DruckAnalysenListe);
           k:=k+1;
           fk[i]:=1;
-        end;
-      end;
+        end; //if
+      end; //for
       //
 
       if k=0 then exit;
@@ -7722,8 +7790,13 @@ begin
                     end;
 
                     GetKunde(GetKuNrFuerAuftrag(i, Data), mKundeInZeile);
+                    // Prüfen, ob der Kunde seine Ergebnisse in einem Prüfbericht bekommen möchte.
+                    if not PruefeKomplettPB(mKundeInZeile,ProbenAnalysenListe,DruckAnalysenListe)
+                    then exit;
+
                     case PrNr of
                       2 : begin
+
                             mPOA_ZielTyp := TZielTyp.ztDrucker;
                             if(Drucker4<>nil)and not EvalPoa(i,mSprachenListePB,Drucker4, PSatz, mSeite)
                             then exit;
@@ -8696,6 +8769,28 @@ begin
   end;
 end;
 
+procedure TProbeEin.Prov(Sender: TObject);
+var
+  mPI: Int64;
+begin
+  Application.OnHint:=DoShowHint;
+  mnPollenanalysesetzen.Visible := CheckZugriff(268);
+  mnKorrektur.Visible := CheckZugriff(269);
+
+  ShowHint:=true;
+  Main.AktStat(gx('2804:Erfassung der Probe ')+cxPI+GetPiKey(AktDat,AktLfd));
+  if (PageControl1.ActivePage=TabErgebnis) then
+  begin
+    Load;
+    if CheckOnActivate then
+    begin
+      CheckOnActivate := false;
+      TryStrToInt64(GetPiKey(Data.PIDat,Data.PILfd), mPI);
+      PollenanalysePruefen(mPI, 1, MaxPruefAuftrag, false, false);
+    end;
+  end;
+end;
+
 procedure TProbeEin.PruefApisolParameter(aProbe : ProbenType);
 begin
 //  if ArchivMj > 0 then
@@ -8834,6 +8929,46 @@ begin
   end;
 end;
 
+{{
+Prüft, ob der Kunde einen Prüfbericht möchte.
+In "aProbenAnalysenListe" sind alle Analysen der Probe.
+In "aDruckListe" sind alle Analysen, die in den Prüfbericht einfließen sollen.
+}
+function TProbeEin.PruefeKomplettPB(aKunde: KundenType; aProbenAnalysenListe, aDruckListe: TProbenAnalysenListe): Boolean;
+var
+  mPtrPruefSatz: TPruefSatz;
+  mFindKundenAnalysenListe: TProbenAnalysenListe;
+  mFindKundenDruckListe: TProbenAnalysenListe;
+  I: Integer;
+//  Probe
+begin
+  Result := true;
+  // Prüfen, ob der Kunde alle Aufträge, die ihn betreffen, in einem Prüfbericht haben möchte
+  if not TKundeEx.StaticKompletterAuftragInPB(Main.CurrentConString,aKunde.Nummer)
+  // Dem Kunden ist es egal, ob er die Prüfberichte komplett oder einzeln erhält.
+  // Weitere Prüfungen sind somit überflüssig und die Routine kann verlassen werden.
+  then exit;
+  // Der Kunde möchte seine Prüfberichte komplett erhalten
+  mFindKundenAnalysenListe := TProbenAnalysenListe.Create();
+  mFindKundenDruckListe := TProbenAnalysenListe.Create();
+  try
+    // Alle Analysen der Probe suchen, die zu dem Kunden gehören.
+    aProbenAnalysenListe.FindKundeNr(aKunde.Nummer,mFindKundenAnalysenListe);
+    // Alle Analysen des Kunden aus der Druckliste suchen.
+    aDruckListe.FindKundeNr(aKunde.Nummer,mFindKundenDruckListe);
+    // Die Anzahl der gefundenen Analysen, die für den Kunden gedruckt werden sollen,
+    // muss gleich der Anzahl der Analysen für den Kunden in der Probe sein.
+    if (mFindKundenAnalysenListe.Count <> mFindKundenDruckListe.Count)
+    then result := LadisJaNein([Format('Kunde: "%s"',[Strip(aKunde.Firma)]),
+                               'möchte seine Ergebnisse in einem Prüfbericht!',
+                               '', // Leerzeile
+                               'Trotzdem erstellen?']);
+  finally
+    mFindKundenDruckListe.Free;
+    mFindKundenAnalysenListe.Free;
+  end;
+end;
+
 procedure TProbeEin.PruefeProbenbezeichnungen;
 var
   mFehler : TStringlist;
@@ -8856,7 +8991,7 @@ begin
   end;
 end;
 
-function TProbeEin.PruefVersion(var aReferenz : Cardinal; aPI: Int64; aZeile : Integer): Boolean;
+function TProbeEin.PruefVersion(var aReferenz : Cardinal; aPI: int64; aZeile : Integer): Boolean;
 var
   mTmpRef : Cardinal;
   mMeldungen: TStringlist;
@@ -10542,6 +10677,23 @@ end;
 {s.d.g.}
 
 end.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

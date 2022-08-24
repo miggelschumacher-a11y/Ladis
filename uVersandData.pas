@@ -153,7 +153,8 @@ begin
                                             0,// DbID
                                             '', // TimeStamp
                                             aFormularTyp,
-                                            false // Dummy-Version
+                                            false, // Dummy-Version
+                                            mPruefSatz.LadisPruefsatz.PaNr
                                              ));
     finally
       mBemerkungPI.Free;

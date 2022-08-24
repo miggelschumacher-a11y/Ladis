@@ -160,8 +160,6 @@ object LafaktuBelegForm: TLafaktuBelegForm
         Align = alClient
         BevelOuter = bvNone
         TabOrder = 1
-        ExplicitLeft = 537
-        ExplicitWidth = 382
         object JvEmbeddedFormPanel1: TJvEmbeddedFormPanel
           Left = 0
           Top = 0
@@ -170,7 +168,6 @@ object LafaktuBelegForm: TLafaktuBelegForm
           AlwaysVisible = False
           Align = alTop
           TabOrder = 0
-          ExplicitWidth = 382
         end
       end
     end

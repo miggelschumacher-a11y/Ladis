@@ -9,17 +9,20 @@ type
   TSyncData = class(TDataModule)
     DB: TADOConnection;
     qrAuftraege: TADOQuery;
+    prcProbenExtraFields: TADOStoredProc;
     procedure DBBeforeConnect(Sender: TObject);
   public
     function ladeAuftraege(aPI : int64): Boolean;
     class procedure StaticSyncGenehmigungPruefAuftraege(var aData: ProbenType; aUlfd: Integer = 0);
+    function SetExtraFields(const aPI: string; aDruckKz, aOnHold, aNachMuster, aSPBVers: Integer; const aSPB_PAs: string; aSPB_Dat: TDatetime; const aSPB_Beurteilung: string; aRecID: Integer = 0): Integer;
+    class function StaticSetExtraFields(const aPI: string; aDruckKz, aOnHold, aNachMuster, aSPBVers: Integer; const aSPB_PAs: string; aSPB_Dat: TDatetime; const aSPB_Beurteilung: string; aRecID: Integer = 0): Integer; static;
   end;
 
 implementation
 
 {%CLASSGROUP 'System.Classes.TPersistent'}
 
-uses Funktion, Calls;
+uses Funktion, Calls, Variants, JclStrings;
 
 {$R *.dfm}
 {
@@ -42,6 +45,36 @@ begin
   except
     on E : Exception do
       LadisMessage(E.Message,mtWarning);
+  end;
+end;
+
+function TSyncData.SetExtraFields(const aPI: string; aDruckKz, aOnHold, aNachMuster, aSPBVers: Integer; const aSPB_PAs: string; aSPB_Dat: TDatetime; const aSPB_Beurteilung: string; aRecID: Integer = 0): Integer;
+begin
+  prcProbenExtraFields.Parameters.ParamByName('@PINr').value := aPI;
+  prcProbenExtraFields.Parameters.ParamByName('@DruckKz').value := aDruckKz;
+  prcProbenExtraFields.Parameters.ParamByName('@OnHold').value := aOnHold;
+  prcProbenExtraFields.Parameters.ParamByName('@Nachmuster').value := aNachmuster;
+  prcProbenExtraFields.Parameters.ParamByName('@SPBVers').value := aSPBVers;
+  prcProbenExtraFields.Parameters.ParamByName('@SPB_PAs').value := aSPB_PAs;
+
+  if(not SameText(DateToStr(aSPB_Dat), '30.12.1899'))
+  then prcProbenExtraFields.Parameters.ParamByName('@SPB_Dat').value := aSPB_Dat
+  else prcProbenExtraFields.Parameters.ParamByName('@SPB_Dat').value := NULL;
+
+  prcProbenExtraFields.Parameters.ParamByName('@SPB_Beurteilung').value := JclStrings.StrLeft(aSPB_Beurteilung,2000);
+  prcProbenExtraFields.ExecProc;
+  result := prcProbenExtraFields.Parameters.ParamByName('@RecID').value;
+end;
+
+class function TSyncData.StaticSetExtraFields(const aPI: string; aDruckKz, aOnHold, aNachMuster, aSPBVers: Integer; const aSPB_PAs: string; aSPB_Dat: TDatetime; const aSPB_Beurteilung: string; aRecID: Integer = 0): Integer;
+var
+  mSyncData : TSyncData;
+begin
+  mSyncData := TSyncData.Create(nil);
+  try
+    result := mSyncData.SetExtraFields(aPI,aDruckKz, aOnHold, aNachMuster, aSPBVers, aSPB_PAs, aSPB_Dat, aSPB_Beurteilung, aRecID);
+  finally
+    mSyncData.Free;
   end;
 end;
 
@@ -104,4 +137,7 @@ end;
 
 
 end.
+
+
+
 

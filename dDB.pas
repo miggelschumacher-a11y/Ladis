@@ -19,8 +19,6 @@ type
 
   end;
 
-var
-  DataDB: TDataDB;
 
 implementation
 
@@ -31,10 +29,7 @@ implementation
 procedure TDataDB.DBBeforeConnect(Sender: TObject);
 begin
 //  DB.ConnectionString := Main.prpConnectionString02;
-  if Main.prpDevMode then
-    DB.ConnectionString := Main.prpConnectionString02
-  else
-    DB.ConnectionString := Main.prpConnectionString01;
+  DB.ConnectionString := Main.CurrentConString;
   TMain.LogEvent('procedure TDataDB.DBBeforeConnect -> Conn-String: ' +DB.ConnectionString);
 end;
 

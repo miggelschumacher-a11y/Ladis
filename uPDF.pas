@@ -569,7 +569,9 @@ begin
               0, // DbID
               FormatDateTime(cStrTimeStamp,TFile.GetLastWriteTime(gtPDFDoc.FileName)),
               TFormularTyp(mFormularTyp),
-              false));
+              false,
+              0// PaNr
+              ));
       end;// for
      finally
        mIdentTexte.Free;

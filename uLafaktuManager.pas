@@ -311,15 +311,15 @@ begin
 
       mHilfsBelegKopf.LadisAuftrag := mBelegListe[i].LadisFakturAuftragType;
 
-      if(mHilfsBelegKopf.LadisAuftrag.Nummer > 0)
+      if(Abs(mHilfsBelegKopf.LadisAuftrag.Nummer) > 0)
       then begin
-        mHilfsBelegKopf.DbID := fLafaktuDB.LadeKopf(mHilfsBelegKopf.LadisAuftrag.Nummer);
+        mHilfsBelegKopf.DbID := fLafaktuDB.LadeKopf(Abs(mHilfsBelegKopf.LadisAuftrag.Nummer));
 
         if fMitInfo
         then begin
           fProgressbarData.NeuMax := false;
           fProgressbarData.CountUp := true;
-          fProgressbarData.UntenText := 'Beleg-Nr: ' + IntToStr(mHilfsBelegKopf.LadisAuftrag.Nummer);
+          fProgressbarData.UntenText := 'Beleg-Nr: ' + IntToStr(Abs(mHilfsBelegKopf.LadisAuftrag.Nummer));
 //          fProgressbarData.Info := Format('Lafaktu-Export --- Jahr %d --- %s --- %d/%d',[aJahr, mFakturBelegKopf.BelegTyp, i+1, mBelegListe.Count]);
           SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaProgress), Integer(fProgressbarData));
         end;//if
@@ -725,12 +725,12 @@ begin
                     then begin
                       if(aKopf.LadisFakturAuftragType.RechGut <> TLafaktu.cRechnung)
                       then exit;
-                      s := Format('Rechnung %d vom %s in Liste eingetragen',[aKopf.LadisFakturAuftragType.Nummer, FormatDateTime('dd.mm.yyyy',TConvertDatum.StaticIntDateToDateTime(aKopf.LadisFakturAuftragType.RechDat))])
+                      s := Format('Rechnung %d vom %s in Liste eingetragen',[Abs(aKopf.LadisFakturAuftragType.Nummer), FormatDateTime('dd.mm.yyyy',TConvertDatum.StaticIntDateToDateTime(aKopf.LadisFakturAuftragType.RechDat))])
                     end
                     else begin
                       if(aKopf.LadisFakturAuftragType.RechGut <> TLafaktu.cGutschrift)
                       then exit;
-                      s := Format('Gutschrift %d vom %s in Liste eingetragen',[aKopf.LadisFakturAuftragType.Nummer, FormatDateTime('dd.mm.yyyy',TConvertDatum.StaticIntDateToDateTime(aKopf.LadisFakturAuftragType.RechDat))]);
+                      s := Format('Gutschrift %d vom %s in Liste eingetragen',[Abs(aKopf.LadisFakturAuftragType.Nummer), FormatDateTime('dd.mm.yyyy',TConvertDatum.StaticIntDateToDateTime(aKopf.LadisFakturAuftragType.RechDat))]);
                     end;
 
                     aBelegListe.Add(aKopf);
@@ -784,7 +784,7 @@ begin
 
   mAenderungsDatumStr := DateTimeToStr(aFakturBelegKopf.LadisAuftrag.Aenderungsdat);
 
-  aSaveAuftragKopfPrimFn( aFakturBelegKopf.LadisAuftrag.Nummer,
+  aSaveAuftragKopfPrimFn( Abs(aFakturBelegKopf.LadisAuftrag.Nummer),
                           aFakturBelegKopf.BelegTyp,
                           Strip(aFakturBelegKopf.LadisAuftrag.Kuerzel),
                           aFakturBelegKopf.LadisAuftrag.Aenderungsdat,

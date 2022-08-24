@@ -231,35 +231,35 @@ begin
         // Dataset-Cursor merken
         mLoopLevelID := LadisDB.mtPruef.FieldByName('ID').AsInteger;
 
-        // Prüfen, ob es noch weitere Datensätze mit der PI gibt.
-        if not LadisDB.mtPruef.Locate('PI',mPI,[])
-        then mPiListe.Add(IntToStr(mPI));
-
-        // Prüfen, ob es noch weitere Datensätze mit dem PB gibt.
-        if not LadisDB.mtPruef.Locate('PBNr',mPB,[])
-        then mPbListe.Add(IntToStr(mPB));
-
-        // Prüfen, ob es noch weitere Datensätze mit der PA gibt.
-        if not LadisDB.mtPruef.Locate('PaNr',mPA,[])
-        then mPaNrListe.Add(IntToStr(mPA));
-
-        // Prüfen, ob es noch weitere Datensätze mit der Kunden-Nr gibt.
-        if not LadisDB.mtPruef.Locate('KundeNummer',mKundeNr,[])
-        then begin
-          mKundeNrListe.Add(IntToStr(mKundeNr));
-          mKundeNameListe.Add(mKundeName);
-        end;
-
-        // Prüfen, ob es noch weitere Datensätze mit der Analysen-Nr gibt.
-        if not LadisDB.mtPruef.Locate('Analyseart',mAnalyseNr,[])
-        then begin
-          mAnalyseNrListe.Add(IntToStr(mAnalyseNr));
-          mAnalyseNameListe.Add(mAnalyseName);
-        end;
-
-        // Prüfen, ob es noch weitere Datensätze mit dem PB-Datum gibt.
-        if not LadisDB.mtPruef.Locate('PB_Datum',mPB_Datum,[])
-        then mPBDatumListe.Add(mPB_DatumText);
+//        // Prüfen, ob es noch weitere Datensätze mit der PI gibt.
+//        if not LadisDB.mtPruef.Locate('PI',mPI,[])
+//        then mPiListe.Add(IntToStr(mPI));
+//
+//        // Prüfen, ob es noch weitere Datensätze mit dem PB gibt.
+//        if not LadisDB.mtPruef.Locate('PBNr',mPB,[])
+//        then mPbListe.Add(IntToStr(mPB));
+//
+//        // Prüfen, ob es noch weitere Datensätze mit der PA gibt.
+//        if not LadisDB.mtPruef.Locate('PaNr',mPA,[])
+//        then mPaNrListe.Add(IntToStr(mPA));
+//
+//        // Prüfen, ob es noch weitere Datensätze mit der Kunden-Nr gibt.
+//        if not LadisDB.mtPruef.Locate('KundeNummer',mKundeNr,[])
+//        then begin
+//          mKundeNrListe.Add(IntToStr(mKundeNr));
+//          mKundeNameListe.Add(mKundeName);
+//        end;
+//
+//        // Prüfen, ob es noch weitere Datensätze mit der Analysen-Nr gibt.
+//        if not LadisDB.mtPruef.Locate('Analyseart',mAnalyseNr,[])
+//        then begin
+//          mAnalyseNrListe.Add(IntToStr(mAnalyseNr));
+//          mAnalyseNameListe.Add(mAnalyseName);
+//        end;
+//
+//        // Prüfen, ob es noch weitere Datensätze mit dem PB-Datum gibt.
+//        if not LadisDB.mtPruef.Locate('PB_Datum',mPB_Datum,[])
+//        then mPBDatumListe.Add(mPB_DatumText);
 
         LadisDB.mtPruef.Locate('ID',mLoopLevelID,[]);
       end

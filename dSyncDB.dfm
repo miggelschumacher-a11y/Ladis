@@ -3,6 +3,7 @@ object SyncData: TSyncData
   Height = 150
   Width = 215
   object DB: TADOConnection
+    Connected = True
     ConnectionString = 
       'Provider=SQLOLEDB.1;Password=Winter2015!;Persist Security Info=T' +
       'rue;User ID=ladis;Initial Catalog=Test_Ladis;Data Source=EDEUBRE' +
@@ -36,5 +37,67 @@ object SyncData: TSyncData
       '')
     Left = 144
     Top = 24
+  end
+  object prcProbenExtraFields: TADOStoredProc
+    Connection = DB
+    ProcedureName = 'IU_ProbenExtraFields'
+    Parameters = <
+      item
+        Name = '@PiNr'
+        Attributes = [paNullable]
+        DataType = ftWideString
+        Size = 10
+      end
+      item
+        Name = '@DruckKz'
+        Attributes = [paNullable]
+        DataType = ftBCD
+        Precision = 6
+      end
+      item
+        Name = '@OnHold'
+        Attributes = [paNullable]
+        DataType = ftBCD
+        Precision = 6
+      end
+      item
+        Name = '@Nachmuster'
+        Attributes = [paNullable]
+        DataType = ftBCD
+        Precision = 6
+      end
+      item
+        Name = '@SPBVers'
+        Attributes = [paNullable]
+        DataType = ftBCD
+        Precision = 6
+      end
+      item
+        Name = '@SPB_PAs'
+        Attributes = [paNullable]
+        DataType = ftWideString
+        Size = 120
+      end
+      item
+        Name = '@SPB_Dat'
+        Attributes = [paNullable]
+        DataType = ftWideString
+        Size = 10
+      end
+      item
+        Name = '@SPB_Beurteilung'
+        Attributes = [paNullable]
+        DataType = ftWideString
+        Size = 2000
+      end
+      item
+        Name = '@ReciD'
+        Attributes = [paNullable]
+        DataType = ftInteger
+        Direction = pdInputOutput
+        Precision = 10
+      end>
+    Left = 40
+    Top = 88
   end
 end

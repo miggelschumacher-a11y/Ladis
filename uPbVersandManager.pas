@@ -128,6 +128,7 @@ type
       }
       fPB_NichtmehrPruefenListe: TStringList;
       fLockInfo: TCriticalSection;
+      fLockDurchsuchen: TCriticalSection;
       fLockProgress: TCriticalSection;
       fBrukerOrdner: string;
       fGreenFlag: TMemoryStream;
@@ -577,7 +578,8 @@ begin
                     0, // aDbID
                    '', //  aFileTimeStamp
                    TFormularTyp.ftUnbestimmt,
-                   false // Genehmigt
+                   false, // Genehmigt
+                   0 // PaNr
                    );
 
   fVersandCheckListe := TBasisList<TFehlerType>.Create();
@@ -641,6 +643,7 @@ begin
   fRedFlag.LoadFromFile(NormDirVz + 'icons\flag_red.png');
   fGreenFlag := TMemoryStream.Create();
   fGreenFlag.LoadFromFile(NormDirVz + 'icons\flag_green.png');
+  fLockDurchsuchen := TCriticalSection.Create();
 end;
 
 {{
@@ -649,6 +652,7 @@ First all owned fields are free'd, finally inherited Destroy is called.
 }
 destructor TPbVersandManager.Destroy;
 begin
+  FreeAndNil(fLockDurchsuchen);
   FreeAndNil(fGreenFlag);
   FreeAndNil(fRedFlag);
   FreeAndNil(fLockInfo);
@@ -1156,6 +1160,7 @@ begin
   end;
 end;
 
+//1 Achtung! Nicht Thread-Safe!
 procedure TPbVersandManager.CheckFormDatasets(aDateiListe: TStringList);
 var
   mOrgMstFiltered: Boolean;
@@ -1628,6 +1633,7 @@ var
   s, mTemplateText, mSignature: string;
   mKunde: TKunde;
   mDateiAnhaenge: TStringList;
+  mFehlendeDateien: TStringList;
   mMail : TMailItem;
 begin
   mKunde := TKunde.CreateSimple;
@@ -1635,7 +1641,10 @@ begin
   mEmailAdressen := TStringList.Create;
   mZusatzEmailAdressen := TStringList.Create;
   mDateiAnhaenge := TStringList.Create;
+  mFehlendeDateien:= TStringList.Create;
   try
+    mFehlendeDateien.Sorted := true;
+    mFehlendeDateien.Duplicates := TDuplicates.dupIgnore;
     mDateiAnhaenge.Sorted := true;
     mDateiAnhaenge.Duplicates := TDuplicates.dupIgnore;
     mMail := TMailItem.Create(Application);
@@ -1689,8 +1698,8 @@ begin
           for I := 0 to mEmailAdressen.Count - 1 do
           begin
             try
-              if (TEmail.StaticIsEmailValid(mEmailAdressen[I])) then
-                mMailItem.Recipients.Add(mEmailAdressen[I]);
+              if (TEmail.StaticIsEmailValid(mEmailAdressen[I]))
+              then mMailItem.Recipients.Add(mEmailAdressen[I]);
             except
               on SysUtils.Exception do
                 raise SysUtils.Exception.CreateFmt('"%s" ist keine gültige Email-Adresse!' + #13 + #10 +
@@ -1733,14 +1742,22 @@ begin
           mDateiAnhaenge.Add(aDateien[I]);
         end; // for
 
+        mFehlendeDateien.Clear;
         for I := 0 to mDateiAnhaenge.Count - 1 do
         begin
           s := Self.LokalOut + TPath.GetFileName(mDateiAnhaenge[I]);
-          if not FileExists(s) then
-          begin
-            LadisMessage(Format('Anhang-Datei "%s" nicht gefunden!', [s]));
-            continue;
-          end;
+          if not FileExists(s)
+          then begin
+            mFehlendeDateien.add(Format('Anhang-Datei "%s" nicht gefunden!', [s]));
+            // Ist die Datei im Bruker-Ordner?
+            s := IncludeTrailingPathDelimiter(fBrukerOrdner) + TPath.GetFileName(mDateiAnhaenge[I]);
+            if not FileExists(s)
+            then begin
+              mFehlendeDateien.add(Format('Anhang-Datei "%s" nicht gefunden!', [s]));
+              LadisMessage(mFehlendeDateien.Text);
+              continue;
+            end; //if
+          end;//if
 
           mMailItem.Attachments.Add(s, olByValue, I + 1, TPath.GetFileName(mDateiAnhaenge[I]));
           // Info fuer den Anwender
@@ -1771,6 +1788,7 @@ begin
     mKunde.Free;
     mZusatzEmailAdressen.Free;
     mEmailAdressen.Free;
+    mFehlendeDateien.Free;
     // FreeAndNil(fMail);
   end;
 end;
@@ -2165,24 +2183,29 @@ begin
 
       mVersion.PbVersion := Copy(mPbListe[j], 11, Length(mPbListe[j]));
       try
-        fVersandData.PbVersandListe.Add(TPbVersand.Create(
-          aDatei,
-          mPbListe[j],
-          mPiNummer,
-          '', // mAnalyse.LadisAnalyse.Nummer,
-          '', // Strip(mAnalyse.LadisAnalyse.Oberbegriff),
-          0, // DatasetRowID
-          mKundeNr, // mKunde.LadisKunde.Nummer,
-          '', // Strip(mKunde.LadisKunde.Firma),
-          false, // EigeneMail
-          TPbVersandStatus.pbvsNeu, true, // aOk,
-          0, // mPruefSatz.LadisPruefsatz.ULfd,
-          '', // mBemerkungPI.Text,
-          '', // BemerkungFileOpen(mLadisProbe, false)
-          0, // DbID
-          FormatDateTime(cStrTimeStamp,TFile.GetLastWriteTime(aDatei)),
-          TFormularTyp.ftUnbestimmt,
-          fPbVersandDB.Genehmigt(mPbNummer,mVersion.PbVersionInt)));
+        fVersandData.PbVersandListe.Add(
+          TPbVersand.Create(
+            aDatei,
+            mPbListe[j],
+            mPiNummer,
+            '', // mAnalyse.LadisAnalyse.Nummer,
+            '', // Strip(mAnalyse.LadisAnalyse.Oberbegriff),
+            0, // DatasetRowID
+            mKundeNr, // mKunde.LadisKunde.Nummer,
+            '', // Strip(mKunde.LadisKunde.Firma),
+            false, // EigeneMail
+            TPbVersandStatus.pbvsNeu, true, // aOk,
+            0, // mPruefSatz.LadisPruefsatz.ULfd,
+            '', // mBemerkungPI.Text,
+            '', // BemerkungFileOpen(mLadisProbe, false)
+            0, // DbID
+            FormatDateTime(cStrTimeStamp,TFile.GetLastWriteTime(aDatei)),
+            TFormularTyp.ftUnbestimmt,
+            fPbVersandDB.Genehmigt(mPbNummer,mVersion.PbVersionInt),
+            { TODO -cPa-Nr : Pa-Nr }
+            0 // PaNr
+            )// Create
+          ); //Add
       except
         on E: EVersandData do
           raise EPbVersandManager.Create(E.Message);
@@ -2750,7 +2773,8 @@ begin
               fPbVersandDB.SelectQuery.FieldByName('FileTimeStamp').AsString,
               TFormularTyp(fPbVersandDB.SelectQuery.FieldByName('FormularTyp').AsInteger),
               fPbVersandDB.Genehmigt(TPbVersand.StaticGetPB(VersandDatasetDB.FieldByName('PB').AsString),
-                                                            mVersion.PbVersionInt)
+                                                            mVersion.PbVersionInt),
+              0 // PaNr
               ));
       finally
         mVersion.Free;
@@ -3268,14 +3292,18 @@ var
   mOrgFilteredDtl: Boolean;
 begin
   // Wird der Ordner schon durchsucht?
-  if (WaitForSingleObject(fDurchsuchenLaeuftEvent, 0) <> WAIT_OBJECT_0)
-  then
-    // Der Ordner wird schon durchsucht.
-    exit;
+  if (WaitForSingleObject(fDurchsuchenLaeuftEvent, 500) <> WAIT_OBJECT_0)
+  // Der Ordner wird schon durchsucht.
+  then exit;
 
   try
-    // Damit gewartet wird, bis das Durchsuchen des Ordners fertig ist.
-    ResetEvent(fDurchsuchenLaeuftEvent);
+    fLockDurchsuchen.Enter;
+    try
+      // Damit gewartet wird, bis das Durchsuchen des Ordners fertig ist.
+      ResetEvent(fDurchsuchenLaeuftEvent);
+    finally
+      fLockDurchsuchen.Release;
+    end;
     fGestartetWann := now;
     fInfoTimer.Enabled := true;
 
@@ -3359,8 +3387,13 @@ begin
       FuelleVersandListe([TPbVersandStatus.pbvsNeu,TPbVersandStatus.pbvsVersendet], [Zugriff.Nummer], VersandListe);
     end;
   finally
-    // Das Ausfuehren dieser Routine wieder zulassen.
-    SetEvent(fDurchsuchenLaeuftEvent);
+    fLockDurchsuchen.Enter;
+    try
+      // Das Ausfuehren dieser Routine wieder zulassen.
+      SetEvent(fDurchsuchenLaeuftEvent);
+    finally
+      fLockDurchsuchen.Release;
+    end;
     fInfoTimer.Enabled := false;
     Application.ProcessMessages;
     s := 'Durchsuchen des OUT-Ordners abgeschlossen um ' + FormatDateTime('hh:nn:ss',now);
@@ -3777,7 +3810,9 @@ begin
                           0, // DbID
                           '', // Timestamp
                           TFormularTyp.ftUnbestimmt,
-                          false));
+                          false,
+                          0 // PaNr
+                          ));
     finally
       mFindListe.Free;
     end;
@@ -4754,6 +4789,9 @@ begin
   fVersendeteDateien.Clear;
   fVersandZeitPunkte.Clear;
   fKundenListe.Clear;
+  //
+  // Setzt fBrukerOrdner, wenn der Pfad in der DB abgelegt ist.
+  CheckBrukerOrdner;
   // Problemliste leeren.
   // Wird ggfs. in "ErstelleEinzelEmailVersandListe" bzw. "ErstelleSammelVersandListe" gefuellt;
   ErstelleEinzelEmailVersandListe;

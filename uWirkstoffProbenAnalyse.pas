@@ -48,7 +48,7 @@ type
     fInPBeinbinden: Boolean;
     fName: string;
   public
-    constructor Create(aID: Integer; aInPBeinbinden: Boolean; const aName: string; aAnalyseNr: Integer; aPB: LongWord; aPI: Int64; aPbVersion: string; aUlfd, aKundeNr: Integer);
+    constructor Create(aID: Integer; aInPBeinbinden: Boolean; const aName: string; aAnalyseNr: Integer; aPB: LongWord; aPI: Int64; aPbVersion: string; aUlfd, aKundeNr, aPA: Integer);
     function Copy: TDataWPA;
     {{
     True -> Das Wirkstoff-PDF soll in das PB-PDF eingebunden werden.
@@ -71,7 +71,7 @@ type
   }
   TWirkstoffPBA = class(TProbenAnalysePDF, IProbenAnalysePDF)
   public
-    constructor Create(aID: Integer; aInPBeinbinden: Boolean; const aName: string; aAnalyseNr: Integer; aPB: LongWord; aPI: int64; aPbVersion: string; aUlfd, aKundeNr: Integer);
+    constructor Create(aID: Integer; aInPBeinbinden: Boolean; const aName: string; aAnalyseNr: Integer; aPB: LongWord; aPI: int64; aPbVersion: string; aUlfd, aKundeNr, aPA: Integer);
     function CopyAnalysePDF: IProbenAnalysePDF; override;
     function GetPrintTitel(aSprache: TSprache): string;
   end;
@@ -342,9 +342,9 @@ end;
 {
 ***************************************************************************************************************************************************************************************************************************************************** TDataWPA *****************************************************************************************************************************************************************************************************************************************************
 }
-constructor TDataWPA.Create(aID: Integer; aInPBeinbinden: Boolean; const aName: string; aAnalyseNr: Integer; aPB: LongWord; aPI: Int64; aPbVersion: string; aUlfd, aKundeNr: Integer);
+constructor TDataWPA.Create(aID: Integer; aInPBeinbinden: Boolean; const aName: string; aAnalyseNr: Integer; aPB: LongWord; aPI: Int64; aPbVersion: string; aUlfd, aKundeNr, aPA: Integer);
 begin
-  inherited Create(aPB,aPbVersion,aPI,IntToStr(aAnalyseNr),'',aKundenr,'',0,aUlfd);
+  inherited Create(aPB,aPbVersion,aPI,IntToStr(aAnalyseNr),'',aKundenr,'',0,aUlfd,aPA);
   fInPBeinbinden := aInPBeinbinden;
   fName := aName;
   ID := aID;
@@ -355,7 +355,7 @@ var
   mTmp : integer;
 begin
   TryStrToInt(Analyse,mTmp);
-  result := TDataWPA.Create(ID, InPBeinbinden, Name, mTmp, PB, PI, PbVersion, Ulfd, KundeNr );
+  result := TDataWPA.Create(ID, InPBeinbinden, Name, mTmp, PB, PI, PbVersion, Ulfd, KundeNr, PA );
 end;
 
 {
@@ -410,15 +410,15 @@ end;
 {
 ************************************************************************************************************************************************************************************************************************************************** TWirkstoffPBA ***************************************************************************************************************************************************************************************************************************************************
 }
-constructor TWirkstoffPBA.Create(aID: Integer; aInPBeinbinden: Boolean; const aName: string; aAnalyseNr: Integer; aPB: LongWord; aPI: int64; aPbVersion: string; aUlfd, aKundeNr: Integer);
+constructor TWirkstoffPBA.Create(aID: Integer; aInPBeinbinden: Boolean; const aName: string; aAnalyseNr: Integer; aPB: LongWord; aPI: int64; aPbVersion: string; aUlfd, aKundeNr, aPA: Integer);
 begin
-  inherited Create(aID, aInPBeinbinden, aName, aAnalyseNr, aPB, aPI, aPbVersion, aUlfd, aKundeNr);
+  inherited Create(aID, aInPBeinbinden, aName, aAnalyseNr, aPB, aPI, aPbVersion, aUlfd, aKundeNr, PA);
   fonPrinterTitelFn := GetPrintTitel;
 end;
 
 function TWirkstoffPBA.CopyAnalysePDF: IProbenAnalysePDF;
 begin
-  result := TWirkstoffPBA.Create(ID, InPBeinbinden, Name, AnalyseAsInt, PB, PI, PbVersion, Ulfd, KundeNr );
+  result := TWirkstoffPBA.Create(ID, InPBeinbinden, Name, AnalyseAsInt, PB, PI, PbVersion, Ulfd, KundeNr, PA );
 end;
 
 function TWirkstoffPBA.GetPrintTitel(aSprache: TSprache): string;

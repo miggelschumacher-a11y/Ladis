@@ -3754,7 +3754,7 @@ begin
 //                                   2020,yearof(now),
 //                                   true // Mit Info
 //                                   );
-//    TLafaktuExportManager.StaticShowBelege(CurrentConString);
+//    TLafaktuManager.StaticShowBelege(CurrentConString);
 
 end;
 

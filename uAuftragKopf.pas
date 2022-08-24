@@ -108,7 +108,7 @@ end;
 
 function TAuftragKopf.GetNummer: Integer;
 begin
-  result := self.LadisKopfData.LadisFakturAuftragType.Nummer;
+  result := Abs(self.LadisKopfData.LadisFakturAuftragType.Nummer);
 end;
 
 procedure TAuftragKopf.InitIndexDatei(aJahr: Integer; aBelegArt: Char);
@@ -128,7 +128,7 @@ begin
   aFileStream.Read(aLadisFakturAuftrag,Sizeof(aLadisFakturAuftrag));
   EntschluesselnBuf(aLadisFakturAuftrag,sizeOf(aLadisFakturAuftrag));
   LadisKopfData.LadisFakturAuftragType := aLadisFakturAuftrag;
-  result := (aLadisFakturAuftrag.Nummer > 0);
+  result := (Abs(aLadisFakturAuftrag.Nummer) > 0);
 end;
 
 procedure TAuftragKopf.LadisLoad(aJahr: Integer; aBelegTyp: TLafaktuBelegTyp; aBeforeLoadFn: TLadisBeforeLoadKopfFn; aLadisLoadFn: TLadisLoadKopfFn; aAbbruchFn: TLadisAbbruchKopfFn; aAfterLoadFn: TLadisAfterLoadKopfFn);
@@ -168,14 +168,18 @@ begin
       and aAbbruchFn(fLadisKopfFnData)
       then exit;
 
-      if LadisLoad(mKopfSatzNr, fFileStream, mLadisFakturAuftrag)
-      then begin
+      try
+        if not LadisLoad(mKopfSatzNr, fFileStream, mLadisFakturAuftrag)
+        or (mLadisFakturAuftrag.RechGut <> cLafaktuBelegTyp[aBelegTyp])
+        then continue;
+
         mLadisKopfData := TLadisKopfData.Create;
         mLadisKopfData.LadisFakturAuftragType := mLadisFakturAuftrag;
         aLadisLoadFn(mLadisKopfData, fLadisKopfFnData);
+      finally
+        Inc(mKopfSatzNr);
       end;
-      Inc(mKopfSatzNr);
-    end;
+    end;//while
 
     if Assigned(aAfterLoadFn)
     then aAfterLoadFn(fLadisKopfFnData);
