@@ -39,10 +39,12 @@ type
   private
     fLadisFakturAuftragType: AuftragType;
     fDatenbankID: Integer;
+    fJahr: Integer;
   public
     procedure ClearLadisDaten;
     property LadisFakturAuftragType: AuftragType read fLadisFakturAuftragType write fLadisFakturAuftragType;
     property DatenbankID: Integer read fDatenbankID write fDatenbankID;
+    property Jahr: Integer read fJahr write fJahr;
   end;
 
   TLadisLoadKopfFn = reference to procedure(aKopf: TLadisKopfData; var aLadisKopfFnData: TLafaktuKopfLoadData);
@@ -63,10 +65,13 @@ type
     function GetBelegTyp: AnsiChar; stdcall;
     function GetLadisAuftrag: AuftragType; stdcall;
     procedure SetLadisAuftrag(Value: AuftragType); stdcall;
+    function GetJahr:integer;
+    procedure SetJahr(Value: Integer);
     function LadisLoadBelegNr(aBelegNr, aJahr: Integer; aBelegTyp: TLafaktuBelegTyp): Boolean; stdcall;
     procedure LadisLoad(aJahr: Integer; aBelegTyp: TLafaktuBelegTyp; aBeforeLoadFn: TLadisBeforeLoadKopfFn; aLadisLoadFn: TLadisLoadKopfFn; aAbbruchFn: TLadisAbbruchKopfFn; aAfterLoadFn: TLadisAfterLoadKopfFn); overload;
     property BelegTyp: AnsiChar read GetBelegTyp;
     property LadisAuftrag: AuftragType read GetLadisAuftrag write SetLadisAuftrag;
+    property Jahr: integer read GetJahr write SetJahr;
   end;
 
   IFakturBelegPos = interface(IFakturBeleg)
