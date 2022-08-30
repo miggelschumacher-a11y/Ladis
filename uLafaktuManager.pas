@@ -224,7 +224,7 @@ begin
               aJahr,
               aNummer,
               aNotEqualList,
-              TLafaktu.StaticGetRgPosDatei(aJahr,aNummer),
+              TLafaktu.StaticGetGuPosDatei(aJahr,aNummer),
               TLafaktu.cGutschrift);
 end;
 
