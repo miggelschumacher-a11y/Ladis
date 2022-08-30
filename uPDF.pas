@@ -359,21 +359,23 @@ begin
 
   mProgressbarData := TProgressbarHelper.Create(Integer(self), DurchsuchenAbbrechen);
   try
-    if MitInfo then begin
+    if MitInfo
+    then begin
       mProgressbarData.Max := gtPDFDoc.PageCount;
       mProgressbarData.Info := Format('Suche Kunde in "%s" --- Datei %d/%d',[TPath.GetFileName(gtPDFDoc.FileName),aDateiIndex,aDateiAnz]);
       SendMessage(Application.MainFormHandle,cOnProgressbar,Integer(TProgressbarAction.pbaStart),Integer(mProgressbarData));
     end;
 
-    if Abgebrochen then
-      exit;
+    if Abgebrochen
+    then exit;
 
     mSearch := gtPDFDoc.SearchFirst(cKundeNrStart, [stCaseSensitive]);
-    if MitInfo then
-      mProgressbarData.UntenText := 'Suche Kunde';
+    if MitInfo
+    then mProgressbarData.UntenText := 'Suche Kunde';
 
-    if MitInfo then
-      SendMessage(Application.MainFormHandle,cOnProgressbar,Integer(TProgressbarAction.pbaProgress),Integer(mProgressbarData));
+    if MitInfo
+    then SendMessage(Application.MainFormHandle,cOnProgressbar,Integer(TProgressbarAction.pbaProgress),Integer(mProgressbarData));
+
     // Wurde der Suchbegriff gefunden?
     if not Assigned(mSearch)
     or Abgebrochen
@@ -385,10 +387,10 @@ begin
      s := JclStrings.StrRemoveChars(StrAfter(cKundeNrStart, mSearch.Line), [' ']);
      s := JclStrings.StrRemoveChars(StrBefore(cKundeNrEnde, s), [' ']);
      if StrIsDigit(s)
-     then
-       aKundeNr := s;
+     then aKundeNr := s;
   finally
-    if MitInfo then begin
+    if MitInfo
+    then begin
       mProgressbarData.UntenText := Format('Datei "%s" --- Suche nach PI abgeschlossen!',[TPath.GetFileName(gtPDFDoc.FileName)]);
       SendMessage(Application.MainFormHandle,cOnProgressbar,Integer(TProgressbarAction.pbaEnd),Integer(mProgressbarData));
     end;
@@ -482,10 +484,8 @@ begin
     then aPB_VersandListe.Clear;
 
     if aSuchInKeywords
-    then begin
-      mIdentListe.Text := gtPDFDoc.DocInfo.Keywords;
-    end else
-    begin
+    then mIdentListe.Text := gtPDFDoc.DocInfo.Keywords
+    else begin
       mSearch := gtPDFDoc.SearchFirst(cID_String_Start, [stCaseSensitive]);
       repeat
         if Assigned(mSearch)
@@ -1018,6 +1018,9 @@ end;
 
 
 end.
+
+
+
 
 
 

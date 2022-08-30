@@ -206,7 +206,8 @@ uses  Messages, SysUtils, FileCtrl, Dialogs,Math,dC13,System.Generics.Collection
       NetzIO, Funktion, Film, InfoText, Combo, dErgebnisText, uNevis, uFixPara, uStringlistEx,
       uPruefPara, uPruefsatz, uAnalyse, uKunde, uDocuwareTyp, uDocuware, uDocuwarePara, uZusatzInfo, uNummernliste, uKundeEx, uAnalysenManager,
   uProbe, uException, uMesswertExDB, uMesswertEx, uAnalyseDB, JclStrings,
-  dMethode, uMethode, uMethodenManager;
+  dMethode, uMethode, uMethodenManager, uPbVersandManager, uPbVersandDB,
+  PDFCreator_TLB;
 
 const
   cMaxWertFloatFormat = '0.#####';
@@ -1738,7 +1739,7 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
       end;
     end;
 
-    procedure SetItendData(aFormularTyp : TFormularTyp);
+    procedure SetIdentData(aFormularTyp : TFormularTyp);
     var
       mSprache : TSprache;
       mPB_KundeNr : Integer;
@@ -1830,6 +1831,8 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
     procedure PrintAIKopf();
     var st,sh : string;
         d : TTag;
+        mVersion: TVersion;
+
     begin
       Unterseite:=Unterseite+1;
       with Drucker do
@@ -1864,7 +1867,11 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
           PrintXYreal(2,PageY+0.5,st);
           RahmenXY(1,Trunc(PageY)-1,81,Trunc(PageY+0.9)+1,2,0,0);
           SetSchrift(34,0,0,'');   // statt 36
-          SetItendData(TFormularTyp.ftZusatzInfo);
+          SetIdentData(TFormularTyp.ftZusatzInfo);
+          TPbVersandManager.StaticCheckAI(Main.CurrentConString,
+                                          PSatz,
+                                          KuSatz.Nummer,
+                                          Zugriff.Nummer)
         end;
     end;
     procedure PrintKopf;
@@ -2123,7 +2130,7 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
           then ry:=AddrY
           else ry:=AddrY+1;
 
-          SetItendData(TFormularTyp.ftPruefberichtPDF);
+          SetIdentData(TFormularTyp.ftPruefberichtPDF);
 
           PrintXYreal(2,ry,st);
 

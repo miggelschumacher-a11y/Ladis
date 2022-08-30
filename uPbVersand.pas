@@ -7,7 +7,13 @@ uses
   System.Generics.Collections, System.Generics.Defaults, uProbenAnalyse, Typen ;
 
 type
-  TPbVersandStatus =  (pbvsUnbestimmt, pbvsNeu, pbvsFertigFuerVersand, pbvsVersendet, pbvsAbgeschlossen, pbvsNeuOhneDatei, pbvsDeleted);
+  TPbVersandStatus =  (pbvsUnbestimmt,
+                       pbvsNeu,
+                       pbvsFertigFuerVersand,
+                       pbvsVersendet,
+                       pbvsAbgeschlossen,
+                       pbvsNeuOhneDatei,
+                       pbvsDeleted);
 const
   cPbVersandStatus : array[TPbVersandStatus] of string[20] = ('Unbestimmt', 'Neu', 'In Outlook Email', 'Versendet', 'Abgeschlossen', 'NeuOhneDatei', 'Deleted');
 
@@ -150,8 +156,8 @@ begin
 //  then fFileTimeStamp := TFile.GetLastWriteTime(aDatei);
   fDbID := aDbID;
   fUnformatedFileTimeStamp := aFileTimeStamp;
-FormularTyp := aFormularTyp;
-fGenehmigt := aGenehmigt;
+  fFormularTyp := aFormularTyp;
+  fGenehmigt := aGenehmigt;
 end;
 
 destructor TPbVersand.Destroy;

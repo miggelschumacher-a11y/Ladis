@@ -1505,6 +1505,7 @@ begin
       // Prüfen, ob es für die eigene Mitarbeiter-Nummer mit der Prüfberichts-Nummer bereits einen Datensatz gibt.
       if fPbVersandDB.SelectQuery.IsEmpty
       then
+       // Es gibt für die eigene Mitarbeiter-Nummer mit der Prüfberichts-Nummer keinen Datensatz.
         fPbVersandDB.IU_Versand( mPB,
                                  mPI64,
                                  mKunde.LadisKunde.Nummer,
