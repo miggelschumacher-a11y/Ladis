@@ -338,7 +338,11 @@ begin
   //        mit dem Entsprechenden aus der DB geprueft.
   //        Wenn Ungleichheiten auftreten, werden sie in der Liste „mNotEqualPosList“ gesammelt.
           mNotEqualPosList.Clear;
-//          aExportBelegPosFn(mFakturBelegKopf,aJahr,mFakturBelegKopf.GetNummer,mNotEqualPosList);
+          aExportBelegPosFn(mHilfsBelegKopf,
+                            mBelegListe[i].Jahr,
+                            mHilfsBelegKopf.GetNummer,
+                            mNotEqualPosList);
+//          (aBelegKopf: IFakturBelegKopf; aJahr, aNummer: Integer; aNotEqualList: TList<IFakturBelegPos>) of object;
   //        Falls die Liste „mNotEqualPosList“ nicht leer ist oder „mBelegKopfOk“ „false“ ist, wird per
   //        „EFakturUngleich“-Execption ein Rollback ausgefuehrt.
           if (mNotEqualPosList.Count > 0)
@@ -733,6 +737,7 @@ begin
                       s := Format('Gutschrift %d vom %s in Liste eingetragen',[Abs(aKopf.LadisFakturAuftragType.Nummer), FormatDateTime('dd.mm.yyyy',TConvertDatum.StaticIntDateToDateTime(aKopf.LadisFakturAuftragType.RechDat))]);
                     end;
 
+                    aKopf.Jahr := mJahr;
                     aBelegListe.Add(aKopf);
                     aLadisKopfFnData.TouchedRecords := aBelegListe.Count;
 

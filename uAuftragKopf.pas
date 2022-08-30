@@ -15,6 +15,9 @@ type
     fMsgWin: THandle;
     fLadisKopfFnData: TLafaktuKopfLoadData;
     fLadisKopfData: TLadisKopfData;
+    fJahr: Integer;
+    function GetJahr: Integer;
+    procedure SetJahr(Value: Integer);
   protected
     fAuftragKopfMvz: TMVerz;
     fCommFileNr: Integer;
@@ -44,6 +47,7 @@ type
     property DbID: Integer read GetDbID write SetDbID;
     property MsgWin: THandle read fMsgWin write fMsgWin;
     property LadisKopfData: TLadisKopfData read fLadisKopfData write fLadisKopfData;
+    property Jahr: Integer read GetJahr write SetJahr;
   end;
 
 
@@ -99,6 +103,11 @@ end;
 function TAuftragKopf.GetDbID: Integer;
 begin
   result := fDbID;
+end;
+
+function TAuftragKopf.GetJahr: Integer;
+begin
+  result := fJahr;
 end;
 
 function TAuftragKopf.GetLadisAuftrag: AuftragType;
@@ -236,6 +245,11 @@ end;
 procedure TAuftragKopf.SetDbID(Value: Integer);
 begin
   fDbID := Value;
+end;
+
+procedure TAuftragKopf.SetJahr(Value: Integer);
+begin
+  fJahr := Value;
 end;
 
 procedure TAuftragKopf.SetLadisAuftrag(Value: AuftragType);
