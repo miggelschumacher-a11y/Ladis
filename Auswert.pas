@@ -5090,8 +5090,8 @@ begin
                  f.SaveToFile(xmlPath);
                  //
                  // XF 25.04.2017 -- Nach Kunde auch speichern...
-                 if length(xmlPathNachKunde)<>length(NormDirVz) then
-                   f.SaveToFile(xmlPathNachKunde);
+                 if length(xmlPathNachKunde)<>length(NormDirVz)
+                 then f.SaveToFile(xmlPathNachKunde);
                end;
                //
               finally
