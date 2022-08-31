@@ -7828,8 +7828,6 @@ begin
                       exit;
                     end;
 
-                    CheckFormulare(PSatz);
-
                     GetKunde(GetKuNrFuerAuftrag(i, Data), mKundeInZeile);
                     // Prüfen, ob der Kunde seine Ergebnisse in einem Prüfbericht bekommen möchte.
                     if not PruefeKomplettPB(mKundeInZeile,ProbenAnalysenListe,DruckAnalysenListe)
@@ -7837,7 +7835,6 @@ begin
 
                     case PrNr of
                       2 : begin
-
                             mPOA_ZielTyp := TZielTyp.ztDrucker;
                             if(Drucker4<>nil)and not EvalPoa(i,mSprachenListePB,Drucker4, PSatz, mSeite)
                             then exit;
@@ -7906,6 +7903,7 @@ begin
                           end;
                       4 : //if Drucker4<>nil then  // PI-PDF "PDF erstellen"
                           begin
+                            CheckFormulare(PSatz);
                             // MS 11.02.2021
                             // "sp" ist die Schleifenvariable der Sprachen
                             // Die Wirkstoffe nur einmal drucken, also wenn "sp" = 0 ist, oder wenn die Wirkstoffe in die PB eingebunden werden sollen.
@@ -8015,6 +8013,7 @@ begin
                             mExcelDateiname := Drucker4.Titel;
                           end;
                       5 : begin    // neu ab 6.4.05
+                            CheckFormulare(PSatz);
                             mSeite := 0;
                             mPOA_ZielTyp := TZielTyp.ztPDF;
                             Drucker4:=TDru.Create(Main.CurrentConString);      // PB-PDF
