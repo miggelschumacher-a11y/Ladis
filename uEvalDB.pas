@@ -1503,45 +1503,30 @@ begin
       fPbVersandDB.SelectQuery.Filter := 'MitarbeiterNr = ' + IntToStr(fBenutzerNr);
       fPbVersandDB.SelectQuery.Filtered := true;
       // Prüfen, ob es für die eigene Mitarbeiter-Nummer mit der Prüfberichts-Nummer bereits einen Datensatz gibt.
-      if fPbVersandDB.SelectQuery.IsEmpty
-      then
-       // Es gibt für die eigene Mitarbeiter-Nummer mit der Prüfberichts-Nummer keinen Datensatz.
-        fPbVersandDB.IU_Versand( mPB,
-                                 mPI64,
-                                 mKunde.LadisKunde.Nummer,
-                                 TPbVersandStatus.pbvsNeuOhneDatei,
-                                 mPruefsatz.Analyse.LadisAnalyse.Nummer,
-                                 fBenutzerNr,
-                                 '', //const aDatei: string;
-                                 '', //aFileTimeStamp
-                                 mPruefsatz.LadisPruefsatz.ULfd,
-                                 TFormularTyp.ftUnbestimmt)
-      else begin
-        // Fuer den PB gibt es schon mindestens einen Eintrag.
-        fPbVersandDB.SelectQuery.First;
-        while not fPbVersandDB.SelectQuery.Eof do
-        begin
-          // Ist die Analysen-Nr. im Ladis-Satz > 0 und ist sie ungleich der Analysen-Nr. in der DB?
-          if((fPbVersandDB.SelectQuery.FieldByName('AnalyseNr').AsInteger <> mPruefsatz.Analyse.LadisAnalyse.Nummer)and(mPruefsatz.Analyse.LadisAnalyse.Nummer > 0))
-          // Ist Ulfd im Ladis-Satz > 0 und ist sie ungleich der Ulfd in der DB?
-          or((fPbVersandDB.SelectQuery.FieldByName('Ulfd').AsInteger <> mPruefsatz.LadisPruefsatz.ULfd)and(mPruefsatz.LadisPruefsatz.ULfd > 0))
-          then begin
-            fPbVersandDB.IU_Versand(fPbVersandDB.SelectQuery.FieldByName('PB').AsString,
-                                    fPbVersandDB.SelectQuery.FieldByName('PI').AsLargeInt,
-                                    fPbVersandDB.SelectQuery.FieldByName('KundeNr').AsInteger,
-                                    TPbVersandStatus(fPbVersandDB.SelectQuery.FieldByName('Status').AsInteger),
-                                    mPruefsatz.Analyse.LadisAnalyse.Nummer,
-                                    fBenutzerNr,
-                                    fPbVersandDB.SelectQuery.FieldByName('KomplettDatei').AsString,
-                                    fPbVersandDB.SelectQuery.FieldByName('FileTimeStamp').AsString,
-                                    mPruefsatz.LadisPruefsatz.ULfd, // Ulfd -> Bei 0 wird das Feld in der DB-Tabelle nicht geaendert!
-                                    TFormularTyp(fPbVersandDB.SelectQuery.FieldByName('FormularTyp').AsInteger),
-                                    fPbVersandDB.SelectQuery.FieldByName('ID').AsInteger
-                                    );
-          end;
-          fPbVersandDB.SelectQuery.Next;
-        end;
-      end;
+      // Fuer den PB gibt es schon mindestens einen Eintrag.
+      fPbVersandDB.SelectQuery.First;
+      while not fPbVersandDB.SelectQuery.Eof do
+      begin
+        // Ist die Analysen-Nr. im Ladis-Satz > 0 und ist sie ungleich der Analysen-Nr. in der DB?
+        if((fPbVersandDB.SelectQuery.FieldByName('AnalyseNr').AsInteger <> mPruefsatz.Analyse.LadisAnalyse.Nummer)and(mPruefsatz.Analyse.LadisAnalyse.Nummer > 0))
+        // Ist Ulfd im Ladis-Satz > 0 und ist sie ungleich der Ulfd in der DB?
+        or((fPbVersandDB.SelectQuery.FieldByName('Ulfd').AsInteger <> mPruefsatz.LadisPruefsatz.ULfd)and(mPruefsatz.LadisPruefsatz.ULfd > 0))
+        then begin
+          fPbVersandDB.IU_Versand(fPbVersandDB.SelectQuery.FieldByName('PB').AsString,
+                                  fPbVersandDB.SelectQuery.FieldByName('PI').AsLargeInt,
+                                  fPbVersandDB.SelectQuery.FieldByName('KundeNr').AsInteger,
+                                  TPbVersandStatus(fPbVersandDB.SelectQuery.FieldByName('Status').AsInteger),
+                                  mPruefsatz.Analyse.LadisAnalyse.Nummer,
+                                  fBenutzerNr,
+                                  fPbVersandDB.SelectQuery.FieldByName('KomplettDatei').AsString,
+                                  fPbVersandDB.SelectQuery.FieldByName('FileTimeStamp').AsString,
+                                  mPruefsatz.LadisPruefsatz.ULfd, // Ulfd -> Bei 0 wird das Feld in der DB-Tabelle nicht geaendert!
+                                  TFormularTyp(fPbVersandDB.SelectQuery.FieldByName('FormularTyp').AsInteger),
+                                  fPbVersandDB.SelectQuery.FieldByName('ID').AsInteger
+                                  );
+        end;//if
+        fPbVersandDB.SelectQuery.Next;
+      end;//while
     end;//for
     fPruefsatzListeEx.Clear;
   finally

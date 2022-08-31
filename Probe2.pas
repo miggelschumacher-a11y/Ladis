@@ -84,7 +84,7 @@ uses
   fUniLabAuftrag,uUniLabCSV, dSyncDB, InfoText, uShowPDF, Druck1, uPDF, uPoaPara, uPB_XML,
   uKorrektur, dFTP, dHeristo, uAnHeristo, dNMR, frxClass, frxBarcode, Data.DB, Datasnap.DBClient, frxDBSet,
   uExportToExcel,uExportToExcelNevis, uEvalDB, uKundeEx, uPruefSatz, uProbe,
-  uProbenAnalyse;
+  uProbenAnalyse, uPbVersandDB;
 
 
 type
@@ -475,6 +475,8 @@ type
     }
     function PruefeKomplettPB(aKunde: KundenType; aProbenAnalysenListe, aDruckListe: TProbenAnalysenListe): Boolean;
     procedure AddProbenAnalyse(aKunde: KundenType; aProbePruefauftrag: TPruefAuftrag; aULfd: Integer; aProbenAnalysenListe: TProbenAnalysenListe);
+    procedure CheckFormularDatei(aFormularTyp: TFormularTyp; aPruefsatz: PruefType);
+    procedure CheckFormulare(aPruefsatz: PruefType);
     property prpPI_Nr: string read getPI_Nr;
     property prpMsgWin: THandle read fprpMsgWin write fprpMsgWin;
     property prpStapelAbschlussPB: TStapelAbschlussPB read fprpStapelAbschlussPB write fprpStapelAbschlussPB;
@@ -3537,6 +3539,26 @@ begin
       end;// try
     end;//if
   end; //if
+end;
+
+procedure TProbeEin.CheckFormularDatei(aFormularTyp: TFormularTyp; aPruefsatz: PruefType);
+var
+  mPi64: int64;
+begin
+  TryStrToInt64(TPruefsatz.StaticGetPI(aPruefsatz), mPi64);
+  TPbVersandDB.StaticDeleteFormularTyp(Main.CurrentConString,
+                                       mPI64,
+                                       aPruefsatz.ULfd,
+                                       aFormularTyp,
+                                       Zugriff.Nummer);
+end;
+
+procedure TProbeEin.CheckFormulare(aPruefsatz: PruefType);
+var
+  I: TFormularTyp;
+begin
+  for I := Low(TFormularTyp) to High(TFormularTyp)
+  do CheckFormularDatei(i,aPruefsatz);
 end;
 
 procedure TProbeEin.Checkinput(Sender: TObject; Control:integer);
@@ -7373,6 +7395,7 @@ begin
               fRead(fPruef,PSatz);
             end;
 
+            CheckFormulare(PSatz);
             fPruefSatz := PSatz;
             GetAnalyseart(Data.PruefAuftrag[i].Art,AnSatz);
             // MS 24.01.2019
@@ -7804,6 +7827,8 @@ begin
                       LadisMessage(mPSatzFehlerInfo.Text,mtWarning);
                       exit;
                     end;
+
+                    CheckFormulare(PSatz);
 
                     GetKunde(GetKuNrFuerAuftrag(i, Data), mKundeInZeile);
                     // Prüfen, ob der Kunde seine Ergebnisse in einem Prüfbericht bekommen möchte.
@@ -10693,6 +10718,10 @@ end;
 {s.d.g.}
 
 end.
+
+
+
+
 
 
 

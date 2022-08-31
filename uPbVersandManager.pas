@@ -3416,6 +3416,7 @@ begin
           CheckDateien(Zugriff.Nummer);
           CleanLokalOut;
           fPbVersandDB.CleanUp;
+          fPbVersandDB.CleanUp(Zugriff.Nummer);
         end;
       finally
         mInfoListe.Free;

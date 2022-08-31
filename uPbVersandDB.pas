@@ -20,6 +20,7 @@ type
     fD_Proc01: TADOStoredProc;
     fProcCleanup: TADOStoredProc;
     fProcCleanup02: TADOStoredProc;
+    fProcCleanup03: TADOStoredProc;
     fIU_Proc: TADOStoredProc;
     fConnection: TAdoConnection;
     procedure PrepIdWhereSql;
@@ -44,7 +45,7 @@ type
     den Default-Wert -1 haben, werden sie nicht berücksichtigt.
     }
     procedure DeleteDbEntryPrim(const aPbNr, aAllePB: string; aStatus: TPbVersandStatus; aMitarbeiterNr: Integer; aPI: Int64; aUlfd, aAnalyseNr: Integer; const aNurDatei: string; aID: int64);
-    procedure DoProcCleanup02;
+    procedure DeleteFormularTyp; overload;
   public
     constructor Create(const aConString: string);
     destructor Destroy; override;
@@ -77,6 +78,8 @@ type
     Löscht alle Versand-Einträge mit "aPI", "aUlfd" und "aAnalyseNr"
     }
     procedure DeleteDbEntry(aPI: Int64; aUlfd, aAnalyseNr: Integer); overload;
+    procedure DeleteFormularTyp(aPI: Int64; aUlfd: Integer; aFormularTyp: TFormularTyp; aMitarbeiterNr: Integer); overload;
+    procedure DeleteFormularTyp(const aPbNr: string; aFormularTyp: TFormularTyp; aMitarbeiterNr: Integer); overload;
     {{
     Löscht alle Versand-Einträge mit "aPbNr"
     }
@@ -86,6 +89,7 @@ type
     }
     procedure DeleteDbEntry(const aPbNr: string; aStatus: TPbVersandStatus; aMitarbeiterNr: Integer); overload;
     class procedure StaticDeleteDbEntry(const aConnectionString: string; aPI: Int64; aUlfd, aAnalyseNr: Integer); overload; static;
+    class procedure StaticDeleteFormularTyp(const aConnectionString: string; aPI: Int64; aUlfd: Integer; aFormularTyp: TFormularTyp; aMitarbeiterNr: Integer); overload; static;
     {{
     Falls der PB-Versand-Datensatz nicht vorhanden ist, legt die Routine einen neuen an und gibt dessen DB-ID zurück
     Falls der PB-Versand-Datensatz  vorhanden ist, ändert die Routine dessen Daten.
@@ -100,9 +104,7 @@ type
     //1 Loescht alle Datensaetze mit dem Status "versendet"
     procedure CleanUp; overload;
     //1 Loescht alle Datensaetze mit dem Status "versendet"
-    procedure CleanUpPerPB(const aPbNr: string; aFormularTyp: TFormularTyp; aMitarbeiterNr: Integer; const aFileTimeStamp: string);
-    //1 Loescht alle Datensaetze mit dem Status "versendet"
-    procedure CleanUpPerPI(aPI: int64; aUlfd: Integer; aFormularTyp: TFormularTyp; aMitarbeiterNr: Integer; const aFileTimeStamp: string); overload;
+    procedure CleanUp(aMitarbeiterNr: Integer); overload;
     function Genehmigt(aPbNr: int64; aKorrekturNr: Integer): Boolean;
     property SelectQuery: TADOQuery read fSelectQuery;
     property MitarbeitQuery: TADOQuery read fMitarbeitQuery;
@@ -183,10 +185,17 @@ begin
   fProcCleanup02.Connection := fConnection;
   fProcCleanup02.Prepared := true;
   fProcCleanup02.Parameters.Refresh;
+
+  fProcCleanup03 := TADOStoredProc.Create(nil);
+  fProcCleanup03.ProcedureName := 'prcD_PbVersand04';
+  fProcCleanup03.Connection := fConnection;
+  fProcCleanup03.Prepared := true;
+  fProcCleanup03.Parameters.Refresh;
 end;
 
 destructor TPbVersandDB.Destroy;
 begin
+  FreeAndNil(fProcCleanup03);
   FreeAndNil(fProcCleanup02);
   FreeAndNil(fPbVerlaufQuery);
   FreeAndNil(fConnection);
@@ -209,24 +218,21 @@ begin
 end;
 
 //1 Loescht alle Datensaetze mit dem Status "versendet"
-procedure TPbVersandDB.CleanUpPerPB(const aPbNr: string; aFormularTyp: TFormularTyp; aMitarbeiterNr: Integer; const aFileTimeStamp: string);
+procedure TPbVersandDB.CleanUp(aMitarbeiterNr: Integer);
 begin
-  fProcCleanup02.Parameters.ParamByName('@PB').Value := aPbNr;
-  fProcCleanup02.Parameters.ParamByName('@FormularTyp').Value := aFormularTyp;
+  fProcCleanup02.Close;
   fProcCleanup02.Parameters.ParamByName('@MitarbeiterNr').Value := aMitarbeiterNr;
-  fProcCleanup02.Parameters.ParamByName('@FileTimeStamp').Value := aFileTimeStamp;
-  DoProcCleanup02;
-end;
-
-//1 Loescht alle Datensaetze mit dem Status "versendet"
-procedure TPbVersandDB.CleanUpPerPI(aPI: int64; aUlfd: Integer; aFormularTyp: TFormularTyp; aMitarbeiterNr: Integer; const aFileTimeStamp: string);
-begin
-  fProcCleanup02.Parameters.ParamByName('@PI').Value := aPI;
-  fProcCleanup02.Parameters.ParamByName('@Ulfd').Value := aUlfd;
-  fProcCleanup02.Parameters.ParamByName('@FormularTyp').Value := aFormularTyp;
-  fProcCleanup02.Parameters.ParamByName('@MitarbeiterNr').Value := aMitarbeiterNr;
-  fProcCleanup02.Parameters.ParamByName('@FileTimeStamp').Value := aFileTimeStamp;
-  DoProcCleanup02;
+  fProcCleanup02.Open;
+  fProcCleanup02.First;
+  while not fProcCleanup02.Eof
+  do begin
+    try
+      if(FileExist(fProcCleanup02.FieldByName('Dateiname').AsString))
+      then TFile.Delete(fProcCleanup02.FieldByName('Dateiname').AsString);
+    finally
+      fProcCleanup02.Next;
+    end;
+  end;//while
 end;
 
 procedure TPbVersandDB.DeleteDateiDbEntry(const aNurDatei: string; aStatus: TPbVersandStatus; aMitarbeiterNr: Integer);
@@ -349,6 +355,50 @@ begin
   fD_Proc01.ExecProc;
 end;
 
+procedure TPbVersandDB.DeleteFormularTyp;
+begin
+  fProcCleanup03.Close;
+  fProcCleanup03.Open;
+  while not fProcCleanup03.Eof
+  do begin
+    try
+      if(FileExist(fProcCleanup03.FieldByName('Dateiname').AsString))
+      then TFile.Delete(fProcCleanup03.FieldByName('Dateiname').AsString);
+    finally
+      fProcCleanup03.Next;
+    end;
+  end;//while
+end;
+
+procedure TPbVersandDB.DeleteFormularTyp(aPI: Int64; aUlfd: Integer; aFormularTyp: TFormularTyp; aMitarbeiterNr: Integer);
+begin
+  try
+    fProcCleanup03.Close;
+    fProcCleanup03.Parameters.ParamByName('@MitarbeiterNr').Value := aMitarbeiterNr;
+    fProcCleanup03.Parameters.ParamByName('@FormularTyp').Value := aFormularTyp;
+    fProcCleanup03.Parameters.ParamByName('@PI').Value := aPI;
+    fProcCleanup03.Parameters.ParamByName('@Ulfd').Value := aUlfd;
+    DeleteFormularTyp;
+  except
+    on E : Exception
+    do LadisMessage(['DeleteFormularTyp(aPI: Int64; aUlfd: Integer; aFormularTyp: TFormularTyp; aMitarbeiterNr: Integer)',E.Message]);
+  end;
+end;
+
+procedure TPbVersandDB.DeleteFormularTyp(const aPbNr: string; aFormularTyp: TFormularTyp; aMitarbeiterNr: Integer);
+begin
+  try
+    fProcCleanup03.Close;
+    fProcCleanup03.Parameters.ParamByName('@MitarbeiterNr').Value := aMitarbeiterNr;
+    fProcCleanup03.Parameters.ParamByName('@FormularTyp').Value := aFormularTyp;
+    fProcCleanup03.Parameters.ParamByName('@PB').Value := aPbNr;
+    DeleteFormularTyp;
+  except
+    on E : Exception
+    do LadisMessage(['DeleteFormularTyp(const aPbNr: string; aFormularTyp: TFormularTyp; aMitarbeiterNr: Integer)',E.Message]);
+  end;
+end;
+
 function TPbVersandDB.DeleteFromDbIfNotExists(const aDatei: string; aDbID: integer): Boolean;
 begin
   result := true;
@@ -357,20 +407,6 @@ begin
     result := false;
     DeleteDbEntry(aDbID);
   end;
-end;
-
-procedure TPbVersandDB.DoProcCleanup02;
-begin
-  fProcCleanup02.Open;
-  fProcCleanup02.First;
-  while fProcCleanup02.Eof
-  do begin
-    try
-      TFile.Delete(fProcCleanup02.FieldByName('Dateiname').AsString);
-    finally
-      fProcCleanup02.Next;
-    end;
-  end;//while
 end;
 
 function TPbVersandDB.Genehmigt(aPbNr: int64; aKorrekturNr: Integer): Boolean;
@@ -880,6 +916,18 @@ begin
   end;
 end;
 
+class procedure TPbVersandDB.StaticDeleteFormularTyp(const aConnectionString: string; aPI: Int64; aUlfd: Integer; aFormularTyp: TFormularTyp; aMitarbeiterNr: Integer);
+var
+ mPbVersandDB : TPbVersandDB;
+begin
+  mPbVersandDB := TPbVersandDB.Create(aConnectionString);
+  try
+    mPbVersandDB.DeleteFormularTyp(aPI, aUlfd, aFormularTyp, aMitarbeiterNr);
+  finally
+    mPbVersandDB.Free;
+  end;
+end;
+
 class function TPbVersandDB.StaticEqualFileTimestamp(const aConnectionString, aNurDatei: string; aPbVersandStatus: array of TPbVersandStatus; aFileTimeStamp: TDatetime; aMitarbeiterNr: Integer): Boolean;
 var
   mPbVersandDB: TPbVersandDB;
@@ -972,6 +1020,7 @@ begin
   fUpdateStatusProc.Parameters.ParamByName('@Status').Value := Integer(aStatus);
   fUpdateStatusProc.ExecProc;
 end;
+
 
 
 

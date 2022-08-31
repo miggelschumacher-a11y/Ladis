@@ -376,7 +376,7 @@
     Top = 159
     Width = 1101
     Height = 388
-    ActivePage = TabBemerkung
+    ActivePage = TabErgebnis
     TabOrder = 15
     OnChange = PageControl1Change
     object TabEingang: TTabSheet
