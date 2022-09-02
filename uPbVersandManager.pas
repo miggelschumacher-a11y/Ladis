@@ -873,8 +873,8 @@ var
   mPB : string;
 begin
   // Nur Dateien laden, die neu oder noch nicht versendet sind und der Mitarbeiter-Nr. entsprechen.
-  if LadeVersandDaten([pbvsNeu, pbvsFertigFuerVersand ],TADOLockType.ltOptimistic, [aMitarbeiterNr]) then
-  begin
+  if LadeVersandDaten([pbvsNeu, pbvsFertigFuerVersand ],TADOLockType.ltOptimistic, [aMitarbeiterNr])
+  then begin
     fPbVersandDB.SelectQuery.First;
     while not fPbVersandDB.SelectQuery.Eof do
     begin

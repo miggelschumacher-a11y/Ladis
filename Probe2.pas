@@ -3526,11 +3526,12 @@ begin
           end;//while
         end;//if
 
-        mEmail.SendeEmailSMTP(mEmailPara);
         mInfo.Insert(0,'Der PB wird erstellt,');
         mInfo.Insert(1,'aber es wurde keine Bruker-Datei gefunden!');
         mInfo.Insert(2,'');
-        LadisMessage(mInfo.Text);
+
+        if LadisJaNein(mInfo.Text)
+        then mEmail.SendeEmailSMTP(mEmailPara);
       finally
         mInfo.Free;
         mMailBody.Free;
@@ -8021,7 +8022,7 @@ begin
                             try
                               Drucker4.Reset(4);
                               Drucker4.Titel:=cxPI+GetPiKey(PSatz.PiDat,PSatz.PiLfd)+
-                                                 '-'+cxPB+GetPiKey(PSatz.PbDat,PSatz.PbLfd); // zunächst PI 30.06.2009
+                                                 '-'+cxPB+GetPiKey(PSatz.PiDat,PSatz.PbLfd); // zunächst PI 30.06.2009
                               Drucker4.TitelSpracheKuerzel := '';
                               if mSprachenListePB.Count > 1 then
                               begin
