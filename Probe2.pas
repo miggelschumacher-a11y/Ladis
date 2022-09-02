@@ -7564,6 +7564,7 @@ var
   mExcelDateiname : string;
   // MS 27.07.2021
   mEvalData: TEvalData;
+  mCheckedKomplettPDF: TStringlist;
 begin
   mExcelDateiname := '';
   FillChar(mHatZusatzInfoC13, Length(mHatZusatzInfoC13), false);
@@ -7571,6 +7572,7 @@ begin
   F_PB_PruefenInXML := TStringlist.Create;
   FPI_XML_Data := TPI_XML_Data.Create;
   mEvalData := TEvalData.Create;
+  mCheckedKomplettPDF:= TStringlist.Create;
   try
     mSprachenListePB := TStringlist.Create;
     mAktuelleSprache := TStringlist.Create;
@@ -7759,8 +7761,11 @@ begin
 
                     GetKunde(GetKuNrFuerAuftrag(i, Data), mKundeInZeile);
                     // Prüfen, ob der Kunde seine Ergebnisse in einem Prüfbericht bekommen möchte.
-                    if not PruefeKomplettPB(mKundeInZeile,ProbenAnalysenListe,DruckAnalysenListe)
+                    if (mCheckedKomplettPDF.IndexOf(IntToStr(mKundeInZeile)) < 0)
+                    and not PruefeKomplettPB(mKundeInZeile,ProbenAnalysenListe,DruckAnalysenListe)
                     then exit;
+
+                    mCheckedKomplettPDF.Add(IntToStr(mKundeInZeile));
 
                     case PrNr of
                       2 : begin
@@ -8267,6 +8272,8 @@ begin
       end;
     end;
   finally
+    mCheckedKomplettPDF.Free;
+
     if Assigned(F_Heristo)then
       FreeAndNil(F_Heristo);
 
