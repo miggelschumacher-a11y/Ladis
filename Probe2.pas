@@ -3444,98 +3444,66 @@ var
   mPbVersand: TPbVersand;
   mVersion: TVersion;
 begin
-  if TAnalyseDB.StaticIsBruker(Main.CurrentConString, aAnsatz.Nummer)
-  then begin
-    TryStrToInt64(self.getPI_Nr,mPI);
-    TryStrToInt64(GetPIKey(aPruefsatz.PbDat,aPruefsatz.PbLfd),mPB);
-    if TPbVersandManager.StaticFindBrukerPDF(Main.CurrentConString,mPI, mBrukerDateiname)
-    then begin
-      aDrucker.BrukerListPDF.Add(TBrukerPBA.Create(  mBrukerDateiname,
-                                                     aAnsatz.Nummer,
-                                                     mPB,
-                                                     mPI,
-                                                     TProbenAnalyse.StaticGetVersion(GetPIKey(aPruefsatz.PbDat,aPruefsatz.PbLfd)),
-                                                     aPruefsatz.ULfd,
-                                                     aKunde.Nummer,
-                                                     aPruefsatz.PaNr));
+  TPbVersandManager.StaticCheckBruker(
+          Main.CurrentConString,
+          aPruefsatz,
+          aAnSatz,
+          aMitInfo,
+          // TBrukerOkFn
+          procedure
+          var
+            mPB: Int64;
+            mPI: Int64;
+            mBrukerDateiname : string;
+            mEmailPara: TStringlist;
+            mMailBody: TStringlist;
+            mInfo: TStringlist;
+            mEmail : TEmail;
+            I: Integer;
+          begin
+            TryStrToInt64(GetPIKey(aPruefSatz.PiDat,aPruefSatz.PiLfd),mPI);
+            TryStrToInt64(GetPIKey(aPruefsatz.PbDat,aPruefsatz.PbLfd),mPB);
+            if TPbVersandManager.StaticFindBrukerPDF(Main.CurrentConString,mPI, mBrukerDateiname)
+            then begin
+              aDrucker.BrukerListPDF.Add(TBrukerPBA.Create( mBrukerDateiname,
+                                                            aAnsatz.Nummer,
+                                                            mPB,
+                                                            mPI,
+                                                            TProbenAnalyse.StaticGetVersion(GetPIKey(aPruefsatz.PbDat,aPruefsatz.PbLfd)),
+                                                            aPruefsatz.ULfd,
+                                                            aKunde.Nummer,
+                                                            aPruefsatz.PaNr));
+              mVersion:= TVersion.Create;
+              try
+                mVersion.PbVersionInt := aPruefsatz.PbKorrNr;
+                mPbVersand := TPbVersand.Create( mBrukerDateiname,
+                                                 IntToStr(mPB) + mVersion.PbVersion,
+                                                 mPI,
+                                                 IntToStr(aAnsatz.Nummer),
+                                                 Strip(aAnsatz.Oberbegriff),
+                                                 0, // DatasetRowID
+                                                 aKunde.Nummer,
+                                                 Strip(aKunde.Firma),
+                                                 false, // EigeneMail
+                                                 TPbVersandStatus.pbvsNeu,
+                                                 true, // aOk,
+                                                 aPruefSatz.ULfd,
+                                                 '', // mBemerkungPI.Text,
+                                                 '', // BemerkungFileOpen(mLadisProbe, false)
+                                                 0, // DbID
+                                                 FormatDateTime(cStrTimestamp,TFile.GetLastWriteTime(mBrukerDateiname)),
+                                                 TFormularTyp.ftBruker,
+                                                 TProbe.StaticGenehmigt(Data,aPruefsatz.ULfd),
+                                                 aPruefsatz.PaNr
+                                                 );
+              finally
+                mVersion.Free;
+              end;
 
-      mVersion:= TVersion.Create;
-      try
-        mVersion.PbVersionInt := aPruefsatz.PbKorrNr;
-        mPbVersand := TPbVersand.Create( mBrukerDateiname,
-                                         IntToStr(mPB) + mVersion.PbVersion,
-                                         mPI,
-                                         IntToStr(aAnsatz.Nummer),
-                                         Strip(aAnsatz.Oberbegriff),
-                                         0, // DatasetRowID
-                                         aKunde.Nummer,
-                                         Strip(aKunde.Firma),
-                                         false, // EigeneMail
-                                         TPbVersandStatus.pbvsNeu,
-                                         true, // aOk,
-                                         aPruefSatz.ULfd,
-                                         '', // mBemerkungPI.Text,
-                                         '', // BemerkungFileOpen(mLadisProbe, false)
-                                         0, // DbID
-                                         FormatDateTime(cStrTimestamp,TFile.GetLastWriteTime(mBrukerDateiname)),
-                                         TFormularTyp.ftBruker,
-                                         TProbe.StaticGenehmigt(Data,aPruefsatz.ULfd),
-                                         aPruefsatz.PaNr
-                                         );
-      finally
-        mVersion.Free;
-      end;
-
-      aEvalData.PbVersandListe.Add(mPbVersand);
-    end
-    else if aMitInfo then
-    begin
-      mEmail := TEmail.Create(nil);
-      mInfo := TStringlist.Create;
-      mMailBody := TStringlist.Create;
-      mEmailPara := TStringlist.Create;
-      try
-        mInfo.Add(Format('PI: %s',[self.getPI_Nr]));
-        mInfo.Add(Format('Analyse-Nr: %d',[aAnsatz.Nummer]));
-        mInfo.Add(Format('Analyse-Name: %s',[Strip(aAnsatz.Oberbegriff)]));
-        mMailBody.AddStrings(mInfo);
-
-        mEmailPara.Values[TEmail.cParaEmailTyp] := TEmail.cEmailTyp[TEmail.TEmailTyp.Bruker];
-        if (mEmail.LadeEmailAdressen(mEmailPara) > 0)
-        then begin
-          mInfo.Add('');
-          mInfo.Add('An folgende Email-Adressen');
-          mInfo.Add('wird das Problem gesendet:');
-          mMailBody.Add('');
-          mMailBody.Add(Format('Sachbearbeiter: %s',[Calls.ZugriffKomplettName]));
-
-          mEmailPara.Values['From'] := 'Ladis-No-Reply@intertek.com';
-          mEmailPara.Values['Subject'] := 'Keine Bruker-Datei gefunden';
-          mEmailPara.Values['Body'] := mMailBody.Text;
-          mEmail.qrEmail.First;
-          i := 1;
-          while not mEmail.qrEmail.Eof
-          do begin
-            TEmail.StaticAddAdressToPara(mEmailPara,mEmail.qrEMail.FieldByName('Email').AsString, i);
-            mInfo.Add(Trim(mEmail.qrEMail.FieldByName('Email').AsString));
-            Inc(i);
-            mEmail.qrEmail.Next;
-          end;//while
-        end;//if
-
-        mEmail.SendeEmailSMTP(mEmailPara);
-        mInfo.Insert(0,'Der PB wird erstellt,');
-        mInfo.Insert(1,'aber es wurde keine Bruker-Datei gefunden!');
-        mInfo.Insert(2,'');
-        LadisMessage(mInfo.Text);
-      finally
-        mInfo.Free;
-        mMailBody.Free;
-        mEmailPara.Free;
-        mEmail.Free;
-      end;// try
-    end;//if
-  end; //if
+              aEvalData.PbVersandListe.Add(mPbVersand);
+            end;//if
+          end //  <- TBrukerOkFn
+  ); // <- TPbVersandManager.StaticCheckBruker
 end;
 
 procedure TProbeEin.Checkinput(Sender: TObject; Control:integer);
