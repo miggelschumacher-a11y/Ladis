@@ -7761,11 +7761,11 @@ begin
 
                     GetKunde(GetKuNrFuerAuftrag(i, Data), mKundeInZeile);
                     // Prüfen, ob der Kunde seine Ergebnisse in einem Prüfbericht bekommen möchte.
-                    if (mCheckedKomplettPDF.IndexOf(IntToStr(mKundeInZeile)) < 0)
+                    if (mCheckedKomplettPDF.IndexOf(IntToStr(mKundeInZeile.Nummer)) < 0)
                     and not PruefeKomplettPB(mKundeInZeile,ProbenAnalysenListe,DruckAnalysenListe)
                     then exit;
 
-                    mCheckedKomplettPDF.Add(IntToStr(mKundeInZeile));
+                    mCheckedKomplettPDF.Add(IntToStr(mKundeInZeile.Nummer));
 
                     case PrNr of
                       2 : begin
