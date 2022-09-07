@@ -7461,7 +7461,7 @@ begin
               SetPrinterNr(4);
               Drucker4.Titel:=cxPI+GetPiKey(PSatz.PiDat,PSatz.PiLfd)+ gx('2826:-AI')+GetPiKey(PSatz.PbDat,PSatz.PbLfd);
               Drucker4.Sprachen := mSprachenListePB;
-              DruckePruefBericht(true,true,0,Data,PSatz,AnSatz,Drucker4,(sender = PbDruckButton),nil, mSeitenZaehler02); // AI-pdf
+              DruckePruefBericht(true,true,mAndererKunde.Nummer,Data,PSatz,AnSatz,Drucker4,(sender = PbDruckButton),nil, mSeitenZaehler02); // AI-pdf
               Drucker4.Print;
             finally
               Drucker4.Free;
