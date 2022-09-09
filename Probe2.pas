@@ -499,7 +499,8 @@ uses
      uAnalyse, uKunde, dPerformanceInfo, uDocuwareTyp, uPrognose, System.Generics.Collections,
      uMesswertInfoDB, uZusatzInfo, uWirkstoffProbenAnalyse, uWirkstoffDocManager,
   uProbenTermin, uMesswertExDB, uAnalyseDB,System.IOUtils,
-  uBrukerProbenAnalyse, uPbVersandManager, uEMail, uPbVersand, uPbVersandDB;
+  uBrukerProbenAnalyse, uPbVersandManager, uEMail, uPbVersand, uPbVersandDB,
+  uBasisList;
 
 
 {$R *.DFM}
@@ -7298,7 +7299,11 @@ begin
   mProbe := TProbe.Create;
   mEvalData := TEvalData.Create;;
   mSprachenListePB := TStringlist.Create;
+  Drucker:=TDru.Create(Main.CurrentConString);
+
   try
+    Drucker.Reset(4);
+    Drucker.Titel:=gx('2526:Prüfberichte');
     Drucker4:=nil;
 
     if DrNr=2
@@ -7370,67 +7375,54 @@ begin
               fRead(fPruef,PSatz);
             end;
 
-            Drucker:=TDru.Create(Main.CurrentConString);
-            try
-              Drucker.Reset(4);
-              Drucker.Titel:=gx('2526:Prüfberichte');
+            fPruefSatz := PSatz;
+            GetAnalyseart(Data.PruefAuftrag[i].Art,AnSatz);
+            // MS 24.01.2019
+            PSatz.POA := Data.PruefAuftrag[i].POA;
+            Drucker.Sprachen := mSprachenListePB;
+            // MS 10.03.2021
+            Drucker.ZielTyp := TZielTyp.ztDrucker;
+            Drucker.KundeNr := mAndererKunde.Nummer;
+            Drucker.PI := getPI_Nr;
+            Drucker.PB_Nr := GetPiKey(PSatz.PbDat,PSatz.PbLfd);
+            Drucker.AnalyseNr := PSatz.Analyseart;
+            Drucker.ConString := Main.CurrentConString;
+            Drucker.KundenIndex := cDruckAufAnderenKunden;
 
-              fPruefSatz := PSatz;
-              GetAnalyseart(Data.PruefAuftrag[i].Art,AnSatz);
-              // MS 24.01.2019
-              PSatz.POA := Data.PruefAuftrag[i].POA;
-              Drucker.Sprachen := mSprachenListePB;
-              // MS 10.03.2021
-              Drucker.ZielTyp := TZielTyp.ztDrucker;
-              Drucker.KundeNr := mAndererKunde.Nummer;
-              Drucker.PI := getPI_Nr;
-              Drucker.PB_Nr := GetPiKey(PSatz.PbDat,PSatz.PbLfd);
-              Drucker.AnalyseNr := PSatz.Analyseart;
-              Drucker.ConString := Main.CurrentConString;
-              Drucker.KundenIndex := cDruckAufAnderenKunden;
+            mProbe.KundenListe.Add(TKunde.Create(mAndererKunde));
 
-              mProbe.KundenListe.Add(TKunde.Create(mAndererKunde));
+            // MS 28.03.2018
+            //Die Routine "DruckePruefBericht" wird mit einem zusätzlichen Parameter für Sprachen aufgerufen.
+            DruckePruefBericht(False,
+                               false,
+                               mAndererKunde.Nummer,
+                               Data,
+                               PSatz,
+                               AnSatz,
+                               Drucker,
+                               true,
+                               mSprachenListePB,
+                               mSeitenZaehler01);
 
-              // MS 28.03.2018
-              //Die Routine "DruckePruefBericht" wird mit einem zusätzlichen Parameter für Sprachen aufgerufen.
-              DruckePruefBericht(False,
-                                 false,
-                                 mAndererKunde.Nummer,
-                                 Data,
-                                 PSatz,
-                                 AnSatz,
-                                 Drucker,
-                                 true,
-                                 mSprachenListePB,
-                                 mSeitenZaehler01);
+            // MS 10.03.2021
+            mWirkstoffeEinbindeninPB := TKundeEx.StaticWirkstoffeInPB(Main.CurrentConString,mAndererKunde.Nummer);
+            // Wirkstoff -> Drucker
+            CheckWirkStoff(mEvalData,
+                           PSatz,
+                           Drucker,
+                           mAndererKunde,
+                           Ansatz,
+                           mWirkstoffeEinbindeninPB);
+            // Bruker -Drucker
+            CheckBruker(mEvalData,
+                        PSatz,
+                        Drucker,
+                        mAndererKunde,
+                        Ansatz,
+                        true // MitInfo -> Wenn Fehler auftritt
+                        );
 
-              // MS 10.03.2021
-              mWirkstoffeEinbindeninPB := TKundeEx.StaticWirkstoffeInPB(Main.CurrentConString,mAndererKunde.Nummer);
-              // Wirkstoff -> Drucker
-              CheckWirkStoff(mEvalData,
-                             PSatz,
-                             Drucker,
-                             mAndererKunde,
-                             Ansatz,
-                             mWirkstoffeEinbindeninPB);
-              // Bruker -Drucker
-              CheckBruker(mEvalData,
-                          PSatz,
-                          Drucker,
-                          mAndererKunde,
-                          Ansatz,
-                          true // MitInfo -> Wenn Fehler auftritt
-                          );
-
-
-              if Drucker.PrintPageNr>0
-              then begin
-                CheckFormulare(PSatz);
-                Drucker.Print;
-              end;
-            finally
-              Drucker.Free;
-            end;
+            CheckFormulare(PSatz);
 
             DruckerAI := TDru.Create(Main.CurrentConString);
             try
@@ -7449,7 +7441,6 @@ begin
             finally
               DruckerAI.Free;
             end;
-
 
   //            if Drucker4 <> nil
   //            then begin
@@ -7544,9 +7535,12 @@ begin
 //        end;//if
 //      end;//if
     end;//if
+
+    if Drucker.PrintPageNr>0
+    then Drucker.Print;
   finally
-//    if Assigned(Drucker)
-//    then Drucker.Free;
+    if Assigned(Drucker)
+    then Drucker.Free;
 
     if Assigned(Drucker4)
     then Drucker4.Free;
