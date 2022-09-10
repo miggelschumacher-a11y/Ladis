@@ -127,6 +127,7 @@ type
       im FehlerForm  gefaellt.
       }
       fPB_NichtmehrPruefenListe: TStringList;
+      fLockFile: TCriticalSection;
       fLockInfo: TCriticalSection;
       fLockDurchsuchen: TCriticalSection;
       fLockProgress: TCriticalSection;
@@ -494,6 +495,9 @@ type
     function CheckBruker(aPruefsatz: PruefType; aAnSatz: AnalyseType; aMitInfo: Boolean; aBrukerOkFn: TBrukerOkFn = nil): Boolean; overload;
     procedure DeleteIfExists(const aDateiname: string; aPbVersandListe: TPbVersandListe);
     procedure CheckKomplettAuftragsKunden(aDataset: TDataset; aVersandCheckList: TVersandCheckList; aCheckKundeKomplettAuftragFn: TCheckKundeKomplettAuftragFn);
+    procedure DeleteFileWithLock(const aDateiname: string);
+    procedure MoveFileWithLock(const aQuellDateiname, aZielDateiName: string; aReplace: Boolean = true);
+    procedure DeleteFormularTypFromDB(aPI: Int64; aUlfd: Integer; aFormularTyp: TFormularTyp; aMitarbeiterNr: Integer; aNotDeleteFiles: array of TFormularTyp);
     {{
     Property VersandDtl is read only and run time only.
     }
@@ -646,6 +650,7 @@ begin
   fGreenFlag := TMemoryStream.Create();
   fGreenFlag.LoadFromFile(NormDirVz + 'icons\flag_green.png');
   fLockDurchsuchen := TCriticalSection.Create();
+  fLockFile := TCriticalSection.Create();
 end;
 
 {{
@@ -654,6 +659,7 @@ First all owned fields are free'd, finally inherited Destroy is called.
 }
 destructor TPbVersandManager.Destroy;
 begin
+  FreeAndNil(fLockFile);
   FreeAndNil(fLockDurchsuchen);
   FreeAndNil(fGreenFlag);
   FreeAndNil(fRedFlag);
@@ -1468,7 +1474,7 @@ begin
          // Es gibt keine Datensaetze fuer die Mitarbeiter-Nr. und den Status.
          // Alle Dateien aus dem Lokal-Out-Ordner loeschen
          for I := 0 to mDateiliste.Count-1
-         do FileDelete(mDateiliste[i]);
+         do DeleteFileWithLock(mDateiliste[i]);
        end
        else begin
          // Es gibt Datensaetze fuer die Mitarbeiter-Nr. und den Status.
@@ -1478,7 +1484,7 @@ begin
            if not fPbVersandDB.SelectQuery.Locate('NurDatei',mDateiliste[i], []) then
              // Es keinen Datensatz fuer diese Datei( und der Mitarbeiter-Nr. und den Status)
              // Die Datei aus dem LokalOut-Ordner loeschen
-             FileDelete(LokalOut + mDateiliste[i]);
+             DeleteFileWithLock(LokalOut + mDateiliste[i]);
          end;//for
        end;//else
     end;//if
@@ -1558,6 +1564,37 @@ begin
 
     //    VersandMst.EnableControls;
 //    VersandDtl.EnableControls;
+  end;
+end;
+
+procedure TPbVersandManager.DeleteFileWithLock(const aDateiname: string);
+begin
+  fLockFile.Acquire;
+  try
+    FileDelete(aDateiname);
+  finally
+    fLockFile.Release;
+  end;
+end;
+
+procedure TPbVersandManager.DeleteFormularTypFromDB(aPI: Int64; aUlfd: Integer; aFormularTyp: TFormularTyp; aMitarbeiterNr: Integer; aNotDeleteFiles: array of TFormularTyp);
+var
+  mDeleteFiles: TStringList;
+  I: Integer;
+begin
+  mDeleteFiles := TStringList.Create();
+  try
+    fPbVersandDB.DeleteFormularTyp(aPI,
+                                   aULfd,
+                                   aFormularTyp,
+                                   aMitarbeiterNr,
+                                   mDeleteFiles,
+                                   aNotDeleteFiles
+                                   );
+    for I := 0 to mDeleteFiles.Count - 1
+    do DeleteFileWithLock(mDeleteFiles[i]);
+  finally
+    mDeleteFiles.Free;
   end;
 end;
 
@@ -2370,6 +2407,7 @@ begin
   aKundeNr := cDummyKundeNr;
   mAI_VersandListe:= TPbVersandListe.Create;
   mPdf:= TZusatzInfoPDF.CreatePDF_02(nil,nil,false,false);
+  fLockFile.Acquire;
   try
     mPdf.DateinamePDF := aDatei;
     mPdf.gtPDFDoc.LoadFromFile(aDatei);
@@ -2383,6 +2421,7 @@ begin
     if(mAI_VersandListe.Count > 0)
     then VersandListe.Add(mAI_VersandListe.First.Copy);
   finally
+    fLockFile.Release;
     mPdf.Free;
     mAI_VersandListe.Free;
   end;
@@ -2461,6 +2500,7 @@ begin
   aKundeNr := cDummyKundeNr;
   mExcel := TExcelApplication.Create(nil);
   mPbVersandListe := TPbVersandListe.Create;
+  fLockFile.Acquire;
   try
     try
       aPiListe.Clear;
@@ -2511,6 +2551,7 @@ begin
         raise EPbVersandManager.Create(E.Message);
     end;
   finally
+    fLockFile.Release;
     mPbVersandListe.Free;
     mExcelWorkbook.Close(false, aDatei, EmptyParam, mLCID);
     mExcel.Quit;
@@ -2528,6 +2569,7 @@ var
 begin
   aKundeNr := cDummyKundeNr;
   mPDFdm := TPDFdm.Create(nil);
+  fLockFile.Acquire;
   try
     if not mPDFdm.gtPDFDoc.LoadFromFile(aDatei)
     then raise EPbVersandManager.CreateFmt(cErrorPrefix + 'Fehler beim Laden von "%s"!', [aDatei]);
@@ -2548,6 +2590,7 @@ begin
     if not(TryStrToInt(mKundeNr, aKundeNr))
     then raise EPbVersandManager.CreateFmt(cErrorPrefix + 'Datei "%s" --- Keine Kunden-Nummer gefunden!',[TPath.GetFileName(aDatei)]);
   finally
+    fLockFile.Release;
     mPDFdm.Free;
   end;
 end;
@@ -2563,23 +2606,28 @@ var
 begin
   oKundeNr := cDummyKundeNr;
   aAbgebrochen := false;
-  mNurDatei := Trim(TPath.GetFileName(aDatei));
-  DoInfo(procedure
-         begin
-           fProgressbarData.Info := Format('Prüfe Datei "%s" --- %d/%d',[mNurDatei, aDateiIndex + 1, aDateiAnz]);
-           SendMessage(Application.MainFormHandle, cOnProgressbar, Integer(TProgressbarAction.pbaProgress), Integer(fProgressbarData));
-         end);
+  fLockFile.Acquire;
+  try
+    mNurDatei := Trim(TPath.GetFileName(aDatei));
+    DoInfo(procedure
+           begin
+             fProgressbarData.Info := Format('Prüfe Datei "%s" --- %d/%d',[mNurDatei, aDateiIndex + 1, aDateiAnz]);
+             SendMessage(Application.MainFormHandle, cOnProgressbar, Integer(TProgressbarAction.pbaProgress), Integer(fProgressbarData));
+           end);
 
-  // Beispiel Dateiname -> PI2104120002 - PB2104130745 - List of analytes
-  s := StrBefore('PB', mNurDatei);
-  mPI := Trim(StrKeepChars(s,cZiffern));
-  if (mPI <> '') then
-  begin
-    aPiListe.Add(mPi);
-    // PB-Nummer extrahieren
-    s := Trim(StrAfter('PB',mNurDatei));
-    mPB := Trim(StrKeepChars(s,cZiffern));
-    aPbListe.Add(Trim(mPB));
+    // Beispiel Dateiname -> PI2104120002 - PB2104130745 - List of analytes
+    s := StrBefore('PB', mNurDatei);
+    mPI := Trim(StrKeepChars(s,cZiffern));
+    if (mPI <> '') then
+    begin
+      aPiListe.Add(mPi);
+      // PB-Nummer extrahieren
+      s := Trim(StrAfter('PB',mNurDatei));
+      mPB := Trim(StrKeepChars(s,cZiffern));
+      aPbListe.Add(Trim(mPB));
+    end;
+  finally
+    fLockFile.Release
   end;
 end;
 
@@ -2607,28 +2655,33 @@ begin
          end);
 
   mXML := TXMLDocument.Create(nil);
-  mXML.LoadFromFile(aDatei);
-  mXML.Active := true;
+  fLockFile.Acquire;
+  try
+    mXML.LoadFromFile(aDatei);
+    mXML.Active := true;
 
-  for I := 0 to mXML.ChildNodes.Count - 1 do
-  begin
-    if mXML.ChildNodes[I].NodeName = 'INTERTEKBREMEN_PB' then
+    for I := 0 to mXML.ChildNodes.Count - 1 do
     begin
-      // PB-Nummer extrahieren
-      mPB_Node := mXML.ChildNodes[I];
-      aPbListe.Add(Trim(mPB_Node.Attributes['ID']));
+      if mXML.ChildNodes[I].NodeName = 'INTERTEKBREMEN_PB' then
+      begin
+        // PB-Nummer extrahieren
+        mPB_Node := mXML.ChildNodes[I];
+        aPbListe.Add(Trim(mPB_Node.Attributes['ID']));
 
-      mPI_Node := mPB_Node.ChildNodes.FindNode('PINUMBER');
-      if not Assigned(mPI_Node) then
-        exit;
-      // PI-Nummer extrahieren
-      s := Trim(mPI_Node.Attributes['ID']);
-      aPiListe.Add(s);
-      s := Copy(s, 1, 10);
-      TryStrToInt64(s, mPiNummer);
+        mPI_Node := mPB_Node.ChildNodes.FindNode('PINUMBER');
+        if not Assigned(mPI_Node) then
+          exit;
+        // PI-Nummer extrahieren
+        s := Trim(mPI_Node.Attributes['ID']);
+        aPiListe.Add(s);
+        s := Copy(s, 1, 10);
+        TryStrToInt64(s, mPiNummer);
 
-    end; // if
-  end; // for
+      end; // if
+    end; // for
+  finally
+    fLockFile.Release;
+  end;
 end;
 
 {{
@@ -3162,6 +3215,16 @@ begin
   finally
     mWaisenListe.Free;
     mVersandListe.Free;
+  end;
+end;
+
+procedure TPbVersandManager.MoveFileWithLock(const aQuellDateiname, aZielDateiName: string; aReplace: Boolean = true);
+begin
+  fLockFile.Acquire;
+  try
+    FileMove(aQuellDateiname, aZielDateiName, aReplace);
+  finally
+    fLockFile.Release;
   end;
 end;
 
@@ -4408,8 +4471,8 @@ procedure TPbVersandManager.SucheWirkstoffDateien(const aOrdner: string; aInfoLi
 begin
     // "ExtractPBausWirkstoff" ,"WirkstoffDatenCheck," und "IgnorBeiSucheWirkstofflisten" sind Delegate-Proceduren
     // fuer das Durchsuchen und Pruefen von Wirkstoff-PDF-Dateien.
-    if not DirectoryExists(aOrdner) then
-      exit;
+    if not DirectoryExists(aOrdner)
+    then exit;
 
     mDateiListe := TStringList.Create();
     try
@@ -4775,27 +4838,32 @@ begin
 
               mNurDateiName := TPath.GetFileName(mPbDateiListe[j]);
 
-              if(FileExists(OutOrdner + mNurDateiName))
-              // Falls die Datei im Out-Ordner existiert, wird sie in das Archiv verschoben.
-              then FileMove( OutOrdner + mNurDateiName,
-                             TDatei.StaticUniqueFileName(mArchivOrdner,TPath.GetFileNameWithoutExtension(mPbDateiListe[j]),
-                                                         TPath.GetExtension(mPbDateiListe[j]),
-                                                         TUniqueFileTyp.uqfNumber),
-                                                         false (* Nicht ueberschreiben *) )
+              fLockFile.Acquire;
+              try
+                if(FileExists(OutOrdner + mNurDateiName))
+                // Falls die Datei im Out-Ordner existiert, wird sie in das Archiv verschoben.
+                then FileMove( OutOrdner + mNurDateiName,
+                               TDatei.StaticUniqueFileName(mArchivOrdner,TPath.GetFileNameWithoutExtension(mPbDateiListe[j]),
+                                                           TPath.GetExtension(mPbDateiListe[j]),
+                                                           TUniqueFileTyp.uqfNumber),
+                                                           false (* Nicht ueberschreiben *) )
 
-              else
-              // Die Datei existiert nicht im Auto Ordner.
-              // Daher die Datei aus ihrem Original-Ordner in das Archiv verschieben.
-                FileMove( mPbDateiListe[j],
-                          TDatei.StaticUniqueFileName(mArchivOrdner,TPath.GetFileNameWithoutExtension(mPbDateiListe[j]),
-                                                      TPath.GetExtension(mPbDateiListe[j]),
-                                                      TUniqueFileTyp.uqfNumber),
-                                                      false (* Nicht ueberschreiben *) );
+                else
+                // Die Datei existiert nicht im Auto Ordner.
+                // Daher die Datei aus ihrem Original-Ordner in das Archiv verschieben.
+                  FileMove( mPbDateiListe[j],
+                            TDatei.StaticUniqueFileName(mArchivOrdner,TPath.GetFileNameWithoutExtension(mPbDateiListe[j]),
+                                                        TPath.GetExtension(mPbDateiListe[j]),
+                                                        TUniqueFileTyp.uqfNumber),
+                                                        false (* Nicht ueberschreiben *) );
+              finally
+                fLockFile.Release;
+              end;
               // Egal woher die Datei ursprünglich gekommen ist, jetzt ist sie im Archivordner.
               // Die Datei im LocalOut-Ordner löschen.
-              FileDelete(LokalOut + mNurDateiName);
+              DeleteFileWithLock(LokalOut + mNurDateiName);
               // Die Datei im Ursprungs-Ordner löschen.
-              FileDelete(mPbDateiListe[j]);
+              DeleteFileWithLock(mPbDateiListe[j]);
             end; // for
           end; // if
 

@@ -45,7 +45,7 @@ type
     den Default-Wert -1 haben, werden sie nicht berücksichtigt.
     }
     procedure DeleteDbEntryPrim(const aPbNr, aAllePB: string; aStatus: TPbVersandStatus; aMitarbeiterNr: Integer; aPI: Int64; aUlfd, aAnalyseNr: Integer; const aNurDatei: string; aID: int64);
-    procedure DeleteFormularTyp; overload;
+    procedure DeleteFormularTyp(aDateiListe: TStringList; aNotReturnFiles: array of TFormularTyp); overload;
   public
     constructor Create(const aConString: string);
     destructor Destroy; override;
@@ -78,8 +78,8 @@ type
     Löscht alle Versand-Einträge mit "aPI", "aUlfd" und "aAnalyseNr"
     }
     procedure DeleteDbEntry(aPI: Int64; aUlfd, aAnalyseNr: Integer); overload;
-    procedure DeleteFormularTyp(aPI: Int64; aUlfd: Integer; aFormularTyp: TFormularTyp; aMitarbeiterNr: Integer); overload;
-    procedure DeleteFormularTyp(const aPbNr: string; aFormularTyp: TFormularTyp; aMitarbeiterNr: Integer); overload;
+    procedure DeleteFormularTyp(aPI: Int64; aUlfd: Integer; aFormularTyp: TFormularTyp; aMitarbeiterNr: Integer; aDateiListe: TStringList; aNotReturnFiles: array of TFormularTyp); overload;
+    procedure DeleteFormularTyp(const aPbNr: string; aFormularTyp: TFormularTyp; aMitarbeiterNr: Integer; aDateiListe: TStringList; aNotReturnFiles: array of TFormularTyp); overload;
     {{
     Löscht alle Versand-Einträge mit "aPbNr"
     }
@@ -89,7 +89,7 @@ type
     }
     procedure DeleteDbEntry(const aPbNr: string; aStatus: TPbVersandStatus; aMitarbeiterNr: Integer); overload;
     class procedure StaticDeleteDbEntry(const aConnectionString: string; aPI: Int64; aUlfd, aAnalyseNr: Integer); overload; static;
-    class procedure StaticDeleteFormularTyp(const aConnectionString: string; aPI: Int64; aUlfd: Integer; aFormularTyp: TFormularTyp; aMitarbeiterNr: Integer); overload; static;
+    class procedure StaticDeleteFormularTyp(const aConnectionString: string; aPI: Int64; aUlfd: Integer; aFormularTyp: TFormularTyp; aMitarbeiterNr: Integer; aDateiListe: TStringList; aNotReturnFiles: array of TFormularTyp); overload; static;
     {{
     Falls der PB-Versand-Datensatz nicht vorhanden ist, legt die Routine einen neuen an und gibt dessen DB-ID zurück
     Falls der PB-Versand-Datensatz  vorhanden ist, ändert die Routine dessen Daten.
@@ -355,22 +355,7 @@ begin
   fD_Proc01.ExecProc;
 end;
 
-procedure TPbVersandDB.DeleteFormularTyp;
-begin
-  fProcCleanup03.Close;
-  fProcCleanup03.Open;
-  while not fProcCleanup03.Eof
-  do begin
-    try
-      if(FileExist(fProcCleanup03.FieldByName('Dateiname').AsString))
-      then TFile.Delete(fProcCleanup03.FieldByName('Dateiname').AsString);
-    finally
-      fProcCleanup03.Next;
-    end;
-  end;//while
-end;
-
-procedure TPbVersandDB.DeleteFormularTyp(aPI: Int64; aUlfd: Integer; aFormularTyp: TFormularTyp; aMitarbeiterNr: Integer);
+procedure TPbVersandDB.DeleteFormularTyp(aPI: Int64; aUlfd: Integer; aFormularTyp: TFormularTyp; aMitarbeiterNr: Integer; aDateiListe: TStringList; aNotReturnFiles: array of TFormularTyp);
 begin
   try
     fProcCleanup03.Close;
@@ -378,25 +363,52 @@ begin
     fProcCleanup03.Parameters.ParamByName('@FormularTyp').Value := aFormularTyp;
     fProcCleanup03.Parameters.ParamByName('@PI').Value := aPI;
     fProcCleanup03.Parameters.ParamByName('@Ulfd').Value := aUlfd;
-    DeleteFormularTyp;
+    DeleteFormularTyp(aDateiListe,aNotReturnFiles);
   except
     on E : Exception
     do LadisMessage(['DeleteFormularTyp(aPI: Int64; aUlfd: Integer; aFormularTyp: TFormularTyp; aMitarbeiterNr: Integer)',E.Message]);
   end;
 end;
 
-procedure TPbVersandDB.DeleteFormularTyp(const aPbNr: string; aFormularTyp: TFormularTyp; aMitarbeiterNr: Integer);
+procedure TPbVersandDB.DeleteFormularTyp(const aPbNr: string; aFormularTyp: TFormularTyp; aMitarbeiterNr: Integer; aDateiListe: TStringList; aNotReturnFiles: array of TFormularTyp);
 begin
   try
     fProcCleanup03.Close;
     fProcCleanup03.Parameters.ParamByName('@MitarbeiterNr').Value := aMitarbeiterNr;
     fProcCleanup03.Parameters.ParamByName('@FormularTyp').Value := aFormularTyp;
     fProcCleanup03.Parameters.ParamByName('@PB').Value := aPbNr;
-    DeleteFormularTyp;
+    DeleteFormularTyp(aDateiListe,aNotReturnFiles);
   except
     on E : Exception
     do LadisMessage(['DeleteFormularTyp(const aPbNr: string; aFormularTyp: TFormularTyp; aMitarbeiterNr: Integer)',E.Message]);
   end;
+end;
+
+procedure TPbVersandDB.DeleteFormularTyp(aDateiListe: TStringList; aNotReturnFiles: array of TFormularTyp);
+var
+  I: Integer;
+  mOk: Boolean;
+begin
+  aDateiListe.Clear;
+  fProcCleanup03.Close;
+  fProcCleanup03.Open;
+  while not fProcCleanup03.Eof
+  do begin
+     mOk := true;
+     for I := 0 to Length(aNotReturnFiles) - 1
+     do begin
+       if(fProcCleanup03.FieldByName('FormuarTyp').AsInteger = Integer(aNotReturnFiles[i]))
+       then begin
+         mOk := false;
+         break;
+       end;//if
+     end;//for
+
+     if mOk
+     then aDateiListe.Add(fProcCleanup03.FieldByName('Dateiname').AsString);
+
+     fProcCleanup03.Next;
+  end;//while
 end;
 
 function TPbVersandDB.DeleteFromDbIfNotExists(const aDatei: string; aDbID: integer): Boolean;
@@ -916,13 +928,13 @@ begin
   end;
 end;
 
-class procedure TPbVersandDB.StaticDeleteFormularTyp(const aConnectionString: string; aPI: Int64; aUlfd: Integer; aFormularTyp: TFormularTyp; aMitarbeiterNr: Integer);
+class procedure TPbVersandDB.StaticDeleteFormularTyp(const aConnectionString: string; aPI: Int64; aUlfd: Integer; aFormularTyp: TFormularTyp; aMitarbeiterNr: Integer; aDateiListe: TStringList; aNotReturnFiles: array of TFormularTyp);
 var
- mPbVersandDB : TPbVersandDB;
+  mPbVersandDB : TPbVersandDB;
 begin
   mPbVersandDB := TPbVersandDB.Create(aConnectionString);
   try
-    mPbVersandDB.DeleteFormularTyp(aPI, aUlfd, aFormularTyp, aMitarbeiterNr);
+    mPbVersandDB.DeleteFormularTyp(aPI, aUlfd, aFormularTyp, aMitarbeiterNr, aDateiListe, aNotReturnFiles);
   finally
     mPbVersandDB.Free;
   end;

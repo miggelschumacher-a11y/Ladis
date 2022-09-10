@@ -7573,11 +7573,12 @@ var
   mPi64: int64;
 begin
   TryStrToInt64(TPruefsatz.StaticGetPI(aPruefsatz), mPi64);
-  TPbVersandDB.StaticDeleteFormularTyp(Main.CurrentConString,
-                                       mPI64,
-                                       aPruefsatz.ULfd,
-                                       aFormularTyp,
-                                       Zugriff.Nummer);
+  Main.PbVersandManager.DeleteFormularTypFromDB(mPI64,
+                                                aPruefsatz.ULfd,
+                                                aFormularTyp,
+                                                Zugriff.Nummer,
+                                                [] // Alle Dateien unabhängig vom Formular-Typ sollen gelöscht werden
+                                                );
 end;
 
 procedure TProbeEin.CheckFormulare(aPruefsatz: PruefType);
