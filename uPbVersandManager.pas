@@ -1263,6 +1263,7 @@ begin
   mFindList := TPbVersandListe.Create;
   try
     if not fBackupVersandList.FindDatei(aDatei,mFindList)
+    or not FileExists(aDatei)
     then exit;
 
     mFileTime1 := TFile.GetLastWriteTime(aDatei);
@@ -1472,7 +1473,7 @@ begin
        if fPbVersandDB.SelectQuery.isEmpty
        then begin
          // Es gibt keine Datensaetze fuer die Mitarbeiter-Nr. und den Status.
-         // Alle Dateien aus dem Lokal-Out-Ordner loeschen
+         // Alle Dateien aus dem Out-Ordner loeschen
          for I := 0 to mDateiliste.Count-1
          do DeleteFileWithLock(mDateiliste[i]);
        end
@@ -1592,7 +1593,10 @@ begin
                                    aNotDeleteFiles
                                    );
     for I := 0 to mDeleteFiles.Count - 1
-    do DeleteFileWithLock(mDeleteFiles[i]);
+    do begin
+      DeleteFileWithLock(mDeleteFiles[i]);
+      DeleteFileWithLock(LokalOut + TPath.GetFileName(mDeleteFiles[i]));
+    end;//for
   finally
     mDeleteFiles.Free;
   end;
@@ -1727,10 +1731,9 @@ begin
         end; // if
       end; // for
 
-      if (mKunde.LadisKunde.Sprache = 1) then
-        mMailItem.Subject := 'Analysis results for'
-      else
-        mMailItem.Subject := 'Prüfberichte für';
+      if (mKunde.LadisKunde.Sprache = 1)
+      then mMailItem.Subject := 'Analysis results for'
+      else mMailItem.Subject := 'Prüfberichte für';
 
       // Email-Body mit Signatur erstellen
       // mMailItem.GetInspector laedt den Body mit Signatur.
@@ -1794,9 +1797,9 @@ begin
         for I := 0 to aDateien.Count - 1 do
         begin
           // Ist der Listen-Eintrag eine Email?
-          if (StrFind(cZusatzEmails, aDateien[I]) > 0) then
-            // Der Listen-Eintrag eine Email.
-            continue;
+          if (StrFind(cZusatzEmails, aDateien[I]) > 0)
+          // Der Listen-Eintrag eine Email.
+          then continue;
 
           // Datei in Dateianhang-Liste kopieren, die keine doppelten Eintraege zulaesst.
           mDateiAnhaenge.Add(aDateien[I]);
@@ -1806,6 +1809,9 @@ begin
         for I := 0 to mDateiAnhaenge.Count - 1 do
         begin
           s := Self.LokalOut + TPath.GetFileName(mDateiAnhaenge[I]);
+          if not FileExists(s)
+          then s := Self.OutOrdner + TPath.GetFileName(mDateiAnhaenge[I]);
+
           if not FileExists(s)
           then begin
             mFehlendeDateien.add(Format('Anhang-Datei "%s" nicht gefunden!', [s]));
@@ -1936,6 +1942,9 @@ begin
       // In CheckLastWriteTime wird geprüft, ob die Datei in fBackupVersandList vorhanden ist.
       // Falls nicht gibt CheckLastWriteTime eqNotExists zurück.
       mCheckLastWriteTimeResult := CheckLastWriteTime(mSuchOrdner + mSuchRec.Name);
+      if (mCheckLastWriteTimeResult = eqEqual)
+      then mCheckLastWriteTimeResult := CheckLastWriteTime(LokalOut + mSuchRec.Name);
+
       if (mCheckLastWriteTimeResult = eqEqual)
       then continue;
 

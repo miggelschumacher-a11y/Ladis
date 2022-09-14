@@ -2819,6 +2819,7 @@ begin
       then begin
         TMitarbeiterOrdnerData.StaticSucheOrdner(Zugriff.Nummer, TOrdnerTyp.otPruefbericht, mPbOutOrdner);
         mPbOutOrdner := ExpandUNCFileName(Trim(mPbOutOrdner));
+        fPbVersandManager.OutOrdner := mPbOutOrdner;
         // Thread-Init
         //fPbEmailVersand := TPbEmailVersand.Create(CurrentConString);
         // Thread-Init
