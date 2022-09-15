@@ -7382,7 +7382,7 @@ begin
             Drucker.Sprachen := mSprachenListePB;
             // MS 10.03.2021
             Drucker.ZielTyp := TZielTyp.ztDrucker;
-            Drucker.KundeNr := mAndererKunde.Nummer;
+            Drucker.KundeNr := KuSatz.Nummer;
             Drucker.PI := getPI_Nr;
             Drucker.PB_Nr := GetPiKey(PSatz.PbDat,PSatz.PbLfd);
             Drucker.AnalyseNr := PSatz.Analyseart;
@@ -7390,6 +7390,23 @@ begin
             Drucker.KundenIndex := cDruckAufAnderenKunden;
 
             mProbe.KundenListe.Add(TKunde.Create(mAndererKunde));
+
+            // Wirkstoff -> Drucker
+            CheckWirkStoff(mEvalData,
+                           PSatz,
+                           Drucker,
+                           KuSatz,
+                           Ansatz,
+                           mWirkstoffeEinbindeninPB);
+            // Bruker -Drucker
+            CheckBruker(mEvalData,
+                        PSatz,
+                        Drucker,
+                        Kusatz,
+                        Ansatz,
+                        true // MitInfo -> Wenn Fehler auftritt
+                        );
+
 
             // MS 28.03.2018
             //Die Routine "DruckePruefBericht" wird mit einem zusätzlichen Parameter für Sprachen aufgerufen.
@@ -7406,21 +7423,6 @@ begin
 
             // MS 10.03.2021
             mWirkstoffeEinbindeninPB := TKundeEx.StaticWirkstoffeInPB(Main.CurrentConString,mAndererKunde.Nummer);
-            // Wirkstoff -> Drucker
-            CheckWirkStoff(mEvalData,
-                           PSatz,
-                           Drucker,
-                           mAndererKunde,
-                           Ansatz,
-                           mWirkstoffeEinbindeninPB);
-            // Bruker -Drucker
-            CheckBruker(mEvalData,
-                        PSatz,
-                        Drucker,
-                        mAndererKunde,
-                        Ansatz,
-                        true // MitInfo -> Wenn Fehler auftritt
-                        );
 
             CheckFormulare(PSatz);
 
@@ -7429,10 +7431,11 @@ begin
               DruckerAI :=TDru.Create(Main.CurrentConString);      // AI-PDF
               DruckerAI.Reset(4);
               DruckerAI.KundenIndex := 0;
+              DruckerAI.KundeNr := KuSatz.Nummer;
               DruckerAI.Titel:=cxPI+GetPiKey(PSatz.PiDat,PSatz.PiLfd)+ gx('2826:-AI')+GetPiKey(PSatz.PbDat,PSatz.PbLfd);  // zuerst PI 30.06.2009
               DruckerAI.Sprachen := mSprachenListePB;
 
-              DruckeAI(mAndererKunde,
+              DruckeAI(KuSatz,
                        Ansatz,
                        DruckerAI,
                        PSatz,
@@ -7441,6 +7444,17 @@ begin
             finally
               DruckerAI.Free;
             end;
+
+            mEvalData.PruefsatzListe.Add(TPruefSatz.Create(PSatz,
+                                                           TAnalyse.Create(Ansatz),
+                                                           TKunde.Create(KuSatz)));
+            mEvalData.Probe.LadisProbe := Data;
+            // SendMessage sendet die Daten "mEvalData" für die Synchronisation der DB
+            // und wartet auf die vollständige Abarbeitung der Nachricht.
+            // Wichtig, da der Speicher für die Daten sonst evt. zu früh freigegeben wird.
+            // Sie unten (mEvalData.Free)
+            SendMessage(Application.MainFormHandle, cOnEvalDB_Call, Integer(mEvalData), 0);
+
 
   //            if Drucker4 <> nil
   //            then begin
@@ -7577,7 +7591,9 @@ begin
                                                 aPruefsatz.ULfd,
                                                 aFormularTyp,
                                                 Zugriff.Nummer,
-                                                [] // Alle Dateien unabhängig vom Formular-Typ sollen gelöscht werden
+                                                // Bruker-Einträge werden aus der DB gelöscht.
+                                                // Bruker-Dateien auf der Server-Festplatte bleiben erhalten.
+                                                [TFormularTyp.ftBruker]
                                                 );
 end;
 
@@ -7586,7 +7602,11 @@ var
   I: TFormularTyp;
 begin
   for I := Low(TFormularTyp) to High(TFormularTyp)
-  do CheckFormularDatei(i,aPruefsatz);
+  do begin
+    CheckFormularDatei(i,aPruefsatz);
+    // Die DB-Aktion braucht etwas Zeit.
+    Sleep(50);
+  end;
 end;
 
 

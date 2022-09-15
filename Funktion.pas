@@ -661,7 +661,7 @@ var
   mEvalData : TEvalData;
 begin
   // Die Daten kommen aus verschiedenen Quellen.
-  mEvalData := TEvalData(Pointer(Msg.WParam)).Copy;
+  mEvalData := TEvalData(Pointer(Msg.WParam)); //.Copy;
   if InSendMessage
   then ReplyMessage(1);
 

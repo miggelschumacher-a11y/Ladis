@@ -397,7 +397,7 @@ begin
      mOk := true;
      for I := 0 to Length(aNotReturnFiles) - 1
      do begin
-       if(fProcCleanup03.FieldByName('FormuarTyp').AsInteger = Integer(aNotReturnFiles[i]))
+       if(fProcCleanup03.FieldByName('FormularTyp').AsInteger = Integer(aNotReturnFiles[i]))
        then begin
          mOk := false;
          break;

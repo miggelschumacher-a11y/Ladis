@@ -1018,7 +1018,9 @@ end;
 
 procedure TPbVersandForm.PBansehen1Click(Sender: TObject);
 begin
-  fPbVersandManager.ShowDoc(Self, fPbVersandManager.LokalOut, srcVersandMst.DataSet.FieldByName('Datei').AsString);
+  fPbVersandManager.ShowDoc(Self,
+                            fPbVersandManager.LokalOut,
+                            srcVersandMst.DataSet.FieldByName('Datei').AsString);
 end;
 
 procedure TPbVersandForm.PruefeArchivOrdner;
