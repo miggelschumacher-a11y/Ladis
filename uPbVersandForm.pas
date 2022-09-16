@@ -1019,7 +1019,7 @@ end;
 procedure TPbVersandForm.PBansehen1Click(Sender: TObject);
 begin
   fPbVersandManager.ShowDoc(Self,
-                            fPbVersandManager.LokalOut,
+                            ExtractFilePath(srcVersandMst.DataSet.FieldByName('Datei').AsString),// fPbVersandManager.LokalOut,
                             srcVersandMst.DataSet.FieldByName('Datei').AsString);
 end;
 

@@ -1337,6 +1337,9 @@ In der Kundenverwaltung sollte auf dem Reiter "Rechnungsdaten" unter dem Ankreuz
                                      ] of byte; //MD 07.06.2013
                 end;
 
+   AuftragType_Lafaktu          = AuftragType;
+   AuftragPostenType_LaFaktu    = AuftragPostenType;
+
    AuftragPostenOrgType=record
                   LaNummer       : integer;
                   // MS 13.12.2018 Beginn
