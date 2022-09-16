@@ -7344,7 +7344,7 @@ begin
             Drucker.Sprachen := mSprachenListePB;
             // MS 10.03.2021
             Drucker.ZielTyp := TZielTyp.ztDrucker;
-            Drucker.KundeNr := mAndererKunde.Nummer;
+            Drucker.KundeNr := KuSatz.Nummer;
             Drucker.PI := getPI_Nr;
             Drucker.PB_Nr := GetPiKey(PSatz.PbDat,PSatz.PbLfd);
             Drucker.AnalyseNr := PSatz.Analyseart;
@@ -7357,14 +7357,14 @@ begin
             CheckWirkStoff(mEvalData,
                            PSatz,
                            Drucker,
-                           mAndererKunde,
+                           KuSatz,
                            Ansatz,
                            mWirkstoffeEinbindeninPB);
             // Bruker -Drucker
             CheckBruker(mEvalData,
                         PSatz,
                         Drucker,
-                        mAndererKunde,
+                        KuSatz,
                         Ansatz,
                         true // MitInfo -> Wenn Fehler auftritt
                         );
@@ -7378,7 +7378,7 @@ begin
               Drucker4.Sprachen := mSprachenListePB;
               Drucker4.ZielTyp := TZielTyp.ztPDF;
               // MS 10.03.2021
-              Drucker4.KundeNr := mAndererKunde.Nummer;
+              Drucker4.KundeNr := KuSatz.Nummer;
               Drucker4.KundenIndex := cDruckAufAnderenKunden;
               Drucker4.PI := getPI_Nr;
               Drucker4.PB_Nr := GetPiKey(PSatz.PbDat,PSatz.PbLfd);
@@ -7392,14 +7392,14 @@ begin
               CheckWirkStoff(mEvalData,
                              PSatz,
                              Drucker4,
-                             mAndererKunde,
+                             KuSatz,
                              Ansatz,
                              mWirkstoffeEinbindeninPB);
               // Bruker -Drucker4
               CheckBruker(mEvalData,
                           PSatz,
                           Drucker4,
-                          mAndererKunde,
+                          KuSatz,
                           Ansatz);
               // Jetzt den PB drucken
               DruckePruefBericht(True,
@@ -7461,7 +7461,15 @@ begin
               SetPrinterNr(4);
               Drucker4.Titel:=cxPI+GetPiKey(PSatz.PiDat,PSatz.PiLfd)+ gx('2826:-AI')+GetPiKey(PSatz.PbDat,PSatz.PbLfd);
               Drucker4.Sprachen := mSprachenListePB;
-              DruckePruefBericht(true,true,mAndererKunde.Nummer,Data,PSatz,AnSatz,Drucker4,(sender = PbDruckButton),nil, mSeitenZaehler02); // AI-pdf
+              DruckePruefBericht(true,
+                                 true,
+                                 KuSatz.Nummer,
+                                 Data,
+                                 PSatz,
+                                 AnSatz,Drucker4,
+                                 (sender = PbDruckButton),
+                                 nil,
+                                 mSeitenZaehler02); // AI-pdf
               Drucker4.Print;
             finally
               Drucker4.Free;
