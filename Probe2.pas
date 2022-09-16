@@ -7265,7 +7265,7 @@ begin
   Drucker:=TDru.Create(Main.CurrentConString);
   mSprachenListePB := TStringlist.Create;
   try
-    Drucker.Reset(DrNr);
+    Drucker.Reset(4);
     Drucker.Titel:=gx('2526:Prüfberichte');
     Drucker4:=nil;
     if DrNr=2
@@ -7350,6 +7350,8 @@ begin
             Drucker.AnalyseNr := PSatz.Analyseart;
             Drucker.ConString := Main.CurrentConString;
             Drucker.KundenIndex := cDruckAufAnderenKunden;
+
+            mProbe.KundenListe.Add(TKunde.Create(mAndererKunde));
 
             // MS 10.03.2021
             mWirkstoffeEinbindeninPB := TKundeEx.StaticWirkstoffeInPB(Main.CurrentConString,mAndererKunde.Nummer);
