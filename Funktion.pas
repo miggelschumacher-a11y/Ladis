@@ -660,10 +660,11 @@ procedure TMain.OnEvalDB_Call(var Msg : TMessage);
 var
   mEvalData : TEvalData;
 begin
-  // Die Daten kommen aus verschiedenen Units.
-  mEvalData := TEvalData(Pointer(Msg.WParam));
-  if InSendMessage then
-    ReplyMessage(1);
+  // Die Daten kommen aus verschiedenen Quellen.
+  mEvalData := TEvalData(Pointer(Msg.WParam)); //.Copy;
+  if InSendMessage
+  then ReplyMessage(1);
+
   fEvalDB.SyncDB(mEvalData);
 end;
 
@@ -2818,6 +2819,7 @@ begin
       then begin
         TMitarbeiterOrdnerData.StaticSucheOrdner(Zugriff.Nummer, TOrdnerTyp.otPruefbericht, mPbOutOrdner);
         mPbOutOrdner := ExpandUNCFileName(Trim(mPbOutOrdner));
+        fPbVersandManager.OutOrdner := mPbOutOrdner;
         // Thread-Init
         //fPbEmailVersand := TPbEmailVersand.Create(CurrentConString);
         // Thread-Init
