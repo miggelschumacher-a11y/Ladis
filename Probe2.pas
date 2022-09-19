@@ -7334,7 +7334,6 @@ begin
   mEvalData := TEvalData.Create;;
   mSprachenListePB := TStringlist.Create;
   mPapierDrucker:=TDru.Create(Main.CurrentConString);
-  mWirkstoff_PDF_List := TDatenProbenAnalysePDF_List.Create();
   mPruefSatzListe := TStringListEx.Create();
   try
     mPapierDrucker.Reset(DrNr);
@@ -7354,37 +7353,6 @@ begin
       HoleSprachen(mSprachenListePB,mAndererKunde.PBSprache);
       mSeitenZaehler01 := 0;
       mSeitenZaehler02 := 0;
-
-// Muss hier wahrscheinlich nicht geprüft werden!
-//      // Kontroll-Liste leeren.
-//      ProbenAnalysenListe.Clear;
-//      // Druck-Liste leeren.
-//      DruckAnalysenListe.Clear;
-//      for i:= von to bis do
-//      begin
-//        // Daten in Kontroll-Liste.
-//        if (Data.PruefAuftrag[i].Art>0)
-//        then AddProbenAnalyse( mKuSatz,
-//                               Data.PruefAuftrag[i],
-//                               i,
-//                               ProbenAnalysenListe);
-//
-//        if (Data.PruefAuftrag[i].Art>0) and                     // belegter Auftrag
-//           (Data.PruefAuftrag[i].PruefErgebnis in [1..3]) and   // fertig bewertet
-//           (i>=ErgebnisGrid.Selection.Top) and
-//           (i<=ErgebnisGrid.Selection.Bottom)
-//        then begin
-//          // Daten in Vergleichs-Kontroll-Liste.
-//          AddProbenAnalyse(mKuSatz,
-//                           Data.PruefAuftrag[i],
-//                           i,
-//                           DruckAnalysenListe);
-//        end; //if
-//      end; //for
-//
-//      // Prüfen, ob der Kunde seine Ergebnisse in einem Prüfbericht bekommen möchte.
-//      if not PruefeKomplettPB(mKuSatz,ProbenAnalysenListe,DruckAnalysenListe)
-//      then exit;
 
       for i:= von to bis
       do begin
@@ -7430,40 +7398,12 @@ begin
             mProbe.KundenListe.Add(TKunde.Create(mAndererKunde));
 
             mPapierDrucker.Sprachen := mSprachenListePB;
-//MitLogo,
-//AiFlag:boolean;
-//KuNr:integer;
-//                             var Data   : ProbenType;
-//                             var PSatz  : PruefType;
-//                             var AnSatz : AnalyseType;
-//                             var Drucker: TDru;
-//                             aEinBerichtWennMehrsprachig : Boolean;             // MS 26.03.2018
-//                             aSprachen : TStrings;                               // MS 27.03.2018
-//                             var aAktuelleSeite : integer
-
-            // Wirkstoff -> Drucker
-//            CheckWirkStoff(mEvalData,
-//                           PSatz,
-//                           mPapierDrucker.WirkstoffListPDF,
-////                              mWirkstoff_PDF_List,
-//                           KuSatz,
-//                           Ansatz,
-//                           mWirkstoffeEinbindeninPB);
 
            // Freigabe erfolgt mit Aufruf mWirkStoffPruefSatzListe.Free
             mPruefSatz := TPruefsatz.Create(PSatz,TAnalyse.Create(Ansatz));
             mPruefSatzListe.AddObject(IntToStr(i),mPruefSatz);
 
-            // Bruker -Drucker
-//            CheckBruker(mEvalData,
-//                        PSatz,
-//                        mPapierDrucker,
-//                        KuSatz,
-//                        Ansatz,
-//                        true // MitInfo -> Wenn Fehler auftritt
-//                        );
-
-
+            // Alte Formulare löschen
             CheckFormulare(PSatz);
 
             mEvalData.PruefsatzListe.Add(TPruefSatz.Create(PSatz,
@@ -7479,32 +7419,6 @@ begin
                                (sender = PbDruckButton), // aEinBerichtWennMehrsprachig
                                nil, // aSprachen
                                mSeitenZaehler02);
-
-//            if(mWirkstoffeEinbindeninPB)
-//            then begin
-//              mWirkstoff_PDF_List.Copy(Drucker.WirkstoffListPDF);
-//            end
-//            else
-//            begin
-//              DruckerAI := TDru.Create(Main.CurrentConString);
-//              try
-//                DruckerAI :=TDru.Create(Main.CurrentConString);      // AI-PDF
-//                DruckerAI.Reset(4);
-//                DruckerAI.KundenIndex := 0;
-//                DruckerAI.ZielTyp := TZielTyp.ztPDF;
-//                DruckerAI.KundeNr := KuSatz.Nummer;
-//                DruckerAI.Sprachen := mSprachenListePB;
-//
-//                DruckeAI(KuSatz,
-//                         Ansatz,
-//                         DruckerAI,
-//                         PSatz,
-//                         (sender = PbDruckButton)// aEinBerichtWennMehrsprachig
-//                         );
-//              finally
-//                DruckerAI.Free;
-//              end;
-//            end;//if
 
             if mPDF_Drucker <> nil
             then begin
@@ -7551,84 +7465,7 @@ begin
                           mPDF_Drucker,
                           KuSatz,
                           Ansatz);
-
-//              mEvalData.PruefsatzListe.Add(TPruefSatz.Create(PSatz,TAnalyse.Create(Ansatz), TKunde.Create(mAndererKunde)));
-//              mEvalData.Probe.LadisProbe := Data;
-              // SendMessage sendet die Daten "mEvalData" für die Synchronisation der DB
-              // und wartet auf die vollständige Abarbeitung der Nachricht.
-              // Wichtig, da der Speicher für die Daten sonst evt. zu früh freigegeben wird.
-              // Sie unten (mEvalData.Free)
-//              SendMessage(Application.MainFormHandle, cOnEvalDB_Call, Integer(mEvalData), 0);
             end; //if
-
-            // Alte Formulare löschen
-
-            // SendMessage sendet die Daten "mEvalData" für die Synchronisation der DB
-            // und wartet auf die vollständige Abarbeitung der Nachricht.
-            // Wichtig, da der Speicher für die Daten sonst evt. zu früh freigegeben wird.
-            // Sie unten (mEvalData.Free)
-//            SendMessage(Application.MainFormHandle, cOnEvalDB_Call, Integer(mEvalData), 0);
-
-//            mProbe.LadisProbe := Data;
-//            if (mProbe.KundenListe.Count > 0)
-//            then TPrognose.StaticDoPrognose(mProbe);
-
-
-  //            if Drucker4 <> nil
-  //            then begin
-  //              fKundenToExcelPB := TStringlist.Create;
-  //              // MS 28.03.2018
-  //              //Die Routine "DruckePruefBericht" wird mit einem zusätzlichen Parameter für Sprachen aufgerufen.
-  //              // MS 24.01.2019
-  //              Drucker4.Sprachen := mSprachenListePB;
-  //              Drucker4.ZielTyp := TZielTyp.ztPDF;
-  //              // MS 10.03.2021
-  //              Drucker4.KundeNr := mAndererKunde.Nummer;
-  //              Drucker4.KundenIndex := cDruckAufAnderenKunden;
-  //              Drucker4.PI := getPI_Nr;
-  //              Drucker4.PB_Nr := GetPiKey(PSatz.PbDat,PSatz.PbLfd);
-  //              Drucker4.AnalyseNr := PSatz.Analyseart;
-  //              Drucker4.ConString := Main.CurrentConString;
-  //              Drucker4.ArchivierungsDoppel := true;
-  //              Drucker4.DocuwareTyp := TDocuwareTyp.dwtPruefbericht;
-  //              Drucker4.PDF_Erstellen := true;
-  //
-  //              // Wirkstoff -> Drucker4
-  //              CheckWirkStoff(mEvalData,
-  //                             PSatz,
-  //                             Drucker4,
-  //                             mAndererKunde,
-  //                             Ansatz,
-  //                             mWirkstoffeEinbindeninPB);
-  //              // Bruker -Drucker4
-  //              CheckBruker(mEvalData,
-  //                          PSatz,
-  //                          Drucker4,
-  //                          mAndererKunde,
-  //                          Ansatz);
-  //              // Jetzt den PB drucken
-  //              DruckePruefBericht(True,
-  //                                 false,
-  //                                 mAndererKunde.Nummer,
-  //                                 Data,
-  //                                 PSatz,
-  //                                 AnSatz,
-  //                                 Drucker4,
-  //                                 (sender = PbDruckButton),
-  //                                 mSprachenListePB,
-  //                                 mSeitenZaehler02);
-  //
-  //              mEvalData.PruefsatzListe.Add(TPruefSatz.Create(PSatz,TAnalyse.Create(Ansatz), TKunde.Create(mAndererKunde)));
-  //              mEvalData.Probe.LadisProbe := Data;
-  //              // SendMessage sendet die Daten "mEvalData" für die Synchronisation der DB
-  //              // und wartet auf die vollständige Abarbeitung der Nachricht.
-  //              // Wichtig, da der Speicher für die Daten sonst evt. zu früh freigegeben wird.
-  //              // Sie unten (mEvalData.Free)
-  //              SendMessage(Application.MainFormHandle, cOnEvalDB_Call, Integer(mEvalData), 0);
-  //              mProbe.LadisProbe := Data;
-  //              if (mProbe.KundenListe.Count > 0)
-  //              then TPrognose.StaticDoPrognose(mProbe);
-  //            end;
           end; //if
         end;//if
       end;// for
@@ -7645,13 +7482,6 @@ begin
       if (mProbe.KundenListe.Count > 0)
       then TPrognose.StaticDoPrognose(mProbe);
     end;//if
-
-//    if(mWirkstoffeEinbindeninPB)
-//    then begin
-//      mWirkstoff_PDF_List.Copy(Drucker.WirkstoffListPDF);
-//      if Assigned(Drucker4)
-//      then mWirkstoff_PDF_List.Copy(Drucker4.WirkstoffListPDF);
-//    end;//if
 
     if Assigned(mPDF_Drucker)
     then begin
@@ -7707,7 +7537,6 @@ begin
     then mPapierDrucker.Preview;
 
   finally
-    mWirkstoff_PDF_List.Free;
     mPruefSatzListe.Free;
 
     if Assigned(mPapierDrucker)
