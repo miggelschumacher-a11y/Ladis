@@ -341,7 +341,14 @@ object Main: TMain
       end
       object mnLafaktu: TMenuItem
         Caption = 'Lafaktu'
-        OnClick = mnLafaktuClick
+        object Wirtschaftsprfer1: TMenuItem
+          Caption = 'Wirtschaftspr'#252'fer'
+          OnClick = Wirtschaftsprfer1Click
+        end
+        object est1: TMenuItem
+          Caption = 'Test'
+          OnClick = est1Click
+        end
       end
     end
     object Datenerfassung1: TMenuItem

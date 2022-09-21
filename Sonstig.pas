@@ -544,8 +544,9 @@ var
   FaktuVz         : TMVerz;           // enthält die PA-Nr für schnelle Zugriffe
   PaketVz         : TMVerz;           // Globale Instanz für Verzeichnis
   fPaket          : integer;
-  fLager          : integer;
-  LagerNrVz       : TMVerz;
+  fLager          : integer;          // Dateivariable für Artikel-Zugriff
+  LagerNrVz       : TMVerz;           // Globale Instanz für Verzeichnis
+  LagerSuVz       : TMVerz;           // Globale Instanz für Verzeichnis
 
   Zugriff         : ZugriffType;      // eine globale Variable für gerade aktuelle Zugriffserlaubnis
 

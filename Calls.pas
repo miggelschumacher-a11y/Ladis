@@ -1063,6 +1063,7 @@ begin    // Achtung: noch keine Dateizugriffe möglich! Nur Speicher-Reservierun
   fPaket:=0;
   fLager := 0;
   LagerNrVz:=TMVerz.Create;
+  LagerSuVz:=TMVerz.Create;
   BioMibiCode:=13037031;
   BioMibiFumiCode:=11303820;
 end;
@@ -1108,12 +1109,15 @@ begin
   MethodeSuVz.UnAssign;
   fUnassign(fErgebnis);
   fUnassign(fErgebnistext);
-  fUnassign(fArchiv); LastArchivJahr:=0;
+  fUnassign(fArchiv);
+  LastArchivJahr:=0;
   fUnAssign(fFaktu);
   FaktuVz.UnAssign;
   PaketVz.UnAssign;
   fUnAssign(fPaket);
-  LagerNrVz.Unassign;
+//  LagerNrVz.Unassign;
+  LagerNrVz.Free;
+  LagerSuVz.Unassign;
   if ArMj>0 then CloseArchiv;
 end;
 
@@ -1131,6 +1135,7 @@ var KundenSatz  : KundenType;
     PaketSatz   : PaketType;
     MethodeSatz : MethodeType;
     ZugriffSatz : ZugriffType;
+    KontoSatz   : ArtikelType;
     procedure CheckExist(fn:shortstring);
         begin
           if FileExist(fn)=false
@@ -1371,18 +1376,17 @@ begin
         Result:=false;
       end;
 
-// MS 20.09.2022
-{ TODO -cLafaktu : Lager-Record? }
-//  CheckExist(IncludeTrailingPathDelimiter(NormDirVz)+'Lafaktu\'+'LAGER.VES');
-//  LagerNrVz.Assign(IncludeTrailingPathDelimiter(NormDirVz)+'Lafaktu\'+'LAGER.VES',4,0);
-//  fAssign(fPaket,IncludeTrailingPathDelimiter(NormDirVz)+'Lafaktu\'+'LAGER.DES',SizeOf(PaketSatz));
-//  if fFileSize(fPaket) = 0 then
-//  begin
-//    Clear(PaketSatz,SizeOf(PaketSatz));
-//    fSeek(fPaket,0);
-//    fWrite(fPaket,PaketSatz);
-//    Result:=false;
-//  end;
+  LagerNrVz.Assign(IncludeTrailingPathDelimiter(NormDirVz)+'Lafaktu\'+'LAGERNR.VES',4,0);
+  LagerSuVz.Assign(IncludeTrailingPathDelimiter(NormDirVz)+'Lafaktu\'+'LAGERSU.VES',20,1);
+  fAssign(fLager,IncludeTrailingPathDelimiter(NormDirVz)+'Lafaktu\'+'LAGER.DES',SizeOf(ArtikelType));
+  if fFileSize(fLager)=0
+    then
+      begin
+        Clear(KontoSatz,SizeOf(KontoSatz));
+        fSeek(fLager,0);
+        fWrite(fLager,KontoSatz);
+        Result:=false;
+      end;
 
   Fix.Load(aLetztenProgStartPruefen);
 end;                          {##}

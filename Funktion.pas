@@ -268,6 +268,8 @@ type
     StatusBar2: TStatusBar;
     EvalPerformanceInfo1: TMenuItem;
     mnPruefAuftragsliste: TMenuItem;
+    Wirtschaftsprfer1: TMenuItem;
+    est1: TMenuItem;
     procedure Merke;
     procedure MerkeKeyDown(Sender: TObject; var Key: Word;
                            Shift: TShiftState);
@@ -410,10 +412,11 @@ type
     procedure mnPreiseClick(Sender: TObject);
     procedure mnWirkstoffVerwaltungClick(Sender: TObject);
     procedure tmPbVersandOrdnerTimer(Sender: TObject);
-    procedure mnLafaktuClick(Sender: TObject);
     procedure FormCloseQuery(Sender: TObject; var CanClose: Boolean);
     procedure EvalPerformanceInfo1Click(Sender: TObject);
     procedure mnPruefAuftragslisteClick(Sender: TObject);
+    procedure Wirtschaftsprfer1Click(Sender: TObject);
+    procedure est1Click(Sender: TObject);
 
   private
     { Private-Deklarationen }
@@ -3729,24 +3732,6 @@ begin
   end;
 
   TPruefBrow.StaticShow;
-end;
-
-procedure TMain.mnLafaktuClick(Sender: TObject);
-begin
-  if not CheckZugriff(279)
-  then begin
-    LadisMessage(cKeineBerechtigung + ' (279)!');
-    exit;
-  end;
-
-  TLafaktuExportForm.StaticShowForm(CurrentConString);
-//    TLafaktuManager.StaticDoExport(CurrentConString,
-//                                   //  2019,2019,
-//                                   2020,yearof(now),
-//                                   true // Mit Info
-//                                   );
-//    TLafaktuManager.StaticShowBelege(CurrentConString);
-
 end;
 
 procedure TMain.mnWirkstoffVerwaltungClick(Sender: TObject);
@@ -9115,6 +9100,17 @@ begin
   end;
 end;
 
+procedure TMain.Wirtschaftsprfer1Click(Sender: TObject);
+begin
+  if not CheckZugriff(279)
+  then begin
+    LadisMessage(cKeineBerechtigung + ' (279)!');
+    exit;
+  end;
+
+  TLafaktuManager.StaticAuswertWirtschaftspruefer(CurrentConString,IncludeTrailingPathDelimiter(NormDirVz)+'Reporting\FiBu Übergabe\2015\');
+end;
+
 procedure TMain.DoppeltePBNummernsuchen1Click(Sender: TObject);
 var j,k,sn,kn,hn,z,control : integer;
     Dat : TTag;
@@ -10056,6 +10052,25 @@ begin
   fs.Free;
 end;
 
+
+procedure TMain.est1Click(Sender: TObject);
+begin
+  if not CheckZugriff(279)
+  then begin
+    LadisMessage(cKeineBerechtigung + ' (279)!');
+    exit;
+  end;
+
+  TLafaktuExportForm.StaticShowForm(CurrentConString);
+//    TLafaktuManager.StaticDoExport(CurrentConString,
+//                                   //  2019,2019,
+//                                   2020,yearof(now),
+//                                   true // Mit Info
+//                                   );
+//    TLafaktuManager.StaticShowBelege(CurrentConString);
+
+
+end;
 
 procedure TMain.EvalPerformanceInfo1Click(Sender: TObject);
 var

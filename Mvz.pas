@@ -72,6 +72,7 @@ type
     public
     FileName  : string;
     Anzahl   : integer;
+    destructor Destroy;override;
     property MsgReceiver: THandle read fMsgReceiver write fMsgReceiver;
   end;
 
@@ -877,6 +878,12 @@ begin
           break;      // Suche beendet, gefunden+gelöscht oder ex. nicht
         end;
   Unlock;
+end;
+
+destructor TMVerz.destroy;
+begin
+  UnAssign;
+  inherited;
 end;
 
 procedure TMVerz.FirstStr (var kyy:astring; var kynr:integer; var found:boolean);

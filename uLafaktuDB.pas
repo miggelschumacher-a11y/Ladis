@@ -11,6 +11,7 @@ type
   private
     fIU_AuftragKopf: TADOStoredProc;
     fQR_AuftragKopf: TADOQuery;
+    fQR_Buchung: TADOQuery;
     fQR_AuftragPos: TADOQuery;
     fUI_AuftragPos: TADOStoredProc;
     fAdoConnection: TAdoConnection;
@@ -87,10 +88,15 @@ begin
   fWhereKopfSql := TStringList.Create();
   fSelectPosSql := TStringList.Create();
   fWherePosSql := TStringList.Create();
+
+  fQR_Buchung := TADOQuery.Create(nil);
+  fQR_Buchung.Connection := fAdoConnection;
+  fQR_Buchung.Prepared := true;
 end;
 
 destructor TLafaktuDB.Destroy;
 begin
+  FreeAndNil(fQR_Buchung);
   FreeAndNil(fWherePosSql);
   FreeAndNil(fSelectPosSql);
   FreeAndNil(fWhereKopfSql);
