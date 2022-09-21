@@ -1061,6 +1061,8 @@ begin    // Achtung: noch keine Dateizugriffe möglich! Nur Speicher-Reservierun
   FaktuVz:=TMVerz.Create;
   PaketVz:=TMVerz.Create;
   fPaket:=0;
+  fLager := 0;
+  LagerNrVz:=TMVerz.Create;
   BioMibiCode:=13037031;
   BioMibiFumiCode:=11303820;
 end;
@@ -1111,6 +1113,7 @@ begin
   FaktuVz.UnAssign;
   PaketVz.UnAssign;
   fUnAssign(fPaket);
+  LagerNrVz.Unassign;
   if ArMj>0 then CloseArchiv;
 end;
 
@@ -1355,6 +1358,7 @@ begin
         fWrite(fFaktu,FaktuSatz);
         Result:=false;
       end;
+
   CheckExist(NormDirVz+'PAKET.VES');
   PaketVz.Assign(NormDirVz+'PAKET.VES',4,0);
   fAssign(fPaket,NormDirVz+'PAKET.DES',SizeOf(PaketSatz));
@@ -1366,6 +1370,19 @@ begin
         fWrite(fPaket,PaketSatz);
         Result:=false;
       end;
+
+// MS 20.09.2022
+{ TODO -cLafaktu : Lager-Record? }
+//  CheckExist(IncludeTrailingPathDelimiter(NormDirVz)+'Lafaktu\'+'LAGER.VES');
+//  LagerNrVz.Assign(IncludeTrailingPathDelimiter(NormDirVz)+'Lafaktu\'+'LAGER.VES',4,0);
+//  fAssign(fPaket,IncludeTrailingPathDelimiter(NormDirVz)+'Lafaktu\'+'LAGER.DES',SizeOf(PaketSatz));
+//  if fFileSize(fPaket) = 0 then
+//  begin
+//    Clear(PaketSatz,SizeOf(PaketSatz));
+//    fSeek(fPaket,0);
+//    fWrite(fPaket,PaketSatz);
+//    Result:=false;
+//  end;
 
   Fix.Load(aLetztenProgStartPruefen);
 end;                          {##}

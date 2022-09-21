@@ -144,6 +144,86 @@ type
                   DruckerGrafikArt: array [1..2] of byte; // ab 13.01.2009 0=doppelt, 1=Bild, 2=Bildalternativ
                   Reserve         : array [1..8] of byte;
               end;
+
+  // MS 20.09.2022
+  // Herr Suhling hat diesen Daten-Typ am 20.09.2022 gesendet.
+  // Er unterscheidet sich von dem, der in Ladis verwendet wird.
+  // Ich habe ihn von FixType zu LafaktuFixType umbenannt.
+  LafaktuFixType =   record
+                  DatenVersionNr  : byte;      // einen Umstieg erleichtern
+                  LastGutschriftNr: integer;   // autom. per Programm
+                  LastRechnungNr  : integer;   // autom. per Programm
+                  InclPreise      : integer;   // per Setflag nur incl. setzen
+                  RechForm1 : record
+                                 ArtSpalte : byte;
+                                 TextSpalte : byte;
+                                 MengeSpalte : byte;
+                                 EinheitSpalte : byte;
+                                 EinzelSpalte : byte;
+                                 RabattEuroSpalte : byte;
+                                 RabattProzentSpalte : byte;
+                                 RabattEinrechnen : byte;
+                                 EinzelVerbergen : byte;
+                                 AdresseX : byte;
+                                 AdresseY : byte;
+                                 FormularNr : byte;
+                                 MaxZeilen1 : byte;
+                                 MaxZeilen2 : byte;
+                                 ReNrArt    : byte;
+                                 Reserve : array [1..13] of byte;
+                             end;
+                  RechForm2 : record
+                                 ArtSpalte : byte;
+                                 TextSpalte : byte;
+                                 MengeSpalte : byte;
+                                 EinheitSpalte : byte;
+                                 EinzelSpalte : byte;
+                                 RabattEuroSpalte : byte;
+                                 RabattProzentSpalte : byte;
+                                 RabattEinrechnen : byte;
+                                 EinzelVerbergen : byte;
+                                 AdresseX : byte;
+                                 AdresseY : byte;
+                                 FormularNr : byte;
+                                 MaxZeilen1 : byte;
+                                 MaxZeilen2 : byte;
+                                 ReNrArt    : byte;
+                                 Reserve : array [1..5] of byte;
+                             end;
+                  Reserve2        : array [1..60] of byte;
+                  Ueberschrift    : char48;    // für alle Listen usw.
+                  LetztesPrgDat   : TTag;      // letzter Programmstart war mit..
+                  Sicherheitsberechnung : byte;// 0=aktiv, 1=deaktiviert
+                  LastAbschlussJahr : word;    // das letzte, endgültig geschlossene Jahr
+                  Kostenart       : byte;      // 0-3
+                  LastAngebotNr   : integer;   // autom. per Programm
+                  UeberschriftCrc : word;      // über die Überschrift berechnen
+                  MwstSatz        : array [1..3] of real;
+                  MwstKz          : array [1..3] of byte;
+                  Erloeskonto     : array [0..3] of integer;
+                  FibuArt         : byte;
+                  FibuDatei       : char40;
+                  Reserve3        : array [1..184] of byte;
+
+                  LegitimKey      : array [1..9,1..2] of char10; // zwei pro Leg.
+                  PrgLeg          : array [1..100] of word; // Leg. als Bitmap
+                  Reserve4        : array [1..23] of byte;
+                  Technisch       : boolean;
+                  NetzWerk        : boolean;
+                  NovellServer    : boolean;
+                  ReserveFlags    : array [1..10] of boolean;
+                  Kennwort        : array [1..9,1..2] of char10;
+                  Statistik       : array [1..10] of integer;
+                  KostenHauptgrp  : array [1..9] of char20;
+                  BuchungsTabelleAb : array [1..20] of TMonatJahr;
+                  BuchungsTabelleNr : array [1..20] of byte;
+                  SchnellbuchGruppe : array [1..30] of char30;
+                  SofortBuchungen : array [1..9] of word;
+                  SofortBuchungText : array [1..9] of char10;
+
+                  reserve : array [2334..5000] of byte;
+                end;
+
   FixType =   record
                   DatenVersionNr  : byte;      // einen Umstieg erleichtern
                   Reserve1 : array [1..128] of byte;
@@ -332,7 +412,18 @@ procedure MerkScreenPosSize(Form:TForm; var PosKoord,SizeKoord:TKoordinaten);
 Function LandausLandKz(LandKz: Char3; DE : Boolean): astring;                                        //MD 03.12.2013
 procedure TraceOut(ff: astring; st:astring);                                    //XF 09.02.2015
 function EinheitUebersetzen(st:string) : string;                                //XF 23.12.2016
-function EinheitUebersetzenXml(st:string) : string;                             //XF 23.12.2016
+function EinheitUebersetzenXml(st:string) : string;//XF 23.12.2016
+// MS 20.09.2022
+procedure OpenAuftrag(RgArt,Jahr,Nr : integer; var fs : TFileStream);
+// MS 20.09.2022
+procedure CloseAuftrag(var fs : TFileStream);
+// MS 20.09.2022
+procedure LoadLager(Nr : integer; var Satz : ArtikelType);
+// MS 20.09.2022
+procedure OpenJahr(RgArt,Jahr:integer; var fAuftrag:integer; var AuftragNrVz : TMVerz);
+// MS 20.09.2022
+procedure CloseJahr(Jahr:integer; var fAuftrag:integer; var AuftragNrVz : TMVerz);
+
 
 type
 TFix = class
@@ -453,6 +544,8 @@ var
   FaktuVz         : TMVerz;           // enthält die PA-Nr für schnelle Zugriffe
   PaketVz         : TMVerz;           // Globale Instanz für Verzeichnis
   fPaket          : integer;
+  fLager          : integer;
+  LagerNrVz       : TMVerz;
 
   Zugriff         : ZugriffType;      // eine globale Variable für gerade aktuelle Zugriffserlaubnis
 
@@ -2172,6 +2265,94 @@ begin
       end;
 end;
 
+procedure LoadLager(Nr : integer; var Satz : ArtikelType);
+begin
+  ReadDatenSatz(fLager,Nr,Satz);
+end;
+
+procedure OpenAuftrag(RgArt,Jahr,Nr : integer; var fs : TFileStream);
+var fn : string;
+begin
+  if Nr=0 then begin fs:=nil; exit; end;
+  fn:=NormDirvz+'LAFAKTU\R'+Stri(Jahr);
+  case RgArt of
+   1 : if Nr>0 then fn:=fn+'\R'+Stri(Nr)+'.DES' else fn:=fn+'\G'+Stri(-Nr)+'.DES';
+   2 : if Nr>0 then fn:=fn+'\P'+Stri(Nr)+'.DES' else fn:=fn+'\H'+Stri(-Nr)+'.DES';
+   3 : if Nr>0 then fn:=fn+'\A'+Stri(Nr)+'.DES' else fn:=fn+'\I'+Stri(-Nr)+'.DES';
+  end;
+  if FileExists(fn)=false
+    then
+      try
+        fs:=TFileStream.Create(fn,fmCreate or fmShareDenyWrite);
+        fs.Free;
+      except
+        fs:=nil;    // als Fehlermeldung zurück
+        exit;
+      end;
+
+  try
+    fs:=TFileStream.Create(fn,fmOpenReadWrite or fmShareDenyWrite);
+  except
+    fs:=nil;    // als Fehlermeldung zurück
+  end;
+end;
+
+
+procedure CloseAuftrag(var fs : TFileStream);
+begin
+  if fs<>nil
+    then begin fs.Free; fs:=nil; end;
+end;
+procedure OpenJahrSub(RgArt,Jahr:integer; var fAuftrag:integer; var AuftragNrVz : TMVerz);
+var fn,fn1,fn2 : string;
+    AuSatz : AuftragType_LaFaktu;
+begin
+//  CheckJahr(Jahr);
+  fn:=NormDirVz+'LAFAKTU\R'+Stri(Jahr);
+  case RgArt of
+   1 : begin
+         fn1:=fn+'\AUFTRNR.VES';
+         fn2:=fn+'\AUFTRAG.DES'
+       end;
+   2 : begin
+         fn1:=fn+'\PROFORMA.VES';
+         fn2:=fn+'\PROFORMA.DES'
+       end;
+   3 : begin
+         fn1:=fn+'\AUFBEST.VES';
+         fn2:=fn+'\AUFBEST.DES'
+       end;
+   else begin LadisMessage('Programmfehler!'); exit; end;
+  end;
+  AuftragNrVz:=TMVerz.Create;
+  AuftragNrVz.Assign(fn1,4,0);
+  fAssign(fAuftrag,fn2,Sizeof(AuSatz));
+  if fFilesize(fAuftrag)=0
+    then
+      begin
+        Clear(AuSatz,Sizeof(AuSatz));
+        fWrite(fAuftrag,AuSatz);
+      end;
+end;
+
+procedure OpenJahr(RgArt,Jahr:integer; var fAuftrag:integer; var AuftragNrVz : TMVerz);
+begin
+  OpenJahrSub(RgArt,Jahr,fAuftrag,AuftragNrVz);
+  if (AuftragNrVz.Anzahl=0) and (fFilesize(fAuftrag)>1) and (Jahr>0)
+  then begin
+    CloseJahr(Jahr,fAuftrag,AuftragNrVz);
+    OpenJahrSub(RgArt,Jahr,fAuftrag,AuftragNrVz);
+  end;
+end;
+
+procedure CloseJahr(Jahr:integer; var fAuftrag:integer; var AuftragNrVz : TMVerz);
+begin
+  AuftragNrVz.Unassign;
+  AuftragNrVz:=nil;
+  fUnassign(fAuftrag);
+end;
+
+
 //***************** hier folgen Methoden der einfachen Datentypen *************
 
 procedure TFix.Load;
@@ -2181,7 +2362,7 @@ begin
  if FileExists(NormDirVz+'FIXDATEN.DES')=false    //##
    then
      begin
-       ZurInfo(gx('3241:Kein Zugriff auf das Datenverzeichnis ')+NormDirVz);
+       LadisMessage(gx('3241:Kein Zugriff auf das Datenverzeichnis ')+NormDirVz);
        Application.Terminate;
        Halt(1);
        exit;
@@ -2192,7 +2373,7 @@ begin
   if Len=0
     then
       begin
-        ZurInfo(gx('3242:Keine Zugriffsberechtigung auf Datei FIXDATEN.DES')+#13+
+        LadisMessage(gx('3242:Keine Zugriffsberechtigung auf Datei FIXDATEN.DES')+#13+
                 gx('3243:oder die Datei ist defekt.'));
       end;
   if Len<SizeOf(FixData)
@@ -2221,8 +2402,8 @@ begin
   and (FixData.LetztesPrgDat <= DatumVali('01.01.2011'))//  DatumVali(ErstellDatum)
     then
       begin
-       ZurInfo(gx('5721:Das letzte Programmstartdatum liegt zu weit zurück')+#13+
-               gx('3243:oder die Datei ist defekt.'));
+       LadisMessage(gx('5721:Das letzte Programmstartdatum liegt zu weit zurück')+#13+
+                    gx('3243:oder die Datei ist defekt.'));
        Application.Terminate;
        Halt(1);
        exit;

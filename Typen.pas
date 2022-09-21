@@ -1337,8 +1337,93 @@ In der Kundenverwaltung sollte auf dem Reiter "Rechnungsdaten" unter dem Ankreuz
                                      ] of byte; //MD 07.06.2013
                 end;
 
-   AuftragType_Lafaktu          = AuftragType;
-   AuftragPostenType_LaFaktu    = AuftragPostenType;
+  // MS 21.09.2022
+  // Wurde von Herr Suhling per Mail am 21.09.2022 gesendet
+  AuftragType_LaFaktu= record
+                  Nummer         : integer;
+                  RechGut        : achar;    // Rech, Gut, Aufbest, P=Proforma
+                  Kuerzel        : char40;
+                  Aenderungsdat  : TDateTime;
+                  KuNummer       : integer;
+                  KuName1        : char40;
+                  KuName2        : char40;
+                  KuStrasse      : char40;
+                  KuOrt          : char40;
+                  KuTelefon      : char20;
+                  LiNummer       : integer;
+                  LiName1        : char40;
+                  LiName2        : char40;
+                  LiStrasse      : char40;
+                  LiOrt          : char40;
+                  LiBemerk       : array [1..80] of achar;
+                  KuLand         : char20;
+                  PreisTabelle   : integer;
+                  BestellDat     : TTag;
+                  BestellName    : char40;
+                  BestellZeichen : char20;
+                  UnserZeichen   : char20;
+                  Termin         : char20;
+                  Fusstext       : array [1..500] of achar;
+                  RechnungFlag   : integer;
+                  RechDat        : TTag;
+                  RechnungNummer : char20;  // aufbereitet aus AuftragNr = identisch
+                  RechnungNetto  : array [0..3] of int64;
+                  RechnungMwst   : array [1..3] of int64;
+                  RechnungBrutto : array [1..3] of int64;
+                  RechnungMwstSatz: array [1..3] of real;  // wird bei Erstellung belegt
+                  Endbetrag      : int64;
+                  SkontoTage     : word;
+                  SkontoProzent  : real;
+                  NettoTage      : word;
+                  SkontoZiel     : TTag;
+                  SkontoAbzug    : int64;
+                  NettoZiel      : TTag;
+                  Erledigt       : byte;
+                  FibuFertig     : byte;    // 0=nein, 1=fertig, 2=erledigt
+                  KuName3        : char40;  // geä. für 2.Zusatz 06.09.06
+                  Sprache        : byte;    // 0=deutsch, 1=englisch
+                  MwstKz         : byte;    // 0=ohne, 1=mit
+                  PaList1        : array [1..20] of integer; // Liste der PA-Nr.
+                  UmstId         : char20;
+                  AltRgKopf      : byte;  // 0=normal, 1=2.Kopf
+                  LeistVonDat    : TTag;  // 27.02.2009 mit Leistungszeitraum
+                  LeistBisDat    : TTag;
+                  UsdEurKurs_     : real;  // 24.08.2011 Kz für Rg in US-$
+                  UsdEndbetrag   : int64;
+                  SammelKz       : byte;  // 1=Sammelrechnung enthält Proforma-Rechnungen
+                  SammelRgNr     : integer; // wird in Proforma-Rg belegt, wenn Sammelrechnung geschrieben ist
+                  PaList2        : array [21..30] of integer; // Liste der PA-Nr. 2.Teil ab 16.03.2015
+                  UsdArt         : byte;  // 0=USD, 1=CAD  27.08.2019 neu
+                  KeinePapierRg  : byte;  // 0=ok, 1=nicht drucken
+                  Reserve    : array [1490..1500] of byte;
+                  LogIdErfassung : integer;  // 28.01.2016 Ersterfasser hier merken
+                  LogIdDrucken   : integer;  // 28.01.2016 Ersten Druck hier merken
+                end;   // 1500 Bytes
+
+  // MS 21.09.2022
+  // Wurde von Herr Suhling per Mail am 21.09.2022 gesendet
+  AuftragPostenType_LaFaktu=record
+                  LaNummer       : integer;
+                  Bezeichnung    : array [1..60] of achar;
+                  Menge          : real;
+                  Einzelpreis    : real;
+                  RabattPreis    : int64;
+                  GesamtNetto    : int64;
+                  MwstKz         : byte;
+                  GesamtBrutto   : int64;
+                  Einheit        : char10;
+                  BemerkungKennz : integer;  // z.B. wird nachgeliefert
+                  RabattProzentAlt: byte;     // zwischen 0 und 100
+                  BiodataArbeit_ : byte;     // 04.08.2009 1=Biodata nicht mehr ab 2011
+                  PaketFlag      : byte;     // 26.03.2010 1=Paket statt Analyse
+                  StrukturKey    : char11;   // 07.01.2011 zur Kontobestimmung
+                  EinzelUsd      : real;     // 24.08.2011 für Rg in US-$
+                  GesamtUsd      : int64;
+                  RabattProzentNeu: real; // 17.08.2012 MD einbauen, lazy-convert
+                  Reserve    : array [158..200] of byte;
+                end;
+
+
 
    AuftragPostenOrgType=record
                   LaNummer       : integer;
