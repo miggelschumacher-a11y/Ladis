@@ -99,24 +99,29 @@ begin
 
   GetAnalyseart(aAnalyseNr,mAnSatz);
   // Zun�chst die Tage f�r die Dauer der Analyse aus dem Analyse-Satz ziehen
-  if(mAnSatz.DauerTage > 0)then
-    mTageInAnalyse := mAnSatz.DauerTage;
+  if(mAnSatz.DauerTage > 0)
+  then mTageInAnalyse := mAnSatz.DauerTage;
 
   // Jetzt schauen, ob die Minimum-Tage f�r die Dauer der Analyse gr��er 0 sind, und
   // ob dieser Wert gr��er als der zuvor gezogene Wert (mAnSatz.DauerTage) ist.
-  if((mAnSatz.DauerTageMin > 0)and(mAnSatz.DauerTageMin > mTageInAnalyse))then
+  if((mAnSatz.DauerTageMin > 0)
+  and(mAnSatz.DauerTageMin > mTageInAnalyse))
+  then
     mTageInAnalyse := mAnSatz.DauerTageMin;
 
   // Braucht die Anhalyse mehr oder genau soviel Tage wie die berechneten Tage?
-  if(mTage > 0)and(mTageInAnalyse > 0)and(mTageInAnalyse >= mNettoTage)then
-  begin
+  if(mTage > 0)and(mTageInAnalyse > 0)and(mTageInAnalyse >= mNettoTage)
+  then begin
     // Es werden mehr Tage zur Bearbeitung der Analyse gebraucht als berechnet wurden.
     result := TKalenderData.KalkIntTermin(aVonDatum,mTageInAnalyse);
   end
   // Berechnete Tage sind hier nicht relevant.
   // Es wird aber gepr�ft, ob die Anhalyse mehr Tage als die DefaultTage ben�tigt?
-  else if(mTage = 0)and(mTageInAnalyse > 0)and(mTageInAnalyse > aDefaultTage)then
-  begin
+  else
+  if(mTage = 0)
+  and(mTageInAnalyse > 0)
+  and(mTageInAnalyse > aDefaultTage)
+  then begin
     // Es werden mehr Tage zur Bearbeitung der Analyse gebraucht als Default-Tage.
     result := TKalenderData.KalkIntTermin(aVonDatum,mTageInAnalyse);
   end
@@ -125,10 +130,14 @@ begin
   // was in bestimmten F�llen, wie z.B der Berechnung des Termins bei Wenn-Dann
   // und Nachuntersuchung gewollt ist.
   // Denn bei Anlage dieser, werden die Defaultage verwendet. (Laut Frau Keil 28.05.2018)
-  else if(mTage <= 0)then
-    result := TKalenderData.KalkIntTermin(aVonDatum,aDefaultTage)
-  else
-    result := aBisDatum;
+  else if(mTage <= 0)
+  then result := TKalenderData.KalkIntTermin(aVonDatum,aDefaultTage)
+  // Die Anzahl der Tage, die in der Analyse hinterlegt ist, ist kleiner aDefaultTage
+  else if (mTageInAnalyse < aDefaultTage)
+  and (mTageInAnalyse > 0)
+  then result := TKalenderData.KalkIntTermin(aVonDatum,mTageInAnalyse)
+  // Wenn keine der Prüfungen vorher ein Datum geliefert, wird das Bis-Datum aus dem Übergabe-Parameter genommen.
+  else result := aBisDatum;
 end;
 
 

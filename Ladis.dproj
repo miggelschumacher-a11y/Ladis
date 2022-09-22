@@ -701,7 +701,9 @@
 			</DCCReference>
 			<DCCReference Include="uMethode.pas"/>
 			<DCCReference Include="uMethodenManager.pas"/>
-			<DCCReference Include="uZusatzInfoPDF.pas"/>
+			<DCCReference Include="uZusatzInfoPDF.pas">
+				<Form>/  uLafaktuFixDaten in &apos;uLafaktuFixDaten.pas&apos;</Form>
+			</DCCReference>
 			<None Include="ModelSupport_Ladis\default.txvpck"/>
 			<None Include="ModelSupport_Ladis\LaDis\default.txvpck"/>
 			<None Include="ModelSupport_Ladis\BemerkungText\default.txvpck"/>
