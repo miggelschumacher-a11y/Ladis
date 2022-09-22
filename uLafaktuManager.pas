@@ -156,28 +156,20 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
                            end;
     Data : AuftragType_LaFaktu;
 
-    procedure Buche(StKz1:byte; Kto1,GKto1,Kost1:integer; Betrag1,Netto1:int64; PiNr,PbNr,PaNr,ArtNr,Probenbez:string; PosNr:integer);
+    procedure Buche(StKz1:byte; Kto1,GKto1,Kost1:integer; Betrag1,Netto1:int64; PiNr,PbNr,PaNr,ArtNr,Probenbez:string; PosNr:integer; aLaNr, aPaketNr: Integer);
     var i,j : integer;
         In16 : boolean;
-        txt,st,ps : string;
+        txt,st,ps, mWaehrung : string;
         sa : astring;
         sh : char;
-        mPI64: Int64;
-        mPB64: Int64;
-        mPA64: Int64;
-        mAnalyseNr: integer;
+      mRecID: integer;
+      mRechnungNr: Int64;
+      mPI64: Int64;
+      mPA64: Int64;
+      mAnalyseNr: integer;
     begin
       if Gkto1=0
       then exit;
-      // PiNr
-      st := StrKeepChars(PiNr, Typen.cZiffern);
-      TryStrToInt64(st,mPI64);
-      // PbNr
-      st := StrKeepChars(PbNr, Typen.cZiffern);
-      TryStrToInt64(st,mPB64);
-      //PaNr
-      st := StrKeepChars(PaNr, Typen.cZiffern);
-      TryStrToInt64(st,mPA64);
 
       GetKunde(Data.KuNummer,KuSatz);
       In16:=false;
@@ -265,6 +257,49 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
             Betrag1:=ar.Brutto;
             Netto1:=ar.Netto;
           end;
+
+     mRecID := fLafaktuDB.FindBuchung(mRechnungNr,PosNr);
+     TryStrToInt64(Strip(Data.RechnungNummer),mRechnungNr);
+
+     if Data.UsdEurKurs_> 0
+     then begin
+       case Data.UsdArt of
+         0 : mWaehrung := 'USD;';
+         1 : mWaehrung := 'CAD;';
+         2 : mWaehrung := '---;';
+       end
+     end else mWaehrung := 'EUR';
+
+     // PiNr
+     st := StrKeepChars(PiNr, Typen.cZiffern);
+     TryStrToInt64(st,mPI64);
+//     // PbNr
+//     st := StrKeepChars(PbNr, Typen.cZiffern);
+//     TryStrToInt64(st,mPB64);
+//     //PaNr
+     st := StrKeepChars(PaNr, Typen.cZiffern);
+     TryStrToInt64(st,mPA64);
+     TryStrToInt(ArtNr,mAnalyseNr);
+
+     fLafaktuDB.SaveBuchung(mRecID,
+                            mRechnungNr,
+                            PosNr,
+                            Kto1,
+                            GKto1,
+                            Stkz1,
+                            Netto1 div 100,
+                            Betrag1 div 100,
+                            Txt, // aBuchText
+                            TConvertDatum.StaticIntDateToDateTime(Data.RechDat), //aRechnungdatum
+                            mWaehrung,
+                            mPI64,
+                            PbNr,
+                            mPA64,
+                            mAnalyseNr,
+                            0, // aPaket: integer;
+                            Strip(ProbenBez),
+                            aLaNr
+                            );
 
 //      with Drucker do
 //        begin
@@ -387,9 +422,16 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
         fa : TFilestream;
         PrSatz : ProbenType;
         AufSatz : AuftragPostenType_LaFaktu;
+      mPaketNr: Integer;
     begin
+      mPaketNr := 0;
       Clear(ar,Sizeof(ar));
-      MerkLaNr:=0; LastPiNr:=''; LastArchivMj:=0; LastPbNr:=''; LastPaNr:=''; LastProbBez:='';
+      MerkLaNr:=0;
+      LastPiNr:='';
+      LastArchivMj:=0;
+      LastPbNr:='';
+      LastPaNr:='';
+      LastProbBez:='';
       OpenAuftrag(RgArt,Jahr,nr,fa);
       fa.Position:=0;
       PosNr:=0;
@@ -530,6 +572,7 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
           else if AufSatz.PaketFlag=1
           then begin
             GetPaket(MerkLaNr,PaketSatz);
+            mPaketNr := PaketSatz.Nummer;
             k:=AnalyseVz.ReadInt(PaketSatz.AnalyseArr15[1].e[1]);
             LoadAnalyseart(k,AnSatz);
             //k:=0;
@@ -568,14 +611,15 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
 
             Clear(KostArr,Sizeof(KostArr));
             Anzks:=0;
-            for i:=1 to 5 do
+            for i:=1 to 5
+            do begin
               if (PaketSatz.Kostenstellen[i].Kostenstelle>0) and (PaketSatz.Kostenstellen[i].Anteil>0)
-                then
-                  begin
-                    AnzKs:=AnzKs+1;
-                    KostArr[AnzKs].Kostenstelle:=PaketSatz.Kostenstellen[i].Kostenstelle;
-                    KostArr[AnzKs].Anteil:=PaketSatz.Kostenstellen[i].Anteil;
-                  end;
+              then begin
+                AnzKs:=AnzKs+1;
+                KostArr[AnzKs].Kostenstelle:=PaketSatz.Kostenstellen[i].Kostenstelle;
+                KostArr[AnzKs].Anteil:=PaketSatz.Kostenstellen[i].Anteil;
+              end;//if
+            end;//for
             //if Anzks=0 then Anzks:=1; // Kst=Null übergeben
           end
           else begin
@@ -628,9 +672,7 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
           ar.Mw:=br-ne;
           ar.MwKz:=AufSatz.MwstKz;
           Einsummieren(ne,br);
-          //cbr:=cbr+br;
-          //cne:=cne+ne;
-          Buche(ar.MwKz,ar.Konto,ar.GKonto,ar.Kost,ar.Brutto,ar.Netto,'PI'+LastPinr,LastPbNr,LastPaNr,Stri(MerkLaNr),LastProbBez,PosNr);
+          Buche(ar.MwKz,ar.Konto,ar.GKonto,ar.Kost,ar.Brutto,ar.Netto,'PI'+LastPinr,LastPbNr,LastPaNr,Stri(MerkLaNr),LastProbBez,PosNr, MerkLaNr, mPaketNr);
           BereitsGebuchtFlag:=true;  // mind. ein Posten wurde gebucht, damit ist die Rg-Nr bekannt
         end;//if
       end; // while
@@ -659,6 +701,7 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
                           if Length(Strip(Data.UmstId))>0
                             then k:=Struktur.KontoEgAusland
                             else k:=Struktur.KontoSoAusland;
+
                       Clear(KostArr,Sizeof(KostArr));
                       Clear(ar,Sizeof(ar));  // immer nur noch eine Zeile verbuchen, nicht sammeln
                       Anzks:=0;
@@ -693,7 +736,7 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
                       if true // (ar[j].Brutto<>0) or (ar[j].Netto<>0)
                        then
                         begin
-                          Buche(ar.MwKz,ar.Konto,ar.GKonto,ar.Kost,ar.Brutto,ar.Netto,'PI'+LastPiNr,'PB','PA',Stri(MerkLaNr),LastProbBez,PosNr);
+                          Buche(ar.MwKz,ar.Konto,ar.GKonto,ar.Kost,ar.Brutto,ar.Netto,'PI'+LastPiNr,'PB','PA',Stri(MerkLaNr),LastProbBez,PosNr, MerkLaNr, mPaketNr);
                         end;
 
           end;
@@ -703,7 +746,9 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
     procedure AlleSammelArtikelNachVerbuchen(var fa : TFilestream);
     var k,MerkLaNr,PosNr : integer;
         AufSatz : AuftragPostenType_LaFaktu;
+        mPaketNr: integer;
     begin
+      mPaketNr := 0;
       Clear(ar,Sizeof(ar));
       MerkLaNr:=0;
       PosNr:=0;
@@ -762,7 +807,7 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
                       if (ar.Brutto<>0) or (ar.Netto<>0)
                        then
                         begin
-                          Buche(ar.MwKz,ar.Konto,ar.GKonto,ar.Kost,ar.Brutto,ar.Netto,'PI','PB','PA',Stri(MerkLaNr),'',PosNr);
+                          Buche(ar.MwKz,ar.Konto,ar.GKonto,ar.Kost,ar.Brutto,ar.Netto,'PI','PB','PA',Stri(MerkLaNr),'',PosNr, MerkLaNr, mPaketNr);
                         end;
                     end;
               end;
