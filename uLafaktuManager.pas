@@ -296,7 +296,7 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
                             PbNr,
                             mPA64,
                             mAnalyseNr,
-                            0, // aPaket: integer;
+                            aPaketNr,
                             Strip(ProbenBez),
                             aLaNr
                             );
