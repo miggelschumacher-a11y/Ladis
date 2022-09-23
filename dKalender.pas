@@ -133,9 +133,9 @@ begin
   else if(mTage <= 0)
   then result := TKalenderData.KalkIntTermin(aVonDatum,aDefaultTage)
   // Die Anzahl der Tage, die in der Analyse hinterlegt ist, ist kleiner aDefaultTage
-  else if (mTageInAnalyse < aDefaultTage)
-  and (mTageInAnalyse > 0)
-  then result := TKalenderData.KalkIntTermin(aVonDatum,mTageInAnalyse)
+//  else if (mTageInAnalyse < aDefaultTage)
+//  and (mTageInAnalyse > 0)
+//  then result := TKalenderData.KalkIntTermin(aVonDatum,mTageInAnalyse)
   // Wenn keine der Prüfungen vorher ein Datum geliefert, wird das Bis-Datum aus dem Übergabe-Parameter genommen.
   else result := aBisDatum;
 end;

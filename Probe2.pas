@@ -1626,21 +1626,24 @@ begin
               else st:=gx('2974:Ihre Probe: ');
             Addzeile(0,st,'',0,1);      // 23.08.2011 ES neue Zeile und Folgezeilen auf Länge 60 Zeichen begrenzen
             hStl:=TStringlist.Create;
-            st:=Strip(PrSatz.Charge1);
-            ZeileAufbereiten(st);  // belegt zeilenweise hStl
-            for i:=0 to hStl.Count-1 do
-              Addzeile(0,hStl[i],'',0,1);
-            hStl.Clear;
-            sh:=Strip(PrSatz.Charge2);
-            ZeileAufbereiten(sh);  // belegt zeilenweise hStl
-            for i:=0 to hStl.Count-1 do
-              Addzeile(0,hStl[i],'',0,1);
-            hStl.Clear;
-            sh:=Strip(PrSatz.Charge3);
-            ZeileAufbereiten(sh);  // belegt zeilenweise hStl
-            for i:=0 to hStl.Count-1 do
-              Addzeile(0,hStl[i],'',0,1);
-            hStl.Free;
+            try
+              st:=Strip(PrSatz.Charge1);
+              ZeileAufbereiten(st);  // belegt zeilenweise hStl
+              for i:=0 to hStl.Count-1 do
+                Addzeile(0,hStl[i],'',0,1);
+              hStl.Clear;
+              sh:=Strip(PrSatz.Charge2);
+              ZeileAufbereiten(sh);  // belegt zeilenweise hStl
+              for i:=0 to hStl.Count-1 do
+                Addzeile(0,hStl[i],'',0,1);
+              hStl.Clear;
+              sh:=Strip(PrSatz.Charge3);
+              ZeileAufbereiten(sh);  // belegt zeilenweise hStl
+              for i:=0 to hStl.Count-1 do
+                Addzeile(0,hStl[i],'',0,1);
+            finally
+              hStl.Free;
+            end;
 
             {if Length(sh)>0
               then
