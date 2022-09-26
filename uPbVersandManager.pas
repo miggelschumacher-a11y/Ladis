@@ -1748,13 +1748,16 @@ begin
           s := Self.LokalOut + TPath.GetFileName(mDateiAnhaenge[I]);
           if not FileExists(s)
           then begin
-            mFehlendeDateien.add(Format('Anhang-Datei "%s" nicht gefunden!', [s]));
-            // Ist die Datei im Bruker-Ordner?
-            s := IncludeTrailingPathDelimiter(fBrukerOrdner) + TPath.GetFileName(mDateiAnhaenge[I]);
+            // Ist die Datei im Out-Ordner?
+            s := IncludeTrailingPathDelimiter(OutOrdner) + TPath.GetFileName(mDateiAnhaenge[I]);
             if not FileExists(s)
             then begin
-              mFehlendeDateien.add(Format('Anhang-Datei "%s" nicht gefunden!', [s]));
-              LadisMessage(mFehlendeDateien.Text);
+              if not FileExists(s)
+              then begin
+                mFehlendeDateien.add(Format('Anhang-Datei "%s" nicht gefunden!', [s]));
+                LadisMessage(mFehlendeDateien.Text);
+                continue;
+              end; //if
               continue;
             end; //if
           end;//if
