@@ -148,7 +148,6 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
     VonDat,BisDat : TTag;
     CsvFs : TFileStream;
     mLafaktuFixDaten: TLafaktuFixDaten;
-    mVerarbeiteteBelege: integer;
     KostArr : array [1..5] of record Kostenstelle,Anteil : integer; end;
     ar : record
                                Konto,GKonto : integer;
@@ -302,17 +301,16 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
                             Strip(ProbenBez),
                             aLaNr
                             );
-     DoInfo(aAutoRun,
-            procedure
-            begin
-              Inc(mVerarbeiteteBelege);
-              fProgressbarData.UntenText := Format('Buchung: %d/%d',[mVerarbeiteteBelege,fProgressbarData.Max]);
-              SendMessage(Application.MainFormHandle,
-                          cOnProgressbar,
-                          Integer(TProgressbarAction.pbaProgress),
-                          Integer(fProgressbarData));
-            end // DoInfo
-            );
+//     DoInfo(aAutoRun,
+//            procedure
+//            begin
+//              fProgressbarData.UntenText := Format('Beleg-Nr: %s Pos: %d',[IntToStr(mRechnungNr), PosNr]);
+//              SendMessage(Application.MainFormHandle,
+//                          cOnProgressbar,
+//                          Integer(TProgressbarAction.pbaProgress),
+//                          Integer(fProgressbarData));
+//            end // DoInfo
+//            );
 
 //      with Drucker do
 //        begin
@@ -883,7 +881,6 @@ var
   mStrDatum: string;
 begin
   Jahr := 0;
-  mVerarbeiteteBelege := 0;
   mLafaktuFixDaten:= TLafaktuFixDaten.Create;
   mKostenStl:=TStringlist.Create;
   mKontenStl:=TStringlist.Create;
@@ -962,96 +959,99 @@ begin
     ApplicaGutNettoD:=ApplicaRgNettoD;
     ApplicaGutBruttoD:=ApplicaRgNettoD;
 
-    fProgressbarData.Max := 0;
-    if not aAutoRun
-    then begin
-      // Anzahl der Datensätze für den Zeitraum zählen
-      for Jahr:=GetJahr(GetMjausDat(VonDat)) to GetJahr(GetMjausDat(BisDat))
-      do begin
-        OpenJahr(1,Jahr,fAuftrag,AuftragNrVz);
-        OpenJahr(2,Jahr,fProforma,ProformaVz);
-        fProgressbarData.Max := fProgressbarData.Max + AuftragNrVz.Anzahl;
-      end; //for
-    end;//if
 
     mVonJahr := GetJahr(GetMjausDat(VonDat));
     mBisJahr := GetJahr(GetMjausDat(BisDat));
 
-    try
-      for Jahr := mVonJahr to mBisJahr
-      do begin
-        try
+    for Jahr := mVonJahr to mBisJahr
+    do begin
+      try
+        if fAbbruch
+        then exit;
+
+        OpenJahr(1,Jahr,fAuftrag,AuftragNrVz);
+        OpenJahr(2,Jahr,fProforma,ProformaVz);
+
+        fProgressbarData.Max := AuftragNrVz.Anzahl;
+
+        DoInfo(aAutoRun,
+          procedure
+          begin
+//                fProgressbarData.UntenText := Format('Beleg-Nr: %s Pos: %d',[IntToStr(mRechnungNr), PosNr]);
+            SendMessage(Application.MainFormHandle,
+                        cOnProgressbar,
+                        Integer(TProgressbarAction.pbaStart),
+                        Integer(fProgressbarData));
+          end // DoInfo
+        );
+
+        AuftragNrVz.FirstInt(nr,sn,found);
+        while found
+        do begin
           if fAbbruch
           then exit;
 
-          OpenJahr(1,Jahr,fAuftrag,AuftragNrVz);
-          OpenJahr(2,Jahr,fProforma,ProformaVz);
+          fSeek(fAuftrag,sn);
+          fRead(fAuftrag,Data);
+          b:=false;
+          if (Data.RechGut='R') and (Vali(LizPrgNummer)=9999)
+          then b:=true;
 
-          DoInfo( aAutoRun,
-                  procedure
-                  begin
-                    fProgressbarData.Info := 'Bearbeite Buchungen';
-                    fProgressbarData.UntenText := '';
-                    SendMessage(Application.MainFormHandle,
-                                cOnProgressbar,
-                                Integer(TProgressbarAction.pbaStart),
-                                Integer(fProgressbarData));
-                  end // DoInfo
-                  );
+          if (Data.RechGut='R') and (Valr(Data.RechnungNummer)>=1) // 05.04.2018 alle Nummern
+          then b:=true;
 
-          AuftragNrVz.FirstInt(nr,sn,found);
-          while found
-          do begin
-            if fAbbruch
-            then exit;
+          if (Data.RechGut='G') and (Valr(Data.RechnungNummer)>=1) // 05.04.2018 alle Nummern
+          then b:=true;
 
-            fSeek(fAuftrag,sn);
-            fRead(fAuftrag,Data);
-            b:=false;
-            if (Data.RechGut='R') and (Vali(LizPrgNummer)=9999)
-            then b:=true;
+          if (Data.RechGut='P') and (Valr(Data.RechnungNummer)>=1) // 13.10.11 nur Ausgabe der Proforma-Rechnungen, keine übernommene
+          then b:=true;
 
-            if (Data.RechGut='R') and (Valr(Data.RechnungNummer)>=1) // 05.04.2018 alle Nummern
-            then b:=true;
+          if (Data.RechGut='H') and (Valr(Data.RechnungNummer)>=1) // 13.10.11 nur Ausgabe der Proforma-Rechnungen, keine übernommene
+          then b:=true;
 
-            if (Data.RechGut='G') and (Valr(Data.RechnungNummer)>=1) // 05.04.2018 alle Nummern
-            then b:=true;
+          if b
+          and((BisDat=0) or ((Data.RechDat>=VonDat) and (Data.RechDat<=BisDat)))
+          then begin
+             // diesen Auftrag verbuchen
+             if Data.SammelKz=1
+             then EineSammelrechnungVerbuchen(nr) // ab 14.10.11 statt dieser Rg die enthaltenen Rgs buchen
+             else EinenAuftragVerbuchen(1,nr,0);    // normaler Weg, einfach diese Rg verbuchen
 
-            if (Data.RechGut='P') and (Valr(Data.RechnungNummer)>=1) // 13.10.11 nur Ausgabe der Proforma-Rechnungen, keine übernommene
-            then b:=true;
 
-            if (Data.RechGut='H') and (Valr(Data.RechnungNummer)>=1) // 13.10.11 nur Ausgabe der Proforma-Rechnungen, keine übernommene
-            then b:=true;
-
-            if b  // 26.05.11 nur Ausgabe der neuen Rechnungen und Gutschriften, keine übernommene aus dem alten Ladis
-            then
-              if (BisDat=0) or ((Data.RechDat>=VonDat) and (Data.RechDat<=BisDat))
-              then begin
-                 // diesen Auftrag verbuchen
-                 if Data.SammelKz=1
-                 then EineSammelrechnungVerbuchen(nr) // ab 14.10.11 statt dieser Rg die enthaltenen Rgs buchen
-                 else EinenAuftragVerbuchen(1,nr,0);    // normaler Weg, einfach diese Rg verbuchen
-               end;//if
-             AuftragNrVz.NextInt(nr,sn,found);
-           end;//while
-         finally
-           CloseJahr(Jahr,fAuftrag,AuftragNrVz);
-           CloseJahr(Jahr,fProforma,ProformaVz);
-         end;
-       end;//for
-     finally
-       DoInfo(aAutoRun,
+            fProgressbarData.UntenText := '';
+            DoInfo(aAutoRun,
               procedure
               begin
-                fProgressbarData.Info := '';
-                fProgressbarData.UntenText := '';
+//                fProgressbarData.UntenText := Format('Beleg-Nr: %s Pos: %d',[IntToStr(mRechnungNr), PosNr]);
                 SendMessage(Application.MainFormHandle,
                             cOnProgressbar,
-                            Integer(TProgressbarAction.pbaEnd),
+                            Integer(TProgressbarAction.pbaProgress),
                             Integer(fProgressbarData));
               end // DoInfo
-              );
-     end;
+            );
+
+           end;//if
+
+           AuftragNrVz.NextInt(nr,sn,found);
+         end;//while
+       finally
+         CloseJahr(Jahr,fAuftrag,AuftragNrVz);
+         CloseJahr(Jahr,fProforma,ProformaVz);
+
+         DoInfo(aAutoRun,
+                procedure
+                begin
+                  fProgressbarData.Info := '';
+                  fProgressbarData.UntenText := '';
+                  SendMessage(Application.MainFormHandle,
+                              cOnProgressbar,
+                              Integer(TProgressbarAction.pbaEnd),
+                              Integer(fProgressbarData));
+                end // DoInfo
+                );
+
+       end;
+     end;//for
 
      if (GutAnz>0) or (RgAnz>0)
      then
