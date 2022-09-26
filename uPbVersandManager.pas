@@ -38,8 +38,6 @@ type
 
   TExtractFn = procedure (const aDatei: string; aPbListe, aPiListe: TStringListEx; aDateiIndex, aDateiAnz: Integer; out aKundeNr: Integer; out aAbgebrochen: Boolean) of object;
   TZusatzDatenCheckFn = function (const aDatei: string; aPbListe: TStringList): Boolean of object;
-  TIgnorFn = function (const aDateiname: string): Boolean of object;
-  TInfoFn = reference to procedure;
   TBrukerOkFn = reference to procedure;
   TCheckEinenVersandFn = reference to function(aProbe: TProbe;
                                                aVersandCheck: TVersandCheck;

@@ -7,6 +7,9 @@ uses
   InfoText, System.Generics.Collections, System.Generics.Defaults;
 
 type
+  TIgnorFn = function (const aDateiname: string): Boolean of object;
+  TInfoFn = reference to procedure;
+
   TProgressbarAction = (pbaStart, pbaProgress, pbaEnd);
   TProgressbarHelper = class(TObject)
   private
