@@ -1630,7 +1630,7 @@ var
   mZusatzEmailAdressen: TStringList;
   I: Integer;
   mObjectInspector: _Inspector;
-  s, mTemplateText, mSignature: string;
+  s2, s1,s, mTemplateText, mSignature: string;
   mKunde: TKunde;
   mDateiAnhaenge: TStringList;
   mFehlendeDateien: TStringList;
@@ -1745,21 +1745,30 @@ begin
         mFehlendeDateien.Clear;
         for I := 0 to mDateiAnhaenge.Count - 1 do
         begin
-          s := Self.LokalOut + TPath.GetFileName(mDateiAnhaenge[I]);
+          // Ist die Datei im LokalkOut-Ordner?
+          s := IncludeTrailingPathDelimiter(LokalOut) + TPath.GetFileName(mDateiAnhaenge[I]);
           if not FileExists(s)
           then begin
-            // Ist die Datei im Out-Ordner?
-            s := IncludeTrailingPathDelimiter(OutOrdner) + TPath.GetFileName(mDateiAnhaenge[I]);
-            if not FileExists(s)
+            // Nein, sie ist nicht im LokalOut-Ordner
+            // Ist die Datei im OutOrdner?
+            s1 := IncludeTrailingPathDelimiter(OutOrdner) + TPath.GetFileName(mDateiAnhaenge[I]);
+            if not FileExists(s1)
             then begin
-              if not FileExists(s)
+              // Nein, sie ist auch nicht im OutOrdner
+              // Ist die Datei im Bruker-Ordner?
+              s2 := IncludeTrailingPathDelimiter(fBrukerOrdner) + TPath.GetFileName(mDateiAnhaenge[I]);
+              if not FileExists(s2)
               then begin
+                // Nein, sie ist auch nicht im Bruker-Ordner?
                 mFehlendeDateien.add(Format('Anhang-Datei "%s" nicht gefunden!', [s]));
+                mFehlendeDateien.add(Format('Anhang-Datei "%s" nicht gefunden!', [s1]));
+                mFehlendeDateien.add(Format('Anhang-Datei "%s" nicht gefunden!', [s2]));
                 LadisMessage(mFehlendeDateien.Text);
                 continue;
-              end; //if
-              continue;
-            end; //if
+              end
+              else s := s2;
+            end
+            else s := s1;
           end;//if
 
           mMailItem.Attachments.Add(s, olByValue, I + 1, TPath.GetFileName(mDateiAnhaenge[I]));
