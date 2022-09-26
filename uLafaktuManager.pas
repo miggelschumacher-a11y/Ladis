@@ -923,8 +923,8 @@ begin
     if(aAutoRun)
     then begin
       mHeute := now;
-      mStrDatum := '27.07.2021 00:00:00';
-      mHeute := StrToDateTime(mStrDatum);
+//      mStrDatum := '27.07.2021 00:00:00';
+//      mHeute := StrToDateTime(mStrDatum);
       mTagHeute := DayOf(mHeute);
       BuchMJ:=GetMJ(Vali(Copy(mStrDatum,4,2)),Vali(Copy(mStrDatum,7,4)));
 
