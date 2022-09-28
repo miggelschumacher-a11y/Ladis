@@ -12,7 +12,7 @@ type
     fIU_AuftragKopf: TADOStoredProc;
     fQR_AuftragKopf: TADOQuery;
     fQR_Buchung: TADOQuery;
-    fQR_AenderungsDatumBuchung: TADOQuery;
+    fQR_PaNrBuchung: TADOQuery;
     fQR_FindBuchung: TADOQuery;
     fQR_AuftragPos: TADOQuery;
     fUI_AuftragPos: TADOStoredProc;
@@ -55,7 +55,7 @@ type
     function LadeKopfDaten(aQuery: TADOQuery; aNummer: int64): Boolean;
     function LadeBuchDaten(aQuery: TADOQuery; const aPB: string; aBelegNr: int64; aPosNr: integer; aPaNrListe: TNummernListe; aAenderungsDatum, aVonAenderungsDatum, aBisAenderungsDatum: TDateTime): Boolean;
     function LadePosDaten(aQuery: TADOQuery; aNummer: int64; aUlfd, aPos: Integer): Boolean;
-    function SaveBuchung(aID: Integer; aRechnungNr: int64; aPosNr, aKundenNr, aKonto: integer; aStKz: Byte; aNettobetrag, aBruttobetrag: Extended; aBuchText: string; aRechnungdatum: TDateTime; const aWaehrung: string; aPI: Int64; const aPB: string; aPA: Int64; aAnalyseNr, aPaket: integer; const aProbenbezeichnung: string; aLaNr: Integer): Integer;
+    function SaveBuchung(aID: Integer; aRechnungNr: int64; aPosNr, aKundenNr, aKonto: integer; aStKz: Byte; aNettobetrag, aBruttobetrag: Extended; aBuchText: string; aRechnungdatum: TDateTime; const aWaehrung: string; aPI: Int64; const aPB: string; aPA: Int64; aAnalyseNr, aPaket: integer; const aProbenbezeichnung: string; aLaNr: Integer; aAenderungAm: TDateTime): Integer;
     //1 Gibt die Datensatz-ID zurueck
     function FindBuchung(aBelegNr: int64; aPosNr: integer; aQuery: TADOQuery = nil): Integer; overload;
     //1 Gibt die Datensatz-ID zurueck
@@ -64,7 +64,7 @@ type
     Lädt alle Buchungen, die ein kleineres Aenderungs-Datum
     als das im Parameter und die PA-Nummer haben.
     }
-    function FindBuchung(aPaNrListe: TNummernListe; aBisAenderungsDatum: TDateTime; aQuery: TADOQuery = nil): Boolean; overload;
+    function FindBuchung(aPaNrListe: TNummernListe; aQuery: TADOQuery = nil): Boolean; overload;
     {{
     Lädt alle Buchungen, die ein kleineres Aenderungs-Datum haben,
     als das im Parameter.
@@ -74,14 +74,14 @@ type
     property QR_AuftragPos: TADOQuery read fQR_AuftragPos;
     property QR_AuftragKopf: TADOQuery read fQR_AuftragKopf;
     property QR_Buchung: TADOQuery read fQR_Buchung;
-    property QR_AenderungsDatumBuchung: TADOQuery read fQR_AenderungsDatumBuchung;
+    property QR_AenderungsDatumBuchung: TADOQuery read fQR_PaNrBuchung;
   end;
 
 
 implementation
 
 
-uses Sonstig, uException, Calls;
+uses Sonstig, uException, Calls, uConvertDatum;
 {
 **************************************************************************************************************************************************************************************************************************************************** TLafaktuDB ****************************************************************************************************************************************************************************************************************************************************
 }
@@ -134,14 +134,14 @@ begin
 
   fBuchungWhereSql := TStringlist.Create();
 
-  fQR_AenderungsDatumBuchung := TADOQuery.Create(nil);
-  fQR_AenderungsDatumBuchung.Connection := fAdoConnection;
-  fQR_AenderungsDatumBuchung.Prepared := true;
+  fQR_PaNrBuchung := TADOQuery.Create(nil);
+  fQR_PaNrBuchung.Connection := fAdoConnection;
+  fQR_PaNrBuchung.Prepared := true;
 end;
 
 destructor TLafaktuDB.Destroy;
 begin
-  FreeAndNil(fQR_AenderungsDatumBuchung);
+  FreeAndNil(fQR_PaNrBuchung);
   FreeAndNil(fBuchungWhereSql);
   FreeAndNil(fQR_FindBuchung);
   FreeAndNil(fIU_Buchung);
@@ -219,17 +219,16 @@ end;
 Lädt alle Buchungen, die ein kleineres Aenderungs-Datum
 als das im Parameter und die PA-Nummer haben.
 }
-function TLafaktuDB.FindBuchung(aPaNrListe: TNummernListe; aBisAenderungsDatum: TDateTime; aQuery: TADOQuery = nil): Boolean;
+function TLafaktuDB.FindBuchung(aPaNrListe: TNummernListe; aQuery: TADOQuery = nil): Boolean;
 var
   mPtrQuery: TADOQuery;
 begin
   if Assigned(aQuery)
   then mPtrQuery := aQuery
-  else mPtrQuery := fQR_AenderungsDatumBuchung;
+  else mPtrQuery := fQR_PaNrBuchung;
 
   fBuchungWhereSql.Clear;
   PrepBuchungPaNrWhere(aPaNrListe.Count);
-  PrepBuchungAenderungsdatumWhere(swtKleinerGleich);
   LadeBuchDaten(mPtrQuery,
                 '', // PB
                 0, //aBelegNr,
@@ -237,7 +236,7 @@ begin
                 aPaNrListe,
                 0, // AenderungsDatum,
                 0, // VonAenderungsDatum
-                aBisAenderungsDatum
+                0 //BisAenderungsDatum
                 );
   result := (mPtrQuery.RecordCount > 0);
 end;
@@ -307,7 +306,7 @@ begin
       then begin
         mPara.Direction := TParameterDirection.pdInput;
         mPara.DataType := TFieldType.ftDateTime;
-        mPara.Value := aBisAenderungsDatum;
+        mPara.Value :=  TConvertDatum.Static_DbDateToStr(aBisAenderungsDatum);
       end;//if
 
       mPara := aQuery.Parameters.FindParam('AenderungAm');
@@ -318,14 +317,7 @@ begin
         mPara.Value := aAenderungsDatum;
       end;//if
 
-
-      mPara := aQuery.Parameters.FindParam('AenderungAm');
-      if (mPara <> nil)
-      then begin
-        mPara.Direction := TParameterDirection.pdInput;
-        mPara.DataType := TFieldType.ftDateTime;
-        mPara.Value := aAenderungsDatum;
-      end;//if
+LadisSaveToFile(aQuery.Sql);
 
       aQuery.Open;
       result := not aQuery.IsEmpty;
@@ -348,7 +340,7 @@ var
 begin
   if Assigned(aQuery)
   then mPtrQuery := aQuery
-  else mPtrQuery := fQR_AenderungsDatumBuchung;
+  else mPtrQuery := fQR_PaNrBuchung;
 
   fBuchungWhereSql.Clear;
   PrepBuchungAenderungsdatumWhere(swtKleinerGleich);
@@ -470,6 +462,8 @@ begin
   case aSqlWhereTyp of
     swtGroesserGleich: fBuchungWhereSql.Add('and AenderungAm >= :VonAenderungAm');
     swtKleinerGleich:  fBuchungWhereSql.Add('and AenderungAm <= :BisAenderungAm');
+    swtGroesser: fBuchungWhereSql.Add('and AenderungAm > :VonAenderungAm');
+    swtKleiner:  fBuchungWhereSql.Add('and AenderungAm < :BisAenderungAm');
     else fBuchungWhereSql.Add('and AenderungAm = :AenderungAm');
   end;//case
 end;
@@ -833,7 +827,7 @@ begin
   result := fUI_AuftragPos.Parameters.ParamByName('@ReturnID').Value;
 end;
 
-function TLafaktuDB.SaveBuchung(aID: Integer; aRechnungNr: int64; aPosNr, aKundenNr, aKonto: integer; aStKz: Byte; aNettobetrag, aBruttobetrag: Extended; aBuchText: string; aRechnungdatum: TDateTime; const aWaehrung: string; aPI: Int64; const aPB: string; aPA: Int64; aAnalyseNr, aPaket: integer; const aProbenbezeichnung: string; aLaNr: Integer): Integer;
+function TLafaktuDB.SaveBuchung(aID: Integer; aRechnungNr: int64; aPosNr, aKundenNr, aKonto: integer; aStKz: Byte; aNettobetrag, aBruttobetrag: Extended; aBuchText: string; aRechnungdatum: TDateTime; const aWaehrung: string; aPI: Int64; const aPB: string; aPA: Int64; aAnalyseNr, aPaket: integer; const aProbenbezeichnung: string; aLaNr: Integer; aAenderungAm: TDateTime): Integer;
 begin
   try
     fIU_Buchung.Parameters.ParamByName('@ID').Value := aID;
@@ -846,6 +840,7 @@ begin
     fIU_Buchung.Parameters.ParamByName('@Bruttobetrag').Value := aBruttobetrag;
     fIU_Buchung.Parameters.ParamByName('@BuchText').Value := aBuchText;
     fIU_Buchung.Parameters.ParamByName('@Rechnungdatum').Value := aRechnungdatum;
+    fIU_Buchung.Parameters.ParamByName('@AenderungAm').Value := aAenderungAm;
     fIU_Buchung.Parameters.ParamByName('@Waehrung').Value := aWaehrung;
     fIU_Buchung.Parameters.ParamByName('@PI').Value := aPI;
     fIU_Buchung.Parameters.ParamByName('@PB').Value := aPB;

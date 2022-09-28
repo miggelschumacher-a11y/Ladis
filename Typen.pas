@@ -141,7 +141,13 @@ type
   TSqlWhereTyp = ( swtGenau, // "= 'abc'"
                    swtPartialStart, // "like = 'abc%'"
                    swtPartialStartEx, // "= Left('abc', 2)"  -> die ersten beiden Zeichen muessen "ab" sein.
-                   swtLikeAnyWhere); // // "like = '%abc%'";
+                   swtLikeAnyWhere, // "like = '%abc%'";
+                   swtGroesserGleich,
+                   swtKleinerGleich,
+                   swtGroesser,
+                   swtKleiner,
+                   swtIN // in (1,2,3...)
+                   );
 
   TFormularTyp = (
                ftUnbestimmt,

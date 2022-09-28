@@ -3,7 +3,7 @@ unit uLafaktuManager;
 interface
 
 uses
-  SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs,Typen,
+  SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs,Typen,Data.Win.ADODB,
   uGutschrift, uRechnung, uLafaktuDB, uLafaktu, uAuftragKopf, uAuftragPos, uRechnungPos, uGutschriftPos,
   System.Generics.Collections, System.Generics.Defaults, uException, uInfoTextManager,
   Data.DB,SyncObjs,uLafaktuMemData;
@@ -49,6 +49,7 @@ type
     fLafaktuMemData: TLafaktuMemData;
     fMsgWin: THandle;
     fMemDataIsLoadingEvent: THandle;
+    fQR_AusBuchung: TADOQuery;
     procedure DoExportPrim(aVonDatum, aBisDatum: TDateTime; aExportBelegKopfDB: TFakturKopfDB_Fn; aExportBelegPosFn: TFakturPosFn; aLafaktuBelegTyp: TLafaktuBelegTyp);
     procedure DoMemDataPrim(aJahr: Integer; aFileStream: TFileStream; aFakturBelegKopf: IFakturBelegKopf);
     function SaveAuftragKopf(aFakturBelegKopf: IFakturBelegKopf; aSaveAuftragKopfPrimFn: TSaveAuftragKopfPrimFn): Integer;
@@ -97,7 +98,7 @@ type
 
 implementation
 
-uses uDatei, Funktion, IOUtils, Sonstig, FmtBCD, uLafaktuBelegForm, DateUtils,
+uses uDatei, Funktion, IOUtils, Sonstig, FmtBCD, uLafaktuBelegForm, DateUtils,Variants,
   Calls, uConvertDatum, Druck1, Mvz, InfoText, NetzIO, uLafaktuFixDaten, JclStrings, uNummernliste;
 
 {
@@ -115,10 +116,14 @@ begin
   fProgressbarData := TProgressbarHelper.Create(Integer(Self), DoAbbruch);
   fMitInfo := aMitInfo;
   fMsgWin := aMsgWin;
+  fQR_AusBuchung := TADOQuery.Create(nil);
+  fQR_AusBuchung.ConnectionString := aConnectionString;
+  fQR_AusBuchung.Prepared := true;
 end;
 
 destructor TLafaktuManager.Destroy;
 begin
+  FreeAndNil(fQR_AusBuchung);
   FreeAndNil(fLafaktuMemData);
   FreeAndNil(fProgressbarData);
   FreeAndNil(fFehler);
@@ -167,7 +172,7 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
                            end;
     Data : AuftragType_LaFaktu;
 
-    procedure Buche(StKz1:byte; Kto1,GKto1,Kost1:integer; Betrag1,Netto1:int64; PiNr,PbNr,PaNr,ArtNr,Probenbez:string; PosNr:integer; aLaNr, aPaketNr: Integer);
+    function Buche(StKz1:byte; Kto1,GKto1,Kost1:integer; Betrag1,Netto1:int64; PiNr,PbNr,PaNr,ArtNr,Probenbez:string; PosNr:integer; aLaNr, aPaketNr: Integer):Boolean;
     var i,j : integer;
         In16 : boolean;
         txt,st,ps, mWaehrung : string;
@@ -179,6 +184,8 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
       mPA64: Int64;
       mAnalyseNr: integer;
     begin
+      result := false;
+
       if Gkto1=0
       then exit;
 
@@ -269,28 +276,35 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
             Netto1:=ar.Netto;
           end;
 
-     mRecID := fLafaktuDB.FindBuchung(mRechnungNr,PosNr);
+     //PaNr
+     st := StrKeepChars(PaNr, Typen.cZiffern);
+     TryStrToInt64(st,mPA64);
+     //Rechnung-Nr
      TryStrToInt64(Strip(Data.RechnungNummer),mRechnungNr);
+
+     if fQR_AusBuchung.Locate('Rechnungnr;PosNr;Pa',VarArrayOf([mRechnungNr,PosNr,mPA64]),[])
+     then begin
+       mRecID := fQR_AusBuchung.FieldByName('ID').AsInteger;
+       if(Data.Aenderungsdat < fQR_AusBuchung.FieldByName('AenderungAm').AsDateTime)
+       then exit;
+     end
+     else mRecID := 0;
 
      if Data.UsdEurKurs_> 0
      then begin
        case Data.UsdArt of
-         0 : mWaehrung := 'USD;';
-         1 : mWaehrung := 'CAD;';
-         2 : mWaehrung := '---;';
+         0 : mWaehrung := 'USD';
+         1 : mWaehrung := 'CAD';
+         2 : mWaehrung := '---';
        end
      end else mWaehrung := 'EUR';
 
      // PiNr
      st := StrKeepChars(PiNr, Typen.cZiffern);
      TryStrToInt64(st,mPI64);
-//     // PbNr
-//     st := StrKeepChars(PbNr, Typen.cZiffern);
-//     TryStrToInt64(st,mPB64);
-//     //PaNr
-     st := StrKeepChars(PaNr, Typen.cZiffern);
-     TryStrToInt64(st,mPA64);
      TryStrToInt(ArtNr,mAnalyseNr);
+
+     PbNr := StringReplace(PbNr,'PB','',[]);
 
      fLafaktuDB.SaveBuchung(mRecID,
                             mRechnungNr,
@@ -309,8 +323,10 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
                             mAnalyseNr,
                             aPaketNr,
                             Strip(ProbenBez),
-                            aLaNr
+                            aLaNr,
+                            Data.Aenderungsdat
                             );
+     result := true;
 //     DoInfo(aAutoRun,
 //            procedure
 //            begin
@@ -696,8 +712,8 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
           ar.Mw:=br-ne;
           ar.MwKz:=AufSatz.MwstKz;
           Einsummieren(ne,br);
-          Buche(ar.MwKz,ar.Konto,ar.GKonto,ar.Kost,ar.Brutto,ar.Netto,'PI'+LastPinr,LastPbNr,LastPaNr,Stri(MerkLaNr),LastProbBez,PosNr, MerkLaNr, mPaketNr);
-          BereitsGebuchtFlag:=true;  // mind. ein Posten wurde gebucht, damit ist die Rg-Nr bekannt
+          if Buche(ar.MwKz,ar.Konto,ar.GKonto,ar.Kost,ar.Brutto,ar.Netto,'PI'+LastPinr,LastPbNr,LastPaNr,Stri(MerkLaNr),LastProbBez,PosNr, MerkLaNr, mPaketNr)
+          then BereitsGebuchtFlag:=true;  // mind. ein Posten wurde gebucht, damit ist die Rg-Nr bekannt
         end;//if
       end; // while
 
@@ -890,6 +906,8 @@ var
   mStrDatum: string;
   mVonJahr, mBisJahr: Integer;
   mAuswertDatum: TAuswertDatum;
+  mPaListe: TNummernListe;
+  i : Integer;
 begin
   Jahr := 0;
   FillChar(mAuswertDatum,SizeOf(mAuswertDatum),0);
@@ -898,6 +916,7 @@ begin
   mKontenStl:=TStringlist.Create;
   mKontoStkzStl:=TStringlist.Create;
   mIntercompanyStl:=TStringlist.Create;
+  mPaListe:= TNummernListe.Create;
   try
     mLafaktuFixDaten.LoadFixDaten;
     if vz=''
@@ -929,23 +948,18 @@ begin
     VonDat:=0;
     BisDat:=0;
 
-    if(aAutoRun)
+    if aAutoRun
     then begin
       mHeute := now;
-      mStrDatum := '27.07.2021 00:00:00';
-      mHeute := StrToDateTime(mStrDatum);
-      mTagHeute := DayOf(mHeute);
-      BuchMJ:=GetMJ(Vali(Copy(mStrDatum,4,2)),Vali(Copy(mStrDatum,7,4)));
-
-      VonDat:= DatumGeti(mTagHeute,GetMonat(BuchMJ),GetJahr(BuchMJ));
-      BisDat:= VonDat;
-      mHeute := TConvertDatum.StaticIntDateToDateTime(VonDat);
-//      VonDat:=DatumGeti(GetDay 1,GetMonat(BuchMJ),GetJahr(BuchMJ));
-//      BisDat:=DatumGeti(GetMaxTag(BuchMJ),GetMonat(BuchMJ),GetJahr(BuchMJ));
-      mAuswertDatum.VonDatum := mHeute;
-      mAuswertDatum.BisDatum := mHeute;
-    end else
-    begin
+//      mHeute := StrToDateTime('27.07.2021 00:00:00.000');
+      mVonJahr := YearOf(mHeute);
+      mBisJahr := mVonJahr;
+      mAuswertDatum.VonDatumInt := DatumVali(DateToStr(mHeute));
+      mAuswertDatum.BisDatumInt := mAuswertDatum.VonDatumInt;
+      mAuswertDatum.VonDatum := TConvertDatum.StaticIntDateToDateTime(VonDat);
+      mAuswertDatum.BisDatum := TConvertDatum.StaticIntDateToDateTime(BisDat);
+    end
+    else begin
       BuchMJ:=GetMJ(Vali(Copy(Datum,4,2)),Vali(Copy(Datum,7,4)));
       VonDat:=DatumGeti(1,GetMonat(BuchMJ),GetJahr(BuchMJ));
       BisDat:=DatumGeti(GetMaxTag(BuchMJ),GetMonat(BuchMJ),GetJahr(BuchMJ));
@@ -957,6 +971,9 @@ begin
 
       VonDat:=DatumVali(FormDatum(Copy(st,1,k-1)));
       BisDat:=DatumVali(FormDatum(Copy(st,k+1,10)));
+      mVonJahr := GetJahr(GetMjausDat(VonDat));
+      mBisJahr := GetJahr(GetMjausDat(BisDat));
+
       mAuswertDatum.VonDatumInt := VonDat;
       mAuswertDatum.BisDatumInt := BisDat;
       mAuswertDatum.VonDatum := TConvertDatum.StaticIntDateToDateTime(VonDat);
@@ -976,9 +993,6 @@ begin
     ApplicaRgBruttoD:=ApplicaRgNettoD;
     ApplicaGutNettoD:=ApplicaRgNettoD;
     ApplicaGutBruttoD:=ApplicaRgNettoD;
-
-    mVonJahr := GetJahr(GetMjausDat(VonDat));
-    mBisJahr := GetJahr(GetMjausDat(BisDat));
 
     for Jahr := mVonJahr to mBisJahr
     do begin
@@ -1030,6 +1044,13 @@ begin
 //          and((BisDat=0) or ((Data.RechDat>=VonDat) and (Data.RechDat<=BisDat)))
           and PruefAuswertDatum(Data, mAuswertDatum, aAutoRun)
           then begin
+            mPaListe.Clear;
+            for I := 1 to Length(Data.PaList1)
+            do mPaListe.Add(Data.PaList1[i]);
+
+            // Lade alle Buchungen mit den Pa-Nummern aus dem Auftrag
+            fLafaktuDB.FindBuchung(mPaListe, fQR_AusBuchung);
+
             // diesen Auftrag verbuchen
             if Data.SammelKz=1
             then EineSammelrechnungVerbuchen(nr) // ab 14.10.11 statt dieser Rg die enthaltenen Rgs buchen
@@ -1137,6 +1158,7 @@ begin
   //    then Drucker.PrintNewPage;
 //    CsvFs.Free;
   finally
+    mPaListe.Free;
     mKostenStl.Free;
     mKontenStl.Free;
     mKontoStkzStl.Free;
@@ -1816,28 +1838,12 @@ begin
 end;
 
 function TLafaktuManager.PruefAuswertDatum(const aData: AuftragType_LaFaktu; aAuswertDatum: TAuswertDatum; aAutoRun: Boolean): Boolean;
-var
-  mPaListe: TNummernListe;
-  i : Integer;
 begin
-  result := false;
-  if aAutoRun
-  then begin
-    mPaListe := TNummernListe.Create;
-    try
-      for I := 1 to Length(aData.PaList1)
-      do mPaListe.Add(aData.PaList1[i]);
-
-      if ((aData.Aenderungsdat >= aAuswertDatum.VonDatum) and (aData.Aenderungsdat <= aAuswertDatum.BisDatum))
-      then begin
-        result := true;
-        fLafaktuDB.FindBuchung(mPaListe, aAuswertDatum.BisDatum);
-      end;//if
-    finally
-      mPaListe.Free;
-    end;
-  end//if
-  else result := ((aAuswertDatum.BisDatumInt = 0) or ((aData.RechDat >= aAuswertDatum.VonDatumInt) and (aData.RechDat <= aAuswertDatum.BisDatumInt)));
+//  if aAutoRun
+//  then result := (aData.Aenderungsdat < aAuswertDatum.BisDatum) or (aAuswertDatum.BisDatum = 0)
+//  then result := (aData.RechDat =)
+//  else result := ((aAuswertDatum.BisDatumInt = 0) or ((aData.RechDat >= aAuswertDatum.VonDatumInt) and (aData.RechDat <= aAuswertDatum.BisDatumInt)));
+  result := ((aAuswertDatum.BisDatumInt = 0) or ((aData.RechDat >= aAuswertDatum.VonDatumInt) and (aData.RechDat <= aAuswertDatum.BisDatumInt)));
 end;
 
 function TLafaktuManager.SaveAuftragKopf(aFakturBelegKopf: IFakturBelegKopf; aSaveAuftragKopfPrimFn: TSaveAuftragKopfPrimFn): Integer;
