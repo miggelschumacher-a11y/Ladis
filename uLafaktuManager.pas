@@ -25,6 +25,15 @@ type
   TSaveAuftragKopf = function (aFakturBelegKopf: IFakturBelegKopf; aID: Integer = 0): Integer of object;
   TLafaktuManager = class(TInterfacedObject)
   private
+    type
+      TAuswertDatum = record
+        VonDatumInt: Integer;
+        BisDatumInt: Integer;
+        VonDatum: TDateTime;
+        BisDatum: TDateTime;
+      end;
+
+  private
     fGutschriftList: TGutschriftList;
     fRechnungList: TRechnungList;
     fLafaktuDB: TLafaktuDB;
@@ -61,6 +70,7 @@ type
     function GetMemDataKopf: TDataset;
     function GetMemDataPos: TDataset;
     procedure DoInfo(aAutoRun: Boolean; aInfoFn: TInfoFn);
+    function PruefAuswertDatum(const aData: AuftragType_LaFaktu; aAuswertDatum: TAuswertDatum; aAutoRun: Boolean): Boolean;
   public
     constructor Create(const aConnectionString: string; aMitInfo: Boolean; aMsgWin: THandle); reintroduce;
     destructor Destroy; override;
@@ -88,7 +98,7 @@ type
 implementation
 
 uses uDatei, Funktion, IOUtils, Sonstig, FmtBCD, uLafaktuBelegForm, DateUtils,
-  Calls, uConvertDatum, Druck1, Mvz, InfoText, NetzIO, uLafaktuFixDaten, JclStrings;
+  Calls, uConvertDatum, Druck1, Mvz, InfoText, NetzIO, uLafaktuFixDaten, JclStrings, uNummernliste;
 
 {
 ************************************************************************************************************************************************************************************************************************************************* TLafaktuManager **************************************************************************************************************************************************************************************************************************************************
@@ -877,10 +887,12 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
 var
   mHeute: TDateTime;
   mTagHeute: word;
-  mVonJahr, mBisJahr: Integer;
   mStrDatum: string;
+  mVonJahr, mBisJahr: Integer;
+  mAuswertDatum: TAuswertDatum;
 begin
   Jahr := 0;
+  FillChar(mAuswertDatum,SizeOf(mAuswertDatum),0);
   mLafaktuFixDaten:= TLafaktuFixDaten.Create;
   mKostenStl:=TStringlist.Create;
   mKontenStl:=TStringlist.Create;
@@ -920,8 +932,8 @@ begin
     if(aAutoRun)
     then begin
       mHeute := now;
-//      mStrDatum := '27.07.2021 00:00:00';
-//      mHeute := StrToDateTime(mStrDatum);
+      mStrDatum := '27.07.2021 00:00:00';
+      mHeute := StrToDateTime(mStrDatum);
       mTagHeute := DayOf(mHeute);
       BuchMJ:=GetMJ(Vali(Copy(mStrDatum,4,2)),Vali(Copy(mStrDatum,7,4)));
 
@@ -930,6 +942,8 @@ begin
       mHeute := TConvertDatum.StaticIntDateToDateTime(VonDat);
 //      VonDat:=DatumGeti(GetDay 1,GetMonat(BuchMJ),GetJahr(BuchMJ));
 //      BisDat:=DatumGeti(GetMaxTag(BuchMJ),GetMonat(BuchMJ),GetJahr(BuchMJ));
+      mAuswertDatum.VonDatum := mHeute;
+      mAuswertDatum.BisDatum := mHeute;
     end else
     begin
       BuchMJ:=GetMJ(Vali(Copy(Datum,4,2)),Vali(Copy(Datum,7,4)));
@@ -943,6 +957,10 @@ begin
 
       VonDat:=DatumVali(FormDatum(Copy(st,1,k-1)));
       BisDat:=DatumVali(FormDatum(Copy(st,k+1,10)));
+      mAuswertDatum.VonDatumInt := VonDat;
+      mAuswertDatum.BisDatumInt := BisDat;
+      mAuswertDatum.VonDatum := TConvertDatum.StaticIntDateToDateTime(VonDat);
+      mAuswertDatum.BisDatum := TConvertDatum.StaticIntDateToDateTime(BisDat);
     end;//if
 
     if BisDat<VonDat
@@ -958,7 +976,6 @@ begin
     ApplicaRgBruttoD:=ApplicaRgNettoD;
     ApplicaGutNettoD:=ApplicaRgNettoD;
     ApplicaGutBruttoD:=ApplicaRgNettoD;
-
 
     mVonJahr := GetJahr(GetMjausDat(VonDat));
     mBisJahr := GetJahr(GetMjausDat(BisDat));
@@ -1010,13 +1027,13 @@ begin
           then b:=true;
 
           if b
-          and((BisDat=0) or ((Data.RechDat>=VonDat) and (Data.RechDat<=BisDat)))
+//          and((BisDat=0) or ((Data.RechDat>=VonDat) and (Data.RechDat<=BisDat)))
+          and PruefAuswertDatum(Data, mAuswertDatum, aAutoRun)
           then begin
-             // diesen Auftrag verbuchen
-             if Data.SammelKz=1
-             then EineSammelrechnungVerbuchen(nr) // ab 14.10.11 statt dieser Rg die enthaltenen Rgs buchen
-             else EinenAuftragVerbuchen(1,nr,0);    // normaler Weg, einfach diese Rg verbuchen
-
+            // diesen Auftrag verbuchen
+            if Data.SammelKz=1
+            then EineSammelrechnungVerbuchen(nr) // ab 14.10.11 statt dieser Rg die enthaltenen Rgs buchen
+            else EinenAuftragVerbuchen(1,nr,0);    // normaler Weg, einfach diese Rg verbuchen
 
             fProgressbarData.UntenText := '';
             DoInfo(aAutoRun,
@@ -1796,6 +1813,31 @@ begin
       mAuftragKopf := nil;
     end;
   end;//for
+end;
+
+function TLafaktuManager.PruefAuswertDatum(const aData: AuftragType_LaFaktu; aAuswertDatum: TAuswertDatum; aAutoRun: Boolean): Boolean;
+var
+  mPaListe: TNummernListe;
+  i : Integer;
+begin
+  result := false;
+  if aAutoRun
+  then begin
+    mPaListe := TNummernListe.Create;
+    try
+      for I := 1 to Length(aData.PaList1)
+      do mPaListe.Add(aData.PaList1[i]);
+
+      if ((aData.Aenderungsdat >= aAuswertDatum.VonDatum) and (aData.Aenderungsdat <= aAuswertDatum.BisDatum))
+      then begin
+        result := true;
+        fLafaktuDB.FindBuchung(mPaListe, aAuswertDatum.BisDatum);
+      end;//if
+    finally
+      mPaListe.Free;
+    end;
+  end//if
+  else result := ((aAuswertDatum.BisDatumInt = 0) or ((aData.RechDat >= aAuswertDatum.VonDatumInt) and (aData.RechDat <= aAuswertDatum.BisDatumInt)));
 end;
 
 function TLafaktuManager.SaveAuftragKopf(aFakturBelegKopf: IFakturBelegKopf; aSaveAuftragKopfPrimFn: TSaveAuftragKopfPrimFn): Integer;
