@@ -1169,6 +1169,7 @@ begin
   mSatzListe := TStringlist.Create;
   mAnalysenNrListe := TStringlist.Create;
   mEvalData := TEvalData.Create;
+  Enabled := false;
   try
     mProbenListe := TProbenListe.Create();
     try
@@ -1805,6 +1806,7 @@ begin
     FreeAndNil(mAnalysenNrListe);
     FreeAndNil(mSatzListe);
     FreeAndNil(mCsmPara);
+    Enabled := true;
   end;
 end;
 

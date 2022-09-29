@@ -284,9 +284,10 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
      try
        if fQR_AusBuchung.Locate('Rechnungnr;PosNr;Pa',VarArrayOf([mRechnungNr,PosNr,mPA64]),[])
        then begin
-         mRecID := fQR_AusBuchung.FieldByName('ID').AsInteger;
-         if(Data.Aenderungsdat < fQR_AusBuchung.FieldByName('AenderungAm').AsDateTime)
+         if(TConvertDatum.StaticSameDateTime(Data.Aenderungsdat,fQR_AusBuchung.FieldByName('AenderungAm').AsDateTime))
          then exit;
+
+         mRecID := fQR_AusBuchung.FieldByName('ID').AsInteger;
        end
      else mRecID := 0;
      except
