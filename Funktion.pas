@@ -3339,6 +3339,7 @@ end;
 
 procedure TMain.ThreadBeenden(aThread : TBasisThread);
 begin
+//  aThread.Priority := TThreadPriority.tpTimeCritical;
   // Thread terminieren
   aThread.Terminate;
   // Der Thread kann im Wartezustand sein.
@@ -3509,11 +3510,11 @@ begin  // beim Abschluss dieser Hauptmaske sind bereits alle anderen Komponenten
   if Assigned(fEvalDB)
   then ThreadBeenden(fEvalDB);
 
-  if Assigned(fPrognoseDB) then
-  ThreadBeenden(fPrognoseDB);
+  if Assigned(fPrognoseDB)
+  then ThreadBeenden(fPrognoseDB);
 
-  if Assigned(fPbVersandManager) then
-    fPbVersandManager.Free;
+  if Assigned(fPbVersandManager)
+  then fPbVersandManager.Free;
 
   sh:=ExcludeTrailingBackslash(ExtractFilePath(ParamStr(0)));
   ChDir(sh);

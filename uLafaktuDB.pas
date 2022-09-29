@@ -306,7 +306,8 @@ begin
       then begin
         mPara.Direction := TParameterDirection.pdInput;
         mPara.DataType := TFieldType.ftDateTime;
-        mPara.Value :=  TConvertDatum.Static_DbDateToStr(aBisAenderungsDatum);
+//        mPara.Value :=  TConvertDatum.Static_DbDateToStr(aBisAenderungsDatum);
+        mPara.Value :=  aBisAenderungsDatum;
       end;//if
 
       mPara := aQuery.Parameters.FindParam('AenderungAm');
@@ -317,7 +318,7 @@ begin
         mPara.Value := aAenderungsDatum;
       end;//if
 
-LadisSaveToFile(aQuery.Sql);
+//LadisSaveToFile(aQuery.Sql);
 
       aQuery.Open;
       result := not aQuery.IsEmpty;
