@@ -1599,8 +1599,8 @@ var i,j : integer;
           else
           if (PCListe[j].Belegt=1) and
               (not (Exp_Daten or FTP_Daten or FTP_Transfer or IMPORT_GLIMS or LAFAKTU_BUCHUNG
-                    or INAUS_Dateien or XML_PBEXPORT or XML_PBEXPALL or
-                    XML_PDFBATCH or SENDTAGPINACHDB)) //XF 30.09.2016
+                    or INAUS_Dateien or XML_PBEXPORT or XML_PBEXPALL or fTagesstatistikInDB
+                    or XML_PDFBATCH or SENDTAGPINACHDB)) //XF 30.09.2016
           then
             begin
               FileClose(fh); fh:=0;
@@ -1888,6 +1888,7 @@ begin
     NORMAL_RUN := not Exp_Daten
                   and not FTP_Daten
                   and not FTP_Transfer
+                  and not fTagesstatistikInDB
                   and not XML_PBEXPORT
                   and not XML_PBEXPALL
                   and not INAUS_Dateien
@@ -1981,6 +1982,7 @@ begin
   if (not Exp_Daten) and                                                        //XF 23.03.2017
      (not FTP_Daten) and
      (not FTP_Transfer)and
+     (not not fTagesstatistikInDB) and
      (not INAUS_Dateien) and
      (not XML_PBEXPORT) and
      (not XML_PDFBATCH) and
@@ -2874,7 +2876,7 @@ begin
   //XF 07.04.2015 Beginn
   if (not Exp_Daten) and (not FTP_Daten) and (not FTP_Transfer) and (not INAUS_Dateien) and
      (not XML_PBEXPORT) and (not XML_PDFBATCH) and (not SENDTAGPINACHDB)
-     and (not IMPORT_GLIMS) and (not LAFAKTU_BUCHUNG) then
+     and (not IMPORT_GLIMS) and (not LAFAKTU_BUCHUNG) and not fTagesstatistikInDB then
   begin
     if (Legitimation=-1) and (Passwort.Zugriff.Nummer=0) then
     begin

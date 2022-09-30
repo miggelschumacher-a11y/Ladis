@@ -959,7 +959,7 @@ begin
     if aAutoRun
     then begin
       mHeute := now;
-    mHeute := StrToDateTime('27.07.2021 00:00:00.000');
+//    mHeute := StrToDateTime('27.07.2021 00:00:00.000');
       mVonJahr := YearOf(mHeute);
       mBisJahr := mVonJahr;
       mAuswertDatum.VonDatumInt := DatumVali(DateToStr(mHeute));
