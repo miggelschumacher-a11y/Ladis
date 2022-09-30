@@ -1626,21 +1626,24 @@ begin
               else st:=gx('2974:Ihre Probe: ');
             Addzeile(0,st,'',0,1);      // 23.08.2011 ES neue Zeile und Folgezeilen auf Länge 60 Zeichen begrenzen
             hStl:=TStringlist.Create;
-            st:=Strip(PrSatz.Charge1);
-            ZeileAufbereiten(st);  // belegt zeilenweise hStl
-            for i:=0 to hStl.Count-1 do
-              Addzeile(0,hStl[i],'',0,1);
-            hStl.Clear;
-            sh:=Strip(PrSatz.Charge2);
-            ZeileAufbereiten(sh);  // belegt zeilenweise hStl
-            for i:=0 to hStl.Count-1 do
-              Addzeile(0,hStl[i],'',0,1);
-            hStl.Clear;
-            sh:=Strip(PrSatz.Charge3);
-            ZeileAufbereiten(sh);  // belegt zeilenweise hStl
-            for i:=0 to hStl.Count-1 do
-              Addzeile(0,hStl[i],'',0,1);
-            hStl.Free;
+            try
+              st:=Strip(PrSatz.Charge1);
+              ZeileAufbereiten(st);  // belegt zeilenweise hStl
+              for i:=0 to hStl.Count-1 do
+                Addzeile(0,hStl[i],'',0,1);
+              hStl.Clear;
+              sh:=Strip(PrSatz.Charge2);
+              ZeileAufbereiten(sh);  // belegt zeilenweise hStl
+              for i:=0 to hStl.Count-1 do
+                Addzeile(0,hStl[i],'',0,1);
+              hStl.Clear;
+              sh:=Strip(PrSatz.Charge3);
+              ZeileAufbereiten(sh);  // belegt zeilenweise hStl
+              for i:=0 to hStl.Count-1 do
+                Addzeile(0,hStl[i],'',0,1);
+            finally
+              hStl.Free;
+            end;
 
             {if Length(sh)>0
               then
@@ -3444,98 +3447,66 @@ var
   mPbVersand: TPbVersand;
   mVersion: TVersion;
 begin
-  if TAnalyseDB.StaticIsBruker(Main.CurrentConString, aAnsatz.Nummer)
-  then begin
-    TryStrToInt64(self.getPI_Nr,mPI);
-    TryStrToInt64(GetPIKey(aPruefsatz.PbDat,aPruefsatz.PbLfd),mPB);
-    if TPbVersandManager.StaticFindBrukerPDF(Main.CurrentConString,mPI, mBrukerDateiname)
-    then begin
-      aDrucker.BrukerListPDF.Add(TBrukerPBA.Create(  mBrukerDateiname,
-                                                     aAnsatz.Nummer,
-                                                     mPB,
-                                                     mPI,
-                                                     TProbenAnalyse.StaticGetVersion(GetPIKey(aPruefsatz.PbDat,aPruefsatz.PbLfd)),
-                                                     aPruefsatz.ULfd,
-                                                     aKunde.Nummer,
-                                                     aPruefsatz.PaNr));
+  TPbVersandManager.StaticCheckBruker(
+          Main.CurrentConString,
+          aPruefsatz,
+          aAnSatz,
+          aMitInfo,
+          // TBrukerOkFn
+          procedure
+          var
+            mPB: Int64;
+            mPI: Int64;
+            mBrukerDateiname : string;
+            mEmailPara: TStringlist;
+            mMailBody: TStringlist;
+            mInfo: TStringlist;
+            mEmail : TEmail;
+            I: Integer;
+          begin
+            TryStrToInt64(GetPIKey(aPruefSatz.PiDat,aPruefSatz.PiLfd),mPI);
+            TryStrToInt64(GetPIKey(aPruefsatz.PbDat,aPruefsatz.PbLfd),mPB);
+            if TPbVersandManager.StaticFindBrukerPDF(Main.CurrentConString,mPI, mBrukerDateiname)
+            then begin
+              aDrucker.BrukerListPDF.Add(TBrukerPBA.Create( mBrukerDateiname,
+                                                            aAnsatz.Nummer,
+                                                            mPB,
+                                                            mPI,
+                                                            TProbenAnalyse.StaticGetVersion(GetPIKey(aPruefsatz.PbDat,aPruefsatz.PbLfd)),
+                                                            aPruefsatz.ULfd,
+                                                            aKunde.Nummer,
+                                                            aPruefsatz.PaNr));
+              mVersion:= TVersion.Create;
+              try
+                mVersion.PbVersionInt := aPruefsatz.PbKorrNr;
+                mPbVersand := TPbVersand.Create( mBrukerDateiname,
+                                                 IntToStr(mPB) + mVersion.PbVersion,
+                                                 mPI,
+                                                 IntToStr(aAnsatz.Nummer),
+                                                 Strip(aAnsatz.Oberbegriff),
+                                                 0, // DatasetRowID
+                                                 aKunde.Nummer,
+                                                 Strip(aKunde.Firma),
+                                                 false, // EigeneMail
+                                                 TPbVersandStatus.pbvsNeu,
+                                                 true, // aOk,
+                                                 aPruefSatz.ULfd,
+                                                 '', // mBemerkungPI.Text,
+                                                 '', // BemerkungFileOpen(mLadisProbe, false)
+                                                 0, // DbID
+                                                 FormatDateTime(cStrTimestamp,TFile.GetLastWriteTime(mBrukerDateiname)),
+                                                 TFormularTyp.ftBruker,
+                                                 TProbe.StaticGenehmigt(Data,aPruefsatz.ULfd),
+                                                 aPruefsatz.PaNr
+                                                 );
+              finally
+                mVersion.Free;
+              end;
 
-      mVersion:= TVersion.Create;
-      try
-        mVersion.PbVersionInt := aPruefsatz.PbKorrNr;
-        mPbVersand := TPbVersand.Create( mBrukerDateiname,
-                                         IntToStr(mPB) + mVersion.PbVersion,
-                                         mPI,
-                                         IntToStr(aAnsatz.Nummer),
-                                         Strip(aAnsatz.Oberbegriff),
-                                         0, // DatasetRowID
-                                         aKunde.Nummer,
-                                         Strip(aKunde.Firma),
-                                         false, // EigeneMail
-                                         TPbVersandStatus.pbvsNeu,
-                                         true, // aOk,
-                                         aPruefSatz.ULfd,
-                                         '', // mBemerkungPI.Text,
-                                         '', // BemerkungFileOpen(mLadisProbe, false)
-                                         0, // DbID
-                                         FormatDateTime(cStrTimestamp,TFile.GetLastWriteTime(mBrukerDateiname)),
-                                         TFormularTyp.ftBruker,
-                                         TProbe.StaticGenehmigt(Data,aPruefsatz.ULfd),
-                                         aPruefsatz.PaNr
-                                         );
-      finally
-        mVersion.Free;
-      end;
-
-      aEvalData.PbVersandListe.Add(mPbVersand);
-    end
-    else if aMitInfo then
-    begin
-      mEmail := TEmail.Create(nil);
-      mInfo := TStringlist.Create;
-      mMailBody := TStringlist.Create;
-      mEmailPara := TStringlist.Create;
-      try
-        mInfo.Add(Format('PI: %s',[self.getPI_Nr]));
-        mInfo.Add(Format('Analyse-Nr: %d',[aAnsatz.Nummer]));
-        mInfo.Add(Format('Analyse-Name: %s',[Strip(aAnsatz.Oberbegriff)]));
-        mMailBody.AddStrings(mInfo);
-
-        mEmailPara.Values[TEmail.cParaEmailTyp] := TEmail.cEmailTyp[TEmail.TEmailTyp.Bruker];
-        if (mEmail.LadeEmailAdressen(mEmailPara) > 0)
-        then begin
-          mInfo.Add('');
-          mInfo.Add('An folgende Email-Adressen');
-          mInfo.Add('wird das Problem gesendet:');
-          mMailBody.Add('');
-          mMailBody.Add(Format('Sachbearbeiter: %s',[Calls.ZugriffKomplettName]));
-
-          mEmailPara.Values['From'] := 'Ladis-No-Reply@intertek.com';
-          mEmailPara.Values['Subject'] := 'Keine Bruker-Datei gefunden';
-          mEmailPara.Values['Body'] := mMailBody.Text;
-          mEmail.qrEmail.First;
-          i := 1;
-          while not mEmail.qrEmail.Eof
-          do begin
-            TEmail.StaticAddAdressToPara(mEmailPara,mEmail.qrEMail.FieldByName('Email').AsString, i);
-            mInfo.Add(Trim(mEmail.qrEMail.FieldByName('Email').AsString));
-            Inc(i);
-            mEmail.qrEmail.Next;
-          end;//while
-        end;//if
-
-        mEmail.SendeEmailSMTP(mEmailPara);
-        mInfo.Insert(0,'Der PB wird erstellt,');
-        mInfo.Insert(1,'aber es wurde keine Bruker-Datei gefunden!');
-        mInfo.Insert(2,'');
-        LadisMessage(mInfo.Text);
-      finally
-        mInfo.Free;
-        mMailBody.Free;
-        mEmailPara.Free;
-        mEmail.Free;
-      end;// try
-    end;//if
-  end; //if
+              aEvalData.PbVersandListe.Add(mPbVersand);
+            end;//if
+          end //  <- TBrukerOkFn
+  ); // <- TPbVersandManager.StaticCheckBruker
 end;
 
 procedure TProbeEin.Checkinput(Sender: TObject; Control:integer);
@@ -7268,7 +7239,7 @@ var von, bis, DrNr, KuNr, i,sp, sn,
     PSatz: Prueftype;
     AnSatz: AnalyseType;
     mSprachenListePB : TStringlist;
-    mKuSatz : KundenType;
+    mAndererKunde : KundenType;
     mWirkstoffeEinbindeninPB: Boolean;
     mEvalData : TEvalData;
     mProbe : TProbe;
@@ -7285,8 +7256,8 @@ begin
   if(KuNr = 0)then
     exit;
 
-  GetKunde(KuNr, mKuSatz);
-  if(mKuSatz.Nummer = 0)then
+  GetKunde(KuNr, mAndererKunde);
+  if(mAndererKunde.Nummer = 0)then
   begin
     LadisMessage(Format('Kunde: "%d" nicht gefunden!',[KuNr]),mtWarning);
     exit;
@@ -7309,7 +7280,7 @@ begin
         Drucker4.Reset(4);
       end;
 
-      HoleSprachen(mSprachenListePB,mKuSatz.PBSprache);
+      HoleSprachen(mSprachenListePB,mAndererKunde.PBSprache);
       mSeitenZaehler01 := 0;
       mSeitenZaehler02 := 0;
 
@@ -7376,7 +7347,7 @@ begin
             Drucker.Sprachen := mSprachenListePB;
             // MS 10.03.2021
             Drucker.ZielTyp := TZielTyp.ztDrucker;
-            Drucker.KundeNr := mKuSatz.Nummer;
+            Drucker.KundeNr := mAndererKunde.Nummer;
             Drucker.PI := getPI_Nr;
             Drucker.PB_Nr := GetPiKey(PSatz.PbDat,PSatz.PbLfd);
             Drucker.AnalyseNr := PSatz.Analyseart;
@@ -7384,19 +7355,19 @@ begin
             Drucker.KundenIndex := cDruckAufAnderenKunden;
 
             // MS 10.03.2021
-            mWirkstoffeEinbindeninPB := TKundeEx.StaticWirkstoffeInPB(Main.CurrentConString,mKuSatz.Nummer);
+            mWirkstoffeEinbindeninPB := TKundeEx.StaticWirkstoffeInPB(Main.CurrentConString,mAndererKunde.Nummer);
             // Wirkstoff -> Drucker
             CheckWirkStoff(mEvalData,
                            PSatz,
                            Drucker,
-                           mKuSatz,
+                           mAndererKunde,
                            Ansatz,
                            mWirkstoffeEinbindeninPB);
             // Bruker -Drucker
             CheckBruker(mEvalData,
                         PSatz,
                         Drucker,
-                        mKuSatz,
+                        mAndererKunde,
                         Ansatz,
                         true // MitInfo -> Wenn Fehler auftritt
                         );
@@ -7410,7 +7381,7 @@ begin
               Drucker4.Sprachen := mSprachenListePB;
               Drucker4.ZielTyp := TZielTyp.ztPDF;
               // MS 10.03.2021
-              Drucker4.KundeNr := KuSatz.Nummer;
+              Drucker4.KundeNr := mAndererKunde.Nummer;
               Drucker4.KundenIndex := cDruckAufAnderenKunden;
               Drucker4.PI := getPI_Nr;
               Drucker4.PB_Nr := GetPiKey(PSatz.PbDat,PSatz.PbLfd);
@@ -7424,19 +7395,19 @@ begin
               CheckWirkStoff(mEvalData,
                              PSatz,
                              Drucker4,
-                             mKuSatz,
+                             mAndererKunde,
                              Ansatz,
                              mWirkstoffeEinbindeninPB);
               // Bruker -Drucker4
               CheckBruker(mEvalData,
                           PSatz,
                           Drucker4,
-                          mKuSatz,
+                          mAndererKunde,
                           Ansatz);
               // Jetzt den PB drucken
               DruckePruefBericht(True,
                                  false,
-                                 mKuSatz.Nummer,
+                                 mAndererKunde.Nummer,
                                  Data,
                                  PSatz,
                                  AnSatz,
@@ -7445,7 +7416,7 @@ begin
                                  mSprachenListePB,
                                  mSeitenZaehler02);
 
-              mEvalData.PruefsatzListe.Add(TPruefSatz.Create(PSatz,TAnalyse.Create(Ansatz), TKunde.Create(mKusatz)));
+              mEvalData.PruefsatzListe.Add(TPruefSatz.Create(PSatz,TAnalyse.Create(Ansatz), TKunde.Create(mAndererKunde)));
               mEvalData.Probe.LadisProbe := Data;
               // SendMessage sendet die Daten "mEvalData" für die Synchronisation der DB
               // und wartet auf die vollständige Abarbeitung der Nachricht.
@@ -7460,7 +7431,7 @@ begin
             //Die Routine "DruckePruefBericht" wird mit einem zusätzlichen Parameter für Sprachen aufgerufen.
             DruckePruefBericht(False,
                                false,
-                               mKuSatz.Nummer,
+                               mAndererKunde.Nummer,
                                Data,
                                PSatz,
                                AnSatz,
@@ -7480,7 +7451,7 @@ begin
         mExcelDateiname := Drucker4.Titel;
         Drucker4.Free;
         // MS 04.06.2021 Feld zum Weglassen der AI im Kunden-Stamm eingebaut
-        if (not TKundeEx.StaticZusatzInfoWeglassen(Main.CurrentConString, mKusatz.Nummer))
+        if (not TKundeEx.StaticZusatzInfoWeglassen(Main.CurrentConString, mAndererKunde.Nummer))
         then begin
           // MS 17.03.2021 --- AI
           TryStrToInt64(GetPiKey(Data.PIDat,Data.PILfd),mPI64);
@@ -7493,7 +7464,7 @@ begin
               SetPrinterNr(4);
               Drucker4.Titel:=cxPI+GetPiKey(PSatz.PiDat,PSatz.PiLfd)+ gx('2826:-AI')+GetPiKey(PSatz.PbDat,PSatz.PbLfd);
               Drucker4.Sprachen := mSprachenListePB;
-              DruckePruefBericht(true,true,0,Data,PSatz,AnSatz,Drucker4,(sender = PbDruckButton),nil, mSeitenZaehler02); // AI-pdf
+              DruckePruefBericht(true,true,mAndererKunde.Nummer,Data,PSatz,AnSatz,Drucker4,(sender = PbDruckButton),nil, mSeitenZaehler02); // AI-pdf
               Drucker4.Print;
             finally
               Drucker4.Free;
@@ -7596,6 +7567,7 @@ var
   mExcelDateiname : string;
   // MS 27.07.2021
   mEvalData: TEvalData;
+  mCheckedKomplettPDF: TStringlist;
 begin
   mExcelDateiname := '';
   FillChar(mHatZusatzInfoC13, Length(mHatZusatzInfoC13), false);
@@ -7603,6 +7575,7 @@ begin
   F_PB_PruefenInXML := TStringlist.Create;
   FPI_XML_Data := TPI_XML_Data.Create;
   mEvalData := TEvalData.Create;
+  mCheckedKomplettPDF:= TStringlist.Create;
   try
     mSprachenListePB := TStringlist.Create;
     mAktuelleSprache := TStringlist.Create;
@@ -7791,8 +7764,11 @@ begin
 
                     GetKunde(GetKuNrFuerAuftrag(i, Data), mKundeInZeile);
                     // Prüfen, ob der Kunde seine Ergebnisse in einem Prüfbericht bekommen möchte.
-                    if not PruefeKomplettPB(mKundeInZeile,ProbenAnalysenListe,DruckAnalysenListe)
+                    if (mCheckedKomplettPDF.IndexOf(IntToStr(mKundeInZeile.Nummer)) < 0)
+                    and not PruefeKomplettPB(mKundeInZeile,ProbenAnalysenListe,DruckAnalysenListe)
                     then exit;
+
+                    mCheckedKomplettPDF.Add(IntToStr(mKundeInZeile.Nummer));
 
                     case PrNr of
                       2 : begin
@@ -8299,6 +8275,8 @@ begin
       end;
     end;
   finally
+    mCheckedKomplettPDF.Free;
+
     if Assigned(F_Heristo)then
       FreeAndNil(F_Heristo);
 

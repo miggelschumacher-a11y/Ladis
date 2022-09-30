@@ -1,0 +1,555 @@
+/* VER230
+  Generiert vom CodeGear Delphi Pascal-Compiler, weil -GD oder --drc an den Compiler übergeben wurde..
+
+  Diese Datei enthält vom Compiler erzeugte Ressourcen, die an die ausführbare Datei gebunden wurden. Wenn diese Datei leer ist, dann wurden keine vom Compiler generierten Ressourcen an die erzeugte ausführbare Datei gebunden.
+*/
+
+#define JclResources_RsIntelCacheDescrE4 65264
+#define JclResources_RsIntelCacheDescrEA 65265
+#define JclResources_RsIntelCacheDescrEB 65266
+#define JclResources_RsIntelCacheDescrEC 65267
+#define JclResources_RsIntelCacheDescrF0 65268
+#define JclResources_RsIntelCacheDescrF1 65269
+#define JclResources_RsIntelCacheDescrFF 65270
+#define JclResources_RsOSVersionWin8 65271
+#define JclResources_RsOSVersionWinServer2012 65272
+#define JclResources_RsOSVersionWin81 65273
+#define JclResources_RsOSVersionWinServer2012R2 65274
+#define System_Win_ComConst_SOleError 65275
+#define System_Win_ComConst_SNoMethod 65276
+#define System_Win_ComConst_SVarNotObject 65277
+#define System_Win_ComConst_STooManyParams 65278
+#define JclResources_RsIntelCacheDescrB3 65280
+#define JclResources_RsIntelCacheDescrB4 65281
+#define JclResources_RsIntelCacheDescrBA 65282
+#define JclResources_RsIntelCacheDescrC0 65283
+#define JclResources_RsIntelCacheDescrCA 65284
+#define JclResources_RsIntelCacheDescrD0 65285
+#define JclResources_RsIntelCacheDescrD1 65286
+#define JclResources_RsIntelCacheDescrD2 65287
+#define JclResources_RsIntelCacheDescrD6 65288
+#define JclResources_RsIntelCacheDescrD7 65289
+#define JclResources_RsIntelCacheDescrD8 65290
+#define JclResources_RsIntelCacheDescrDC 65291
+#define JclResources_RsIntelCacheDescrDD 65292
+#define JclResources_RsIntelCacheDescrDE 65293
+#define JclResources_RsIntelCacheDescrE2 65294
+#define JclResources_RsIntelCacheDescrE3 65295
+#define JclResources_RsIntelCacheDescr79 65296
+#define JclResources_RsIntelCacheDescr7A 65297
+#define JclResources_RsIntelCacheDescr7B 65298
+#define JclResources_RsIntelCacheDescr7C 65299
+#define JclResources_RsIntelCacheDescr7D 65300
+#define JclResources_RsIntelCacheDescr7F 65301
+#define JclResources_RsIntelCacheDescr80 65302
+#define JclResources_RsIntelCacheDescr82 65303
+#define JclResources_RsIntelCacheDescr83 65304
+#define JclResources_RsIntelCacheDescr84 65305
+#define JclResources_RsIntelCacheDescr85 65306
+#define JclResources_RsIntelCacheDescr86 65307
+#define JclResources_RsIntelCacheDescr87 65308
+#define JclResources_RsIntelCacheDescrB0 65309
+#define JclResources_RsIntelCacheDescrB1 65310
+#define JclResources_RsIntelCacheDescrB2 65311
+#define JclResources_RsIntelCacheDescr57 65312
+#define JclResources_RsIntelCacheDescr59 65313
+#define JclResources_RsIntelCacheDescr5A 65314
+#define JclResources_RsIntelCacheDescr5B 65315
+#define JclResources_RsIntelCacheDescr5C 65316
+#define JclResources_RsIntelCacheDescr5D 65317
+#define JclResources_RsIntelCacheDescr60 65318
+#define JclResources_RsIntelCacheDescr66 65319
+#define JclResources_RsIntelCacheDescr67 65320
+#define JclResources_RsIntelCacheDescr68 65321
+#define JclResources_RsIntelCacheDescr70 65322
+#define JclResources_RsIntelCacheDescr71 65323
+#define JclResources_RsIntelCacheDescr72 65324
+#define JclResources_RsIntelCacheDescr73 65325
+#define JclResources_RsIntelCacheDescr76 65326
+#define JclResources_RsIntelCacheDescr78 65327
+#define JclResources_RsIntelCacheDescr45 65328
+#define JclResources_RsIntelCacheDescr46 65329
+#define JclResources_RsIntelCacheDescr47 65330
+#define JclResources_RsIntelCacheDescr48 65331
+#define JclResources_RsIntelCacheDescr49 65332
+#define JclResources_RsIntelCacheDescr4A 65333
+#define JclResources_RsIntelCacheDescr4B 65334
+#define JclResources_RsIntelCacheDescr4C 65335
+#define JclResources_RsIntelCacheDescr4D 65336
+#define JclResources_RsIntelCacheDescr4E 65337
+#define JclResources_RsIntelCacheDescr4F 65338
+#define JclResources_RsIntelCacheDescr50 65339
+#define JclResources_RsIntelCacheDescr51 65340
+#define JclResources_RsIntelCacheDescr52 65341
+#define JclResources_RsIntelCacheDescr55 65342
+#define JclResources_RsIntelCacheDescr56 65343
+#define JclResources_RsIntelCacheDescr23 65344
+#define JclResources_RsIntelCacheDescr25 65345
+#define JclResources_RsIntelCacheDescr29 65346
+#define JclResources_RsIntelCacheDescr2C 65347
+#define JclResources_RsIntelCacheDescr30 65348
+#define JclResources_RsIntelCacheDescr39 65349
+#define JclResources_RsIntelCacheDescr3A 65350
+#define JclResources_RsIntelCacheDescr3B 65351
+#define JclResources_RsIntelCacheDescr3C 65352
+#define JclResources_RsIntelCacheDescr3D 65353
+#define JclResources_RsIntelCacheDescr3E 65354
+#define JclResources_RsIntelCacheDescr40 65355
+#define JclResources_RsIntelCacheDescr41 65356
+#define JclResources_RsIntelCacheDescr42 65357
+#define JclResources_RsIntelCacheDescr43 65358
+#define JclResources_RsIntelCacheDescr44 65359
+#define JclResources_RsIntelCacheDescr00 65360
+#define JclResources_RsIntelCacheDescr01 65361
+#define JclResources_RsIntelCacheDescr02 65362
+#define JclResources_RsIntelCacheDescr03 65363
+#define JclResources_RsIntelCacheDescr04 65364
+#define JclResources_RsIntelCacheDescr05 65365
+#define JclResources_RsIntelCacheDescr06 65366
+#define JclResources_RsIntelCacheDescr08 65367
+#define JclResources_RsIntelCacheDescr09 65368
+#define JclResources_RsIntelCacheDescr0A 65369
+#define JclResources_RsIntelCacheDescr0B 65370
+#define JclResources_RsIntelCacheDescr0C 65371
+#define JclResources_RsIntelCacheDescr0D 65372
+#define JclResources_RsIntelCacheDescr0E 65373
+#define JclResources_RsIntelCacheDescr21 65374
+#define JclResources_RsIntelCacheDescr22 65375
+#define System_RTLConsts_SWindows7 65376
+#define System_RTLConsts_SWindowsServer2008R2 65377
+#define System_RTLConsts_SWindows2000 65378
+#define System_RTLConsts_SWindowsXP 65379
+#define System_RTLConsts_SWindowsServer2003 65380
+#define System_RTLConsts_SWindowsServer2003R2 65381
+#define System_RTLConsts_sObserverUnsupported 65382
+#define System_RTLConsts_sObserverMultipleSingleCast 65383
+#define System_RTLConsts_sObserverNoInterface 65384
+#define System_RTLConsts_sObserverNoSinglecastFound 65385
+#define System_RTLConsts_sObserverNoMulticastFound 65386
+#define JclResources_RsEReplacementChar 65387
+#define JclResources_RsUnableToOpenKeyRead 65388
+#define JclResources_RsUnableToAccessValue 65389
+#define JclResources_RsWrongDataType 65390
+#define JclResources_RsInconsistentPath 65391
+#define System_RTLConsts_SReadOnlyProperty 65392
+#define System_RTLConsts_SSeekNotImplemented 65393
+#define System_RTLConsts_SSortedListError 65394
+#define System_RTLConsts_SUnknownGroup 65395
+#define System_RTLConsts_SUnknownProperty 65396
+#define System_RTLConsts_SWriteError 65397
+#define System_RTLConsts_SFileNotFound 65398
+#define System_RTLConsts_sInvalidStringAndObjectArrays 65399
+#define System_RTLConsts_SInvalidInteger 65400
+#define System_RTLConsts_SVersionStr 65401
+#define System_RTLConsts_SSPVersionStr 65402
+#define System_RTLConsts_SVersion32 65403
+#define System_RTLConsts_SVersion64 65404
+#define System_RTLConsts_SWindows 65405
+#define System_RTLConsts_SWindowsVista 65406
+#define System_RTLConsts_SWindowsServer2008 65407
+#define System_RTLConsts_SDuplicateString 65408
+#define System_RTLConsts_SFCreateErrorEx 65409
+#define System_RTLConsts_SFOpenErrorEx 65410
+#define System_RTLConsts_SInvalidFileName 65411
+#define System_RTLConsts_SInvalidImage 65412
+#define System_RTLConsts_SInvalidName 65413
+#define System_RTLConsts_SInvalidProperty 65414
+#define System_RTLConsts_SInvalidPropertyPath 65415
+#define System_RTLConsts_SInvalidPropertyValue 65416
+#define System_RTLConsts_SListCapacityError 65417
+#define System_RTLConsts_SListCountError 65418
+#define System_RTLConsts_SListIndexError 65419
+#define System_RTLConsts_SMemoryStreamError 65420
+#define System_RTLConsts_SNoComSupport 65421
+#define System_RTLConsts_SPropertyException 65422
+#define System_RTLConsts_SReadError 65423
+#define System_SysConst_SLongDayNameFri 65424
+#define System_SysConst_SLongDayNameSat 65425
+#define System_SysConst_SInvalidSourceArray 65426
+#define System_SysConst_SInvalidDestinationArray 65427
+#define System_SysConst_SCharIndexOutOfBounds 65428
+#define System_SysConst_SByteIndexOutOfBounds 65429
+#define System_SysConst_SInvalidCharCount 65430
+#define System_SysConst_SInvalidDestinationIndex 65431
+#define System_SysConst_SInvalidCodePage 65432
+#define System_SysConst_SInvalidEncodingName 65433
+#define System_RTLConsts_SAncestorNotFound 65434
+#define System_RTLConsts_SAssignError 65435
+#define System_RTLConsts_SClassNotFound 65436
+#define System_RTLConsts_SDuplicateClass 65437
+#define System_RTLConsts_SDuplicateItem 65438
+#define System_RTLConsts_SDuplicateName 65439
+#define System_SysConst_SLongMonthNameSep 65440
+#define System_SysConst_SLongMonthNameOct 65441
+#define System_SysConst_SLongMonthNameNov 65442
+#define System_SysConst_SLongMonthNameDec 65443
+#define System_SysConst_SShortDayNameSun 65444
+#define System_SysConst_SShortDayNameMon 65445
+#define System_SysConst_SShortDayNameTue 65446
+#define System_SysConst_SShortDayNameWed 65447
+#define System_SysConst_SShortDayNameThu 65448
+#define System_SysConst_SShortDayNameFri 65449
+#define System_SysConst_SShortDayNameSat 65450
+#define System_SysConst_SLongDayNameSun 65451
+#define System_SysConst_SLongDayNameMon 65452
+#define System_SysConst_SLongDayNameTue 65453
+#define System_SysConst_SLongDayNameWed 65454
+#define System_SysConst_SLongDayNameThu 65455
+#define System_SysConst_SShortMonthNameMay 65456
+#define System_SysConst_SShortMonthNameJun 65457
+#define System_SysConst_SShortMonthNameJul 65458
+#define System_SysConst_SShortMonthNameAug 65459
+#define System_SysConst_SShortMonthNameSep 65460
+#define System_SysConst_SShortMonthNameOct 65461
+#define System_SysConst_SShortMonthNameNov 65462
+#define System_SysConst_SShortMonthNameDec 65463
+#define System_SysConst_SLongMonthNameJan 65464
+#define System_SysConst_SLongMonthNameFeb 65465
+#define System_SysConst_SLongMonthNameMar 65466
+#define System_SysConst_SLongMonthNameApr 65467
+#define System_SysConst_SLongMonthNameMay 65468
+#define System_SysConst_SLongMonthNameJun 65469
+#define System_SysConst_SLongMonthNameJul 65470
+#define System_SysConst_SLongMonthNameAug 65471
+#define System_SysConst_SExternalException 65472
+#define System_SysConst_SAssertionFailed 65473
+#define System_SysConst_SIntfCastError 65474
+#define System_SysConst_SSafecallException 65475
+#define System_SysConst_SMonitorLockException 65476
+#define System_SysConst_SNoMonitorSupportException 65477
+#define System_SysConst_SNotImplemented 65478
+#define System_SysConst_SAssertError 65479
+#define System_SysConst_SAbstractError 65480
+#define System_SysConst_SModuleAccessViolation 65481
+#define System_SysConst_SOSError 65482
+#define System_SysConst_SUnkOSError 65483
+#define System_SysConst_SShortMonthNameJan 65484
+#define System_SysConst_SShortMonthNameFeb 65485
+#define System_SysConst_SShortMonthNameMar 65486
+#define System_SysConst_SShortMonthNameApr 65487
+#define System_SysConst_SVarArrayLocked 65488
+#define System_SysConst_SInvalidVarCast 65489
+#define System_SysConst_SInvalidVarOp 65490
+#define System_SysConst_SInvalidVarNullOp 65491
+#define System_SysConst_SInvalidVarOpWithHResultWithPrefix 65492
+#define System_SysConst_SVarTypeOutOfRangeWithPrefix 65493
+#define System_SysConst_SVarTypeAlreadyUsedWithPrefix 65494
+#define System_SysConst_SVarTypeNotUsableWithPrefix 65495
+#define System_SysConst_SVarTypeTooManyCustom 65496
+#define System_SysConst_SVarTypeCouldNotConvert 65497
+#define System_SysConst_SVarTypeConvertOverflow 65498
+#define System_SysConst_SVarOverflow 65499
+#define System_SysConst_SVarInvalid 65500
+#define System_SysConst_SVarBadType 65501
+#define System_SysConst_SVarNotImplemented 65502
+#define System_SysConst_SVarUnexpected 65503
+#define System_SysConst_SInvalidPointer 65504
+#define System_SysConst_SInvalidCast 65505
+#define System_SysConst_SAccessViolationArg3 65506
+#define System_SysConst_SAccessViolationNoArg 65507
+#define System_SysConst_SStackOverflow 65508
+#define System_SysConst_SControlC 65509
+#define System_SysConst_SPrivilege 65510
+#define System_SysConst_SException 65511
+#define System_SysConst_SExceptTitle 65512
+#define System_SysConst_SInvalidFormat 65513
+#define System_SysConst_SArgumentMissing 65514
+#define System_SysConst_SDispatchError 65515
+#define System_SysConst_SReadAccess 65516
+#define System_SysConst_SWriteAccess 65517
+#define System_SysConst_SVarArrayCreate 65518
+#define System_SysConst_SVarArrayBounds 65519
+#define System_SysConst_SUnknown 65520
+#define System_SysConst_SInvalidTimeStamp 65521
+#define System_SysConst_SOutOfMemory 65522
+#define System_SysConst_SInOutError 65523
+#define System_SysConst_STooManyOpenFiles 65524
+#define System_SysConst_SAccessDenied 65525
+#define System_SysConst_SEndOfFile 65526
+#define System_SysConst_SDiskFull 65527
+#define System_SysConst_SInvalidInput 65528
+#define System_SysConst_SDivByZero 65529
+#define System_SysConst_SRangeError 65530
+#define System_SysConst_SIntOverflow 65531
+#define System_SysConst_SInvalidOp 65532
+#define System_SysConst_SZeroDivide 65533
+#define System_SysConst_SOverflow 65534
+#define System_SysConst_SUnderflow 65535
+STRINGTABLE
+BEGIN
+	JclResources_RsIntelCacheDescrE4,	L"3rd-level cache: 8 MByte, 16-way set associative, 64 byte line size"
+	JclResources_RsIntelCacheDescrEA,	L"3rd-level cache: 12 MByte, 24-way set associative, 64 byte line size"
+	JclResources_RsIntelCacheDescrEB,	L"3rd-level cache: 18 MByte, 24-way set associative, 64 byte line size"
+	JclResources_RsIntelCacheDescrEC,	L"3rd-level cache: 24 MByte, 24-way set associative, 64 byte line size"
+	JclResources_RsIntelCacheDescrF0,	L"64-Byte Prefetching"
+	JclResources_RsIntelCacheDescrF1,	L"128-Byte Prefetching"
+	JclResources_RsIntelCacheDescrFF,	L"CPUID leaf 2 does not report cache descriptor information, use CPUID leaf 4 to query cache parameters"
+	JclResources_RsOSVersionWin8,	L"Windows 8"
+	JclResources_RsOSVersionWinServer2012,	L"Windows Server 2012"
+	JclResources_RsOSVersionWin81,	L"Windows 8.1"
+	JclResources_RsOSVersionWinServer2012R2,	L"Windows Server 2012 R2"
+	System_Win_ComConst_SOleError,	L"OLE-Fehler %.8x"
+	System_Win_ComConst_SNoMethod,	L"Die Methode '%s' wird vom Automatisierungsobjekt nicht unterst\x00fctzt"
+	System_Win_ComConst_SVarNotObject,	L"Variante referenziert kein Automatisierungsobjekt"
+	System_Win_ComConst_STooManyParams,	L"Dispatch-Methoden unterst\x00fctzen maximal 64 Parameter."
+	JclResources_RsIntelCacheDescrB3,	L"Data TLB: 4 KByte pages, 4-way set associative, 128 entries"
+	JclResources_RsIntelCacheDescrB4,	L"Data TLB1: 4 KByte pages, 4-way set associative, 256 entries"
+	JclResources_RsIntelCacheDescrBA,	L"Data TLB1: 4 KByte pages, 4-way set associative, 64 entries"
+	JclResources_RsIntelCacheDescrC0,	L"Data TLB: 4 KByte and 4 MByte pages, 4-way set associative, 8 entries"
+	JclResources_RsIntelCacheDescrCA,	L"Shared 2nd-Level TLB: 4 KByte pages, 4-way associative, 512 entries"
+	JclResources_RsIntelCacheDescrD0,	L"3rd-level cache: 512 KByte, 4-way set associative, 64 byte line size"
+	JclResources_RsIntelCacheDescrD1,	L"3rd-level cache: 1 MByte, 4-way set associative, 64 byte line size"
+	JclResources_RsIntelCacheDescrD2,	L"3rd-level cache: 2 MByte, 4-way set associative, 64 byte line size"
+	JclResources_RsIntelCacheDescrD6,	L"3rd-level cache: 1 MByte, 8-way set associative, 64 byte line size"
+	JclResources_RsIntelCacheDescrD7,	L"3rd-level cache: 2 MByte, 8-way set associative, 64 byte line size"
+	JclResources_RsIntelCacheDescrD8,	L"3rd-level cache: 4 MByte, 8-way set associative, 64 byte line size"
+	JclResources_RsIntelCacheDescrDC,	L"3rd-level cache: 1.5 MByte, 12-way set associative, 64 byte line size"
+	JclResources_RsIntelCacheDescrDD,	L"3rd-level cache: 3 MByte, 12-way set associative, 64 byte line size"
+	JclResources_RsIntelCacheDescrDE,	L"3rd-level cache: 6 MByte, 12-way set associative, 64 byte line size"
+	JclResources_RsIntelCacheDescrE2,	L"3rd-level cache: 2 MByte, 16-way set associative, 64 byte line size"
+	JclResources_RsIntelCacheDescrE3,	L"3rd-level cache: 4 MByte, 16-way set associative, 64 byte line size"
+	JclResources_RsIntelCacheDescr79,	L"2nd-level cache: 128 KBytes, 8-way set associative, 64 bytes line size, 2 lines per sector"
+	JclResources_RsIntelCacheDescr7A,	L"2nd-level cache: 256 KBytes, 8-way set associative, 64 bytes line size, 2 lines per sector"
+	JclResources_RsIntelCacheDescr7B,	L"2nd-level cache: 512 KBytes, 8-way set associative, 64 bytes line size, 2 lines per sector"
+	JclResources_RsIntelCacheDescr7C,	L"2nd-level cache: 1 MBytes, 8-way set associative, 64 bytes line size, 2 lines per sector"
+	JclResources_RsIntelCacheDescr7D,	L"2nd-level cache: 2 MBytes, 8-way set associative, 64 byte line size"
+	JclResources_RsIntelCacheDescr7F,	L"2nd-level cache: 512 KBytes, 2-way set associative, 64 byte line size"
+	JclResources_RsIntelCacheDescr80,	L"2nd-level cache: 512 KBytes, 8-way set associative, 64 byte line size"
+	JclResources_RsIntelCacheDescr82,	L"2nd-level cache: 256 KBytes, 8-way associative, 32 byte line size"
+	JclResources_RsIntelCacheDescr83,	L"2nd-level cache: 512 KBytes, 8-way associative, 32 byte line size"
+	JclResources_RsIntelCacheDescr84,	L"2nd-level cache: 1 MBytes, 8-way associative, 32 byte line size"
+	JclResources_RsIntelCacheDescr85,	L"2nd-level cache: 2 MBytes, 8-way associative, 32 byte line size"
+	JclResources_RsIntelCacheDescr86,	L"2nd-level cache: 512 KByte, 4-way set associative, 64 byte line size"
+	JclResources_RsIntelCacheDescr87,	L"2nd-level cache: 1 MByte, 8-way set associative, 64 byte line size"
+	JclResources_RsIntelCacheDescrB0,	L"Instruction TLB: 4 KByte pages, 4-way set associative, 128 entries"
+	JclResources_RsIntelCacheDescrB1,	L"Instruction TLB: 2 MByte pages, 4-way, 8 entries or 4 MByte pages, 4-way, 4 entries"
+	JclResources_RsIntelCacheDescrB2,	L"Instruction TLB: 4 KByte pages, 4-way set associative, 64 entries"
+	JclResources_RsIntelCacheDescr57,	L"Data TLB0: 4 KByte pages, 4-way associative, 16 entries"
+	JclResources_RsIntelCacheDescr59,	L"Data TLB0: 4 KByte pages, fully associative, 16 entries"
+	JclResources_RsIntelCacheDescr5A,	L"Data TLB0: 2 MByte or 4 MByte pages, 4-way set associative, 32 entries"
+	JclResources_RsIntelCacheDescr5B,	L"Data TLB: 4 KByte and 4 MByte pages, 64 Entries"
+	JclResources_RsIntelCacheDescr5C,	L"Data TLB: 4 KByte and 4 MByte pages, 128 Entries"
+	JclResources_RsIntelCacheDescr5D,	L"Data TLB: 4 KByte and 4 MByte pages, 256 Entries"
+	JclResources_RsIntelCacheDescr60,	L"1st-level data cache: 16 KByte, 8-way set associative, 64 byte line size"
+	JclResources_RsIntelCacheDescr66,	L"1st-level data cache: 8 KBytes, 4-way set associative, 64 byte line size"
+	JclResources_RsIntelCacheDescr67,	L"1st-level data cache: 16 KBytes, 4-way set associative, 64 byte line size"
+	JclResources_RsIntelCacheDescr68,	L"1st-level data cache: 32 KBytes, 4-way set associative, 64 byte line size"
+	JclResources_RsIntelCacheDescr70,	L"Trace cache: 12 K-Ops, 8-way set associative"
+	JclResources_RsIntelCacheDescr71,	L"Trace cache: 16 K-Ops, 8-way set associative"
+	JclResources_RsIntelCacheDescr72,	L"Trace cache: 32 K-Ops, 8-way set associative"
+	JclResources_RsIntelCacheDescr73,	L"Trace cache: 64 K-Ops, 8-way set associative"
+	JclResources_RsIntelCacheDescr76,	L"Instruction TLB: 2M/4M pages, fully associative, 8 entries"
+	JclResources_RsIntelCacheDescr78,	L"2nd-level cache: 1 MBytes, 4-way set associative, 64 bytes line size"
+	JclResources_RsIntelCacheDescr45,	L"2nd-level cache: 2 MBytes, 4-way set associative, 32 byte line size"
+	JclResources_RsIntelCacheDescr46,	L"3rd-level cache: 4 MBytes, 4-way set associative, 64 byte line size"
+	JclResources_RsIntelCacheDescr47,	L"3rd-level cache: 8 MBytes, 4-way set associative, 64 byte line size"
+	JclResources_RsIntelCacheDescr48,	L"3rd-level cache: 8 MByte, 8-way set associative, 64 byte line size"
+	JclResources_RsIntelCacheDescr49,	L"2nd-level cache: 4 MBytes, 16-way set associative, 64 byte line size"
+	JclResources_RsIntelCacheDescr4A,	L"3rd-level cache: 6MByte, 12-way set associative, 64 byte line size"
+	JclResources_RsIntelCacheDescr4B,	L"3rd-level cache: 8MByte, 16-way set associative, 64 byte line size"
+	JclResources_RsIntelCacheDescr4C,	L"3rd-level cache: 12MByte, 12-way set associative, 64 byte line size"
+	JclResources_RsIntelCacheDescr4D,	L"3rd-level cache: 16MByte, 16-way set associative, 64 byte line size"
+	JclResources_RsIntelCacheDescr4E,	L"2nd-level cache: 6MByte, 24-way set associative, 64 byte line size"
+	JclResources_RsIntelCacheDescr4F,	L"Instruction TLB: 4 KByte pages, 32 Entries"
+	JclResources_RsIntelCacheDescr50,	L"Instruction TLB: 4 KByte and 2 MByte or 4 MByte pages, 64 Entries"
+	JclResources_RsIntelCacheDescr51,	L"Instruction TLB: 4 KByte and 2 MByte or 4 MByte pages, 128 Entries"
+	JclResources_RsIntelCacheDescr52,	L"Instruction TLB: 4 KByte and 2 MByte or 4 MByte pages, 256 Entries"
+	JclResources_RsIntelCacheDescr55,	L"Instruction TLB: 2-MByte or 4-MByte pages, fully associative, 7 entries"
+	JclResources_RsIntelCacheDescr56,	L"Data TLB0: 4 MByte pages, 4-way set associative, 16 entries"
+	JclResources_RsIntelCacheDescr23,	L"3rd level cache: 1 MBytes, 8-way set associative, 64 byte line size, 2 lines per sector"
+	JclResources_RsIntelCacheDescr25,	L"3rd level cache: 2 MBytes, 8-way set associative, 64 byte line size, 2 lines per sector"
+	JclResources_RsIntelCacheDescr29,	L"3rd level cache: 4 MBytes, 8-way set associative, 64 byte line size, 2 lines per sector"
+	JclResources_RsIntelCacheDescr2C,	L"1st level data cache: 32 KBytes, 8-way set associative, 64 byte line size"
+	JclResources_RsIntelCacheDescr30,	L"1st level instruction cache: 32 KBytes, 8-way set associative, 64 byte line size"
+	JclResources_RsIntelCacheDescr39,	L"2nd-level cache: 128 KBytes, 4-way set associative, sectored cache, 64-byte line size"
+	JclResources_RsIntelCacheDescr3A,	L"2nd-level cache: 192 KBytes, 6-way set associative, sectored cache, 64-byte line size"
+	JclResources_RsIntelCacheDescr3B,	L"2nd-level cache: 128 KBytes, 2-way set associative, sectored cache, 64-byte line size"
+	JclResources_RsIntelCacheDescr3C,	L"2nd-level cache: 256 KBytes, 4-way set associative, sectored cache, 64-byte line size"
+	JclResources_RsIntelCacheDescr3D,	L"2nd-level cache: 384 KBytes, 6-way set associative, sectored cache, 64-byte line size"
+	JclResources_RsIntelCacheDescr3E,	L"2nd-level cache: 512 KBytes, 4-way set associative, sectored cache, 64-byte line size"
+	JclResources_RsIntelCacheDescr40,	L"No 2nd-level cache or, if processor contains a valid 2nd-level cache, no 3rd-level cache"
+	JclResources_RsIntelCacheDescr41,	L"2nd-level cache: 128 KBytes, 4-way set associative, 32 byte line size"
+	JclResources_RsIntelCacheDescr42,	L"2nd-level cache: 256 KBytes, 4-way set associative, 32 byte line size"
+	JclResources_RsIntelCacheDescr43,	L"2nd-level cache: 512 KBytes, 4-way set associative, 32 byte line size"
+	JclResources_RsIntelCacheDescr44,	L"2nd-level cache: 1 MBytes, 4-way set associative, 32 byte line size"
+	JclResources_RsIntelCacheDescr00,	L"Null descriptor"
+	JclResources_RsIntelCacheDescr01,	L"Instruction TLB: 4 KByte pages, 4-way set associative, 32 entries"
+	JclResources_RsIntelCacheDescr02,	L"Instruction TLB: 4 MByte pages, 4-way set associative, 2 entries"
+	JclResources_RsIntelCacheDescr03,	L"Data TLB: 4 KByte pages, 4-way set associative, 64 entries"
+	JclResources_RsIntelCacheDescr04,	L"Data TLB: 4 MByte pages, 4-way set associative, 8 entries"
+	JclResources_RsIntelCacheDescr05,	L"Data TLB1: 4 MByte pages, 4-way set associative, 32 entries"
+	JclResources_RsIntelCacheDescr06,	L"1st level instruction cache: 8 KBytes, 4-way set associative, 32 byte line size"
+	JclResources_RsIntelCacheDescr08,	L"1st level instruction cache: 16 KBytes, 4-way set associative, 32 byte line size"
+	JclResources_RsIntelCacheDescr09,	L"1st level instruction cache: 32 KBytes, 4-way set associative, 64 byte line size"
+	JclResources_RsIntelCacheDescr0A,	L"1st level data cache: 8 KBytes, 2-way set associative, 32 byte line size"
+	JclResources_RsIntelCacheDescr0B,	L"Instruction TLB: 4 MByte pages, 4-way set associative, 4 entries"
+	JclResources_RsIntelCacheDescr0C,	L"1st level data cache: 16 KBytes, 4-way set associative, 32 byte line size"
+	JclResources_RsIntelCacheDescr0D,	L"1st level data cache: 16 KBytes, 4-way set associative, 64 byte line size"
+	JclResources_RsIntelCacheDescr0E,	L"1st level data cache: 24 KBytes, 6-way set associative, 64 byte line size"
+	JclResources_RsIntelCacheDescr21,	L"2nd level cache: 256 KBytes, 8-way set associative, 64 byte line size"
+	JclResources_RsIntelCacheDescr22,	L"3rd level cache: 512 KBytes, 4-way set associative, 64 byte line size, 2 lines per sector"
+	System_RTLConsts_SWindows7,	L"Windows 7"
+	System_RTLConsts_SWindowsServer2008R2,	L"Windows Server 2008 R2"
+	System_RTLConsts_SWindows2000,	L"Windows 2000"
+	System_RTLConsts_SWindowsXP,	L"Windows XP"
+	System_RTLConsts_SWindowsServer2003,	L"Windows Server 2003"
+	System_RTLConsts_SWindowsServer2003R2,	L"Windows Server 2003 R2"
+	System_RTLConsts_sObserverUnsupported,	L"Observer wird nicht unterst\x00fctzt"
+	System_RTLConsts_sObserverMultipleSingleCast,	L"Der Observer-Kollektion k\x00f6nnen nicht mehrere Einfach-Typumwandlungs-Observer hinzugef\x00fcgt werden"
+	System_RTLConsts_sObserverNoInterface,	L"Das Objekt implementiert das Observer-Interface nicht"
+	System_RTLConsts_sObserverNoSinglecastFound,	L"Der Observer-Kollektion wurde kein Einfach-Typumwandlungs-Observer mit der ID %s hinzugef\x00fcgt"
+	System_RTLConsts_sObserverNoMulticastFound,	L"Der Observer-Kollektion wurde kein Mehrfach-Typumwandlungs-Observer mit der ID %s hinzugef\x00fcgt"
+	JclResources_RsEReplacementChar,	L"Failed to get ANSI replacement character"
+	JclResources_RsUnableToOpenKeyRead,	L"Unable to open key \"%s\\%s\" for read"
+	JclResources_RsUnableToAccessValue,	L"Unable to open key \"%s\\%s\" and access value \"%s\""
+	JclResources_RsWrongDataType,	L"\"%s\\%s\\%s\" is of wrong kind or size"
+	JclResources_RsInconsistentPath,	L"\"%s\" does not match RootKey"
+	System_RTLConsts_SReadOnlyProperty,	L"Eigenschaft kann nur gelesen werden"
+	System_RTLConsts_SSeekNotImplemented,	L"%s.Seek nicht implementiert"
+	System_RTLConsts_SSortedListError,	L"Operation f\x00fcr sortierte Listen nicht zul\x00e4ssig"
+	System_RTLConsts_SUnknownGroup,	L"%s befindet sich nicht in einer Gruppe f\x00fcr Klassenregistrierungen"
+	System_RTLConsts_SUnknownProperty,	L"Eigenschaft %s existiert nicht"
+	System_RTLConsts_SWriteError,	L"Stream-Schreibfehler"
+	System_RTLConsts_SFileNotFound,	L"Die angegebene Datei wurde nicht gefunden"
+	System_RTLConsts_sInvalidStringAndObjectArrays,	L"Die L\x00e4nge von String- und Objekt-Arrays muss gleich sein"
+	System_RTLConsts_SInvalidInteger,	L"''%s'' ist kein g\x00fcltiger Integer-Wert"
+	System_RTLConsts_SVersionStr,	L"%s (Version %d.%d, Build %d, %5:s)"
+	System_RTLConsts_SSPVersionStr,	L"%s Service Pack %4:d (Version %1:d.%2:d, Build %3:d, %5:s)"
+	System_RTLConsts_SVersion32,	L"32-Bit-Edition"
+	System_RTLConsts_SVersion64,	L"64-Bit-Edition"
+	System_RTLConsts_SWindows,	L"Windows"
+	System_RTLConsts_SWindowsVista,	L"Windows Vista"
+	System_RTLConsts_SWindowsServer2008,	L"Windows Server 2008"
+	System_RTLConsts_SDuplicateString,	L"In der Stringliste sind Duplikate nicht erlaubt"
+	System_RTLConsts_SFCreateErrorEx,	L"Datei \"%s\" kann nicht erstellt werden. %s"
+	System_RTLConsts_SFOpenErrorEx,	L"Datei %s kann nicht ge\x00f6ffnet werden. %s"
+	System_RTLConsts_SInvalidFileName,	L"Ung\x00fcltiger Dateiname - %s"
+	System_RTLConsts_SInvalidImage,	L"Ung\x00fcltiges Stream-Format"
+	System_RTLConsts_SInvalidName,	L"''%s'' ist kein g\x00fcltiger Komponentenname"
+	System_RTLConsts_SInvalidProperty,	L"Ung\x00fcltiger Eigenschaftswert"
+	System_RTLConsts_SInvalidPropertyPath,	L"Ung\x00fcltiger Pfad f\x00fcr Eigenschaft"
+	System_RTLConsts_SInvalidPropertyValue,	L"Ung\x00fcltiger Eigenschaftswert"
+	System_RTLConsts_SListCapacityError,	L"Kapazit\x00e4t der Liste ist ersch\x00f6pft (%d)"
+	System_RTLConsts_SListCountError,	L"Zu viele Eintr\x00e4ge in der Liste (%d)"
+	System_RTLConsts_SListIndexError,	L"Listenindex \x00fcberschreitet das Maximum (%d)"
+	System_RTLConsts_SMemoryStreamError,	L"Expandieren des Speicher-Stream wegen Speichermangel nicht m\x00f6glich"
+	System_RTLConsts_SNoComSupport,	L"%s wurde nicht als COM-Klasse registriert"
+	System_RTLConsts_SPropertyException,	L"Fehler beim Lesen von %s%s%s: %s"
+	System_RTLConsts_SReadError,	L"Stream-Lesefehler"
+	System_SysConst_SLongDayNameFri,	L"Freitag"
+	System_SysConst_SLongDayNameSat,	L"Samstag"
+	System_SysConst_SInvalidSourceArray,	L"Ung\x00fcltiges Quell-Array"
+	System_SysConst_SInvalidDestinationArray,	L"Ung\x00fcltiges Ziel-Array"
+	System_SysConst_SCharIndexOutOfBounds,	L"Zeichenindex au\x00dferhalb des g\x00fcltigen Bereichs (%d)"
+	System_SysConst_SByteIndexOutOfBounds,	L"Startindex au\x00dferhalb des g\x00fcltigen Bereichs (%d)"
+	System_SysConst_SInvalidCharCount,	L"Ung\x00fcltige Anzahl (%d)"
+	System_SysConst_SInvalidDestinationIndex,	L"Ung\x00fcltiger Zielindex (%d)"
+	System_SysConst_SInvalidCodePage,	L"Ung\x00fcltige Codeseite"
+	System_SysConst_SInvalidEncodingName,	L"Ung\x00fcltiger Codierungsname"
+	System_RTLConsts_SAncestorNotFound,	L"Vorfahr f\x00fcr '%s' nicht gefunden"
+	System_RTLConsts_SAssignError,	L"%s kann nicht zu %s zugewiesen werden"
+	System_RTLConsts_SClassNotFound,	L"Klasse %s nicht gefunden"
+	System_RTLConsts_SDuplicateClass,	L"Klasse mit der Bezeichnung %s existiert bereits"
+	System_RTLConsts_SDuplicateItem,	L"Liste gestattet keine doppelten Eintr\x00e4ge ($0%x)"
+	System_RTLConsts_SDuplicateName,	L"Komponente mit der Bezeichnung %s existiert bereits"
+	System_SysConst_SLongMonthNameSep,	L"September"
+	System_SysConst_SLongMonthNameOct,	L"Oktober"
+	System_SysConst_SLongMonthNameNov,	L"November"
+	System_SysConst_SLongMonthNameDec,	L"Dezember"
+	System_SysConst_SShortDayNameSun,	L"So"
+	System_SysConst_SShortDayNameMon,	L"Mo"
+	System_SysConst_SShortDayNameTue,	L"Di"
+	System_SysConst_SShortDayNameWed,	L"Mi"
+	System_SysConst_SShortDayNameThu,	L"Do"
+	System_SysConst_SShortDayNameFri,	L"Fr"
+	System_SysConst_SShortDayNameSat,	L"Sa"
+	System_SysConst_SLongDayNameSun,	L"Sonntag"
+	System_SysConst_SLongDayNameMon,	L"Montag"
+	System_SysConst_SLongDayNameTue,	L"Dienstag"
+	System_SysConst_SLongDayNameWed,	L"Mittwoch"
+	System_SysConst_SLongDayNameThu,	L"Donnerstag"
+	System_SysConst_SShortMonthNameMay,	L"Mai"
+	System_SysConst_SShortMonthNameJun,	L"Jun"
+	System_SysConst_SShortMonthNameJul,	L"Jul"
+	System_SysConst_SShortMonthNameAug,	L"Aug"
+	System_SysConst_SShortMonthNameSep,	L"Sep"
+	System_SysConst_SShortMonthNameOct,	L"Okt"
+	System_SysConst_SShortMonthNameNov,	L"Nov"
+	System_SysConst_SShortMonthNameDec,	L"Dez"
+	System_SysConst_SLongMonthNameJan,	L"Januar"
+	System_SysConst_SLongMonthNameFeb,	L"Februar"
+	System_SysConst_SLongMonthNameMar,	L"M\x00e4rz"
+	System_SysConst_SLongMonthNameApr,	L"April"
+	System_SysConst_SLongMonthNameMay,	L"Mai"
+	System_SysConst_SLongMonthNameJun,	L"Juni"
+	System_SysConst_SLongMonthNameJul,	L"Juli"
+	System_SysConst_SLongMonthNameAug,	L"August"
+	System_SysConst_SExternalException,	L"Externe Exception %x"
+	System_SysConst_SAssertionFailed,	L"Auswertung von assert fehlgeschlagen"
+	System_SysConst_SIntfCastError,	L"Interface nicht unterst\x00fctzt"
+	System_SysConst_SSafecallException,	L"Exception in safecall-Methode"
+	System_SysConst_SMonitorLockException,	L"Kein Eigent\x00fcmer der Objektsperre"
+	System_SysConst_SNoMonitorSupportException,	L"Unterst\x00fctzungsfunktion f\x00fcr Monitor nicht initialisiert"
+	System_SysConst_SNotImplemented,	L"Feature nicht implementiert"
+	System_SysConst_SAssertError,	L"%s (%s, Zeile %d)"
+	System_SysConst_SAbstractError,	L"Abstrakter Fehler"
+	System_SysConst_SModuleAccessViolation,	L"Zugriffsverletzung bei Adresse %p in Modul '%s'. %s von Adresse %p"
+	System_SysConst_SOSError,	L"Systemfehler.  Code: %d.\r\n%s"
+	System_SysConst_SUnkOSError,	L"Ein Aufruf einer Betriebssystemfunktion ist fehlgeschlagen"
+	System_SysConst_SShortMonthNameJan,	L"Jan"
+	System_SysConst_SShortMonthNameFeb,	L"Feb"
+	System_SysConst_SShortMonthNameMar,	L"M\x00e4r"
+	System_SysConst_SShortMonthNameApr,	L"Apr"
+	System_SysConst_SVarArrayLocked,	L"Variante oder sicheres Array ist gesperrt"
+	System_SysConst_SInvalidVarCast,	L"Ung\x00fcltige Varianten-Typumwandlung"
+	System_SysConst_SInvalidVarOp,	L"Ung\x00fcltige Variantenoperation"
+	System_SysConst_SInvalidVarNullOp,	L"Ung\x00fcltige NULL-Variantenoperation"
+	System_SysConst_SInvalidVarOpWithHResultWithPrefix,	L"Ung\x00fcltige Variantenoperation (%s%.8x)\n%s"
+	System_SysConst_SVarTypeOutOfRangeWithPrefix,	L"Benutzerdefinierter Variant-Typ (%s%.4x) au\x00dferhalb des g\x00fcltigen Bereichs"
+	System_SysConst_SVarTypeAlreadyUsedWithPrefix,	L"Benutzerdefinierter Variant-Typ (%s%.4x) bereits benutzt von %s"
+	System_SysConst_SVarTypeNotUsableWithPrefix,	L"Benutzerdefinierter Variant-Typ (%s%.4x) nicht brauchbar"
+	System_SysConst_SVarTypeTooManyCustom,	L"Es wurden zu viele benutzerdefinierte Variant-Typen registriert"
+	System_SysConst_SVarTypeCouldNotConvert,	L"Variante des Typs (%s) konnte nicht in Typ (%s) konvertiert werden"
+	System_SysConst_SVarTypeConvertOverflow,	L"\x00dcberlauf bei der Konvertierung einer Variante vom Typ (%s) in Typ (%s)"
+	System_SysConst_SVarOverflow,	L"Variant-\x00dcberlauf"
+	System_SysConst_SVarInvalid,	L"Ung\x00fcltiges Argument"
+	System_SysConst_SVarBadType,	L"Ung\x00fcltiger Variant-Typ"
+	System_SysConst_SVarNotImplemented,	L"Operation nicht unterst\x00fctzt"
+	System_SysConst_SVarUnexpected,	L"Unerwarteter Variant-Fehler"
+	System_SysConst_SInvalidPointer,	L"Ung\x00fcltige Zeigeroperation"
+	System_SysConst_SInvalidCast,	L"Ung\x00fcltige Typumwandlung"
+	System_SysConst_SAccessViolationArg3,	L"Zugriffsverletzung bei Adresse %p. %s von Adresse %p"
+	System_SysConst_SAccessViolationNoArg,	L"Zugriffsverletzung"
+	System_SysConst_SStackOverflow,	L"Stack-\x00dcberlauf"
+	System_SysConst_SControlC,	L"Strg+C gedr\x00fcckt"
+	System_SysConst_SPrivilege,	L"Privilegierte Anweisung"
+	System_SysConst_SException,	L"Exception %s in Modul %s bei %p.\r\n%s%s\r\n"
+	System_SysConst_SExceptTitle,	L"Anwendungsfehler"
+	System_SysConst_SInvalidFormat,	L"Format '%s' ung\x00fcltig oder nicht kompatibel mit Argument"
+	System_SysConst_SArgumentMissing,	L"Kein Argument f\x00fcr Format '%s'"
+	System_SysConst_SDispatchError,	L"Variant-Methodenaufruf nicht unterst\x00fctzt"
+	System_SysConst_SReadAccess,	L"Lesen"
+	System_SysConst_SWriteAccess,	L"Schreiben"
+	System_SysConst_SVarArrayCreate,	L"Fehler beim Erzeugen von Variante oder sicherem Array"
+	System_SysConst_SVarArrayBounds,	L"Variante oder sicheres Array-Index au\x00dferhalb des g\x00fcltigen Bereichs"
+	System_SysConst_SUnknown,	L"<unbekannt>"
+	System_SysConst_SInvalidTimeStamp,	L"'%d.%d' ist kein g\x00fcltiger Zeitstempel"
+	System_SysConst_SOutOfMemory,	L"Zu wenig Arbeitsspeicher"
+	System_SysConst_SInOutError,	L"E/A-Fehler %d"
+	System_SysConst_STooManyOpenFiles,	L"Zu viele ge\x00f6ffnete Dateien"
+	System_SysConst_SAccessDenied,	L"Dateizugriff verweigert"
+	System_SysConst_SEndOfFile,	L"Versuch hinter dem Dateiende zu lesen"
+	System_SysConst_SDiskFull,	L"Zu wenig Speicherplatz"
+	System_SysConst_SInvalidInput,	L"Ung\x00fcltige numerische Eingabe"
+	System_SysConst_SDivByZero,	L"Division durch Null"
+	System_SysConst_SRangeError,	L"Fehler bei Bereichspr\x00fcfung"
+	System_SysConst_SIntOverflow,	L"Integer\x00fcberlauf"
+	System_SysConst_SInvalidOp,	L"Ung\x00fcltige Gleitkommaoperation"
+	System_SysConst_SZeroDivide,	L"Gleitkommadivision durch Null"
+	System_SysConst_SOverflow,	L"Gleitkomma\x00fcberlauf"
+	System_SysConst_SUnderflow,	L"Gleitkommaunterlauf"
+END
+
+/* C:\Projekte\Jedi-20210624\jcl-2.7.0.5676\lib\d16\win32\JclUnicode.res */
+/* C:\Projekte\ProcessStarter\ProcessStarter.res */
+/* C:\Projekte\ProcessStarter\ProcessStarter.drf */
