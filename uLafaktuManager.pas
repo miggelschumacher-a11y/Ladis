@@ -183,11 +183,14 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
       mPI64: Int64;
       mPA64: Int64;
       mAnalyseNr: integer;
+      mAenderungsdatUnix: int64;
     begin
       result := false;
 
       if Gkto1=0
       then exit;
+
+      mAenderungsdatUnix := DateTimeToUnix(Data.Aenderungsdat);
 
       GetKunde(Data.KuNummer,KuSatz);
       In16:=false;
@@ -282,9 +285,10 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
      //Rechnung-Nr
      TryStrToInt64(Strip(Data.RechnungNummer),mRechnungNr);
      try
-       if fQR_AusBuchung.Locate('Rechnungnr;PosNr;Pa',VarArrayOf([mRechnungNr,PosNr,mPA64]),[])
+       fQR_AusBuchung.First;
+       if fQR_AusBuchung.Locate('Rechnungnr;PosNr;Konto',VarArrayOf([mRechnungNr,PosNr,GKto1]),[])
        then begin
-         if(TConvertDatum.StaticSameDateTime(Data.Aenderungsdat,fQR_AusBuchung.FieldByName('AenderungAm').AsDateTime))
+         if(mAenderungsdatUnix <= fQR_AusBuchung.FieldByName('AenderungAmUnix').AsLargeInt)
          then exit;
 
          mRecID := fQR_AusBuchung.FieldByName('ID').AsInteger;
@@ -329,7 +333,7 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
                             aPaketNr,
                             Strip(ProbenBez),
                             aLaNr,
-                            Data.Aenderungsdat
+                            mAenderungsdatUnix
                             );
      result := true;
 //     DoInfo(aAutoRun,
@@ -717,8 +721,8 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
           ar.Mw:=br-ne;
           ar.MwKz:=AufSatz.MwstKz;
           Einsummieren(ne,br);
-          if Buche(ar.MwKz,ar.Konto,ar.GKonto,ar.Kost,ar.Brutto,ar.Netto,'PI'+LastPinr,LastPbNr,LastPaNr,Stri(MerkLaNr),LastProbBez,PosNr, MerkLaNr, mPaketNr)
-          then BereitsGebuchtFlag:=true;  // mind. ein Posten wurde gebucht, damit ist die Rg-Nr bekannt
+          Buche(ar.MwKz,ar.Konto,ar.GKonto,ar.Kost,ar.Brutto,ar.Netto,'PI'+LastPinr,LastPbNr,LastPaNr,Stri(MerkLaNr),LastProbBez,PosNr, MerkLaNr, mPaketNr);
+          BereitsGebuchtFlag:=true;  // mind. ein Posten wurde gebucht, damit ist die Rg-Nr bekannt
         end;//if
       end; // while
 
@@ -911,199 +915,193 @@ var
   mStrDatum: string;
   mVonJahr, mBisJahr: Integer;
   mAuswertDatum: TAuswertDatum;
-  mPaListe: TNummernListe;
   i : Integer;
+  mRechnungNr: int64;
 begin
+  Jahr := 0;
+  FillChar(mAuswertDatum,SizeOf(mAuswertDatum),0);
+  mLafaktuFixDaten:= TLafaktuFixDaten.Create;
+  mKostenStl:=TStringlist.Create;
+  mKontenStl:=TStringlist.Create;
+  mKontoStkzStl:=TStringlist.Create;
+  mIntercompanyStl:=TStringlist.Create;
   try
-    Jahr := 0;
-    FillChar(mAuswertDatum,SizeOf(mAuswertDatum),0);
-    mLafaktuFixDaten:= TLafaktuFixDaten.Create;
-    mKostenStl:=TStringlist.Create;
-    mKontenStl:=TStringlist.Create;
-    mKontoStkzStl:=TStringlist.Create;
-    mIntercompanyStl:=TStringlist.Create;
-    mPaListe:= TNummernListe.Create;
-      mLafaktuFixDaten.LoadFixDaten;
-      if vz=''
-      then vz:=Strip(mLafaktuFixDaten.FixData.FibuDatei);
+    mLafaktuFixDaten.LoadFixDaten;
+    if vz=''
+    then vz:=Strip(mLafaktuFixDaten.FixData.FibuDatei);
 
-      if Rights(vz,1)<>'\'
-      then vz:=vz+'\';
-      //Kopfms:=nil;
-      //ms:=nil;
-      //mxKto:=0;
+    if Rights(vz,1)<>'\'
+    then vz:=vz+'\';
+    //Kopfms:=nil;
+    //ms:=nil;
+    //mxKto:=0;
 
-    //  st:=Strip(InputBox('Buchungen als CSV-Datei','Buchungen speichern in CSV-Datei:',
-    //                     'C:\WiPr_'+Copy(Datum,9,2)+Copy(Datum,4,2)+Copy(Datum,1,2)+'.CSV'));
-    //  CsvFs:=TFileStream.Create(st,fmCreate or fmShareExclusive);
-    //  CsvFs.Size:=0;
-    //  st:='Rechnungnr;PosNr;Kundennr;Konto;StKz;Nettobetrag;Bruttobetrag;Text;Rechnungdatum;Währung;PI-Nr;PB-Nr;PA-Nr;LabCode/Paket/ArtNr;Probenbezeichnung;';
-    //  st:=st+#$0d#$0a;
-    //  sa:=AnsiString(st);
-    //  CsvFs.Write(sa[1],Length(sa));
+  //  st:=Strip(InputBox('Buchungen als CSV-Datei','Buchungen speichern in CSV-Datei:',
+  //                     'C:\WiPr_'+Copy(Datum,9,2)+Copy(Datum,4,2)+Copy(Datum,1,2)+'.CSV'));
+  //  CsvFs:=TFileStream.Create(st,fmCreate or fmShareExclusive);
+  //  CsvFs.Size:=0;
+  //  st:='Rechnungnr;PosNr;Kundennr;Konto;StKz;Nettobetrag;Bruttobetrag;Text;Rechnungdatum;Währung;PI-Nr;PB-Nr;PA-Nr;LabCode/Paket/ArtNr;Probenbezeichnung;';
+  //  st:=st+#$0d#$0a;
+  //  sa:=AnsiString(st);
+  //  CsvFs.Write(sa[1],Length(sa));
 
-      fn:=NormDirVz+'LAFAKTU\KONTSTKZ.TXT';
-      if FileExists(fn)
-      then mKontoStkzStl.LoadFromFile(fn);
+    fn:=NormDirVz+'LAFAKTU\KONTSTKZ.TXT';
+    if FileExists(fn)
+    then mKontoStkzStl.LoadFromFile(fn);
 
-      fn:=NormDirVz+'LAFAKTU\KONTENIC.TXT';
-      if FileExists(fn)
-      then mIntercompanyStl.LoadFromFile(fn);
+    fn:=NormDirVz+'LAFAKTU\KONTENIC.TXT';
+    if FileExists(fn)
+    then mIntercompanyStl.LoadFromFile(fn);
 
-      VonDat:=0;
-      BisDat:=0;
+    VonDat:=0;
+    BisDat:=0;
 
-      if aAutoRun
-      then begin
-        mHeute := now;
-//      mHeute := StrToDateTime('27.07.2021 00:00:00.000');
-        mVonJahr := YearOf(mHeute);
-        mBisJahr := mVonJahr;
-        mAuswertDatum.VonDatumInt := DatumVali(DateToStr(mHeute));
-        mAuswertDatum.BisDatumInt := mAuswertDatum.VonDatumInt;
-        mAuswertDatum.VonDatum := TConvertDatum.StaticIntDateToDateTime(VonDat);
-        mAuswertDatum.BisDatum := TConvertDatum.StaticIntDateToDateTime(BisDat);
-      end
-      else begin
-        BuchMJ:=GetMJ(Vali(Copy(Datum,4,2)),Vali(Copy(Datum,7,4)));
-        VonDat:=DatumGeti(1,GetMonat(BuchMJ),GetJahr(BuchMJ));
-        BisDat:=DatumGeti(GetMaxTag(BuchMJ),GetMonat(BuchMJ),GetJahr(BuchMJ));
-        st:=Strip(InputBox('Buchungs-Zeitraum','Nur Rechnungen im Zeitraum',DatumStri(VonDat)+'-'+DatumStri(BisDat)));
-        k:=Pos('-',st);
+    if aAutoRun
+    then begin
+      mHeute := now;
+    mHeute := StrToDateTime('27.07.2021 00:00:00.000');
+      mVonJahr := YearOf(mHeute);
+      mBisJahr := mVonJahr;
+      mAuswertDatum.VonDatumInt := DatumVali(DateToStr(mHeute));
+      mAuswertDatum.BisDatumInt := mAuswertDatum.VonDatumInt;
+      mAuswertDatum.VonDatum := TConvertDatum.StaticIntDateToDateTime(VonDat);
+      mAuswertDatum.BisDatum := TConvertDatum.StaticIntDateToDateTime(BisDat);
+    end
+    else begin
+      BuchMJ:=GetMJ(Vali(Copy(Datum,4,2)),Vali(Copy(Datum,7,4)));
+      VonDat:=DatumGeti(1,GetMonat(BuchMJ),GetJahr(BuchMJ));
+      BisDat:=DatumGeti(GetMaxTag(BuchMJ),GetMonat(BuchMJ),GetJahr(BuchMJ));
+      st:=Strip(InputBox('Buchungs-Zeitraum','Nur Rechnungen im Zeitraum',DatumStri(VonDat)+'-'+DatumStri(BisDat)));
+      k:=Pos('-',st);
 
-        if k=0
-        then exit;
-
-        VonDat:=DatumVali(FormDatum(Copy(st,1,k-1)));
-        BisDat:=DatumVali(FormDatum(Copy(st,k+1,10)));
-        mVonJahr := GetJahr(GetMjausDat(VonDat));
-        mBisJahr := GetJahr(GetMjausDat(BisDat));
-
-        mAuswertDatum.VonDatumInt := VonDat;
-        mAuswertDatum.BisDatumInt := BisDat;
-        mAuswertDatum.VonDatum := TConvertDatum.StaticIntDateToDateTime(VonDat);
-        mAuswertDatum.BisDatum := TConvertDatum.StaticIntDateToDateTime(BisDat);
-      end;//if
-
-      if BisDat<VonDat
+      if k=0
       then exit;
 
-      z:=0;
-      GutAnz:=0;
-      RgAnz:=0;
-      //GutSumD:=0; RgSumD_:=0; GutSumE:=0; RgSumE:=0;
-      //BiodataRgNetto:=0; BiodataRgBrutto:=0; BiodataGutNetto:=0; BiodataGutBrutto:=0;
-      ApplicaRgNettoE:=0; ApplicaRgBruttoE:=0; ApplicaGutNettoE:=0; ApplicaGutBruttoE:=0;
-      Clear(ApplicaRgNettoD,Sizeof(ApplicaRgNettoD));
-      ApplicaRgBruttoD:=ApplicaRgNettoD;
-      ApplicaGutNettoD:=ApplicaRgNettoD;
-      ApplicaGutBruttoD:=ApplicaRgNettoD;
+      VonDat:=DatumVali(FormDatum(Copy(st,1,k-1)));
+      BisDat:=DatumVali(FormDatum(Copy(st,k+1,10)));
+      mVonJahr := GetJahr(GetMjausDat(VonDat));
+      mBisJahr := GetJahr(GetMjausDat(BisDat));
 
-      for Jahr := mVonJahr to mBisJahr
-      do begin
-        try
+      mAuswertDatum.VonDatumInt := VonDat;
+      mAuswertDatum.BisDatumInt := BisDat;
+      mAuswertDatum.VonDatum := TConvertDatum.StaticIntDateToDateTime(VonDat);
+      mAuswertDatum.BisDatum := TConvertDatum.StaticIntDateToDateTime(BisDat);
+    end;//if
+
+    if BisDat<VonDat
+    then exit;
+
+    z:=0;
+    GutAnz:=0;
+    RgAnz:=0;
+    //GutSumD:=0; RgSumD_:=0; GutSumE:=0; RgSumE:=0;
+    //BiodataRgNetto:=0; BiodataRgBrutto:=0; BiodataGutNetto:=0; BiodataGutBrutto:=0;
+    ApplicaRgNettoE:=0; ApplicaRgBruttoE:=0; ApplicaGutNettoE:=0; ApplicaGutBruttoE:=0;
+    Clear(ApplicaRgNettoD,Sizeof(ApplicaRgNettoD));
+    ApplicaRgBruttoD:=ApplicaRgNettoD;
+    ApplicaGutNettoD:=ApplicaRgNettoD;
+    ApplicaGutBruttoD:=ApplicaRgNettoD;
+
+    for Jahr := mVonJahr to mBisJahr
+    do begin
+      try
+        if fAbbruch
+        then exit;
+
+        OpenJahr(1,Jahr,fAuftrag,AuftragNrVz);
+        OpenJahr(2,Jahr,fProforma,ProformaVz);
+
+        fProgressbarData.Max := AuftragNrVz.Anzahl;
+
+        DoInfo(aAutoRun,
+          procedure
+          begin
+//                fProgressbarData.UntenText := Format('Beleg-Nr: %s Pos: %d',[IntToStr(mRechnungNr), PosNr]);
+            SendMessage(Application.MainFormHandle,
+                        cOnProgressbar,
+                        Integer(TProgressbarAction.pbaStart),
+                        Integer(fProgressbarData));
+          end // DoInfo
+        );
+
+        AuftragNrVz.FirstInt(nr,sn,found);
+        while found
+        do begin
           if fAbbruch
           then exit;
 
-          OpenJahr(1,Jahr,fAuftrag,AuftragNrVz);
-          OpenJahr(2,Jahr,fProforma,ProformaVz);
+          fSeek(fAuftrag,sn);
+          fRead(fAuftrag,Data);
+          b:=false;
+          if (Data.RechGut='R') and (Vali(LizPrgNummer)=9999)
+          then b:=true;
 
-          fProgressbarData.Max := AuftragNrVz.Anzahl;
+          if (Data.RechGut='R') and (Valr(Data.RechnungNummer)>=1) // 05.04.2018 alle Nummern
+          then b:=true;
 
-          DoInfo(aAutoRun,
-            procedure
-            begin
-  //                fProgressbarData.UntenText := Format('Beleg-Nr: %s Pos: %d',[IntToStr(mRechnungNr), PosNr]);
-              SendMessage(Application.MainFormHandle,
-                          cOnProgressbar,
-                          Integer(TProgressbarAction.pbaStart),
-                          Integer(fProgressbarData));
-            end // DoInfo
-          );
+          if (Data.RechGut='G') and (Valr(Data.RechnungNummer)>=1) // 05.04.2018 alle Nummern
+          then b:=true;
 
-          AuftragNrVz.FirstInt(nr,sn,found);
-          while found
-          do begin
-            if fAbbruch
-            then exit;
+          if (Data.RechGut='P') and (Valr(Data.RechnungNummer)>=1) // 13.10.11 nur Ausgabe der Proforma-Rechnungen, keine übernommene
+          then b:=true;
 
-            fSeek(fAuftrag,sn);
-            fRead(fAuftrag,Data);
-            b:=false;
-            if (Data.RechGut='R') and (Vali(LizPrgNummer)=9999)
-            then b:=true;
+          if (Data.RechGut='H') and (Valr(Data.RechnungNummer)>=1) // 13.10.11 nur Ausgabe der Proforma-Rechnungen, keine übernommene
+          then b:=true;
 
-            if (Data.RechGut='R') and (Valr(Data.RechnungNummer)>=1) // 05.04.2018 alle Nummern
-            then b:=true;
+          if b
+//          and((BisDat=0) or ((Data.RechDat>=VonDat) and (Data.RechDat<=BisDat)))
+          and PruefAuswertDatum(Data, mAuswertDatum, aAutoRun)
+          then begin
+            //Rechnung-Nr
+            TryStrToInt64(Strip(Data.RechnungNummer),mRechnungNr);
+            fLafaktuDB.FindBuchung(mRechnungNr, fQR_AusBuchung);
 
-            if (Data.RechGut='G') and (Valr(Data.RechnungNummer)>=1) // 05.04.2018 alle Nummern
-            then b:=true;
+            // diesen Auftrag verbuchen
+            if Data.SammelKz=1
+            then EineSammelrechnungVerbuchen(nr) // ab 14.10.11 statt dieser Rg die enthaltenen Rgs buchen
+            else EinenAuftragVerbuchen(1,nr,0);    // normaler Weg, einfach diese Rg verbuchen
 
-            if (Data.RechGut='P') and (Valr(Data.RechnungNummer)>=1) // 13.10.11 nur Ausgabe der Proforma-Rechnungen, keine übernommene
-            then b:=true;
+            fProgressbarData.UntenText := '';
+            DoInfo(aAutoRun,
+              procedure
+              begin
+//                fProgressbarData.UntenText := Format('Beleg-Nr: %s Pos: %d',[IntToStr(mRechnungNr), PosNr]);
+                SendMessage(Application.MainFormHandle,
+                            cOnProgressbar,
+                            Integer(TProgressbarAction.pbaProgress),
+                            Integer(fProgressbarData));
+              end // DoInfo
+            );
 
-            if (Data.RechGut='H') and (Valr(Data.RechnungNummer)>=1) // 13.10.11 nur Ausgabe der Proforma-Rechnungen, keine übernommene
-            then b:=true;
+           end;//if
 
-            if b
-  //          and((BisDat=0) or ((Data.RechDat>=VonDat) and (Data.RechDat<=BisDat)))
-            and PruefAuswertDatum(Data, mAuswertDatum, aAutoRun)
-            then begin
-              mPaListe.Clear;
-              for I := 1 to Length(Data.PaList1)
-              do mPaListe.Add(Data.PaList1[i]);
+           AuftragNrVz.NextInt(nr,sn,found);
+         end;//while
+       finally
+         CloseJahr(Jahr,fAuftrag,AuftragNrVz);
+         CloseJahr(Jahr,fProforma,ProformaVz);
 
-              // Lade alle Buchungen mit den Pa-Nummern aus dem Auftrag
-
-              fLafaktuDB.FindBuchung(mPaListe, fQR_AusBuchung);
-
-              // diesen Auftrag verbuchen
-              if Data.SammelKz=1
-              then EineSammelrechnungVerbuchen(nr) // ab 14.10.11 statt dieser Rg die enthaltenen Rgs buchen
-              else EinenAuftragVerbuchen(1,nr,0);    // normaler Weg, einfach diese Rg verbuchen
-
-              fProgressbarData.UntenText := '';
-              DoInfo(aAutoRun,
+         DoInfo(aAutoRun,
                 procedure
                 begin
-  //                fProgressbarData.UntenText := Format('Beleg-Nr: %s Pos: %d',[IntToStr(mRechnungNr), PosNr]);
+                  fProgressbarData.Info := '';
+                  fProgressbarData.UntenText := '';
                   SendMessage(Application.MainFormHandle,
                               cOnProgressbar,
-                              Integer(TProgressbarAction.pbaProgress),
+                              Integer(TProgressbarAction.pbaEnd),
                               Integer(fProgressbarData));
                 end // DoInfo
-              );
+                );
 
-             end;//if
-
-             AuftragNrVz.NextInt(nr,sn,found);
-           end;//while
-         finally
-           CloseJahr(Jahr,fAuftrag,AuftragNrVz);
-           CloseJahr(Jahr,fProforma,ProformaVz);
-
-           DoInfo(aAutoRun,
-                  procedure
-                  begin
-                    fProgressbarData.Info := '';
-                    fProgressbarData.UntenText := '';
-                    SendMessage(Application.MainFormHandle,
-                                cOnProgressbar,
-                                Integer(TProgressbarAction.pbaEnd),
-                                Integer(fProgressbarData));
-                  end // DoInfo
-                  );
-
-         end;
-       end;//for
-    finally
-      mPaListe.Free;
-      mKostenStl.Free;
-      mKontenStl.Free;
-      mKontoStkzStl.Free;
-      mIntercompanyStl.Free;
-      mLafaktuFixDaten.Free;
-    end;
+       end;
+     end;//for
+  finally
+    mKostenStl.Free;
+    mKontenStl.Free;
+    mKontoStkzStl.Free;
+    mIntercompanyStl.Free;
+    mLafaktuFixDaten.Free;
+  end;
 end;
 
 procedure TLafaktuManager.ClearBrowData;

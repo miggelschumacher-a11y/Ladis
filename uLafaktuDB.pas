@@ -55,9 +55,11 @@ type
     function LadeKopfDaten(aQuery: TADOQuery; aNummer: int64): Boolean;
     function LadeBuchDaten(aQuery: TADOQuery; const aPB: string; aBelegNr: int64; aPosNr: integer; aPaNrListe: TNummernListe; aAenderungsDatum, aVonAenderungsDatum, aBisAenderungsDatum: TDateTime): Boolean;
     function LadePosDaten(aQuery: TADOQuery; aNummer: int64; aUlfd, aPos: Integer): Boolean;
-    function SaveBuchung(aID: Integer; aRechnungNr: int64; aPosNr, aKundenNr, aKonto: integer; aStKz: Byte; aNettobetrag, aBruttobetrag: Extended; aBuchText: string; aRechnungdatum: TDateTime; const aWaehrung: string; aPI: Int64; const aPB: string; aPA: Int64; aAnalyseNr, aPaket: integer; const aProbenbezeichnung: string; aLaNr: Integer; aAenderungAm: TDateTime): Integer;
+    function SaveBuchung(aID: Integer; aRechnungNr: int64; aPosNr, aKundenNr, aKonto: integer; aStKz: Byte; aNettobetrag, aBruttobetrag: Extended; aBuchText: string; aRechnungdatum: TDateTime; const aWaehrung: string; aPI: Int64; const aPB: string; aPA: Int64; aAnalyseNr, aPaket: integer; const aProbenbezeichnung: string; aLaNr: Integer; aAenderungAmUnix: int64): Integer;
     //1 Gibt die Datensatz-ID zurueck
     function FindBuchung(aBelegNr: int64; aPosNr: integer; aQuery: TADOQuery = nil): Integer; overload;
+    //1 Gibt die Datensatz-ID zurueck
+    function FindBuchung(aBelegNr: int64; aQuery: TADOQuery = nil): Integer; overload;
     //1 Gibt die Datensatz-ID zurueck
     function FindBuchung(const aPB: string; aQuery: TADOQuery = nil): Integer; overload;
     {{
@@ -184,6 +186,29 @@ begin
                '', // PB
                aBelegNr,
                aPosNr,
+               nil, // PA-Liste
+               0,  // AenderungsDatum
+               0, // VonAenderungsDatum
+               0  // BisAenderungsDatum
+                );
+  result := mPtrQuery.FieldByName('ID').AsInteger;
+end;
+
+//1 Gibt die Datensatz-ID zurueck
+function TLafaktuDB.FindBuchung(aBelegNr: int64; aQuery: TADOQuery = nil): Integer;
+var
+  mPtrQuery: TADOQuery;
+begin
+  if Assigned(aQuery)
+  then mPtrQuery := aQuery
+  else mPtrQuery := fQR_FindBuchung;
+
+  fBuchungWhereSql.Clear;
+  PrepBuchungBelegNrWhere;
+  LadeBuchDaten(mPtrQuery,
+               '', // PB
+               aBelegNr,
+               0, // aPosNr,
                nil, // PA-Liste
                0,  // AenderungsDatum
                0, // VonAenderungsDatum
@@ -828,7 +853,7 @@ begin
   result := fUI_AuftragPos.Parameters.ParamByName('@ReturnID').Value;
 end;
 
-function TLafaktuDB.SaveBuchung(aID: Integer; aRechnungNr: int64; aPosNr, aKundenNr, aKonto: integer; aStKz: Byte; aNettobetrag, aBruttobetrag: Extended; aBuchText: string; aRechnungdatum: TDateTime; const aWaehrung: string; aPI: Int64; const aPB: string; aPA: Int64; aAnalyseNr, aPaket: integer; const aProbenbezeichnung: string; aLaNr: Integer; aAenderungAm: TDateTime): Integer;
+function TLafaktuDB.SaveBuchung(aID: Integer; aRechnungNr: int64; aPosNr, aKundenNr, aKonto: integer; aStKz: Byte; aNettobetrag, aBruttobetrag: Extended; aBuchText: string; aRechnungdatum: TDateTime; const aWaehrung: string; aPI: Int64; const aPB: string; aPA: Int64; aAnalyseNr, aPaket: integer; const aProbenbezeichnung: string; aLaNr: Integer; aAenderungAmUnix: int64): Integer;
 begin
   try
     fIU_Buchung.Parameters.ParamByName('@ID').Value := aID;
@@ -839,16 +864,16 @@ begin
     fIU_Buchung.Parameters.ParamByName('@StKz').Value := aStKz;
     fIU_Buchung.Parameters.ParamByName('@Nettobetrag').Value := aNettobetrag;
     fIU_Buchung.Parameters.ParamByName('@Bruttobetrag').Value := aBruttobetrag;
-    fIU_Buchung.Parameters.ParamByName('@BuchText').Value := aBuchText;
+    fIU_Buchung.Parameters.ParamByName('@BuchText').value := Copy(aBuchText,1,fIU_Buchung.Parameters.ParamByName('@BuchText').size);
     fIU_Buchung.Parameters.ParamByName('@Rechnungdatum').Value := aRechnungdatum;
-    fIU_Buchung.Parameters.ParamByName('@AenderungAm').Value := aAenderungAm;
+    fIU_Buchung.Parameters.ParamByName('@AenderungAmUnix').Value := aAenderungAmUnix;
     fIU_Buchung.Parameters.ParamByName('@Waehrung').Value := aWaehrung;
     fIU_Buchung.Parameters.ParamByName('@PI').Value := aPI;
     fIU_Buchung.Parameters.ParamByName('@PB').Value := aPB;
     fIU_Buchung.Parameters.ParamByName('@PA').Value := aPA;
     fIU_Buchung.Parameters.ParamByName('@AnalyseNr').Value := aAnalyseNr;
     fIU_Buchung.Parameters.ParamByName('@Paket').Value := aPaket;
-    fIU_Buchung.Parameters.ParamByName('@Probenbezeichnung').Value := aProbenbezeichnung;
+    fIU_Buchung.Parameters.ParamByName('@Probenbezeichnung').Value := Copy(aProbenbezeichnung,1,fIU_Buchung.Parameters.ParamByName('@Probenbezeichnung').size);
     fIU_Buchung.Parameters.ParamByName('@LaNr').Value := aLaNr;
     fIU_Buchung.ExecProc;
   except
@@ -887,7 +912,7 @@ begin
   aQuery.SQL.Add(',AnalyseNr');
   aQuery.SQL.Add(',Paket');
   aQuery.SQL.Add(',Probenbezeichnung');
-  aQuery.SQL.Add(',AenderungAm');
+  aQuery.SQL.Add(',AenderungAmUnix');
   aQuery.SQL.Add(',LaNr');
   aQuery.SQL.Add(',PB');
   aQuery.SQL.Add('from Buchung_V');
