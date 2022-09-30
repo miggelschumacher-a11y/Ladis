@@ -2795,6 +2795,7 @@ begin
                 then
                   begin
                     found:= True;
+                    break;
                   end;
             end;
           fs.Free;
@@ -3115,10 +3116,9 @@ begin
 
   if IMPORT_GLIMS then
   begin
-    if prpDevMode then
-      TGlimsAktion.StaticImport(prpConnectionString02)
-    else
-      TGlimsAktion.StaticImport(prpConnectionString01);
+
+    if prpDevMode
+    then TGlimsAktion.StaticImport(CurrentConString);
 
     Close;
     Application.Terminate;
