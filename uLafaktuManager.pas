@@ -321,8 +321,8 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
                             Kto1,
                             GKto1,
                             Stkz1,
-                            Netto1 div 100,
-                            Betrag1 div 100,
+                            Netto1 / 100,
+                            Betrag1 / 100,
                             Txt, // aBuchText
                             TConvertDatum.StaticIntDateToDateTime(Data.RechDat), //aRechnungdatum
                             mWaehrung,
@@ -959,7 +959,8 @@ begin
     if aAutoRun
     then begin
       mHeute := now;
-//    mHeute := StrToDateTime('27.07.2021 00:00:00.000');
+      if(Main.prpDevMode)
+      then mHeute := StrToDateTime('27.07.2021 00:00:00.000');
       mVonJahr := YearOf(mHeute);
       mBisJahr := mVonJahr;
       mAuswertDatum.VonDatumInt := DatumVali(DateToStr(mHeute));
