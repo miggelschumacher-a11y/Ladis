@@ -960,7 +960,7 @@ begin
     then begin
       mHeute := now;
       if(Main.prpDevMode)
-      then mHeute := StrToDateTime('27.07.2021 00:00:00.000');
+      then mHeute := StrToDateTime('26.09.2021 00:00:00.000');
       mVonJahr := YearOf(mHeute);
       mBisJahr := mVonJahr;
       mAuswertDatum.VonDatumInt := DatumVali(DateToStr(mHeute));
