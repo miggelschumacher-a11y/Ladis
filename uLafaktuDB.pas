@@ -83,7 +83,7 @@ type
 implementation
 
 
-uses Sonstig, uException, Calls, uConvertDatum;
+uses Sonstig, uException, Calls, uConvertDatum, dDB;
 {
 **************************************************************************************************************************************************************************************************************************************************** TLafaktuDB ****************************************************************************************************************************************************************************************************************************************************
 }
@@ -864,7 +864,7 @@ begin
     fIU_Buchung.Parameters.ParamByName('@StKz').Value := aStKz;
     fIU_Buchung.Parameters.ParamByName('@Nettobetrag').Value := aNettobetrag;
     fIU_Buchung.Parameters.ParamByName('@Bruttobetrag').Value := aBruttobetrag;
-    fIU_Buchung.Parameters.ParamByName('@BuchText').value := Copy(aBuchText,1,fIU_Buchung.Parameters.ParamByName('@BuchText').size);
+    TDataDB.StaticSetStringProcPara(fIU_Buchung.Parameters.ParamByName('@BuchText'),aBuchText);
     fIU_Buchung.Parameters.ParamByName('@Rechnungdatum').Value := aRechnungdatum;
     fIU_Buchung.Parameters.ParamByName('@AenderungAmUnix').Value := aAenderungAmUnix;
     fIU_Buchung.Parameters.ParamByName('@Waehrung').Value := aWaehrung;
@@ -873,7 +873,7 @@ begin
     fIU_Buchung.Parameters.ParamByName('@PA').Value := aPA;
     fIU_Buchung.Parameters.ParamByName('@AnalyseNr').Value := aAnalyseNr;
     fIU_Buchung.Parameters.ParamByName('@Paket').Value := aPaket;
-    fIU_Buchung.Parameters.ParamByName('@Probenbezeichnung').Value := Copy(aProbenbezeichnung,1,fIU_Buchung.Parameters.ParamByName('@Probenbezeichnung').size);
+    TDataDB.StaticSetStringProcPara(fIU_Buchung.Parameters.ParamByName('@Probenbezeichnung'),aProbenbezeichnung);
     fIU_Buchung.Parameters.ParamByName('@LaNr').Value := aLaNr;
     fIU_Buchung.ExecProc;
   except

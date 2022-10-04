@@ -114,7 +114,7 @@ type
 implementation
 
 uses
-  System.IOUtils, Calls, System.Generics.Collections, Variants;
+  System.IOUtils, Calls, System.Generics.Collections, Variants, dDB;
 
 {
 *************************************************************************************************************************************************************************************************************************************************** TPbVersandDB ***************************************************************************************************************************************************************************************************************************************************
@@ -445,16 +445,20 @@ begin
   fIU_Proc.Parameters.ParamByName('@AnalyseNr').value := aAnalyse;
   fIU_Proc.Parameters.ParamByName('@Status').value := Integer(aStatus);
   fIU_Proc.Parameters.ParamByName('@MitarbeiterNr').value := aMitArbeiterNr;
-  fIU_Proc.Parameters.ParamByName('@Dateiname').value := Copy(aDatei, 1,255);
+  TDataDB.StaticSetStringProcPara(fIU_Proc.Parameters.ParamByName('@Dateiname'),aDatei);
   fIU_Proc.Parameters.ParamByName('@FileTimeStamp').value := aFileTimeStamp;
   fIU_Proc.Parameters.ParamByName('@Ulfd').value := aUlfd;
   fIU_Proc.Parameters.ParamByName('@FormularTyp').value := Integer(aFormularTyp);
 
   if (Trim(aDatei)<> '')
-  then fIU_Proc.Parameters.ParamByName('@DateiPfad').value := Copy(ExpandUNCFileName(IncludeTrailingPathDelimiter(TPath.GetDirectoryName(aDatei))),1,255)
-  else fIU_Proc.Parameters.ParamByName('@DateiPfad').value := Copy(aDatei,1,255);
+  then TDataDB.StaticSetStringProcPara( fIU_Proc.Parameters.ParamByName('@DateiPfad'),
+                                        IncludeTrailingPathDelimiter((ExpandUNCFileName(IncludeTrailingPathDelimiter(TPath.GetDirectoryName(aDatei))))))
+  else TDataDB.StaticSetStringProcPara(fIU_Proc.Parameters.ParamByName('@DateiPfad'),
+                                       aDatei);
 
-  fIU_Proc.Parameters.ParamByName('@NurDatei').value := Copy(TPath.GetFileName(aDatei),1,80);
+  TDataDB.StaticSetStringProcPara(fIU_Proc.Parameters.ParamByName('@NurDatei'),
+                                  TPath.GetFileName(aDatei));
+
   fIU_Proc.Parameters.ParamByName('@ReturnID').Value := null;
   fIU_Proc.ExecProc;
   result := fIU_Proc.Parameters.ParamByName('@ReturnID').Value;
