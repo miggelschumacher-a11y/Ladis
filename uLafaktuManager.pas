@@ -1001,8 +1001,8 @@ begin
     if aAutoRun
     then begin
       mHeute := now;
-      if(Main.prpDevMode)
-      then mHeute := StrToDateTime('26.09.2022 00:00:00.000');
+//      if(Main.prpDevMode)
+//      then mHeute := StrToDateTime('26.09.2022 00:00:00.000');
       mVonJahr := YearOf(mHeute);
       mBisJahr := mVonJahr;
       mAuswertDatum.VonDatumInt := DatumVali(DateToStr(mHeute));
