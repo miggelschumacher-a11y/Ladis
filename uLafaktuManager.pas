@@ -50,6 +50,7 @@ type
     fMsgWin: THandle;
     fMemDataIsLoadingEvent: THandle;
     fQR_AusBuchung: TADOQuery;
+    fConnectionString: string;
     procedure DoExportPrim(aVonDatum, aBisDatum: TDateTime; aExportBelegKopfDB: TFakturKopfDB_Fn; aExportBelegPosFn: TFakturPosFn; aLafaktuBelegTyp: TLafaktuBelegTyp);
     procedure DoMemDataPrim(aJahr: Integer; aFileStream: TFileStream; aFakturBelegKopf: IFakturBelegKopf);
     function SaveAuftragKopf(aFakturBelegKopf: IFakturBelegKopf; aSaveAuftragKopfPrimFn: TSaveAuftragKopfPrimFn): Integer;
@@ -119,6 +120,7 @@ begin
   fQR_AusBuchung := TADOQuery.Create(nil);
   fQR_AusBuchung.ConnectionString := aConnectionString;
   fQR_AusBuchung.Prepared := true;
+  fConnectionString := aConnectionString;
 end;
 
 destructor TLafaktuManager.Destroy;
@@ -164,6 +166,7 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
     CsvFs : TFileStream;
     mLafaktuFixDaten: TLafaktuFixDaten;
     KostArr : array [1..5] of record Kostenstelle,Anteil : integer; end;
+    mSaveCount: integer;
     ar : record
                                Konto,GKonto : integer;
                                Netto,Mw,Brutto : int64;
@@ -315,26 +318,65 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
 
      PbNr := StringReplace(PbNr,'PB','',[]);
 
-     fLafaktuDB.SaveBuchung(mRecID,
-                            mRechnungNr,
-                            PosNr,
-                            Kto1,
-                            GKto1,
-                            Stkz1,
-                            Netto1 / 100,
-                            Betrag1 / 100,
-                            Txt, // aBuchText
-                            TConvertDatum.StaticIntDateToDateTime(Data.RechDat), //aRechnungdatum
-                            mWaehrung,
-                            mPI64,
-                            PbNr,
-                            mPA64,
-                            mAnalyseNr,
-                            aPaketNr,
-                            Strip(ProbenBez),
-                            aLaNr,
-                            mAenderungsdatUnix
-                            );
+     mSaveCount := 0;
+     repeat
+       try
+         fLafaktuDB.SaveBuchung(mRecID,
+                                mRechnungNr,
+                                PosNr,
+                                Kto1,
+                                GKto1,
+                                Stkz1,
+                                Netto1 / 100,
+                                Betrag1 / 100,
+                                Txt, // aBuchText
+                                TConvertDatum.StaticIntDateToDateTime(Data.RechDat), //aRechnungdatum
+                                mWaehrung,
+                                mPI64,
+                                PbNr,
+                                mPA64,
+                                mAnalyseNr,
+                                aPaketNr,
+                                Strip(ProbenBez),
+                                aLaNr,
+                                mAenderungsdatUnix
+                                );
+         break;
+       except
+         on E: Exception
+         do begin
+          if(mSaveCount > 4)
+          then break;
+
+          Inc(mSaveCount);
+          sleep(100);
+         end;
+       end;
+    until (false);
+
+
+
+//     TLafaktuDB.StaticSaveBuchung(fConnectionString,
+//                                  mRecID,
+//                                  mRechnungNr,
+//                                  PosNr,
+//                                  Kto1,
+//                                  GKto1,
+//                                  Stkz1,
+//                                  Netto1 / 100,
+//                                  Betrag1 / 100,
+//                                  Txt, // aBuchText
+//                                  TConvertDatum.StaticIntDateToDateTime(Data.RechDat), //aRechnungdatum
+//                                  mWaehrung,
+//                                  mPI64,
+//                                  PbNr,
+//                                  mPA64,
+//                                  mAnalyseNr,
+//                                  aPaketNr,
+//                                  Strip(ProbenBez),
+//                                  aLaNr,
+//                                  mAenderungsdatUnix
+//                                  );
      result := true;
 //     DoInfo(aAutoRun,
 //            procedure
@@ -960,7 +1002,7 @@ begin
     then begin
       mHeute := now;
       if(Main.prpDevMode)
-      then mHeute := StrToDateTime('26.09.2021 00:00:00.000');
+      then mHeute := StrToDateTime('26.09.2022 00:00:00.000');
       mVonJahr := YearOf(mHeute);
       mBisJahr := mVonJahr;
       mAuswertDatum.VonDatumInt := DatumVali(DateToStr(mHeute));

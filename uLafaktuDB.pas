@@ -56,6 +56,7 @@ type
     function LadeBuchDaten(aQuery: TADOQuery; const aPB: string; aBelegNr: int64; aPosNr: integer; aPaNrListe: TNummernListe; aAenderungsDatum, aVonAenderungsDatum, aBisAenderungsDatum: TDateTime): Boolean;
     function LadePosDaten(aQuery: TADOQuery; aNummer: int64; aUlfd, aPos: Integer): Boolean;
     function SaveBuchung(aID: Integer; aRechnungNr: int64; aPosNr, aKundenNr, aKonto: integer; aStKz: Byte; aNettobetrag, aBruttobetrag: Extended; aBuchText: string; aRechnungdatum: TDateTime; const aWaehrung: string; aPI: Int64; const aPB: string; aPA: Int64; aAnalyseNr, aPaket: integer; const aProbenbezeichnung: string; aLaNr: Integer; aAenderungAmUnix: int64): Integer;
+    class function StaticSaveBuchung(const aConnectionString: string; aID: Integer; aRechnungNr: int64; aPosNr, aKundenNr, aKonto: integer; aStKz: Byte; aNettobetrag, aBruttobetrag: Extended; aBuchText: string; aRechnungdatum: TDateTime; const aWaehrung: string; aPI: Int64; const aPB: string; aPA: Int64; aAnalyseNr, aPaket: integer; const aProbenbezeichnung: string; aLaNr: Integer; aAenderungAmUnix: int64): Integer; static;
     //1 Gibt die Datensatz-ID zurueck
     function FindBuchung(aBelegNr: int64; aPosNr: integer; aQuery: TADOQuery = nil): Integer; overload;
     //1 Gibt die Datensatz-ID zurueck
@@ -925,6 +926,18 @@ begin
   mLafaktuDB := TLafaktuDB.Create(aConnectionString);
   try
     result := mLafaktuDB.LadeKopf(aNummer);
+  finally
+    mLafaktuDB.Free;
+  end;
+end;
+
+class function TLafaktuDB.StaticSaveBuchung(const aConnectionString: string; aID: Integer; aRechnungNr: int64; aPosNr, aKundenNr, aKonto: integer; aStKz: Byte; aNettobetrag, aBruttobetrag: Extended; aBuchText: string; aRechnungdatum: TDateTime; const aWaehrung: string; aPI: Int64; const aPB: string; aPA: Int64; aAnalyseNr, aPaket: integer; const aProbenbezeichnung: string; aLaNr: Integer; aAenderungAmUnix: int64): Integer;
+var
+  mLafaktuDB: TLafaktuDB;
+begin
+  mLafaktuDB := TLafaktuDB.Create(aConnectionString);
+  try
+    result := mLafaktuDB.SaveBuchung(aID,aRechnungNr,aPosNr, aKundenNr, aKonto, aStKz, aNettobetrag, aBruttobetrag, aBuchText,aRechnungdatum, aWaehrung, aPI, aPB,aPA,aAnalyseNr, aPaket,aProbenbezeichnung, aLaNr, aAenderungAmUnix);
   finally
     mLafaktuDB.Free;
   end;
