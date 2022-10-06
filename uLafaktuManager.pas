@@ -208,23 +208,8 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
     end;
 
     function CheckBuchung(aAufSatz : AuftragPostenType_LaFaktu):Boolean;
-    var
-      s: string;
     begin
-      result := false;
-
-      if (aAufSatz.GesamtNetto <> 0)
-      then begin
-        result := true;
-//        exit;
-      end;//if
-
-//      s:=Strip(aAufSatz.Bezeichnung);
-//
-//      if(Trim(s) = '')
-//      then exit;
-//
-//      result := not CheckKeyWords(s);
+      result := (aAufSatz.GesamtNetto <> 0);
     end;
 
     procedure UpdateExtraText(aID: Integer;const aExtraText : string);
