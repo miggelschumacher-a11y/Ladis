@@ -100,7 +100,7 @@ type
 implementation
 
 uses uDatei, Funktion, IOUtils, Sonstig, FmtBCD, uLafaktuBelegForm, DateUtils,Variants,
-  Calls, uConvertDatum, Druck1, Mvz, InfoText, NetzIO, uLafaktuFixDaten, JclStrings, uNummernliste;
+  Calls, uConvertDatum, Druck1, Mvz, InfoText, NetzIO, uLafaktuFixDaten, JclStrings, uNummernliste, uStringlistEx;
 
 {
 ************************************************************************************************************************************************************************************************************************************************* TLafaktuManager **************************************************************************************************************************************************************************************************************************************************
@@ -136,6 +136,10 @@ begin
 end;
 
 procedure TLafaktuManager.AuswertWirtschaftspruefer(aAutoRun: Boolean; vz: string = '');
+const
+  cSleepMSec = 50;
+  cSleepMaxLoops = 20;
+
 var z,k,ks,nr,sn,MerkLaNr : integer;
     st,fn : string;
     sa : astring;
@@ -166,7 +170,6 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
     CsvFs : TFileStream;
     mLafaktuFixDaten: TLafaktuFixDaten;
     KostArr : array [1..5] of record Kostenstelle,Anteil : integer; end;
-    mSaveCount: integer;
     ar : record
                                Konto,GKonto : integer;
                                Netto,Mw,Brutto : int64;
@@ -175,13 +178,127 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
                            end;
     Data : AuftragType_LaFaktu;
 
-    function Buche(StKz1:byte; Kto1,GKto1,Kost1:integer; Betrag1,Netto1:int64; PiNr,PbNr,PaNr,ArtNr,Probenbez:string; PosNr:integer; aLaNr, aPaketNr: Integer):Boolean;
+    const
+      cKeyWords : array[0..10] of string = ('Intertek-Auftrag-Nr. ',
+                                            'Intertek-Order-No. ',
+                                            'Prüfbericht-Nr. PB',
+                                            'Analytical Report No.' ,
+                                            'Unsere Nr: PI',
+                                            'Our Reference: PI',
+                                            'Ihre Probe: ',
+                                            'Your Reference: ',
+                                            'with following parameter(s)',
+                                            'mit folgenden Parameter(n)',
+                                            '<L>'
+                                            );
+
+    function CheckKeyWords(const aText: string):Boolean;
+    var
+      I: Integer;
+    begin
+      result := false;
+      for I := 0 to Length(cKeyWords) - 1
+      do begin
+        if (Pos(cKeyWords[i],aText) > 0)
+        then begin
+          result := true;
+          exit;
+        end;
+      end;//for
+    end;
+
+    function CheckBuchung(aAufSatz : AuftragPostenType_LaFaktu):Boolean;
+    var
+      s: string;
+    begin
+      result := false;
+
+      if (aAufSatz.GesamtNetto <> 0)
+      then begin
+        result := true;
+//        exit;
+      end;//if
+
+//      s:=Strip(aAufSatz.Bezeichnung);
+//
+//      if(Trim(s) = '')
+//      then exit;
+//
+//      result := not CheckKeyWords(s);
+    end;
+
+    procedure UpdateExtraText(aID: Integer;const aExtraText : string);
+    var
+      mSaveCount: integer;
+    begin
+      mSaveCount := 0;
+      repeat
+        try
+          fLafaktuDB.UpdateExtraText( aID, aExtraText);
+          break;
+        except
+          on E: Exception
+          do begin
+           if(mSaveCount > cSleepMaxLoops)
+           then break;
+
+           Inc(mSaveCount);
+           sleep(cSleepMSec);
+          end;
+        end;
+      until (false);
+    end;
+
+
+    function SaveBuchung(aID: Integer; aRechnungNr: int64; aPosNr, aKto, aGKto: integer; aStKz: Byte; aNetto, aBetrag: Extended; aTxt: string; aBelegDatum: TDateTime; const aWaehrung: string; aPI: Int64; const aPB: string; aPA: Int64; aAnalyseNr, aPaketNr: integer;
+                         const aProbenbezeichnung: string; aLaNr: Integer; aAenderungAmUnix: int64; const aExtraText : string): Integer;
+    var
+      mSaveCount: integer;
+    begin
+      mSaveCount := 0;
+      repeat
+        try
+          fLafaktuDB.SaveBuchung( aID,
+                                  aRechnungNr,
+                                  aPosNr,
+                                  aKto,
+                                  aGKto,
+                                  aStkz,
+                                  aNetto,
+                                  aBetrag,
+                                  aTxt, // aBuchText
+                                  aBelegDatum, // TConvertDatum.StaticIntDateToDateTime(Data.RechDat), //aRechnungdatum
+                                  aWaehrung,
+                                  aPI,
+                                  aPb,
+                                  aPA,
+                                  aAnalyseNr,
+                                  aPaketNr,
+                                  aProbenbezeichnung, //Strip(ProbenBez),
+                                  aLaNr,
+                                  aAenderungAmUnix,
+                                  aExtraText
+                                  );
+          break;
+        except
+          on E: Exception
+          do begin
+           if(mSaveCount > cSleepMaxLoops)
+           then break;
+
+           Inc(mSaveCount);
+           sleep(cSleepMSec);
+          end;
+        end;
+      until (false);
+    end;
+
+    function Buche(StKz1:byte; Kto1,GKto1,Kost1:integer; Betrag1,Netto1:int64; PiNr,PbNr,PaNr,ArtNr,Probenbez:string; PosNr:integer; aLaNr, aPaketNr: Integer; const aExtraText: string):Boolean;
     var i,j : integer;
         In16 : boolean;
         txt,st,ps, mWaehrung : string;
         sa : astring;
         sh : char;
-      mRecID: integer;
       mRechnungNr: Int64;
       mPI64: Int64;
       mPA64: Int64;
@@ -282,25 +399,6 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
             Netto1:=ar.Netto;
           end;
 
-     //PaNr
-     st := StrKeepChars(PaNr, Typen.cZiffern);
-     TryStrToInt64(st,mPA64);
-     //Rechnung-Nr
-     TryStrToInt64(Strip(Data.RechnungNummer),mRechnungNr);
-     try
-       fQR_AusBuchung.First;
-       if fQR_AusBuchung.Locate('Rechnungnr;PosNr;Konto',VarArrayOf([mRechnungNr,PosNr,GKto1]),[])
-       then begin
-         if(mAenderungsdatUnix <= fQR_AusBuchung.FieldByName('AenderungAmUnix').AsLargeInt)
-         then exit;
-
-         mRecID := fQR_AusBuchung.FieldByName('ID').AsInteger;
-       end
-     else mRecID := 0;
-     except
-       on E: Exception
-       do raise Exception.Create('fQR_AusBuchung.Locate'+#13#10+E.Message )
-     end;
 
      if Data.UsdEurKurs_> 0
      then begin
@@ -318,154 +416,86 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
 
      PbNr := StringReplace(PbNr,'PB','',[]);
 
-     mSaveCount := 0;
-     repeat
-       try
-         fLafaktuDB.SaveBuchung(mRecID,
-                                mRechnungNr,
-                                PosNr,
-                                Kto1,
-                                GKto1,
-                                Stkz1,
-                                Netto1 / 100,
-                                Betrag1 / 100,
-                                Txt, // aBuchText
-                                TConvertDatum.StaticIntDateToDateTime(Data.RechDat), //aRechnungdatum
-                                mWaehrung,
-                                mPI64,
-                                PbNr,
-                                mPA64,
-                                mAnalyseNr,
-                                aPaketNr,
-                                Strip(ProbenBez),
-                                aLaNr,
-                                mAenderungsdatUnix
-                                );
-         break;
-       except
-         on E: Exception
-         do begin
-          if(mSaveCount > 4)
-          then break;
+     //PaNr
+     st := StrKeepChars(PaNr, Typen.cZiffern);
+     TryStrToInt64(st,mPA64);
+     //Rechnung-Nr
+     TryStrToInt64(Strip(Data.RechnungNummer),mRechnungNr);
+     fLafaktuDB.FindBuchung(mRechnungNr, fQR_AusBuchung);
 
-          Inc(mSaveCount);
-          sleep(100);
+//     Sleep(200);
+     fQR_AusBuchung.Filtered := false;
+     fQR_AusBuchung.Filter := Format('Rechnungnr = %s and PosNr = %s and KundenNr = %s and Konto = %s',[IntToStr(mRechnungNr),IntToStr(PosNr),IntToStr(Kto1),IntToStr(GKto1)]);
+     fQR_AusBuchung.Filtered := true;
+     fQR_AusBuchung.First;
+     if fQR_AusBuchung.IsEmpty
+     then begin
+       SaveBuchung( 0,
+                    mRechnungNr,
+                    PosNr,
+                    Kto1,
+                    GKto1,
+                    Stkz1,
+                    Netto1 / 100,
+                    Betrag1 / 100,
+                    Txt, // aBuchText
+                    TConvertDatum.StaticIntDateToDateTime(Data.RechDat), //aRechnungdatum
+                    mWaehrung,
+                    mPI64,
+                    PbNr,
+                    mPA64,
+                    mAnalyseNr,
+                    aPaketNr,
+                    Strip(ProbenBez),
+                    aLaNr,
+                    mAenderungsdatUnix,
+                    '' // aExtraText
+                    );
+     end else
+     begin
+       while not fQR_AusBuchung.Eof
+       do begin
+         try
+           if(mAenderungsdatUnix > fQR_AusBuchung.FieldByName('AenderungAmUnix').AsLargeInt)
+           then begin
+             SaveBuchung( fQR_AusBuchung.FieldByName('ID').AsInteger,
+                          mRechnungNr,
+                          PosNr,
+                          Kto1,
+                          GKto1,
+                          Stkz1,
+                          Netto1 / 100,
+                          Betrag1 / 100,
+                          Txt, // aBuchText
+                          TConvertDatum.StaticIntDateToDateTime(Data.RechDat), //aRechnungdatum
+                          mWaehrung,
+                          mPI64,
+                          PbNr,
+                          mPA64,
+                          mAnalyseNr,
+                          aPaketNr,
+                          Strip(ProbenBez),
+                          aLaNr,
+                          mAenderungsdatUnix,
+                          fQR_AusBuchung.FieldByName('ExtraText').AsString
+                          );
+           end;
+
+           if((Trim(aExtraText) <> '')
+           and not SameText(fQR_AusBuchung.FieldByName('ExtraText').AsString, aExtraText))
+           then begin
+              if(Trim(fQR_AusBuchung.FieldByName('ExtraText').AsString) <> '')
+              then UpdateExtraText(fQR_AusBuchung.FieldByName('ID').AsInteger,
+                                   fQR_AusBuchung.FieldByName('ExtraText').AsString + #13#10 +aExtraText)
+              else UpdateExtraText(fQR_AusBuchung.FieldByName('ID').AsInteger, aExtraText);
+           end;//if
+         finally
+           fQR_AusBuchung.Next;
          end;
-       end;
-    until (false);
+       end;//while
+     end;//if
 
-
-
-//     TLafaktuDB.StaticSaveBuchung(fConnectionString,
-//                                  mRecID,
-//                                  mRechnungNr,
-//                                  PosNr,
-//                                  Kto1,
-//                                  GKto1,
-//                                  Stkz1,
-//                                  Netto1 / 100,
-//                                  Betrag1 / 100,
-//                                  Txt, // aBuchText
-//                                  TConvertDatum.StaticIntDateToDateTime(Data.RechDat), //aRechnungdatum
-//                                  mWaehrung,
-//                                  mPI64,
-//                                  PbNr,
-//                                  mPA64,
-//                                  mAnalyseNr,
-//                                  aPaketNr,
-//                                  Strip(ProbenBez),
-//                                  aLaNr,
-//                                  mAenderungsdatUnix
-//                                  );
-     result := true;
-//     DoInfo(aAutoRun,
-//            procedure
-//            begin
-//              fProgressbarData.UntenText := Format('Beleg-Nr: %s Pos: %d',[IntToStr(mRechnungNr), PosNr]);
-//              SendMessage(Application.MainFormHandle,
-//                          cOnProgressbar,
-//                          Integer(TProgressbarAction.pbaProgress),
-//                          Integer(fProgressbarData));
-//            end // DoInfo
-//            );
-
-//      with Drucker do
-//        begin
-//          if (PrintNr<=0) or (PrintNr>65)
-//            then
-//              begin
-//                if PrintNr>0 then PrintNewpage;
-//                StartPage(2,WFix.DruckerOffset.x,WFix.DruckerOffset.y);
-//                PrintStand('Wirtschaftsprüfer-Liste '+DatumStriKurz(VonDat)+'-'+DatumStriKurz(BisDat));
-//                PrintNr:=5;
-//                SetSchrift(36,0,0,'');
-//                PrintXYR(8,-1,'Ku.Nr');
-//                PrintXYR(17,-1,'Konto');
-//                PrintXYR(23,-1,'Mw-Kz');
-//                PrintXYR(32,-1,'Netto');
-//                PrintXYR(45,-1,'Bruttobetrag');
-//                PrintXY(50,-1,'Rg-Nummer');
-//                PrintXY(60,-1,'Buchungstext');
-//                RahmenXY(1,PrintNr,80,PrintNr,1,0,0);
-//                PrintNewline;
-//              end;
-//          PrintXYR( 8,-1,Stri(Kto1));
-//          PrintXYR(17,-1,Stri(GKto1));
-//          PrintXYR(23,-1,Stri(Stkz1));
-//          PrintXYR(32,-1,Rdm64(Netto1));
-//          PrintXYR(45,-1,Rdm64(Betrag1));
-//          PrintXY (47,-1,sh);
-//          PrintXY (50,-1,Lefts(Strip(Data.RechnungNummer),12));
-//          PrintXY (60,-1,Lefts(Txt,22));
-//          if Data.UsdEurKurs_>0
-//            then
-//              case Data.UsdArt of
-//               0 : PrintXY(80,-1,'$');  // in USD erstellt
-//               1 : PrintXY(81,-1,'CAD');  // 27.08.2019
-//               else PrintXY(80,-1,'---');
-//              end;
-//          PrintNewline;
-//        end;
-//
-//      ps:='"'+Strip(Data.RechnungNummer)+'";'+
-//          '"'+Stri(PosNr)+'";'+
-//          '"D'+Stri(Kto1)+'";"'+
-//          Rights('00000'+Stri(GKto1),5)+'";"'+
-//          Stri(StKz1)+'";"'+     // abhängig vom Erlöskonto, 101 o. 226 o. 0 o. 99, s.o.
-//          Rdm64k(Netto1)+'";"'+
-//          Rdm64k(Betrag1)+'";"'+
-//          Strip(Txt)+'";"';
-//      st:=DatumStri(Data.RechDat); Delete(st,7,2);
-//      ps:=ps+
-//          st+'";';
-//      if Data.UsdEurKurs_>0   // 10.07.2017 lt. Mail Fr.Nolte
-//        then
-//          case Data.UsdArt of
-//           0 : ps:=ps+'"USD";';
-//           1 : ps:=ps+'"CAD";';
-//           2 : ps:=ps+'"---";';
-//          end
-//        else ps:=ps+'"EUR";';
-//      ps:=ps+
-//          '"'+Strip(PiNr)+'";'+
-//          '"'+Strip(PbNr)+'";'+
-//          '"'+Strip(PaNr)+'";'+
-//          '"'+Strip(ArtNr)+'";'+
-//          '"'+Strip(ProbenBez)+'";';  // 19.02.2019
-//
-//      ps:=ps+#$0d#$0a;
-//      sa:=Ansistring(ps);
-//      CsvFs.Write(sa[1],Length(sa));
-//
-//      if (Data.RechGut='G') or (Data.RechGut='H')
-//        then
-//                  begin
-//                    GutAnz:=GutAnz+1;
-//                  end
-//        else
-//                  begin
-//                    RgAnz:=RgAnz+1;
-//                  end;
+      result := true;
     end;
 
     procedure Einsummieren(Netto,Brutto:int64);
@@ -501,18 +531,21 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
                                 end;
     end;
     procedure EinenAuftragVerbuchen(RgArt,nr:integer; PRabatt:real);
-    var i,j,k,AnzKs,MwKz,PosNr : integer;
-        r,MwSatz : real;
-        mj,LastArchivMJ : TMonatJahr;
-        BereitsGebuchtFlag : boolean;
-        st : string;
-        LastPiNr,LastPbNr,LastPaNr,LastProbBez : string;
-        fa : TFilestream;
-        PrSatz : ProbenType;
-        AufSatz : AuftragPostenType_LaFaktu;
+    var
+      i,j,k,AnzKs,MwKz,PosNr : integer;
+      r,MwSatz : real;
+      mj,LastArchivMJ : TMonatJahr;
+      BereitsGebuchtFlag : boolean;
+      st : string;
+      LastPiNr,LastPbNr,LastPaNr,LastProbBez : string;
+      fa : TFilestream;
+      PrSatz : ProbenType;
+      AufSatz : AuftragPostenType_LaFaktu;
       mPaketNr: Integer;
+      mExtraText: string;
     begin
       mPaketNr := 0;
+      mExtraText := '';
       Clear(ar,Sizeof(ar));
       MerkLaNr:=0;
       LastPiNr:='';
@@ -520,16 +553,25 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
       LastPbNr:='';
       LastPaNr:='';
       LastProbBez:='';
+
       OpenAuftrag(RgArt,Jahr,nr,fa);
+      // Wenn es ein Problem beim Öffnen gab, ist fa gleich = nil.
+      // Das ist zum Beispiel der Fall, wenn der Datensatz gesperrt ist. (Lock)
+      if (fa = nil)
+      then exit;
+
       fa.Position:=0;
       PosNr:=0;
       BereitsGebuchtFlag:=false;
+
       while fa.Position<fa.Size
       do begin
         if fAbbruch
         then exit;
 
+        mExtraText := '';
         fa.Read(AufSatz,Sizeof(AufSatz));
+
         if AufSatz.LaNummer>0
         then MerkLaNr:=AufSatz.LaNummer;
 
@@ -586,6 +628,11 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
           LastProbBez:=st;  // Probenbezeichnung extrahiert
         end;
 
+        mExtraText := Strip(AufSatz.Bezeichnung);
+        if CheckKeyWords(mExtraText)
+        then mExtraText := ''
+        else mExtraText := Trim(Strip(AufSatz.Bezeichnung));
+
         if RgArt=2
         // eine Proforma-Rg verbuchen, Rabatt berücksichtigen
         then begin
@@ -607,7 +654,9 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
           then AufSatz.GesamtBrutto:=AufSatz.GesamtBrutto+Val64(Rdm(AufSatz.GesamtNetto*MwSatz/10000));
         end;
 
-        if AufSatz.GesamtNetto<>0  // true nicht möglich 09.08.2016 auch Null-Rechnungen verbuchen
+        if CheckBuchung(AufSatz)
+        or (Trim(mExtraText) <> '')
+        //or (AufSatz.GesamtNetto<>0)  // true nicht möglich 09.08.2016 auch Null-Rechnungen verbuchen
         then begin
           k:=AnalyseVz.ReadInt(MerkLanr);           // Umstieg in 5/2011 von alt auf neu: andere Nr
           if (Length(Stri(MerkLaNr))>=8) or (k>0)
@@ -763,7 +812,7 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
           ar.Mw:=br-ne;
           ar.MwKz:=AufSatz.MwstKz;
           Einsummieren(ne,br);
-          Buche(ar.MwKz,ar.Konto,ar.GKonto,ar.Kost,ar.Brutto,ar.Netto,'PI'+LastPinr,LastPbNr,LastPaNr,Stri(MerkLaNr),LastProbBez,PosNr, MerkLaNr, mPaketNr);
+          Buche(ar.MwKz,ar.Konto,ar.GKonto,ar.Kost,ar.Brutto,ar.Netto,'PI'+LastPinr,LastPbNr,LastPaNr,Stri(MerkLaNr),LastProbBez,PosNr, MerkLaNr, mPaketNr, mExtraText);
           BereitsGebuchtFlag:=true;  // mind. ein Posten wurde gebucht, damit ist die Rg-Nr bekannt
         end;//if
       end; // while
@@ -827,7 +876,7 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
                       if true // (ar[j].Brutto<>0) or (ar[j].Netto<>0)
                        then
                         begin
-                          Buche(ar.MwKz,ar.Konto,ar.GKonto,ar.Kost,ar.Brutto,ar.Netto,'PI'+LastPiNr,'PB','PA',Stri(MerkLaNr),LastProbBez,PosNr, MerkLaNr, mPaketNr);
+                          Buche(ar.MwKz,ar.Konto,ar.GKonto,ar.Kost,ar.Brutto,ar.Netto,'PI'+LastPiNr,'PB','PA',Stri(MerkLaNr),LastProbBez,PosNr, MerkLaNr, mPaketNr, mExtraText);
                         end;
 
           end;
@@ -838,6 +887,7 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
     var k,MerkLaNr,PosNr : integer;
         AufSatz : AuftragPostenType_LaFaktu;
         mPaketNr: integer;
+        mExtraText: string;
     begin
       mPaketNr := 0;
       Clear(ar,Sizeof(ar));
@@ -849,11 +899,14 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
           if fAbbruch
           then exit;
 
+          mExtraText := '';
+
           fa.Read(AufSatz,Sizeof(AufSatz));
           if AufSatz.LaNummer>0
             then MerkLaNr:=AufSatz.LaNummer;
           if AufSatz.LaNummer>0
             then PosNr:=PosNr+1;
+
           if AufSatz.GesamtNetto<>0
             then
               begin
@@ -901,7 +954,7 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
                       if (ar.Brutto<>0) or (ar.Netto<>0)
                        then
                         begin
-                          Buche(ar.MwKz,ar.Konto,ar.GKonto,ar.Kost,ar.Brutto,ar.Netto,'PI','PB','PA',Stri(MerkLaNr),'',PosNr, MerkLaNr, mPaketNr);
+                          Buche(ar.MwKz,ar.Konto,ar.GKonto,ar.Kost,ar.Brutto,ar.Netto,'PI','PB','PA',Stri(MerkLaNr),'',PosNr, MerkLaNr, mPaketNr, mExtraText);
                         end;
                     end;
               end;
@@ -1001,8 +1054,8 @@ begin
     if aAutoRun
     then begin
       mHeute := now;
-//      if(Main.prpDevMode)
-//      then mHeute := StrToDateTime('26.09.2022 00:00:00.000');
+      if(Main.prpDevMode)
+      then mHeute := StrToDateTime('26.09.2022 00:00:00.000');
       mVonJahr := YearOf(mHeute);
       mBisJahr := mVonJahr;
       mAuswertDatum.VonDatumInt := DatumVali(DateToStr(mHeute));
@@ -1073,8 +1126,14 @@ begin
           if fAbbruch
           then exit;
 
+        try
           fSeek(fAuftrag,sn);
           fRead(fAuftrag,Data);
+        except
+          LadisMessage('2222222222222222222222222');
+          exit;
+        end;
+
           b:=false;
           if (Data.RechGut='R') and (Vali(LizPrgNummer)=9999)
           then b:=true;
@@ -1095,11 +1154,6 @@ begin
 //          and((BisDat=0) or ((Data.RechDat>=VonDat) and (Data.RechDat<=BisDat)))
           and PruefAuswertDatum(Data, mAuswertDatum, aAutoRun)
           then begin
-            //Rechnung-Nr
-            TryStrToInt64(Strip(Data.RechnungNummer),mRechnungNr);
-            fLafaktuDB.FindBuchung(mRechnungNr, fQR_AusBuchung);
-
-            // diesen Auftrag verbuchen
             if Data.SammelKz=1
             then EineSammelrechnungVerbuchen(nr) // ab 14.10.11 statt dieser Rg die enthaltenen Rgs buchen
             else EinenAuftragVerbuchen(1,nr,0);    // normaler Weg, einfach diese Rg verbuchen

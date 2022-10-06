@@ -15,6 +15,7 @@ type
     fQR_PaNrBuchung: TADOQuery;
     fQR_FindBuchung: TADOQuery;
     fQR_AuftragPos: TADOQuery;
+    fExtraTextProc: TADOStoredProc;
     fUI_AuftragPos: TADOStoredProc;
     fAdoConnection: TAdoConnection;
     fSelectKopfSql: TStringlist;
@@ -55,8 +56,8 @@ type
     function LadeKopfDaten(aQuery: TADOQuery; aNummer: int64): Boolean;
     function LadeBuchDaten(aQuery: TADOQuery; const aPB: string; aBelegNr: int64; aPosNr: integer; aPaNrListe: TNummernListe; aAenderungsDatum, aVonAenderungsDatum, aBisAenderungsDatum: TDateTime): Boolean;
     function LadePosDaten(aQuery: TADOQuery; aNummer: int64; aUlfd, aPos: Integer): Boolean;
-    function SaveBuchung(aID: Integer; aRechnungNr: int64; aPosNr, aKundenNr, aKonto: integer; aStKz: Byte; aNettobetrag, aBruttobetrag: Extended; aBuchText: string; aRechnungdatum: TDateTime; const aWaehrung: string; aPI: Int64; const aPB: string; aPA: Int64; aAnalyseNr, aPaket: integer; const aProbenbezeichnung: string; aLaNr: Integer; aAenderungAmUnix: int64): Integer;
-    class function StaticSaveBuchung(const aConnectionString: string; aID: Integer; aRechnungNr: int64; aPosNr, aKundenNr, aKonto: integer; aStKz: Byte; aNettobetrag, aBruttobetrag: Extended; aBuchText: string; aRechnungdatum: TDateTime; const aWaehrung: string; aPI: Int64; const aPB: string; aPA: Int64; aAnalyseNr, aPaket: integer; const aProbenbezeichnung: string; aLaNr: Integer; aAenderungAmUnix: int64): Integer; static;
+    function SaveBuchung(aID: Integer; aRechnungNr: int64; aPosNr, aKundenNr, aKonto: integer; aStKz: Byte; aNettobetrag, aBruttobetrag: Extended; aBuchText: string; aRechnungdatum: TDateTime; const aWaehrung: string; aPI: Int64; const aPB: string; aPA: Int64; aAnalyseNr, aPaket: integer; const aProbenbezeichnung: string; aLaNr: Integer; aAenderungAmUnix: int64; const aExtraText: string): Integer;
+    class function StaticSaveBuchung(const aConnectionString: string; aID: Integer; aRechnungNr: int64; aPosNr, aKundenNr, aKonto: integer; aStKz: Byte; aNettobetrag, aBruttobetrag: Extended; aBuchText: string; aRechnungdatum: TDateTime; const aWaehrung: string; aPI: Int64; const aPB: string; aPA: Int64; aAnalyseNr, aPaket: integer; const aProbenbezeichnung: string; aLaNr: Integer; aAenderungAmUnix: int64; const aExtraText: string): Integer; static;
     //1 Gibt die Datensatz-ID zurueck
     function FindBuchung(aBelegNr: int64; aPosNr: integer; aQuery: TADOQuery = nil): Integer; overload;
     //1 Gibt die Datensatz-ID zurueck
@@ -73,6 +74,7 @@ type
     als das im Parameter.
     }
     procedure LadeBuchungPerAenderungsDatum(aBisAenderungsDatum: TDateTime; aQuery: TADOQuery = nil);
+    procedure UpdateExtraText(aID: Integer; const aExtraText: string);
     property AdoConnection: TAdoConnection read fAdoConnection;
     property QR_AuftragPos: TADOQuery read fQR_AuftragPos;
     property QR_AuftragKopf: TADOQuery read fQR_AuftragKopf;
@@ -140,10 +142,17 @@ begin
   fQR_PaNrBuchung := TADOQuery.Create(nil);
   fQR_PaNrBuchung.Connection := fAdoConnection;
   fQR_PaNrBuchung.Prepared := true;
+
+  fExtraTextProc := TADOStoredProc.Create(nil);
+  fExtraTextProc.ProcedureName := 'Buchung_SetExtraText';
+  fExtraTextProc.Connection := fAdoConnection;
+  fExtraTextProc.Prepared := true;
+  fExtraTextProc.Parameters.Refresh;
 end;
 
 destructor TLafaktuDB.Destroy;
 begin
+  FreeAndNil(fExtraTextProc);
   FreeAndNil(fQR_PaNrBuchung);
   FreeAndNil(fBuchungWhereSql);
   FreeAndNil(fQR_FindBuchung);
@@ -854,7 +863,7 @@ begin
   result := fUI_AuftragPos.Parameters.ParamByName('@ReturnID').Value;
 end;
 
-function TLafaktuDB.SaveBuchung(aID: Integer; aRechnungNr: int64; aPosNr, aKundenNr, aKonto: integer; aStKz: Byte; aNettobetrag, aBruttobetrag: Extended; aBuchText: string; aRechnungdatum: TDateTime; const aWaehrung: string; aPI: Int64; const aPB: string; aPA: Int64; aAnalyseNr, aPaket: integer; const aProbenbezeichnung: string; aLaNr: Integer; aAenderungAmUnix: int64): Integer;
+function TLafaktuDB.SaveBuchung(aID: Integer; aRechnungNr: int64; aPosNr, aKundenNr, aKonto: integer; aStKz: Byte; aNettobetrag, aBruttobetrag: Extended; aBuchText: string; aRechnungdatum: TDateTime; const aWaehrung: string; aPI: Int64; const aPB: string; aPA: Int64; aAnalyseNr, aPaket: integer; const aProbenbezeichnung: string; aLaNr: Integer; aAenderungAmUnix: int64; const aExtraText: string): Integer;
 begin
   try
     fIU_Buchung.Parameters.ParamByName('@ID').Value := aID;
@@ -875,6 +884,7 @@ begin
     fIU_Buchung.Parameters.ParamByName('@AnalyseNr').Value := aAnalyseNr;
     fIU_Buchung.Parameters.ParamByName('@Paket').Value := aPaket;
     TDataDB.StaticSetStringProcPara(fIU_Buchung.Parameters.ParamByName('@Probenbezeichnung'),aProbenbezeichnung);
+    TDataDB.StaticSetStringProcPara(fIU_Buchung.Parameters.ParamByName('@ExtraText'),aExtraText);
     fIU_Buchung.Parameters.ParamByName('@LaNr').Value := aLaNr;
     fIU_Buchung.ExecProc;
   except
@@ -916,6 +926,7 @@ begin
   aQuery.SQL.Add(',AenderungAmUnix');
   aQuery.SQL.Add(',LaNr');
   aQuery.SQL.Add(',PB');
+  aQuery.SQL.Add(',ExtraText');
   aQuery.SQL.Add('from Buchung_V');
 end;
 
@@ -931,16 +942,28 @@ begin
   end;
 end;
 
-class function TLafaktuDB.StaticSaveBuchung(const aConnectionString: string; aID: Integer; aRechnungNr: int64; aPosNr, aKundenNr, aKonto: integer; aStKz: Byte; aNettobetrag, aBruttobetrag: Extended; aBuchText: string; aRechnungdatum: TDateTime; const aWaehrung: string; aPI: Int64; const aPB: string; aPA: Int64; aAnalyseNr, aPaket: integer; const aProbenbezeichnung: string; aLaNr: Integer; aAenderungAmUnix: int64): Integer;
+class function TLafaktuDB.StaticSaveBuchung(const aConnectionString: string; aID: Integer; aRechnungNr: int64; aPosNr, aKundenNr, aKonto: integer; aStKz: Byte; aNettobetrag, aBruttobetrag: Extended; aBuchText: string; aRechnungdatum: TDateTime; const aWaehrung: string; aPI: Int64; const aPB: string; aPA: Int64; aAnalyseNr, aPaket: integer; const aProbenbezeichnung: string; aLaNr: Integer; aAenderungAmUnix: int64; const aExtraText: string): Integer;
 var
   mLafaktuDB: TLafaktuDB;
 begin
   mLafaktuDB := TLafaktuDB.Create(aConnectionString);
   try
-    result := mLafaktuDB.SaveBuchung(aID,aRechnungNr,aPosNr, aKundenNr, aKonto, aStKz, aNettobetrag, aBruttobetrag, aBuchText,aRechnungdatum, aWaehrung, aPI, aPB,aPA,aAnalyseNr, aPaket,aProbenbezeichnung, aLaNr, aAenderungAmUnix);
+    result := mLafaktuDB.SaveBuchung(aID,aRechnungNr,aPosNr, aKundenNr, aKonto, aStKz, aNettobetrag, aBruttobetrag, aBuchText,aRechnungdatum, aWaehrung, aPI, aPB,aPA,aAnalyseNr, aPaket,aProbenbezeichnung, aLaNr, aAenderungAmUnix, aExtraText);
   finally
     mLafaktuDB.Free;
   end;
+end;
+
+procedure TLafaktuDB.UpdateExtraText(aID: Integer; const aExtraText: string);
+begin
+  try
+    fExtraTextProc.Parameters.ParamByName('@ID').Value := aID;
+    TDataDB.StaticSetStringProcPara(fExtraTextProc.Parameters.ParamByName('@ExtraText'),aExtraText);
+    fExtraTextProc.ExecProc;
+  except
+    on E : Exception
+    do raise ELafaktu.Create('TLafaktuDB.UpdateExtraText' + #13#10 + E.Message);
+ end
 end;
 
 
