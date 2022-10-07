@@ -434,7 +434,7 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
                     Strip(ProbenBez),
                     aLaNr,
                     mAenderungsdatUnix,
-                    '' // aExtraText
+                    aExtraText
                     );
      end else
      begin
@@ -462,17 +462,17 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
                           Strip(ProbenBez),
                           aLaNr,
                           mAenderungsdatUnix,
-                          fQR_AusBuchung.FieldByName('ExtraText').AsString
+                          Trim(fQR_AusBuchung.FieldByName('ExtraText').AsString)
                           );
            end;
 
            if((Trim(aExtraText) <> '')
            and not SameText(fQR_AusBuchung.FieldByName('ExtraText').AsString, aExtraText))
            then begin
-              if(Trim(fQR_AusBuchung.FieldByName('ExtraText').AsString) <> '')
-              then UpdateExtraText(fQR_AusBuchung.FieldByName('ID').AsInteger,
-                                   fQR_AusBuchung.FieldByName('ExtraText').AsString + #13#10 +aExtraText)
-              else UpdateExtraText(fQR_AusBuchung.FieldByName('ID').AsInteger, aExtraText);
+//              if(Trim(fQR_AusBuchung.FieldByName('ExtraText').AsString) <> '')
+//              then UpdateExtraText(fQR_AusBuchung.FieldByName('ID').AsInteger, aExtraText)
+//              else UpdateExtraText(fQR_AusBuchung.FieldByName('ID').AsInteger, aExtraText);
+              UpdateExtraText(fQR_AusBuchung.FieldByName('ID').AsInteger, aExtraText);
            end;//if
          finally
            fQR_AusBuchung.Next;
