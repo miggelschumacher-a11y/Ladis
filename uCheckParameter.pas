@@ -15,7 +15,7 @@ type
   }
   TCheckParameter = class abstract(TInterfacedObject)
   protected
-    fListe: TStringListEx;
+    fListe: TStringlistEx;
     fPruefPara: TPruefPara;
     procedure EvalParaNichtGefunden(var aMsg: TMessage);
     procedure PrepEmail(var aEmailPara: TStringList; aInfo: TStringList; aKundeNr: Integer); virtual;
@@ -28,7 +28,7 @@ type
     "aParameterListe" ist normalerweise identisch mit "fListe" dieser Klasse.
     }
     procedure Pruefen(aParameterListe: TStringList); virtual;
-    property Liste: TStringListEx read fListe;
+    property Liste: TStringlistEx read fListe;
   end;
 
 

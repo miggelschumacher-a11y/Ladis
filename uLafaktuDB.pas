@@ -15,6 +15,7 @@ type
     fQR_PaNrBuchung: TADOQuery;
     fQR_FindBuchung: TADOQuery;
     fQR_AuftragPos: TADOQuery;
+    fQR_Keyword: TADOQuery;
     fExtraTextProc: TADOStoredProc;
     fUI_AuftragPos: TADOStoredProc;
     fAdoConnection: TAdoConnection;
@@ -39,7 +40,10 @@ type
     procedure PrepSelectKopfSql;
     procedure PrepSelectPosSql;
     procedure SetBuchungSql(aQuery: TADOQuery);
+    procedure SetKeywordSql(aQuery: TADOQuery);
   public
+    type
+      TKeywordAttr = ( Ohne, ParameterStart, IsNoKeyword);
     constructor Create(const aConnectionString: string);
     destructor Destroy; override;
     function SaveAuftragPosPrim(aAuftragKopfNummer, aBelegNr, aPos: Integer; aBelegArt: char; aLaNummer: integer; const aBezeichnung: string; aMenge, aEinzelpreis, aRabattPreis, aGesamtNetto: extended; aMwstKz: integer; aGesamtBrutto: extended; const aEinheit: string; aBemerkungKennz: integer; aRabattProzent: extended; aBiodataArbeit_, aPaketFlag: integer; const aStrukturKey: string; aEinzelUsd, aGesamtUsd: extended; aStatus: TLafaktuStatus; aUlfd: integer; aID: integer = 0): Integer;
@@ -55,6 +59,7 @@ type
     class function StaticLaden(const aConnectionString: string; aNummer: Integer): Int64; static;
     function LadeKopfDaten(aQuery: TADOQuery; aNummer: int64): Boolean;
     function LadeBuchDaten(aQuery: TADOQuery; const aPB: string; aBelegNr: int64; aPosNr: integer; aPaNrListe: TNummernListe; aAenderungsDatum, aVonAenderungsDatum, aBisAenderungsDatum: TDateTime): Boolean;
+    function LadeKeywords(aQuery: TADOQuery): Boolean;
     function LadePosDaten(aQuery: TADOQuery; aNummer: int64; aUlfd, aPos: Integer): Boolean;
     function SaveBuchung(aID: Integer; aRechnungNr: int64; aPosNr, aKundenNr, aKonto: integer; aStKz: Byte; aNettobetrag, aBruttobetrag: Extended; aBuchText: string; aRechnungdatum: TDateTime; const aWaehrung: string; aPI: Int64; const aPB: string; aPA: Int64; aAnalyseNr, aPaket: integer; const aProbenbezeichnung: string; aLaNr: Integer; aAenderungAmUnix: int64; const aExtraText: string): Integer;
     class function StaticSaveBuchung(const aConnectionString: string; aID: Integer; aRechnungNr: int64; aPosNr, aKundenNr, aKonto: integer; aStKz: Byte; aNettobetrag, aBruttobetrag: Extended; aBuchText: string; aRechnungdatum: TDateTime; const aWaehrung: string; aPI: Int64; const aPB: string; aPA: Int64; aAnalyseNr, aPaket: integer; const aProbenbezeichnung: string; aLaNr: Integer; aAenderungAmUnix: int64; const aExtraText: string): Integer; static;
@@ -148,10 +153,15 @@ begin
   fExtraTextProc.Connection := fAdoConnection;
   fExtraTextProc.Prepared := true;
   fExtraTextProc.Parameters.Refresh;
+
+  fQR_Keyword := TADOQuery.Create(nil);
+  fQR_Keyword.Connection := fAdoConnection;
+  fQR_Keyword.Prepared := true;
 end;
 
 destructor TLafaktuDB.Destroy;
 begin
+  FreeAndNil(fQR_Keyword);
   FreeAndNil(fExtraTextProc);
   FreeAndNil(fQR_PaNrBuchung);
   FreeAndNil(fBuchungWhereSql);
@@ -389,6 +399,28 @@ begin
                 0, // VonAenderungsDatum
                 aBisAenderungsDatum
                 );
+end;
+
+function TLafaktuDB.LadeKeywords(aQuery: TADOQuery): Boolean;
+var
+  mPtrQuery: TADOQuery;
+begin
+  result := false;
+
+  if Assigned(aQuery)
+  then mPtrQuery := aQuery
+  else mPtrQuery := fQR_Keyword;
+
+  mPtrQuery.Close;
+  try
+    SetKeywordSql(mPtrQuery);
+    mPtrQuery.Sql.Add('where 1=1');
+    mPtrQuery.Open;
+    result := not mPtrQuery.IsEmpty;
+  except
+    on E : Exception
+    do raise Exception.CreateFmt('TLafaktuDB.LadeKeywords'+#13#10+'%s',[E.Message]);
+  end;
 end;
 
 function TLafaktuDB.LadeKopf(aNummer: Integer): Integer;
@@ -930,6 +962,16 @@ begin
   aQuery.SQL.Add('from Buchung_V');
 end;
 
+procedure TLafaktuDB.SetKeywordSql(aQuery: TADOQuery);
+begin
+  aQuery.SQL.Clear;
+  aQuery.SQL.Add('select');
+  aQuery.SQL.Add('ID');
+  aQuery.SQL.Add(',Keyword');
+  aQuery.SQL.Add(',Attribute');
+  aQuery.SQL.Add('from BuchungKeyword_V');
+end;
+
 class function TLafaktuDB.StaticLaden(const aConnectionString: string; aNummer: Integer): Int64;
 var
   mLafaktuDB: TLafaktuDB;
@@ -963,7 +1005,7 @@ begin
   except
     on E : Exception
     do raise ELafaktu.Create('TLafaktuDB.UpdateExtraText' + #13#10 + E.Message);
- end
+  end
 end;
 
 

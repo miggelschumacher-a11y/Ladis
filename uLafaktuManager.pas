@@ -50,6 +50,7 @@ type
     fMsgWin: THandle;
     fMemDataIsLoadingEvent: THandle;
     fQR_AusBuchung: TADOQuery;
+    fQR_Keyword: TADOQuery;
     fConnectionString: string;
     procedure DoExportPrim(aVonDatum, aBisDatum: TDateTime; aExportBelegKopfDB: TFakturKopfDB_Fn; aExportBelegPosFn: TFakturPosFn; aLafaktuBelegTyp: TLafaktuBelegTyp);
     procedure DoMemDataPrim(aJahr: Integer; aFileStream: TFileStream; aFakturBelegKopf: IFakturBelegKopf);
@@ -100,7 +101,7 @@ type
 implementation
 
 uses uDatei, Funktion, IOUtils, Sonstig, FmtBCD, uLafaktuBelegForm, DateUtils,Variants,
-  Calls, uConvertDatum, Druck1, Mvz, InfoText, NetzIO, uLafaktuFixDaten, JclStrings, uNummernliste, uStringlistEx;
+  Calls, uConvertDatum, Druck1, Mvz, InfoText, NetzIO, uLafaktuFixDaten, JclStrings, uNummernliste, uStringlistEx, uBuchung;
 
 {
 ************************************************************************************************************************************************************************************************************************************************* TLafaktuManager **************************************************************************************************************************************************************************************************************************************************
@@ -121,10 +122,13 @@ begin
   fQR_AusBuchung.ConnectionString := aConnectionString;
   fQR_AusBuchung.Prepared := true;
   fConnectionString := aConnectionString;
+  fQR_Keyword := TADOQuery.Create(nil);
+  fQR_Keyword.ConnectionString := aConnectionString;
 end;
 
 destructor TLafaktuManager.Destroy;
 begin
+  FreeAndNil(fQR_Keyword);
   FreeAndNil(fQR_AusBuchung);
   FreeAndNil(fLafaktuMemData);
   FreeAndNil(fProgressbarData);
@@ -178,33 +182,43 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
                            end;
     Data : AuftragType_LaFaktu;
 
-    const
-      cKeyWords : array[0..10] of string = ('Intertek-Auftrag-Nr. ',
-                                            'Intertek-Order-No. ',
-                                            'Prüfbericht-Nr. PB',
-                                            'Analytical Report No.' ,
-                                            'Unsere Nr: PI',
-                                            'Our Reference: PI',
-                                            'Ihre Probe: ',
-                                            'Your Reference: ',
-                                            'with following parameter(s)',
-                                            'mit folgenden Parameter(n)',
-                                            '<L>'
-                                            );
+//    const
+//      cKeyWords : array[0..10] of string = ('Intertek-Auftrag-Nr. ',
+//                                            'Intertek-Order-No. ',
+//                                            'Prüfbericht-Nr. PB',
+//                                            'Analytical Report No.' ,
+//                                            'Unsere Nr: PI',
+//                                            'Our Reference: PI',
+//                                            'Ihre Probe: ',
+//                                            'Your Reference: ',
+//                                            'with following parameter(s)',
+//                                            'mit folgenden Parameter(n)',
+//                                            '<L>'
+//                                            );
 
-    function CheckKeyWords(const aText: string):Boolean;
+    function CheckKeyword(const aText: string):TLafaktuDB.TKeywordAttr;
     var
-      I: Integer;
+      s: string;
     begin
-      result := false;
-      for I := 0 to Length(cKeyWords) - 1
-      do begin
-        if (Pos(cKeyWords[i],aText) > 0)
-        then begin
-          result := true;
-          exit;
-        end;
-      end;//for
+      result := TLafaktuDB.TKeywordAttr.IsNoKeyword;
+      if fQR_Keyword.Locate('KeyWord',Trim(aText),[loCaseInsensitive,loPartialKey])
+      then result := TLafaktuDB.TKeywordAttr(fQR_Keyword.FieldByName('Attribute').AsInteger)
+      else begin
+        fQR_Keyword.First;
+        while not fQR_Keyword.Eof
+        do begin
+          s := Trim(fQR_Keyword.FieldByName('KeyWord').AsString);
+          if(StrFind(Trim(fQR_Keyword.FieldByName('KeyWord').AsString),aText) > 0)
+          then begin
+            result := TLafaktuDB.TKeywordAttr(fQR_Keyword.FieldByName('Attribute').AsInteger);
+            exit;
+          end;//if
+          fQR_Keyword.Next;
+        end;//while
+      end;
+//      result := fQR_Keyword.Locate('KeyWord;Attribute',
+//                                   VarArrayOf([Trim(aText),Integer(TLafaktuDB.TKeywordAttr.ParameterStart)]),
+//                                   [loCaseInsensitive]);
     end;
 
     function CheckBuchung(aAufSatz : AuftragPostenType_LaFaktu):Boolean;
@@ -289,6 +303,8 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
       mPA64: Int64;
       mAnalyseNr: integer;
       mAenderungsdatUnix: int64;
+      mExtraTextArbeit : string;
+      mExtraTextDB : string;
     begin
       result := false;
 
@@ -466,13 +482,15 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
                           );
            end;
 
-           if((Trim(aExtraText) <> '')
-           and not SameText(fQR_AusBuchung.FieldByName('ExtraText').AsString, aExtraText))
+           mExtraTextDB := Trim(fQR_AusBuchung.FieldByName('ExtraText').AsString);
+           mExtraTextArbeit := Trim(aExtraText);
+           if((Trim(mExtraTextArbeit) <> '')
+           and (StrFind(mExtraTextArbeit, mExtraTextDB) = 0))
            then begin
-//              if(Trim(fQR_AusBuchung.FieldByName('ExtraText').AsString) <> '')
-//              then UpdateExtraText(fQR_AusBuchung.FieldByName('ID').AsInteger, aExtraText)
-//              else UpdateExtraText(fQR_AusBuchung.FieldByName('ID').AsInteger, aExtraText);
-              UpdateExtraText(fQR_AusBuchung.FieldByName('ID').AsInteger, aExtraText);
+              if(mExtraTextDB <> '')
+              then UpdateExtraText(fQR_AusBuchung.FieldByName('ID').AsInteger, mExtraTextDB + #13#10 + mExtraTextArbeit)
+              else UpdateExtraText(fQR_AusBuchung.FieldByName('ID').AsInteger, mExtraTextArbeit);
+//              UpdateExtraText(fQR_AusBuchung.FieldByName('ID').AsInteger, aExtraText);
            end;//if
          finally
            fQR_AusBuchung.Next;
@@ -528,6 +546,9 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
       AufSatz : AuftragPostenType_LaFaktu;
       mPaketNr: Integer;
       mExtraText: string;
+      mParameterModus: Boolean;
+      mRechnungNr: Int64;
+      mBuchListe: TBuchListe;
     begin
       mPaketNr := 0;
       mExtraText := '';
@@ -548,6 +569,8 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
       fa.Position:=0;
       PosNr:=0;
       BereitsGebuchtFlag:=false;
+
+      mBuchListe: TBuchListe;
 
       while fa.Position<fa.Size
       do begin
@@ -613,11 +636,6 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
           LastProbBez:=st;  // Probenbezeichnung extrahiert
         end;
 
-        mExtraText := Strip(AufSatz.Bezeichnung);
-        if CheckKeyWords(mExtraText)
-        then mExtraText := ''
-        else mExtraText := Trim(Strip(AufSatz.Bezeichnung));
-
         if RgArt=2
         // eine Proforma-Rg verbuchen, Rabatt berücksichtigen
         then begin
@@ -639,10 +657,21 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
           then AufSatz.GesamtBrutto:=AufSatz.GesamtBrutto+Val64(Rdm(AufSatz.GesamtNetto*MwSatz/10000));
         end;
 
+        mExtraText := '';
+        if mParameterModus
+        then begin
+          if (CheckKeyword(Trim(Strip(AufSatz.Bezeichnung))) = TLafaktuDB.TKeywordAttr.Ohne)
+          then mParameterModus := false
+          else mExtraText := Trim(Strip(AufSatz.Bezeichnung));
+        end;//if
+
         if CheckBuchung(AufSatz)
-        or (Trim(mExtraText) <> '')
+        or (mParameterModus and (Trim(mExtraText) <> ''))
         //or (AufSatz.GesamtNetto<>0)  // true nicht möglich 09.08.2016 auch Null-Rechnungen verbuchen
         then begin
+          //Rechnung-Nr
+          TryStrToInt64(Strip(Data.RechnungNummer),mRechnungNr);
+
           k:=AnalyseVz.ReadInt(MerkLanr);           // Umstieg in 5/2011 von alt auf neu: andere Nr
           if (Length(Stri(MerkLaNr))>=8) or (k>0)
           then begin
@@ -800,9 +829,13 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
           Buche(ar.MwKz,ar.Konto,ar.GKonto,ar.Kost,ar.Brutto,ar.Netto,'PI'+LastPinr,LastPbNr,LastPaNr,Stri(MerkLaNr),LastProbBez,PosNr, MerkLaNr, mPaketNr, mExtraText);
           BereitsGebuchtFlag:=true;  // mind. ein Posten wurde gebucht, damit ist die Rg-Nr bekannt
         end;//if
+
+        if not mParameterModus
+        and (CheckKeyword(Trim(Strip(AufSatz.Bezeichnung))) = TLafaktuDB.TKeywordAttr.ParameterStart)
+        then mParameterModus := true
       end; // while
 
-      if BereitsGebuchtFlag=false  // Rechnungen ohne Posten auch buchen, um RgNr zu übermitteln
+      if (BereitsGebuchtFlag=false)  // Rechnungen ohne Posten auch buchen, um RgNr zu übermitteln
         then
           begin
             Clear(AufSatz,Sizeof(AufSatz));  // mit Leersatz verbuchen
@@ -1007,6 +1040,8 @@ begin
   mIntercompanyStl:=TStringlist.Create;
   try
     mLafaktuFixDaten.LoadFixDaten;
+    fLafaktuDB.LadeKeywords(fQR_Keyword);
+
     if vz=''
     then vz:=Strip(mLafaktuFixDaten.FixData.FibuDatei);
 
