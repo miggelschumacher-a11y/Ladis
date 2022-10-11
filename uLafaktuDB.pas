@@ -4,7 +4,8 @@ interface
 
 uses
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs,
-  Data.DB, Data.Win.ADODB, uAuftragKopf, uRechnung, uGutschrift, Typen, uAuftragPos, uLafaktu, uNummernliste;
+  Data.DB, Data.Win.ADODB, uAuftragKopf, uRechnung, uGutschrift, Typen,
+  uAuftragPos, uLafaktu, uNummernliste;
 
 type
   TLafaktuDB = class(TInterfacedObject)
@@ -43,14 +44,14 @@ type
     procedure SetKeywordSql(aQuery: TADOQuery);
   public
     type
-      TKeywordAttr = ( Ohne, ParameterStart, IsNoKeyword);
+      TKeywordAttr = (Ohne, ParameterStart, IsNoKeyword);
     constructor Create(const aConnectionString: string);
     destructor Destroy; override;
-    function SaveAuftragPosPrim(aAuftragKopfNummer, aBelegNr, aPos: Integer; aBelegArt: char; aLaNummer: integer; const aBezeichnung: string; aMenge, aEinzelpreis, aRabattPreis, aGesamtNetto: extended; aMwstKz: integer; aGesamtBrutto: extended; const aEinheit: string; aBemerkungKennz: integer; aRabattProzent: extended; aBiodataArbeit_, aPaketFlag: integer; const aStrukturKey: string; aEinzelUsd, aGesamtUsd: extended; aStatus: TLafaktuStatus; aUlfd: integer; aID: integer = 0): Integer;
-    function SaveAuftragKopf(aNummer: Integer; aRechGut: AnsiChar; const aKuerzel: string; aAenderungsdat: TDatetime; aKuNummer: integer; const aKuName1, aKuName2, aKuStrasse, aKuOrt, aKuTelefon: string; aLiNummer: integer; const aLiName1, aLiName2, aLiStrasse, aLiOrt, aLiBemerk, aKuLand: string; aPreisTabelle: integer; aBestellDat: Tdatetime; const aBestellName, aBestellZeichen, aUnserZeichen, aTermin, aFusstext: string; aRechnungFlag: integer; aRechDat: TDateTime; const aRechnungNummer:
-        string; aRechnungNetto0, aRechnungNetto1, aRechnungNetto2, aRechnungNetto3, aRechnungMwst1, aRechnungMwst2, aRechnungMwst3, aRechnungBrutto1, aRechnungBrutto2, aRechnungBrutto3: int64; aRechnungMwstSatz1, aRechnungMwstSatz2, aRechnungMwstSatz3, aEndbetrag: extended; aSkontoTage: integer; aSkontoProzent: extended; aNettoTage: integer; aSkontoZiel: TDateTime; aSkontoAbzug: int64; aNettoZiel: TDateTime; aErledigt, aFibuFertig: integer; const aKuName3: string; aSprache, aMwstKz, aPaList01,
-        aPaList02, aPaList03, aPaList04, aPaList05, aPaList06, aPaList07, aPaList08, aPaList09, aPaList10, aPaList11, aPaList12, aPaList13, aPaList14, aPaList15, aPaList16, aPaList17, aPaList18, aPaList19, aPaList20, aPaList21, aPaList22, aPaList23, aPaList24, aPaList25, aPaList26, aPaList27, aPaList28, aPaList29, aPaList30: integer; const aUmstId: string; aAltRgKopf: integer; aLeistVonDat, aLeistBisDat: TDatetime; aUsdEurKurs: extended; aUsdEndbetrag: int64; aSammelKz, aSammelRgNr: integer;
-        aID: integer = 0): Integer;
+    function SaveAuftragPosPrim(aAuftragKopfNummer, aBelegNr, aPos: Integer; aBelegArt: Char; aLaNummer: Integer; const aBezeichnung: string; aMenge, aEinzelpreis, aRabattPreis, aGesamtNetto: extended; aMwstKz: Integer; aGesamtBrutto: extended; const aEinheit: string; aBemerkungKennz: Integer; aRabattProzent: extended; aBiodataArbeit_, aPaketFlag: Integer; const aStrukturKey: string; aEinzelUsd, aGesamtUsd: extended; aStatus: TLafaktuStatus; aUlfd: Integer; aID: Integer = 0): Integer;
+    function SaveAuftragKopf(aNummer: Integer; aRechGut: AnsiChar; const aKuerzel: string; aAenderungsdat: TDatetime; aKuNummer: Integer; const aKuName1, aKuName2, aKuStrasse, aKuOrt, aKuTelefon: string; aLiNummer: Integer; const aLiName1, aLiName2, aLiStrasse, aLiOrt, aLiBemerk, aKuLand: string; aPreisTabelle: Integer; aBestellDat: TDatetime; const aBestellName, aBestellZeichen, aUnserZeichen, aTermin, aFusstext: string; aRechnungFlag: Integer; aRechDat: TDatetime; const aRechnungNummer:
+        string; aRechnungNetto0, aRechnungNetto1, aRechnungNetto2, aRechnungNetto3, aRechnungMwst1, aRechnungMwst2, aRechnungMwst3, aRechnungBrutto1, aRechnungBrutto2, aRechnungBrutto3: int64; aRechnungMwstSatz1, aRechnungMwstSatz2, aRechnungMwstSatz3, aEndbetrag: extended; aSkontoTage: Integer; aSkontoProzent: extended; aNettoTage: Integer; aSkontoZiel: TDatetime; aSkontoAbzug: int64; aNettoZiel: TDatetime; aErledigt, aFibuFertig: Integer; const aKuName3: string; aSprache, aMwstKz, aPaList01,
+        aPaList02, aPaList03, aPaList04, aPaList05, aPaList06, aPaList07, aPaList08, aPaList09, aPaList10, aPaList11, aPaList12, aPaList13, aPaList14, aPaList15, aPaList16, aPaList17, aPaList18, aPaList19, aPaList20, aPaList21, aPaList22, aPaList23, aPaList24, aPaList25, aPaList26, aPaList27, aPaList28, aPaList29, aPaList30: Integer; const aUmstId: string; aAltRgKopf: Integer; aLeistVonDat, aLeistBisDat: TDatetime; aUsdEurKurs: extended; aUsdEndbetrag: int64; aSammelKz, aSammelRgNr: Integer;
+        aID: Integer = 0): Integer;
     function SaveGutPos(aBelegKopf: IFakturBelegKopf; aAuftragPos: TAuftragPos; aID: Integer = 0): Integer;
     function SaveRgPos(aBelegKopf: IFakturBelegKopf; aAuftragPos: TAuftragPos; aID: Integer = 0): Integer;
     function LadeKopf(aNummer: Integer): Integer;
@@ -58,13 +59,13 @@ type
     function LadePos(aNummer, aUlfd: Integer): Boolean;
     class function StaticLaden(const aConnectionString: string; aNummer: Integer): Int64; static;
     function LadeKopfDaten(aQuery: TADOQuery; aNummer: int64): Boolean;
-    function LadeBuchDaten(aQuery: TADOQuery; const aPB: string; aBelegNr: int64; aPosNr: integer; aPaNrListe: TNummernListe; aAenderungsDatum, aVonAenderungsDatum, aBisAenderungsDatum: TDateTime): Boolean;
+    function LadeBuchDaten(aQuery: TADOQuery; const aPB: string; aBelegNr: int64; aPosNr: Integer; aPaNrListe: TNummernListe; aAenderungsDatum, aVonAenderungsDatum, aBisAenderungsDatum : TDatetime): Boolean;
     function LadeKeywords(aQuery: TADOQuery): Boolean;
     function LadePosDaten(aQuery: TADOQuery; aNummer: int64; aUlfd, aPos: Integer): Boolean;
-    function SaveBuchung(aID: Integer; aRechnungNr: int64; aPosNr, aKundenNr, aKonto: integer; aStKz: Byte; aNettobetrag, aBruttobetrag: Extended; aBuchText: string; aRechnungdatum: TDateTime; const aWaehrung: string; aPI: Int64; const aPB: string; aPA: Int64; aAnalyseNr, aPaket: integer; const aProbenbezeichnung: string; aLaNr: Integer; aAenderungAmUnix: int64; const aExtraText: string): Integer;
-    class function StaticSaveBuchung(const aConnectionString: string; aID: Integer; aRechnungNr: int64; aPosNr, aKundenNr, aKonto: integer; aStKz: Byte; aNettobetrag, aBruttobetrag: Extended; aBuchText: string; aRechnungdatum: TDateTime; const aWaehrung: string; aPI: Int64; const aPB: string; aPA: Int64; aAnalyseNr, aPaket: integer; const aProbenbezeichnung: string; aLaNr: Integer; aAenderungAmUnix: int64; const aExtraText: string): Integer; static;
+    function SaveBuchung(aID: Integer; aRechnungNr: int64; aPosNr, aKundenNr, aKonto, aStKz: Integer; aNettobetrag, aBruttobetrag: extended; aBuchText: string; aRechnungdatum: TDatetime; const aWaehrung: string; aPI: int64; const aPB: string; aPA: int64; aAnalyseNr, aPaket: Integer; const aProbenbezeichnung: string; aLaNr: Integer; aAenderungAmUnix: int64; const aParameters: string; aSubPosNr: Integer): Integer;
+    class function StaticSaveBuchung(const aConnectionString: string; aID: Integer; aRechnungNr: int64; aPosNr, aKundenNr, aKonto, aStKz: Integer; aNettobetrag, aBruttobetrag: extended; aBuchText: string; aRechnungdatum: TDatetime; const aWaehrung: string; aPI: int64; const aPB: string; aPA: int64; aAnalyseNr, aPaket: Integer; const aProbenbezeichnung: string; aLaNr: Integer; aAenderungAmUnix: int64; const aParameters: string; aSubPosNr: Integer): Integer; static;
     //1 Gibt die Datensatz-ID zurueck
-    function FindBuchung(aBelegNr: int64; aPosNr: integer; aQuery: TADOQuery = nil): Integer; overload;
+    function FindBuchung(aBelegNr: int64; aPosNr: Integer; aQuery: TADOQuery = nil): Integer; overload;
     //1 Gibt die Datensatz-ID zurueck
     function FindBuchung(aBelegNr: int64; aQuery: TADOQuery = nil): Integer; overload;
     //1 Gibt die Datensatz-ID zurueck
@@ -78,8 +79,8 @@ type
     Lädt alle Buchungen, die ein kleineres Aenderungs-Datum haben,
     als das im Parameter.
     }
-    procedure LadeBuchungPerAenderungsDatum(aBisAenderungsDatum: TDateTime; aQuery: TADOQuery = nil);
-    procedure UpdateExtraText(aID: Integer; const aExtraText: string);
+    procedure LadeBuchungPerAenderungsDatum(aBisAenderungsDatum: TDatetime; aQuery: TADOQuery = nil);
+    procedure UpdateExtraText(aID: Integer; const aParameters: string);
     property AdoConnection: TAdoConnection read fAdoConnection;
     property QR_AuftragPos: TADOQuery read fQR_AuftragPos;
     property QR_AuftragKopf: TADOQuery read fQR_AuftragKopf;
@@ -87,11 +88,13 @@ type
     property QR_AenderungsDatumBuchung: TADOQuery read fQR_PaNrBuchung;
   end;
 
-
 implementation
 
-
 uses Sonstig, uException, Calls, uConvertDatum, dDB;
+
+{
+  **************************************************************************************************************************************************************************************************************************************************** TLafaktuDB ****************************************************************************************************************************************************************************************************************************************************
+}
 {
 **************************************************************************************************************************************************************************************************************************************************** TLafaktuDB ****************************************************************************************************************************************************************************************************************************************************
 }
@@ -123,10 +126,10 @@ begin
   fQR_AuftragPos.Connection := fAdoConnection;
   fQR_AuftragPos.Prepared := true;
   fQR_AuftragPos.BeforePost := AuftragPosBeforePost;
-  fSelectKopfSql := TStringList.Create();
-  fWhereKopfSql := TStringList.Create();
-  fSelectPosSql := TStringList.Create();
-  fWherePosSql := TStringList.Create();
+  fSelectKopfSql := TStringlist.Create();
+  fWhereKopfSql := TStringlist.Create();
+  fSelectPosSql := TStringlist.Create();
+  fWherePosSql := TStringlist.Create();
 
   fQR_Buchung := TADOQuery.Create(nil);
   fQR_Buchung.Connection := fAdoConnection;
@@ -191,26 +194,24 @@ begin
 end;
 
 //1 Gibt die Datensatz-ID zurueck
-function TLafaktuDB.FindBuchung(aBelegNr: int64; aPosNr: integer; aQuery: TADOQuery = nil): Integer;
+function TLafaktuDB.FindBuchung(aBelegNr: int64; aPosNr: Integer; aQuery: TADOQuery = nil): Integer;
 var
   mPtrQuery: TADOQuery;
 begin
-  if Assigned(aQuery)
-  then mPtrQuery := aQuery
-  else mPtrQuery := fQR_FindBuchung;
+  if Assigned(aQuery) then
+    mPtrQuery := aQuery
+  else
+    mPtrQuery := fQR_FindBuchung;
 
   fBuchungWhereSql.Clear;
   PrepBuchungBelegNrWhere;
   PrepBuchungPosNrWhere;
-  LadeBuchDaten(mPtrQuery,
-               '', // PB
-               aBelegNr,
-               aPosNr,
-               nil, // PA-Liste
-               0,  // AenderungsDatum
-               0, // VonAenderungsDatum
-               0  // BisAenderungsDatum
-                );
+  LadeBuchDaten(mPtrQuery, '', // PB
+    aBelegNr, aPosNr, nil, // PA-Liste
+    0, // AenderungsDatum
+    0, // VonAenderungsDatum
+    0 // BisAenderungsDatum
+    );
   result := mPtrQuery.FieldByName('ID').AsInteger;
 end;
 
@@ -219,21 +220,20 @@ function TLafaktuDB.FindBuchung(aBelegNr: int64; aQuery: TADOQuery = nil): Integ
 var
   mPtrQuery: TADOQuery;
 begin
-  if Assigned(aQuery)
-  then mPtrQuery := aQuery
-  else mPtrQuery := fQR_FindBuchung;
+  if Assigned(aQuery) then
+    mPtrQuery := aQuery
+  else
+    mPtrQuery := fQR_FindBuchung;
 
   fBuchungWhereSql.Clear;
   PrepBuchungBelegNrWhere;
-  LadeBuchDaten(mPtrQuery,
-               '', // PB
-               aBelegNr,
-               0, // aPosNr,
-               nil, // PA-Liste
-               0,  // AenderungsDatum
-               0, // VonAenderungsDatum
-               0  // BisAenderungsDatum
-                );
+  LadeBuchDaten(mPtrQuery, '', // PB
+    aBelegNr, 0, // aPosNr,
+    nil, // PA-Liste
+    0, // AenderungsDatum
+    0, // VonAenderungsDatum
+    0 // BisAenderungsDatum
+    );
   result := mPtrQuery.FieldByName('ID').AsInteger;
 end;
 
@@ -242,21 +242,20 @@ function TLafaktuDB.FindBuchung(const aPB: string; aQuery: TADOQuery = nil): Int
 var
   mPtrQuery: TADOQuery;
 begin
-  if Assigned(aQuery)
-  then mPtrQuery := aQuery
-  else mPtrQuery := fQR_FindBuchung;
+  if Assigned(aQuery) then
+    mPtrQuery := aQuery
+  else
+    mPtrQuery := fQR_FindBuchung;
 
   fBuchungWhereSql.Clear;
   PrepBuchungPB_Where;
-  LadeBuchDaten(mPtrQuery,
-                aPB,
-                0, // BelegNr
-                0, // PosNr
-                nil, // PA-Liste
-                0, // AenderungsDatum
-                0, // VonAenderungsDatum
-                0  // BisAenderungsDatum
-                );
+  LadeBuchDaten(mPtrQuery, aPB, 0, // BelegNr
+    0, // PosNr
+    nil, // PA-Liste
+    0, // AenderungsDatum
+    0, // VonAenderungsDatum
+    0 // BisAenderungsDatum
+    );
   result := mPtrQuery.FieldByName('ID').AsInteger;
 end;
 
@@ -268,27 +267,26 @@ function TLafaktuDB.FindBuchung(aPaNrListe: TNummernListe; aQuery: TADOQuery = n
 var
   mPtrQuery: TADOQuery;
 begin
-  if Assigned(aQuery)
-  then mPtrQuery := aQuery
-  else mPtrQuery := fQR_PaNrBuchung;
+  if Assigned(aQuery) then
+    mPtrQuery := aQuery
+  else
+    mPtrQuery := fQR_PaNrBuchung;
 
   fBuchungWhereSql.Clear;
   PrepBuchungPaNrWhere(aPaNrListe.Count);
-  LadeBuchDaten(mPtrQuery,
-                '', // PB
-                0, //aBelegNr,
-                0, //aPosNr,
-                aPaNrListe,
-                0, // AenderungsDatum,
-                0, // VonAenderungsDatum
-                0 //BisAenderungsDatum
-                );
+  LadeBuchDaten(mPtrQuery, '', // PB
+    0, // aBelegNr,
+    0, // aPosNr,
+    aPaNrListe, 0, // AenderungsDatum,
+    0, // VonAenderungsDatum
+    0 // BisAenderungsDatum
+    );
   result := (mPtrQuery.RecordCount > 0);
 end;
 
-function TLafaktuDB.LadeBuchDaten(aQuery: TADOQuery; const aPB: string; aBelegNr: int64; aPosNr: integer; aPaNrListe: TNummernListe; aAenderungsDatum, aVonAenderungsDatum, aBisAenderungsDatum: TDateTime): Boolean;
+function TLafaktuDB.LadeBuchDaten(aQuery: TADOQuery; const aPB: string; aBelegNr: int64; aPosNr: Integer; aPaNrListe: TNummernListe; aAenderungsDatum, aVonAenderungsDatum, aBisAenderungsDatum : TDatetime): Boolean;
 var
-  mPara : TParameter;
+  mPara: TParameter;
   I: Integer;
 begin
   result := false;
@@ -301,75 +299,76 @@ begin
       aQuery.Prepared := true;
 
       mPara := aQuery.Parameters.FindParam('PB');
-      if (mPara <> nil)
-      then begin
+      if (mPara <> nil) then
+      begin
         mPara.Direction := TParameterDirection.pdInput;
         mPara.DataType := TFieldType.ftString;
         mPara.Value := aPB;
-      end;//if
+      end; // if
 
       mPara := aQuery.Parameters.FindParam('Rechnungnr');
-      if (mPara <> nil)
-      then begin
+      if (mPara <> nil) then
+      begin
         mPara.Direction := TParameterDirection.pdInput;
         mPara.DataType := TFieldType.ftLargeInt;
         mPara.Value := aBelegNr;
-      end;//if
+      end; // if
 
       mPara := aQuery.Parameters.FindParam('PosNr');
-      if (mPara <> nil)
-      then begin
+      if (mPara <> nil) then
+      begin
         mPara.Direction := TParameterDirection.pdInput;
         mPara.DataType := TFieldType.ftInteger;
         mPara.Value := aPosNr;
-      end;//if
+      end; // if
 
-      if Assigned(aPaNrListe)
-      then begin
-        for I := 0 to aPaNrListe.Count - 1
-        do begin
-          mPara := aQuery.Parameters.FindParam('PA'+ IntToStr(i));
-          if (mPara <> nil)
-          then begin
+      if Assigned(aPaNrListe) then
+      begin
+        for I := 0 to aPaNrListe.Count - 1 do
+        begin
+          mPara := aQuery.Parameters.FindParam('PA' + IntToStr(I));
+          if (mPara <> nil) then
+          begin
             mPara.Direction := TParameterDirection.pdInput;
             mPara.DataType := TFieldType.ftLargeInt;
-            mPara.Value := aPaNrListe[i];
-          end;//if
-        end;//for
-      end;//if
+            mPara.Value := aPaNrListe[I];
+          end; // if
+        end; // for
+      end; // if
 
       mPara := aQuery.Parameters.FindParam('VonAenderungAm');
-      if (mPara <> nil)
-      then begin
+      if (mPara <> nil) then
+      begin
         mPara.Direction := TParameterDirection.pdInput;
         mPara.DataType := TFieldType.ftDateTime;
         mPara.Value := aVonAenderungsDatum;
-      end;//if
+      end; // if
 
       mPara := aQuery.Parameters.FindParam('BisAenderungAm');
-      if (mPara <> nil)
-      then begin
+      if (mPara <> nil) then
+      begin
         mPara.Direction := TParameterDirection.pdInput;
         mPara.DataType := TFieldType.ftDateTime;
-//        mPara.Value :=  TConvertDatum.Static_DbDateToStr(aBisAenderungsDatum);
-        mPara.Value :=  aBisAenderungsDatum;
-      end;//if
+        // mPara.Value :=  TConvertDatum.Static_DbDateToStr(aBisAenderungsDatum);
+        mPara.Value := aBisAenderungsDatum;
+      end; // if
 
       mPara := aQuery.Parameters.FindParam('AenderungAm');
-      if (mPara <> nil)
-      then begin
+      if (mPara <> nil) then
+      begin
         mPara.Direction := TParameterDirection.pdInput;
         mPara.DataType := TFieldType.ftDateTime;
         mPara.Value := aAenderungsDatum;
-      end;//if
+      end; // if
 
-//LadisSaveToFile(aQuery.Sql);
+      // LadisSaveToFile(aQuery.Sql);
 
       aQuery.Open;
       result := not aQuery.IsEmpty;
     except
-      on E : Exception
-      do raise Exception.CreateFmt('TLafaktuDB.LadeBuchDaten'+#13#10+'%s',[E.Message]);
+      on E: Exception do
+        raise Exception.CreateFmt('TLafaktuDB.LadeBuchDaten' + #13#10 + '%s',
+          [E.Message]);
     end;
   finally
     aQuery.EnableControls;
@@ -380,25 +379,24 @@ end;
 Lädt alle Buchungen, die ein kleineres Aenderungs-Datum haben,
 als das im Parameter.
 }
-procedure TLafaktuDB.LadeBuchungPerAenderungsDatum(aBisAenderungsDatum: TDateTime; aQuery: TADOQuery = nil);
+procedure TLafaktuDB.LadeBuchungPerAenderungsDatum(aBisAenderungsDatum: TDatetime; aQuery: TADOQuery = nil);
 var
   mPtrQuery: TADOQuery;
 begin
-  if Assigned(aQuery)
-  then mPtrQuery := aQuery
-  else mPtrQuery := fQR_PaNrBuchung;
+  if Assigned(aQuery) then
+    mPtrQuery := aQuery
+  else
+    mPtrQuery := fQR_PaNrBuchung;
 
   fBuchungWhereSql.Clear;
   PrepBuchungAenderungsdatumWhere(swtKleinerGleich);
-  LadeBuchDaten(mPtrQuery,
-                '', // PB
-                0, //aBelegNr,
-                0, //aPosNr,
-                nil, // PA-Liste
-                0, // AenderungsDatum
-                0, // VonAenderungsDatum
-                aBisAenderungsDatum
-                );
+  LadeBuchDaten(mPtrQuery, '', // PB
+    0, // aBelegNr,
+    0, // aPosNr,
+    nil, // PA-Liste
+    0, // AenderungsDatum
+    0, // VonAenderungsDatum
+    aBisAenderungsDatum);
 end;
 
 function TLafaktuDB.LadeKeywords(aQuery: TADOQuery): Boolean;
@@ -407,9 +405,10 @@ var
 begin
   result := false;
 
-  if Assigned(aQuery)
-  then mPtrQuery := aQuery
-  else mPtrQuery := fQR_Keyword;
+  if Assigned(aQuery) then
+    mPtrQuery := aQuery
+  else
+    mPtrQuery := fQR_Keyword;
 
   mPtrQuery.Close;
   try
@@ -418,8 +417,9 @@ begin
     mPtrQuery.Open;
     result := not mPtrQuery.IsEmpty;
   except
-    on E : Exception
-    do raise Exception.CreateFmt('TLafaktuDB.LadeKeywords'+#13#10+'%s',[E.Message]);
+    on E: Exception do
+      raise Exception.CreateFmt('TLafaktuDB.LadeKeywords' + #13#10 + '%s',
+        [E.Message]);
   end;
 end;
 
@@ -427,14 +427,15 @@ function TLafaktuDB.LadeKopf(aNummer: Integer): Integer;
 begin
   fWhereKopfSql.Clear;
   PrepNummerKopfWhere;
-  if LadeKopfDaten(fQR_AuftragKopf, aNummer)
-  then result := fQR_AuftragKopf.FieldByName('REC_ID').AsInteger
-  else result := 0;
+  if LadeKopfDaten(fQR_AuftragKopf, aNummer) then
+    result := fQR_AuftragKopf.FieldByName('REC_ID').AsInteger
+  else
+    result := 0;
 end;
 
 function TLafaktuDB.LadeKopfDaten(aQuery: TADOQuery; aNummer: int64): Boolean;
 var
-  mPara : TParameter;
+  mPara: TParameter;
 begin
   result := false;
   aQuery.DisableControls;
@@ -458,8 +459,9 @@ begin
       aQuery.Open;
       result := not aQuery.IsEmpty;
     except
-      on E : Exception do
-        raise Exception.CreateFmt('TLafaktuDB.LadeKopfDaten'+#13#10+'%s',[E.Message]);
+      on E: Exception do
+        raise Exception.CreateFmt('TLafaktuDB.LadeKopfDaten' + #13#10 + '%s',
+          [E.Message]);
     end;
   finally
     aQuery.EnableControls;
@@ -477,7 +479,7 @@ end;
 
 function TLafaktuDB.LadePosDaten(aQuery: TADOQuery; aNummer: int64; aUlfd, aPos: Integer): Boolean;
 var
-  mPara : TParameter;
+  mPara: TParameter;
 begin
   result := false;
   aQuery.DisableControls;
@@ -491,34 +493,35 @@ begin
       aQuery.Prepared := true;
 
       mPara := aQuery.Parameters.FindParam('Nummer');
-      if (mPara <> nil)
-      then begin
+      if (mPara <> nil) then
+      begin
         mPara.Direction := TParameterDirection.pdInput;
         mPara.DataType := TFieldType.ftInteger;
         mPara.Value := aNummer;
-      end;//if
+      end; // if
 
       mPara := aQuery.Parameters.FindParam('Ulfd');
-      if (mPara <> nil)
-      then begin
+      if (mPara <> nil) then
+      begin
         mPara.Direction := TParameterDirection.pdInput;
         mPara.DataType := TFieldType.ftInteger;
         mPara.Value := aUlfd;
-      end;//if
+      end; // if
 
       mPara := aQuery.Parameters.FindParam('Pos');
-      if (mPara <> nil)
-      then begin
+      if (mPara <> nil) then
+      begin
         mPara.Direction := TParameterDirection.pdInput;
         mPara.DataType := TFieldType.ftInteger;
         mPara.Value := aPos;
-      end;//if
+      end; // if
 
       aQuery.Open;
       result := not aQuery.IsEmpty;
     except
-      on E : Exception do
-        raise Exception.CreateFmt('TLafaktuDB.LadePosDaten'+#13#10+'%s',[E.Message]);
+      on E: Exception do
+        raise Exception.CreateFmt('TLafaktuDB.LadePosDaten' + #13#10 + '%s',
+          [E.Message]);
     end;
   finally
     aQuery.EnableControls;
@@ -528,12 +531,17 @@ end;
 procedure TLafaktuDB.PrepBuchungAenderungsdatumWhere(aSqlWhereTyp: TSqlWhereTyp);
 begin
   case aSqlWhereTyp of
-    swtGroesserGleich: fBuchungWhereSql.Add('and AenderungAm >= :VonAenderungAm');
-    swtKleinerGleich:  fBuchungWhereSql.Add('and AenderungAm <= :BisAenderungAm');
-    swtGroesser: fBuchungWhereSql.Add('and AenderungAm > :VonAenderungAm');
-    swtKleiner:  fBuchungWhereSql.Add('and AenderungAm < :BisAenderungAm');
-    else fBuchungWhereSql.Add('and AenderungAm = :AenderungAm');
-  end;//case
+    swtGroesserGleich:
+      fBuchungWhereSql.Add('and AenderungAm >= :VonAenderungAm');
+    swtKleinerGleich:
+      fBuchungWhereSql.Add('and AenderungAm <= :BisAenderungAm');
+    swtGroesser:
+      fBuchungWhereSql.Add('and AenderungAm > :VonAenderungAm');
+    swtKleiner:
+      fBuchungWhereSql.Add('and AenderungAm < :BisAenderungAm');
+  else
+    fBuchungWhereSql.Add('and AenderungAm = :AenderungAm');
+  end; // case
 end;
 
 procedure TLafaktuDB.PrepBuchungBelegNrWhere;
@@ -546,23 +554,23 @@ var
   I: Integer;
   s: string;
 begin
-  if (aParaAnzahl < 1)
-  then exit;
+  if (aParaAnzahl < 1) then
+    exit;
 
-  if (aParaAnzahl = 1)
-  then fBuchungWhereSql.Add('and PA= :PA')
+  if (aParaAnzahl = 1) then
+    fBuchungWhereSql.Add('and PA= :PA')
   else
   begin
     s := '';
-    for I := 0 to aParaAnzahl-1
-    do begin
-      s := s + ':PA' + IntToStr(i);
-      if(i < aParaAnzahl-1)
-      then s := s + ',';
-    end;//for
+    for I := 0 to aParaAnzahl - 1 do
+    begin
+      s := s + ':PA' + IntToStr(I);
+      if (I < aParaAnzahl - 1) then
+        s := s + ',';
+    end; // for
 
-    fBuchungWhereSql.Add(Format('and PA in (%s)',[s]));
-  end;//if
+    fBuchungWhereSql.Add(Format('and PA in (%s)', [s]));
+  end; // if
 end;
 
 procedure TLafaktuDB.PrepBuchungPB_Where;
@@ -713,16 +721,17 @@ begin
   fWherePosSql.Add('and Ulfd = :Ulfd');
 end;
 
-function TLafaktuDB.SaveAuftragKopf(aNummer: Integer; aRechGut: AnsiChar; const aKuerzel: string; aAenderungsdat: TDatetime; aKuNummer: integer; const aKuName1, aKuName2, aKuStrasse, aKuOrt, aKuTelefon: string; aLiNummer: integer; const aLiName1, aLiName2, aLiStrasse, aLiOrt, aLiBemerk, aKuLand: string; aPreisTabelle: integer; aBestellDat: Tdatetime; const aBestellName, aBestellZeichen, aUnserZeichen, aTermin, aFusstext: string; aRechnungFlag: integer; aRechDat: TDateTime; const
-    aRechnungNummer: string; aRechnungNetto0, aRechnungNetto1, aRechnungNetto2, aRechnungNetto3, aRechnungMwst1, aRechnungMwst2, aRechnungMwst3, aRechnungBrutto1, aRechnungBrutto2, aRechnungBrutto3: int64; aRechnungMwstSatz1, aRechnungMwstSatz2, aRechnungMwstSatz3, aEndbetrag: extended; aSkontoTage: integer; aSkontoProzent: extended; aNettoTage: integer; aSkontoZiel: TDateTime; aSkontoAbzug: int64; aNettoZiel: TDateTime; aErledigt, aFibuFertig: integer; const aKuName3: string; aSprache, aMwstKz,
-    aPaList01, aPaList02, aPaList03, aPaList04, aPaList05, aPaList06, aPaList07, aPaList08, aPaList09, aPaList10, aPaList11, aPaList12, aPaList13, aPaList14, aPaList15, aPaList16, aPaList17, aPaList18, aPaList19, aPaList20, aPaList21, aPaList22, aPaList23, aPaList24, aPaList25, aPaList26, aPaList27, aPaList28, aPaList29, aPaList30: integer; const aUmstId: string; aAltRgKopf: integer; aLeistVonDat, aLeistBisDat: TDatetime; aUsdEurKurs: extended; aUsdEndbetrag: int64; aSammelKz, aSammelRgNr:
-    integer; aID: integer = 0): Integer;
+function TLafaktuDB.SaveAuftragKopf(aNummer: Integer; aRechGut: AnsiChar; const aKuerzel: string; aAenderungsdat: TDatetime; aKuNummer: Integer; const aKuName1, aKuName2, aKuStrasse, aKuOrt, aKuTelefon: string; aLiNummer: Integer; const aLiName1, aLiName2, aLiStrasse, aLiOrt, aLiBemerk, aKuLand: string; aPreisTabelle: Integer; aBestellDat: TDatetime; const aBestellName, aBestellZeichen, aUnserZeichen, aTermin, aFusstext: string; aRechnungFlag: Integer; aRechDat: TDatetime; const
+    aRechnungNummer: string; aRechnungNetto0, aRechnungNetto1, aRechnungNetto2, aRechnungNetto3, aRechnungMwst1, aRechnungMwst2, aRechnungMwst3, aRechnungBrutto1, aRechnungBrutto2, aRechnungBrutto3: int64; aRechnungMwstSatz1, aRechnungMwstSatz2, aRechnungMwstSatz3, aEndbetrag: extended; aSkontoTage: Integer; aSkontoProzent: extended; aNettoTage: Integer; aSkontoZiel: TDatetime; aSkontoAbzug: int64; aNettoZiel: TDatetime; aErledigt, aFibuFertig: Integer; const aKuName3: string; aSprache, aMwstKz,
+    aPaList01, aPaList02, aPaList03, aPaList04, aPaList05, aPaList06, aPaList07, aPaList08, aPaList09, aPaList10, aPaList11, aPaList12, aPaList13, aPaList14, aPaList15, aPaList16, aPaList17, aPaList18, aPaList19, aPaList20, aPaList21, aPaList22, aPaList23, aPaList24, aPaList25, aPaList26, aPaList27, aPaList28, aPaList29, aPaList30: Integer; const aUmstId: string; aAltRgKopf: Integer; aLeistVonDat, aLeistBisDat: TDatetime; aUsdEurKurs: extended; aUsdEndbetrag: int64; aSammelKz, aSammelRgNr:
+    Integer; aID: Integer = 0): Integer;
 begin
   fIU_AuftragKopf.Parameters.ParamByName('@RecID').Value := aID;
   fIU_AuftragKopf.Parameters.ParamByName('@Nummer').Value := aNummer;
   fIU_AuftragKopf.Parameters.ParamByName('@RechGut').Value := aRechGut;
   fIU_AuftragKopf.Parameters.ParamByName('@Kuerzel').Value := aKuerzel;
-  fIU_AuftragKopf.Parameters.ParamByName('@Aenderungsdat').Value := aAenderungsdat;
+  fIU_AuftragKopf.Parameters.ParamByName('@Aenderungsdat').Value :=
+    aAenderungsdat;
   fIU_AuftragKopf.Parameters.ParamByName('@KuNummer').Value := aKuNummer;
   fIU_AuftragKopf.Parameters.ParamByName('@KuName1').Value := aKuName1;
   fIU_AuftragKopf.Parameters.ParamByName('@KuName2').Value := aKuName2;
@@ -736,32 +745,51 @@ begin
   fIU_AuftragKopf.Parameters.ParamByName('@LiOrt').Value := aLiOrt;
   fIU_AuftragKopf.Parameters.ParamByName('@LiBemerk').Value := aLiBemerk;
   fIU_AuftragKopf.Parameters.ParamByName('@KuLand').Value := aKuLand;
-  fIU_AuftragKopf.Parameters.ParamByName('@PreisTabelle').Value := aPreisTabelle;
+  fIU_AuftragKopf.Parameters.ParamByName('@PreisTabelle').Value :=
+    aPreisTabelle;
   fIU_AuftragKopf.Parameters.ParamByName('@BestellDat').Value := aBestellDat;
   fIU_AuftragKopf.Parameters.ParamByName('@BestellName').Value := aBestellName;
-  fIU_AuftragKopf.Parameters.ParamByName('@BestellZeichen').Value := aBestellZeichen;
-  fIU_AuftragKopf.Parameters.ParamByName('@UnserZeichen').Value := aUnserZeichen;
+  fIU_AuftragKopf.Parameters.ParamByName('@BestellZeichen').Value :=
+    aBestellZeichen;
+  fIU_AuftragKopf.Parameters.ParamByName('@UnserZeichen').Value :=
+    aUnserZeichen;
   fIU_AuftragKopf.Parameters.ParamByName('@Termin').Value := aTermin;
   fIU_AuftragKopf.Parameters.ParamByName('@Fusstext').Value := aFusstext;
-  fIU_AuftragKopf.Parameters.ParamByName('@RechnungFlag').Value := aRechnungFlag;
+  fIU_AuftragKopf.Parameters.ParamByName('@RechnungFlag').Value :=
+    aRechnungFlag;
   fIU_AuftragKopf.Parameters.ParamByName('@RechDat').Value := aRechDat;
-  fIU_AuftragKopf.Parameters.ParamByName('@RechnungNummer').Value := aRechnungNummer;
-  fIU_AuftragKopf.Parameters.ParamByName('@RechnungNetto0').Value := aRechnungNetto0;
-  fIU_AuftragKopf.Parameters.ParamByName('@RechnungNetto1').Value := aRechnungNetto1;
-  fIU_AuftragKopf.Parameters.ParamByName('@RechnungNetto2').Value := aRechnungNetto2;
-  fIU_AuftragKopf.Parameters.ParamByName('@RechnungNetto3').Value := aRechnungNetto3;
-  fIU_AuftragKopf.Parameters.ParamByName('@RechnungMwst1').Value := aRechnungMwst1;
-  fIU_AuftragKopf.Parameters.ParamByName('@RechnungMwst2').Value := aRechnungMwst2;
-  fIU_AuftragKopf.Parameters.ParamByName('@RechnungMwst3').Value := aRechnungMwst3;
-  fIU_AuftragKopf.Parameters.ParamByName('@RechnungBrutto1').Value := aRechnungBrutto1;
-  fIU_AuftragKopf.Parameters.ParamByName('@RechnungBrutto2').Value := aRechnungBrutto2;
-  fIU_AuftragKopf.Parameters.ParamByName('@RechnungBrutto3').Value := aRechnungBrutto3;
-  fIU_AuftragKopf.Parameters.ParamByName('@RechnungMwstSatz1').Value := aRechnungMwst1;
-  fIU_AuftragKopf.Parameters.ParamByName('@RechnungMwstSatz2').Value := aRechnungMwst2;
-  fIU_AuftragKopf.Parameters.ParamByName('@RechnungMwstSatz3').Value := aRechnungMwst3;
+  fIU_AuftragKopf.Parameters.ParamByName('@RechnungNummer').Value :=
+    aRechnungNummer;
+  fIU_AuftragKopf.Parameters.ParamByName('@RechnungNetto0').Value :=
+    aRechnungNetto0;
+  fIU_AuftragKopf.Parameters.ParamByName('@RechnungNetto1').Value :=
+    aRechnungNetto1;
+  fIU_AuftragKopf.Parameters.ParamByName('@RechnungNetto2').Value :=
+    aRechnungNetto2;
+  fIU_AuftragKopf.Parameters.ParamByName('@RechnungNetto3').Value :=
+    aRechnungNetto3;
+  fIU_AuftragKopf.Parameters.ParamByName('@RechnungMwst1').Value :=
+    aRechnungMwst1;
+  fIU_AuftragKopf.Parameters.ParamByName('@RechnungMwst2').Value :=
+    aRechnungMwst2;
+  fIU_AuftragKopf.Parameters.ParamByName('@RechnungMwst3').Value :=
+    aRechnungMwst3;
+  fIU_AuftragKopf.Parameters.ParamByName('@RechnungBrutto1').Value :=
+    aRechnungBrutto1;
+  fIU_AuftragKopf.Parameters.ParamByName('@RechnungBrutto2').Value :=
+    aRechnungBrutto2;
+  fIU_AuftragKopf.Parameters.ParamByName('@RechnungBrutto3').Value :=
+    aRechnungBrutto3;
+  fIU_AuftragKopf.Parameters.ParamByName('@RechnungMwstSatz1').Value :=
+    aRechnungMwst1;
+  fIU_AuftragKopf.Parameters.ParamByName('@RechnungMwstSatz2').Value :=
+    aRechnungMwst2;
+  fIU_AuftragKopf.Parameters.ParamByName('@RechnungMwstSatz3').Value :=
+    aRechnungMwst3;
   fIU_AuftragKopf.Parameters.ParamByName('@Endbetrag').Value := aEndbetrag;
   fIU_AuftragKopf.Parameters.ParamByName('@SkontoTage').Value := aSkontoTage;
-  fIU_AuftragKopf.Parameters.ParamByName('@SkontoProzent').Value := aSkontoProzent;
+  fIU_AuftragKopf.Parameters.ParamByName('@SkontoProzent').Value :=
+    aSkontoProzent;
   fIU_AuftragKopf.Parameters.ParamByName('@NettoTage').Value := aNettoTage;
   fIU_AuftragKopf.Parameters.ParamByName('@SkontoZiel').Value := aSkontoZiel;
   fIU_AuftragKopf.Parameters.ParamByName('@SkontoAbzug').Value := aSkontoAbzug;
@@ -806,14 +834,16 @@ begin
   fIU_AuftragKopf.Parameters.ParamByName('@LeistVonDat').Value := aLeistVonDat;
   fIU_AuftragKopf.Parameters.ParamByName('@LeistBisDat').Value := aLeistBisDat;
   fIU_AuftragKopf.Parameters.ParamByName('@UsdEurKurs').Value := aUsdEurKurs;
-  fIU_AuftragKopf.Parameters.ParamByName('@UsdEndbetrag').Value := aUsdEndbetrag;
+  fIU_AuftragKopf.Parameters.ParamByName('@UsdEndbetrag').Value :=
+    aUsdEndbetrag;
   fIU_AuftragKopf.Parameters.ParamByName('@SammelKz').Value := aSammelKz;
   fIU_AuftragKopf.Parameters.ParamByName('@SammelRgNr').Value := aSammelRgNr;
   try
     fIU_AuftragKopf.ExecProc;
   except
-    on E : Exception do
-      raise ELafaktu.Create('TLafaktuDB.SaveAuftragKopfPrim' + #13#10 + E.Message);
+    on E: Exception do
+      raise ELafaktu.Create('TLafaktuDB.SaveAuftragKopfPrim' + #13#10 +
+        E.Message);
   end;
   result := fIU_AuftragKopf.Parameters.ParamByName('@ReturnID').Value;
 end;
@@ -821,33 +851,27 @@ end;
 function TLafaktuDB.SaveAuftragPos(aBelegKopf: IFakturBelegKopf; aAuftragPos: TAuftragPos; aBelegArt: Char; aID: Integer = 0): Integer;
 begin
   result := SaveAuftragPosPrim(aBelegKopf.LadisAuftrag.Nummer,
-                               aBelegKopf.LadisAuftrag.Nummer, //aBelegNr
-                               aAuftragPos.PosIndex,
-                               aBelegArt,
-                               aAuftragPos.LadisAuftragPos.LaNummer, // aLaNummer: integer;
-                               Strip(aAuftragPos.LadisAuftragPos.Bezeichnung),
-                               aAuftragPos.LadisAuftragPos.Menge,
-                               aAuftragPos.LadisAuftragPos.Einzelpreis,
-                               aAuftragPos.LadisAuftragPos.RabattPreis / 100,
-                               aAuftragPos.LadisAuftragPos.GesamtNetto / 100,
-                               aAuftragPos.LadisAuftragPos.MwstKz,
-                               aAuftragPos.LadisAuftragPos.GesamtBrutto / 100,
-                               Strip(aAuftragPos.LadisAuftragPos.Einheit),
-                               aAuftragPos.LadisAuftragPos.BemerkungKennz,
-                               aAuftragPos.LadisAuftragPos.RabattProzentNeu,
-                               aAuftragPos.LadisAuftragPos.BiodataArbeit_,
-                               aAuftragPos.LadisAuftragPos.PaketFlag,
-                               Strip(aAuftragPos.LadisAuftragPos.StrukturKey),
-                               aAuftragPos.LadisAuftragPos.EinzelUsd,
-                               aAuftragPos.LadisAuftragPos.GesamtUsd /100,
-                               aAuftragPos.Status,
-                               aAuftragPos.Ulfd,
-                               aID);
+    aBelegKopf.LadisAuftrag.Nummer, // aBelegNr
+    aAuftragPos.PosIndex, aBelegArt, aAuftragPos.LadisAuftragPos.LaNummer,
+    // aLaNummer: integer;
+    Strip(aAuftragPos.LadisAuftragPos.Bezeichnung),
+    aAuftragPos.LadisAuftragPos.Menge, aAuftragPos.LadisAuftragPos.Einzelpreis,
+    aAuftragPos.LadisAuftragPos.RabattPreis / 100,
+    aAuftragPos.LadisAuftragPos.GesamtNetto / 100,
+    aAuftragPos.LadisAuftragPos.MwstKz, aAuftragPos.LadisAuftragPos.GesamtBrutto
+    / 100, Strip(aAuftragPos.LadisAuftragPos.Einheit),
+    aAuftragPos.LadisAuftragPos.BemerkungKennz,
+    aAuftragPos.LadisAuftragPos.RabattProzentNeu,
+    aAuftragPos.LadisAuftragPos.BiodataArbeit_,
+    aAuftragPos.LadisAuftragPos.PaketFlag,
+    Strip(aAuftragPos.LadisAuftragPos.StrukturKey),
+    aAuftragPos.LadisAuftragPos.EinzelUsd, aAuftragPos.LadisAuftragPos.GesamtUsd
+    / 100, aAuftragPos.Status, aAuftragPos.Ulfd, aID);
 end;
 
-function TLafaktuDB.SaveAuftragPosPrim(aAuftragKopfNummer, aBelegNr, aPos: Integer; aBelegArt: char; aLaNummer: integer; const aBezeichnung: string; aMenge, aEinzelpreis, aRabattPreis, aGesamtNetto: extended; aMwstKz: integer; aGesamtBrutto: extended; const aEinheit: string; aBemerkungKennz: integer; aRabattProzent: extended; aBiodataArbeit_, aPaketFlag: integer; const aStrukturKey: string; aEinzelUsd, aGesamtUsd: extended; aStatus: TLafaktuStatus; aUlfd: integer; aID: integer = 0): Integer;
+function TLafaktuDB.SaveAuftragPosPrim(aAuftragKopfNummer, aBelegNr, aPos: Integer; aBelegArt: Char; aLaNummer: Integer; const aBezeichnung: string; aMenge, aEinzelpreis, aRabattPreis, aGesamtNetto: extended; aMwstKz: Integer; aGesamtBrutto: extended; const aEinheit: string; aBemerkungKennz: Integer; aRabattProzent: extended; aBiodataArbeit_, aPaketFlag: Integer; const aStrukturKey: string; aEinzelUsd, aGesamtUsd: extended; aStatus: TLafaktuStatus; aUlfd: Integer; aID: Integer = 0): Integer;
 var
-  mFloatNumber : Extended;
+  mFloatNumber: extended;
 begin
   fUI_AuftragPos.Parameters.ParamByName('@ID').Value := aID;
   fUI_AuftragPos.Parameters.ParamByName('@BelegNr').Value := aBelegNr;
@@ -876,12 +900,14 @@ begin
   fUI_AuftragPos.Parameters.ParamByName('@GesamtBrutto').Value := mFloatNumber;
 
   fUI_AuftragPos.Parameters.ParamByName('@Einheit').Value := aEinheit;
-  fUI_AuftragPos.Parameters.ParamByName('@BemerkungKennz').Value := aBemerkungKennz;
+  fUI_AuftragPos.Parameters.ParamByName('@BemerkungKennz').Value :=
+    aBemerkungKennz;
 
   TryStrToFloatEx(Rdm(aRabattProzent), mFloatNumber);
   fUI_AuftragPos.Parameters.ParamByName('@RabattProzent').Value := mFloatNumber;
 
-  fUI_AuftragPos.Parameters.ParamByName('@BiodataArbeit_').Value := aBiodataArbeit_;
+  fUI_AuftragPos.Parameters.ParamByName('@BiodataArbeit_').Value :=
+    aBiodataArbeit_;
   fUI_AuftragPos.Parameters.ParamByName('@PaketFlag').Value := aPaketFlag;
   fUI_AuftragPos.Parameters.ParamByName('@StrukturKey').Value := aStrukturKey;
 
@@ -895,33 +921,39 @@ begin
   result := fUI_AuftragPos.Parameters.ParamByName('@ReturnID').Value;
 end;
 
-function TLafaktuDB.SaveBuchung(aID: Integer; aRechnungNr: int64; aPosNr, aKundenNr, aKonto: integer; aStKz: Byte; aNettobetrag, aBruttobetrag: Extended; aBuchText: string; aRechnungdatum: TDateTime; const aWaehrung: string; aPI: Int64; const aPB: string; aPA: Int64; aAnalyseNr, aPaket: integer; const aProbenbezeichnung: string; aLaNr: Integer; aAenderungAmUnix: int64; const aExtraText: string): Integer;
+function TLafaktuDB.SaveBuchung(aID: Integer; aRechnungNr: int64; aPosNr, aKundenNr, aKonto, aStKz: Integer; aNettobetrag, aBruttobetrag: extended; aBuchText: string; aRechnungdatum: TDatetime; const aWaehrung: string; aPI: int64; const aPB: string; aPA: int64; aAnalyseNr, aPaket: Integer; const aProbenbezeichnung: string; aLaNr: Integer; aAenderungAmUnix: int64; const aParameters: string; aSubPosNr: Integer): Integer;
 begin
   try
     fIU_Buchung.Parameters.ParamByName('@ID').Value := aID;
     fIU_Buchung.Parameters.ParamByName('@RechnungNr').Value := aRechnungNr;
     fIU_Buchung.Parameters.ParamByName('@PosNr').Value := aPosNr;
+    fIU_Buchung.Parameters.ParamByName('@SubPosNr').Value := aSubPosNr;
     fIU_Buchung.Parameters.ParamByName('@KundenNr').Value := aKundenNr;
     fIU_Buchung.Parameters.ParamByName('@Konto').Value := aKonto;
     fIU_Buchung.Parameters.ParamByName('@StKz').Value := aStKz;
     fIU_Buchung.Parameters.ParamByName('@Nettobetrag').Value := aNettobetrag;
     fIU_Buchung.Parameters.ParamByName('@Bruttobetrag').Value := aBruttobetrag;
-    TDataDB.StaticSetStringProcPara(fIU_Buchung.Parameters.ParamByName('@BuchText'),aBuchText);
-    fIU_Buchung.Parameters.ParamByName('@Rechnungdatum').Value := aRechnungdatum;
-    fIU_Buchung.Parameters.ParamByName('@AenderungAmUnix').Value := aAenderungAmUnix;
+    TDataDB.StaticSetStringProcPara(fIU_Buchung.Parameters.ParamByName
+      ('@BuchText'), aBuchText);
+    fIU_Buchung.Parameters.ParamByName('@Rechnungdatum').Value :=
+      aRechnungdatum;
+    fIU_Buchung.Parameters.ParamByName('@AenderungAmUnix').Value :=
+      aAenderungAmUnix;
     fIU_Buchung.Parameters.ParamByName('@Waehrung').Value := aWaehrung;
     fIU_Buchung.Parameters.ParamByName('@PI').Value := aPI;
     fIU_Buchung.Parameters.ParamByName('@PB').Value := aPB;
     fIU_Buchung.Parameters.ParamByName('@PA').Value := aPA;
     fIU_Buchung.Parameters.ParamByName('@AnalyseNr').Value := aAnalyseNr;
     fIU_Buchung.Parameters.ParamByName('@Paket').Value := aPaket;
-    TDataDB.StaticSetStringProcPara(fIU_Buchung.Parameters.ParamByName('@Probenbezeichnung'),aProbenbezeichnung);
-    TDataDB.StaticSetStringProcPara(fIU_Buchung.Parameters.ParamByName('@ExtraText'),aExtraText);
+    TDataDB.StaticSetStringProcPara(fIU_Buchung.Parameters.ParamByName
+      ('@Probenbezeichnung'), aProbenbezeichnung);
+    TDataDB.StaticSetStringProcPara(fIU_Buchung.Parameters.ParamByName
+      ('@Parameters'), aParameters);
     fIU_Buchung.Parameters.ParamByName('@LaNr').Value := aLaNr;
     fIU_Buchung.ExecProc;
   except
-    on E : Exception
-    do raise ELafaktu.Create('TLafaktuDB.SaveBuchung' + #13#10 + E.Message);
+    on E: Exception do
+      raise ELafaktu.Create('TLafaktuDB.SaveBuchung' + #13#10 + E.Message);
   end;
 end;
 
@@ -937,39 +969,39 @@ end;
 
 procedure TLafaktuDB.SetBuchungSql(aQuery: TADOQuery);
 begin
-  aQuery.SQL.Clear;
-  aQuery.SQL.Add('select');
-  aQuery.SQL.Add('ID');
-  aQuery.SQL.Add(',Rechnungnr');
-  aQuery.SQL.Add(',PosNr');
-  aQuery.SQL.Add(',Kundennr');
-  aQuery.SQL.Add(',Konto');
-  aQuery.SQL.Add(',StKz');
-  aQuery.SQL.Add(',Nettobetrag');
-  aQuery.SQL.Add(',Bruttobetrag');
-  aQuery.SQL.Add(',BuchText');
-  aQuery.SQL.Add(',Rechnungdatum');
-  aQuery.SQL.Add(',Waehrung');
-  aQuery.SQL.Add(',PI');
-  aQuery.SQL.Add(',PA');
-  aQuery.SQL.Add(',AnalyseNr');
-  aQuery.SQL.Add(',Paket');
-  aQuery.SQL.Add(',Probenbezeichnung');
-  aQuery.SQL.Add(',AenderungAmUnix');
-  aQuery.SQL.Add(',LaNr');
-  aQuery.SQL.Add(',PB');
-  aQuery.SQL.Add(',ExtraText');
-  aQuery.SQL.Add('from Buchung_V');
+  aQuery.Sql.Clear;
+  aQuery.Sql.Add('select');
+  aQuery.Sql.Add('ID');
+  aQuery.Sql.Add(',Rechnungnr');
+  aQuery.Sql.Add(',PosNr');
+  aQuery.Sql.Add(',Kundennr');
+  aQuery.Sql.Add(',Konto');
+  aQuery.Sql.Add(',StKz');
+  aQuery.Sql.Add(',Nettobetrag');
+  aQuery.Sql.Add(',Bruttobetrag');
+  aQuery.Sql.Add(',BuchText');
+  aQuery.Sql.Add(',Rechnungdatum');
+  aQuery.Sql.Add(',Waehrung');
+  aQuery.Sql.Add(',PI');
+  aQuery.Sql.Add(',PA');
+  aQuery.Sql.Add(',AnalyseNr');
+  aQuery.Sql.Add(',Paket');
+  aQuery.Sql.Add(',Probenbezeichnung');
+  aQuery.Sql.Add(',AenderungAmUnix');
+  aQuery.Sql.Add(',LaNr');
+  aQuery.Sql.Add(',PB');
+  aQuery.Sql.Add(',Parameters');
+  aQuery.Sql.Add('from Buchung_V');
 end;
 
 procedure TLafaktuDB.SetKeywordSql(aQuery: TADOQuery);
 begin
-  aQuery.SQL.Clear;
-  aQuery.SQL.Add('select');
-  aQuery.SQL.Add('ID');
-  aQuery.SQL.Add(',Keyword');
-  aQuery.SQL.Add(',Attribute');
-  aQuery.SQL.Add('from BuchungKeyword_V');
+  aQuery.Sql.Clear;
+  aQuery.Sql.Add('select');
+  aQuery.Sql.Add('ID');
+  aQuery.Sql.Add(',Keyword');
+  aQuery.Sql.Add(',Attribute');
+  aQuery.Sql.Add('from BuchungKeyword_V');
 end;
 
 class function TLafaktuDB.StaticLaden(const aConnectionString: string; aNummer: Integer): Int64;
@@ -984,32 +1016,44 @@ begin
   end;
 end;
 
-class function TLafaktuDB.StaticSaveBuchung(const aConnectionString: string; aID: Integer; aRechnungNr: int64; aPosNr, aKundenNr, aKonto: integer; aStKz: Byte; aNettobetrag, aBruttobetrag: Extended; aBuchText: string; aRechnungdatum: TDateTime; const aWaehrung: string; aPI: Int64; const aPB: string; aPA: Int64; aAnalyseNr, aPaket: integer; const aProbenbezeichnung: string; aLaNr: Integer; aAenderungAmUnix: int64; const aExtraText: string): Integer;
+class function TLafaktuDB.StaticSaveBuchung(const aConnectionString: string; aID: Integer; aRechnungNr: int64; aPosNr, aKundenNr, aKonto, aStKz: Integer; aNettobetrag, aBruttobetrag: extended; aBuchText: string; aRechnungdatum: TDatetime; const aWaehrung: string; aPI: int64; const aPB: string; aPA: int64; aAnalyseNr, aPaket: Integer; const aProbenbezeichnung: string; aLaNr: Integer; aAenderungAmUnix: int64; const aParameters: string; aSubPosNr: Integer): Integer;
 var
   mLafaktuDB: TLafaktuDB;
 begin
   mLafaktuDB := TLafaktuDB.Create(aConnectionString);
   try
-    result := mLafaktuDB.SaveBuchung(aID,aRechnungNr,aPosNr, aKundenNr, aKonto, aStKz, aNettobetrag, aBruttobetrag, aBuchText,aRechnungdatum, aWaehrung, aPI, aPB,aPA,aAnalyseNr, aPaket,aProbenbezeichnung, aLaNr, aAenderungAmUnix, aExtraText);
+    result := mLafaktuDB.SaveBuchung(aID, aRechnungNr, aPosNr, aKundenNr,
+      aKonto, aStKz, aNettobetrag, aBruttobetrag, aBuchText, aRechnungdatum,
+      aWaehrung, aPI, aPB, aPA, aAnalyseNr, aPaket, aProbenbezeichnung, aLaNr,
+      aAenderungAmUnix, aParameters,aSubPosNr);
   finally
     mLafaktuDB.Free;
   end;
 end;
 
-procedure TLafaktuDB.UpdateExtraText(aID: Integer; const aExtraText: string);
+procedure TLafaktuDB.UpdateExtraText(aID: Integer; const aParameters: string);
 begin
   try
     fExtraTextProc.Parameters.ParamByName('@ID').Value := aID;
-    TDataDB.StaticSetStringProcPara(fExtraTextProc.Parameters.ParamByName('@ExtraText'),aExtraText);
+    TDataDB.StaticSetStringProcPara(fExtraTextProc.Parameters.ParamByName
+      ('@Parameters'), aParameters);
     fExtraTextProc.ExecProc;
   except
-    on E : Exception
-    do raise ELafaktu.Create('TLafaktuDB.UpdateExtraText' + #13#10 + E.Message);
+    on E: Exception do
+      raise ELafaktu.Create('TLafaktuDB.UpdateExtraText' + #13#10 + E.Message);
   end
 end;
 
-
-
-
-
+// 1 Gibt die Datensatz-ID zurueck
+// 1 Gibt die Datensatz-ID zurueck
+// 1 Gibt die Datensatz-ID zurueck
+{ {
+  Lädt alle Buchungen, die ein kleineres Aenderungs-Datum
+  als das im Parameter und die PA-Nummer haben.
+}
+{ {
+  Lädt alle Buchungen, die ein kleineres Aenderungs-Datum haben,
+  als das im Parameter.
+}
+// 1 Laedt alle Positionen eines Beleg-Kopfes
 end.
