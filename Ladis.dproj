@@ -115,12 +115,20 @@
 			<DCC_AssertionsAtRuntime>true</DCC_AssertionsAtRuntime>
 			<VerInfo_MinorVer>9</VerInfo_MinorVer>
 			<VerInfo_MajorVer>2022</VerInfo_MajorVer>
+<<<<<<< HEAD
 			<VerInfo_Release>19</VerInfo_Release>
+=======
+			<VerInfo_Release>26</VerInfo_Release>
+>>>>>>> master
 			<Debugger_SymbolSourcePath>C:\Projekte\LaDIS_Test;$(Debugger_SymbolSourcePath)</Debugger_SymbolSourcePath>
 			<DCC_TypedAtParameter>false</DCC_TypedAtParameter>
 			<DCC_MapFile>3</DCC_MapFile>
 			<VerInfo_IncludeVerInfo>true</VerInfo_IncludeVerInfo>
+<<<<<<< HEAD
 			<VerInfo_Keys>CompanyName=;FileDescription=;FileVersion=2022.9.19.0;InternalName=;LegalCopyright=;LegalTrademarks=;OriginalFilename=;ProductName=;ProductVersion=1.0.0.0;Comments=</VerInfo_Keys>
+=======
+			<VerInfo_Keys>CompanyName=;FileDescription=;FileVersion=2022.9.26.0;InternalName=;LegalCopyright=;LegalTrademarks=;OriginalFilename=;ProductName=;ProductVersion=1.0.0.0;Comments=</VerInfo_Keys>
+>>>>>>> master
 			<VerInfo_Locale>1033</VerInfo_Locale>
 		</PropertyGroup>
 		<ItemGroup>
@@ -701,7 +709,9 @@
 			</DCCReference>
 			<DCCReference Include="uMethode.pas"/>
 			<DCCReference Include="uMethodenManager.pas"/>
-			<DCCReference Include="uZusatzInfoPDF.pas"/>
+			<DCCReference Include="uZusatzInfoPDF.pas">
+				<Form>/  uLafaktuFixDaten in &apos;uLafaktuFixDaten.pas&apos;</Form>
+			</DCCReference>
 			<None Include="ModelSupport_Ladis\default.txvpck"/>
 			<None Include="ModelSupport_Ladis\LaDis\default.txvpck"/>
 			<None Include="ModelSupport_Ladis\BemerkungText\default.txvpck"/>
@@ -1003,9 +1013,9 @@
 							<Operation>1</Operation>
 						</Platform>
 					</DeployClass>
+					<ProjectRoot Name="$(PROJECTNAME)" Platform="Win32"/>
 					<ProjectRoot Name="$(PROJECTNAME)" Platform="OSX32"/>
 					<ProjectRoot Name="$(PROJECTNAME)" Platform="Win64"/>
-					<ProjectRoot Name="$(PROJECTNAME)" Platform="Win32"/>
 				</Deployment>
 				<UnitTesting>
 					<TestProjectName>C:\Projekte\LaDIS_Test\Test\LadisTests.dproj</TestProjectName>

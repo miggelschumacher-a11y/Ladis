@@ -469,10 +469,10 @@ begin
   fIU_Proc.Parameters.ParamByName('@FormularTyp').value := Integer(aFormularTyp);
 
   if (Trim(aDatei)<> '')
-  then fIU_Proc.Parameters.ParamByName('@DateiPfad').value := ExpandUNCFileName(IncludeTrailingPathDelimiter(TPath.GetDirectoryName(aDatei)))
-  else fIU_Proc.Parameters.ParamByName('@DateiPfad').value := aDatei;
+  then fIU_Proc.Parameters.ParamByName('@DateiPfad').value := Copy(ExpandUNCFileName(IncludeTrailingPathDelimiter(TPath.GetDirectoryName(aDatei))),1,255)
+  else fIU_Proc.Parameters.ParamByName('@DateiPfad').value := Copy(aDatei,1,255);
 
-  fIU_Proc.Parameters.ParamByName('@NurDatei').value := TPath.GetFileName(aDatei);
+  fIU_Proc.Parameters.ParamByName('@NurDatei').value := Copy(TPath.GetFileName(aDatei),1,80);
   fIU_Proc.Parameters.ParamByName('@ReturnID').Value := null;
   fIU_Proc.ExecProc;
   result := fIU_Proc.Parameters.ParamByName('@ReturnID').Value;
