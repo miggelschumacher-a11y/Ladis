@@ -297,80 +297,91 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
 
     procedure SaveBuchungen(aBuchListe: TBuchListe);
     var
-      i: Integer;
+      i, mIndex: Integer;
       mRecID: integer;
       mPtrBuchung: TBuchung;
-      mNeuerNettobetrag,mNeuerBruttobetrag,mAlterNettobetrag,mAlterBruttobetrag: Extended;
-      {
-      mNeuerNettobetrag: Int64;
-      mNeuerBruttobetrag: Int64;
-      mAlterNettobetrag: Int64;
-      mAlterBruttobetrag: Int64;
-      }
+      mNettobetrag, mBruttobetrag: Extended;
+      mSummListe: TBuchListe;
+      mFindListe: TBuchListe;
     begin
-      for I := 0 to aBuchListe.Count - 1
-      do begin
-        mPtrBuchung := aBuchListe[i] as TBuchung;
-        fLafaktuDB.FindBuchung(mPtrBuchung.BelegNr, fQR_AusBuchung);
+      mSummListe:= TBuchListe.Create;
+      mFindListe:= TBuchListe.Create;
+      try
+        aBuchListe.SortBelegPosKontoGKtoStKz;
+        for I := 0 to aBuchListe.Count - 1
+        do begin
+          mNettobetrag := 0;
+          mBruttobetrag := 0;
+          mPtrBuchung := aBuchListe[i] as TBuchung;
+          mFindListe.Clear;
+          if not mSummListe.FindBeleg(mPtrBuchung.BelegNr,
+                                      mPtrBuchung.PosNr,
+                                      mPtrBuchung.Konto,
+                                      mPtrBuchung.GegenKonto,
+                                      mPtrBuchung.SteuerKz,
+                                      mFindListe)
+          then begin
+            mFindListe.Clear;
+            if aBuchListe.FindBeleg(mPtrBuchung.BelegNr,
+                                    mPtrBuchung.PosNr,
+                                    mPtrBuchung.Konto,
+                                    mPtrBuchung.GegenKonto,
+                                    mPtrBuchung.SteuerKz,
+                                    mFindListe)
+            then begin
+              mIndex := mSummListe.Add(mPtrBuchung);
+              mFindListe.Summe(mPtrBuchung.BelegNr,
+                               mPtrBuchung.PosNr,
+                               mPtrBuchung.Konto,
+                               mPtrBuchung.GegenKonto,
+                               mPtrBuchung.SteuerKz,
+                               mNettobetrag,
+                               mBruttobetrag);
+              mPtrBuchung := mSummListe[mIndex] as TBuchung;
+              mPtrBuchung.Nettobetrag := mNettobetrag;
+              mPtrBuchung.Bruttobetrag := mBruttobetrag;
 
-//        mNeuerNettobetrag := Trunc(mPtrBuchung.Nettobetrag * 100);
-//        if not(
-//                  (fQR_AusBuchung.Locate('PosNr;KundenNr;Konto;Bruttobetrag',
-//                                       VarArrayOf([mPtrBuchung.PosNr,
-//                                                   mPtrBuchung.Konto,
-//                                                   mPtrBuchung.GegenKonto,
-//                                                   mPtrBuchung.Bruttobetrag]),
-//                                                   [] // TLocateOptions
-//                                                   ))
-//               or (fQR_AusBuchung.Locate('PosNr;KundenNr;Konto;Nettobetrag',
-//                                         VarArrayOf([mPtrBuchung.PosNr,
-//                                                     mPtrBuchung.Konto,
-//                                                     mPtrBuchung.GegenKonto,
-//                                                     mPtrBuchung.Nettobetrag]),
-//                                                     [] // TLocateOptions
-//                                                   ))
-//
-//               or(fQR_AusBuchung.Locate('PosNr;KundenNr;Konto',
-//                                         VarArrayOf([mPtrBuchung.PosNr,
-//                                                     mPtrBuchung.Konto,
-//                                                     mPtrBuchung.GegenKonto]),
-//                                                     [] // TLocateOptions
-//                                                     ))
-//              )
+              fLafaktuDB.FindBuchung(mPtrBuchung.BelegNr, fQR_AusBuchung);
 
-        if not((fQR_AusBuchung.Locate('PosNr;KundenNr;Konto;StKz',
-                                         VarArrayOf([mPtrBuchung.PosNr,
-                                                     mPtrBuchung.Konto,
-                                                     mPtrBuchung.GegenKonto,
-                                                     mPtrBuchung.SteuerKz]),
-                                                     [] // TLocateOptions
-                                                   )))
-        then mRecID := 0
-        else mRecID := fQR_AusBuchung.FieldByName('ID').AsInteger;
+              if not((fQR_AusBuchung.Locate('PosNr;KundenNr;Konto;StKz',
+                                               VarArrayOf([mPtrBuchung.PosNr,
+                                                           mPtrBuchung.Konto,
+                                                           mPtrBuchung.GegenKonto,
+                                                           mPtrBuchung.SteuerKz]),
+                                                           [] // TLocateOptions
+                                                         )))
+              then mRecID := 0
+              else mRecID := fQR_AusBuchung.FieldByName('ID').AsInteger;
 
-        SaveBuchung(mRecID,
-                    mPtrBuchung.BelegNr,
-                    mPtrBuchung.PosNr,
-                    mPtrBuchung.Konto,
-                    mPtrBuchung.GegenKonto,
-                    mPtrBuchung.SteuerKz,
-                    mPtrBuchung.Nettobetrag,
-                    mPtrBuchung.Bruttobetrag,
-                    mPtrBuchung.BuchText,
-                    mPtrBuchung.Belegdatum,
-                    mPtrBuchung.Waehrung,
-                    mPtrBuchung.PI,
-                    mPtrBuchung.PbMitVersion,
-                    mPtrBuchung.PA,
-                    mPtrBuchung.AnalyseAsInt,
-                    mPtrBuchung.Paket,
-                    mPtrBuchung.Probenbezeichnung,
-                    mPtrBuchung.LaNummer,
-                    mPtrBuchung.AenderungsdatUnix,
-                    mPtrBuchung.ParameterList.Text,
-                    mPtrBuchung.SubPos
-                    );
-      end;//for
+              SaveBuchung(mRecID,
+                          mPtrBuchung.BelegNr,
+                          mPtrBuchung.PosNr,
+                          mPtrBuchung.Konto,
+                          mPtrBuchung.GegenKonto,
+                          mPtrBuchung.SteuerKz,
+                          mPtrBuchung.Nettobetrag,
+                          mPtrBuchung.Bruttobetrag,
+                          mPtrBuchung.BuchText,
+                          mPtrBuchung.Belegdatum,
+                          mPtrBuchung.Waehrung,
+                          mPtrBuchung.PI,
+                          mPtrBuchung.PbMitVersion,
+                          mPtrBuchung.PA,
+                          mPtrBuchung.AnalyseAsInt,
+                          mPtrBuchung.Paket,
+                          mPtrBuchung.Probenbezeichnung,
+                          mPtrBuchung.LaNummer,
+                          mPtrBuchung.AenderungsdatUnix,
+                          mPtrBuchung.ParameterList.Text,
+                          mPtrBuchung.SubPos
+                          );
+            end;//if
+          end;//if
+        end;//for
+      finally
+        mFindListe.Clear;
+        mSummListe.Free;
+      end;
     end;
 
     function Buche(StKz1:byte; Kto1,GKto1,Kost1:integer; Betrag1,Netto1:int64; PiNr,PbNr,PaNr,ArtNr,Probenbez:string; PosNr:integer; aLaNr, aPaketNr: Integer; aAktuelleBuchung: TBuchung):Boolean;
@@ -566,6 +577,7 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
       AufSatz : AuftragPostenType_LaFaktu;
       mPaketNr: Integer;
       mParameterModus: Boolean;
+      mSubPosModus: Boolean;
       mRechnungNr: Int64;
       mAktuelleBuchung: TBuchung;
       mPaNr: Integer;
@@ -594,6 +606,8 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
         PosNr:=0;
         mSubPosNr := 0;
         BereitsGebuchtFlag:=false;
+        mSubPosModus := false;
+        mParameterModus := false;
 
         mBuchListe.Clear;
         while fa.Position<fa.Size
@@ -603,28 +617,44 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
 
           fa.Read(AufSatz,Sizeof(AufSatz));
 
-          if AufSatz.LaNummer>0
+          if (AufSatz.LaNummer>0)
+          or mSubPosModus
           then begin
-            MerkLaNr:=AufSatz.LaNummer;
-            PosNr:=PosNr+1;
-
-            if not Assigned(mAktuelleBuchung)
-            or (mBuchListe.IndexOf(mAktuelleBuchung) > -1)
+            if (AufSatz.LaNummer>0)
             then begin
+              MerkLaNr:=AufSatz.LaNummer;
+              PosNr:=PosNr+1;
+            end else
+            begin
+              Inc(mSubPosNr);
+            end;//if
+
+//            if not Assigned(mAktuelleBuchung)
+//            or (mBuchListe.IndexOf(mAktuelleBuchung) > -1)
+//            then begin
 //              if Assigned(mAktuelleBuchung)
 //              and (mBuchListe.IndexOf(mAktuelleBuchung) < 0)
 //              then mAktuelleBuchung.Free;
 
-              mAktuelleBuchung := TBuchung.Create;
-              mBuchListe.Add(mAktuelleBuchung);
-            end;//if
-//
+            mAktuelleBuchung := TBuchung.Create;
+            mBuchListe.Add(mAktuelleBuchung);
+//            end;//if
+
             mAktuelleBuchung.PosNr := PosNr;
+            mAktuelleBuchung.SubPos := mSubPosNr;
             mAktuelleBuchung.LaNummer := AufSatz.LaNummer;
             //Rechnung-Nr
             TryStrToInt64(Strip(Data.RechnungNummer),mRechnungNr);
             mAktuelleBuchung.BelegNr := mRechnungNr;
           end;//if
+
+//          if mParameterModus
+//          then begin
+//            if (CheckKeyword(Trim(Strip(AufSatz.Bezeichnung))) = TLafaktuDB.TKeywordAttr.Ohne)
+//            then mParameterModus := false
+//            else mAktuelleBuchung.ParameterList.Add(Trim(Strip(AufSatz.Bezeichnung)));
+//          end;//if
+
 
           //??? fLafaktuDB.FindBuchung(mAktuelleBuchung.BelegNr, fQR_AusBuchung);
 
@@ -887,13 +917,21 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
             Einsummieren(ne,br);
             Buche(ar.MwKz,ar.Konto,ar.GKonto,ar.Kost,ar.Brutto,ar.Netto,'PI'+LastPinr,LastPbNr,LastPaNr,Stri(MerkLaNr),LastProbBez,PosNr, MerkLaNr, mPaketNr, mAktuelleBuchung);
             BereitsGebuchtFlag:=true;  // mind. ein Posten wurde gebucht, damit ist die Rg-Nr bekannt
-          end;
+          end
+          else
+          begin
+            mSubPosModus := false;
+          end;//if
 //          else mBuchListe.Remove(mAktuelleBuchung);
 
 
           if not mParameterModus
           and (CheckKeyword(Trim(Strip(AufSatz.Bezeichnung))) = TLafaktuDB.TKeywordAttr.ParameterStart)
-          then mParameterModus := true
+          then mParameterModus := true;
+
+//          if not mSubPosModus
+//          and (CheckKeyword(Trim(Strip(AufSatz.Bezeichnung))) = TLafaktuDB.TKeywordAttr.SubPosStart)
+//          then mSubPosModus := true
         end; // while
 
         if (BereitsGebuchtFlag=false)  // Rechnungen ohne Posten auch buchen, um RgNr zu übermitteln

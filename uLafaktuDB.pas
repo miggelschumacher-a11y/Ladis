@@ -44,7 +44,7 @@ type
     procedure SetKeywordSql(aQuery: TADOQuery);
   public
     type
-      TKeywordAttr = (Ohne, ParameterStart, IsNoKeyword);
+      TKeywordAttr = (Ohne, ParameterStart, IsNoKeyword, SubPosStart);
     constructor Create(const aConnectionString: string);
     destructor Destroy; override;
     function SaveAuftragPosPrim(aAuftragKopfNummer, aBelegNr, aPos: Integer; aBelegArt: Char; aLaNummer: Integer; const aBezeichnung: string; aMenge, aEinzelpreis, aRabattPreis, aGesamtNetto: extended; aMwstKz: Integer; aGesamtBrutto: extended; const aEinheit: string; aBemerkungKennz: Integer; aRabattProzent: extended; aBiodataArbeit_, aPaketFlag: Integer; const aStrukturKey: string; aEinzelUsd, aGesamtUsd: extended; aStatus: TLafaktuStatus; aUlfd: Integer; aID: Integer = 0): Integer;

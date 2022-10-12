@@ -52,7 +52,7 @@ type
     fOk: Boolean;
     fBemerkung: string;
     fBemerkungPbWesen: string;
-    fEmailAdressen: TStringList;
+    fEmailAdressen: TStringlist;
     fUnformatedFileTimeStamp: string;
     fDbID: Integer;
     fFormularTyp: TFormularTyp;
@@ -91,7 +91,7 @@ type
     property NurDateiname: string read GetNurDateiname;
     property Bemerkung: string read GetBemerkung write SetBemerkung;
     property BemerkungPbWesen: string read GetBemerkungPbWesen write SetBemerkungPbWesen;
-    property EmailAdressen: TStringList read fEmailAdressen write fEmailAdressen;
+    property EmailAdressen: TStringlist read fEmailAdressen write fEmailAdressen;
     property UnformatedFileTimeStamp: string read fUnformatedFileTimeStamp write fUnformatedFileTimeStamp;
     property DbID: Integer read fDbID write fDbID;
     property FormatedFileTimestamp: string read GetFormatedFileTimestamp;

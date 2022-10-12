@@ -4,7 +4,7 @@ interface
 
 uses
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs,
-  System.Generics.Collections, System.Generics.Defaults, uProbenAnalyse;
+  System.Generics.Collections, System.Generics.Defaults, uProbenAnalyse,uBasisList;
 
 type
   IBuchung = interface(IProbenAnalyse)
@@ -128,16 +128,27 @@ type
     property SubPos: Integer read GetSubPos write SetSubPos;
   end;
 
-  TBuchListe = class(TProbenAnalysenListe)
+  TBuchListe = class(TBasisList<IBuchung>)
+  private
     type
-      TSortBelegNr = class(TComparer<TBuchung>)
-        function Compare(const aBuchung1, aBuchung2: TBuchung): Integer; override;
+      TSortBelegNr = class(TComparer<IBuchung>)
+        function Compare(const aBuchung1, aBuchung2: IBuchung): Integer; override;
       end;
 
+      TSortBelegPosKontoGKtoStKz = class(TComparer<IBuchung>)
+        function Compare(const aBuchung1, aBuchung2: IBuchung): Integer; override;
+      end;
+
+  public
+    function FindBeleg(aBelegNr: int64; aPosNr, aKonto, aGegenKonto, aStKz: Integer; aFindListe: TBuchListe; aSort: Boolean = false): Boolean;
+    function Summe(aBelegNr: int64; aPosNr, aKonto, aGegenKonto, aStKz: Integer; out aNettobetrag, aBruttobetrag: Extended): Extended;
+    procedure SortBelegPos;
+    procedure SortBelegPosKontoGKtoStKz;
   end;
 
 
 implementation
+
 
 {
 ***************************************************************************************************************************************************************************************************************************************************** TBuchung *****************************************************************************************************************************************************************************************************************************************************
@@ -315,13 +326,95 @@ begin
 end;
 
 {
+**************************************************************************************************************************************************************************************************************************************************** TBuchListe ****************************************************************************************************************************************************************************************************************************************************
+}
+function TBuchListe.FindBeleg(aBelegNr: int64; aPosNr, aKonto, aGegenKonto, aStKz: Integer; aFindListe: TBuchListe; aSort: Boolean = false): Boolean;
+var
+  mBuchung: IBuchung;
+begin
+  mBuchung:= TBuchung.Create;
+  try
+    mBuchung.BelegNr := aBelegNr;
+    mBuchung.PosNr := aPosNr;
+    mBuchung.Konto := aKonto;
+    mBuchung.GegenKonto := aGegenKonto;
+    mBuchung.SteuerKz := aStKz;
+    result := Find(mBuchung,
+                   aFindListe,
+                   TSortBelegNr.Create,
+                   aSort,
+                   0 // aStartIndex
+                   );
+
+//        Find(aSuchObjekt: TAnyObject; aFindList: TList<TAnyObject>; aSorter: TComparer<TAnyObject>; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
+
+  finally
+    mBuchung := nil;
+  end;
+end;
+
+procedure TBuchListe.SortBelegPos;
+begin
+  Sort(TSortBelegNr.Create);
+end;
+
+procedure TBuchListe.SortBelegPosKontoGKtoStKz;
+begin
+  Sort(TSortBelegNr.Create);
+end;
+
+function TBuchListe.Summe(aBelegNr: int64; aPosNr, aKonto, aGegenKonto, aStKz: Integer; out aNettobetrag, aBruttobetrag: Extended): Extended;
+var
+  mFindListe: TBuchListe;
+  i: integer;
+begin
+  aNettobetrag := 0;
+  aBruttobetrag := 0;
+  mFindListe := TBuchListe.Create();
+  try
+    if(FindBeleg(aBelegNr,aPosNr, aKonto, aGegenKonto, aStKz, mFindListe))
+    then begin
+      for I := 0 to mFindListe.Count - 1
+      do begin
+        aNettobetrag := aNettobetrag + mFindListe[i].NettoBetrag;
+        aBruttobetrag := aBruttobetrag+ mFindListe[i].BruttoBetrag;
+      end;//for
+    end;//if
+  finally
+    mFindListe.Free;
+  end;
+end;
+
+{
 ********************************************************************************************************************************************************************************************************************************************* TBuchListe.TSortBelegNr **********************************************************************************************************************************************************************************************************************************************
 }
-function TBuchListe.TSortBelegNr.Compare(const aBuchung1, aBuchung2: TBuchung): Integer;
+function TBuchListe.TSortBelegNr.Compare(const aBuchung1, aBuchung2: IBuchung): Integer;
 begin
   result := aBuchung1.BelegNr - aBuchung2.BelegNr;
   if(result = 0)
   then result := aBuchung1.PosNr - aBuchung2.PosNr;
+end;
+
+{
+************************************************************************************************************************************************************************************************************************************** TBuchListe.TSortBelegPosKontoGKtoStKz ***************************************************************************************************************************************************************************************************************************************
+}
+function TBuchListe.TSortBelegPosKontoGKtoStKz.Compare(const aBuchung1, aBuchung2: IBuchung): Integer;
+begin
+  result := aBuchung1.BelegNr - aBuchung2.BelegNr;
+  if(result = 0)
+  then begin
+    result := aBuchung1.PosNr - aBuchung2.PosNr;
+    if(result = 0)
+    then begin
+      result := aBuchung1.Konto - aBuchung2.Konto;
+      if(result = 0)
+      then begin
+        result := aBuchung1.GegenKonto - aBuchung2.GegenKonto;
+        if(result = 0)
+        then result := aBuchung1.SteuerKz - aBuchung2.SteuerKz;
+      end;//if
+    end;//if
+  end;//if
 end;
 
 
