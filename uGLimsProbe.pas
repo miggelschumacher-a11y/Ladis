@@ -189,12 +189,36 @@ begin
             mLadisProbe := mProbe.LadisProbe;
           end;
 
-          if (Trim(fqGlimsProbe.FieldByName('VersenderLand').AsString) = '')then
-          begin
-            raise EGLimsImport.CreateFmt(cKeinImport + 'Probe SiteID/GlIMS_Schema "%d/%s" -> Feld "VersenderLand" ist nicht gesetzt!',
+          if (Trim(fqGlimsProbe.FieldByName('VersenderLand').AsString) = '')
+          then begin
+            raise EGLimsImport.CreateFmt(cKeinImport + 'Probe SiteID/GlIMS_Schema "%d/%s" Sample-No. %s -> Feld "VersenderLand" ist nicht gesetzt!',
                                         [fqGlimsProbe.FieldByName('SiteID').AsInteger,
-                                         fqGlimsProbe.FieldByName('GlIMS_Schema').AsString]);
+                                         fqGlimsProbe.FieldByName('GlIMS_Schema').AsString,
+                                         fqGlimsProbe.FieldByName('GLIMS_SampleNumber').AsString]);
           end;
+
+          LoadKunde(KundenNrVz.ReadInt(fqGlimsProbe.FieldByName('KundenNummer0').AsInteger),mKuSatz);
+          if(mKuSatz.Nummer = 0)
+          then begin
+            raise EGLimsImport.CreateFmt(cKeinImport + 'Probe SiteID/GlIMS_Schema "%d/%s" Sample-No. %s -> Kunde-Nr. %d nicht in Ladis gefunden!',
+                                        [fqGlimsProbe.FieldByName('SiteID').AsInteger,
+                                         fqGlimsProbe.FieldByName('GlIMS_Schema').AsString,
+                                         fqGlimsProbe.FieldByName('GLIMS_SampleNumber').AsString,
+                                         fqGlimsProbe.FieldByName('KundenNummer0').AsInteger]);
+          end;//if
+
+          Sonstig.SetStr(fqGlimsProbe.FieldByName('StrukturKey').AsString,
+                         mLadisProbe.StrukturKey,
+                         SizeOf(mLadisProbe.StrukturKey));
+
+          if(Valr(mLadisProbe.StrukturKey) = 0)
+          then begin
+            raise EGLimsImport.CreateFmt(cKeinImport + 'Probe SiteID/GlIMS_Schema "%d/%s" Sample-No. %s -> Feld "StrukturKey" (%s) ist ungültig!',
+                                        [fqGlimsProbe.FieldByName('SiteID').AsInteger,
+                                         fqGlimsProbe.FieldByName('GlIMS_Schema').AsString,
+                                         fqGlimsProbe.FieldByName('GLIMS_SampleNumber').AsString,
+                                         fqGlimsProbe.FieldByName('StrukturKey').AsString]);
+          end;//if
 
           // Ab hier mLadisProbe mit den Werten aus der DB fuellen.
           // Der Record PruefAuftrag von mLadisProbe wird nicht beschrieben!
@@ -202,10 +226,6 @@ begin
           mLadisProbe.KundenNummer1 := fqGlimsProbe.FieldByName('KundenNummer1').AsInteger;
           mLadisProbe.KundenNummer2 := fqGlimsProbe.FieldByName('KundenNummer2').AsInteger;
           mLadisProbe.KopieNr := fqGlimsProbe.FieldByName('KopieNr').AsInteger;
-
-          Sonstig.SetStr(fqGlimsProbe.FieldByName('StrukturKey').AsString,
-                         mLadisProbe.StrukturKey,
-                         SizeOf(mLadisProbe.StrukturKey));
 
           mLadisProbe.Abgeschlossen := fqGlimsProbe.FieldByName('Abgeschlossen').AsInteger;
           mLadisProbe.Gesamtergebnis := fqGlimsProbe.FieldByName('Gesamtergebnis').AsInteger;
@@ -294,11 +314,8 @@ begin
                          mLadisProbe.VersenderLandKz,
                          SizeOf(mLadisProbe.VersenderLandKz));
 
-          if Strip(mLadisProbe.HerkunftslandKz) = '_' then
-          begin
-            GetKunde(mLadisProbe.KundenNummer0, mKuSatz);
-            mLadisProbe.HerkunftslandKz := mKuSatz.LandKz;
-          end;
+          if (Strip(mLadisProbe.HerkunftslandKz) = '_')
+          then mLadisProbe.HerkunftslandKz := mKuSatz.LandKz;
 
           mProbe.LadisProbe := mLadisProbe;
           mSaveAction := mProbe.SaveProbe;
@@ -308,9 +325,20 @@ begin
             else ManageInfo(Format(cImportiert + 'PI %s',[mProbe.GetPI]), not cIsFehler)
           end; //case
 
-          Delete(fqGlimsProbe.FieldByName('SiteID').AsInteger,
-                 fqGlimsProbe.FieldByName('GLIMS_Schema').AsString,
-                 fqGlimsProbe.FieldByName('GLIMS_SampleNumber').AsInteger);
+          // Jetzt noch mal kontrollieren ob die Probe auch wirklich vorhanden ist.
+          if mProbe.LoadProbe(mPiStr)
+            // Die Probe ist vorhanden.
+            // Der Eintrag aus den Importdaten kann gelöscht werden
+          then Delete( fqGlimsProbe.FieldByName('SiteID').AsInteger,
+                       fqGlimsProbe.FieldByName('GLIMS_Schema').AsString,
+                       fqGlimsProbe.FieldByName('GLIMS_SampleNumber').AsInteger)
+          // Die Probe ist nicht vorhanden.
+          // Der Eintrag aus den Importdaten wird nicht gelöscht.
+          // Fehlermeldung erzeugen
+          else raise EGLimsImport.CreateFmt(cKeinImport + 'Probe SiteID/GlIMS_Schema "%d/%s" -> Die Probe wurde nach dem Speichervorgang in Ladis nicht gefunden!',
+                                           [fqGlimsProbe.FieldByName('SiteID').AsInteger,
+                                            fqGlimsProbe.FieldByName('GlIMS_Schema').AsString]);
+
         except
           on E : EGLimsImport
           do ManageInfo(E.Message, cIsFehler);
