@@ -497,6 +497,8 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
           mBuchung.Probenbezeichnung := Probenbez;
           aBuchListe.add(mBuchung);
         end;//if
+
+        mBuchung.ParameterList.Assign(aParameterListe);
       finally
         mFindListe.Free;
       end;
@@ -549,7 +551,6 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
       AufSatz : AuftragPostenType_LaFaktu;
       mPaketNr: Integer;
       mParameterModus: Boolean;
-      mSubPosModus: Boolean;
       mRechnungNr: Int64;
       mAktuelleBuchung: TBuchung;
       mPaNr: Integer;
@@ -579,7 +580,6 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
         PosNr:=0;
         mSubPosNr := 0;
         BereitsGebuchtFlag:=false;
-        mSubPosModus := false;
         mParameterModus := false;
 
         mBuchListe.Clear;
@@ -591,7 +591,6 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
           fa.Read(AufSatz,Sizeof(AufSatz));
 
           if (AufSatz.LaNummer>0)
-          or mSubPosModus
           then begin
             if (AufSatz.LaNummer>0)
             then begin
@@ -885,20 +884,11 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
             Einsummieren(ne,br);
             Buche(ar.MwKz,ar.Konto,ar.GKonto,ar.Kost,ar.Brutto,ar.Netto,'PI'+LastPinr,LastPbNr,LastPaNr,Stri(MerkLaNr),LastProbBez,PosNr, MerkLaNr, mPaketNr, mBuchListe, mParameterListe);
             BereitsGebuchtFlag:=true;  // mind. ein Posten wurde gebucht, damit ist die Rg-Nr bekannt
-          end
-          else
-          begin
-            mSubPosModus := false;
           end;//if
-
 
           if not mParameterModus
           and (CheckKeyword(Trim(Strip(AufSatz.Bezeichnung))) = TLafaktuDB.TKeywordAttr.ParameterStart)
           then mParameterModus := true;
-
-//          if not mSubPosModus
-//          and (CheckKeyword(Trim(Strip(AufSatz.Bezeichnung))) = TLafaktuDB.TKeywordAttr.SubPosStart)
-//          then mSubPosModus := true
         end; // while
 
         if (BereitsGebuchtFlag=false)  // Rechnungen ohne Posten auch buchen, um RgNr zu übermitteln
@@ -2090,6 +2080,7 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
 begin
   mLafaktuFixDaten:= TLafaktuFixDaten.Create;
   try
+    mLafaktuFixDaten.LoadFixDaten;
     if vz=''
       then vz:=Strip(mLafaktuFixDaten.FixData.FibuDatei);
     if Rights(vz,1)<>'\' then vz:=vz+'\';
