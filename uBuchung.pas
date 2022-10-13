@@ -37,8 +37,6 @@ type
     procedure SetAenderungsdatUnix(Value: Int64); stdcall;
     function GetProbenbezeichnung: string; stdcall;
     procedure SetProbenbezeichnung(const Value: string); stdcall;
-    function GetSubPos: Integer; stdcall;
-    procedure SetSubPos(Value: Integer); stdcall;
     property ParameterList: TStringlist read GetParameterList;
     property GegenKonto: Integer read GetGegenKonto write SetGegenKonto;
     property Konto: Integer read GetKonto write SetKonto;
@@ -54,7 +52,6 @@ type
     property Paket: Integer read GetPaket write SetPaket;
     property AenderungsdatUnix: Int64 read GetAenderungsdatUnix write SetAenderungsdatUnix;
     property Probenbezeichnung: string read GetProbenbezeichnung write SetProbenbezeichnung;
-    property SubPos: Integer read GetSubPos write SetSubPos;
   end;
 
   TBuchung = class(TProbenAnalyse, IBuchung)
@@ -74,7 +71,6 @@ type
     fPaket: Integer;
     fAenderungsdatUnix: Int64;
     fProbenbezeichnung: string;
-    fSubPos: Integer;
     function GetGegenKonto: Integer; stdcall;
     function GetKonto: Integer; stdcall;
     function GetParameterList: TStringlist; stdcall;
@@ -108,8 +104,6 @@ type
     procedure SetAenderungsdatUnix(Value: Int64); stdcall;
     function GetProbenbezeichnung: string; stdcall;
     procedure SetProbenbezeichnung(const Value: string); stdcall;
-    function GetSubPos: Integer; stdcall;
-    procedure SetSubPos(Value: Integer); stdcall;
     property ParameterList: TStringlist read GetParameterList;
     property GegenKonto: Integer read GetGegenKonto write SetGegenKonto;
     property Konto: Integer read GetKonto write SetKonto;
@@ -125,7 +119,6 @@ type
     property Paket: Integer read GetPaket write SetPaket;
     property AenderungsdatUnix: Int64 read GetAenderungsdatUnix write SetAenderungsdatUnix;
     property Probenbezeichnung: string read GetProbenbezeichnung write SetProbenbezeichnung;
-    property SubPos: Integer read GetSubPos write SetSubPos;
   end;
 
   TBuchListe = class(TBasisList<IBuchung>)
@@ -235,11 +228,6 @@ begin
   result := fSteuerKz;
 end;
 
-function TBuchung.GetSubPos: Integer;
-begin
-  result := fSubPos;
-end;
-
 function TBuchung.GetWaehrung: string;
 begin
   result := fWaehrung;
@@ -313,11 +301,6 @@ end;
 procedure TBuchung.SetSteuerKz(Value: Integer);
 begin
   fSteuerKz := Value;
-end;
-
-procedure TBuchung.SetSubPos(Value: Integer);
-begin
-  fSubPos := Value;
 end;
 
 procedure TBuchung.SetWaehrung(const Value: string);
