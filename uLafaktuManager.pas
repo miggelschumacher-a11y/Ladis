@@ -50,7 +50,8 @@ type
     fLafaktuMemData: TLafaktuMemData;
     fMsgWin: THandle;
     fMemDataIsLoadingEvent: THandle;
-    fQR_AusBuchung: TADOQuery;
+    fQR_Buchung: TADOQuery;
+    fQR_Beleg: TADOQuery;
     fQR_Keyword: TADOQuery;
     fConnectionString: string;
     procedure DoExportPrim(aVonDatum, aBisDatum: TDateTime; aExportBelegKopfDB: TFakturKopfDB_Fn; aExportBelegPosFn: TFakturPosFn; aLafaktuBelegTyp: TLafaktuBelegTyp);
@@ -120,9 +121,14 @@ begin
   fProgressbarData := TProgressbarHelper.Create(Integer(Self), DoAbbruch);
   fMitInfo := aMitInfo;
   fMsgWin := aMsgWin;
-  fQR_AusBuchung := TADOQuery.Create(nil);
-  fQR_AusBuchung.ConnectionString := aConnectionString;
-  fQR_AusBuchung.Prepared := true;
+  fQR_Buchung := TADOQuery.Create(nil);
+  fQR_Buchung.ConnectionString := aConnectionString;
+  fQR_Buchung.Prepared := true;
+
+  fQR_Beleg:= TADOQuery.Create(nil);
+  fQR_Beleg.ConnectionString := aConnectionString;
+  fQR_Beleg.Prepared := true;
+
   fConnectionString := aConnectionString;
   fQR_Keyword := TADOQuery.Create(nil);
   fQR_Keyword.ConnectionString := aConnectionString;
@@ -131,7 +137,8 @@ end;
 destructor TLafaktuManager.Destroy;
 begin
   FreeAndNil(fQR_Keyword);
-  FreeAndNil(fQR_AusBuchung);
+  FreeAndNil(fQR_Buchung);
+  FreeAndNil(fQR_Beleg);
   FreeAndNil(fLafaktuMemData);
   FreeAndNil(fProgressbarData);
   FreeAndNil(fFehler);
@@ -285,9 +292,9 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
 
         fLafaktuDB.FindBuchung(mPtrBuchung.BelegNr,
                                mPtrBuchung.PosNr,
-                               fQR_AusBuchung);
+                               fQR_Buchung);
 
-        if not((fQR_AusBuchung.Locate('PosNr;KundenNr;Konto;StKz',
+        if not((fQR_Buchung.Locate('PosNr;KundenNr;Konto;StKz',
                                          VarArrayOf([mPtrBuchung.PosNr,
                                                      mPtrBuchung.Konto,
                                                      mPtrBuchung.GegenKonto,
@@ -295,7 +302,7 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
                                                      [] // TLocateOptions
                                                    )))
         then mRecID := 0
-        else mRecID := fQR_AusBuchung.FieldByName('ID').AsInteger;
+        else mRecID := fQR_Buchung.FieldByName('ID').AsInteger;
 
         SaveBuchung(mRecID,
                     mPtrBuchung.BelegNr,
@@ -321,7 +328,7 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
       end;//for
     end;
 
-    function Buche(StKz1:byte; Kto1,GKto1,Kost1:integer; Betrag1,Netto1:int64; PiNr,PbNr,PaNr,ArtNr,Probenbez:string; PosNr:integer; aLaNr, aPaketNr: Integer; aBuchListe: TBuchListe; aParameterListe: TStringlist ):Boolean;
+    function Buche(StKz1:byte; Kto1,GKto1,Kost1:integer; Betrag1,Netto1:int64; PiNr,PbNr,PaNr,ArtNr,Probenbez:string; PosNr:integer; aLaNr, aPaketNr: Integer; aBuchListe: TBuchListe; aParameterListe: TStringlist; aAenderungDatumUnix: int64):Boolean;
     var i,j : integer;
         In16 : boolean;
         txt,st,ps, mWaehrung : string;
@@ -440,6 +447,7 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
      TryStrToInt64(Strip(Data.RechnungNummer),mRechnungNr);
      mFindListe:= TBuchListe.Create;
      try
+       // Gibt es schon eine Buchung mit den Suchparametern in der Liste?
        if aBuchListe.FindBeleg(mRechnungNr,
                                PosNr,
                                Kto1,
@@ -447,11 +455,13 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
                                StKz1,
                                mFindListe)
         then begin
+         // Es gibt schon eine Buchung mit den Suchparametern in der Liste.
           mBuchung := mFindListe[0] as TBuchung;
           mBuchung.Nettobetrag := mBuchung.Nettobetrag + Netto1 / 100;
           mBuchung.Bruttobetrag := mBuchung.Bruttobetrag + Betrag1 / 100;
         end else
         begin
+          // Es noch keine Buchung mit den Suchparametern in der Liste.
           mBuchung := TBuchung.Create;
           mBuchung.BelegNr := mRechnungNr;
           mBuchung.PosNr := PosNr;
@@ -492,7 +502,7 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
           //Paket-Nr
           mBuchung.Paket := aPaketNr;
           //AenderungsdatUnix
-          mBuchung.AenderungsdatUnix := DateTimeToUnix(Data.Aenderungsdat);
+          mBuchung.AenderungsdatUnix := aAenderungDatumUnix;
           //Probenbezeichnung
           mBuchung.Probenbezeichnung := Probenbez;
           aBuchListe.add(mBuchung);
@@ -558,6 +568,8 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
       mPI: int64;
       s: string;
       mParameterListe: TStringList;
+      mLastFileModified: int64;
+      mRechnungVorhanden: Boolean;
     begin
       mPaketNr := 0;
       Clear(ar,Sizeof(ar));
@@ -568,6 +580,10 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
       LastPaNr:='';
       LastProbBez:='';
       mAktuelleBuchung := nil;
+      // Beleg-Nr ermitteln
+      TryStrToInt64(Strip(Data.RechnungNummer),mRechnungNr);
+      // Ist diese Rechnung in der Datenbank?
+      mRechnungVorhanden := fLafaktuDB.FindBeleg(mRechnungNr, fQR_Beleg);
       mParameterListe:= TStringList.Create;
       OpenAuftrag(RgArt,Jahr,nr,fa);
       try
@@ -589,6 +605,34 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
           then exit;
 
           fa.Read(AufSatz,Sizeof(AufSatz));
+          mLastFileModified :=  TConvertDatum.StaticGetFileLastModifiedUnix(fa.FileName);
+          // Weiter oben wurde geprüft, ob es für die Rechnung schon einen Eintrag in der DB gibt.
+          // Wenn es keinen Eintrag gibt, muss die Rechnung weiterverarbeitet werden
+          // Ist diese Rechnung in der Datenbank?
+          if mRechnungVorhanden
+          then begin
+             // Es gibt in der DB schon einen Eintrag für die Rechnung
+             fQR_Beleg.First;
+             while not fQR_Beleg.Eof
+             do begin
+               // Wenn mLastFileModified der Datei grösser ist als das der Datenbank, ist die Rechnung geändert worden.
+               if(mLastFileModified > fQR_Beleg.FieldByName('AenderungAmUnix').AsLargeInt)
+               then begin
+                 // Da mLastFileModified der Datei ist grösser, als das der Datenbank.
+                 // Alle Einträge für diese Rechnung/Gutschrift löschen.
+                 // Rechnungsnummer wurde weiter oben schon ermittelt
+                 fLafaktuDB.LoescheBeleg(mRechnungNr);
+                 // Da die Rechnung gerade gelöscht worden ist, kann das Flag mRechnungVorhanden auf false gesetzt werden.
+                 mRechnungVorhanden := false;
+                 break;
+               end;//if
+               fQR_Beleg.Next;
+             end;//while
+          end;//if
+
+          // Wenn Rechnungsdaten in der DB vorhanden sind kann, die Bearbeitung abgebrochen werden.
+          if mRechnungVorhanden
+          then exit;
 
           if (AufSatz.LaNummer>0)
           then begin
@@ -882,7 +926,7 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
             ar.Mw:=br-ne;
             ar.MwKz:=AufSatz.MwstKz;
             Einsummieren(ne,br);
-            Buche(ar.MwKz,ar.Konto,ar.GKonto,ar.Kost,ar.Brutto,ar.Netto,'PI'+LastPinr,LastPbNr,LastPaNr,Stri(MerkLaNr),LastProbBez,PosNr, MerkLaNr, mPaketNr, mBuchListe, mParameterListe);
+            Buche(ar.MwKz,ar.Konto,ar.GKonto,ar.Kost,ar.Brutto,ar.Netto,'PI'+LastPinr,LastPbNr,LastPaNr,Stri(MerkLaNr),LastProbBez,PosNr, MerkLaNr, mPaketNr, mBuchListe, mParameterListe, mLastFileModified);
             BereitsGebuchtFlag:=true;  // mind. ein Posten wurde gebucht, damit ist die Rg-Nr bekannt
           end;//if
 
@@ -950,7 +994,7 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
                         if true // (ar[j].Brutto<>0) or (ar[j].Netto<>0)
                          then
                           begin
-                            Buche(ar.MwKz,ar.Konto,ar.GKonto,ar.Kost,ar.Brutto,ar.Netto,'PI'+LastPiNr,'PB','PA',Stri(MerkLaNr),LastProbBez,PosNr, MerkLaNr, mPaketNr,mBuchListe, mParameterListe);
+                            Buche(ar.MwKz,ar.Konto,ar.GKonto,ar.Kost,ar.Brutto,ar.Netto,'PI'+LastPiNr,'PB','PA',Stri(MerkLaNr),LastProbBez,PosNr, MerkLaNr, mPaketNr,mBuchListe, mParameterListe, mLastFileModified);
                           end;
 
             end;
@@ -962,7 +1006,7 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
       end;
     end;
 
-    procedure AlleSammelArtikelNachVerbuchen(var fa : TFilestream; aBuchListe: TBuchListe);
+    procedure AlleSammelArtikelNachVerbuchen(var fa : TFilestream; aBuchListe: TBuchListe; aAenderungDatumUnix: int64);
     var k,MerkLaNr,PosNr : integer;
         AufSatz : AuftragPostenType_LaFaktu;
         mPaketNr: integer;
@@ -1033,7 +1077,7 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
                         if (ar.Brutto<>0) or (ar.Netto<>0)
                          then
                           begin
-                            Buche(ar.MwKz,ar.Konto,ar.GKonto,ar.Kost,ar.Brutto,ar.Netto,'PI','PB','PA',Stri(MerkLaNr),'',PosNr, MerkLaNr, mPaketNr, aBuchListe, mParameterListe);
+                            Buche(ar.MwKz,ar.Konto,ar.GKonto,ar.Kost,ar.Brutto,ar.Netto,'PI','PB','PA',Stri(MerkLaNr),'',PosNr, MerkLaNr, mPaketNr, aBuchListe, mParameterListe,aAenderungDatumUnix);
                           end;
                       end;
                 end;
@@ -1043,7 +1087,7 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
       end;
     end;
 
-    procedure EineSammelrechnungVerbuchen(nr:integer; aBuchListe: TBuchListe);  // mit SR-kennzeichen=1 enthält statt LaNr die Proforma-RgNr
+    procedure EineSammelrechnungVerbuchen(nr:integer; aBuchListe: TBuchListe;aAenderungDatumUnix: int64);  // mit SR-kennzeichen=1 enthält statt LaNr die Proforma-RgNr
     var k,MerkLanr : integer;
         ra : real;
         EinzelartikelFlag : boolean;
@@ -1083,7 +1127,7 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
         end;//while
 
       if EinzelartikelFlag
-      then AlleSammelArtikelNachVerbuchen(fa, aBuchListe);
+      then AlleSammelArtikelNachVerbuchen(fa, aBuchListe,aAenderungDatumUnix);
 
   end;
 var
@@ -1235,7 +1279,10 @@ begin
           and PruefAuswertDatum(Data, mAuswertDatum, aAutoRun)
           then begin
             if Data.SammelKz=1
-            then EineSammelrechnungVerbuchen(nr, mBuchListe) // ab 14.10.11 statt dieser Rg die enthaltenen Rgs buchen
+            then EineSammelrechnungVerbuchen(nr,
+                                             mBuchListe,
+                                             0 // AenderungDatumUnix -> Dummy
+                                             ) // ab 14.10.11 statt dieser Rg die enthaltenen Rgs buchen
             else EinenAuftragVerbuchen(1,nr,0);    // normaler Weg, einfach diese Rg verbuchen
 
             fProgressbarData.UntenText := '';
@@ -2056,7 +2103,9 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
       while fa.Position<fa.Size do
         begin
           fa.Read(AufSatz,Sizeof(AufSatz));
-          if AufSatz.LaNummer>0 then MerkLaNr:=AufSatz.LaNummer;
+          if AufSatz.LaNummer>0
+          then MerkLaNr:=AufSatz.LaNummer;
+
           if (MerkLaNr>0) and (AufSatz.GesamtNetto<>0)
             then
               begin

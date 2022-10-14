@@ -17,6 +17,7 @@ type
     fQR_FindBuchung: TADOQuery;
     fQR_AuftragPos: TADOQuery;
     fQR_Keyword: TADOQuery;
+    fD_Buchung: TADOStoredProc;
     fUI_AuftragPos: TADOStoredProc;
     fAdoConnection: TAdoConnection;
     fSelectKopfSql: TStringlist;
@@ -64,6 +65,8 @@ type
     function SaveBuchung(aID: Integer; aRechnungNr: int64; aPosNr, aKundenNr, aKonto, aStKz: Integer; aNettobetrag, aBruttobetrag: extended; aBuchText: string; aRechnungdatum: TDatetime; const aWaehrung: string; aPI: int64; const aPB: string; aPA: int64; aAnalyseNr, aPaket: Integer; const aProbenbezeichnung: string; aLaNr: Integer; aAenderungAmUnix: int64; const aParameters: string): Integer;
     class function StaticSaveBuchung(const aConnectionString: string; aID: Integer; aRechnungNr: int64; aPosNr, aKundenNr, aKonto, aStKz: Integer; aNettobetrag, aBruttobetrag: extended; aBuchText: string; aRechnungdatum: TDatetime; const aWaehrung: string; aPI: int64; const aPB: string; aPA: int64; aAnalyseNr, aPaket: Integer; const aProbenbezeichnung: string; aLaNr: Integer; aAenderungAmUnix: int64; const aParameters: string): Integer; static;
     //1 Gibt die Datensatz-ID zurueck
+    function FindBeleg(aBelegNr: int64; aQuery: TADOQuery = nil): Boolean; overload;
+    //1 Gibt die Datensatz-ID zurueck
     function FindBuchung(aBelegNr: int64; aPosNr: Integer; aQuery: TADOQuery = nil): Integer; overload;
     //1 Gibt die Datensatz-ID zurueck
     function FindBuchung(aBelegNr: int64; aQuery: TADOQuery = nil): Integer; overload;
@@ -79,6 +82,8 @@ type
     als das im Parameter.
     }
     procedure LadeBuchungPerAenderungsDatum(aBisAenderungsDatum: TDatetime; aQuery: TADOQuery = nil);
+    procedure LoescheBeleg(aBelegNr: int64);
+    procedure LoescheBuchung(aID: Integer; aBelegNr: int64);
     property AdoConnection: TAdoConnection read fAdoConnection;
     property QR_AuftragPos: TADOQuery read fQR_AuftragPos;
     property QR_AuftragKopf: TADOQuery read fQR_AuftragKopf;
@@ -152,10 +157,17 @@ begin
   fQR_Keyword := TADOQuery.Create(nil);
   fQR_Keyword.Connection := fAdoConnection;
   fQR_Keyword.Prepared := true;
+
+  fD_Buchung := TADOStoredProc.Create(nil);
+  fD_Buchung.ProcedureName := 'D_Buchung';
+  fD_Buchung.Connection := fAdoConnection;
+  fD_Buchung.Prepared := true;
+  fD_Buchung.Parameters.Refresh;
 end;
 
 destructor TLafaktuDB.Destroy;
 begin
+  FreeAndNil(fD_Buchung);
   FreeAndNil(fQR_Keyword);
   FreeAndNil(fQR_PaNrBuchung);
   FreeAndNil(fBuchungWhereSql);
@@ -182,6 +194,30 @@ end;
 procedure TLafaktuDB.AuftragPosBeforePost(aDataset: TDataSet);
 begin
   raise EStill.Create;
+end;
+
+//1 Gibt die Datensatz-ID zurueck
+function TLafaktuDB.FindBeleg(aBelegNr: int64; aQuery: TADOQuery = nil): Boolean;
+var
+  mPtrQuery: TADOQuery;
+begin
+  if Assigned(aQuery)
+  then mPtrQuery := aQuery
+  else mPtrQuery := fQR_FindBuchung;
+
+  fBuchungWhereSql.Clear;
+  PrepBuchungBelegNrWhere;
+  LadeBuchDaten(
+    mPtrQuery,
+    '', // PB
+    aBelegNr,
+    0, // PosNr,
+    nil, // PA-Liste
+    0, // AenderungsDatum
+    0, // VonAenderungsDatum
+    0 // BisAenderungsDatum
+    );
+  result := not mPtrQuery.IsEmpty;
 end;
 
 //1 Gibt die Datensatz-ID zurueck
@@ -516,6 +552,24 @@ begin
     end;
   finally
     aQuery.EnableControls;
+  end;
+end;
+
+procedure TLafaktuDB.LoescheBeleg(aBelegNr: int64);
+begin
+  LoescheBuchung(0, // ID
+                 aBelegNr);
+end;
+
+procedure TLafaktuDB.LoescheBuchung(aID: Integer; aBelegNr: int64);
+begin
+  try
+    fD_Buchung.Parameters.ParamByName('@ID').Value := aID;
+    fD_Buchung.Parameters.ParamByName('@RechnungNr').Value := aBelegNr;
+    fD_Buchung.ExecProc;
+  except
+    on E: Exception
+    do raise ELafaktu.Create('TLafaktuDB.LoescheBuchung' + #13#10 + E.Message);
   end;
 end;
 
@@ -937,8 +991,8 @@ begin
     fIU_Buchung.Parameters.ParamByName('@LaNr').Value := aLaNr;
     fIU_Buchung.ExecProc;
   except
-    on E: Exception do
-      raise ELafaktu.Create('TLafaktuDB.SaveBuchung' + #13#10 + E.Message);
+    on E: Exception
+    do raise ELafaktu.Create('TLafaktuDB.SaveBuchung' + #13#10 + E.Message);
   end;
 end;
 

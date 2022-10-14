@@ -10,6 +10,8 @@ type
     function IntDateToDateTime(const aIntDatum: Integer): TDateTime;
     function DbDateToStr(aDatum : TDatetime; const aFormat : string = 'yyyy-MM-dd'): string;
     function DbTimeToStr(aTime : TDatetime; const aFormat : string = 'hh:nn:ss.zzzzzzz'): string;
+    class function StaticGetFileLastModified(const aDateiname: string): TDatetime;
+    class function StaticGetFileLastModifiedUnix(const aDateiname: string): Int64;
     class function StaticIntDateToDateTime(const aIntDatum: Integer): TDateTime; static;
     class function Static_DbDateStrToInt(const aDatumText: string; aDelimiter: Char = '-'): Integer; static;
     class function Static_DbTimeStrToInt(const aZeittext: string; aDelimiter: Char = ':'): Integer; static;
@@ -17,6 +19,8 @@ type
     class function Static_DbTimeToStr(aTime : TDatetime; const aFormat : string = 'hh:nn:ss.zzzzzzz'): string; static;
     class function StaticPrepDateTime(aDatum: TDatetime; aNoMSec: Boolean = true): TDatetime; static;
     class function StaticSameDateTime(aDatum1, aDatum2: TDatetime; aNoMSec: Boolean = true): Boolean; static;
+    function GetFileLastModified(const aDateiname: string): TDatetime;
+    function GetFileLastModifiedUnix(const aDateiname: string): Int64;
   end;
 
 implementation
@@ -114,9 +118,47 @@ begin
   result := FormatDateTime(aFormat, aTime);
 end;
 
+function TConvertDatum.GetFileLastModified(const aDateiname: string): TDatetime;
+var
+  SR: TSearchRec;
+begin
+  Result := 0;
+  FindFirst(aDateiname, faAnyFile, SR);
+  result := SR.TimeStamp;
+end;
+
+function TConvertDatum.GetFileLastModifiedUnix(const aDateiname: string): Int64;
+begin
+  result := DateTimeToUnix(GetFileLastModified(aDateiname));
+end;
+
 function TConvertDatum.IntDateToDateTime(const aIntDatum: Integer): TDateTime;
 begin
   result := StrToDateDef(DatumStri(aIntDatum), 0);
+end;
+
+class function TConvertDatum.StaticGetFileLastModified(const aDateiname: string): TDatetime;
+var
+  mConvertDatum: TConvertDatum;
+begin
+  mConvertDatum:= TConvertDatum.Create;
+  try
+    result := mConvertDatum.GetFileLastModified(aDateiname);
+  finally
+    mConvertDatum.Free
+  end;
+end;
+
+class function TConvertDatum.StaticGetFileLastModifiedUnix(const aDateiname: string): Int64;
+var
+  mConvertDatum: TConvertDatum;
+begin
+  mConvertDatum:= TConvertDatum.Create;
+  try
+    result := mConvertDatum.GetFileLastModifiedUnix(aDateiname);
+  finally
+    mConvertDatum.Free
+  end;
 end;
 
 class function TConvertDatum.StaticIntDateToDateTime(const aIntDatum: Integer): TDateTime;
