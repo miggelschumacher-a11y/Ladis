@@ -1649,9 +1649,6 @@ var i,j : integer;
         PCnr:=j;                // Start war erfolgreich
     end;
 
-var
-  mDatumInt: Integer;
-  mErstellDatumInt: Integer;
 begin
   FExcLog := TStringlist.Create;
   Application.OnException := AppException;
@@ -1764,9 +1761,6 @@ begin
   st:=Rights('0'+stri(tag),2)+'.'+Rights('0'+stri(mon),2)+'.'+
       Rights('0000'+stri(jahr),4);
   SetStr(st,Datum,SizeOf(Datum));
-  mErstellDatumInt := DatumVali(ErstellDatum);
-  mDatumInt := DatumVali(Datum);
-  mErstellDatumInt := mErstellDatumInt + 2300 * 2;
 
   if (DatumVali(Datum)<DatumVali(ErstellDatum)) or
      (DatumVali(Datum)>DatumVali(ErstellDatum)+2300 * 2)
