@@ -103,7 +103,7 @@
 			<DCC_GenerateStackFrames>true</DCC_GenerateStackFrames>
 		</PropertyGroup>
 		<PropertyGroup Condition="'$(Cfg_2_Win32)'!=''">
-			<Debugger_RunParams>/ISEB /LAFAKTU_BUCHUNG</Debugger_RunParams>
+			<Debugger_RunParams>/ISEB </Debugger_RunParams>
 			<DCC_DebugInfoInTds>true</DCC_DebugInfoInTds>
 			<DCC_DebugInfoInExe>true</DCC_DebugInfoInExe>
 			<ILINK_FullDebugInfo>true</ILINK_FullDebugInfo>
