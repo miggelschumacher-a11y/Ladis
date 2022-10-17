@@ -7914,10 +7914,11 @@ begin
                             // "sp" ist die Schleifenvariable der Sprachen
                             // Die Wirkstoffe nur einmal drucken, also wenn "sp" = 0 ist, oder wenn die Wirkstoffe in die PB eingebunden werden sollen.
                             mWirkstoffeEinbindeninPB := TKundeEx.StaticWirkstoffeInPB(Main.CurrentConString,mKundeInZeile.Nummer);
-                            if (sp = 0)or mWirkstoffeEinbindeninPB
+                            if (sp = 0)
+                            or mWirkstoffeEinbindeninPB
                             then CheckWirkStoff(mEvalData,
                                                 PSatz,
-                                                mWirkStoff_PDF_List,
+                                                Drucker4.WirkstoffListPDF, // mWirkStoff_PDF_List,
                                                 mKundeInZeile,
                                                 Ansatz,
                                                 mWirkstoffeEinbindeninPB);
@@ -8061,7 +8062,7 @@ begin
                               or mWirkstoffeEinbindeninPB
                               then CheckWirkStoff(mEvalData,
                                                   PSatz,
-                                                  mWirkStoff_PDF_List,
+                                                  Drucker4.WirkstoffListPDF, // mWirkStoff_PDF_List,
                                                   mKundeInZeile,
                                                   Ansatz,
                                                   mWirkstoffeEinbindeninPB);
