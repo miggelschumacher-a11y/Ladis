@@ -630,7 +630,7 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
              end;//while
           end;//if
 
-          // Wenn Rechnungsdaten in der DB vorhanden sind kann, die Bearbeitung abgebrochen werden.
+          // Wenn Rechnungsdaten in der DB vorhanden sind, kann die Bearbeitung abgebrochen werden.
           if mRechnungVorhanden
           then exit;
 
