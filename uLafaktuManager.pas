@@ -583,9 +583,13 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
       mParameterListe:= TStringList.Create;
       OpenAuftrag(RgArt,Jahr,nr,fa);
       try
-        // Wenn es ein Problem beim Öffnen gab, ist fa gleich = nil.
+        // Wenn es ein Problem beim Öffnen gab, ist fa = nil.
         // Das ist zum Beispiel der Fall, wenn der Datensatz gesperrt ist. (Lock)
         if (fa = nil)
+        then exit;
+
+        mLastFileModified := TConvertDatum.StaticGetFileLastModifiedUnix(fa.FileName);
+        if not Weitermachen(mLastFileModified,aRechnungNr)
         then exit;
 
         fa.Position:=0;
@@ -601,9 +605,6 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
           then exit;
 
           fa.Read(AufSatz,Sizeof(AufSatz));
-          mLastFileModified := TConvertDatum.StaticGetFileLastModifiedUnix(fa.FileName);
-          if not Weitermachen(mLastFileModified,aRechnungNr)
-          then exit;
 
           if (AufSatz.LaNummer>0)
           then begin
@@ -933,7 +934,6 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
         mPaketNr: integer;
         mParameterListe: TStringList;
         mParameterModus: Boolean;
-        mLastFileModified: int64;
         mRechnungVorhanden: Boolean;
     begin
       mParameterListe:= TStringList.Create;
@@ -948,6 +948,8 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
         do begin
           if fAbbruch
           then exit;
+
+          fa.Read(AufSatz,Sizeof(AufSatz));
 
           if AufSatz.LaNummer>0
           then begin
@@ -1021,16 +1023,22 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
       end;
     end;
 
-    procedure EineSammelrechnungVerbuchen(nr:integer; aBuchListe: TBuchListe;aRechnungNr, aAenderungDatumUnix: int64);  // mit SR-kennzeichen=1 enthält statt LaNr die Proforma-RgNr
+    procedure EineSammelrechnungVerbuchen(nr:integer; aBuchListe: TBuchListe; aRechnungNr: int64);  // mit SR-kennzeichen=1 enthält statt LaNr die Proforma-RgNr
     var k,MerkLanr : integer;
         ra : real;
         EinzelartikelFlag : boolean;
         fa : TFilestream;
         AufSatz : AuftragPostenType_LaFaktu;
+        mLastFileModified: int64;
     begin
       EinzelartikelFlag:=false;
       MerkLaNr:=0;
       OpenAuftrag(1,Jahr,nr,fa);
+
+      mLastFileModified := TConvertDatum.StaticGetFileLastModifiedUnix(fa.FileName);
+      if not Weitermachen(mLastFileModified,aRechnungNr)
+      then exit;
+
       fa.Position:=0;
       while fa.Position<fa.Size
       do begin
@@ -1060,12 +1068,12 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
             else EinzelartikelFlag := true; // hier sind noch Lagernummern vorhanden
           end;//if
         finally
-           CloseAuftrag(fa);
+          CloseAuftrag(fa);
         end;//try
       end;//while
 
       if EinzelartikelFlag
-      then AlleSammelArtikelNachVerbuchen(fa, aBuchListe,aAenderungDatumUnix);
+      then AlleSammelArtikelNachVerbuchen(fa, aBuchListe, mLastFileModified);
   end;
 var
   mHeute: TDateTime;
@@ -1074,7 +1082,7 @@ var
   mVonJahr, mBisJahr: Integer;
   mAuswertDatum: TAuswertDatum;
   i : Integer;
-  mRechnungNr: int64;
+  mLastFileModified,mRechnungNr: int64;
   mRechnungVorhanden: Boolean;
 begin
   Jahr := 0;
@@ -1217,16 +1225,17 @@ begin
           then b:=true;
 
           if b
-//          and((BisDat=0) or ((Data.RechDat>=VonDat) and (Data.RechDat<=BisDat)))
           and PruefAuswertDatum(Data, mAuswertDatum, aAutoRun)
           then begin
             if Data.SammelKz=1
             then EineSammelrechnungVerbuchen(nr,
                                              mBuchListe,
-                                             0, // AenderungDatumUnix -> Dummy
                                              mRechnungNr
                                              ) // ab 14.10.11 statt dieser Rg die enthaltenen Rgs buchen
-            else EinenAuftragVerbuchen(1,nr,0,mRechnungNr);    // normaler Weg, einfach diese Rg verbuchen
+            else EinenAuftragVerbuchen(1, // RgArt
+                                       nr,
+                                       0, // PRabatt
+                                       mRechnungNr);    // normaler Weg, einfach diese Rg verbuchen
 
             fProgressbarData.UntenText := '';
             DoInfo(aAutoRun,
@@ -1942,7 +1951,6 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
     procedure AlleSammelArtikelNachVerbuchen(var fa : TFilestream);
     var k,MerkLaNr,PosNr : integer;
         AufSatz : AuftragPostenType_LaFaktu;
-        mLastFileModified: int64;
     begin
       //Stl:=TStringlist.Create;
       Clear(ar,Sizeof(ar));
@@ -1953,10 +1961,6 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
       while fa.Position<fa.Size
       do begin
         fa.Read(AufSatz,Sizeof(AufSatz));
-
-        mLastFileModified := TConvertDatum.StaticGetFileLastModifiedUnix(fa.FileName);
-        if not Weitermachen(mLastFileModified,aRechnungNr)
-        then exit;
 
         if (AufSatz.LaNummer > 0)
         then begin
