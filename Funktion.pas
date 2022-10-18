@@ -1767,7 +1767,7 @@ begin
       Rights('0000'+stri(jahr),4);
   SetStr(st,Datum,SizeOf(Datum));
   if (DatumVali(Datum)<DatumVali(ErstellDatum)) or
-     (DatumVali(Datum)>DatumVali(ErstellDatum)+2300 * 2)
+     (DatumVali(Datum)>DatumVali(ErstellDatum)+23000 )
     then
       begin
         ZurInfo(gx('37:Das Datum Ihres Computers ist falsch:')+#13+

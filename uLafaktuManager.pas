@@ -76,6 +76,7 @@ type
     function GetMemDataPos: TDataset;
     procedure DoInfo(aAutoRun: Boolean; aInfoFn: TInfoFn);
     function PruefAuswertDatum(const aData: AuftragType_LaFaktu; aAuswertDatum: TAuswertDatum; aAutoRun: Boolean): Boolean;
+    function Weitermachen(aLastModyfiedDateUnix, aRechnungNr: int64): Boolean;
   public
     constructor Create(const aConnectionString: string; aMitInfo: Boolean; aMsgWin: THandle); reintroduce;
     destructor Destroy; override;
@@ -548,7 +549,8 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
                                       end;
                                 end;
     end;
-    procedure EinenAuftragVerbuchen(RgArt,nr:integer; PRabatt:real);
+
+    procedure EinenAuftragVerbuchen(RgArt,nr:integer; PRabatt:real; aRechnungNr: Int64);
     var
       i,j,k,AnzKs,MwKz,PosNr, mSubPosNr : integer;
       r,MwSatz : real;
@@ -561,15 +563,13 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
       AufSatz : AuftragPostenType_LaFaktu;
       mPaketNr: Integer;
       mParameterModus: Boolean;
-      mRechnungNr: Int64;
       mAktuelleBuchung: TBuchung;
       mPaNr: Integer;
       mPB: int64;
       mPI: int64;
       s: string;
       mParameterListe: TStringList;
-      mLastFileModified: int64;
-      mRechnungVorhanden: Boolean;
+      mLastFileModified: Int64;
     begin
       mPaketNr := 0;
       Clear(ar,Sizeof(ar));
@@ -580,10 +580,6 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
       LastPaNr:='';
       LastProbBez:='';
       mAktuelleBuchung := nil;
-      // Beleg-Nr ermitteln
-      TryStrToInt64(Strip(Data.RechnungNummer),mRechnungNr);
-      // Ist diese Rechnung in der Datenbank?
-      mRechnungVorhanden := fLafaktuDB.FindBeleg(mRechnungNr, fQR_Beleg);
       mParameterListe:= TStringList.Create;
       OpenAuftrag(RgArt,Jahr,nr,fa);
       try
@@ -605,33 +601,8 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
           then exit;
 
           fa.Read(AufSatz,Sizeof(AufSatz));
-          mLastFileModified :=  TConvertDatum.StaticGetFileLastModifiedUnix(fa.FileName);
-          // Weiter oben wurde geprüft, ob es für die Rechnung schon einen Eintrag in der DB gibt.
-          // Wenn es keinen Eintrag gibt, muss die Rechnung weiterverarbeitet werden
-          // Ist diese Rechnung in der Datenbank?
-          if mRechnungVorhanden
-          then begin
-             // Es gibt in der DB schon einen Eintrag für die Rechnung
-             fQR_Beleg.First;
-             while not fQR_Beleg.Eof
-             do begin
-               // Wenn mLastFileModified der Datei grösser ist als das der Datenbank, ist die Rechnung geändert worden.
-               if(mLastFileModified > fQR_Beleg.FieldByName('AenderungAmUnix').AsLargeInt)
-               then begin
-                 // Da mLastFileModified der Datei ist grösser, als das der Datenbank.
-                 // Alle Einträge für diese Rechnung/Gutschrift löschen.
-                 // Rechnungsnummer wurde weiter oben schon ermittelt
-                 fLafaktuDB.LoescheBeleg(mRechnungNr);
-                 // Da die Rechnung gerade gelöscht worden ist, kann das Flag mRechnungVorhanden auf false gesetzt werden.
-                 mRechnungVorhanden := false;
-                 break;
-               end;//if
-               fQR_Beleg.Next;
-             end;//while
-          end;//if
-
-          // Wenn Rechnungsdaten in der DB vorhanden sind, kann die Bearbeitung abgebrochen werden.
-          if mRechnungVorhanden
+          mLastFileModified := TConvertDatum.StaticGetFileLastModifiedUnix(fa.FileName);
+          if not Weitermachen(mLastFileModified,aRechnungNr)
           then exit;
 
           if (AufSatz.LaNummer>0)
@@ -642,21 +613,6 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
               PosNr:=PosNr+1;
               mParameterListe.Clear;
             end; //if
-
-//            if not Assigned(mAktuelleBuchung)
-//            or (mBuchListe.IndexOf(mAktuelleBuchung) > -1)
-//            then begin
-//              if Assigned(mAktuelleBuchung)
-//              and (mBuchListe.IndexOf(mAktuelleBuchung) < 0)
-//              then mAktuelleBuchung.Free;
-
-//            mAktuelleBuchung := TBuchung.Create;
-//            mBuchListe.Add(mAktuelleBuchung);
-//            end;//if
-
-//            mAktuelleBuchung.PosNr := PosNr;
-//            mAktuelleBuchung.SubPos := mSubPosNr;
-//            mAktuelleBuchung.LaNummer := AufSatz.LaNummer;
           end;//if
 
           if mParameterModus
@@ -665,9 +621,6 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
             then mParameterModus := false
             else mParameterListe.Add(Trim(Strip(AufSatz.Bezeichnung)));
           end;//if
-
-
-          //??? fLafaktuDB.FindBuchung(mAktuelleBuchung.BelegNr, fQR_AusBuchung);
 
           st:=Strip(AufSatz.Bezeichnung);
           if (Pos('Intertek-Auftrag-Nr. ',st)=1) or        // nach PA-Nr suchen, ist so fest verankert
@@ -740,44 +693,12 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
             then AufSatz.GesamtBrutto:=AufSatz.GesamtBrutto+Val64(Rdm(AufSatz.GesamtNetto*MwSatz/10000));
           end;
 
-//          if mParameterModus
-//          then begin
-//            if (CheckKeyword(Trim(Strip(AufSatz.Bezeichnung))) = TLafaktuDB.TKeywordAttr.Ohne)
-//            then mParameterModus := false
-//            else mAktuelleBuchung.ParameterList.Add(Trim(Strip(AufSatz.Bezeichnung)));
-//          end;//if
-//
-//          if Assigned(mAktuelleBuchung)
-//          then begin
-//            // PA
-//            TryStrToInt(LastPaNr,mPaNr);
-//            mAktuelleBuchung.PA := mPaNr;
-//            // PB
-//            s := LastPbNr;
-//            StrReplace(s,'PB','',[]);
-//            TryStrToInt64(LastPbNr,mPB);
-//            mAktuelleBuchung.PB := mPB;
-//            // PI
-//            TryStrToInt64(LastPiNr,mPI);
-//            mAktuelleBuchung.PI := mPI;
-//            // Buchtext
-//            if (CheckKeyword(Trim(Strip(AufSatz.Bezeichnung))) = TLafaktuDB.TKeywordAttr.IsNoKeyword)
-//            then mAktuelleBuchung.BuchText := Strip(AufSatz.Bezeichnung);
-//          end;//if
-
-//          if(Pos('Reisspeisegrieß',Strip(AufSatz.Bezeichnung)) > 0)
-//          then st := '';
-  // Reisspeisegrieß "3 HP" - Muster Nr. 220912/1 -
-
           if CheckBuchung(AufSatz)
-          //or (AufSatz.GesamtNetto<>0)  // true nicht möglich 09.08.2016 auch Null-Rechnungen verbuchen
           then begin
             k:=AnalyseVz.ReadInt(MerkLanr);           // Umstieg in 5/2011 von alt auf neu: andere Nr
             if (Length(Stri(MerkLaNr))>=8) or (k>0)
             then begin
-              //k:=AnalyseVz.ReadInt(MerkLanr);
               LoadAnalyseart(k,AnSatz);
-              //k:=0;
               j:=StrukturVz.ReadStr(AufSatz.StrukturKey); // für eindeutige Zuordnung notwendig
               if j=0
                 then     // hole jetzt über die PI-Nummer die gültige Struktur
@@ -1011,83 +932,96 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
         AufSatz : AuftragPostenType_LaFaktu;
         mPaketNr: integer;
         mParameterListe: TStringList;
+        mParameterModus: Boolean;
+        mLastFileModified: int64;
+        mRechnungVorhanden: Boolean;
     begin
       mParameterListe:= TStringList.Create;
       try
+        mParameterModus := false;
         mPaketNr := 0;
         Clear(ar,Sizeof(ar));
         MerkLaNr:=0;
         PosNr:=0;
         fa.Position:=0;
-        while fa.Position<fa.Size do
-          begin
-            if fAbbruch
-            then exit;
+        while fa.Position<fa.Size
+        do begin
+          if fAbbruch
+          then exit;
 
-            fa.Read(AufSatz,Sizeof(AufSatz));
-            if AufSatz.LaNummer>0
-              then MerkLaNr:=AufSatz.LaNummer;
-            if AufSatz.LaNummer>0
-              then PosNr:=PosNr+1;
-
-            if AufSatz.GesamtNetto<>0
-              then
-                begin
-                  k:=ProformaVz.ReadInt(MerkLanr);
-                  if k>0
-                    then k:=0
-                    else k:=LagerNrVz.ReadInt(MerkLanr);
-                  if k>0
-                    then  // hier handelt es sich um einen gefundenen Artikel, keine Sammelrechnung
-                      begin
-                        LoadLager(k,ArSatz);
-                        if AufSatz.MwstKz>0
-                          then
-                            begin
-                              k:=ArSatz.KontoInland;
-                              if Length(Strip(Data.KuLand))>0
-                              then
-                              if Ups(Copy(Strip(Data.KuLand),1,3))<>'DEU'
-                                then k:=4003; // 23.02.2012 Sonderfälle mit MWSt+ohne UStID festgelegt
-                            end
-                          else
-                            if Length(Strip(Data.UmstId))>0
-                              then k:=ArSatz.KontoEgAusland
-                              else k:=ArSatz.KontoSoAusland;
-                        if k=0
-                          then k:=1;  // Notfall: Kontonummer fehlt
-                        Clear(KostArr,Sizeof(KostArr));
-                        KostArr[1].Kostenstelle:=ArSatz.Kostenstelle;
-                        Clear(ar,Sizeof(ar)); // hier wird nur noch [1] verwendet
-
-                        ks:=KostArr[1].Kostenstelle;
-                        ar.Konto:=1400;  // z.Zt fest
-
-                        if mLafaktuFixDaten.FixData.FibuArt in [2,3] // Voreinstellung=DATEV gibt Ku-Nr vor
-                        then ar.Konto:=Data.KuNummer;
-
-                        ar.GKonto:=k;
-                        ar.Kost:=ks;
-                        ar.Netto:=AufSatz.GesamtNetto;
-                        ar.Brutto:=AufSatz.GesamtBrutto;
-                        ar.Mw:=AufSatz.GesamtBrutto-AufSatz.GesamtNetto;
-                        ar.MwKz:=AufSatz.MwstKz;
-                        Einsummieren(AufSatz.GesamtNetto,AufSatz.GesamtBrutto);
-                        z:=z+1;
-                        if (ar.Brutto<>0) or (ar.Netto<>0)
-                         then
-                          begin
-                            Buche(ar.MwKz,ar.Konto,ar.GKonto,ar.Kost,ar.Brutto,ar.Netto,'PI','PB','PA',Stri(MerkLaNr),'',PosNr, MerkLaNr, mPaketNr, aBuchListe, mParameterListe,aAenderungDatumUnix);
-                          end;
-                      end;
-                end;
+          if AufSatz.LaNummer>0
+          then begin
+            MerkLaNr:=AufSatz.LaNummer;
+            PosNr:=PosNr+1;
+            mParameterListe.Clear;
           end;
+
+          if (AufSatz.GesamtNetto <> 0)
+          then begin
+            k:=ProformaVz.ReadInt(MerkLanr);
+            if k>0
+            then k:=0
+            else k:=LagerNrVz.ReadInt(MerkLanr);
+
+            if mParameterModus
+            then begin
+              if (CheckKeyword(Trim(Strip(AufSatz.Bezeichnung))) = TLafaktuDB.TKeywordAttr.Ohne)
+              then mParameterModus := false
+              else mParameterListe.Add(Trim(Strip(AufSatz.Bezeichnung)));
+            end;//if
+
+            if k>0
+            then begin
+              // hier handelt es sich um einen gefundenen Artikel, keine Sammelrechnung
+              LoadLager(k,ArSatz);
+              if AufSatz.MwstKz>0
+              then begin
+                k:=ArSatz.KontoInland;
+                if (Length(Strip(Data.KuLand))>0)
+                and (Ups(Copy(Strip(Data.KuLand),1,3))<>'DEU')
+                then k:=4003; // 23.02.2012 Sonderfälle mit MWSt+ohne UStID festgelegt
+              end
+              else if Length(Strip(Data.UmstId))>0
+              then k:=ArSatz.KontoEgAusland
+              else k:=ArSatz.KontoSoAusland;
+
+              if k=0
+              then k:=1;  // Notfall: Kontonummer fehlt
+
+              Clear(KostArr,Sizeof(KostArr));
+              KostArr[1].Kostenstelle:=ArSatz.Kostenstelle;
+              Clear(ar,Sizeof(ar)); // hier wird nur noch [1] verwendet
+
+              ks:=KostArr[1].Kostenstelle;
+              ar.Konto:=1400;  // z.Zt fest
+
+              if mLafaktuFixDaten.FixData.FibuArt in [2,3] // Voreinstellung=DATEV gibt Ku-Nr vor
+              then ar.Konto:=Data.KuNummer;
+
+              ar.GKonto:=k;
+              ar.Kost:=ks;
+              ar.Netto:=AufSatz.GesamtNetto;
+              ar.Brutto:=AufSatz.GesamtBrutto;
+              ar.Mw:=AufSatz.GesamtBrutto-AufSatz.GesamtNetto;
+              ar.MwKz:=AufSatz.MwstKz;
+              Einsummieren(AufSatz.GesamtNetto,AufSatz.GesamtBrutto);
+              z:=z+1;
+              if (ar.Brutto<>0)
+              or (ar.Netto<>0)
+              then Buche(ar.MwKz,ar.Konto,ar.GKonto,ar.Kost,ar.Brutto,ar.Netto,'PI','PB','PA',Stri(MerkLaNr),'',PosNr, MerkLaNr, mPaketNr, aBuchListe, mParameterListe,aAenderungDatumUnix);
+            end; //if
+
+            if not mParameterModus
+            and (CheckKeyword(Trim(Strip(AufSatz.Bezeichnung))) = TLafaktuDB.TKeywordAttr.ParameterStart)
+            then mParameterModus := true;
+          end;//if
+        end; //while
       finally
         mParameterListe.Free;
       end;
     end;
 
-    procedure EineSammelrechnungVerbuchen(nr:integer; aBuchListe: TBuchListe;aAenderungDatumUnix: int64);  // mit SR-kennzeichen=1 enthält statt LaNr die Proforma-RgNr
+    procedure EineSammelrechnungVerbuchen(nr:integer; aBuchListe: TBuchListe;aRechnungNr, aAenderungDatumUnix: int64);  // mit SR-kennzeichen=1 enthält statt LaNr die Proforma-RgNr
     var k,MerkLanr : integer;
         ra : real;
         EinzelartikelFlag : boolean;
@@ -1098,37 +1032,40 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
       MerkLaNr:=0;
       OpenAuftrag(1,Jahr,nr,fa);
       fa.Position:=0;
-      while fa.Position<fa.Size do
-      begin
+      while fa.Position<fa.Size
+      do begin
         try
           if fAbbruch
           then exit;
 
           fa.Read(AufSatz,Sizeof(AufSatz));
-          if AufSatz.LaNummer>0 then MerkLaNr:=AufSatz.LaNummer;
-          if (MerkLaNr>0) and (AufSatz.GesamtNetto<>0)
-            then
-              begin
-                k:=ProformaVz.ReadInt(MerkLaNr);
-                if k>0
-                  then
-                    begin
-                      //ReadDatenSatz(fProforma,k,Data);  nicht neu laden, sonst ist die RgNr falsch
-                      ra:=AufSatz.RabattProzentNeu;
-                      if ra=0 then ra:=AufSatz.RabattProzentAlt;
-                      EinenAuftragVerbuchen(2,MerkLaNr,ra);
-                    end
-                  else
-                    EinzelartikelFlag:=true; // hier sind noch Lagernummern vorhanden
-              end;
-          finally
+
+          if AufSatz.LaNummer>0
+          then MerkLaNr:=AufSatz.LaNummer;
+
+          if (MerkLaNr>0)
+          and (AufSatz.GesamtNetto<>0)
+          then begin
+            k:=ProformaVz.ReadInt(MerkLaNr);
+            if k>0
+            then begin
+              //ReadDatenSatz(fProforma,k,Data);  nicht neu laden, sonst ist die RgNr falsch
+              ra:=AufSatz.RabattProzentNeu;
+
+              if ra=0
+              then ra:=AufSatz.RabattProzentAlt;
+
+              EinenAuftragVerbuchen(2,MerkLaNr,ra, aRechnungNr);
+            end
+            else EinzelartikelFlag := true; // hier sind noch Lagernummern vorhanden
+          end;//if
+        finally
            CloseAuftrag(fa);
-          end;
-        end;//while
+        end;//try
+      end;//while
 
       if EinzelartikelFlag
       then AlleSammelArtikelNachVerbuchen(fa, aBuchListe,aAenderungDatumUnix);
-
   end;
 var
   mHeute: TDateTime;
@@ -1138,6 +1075,7 @@ var
   mAuswertDatum: TAuswertDatum;
   i : Integer;
   mRechnungNr: int64;
+  mRechnungVorhanden: Boolean;
 begin
   Jahr := 0;
   FillChar(mAuswertDatum,SizeOf(mAuswertDatum),0);
@@ -1258,6 +1196,10 @@ begin
           fSeek(fAuftrag,sn);
           fRead(fAuftrag,Data);
 
+          // Beleg-Nr ermitteln
+          TryStrToInt64(Strip(Data.RechnungNummer),mRechnungNr);
+          fLafaktuDB.FindBeleg(mRechnungNr, fQR_Beleg);
+
           b:=false;
           if (Data.RechGut='R') and (Vali(LizPrgNummer)=9999)
           then b:=true;
@@ -1281,9 +1223,10 @@ begin
             if Data.SammelKz=1
             then EineSammelrechnungVerbuchen(nr,
                                              mBuchListe,
-                                             0 // AenderungDatumUnix -> Dummy
+                                             0, // AenderungDatumUnix -> Dummy
+                                             mRechnungNr
                                              ) // ab 14.10.11 statt dieser Rg die enthaltenen Rgs buchen
-            else EinenAuftragVerbuchen(1,nr,0);    // normaler Weg, einfach diese Rg verbuchen
+            else EinenAuftragVerbuchen(1,nr,0,mRechnungNr);    // normaler Weg, einfach diese Rg verbuchen
 
             fProgressbarData.UntenText := '';
             DoInfo(aAutoRun,
@@ -1294,9 +1237,8 @@ begin
                             cOnProgressbar,
                             Integer(TProgressbarAction.pbaProgress),
                             Integer(fProgressbarData));
-              end // DoInfo
-            );
-
+              end
+            );//DoInfo
            end;//if
 
            AuftragNrVz.NextInt(nr,sn,found);
@@ -1999,10 +1941,8 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
     end;
     procedure AlleSammelArtikelNachVerbuchen(var fa : TFilestream);
     var k,MerkLaNr,PosNr : integer;
-        //gbr,gne : int64;
-        //st : string;
-        //Stl : TStringlist;
         AufSatz : AuftragPostenType_LaFaktu;
+        mLastFileModified: int64;
     begin
       //Stl:=TStringlist.Create;
       Clear(ar,Sizeof(ar));
@@ -2010,85 +1950,73 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
       //gbr:=0; gne:=0;
       PosNr:=0;
       fa.Position:=0;
-      while fa.Position<fa.Size do
-        begin
-          fa.Read(AufSatz,Sizeof(AufSatz));
-          if AufSatz.LaNummer>0
-            then MerkLaNr:=AufSatz.LaNummer;
-          if AufSatz.LaNummer>0
-            then PosNr:=PosNr+1;
-          if AufSatz.GesamtNetto<>0
-            then
-              begin
-                k:=ProformaVz.ReadInt(MerkLanr);
-                if k>0
-                  then k:=0
-                  else k:=LagerNrVz.ReadInt(MerkLanr);
-                if k>0
-                  then  // hier handelt es sich um einen gefundenen Artikel, keine Sammelrechnung
-                    begin
-                      LoadLager(k,ArSatz);
-                      if AufSatz.MwstKz>0
-                        then
-                          begin
-                            k:=ArSatz.KontoInland;
-                            if Length(Strip(Data.KuLand))>0
-                            then
-                            if Ups(Copy(Strip(Data.KuLand),1,3))<>'DEU'
-                              then k:=4003; // 23.02.2012 Sonderfälle mit MWSt+ohne UStID festgelegt
-                          end
-                        else
-                          if Length(Strip(Data.UmstId))>0
-                            then k:=ArSatz.KontoEgAusland
-                            else k:=ArSatz.KontoSoAusland;
-                      if k=0
-                        then k:=1;  // Notfall: Kontonummer fehlt
-                      Clear(KostArr,Sizeof(KostArr));
-                      KostArr[1].Kostenstelle:=ArSatz.Kostenstelle;
-                      Clear(ar,Sizeof(ar)); // hier wird nur noch [1] verwendet
+      while fa.Position<fa.Size
+      do begin
+        fa.Read(AufSatz,Sizeof(AufSatz));
 
-                      ks:=KostArr[1].Kostenstelle;
-                      //st:=Rights('00000000'+Stri(k),8)+Rights('0000000'+Stri(ks),8)+Stri(AufSatz.Mwstkz);
-                      //j:=Stl.IndexOf(st);
-                      //if j<0 then begin Stl.Add(st); j:=Stl.IndexOf(st); end;
-                      ar.Konto:=1400;  // z.Zt fest
-                      if mLafaktuFixDaten.FixData.FibuArt in [2,3] // Voreinstellung=DATEV gibt Ku-Nr vor
-                        then ar.Konto:=Data.KuNummer;
-                      ar.GKonto:=k;
-                      ar.Kost:=ks;
-                      ar.Netto:=AufSatz.GesamtNetto;
-                      ar.Brutto:=AufSatz.GesamtBrutto;
-                      ar.Mw:=AufSatz.GesamtBrutto-AufSatz.GesamtNetto;
-                      ar.MwKz:=AufSatz.MwstKz;
-                      Einsummieren(AufSatz.GesamtNetto,AufSatz.GesamtBrutto);
-                      z:=z+1;
-                      if (ar.Brutto<>0) or (ar.Netto<>0)
-                       then
-                        begin
-                          Buche(ar.MwKz,ar.Konto,ar.GKonto,ar.Kost,ar.Brutto,ar.Netto,'PI','PB','PA',Stri(MerkLaNr),'',PosNr);
-                        end;
-                      //gbr:=gbr+AufSatz.GesamtBrutto;
-                      //gne:=gne+AufSatz.GesamtNetto;
-                    end;
-              end;
-        end;
-      {ne1:=0; br1:=0;
-      if Stl.Count>0
-        then
-          for j:=0 to Stl.Count-1 do
-                  begin
-                    ne1:=ne1+ar[j].Netto;
-                    br1:=br1+ar[j].Brutto;
-                  end;
-      if (br1<>gbr) or
-         (ne1<>gne)
-        then trace(Strip(Data.RechnungNummer)+';'+Stri(Data.KuNummer)+';'+
-                           'Endsumme;'+
-                           Rdm64(br1)+';'+Rdm64(gbr)+';'+
-                           Rdm64(ne1)+';'+Rdm64(gne)+';');
-      {} // Absummierung bzw. Prüfung ausgeklammert 30.10.2017 wg. Optimierung
-      //Stl.Free;
+        mLastFileModified := TConvertDatum.StaticGetFileLastModifiedUnix(fa.FileName);
+        if not Weitermachen(mLastFileModified,aRechnungNr)
+        then exit;
+
+        if (AufSatz.LaNummer > 0)
+        then begin
+          MerkLaNr:=AufSatz.LaNummer;
+          PosNr := PosNr+1;
+          //mParameterListe.Clear;
+        end;//if
+
+        if AufSatz.GesamtNetto<>0
+        then begin
+          k:=ProformaVz.ReadInt(MerkLanr);
+          if k>0
+          then k:=0
+          else k:=LagerNrVz.ReadInt(MerkLanr);
+
+          if k>0
+          then begin
+            // hier handelt es sich um einen gefundenen Artikel, keine Sammelrechnung
+            LoadLager(k,ArSatz);
+            if AufSatz.MwstKz>0
+            then begin
+              k:=ArSatz.KontoInland;
+              if (Length(Strip(Data.KuLand))>0)
+              and (Ups(Copy(Strip(Data.KuLand),1,3))<>'DEU')
+              then k:=4003; // 23.02.2012 Sonderfälle mit MWSt+ohne UStID festgelegt
+            end
+            else if Length(Strip(Data.UmstId))>0
+            then k:=ArSatz.KontoEgAusland
+            else k:=ArSatz.KontoSoAusland;
+
+            if k=0
+            then k:=1;  // Notfall: Kontonummer fehlt
+
+            Clear(KostArr,Sizeof(KostArr));
+            KostArr[1].Kostenstelle:=ArSatz.Kostenstelle;
+            Clear(ar,Sizeof(ar)); // hier wird nur noch [1] verwendet
+
+            ks:=KostArr[1].Kostenstelle;
+            //st:=Rights('00000000'+Stri(k),8)+Rights('0000000'+Stri(ks),8)+Stri(AufSatz.Mwstkz);
+            //j:=Stl.IndexOf(st);
+            //if j<0 then begin Stl.Add(st); j:=Stl.IndexOf(st); end;
+            ar.Konto:=1400;  // z.Zt fest
+            if mLafaktuFixDaten.FixData.FibuArt in [2,3] // Voreinstellung=DATEV gibt Ku-Nr vor
+            then ar.Konto:=Data.KuNummer;
+
+            ar.GKonto:=k;
+            ar.Kost:=ks;
+            ar.Netto:=AufSatz.GesamtNetto;
+            ar.Brutto:=AufSatz.GesamtBrutto;
+            ar.Mw:=AufSatz.GesamtBrutto-AufSatz.GesamtNetto;
+            ar.MwKz:=AufSatz.MwstKz;
+            Einsummieren(AufSatz.GesamtNetto,AufSatz.GesamtBrutto);
+            z:=z+1;
+            if (ar.Brutto<>0) or (ar.Netto<>0)
+            then Buche(ar.MwKz,ar.Konto,ar.GKonto,ar.Kost,ar.Brutto,ar.Netto,'PI','PB','PA',Stri(MerkLaNr),'',PosNr);
+          end;//if
+        end;//if
+      end;//while
     end;
+
     procedure EineSammelrechnungVerbuchen(nr:integer);  // mit SR-kennzeichen=1 enthält statt LaNr die Proforma-RgNr
     var k,MerkLanr : integer;
         ra : real;
@@ -2122,8 +2050,9 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
                     EinzelartikelFlag:=true; // hier sind noch Lagernummern vorhanden
               end;
         end;
+
       if EinzelartikelFlag
-        then AlleSammelArtikelNachVerbuchen(fa);
+      then AlleSammelArtikelNachVerbuchen(fa);
       CloseAuftrag(fa);
     end;
 begin
@@ -3217,6 +3146,34 @@ begin
             and (BcdCompare(DoubleToBcd(aBelegPos.GesamtUsd / 100),DoubleToBcd(fLafaktuDB.QR_AuftragPos.FieldByName('GesamtUsd').AsFloat)) = 0)
 //            (aBelegPos.Bold = fLafaktuDB.QR_AuftragPos.FieldByName('').AsInteger)
 //            (aBelegPos.StatusTest = fLafaktuDB.QR_AuftragPos.FieldByName('').AsInteger);
+end;
+
+function TLafaktuManager.Weitermachen(aLastModyfiedDateUnix, aRechnungNr: int64): Boolean;
+begin
+  if fQR_Beleg.IsEmpty
+  then begin
+    result := true;
+    exit;
+  end;//if
+
+  result := false;
+  // Es gibt in der DB schon einen Eintrag für die Rechnung
+  fQR_Beleg.First;
+  while not fQR_Beleg.Eof
+  do begin
+    // Wenn aLastModyfiedDateUnix grösser ist, als das der Datenbank, ist die Rechnung geändert worden.
+    if(aLastModyfiedDateUnix > fQR_Beleg.FieldByName('AenderungAmUnix').AsLargeInt)
+    then begin
+      // Da aLastModyfiedDateUnix ist grösser, als das der Datenbank.
+      // Alle Einträge für diese Rechnung/Gutschrift löschen.
+      // Rechnungsnummer wurde weiter oben schon ermittelt
+      fLafaktuDB.LoescheBeleg(aRechnungNr);
+      // Da die Rechnung gerade gelöscht worden ist, kann false zurückgegeben werden.
+      result := true;
+      exit;
+    end;//if
+    fQR_Beleg.Next;
+  end;//while
 end;
 
 

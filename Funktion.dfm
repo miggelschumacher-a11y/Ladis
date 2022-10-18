@@ -342,7 +342,7 @@ object Main: TMain
       object mnLafaktu: TMenuItem
         Caption = 'Lafaktu'
         object Wirtschaftsprfer1: TMenuItem
-          Caption = 'Wirtschaftspr'#252'fer'
+          Caption = 'Wirtschaftspr'#252'fer DB'
           OnClick = Wirtschaftsprfer1Click
         end
         object est1: TMenuItem
