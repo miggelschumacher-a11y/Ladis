@@ -1765,8 +1765,9 @@ begin
   st:=Rights('0'+stri(tag),2)+'.'+Rights('0'+stri(mon),2)+'.'+
       Rights('0000'+stri(jahr),4);
   SetStr(st,Datum,SizeOf(Datum));
+
   if (DatumVali(Datum)<DatumVali(ErstellDatum)) or
-     (DatumVali(Datum)>DatumVali(ErstellDatum)+2300)
+     (DatumVali(Datum)>DatumVali(ErstellDatum)+23000)
     then
       begin
         ZurInfo(gx('37:Das Datum Ihres Computers ist falsch:')+#13+
@@ -1817,6 +1818,7 @@ begin
         INAUS_Dateien := False;
         XML_PDFBATCH := False;
         SENDTAGPINACHDB := False;
+        fTagesstatistikInDB := false;
         PAKET_INIT := false;
         IMPORT_GLIMS := false;
         FIXPARA_PREIS_KUNDE := false;
@@ -1891,6 +1893,7 @@ begin
                   and not INAUS_Dateien
                   and not XML_PDFBATCH
                   and not SENDTAGPINACHDB
+                  and not fTagesstatistikInDB
                   and not PAKET_INIT
                   and not IMPORT_GLIMS
                   and not FIXPARA_PREIS_KUNDE
@@ -1985,6 +1988,7 @@ begin
      (not IMPORT_GLIMS) and
      (not AUTO_ACTION) and
      (not PAKET_INIT) and
+     (not fTagesstatistikInDB) and
      (not SENDTAGPINACHDB) then
     CheckReorganisierung;
 end;
@@ -2868,8 +2872,8 @@ begin
   //if Legitimation=-1 then Legitimation:=9;   // vorläufig, bis alle routinen fertig
   //XF 07.04.2015 Beginn
   if (not Exp_Daten) and (not FTP_Daten) and (not FTP_Transfer) and (not INAUS_Dateien) and
-     (not XML_PBEXPORT) and (not XML_PDFBATCH) and (not SENDTAGPINACHDB)
-     and (not IMPORT_GLIMS) and not fTagesstatistikInDB then
+     (not XML_PBEXPORT) and (not XML_PDFBATCH) and (not SENDTAGPINACHDB) and (not fTagesstatistikInDB)
+     and (not IMPORT_GLIMS) then
   begin
     if (Legitimation=-1) and (Passwort.Zugriff.Nummer=0) then
     begin
@@ -2920,19 +2924,19 @@ begin
         Close;
         exit;
       end;
-  if DatumVali(ErstellDatum)<Fix.FixData.LetztesPrgDat
-    then
-      begin
-        WinClr(gx('61:Programm zu alt!'));
-        WinSet(gx('62:Achtung!'));
-        WinSet(gx('63:Sie haben Ihr Programm mit einer älteren Version überschrieben!'));
-        WinSet(gx('64:Kopieren Sie das letzte Update vom ')+DatumStri(Fix.FixData.LetztesPrgDat)+gx('65: oder eine'));
-        WinSet(gx('66:neuere Version wieder ein und starten das Programm dann erneut.'));
-        WinSet(gx('67:Auf anderem Wege lässt sich das Programm nicht ausführen.'));
-        WinShowIcon(0,2,control);
-        Close;
-        exit;
-      end;
+//  if DatumVali(ErstellDatum)<Fix.FixData.LetztesPrgDat
+//    then
+//      begin
+//        WinClr(gx('61:Programm zu alt!'));
+//        WinSet(gx('62:Achtung!'));
+//        WinSet(gx('63:Sie haben Ihr Programm mit einer älteren Version überschrieben!'));
+//        WinSet(gx('64:Kopieren Sie das letzte Update vom ')+DatumStri(Fix.FixData.LetztesPrgDat)+gx('65: oder eine'));
+//        WinSet(gx('66:neuere Version wieder ein und starten das Programm dann erneut.'));
+//        WinSet(gx('67:Auf anderem Wege lässt sich das Programm nicht ausführen.'));
+//        WinShowIcon(0,2,control);
+//        Close;
+//        exit;
+//      end;
   if DatumVali(ErstellDatum)>Fix.FixData.LetztesPrgDat
     then
       begin
