@@ -27,37 +27,46 @@ type
 
   TGlims = class(TInterfacedObject)
   private
-      fMsgWin: THandle;
-      fUeberschreiben: Boolean;
-      fStartzeit: TDateTime;
-      fSiteID: Integer;
-    procedure CheckFieldIntDataType(const aFieldname: string; aDataset: TDataSet);
+    fMsgWin: THandle;
+    fUeberschreiben: Boolean;
+    fStartzeit: TDateTime;
+    fSiteID: Integer;
+    procedure CheckFieldIntDataType(const aFieldname: string;
+      aDataset: TDataSet);
   protected
-      fImportProtHeader: string;
-      fInfo: TStringlistEx;
-      fFehlerListe: TStringlistEx;
-      fImportTitel: string;
-    const
-      cImportiert = 'Importiert -> ';
-      cPauseTime = 0;
-    var
-      fMessageReveiver: TMessageReceiver;
-    const
-      cKeinImport = 'Kein Import -> ';
-      cNeuerDatenSatz = '(Neu angelegt)';
-      cUeberschrieben = '(Überschrieben)';
-      cIsFehler = true;
-    var
-      fDB: TADOConnection;
-      fSaveAction: TSaveAction;
+    fImportProtHeader: string;
+    fInfo: TStringlistEx;
+    fFehlerListe: TStringlistEx;
+    fImportTitel: string;
+
+  const
+    cImportiert = 'Importiert -> ';
+    cPauseTime = 0;
+
+  var
+    fMessageReveiver: TMessageReceiver;
+
+  const
+    cKeinImport = 'Kein Import -> ';
+    cNeuerDatenSatz = '(Neu angelegt)';
+    cUeberschrieben = '(Überschrieben)';
+    cIsFehler = true;
+
+  var
+    fDB: TADOConnection;
+    fSaveAction: TSaveAction;
     procedure PrepWhereSiteID(aSql: TStringlistEx);
     procedure CheckDataTypes(aDataset: TDataSet); virtual;
-    procedure LockFailPrc(Sender: TObject; const aInfo: string); virtual; abstract;
-    procedure WndProc(var msg : TMessage);
-    function MakeInfo(const aText: string; aSiteID: Integer; const aGlimsSchema: string; aGlimsSampleNr, aGlimsTestNr: Integer): string;
+    procedure LockFailPrc(Sender: TObject; const aInfo: string);
+      virtual; abstract;
+    procedure WndProc(var msg: TMessage);
+    function MakeInfo(const aText: string; aSiteID: Integer;
+      const aGlimsSchema: string;
+      aGlimsSampleNr, aGlimsTestNr: Integer): string;
     procedure LogImportEnde; virtual;
     procedure LogImportStart; virtual;
-    procedure ManageInfo(const aText: string; aIsFehler: Boolean; aInsertAtIndex: Integer = -1); virtual;
+    procedure ManageInfo(const aText: string; aIsFehler: Boolean;
+      aInsertAtIndex: Integer = -1); virtual;
     procedure PrepImport; virtual; abstract;
     function GetImportProtHeader: string;
     function GetImportProtFooter: string;
@@ -65,7 +74,9 @@ type
     procedure SetStartzeit(Value: TDateTime);
     procedure DoSiteID(aQuery: TADOQuery);
   public
-    constructor Create(const aConnectionString: string; aMsgWin: THandle; aUeberschreiben: Boolean; const aImportTitel: string; aSiteID: Integer); reintroduce;
+    constructor Create(const aConnectionString: string; aMsgWin: THandle;
+      aUeberschreiben: Boolean; const aImportTitel: string; aSiteID: Integer);
+      reintroduce;
     destructor Destroy; override;
     function GetInfo: TStringlistEx; stdcall;
     function GetFehlerListe: TStringlistEx; stdcall;
@@ -81,15 +92,15 @@ type
     property SiteID: Integer read fSiteID;
   end;
 
-
 implementation
 
 uses Sonstig;
 
 {
-****************************************************************************************************************************************************************************************************************************************************** TGlims ******************************************************************************************************************************************************************************************************************************************************
+  ****************************************************************************************************************************************************************************************************************************************************** TGlims ******************************************************************************************************************************************************************************************************************************************************
 }
-constructor TGlims.Create(const aConnectionString: string; aMsgWin: THandle; aUeberschreiben: Boolean; const aImportTitel: string; aSiteID: Integer);
+constructor TGlims.Create(const aConnectionString: string; aMsgWin: THandle;
+  aUeberschreiben: Boolean; const aImportTitel: string; aSiteID: Integer);
 begin
   inherited Create;
   fSiteID := aSiteID;
@@ -103,13 +114,15 @@ begin
   fMessageReveiver := TMessageReceiver.Create(WndProc);
 
   fImportTitel := aImportTitel;
-  fImportProtHeader := FormatDateTime('dd.mm.yyyy hh:nn:ss', now) + ' --- Import-Start';
-  if Trim(fImportTitel) <> ''
-  then fImportProtHeader := fImportProtHeader + ' --- ' + fImportTitel;
+  fImportProtHeader := FormatDateTime('dd.mm.yyyy hh:nn:ss', now) +
+    ' --- Import-Start';
+  if Trim(fImportTitel) <> '' then
+    fImportProtHeader := fImportProtHeader + ' --- ' + fImportTitel;
 
-  if Ueberschreiben
-  then fImportProtHeader := fImportProtHeader + ' (Mit Überschreiben)'
-  else fImportProtHeader := fImportProtHeader + ' (Ohne Überschreiben)';
+  if Ueberschreiben then
+    fImportProtHeader := fImportProtHeader + ' (Mit Überschreiben)'
+  else
+    fImportProtHeader := fImportProtHeader + ' (Ohne Überschreiben)';
 end;
 
 destructor TGlims.Destroy;
@@ -123,24 +136,26 @@ end;
 
 procedure TGlims.CheckDataTypes(aDataset: TDataSet);
 begin
-// Muss noch geprueft werden
-exit;
-  CheckFieldIntDataType('PiNr',aDataset);
-  CheckFieldIntDataType('Ulfd',aDataset);
-  CheckFieldIntDataType('SiteID',aDataset);
-  CheckFieldIntDataType('GLIMS_TestNumber',aDataset);
-  CheckFieldIntDataType('GLIMS_SampleNumber',aDataset);
+  // Muss noch geprueft werden
+  exit;
+  CheckFieldIntDataType('PiNr', aDataset);
+  CheckFieldIntDataType('Ulfd', aDataset);
+  CheckFieldIntDataType('SiteID', aDataset);
+  CheckFieldIntDataType('GLIMS_TestNumber', aDataset);
+  CheckFieldIntDataType('GLIMS_SampleNumber', aDataset);
 end;
 
-procedure TGlims.CheckFieldIntDataType(const aFieldname: string; aDataset: TDataSet);
+procedure TGlims.CheckFieldIntDataType(const aFieldname: string;
+  aDataset: TDataSet);
 var
   mDummy: Integer;
-  mFehlerInfo : TStringlist;
+  mFehlerInfo: TStringlist;
 begin
   mFehlerInfo := TStringlist.Create;
   try
-    if not TryStrToInt(aDataset.FieldByName(aFieldname).AsString, mDummy) then begin
-      mFehlerInfo.Add(Format('Feld: "%s" -> Integer erwartet. "%s" gefunden!',[aFieldName, aDataset.FieldByName(aFieldname).AsString]));
+    if not TryStrToInt(aDataset.FieldByName(aFieldname).AsString, mDummy) then
+    begin
+      mFehlerInfo.Add(Format('Feld: "%s" -> Integer erwartet. "%s" gefunden!',[aFieldname, aDataset.FieldByName(aFieldname).AsString]));
       mFehlerInfo.Add(Format('GLIMS_Schema: %s',[aDataset.FieldByName('GLIMS_Schema').AsString]));
       mFehlerInfo.Add(Format('GLIMS_SampleNumber: %s',[aDataset.FieldByName('GLIMS_SampleNumber').AsString]));
       mFehlerInfo.Add(Format('GLIMS_TestNumber: %s',[aDataset.FieldByName('GLIMS_TestNumber').AsString]));
@@ -164,7 +179,7 @@ end;
 
 procedure TGlims.DoSiteID(aQuery: TADOQuery);
 var
-  mPara : TParameter;
+  mPara: TParameter;
 begin
   mPara := aQuery.Parameters.FindParam('SiteID');
   if (mPara <> nil) then
@@ -183,15 +198,15 @@ end;
 function TGlims.GetImportProtFooter: string;
 begin
   result := FormatDateTime('dd.mm.yyyy hh:nn:ss', now) + ' --- Import-Ende';
-  if (Trim(fImportTitel) <> '')
-  then result := result + ' --- ' + fImportTitel;
+  if (Trim(fImportTitel) <> '') then
+    result := result + ' --- ' + fImportTitel;
 end;
 
 function TGlims.GetImportProtHeader: string;
 begin
   result := FormatDateTime('dd.mm.yyyy hh:nn:ss', now) + ' --- Import-Start';
-  if (Trim(fImportTitel) <> '')
-  then result := result + ' --- ' + fImportTitel;
+  if (Trim(fImportTitel) <> '') then
+    result := result + ' --- ' + fImportTitel;
 end;
 
 function TGlims.GetInfo: TStringlistEx;
@@ -201,41 +216,47 @@ end;
 
 function TGlims.GetStartzeit: TDateTime;
 begin
-  Result := fStartzeit;
+  result := fStartzeit;
 end;
 
 procedure TGlims.LogImportEnde;
 begin
-  ManageInfo(ImportProtFooter,not cIsFehler);
-  ManageInfo('',not cIsFehler);
+  ManageInfo(ImportProtFooter, not cIsFehler);
+  ManageInfo('', not cIsFehler);
 end;
 
 procedure TGlims.LogImportStart;
 begin
-  ManageInfo(fImportProtHeader,not cIsFehler,0);
+  ManageInfo(fImportProtHeader, not cIsFehler, 0);
 end;
 
-function TGlims.MakeInfo(const aText: string; aSiteID: Integer; const aGlimsSchema: string; aGlimsSampleNr, aGlimsTestNr: Integer): string;
+function TGlims.MakeInfo(const aText: string; aSiteID: Integer;
+  const aGlimsSchema: string; aGlimsSampleNr, aGlimsTestNr: Integer): string;
 begin
-  result := Format( cKeinImport + 'SiteID/GlIMS_Schema/GLIMS_SampleNumber/GLIMS_TestNumber "%d/%s/%d/%d" -> %s!',[aSiteID,aGlimsSchema,aGlimsSampleNr,aGlimsTestNr ,aText])
+  result := Format(cKeinImport +
+    'SiteID/GlIMS_Schema/GLIMS_SampleNumber/GLIMS_TestNumber "%d/%s/%d/%d" -> %s!',
+    [aSiteID, aGlimsSchema, aGlimsSampleNr, aGlimsTestNr, aText])
 end;
 
-procedure TGlims.ManageInfo(const aText: string; aIsFehler: Boolean; aInsertAtIndex: Integer = -1);
+procedure TGlims.ManageInfo(const aText: string; aIsFehler: Boolean;
+  aInsertAtIndex: Integer = -1);
 begin
-  if(aInsertAtIndex > -1)
-  then Info.Insert(aInsertAtIndex,aText)
-  else Info.add(aText);
+  if (aInsertAtIndex > -1) then
+    Info.Insert(aInsertAtIndex, aText)
+  else
+    Info.Add(aText);
 
-  if aIsFehler
-  then begin
-    if(aInsertAtIndex > -1)
-    then FehlerListe.Insert(aInsertAtIndex,aText)
-    else FehlerListe.add(aText);
+  if aIsFehler then
+  begin
+    if (aInsertAtIndex > -1) then
+      FehlerListe.Insert(aInsertAtIndex, aText)
+    else
+      FehlerListe.Add(aText);
 
     Trace(aText);
   end;
 
-  PostMessage(MsgWin, cOnImportAusGLIMS, Integer(PChar(aText)),0);
+  PostMessage(MsgWin, cOnImportAusGLIMS, Integer(PChar(aText)), 0);
   Application.ProcessMessages;
 end;
 
@@ -249,15 +270,14 @@ begin
   fStartzeit := Value;
 end;
 
-procedure TGlims.WndProc(var msg : TMessage);
+procedure TGlims.WndProc(var msg: TMessage);
 begin
-  case Msg.msg of
+  case msg.msg of
     // MS 30.10.2020
     // Diese Nachricht kommt von NetzIo.NetLock
-    cMsgInfo: LockFailPrc(nil, '');
+    cMsgInfo:
+      LockFailPrc(nil, '');
   end;
 end;
-
-
 
 end.
