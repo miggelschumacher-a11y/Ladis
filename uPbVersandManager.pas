@@ -1457,7 +1457,6 @@ var
   mDateiListe: TStringList;
   I: Integer;
 begin
-exit;
   mDateiListe := TStringList.Create();
   try
     mDateiListe.Sorted := true;
