@@ -1151,7 +1151,6 @@ begin
   if not mOk
   and aShowFehlerForm
   then begin
-    // Wenn die Checkliste leer ist, wird kein Prüfen ausgelöst.
     { TODO -ccOnShowPbVersandFehler : cOnShowPbVersandFehler }
     PostMessage(fPbVersandManager.MsgWin,
                 cOnShowPbVersandFehler,
