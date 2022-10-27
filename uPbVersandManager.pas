@@ -1457,6 +1457,7 @@ var
   mDateiListe: TStringList;
   I: Integer;
 begin
+exit;
   mDateiListe := TStringList.Create();
   try
     mDateiListe.Sorted := true;
@@ -1482,10 +1483,10 @@ begin
          // Pruefen, ob es fuer die Dateien in der Liste Eintraege in der DB gibt
          for I := 0 to mDateiliste.Count-1
          do begin
-           if not fPbVersandDB.SelectQuery.Locate('NurDatei',mDateiliste[i], []) then
-             // Es keinen Datensatz fuer diese Datei( und der Mitarbeiter-Nr. und den Status)
-             // Die Datei aus dem LokalOut-Ordner loeschen
-             DeleteFileWithLock(LokalOut + mDateiliste[i]);
+           if not fPbVersandDB.SelectQuery.Locate('NurDatei',mDateiliste[i], [])
+           // Es keinen Datensatz fuer diese Datei( und der Mitarbeiter-Nr. und den Status)
+           // Die Datei aus dem LokalOut-Ordner loeschen
+           then DeleteFileWithLock(LokalOut + mDateiliste[i]);
          end;//for
        end;//else
     end;//if
@@ -1572,7 +1573,8 @@ procedure TPbVersandManager.DeleteFileWithLock(const aDateiname: string);
 begin
   fLockFile.Acquire;
   try
-    FileDelete(aDateiname);
+    if FileExists(aDateiname)
+    then FileDelete(aDateiname);
   finally
     fLockFile.Release;
   end;
@@ -3500,7 +3502,7 @@ begin
           CheckDateien(Zugriff.Nummer);
           CleanLokalOut;
           fPbVersandDB.CleanUp;
-          fPbVersandDB.CleanUp(Zugriff.Nummer);
+//        fPbVersandDB.CleanUp(Zugriff.Nummer);
         end;
       finally
         mInfoListe.Free;

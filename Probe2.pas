@@ -8016,7 +8016,11 @@ begin
                                                                      TMesswertInfoStatus.misInLadisEingetragen,
                                                                      mMesswertPara);
 
-                            CheckFormulare(PSatz);
+
+                            // Formulare nur beim ersten Sprachen-Durchlauf prüfen
+                            if (sp = 0)
+                            then CheckFormulare(PSatz);
+
                             MessageAllForms(cOnRefreshMesswertInfo,[]);
                             mExcelDateiname := Drucker4.Titel;
                           end;
@@ -8093,7 +8097,11 @@ begin
                                                   mAktuelleSprache,
                                                   mSeite); // PB-pdf
                               Dr4;
-                              CheckFormulare(PSatz);
+
+                              // Formulare nur beim ersten Sprachen-Durchlauf prüfen
+                              if (sp = 0)
+                              then CheckFormulare(PSatz);
+
                               for j := 0 to fKundenToExcelPB.Count-1 do
                               begin
                                 mExportToExcelNevis := (fKundenToExcelPB.Objects[j] as TExportToExcelNevis);

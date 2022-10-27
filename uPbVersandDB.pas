@@ -217,7 +217,6 @@ begin
   fProcCleanup.ExecProc;
 end;
 
-//1 Loescht alle Datensaetze mit dem Status "versendet"
 procedure TPbVersandDB.CleanUp(aMitarbeiterNr: Integer);
 begin
   fProcCleanup02.Close;
