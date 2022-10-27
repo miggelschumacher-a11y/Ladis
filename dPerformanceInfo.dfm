@@ -75,7 +75,7 @@ object PerformanceInfoData: TPerformanceInfoData
     Left = 224
     Top = 80
   end
-  object qrSucheEingtragGLIMS: TADOQuery
+  object qrSuch: TADOQuery
     Connection = DB
     Parameters = <>
     SQL.Strings = (
@@ -87,7 +87,14 @@ object PerformanceInfoData: TPerformanceInfoData
     Connection = DB
     ProcedureName = 'prcIU_PerformanceInfo'
     Parameters = <>
+    Prepared = True
     Left = 224
     Top = 152
+  end
+  object qrBrow: TADOQuery
+    Connection = DB
+    Parameters = <>
+    Left = 96
+    Top = 216
   end
 end

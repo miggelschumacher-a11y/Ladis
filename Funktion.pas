@@ -258,7 +258,6 @@ type
     EinenodermehrereDatenstzeeinlesen1: TMenuItem;
     EineodermehrerePBNummernnachtragen1: TMenuItem;
     Prognose1: TMenuItem;
-    mnImportVonGlobal: TMenuItem;
     DatenCheck1: TMenuItem;
     mnMesswertImportInfo: TMenuItem;
     estExcel1: TMenuItem;
@@ -268,6 +267,7 @@ type
     StatusBar2: TStatusBar;
     EvalPerformanceInfo1: TMenuItem;
     mnPruefAuftragsliste: TMenuItem;
+    FoodLimsImport1: TMenuItem;
     procedure Merke;
     procedure MerkeKeyDown(Sender: TObject; var Key: Word;
                            Shift: TShiftState);
@@ -414,6 +414,7 @@ type
     procedure FormCloseQuery(Sender: TObject; var CanClose: Boolean);
     procedure EvalPerformanceInfo1Click(Sender: TObject);
     procedure mnPruefAuftragslisteClick(Sender: TObject);
+    procedure FoodLimsImport1Click(Sender: TObject);
 
   private
     { Private-Deklarationen }
@@ -431,7 +432,6 @@ type
     fInfoTextListe : TInfoTextManager;
     fPbVersandManager: TPbVersandManager;
     fLogUserData: TLogUserData;
-    procedure ThreadBeenden(aThread : TBasisThread);
     procedure OnEvalDB_Info(var Msg : TMessage);message cOnEvalDB_Info;
     procedure OnPrognosToDB(var Msg : TMessage);message cOnPrognoseToDB;
     procedure setConnectionString;
@@ -487,6 +487,7 @@ type
     // Dieses Flag dient zum An- und Ab-schalten von Aktionen, die nur im Normalbetrieb gebraucht werden
     NORMAL_RUN         : boolean;
     CLEAN_RESULTS      : boolean;
+    procedure ThreadBeenden(aThread : TBasisThread);
     class procedure LogEvent(const aLog : string);
     function CheckUniqueUser:Boolean;
     procedure LogException(ExceptObj: TObject; ExceptAddr: Pointer; IsOS: Boolean);
@@ -497,6 +498,8 @@ type
     property PbVersandOrdner : TPbVersandOrdner read fPbVersandOrdner write fPbVersandOrdner;
     property PbVersandManager: TPbVersandManager read fPbVersandManager;
     property IP_Adress: string read GetIP_Adress;
+    property PrognoseDB : TPrognoseDB read fPrognoseDB;
+
   end;
 
 var
@@ -518,7 +521,7 @@ uses
 // uPrintPDF,
  ShellApi, uWirkstoffForm,   System.IOUtils, uMitarbeiterOrdner, uKonfig, uPbVersandForm, uException, uLafaktuManager,
   Probe4, JclSysInfo, uPbVersand, uPruefsatz, Math, uLafaktuExportForm,
-  uPruefBrow, Kunden2;
+  uPruefBrow, Kunden2, uGlimsImportForm;
 
 
 {$R *.DFM}
@@ -660,8 +663,8 @@ procedure TMain.OnEvalDB_Call(var Msg : TMessage);
 var
   mEvalData : TEvalData;
 begin
-  // Die Daten kommen aus verschiedenen Quellen.
-  mEvalData := TEvalData(Pointer(Msg.WParam)); //.Copy;
+  // Die Daten kommen aus verschiedenen Units.
+  mEvalData := TEvalData(Pointer(Msg.WParam));
   if InSendMessage
   then ReplyMessage(1);
 
@@ -1595,8 +1598,8 @@ var i,j : integer;
           else
           if (PCListe[j].Belegt=1) and
               (not (Exp_Daten or FTP_Daten or FTP_Transfer or IMPORT_GLIMS or
-                    INAUS_Dateien or XML_PBEXPORT or XML_PBEXPALL or fTagesstatistikInDB or
-                    XML_PDFBATCH or SENDTAGPINACHDB)) //XF 30.09.2016
+                    INAUS_Dateien or XML_PBEXPORT or XML_PBEXPALL or
+                    XML_PDFBATCH or SENDTAGPINACHDB or fTagesstatistikInDB )) //XF 30.09.2016
           then
             begin
               FileClose(fh); fh:=0;
@@ -1650,9 +1653,6 @@ var i,j : integer;
         PCnr:=j;                // Start war erfolgreich
     end;
 
-var
-  mDatumInt: Integer;
-  mErstellDatumInt: Integer;
 begin
   FExcLog := TStringlist.Create;
   Application.OnException := AppException;
@@ -1765,12 +1765,9 @@ begin
   st:=Rights('0'+stri(tag),2)+'.'+Rights('0'+stri(mon),2)+'.'+
       Rights('0000'+stri(jahr),4);
   SetStr(st,Datum,SizeOf(Datum));
-  mErstellDatumInt := DatumVali(ErstellDatum);
-  mDatumInt := DatumVali(Datum);
-  mErstellDatumInt := mErstellDatumInt + 2300 * 2;
 
   if (DatumVali(Datum)<DatumVali(ErstellDatum)) or
-     (DatumVali(Datum)>DatumVali(ErstellDatum)+2300 * 2)
+     (DatumVali(Datum)>DatumVali(ErstellDatum)+23000)
     then
       begin
         ZurInfo(gx('37:Das Datum Ihres Computers ist falsch:')+#13+
@@ -1827,6 +1824,7 @@ begin
         FIXPARA_PREIS_KUNDE := false;
         AUTO_ACTION := false;
         CLEAN_RESULTS := false;
+        fTagesstatistikInDB := false;
 
 
         for i:=1 to ParamCount do
@@ -1859,6 +1857,7 @@ begin
             if st='/XML-PDFBATCH' then XML_PDFBATCH := True;                    //XF 12.05.2017
             if st='/SEND-PIS2DB' then SENDTAGPINACHDB := True;                  //XF 18.11.2019
             if st='/CLEAN_RESULTS' then CLEAN_RESULTS := True;                  //MS 02.11.2021
+            if st='/TagesstatistikInBB' then fTagesstatistikInDB := True;        //MS 07.06.2022
 
             //
             if (st='/?') or (st='/H')  //##
@@ -1899,7 +1898,8 @@ begin
                   and not IMPORT_GLIMS
                   and not FIXPARA_PREIS_KUNDE
                   and not CLEAN_RESULTS
-                  and not AUTO_ACTION;
+                  and not AUTO_ACTION
+                  and not fTagesstatistikInDB;
 
   NetDirVz:=NetDirVz+'\';
   NormDirVz:=OrigDirVz;
@@ -2799,6 +2799,7 @@ begin
                 then
                   begin
                     found:= True;
+                    break;
                   end;
             end;
           fs.Free;
@@ -2816,7 +2817,7 @@ begin
       finally
         Passwort.Free;
       end;
-      Trace('User #'+stri(Legitimation));
+      Trace('User #'+stri(Legitimation) + ' ' + ZugriffKomplettName);
 
       if prpDevMode
       and (Zugriff.Nummer <= 0 )
@@ -2838,14 +2839,13 @@ begin
         tmPbVersandOrdner.Enabled := (Trim(mPbOutOrdner) <> '');
 
         if not Assigned(fEvalDB)
-        then
-          fEvalDB := TEvalDB.CreateEvalDB(self.CurrentConString,
-                                         cOnEvalDB_Info,
-                                         Application.MainFormHandle,
-                                         prpDevMode,
-                                         Trim(Trim(Zugriff.Vorname) + ' ' + Trim(Zugriff.Nachname)),
-                                         Zugriff.Nummer,
-                                         mPbOutOrdner);
+        then fEvalDB := TEvalDB.CreateEvalDB(self.CurrentConString,
+                                             cOnEvalDB_Info,
+                                             Application.MainFormHandle,
+                                             prpDevMode,
+                                             Trim(Trim(Zugriff.Vorname) + ' ' + Trim(Zugriff.Nachname)),
+                                             Zugriff.Nummer,
+                                             mPbOutOrdner);
       end;//if
     end;
   fFlushAll;
@@ -3121,10 +3121,9 @@ begin
 
   if IMPORT_GLIMS then
   begin
-    if prpDevMode then
-      TGlimsAktion.StaticImport(prpConnectionString02)
-    else
-      TGlimsAktion.StaticImport(prpConnectionString01);
+
+    if prpDevMode
+    then TGlimsAktion.StaticImport(CurrentConString);
 
     Close;
     Application.Terminate;
@@ -3502,11 +3501,11 @@ begin  // beim Abschluss dieser Hauptmaske sind bereits alle anderen Komponenten
   if Assigned(fEvalDB)
   then ThreadBeenden(fEvalDB);
 
-  if Assigned(fPrognoseDB) then
-  ThreadBeenden(fPrognoseDB);
+  if Assigned(fPrognoseDB)
+  then ThreadBeenden(fPrognoseDB);
 
-  if Assigned(fPbVersandManager) then
-    fPbVersandManager.Free;
+  if Assigned(fPbVersandManager)
+  then fPbVersandManager.Free;
 
   sh:=ExcludeTrailingBackslash(ExtractFilePath(ParamStr(0)));
   ChDir(sh);
@@ -3578,6 +3577,11 @@ procedure TMain.PrgInfoMenuClick(Sender: TObject);
 begin
   Application.HelpCommand(15,0);  // ruft immer den Hilfe-Inhalt als Buch auf
   //Application.HelpCommand(Help_Contents,0);
+end;
+
+procedure TMain.FoodLimsImport1Click(Sender: TObject);
+begin
+  TGlimsImportForm.StaticShow(Application, CurrentConString);
 end;
 
 procedure TMain.FormActivate(Sender: TObject);
@@ -19307,32 +19311,8 @@ begin
 end;
 
 procedure TMain.OnPrognosToDB(var Msg : TMessage);
-var
-  mPerformanceInfo : TPerformanceInfo;
 begin
-  mPerformanceInfo := TPerformanceInfo(Msg.WParam).Copy;
-  try
-    if InSendMessage then
-      ReplyMessage(1);
-
-    fPrognoseDB.AddDaten( mPerformanceInfo.PI,
-                          mPerformanceInfo.AnalyseNr,
-                          mPerformanceInfo.Bezeichnung,
-                          mPerformanceInfo.Einzelpreis,
-                          mPerformanceInfo.GesamtBrutto,
-                          mPerformanceInfo.GesamtNetto,
-                          mPerformanceInfo.Menge,
-                          mPerformanceInfo.MwstKz,
-                          mPerformanceInfo.RabattPreis,
-                          mPerformanceInfo.RabattPrz,
-                          mPerformanceInfo.ULfdnr,
-                          mPerformanceInfo.PaketNr,
-                          mPerformanceInfo.PaketSubNr,
-                          mPerformanceInfo.KundeNr
-                         );
-  finally
-    mPerformanceInfo.Free;
-  end;
+  fPrognoseDB.AddDaten(TPerformanceInfo(Msg.WParam).Copy);
 end;
 
 initialization

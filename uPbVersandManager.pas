@@ -4200,13 +4200,10 @@ begin
   mTmpDatei := TPath.GetFileName(aDatei);
   mKomplettDatei := PrepOrdner(aOrdner) + mTmpDatei;
   if not FileExist(mKomplettDatei)
-  then begin
-    LadisMessage(Format('"%s" nicht gefunden!',[mKomplettDatei]));
-    exit;
-  end;//if
+  then raise EDateiNichtGefunden.CreateFmt('"%s" nicht gefunden!',[mKomplettDatei]);
 
-  if fVersandData.mtVersandMst.State in [dsInsert, dsEdit] then
-    fVersandData.mtVersandMst.Post;
+  if fVersandData.mtVersandMst.State in [dsInsert, dsEdit]
+  then fVersandData.mtVersandMst.Post;
 
   mTmpDateiListe := TStringList.Create;
   try

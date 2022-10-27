@@ -1198,7 +1198,7 @@ begin
     try
       mProbe.LadisProbe := Data;
       mProbe.KundenListe.Add(TKunde.Create(mKuSatz));
-      TPrognose.StaticDoPrognose(mProbe);
+      TPrognose.StaticDoPrognose(mProbe, Zugriff.Nummer);
     finally
       mProbe.Free;
     end;
@@ -7455,6 +7455,7 @@ begin
                                  mSprachenListePB,
                                  mSeitenZaehler02);
 
+//<<<<<<< HEAD
               // Wirkstoff -> Drucker4
               CheckWirkStoff(mEvalData,
                              PSatz,
@@ -7469,6 +7470,31 @@ begin
                           KuSatz,
                           Ansatz);
             end; //if
+//=======
+//              mEvalData.PruefsatzListe.Add(TPruefSatz.Create(PSatz,TAnalyse.Create(Ansatz), TKunde.Create(mAndererKunde)));
+//              mEvalData.Probe.LadisProbe := Data;
+//              // SendMessage sendet die Daten "mEvalData" für die Synchronisation der DB
+//              // und wartet auf die vollständige Abarbeitung der Nachricht.
+//              // Wichtig, da der Speicher für die Daten sonst evt. zu früh freigegeben wird.
+//              // Sie unten (mEvalData.Free)
+//              SendMessage(Application.MainFormHandle, cOnEvalDB_Call, Integer(mEvalData), 0);
+//              mProbe.LadisProbe := Data;
+//              if (mProbe.KundenListe.Count > 0)
+//              then TPrognose.StaticDoPrognose(mProbe, Zugriff.Nummer);
+//            end;
+//            // MS 28.03.2018
+//            //Die Routine "DruckePruefBericht" wird mit einem zusätzlichen Parameter für Sprachen aufgerufen.
+//            DruckePruefBericht(False,
+//                               false,
+//                               mAndererKunde.Nummer,
+//                               Data,
+//                               PSatz,
+//                               AnSatz,
+//                               Drucker,
+//                               true,
+//                               mSprachenListePB,
+//                               mSeitenZaehler01);
+//>>>>>>> master
           end; //if
         end;//if
       end;// for
@@ -7480,10 +7506,10 @@ begin
       // Sie unten (mEvalData.Free)
       SendMessage(Application.MainFormHandle, cOnEvalDB_Call, Integer(mEvalData), 0);
 
-      // Prognnose
+      // Prognose
       mProbe.LadisProbe := Data;
       if (mProbe.KundenListe.Count > 0)
-      then TPrognose.StaticDoPrognose(mProbe);
+      then TPrognose.StaticDoPrognose(mProbe, Zugriff.Nummer);
     end;//if
 
     if Assigned(mPDF_Drucker)
@@ -9825,7 +9851,7 @@ begin
     SendMessage(Application.MainFormHandle, cOnEvalDB_Call, Integer(mEvalData), 0);
     mProbe.LadisProbe := Data;
     if (mProbe.KundenListe.Count > 0)
-    then TPrognose.StaticDoPrognose(mProbe);
+    then TPrognose.StaticDoPrognose(mProbe,Zugriff.Nummer);
   finally
     mEvalData.Free;
     mProbe.Free;

@@ -96,7 +96,7 @@ begin
   fSelectSqlMesswerteInfo.Add('left join defana a on a.nummer  = per.AnalyseNr');
   fSelectSqlMesswerteInfo.Add('left join defana b on b.nummer  = pp.Art');
   fSelectSqlMesswerteInfo.Add('where 1=1');
-//  LadisSaveToFile(fSelectSqlMesswerteInfo);
+ // LadisSaveToFile(fSelectSqlMesswerteInfo);
 
   fqInsertMesswertInfo := TADOQuery.Create(nil);
   fqInsertMesswertInfo.Connection := fConnection;

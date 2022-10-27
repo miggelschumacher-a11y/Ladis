@@ -361,10 +361,18 @@ object ProbenBrow: TProbenBrow
         object TabSheet2: TTabSheet
           Caption = 'Probe-Pr'#252'fauftrag'
           ImageIndex = 1
+          ExplicitLeft = 0
+          ExplicitTop = 0
+          ExplicitWidth = 0
+          ExplicitHeight = 0
         end
         object TabSheet3: TTabSheet
           Caption = 'Pr'#252'f'
           ImageIndex = 2
+          ExplicitLeft = 0
+          ExplicitTop = 0
+          ExplicitWidth = 0
+          ExplicitHeight = 0
         end
       end
     end

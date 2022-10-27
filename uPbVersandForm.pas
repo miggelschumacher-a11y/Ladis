@@ -169,7 +169,7 @@ implementation
 uses
   TypInfo, uPruefsatz, Calls, uPbVersand, uMitarbeiterOrdner, Funktion, Sonstig, uPbAbschlussForm, uPbVersandMitarbeiterForm,
   System.IOUtils, uKonfig, uScan, uBasisAutoAction, uBasisThreads,  dSyncDB, Bemerkung,
-  Vcl.Imaging.pngimage, uProbe, uFehler, uFehlerMemData, uProbenAnalyse;
+  Vcl.Imaging.pngimage, uProbe, uFehler, uFehlerMemData, uProbenAnalyse, uException;
 
 const
   cKachelHoehe = 95;
@@ -1018,9 +1018,16 @@ end;
 
 procedure TPbVersandForm.PBansehen1Click(Sender: TObject);
 begin
-  fPbVersandManager.ShowDoc(Self,
-                            fPbVersandManager.LokalOut,
-                            srcVersandMst.DataSet.FieldByName('Datei').AsString);
+  try
+    fPbVersandManager.ShowDoc(Self,
+                              fPbVersandManager.LokalOut,
+                              srcVersandMst.DataSet.FieldByName('Datei').AsString);
+  except
+    on E: EDateiNichtgefunden
+    do fPbVersandManager.ShowDoc(Self,
+                                 fPbVersandManager.OutOrdner,
+                                 srcVersandMst.DataSet.FieldByName('Datei').AsString);
+  end;
 end;
 
 procedure TPbVersandForm.PruefeArchivOrdner;
