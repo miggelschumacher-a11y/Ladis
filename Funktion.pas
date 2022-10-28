@@ -2817,7 +2817,7 @@ begin
       finally
         Passwort.Free;
       end;
-      Trace('User #'+stri(Legitimation));
+      Trace('User #'+stri(Legitimation) + ' ' + ZugriffKomplettName);
 
       if prpDevMode
       and (Zugriff.Nummer <= 0 )
