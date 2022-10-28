@@ -95,11 +95,10 @@ begin
   fSelectMesswertSql.Add(',EingetragenB');
   fSelectMesswertSql.Add(',Altern_Methode');
   fSelectMesswertSql.Add('FROM TOLadis_Messwert_Pruef_V');
-  fSelectMesswertSql.Add('where 1=1');
+  fSelectMesswertSql.Add('where SiteID = :SiteID');
 
 
   fqGlimsMesswert := TADOQuery.Create(nil);
-  fqGlimsMesswert.SQL.AddStrings(fSelectMesswertSql);
   fqGlimsMesswert.Connection := fDB;
 //  fqGlimsMesswert.CursorXXType := TCursorType.ctOpenForwardOnly;
   fqGlimsMesswert.Prepared := true;
@@ -448,6 +447,8 @@ end;
 procedure TGlimsMesswert.OpenImportMesswerte;
 begin
 //  LadisSaveToFile(fqGlimsMesswert.Sql);
+  fqGlimsMesswert.SQL.Clear;
+  fqGlimsMesswert.SQL.AddStrings(fSelectMesswertSql);
   DoSiteID(fqGlimsMesswert);
   fqGlimsMesswert.Open;
 end;

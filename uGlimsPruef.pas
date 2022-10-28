@@ -361,7 +361,7 @@ begin
   fSelectPruefSql.Add('      ,PiInLabor_ZeitAus');
   fSelectPruefSql.Add('      ,POA');
   fSelectPruefSql.Add('from TOLaDIS_Pruef_V');
-  fSelectPruefSql.Add('where 1=1');
+  fSelectPruefSql.Add('where SiteID = :SiteID');
 
   fqPruef := TADOQuery.Create(nil);
   fqPruef.SQL.Assign(fSelectPruefSql);
