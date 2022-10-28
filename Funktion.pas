@@ -3120,14 +3120,10 @@ begin
 
   if IMPORT_GLIMS then
   begin
-
-    if prpDevMode
-    then TGlimsAktion.StaticImport(CurrentConString);
-
+    TGlimsAktion.StaticImport(CurrentConString);
     Close;
     Application.Terminate;
     exit;
-
   end;
 
   if FIXPARA_PREIS_KUNDE then
