@@ -7,7 +7,7 @@ uses
   StdCtrls, Buttons, ComCtrls, ExtCtrls, Grids, Printers,
   Calls, Sonstig, NetzIO, Typen, uKonfig, Data.DB, JvDataSource, JvExButtons, JvBitBtn, JvExStdCtrls, JvEdit, JvDialogs, JvBaseDlg, JvSelectDirectory,
   uEMail, JvExExtCtrls, JvExtComponent, JvPanel, Vcl.DBGrids, JvExDBGrids,
-  JvDBGrid, JvDBUltimGrid, Vcl.DBCtrls, JvDBControls;
+  JvDBGrid, JvDBUltimGrid, Vcl.DBCtrls, JvDBControls, PDFCreator_TLB, AcroPDFLib_TLB;
 
 
 type
@@ -130,6 +130,7 @@ type
     JvDBUltimGrid1: TJvDBUltimGrid;
     JvDBNavigator1: TJvDBNavigator;
     OpenDialog2: TOpenDialog;
+    Button4: TButton;
     procedure SetFeld(Sender : TWinControl; PageInd: integer; InpArt : byte);
     procedure Merke;
     procedure JobEintragen(Sender: TObject);
@@ -158,6 +159,7 @@ type
     procedure edArchivOrdnerExit(Sender: TObject);
     procedure btnBrukerOrdnerClick(Sender: TObject);
     procedure edBrukerOrdnerExit(Sender: TObject);
+    procedure Button4Click(Sender: TObject);
   private
     { Private-Deklarationen }
     fEmail : TEmail;
@@ -166,6 +168,7 @@ type
     InArr : InArrType;
     MerkHint : TNotifyEvent;
     fKonfig : TKonfig;
+    fPDFCreator : TclsPDFCreator;
     procedure OnNewBrukerMail(DataSet: TDataSet);
     procedure SetArchivOrdner(const aOrdner : string);
     procedure SetBrukerOrdner(const aOrdner : string);
@@ -313,6 +316,8 @@ begin
   {$I *.txt}
   fEmail := TEmail.Create(self);
   fEmail.qrEmail.OnNewRecord := OnNewBrukerMail;
+
+  fPDFCreator := TclsPDFCreator.Create(self);
 
   mPara := TStringlist.Create;
   try
@@ -883,7 +888,26 @@ begin                         {##}
         SchreibeCom(#10'N'#10);
       end;
   CloseComAnschluss;
-end;                          {##}
+end;
+
+procedure TSystemEinstellung.Button4Click(Sender: TObject);
+var
+  mFilename: string;
+begin
+  try
+    mFilename := 'PDFCreator_Test.pdf';
+    fPDFCreator.Connect;
+//    fPDFCreator.cShowOptionsDialog(false);
+    fPDFCreator.cShowLogfileDialog(false);
+//    fPDFCreator.Disconnect;
+
+  except
+    on E: Exception do
+      raise;
+  end;
+end;
+
+{##}
 
 procedure TSystemEinstellung.FormButtonClick(Sender: TObject);
 var nr : integer;

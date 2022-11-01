@@ -26,6 +26,10 @@ type
   ELadisMitarbeiterNrNichtGefunden = class(ELadisException)
   end;
 
+  EDateiNichtGefunden = class(Exception)
+  end;
+
+
 implementation
 
 {
