@@ -36,15 +36,15 @@ type
     fLadisPruefsatz: PruefType;
     fSatzNr: Integer;
     fLadisTermin: Integer;
-    fMonatJahr: TMonatJahr;
     fPruefVzAktuell: TMVerz;
     fNetJobNr: Integer;
     fMsgReceiverHandle: THandle;
+    fLaufend: Boolean;
+    fMonatJahr: Integer;
     function GetMesswerte(Index: Integer): TLadisMesswerte;
     procedure SetMesswerte(Index: Integer; Value: TLadisMesswerte);
     function GetBestGrenzen(Index: Integer): TLadisBestGrenzen;
     procedure SetBestGrenzen(Index: Integer; Value: TLadisBestGrenzen);
-    function GetLaufend: Boolean;
     function GetPruefKey: string;
     function GetPruefberichtNr: Int64;
   public
@@ -84,14 +84,14 @@ type
     property BestGrenzen[Index: Integer]: TLadisBestGrenzen read GetBestGrenzen write SetBestGrenzen;
     property Kunde: TKunde read fKunde;
     property SatzNr: Integer read fSatzNr;
-    property Laufend: Boolean read GetLaufend;
     property LadisPruefsatz: PruefType read fLadisPruefsatz write fLadisPruefsatz;
     property Messwerte[Index: Integer]: TLadisMesswerte read GetMesswerte write SetMesswerte;
     property LadisTermin: Integer read fLadisTermin write fLadisTermin;
-    property MonatJahr: TMonatJahr read fMonatJahr;
     property MsgReceiverHandle: THandle read fMsgReceiverHandle write fMsgReceiverHandle;
     property PruefKey: string read GetPruefKey;
     property PruefberichtNr: Int64 read GetPruefberichtNr;
+    property Laufend: Boolean read fLaufend write fLaufend;
+    property MonatJahr: Integer read fMonatJahr write fMonatJahr;
   end;
 
   TPruefsatzListe = class(TBasisList<TPruefSatz>)
@@ -171,7 +171,7 @@ type
 implementation
 
 uses
-  Calls, NetzIO, Sonstig, uProbe, uUnilabSql, dKalender,   TypInfo,
+  Calls, NetzIO, Sonstig, uProbe, uUnilabSql, dKalender,   TypInfo, JclStrings,
   DateUtils, uDatei, uConvertDatum, Math, System.IOUtils, uInfoTextManager;
 
 
@@ -222,11 +222,6 @@ end;
 function TPruefsatz.GetBestGrenzen(Index: Integer): TLadisBestGrenzen;
 begin
   result := fLadisPruefsatz.BestGrenzen[Index];
-end;
-
-function TPruefsatz.GetLaufend: Boolean;
-begin
-  result := (MonatJahr = 0);
 end;
 
 function TPruefsatz.GetMesswerte(Index: Integer): TLadisMesswerte;
@@ -317,9 +312,16 @@ begin
 end;
 
 function TPruefsatz.PruefSatzExists(const aPruefKey: string; aMsgReceiver: THandle = 0): Boolean;
+var
+  s : string;
 begin
   result := false;
   try
+    Laufend := true;
+    s := StrLeft(aPruefKey,10);
+    MonatJahr := GetMJ(TProbe.StaticExtractPiMonat(s),
+                       TProbe.StaticExtractPiJahr(s));
+
     fSatzNr := SuchePruefSatzLaufend(aPruefKey, aMsgReceiver);
     if (fSatzNr > 0) and (fSatzNr < fFilesize(fPruef)) then
     begin
@@ -331,6 +333,7 @@ begin
     fSatzNr := SuchePruefSatzArchiv(aPruefKey, aMsgReceiver);
     if (fSatzNr > 0) and (fSatzNr < fFilesize(fArPruef)) then
     begin
+      Laufend := false;
       result := true;
       fPruefVzAktuell := ArPruefVZ;
       exit;
@@ -357,13 +360,17 @@ var
   mNeu : Boolean;
 begin
   result := TSaveAction.svaNone;
-  if (aPruefSatz.Analyseart <= 0) then
-    exit;
+  if (aPruefSatz.Analyseart <= 0)
+  then exit;
 
   LadisPruefSatz := aPruefSatz;
 
   // "fSatzNr", "MonatJahr" und "Laufend" werden in "PruefSatzExists" gesetzt.
   mNeu := not PruefSatzExists(aMsgReceiver);
+
+  if mNeu
+  then fPruefVzAktuell := PruefVZ;
+
   fPruefVzAktuell.Lock;
   try
     if (mNeu) then

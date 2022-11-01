@@ -9,9 +9,10 @@ uses
 type
   TGLimsKunde = class(TGlims, IGLimsImport)
   private
-    fDeleteKundeSql: TStringlistEx;
-    fDeleteWhereKundeSql: TStringlistEx;
+    fD_Proc: TADOStoredProc;
+    IU_KundeToMatch: TADOStoredProc;
     fSelectKundeSql: TStringlistEx;
+    fqFindUpload: TADOQuery;
     fqKunde: TADOQuery;
     fAnsprechpartner: TGlimsAnsprechPartner;
     procedure OpenImportKunden;
@@ -20,11 +21,18 @@ type
   protected
     fProblemListe: TKundenListe;
     procedure PrepImport; override;
+    function GetStartzeit: TDateTime; stdcall;
+    procedure SetStartzeit(Value: TDateTime); stdcall;
   public
-    constructor Create(const aConnectionString: string; aMsgWin: THandle; aUeberschreiben: Boolean); reintroduce;
+    constructor Create(const aConnectionString: string; aMsgWin: THandle; aUeberschreiben: Boolean; aSiteID: Integer); reintroduce;
     destructor Destroy; override;
+    procedure Delete(aGLIMS_SiteID: integer; const aGLIMS_ClientId: Integer);
     procedure Import; stdcall;
     procedure Execute; override;
+    function FindUploadedKunde(aGLIMS_SiteID, aGLIMS_ClientId: integer; var aLadisKundeNr: Integer): Boolean;
+    class function StaticFindUploadedKunde(const aConnectionString: string; aGLIMS_SiteID, aGLIMS_ClientId: integer; var aLadisKundeNr: Integer): Boolean; static;
+    procedure LogKundeToMatch(aGLIMS_SiteID, aGLIMS_ClientId, aKundeNr: integer; aDatum: TDateTime);
+    class procedure StaticLogKundeToMatch(const aConnectionString: string; aGLIMS_SiteID, aGLIMS_ClientId, aKundeNr: integer; aDatum: TDateTime); static;
     property GlimsAnsprechpartner: TGlimsAnsprechPartner read fAnsprechpartner;
   end;
 
@@ -37,13 +45,13 @@ uses
 {
 *************************************************************************************************************************************************************************************************************************************************** TGLimsKunde ****************************************************************************************************************************************************************************************************************************************************
 }
-constructor TGLimsKunde.Create(const aConnectionString: string; aMsgWin: THandle; aUeberschreiben: Boolean);
+constructor TGLimsKunde.Create(const aConnectionString: string; aMsgWin: THandle; aUeberschreiben: Boolean; aSiteID: Integer);
 begin
-  inherited Create(aConnectionString, aMsgWin, aUeberschreiben,'Kunde');
+  inherited Create(aConnectionString, aMsgWin, aUeberschreiben,'Kunde',aSiteID);
   fImportTitel := 'Kunde';
   fSelectKundeSql := TStringlistEx.Create;
   fSelectKundeSql.Add('SELECT');
-  fSelectKundeSql.Add('  SiteID ');
+  fSelectKundeSql.Add('  SiteID');
   fSelectKundeSql.Add(', GLIMS_ClientId');
   fSelectKundeSql.Add(', ChangedOn ');
   fSelectKundeSql.Add(', Nummer');
@@ -76,29 +84,51 @@ begin
   fSelectKundeSql.Add(', Telefon ');
   fSelectKundeSql.Add(', eMail ');
   fSelectKundeSql.Add('FROM TOLaDIS_Kunden_V');
+  fSelectKundeSql.Add('where SiteID = :SiteID');
 
   fqKunde := TADOQuery.Create(nil);
   fqKunde.Connection := fDB;
   fqKunde.Sql.Assign(fSelectKundeSql);
   fqKunde.Prepared := true;
   // Ansprechpartner bekommt als Parameter die DB-Connection.
-  fAnsprechpartner := TGlimsAnsprechPartner.CreateMitParaDB(aMsgWin, aUeberschreiben, fDB);
+//  fAnsprechpartner := TGlimsAnsprechPartner.CreateMitParaDB(aMsgWin, aUeberschreiben, fDB);
   fProblemListe := TKundenListe.Create();
 
-  fDeleteKundeSql := TStringlistEx.Create();
-  fDeleteKundeSql.Add('Delete FROM TOLaDIS_Kunden_V where 1=1');
-  fDeleteWhereKundeSql := TStringlistEx.Create();
+  fD_Proc := TADOStoredProc.Create(nil);
+  fD_Proc.Connection := fDB;
+  fD_Proc.ProcedureName := 'D_TOLaDIS_Kunden_V';
+  fD_Proc.Parameters.Refresh;
+
+  IU_KundeToMatch := TADOStoredProc.Create(nil);
+  IU_KundeToMatch.Connection := fDB;
+  IU_KundeToMatch.ProcedureName := 'IU_Kunden2Match_V';
+  IU_KundeToMatch.Parameters.Refresh;
+
+  fqFindUpload := TADOQuery.Create(nil);
+  fqFindUpload.Connection := fDB;
+  fqFindUpload.Sql.Add('SELECT Nummer');
+  fqFindUpload.Sql.Add('FROM Kunden2Match_V');
+  fqFindUpload.Sql.Add('where SiteID = :SiteID');
+  fqFindUpload.Sql.Add('and GFL_CLientId = :GLIMS_ClientId');
 end;
 
 destructor TGLimsKunde.Destroy;
 begin
-  FreeAndNil(fDeleteWhereKundeSql);
-  FreeAndNil(fDeleteKundeSql);
+  FreeAndNil(IU_KundeToMatch);
+  FreeAndNil(fqFindUpload);
+  FreeAndNil(fD_Proc);
   FreeAndNil(fProblemListe);
-  FreeAndNil(fAnsprechpartner);
+//  FreeAndNil(fAnsprechpartner);
   FreeAndNil(fqKunde);
   FreeAndNil(fSelectKundeSql);
   inherited Destroy;
+end;
+
+procedure TGLimsKunde.Delete(aGLIMS_SiteID: integer; const aGLIMS_ClientId: Integer);
+begin
+  fD_Proc.Parameters.ParamByName('@SiteID').Value := aGLIMS_SiteID;
+  fD_Proc.Parameters.ParamByName('@GLIMS_ClientId').Value := aGLIMS_ClientId;
+  fD_Proc.ExecProc;
 end;
 
 procedure TGLimsKunde.Execute;
@@ -110,149 +140,185 @@ begin
     OpenImportKunden;
     mKunde := TKunde.CreateSimple;
     try
-      while not fqKunde.Eof do begin
-        if (fqKunde.FieldByName('Nummer').AsInteger <= 0) then begin
-          ManageInfo(Format( cKeinImport + 'Kunde-Nummer "%d" ist ungültig!',
-                            [fqKunde.FieldByName('Nummer').AsInteger,
-                             fqKunde.FieldByName('Firma').AsString]), cIsFehler);
+      while not fqKunde.Eof
+      do begin
+        try
+          if (fqKunde.FieldByName('Nummer').AsInteger <= 0)
+          then begin
+            ManageInfo(Format( cKeinImport + 'Kunde-Nummer "%d" ist ungültig!',
+                              [fqKunde.FieldByName('Nummer').AsInteger,
+                               fqKunde.FieldByName('Firma').AsString]), cIsFehler);
+            continue;
+          end;
+
+          // Kunde in Ladis suchen
+          if (mKunde.LoadKunde(fqKunde.FieldByName('Nummer').AsInteger))
+          and not Ueberschreiben
+          then begin
+            ManageInfo(Format(cKeinImport + 'Kunde-Nummer "%d" -> %s --- ist schon vorhanden!',
+                             [fqKunde.FieldByName('Nummer').AsInteger,
+                              fqKunde.FieldByName('Firma').AsString]), cIsFehler);
+            continue;
+          end;
+
+          FillChar(mLadisKunde, SizeOf(mLadisKunde), 0);
+          mLadisKunde := mKunde.LadisKunde;
+          mLadisKunde.Nummer := fqKunde.FieldByName('Nummer').AsInteger;
+          mLadisKunde.Deaktiviert := fqKunde.FieldByName('Deaktiviert').AsInteger;
+
+          Sonstig.SetStr(fqKunde.FieldByName('Firma').AsString,
+                         mLadisKunde.Firma,
+                         Length(fqKunde.FieldByName('Firma').AsString));
+
+          Sonstig.SetStr(fqKunde.FieldByName('KKuerzel').AsString,
+                         mLadisKunde.KKuerzel,
+                         Length(fqKunde.FieldByName('KKuerzel').AsString));
+
+          mLadisKunde.Sprache := fqKunde.FieldByName('Sprache').AsInteger;
+          mLadisKunde.Mwstkz := fqKunde.FieldByName('Mwstkz').AsInteger;
+          mLadisKunde.FibuKuNr := fqKunde.FieldByName('FibuKundenNummer').AsInteger;
+
+          Sonstig.SetStr(fqKunde.FieldByName('Zusatz1').AsString,
+                         mLadisKunde.Zusatz1,
+                         Length(fqKunde.FieldByName('Zusatz1').AsString));
+
+          Sonstig.SetStr(fqKunde.FieldByName('Zusatz2').AsString,
+                         mLadisKunde.Zusatz2,
+                         Length(fqKunde.FieldByName('Zusatz2').AsString));
+
+          Sonstig.SetStr(fqKunde.FieldByName('KStrasse').AsString,
+                         mLadisKunde.KStrasse,
+                         Length(fqKunde.FieldByName('KStrasse').AsString));
+
+          Sonstig.SetStr(fqKunde.FieldByName('Ort').AsString,
+                         mLadisKunde.Ort,
+                         Length(fqKunde.FieldByName('Ort').AsString));
+
+          Sonstig.SetStr(fqKunde.FieldByName('Plz').AsString,
+                         mLadisKunde.Plz,
+                         Length(fqKunde.FieldByName('Plz').AsString));
+
+          Sonstig.SetStr(fqKunde.FieldByName('Postfach').AsString,
+                         mLadisKunde.Postfach,
+                         Length(fqKunde.FieldByName('Postfach').AsString));
+
+          Sonstig.SetStr(fqKunde.FieldByName('PostfachPlz').AsString,
+                         mLadisKunde.PostfachPlz,
+                         Length(fqKunde.FieldByName('PostfachPlz').AsString));
+
+          Sonstig.SetStr(fqKunde.FieldByName('LandKz').AsString,
+                         mLadisKunde.LandKz,
+                         Length(fqKunde.FieldByName('LandKz').AsString));
+
+          Sonstig.SetStr(fqKunde.FieldByName('Rechnungadresse_Firma').AsString,
+                         mLadisKunde.Rechnungadresse.Firma,
+                         Length(fqKunde.FieldByName('Rechnungadresse_Firma').AsString));
+
+          Sonstig.SetStr(fqKunde.FieldByName('Rechnungadresse_Zusatz').AsString,
+                         mLadisKunde.Rechnungadresse.Zusatz,
+                         Length(fqKunde.FieldByName('Rechnungadresse_Zusatz').AsString));
+
+          Sonstig.SetStr(fqKunde.FieldByName('Rechnungadresse_Strasse').AsString,
+                         mLadisKunde.Rechnungadresse.Strasse,
+                         Length(fqKunde.FieldByName('Rechnungadresse_Strasse').AsString));
+
+          Sonstig.SetStr(fqKunde.FieldByName('Rechnungadresse_LandKz').AsString,
+                         mLadisKunde.Rechnungadresse.LandKz,
+                         Length(fqKunde.FieldByName('Rechnungadresse_LandKz').AsString));
+
+          Sonstig.SetStr(fqKunde.FieldByName('Rechnungadresse_Plz').AsString,
+                         mLadisKunde.Rechnungadresse.Plz,
+                         Length(fqKunde.FieldByName('Rechnungadresse_Plz').AsString));
+
+          Sonstig.SetStr(fqKunde.FieldByName('Rechnungadresse_Ort').AsString,
+                         mLadisKunde.Rechnungadresse.Ort,
+                         Length(fqKunde.FieldByName('Rechnungadresse_Ort').AsString));
+
+          Sonstig.SetStr(fqKunde.FieldByName('Berichtadresse_Firma').AsString,
+                          mLadisKunde.Berichtadresse.Firma,
+                          Length(fqKunde.FieldByName('Berichtadresse_Firma').AsString));
+
+          Sonstig.SetStr(fqKunde.FieldByName('Berichtadresse_Zusatz').AsString,
+                         mLadisKunde.Berichtadresse.Zusatz,
+                         Length(fqKunde.FieldByName('Berichtadresse_Zusatz').AsString));
+
+          Sonstig.SetStr(fqKunde.FieldByName('Berichtadresse_Strasse').AsString,
+                         mLadisKunde.Berichtadresse.Strasse,
+                         Length(fqKunde.FieldByName('Berichtadresse_Strasse').AsString));
+
+          Sonstig.SetStr(fqKunde.FieldByName('Berichtadresse_LandKz').AsString,
+                         mLadisKunde.Berichtadresse.LandKz,
+                         Length(fqKunde.FieldByName('Berichtadresse_LandKz').AsString));
+
+          Sonstig.SetStr(fqKunde.FieldByName('Berichtadresse_Plz').AsString,
+                         mLadisKunde.Berichtadresse.Plz,
+                         Length(fqKunde.FieldByName('Berichtadresse_Plz').AsString));
+
+          Sonstig.SetStr(fqKunde.FieldByName('Berichtadresse_Ort').AsString,
+                         mLadisKunde.Berichtadresse.Ort,
+                         Length(fqKunde.FieldByName('Berichtadresse_Ort').AsString));
+
+          Sonstig.SetStr(fqKunde.FieldByName('Telefon').AsString,
+                         mLadisKunde.Telefon,
+                         Length(fqKunde.FieldByName('Telefon').AsString));
+
+          Sonstig.SetStr(fqKunde.FieldByName('eMail').AsString,
+                         mLadisKunde.eMail,
+                         Length(fqKunde.FieldByName('eMail').AsString));
+
+//          GlimsAnsprechPartner.LadeKundeAnsprechpartner(fqKunde.FieldByName('GLIMS_ClientId').AsInteger,mLadisKunde);
+          mKunde.LadisKunde := mLadisKunde;
+
+          if (mKunde.SaveKunde = TSaveAction.svaNeu)
+          then ManageInfo(Format('Kunde -- ' + cImportiert + 'Nummer %d --- %s! ' + cNeuerDatenSatz,
+                                 [fqKunde.FieldByName('Nummer').AsInteger,
+                                  fqKunde.FieldByName('Firma').AsString]),
+                          not cIsFehler)
+          else ManageInfo(Format('Kunde -- ' + cImportiert + 'Nummer %d --- %s! ' + cUeberschrieben,
+                                [fqKunde.FieldByName('Nummer').AsInteger,
+                                 fqKunde.FieldByName('Firma').AsString]),
+                          not cIsFehler);
+
+          Delete(fqKunde.FieldByName('SiteID').AsInteger,
+                 fqKunde.FieldByName('GLIMS_ClientId').AsInteger);
+
+          LogKundeToMatch(fqKunde.FieldByName('SiteID').AsInteger,
+                          fqKunde.FieldByName('GLIMS_ClientId').AsInteger,
+                          mKunde.LadisKunde.Nummer,
+                          now);
+        finally
           fqKunde.Next;
-          continue;
         end;
-
-        if (mKunde.LoadKunde(fqKunde.FieldByName('Nummer').AsInteger))
-        and not Ueberschreiben then begin
-          ManageInfo(Format(cKeinImport + 'Kunde-Nummer "%d" -> %s --- ist schon vorhanden!',
-                           [fqKunde.FieldByName('Nummer').AsInteger,
-                            fqKunde.FieldByName('Firma').AsString]), cIsFehler);
-          fqKunde.Next;
-          continue;
-        end;
-
-        FillChar(mLadisKunde, SizeOf(mLadisKunde), 0);
-        mLadisKunde := mKunde.LadisKunde;
-        mLadisKunde.Nummer := fqKunde.FieldByName('Nummer').AsInteger;
-        mLadisKunde.Deaktiviert := fqKunde.FieldByName('Deaktiviert').AsInteger;
-
-        Sonstig.SetStr(fqKunde.FieldByName('Firma').AsString,
-                       mLadisKunde.Firma,
-                       Length(fqKunde.FieldByName('Firma').AsString));
-
-        Sonstig.SetStr(fqKunde.FieldByName('KKuerzel').AsString,
-                       mLadisKunde.KKuerzel,
-                       Length(fqKunde.FieldByName('KKuerzel').AsString));
-
-        mLadisKunde.Sprache := fqKunde.FieldByName('Sprache').AsInteger;
-        mLadisKunde.Mwstkz := fqKunde.FieldByName('Mwstkz').AsInteger;
-        mLadisKunde.FibuKuNr := fqKunde.FieldByName('FibuKundenNummer').AsInteger;
-
-        Sonstig.SetStr(fqKunde.FieldByName('Zusatz1').AsString,
-                       mLadisKunde.Zusatz1,
-                       Length(fqKunde.FieldByName('Zusatz1').AsString));
-
-        Sonstig.SetStr(fqKunde.FieldByName('Zusatz2').AsString,
-                       mLadisKunde.Zusatz2,
-                       Length(fqKunde.FieldByName('Zusatz2').AsString));
-
-        Sonstig.SetStr(fqKunde.FieldByName('KStrasse').AsString,
-                       mLadisKunde.KStrasse,
-                       Length(fqKunde.FieldByName('KStrasse').AsString));
-
-        Sonstig.SetStr(fqKunde.FieldByName('Ort').AsString,
-                       mLadisKunde.Ort,
-                       Length(fqKunde.FieldByName('Ort').AsString));
-
-        Sonstig.SetStr(fqKunde.FieldByName('Plz').AsString,
-                       mLadisKunde.Plz,
-                       Length(fqKunde.FieldByName('Plz').AsString));
-
-        Sonstig.SetStr(fqKunde.FieldByName('Postfach').AsString,
-                       mLadisKunde.Postfach,
-                       Length(fqKunde.FieldByName('Postfach').AsString));
-
-        Sonstig.SetStr(fqKunde.FieldByName('PostfachPlz').AsString,
-                       mLadisKunde.PostfachPlz,
-                       Length(fqKunde.FieldByName('PostfachPlz').AsString));
-
-        Sonstig.SetStr(fqKunde.FieldByName('LandKz').AsString,
-                       mLadisKunde.LandKz,
-                       Length(fqKunde.FieldByName('LandKz').AsString));
-
-        Sonstig.SetStr(fqKunde.FieldByName('Rechnungadresse_Firma').AsString,
-                       mLadisKunde.Rechnungadresse.Firma,
-                       Length(fqKunde.FieldByName('Rechnungadresse_Firma').AsString));
-
-        Sonstig.SetStr(fqKunde.FieldByName('Rechnungadresse_Zusatz').AsString,
-                       mLadisKunde.Rechnungadresse.Zusatz,
-                       Length(fqKunde.FieldByName('Rechnungadresse_Zusatz').AsString));
-
-        Sonstig.SetStr(fqKunde.FieldByName('Rechnungadresse_Strasse').AsString,
-                       mLadisKunde.Rechnungadresse.Strasse,
-                       Length(fqKunde.FieldByName('Rechnungadresse_Strasse').AsString));
-
-        Sonstig.SetStr(fqKunde.FieldByName('Rechnungadresse_LandKz').AsString,
-                       mLadisKunde.Rechnungadresse.LandKz,
-                       Length(fqKunde.FieldByName('Rechnungadresse_LandKz').AsString));
-
-        Sonstig.SetStr(fqKunde.FieldByName('Rechnungadresse_Plz').AsString,
-                       mLadisKunde.Rechnungadresse.Plz,
-                       Length(fqKunde.FieldByName('Rechnungadresse_Plz').AsString));
-
-        Sonstig.SetStr(fqKunde.FieldByName('Rechnungadresse_Ort').AsString,
-                       mLadisKunde.Rechnungadresse.Ort,
-                       Length(fqKunde.FieldByName('Rechnungadresse_Ort').AsString));
-
-        Sonstig.SetStr(fqKunde.FieldByName('Berichtadresse_Firma').AsString,
-                        mLadisKunde.Berichtadresse.Firma,
-                        Length(fqKunde.FieldByName('Berichtadresse_Firma').AsString));
-
-        Sonstig.SetStr(fqKunde.FieldByName('Berichtadresse_Zusatz').AsString,
-                       mLadisKunde.Berichtadresse.Zusatz,
-                       Length(fqKunde.FieldByName('Berichtadresse_Zusatz').AsString));
-
-        Sonstig.SetStr(fqKunde.FieldByName('Berichtadresse_Strasse').AsString,
-                       mLadisKunde.Berichtadresse.Strasse,
-                       Length(fqKunde.FieldByName('Berichtadresse_Strasse').AsString));
-
-        Sonstig.SetStr(fqKunde.FieldByName('Berichtadresse_LandKz').AsString,
-                       mLadisKunde.Berichtadresse.LandKz,
-                       Length(fqKunde.FieldByName('Berichtadresse_LandKz').AsString));
-
-        Sonstig.SetStr(fqKunde.FieldByName('Berichtadresse_Plz').AsString,
-                       mLadisKunde.Berichtadresse.Plz,
-                       Length(fqKunde.FieldByName('Berichtadresse_Plz').AsString));
-
-        Sonstig.SetStr(fqKunde.FieldByName('Berichtadresse_Ort').AsString,
-                       mLadisKunde.Berichtadresse.Ort,
-                       Length(fqKunde.FieldByName('Berichtadresse_Ort').AsString));
-
-        Sonstig.SetStr(fqKunde.FieldByName('Telefon').AsString,
-                       mLadisKunde.Telefon,
-                       Length(fqKunde.FieldByName('Telefon').AsString));
-
-        Sonstig.SetStr(fqKunde.FieldByName('eMail').AsString,
-                       mLadisKunde.eMail,
-                       Length(fqKunde.FieldByName('eMail').AsString));
-
-        GlimsAnsprechPartner.LadeKundeAnsprechpartner(fqKunde.FieldByName('GLIMS_ClientId').AsInteger,mLadisKunde);
-        mKunde.LadisKunde := mLadisKunde;
-
-        if (mKunde.SaveKunde = TSaveAction.svaNeu) then
-          ManageInfo(Format(cImportiert + 'Kunde-Nummer %d --- %s! ' + cNeuerDatenSatz,
-                            [fqKunde.FieldByName('Nummer').AsInteger,
-                             fqKunde.FieldByName('Firma').AsString]), not cIsFehler)
-        else
-          ManageInfo(Format(cImportiert + 'Kunde-Nummer %d --- %s! ' + cUeberschrieben,
-                            [fqKunde.FieldByName('Nummer').AsInteger,
-                             fqKunde.FieldByName('Firma').AsString]), not cIsFehler);
-        fqKunde.Delete;
       end; // while
     finally
       FreeAndNil(mKunde);
     end;
   except
-    on E : Exception do
-      ManageInfo(E.Message, cIsFehler);
+    on E : Exception
+    do ManageInfo(E.Message, cIsFehler);
   end;
+end;
+
+function TGLimsKunde.FindUploadedKunde(aGLIMS_SiteID, aGLIMS_ClientId: integer; var aLadisKundeNr: Integer): Boolean;
+begin
+  fqFindUpload.Close;
+  fqFindUpload.Parameters.ParamByName('SiteID').Value := aGLIMS_SiteID;
+  fqFindUpload.Parameters.ParamByName('GLIMS_ClientId').Value := aGLIMS_ClientId;
+  fqFindUpload.Open;
+
+  if(fqFindUpload.IsEmpty = false)
+  then begin
+    result := true;
+    aLadisKundeNr := fqFindUpload.FieldByName('Nummer').AsInteger;
+  end
+  else result := false;
+
+  fqFindUpload.Close;
+end;
+
+function TGLimsKunde.GetStartzeit: TDateTime;
+begin
+  result := StartZeit;
 end;
 
 procedure TGLimsKunde.Import;
@@ -273,8 +339,18 @@ begin
   end;
 end;
 
+procedure TGLimsKunde.LogKundeToMatch(aGLIMS_SiteID, aGLIMS_ClientId, aKundeNr: integer; aDatum: TDateTime);
+begin
+  IU_KundeToMatch.Parameters.ParamByName('@SiteID').Value := aGLIMS_SiteID;
+  IU_KundeToMatch.Parameters.ParamByName('@GFL_CLientId').Value := aGLIMS_ClientId;
+  IU_KundeToMatch.Parameters.ParamByName('@Nummer').Value := aKundeNr;
+  IU_KundeToMatch.Parameters.ParamByName('@UploadOn').Value := aDatum;
+  IU_KundeToMatch.ExecProc;
+end;
+
 procedure TGLimsKunde.OpenImportKunden;
 begin
+  DoSiteID(fqKunde);
   fqKunde.Open;
 end;
 
@@ -286,6 +362,35 @@ end;
 procedure TGLimsKunde.PrepWhereKundeNr(aSql: TStringlistEx);
 begin
   aSql.Add('and PiNr = :PiNr');
+end;
+
+procedure TGLimsKunde.SetStartzeit(Value: TDateTime);
+begin
+  Startzeit := Value;
+end;
+
+class function TGLimsKunde.StaticFindUploadedKunde(const aConnectionString: string; aGLIMS_SiteID, aGLIMS_ClientId: integer; var aLadisKundeNr: Integer): Boolean;
+var
+  mGLimsKunde: TGLimsKunde;
+begin
+  mGLimsKunde:= TGLimsKunde.Create(aConnectionString, 0, false, aGLIMS_ClientId);
+  try
+    result := mGLimsKunde.FindUploadedKunde(aGLIMS_SiteID, aGLIMS_ClientId, aLadisKundeNr);
+  finally
+    mGLimsKunde.Free;
+  end;
+end;
+
+class procedure TGLimsKunde.StaticLogKundeToMatch(const aConnectionString: string; aGLIMS_SiteID, aGLIMS_ClientId, aKundeNr: integer; aDatum: TDateTime);
+var
+  mGLimsKunde: TGLimsKunde;
+begin
+  mGLimsKunde:= TGLimsKunde.Create(aConnectionString,0,False, aGLIMS_ClientId);
+  try
+    mGLimsKunde.LogKundeToMatch(aGLIMS_SiteID, aGLIMS_ClientId, aKundeNr, aDatum);
+  finally
+    mGLimsKunde.Free;
+  end;
 end;
 
 

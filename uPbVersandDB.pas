@@ -114,7 +114,7 @@ type
 implementation
 
 uses
-  System.IOUtils, Calls, System.Generics.Collections, Variants, dDB;
+  System.IOUtils, Calls, System.Generics.Collections, Variants, JclStrings;
 
 {
 *************************************************************************************************************************************************************************************************************************************************** TPbVersandDB ***************************************************************************************************************************************************************************************************************************************************
@@ -217,7 +217,6 @@ begin
   fProcCleanup.ExecProc;
 end;
 
-//1 Loescht alle Datensaetze mit dem Status "versendet"
 procedure TPbVersandDB.CleanUp(aMitarbeiterNr: Integer);
 begin
   fProcCleanup02.Close;
@@ -356,18 +355,36 @@ begin
 end;
 
 procedure TPbVersandDB.DeleteFormularTyp(aPI: Int64; aUlfd: Integer; aFormularTyp: TFormularTyp; aMitarbeiterNr: Integer; aDateiListe: TStringList; aNotReturnFiles: array of TFormularTyp);
+var
+  i: integer;
 begin
-  try
-    fProcCleanup03.Close;
-    fProcCleanup03.Parameters.ParamByName('@MitarbeiterNr').Value := aMitarbeiterNr;
-    fProcCleanup03.Parameters.ParamByName('@FormularTyp').Value := aFormularTyp;
-    fProcCleanup03.Parameters.ParamByName('@PI').Value := aPI;
-    fProcCleanup03.Parameters.ParamByName('@Ulfd').Value := aUlfd;
-    DeleteFormularTyp(aDateiListe,aNotReturnFiles);
-  except
-    on E : Exception
-    do LadisMessage(['DeleteFormularTyp(aPI: Int64; aUlfd: Integer; aFormularTyp: TFormularTyp; aMitarbeiterNr: Integer)',E.Message]);
-  end;
+  i := 0;
+  repeat
+    try
+      fProcCleanup03.Close;
+      fProcCleanup03.Parameters.ParamByName('@MitarbeiterNr').Value := aMitarbeiterNr;
+      fProcCleanup03.Parameters.ParamByName('@FormularTyp').Value := aFormularTyp;
+      fProcCleanup03.Parameters.ParamByName('@PI').Value := aPI;
+      fProcCleanup03.Parameters.ParamByName('@Ulfd').Value := aUlfd;
+      DeleteFormularTyp(aDateiListe,aNotReturnFiles);
+      Break;
+    except
+      on E : Exception
+      do begin
+        if(StrFind('Die Verbindung ist mit Ergebnissen eines anderen Befehls beschäftigt',E.Message) > -1)
+        then begin
+          Inc(i);
+          if(i > 4)
+          then begin
+            LadisMessage(['DeleteFormularTyp(aPI: Int64; aUlfd: Integer; aFormularTyp: TFormularTyp; aMitarbeiterNr: Integer)',E.Message]);
+            exit;
+          end
+          else Sleep(50);
+        end
+        else LadisMessage(['DeleteFormularTyp(aPI: Int64; aUlfd: Integer; aFormularTyp: TFormularTyp; aMitarbeiterNr: Integer)',E.Message]);
+      end;
+    end;
+  until (false);
 end;
 
 procedure TPbVersandDB.DeleteFormularTyp(const aPbNr: string; aFormularTyp: TFormularTyp; aMitarbeiterNr: Integer; aDateiListe: TStringList; aNotReturnFiles: array of TFormularTyp);
@@ -445,20 +462,16 @@ begin
   fIU_Proc.Parameters.ParamByName('@AnalyseNr').value := aAnalyse;
   fIU_Proc.Parameters.ParamByName('@Status').value := Integer(aStatus);
   fIU_Proc.Parameters.ParamByName('@MitarbeiterNr').value := aMitArbeiterNr;
-  TDataDB.StaticSetStringProcPara(fIU_Proc.Parameters.ParamByName('@Dateiname'),aDatei);
+  fIU_Proc.Parameters.ParamByName('@Dateiname').value := Copy(aDatei, 1,255);
   fIU_Proc.Parameters.ParamByName('@FileTimeStamp').value := aFileTimeStamp;
   fIU_Proc.Parameters.ParamByName('@Ulfd').value := aUlfd;
   fIU_Proc.Parameters.ParamByName('@FormularTyp').value := Integer(aFormularTyp);
 
   if (Trim(aDatei)<> '')
-  then TDataDB.StaticSetStringProcPara( fIU_Proc.Parameters.ParamByName('@DateiPfad'),
-                                        IncludeTrailingPathDelimiter((ExpandUNCFileName(IncludeTrailingPathDelimiter(TPath.GetDirectoryName(aDatei))))))
-  else TDataDB.StaticSetStringProcPara(fIU_Proc.Parameters.ParamByName('@DateiPfad'),
-                                       aDatei);
+  then fIU_Proc.Parameters.ParamByName('@DateiPfad').value := Copy(ExpandUNCFileName(IncludeTrailingPathDelimiter(TPath.GetDirectoryName(aDatei))),1,255)
+  else fIU_Proc.Parameters.ParamByName('@DateiPfad').value := Copy(aDatei,1,255);
 
-  TDataDB.StaticSetStringProcPara(fIU_Proc.Parameters.ParamByName('@NurDatei'),
-                                  TPath.GetFileName(aDatei));
-
+  fIU_Proc.Parameters.ParamByName('@NurDatei').value := Copy(TPath.GetFileName(aDatei),1,80);
   fIU_Proc.Parameters.ParamByName('@ReturnID').Value := null;
   fIU_Proc.ExecProc;
   result := fIU_Proc.Parameters.ParamByName('@ReturnID').Value;

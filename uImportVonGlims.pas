@@ -54,69 +54,69 @@ const cSendFehlerMail = true;
 var
   mConnStr : string;
 begin
-  if not grpKunden.Checked
-  and not grpAnsprechpartner.Checked
-  and not grpMesswerte.Checked
-  and not grpProben.Checked
-  and not grpPruef.Checked
-  and not grpProbePruefauftrag.Checked then
-  begin
-    LadisMessage('Sie haben nichts ausgewählt!');
-    exit;
-  end;
-
-  if (MessageDlg('Import starten?', mtConfirmation, [mbYes, mbNo], 0) = mrNo) then
-    exit;
-
-  mmInfo.Lines.Clear;
-
-  if Main.prpDevMode then
-    mConnStr := Main.prpConnectionString02
-  else
-    mConnStr := Main.prpConnectionString01;
-
-  if grpKunden.Checked then
-    TGlimsAktion.StaticImport(TGlimsAktion.TAktion.impKunde,
-                              mConnStr,
-                              Handle,
-                              chbKundenUeberschreiben.Checked,
-                              not cSendFehlerMail);
-
-  if grpAnsprechpartner.Checked then
-    TGlimsAktion.StaticImport(TGlimsAktion.TAktion.impAnsprechPartner,
-                              mConnStr,
-                              Handle,
-                              chbAnsprechpartnerUeberschreiben.Checked,
-                              not cSendFehlerMail);
-
-  // impProben muss vor impMesswerte laufen.
-  if grpProben.Checked then
-    TGlimsAktion.StaticImport(TGlimsAktion.TAktion.impProbe,
-                              mConnStr,
-                              Handle,
-                              chbProbenUeberschreiben.Checked,
-                              not cSendFehlerMail);
-
-  if grpProbePruefauftrag.Checked then
-    TGlimsAktion.StaticImport(TGlimsAktion.TAktion.impProbePruefauftrag,
-                              mConnStr,
-                              Handle,
-                              chbProbePruefauftragUeberschreiben.Checked,
-                              not cSendFehlerMail);
-  // impPruef muss vor impMesswerte laufen.
-  if grpPruef.Checked then
-    TGlimsAktion.StaticImport(TGlimsAktion.TAktion.impPruef,
-                              mConnStr,
-                              Handle,
-                              chbPruefUeberschreiben.Checked,
-                              not cSendFehlerMail);
-
-  if grpMesswerte.Checked then
-    TGlimsAktion.StaticImport(TGlimsAktion.TAktion.impMesswerte,
-                              mConnStr,
-                              Handle,
-                              chbMesswerteUeberschreiben.Checked,
-                              not cSendFehlerMail);
+//  if not grpKunden.Checked
+//  and not grpAnsprechpartner.Checked
+//  and not grpMesswerte.Checked
+//  and not grpProben.Checked
+//  and not grpPruef.Checked
+//  and not grpProbePruefauftrag.Checked then
+//  begin
+//    LadisMessage('Sie haben nichts ausgewählt!');
+//    exit;
+//  end;
+//
+//  if (MessageDlg('Import starten?', mtConfirmation, [mbYes, mbNo], 0) = mrNo) then
+//    exit;
+//
+//  mmInfo.Lines.Clear;
+//
+//  if Main.prpDevMode then
+//    mConnStr := Main.prpConnectionString02
+//  else
+//    mConnStr := Main.prpConnectionString01;
+//
+//  if grpKunden.Checked then
+//    TGlimsAktion.StaticImport(TGlimsAktion.TAktion.impKunde,
+//                              mConnStr,
+//                              Handle,
+//                              chbKundenUeberschreiben.Checked,
+//                              not cSendFehlerMail);
+//
+//  if grpAnsprechpartner.Checked then
+//    TGlimsAktion.StaticImport(TGlimsAktion.TAktion.impAnsprechPartner,
+//                              mConnStr,
+//                              Handle,
+//                              chbAnsprechpartnerUeberschreiben.Checked,
+//                              not cSendFehlerMail);
+//
+//  // impProben muss vor impMesswerte laufen.
+//  if grpProben.Checked then
+//    TGlimsAktion.StaticImport(TGlimsAktion.TAktion.impProbe,
+//                              mConnStr,
+//                              Handle,
+//                              chbProbenUeberschreiben.Checked,
+//                              not cSendFehlerMail);
+//
+//  if grpProbePruefauftrag.Checked then
+//    TGlimsAktion.StaticImport(TGlimsAktion.TAktion.impProbePruefauftrag,
+//                              mConnStr,
+//                              Handle,
+//                              chbProbePruefauftragUeberschreiben.Checked,
+//                              not cSendFehlerMail);
+//  // impPruef muss vor impMesswerte laufen.
+//  if grpPruef.Checked then
+//    TGlimsAktion.StaticImport(TGlimsAktion.TAktion.impPruef,
+//                              mConnStr,
+//                              Handle,
+//                              chbPruefUeberschreiben.Checked,
+//                              not cSendFehlerMail);
+//
+//  if grpMesswerte.Checked then
+//    TGlimsAktion.StaticImport(TGlimsAktion.TAktion.impMesswerte,
+//                              mConnStr,
+//                              Handle,
+//                              chbMesswerteUeberschreiben.Checked,
+//                              not cSendFehlerMail);
 end;
 
 procedure TImportVonGlims.Button2Click(Sender: TObject);

@@ -122,7 +122,7 @@ object Main: TMain
       end>
   end
   object Menu: TMainMenu
-    Left = 360
+    Left = 80
     Top = 8
     object Dateimenue: TMenuItem
       Caption = '&Datei'
@@ -385,9 +385,9 @@ object Main: TMain
         Caption = 'Proben-Begleitschein in Labor'
         OnClick = ProbenBegleitscheininLabor1Click
       end
-      object mnImportVonGlobal: TMenuItem
-        Caption = 'Import von Global-LIMS'
-        OnClick = mnImportVonGlobalClick
+      object FoodLimsImport1: TMenuItem
+        Caption = 'Proben-Begleitschein fehlt'
+        OnClick = FoodLimsImport1Click
       end
       object mnMesswertImportInfo: TMenuItem
         Caption = 'Messwert-Import-Info'
