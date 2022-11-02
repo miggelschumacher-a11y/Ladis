@@ -883,8 +883,7 @@ begin
   fIU_AuftragKopf.Parameters.ParamByName('@LeistVonDat').Value := aLeistVonDat;
   fIU_AuftragKopf.Parameters.ParamByName('@LeistBisDat').Value := aLeistBisDat;
   fIU_AuftragKopf.Parameters.ParamByName('@UsdEurKurs').Value := aUsdEurKurs;
-  fIU_AuftragKopf.Parameters.ParamByName('@UsdEndbetrag').Value :=
-    aUsdEndbetrag;
+  fIU_AuftragKopf.Parameters.ParamByName('@UsdEndbetrag').Value := aUsdEndbetrag;
   fIU_AuftragKopf.Parameters.ParamByName('@SammelKz').Value := aSammelKz;
   fIU_AuftragKopf.Parameters.ParamByName('@SammelRgNr').Value := aSammelRgNr;
   try
@@ -993,6 +992,7 @@ begin
     TDataDB.StaticSetStringProcPara(fIU_Buchung.Parameters.ParamByName('@Probenbezeichnung'), aProbenbezeichnung);
     TDataDB.StaticSetStringProcPara(fIU_Buchung.Parameters.ParamByName('@Parameters'), aParameters);
     fIU_Buchung.Parameters.ParamByName('@LaNr').Value := aLaNr;
+    fIU_Buchung.Parameters.ParamByName('@Express').Value := aExpress;
     fIU_Buchung.ExecProc;
   except
     on E: Exception

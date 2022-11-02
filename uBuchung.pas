@@ -339,6 +339,7 @@ begin
     mBuchung.Konto := aKonto;
     mBuchung.GegenKonto := aGegenKonto;
     mBuchung.SteuerKz := aStKz;
+
     result := Find(mBuchung,
                    aFindListe,
                    TSortBelegNr.Create,
@@ -401,20 +402,22 @@ end;
 function TBuchListe.TSortBelegPosKontoGKtoStKz.Compare(const aBuchung1, aBuchung2: IBuchung): Integer;
 begin
   result := aBuchung1.BelegNr - aBuchung2.BelegNr;
-  if(result = 0)
-  then begin
-    result := aBuchung1.PosNr - aBuchung2.PosNr;
-    if(result = 0)
-    then begin
-      result := aBuchung1.Konto - aBuchung2.Konto;
-      if(result = 0)
-      then begin
-        result := aBuchung1.GegenKonto - aBuchung2.GegenKonto;
-        if(result = 0)
-        then result := aBuchung1.SteuerKz - aBuchung2.SteuerKz;
-      end;//if
-    end;//if
-  end;//if
+  if(result <> 0)
+  then exit;
+
+  result := aBuchung1.PosNr - aBuchung2.PosNr;
+  if(result <> 0)
+  then exit;
+
+  result := aBuchung1.Konto - aBuchung2.Konto;
+  if(result <> 0)
+  then exit;
+
+  result := aBuchung1.GegenKonto - aBuchung2.GegenKonto;
+  if(result <> 0)
+  then exit;
+
+  result := aBuchung1.SteuerKz - aBuchung2.SteuerKz;
 end;
 
 
