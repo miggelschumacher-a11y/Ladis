@@ -239,7 +239,7 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
     end;
 
     function SaveBuchung(aID: Integer; aRechnungNr: int64; aPosNr, aKto, aGKto: integer; aStKz: Byte; aNetto, aBetrag: Extended; aTxt: string; aBelegDatum: TDateTime; const aWaehrung: string; aPI: Int64; const aPB: string; aPA: Int64; aAnalyseNr, aPaketNr: integer;
-                         const aProbenbezeichnung: string; aLaNr: Integer; aAenderungAmUnix: int64; const aParameters : string): Integer;
+                         const aProbenbezeichnung: string; aLaNr: Integer; aAenderungAmUnix: int64; const aParameters : string; aExpress: Integer): Integer;
     var
       mSaveCount: integer;
     begin
@@ -265,7 +265,8 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
                                   aProbenbezeichnung, //Strip(ProbenBez),
                                   aLaNr,
                                   aAenderungAmUnix,
-                                  aParameters
+                                  aParameters,
+                                  aExpress
                                   );
           break;
         except
@@ -324,7 +325,8 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
                     mPtrBuchung.Probenbezeichnung,
                     mPtrBuchung.LaNummer,
                     mPtrBuchung.AenderungsdatUnix,
-                    mPtrBuchung.ParameterList.Text
+                    mPtrBuchung.ParameterList.Text,
+                    mPtrBuchung.Express
                     );
       end;//for
     end;

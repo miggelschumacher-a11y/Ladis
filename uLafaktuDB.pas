@@ -66,8 +66,8 @@ type
     function LadeBuchDaten(aQuery: TADOQuery; const aPB: string; aBelegNr: int64; aPosNr: Integer; aPaNrListe: TNummernListe; aAenderungsDatum, aVonAenderungsDatum, aBisAenderungsDatum : TDatetime): Boolean;
     function LadeKeywords(aQuery: TADOQuery): Boolean;
     function LadePosDaten(aQuery: TADOQuery; aNummer: int64; aUlfd, aPos: Integer): Boolean;
-    function SaveBuchung(aID: Integer; aRechnungNr: int64; aPosNr, aKundenNr, aKonto, aStKz: Integer; aNettobetrag, aBruttobetrag: extended; aBuchText: string; aRechnungdatum: TDatetime; const aWaehrung: string; aPI: int64; const aPB: string; aPA: int64; aAnalyseNr, aPaket: Integer; const aProbenbezeichnung: string; aLaNr: Integer; aAenderungAmUnix: int64; const aParameters: string): Integer;
-    class function StaticSaveBuchung(const aConnectionString: string; aID: Integer; aRechnungNr: int64; aPosNr, aKundenNr, aKonto, aStKz: Integer; aNettobetrag, aBruttobetrag: extended; aBuchText: string; aRechnungdatum: TDatetime; const aWaehrung: string; aPI: int64; const aPB: string; aPA: int64; aAnalyseNr, aPaket: Integer; const aProbenbezeichnung: string; aLaNr: Integer; aAenderungAmUnix: int64; const aParameters: string): Integer; static;
+    function SaveBuchung(aID: Integer; aRechnungNr: int64; aPosNr, aKundenNr, aKonto, aStKz: Integer; aNettobetrag, aBruttobetrag: extended; aBuchText: string; aRechnungdatum: TDatetime; const aWaehrung: string; aPI: int64; const aPB: string; aPA: int64; aAnalyseNr, aPaket: Integer; const aProbenbezeichnung: string; aLaNr: Integer; aAenderungAmUnix: int64; const aParameters: string; aExpress: Integer): Integer;
+    class function StaticSaveBuchung(const aConnectionString: string; aID: Integer; aRechnungNr: int64; aPosNr, aKundenNr, aKonto, aStKz: Integer; aNettobetrag, aBruttobetrag: extended; aBuchText: string; aRechnungdatum: TDatetime; const aWaehrung: string; aPI: int64; const aPB: string; aPA: int64; aAnalyseNr, aPaket: Integer; const aProbenbezeichnung: string; aLaNr: Integer; aAenderungAmUnix: int64; const aParameters: string; aExpress: Integer): Integer; static;
     //1 Gibt die Datensatz-ID zurueck
     function FindBeleg(aBelegNr: int64; aQuery: TADOQuery = nil): Boolean; overload;
     //1 Gibt die Datensatz-ID zurueck
@@ -970,7 +970,7 @@ begin
   result := fUI_AuftragPos.Parameters.ParamByName('@ReturnID').Value;
 end;
 
-function TLafaktuDB.SaveBuchung(aID: Integer; aRechnungNr: int64; aPosNr, aKundenNr, aKonto, aStKz: Integer; aNettobetrag, aBruttobetrag: extended; aBuchText: string; aRechnungdatum: TDatetime; const aWaehrung: string; aPI: int64; const aPB: string; aPA: int64; aAnalyseNr, aPaket: Integer; const aProbenbezeichnung: string; aLaNr: Integer; aAenderungAmUnix: int64; const aParameters: string): Integer;
+function TLafaktuDB.SaveBuchung(aID: Integer; aRechnungNr: int64; aPosNr, aKundenNr, aKonto, aStKz: Integer; aNettobetrag, aBruttobetrag: extended; aBuchText: string; aRechnungdatum: TDatetime; const aWaehrung: string; aPI: int64; const aPB: string; aPA: int64; aAnalyseNr, aPaket: Integer; const aProbenbezeichnung: string; aLaNr: Integer; aAenderungAmUnix: int64; const aParameters: string; aExpress: Integer): Integer;
 begin
   try
     fIU_Buchung.Parameters.ParamByName('@ID').Value := aID;
@@ -1059,16 +1059,33 @@ begin
   end;
 end;
 
-class function TLafaktuDB.StaticSaveBuchung(const aConnectionString: string; aID: Integer; aRechnungNr: int64; aPosNr, aKundenNr, aKonto, aStKz: Integer; aNettobetrag, aBruttobetrag: extended; aBuchText: string; aRechnungdatum: TDatetime; const aWaehrung: string; aPI: int64; const aPB: string; aPA: int64; aAnalyseNr, aPaket: Integer; const aProbenbezeichnung: string; aLaNr: Integer; aAenderungAmUnix: int64; const aParameters: string): Integer;
+class function TLafaktuDB.StaticSaveBuchung(const aConnectionString: string; aID: Integer; aRechnungNr: int64; aPosNr, aKundenNr, aKonto, aStKz: Integer; aNettobetrag, aBruttobetrag: extended; aBuchText: string; aRechnungdatum: TDatetime; const aWaehrung: string; aPI: int64; const aPB: string; aPA: int64; aAnalyseNr, aPaket: Integer; const aProbenbezeichnung: string; aLaNr: Integer; aAenderungAmUnix: int64; const aParameters: string; aExpress: Integer): Integer;
 var
   mLafaktuDB: TLafaktuDB;
 begin
   mLafaktuDB := TLafaktuDB.Create(aConnectionString);
   try
-    result := mLafaktuDB.SaveBuchung(aID, aRechnungNr, aPosNr, aKundenNr,
-      aKonto, aStKz, aNettobetrag, aBruttobetrag, aBuchText, aRechnungdatum,
-      aWaehrung, aPI, aPB, aPA, aAnalyseNr, aPaket, aProbenbezeichnung, aLaNr,
-      aAenderungAmUnix, aParameters);
+    result := mLafaktuDB.SaveBuchung(aID,
+                                     aRechnungNr,
+                                     aPosNr,
+                                     aKundenNr,
+                                     aKonto,
+                                     aStKz,
+                                     aNettobetrag,
+                                     aBruttobetrag,
+                                     aBuchText,
+                                     aRechnungdatum,
+                                     aWaehrung,
+                                     aPI,
+                                     aPB,
+                                     aPA,
+                                     aAnalyseNr,
+                                     aPaket,
+                                     aProbenbezeichnung,
+                                     aLaNr,
+                                     aAenderungAmUnix,
+                                     aParameters,
+                                     aExpress);
   finally
     mLafaktuDB.Free;
   end;
