@@ -37,6 +37,8 @@ type
     procedure SetAenderungsdatUnix(Value: Int64); stdcall;
     function GetProbenbezeichnung: string; stdcall;
     procedure SetProbenbezeichnung(const Value: string); stdcall;
+    function GetExpress: Integer; stdcall;
+    procedure SetExpress(const Value: Integer); stdcall;
     property ParameterList: TStringlist read GetParameterList;
     property GegenKonto: Integer read GetGegenKonto write SetGegenKonto;
     property Konto: Integer read GetKonto write SetKonto;
@@ -52,6 +54,7 @@ type
     property Paket: Integer read GetPaket write SetPaket;
     property AenderungsdatUnix: Int64 read GetAenderungsdatUnix write SetAenderungsdatUnix;
     property Probenbezeichnung: string read GetProbenbezeichnung write SetProbenbezeichnung;
+    property Express: Integer read GetExpress write SetExpress;
   end;
 
   TBuchung = class(TProbenAnalyse, IBuchung)
@@ -71,6 +74,7 @@ type
     fPaket: Integer;
     fAenderungsdatUnix: Int64;
     fProbenbezeichnung: string;
+    fExpress: Integer;
     function GetGegenKonto: Integer; stdcall;
     function GetKonto: Integer; stdcall;
     function GetParameterList: TStringlist; stdcall;
@@ -104,6 +108,8 @@ type
     procedure SetAenderungsdatUnix(Value: Int64); stdcall;
     function GetProbenbezeichnung: string; stdcall;
     procedure SetProbenbezeichnung(const Value: string); stdcall;
+    function GetExpress: Integer; stdcall;
+    procedure SetExpress(const Value: Integer); stdcall;
     property ParameterList: TStringlist read GetParameterList;
     property GegenKonto: Integer read GetGegenKonto write SetGegenKonto;
     property Konto: Integer read GetKonto write SetKonto;
@@ -119,6 +125,7 @@ type
     property Paket: Integer read GetPaket write SetPaket;
     property AenderungsdatUnix: Int64 read GetAenderungsdatUnix write SetAenderungsdatUnix;
     property Probenbezeichnung: string read GetProbenbezeichnung write SetProbenbezeichnung;
+    property Express: Integer read GetExpress write SetExpress;
   end;
 
   TBuchListe = class(TBasisList<IBuchung>)
@@ -181,6 +188,11 @@ end;
 function TBuchung.GetBuchText: string;
 begin
   result := fBuchText;
+end;
+
+function TBuchung.GetExpress: Integer;
+begin
+  result := fExpress;
 end;
 
 function TBuchung.GetGegenKonto: Integer;
@@ -256,6 +268,11 @@ end;
 procedure TBuchung.SetBuchText(const Value: string);
 begin
   fBuchText := Value;
+end;
+
+procedure TBuchung.SetExpress(const Value: Integer);
+begin
+  fExpress := Value;
 end;
 
 procedure TBuchung.SetGegenKonto(Value: Integer);

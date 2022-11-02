@@ -329,7 +329,25 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
       end;//for
     end;
 
-    function Buche(StKz1:byte; Kto1,GKto1,Kost1:integer; Betrag1,Netto1:int64; PiNr,PbNr,PaNr,ArtNr,Probenbez:string; PosNr:integer; aLaNr, aPaketNr: Integer; aBuchListe: TBuchListe; aParameterListe: TStringlist; aAenderungDatumUnix: int64):Boolean;
+    function Buche(StKz1:byte;
+                   Kto1,
+                   GKto1,
+                   Kost1:integer;
+                   Betrag1,
+                   Netto1:int64;
+                   PiNr,
+                   PbNr,
+                   PaNr,
+                   ArtNr,
+                   Probenbez:string;
+                   PosNr:integer;
+                   aLaNr,
+                   aPaketNr: Integer;
+                   aBuchListe: TBuchListe;
+                   aParameterListe: TStringlist;
+                   aAenderungDatumUnix: int64;
+                   aKompletteProbenbez:string;
+                   aExpress: Integer):Boolean;
     var i,j : integer;
         In16 : boolean;
         txt,st,ps, mWaehrung : string;
@@ -506,6 +524,8 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
           mBuchung.AenderungsdatUnix := aAenderungDatumUnix;
           //Probenbezeichnung
           mBuchung.Probenbezeichnung := Probenbez;
+          //Express
+          mBuchung.Express := aExpress;
           aBuchListe.add(mBuchung);
         end;//if
 
@@ -557,7 +577,7 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
       mj,LastArchivMJ : TMonatJahr;
       BereitsGebuchtFlag : boolean;
       st : string;
-      LastPiNr,LastPbNr,LastPaNr,LastProbBez : string;
+      LastPiNr,LastPbNr,LastPaNr,mLastProbBez : string;
       fa : TFilestream;
       PrSatz : ProbenType;
       AufSatz : AuftragPostenType_LaFaktu;
@@ -569,8 +589,11 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
       mPI: int64;
       s: string;
       mParameterListe: TStringList;
+      mKompletteProbenBezListe: TStringList;
       mLastFileModified: Int64;
+      mExpress: Integer;
     begin
+      mExpress := 0;
       mPaketNr := 0;
       Clear(ar,Sizeof(ar));
       MerkLaNr:=0;
@@ -578,9 +601,10 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
       LastArchivMj:=0;
       LastPbNr:='';
       LastPaNr:='';
-      LastProbBez:='';
+      mLastProbBez:='';
       mAktuelleBuchung := nil;
       mParameterListe:= TStringList.Create;
+      mKompletteProbenBezListe:= TStringList.Create;
       OpenAuftrag(RgArt,Jahr,nr,fa);
       try
         // Wenn es ein Problem beim Öffnen gab, ist fa = nil.
@@ -608,12 +632,10 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
 
           if (AufSatz.LaNummer>0)
           then begin
-            if (AufSatz.LaNummer>0)
-            then begin
-              MerkLaNr:=AufSatz.LaNummer;
-              PosNr:=PosNr+1;
-              mParameterListe.Clear;
-            end; //if
+            MerkLaNr:=AufSatz.LaNummer;
+            PosNr:=PosNr+1;
+            mParameterListe.Clear;
+            mKompletteProbenBezListe.Clear;
           end;//if
 
           if mParameterModus
@@ -622,6 +644,9 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
             then mParameterModus := false
             else mParameterListe.Add(Trim(Strip(AufSatz.Bezeichnung)));
           end;//if
+
+          if (CheckKeyword(Trim(Strip(AufSatz.Bezeichnung))) = TLafaktuDB.TKeywordAttr.Express)
+          then mExpress := 1;
 
           st:=Strip(AufSatz.Bezeichnung);
           if (Pos('Intertek-Auftrag-Nr. ',st)=1) or        // nach PA-Nr suchen, ist so fest verankert
@@ -659,8 +684,10 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
             if Copy(st,1,2)='PI' then Delete(st,1,2) else st:='';
             LastPiNr:=Copy(st,1,10);  // PI-Nr extrahiert
             mj:=GetMJ(Vali(Copy(LastPiNr,3,2)),Vali(Copy(LastPiNr,1,2))+2000);
+
             if mj<>LastArchivMj
-              then OpenArchiv(mj);
+            then OpenArchiv(mj);
+
             LastArchivMj:=mj;
           end;
 
@@ -668,10 +695,16 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
           if (Pos('Ihre Probe: ',st)=1) or        // 19.02.2019 zusätzliche Angabe für Excelliste
              (Pos('Your Reference: ',st)=1)
           then begin
-            i:=Pos(':',st); if i>0 then Delete(st,1,i);
+            i:=Pos(':',st);
+
+            if i>0
+            then Delete(st,1,i);
+
             st:=Strip(st);
-            LastProbBez:=st;  // Probenbezeichnung extrahiert
+            mLastProbBez:=st;  // Probenbezeichnung extrahiert
           end;
+
+          mKompletteProbenBezListe.Add(Strip(AufSatz.Bezeichnung));
 
           if RgArt=2
           // eine Proforma-Rg verbuchen, Rabatt berücksichtigen
@@ -761,7 +794,8 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
                 j:=StrukturVz.ReadStr(PrSatz.StrukturKey);
               end;
 
-              if (j=0) and (LastArchivMj>0)
+              if (j=0)
+              and (LastArchivMj>0)
               // hole jetzt über die Archiv-PI-Nummer die gültige Struktur
               then begin
                 j:=ArProbPiVz.ReadStr(Ansistring(LastPiNr));
@@ -848,7 +882,25 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
             ar.Mw:=br-ne;
             ar.MwKz:=AufSatz.MwstKz;
             Einsummieren(ne,br);
-            Buche(ar.MwKz,ar.Konto,ar.GKonto,ar.Kost,ar.Brutto,ar.Netto,'PI'+LastPinr,LastPbNr,LastPaNr,Stri(MerkLaNr),LastProbBez,PosNr, MerkLaNr, mPaketNr, mBuchListe, mParameterListe, mLastFileModified);
+            Buche(ar.MwKz,
+                  ar.Konto,
+                  ar.GKonto,
+                  ar.Kost,
+                  ar.Brutto,
+                  ar.Netto,
+                  'PI'+LastPinr,
+                  LastPbNr,
+                  LastPaNr,
+                  Stri(MerkLaNr),
+                  mLastProbBez,
+                  PosNr,
+                  MerkLaNr,
+                  mPaketNr,
+                  mBuchListe,
+                  mParameterListe,
+                  mLastFileModified,
+                  mKompletteProbenBezListe.Text,
+                  mExpress);
             BereitsGebuchtFlag:=true;  // mind. ein Posten wurde gebucht, damit ist die Rg-Nr bekannt
           end;//if
 
@@ -916,7 +968,25 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
                         if true // (ar[j].Brutto<>0) or (ar[j].Netto<>0)
                          then
                           begin
-                            Buche(ar.MwKz,ar.Konto,ar.GKonto,ar.Kost,ar.Brutto,ar.Netto,'PI'+LastPiNr,'PB','PA',Stri(MerkLaNr),LastProbBez,PosNr, MerkLaNr, mPaketNr,mBuchListe, mParameterListe, mLastFileModified);
+                            Buche(ar.MwKz,
+                                  ar.Konto,
+                                  ar.GKonto,
+                                  ar.Kost,
+                                  ar.Brutto,
+                                  ar.Netto,
+                                  'PI'+LastPiNr,
+                                  'PB',
+                                  'PA',
+                                  Stri(MerkLaNr),
+                                  mLastProbBez,
+                                  PosNr,
+                                  MerkLaNr,
+                                  mPaketNr,
+                                  mBuchListe,
+                                  mParameterListe,
+                                  mLastFileModified,
+                                  mKompletteProbenBezListe.Text,
+                                  mExpress);
                           end;
 
             end;
@@ -924,6 +994,7 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
             SaveBuchungen(mBuchListe);
       finally
         mParameterListe.Free;
+        mKompletteProbenBezListe.Free;
         CloseAuftrag(fa);
       end;
     end;
@@ -932,14 +1003,18 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
     var k,MerkLaNr,PosNr : integer;
         AufSatz : AuftragPostenType_LaFaktu;
         mPaketNr: integer;
+        mKompletteProbenBezListe,
         mParameterListe: TStringList;
         mParameterModus: Boolean;
         mRechnungVorhanden: Boolean;
+        mExpress: integer;
     begin
+      mKompletteProbenBezListe:= TStringList.Create;
       mParameterListe:= TStringList.Create;
       try
         mParameterModus := false;
         mPaketNr := 0;
+        mExpress := 0;
         Clear(ar,Sizeof(ar));
         MerkLaNr:=0;
         PosNr:=0;
@@ -956,6 +1031,7 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
             MerkLaNr:=AufSatz.LaNummer;
             PosNr:=PosNr+1;
             mParameterListe.Clear;
+            mKompletteProbenBezListe.Clear;
           end;
 
           if (AufSatz.GesamtNetto <> 0)
@@ -1010,7 +1086,25 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
               z:=z+1;
               if (ar.Brutto<>0)
               or (ar.Netto<>0)
-              then Buche(ar.MwKz,ar.Konto,ar.GKonto,ar.Kost,ar.Brutto,ar.Netto,'PI','PB','PA',Stri(MerkLaNr),'',PosNr, MerkLaNr, mPaketNr, aBuchListe, mParameterListe,aAenderungDatumUnix);
+              then Buche(ar.MwKz,
+                         ar.Konto,
+                         ar.GKonto,
+                         ar.Kost,
+                         ar.Brutto,
+                         ar.Netto,
+                         'PI',
+                         'PB',
+                         'PA',
+                         Stri(MerkLaNr),
+                         '', // Probenbez
+                         PosNr,
+                         MerkLaNr,
+                         mPaketNr,
+                         aBuchListe,
+                         mParameterListe,
+                         aAenderungDatumUnix,
+                         mKompletteProbenBezListe.Text,
+                         mExpress);
             end; //if
 
             if not mParameterModus
@@ -1019,6 +1113,7 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
           end;//if
         end; //while
       finally
+        mKompletteProbenBezListe.Free;
         mParameterListe.Free;
       end;
     end;
@@ -1227,7 +1322,8 @@ begin
           if b
           and PruefAuswertDatum(Data, mAuswertDatum, aAutoRun)
           then begin
-            if Data.SammelKz=1
+
+           if Data.SammelKz=1
             then EineSammelrechnungVerbuchen(nr,
                                              mBuchListe,
                                              mRechnungNr
