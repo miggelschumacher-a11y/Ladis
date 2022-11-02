@@ -524,13 +524,14 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
           mBuchung.Paket := aPaketNr;
           //AenderungsdatUnix
           mBuchung.AenderungsdatUnix := aAenderungDatumUnix;
-          //Probenbezeichnung
-          mBuchung.Probenbezeichnung := Probenbez;
           //Express
           mBuchung.Express := aExpress;
           aBuchListe.add(mBuchung);
         end;//if
 
+        //Probenbezeichnung
+        mBuchung.Probenbezeichnung := aKompletteProbenbez;
+        //Parameter
         mBuchung.ParameterList.Assign(aParameterListe);
       finally
         mFindListe.Free;
@@ -579,7 +580,7 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
       mj,LastArchivMJ : TMonatJahr;
       BereitsGebuchtFlag : boolean;
       st : string;
-      LastPiNr,LastPbNr,LastPaNr,mLastProbBez : string;
+      LastPiNr,LastPbNr,LastPaNr,mLastProbBez: string;
       fa : TFilestream;
       PrSatz : ProbenType;
       AufSatz : AuftragPostenType_LaFaktu;
