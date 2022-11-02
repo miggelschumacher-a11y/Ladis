@@ -636,6 +636,7 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
             PosNr:=PosNr+1;
             mParameterListe.Clear;
             mKompletteProbenBezListe.Clear;
+            mExpress := 0;
           end;//if
 
           if mParameterModus
@@ -646,7 +647,10 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
           end;//if
 
           if (CheckKeyword(Trim(Strip(AufSatz.Bezeichnung))) = TLafaktuDB.TKeywordAttr.Express)
-          then mExpress := 1;
+          then begin
+            s := StrKeepChars(Strip(AufSatz.Bezeichnung),cZiffern);
+            TryStrToInt(s,mExpress);
+          end;//if
 
           st:=Strip(AufSatz.Bezeichnung);
           if (Pos('Intertek-Auftrag-Nr. ',st)=1) or        // nach PA-Nr suchen, ist so fest verankert
