@@ -168,14 +168,14 @@ begin
   //    end;
   //  end;//if
 
-          if ((fqGlimsPruefauftrag.FieldByName('Ulfd').AsInteger < 1)or(fqGlimsPruefauftrag.FieldByName('Ulfd').AsInteger > 30))
-          then raise EGLimsImport.Create(MakeInfo(Format('Feld "Ulfd" (%d) ist ungültig!',[fqGlimsPruefauftrag.FieldByName('Ulfd').AsInteger]),
+          if ((fqGlimsPruefauftrag.FieldByName('P_ULfd').AsInteger < 1)or(fqGlimsPruefauftrag.FieldByName('P_ULfd').AsInteger > 30))
+          then raise EGLimsImport.Create(MakeInfo(Format('Feld "P_ULfd" (%d) ist ungültig!',[fqGlimsPruefauftrag.FieldByName('P_ULfd').AsInteger]),
                                          fqGlimsPruefauftrag.FieldByName('SiteID').AsInteger,
                                          fqGlimsPruefauftrag.FieldByName('GLIMS_Schema').AsString,
                                          fqGlimsPruefauftrag.FieldByName('GLIMS_SampleNumber').AsInteger,
                                          fqGlimsPruefauftrag.FieldByName('GLIMS_TestNumber').AsInteger));
 
-          ManageInfo('Prüfe Probe-Prüfauftrag-Analyse -> Ulfd ' + fqGlimsPruefauftrag.FieldByName('Ulfd').AsString, not cIsFehler);
+          ManageInfo('Prüfe Probe-Prüfauftrag-Analyse -> P_Ulfd ' + fqGlimsPruefauftrag.FieldByName('P_ULfd').AsString, not cIsFehler);
 
           if (fqGlimsPruefauftrag.FieldByName('Art').AsInteger <= 0)
           then raise EGLimsImport.Create(MakeInfo(Format('Feld "Art" (%d) ist ungültig!',[fqGlimsPruefauftrag.FieldByName('Art').AsInteger]),
@@ -221,14 +221,14 @@ begin
           // mLadisProbe mit dem in Ladis gefundenen Werten fuellen.
           mLadisProbe := mPtrProbe.LadisProbe;
 
-          mUlfd := fqGlimsPruefauftrag.FieldByName('Ulfd').AsInteger;
+          mUlfd := fqGlimsPruefauftrag.FieldByName('P_ULfd').AsInteger;
           // Ab hier werden die Daten jetzt in "mLadisProbe.PruefAuftrag" eingetragen.
           // Die anderen Proben-Daten werden nicht ueberschrieben.
           mLadisProbe.PruefAuftrag[mUlfd].Art := fqGlimsPruefauftrag.FieldByName('Art').AsInteger;
           mLadisProbe.PruefAuftrag[mUlfd].PaNr := fqGlimsPruefauftrag.FieldByName('PaNr').AsInteger;
           mLadisProbe.PruefAuftrag[mUlfd].PBDat := TConvertDatum.Static_DbDateStrToInt(fqGlimsPruefauftrag.FieldByName('PBDat').AsString);
           mLadisProbe.PruefAuftrag[mUlfd].PBLfd := fqGlimsPruefauftrag.FieldByName('PBLfd').AsInteger;
-          mLadisProbe.PruefAuftrag[mUlfd].ULfd := fqGlimsPruefauftrag.FieldByName('Ulfd').AsInteger;
+          mLadisProbe.PruefAuftrag[mUlfd].ULfd := fqGlimsPruefauftrag.FieldByName('P_ULfd').AsInteger;
           mLadisProbe.PruefAuftrag[mUlfd].Status := fqGlimsPruefauftrag.FieldByName('Status').AsInteger;
           mLadisProbe.PruefAuftrag[mUlfd].PruefErgebnis := fqGlimsPruefauftrag.FieldByName('PruefErgebnis').AsInteger;
     //      GesamtErgebnis? fqGlimsPruefauftrag.FieldByName('GesamtErgebnis').AsInteger;
@@ -256,7 +256,7 @@ begin
                                        fqGlimsPruefauftrag.FieldByName('GLIMS_SampleNumber').AsInteger,
                                        fqGlimsPruefauftrag.FieldByName('GLIMS_TestNumber').AsInteger,
                                        fqGlimsPruefauftrag.FieldByName('PiNr').AsString,
-                                       fqGlimsPruefauftrag.FieldByName('Ulfd').AsInteger);
+                                       fqGlimsPruefauftrag.FieldByName('P_ULfd').AsInteger);
           except
             on E : Exception
             do raise EGLimsImport.Create(MakeInfo(E.Message,
@@ -280,7 +280,7 @@ begin
                                                           now,
                                                           fqGlimsPruefauftrag.FieldByName('PiNr').AsLargeInt,
                                                           fqGlimsPruefauftrag.FieldByName('Art').AsInteger,
-                                                          fqGlimsPruefauftrag.FieldByName('Ulfd').AsInteger,
+                                                          fqGlimsPruefauftrag.FieldByName('P_ULfd').AsInteger,
                                                           cPerformanceInfoStatus[TPerformanceInfoStatus.pfiNeu],// aStatus
                                                           StrToDateTime(TConvertDatum.Static_GetMinDateTimeStr), // aAbschlussDatum
                                                           StrToDateTime(TConvertDatum.Static_GetMinDateTimeStr), // aAbschlussZeitpunkt
