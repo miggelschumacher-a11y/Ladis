@@ -1021,6 +1021,7 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
         mParameterModus: Boolean;
         mRechnungVorhanden: Boolean;
         mExpress: integer;
+        s: string;
     begin
       mKompletteProbenBezListe:= TStringList.Create;
       mParameterListe:= TStringList.Create;
