@@ -39,6 +39,8 @@ type
     procedure SetProbenbezeichnung(const Value: string); stdcall;
     function GetExpress: Integer; stdcall;
     procedure SetExpress(const Value: Integer); stdcall;
+    function GetProbenBezDetails: string; stdcall;
+    procedure SetProbenBezDetails(const Value: string); stdcall;
     property ParameterList: TStringlist read GetParameterList;
     property GegenKonto: Integer read GetGegenKonto write SetGegenKonto;
     property Konto: Integer read GetKonto write SetKonto;
@@ -55,6 +57,7 @@ type
     property AenderungsdatUnix: Int64 read GetAenderungsdatUnix write SetAenderungsdatUnix;
     property Probenbezeichnung: string read GetProbenbezeichnung write SetProbenbezeichnung;
     property Express: Integer read GetExpress write SetExpress;
+    property ProbenBezDetails: string read GetProbenBezDetails write SetProbenBezDetails;
   end;
 
   TBuchung = class(TProbenAnalyse, IBuchung)
@@ -75,6 +78,7 @@ type
     fAenderungsdatUnix: Int64;
     fProbenbezeichnung: string;
     fExpress: Integer;
+    fProbenBezDetails: string;
     function GetGegenKonto: Integer; stdcall;
     function GetKonto: Integer; stdcall;
     function GetParameterList: TStringlist; stdcall;
@@ -110,6 +114,8 @@ type
     procedure SetProbenbezeichnung(const Value: string); stdcall;
     function GetExpress: Integer; stdcall;
     procedure SetExpress(const Value: Integer); stdcall;
+    function GetProbenBezDetails: string; stdcall;
+    procedure SetProbenBezDetails(const Value: string); stdcall;
     property ParameterList: TStringlist read GetParameterList;
     property GegenKonto: Integer read GetGegenKonto write SetGegenKonto;
     property Konto: Integer read GetKonto write SetKonto;
@@ -126,6 +132,7 @@ type
     property AenderungsdatUnix: Int64 read GetAenderungsdatUnix write SetAenderungsdatUnix;
     property Probenbezeichnung: string read GetProbenbezeichnung write SetProbenbezeichnung;
     property Express: Integer read GetExpress write SetExpress;
+    property ProbenBezDetails: string read GetProbenBezDetails write SetProbenBezDetails;
   end;
 
   TBuchListe = class(TBasisList<IBuchung>)
@@ -230,6 +237,11 @@ begin
   result := fPosNr;
 end;
 
+function TBuchung.GetProbenBezDetails: string;
+begin
+  result := fProbenBezDetails;
+end;
+
 function TBuchung.GetProbenbezeichnung: string;
 begin
   result :=  fProbenbezeichnung;
@@ -308,6 +320,11 @@ end;
 procedure TBuchung.SetPosNr(Value: Integer);
 begin
   fPosNr := Value;
+end;
+
+procedure TBuchung.SetProbenBezDetails(const Value: string);
+begin
+  fProbenBezDetails := Value;
 end;
 
 procedure TBuchung.SetProbenbezeichnung(const Value: string);

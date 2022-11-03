@@ -239,7 +239,8 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
     end;
 
     function SaveBuchung(aID: Integer; aRechnungNr: int64; aPosNr, aKto, aGKto: integer; aStKz: Byte; aNetto, aBetrag: Extended; aTxt: string; aBelegDatum: TDateTime; const aWaehrung: string; aPI: Int64; const aPB: string; aPA: Int64; aAnalyseNr, aPaketNr: integer;
-                         const aProbenbezeichnung: string; aLaNr: Integer; aAenderungAmUnix: int64; const aParameters : string; aExpress: Integer): Integer;
+                         const aProbenbezeichnung: string; aLaNr: Integer; aAenderungAmUnix: int64; const aParameters : string; aExpress: Integer;
+                         const aProbenBezDetails: string): Integer;
     var
       mSaveCount: integer;
     begin
@@ -266,7 +267,8 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
                                   aLaNr,
                                   aAenderungAmUnix,
                                   aParameters,
-                                  aExpress
+                                  aExpress,
+                                  aProbenBezDetails
                                   );
           break;
         except
@@ -326,30 +328,31 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
                     mPtrBuchung.LaNummer,
                     mPtrBuchung.AenderungsdatUnix,
                     mPtrBuchung.ParameterList.Text,
-                    mPtrBuchung.Express
+                    mPtrBuchung.Express,
+                    mPtrBuchung.ProbenBezDetails
                     );
       end;//for
     end;
 
-    function Buche(StKz1:byte;
-                   Kto1,
-                   GKto1,
-                   Kost1:integer;
-                   Betrag1,
-                   Netto1:int64;
-                   PiNr,
-                   PbNr,
-                   PaNr,
-                   ArtNr,
-                   Probenbez:string;
-                   PosNr:integer;
-                   aLaNr,
-                   aPaketNr: Integer;
-                   aBuchListe: TBuchListe;
-                   aParameterListe: TStringlist;
-                   aAenderungDatumUnix: int64;
-                   aKompletteProbenbez:string;
-                   aExpress: Integer):Boolean;
+    function BucheEx(StKz1:byte;
+                     Kto1,
+                     GKto1,
+                     Kost1:integer;
+                     Betrag1,
+                     Netto1:int64;
+                     PiNr,
+                     PbNr,
+                     PaNr,
+                     ArtNr,
+                     Probenbez:string;
+                     PosNr:integer;
+                     aLaNr,
+                     aPaketNr: Integer;
+                     aBuchListe: TBuchListe;
+                     aParameterListe: TStringlist;
+                     aAenderungDatumUnix: int64;
+                     aKompletteProbenbez:string;
+                     aExpress: Integer):Boolean;
     var i,j : integer;
         In16 : boolean;
         txt,st,ps, mWaehrung : string;
@@ -526,11 +529,14 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
           mBuchung.AenderungsdatUnix := aAenderungDatumUnix;
           //Express
           mBuchung.Express := aExpress;
+         //Probenbezeichnung
+          mBuchung.Probenbezeichnung := Probenbez;
+
           aBuchListe.add(mBuchung);
         end;//if
 
-        //Probenbezeichnung
-        mBuchung.Probenbezeichnung := aKompletteProbenbez;
+       //ProbenbezDetail
+        mBuchung.ProbenBezDetails := aKompletteProbenbez;
         //Parameter
         mBuchung.ParameterList.Assign(aParameterListe);
       finally
@@ -889,25 +895,25 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
             ar.Mw:=br-ne;
             ar.MwKz:=AufSatz.MwstKz;
             Einsummieren(ne,br);
-            Buche(ar.MwKz,
-                  ar.Konto,
-                  ar.GKonto,
-                  ar.Kost,
-                  ar.Brutto,
-                  ar.Netto,
-                  'PI'+LastPinr,
-                  LastPbNr,
-                  LastPaNr,
-                  Stri(MerkLaNr),
-                  mLastProbBez,
-                  PosNr,
-                  MerkLaNr,
-                  mPaketNr,
-                  mBuchListe,
-                  mParameterListe,
-                  mLastFileModified,
-                  mKompletteProbenBezListe.Text,
-                  mExpress);
+            BucheEx(ar.MwKz,
+                    ar.Konto,
+                    ar.GKonto,
+                    ar.Kost,
+                    ar.Brutto,
+                    ar.Netto,
+                    'PI'+LastPinr,
+                    LastPbNr,
+                    LastPaNr,
+                    Stri(MerkLaNr),
+                    mLastProbBez,
+                    PosNr,
+                    MerkLaNr,
+                    mPaketNr,
+                    mBuchListe,
+                    mParameterListe,
+                    mLastFileModified,
+                    mKompletteProbenBezListe.Text,
+                    mExpress);
             BereitsGebuchtFlag:=true;  // mind. ein Posten wurde gebucht, damit ist die Rg-Nr bekannt
           end;//if
 
@@ -975,25 +981,25 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
                         if true // (ar[j].Brutto<>0) or (ar[j].Netto<>0)
                          then
                           begin
-                            Buche(ar.MwKz,
-                                  ar.Konto,
-                                  ar.GKonto,
-                                  ar.Kost,
-                                  ar.Brutto,
-                                  ar.Netto,
-                                  'PI'+LastPiNr,
-                                  'PB',
-                                  'PA',
-                                  Stri(MerkLaNr),
-                                  mLastProbBez,
-                                  PosNr,
-                                  MerkLaNr,
-                                  mPaketNr,
-                                  mBuchListe,
-                                  mParameterListe,
-                                  mLastFileModified,
-                                  mKompletteProbenBezListe.Text,
-                                  mExpress);
+                            BucheEx(ar.MwKz,
+                                    ar.Konto,
+                                    ar.GKonto,
+                                    ar.Kost,
+                                    ar.Brutto,
+                                    ar.Netto,
+                                    'PI'+LastPiNr,
+                                    'PB',
+                                    'PA',
+                                    Stri(MerkLaNr),
+                                    mLastProbBez,
+                                    PosNr,
+                                    MerkLaNr,
+                                    mPaketNr,
+                                    mBuchListe,
+                                    mParameterListe,
+                                    mLastFileModified,
+                                    mKompletteProbenBezListe.Text,
+                                    mExpress);
                           end;
 
             end;
@@ -1093,25 +1099,25 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
               z:=z+1;
               if (ar.Brutto<>0)
               or (ar.Netto<>0)
-              then Buche(ar.MwKz,
-                         ar.Konto,
-                         ar.GKonto,
-                         ar.Kost,
-                         ar.Brutto,
-                         ar.Netto,
-                         'PI',
-                         'PB',
-                         'PA',
-                         Stri(MerkLaNr),
-                         '', // Probenbez
-                         PosNr,
-                         MerkLaNr,
-                         mPaketNr,
-                         aBuchListe,
-                         mParameterListe,
-                         aAenderungDatumUnix,
-                         mKompletteProbenBezListe.Text,
-                         mExpress);
+              then BucheEx(ar.MwKz,
+                           ar.Konto,
+                           ar.GKonto,
+                           ar.Kost,
+                           ar.Brutto,
+                           ar.Netto,
+                           'PI',
+                           'PB',
+                           'PA',
+                           Stri(MerkLaNr),
+                           '', // Probenbez
+                           PosNr,
+                           MerkLaNr,
+                           mPaketNr,
+                           aBuchListe,
+                           mParameterListe,
+                           aAenderungDatumUnix,
+                           mKompletteProbenBezListe.Text,
+                           mExpress);
             end; //if
 
             if not mParameterModus

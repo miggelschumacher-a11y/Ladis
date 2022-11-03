@@ -66,8 +66,8 @@ type
     function LadeBuchDaten(aQuery: TADOQuery; const aPB: string; aBelegNr: int64; aPosNr: Integer; aPaNrListe: TNummernListe; aAenderungsDatum, aVonAenderungsDatum, aBisAenderungsDatum : TDatetime): Boolean;
     function LadeKeywords(aQuery: TADOQuery): Boolean;
     function LadePosDaten(aQuery: TADOQuery; aNummer: int64; aUlfd, aPos: Integer): Boolean;
-    function SaveBuchung(aID: Integer; aRechnungNr: int64; aPosNr, aKundenNr, aKonto, aStKz: Integer; aNettobetrag, aBruttobetrag: extended; aBuchText: string; aRechnungdatum: TDatetime; const aWaehrung: string; aPI: int64; const aPB: string; aPA: int64; aAnalyseNr, aPaket: Integer; const aProbenbezeichnung: string; aLaNr: Integer; aAenderungAmUnix: int64; const aParameters: string; aExpress: Integer): Integer;
-    class function StaticSaveBuchung(const aConnectionString: string; aID: Integer; aRechnungNr: int64; aPosNr, aKundenNr, aKonto, aStKz: Integer; aNettobetrag, aBruttobetrag: extended; aBuchText: string; aRechnungdatum: TDatetime; const aWaehrung: string; aPI: int64; const aPB: string; aPA: int64; aAnalyseNr, aPaket: Integer; const aProbenbezeichnung: string; aLaNr: Integer; aAenderungAmUnix: int64; const aParameters: string; aExpress: Integer): Integer; static;
+    function SaveBuchung(aID: Integer; aRechnungNr: int64; aPosNr, aKundenNr, aKonto, aStKz: Integer; aNettobetrag, aBruttobetrag: extended; aBuchText: string; aRechnungdatum: TDatetime; const aWaehrung: string; aPI: int64; const aPB: string; aPA: int64; aAnalyseNr, aPaket: Integer; const aProbenbezeichnung: string; aLaNr: Integer; aAenderungAmUnix: int64; const aParameters: string; aExpress: Integer; const aProbenBezDetails: string): Integer;
+    class function StaticSaveBuchung(const aConnectionString: string; aID: Integer; aRechnungNr: int64; aPosNr, aKundenNr, aKonto, aStKz: Integer; aNettobetrag, aBruttobetrag: extended; aBuchText: string; aRechnungdatum: TDatetime; const aWaehrung: string; aPI: int64; const aPB: string; aPA: int64; aAnalyseNr, aPaket: Integer; const aProbenbezeichnung: string; aLaNr: Integer; aAenderungAmUnix: int64; const aParameters: string; aExpress: Integer; const aProbenBezDetails: string): Integer; static;
     //1 Gibt die Datensatz-ID zurueck
     function FindBeleg(aBelegNr: int64; aQuery: TADOQuery = nil): Boolean; overload;
     //1 Gibt die Datensatz-ID zurueck
@@ -794,51 +794,32 @@ begin
   fIU_AuftragKopf.Parameters.ParamByName('@LiOrt').Value := aLiOrt;
   fIU_AuftragKopf.Parameters.ParamByName('@LiBemerk').Value := aLiBemerk;
   fIU_AuftragKopf.Parameters.ParamByName('@KuLand').Value := aKuLand;
-  fIU_AuftragKopf.Parameters.ParamByName('@PreisTabelle').Value :=
-    aPreisTabelle;
+  fIU_AuftragKopf.Parameters.ParamByName('@PreisTabelle').Value := aPreisTabelle;
   fIU_AuftragKopf.Parameters.ParamByName('@BestellDat').Value := aBestellDat;
   fIU_AuftragKopf.Parameters.ParamByName('@BestellName').Value := aBestellName;
-  fIU_AuftragKopf.Parameters.ParamByName('@BestellZeichen').Value :=
-    aBestellZeichen;
-  fIU_AuftragKopf.Parameters.ParamByName('@UnserZeichen').Value :=
-    aUnserZeichen;
+  fIU_AuftragKopf.Parameters.ParamByName('@BestellZeichen').Value := aBestellZeichen;
+  fIU_AuftragKopf.Parameters.ParamByName('@UnserZeichen').Value := aUnserZeichen;
   fIU_AuftragKopf.Parameters.ParamByName('@Termin').Value := aTermin;
   fIU_AuftragKopf.Parameters.ParamByName('@Fusstext').Value := aFusstext;
-  fIU_AuftragKopf.Parameters.ParamByName('@RechnungFlag').Value :=
-    aRechnungFlag;
+  fIU_AuftragKopf.Parameters.ParamByName('@RechnungFlag').Value := aRechnungFlag;
   fIU_AuftragKopf.Parameters.ParamByName('@RechDat').Value := aRechDat;
-  fIU_AuftragKopf.Parameters.ParamByName('@RechnungNummer').Value :=
-    aRechnungNummer;
-  fIU_AuftragKopf.Parameters.ParamByName('@RechnungNetto0').Value :=
-    aRechnungNetto0;
-  fIU_AuftragKopf.Parameters.ParamByName('@RechnungNetto1').Value :=
-    aRechnungNetto1;
-  fIU_AuftragKopf.Parameters.ParamByName('@RechnungNetto2').Value :=
-    aRechnungNetto2;
-  fIU_AuftragKopf.Parameters.ParamByName('@RechnungNetto3').Value :=
-    aRechnungNetto3;
-  fIU_AuftragKopf.Parameters.ParamByName('@RechnungMwst1').Value :=
-    aRechnungMwst1;
-  fIU_AuftragKopf.Parameters.ParamByName('@RechnungMwst2').Value :=
-    aRechnungMwst2;
-  fIU_AuftragKopf.Parameters.ParamByName('@RechnungMwst3').Value :=
-    aRechnungMwst3;
-  fIU_AuftragKopf.Parameters.ParamByName('@RechnungBrutto1').Value :=
-    aRechnungBrutto1;
-  fIU_AuftragKopf.Parameters.ParamByName('@RechnungBrutto2').Value :=
-    aRechnungBrutto2;
-  fIU_AuftragKopf.Parameters.ParamByName('@RechnungBrutto3').Value :=
-    aRechnungBrutto3;
-  fIU_AuftragKopf.Parameters.ParamByName('@RechnungMwstSatz1').Value :=
-    aRechnungMwst1;
-  fIU_AuftragKopf.Parameters.ParamByName('@RechnungMwstSatz2').Value :=
-    aRechnungMwst2;
-  fIU_AuftragKopf.Parameters.ParamByName('@RechnungMwstSatz3').Value :=
-    aRechnungMwst3;
+  fIU_AuftragKopf.Parameters.ParamByName('@RechnungNummer').Value := aRechnungNummer;
+  fIU_AuftragKopf.Parameters.ParamByName('@RechnungNetto0').Value := aRechnungNetto0;
+  fIU_AuftragKopf.Parameters.ParamByName('@RechnungNetto1').Value := aRechnungNetto1;
+  fIU_AuftragKopf.Parameters.ParamByName('@RechnungNetto2').Value := aRechnungNetto2;
+  fIU_AuftragKopf.Parameters.ParamByName('@RechnungNetto3').Value := aRechnungNetto3;
+  fIU_AuftragKopf.Parameters.ParamByName('@RechnungMwst1').Value := aRechnungMwst1;
+  fIU_AuftragKopf.Parameters.ParamByName('@RechnungMwst2').Value := aRechnungMwst2;
+  fIU_AuftragKopf.Parameters.ParamByName('@RechnungMwst3').Value := aRechnungMwst3;
+  fIU_AuftragKopf.Parameters.ParamByName('@RechnungBrutto1').Value := aRechnungBrutto1;
+  fIU_AuftragKopf.Parameters.ParamByName('@RechnungBrutto2').Value := aRechnungBrutto2;
+  fIU_AuftragKopf.Parameters.ParamByName('@RechnungBrutto3').Value := aRechnungBrutto3;
+  fIU_AuftragKopf.Parameters.ParamByName('@RechnungMwstSatz1').Value := aRechnungMwst1;
+  fIU_AuftragKopf.Parameters.ParamByName('@RechnungMwstSatz2').Value := aRechnungMwst2;
+  fIU_AuftragKopf.Parameters.ParamByName('@RechnungMwstSatz3').Value := aRechnungMwst3;
   fIU_AuftragKopf.Parameters.ParamByName('@Endbetrag').Value := aEndbetrag;
   fIU_AuftragKopf.Parameters.ParamByName('@SkontoTage').Value := aSkontoTage;
-  fIU_AuftragKopf.Parameters.ParamByName('@SkontoProzent').Value :=
-    aSkontoProzent;
+  fIU_AuftragKopf.Parameters.ParamByName('@SkontoProzent').Value := aSkontoProzent;
   fIU_AuftragKopf.Parameters.ParamByName('@NettoTage').Value := aNettoTage;
   fIU_AuftragKopf.Parameters.ParamByName('@SkontoZiel').Value := aSkontoZiel;
   fIU_AuftragKopf.Parameters.ParamByName('@SkontoAbzug').Value := aSkontoAbzug;
@@ -969,7 +950,7 @@ begin
   result := fUI_AuftragPos.Parameters.ParamByName('@ReturnID').Value;
 end;
 
-function TLafaktuDB.SaveBuchung(aID: Integer; aRechnungNr: int64; aPosNr, aKundenNr, aKonto, aStKz: Integer; aNettobetrag, aBruttobetrag: extended; aBuchText: string; aRechnungdatum: TDatetime; const aWaehrung: string; aPI: int64; const aPB: string; aPA: int64; aAnalyseNr, aPaket: Integer; const aProbenbezeichnung: string; aLaNr: Integer; aAenderungAmUnix: int64; const aParameters: string; aExpress: Integer): Integer;
+function TLafaktuDB.SaveBuchung(aID: Integer; aRechnungNr: int64; aPosNr, aKundenNr, aKonto, aStKz: Integer; aNettobetrag, aBruttobetrag: extended; aBuchText: string; aRechnungdatum: TDatetime; const aWaehrung: string; aPI: int64; const aPB: string; aPA: int64; aAnalyseNr, aPaket: Integer; const aProbenbezeichnung: string; aLaNr: Integer; aAenderungAmUnix: int64; const aParameters: string; aExpress: Integer; const aProbenBezDetails: string): Integer;
 begin
   try
     fIU_Buchung.Parameters.ParamByName('@ID').Value := aID;
@@ -993,6 +974,7 @@ begin
     TDataDB.StaticSetStringProcPara(fIU_Buchung.Parameters.ParamByName('@Parameters'), aParameters);
     fIU_Buchung.Parameters.ParamByName('@LaNr').Value := aLaNr;
     fIU_Buchung.Parameters.ParamByName('@Express').Value := aExpress;
+    fIU_Buchung.Parameters.ParamByName('@ProbenBezDetails').Value := aProbenBezDetails;
     fIU_Buchung.ExecProc;
   except
     on E: Exception
@@ -1059,7 +1041,7 @@ begin
   end;
 end;
 
-class function TLafaktuDB.StaticSaveBuchung(const aConnectionString: string; aID: Integer; aRechnungNr: int64; aPosNr, aKundenNr, aKonto, aStKz: Integer; aNettobetrag, aBruttobetrag: extended; aBuchText: string; aRechnungdatum: TDatetime; const aWaehrung: string; aPI: int64; const aPB: string; aPA: int64; aAnalyseNr, aPaket: Integer; const aProbenbezeichnung: string; aLaNr: Integer; aAenderungAmUnix: int64; const aParameters: string; aExpress: Integer): Integer;
+class function TLafaktuDB.StaticSaveBuchung(const aConnectionString: string; aID: Integer; aRechnungNr: int64; aPosNr, aKundenNr, aKonto, aStKz: Integer; aNettobetrag, aBruttobetrag: extended; aBuchText: string; aRechnungdatum: TDatetime; const aWaehrung: string; aPI: int64; const aPB: string; aPA: int64; aAnalyseNr, aPaket: Integer; const aProbenbezeichnung: string; aLaNr: Integer; aAenderungAmUnix: int64; const aParameters: string; aExpress: Integer; const aProbenBezDetails: string): Integer;
 var
   mLafaktuDB: TLafaktuDB;
 begin
@@ -1085,7 +1067,8 @@ begin
                                      aLaNr,
                                      aAenderungAmUnix,
                                      aParameters,
-                                     aExpress);
+                                     aExpress,
+                                     aProbenBezDetails);
   finally
     mLafaktuDB.Free;
   end;
