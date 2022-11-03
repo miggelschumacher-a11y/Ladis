@@ -111,6 +111,8 @@ Dann wird der Datensatz zurueckgeschrieben.
 Erfolgreich importierte Daten werden zum Schluß aus der DB gelöscht.
 }
 procedure TGlimsPruef.Execute;
+const
+  cPartialSearch = true;
 var
   I: Integer;
   mLadisPruefSatz: PruefType;
@@ -179,6 +181,23 @@ begin
             // Sofort zurueck zum Anfang der Schleife
             continue;
           end;
+
+          if (fqPruef.FieldByName('Analyseart').AsInteger <= 0)
+          then raise EGLimsImport.Create(MakeInfo(Format('Feld "Analyseart" (%d) ist ungültig!',[fqPruef.FieldByName('Analyseart').AsInteger]),
+                                         fqPruef.FieldByName('SiteID').AsInteger,
+                                         fqPruef.FieldByName('GLIMS_Schema').AsString,
+                                         fqPruef.FieldByName('GLIMS_SampleNumber').AsInteger,
+                                         fqPruef.FieldByName('GLIMS_TestNumber').AsInteger));
+
+          // Gibt es in Ladis eine Analyse mit der Nummer?
+          if (not TAnalyse.StaticAnalyseExists(fqPruef.FieldByName('Analyseart').AsInteger, not cPartialSearch))
+          // Es gibt in Ladis keine Analyse mit der Nummer.
+          then raise EGLimsImport.Create(MakeInfo(Format('PI%s --- Analyse %d nicht gefunden!',[fqPruef.FieldByName('PiNr').AsString, fqPruef.FieldByName('Analyseart').AsInteger]),
+                                         fqPruef.FieldByName('SiteID').AsInteger,
+                                         fqPruef.FieldByName('GLIMS_Schema').AsString,
+                                         fqPruef.FieldByName('GLIMS_SampleNumber').AsInteger,
+                                         fqPruef.FieldByName('GLIMS_TestNumber').AsInteger));
+
 
           mLadisAnalyse.Nummer := fqPruef.FieldByName('Analyseart').AsInteger;
           mPruefSatz := TPruefSatz.Create(mLadisPruefSatz,TAnalyse.Create(mLadisAnalyse));
