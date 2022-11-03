@@ -161,6 +161,17 @@ begin
                        0 // GLIMS_Test-Nr. gibt es hier nicht
                        ));
           end;
+
+          if (Trim(fqGlimsProbe.FieldByName('Produkt').AsString) = '')
+          then raise EGLimsImport.Create(
+              MakeInfo(Format('PI "%s" --- Feld "Produkt" ist nicht gesetzt!',[mPiStr]),
+                       fqGlimsProbe.FieldByName('SiteID').AsInteger,
+                       fqGlimsProbe.FieldByName('GLIMS_Schema').AsString,
+                       fqGlimsProbe.FieldByName('GLIMS_SampleNumber').AsInteger,
+                       0 // GLIMS_Test-Nr. gibt es hier nicht
+                       ));
+
+
           ManageInfo(Format('Prüfe Probe -> PI%s',[mPiStr]), not cIsFehler);
 
           // Gibt es die Probe in Ladis schon?
