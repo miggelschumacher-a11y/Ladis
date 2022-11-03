@@ -31,7 +31,7 @@ type
   public
     constructor Create(const aConnectionString: string; aMsgWin: THandle; aUeberschreiben: Boolean; aSiteID: Integer); reintroduce;
     constructor CreateMitParaDB(aMsgWin: THandle; aUeberschreiben: Boolean; aConnection: TAdoConnection; aSiteID: Integer); reintroduce;
-    destructor Destroy; override;
+    destructor destroy; override;
     procedure Execute; override;
     procedure Import; stdcall;
     function LadeDaten(aQuery: TADOQuery; aGLIMS_SiteID, aGLIMS_ClientId, aGLIMS_ContactId: integer; aChangedOn: TDateTime): Boolean;
@@ -69,13 +69,23 @@ begin
   Init(aConnection);
 end;
 
-destructor TGlimsAnsprechPartner.Destroy;
+destructor TGlimsAnsprechPartner.destroy;
 begin
-  FreeAndNil(fWhereSql);
-  FreeAndNil(fD_Proc);
-  FreeAndNil(fIU_ContactToMatch);
-  FreeAndNil(fProblemListe);
-  FreeAndNil(fqGlimsAnsprechPartner);
+  if Assigned(fWhereSql)
+  then FreeAndNil(fWhereSql);
+
+  if Assigned(fD_Proc)
+  then FreeAndNil(fD_Proc);
+
+  if Assigned(fIU_ContactToMatch)
+  then FreeAndNil(fIU_ContactToMatch);
+
+  if Assigned(fProblemListe)
+  then FreeAndNil(fProblemListe);
+
+  if Assigned(fqGlimsAnsprechPartner)
+  then FreeAndNil(fqGlimsAnsprechPartner);
+
   inherited Destroy;
 end;
 
@@ -100,9 +110,9 @@ begin
     mKunde:= TKunde.CreateSimple;
     // Lädt alle Datensätze, die zum Import bereitstehen
     LadeKundeAnsprechpartner(fqGlimsAnsprechPartner);
-    try
-      while not fqGlimsAnsprechPartner.Eof
-      do begin
+    while not fqGlimsAnsprechPartner.Eof
+    do begin
+      try
         try
           if not (mKunde.LoadKunde(fqGlimsAnsprechPartner.FieldByName('Nummer').AsInteger))
           then begin
@@ -148,17 +158,17 @@ begin
                             fqGlimsAnsprechPartner.FieldByName('GLIMS_ContactId').AsInteger,
                             fqGlimsAnsprechPartner.FieldByName('AnspPos').AsInteger,
                             now);
-        finally
-          fqGlimsAnsprechPartner.Next;
+        except
+          on E : Exception
+          do ManageInfo(E.Message, cIsFehler);
         end;
-      end; // while
-    finally
-      mInfo.Free;
-      FreeAndNil(mKunde);
-    end;
-  except
-    on E : Exception
-    do ManageInfo(E.Message, cIsFehler);
+      finally
+        fqGlimsAnsprechPartner.Next;
+      end;
+    end; // while
+  finally
+    mInfo.Free;
+    FreeAndNil(mKunde);
   end;
 end;
 

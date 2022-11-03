@@ -80,7 +80,7 @@ implementation
 {$R *.dfm}
 
 uses
- Funktion, JclAnsiStrings,JclStrings, Calls, System.RegularExpressions;
+ Funktion, JclAnsiStrings,JclStrings, Calls, System.RegularExpressions, Sonstig;
 
 { TdEmail }
 
@@ -339,8 +339,8 @@ begin
     except
       on E: Exception do
       begin
-        if IdSMTP1.Connected then
-          IdSMTP1.Disconnect;
+        if IdSMTP1.Connected
+        then IdSMTP1.Disconnect;
         LadisMessage(E.Message);
         //raise Exception.Create(E.Message);
       end;

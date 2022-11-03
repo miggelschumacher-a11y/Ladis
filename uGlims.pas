@@ -27,46 +27,37 @@ type
 
   TGlims = class(TInterfacedObject)
   private
-    fMsgWin: THandle;
-    fUeberschreiben: Boolean;
-    fStartzeit: TDateTime;
-    fSiteID: Integer;
-    procedure CheckFieldIntDataType(const aFieldname: string;
-      aDataset: TDataSet);
+      fMsgWin: THandle;
+      fUeberschreiben: Boolean;
+      fStartzeit: TDateTime;
+      fSiteID: Integer;
+    procedure CheckFieldIntDataType(const aFieldname: string; aDataset: TDataSet);
   protected
-    fImportProtHeader: string;
-    fInfo: TStringlistEx;
-    fFehlerListe: TStringlistEx;
-    fImportTitel: string;
-
-  const
-    cImportiert = 'Importiert -> ';
-    cPauseTime = 0;
-
-  var
-    fMessageReveiver: TMessageReceiver;
-
-  const
-    cKeinImport = 'Kein Import -> ';
-    cNeuerDatenSatz = '(Neu angelegt)';
-    cUeberschrieben = '(Überschrieben)';
-    cIsFehler = true;
-
-  var
-    fDB: TADOConnection;
-    fSaveAction: TSaveAction;
+      fImportProtHeader: string;
+      fInfo: TStringlistEx;
+      fFehlerListe: TStringlistEx;
+      fImportTitel: string;
+    const
+      cImportiert = 'Importiert -> ';
+      cPauseTime = 0;
+    var
+      fMessageReveiver: TMessageReceiver;
+    const
+      cKeinImport = 'Kein Import -> ';
+      cNeuerDatenSatz = '(Neu angelegt)';
+      cUeberschrieben = '(Überschrieben)';
+      cIsFehler = true;
+    var
+      fDB: TADOConnection;
+      fSaveAction: TSaveAction;
     procedure PrepWhereSiteID(aSql: TStringlistEx);
     procedure CheckDataTypes(aDataset: TDataSet); virtual;
-    procedure LockFailPrc(Sender: TObject; const aInfo: string);
-      virtual; abstract;
+    procedure LockFailPrc(Sender: TObject; const aInfo: string); virtual; abstract;
     procedure WndProc(var msg: TMessage);
-    function MakeInfo(const aText: string; aSiteID: Integer;
-      const aGlimsSchema: string;
-      aGlimsSampleNr, aGlimsTestNr: Integer): string;
+    function MakeInfo(const aText: string; aSiteID: Integer; const aGlimsSchema: string; aGlimsSampleNr, aGlimsTestNr: Integer): string;
     procedure LogImportEnde; virtual;
     procedure LogImportStart; virtual;
-    procedure ManageInfo(const aText: string; aIsFehler: Boolean;
-      aInsertAtIndex: Integer = -1); virtual;
+    procedure ManageInfo(const aText: string; aIsFehler: Boolean; aInsertAtIndex: Integer = -1); virtual;
     procedure PrepImport; virtual; abstract;
     function GetImportProtHeader: string;
     function GetImportProtFooter: string;
@@ -74,9 +65,7 @@ type
     procedure SetStartzeit(Value: TDateTime);
     procedure DoSiteID(aQuery: TADOQuery);
   public
-    constructor Create(const aConnectionString: string; aMsgWin: THandle;
-      aUeberschreiben: Boolean; const aImportTitel: string; aSiteID: Integer);
-      reintroduce;
+    constructor Create(const aConnectionString: string; aMsgWin: THandle; aUeberschreiben: Boolean; const aImportTitel: string; aSiteID: Integer); reintroduce;
     destructor Destroy; override;
     function GetInfo: TStringlistEx; stdcall;
     function GetFehlerListe: TStringlistEx; stdcall;
@@ -99,8 +88,10 @@ uses Sonstig;
 {
   ****************************************************************************************************************************************************************************************************************************************************** TGlims ******************************************************************************************************************************************************************************************************************************************************
 }
-constructor TGlims.Create(const aConnectionString: string; aMsgWin: THandle;
-  aUeberschreiben: Boolean; const aImportTitel: string; aSiteID: Integer);
+{
+****************************************************************************************************************************************************************************************************************************************************** TGlims ******************************************************************************************************************************************************************************************************************************************************
+}
+constructor TGlims.Create(const aConnectionString: string; aMsgWin: THandle; aUeberschreiben: Boolean; const aImportTitel: string; aSiteID: Integer);
 begin
   inherited Create;
   fSiteID := aSiteID;
@@ -116,13 +107,12 @@ begin
   fImportTitel := aImportTitel;
   fImportProtHeader := FormatDateTime('dd.mm.yyyy hh:nn:ss', now) +
     ' --- Import-Start';
-  if Trim(fImportTitel) <> '' then
-    fImportProtHeader := fImportProtHeader + ' --- ' + fImportTitel;
+  if Trim(fImportTitel) <> ''
+  then fImportProtHeader := fImportProtHeader + ' --- ' + fImportTitel;
 
-  if Ueberschreiben then
-    fImportProtHeader := fImportProtHeader + ' (Mit Überschreiben)'
-  else
-    fImportProtHeader := fImportProtHeader + ' (Ohne Überschreiben)';
+  if Ueberschreiben
+  then fImportProtHeader := fImportProtHeader + ' (Mit Überschreiben)'
+  else fImportProtHeader := fImportProtHeader + ' (Ohne Überschreiben)';
 end;
 
 destructor TGlims.Destroy;
@@ -145,8 +135,7 @@ begin
   CheckFieldIntDataType('GLIMS_SampleNumber', aDataset);
 end;
 
-procedure TGlims.CheckFieldIntDataType(const aFieldname: string;
-  aDataset: TDataSet);
+procedure TGlims.CheckFieldIntDataType(const aFieldname: string; aDataset: TDataSet);
 var
   mDummy: Integer;
   mFehlerInfo: TStringlist;
@@ -230,16 +219,14 @@ begin
   ManageInfo(fImportProtHeader, not cIsFehler, 0);
 end;
 
-function TGlims.MakeInfo(const aText: string; aSiteID: Integer;
-  const aGlimsSchema: string; aGlimsSampleNr, aGlimsTestNr: Integer): string;
+function TGlims.MakeInfo(const aText: string; aSiteID: Integer; const aGlimsSchema: string; aGlimsSampleNr, aGlimsTestNr: Integer): string;
 begin
   result := Format(cKeinImport +
     'SiteID/GlIMS_Schema/GLIMS_SampleNumber/GLIMS_TestNumber "%d/%s/%d/%d" -> %s!',
     [aSiteID, aGlimsSchema, aGlimsSampleNr, aGlimsTestNr, aText])
 end;
 
-procedure TGlims.ManageInfo(const aText: string; aIsFehler: Boolean;
-  aInsertAtIndex: Integer = -1);
+procedure TGlims.ManageInfo(const aText: string; aIsFehler: Boolean; aInsertAtIndex: Integer = -1);
 begin
   if (aInsertAtIndex > -1) then
     Info.Insert(aInsertAtIndex, aText)

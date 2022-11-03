@@ -190,96 +190,99 @@ begin
       exit;
     end;
 
+    mGLimsImport := nil;
     mStartzeit := now;
     for mAktion := Low(TAktion) to High(TAktion) do
     begin
-      mGLimsImport := nil;
-      case mAktion of
-        TAktion.impKunde :
-        begin
-          if fInifile.ReadBool(cKundeSection,cImport, false) then
+      try
+        case mAktion of
+          TAktion.impKunde :
           begin
-            mGLimsImport := TGlimsKunde.Create(fConnectionStr, 0,
-                                               fInifile.ReadBool(cKundeSection, cUeberschreiben, false),
-                                               mSiteID);
+            if fInifile.ReadBool(cKundeSection,cImport, false) then
+            begin
+              mGLimsImport := TGlimsKunde.Create(fConnectionStr, 0,
+                                                 fInifile.ReadBool(cKundeSection, cUeberschreiben, false),
+                                                 mSiteID);
+            end;
           end;
-        end;
 
-        TAktion.impProbe :
-        begin
-          if fInifile.ReadBool(cProbeSection,cImport, false) then
+          TAktion.impProbe :
           begin
-            mGLimsImport := TGLimsProbe.Create(fConnectionStr, 0,
-                                               fInifile.ReadBool(cProbeSection, cUeberschreiben, false),
-                                               mSiteID);
+            if fInifile.ReadBool(cProbeSection,cImport, false) then
+            begin
+              mGLimsImport := TGLimsProbe.Create(fConnectionStr, 0,
+                                                 fInifile.ReadBool(cProbeSection, cUeberschreiben, false),
+                                                 mSiteID);
+            end;
           end;
-        end;
 
-        TAktion.impProbePruefauftrag :
-        begin
-          if fInifile.ReadBool(cProbePruefAuftragSection,cImport, false) then
+          TAktion.impProbePruefauftrag :
           begin
-            mGLimsImport := TGlimsProbePruefauftrag.Create(fConnectionStr, 0,
-                                                           fInifile.ReadBool(cProbePruefAuftragSection, cUeberschreiben, false),
+            if fInifile.ReadBool(cProbePruefAuftragSection,cImport, false) then
+            begin
+              mGLimsImport := TGlimsProbePruefauftrag.Create(fConnectionStr, 0,
+                                                             fInifile.ReadBool(cProbePruefAuftragSection, cUeberschreiben, false),
+                                                             mSiteID);
+            end;
+          end;
+
+          TAktion.impAnsprechPartner :
+          begin
+            if fInifile.ReadBool(cAnsprechpartnerSection,cImport, false) then
+            begin
+              mGLimsImport := TGlimsAnsprechPartner.Create(fConnectionStr, 0,
+                                                           fInifile.ReadBool(cAnsprechpartnerSection, cUeberschreiben, false),
                                                            mSiteID);
+            end;
           end;
-        end;
 
-        TAktion.impAnsprechPartner :
-        begin
-          if fInifile.ReadBool(cAnsprechpartnerSection,cImport, false) then
+          TAktion.impMesswerte :
           begin
-            mGLimsImport := TGlimsAnsprechPartner.Create(fConnectionStr, 0,
-                                                         fInifile.ReadBool(cAnsprechpartnerSection, cUeberschreiben, false),
-                                                         mSiteID);
+            if fInifile.ReadBool(cMesswertPruefSection,cImport, false) then
+            begin
+              mGLimsImport := TGlimsMesswert.Create(fConnectionStr, 0,
+                                                    fInifile.ReadBool(cMesswertPruefSection, cUeberschreiben, false),
+                                                    mSiteID);
+            end;
           end;
-        end;
 
-        TAktion.impMesswerte :
-        begin
-          if fInifile.ReadBool(cMesswertPruefSection,cImport, false) then
+          TAktion.impPruef :
           begin
-            mGLimsImport := TGlimsMesswert.Create(fConnectionStr, 0,
-                                                  fInifile.ReadBool(cMesswertPruefSection, cUeberschreiben, false),
-                                                  mSiteID);
+            if fInifile.ReadBool(cPruefSection,cImport, false) then
+            begin
+              mGLimsImport := TGlimsPruef.Create(fConnectionStr, 0,
+                                                 fInifile.ReadBool(cPruefSection, cUeberschreiben, false),
+                                                 mSiteID);
+            end;
           end;
-        end;
+        end;//case
 
-        TAktion.impPruef :
-        begin
-          if fInifile.ReadBool(cPruefSection,cImport, false) then
-          begin
-            mGLimsImport := TGlimsPruef.Create(fConnectionStr, 0,
-                                               fInifile.ReadBool(cPruefSection, cUeberschreiben, false),
-                                               mSiteID);
-          end;
-        end;
-      end;//case
-
-      if Assigned(mGLimsImport)
-      then begin
-        mGLimsImport.Startzeit := mStartzeit;
-        mGLimsImport.Import;
-        if(mGLimsImport.FehlerListe.Count > 0)
+        if Assigned(mGLimsImport)
         then begin
-          fFehlerListe.Add(mGLimsImport.ImportProtHeader);
-          fFehlerListe.AddStrings(mGLimsImport.FehlerListe);
-          fFehlerListe.Add(mGLimsImport.ImportProtFooter);
-          // Leerzeile
-          fFehlerListe.Add('');
-        end;
+          mGLimsImport.Startzeit := mStartzeit;
+          mGLimsImport.Import;
 
-        if(mGLimsImport.Info.Count > 0)
-        then begin
-          fProtokoll.Add(mGLimsImport.ImportProtHeader);
-          fProtokoll.AddStrings(mGLimsImport.Info);
-          fProtokoll.Add(mGLimsImport.ImportProtFooter);
-          // Leerzeile
-          fProtokoll.Add('');
-        end;
-      end; //if
+          if(mGLimsImport.FehlerListe.Count > 0)
+          then begin
+            fFehlerListe.Add(mGLimsImport.ImportProtHeader);
+            fFehlerListe.AddStrings(mGLimsImport.FehlerListe);
+            fFehlerListe.Add(mGLimsImport.ImportProtFooter);
+            // Leerzeile
+            fFehlerListe.Add('');
+          end;
 
-      mGLimsImport := nil;
+          if(mGLimsImport.Info.Count > 0)
+          then begin
+            fProtokoll.Add(mGLimsImport.ImportProtHeader);
+            fProtokoll.AddStrings(mGLimsImport.Info);
+            fProtokoll.Add(mGLimsImport.ImportProtFooter);
+            // Leerzeile
+            fProtokoll.Add('');
+          end;
+        end; //if
+      finally
+        mGLimsImport := nil;
+      end;
     end; //for
 
     if (fFehlerListe.Count > 0)
@@ -332,20 +335,25 @@ begin
   mPara := TStringlist.Create;
   mAdressen := TStringlist.Create;
   try
-    mPara.Values[TEmail.cParaEmailTyp] := TEmail.cEmailTyp[TEmail.TEmailTyp.ImportVonGLIMS];
-    if TEmail.LadeEmailAdressen(mPara, mAdressen)
-    then begin
-      mPara.Values['From'] := 'Ladis@intertek.com';
-      mPara.Values['subject'] := 'Fehler beim Import von GLIMS';
+    try
+      mPara.Values[TEmail.cParaEmailTyp] := TEmail.cEmailTyp[TEmail.TEmailTyp.ImportVonGLIMS];
+      if TEmail.LadeEmailAdressen(mPara, mAdressen)
+      then begin
+        mPara.Values['From'] := 'Ladis@intertek.com';
+        mPara.Values['subject'] := 'Fehler beim Import von GLIMS';
 
-      for I := 0 to mAdressen.Count-1
-      do mPara.Values['to'+ StrPadLeft(IntToStr(i+1),2,'0')] := mAdressen[i];
+        for I := 0 to mAdressen.Count-1
+        do mPara.Values['to'+ StrPadLeft(IntToStr(i+1),2,'0')] := mAdressen[i];
 
-      for I := 0 to fFehlerListe.Count-1
-      do mPara.Values['Body'] := mPara.Values['Body'] + fFehlerListe[i] + '<br>';
+        for I := 0 to fFehlerListe.Count-1
+        do mPara.Values['Body'] := mPara.Values['Body'] + fFehlerListe[i] + '<br>';
 
-      mPara.Values['Body'] := mPara.Values['Body'] + '<br><br>';
-      TEmail.SendeEmailSMTP_Ex(mPara);
+        mPara.Values['Body'] := mPara.Values['Body'] + '<br><br>';
+        TEmail.SendeEmailSMTP_Ex(mPara);
+      end;
+    except
+      on E: Exception
+      do trace('TGlimsAktion.SendFehlerMail ---> ' + E.Message);
     end;
   finally
     mPara.Free;

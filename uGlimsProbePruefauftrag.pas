@@ -168,6 +168,10 @@ begin
   //    end;
   //  end;//if
 
+          mPiStr := TProbe.Static_GetPI(TProbe.StaticExtractPiDat(fqGlimsPruefauftrag.FieldByName('PiNr').AsString),
+                                        TProbe.StaticExtractPiLfd(fqGlimsPruefauftrag.FieldByName('PiNr').AsString));
+
+
           if ((fqGlimsPruefauftrag.FieldByName('P_ULfd').AsInteger < 1)or(fqGlimsPruefauftrag.FieldByName('P_ULfd').AsInteger > 30))
           then raise EGLimsImport.Create(MakeInfo(Format('Feld "P_ULfd" (%d) ist ungültig!',[fqGlimsPruefauftrag.FieldByName('P_ULfd').AsInteger]),
                                          fqGlimsPruefauftrag.FieldByName('SiteID').AsInteger,
@@ -175,7 +179,7 @@ begin
                                          fqGlimsPruefauftrag.FieldByName('GLIMS_SampleNumber').AsInteger,
                                          fqGlimsPruefauftrag.FieldByName('GLIMS_TestNumber').AsInteger));
 
-          ManageInfo('Prüfe Probe-Prüfauftrag-Analyse -> P_Ulfd ' + fqGlimsPruefauftrag.FieldByName('P_ULfd').AsString, not cIsFehler);
+          ManageInfo(Format('Prüfe PI%s Probe-Prüfauftrag-Analyse -> P_Ulfd %s ',[mPiStr,fqGlimsPruefauftrag.FieldByName('P_ULfd').AsString]), not cIsFehler);
 
           if (fqGlimsPruefauftrag.FieldByName('Art').AsInteger <= 0)
           then raise EGLimsImport.Create(MakeInfo(Format('Feld "Art" (%d) ist ungültig!',[fqGlimsPruefauftrag.FieldByName('Art').AsInteger]),
@@ -188,15 +192,11 @@ begin
             // Gibt es in Ladis eine Analyse mit der Nummer?
           if (not TAnalyse.StaticAnalyseExists(fqGlimsPruefauftrag.FieldByName('Art').AsInteger, not cPartialSearch))
           // Es gibt in Ladis keine Analyse mit der Nummer.
-          then Continue;
-  //          raise EGLimsImport.Create(MakeInfo(Format('Feld "Art" (%d) nicht gefunden!',[fqGlimsPruefauftrag.FieldByName('Art').AsInteger]),
-  //                                       fqGlimsPruefauftrag.FieldByName('SiteID').AsInteger,
-  //                                       fqGlimsPruefauftrag.FieldByName('GLIMS_Schema').AsString,
-  //                                       fqGlimsPruefauftrag.FieldByName('GLIMS_SampleNumber').AsInteger,
-  //                                       fqGlimsPruefauftrag.FieldByName('GLIMS_TestNumber').AsInteger));
-
-          mPiStr := TProbe.Static_GetPI(TProbe.StaticExtractPiDat(fqGlimsPruefauftrag.FieldByName('PiNr').AsString),
-                                        TProbe.StaticExtractPiLfd(fqGlimsPruefauftrag.FieldByName('PiNr').AsString));
+          then raise EGLimsImport.Create(MakeInfo(Format('PI%s --- Analyse %d nicht gefunden!',[mPiStr, fqGlimsPruefauftrag.FieldByName('Art').AsInteger]),
+                                         fqGlimsPruefauftrag.FieldByName('SiteID').AsInteger,
+                                         fqGlimsPruefauftrag.FieldByName('GLIMS_Schema').AsString,
+                                         fqGlimsPruefauftrag.FieldByName('GLIMS_SampleNumber').AsInteger,
+                                         fqGlimsPruefauftrag.FieldByName('GLIMS_TestNumber').AsInteger));
 
           if not TProbe.StaticProbeExists(mPiStr)
           then raise EGLimsImport.CreateFmt(cKeinImport + 'Probe SiteID/GlIMS_Schema "%d/%s" -> Probe mit PI "%s" ist nicht vorhanden!',
@@ -333,6 +333,9 @@ begin
                                            fqGlimsPruefauftrag.FieldByName('P_ULfd').AsInteger,
                                            mGLIMS_MitarbeiterNr]);
             end; // except
+
+            on E : Exception
+            do raise Exception.Create(E.Message);
           end; // except
 
           mPtrProbe.LadisProbe := mLadisProbe;
@@ -347,6 +350,7 @@ begin
           begin
             ManageInfo(E.Message, cIsFehler);
             // Falls ein Fehler aufgetreten ist, wird der Datensatz nicht gelöscht, sondern gleich zum nächsten gegangen.
+            continue;
           end;
         end;
       finally
@@ -357,7 +361,7 @@ begin
 
     for I := 0 to mProbenListe.Count - 1
     do begin
-        mPtrProbe := mProbenListe[i];
+      mPtrProbe := mProbenListe[i];
       try
         mSaveAction := mPtrProbe.SaveProbe;
         case mSaveAction of
