@@ -949,7 +949,6 @@ var
   mPtrBackupPbVersand,
   mPtrBackupDateiVersand: TPbVersand;
   mDateTimeInfoRec: TDateTimeInfoRec;
-  mAnalyseNr: Integer;
   // Diese Liste enthaelt die PB-Nr., bei denen sich der Kunde geaendert hat.
   mGeaenderteKundenListe,
   mPbVersandListe,
@@ -1004,23 +1003,18 @@ begin
       then begin
         // Ist das Abfrage-Query leer?
         if fPbVersandDB.SelectQuery.IsEmpty
-        then begin
-          // Das Abfrage-Query ist leer.
-          if(Trim(mPtrPbVersand.Analyse) <> '')
-          then TryStrToInt(mPtrPbVersand.Analyse,mAnalyseNr);
-
-          fPbVersandDB.IU_Versand(mPtrPbVersand.PbMitVersion,
-                                  mPtrPbVersand.PI,
-                                  mPtrPbVersand.KundeNr,
-                                  TPbVersandStatus.pbvsNeu,
-                                  mAnalyseNr,
-                                  Zugriff.Nummer,
-                                  mPtrPbVersand.Datei,
-                                  mPtrPbVersand.UnformatedFileTimeStamp,
-                                  mPtrPbVersand.ULfd,
-                                  mPtrPbVersand.FormularTyp
-                                  );
-        end;//if
+        // Das Abfrage-Query ist leer.
+        then fPbVersandDB.IU_Versand( mPtrPbVersand.PbMitVersion,
+                                      mPtrPbVersand.PI,
+                                      mPtrPbVersand.KundeNr,
+                                      TPbVersandStatus.pbvsNeu,
+                                      mPtrPbVersand.AnalyseAsInt,
+                                      Zugriff.Nummer,
+                                      mPtrPbVersand.Datei,
+                                      mPtrPbVersand.UnformatedFileTimeStamp,
+                                      mPtrPbVersand.ULfd,
+                                      mPtrPbVersand.FormularTyp
+                                      );
       end;//if
     end;//for
   finally
@@ -2218,7 +2212,8 @@ begin
     // Die Pruefberichts-Nummern und die PI-Nummern in die Rueckgabe-Listen kopieren.
     aExtractFn(aDatei, mPbListe, mPiListe, aDateiIndex + 1, aDateiAnz, mKundeNr, mAbgebrochen);
 
-    if Assigned(aZusatzDatenCheckFn) and not aZusatzDatenCheckFn(aDatei, mPbListe)
+    if Assigned(aZusatzDatenCheckFn)
+    and not aZusatzDatenCheckFn(aDatei, mPbListe)
     then exit;
 
     if mAbgebrochen
@@ -2233,8 +2228,8 @@ begin
     or (mPiNummer = 0)
     then raise EPbVersandManager.CreateFmt('Konnte in Datei "%s" keine PI-Nummern finden!', [aDatei]);
 
-    for j := 0 to mPbListe.Count - 1 do
-    begin
+    for j := 0 to mPbListe.Count - 1
+    do begin
       s := Copy(mPbListe[j], 1, 10);
       // Ist der aktuelle Eintrag aus PB-Liste ein ganzzahliger Wert?
       if not TryStrToInt64(s, mPbNummer)
@@ -2287,8 +2282,8 @@ begin
             )// Create
           ); //Add
       except
-        on E: EVersandData do
-          raise EPbVersandManager.Create(E.Message);
+        on E: EVersandData
+        do raise EPbVersandManager.Create(E.Message);
       end;
     end; // for
   finally
@@ -3135,36 +3130,34 @@ end;
 //1 Laedt die Versand-Daten aus der DB und kopiert sie in das Client-Dataset fuer die Formular-Ansicht.
 function TPbVersandManager.LadeVersandDaten(aPbVersandStatus: array of TPbVersandStatus; aLockType: TADOLockType; aMitarbeiterNr: Array of Integer): Boolean;
 begin
-    fVersandData.mtAbschluss.EmptyDataSet;
-    result := false;
-    if fPbVersandDB.LadeVersandDaten(aPbVersandStatus, aLockType, aMitarbeiterNr)
-    then
-    begin
-      result := true;
-      fPbVersandDB.SelectQuery.First;
-      while not fPbVersandDB.SelectQuery.Eof do
-      begin
-        try
-          if fVersandData.mtAbschluss.Locate('PB',
-            fPbVersandDB.SelectQuery.FieldByName('PB').AsString, []) then
-            continue;
+  fVersandData.mtAbschluss.EmptyDataSet;
+  result := false;
+  if fPbVersandDB.LadeVersandDaten(aPbVersandStatus, aLockType, aMitarbeiterNr)
+  then begin
+    result := true;
+    fPbVersandDB.SelectQuery.First;
+    while not fPbVersandDB.SelectQuery.Eof
+    do begin
+      try
+        if fVersandData.mtAbschluss.Locate('PB',fPbVersandDB.SelectQuery.FieldByName('PB').AsString, [])
+        then continue;
 
-          fVersandData.mtAbschluss.Insert();
-          fVersandData.mtAbschluss['PI'] := fPbVersandDB.SelectQuery.FieldByName('PI').AsLargeInt;
-          fVersandData.mtAbschluss['KundeNr'] := fPbVersandDB.SelectQuery.FieldByName('KundeNr').AsInteger;
-          fVersandData.mtAbschluss['KundeName'] := fPbVersandDB.SelectQuery.FieldByName('KundeName').AsString;
-          fVersandData.mtAbschluss['PB'] := fPbVersandDB.SelectQuery.FieldByName('PB').AsString;
-          fVersandData.mtAbschluss['Status'] := fPbVersandDB.SelectQuery.FieldByName('Status').AsInteger;
-          fVersandData.mtAbschluss['MitarbeiterNr'] := fPbVersandDB.SelectQuery.FieldByName('MitarbeiterNr').AsInteger;
-          fVersandData.mtAbschluss['Vorname'] := fPbVersandDB.SelectQuery.FieldByName('Vorname').AsString;
-          fVersandData.mtAbschluss['Nachname'] := fPbVersandDB.SelectQuery.FieldByName('Nachname').AsString;
-          fVersandData.mtAbschluss['NurDatei'] := fPbVersandDB.SelectQuery.FieldByName('NurDatei').AsString;
-          fVersandData.mtAbschluss.Post;
-        finally
-          fPbVersandDB.SelectQuery.Next;
-        end;
-      end; // while
-    end; // iif
+        fVersandData.mtAbschluss.Insert();
+        fVersandData.mtAbschluss['PI'] := fPbVersandDB.SelectQuery.FieldByName('PI').AsLargeInt;
+        fVersandData.mtAbschluss['KundeNr'] := fPbVersandDB.SelectQuery.FieldByName('KundeNr').AsInteger;
+        fVersandData.mtAbschluss['KundeName'] := fPbVersandDB.SelectQuery.FieldByName('KundeName').AsString;
+        fVersandData.mtAbschluss['PB'] := fPbVersandDB.SelectQuery.FieldByName('PB').AsString;
+        fVersandData.mtAbschluss['Status'] := fPbVersandDB.SelectQuery.FieldByName('Status').AsInteger;
+        fVersandData.mtAbschluss['MitarbeiterNr'] := fPbVersandDB.SelectQuery.FieldByName('MitarbeiterNr').AsInteger;
+        fVersandData.mtAbschluss['Vorname'] := fPbVersandDB.SelectQuery.FieldByName('Vorname').AsString;
+        fVersandData.mtAbschluss['Nachname'] := fPbVersandDB.SelectQuery.FieldByName('Nachname').AsString;
+        fVersandData.mtAbschluss['NurDatei'] := fPbVersandDB.SelectQuery.FieldByName('NurDatei').AsString;
+        fVersandData.mtAbschluss.Post;
+      finally
+        fPbVersandDB.SelectQuery.Next;
+      end;
+    end; // while
+  end; // iif
 end;
 
 {{
@@ -3481,16 +3474,8 @@ begin
           SucheXmlDateien(mInfoListe);
           // Excel-Dateien suchen
           SucheExcelDateien(mInfoListe);
-          // Bruker-Dateien suchen
-// TODO: CheckBrukerOrdner
-//        try
-//          if CheckBrukerOrdner()
-//          then DoBrukerDateien();
-//        except
-//          on E: Sysutils.Exception
-//          do mInfoListe.Add(E.Message);
-//        end;
-
+          //Einträge für die Brucker-Dateien in die DB werden beim Erzeugen des PDFs erstellt.
+          //Siehe Probe2.pas -> CheckBruker
           EvalVersion;
           // Aufbereiten der Daten fuer die Ans�cht im Versand-Formular
           PruefeStatus([TPbVersandStatus.pbvsNeu,TPbVersandStatus.pbvsVersendet,TPbVersandStatus.pbvsAbgeschlossen]);
