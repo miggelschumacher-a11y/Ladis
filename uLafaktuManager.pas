@@ -1061,6 +1061,12 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
               else mParameterListe.Add(Trim(Strip(AufSatz.Bezeichnung)));
             end;//if
 
+            if (CheckKeyword(Trim(Strip(AufSatz.Bezeichnung))) = TLafaktuDB.TKeywordAttr.Express)
+            then begin
+              s := StrKeepChars(Strip(AufSatz.Bezeichnung),cZiffern);
+              TryStrToInt(s,mExpress);
+            end;//if
+
             if k>0
             then begin
               // hier handelt es sich um einen gefundenen Artikel, keine Sammelrechnung
