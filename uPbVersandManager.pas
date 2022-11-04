@@ -3474,7 +3474,7 @@ begin
           SucheXmlDateien(mInfoListe);
           // Excel-Dateien suchen
           SucheExcelDateien(mInfoListe);
-          //Einträge für die Brucker-Dateien in die DB werden beim Erzeugen des PDFs erstellt.
+          //DB-Einträge für die Brucker-Dateien werden beim Erzeugen des PDFs erstellt.
           //Siehe Probe2.pas -> CheckBruker
           EvalVersion;
           // Aufbereiten der Daten fuer die Ans�cht im Versand-Formular

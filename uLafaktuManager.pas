@@ -743,7 +743,9 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
           if CheckBuchung(AufSatz)
           then begin
             k:=AnalyseVz.ReadInt(MerkLanr);           // Umstieg in 5/2011 von alt auf neu: andere Nr
-            if (Length(Stri(MerkLaNr))>=8) or (k>0)
+            FillChar(AnSatz,SizeOf(AnSatz),0);
+            if (Length(Stri(MerkLaNr))>=8)
+            or (k>0)
             then begin
               LoadAnalyseart(k,AnSatz);
               j:=StrukturVz.ReadStr(AufSatz.StrukturKey); // für eindeutige Zuordnung notwendig
@@ -904,7 +906,7 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
                     'PI'+LastPinr,
                     LastPbNr,
                     LastPaNr,
-                    Stri(MerkLaNr),
+                    Stri(AnSatz.Nummer),
                     mLastProbBez,
                     PosNr,
                     MerkLaNr,
@@ -928,81 +930,82 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
               Clear(AufSatz,Sizeof(AufSatz));  // mit Leersatz verbuchen
               AufSatz.MwstKz:=Data.MwstKz;
               for j:=1 to fFilesize(fStruktur)-1 do
-                begin
-                  ReadDatenSatz(fStruktur,j,Struktur);
-                  if (Struktur.KontoInland>0) and (Struktur.KontoEgAusland>0) and (Struktur.KontoSoAusland>0)
-                    then break;  // ok, habe Struktur mit Werten gefunden
-                end;
+              begin
+                ReadDatenSatz(fStruktur,j,Struktur);
+                if (Struktur.KontoInland>0)
+                and (Struktur.KontoEgAusland>0)
+                and (Struktur.KontoSoAusland>0)
+                then break;  // ok, habe Struktur mit Werten gefunden
+              end;
+
               if Data.MwstKz>0
-                          then
-                            begin
-                              k:=Struktur.KontoInland;
-                              if Length(Strip(Data.KuLand))>0
-                              then
-                              if Ups(Copy(Strip(Data.KuLand),1,3))<>'DEU'
-                                then k:=4003; // 23.02.2012 Sonderfälle mit MWSt+ohne UStID festgelegt
-                            end
-                          else
-                            if Length(Strip(Data.UmstId))>0
-                              then k:=Struktur.KontoEgAusland
-                              else k:=Struktur.KontoSoAusland;
+              then begin
+                k:=Struktur.KontoInland;
+                if Length(Strip(Data.KuLand))>0
+                then
+                if Ups(Copy(Strip(Data.KuLand),1,3))<>'DEU'
+                then k:=4003; // 23.02.2012 Sonderfälle mit MWSt+ohne UStID festgelegt
+              end
+              else if Length(Strip(Data.UmstId))>0
+              then k:=Struktur.KontoEgAusland
+              else k:=Struktur.KontoSoAusland;
 
-                        Clear(KostArr,Sizeof(KostArr));
-                        Clear(ar,Sizeof(ar));  // immer nur noch eine Zeile verbuchen, nicht sammeln
-                        Anzks:=0;
-                        AnzKs:=AnzKs+1;
-                        KostArr[AnzKs].Kostenstelle:=50110;
-                        KostArr[AnzKs].Anteil:=100;
-                        ks:=KostArr[1].Kostenstelle;
-                        ar.Konto:=1400;  // z.Zt fest
+            Clear(KostArr,Sizeof(KostArr));
+            Clear(ar,Sizeof(ar));  // immer nur noch eine Zeile verbuchen, nicht sammeln
+            Anzks:=0;
+            AnzKs:=AnzKs+1;
+            KostArr[AnzKs].Kostenstelle:=50110;
+            KostArr[AnzKs].Anteil:=100;
+            ks:=KostArr[1].Kostenstelle;
+            ar.Konto:=1400;  // z.Zt fest
 
-                        if mLafaktuFixDaten.FixData.FibuArt in [2,3] // Voreinstellung=DATEV gibt Ku-Nr vor
-                        then ar.Konto:=Data.KuNummer;
+            if mLafaktuFixDaten.FixData.FibuArt in [2,3] // Voreinstellung=DATEV gibt Ku-Nr vor
+            then ar.Konto:=Data.KuNummer;
 
-                        ar.GKonto:=k;
-                        ar.Kost:=0; //ks;
-                        if Data.UsdEurKurs_>0
-                          then  // 10.07.2017 USD ausgeben, umrechnung per Umrechnungskurs
-                            begin
-                              ar.Netto:=AufSatz.GesamtUsd;
-                              ar.Brutto:=AufSatz.GesamtUsd;
-                            end
-                          else
-                            begin
-                              ar.Netto:=AufSatz.GesamtNetto;
-                              ar.Brutto:=AufSatz.GesamtBrutto;
-                              ar.Mw:=AufSatz.GesamtBrutto-AufSatz.GesamtNetto;
-                            end;
+            ar.GKonto:=k;
+            ar.Kost:=0; //ks;
 
-                        ar.MwKz:=AufSatz.MwstKz;
-                        Einsummieren(AufSatz.GesamtNetto,AufSatz.GesamtBrutto);
-                        //trace(Strip(Data.RechnungNummer)+';'+Stri(Data.KuNummer)+': Diese Rg ist eine Null-Rechnung.');
-                        z:=z+1;
-                        if true // (ar[j].Brutto<>0) or (ar[j].Netto<>0)
-                         then
-                          begin
-                            BucheEx(ar.MwKz,
-                                    ar.Konto,
-                                    ar.GKonto,
-                                    ar.Kost,
-                                    ar.Brutto,
-                                    ar.Netto,
-                                    'PI'+LastPiNr,
-                                    'PB',
-                                    'PA',
-                                    Stri(MerkLaNr),
-                                    mLastProbBez,
-                                    PosNr,
-                                    MerkLaNr,
-                                    mPaketNr,
-                                    mBuchListe,
-                                    mParameterListe,
-                                    mLastFileModified,
-                                    mKompletteProbenBezListe.Text,
-                                    mExpress);
-                          end;
+            if Data.UsdEurKurs_>0
+              then  // 10.07.2017 USD ausgeben, umrechnung per Umrechnungskurs
+                begin
+                  ar.Netto:=AufSatz.GesamtUsd;
+                  ar.Brutto:=AufSatz.GesamtUsd;
+                end
+              else
+                begin
+                  ar.Netto:=AufSatz.GesamtNetto;
+                  ar.Brutto:=AufSatz.GesamtBrutto;
+                  ar.Mw:=AufSatz.GesamtBrutto-AufSatz.GesamtNetto;
+                end;
 
-            end;
+            ar.MwKz:=AufSatz.MwstKz;
+            Einsummieren(AufSatz.GesamtNetto,AufSatz.GesamtBrutto);
+            //trace(Strip(Data.RechnungNummer)+';'+Stri(Data.KuNummer)+': Diese Rg ist eine Null-Rechnung.');
+            z:=z+1;
+            if true // (ar[j].Brutto<>0) or (ar[j].Netto<>0)
+             then
+              begin
+                BucheEx(ar.MwKz,
+                        ar.Konto,
+                        ar.GKonto,
+                        ar.Kost,
+                        ar.Brutto,
+                        ar.Netto,
+                        'PI'+LastPiNr,
+                        'PB',
+                        'PA',
+                        Stri(AnSatz.Nummer),
+                        mLastProbBez,
+                        PosNr,
+                        MerkLaNr,
+                        mPaketNr,
+                        mBuchListe,
+                        mParameterListe,
+                        mLastFileModified,
+                        mKompletteProbenBezListe.Text,
+                        mExpress);
+              end; //if
+            end;//if
 
             SaveBuchungen(mBuchListe);
       finally
