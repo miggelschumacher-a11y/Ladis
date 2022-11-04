@@ -491,6 +491,7 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
           mBuchung.PosNr := PosNr;
           mBuchung.Nettobetrag := Netto1;
           mBuchung.Bruttobetrag := Betrag1;
+          mBuchung.LaNummer := aLaNr;
           // PiNr
           st := StrKeepChars(PiNr, Typen.cZiffern);
           TryStrToInt64(st,mPI64);
@@ -498,7 +499,7 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
           //Analyse
           mBuchung.Analyse := ArtNr;
           // PB
-          StringReplace(PbNr,'PB','',[]);
+          st := StringReplace(PbNr,'PB','',[]);
           TryStrToInt64(st,mPB64);
           mBuchung.PB := mPB64;
           //PaNr
@@ -1015,7 +1016,7 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
       end;
     end;
 
-    procedure AlleSammelArtikelNachVerbuchen(var fa : TFilestream; aBuchListe: TBuchListe; aAenderungDatumUnix: int64);
+    procedure AlleSammelArtikelNachVerbuchenEx(var fa : TFilestream; aBuchListe: TBuchListe; aAenderungDatumUnix: int64);
     var k,MerkLaNr,PosNr : integer;
         AufSatz : AuftragPostenType_LaFaktu;
         mPaketNr: integer;
@@ -1191,7 +1192,7 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
       end;//while
 
       if EinzelartikelFlag
-      then AlleSammelArtikelNachVerbuchen(fa, aBuchListe, mLastFileModified);
+      then AlleSammelArtikelNachVerbuchenEx(fa, aBuchListe, mLastFileModified);
   end;
 var
   mHeute: TDateTime;
