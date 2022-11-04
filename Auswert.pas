@@ -1862,8 +1862,8 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
           PageY:=PageY+1;
           SetSchrift(38,0,0,'Arial');
           if Sprache=1
-            then st:=gx('5464:(Values below and above lod)')
-            else st:=gx('5465:(Werte unterhalb und oberhalb der Bestimmungsgrenze)');
+          then st:= '(Values below and above Limit of Quantification)'
+          else st:=gx('5465:(Werte unterhalb und oberhalb der Bestimmungsgrenze)');
           PrintXYreal(2,PageY+0.5,st);
           RahmenXY(1,Trunc(PageY)-1,81,Trunc(PageY+0.9)+1,2,0,0);
           SetSchrift(34,0,0,'');   // statt 36
