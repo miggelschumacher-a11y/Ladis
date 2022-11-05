@@ -1600,9 +1600,9 @@ var i,j : integer;
             end
           else
           if (PCListe[j].Belegt=1) and
-              (not (Exp_Daten or FTP_Daten or FTP_Transfer or IMPORT_GLIMS or
-                    INAUS_Dateien or XML_PBEXPORT or XML_PBEXPALL or
-                    XML_PDFBATCH or SENDTAGPINACHDB or fTagesstatistikInDB )) //XF 30.09.2016
+              (not (Exp_Daten or FTP_Daten or FTP_Transfer or IMPORT_GLIMS
+                    or INAUS_Dateien or XML_PBEXPORT or XML_PBEXPALL or LAFAKTU_BUCHUNG
+                    or XML_PDFBATCH or SENDTAGPINACHDB or fTagesstatistikInDB )) //XF 30.09.2016
           then
             begin
               FileClose(fh); fh:=0;
