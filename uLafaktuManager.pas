@@ -370,6 +370,9 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
       if Gkto1=0
       then exit;
 
+     //Rechnung-Nr
+     TryStrToInt64(Strip(Data.RechnungNummer),mRechnungNr);
+
       GetKunde(Data.KuNummer,KuSatz);
       In16:=false;
       if StKz1=3 then In16:=true;  // 07.07.2020 es muss der zweite Eintrag hinter dem Konto genommen werden
@@ -467,8 +470,6 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
        end
      end else mWaehrung := 'EUR';
 
-     //Rechnung-Nr
-     TryStrToInt64(Strip(Data.RechnungNummer),mRechnungNr);
      mFindListe:= TBuchListe.Create;
      try
        // Gibt es schon eine Buchung mit den Suchparametern in der Liste?
@@ -590,7 +591,7 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
       LastPiNr,LastPbNr,LastPaNr,mLastProbBez: string;
       fa : TFilestream;
       PrSatz : ProbenType;
-      AufSatz : AuftragPostenType_LaFaktu;
+      mAufSatz : AuftragPostenType_LaFaktu;
       mPaketNr: Integer;
       mParameterModus: Boolean;
       mAktuelleBuchung: TBuchung;
@@ -638,11 +639,11 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
           if fAbbruch
           then exit;
 
-          fa.Read(AufSatz,Sizeof(AufSatz));
+          fa.Read(mAufSatz,Sizeof(mAufSatz));
 
-          if (AufSatz.LaNummer>0)
+          if (mAufSatz.LaNummer>0)
           then begin
-            MerkLaNr:=AufSatz.LaNummer;
+            MerkLaNr:=mAufSatz.LaNummer;
             PosNr:=PosNr+1;
             mParameterListe.Clear;
             mKompletteProbenBezListe.Clear;
@@ -651,18 +652,18 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
 
           if mParameterModus
           then begin
-            if (CheckKeyword(Trim(Strip(AufSatz.Bezeichnung))) = TLafaktuDB.TKeywordAttr.Ohne)
+            if (CheckKeyword(Trim(Strip(mAufSatz.Bezeichnung))) = TLafaktuDB.TKeywordAttr.Ohne)
             then mParameterModus := false
-            else mParameterListe.Add(Trim(Strip(AufSatz.Bezeichnung)));
+            else mParameterListe.Add(Trim(Strip(mAufSatz.Bezeichnung)));
           end;//if
 
-          if (CheckKeyword(Trim(Strip(AufSatz.Bezeichnung))) = TLafaktuDB.TKeywordAttr.Express)
+          if (CheckKeyword(Trim(Strip(mAufSatz.Bezeichnung))) = TLafaktuDB.TKeywordAttr.Express)
           then begin
-            s := StrKeepChars(Strip(AufSatz.Bezeichnung),cZiffern);
+            s := StrKeepChars(Strip(mAufSatz.Bezeichnung),cZiffern);
             TryStrToInt(s,mExpress);
           end;//if
 
-          st:=Strip(AufSatz.Bezeichnung);
+          st:=Strip(mAufSatz.Bezeichnung);
           if (Pos('Intertek-Auftrag-Nr. ',st)=1) or        // nach PA-Nr suchen, ist so fest verankert
              (Pos('Intertek-Order-No. ',st)=1)
           then begin
@@ -671,7 +672,7 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
             LastPaNr:=Copy(st,1,8);  // PA-Nr extrahiert
           end;
 
-          st:=Strip(AufSatz.Bezeichnung);
+          st:=Strip(mAufSatz.Bezeichnung);
           if (Pos('Prüfbericht-Nr. PB',st)=1)          // nach PB-Nr suchen, mit festen Texten
           then begin
             i:=Pos('PB',st); if i>0 then Delete(st,1,i+1);
@@ -680,7 +681,7 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
             LastPbNr:='PB'+Copy(st,1,14);  // PB-Nr extrahiert
           end;
 
-          st:=Strip(AufSatz.Bezeichnung);
+          st:=Strip(mAufSatz.Bezeichnung);
           if (Pos('Analytical Report No.',st)=1)
           then begin
             i:=Pos('No.',st); if i>0 then Delete(st,1,i+2);
@@ -689,7 +690,7 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
             LastPbNr:='PB'+Copy(st,1,14);  // PB-Nr extrahiert
           end;
 
-          st:=Strip(AufSatz.Bezeichnung);
+          st:=Strip(mAufSatz.Bezeichnung);
           if (Pos('Unsere Nr: PI',st)=1) or        // 17.02.2012 zusätzliche Suche über PI eingebaut
              (Pos('Our Reference: PI',st)=1)
           then begin
@@ -705,7 +706,7 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
             LastArchivMj:=mj;
           end;
 
-          st:=Strip(AufSatz.Bezeichnung);
+          st:=Strip(mAufSatz.Bezeichnung);
           if (Pos('Ihre Probe: ',st)=1) or        // 19.02.2019 zusätzliche Angabe für Excelliste
              (Pos('Your Reference: ',st)=1)
           then begin
@@ -718,17 +719,17 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
             mLastProbBez:=st;  // Probenbezeichnung extrahiert
           end;
 
-          mKompletteProbenBezListe.Add(Strip(AufSatz.Bezeichnung));
+          mKompletteProbenBezListe.Add(Strip(mAufSatz.Bezeichnung));
 
           if RgArt=2
           // eine Proforma-Rg verbuchen, Rabatt berücksichtigen
           then begin
-            AufSatz.RabattProzentNeu:=AufSatz.RabattProzentNeu+PRabatt;
-            r:=Round(AufSatz.Menge*AufSatz.Einzelpreis);
-            r:=Round(r-r*AufSatz.RabattProzentNeu/100);
-            AufSatz.GesamtNetto:=Val64(Rdms(r));
-            AufSatz.GesamtBrutto:=AufSatz.GesamtNetto;
-            MwKz:=AufSatz.MwstKz;
+            mAufSatz.RabattProzentNeu:=mAufSatz.RabattProzentNeu+PRabatt;
+            r:=Round(mAufSatz.Menge*mAufSatz.Einzelpreis);
+            r:=Round(r-r*mAufSatz.RabattProzentNeu/100);
+            mAufSatz.GesamtNetto:=Val64(Rdms(r));
+            mAufSatz.GesamtBrutto:=mAufSatz.GesamtNetto;
+            MwKz:=mAufSatz.MwstKz;
 
             if Data.MwstKz=0
             then MwKz:=0;
@@ -738,10 +739,10 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
             else MwSatz:=0;
 
             if MwSatz>0
-            then AufSatz.GesamtBrutto:=AufSatz.GesamtBrutto+Val64(Rdm(AufSatz.GesamtNetto*MwSatz/10000));
+            then mAufSatz.GesamtBrutto:=mAufSatz.GesamtBrutto+Val64(Rdm(mAufSatz.GesamtNetto*MwSatz/10000));
           end;
 
-          if CheckBuchung(AufSatz)
+          if CheckBuchung(mAufSatz)
           then begin
             k:=AnalyseVz.ReadInt(MerkLanr);           // Umstieg in 5/2011 von alt auf neu: andere Nr
             FillChar(AnSatz,SizeOf(AnSatz),0);
@@ -749,7 +750,7 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
             or (k>0)
             then begin
               LoadAnalyseart(k,AnSatz);
-              j:=StrukturVz.ReadStr(AufSatz.StrukturKey); // für eindeutige Zuordnung notwendig
+              j:=StrukturVz.ReadStr(mAufSatz.StrukturKey); // für eindeutige Zuordnung notwendig
               if j=0
                 then     // hole jetzt über die PI-Nummer die gültige Struktur
                   begin
@@ -767,7 +768,7 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
               if j=0 then j:=StrukturVz.ReadStr(AnSatz.StrukturKey[1]); // Zuordnung nach Analysenart nur für (1) möglich
               ReadDatenSatz(fStruktur,j,Struktur);
 
-              if AufSatz.MwstKz>0
+              if mAufSatz.MwstKz>0
                 then
                   begin
                     k:=Struktur.KontoInland;
@@ -794,14 +795,14 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
                 end;
               end;//for
             end
-            else if AufSatz.PaketFlag=1
+            else if mAufSatz.PaketFlag=1
             then begin
               GetPaket(MerkLaNr,PaketSatz);
               mPaketNr := PaketSatz.Nummer;
               k:=AnalyseVz.ReadInt(PaketSatz.AnalyseArr15[1].e[1]);
               LoadAnalyseart(k,AnSatz);
               //k:=0;
-              j:=StrukturVz.ReadStr(AufSatz.StrukturKey);
+              j:=StrukturVz.ReadStr(mAufSatz.StrukturKey);
               if j=0
               // hole jetzt über die PI-Nummer die gültige Struktur
               then begin
@@ -823,7 +824,7 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
               then j:=StrukturVz.ReadStr(AnSatz.StrukturKey[1]);
 
               ReadDatensatz(fStruktur,j,Struktur);
-              if AufSatz.MwstKz>0
+              if mAufSatz.MwstKz>0
               then begin
                 k:=Struktur.KontoInland;
                 if Length(Strip(Data.KuLand))>0
@@ -850,7 +851,7 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
             end
             else begin
               LoadLager(LagerNrVz.ReadInt(MerkLanr),ArSatz);
-              if AufSatz.MwstKz>0
+              if mAufSatz.MwstKz>0
                 then
                   begin
                     k:=ArSatz.KontoInland;
@@ -883,20 +884,20 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
 
             ar.GKonto:=k;
             ar.Kost:=0; //ks;
-            ne:=AufSatz.GesamtNetto;
-            br:=AufSatz.GesamtBrutto;
+            ne:=mAufSatz.GesamtNetto;
+            br:=mAufSatz.GesamtBrutto;
 
             if Data.UsdEurKurs_>0
             // 10.07.2017 USD ausgeben, umrechnung per Umrechnungskurs
             then begin
-              ne:=AufSatz.GesamtUsd;
-              br:=AufSatz.GesamtUsd;
+              ne:=mAufSatz.GesamtUsd;
+              br:=mAufSatz.GesamtUsd;
             end;
 
             ar.Netto:=ne;
             ar.Brutto:=br;
             ar.Mw:=br-ne;
-            ar.MwKz:=AufSatz.MwstKz;
+            ar.MwKz:=mAufSatz.MwstKz;
             Einsummieren(ne,br);
             BucheEx(ar.MwKz,
                     ar.Konto,
@@ -921,15 +922,15 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
           end;//if
 
           if not mParameterModus
-          and (CheckKeyword(Trim(Strip(AufSatz.Bezeichnung))) = TLafaktuDB.TKeywordAttr.ParameterStart)
+          and (CheckKeyword(Trim(Strip(mAufSatz.Bezeichnung))) = TLafaktuDB.TKeywordAttr.ParameterStart)
           then mParameterModus := true;
         end; // while
 
         if (BereitsGebuchtFlag=false)  // Rechnungen ohne Posten auch buchen, um RgNr zu übermitteln
           then
             begin
-              Clear(AufSatz,Sizeof(AufSatz));  // mit Leersatz verbuchen
-              AufSatz.MwstKz:=Data.MwstKz;
+              Clear(mAufSatz,Sizeof(mAufSatz));  // mit Leersatz verbuchen
+              mAufSatz.MwstKz:=Data.MwstKz;
               for j:=1 to fFilesize(fStruktur)-1 do
               begin
                 ReadDatenSatz(fStruktur,j,Struktur);
@@ -969,18 +970,18 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
             if Data.UsdEurKurs_>0
               then  // 10.07.2017 USD ausgeben, umrechnung per Umrechnungskurs
                 begin
-                  ar.Netto:=AufSatz.GesamtUsd;
-                  ar.Brutto:=AufSatz.GesamtUsd;
+                  ar.Netto:=mAufSatz.GesamtUsd;
+                  ar.Brutto:=mAufSatz.GesamtUsd;
                 end
               else
                 begin
-                  ar.Netto:=AufSatz.GesamtNetto;
-                  ar.Brutto:=AufSatz.GesamtBrutto;
-                  ar.Mw:=AufSatz.GesamtBrutto-AufSatz.GesamtNetto;
+                  ar.Netto:=mAufSatz.GesamtNetto;
+                  ar.Brutto:=mAufSatz.GesamtBrutto;
+                  ar.Mw:=mAufSatz.GesamtBrutto-mAufSatz.GesamtNetto;
                 end;
 
-            ar.MwKz:=AufSatz.MwstKz;
-            Einsummieren(AufSatz.GesamtNetto,AufSatz.GesamtBrutto);
+            ar.MwKz:=mAufSatz.MwstKz;
+            Einsummieren(mAufSatz.GesamtNetto,mAufSatz.GesamtBrutto);
             //trace(Strip(Data.RechnungNummer)+';'+Stri(Data.KuNummer)+': Diese Rg ist eine Null-Rechnung.');
             z:=z+1;
             if true // (ar[j].Brutto<>0) or (ar[j].Netto<>0)
