@@ -1892,7 +1892,6 @@ begin
     NORMAL_RUN := not Exp_Daten
                   and not FTP_Daten
                   and not FTP_Transfer
-                  and not fTagesstatistikInDB
                   and not XML_PBEXPORT
                   and not XML_PBEXPALL
                   and not INAUS_Dateien
@@ -1987,7 +1986,7 @@ begin
   if (not Exp_Daten) and                                                        //XF 23.03.2017
      (not FTP_Daten) and
      (not FTP_Transfer)and
-     (not not fTagesstatistikInDB) and
+     (not fTagesstatistikInDB) and
      (not INAUS_Dateien) and
      (not XML_PBEXPORT) and
      (not XML_PDFBATCH) and
@@ -2932,19 +2931,19 @@ begin
         Close;
         exit;
       end;
-  if DatumVali(ErstellDatum)<Fix.FixData.LetztesPrgDat
-    then
-      begin
-        WinClr(gx('61:Programm zu alt!'));
-        WinSet(gx('62:Achtung!'));
-        WinSet(gx('63:Sie haben Ihr Programm mit einer älteren Version überschrieben!'));
-        WinSet(gx('64:Kopieren Sie das letzte Update vom ')+DatumStri(Fix.FixData.LetztesPrgDat)+gx('65: oder eine'));
-        WinSet(gx('66:neuere Version wieder ein und starten das Programm dann erneut.'));
-        WinSet(gx('67:Auf anderem Wege lässt sich das Programm nicht ausführen.'));
-        WinShowIcon(0,2,control);
-        Close;
-        exit;
-      end;
+//  if DatumVali(ErstellDatum)<Fix.FixData.LetztesPrgDat
+//    then
+//      begin
+//        WinClr(gx('61:Programm zu alt!'));
+//        WinSet(gx('62:Achtung!'));
+//        WinSet(gx('63:Sie haben Ihr Programm mit einer älteren Version überschrieben!'));
+//        WinSet(gx('64:Kopieren Sie das letzte Update vom ')+DatumStri(Fix.FixData.LetztesPrgDat)+gx('65: oder eine'));
+//        WinSet(gx('66:neuere Version wieder ein und starten das Programm dann erneut.'));
+//        WinSet(gx('67:Auf anderem Wege lässt sich das Programm nicht ausführen.'));
+//        WinShowIcon(0,2,control);
+//        Close;
+//        exit;
+//      end;
   if DatumVali(ErstellDatum)>Fix.FixData.LetztesPrgDat
     then
       begin
