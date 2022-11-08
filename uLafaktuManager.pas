@@ -84,14 +84,15 @@ type
     procedure DoAbbruch(Sender: TObject);
     procedure DoAction(aActionProc: TLafaktuActionFn; aFehlerProc: TLafaktuFehlerFn = nil; const aInfoText: string = '');
     class procedure StaticDoExport(const aConnectionString: string; aVonDatum, aBisDatum: TDateTime; aMitInfo: Boolean); static;
-    class procedure StaticAuswertWirtschaftspruefer(const aConnectionString: string; aAutoRun: Boolean; const aFiBuUebergabeVerzeichnis: string = ''); static;
+    class procedure StaticAuswertWirtschaftsprueferCSV(const aConnectionString: string; aAutoRun: Boolean; const aFiBuUebergabeVerzeichnis: string = ''); static;
+    class procedure StaticAuswertWirtschaftsprueferDB(const aConnectionString: string; aAutoRun: Boolean; const aFiBuUebergabeVerzeichnis: string = ''); static;
     class procedure StaticShowBelege(const aConnectionString: string); static;
     procedure DoExport(aVonDatum, aBisDatum: TDateTime);
     procedure DoMemData(aClearBrowData: Boolean);
     procedure ClearBrowData;
     function LadeEinenBeleg(aBelegNr, aJahr: Integer; aLafakturBelegTyp: TLafaktuBelegTyp): Boolean;
-    procedure AuswertWirtschaftspruefer(aAutoRun: Boolean; vz: string = '');
-    procedure AuswertWirtschaftspruefer1(aAutoRun: Boolean; vz: string = '');
+    procedure AuswertWirtschaftsprueferDB(aAutoRun: Boolean; vz: string = '');
+    procedure AuswertWirtschaftsprueferCSV(aAutoRun: Boolean; vz: string = '');
     property GutschriftList: TGutschriftList read fGutschriftList write fGutschriftList;
     property RechnungList: TRechnungList read fRechnungList write fRechnungList;
     property LafaktuMemData: TLafaktuMemData read fLafaktuMemData write fLafaktuMemData;
@@ -149,7 +150,984 @@ begin
   inherited Destroy;
 end;
 
-procedure TLafaktuManager.AuswertWirtschaftspruefer(aAutoRun: Boolean; vz: string = '');
+procedure TLafaktuManager.AuswertWirtschaftsprueferCSV(aAutoRun: Boolean; vz: string = '');
+var z,k,ks,nr,sn,MerkLaNr : integer;
+    st,fn : string;
+    sa : astring;
+    ne,br : int64;
+    //GutSumE,RgSumE,GutSumD,RgSumD_ : int64;
+    GutAnz,RgAnz : integer;
+    //BiodataRgNetto,BiodataRgBrutto,BiodataGutNetto,BiodataGutBrutto : int64;
+    ApplicaRgNettoE,ApplicaRgBruttoE,ApplicaGutNettoE,ApplicaGutBruttoE : int64;
+    ApplicaRgNettoD,ApplicaRgBruttoD,ApplicaGutNettoD,ApplicaGutBruttoD : array [0..3] of int64;
+    b,found : boolean;
+    //Errorcode : integer;
+    BuchMJ : TMonatJahr;
+    KostenStl : TStringlist;
+    KontenStl : TStringlist;
+    KontoStkzStl : TStringlist;
+    IntercompanyStl : TStringlist;
+    Data : AuftragType_LaFaktu;
+    KuSatz : KundenType;
+    Drucker:TDru;
+    Jahr : integer;
+    Struktur : StrukturType;
+    fAuftrag : integer;
+    AuftragNrVz : TMVerz;
+    fProforma : integer;
+    ProformaVz : TMVerz;
+    AnSatz : AnalyseType;
+    ArSatz : ArtikelType;
+    PaketSatz : PaketType;
+    VonDat,BisDat : TTag;
+    Info : TInfoTextanzeige;
+    CsvFs : TFileStream;
+    mLafaktuFixDaten: TLafaktuFixDaten;
+    KostArr : array [1..5] of record Kostenstelle,Anteil : integer; end;
+    ar : record
+                               Konto,GKonto : integer;
+                               Netto,Mw,Brutto : int64;
+                               Mwkz : byte;
+                               Kost : integer;
+                           end;
+    procedure Buche(StKz1:byte; Kto1,GKto1,Kost1:integer; Betrag1,Netto1:int64; PiNr,PbNr,PaNr,ArtNr,Probenbez:string; PosNr:integer);
+    var i,j : integer;
+        In16 : boolean;
+        txt,st,ps : string;
+        sa : astring;
+        sh : char;
+    begin
+      if Gkto1=0 then exit;
+      //Kost1:=0;  // derzeit hier nicht verwenden
+      GetKunde(Data.KuNummer,KuSatz);
+      In16:=false;
+      if StKz1=3 then In16:=true;  // 07.07.2020 es muss der zweite Eintrag hinter dem Konto genommen werden
+      StKz1:=0; // jetzt automatisch selbst belegen
+      for i:=0 to KontoStkzStl.Count-1 do
+        begin
+          st:=KontoStkzStl[i];
+          j:=Pos(';',st);
+          if j>0
+            then
+              begin
+                if ValNr(Copy(st,1,j-1))=GKto1
+                  then
+                    begin
+                      StKz1:=ValNr(Copy(st,j+1,5));  // wird hiermit neu belegt
+                      if In16
+                        then
+                          begin
+                            Delete(st,1,j);
+                            j:=Pos(';',st);
+                            if j>0
+                              then StKz1:=ValNr(Copy(st,j+1,5));  // den zweiten Eintrag nehmen
+                          end;
+                      break;                         // nicht mehr weitersuchen, 1.Fundstelle nehmen
+                    end;
+              end;
+        end;
+      if KuSatz.InterCompanyKz=1   // 1=Intercompany-Kennzeichen, Konto übersetzen
+        then
+          begin
+            for i:=0 to IntercompanyStl.Count-1 do
+              begin
+                st:=IntercompanyStl[i];
+                j:=Pos(';',st);
+                if j>0
+                  then
+                    begin
+                      if ValNr(Copy(st,1,j-1))=GKto1
+                        then
+                          begin
+                            GKto1:=ValNr(Copy(st,j+1,8));  // wird hiermit neu belegt
+                            break;                         // nicht nochmal weitersuchen!
+                          end;
+                    end;
+              end;
+          end;
+      sh:='S';
+      Txt:='K:'+Strip(Data.KuName1);
+      if (Data.RechGut='G') or (Data.RechGut='H')
+        then
+          begin
+            Betrag1:=-Betrag1;                   // nicht umdrehen
+            Netto1:=-Netto1;
+            ar.Netto:=-ar.Netto;   // hinzugefügt 18.05.2009 fraglich 30.10.2017
+            ar.Mw:=-ar.Mw;
+            ar.Brutto:=-ar.Brutto;
+            Txt:='G:'+Strip(Data.KuName1);
+          end;
+      if Data.KuNummer>0
+        then
+          begin
+            if (KuSatz.FibuKuNr<>KuSatz.Nummer) and (KuSatz.FibuKuNr>0)
+              then
+                begin
+                  Txt:=Txt+' '+Stri(KuSatz.Nummer); // 09.08.2016 Fr.Gamradt
+                  {Data.KuNummer:=KuSatz.FibuKuNr;  // 20.06.2016 neues Feld umsetzen, falls belegt
+                  if (Data.KuNummer<10000) or (Data.KuNummer>29999)
+                    then Data.KuNummer:=0; // Fehler vermeiden/produzieren
+                  Kto1:=Data.KuNummer; } // 22.08.2016 nachgebessert
+                  Kto1:=KuSatz.FibuKuNr; // 29.08.2016 nachgebessert, nicht den übergeordneten Datensatz ändern!!! Folgezeile sonst falsch
+                  if (Kto1<10000) or (Kto1>29999)
+                    then Kto1:=0; // Fehler vermeiden/produzieren
+                end;
+          end;
+      if ar.Mwkz=1
+        then                // mw neu errechnen wg. Verprobung, P.Schneider(Desk) 07.06.2010
+          begin
+            ar.Mw:=Val64(Rdm(ar.Netto*19/10000));  // 19%
+            ar.Brutto:=ar.Netto+ar.Mw;
+            Betrag1:=ar.Brutto;
+            Netto1:=ar.Netto;
+          end;
+      if ar.Mwkz=3
+        then                // mw neu errechnen 07.07.2020 mit 16%
+          begin
+            ar.Mw:=Val64(Rdm(ar.Netto*16/10000));  // 16%
+            ar.Brutto:=ar.Netto+ar.Mw;
+            Betrag1:=ar.Brutto;
+            Netto1:=ar.Netto;
+          end;
+
+      with Drucker do
+        begin
+          if (PrintNr<=0) or (PrintNr>65)
+            then
+              begin
+                if PrintNr>0 then PrintNewpage;
+                StartPage(2,Sonstig.WFix.DruckerOffset[PrintNr].x,WFix.DruckerOffset[PrintNr].y);
+//                PrintStand('Wirtschaftsprüfer-Liste '+DatumStriKurz(VonDat)+'-'+DatumStriKurz(BisDat));
+                PrintNr:=5;
+                SetSchrift(36,0,0,'');
+                PrintXYR(8,-1,'Ku.Nr');
+                PrintXYR(17,-1,'Konto');
+                PrintXYR(23,-1,'Mw-Kz');
+                PrintXYR(32,-1,'Netto');
+                PrintXYR(45,-1,'Bruttobetrag');
+                PrintXY(50,-1,'Rg-Nummer');
+                PrintXY(60,-1,'Buchungstext');
+                RahmenXY(1,PrintNr,80,PrintNr,1,0,0);
+                PrintNewline;
+              end;
+          PrintXYR( 8,-1,Stri(Kto1));
+          PrintXYR(17,-1,Stri(GKto1));
+          PrintXYR(23,-1,Stri(Stkz1));
+          PrintXYR(32,-1,Rdm64(Netto1));
+          PrintXYR(45,-1,Rdm64(Betrag1));
+          PrintXY (47,-1,sh);
+          PrintXY (50,-1,Lefts(Strip(Data.RechnungNummer),12));
+          PrintXY (60,-1,Lefts(Txt,22));
+          if Data.UsdEurKurs_>0
+            then
+              case Data.UsdArt of
+               0 : PrintXY(80,-1,'$');  // in USD erstellt
+               1 : PrintXY(81,-1,'CAD');  // 27.08.2019
+               else PrintXY(80,-1,'---');
+              end;
+          PrintNewline;
+        end;
+
+      ps:='"'+Strip(Data.RechnungNummer)+'";'+
+          '"'+Stri(PosNr)+'";'+
+          '"D'+Stri(Kto1)+'";"'+
+          Rights('00000'+Stri(GKto1),5)+'";"'+
+          Stri(StKz1)+'";"'+     // abhängig vom Erlöskonto, 101 o. 226 o. 0 o. 99, s.o.
+          Rdm64k(Netto1)+'";"'+
+          Rdm64k(Betrag1)+'";"'+
+          Strip(Txt)+'";"';
+      st:=DatumStri(Data.RechDat); Delete(st,7,2);
+      ps:=ps+
+          st+'";';
+      if Data.UsdEurKurs_>0   // 10.07.2017 lt. Mail Fr.Nolte
+        then
+          case Data.UsdArt of
+           0 : ps:=ps+'"USD";';
+           1 : ps:=ps+'"CAD";';
+           2 : ps:=ps+'"---";';
+          end
+        else ps:=ps+'"EUR";';
+      ps:=ps+
+          '"'+Strip(PiNr)+'";'+
+          '"'+Strip(PbNr)+'";'+
+          '"'+Strip(PaNr)+'";'+
+          '"'+Strip(ArtNr)+'";'+
+          '"'+Strip(ProbenBez)+'";';  // 19.02.2019
+
+      ps:=ps+#$0d#$0a;
+      sa:=Ansistring(ps);
+      CsvFs.Write(sa[1],Length(sa));
+
+      if (Data.RechGut='G') or (Data.RechGut='H')
+        then
+                  begin
+                    GutAnz:=GutAnz+1;
+                    {if Data.UsdEurKurs>0
+                      then GutSumD:=GutSumD+Betrag1
+                      else GutSumE:=GutSumE+Betrag1;}
+                  end
+        else
+                  begin
+                    RgAnz:=RgAnz+1;
+                    {if Data.UsdEurKurs>0
+                      then RgSumD_:=RgSumD_+Betrag1
+                      else RgSumE:=RgSumE+Betrag1;}
+                  end;
+      //zs:=Rights('0'+Stri(Data.SkontoTage),2)+'00'+Rights('0'+Stri(Data.NettoTage),2);
+    end;
+    procedure Einsummieren(Netto,Brutto:int64);
+    begin
+                            if (Data.RechGut='G') or (Data.RechGut='H')
+                              then
+                                begin
+                                  if Data.UsdEurKurs_>0
+                                    then
+                                      begin
+                                        ApplicaGutNettoD[Data.UsdArt]:=ApplicaGutNettoD[Data.UsdArt]-Netto;
+                                        ApplicaGutBruttoD[Data.UsdArt]:=ApplicaGutBruttoD[Data.UsdArt]-Brutto;
+                                      end
+                                    else
+                                      begin
+                                        ApplicaGutNettoE:=ApplicaGutNettoE-Netto;
+                                        ApplicaGutBruttoE:=ApplicaGutBruttoE-Brutto;
+                                      end;
+                                end
+                              else
+                                begin
+                                  if Data.UsdEurKurs_>0
+                                    then
+                                      begin
+                                        ApplicaRgNettoD[Data.UsdArt]:=ApplicaRgNettoD[Data.UsdArt]+Netto;
+                                        ApplicaRgBruttoD[Data.UsdArt]:=ApplicaRgBruttoD[Data.UsdArt]+Brutto;
+                                      end
+                                    else
+                                      begin
+                                        ApplicaRgNettoE:=ApplicaRgNettoE+Netto;
+                                        ApplicaRgBruttoE:=ApplicaRgBruttoE+Brutto;
+                                      end;
+                                end;
+    end;
+    procedure EinenAuftragVerbuchen(RgArt,nr:integer; PRabatt:real);
+    var i,j,k,AnzKs,MwKz,PosNr : integer;
+        r,MwSatz : real;
+        //cbr,cne,gbr,gne : int64;
+        mj,LastArchivMJ : TMonatJahr;
+        //traceflag : boolean;
+        //NichtNull : boolean;
+        BereitsGebuchtFlag : boolean;
+        st : string;
+        LastPiNr,LastPbNr,LastPaNr,LastProbBez : string;
+        //Stl : TStringlist;
+        fa : TFilestream;
+        PrSatz : ProbenType;
+        AufSatz : AuftragPostenType_LaFaktu;
+    begin
+      //Stl:=TStringlist.Create;
+      Clear(ar,Sizeof(ar));
+      MerkLaNr:=0; LastPiNr:=''; LastArchivMj:=0; LastPbNr:=''; LastPaNr:=''; LastProbBez:='';
+      OpenAuftrag(RgArt,Jahr,nr,fa);
+      fa.Position:=0;
+      //gbr:=0; gne:=0;
+      PosNr:=0; BereitsGebuchtFlag:=false;
+      while fa.Position<fa.Size do
+        begin
+          fa.Read(AufSatz,Sizeof(AufSatz));
+          if AufSatz.LaNummer>0
+            then MerkLaNr:=AufSatz.LaNummer;
+          if AufSatz.LaNummer>0 then PosNr:=PosNr+1;
+          st:=Strip(AufSatz.Bezeichnung);
+          if (Pos('Intertek-Auftrag-Nr. ',st)=1) or        // nach PA-Nr suchen, ist so fest verankert
+             (Pos('Intertek-Order-No. ',st)=1)
+            then
+              begin
+                i:=Pos(' ',st); if i>0 then Delete(st,1,i);
+                st:=Strip(st);
+                LastPaNr:=Copy(st,1,8);  // PA-Nr extrahiert
+              end;
+          st:=Strip(AufSatz.Bezeichnung);
+          if (Pos('Prüfbericht-Nr. PB',st)=1)          // nach PB-Nr suchen, mit festen Texten
+            then
+              begin
+                i:=Pos('PB',st); if i>0 then Delete(st,1,i+1);
+                i:=Pos('vom',st); if i>0 then Delete(st,i,255);
+                st:=Strip(st);
+                LastPbNr:='PB'+Copy(st,1,14);  // PB-Nr extrahiert
+              end;
+          st:=Strip(AufSatz.Bezeichnung);
+          if (Pos('Analytical Report No.',st)=1)
+            then
+              begin
+                i:=Pos('No.',st); if i>0 then Delete(st,1,i+2);
+                i:=Pos('dated',st); if i>0 then Delete(st,i,255);
+                st:=Strip(st);
+                LastPbNr:='PB'+Copy(st,1,14);  // PB-Nr extrahiert
+              end;
+
+          st:=Strip(AufSatz.Bezeichnung);
+          if (Pos('Unsere Nr: PI',st)=1) or        // 17.02.2012 zusätzliche Suche über PI eingebaut
+             (Pos('Our Reference: PI',st)=1)
+            then
+              begin
+                i:=Pos(':',st); if i>0 then Delete(st,1,i);
+                st:=Strip(st);
+                if Copy(st,1,2)='PI' then Delete(st,1,2) else st:='';
+                LastPiNr:=Copy(st,1,10);  // PI-Nr extrahiert
+                mj:=GetMJ(Vali(Copy(LastPiNr,3,2)),Vali(Copy(LastPiNr,1,2))+2000);
+                if mj<>LastArchivMj
+                  then OpenArchiv(mj);
+                LastArchivMj:=mj;
+              end;
+
+          st:=Strip(AufSatz.Bezeichnung);
+          if (Pos('Ihre Probe: ',st)=1) or        // 19.02.2019 zusätzliche Angabe für Excelliste
+             (Pos('Your Reference: ',st)=1)
+            then
+              begin
+                i:=Pos(':',st); if i>0 then Delete(st,1,i);
+                st:=Strip(st);
+                LastProbBez:=st;  // Probenbezeichnung extrahiert
+              end;
+
+          if RgArt=2
+            then    // eine Proforma-Rg verbuchen, Rabatt berücksichtigen
+              begin
+                AufSatz.RabattProzentNeu:=AufSatz.RabattProzentNeu+PRabatt;
+                r:=Round(AufSatz.Menge*AufSatz.Einzelpreis);
+                r:=Round(r-r*AufSatz.RabattProzentNeu/100);
+                AufSatz.GesamtNetto:=Val64(Rdms(r));
+                AufSatz.GesamtBrutto:=AufSatz.GesamtNetto;
+                MwKz:=AufSatz.MwstKz;
+                if Data.MwstKz=0 then MwKz:=0;
+                if MwKz in [1..3]
+                  then MwSatz:=Data.RechnungMwstSatz[MwKz]
+                  else MwSatz:=0;
+                if MwSatz>0
+                  then AufSatz.GesamtBrutto:=AufSatz.GesamtBrutto+Val64(Rdm(AufSatz.GesamtNetto*MwSatz/10000));
+              end;
+          if AufSatz.GesamtNetto<>0  // true nicht möglich 09.08.2016 auch Null-Rechnungen verbuchen
+            then
+              begin
+                //traceflag:=false;
+                //cbr:=0; cne:=0;
+                //gbr:=gbr+AufSatz.GesamtBrutto;
+                //gne:=gne+AufSatz.GesamtNetto;
+                {
+                if (MerkLanr=13037021) or
+                 (MerkLanr=13037170) or
+                 (MerkLanr=13037031) or
+                 (MerkLanr=13037020) or
+                 (MerkLanr=13037030)
+                then
+                  begin
+                    for j:=1 to ParamCount do if Ups(ParamStr(j))='/T' then TraceFlag:=true;
+                  end; }
+                k:=AnalyseVz.ReadInt(MerkLanr);           // Umstieg in 5/2011 von alt auf neu: andere Nr
+                if (Length(Stri(MerkLaNr))>=8) or (k>0)
+                  then
+                    begin
+                      //k:=AnalyseVz.ReadInt(MerkLanr);
+                      LoadAnalyseart(k,AnSatz);
+                      //k:=0;
+                      j:=StrukturVz.ReadStr(AufSatz.StrukturKey); // für eindeutige Zuordnung notwendig
+                      if j=0
+                        then     // hole jetzt über die PI-Nummer die gültige Struktur
+                          begin
+                            j:=ProbPiVz.ReadStr(Ansistring(LastPiNr));
+                            LoadProbe(j,PrSatz);
+                            j:=StrukturVz.ReadStr(Ansistring(PrSatz.StrukturKey));
+                          end;
+                      if (j=0) and (LastArchivMj>0)
+                        then     // hole jetzt über die Archiv-PI-Nummer die gültige Struktur
+                          begin
+                            j:=ArProbPiVz.ReadStr(Ansistring(LastPiNr));
+                            LoadArProbe(j,PrSatz);
+                            j:=StrukturVz.ReadStr(PrSatz.StrukturKey);
+                          end;
+                      if j=0 then j:=StrukturVz.ReadStr(AnSatz.StrukturKey[1]); // Zuordnung nach Analysenart nur für (1) möglich
+                      ReadDatenSatz(fStruktur,j,Struktur);
+
+                      if AufSatz.MwstKz>0
+                        then
+                          begin
+                            k:=Struktur.KontoInland;
+                            if Length(Strip(Data.KuLand))>0
+                            then
+                            if Ups(Copy(Strip(Data.KuLand),1,3))<>'DEU'
+                              then k:=4003; // 23.02.2012 Sonderfälle mit MWSt+ohne UStID festgelegt
+                              //then k:=Struktur.KontoEgAusland;  // 19.01.2012 Sonderfälle mit MWSt+ohne UStID
+                          end
+                        else
+                          if Length(Strip(Data.UmstId))>0
+                            then k:=Struktur.KontoEgAusland
+                            else k:=Struktur.KontoSoAusland;
+                      //ks:=AnSatz.Kostenstellen[1].Kostenstelle; // hier anteilig einbauen!
+                      Clear(KostArr,Sizeof(KostArr));
+                      Anzks:=0;
+                      for i:=1 to 5 do
+                        if (AnSatz.Kostenstellen5[i].Kostenstelle>0) and (AnSatz.Kostenstellen5[i].Anteil>0)
+                          then
+                            begin
+                              AnzKs:=AnzKs+1;
+                              KostArr[AnzKs].Kostenstelle:=AnSatz.Kostenstellen5[i].Kostenstelle;
+                              KostArr[AnzKs].Anteil:=AnSatz.Kostenstellen5[i].Anteil;
+                            end;
+                      //if Anzks=0 then Anzks:=1; // Kst=Null übergeben
+                    end
+                  else
+                if AufSatz.PaketFlag=1
+                  then
+                    begin
+                      GetPaket(MerkLaNr,PaketSatz);
+                      k:=AnalyseVz.ReadInt(PaketSatz.AnalyseArr15[1].e[1]);
+                      LoadAnalyseart(k,AnSatz);
+                      //k:=0;
+                      j:=StrukturVz.ReadStr(AufSatz.StrukturKey);
+                      if j=0
+                        then     // hole jetzt über die PI-Nummer die gültige Struktur
+                          begin
+                            j:=ProbPiVz.ReadStr(Ansistring(LastPiNr));
+                            LoadProbe(j,PrSatz);
+                            j:=StrukturVz.ReadStr(PrSatz.StrukturKey);
+                          end;
+                      if (j=0) and (LastArchivMj>0)
+                        then     // hole jetzt über die Archiv-PI-Nummer die gültige Struktur
+                          begin
+                            j:=ArProbPiVz.ReadStr(Ansistring(LastPiNr));
+                            LoadArProbe(j,PrSatz);
+                            j:=StrukturVz.ReadStr(PrSatz.StrukturKey);
+                          end;
+                      if j=0 then j:=StrukturVz.ReadStr(AnSatz.StrukturKey[1]);
+                      ReadDatensatz(fStruktur,j,Struktur);
+                      if AufSatz.MwstKz>0
+                        then
+                          begin
+                            k:=Struktur.KontoInland;
+                            if Length(Strip(Data.KuLand))>0
+                            then
+                            if Ups(Copy(Strip(Data.KuLand),1,3))<>'DEU'
+                              then k:=4003; // 23.02.2012 Sonderfälle mit MWSt+ohne UStID festgelegt
+                              //then k:=Struktur.KontoEgAusland;  // 19.01.2012 Sonderfälle mit MWSt+ohne UStID
+                          end
+                        else
+                          if Length(Strip(Data.UmstId))>0
+                            then k:=Struktur.KontoEgAusland
+                            else k:=Struktur.KontoSoAusland;
+                      Clear(KostArr,Sizeof(KostArr));
+                      Anzks:=0;
+                      for i:=1 to 5 do
+                        if (PaketSatz.Kostenstellen[i].Kostenstelle>0) and (PaketSatz.Kostenstellen[i].Anteil>0)
+                          then
+                            begin
+                              AnzKs:=AnzKs+1;
+                              KostArr[AnzKs].Kostenstelle:=PaketSatz.Kostenstellen[i].Kostenstelle;
+                              KostArr[AnzKs].Anteil:=PaketSatz.Kostenstellen[i].Anteil;
+                            end;
+                      //if Anzks=0 then Anzks:=1; // Kst=Null übergeben
+                    end
+                  else
+                    begin
+                      LoadLager(LagerNrVz.ReadInt(MerkLanr),ArSatz);
+                      if AufSatz.MwstKz>0
+                        then
+                          begin
+                            k:=ArSatz.KontoInland;
+                            if Length(Strip(Data.KuLand))>0
+                            then
+                            if Ups(Copy(Strip(Data.KuLand),1,3))<>'DEU'
+                              then k:=4003; // 23.02.2012 Sonderfälle mit MWSt+ohne UStID festgelegt
+                              //then k:=ArSatz.KontoEgAusland;  // 19.01.2012 Sonderfälle mit MWSt+ohne UStID
+                          end
+                        else
+                          if Length(Strip(Data.UmstId))>0
+                            then k:=ArSatz.KontoEgAusland
+                            else k:=ArSatz.KontoSoAusland;
+                      if k=0
+                        then k:=1;
+                      Clear(KostArr,Sizeof(KostArr));
+                      //Anzks:=1;
+                      KostArr[1].Kostenstelle:=ArSatz.Kostenstelle;
+                    end;
+
+                //k:=1;  // alles an Kostenstellen rauslassen, k ist Konto Konto nicht auf Null setzen!
+                Clear(KostArr,Sizeof(KostArr));
+                //Anzks:=1;
+                if k>0
+                 then
+                  //if AnzKs=1
+                  // then    // wie bisher in einem Durchgang rechnen
+                    begin
+                      Clear(ar,Sizeof(ar));  // immer nur noch eine Zeile verbuchen, nicht sammeln
+                      ks:=KostArr[1].Kostenstelle;
+                      {st:=Rights('00000000'+Stri(k),8)+Rights('0000000'+Stri(ks),8)+Stri(AufSatz.Mwstkz);
+                      j:=Stl.IndexOf(st);
+                      if true // j<0
+                        then begin j:=Stl.Count; Stl.Add(st); end; }
+                      ar.Konto:=1400;  // z.Zt fest
+                      if mLafaktuFixDaten.FixData.FibuArt in [2,3] // Voreinstellung=DATEV gibt Ku-Nr vor
+                        then ar.Konto:=Data.KuNummer;
+                      ar.GKonto:=k;
+                      ar.Kost:=0; //ks;
+                      ne:=AufSatz.GesamtNetto;
+                      br:=AufSatz.GesamtBrutto;
+                      if Data.UsdEurKurs_>0
+                        then  // 10.07.2017 USD ausgeben, umrechnung per Umrechnungskurs
+                          begin
+                            ne:=AufSatz.GesamtUsd;
+                            br:=AufSatz.GesamtUsd;
+                          end;
+                      ar.Netto:=ne;
+                      ar.Brutto:=br;
+                      ar.Mw:=br-ne;
+                      ar.MwKz:=AufSatz.MwstKz;
+                      Einsummieren(ne,br);
+                      //cbr:=cbr+br;
+                      //cne:=cne+ne;
+                      Buche(ar.MwKz,ar.Konto,ar.GKonto,ar.Kost,ar.Brutto,ar.Netto,'PI'+LastPinr,LastPbNr,LastPaNr,Stri(MerkLaNr),LastProbBez,PosNr);
+                      BereitsGebuchtFlag:=true;  // mind. ein Posten wurde gebucht, damit ist die Rg-Nr bekannt
+                    end;
+
+                {if traceflag
+                  then trace(Strip(Data.RechnungNummer)+';'+Stri(Data.KuNummer)+';'+
+                           Stri(AnzKs)+';'+
+                           Stri(KostArr[1].Kostenstelle)+';'+Stri(KostArr[1].Anteil)+';'+
+                           Stri(KostArr[2].Kostenstelle)+';'+Stri(KostArr[2].Anteil)+';'+
+                           Stri(KostArr[3].Kostenstelle)+';'+Stri(KostArr[3].Anteil)+';'+
+                           Stri(KostArr[4].Kostenstelle)+';'+Stri(KostArr[4].Anteil)+';'+
+                           Stri(KostArr[5].Kostenstelle)+';'+Stri(KostArr[5].Anteil)+';'+
+                           Rdm64(AufSatz.GesamtNetto)+';'+
+                           Stri(MerkLaNr)+';'
+                            ); {}
+                {if (cbr<>AufSatz.GesamtBrutto) or
+                   (cne<>AufSatz.GesamtNetto)
+                  then trace(Strip(Data.RechnungNummer)+';'+Stri(Data.KuNummer)+';'+    // schlägt bei allen USD-Rechnungen an
+                           Stri(AnzKs)+';'+
+                           Rdm64(AufSatz.GesamtBrutto)+';'+Rdm64(cbr)+';'+
+                           Rdm64(AufSatz.GesamtNetto)+';'+Rdm64(cne)+';');{}
+              end;
+        end;
+      //if Stl.Count=0  // Null-Betrags-Rechnungen auch buchen, um RgNr zu übermitteln, 09.08.2016
+      if BereitsGebuchtFlag=false  // Rechnungen ohne Posten auch buchen, um RgNr zu übermitteln
+        then
+          begin
+            Clear(AufSatz,Sizeof(AufSatz));  // mit Leersatz verbuchen
+            AufSatz.MwstKz:=Data.MwstKz;
+            {j:=1; // welche Struktur verwenden?
+                      j:=StrukturVz.ReadStr(AufSatz.StrukturKey); // für eindeutige Zuordnung notwendig
+                      if j=0
+                        then     // hole jetzt über die PI-Nummer die gültige Struktur
+                          begin
+                            j:=ProbPiVz.ReadStr(LastPiNr);
+                            LoadProbe(j,PrSatz);
+                            j:=StrukturVz.ReadStr(PrSatz.StrukturKey);
+                          end;
+                      if (j=0) and (LastArchivMj>0)
+                        then     // hole jetzt über die Archiv-PI-Nummer die gültige Struktur
+                          begin
+                            j:=ArProbPiVz.ReadStr(LastPiNr);
+                            LoadArProbe(j,PrSatz);
+                            j:=StrukturVz.ReadStr(PrSatz.StrukturKey);
+                          end;
+            if j=0 then j:=StrukturVz.ReadStr(AnSatz.StrukturKey[1]); // Zuordnung nach Analysenart nur für (1) möglich
+            if j=0 then j:=1; // erste beliebige Struktur verwenden oder Nr nach Absprache
+            }
+            for j:=1 to fFilesize(fStruktur)-1 do
+              begin
+                ReadDatenSatz(fStruktur,j,Struktur);
+                if (Struktur.KontoInland>0) and (Struktur.KontoEgAusland>0) and (Struktur.KontoSoAusland>0)
+                  then break;  // ok, habe Struktur mit Werten gefunden
+              end;
+            if Data.MwstKz>0
+                        then
+                          begin
+                            k:=Struktur.KontoInland;
+                            if Length(Strip(Data.KuLand))>0
+                            then
+                            if Ups(Copy(Strip(Data.KuLand),1,3))<>'DEU'
+                              then k:=4003; // 23.02.2012 Sonderfälle mit MWSt+ohne UStID festgelegt
+                              //then k:=Struktur.KontoEgAusland;  // 19.01.2012 Sonderfälle mit MWSt+ohne UStID
+                          end
+                        else
+                          if Length(Strip(Data.UmstId))>0
+                            then k:=Struktur.KontoEgAusland
+                            else k:=Struktur.KontoSoAusland;
+                      //ks:=AnSatz.Kostenstellen[1].Kostenstelle; // hier anteilig einbauen!
+                      Clear(KostArr,Sizeof(KostArr));
+                      Clear(ar,Sizeof(ar));  // immer nur noch eine Zeile verbuchen, nicht sammeln
+                      Anzks:=0;
+                      AnzKs:=AnzKs+1;
+                      KostArr[AnzKs].Kostenstelle:=50110;
+                      KostArr[AnzKs].Anteil:=100;
+                      ks:=KostArr[1].Kostenstelle;
+                      {st:=Rights('00000000'+Stri(k),8)+Rights('0000000'+Stri(ks),8)+Stri(AufSatz.Mwstkz);
+                      j:=Stl.IndexOf(st);
+                      if j<0 then begin Stl.Add(st); j:=Stl.IndexOf(st); end; {}
+                      ar.Konto:=1400;  // z.Zt fest
+                      if mLafaktuFixDaten.FixData.FibuArt in [2,3] // Voreinstellung=DATEV gibt Ku-Nr vor
+                        then ar.Konto:=Data.KuNummer;
+                      ar.GKonto:=k;
+                      ar.Kost:=0; //ks;
+                      if Data.UsdEurKurs_>0
+                        then  // 10.07.2017 USD ausgeben, umrechnung per Umrechnungskurs
+                          begin
+                            ar.Netto:=AufSatz.GesamtUsd;
+                            ar.Brutto:=AufSatz.GesamtUsd;
+                          end
+                        else
+                          begin
+                            ar.Netto:=AufSatz.GesamtNetto;
+                            ar.Brutto:=AufSatz.GesamtBrutto;
+                            ar.Mw:=AufSatz.GesamtBrutto-AufSatz.GesamtNetto;
+                          end;
+                      ar.MwKz:=AufSatz.MwstKz;
+                      Einsummieren(AufSatz.GesamtNetto,AufSatz.GesamtBrutto);
+                      //trace(Strip(Data.RechnungNummer)+';'+Stri(Data.KuNummer)+': Diese Rg ist eine Null-Rechnung.');
+                      z:=z+1;
+                      if true // (ar[j].Brutto<>0) or (ar[j].Netto<>0)
+                       then
+                        begin
+                          Buche(ar.MwKz,ar.Konto,ar.GKonto,ar.Kost,ar.Brutto,ar.Netto,'PI'+LastPiNr,'PB','PA',Stri(MerkLaNr),LastProbBez,PosNr);
+                        end;
+
+          end;
+      {NichtNull:=false;
+      for j:=0 to Stl.Count-1 do
+        begin
+          if (ar[j].Brutto<>0) or (ar[j].Netto<>0)  // netto ab 29.05.2013
+            then NichtNull:=true;
+        end;}
+      //if NichtNull=false  // 09.08.2016 auch NullRechnungen übertragen
+      //  then trace(Strip(Data.RechnungNummer)+';'+Stri(Data.KuNummer)+': Diese Rg enthält keine eingebuchte Zeile.');
+
+      {ne1:=0; br1:=0;
+      if Stl.Count>0
+        then
+          for j:=0 to Stl.Count-1 do
+            begin
+              ne1:=ne1+ar[j].Netto;
+              br1:=br1+ar[j].Brutto;
+            end;
+      if (br1<>gbr) or
+         (ne1<>gne)
+        then trace(Strip(Data.RechnungNummer)+';'+Stri(Data.KuNummer)+';'+
+                           'Endsumme;'+
+                           Rdm64(br1)+';'+Rdm64(gbr)+';'+
+                           Rdm64(ne1)+';'+Rdm64(gne)+';'); {}
+
+      //Stl.Free;
+      CloseAuftrag(fa);
+      //if LastArchivMj>0     nicht notwendig, wird später irgendwann geschlossen, falls offen
+      //  then CloseArchiv;
+    end;
+    procedure AlleSammelArtikelNachVerbuchen(var fa : TFilestream);
+    var k,MerkLaNr,PosNr : integer;
+        AufSatz : AuftragPostenType_LaFaktu;
+    begin
+      //Stl:=TStringlist.Create;
+      Clear(ar,Sizeof(ar));
+      MerkLaNr:=0;
+      //gbr:=0; gne:=0;
+      PosNr:=0;
+      fa.Position:=0;
+      while fa.Position<fa.Size
+      do begin
+        fa.Read(AufSatz,Sizeof(AufSatz));
+
+        if (AufSatz.LaNummer > 0)
+        then begin
+          MerkLaNr:=AufSatz.LaNummer;
+          PosNr := PosNr+1;
+          //mParameterListe.Clear;
+        end;//if
+
+        if AufSatz.GesamtNetto<>0
+        then begin
+          k:=ProformaVz.ReadInt(MerkLanr);
+          if k>0
+          then k:=0
+          else k:=LagerNrVz.ReadInt(MerkLanr);
+
+          if k>0
+          then begin
+            // hier handelt es sich um einen gefundenen Artikel, keine Sammelrechnung
+            LoadLager(k,ArSatz);
+            if AufSatz.MwstKz>0
+            then begin
+              k:=ArSatz.KontoInland;
+              if (Length(Strip(Data.KuLand))>0)
+              and (Ups(Copy(Strip(Data.KuLand),1,3))<>'DEU')
+              then k:=4003; // 23.02.2012 Sonderfälle mit MWSt+ohne UStID festgelegt
+            end
+            else if Length(Strip(Data.UmstId))>0
+            then k:=ArSatz.KontoEgAusland
+            else k:=ArSatz.KontoSoAusland;
+
+            if k=0
+            then k:=1;  // Notfall: Kontonummer fehlt
+
+            Clear(KostArr,Sizeof(KostArr));
+            KostArr[1].Kostenstelle:=ArSatz.Kostenstelle;
+            Clear(ar,Sizeof(ar)); // hier wird nur noch [1] verwendet
+
+            ks:=KostArr[1].Kostenstelle;
+            //st:=Rights('00000000'+Stri(k),8)+Rights('0000000'+Stri(ks),8)+Stri(AufSatz.Mwstkz);
+            //j:=Stl.IndexOf(st);
+            //if j<0 then begin Stl.Add(st); j:=Stl.IndexOf(st); end;
+            ar.Konto:=1400;  // z.Zt fest
+            if mLafaktuFixDaten.FixData.FibuArt in [2,3] // Voreinstellung=DATEV gibt Ku-Nr vor
+            then ar.Konto:=Data.KuNummer;
+
+            ar.GKonto:=k;
+            ar.Kost:=ks;
+            ar.Netto:=AufSatz.GesamtNetto;
+            ar.Brutto:=AufSatz.GesamtBrutto;
+            ar.Mw:=AufSatz.GesamtBrutto-AufSatz.GesamtNetto;
+            ar.MwKz:=AufSatz.MwstKz;
+            Einsummieren(AufSatz.GesamtNetto,AufSatz.GesamtBrutto);
+            z:=z+1;
+            if (ar.Brutto<>0) or (ar.Netto<>0)
+            then Buche(ar.MwKz,ar.Konto,ar.GKonto,ar.Kost,ar.Brutto,ar.Netto,'PI','PB','PA',Stri(MerkLaNr),'',PosNr);
+          end;//if
+        end;//if
+      end;//while
+    end;
+
+    procedure EineSammelrechnungVerbuchen(nr:integer);  // mit SR-kennzeichen=1 enthält statt LaNr die Proforma-RgNr
+    var k,MerkLanr : integer;
+        ra : real;
+        EinzelartikelFlag : boolean;
+        fa : TFilestream;
+        AufSatz : AuftragPostenType_LaFaktu;
+    begin
+      EinzelartikelFlag:=false;
+      MerkLaNr:=0;
+      OpenAuftrag(1,Jahr,nr,fa);
+      fa.Position:=0;
+      while fa.Position<fa.Size do
+        begin
+          fa.Read(AufSatz,Sizeof(AufSatz));
+          if AufSatz.LaNummer>0
+          then MerkLaNr:=AufSatz.LaNummer;
+
+          if (MerkLaNr>0) and (AufSatz.GesamtNetto<>0)
+            then
+              begin
+                k:=ProformaVz.ReadInt(MerkLaNr);
+                if k>0
+                  then
+                    begin
+                      //ReadDatenSatz(fProforma,k,Data);  nicht neu laden, sonst ist die RgNr falsch
+                      ra:=AufSatz.RabattProzentNeu;
+                      if ra=0 then ra:=AufSatz.RabattProzentAlt;
+                      EinenAuftragVerbuchen(2,MerkLaNr,ra);
+                    end
+                  else
+                    EinzelartikelFlag:=true; // hier sind noch Lagernummern vorhanden
+              end;
+        end;
+
+      if EinzelartikelFlag
+      then AlleSammelArtikelNachVerbuchen(fa);
+      CloseAuftrag(fa);
+    end;
+begin
+  mLafaktuFixDaten:= TLafaktuFixDaten.Create;
+  try
+    mLafaktuFixDaten.LoadFixDaten;
+    if vz=''
+      then vz:=Strip(mLafaktuFixDaten.FixData.FibuDatei);
+    if Rights(vz,1)<>'\' then vz:=vz+'\';
+    //Kopfms:=nil;
+    //ms:=nil;
+    //mxKto:=0;
+    KostenStl:=TStringlist.Create;
+    KontenStl:=TStringlist.Create;
+    KontoStkzStl:=TStringlist.Create;
+    IntercompanyStl:=TStringlist.Create;
+
+    st:=Strip(InputBox('Buchungen als CSV-Datei','Buchungen speichern in CSV-Datei:',
+                       'C:\WiPr_'+Copy(Datum,9,2)+Copy(Datum,4,2)+Copy(Datum,1,2)+'.CSV'));
+    CsvFs:=TFileStream.Create(st,fmCreate or fmShareExclusive);
+    CsvFs.Size:=0;
+    st:='Rechnungnr;PosNr;Kundennr;Konto;StKz;Nettobetrag;Bruttobetrag;Text;Rechnungdatum;Währung;PI-Nr;PB-Nr;PA-Nr;LabCode/Paket/ArtNr;Probenbezeichnung;';
+    st:=st+#$0d#$0a;
+    sa:=AnsiString(st);
+    CsvFs.Write(sa[1],Length(sa));
+    fn:=NormDirVz+'LAFAKTU\KONTSTKZ.TXT';
+    if FileExists(fn)
+      then KontoStkzStl.LoadFromFile(fn);
+    fn:=NormDirVz+'LAFAKTU\KONTENIC.TXT';
+    if FileExists(fn)
+      then IntercompanyStl.LoadFromFile(fn);
+
+    VonDat:=0; BisDat:=0;
+
+           //ErrorCode:=0;
+           BuchMJ:=GetMJ(Vali(Copy(Datum,4,2)),Vali(Copy(Datum,7,4)));
+           VonDat:=DatumGeti(1,GetMonat(BuchMJ),GetJahr(BuchMJ));
+           BisDat:=DatumGeti(GetMaxTag(BuchMJ),GetMonat(BuchMJ),GetJahr(BuchMJ));
+           st:=Strip(InputBox('Buchungs-Zeitraum','Nur Rechnungen im Zeitraum',DatumStri(VonDat)+'-'+DatumStri(BisDat)));
+           k:=Pos('-',st);
+           if k=0 then exit;
+           VonDat:=DatumVali(FormDatum(Copy(st,1,k-1)));
+           BisDat:=DatumVali(FormDatum(Copy(st,k+1,10)));
+           if BisDat<VonDat then exit;
+
+    z:=0;
+    GutAnz:=0; RgAnz:=0;
+    //GutSumD:=0; RgSumD_:=0; GutSumE:=0; RgSumE:=0;
+    //BiodataRgNetto:=0; BiodataRgBrutto:=0; BiodataGutNetto:=0; BiodataGutBrutto:=0;
+    ApplicaRgNettoE:=0; ApplicaRgBruttoE:=0; ApplicaGutNettoE:=0; ApplicaGutBruttoE:=0;
+    Clear(ApplicaRgNettoD,Sizeof(ApplicaRgNettoD));
+    ApplicaRgBruttoD:=ApplicaRgNettoD;
+    ApplicaGutNettoD:=ApplicaRgNettoD;
+    ApplicaGutBruttoD:=ApplicaRgNettoD;
+
+    Drucker:=TDru.Create('');
+    Drucker.Reset(1);
+    Drucker.Titel:='Fibu-Übergabe';
+    Application.CreateForm(TInfoTextanzeige,Info);
+    Info.ObenText.Caption:='Die Buchungsliste wird erstellt.';
+
+    for Jahr:=GetJahr(GetMjausDat(VonDat)) to GetJahr(GetMjausDat(BisDat)) do
+     begin
+      OpenJahr(1,Jahr,fAuftrag,AuftragNrVz);
+      OpenJahr(2,Jahr,fProforma,ProformaVz);
+      Info.SetMax(AuftragNrVz.Anzahl,'Die Rechnungen werden durchsucht...');
+
+      AuftragNrVz.FirstInt(nr,sn,found);
+      while found do
+       begin
+        fSeek(fAuftrag,sn);
+        fRead(fAuftrag,Data);
+        Info.Up;
+        {if ((Data.FibuFertig=1) and (Data.Erledigt=3))
+           or
+           ((Data.FibuFertig in [1,2]) and (FibuAnschluss=4))
+         then raus 25.01.2011 Antje}    // fertig gedruckt=3, Kreuz für Fibu=1
+         b:=false;
+         if (Data.RechGut='R') and (Vali(LizPrgNummer)=9999)
+           then b:=true;
+
+         //if (Data.RechGut='R') and (Valr(Data.RechnungNummer)>=50000) // 26.05.11 nur Ausgabe der neuen Rechnungen, keine übernommene
+         if (Data.RechGut='R') and (Valr(Data.RechnungNummer)>=1) // 05.04.2018 alle Nummern
+           then b:=true;
+         //if (Data.RechGut='G') and (Valr(Data.RechnungNummer)>=800) // 26.05.11 nur Ausgabe der neuen Rechnungen, keine übernommene
+         if (Data.RechGut='G') and (Valr(Data.RechnungNummer)>=1) // 05.04.2018 alle Nummern
+           then b:=true;
+         if (Data.RechGut='P') and (Valr(Data.RechnungNummer)>=1) // 13.10.11 nur Ausgabe der Proforma-Rechnungen, keine übernommene
+           then b:=true;
+         if (Data.RechGut='H') and (Valr(Data.RechnungNummer)>=1) // 13.10.11 nur Ausgabe der Proforma-Rechnungen, keine übernommene
+           then b:=true;
+         //if (FibuAnschluss=4) and ((Data.RechGut='R') or (Data.RechGut='G'))
+         //  then b:=true;
+         if b  // 26.05.11 nur Ausgabe der neuen Rechnungen und Gutschriften, keine übernommene aus dem alten Ladis
+         then
+         if (BisDat=0) or ((Data.RechDat>=VonDat) and (Data.RechDat<=BisDat))
+          then
+           begin
+              // diesen Auftrag verbuchen
+              if Data.SammelKz=1
+                then EineSammelrechnungVerbuchen(nr) // ab 14.10.11 statt dieser Rg die enthaltenen Rgs buchen
+                else EinenAuftragVerbuchen(1,nr,0);    // normaler Weg, einfach diese Rg verbuchen
+            end;
+        AuftragNrVz.NextInt(nr,sn,found);
+       end;
+      Info.Up;
+      CloseJahr(Jahr,fAuftrag,AuftragNrVz);
+      CloseJahr(Jahr,fProforma,ProformaVz);
+     end;
+    Info.Free;
+    KostenStl.Free;
+    KontenStl.Free;
+
+    if (GutAnz>0) or (RgAnz>0) or (Drucker.PrintNr>0)
+      then
+           with Drucker do
+             begin
+               if PrintNr>58
+                then
+                begin
+                  if PrintNr>0 then PrintNewpage;
+                  StartPage(2,Sonstig.WFix.DruckerOffset[PrintNr].x,Sonstig.WFix.DruckerOffset[PrintNr].y);
+                  PrintStand('Wirtschaftsprüfer-CSV-Liste');
+                  PrintNr:=5;
+                  SetSchrift(36,0,0,'');
+                end;
+               PrintNewline;
+               PrintXY(1,-1,'Summen');
+               PrintXYR(45,-1,'Bruttobetrag');
+               PrintXYR(65,-1,'Nettobetrag');
+               RahmenXY(1,PrintNr,80,PrintNr,1,0,0);
+               PrintNewline;
+               PrintXY(1,-1,'Gutschriftsbetrag in EUR: ');
+               PrintXYR(65,-1,Rdm64(ApplicaGutNettoE));
+               PrintXYR(45,-1,Rdm64(ApplicaGutBruttoE));
+               PrintNewline;
+               PrintXY(1,-1,'Rechnungsbetrag   in EUR: ');
+               PrintXYR(65,-1,Rdm64(ApplicaRgNettoE));
+               PrintXYR(45,-1,Rdm64(ApplicaRgBruttoE));
+               PrintNewline;
+               PrintXY(1,-1,'Gesamtbetrag      in EUR: ');
+               PrintXYR(65,-1,Rdm64(ApplicaRgNettoE+ApplicaGutNettoE));
+               PrintXYR(45,-1,Rdm64(ApplicaRgBruttoE+ApplicaGutBruttoE));
+               PrintNewline;
+               PrintXY(1,-1,'Gutschriftsbetrag in USD: ');
+               PrintXYR(65,-1,Rdm64(ApplicaGutNettoD[0]));
+               PrintXYR(45,-1,Rdm64(ApplicaGutBruttoD[0]));
+               PrintNewline;
+               PrintXY(1,-1,'Rechnungsbetrag   in USD: ');
+               PrintXYR(65,-1,Rdm64(ApplicaRgNettoD[0]));
+               PrintXYR(45,-1,Rdm64(ApplicaRgBruttoD[0]));
+               PrintNewline;
+               PrintXY(1,-1,'Gesamtbetrag      in USD: ');
+               PrintXYR(65,-1,Rdm64(ApplicaRgNettoD[0]+ApplicaGutNettoD[0]));
+               PrintXYR(45,-1,Rdm64(ApplicaRgBruttoD[0]+ApplicaGutBruttoD[0]));
+
+               if (ApplicaGutNettoD[1]<>0) or (ApplicaGutBruttoD[1]<>0) or (ApplicaRgNettoD[1]<>0) or (ApplicaRgBruttoD[1]<>0)
+               then
+               begin
+               PrintNewline;
+               PrintXY(1,-1,'Gutschriftsbetrag in CAD: ');
+               PrintXYR(65,-1,Rdm64(ApplicaGutNettoD[1]));
+               PrintXYR(45,-1,Rdm64(ApplicaGutBruttoD[1]));
+               PrintNewline;
+               PrintXY(1,-1,'Rechnungsbetrag   in CAD: ');
+               PrintXYR(65,-1,Rdm64(ApplicaRgNettoD[1]));
+               PrintXYR(45,-1,Rdm64(ApplicaRgBruttoD[1]));
+               PrintNewline;
+               PrintXY(1,-1,'Gesamtbetrag      in CAD: ');
+               PrintXYR(65,-1,Rdm64(ApplicaRgNettoD[1]+ApplicaGutNettoD[1]));
+               PrintXYR(45,-1,Rdm64(ApplicaRgBruttoD[1]+ApplicaGutBruttoD[1]));
+               end;
+               RahmenXY(1,PrintNr-5,80,PrintNr,1,0,0);
+               RahmenXY(1,PrintNr-2,80,PrintNr,1,0,0);
+               PrintNewline;
+             end;
+    if Drucker.PrintNr>0
+      then Drucker.PrintNewPage;
+    { jetzt als stringstream oben anfangen
+    st:=Strip(InputBox('Buchungen als CSV-Datei','Buchungen speichern in CSV-Datei:',
+                       'C:\WiPr_'+Copy(Datum,9,2)+Copy(Datum,4,2)+Copy(Datum,1,2)+'.CSV'));
+    if Length(st)>0
+      then
+        try
+          CsvStl.SaveToFile(st,TEncoding.ANSI);
+        except
+          ZurInfo('Die Datei '+st+' kann nicht beschrieben werden.');
+        end;
+    }
+    KontoStkzStl.Free;
+    IntercompanyStl.Free;
+    CsvFs.Free;
+
+    Drucker.Preview;
+    Drucker.Free;
+  finally
+    mLafaktuFixDaten.Free;
+  end;
+end;
+
+procedure TLafaktuManager.AuswertWirtschaftsprueferDB(aAutoRun: Boolean; vz: string = '');
 const
   cSleepMSec = 50;
   cSleepMaxLoops = 20;
@@ -1401,983 +2379,6 @@ begin
   end;
 end;
 
-procedure TLafaktuManager.AuswertWirtschaftspruefer1(aAutoRun: Boolean; vz: string = '');
-var z,k,ks,nr,sn,MerkLaNr : integer;
-    st,fn : string;
-    sa : astring;
-    ne,br : int64;
-    //GutSumE,RgSumE,GutSumD,RgSumD_ : int64;
-    GutAnz,RgAnz : integer;
-    //BiodataRgNetto,BiodataRgBrutto,BiodataGutNetto,BiodataGutBrutto : int64;
-    ApplicaRgNettoE,ApplicaRgBruttoE,ApplicaGutNettoE,ApplicaGutBruttoE : int64;
-    ApplicaRgNettoD,ApplicaRgBruttoD,ApplicaGutNettoD,ApplicaGutBruttoD : array [0..3] of int64;
-    b,found : boolean;
-    //Errorcode : integer;
-    BuchMJ : TMonatJahr;
-    KostenStl : TStringlist;
-    KontenStl : TStringlist;
-    KontoStkzStl : TStringlist;
-    IntercompanyStl : TStringlist;
-    Data : AuftragType_LaFaktu;
-    KuSatz : KundenType;
-    Drucker:TDru;
-    Jahr : integer;
-    Struktur : StrukturType;
-    fAuftrag : integer;
-    AuftragNrVz : TMVerz;
-    fProforma : integer;
-    ProformaVz : TMVerz;
-    AnSatz : AnalyseType;
-    ArSatz : ArtikelType;
-    PaketSatz : PaketType;
-    VonDat,BisDat : TTag;
-    Info : TInfoTextanzeige;
-    CsvFs : TFileStream;
-    mLafaktuFixDaten: TLafaktuFixDaten;
-    KostArr : array [1..5] of record Kostenstelle,Anteil : integer; end;
-    ar : record
-                               Konto,GKonto : integer;
-                               Netto,Mw,Brutto : int64;
-                               Mwkz : byte;
-                               Kost : integer;
-                           end;
-    procedure Buche(StKz1:byte; Kto1,GKto1,Kost1:integer; Betrag1,Netto1:int64; PiNr,PbNr,PaNr,ArtNr,Probenbez:string; PosNr:integer);
-    var i,j : integer;
-        In16 : boolean;
-        txt,st,ps : string;
-        sa : astring;
-        sh : char;
-    begin
-      if Gkto1=0 then exit;
-      //Kost1:=0;  // derzeit hier nicht verwenden
-      GetKunde(Data.KuNummer,KuSatz);
-      In16:=false;
-      if StKz1=3 then In16:=true;  // 07.07.2020 es muss der zweite Eintrag hinter dem Konto genommen werden
-      StKz1:=0; // jetzt automatisch selbst belegen
-      for i:=0 to KontoStkzStl.Count-1 do
-        begin
-          st:=KontoStkzStl[i];
-          j:=Pos(';',st);
-          if j>0
-            then
-              begin
-                if ValNr(Copy(st,1,j-1))=GKto1
-                  then
-                    begin
-                      StKz1:=ValNr(Copy(st,j+1,5));  // wird hiermit neu belegt
-                      if In16
-                        then
-                          begin
-                            Delete(st,1,j);
-                            j:=Pos(';',st);
-                            if j>0
-                              then StKz1:=ValNr(Copy(st,j+1,5));  // den zweiten Eintrag nehmen
-                          end;
-                      break;                         // nicht mehr weitersuchen, 1.Fundstelle nehmen
-                    end;
-              end;
-        end;
-      if KuSatz.InterCompanyKz=1   // 1=Intercompany-Kennzeichen, Konto übersetzen
-        then
-          begin
-            for i:=0 to IntercompanyStl.Count-1 do
-              begin
-                st:=IntercompanyStl[i];
-                j:=Pos(';',st);
-                if j>0
-                  then
-                    begin
-                      if ValNr(Copy(st,1,j-1))=GKto1
-                        then
-                          begin
-                            GKto1:=ValNr(Copy(st,j+1,8));  // wird hiermit neu belegt
-                            break;                         // nicht nochmal weitersuchen!
-                          end;
-                    end;
-              end;
-          end;
-      sh:='S';
-      Txt:='K:'+Strip(Data.KuName1);
-      if (Data.RechGut='G') or (Data.RechGut='H')
-        then
-          begin
-            Betrag1:=-Betrag1;                   // nicht umdrehen
-            Netto1:=-Netto1;
-            ar.Netto:=-ar.Netto;   // hinzugefügt 18.05.2009 fraglich 30.10.2017
-            ar.Mw:=-ar.Mw;
-            ar.Brutto:=-ar.Brutto;
-            Txt:='G:'+Strip(Data.KuName1);
-          end;
-      if Data.KuNummer>0
-        then
-          begin
-            if (KuSatz.FibuKuNr<>KuSatz.Nummer) and (KuSatz.FibuKuNr>0)
-              then
-                begin
-                  Txt:=Txt+' '+Stri(KuSatz.Nummer); // 09.08.2016 Fr.Gamradt
-                  {Data.KuNummer:=KuSatz.FibuKuNr;  // 20.06.2016 neues Feld umsetzen, falls belegt
-                  if (Data.KuNummer<10000) or (Data.KuNummer>29999)
-                    then Data.KuNummer:=0; // Fehler vermeiden/produzieren
-                  Kto1:=Data.KuNummer; } // 22.08.2016 nachgebessert
-                  Kto1:=KuSatz.FibuKuNr; // 29.08.2016 nachgebessert, nicht den übergeordneten Datensatz ändern!!! Folgezeile sonst falsch
-                  if (Kto1<10000) or (Kto1>29999)
-                    then Kto1:=0; // Fehler vermeiden/produzieren
-                end;
-          end;
-      if ar.Mwkz=1
-        then                // mw neu errechnen wg. Verprobung, P.Schneider(Desk) 07.06.2010
-          begin
-            ar.Mw:=Val64(Rdm(ar.Netto*19/10000));  // 19%
-            ar.Brutto:=ar.Netto+ar.Mw;
-            Betrag1:=ar.Brutto;
-            Netto1:=ar.Netto;
-          end;
-      if ar.Mwkz=3
-        then                // mw neu errechnen 07.07.2020 mit 16%
-          begin
-            ar.Mw:=Val64(Rdm(ar.Netto*16/10000));  // 16%
-            ar.Brutto:=ar.Netto+ar.Mw;
-            Betrag1:=ar.Brutto;
-            Netto1:=ar.Netto;
-          end;
-
-      with Drucker do
-        begin
-          if (PrintNr<=0) or (PrintNr>65)
-            then
-              begin
-                if PrintNr>0 then PrintNewpage;
-                StartPage(2,Sonstig.WFix.DruckerOffset[PrintNr].x,WFix.DruckerOffset[PrintNr].y);
-//                PrintStand('Wirtschaftsprüfer-Liste '+DatumStriKurz(VonDat)+'-'+DatumStriKurz(BisDat));
-                PrintNr:=5;
-                SetSchrift(36,0,0,'');
-                PrintXYR(8,-1,'Ku.Nr');
-                PrintXYR(17,-1,'Konto');
-                PrintXYR(23,-1,'Mw-Kz');
-                PrintXYR(32,-1,'Netto');
-                PrintXYR(45,-1,'Bruttobetrag');
-                PrintXY(50,-1,'Rg-Nummer');
-                PrintXY(60,-1,'Buchungstext');
-                RahmenXY(1,PrintNr,80,PrintNr,1,0,0);
-                PrintNewline;
-              end;
-          PrintXYR( 8,-1,Stri(Kto1));
-          PrintXYR(17,-1,Stri(GKto1));
-          PrintXYR(23,-1,Stri(Stkz1));
-          PrintXYR(32,-1,Rdm64(Netto1));
-          PrintXYR(45,-1,Rdm64(Betrag1));
-          PrintXY (47,-1,sh);
-          PrintXY (50,-1,Lefts(Strip(Data.RechnungNummer),12));
-          PrintXY (60,-1,Lefts(Txt,22));
-          if Data.UsdEurKurs_>0
-            then
-              case Data.UsdArt of
-               0 : PrintXY(80,-1,'$');  // in USD erstellt
-               1 : PrintXY(81,-1,'CAD');  // 27.08.2019
-               else PrintXY(80,-1,'---');
-              end;
-          PrintNewline;
-        end;
-
-      ps:='"'+Strip(Data.RechnungNummer)+'";'+
-          '"'+Stri(PosNr)+'";'+
-          '"D'+Stri(Kto1)+'";"'+
-          Rights('00000'+Stri(GKto1),5)+'";"'+
-          Stri(StKz1)+'";"'+     // abhängig vom Erlöskonto, 101 o. 226 o. 0 o. 99, s.o.
-          Rdm64k(Netto1)+'";"'+
-          Rdm64k(Betrag1)+'";"'+
-          Strip(Txt)+'";"';
-      st:=DatumStri(Data.RechDat); Delete(st,7,2);
-      ps:=ps+
-          st+'";';
-      if Data.UsdEurKurs_>0   // 10.07.2017 lt. Mail Fr.Nolte
-        then
-          case Data.UsdArt of
-           0 : ps:=ps+'"USD";';
-           1 : ps:=ps+'"CAD";';
-           2 : ps:=ps+'"---";';
-          end
-        else ps:=ps+'"EUR";';
-      ps:=ps+
-          '"'+Strip(PiNr)+'";'+
-          '"'+Strip(PbNr)+'";'+
-          '"'+Strip(PaNr)+'";'+
-          '"'+Strip(ArtNr)+'";'+
-          '"'+Strip(ProbenBez)+'";';  // 19.02.2019
-
-      ps:=ps+#$0d#$0a;
-      sa:=Ansistring(ps);
-      CsvFs.Write(sa[1],Length(sa));
-
-      if (Data.RechGut='G') or (Data.RechGut='H')
-        then
-                  begin
-                    GutAnz:=GutAnz+1;
-                    {if Data.UsdEurKurs>0
-                      then GutSumD:=GutSumD+Betrag1
-                      else GutSumE:=GutSumE+Betrag1;}
-                  end
-        else
-                  begin
-                    RgAnz:=RgAnz+1;
-                    {if Data.UsdEurKurs>0
-                      then RgSumD_:=RgSumD_+Betrag1
-                      else RgSumE:=RgSumE+Betrag1;}
-                  end;
-      //zs:=Rights('0'+Stri(Data.SkontoTage),2)+'00'+Rights('0'+Stri(Data.NettoTage),2);
-    end;
-    procedure Einsummieren(Netto,Brutto:int64);
-    begin
-                            if (Data.RechGut='G') or (Data.RechGut='H')
-                              then
-                                begin
-                                  if Data.UsdEurKurs_>0
-                                    then
-                                      begin
-                                        ApplicaGutNettoD[Data.UsdArt]:=ApplicaGutNettoD[Data.UsdArt]-Netto;
-                                        ApplicaGutBruttoD[Data.UsdArt]:=ApplicaGutBruttoD[Data.UsdArt]-Brutto;
-                                      end
-                                    else
-                                      begin
-                                        ApplicaGutNettoE:=ApplicaGutNettoE-Netto;
-                                        ApplicaGutBruttoE:=ApplicaGutBruttoE-Brutto;
-                                      end;
-                                end
-                              else
-                                begin
-                                  if Data.UsdEurKurs_>0
-                                    then
-                                      begin
-                                        ApplicaRgNettoD[Data.UsdArt]:=ApplicaRgNettoD[Data.UsdArt]+Netto;
-                                        ApplicaRgBruttoD[Data.UsdArt]:=ApplicaRgBruttoD[Data.UsdArt]+Brutto;
-                                      end
-                                    else
-                                      begin
-                                        ApplicaRgNettoE:=ApplicaRgNettoE+Netto;
-                                        ApplicaRgBruttoE:=ApplicaRgBruttoE+Brutto;
-                                      end;
-                                end;
-    end;
-    procedure EinenAuftragVerbuchen(RgArt,nr:integer; PRabatt:real);
-    var i,j,k,AnzKs,MwKz,PosNr : integer;
-        r,MwSatz : real;
-        //cbr,cne,gbr,gne : int64;
-        mj,LastArchivMJ : TMonatJahr;
-        //traceflag : boolean;
-        //NichtNull : boolean;
-        BereitsGebuchtFlag : boolean;
-        st : string;
-        LastPiNr,LastPbNr,LastPaNr,LastProbBez : string;
-        //Stl : TStringlist;
-        fa : TFilestream;
-        PrSatz : ProbenType;
-        AufSatz : AuftragPostenType_LaFaktu;
-    begin
-      //Stl:=TStringlist.Create;
-      Clear(ar,Sizeof(ar));
-      MerkLaNr:=0; LastPiNr:=''; LastArchivMj:=0; LastPbNr:=''; LastPaNr:=''; LastProbBez:='';
-      OpenAuftrag(RgArt,Jahr,nr,fa);
-      fa.Position:=0;
-      //gbr:=0; gne:=0;
-      PosNr:=0; BereitsGebuchtFlag:=false;
-      while fa.Position<fa.Size do
-        begin
-          fa.Read(AufSatz,Sizeof(AufSatz));
-          if AufSatz.LaNummer>0
-            then MerkLaNr:=AufSatz.LaNummer;
-          if AufSatz.LaNummer>0 then PosNr:=PosNr+1;
-          st:=Strip(AufSatz.Bezeichnung);
-          if (Pos('Intertek-Auftrag-Nr. ',st)=1) or        // nach PA-Nr suchen, ist so fest verankert
-             (Pos('Intertek-Order-No. ',st)=1)
-            then
-              begin
-                i:=Pos(' ',st); if i>0 then Delete(st,1,i);
-                st:=Strip(st);
-                LastPaNr:=Copy(st,1,8);  // PA-Nr extrahiert
-              end;
-          st:=Strip(AufSatz.Bezeichnung);
-          if (Pos('Prüfbericht-Nr. PB',st)=1)          // nach PB-Nr suchen, mit festen Texten
-            then
-              begin
-                i:=Pos('PB',st); if i>0 then Delete(st,1,i+1);
-                i:=Pos('vom',st); if i>0 then Delete(st,i,255);
-                st:=Strip(st);
-                LastPbNr:='PB'+Copy(st,1,14);  // PB-Nr extrahiert
-              end;
-          st:=Strip(AufSatz.Bezeichnung);
-          if (Pos('Analytical Report No.',st)=1)
-            then
-              begin
-                i:=Pos('No.',st); if i>0 then Delete(st,1,i+2);
-                i:=Pos('dated',st); if i>0 then Delete(st,i,255);
-                st:=Strip(st);
-                LastPbNr:='PB'+Copy(st,1,14);  // PB-Nr extrahiert
-              end;
-
-          st:=Strip(AufSatz.Bezeichnung);
-          if (Pos('Unsere Nr: PI',st)=1) or        // 17.02.2012 zusätzliche Suche über PI eingebaut
-             (Pos('Our Reference: PI',st)=1)
-            then
-              begin
-                i:=Pos(':',st); if i>0 then Delete(st,1,i);
-                st:=Strip(st);
-                if Copy(st,1,2)='PI' then Delete(st,1,2) else st:='';
-                LastPiNr:=Copy(st,1,10);  // PI-Nr extrahiert
-                mj:=GetMJ(Vali(Copy(LastPiNr,3,2)),Vali(Copy(LastPiNr,1,2))+2000);
-                if mj<>LastArchivMj
-                  then OpenArchiv(mj);
-                LastArchivMj:=mj;
-              end;
-
-          st:=Strip(AufSatz.Bezeichnung);
-          if (Pos('Ihre Probe: ',st)=1) or        // 19.02.2019 zusätzliche Angabe für Excelliste
-             (Pos('Your Reference: ',st)=1)
-            then
-              begin
-                i:=Pos(':',st); if i>0 then Delete(st,1,i);
-                st:=Strip(st);
-                LastProbBez:=st;  // Probenbezeichnung extrahiert
-              end;
-
-          if RgArt=2
-            then    // eine Proforma-Rg verbuchen, Rabatt berücksichtigen
-              begin
-                AufSatz.RabattProzentNeu:=AufSatz.RabattProzentNeu+PRabatt;
-                r:=Round(AufSatz.Menge*AufSatz.Einzelpreis);
-                r:=Round(r-r*AufSatz.RabattProzentNeu/100);
-                AufSatz.GesamtNetto:=Val64(Rdms(r));
-                AufSatz.GesamtBrutto:=AufSatz.GesamtNetto;
-                MwKz:=AufSatz.MwstKz;
-                if Data.MwstKz=0 then MwKz:=0;
-                if MwKz in [1..3]
-                  then MwSatz:=Data.RechnungMwstSatz[MwKz]
-                  else MwSatz:=0;
-                if MwSatz>0
-                  then AufSatz.GesamtBrutto:=AufSatz.GesamtBrutto+Val64(Rdm(AufSatz.GesamtNetto*MwSatz/10000));
-              end;
-          if AufSatz.GesamtNetto<>0  // true nicht möglich 09.08.2016 auch Null-Rechnungen verbuchen
-            then
-              begin
-                //traceflag:=false;
-                //cbr:=0; cne:=0;
-                //gbr:=gbr+AufSatz.GesamtBrutto;
-                //gne:=gne+AufSatz.GesamtNetto;
-                {
-                if (MerkLanr=13037021) or
-                 (MerkLanr=13037170) or
-                 (MerkLanr=13037031) or
-                 (MerkLanr=13037020) or
-                 (MerkLanr=13037030)
-                then
-                  begin
-                    for j:=1 to ParamCount do if Ups(ParamStr(j))='/T' then TraceFlag:=true;
-                  end; }
-                k:=AnalyseVz.ReadInt(MerkLanr);           // Umstieg in 5/2011 von alt auf neu: andere Nr
-                if (Length(Stri(MerkLaNr))>=8) or (k>0)
-                  then
-                    begin
-                      //k:=AnalyseVz.ReadInt(MerkLanr);
-                      LoadAnalyseart(k,AnSatz);
-                      //k:=0;
-                      j:=StrukturVz.ReadStr(AufSatz.StrukturKey); // für eindeutige Zuordnung notwendig
-                      if j=0
-                        then     // hole jetzt über die PI-Nummer die gültige Struktur
-                          begin
-                            j:=ProbPiVz.ReadStr(Ansistring(LastPiNr));
-                            LoadProbe(j,PrSatz);
-                            j:=StrukturVz.ReadStr(Ansistring(PrSatz.StrukturKey));
-                          end;
-                      if (j=0) and (LastArchivMj>0)
-                        then     // hole jetzt über die Archiv-PI-Nummer die gültige Struktur
-                          begin
-                            j:=ArProbPiVz.ReadStr(Ansistring(LastPiNr));
-                            LoadArProbe(j,PrSatz);
-                            j:=StrukturVz.ReadStr(PrSatz.StrukturKey);
-                          end;
-                      if j=0 then j:=StrukturVz.ReadStr(AnSatz.StrukturKey[1]); // Zuordnung nach Analysenart nur für (1) möglich
-                      ReadDatenSatz(fStruktur,j,Struktur);
-
-                      if AufSatz.MwstKz>0
-                        then
-                          begin
-                            k:=Struktur.KontoInland;
-                            if Length(Strip(Data.KuLand))>0
-                            then
-                            if Ups(Copy(Strip(Data.KuLand),1,3))<>'DEU'
-                              then k:=4003; // 23.02.2012 Sonderfälle mit MWSt+ohne UStID festgelegt
-                              //then k:=Struktur.KontoEgAusland;  // 19.01.2012 Sonderfälle mit MWSt+ohne UStID
-                          end
-                        else
-                          if Length(Strip(Data.UmstId))>0
-                            then k:=Struktur.KontoEgAusland
-                            else k:=Struktur.KontoSoAusland;
-                      //ks:=AnSatz.Kostenstellen[1].Kostenstelle; // hier anteilig einbauen!
-                      Clear(KostArr,Sizeof(KostArr));
-                      Anzks:=0;
-                      for i:=1 to 5 do
-                        if (AnSatz.Kostenstellen5[i].Kostenstelle>0) and (AnSatz.Kostenstellen5[i].Anteil>0)
-                          then
-                            begin
-                              AnzKs:=AnzKs+1;
-                              KostArr[AnzKs].Kostenstelle:=AnSatz.Kostenstellen5[i].Kostenstelle;
-                              KostArr[AnzKs].Anteil:=AnSatz.Kostenstellen5[i].Anteil;
-                            end;
-                      //if Anzks=0 then Anzks:=1; // Kst=Null übergeben
-                    end
-                  else
-                if AufSatz.PaketFlag=1
-                  then
-                    begin
-                      GetPaket(MerkLaNr,PaketSatz);
-                      k:=AnalyseVz.ReadInt(PaketSatz.AnalyseArr15[1].e[1]);
-                      LoadAnalyseart(k,AnSatz);
-                      //k:=0;
-                      j:=StrukturVz.ReadStr(AufSatz.StrukturKey);
-                      if j=0
-                        then     // hole jetzt über die PI-Nummer die gültige Struktur
-                          begin
-                            j:=ProbPiVz.ReadStr(Ansistring(LastPiNr));
-                            LoadProbe(j,PrSatz);
-                            j:=StrukturVz.ReadStr(PrSatz.StrukturKey);
-                          end;
-                      if (j=0) and (LastArchivMj>0)
-                        then     // hole jetzt über die Archiv-PI-Nummer die gültige Struktur
-                          begin
-                            j:=ArProbPiVz.ReadStr(Ansistring(LastPiNr));
-                            LoadArProbe(j,PrSatz);
-                            j:=StrukturVz.ReadStr(PrSatz.StrukturKey);
-                          end;
-                      if j=0 then j:=StrukturVz.ReadStr(AnSatz.StrukturKey[1]);
-                      ReadDatensatz(fStruktur,j,Struktur);
-                      if AufSatz.MwstKz>0
-                        then
-                          begin
-                            k:=Struktur.KontoInland;
-                            if Length(Strip(Data.KuLand))>0
-                            then
-                            if Ups(Copy(Strip(Data.KuLand),1,3))<>'DEU'
-                              then k:=4003; // 23.02.2012 Sonderfälle mit MWSt+ohne UStID festgelegt
-                              //then k:=Struktur.KontoEgAusland;  // 19.01.2012 Sonderfälle mit MWSt+ohne UStID
-                          end
-                        else
-                          if Length(Strip(Data.UmstId))>0
-                            then k:=Struktur.KontoEgAusland
-                            else k:=Struktur.KontoSoAusland;
-                      Clear(KostArr,Sizeof(KostArr));
-                      Anzks:=0;
-                      for i:=1 to 5 do
-                        if (PaketSatz.Kostenstellen[i].Kostenstelle>0) and (PaketSatz.Kostenstellen[i].Anteil>0)
-                          then
-                            begin
-                              AnzKs:=AnzKs+1;
-                              KostArr[AnzKs].Kostenstelle:=PaketSatz.Kostenstellen[i].Kostenstelle;
-                              KostArr[AnzKs].Anteil:=PaketSatz.Kostenstellen[i].Anteil;
-                            end;
-                      //if Anzks=0 then Anzks:=1; // Kst=Null übergeben
-                    end
-                  else
-                    begin
-                      LoadLager(LagerNrVz.ReadInt(MerkLanr),ArSatz);
-                      if AufSatz.MwstKz>0
-                        then
-                          begin
-                            k:=ArSatz.KontoInland;
-                            if Length(Strip(Data.KuLand))>0
-                            then
-                            if Ups(Copy(Strip(Data.KuLand),1,3))<>'DEU'
-                              then k:=4003; // 23.02.2012 Sonderfälle mit MWSt+ohne UStID festgelegt
-                              //then k:=ArSatz.KontoEgAusland;  // 19.01.2012 Sonderfälle mit MWSt+ohne UStID
-                          end
-                        else
-                          if Length(Strip(Data.UmstId))>0
-                            then k:=ArSatz.KontoEgAusland
-                            else k:=ArSatz.KontoSoAusland;
-                      if k=0
-                        then k:=1;
-                      Clear(KostArr,Sizeof(KostArr));
-                      //Anzks:=1;
-                      KostArr[1].Kostenstelle:=ArSatz.Kostenstelle;
-                    end;
-
-                //k:=1;  // alles an Kostenstellen rauslassen, k ist Konto Konto nicht auf Null setzen!
-                Clear(KostArr,Sizeof(KostArr));
-                //Anzks:=1;
-                if k>0
-                 then
-                  //if AnzKs=1
-                  // then    // wie bisher in einem Durchgang rechnen
-                    begin
-                      Clear(ar,Sizeof(ar));  // immer nur noch eine Zeile verbuchen, nicht sammeln
-                      ks:=KostArr[1].Kostenstelle;
-                      {st:=Rights('00000000'+Stri(k),8)+Rights('0000000'+Stri(ks),8)+Stri(AufSatz.Mwstkz);
-                      j:=Stl.IndexOf(st);
-                      if true // j<0
-                        then begin j:=Stl.Count; Stl.Add(st); end; }
-                      ar.Konto:=1400;  // z.Zt fest
-                      if mLafaktuFixDaten.FixData.FibuArt in [2,3] // Voreinstellung=DATEV gibt Ku-Nr vor
-                        then ar.Konto:=Data.KuNummer;
-                      ar.GKonto:=k;
-                      ar.Kost:=0; //ks;
-                      ne:=AufSatz.GesamtNetto;
-                      br:=AufSatz.GesamtBrutto;
-                      if Data.UsdEurKurs_>0
-                        then  // 10.07.2017 USD ausgeben, umrechnung per Umrechnungskurs
-                          begin
-                            ne:=AufSatz.GesamtUsd;
-                            br:=AufSatz.GesamtUsd;
-                          end;
-                      ar.Netto:=ne;
-                      ar.Brutto:=br;
-                      ar.Mw:=br-ne;
-                      ar.MwKz:=AufSatz.MwstKz;
-                      Einsummieren(ne,br);
-                      //cbr:=cbr+br;
-                      //cne:=cne+ne;
-                      Buche(ar.MwKz,ar.Konto,ar.GKonto,ar.Kost,ar.Brutto,ar.Netto,'PI'+LastPinr,LastPbNr,LastPaNr,Stri(MerkLaNr),LastProbBez,PosNr);
-                      BereitsGebuchtFlag:=true;  // mind. ein Posten wurde gebucht, damit ist die Rg-Nr bekannt
-                    end;
-
-                {if traceflag
-                  then trace(Strip(Data.RechnungNummer)+';'+Stri(Data.KuNummer)+';'+
-                           Stri(AnzKs)+';'+
-                           Stri(KostArr[1].Kostenstelle)+';'+Stri(KostArr[1].Anteil)+';'+
-                           Stri(KostArr[2].Kostenstelle)+';'+Stri(KostArr[2].Anteil)+';'+
-                           Stri(KostArr[3].Kostenstelle)+';'+Stri(KostArr[3].Anteil)+';'+
-                           Stri(KostArr[4].Kostenstelle)+';'+Stri(KostArr[4].Anteil)+';'+
-                           Stri(KostArr[5].Kostenstelle)+';'+Stri(KostArr[5].Anteil)+';'+
-                           Rdm64(AufSatz.GesamtNetto)+';'+
-                           Stri(MerkLaNr)+';'
-                            ); {}
-                {if (cbr<>AufSatz.GesamtBrutto) or
-                   (cne<>AufSatz.GesamtNetto)
-                  then trace(Strip(Data.RechnungNummer)+';'+Stri(Data.KuNummer)+';'+    // schlägt bei allen USD-Rechnungen an
-                           Stri(AnzKs)+';'+
-                           Rdm64(AufSatz.GesamtBrutto)+';'+Rdm64(cbr)+';'+
-                           Rdm64(AufSatz.GesamtNetto)+';'+Rdm64(cne)+';');{}
-              end;
-        end;
-      //if Stl.Count=0  // Null-Betrags-Rechnungen auch buchen, um RgNr zu übermitteln, 09.08.2016
-      if BereitsGebuchtFlag=false  // Rechnungen ohne Posten auch buchen, um RgNr zu übermitteln
-        then
-          begin
-            Clear(AufSatz,Sizeof(AufSatz));  // mit Leersatz verbuchen
-            AufSatz.MwstKz:=Data.MwstKz;
-            {j:=1; // welche Struktur verwenden?
-                      j:=StrukturVz.ReadStr(AufSatz.StrukturKey); // für eindeutige Zuordnung notwendig
-                      if j=0
-                        then     // hole jetzt über die PI-Nummer die gültige Struktur
-                          begin
-                            j:=ProbPiVz.ReadStr(LastPiNr);
-                            LoadProbe(j,PrSatz);
-                            j:=StrukturVz.ReadStr(PrSatz.StrukturKey);
-                          end;
-                      if (j=0) and (LastArchivMj>0)
-                        then     // hole jetzt über die Archiv-PI-Nummer die gültige Struktur
-                          begin
-                            j:=ArProbPiVz.ReadStr(LastPiNr);
-                            LoadArProbe(j,PrSatz);
-                            j:=StrukturVz.ReadStr(PrSatz.StrukturKey);
-                          end;
-            if j=0 then j:=StrukturVz.ReadStr(AnSatz.StrukturKey[1]); // Zuordnung nach Analysenart nur für (1) möglich
-            if j=0 then j:=1; // erste beliebige Struktur verwenden oder Nr nach Absprache
-            }
-            for j:=1 to fFilesize(fStruktur)-1 do
-              begin
-                ReadDatenSatz(fStruktur,j,Struktur);
-                if (Struktur.KontoInland>0) and (Struktur.KontoEgAusland>0) and (Struktur.KontoSoAusland>0)
-                  then break;  // ok, habe Struktur mit Werten gefunden
-              end;
-            if Data.MwstKz>0
-                        then
-                          begin
-                            k:=Struktur.KontoInland;
-                            if Length(Strip(Data.KuLand))>0
-                            then
-                            if Ups(Copy(Strip(Data.KuLand),1,3))<>'DEU'
-                              then k:=4003; // 23.02.2012 Sonderfälle mit MWSt+ohne UStID festgelegt
-                              //then k:=Struktur.KontoEgAusland;  // 19.01.2012 Sonderfälle mit MWSt+ohne UStID
-                          end
-                        else
-                          if Length(Strip(Data.UmstId))>0
-                            then k:=Struktur.KontoEgAusland
-                            else k:=Struktur.KontoSoAusland;
-                      //ks:=AnSatz.Kostenstellen[1].Kostenstelle; // hier anteilig einbauen!
-                      Clear(KostArr,Sizeof(KostArr));
-                      Clear(ar,Sizeof(ar));  // immer nur noch eine Zeile verbuchen, nicht sammeln
-                      Anzks:=0;
-                      AnzKs:=AnzKs+1;
-                      KostArr[AnzKs].Kostenstelle:=50110;
-                      KostArr[AnzKs].Anteil:=100;
-                      ks:=KostArr[1].Kostenstelle;
-                      {st:=Rights('00000000'+Stri(k),8)+Rights('0000000'+Stri(ks),8)+Stri(AufSatz.Mwstkz);
-                      j:=Stl.IndexOf(st);
-                      if j<0 then begin Stl.Add(st); j:=Stl.IndexOf(st); end; {}
-                      ar.Konto:=1400;  // z.Zt fest
-                      if mLafaktuFixDaten.FixData.FibuArt in [2,3] // Voreinstellung=DATEV gibt Ku-Nr vor
-                        then ar.Konto:=Data.KuNummer;
-                      ar.GKonto:=k;
-                      ar.Kost:=0; //ks;
-                      if Data.UsdEurKurs_>0
-                        then  // 10.07.2017 USD ausgeben, umrechnung per Umrechnungskurs
-                          begin
-                            ar.Netto:=AufSatz.GesamtUsd;
-                            ar.Brutto:=AufSatz.GesamtUsd;
-                          end
-                        else
-                          begin
-                            ar.Netto:=AufSatz.GesamtNetto;
-                            ar.Brutto:=AufSatz.GesamtBrutto;
-                            ar.Mw:=AufSatz.GesamtBrutto-AufSatz.GesamtNetto;
-                          end;
-                      ar.MwKz:=AufSatz.MwstKz;
-                      Einsummieren(AufSatz.GesamtNetto,AufSatz.GesamtBrutto);
-                      //trace(Strip(Data.RechnungNummer)+';'+Stri(Data.KuNummer)+': Diese Rg ist eine Null-Rechnung.');
-                      z:=z+1;
-                      if true // (ar[j].Brutto<>0) or (ar[j].Netto<>0)
-                       then
-                        begin
-                          Buche(ar.MwKz,ar.Konto,ar.GKonto,ar.Kost,ar.Brutto,ar.Netto,'PI'+LastPiNr,'PB','PA',Stri(MerkLaNr),LastProbBez,PosNr);
-                        end;
-
-          end;
-      {NichtNull:=false;
-      for j:=0 to Stl.Count-1 do
-        begin
-          if (ar[j].Brutto<>0) or (ar[j].Netto<>0)  // netto ab 29.05.2013
-            then NichtNull:=true;
-        end;}
-      //if NichtNull=false  // 09.08.2016 auch NullRechnungen übertragen
-      //  then trace(Strip(Data.RechnungNummer)+';'+Stri(Data.KuNummer)+': Diese Rg enthält keine eingebuchte Zeile.');
-
-      {ne1:=0; br1:=0;
-      if Stl.Count>0
-        then
-          for j:=0 to Stl.Count-1 do
-            begin
-              ne1:=ne1+ar[j].Netto;
-              br1:=br1+ar[j].Brutto;
-            end;
-      if (br1<>gbr) or
-         (ne1<>gne)
-        then trace(Strip(Data.RechnungNummer)+';'+Stri(Data.KuNummer)+';'+
-                           'Endsumme;'+
-                           Rdm64(br1)+';'+Rdm64(gbr)+';'+
-                           Rdm64(ne1)+';'+Rdm64(gne)+';'); {}
-
-      //Stl.Free;
-      CloseAuftrag(fa);
-      //if LastArchivMj>0     nicht notwendig, wird später irgendwann geschlossen, falls offen
-      //  then CloseArchiv;
-    end;
-    procedure AlleSammelArtikelNachVerbuchen(var fa : TFilestream);
-    var k,MerkLaNr,PosNr : integer;
-        AufSatz : AuftragPostenType_LaFaktu;
-    begin
-      //Stl:=TStringlist.Create;
-      Clear(ar,Sizeof(ar));
-      MerkLaNr:=0;
-      //gbr:=0; gne:=0;
-      PosNr:=0;
-      fa.Position:=0;
-      while fa.Position<fa.Size
-      do begin
-        fa.Read(AufSatz,Sizeof(AufSatz));
-
-        if (AufSatz.LaNummer > 0)
-        then begin
-          MerkLaNr:=AufSatz.LaNummer;
-          PosNr := PosNr+1;
-          //mParameterListe.Clear;
-        end;//if
-
-        if AufSatz.GesamtNetto<>0
-        then begin
-          k:=ProformaVz.ReadInt(MerkLanr);
-          if k>0
-          then k:=0
-          else k:=LagerNrVz.ReadInt(MerkLanr);
-
-          if k>0
-          then begin
-            // hier handelt es sich um einen gefundenen Artikel, keine Sammelrechnung
-            LoadLager(k,ArSatz);
-            if AufSatz.MwstKz>0
-            then begin
-              k:=ArSatz.KontoInland;
-              if (Length(Strip(Data.KuLand))>0)
-              and (Ups(Copy(Strip(Data.KuLand),1,3))<>'DEU')
-              then k:=4003; // 23.02.2012 Sonderfälle mit MWSt+ohne UStID festgelegt
-            end
-            else if Length(Strip(Data.UmstId))>0
-            then k:=ArSatz.KontoEgAusland
-            else k:=ArSatz.KontoSoAusland;
-
-            if k=0
-            then k:=1;  // Notfall: Kontonummer fehlt
-
-            Clear(KostArr,Sizeof(KostArr));
-            KostArr[1].Kostenstelle:=ArSatz.Kostenstelle;
-            Clear(ar,Sizeof(ar)); // hier wird nur noch [1] verwendet
-
-            ks:=KostArr[1].Kostenstelle;
-            //st:=Rights('00000000'+Stri(k),8)+Rights('0000000'+Stri(ks),8)+Stri(AufSatz.Mwstkz);
-            //j:=Stl.IndexOf(st);
-            //if j<0 then begin Stl.Add(st); j:=Stl.IndexOf(st); end;
-            ar.Konto:=1400;  // z.Zt fest
-            if mLafaktuFixDaten.FixData.FibuArt in [2,3] // Voreinstellung=DATEV gibt Ku-Nr vor
-            then ar.Konto:=Data.KuNummer;
-
-            ar.GKonto:=k;
-            ar.Kost:=ks;
-            ar.Netto:=AufSatz.GesamtNetto;
-            ar.Brutto:=AufSatz.GesamtBrutto;
-            ar.Mw:=AufSatz.GesamtBrutto-AufSatz.GesamtNetto;
-            ar.MwKz:=AufSatz.MwstKz;
-            Einsummieren(AufSatz.GesamtNetto,AufSatz.GesamtBrutto);
-            z:=z+1;
-            if (ar.Brutto<>0) or (ar.Netto<>0)
-            then Buche(ar.MwKz,ar.Konto,ar.GKonto,ar.Kost,ar.Brutto,ar.Netto,'PI','PB','PA',Stri(MerkLaNr),'',PosNr);
-          end;//if
-        end;//if
-      end;//while
-    end;
-
-    procedure EineSammelrechnungVerbuchen(nr:integer);  // mit SR-kennzeichen=1 enthält statt LaNr die Proforma-RgNr
-    var k,MerkLanr : integer;
-        ra : real;
-        EinzelartikelFlag : boolean;
-        fa : TFilestream;
-        AufSatz : AuftragPostenType_LaFaktu;
-    begin
-      EinzelartikelFlag:=false;
-      MerkLaNr:=0;
-      OpenAuftrag(1,Jahr,nr,fa);
-      fa.Position:=0;
-      while fa.Position<fa.Size do
-        begin
-          fa.Read(AufSatz,Sizeof(AufSatz));
-          if AufSatz.LaNummer>0
-          then MerkLaNr:=AufSatz.LaNummer;
-
-          if (MerkLaNr>0) and (AufSatz.GesamtNetto<>0)
-            then
-              begin
-                k:=ProformaVz.ReadInt(MerkLaNr);
-                if k>0
-                  then
-                    begin
-                      //ReadDatenSatz(fProforma,k,Data);  nicht neu laden, sonst ist die RgNr falsch
-                      ra:=AufSatz.RabattProzentNeu;
-                      if ra=0 then ra:=AufSatz.RabattProzentAlt;
-                      EinenAuftragVerbuchen(2,MerkLaNr,ra);
-                    end
-                  else
-                    EinzelartikelFlag:=true; // hier sind noch Lagernummern vorhanden
-              end;
-        end;
-
-      if EinzelartikelFlag
-      then AlleSammelArtikelNachVerbuchen(fa);
-      CloseAuftrag(fa);
-    end;
-begin
-  mLafaktuFixDaten:= TLafaktuFixDaten.Create;
-  try
-    mLafaktuFixDaten.LoadFixDaten;
-    if vz=''
-      then vz:=Strip(mLafaktuFixDaten.FixData.FibuDatei);
-    if Rights(vz,1)<>'\' then vz:=vz+'\';
-    //Kopfms:=nil;
-    //ms:=nil;
-    //mxKto:=0;
-    KostenStl:=TStringlist.Create;
-    KontenStl:=TStringlist.Create;
-    KontoStkzStl:=TStringlist.Create;
-    IntercompanyStl:=TStringlist.Create;
-
-    st:=Strip(InputBox('Buchungen als CSV-Datei','Buchungen speichern in CSV-Datei:',
-                       'C:\WiPr_'+Copy(Datum,9,2)+Copy(Datum,4,2)+Copy(Datum,1,2)+'.CSV'));
-    CsvFs:=TFileStream.Create(st,fmCreate or fmShareExclusive);
-    CsvFs.Size:=0;
-    st:='Rechnungnr;PosNr;Kundennr;Konto;StKz;Nettobetrag;Bruttobetrag;Text;Rechnungdatum;Währung;PI-Nr;PB-Nr;PA-Nr;LabCode/Paket/ArtNr;Probenbezeichnung;';
-    st:=st+#$0d#$0a;
-    sa:=AnsiString(st);
-    CsvFs.Write(sa[1],Length(sa));
-    fn:=NormDirVz+'LAFAKTU\KONTSTKZ.TXT';
-    if FileExists(fn)
-      then KontoStkzStl.LoadFromFile(fn);
-    fn:=NormDirVz+'LAFAKTU\KONTENIC.TXT';
-    if FileExists(fn)
-      then IntercompanyStl.LoadFromFile(fn);
-
-    VonDat:=0; BisDat:=0;
-
-           //ErrorCode:=0;
-           BuchMJ:=GetMJ(Vali(Copy(Datum,4,2)),Vali(Copy(Datum,7,4)));
-           VonDat:=DatumGeti(1,GetMonat(BuchMJ),GetJahr(BuchMJ));
-           BisDat:=DatumGeti(GetMaxTag(BuchMJ),GetMonat(BuchMJ),GetJahr(BuchMJ));
-           st:=Strip(InputBox('Buchungs-Zeitraum','Nur Rechnungen im Zeitraum',DatumStri(VonDat)+'-'+DatumStri(BisDat)));
-           k:=Pos('-',st);
-           if k=0 then exit;
-           VonDat:=DatumVali(FormDatum(Copy(st,1,k-1)));
-           BisDat:=DatumVali(FormDatum(Copy(st,k+1,10)));
-           if BisDat<VonDat then exit;
-
-    z:=0;
-    GutAnz:=0; RgAnz:=0;
-    //GutSumD:=0; RgSumD_:=0; GutSumE:=0; RgSumE:=0;
-    //BiodataRgNetto:=0; BiodataRgBrutto:=0; BiodataGutNetto:=0; BiodataGutBrutto:=0;
-    ApplicaRgNettoE:=0; ApplicaRgBruttoE:=0; ApplicaGutNettoE:=0; ApplicaGutBruttoE:=0;
-    Clear(ApplicaRgNettoD,Sizeof(ApplicaRgNettoD));
-    ApplicaRgBruttoD:=ApplicaRgNettoD;
-    ApplicaGutNettoD:=ApplicaRgNettoD;
-    ApplicaGutBruttoD:=ApplicaRgNettoD;
-
-    Drucker:=TDru.Create('');
-    Drucker.Reset(1);
-    Drucker.Titel:='Fibu-Übergabe';
-    Application.CreateForm(TInfoTextanzeige,Info);
-    Info.ObenText.Caption:='Die Buchungsliste wird erstellt.';
-
-    for Jahr:=GetJahr(GetMjausDat(VonDat)) to GetJahr(GetMjausDat(BisDat)) do
-     begin
-      OpenJahr(1,Jahr,fAuftrag,AuftragNrVz);
-      OpenJahr(2,Jahr,fProforma,ProformaVz);
-      Info.SetMax(AuftragNrVz.Anzahl,'Die Rechnungen werden durchsucht...');
-
-      AuftragNrVz.FirstInt(nr,sn,found);
-      while found do
-       begin
-        fSeek(fAuftrag,sn);
-        fRead(fAuftrag,Data);
-        Info.Up;
-        {if ((Data.FibuFertig=1) and (Data.Erledigt=3))
-           or
-           ((Data.FibuFertig in [1,2]) and (FibuAnschluss=4))
-         then raus 25.01.2011 Antje}    // fertig gedruckt=3, Kreuz für Fibu=1
-         b:=false;
-         if (Data.RechGut='R') and (Vali(LizPrgNummer)=9999)
-           then b:=true;
-
-         //if (Data.RechGut='R') and (Valr(Data.RechnungNummer)>=50000) // 26.05.11 nur Ausgabe der neuen Rechnungen, keine übernommene
-         if (Data.RechGut='R') and (Valr(Data.RechnungNummer)>=1) // 05.04.2018 alle Nummern
-           then b:=true;
-         //if (Data.RechGut='G') and (Valr(Data.RechnungNummer)>=800) // 26.05.11 nur Ausgabe der neuen Rechnungen, keine übernommene
-         if (Data.RechGut='G') and (Valr(Data.RechnungNummer)>=1) // 05.04.2018 alle Nummern
-           then b:=true;
-         if (Data.RechGut='P') and (Valr(Data.RechnungNummer)>=1) // 13.10.11 nur Ausgabe der Proforma-Rechnungen, keine übernommene
-           then b:=true;
-         if (Data.RechGut='H') and (Valr(Data.RechnungNummer)>=1) // 13.10.11 nur Ausgabe der Proforma-Rechnungen, keine übernommene
-           then b:=true;
-         //if (FibuAnschluss=4) and ((Data.RechGut='R') or (Data.RechGut='G'))
-         //  then b:=true;
-         if b  // 26.05.11 nur Ausgabe der neuen Rechnungen und Gutschriften, keine übernommene aus dem alten Ladis
-         then
-         if (BisDat=0) or ((Data.RechDat>=VonDat) and (Data.RechDat<=BisDat))
-          then
-           begin
-              // diesen Auftrag verbuchen
-              if Data.SammelKz=1
-                then EineSammelrechnungVerbuchen(nr) // ab 14.10.11 statt dieser Rg die enthaltenen Rgs buchen
-                else EinenAuftragVerbuchen(1,nr,0);    // normaler Weg, einfach diese Rg verbuchen
-            end;
-        AuftragNrVz.NextInt(nr,sn,found);
-       end;
-      Info.Up;
-      CloseJahr(Jahr,fAuftrag,AuftragNrVz);
-      CloseJahr(Jahr,fProforma,ProformaVz);
-     end;
-    Info.Free;
-    KostenStl.Free;
-    KontenStl.Free;
-
-    if (GutAnz>0) or (RgAnz>0) or (Drucker.PrintNr>0)
-      then
-           with Drucker do
-             begin
-               if PrintNr>58
-                then
-                begin
-                  if PrintNr>0 then PrintNewpage;
-                  StartPage(2,Sonstig.WFix.DruckerOffset[PrintNr].x,Sonstig.WFix.DruckerOffset[PrintNr].y);
-                  PrintStand('Wirtschaftsprüfer-CSV-Liste');
-                  PrintNr:=5;
-                  SetSchrift(36,0,0,'');
-                end;
-               PrintNewline;
-               PrintXY(1,-1,'Summen');
-               PrintXYR(45,-1,'Bruttobetrag');
-               PrintXYR(65,-1,'Nettobetrag');
-               RahmenXY(1,PrintNr,80,PrintNr,1,0,0);
-               PrintNewline;
-               PrintXY(1,-1,'Gutschriftsbetrag in EUR: ');
-               PrintXYR(65,-1,Rdm64(ApplicaGutNettoE));
-               PrintXYR(45,-1,Rdm64(ApplicaGutBruttoE));
-               PrintNewline;
-               PrintXY(1,-1,'Rechnungsbetrag   in EUR: ');
-               PrintXYR(65,-1,Rdm64(ApplicaRgNettoE));
-               PrintXYR(45,-1,Rdm64(ApplicaRgBruttoE));
-               PrintNewline;
-               PrintXY(1,-1,'Gesamtbetrag      in EUR: ');
-               PrintXYR(65,-1,Rdm64(ApplicaRgNettoE+ApplicaGutNettoE));
-               PrintXYR(45,-1,Rdm64(ApplicaRgBruttoE+ApplicaGutBruttoE));
-               PrintNewline;
-               PrintXY(1,-1,'Gutschriftsbetrag in USD: ');
-               PrintXYR(65,-1,Rdm64(ApplicaGutNettoD[0]));
-               PrintXYR(45,-1,Rdm64(ApplicaGutBruttoD[0]));
-               PrintNewline;
-               PrintXY(1,-1,'Rechnungsbetrag   in USD: ');
-               PrintXYR(65,-1,Rdm64(ApplicaRgNettoD[0]));
-               PrintXYR(45,-1,Rdm64(ApplicaRgBruttoD[0]));
-               PrintNewline;
-               PrintXY(1,-1,'Gesamtbetrag      in USD: ');
-               PrintXYR(65,-1,Rdm64(ApplicaRgNettoD[0]+ApplicaGutNettoD[0]));
-               PrintXYR(45,-1,Rdm64(ApplicaRgBruttoD[0]+ApplicaGutBruttoD[0]));
-
-               if (ApplicaGutNettoD[1]<>0) or (ApplicaGutBruttoD[1]<>0) or (ApplicaRgNettoD[1]<>0) or (ApplicaRgBruttoD[1]<>0)
-               then
-               begin
-               PrintNewline;
-               PrintXY(1,-1,'Gutschriftsbetrag in CAD: ');
-               PrintXYR(65,-1,Rdm64(ApplicaGutNettoD[1]));
-               PrintXYR(45,-1,Rdm64(ApplicaGutBruttoD[1]));
-               PrintNewline;
-               PrintXY(1,-1,'Rechnungsbetrag   in CAD: ');
-               PrintXYR(65,-1,Rdm64(ApplicaRgNettoD[1]));
-               PrintXYR(45,-1,Rdm64(ApplicaRgBruttoD[1]));
-               PrintNewline;
-               PrintXY(1,-1,'Gesamtbetrag      in CAD: ');
-               PrintXYR(65,-1,Rdm64(ApplicaRgNettoD[1]+ApplicaGutNettoD[1]));
-               PrintXYR(45,-1,Rdm64(ApplicaRgBruttoD[1]+ApplicaGutBruttoD[1]));
-               end;
-               RahmenXY(1,PrintNr-5,80,PrintNr,1,0,0);
-               RahmenXY(1,PrintNr-2,80,PrintNr,1,0,0);
-               PrintNewline;
-             end;
-    if Drucker.PrintNr>0
-      then Drucker.PrintNewPage;
-    { jetzt als stringstream oben anfangen
-    st:=Strip(InputBox('Buchungen als CSV-Datei','Buchungen speichern in CSV-Datei:',
-                       'C:\WiPr_'+Copy(Datum,9,2)+Copy(Datum,4,2)+Copy(Datum,1,2)+'.CSV'));
-    if Length(st)>0
-      then
-        try
-          CsvStl.SaveToFile(st,TEncoding.ANSI);
-        except
-          ZurInfo('Die Datei '+st+' kann nicht beschrieben werden.');
-        end;
-    }
-    KontoStkzStl.Free;
-    IntercompanyStl.Free;
-    CsvFs.Free;
-
-    Drucker.Preview;
-    Drucker.Free;
-  finally
-    mLafaktuFixDaten.Free;
-  end;
-end;
-
 procedure TLafaktuManager.ClearBrowData;
 begin
   fLafaktuMemData.mtFakturKopf.EmptyDataSet;
@@ -3196,7 +3197,7 @@ begin
                                  aID);
 end;
 
-class procedure TLafaktuManager.StaticAuswertWirtschaftspruefer(const aConnectionString: string; aAutoRun: Boolean; const aFiBuUebergabeVerzeichnis: string = '');
+class procedure TLafaktuManager.StaticAuswertWirtschaftsprueferCSV(const aConnectionString: string; aAutoRun: Boolean; const aFiBuUebergabeVerzeichnis: string = '');
 var
   mLafaktuManager: TLafaktuManager;
 begin
@@ -3205,8 +3206,22 @@ begin
                                             0 //aMsgWin
                                             );
   try
-    mLafaktuManager.AuswertWirtschaftspruefer(aAutoRun,aFiBuUebergabeVerzeichnis);
-//    mLafaktuManager.AuswertWirtschaftspruefer1(aAutoRun,aFiBuUebergabeVerzeichnis);
+    mLafaktuManager.AuswertWirtschaftsprueferCSV(aAutoRun,aFiBuUebergabeVerzeichnis);
+  finally
+    mLafaktuManager.Free;
+  end;
+end;
+
+class procedure TLafaktuManager.StaticAuswertWirtschaftsprueferDB(const aConnectionString: string; aAutoRun: Boolean; const aFiBuUebergabeVerzeichnis: string = '');
+var
+  mLafaktuManager: TLafaktuManager;
+begin
+  mLafaktuManager := TLafaktuManager.Create(aConnectionString,
+                                            false, //aMitInfo
+                                            0 //aMsgWin
+                                            );
+  try
+    mLafaktuManager.AuswertWirtschaftsprueferDB(aAutoRun,aFiBuUebergabeVerzeichnis);
   finally
     mLafaktuManager.Free;
   end;
