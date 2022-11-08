@@ -190,7 +190,7 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
                                Mwkz : byte;
                                Kost : integer;
                            end;
-    procedure Buche(StKz1:byte; Kto1,GKto1,Kost1:integer; Betrag1,Netto1:int64; PiNr,PbNr,PaNr,ArtNr,Probenbez:string; PosNr:integer);
+    procedure BucheCSV(StKz1:byte; Kto1,GKto1,Kost1:integer; Betrag1,Netto1:int64; PiNr,PbNr,PaNr,ArtNr,Probenbez:string; PosNr:integer);
     var i,j : integer;
         In16 : boolean;
         txt,st,ps : string;
@@ -434,7 +434,7 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
           fa.Read(AufSatz,Sizeof(AufSatz));
           if AufSatz.LaNummer>0
             then MerkLaNr:=AufSatz.LaNummer;
-          if AufSatz.LaNummer>0 then PosNr:=PosNr+1;
+          if 40811>0 then PosNr:=PosNr+1;
           st:=Strip(AufSatz.Bezeichnung);
           if (Pos('Intertek-Auftrag-Nr. ',st)=1) or        // nach PA-Nr suchen, ist so fest verankert
              (Pos('Intertek-Order-No. ',st)=1)
@@ -682,7 +682,7 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
                       Einsummieren(ne,br);
                       //cbr:=cbr+br;
                       //cne:=cne+ne;
-                      Buche(ar.MwKz,ar.Konto,ar.GKonto,ar.Kost,ar.Brutto,ar.Netto,'PI'+LastPinr,LastPbNr,LastPaNr,Stri(MerkLaNr),LastProbBez,PosNr);
+                      BucheCSV(ar.MwKz,ar.Konto,ar.GKonto,ar.Kost,ar.Brutto,ar.Netto,'PI'+LastPinr,LastPbNr,LastPaNr,Stri(MerkLaNr),LastProbBez,PosNr);
                       BereitsGebuchtFlag:=true;  // mind. ein Posten wurde gebucht, damit ist die Rg-Nr bekannt
                     end;
 
@@ -785,7 +785,7 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
                       if true // (ar[j].Brutto<>0) or (ar[j].Netto<>0)
                        then
                         begin
-                          Buche(ar.MwKz,ar.Konto,ar.GKonto,ar.Kost,ar.Brutto,ar.Netto,'PI'+LastPiNr,'PB','PA',Stri(MerkLaNr),LastProbBez,PosNr);
+                          BucheCSV(ar.MwKz,ar.Konto,ar.GKonto,ar.Kost,ar.Brutto,ar.Netto,'PI'+LastPiNr,'PB','PA',Stri(MerkLaNr),LastProbBez,PosNr);
                         end;
 
           end;
@@ -885,7 +885,7 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
             Einsummieren(AufSatz.GesamtNetto,AufSatz.GesamtBrutto);
             z:=z+1;
             if (ar.Brutto<>0) or (ar.Netto<>0)
-            then Buche(ar.MwKz,ar.Konto,ar.GKonto,ar.Kost,ar.Brutto,ar.Netto,'PI','PB','PA',Stri(MerkLaNr),'',PosNr);
+            then BucheCSV(ar.MwKz,ar.Konto,ar.GKonto,ar.Kost,ar.Brutto,ar.Netto,'PI','PB','PA',Stri(MerkLaNr),'',PosNr);
           end;//if
         end;//if
       end;//while
