@@ -7388,7 +7388,7 @@ begin
             PSatz.POA := Data.PruefAuftrag[i].POA;
             mPapierDrucker.Sprachen := mSprachenListePB;
             // MS 10.03.2021
-            mPapierDrucker.ZielTyp := TZielTyp.ztPDF;
+            mPapierDrucker.ZielTyp := TZielTyp.ztDrucker;
             mPapierDrucker.KundeNr := KuSatz.Nummer;
             mPapierDrucker.PI := getPI_Nr;
             mPapierDrucker.PB_Nr := GetPiKey(PSatz.PbDat,PSatz.PbLfd);
@@ -7412,7 +7412,7 @@ begin
             mEvalData.PruefsatzListe.Add(TPruefSatz.Create(PSatz,
                                                            TAnalyse.Create(Ansatz),
                                                            TKunde.Create(KuSatz)));
-            DruckePruefBericht(true,
+            DruckePruefBericht(false, // Ohne Logo
                                false, //AI-Flag
                                mAndererKunde.Nummer,
                                Data,
