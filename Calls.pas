@@ -1376,9 +1376,9 @@ begin
         Result:=false;
       end;
 
-  LagerNrVz.Assign(IncludeTrailingPathDelimiter(NormDirVz)+'Lafaktu\'+'LAGERNR.VES',4,0);
-  LagerSuVz.Assign(IncludeTrailingPathDelimiter(NormDirVz)+'Lafaktu\'+'LAGERSU.VES',20,1);
-  fAssign(fLager,IncludeTrailingPathDelimiter(NormDirVz)+'Lafaktu\'+'LAGER.DES',SizeOf(ArtikelType));
+  LagerNrVz.Assign(IncludeTrailingPathDelimiter(NormDirVz)+'Lafaktu\Lager\'+'LAGERNR.VES',4,0);
+  LagerSuVz.Assign(IncludeTrailingPathDelimiter(NormDirVz)+'Lafaktu\Lager\'+'LAGERSU.VES',20,1);
+  fAssign(fLager,IncludeTrailingPathDelimiter(NormDirVz)+'Lafaktu\Lager\'+'LAGER.DES',SizeOf(ArtikelType));
   if fFileSize(fLager)=0
     then
       begin

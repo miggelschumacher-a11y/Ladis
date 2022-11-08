@@ -345,6 +345,10 @@ object Main: TMain
           Caption = 'Wirtschaftspr'#252'fer DB'
           OnClick = Wirtschaftsprfer1Click
         end
+        object WirtschaftsprferCSVListe1: TMenuItem
+          Caption = 'Wirtschaftspr'#252'fer CSV-Liste'
+          OnClick = WirtschaftsprferCSVListe1Click
+        end
         object est1: TMenuItem
           Caption = 'Test'
           OnClick = est1Click

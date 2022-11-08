@@ -270,6 +270,7 @@ type
     Wirtschaftsprfer1: TMenuItem;
     est1: TMenuItem;
     FoodLimsImport1: TMenuItem;
+    WirtschaftsprferCSVListe1: TMenuItem;
     procedure Merke;
     procedure MerkeKeyDown(Sender: TObject; var Key: Word;
                            Shift: TShiftState);
@@ -418,6 +419,7 @@ type
     procedure Wirtschaftsprfer1Click(Sender: TObject);
     procedure est1Click(Sender: TObject);
     procedure FoodLimsImport1Click(Sender: TObject);
+    procedure WirtschaftsprferCSVListe1Click(Sender: TObject);
   private
     { Private-Deklarationen }
     FprpConnectionString01 : string;
@@ -3135,10 +3137,10 @@ begin
 
   if LAFAKTU_BUCHUNG then
   begin
-    TLafaktuManager.StaticAuswertWirtschaftspruefer(CurrentConString,
-                                                    true, // AUTO-RUN
-                                                    IncludeTrailingPathDelimiter(NormDirVz)+'Reporting\FiBu Übergabe\2015\'
-                                                    );
+    TLafaktuManager.StaticAuswertWirtschaftsprueferDB(CurrentConString,
+                                                      true, // AUTO-RUN
+                                                      IncludeTrailingPathDelimiter(NormDirVz)+'Reporting\FiBu Übergabe\2015\'
+                                                     );
     Close;
     Application.Terminate;
     exit;
@@ -9134,9 +9136,22 @@ begin
     exit;
   end;
 
-  TLafaktuManager.StaticAuswertWirtschaftspruefer(CurrentConString,
-                                                  false, // Kein AUTO-RUN
-                                                  IncludeTrailingPathDelimiter(NormDirVz)+'Reporting\FiBu Übergabe\2015\');
+  TLafaktuManager.StaticAuswertWirtschaftsprueferDB(CurrentConString,
+                                                    false, // Kein AUTO-RUN
+                                                    IncludeTrailingPathDelimiter(NormDirVz)+'Reporting\FiBu Übergabe\2015\');
+end;
+
+procedure TMain.WirtschaftsprferCSVListe1Click(Sender: TObject);
+begin
+  if not CheckZugriff(279)
+  then begin
+    LadisMessage(cKeineBerechtigung + ' (279)!');
+    exit;
+  end;
+
+  TLafaktuManager.StaticAuswertWirtschaftsprueferCSV(CurrentConString,
+                                                    false, // Kein AUTO-RUN
+                                                    IncludeTrailingPathDelimiter(NormDirVz)+'Reporting\FiBu Übergabe\2015\');
 end;
 
 procedure TMain.DoppeltePBNummernsuchen1Click(Sender: TObject);
