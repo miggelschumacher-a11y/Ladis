@@ -3,10 +3,16 @@ unit uLafaktuArtikel;
 interface
 
 uses
-  SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs;
+  SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs, uBasisList;
 
 type
   TArtikelpreis = class(TInterfacedObject)
+  private
+    fPreisExtended: Extended;
+    fPreisInt64: Int64;
+  public
+    property PreisExtended: Extended read fPreisExtended write fPreisExtended;
+    property PreisInt64: Int64 read fPreisInt64 write fPreisInt64;
   end;
 
   TArtikelPreisListe<TArtikelPreis> = class(TBaseList<TArtikelPreis>)
