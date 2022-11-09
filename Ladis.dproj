@@ -706,6 +706,8 @@
 				<Form>/  uLafaktuFixDaten in &apos;uLafaktuFixDaten.pas&apos;</Form>
 			</DCCReference>
 			<DCCReference Include="uLafaktuManager.pas"/>
+			<DCCReference Include="uArtikel.pas"/>
+			<DCCReference Include="uArtikelManager.pas"/>
 			<None Include="ModelSupport_Ladis\default.txvpck"/>
 			<None Include="ModelSupport_Ladis\LaDis\default.txvpck"/>
 			<None Include="ModelSupport_Ladis\BemerkungText\default.txvpck"/>

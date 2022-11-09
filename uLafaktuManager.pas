@@ -6,7 +6,7 @@ uses
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs,Typen,Data.Win.ADODB,
   uGutschrift, uRechnung, uLafaktuDB, uLafaktu, uAuftragKopf, uAuftragPos, uRechnungPos, uGutschriftPos,
   System.Generics.Collections, System.Generics.Defaults, uException, uInfoTextManager,
-  Data.DB,SyncObjs,uLafaktuMemData;
+  Data.DB,SyncObjs,uLafaktuMemData, uArtikelManager;
 
 type
   TFakturKopfDB_Fn = procedure (aBelegKopf: IFakturBelegKopf) of object;
@@ -54,6 +54,7 @@ type
     fQR_Beleg: TADOQuery;
     fQR_Keyword: TADOQuery;
     fConnectionString: string;
+    fArtikelManager: TArtikelManager;
     procedure DoExportPrim(aVonDatum, aBisDatum: TDateTime; aExportBelegKopfDB: TFakturKopfDB_Fn; aExportBelegPosFn: TFakturPosFn; aLafaktuBelegTyp: TLafaktuBelegTyp);
     procedure DoMemDataPrim(aJahr: Integer; aFileStream: TFileStream; aFakturBelegKopf: IFakturBelegKopf);
     function SaveAuftragKopf(aFakturBelegKopf: IFakturBelegKopf; aSaveAuftragKopfPrimFn: TSaveAuftragKopfPrimFn): Integer;
@@ -134,10 +135,12 @@ begin
   fConnectionString := aConnectionString;
   fQR_Keyword := TADOQuery.Create(nil);
   fQR_Keyword.ConnectionString := aConnectionString;
+  fArtikelManager := TArtikelManager.Create(aConnectionString);
 end;
 
 destructor TLafaktuManager.Destroy;
 begin
+  FreeAndNil(fArtikelManager);
   FreeAndNil(fQR_Keyword);
   FreeAndNil(fQR_Buchung);
   FreeAndNil(fQR_Beleg);
@@ -1312,7 +1315,7 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
       end;//for
     end;
 
-    function BucheEx(StKz1:byte;
+    function BucheDB(StKz1:byte;
                      Kto1,
                      GKto1,
                      Kost1:integer;
@@ -1330,7 +1333,8 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
                      aParameterListe: TStringlist;
                      aAenderungDatumUnix: int64;
                      aKompletteProbenbez:string;
-                     aExpress: Integer):Boolean;
+                     aExpress: Integer;
+                     aManuellerArtikel: Boolean):Boolean;
     var i,j : integer;
         In16 : boolean;
         txt,st,ps, mWaehrung : string;
@@ -1472,19 +1476,31 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
           mBuchung.Bruttobetrag := Betrag1;
           mBuchung.LaNummer := aLaNr;
           // PiNr
-          st := StrKeepChars(PiNr, Typen.cZiffern);
-          TryStrToInt64(st,mPI64);
-          mBuchung.PI := mPI64;
+          if(not aManuellerArtikel)
+          then begin
+            st := StrKeepChars(PiNr, Typen.cZiffern);
+            TryStrToInt64(st,mPI64);
+            mBuchung.PI := mPI64;
+          end
+          else mBuchung.PI := 0;
           //Analyse
           mBuchung.Analyse := ArtNr;
           // PB
-          st := StringReplace(PbNr,'PB','',[]);
-          TryStrToInt64(st,mPB64);
-          mBuchung.PB := mPB64;
+          if(not aManuellerArtikel)
+          then begin
+            st := StringReplace(PbNr,'PB','',[]);
+            TryStrToInt64(st,mPB64);
+            mBuchung.PB := mPB64;
+          end
+          else mBuchung.PB := 0;
           //PaNr
-          st := StrKeepChars(PaNr, Typen.cZiffern);
-          TryStrToInt(st,mPA);
-          mBuchung.PA := mPA;
+          if(not aManuellerArtikel)
+          then begin
+            st := StrKeepChars(PaNr, Typen.cZiffern);
+            TryStrToInt(st,mPA);
+            mBuchung.PA := mPA;
+          end
+          else mBuchung.PA := 0;
           //Konto
           mBuchung.Konto := Kto1;
           //Gegenkonto
@@ -1559,7 +1575,7 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
                                 end;
     end;
 
-    procedure EinenAuftragVerbuchen(RgArt,nr:integer; PRabatt:real; aRechnungNr: Int64);
+    procedure EinenAuftragVerbuchen(RgArt,nr:integer; PRabatt:real; aRechnungNr: Int64; aBuchListe: TBuchListe);
     var
       i,j,k,AnzKs,MwKz,PosNr, mSubPosNr : integer;
       r,MwSatz : real;
@@ -1581,6 +1597,7 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
       mKompletteProbenBezListe: TStringList;
       mLastFileModified: Int64;
       mExpress: Integer;
+      mManuellerArtikel: Boolean;
     begin
       mExpress := 0;
       mPaketNr := 0;
@@ -1611,13 +1628,14 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
         BereitsGebuchtFlag:=false;
         mParameterModus := false;
 
-        mBuchListe.Clear;
+        aBuchListe.Clear;
         while fa.Position<fa.Size
         do begin
           if fAbbruch
           then exit;
 
           fa.Read(mAufSatz,Sizeof(mAufSatz));
+          mManuellerArtikel:= false;
 
           if (mAufSatz.LaNummer>0)
           then begin
@@ -1829,26 +1847,26 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
             end
             else begin
               LoadLager(LagerNrVz.ReadInt(MerkLanr),ArSatz);
+              mManuellerArtikel := true;
+
               if mAufSatz.MwstKz>0
-                then
-                  begin
-                    k:=ArSatz.KontoInland;
-                    if Length(Strip(Data.KuLand))>0
-                    then
-                    if Ups(Copy(Strip(Data.KuLand),1,3))<>'DEU'
-                      then k:=4003; // 23.02.2012 Sonderfälle mit MWSt+ohne UStID festgelegt
-                      //then k:=ArSatz.KontoEgAusland;  // 19.01.2012 Sonderfälle mit MWSt+ohne UStID
-                  end
-                else
-                  if Length(Strip(Data.UmstId))>0
-                    then k:=ArSatz.KontoEgAusland
-                    else k:=ArSatz.KontoSoAusland;
+              then begin
+                k:=ArSatz.KontoInland;
+                if (Length(Strip(Data.KuLand))>0)
+                and (Ups(Copy(Strip(Data.KuLand),1,3))<>'DEU')
+                then k:=4003; // 23.02.2012 Sonderfälle mit MWSt+ohne UStID festgelegt
+              end
+              else if Length(Strip(Data.UmstId))>0
+              then k:=ArSatz.KontoEgAusland
+              else k:=ArSatz.KontoSoAusland;
+
               if k=0
-                then k:=1;
+              then k:=1;
+
               Clear(KostArr,Sizeof(KostArr));
               //Anzks:=1;
               KostArr[1].Kostenstelle:=ArSatz.Kostenstelle;
-            end;
+            end; //if
 
             Clear(KostArr,Sizeof(KostArr));
             if k>0
@@ -1877,7 +1895,7 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
             ar.Mw:=br-ne;
             ar.MwKz:=mAufSatz.MwstKz;
             Einsummieren(ne,br);
-            BucheEx(ar.MwKz,
+            BucheDB(ar.MwKz,
                     ar.Konto,
                     ar.GKonto,
                     ar.Kost,
@@ -1891,11 +1909,12 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
                     PosNr,
                     MerkLaNr,
                     mPaketNr,
-                    mBuchListe,
+                    aBuchListe,
                     mParameterListe,
                     mLastFileModified,
                     mKompletteProbenBezListe.Text,
-                    mExpress);
+                    mExpress,
+                    mManuellerArtikel);
             BereitsGebuchtFlag:=true;  // mind. ein Posten wurde gebucht, damit ist die Rg-Nr bekannt
           end;//if
 
@@ -1965,7 +1984,7 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
             if true // (ar[j].Brutto<>0) or (ar[j].Netto<>0)
              then
               begin
-                BucheEx(ar.MwKz,
+                BucheDB(ar.MwKz,
                         ar.Konto,
                         ar.GKonto,
                         ar.Kost,
@@ -1983,7 +2002,9 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
                         mParameterListe,
                         mLastFileModified,
                         mKompletteProbenBezListe.Text,
-                        mExpress);
+                        mExpress,
+                        false // Manueller Artikel
+                        );
               end; //if
             end;//if
 
@@ -2005,6 +2026,7 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
         mRechnungVorhanden: Boolean;
         mExpress: integer;
         s: string;
+        mManuellerArtikel: Boolean;
     begin
       mKompletteProbenBezListe:= TStringList.Create;
       mParameterListe:= TStringList.Create;
@@ -2022,6 +2044,7 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
           then exit;
 
           fa.Read(AufSatz,Sizeof(AufSatz));
+          mManuellerArtikel := false;
 
           if AufSatz.LaNummer>0
           then begin
@@ -2055,6 +2078,8 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
             then begin
               // hier handelt es sich um einen gefundenen Artikel, keine Sammelrechnung
               LoadLager(k,ArSatz);
+              mManuellerArtikel := true;
+
               if AufSatz.MwstKz>0
               then begin
                 k:=ArSatz.KontoInland;
@@ -2087,9 +2112,11 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
               ar.MwKz:=AufSatz.MwstKz;
               Einsummieren(AufSatz.GesamtNetto,AufSatz.GesamtBrutto);
               z:=z+1;
+
               if (ar.Brutto<>0)
               or (ar.Netto<>0)
-              then BucheEx(ar.MwKz,
+
+              then BucheDB(ar.MwKz,
                            ar.Konto,
                            ar.GKonto,
                            ar.Kost,
@@ -2107,7 +2134,8 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
                            mParameterListe,
                            aAenderungDatumUnix,
                            mKompletteProbenBezListe.Text,
-                           mExpress);
+                           mExpress,
+                           mManuellerArtikel);
             end; //if
 
             if not mParameterModus
@@ -2161,7 +2189,7 @@ var z,k,ks,nr,sn,MerkLaNr : integer;
               if ra=0
               then ra:=AufSatz.RabattProzentAlt;
 
-              EinenAuftragVerbuchen(2,MerkLaNr,ra, aRechnungNr);
+              EinenAuftragVerbuchen(2,MerkLaNr,ra, aRechnungNr, aBuchListe);
             end
             else EinzelartikelFlag := true; // hier sind noch Lagernummern vorhanden
           end;//if
@@ -2200,18 +2228,6 @@ begin
 
     if Rights(vz,1)<>'\'
     then vz:=vz+'\';
-    //Kopfms:=nil;
-    //ms:=nil;
-    //mxKto:=0;
-
-  //  st:=Strip(InputBox('Buchungen als CSV-Datei','Buchungen speichern in CSV-Datei:',
-  //                     'C:\WiPr_'+Copy(Datum,9,2)+Copy(Datum,4,2)+Copy(Datum,1,2)+'.CSV'));
-  //  CsvFs:=TFileStream.Create(st,fmCreate or fmShareExclusive);
-  //  CsvFs.Size:=0;
-  //  st:='Rechnungnr;PosNr;Kundennr;Konto;StKz;Nettobetrag;Bruttobetrag;Text;Rechnungdatum;Währung;PI-Nr;PB-Nr;PA-Nr;LabCode/Paket/ArtNr;Probenbezeichnung;';
-  //  st:=st+#$0d#$0a;
-  //  sa:=AnsiString(st);
-  //  CsvFs.Write(sa[1],Length(sa));
 
     fn:=NormDirVz+'LAFAKTU\KONTSTKZ.TXT';
     if FileExists(fn)
@@ -2334,7 +2350,8 @@ begin
             else EinenAuftragVerbuchen(1, // RgArt
                                        nr,
                                        0, // PRabatt
-                                       mRechnungNr);    // normaler Weg, einfach diese Rg verbuchen
+                                       mRechnungNr,
+                                       mBuchListe);    // normaler Weg, einfach diese Rg verbuchen
 
             fProgressbarData.UntenText := '';
             DoInfo(aAutoRun,

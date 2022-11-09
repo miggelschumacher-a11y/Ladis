@@ -8,8 +8,6 @@ uses
 type
   TConvertDatum = class(TObject)
   public
-//      cMinDateTime = '30/12/1899 00:00:00.000';
-//    set cMinDateTime: string = '12/30/1899 00:00:00.000';
     function DbDateStrToInt(const aDatumText: string; aDelimiter: Char = '-'): Integer;
     function DbTimeStrToInt(const aDatumtext: string; aDelimiter: Char = ':'): Integer;
     function IntDateToDateTime(const aIntDatum: Integer): TDateTime;
@@ -147,30 +145,6 @@ begin
   result := StrToDateDef(DatumStri(aIntDatum), 0);
 end;
 
-class function TConvertDatum.StaticGetFileLastModified(const aDateiname: string): TDatetime;
-var
-  mConvertDatum: TConvertDatum;
-begin
-  mConvertDatum:= TConvertDatum.Create;
-  try
-    result := mConvertDatum.GetFileLastModified(aDateiname);
-  finally
-    mConvertDatum.Free
-  end;
-end;
-
-class function TConvertDatum.StaticGetFileLastModifiedUnix(const aDateiname: string): Int64;
-var
-  mConvertDatum: TConvertDatum;
-begin
-  mConvertDatum:= TConvertDatum.Create;
-  try
-    result := mConvertDatum.GetFileLastModifiedUnix(aDateiname);
-  finally
-    mConvertDatum.Free
-  end;
-end;
-
 class function TConvertDatum.StaticCheckDateTimeField(aDateTimeField: TDateTimeField): TDateTime;
 begin
   if(aDateTimeField.IsNull)
@@ -194,6 +168,30 @@ begin
 
     result := StrToDateTime(TConvertDatum.Static_GetMinDateTimeStr);
   end; //if
+end;
+
+class function TConvertDatum.StaticGetFileLastModified(const aDateiname: string): TDatetime;
+var
+  mConvertDatum: TConvertDatum;
+begin
+  mConvertDatum:= TConvertDatum.Create;
+  try
+    result := mConvertDatum.GetFileLastModified(aDateiname);
+  finally
+    mConvertDatum.Free
+  end;
+end;
+
+class function TConvertDatum.StaticGetFileLastModifiedUnix(const aDateiname: string): Int64;
+var
+  mConvertDatum: TConvertDatum;
+begin
+  mConvertDatum:= TConvertDatum.Create;
+  try
+    result := mConvertDatum.GetFileLastModifiedUnix(aDateiname);
+  finally
+    mConvertDatum.Free
+  end;
 end;
 
 class function TConvertDatum.StaticIntDateToDateTime(const aIntDatum: Integer): TDateTime;
