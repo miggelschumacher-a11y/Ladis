@@ -4,7 +4,8 @@ interface
 
 uses
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs,
-  uStringlistEx, Data.DB, Data.Win.ADODB, uPruefsatz, Typen, uMessageReceiver;
+  uStringlistEx, Data.DB, Data.Win.ADODB, uPruefsatz, Typen, uMessageReceiver,
+  uGlimsErrorLogDB;
 
 type
   EGLimsImport = class(Exception)
@@ -31,6 +32,7 @@ type
       fUeberschreiben: Boolean;
       fStartzeit: TDateTime;
       fSiteID: Integer;
+      fGlimsErrorLogDB: TGlimsErrorLogDB;
     procedure CheckFieldIntDataType(const aFieldname: string; aDataset: TDataSet);
   protected
       fImportProtHeader: string;
@@ -46,10 +48,10 @@ type
       cKeinImport = 'Kein Import -> ';
       cNeuerDatenSatz = '(Neu angelegt)';
       cUeberschrieben = '(Überschrieben)';
-      cIsFehler = true;
     var
       fDB: TADOConnection;
       fSaveAction: TSaveAction;
+      fImportTabelle: string;
     procedure PrepWhereSiteID(aSql: TStringlistEx);
     procedure CheckDataTypes(aDataset: TDataSet); virtual;
     procedure LockFailPrc(Sender: TObject; const aInfo: string); virtual; abstract;
@@ -57,7 +59,9 @@ type
     function MakeInfo(const aText: string; aSiteID: Integer; const aGlimsSchema: string; aGlimsSampleNr, aGlimsTestNr: Integer): string;
     procedure LogImportEnde; virtual;
     procedure LogImportStart; virtual;
-    procedure ManageInfo(const aText: string; aIsFehler: Boolean; aInsertAtIndex: Integer = -1); virtual;
+    procedure ManageInfo(const aText: string; aInsertAtIndex: Integer = -1); virtual;
+    procedure ManageError(const aText: string; aInsertAtIndex: Integer = -1); overload; virtual;
+    procedure ManageError(const aText: string; aSiteID: Integer; const aGlimsSchema: string; aGlimsSampleNr, aGlimsTestNr, aGlimsClientId: Integer; aImportDatetime: TDatetime; aImportFail0: Integer; const aTableName: string; aAnalyseNr: Integer; const aPiNr: string; aULfd, aParaNr: integer; aInsertAtIndex: Integer = -1); overload; virtual;
     procedure PrepImport; virtual; abstract;
     function GetImportProtHeader: string;
     function GetImportProtFooter: string;
@@ -79,6 +83,8 @@ type
     property ImportProtFooter: string read GetImportProtFooter;
     property Startzeit: TDateTime read GetStartzeit write SetStartzeit;
     property SiteID: Integer read fSiteID;
+    property GlimsErrorLogDB: TGlimsErrorLogDB read fGlimsErrorLogDB write fGlimsErrorLogDB;
+    property ImportTabelle: string read fImportTabelle;
   end;
 
 implementation
@@ -105,18 +111,20 @@ begin
   fMessageReveiver := TMessageReceiver.Create(WndProc);
 
   fImportTitel := aImportTitel;
-  fImportProtHeader := FormatDateTime('dd.mm.yyyy hh:nn:ss', now) +
-    ' --- Import-Start';
+  fImportProtHeader := FormatDateTime('dd.mm.yyyy hh:nn:ss', now) + ' --- Import-Start';
   if Trim(fImportTitel) <> ''
   then fImportProtHeader := fImportProtHeader + ' --- ' + fImportTitel;
 
   if Ueberschreiben
   then fImportProtHeader := fImportProtHeader + ' (Mit Überschreiben)'
   else fImportProtHeader := fImportProtHeader + ' (Ohne Überschreiben)';
+
+  fGlimsErrorLogDB := TGlimsErrorLogDB.Create(aConnectionString);
 end;
 
 destructor TGlims.Destroy;
 begin
+  FreeAndNil(fGlimsErrorLogDB);
   FreeAndNil(fMessageReveiver);
   FreeAndNil(fFehlerListe);
   FreeAndNil(fDB);
@@ -210,38 +218,52 @@ end;
 
 procedure TGlims.LogImportEnde;
 begin
-  ManageInfo(ImportProtFooter, not cIsFehler);
-  ManageInfo('', not cIsFehler);
+  ManageInfo(ImportProtFooter);
+  ManageInfo('');
 end;
 
 procedure TGlims.LogImportStart;
 begin
-  ManageInfo(fImportProtHeader, not cIsFehler, 0);
+  ManageInfo(fImportProtHeader, 0);
 end;
 
 function TGlims.MakeInfo(const aText: string; aSiteID: Integer; const aGlimsSchema: string; aGlimsSampleNr, aGlimsTestNr: Integer): string;
 begin
-  result := Format(cKeinImport +
-    'SiteID/GlIMS_Schema/GLIMS_SampleNumber/GLIMS_TestNumber "%d/%s/%d/%d" -> %s!',
-    [aSiteID, aGlimsSchema, aGlimsSampleNr, aGlimsTestNr, aText])
+  result := Format(cKeinImport + 'SiteID/GlIMS_Schema/GLIMS_SampleNumber/GLIMS_TestNumber "%d/%s/%d/%d" -> %s!',
+                   [aSiteID, aGlimsSchema, aGlimsSampleNr, aGlimsTestNr, aText])
 end;
 
-procedure TGlims.ManageInfo(const aText: string; aIsFehler: Boolean; aInsertAtIndex: Integer = -1);
+procedure TGlims.ManageError(const aText: string; aInsertAtIndex: Integer = -1);
 begin
-  if (aInsertAtIndex > -1) then
-    Info.Insert(aInsertAtIndex, aText)
-  else
-    Info.Add(aText);
+  if (aInsertAtIndex > -1)
+  then FehlerListe.Insert(aInsertAtIndex, aText)
+  else FehlerListe.Add(aText);
 
-  if aIsFehler then
-  begin
-    if (aInsertAtIndex > -1) then
-      FehlerListe.Insert(aInsertAtIndex, aText)
-    else
-      FehlerListe.Add(aText);
+  ManageInfo(aText, aInsertAtIndex);
+end;
 
-    Trace(aText);
-  end;
+procedure TGlims.ManageError(const aText: string; aSiteID: Integer; const aGlimsSchema: string; aGlimsSampleNr, aGlimsTestNr, aGlimsClientId: Integer; aImportDatetime: TDatetime; aImportFail0: Integer; const aTableName: string; aAnalyseNr: Integer; const aPiNr: string; aULfd, aParaNr: integer; aInsertAtIndex: Integer = -1);
+begin
+  ManageError(aText, aInsertAtIndex);
+  fGlimsErrorLogDB.SaveError( aImportDatetime,
+                              aImportFail0,
+                              aTableName,
+                              aSiteID,
+                              aGlimsSchema,
+                              aGlimsSampleNr,
+                              aGlimsTestNr,
+                              aGlimsClientId,
+                              aPiNr,
+                              aULfd,
+                              aParaNr,
+                              aAnalyseNr);
+end;
+
+procedure TGlims.ManageInfo(const aText: string; aInsertAtIndex: Integer = -1);
+begin
+  if (aInsertAtIndex > -1)
+  then Info.Insert(aInsertAtIndex, aText)
+  else Info.Add(aText);
 
   PostMessage(MsgWin, cOnImportAusGLIMS, Integer(PChar(aText)), 0);
   Application.ProcessMessages;

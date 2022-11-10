@@ -84,6 +84,7 @@ begin
   fSelectSql.Add(',VersenderLand');
   fSelectSql.Add('FROM TOLaDIS_Proben_V');
   fSelectSql.Add('where SiteID = :SiteID');
+  fImportTabelle := 'TOLaDIS_Proben_V';
 
   fqGlimsProbe := TADOQuery.Create(nil);
   fqGlimsProbe.Connection := fDB;
@@ -120,59 +121,56 @@ var
   mProbe : TProbe;
   mLadisProbe : ProbenType;
   mKuSatz : KundenType;
-  mDatum : TDateTime;
   I: Integer;
   mPiStr : string;
   mSaveAction : TSaveAction;
   mGlimsProbePruefauftrag : TGlimsProbePruefauftrag;
   mFehler: TStringList;
+  mZeitpunkt: TDateTime;
+  mCanDelete: Boolean;
 begin
   mSaveAction := TSaveAction.svaNone;
 //  mFehler:= TStringList.create;
   try
+    mZeitpunkt := now;
     OpenImportProben;
     while not fqGlimsProbe.Eof do
     begin
+      mCanDelete := true;
       FillChar(mLadisProbe, SizeOf(mLadisProbe), 0);
       mProbe := TProbe.Create;
       try
         // LadisProbe des Objects initialisieren.
         mProbe.LadisProbe := mLadisProbe;
         try
-          if (fqGlimsProbe.FieldByName('PiLfd').AsInteger <= 0) then
-          begin
-            raise EGLimsImport.CreateFmt( cKeinImport + 'Probe SiteID/GlIMS_Schema "%d/%s" -> Feld "PiLfd" (%d) ist ungültig!',
-                                        [fqGlimsProbe.FieldByName('SiteID').AsInteger,
-                                         fqGlimsProbe.FieldByName('GlIMS_Schema').AsString,
-                                         fqGlimsProbe.FieldByName('PiLfdr').AsInteger]);
-          end;
+          if (fqGlimsProbe.FieldByName('PiLfd').AsInteger <= 0)
+          then raise EGLimsImport.CreateFmt( cKeinImport + 'Probe SiteID/GlIMS_Schema "%d/%s" -> Feld "PiLfd" (%d) ist ungültig!',
+                                            [fqGlimsProbe.FieldByName('SiteID').AsInteger,
+                                             fqGlimsProbe.FieldByName('GlIMS_Schema').AsString,
+                                             fqGlimsProbe.FieldByName('PiLfdr').AsInteger]);
 
           mLadisProbe.PIDat := TConvertDatum.Static_DbDateStrToInt(fqGlimsProbe.FieldByName('PiDat').AsString);
           mLadisProbe.PILfd := fqGlimsProbe.FieldByName('PiLfd').AsInteger;
           mPiStr := GetPiKey(mLadisProbe.PIDat, mLadisProbe.PILfd);
 
           if(Trim(mPiStr) <> Trim(fqGlimsProbe.FieldByName('PiNr').AsString))
-          then begin
-            raise EGLimsImport.Create(
+          then raise EGLimsImport.Create(
               MakeInfo(Format('Ermittelte PI "%s" aus den Import-Daten (PiDat, PiLfd) ist ungleich der PI "%s" aus Import-Daten  (PiNr)!',[mPiStr,fqGlimsProbe.FieldByName('PiNr').AsString]),
                        fqGlimsProbe.FieldByName('SiteID').AsInteger,
                        fqGlimsProbe.FieldByName('GLIMS_Schema').AsString,
                        fqGlimsProbe.FieldByName('GLIMS_SampleNumber').AsInteger,
                        0 // GLIMS_Test-Nr. gibt es hier nicht
                        ));
-          end;
 
           if (Trim(fqGlimsProbe.FieldByName('Produkt').AsString) = '')
-          then raise EGLimsImport.Create(
-              MakeInfo(Format('PI "%s" --- Feld "Produkt" ist nicht gesetzt!',[mPiStr]),
-                       fqGlimsProbe.FieldByName('SiteID').AsInteger,
-                       fqGlimsProbe.FieldByName('GLIMS_Schema').AsString,
-                       fqGlimsProbe.FieldByName('GLIMS_SampleNumber').AsInteger,
-                       0 // GLIMS_Test-Nr. gibt es hier nicht
-                       ));
+          then raise EGLimsImport.Create(MakeInfo(Format('PI "%s" --- Feld "Produkt" ist nicht gesetzt!',[mPiStr]),
+                                                   fqGlimsProbe.FieldByName('SiteID').AsInteger,
+                                                   fqGlimsProbe.FieldByName('GLIMS_Schema').AsString,
+                                                   fqGlimsProbe.FieldByName('GLIMS_SampleNumber').AsInteger,
+                                                   0 // GLIMS_Test-Nr. gibt es hier nicht
+                                                   ));
 
-
-          ManageInfo(Format('Prüfe Probe -> PI%s',[mPiStr]), not cIsFehler);
+          ManageInfo(Format('Prüfe Probe -> PI%s',[mPiStr]));
 
           // Gibt es die Probe in Ladis schon?
           if mProbe.LoadProbe(mPiStr) then
@@ -180,56 +178,51 @@ begin
             // Es gibt die Probe in Ladis schon.
             // Ueberschreiben erlaubt?
             if not Ueberschreiben
-            then // Ueberschreiben ist nicht erlaubt.
-              raise EGLimsImport.CreateFmt(cKeinImport + 'Probe SiteID/GlIMS_Schema "%d/%s" -> Probe mit PI "%s" ist schon vorhanden!',
-                                         [fqGlimsProbe.FieldByName('SiteID').AsInteger,
-                                          fqGlimsProbe.FieldByName('GlIMS_Schema').AsString,mPiStr]);
+            // Ueberschreiben ist nicht erlaubt.
+            then raise EGLimsImport.CreateFmt(cKeinImport + 'Probe SiteID/GlIMS_Schema "%d/%s" -> Probe mit PI "%s" ist schon vorhanden!',
+                                             [fqGlimsProbe.FieldByName('SiteID').AsInteger,
+                                              fqGlimsProbe.FieldByName('GlIMS_Schema').AsString,mPiStr]);
 
-           // Ist die richtige PI geladen worden?
+           { TODO -cGLIMS : Ist die richtige PI geladen worden? }
             if(mProbe.GetPI <> fqGlimsProbe.FieldByName('PiNr').AsString)
             then begin
-              raise EGLimsImport.Create(
-              MakeInfo(Format('"PI" %s -> Die aus Ladis geladene PI (%s) ist falsch!',[mProbe.GetPI,fqGlimsProbe.FieldByName('PiNr').AsString]),
-                       fqGlimsProbe.FieldByName('SiteID').AsInteger,
-                       fqGlimsProbe.FieldByName('GLIMS_Schema').AsString,
-                       fqGlimsProbe.FieldByName('GLIMS_SampleNumber').AsInteger,
-                       0 // GLIMS_Test-Nr. gibt es hier nicht
-                       ));
+
+//              raise EGLimsImport.Create(
+//              MakeInfo(Format('"PI" %s -> Die aus Ladis geladene PI (%s) ist falsch!',[mProbe.GetPI,fqGlimsProbe.FieldByName('PiNr').AsString]),
+//                       fqGlimsProbe.FieldByName('SiteID').AsInteger,
+//                       fqGlimsProbe.FieldByName('GLIMS_Schema').AsString,
+//                       fqGlimsProbe.FieldByName('GLIMS_SampleNumber').AsInteger,
+//                       0 // GLIMS_Test-Nr. gibt es hier nicht
+//                       ));
             end;
             // mLadisProbe mit dem in Ladis gefundenen Werten fuellen.
             mLadisProbe := mProbe.LadisProbe;
           end;
 
           if (Trim(fqGlimsProbe.FieldByName('VersenderLand').AsString) = '')
-          then begin
-            raise EGLimsImport.CreateFmt(cKeinImport + 'Probe SiteID/GlIMS_Schema "%d/%s" Sample-No. %s -> Feld "VersenderLand" ist nicht gesetzt!',
-                                        [fqGlimsProbe.FieldByName('SiteID').AsInteger,
-                                         fqGlimsProbe.FieldByName('GlIMS_Schema').AsString,
-                                         fqGlimsProbe.FieldByName('GLIMS_SampleNumber').AsString]);
-          end;
+          then raise EGLimsImport.CreateFmt(cKeinImport + 'Probe SiteID/GlIMS_Schema "%d/%s" Sample-No. %s -> Feld "VersenderLand" ist nicht gesetzt!',
+                                           [fqGlimsProbe.FieldByName('SiteID').AsInteger,
+                                           fqGlimsProbe.FieldByName('GlIMS_Schema').AsString,
+                                           fqGlimsProbe.FieldByName('GLIMS_SampleNumber').AsString]);
 
           LoadKunde(KundenNrVz.ReadInt(fqGlimsProbe.FieldByName('KundenNummer0').AsInteger),mKuSatz);
           if(mKuSatz.Nummer = 0)
-          then begin
-            raise EGLimsImport.CreateFmt(cKeinImport + 'Probe SiteID/GlIMS_Schema "%d/%s" Sample-No. %s -> Kunde-Nr. %d nicht in Ladis gefunden!',
-                                        [fqGlimsProbe.FieldByName('SiteID').AsInteger,
-                                         fqGlimsProbe.FieldByName('GlIMS_Schema').AsString,
-                                         fqGlimsProbe.FieldByName('GLIMS_SampleNumber').AsString,
-                                         fqGlimsProbe.FieldByName('KundenNummer0').AsInteger]);
-          end;//if
+          then raise EGLimsImport.CreateFmt( cKeinImport + 'Probe SiteID/GlIMS_Schema "%d/%s" Sample-No. %s -> Kunde-Nr. %d nicht in Ladis gefunden!',
+                                            [fqGlimsProbe.FieldByName('SiteID').AsInteger,
+                                             fqGlimsProbe.FieldByName('GlIMS_Schema').AsString,
+                                             fqGlimsProbe.FieldByName('GLIMS_SampleNumber').AsString,
+                                             fqGlimsProbe.FieldByName('KundenNummer0').AsInteger]);
 
           Sonstig.SetStr(fqGlimsProbe.FieldByName('StrukturKey').AsString,
                          mLadisProbe.StrukturKey,
                          SizeOf(mLadisProbe.StrukturKey));
 
           if(Valr(mLadisProbe.StrukturKey) = 0)
-          then begin
-            raise EGLimsImport.CreateFmt(cKeinImport + 'Probe SiteID/GlIMS_Schema "%d/%s" Sample-No. %s -> Feld "StrukturKey" (%s) ist ungültig!',
-                                        [fqGlimsProbe.FieldByName('SiteID').AsInteger,
-                                         fqGlimsProbe.FieldByName('GlIMS_Schema').AsString,
-                                         fqGlimsProbe.FieldByName('GLIMS_SampleNumber').AsString,
-                                         fqGlimsProbe.FieldByName('StrukturKey').AsString]);
-          end;//if
+          then raise EGLimsImport.CreateFmt( cKeinImport + 'Probe SiteID/GlIMS_Schema "%d/%s" Sample-No. %s -> Feld "StrukturKey" (%s) ist ungültig!',
+                                            [fqGlimsProbe.FieldByName('SiteID').AsInteger,
+                                             fqGlimsProbe.FieldByName('GlIMS_Schema').AsString,
+                                             fqGlimsProbe.FieldByName('GLIMS_SampleNumber').AsString,
+                                             fqGlimsProbe.FieldByName('StrukturKey').AsString]);
 
           // Ab hier mLadisProbe mit den Werten aus der DB fuellen.
           // Der Record PruefAuftrag von mLadisProbe wird nicht beschrieben!
@@ -331,38 +324,53 @@ begin
           mProbe.LadisProbe := mLadisProbe;
           mSaveAction := mProbe.SaveProbe;
           case mSaveAction of
-            TSaveAction.svaNeu : ManageInfo(Format('Probe -- ' + cImportiert + '(Neu) PI %s',[mProbe.GetPI]), not cIsFehler);
-            TSaveAction.svaUeberschrieben : ManageInfo('Probe -- ' + Format(cImportiert + '(Überschrieben) PI %s',[mProbe.GetPI]), not cIsFehler);
-            else ManageInfo(Format(cImportiert + 'PI %s',[mProbe.GetPI]), not cIsFehler)
+            TSaveAction.svaNeu : ManageInfo(Format('Probe -- ' + cImportiert + '(Neu) PI %s',[mProbe.GetPI]));
+            TSaveAction.svaUeberschrieben : ManageInfo('Probe -- ' + Format(cImportiert + '(Überschrieben) PI %s',[mProbe.GetPI]));
+            else ManageInfo(Format(cImportiert + 'PI %s',[mProbe.GetPI]))
           end; //case
 
-          // Jetzt noch mal kontrollieren ob die Probe auch wirklich vorhanden ist.
-          if mProbe.LoadProbe(mPiStr)
-            // Die Probe ist vorhanden.
-            // Der Eintrag aus den Importdaten kann gelöscht werden
-          then Delete( fqGlimsProbe.FieldByName('SiteID').AsInteger,
-                       fqGlimsProbe.FieldByName('GLIMS_Schema').AsString,
-                       fqGlimsProbe.FieldByName('GLIMS_SampleNumber').AsInteger)
-          // Die Probe ist nicht vorhanden.
-          // Der Eintrag aus den Importdaten wird nicht gelöscht.
-          // Fehlermeldung erzeugen
-          else raise EGLimsImport.CreateFmt(cKeinImport + 'Probe SiteID/GlIMS_Schema "%d/%s" -> Die Probe wurde nach dem Speichervorgang in Ladis nicht gefunden!',
-                                           [fqGlimsProbe.FieldByName('SiteID').AsInteger,
-                                            fqGlimsProbe.FieldByName('GlIMS_Schema').AsString]);
-
+          // Jetzt noch mal kontrollieren, ob die Probe auch wirklich vorhanden ist.
+          if not mProbe.LoadProbe(mPiStr)
+          then begin
+            // Die Probe ist nicht vorhanden.
+            // Fehlermeldung erzeugen
+            mCanDelete := false;
+            ManageError(Format(cKeinImport + 'Probe SiteID/GlIMS_Schema "%d/%s" -> Die Probe wurde nach dem Speichern nicht in Ladis gefunden!',
+                               [fqGlimsProbe.FieldByName('SiteID').AsInteger,
+                                fqGlimsProbe.FieldByName('GlIMS_Schema').AsString]));
+          end;//if
         except
           on E : EGLimsImport
-          do ManageInfo(E.Message, cIsFehler);
-        end;
+          do ManageError(E.Message,
+                         fqGlimsProbe.FieldByName('SiteID').AsInteger,
+                         fqGlimsProbe.FieldByName('GlIMS_Schema').AsString,
+                         fqGlimsProbe.FieldByName('GLIMS_SampleNumber').AsInteger,
+                         0, // GLIMS_TestNumber
+                         0, // ClientID
+                         mZeitpunkt, //aImportDatetime
+                         1,  // ImportFail0
+                         fImportTabelle,
+                         0, // AnalyseNr
+                         fqGlimsProbe.FieldByName('PiNr').AsString,
+                         0 , // Ulfd
+                         0   // ParaNr
+                     );
+        end;//except
       finally
         mProbe.Free;
+
+        if mCanDelete
+        then Delete(fqGlimsProbe.FieldByName('SiteID').AsInteger,
+                    fqGlimsProbe.FieldByName('GLIMS_Schema').AsString,
+                    fqGlimsProbe.FieldByName('GLIMS_SampleNumber').AsInteger);
+
         fqGlimsProbe.Next;
         Sleep(TGlims.cPauseTime);
-      end;
+      end; //finally
     end; // while
   except
     on E : Exception
-    do ManageInfo(E.Message, cIsFehler);
+    do ManageError(E.Message);
   end;
 end;
 

@@ -104,8 +104,10 @@ var
   mLadisKunde : KundenType;
   mInfo: TStringList;
   mLadisAnsprechPartner: TLadisAnsprechPartner;
+  mZeitpunkt: TDatetime;
 begin
   try
+    mZeitpunkt := now;
     mInfo:= TStringList.Create;
     mKunde:= TKunde.CreateSimple;
     // Lädt alle Datensätze, die zum Import bereitstehen
@@ -120,8 +122,7 @@ begin
             mInfo.Add(Format(cKeinImport + 'Konnte Kunde %d nicht in Ladis finden!',[fqGlimsAnsprechPartner.FieldByName('Nummer').AsInteger]));
             mInfo.Add(Format('SiteID %d',[fqGlimsAnsprechPartner.FieldByName('SiteID').AsInteger]));
             mInfo.Add(Format('GLIMS_ClientId %d',[fqGlimsAnsprechPartner.FieldByName('GLIMS_ClientId').AsInteger]));
-            ManageInfo(mInfo.Text,cIsFehler);
-            continue;
+            raise EGLimsImport.Create(mInfo.Text);
           end;
 
           FillChar(mLadisKunde, SizeOf(mLadisKunde), 0);
@@ -133,8 +134,7 @@ begin
             mInfo.Add(Format(cKeinImport + 'AnspPos %d ist ungültig!',[fqGlimsAnsprechPartner.FieldByName('AnspPos').AsInteger]));
             mInfo.Add(Format('SiteID %d',[fqGlimsAnsprechPartner.FieldByName('SiteID').AsInteger]));
             mInfo.Add(Format('GLIMS_ClientId %d',[fqGlimsAnsprechPartner.FieldByName('GLIMS_ClientId').AsInteger]));
-            ManageInfo(mInfo.Text,cIsFehler);
-            continue;
+            raise EGLimsImport.Create(mInfo.Text);
           end;
 
           SetzeAnsprechpartner(mLadisAnsprechPartner,fqGlimsAnsprechPartner);
@@ -147,11 +147,7 @@ begin
           mInfo.Add(Format('SiteID %d',[fqGlimsAnsprechPartner.FieldByName('SiteID').AsInteger]));
           mInfo.Add(Format('GLIMS_ClientId %d',[fqGlimsAnsprechPartner.FieldByName('GLIMS_ClientId').AsInteger]));
           mInfo.Add(Format('GLIMS_ContactId %d',[fqGlimsAnsprechPartner.FieldByName('GLIMS_ContactId').AsInteger]));
-          ManageInfo(mInfo.Text,not cIsFehler);
-
-          Delete(fqGlimsAnsprechPartner.FieldByName('SiteID').AsInteger,
-                 fqGlimsAnsprechPartner.FieldByName('GLIMS_ClientId').AsInteger,
-                 fqGlimsAnsprechPartner.FieldByName('GLIMS_ContactId').AsInteger);
+          ManageInfo(mInfo.Text);
 
           LogContactToMatch(fqGlimsAnsprechPartner.FieldByName('SiteID').AsInteger,
                             mKunde.LadisKunde.Nummer,
@@ -160,9 +156,26 @@ begin
                             now);
         except
           on E : Exception
-          do ManageInfo(E.Message, cIsFehler);
+          do ManageError(E.Message,
+                         fqGlimsAnsprechPartner.FieldByName('SiteID').AsInteger,
+                         '', // GlimsSchema
+                         0,  // GlimsSampleNr
+                         0,  // GlimsTestNr
+                         fqGlimsAnsprechPartner.FieldByName('GLIMS_ClientId').AsInteger,
+                         mZeitpunkt, //aImportDatetime
+                         1,  // ImportFail0
+                         fImportTabelle,
+                         0,  // AnalyseNr
+                         '', // PiNr
+                         0,  // ULfd
+                         0   // ParaNr
+                     );
         end;
       finally
+        Delete(fqGlimsAnsprechPartner.FieldByName('SiteID').AsInteger,
+               fqGlimsAnsprechPartner.FieldByName('GLIMS_ClientId').AsInteger,
+               fqGlimsAnsprechPartner.FieldByName('GLIMS_ContactId').AsInteger);
+
         fqGlimsAnsprechPartner.Next;
       end;
     end; // while
@@ -207,6 +220,7 @@ begin
   fSelectSql.Add(',Notiz');
   fSelectSql.Add('FROM TOLaDIS_Ansprechpartner_V');
   fSelectSql.Add('where 1=1');
+  fImportTabelle := 'TOLaDIS_Ansprechpartner_V';
 
   fWhereSql := TStringlistEx.Create();
   // ADO-Query

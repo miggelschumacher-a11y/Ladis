@@ -108,7 +108,7 @@ Laedt alle Daten fuer die Pruefsaetze aus der DB.
 Sie werden geprueft und wenn alles ok ist, in eine Liste gesammelt,ueber die dann
 der jeweilige Pruefsatz aus Ladis geladen oder neu angelegt wird.
 Dann wird der Datensatz zurueckgeschrieben.
-Erfolgreich importierte Daten werden zum Schluß aus der DB gelöscht.
+Daten werden mit wenigen Ausnahmen zum Schluß aus der DB gelöscht.
 }
 procedure TGlimsPruef.Execute;
 const
@@ -121,7 +121,10 @@ var
   mDummy : integer;
   s : string;
   mVorhanden: Boolean;
+  mZeitpunkt: TDateTime;
+  mCanDelete: Boolean;
 begin
+  mZeitpunkt := now;
   try
     // Where-Bedingungen der Abfrage loeschen.
     fSelectWherePruefSql.Clear;
@@ -129,21 +132,23 @@ begin
     OpenImportPruef(mDummy,mDummy);
     while not fqPruef.Eof
     do begin
+      mCanDelete := true;
       try
         try
           // Die PI muss in "fqPruef" existieren.
           // Evtl. ist sie sogar mehrfach vorhanden.
           // Existiert die Probe in Ladis?
-          if not TProbe.StaticProbeExists(fqPruef.FieldByName('PiNr').AsString) then
-          begin
+          if not TProbe.StaticProbeExists(fqPruef.FieldByName('PiNr').AsString)
+          // Die Probe existiert nicht in Ladis.
+          then begin
+            mCanDelete := false;
             Continue;
-            // Die Probe existiert nicht in Ladis.
-//            raise EGLimsImport.Create(MakeInfo(Format('"PI" %s nicht gefunden!',[fqPruef.FieldByName('PiNr').AsString]),
-//                                               fqPruef.FieldByName('SiteID').AsInteger,
-//                                               fqPruef.FieldByName('GLIMS_Schema').AsString,
-//                                               fqPruef.FieldByName('GLIMS_SampleNumber').AsInteger,
-//                                               fqPruef.FieldByName('GLIMS_TestNumber').AsInteger));
-          end;
+          end;//if
+//          then raise EGLimsImport.Create(MakeInfo(Format('"PI" %s nicht gefunden!',[fqPruef.FieldByName('PiNr').AsString]),
+//                                                   fqPruef.FieldByName('SiteID').AsInteger,
+//                                                   fqPruef.FieldByName('GLIMS_Schema').AsString,
+//                                                   fqPruef.FieldByName('GLIMS_SampleNumber').AsInteger,
+//                                                   fqPruef.FieldByName('GLIMS_TestNumber').AsInteger));
 
           FillChar(mLadisPruefSatz, SizeOf(mLadisPruefSatz), 0);
           FillChar(mLadisAnalyse, SizeOf(mLadisAnalyse), 0);
@@ -163,24 +168,24 @@ begin
           end; //if
 
           // Ist der Pruefsatz abgeschlossen?
-          if(mLadisPruefSatz.Status > 1)then
-          begin
-            MakeInfo(Format('"PI" %s -> Prüfsatz (Ulfd: %d) ist abgeschlossen!',
-                                                     [fqPruef.FieldByName('PiNr').AsString,
-                                                      fqPruef.FieldByName('Ulfd').AsInteger]),
-                                                      fqPruef.FieldByName('SiteID').AsInteger,
-                                                      fqPruef.FieldByName('GLIMS_Schema').AsString,
-                                                      fqPruef.FieldByName('GLIMS_SampleNumber').AsInteger,
-                                                      fqPruef.FieldByName('GLIMS_TestNumber').AsInteger);
-
-            Delete(fqPruef.FieldByName('SiteID').AsInteger,
-                   fqPruef.FieldByName('GLIMS_Schema').AsString,
-                   fqPruef.FieldByName('GLIMS_SampleNumber').AsInteger,
-                   fqPruef.FieldByName('GLIMS_TestNumber').AsInteger);
-
-            // Sofort zurueck zum Anfang der Schleife
-            continue;
+          if(mLadisPruefSatz.Status > 1)
+          then begin
+            ManageInfo(MakeInfo(Format('"PI" %s -> Prüfsatz (Ulfd: %d) ist abgeschlossen!',[fqPruef.FieldByName('PiNr').AsString,fqPruef.FieldByName('Ulfd').AsInteger]),
+                                fqPruef.FieldByName('SiteID').AsInteger,
+                                fqPruef.FieldByName('GLIMS_Schema').AsString,
+                                fqPruef.FieldByName('GLIMS_SampleNumber').AsInteger,
+                                fqPruef.FieldByName('GLIMS_TestNumber').AsInteger));
+            Continue;
           end;
+
+//          then raise EGLimsImport.Create(MakeInfo(Format('"PI" %s -> Prüfsatz (Ulfd: %d) ist abgeschlossen!',
+//                                                         [fqPruef.FieldByName('PiNr').AsString,
+//                                                          fqPruef.FieldByName('Ulfd').AsInteger]),
+//                                                  fqPruef.FieldByName('SiteID').AsInteger,
+//                                                  fqPruef.FieldByName('GLIMS_Schema').AsString,
+//                                                  fqPruef.FieldByName('GLIMS_SampleNumber').AsInteger,
+//                                                  fqPruef.FieldByName('GLIMS_TestNumber').AsInteger));
+
 
           if (fqPruef.FieldByName('Analyseart').AsInteger <= 0)
           then raise EGLimsImport.Create(MakeInfo(Format('Feld "Analyseart" (%d) ist ungültig!',[fqPruef.FieldByName('Analyseart').AsInteger]),
@@ -215,12 +220,7 @@ begin
                   TSaveAction.svaUeberschrieben : s := '(Überschrieben) ' + s;
                 end; //case
 
-                Delete(fqPruef.FieldByName('SiteID').AsInteger,
-                       fqPruef.FieldByName('GLIMS_Schema').AsString,
-                       fqPruef.FieldByName('GLIMS_SampleNumber').AsInteger,
-                       fqPruef.FieldByName('GLIMS_TestNumber').AsInteger);
-
-                ManageInfo(s, not cIsFehler);
+                ManageInfo(s);
               finally
                 mPruefSatz.UnLockRecord;
               end;
@@ -230,16 +230,35 @@ begin
           end;
         except
           on E : Exception
-          do ManageInfo(E.Message, cIsFehler);
+          do ManageError(E.Message,
+                         fqPruef.FieldByName('SiteID').AsInteger,
+                         fqPruef.FieldByName('GlIMS_Schema').AsString,
+                         fqPruef.FieldByName('GLIMS_SampleNumber').AsInteger,
+                         fqPruef.FieldByName('GLIMS_TestNumber').AsInteger,
+                         0, // ClientID
+                         mZeitpunkt, //aImportDatetime
+                         1,  // ImportFail0
+                         fImportTabelle,
+                         fqPruef.FieldByName('Analyseart').AsInteger,
+                         fqPruef.FieldByName('PiNr').AsString,
+                         fqPruef.FieldByName('ULfd').AsInteger,
+                         0   // ParaNr
+                     );
         end;
       finally
+        if mCanDelete
+        then Delete(fqPruef.FieldByName('SiteID').AsInteger,
+                    fqPruef.FieldByName('GLIMS_Schema').AsString,
+                    fqPruef.FieldByName('GLIMS_SampleNumber').AsInteger,
+                    fqPruef.FieldByName('GLIMS_TestNumber').AsInteger);
+
         fqPruef.next;
         Sleep(TGlims.cPauseTime);
       end;
     end;//while
   except
     on E: Exception
-    do ManageInfo(E.Message, cIsFehler);
+    do ManageError(E.Message);
   end; //try
 end;
 
@@ -381,6 +400,7 @@ begin
   fSelectPruefSql.Add('      ,POA');
   fSelectPruefSql.Add('from TOLaDIS_Pruef_V');
   fSelectPruefSql.Add('where SiteID = :SiteID');
+  fImportTabelle := 'TOLaDIS_Pruef_V';
 
   fqPruef := TADOQuery.Create(nil);
   fqPruef.SQL.Assign(fSelectPruefSql);
@@ -430,7 +450,7 @@ begin
     mProbenIdent.PI := fqPruef.FieldByName('PiNr').AsLargeInt;
     mProbenIdent.Ulfd := fqPruef.FieldByName('ULfd').AsInteger;
     fProblemListe.Add(mProbenIdent);
-    ManageInfo(Format('PI %s - Prüfsatz Ulfd %d - Pruefsatz -> Recordlock besteht - Versuche die Daten beim nächsten Import einzulesen!',[fqPruef.FieldByName('PiNr').AsString,fqPruef.FieldByName('ULfd').AsInteger]), not cIsFehler);
+    ManageInfo(Format('PI %s - Prüfsatz Ulfd %d - Pruefsatz -> Recordlock besteht - Versuche die Daten beim nächsten Import einzulesen!',[fqPruef.FieldByName('PiNr').AsString,fqPruef.FieldByName('ULfd').AsInteger]));
   end;
 end;
 

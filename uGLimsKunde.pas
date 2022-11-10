@@ -48,6 +48,7 @@ uses
 constructor TGLimsKunde.Create(const aConnectionString: string; aMsgWin: THandle; aUeberschreiben: Boolean; aSiteID: Integer);
 begin
   inherited Create(aConnectionString, aMsgWin, aUeberschreiben,'Kunde',aSiteID);
+  fImportTabelle := 'TOLaDIS_Kunden_V';
   fImportTitel := 'Kunde';
   fSelectKundeSql := TStringlistEx.Create;
   fSelectKundeSql.Add('SELECT');
@@ -135,31 +136,26 @@ procedure TGLimsKunde.Execute;
 var
   mKunde : TKunde;
   mLadisKunde : KundenType;
+  mZeitpunkt: TDateTime;
 begin
+  OpenImportKunden;
+  mKunde := TKunde.CreateSimple;
   try
-    OpenImportKunden;
-    mKunde := TKunde.CreateSimple;
-    try
-      while not fqKunde.Eof
-      do begin
+    mZeitpunkt := now;
+    while not fqKunde.Eof
+    do begin
+      try
         try
           if (fqKunde.FieldByName('Nummer').AsInteger <= 0)
-          then begin
-            ManageInfo(Format( cKeinImport + 'Kunde-Nummer "%d" ist ungültig!',
-                              [fqKunde.FieldByName('Nummer').AsInteger,
-                               fqKunde.FieldByName('Firma').AsString]), cIsFehler);
-            continue;
-          end;
-
+          then raise EGLimsImport.CreateFmt(cKeinImport + 'Kunde-Nummer "%d" ist ungültig!',
+                                            [fqKunde.FieldByName('Nummer').AsInteger,
+                                             fqKunde.FieldByName('Firma').AsString]);
           // Kunde in Ladis suchen
           if (mKunde.LoadKunde(fqKunde.FieldByName('Nummer').AsInteger))
           and not Ueberschreiben
-          then begin
-            ManageInfo(Format(cKeinImport + 'Kunde-Nummer "%d" -> %s --- ist schon vorhanden!',
-                             [fqKunde.FieldByName('Nummer').AsInteger,
-                              fqKunde.FieldByName('Firma').AsString]), cIsFehler);
-            continue;
-          end;
+          then raise EGLimsImport.CreateFmt(cKeinImport + 'Kunde-Nummer "%d" -> %s --- ist schon vorhanden!',
+                                           [fqKunde.FieldByName('Nummer').AsInteger,
+                                            fqKunde.FieldByName('Firma').AsString]);
 
           FillChar(mLadisKunde, SizeOf(mLadisKunde), 0);
           mLadisKunde := mKunde.LadisKunde;
@@ -272,30 +268,42 @@ begin
           if (mKunde.SaveKunde = TSaveAction.svaNeu)
           then ManageInfo(Format('Kunde -- ' + cImportiert + 'Nummer %d --- %s! ' + cNeuerDatenSatz,
                                  [fqKunde.FieldByName('Nummer').AsInteger,
-                                  fqKunde.FieldByName('Firma').AsString]),
-                          not cIsFehler)
+                                  fqKunde.FieldByName('Firma').AsString]))
           else ManageInfo(Format('Kunde -- ' + cImportiert + 'Nummer %d --- %s! ' + cUeberschrieben,
                                 [fqKunde.FieldByName('Nummer').AsInteger,
-                                 fqKunde.FieldByName('Firma').AsString]),
-                          not cIsFehler);
-
-          Delete(fqKunde.FieldByName('SiteID').AsInteger,
-                 fqKunde.FieldByName('GLIMS_ClientId').AsInteger);
+                                 fqKunde.FieldByName('Firma').AsString]));
 
           LogKundeToMatch(fqKunde.FieldByName('SiteID').AsInteger,
                           fqKunde.FieldByName('GLIMS_ClientId').AsInteger,
                           mKunde.LadisKunde.Nummer,
                           now);
-        finally
-          fqKunde.Next;
-        end;
-      end; // while
-    finally
-      FreeAndNil(mKunde);
-    end;
-  except
-    on E : Exception
-    do ManageInfo(E.Message, cIsFehler);
+        except
+          on E : Exception
+          do ManageError(E.Message,
+                         fqKunde.FieldByName('SiteID').AsInteger,
+                         '', // GlimsSchema
+                         0,  // GlimsSampleNr
+                         0,  // GlimsTestNr
+                         fqKunde.FieldByName('GLIMS_ClientId').AsInteger,
+                         mZeitpunkt, //aImportDatetime
+                         1,  // ImportFail0
+                         fImportTabelle,
+                         0,  // AnalyseNr
+                         '', // PiNr
+                         0,  // ULfd
+                         0   // ParaNr
+                     );
+        end; // except
+      finally
+        Delete(fqKunde.FieldByName('SiteID').AsInteger,
+               fqKunde.FieldByName('GLIMS_ClientId').AsInteger);
+
+        fqKunde.Next;
+      end;
+
+    end; // while
+  finally
+    FreeAndNil(mKunde);
   end;
 end;
 
@@ -335,7 +343,7 @@ begin
     FillChar(mLadisKunde, SizeOf(mLadisKunde),0);
     mLadisKunde.Nummer := fqKunde.FieldByName('Nummer').AsInteger;
     fProblemListe.Add(TKunde.Create(mLadisKunde));
-    ManageInfo(Format('Kunden %d -> Recordlock besteht - Versuche die Daten beim nächsten Import einzulesen!',[fqKunde.FieldByName('Nummer').AsInteger]), not cIsFehler);
+    ManageInfo(Format('Kunden %d -> Recordlock besteht - Versuche die Daten beim nächsten Import einzulesen!',[fqKunde.FieldByName('Nummer').AsInteger]));
   end;
 end;
 
