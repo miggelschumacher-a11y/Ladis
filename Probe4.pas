@@ -1224,20 +1224,21 @@ end;
 procedure TPruefEinzel.JobAustragen(Sender: TObject; var Action: TCloseAction);
 begin
   if psnr>0
-    then NetUnLock(fPruef,psnr,NetJobNr);
+  then NetUnLock(fPruef,psnr,NetJobNr);
 
   if MerkVereinbarungHwnd<>0
   then PostMessage(MerkVereinbarungHwnd,WM_USER+1,11,0);  // PI neu laden
 
-  Application.ProcessMessages;
-
   MerkScreenPosition(self,WFix.Probe3Koord);
+
   Application.OnHint:=nil;
   DelJob(NetJobNr);
   Action:=caFree;
 
   if Assigned(BemerkungTextForm)
   then BemerkungTextForm.Close;
+
+  Application.ProcessMessages;
 end;
 
 procedure TPruefEinzel.JobEintragen(Sender: TObject);
@@ -1497,7 +1498,13 @@ var i,kn : integer;
     mTmpDatum: TDatetime;
   mPI: Int64;
   mBrukerDateiname: string;
+  mOrgCursor: TCursor;
 begin
+  mOrgCursor := Cursor;
+  Cursor := crHourglass;
+  Application.ProcessMessages;
+  Enabled := false;
+  try
     mSeite := 0;
     if ErfassBox.Checked = false then
     begin
@@ -1532,98 +1539,102 @@ begin
     end;
 
     //
-    if ErfassBox.Checked then
-    begin
-        if Data.PruefAuftrag[Ulfd].Art=0
-        then exit;
+    if ErfassBox.Checked
+    then begin
+      if Data.PruefAuftrag[Ulfd].Art=0
+      then exit;
 
-        if ArchivMj=0
-        then SaveButton.Click;  // komplette Speicherung und Bewertung
+      if ArchivMj=0
+      then SaveButton.Click;  // komplette Speicherung und Bewertung
 
-        if PSatz.Status=0
-        then exit;
+      if PSatz.Status=0
+      then exit;
 
-        if (Data.PruefAuftrag[Ulfd].Art>0) and                  // belegter Auftrag
-           (Data.PruefAuftrag[Ulfd].PruefErgebnis in [1..3])    // fertig bewertet
-            then
+      if (Data.PruefAuftrag[Ulfd].Art>0) and                  // belegter Auftrag
+         (Data.PruefAuftrag[Ulfd].PruefErgebnis in [1..3])    // fertig bewertet
+          then
+      begin
+        if ArchivMj=0 then
         begin
-          if ArchivMj=0 then
+          CheckPruefNummer(snr,Ulfd,Data);  // falls noch keine Nr, dann jetzt zuteilen
+          LoadAll;
+        end;
+        //
+        Drucker:=TDru.Create(Main.CurrentConString);
+        mSprachenListePB := TStringList.Create;
+        try
+          PSatz.POA := Data.PruefAuftrag[Ulfd].POA;
+          Drucker.Reset(2);   // auf Firmenpapier
+          Drucker.Titel:=gx('3038:Prüfbericht');
+          Drucker.Sprachen := mSprachenListePB;
+          // MS 24.01.2019
+          // Kunde muss hier geladen werden, denn es wird geprüft,
+          // ob er einen gedruckten PB bekommt.
+          kn:=calls.GetKuNrFuerAuftrag(Ulfd,Data);
+          LoadKunde(KundenNrVz.ReadInt(kn),mKuSatz);
+          // (mKuSatz.RechZeit_u_koPBn > 4) -> Der Kunde benötigt keinen gedruckten PB
+          if (mKuSatz.RechZeit_u_koPBn > 4)  then
+            Drucker.ZielTyp := TZielTyp.ztPDF
+          else
+            Drucker.ZielTyp := TZielTyp.ztDrucker;
+
+          TProbeEin.HoleSprachen(mSprachenListePB, Data.PBSpracheEx);
+          //MS 28.03.2018
+          //Die Methode "DruckePruefBericht" wird mit einem zusätzlichen Parameter für Sprachen aufgerufen.
+          DruckePruefBericht(false,false,0,Data,PSatz,AnSatz,Drucker,true,mSprachenListePB,mSeite);
+
+        // XF 30.06.2017 Beginn --> Das war früher im «Auswert.pas»
+          if ErfassBox.Checked then
           begin
-            CheckPruefNummer(snr,Ulfd,Data);  // falls noch keine Nr, dann jetzt zuteilen
-            LoadAll;
-          end;
-          //
-          Drucker:=TDru.Create(Main.CurrentConString);
-          mSprachenListePB := TStringList.Create;
-          try
-            PSatz.POA := Data.PruefAuftrag[Ulfd].POA;
-            Drucker.Reset(2);   // auf Firmenpapier
-            Drucker.Titel:=gx('3038:Prüfbericht');
-            Drucker.Sprachen := mSprachenListePB;
-            // MS 24.01.2019
-            // Kunde muss hier geladen werden, denn es wird geprüft,
-            // ob er einen gedruckten PB bekommt.
-            kn:=calls.GetKuNrFuerAuftrag(Ulfd,Data);
-            LoadKunde(KundenNrVz.ReadInt(kn),mKuSatz);
-            // (mKuSatz.RechZeit_u_koPBn > 4) -> Der Kunde benötigt keinen gedruckten PB
-            if (mKuSatz.RechZeit_u_koPBn > 4)  then
-              Drucker.ZielTyp := TZielTyp.ztPDF
-            else
-              Drucker.ZielTyp := TZielTyp.ztDrucker;
-
-            TProbeEin.HoleSprachen(mSprachenListePB, Data.PBSpracheEx);
-            //MS 28.03.2018
-            //Die Methode "DruckePruefBericht" wird mit einem zusätzlichen Parameter für Sprachen aufgerufen.
-            DruckePruefBericht(false,false,0,Data,PSatz,AnSatz,Drucker,true,mSprachenListePB,mSeite);
-
-          // XF 30.06.2017 Beginn --> Das war früher im «Auswert.pas»
-            if ErfassBox.Checked then
+            KuNr := Data.KundenNummer0;
+            if ((Data.PruefAuftrag[Ulfd].FuerKunde = 1) and (Data.KundenNummer1 <> 0)) then
             begin
-              KuNr := Data.KundenNummer0;
-              if ((Data.PruefAuftrag[Ulfd].FuerKunde = 1) and (Data.KundenNummer1 <> 0)) then
-              begin
-                KuNr := Data.KundenNummer1;
-              end;
-              if ((Data.PruefAuftrag[Ulfd].FuerKunde = 2) and (Data.KundenNummer2 <> 0)) then
-              begin
-                KuNr := Data.KundenNummer2;
-              end;
-              //
-              LogExportPB2Web(PSatz, KuNr);
+              KuNr := Data.KundenNummer1;
             end;
-            // XF 30.06.2017 Ende
-            //
-            Data.PruefAuftrag[Ulfd].Abgesendet:=Data.PruefAuftrag[Ulfd].Abgesendet or 1; // 1=gedruckt
-            //Abgeschlossen:=true;
-            if ArchivMj=0
-              then SaveProbe(snr,Data);
-
-              // MS 24.01.2019
-              // Kunde wird jetzt weiter oben geladen.
-    //        kn:=calls.GetKuNrFuerAuftrag(Ulfd,Data);
-    //        LoadKunde(KundenNrVz.ReadInt(kn),mKuSatz);
-
-            // MS 26.03.2018
-            // (mKuSatz.RechZeit_u_koPBn > 4) -> Der Kunde benötigt keinen gedruckten PB
-            if (Drucker.PrintPageNr>0)and(mKuSatz.RechZeit_u_koPBn <= 4)  then
-    //        if (Drucker.PrintPageNr>0)  then
+            if ((Data.PruefAuftrag[Ulfd].FuerKunde = 2) and (Data.KundenNummer2 <> 0)) then
             begin
-              Drucker.Print;
-            end
-            else
-              Drucker.NoPrint;
-          finally
-            if Assigned(mSprachenListePB) then
-              mSprachenListePB.Free;
-            if Assigned(Drucker) then
-              Drucker.Free;
+              KuNr := Data.KundenNummer2;
+            end;
+            //
+            LogExportPB2Web(PSatz, KuNr);
           end;
-          CheckLetzterPruefbericht();
-      end;
+          // XF 30.06.2017 Ende
+          //
+          Data.PruefAuftrag[Ulfd].Abgesendet:=Data.PruefAuftrag[Ulfd].Abgesendet or 1; // 1=gedruckt
+          //Abgeschlossen:=true;
+          if ArchivMj=0
+            then SaveProbe(snr,Data);
+
+            // MS 24.01.2019
+            // Kunde wird jetzt weiter oben geladen.
+  //        kn:=calls.GetKuNrFuerAuftrag(Ulfd,Data);
+  //        LoadKunde(KundenNrVz.ReadInt(kn),mKuSatz);
+
+          // MS 26.03.2018
+          // (mKuSatz.RechZeit_u_koPBn > 4) -> Der Kunde benötigt keinen gedruckten PB
+          if (Drucker.PrintPageNr>0)and(mKuSatz.RechZeit_u_koPBn <= 4)  then
+  //        if (Drucker.PrintPageNr>0)  then
+          begin
+            Drucker.Print;
+          end
+          else
+            Drucker.NoPrint;
+        finally
+          if Assigned(mSprachenListePB) then
+            mSprachenListePB.Free;
+          if Assigned(Drucker) then
+            Drucker.Free;
+        end;
+        CheckLetzterPruefbericht();
+      end;//if
       //
 
       Delay(0);
     end;
+  finally
+    Cursor := mOrgCursor;
+    Enabled := true;
+  end;
 //  Fertig(nil);
 end;
 
@@ -2544,33 +2555,37 @@ procedure TPruefEinzel.SaveButtonClick(Sender: TObject);
 var
   i : integer;
   mEvalData : TEvalData;
+  mOrgCursor: TCursor;
 begin
-  if not CheckWirkstoffPflicht then begin
-    exit;
-  end;
+  mOrgCursor := Cursor;
+  Cursor := crHourglass;
+  Application.ProcessMessages;
+  Enabled := false;
+  try
+    if not CheckWirkstoffPflicht
+    then exit;
 
-  if (Data.Abgeschlossen>0) and (PSatz.GesamtErgebnis>0) then
-  begin
-    LadisMessage('Abbruch -- Ist schon abgeschlossen!', mtInformation);
-    exit;
-  end;
+    if (Data.Abgeschlossen>0) and (PSatz.GesamtErgebnis>0)
+    then begin
+      LadisMessage('Abbruch -- Ist schon abgeschlossen!', mtInformation);
+      exit;
+    end;
 
-  if CheckZugriff(71)=false then
-  begin
-    LadisMessage('Abbruch -- Keine Berechtigung!', mtInformation);
-    exit;
-  end;
+    if CheckZugriff(71)=false
+    then begin
+      LadisMessage('Abbruch -- Keine Berechtigung!', mtInformation);
+      exit;
+    end;
 
-  if ArchivMj>0 then  // Archiv ist fertig und wird nicht gespeichert
-  begin
-    LadisMessage('Abbruch -- Ist schon im Archiv!', mtInformation);
-    exit;
-  end;
-
-    //
-    // XF 12.03.2019 Beginn -- Delete from Worklists
-    if (ErfassBox.Checked) then
+    if ArchivMj>0 then  // Archiv ist fertig und wird nicht gespeichert
     begin
+      LadisMessage('Abbruch -- Ist schon im Archiv!', mtInformation);
+      exit;
+    end;
+
+    // XF 12.03.2019 Beginn -- Delete from Worklists
+    if (ErfassBox.Checked)
+    then begin
       try
         TdUniLabSql.StaticSend2WorklistLOG( GetPiKey(Data.PIDat,Data.PILfd)
                                             , ULfd
@@ -2626,6 +2641,10 @@ begin
         mEvalData.Free;
       end;
     end;
+  finally
+    Cursor := mOrgCursor;
+    Enabled := true;
+  end;
 end;
 
 procedure TPruefEinzel.SeiteBewerten;
