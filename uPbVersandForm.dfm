@@ -548,7 +548,7 @@ object PbVersandForm: TPbVersandForm
           AlignWithMargins = True
           Left = 0
           Top = 103
-          Width = 4
+          Width = 477
           Height = 16
           Margins.Left = 0
           Margins.Top = 0
@@ -560,12 +560,13 @@ object PbVersandForm: TPbVersandForm
           Font.Name = 'Tahoma'
           Font.Style = [fsBold]
           ParentFont = False
+          ExplicitWidth = 4
         end
         object grdAnalyse: TDBCtrlGrid
           Left = 0
           Top = 122
-          Width = 476
-          Height = 360
+          Width = 477
+          Height = 362
           Hint = 'Doppelklick '#246'ffnet Probe'
           Align = alClient
           AllowDelete = False
@@ -579,8 +580,6 @@ object PbVersandForm: TPbVersandForm
           TabOrder = 0
           ShowHint = True
           OnDblClick = grdAnalyseDblClick
-          ExplicitWidth = 477
-          ExplicitHeight = 362
           object Label5: TLabel
             Left = 6
             Top = 49

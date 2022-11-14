@@ -1036,128 +1036,21 @@ begin
 end;
 
 procedure TPbVersandForm.PruefeGenehmigungen(aShowFehlerForm: Boolean);
-var
-  mOk: Boolean;
-  mAlleGenehmigtInDatei: Boolean;
-  mVersandCheckList: TVersandCheckList;
-  mProbe: TProbe;
-  mLadisProbe: ProbenType;
 begin
-  mVersandCheckList := TVersandCheckList.Create();
   fPbVersandManager.PbVersandFehler.Clear;
   Enabled := false;
-  mProbe := TProbe.Create();
   try
     grdDatei.DataSource.DataSet.First;
     while not grdDatei.DataSource.DataSet.Eof
     do begin
-      mAlleGenehmigtInDatei := false;
-      grdAnalyse.DataSource.DataSet.First;
-      if not fPbVersandManager.PruefeGenehmigungen(
-                                     grdAnalyse.DataSource.DataSet,
-                                     // TCheckEinenVersandFn
-                                     function(aProbe: TProbe; aVersandCheck: TVersandCheck; const aPbNrText:string):Boolean
-                                     begin
-                                       result := fPbVersandManager.CheckEinenVersand(grdAnalyse.DataSource.DataSet.FieldByname('PI').AsLargeInt,
-                                                                                     aPbNrText,
-                                                                                     grdAnalyse.DataSource.DataSet.FieldByname('PB').AsString,
-                                                                                     grdAnalyse.DataSource.DataSet.FieldByname('AnalyseNr').AsInteger,
-                                                                                     grdAnalyse.DataSource.DataSet.FieldByname('AnalyseName').AsString,
-                                                                                     grdAnalyse.DataSource.DataSet.FieldByname('KundeNr').AsInteger,
-                                                                                     grdAnalyse.DataSource.DataSet.FieldByname('KundeName').AsString,
-                                                                                     TPath.GetFileName(grdAnalyse.DataSource.DataSet.FieldByname('Datei').AsString),
-                                                                                     grdAnalyse.DataSource.DataSet.FieldByname('ID').AsInteger,
-                                                                                     grdAnalyse.DataSource.DataSet.FieldByname('Ulfd').AsInteger,
-                                                                                     false, //BrukerFehlt
-                                                                                     aProbe,
-                                                                                     aVersandCheck
-                                                                                     );
-                                     end,
-                                     // TAddFehlerFn
-                                     procedure(aVersandFehler: IFehler; aFehlerInfo: TStringlist)
-                                     begin
-                                        aVersandFehler.AddFehler(grdAnalyse.DataSource.DataSet.FieldByname('PI').AsLargeInt,
-                                                                 grdAnalyse.DataSource.DataSet.FieldByname('PB').AsString,
-                                                                 grdAnalyse.DataSource.DataSet.FieldByname('AnalyseNr').AsInteger,
-                                                                 grdAnalyse.DataSource.DataSet.FieldByname('AnalyseName').AsString,
-                                                                 grdAnalyse.DataSource.DataSet.FieldByname('KundeNr').AsInteger,
-                                                                 grdAnalyse.DataSource.DataSet.FieldByname('KundeName').AsString,
-                                                                 aFehlerInfo.Text,
-                                                                 TPath.GetFileName(grdAnalyse.DataSource.DataSet.FieldByname('Datei').AsString),
-                                                                 false, // Ok
-                                                                 grdAnalyse.DataSource.DataSet.FieldByname('ID').AsInteger,
-                                                                 grdAnalyse.DataSource.DataSet.FieldByname('Ulfd').AsInteger,
-                                                                 aVersandFehler.FehlerMemData.LocatePB(grdAnalyse.DataSource.Dataset.FieldByname('PB').AsString),
-                                                                 fhlGenehmigung
-                                                                 );
-                                     end,
-                                     // TPruefeEineGenehmigungFn
-                                     function(aProbe: TProbe):Boolean
-                                     var
-                                       mLadisProbe: ProbenType;
-                                     begin
-                                       // Prüfen, ob im die Genehmigunden im Portal geändert wurden.
-                                       mLadisProbe := aProbe.LadisProbe;
-                                       TSyncData.StaticSyncGenehmigungPruefAuftraege(mLadisProbe,grdAnalyse.DataSource.DataSet.FieldByname('Ulfd').AsInteger);
-                                       aProbe.LadisProbe := mLadisProbe;
-                                       result := aProbe.Genehmigt(grdAnalyse.DataSource.DataSet.FieldByname('Ulfd').AsInteger);
-                                     end,
-                                     mVersandCheckList,
-                                     // TSucheVersandCheckFn
-                                     function (aDataset: TDataset; aVersandCheckList: TVersandCheckList):TVersandCheck
-                                     var
-                                       mFindVersandCheckList: TVersandCheckList;
-                                     begin
-                                       mFindVersandCheckList:= TVersandCheckList.Create;
-                                       try
-                                         if not aVersandCheckList.FindPB(aDataset.FieldByname('PB').AsString, mFindVersandCheckList)
-                                         then begin
-                                           result := TVersandCheck.Create(aDataset.FieldByname('PB').AsString);
-                                           aVersandCheckList.Add(result);
-                                         end
-                                         else result := TVersandCheck(mFindVersandCheckList[0]);
-                                       finally
-                                         mFindVersandCheckList.Free;
-                                       end;
-                                     end
-                                     ) // PruefeGenehmigungen
-      then mOk := false
-      else mAlleGenehmigtInDatei := true;
-
-      grdAnalyse.DataSource.DataSet.First;
-      while not grdAnalyse.DataSource.DataSet.Eof
-      do begin
-        if mProbe.LoadProbePerPB(grdAnalyse.DataSource.DataSet.FieldByName('PB').AsString)
-        then begin
-          mLadisProbe := mProbe.LadisProbe;
-          grdAnalyse.DataSource.DataSet.Edit;
-//          grdAnalyse.DataSource.DataSet.FieldByName('Bemerkung').AsString := GetStrEx(mLadisProbe.Infos, Length(mLadisProbe.Infos));
-          grdAnalyse.DataSource.DataSet.FieldByName('Bemerkung').AsString :=  BemerkungFileOpen(mLadisProbe, false);
-          grdAnalyse.DataSource.DataSet.FieldByName('BemerkungPbWesen').AsString := GetStrEx(mLadisProbe.PaBemerkung, Length(mLadisProbe.PaBemerkung));
-        end;//if
-        grdAnalyse.DataSource.DataSet.Next;
-      end;//while
-
-      grdDatei.DataSource.DataSet.Edit;
-      grdDatei.DataSource.DataSet.FieldByName('Genehmigt').AsInteger := Integer(mAlleGenehmigtInDatei);
+      fPbVersandManager.PruefeDateiGenehmigungen(grdDatei.DataSource.DataSet,
+                                                 grdAnalyse.DataSource.DataSet);
       grdDatei.DataSource.DataSet.Next;
     end;//while
   finally
-    mProbe.Free;
-    mVersandCheckList.Free;
     Enabled := true;
   end;
-
-  if not mOk
-  and aShowFehlerForm
-  then begin
-    { TODO -ccOnShowPbVersandFehler : cOnShowPbVersandFehler }
-    PostMessage(fPbVersandManager.MsgWin,
-                cOnShowPbVersandFehler,
-                0,
-                0);
-    Application.ProcessMessages;
-  end;//if
+  Refresh;
 end;
 
 procedure TPbVersandForm.PruefeOrdner(aEingabeFeld: TJvEdit; const aOrdnerDB: string; aOrdnerTyp: TVersandFormOrdnerTyp);

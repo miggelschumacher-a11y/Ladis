@@ -496,6 +496,7 @@ type
     procedure DeleteFileWithLock(const aDateiname: string);
     procedure MoveFileWithLock(const aQuellDateiname, aZielDateiName: string; aReplace: Boolean = true);
     procedure DeleteFormularTypFromDB(aPI: Int64; aUlfd: Integer; aFormularTyp: TFormularTyp; aMitarbeiterNr: Integer; aNotDeleteFiles: array of TFormularTyp);
+    procedure PruefeDateiGenehmigungen(aDateiDataset, aAnalyseDataset: TDataset);
     {{
     Property VersandDtl is read only and run time only.
     }
@@ -543,7 +544,7 @@ uses uPDF, uPruefsatz, Calls, uShowPDF, System.IOUtils, Sonstig, Excel_TLB,
   JclStrings, Druck1, dPerformanceInfo, uKonfig, Vcl.Menus,
   JclFileUtils, System.DateUtils, uEmailDB, Funktion, uDatei, uKunde, uString,
   uEMail, uMitarbeiterOrdner, uConvertDatum, JvDataSource, uAnalyseDB,
-  uBrukerPDF, uKundeEx, dSyncDB, uZusatzInfoPDF;
+  uBrukerPDF, uKundeEx, dSyncDB, uZusatzInfoPDF, bemerkung;
 
 const
   cDummyKundeNr = -1;
@@ -3759,6 +3760,113 @@ begin
     result := true;
 end;
 
+procedure TPbVersandManager.PruefeDateiGenehmigungen(aDateiDataset, aAnalyseDataset: TDataset);
+var
+  mAlleGenehmigtInDatei: Boolean;
+  mProbe: TProbe;
+  mLadisProbe: ProbenType;
+  mVersandCheckList: TVersandCheckList;
+  mOk: Boolean;
+begin
+  mOk := True;
+  mProbe := TProbe.Create();
+  mVersandCheckList:= TVersandCheckList.Create;
+  try
+    mAlleGenehmigtInDatei := false;
+    aAnalyseDataset.First;
+    if not PruefeGenehmigungen(aAnalyseDataset,
+                                     // TCheckEinenVersandFn
+                               function(aProbe: TProbe; aVersandCheck: TVersandCheck; const aPbNrText:string):Boolean
+                               begin
+                                 result := CheckEinenVersand(aAnalyseDataset.FieldByname('PI').AsLargeInt,
+                                                             aPbNrText,
+                                                             aAnalyseDataset.FieldByname('PB').AsString,
+                                                             aAnalyseDataset.FieldByname('AnalyseNr').AsInteger,
+                                                             aAnalyseDataset.FieldByname('AnalyseName').AsString,
+                                                             aAnalyseDataset.FieldByname('KundeNr').AsInteger,
+                                                             aAnalyseDataset.FieldByname('KundeName').AsString,
+                                                             TPath.GetFileName(aAnalyseDataset.FieldByname('Datei').AsString),
+                                                             aAnalyseDataset.FieldByname('ID').AsInteger,
+                                                             aAnalyseDataset.FieldByname('Ulfd').AsInteger,
+                                                             false, //BrukerFehlt
+                                                             aProbe,
+                                                             aVersandCheck
+                                                             );
+                               end,
+                                     // TAddFehlerFn
+                               procedure(aVersandFehler: IFehler; aFehlerInfo: TStringlist)
+                               begin
+                                  aVersandFehler.AddFehler(aAnalyseDataset.FieldByname('PI').AsLargeInt,
+                                                           aAnalyseDataset.FieldByname('PB').AsString,
+                                                           aAnalyseDataset.FieldByname('AnalyseNr').AsInteger,
+                                                           aAnalyseDataset.FieldByname('AnalyseName').AsString,
+                                                           aAnalyseDataset.FieldByname('KundeNr').AsInteger,
+                                                           aAnalyseDataset.FieldByname('KundeName').AsString,
+                                                           aFehlerInfo.Text,
+                                                           TPath.GetFileName(aAnalyseDataset.FieldByname('Datei').AsString),
+                                                           false, // Ok
+                                                           aAnalyseDataset.FieldByname('ID').AsInteger,
+                                                           aAnalyseDataset.FieldByname('Ulfd').AsInteger,
+                                                           aVersandFehler.FehlerMemData.LocatePB(aAnalyseDataset.FieldByname('PB').AsString),
+                                                           fhlGenehmigung
+                                                           );
+                               end,
+                                     // TPruefeEineGenehmigungFn
+                               function(aProbe: TProbe):Boolean
+                               var
+                                 mLadisProbe: ProbenType;
+                               begin
+                                       // Prüfen, ob im die Genehmigunden im Portal geändert wurden.
+                                 mLadisProbe := aProbe.LadisProbe;
+                                 TSyncData.StaticSyncGenehmigungPruefAuftraege(mLadisProbe,aAnalyseDataset.FieldByname('Ulfd').AsInteger);
+                                 aProbe.LadisProbe := mLadisProbe;
+                                 result := aProbe.Genehmigt(aAnalyseDataset.FieldByname('Ulfd').AsInteger);
+                               end,
+                               mVersandCheckList,
+                                     // TSucheVersandCheckFn
+                               function (aDataset: TDataset; aVersandCheckList: TVersandCheckList):TVersandCheck
+                               var
+                                 mFindVersandCheckList: TVersandCheckList;
+                               begin
+                                 mFindVersandCheckList:= TVersandCheckList.Create;
+                                 try
+                                   if not aVersandCheckList.FindPB(aDataset.FieldByname('PB').AsString, mFindVersandCheckList)
+                                   then begin
+                                     result := TVersandCheck.Create(aDataset.FieldByname('PB').AsString);
+                                     aVersandCheckList.Add(result);
+                                   end
+                                   else result := TVersandCheck(mFindVersandCheckList[0]);
+                                 finally
+                                   mFindVersandCheckList.Free;
+                                 end;
+                               end
+                               ) // PruefeGenehmigungen
+    then mOk := false
+    else mAlleGenehmigtInDatei := true;
+
+    aAnalyseDataset.First;
+    while not aAnalyseDataset.Eof
+    do begin
+      if mProbe.LoadProbePerPB(aAnalyseDataset.FieldByName('PB').AsString)
+      then begin
+        mLadisProbe := mProbe.LadisProbe;
+        aAnalyseDataset.Edit;
+    //          aAnalyseDataset.FieldByName('Bemerkung').AsString := GetStrEx(mLadisProbe.Infos, Length(mLadisProbe.Infos));
+        aAnalyseDataset.FieldByName('Bemerkung').AsString :=  BemerkungFileOpen(mLadisProbe, false);
+        aAnalyseDataset.FieldByName('BemerkungPbWesen').AsString := GetStrEx(mLadisProbe.PaBemerkung, Length(mLadisProbe.PaBemerkung));
+      end;//if
+      aAnalyseDataset.Next;
+    end;//while
+  finally
+    mVersandCheckList.Free;
+    mProbe.Free;
+  end;
+
+  aDateiDataset.Edit;
+  aDateiDataset.FieldByName('Genehmigt').AsInteger := Integer(mAlleGenehmigtInDatei);
+  aDateiDataset.Post;
+end;
+
 function TPbVersandManager.PruefeGenehmigungen(aDataset: TDataset; aCheckEinenVersandFn: TCheckEinenVersandFn; aAddFehlerFn: TAddFehlerFn; aPruefeEineGenehmigungFn: TPruefeEineGenehmigungFn; aVersandCheckList: TVersandCheckList; aSucheVersandCheckFn: TSucheVersandCheckFn; aClearFehler: Boolean = false): Boolean;
 var
   mID, mFehlerID: Integer;
@@ -3794,7 +3902,7 @@ begin
           mPtrVersandCheck := aSucheVersandCheckFn(aDataset,aVersandCheckList);
           // Wurde schon geprüft, ob die Probe per PB-Nr geladen werden konnte?
           // Wenn das der Fall ist, wurde auch die Genehmigung schon geprüft.
-          // Daher gibt es nicht weiter zu tun.
+          // Daher gibt es nichts weiter zu tun.
           if (mPtrVersandCheck.VersandCheckListe.IndexOf(fhlPIperPBladen) < 0)
           then begin
             // Es wurde noch nicht geprüft, ob die Probe per PB-Nr geladen werden kann.
@@ -4961,6 +5069,8 @@ begin
     exit;
   end;
   // Es gibt Versanddaten.
+  // TODO: Hier nochmal prüfen
+
 
   for I := 0 to fSammelListe.Count - 1
   do SucheZusatzEmailAdressen(TStringList(fSammelListe.Objects[I]));
