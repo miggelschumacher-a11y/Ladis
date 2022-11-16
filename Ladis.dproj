@@ -707,11 +707,9 @@
 			</DCCReference>
 			<DCCReference Include="uLafaktuManager.pas"/>
 			<DCCReference Include="uArtikel.pas"/>
-			<DCCReference Include="uArtikelManager.pas"/>
-			<DCCReference Include="uGlimsErrorLogDB.pas">
-				<Form>GlimsErrorLogDB</Form>
-				<FormType>dfm</FormType>
-				<DesignClass>TDataModule</DesignClass>
+			<DCCReference Include="uArtikelManager.pas">
+				<Form>/  uGlimsErrorLogDB in &apos;uGlimsErrorLogDB.pas&apos; {GlimsErrorLogDB</Form>
+				<DesignClass>TDataModule};</DesignClass>
 			</DCCReference>
 			<None Include="ModelSupport_Ladis\default.txvpck"/>
 			<None Include="ModelSupport_Ladis\LaDis\default.txvpck"/>

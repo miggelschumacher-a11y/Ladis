@@ -100,6 +100,7 @@ const
    cFTP_TransferOrdner = 'FTP_Transfer';
    cHeristo_TransferOrdner = 'Heristo_Transfer';
    cDruckAufAnderenKunden = -1;
+   cMinWertX = -99999;
 
 procedure CheckTextFit(var aText, aRest : string; aX4 : Integer);
 
@@ -3285,8 +3286,17 @@ begin
   try
     mConString := Main.CurrentConString;
     if(TryStrToInt64(GetPiKey(Data.PIDat,Data.PILfd),mPi64))
-    then mMesswertExDB.FuelleMesswertListe(mPI64, PSatz.ULfd, mMesswertListe);
-    mMaxwertExists := (mMesswertListe.Count > 0);
+    then begin
+      mMesswertExDB.FuelleMesswertListe(mPI64, PSatz.ULfd, mMesswertListe);
+      for I := 0 to mMesswertListe.Count - 1
+      do begin
+        if (mMesswertListe[i].MaxWert > cMinWertX)
+        then begin
+          mMaxwertExists := true;
+          break;
+        end;//if
+      end;//for
+    end;//if
 
     AddrY:=12.0;  // Vorbelegung, falls im Kopf vergessen
     PageY:=9;
@@ -4039,7 +4049,10 @@ begin
 
                        mMesswertFindListe.Clear;
                        if (mMesswertListe.Find(mPI64, PSatz.ULfd, i, mMesswertFindListe))
-                       then PrintXYR(50,-2, MakeFloatStr(Sprache,mMesswertFindListe.First.MaxWert))
+                       then begin
+                          if(mMesswertFindListe.First.MaxWert > cMinWertX)
+                          then PrintXYR(50,-2, MakeFloatStr(Sprache,mMesswertFindListe.First.MaxWert))
+                       end;
                      end
                      else PrintXYreal(50,ry, EinheitUebersetzen(Warr[i].Einheit)); //‰ --
 
@@ -4164,7 +4177,10 @@ begin
                      then begin
                        mMesswertFindListe.Clear;
                        if (mMesswertListe.Find(mPI64, PSatz.ULfd, i, mMesswertFindListe))
-                       then PrintXYR(54,-2, MakeFloatStr(Sprache, mMesswertFindListe.First.MaxWert));
+                       then begin
+                          if(mMesswertFindListe.First.MaxWert > cMinWertX)
+                          then PrintXYR(54,-2, MakeFloatStr(Sprache, mMesswertFindListe.First.MaxWert));
+                       end;
                      end;
 
                      if mMaxwertExists
@@ -4315,7 +4331,10 @@ begin
                      then begin
                        mMesswertFindListe.Clear;
                        if (mMesswertListe.Find(mPI64, PSatz.ULfd, i, mMesswertFindListe))
-                       then PrintXYR(59,-2, MakeFloatStr(Sprache,mMesswertFindListe.First.MaxWert));
+                       then begin
+                          if(mMesswertFindListe.First.MaxWert > cMinWertX)
+                          then PrintXYR(59,-2, MakeFloatStr(Sprache,mMesswertFindListe.First.MaxWert));
+                       end;
                      end;
 
                      DruckeTextfeldMehrzeilig(62,1.55,Warr[i].Meth);
@@ -4655,7 +4674,10 @@ begin
 
                        mMesswertFindListe.Clear;
                        if (mMesswertListe.Find(mPI64, PSatz.ULfd, i, mMesswertFindListe))
-                       then PrintXYR(61,-2, MakeFloatStr(Sprache,mMesswertFindListe.First.MaxWert));
+                       then begin
+                          if(mMesswertFindListe.First.MaxWert > cMinWertX)
+                          then PrintXYR(61,-2, MakeFloatStr(Sprache,mMesswertFindListe.First.MaxWert));
+                       end;
                      end
                      else DruckeTextfeldMehrzeilig(54,0.82,Strip(st));            //MD 17.10.2012
 
