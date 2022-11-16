@@ -432,6 +432,11 @@ In der Kundenverwaltung sollte auf dem Reiter "Rechnungsdaten" unter dem Ankreuz
                   // Reserve neu berechnen
                   // MS 21.01.2021
 //                  AutoUnterschriftAufGedrucktePB: Boolean;
+
+                  // MS 13.06.2020
+                  // Wird gebraucht, wenn Daten exportiert werden,
+                  // die der Kunde in sein System einlesen will.
+                  EigeneParameterName : Boolean;
                   // Reserve neu berechnen
                   Reserve1   : array[1..20
                                         - SizeOf(byte) // PBSprache
@@ -444,6 +449,7 @@ In der Kundenverwaltung sollte auf dem Reiter "Rechnungsdaten" unter dem Ankreuz
                                         - SizeOf(Boolean) // EigeneParameter
                                         - SizeOf(byte)    // ParaFixPreisNr
                                         - SizeOf(Boolean) // KeineGedruckteRg
+                                        - SizeOf(Boolean) // EigeneParameterName
 //                                        - SizeOf(Boolean) // AutoUnterschriftAufGedrucktePB
                                         ] of AnsiChar;
 //                  Reserve1   : char20;
@@ -590,7 +596,7 @@ In der Kundenverwaltung sollte auf dem Reiter "Rechnungsdaten" unter dem Ankreuz
                   PruefauftragKategorie: TPruefauftragKategorie; // MS 03.04.2020
                   Reserve1     : array [7701..8000
                                         - SizeOf(TPruefauftragKategorie) // MS 03.04.2020
-                                           ] of byte; //MD 20.03.2012
+                                       ] of byte; //MD 20.03.2012
                 end;                       // 8000 Bytes
 
   PruefType_Alt  = record             // ein Pr�fauftrag in Datei mit Nr = Art

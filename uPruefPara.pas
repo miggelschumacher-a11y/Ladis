@@ -226,7 +226,7 @@ begin
         if (mArbeitsParaListe.Count > 0)
         // Es gibt Parameter zum Prüfen in mArbeitsParaListe.
         // Sind die Parameter ok?
-        and not fParameterDB.PruefePara(mArbeitsParaListe, mArbeitsPruefsatzPara , mInfo, mKundeNr) then
+        and not fParameterDB.PruefePara(mArbeitsParaListe, mArbeitsPruefsatzPara , mInfo, mKundeNr, TPatchParaType.pptNummer) then
         begin
           // Mindestens ein Parameter ist nicht ok.
           // Entsprechende Fehler-Meldungen sind in mInfo.

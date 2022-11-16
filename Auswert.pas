@@ -100,7 +100,6 @@ const
    cFTP_TransferOrdner = 'FTP_Transfer';
    cHeristo_TransferOrdner = 'Heristo_Transfer';
    cDruckAufAnderenKunden = -1;
-   cMinWertX = -99999;
 
 procedure CheckTextFit(var aText, aRest : string; aX4 : Integer);
 
@@ -207,7 +206,7 @@ uses  Messages, SysUtils, FileCtrl, Dialogs,Math,dC13,System.Generics.Collection
       NetzIO, Funktion, Film, InfoText, Combo, dErgebnisText, uNevis, uFixPara, uStringlistEx,
       uPruefPara, uPruefsatz, uAnalyse, uKunde, uDocuwareTyp, uDocuware, uDocuwarePara, uZusatzInfo, uNummernliste, uKundeEx, uAnalysenManager,
   uProbe, uException, uMesswertExDB, uMesswertEx, uAnalyseDB, JclStrings,
-  dMethode, uMethode, uMethodenManager, uPbVersandManager, uPbVersandDB,
+  dMethode, uMethode, uMethodenManager, uPbVersandManager, uPbVersandDB,uPruefsatzPara,uParameterDB,
   PDFCreator_TLB;
 
 const
@@ -3195,6 +3194,61 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
     result := KuSatz.ExportToExcel and Drucker.PDF_Erstellen;
   end;
 
+function EvalParaBezeichnung(aWarr: TWarr) :string;
+  var
+    mResult : string;
+    mParameterListe: TStringList;
+    mParameter : TStringlistEx;
+    mDummyInfo: TStringList;
+    mPruefSatzPara:TPruefsatzPara;
+    aPatchParaType: TPatchParaType;
+  begin
+    mResult := aWarr.Para1;
+    if (KuSatz.EigeneParameterName or KuSatz.EigeneParameter)
+    and Drucker.PDF_Erstellen
+    then begin
+      if (KuSatz.EigeneParameterName)
+      then aPatchParaType := TPatchParaType.pptName
+      else aPatchParaType := TPatchParaType.pptNummer;
+
+      mPruefSatzPara:= TPruefsatzPara.Create(TPruefSatz.CreateSimple);
+      mDummyInfo:= TStringList.Create;
+      mParameter := TStringlistEx.Create;
+      mParameterListe:= TStringList.Create;
+      try
+        // Der Listeneintrag des angehängten Objekt bekommt die Bezeichnung "aWarr.BezeichnungD"
+        // Mit dieser Bezeichnung wird in der Datenbank nach abweichenden Parameternamen gesucht.
+        mParameter.AddObject(aWarr.BezeichnungD,mParameterListe);
+        mParameterListe.Values[TPruefParaConst.Aktiv] := IntToStr(aWarr.aktiv);
+        mParameterListe.Values[TPruefParaConst.Wert2] := aWarr.Wert2;
+        mParameterListe.Values[TPruefParaConst.Einheit] := aWarr.Einheit;
+        mParameterListe.Values[TPruefParaConst.Spec1] := aWarr.Spec1;
+        mParameterListe.Values[TPruefParaConst.Spec2] := aWarr.Spec2;
+        mParameterListe.Values[TPruefParaConst.Meth] := aWarr.Meth;
+        mParameterListe.Values[TPruefParaConst.Hochzahl] := aWarr.Hochzahl;
+        mParameterListe.Values[TPruefParaConst.MaxWertGruen] := aWarr.MaxWertGruenV;
+        mParameterListe.Values[TPruefParaConst.MaxWertGelb] := aWarr.MaxWertGelbV;
+        mParameterListe.Values[TPruefParaConst.MaxWertNn] := aWarr.MaxWertNnV;
+        mParameterListe.Values[TPruefParaConst.MaxWertNb] := aWarr.MaxWertNbV;
+
+        if TParameterDB.StaticPruefeKunde(Main.CurrentConString,
+                                          mParameter,
+                                          mPruefSatzPara,
+                                          mDummyInfo,
+                                          KuSatz.Nummer,
+                                          aPatchParaType)
+        // Das Ergebnis der Datenbanksuche wird in mPruefSatzPara.PatchedParameter.Values abgelegt
+        then mResult := mPruefSatzPara.PatchedParameter.Values[aWarr.BezeichnungD];
+      finally
+        mDummyInfo.Free;
+        mPruefSatzPara.Free;
+        mParameter.Free;
+      end;
+    end;
+
+    result := mResult;
+  end;
+
   procedure CopyWarrParaToParaList(aParaList: TStringlistEx);
   var
     i: integer;
@@ -3290,7 +3344,7 @@ begin
       mMesswertExDB.FuelleMesswertListe(mPI64, PSatz.ULfd, mMesswertListe);
       for I := 0 to mMesswertListe.Count - 1
       do begin
-        if (mMesswertListe[i].MaxWert > cMinWertX)
+        if (mMesswertListe[i].MaxWert > TMesswertEx.StaticMaxWertNull)
         then begin
           mMaxwertExists := true;
           break;
@@ -4050,7 +4104,7 @@ begin
                        mMesswertFindListe.Clear;
                        if (mMesswertListe.Find(mPI64, PSatz.ULfd, i, mMesswertFindListe))
                        then begin
-                          if(mMesswertFindListe.First.MaxWert > cMinWertX)
+                          if(mMesswertFindListe.First.MaxWert > TMesswertEx.StaticMaxWertNull)
                           then PrintXYR(50,-2, MakeFloatStr(Sprache,mMesswertFindListe.First.MaxWert))
                        end;
                      end
@@ -4059,7 +4113,7 @@ begin
                      DruckeTextfeldMehrzeilig(62,1.55,Warr[i].Meth);
                      Hochzahl:=Warr[i].Hochzahl;
 
-                     xmlResultsParameterParam:=Warr[i].Para1;
+                     xmlResultsParameterParam:= EvalParaBezeichnung(Warr[i]);
                      xmlResultsParameterDescription:=Warr[i].Para2;
                      xmlResultsParameterMethod:=Warr[i].Meth;
                      xmlResultsParameterValue:=Trim(Warr[i].Wert2);
@@ -4178,7 +4232,7 @@ begin
                        mMesswertFindListe.Clear;
                        if (mMesswertListe.Find(mPI64, PSatz.ULfd, i, mMesswertFindListe))
                        then begin
-                          if(mMesswertFindListe.First.MaxWert > cMinWertX)
+                          if(mMesswertFindListe.First.MaxWert > TMesswertEx.StaticMaxWertNull)
                           then PrintXYR(54,-2, MakeFloatStr(Sprache, mMesswertFindListe.First.MaxWert));
                        end;
                      end;
@@ -4195,7 +4249,7 @@ begin
 
                      Hochzahl:=Warr[i].Hochzahl;
 
-                     xmlResultsParameterParam:=Warr[i].Para1;
+                     xmlResultsParameterParam:= EvalParaBezeichnung(Warr[i]);
                      xmlResultsParameterDescription:=Warr[i].Para2;
                      xmlResultsParameterMethod:=Warr[i].Meth;
                      xmlResultsParameterValue:=Trim(Warr[i].Wert2);
@@ -4332,15 +4386,15 @@ begin
                        mMesswertFindListe.Clear;
                        if (mMesswertListe.Find(mPI64, PSatz.ULfd, i, mMesswertFindListe))
                        then begin
-                          if(mMesswertFindListe.First.MaxWert > cMinWertX)
-                          then PrintXYR(59,-2, MakeFloatStr(Sprache,mMesswertFindListe.First.MaxWert));
+                         if (mMesswertFindListe.First.MaxWert > TMesswertEx.StaticMaxWertNull)
+                         then PrintXYR(59,-2, MakeFloatStr(Sprache,mMesswertFindListe.First.MaxWert));
                        end;
                      end;
 
                      DruckeTextfeldMehrzeilig(62,1.55,Warr[i].Meth);
 
                      Hochzahl:=Warr[i].Hochzahl;
-                     xmlResultsParameterParam:=Warr[i].Para1;
+                     xmlResultsParameterParam:= EvalParaBezeichnung(Warr[i]);
                      xmlResultsParameterDescription:=Warr[i].Para2;
                      xmlResultsParameterMethod:=Warr[i].Meth;
                      xmlResultsParameterValue:=Trim(Warr[i].Wert2);
@@ -4444,7 +4498,7 @@ begin
                      DruckeTextfeldMehrzeilig(64,1.35,Warr[i].Meth);
                      Hochzahl:=Warr[i].Hochzahl;
 
-                     xmlResultsParameterParam:=Warr[i].Para1;
+                     xmlResultsParameterParam:= EvalParaBezeichnung(Warr[i]);
                      xmlResultsParameterDescription:=Warr[i].Para2;
                      xmlResultsParameterMethod:=Warr[i].Meth;
                      xmlResultsParameterValue:=Trim(Warr[i].Wert2);
@@ -4579,7 +4633,7 @@ begin
                                     else PrintXYreal(76,ry,'i. O.');
     //MD 31.01.2012 Ende
 
-                           xmlResultsParameterParam:=Warr[i].Para1;
+                           xmlResultsParameterParam:= EvalParaBezeichnung(Warr[i]);
                            xmlResultsParameterDescription:=Warr[i].Para2;
                            xmlResultsParameterMethod:=Warr[i].Meth;
                            xmlResultsParameterValue:=Trim(Warr[i].Wert2);
@@ -4675,8 +4729,8 @@ begin
                        mMesswertFindListe.Clear;
                        if (mMesswertListe.Find(mPI64, PSatz.ULfd, i, mMesswertFindListe))
                        then begin
-                          if(mMesswertFindListe.First.MaxWert > cMinWertX)
-                          then PrintXYR(61,-2, MakeFloatStr(Sprache,mMesswertFindListe.First.MaxWert));
+                         if(mMesswertFindListe.First.MaxWert > TMesswertEx.StaticMaxWertNull)
+                         then PrintXYR(61,-2, MakeFloatStr(Sprache,mMesswertFindListe.First.MaxWert));
                        end;
                      end
                      else DruckeTextfeldMehrzeilig(54,0.82,Strip(st));            //MD 17.10.2012
@@ -4684,7 +4738,7 @@ begin
                      DruckeTextfeldMehrzeilig(64,1.55,Warr[i].Meth);                //MD 17.10.2012
                      Hochzahl:=Warr[i].Hochzahl;
 
-                     xmlResultsParameterParam:=Warr[i].Para1;
+                     xmlResultsParameterParam:= EvalParaBezeichnung(Warr[i]);
                      xmlResultsParameterDescription:=Warr[i].Para2;
                      xmlResultsParameterMethod:=Warr[i].Meth;
                      xmlResultsParameterValue:=Trim(Warr[i].Wert2);

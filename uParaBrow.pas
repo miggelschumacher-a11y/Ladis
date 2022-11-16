@@ -37,6 +37,10 @@ type
     procedure navParaBeforeAction(Sender: TObject; Button: TNavigateBtn);
     procedure edKundeNrExit(Sender: TObject);
     procedure edKundeParaNrChange(Sender: TObject);
+    procedure grdParaDrawColumnCell(Sender: TObject; const Rect: TRect;
+      DataCol: Integer; Column: TColumn; State: TGridDrawState);
+    function grdParaCheckIfBooleanField(Grid: TJvDBGrid; Field: TField;
+      var StringForTrue, StringForFalse: string): Boolean;
   private
     fDestUebernahmeListe: TStringlistEx;
     fGesichertInDB: Boolean;
@@ -63,7 +67,7 @@ type
 implementation
 
 uses
-  Funktion, Calls, Sonstig, Data.Win.ADODB;
+  Funktion, Calls, Sonstig, Data.Win.ADODB, uDBGridExtras;
 
 {
 ************************************************************************************************************************************************************************************************************************************************** TParameterBrow **************************************************************************************************************************************************************************************************************************************************
@@ -177,15 +181,15 @@ end;
 
 procedure TParameterBrow.FormCreate(Sender: TObject);
 begin
-  if (Main.prpDevMode) then
-    fParameterDB := TParameterDB.Create(Main.prpConnectionString02)
-  else
-    fParameterDB := TParameterDB.Create(Main.prpConnectionString01);
+  if (Main.prpDevMode)
+  then fParameterDB := TParameterDB.Create(Main.prpConnectionString02)
+  else fParameterDB := TParameterDB.Create(Main.prpConnectionString01);
 
-  if (Main.prpDevMode) then
-    fKundeDB := TKundeDB.Create(Main.prpConnectionString02)
-  else
-    fKundeDB := TKundeDB.Create(Main.prpConnectionString01);
+  if (Main.prpDevMode)
+  then fKundeDB := TKundeDB.Create(Main.prpConnectionString02)
+  else fKundeDB := TKundeDB.Create(Main.prpConnectionString01);
+
+  grdPara.AlternateRowColor := Typen.cAlternateRowColor;
 
   fDestUebernahmeListe := TStringlistEx.Create;
   fKundeDB.MsgWin := Handle;
@@ -206,10 +210,28 @@ begin
   PostMessage(Handle,cOnAfterShow,0,0);
 end;
 
+function TParameterBrow.grdParaCheckIfBooleanField(Grid: TJvDBGrid;
+  Field: TField; var StringForTrue, StringForFalse: string): Boolean;
+begin
+  if(Field.FieldName = 'NurTextID')
+  then begin
+    result := true;
+    StringForTrue := '1';
+    StringForFalse := '0';
+  end;
+end;
+
+procedure TParameterBrow.grdParaDrawColumnCell(Sender: TObject;
+  const Rect: TRect; DataCol: Integer; Column: TColumn; State: TGridDrawState);
+begin
+  TDBGridExtras.StaticDrawRow(grdPara,Rect,Column.Field, Typen.cActiveRowBk,State,['NurTextID']);
+end;
+
 procedure TParameterBrow.grdParaKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
 begin
-  if (Key in [VK_SHIFT, VK_CONTROL]) then
-  begin
+  if  (not (grdPara.DataSource.DataSet.State in [dsEdit,dsInsert]))
+  and (Key in [VK_SHIFT, VK_CONTROL])
+  then begin
     grdPara.Options := grdPara.Options + [dgRowSelect] - [dgConfirmDelete];
     grdPara.MultiSelect := true;
   end;
@@ -217,8 +239,8 @@ end;
 
 procedure TParameterBrow.grdParaKeyUp(Sender: TObject; var Key: Word; Shift: TShiftState);
 begin
-  if (Key in [VK_SHIFT, VK_CONTROL]) then
-  begin
+  if (Key in [VK_SHIFT, VK_CONTROL])
+  then begin
     grdPara.MultiSelect := false;
     grdPara.Options := grdPara.Options - [dgRowSelect, dgConfirmDelete] + [dgEditing];
   end;
@@ -367,6 +389,7 @@ begin
   srcPara.DataSet['ID'] := 0;
   srcPara.DataSet['KundeNummer'] := edKundeNr.Text;
   srcPara.DataSet['Status'] := Integer(TKundeParaStatus.kpsExistiert);
+  srcPara.DataSet['NurTextID'] := 0;
 end;
 
 procedure TParameterBrow.OnParaEintragen(var Msg : TMessage);

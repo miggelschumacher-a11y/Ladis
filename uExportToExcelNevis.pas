@@ -57,7 +57,8 @@ implementation
 
 uses
 
-  Math, System.IOUtils, Sonstig, Calls, uFixPara, uCheckParameter, uAnalyse, uKunde, uStringlistEx, uNevisConst, uPB_XML;
+  Math, System.IOUtils, Sonstig, Calls, uFixPara, uCheckParameter, uAnalyse, uKunde, uStringlistEx, uNevisConst, uPB_XML,
+  uParameterDB;
 
 {
 *********************************************************************************************************************************************************************************************************************************************** TExportToExcelNevis ************************************************************************************************************************************************************************************************************************************************
@@ -304,12 +305,14 @@ begin
                                        mNevisZeile.GetColumnData(TNevisConst.TSpalten.MaxWertNn),
                                        mNevisZeile.GetColumnData(TNevisConst.TSpalten.MaxWertNb),
                                        self.fPruefsatz.Kunde.LadisKunde.Nummer,
-                                       mParaValue)
+                                       mParaValue,
+                                       TPatchParaType.pptNummer)
                  or
                  // Falls nichts gefunden wurde, mit Parameter-Bezeichnung und KundeNr suchen.
                  fParameterDB.LadePara(mNevisZeile.GetColumnData(TNevisConst.TSpalten.Parameter),
                                        self.fPruefsatz.Kunde.LadisKunde.Nummer,
-                                       mParaValue);
+                                       mParaValue,
+                                       TPatchParaType.pptNummer);
 
   end
   else

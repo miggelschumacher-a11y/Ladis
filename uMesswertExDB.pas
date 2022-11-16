@@ -27,7 +27,7 @@ type
     procedure LoescheMesswertEx(aID: Integer); overload;
     procedure LoescheMesswertEx(aID, aPI, aUlfd: Integer); overload;
     procedure LoescheMesswertEx(aPI: LongWord; aUlfd: Integer); overload;
-    procedure IU_MesswertEx(aPI: LongWord; aUlfd, aMesswertZeileNr: Integer; aMaxwert: Double; aID: Integer = 0);
+    procedure IU_MesswertEx(aPI: LongWord; aUlfd, aMesswertZeileNr: Integer; aMaxwert: Double; aDigits: Integer; aID: Integer = 0);
     class procedure StaticLoescheMesswertEx(const aConString: string; aPI: LongWord; aUlfd: Integer); static;
     class function StaticMaxwertExists(const aConString: string; aPI: LongWord; aUlfd: Integer): Boolean; static;
     procedure FuelleMesswertListe(aPI: LongWord; aUlfd: Integer; aMesswertListe: TMesswertExListe);
@@ -55,6 +55,7 @@ begin
   fSelectSql.Add(',ulfd');
   fSelectSql.Add(',MesswertZeileNr');
   fSelectSql.Add(',Maxwert');
+  fSelectSql.Add(',Digits');
   fSelectSql.Add('FROM MesswertEx_V');
   fSelectSql.Add('where 1=1');
 
@@ -63,6 +64,7 @@ begin
   fIU_MesswertEx.ConnectionString := aConString;
   fIU_MesswertEx.ProcedureName := 'prcIU_MesswertEx';
   fIU_MesswertEx.Parameters.Refresh;
+  fIU_MesswertEx.Prepared := true;
 
   fD_MesswertEx := TADOStoredProc.Create(nil);
   fD_MesswertEx.ConnectionString := aConString;
@@ -95,18 +97,20 @@ begin
                                           fSelectQuery.FieldByName('Ulfd').AsInteger,
                                           fSelectQuery.FieldByName('MesswertZeileNr').AsInteger,
                                           fSelectQuery.FieldByName('MaxWert').AsFloat,
+                                          fSelectQuery.FieldByName('Digits').AsInteger,
                                           fSelectQuery.FieldByName('ID').AsInteger));
     fSelectQuery.Next;
   end;//while
 end;
 
-procedure TMesswertExDB.IU_MesswertEx(aPI: LongWord; aUlfd, aMesswertZeileNr: Integer; aMaxwert: Double; aID: Integer = 0);
+procedure TMesswertExDB.IU_MesswertEx(aPI: LongWord; aUlfd, aMesswertZeileNr: Integer; aMaxwert: Double; aDigits: Integer; aID: Integer = 0);
 begin
   fIU_MesswertEx.Parameters.ParamByName('@ID').Value := aID;
   fIU_MesswertEx.Parameters.ParamByName('@PI').Value := aPI;
   fIU_MesswertEx.Parameters.ParamByName('@Ulfd').Value := aUlfd;
   fIU_MesswertEx.Parameters.ParamByName('@MesswertZeileNr').Value := aMesswertZeileNr;
   fIU_MesswertEx.Parameters.ParamByName('@MaxWert').Value := aMaxWert;
+  fIU_MesswertEx.Parameters.ParamByName('@Digits').Value := aDigits;
   fIU_MesswertEx.ExecProc;
 end;
 

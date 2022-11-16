@@ -141,6 +141,7 @@ type
       cmbAkk: TJvComboBox;
       Label15: TLabel;
     chkGenehmigt: TJvCheckBox;
+    cmbDigits: TJvComboBox;
     procedure StatusAnzeige;
     procedure LoadAll;
     procedure Load;
@@ -193,6 +194,11 @@ type
     procedure Wirkstoffeansehen1Click(Sender: TObject);
     procedure PruefGridMouseMove(Sender: TObject; Shift: TShiftState; X, Y: Integer);
     procedure btnGenehmigenClick(Sender: TObject);
+    procedure PruefGridMouseDown(Sender: TObject; Button: TMouseButton;
+      Shift: TShiftState; X, Y: Integer);
+    procedure cmbDigitsCloseUp(Sender: TObject);
+    procedure PruefGridGetEditText(Sender: TObject; ACol, ARow: Integer; var Value: string);
+    procedure PruefGridSetEditText(Sender: TObject; ACol, ARow: Integer; const Value: string);
   private
     type
       TAendereStatus = procedure (aMail : TStrings) of object;
@@ -208,8 +214,12 @@ type
       cPruefGrid_Istwert = cPruefGrid_Einheit + 1;
       cPruefGrid_MaxWert = cPruefGrid_Istwert + 1;
       cPruefGrid_Meth = cPruefGrid_MaxWert + 1;
+//      cPruefGrid_Digits = cPruefGrid_Meth + 1;
       cPruefGrid_ColCount = cPruefGrid_Meth + 1;
+//      cPruefGrid_ColCount = cPruefGrid_Digits + 1;
     var
+      fLastActiveRow: integer;
+      fActiveCol: integer;
       fZusatzInfo: TZusatzInfo;
       NetJobNr: Byte;
       MaxIn: Integer;
@@ -245,7 +255,7 @@ type
     procedure SyncZusatzTextC13;
     procedure SetWirkstoff;
     procedure SelectWirkstoff(aNameFilter: string = '');
-    procedure FuelleMaxWert;
+    procedure FuelleExtraMesswert;
   public
       psnr: Integer;
       Data: ProbenType;
@@ -1008,6 +1018,37 @@ begin
   end;
 end;
 
+procedure TPruefEinzel.cmbDigitsCloseUp(Sender: TObject);
+var
+  I: Integer;
+  mMaxWert: Extended;
+  mDigits: Integer;
+begin
+//  if TryStrToInt(cmbDigits.Text, mDigits)
+//  then begin
+//    if(TMouseButton(cmbDigits.Tag) = TMouseButton.mbRight)
+//    and (PruefGrid.RowCount > 2) // Überschriften-Zeile muss mitgezählt werden
+//    and LadisJaNein('In alle Zeilen übernehmen?')
+//    then begin
+//      for I := 1 to PruefGrid.RowCount-1
+//      do begin
+//        PruefGrid.Cells[cPruefGrid_Digits,i] := cmbDigits.Text;
+//        TryStrToFloatEx(PruefGrid.Cells[cPruefGrid_Digits,i],mMaxWert);
+//        fMesswertExListe.AddOrUpdate(fPI64, Ulfd,i, mMaxWert, mDigits);
+//      end;
+//    end else
+//    begin
+//      PruefGrid.Cells[cPruefGrid_Digits,fLastActiveRow] := cmbDigits.Text;
+//      TryStrToFloatEx(PruefGrid.Cells[cPruefGrid_Digits,fLastActiveRow],mMaxWert);
+//      fMesswertExListe.AddOrUpdate(fPI64, Ulfd,fLastActiveRow, mMaxWert, mDigits);
+//    end;
+//  end; //if
+
+  cmbDigits.Visible := false;
+  fLastActiveRow:= -1;
+  fActiveCol:= -1;
+end;
+
 procedure TPruefEinzel.DatumChange(Sender: TObject);
 var st : string;
     d,t : integer;
@@ -1182,22 +1223,27 @@ begin
   PostMessage(Handle,cOnAfterShow,0,0);
 end;
 
-procedure TPruefEinzel.FuelleMaxWert;
+procedure TPruefEinzel.FuelleExtraMesswert;
 var
   I: Integer;
   mTmpList: TMesswertExListe;
 begin
   mTmpList := TMesswertExListe.Create();
   try
-    for I := 1 to PruefGrid.RowCount
+    for I := 1 to PruefGrid.RowCount-1
     do begin
       mTmpList.Clear;
       if fMesswertExListe.Find(fPI64, Ulfd, i, mTmpList)
       then begin
-        if(mTmpList.First.MarkedForDelete)
+        if(TMesswertEx(mTmpList.First).MaxWert = TMesswertEx.StaticMaxWertNull)
         then PruefGrid.Cells[cPruefGrid_MaxWert,i] := ''
         else PruefGrid.Cells[cPruefGrid_MaxWert,i] := Strr(mTmpList.First.MaxWert);
-      end;//if
+
+//        if(mTmpList.First.Digits = TMesswertEx.StaticDigitNull)
+//        then PruefGrid.Cells[cPruefGrid_Digits,i] := IntToStr(Ansatz.Teil[i].dpV)
+//        else PruefGrid.Cells[cPruefGrid_Digits,i] := Strr(mTmpList.First.Digits);
+      end
+//      else PruefGrid.Cells[cPruefGrid_Digits,i] := IntToStr(Ansatz.Teil[i].dpV);
     end;//for
   finally
     mTmpList.Free;
@@ -1314,8 +1360,6 @@ begin
       end;
 
   TryStrToInt64(prpPI_Nr, fPI64);
-  fMesswertExDB.FuelleMesswertListe(fPI64, Ulfd, fMesswertExListe);
-  FuelleMaxWert;
   PruefdatenAktualisieren(nil);
   BemerkungClick(nil, false); //KAF 08.07.2015
 end;
@@ -1641,7 +1685,6 @@ end;
 procedure TPruefEinzel.PruefdatenAktualisieren(Sender: TObject);
 var j,k,LastFixListNr,LastVarListNr,LastWerListNr : integer;
     st, sth : astring;                                                          //MD 12.10.2012
-    mMaxWert : Double;
     ErgText : ErgTextType;
     MitSatz : ZugriffType;
     Merk : TNotifyEvent;
@@ -1652,17 +1695,17 @@ var j,k,LastFixListNr,LastVarListNr,LastWerListNr : integer;
     LSatz   : KundenType;
     I, I1: Integer;                                                             //MD 12.10.2012
     Stl: TStringList;
-    mWert: Extended;                                                           //MD 12.10.2012
+    mMaxWert: Extended;                                                           //MD 12.10.2012
+    mDigits: integer;
 begin
   PruefGrid.TopRow:=1;
   PruefGrid.Row:=1;  // Delphi-Fehler: wird hier einfach ignoriert wg. "in-change-Phase"
   ErfassGroup.Enabled:=not(Abgeschlossen); // nicht änderbar, falls fertig
   Unterauftrag.Enabled:=not(Abgeschlossen); // nicht änderbar, falls fertig
   cmbAkk.Enabled:=not(Abgeschlossen); // nicht änderbar, falls fertig
-  // MS 16.04.2018 Beginn
+  // MS 16.04.2018
   chbStandardtext.Enabled := CheckZugriff(267);
-  // MS 16.04.2018 Ende
-  Stl:= TStringList.create;                                                     //MD 12.10.2012
+  Stl:= TStringList.create;
   try
     //if PSatz.Status=0
     //  then PSatz.UnterschriftNr:=WFix.LastUnterschriftNr;  // Standardvorgabe auf diesem PC
@@ -1974,17 +2017,19 @@ begin
         PruefGrid.Cells[cPruefGrid_Istwert,j]:=st;
 
         // cPruefGrid_MaxWert
-        st := PruefGrid.Cells[cPruefGrid_MaxWert,j];
-        if (Trim(st) = '')
-        then begin
-          PruefGrid.Cells[cPruefGrid_MaxWert, j] := '';
-          // Kein Wert, aber für Löschen markieren
-          fMesswertExListe.AddOrUpdate(fPI64, Ulfd,j, true);
-        end else if TryStrToFloatEx(st,mWert)
-        then begin
-          PruefGrid.Cells[cPruefGrid_MaxWert, j] := Strr(mWert);
-          fMesswertExListe.AddOrUpdate(fPI64, Ulfd,j, false, mWert);
-        end;
+        if not TryStrToFloatEx(PruefGrid.Cells[cPruefGrid_MaxWert,j],mMaxWert)
+        // Kein Wert. Daher TMesswertEx.StaticMaxWertNull verwenden.
+        then mMaxWert := TMesswertEx.StaticMaxWertNull;
+
+        // cPruefGrid_Digits
+//        if not TryStrToInt(PruefGrid.Cells[cPruefGrid_Digits,j],mDigits)
+        // Kein Wert. Daher cMesswertNullDigit verwenden.
+//        then mDigits := TMesswertEx.StaticDigitNull;
+
+        // mMaxWert und mDigits in Liste eintragen
+        TryStrToInt64(prpPI_Nr, fPI64);
+        fMesswertExListe.AddOrUpdate(fPI64, Ulfd,j, mMaxWert, PSatz.BestGrenzen[j].dp);
+//        fMesswertExListe.AddOrUpdate(fPI64, Ulfd,j, mMaxWert, mDigits);
 
 //MD 06.11.2012 Beginn
         if PSatz.Messwert[j].EnAltMeth > 0
@@ -2035,13 +2080,67 @@ begin
   // k
 end;
 
-procedure TPruefEinzel.PruefGridMouseMove(Sender: TObject; Shift: TShiftState; X, Y: Integer);
+procedure TPruefEinzel.PruefGridGetEditText(Sender: TObject; ACol, ARow: Integer; var Value: string);
+var
+  mMaxWert: Extended;
+begin
+  if((PSatz.GesamtErgebnis <> 0)
+  or(Data.Abgeschlossen = 1))
+  then exit;
+
+  if (aCol = cPruefGrid_MaxWert)
+  then begin
+    if not TryStrToFloatEx(Value,mMaxWert)
+    then Value := ''
+    else if(mMaxWert = TMesswertEx.StaticMaxWertNull)
+    then begin
+      LadisMessage(Format('Der Wert %s ist nicht erlaubt!',[Value]));
+      Value := '';
+    end;//if
+  end;//if
+end;
+
+procedure TPruefEinzel.PruefGridMouseDown(Sender: TObject; Button: TMouseButton;
+  Shift: TShiftState; X, Y: Integer);
 var
   mCol, mRow : integer;
+  mCellRect: TRect;
 begin
+  if((PSatz.GesamtErgebnis <> 0)
+  or(Data.Abgeschlossen = 1))
+  then exit;
+
   PruefGrid.MouseToCell(x,y,mCol, mRow);
 
-  if (mCol = cPruefGrid_MaxWert)
+//  if (mCol = cPruefGrid_Digits)
+//  then begin
+//    fLastActiveRow:= mRow;
+//    mCellRect := PruefGrid.CellRect(mCol,mRow);
+//    cmbDigits.Left := PruefGrid.Left + mCellRect.Left + 1;
+//    cmbDigits.Top := PruefGrid.Top + mCellRect.Top;
+//    cmbDigits.Visible := true;
+//    cmbDigits.Tag := Integer(Button);
+//    cmbDigits.DroppedDown := true;
+//  end;//if
+end;
+
+procedure TPruefEinzel.PruefGridMouseMove(Sender: TObject; Shift: TShiftState; X, Y: Integer);
+var
+  mRow : integer;
+begin
+  if Abgeschlossen
+  then exit;
+
+  PruefGrid.MouseToCell(x,y, fActiveCol, mRow);
+
+//  if (fActiveCol <> cPruefGrid_Digits)
+//  or (mRow <> fLastActiveRow)
+//  then begin
+//    cmbDigits.DroppedDown := false;
+//    cmbDigits.Visible := false;
+//  end;
+
+  if (fActiveCol = cPruefGrid_MaxWert)
   and not CheckZugriff(277)
   then PruefGrid.Hint := 'Zur Eingabe wird Berechtigung #277 wird benötigt'
   else PruefGrid.Hint := '';
@@ -2062,7 +2161,6 @@ begin
 //      cPruefGrid_Meth = cPruefGrid_MaxWert + 1;        8
 //      cPruefGrid_ColCount = cPruefGrid_Meth + 1;       9
 
-
   if aCol in [cPruefGrid_VarWert,
               cPruefGrid_Istwert]
   then SuchButton.Enabled:=true
@@ -2070,7 +2168,7 @@ begin
 
   CanSelect:=false;
   if Abgeschlossen
-  then CanSelect:=true
+  then CanSelect := true
   else begin
     //MD 11.04.2012 beginn
     if (aRow < 1)then
@@ -2113,6 +2211,23 @@ begin
     if cbAltMeth.Checked
     then CanSelect := (ACol = cPruefGrid_Meth);
   end;//if
+end;
+
+procedure TPruefEinzel.PruefGridSetEditText(Sender: TObject; ACol,ARow: Integer; const Value: string);
+var
+  mMaxWert: Extended;
+begin
+  if((PSatz.GesamtErgebnis <> 0)
+  or(Data.Abgeschlossen = 1))
+  then exit;
+
+  if (aCol = cPruefGrid_MaxWert)
+  and (TryStrToFloatEx(Value,mMaxWert)
+  and (mMaxWert = TMesswertEx.StaticMaxWertNull))
+  then begin
+    LadisMessage(Format('Der Wert %s ist nicht erlaubt!',[Value]));
+    PruefGrid.Cells[aCol,aRow] := '';
+  end; //if
 end;
 
 procedure TPruefEinzel.PruefLabelAnzeige;
@@ -2176,6 +2291,7 @@ begin
   PruefGrid.ColWidths[cPruefGrid_Istwert]:=100;
   PruefGrid.ColWidths[cPruefGrid_Meth]:=80;
   PruefGrid.ColWidths[cPruefGrid_MaxWert]:=80;
+//  PruefGrid.ColWidths[cPruefGrid_Digits]:=20;
   PruefGrid.Cells[cPruefGrid_lfd,0]:=gx('3016:lfd');
   PruefGrid.Cells[cPruefGrid_PruefungAuf,0]:=gx('3017:Prüfung auf');
   PruefGrid.Cells[cPruefGrid_VarWert,0]:=gx('3018:Var-Wert');
@@ -2185,6 +2301,7 @@ begin
   PruefGrid.Cells[cPruefGrid_Istwert,0]:=gx('3022:Istwert');
   PruefGrid.Cells[cPruefGrid_Meth,0]:=gx('5686:a. Meth.');
   PruefGrid.Cells[cPruefGrid_MaxWert,0]:= 'Max. Wert';
+//  PruefGrid.Cells[cPruefGrid_Digits,0]:= 'dp';
 
   if snr=0 then
     calls.SuchPiEintrag(GetPiKey(Data.PiDat,Data.PiLfd),snr,ArchivMj);     //einmal neu suchen
@@ -2370,8 +2487,14 @@ begin
         Pruefdatenaktualisieren(Self);
       end
     else Clear(PSatz,Sizeof(PSatz));
+
   if PSatz.PiDat=0
-    then begin Close; exit; end;  // kein Zugriff möglich oder fehlerhaft
+  then begin
+    Close;
+    exit;
+  end;  // kein Zugriff möglich oder fehlerhaft
+
+//  Digits
   StatusAnzeige;
   MaxIn:=0;
 
@@ -2424,6 +2547,8 @@ begin
   TC13data.StaticSetzeZusatztext(ValI(getPI_Nr),PSatz.Analyseart, ValI(edZusatzInfo02.Text), edZusatzInfo02.Tag);
   TC13data.StaticSetzeZusatztext(ValI(getPI_Nr),PSatz.Analyseart, ValI(edZusatzInfo03.Text), edZusatzInfo03.Tag);
 
+  fMesswertExDB.FuelleMesswertListe(fPI64, Ulfd, fMesswertExListe);
+  FuelleExtraMesswert;
 end;
 
 procedure TPruefEinzel.SaveAll;
@@ -2434,7 +2559,9 @@ var
     mMsg : TMessage;
     mDB_ID: integer;
     s : string;
-  mWert: Extended;
+  mMaxWert: Extended;
+  mDigits: Integer;
+  mTmpList: TMesswertExListe;
 begin
   if CheckZugriffT(71)=false
   then exit; // Eingeben nicht erlaubt
@@ -2458,24 +2585,47 @@ begin
      end;
   // MS 13.03.2018 Beginn
   PSatz.StandardTextVerwenden := Byte(chbStandardtext.Checked);
+
+  // MS 22.08.2022
+//  mTmpList:= TMesswertExListe.Create;
+//  try
+//    for I := 1 to Length(PSatz.Messwert)
+//    do begin
+//      mTmpList.Clear;
+//      if fMesswertExListe.Find(fPI64, Ulfd, i, mTmpList)
+//      and (mTmpList.First.Digits <> TMesswertEx.StaticDigitNull)
+//      then PSatz.BestGrenzen[i].dp := mTmpList.First.Digits;
+//    end;//for
+//  finally
+//    mTmpList.Free
+//  end;
+
   // MS 13.03.2018 Ende
   fSeek(fPruef,psnr);
   fWrite(fPruef,PSatz);
-
-  // cPruefGrid_MaxWert
-  for I := 1 to PruefGrid.RowCount
+  for I := 1 to PruefGrid.RowCount-1
   do begin
-    s := PruefGrid.Cells[cPruefGrid_MaxWert,i];
+    // Max-Wert aus Grid-Spalte
+    if not TryStrToFloatEx(PruefGrid.Cells[cPruefGrid_MaxWert,i],mMaxWert)
+    then mMaxWert := TMesswertEx.StaticMaxWertNull;
 
-    if (Trim(s) = '')
-    then begin
-      fMesswertExListe.AddOrUpdate(fPI64, Ulfd, i, true);
-      continue;
-    end;//if
+    // Digits aus Grid-Spalte
+//    if not TryStrToInt(PruefGrid.Cells[cPruefGrid_Digits,i],mDigits)
+//    then mDigits := TMesswertEx.StaticDigitNull;
+//    mDigits := TMesswertEx.StaticDigitNull;
 
-    if TryStrToFloatEx(s,mWert)
-    then fMesswertExListe.AddOrUpdate(fPI64, Ulfd, i, false, mWert);
+    fMesswertExListe.AddOrUpdate(fPI64, Ulfd, i, mMaxWert, PSatz.BestGrenzen[i].dp);
   end;//for
+
+//  for I := 1 to PruefGrid.RowCount-1
+//  do begin
+//    // Digits aus Grid-Spalte
+////    if not TryStrToInt(PruefGrid.Cells[cPruefGrid_Digits,i],mDigits)
+////    then mDigits := TMesswertEx.StaticDigitNull;
+////    mDigits := TMesswertEx.StaticDigitNull;
+//
+//    fMesswertExListe.AddOrUpdate(fPI64, Ulfd, i, mMaxWert, PSatz.BestGrenzen[i].dp);
+//  end;//for
 
   for I := 0 to fMesswertExListe.Count-1
   do begin
@@ -2483,16 +2633,11 @@ begin
                                                 Ulfd,
                                                 fMesswertExListe[i].MesswertZeileNr);
 
-    if (fMesswertExListe[i].MarkedForDelete)
-    then begin
-      fMesswertExDB.LoescheMesswertEx(mDB_ID);
-      continue;
-    end;//if
-
     fMesswertExDB.IU_MesswertEx(fPI64,
                                 Ulfd,
                                 fMesswertExListe[i].MesswertZeileNr,
                                 fMesswertExListe[i].MaxWert,
+                                fMesswertExListe[i].Digits,
                                 mDB_ID);
   end;
   //

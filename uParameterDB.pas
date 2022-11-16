@@ -9,6 +9,7 @@ uses
 
 type
   TKundeParaStatus = ( kpsExistiert, kpsGeloescht );
+  TPatchParaType = ( pptNummer, pptName);
 
   TParameterDB = class(TInterfacedObject)
   private
@@ -24,6 +25,7 @@ type
     procedure SetParaQueryMaxWertNB(aQuery: TADOQuery; const aWert: Double);
     procedure SetParaQueryMaxWertNN(aQuery: TADOQuery; const aWert: Double);
     procedure SetParaQueryNummer(aQuery: TADOQuery; aNummer: Integer);
+    procedure fdsKundenParaNurTextIDGetText(Sender: TField; var Text: string; DisplayText: Boolean);
   protected
     fDB: TADOConnection;
     fdsKundenPara: TJvMemoryData;
@@ -39,12 +41,12 @@ type
     procedure LadeKundenPara(aKundeNr: Integer; aDatasource: TDataSource);
     procedure LadeLadisParaDB(aDatasource: TDataSource);
     function LadePara(aKundeNr: Integer; aDatasource: TDataSource = nil): Boolean; overload;
-    function LadePara(const aParameterBez: string; aKundeNr: Integer; out aPatchValue: string): Boolean; overload;
-    function LadePara(const aParameterBez, aMaxWertGruen, aMaxWertGelb, aMaxWertNN, aMaxWertNB: string; aKundeNr: Integer; out aPatchValue: string): Boolean; overload;
-    function PruefePara(aParameterListe: TStringList; aPruefsatzPara: TPruefsatzPara; aInfo: TStringList; aKundeNr: Integer): Boolean;
+    function LadePara(const aParameterBez: string; aKundeNr: Integer; out aPatchValue: string; aPatchParaType: TPatchParaType): Boolean; overload;
+    function LadePara(const aParameterBez, aMaxWertGruen, aMaxWertGelb, aMaxWertNN, aMaxWertNB: string; aKundeNr: Integer; out aPatchValue: string; aPatchParaType: TPatchParaType): Boolean; overload;
+    function PruefePara(aParameterListe: TStringList; aPruefsatzPara: TPruefsatzPara; aInfo: TStringList; aKundeNr: Integer; aPatchParaType: TPatchParaType): Boolean;
     function SaveParameter(const aBezeichnung: string; aNummer, aKundeNr: Integer): Boolean;
     procedure SetFilter(aParaNummer: Integer);
-    class function StaticPruefeKunde(const aConnectionString: string; aParameterListe: TStringList; aPruefsatzPara: TPruefsatzPara; aInfo: TStringList; aKundeNr: Integer): Boolean; overload; static;
+    class function StaticPruefeKunde(const aConnectionString: string; aParameterListe: TStringList; aPruefsatzPara: TPruefsatzPara; aInfo: TStringList; aKundeNr: Integer; aPatchParaType: TPatchParaType): Boolean; overload; static;
     class function StaticSuche(const aConnectionString: string; aNummer, aKundeNr: Integer): Boolean; overload; static;
     function SuchePara(aNummer, aKundeNr: Integer): Boolean; overload;
     procedure UebernehmeParameter(aParameterListe, aFehler: TStringlistEx);
@@ -85,6 +87,7 @@ begin
   fKundeParaSelectSql.Add(',RefMaxWertGruen');
   fKundeParaSelectSql.Add(',RefMaxWertGelb');
   fKundeParaSelectSql.Add(',NurTextID');
+  fKundeParaSelectSql.Add(',KundeBezeichnung');
   fKundeParaSelectSql.Add('from ParaLadisKunde_V');
   fKundeParaSelectSql.Add('where 1=1');
 
@@ -160,6 +163,7 @@ begin
   fdsKundenPara.FieldDefs.Add('Zeile',ftInteger);
   fdsKundenPara.FieldDefs.Add('Bezeichnung',ftString, 45);
   fdsKundenPara.FieldDefs.Add('LadisBezeichnung',ftString, 45);
+  fdsKundenPara.FieldDefs.Add('KundeBezeichnung',ftString, 45);
   fdsKundenPara.FieldDefs.Add('MaxWertGruen',ftString, 30);
   fdsKundenPara.FieldDefs.Add('MaxWertGelb',ftString, 30);
   fdsKundenPara.FieldDefs.Add('MaxWertNB',ftString, 30);
@@ -167,11 +171,12 @@ begin
   fdsKundenPara.FieldDefs.Add('KundeParaNr', ftString, 15);
   fdsKundenPara.FieldDefs.Add('KundeNummer', ftInteger);
   fdsKundenPara.FieldDefs.Add('Status', ftInteger);
-  fdsKundenPara.FieldDefs.Add('NurTextID', ftBoolean);
+  fdsKundenPara.FieldDefs.Add('NurTextID', ftInteger);
 //  fdsKundenPara.KeyFieldNames := 'Bezeichnung';
   SetFilter(0);
   fdsKundenPara.Filtered := true;
   fdsKundenPara.Open;
+  fdsKundenPara.FieldByName('NurTextID').OnGetText := fdsKundenParaNurTextIDGetText;
 end;
 
 destructor TParameterDB.Destroy;
@@ -235,6 +240,7 @@ begin
           end;
 
           if  (fqKundePara['Bezeichnung'] = fdsKundenPara.FieldByName('LadisBezeichnung').AsString)
+          and (fqKundePara['KundeBezeichnung'] = fdsKundenPara.FieldByName('KundeBezeichnung').AsString)
           and (fqKundePara['KundeParaNr'] = fdsKundenPara.FieldByName('KundeParaNr').AsString)
           and (fqKundePara['KundeNummer'] = fdsKundenPara.FieldByName('KundeNummer').AsInteger)
           and (fqKundePara['RefBezeichnungD'] = fdsKundenPara.FieldByName('LadisBezeichnung').AsString)
@@ -242,7 +248,7 @@ begin
           and (fqKundePara['RefMaxWertNN'] = fdsKundenPara.FieldByName('MaxWertNN').AsFloat)
           and (fqKundePara['RefMaxWertGruen'] = fdsKundenPara.FieldByName('MaxWertGruen').AsFloat)
           and (fqKundePara['RefMaxWertGelb'] = fdsKundenPara.FieldByName('MaxWertGelb').AsFloat)
-          and (fqKundePara['NurTextID'] = Integer(fdsKundenPara.FieldByName('NurTextID').AsBoolean))then
+          and (fqKundePara['NurTextID'] = fdsKundenPara.FieldByName('NurTextID').AsInteger) then
           begin
             fdsKundenPara.Next;
             continue;
@@ -251,6 +257,7 @@ begin
           fqKundePara.Edit;
         end;
 
+        fqKundePara['KundeBezeichnung'] := fdsKundenPara.FieldByName('KundeBezeichnung').AsString;
         fqKundePara['Bezeichnung'] := fdsKundenPara.FieldByName('LadisBezeichnung').AsString;
         fqKundePara['KundeParaNr'] := fdsKundenPara.FieldByName('KundeParaNr').AsString;
         fqKundePara['KundeNummer'] := fdsKundenPara.FieldByName('KundeNummer').AsInteger;
@@ -259,7 +266,7 @@ begin
         fqKundePara['RefMaxWertNN'] := fdsKundenPara.FieldByName('MaxWertNN').AsFloat;
         fqKundePara['RefMaxWertGruen'] := fdsKundenPara.FieldByName('MaxWertGruen').AsFloat;
         fqKundePara['RefMaxWertGelb'] := fdsKundenPara.FieldByName('MaxWertGelb').AsFloat;
-        fqKundePara['NurTextID'] := Integer(fdsKundenPara.FieldByName('NurTextID').AsBoolean);
+        fqKundePara['NurTextID'] := fdsKundenPara.FieldByName('NurTextID').AsInteger;
         fqKundePara.Post;
 
         if (fdsKundenPara['ID'] <> fqKundePara.FieldByName('ID').AsInteger) then
@@ -309,6 +316,11 @@ begin
   end;
 end;
 
+procedure TParameterDB.fdsKundenParaNurTextIDGetText(Sender: TField; var Text: string; DisplayText: Boolean);
+begin
+  Text := '';
+end;
+
 procedure TParameterDB.LadeKundenPara(aKundeNr: Integer; aDatasource: TDataSource);
 var
   mAnz : integer;
@@ -329,6 +341,7 @@ begin
     fdsKundenPara.Insert;
     fdsKundenPara['ID'] := fqKundePara.FieldByName('ID').AsInteger;
     fdsKundenPara['Bezeichnung'] := fqKundePara.FieldByName('Bezeichnung').AsString;
+    fdsKundenPara['KundeBezeichnung'] := fqKundePara.FieldByName('KundeBezeichnung').AsString;
     fdsKundenPara['KundeParaNr'] := fqKundePara.FieldByName('KundeParaNr').AsString;
     fdsKundenPara['KundeNummer'] := fqKundePara.FieldByName('KundeNummer').AsInteger;
     fdsKundenPara['LadisBezeichnung'] := fqKundePara.FieldByName('RefBezeichnungD').AsString;
@@ -337,7 +350,10 @@ begin
     fdsKundenPara['MaxWertGelb'] := fqKundePara.FieldByName('RefMaxWertGelb').AsFloat;
     fdsKundenPara['MaxWertGruen'] := fqKundePara.FieldByName('RefMaxWertGruen').AsFloat;
     fdsKundenPara['Status'] := Integer(TKundeParaStatus.kpsExistiert);
-    fdsKundenPara['NurTextID'] := Boolean(fqKundePara.FieldByName('NurTextID').AsInteger);
+
+    if(fqKundePara.FieldByName('NurTextID').AsInteger = 1)
+    then fdsKundenPara['NurTextID'] := 1
+    else fdsKundenPara['NurTextID'] := 0;
 
     fdsKundenPara.Post;
     fqKundePara.Next;
@@ -378,7 +394,7 @@ begin
   result := not fqKundePara.IsEmpty;
 end;
 
-function TParameterDB.LadePara(const aParameterBez: string; aKundeNr: Integer; out aPatchValue: string): Boolean;
+function TParameterDB.LadePara(const aParameterBez: string; aKundeNr: Integer; out aPatchValue: string; aPatchParaType: TPatchParaType): Boolean;
 begin
   aPatchValue := '';
   fqKundePara.Close;
@@ -391,14 +407,16 @@ begin
   fqKundePara.Open;
   if (not fqKundePara.IsEmpty) then
   begin
-    aPatchValue := fqKundePara.FieldByName('KundeParaNr').AsString;
+    if(aPatchParaType = pptNummer)
+    then aPatchValue := fqKundePara.FieldByName('KundeParaNr').AsString
+    else aPatchValue := fqKundePara.FieldByName('KundeBezeichnung').AsString;
     result := true;
   end
   else
     result := false;
 end;
 
-function TParameterDB.LadePara(const aParameterBez, aMaxWertGruen, aMaxWertGelb, aMaxWertNN, aMaxWertNB: string; aKundeNr: Integer; out aPatchValue: string): Boolean;
+function TParameterDB.LadePara(const aParameterBez, aMaxWertGruen, aMaxWertGelb, aMaxWertNN, aMaxWertNB: string; aKundeNr: Integer; out aPatchValue: string; aPatchParaType: TPatchParaType): Boolean;
 begin
   aPatchValue := '';
   fqKundePara.Close;
@@ -416,13 +434,14 @@ begin
 // fqKundePara.SQL.SaveToFile('sql.txt');
 
   fqKundePara.Open;
-  if (not fqKundePara.IsEmpty) then
-  begin
-    aPatchValue := fqKundePara.FieldByName('KundeParaNr').AsString;
+  if (not fqKundePara.IsEmpty)
+  then begin
+    if(aPatchParaType = pptNummer)
+    then aPatchValue := fqKundePara.FieldByName('KundeParaNr').AsString
+    else aPatchValue := fqKundePara.FieldByName('KundeBezeichnung').AsString;
     result := true;
   end
-  else
-    result := false;
+  else result := false;
 end;
 
 procedure TParameterDB.MakeParaSql;
@@ -440,7 +459,7 @@ begin
   fqTeil.SQL.AddStrings(fTeilWhereSql);
 end;
 
-function TParameterDB.PruefePara(aParameterListe: TStringList; aPruefsatzPara: TPruefsatzPara; aInfo: TStringList; aKundeNr: Integer): Boolean;
+function TParameterDB.PruefePara(aParameterListe: TStringList; aPruefsatzPara: TPruefsatzPara; aInfo: TStringList; aKundeNr: Integer; aPatchParaType: TPatchParaType): Boolean;
 var
   I: Integer;
   mParameter : TStringlistEx;
@@ -460,12 +479,24 @@ begin
                 Trim(mParameter.Values[TPruefParaConst.MaxWertNN]),
                 Trim(mParameter.Values[TPruefParaConst.MaxWertNB]),
                 aKundeNr,
-                mPatchValue)
+                mPatchValue,
+                aPatchParaType)
     // Falls nichts gefunden wurde, mit Parameter-Bezeichnung und KundeNr suchen.
     or LadePara(Trim(aParameterListe[i]),
                 aKundeNr,
-                mPatchValue)then
+                mPatchValue,
+                aPatchParaType)then
     begin
+      // Der Parameter wurde gefunden.
+      // Wenn der Parametername gepatched werden soll, es aber keinen speziellen
+      // Patch-Eintrag für den Parameter gibt, wird der Parameter Name aus Ladis v^erwendet.
+      if((aPatchParaType = TPatchParaType.pptName)
+      and(Trim(mPatchValue) = ''))
+      then begin
+        result := false;
+        exit;
+      end;
+
       aPruefsatzPara.SetPatchValue(aParameterListe[i], mPatchValue);
     end
     else
@@ -493,17 +524,17 @@ begin
 //    fqPara['KundeNummer'] := aKundeNr;
 //    fqPara.Post;
 
-  fKundeParaSelectSql.Add('select');
-  fKundeParaSelectSql.Add(' ID');
-  fKundeParaSelectSql.Add(',Bezeichnung');
-  fKundeParaSelectSql.Add(',Nummer KundeParaNr');
-  fKundeParaSelectSql.Add(',KundeNummer');
-  fKundeParaSelectSql.Add(',RefBezeichnungD');
-  fKundeParaSelectSql.Add(',RefMaxWertNB');
-  fKundeParaSelectSql.Add(',RefMaxWertNN');
-  fKundeParaSelectSql.Add(',RefMaxWertGruen');
-  fKundeParaSelectSql.Add(',RefMaxWertGelb');
-  fKundeParaSelectSql.Add('from ParaLadisKunde_V');
+    fKundeParaSelectSql.Add('select');
+    fKundeParaSelectSql.Add(' ID');
+    fKundeParaSelectSql.Add(',Bezeichnung');
+    fKundeParaSelectSql.Add(',Nummer KundeParaNr');
+    fKundeParaSelectSql.Add(',KundeNummer');
+    fKundeParaSelectSql.Add(',RefBezeichnungD');
+    fKundeParaSelectSql.Add(',RefMaxWertNB');
+    fKundeParaSelectSql.Add(',RefMaxWertNN');
+    fKundeParaSelectSql.Add(',RefMaxWertGruen');
+    fKundeParaSelectSql.Add(',RefMaxWertGelb');
+    fKundeParaSelectSql.Add('from ParaLadisKunde_V');
 
     result := true;
   except
@@ -595,13 +626,13 @@ begin
   aQuery.Parameters.ParamByName('NurTextID').Value := Integer(aNurTextID);
 end;
 
-class function TParameterDB.StaticPruefeKunde(const aConnectionString: string; aParameterListe: TStringList; aPruefsatzPara: TPruefsatzPara; aInfo: TStringList; aKundeNr: Integer): Boolean;
+class function TParameterDB.StaticPruefeKunde(const aConnectionString: string; aParameterListe: TStringList; aPruefsatzPara: TPruefsatzPara; aInfo: TStringList; aKundeNr: Integer; aPatchParaType: TPatchParaType): Boolean;
 var
   mParaDB : TParameterDB;
 begin
   mParaDB := TParameterDB.Create(aConnectionString);
   try
-    result := mParaDB.PruefePara(aParameterListe,aPruefsatzPara, aInfo, aKundeNr);
+    result := mParaDB.PruefePara(aParameterListe,aPruefsatzPara, aInfo, aKundeNr, aPatchParaType);
   finally
     mParaDB.Free;
   end;
@@ -651,6 +682,7 @@ begin
       fdsKundenPara.Insert;
       fdsKundenPara['LadisBezeichnung'] := Trim(aParameterListe.Values['LadisBezeichnung']);
       fdsKundenPara['Bezeichnung'] := Trim(aParameterListe.Values['Bezeichnung']);
+      fdsKundenPara['KundeBezeichnung'] := Trim(aParameterListe.Values['KundeBezeichnung']);
       fdsKundenPara['KundeParaNr'] :=  ValI(aParameterListe.Values['KundeParaNr']);
       fdsKundenPara['KundeNummer'] := ValI(aParameterListe.Values['KundeNummer']);
 

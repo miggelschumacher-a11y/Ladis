@@ -4,7 +4,7 @@ object ParameterBrow: TParameterBrow
   ActiveControl = edKundeNr
   Caption = 'Parameter --- Kunde'
   ClientHeight = 684
-  ClientWidth = 1068
+  ClientWidth = 1184
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText
@@ -24,7 +24,7 @@ object ParameterBrow: TParameterBrow
     AlignWithMargins = True
     Left = 10
     Top = 0
-    Width = 1048
+    Width = 1164
     Height = 674
     Margins.Left = 10
     Margins.Top = 0
@@ -36,7 +36,7 @@ object ParameterBrow: TParameterBrow
     object grdPara: TJvDBGrid
       Left = 0
       Top = 66
-      Width = 1048
+      Width = 1164
       Height = 583
       Align = alClient
       DataSource = srcPara
@@ -47,6 +47,7 @@ object ParameterBrow: TParameterBrow
       TitleFont.Height = -11
       TitleFont.Name = 'Tahoma'
       TitleFont.Style = []
+      OnDrawColumnCell = grdParaDrawColumnCell
       OnKeyDown = grdParaKeyDown
       OnKeyUp = grdParaKeyUp
       AlternateRowColor = clInactiveBorder
@@ -57,6 +58,7 @@ object ParameterBrow: TParameterBrow
       EditControls = <>
       RowsHeight = 17
       TitleRowHeight = 17
+      OnCheckIfBooleanField = grdParaCheckIfBooleanField
       Columns = <
         item
           Expanded = False
@@ -81,6 +83,13 @@ object ParameterBrow: TParameterBrow
         end
         item
           Expanded = False
+          FieldName = 'KundeBezeichnung'
+          Title.Caption = 'Kunde-Parameter'
+          Width = 200
+          Visible = True
+        end
+        item
+          Expanded = False
           FieldName = 'MaxWertGruen'
           ReadOnly = True
           Title.Caption = 'bis-gr'#252'n'
@@ -92,7 +101,7 @@ object ParameterBrow: TParameterBrow
           FieldName = 'MaxWertGelb'
           ReadOnly = True
           Title.Caption = 'bis-gelb'
-          Width = 60
+          Width = 55
           Visible = True
         end
         item
@@ -100,6 +109,7 @@ object ParameterBrow: TParameterBrow
           FieldName = 'MaxWertNB'
           ReadOnly = True
           Title.Caption = '0- n. b.'
+          Width = 55
           Visible = True
         end
         item
@@ -107,6 +117,7 @@ object ParameterBrow: TParameterBrow
           FieldName = 'MaxWertNN'
           ReadOnly = True
           Title.Caption = '0- n. n.'
+          Width = 55
           Visible = True
         end
         item
@@ -128,7 +139,7 @@ object ParameterBrow: TParameterBrow
     object navPara: TJvDBNavigator
       Left = 0
       Top = 649
-      Width = 1048
+      Width = 1164
       Height = 25
       DataSource = srcPara
       Align = alBottom
@@ -139,7 +150,7 @@ object ParameterBrow: TParameterBrow
     object Panel2: TPanel
       Left = 0
       Top = 0
-      Width = 1048
+      Width = 1164
       Height = 66
       Align = alTop
       BevelOuter = bvNone
@@ -214,7 +225,7 @@ object ParameterBrow: TParameterBrow
     end
   end
   object srcPara: TDataSource
-    Left = 368
+    Left = 408
     Top = 352
   end
   object srcKunde: TDataSource
