@@ -495,7 +495,8 @@ type
     procedure CheckKomplettAuftragsKunden(aDataset: TDataset; aVersandCheckList: TVersandCheckList; aCheckKundeKomplettAuftragFn: TCheckKundeKomplettAuftragFn);
     procedure DeleteFileWithLock(const aDateiname: string);
     procedure MoveFileWithLock(const aQuellDateiname, aZielDateiName: string; aReplace: Boolean = true);
-    procedure DeleteFormularTypFromDB(aPI: Int64; aUlfd: Integer; aFormularTyp: TFormularTyp; aMitarbeiterNr: Integer; aNotDeleteFiles: array of TFormularTyp);
+    procedure DeleteMitarbeiterDateieen(aPI: Int64; aUlfd, aMitarbeiterNr: Integer; aCheckFileDeletes: TPbVersandDB.TCheckFileDeleteListe);
+    class procedure StaticDeleteMitarbeiterDateien(aPI: Int64; aUlfd, aMitarbeiterNr: Integer; aCheckFileDeletes: TPbVersandDB.TCheckFileDeleteListe); static;
     procedure PruefeDateiGenehmigungen(aDateiDataset, aAnalyseDataset: TDataset);
     {{
     Property VersandDtl is read only and run time only.
@@ -1572,30 +1573,6 @@ begin
   end;
 end;
 
-procedure TPbVersandManager.DeleteFormularTypFromDB(aPI: Int64; aUlfd: Integer; aFormularTyp: TFormularTyp; aMitarbeiterNr: Integer; aNotDeleteFiles: array of TFormularTyp);
-var
-  mDeleteFiles: TStringList;
-  I: Integer;
-begin
-  mDeleteFiles := TStringList.Create();
-  try
-    fPbVersandDB.DeleteFormularTyp(aPI,
-                                   aULfd,
-                                   aFormularTyp,
-                                   aMitarbeiterNr,
-                                   mDeleteFiles,
-                                   aNotDeleteFiles
-                                   );
-    for I := 0 to mDeleteFiles.Count - 1
-    do begin
-      DeleteFileWithLock(mDeleteFiles[i]);
-      DeleteFileWithLock(LokalOut + TPath.GetFileName(mDeleteFiles[i]));
-    end;//for
-  finally
-    mDeleteFiles.Free;
-  end;
-end;
-
 procedure TPbVersandManager.DeleteIfExists(const aDateiname: string; aPbVersandListe: TPbVersandListe);
 var
   i : integer;
@@ -1615,6 +1592,21 @@ begin
   finally
     mFindList.Free;
   end;
+end;
+
+procedure TPbVersandManager.DeleteMitarbeiterDateieen(aPI: Int64; aUlfd, aMitarbeiterNr: Integer; aCheckFileDeletes: TPbVersandDB.TCheckFileDeleteListe);
+begin
+  fPbVersandDB.DeleteMitarbeiterDateien(  aPI
+                                         ,aUlfd
+                                         ,aMitarbeiterNr
+                                         ,aCheckFileDeletes
+                                          // TDeleteFilePrc -> Datei wird auch von der Festplatte gelöscht
+                                         ,procedure(const aFullFileName: string)
+                                          begin
+                                            DeleteFileWithLock(aFullFileName);
+                                            DeleteFileWithLock(LokalOut + TPath.GetFileName(aFullFileName));
+                                          end // TDeleteFilePrc
+                                         );
 end;
 
 procedure TPbVersandManager.DoBrukerDateien;
@@ -4386,6 +4378,23 @@ begin
   mPbVersandManager := TPbVersandManager.Create(aConnectionString, '');
   try
     result := mPbVersandManager.CheckBruker(aPruefsatz,aAnSatz,aMitInfo,aBrukerOkFn);
+  finally
+    mPbVersandManager.Free;
+  end;
+end;
+
+class procedure TPbVersandManager.StaticDeleteMitarbeiterDateien(aPI: Int64; aUlfd, aMitarbeiterNr: Integer; aCheckFileDeletes: TPbVersandDB.TCheckFileDeleteListe);
+var
+  mPbVersandManager: TPbVersandManager;
+begin
+  mPbVersandManager := TPbVersandManager.Create( Main.CurrentConString
+                                                ,Main.PbVersandManager.OutOrdner
+                                                );
+  try
+    mPbVersandManager.DeleteMitarbeiterDateieen( aPI
+                                                ,aUlfd
+                                                ,aMitarbeiterNr
+                                                ,aCheckFileDeletes);
   finally
     mPbVersandManager.Free;
   end;

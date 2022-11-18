@@ -459,8 +459,7 @@ type
     function BestimmeAutoXML(aKusatz: KundenType): Boolean;
     function SucheFreienPruefauftrag(var aProbe: ProbenType): PPruefAuftrag;
     function SucheFreiePruefauftragZeile(aProbe: ProbenType): Integer;
-    procedure CheckFormularDatei(aFormularTyp: TFormularTyp; aPruefsatz: PruefType);
-    procedure CheckFormulare(aPruefsatz: PruefType);
+    procedure CheckFormulare(aPruefsatz: PruefType; aKundeNr: integer);
   public
       MerkVereinbarungHwnd: Hwnd;
       ParentHandle: Hwnd;
@@ -3513,27 +3512,36 @@ begin
   ); // <- TPbVersandManager.StaticCheckBruker
 end;
 
-procedure TProbeEin.CheckFormularDatei(aFormularTyp: TFormularTyp; aPruefsatz: PruefType);
+procedure TProbeEin.CheckFormulare(aPruefsatz: PruefType; aKundeNr: integer);
 var
   mPi64: int64;
+  mCheckFileDelete: TPbVersandDB.TCheckFileDelete;
+  // Checkliste für das Löschen der Dateien von der Festplatte
+  mCheckFileDeleteListe: TPbVersandDB.TCheckFileDeleteListe;
 begin
-  TryStrToInt64(TPruefsatz.StaticGetPI(aPruefsatz), mPi64);
-  Main.PbVersandManager.DeleteFormularTypFromDB(mPI64,
-                                                aPruefsatz.ULfd,
-                                                aFormularTyp,
-                                                Zugriff.Nummer,
-                                                // Bruker-Einträge werden aus der DB gelöscht.
-                                                // Bruker-Dateien auf der Server-Festplatte bleiben erhalten.
-                                                [TFormularTyp.ftBruker]
-                                                );
-end;
+  mCheckFileDeleteListe:= TPbVersandDB.TCheckFileDeleteListe.Create;
+  try
+    // Bruker-Dateien werden nicht von der Festplatte gelöscht, da sie an keinen Kunden gebunden sind.
+    // Die Kundennummer bleibt daher 0
+    mCheckFileDelete := TPbVersandDB.TCheckFileDelete.Create;
+    mCheckFileDelete.FormularTyp := TFormularTyp.ftBruker;
+    mCheckFileDeleteListe.Add(mCheckFileDelete);
+    // XML-Dateien werden gelöscht, weil sie an Kunden gebunden sind.
+    mCheckFileDelete := TPbVersandDB.TCheckFileDelete.Create;
+    // Die Kundennummer wird auf die Kundennummer aus den Parametern gesetzt.
+    mCheckFileDelete.KundePruefNr := aKundeNr;
+    mCheckFileDelete.FormularTyp := TFormularTyp.ftPruefberichtXML;
+    mCheckFileDeleteListe.Add(mCheckFileDelete);
 
-procedure TProbeEin.CheckFormulare(aPruefsatz: PruefType);
-var
-  I: TFormularTyp;
-begin
-  for I := Low(TFormularTyp) to High(TFormularTyp)
-  do CheckFormularDatei(i,aPruefsatz);
+    TryStrToInt64(TPruefsatz.StaticGetPI(aPruefsatz), mPi64);
+    TPbVersandManager.StaticDeleteMitarbeiterDateien( mPI64,
+                                                      aPruefsatz.ULfd,
+                                                      Zugriff.Nummer,
+                                                      mCheckFileDeleteListe
+                                                      );
+  finally
+    mCheckFileDeleteListe.Free;
+  end;
 end;
 
 procedure TProbeEin.Checkinput(Sender: TObject; Control:integer);
@@ -7407,7 +7415,7 @@ begin
             mPruefSatzListe.AddObject(IntToStr(i),mPruefSatz);
 
             // Alte Formulare löschen
-            CheckFormulare(PSatz);
+            CheckFormulare(PSatz, mAndererKunde.Nummer);
 
             mEvalData.PruefsatzListe.Add(TPruefSatz.Create(PSatz,
                                                            TAnalyse.Create(Ansatz),
@@ -8045,7 +8053,7 @@ begin
 
                             // Formulare nur beim ersten Sprachen-Durchlauf prüfen
                             if (sp = 0)
-                            then CheckFormulare(PSatz);
+                            then CheckFormulare(PSatz, mKundeInZeile.Nummer);
 
                             MessageAllForms(cOnRefreshMesswertInfo,[]);
                             mExcelDateiname := Drucker4.Titel;
@@ -8126,7 +8134,7 @@ begin
 
                               // Formulare nur beim ersten Sprachen-Durchlauf prüfen
                               if (sp = 0)
-                              then CheckFormulare(PSatz);
+                              then CheckFormulare(PSatz, mKundeInZeile.Nummer);
 
                               for j := 0 to fKundenToExcelPB.Count-1 do
                               begin
