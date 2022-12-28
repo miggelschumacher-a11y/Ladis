@@ -56,7 +56,6 @@ type
     fUnformatedFileTimeStamp: string;
     fDbID: Integer;
     fFormularTyp: TFormularTyp;
-    fGenehmigt: Boolean;
     fBrukerFehlt: Boolean;
     fBrukerFehlt2: Boolean;
     function GetDatei: string; stdcall;
@@ -96,7 +95,6 @@ type
     property DbID: Integer read fDbID write fDbID;
     property FormatedFileTimestamp: string read GetFormatedFileTimestamp;
     property FormularTyp: TFormularTyp read GetFormularTyp write SetFormularTyp;
-    property Genehmigt: Boolean read fGenehmigt write fGenehmigt;
     property BrukerFehlt: Boolean read GetBrukerFehlt write SetBrukerFehlt;
   end;
 
@@ -139,7 +137,7 @@ begin
   inherited Create(TPbVersand.StaticGetPB(aPB),
                    TPbVersand.StaticGetVersion(aPB),
                    aPI, aAnalyse, aAnalyseName, aKundeNr, aKundeName,
-                   aDataRowID, aULfd, aPA);
+                   aDataRowID, aULfd, aPA, aGenehmigt);
   fDatei := aDatei;
   fEigeneMail := aEigeneMail;
   fStatus := aStatus;
@@ -157,7 +155,6 @@ begin
   fDbID := aDbID;
   fUnformatedFileTimeStamp := aFileTimeStamp;
   fFormularTyp := aFormularTyp;
-  fGenehmigt := aGenehmigt;
 end;
 
 destructor TPbVersand.Destroy;

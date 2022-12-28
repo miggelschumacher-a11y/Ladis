@@ -672,7 +672,7 @@ begin
         mPara.Value := aFormularTyp;
       end;
 
-      LadisSaveToFile(aQuery.SQL);
+//      LadisSaveToFile(aQuery.SQL);
       aQuery.Open;
       result := aQuery.Active;
     except

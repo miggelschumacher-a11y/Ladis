@@ -673,7 +673,9 @@ begin
        '', // aKundeName
        0, //  ADataRowID,
        aULfd,
-       aProbePruefauftrag.PaNr));
+       aProbePruefauftrag.PaNr,
+       Boolean(aProbePruefauftrag.Genehmigt)
+       ));
 end;
 
 procedure TProbeEin.Aktualisieren1Click(Sender: TObject);
@@ -3526,7 +3528,7 @@ begin
     mCheckFileDelete := TPbVersandDB.TCheckFileDelete.Create;
     mCheckFileDelete.FormularTyp := TFormularTyp.ftBruker;
     mCheckFileDeleteListe.Add(mCheckFileDelete);
-    // XML-Dateien werden gelöscht, weil sie an Kunden gebunden sind.
+    // XML-Dateien werden evtl. nicht gelöscht, weil sie an Kunden gebunden sind.
     mCheckFileDelete := TPbVersandDB.TCheckFileDelete.Create;
     // Die Kundennummer wird auf die Kundennummer aus den Parametern gesetzt.
     mCheckFileDelete.KundePruefNr := aKundeNr;

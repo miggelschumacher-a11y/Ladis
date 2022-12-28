@@ -30,7 +30,6 @@ type
   TGenehmigungsListe = class(TObjectList<TGenehmigung>)
   end;
 
-
   {{
   Besteht aus "PI" und "Ulfd" des Ladis-Pruefsatzes.
   }
