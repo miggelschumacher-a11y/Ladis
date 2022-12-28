@@ -1,7 +1,7 @@
 object SyncData: TSyncData
   OldCreateOrder = False
-  Height = 150
-  Width = 215
+  Height = 226
+  Width = 349
   object DB: TADOConnection
     Connected = True
     ConnectionString = 
@@ -29,7 +29,24 @@ object SyncData: TSyncData
         Value = Null
       end>
     SQL.Strings = (
-      'select Rec_ID,PiNr,P_ULfd,Status'
+      'select Rec_ID'
+      '      ,DatumZeitE'
+      '      ,DatumZeitL'
+      '      ,PbNr'
+      '      ,PbKorrNr'
+      '      ,PaNr'
+      '      ,PiNr'
+      '      ,P_ULfd'
+      '      ,Art'
+      '      ,KundenNummer'
+      '      ,LaborLeiter'
+      '      ,PBWesen'
+      '      ,Status'
+      '      ,Genehmigt_Wer'
+      '      ,Genehmigt_Dat'
+      '      ,Kommentare'
+      '      ,TerminDatum'
+      '      ,AenderungAm'
       'from wpbverlauf'
       'where 1=1'
       ' and PiNr = :PI'
@@ -47,48 +64,56 @@ object SyncData: TSyncData
         Attributes = [paNullable]
         DataType = ftWideString
         Size = 10
+        Value = Null
       end
       item
         Name = '@DruckKz'
         Attributes = [paNullable]
         DataType = ftBCD
         Precision = 6
+        Value = Null
       end
       item
         Name = '@OnHold'
         Attributes = [paNullable]
         DataType = ftBCD
         Precision = 6
+        Value = Null
       end
       item
         Name = '@Nachmuster'
         Attributes = [paNullable]
         DataType = ftBCD
         Precision = 6
+        Value = Null
       end
       item
         Name = '@SPBVers'
         Attributes = [paNullable]
         DataType = ftBCD
         Precision = 6
+        Value = Null
       end
       item
         Name = '@SPB_PAs'
         Attributes = [paNullable]
         DataType = ftWideString
         Size = 120
+        Value = Null
       end
       item
         Name = '@SPB_Dat'
         Attributes = [paNullable]
         DataType = ftWideString
         Size = 10
+        Value = Null
       end
       item
         Name = '@SPB_Beurteilung'
         Attributes = [paNullable]
         DataType = ftWideString
         Size = 2000
+        Value = Null
       end
       item
         Name = '@ReciD'
@@ -96,8 +121,47 @@ object SyncData: TSyncData
         DataType = ftInteger
         Direction = pdInputOutput
         Precision = 10
+        Value = Null
       end>
     Left = 40
+    Top = 88
+  end
+  object prcU_wpbverlauf_Genehmigung: TADOStoredProc
+    Connection = DB
+    ProcedureName = 'prcU_wpbverlauf_Genehmigung'
+    Parameters = <
+      item
+        Name = '@PiNr'
+        Attributes = [paNullable]
+        DataType = ftWideString
+        Size = 10
+      end
+      item
+        Name = '@P_Ulfd'
+        Attributes = [paNullable]
+        DataType = ftBCD
+        Precision = 6
+      end
+      item
+        Name = '@Status'
+        Attributes = [paNullable]
+        DataType = ftBCD
+        Precision = 1
+      end
+      item
+        Name = '@Genehmigt_Wer'
+        Attributes = [paNullable]
+        DataType = ftBCD
+        Precision = 6
+      end
+      item
+        Name = '@Genehmigt_Dat'
+        Attributes = [paNullable]
+        DataType = ftString
+        Size = 30
+      end>
+    Prepared = True
+    Left = 208
     Top = 88
   end
 end

@@ -796,6 +796,7 @@ object PruefEinzel: TPruefEinzel
       Height = 17
       Caption = 'Genehmigt'
       TabOrder = 3
+      OnClick = chkGenehmigtClick
       LinkedControls = <>
     end
   end

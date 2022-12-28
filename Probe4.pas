@@ -39,7 +39,7 @@ uses
   ComCtrls, StdCtrls, ExtCtrls, Buttons, Grids, DirOutln, Menus,uStapelAbschlussPB,
   Typen, Sonstig,Calls,NeuFrage,NetzIO,DruFrage, CheckLst, Bemerkung, BemerkungText,uPruefSatz,
   uUniLabCSV,ShellApi,uPDF, uPoaPara, dC13, JvExStdCtrls, JvEdit, uZusatzInfo, JvExButtons, JvBitBtn, Vcl.DBCtrls, JvMenus, JvCombobox
-  ,System.Generics.Collections, System.Generics.Defaults, uMesswertExDB,
+  ,System.Generics.Collections, System.Generics.Defaults, uMesswertExDB,dSyncDB,
   uMesswertEx, Vcl.Mask, JvExMask, JvToolEdit, JvMaskEdit, JvCheckBox;
 
 type
@@ -140,8 +140,7 @@ type
       N1: TMenuItem;
       cmbAkk: TJvComboBox;
       Label15: TLabel;
-    chkGenehmigt: TJvCheckBox;
-    cmbDigits: TJvComboBox;
+      chkGenehmigt: TJvCheckBox;
     procedure StatusAnzeige;
     procedure LoadAll;
     procedure Load;
@@ -194,11 +193,11 @@ type
     procedure Wirkstoffeansehen1Click(Sender: TObject);
     procedure PruefGridMouseMove(Sender: TObject; Shift: TShiftState; X, Y: Integer);
     procedure btnGenehmigenClick(Sender: TObject);
-    procedure PruefGridMouseDown(Sender: TObject; Button: TMouseButton;
-      Shift: TShiftState; X, Y: Integer);
+    procedure PruefGridMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
     procedure cmbDigitsCloseUp(Sender: TObject);
     procedure PruefGridGetEditText(Sender: TObject; ACol, ARow: Integer; var Value: string);
     procedure PruefGridSetEditText(Sender: TObject; ACol, ARow: Integer; const Value: string);
+    procedure chkGenehmigtClick(Sender: TObject);
   private
     type
       TAendereStatus = procedure (aMail : TStrings) of object;
@@ -214,12 +213,10 @@ type
       cPruefGrid_Istwert = cPruefGrid_Einheit + 1;
       cPruefGrid_MaxWert = cPruefGrid_Istwert + 1;
       cPruefGrid_Meth = cPruefGrid_MaxWert + 1;
-//      cPruefGrid_Digits = cPruefGrid_Meth + 1;
       cPruefGrid_ColCount = cPruefGrid_Meth + 1;
-//      cPruefGrid_ColCount = cPruefGrid_Digits + 1;
     var
-      fLastActiveRow: integer;
-      fActiveCol: integer;
+      fLastActiveRow: Integer;
+      fActiveCol: Integer;
       fZusatzInfo: TZusatzInfo;
       NetJobNr: Byte;
       MaxIn: Integer;
@@ -240,6 +237,8 @@ type
       fPI64: Int64;
       fMesswertExListe: TMesswertExListe;
       fMesswertExDB: TMesswertExDB;
+      fGenehmigungSyncDB: TSyncData;
+      fOrgGenehmigt: Integer;
     procedure SetzeLadeLaborzeiten;
     procedure C13_AendereStatus(aMail : TStrings);
     procedure NMR_AendereStatus(aMail : TStrings);
@@ -267,8 +266,10 @@ type
       ParentHandle: hwnd;
     procedure SeiteEinpacken;
     procedure SaveAll;
+    procedure CheckGenehmigt;
     property prpPI_Nr: string read getPI_Nr;
     property prpStapelAbschlussPB: TStapelAbschlussPB read fprpStapelAbschlussPB write fprpStapelAbschlussPB;
+    property GenehmigungSyncDB: TSyncData read fGenehmigungSyncDB write fGenehmigungSyncDB;
     property onPollenanalysePruefen: TPollenanalysePruefen read fonPollenanalysePruefen write fonPollenanalysePruefen;
   end;
 
@@ -528,6 +529,37 @@ procedure TPruefEinzel.C13_AendereStatus(aMail : TStrings);
 begin
   TC13data.SetzeStatusEx(TC13data.FindAnalyseInPI_Ex(ValI(prpPI_Nr),PSatz.Analyseart, [TC13Data.TStatus.Nicht_Uebernommen, TC13Data.TStatus.Uebernommen]),TC13Data.TStatus.In_Ladis_Geaendert);
   TC13data.SendMailEx(aMail);
+end;
+
+procedure TPruefEinzel.CheckGenehmigt;
+var
+  mDatum: TDateTime;
+  mMitarbeiterNr: integer;
+begin
+  if(fOrgGenehmigt <> PSatz.PBGenehmigung.Genehmigt)
+  then begin
+    fOrgGenehmigt := PSatz.PBGenehmigung.Genehmigt;
+    PSatz.PBGenehmigung.Wer := 0;
+    PSatz.PBGenehmigung.Dat := 0;
+    PSatz.PBGenehmigung.Zeit := 0;
+    mDatum := 0;
+    mMitarbeiterNr := 0;
+
+    if (PSatz.PBGenehmigung.Genehmigt = 1)
+    then begin
+      mDatum:= now;
+      mMitarbeiterNr := Zugriff.Nummer;
+      PSatz.PBGenehmigung.Wer := Zugriff.Nummer;
+      PSatz.PBGenehmigung.Dat := Sonstig.DatumVali(DateToStr(mDatum));
+      PSatz.PBGenehmigung.Zeit := Sonstig.ZeitVali(TimeToStr(mDatum));
+    end;//if
+
+    fGenehmigungSyncDB.SetGenehmigt(prpPI_Nr,
+                                    Ulfd,
+                                    PSatz.PBGenehmigung.Genehmigt,
+                                    mMitarbeiterNr,
+                                    mDatum);
+  end;//if
 end;
 
 procedure TPruefEinzel.CheckGridItemsSumVrhlt(pFunktion, pRow: integer);
@@ -1018,6 +1050,17 @@ begin
   end;
 end;
 
+procedure TPruefEinzel.chkGenehmigtClick(Sender: TObject);
+begin
+  if(chkGenehmigt.Checked = false)
+  then begin
+    ErfassBox.Checked := false;
+    Data.PruefAuftrag[Ulfd].Genehmigt := 0;
+    PSatz.PBGenehmigung.Genehmigt := 0;
+    ErfassBoxClick(nil);
+  end;//if
+end;
+
 procedure TPruefEinzel.cmbDigitsCloseUp(Sender: TObject);
 var
   I: Integer;
@@ -1044,7 +1087,7 @@ begin
 //    end;
 //  end; //if
 
-  cmbDigits.Visible := false;
+  //cmbDigits.Visible := false;
   fLastActiveRow:= -1;
   fActiveCol:= -1;
 end;
@@ -1297,6 +1340,7 @@ begin
 
   fMesswertExListe := TMesswertExListe.Create;
   fMesswertExDB := TMesswertExDB.Create(Main.CurrentConString);
+  fGenehmigungSyncDB := TSyncData.Create(self);
 
   fZusatzInfo := TZusatzInfo.Create(fConString);
   TPruefsatz.StaticFuelleAkkListe(cmbAkk.Items);
@@ -2100,8 +2144,7 @@ begin
   end;//if
 end;
 
-procedure TPruefEinzel.PruefGridMouseDown(Sender: TObject; Button: TMouseButton;
-  Shift: TShiftState; X, Y: Integer);
+procedure TPruefEinzel.PruefGridMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
 var
   mCol, mRow : integer;
   mCellRect: TRect;
@@ -2213,7 +2256,7 @@ begin
   end;//if
 end;
 
-procedure TPruefEinzel.PruefGridSetEditText(Sender: TObject; ACol,ARow: Integer; const Value: string);
+procedure TPruefEinzel.PruefGridSetEditText(Sender: TObject; ACol, ARow: Integer; const Value: string);
 var
   mMaxWert: Extended;
 begin
@@ -2267,6 +2310,7 @@ var i,j,k,kn : integer;
     hZugriff : ZugriffType;
     control : integer;
     mPiKey : String;
+    mPi64: int64;
     mPruefEingangsStatus : TStringlist;
 begin
   fZusatzInfo.LadeZusatzInfoUlfd(ValI(prpPI_Nr), PSatz.ULfd);
@@ -2279,7 +2323,19 @@ begin
   NameLabel.Caption:=gx('3013:Kunde: ')+Stri(KuSatz.Nummer)+'  '+Strip(KuSatz.Firma)+' '+Strip(KuSatz.Zusatz1);
   DatumLabel.Caption:=gx('3014:Datum : ')+DatumStri(Data.PIDat);
   PruefLabel.Caption:=gx('3015:Prüfauftrag: ')+Strip(AnSatz.Oberbegriff);
-  chkGenehmigt.Checked := Boolean(Data.PruefAuftrag[Ulfd].Genehmigt);
+
+  fOrgGenehmigt := Data.PruefAuftrag[Ulfd].Genehmigt;
+  TryStrToInt64(prpPI_Nr,mPi64);
+  fGenehmigungSyncDB.ladeAuftraege(mPI64);
+  if(fGenehmigungSyncDB.qrAuftraege.Locate('P_ULfd',Ulfd,[]))
+  then begin
+    PSatz.PBGenehmigung.Genehmigt := fGenehmigungSyncDB.qrAuftraege.FieldByName('Status').AsInteger;
+    PSatz.PBGenehmigung.Wer := fGenehmigungSyncDB.qrAuftraege.FieldByName('PBWesen').AsInteger;
+    PSatz.PBGenehmigung.Dat := Sonstig.DatumVali(fGenehmigungSyncDB.qrAuftraege.FieldByName('Genehmigt_Dat').AsString);
+    PSatz.PBGenehmigung.Zeit := Sonstig.ZeitVali(fGenehmigungSyncDB.qrAuftraege.FieldByName('Genehmigt_Dat').AsString);
+  end;//if
+  Data.PruefAuftrag[Ulfd].Genehmigt := PSatz.PBGenehmigung.Genehmigt;
+  chkGenehmigt.Checked := Boolean(PSatz.PBGenehmigung.Genehmigt);
 
   PruefGrid.ColCount := cPruefGrid_ColCount;                                                        //MD 06.11.2012
   PruefGrid.ColWidths[cPruefGrid_lfd]:=25;
@@ -2667,6 +2723,7 @@ begin
   if k>3 then k:=0;
   hData.Gesamtergebnis:=k;  // falls kein Prüfauftrag ex. ist es immer offen!
   SaveProbe(snr,hData);
+  CheckGenehmigt;
   Data:=hData;  // aktuellen Stand für internes merken
   if ParentHandle<>0
     then
@@ -2680,10 +2737,10 @@ begin
   AuditTracePSatz(PSatz);
   //
 
-  if Assigned(FdUniLabSql)then
-  begin
-    if not FdUniLabSql.qrDetail.Active or (FdUniLabSql.qrMaster.FieldByName('ID').AsInteger <> FAuftragSqlID ) then
-      FdUniLabSql.LoadAuftrag(FAuftragSqlID);
+  if Assigned(FdUniLabSql)
+  then begin
+    if not FdUniLabSql.qrDetail.Active or (FdUniLabSql.qrMaster.FieldByName('ID').AsInteger <> FAuftragSqlID )
+    then FdUniLabSql.LoadAuftrag(FAuftragSqlID);
     FdUniLabSql.setDataCSM(Data,[],FAuftragSqlID);
   end;
 
@@ -3442,6 +3499,12 @@ end;
 //MD 18.10.2011 Ende
 {s.d.g.}
 end.
+
+
+
+
+
+
 
 
 

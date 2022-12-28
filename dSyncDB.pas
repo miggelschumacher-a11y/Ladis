@@ -10,19 +10,26 @@ type
     DB: TADOConnection;
     qrAuftraege: TADOQuery;
     prcProbenExtraFields: TADOStoredProc;
+    prcU_wpbverlauf_Genehmigung: TADOStoredProc;
     procedure DBBeforeConnect(Sender: TObject);
   public
     function ladeAuftraege(aPI : int64): Boolean;
     class procedure StaticSyncGenehmigungPruefAuftraege(var aData: ProbenType; aUlfd: Integer = 0);
     function SetExtraFields(const aPI: string; aDruckKz, aOnHold, aNachMuster, aSPBVers: Integer; const aSPB_PAs: string; aSPB_Dat: TDatetime; const aSPB_Beurteilung: string; aRecID: Integer = 0): Integer;
     class function StaticSetExtraFields(const aPI: string; aDruckKz, aOnHold, aNachMuster, aSPBVers: Integer; const aSPB_PAs: string; aSPB_Dat: TDatetime; const aSPB_Beurteilung: string; aRecID: Integer = 0): Integer; static;
+    class procedure StaticSetGenehmigt(const aPI: string; aUlfd, aGenehmigt, aMitarbeiterNr: Integer; aDatum: TDatetime); static;
+    procedure SetGenehmigt(const aPI: string; aUlfd, aGenehmigt, aMitarbeiterNr: Integer; aDatum: TDatetime; aAenderungAm: TDatetime = 0);
+    {{
+    Die Datensätze, bei denen das Änderungsdatum ungleich null ist.
+    }
+    procedure LadeGeaenderteDaten;
   end;
 
 implementation
 
 {%CLASSGROUP 'System.Classes.TPersistent'}
 
-uses Funktion, Calls, Variants, JclStrings;
+uses Funktion, Calls, Variants, JclStrings, uPruefsatz, uConvertDatum, Sonstig;
 
 {$R *.dfm}
 {
@@ -48,6 +55,13 @@ begin
   end;
 end;
 
+{{
+Die Datensätze, bei denen das Änderungsdatum ungleich null ist.
+}
+procedure TSyncData.LadeGeaenderteDaten;
+begin
+end;
+
 function TSyncData.SetExtraFields(const aPI: string; aDruckKz, aOnHold, aNachMuster, aSPBVers: Integer; const aSPB_PAs: string; aSPB_Dat: TDatetime; const aSPB_Beurteilung: string; aRecID: Integer = 0): Integer;
 begin
   prcProbenExtraFields.Parameters.ParamByName('@PINr').value := aPI;
@@ -66,6 +80,27 @@ begin
   result := prcProbenExtraFields.Parameters.ParamByName('@RecID').value;
 end;
 
+procedure TSyncData.SetGenehmigt(const aPI: string; aUlfd, aGenehmigt, aMitarbeiterNr: Integer; aDatum: TDatetime; aAenderungAm: TDatetime = 0);
+begin
+  prcU_wpbverlauf_Genehmigung.Parameters.ParamByName('@PiNr').Value := aPI;
+  prcU_wpbverlauf_Genehmigung.Parameters.ParamByName('@P_Ulfd').Value := aUlfd;
+  prcU_wpbverlauf_Genehmigung.Parameters.ParamByName('@Status').Value := aGenehmigt;
+
+  if(aMitarbeiterNr > 0)
+  then prcU_wpbverlauf_Genehmigung.Parameters.ParamByName('@Genehmigt_Wer').Value := aMitarbeiterNr
+  else prcU_wpbverlauf_Genehmigung.Parameters.ParamByName('@Genehmigt_Wer').Value := null;
+
+  if(aDatum > 0)
+  then prcU_wpbverlauf_Genehmigung.Parameters.ParamByName('@Genehmigt_Dat').Value := TConvertDatum.Static_DbDateToStr(aDatum) + ' ' + TConvertDatum.Static_DbTimeToStr(aDatum)
+  else prcU_wpbverlauf_Genehmigung.Parameters.ParamByName('@Genehmigt_Dat').Value := null;
+
+  if(aAenderungAm > 0)
+  then prcU_wpbverlauf_Genehmigung.Parameters.ParamByName('@AenderungAm').Value := TConvertDatum.Static_DbDateToStr(aAenderungAm) + ' ' + TConvertDatum.Static_DbTimeToStr(aAenderungAm)
+  else prcU_wpbverlauf_Genehmigung.Parameters.ParamByName('@AenderungAm').Value := null;
+
+  prcU_wpbverlauf_Genehmigung.ExecProc;
+end;
+
 class function TSyncData.StaticSetExtraFields(const aPI: string; aDruckKz, aOnHold, aNachMuster, aSPBVers: Integer; const aSPB_PAs: string; aSPB_Dat: TDatetime; const aSPB_Beurteilung: string; aRecID: Integer = 0): Integer;
 var
   mSyncData : TSyncData;
@@ -78,12 +113,25 @@ begin
   end;
 end;
 
+class procedure TSyncData.StaticSetGenehmigt(const aPI: string; aUlfd, aGenehmigt, aMitarbeiterNr: Integer; aDatum: TDatetime);
+var
+  mSyncData : TSyncData;
+begin
+  mSyncData := TSyncData.Create(nil);
+  try
+    mSyncData.SetGenehmigt(aPI, aUlfd, aGenehmigt, aMitarbeiterNr, aDatum);
+  finally
+    mSyncData.Free;
+  end;
+end;
+
 class procedure TSyncData.StaticSyncGenehmigungPruefAuftraege(var aData: ProbenType; aUlfd: Integer = 0);
 var
-  mImPortalGeaendert : Boolean;
   mSyncData : TSyncData;
   i : Integer;
   mPI64: int64;
+  mPruefsatz: TPruefsatz;
+  mLadisPruefsatz: PruefType;
 begin
   // MS 17.04.2018 Beginn
   // Pr�fen, ob es �nderungen im Portal gab.
@@ -91,37 +139,46 @@ begin
   try
     try
       TryStrToInt64(GetPiKey(aData.PiDat,aData.PILfd),mPI64);
-//      if mSyncData.ladeAuftraege(StrToInt(GetPiKey(aData.PiDat,aData.PILfd))) then
-      if mSyncData.ladeAuftraege(mPI64) then
-      begin
-          mImPortalGeaendert := false;
-          for i:=1 to MaxPruefAuftrag do
-          begin
-            if(aUlfd > 0)
-            and (aUlfd <> i)
-            then continue;
+      if mSyncData.ladeAuftraege(mPI64)
+      then begin
+        for i:=1 to MaxPruefAuftrag
+        do begin
+          if(aUlfd > 0)
+          and (aUlfd <> i)
+          then continue;
 
-            if aData.PruefAuftrag[i].Art>0 then
-            begin
-              if(mSyncData.qrAuftraege.Locate('P_ULfd',i,[])) then
-              begin
-                if(mSyncData.qrAuftraege.FieldByName('Status').AsInteger = 1)then
-                begin
-                  mImPortalGeaendert := mImPortalGeaendert or (aData.PruefAuftrag[i].Genehmigt <> 1);
-                  aData.PruefAuftrag[i].Genehmigt := 1
-                end
-                else
-                begin
-                  mImPortalGeaendert := mImPortalGeaendert or (aData.PruefAuftrag[i].Genehmigt <> 0);
-                  aData.PruefAuftrag[i].Genehmigt := 0;
-                end;
-              end;
-            end;
-          end;
-
-          if mImPortalGeaendert then
+          if (aData.PruefAuftrag[i].Art>0)
+          and (mSyncData.qrAuftraege.Locate('P_ULfd',i,[]))
+          then begin
+            aData.PruefAuftrag[i].Genehmigt := mSyncData.qrAuftraege.FieldByName('Status').AsInteger;
             SaveProbe(snr,aData);
-      end;
+            // Pruefsatz laden
+            mPruefsatz := TPruefsatz.CreateSimple;
+            try
+              if (mPruefsatz.LoadPruefsatz(TPruefsatz.StaticGetPruefKey(aData.PIDat,aData.PILfd,i)))
+              then begin
+                mLadisPruefsatz := mPruefsatz.LadisPruefsatz;
+                mLadisPruefsatz.PBGenehmigung.Wer := 0;
+                mLadisPruefsatz.PBGenehmigung.Dat := 0;
+                mLadisPruefsatz.PBGenehmigung.Zeit := 0;
+                mLadisPruefsatz.PBGenehmigung.Genehmigt := aData.PruefAuftrag[i].Genehmigt;
+
+                if(mLadisPruefsatz.PBGenehmigung.Genehmigt = 1)
+                then begin
+                  mLadisPruefsatz.PBGenehmigung.Wer := mSyncData.qrAuftraege.FieldByName('PBWesen').AsInteger;
+                  mLadisPruefsatz.PBGenehmigung.Dat := Sonstig.DatumVali(mSyncData.qrAuftraege.FieldByName('Genehmigt_Dat').AsString);
+                  mLadisPruefsatz.PBGenehmigung.Zeit := Sonstig.ZeitVali(mSyncData.qrAuftraege.FieldByName('Genehmigt_Dat').AsString);
+                end; // if
+
+                mPruefsatz.LadisPruefsatz := mLadisPruefsatz;
+                mPruefsatz.SavePruefSatz;
+              end; //if
+            finally
+              mPruefsatz.Free;
+            end;
+          end;//if
+        end;//if
+      end;//if
     except
       on E : Exception do
       begin
@@ -137,6 +194,14 @@ end;
 
 
 end.
+
+
+
+
+
+
+
+
 
 
 

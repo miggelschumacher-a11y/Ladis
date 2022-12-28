@@ -1,7 +1,7 @@
 object PruefBrow: TPruefBrow
   Left = 0
   Top = 0
-  Caption = 'Pr'#252'f-Auftr'#228'ge'
+  Caption = 'Pr'#252'fauftr'#228'ge'
   ClientHeight = 675
   ClientWidth = 1140
   Color = clBtnFace
@@ -434,6 +434,7 @@ object PruefBrow: TPruefBrow
             FieldName = 'PbNr'
             ReadOnly = True
             Title.Caption = 'PB-Nr.'
+            Width = 64
             Visible = True
           end
           item
@@ -441,6 +442,7 @@ object PruefBrow: TPruefBrow
             FieldName = 'PB_Datum'
             ReadOnly = True
             Title.Caption = 'PB-Datum'
+            Width = 64
             Visible = True
           end
           item
