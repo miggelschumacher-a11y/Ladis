@@ -17,8 +17,8 @@ type
     class procedure StaticSyncGenehmigungPruefAuftraege(var aData: ProbenType; aUlfd: Integer = 0);
     function SetExtraFields(const aPI: string; aDruckKz, aOnHold, aNachMuster, aSPBVers: Integer; const aSPB_PAs: string; aSPB_Dat: TDatetime; const aSPB_Beurteilung: string; aRecID: Integer = 0): Integer;
     class function StaticSetExtraFields(const aPI: string; aDruckKz, aOnHold, aNachMuster, aSPBVers: Integer; const aSPB_PAs: string; aSPB_Dat: TDatetime; const aSPB_Beurteilung: string; aRecID: Integer = 0): Integer; static;
-    class procedure StaticSetGenehmigt(const aPI: string; aUlfd, aGenehmigt, aMitarbeiterNr: Integer; aDatum: TDatetime); static;
-    procedure SetGenehmigt(const aPI: string; aUlfd, aGenehmigt, aMitarbeiterNr: Integer; aDatum: TDatetime; aAenderungAm: TDatetime = 0);
+    class procedure StaticSetGenehmigt(const aPI: string; aUlfd, aGenehmigt, aMitarbeiterNr: Integer; aDatum: TDatetime; aImPortalGeaendert: integer = 0); static;
+    procedure SetGenehmigt(const aPI: string; aUlfd, aGenehmigt, aMitarbeiterNr: Integer; aDatum: TDatetime; aImPortalGeaendert: integer = 0);
     {{
     Die Datensätze, bei denen das Änderungsdatum ungleich null ist.
     }
@@ -29,7 +29,7 @@ implementation
 
 {%CLASSGROUP 'System.Classes.TPersistent'}
 
-uses Funktion, Calls, Variants, JclStrings, uPruefsatz, uConvertDatum, Sonstig;
+uses Funktion, Calls, Variants, JclStrings, uPruefsatz, uConvertDatum, Sonstig, dDB;
 
 {$R *.dfm}
 {
@@ -80,7 +80,7 @@ begin
   result := prcProbenExtraFields.Parameters.ParamByName('@RecID').value;
 end;
 
-procedure TSyncData.SetGenehmigt(const aPI: string; aUlfd, aGenehmigt, aMitarbeiterNr: Integer; aDatum: TDatetime; aAenderungAm: TDatetime = 0);
+procedure TSyncData.SetGenehmigt(const aPI: string; aUlfd, aGenehmigt, aMitarbeiterNr: Integer; aDatum: TDatetime; aImPortalGeaendert: integer = 0);
 begin
   prcU_wpbverlauf_Genehmigung.Parameters.ParamByName('@PiNr').Value := aPI;
   prcU_wpbverlauf_Genehmigung.Parameters.ParamByName('@P_Ulfd').Value := aUlfd;
@@ -90,14 +90,13 @@ begin
   then prcU_wpbverlauf_Genehmigung.Parameters.ParamByName('@Genehmigt_Wer').Value := aMitarbeiterNr
   else prcU_wpbverlauf_Genehmigung.Parameters.ParamByName('@Genehmigt_Wer').Value := null;
 
+
   if(aDatum > 0)
-  then prcU_wpbverlauf_Genehmigung.Parameters.ParamByName('@Genehmigt_Dat').Value := TConvertDatum.Static_DbDateToStr(aDatum) + ' ' + TConvertDatum.Static_DbTimeToStr(aDatum)
+  then TDataDB.StaticSetStringProcPara(prcU_wpbverlauf_Genehmigung.Parameters.ParamByName('@Genehmigt_Dat'),
+                                       TConvertDatum.Static_DbDateToStr(aDatum) + ' ' + TConvertDatum.Static_DbTimeToStr(aDatum))
   else prcU_wpbverlauf_Genehmigung.Parameters.ParamByName('@Genehmigt_Dat').Value := null;
 
-  if(aAenderungAm > 0)
-  then prcU_wpbverlauf_Genehmigung.Parameters.ParamByName('@AenderungAm').Value := TConvertDatum.Static_DbDateToStr(aAenderungAm) + ' ' + TConvertDatum.Static_DbTimeToStr(aAenderungAm)
-  else prcU_wpbverlauf_Genehmigung.Parameters.ParamByName('@AenderungAm').Value := null;
-
+  prcU_wpbverlauf_Genehmigung.Parameters.ParamByName('@ImPortalGeaendert').Value := aImPortalGeaendert;
   prcU_wpbverlauf_Genehmigung.ExecProc;
 end;
 
@@ -113,13 +112,13 @@ begin
   end;
 end;
 
-class procedure TSyncData.StaticSetGenehmigt(const aPI: string; aUlfd, aGenehmigt, aMitarbeiterNr: Integer; aDatum: TDatetime);
+class procedure TSyncData.StaticSetGenehmigt(const aPI: string; aUlfd, aGenehmigt, aMitarbeiterNr: Integer; aDatum: TDatetime; aImPortalGeaendert: integer = 0);
 var
   mSyncData : TSyncData;
 begin
   mSyncData := TSyncData.Create(nil);
   try
-    mSyncData.SetGenehmigt(aPI, aUlfd, aGenehmigt, aMitarbeiterNr, aDatum);
+    mSyncData.SetGenehmigt(aPI, aUlfd, aGenehmigt, aMitarbeiterNr, aDatum, aImPortalGeaendert);
   finally
     mSyncData.Free;
   end;
@@ -150,7 +149,15 @@ begin
           if (aData.PruefAuftrag[i].Art>0)
           and (mSyncData.qrAuftraege.Locate('P_ULfd',i,[]))
           then begin
+            // Im Feld "Status" ist der Wert für "Genehmigt"
             aData.PruefAuftrag[i].Genehmigt := mSyncData.qrAuftraege.FieldByName('Status').AsInteger;
+            // 0 bedeutet "nicht genehmigt"
+            if(mSyncData.qrAuftraege.FieldByName('Status').AsInteger = 0)
+            // Wenn das Feld ImPortalGeaendert den Wert 1 hat, ist die Genehmigung im Portal zurückgesetzt worden
+            and(mSyncData.qrAuftraege.FieldByName('ImPortalGeaendert').AsInteger = 1)
+            // Im Prüfauftrag der Probe den Status auf 0 (offen) setzen
+            then aData.PruefAuftrag[i].Status := 0;
+
             SaveProbe(snr,aData);
             // Pruefsatz laden
             mPruefsatz := TPruefsatz.CreateSimple;
@@ -194,6 +201,7 @@ end;
 
 
 end.
+
 
 
 

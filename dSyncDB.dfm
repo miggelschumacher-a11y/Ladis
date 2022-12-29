@@ -46,7 +46,7 @@ object SyncData: TSyncData
       '      ,Genehmigt_Dat'
       '      ,Kommentare'
       '      ,TerminDatum'
-      '      ,AenderungAm'
+      '      ,ImPortalGeaendert'
       'from wpbverlauf'
       'where 1=1'
       ' and PiNr = :PI'
@@ -135,30 +135,40 @@ object SyncData: TSyncData
         Attributes = [paNullable]
         DataType = ftWideString
         Size = 10
+        Value = Null
       end
       item
         Name = '@P_Ulfd'
         Attributes = [paNullable]
         DataType = ftBCD
         Precision = 6
+        Value = Null
       end
       item
         Name = '@Status'
         Attributes = [paNullable]
         DataType = ftBCD
         Precision = 1
+        Value = Null
       end
       item
         Name = '@Genehmigt_Wer'
         Attributes = [paNullable]
         DataType = ftBCD
         Precision = 6
+        Value = Null
       end
       item
         Name = '@Genehmigt_Dat'
         Attributes = [paNullable]
         DataType = ftString
         Size = 30
+        Value = Null
+      end
+      item
+        Name = '@ImPortalGeaendert'
+        DataType = ftInteger
+        Value = Null
       end>
     Prepared = True
     Left = 208
