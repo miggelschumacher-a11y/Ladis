@@ -1054,13 +1054,30 @@ begin
 end;
 
 procedure TPruefEinzel.chkGenehmigtClick(Sender: TObject);
+var
+  mDatum: TDatetime;
 begin
   if(chkGenehmigt.Checked = false)
   then begin
     ErfassBox.Checked := false;
     Data.PruefAuftrag[Ulfd].Genehmigt := 0;
     PSatz.PBGenehmigung.Genehmigt := 0;
+    PSatz.PBGenehmigung.Wer := 0;
+    PSatz.PBGenehmigung.Zeit := 0;
+    PSatz.PBGenehmigung.Dat := 0;
     ErfassBoxClick(nil);
+    PBGenehmDatum.Text:= ''; // DatumStri(PSatz.PBGenehmigung.Dat);
+    PBGenehmZeit.Text:= ''; // ZeitStri(PSatz.PBGenehmigung.Zeit);
+  end
+  else begin
+    Data.PruefAuftrag[Ulfd].Genehmigt := 1;
+    PSatz.PBGenehmigung.Genehmigt := 1;
+    PSatz.PBGenehmigung.Wer := Zugriff.Nummer;
+    mDatum:= now;
+    PSatz.PBGenehmigung.Zeit := Sonstig.ZeitVali(FormatDateTime('hh:nn',mDatum));
+    PSatz.PBGenehmigung.Dat := Sonstig.DatumVali(FormatDateTime('dd.mm.yyyy', mDatum));
+    PBGenehmDatum.Text:=DatumStri(PSatz.PBGenehmigung.Dat);
+    PBGenehmZeit.Text:=ZeitStri(PSatz.PBGenehmigung.Zeit);
   end;//if
 end;
 
@@ -1900,7 +1917,7 @@ begin
 
     fGenehmigungsDatum := TConvertDatum.StaticIntDateToDateTime(PSatz.PBGenehmigung.Dat);
     TryStrToInt64(prpPI_Nr,mPi64);
-    fGenehmigungSyncDB.ladeAuftraege(mPI64);
+    fGenehmigungSyncDB.LadeProbe(mPI64);
     if(fGenehmigungSyncDB.qrAuftraege.Locate('P_ULfd',Ulfd,[]))
     then begin
       fGenehmigungsDatum := fGenehmigungSyncDB.qrAuftraege.FieldByName('Genehmigt_Dat').AsDateTime;
@@ -1912,8 +1929,8 @@ begin
         PSatz.Status := 0;
         PSatz.PBGenehmigung.Genehmigt := fGenehmigungSyncDB.qrAuftraege.FieldByName('Status').AsInteger;
         PSatz.PBGenehmigung.Wer := fGenehmigungSyncDB.qrAuftraege.FieldByName('PBWesen').AsInteger;
-        PSatz.PBGenehmigung.Dat := Sonstig.DatumVali(fGenehmigungSyncDB.qrAuftraege.FieldByName('Genehmigt_Dat').AsString);
-        PSatz.PBGenehmigung.Zeit := Sonstig.ZeitVali(fGenehmigungSyncDB.qrAuftraege.FieldByName('Genehmigt_Dat').AsString);
+        PSatz.PBGenehmigung.Dat := Sonstig.DatumVali(FormatDateTime('dd.mm.yyyy',fGenehmigungSyncDB.qrAuftraege.FieldByName('Genehmigt_Dat').AsDatetime));
+        PSatz.PBGenehmigung.Zeit := Sonstig.ZeitVali(FormatDateTime('hh:nn',fGenehmigungSyncDB.qrAuftraege.FieldByName('Genehmigt_Dat').AsDateTime));
       end;//if
     end;//if
 //    Data.PruefAuftrag[Ulfd].Genehmigt := PSatz.PBGenehmigung.Genehmigt;

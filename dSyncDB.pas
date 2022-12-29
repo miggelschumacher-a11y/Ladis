@@ -12,17 +12,20 @@ type
     prcProbenExtraFields: TADOStoredProc;
     prcU_wpbverlauf_Genehmigung: TADOStoredProc;
     procedure DBBeforeConnect(Sender: TObject);
+    procedure DataModuleCreate(Sender: TObject);
+    procedure DataModuleDestroy(Sender: TObject);
+  private
+    fWhereSql: TStringList;
+    procedure MakSelectSql(aSql: TStrings);
+    procedure PrepPI_WhereSql;
   public
-    function ladeAuftraege(aPI : int64): Boolean;
+    function LadeDaten(aQuery: TADOQuery; const aPI: string): Boolean;
+    function LadeProbe(aPI : int64): Boolean;
     class procedure StaticSyncGenehmigungPruefAuftraege(var aData: ProbenType; aUlfd: Integer = 0);
     function SetExtraFields(const aPI: string; aDruckKz, aOnHold, aNachMuster, aSPBVers: Integer; const aSPB_PAs: string; aSPB_Dat: TDatetime; const aSPB_Beurteilung: string; aRecID: Integer = 0): Integer;
     class function StaticSetExtraFields(const aPI: string; aDruckKz, aOnHold, aNachMuster, aSPBVers: Integer; const aSPB_PAs: string; aSPB_Dat: TDatetime; const aSPB_Beurteilung: string; aRecID: Integer = 0): Integer; static;
     class procedure StaticSetGenehmigt(const aPI: string; aUlfd, aGenehmigt, aMitarbeiterNr: Integer; aDatum: TDatetime; aImPortalGeaendert: integer = 0); static;
     procedure SetGenehmigt(const aPI: string; aUlfd, aGenehmigt, aMitarbeiterNr: Integer; aDatum: TDatetime; aImPortalGeaendert: integer = 0);
-    {{
-    Die Datensätze, bei denen das Änderungsdatum ungleich null ist.
-    }
-    procedure LadeGeaenderteDaten;
   end;
 
 implementation
@@ -35,31 +38,95 @@ uses Funktion, Calls, Variants, JclStrings, uPruefsatz, uConvertDatum, Sonstig, 
 {
 **************************************************************************************************************************************************************************************************************************************************** TSyncData *****************************************************************************************************************************************************************************************************************************************************
 }
+procedure TSyncData.DataModuleCreate(Sender: TObject);
+begin
+  fWhereSql := TStringList.Create;
+end;
+
+procedure TSyncData.DataModuleDestroy(Sender: TObject);
+begin
+  fWhereSql.Free;
+end;
+
 procedure TSyncData.DBBeforeConnect(Sender: TObject);
 begin
   DB.ConnectionString := Main.prpConnectionString01;
 //  TMain.LogEvent('procedure TSyncData.DBBeforeConnect -> Conn-String: ' +DB.ConnectionString);
 end;
 
-function TSyncData.ladeAuftraege(aPI : int64): Boolean;
+function TSyncData.LadeDaten(aQuery: TADOQuery; const aPI: string): Boolean;
+var
+  mPara : TParameter;
 begin
   result := false;
+  aQuery.DisableControls;
   try
-    qrAuftraege.Close;
-    qrAuftraege.Parameters.ParamByName('PI').Value := aPI;
-    qrAuftraege.Open;
-    result := true;
-  except
-    on E : Exception do
-      LadisMessage(E.Message,mtWarning);
+    aQuery.Close;
+    try
+      aQuery.Parameters.Clear;
+      MakSelectSql(aQuery.Sql);
+      aQuery.Sql.Add('where 1=1');
+      aQuery.Sql.AddStrings(fWhereSql);
+
+      mPara := aQuery.Parameters.FindParam('PI');
+      if (mPara <> nil) then
+      begin
+        mPara.Direction := TParameterDirection.pdInput;
+        mPara.DataType := TFieldType.ftString;
+        mPara.Size := Length(aPI);
+        mPara.Value := aPI;
+      end;
+ //     LadisSaveToFile(aQuery.SQL);
+      aQuery.Open;
+      result := not aQuery.IsEmpty;
+    except
+      on E : Exception do
+      raise Exception.CreateFmt('TSyncData.LadeDaten'+#13#10+'%s',[E.Message]);
+    end;
+  finally
+    aQuery.EnableControls;
   end;
 end;
 
-{{
-Die Datensätze, bei denen das Änderungsdatum ungleich null ist.
-}
-procedure TSyncData.LadeGeaenderteDaten;
+function TSyncData.LadeProbe(aPI : int64): Boolean;
 begin
+  try
+    fWhereSql.Clear;
+    PrepPI_WhereSql;
+    result := LadeDaten(qrAuftraege, IntToStr(aPI));
+  except
+    on E : Exception do
+    raise Exception.CreateFmt('TSyncData.LadeProbe'+#13#10+'%s',[E.Message]);
+  end;
+end;
+
+procedure TSyncData.MakSelectSql(aSql: TStrings);
+begin
+  aSql.Clear;
+  aSql.Add('select Rec_ID');
+  aSql.Add(',DatumZeitE');
+  aSql.Add(',DatumZeitL');
+  aSql.Add(',PbNr');
+  aSql.Add(',PbKorrNr');
+  aSql.Add(',PaNr');
+  aSql.Add(',PiNr');
+  aSql.Add(',P_ULfd');
+  aSql.Add(',Art');
+  aSql.Add(',KundenNummer');
+  aSql.Add(',LaborLeiter');
+  aSql.Add(',PBWesen');
+  aSql.Add(',Status');
+  aSql.Add(',Genehmigt_Wer');
+  aSql.Add(',Genehmigt_Dat');
+  aSql.Add(',Kommentare');
+  aSql.Add(',TerminDatum');
+  aSql.Add(',ImPortalGeaendert');
+  aSql.Add('from wpbverlauf');
+end;
+
+procedure TSyncData.PrepPI_WhereSql;
+begin
+  fWhereSql.Add('and PiNr = :PI');
 end;
 
 function TSyncData.SetExtraFields(const aPI: string; aDruckKz, aOnHold, aNachMuster, aSPBVers: Integer; const aSPB_PAs: string; aSPB_Dat: TDatetime; const aSPB_Beurteilung: string; aRecID: Integer = 0): Integer;
@@ -138,7 +205,7 @@ begin
   try
     try
       TryStrToInt64(GetPiKey(aData.PiDat,aData.PILfd),mPI64);
-      if mSyncData.ladeAuftraege(mPI64)
+      if mSyncData.LadeProbe(mPI64)
       then begin
         for i:=1 to MaxPruefAuftrag
         do begin
@@ -198,6 +265,12 @@ end;
 
 
 end.
+
+
+
+
+
+
 
 
 

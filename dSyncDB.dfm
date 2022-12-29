@@ -1,5 +1,7 @@
 object SyncData: TSyncData
   OldCreateOrder = False
+  OnCreate = DataModuleCreate
+  OnDestroy = DataModuleDestroy
   Height = 226
   Width = 349
   object DB: TADOConnection
@@ -29,6 +31,7 @@ object SyncData: TSyncData
         Value = Null
       end>
     SQL.Strings = (
+      '// Wird zur Laufzeit ge'#228'ndert'
       'select Rec_ID'
       '      ,DatumZeitE'
       '      ,DatumZeitL'
