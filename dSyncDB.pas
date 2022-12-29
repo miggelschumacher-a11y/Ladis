@@ -148,15 +148,13 @@ begin
 
           if (aData.PruefAuftrag[i].Art>0)
           and (mSyncData.qrAuftraege.Locate('P_ULfd',i,[]))
+          // Wenn das Feld ImPortalGeaendert den Wert 1 hat, ist die Genehmigung im Portal zurückgesetzt worden
+          and (mSyncData.qrAuftraege.FieldByName('ImPortalGeaendert').AsInteger = 1)
           then begin
             // Im Feld "Status" ist der Wert für "Genehmigt"
             aData.PruefAuftrag[i].Genehmigt := mSyncData.qrAuftraege.FieldByName('Status').AsInteger;
-            // 0 bedeutet "nicht genehmigt"
-            if(mSyncData.qrAuftraege.FieldByName('Status').AsInteger = 0)
-            // Wenn das Feld ImPortalGeaendert den Wert 1 hat, ist die Genehmigung im Portal zurückgesetzt worden
-            and(mSyncData.qrAuftraege.FieldByName('ImPortalGeaendert').AsInteger = 1)
             // Im Prüfauftrag der Probe den Status auf 0 (offen) setzen
-            then aData.PruefAuftrag[i].Status := 0;
+            aData.PruefAuftrag[i].Status := 0;
 
             SaveProbe(snr,aData);
             // Pruefsatz laden
@@ -176,7 +174,6 @@ begin
                   mLadisPruefsatz.PBGenehmigung.Dat := Sonstig.DatumVali(mSyncData.qrAuftraege.FieldByName('Genehmigt_Dat').AsString);
                   mLadisPruefsatz.PBGenehmigung.Zeit := Sonstig.ZeitVali(mSyncData.qrAuftraege.FieldByName('Genehmigt_Dat').AsString);
                 end; // if
-
                 mPruefsatz.LadisPruefsatz := mLadisPruefsatz;
                 mPruefsatz.SavePruefSatz;
               end; //if

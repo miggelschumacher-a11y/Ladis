@@ -537,24 +537,23 @@ var
   mDatum: TDateTime;
   mMitarbeiterNr: integer;
 begin
-  mDatum := fGenehmigungsDatum;
-  if(fOrgGenehmigt <> PSatz.PBGenehmigung.Genehmigt)
+  if(PSatz.PBGenehmigung.Genehmigt = 0)
   then begin
-    fOrgGenehmigt := PSatz.PBGenehmigung.Genehmigt;
     PSatz.PBGenehmigung.Wer := 0;
     PSatz.PBGenehmigung.Dat := 0;
     PSatz.PBGenehmigung.Zeit := 0;
     mDatum := 0;
     mMitarbeiterNr := 0;
+  end
+  else begin
+    if(fOrgGenehmigt <> PSatz.PBGenehmigung.Genehmigt)
+    then mDatum:= now
+    else mDatum := fGenehmigungsDatum;
 
-    if (PSatz.PBGenehmigung.Genehmigt = 1)
-    then begin
-      mDatum:= now;
-      mMitarbeiterNr := Zugriff.Nummer;
-      PSatz.PBGenehmigung.Wer := Zugriff.Nummer;
-      PSatz.PBGenehmigung.Dat := Sonstig.DatumVali(DateToStr(mDatum));
-      PSatz.PBGenehmigung.Zeit := Sonstig.ZeitVali(TimeToStr(mDatum));
-    end;//if
+    mMitarbeiterNr := Zugriff.Nummer;
+    PSatz.PBGenehmigung.Wer := Zugriff.Nummer;
+    PSatz.PBGenehmigung.Dat := Sonstig.DatumVali(DateToStr(mDatum));
+    PSatz.PBGenehmigung.Zeit := Sonstig.ZeitVali(TimeToStr(mDatum));
   end;//if
 
   fGenehmigungSyncDB.SetGenehmigt(prpPI_Nr,
@@ -1922,7 +1921,7 @@ begin
     chkGenehmigt.Checked := Boolean(PSatz.PBGenehmigung.Genehmigt);
     ErfassBox.Checked:=PSatz.Status>0;
     if ErfassBox.Checked
-    then ImPedWirkstoff.Enabled := false;
+    then edWirkstoff.Enabled := false;
 
     ErfassBox.OnClick:=Merk;
     k:=0;
@@ -2351,8 +2350,8 @@ begin
   DatumLabel.Caption:=gx('3014:Datum : ')+DatumStri(Data.PIDat);
   PruefLabel.Caption:=gx('3015:Prüfauftrag: ')+Strip(AnSatz.Oberbegriff);
 
-  fOrgGenehmigt := Data.PruefAuftrag[Ulfd].Genehmigt;
   PSatz.PBGenehmigung.Genehmigt := Data.PruefAuftrag[Ulfd].Genehmigt;
+  fOrgGenehmigt := PSatz.PBGenehmigung.Genehmigt;
 
   PruefGrid.ColCount := cPruefGrid_ColCount;                                                        //MD 06.11.2012
   PruefGrid.ColWidths[cPruefGrid_lfd]:=25;
