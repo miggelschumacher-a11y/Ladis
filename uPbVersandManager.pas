@@ -3810,8 +3810,15 @@ begin
                                begin
                                  // Prüfen, ob die Genehmigungen im Portal geändert wurden.
                                  mLadisProbe := aProbe.LadisProbe;
+//                                 Es ist möglich, dass die Routine "StaticGenehmigungPruefAuftraege" mehrfach mit den gleichen Parametern aufgerufen wird.
+//                                 Das bedeutet, dass die gleichen Datensätze aus der Datenbank mehr geladen geladen werden müssen.
+//                                 Daher muss der Parameter "aResetChangeStatus" auf false gesetzt werden.
+//                                 Damit wird sichergestellt, dass die Daten aus der Datenbank mehrfach geladen werden können.
+//                                 Sonst funktioniert das Prüfen der Genehmigungen mit den gleichen Parametern nur beim ersten Aufruf.
                                  TSyncData.StaticGenehmigungPruefAuftraege(mLadisProbe,
-                                                                               aAnalyseDataset.FieldByname('Ulfd').AsInteger);
+                                                                           [TGenehmigungAenderStatus.genNichtGenehmigt,TGenehmigungAenderStatus.genGenehmigt],
+                                                                           false, // aResetChangeStatus
+                                                                           aAnalyseDataset.FieldByname('Ulfd').AsInteger);
                                  aProbe.LadisProbe := mLadisProbe;
                                  result := aProbe.Genehmigt(aAnalyseDataset.FieldByname('Ulfd').AsInteger);
                                end,

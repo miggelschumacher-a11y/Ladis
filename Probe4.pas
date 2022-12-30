@@ -552,16 +552,15 @@ begin
 
     mMitarbeiterNr := Zugriff.Nummer;
     PSatz.PBGenehmigung.Wer := Zugriff.Nummer;
-    PSatz.PBGenehmigung.Dat := Sonstig.DatumVali(DateToStr(mDatum));
-    PSatz.PBGenehmigung.Zeit := Sonstig.ZeitVali(TimeToStr(mDatum));
+    PSatz.PBGenehmigung.Zeit := Sonstig.ZeitVali(FormatDateTime('hh:nn',mDatum));
+    PSatz.PBGenehmigung.Dat := Sonstig.DatumVali(FormatDateTime('dd.mm.yyyy', mDatum));
   end;//if
 
   fGenehmigungSyncDB.SetGenehmigt(prpPI_Nr,
                                   Ulfd,
                                   PSatz.PBGenehmigung.Genehmigt,
                                   mMitarbeiterNr,
-                                  mDatum,
-                                  TSyncData.TAenderStatus.KeineAenderung
+                                  mDatum
                                   );
 end;
 
@@ -2594,20 +2593,25 @@ begin
 
   fGenehmigungsDatum := TConvertDatum.StaticIntDateToDateTime(PSatz.PBGenehmigung.Dat);
   TryStrToInt64(prpPI_Nr,mPi64);
-  fGenehmigungSyncDB.LadeProbe(mPI64);
+
+  fGenehmigungSyncDB.LadeProbe(mPI64,[TGenehmigungAenderStatus.genNichtGenehmigt,TGenehmigungAenderStatus.genNichtGenehmigt]);
   if(fGenehmigungSyncDB.qrAuftraege.Locate('P_ULfd',Ulfd,[]))
   then begin
-    fGenehmigungsDatum := fGenehmigungSyncDB.qrAuftraege.FieldByName('Genehmigt_Dat').AsDateTime;
     PSatz.PBGenehmigung.Genehmigt := fGenehmigungSyncDB.qrAuftraege.FieldByName('Status').AsInteger;
+    PSatz.Status := fGenehmigungSyncDB.qrAuftraege.FieldByName('Status').AsInteger;
 
-    if((fGenehmigungSyncDB.qrAuftraege.FieldByName('Status').AsInteger = 0)
-    and(fGenehmigungSyncDB.qrAuftraege.FieldByName('ImPortalGeaendert').AsInteger = 1))
+    if(TGenehmigungAenderStatus(fGenehmigungSyncDB.qrAuftraege.FieldByName('AenderStatus').AsInteger) = TGenehmigungAenderStatus.genGenehmigt)
     then begin
-      PSatz.Status := 0;
-      PSatz.PBGenehmigung.Genehmigt := fGenehmigungSyncDB.qrAuftraege.FieldByName('Status').AsInteger;
+      fGenehmigungsDatum := fGenehmigungSyncDB.qrAuftraege.FieldByName('Genehmigt_Dat').AsDateTime;
       PSatz.PBGenehmigung.Wer := fGenehmigungSyncDB.qrAuftraege.FieldByName('PBWesen').AsInteger;
       PSatz.PBGenehmigung.Dat := Sonstig.DatumVali(FormatDateTime('dd.mm.yyyy',fGenehmigungSyncDB.qrAuftraege.FieldByName('Genehmigt_Dat').AsDatetime));
       PSatz.PBGenehmigung.Zeit := Sonstig.ZeitVali(FormatDateTime('hh:nn',fGenehmigungSyncDB.qrAuftraege.FieldByName('Genehmigt_Dat').AsDateTime));
+    end else
+    begin
+      fGenehmigungsDatum := 0;
+      PSatz.PBGenehmigung.Wer := 0;
+      PSatz.PBGenehmigung.Dat := 0;
+      PSatz.PBGenehmigung.Zeit := 0;
     end;//if
   end;//if
   Data.PruefAuftrag[Ulfd].Genehmigt := PSatz.PBGenehmigung.Genehmigt;

@@ -9353,7 +9353,10 @@ begin
       end;
 
   // Prüfen, ob es Änderungen im Portal gab.
-  TSyncData.StaticGenehmigungPruefAuftraege(Data);
+  TSyncData.StaticGenehmigungPruefAuftraege(Data,
+                                            [TGenehmigungAenderStatus.genNichtGenehmigt,TGenehmigungAenderStatus.genGenehmigt],
+                                            true // aResetChangeStatus
+                                            );
 
   Clear(MerkUnterauftrag,Sizeof(MerkUnterauftrag));
   MerkListboxNummern:=TStringlist.Create;
