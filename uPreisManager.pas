@@ -479,6 +479,7 @@ begin
   mCsvReader := TCsvReader.Create(nil);
   try
     mCsvReader.CommaSeparator := cDelimiterCSV;
+    mCsvReader.QuoteDelimiter := ' ';
     mCsvReader.LoadFromFilename(aCsvDateiname);
     for I := 1 to mCsvReader.Linescount-1 do begin
       try

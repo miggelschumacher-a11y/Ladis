@@ -3808,9 +3808,10 @@ begin
                                var
                                  mLadisProbe: ProbenType;
                                begin
-                                       // Prüfen, ob im die Genehmigunden im Portal geändert wurden.
+                                 // Prüfen, ob die Genehmigungen im Portal geändert wurden.
                                  mLadisProbe := aProbe.LadisProbe;
-                                 TSyncData.StaticSyncGenehmigungPruefAuftraege(mLadisProbe,aAnalyseDataset.FieldByname('Ulfd').AsInteger);
+                                 TSyncData.StaticGenehmigungPruefAuftraege(mLadisProbe,
+                                                                               aAnalyseDataset.FieldByname('Ulfd').AsInteger);
                                  aProbe.LadisProbe := mLadisProbe;
                                  result := aProbe.Genehmigt(aAnalyseDataset.FieldByname('Ulfd').AsInteger);
                                end,

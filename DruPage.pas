@@ -41,7 +41,7 @@ type
     fBrukerListPDF: TDatenProbenAnalysePDF_List;
     fConString: string;
     fZielTyp: TZielTyp;
-    fNurWirkstoffListPDF : Boolean;
+    fNurWirkstoffListPDF: Boolean;
     function GetFarbe(Farbwert:integer): Integer;
     procedure DrawBackground(VonPixX,VonPixY,PixWidth,PixHeight,BackgroundFarbByte : integer);
     function BerechnePixX(CharPosX:integer): Integer;

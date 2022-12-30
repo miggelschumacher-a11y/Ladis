@@ -126,7 +126,7 @@ begin
        begin
          // Prüfen, ob die Genehmigung im Portal geändert wurde.
          mLadisProbe := aProbe.LadisProbe;
-         TSyncData.StaticSyncGenehmigungPruefAuftraege(mLadisProbe,aVersandManager.VersandDatasetDB.FieldByname('Ulfd').AsInteger);
+//         TSyncData.StaticSyncGenehmigungPruefAuftraege(mLadisProbe,aVersandManager.VersandDatasetDB.FieldByname('Ulfd').AsInteger);
          aProbe.LadisProbe := mLadisProbe;
          result := aProbe.Genehmigt(aVersandManager.VersandDatasetDB.FieldByname('Ulfd').AsInteger);
        end,

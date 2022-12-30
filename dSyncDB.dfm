@@ -169,7 +169,7 @@ object SyncData: TSyncData
         Value = Null
       end
       item
-        Name = '@ImPortalGeaendert'
+        Name = '@AenderStatus'
         DataType = ftInteger
         Value = Null
       end>

@@ -680,7 +680,8 @@ end;
 
 procedure TProbeEin.Aktualisieren1Click(Sender: TObject);
 begin
-  Load; Merk:=Data;
+  Load;
+  Merk:=Data;
 end;
 
 procedure TProbeEin.AlleButtonClick(Sender: TObject);
@@ -6008,10 +6009,6 @@ begin
   ErgebnisGrid.RowCount:=MaxPruefAuftrag+1;
   TeilAbschluss:=false;
   AnalyseVz.SetQuickFlag(true);
-  // MS 17.04.2018 Beginn
-  // Prüfen, ob es Änderungen im Portal gab.
-  TSyncData.StaticSyncGenehmigungPruefAuftraege(Data);
-  // MS 17.04.2018 Ende
 
   for i:=1 to MaxPruefAuftrag do
     begin
@@ -9236,6 +9233,7 @@ var i,j : integer;
     mOk : Boolean;
     mErrInfo : TErrInfo;
     mPiKey : string;
+    mPruefsatz: TPruefsatz;
 begin
   AktPnr:=Pnr;
   AktDat:=Dat;
@@ -9353,6 +9351,9 @@ begin
               exit;
             end;
       end;
+
+  // Prüfen, ob es Änderungen im Portal gab.
+  TSyncData.StaticGenehmigungPruefAuftraege(Data);
 
   Clear(MerkUnterauftrag,Sizeof(MerkUnterauftrag));
   MerkListboxNummern:=TStringlist.Create;
@@ -9633,19 +9634,16 @@ begin
   //
   MibiRefDatum.Text:=FormatDateTime('dd.mm.yyyy', Now);
   mPiKey := GetPiKey(Data.PIDat,Data.PILfd);
-  if TdUniLabSql.sucheAuftrag(mPiKey) then
-  begin
-    if not Assigned(FUniLabSql) then
-      FUniLabSql := TdUniLabSql.Create(self);
+  if TdUniLabSql.sucheAuftrag(mPiKey)
+  then begin
+    if not Assigned(FUniLabSql)
+    then FUniLabSql := TdUniLabSql.Create(self);
     btnCSM.Visible := true;
   end
-  else
-    btnCSM.Visible := false;
-  //
-  // MS 14.11.2017 Beginn
-  if not aProbenBegleitscheinScanned then
-  // MS 14.11.2017 Ende
-    Show;
+  else btnCSM.Visible := false;
+
+  if not aProbenBegleitscheinScanned
+  then Show;
 end;
 
 procedure TProbeEin.SaveButtonClick(Sender: TObject);
