@@ -3463,12 +3463,9 @@ begin
     ZusatzTextSpeichern(edZusatzInfo04);
     ZusatzTextSpeichern(edZusatzInfo05);
     // MS 12.01.2021
-    TC13data.StaticSetzeZusatztext(ValI(getPI_Nr), PSatz.Analyseart,
-      ValI(edZusatzInfo01.Text), edZusatzInfo01.tag);
-    TC13data.StaticSetzeZusatztext(ValI(getPI_Nr), PSatz.Analyseart,
-      ValI(edZusatzInfo02.Text), edZusatzInfo02.tag);
-    TC13data.StaticSetzeZusatztext(ValI(getPI_Nr), PSatz.Analyseart,
-      ValI(edZusatzInfo03.Text), edZusatzInfo03.tag);
+    TC13data.StaticSetzeZusatztext(ValI(getPI_Nr), PSatz.Analyseart,ValI(edZusatzInfo01.Text), edZusatzInfo01.tag);
+    TC13data.StaticSetzeZusatztext(ValI(getPI_Nr), PSatz.Analyseart,ValI(edZusatzInfo02.Text), edZusatzInfo02.tag);
+    TC13data.StaticSetzeZusatztext(ValI(getPI_Nr), PSatz.Analyseart,ValI(edZusatzInfo03.Text), edZusatzInfo03.tag);
 
     for j := 1 to MaxPruefItems do
     begin
@@ -3845,11 +3842,9 @@ end;
 procedure TPruefEinzel.ZusatzTextSetzen(aZusatzEdit: TJvEdit);
 begin
   // Der Wert im Tag-Property des Edit-Feldes gibt die Lfd-Nr in Der Analyse an.
-  if fZusatzInfo.ZusatzInfoQuery.Locate('LfdNr', aZusatzEdit.tag, []) then
-    aZusatzEdit.Text := fZusatzInfo.ZusatzInfoQuery.FieldByName
-      ('TextNr').AsString
-  else
-    aZusatzEdit.Text := '';
+  if fZusatzInfo.ZusatzInfoQuery.Locate('LfdNr', aZusatzEdit.tag, [])
+  then aZusatzEdit.Text := fZusatzInfo.ZusatzInfoQuery.FieldByName('TextNr').AsString
+  else aZusatzEdit.Text := '';
 end;
 
 procedure TPruefEinzel.ZusatzTextSpeichern(aZusatzEdit: TJvEdit);
@@ -3859,9 +3854,7 @@ var
   mPI64: Int64;
 begin
   if not(Math.InRange(aZusatzEdit.tag, 1, 5)) then
-    raise Exception.CreateFmt
-      ('TPruefEinzel.ZusatzTextSpeichern -> aZusatzEdit.Tag (%d) ist ungueltig!',
-      [aZusatzEdit.tag]);
+    raise Exception.CreateFmt('TPruefEinzel.ZusatzTextSpeichern -> aZusatzEdit.Tag (%d) ist ungueltig!',[aZusatzEdit.tag]);
 
   mTextNr := ValI(aZusatzEdit.Text);
   // Der Wert im Tag-Property des Edit-Feldes gibt die Lfd-Nr in Der Analyse an.
