@@ -571,117 +571,147 @@ object PbVersandForm: TPbVersandForm
           Align = alClient
           AllowDelete = False
           AllowInsert = False
-          ColCount = 3
           DataSource = srcVersandDtl
           PanelHeight = 120
-          PanelWidth = 153
+          PanelWidth = 460
           ParentShowHint = False
           PopupMenu = PopupMenu1
           TabOrder = 0
           ShowHint = True
           OnDblClick = grdAnalyseDblClick
-          object Label5: TLabel
-            Left = 6
-            Top = 49
-            Width = 12
-            Height = 13
-            Caption = 'PI'
-            Font.Charset = DEFAULT_CHARSET
-            Font.Color = clWindowText
-            Font.Height = -11
-            Font.Name = 'Tahoma'
-            Font.Style = [fsBold]
-            ParentFont = False
-          end
-          object Label6: TLabel
-            Left = 6
-            Top = 70
-            Width = 65
-            Height = 13
-            Caption = 'Analyse-Nr.'
-            Font.Charset = DEFAULT_CHARSET
-            Font.Color = clWindowText
-            Font.Height = -11
-            Font.Name = 'Tahoma'
-            Font.Style = [fsBold]
-            ParentFont = False
-          end
-          object Label7: TLabel
-            Left = 6
-            Top = 89
-            Width = 82
-            Height = 13
-            Caption = 'Analyse-Name'
-            Font.Charset = DEFAULT_CHARSET
-            Font.Color = clWindowText
-            Font.Height = -11
-            Font.Name = 'Tahoma'
-            Font.Style = [fsBold]
-            ParentFont = False
-          end
-          object Label11: TLabel
-            Left = 6
-            Top = 29
-            Width = 14
-            Height = 13
-            Caption = 'PB'
-            Font.Charset = DEFAULT_CHARSET
-            Font.Color = clWindowText
-            Font.Height = -11
-            Font.Name = 'Tahoma'
-            Font.Style = [fsBold]
-            ParentFont = False
-          end
-          object DBText2: TDBText
-            Left = 91
-            Top = 29
-            Width = 160
-            Height = 17
-            DataField = 'PBmitVersion'
-            DataSource = srcVersandDtl
-          end
-          object DBText3: TDBText
-            Left = 91
-            Top = 49
-            Width = 160
-            Height = 17
-            DataField = 'PI'
-            DataSource = srcVersandDtl
-          end
-          object DBText4: TDBText
-            Left = 91
-            Top = 70
-            Width = 160
-            Height = 17
-            DataField = 'AnalyseNr'
-            DataSource = srcVersandDtl
-          end
-          object DBText5: TDBText
-            Left = 91
-            Top = 89
-            Width = 160
-            Height = 17
-            DataField = 'AnalyseName'
-            DataSource = srcVersandDtl
-          end
-          object imgGenehmigt: TJvDBImage
-            Left = 3
-            Top = 4
-            Width = 25
-            Height = 23
-            BorderStyle = bsNone
-            DataField = 'GenehmigtImg'
-            DataSource = srcVersandDtl
-            ParentColor = True
-            ParentShowHint = False
-            QuickDraw = False
-            ShowHint = False
+          ExplicitLeft = -2
+          ExplicitTop = 119
+          object Panel1: TPanel
+            Left = 0
+            Top = 0
+            Width = 196
+            Height = 120
+            Align = alLeft
+            BevelOuter = bvNone
             TabOrder = 0
-            OnMouseMove = imgGenehmigtMouseMove
+            object DBText2: TDBText
+              Left = 97
+              Top = 29
+              Width = 160
+              Height = 17
+              DataField = 'PBmitVersion'
+              DataSource = srcVersandDtl
+            end
+            object DBText3: TDBText
+              Left = 97
+              Top = 49
+              Width = 160
+              Height = 17
+              DataField = 'PI'
+              DataSource = srcVersandDtl
+            end
+            object DBText4: TDBText
+              Left = 97
+              Top = 70
+              Width = 160
+              Height = 17
+              DataField = 'AnalyseNr'
+              DataSource = srcVersandDtl
+            end
+            object DBText5: TDBText
+              Left = 97
+              Top = 89
+              Width = 160
+              Height = 17
+              DataField = 'AnalyseName'
+              DataSource = srcVersandDtl
+            end
+            object Label11: TLabel
+              Left = 6
+              Top = 29
+              Width = 14
+              Height = 13
+              Caption = 'PB'
+              Font.Charset = DEFAULT_CHARSET
+              Font.Color = clWindowText
+              Font.Height = -11
+              Font.Name = 'Tahoma'
+              Font.Style = [fsBold]
+              ParentFont = False
+            end
+            object Label5: TLabel
+              Left = 6
+              Top = 49
+              Width = 12
+              Height = 13
+              Caption = 'PI'
+              Font.Charset = DEFAULT_CHARSET
+              Font.Color = clWindowText
+              Font.Height = -11
+              Font.Name = 'Tahoma'
+              Font.Style = [fsBold]
+              ParentFont = False
+            end
+            object Label6: TLabel
+              Left = 6
+              Top = 70
+              Width = 65
+              Height = 13
+              Caption = 'Analyse-Nr.'
+              Font.Charset = DEFAULT_CHARSET
+              Font.Color = clWindowText
+              Font.Height = -11
+              Font.Name = 'Tahoma'
+              Font.Style = [fsBold]
+              ParentFont = False
+            end
+            object Label7: TLabel
+              Left = 6
+              Top = 89
+              Width = 82
+              Height = 13
+              Caption = 'Analyse-Name'
+              Font.Charset = DEFAULT_CHARSET
+              Font.Color = clWindowText
+              Font.Height = -11
+              Font.Name = 'Tahoma'
+              Font.Style = [fsBold]
+              ParentFont = False
+            end
+            object imgGenehmigt: TJvDBImage
+              Left = 3
+              Top = 4
+              Width = 25
+              Height = 23
+              BorderStyle = bsNone
+              DataField = 'GenehmigtImg'
+              DataSource = srcVersandDtl
+              ParentColor = True
+              ParentShowHint = False
+              QuickDraw = False
+              ShowHint = False
+              TabOrder = 0
+              OnMouseMove = imgGenehmigtMouseMove
+              BevelInner = bvNone
+              BevelOuter = bvNone
+              Transparent = True
+              OnGetGraphicClass = imgGenehmigtGetGraphicClass
+            end
+          end
+          object DBMemo3: TDBMemo
+            AlignWithMargins = True
+            Left = 199
+            Top = 3
+            Width = 258
+            Height = 114
+            Hint = 'Kommt aus Portal'
+            Align = alClient
             BevelInner = bvNone
             BevelOuter = bvNone
-            Transparent = True
-            OnGetGraphicClass = imgGenehmigtGetGraphicClass
+            BorderStyle = bsNone
+            Color = clInfoBk
+            DataField = 'PortalBemerkung'
+            DataSource = srcVersandDtl
+            ReadOnly = True
+            ScrollBars = ssBoth
+            TabOrder = 1
+            ExplicitLeft = 260
+            ExplicitWidth = 197
           end
         end
         object JvGroupBox2: TJvGroupBox

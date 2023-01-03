@@ -21,10 +21,12 @@ type
   private
     fWhereSql: TStringList;
     procedure MakSelectSql(aSql: TStrings);
+    procedure PrepPB_WhereSql;
     procedure PrepPI_WhereSql;
+    procedure PrepVersionWhereSql;
     procedure PrepStatusWhereSql(aStatus: array of TGenehmigungAenderStatus); overload;
   public
-    function LadeDaten(aQuery: TADOQuery; const aPI: string; aStatus: array of TGenehmigungAenderStatus): Boolean;
+    function LadeDaten(aQuery: TADOQuery; const aPI: string; aStatus: array of TGenehmigungAenderStatus; aPB: Int64; aPbVersionInt: integer): Boolean;
     function LadeProbe(aPI: int64; aStatus: array of TGenehmigungAenderStatus): Boolean;
     class procedure StaticGenehmigungPruefAuftraege(var aData: ProbenType; aStatus: array of TGenehmigungAenderStatus; aResetChangeStatus: Boolean; aUlfd: Integer = 0);
     class procedure StaticGenehmigungPruefAuftrag(var aData: ProbenType; aPruefSatz: TPruefsatz; aResetChangeStatus: Boolean);
@@ -34,6 +36,7 @@ type
     class procedure StaticSetGenehmigt(const aPI: string; aUlfd, aGenehmigt, aMitarbeiterNr: Integer; aDatum: TDatetime; aStatus: TGenehmigungAenderStatus = genKeineAenderung); static;
     procedure SetGenehmigt(const aPI: string; aUlfd, aGenehmigt, aMitarbeiterNr: Integer; aDatum: TDatetime; aStatus: TGenehmigungAenderStatus = genKeineAenderung);
     procedure GenehmigungPruefauftrag(var aData: ProbenType; aPruefSatz: TPruefsatz; aResetChangeStatus: Boolean);
+    function LadePerPruefberichtNr(aPB: Int64; aPbVersionInt: integer): Boolean;
   end;
 
 implementation
@@ -44,7 +47,7 @@ uses Funktion, Calls, Variants, JclStrings, uConvertDatum, Sonstig, dDB;
 
 {$R *.dfm}
 {
-**************************************************************************************************************************************************************************************************************************************************** TSyncData *****************************************************************************************************************************************************************************************************************************************************
+************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TSyncData ***************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
 procedure TSyncData.DataModuleCreate(Sender: TObject);
 begin
@@ -146,7 +149,7 @@ begin
   end;//if
 end;
 
-function TSyncData.LadeDaten(aQuery: TADOQuery; const aPI: string; aStatus: array of TGenehmigungAenderStatus): Boolean;
+function TSyncData.LadeDaten(aQuery: TADOQuery; const aPI: string; aStatus: array of TGenehmigungAenderStatus; aPB: Int64; aPbVersionInt: integer): Boolean;
 var
   mPara : TParameter;
   I: Integer;
@@ -181,6 +184,22 @@ begin
         end;
       end;//for
 
+      mPara := aQuery.Parameters.FindParam('PbNr');
+      if (mPara <> nil)
+      then begin
+        mPara.Direction := TParameterDirection.pdInput;
+        mPara.DataType := TFieldType.ftLargeInt;
+        mPara.Value := aPB;
+      end;
+
+      mPara := aQuery.Parameters.FindParam('Version');
+      if (mPara <> nil)
+      then begin
+        mPara.Direction := TParameterDirection.pdInput;
+        mPara.DataType := TFieldType.ftInteger;
+        mPara.Value := aPbVersionInt;
+      end;
+
 //      LadisSaveToFile(aQuery.SQL);
       aQuery.Open;
       result := not aQuery.IsEmpty;
@@ -193,6 +212,19 @@ begin
   end;
 end;
 
+function TSyncData.LadePerPruefberichtNr(aPB: Int64; aPbVersionInt: integer): Boolean;
+begin
+  fWhereSql.Clear;
+  PrepPB_WhereSql;
+  PrepVersionWhereSql;
+  result := LadeDaten(qrAuftraege,
+                      '', // PI
+                      [], // Status
+                      aPB,
+                      aPbVersionInt
+                      );
+end;
+
 function TSyncData.LadeProbe(aPI: int64; aStatus: array of TGenehmigungAenderStatus): Boolean;
 begin
   try
@@ -201,7 +233,9 @@ begin
     PrepStatusWhereSql(aStatus);
     result := LadeDaten(qrAuftraege,
                         IntToStr(aPI),
-                        aStatus
+                        aStatus,
+                        0,// PB,
+                        0// PbVersionInt
                         );
   except
     on E : Exception do
@@ -233,6 +267,11 @@ begin
   aSql.Add('from wpbverlauf');
 end;
 
+procedure TSyncData.PrepPB_WhereSql;
+begin
+  fWhereSql.Add('and PbNr= :PbNr');
+end;
+
 procedure TSyncData.PrepPI_WhereSql;
 begin
   fWhereSql.Add('and PiNr = :PI');
@@ -251,6 +290,11 @@ begin
     then s := s + ',';
   end;
   fWhereSql.Add('and AenderStatus in ('+s+')');
+end;
+
+procedure TSyncData.PrepVersionWhereSql;
+begin
+  fWhereSql.Add('and PbKorrNr = :Version');
 end;
 
 function TSyncData.SetExtraFields(const aPI: string; aDruckKz, aOnHold, aNachMuster, aSPBVers: Integer; const aSPB_PAs: string; aSPB_Dat: TDatetime; const aSPB_Beurteilung: string; aRecID: Integer = 0): Integer;
@@ -351,6 +395,8 @@ end;
 
 
 end.
+
+
 
 
 

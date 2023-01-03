@@ -107,6 +107,10 @@ object VersandData: TVersandData
       item
         Name = 'GenehmigtImg'
         DataType = ftBlob
+      end
+      item
+        Name = 'PortalBemerkung'
+        DataType = ftMemo
       end>
     IndexDefs = <
       item
@@ -206,6 +210,10 @@ object VersandData: TVersandData
     end
     object mtVersandDtlGenehmigtImg: TBlobField
       FieldName = 'GenehmigtImg'
+    end
+    object mtVersandDtlPortalBemerkung: TMemoField
+      FieldName = 'PortalBemerkung'
+      BlobType = ftMemo
     end
   end
   object scrVersandDatei: TJvDataSource

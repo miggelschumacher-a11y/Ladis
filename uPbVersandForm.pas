@@ -82,6 +82,8 @@ type
       btnGenehmigt: TJvBitBtn;
       PopupMenu1: TPopupMenu;
       PIffnen1: TMenuItem;
+    Panel1: TPanel;
+    DBMemo3: TDBMemo;
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
     procedure btnOrdnerDurchSuchenClick(Sender: TObject);
     function grdAnalyseCheckIfBooleanField(Grid: TJvDBGrid; Field: TField; var StringForTrue, StringForFalse: string): Boolean;
@@ -902,7 +904,7 @@ begin
     exit;
 
   aGrid.RowCount := (aGrid.Height div aHoehe);
-  aGrid.ColCount := (aGrid.Width div aBreite);
+//  aGrid.ColCount := (aGrid.Width div aBreite);
 end;
 
 procedure TPbVersandForm.mnPI_LoeschenClick(Sender: TObject);

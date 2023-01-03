@@ -3759,10 +3759,14 @@ var
   mLadisProbe: ProbenType;
   mVersandCheckList: TVersandCheckList;
   mOk: Boolean;
+  mVersion: TVersion;
+  mSyncData: TSyncData;
 begin
   mOk := True;
   mProbe := TProbe.Create();
+  mVersion:= TVersion.Create;
   mVersandCheckList:= TVersandCheckList.Create;
+  mSyncData:= TSyncData.Create(nil);
   try
     mAlleGenehmigtInDatei := false;
     aAnalyseDataset.First;
@@ -3847,17 +3851,25 @@ begin
     aAnalyseDataset.First;
     while not aAnalyseDataset.Eof
     do begin
+      aAnalyseDataset.Edit;
+      mVersion.PbVersion := aAnalyseDataset.FieldByName('PbVersion').AsString;
+      if mSyncData.LadePerPruefberichtNr(aAnalyseDataset.FieldByName('PB').AsLargeint,mVersion.PbVersionInt)
+      then aAnalyseDataset.FieldByName('PortalBemerkung').AsString := mSyncData.qrAuftraege.FieldByName('Kommentare').AsString
+      else aAnalyseDataset.FieldByName('PortalBemerkung').AsString := '';
+
       if mProbe.LoadProbePerPB(aAnalyseDataset.FieldByName('PB').AsString)
       then begin
         mLadisProbe := mProbe.LadisProbe;
-        aAnalyseDataset.Edit;
     //          aAnalyseDataset.FieldByName('Bemerkung').AsString := GetStrEx(mLadisProbe.Infos, Length(mLadisProbe.Infos));
         aAnalyseDataset.FieldByName('Bemerkung').AsString :=  BemerkungFileOpen(mLadisProbe, false);
         aAnalyseDataset.FieldByName('BemerkungPbWesen').AsString := GetStrEx(mLadisProbe.PaBemerkung, Length(mLadisProbe.PaBemerkung));
       end;//if
+
       aAnalyseDataset.Next;
     end;//while
   finally
+    mSyncData.Free;
+    mVersion.Free;
     mVersandCheckList.Free;
     mProbe.Free;
   end;

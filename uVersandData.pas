@@ -60,6 +60,7 @@ type
     mtVersandMstGenehmigt: TSmallintField;
     mtVersandDtlGenehmigt: TSmallintField;
     mtVersandDtlGenehmigtImg: TBlobField;
+    mtVersandDtlPortalBemerkung: TMemoField;
     procedure DataModuleCreate(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
     procedure mtVersandMstNewRecord(DataSet: TDataSet);
