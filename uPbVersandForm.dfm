@@ -571,24 +571,27 @@ object PbVersandForm: TPbVersandForm
           Align = alClient
           AllowDelete = False
           AllowInsert = False
+          ColCount = 2
           DataSource = srcVersandDtl
-          PanelHeight = 120
-          PanelWidth = 460
+          PanelHeight = 181
+          PanelWidth = 230
           ParentShowHint = False
           PopupMenu = PopupMenu1
           TabOrder = 0
+          RowCount = 2
           ShowHint = True
           OnDblClick = grdAnalyseDblClick
-          ExplicitLeft = -2
-          ExplicitTop = 119
+          OnPaintPanel = grdAnalysePaintPanel
+          ExplicitWidth = 323
           object Panel1: TPanel
             Left = 0
             Top = 0
-            Width = 196
-            Height = 120
-            Align = alLeft
+            Width = 230
+            Height = 110
+            Align = alTop
             BevelOuter = bvNone
             TabOrder = 0
+            ExplicitWidth = 460
             object DBText2: TDBText
               Left = 97
               Top = 29
@@ -693,25 +696,58 @@ object PbVersandForm: TPbVersandForm
               OnGetGraphicClass = imgGenehmigtGetGraphicClass
             end
           end
-          object DBMemo3: TDBMemo
-            AlignWithMargins = True
-            Left = 199
-            Top = 3
-            Width = 258
-            Height = 114
-            Hint = 'Kommt aus Portal'
+          object Panel2: TPanel
+            Left = 0
+            Top = 110
+            Width = 230
+            Height = 71
             Align = alClient
-            BevelInner = bvNone
             BevelOuter = bvNone
-            BorderStyle = bsNone
-            Color = clInfoBk
-            DataField = 'PortalBemerkung'
-            DataSource = srcVersandDtl
-            ReadOnly = True
-            ScrollBars = ssBoth
+            Caption = 'Panel2'
             TabOrder = 1
-            ExplicitLeft = 260
-            ExplicitWidth = 197
+            ExplicitLeft = 224
+            ExplicitTop = 48
+            ExplicitWidth = 185
+            ExplicitHeight = 41
+            object Label12: TLabel
+              AlignWithMargins = True
+              Left = 6
+              Top = 0
+              Width = 224
+              Height = 13
+              Margins.Left = 6
+              Margins.Top = 0
+              Margins.Right = 0
+              Margins.Bottom = 0
+              Align = alTop
+              Caption = 'Notiz aus Portal'
+              Font.Charset = DEFAULT_CHARSET
+              Font.Color = clWindowText
+              Font.Height = -11
+              Font.Name = 'Tahoma'
+              Font.Style = [fsBold]
+              ParentFont = False
+              ExplicitLeft = 1
+              ExplicitWidth = 230
+            end
+            object mmPortalNotiz: TDBMemo
+              AlignWithMargins = True
+              Left = 3
+              Top = 16
+              Width = 224
+              Height = 52
+              Hint = 'Nicht bearbeitbar'
+              Align = alClient
+              BevelEdges = [beTop]
+              BevelInner = bvNone
+              BevelOuter = bvNone
+              Color = clInfoBk
+              DataField = 'PortalBemerkung'
+              DataSource = srcVersandDtl
+              ReadOnly = True
+              ScrollBars = ssBoth
+              TabOrder = 0
+            end
           end
         end
         object JvGroupBox2: TJvGroupBox

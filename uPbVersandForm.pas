@@ -82,8 +82,10 @@ type
       btnGenehmigt: TJvBitBtn;
       PopupMenu1: TPopupMenu;
       PIffnen1: TMenuItem;
-    Panel1: TPanel;
-    DBMemo3: TDBMemo;
+      Panel1: TPanel;
+      mmPortalNotiz: TDBMemo;
+    Panel2: TPanel;
+    Label12: TLabel;
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
     procedure btnOrdnerDurchSuchenClick(Sender: TObject);
     function grdAnalyseCheckIfBooleanField(Grid: TJvDBGrid; Field: TField; var StringForTrue, StringForFalse: string): Boolean;
@@ -132,6 +134,7 @@ type
     procedure grdDateiMouseMove(Sender: TObject; Shift: TShiftState; X, Y: Integer);
     procedure imgGenehmigtMouseMove(Sender: TObject; Shift: TShiftState; X, Y: Integer);
     procedure btnGenehmigtClick(Sender: TObject);
+    procedure grdAnalysePaintPanel(DBCtrlGrid: TDBCtrlGrid; Index: Integer);
   private
     type
       TVersandFormOrdnerTyp = ( vsoOut, vsoArchiv, vsoTemplateDE, vsoTemplateEN);
@@ -174,11 +177,11 @@ uses
   Vcl.Imaging.pngimage, uProbe, uFehler, uFehlerMemData, uProbenAnalyse, uException;
 
 const
-  cKachelHoehe = 95;
+  cKachelHoehe = 200;
   cKachelBreite = 260;
 
 {
-************************************************************************************************************************************************************************************************************************************************** TPbVersandForm **************************************************************************************************************************************************************************************************************************************************
+************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************ TPbVersandForm ************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
 constructor TPbVersandForm.Create(aOwner: TComponent; aPbVersandManager: TPbVersandManager);
 var
@@ -188,10 +191,10 @@ begin
   fPbVersandManager := aPbVersandManager;
   fFrageOrdnerDurchsuchen := true;
   // Suche den OUT-Ordner mit der Mitarbeiter-Nummer des angemeldeten Ladis-Benutzers.
-  if(Zugriff.Nummer = -1)and Main.prpDevMode then
-    fMitarbeiterNr := 995
-  else
-    fMitarbeiterNr := Zugriff.Nummer;
+  if(Zugriff.Nummer = -1)
+  and Main.prpDevMode
+  then fMitarbeiterNr := 995
+  else fMitarbeiterNr := Zugriff.Nummer;
 
   TMitarbeiterOrdnerData.StaticSucheOrdner(fMitarbeiterNr, TOrdnerTyp.otPruefbericht, mOrdner);
   edOutOrdner.Text := ExpandUNCFileName(Trim(mOrdner));
@@ -228,11 +231,11 @@ procedure TPbVersandForm.btnAbschliessenClick(Sender: TObject);
 begin
 //  if not Main.prpDevMode then
 //    raise Exception.Create('Noch nicht fertig!');
-  if (Trim(edArchiv.Text) = '') then
-    raise EPbVersandManager.Create('Archiv-Ordner ist nicht gesetzt!');
+  if (Trim(edArchiv.Text) = '')
+  then raise EPbVersandManager.Create('Archiv-Ordner ist nicht gesetzt!');
 
-  if not DirectoryExists(edArchiv.Text) then
-    raise EPbVersandManager.CreateFmt('Archiv-Ordner "%s" exsitiert nicht!',[edArchiv.Text]);
+  if not DirectoryExists(edArchiv.Text)
+  then raise EPbVersandManager.CreateFmt('Archiv-Ordner "%s" exsitiert nicht!',[edArchiv.Text]);
 
   CheckOutOrdner;
   fPbVersandManager.ArchivOrdner := edArchiv.Text;
@@ -741,8 +744,9 @@ end;
 
 procedure TPbVersandForm.edTemplateENExit(Sender: TObject);
 begin
-  if edTemplateEN.Modified then
-    PruefeOrdner(edTemplateEN, ExpandUNCFileName(TKonfig.StaticHoleTemplateFile(Main.CurrentConString, TSprache.Englisch)), vsoTemplateEN);
+  if edTemplateEN.Modified
+  then PruefeOrdner(edTemplateEN, ExpandUNCFileName(TKonfig.StaticHoleTemplateFile(Main.CurrentConString, TSprache.Englisch)), vsoTemplateEN);
+
   edTemplateEN.Modified := false;
 end;
 
@@ -787,6 +791,19 @@ begin
                     srcVersandDtl.DataSet.FieldByName('Ulfd').AsInteger);
 end;
 
+procedure TPbVersandForm.grdAnalysePaintPanel(DBCtrlGrid: TDBCtrlGrid; Index: Integer);
+begin
+  if(index = grdAnalyse.PanelIndex)
+  then begin
+    mmPortalNotiz.Color := clInfoBk;
+    mmPortalNotiz.ScrollBars := TScrollStyle.ssBoth;
+  end else
+  begin
+    mmPortalNotiz.Color := grdAnalyse.Color;
+    mmPortalNotiz.ScrollBars := TScrollStyle.ssNone;
+  end;//if
+end;
+
 procedure TPbVersandForm.grdDateiDrawColumnCell(Sender: TObject; const Rect: TRect; DataCol: Integer; Column: TColumn; State: TGridDrawState);
 var
   mImage: TPngImage;
@@ -810,8 +827,8 @@ end;
 
 procedure TPbVersandForm.grdDateiGetCellProps(Sender: TObject; Field: TField; AFont: TFont; var Background: TColor);
 begin
-  if(grdDatei.SelectedRows.CurrentRowSelected)then
-    aFont.Color := clblue;
+  if(grdDatei.SelectedRows.CurrentRowSelected)
+  then aFont.Color := clblue;
 end;
 
 procedure TPbVersandForm.grdDateiKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
@@ -904,7 +921,7 @@ begin
     exit;
 
   aGrid.RowCount := (aGrid.Height div aHoehe);
-//  aGrid.ColCount := (aGrid.Width div aBreite);
+  aGrid.ColCount := (aGrid.Width div aBreite);
 end;
 
 procedure TPbVersandForm.mnPI_LoeschenClick(Sender: TObject);
@@ -1159,8 +1176,8 @@ end;
 procedure TPbVersandForm.srcVersandDtlDataSetScrolled(Sender: TObject);
 begin
   if Assigned(srcVersandMst.DataSet)
-  and Assigned(srcVersandDtl.DataSet) then
-    lbStatus.Caption := Format('%s --- %d/%d',[srcVersandMst.DataSet.FieldByName('Datei').AsString, srcVersandDtl.DataSet.RecNo,srcVersandDtl.DataSet.RecordCount]);
+  and Assigned(srcVersandDtl.DataSet)
+  then lbStatus.Caption := Format('%s --- %d/%d',[srcVersandMst.DataSet.FieldByName('Datei').AsString, srcVersandDtl.DataSet.RecNo,srcVersandDtl.DataSet.RecordCount]);
 end;
 
 procedure TPbVersandForm.srcVersandMstDataChange(Sender: TObject; Field: TField);
@@ -1211,6 +1228,10 @@ end;
 
 
 end.
+
+
+
+
 
 
 
