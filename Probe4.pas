@@ -399,8 +399,7 @@ begin
       DelOffen(snr, Data, PrArr);
       // MS 14.11.2017 Beginn
       if Assigned(prpStapelAbschlussPB) then
-        prpStapelAbschlussPB.addMessage
-          (Format('PI-Nr: "%s" -- PB abgeschlossen!', [prpPI_Nr]), TInfoTyp.Ok);
+        prpStapelAbschlussPB.addMessage(Format('PI-Nr: "%s" -- PB abgeschlossen!', [prpPI_Nr]), TInfoTyp.Ok);
       // MS 14.11.2017 Ende
 
       PostMessage(ParentHandle, WM_USER + 1, 13, 0);
@@ -1199,41 +1198,61 @@ begin
   then
   begin
     result := false;
-    LadisMessage
-      (Format('Für Analyse "%s" muss eine Wirkstoff-Liste zugewiesen werden!',
-      [Strip(AnSatz.Oberbegriff)]));
+    LadisMessage(Format('Für Analyse "%s" muss eine Wirkstoff-Liste zugewiesen werden!',
+                         [Strip(AnSatz.Oberbegriff)]));
   end;
 end;
 
 procedure TPruefEinzel.chkGenehmigtClick(Sender: TObject);
 var
   mDatum: TDatetime;
+  mErfassBoxClickHandler: TNotifyEvent;
+  mGenehmigtBoxClickHandler: TNotifyEvent;
 begin
-  if (chkGenehmigt.Checked = false) then
-  begin
-    ErfassBox.Checked := false;
-    Data.PruefAuftrag[Ulfd].Genehmigt := 0;
-    PSatz.PBGenehmigung.Genehmigt := 0;
-    // PSatz.PBGenehmigung.Wer := 0;
-    // PSatz.PBGenehmigung.Zeit := 0;
-    // PSatz.PBGenehmigung.Dat := 0;
-    ErfassBoxClick(nil);
-    PBGenehmDatum.Text := ''; // DatumStri(PSatz.PBGenehmigung.Dat);
-    PBGenehmZeit.Text := ''; // ZeitStri(PSatz.PBGenehmigung.Zeit);
-  end
-  else
-  begin
-    Data.PruefAuftrag[Ulfd].Genehmigt := 1;
-    PSatz.PBGenehmigung.Genehmigt := 1;
-    PSatz.PBGenehmigung.Wer := Zugriff.Nummer;
-    mDatum := now;
-    PSatz.PBGenehmigung.Zeit :=
-      Sonstig.ZeitVali(FormatDateTime('hh:nn', mDatum));
-    PSatz.PBGenehmigung.Dat := Sonstig.DatumVali
-      (FormatDateTime('dd.mm.yyyy', mDatum));
-    PBGenehmDatum.Text := DatumStri(PSatz.PBGenehmigung.Dat);
-    PBGenehmZeit.Text := ZeitStri(PSatz.PBGenehmigung.Zeit);
-  end; // if
+  Enabled := false;
+  mErfassBoxClickHandler := ErfassBox.OnClick;
+  ErfassBox.OnClick := nil;
+  mGenehmigtBoxClickHandler := chkGenehmigtClick;
+  chkGenehmigt.OnClick := nil;
+  try
+    if (chkGenehmigt.Checked = false)
+    then begin
+      ErfassBox.Checked := false;
+      Data.PruefAuftrag[Ulfd].Genehmigt := 0;
+      PSatz.PBGenehmigung.Genehmigt := 0;
+      // PSatz.PBGenehmigung.Wer := 0;
+      // PSatz.PBGenehmigung.Zeit := 0;
+      // PSatz.PBGenehmigung.Dat := 0;
+      ErfassBoxClick(nil);
+      PBGenehmDatum.Text := ''; // DatumStri(PSatz.PBGenehmigung.Dat);
+      PBGenehmZeit.Text := ''; // ZeitStri(PSatz.PBGenehmigung.Zeit);
+    end
+    else begin
+      if not ErfassBox.Checked
+      then begin
+        if not LadisJaNein(['Analyse ist noch nicht erfasst!',
+                            'Wollen Sie trotzdem fortfahren?'])
+        then begin
+          chkGenehmigt.Checked := false
+          Application.ProcessMessages;
+          exit;
+        end;
+      end;//if
+
+      Data.PruefAuftrag[Ulfd].Genehmigt := 1;
+      PSatz.PBGenehmigung.Genehmigt := 1;
+      PSatz.PBGenehmigung.Wer := Zugriff.Nummer;
+      mDatum := now;
+      PSatz.PBGenehmigung.Zeit := Sonstig.ZeitVali(FormatDateTime('hh:nn', mDatum));
+      PSatz.PBGenehmigung.Dat := Sonstig.DatumVali(FormatDateTime('dd.mm.yyyy', mDatum));
+      PBGenehmDatum.Text := DatumStri(PSatz.PBGenehmigung.Dat);
+      PBGenehmZeit.Text := ZeitStri(PSatz.PBGenehmigung.Zeit);
+    end; // if
+  finally
+    chkGenehmigt.OnClick := mGenehmigtBoxClickHandler;
+    ErfassBox.OnClick := mErfassBoxClickHandler;
+    Enabled := true;
+  end;
 end;
 
 procedure TPruefEinzel.cmbDigitsCloseUp(Sender: TObject);
@@ -1347,72 +1366,100 @@ begin
     LogExportPB2Web(PSatz, KuNr);
     TExportToSqlDB_Data.DoExport(Data, PSatz, Ulfd, psnr);
     //
-    if Data.PruefAuftrag[Ulfd].PbDat > 0 then
-      PbLabel.Caption := cxPB + GetPiKey(Data.PruefAuftrag[Ulfd].PbDat,
-        Data.PruefAuftrag[Ulfd].PbLfd);
+    if Data.PruefAuftrag[Ulfd].PbDat > 0
+    then PbLabel.Caption := cxPB + GetPiKey(Data.PruefAuftrag[Ulfd].PbDat,Data.PruefAuftrag[Ulfd].PbLfd);
   end;
 end;
 
 procedure TPruefEinzel.ErfassBoxClick(Sender: TObject);
+var
+  mErfassBoxClickHandler: TNotifyEvent;
 begin
-  if ErfassBox.Checked and not CheckWirkstoffPflicht and not Abgeschlossen then
-  begin
-    ErfassBox.Checked := false;
-    Application.ProcessMessages;
-    exit;
-  end;
+  Enabled := false;
+  mErfassBoxClickHandler := ErfassBox.OnClick;
+  ErfassBox.OnClick := nil;
+  try
+    if not ErfassBox.Checked
+    and chkGenehmigt.Checked
+    then begin
+      if not LadisJaNein(['Wenn Sie den Haken entfernen,',
+                          'wird die Genehmigung der Analyse zurückgesetzt!',
+                          'Wollen Sie trotzdem fortfahren?'])
+      then begin
+        ErfassBox.Checked := true;
+        Application.ProcessMessages;
+        exit;
+      end
+      else begin
+        chkGenehmigt.Checked := false;
+        chkGenehmigtClick(nil);
+      end;//if
+    end;//if
 
-  if ErfassBox.Checked and not Abgeschlossen and
-    not TPbVersandManager.StaticCheckBruker(Main.CurrentConString, PSatz,
-    AnSatz, true) // Mit Info
-  then
-  begin
-    ErfassBox.Checked := false;
-    Application.ProcessMessages;
-    exit;
-  end;
-
-  if Abgeschlossen or (Data.Abgeschlossen > 0) then
-  begin
-    ErfassBox.Checked := true;
-  end
-  else
-  begin
-    if ErfassBox.Checked then
+    if ErfassBox.Checked
+    and not CheckWirkstoffPflicht
+    and not Abgeschlossen then
     begin
-      if Length(ErfassKuerzel.Text) = 0 then
-        ErfassBox.Checked := false
-      else
-      begin
-        PSatz.Status := 0; // wird auf 0 gesetzt, zum speichern
-        SeiteEinpacken;
-        PSatz.Status := 1; // wird auf 1 gesetzt, druckbereit
-        SeiteBewerten;
-        // trägt das Ergebnis ein, wird hier doppelt ausgeführt!???
-      end;
+      ErfassBox.Checked := false;
+      Application.ProcessMessages;
+      exit;
+    end;
+
+    if ErfassBox.Checked
+    and not Abgeschlossen and
+      not TPbVersandManager.StaticCheckBruker(Main.CurrentConString, PSatz,AnSatz, true) // Mit Info
+    then
+    begin
+      ErfassBox.Checked := false;
+      Application.ProcessMessages;
+      exit;
+    end;
+
+    if Abgeschlossen or (Data.Abgeschlossen > 0) then
+    begin
+      ErfassBox.Checked := true;
     end
-    else // aufgemacht
+    else
     begin
-      if CheckZugriff(71) = false then
+      if ErfassBox.Checked then
       begin
         if Length(ErfassKuerzel.Text) = 0 then
           ErfassBox.Checked := false
         else
-          ErfassBox.Checked := true; // darf nicht öffnen
+        begin
+          PSatz.Status := 0; // wird auf 0 gesetzt, zum speichern
+          SeiteEinpacken;
+          PSatz.Status := 1; // wird auf 1 gesetzt, druckbereit
+          SeiteBewerten;
+          // trägt das Ergebnis ein, wird hier doppelt ausgeführt!???
+        end;
       end
-      else
+      else // aufgemacht
       begin
-        PSatz.Status := 0;
-        PSatz.GesamtErgebnis := 0; // alles wieder offen!
-        Data.GesamtErgebnis := 0; // Endergebnis auch offen!
-        Data.PruefAuftrag[Ulfd].Abgesendet := 0;
+        if CheckZugriff(71) = false then
+        begin
+          if Length(ErfassKuerzel.Text) = 0 then
+            ErfassBox.Checked := false
+          else
+            ErfassBox.Checked := true; // darf nicht öffnen
+        end
+        else
+        begin
+          PSatz.Status := 0;
+          PSatz.GesamtErgebnis := 0; // alles wieder offen!
+          Data.GesamtErgebnis := 0; // Endergebnis auch offen!
+          Data.PruefAuftrag[Ulfd].Abgesendet := 0;
+        end;
       end;
     end;
+    PruefLabelAnzeige;
+    StatusAnzeige;
+    ActiveControl := OkButton;
+    // edWirkstoff.Enabled := not ErfassBox.Checked;
+  finally
+    ErfassBox.OnClick := mErfassBoxClickHandler;
+    Enabled := true;
   end;
-  PruefLabelAnzeige;
-  StatusAnzeige;
-  ActiveControl := OkButton;
-  // edWirkstoff.Enabled := not ErfassBox.Checked;
 end;
 
 procedure TPruefEinzel.ErfassBoxContextPopup(Sender: TObject; MousePos: TPoint;
@@ -1975,8 +2022,17 @@ begin
   ErfassGroup.Enabled := not(Abgeschlossen); // nicht änderbar, falls fertig
   Unterauftrag.Enabled := not(Abgeschlossen); // nicht änderbar, falls fertig
   cmbAkk.Enabled := not(Abgeschlossen); // nicht änderbar, falls fertig
+  PnlPBGenehmigung.Enabled := not(Abgeschlossen);
+  AbschlussButton.Enabled := not(Abgeschlossen);
+
+  for I := 0 to PopupOpen.Items.count-1
+  do PopupOpen.Items[i].Enabled := not(Abgeschlossen);
   // MS 16.04.2018
   chbStandardtext.Enabled := CheckZugriff(267);
+
+  if(Abgeschlossen)
+  then StatusZeile.Panels.Items[1].Text := 'Abgeschlossen';
+
   Stl := TStringlist.create;
   try
     // if PSatz.Status=0

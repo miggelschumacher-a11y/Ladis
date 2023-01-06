@@ -7153,7 +7153,12 @@ begin
   if (j>0) and (j<MaxPruefAuftrag)
     then PaNr:=Data.PruefAuftrag[j].PaNr;
   if PaNr=0
-    then begin ZurInfo('Bitte zunächst eine gültige Zeile auswählen.'); exit; end;
+  then
+  begin
+    ZurInfo('PA-Nr ist 0!');
+    exit;
+  end;
+
   nr:=FaktuVz.ReadInt(PaNr);
   if nr=0
     then  // nur um Fehler vorzubeugen

@@ -688,7 +688,7 @@ object PruefEinzel: TPruefEinzel
   end
   object AbschlussButton: TButton
     Left = 448
-    Top = 17
+    Top = 19
     Width = 97
     Height = 21
     Caption = 'PB abschlie'#223'en'

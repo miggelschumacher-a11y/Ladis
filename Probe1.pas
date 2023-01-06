@@ -199,7 +199,6 @@ type
     procedure SpeedButton1Click(Sender: TObject);
   private
     { Private-Deklarationen }
-    NetJobNr : byte;  // eine Unique-Variable zur internen Unterscheidung
     snr   : integer;  // als Such- und Blätter-Merker
     MerkHint : TNotifyEvent;
     MerkSelected : integer;
@@ -220,6 +219,7 @@ type
     procedure PB_Abschluss(aPI_Liste : TStrings; aStapelAbschlussPB: TStapelAbschlussPB);
   public
     { Public-Deklarationen }
+    NetJobNr : byte;  // eine Unique-Variable zur internen Unterscheidung
   end;
 
 
@@ -3666,63 +3666,62 @@ var j,snr,sn,control,l,i : integer;                                             
     PrSatz : PruefType;
     TempLeg : TLegitimationFrage;
     st, sh, s1 : astring;                                                           //MD 03.11.2011
+
     procedure OeffneOffen;
     begin
       if NetLock(fProben,snr,NetJobNr)=false
-        then exit;
+      then exit;
+
       LoadProbe(snr,Data);
+
       if Data.Abgeschlossen=1
-        then
-          begin
-            Data.Abgeschlossen:=0;
-            Data.Gesamtergebnis:=0;
-            Data.KopieNr:=Data.KopieNr+1;
-          end;
+      then begin
+        Data.Abgeschlossen:=0;
+        Data.Gesamtergebnis:=0;
+        Data.KopieNr:=Data.KopieNr+1;
+      end; //if
+
       if Data.PruefAuftrag[j].Art>0
-       then
-        begin
-          if Data.PruefAuftrag[j].Status=2
-            then
-              begin
-                Data.PruefAuftrag[j].Status:=1;  // fertig, entschieden, druckbar
-                //Data.PruefAuftrag[j].PruefErgebnis:=0;
-                //Data.PruefAuftrag[j].Abgesendet:=0;   // nicht gedruckt raus 28.02.05
-                Data.PruefAuftrag[j].FibuAusgegeben_:=0;
-              end;
-          sn:=PruefVz.ReadStr(GetPruefKey(Data.PiDat,Data.PiLfd,j));
+      then begin
+        if Data.PruefAuftrag[j].Status=2
+        then begin
+          Data.PruefAuftrag[j].Status:=1;  // fertig, entschieden, druckbar
+          Data.PruefAuftrag[j].FibuAusgegeben_:=0;
+        end; //if
+        sn:=PruefVz.ReadStr(GetPruefKey(Data.PiDat,Data.PiLfd,j));
 
+        fSeek(fPruef,sn);
+        fRead(fPruef,PrSatz);
+        if PrSatz.Status=2  // wirklich abgeschlossen ?
+        then begin
+          PrSatz.Status:=1;  // von abgeschlossen auf fertig senken
+          PrSatz.PbKorrNr:=PrSatz.PbKorrNr+1; // soll raus am 9.10.03
+          //Prsatz.AbschlussDat:=0;  vielleicht besser ?
+          //PrSatz.GesamtErgebnis:=0;
           fSeek(fPruef,sn);
-          fRead(fPruef,PrSatz);
-          if PrSatz.Status=2  // wirklich abgeschlossen ?
-            then
-              begin
-                PrSatz.Status:=1;  // von abgeschlossen auf fertig senken
-                PrSatz.PbKorrNr:=PrSatz.PbKorrNr+1; // soll raus am 9.10.03
-                //Prsatz.AbschlussDat:=0;  vielleicht besser ?
-                //PrSatz.GesamtErgebnis:=0;
-                fSeek(fPruef,sn);
-                fWrite(fPruef,PrSatz);
-              end;
-
-        end;
+          fWrite(fPruef,PrSatz);
+        end; // if
+      end; //if
       SaveProbe(snr,Data);
       NetUnlock(fProben,snr,NetJobNr);
     end;
+
     procedure OeffneArchiv;
     var i,sn : integer;
         PrArr : PruefArraySatznrType;
     begin
-
       if NetLock(fArProben,snr,NetJobNr)=false
-        then exit;
+      then exit;
+
       LoadArProbe(snr,Data);
       if Data.Abgeschlossen=1
-        then
-          begin
-            Data.Abgeschlossen:=0;
-            Data.Gesamtergebnis:=0;
-            Data.KopieNr:=Data.KopieNr+1;
-          end;
+      then
+      begin
+        Data.Abgeschlossen:=0;
+        Data.Gesamtergebnis:=0;
+        Data.KopieNr:=Data.KopieNr+1;
+      end;
+
       if Data.PruefAuftrag[j].Art>0
        then
         begin
@@ -3730,8 +3729,6 @@ var j,snr,sn,control,l,i : integer;                                             
             then
               begin
                 Data.PruefAuftrag[j].Status:=1;  // fertig, entschieden, druckbar
-                //Data.PruefAuftrag[j].PruefErgebnis:=0;
-                //Data.PruefAuftrag[j].Abgesendet:=0;   // nicht gedruckt raus 28.02.05
                 Data.PruefAuftrag[j].FibuAusgegeben_:=0;
               end;
           sn:=ArPruefVz.ReadStr(GetPruefKey(Data.PiDat,Data.PiLfd,j));
@@ -3760,78 +3757,89 @@ var j,snr,sn,control,l,i : integer;                                             
       n1.Collapse(true);
     end;
 begin
+  TProbe.StaticPruefauftragWiederOeffnen('2211170001',1);
+  TProbe.StaticPruefauftragWiederOeffnen('2301030001',2);
+
+       exit;
 //MD 03.11.2011 Beginn
   if Sender=PbWiederOeffnenMitFrage
-    then
-      begin
-        st := '';
-        repeat
-          st:=InputBox(sx1('%1 wieder öffnen',cxPB),
-                       sx1('Geben Sie nur die %1-Nummer ein:',cxPB),st);
+  then begin
+    st := '';
+    repeat
+      st:=InputBox(sx1('%1 wieder öffnen',cxPB),
+                   sx1('Geben Sie nur die %1-Nummer ein:',cxPB),st);
 
-          if (Length(Trim(st)) = 0)then
-            exit;
+      if (Length(Trim(st)) = 0)then
+        exit;
 
-          if((Length(st) <> 10)or (not StrIsDigit(st))) then
-            LadisMessage('Ihre Eingabe muss aus 10 Ziffern bestehen!')
-          else
+      if((Length(st) <> 10)or (not StrIsDigit(st))) then
+        LadisMessage('Ihre Eingabe muss aus 10 Ziffern bestehen!')
+      else
+        break;
+    until false;
+
+    s1:= st;
+    snr:=ProbPbVz.ReadStr(Copy(st,1,10));
+    if snr>0
+    then begin
+      LoadProbe(snr,Data);
+      st:=cxPI+GetPiKey(Data.PiDat,Data.PiLfd);
+    end
+    else begin
+      sh:='';
+      mj:=GetMJ(Vali(Copy(st,3,2)),2000+Vali(Copy(st,1,2)));
+      for i:=0 to 11
+      do begin
+        if ArchivExists(mj-i)
+        then begin
+          OpenArchiv(mj-i);
+          sn:=ArProbPbVz.ReadStr(st);
+          if sn>0
+          then begin
+            LoadArProbe(sn,Data);
+            sh:=cxPI+GetPiKey(Data.PiDat,Data.PiLfd);
             break;
-        until false;
-        s1:= st;
-        snr:=ProbPbVz.ReadStr(Copy(st,1,10));
-        if snr>0 then begin
-            LoadProbe(snr,Data);
-            st:=cxPI+GetPiKey(Data.PiDat,Data.PiLfd);
-        end
-          else
-            begin
-              sh:='';
-              mj:=GetMJ(Vali(Copy(st,3,2)),2000+Vali(Copy(st,1,2)));
-              for i:=0 to 11 do      // max 1 Jahr rückwärts durchsuchen
-               if ArchivExists(mj-i)
-                then
-                  begin
-                    OpenArchiv(mj-i);
-                    sn:=ArProbPbVz.ReadStr(st);
-                    if sn>0
-                      then
-                        begin
-                          LoadArProbe(sn,Data);
-                          sh:=cxPI+GetPiKey(Data.PiDat,Data.PiLfd);
-                          break;
-                        end;
-                  end;
-              if Length(sh)>0
-                then st:=sh
-                else st:='';  // nicht gefunden
-            end;
-        J:= 0;
-        for I := 1 to MaxPruefAuftrag do
-          if (Data.PruefAuftrag[I].Art > 0)
-          and (GetPiKey(Data.PruefAuftrag[I].PBDat, Data.PruefAuftrag[I].PBLfd) = s1) then
-          begin
-            j:=i;
-            break;
-          end;
+          end;//if
+        end;//if
+      end; //for
 
-        if J=0 then begin
-          LadisMessage('Probe nicht gefunden!');
-          exit;
-        end;
-      end
-    else
-      begin
-        if Lefts(MerkNode.Text,cxPBl)<>cxPB then exit;
-        if Lefts(MerkNode.Parent.Text,cxPIl)<>cxPI then exit;
-        j:=Integer(MerkNode.Data);  // lfd Nr von PB in Data
-        if not(j in [1..MaxPruefAuftrag]) then exit;
-        st:= strip(Merknode.Parent.Text);                                       //MD 03.11.2011 st muss für nachfolgende Aktion gesetzt werden
-      end;
+      if Length(sh)>0
+      then st:=sh
+      else st:='';  // nicht gefunden
+    end;//if
+
+    J:= 0;
+    for I := 1 to MaxPruefAuftrag
+    do begin
+      if (Data.PruefAuftrag[I].Art > 0)
+      and (GetPiKey(Data.PruefAuftrag[I].PBDat, Data.PruefAuftrag[I].PBLfd) = s1)
+      then begin
+        j:=i;
+        break;
+      end; //if
+    end; //for
+
+    if J=0
+    then begin
+      LadisMessage('Probe nicht gefunden!');
+      exit;
+    end; //if
+  end
+  else begin
+    if Lefts(MerkNode.Text,cxPBl)<>cxPB then exit;
+    if Lefts(MerkNode.Parent.Text,cxPIl)<>cxPI then exit;
+    j:=Integer(MerkNode.Data);  // lfd Nr von PB in Data
+    if not(j in [1..MaxPruefAuftrag]) then exit;
+    st:= strip(Merknode.Parent.Text);                                       //MD 03.11.2011 st muss für nachfolgende Aktion gesetzt werden
+  end; //if
+
   calls.SuchPiEintrag(st,snr,mj);
-  if snr=0 then exit;
+  if snr=0
+  then exit;
+
   if mj=0
-    then LoadProbe(snr,Data)
-    else LoadArProbe(snr,Data);
+  then LoadProbe(snr,Data)
+  else LoadArProbe(snr,Data);
 //MD 03.11.2011 Ende
 
   {n2:=MerkNode.Parent;
@@ -3929,23 +3937,28 @@ begin
   TempLeg.ShowModal;
   b:=Isset(75,TempLeg.LegSatz.Erlaubt);
   TempLeg.Free;
+
   if b=false
-    then begin ZurInfo(gx('2634:Fehlende Berechtigung!')); exit; end;
+  then begin
+    ZurInfo(gx('2634:Fehlende Berechtigung!'));
+    exit;
+  end; //if
+
   if mj>0
-    then
-            begin
-              // hier alle PB-Analysen und PI-Rumpf aus dem Archiv holen und im laufenden Teil speichern und im Archiv löschen
-              // und das Kennzeichen "abgeschlossen" wieder wegnehmen
-              OpenArchiv(mj);
-              //SaveArProbe(snr,Data);
-              MovePiArchivToLfd(Data.PiDat,Data.PiLfd,snr,mj); // einmal komplett ummodeln und neues snr+ArchivMJ merken
-              LoadProbe(snr,Data); // aus dem neuen Datenspeicher holen
-              //trace('PI'+GetPiKey(Data.PiDat,Data.PiLfd)+' wurde wieder geöffnet, Analyse hinzugefügt.');
-            end;
+  then begin
+    // hier alle PB-Analysen und PI-Rumpf aus dem Archiv holen und im laufenden Teil speichern und im Archiv löschen
+    // und das Kennzeichen "abgeschlossen" wieder wegnehmen
+    OpenArchiv(mj);
+    //SaveArProbe(snr,Data);
+    MovePiArchivToLfd(Data.PiDat,Data.PiLfd,snr,mj); // einmal komplett ummodeln und neues snr+ArchivMJ merken
+    LoadProbe(snr,Data); // aus dem neuen Datenspeicher holen
+    //trace('PI'+GetPiKey(Data.PiDat,Data.PiLfd)+' wurde wieder geöffnet, Analyse hinzugefügt.');
+  end;//if
 
   if mj=0
-    then OeffneOffen
-    else OeffneArchiv;
+  then OeffneOffen
+  else OeffneArchiv;
+
   FormActivate(nil);
   ZurInfo(gx('2635:OK: Prüfbericht ist wieder offen'));
 end;
