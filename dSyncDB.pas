@@ -325,8 +325,8 @@ begin
     else prcI_wpbverlauf.Parameters.ParamByName('@TerminDatum').Value := null;
 
     prcI_wpbverlauf.Parameters.ParamByName('@AenderStatus').Value := Integer(aAenderStatus);
-    prcI_wpbverlauf.Open;
-    prcI_wpbverlauf.Parameters.ParamByName('@RETURN_VALUE').Value;
+    prcI_wpbverlauf.ExecProc;
+    result := prcI_wpbverlauf.Parameters.ParamByName('@ID').Value;
   except
     on E: Exception
     do raise Exception.CreateFmt('TSyncData.NeuPbVerlauf'+#13#10+'%s',[E.Message]);

@@ -998,24 +998,6 @@ begin
           TProbenTermin.StaticEvalLetztenTermin(Main.CurrentConString, Data);
           Data.PruefAuftrag[j].TerminZeit := ZeitVali(IntTerminZeit.Text);
 
-          TSyncData.StaticNeuPbVerlauf(0,// aDatumZeitE,
-                                       0,// aDatumZeitL
-                                       0,//aPbNr
-                                       0,// aPbKorrNr
-                                       0,// aPA
-                                       mPI64,
-                                       j, // aUlfd
-                                       AnSatz.Nummer, // aAnalyseNr
-                                       0, // aKundeNr,
-                                       0, //aLaborleiter,
-                                       0, // aPbWesen,
-                                       0, // aGenehmigt,
-                                       0, // aGenehmigtWer
-                                       0, // aGenehmigtDat
-                                       '', // aKommentar
-                                       0, // aTerminDatum
-                                       TGenehmigungAenderStatus.genKeineAenderung);
-
           try
             if AnSatz.Unterauftrag=1
               then   // Termin einpflegen ab 23.07.2007, hier für Neueinträge per Rechtsklick
@@ -6104,6 +6086,7 @@ begin
   try
     am:=DatumVali(Datum);
     Clear(hProbe,Sizeof(hProbe));
+    TryStrToInt64(GetPiKey(Data.PIDat,Data.PILfd),mPI64);
     repeat
       // jetzt die Analysenarten abfragen
       Application.CreateForm(TGridAuswahl,GridAus);
@@ -6120,7 +6103,6 @@ begin
       begin
         if (hProbe.PruefAuftrag[i].Art > 0)
         then begin
-          TryStrToInt64(GetPiKey(Data.PIDat,Data.PILfd),mPI64);
           if Assigned(FUniLabSql)
           and not checkAnalyseCSM(mPI64,hProbe.PruefAuftrag[i].Art)
           then exit;
@@ -6129,7 +6111,7 @@ begin
         end;
       end;
 
-      // Benötigt der aktuelle Kunde die Date nim Heristo-Format?
+      // Benötigt der aktuelle Kunde die Daten im Heristo-Format?
       if KuSatz.Heristo
       then begin
         // Der aktuelle Kunde benötigt die Daten im Heristo-Format.
@@ -6184,6 +6166,26 @@ begin
             break;
           end;
 
+          TSyncData.StaticNeuPbVerlauf(0,// aDatumZeitE,
+                                       0,// aDatumZeitL
+                                       0,//aPbNr
+                                       0,// aPbKorrNr
+                                       0,// aPA
+                                       mPI64,
+                                       mPruefAuftrag^.Ulfd, // aUlfd
+                                       hProbe.PruefAuftrag[i].Art, // aAnalyseNr
+                                       Data.KundenNummer0,
+                                       0, //aLaborleiter,
+                                       0, // aPbWesen,
+                                       0, // aGenehmigt,
+                                       0, // aGenehmigtWer
+                                       0, // aGenehmigtDat
+                                       '', // aKommentar
+                                       0, // aTerminDatum
+                                       TGenehmigungAenderStatus.genKeineAenderung);
+//
+
+
           Clear(mPruefAuftrag^,Sizeof(mPruefAuftrag^));
           mPruefAuftrag^.Art := hProbe.PruefAuftrag[i].Art;
 
@@ -6199,6 +6201,7 @@ begin
                                                               TProbenTermin.StaticErmittleTerminTage(self.getStandardTerminTage));
 
           mPruefAuftrag^.TerminZeit := ZeitVali(IntTerminZeit.Text);
+
         end;//for
 
         TProbenTermin.StaticEvalLetztenTermin(Main.CurrentConString, Data);
@@ -9688,6 +9691,7 @@ var i,j,k,sn,fl : integer;
     mEvalData : TEvalData;
     mKuSatz : KundenType;
     mProbe : TProbe;
+    mPI64: int64;
 begin
   if (ArchivMj>0) then exit; // hier nichts mehr speichern
   //
@@ -9722,6 +9726,7 @@ begin
   end;
   //
 
+  TryStrToInt64(GetPiKey(Data.PIDat,Data.PILfd),mPI64);
   mProbe := TProbe.Create;
   mEvalData := TEvalData.Create;
   try
@@ -9866,6 +9871,27 @@ begin
         else TEvalDB.AddPruefsatz(PSatz, mEvalData.PruefListe, TAktion.akKeine, Trim(Strip(Zugriff.Vorname)+' '+Strip(Zugriff.Nachname)));
 
         Stl.Free;
+
+        TSyncData.StaticNeuPbVerlauf(0,// aDatumZeitE,
+                             0,// aDatumZeitL
+                             0,//aPbNr
+                             0,// aPbKorrNr
+                             0,// aPA
+                             mPI64,
+                             j, // aUlfd
+                             Data.PruefAuftrag[j].Art, // aAnalyseNr
+                             Data.PruefAuftrag[i].FuerKunde+1,
+                             0, //aLaborleiter,
+                             0, // aPbWesen,
+                             0, // aGenehmigt,
+                             0, // aGenehmigtWer
+                             0, // aGenehmigtDat
+                             '', // aKommentar
+                             0, // aTerminDatum
+                             TGenehmigungAenderStatus.genKeineAenderung);
+//
+
+
       end; // if Data.PruefAuftrag[j].Art>0...
     end; // FOR...
     //

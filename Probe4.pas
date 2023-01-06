@@ -2115,15 +2115,14 @@ begin
     end;
     // MD 25.10.2011 Ende
 
-    cmbAkk.ItemIndex := cmbAkk.Items.IndexOf
-      (cAkkStatusText[TAkkreditierStatus(PSatz.Akkreditiert)]);
+    cmbAkk.ItemIndex := cmbAkk.Items.IndexOf(cAkkStatusText[TAkkreditierStatus(PSatz.Akkreditiert)]);
     chbStandardtext.Checked := Boolean(PSatz.StandardTextVerwenden);
 
     // XF 16.06.2014 Beginn
     BeginnDatumImLabor.Text := DatumStri(PSatz.PiInLabor.DatIn);
     BeginnZeitImLabor.Text := ZeitStri(PSatz.PiInLabor.ZeitIn);
-    if PSatz.PiInLabor.DatIn = 0 then
-      BeginnDatumImLabor.Text := '';
+    if PSatz.PiInLabor.DatIn = 0
+    then BeginnDatumImLabor.Text := '';
 
     EndeDatumImLabor.Text := DatumStri(PSatz.PiInLabor.DatAus);
     EndeZeitImLabor.Text := ZeitStri(PSatz.PiInLabor.ZeitAus);
@@ -3434,8 +3433,7 @@ begin
     PSatz.Unterauftrag := 0;
     if Unterauftrag.Checked then
       PSatz.Unterauftrag := 1; // neu ab 17.07.2003
-    PSatz.Akkreditiert :=
-      integer(TPruefsatz.StaticEvalAkkreditierung(cmbAkk.Text));
+    PSatz.Akkreditiert := integer(TPruefsatz.StaticEvalAkkreditierung(cmbAkk.Text));
     PSatz.StandardTextVerwenden := byte(chbStandardtext.Checked);
     PSatz.Beginn.Dat := DatumVali(Formdatum(BeginnDatum.Text));
     PSatz.Ende.Dat := DatumVali(Formdatum(EndeDatum.Text));
@@ -3712,11 +3710,12 @@ var
   mEndeNachname: string;
   mEndeKuerzel: string;
 begin
-  if (PSatz.Status = integer(TPruefStatus.psOffen)) and
-    TLaborDatum.StaticLadeLaborzeiten(Main.CurrentConString, ValI(getPI_Nr),
-    PSatz.Ulfd, mBeginnDat, mBeginnZeit, mEndeDat, mEndeZeit, mBeginnWer,
-    mBeginnVorname, mBeginnNachname, mBeginnKuerzel, mEndeWer, mEndeVorname,
-    mEndeNachname, mEndeKuerzel) then
+  if (PSatz.Status = integer(TPruefStatus.psOffen))
+  and TLaborDatum.StaticLadeLaborzeiten(Main.CurrentConString, ValI(getPI_Nr),
+                                        PSatz.Ulfd, mBeginnDat, mBeginnZeit, mEndeDat, mEndeZeit, mBeginnWer,
+                                        mBeginnVorname, mBeginnNachname, mBeginnKuerzel, mEndeWer, mEndeVorname,
+                                        mEndeNachname, mEndeKuerzel)
+  then
   begin
     if (PSatz.Beginn.Dat <= 0) and (mBeginnDat > 0) then
     begin

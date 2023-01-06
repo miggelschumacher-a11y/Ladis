@@ -202,12 +202,6 @@ object SyncData: TSyncData
     ProcedureName = 'prcI_wpbverlauf'
     Parameters = <
       item
-        Name = '@RETURN_VALUE'
-        DataType = ftInteger
-        Direction = pdReturnValue
-        Precision = 10
-      end
-      item
         Name = '@PiNr'
         Attributes = [paNullable]
         DataType = ftString
@@ -304,6 +298,13 @@ object SyncData: TSyncData
         Name = '@TerminDatum'
         Attributes = [paNullable]
         DataType = ftDateTime
+      end
+      item
+        Name = '@ID'
+        Attributes = [paNullable]
+        DataType = ftInteger
+        Direction = pdOutput
+        Value = Null
       end>
     Left = 176
     Top = 240
