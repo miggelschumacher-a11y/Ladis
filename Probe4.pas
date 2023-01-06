@@ -1233,7 +1233,7 @@ begin
         if not LadisJaNein(['Analyse ist noch nicht erfasst!',
                             'Wollen Sie trotzdem fortfahren?'])
         then begin
-          chkGenehmigt.Checked := false
+          chkGenehmigt.Checked := false;
           Application.ProcessMessages;
           exit;
         end;

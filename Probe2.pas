@@ -998,6 +998,24 @@ begin
           TProbenTermin.StaticEvalLetztenTermin(Main.CurrentConString, Data);
           Data.PruefAuftrag[j].TerminZeit := ZeitVali(IntTerminZeit.Text);
 
+          TSyncData.StaticNeuPbVerlauf(0,// aDatumZeitE,
+                                       0,// aDatumZeitL
+                                       0,//aPbNr
+                                       0,// aPbKorrNr
+                                       0,// aPA
+                                       mPI64,
+                                       j, // aUlfd
+                                       AnSatz.Nummer, // aAnalyseNr
+                                       0, // aKundeNr,
+                                       0, //aLaborleiter,
+                                       0, // aPbWesen,
+                                       0, // aGenehmigt,
+                                       0, // aGenehmigtWer
+                                       0, // aGenehmigtDat
+                                       '', // aKommentar
+                                       0, // aTerminDatum
+                                       TGenehmigungAenderStatus.genKeineAenderung);
+
           try
             if AnSatz.Unterauftrag=1
               then   // Termin einpflegen ab 23.07.2007, hier für Neueinträge per Rechtsklick
@@ -1121,13 +1139,13 @@ begin
   end;
 
   try
-    if not FOhneFrageLoeschen then
-    begin
+    if not FOhneFrageLoeschen
+    then begin
       WinClr(gx('2863:Prüfauftrag entfernen'));
       WinSet('Die ausgewählten Prüfaufträge aus dieser Liste wirklich entfernen ?');
       WinShowIcon(3,3,control);
-      if control<>0 then
-        exit;
+      if control<>0
+      then exit;
     end;
 
     for j := mVon to mBis do
@@ -1168,8 +1186,13 @@ begin
             end;//for
 
             DeleteDatenSatz(fPruef,sn);
-            if TryStrToInt64(self.getPI_Nr,mPI64)
+            if TryStrToInt64(getPI_Nr,mPI64)
             then TMesswertExDB.StaticLoescheMesswertEx(Main.CurrentConString, mPI64, i);
+
+            // Genehmigung in Array "PruefAuftrag" zurücksetzen
+            Data.PruefAuftrag[i].Genehmigt := 0;
+            // Datensatz aus der DB-Tabelle "wpbverlauf" löschen
+            TSyncData.StaticDelete(IntToStr(mPI64), i);
 
             if Assigned(FUniLabSql) then
             begin

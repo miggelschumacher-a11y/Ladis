@@ -2,10 +2,9 @@ object SyncData: TSyncData
   OldCreateOrder = False
   OnCreate = DataModuleCreate
   OnDestroy = DataModuleDestroy
-  Height = 226
-  Width = 349
+  Height = 363
+  Width = 397
   object DB: TADOConnection
-    Connected = True
     ConnectionString = 
       'Provider=SQLOLEDB.1;Password=Winter2015!;Persist Security Info=T' +
       'rue;User ID=ladis;Initial Catalog=Test_Ladis;Data Source=EDEUBRE' +
@@ -176,5 +175,137 @@ object SyncData: TSyncData
     Prepared = True
     Left = 208
     Top = 88
+  end
+  object prcD_wpbverlauf_Genehmigung: TADOStoredProc
+    Connection = DB
+    ProcedureName = 'prcD_wpbverlauf_Genehmigung'
+    Parameters = <
+      item
+        Name = '@PiNr'
+        Attributes = [paNullable]
+        DataType = ftWideString
+        Size = 10
+        Value = Null
+      end
+      item
+        Name = '@P_Ulfd'
+        Attributes = [paNullable]
+        DataType = ftBCD
+        Precision = 6
+        Value = Null
+      end>
+    Left = 184
+    Top = 168
+  end
+  object prcI_wpbverlauf: TADOStoredProc
+    Connection = DB
+    ProcedureName = 'prcI_wpbverlauf'
+    Parameters = <
+      item
+        Name = '@RETURN_VALUE'
+        DataType = ftInteger
+        Direction = pdReturnValue
+        Precision = 10
+      end
+      item
+        Name = '@PiNr'
+        Attributes = [paNullable]
+        DataType = ftString
+        Size = 10
+      end
+      item
+        Name = '@P_ULfd'
+        Attributes = [paNullable]
+        DataType = ftBCD
+        Precision = 18
+      end
+      item
+        Name = '@Art'
+        Attributes = [paNullable]
+        DataType = ftBCD
+        Precision = 18
+      end
+      item
+        Name = '@Status'
+        Attributes = [paNullable]
+        DataType = ftBCD
+        Precision = 18
+      end
+      item
+        Name = '@AenderStatus'
+        Attributes = [paNullable]
+        DataType = ftWord
+        Precision = 3
+      end
+      item
+        Name = '@DatumZeitE'
+        Attributes = [paNullable]
+        DataType = ftDateTime
+      end
+      item
+        Name = '@DatumZeitL'
+        Attributes = [paNullable]
+        DataType = ftDateTime
+      end
+      item
+        Name = '@PbNr'
+        Attributes = [paNullable]
+        DataType = ftString
+        Size = 10
+      end
+      item
+        Name = '@PbKorrNr'
+        Attributes = [paNullable]
+        DataType = ftBCD
+        Precision = 18
+      end
+      item
+        Name = '@PaNr'
+        Attributes = [paNullable]
+        DataType = ftBCD
+        Precision = 18
+      end
+      item
+        Name = '@KundenNummer'
+        Attributes = [paNullable]
+        DataType = ftBCD
+        Precision = 18
+      end
+      item
+        Name = '@LaborLeiter'
+        Attributes = [paNullable]
+        DataType = ftBCD
+        Precision = 18
+      end
+      item
+        Name = '@PBWesen'
+        Attributes = [paNullable]
+        DataType = ftBCD
+        Precision = 18
+      end
+      item
+        Name = '@Genehmigt_Wer'
+        Attributes = [paNullable]
+        DataType = ftBCD
+        Precision = 18
+      end
+      item
+        Name = '@Genehmigt_Dat'
+        Attributes = [paNullable]
+        DataType = ftDateTime
+      end
+      item
+        Name = '@Kommentare'
+        Attributes = [paNullable]
+        DataType = ftString
+        Size = 2147483647
+      end
+      item
+        Name = '@TerminDatum'
+        Attributes = [paNullable]
+        DataType = ftDateTime
+      end>
+    Left = 176
+    Top = 240
   end
 end
