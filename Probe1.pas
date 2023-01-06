@@ -3757,10 +3757,6 @@ var j,snr,sn,control,l,i : integer;                                             
       n1.Collapse(true);
     end;
 begin
-  TProbe.StaticPruefauftragWiederOeffnen('2211170001',1);
-  TProbe.StaticPruefauftragWiederOeffnen('2301030001',2);
-
-       exit;
 //MD 03.11.2011 Beginn
   if Sender=PbWiederOeffnenMitFrage
   then begin
