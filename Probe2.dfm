@@ -376,7 +376,7 @@
     Top = 159
     Width = 1101
     Height = 388
-    ActivePage = TabErgebnis
+    ActivePage = TabBemerkung
     TabOrder = 15
     OnChange = PageControl1Change
     object TabEingang: TTabSheet
@@ -690,6 +690,10 @@
     object TabNachuntersuchung: TTabSheet
       Caption = 'Nachuntersuchung'
       ImageIndex = 3
+      ExplicitLeft = 0
+      ExplicitTop = 0
+      ExplicitWidth = 0
+      ExplicitHeight = 0
       object Label4: TLabel
         Left = 11
         Top = 10
@@ -727,6 +731,10 @@
     object TabWennDann: TTabSheet
       Caption = 'Wenn-Dann'
       ImageIndex = 6
+      ExplicitLeft = 0
+      ExplicitTop = 0
+      ExplicitWidth = 0
+      ExplicitHeight = 0
       object Label21: TLabel
         Left = 11
         Top = 2

@@ -227,7 +227,7 @@ implementation
 
 uses Druck1, Funktion, Film, Combo, InfoText, Probe6, Probe2a,dPerformanceInfo,
      Kunden2, Kunden3, ProbVor1, Auswert, LegFrage,uStapelVerarbeitung,uProbe,
-     Match, AusFrage, GridAusw, GridEin, MVz, uEvalDB, uKunde, uProbeConst, JclStrings, uPbVersandForm, uException;
+     Match, AusFrage, GridAusw, GridEin, MVz, uEvalDB, uKunde, uProbeConst, JclStrings, uPbVersandForm, uException, uLaborDatum;
 
 {$R *.DFM}
 
@@ -873,6 +873,7 @@ var i,k,sn,KuNr : integer;
     sh : string;
     n1 : TTreeNode;
     mKuSatz : KundenType;
+    mPI64: int64;
 begin
   if NetLock(fProben,snr,NetJobNr)=false
   then exit;
@@ -894,6 +895,8 @@ begin
                   begin
                     DeleteDatenSatz(fPruef,sn);
                     PruefVz.DeleteStr(GetPruefKey(Data.PiDat,Data.PiLfd,i),sn);
+                    TryStrToInt64(GetPiKey(Data.PiDat,Data.PiLfd),mPI64);
+                    TLaborDatum.StaticLoescheLaborzeit(Main.CurrentConString, mPI64, i);
                   end;
             end;
     ProbPiVz.DeleteStr(GetPiKey(Data.PiDat,Data.PiLfd),snr);

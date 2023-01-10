@@ -9,6 +9,7 @@ uses
 type
   TLaborDatum = class(TInterfacedObject)
   private
+    fD_LaborDatumPrc: TADOStoredProc;
     fLaborDatumPrc: TADOStoredProc;
   public
     constructor Create(const aConnectionString: string);
@@ -20,16 +21,24 @@ type
     {{
     Laedt den Start-, End-Zeitpunkt und die entsprechenden Mitarbeiterdaten für die PI und die laufende Nummer (Ulfd)
     }
+    procedure LoescheLaborzeit(aPI: Int64; aUlfd: Integer);
+    {{
+    Laedt den Start-, End-Zeitpunkt und die entsprechenden Mitarbeiterdaten für die PI und die laufende Nummer (Ulfd)
+    }
     class function StaticLadeLaborzeiten(const aConnectionString: string; aPI: Int64; aULfd: integer; out aBeginnDatum, aBeginnZeit, aEndDatum, aEndZeit, aBeginnMitarbeiterNr: Integer; out aBeginnMitarbeiterVorname, aBeginnMitarbeiterNachname, aBeginnKuerzel: string; out aEndMitarbeiterNr: Integer; out aEndMitarbeiterVorname, aEndMitarbeiterNachname, aEndKuerzel: string): Boolean; static;
+    {{
+    Laedt den Start-, End-Zeitpunkt und die entsprechenden Mitarbeiterdaten für die PI und die laufende Nummer (Ulfd)
+    }
+    class procedure StaticLoescheLaborzeit(const aConnectionString: string; aPI: Int64; aUlfd: Integer); static;
   end;
 
 
 implementation
 
 
-uses uConvertDatum;
+uses uConvertDatum, JclStrings, uException;
 {
-*************************************************************************************************************************************************************************************************************************************************** TLaborDatum ****************************************************************************************************************************************************************************************************************************************************
+************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************* TLaborDatum **************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
 constructor TLaborDatum.Create(const aConnectionString: string);
 begin
@@ -37,11 +46,17 @@ begin
   fLaborDatumPrc.ConnectionString := aConnectionString;
   fLaborDatumPrc.ProcedureName := 'prcLaborZeitpunkte';
   fLaborDatumPrc.Parameters.Refresh;
+
+  fD_LaborDatumPrc := TADOStoredProc.Create(nil);
+  fD_LaborDatumPrc.ProcedureName := 'prcD_LaborZeitpunkt';
+  fD_LaborDatumPrc.ConnectionString := aConnectionString;
+  fD_LaborDatumPrc.Parameters.Refresh;
 end;
 
 destructor TLaborDatum.Destroy;
 begin
   FreeAndNil(fLaborDatumPrc);
+  FreeAndNil(fD_LaborDatumPrc);
   inherited Destroy;
 end;
 
@@ -73,6 +88,23 @@ end;
 {{
 Laedt den Start-, End-Zeitpunkt und die entsprechenden Mitarbeiterdaten für die PI und die laufende Nummer (Ulfd)
 }
+procedure TLaborDatum.LoescheLaborzeit(aPI: Int64; aUlfd: Integer);
+var
+  s : string;
+begin
+  try
+    s := IntToStr(aPI) + StrPadLeft(IntToStr(aUlfd), 2, '0');
+    fD_LaborDatumPrc.Parameters.ParamByName('@PI').Value := s;
+    fD_LaborDatumPrc.ExecProc;
+  except
+    on E:Exception
+    do ELadisException.Create('TLaborDatum.LoescheLaborzeit'+#13#10+E.Message);
+  end;
+end;
+
+{{
+Laedt den Start-, End-Zeitpunkt und die entsprechenden Mitarbeiterdaten für die PI und die laufende Nummer (Ulfd)
+}
 class function TLaborDatum.StaticLadeLaborzeiten(const aConnectionString: string; aPI: Int64; aULfd: integer; out aBeginnDatum, aBeginnZeit, aEndDatum, aEndZeit, aBeginnMitarbeiterNr: Integer; out aBeginnMitarbeiterVorname, aBeginnMitarbeiterNachname, aBeginnKuerzel: string; out aEndMitarbeiterNr: Integer; out aEndMitarbeiterVorname, aEndMitarbeiterNachname, aEndKuerzel: string): Boolean;
 var
   mLaborDatum: TLaborDatum;
@@ -84,6 +116,21 @@ begin
                                           aEndDatum, aEndZeit,
                                           aBeginnMitarbeiterNr, aBeginnMitarbeiterVorname, aBeginnMitarbeiterNachname,aBeginnKuerzel,
                                           aEndMitarbeiterNr, aEndMitarbeiterVorname, aEndMitarbeiterNachname, aEndKuerzel);
+  finally
+    mLaborDatum.Free;
+  end;
+end;
+
+{{
+Laedt den Start-, End-Zeitpunkt und die entsprechenden Mitarbeiterdaten für die PI und die laufende Nummer (Ulfd)
+}
+class procedure TLaborDatum.StaticLoescheLaborzeit(const aConnectionString: string; aPI: Int64; aUlfd: Integer);
+var
+  mLaborDatum: TLaborDatum;
+begin
+  mLaborDatum := TLaborDatum.Create(aConnectionString);
+  try
+    mLaborDatum.LoescheLaborzeit(aPI,aUlfd);
   finally
     mLaborDatum.Free;
   end;

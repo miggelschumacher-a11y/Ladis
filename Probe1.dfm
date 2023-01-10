@@ -21,8 +21,8 @@ object ProbeAuswahl: TProbeAuswahl
   PixelsPerInch = 96
   TextHeight = 13
   object TreeView: TTreeView
-    Left = 1
-    Top = 39
+    Left = 0
+    Top = 35
     Width = 262
     Height = 425
     ChangeDelay = 50

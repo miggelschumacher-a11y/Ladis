@@ -1217,15 +1217,16 @@ begin
   try
     if (chkGenehmigt.Checked = false)
     then begin
-      ErfassBox.Checked := false;
+//      ErfassBox.Checked := false;
       Data.PruefAuftrag[Ulfd].Genehmigt := 0;
       PSatz.PBGenehmigung.Genehmigt := 0;
       // PSatz.PBGenehmigung.Wer := 0;
       // PSatz.PBGenehmigung.Zeit := 0;
       // PSatz.PBGenehmigung.Dat := 0;
-      ErfassBoxClick(nil);
+//      ErfassBoxClick(nil);
       PBGenehmDatum.Text := ''; // DatumStri(PSatz.PBGenehmigung.Dat);
       PBGenehmZeit.Text := ''; // ZeitStri(PSatz.PBGenehmigung.Zeit);
+      PBGenehmKuerzelBox.ItemIndex := 0;
     end
     else begin
       if not ErfassBox.Checked
@@ -2944,13 +2945,13 @@ begin
   StatusZeile.Panels.Items[1].Text := '';
   Load;
 
-  fGenehmigungsDatum := TConvertDatum.StaticIntDateToDateTime
-    (PSatz.PBGenehmigung.Dat);
+  fGenehmigungsDatum := TConvertDatum.StaticIntDateToDateTime(PSatz.PBGenehmigung.Dat);
   TryStrToInt64(prpPI_Nr, mPI64);
 
   fGenehmigungSyncDB.LadeProbe(mPI64,
-    [TGenehmigungAenderStatus.genNichtGenehmigt,
-    TGenehmigungAenderStatus.genNichtGenehmigt]);
+                               [TGenehmigungAenderStatus.genNichtGenehmigt,
+                                TGenehmigungAenderStatus.genNichtGenehmigt]);
+
   if (fGenehmigungSyncDB.qrAuftraege.Locate('P_ULfd', Ulfd, []))
   then begin
     PSatz.PBGenehmigung.Genehmigt := fGenehmigungSyncDB.qrAuftraege.FieldByName('Status').AsInteger;
@@ -2984,8 +2985,8 @@ begin
   chkGenehmigt.OnClick := mOrgGenehmigtClickFn;
 
   ErfassBox.Checked := PSatz.Status > 0;
-  if ErfassBox.Checked then
-    edWirkstoff.Enabled := false;
+  if ErfassBox.Checked
+  then edWirkstoff.Enabled := false;
 
   Merk := PSatz;
   if not ProbenBegleitscheinScanned

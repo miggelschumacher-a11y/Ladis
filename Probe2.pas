@@ -499,7 +499,7 @@ uses
      uMesswertInfoDB, uZusatzInfo, uWirkstoffProbenAnalyse, uWirkstoffDocManager,
   uProbenTermin, uMesswertExDB, uAnalyseDB,System.IOUtils,
   uBrukerProbenAnalyse, uPbVersandManager, uEMail, uPbVersand, uPbVersandDB,
-  uBasisList;
+  uBasisList, uLaborDatum;
 
 
 {$R *.DFM}
@@ -1175,6 +1175,8 @@ begin
             Data.PruefAuftrag[i].Genehmigt := 0;
             // Datensatz aus der DB-Tabelle "wpbverlauf" löschen
             TSyncData.StaticDelete(IntToStr(mPI64), i);
+            // Datensatz aus der DB-Tabelle "wpruef_inout" löschen
+            TLaborDatum.StaticLoescheLaborzeit(Main.CurrentConString,mPI64, i);
 
             if Assigned(FUniLabSql) then
             begin
@@ -9872,7 +9874,8 @@ begin
 
         Stl.Free;
 
-        TSyncData.StaticNeuPbVerlauf(0,// aDatumZeitE,
+        TSyncData.StaticNeuPbVerlauf(
+                             0,// aDatumZeitE,
                              0,// aDatumZeitL
                              0,//aPbNr
                              0,// aPbKorrNr
@@ -9880,7 +9883,7 @@ begin
                              mPI64,
                              j, // aUlfd
                              Data.PruefAuftrag[j].Art, // aAnalyseNr
-                             Data.PruefAuftrag[i].FuerKunde+1,
+                             GetKuNrFuerAuftrag(j, Data), //KundeNr
                              0, //aLaborleiter,
                              0, // aPbWesen,
                              0, // aGenehmigt,

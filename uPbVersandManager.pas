@@ -3862,7 +3862,7 @@ begin
         mLadisProbe := mProbe.LadisProbe;
     //          aAnalyseDataset.FieldByName('Bemerkung').AsString := GetStrEx(mLadisProbe.Infos, Length(mLadisProbe.Infos));
         aAnalyseDataset.FieldByName('Bemerkung').AsString :=  BemerkungFileOpen(mLadisProbe, false);
-        aAnalyseDataset.FieldByName('BemerkungPbWesen').AsString := GetStrEx(mLadisProbe.PaBemerkung, Length(mLadisProbe.PaBemerkung));
+        aAnalyseDataset.FieldByName('BemerkungPbWesen').AsString := GetStrEx(mLadisProbe.Infos, Length(mLadisProbe.Infos));
       end;//if
 
       aAnalyseDataset.Next;
