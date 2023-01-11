@@ -278,8 +278,8 @@ procedure TVersandData.mtVersandDtlCalcFields(DataSet: TDataSet);
 begin
 //  Dataset['BemerkungTitel'] := 'Bemerkung --- PI' + mtVersandDtlPI.AsString;
 //  Dataset['BemerkungPbWesenTitel'] := 'Bemerkung --- PB-Wesen';
-  Dataset['BemerkungTitel'] := 'Bemerkung --- PB-Wesen';
-  Dataset['BemerkungPbWesenTitel'] := 'Bemerkung --- Probe' + Trim(mtVersandDtlPI.AsString);
+  Dataset['BemerkungTitel'] := 'Bemerkung --- PB-Wesen --- PI' +  Trim(mtVersandDtlPI.AsString);
+  Dataset['BemerkungPbWesenTitel'] := 'Bemerkung --- Probe --- PI' + Trim(mtVersandDtlPI.AsString);
 end;
 
 procedure TVersandData.mtVersandDtlPBGetText(Sender: TField; var Text: string; DisplayText: Boolean);

@@ -582,7 +582,6 @@ object PbVersandForm: TPbVersandForm
           ShowHint = True
           OnDblClick = grdAnalyseDblClick
           OnPaintPanel = grdAnalysePaintPanel
-          ExplicitWidth = 323
           object Panel1: TPanel
             Left = 0
             Top = 0
@@ -591,7 +590,6 @@ object PbVersandForm: TPbVersandForm
             Align = alTop
             BevelOuter = bvNone
             TabOrder = 0
-            ExplicitWidth = 460
             object DBText2: TDBText
               Left = 97
               Top = 29
@@ -705,10 +703,6 @@ object PbVersandForm: TPbVersandForm
             BevelOuter = bvNone
             Caption = 'Panel2'
             TabOrder = 1
-            ExplicitLeft = 224
-            ExplicitTop = 48
-            ExplicitWidth = 185
-            ExplicitHeight = 41
             object Label12: TLabel
               AlignWithMargins = True
               Left = 6
@@ -727,8 +721,7 @@ object PbVersandForm: TPbVersandForm
               Font.Name = 'Tahoma'
               Font.Style = [fsBold]
               ParentFont = False
-              ExplicitLeft = 1
-              ExplicitWidth = 230
+              ExplicitWidth = 88
             end
             object mmPortalNotiz: TDBMemo
               AlignWithMargins = True
@@ -829,18 +822,17 @@ object PbVersandForm: TPbVersandForm
             Left = 3
             Top = 3
             Width = 471
-            Height = 17
+            Height = 13
             Align = alTop
+            AutoSize = True
             DataField = 'BemerkungTitel'
             DataSource = srcVersandDtl
-            ExplicitLeft = 224
-            ExplicitTop = 32
-            ExplicitWidth = 65
+            ExplicitWidth = 41
           end
           object DBMemo1: TDBMemo
             AlignWithMargins = True
             Left = 3
-            Top = 26
+            Top = 22
             Width = 471
             Height = 78
             Align = alTop
@@ -848,39 +840,43 @@ object PbVersandForm: TPbVersandForm
             DataSource = srcVersandDtl
             ReadOnly = True
             TabOrder = 0
+            ExplicitTop = 26
           end
           object JvPanel4: TJvPanel
             Left = 0
-            Top = 107
+            Top = 103
             Width = 477
-            Height = 108
+            Height = 112
             Align = alClient
             BevelOuter = bvNone
             TabOrder = 1
+            ExplicitTop = 107
+            ExplicitHeight = 108
             object DBText6: TDBText
               AlignWithMargins = True
               Left = 3
               Top = 3
               Width = 471
-              Height = 17
+              Height = 13
               Align = alTop
+              AutoSize = True
               DataField = 'BemerkungPbWesenTitel'
               DataSource = srcVersandDtl
-              ExplicitLeft = 224
-              ExplicitTop = 32
-              ExplicitWidth = 65
+              ExplicitWidth = 41
             end
             object DBMemo2: TDBMemo
               AlignWithMargins = True
               Left = 3
-              Top = 26
+              Top = 22
               Width = 471
-              Height = 79
+              Height = 87
               Align = alClient
               DataField = 'BemerkungPbWesen'
               DataSource = srcVersandDtl
               ReadOnly = True
               TabOrder = 0
+              ExplicitTop = 26
+              ExplicitHeight = 79
             end
           end
         end

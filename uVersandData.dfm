@@ -186,12 +186,14 @@ object VersandData: TVersandData
       Calculated = True
     end
     object mtVersandDtlBemerkungPbWesen: TBlobField
+      DisplayWidth = 30
       FieldName = 'BemerkungPbWesen'
     end
     object mtVersandDtlBemerkungPbWesenTitel: TStringField
+      DisplayWidth = 30
       FieldKind = fkCalculated
       FieldName = 'BemerkungPbWesenTitel'
-      Size = 25
+      Size = 50
       Calculated = True
     end
     object mtVersandDtlMitarbeiterNr: TIntegerField
