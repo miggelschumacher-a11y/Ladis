@@ -3854,7 +3854,7 @@ begin
       aAnalyseDataset.Edit;
       mVersion.PbVersion := aAnalyseDataset.FieldByName('PbVersion').AsString;
       if mSyncData.LadePerPruefberichtNr(aAnalyseDataset.FieldByName('PB').AsLargeint,mVersion.PbVersionInt)
-      then aAnalyseDataset.FieldByName('PortalBemerkung').AsString := mSyncData.qrAuftraege.FieldByName('Kommentare').AsString
+      then aAnalyseDataset.FieldByName('PortalBemerkung').AsString := mSyncData.qrAuftraege.FieldByName('KommentareVSTool').AsString
       else aAnalyseDataset.FieldByName('PortalBemerkung').AsString := '';
 
       if mProbe.LoadProbePerPB(aAnalyseDataset.FieldByName('PB').AsString)

@@ -1812,9 +1812,10 @@ end;
 
 procedure TPruefEinzel.PopRuecksetzenClick(Sender: TObject);
 begin
-  if (Data.Abgeschlossen = 0) and ErfassBox.Checked and (PSatz.Status <> 2) and
-    CheckZugriffT(64) then
-    ErfassBox.Checked := false;
+  if (Data.Abgeschlossen = 0)
+  and ErfassBox.Checked and (PSatz.Status <> 2)
+  and CheckZugriffT(64)
+  then ErfassBox.Checked := false;
 end;
 
 procedure TPruefEinzel.PruefberichtNotizButtonClick(Sender: TObject);
@@ -2955,7 +2956,7 @@ begin
   if (fGenehmigungSyncDB.qrAuftraege.Locate('P_ULfd', Ulfd, []))
   then begin
     PSatz.PBGenehmigung.Genehmigt := fGenehmigungSyncDB.qrAuftraege.FieldByName('Status').AsInteger;
-    PSatz.Status := fGenehmigungSyncDB.qrAuftraege.FieldByName('Status').AsInteger;
+//    PSatz.Status := fGenehmigungSyncDB.qrAuftraege.FieldByName('Status').AsInteger;
 
     if (TGenehmigungAenderStatus(fGenehmigungSyncDB.qrAuftraege.FieldByName('AenderStatus').AsInteger) = TGenehmigungAenderStatus.genGenehmigt)
     then begin

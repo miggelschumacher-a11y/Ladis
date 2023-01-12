@@ -7,8 +7,8 @@ uses
 
 type
   TGenehmigungAenderStatus = ( genKeineAenderung,
-                               genNichtGenehmigt,
-                               genGenehmigt
+                               genGenehmigt,
+                               genNichtGenehmigt
                              );
   TSyncData = class(TDataModule)
     DB: TADOConnection;
@@ -134,8 +134,9 @@ begin
     aData.PruefAuftrag[i].Genehmigt := qrAuftraege.FieldByName('Status').AsInteger;
     if(qrAuftraege.FieldByName('Status').AsInteger = 0)
     then begin
-     // Im Prüfauftrag der Probe den Status auf 0 (offen) setzen
-      aData.PruefAuftrag[i].Status := 0;
+     // TPruefStatus = ( psOffen, psFertig, psZu, psKorr, psAll);
+//     if(TPruefStatus(aData.PruefAuftrag[i].Status) in [psZu, psKorr, psAll])
+//     then aData.PruefAuftrag[i].Status := Integer(psFertig);
      // Im Prüfauftrag der Probe das Ergebnis auf 0 (offen) setzen
       aData.PruefAuftrag[i].PruefErgebnis := 0;
     end;
@@ -146,7 +147,7 @@ begin
     mLadisPruefsatz.PBGenehmigung.Dat := 0;
     mLadisPruefsatz.PBGenehmigung.Zeit := 0;
     mLadisPruefsatz.PBGenehmigung.Genehmigt := aData.PruefAuftrag[i].Genehmigt;
-    mLadisPruefsatz.Status := aData.PruefAuftrag[i].Status;
+//    mLadisPruefsatz.Status := aData.PruefAuftrag[i].Status;
 
     if(mLadisPruefsatz.PBGenehmigung.Genehmigt = 1)
     then begin
@@ -282,6 +283,7 @@ begin
   aSql.Add(',Kommentare');
   aSql.Add(',TerminDatum');
   aSql.Add(',AenderStatus');
+  aSql.Add(',KommentareVSTool');
   aSql.Add('from wpbverlauf');
 end;
 
@@ -502,6 +504,7 @@ end;
 
 
 end.
+
 
 
 
