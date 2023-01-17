@@ -7,8 +7,9 @@ uses
 
 type
   TGenehmigungAenderStatus = ( genKeineAenderung,
-                               genGenehmigt,
-                               genNichtGenehmigt
+                               genNichtGenehmigt,
+                               genGenehmigt
+
                              );
   TSyncData = class(TDataModule)
     DB: TADOConnection;
@@ -30,15 +31,15 @@ type
   public
     function LadeDaten(aQuery: TADOQuery; const aPI: string; aStatus: array of TGenehmigungAenderStatus; aPB: Int64; aPbVersionInt: integer): Boolean;
     function LadeProbe(aPI: int64; aStatus: array of TGenehmigungAenderStatus): Boolean;
-    class procedure StaticGenehmigungPruefAuftraege(var aData: ProbenType; aStatus: array of TGenehmigungAenderStatus; aResetChangeStatus: Boolean; aUlfd: Integer = 0);
+    class procedure StaticGenehmigungPruefAuftraege(aProbenSatzNr: Integer; var aData: ProbenType; aStatus: array of TGenehmigungAenderStatus; aResetChangeStatus: Boolean; aUlfd: Integer = 0);
     class procedure StaticDelete(const aPI: string; aUlfd: Integer);
-    class procedure StaticGenehmigungPruefAuftrag(var aData: ProbenType; aPruefSatz: TPruefsatz; aResetChangeStatus: Boolean);
-    procedure GenehmigungPruefAuftraege(var aData: ProbenType; aStatus: array of TGenehmigungAenderStatus; aResetChangeStatus: Boolean; aUlfd: Integer = 0);
+    class procedure StaticGenehmigungPruefAuftrag(var aData: ProbenType; aPruefSatz: TPruefsatz; aResetChangeStatus: Boolean; aProbenSatzNr: Integer);
+    procedure GenehmigungPruefAuftraege(aProbenSatzNr: Integer; var aData: ProbenType; aStatus: array of TGenehmigungAenderStatus; aResetChangeStatus: Boolean; aUlfd: Integer = 0);
     function SetExtraFields(const aPI: string; aDruckKz, aOnHold, aNachMuster, aSPBVers: Integer; const aSPB_PAs: string; aSPB_Dat: TDatetime; const aSPB_Beurteilung: string; aRecID: Integer = 0): Integer;
     class function StaticSetExtraFields(const aPI: string; aDruckKz, aOnHold, aNachMuster, aSPBVers: Integer; const aSPB_PAs: string; aSPB_Dat: TDatetime; const aSPB_Beurteilung: string; aRecID: Integer = 0): Integer; static;
     class procedure StaticSetGenehmigt(const aPI: string; aUlfd, aGenehmigt, aMitarbeiterNr: Integer; aDatum: TDatetime; aStatus: TGenehmigungAenderStatus = genKeineAenderung); static;
     procedure SetGenehmigt(const aPI: string; aUlfd, aGenehmigt, aMitarbeiterNr: Integer; aDatum: TDatetime; aStatus: TGenehmigungAenderStatus = genKeineAenderung);
-    procedure GenehmigungPruefauftrag(var aData: ProbenType; aPruefSatz: TPruefsatz; aResetChangeStatus: Boolean);
+    procedure GenehmigungPruefauftrag(var aData: ProbenType; aPruefSatz: TPruefsatz; aResetChangeStatus: Boolean; aProbenSatzNr: Integer = 0);
     function LadePerPruefberichtNr(aPB: Int64; aPbVersionInt: integer): Boolean;
     procedure Delete(const aPI: string; aUlfd: Integer);
     function NeuPbVerlauf(aDatumZeitE, aDatumZeitL: TDatetime; aPbNr: Int64; aPbKorrNr, aPA: Integer; aPI: Int64; aUlfd, aAnalyseNr, aKundeNr, aLaborleiter, aPbWesen, aGenehmigt, aGenehmigtWer: Integer; aGenehmigtDat: TDatetime; const aKommentar: string; aTerminDatum: TDatetime; aAenderStatus: TGenehmigungAenderStatus): Integer;
@@ -83,7 +84,7 @@ begin
   end;
 end;
 
-procedure TSyncData.GenehmigungPruefAuftraege(var aData: ProbenType; aStatus: array of TGenehmigungAenderStatus; aResetChangeStatus: Boolean; aUlfd: Integer = 0);
+procedure TSyncData.GenehmigungPruefAuftraege(aProbenSatzNr: Integer; var aData: ProbenType; aStatus: array of TGenehmigungAenderStatus; aResetChangeStatus: Boolean; aUlfd: Integer = 0);
 var
   i : Integer;
   mPI64: int64;
@@ -112,6 +113,7 @@ begin
             mPruefsatz.Free;
           end;
       end;//if
+      SaveProbe(aProbenSatzNr,aData);
     end;//if
   except
     on E : Exception
@@ -119,7 +121,7 @@ begin
   end;
 end;
 
-procedure TSyncData.GenehmigungPruefauftrag(var aData: ProbenType; aPruefSatz: TPruefsatz; aResetChangeStatus: Boolean);
+procedure TSyncData.GenehmigungPruefauftrag(var aData: ProbenType; aPruefSatz: TPruefsatz; aResetChangeStatus: Boolean; aProbenSatzNr: Integer = 0);
 var
   i: integer;
   mLadisPruefsatz: PruefType;
@@ -132,16 +134,21 @@ begin
   then begin
     // Im Feld "Status" ist der Wert für "Genehmigt"
     aData.PruefAuftrag[i].Genehmigt := qrAuftraege.FieldByName('Status').AsInteger;
-    if(qrAuftraege.FieldByName('Status').AsInteger = 0)
-    then begin
+//    if(qrAuftraege.FieldByName('Status').AsInteger = 0)
+//    then begin
      // TPruefStatus = ( psOffen, psFertig, psZu, psKorr, psAll);
 //     if(TPruefStatus(aData.PruefAuftrag[i].Status) in [psZu, psKorr, psAll])
 //     then aData.PruefAuftrag[i].Status := Integer(psFertig);
      // Im Prüfauftrag der Probe das Ergebnis auf 0 (offen) setzen
-      aData.PruefAuftrag[i].PruefErgebnis := 0;
-    end;
+//      aData.PruefAuftrag[i].PruefErgebnis := 0;
+//    end;
 
-    SaveProbe(snr,aData);
+//    aData.PruefAuftrag[i].Genehmigt := 0;
+//    aData.PruefAuftrag[i].PruefErgebnis := 0;
+
+    if(aProbenSatzNr > 0)
+    then SaveProbe(snr,aData);
+
     mLadisPruefsatz := aPruefsatz.LadisPruefsatz;
     mLadisPruefsatz.PBGenehmigung.Wer := 0;
     mLadisPruefsatz.PBGenehmigung.Dat := 0;
@@ -151,7 +158,7 @@ begin
 
     if(mLadisPruefsatz.PBGenehmigung.Genehmigt = 1)
     then begin
-      mLadisPruefsatz.PBGenehmigung.Wer := qrAuftraege.FieldByName('PBWesen').AsInteger;
+      mLadisPruefsatz.PBGenehmigung.Wer := qrAuftraege.FieldByName('LaborLeiter').AsInteger;
       mLadisPruefsatz.PBGenehmigung.Dat := Sonstig.DatumVali(FormatDateTime('dd.mm.yyyy',qrAuftraege.FieldByName('Genehmigt_Dat').AsDateTime));
       mLadisPruefsatz.PBGenehmigung.Zeit := Sonstig.ZeitVali(FormatDateTime('hh:nn',qrAuftraege.FieldByName('Genehmigt_Dat').AsDateTime));
     end; // if
@@ -414,14 +421,15 @@ begin
   end;
 end;
 
-class procedure TSyncData.StaticGenehmigungPruefAuftraege(var aData: ProbenType; aStatus: array of TGenehmigungAenderStatus; aResetChangeStatus: Boolean; aUlfd: Integer = 0);
+class procedure TSyncData.StaticGenehmigungPruefAuftraege(aProbenSatzNr: Integer; var aData: ProbenType; aStatus: array of TGenehmigungAenderStatus; aResetChangeStatus: Boolean; aUlfd: Integer = 0);
 var
   mSyncData : TSyncData;
 begin
   // Prüfen, ob es Änderungen im Portal gab.
   mSyncData := TSyncData.Create(nil);
   try
-    mSyncData.GenehmigungPruefAuftraege(aData,
+    mSyncData.GenehmigungPruefAuftraege(aProbenSatzNr,
+                                        aData,
                                         aStatus,
                                         aResetChangeStatus,
                                         aUlfd);
@@ -430,7 +438,7 @@ begin
   end;
 end;
 
-class procedure TSyncData.StaticGenehmigungPruefAuftrag(var aData: ProbenType; aPruefSatz: TPruefsatz; aResetChangeStatus: Boolean);
+class procedure TSyncData.StaticGenehmigungPruefAuftrag(var aData: ProbenType; aPruefSatz: TPruefsatz; aResetChangeStatus: Boolean; aProbenSatzNr: Integer);
 var
   mSyncData : TSyncData;
 begin
@@ -438,7 +446,7 @@ begin
   mSyncData := TSyncData.Create(nil);
   try
     try
-      mSyncData.GenehmigungPruefauftrag(aData,aPruefSatz,aResetChangeStatus);
+      mSyncData.GenehmigungPruefauftrag(aData,aPruefSatz,aResetChangeStatus,aProbenSatzNr);
     except
       on E : Exception
       do raise Exception.CreateFmt('TSyncData.StaticSyncGenehmigungPruefAuftrag'+#13#10+'%s',[E.Message]);
@@ -504,6 +512,7 @@ end;
 
 
 end.
+
 
 
 

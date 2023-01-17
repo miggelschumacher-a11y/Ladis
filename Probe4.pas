@@ -2950,7 +2950,7 @@ begin
   TryStrToInt64(prpPI_Nr, mPI64);
 
   fGenehmigungSyncDB.LadeProbe(mPI64,
-                               [TGenehmigungAenderStatus.genNichtGenehmigt,
+                               [TGenehmigungAenderStatus.genGenehmigt,
                                 TGenehmigungAenderStatus.genNichtGenehmigt]);
 
   if (fGenehmigungSyncDB.qrAuftraege.Locate('P_ULfd', Ulfd, []))

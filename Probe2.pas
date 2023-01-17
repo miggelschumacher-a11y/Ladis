@@ -9386,7 +9386,8 @@ begin
       end;
 
   // Prüfen, ob es Änderungen im Portal gab.
-  TSyncData.StaticGenehmigungPruefAuftraege(Data,
+  TSyncData.StaticGenehmigungPruefAuftraege(snr,
+                                            Data,
                                             [TGenehmigungAenderStatus.genNichtGenehmigt,TGenehmigungAenderStatus.genGenehmigt],
                                             true // aResetChangeStatus
                                             );

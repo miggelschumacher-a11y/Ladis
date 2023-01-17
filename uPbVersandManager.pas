@@ -3819,9 +3819,10 @@ begin
 //                                 Daher muss der Parameter "aResetChangeStatus" auf false gesetzt werden.
 //                                 Damit wird sichergestellt, dass die Daten aus der Datenbank mehrfach geladen werden können.
 //                                 Sonst funktioniert das Prüfen der Genehmigungen mit den gleichen Parametern nur beim ersten Aufruf.
-                                 TSyncData.StaticGenehmigungPruefAuftraege(mLadisProbe,
+                                 TSyncData.StaticGenehmigungPruefAuftraege(aProbe.SatzNr,
+                                                                           mLadisProbe,
                                                                            [TGenehmigungAenderStatus.genNichtGenehmigt,TGenehmigungAenderStatus.genGenehmigt],
-                                                                           false, // aResetChangeStatus
+                                                                           true, // aResetChangeStatus
                                                                            aAnalyseDataset.FieldByname('Ulfd').AsInteger);
                                  aProbe.LadisProbe := mLadisProbe;
                                  result := aProbe.Genehmigt(aAnalyseDataset.FieldByname('Ulfd').AsInteger);

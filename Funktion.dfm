@@ -6,7 +6,7 @@ object Main: TMain
   ActiveControl = EndButton
   BorderIcons = [biMinimize]
   BorderStyle = bsSingle
-  ClientHeight = 105
+  ClientHeight = 91
   ClientWidth = 516
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
@@ -54,7 +54,7 @@ object Main: TMain
   end
   object StatusZeile: TStatusBar
     Left = 0
-    Top = 48
+    Top = 34
     Width = 516
     Height = 19
     Panels = <
@@ -102,7 +102,7 @@ object Main: TMain
   end
   object StatusBar1: TStatusBar
     Left = 0
-    Top = 86
+    Top = 72
     Width = 516
     Height = 19
     Panels = <>
@@ -110,7 +110,7 @@ object Main: TMain
   end
   object StatusBar2: TStatusBar
     Left = 0
-    Top = 67
+    Top = 53
     Width = 516
     Height = 19
     Panels = <
@@ -649,6 +649,24 @@ object Main: TMain
           'e Eintr'#228'ge vorhanden sind. Falls nicht, werden sie angelegt.'
         Visible = False
         OnClick = EvalPerformanceInfo1Click
+      end
+      object mnDBAuswahl: TMenuItem
+        Caption = 'DB-Auswahl'
+        object mnTestDB: TMenuItem
+          AutoCheck = True
+          Caption = 'Test'
+          Checked = True
+          GroupIndex = 1
+          RadioItem = True
+          OnClick = mnTestDBClick
+        end
+        object mnProduktionDB: TMenuItem
+          AutoCheck = True
+          Caption = 'Produktion'
+          GroupIndex = 1
+          RadioItem = True
+          OnClick = mnProduktionDBClick
+        end
       end
     end
     object Hilfe: TMenuItem

@@ -135,6 +135,7 @@ type
     property ProbePruefauftraege[Index: Integer]: TPruefAuftrag read GetProbePruefauftraege write SetProbePruefauftraege;
     property Datei: string read fDatei write fDatei;
     property Genehmigungen: TGenehmigungsListe read fGenehmigungen write fGenehmigungen;
+    property SatzNr1: Integer read fSatzNr;
   end;
 
   TProbenListe = class(TBasisList<TProbe>)
