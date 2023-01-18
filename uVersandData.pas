@@ -61,6 +61,7 @@ type
     mtVersandDtlGenehmigt: TSmallintField;
     mtVersandDtlGenehmigtImg: TBlobField;
     mtVersandDtlPortalBemerkung: TMemoField;
+    mtVersandMstNotizVorhanden: TSmallintField;
     procedure DataModuleCreate(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
     procedure mtVersandMstNewRecord(DataSet: TDataSet);
@@ -155,7 +156,8 @@ begin
                                             '', // TimeStamp
                                             aFormularTyp,
                                             false, // Dummy-Version
-                                            mPruefSatz.LadisPruefsatz.PaNr
+                                            mPruefSatz.LadisPruefsatz.PaNr,
+                                            '' //Portal-Notizen
                                              ));
     finally
       mBemerkungPI.Free;

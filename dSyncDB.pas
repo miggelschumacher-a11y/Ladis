@@ -26,10 +26,11 @@ type
     procedure MakSelectSql(aSql: TStrings);
     procedure PrepPB_WhereSql;
     procedure PrepPI_WhereSql;
+    procedure PrepUlfdWhereSql;
     procedure PrepVersionWhereSql;
     procedure PrepStatusWhereSql(aStatus: array of TGenehmigungAenderStatus); overload;
   public
-    function LadeDaten(aQuery: TADOQuery; const aPI: string; aStatus: array of TGenehmigungAenderStatus; aPB: Int64; aPbVersionInt: integer): Boolean;
+    function LadeDaten(aQuery: TADOQuery; const aPI: string; aStatus: array of TGenehmigungAenderStatus; aPB: Int64; aPbVersionInt, aULfd: integer): Boolean;
     function LadeProbe(aPI: int64; aStatus: array of TGenehmigungAenderStatus): Boolean;
     class procedure StaticGenehmigungPruefAuftraege(aProbenSatzNr: Integer; var aData: ProbenType; aStatus: array of TGenehmigungAenderStatus; aResetChangeStatus: Boolean; aUlfd: Integer = 0);
     class procedure StaticDelete(const aPI: string; aUlfd: Integer);
@@ -37,20 +38,24 @@ type
     procedure GenehmigungPruefAuftraege(aProbenSatzNr: Integer; var aData: ProbenType; aStatus: array of TGenehmigungAenderStatus; aResetChangeStatus: Boolean; aUlfd: Integer = 0);
     function SetExtraFields(const aPI: string; aDruckKz, aOnHold, aNachMuster, aSPBVers: Integer; const aSPB_PAs: string; aSPB_Dat: TDatetime; const aSPB_Beurteilung: string; aRecID: Integer = 0): Integer;
     class function StaticSetExtraFields(const aPI: string; aDruckKz, aOnHold, aNachMuster, aSPBVers: Integer; const aSPB_PAs: string; aSPB_Dat: TDatetime; const aSPB_Beurteilung: string; aRecID: Integer = 0): Integer; static;
+    class function StaticLadeNotizenProbenAnalyse(aPI: Int64; aUlfd: Integer; var aNotizen: string): Boolean; static;
     class procedure StaticSetGenehmigt(const aPI: string; aUlfd, aGenehmigt, aMitarbeiterNr: Integer; aDatum: TDatetime; aStatus: TGenehmigungAenderStatus = genKeineAenderung); static;
     procedure SetGenehmigt(const aPI: string; aUlfd, aGenehmigt, aMitarbeiterNr: Integer; aDatum: TDatetime; aStatus: TGenehmigungAenderStatus = genKeineAenderung);
     procedure GenehmigungPruefauftrag(var aData: ProbenType; aPruefSatz: TPruefsatz; aResetChangeStatus: Boolean; aProbenSatzNr: Integer = 0);
     function LadePerPruefberichtNr(aPB: Int64; aPbVersionInt: integer): Boolean;
+    function LadePerUlfd(aPI: Int64; aULfd: integer): Boolean;
     procedure Delete(const aPI: string; aUlfd: Integer);
     function NeuPbVerlauf(aDatumZeitE, aDatumZeitL: TDatetime; aPbNr: Int64; aPbKorrNr, aPA: Integer; aPI: Int64; aUlfd, aAnalyseNr, aKundeNr, aLaborleiter, aPbWesen, aGenehmigt, aGenehmigtWer: Integer; aGenehmigtDat: TDatetime; const aKommentar: string; aTerminDatum: TDatetime; aAenderStatus: TGenehmigungAenderStatus): Integer;
     class function StaticNeuPbVerlauf(aDatumZeitE, aDatumZeitL: TDatetime; aPbNr: Int64; aPbKorrNr, aPA: Integer; aPI: Int64; aUlfd, aAnalyseNr, aKundeNr, aLaborleiter, aPbWesen, aGenehmigt, aGenehmigtWer: Integer; aGenehmigtDat: TDatetime; const aKommentar: string; aTerminDatum: TDatetime; aAenderStatus: TGenehmigungAenderStatus): Integer; static;
+    function LadeNotizenPI(const aData: ProbenType): Boolean;
+    function LadeNotizenProbenAnalyse(aPI: Int64; aULfd: integer; var aNotizen: string): Boolean;
   end;
 
 implementation
 
 {%CLASSGROUP 'System.Classes.TPersistent'}
 
-uses Funktion, Calls, Variants, JclStrings, uConvertDatum, Sonstig, dDB, uException;
+uses Funktion, Calls, Variants, JclStrings, uConvertDatum, Sonstig, dDB, uException, uProbe;
 
 {$R *.dfm}
 {
@@ -175,7 +180,7 @@ begin
   end;//if
 end;
 
-function TSyncData.LadeDaten(aQuery: TADOQuery; const aPI: string; aStatus: array of TGenehmigungAenderStatus; aPB: Int64; aPbVersionInt: integer): Boolean;
+function TSyncData.LadeDaten(aQuery: TADOQuery; const aPI: string; aStatus: array of TGenehmigungAenderStatus; aPB: Int64; aPbVersionInt, aULfd: integer): Boolean;
 var
   mPara : TParameter;
   I: Integer;
@@ -197,6 +202,14 @@ begin
         mPara.DataType := TFieldType.ftString;
         mPara.Size := Length(aPI);
         mPara.Value := aPI;
+      end;
+
+      mPara := aQuery.Parameters.FindParam('P_ULfd');
+      if (mPara <> nil)
+      then begin
+        mPara.Direction := TParameterDirection.pdInput;
+        mPara.DataType := TFieldType.ftInteger;
+        mPara.Value := aUlfd;
       end;
 
       for I := 0 to Length(aStatus)-1
@@ -238,6 +251,34 @@ begin
   end;
 end;
 
+function TSyncData.LadeNotizenPI(const aData: ProbenType): Boolean;
+begin
+  result := LadeProbe(ValI(TProbe.Static_GetPI(aData)),
+                      [] //aStatus:
+                      );
+end;
+
+function TSyncData.LadeNotizenProbenAnalyse(aPI: Int64; aULfd: integer; var aNotizen: string): Boolean;
+begin
+  aNotizen := '';
+  result := false;
+
+  PrepPI_WhereSql;
+  PrepUlfdWhereSql;
+
+  if LadeDaten(qrAuftraege,
+               IntToStr(aPI),
+               [], // Status
+               0, //PB,
+               0, //PbVersionInt,
+               aUlfd
+               )
+  then begin
+    result := true;
+    aNotizen := qrAuftraege.FieldByName('KommentareVSTool').AsString;
+  end;//if
+end;
+
 function TSyncData.LadePerPruefberichtNr(aPB: Int64; aPbVersionInt: integer): Boolean;
 begin
   fWhereSql.Clear;
@@ -247,7 +288,22 @@ begin
                       '', // PI
                       [], // Status
                       aPB,
-                      aPbVersionInt
+                      aPbVersionInt,
+                      0 //Ulfd
+                      );
+end;
+
+function TSyncData.LadePerUlfd(aPI: Int64; aULfd: integer): Boolean;
+begin
+  fWhereSql.Clear;
+  PrepPI_WhereSql;
+  PrepUlfdWhereSql;
+  result := LadeDaten(qrAuftraege,
+                      IntToStr(aPI),
+                      [], // Status
+                      0, // PB,
+                      0, // PbVersionInt
+                      aUlfd
                       );
 end;
 
@@ -261,7 +317,8 @@ begin
                         IntToStr(aPI),
                         aStatus,
                         0,// PB,
-                        0// PbVersionInt
+                        0,// PbVersionInt
+                        0 // ulfd
                         );
   except
     on E : Exception do
@@ -364,7 +421,14 @@ begin
     if(i < Length(aStatus)-1)
     then s := s + ',';
   end;
-  fWhereSql.Add('and AenderStatus in ('+s+')');
+
+  if(Trim(s) <> '')
+  then fWhereSql.Add('and AenderStatus in ('+s+')');
+end;
+
+procedure TSyncData.PrepUlfdWhereSql;
+begin
+  fWhereSql.Add('and P_ULfd = :P_ULfd');
 end;
 
 procedure TSyncData.PrepVersionWhereSql;
@@ -456,6 +520,18 @@ begin
   end;
 end;
 
+class function TSyncData.StaticLadeNotizenProbenAnalyse(aPI: Int64; aUlfd: Integer; var aNotizen: string): Boolean;
+var
+  mSyncData : TSyncData;
+begin
+  mSyncData := TSyncData.Create(nil);
+  try
+    result := mSyncData.LadeNotizenProbenAnalyse(aPI, aUlfd, aNotizen);
+  finally
+    mSyncData.Free;
+  end;
+end;
+
 class function TSyncData.StaticNeuPbVerlauf(aDatumZeitE, aDatumZeitL: TDatetime; aPbNr: Int64; aPbKorrNr, aPA: Integer; aPI: Int64; aUlfd, aAnalyseNr, aKundeNr, aLaborleiter, aPbWesen, aGenehmigt, aGenehmigtWer: Integer; aGenehmigtDat: TDatetime; const aKommentar: string; aTerminDatum: TDatetime; aAenderStatus: TGenehmigungAenderStatus): Integer;
 var
   mSyncData : TSyncData;
@@ -512,6 +588,15 @@ end;
 
 
 end.
+
+
+
+
+
+
+
+
+
 
 
 

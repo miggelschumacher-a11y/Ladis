@@ -46,7 +46,7 @@ type
   TPruefeEineGenehmigungFn = reference to function(aProbe: TProbe):Boolean;
   TSucheVersandCheckFn = reference to function(aDataset: TDataset; aVersandCheckList: TVersandCheckList):TVersandCheck;
   TCheckKundeKomplettAuftragFn = reference to function(aDataset: TDataset; var aKundeNr: integer):Boolean;
-
+  TSucheVersandNotizenFn = reference to procedure(aPI: Int64; aUlfd: integer);
 
   EPbVersandManager = class(ELadisException)
   end;
@@ -375,7 +375,7 @@ type
     (Z.B �0000000000�)
     }
     function CheckEinenVersand(aPI: int64; const aPB, aPbMitVersion: string; aAnalyseNr: Integer; const aAnalyseBez: string; aKundeNr: Integer; const aKundeName, aDateinamePB: string; aDB_ID, aUlfd: Integer; aBrukerFehlt: Boolean; const aProbe: TProbe; aVersandCheck: TVersandCheck; const aZusatzInfo: string = ''): Boolean;
-    function PruefeGenehmigungen(aDataset: TDataset; aCheckEinenVersandFn: TCheckEinenVersandFn; aAddFehlerFn: TAddFehlerFn; aPruefeEineGenehmigungFn: TPruefeEineGenehmigungFn; aVersandCheckList: TVersandCheckList; aSucheVersandCheckFn: TSucheVersandCheckFn; aClearFehler: Boolean = false): Boolean;
+    function PruefeGenehmigungen(aDataset: TDataset; aCheckEinenVersandFn: TCheckEinenVersandFn; aAddFehlerFn: TAddFehlerFn; aPruefeEineGenehmigungFn: TPruefeEineGenehmigungFn; aVersandCheckList: TVersandCheckList; aSucheVersandCheckFn: TSucheVersandCheckFn; aSucheVersandNotizenFn: TSucheVersandNotizenFn; aClearFehler: Boolean = false): Boolean;
     {{
     Sucht den Datensatz mit der Datei in "fBackupVersandList"
     und prueft, ob der Kunde darin dem Kunden aus dem Parameter �aKunde� entspricht
@@ -551,7 +551,7 @@ const
   cDummyKundeNr = -1;
 
 {
-************************************************************************************************************************************************************************************************************************************************** TVersandCheck ***************************************************************************************************************************************************************************************************************************************************
+************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************ TVersandCheck *************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
 //1 Es wird nur die Prüfberichts-Nummer gebraucht.
 constructor TVersandCheck.Create(const aPbMitVersion: string);
@@ -585,7 +585,8 @@ begin
                    '', //  aFileTimeStamp
                    TFormularTyp.ftUnbestimmt,
                    false, // Genehmigt
-                   0 // PaNr
+                   0, // PaNr
+                   '' // Portal-Notizen
                    );
 
   fVersandCheckListe := TBasisList<TFehlerType>.Create();
@@ -599,7 +600,7 @@ end;
 
 
 {
-************************************************************************************************************************************************************************************************************************************************ EPbVersandAbbruch *************************************************************************************************************************************************************************************************************************************************
+********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** EPbVersandAbbruch ***********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
 constructor EPbVersandAbbruch.Create;
 begin
@@ -607,7 +608,7 @@ begin
 end;
 
 {
-************************************************************************************************************************************************************************************************************************************************ TPbVersandManager *************************************************************************************************************************************************************************************************************************************************
+********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TPbVersandManager ***********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
 {{
 Constructor Create overrides the inherited Create.
@@ -2271,7 +2272,8 @@ begin
             aFormularTyp,
             fPbVersandDB.Genehmigt(mPbNummer,mVersion.PbVersionInt),
             { TODO -cPa-Nr : Pa-Nr }
-            0 // PaNr
+            0, // PaNr
+            '' // Portal-Notizen
             )// Create
           ); //Add
       except
@@ -2875,7 +2877,9 @@ begin
               TFormularTyp(fPbVersandDB.SelectQuery.FieldByName('FormularTyp').AsInteger),
               fPbVersandDB.Genehmigt(TPbVersand.StaticGetPB(VersandDatasetDB.FieldByName('PB').AsString),
                                                             mVersion.PbVersionInt),
-              0 // PaNr
+              0, // PaNr
+              { TODO : Portal-Notizen }
+              '' // Portal-Notizen
               ));
       finally
         mVersion.Free;
@@ -3761,8 +3765,10 @@ var
   mOk: Boolean;
   mVersion: TVersion;
   mSyncData: TSyncData;
+  mNotizVorhanden: Boolean;
 begin
   mOk := True;
+  mNotizVorhanden := false;
   mProbe := TProbe.Create();
   mVersion:= TVersion.Create;
   mVersandCheckList:= TVersandCheckList.Create;
@@ -3815,10 +3821,11 @@ begin
                                  // Prüfen, ob die Genehmigungen im Portal geändert wurden.
                                  mLadisProbe := aProbe.LadisProbe;
 //                                 Es ist möglich, dass die Routine "StaticGenehmigungPruefAuftraege" mehrfach mit den gleichen Parametern aufgerufen wird.
-//                                 Das bedeutet, dass die gleichen Datensätze aus der Datenbank mehr geladen geladen werden müssen.
+//                                 Das bedeutet, dass die gleichen Datensätze aus der Datenbank mehrfach geladen geladen werden müssen.
 //                                 Daher muss der Parameter "aResetChangeStatus" auf false gesetzt werden.
-//                                 Damit wird sichergestellt, dass die Daten aus der Datenbank mehrfach geladen werden können.
+//                                 Damit wird sichergestellt, dass die Daten aus der Datenbank auch mehr als einmal geladen werden können.
 //                                 Sonst funktioniert das Prüfen der Genehmigungen mit den gleichen Parametern nur beim ersten Aufruf.
+                                   { TODO : Code so ändern, dass die Routine nur noch einmal aufgerufen wird }
                                  TSyncData.StaticGenehmigungPruefAuftraege(aProbe.SatzNr,
                                                                            mLadisProbe,
                                                                            [TGenehmigungAenderStatus.genNichtGenehmigt,TGenehmigungAenderStatus.genGenehmigt],
@@ -3844,7 +3851,16 @@ begin
                                  finally
                                    mFindVersandCheckList.Free;
                                  end;
-                               end
+                               end,
+                               nil // TSucheVersandNotizenFn
+//                               procedure(aPI: Int64; aUlfd: integer)
+//                               var
+//                                 mNotizen: string;
+//                               begin
+//                                 if not mNotizVorhanden
+//                                 and TSyncData.StaticLadeNotizenProbenAnalyse(aPI, aUlfd, mNotizen)
+//                                 then mNotizVorhanden := (Trim(mNotizen) <> '');
+//                               end
                                ) // PruefeGenehmigungen
     then mOk := false
     else mAlleGenehmigtInDatei := true;
@@ -3858,12 +3874,21 @@ begin
       then aAnalyseDataset.FieldByName('PortalBemerkung').AsString := mSyncData.qrAuftraege.FieldByName('KommentareVSTool').AsString
       else aAnalyseDataset.FieldByName('PortalBemerkung').AsString := '';
 
+      if not mNotizVorhanden
+      then mNotizVorhanden := Trim(aAnalyseDataset.FieldByName('PortalBemerkung').AsString) <> '';
+
       if mProbe.LoadProbePerPB(aAnalyseDataset.FieldByName('PB').AsString)
       then begin
         mLadisProbe := mProbe.LadisProbe;
-    //          aAnalyseDataset.FieldByName('Bemerkung').AsString := GetStrEx(mLadisProbe.Infos, Length(mLadisProbe.Infos));
         aAnalyseDataset.FieldByName('Bemerkung').AsString :=  BemerkungFileOpen(mLadisProbe, false);
+
+        if not mNotizVorhanden
+        then mNotizVorhanden := Trim(aAnalyseDataset.FieldByName('Bemerkung').AsString) <> '';
+
         aAnalyseDataset.FieldByName('BemerkungPbWesen').AsString := GetStrEx(mLadisProbe.Infos, Length(mLadisProbe.Infos));
+
+        if not mNotizVorhanden
+        then mNotizVorhanden := Trim(aAnalyseDataset.FieldByName('BemerkungPbWesen').AsString) <> '';
       end;//if
 
       aAnalyseDataset.Next;
@@ -3877,10 +3902,11 @@ begin
 
   aDateiDataset.Edit;
   aDateiDataset.FieldByName('Genehmigt').AsInteger := Integer(mAlleGenehmigtInDatei);
+  aDateiDataset.FieldByName('NotizVorhanden').AsInteger := Integer(mNotizVorhanden);
   aDateiDataset.Post;
 end;
 
-function TPbVersandManager.PruefeGenehmigungen(aDataset: TDataset; aCheckEinenVersandFn: TCheckEinenVersandFn; aAddFehlerFn: TAddFehlerFn; aPruefeEineGenehmigungFn: TPruefeEineGenehmigungFn; aVersandCheckList: TVersandCheckList; aSucheVersandCheckFn: TSucheVersandCheckFn; aClearFehler: Boolean = false): Boolean;
+function TPbVersandManager.PruefeGenehmigungen(aDataset: TDataset; aCheckEinenVersandFn: TCheckEinenVersandFn; aAddFehlerFn: TAddFehlerFn; aPruefeEineGenehmigungFn: TPruefeEineGenehmigungFn; aVersandCheckList: TVersandCheckList; aSucheVersandCheckFn: TSucheVersandCheckFn; aSucheVersandNotizenFn: TSucheVersandNotizenFn; aClearFehler: Boolean = false): Boolean;
 var
   mID, mFehlerID: Integer;
   mFehlerInfo: TStringList;
@@ -3924,6 +3950,9 @@ begin
             if aCheckEinenVersandFn(mProbe, mPtrVersandCheck, mPbNrText)
             then begin
               // Die Probe konnte per PB-Nr geladen werden.
+              // Vermerk für das Prüfen des Ladens per PB-Nr in Versand-Check eintragen.
+              mPtrVersandCheck.VersandCheckListe.add(fhlPIperPBladen);
+
               // Jetzt die Genehmigung prüfen.
               if(aPruefeEineGenehmigungFn(mProbe))
               then mPtrVersandCheck.Genehmigt := true
@@ -3936,9 +3965,15 @@ begin
               // Vermerk für das Prüfen der Genehmigung in Versand-Check eintragen.
               // Das ist zwar nicht nötig, aber es vervollständigt die Information für den PB
               mPtrVersandCheck.VersandCheckListe.Add(fhlGenehmigung);
+
+              // Jetzt prüfen, ob Notizen vorhanden sind
+              // Für mPtrVersandCheck.VersandCheckListe ist kein Eintrag erforderlich.
+//              TSyncData.StaticLadeNotizenProbenAnalyse();
+              if (Assigned(aSucheVersandNotizenFn))
+              then aSucheVersandNotizenFn(aDataset.FieldByname('PI').AsLargeInt,
+                                          aDataset.FieldByname('Ulfd').AsLargeInt);
             end;//if
-            // Vermerk für das Prüfen des Ladens per PB-Nr in Versand-Check eintragen.
-            mPtrVersandCheck.VersandCheckListe.add(fhlPIperPBladen);
+
           end;//if
 
 //          aProbe: TProbe;
@@ -4049,7 +4084,8 @@ begin
                           '', // Timestamp
                           TFormularTyp.ftUnbestimmt,
                           false,
-                          0 // PaNr
+                          0, // PaNr
+                          '' // Portal-Notizen
                           ));
     finally
       mFindListe.Free;
@@ -5168,7 +5204,7 @@ begin
 end;
 
 {
-***************************************************************************************************************************************************************************************************************************************************** TVersion *****************************************************************************************************************************************************************************************************************************************************
+*************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TVersion ***************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
 procedure TVersion.SetPbVersion(const Value: string);
 begin

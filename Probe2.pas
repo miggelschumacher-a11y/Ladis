@@ -674,7 +674,8 @@ begin
        0, //  ADataRowID,
        aULfd,
        aProbePruefauftrag.PaNr,
-       Boolean(aProbePruefauftrag.Genehmigt)
+       Boolean(aProbePruefauftrag.Genehmigt),
+       '' // Portal-Notizen
        ));
 end;
 
@@ -3510,7 +3511,8 @@ begin
                                                  FormatDateTime(cStrTimestamp,TFile.GetLastWriteTime(mBrukerDateiname)),
                                                  TFormularTyp.ftBruker,
                                                  TProbe.StaticGenehmigt(Data,aPruefsatz.ULfd),
-                                                 aPruefsatz.PaNr
+                                                 aPruefsatz.PaNr,
+                                                 '' //Portal-Notizen
                                                  );
               finally
                 mVersion.Free;

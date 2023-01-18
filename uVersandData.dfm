@@ -279,6 +279,10 @@ object VersandData: TVersandData
       item
         Name = 'Genehmigt'
         DataType = ftSmallint
+      end
+      item
+        Name = 'NotizVorhanden'
+        DataType = ftSmallint
       end>
     IndexDefs = <>
     IndexFieldNames = 'Datei'
@@ -332,6 +336,10 @@ object VersandData: TVersandData
     end
     object mtVersandMstGenehmigt: TSmallintField
       FieldName = 'Genehmigt'
+      OnGetText = mtVersandMstGenehmigtGetText
+    end
+    object mtVersandMstNotizVorhanden: TSmallintField
+      FieldName = 'NotizVorhanden'
       OnGetText = mtVersandMstGenehmigtGetText
     end
   end

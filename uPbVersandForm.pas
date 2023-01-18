@@ -140,7 +140,8 @@ type
       TVersandFormOrdnerTyp = ( vsoOut, vsoArchiv, vsoTemplateDE, vsoTemplateEN);
   private
     const
-      cGridDateiCol_Genehmigt = 7;
+      cGridDateiCol_Genehmigt = 8;
+      cGridDateiCol_Notiz = cGridDateiCol_Genehmigt + 1;
     var
       fPbVersandManager: TPbVersandManager;
       fMitarbeiterNr: Integer;
@@ -823,6 +824,20 @@ begin
       mImage.Free;
     end;
   end;
+
+  if(Column.Field.FieldName = 'NotizVorhanden')
+  then begin
+    mImage:= TPngImage.Create;
+    try
+      if(grdDatei.DataSource.DataSet.FieldByName('NotizVorhanden').AsInteger = 1)
+      then mImage.LoadFromFile(NormDirVz + 'icons\flag_green.png')
+      else mImage.LoadFromFile(NormDirVz + 'icons\flag_red.png');
+
+      grdDatei.Canvas.Draw(Rect.Left + (Rect.Right - Rect.Left) div 2 - mImage.Width div 2, Rect.Top, mImage);
+    finally
+      mImage.Free;
+    end;
+  end;
 end;
 
 procedure TPbVersandForm.grdDateiGetCellProps(Sender: TObject; Field: TField; AFont: TFont; var Background: TColor);
@@ -850,7 +865,9 @@ begin
   grdDatei.MouseToCell(x,y,mCol, mRow);
 
   if (mCol = cGridDateiCol_Genehmigt)
-  then grdDatei.Hint := 'Genehmigt'
+  then grdDatei.Hint := 'Genehmigung'
+  else if (mCol = cGridDateiCol_Notiz)
+  then grdDatei.Hint := 'Notizen'
   else grdDatei.Hint := '';
 
   Application.ActivateHint(Mouse.CursorPos);
@@ -1182,8 +1199,8 @@ end;
 
 procedure TPbVersandForm.srcVersandMstDataChange(Sender: TObject; Field: TField);
 begin
-  if Assigned(srcVersandMst.DataSet)then
-    stbGrid.SimpleText := Format('%d Datensätze',[srcVersandMst.DataSet.RecordCount]);
+  if Assigned(srcVersandMst.DataSet)
+  then stbGrid.SimpleText := Format('%d Datensätze',[srcVersandMst.DataSet.RecordCount]);
 end;
 
 procedure TPbVersandForm.srcVersandMstUpdateData(Sender: TObject);

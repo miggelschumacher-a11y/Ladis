@@ -286,7 +286,9 @@ object PbVersandForm: TPbVersandForm
           Align = alClient
           BorderStyle = bsNone
           DataSource = srcVersandMst
+          ParentShowHint = False
           PopupMenu = popDatei
+          ShowHint = True
           TabOrder = 0
           TitleFont.Charset = DEFAULT_CHARSET
           TitleFont.Color = clWindowText
@@ -374,6 +376,14 @@ object PbVersandForm: TPbVersandForm
               ReadOnly = True
               Title.Alignment = taCenter
               Title.Caption = 'G'
+              Width = 25
+              Visible = True
+            end
+            item
+              Expanded = False
+              FieldName = 'NotizVorhanden'
+              Title.Alignment = taCenter
+              Title.Caption = 'N'
               Width = 25
               Visible = True
             end>
@@ -840,7 +850,6 @@ object PbVersandForm: TPbVersandForm
             DataSource = srcVersandDtl
             ReadOnly = True
             TabOrder = 0
-            ExplicitTop = 26
           end
           object JvPanel4: TJvPanel
             Left = 0
@@ -850,8 +859,6 @@ object PbVersandForm: TPbVersandForm
             Align = alClient
             BevelOuter = bvNone
             TabOrder = 1
-            ExplicitTop = 107
-            ExplicitHeight = 108
             object DBText6: TDBText
               AlignWithMargins = True
               Left = 3
@@ -875,8 +882,6 @@ object PbVersandForm: TPbVersandForm
               DataSource = srcVersandDtl
               ReadOnly = True
               TabOrder = 0
-              ExplicitTop = 26
-              ExplicitHeight = 79
             end
           end
         end

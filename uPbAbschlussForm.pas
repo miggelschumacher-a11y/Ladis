@@ -148,6 +148,7 @@ begin
            mFindVersandCheckList.Free;
          end;
        end,
+       nil, // TSucheVersandNotizenFn -> wird hier nicht gebraucht
        true // Alle Fehler aus Dataset löschen
        )
     then begin
