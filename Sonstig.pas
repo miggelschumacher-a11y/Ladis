@@ -2423,10 +2423,11 @@ end;
 
 //MD 14.10.2011 Beginn
 function DecodeStruktur(StrukString:char11; Quote:Boolean):astring;             //MD 08.06.2012
-var st,sh    : astring;
+var st,sh, s   : astring;
     Stufe, I : integer;
 begin
   result:= '';
+  s := strip(StrukString);
   if strip(StrukString) = '' then
     exit   //leerer StrukString übergeben
   else
@@ -2435,11 +2436,13 @@ begin
       I:= 0;
       while i < Stufe do
         begin
-          sh:= copy(Strukstring,(I * 2) + 1, 2);
+          if(i < Stufe-1)
+          then sh:= copy(Strukstring,(I * 2) + 1, 2)
+          else sh:= copy(Strukstring,(I * 2) + 1, 3);
+
           if I=0
-            then st:= copy(sh,2,1)
-          else
-             st:= st + '.' + stri(vali(sh));
+          then st:= copy(sh,2,1)
+          else st:= st + '.' + stri(vali(sh));
          I:= I + 1;
         end;
       if Quote then result := '"' + st + '"'
