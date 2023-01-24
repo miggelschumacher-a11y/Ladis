@@ -2974,7 +2974,7 @@ begin
   end; // if
   Data.PruefAuftrag[Ulfd].Genehmigt := PSatz.PBGenehmigung.Genehmigt;
 
-  // Die Checkbox wird "chkGenehmigt" gesetzt
+  // Die Checkbox "chkGenehmigt" wird gesetzt
   // Dabei ist zu beachten, dass der OnClick-Handler abgeschaltet wird.
   // OnClick-Handler merken
   mOrgGenehmigtClickFn := chkGenehmigt.OnClick;

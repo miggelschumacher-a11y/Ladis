@@ -9387,13 +9387,6 @@ begin
             end;
       end;
 
-  // Prüfen, ob es Änderungen im Portal gab.
-  TSyncData.StaticGenehmigungPruefAuftraege(snr,
-                                            Data,
-                                            [TGenehmigungAenderStatus.genNichtGenehmigt,TGenehmigungAenderStatus.genGenehmigt],
-                                            true // aResetChangeStatus
-                                            );
-
   Clear(MerkUnterauftrag,Sizeof(MerkUnterauftrag));
   MerkListboxNummern:=TStringlist.Create;
   MerkListboxUnterauftrag:=TStringlist.Create;
@@ -9610,6 +9603,14 @@ begin
   StatusZeile.Panels.Items[1].Text:='';
 
   Load;
+
+    // Prüfen, ob es Änderungen im Portal gab.
+  TSyncData.StaticGenehmigungPruefAuftraege(snr,
+                                            Data,
+                                            [TGenehmigungAenderStatus.genNichtGenehmigt,TGenehmigungAenderStatus.genGenehmigt],
+                                            true // aResetChangeStatus
+                                            );
+
   Merk:=Data;
   KundeAendern1Click(nil);
   j:=0;

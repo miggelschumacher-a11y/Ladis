@@ -846,13 +846,13 @@ end;
 
 procedure TProbeAuswahl.SatzEingabe(Pnr,Dat,Lfd:integer; ArchivMonat:TMonatJahr;aStapelAbschlussPB: TStapelAbschlussPB = nil);
 begin
-  if CheckZugriffT(61)=false then exit;
-  if FProbenBegleitscheinScanModus then
-  begin
-    FProbeEin := TProbeEin.CreateProbeEin();
-  end
-  else
-    Application.CreateForm(TProbeEin,FProbeEin);
+  if CheckZugriffT(61)=false
+  then exit;
+
+  if FProbenBegleitscheinScanModus
+  then FProbeEin := TProbeEin.CreateProbeEin()
+  else Application.CreateForm(TProbeEin,FProbeEin);
+
   FProbeEin.prpAuftragOhnePi := FAuftragOhnePi;
   FProbeEin.prpMsgWin := self.Handle;
   FProbeEin.Visible := false;
