@@ -283,6 +283,10 @@ object VersandData: TVersandData
       item
         Name = 'NotizVorhanden'
         DataType = ftSmallint
+      end
+      item
+        Name = 'AlleNotizen'
+        DataType = ftBlob
       end>
     IndexDefs = <>
     IndexFieldNames = 'Datei'
@@ -341,6 +345,9 @@ object VersandData: TVersandData
     object mtVersandMstNotizVorhanden: TSmallintField
       FieldName = 'NotizVorhanden'
       OnGetText = mtVersandMstGenehmigtGetText
+    end
+    object mtVersandMstAlleNotizen: TBlobField
+      FieldName = 'AlleNotizen'
     end
   end
   object srcVersandDtl: TJvDataSource

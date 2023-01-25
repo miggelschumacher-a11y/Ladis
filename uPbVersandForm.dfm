@@ -277,117 +277,6 @@ object PbVersandForm: TPbVersandForm
         Constraints.MinHeight = 150
         Constraints.MinWidth = 555
         TabOrder = 0
-        object grdDatei: TJvDBGrid
-          AlignWithMargins = True
-          Left = 3
-          Top = 106
-          Width = 923
-          Height = 546
-          Align = alClient
-          BorderStyle = bsNone
-          DataSource = srcVersandMst
-          ParentShowHint = False
-          PopupMenu = popDatei
-          ShowHint = True
-          TabOrder = 0
-          TitleFont.Charset = DEFAULT_CHARSET
-          TitleFont.Color = clWindowText
-          TitleFont.Height = -11
-          TitleFont.Name = 'Tahoma'
-          TitleFont.Style = []
-          OnDrawColumnCell = grdDateiDrawColumnCell
-          OnKeyDown = grdDateiKeyDown
-          OnKeyUp = grdDateiKeyUp
-          OnMouseMove = grdDateiMouseMove
-          AutoAppend = False
-          OnGetCellProps = grdDateiGetCellProps
-          BevelInner = bvNone
-          BevelOuter = bvNone
-          SelectColumnsDialogStrings.Caption = 'Select columns'
-          SelectColumnsDialogStrings.OK = '&OK'
-          SelectColumnsDialogStrings.NoSelectionWarning = 'At least one column must be visible!'
-          CanDelete = False
-          EditControls = <>
-          RowsHeight = 17
-          TitleRowHeight = 17
-          OnCheckIfBooleanField = grdAnalyseCheckIfBooleanField
-          Columns = <
-            item
-              Expanded = False
-              FieldName = 'NurDateiname'
-              PopupMenu = popDatei
-              ReadOnly = True
-              Title.Caption = 'Datei'
-              Width = 300
-              Visible = True
-            end
-            item
-              Expanded = False
-              FieldName = 'KundeNr'
-              PopupMenu = popDatei
-              ReadOnly = True
-              Title.Caption = 'Kunde-Nr.'
-              Width = 55
-              Visible = True
-            end
-            item
-              Expanded = False
-              FieldName = 'KundeName'
-              PopupMenu = popDatei
-              ReadOnly = True
-              Title.Caption = 'Kunde'
-              Width = 175
-              Visible = True
-            end
-            item
-              Expanded = False
-              FieldName = 'AnzPB'
-              PopupMenu = popDatei
-              ReadOnly = True
-              Title.Caption = '# PB'
-              Visible = True
-            end
-            item
-              Expanded = False
-              FieldName = 'Ok'
-              PopupMenu = popDatei
-              Visible = True
-            end
-            item
-              Expanded = False
-              FieldName = 'EigeneEmail'
-              PopupMenu = popDatei
-              Title.Caption = 'Eigene Email'
-              Visible = True
-            end
-            item
-              Expanded = False
-              FieldName = 'VersandStatus'
-              PopupMenu = popDatei
-              ReadOnly = True
-              Title.Caption = 'VS-Status'
-              Width = 100
-              Visible = True
-            end
-            item
-              Alignment = taCenter
-              Expanded = False
-              FieldName = 'Genehmigt'
-              ReadOnly = True
-              Title.Alignment = taCenter
-              Title.Caption = 'G'
-              Width = 25
-              Visible = True
-            end
-            item
-              Expanded = False
-              FieldName = 'NotizVorhanden'
-              Title.Alignment = taCenter
-              Title.Caption = 'N'
-              Width = 25
-              Visible = True
-            end>
-        end
         object JvDBNavigator1: TJvDBNavigator
           Left = 0
           Top = 674
@@ -397,7 +286,7 @@ object PbVersandForm: TPbVersandForm
           VisibleButtons = [nbFirst, nbPrior, nbNext, nbLast, nbPost]
           Align = alBottom
           Kind = dbnHorizontal
-          TabOrder = 1
+          TabOrder = 0
         end
         object JvGroupBox3: TJvGroupBox
           AlignWithMargins = True
@@ -411,7 +300,7 @@ object PbVersandForm: TPbVersandForm
           Margins.Bottom = 5
           Align = alTop
           Caption = 'In Datei-Ergebnissen suchen'
-          TabOrder = 2
+          TabOrder = 1
           object Label4: TLabel
             Left = 12
             Top = 57
@@ -477,7 +366,7 @@ object PbVersandForm: TPbVersandForm
           Width = 75
           Height = 25
           Caption = 'Alle Ok'
-          TabOrder = 4
+          TabOrder = 3
           OnClick = JvBitBtn2Click
         end
         object JvBitBtn3: TJvBitBtn
@@ -486,7 +375,7 @@ object PbVersandForm: TPbVersandForm
           Width = 75
           Height = 25
           Caption = 'Alle nicht Ok'
-          TabOrder = 5
+          TabOrder = 4
           OnClick = JvBitBtn3Click
         end
         object JvBitBtn4: TJvBitBtn
@@ -495,7 +384,7 @@ object PbVersandForm: TPbVersandForm
           Width = 146
           Height = 25
           Caption = 'Alle eigene Mail'
-          TabOrder = 6
+          TabOrder = 5
           OnClick = JvBitBtn4Click
         end
         object JvBitBtn5: TJvBitBtn
@@ -504,7 +393,7 @@ object PbVersandForm: TPbVersandForm
           Width = 146
           Height = 25
           Caption = 'Alle in eine Mail pro Kunde'
-          TabOrder = 7
+          TabOrder = 6
           OnClick = JvBitBtn5Click
         end
         object btnAuswahlEigeneMail: TJvBitBtn
@@ -513,7 +402,7 @@ object PbVersandForm: TPbVersandForm
           Width = 163
           Height = 25
           Caption = 'Auswahl eigene Mail'
-          TabOrder = 8
+          TabOrder = 7
           OnClick = btnAuswahlEigeneMailClick
         end
         object btnAuswahlInEineMailProKunde: TJvBitBtn
@@ -522,7 +411,7 @@ object PbVersandForm: TPbVersandForm
           Width = 163
           Height = 25
           Caption = 'Auswahl in eine Mail pro Kunde'
-          TabOrder = 9
+          TabOrder = 8
           OnClick = btnAuswahlInEineMailProKundeClick
         end
         object btnAuswahlNichtOk: TJvBitBtn
@@ -531,7 +420,7 @@ object PbVersandForm: TPbVersandForm
           Width = 95
           Height = 25
           Caption = 'Auswahl nicht Ok'
-          TabOrder = 10
+          TabOrder = 9
           OnClick = btnAuswahlNichtOkClick
         end
         object btnAuswahlOk: TJvBitBtn
@@ -540,8 +429,172 @@ object PbVersandForm: TPbVersandForm
           Width = 95
           Height = 25
           Caption = 'Auswahl Ok'
-          TabOrder = 11
+          TabOrder = 10
           OnClick = btnAuswahlOkClick
+        end
+        object JvPanel2: TJvPanel
+          Left = 0
+          Top = 103
+          Width = 929
+          Height = 552
+          Align = alClient
+          BevelOuter = bvNone
+          TabOrder = 11
+          ExplicitTop = 80
+          ExplicitWidth = 1414
+          ExplicitHeight = 699
+          object Splitter1: TSplitter
+            Left = 0
+            Top = 355
+            Width = 929
+            Height = 5
+            Cursor = crVSplit
+            Align = alBottom
+            ExplicitTop = 508
+          end
+          object grdDatei: TJvDBGrid
+            AlignWithMargins = True
+            Left = 3
+            Top = 3
+            Width = 923
+            Height = 349
+            Align = alClient
+            BorderStyle = bsNone
+            DataSource = srcVersandMst
+            ParentShowHint = False
+            PopupMenu = popDatei
+            ShowHint = True
+            TabOrder = 0
+            TitleFont.Charset = DEFAULT_CHARSET
+            TitleFont.Color = clWindowText
+            TitleFont.Height = -11
+            TitleFont.Name = 'Tahoma'
+            TitleFont.Style = []
+            OnDrawColumnCell = grdDateiDrawColumnCell
+            OnKeyDown = grdDateiKeyDown
+            OnKeyUp = grdDateiKeyUp
+            OnMouseMove = grdDateiMouseMove
+            AutoAppend = False
+            OnGetCellProps = grdDateiGetCellProps
+            BevelInner = bvNone
+            BevelOuter = bvNone
+            SelectColumnsDialogStrings.Caption = 'Select columns'
+            SelectColumnsDialogStrings.OK = '&OK'
+            SelectColumnsDialogStrings.NoSelectionWarning = 'At least one column must be visible!'
+            CanDelete = False
+            EditControls = <>
+            RowsHeight = 17
+            TitleRowHeight = 17
+            OnCheckIfBooleanField = grdAnalyseCheckIfBooleanField
+            Columns = <
+              item
+                Expanded = False
+                FieldName = 'NurDateiname'
+                PopupMenu = popDatei
+                ReadOnly = True
+                Title.Caption = 'Datei'
+                Width = 300
+                Visible = True
+              end
+              item
+                Expanded = False
+                FieldName = 'KundeNr'
+                PopupMenu = popDatei
+                ReadOnly = True
+                Title.Caption = 'Kunde-Nr.'
+                Width = 55
+                Visible = True
+              end
+              item
+                Expanded = False
+                FieldName = 'KundeName'
+                PopupMenu = popDatei
+                ReadOnly = True
+                Title.Caption = 'Kunde'
+                Width = 175
+                Visible = True
+              end
+              item
+                Expanded = False
+                FieldName = 'AnzPB'
+                PopupMenu = popDatei
+                ReadOnly = True
+                Title.Caption = '# PB'
+                Visible = True
+              end
+              item
+                Expanded = False
+                FieldName = 'Ok'
+                PopupMenu = popDatei
+                Visible = True
+              end
+              item
+                Expanded = False
+                FieldName = 'EigeneEmail'
+                PopupMenu = popDatei
+                Title.Caption = 'Eigene Email'
+                Visible = True
+              end
+              item
+                Expanded = False
+                FieldName = 'VersandStatus'
+                PopupMenu = popDatei
+                ReadOnly = True
+                Title.Caption = 'VS-Status'
+                Width = 100
+                Visible = True
+              end
+              item
+                Alignment = taCenter
+                Expanded = False
+                FieldName = 'Genehmigt'
+                ReadOnly = True
+                Title.Alignment = taCenter
+                Title.Caption = 'G'
+                Width = 25
+                Visible = True
+              end
+              item
+                Expanded = False
+                FieldName = 'NotizVorhanden'
+                Title.Alignment = taCenter
+                Title.Caption = 'N'
+                Width = 25
+                Visible = True
+              end>
+          end
+          object JvPanel6: TJvPanel
+            Left = 0
+            Top = 360
+            Width = 929
+            Height = 192
+            Align = alBottom
+            BevelOuter = bvNone
+            TabOrder = 1
+            object Label12: TLabel
+              Left = 0
+              Top = 0
+              Width = 929
+              Height = 13
+              Align = alTop
+              Caption = 'Notizen'
+              ExplicitWidth = 36
+            end
+            object DBMemo3: TDBMemo
+              Left = 0
+              Top = 13
+              Width = 929
+              Height = 179
+              Align = alClient
+              DataField = 'AlleNotizen'
+              DataSource = srcVersandMst
+              ReadOnly = True
+              ScrollBars = ssBoth
+              TabOrder = 0
+              ExplicitTop = 0
+              ExplicitHeight = 192
+            end
+          end
         end
       end
       object pnPB: TJvPanel
@@ -583,15 +636,16 @@ object PbVersandForm: TPbVersandForm
           AllowInsert = False
           ColCount = 2
           DataSource = srcVersandDtl
-          PanelHeight = 181
+          PanelHeight = 120
           PanelWidth = 230
           ParentShowHint = False
           PopupMenu = PopupMenu1
           TabOrder = 0
-          RowCount = 2
           ShowHint = True
           OnDblClick = grdAnalyseDblClick
           OnPaintPanel = grdAnalysePaintPanel
+          ExplicitWidth = 323
+          ExplicitHeight = 360
           object Panel1: TPanel
             Left = 0
             Top = 0
@@ -702,54 +756,6 @@ object PbVersandForm: TPbVersandForm
               BevelOuter = bvNone
               Transparent = True
               OnGetGraphicClass = imgGenehmigtGetGraphicClass
-            end
-          end
-          object Panel2: TPanel
-            Left = 0
-            Top = 110
-            Width = 230
-            Height = 71
-            Align = alClient
-            BevelOuter = bvNone
-            Caption = 'Panel2'
-            TabOrder = 1
-            object Label12: TLabel
-              AlignWithMargins = True
-              Left = 6
-              Top = 0
-              Width = 224
-              Height = 13
-              Margins.Left = 6
-              Margins.Top = 0
-              Margins.Right = 0
-              Margins.Bottom = 0
-              Align = alTop
-              Caption = 'Notiz aus Portal'
-              Font.Charset = DEFAULT_CHARSET
-              Font.Color = clWindowText
-              Font.Height = -11
-              Font.Name = 'Tahoma'
-              Font.Style = [fsBold]
-              ParentFont = False
-              ExplicitWidth = 88
-            end
-            object mmPortalNotiz: TDBMemo
-              AlignWithMargins = True
-              Left = 3
-              Top = 16
-              Width = 224
-              Height = 52
-              Hint = 'Nicht bearbeitbar'
-              Align = alClient
-              BevelEdges = [beTop]
-              BevelInner = bvNone
-              BevelOuter = bvNone
-              Color = clInfoBk
-              DataField = 'PortalBemerkung'
-              DataSource = srcVersandDtl
-              ReadOnly = True
-              ScrollBars = ssBoth
-              TabOrder = 0
             end
           end
         end

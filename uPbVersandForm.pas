@@ -83,8 +83,10 @@ type
       PopupMenu1: TPopupMenu;
       PIffnen1: TMenuItem;
       Panel1: TPanel;
-      mmPortalNotiz: TDBMemo;
-    Panel2: TPanel;
+    JvPanel2: TJvPanel;
+    JvPanel6: TJvPanel;
+    Splitter1: TSplitter;
+    DBMemo3: TDBMemo;
     Label12: TLabel;
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
     procedure btnOrdnerDurchSuchenClick(Sender: TObject);
@@ -178,8 +180,8 @@ uses
   Vcl.Imaging.pngimage, uProbe, uFehler, uFehlerMemData, uProbenAnalyse, uException;
 
 const
-  cKachelHoehe = 200;
-  cKachelBreite = 260;
+  cKachelHoehe = 120;
+  cKachelBreite = 230;
 
 {
 ************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************ TPbVersandForm ************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
@@ -794,15 +796,15 @@ end;
 
 procedure TPbVersandForm.grdAnalysePaintPanel(DBCtrlGrid: TDBCtrlGrid; Index: Integer);
 begin
-  if(index = grdAnalyse.PanelIndex)
-  then begin
-    mmPortalNotiz.Color := clInfoBk;
-    mmPortalNotiz.ScrollBars := TScrollStyle.ssBoth;
-  end else
-  begin
-    mmPortalNotiz.Color := grdAnalyse.Color;
-    mmPortalNotiz.ScrollBars := TScrollStyle.ssNone;
-  end;//if
+//  if(index = grdAnalyse.PanelIndex)
+//  then begin
+//    mmPortalNotiz.Color := clInfoBk;
+//    mmPortalNotiz.ScrollBars := TScrollStyle.ssBoth;
+//  end else
+//  begin
+//    mmPortalNotiz.Color := grdAnalyse.Color;
+//    mmPortalNotiz.ScrollBars := TScrollStyle.ssNone;
+//  end;//if
 end;
 
 procedure TPbVersandForm.grdDateiDrawColumnCell(Sender: TObject; const Rect: TRect; DataCol: Integer; Column: TColumn; State: TGridDrawState);
@@ -830,8 +832,7 @@ begin
     mImage:= TPngImage.Create;
     try
       if(grdDatei.DataSource.DataSet.FieldByName('NotizVorhanden').AsInteger = 1)
-      then mImage.LoadFromFile(NormDirVz + 'icons\flag_green.png')
-      else mImage.LoadFromFile(NormDirVz + 'icons\flag_red.png');
+      then mImage.LoadFromFile(NormDirVz + 'icons\exclamation.png');
 
       grdDatei.Canvas.Draw(Rect.Left + (Rect.Right - Rect.Left) div 2 - mImage.Width div 2, Rect.Top, mImage);
     finally
@@ -1083,6 +1084,8 @@ begin
                                                  grdAnalyse.DataSource.DataSet);
       grdDatei.DataSource.DataSet.Next;
     end;//while
+
+    fPbVersandManager.ErmittleNotizenPerPB;
   finally
     Enabled := true;
   end;
