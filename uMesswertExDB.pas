@@ -163,8 +163,8 @@ begin
       aQuery.Open;
       result := aQuery.Active;
     except
-      on E : Exception do
-        raise Exception.CreateFmt('TPuefsatzDB.LadeDaten'+#13#10+'%s',[E.Message]);
+      on E : Exception
+      do raise Exception.CreateFmt('TMesswertExDB.LadeDaten'+#13#10+'%s',[E.Message]);
     end;
   finally
     aQuery.EnableControls;

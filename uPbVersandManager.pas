@@ -3827,6 +3827,7 @@ begin
 //                                 Sonst funktioniert das Prüfen der Genehmigungen mit den gleichen Parametern nur beim ersten Aufruf.
                                    { TODO : Code so ändern, dass die Routine nur noch einmal aufgerufen wird }
                                  TSyncData.StaticGenehmigungPruefAuftraege(aProbe.SatzNr,
+                                                                           aProbe.MonatJahr,
                                                                            mLadisProbe,
                                                                            [TGenehmigungAenderStatus.genNichtGenehmigt,TGenehmigungAenderStatus.genGenehmigt],
                                                                            true, // aResetChangeStatus
