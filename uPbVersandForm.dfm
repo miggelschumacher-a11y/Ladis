@@ -440,24 +440,12 @@ object PbVersandForm: TPbVersandForm
           Align = alClient
           BevelOuter = bvNone
           TabOrder = 11
-          ExplicitTop = 80
-          ExplicitWidth = 1414
-          ExplicitHeight = 699
-          object Splitter1: TSplitter
-            Left = 0
-            Top = 355
-            Width = 929
-            Height = 5
-            Cursor = crVSplit
-            Align = alBottom
-            ExplicitTop = 508
-          end
           object grdDatei: TJvDBGrid
             AlignWithMargins = True
             Left = 3
             Top = 3
             Width = 923
-            Height = 349
+            Height = 546
             Align = alClient
             BorderStyle = bsNone
             DataSource = srcVersandMst
@@ -563,38 +551,6 @@ object PbVersandForm: TPbVersandForm
                 Visible = True
               end>
           end
-          object JvPanel6: TJvPanel
-            Left = 0
-            Top = 360
-            Width = 929
-            Height = 192
-            Align = alBottom
-            BevelOuter = bvNone
-            TabOrder = 1
-            object Label12: TLabel
-              Left = 0
-              Top = 0
-              Width = 929
-              Height = 13
-              Align = alTop
-              Caption = 'Notizen'
-              ExplicitWidth = 36
-            end
-            object DBMemo3: TDBMemo
-              Left = 0
-              Top = 13
-              Width = 929
-              Height = 179
-              Align = alClient
-              DataField = 'AlleNotizen'
-              DataSource = srcVersandMst
-              ReadOnly = True
-              ScrollBars = ssBoth
-              TabOrder = 0
-              ExplicitTop = 0
-              ExplicitHeight = 192
-            end
-          end
         end
       end
       object pnPB: TJvPanel
@@ -629,23 +585,23 @@ object PbVersandForm: TPbVersandForm
           Left = 0
           Top = 122
           Width = 477
-          Height = 362
+          Height = 230
           Hint = 'Doppelklick '#246'ffnet Probe'
           Align = alClient
           AllowDelete = False
           AllowInsert = False
           ColCount = 2
           DataSource = srcVersandDtl
-          PanelHeight = 120
+          PanelHeight = 115
           PanelWidth = 230
           ParentShowHint = False
           PopupMenu = PopupMenu1
           TabOrder = 0
+          RowCount = 2
           ShowHint = True
           OnDblClick = grdAnalyseDblClick
           OnPaintPanel = grdAnalysePaintPanel
-          ExplicitWidth = 323
-          ExplicitHeight = 360
+          ExplicitHeight = 311
           object Panel1: TPanel
             Left = 0
             Top = 0
@@ -827,9 +783,9 @@ object PbVersandForm: TPbVersandForm
         end
         object JvPanel3: TJvPanel
           Left = 0
-          Top = 484
+          Top = 352
           Width = 477
-          Height = 215
+          Height = 347
           Align = alBottom
           BevelOuter = bvNone
           TabOrder = 2
@@ -850,7 +806,7 @@ object PbVersandForm: TPbVersandForm
             Left = 3
             Top = 22
             Width = 471
-            Height = 78
+            Height = 97
             Align = alTop
             DataField = 'Bemerkung'
             DataSource = srcVersandDtl
@@ -859,12 +815,14 @@ object PbVersandForm: TPbVersandForm
           end
           object JvPanel4: TJvPanel
             Left = 0
-            Top = 103
+            Top = 122
             Width = 477
-            Height = 112
+            Height = 110
             Align = alClient
             BevelOuter = bvNone
             TabOrder = 1
+            ExplicitTop = 103
+            ExplicitHeight = 112
             object DBText6: TDBText
               AlignWithMargins = True
               Left = 3
@@ -882,12 +840,44 @@ object PbVersandForm: TPbVersandForm
               Left = 3
               Top = 22
               Width = 471
-              Height = 87
+              Height = 85
               Align = alClient
               DataField = 'BemerkungPbWesen'
               DataSource = srcVersandDtl
               ReadOnly = True
               TabOrder = 0
+              ExplicitHeight = 87
+            end
+          end
+          object JvPanel6: TJvPanel
+            Left = 0
+            Top = 232
+            Width = 477
+            Height = 115
+            Align = alBottom
+            BevelOuter = bvNone
+            TabOrder = 2
+            object Label12: TLabel
+              Left = 0
+              Top = 0
+              Width = 477
+              Height = 13
+              Align = alTop
+              Caption = 'Notizen aus Portal'
+              ExplicitWidth = 87
+            end
+            object DBMemo3: TDBMemo
+              Left = 0
+              Top = 13
+              Width = 477
+              Height = 102
+              Align = alClient
+              DataField = 'AlleNotizen'
+              DataSource = srcVersandMst
+              ReadOnly = True
+              ScrollBars = ssBoth
+              TabOrder = 0
+              ExplicitHeight = 118
             end
           end
         end

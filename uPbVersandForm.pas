@@ -85,9 +85,8 @@ type
       Panel1: TPanel;
     JvPanel2: TJvPanel;
     JvPanel6: TJvPanel;
-    Splitter1: TSplitter;
-    DBMemo3: TDBMemo;
     Label12: TLabel;
+    DBMemo3: TDBMemo;
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
     procedure btnOrdnerDurchSuchenClick(Sender: TObject);
     function grdAnalyseCheckIfBooleanField(Grid: TJvDBGrid; Field: TField; var StringForTrue, StringForFalse: string): Boolean;
@@ -180,7 +179,7 @@ uses
   Vcl.Imaging.pngimage, uProbe, uFehler, uFehlerMemData, uProbenAnalyse, uException;
 
 const
-  cKachelHoehe = 120;
+  cKachelHoehe = 115;
   cKachelBreite = 230;
 
 {
@@ -1073,17 +1072,29 @@ begin
 end;
 
 procedure TPbVersandForm.PruefeGenehmigungen(aShowFehlerForm: Boolean);
+var
+  mOrgMstID: integer;
 begin
   fPbVersandManager.PbVersandFehler.Clear;
   Enabled := false;
   try
+    mOrgMstID := grdDatei.DataSource.DataSet.FieldByName('ID').AsInteger;
     grdDatei.DataSource.DataSet.First;
+    fProgressbarData.Max := fPbVersandManager.VersandListe.Count;
+    fProgressbarData.Info := 'Prüfe Genehmigungen';
+    fProgressbarData.UntenText := '';
+    SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaStart), Integer(fProgressbarData));
+
     while not grdDatei.DataSource.DataSet.Eof
     do begin
+      SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaProgress), Integer(fProgressbarData));
       fPbVersandManager.PruefeDateiGenehmigungen(grdDatei.DataSource.DataSet,
                                                  grdAnalyse.DataSource.DataSet);
       grdDatei.DataSource.DataSet.Next;
     end;//while
+    SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaEnd), Integer(fProgressbarData));
+    grdDatei.DataSource.DataSet.Locate('ID',mOrgMstID,[]);
+    Application.ProcessMessages;
 
     fPbVersandManager.ErmittleNotizenPerPB;
   finally

@@ -1915,6 +1915,14 @@ begin
     mOrgMstID := fVersandData.mtVersandMst.FieldByName('ID').AsInteger;
     mOrgDtlID := fVersandData.mtVersandDtl.FieldByName('ID').AsInteger;
     fVersandData.mtVersandMst.First;
+    DoInfo(procedure
+           begin
+             fProgressbarData.Max := VersandListe.Count;
+             fProgressbarData.Info:= 'Suche Notizen';
+             fProgressbarData.UntenText := '';
+             SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaStart), Integer(fProgressbarData))
+           end);
+
     while not fVersandData.mtVersandMst.Eof
     do begin
       mDateiNotiz.Clear;
@@ -1922,8 +1930,13 @@ begin
       fVersandData.mtVersandDtl.First;
       while not fVersandData.mtVersandDtl.Eof
       do begin
-        EvalNotiz(mDateiNotiz,fVersandData.mtVersandDtl.FieldByName('Bemerkung').AsString);
-        EvalNotiz(mDateiNotiz,fVersandData.mtVersandDtl.FieldByName('BemerkungPbWesen').AsString);
+        DoInfo(procedure
+               begin
+                 SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaProgress), Integer(fProgressbarData))
+               end);
+
+//        EvalNotiz(mDateiNotiz,fVersandData.mtVersandDtl.FieldByName('Bemerkung').AsString);
+//        EvalNotiz(mDateiNotiz,fVersandData.mtVersandDtl.FieldByName('BemerkungPbWesen').AsString);
         EvalNotiz(mDateiNotiz,fVersandData.mtVersandDtl.FieldByName('PortalBemerkung').AsString);
         fVersandData.mtVersandDtl.Next;
       end;//while
@@ -1937,8 +1950,17 @@ begin
 
       fVersandData.mtVersandMst.Next;
     end;//while
+
     fVersandData.mtVersandMst.Locate('ID',mOrgMstID,[]);
     fVersandData.mtVersandDtl.Locate('ID', mOrgDtlID,[]);
+
+    DoInfo(procedure
+           begin
+             fProgressbarData.Info := '';
+             fProgressbarData.UntenText := '';
+             SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaEnd), Integer(fProgressbarData));
+           end);
+
   finally
     mDateiNotiz.Free;
   end;
