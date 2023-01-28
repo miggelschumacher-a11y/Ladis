@@ -455,7 +455,7 @@
 			</DCCReference>
 			<DCCReference Include="uEmailDB.pas"/>
 			<DCCReference Include="uEMailForm.pas">
-				<Form>EmailF</Form>
+				<Form>EmailForm</Form>
 			</DCCReference>
 			<DCCReference Include="uErgebnisEx.pas"/>
 			<DCCReference Include="uEvalDB.pas"/>
@@ -710,6 +710,9 @@
 			<DCCReference Include="uArtikelManager.pas">
 				<Form>/  uGlimsErrorLogDB in &apos;uGlimsErrorLogDB.pas&apos; {GlimsErrorLogDB</Form>
 				<DesignClass>TDataModule};</DesignClass>
+			</DCCReference>
+			<DCCReference Include="uEmailEx.pas">
+				<Form>EmailExForm</Form>
 			</DCCReference>
 			<None Include="ModelSupport_Ladis\default.txvpck"/>
 			<None Include="ModelSupport_Ladis\LaDis\default.txvpck"/>

@@ -1,0 +1,111 @@
+object EmailExForm: TEmailExForm
+  Left = 0
+  Top = 0
+  Caption = 'Email'
+  ClientHeight = 575
+  ClientWidth = 1056
+  Color = clBtnFace
+  Font.Charset = DEFAULT_CHARSET
+  Font.Color = clWindowText
+  Font.Height = -11
+  Font.Name = 'Tahoma'
+  Font.Style = []
+  OldCreateOrder = False
+  Position = poScreenCenter
+  PixelsPerInch = 96
+  TextHeight = 13
+  object JvPanel1: TJvPanel
+    AlignWithMargins = True
+    Left = 10
+    Top = 0
+    Width = 1036
+    Height = 565
+    Margins.Left = 10
+    Margins.Top = 0
+    Margins.Right = 10
+    Margins.Bottom = 10
+    Align = alClient
+    BevelOuter = bvNone
+    TabOrder = 0
+    ExplicitLeft = 376
+    ExplicitTop = 280
+    ExplicitWidth = 185
+    ExplicitHeight = 41
+    object pnTop: TJvPanel
+      Left = 0
+      Top = 0
+      Width = 1036
+      Height = 41
+      Align = alTop
+      BevelOuter = bvNone
+      TabOrder = 0
+      ExplicitLeft = 320
+      ExplicitTop = 160
+      ExplicitWidth = 185
+    end
+    object pnMiddle: TJvPanel
+      Left = 0
+      Top = 41
+      Width = 1036
+      Height = 458
+      Align = alClient
+      BevelOuter = bvNone
+      TabOrder = 1
+      ExplicitLeft = 328
+      ExplicitTop = 168
+      ExplicitWidth = 185
+      ExplicitHeight = 41
+      object grdEmail: TJvDBUltimGrid
+        Left = 0
+        Top = 0
+        Width = 1036
+        Height = 458
+        Align = alClient
+        BorderStyle = bsNone
+        DataSource = srcEmail
+        TabOrder = 0
+        TitleFont.Charset = DEFAULT_CHARSET
+        TitleFont.Color = clWindowText
+        TitleFont.Height = -11
+        TitleFont.Name = 'Tahoma'
+        TitleFont.Style = []
+        BevelInner = bvNone
+        SelectColumnsDialogStrings.Caption = 'Select columns'
+        SelectColumnsDialogStrings.OK = '&OK'
+        SelectColumnsDialogStrings.NoSelectionWarning = 'At least one column must be visible!'
+        EditControls = <>
+        RowsHeight = 17
+        TitleRowHeight = 17
+      end
+    end
+    object pnBottom: TJvPanel
+      Left = 0
+      Top = 524
+      Width = 1036
+      Height = 41
+      Align = alBottom
+      BevelOuter = bvNone
+      TabOrder = 2
+      ExplicitLeft = 336
+      ExplicitTop = 184
+      ExplicitWidth = 185
+    end
+    object JvDBNavigator1: TJvDBNavigator
+      Left = 0
+      Top = 499
+      Width = 1036
+      Height = 25
+      DataSource = srcEmail
+      Align = alBottom
+      Kind = dbnHorizontal
+      TabOrder = 3
+      ExplicitLeft = 400
+      ExplicitTop = 408
+      ExplicitWidth = 240
+    end
+  end
+  object srcEmail: TJvDataSource
+    Left = 560
+    Top = 184
+  end
+end

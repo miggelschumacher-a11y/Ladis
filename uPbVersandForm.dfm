@@ -601,7 +601,6 @@ object PbVersandForm: TPbVersandForm
           ShowHint = True
           OnDblClick = grdAnalyseDblClick
           OnPaintPanel = grdAnalysePaintPanel
-          ExplicitHeight = 311
           object Panel1: TPanel
             Left = 0
             Top = 0
@@ -821,8 +820,6 @@ object PbVersandForm: TPbVersandForm
             Align = alClient
             BevelOuter = bvNone
             TabOrder = 1
-            ExplicitTop = 103
-            ExplicitHeight = 112
             object DBText6: TDBText
               AlignWithMargins = True
               Left = 3
@@ -846,7 +843,6 @@ object PbVersandForm: TPbVersandForm
               DataSource = srcVersandDtl
               ReadOnly = True
               TabOrder = 0
-              ExplicitHeight = 87
             end
           end
           object JvPanel6: TJvPanel
@@ -877,7 +873,6 @@ object PbVersandForm: TPbVersandForm
               ReadOnly = True
               ScrollBars = ssBoth
               TabOrder = 0
-              ExplicitHeight = 118
             end
           end
         end

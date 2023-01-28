@@ -831,7 +831,7 @@ begin
     mImage:= TPngImage.Create;
     try
       if(grdDatei.DataSource.DataSet.FieldByName('NotizVorhanden').AsInteger = 1)
-      then mImage.LoadFromFile(NormDirVz + 'icons\exclamation.png');
+      then mImage.LoadFromFile(NormDirVz + 'icons\page_white_text_width.png');
 
       grdDatei.Canvas.Draw(Rect.Left + (Rect.Right - Rect.Left) div 2 - mImage.Width div 2, Rect.Top, mImage);
     finally
