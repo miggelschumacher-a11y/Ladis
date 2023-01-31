@@ -9603,7 +9603,6 @@ begin
   StatusZeile.Panels.Items[1].Text:='';
 
   Load;
-
     // Prüfen, ob es Änderungen im Portal gab.
   TSyncData.StaticGenehmigungPruefAuftraege(snr,
                                             ArchivMj,

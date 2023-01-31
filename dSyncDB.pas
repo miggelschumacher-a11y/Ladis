@@ -81,7 +81,7 @@ end;
 
 procedure TSyncData.DBBeforeConnect(Sender: TObject);
 begin
-  DB.ConnectionString := Main.prpConnectionString01;
+  DB.ConnectionString := Main.CurrentConString;
 //  TMain.LogEvent('procedure TSyncData.DBBeforeConnect -> Conn-String: ' +DB.ConnectionString);
 end;
 
@@ -113,22 +113,27 @@ begin
     then begin
       for i:=1 to MaxPruefAuftrag
       do begin
-          if(aUlfd > 0)
-          and (aUlfd <> i)
-          then continue;
+        if(aUlfd > 0)
+        and (aUlfd <> i)
+        or(aData.PruefAuftrag[i].Art <=0)
+        then continue;
 
-          mPruefsatz := TPruefsatz.CreateSimple;
-          try
-            if (mPruefsatz.LoadPruefsatz(TPruefsatz.StaticGetPruefKey(aData.PIDat,aData.PILfd,i)))
-            then GenehmigungPruefauftrag(aData,
-                                         mPruefsatz,
-                                         aResetChangeStatus
-                                         );
-          finally
-            mPruefsatz.Free;
-          end;
-      end;//if
+        mPruefsatz := TPruefsatz.CreateSimple;
+        try
+          if not (mPruefsatz.LoadPruefsatz(TPruefsatz.StaticGetPruefKey(aData.PIDat,aData.PILfd,i)))
+          then raise ELadisException.CreateFmt('Kann Genehmigung aus Portal nicht übernehmen!'
+                                               +#13#10+'PI: %s'
+                                               +#13#10+'Prüfsatz mit Lfd-Nr: %d konnte nicht geladen werden!',[mPiStr,i]);
 
+          GenehmigungPruefauftrag(aData,
+                                  mPruefsatz,
+                                  aResetChangeStatus
+                                  );
+        finally
+          mPruefsatz.Free;
+        end;
+      end;//for
+      fProbe.LadisProbe := aData;
       fProbe.SaveProbe();
     end;//if
   except
@@ -147,7 +152,7 @@ begin
   if (aData.PruefAuftrag[i].Art>0)
   and (qrAuftraege.Locate('P_ULfd',i,[]))
   // Gibt es Änderungen aus dem Portal?
-  and (TGenehmigungAenderStatus(qrAuftraege.FieldByName('AenderStatus').AsInteger) <> TGenehmigungAenderStatus.genKeineAenderung)
+//  and (TGenehmigungAenderStatus(qrAuftraege.FieldByName('AenderStatus').AsInteger) <> TGenehmigungAenderStatus.genKeineAenderung)
   then begin
     // Im Feld "Status" ist der Wert für "Genehmigt"
     aData.PruefAuftrag[i].Genehmigt := qrAuftraege.FieldByName('Status').AsInteger;
@@ -166,22 +171,46 @@ begin
     if(aSaveProbe = true )
     then fProbe.SaveProbe();
 
+//    trace(Format('TSyncData.GenehmigungPruefauftrag -> DB %s',[qrAuftraege.Connection.ConnectionString]));
     mLadisPruefsatz := aPruefsatz.LadisPruefsatz;
-    mLadisPruefsatz.PBGenehmigung.Wer := 0;
-    mLadisPruefsatz.PBGenehmigung.Dat := 0;
-    mLadisPruefsatz.PBGenehmigung.Zeit := 0;
-    mLadisPruefsatz.PBGenehmigung.Genehmigt := aData.PruefAuftrag[i].Genehmigt;
+    mLadisPruefsatz.PBGenehmigung.Genehmigt := qrAuftraege.FieldByName('Status').AsInteger;
 //    mLadisPruefsatz.Status := aData.PruefAuftrag[i].Status;
 
-    if(mLadisPruefsatz.PBGenehmigung.Genehmigt = 1)
+    if(qrAuftraege.FieldByName('Status').AsInteger = 1)
     then begin
       mLadisPruefsatz.PBGenehmigung.Wer := qrAuftraege.FieldByName('LaborLeiter').AsInteger;
       mLadisPruefsatz.PBGenehmigung.Dat := Sonstig.DatumVali(FormatDateTime('dd.mm.yyyy',qrAuftraege.FieldByName('Genehmigt_Dat').AsDateTime));
       mLadisPruefsatz.PBGenehmigung.Zeit := Sonstig.ZeitVali(FormatDateTime('hh:nn',qrAuftraege.FieldByName('Genehmigt_Dat').AsDateTime));
+    end
+    else begin
+      mLadisPruefsatz.PBGenehmigung.Wer := 0;
+      mLadisPruefsatz.PBGenehmigung.Dat := 0;
+      mLadisPruefsatz.PBGenehmigung.Zeit := 0;
     end; // if
 
+//    trace(#13#10);
+//    trace(Format('TSyncData.GenehmigungPruefauftrag'
+//                 +#13#10+'PI: %s ULfd-Nr: %d'
+//                 +#13#10+'mLadisPruefsatz.PBGenehmigung.Wer = %d'
+//                 +#13#10+'mLadisPruefsatz.PBGenehmigung.Dat = %d'
+//                 +#13#10+'mLadisPruefsatz.PBGenehmigung.Zeit = %d',
+//                 [TProbe.Static_GetPI(aData),i,
+//                  mLadisPruefsatz.PBGenehmigung.Wer,
+//                  mLadisPruefsatz.PBGenehmigung.Dat,
+//                  mLadisPruefsatz.PBGenehmigung.Zeit]));
+
     aPruefsatz.LadisPruefsatz := mLadisPruefsatz;
-    aPruefsatz.SavePruefSatz;
+
+    if (aPruefsatz.SavePruefSatz = TSaveAction.svaNone)
+    then raise ELadisException.CreateFmt('Kann Genehmigung aus Portal nicht übernehmen!'
+                                         +#13#10+'PI: %s'
+                                         +#13#10+'Konnte Prüfsatz mit Lfd-Nr: %d nicht speichern!',[TProbe.Static_GetPI(aData),i]);
+
+//    trace(Format('TSyncData.GenehmigungPruefauftrag'
+//                 +#13#10+'PI: %s ULfd-Nr: %d'
+//                 +#13#10+'qrAuftraege.FieldByName("Status").AsInteger = %d'
+//                 +#13#10+'Prüfsatz gespeichert.',
+//                 [TProbe.Static_GetPI(aData),i,qrAuftraege.FieldByName('Status').AsInteger]));
 
     if(aResetChangeStatus)
     then SetGenehmigt( GetPiKey(aData.PiDat,aData.PILfd),
@@ -224,16 +253,17 @@ begin
         mPara.Value := aUlfd;
       end;
 
-      for I := 0 to Length(aStatus)-1
-      do begin
-        mPara := aQuery.Parameters.FindParam('Status' + IntToStr(i));
-        if (mPara <> nil)
-        then begin
-          mPara.Direction := TParameterDirection.pdInput;
-          mPara.DataType := TFieldType.ftInteger;
-          mPara.Value := Integer(aStatus[i]);
-        end;
-      end;//for
+// TODO:
+//    for I := 0 to Length(aStatus)-1
+//    do begin
+//      mPara := aQuery.Parameters.FindParam('Status' + IntToStr(i));
+//      if (mPara <> nil)
+//      then begin
+//        mPara.Direction := TParameterDirection.pdInput;
+//        mPara.DataType := TFieldType.ftInteger;
+//        mPara.Value := Integer(aStatus[i]);
+//      end;
+//    end;//for
 
       mPara := aQuery.Parameters.FindParam('PbNr');
       if (mPara <> nil)
@@ -251,7 +281,7 @@ begin
         mPara.Value := aPbVersionInt;
       end;
 
-//      LadisSaveToFile(aQuery.SQL);
+      LadisSaveToFile(aQuery.SQL);
       aQuery.Open;
       result := not aQuery.IsEmpty;
     except
@@ -324,7 +354,7 @@ begin
   try
     fWhereSql.Clear;
     PrepPI_WhereSql;
-    PrepStatusWhereSql(aStatus);
+//    PrepStatusWhereSql(aStatus);
     result := LadeDaten(qrAuftraege,
                         IntToStr(aPI),
                         aStatus,
@@ -605,6 +635,7 @@ end;
 
 
 end.
+
 
 
 

@@ -285,10 +285,8 @@ type
     property prpPI_Nr: string read getPI_Nr;
     property prpStapelAbschlussPB: TStapelAbschlussPB read fprpStapelAbschlussPB
       write fprpStapelAbschlussPB;
-    property GenehmigungSyncDB: TSyncData read fGenehmigungSyncDB
-      write fGenehmigungSyncDB;
-    property onPollenanalysePruefen: TPollenanalysePruefen
-      read fonPollenanalysePruefen write fonPollenanalysePruefen;
+    property GenehmigungSyncDB: TSyncData read fGenehmigungSyncDB write fGenehmigungSyncDB;
+    property onPollenanalysePruefen: TPollenanalysePruefen read fonPollenanalysePruefen write fonPollenanalysePruefen;
   end;
 
 implementation
@@ -2949,30 +2947,30 @@ begin
   fGenehmigungsDatum := TConvertDatum.StaticIntDateToDateTime(PSatz.PBGenehmigung.Dat);
   TryStrToInt64(prpPI_Nr, mPI64);
 
-  fGenehmigungSyncDB.LadeProbe(mPI64,
-                               [TGenehmigungAenderStatus.genGenehmigt,
-                                TGenehmigungAenderStatus.genNichtGenehmigt]);
-
-  if (fGenehmigungSyncDB.qrAuftraege.Locate('P_ULfd', Ulfd, []))
-  then begin
-    PSatz.PBGenehmigung.Genehmigt := fGenehmigungSyncDB.qrAuftraege.FieldByName('Status').AsInteger;
-//    PSatz.Status := fGenehmigungSyncDB.qrAuftraege.FieldByName('Status').AsInteger;
-
-    if (TGenehmigungAenderStatus(fGenehmigungSyncDB.qrAuftraege.FieldByName('AenderStatus').AsInteger) = TGenehmigungAenderStatus.genGenehmigt)
-    then begin
-      fGenehmigungsDatum := fGenehmigungSyncDB.qrAuftraege.FieldByName('Genehmigt_Dat').AsDateTime;
-      PSatz.PBGenehmigung.Wer := fGenehmigungSyncDB.qrAuftraege.FieldByName('PBWesen').AsInteger;
-      PSatz.PBGenehmigung.Dat := Sonstig.DatumVali(FormatDateTime('dd.mm.yyyy',fGenehmigungSyncDB.qrAuftraege.FieldByName('Genehmigt_Dat').AsDateTime));
-      PSatz.PBGenehmigung.Zeit := Sonstig.ZeitVali(FormatDateTime('hh:nn',fGenehmigungSyncDB.qrAuftraege.FieldByName('Genehmigt_Dat').AsDateTime));
-    end
-    else begin
-      fGenehmigungsDatum := 0;
-      PSatz.PBGenehmigung.Wer := 0;
-      PSatz.PBGenehmigung.Dat := 0;
-      PSatz.PBGenehmigung.Zeit := 0;
-    end; // if
-  end; // if
-  Data.PruefAuftrag[Ulfd].Genehmigt := PSatz.PBGenehmigung.Genehmigt;
+//  fGenehmigungSyncDB.LadeProbe(mPI64,
+//                               [TGenehmigungAenderStatus.genGenehmigt,
+//                                TGenehmigungAenderStatus.genNichtGenehmigt]);
+//
+//  if (fGenehmigungSyncDB.qrAuftraege.Locate('P_ULfd', Ulfd, []))
+//  then begin
+//    PSatz.PBGenehmigung.Genehmigt := fGenehmigungSyncDB.qrAuftraege.FieldByName('Status').AsInteger;
+////    PSatz.Status := fGenehmigungSyncDB.qrAuftraege.FieldByName('Status').AsInteger;
+//
+//    if (fGenehmigungSyncDB.qrAuftraege.FieldByName('Status').AsInteger = 1)
+//    then begin
+//      fGenehmigungsDatum := fGenehmigungSyncDB.qrAuftraege.FieldByName('Genehmigt_Dat').AsDateTime;
+//      PSatz.PBGenehmigung.Wer := fGenehmigungSyncDB.qrAuftraege.FieldByName('PBWesen').AsInteger;
+//      PSatz.PBGenehmigung.Dat := Sonstig.DatumVali(FormatDateTime('dd.mm.yyyy',fGenehmigungSyncDB.qrAuftraege.FieldByName('Genehmigt_Dat').AsDateTime));
+//      PSatz.PBGenehmigung.Zeit := Sonstig.ZeitVali(FormatDateTime('hh:nn',fGenehmigungSyncDB.qrAuftraege.FieldByName('Genehmigt_Dat').AsDateTime));
+//    end
+//    else begin
+//      fGenehmigungsDatum := 0;
+//      PSatz.PBGenehmigung.Wer := 0;
+//      PSatz.PBGenehmigung.Dat := 0;
+//      PSatz.PBGenehmigung.Zeit := 0;
+//    end; // if
+//  end; // if
+//  Data.PruefAuftrag[Ulfd].Genehmigt := PSatz.PBGenehmigung.Genehmigt;
 
   // Die Checkbox "chkGenehmigt" wird gesetzt
   // Dabei ist zu beachten, dass der OnClick-Handler abgeschaltet wird.
@@ -3233,16 +3231,12 @@ begin
         mEvalData.Probe.LadisProbe := Data;
         mEvalData.Probe.FuellePruefauftragsListe;
         mEvalData.Probe.KundenListe.Add(TKunde.create(KuSatz));
-        mEvalData.Probe.PruefsatzListe.Add(TPruefsatz.create(PSatz,
-          TAnalyse.create(AnSatz)));
-        mEvalData.PruefsatzListe.Add(TPruefsatz.create(PSatz,
-          TAnalyse.create(AnSatz), TKunde.create(KuSatz)));
+        mEvalData.Probe.PruefsatzListe.Add(TPruefsatz.create(PSatz,TAnalyse.create(AnSatz)));
+        mEvalData.PruefsatzListe.Add(TPruefsatz.create(PSatz,TAnalyse.create(AnSatz), TKunde.create(KuSatz)));
         // Daten für DB-Synchronisation per Thread
-        TEvalDB.AddPruefsatz(PSatz, mEvalData.PruefListe, TAktion.akKeine,
-          Trim(Strip(Zugriff.Vorname) + ' ' + Strip(Zugriff.Nachname)));
+        TEvalDB.AddPruefsatz(PSatz, mEvalData.PruefListe, TAktion.akKeine,Trim(Strip(Zugriff.Vorname) + ' ' + Strip(Zugriff.Nachname)));
         // Nachricht an Mainform zur DB-Synchronisation senden.
-        SendMessage(Application.MainFormHandle, cOnEvalDB_Call,
-          integer(mEvalData), 0);
+        SendMessage(Application.MainFormHandle, cOnEvalDB_Call,integer(mEvalData), 0);
 
         //
         if Sender = nil then

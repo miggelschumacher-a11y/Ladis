@@ -3,7 +3,7 @@ object EmailExForm: TEmailExForm
   Top = 0
   Caption = 'Email'
   ClientHeight = 575
-  ClientWidth = 1056
+  ClientWidth = 397
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText
@@ -12,13 +12,17 @@ object EmailExForm: TEmailExForm
   Font.Style = []
   OldCreateOrder = False
   Position = poScreenCenter
+  OnClose = FormClose
+  OnCreate = FormCreate
+  OnDestroy = FormDestroy
+  OnShow = FormShow
   PixelsPerInch = 96
   TextHeight = 13
   object JvPanel1: TJvPanel
     AlignWithMargins = True
     Left = 10
     Top = 0
-    Width = 1036
+    Width = 377
     Height = 565
     Margins.Left = 10
     Margins.Top = 0
@@ -27,39 +31,23 @@ object EmailExForm: TEmailExForm
     Align = alClient
     BevelOuter = bvNone
     TabOrder = 0
-    ExplicitLeft = 376
-    ExplicitTop = 280
-    ExplicitWidth = 185
-    ExplicitHeight = 41
-    object pnTop: TJvPanel
-      Left = 0
-      Top = 0
-      Width = 1036
-      Height = 41
-      Align = alTop
-      BevelOuter = bvNone
-      TabOrder = 0
-      ExplicitLeft = 320
-      ExplicitTop = 160
-      ExplicitWidth = 185
-    end
+    ExplicitWidth = 1036
     object pnMiddle: TJvPanel
       Left = 0
-      Top = 41
-      Width = 1036
-      Height = 458
+      Top = 0
+      Width = 377
+      Height = 540
       Align = alClient
       BevelOuter = bvNone
-      TabOrder = 1
-      ExplicitLeft = 328
-      ExplicitTop = 168
-      ExplicitWidth = 185
-      ExplicitHeight = 41
+      TabOrder = 0
+      ExplicitTop = 41
+      ExplicitWidth = 1036
+      ExplicitHeight = 458
       object grdEmail: TJvDBUltimGrid
         Left = 0
         Top = 0
-        Width = 1036
-        Height = 458
+        Width = 377
+        Height = 540
         Align = alClient
         BorderStyle = bsNone
         DataSource = srcEmail
@@ -69,43 +57,50 @@ object EmailExForm: TEmailExForm
         TitleFont.Height = -11
         TitleFont.Name = 'Tahoma'
         TitleFont.Style = []
+        OnDrawColumnCell = grdEmailDrawColumnCell
+        AutoAppend = False
         BevelInner = bvNone
         SelectColumnsDialogStrings.Caption = 'Select columns'
         SelectColumnsDialogStrings.OK = '&OK'
         SelectColumnsDialogStrings.NoSelectionWarning = 'At least one column must be visible!'
+        CanDelete = False
         EditControls = <>
         RowsHeight = 17
         TitleRowHeight = 17
+        OnCheckIfBooleanField = grdEmailCheckIfBooleanField
+        Columns = <
+          item
+            Expanded = False
+            FieldName = 'Email'
+            Title.Caption = 'Email-Adresse'
+            Width = 300
+            Visible = True
+          end
+          item
+            Expanded = False
+            FieldName = 'Aktiv'
+            Width = 32
+            Visible = True
+          end>
       end
-    end
-    object pnBottom: TJvPanel
-      Left = 0
-      Top = 524
-      Width = 1036
-      Height = 41
-      Align = alBottom
-      BevelOuter = bvNone
-      TabOrder = 2
-      ExplicitLeft = 336
-      ExplicitTop = 184
-      ExplicitWidth = 185
     end
     object JvDBNavigator1: TJvDBNavigator
       Left = 0
-      Top = 499
-      Width = 1036
+      Top = 540
+      Width = 377
       Height = 25
       DataSource = srcEmail
       Align = alBottom
       Kind = dbnHorizontal
-      TabOrder = 3
-      ExplicitLeft = 400
-      ExplicitTop = 408
-      ExplicitWidth = 240
+      TabOrder = 1
+      BeforeAction = JvDBNavigator1BeforeAction
+      ExplicitTop = 499
+      ExplicitWidth = 1036
     end
   end
   object srcEmail: TJvDataSource
-    Left = 560
-    Top = 184
+    OnActiveChanged = srcEmailActiveChanged
+    Left = 72
+    Top = 128
   end
 end

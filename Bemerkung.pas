@@ -56,16 +56,17 @@ uses
     FolderName := NormDirVz + 'KUNDEN_BEMERK\' + Copy(str, Length(str) - 7, 8);
     FileName := FolderName + '\' + cxPI + GetPiKey(Data.PiDat,Data.PiLfd) + '.txt';
 
+    str := '';
     // Get default header.
-    str := NormDirVz + 'KUNDEN_BEMERK\default_header.txt';
-    if FileExist(str) then
-    begin
-      f := TStringList.Create();
-      f.LoadFromFile(str);
-      DefaultHeader := f.Text;
-      f.Free;
-      f.Clear;
-    end;
+//    str := NormDirVz + 'KUNDEN_BEMERK\default_header.txt';
+//    if FileExist(str) then
+//    begin
+//      f := TStringList.Create();
+//      f.LoadFromFile(str);
+//      DefaultHeader := f.Text;
+//      f.Free;
+//      f.Clear;
+//    end;
 
     if create then
     begin

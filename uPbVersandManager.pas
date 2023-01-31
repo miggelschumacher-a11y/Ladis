@@ -132,6 +132,7 @@ type
       fBrukerOrdner: string;
       fGreenFlag: TMemoryStream;
       fRedFlag: TMemoryStream;
+      fArchivEmailAdressen: TStringList;
     {{
     GetVersandDtl is the read access method of the VersandDtl property.
     }
@@ -655,6 +656,9 @@ begin
   fGreenFlag.LoadFromFile(NormDirVz + 'icons\flag_green.png');
   fLockDurchsuchen := TCriticalSection.Create();
   fLockFile := TCriticalSection.Create();
+  fArchivEmailAdressen := TStringList.Create();
+  fArchivEmailAdressen.Sorted := true;
+  fArchivEmailAdressen.Duplicates := TDuplicates.dupIgnore;
 end;
 
 {{
@@ -663,6 +667,7 @@ First all owned fields are free'd, finally inherited Destroy is called.
 }
 destructor TPbVersandManager.Destroy;
 begin
+  FreeAndNil(fArchivEmailAdressen);
   FreeAndNil(fLockFile);
   FreeAndNil(fLockDurchsuchen);
   FreeAndNil(fGreenFlag);
@@ -1689,6 +1694,7 @@ var
   mDateiAnhaenge: TStringList;
   mFehlendeDateien: TStringList;
   mMail : TMailItem;
+  mRecipient: Recipient;
 begin
   mKunde := TKunde.CreateSimple;
   mMailItem := fOutlook.CreateItem(olMailItem) as _MailItem;
@@ -1704,15 +1710,15 @@ begin
     mMail := TMailItem.Create(Application);
     fMailList.Add(mMail);
     try
-      if not mKunde.LoadKunde(aKundeNr) then
-        raise EPbVersandManager.CreateFmt('Konnte Kunde mit Nummer "%d" nicht finden!', [aKundeNr]);
+      if not mKunde.LoadKunde(aKundeNr)
+      then raise EPbVersandManager.CreateFmt('Konnte Kunde mit Nummer "%d" nicht finden!', [aKundeNr]);
 
       mEmailAdressen.Sorted := true;
       mEmailAdressen.Duplicates := TDuplicates.dupIgnore;
       LadeEmailAdressen(aKundeNr, mEmailAdressen);
 
-      for I := 0 to aDateien.Count - 1 do
-      begin
+      for I := 0 to aDateien.Count - 1
+      do begin
         if (StrFind(cZusatzEmails, aDateien[I]) > 0)
         then begin
           mZusatzEmailAdressen.Text := aDateien.Values[cZusatzEmails + aDateien[I]];
@@ -1738,12 +1744,14 @@ begin
         // Deutsch
       else mMailItem.HTMLBody := '<HTML>' + LadeEmailTemplate(['HTML', 'BODY'],TSprache.Deutsch) + mSignature + '</HTML>';
 
+
+
+
       // Im Entwicklungs-Modus?
       if Main.prpDevMode
-      then
         // Im Entwicklungs-Modus
         // mMailItem.Recipients.Add('michael.schumacher@intertek.com')
-        mMailItem.Recipients.Add('mike.schumacher@arcor.de')
+      then mMailItem.Recipients.Add('mike.schumacher@arcor.de').Type_ := olTo
       else begin
         // Im Produktiv-Modus
         if (mEmailAdressen.Count > 0) then
@@ -1752,7 +1760,7 @@ begin
           begin
             try
               if (TEmail.StaticIsEmailValid(mEmailAdressen[I]))
-              then mMailItem.Recipients.Add(mEmailAdressen[I]);
+              then mMailItem.Recipients.Add(mEmailAdressen[I]).Type_ := olTo;
             except
               on SysUtils.Exception do
                 raise SysUtils.Exception.CreateFmt('"%s" ist keine gültige Email-Adresse!' + #13 + #10 +
@@ -1763,14 +1771,27 @@ begin
             end;
           end;
         end
-        else
-          LadisMessage(Format('Für Kunde %d ist keine PB-Email hinterlegt!', [aKundeNr]));
+        else LadisMessage(Format('Für Kunde %d ist keine PB-Email hinterlegt!', [aKundeNr]));
       end;
+
+      for I := 0 to fArchivEmailAdressen.Count - 1
+      do begin
+        try
+          if (TEmail.StaticIsEmailValid(fArchivEmailAdressen[I]))
+          then mMailItem.Recipients.Add(fArchivEmailAdressen[I]).type_ := olBCC;
+        except
+          on SysUtils.Exception
+          do raise SysUtils.Exception.CreateFmt('"%s" ist keine gültige Email-Adresse!' + #13 + #10 +
+                                                'Bitte prüfen Sie die Archiv-Email-Adressen',
+                                                [fArchivEmailAdressen[I]]);
+        end;
+      end;//for
 
       mMail.OnSend := OnMailSend;
       mMail.OnWrite := OnMailWrite;
       mMail.OnClose := OnMailClose;
       mMail.ConnectTo(mMailItem);
+
       mMail.Tag := Integer(aDateien);
       SetzeVersandStatus(aDateien, TPbVersandStatus.pbvsFertigFuerVersand);
 
@@ -5245,6 +5266,20 @@ begin
             fProgressbarData.UntenText := '';
             SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaStart), Integer(fProgressbarData));
           end);
+
+
+  TEmail.StaticLadeAdressenVersandBCC(procedure(aEmailDataset: TDataset)
+                                      begin
+                                        fArchivEmailAdressen.Clear;
+                                        aEmailDataset.First;
+                                        while not aEmailDataset.Eof
+                                        do begin
+                                          if(aEmailDataset.FieldByName('Aktiv').AsInteger = 1)
+                                          then fArchivEmailAdressen.Add(Trim(aEmailDataset.FieldByName('Email').AsString));
+                                          aEmailDataset.Next;
+                                        end;//while
+                                      end
+                                      );
 
   try
     for I := 0 to fKundenListe.Count - 1 do

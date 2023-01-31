@@ -350,9 +350,13 @@ object Main: TMain
           OnClick = WirtschaftsprferCSVListe1Click
         end
         object est1: TMenuItem
-          Caption = 'Test'
+          Caption = 'Export in DB '
           OnClick = est1Click
         end
+      end
+      object est2: TMenuItem
+        Caption = 'Test'
+        OnClick = est2Click
       end
     end
     object Datenerfassung1: TMenuItem

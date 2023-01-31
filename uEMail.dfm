@@ -1,5 +1,6 @@
 object Email: TEmail
   OldCreateOrder = False
+  OnCreate = DataModuleCreate
   Height = 259
   Width = 479
   object IdSMTP1: TIdSMTP
@@ -36,12 +37,13 @@ object Email: TEmail
     Top = 112
   end
   object DB: TADOConnection
+    Connected = True
     ConnectionString = 
       'Provider=SQLOLEDB.1;Password=Winter2015!;Persist Security Info=T' +
-      'rue;User ID=ladis;Initial Catalog=Ladis;Data Source=EDEUBREAPP00' +
-      '3\SQLBRE03;Use Procedure for Prepare=1;Auto Translate=True;Packe' +
-      't Size=4096;Workstation ID=ESEBREPC041;Use Encryption for Data=F' +
-      'alse;Tag with column collation when possible=False'
+      'rue;User ID=ladis;Initial Catalog=Test_Ladis;Data Source=EDEUBRE' +
+      'APP003\SQLBRE03;Use Procedure for Prepare=1;Auto Translate=True;' +
+      'Packet Size=4096;Workstation ID=ESEBREPC041;Use Encryption for D' +
+      'ata=False;Tag with column collation when possible=False'
     LoginPrompt = False
     Provider = 'SQLOLEDB.1'
     BeforeConnect = DBBeforeConnect
@@ -106,5 +108,91 @@ object Email: TEmail
       '           ,:Aktiv)   set :ID = scope_identity()')
     Left = 144
     Top = 112
+  end
+  object prcIU_EmailAdresse: TADOStoredProc
+    Connection = DB
+    ProcedureName = 'IU_EmailAdresse'
+    Parameters = <
+      item
+        Name = '@RETURN_VALUE'
+        DataType = ftInteger
+        Direction = pdReturnValue
+        Precision = 10
+        Value = Null
+      end
+      item
+        Name = '@ID'
+        Attributes = [paNullable]
+        DataType = ftInteger
+        Precision = 10
+        Value = Null
+      end
+      item
+        Name = '@EmailTyp'
+        Attributes = [paNullable]
+        DataType = ftWideString
+        Size = 25
+        Value = Null
+      end
+      item
+        Name = '@Email'
+        Attributes = [paNullable]
+        DataType = ftWideString
+        Size = 100
+        Value = Null
+      end
+      item
+        Name = '@Aktiv'
+        Attributes = [paNullable]
+        DataType = ftInteger
+        Precision = 10
+        Value = Null
+      end
+      item
+        Name = '@KundeNummer'
+        Attributes = [paNullable]
+        DataType = ftInteger
+        Precision = 10
+        Value = Null
+      end
+      item
+        Name = '@AngelegtAm'
+        Attributes = [paNullable]
+        DataType = ftDateTime
+        Value = Null
+      end
+      item
+        Name = '@AngelegtVon'
+        Attributes = [paNullable]
+        DataType = ftWideString
+        Size = 25
+        Value = Null
+      end
+      item
+        Name = '@ReturnID'
+        Attributes = [paNullable]
+        DataType = ftInteger
+        Direction = pdOutput
+        Precision = 10
+        Value = Null
+      end>
+    Prepared = True
+    Left = 312
+    Top = 120
+  end
+  object prcD_EmailAdresse: TADOStoredProc
+    Connection = DB
+    ProcedureName = 'D_EmailAdresse'
+    Parameters = <
+      item
+        Name = '@ID'
+        Attributes = [paNullable]
+        DataType = ftInteger
+        Precision = 10
+        Value = Null
+      end>
+    Prepared = True
+    Left = 304
+    Top = 184
   end
 end

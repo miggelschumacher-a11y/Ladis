@@ -274,6 +274,7 @@ type
     mnDBAuswahl: TMenuItem;
     mnTestDB: TMenuItem;
     mnProduktionDB: TMenuItem;
+    est2: TMenuItem;
     procedure Merke;
     procedure MerkeKeyDown(Sender: TObject; var Key: Word;
                            Shift: TShiftState);
@@ -425,6 +426,7 @@ type
     procedure WirtschaftsprferCSVListe1Click(Sender: TObject);
     procedure mnTestDBClick(Sender: TObject);
     procedure mnProduktionDBClick(Sender: TObject);
+    procedure est2Click(Sender: TObject);
   private
     { Private-Deklarationen }
     FprpConnectionString01 : string;
@@ -531,7 +533,7 @@ uses
 // uPrintPDF,
  ShellApi, uWirkstoffForm,   System.IOUtils, uMitarbeiterOrdner, uKonfig, uPbVersandForm, uException, uLafaktuManager,
   Probe4, JclSysInfo, uPbVersand, uPruefsatz, Math, uLafaktuExportForm,
-  uPruefBrow, Kunden2, uGlimsImportForm;
+  uPruefBrow, Kunden2, uGlimsImportForm, uMailManager;
 
 
 {$R *.DFM}
@@ -10148,6 +10150,17 @@ begin
 //    TLafaktuManager.StaticShowBelege(CurrentConString);
 
 
+end;
+
+procedure TMain.est2Click(Sender: TObject);
+begin
+  if not CheckZugriff(282)
+  then begin
+    LadisMessage(cKeineBerechtigung + ' (282)!');
+    exit;
+  end;
+
+  TMailManager.StaticShowVersandMailBCC;
 end;
 
 procedure TMain.EvalPerformanceInfo1Click(Sender: TObject);

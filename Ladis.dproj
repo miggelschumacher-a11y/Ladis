@@ -707,12 +707,13 @@
 			</DCCReference>
 			<DCCReference Include="uLafaktuManager.pas"/>
 			<DCCReference Include="uArtikel.pas"/>
+			<DCCReference Include="uEmailEx.pas">
+				<Form>EmailExForm</Form>
+			</DCCReference>
+			<DCCReference Include="uMailManager.pas"/>
 			<DCCReference Include="uArtikelManager.pas">
 				<Form>/  uGlimsErrorLogDB in &apos;uGlimsErrorLogDB.pas&apos; {GlimsErrorLogDB</Form>
 				<DesignClass>TDataModule};</DesignClass>
-			</DCCReference>
-			<DCCReference Include="uEmailEx.pas">
-				<Form>EmailExForm</Form>
 			</DCCReference>
 			<None Include="ModelSupport_Ladis\default.txvpck"/>
 			<None Include="ModelSupport_Ladis\LaDis\default.txvpck"/>
@@ -1015,9 +1016,9 @@
 							<Operation>1</Operation>
 						</Platform>
 					</DeployClass>
+					<ProjectRoot Name="$(PROJECTNAME)" Platform="Win32"/>
 					<ProjectRoot Name="$(PROJECTNAME)" Platform="OSX32"/>
 					<ProjectRoot Name="$(PROJECTNAME)" Platform="Win64"/>
-					<ProjectRoot Name="$(PROJECTNAME)" Platform="Win32"/>
 				</Deployment>
 				<UnitTesting>
 					<TestProjectName>C:\Projekte\LaDIS_Test\Test\LadisTests.dproj</TestProjectName>
