@@ -236,7 +236,7 @@ type
     InArr: InArrType;
     snr: integer;
     MerkHint: TNotifyEvent;
-    MerkPruefSatz: PruefType;
+    Merk: PruefType;
     KuSatz: KundenType;
     MerkVereinbarungHwnd: hwnd;
     maxRowsOnGrid: integer;
@@ -311,7 +311,7 @@ begin
     Close;
     exit;
   end;
-  if (StrCmp(PSatz, MerkPruefSatz, Sizeof(MerkPruefSatz)) <> 0) then
+  if (StrCmp(PSatz, Merk, Sizeof(Merk)) <> 0) then
   begin
     WinClr(gx('3006:Änderungen verwerfen ?'));
     WinSet(gx('3007:Sie haben Änderungen im Datensatz vorgenommen.'));
@@ -2976,7 +2976,7 @@ begin
   if ErfassBox.Checked
   then edWirkstoff.Enabled := false;
 
-  MerkPruefSatz := PSatz;
+  Merk := PSatz;
   if not ProbenBegleitscheinScanned
   then Show;
 
@@ -3232,7 +3232,7 @@ begin
           exit;
         ActiveControl := OkButton;
         Load;
-        MerkPruefSatz := PSatz;
+        Merk := PSatz;
       finally
         mEvalData.Free;
       end;
