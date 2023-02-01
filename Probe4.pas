@@ -236,7 +236,7 @@ type
     InArr: InArrType;
     snr: integer;
     MerkHint: TNotifyEvent;
-    Merk: PruefType;
+    MerkPruefSatz: PruefType;
     KuSatz: KundenType;
     MerkVereinbarungHwnd: hwnd;
     maxRowsOnGrid: integer;
@@ -251,8 +251,6 @@ type
     fMesswertExListe: TMesswertExListe;
     fMesswertExDB: TMesswertExDB;
     fGenehmigungSyncDB: TSyncData;
-    fOrgGenehmigt: integer;
-    fGenehmigungsDatum: TDatetime;
     procedure SetzeLadeLaborzeiten;
     procedure C13_AendereStatus(aMail: TStrings);
     procedure NMR_AendereStatus(aMail: TStrings);
@@ -313,7 +311,7 @@ begin
     Close;
     exit;
   end;
-  if (StrCmp(PSatz, Merk, Sizeof(Merk)) <> 0) then
+  if (StrCmp(PSatz, MerkPruefSatz, Sizeof(MerkPruefSatz)) <> 0) then
   begin
     WinClr(gx('3006:Änderungen verwerfen ?'));
     WinSet(gx('3007:Sie haben Änderungen im Datensatz vorgenommen.'));
@@ -593,14 +591,9 @@ begin
     mMitarbeiterNr := 0;
   end
   else begin
-    if (fOrgGenehmigt <> PSatz.PBGenehmigung.Genehmigt)
-    then mDatum := now
-    else mDatum := fGenehmigungsDatum;
-
+    mDatum := StrToDateTime(DatumStri(PSatz.PBGenehmigung.Dat)+' '+ZeitStri(PSatz.PBGenehmigung.Zeit));
     mMitarbeiterNr := Zugriff.Nummer;
     PSatz.PBGenehmigung.Wer := Zugriff.Nummer;
-    PSatz.PBGenehmigung.Zeit := Sonstig.ZeitVali(FormatDateTime('hh:nn', mDatum));
-    PSatz.PBGenehmigung.Dat := Sonstig.DatumVali(FormatDateTime('dd.mm.yyyy', mDatum));
   end; // if
 
   fGenehmigungSyncDB.SetGenehmigt(prpPI_Nr,
@@ -2683,7 +2676,6 @@ begin
   PruefLabel.Caption := gx('3015:Prüfauftrag: ') + Strip(AnSatz.Oberbegriff);
 
   PSatz.PBGenehmigung.Genehmigt := Data.PruefAuftrag[Ulfd].Genehmigt;
-  fOrgGenehmigt := PSatz.PBGenehmigung.Genehmigt;
 
   PruefGrid.ColCount := cPruefGrid_ColCount; // MD 06.11.2012
   PruefGrid.ColWidths[cPruefGrid_lfd] := 25;
@@ -2944,33 +2936,30 @@ begin
   StatusZeile.Panels.Items[1].Text := '';
   Load;
 
-  fGenehmigungsDatum := TConvertDatum.StaticIntDateToDateTime(PSatz.PBGenehmigung.Dat);
   TryStrToInt64(prpPI_Nr, mPI64);
+  fGenehmigungSyncDB.LadeProbe(mPI64,
+                               [] // Alle -> TGenehmigungAenderStatus
+                               );
 
-//  fGenehmigungSyncDB.LadeProbe(mPI64,
-//                               [TGenehmigungAenderStatus.genGenehmigt,
-//                                TGenehmigungAenderStatus.genNichtGenehmigt]);
-//
-//  if (fGenehmigungSyncDB.qrAuftraege.Locate('P_ULfd', Ulfd, []))
-//  then begin
-//    PSatz.PBGenehmigung.Genehmigt := fGenehmigungSyncDB.qrAuftraege.FieldByName('Status').AsInteger;
-////    PSatz.Status := fGenehmigungSyncDB.qrAuftraege.FieldByName('Status').AsInteger;
-//
-//    if (fGenehmigungSyncDB.qrAuftraege.FieldByName('Status').AsInteger = 1)
-//    then begin
-//      fGenehmigungsDatum := fGenehmigungSyncDB.qrAuftraege.FieldByName('Genehmigt_Dat').AsDateTime;
-//      PSatz.PBGenehmigung.Wer := fGenehmigungSyncDB.qrAuftraege.FieldByName('PBWesen').AsInteger;
-//      PSatz.PBGenehmigung.Dat := Sonstig.DatumVali(FormatDateTime('dd.mm.yyyy',fGenehmigungSyncDB.qrAuftraege.FieldByName('Genehmigt_Dat').AsDateTime));
-//      PSatz.PBGenehmigung.Zeit := Sonstig.ZeitVali(FormatDateTime('hh:nn',fGenehmigungSyncDB.qrAuftraege.FieldByName('Genehmigt_Dat').AsDateTime));
-//    end
-//    else begin
-//      fGenehmigungsDatum := 0;
-//      PSatz.PBGenehmigung.Wer := 0;
-//      PSatz.PBGenehmigung.Dat := 0;
-//      PSatz.PBGenehmigung.Zeit := 0;
-//    end; // if
-//  end; // if
-//  Data.PruefAuftrag[Ulfd].Genehmigt := PSatz.PBGenehmigung.Genehmigt;
+  if (fGenehmigungSyncDB.qrAuftraege.Locate('P_ULfd', Ulfd, []))
+  then begin
+    PSatz.PBGenehmigung.Genehmigt := fGenehmigungSyncDB.qrAuftraege.FieldByName('Status').AsInteger;
+//    PSatz.Status := fGenehmigungSyncDB.qrAuftraege.FieldByName('Status').AsInteger;
+
+    if (fGenehmigungSyncDB.qrAuftraege.FieldByName('Status').AsInteger = 1)
+    then begin
+      PSatz.PBGenehmigung.Wer := fGenehmigungSyncDB.qrAuftraege.FieldByName('PBWesen').AsInteger;
+      PSatz.PBGenehmigung.Dat := Sonstig.DatumVali(FormatDateTime('dd.mm.yyyy',fGenehmigungSyncDB.qrAuftraege.FieldByName('Genehmigt_Dat').AsDateTime));
+      PSatz.PBGenehmigung.Zeit := Sonstig.ZeitVali(FormatDateTime('hh:nn',fGenehmigungSyncDB.qrAuftraege.FieldByName('Genehmigt_Dat').AsDateTime));
+    end
+    else begin
+      PSatz.PBGenehmigung.Wer := 0;
+      PSatz.PBGenehmigung.Dat := 0;
+      PSatz.PBGenehmigung.Zeit := 0;
+    end; // if
+  end; // if
+
+  Data.PruefAuftrag[Ulfd].Genehmigt := PSatz.PBGenehmigung.Genehmigt;
 
   // Die Checkbox "chkGenehmigt" wird gesetzt
   // Dabei ist zu beachten, dass der OnClick-Handler abgeschaltet wird.
@@ -2987,7 +2976,7 @@ begin
   if ErfassBox.Checked
   then edWirkstoff.Enabled := false;
 
-  Merk := PSatz;
+  MerkPruefSatz := PSatz;
   if not ProbenBegleitscheinScanned
   then Show;
 
@@ -3243,7 +3232,7 @@ begin
           exit;
         ActiveControl := OkButton;
         Load;
-        Merk := PSatz;
+        MerkPruefSatz := PSatz;
       finally
         mEvalData.Free;
       end;
