@@ -449,13 +449,9 @@
 			<DCCReference Include="uDruckPruefauftrag.pas">
 				<Form>DruckPruefauftrag</Form>
 			</DCCReference>
-			<DCCReference Include="uEMail.pas">
-				<Form>Email</Form>
-				<DesignClass>TDataModule</DesignClass>
-			</DCCReference>
 			<DCCReference Include="uEmailDB.pas"/>
 			<DCCReference Include="uEMailForm.pas">
-				<Form>EmailF</Form>
+				<Form>EmailForm</Form>
 			</DCCReference>
 			<DCCReference Include="uErgebnisEx.pas"/>
 			<DCCReference Include="uEvalDB.pas"/>
@@ -707,10 +703,15 @@
 			</DCCReference>
 			<DCCReference Include="uLafaktuManager.pas"/>
 			<DCCReference Include="uArtikel.pas"/>
-			<DCCReference Include="uArtikelManager.pas">
-				<Form>/  uGlimsErrorLogDB in &apos;uGlimsErrorLogDB.pas&apos; {GlimsErrorLogDB</Form>
-				<DesignClass>TDataModule};</DesignClass>
+			<DCCReference Include="uEMail.pas">
+				<Form>Email</Form>
+				<DesignClass>TDataModule</DesignClass>
 			</DCCReference>
+			<DCCReference Include="uEmailEx.pas">
+				<Form>EmailExForm</Form>
+			</DCCReference>
+			<DCCReference Include="uMailManager.pas"/>
+			<DCCReference Include="uArtikelManager.pas"/>
 			<None Include="ModelSupport_Ladis\default.txvpck"/>
 			<None Include="ModelSupport_Ladis\LaDis\default.txvpck"/>
 			<None Include="ModelSupport_Ladis\BemerkungText\default.txvpck"/>

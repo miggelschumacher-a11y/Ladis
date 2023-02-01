@@ -7397,11 +7397,8 @@ begin
             mPapierDrucker.KundenIndex := cDruckAufAnderenKunden;
 //            Drucker.Titel:=cxPI+GetPiKey(PSatz.PiDat,PSatz.PiLfd)+ gx('2826:-AI')+GetPiKey(PSatz.PbDat,PSatz.PbLfd);
             mPapierDrucker.Titel:=cxPI+GetPiKey(PSatz.PiDat,PSatz.PiLfd);
-
             mProbe.KundenListe.Add(TKunde.Create(mAndererKunde));
-
             mPapierDrucker.Sprachen := mSprachenListePB;
-
            // Freigabe erfolgt mit Aufruf mWirkStoffPruefSatzListe.Free
             mPruefSatz := TPruefsatz.Create(PSatz,TAnalyse.Create(Ansatz));
             mPruefSatzListe.AddObject(IntToStr(i),mPruefSatz);
@@ -7455,7 +7452,6 @@ begin
                                  mSprachenListePB,
                                  mSeitenZaehler02);
 
-//<<<<<<< HEAD
               // Wirkstoff -> Drucker4
               CheckWirkStoff(mEvalData,
                              PSatz,
@@ -7470,31 +7466,6 @@ begin
                           KuSatz,
                           Ansatz);
             end; //if
-//=======
-//              mEvalData.PruefsatzListe.Add(TPruefSatz.Create(PSatz,TAnalyse.Create(Ansatz), TKunde.Create(mAndererKunde)));
-//              mEvalData.Probe.LadisProbe := Data;
-//              // SendMessage sendet die Daten "mEvalData" für die Synchronisation der DB
-//              // und wartet auf die vollständige Abarbeitung der Nachricht.
-//              // Wichtig, da der Speicher für die Daten sonst evt. zu früh freigegeben wird.
-//              // Sie unten (mEvalData.Free)
-//              SendMessage(Application.MainFormHandle, cOnEvalDB_Call, Integer(mEvalData), 0);
-//              mProbe.LadisProbe := Data;
-//              if (mProbe.KundenListe.Count > 0)
-//              then TPrognose.StaticDoPrognose(mProbe, Zugriff.Nummer);
-//            end;
-//            // MS 28.03.2018
-//            //Die Routine "DruckePruefBericht" wird mit einem zusätzlichen Parameter für Sprachen aufgerufen.
-//            DruckePruefBericht(False,
-//                               false,
-//                               mAndererKunde.Nummer,
-//                               Data,
-//                               PSatz,
-//                               AnSatz,
-//                               Drucker,
-//                               true,
-//                               mSprachenListePB,
-//                               mSeitenZaehler01);
-//>>>>>>> master
           end; //if
         end;//if
       end;// for
