@@ -1744,9 +1744,6 @@ begin
         // Deutsch
       else mMailItem.HTMLBody := '<HTML>' + LadeEmailTemplate(['HTML', 'BODY'],TSprache.Deutsch) + mSignature + '</HTML>';
 
-
-
-
       // MailTo - Adressen
       if Main.prpDevMode
         // Im Entwicklungs-Modus
@@ -1763,8 +1760,8 @@ begin
               then mMailItem.Recipients.Add(mEmailAdressen[I]).Type_ := olTo;
             except
               on SysUtils.Exception do
-                raise SysUtils.Exception.CreateFmt('"%s" ist keine gültige Email-Adresse!' + #13 + #10 +
-                                                   'Bitte prüfen Sie für Kunde "%s"' + #13 + #10 +
+                raise SysUtils.Exception.CreateFmt('"%s" ist keine gültige Email-Adresse!' + #13#10 +
+                                                   'Bitte prüfen Sie für Kunde "%s"' + #13#10 +
                                                    'die Email-Adressen für den PB-Versand',
                                                    [mEmailAdressen[I],
                                                    Strip(mKunde.LadisKunde.Firma)]);
@@ -1782,7 +1779,7 @@ begin
           then mMailItem.Recipients.Add(fArchivEmailAdressen[I]).type_ := olBCC;
         except
           on SysUtils.Exception
-          do raise SysUtils.Exception.CreateFmt('"%s" ist keine gültige Email-Adresse!' + #13 + #10 +
+          do raise SysUtils.Exception.CreateFmt('"%s" ist keine gültige Email-Adresse!' + #13#10 +
                                                 'Bitte prüfen Sie die Archiv-Email-Adressen',
                                                 [fArchivEmailAdressen[I]]);
         end;
