@@ -1747,7 +1747,7 @@ begin
 
 
 
-      // Im Entwicklungs-Modus?
+      // MailTo - Adressen
       if Main.prpDevMode
         // Im Entwicklungs-Modus
         // mMailItem.Recipients.Add('michael.schumacher@intertek.com')
@@ -1774,6 +1774,7 @@ begin
         else LadisMessage(Format('Für Kunde %d ist keine PB-Email hinterlegt!', [aKundeNr]));
       end;
 
+      // BCC - Adressen
       for I := 0 to fArchivEmailAdressen.Count - 1
       do begin
         try
