@@ -12,19 +12,26 @@ type
   EKeineEmailAdresseVorhanden = class(Exception)
   end;
 
+  TAfterLoadEmailAdress = reference to procedure(aEmailDataset: TDataset);
+
   TEmail = class(TDataModule)
       IdSMTP1: TIdSMTP;
       IdMessage1: TIdMessage;
       qrEmail: TADOQuery;
       DB: TADOConnection;
       exInsert: TADOQuery;
+      prcIU_EmailAdresse: TADOStoredProc;
+      prcD_EmailAdresse: TADOStoredProc;
     procedure DBBeforeConnect(Sender: TObject);
+    procedure DataModuleCreate(Sender: TObject);
   private
     const
       cEmailRegex = '^((?>[a-zA-Z\d!#$%&''*+\-/=?^_`{|}~]+\x20*|"((?=[\x01-\x7f])' +'[^"\\]|\\[\x01-\x7f])*"\x20*)*(?<angle><))?((?!\.)' +'(?>\.?[a-zA-Z\d!#$%&''*+\-/=?^_`{|}~]+)+|"((?=[\x01-\x7f])' +'[^"\\]|\\[\x01-\x7f])*")@(((?!-)[a-zA-Z\d\-]+(?<!-)\.)+[a-zA-Z]' +'{2,}|\[(((?(?<!\[)\.)(25[0-5]|2[0-4]\d|[01]?\d?\d))' +'{4}|[a-zA-Z\d\-]*[a-zA-Z\d]:((?=[\x01-\x7f])[^\\\[\]]|\\' +'[\x01-\x7f])+)\])(?(angle)>)$';
+    procedure AfterOpen(aDataset: TDataset);
+    procedure AktivGetText(Sender: TField; var Text: String;DisplayText: Boolean);
   public
     type
-      TEmailStatus = (Aktiv, Inaktiv);
+      TEmailStatus = (Aktiv, Inaktiv, Alle);
       TEmailTyp = ( VersandAnKunde,
                 VersandIntern, // Kennzeichnet die Email-Adresse des zuständigen Intertek-Mitarbeiters,
                                // der bei Fehlern z.B. im CSV-Import von CSM Daten zu informieren ist.
@@ -37,8 +44,9 @@ type
                           // Sollte nur intern versendet werden!
                 ImportVonGLIMS, // Kennzeichnet die Email-Adresse, die bei Fehlern aus dem Import von GLIMS-Daten aufgetreten sind.
                                 // Sollte nur intern versendet werden!
-                Bruker // Kennzeichnet die Email-Adresse, die bei Fehlern im Zusammenhang mir den Bruker-PDF-Dateien aufgetreten sind.
+                Bruker, // Kennzeichnet die Email-Adresse, die bei Fehlern im Zusammenhang mir den Bruker-PDF-Dateien aufgetreten sind.
                        // Sollte nur intern versendet werden!
+                VersandBCC // Blind-Copy für den Versand.
               );
   public
     const
@@ -47,7 +55,8 @@ type
       cParaEmailTyp = 'EMAIL_TYP';
       cParaAktiv = 'AKTIV';
       cParaEmailAdresse = 'EMAIL_ADRESSE';
-      cEmailTyp: array[TEmailTyp] of string[30] = ('Versand an Kunde', 'Versand-Intern', 'FTP an Kunde', 'PB-Versand', 'AnHeristoKunde', 'ParaCheckFehler', 'Prognose', 'ImportVonGLIMS', 'Bruker' );
+      cOrderBy = 'orderby';
+      cEmailTyp: array[TEmailTyp] of string[30] = ('Versand an Kunde', 'Versand-Intern', 'FTP an Kunde', 'PB-Versand', 'AnHeristoKunde', 'ParaCheckFehler', 'Prognose', 'ImportVonGLIMS', 'Bruker', 'Versand-BCC' );
     function SendeEmailSMTP(aMail: TStrings): Boolean;
     class function SendeEmailSMTP_Ex(aMail: TStrings): Boolean;
     class function EmailSMTP(aMail: TStrings): Boolean; static;
@@ -57,6 +66,7 @@ type
     class function NeueEmailAdresseEx(aPara: TStrings): Integer;
     class procedure AddFileAttachment(var aEmailPara: TStringlist; const aFileName: string);
     class function StaticIsEmailValid(const aEmailAdresse: string): Boolean; static;
+    class function StaticLadeAdressenVersandBCC(aAfterLoadEmailAdress: TAfterLoadEmailAdress): Boolean; static;
     class function StaticExtractEmailAdressen(const aQuelle: string; aEmailAdressen: TStringList): Boolean; static;
     function ExtractEmailAdressen(const aQuelle: string; aEmailAdressen: TStringList; aDelimiter: ansichar): Boolean;
     {{
@@ -71,6 +81,9 @@ type
     }
     class procedure StaticClean(var aText: string); static;
     class procedure StaticAddAdressToPara(aParaList: TStringlist; const aAdress: string; aNr: integer); static;
+    function LadeAdressenVersandBCC(aAfterLoadEmailAdress: TAfterLoadEmailAdress): Boolean;
+    procedure LoescheAdresse(aID: Integer);
+    function IU_VersandBCC(const aEmailTyp, aEmailAdresse: string; aAktiv, aKundeNr: Integer; aAngelegtAm: TDatetime; const aAngelegtVon: string; aID: Integer = 0): Integer;
   end;
 
 implementation
@@ -80,7 +93,7 @@ implementation
 {$R *.dfm}
 
 uses
- Funktion, JclAnsiStrings,JclStrings, Calls, System.RegularExpressions, Sonstig;
+ Funktion, JclAnsiStrings,JclStrings, Calls, System.RegularExpressions, Sonstig, dDB, variants, uException;
 
 { TdEmail }
 
@@ -106,6 +119,21 @@ begin
     aEmailPara.Values['attachment'] := aFileName
   else
     aEmailPara.Values['attachment' + StrPadLeft(IntToStr(i),2,'0')] := aFilename;
+end;
+
+procedure TEmail.AfterOpen(aDataset: TDataset);
+begin
+  aDataset.FieldByName('Aktiv').OnGetText := AktivGetText;
+end;
+
+procedure TEmail.AktivGetText(Sender: TField; var Text: String;DisplayText: Boolean);
+begin
+  Text := '';
+end;
+
+procedure TEmail.DataModuleCreate(Sender: TObject);
+begin
+  qrEmail.AfterOpen := AfterOpen;
 end;
 
 procedure TEmail.DBBeforeConnect(Sender: TObject);
@@ -155,25 +183,67 @@ begin
   end;
 end;
 
+function TEmail.IU_VersandBCC(const aEmailTyp, aEmailAdresse: string; aAktiv, aKundeNr: Integer; aAngelegtAm: TDatetime; const aAngelegtVon: string; aID: Integer = 0): Integer;
+begin
+  if (Trim(aEmailAdresse) = '')
+  then raise ELadisException.Create('Email ist nicht gesetzt!');
+
+  if not TEmail.StaticIsEmailValid(aEmailAdresse)
+  then raise ELadisException.CreateFmt('"%s" ist keine gültige Email-Adresse!',[aEmailAdresse]);
+
+  try
+    TDataDB.StaticSetStringProcPara(prcIU_EmailAdresse.Parameters.ParamByName('@EmailTyp'),aEmailTyp);
+    TDataDB.StaticSetStringProcPara(prcIU_EmailAdresse.Parameters.ParamByName('@Email'), aEmailAdresse);
+    prcIU_EmailAdresse.Parameters.ParamByName('@Aktiv').value := aAktiv;
+    prcIU_EmailAdresse.Parameters.ParamByName('@KundeNummer').value := aKundeNr;
+    prcIU_EmailAdresse.Parameters.ParamByName('@AngelegtAm').value := aAngelegtAm;
+    prcIU_EmailAdresse.Parameters.ParamByName('@ID').value := aID;
+    TDataDB.StaticSetStringProcPara(prcIU_EmailAdresse.Parameters.ParamByName('@AngelegtVon'),aAngelegtVon);
+    prcIU_EmailAdresse.ExecProc;
+    result := prcIU_EmailAdresse.Parameters.ParamByName('@ReturnID').value;
+  except
+    on E:Exception
+    do raise ELadisException.Create('TEmail.IU_VersandBCC' + #13#10 + E.Message);
+  end;
+end;
+
+function TEmail.LadeAdressenVersandBCC(aAfterLoadEmailAdress: TAfterLoadEmailAdress): Boolean;
+var
+  mPara : TStringlist;
+begin
+  mPara := TStringlist.Create;
+  try
+    mPara.Values[TEmail.cParaEmailTyp] := TEmail.cEmailTyp[TEmail.TEmailTyp.VersandBCC];
+    LadeEmailAdressen(mPara);
+    aAfterLoadEmailAdress(qrEmail);
+  finally
+    mPara.Free;
+  end;
+end;
+
 function TEmail.LadeEmailAdressen(aPara: TStrings): Integer;
+var
+  mAktivInt: integer;
 begin
   qrEmail.Close;
   qrEmail.SQL.Clear;
   qrEmail.Parameters.Clear;
   qrEmail.SQL.Add('select e.* from kundeEmail e');
-  if(Trim(aPara.Values[cParaKundeNummer]) <> '')then
-    qrEmail.SQL.Add('join kunden k on k.Nummer = e.KundeNummer');
+
+  if(Trim(aPara.Values[cParaKundeNummer]) <> '')
+  then qrEmail.SQL.Add('join kunden k on k.Nummer = e.KundeNummer');
+
   qrEmail.SQL.Add('where 1=1');
 
-  if(Trim(aPara.Values[cParaKundeNummer]) <> '')then
-  begin
+  if(Trim(aPara.Values[cParaKundeNummer]) <> '')
+  then begin
     qrEmail.SQL.Add('and k.Nummer = :' + cParaKundeNummer);
     qrEmail.Parameters.ParamByName(cParaKundeNummer).DataType := ftString;
     qrEmail.Parameters.ParamByName(cParaKundeNummer).Value := aPara.Values[cParaKundeNummer];
   end;
 
-  if(Trim(aPara.Values[cParaKundeID]) <> '')then
-  begin
+  if(Trim(aPara.Values[cParaKundeID]) <> '')
+  then begin
     qrEmail.SQL.Add('and e.FK_KUNDE = :' + cParaKundeID);
     qrEmail.Parameters.ParamByName(cParaKundeID).DataType := ftString;
     qrEmail.Parameters.ParamByName(cParaKundeID).Value := aPara.Values[cParaKundeID];
@@ -183,14 +253,21 @@ begin
   qrEmail.Parameters.ParamByName(cParaEmailTyp).DataType := ftString;
   qrEmail.Parameters.ParamByName(cParaEmailTyp).Value :=  aPara.Values[cParaEmailTyp];
 
-  qrEmail.SQL.Add('and e.AKTIV = :' + cParaAktiv);
-  qrEmail.Parameters.ParamByName(cParaAktiv).DataType := ftString;
-  if(Trim(aPara.Values[cParaAktiv]) <> '')then
-  begin
-    qrEmail.Parameters.ParamByName(cParaAktiv).Value := aPara.Values[cParaAktiv];
+  if(Trim(aPara.Values[cParaAktiv]) <> '')
+  then begin
+    mAktivInt := StrToInt(aPara.Values[cParaAktiv]);
+    if(mAktivInt <> Integer(TEmail.TEmailStatus.Alle))
+    then begin
+      qrEmail.SQL.Add('and e.AKTIV = :' + cParaAktiv);
+      qrEmail.Parameters.ParamByName(cParaAktiv).DataType := ftString;
+      qrEmail.Parameters.ParamByName(cParaAktiv).Value := aPara.Values[cParaAktiv];
+    end;
   end
-  else
+  else begin
+    qrEmail.SQL.Add('and e.AKTIV = :' + cParaAktiv);
+    qrEmail.Parameters.ParamByName(cParaAktiv).DataType := ftString;
     qrEmail.Parameters.ParamByName(cParaAktiv).Value := '1';
+  end;
 
   if(Trim(aPara.Values[cParaEmailAdresse]) <> '')then
   begin
@@ -199,6 +276,10 @@ begin
     qrEmail.Parameters.ParamByName(cParaEmailAdresse).Value := aPara.Values[cParaEmailAdresse];
   end;
 
+  if(Trim(aPara.Values[cOrderBy]) <> '')
+  then qrEmail.SQL.Add('order by ' + aPara.Values[cOrderBy]);
+
+//  LadisSaveToFile(qrEmail.Sql);
   qrEmail.Open;
   result := qrEmail.RecordCount;
 end;
@@ -220,6 +301,15 @@ begin
   finally
     mEmail.Free;
   end;
+end;
+
+procedure TEmail.LoescheAdresse(aID: Integer);
+begin
+  if(aID > 0)
+  then begin
+    prcD_EmailAdresse.Parameters.ParamByName('@ID').value := aID;
+    prcD_EmailAdresse.ExecProc;
+  end;//if
 end;
 
 function TEmail.NeueEmailAdresse(aPara: TStrings): Integer;
@@ -374,7 +464,7 @@ anderen auch in Frei-Text-Feldern gespeichert, in denen manchmal
 zum Ende des Textes unleserliche Zeichen enthalten sind.
 Deshalb haben wir beschlossen, wenn fuenf Leerzeichen hintereinander
 folgen, den Text nur bis hier zu nutzen.
-Das bedeutet also, die Routine sucht im Text nach den ersten
+Das bedeutet also, die Routine sucht im Tex nach den ersten
 fuenf hintereinander folgenden Leerzeichen und gibt in „aText“
 alles was davor steht zurueck.
 }
@@ -406,6 +496,26 @@ begin
   Result := TRegEx.IsMatch(aEmailAdresse, cEmailRegex);
 end;
 
+class function TEmail.StaticLadeAdressenVersandBCC(aAfterLoadEmailAdress: TAfterLoadEmailAdress): Boolean;
+var
+  mEmail : TEmail;
+begin
+  mEmail := TEmail.Create(nil);
+  try
+    result := mEmail.LadeAdressenVersandBCC(aAfterLoadEmailAdress)
+  finally
+    mEmail.Free;
+  end;
+end;
+
 
 
 end.
+
+
+
+
+
+
+
+

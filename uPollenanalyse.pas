@@ -148,6 +148,7 @@ begin
     end;
 
     aQuery.Prepared := true;
+//    LadisSaveToFile(aQuery.Sql);
     aQuery.Open;
     if not aQuery.IsEmpty then
       result := aQuery.FieldByName('ID').AsLargeInt;
@@ -188,18 +189,16 @@ begin
         case aSprachen[i] of
           TSprache.Deutsch:
           begin
-            if aZielTyp = TZielTyp.ztPDF then
-              aStream.LoadFromStream(TADOBlobStream.Create(mPollenanalyseData.qrPDF02.FieldByName('PruefberichtDE') as TBlobField, bmRead))
-            else
-              aStream.LoadFromStream(TADOBlobStream.Create(mPollenanalyseData.qrPDF02.FieldByName('PruefberichtExDE') as TBlobField, bmRead));
+            if aZielTyp = TZielTyp.ztPDF
+            then aStream.LoadFromStream(TADOBlobStream.Create(mPollenanalyseData.qrPDF02.FieldByName('PruefberichtDE') as TBlobField, bmRead))
+            else aStream.LoadFromStream(TADOBlobStream.Create(mPollenanalyseData.qrPDF02.FieldByName('PruefberichtExDE') as TBlobField, bmRead));
           end;
 
           TSprache.Englisch:
           begin
-            if aZielTyp = TZielTyp.ztPDF then
-              aStream.LoadFromStream(TADOBlobStream.Create(mPollenanalyseData.qrPDF02.FieldByName('PruefberichtEN') as TBlobField, bmRead))
-            else
-              aStream.LoadFromStream(TADOBlobStream.Create(mPollenanalyseData.qrPDF02.FieldByName('PruefberichtExEN') as TBlobField, bmRead));
+            if aZielTyp = TZielTyp.ztPDF
+            then aStream.LoadFromStream(TADOBlobStream.Create(mPollenanalyseData.qrPDF02.FieldByName('PruefberichtEN') as TBlobField, bmRead))
+            else aStream.LoadFromStream(TADOBlobStream.Create(mPollenanalyseData.qrPDF02.FieldByName('PruefberichtExEN') as TBlobField, bmRead));
           end;
 
           else
