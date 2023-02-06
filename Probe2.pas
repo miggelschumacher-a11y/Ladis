@@ -1174,8 +1174,8 @@ begin
 
             // Genehmigung in Array "PruefAuftrag" zurücksetzen
             Data.PruefAuftrag[i].Genehmigt := 0;
-            // Datensatz aus der DB-Tabelle "wpbverlauf" löschen
-            TSyncData.StaticDelete(IntToStr(mPI64), i);
+            // TODO: Datensatz aus der DB-Tabelle "wpbverlauf" löschen?
+            // TSyncData.StaticDelete(IntToStr(mPI64), i);
             // Datensatz aus der DB-Tabelle "wpruef_inout" löschen
             TLaborDatum.StaticLoescheLaborzeit(Main.CurrentConString,mPI64, i);
 
@@ -6170,27 +6170,7 @@ begin
                           'in die Probe aufgenommen werden!']);
             break;
           end;
-
-          TSyncData.StaticNeuPbVerlauf(0,// aDatumZeitE,
-                                       0,// aDatumZeitL
-                                       0,//aPbNr
-                                       0,// aPbKorrNr
-                                       0,// aPA
-                                       mPI64,
-                                       mPruefAuftrag^.Ulfd, // aUlfd
-                                       hProbe.PruefAuftrag[i].Art, // aAnalyseNr
-                                       Data.KundenNummer0,
-                                       0, //aLaborleiter,
-                                       0, // aPbWesen,
-                                       0, // aGenehmigt,
-                                       0, // aGenehmigtWer
-                                       0, // aGenehmigtDat
-                                       '', // aKommentar
-                                       0, // aTerminDatum
-                                       TGenehmigungAenderStatus.genKeineAenderung);
 //
-
-
           Clear(mPruefAuftrag^,Sizeof(mPruefAuftrag^));
           mPruefAuftrag^.Art := hProbe.PruefAuftrag[i].Art;
 
@@ -9878,28 +9858,6 @@ begin
         else TEvalDB.AddPruefsatz(PSatz, mEvalData.PruefListe, TAktion.akKeine, Trim(Strip(Zugriff.Vorname)+' '+Strip(Zugriff.Nachname)));
 
         Stl.Free;
-
-        TSyncData.StaticNeuPbVerlauf(
-                             0,// aDatumZeitE,
-                             0,// aDatumZeitL
-                             0,//aPbNr
-                             0,// aPbKorrNr
-                             0,// aPA
-                             mPI64,
-                             j, // aUlfd
-                             Data.PruefAuftrag[j].Art, // aAnalyseNr
-                             GetKuNrFuerAuftrag(j, Data), //KundeNr
-                             0, //aLaborleiter,
-                             0, // aPbWesen,
-                             0, // aGenehmigt,
-                             0, // aGenehmigtWer
-                             0, // aGenehmigtDat
-                             '', // aKommentar
-                             0, // aTerminDatum
-                             TGenehmigungAenderStatus.genKeineAenderung);
-//
-
-
       end; // if Data.PruefAuftrag[j].Art>0...
     end; // FOR...
     //

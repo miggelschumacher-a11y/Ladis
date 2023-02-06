@@ -42,8 +42,8 @@ type
     function SetExtraFields(const aPI: string; aDruckKz, aOnHold, aNachMuster, aSPBVers: Integer; const aSPB_PAs: string; aSPB_Dat: TDatetime; const aSPB_Beurteilung: string; aRecID: Integer = 0): Integer;
     class function StaticSetExtraFields(const aPI: string; aDruckKz, aOnHold, aNachMuster, aSPBVers: Integer; const aSPB_PAs: string; aSPB_Dat: TDatetime; const aSPB_Beurteilung: string; aRecID: Integer = 0): Integer; static;
     class function StaticLadeNotizenProbenAnalyse(aPI: Int64; aUlfd: Integer; var aNotizen: string): Boolean; static;
-    class procedure StaticSetGenehmigt(const aPI: string; aUlfd, aGenehmigt, aMitarbeiterNr: Integer; aDatum: TDatetime; aStatus: TGenehmigungAenderStatus = genKeineAenderung); static;
-    procedure SetGenehmigt(const aPI: string; aUlfd, aGenehmigt, aMitarbeiterNr: Integer; aDatum: TDatetime; aStatus: TGenehmigungAenderStatus = genKeineAenderung);
+    class procedure StaticSetGenehmigt(const aPI: string; aUlfd, aPbKorrNr, aGenehmigt, aMitarbeiterNr: Integer; aDatum: TDatetime; aStatus: TGenehmigungAenderStatus = genKeineAenderung); static;
+    procedure SetGenehmigt(const aPI: string; aUlfd, aPbKorrNr, aGenehmigt, aMitarbeiterNr: Integer; aDatum: TDatetime; aStatus: TGenehmigungAenderStatus = genKeineAenderung);
     procedure GenehmigungPruefauftrag(var aData: ProbenType; aPruefSatz: TPruefsatz; aResetChangeStatus: Boolean; aSaveProbe: Boolean = false);
     function LadePerPruefberichtNr(aPB: Int64; aPbVersionInt: integer): Boolean;
     function LadePerUlfd(aPI: Int64; aULfd: integer): Boolean;
@@ -150,7 +150,7 @@ begin
   Probe.LadisProbe := aData;
   i := aPruefSatz.LadisPruefsatz.ULfd;
   if (aData.PruefAuftrag[i].Art>0)
-  and (qrAuftraege.Locate('P_ULfd',i,[]))
+  and (qrAuftraege.Locate(VarrAryOf'P_ULfd',i,[]))
   // Gibt es Änderungen aus dem Portal?
 //  and (TGenehmigungAenderStatus(qrAuftraege.FieldByName('AenderStatus').AsInteger) <> TGenehmigungAenderStatus.genKeineAenderung)
   then begin
@@ -498,7 +498,7 @@ begin
   result := prcProbenExtraFields.Parameters.ParamByName('@RecID').value;
 end;
 
-procedure TSyncData.SetGenehmigt(const aPI: string; aUlfd, aGenehmigt, aMitarbeiterNr: Integer; aDatum: TDatetime; aStatus: TGenehmigungAenderStatus = genKeineAenderung);
+procedure TSyncData.SetGenehmigt(const aPI: string; aUlfd, aPbKorrNr, aGenehmigt, aMitarbeiterNr: Integer; aDatum: TDatetime; aStatus: TGenehmigungAenderStatus = genKeineAenderung);
 begin
   prcU_wpbverlauf_Genehmigung.Parameters.ParamByName('@PiNr').Value := aPI;
   prcU_wpbverlauf_Genehmigung.Parameters.ParamByName('@P_Ulfd').Value := aUlfd;
@@ -622,7 +622,7 @@ begin
   end;
 end;
 
-class procedure TSyncData.StaticSetGenehmigt(const aPI: string; aUlfd, aGenehmigt, aMitarbeiterNr: Integer; aDatum: TDatetime; aStatus: TGenehmigungAenderStatus = genKeineAenderung);
+class procedure TSyncData.StaticSetGenehmigt(const aPI: string; aUlfd, aPbKorrNr, aGenehmigt, aMitarbeiterNr: Integer; aDatum: TDatetime; aStatus: TGenehmigungAenderStatus = genKeineAenderung);
 var
   mSyncData : TSyncData;
 begin
@@ -637,6 +637,7 @@ end;
 
 
 end.
+
 
 
 

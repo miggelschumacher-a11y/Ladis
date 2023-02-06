@@ -598,6 +598,7 @@ begin
 
   fGenehmigungSyncDB.SetGenehmigt(prpPI_Nr,
                                   Ulfd,
+                                  PSatz.PbKorrNr,
                                   PSatz.PBGenehmigung.Genehmigt,
                                   mMitarbeiterNr,
                                   mDatum);

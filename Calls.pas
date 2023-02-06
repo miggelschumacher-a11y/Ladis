@@ -3855,25 +3855,6 @@ begin
 
                 fSeek(fPruef,sn);
                 fWrite(fPruef,PrSatz);
-
-                TSyncData.StaticNeuPbVerlauf(
-                   0,// aDatumZeitE,
-                   0,// aDatumZeitL
-                   0,//aPbNr
-                   0,// aPbKorrNr
-                   0,// aPA
-                   mPI64,
-                   PrSatz.ULfd, // aUlfd
-                   PrSatz.Analyseart, // aAnalyseNr
-                   GetKuNrFuerAuftrag(PrSatz.ULfd, PiSatz), //KundeNr
-                   0, //aLaborleiter,
-                   0, // aPbWesen,
-                   0, // aGenehmigt,
-                   0, // aGenehmigtWer
-                   0, // aGenehmigtDat
-                   '', // aKommentar
-                   0, // aTerminDatum
-                   TGenehmigungAenderStatus.genKeineAenderung);
               end;
         end;
 end;
