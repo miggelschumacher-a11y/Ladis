@@ -171,6 +171,11 @@ object SyncData: TSyncData
         Name = '@AenderStatus'
         DataType = ftInteger
         Value = Null
+      end
+      item
+        Name = '@PbKorrNr'
+        DataType = ftInteger
+        Value = Null
       end>
     Prepared = True
     Left = 208

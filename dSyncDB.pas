@@ -144,18 +144,16 @@ end;
 
 procedure TSyncData.GenehmigungPruefauftrag(var aData: ProbenType; aPruefSatz: TPruefsatz; aResetChangeStatus: Boolean; aSaveProbe: Boolean = false);
 var
-  i: integer;
   mLadisPruefsatz: PruefType;
 begin
   Probe.LadisProbe := aData;
-  i := aPruefSatz.LadisPruefsatz.ULfd;
-  if (aData.PruefAuftrag[i].Art>0)
-  and (qrAuftraege.Locate(VarrAryOf'P_ULfd',i,[]))
+  if (aData.PruefAuftrag[aPruefSatz.LadisPruefsatz.ULfd].Art>0)
+  and (qrAuftraege.Locate('P_ULfd;PbKorrNr',VarArrayOf([aPruefSatz.LadisPruefsatz.ULfd,aPruefSatz.LadisPruefsatz.PbKorrNr]),[]))
   // Gibt es Änderungen aus dem Portal?
 //  and (TGenehmigungAenderStatus(qrAuftraege.FieldByName('AenderStatus').AsInteger) <> TGenehmigungAenderStatus.genKeineAenderung)
   then begin
     // Im Feld "Status" ist der Wert für "Genehmigt"
-    aData.PruefAuftrag[i].Genehmigt := qrAuftraege.FieldByName('Status').AsInteger;
+    aData.PruefAuftrag[aPruefSatz.LadisPruefsatz.ULfd].Genehmigt := qrAuftraege.FieldByName('Status').AsInteger;
 //    if(qrAuftraege.FieldByName('Status').AsInteger = 0)
 //    then begin
      // TPruefStatus = ( psOffen, psFertig, psZu, psKorr, psAll);
@@ -204,7 +202,7 @@ begin
     if (aPruefsatz.SavePruefSatz = TSaveAction.svaNone)
     then raise ELadisException.CreateFmt('Kann Genehmigung aus Portal nicht übernehmen!'
                                          +#13#10+'PI: %s'
-                                         +#13#10+'Konnte Prüfsatz mit Lfd-Nr: %d nicht speichern!',[TProbe.Static_GetPI(aData),i]);
+                                         +#13#10+'Konnte Prüfsatz mit Lfd-Nr: %d nicht speichern!',[TProbe.Static_GetPI(aData),aPruefSatz.LadisPruefsatz.ULfd]);
 
 //    trace(Format('TSyncData.GenehmigungPruefauftrag'
 //                 +#13#10+'PI: %s ULfd-Nr: %d'
@@ -215,6 +213,7 @@ begin
     if(aResetChangeStatus)
     then SetGenehmigt( GetPiKey(aData.PiDat,aData.PILfd),
                        aPruefSatz.LadisPruefsatz.ULfd,
+                       aPruefSatz.LadisPruefsatz.PbKorrNr,
                        qrAuftraege.FieldByName('Status').AsInteger,
                        qrAuftraege.FieldByName('Genehmigt_Wer').AsInteger,
                        qrAuftraege.FieldByName('Genehmigt_Dat').AsDatetime);
@@ -482,39 +481,50 @@ end;
 
 function TSyncData.SetExtraFields(const aPI: string; aDruckKz, aOnHold, aNachMuster, aSPBVers: Integer; const aSPB_PAs: string; aSPB_Dat: TDatetime; const aSPB_Beurteilung: string; aRecID: Integer = 0): Integer;
 begin
-  prcProbenExtraFields.Parameters.ParamByName('@PINr').value := aPI;
-  prcProbenExtraFields.Parameters.ParamByName('@DruckKz').value := aDruckKz;
-  prcProbenExtraFields.Parameters.ParamByName('@OnHold').value := aOnHold;
-  prcProbenExtraFields.Parameters.ParamByName('@Nachmuster').value := aNachmuster;
-  prcProbenExtraFields.Parameters.ParamByName('@SPBVers').value := aSPBVers;
-  prcProbenExtraFields.Parameters.ParamByName('@SPB_PAs').value := aSPB_PAs;
+  try
+    prcProbenExtraFields.Parameters.ParamByName('@PINr').value := aPI;
+    prcProbenExtraFields.Parameters.ParamByName('@DruckKz').value := aDruckKz;
+    prcProbenExtraFields.Parameters.ParamByName('@OnHold').value := aOnHold;
+    prcProbenExtraFields.Parameters.ParamByName('@Nachmuster').value := aNachmuster;
+    prcProbenExtraFields.Parameters.ParamByName('@SPBVers').value := aSPBVers;
+    prcProbenExtraFields.Parameters.ParamByName('@SPB_PAs').value := aSPB_PAs;
 
-  if(not SameText(DateToStr(aSPB_Dat), '30.12.1899'))
-  then prcProbenExtraFields.Parameters.ParamByName('@SPB_Dat').value := aSPB_Dat
-  else prcProbenExtraFields.Parameters.ParamByName('@SPB_Dat').value := NULL;
+    if(not SameText(DateToStr(aSPB_Dat), '30.12.1899'))
+    then prcProbenExtraFields.Parameters.ParamByName('@SPB_Dat').value := aSPB_Dat
+    else prcProbenExtraFields.Parameters.ParamByName('@SPB_Dat').value := NULL;
 
-  prcProbenExtraFields.Parameters.ParamByName('@SPB_Beurteilung').value := JclStrings.StrLeft(aSPB_Beurteilung,2000);
-  prcProbenExtraFields.ExecProc;
-  result := prcProbenExtraFields.Parameters.ParamByName('@RecID').value;
+    prcProbenExtraFields.Parameters.ParamByName('@SPB_Beurteilung').value := JclStrings.StrLeft(aSPB_Beurteilung,2000);
+    prcProbenExtraFields.ExecProc;
+    result := prcProbenExtraFields.Parameters.ParamByName('@RecID').value;
+  except
+    on E:Exception
+    do raise ELadisException.Create('TSyncData.SetExtraFields'+#13#10+E.Message);
+  end;
 end;
 
 procedure TSyncData.SetGenehmigt(const aPI: string; aUlfd, aPbKorrNr, aGenehmigt, aMitarbeiterNr: Integer; aDatum: TDatetime; aStatus: TGenehmigungAenderStatus = genKeineAenderung);
 begin
-  prcU_wpbverlauf_Genehmigung.Parameters.ParamByName('@PiNr').Value := aPI;
-  prcU_wpbverlauf_Genehmigung.Parameters.ParamByName('@P_Ulfd').Value := aUlfd;
-  prcU_wpbverlauf_Genehmigung.Parameters.ParamByName('@Status').Value := aGenehmigt;
+  try
+    prcU_wpbverlauf_Genehmigung.Parameters.ParamByName('@PiNr').Value := aPI;
+    prcU_wpbverlauf_Genehmigung.Parameters.ParamByName('@P_Ulfd').Value := aUlfd;
+    prcU_wpbverlauf_Genehmigung.Parameters.ParamByName('@Status').Value := aGenehmigt;
+    prcU_wpbverlauf_Genehmigung.Parameters.ParamByName('@PbKorrNr').Value := aPbKorrNr;
 
-  if(aMitarbeiterNr > 0)
-  then prcU_wpbverlauf_Genehmigung.Parameters.ParamByName('@Genehmigt_Wer').Value := aMitarbeiterNr
-  else prcU_wpbverlauf_Genehmigung.Parameters.ParamByName('@Genehmigt_Wer').Value := null;
+    if(aMitarbeiterNr > 0)
+    then prcU_wpbverlauf_Genehmigung.Parameters.ParamByName('@Genehmigt_Wer').Value := aMitarbeiterNr
+    else prcU_wpbverlauf_Genehmigung.Parameters.ParamByName('@Genehmigt_Wer').Value := null;
 
-  if(aDatum > 0)
-  then TDataDB.StaticSetStringProcPara(prcU_wpbverlauf_Genehmigung.Parameters.ParamByName('@Genehmigt_Dat'),
-                                       TConvertDatum.Static_DbDateToStr(aDatum) + ' ' + TConvertDatum.Static_DbTimeToStr(aDatum))
-  else prcU_wpbverlauf_Genehmigung.Parameters.ParamByName('@Genehmigt_Dat').Value := null;
+    if(aDatum > 0)
+    then TDataDB.StaticSetStringProcPara(prcU_wpbverlauf_Genehmigung.Parameters.ParamByName('@Genehmigt_Dat'),
+                                         TConvertDatum.Static_DbDateToStr(aDatum) + ' ' + TConvertDatum.Static_DbTimeToStr(aDatum))
+    else prcU_wpbverlauf_Genehmigung.Parameters.ParamByName('@Genehmigt_Dat').Value := null;
 
-  prcU_wpbverlauf_Genehmigung.Parameters.ParamByName('@AenderStatus').Value := Integer(aStatus);
-  prcU_wpbverlauf_Genehmigung.ExecProc;
+    prcU_wpbverlauf_Genehmigung.Parameters.ParamByName('@AenderStatus').Value := Integer(aStatus);
+    prcU_wpbverlauf_Genehmigung.ExecProc;
+  except
+    on E:Exception
+    do raise ELadisException.Create('TSyncData.SetGenehmigt'+#13#10+E.Message);
+  end;
 end;
 
 class procedure TSyncData.StaticDelete(const aPI: string; aUlfd: Integer);
@@ -628,7 +638,7 @@ var
 begin
   mSyncData := TSyncData.Create(nil);
   try
-    mSyncData.SetGenehmigt(aPI, aUlfd, aGenehmigt, aMitarbeiterNr, aDatum, aStatus);
+    mSyncData.SetGenehmigt(aPI, aUlfd, aPbKorrNr, aGenehmigt, aMitarbeiterNr, aDatum, aStatus);
   finally
     mSyncData.Free;
   end;
