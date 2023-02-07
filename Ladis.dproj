@@ -449,10 +449,6 @@
 			<DCCReference Include="uDruckPruefauftrag.pas">
 				<Form>DruckPruefauftrag</Form>
 			</DCCReference>
-			<DCCReference Include="uEMail.pas">
-				<Form>Email</Form>
-				<DesignClass>TDataModule</DesignClass>
-			</DCCReference>
 			<DCCReference Include="uEmailDB.pas"/>
 			<DCCReference Include="uEMailForm.pas">
 				<Form>EmailForm</Form>
@@ -707,6 +703,10 @@
 			</DCCReference>
 			<DCCReference Include="uLafaktuManager.pas"/>
 			<DCCReference Include="uArtikel.pas"/>
+			<DCCReference Include="uEMail.pas">
+				<Form>Email</Form>
+				<DesignClass>TDataModule</DesignClass>
+			</DCCReference>
 			<DCCReference Include="uEmailEx.pas">
 				<Form>EmailExForm</Form>
 			</DCCReference>

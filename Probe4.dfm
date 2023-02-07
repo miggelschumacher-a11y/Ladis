@@ -860,8 +860,8 @@ object PruefEinzel: TPruefEinzel
     ImageMargin.Bottom = 0
     ImageSize.Height = 0
     ImageSize.Width = 0
-    Left = 472
-    Top = 176
+    Left = 488
+    Top = 168
     object WirkstoffeAutomatischzuordnen1: TMenuItem
       Caption = 'Wirkstoffe Automatisch zuordnen'
       OnClick = WirkstoffeAutomatischzuordnen1Click

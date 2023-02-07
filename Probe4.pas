@@ -581,6 +581,7 @@ procedure TPruefEinzel.CheckGenehmigt;
 var
   mDatum: TDatetime;
   mMitarbeiterNr: integer;
+  mPbNr64: int64;
 begin
   if (PSatz.PBGenehmigung.Genehmigt = 0)
   then begin
@@ -596,8 +597,10 @@ begin
     PSatz.PBGenehmigung.Wer := Zugriff.Nummer;
   end; // if
 
+  TryStrToInt64(TPruefSatz.StaticGetPB(PSatz.PbDat,PSatz.PbLfd,PSatz.PbKorrNr),mPbNr64);
   fGenehmigungSyncDB.SetGenehmigt(prpPI_Nr,
                                   Ulfd,
+                                  mPbNr64,
                                   PSatz.PbKorrNr,
                                   PSatz.PBGenehmigung.Genehmigt,
                                   mMitarbeiterNr,
@@ -1223,13 +1226,9 @@ begin
     else begin
       if not ErfassBox.Checked
       then begin
-        if not LadisJaNein(['Analyse ist noch nicht erfasst!',
-                            'Wollen Sie trotzdem fortfahren?'])
-        then begin
-          chkGenehmigt.Checked := false;
-          Application.ProcessMessages;
-          exit;
-        end;
+        LadisMessage('Analyse ist noch nicht erfasst!');
+        chkGenehmigt.Checked := false;
+        exit;
       end;//if
 
       Data.PruefAuftrag[Ulfd].Genehmigt := 1;
