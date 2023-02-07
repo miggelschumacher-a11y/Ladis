@@ -9,7 +9,6 @@ type
   TGenehmigungAenderStatus = ( genKeineAenderung,
                                genNichtGenehmigt,
                                genGenehmigt
-
                              );
   TSyncData = class(TDataModule)
     DB: TADOConnection;
@@ -48,8 +47,8 @@ type
     function LadePerPruefberichtNr(aPB: Int64; aPbVersionInt: integer): Boolean;
     function LadePerUlfd(aPI: Int64; aULfd: integer): Boolean;
     procedure Delete(const aPI: string; aUlfd: Integer);
-    function NeuPbVerlauf(aDatumZeitE, aDatumZeitL: TDatetime; aPbNr: Int64; aPbKorrNr, aPA: Integer; aPI: Int64; aUlfd, aAnalyseNr, aKundeNr, aLaborleiter, aPbWesen, aGenehmigt, aGenehmigtWer: Integer; aGenehmigtDat: TDatetime; const aKommentar: string; aTerminDatum: TDatetime; aAenderStatus: TGenehmigungAenderStatus): Integer;
-    class function StaticNeuPbVerlauf(aDatumZeitE, aDatumZeitL: TDatetime; aPbNr: Int64; aPbKorrNr, aPA: Integer; aPI: Int64; aUlfd, aAnalyseNr, aKundeNr, aLaborleiter, aPbWesen, aGenehmigt, aGenehmigtWer: Integer; aGenehmigtDat: TDatetime; const aKommentar: string; aTerminDatum: TDatetime; aAenderStatus: TGenehmigungAenderStatus): Integer; static;
+//    function NeuPbVerlauf(aDatumZeitE, aDatumZeitL: TDatetime; aPbNr: Int64; aPbKorrNr, aPA: Integer; aPI: Int64; aUlfd, aAnalyseNr, aKundeNr, aLaborleiter, aPbWesen, aGenehmigt, aGenehmigtWer: Integer; aGenehmigtDat: TDatetime; const aKommentar: string; aTerminDatum: TDatetime; aAenderStatus: TGenehmigungAenderStatus): Integer;
+//    class function StaticNeuPbVerlauf(aDatumZeitE, aDatumZeitL: TDatetime; aPbNr: Int64; aPbKorrNr, aPA: Integer; aPI: Int64; aUlfd, aAnalyseNr, aKundeNr, aLaborleiter, aPbWesen, aGenehmigt, aGenehmigtWer: Integer; aGenehmigtDat: TDatetime; const aKommentar: string; aTerminDatum: TDatetime; aAenderStatus: TGenehmigungAenderStatus): Integer; static;
     function LadeNotizenPI(const aData: ProbenType): Boolean;
     function LadeNotizenProbenAnalyse(aPI: Int64; aULfd: integer; var aNotizen: string): Boolean;
     property ProbeMonatJahr: Integer read fProbeMonatJahr write fProbeMonatJahr;
@@ -394,53 +393,53 @@ begin
   aSql.Add('from wpbverlauf');
 end;
 
-function TSyncData.NeuPbVerlauf(aDatumZeitE, aDatumZeitL: TDatetime; aPbNr: Int64; aPbKorrNr, aPA: Integer; aPI: Int64; aUlfd, aAnalyseNr, aKundeNr, aLaborleiter, aPbWesen, aGenehmigt, aGenehmigtWer: Integer; aGenehmigtDat: TDatetime; const aKommentar: string; aTerminDatum: TDatetime; aAenderStatus: TGenehmigungAenderStatus): Integer;
-begin
-  try
-    if(aDatumZeitE > 0)
-    then TDataDB.StaticSetStringProcPara(prcI_wpbverlauf.Parameters.ParamByName('@DatumZeitE'),
-                                         TConvertDatum.Static_DbDateToStr(aDatumZeitE) + ' ' + TConvertDatum.Static_DbTimeToStr(aDatumZeitE))
-    else prcI_wpbverlauf.Parameters.ParamByName('@DatumZeitE').Value := null;
-
-    if(aDatumZeitL > 0)
-    then TDataDB.StaticSetStringProcPara(prcI_wpbverlauf.Parameters.ParamByName('@DatumZeitL'),
-                                         TConvertDatum.Static_DbDateToStr(aDatumZeitL) + ' ' + TConvertDatum.Static_DbTimeToStr(aDatumZeitL))
-    else prcI_wpbverlauf.Parameters.ParamByName('@DatumZeitL').Value := null;
-
-
-    prcI_wpbverlauf.Parameters.ParamByName('@PiNr').Value := aPi;
-    prcI_wpbverlauf.Parameters.ParamByName('@PbNr').Value := aPbNr;
-    TDataDB.StaticSetStringProcPara(prcI_wpbverlauf.Parameters.ParamByName('@Kommentare'), aKommentar);
-
-    prcI_wpbverlauf.Parameters.ParamByName('@PbKorrNr').Value := aPbKorrNr;
-    prcI_wpbverlauf.Parameters.ParamByName('@PaNr').Value := aPa;
-    prcI_wpbverlauf.Parameters.ParamByName('@P_ULfd').Value := aUlfd;
-    prcI_wpbverlauf.Parameters.ParamByName('@Art').Value := aAnalyseNr;
-    prcI_wpbverlauf.Parameters.ParamByName('@KundenNummer').Value := aKundeNr;
-    prcI_wpbverlauf.Parameters.ParamByName('@LaborLeiter').Value := aLaborLeiter;
-    prcI_wpbverlauf.Parameters.ParamByName('@PBWesen').Value := aPbWesen;
-    prcI_wpbverlauf.Parameters.ParamByName('@Status').Value := aGenehmigt;
-    prcI_wpbverlauf.Parameters.ParamByName('@Genehmigt_Wer').Value := aGenehmigtWer;
-
-    if(aGenehmigtDat > 0)
-    then TDataDB.StaticSetStringProcPara(prcI_wpbverlauf.Parameters.ParamByName('@Genehmigt_Dat'),
-                                         TConvertDatum.Static_DbDateToStr(aGenehmigtDat) + ' ' + TConvertDatum.Static_DbTimeToStr(aGenehmigtDat))
-    else prcI_wpbverlauf.Parameters.ParamByName('@Genehmigt_Dat').Value := null;
-
-
-    if(aTerminDatum > 0)
-    then TDataDB.StaticSetStringProcPara(prcI_wpbverlauf.Parameters.ParamByName('@TerminDatum'),
-                                         TConvertDatum.Static_DbDateToStr(aTerminDatum) + ' ' + TConvertDatum.Static_DbTimeToStr(aTerminDatum))
-    else prcI_wpbverlauf.Parameters.ParamByName('@TerminDatum').Value := null;
-
-    prcI_wpbverlauf.Parameters.ParamByName('@AenderStatus').Value := Integer(aAenderStatus);
-    prcI_wpbverlauf.ExecProc;
-    result := prcI_wpbverlauf.Parameters.ParamByName('@ID').Value;
-  except
-    on E: Exception
-    do raise Exception.CreateFmt('TSyncData.NeuPbVerlauf'+#13#10+'%s',[E.Message]);
-  end;
-end;
+//function TSyncData.NeuPbVerlauf(aDatumZeitE, aDatumZeitL: TDatetime; aPbNr: Int64; aPbKorrNr, aPA: Integer; aPI: Int64; aUlfd, aAnalyseNr, aKundeNr, aLaborleiter, aPbWesen, aGenehmigt, aGenehmigtWer: Integer; aGenehmigtDat: TDatetime; const aKommentar: string; aTerminDatum: TDatetime; aAenderStatus: TGenehmigungAenderStatus): Integer;
+//begin
+//  try
+//    if(aDatumZeitE > 0)
+//    then TDataDB.StaticSetStringProcPara(prcI_wpbverlauf.Parameters.ParamByName('@DatumZeitE'),
+//                                         TConvertDatum.Static_DbDateToStr(aDatumZeitE) + ' ' + TConvertDatum.Static_DbTimeToStr(aDatumZeitE))
+//    else prcI_wpbverlauf.Parameters.ParamByName('@DatumZeitE').Value := null;
+//
+//    if(aDatumZeitL > 0)
+//    then TDataDB.StaticSetStringProcPara(prcI_wpbverlauf.Parameters.ParamByName('@DatumZeitL'),
+//                                         TConvertDatum.Static_DbDateToStr(aDatumZeitL) + ' ' + TConvertDatum.Static_DbTimeToStr(aDatumZeitL))
+//    else prcI_wpbverlauf.Parameters.ParamByName('@DatumZeitL').Value := null;
+//
+//
+//    prcI_wpbverlauf.Parameters.ParamByName('@PiNr').Value := aPi;
+//    prcI_wpbverlauf.Parameters.ParamByName('@PbNr').Value := aPbNr;
+//    TDataDB.StaticSetStringProcPara(prcI_wpbverlauf.Parameters.ParamByName('@Kommentare'), aKommentar);
+//
+//    prcI_wpbverlauf.Parameters.ParamByName('@PbKorrNr').Value := aPbKorrNr;
+//    prcI_wpbverlauf.Parameters.ParamByName('@PaNr').Value := aPa;
+//    prcI_wpbverlauf.Parameters.ParamByName('@P_ULfd').Value := aUlfd;
+//    prcI_wpbverlauf.Parameters.ParamByName('@Art').Value := aAnalyseNr;
+//    prcI_wpbverlauf.Parameters.ParamByName('@KundenNummer').Value := aKundeNr;
+//    prcI_wpbverlauf.Parameters.ParamByName('@LaborLeiter').Value := aLaborLeiter;
+//    prcI_wpbverlauf.Parameters.ParamByName('@PBWesen').Value := aPbWesen;
+//    prcI_wpbverlauf.Parameters.ParamByName('@Status').Value := aGenehmigt;
+//    prcI_wpbverlauf.Parameters.ParamByName('@Genehmigt_Wer').Value := aGenehmigtWer;
+//
+//    if(aGenehmigtDat > 0)
+//    then TDataDB.StaticSetStringProcPara(prcI_wpbverlauf.Parameters.ParamByName('@Genehmigt_Dat'),
+//                                         TConvertDatum.Static_DbDateToStr(aGenehmigtDat) + ' ' + TConvertDatum.Static_DbTimeToStr(aGenehmigtDat))
+//    else prcI_wpbverlauf.Parameters.ParamByName('@Genehmigt_Dat').Value := null;
+//
+//
+//    if(aTerminDatum > 0)
+//    then TDataDB.StaticSetStringProcPara(prcI_wpbverlauf.Parameters.ParamByName('@TerminDatum'),
+//                                         TConvertDatum.Static_DbDateToStr(aTerminDatum) + ' ' + TConvertDatum.Static_DbTimeToStr(aTerminDatum))
+//    else prcI_wpbverlauf.Parameters.ParamByName('@TerminDatum').Value := null;
+//
+//    prcI_wpbverlauf.Parameters.ParamByName('@AenderStatus').Value := Integer(aAenderStatus);
+//    prcI_wpbverlauf.ExecProc;
+//    result := prcI_wpbverlauf.Parameters.ParamByName('@ID').Value;
+//  except
+//    on E: Exception
+//    do raise Exception.CreateFmt('TSyncData.NeuPbVerlauf'+#13#10+'%s',[E.Message]);
+//  end;
+//end;
 
 procedure TSyncData.PrepPB_WhereSql;
 begin
@@ -591,34 +590,34 @@ begin
   end;
 end;
 
-class function TSyncData.StaticNeuPbVerlauf(aDatumZeitE, aDatumZeitL: TDatetime; aPbNr: Int64; aPbKorrNr, aPA: Integer; aPI: Int64; aUlfd, aAnalyseNr, aKundeNr, aLaborleiter, aPbWesen, aGenehmigt, aGenehmigtWer: Integer; aGenehmigtDat: TDatetime; const aKommentar: string; aTerminDatum: TDatetime; aAenderStatus: TGenehmigungAenderStatus): Integer;
-var
-  mSyncData : TSyncData;
-begin
-  mSyncData := TSyncData.Create(nil);
-  try
-    mSyncData.NeuPbVerlauf(aDatumZeitE
-                           ,aDatumZeitL
-                           ,aPbNr
-                           ,aPbKorrNr
-                           ,aPA
-                           ,aPI
-                           ,aUlfd
-                           ,aAnalyseNr
-                           ,aKundeNr
-                           ,aLaborleiter
-                           ,aPbWesen
-                           ,aGenehmigt
-                           ,aGenehmigtWer
-                           ,aGenehmigtDat
-                           ,aKommentar
-                           ,aTerminDatum
-                           ,aAenderStatus
-                           );
-  finally
-    mSyncData.Free;
-  end;
-end;
+//class function TSyncData.StaticNeuPbVerlauf(aDatumZeitE, aDatumZeitL: TDatetime; aPbNr: Int64; aPbKorrNr, aPA: Integer; aPI: Int64; aUlfd, aAnalyseNr, aKundeNr, aLaborleiter, aPbWesen, aGenehmigt, aGenehmigtWer: Integer; aGenehmigtDat: TDatetime; const aKommentar: string; aTerminDatum: TDatetime; aAenderStatus: TGenehmigungAenderStatus): Integer;
+//var
+//  mSyncData : TSyncData;
+//begin
+//  mSyncData := TSyncData.Create(nil);
+//  try
+//    mSyncData.NeuPbVerlauf(aDatumZeitE
+//                           ,aDatumZeitL
+//                           ,aPbNr
+//                           ,aPbKorrNr
+//                           ,aPA
+//                           ,aPI
+//                           ,aUlfd
+//                           ,aAnalyseNr
+//                           ,aKundeNr
+//                           ,aLaborleiter
+//                           ,aPbWesen
+//                           ,aGenehmigt
+//                           ,aGenehmigtWer
+//                           ,aGenehmigtDat
+//                           ,aKommentar
+//                           ,aTerminDatum
+//                           ,aAenderStatus
+//                           );
+//  finally
+//    mSyncData.Free;
+//  end;
+//end;
 
 class function TSyncData.StaticSetExtraFields(const aPI: string; aDruckKz, aOnHold, aNachMuster, aSPBVers: Integer; const aSPB_PAs: string; aSPB_Dat: TDatetime; const aSPB_Beurteilung: string; aRecID: Integer = 0): Integer;
 var

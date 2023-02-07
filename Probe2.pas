@@ -360,6 +360,12 @@ type
     procedure EtikettDruckenButtonClick(Sender: TObject);
     procedure btnEtikettLokalClick(Sender: TObject);
   private
+    type
+      TPruefMeldungPOA = (Ohne,
+                          Nichtgefunden,
+                          FalscheVersion,
+                          Ok);
+  private
       FHeute: TTag;
       FOhneFrageLoeschen: Boolean;
       FShowPDF: TShowPDF;
@@ -435,8 +441,8 @@ type
     procedure AddAuftraege(aAnalysartenList: TStringList);
     procedure AddAuftrag(aProbenData : ProbenType; aLfdNr : Integer);
     procedure OnAftershow(var Msg : TMessage); message cOnAfterShow;
-    function EvalPoa(aPruefAuftragIndex : integer; aAktuelleSprache : TStringlist; aDrucker : TDru; var aPSatz : PruefType; aSeite : Integer): Boolean;
-    function PruefVersion(var aReferenz : Cardinal; aPI: int64; aZeile : Integer): Boolean;
+    function EvalPoa(aPruefAuftragIndex: integer; aAktuelleSprache: TStringlist; aDrucker: TDru; var aPSatz: PruefType; aSeite: Integer): Boolean;
+    function PruefePollenAnalyseReferenz(var aPollenAnalyseReferenz: Cardinal; aPI: int64): Boolean;
     procedure EntfernePIausVersandDaten;
     procedure NMR_Import(var aPrSatz: PruefType; aSnr, aFileNr: integer);
     procedure VermerkeKorrekturPruefsatzClick(Sender: TObject);
@@ -454,7 +460,7 @@ type
     procedure OnHeristo_DataReceived(var Msg : TMessage); message cOnHeristo_DataSent;
     procedure OnExportForNevisExcel(var Msg : TMessage); message cOnExportForNevisExcel;
     procedure PruefeProbenbezeichnungen;
-    function PollenanalysePruefen(aPI: Int64; aVon, aBis: integer; aMitMeldungOk : Boolean; aMitMeldungKeinePOA : Boolean): Boolean;
+    function PollenanalysePruefen(aPI: Int64; aVon, aBis: integer; aMeldungPOA: array of TPruefMeldungPOA; aFertigePruefen: Boolean): Boolean;
     procedure PruefApisolParameter(aProbe : ProbenType);
     function BestimmeAutoXML(aKusatz: KundenType): Boolean;
     function SucheFreienPruefauftrag(var aProbe: ProbenType): PPruefAuftrag;
@@ -476,6 +482,7 @@ type
     function PruefeKomplettPB(aKunde: KundenType; aProbenAnalysenListe, aDruckListe: TProbenAnalysenListe): Boolean;
     procedure AddProbenAnalyse(aKunde: KundenType; aProbePruefauftrag: TPruefAuftrag; aULfd: Integer; aProbenAnalysenListe: TProbenAnalysenListe);
     procedure DruckeAI(aKusatz: KundenType; aAnsatz: AnalyseType; aDrucker: TDru; aPSatz: PruefType; aEinBerichtWennMehrsprachig : Boolean);
+    function FindPoaMeldeTyp(aMeldungTyp: TPruefMeldungPOA; aMeldungenPOA: array of TPruefMeldungPOA): Boolean;
     property prpPI_Nr: string read getPI_Nr;
     property prpMsgWin: THandle read fprpMsgWin write fprpMsgWin;
     property prpStapelAbschlussPB: TStapelAbschlussPB read fprpStapelAbschlussPB write fprpStapelAbschlussPB;
@@ -5001,30 +5008,37 @@ begin
   chbAutoXML3.Checked := mKuSatz.AutoXML;
 end;
 
-function TProbeEin.EvalPoa(aPruefAuftragIndex : integer; aAktuelleSprache : TStringlist; aDrucker : TDru; var aPSatz : PruefType; aSeite : Integer): Boolean;
+function TProbeEin.EvalPoa(aPruefAuftragIndex: integer; aAktuelleSprache: TStringlist; aDrucker: TDru; var aPSatz: PruefType; aSeite: Integer): Boolean;
 var
   mPI: int64;
+  I: Integer;
 begin
-  result := true;
-  if (Data.Abgeschlossen > 0) or not (Data.PruefAuftrag[aPruefAuftragIndex].Status in [0,1]) then
-    exit;
+  result := false;
+  if (Data.Abgeschlossen > 1)
+  then exit;
+
+  if(Data.PruefAuftrag[aPruefAuftragIndex].Status > 2)
+  then exit;
+
   aPSatz.POA := 0;
   if (Data.PruefAuftrag[aPruefAuftragIndex].POA > 0) then
   begin
-    if not TPollenanalyseData.PoaExists(Data.PruefAuftrag[aPruefAuftragIndex].POA)then
-    begin
-      LadisMessage('Keine Pollenanalyse mit der ID: '+ IntToStr(Data.PruefAuftrag[aPruefAuftragIndex].POA) + ' gefunden!'+#13#10+
-                   'Vorgang wird abgebrochen', mtWarning);
-      result := false;
-      exit;
-    end;
+//    if not TPollenanalyseData.PoaExists(Data.PruefAuftrag[aPruefAuftragIndex].POA)then
+//    begin
+//      LadisMessage('Keine Pollenanalyse mit der ID: '+ IntToStr(Data.PruefAuftrag[aPruefAuftragIndex].POA) + ' gefunden!'+#13#10+
+//                   'Vorgang wird abgebrochen', mtWarning);
+//      exit;
+//    end;
 
     TryStrToInt64(GetPiKey(Data.PIDat,Data.PILfd), mPI);
-    if not PollenanalysePruefen(mPI, 1, MaxPruefAuftrag, false, true)then
-    begin
-      result := false;
-      exit;
-    end;
+    if not PollenanalysePruefen(mPI,
+                                aPruefAuftragIndex,
+                                aPruefAuftragIndex,
+                                [TPruefMeldungPOA.FalscheVersion,
+                                  TPruefMeldungPOA.Nichtgefunden]
+                                ,false // aFertigePruefen
+                               )
+    then exit;
 
     if not TPollenanalyseData.IsAbgeschlossen(Data.PruefAuftrag[aPruefAuftragIndex].POA)then
     begin
@@ -5033,12 +5047,12 @@ begin
       exit;
     end;
 
-    if Assigned(aDrucker) then
-    begin
-      aDrucker.Sprachen := aAktuelleSprache;
-    end;
+    if Assigned(aDrucker)
+    then aDrucker.Sprachen := aAktuelleSprache;
+
     aPSatz.POA := Data.PruefAuftrag[aPruefAuftragIndex].POA;
   end;
+  result := true;
 end;
 
 procedure TProbeEin.Fertig(Sender: TObject);
@@ -5094,6 +5108,21 @@ begin
 //XF 04.06.2014 Ende
 //
   Main.gKundenauftrag :='';                                                     //MD 24.11.2011
+end;
+
+function TProbeEin.FindPoaMeldeTyp(aMeldungTyp: TPruefMeldungPOA; aMeldungenPOA: array of TPruefMeldungPOA): Boolean;
+var
+  I: Integer;
+begin
+  result := false;
+  for I := 0 to Length(aMeldungenPOA) - 1
+  do begin
+    if(aMeldungTyp = aMeldungenPOA[i])
+    then begin
+      result := true;
+      exit;
+    end;//if
+  end;//for
 end;
 
 procedure TProbeEin.FixListeAbfrage(WerteDatei:integer; var AnSatz:AnalyseType; var PSatz:ProbenType; ULfd:integer);
@@ -7409,6 +7438,10 @@ begin
             GetAnalyseart(Data.PruefAuftrag[i].Art,AnSatz);
             // MS 24.01.2019
             PSatz.POA := Data.PruefAuftrag[i].POA;
+
+            if not EvalPoa(i,mSprachenListePB, mPapierDrucker, PSatz, mSeitenZaehler02)
+            then exit;
+
             mPapierDrucker.Sprachen := mSprachenListePB;
             // MS 10.03.2021
             mPapierDrucker.ZielTyp := TZielTyp.ztDrucker;
@@ -7478,7 +7511,6 @@ begin
                                  mSprachenListePB,
                                  mSeitenZaehler02);
 
-//<<<<<<< HEAD
               // Wirkstoff -> Drucker4
               CheckWirkStoff(mEvalData,
                              PSatz,
@@ -7493,31 +7525,6 @@ begin
                           KuSatz,
                           Ansatz);
             end; //if
-//=======
-//              mEvalData.PruefsatzListe.Add(TPruefSatz.Create(PSatz,TAnalyse.Create(Ansatz), TKunde.Create(mAndererKunde)));
-//              mEvalData.Probe.LadisProbe := Data;
-//              // SendMessage sendet die Daten "mEvalData" für die Synchronisation der DB
-//              // und wartet auf die vollständige Abarbeitung der Nachricht.
-//              // Wichtig, da der Speicher für die Daten sonst evt. zu früh freigegeben wird.
-//              // Sie unten (mEvalData.Free)
-//              SendMessage(Application.MainFormHandle, cOnEvalDB_Call, Integer(mEvalData), 0);
-//              mProbe.LadisProbe := Data;
-//              if (mProbe.KundenListe.Count > 0)
-//              then TPrognose.StaticDoPrognose(mProbe, Zugriff.Nummer);
-//            end;
-//            // MS 28.03.2018
-//            //Die Routine "DruckePruefBericht" wird mit einem zusätzlichen Parameter für Sprachen aufgerufen.
-//            DruckePruefBericht(False,
-//                               false,
-//                               mAndererKunde.Nummer,
-//                               Data,
-//                               PSatz,
-//                               AnSatz,
-//                               Drucker,
-//                               true,
-//                               mSprachenListePB,
-//                               mSeitenZaehler01);
-//>>>>>>> master
           end; //if
         end;//if
       end;// for
@@ -8755,48 +8762,97 @@ var
   mPI64: int64;
 begin
   TryStrToInt64(GetPiKey(Data.PIDat,Data.PILfd),mPI64);
-  PollenanalysePruefen(mPI64, 1, MaxPruefAuftrag, true, true);
+  PollenanalysePruefen(mPI64, 1, MaxPruefAuftrag, [TPruefMeldungPOA.FalscheVersion,
+                                                   TPruefMeldungPOA.Nichtgefunden,
+                                                   TPruefMeldungPOA.Ok],
+                                                   true // aFertigePruefen
+                                                   );
 end;
 
-function TProbeEin.PollenanalysePruefen(aPI: Int64; aVon, aBis: integer; aMitMeldungOk : Boolean; aMitMeldungKeinePOA : Boolean): Boolean;
+function TProbeEin.PollenanalysePruefen(aPI: Int64; aVon, aBis: integer; aMeldungPOA: array of TPruefMeldungPOA; aFertigePruefen: Boolean): Boolean;
 var
   I : Integer;
   mPoaGefunden : Boolean;
   mMaxPoaRef : Cardinal;
-  mMussSpeichern : Boolean;
   mAnsatz : AnalyseType;
-begin
-  result := true;
-  mMussSpeichern := false;
-  mPoaGefunden := false;
-  for I := aVon to aBis do
+  mFehlerMeldungen: TStringList;
+  mMeldungen: TStringList;
+  mPOA : Cardinal;
+  mCmpPOA : Cardinal;
+  mSuchResult: TPollenanalyseData.TSuchResult;
+
+  procedure DoMeldung(const aText: string; aMeldungen: TStringList);
   begin
-    GetAnalyseArt(Data.PruefAuftrag[i].Art,mAnsatz);
-    if ((Data.Abgeschlossen = 0))and (Data.PruefAuftrag[I].Status in [0,1])and(Data.PruefAuftrag[I].Art > 0)and(mAnsatz.POA_Erlaubt) then
-    begin
-      mPoaGefunden := true;
-      if PruefVersion(Data.PruefAuftrag[I].POA,aPI, i) then
-      begin
-        mMussSpeichern := true;
-      end
-      else
-        result := false;
-    end;
+    if (Trim(aText) = '')
+    then exit;
+
+    if(aMeldungen.IndexOf(aText) = -1)
+    then aMeldungen.Add(aText);
   end;
+begin
+  mFehlerMeldungen:= TStringList.Create();
+  mMeldungen:= TStringList.Create();
+  try
+    result := true;
+    for I := aVon to aBis
+    do begin
+      mPOA := Data.PruefAuftrag[I].POA;
 
-  if mMussSpeichern then
-    SaveButton.Click;
+      GetAnalyseArt(Data.PruefAuftrag[i].Art,mAnsatz);
+      if ((Data.Abgeschlossen = 0)or aFertigePruefen)
+//      and ((Data.PruefAuftrag[I].Status in [0,1])or aFertigePruefen)
+      and(Data.PruefAuftrag[I].Art > 0)
+      and(mAnsatz.POA_Erlaubt)
+      then begin
+        mCmpPOA := mPOA;
+        mSuchResult := TPollenanalyseData.StaticPruefVersion(mPOA,mCmpPOA, aPI);
+        if(mSuchResult = TPollenanalyseData.TSuchResult.ReferenzNichtGefunden)
+        // Referenz nicht gefunden
+        then DoMeldung(Format('POA %s nicht in DB',[IntToStr(mPOA)]), mFehlerMeldungen)
+        else if(mSuchResult = TPollenanalyseData.TSuchResult.GroessereReferenzGefunden)
+        // Abweichende Referenz gefunden
+        then DoMeldung(Format('Abweichende POA %s gefunden!',[IntToStr(mCmpPOA)]), mFehlerMeldungen)
+        // Referenz wurde gefunden und ist ok.
+        else DoMeldung(Format('POA %s ist OK',[IntToStr(mPOA)]), mMeldungen);
+      end;//if
 
-  if mPoaGefunden then
-  begin
-    if aMitMeldungOk then
-      LadisMessage('Kein Fehler bei Pollenanalysen gefunden!',mtInformation)
-  end
-  else
-  begin
-    result := false;
-    if aMitMeldungKeinePOA then
-      LadisMessage('Es gibt keine Pollenanalysen für diese PI!',mtInformation);
+//      and PruefePollenAnalyseReferenz(mPOA,aPI,mMeldungen)
+//      and (mPOA > 0)
+//      then mInDB_GefundenePOA.Add(IntToStr(mPOA));
+    end;
+
+//    if mMussSpeichern
+//    then SaveButton.Click;
+//      TPruefMeldungPOA = (Ohne,
+//                          Nichtgefunden,
+//                          FalseVersion,
+//                          Ok);
+
+    if(Length(aMeldungPOA) > 0)
+    then begin
+      if  (mMeldungen.Count > 0)
+      and (mFehlerMeldungen.Count > 0)
+      and FindPoaMeldeTyp(TPruefMeldungPOA.Ok,aMeldungPOA)
+      and (FindPoaMeldeTyp(TPruefMeldungPOA.Nichtgefunden,aMeldungPOA) or FindPoaMeldeTyp(TPruefMeldungPOA.FalscheVersion,aMeldungPOA))
+      then begin
+        LadisMessage([Trim(mMeldungen.Text),
+                      mFehlerMeldungen.Text,
+                      'Bitte sprechen Sie die Kollegen der entsprechenden Abteilung an!'],mtInformation);
+      end //if
+      else begin
+        if (mMeldungen.Count > 0)
+        and FindPoaMeldeTyp(TPruefMeldungPOA.Ok,aMeldungPOA)
+        then LadisMessage(mMeldungen.Text,mtInformation);
+
+        if (mFehlerMeldungen.Count > 0)
+        and (FindPoaMeldeTyp(TPruefMeldungPOA.Nichtgefunden,aMeldungPOA) or FindPoaMeldeTyp(TPruefMeldungPOA.FalscheVersion,aMeldungPOA))
+        then LadisMessage([mFehlerMeldungen.Text,'Bitte sprechen Sie die Kollegen der entsprechenden Abteilung an!'],mtInformation);
+      end;//if
+    end;//if
+    result := (mFehlerMeldungen.Count = 0);
+  finally
+    mMeldungen.Free;
+    mFehlerMeldungen.Free;
   end;
 end;
 
@@ -8810,6 +8866,12 @@ var mPoaNr : string;
   mMeldungen : TStringlist;
   mMaxPoaRef : Cardinal;
 begin
+  if Data.Abgeschlossen=1
+  then begin
+    LadisMessage('Auftrag ist abgeschlossen!',mtWarning);
+    exit;
+  end;
+
   von:=ErgebnisGrid.Selection.Top;
   bis:=ErgebnisGrid.Selection.Bottom;
   if von<1 then
@@ -8832,8 +8894,9 @@ begin
     exit;
   end;
 
-  if not inputquery('Pollenanalyse-Nr.','', mPoaNr)then
-    exit;
+  if not inputquery('Pollenanalyse-Nr.','', mPoaNr)
+  then exit;
+
   mNr := ValI(mPoaNr);
 
   if (mNr > 0)then
@@ -8862,7 +8925,17 @@ begin
       exit;
     end;
 
-    PruefVersion(mNr,mPI, von);
+    mMeldungen := TStringList.Create;
+    try
+      if not PruefePollenAnalyseReferenz(mNr,mPI)
+      and (mMeldungen.Count > 0)
+      then begin
+        LadisMessage(mMeldungen.Text,mtWarning);
+        exit;
+      end;//if
+    finally
+      mMeldungen.Free;
+    end;
   end;
 
   if(Data.PruefAuftrag[von].POA <> mNr)then
@@ -8870,8 +8943,13 @@ begin
     Data.PruefAuftrag[von].POA := mNr;
     von:=ErgebnisGrid.Selection.Top;
     bis:=ErgebnisGrid.Selection.Bottom;
-    if von<1 then von:=1;
-    if bis>MaxPruefAuftrag then bis:=MaxPruefAuftrag;
+
+    if von<1
+    then von:=1;
+
+    if bis>MaxPruefAuftrag
+    then bis:=MaxPruefAuftrag;
+
     SaveProbe(snr,Data);
     load;
   end;
@@ -8894,7 +8972,10 @@ begin
     begin
       CheckOnActivate := false;
       TryStrToInt64(GetPiKey(Data.PIDat,Data.PILfd), mPI);
-      PollenanalysePruefen(mPI, 1, MaxPruefAuftrag, false, false);
+      PollenanalysePruefen(mPI, 1, MaxPruefAuftrag,
+                           [TPruefMeldungPOA.FalscheVersion],
+                           true // aFertigePruefen
+                           );
     end;
   end;
 end;
@@ -9077,6 +9158,24 @@ begin
   end;
 end;
 
+function TProbeEin.PruefePollenAnalyseReferenz(var aPollenAnalyseReferenz: Cardinal; aPI: int64): Boolean;
+var
+  mTmpRef : Cardinal;
+begin
+  result := true;
+  if (aPollenAnalyseReferenz <= 0)
+  then begin
+    aPollenAnalyseReferenz := TPollenanalyseData.SuchePOAinPI(aPI);
+    result := (aPollenAnalyseReferenz > 0);
+  end else
+  begin
+    TPollenanalyseData.StaticPruefVersion(aPollenAnalyseReferenz,mTmpRef, aPI);
+    if (aPollenAnalyseReferenz < mTmpRef)
+    and (mTmpRef > 0)
+    then aPollenAnalyseReferenz := mTmpRef;
+  end;
+end;
+
 procedure TProbeEin.PruefeProbenbezeichnungen;
 var
   mFehler : TStringlist;
@@ -9096,32 +9195,6 @@ begin
       LadisMessage(mFehler.Text);
   finally
     mFehler.Free;
-  end;
-end;
-
-function TProbeEin.PruefVersion(var aReferenz : Cardinal; aPI: int64; aZeile : Integer): Boolean;
-var
-  mTmpRef : Cardinal;
-  mMeldungen: TStringlist;
-begin
-  result := true;
-  mMeldungen:= TStringlist.Create;
-  try
-    if (aReferenz <= 0) then
-    begin
-      aReferenz := TPollenanalyseData.SuchePOAinPI(aPI);
-      result := (aReferenz > 0);
-    end
-    else
-    begin
-      TPollenanalyseData.PruefVersion(aReferenz,mTmpRef, aPI, mMeldungen);
-      if (aReferenz < mTmpRef)and (mTmpRef > 0) then
-      begin
-        aReferenz := mTmpRef;
-      end;
-    end;
-  finally
-    mMeldungen.Free;
   end;
 end;
 
@@ -10795,6 +10868,17 @@ end;
 {s.d.g.}
 
 end.
+
+
+
+
+
+
+
+
+
+
+
 
 
 
