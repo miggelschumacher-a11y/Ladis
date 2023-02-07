@@ -47,106 +47,104 @@ uses
   uMesswertEx, Vcl.Mask, JvExMask, JvToolEdit, JvMaskEdit, JvCheckBox;
 
 type
-  TPollenanalysePruefen = function(aPI: Int64; aVon, aBis: integer;
-    aMitMeldungOk: Boolean; aMitMeldungKeinePOA: Boolean): Boolean of object;
-
+  TPollenanalysePruefen = function (aPI: Int64; aVon, aBis: integer; aMitMeldungOk: Boolean; aMitMeldungKeinePOA: Boolean): Boolean of object;
   TPruefEinzel = class(TForm)
-    StatusZeile: TStatusBar;
-    HelpButton: TSpeedButton;
-    DrButton: TSpeedButton;
-    OkButton: TButton;
-    ErrButton: TButton;
-    SaveButton: TButton;
-    NameLabel: TLabel;
-    DatumLabel: TLabel;
-    Label2: TLabel;
-    Label3: TLabel;
-    Produkt: TEdit;
-    ChargenKennung: TEdit;
-    KurzLabel: TLabel;
-    PruefGrid: TStringGrid;
-    ErfassBox: TCheckBox;
-    ErgLabel: TLabel;
-    PopupOpen: TPopupMenu;
-    PopRuecksetzen: TMenuItem;
-    PbLabel: TLabel;
-    BeginnDatum: TEdit;
-    BeginnLabel: TLabel;
-    EndeDatum: TEdit;
-    EndeLabel: TLabel;
-    BeginnPersonKuerzelBox: TComboBox;
-    Label4: TLabel;
-    BeginnZeit: TEdit;
-    EndeZeit: TEdit;
-    EndePersonKuerzelBox: TComboBox;
-    BeginnButton: TButton;
-    EndeButton: TButton;
-    Unterschrift: TComboBox;
-    ErfassGroup: TGroupBox;
-    Label1: TLabel;
-    PruefberichtSofortdruck: TMenuItem;
-    Korrekturseite: TMenuItem;
-    FertigDruck: TButton;
-    Beurteilung1: TMenuItem;
-    PruefLabel: TLabel;
-    Unterauftrag: TCheckBox;
-    PruefberichtNotizButton: TButton;
-    Label5: TLabel;
-    AbschlussLabel: TLabel;
-    abschliessen1: TMenuItem;
-    Button1: TButton;
-    Label6: TLabel;
-    ErgebnistextNr: TEdit;
-    SuchButton: TSpeedButton;
-    AbschlussButton: TButton;
-    ErfassKuerzel: TEdit;
-    UAuftragNehmer: TComboBox;
-    LVersanddatum: TLabel;
-    EVersanddatum: TEdit;
-    ErgebnisTextNr2: TEdit;
-    ErgebnisTextNr3: TEdit;
-    ErgebnisTextNr4: TEdit;
-    ErgebnisTextNr5: TEdit;
-    ButtonBestGrenzen: TButton;
-    cbAltMeth: TCheckBox;
-    PnlPIImLabor: TPanel;
-    PnlPBGenehmigung: TPanel;
-    PBGenehmKuerzelBox: TComboBox;
-    PBGenehmZeit: TEdit;
-    PBGenehmDatum: TEdit;
-    Label11: TLabel;
-    Label12: TLabel;
-    EndePersonImLaborKuerzelBox: TComboBox;
-    Label7: TLabel;
-    Label8: TLabel;
-    Label9: TLabel;
-    EndeDatumImLabor: TEdit;
-    BeginnZeitImLabor: TEdit;
-    EndeZeitImLabor: TEdit;
-    EndeButtonImLabor: TButton;
-    BeginnButtonImLabor: TButton;
-    BeginnPersonImLaborKuerzelBox: TComboBox;
-    Label10: TLabel;
-    BeginnDatumImLabor: TEdit;
-    btnBemerkung: TButton;
-    chbStandardtext: TCheckBox;
-    Label13: TLabel;
-    edZusatzInfo01: TJvEdit;
-    edZusatzInfo02: TJvEdit;
-    edZusatzInfo03: TJvEdit;
-    edZusatzInfo04: TJvEdit;
-    edZusatzInfo05: TJvEdit;
-    edWirkstoff: TJvEdit;
-    popWirkstoff: TJvPopupMenu;
-    WirkstoffeAutomatischzuordnen1: TMenuItem;
-    Wirkstoffeauwhlen1: TMenuItem;
-    Wirkstoffeenternen1: TMenuItem;
-    Wirkstoffeansehen1: TMenuItem;
-    Label14: TLabel;
-    N1: TMenuItem;
-    cmbAkk: TJvComboBox;
-    Label15: TLabel;
-    chkGenehmigt: TJvCheckBox;
+      StatusZeile: TStatusBar;
+      HelpButton: TSpeedButton;
+      DrButton: TSpeedButton;
+      OkButton: TButton;
+      ErrButton: TButton;
+      SaveButton: TButton;
+      NameLabel: TLabel;
+      DatumLabel: TLabel;
+      Label2: TLabel;
+      Label3: TLabel;
+      Produkt: TEdit;
+      ChargenKennung: TEdit;
+      KurzLabel: TLabel;
+      PruefGrid: TStringGrid;
+      ErfassBox: TCheckBox;
+      ErgLabel: TLabel;
+      PopupOpen: TPopupMenu;
+      PopRuecksetzen: TMenuItem;
+      PbLabel: TLabel;
+      BeginnDatum: TEdit;
+      BeginnLabel: TLabel;
+      EndeDatum: TEdit;
+      EndeLabel: TLabel;
+      BeginnPersonKuerzelBox: TComboBox;
+      Label4: TLabel;
+      BeginnZeit: TEdit;
+      EndeZeit: TEdit;
+      EndePersonKuerzelBox: TComboBox;
+      BeginnButton: TButton;
+      EndeButton: TButton;
+      Unterschrift: TComboBox;
+      ErfassGroup: TGroupBox;
+      Label1: TLabel;
+      PruefberichtSofortdruck: TMenuItem;
+      Korrekturseite: TMenuItem;
+      FertigDruck: TButton;
+      Beurteilung1: TMenuItem;
+      PruefLabel: TLabel;
+      Unterauftrag: TCheckBox;
+      PruefberichtNotizButton: TButton;
+      Label5: TLabel;
+      AbschlussLabel: TLabel;
+      abschliessen1: TMenuItem;
+      Button1: TButton;
+      Label6: TLabel;
+      ErgebnistextNr: TEdit;
+      SuchButton: TSpeedButton;
+      AbschlussButton: TButton;
+      ErfassKuerzel: TEdit;
+      UAuftragNehmer: TComboBox;
+      LVersanddatum: TLabel;
+      EVersanddatum: TEdit;
+      ErgebnisTextNr2: TEdit;
+      ErgebnisTextNr3: TEdit;
+      ErgebnisTextNr4: TEdit;
+      ErgebnisTextNr5: TEdit;
+      ButtonBestGrenzen: TButton;
+      cbAltMeth: TCheckBox;
+      PnlPIImLabor: TPanel;
+      PnlPBGenehmigung: TPanel;
+      PBGenehmKuerzelBox: TComboBox;
+      PBGenehmZeit: TEdit;
+      PBGenehmDatum: TEdit;
+      Label11: TLabel;
+      Label12: TLabel;
+      EndePersonImLaborKuerzelBox: TComboBox;
+      Label7: TLabel;
+      Label8: TLabel;
+      Label9: TLabel;
+      EndeDatumImLabor: TEdit;
+      BeginnZeitImLabor: TEdit;
+      EndeZeitImLabor: TEdit;
+      EndeButtonImLabor: TButton;
+      BeginnButtonImLabor: TButton;
+      BeginnPersonImLaborKuerzelBox: TComboBox;
+      Label10: TLabel;
+      BeginnDatumImLabor: TEdit;
+      btnBemerkung: TButton;
+      chbStandardtext: TCheckBox;
+      Label13: TLabel;
+      edZusatzInfo01: TJvEdit;
+      edZusatzInfo02: TJvEdit;
+      edZusatzInfo03: TJvEdit;
+      edZusatzInfo04: TJvEdit;
+      edZusatzInfo05: TJvEdit;
+      edWirkstoff: TJvEdit;
+      popWirkstoff: TJvPopupMenu;
+      WirkstoffeAutomatischzuordnen1: TMenuItem;
+      Wirkstoffeauwhlen1: TMenuItem;
+      Wirkstoffeenternen1: TMenuItem;
+      Wirkstoffeansehen1: TMenuItem;
+      Label14: TLabel;
+      N1: TMenuItem;
+      cmbAkk: TJvComboBox;
+      Label15: TLabel;
+      chkGenehmigt: TJvCheckBox;
     procedure StatusAnzeige;
     procedure LoadAll;
     procedure Load;
@@ -162,8 +160,7 @@ type
     procedure JobEintragen(Sender: TObject);
     procedure JobAustragen(Sender: TObject; var Action: TCloseAction);
     procedure HardcopyClick(Sender: TObject);
-    procedure ButtonMouseDown(Sender: TObject; Button: TMouseButton;
-      Shift: TShiftState; X, Y: integer);
+    procedure ButtonMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: integer);
     procedure HelpButtonClick(Sender: TObject);
     procedure FormActivate(Sender: TObject);
     procedure SaveButtonClick(Sender: TObject);
@@ -173,11 +170,9 @@ type
     procedure PruefLabelAnzeige;
     procedure BemerkungClick(Sender: TObject; create: Boolean);
     procedure PruefdatenAktualisieren(Sender: TObject);
-    procedure PruefGridSelectCell(Sender: TObject; ACol, ARow: integer;
-      var CanSelect: Boolean);
+    procedure PruefGridSelectCell(Sender: TObject; ACol, ARow: integer; var CanSelect: Boolean);
     procedure ErfassBoxClick(Sender: TObject);
-    procedure ErfassBoxContextPopup(Sender: TObject; MousePos: TPoint;
-      var Handled: Boolean);
+    procedure ErfassBoxContextPopup(Sender: TObject; MousePos: TPoint; var Handled: Boolean);
     procedure DatumChange(Sender: TObject);
     procedure BeginnEndeButtonClick(Sender: TObject);
     procedure PruefberichtSofortdruckClick(Sender: TObject);
@@ -200,63 +195,59 @@ type
     procedure Wirkstoffeenternen1Click(Sender: TObject);
     procedure WirkstoffeAutomatischzuordnen1Click(Sender: TObject);
     procedure Wirkstoffeansehen1Click(Sender: TObject);
-    procedure PruefGridMouseMove(Sender: TObject; Shift: TShiftState;
-      X, Y: integer);
+    procedure PruefGridMouseMove(Sender: TObject; Shift: TShiftState; X, Y: integer);
     procedure btnGenehmigenClick(Sender: TObject);
-    procedure PruefGridMouseDown(Sender: TObject; Button: TMouseButton;
-      Shift: TShiftState; X, Y: integer);
+    procedure PruefGridMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: integer);
     procedure cmbDigitsCloseUp(Sender: TObject);
-    procedure PruefGridGetEditText(Sender: TObject; ACol, ARow: integer;
-      var Value: string);
-    procedure PruefGridSetEditText(Sender: TObject; ACol, ARow: integer;
-      const Value: string);
+    procedure PruefGridGetEditText(Sender: TObject; ACol, ARow: integer; var Value: string);
+    procedure PruefGridSetEditText(Sender: TObject; ACol, ARow: integer; const Value: string);
     procedure chkGenehmigtClick(Sender: TObject);
-  private type
-    TAendereStatus = procedure(aMail: TStrings) of object;
-    TImportCheckFn = function(aPI: Int64; var aPSatz: PruefType;
-      aAenderungen: TStrings): Boolean of object;
-  private const
-    cPruefGrid_lfd = 0;
-    cPruefGrid_PruefungAuf = cPruefGrid_lfd + 1;
-    cPruefGrid_VarWert = cPruefGrid_PruefungAuf + 1;
-    cPruefGrid_Gelb = cPruefGrid_VarWert + 1;
-    cPruefGrid_Gruen = cPruefGrid_Gelb + 1;
-    cPruefGrid_Einheit = cPruefGrid_Gruen + 1;
-    cPruefGrid_Istwert = cPruefGrid_Einheit + 1;
-    cPruefGrid_MaxWert = cPruefGrid_Istwert + 1;
-    cPruefGrid_Meth = cPruefGrid_MaxWert + 1;
-    cPruefGrid_ColCount = cPruefGrid_Meth + 1;
-
-  var
-    fLastActiveRow: integer;
-    fActiveCol: integer;
-    fZusatzInfo: TZusatzInfo;
-    NetJobNr: byte;
-    MaxIn: integer;
-    InArr: InArrType;
-    snr: integer;
-    MerkHint: TNotifyEvent;
-    Merk: PruefType;
-    KuSatz: KundenType;
-    MerkVereinbarungHwnd: hwnd;
-    maxRowsOnGrid: integer;
-    fprpStapelAbschlussPB: TStapelAbschlussPB;
-    FdUniLabSql: TdUniLabSql;
-    FAuftragSqlID: integer;
-    fonPollenanalysePruefen: TPollenanalysePruefen;
-    fConString: string;
-    fFkWirkstoffID: integer;
-    fProbenAnalyseWirkstoffID: integer;
-    fPI64: Int64;
-    fMesswertExListe: TMesswertExListe;
-    fMesswertExDB: TMesswertExDB;
-    fGenehmigungSyncDB: TSyncData;
+  private
+    type
+      TAendereStatus = procedure (aMail: TStrings) of object;
+      TImportCheckFn = function (aPI: Int64; var aPSatz: PruefType; aAenderungen: TStrings): Boolean of object;
+  private
+    const
+      cPruefGrid_lfd = 0;
+      cPruefGrid_PruefungAuf = cPruefGrid_lfd + 1;
+      cPruefGrid_VarWert = cPruefGrid_PruefungAuf + 1;
+      cPruefGrid_Gelb = cPruefGrid_VarWert + 1;
+      cPruefGrid_Gruen = cPruefGrid_Gelb + 1;
+      cPruefGrid_Einheit = cPruefGrid_Gruen + 1;
+      cPruefGrid_Istwert = cPruefGrid_Einheit + 1;
+      cPruefGrid_MaxWert = cPruefGrid_Istwert + 1;
+      cPruefGrid_Meth = cPruefGrid_MaxWert + 1;
+      cPruefGrid_ColCount = cPruefGrid_Meth + 1;
+    var
+      fLastActiveRow: Integer;
+      fActiveCol: Integer;
+      fZusatzInfo: TZusatzInfo;
+      NetJobNr: Byte;
+      MaxIn: Integer;
+      InArr: InArrType;
+      snr: Integer;
+      MerkHint: TNotifyEvent;
+      Merk: PruefType;
+      KuSatz: KundenType;
+      MerkVereinbarungHwnd: hwnd;
+      maxRowsOnGrid: Integer;
+      fprpStapelAbschlussPB: TStapelAbschlussPB;
+      FdUniLabSql: TdUniLabSql;
+      FAuftragSqlID: Integer;
+      fonPollenanalysePruefen: TPollenanalysePruefen;
+      fConString: string;
+      fFkWirkstoffID: Integer;
+      fProbenAnalyseWirkstoffID: Integer;
+      fPI64: Int64;
+      fMesswertExListe: TMesswertExListe;
+      fMesswertExDB: TMesswertExDB;
+      fGenehmigungSyncDB: TSyncData;
+      fOrgGenehmigungsDat: TDatetime;
     procedure SetzeLadeLaborzeiten;
     procedure C13_AendereStatus(aMail: TStrings);
     procedure NMR_AendereStatus(aMail: TStrings);
     procedure OnAftershow(var Msg: TMessage); message cOnAfterShow;
-    function CheckImportPrim(aCheckFn: TImportCheckFn;
-      aAfterImport: TAendereStatus): Boolean;
+    function CheckImportPrim(aCheckFn: TImportCheckFn; aAfterImport: TAendereStatus): Boolean;
     function CheckImport: Boolean;
     procedure OnAfterExit(var Msg: TMessage); message cOnAfterExit;
     function CheckWirkstoffPflicht: Boolean;
@@ -269,20 +260,19 @@ type
     procedure SelectWirkstoff(aNameFilter: string = '');
     procedure FuelleExtraMesswert;
   public
-    psnr: integer;
-    Data: ProbenType;
-    Ulfd: integer;
-    PSatz: PruefType;
-    AnSatz: AnalyseType;
-    Abgeschlossen: Boolean;
-    ArchivMj: TMonatJahr;
-    ParentHandle: hwnd;
+      psnr: Integer;
+      Data: ProbenType;
+      Ulfd: Integer;
+      PSatz: PruefType;
+      AnSatz: AnalyseType;
+      Abgeschlossen: Boolean;
+      ArchivMj: TMonatJahr;
+      ParentHandle: hwnd;
     procedure SeiteEinpacken;
     procedure SaveAll;
     procedure CheckGenehmigt;
     property prpPI_Nr: string read getPI_Nr;
-    property prpStapelAbschlussPB: TStapelAbschlussPB read fprpStapelAbschlussPB
-      write fprpStapelAbschlussPB;
+    property prpStapelAbschlussPB: TStapelAbschlussPB read fprpStapelAbschlussPB write fprpStapelAbschlussPB;
     property GenehmigungSyncDB: TSyncData read fGenehmigungSyncDB write fGenehmigungSyncDB;
     property onPollenanalysePruefen: TPollenanalysePruefen read fonPollenanalysePruefen write fonPollenanalysePruefen;
   end;
@@ -301,6 +291,9 @@ uses Druck1, Funktion, Kunden2, Auswert, Combo, InFeld, MemoText, Match,
 
 {
   *************************************************************************************************************************************************************************************************************************************************** TPruefEinzel ***************************************************************************************************************************************************************************************************************************************************
+}
+{
+************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************* TPruefEinzel *************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
 procedure TPruefEinzel.Abbruch(Sender: TObject);
 var
@@ -553,8 +546,7 @@ begin
   PruefdatenAktualisieren(Sender);
 end;
 
-procedure TPruefEinzel.ButtonMouseDown(Sender: TObject; Button: TMouseButton;
-  Shift: TShiftState; X, Y: integer);
+procedure TPruefEinzel.ButtonMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: integer);
 begin
   case Button of
     mbRight:
@@ -583,6 +575,10 @@ var
   mMitarbeiterNr: integer;
   mPbNr64: int64;
 begin
+  if (CheckZugriff(78) = false)
+  // Wenn der Anwender nicht genehmigen darf, wird hier abgebrochen.
+  then exit;
+
   if (PSatz.PBGenehmigung.Genehmigt = 0)
   then begin
     PSatz.PBGenehmigung.Wer := 0;
@@ -596,6 +592,10 @@ begin
     mMitarbeiterNr := Zugriff.Nummer;
     PSatz.PBGenehmigung.Wer := Zugriff.Nummer;
   end; // if
+
+  if(fOrgGenehmigungsDat = mDatum)
+  // Wenn sich der Genehmigungszeitpunkt nicht geändert, wird hier abgebrochen.
+  then exit;
 
   TryStrToInt64(TPruefSatz.StaticGetPB(PSatz.PbDat,PSatz.PbLfd,PSatz.PbKorrNr),mPbNr64);
   fGenehmigungSyncDB.SetGenehmigt(prpPI_Nr,
@@ -784,8 +784,7 @@ begin
   end;
 end;
 
-function TPruefEinzel.CheckImportPrim(aCheckFn: TImportCheckFn;
-  aAfterImport: TAendereStatus): Boolean;
+function TPruefEinzel.CheckImportPrim(aCheckFn: TImportCheckFn; aAfterImport: TAendereStatus): Boolean;
 var
   mMail, mAenderungen: TStringlist;
   mPI: longint;
@@ -1454,8 +1453,7 @@ begin
   end;
 end;
 
-procedure TPruefEinzel.ErfassBoxContextPopup(Sender: TObject; MousePos: TPoint;
-  var Handled: Boolean);
+procedure TPruefEinzel.ErfassBoxContextPopup(Sender: TObject; MousePos: TPoint; var Handled: Boolean);
 begin
   Handled := false;
   PopRuecksetzen.Visible := Abgeschlossen;
@@ -1672,8 +1670,7 @@ begin
   end;
 end;
 
-procedure TPruefEinzel.MerkeKeyDown(Sender: TObject; var Key: Word;
-  Shift: TShiftState);
+procedure TPruefEinzel.MerkeKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
 var
   Control, rw: integer;
   autoCalcNOTFound: Boolean;
@@ -2474,8 +2471,7 @@ begin
   // k
 end;
 
-procedure TPruefEinzel.PruefGridGetEditText(Sender: TObject;
-  ACol, ARow: integer; var Value: string);
+procedure TPruefEinzel.PruefGridGetEditText(Sender: TObject; ACol, ARow: integer; var Value: string);
 var
   mMaxWert: Extended;
 begin
@@ -2494,8 +2490,7 @@ begin
   end; // if
 end;
 
-procedure TPruefEinzel.PruefGridMouseDown(Sender: TObject; Button: TMouseButton;
-  Shift: TShiftState; X, Y: integer);
+procedure TPruefEinzel.PruefGridMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: integer);
 var
   mCol, mRow: integer;
   mCellRect: TRect;
@@ -2517,8 +2512,7 @@ begin
   // end;//if
 end;
 
-procedure TPruefEinzel.PruefGridMouseMove(Sender: TObject; Shift: TShiftState;
-  X, Y: integer);
+procedure TPruefEinzel.PruefGridMouseMove(Sender: TObject; Shift: TShiftState; X, Y: integer);
 var
   mRow: integer;
 begin
@@ -2542,8 +2536,7 @@ begin
   Application.ActivateHint(Mouse.CursorPos);
 end;
 
-procedure TPruefEinzel.PruefGridSelectCell(Sender: TObject; ACol, ARow: integer;
-  var CanSelect: Boolean);
+procedure TPruefEinzel.PruefGridSelectCell(Sender: TObject; ACol, ARow: integer; var CanSelect: Boolean);
 begin
   // cPruefGrid_lfd = 0;                          0
   // cPruefGrid_PruefungAuf = cPruefGrid_lfd + 1;     1
@@ -2601,8 +2594,7 @@ begin
   end; // if
 end;
 
-procedure TPruefEinzel.PruefGridSetEditText(Sender: TObject;
-  ACol, ARow: integer; const Value: string);
+procedure TPruefEinzel.PruefGridSetEditText(Sender: TObject; ACol, ARow: integer; const Value: string);
 var
   mMaxWert: Extended;
 begin
@@ -2959,6 +2951,7 @@ begin
     end; // if
   end; // if
 
+  fOrgGenehmigungsDat := StrToDateTime(DatumStri(PSatz.PBGenehmigung.Dat)+' '+ZeitStri(PSatz.PBGenehmigung.Zeit));
   Data.PruefAuftrag[Ulfd].Genehmigt := PSatz.PBGenehmigung.Genehmigt;
 
   // Die Checkbox "chkGenehmigt" wird gesetzt
@@ -3061,8 +3054,7 @@ begin
     // then mDigits := TMesswertEx.StaticDigitNull;
     // mDigits := TMesswertEx.StaticDigitNull;
 
-    fMesswertExListe.AddOrUpdate(fPI64, Ulfd, I, mMaxWert,
-      PSatz.BestGrenzen[I].dp);
+    fMesswertExListe.AddOrUpdate(fPI64, Ulfd, I, mMaxWert, PSatz.BestGrenzen[I].dp);
   end; // for
 
   // for I := 1 to PruefGrid.RowCount-1
@@ -3080,9 +3072,11 @@ begin
     mDB_ID := fMesswertExDB.LadePI_Ulfd_ZeileNr(fPI64, Ulfd,
       fMesswertExListe[I].MesswertZeileNr);
 
-    fMesswertExDB.IU_MesswertEx(fPI64, Ulfd,
-      fMesswertExListe[I].MesswertZeileNr, fMesswertExListe[I].MaxWert,
-      fMesswertExListe[I].Digits, mDB_ID);
+    fMesswertExDB.IU_MesswertEx(fPI64,
+                                Ulfd,
+                                fMesswertExListe[I].MesswertZeileNr, fMesswertExListe[I].MaxWert,
+                                fMesswertExListe[I].Digits,
+                                mDB_ID);
   end;
   //
   // TODO: Log PSatz to a file for Audir/Tracing...
@@ -3649,8 +3643,7 @@ begin
   end
 end;
 
-procedure TPruefEinzel.SetFeld(Sender: TWinControl; PageInd: integer;
-  InpArt: byte);
+procedure TPruefEinzel.SetFeld(Sender: TWinControl; PageInd: integer; InpArt: byte);
 begin
   MaxIn := MaxIn + 1;
   InArr[MaxIn].Sender := Sender;
@@ -3955,3 +3948,4 @@ end;
 // MD 18.10.2011 Ende
 { s.d.g. }
 end.
+
