@@ -8867,7 +8867,7 @@ begin
                                                               TZielTyp.ztDrucker]);
 
         if(mFehlerMeldungen.Count > 0)
-        // Leerzeile zwischen den Fehlermeldungen für die Analysen
+        // Leerzeile zwischen den Analysen
         then mFehlerMeldungen.add('');
 
         if FindPoaMeldeTyp(TPollenanalyseSuchResult.poaReferenzNichtGefunden,aMeldungPOA)

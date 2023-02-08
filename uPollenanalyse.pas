@@ -589,7 +589,7 @@ begin
            result := E.PollenanalyseSuchResult;
            break;
          end;
-       end;
+       end; //except
      end;//for
   finally
     mStream.Free;
