@@ -600,6 +600,16 @@ begin
             WinShowIcon(0,2,control);
             exit;
           end;
+
+      if Herkunftsland.ItemIndex=0
+        then
+          begin
+            WinClr('Herkunftsland fehlt');
+            WinSet('Sie haben noch kein Herkunftsland ausgewählt!');
+            WinShowIcon(0,2,control);
+            exit;
+          end;
+
     //MD 08.04.2014 Ende
       if Length(Strip(Temperatur.Text)) = 0
         then
@@ -1246,6 +1256,15 @@ begin
               WinShowIcon(0,2,control);
               exit;
             end;
+
+      if Herkunftsland.ItemIndex=0
+        then
+          begin
+            WinClr('Herkunftsland fehlt');
+            WinSet('Sie haben noch kein Herkunftsland ausgewählt!');
+            WinShowIcon(0,2,control);
+            exit;
+          end;
       //MD 08.04.2014 Ende
         if Length(Strip(Temperatur.Text)) = 0
           then

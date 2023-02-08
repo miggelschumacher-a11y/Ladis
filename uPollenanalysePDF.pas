@@ -36,7 +36,7 @@ begin
   SetLength(mSprachen,1);
   mSprachen[Length(mSprachen)-1] := aSprache;
   // PDF-Daten der Pollenanalyse aus DB laden.
-  result := TPollenanalyseData.GetPoaData(PoaID,fPDFdata, mSprachen, aZielTyp);
+  result := TPollenanalyseData.StaticGetPoaData(PoaID,fPDFdata, mSprachen, aZielTyp);
 end;
 
 procedure TPollenanalysePDF.Init;
