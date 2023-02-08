@@ -8914,10 +8914,10 @@ begin
         then begin
           DoMeldung(Format('Analyse "%s"',[Strip(mAnsatz.Oberbegriff)]), mMeldungen);
           DoMeldung(Format('POA %s',[IntToStr(mPOA)]), mMeldungen);
-          mMeldungen.Add('OK');
+          mMeldungen.Add(Format('Mit POA %s ist alles OK',[IntToStr(mPOA)]));
         end;//if
       end;//if
-    end;
+    end;//for
 
     if(Length(aMeldungPOA) > 0)
     then begin
@@ -9059,8 +9059,7 @@ begin
       CheckOnActivate := false;
       TryStrToInt64(GetPiKey(Data.PIDat,Data.PILfd), mPI);
       PollenanalysePruefen(  mPI, 1, MaxPruefAuftrag,
-                            [TPollenanalyseSuchResult.poaGefunden,
-                             TPollenanalyseSuchResult.poaReferenzNichtGefunden,
+                            [TPollenanalyseSuchResult.poaReferenzNichtGefunden,
                              TPollenanalyseSuchResult.poaGroessereReferenzGefunden,
                              TPollenanalyseSuchResult.poaDruckDataNichtGefundenPDF,
                              TPollenanalyseSuchResult.poaDruckDataNichtGefundenPapier
