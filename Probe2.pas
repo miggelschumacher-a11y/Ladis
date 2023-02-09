@@ -8850,7 +8850,8 @@ begin
     result := true;
     for I := aVon to aBis
     do begin
-      mPOA := Data.PruefAuftrag[I].POA;
+      if(Data.PruefAuftrag[I].POA <= 0)
+      then Continue;
 
       GetAnalyseArt(Data.PruefAuftrag[i].Art,mAnsatz);
       if ((Data.Abgeschlossen = 0)or aFertigePruefen)

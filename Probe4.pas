@@ -588,7 +588,7 @@ begin
     mMitarbeiterNr := 0;
   end
   else begin
-    mDatum := StrToDateTime(DatumStri(PSatz.PBGenehmigung.Dat)+' '+ZeitStri(PSatz.PBGenehmigung.Zeit));
+    TryStrToDateTime(DatumStri(PSatz.PBGenehmigung.Dat)+' '+ZeitStri(PSatz.PBGenehmigung.Zeit),mDatum);
     mMitarbeiterNr := Zugriff.Nummer;
     PSatz.PBGenehmigung.Wer := Zugriff.Nummer;
   end; // if
@@ -2956,7 +2956,7 @@ begin
     end; // if
   end; // if
 
-  fOrgGenehmigungsDat := StrToDateTime(DatumStri(PSatz.PBGenehmigung.Dat)+' '+ZeitStri(PSatz.PBGenehmigung.Zeit));
+  TryStrToDateTime(DatumStri(PSatz.PBGenehmigung.Dat)+' '+ZeitStri(PSatz.PBGenehmigung.Zeit),fOrgGenehmigungsDat);
   Data.PruefAuftrag[Ulfd].Genehmigt := PSatz.PBGenehmigung.Genehmigt;
 
   // Die Checkbox "chkGenehmigt" wird gesetzt
