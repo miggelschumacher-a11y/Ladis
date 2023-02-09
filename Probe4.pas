@@ -1370,6 +1370,7 @@ begin
   mErfassBoxClickHandler := ErfassBox.OnClick;
   ErfassBox.OnClick := nil;
   try
+    //  Der Anwender möchte den Haken aus der erfasst Checkbox entfernen,aber die Analyse ist schon genehmigt
     if not ErfassBox.Checked
     and chkGenehmigt.Checked
     then begin
