@@ -512,7 +512,7 @@ class procedure TSyncData.StaticGenehmigungPruefAuftraege(aProbenSatzNr, aMonatJ
 var
   mSyncData : TSyncData;
 begin
-  // Prüfen, ob es Änderungen im Portal gab.
+  // Prüfen, ob es Änderungen im Portal gibt.
   mSyncData := TSyncData.Create(nil);
   try
     mSyncData.ProbenSatzNr := aProbenSatzNr;

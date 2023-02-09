@@ -594,7 +594,7 @@ begin
   end; // if
 
   if(fOrgGenehmigungsDat = mDatum)
-  // Wenn sich der Genehmigungszeitpunkt nicht geändert, wird hier abgebrochen.
+  // Wenn sich der Genehmigungszeitpunkt nicht geändert hat, wird hier abgebrochen.
   then exit;
 
   TryStrToInt64(TPruefSatz.StaticGetPB(PSatz.PbDat,PSatz.PbLfd,PSatz.PbKorrNr),mPbNr64);
@@ -1370,13 +1370,13 @@ begin
   mErfassBoxClickHandler := ErfassBox.OnClick;
   ErfassBox.OnClick := nil;
   try
-    //  Der Anwender möchte den Haken aus der erfasst Checkbox entfernen,aber die Analyse ist schon genehmigt
+    //  TODO: Der Anwender möchte den Haken aus der erfasst Checkbox entfernen,aber die Analyse ist schon genehmigt
     if not ErfassBox.Checked
     and chkGenehmigt.Checked
     then begin
-      ErfassBox.Checked := true;
-      LadisMessage('Ist schon genehmigt!');
-      exit;
+//      ErfassBox.Checked := true;
+//      LadisMessage('Ist schon genehmigt!');
+//      exit;
 
 //      if not LadisJaNein(['Wenn Sie den Haken entfernen,',
 //                          'wird die Genehmigung der Analyse zurückgesetzt!',
