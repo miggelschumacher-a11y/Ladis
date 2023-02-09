@@ -1373,18 +1373,22 @@ begin
     if not ErfassBox.Checked
     and chkGenehmigt.Checked
     then begin
-      if not LadisJaNein(['Wenn Sie den Haken entfernen,',
-                          'wird die Genehmigung der Analyse zurückgesetzt!',
-                          'Wollen Sie trotzdem fortfahren?'])
-      then begin
-        ErfassBox.Checked := true;
-        Application.ProcessMessages;
-        exit;
-      end
-      else begin
-        chkGenehmigt.Checked := false;
-        chkGenehmigtClick(nil);
-      end;//if
+      ErfassBox.Checked := true;
+      LadisMessage('Ist schon genehmigt!');
+      exit;
+
+//      if not LadisJaNein(['Wenn Sie den Haken entfernen,',
+//                          'wird die Genehmigung der Analyse zurückgesetzt!',
+//                          'Wollen Sie trotzdem fortfahren?'])
+//      then begin
+//        ErfassBox.Checked := true;
+//        Application.ProcessMessages;
+//        exit;
+//      end
+//      else begin
+//        chkGenehmigt.Checked := false;
+//        chkGenehmigtClick(nil);
+//      end;//if
     end;//if
 
     if ErfassBox.Checked
