@@ -1708,7 +1708,6 @@ begin
     mDateiAnhaenge.Sorted := true;
     mDateiAnhaenge.Duplicates := TDuplicates.dupIgnore;
     mMail := TMailItem.Create(Application);
-    fMailList.Add(mMail);
     try
       if not mKunde.LoadKunde(aKundeNr)
       then raise EPbVersandManager.CreateFmt('Konnte Kunde mit Nummer "%d" nicht finden!', [aKundeNr]);
@@ -1863,7 +1862,9 @@ begin
                end);
       end;
 
-      mMail.Display(true);
+      MailList.Add(mMail);
+//      if(MailList.Count = 1)then
+      mMail.Display(false);
     except
       on E: EOleException do
       begin
@@ -3425,7 +3426,11 @@ var
   mPtrMailItem: TMailItem;
 begin
   mPtrMailItem := TMailItem(Sender);
-  fMailList.Remove(mPtrMailItem);
+  MailList.Remove(mPtrMailItem);
+  mPtrMailItem.Free;
+
+//  if(MailList.Count > 0)
+//  then MailList[0].Display(false);
 end;
 
 procedure TPbVersandManager.OnMailSend(Sender: TObject; var Cancel: WordBool);
