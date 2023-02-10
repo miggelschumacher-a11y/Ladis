@@ -8853,6 +8853,7 @@ begin
       if(Data.PruefAuftrag[I].POA <= 0)
       then Continue;
 
+      mPOA := Data.PruefAuftrag[I].POA;
       GetAnalyseArt(Data.PruefAuftrag[i].Art,mAnsatz);
       if ((Data.Abgeschlossen = 0)or aFertigePruefen)
 //      and ((Data.PruefAuftrag[I].Status in [0,1])or aFertigePruefen)
