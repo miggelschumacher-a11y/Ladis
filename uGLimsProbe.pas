@@ -136,7 +136,7 @@ begin
     OpenImportProben;
     while not fqGlimsProbe.Eof do
     begin
-      mCanDelete := true;
+      mCanDelete := false;
       FillChar(mLadisProbe, SizeOf(mLadisProbe), 0);
       mProbe := TProbe.Create;
       try
@@ -179,9 +179,12 @@ begin
             // Ueberschreiben erlaubt?
             if not Ueberschreiben
             // Ueberschreiben ist nicht erlaubt.
-            then raise EGLimsImport.CreateFmt(cKeinImport + 'Probe SiteID/GlIMS_Schema "%d/%s" -> Probe mit PI "%s" ist schon vorhanden!',
-                                             [fqGlimsProbe.FieldByName('SiteID').AsInteger,
-                                              fqGlimsProbe.FieldByName('GlIMS_Schema').AsString,mPiStr]);
+            then begin
+              mCanDelete := true;
+              raise EGLimsImport.CreateFmt(cKeinImport + 'Probe SiteID/GlIMS_Schema "%d/%s" -> Probe mit PI "%s" ist schon vorhanden!',
+                                          [fqGlimsProbe.FieldByName('SiteID').AsInteger,
+                                           fqGlimsProbe.FieldByName('GlIMS_Schema').AsString,mPiStr]);
+            end;
 
            { TODO -cGLIMS : Ist die richtige PI geladen worden? }
             if(mProbe.GetPI <> fqGlimsProbe.FieldByName('PiNr').AsString)
@@ -334,11 +337,12 @@ begin
           then begin
             // Die Probe ist nicht vorhanden.
             // Fehlermeldung erzeugen
-            mCanDelete := false;
             ManageError(Format(cKeinImport + 'Probe SiteID/GlIMS_Schema "%d/%s" -> Die Probe wurde nach dem Speichern nicht in Ladis gefunden!',
                                [fqGlimsProbe.FieldByName('SiteID').AsInteger,
                                 fqGlimsProbe.FieldByName('GlIMS_Schema').AsString]));
           end;//if
+
+          mCanDelete := true;
         except
           on E : EGLimsImport
           do ManageError(E.Message,
