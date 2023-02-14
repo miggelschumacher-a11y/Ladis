@@ -108,7 +108,7 @@ Laedt alle Daten fuer die Pruefsaetze aus der DB.
 Sie werden geprueft und wenn alles ok ist, in eine Liste gesammelt,ueber die dann
 der jeweilige Pruefsatz aus Ladis geladen oder neu angelegt wird.
 Dann wird der Datensatz zurueckgeschrieben.
-Daten werden mit wenigen Ausnahmen zum Schluß aus der DB gelöscht.
+Erfolgreich importierte Daten werden zum Schluß aus der DB gelöscht.
 }
 procedure TGlimsPruef.Execute;
 const
@@ -142,6 +142,13 @@ begin
           // Die Probe existiert nicht in Ladis.
           then begin
             mCanDelete := false;
+            ManageError(MakeInfo(Format( '"PI" %s nicht in Ladis gefunden!',[fqPruef.FieldByName('PiNr').AsString]) + #13#10 +
+                                         'Der Prüfsatz kann nicht importiert werden, weil die dazugehörige Probe nicht in Ladis vorhanden ist.'+#13#10+
+                                         'Der Import-Datensatz wird nicht gelöscht, so dass er importiert werden kann, wenn die entsprechende Probe in Ladis gefunden werden kann',
+                                         fqPruef.FieldByName('SiteID').AsInteger,
+                                         fqPruef.FieldByName('GLIMS_Schema').AsString,
+                                         fqPruef.FieldByName('GLIMS_SampleNumber').AsInteger,
+                                         fqPruef.FieldByName('GLIMS_TestNumber').AsInteger));
             Continue;
           end;//if
 //          then raise EGLimsImport.Create(MakeInfo(Format('"PI" %s nicht gefunden!',[fqPruef.FieldByName('PiNr').AsString]),

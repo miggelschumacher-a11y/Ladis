@@ -193,6 +193,13 @@ begin
         // Die Probe existiert nicht in Ladis.
         then begin
           mCanDelete := false;
+          ManageError(MakeInfo(Format( '"PI" %s nicht in Ladis gefunden!',[fqGlimsMesswert.FieldByName('PiNr').AsString]) + #13#10 +
+                             'Der Messwert kann nicht importiert werden, weil die dazugehörige Probe nicht in Ladis vorhanden ist.'+#13#10+
+                             'Der Import-Datensatz wird nicht gelöscht, so dass er importiert werden kann, wenn die entsprechende Probe in Ladis gefunden werden kann',
+                             fqGlimsMesswert.FieldByName('SiteID').AsInteger,
+                             fqGlimsMesswert.FieldByName('GLIMS_Schema').AsString,
+                             fqGlimsMesswert.FieldByName('GLIMS_SampleNumber').AsInteger,
+                             fqGlimsMesswert.FieldByName('GLIMS_TestNumber').AsInteger));
           continue;
         end;//if
 
@@ -205,6 +212,13 @@ begin
         // Der Pruefsatz ist nicht in Ladis vorhanden.
         then begin
           mCanDelete := false;
+          ManageError(MakeInfo(Format( '"PI" %s nicht in Ladis gefunden!',[fqGlimsMesswert.FieldByName('PiNr').AsString]) + #13#10 +
+                             'Der Messwert kann nicht importiert werden, weil der dazugehörige Prüfsatz nicht in Ladis vorhanden ist.'+#13#10+
+                             'Der Import-Datensatz wird nicht gelöscht, so dass er importiert werden kann, wenn der entsprechende Prüfsatz in Ladis gefunden werden kann',
+                             fqGlimsMesswert.FieldByName('SiteID').AsInteger,
+                             fqGlimsMesswert.FieldByName('GLIMS_Schema').AsString,
+                             fqGlimsMesswert.FieldByName('GLIMS_SampleNumber').AsInteger,
+                             fqGlimsMesswert.FieldByName('GLIMS_TestNumber').AsInteger));
           continue;
         end;//if
 //          raise EGLimsImport.CreateFmt('"PI" %s -> Prüfsatz (Ulfd: %d) nicht gefunden!',
