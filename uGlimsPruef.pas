@@ -144,7 +144,7 @@ begin
             mCanDelete := false;
             ManageError(MakeInfo(Format( '"PI" %s nicht in Ladis gefunden!',[fqPruef.FieldByName('PiNr').AsString]) + #13#10 +
                                          'Der Prüfsatz kann nicht importiert werden, weil die dazugehörige Probe nicht in Ladis vorhanden ist.'+#13#10+
-                                         'Der Import-Datensatz wird nicht gelöscht, so dass er importiert werden kann, wenn die entsprechende Probe in Ladis gefunden werden kann.',
+                                         'Der Import-Datensatz wird nicht gelöscht, so dass er importiert werden kann, wenn die entsprechende Probe in Ladis gefunden werden kann',
                                          fqPruef.FieldByName('SiteID').AsInteger,
                                          fqPruef.FieldByName('GLIMS_Schema').AsString,
                                          fqPruef.FieldByName('GLIMS_SampleNumber').AsInteger,
