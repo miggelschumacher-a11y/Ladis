@@ -28,7 +28,10 @@ type
                   poaReferenzNichtGefunden,
                   poaGroessereReferenzGefunden,
                   poaDruckDataNichtGefundenPDF,
-                  poaDruckDataNichtGefundenPapier
+                  poaDruckDataNichtGefundenPapier,
+                  poaMussVorhandenSein,
+                  poaAutoSet,
+                  poaMussAbgeschlossenSein
                 );
 
   E_POA_Pruefbericht = class(ELadisException)
@@ -68,7 +71,7 @@ type
     function LadeID(aReferenz: Cardinal; aSources : array of TDataSource; aStatus : TStatus): Integer;
     class function GetMaxID(aPI : Int64): Integer;
     class function PoaExists(aID : Integer): Boolean;
-    class function IsAbgeschlossen(aReferenz : Integer): Boolean;
+    class function StaticIsAbgeschlossen(aReferenz : Integer): Boolean;
     class function LadePI(aReferenz : Cardinal): Int64; overload;
     class function PrepPDF(aOwner: TComponent; aPoaRef: Int64; aAnalyseNr : Integer; aSprachen : array of TSprache; aFileNames : TStrings = nil): TShowPDF;
     class function PrepMultiPDF(aOwner: TComponent; aPara, aMeldungen : TStringlist): TShowPDF;
@@ -138,6 +141,8 @@ begin
 end;
 
 function TPollenanalyseData.ExecuteQuery(aQuery : TADOQuery; aPara: TStringlist): Int64;
+var
+  mInt64: int64;
 begin
   result := 0;
   try
@@ -157,7 +162,8 @@ begin
     if(aPara.Values['Referenz'] <> '')then
     begin
       aQuery.sql.Add('and a.Referenz = :Referenz ');
-      aQuery.Parameters.ParamByName('Referenz').Value := StrToInt(aPara.Values['Referenz']);
+      TryStrToInt64(aPara.Values['Referenz'],mInt64);
+      aQuery.Parameters.ParamByName('Referenz').Value := mInt64; //StrToInt(aPara.Values['Referenz']);
     end;
 
     if(aPara.Values['Status'] <> '')then
@@ -169,7 +175,8 @@ begin
     if(aPara.Values['PI'] <> '')then
     begin
       aQuery.sql.Add('and b.PI = :PI ');
-      aQuery.Parameters.ParamByName('PI').Value := StrToInt(aPara.Values['PI']);
+      TryStrToInt64(aPara.Values['PI'],mInt64);
+      aQuery.Parameters.ParamByName('PI').Value := mInt64;
     end;
 
     aQuery.Prepared := true;
@@ -197,7 +204,7 @@ begin
   end;
 end;
 
-class function TPollenanalyseData.IsAbgeschlossen(aReferenz : Integer): Boolean;
+class function TPollenanalyseData.StaticIsAbgeschlossen(aReferenz : Integer): Boolean;
 var
   mPollenanalyseData : TPollenanalyseData;
 begin
@@ -562,16 +569,21 @@ begin
   mPollenanalyseData := TPollenanalyseData.Create(nil);
   try
      mID := mPollenanalyseData.LadeID(aReferenz,[], TStatus.Ohne);
-     if mID = 0 then
-     begin
-       result := TPollenanalyseSuchResult.poaReferenzNichtGefunden;
-       exit;
-     end;
+//     if (mID = 0)
+//     then begin
+//       result := TPollenanalyseSuchResult.poaReferenzNichtGefunden;
+//       exit;
+//     end;
 
      mMaxID := mPollenanalyseData.LadeMaxID(aPI, TStatus.Ohne ,aMaxReferenz);
 
      if aMaxReferenz > aReferenz
-     then result := TPollenanalyseSuchResult.poaGroessereReferenzGefunden;
+     then result := TPollenanalyseSuchResult.poaGroessereReferenzGefunden
+     else if (mID = 0)
+     then begin
+       result := TPollenanalyseSuchResult.poaReferenzNichtGefunden;
+       exit;
+     end;//if
 
      for mZielTyp := TZielTyp.ztPDF to TZielTyp.ztDrucker
      do begin

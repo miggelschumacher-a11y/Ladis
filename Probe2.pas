@@ -455,7 +455,7 @@ type
     procedure OnHeristo_DataReceived(var Msg : TMessage); message cOnHeristo_DataSent;
     procedure OnExportForNevisExcel(var Msg : TMessage); message cOnExportForNevisExcel;
     procedure PruefeProbenbezeichnungen;
-    function PollenanalysePruefen(aPI: Int64; aVon, aBis: integer; aMeldungPOA: array of TPollenanalyseSuchResult; aFertigePruefen: Boolean; aSprachen: array of TSprache): Boolean;
+    function PollenanalysePruefen(aPI: Int64; aVon, aBis: integer; aMeldungPOA: array of TPollenanalyseSuchResult; aFertigePruefen: Boolean; aSprachen: array of TSprache;var aProbeGeaendert: Boolean): Boolean;
     procedure PruefApisolParameter(aProbe : ProbenType);
     function BestimmeAutoXML(aKusatz: KundenType): Boolean;
     function SucheFreienPruefauftrag(var aProbe: ProbenType): PPruefAuftrag;
@@ -5006,6 +5006,7 @@ function TProbeEin.EvalPoa(aPruefAuftragIndex: integer; aAktuelleSprache: TStrin
 var
   mPI: int64;
   I: Integer;
+  mProbeGeaendert: Boolean;
 begin
   result := false;
   if (Data.Abgeschlossen > 1)
@@ -5015,45 +5016,29 @@ begin
   then exit;
 
   aPSatz.POA := 0;
-  if (Data.PruefAuftrag[aPruefAuftragIndex].POA > 0) then
-  begin
-//    if not TPollenanalyseData.PoaExists(Data.PruefAuftrag[aPruefAuftragIndex].POA)then
-//    begin
-//      LadisMessage('Keine Pollenanalyse mit der ID: '+ IntToStr(Data.PruefAuftrag[aPruefAuftragIndex].POA) + ' gefunden!'+#13#10+
-//                   'Vorgang wird abgebrochen', mtWarning);
-//      exit;
-//    end;
+  TryStrToInt64(GetPiKey(Data.PIDat,Data.PILfd), mPI);
+  if not PollenanalysePruefen(mPI,
+                              aPruefAuftragIndex,
+                              aPruefAuftragIndex,
+                              aMeldungPOA,
+                              false, // aFertigePruefen
+                              [TSprache.Deutsch],
+                              mProbeGeaendert // Hier nur Dummy
+                             )
+  then exit;
 
-    TryStrToInt64(GetPiKey(Data.PIDat,Data.PILfd), mPI);
-    if not PollenanalysePruefen(mPI,
-                                aPruefAuftragIndex,
-                                aPruefAuftragIndex,
-                                aMeldungPOA,
-                                false, // aFertigePruefen
-                                [TSprache.Deutsch]
-                               )
-    then exit;
+//  if(Data.PruefAuftrag[aPruefAuftragIndex].POA > 0)
+//  and not TPollenanalyseData.StaticIsAbgeschlossen(Data.PruefAuftrag[aPruefAuftragIndex].POA)then
+//  begin
+//    LadisMessage('Pollenanalyse "'+IntTostr(Data.PruefAuftrag[aPruefAuftragIndex].POA)+'" ist nicht abgeschlossen!',mtWarning);
+//    result := false;
+//    exit;
+//  end;
 
-//                                [TPollenanalyseSuchResult.poaGefunden,
-//                                 TPollenanalyseSuchResult.poaReferenzNichtGefunden,
-//                                 TPollenanalyseSuchResult.poaGroessereReferenzGefunden,
-//                                 TPollenanalyseSuchResult.poaDruckDataNichtGefundenPDF,
-//                                 TPollenanalyseSuchResult.poaDruckDataNichtGefundenPapier
-//                                ]
+  if Assigned(aDrucker)
+  then aDrucker.Sprachen := aAktuelleSprache;
 
-
-    if not TPollenanalyseData.IsAbgeschlossen(Data.PruefAuftrag[aPruefAuftragIndex].POA)then
-    begin
-      LadisMessage('Pollenanalyse "'+IntTostr(Data.PruefAuftrag[aPruefAuftragIndex].POA)+'" ist nicht abgeschlossen!',mtWarning);
-      result := false;
-      exit;
-    end;
-
-    if Assigned(aDrucker)
-    then aDrucker.Sprachen := aAktuelleSprache;
-
-    aPSatz.POA := Data.PruefAuftrag[aPruefAuftragIndex].POA;
-  end;
+  aPSatz.POA := Data.PruefAuftrag[aPruefAuftragIndex].POA;
   result := true;
 end;
 
@@ -7446,7 +7431,8 @@ begin
                            mPapierDrucker,
                            PSatz,
                            mSeitenZaehler02,
-                           [TPollenanalyseSuchResult.poaReferenzNichtGefunden,
+                           [TPollenanalyseSuchResult.poaMussVorhandenSein,
+                            TPollenanalyseSuchResult.poaReferenzNichtGefunden,
                             TPollenanalyseSuchResult.poaGroessereReferenzGefunden,
                             TPollenanalyseSuchResult.poaDruckDataNichtGefundenPDF,
                             TPollenanalyseSuchResult.poaDruckDataNichtGefundenPapier]
@@ -7915,7 +7901,8 @@ begin
                                             Drucker4,
                                             PSatz,
                                             mSeite,
-                                            [TPollenanalyseSuchResult.poaReferenzNichtGefunden,
+                                            [TPollenanalyseSuchResult.poaMussVorhandenSein,
+                                             TPollenanalyseSuchResult.poaReferenzNichtGefunden,
                                              TPollenanalyseSuchResult.poaGroessereReferenzGefunden,
                                              TPollenanalyseSuchResult.poaDruckDataNichtGefundenPDF,
                                              TPollenanalyseSuchResult.poaDruckDataNichtGefundenPapier]
@@ -7928,7 +7915,8 @@ begin
                                             Drucker,
                                             PSatz,
                                             mSeite,
-                                            [TPollenanalyseSuchResult.poaReferenzNichtGefunden,
+                                            [TPollenanalyseSuchResult.poaMussVorhandenSein,
+                                             TPollenanalyseSuchResult.poaReferenzNichtGefunden,
                                              TPollenanalyseSuchResult.poaGroessereReferenzGefunden,
                                              TPollenanalyseSuchResult.poaDruckDataNichtGefundenPDF,
                                              TPollenanalyseSuchResult.poaDruckDataNichtGefundenPapier]
@@ -8059,7 +8047,8 @@ begin
                                            Drucker4,
                                            PSatz,
                                            mSeite,
-                                           [TPollenanalyseSuchResult.poaReferenzNichtGefunden,
+                                           [TPollenanalyseSuchResult.poaMussVorhandenSein,
+                                            TPollenanalyseSuchResult.poaReferenzNichtGefunden,
                                             TPollenanalyseSuchResult.poaGroessereReferenzGefunden,
                                             TPollenanalyseSuchResult.poaDruckDataNichtGefundenPDF]
                                            )
@@ -8139,7 +8128,8 @@ begin
                                              Drucker4,
                                              PSatz,
                                              mSeite,
-                                            [TPollenanalyseSuchResult.poaReferenzNichtGefunden,
+                                            [TPollenanalyseSuchResult.poaMussVorhandenSein,
+                                             TPollenanalyseSuchResult.poaReferenzNichtGefunden,
                                              TPollenanalyseSuchResult.poaGroessereReferenzGefunden,
                                              TPollenanalyseSuchResult.poaDruckDataNichtGefundenPDF]
                                              )
@@ -8765,7 +8755,7 @@ begin
     begin
       if Data.PruefAuftrag[I].POA > 0 then
       begin
-        if not TPollenanalyseData.IsAbgeschlossen(Data.PruefAuftrag[i].POA)then
+        if not TPollenanalyseData.StaticIsAbgeschlossen(Data.PruefAuftrag[i].POA)then
         begin
           LadisMessage('Pollenanalyse "'+IntTostr(Data.PruefAuftrag[i].POA)+'" ist nicht abgeschlossen.'+#13#10+
                        'Daher gibt es auch noch kein PDF!',mtWarning);
@@ -8807,6 +8797,7 @@ end;
 procedure TProbeEin.PollenanalysenPruefenClick(Sender: TObject);
 var
   mPI64: int64;
+  mProbeGeaendert: Boolean;
 begin
   TryStrToInt64(GetPiKey(Data.PIDat,Data.PILfd),mPI64);
   PollenanalysePruefen(mPI64, 1, MaxPruefAuftrag,
@@ -8818,20 +8809,20 @@ begin
                        ],
                        true, // aFertigePruefen
                        [TSprache.Deutsch,
-                        TSprache.Englisch]
+                        TSprache.Englisch],
+                       mProbeGeaendert // Hier nur Dummy
                        );
 end;
 
-function TProbeEin.PollenanalysePruefen(aPI: Int64; aVon, aBis: integer; aMeldungPOA: array of TPollenanalyseSuchResult; aFertigePruefen: Boolean; aSprachen: array of TSprache): Boolean;
+function TProbeEin.PollenanalysePruefen(aPI: Int64; aVon, aBis: integer; aMeldungPOA: array of TPollenanalyseSuchResult; aFertigePruefen: Boolean; aSprachen: array of TSprache; var aProbeGeaendert: Boolean): Boolean;
 var
   I : Integer;
   mPoaGefunden : Boolean;
-  mMaxPoaRef : Cardinal;
   mAnsatz : AnalyseType;
   mFehlerMeldungen: TStringList;
   mMeldungen: TStringList;
   mPOA : Cardinal;
-  mCmpPOA : Cardinal;
+  mMaxPOA : Cardinal;
   mSuchResult: TPollenanalyseSuchResult;
   //------------------------
   procedure DoMeldung(const aText: string; aMeldungen: TStringList);
@@ -8844,25 +8835,46 @@ var
   end;
   //------------------------
 begin
+  aProbeGeaendert := false;
   mFehlerMeldungen:= TStringList.Create();
   mMeldungen:= TStringList.Create();
   try
     result := true;
     for I := aVon to aBis
     do begin
-      if(Data.PruefAuftrag[I].POA <= 0)
+      if (Data.PruefAuftrag[I].Art <= 0)
       then Continue;
 
       mPOA := Data.PruefAuftrag[I].POA;
       GetAnalyseArt(Data.PruefAuftrag[i].Art,mAnsatz);
-      if ((Data.Abgeschlossen = 0)or aFertigePruefen)
-//      and ((Data.PruefAuftrag[I].Status in [0,1])or aFertigePruefen)
-      and(Data.PruefAuftrag[I].Art > 0)
+
+      if FindPoaMeldeTyp(TPollenanalyseSuchResult.poaMussVorhandenSein,aMeldungPOA)
+      and (mPOA <= 0)
       and(mAnsatz.POA_Erlaubt)
       then begin
-        mCmpPOA := mPOA;
+        DoMeldung(Format('Analyse "%s"',[Strip(mAnsatz.Oberbegriff)]), mFehlerMeldungen);
+        mFehlerMeldungen.Add('Keine POA gesetzt!');
+        continue;
+      end;//if
+
+      if FindPoaMeldeTyp(TPollenanalyseSuchResult.poaMussAbgeschlossenSein,aMeldungPOA)
+      and (mPOA > 0)
+      and(mAnsatz.POA_Erlaubt)
+      and not TPollenanalyseData.StaticIsAbgeschlossen(mPOA)
+      then begin
+        DoMeldung(Format('Analyse "%s"',[Strip(mAnsatz.Oberbegriff)]), mFehlerMeldungen);
+        mFehlerMeldungen.Add(Format('POA %s ist nicht abgeschlossen',[IntToStr(mPOA)]));
+        continue;
+      end;//if
+
+//       TProbeEin.PruefVersion(var aReferenz : Cardinal; aPI: int64; aZeile : Integer): Boolean;
+      if ((Data.Abgeschlossen = 0)or aFertigePruefen)
+//      and ((Data.PruefAuftrag[I].Status in [0,1])or aFertigePruefen)
+      and mAnsatz.POA_Erlaubt
+      then begin
+        mMaxPOA := mPOA;
         mSuchResult := TPollenanalyseData.StaticPruefVersion(mPOA,
-                                                             mCmpPOA,
+                                                             mMaxPOA,
                                                              aPI,
                                                              aSprachen,
                                                              [TZielTyp.ztPDF,
@@ -8887,9 +8899,16 @@ begin
         and (mSuchResult = TPollenanalyseSuchResult.poaGroessereReferenzGefunden)
         // Abweichende Referenz gefunden
         then begin
-          DoMeldung(Format('Analyse "%s"',[Strip(mAnsatz.Oberbegriff)]), mFehlerMeldungen);
-          DoMeldung(Format('POA %s',[IntToStr(mPOA)]), mFehlerMeldungen);
-          mFehlerMeldungen.Add('Abweichende POA gefunden!');
+          if FindPoaMeldeTyp(TPollenanalyseSuchResult.poaAutoSet,aMeldungPOA)
+          then begin
+            Data.PruefAuftrag[I].POA := mMaxPOA;
+            aProbeGeaendert := true;
+          end
+          else begin
+            DoMeldung(Format('Analyse "%s"',[Strip(mAnsatz.Oberbegriff)]), mFehlerMeldungen);
+            DoMeldung(Format('POA %s',[IntToStr(mPOA)]), mFehlerMeldungen);
+            mFehlerMeldungen.Add(Format('Abweichende POA %s gefunden!',[IntToStr(mMaxPOA)]));
+          end;//if
         end;//if
 
         if FindPoaMeldeTyp(TPollenanalyseSuchResult.poaDruckDataNichtGefundenPDF,aMeldungPOA)
@@ -9046,6 +9065,7 @@ end;
 procedure TProbeEin.Prov(Sender: TObject);
 var
   mPI: Int64;
+  mProbeGeaendert: Boolean;
 begin
   Application.OnHint:=DoShowHint;
   mnPollenanalysesetzen.Visible := CheckZugriff(268);
@@ -9064,13 +9084,19 @@ begin
                             [TPollenanalyseSuchResult.poaReferenzNichtGefunden,
                              TPollenanalyseSuchResult.poaGroessereReferenzGefunden,
                              TPollenanalyseSuchResult.poaDruckDataNichtGefundenPDF,
-                             TPollenanalyseSuchResult.poaDruckDataNichtGefundenPapier
+                             TPollenanalyseSuchResult.poaDruckDataNichtGefundenPapier,
+                             TPollenanalyseSuchResult.poaAutoSet
                             ]
                            , true // aFertigePruefen
                            ,[TSprache.Deutsch,
-                             TSprache.Englisch]
+                             TSprache.Englisch],
+                             mProbeGeaendert
                            );
-
+      if(mProbeGeaendert)
+      then begin
+        SaveProbe(snr,Data);
+        Load;
+      end;//if
     end;
   end;
 end;
