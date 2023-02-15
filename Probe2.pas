@@ -8741,8 +8741,8 @@ var mPoaNr : string;
     mPoaGefunden : Boolean;
 begin
   mPoaGefunden := false;
-  if Assigned(FShowPDF) then
-    FShowPDF.Close;
+  if Assigned(FShowPDF)
+  then FShowPDF.Close;
 
   von:=ErgebnisGrid.Selection.Top;
   bis:=ErgebnisGrid.Selection.Bottom;
@@ -8758,7 +8758,7 @@ begin
         if not TPollenanalyseData.StaticIsAbgeschlossen(Data.PruefAuftrag[i].POA)then
         begin
           LadisMessage('Pollenanalyse "'+IntTostr(Data.PruefAuftrag[i].POA)+'" ist nicht abgeschlossen.'+#13#10+
-                       'Daher gibt es auch noch kein PDF!',mtWarning);
+          'Daher gibt es auch noch kein PDF!',mtWarning);
           exit;
         end;
 
@@ -8779,16 +8779,16 @@ begin
     if Assigned(FShowPDF) then
     begin
        FShowPDF.Show;
-       if FShowPDF.pDateinamen.Count = 0 then
-         LadisMessage('Es gibt keine Pollenanalysen für die ausgewählten Analysen!',mtInformation);
+       if FShowPDF.pDateinamen.Count = 0
+       then LadisMessage('Es gibt keine Pollenanalysen für die ausgewählten Analysen!',mtInformation);
     end;
 
-    if(mMeldungen.Count > 0) then
-      LadisMessage(mMeldungen.Text,mtWarning)
+    if(mMeldungen.Count > 0)
+    then LadisMessage(mMeldungen.Text,mtWarning)
 
   finally
-    for I := 0 to mIndexList01.Count-1 do
-      mIndexList01.Objects[i].Free;
+    for I := 0 to mIndexList01.Count-1
+    do mIndexList01.Objects[i].Free;
     mIndexList01.Free;
     mMeldungen.Free;
   end;
