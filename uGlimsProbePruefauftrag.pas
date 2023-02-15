@@ -211,6 +211,13 @@ begin
           // Es gibt in Ladis keine Analyse mit der Nummer.
           then begin
             mCanDelete := false;
+            ManageError(MakeInfo(Format( 'Analyse %s nicht in Ladis gefunden!',[fqGlimsPruefauftrag.FieldByName('Art').AsString]) + #13#10 +
+                                         'Der Prüfauftrag kann nicht importiert werden, weil die dazugehörige Analyse nicht in Ladis vorhanden ist.'+#13#10+
+                                         'Der Import-Datensatz wird nicht gelöscht, so dass er importiert werden kann, wenn die entsprechende Probe in Ladis gefunden werden kann',
+                                         fqGlimsPruefauftrag.FieldByName('SiteID').AsInteger,
+                                         fqGlimsPruefauftrag.FieldByName('GLIMS_Schema').AsString,
+                                         fqGlimsPruefauftrag.FieldByName('GLIMS_SampleNumber').AsInteger,
+                                         fqGlimsPruefauftrag.FieldByName('GLIMS_TestNumber').AsInteger));
             Continue;
           end;//if
 

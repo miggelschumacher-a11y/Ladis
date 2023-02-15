@@ -1378,19 +1378,22 @@ begin
 //      LadisMessage('Ist schon genehmigt!');
 //      exit;
 
+      chkGenehmigt.Checked := false;
+      chkGenehmigtClick(nil);
+
       // Laut Absprache mit Herrn Schubert vom 14.02.2023 mit Abfrage.
-      if not LadisJaNein(['Wenn Sie den Haken entfernen,',
-                          'wird die Genehmigung der Analyse zurückgesetzt!',
-                          'Wollen Sie trotzdem fortfahren?'])
-      then begin
-        ErfassBox.Checked := true;
-        Application.ProcessMessages;
-        exit;
-      end
-      else begin
-        chkGenehmigt.Checked := false;
-        chkGenehmigtClick(nil);
-      end;//if
+//      if not LadisJaNein(['Wenn Sie den Haken entfernen,',
+//                          'wird die Genehmigung der Analyse zurückgesetzt!',
+//                          'Wollen Sie trotzdem fortfahren?'])
+//      then begin
+//        ErfassBox.Checked := true;
+//        Application.ProcessMessages;
+//        exit;
+//      end
+//      else begin
+//        chkGenehmigt.Checked := false;
+//        chkGenehmigtClick(nil);
+//      end;//if
     end;//if
 
     if ErfassBox.Checked

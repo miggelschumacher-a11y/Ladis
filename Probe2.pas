@@ -8870,6 +8870,7 @@ begin
 //       TProbeEin.PruefVersion(var aReferenz : Cardinal; aPI: int64; aZeile : Integer): Boolean;
       if ((Data.Abgeschlossen = 0)or aFertigePruefen)
 //      and ((Data.PruefAuftrag[I].Status in [0,1])or aFertigePruefen)
+      and (mPOA > 0)
       and mAnsatz.POA_Erlaubt
       then begin
         mMaxPOA := mPOA;
@@ -9076,28 +9077,28 @@ begin
   if (PageControl1.ActivePage=TabErgebnis) then
   begin
     Load;
-    if CheckOnActivate then
-    begin
-      CheckOnActivate := false;
-      TryStrToInt64(GetPiKey(Data.PIDat,Data.PILfd), mPI);
-      PollenanalysePruefen(  mPI, 1, MaxPruefAuftrag,
-                            [TPollenanalyseSuchResult.poaReferenzNichtGefunden,
-                             TPollenanalyseSuchResult.poaGroessereReferenzGefunden,
-                             TPollenanalyseSuchResult.poaDruckDataNichtGefundenPDF,
-                             TPollenanalyseSuchResult.poaDruckDataNichtGefundenPapier,
-                             TPollenanalyseSuchResult.poaAutoSet
-                            ]
-                           , true // aFertigePruefen
-                           ,[TSprache.Deutsch,
-                             TSprache.Englisch],
-                             mProbeGeaendert
-                           );
-      if(mProbeGeaendert)
-      then begin
-        SaveProbe(snr,Data);
-        Load;
-      end;//if
-    end;
+//    if CheckOnActivate then
+//    begin
+//      CheckOnActivate := false;
+//      TryStrToInt64(GetPiKey(Data.PIDat,Data.PILfd), mPI);
+//      PollenanalysePruefen(  mPI, 1, MaxPruefAuftrag,
+//                            [TPollenanalyseSuchResult.poaReferenzNichtGefunden,
+//                             TPollenanalyseSuchResult.poaGroessereReferenzGefunden,
+//                             TPollenanalyseSuchResult.poaDruckDataNichtGefundenPDF,
+//                             TPollenanalyseSuchResult.poaDruckDataNichtGefundenPapier,
+//                             TPollenanalyseSuchResult.poaAutoSet
+//                            ]
+//                           , true // aFertigePruefen
+//                           ,[TSprache.Deutsch,
+//                             TSprache.Englisch],
+//                             mProbeGeaendert
+//                           );
+//      if(mProbeGeaendert)
+//      then begin
+//        SaveProbe(snr,Data);
+//        Load;
+//      end;//if
+//    end;
   end;
 end;
 
