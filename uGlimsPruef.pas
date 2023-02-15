@@ -32,7 +32,7 @@ type
     constructor Create(const aConnectionString: string; aMsgWin: THandle; aUeberschreiben: Boolean; aSiteID: Integer);
     constructor CreateMitParaDB(aMsgWin: THandle; aUeberschreiben: Boolean; aConnection: TAdoConnection; aSiteID: Integer); reintroduce;
     destructor Destroy; override;
-    procedure Delete(aGLIMS_SiteID: integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber, aGLIMS_TestNumber: Integer);
+    procedure Delete(aGLIMS_SiteID: integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber, aGLIMS_TestNumber, aULfd: Integer);
     function OpenImportPruef(aPI: int64; aULfdNr: Integer): Boolean;
     procedure Import; stdcall;
     {{
@@ -94,7 +94,7 @@ begin
   inherited CheckDataTypes(aDataset);
 end;
 
-procedure TGlimsPruef.Delete(aGLIMS_SiteID: integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber, aGLIMS_TestNumber: Integer);
+procedure TGlimsPruef.Delete(aGLIMS_SiteID: integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber, aGLIMS_TestNumber, aULfd: Integer);
 begin
   fD_Proc.Parameters.ParamByName('@GLIMS_SiteID').Value := aGLIMS_SiteID;
   fD_Proc.Parameters.ParamByName('@GLIMS_Schema').Value := aGLIMS_Schema;
@@ -142,7 +142,7 @@ begin
           // Die Probe existiert nicht in Ladis.
           then begin
             mCanDelete := false;
-            ManageError(MakeInfo(Format( '"PI" %s nicht in Ladis gefunden!',[fqPruef.FieldByName('PiNr').AsString]) + #13#10 +
+            ManageError(MakeInfo(Format( 'PI%s nicht in Ladis gefunden!',[fqPruef.FieldByName('PiNr').AsString]) + #13#10 +
                                          'Der Prüfsatz kann nicht importiert werden, weil die dazugehörige Probe nicht in Ladis vorhanden ist.'+#13#10+
                                          'Der Import-Datensatz wird nicht gelöscht, so dass er importiert werden kann, wenn die entsprechende Probe in Ladis gefunden werden kann',
                                          fqPruef.FieldByName('SiteID').AsInteger,
@@ -177,7 +177,7 @@ begin
           // Ist der Pruefsatz abgeschlossen?
           if(mLadisPruefSatz.Status > 1)
           then begin
-            ManageInfo(MakeInfo(Format('"PI" %s -> Prüfsatz (Ulfd: %d) ist abgeschlossen!',[fqPruef.FieldByName('PiNr').AsString,fqPruef.FieldByName('Ulfd').AsInteger]),
+            ManageInfo(MakeInfo(Format('PI%s -> Prüfsatz (Ulfd: %d) ist abgeschlossen!',[fqPruef.FieldByName('PiNr').AsString,fqPruef.FieldByName('Ulfd').AsInteger]),
                                 fqPruef.FieldByName('SiteID').AsInteger,
                                 fqPruef.FieldByName('GLIMS_Schema').AsString,
                                 fqPruef.FieldByName('GLIMS_SampleNumber').AsInteger,
@@ -257,7 +257,9 @@ begin
         then Delete(fqPruef.FieldByName('SiteID').AsInteger,
                     fqPruef.FieldByName('GLIMS_Schema').AsString,
                     fqPruef.FieldByName('GLIMS_SampleNumber').AsInteger,
-                    fqPruef.FieldByName('GLIMS_TestNumber').AsInteger);
+                    fqPruef.FieldByName('GLIMS_TestNumber').AsInteger,
+                    fqPruef.FieldByName('ULfd').AsInteger
+                    );
 
         fqPruef.next;
         Sleep(TGlims.cPauseTime);
