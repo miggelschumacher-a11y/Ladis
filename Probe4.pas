@@ -1377,7 +1377,8 @@ begin
 //      ErfassBox.Checked := true;
 //      LadisMessage('Ist schon genehmigt!');
 //      exit;
-//
+
+      // Laut Absprache mit Herrn Schubert vom 14.02.2023 mit Abfrage.
       if not LadisJaNein(['Wenn Sie den Haken entfernen,',
                           'wird die Genehmigung der Analyse zurückgesetzt!',
                           'Wollen Sie trotzdem fortfahren?'])
