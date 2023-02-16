@@ -54,7 +54,7 @@ type
 implementation
 
 uses
-  Calls,Sonstig,uProbe, uAnalyse, Math, uConvertDatum;
+  Calls,Sonstig,uProbe, uAnalyse, Math, uConvertDatum, uException;
 
 {
 *************************************************************************************************************************************************************************************************************************************************** TGlimsPruef ****************************************************************************************************************************************************************************************************************************************************
@@ -96,11 +96,17 @@ end;
 
 procedure TGlimsPruef.Delete(aGLIMS_SiteID: integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber, aGLIMS_TestNumber, aULfd: Integer);
 begin
-  fD_Proc.Parameters.ParamByName('@GLIMS_SiteID').Value := aGLIMS_SiteID;
-  fD_Proc.Parameters.ParamByName('@GLIMS_Schema').Value := aGLIMS_Schema;
-  fD_Proc.Parameters.ParamByName('@GLIMS_SampleNumber').Value := aGLIMS_SampleNumber;
-  fD_Proc.Parameters.ParamByName('@GLIMS_TestNumber').Value := aGLIMS_TestNumber;
-  fD_Proc.ExecProc;
+  try
+    fD_Proc.Parameters.ParamByName('@GLIMS_SiteID').Value := aGLIMS_SiteID;
+    fD_Proc.Parameters.ParamByName('@GLIMS_Schema').Value := aGLIMS_Schema;
+    fD_Proc.Parameters.ParamByName('@GLIMS_SampleNumber').Value := aGLIMS_SampleNumber;
+    fD_Proc.Parameters.ParamByName('@GLIMS_TestNumber').Value := aGLIMS_TestNumber;
+    fD_Proc.Parameters.ParamByName('@Ulfd').Value := aUlfd;
+    fD_Proc.ExecProc;
+  except
+    on E:Exception
+    do raise ELadisException.Create('TGlimsPruef.Delete'+#13#10+E.Message);
+  end;
 end;
 
 {{
