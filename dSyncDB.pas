@@ -15,7 +15,7 @@ type
     qrAuftraege: TADOQuery;
     prcProbenExtraFields: TADOStoredProc;
     prcD_wpbverlauf_Genehmigung: TADOStoredProc;
-    prcI_wpbverlauf: TADOStoredProc;
+    prcIU_prcIU_wpbverlauf: TADOStoredProc;
     prcU_wpbverlauf_Genehmigung: TADOStoredProc;
     procedure DBBeforeConnect(Sender: TObject);
     procedure DataModuleCreate(Sender: TObject);
@@ -35,7 +35,7 @@ type
     function LadeDaten(aQuery: TADOQuery; const aPI: string; aStatus: array of TGenehmigungAenderStatus; aPB: Int64; aPbVersionInt, aULfd: integer): Boolean;
     function LadeProbe(aPI: int64; aStatus: array of TGenehmigungAenderStatus): Boolean;
     class procedure StaticGenehmigungPruefAuftraege(aProbenSatzNr, aMonatJahr: Integer; var aData: ProbenType; aStatus: array of TGenehmigungAenderStatus; aResetChangeStatus: Boolean; aUlfd: Integer = 0); reintroduce;
-    class procedure StaticDelete(const aPI: string; aUlfd: Integer);
+    class procedure StaticLoescheGenehmigung(const aPI: string; aUlfd: Integer);
     class procedure StaticGenehmigungPruefAuftrag(var aData: ProbenType; aPruefSatz: TPruefsatz; aResetChangeStatus: Boolean);
     procedure GenehmigungPruefAuftraege(var aData: ProbenType; aStatus: array of TGenehmigungAenderStatus; aResetChangeStatus: Boolean; aUlfd: Integer = 0);
     function SetExtraFields(const aPI: string; aDruckKz, aOnHold, aNachMuster, aSPBVers: Integer; const aSPB_PAs: string; aSPB_Dat: TDatetime; const aSPB_Beurteilung: string; aRecID: Integer = 0): Integer;
@@ -496,7 +496,7 @@ begin
   end;
 end;
 
-class procedure TSyncData.StaticDelete(const aPI: string; aUlfd: Integer);
+class procedure TSyncData.StaticLoescheGenehmigung(const aPI: string; aUlfd: Integer);
 var
   mSyncData : TSyncData;
 begin

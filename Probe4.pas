@@ -3146,13 +3146,16 @@ begin
   if not CheckZugriff(276) then
     exit;
 
-  if (Trim(edWirkstoff.Text) = '') and (fProbenAnalyseWirkstoffID > 0) then
-    TWirkstoffProbenAnalyse.StaticDeleteByID(fConString,
-      fProbenAnalyseWirkstoffID)
-  else if (fFkWirkstoffID > 0) then
-    fProbenAnalyseWirkstoffID := TWirkstoffProbenAnalyse.StaticSave(fConString,
-      fProbenAnalyseWirkstoffID, fFkWirkstoffID, ValI(prpPI_Nr), PSatz.Ulfd,
-      Calls.ZugriffKomplettName);
+  if (Trim(edWirkstoff.Text) = '') and (fProbenAnalyseWirkstoffID > 0)
+  then TWirkstoffProbenAnalyse.StaticDeleteByID(fConString,fProbenAnalyseWirkstoffID)
+  else
+  if (fFkWirkstoffID > 0)
+  then fProbenAnalyseWirkstoffID := TWirkstoffProbenAnalyse.StaticSave( fConString,
+                                                                        fProbenAnalyseWirkstoffID,
+                                                                        fFkWirkstoffID,
+                                                                        ValI(prpPI_Nr),
+                                                                        PSatz.Ulfd,
+                                                                        Calls.ZugriffKomplettName);
 end;
 
 procedure TPruefEinzel.SaveButtonClick(Sender: TObject);

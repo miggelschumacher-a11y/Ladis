@@ -1152,8 +1152,7 @@ begin
           begin
             mPruefKey := GetPruefKey(Data.PiDat,Data.PiLfd,i);
             PruefVZ.DeleteStr(mPruefKey,sn);  // Schlüssel wegnehmen
-
-            // Prüfen, ob die Ergebnis-Fenster geöffnet sind,
+            // Prüfen, ob die Ergebnis-Fenster geöffnet sind
             for f := 0 to Screen.FormCount-1
             do begin
               if not(Screen.Forms[f] is TPruefEinzel)
@@ -1175,10 +1174,18 @@ begin
 
             // Genehmigung in Array "PruefAuftrag" zurücksetzen
             Data.PruefAuftrag[i].Genehmigt := 0;
-            // TODO: Datensatz aus der DB-Tabelle "wpbverlauf" löschen?
-            // TSyncData.StaticDelete(IntToStr(mPI64), i);
             // Datensatz aus der DB-Tabelle "wpruef_inout" löschen
             TLaborDatum.StaticLoescheLaborzeit(Main.CurrentConString,mPI64, i);
+            // Der Datensatz mit dem Schlüssel PI Nummer und Ulfd wird in der Tabelle „wpbVerlauf“ gelöscht.
+            TSyncData.StaticLoescheGenehmigung(mPruefKey,i);
+//            TSyncData.StaticSetGenehmigt(mPruefKey,
+//                                         i, // aUlfd
+//                                         0, // aPbNr
+//                                         0, // aPbKorrNr,
+//                                         0, // -> Nicht genehmigt
+//                                         Zugriff.Nummer,
+//                                         0,// aDatum
+//                                         TGenehmigungAenderStatus.genKeineAenderung);
 
             if Assigned(FUniLabSql) then
             begin
