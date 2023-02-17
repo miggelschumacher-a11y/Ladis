@@ -8812,7 +8812,8 @@ begin
                         TPollenanalyseSuchResult.poaReferenzNichtGefunden,
                         TPollenanalyseSuchResult.poaGroessereReferenzGefunden,
                         TPollenanalyseSuchResult.poaDruckDataNichtGefundenPDF,
-                        TPollenanalyseSuchResult.poaDruckDataNichtGefundenPapier
+                        TPollenanalyseSuchResult.poaDruckDataNichtGefundenPapier,
+                        TPollenanalyseSuchResult.poaKeineVorgesehen
                        ],
                        true, // aFertigePruefen
                        [TSprache.Deutsch,
@@ -8824,7 +8825,7 @@ end;
 function TProbeEin.PollenanalysePruefen(aPI: Int64; aVon, aBis: integer; aMeldungPOA: array of TPollenanalyseSuchResult; aFertigePruefen: Boolean; aSprachen: array of TSprache; var aProbeGeaendert: Boolean): Boolean;
 var
   I : Integer;
-  mPoaGefunden : Boolean;
+  mPoaSollteVorhandenSein : Boolean;
   mAnsatz : AnalyseType;
   mFehlerMeldungen: TStringList;
   mMeldungen: TStringList;
@@ -8843,6 +8844,7 @@ var
   //------------------------
 begin
   aProbeGeaendert := false;
+  mPoaSollteVorhandenSein := False;
   mFehlerMeldungen:= TStringList.Create();
   mMeldungen:= TStringList.Create();
   try
@@ -8874,12 +8876,14 @@ begin
         continue;
       end;//if
 
-//       TProbeEin.PruefVersion(var aReferenz : Cardinal; aPI: int64; aZeile : Integer): Boolean;
       if ((Data.Abgeschlossen = 0)or aFertigePruefen)
 //      and ((Data.PruefAuftrag[I].Status in [0,1])or aFertigePruefen)
 //      and (mPOA > 0)
       and mAnsatz.POA_Erlaubt
       then begin
+        // Flag, ob eine POA in der Probe vorhanden sein sollte
+        mPoaSollteVorhandenSein := mPoaSollteVorhandenSein or (mAnsatz.POA_Erlaubt);
+
         mMaxPOA := mPOA;
         mSuchResult := TPollenanalyseData.StaticPruefVersion(mPOA,
                                                              mMaxPOA,
@@ -8914,8 +8918,9 @@ begin
           end
           else begin
             DoMeldung(Format('Analyse "%s"',[Strip(mAnsatz.Oberbegriff)]), mFehlerMeldungen);
-            DoMeldung(Format('POA %s',[IntToStr(mPOA)]), mFehlerMeldungen);
-            mFehlerMeldungen.Add(Format('Abweichende POA %s gefunden!',[IntToStr(mMaxPOA)]));
+//            DoMeldung(Format('POA %s',[IntToStr(mPOA)]), mFehlerMeldungen);
+            mFehlerMeldungen.Add(Format('Abweichende POA gefunden!',[IntToStr(mMaxPOA)]));
+            mFehlerMeldungen.Add(Format('Eingetragene POA: %s --- Gefundene POA %s',[IntToStr(mPOA),IntToStr(mMaxPOA)]));
           end;//if
         end;//if
 
@@ -8955,13 +8960,17 @@ begin
       then begin
         LadisMessage([Trim(mMeldungen.Text),
                       mFehlerMeldungen.Text,
-                      'Bitte sprechen Sie die Kollegen der entsprechenden Abteilung an!'],mtInformation);
+                      'Bitte sprechen Sie die Kollegen der zuständigen Abteilung an!'],mtInformation);
       end //if
       else begin
         if (mMeldungen.Count > 0)
         then LadisMessage(mMeldungen.Text,mtInformation)
         else if (mFehlerMeldungen.Count > 0)
-        then LadisMessage([mFehlerMeldungen.Text,'Bitte sprechen Sie die Kollegen der entsprechenden Abteilung an!'],mtInformation);
+        then LadisMessage([mFehlerMeldungen.Text,'Bitte sprechen Sie die Kollegen der zuständigen Abteilung an!'],mtInformation)
+        else if(mMeldungen.Count = 0)
+        and (mPoaSollteVorhandenSein = false)
+        and (FindPoaMeldeTyp(TPollenanalyseSuchResult.poaKeineVorgesehen,aMeldungPOA))
+        then LadisMessage('Für keine der Analysen ist eine Pollenanalyse vorgesehen!',mtInformation);
       end;//if
     end;//if
     result := (mFehlerMeldungen.Count = 0);

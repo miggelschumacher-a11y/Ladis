@@ -31,7 +31,8 @@ type
                   poaDruckDataNichtGefundenPapier,
                   poaMussVorhandenSein,
                   poaAutoSet,
-                  poaMussAbgeschlossenSein
+                  poaMussAbgeschlossenSein,
+                  poaKeineVorgesehen
                 );
 
   E_POA_Pruefbericht = class(ELadisException)
