@@ -159,98 +159,115 @@ object SyncData: TSyncData
         Attributes = [paNullable]
         DataType = ftWideString
         Size = 10
+        Value = Null
       end
       item
         Name = '@P_ULfd'
         Attributes = [paNullable]
         DataType = ftBCD
         Precision = 18
+        Value = Null
       end
       item
         Name = '@Art'
         Attributes = [paNullable]
         DataType = ftBCD
         Precision = 18
+        Value = Null
       end
       item
         Name = '@Status'
         Attributes = [paNullable]
         DataType = ftBCD
         Precision = 18
+        Value = Null
       end
       item
         Name = '@AenderStatus'
         Attributes = [paNullable]
         DataType = ftWord
         Precision = 3
+        Value = Null
       end
       item
         Name = '@DatumZeitE'
         Attributes = [paNullable]
         DataType = ftDateTime
+        Value = Null
       end
       item
         Name = '@DatumZeitL'
         Attributes = [paNullable]
         DataType = ftDateTime
+        Value = Null
       end
       item
         Name = '@PbNr'
         Attributes = [paNullable]
         DataType = ftWideString
         Size = 10
+        Value = Null
       end
       item
         Name = '@PbKorrNr'
         Attributes = [paNullable]
         DataType = ftBCD
         Precision = 18
+        Value = Null
       end
       item
         Name = '@PaNr'
         Attributes = [paNullable]
         DataType = ftBCD
         Precision = 18
+        Value = Null
       end
       item
         Name = '@KundenNummer'
         Attributes = [paNullable]
         DataType = ftBCD
         Precision = 18
+        Value = Null
       end
       item
         Name = '@LaborLeiter'
         Attributes = [paNullable]
         DataType = ftBCD
         Precision = 18
+        Value = Null
       end
       item
         Name = '@PBWesen'
         Attributes = [paNullable]
         DataType = ftBCD
         Precision = 18
+        Value = Null
       end
       item
         Name = '@Genehmigt_Wer'
         Attributes = [paNullable]
         DataType = ftBCD
         Precision = 18
+        Value = Null
       end
       item
         Name = '@Genehmigt_Dat'
         Attributes = [paNullable]
         DataType = ftDateTime
+        Value = Null
       end
       item
         Name = '@Kommentare'
         Attributes = [paNullable]
         DataType = ftString
         Size = 2147483647
+        Value = Null
       end
       item
         Name = '@TerminDatum'
         Attributes = [paNullable]
         DataType = ftDateTime
+        Value = Null
       end
       item
         Name = '@ID'
@@ -258,6 +275,7 @@ object SyncData: TSyncData
         DataType = ftInteger
         Direction = pdInputOutput
         Precision = 10
+        Value = Null
       end>
     Left = 176
     Top = 240

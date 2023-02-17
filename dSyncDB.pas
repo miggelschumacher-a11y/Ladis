@@ -241,6 +241,7 @@ begin
       MakSelectSql(aQuery.Sql);
       aQuery.Sql.Add('where 1=1');
       aQuery.Sql.AddStrings(fWhereSql);
+      aQuery.Sql.Add('and pb.Rec_ID = (select max(mx.Rec_id) from wpbverlauf mx where mx.PINr = pb.PINr and mx.P_Ulfd = pb.P_Ulfd)');
 
       mPara := aQuery.Parameters.FindParam('PI');
       if (mPara <> nil)
@@ -286,7 +287,7 @@ begin
         mPara.Value := aPbVersionInt;
       end;
 
-      LadisSaveToFile(aQuery.SQL);
+//      LadisSaveToFile(aQuery.SQL);
       aQuery.Open;
       result := not aQuery.IsEmpty;
     except
@@ -379,36 +380,36 @@ end;
 procedure TSyncData.MakSelectSql(aSql: TStrings);
 begin
   aSql.Clear;
-  aSql.Add('select Rec_ID');
-  aSql.Add(',DatumZeitE');
-  aSql.Add(',DatumZeitL');
-  aSql.Add(',PbNr');
-  aSql.Add(',PbKorrNr');
-  aSql.Add(',PaNr');
-  aSql.Add(',PiNr');
-  aSql.Add(',P_ULfd');
-  aSql.Add(',Art');
-  aSql.Add(',KundenNummer');
-  aSql.Add(',LaborLeiter');
-  aSql.Add(',PBWesen');
-  aSql.Add(',Status');
-  aSql.Add(',Genehmigt_Wer');
-  aSql.Add(',Genehmigt_Dat');
-  aSql.Add(',Kommentare');
-  aSql.Add(',TerminDatum');
-  aSql.Add(',AenderStatus');
-  aSql.Add(',KommentareVSTool');
-  aSql.Add('from wpbverlauf');
+  aSql.Add('select pb.Rec_ID');
+  aSql.Add(',pb.DatumZeitE');
+  aSql.Add(',pb.DatumZeitL');
+  aSql.Add(',pb.PbNr');
+  aSql.Add(',pb.PbKorrNr');
+  aSql.Add(',pb.PaNr');
+  aSql.Add(',pb.PiNr');
+  aSql.Add(',pb.P_ULfd');
+  aSql.Add(',pb.Art');
+  aSql.Add(',pb.KundenNummer');
+  aSql.Add(',pb.LaborLeiter');
+  aSql.Add(',pb.PBWesen');
+  aSql.Add(',pb.Status');
+  aSql.Add(',pb.Genehmigt_Wer');
+  aSql.Add(',pb.Genehmigt_Dat');
+  aSql.Add(',pb.Kommentare');
+  aSql.Add(',pb.TerminDatum');
+  aSql.Add(',pb.AenderStatus');
+  aSql.Add(',pb.KommentareVSTool');
+  aSql.Add('from wpbverlauf pb');
 end;
 
 procedure TSyncData.PrepPB_WhereSql;
 begin
-  fWhereSql.Add('and PbNr= :PbNr');
+  fWhereSql.Add('and pb.PbNr= :PbNr');
 end;
 
 procedure TSyncData.PrepPI_WhereSql;
 begin
-  fWhereSql.Add('and PiNr = :PI');
+  fWhereSql.Add('and pb.PiNr = :PI');
 end;
 
 procedure TSyncData.PrepStatusWhereSql(aStatus: array of TGenehmigungAenderStatus);
@@ -425,17 +426,17 @@ begin
   end;
 
   if(Trim(s) <> '')
-  then fWhereSql.Add('and AenderStatus in ('+s+')');
+  then fWhereSql.Add('and pb.AenderStatus in ('+s+')');
 end;
 
 procedure TSyncData.PrepUlfdWhereSql;
 begin
-  fWhereSql.Add('and P_ULfd = :P_ULfd');
+  fWhereSql.Add('and pb.P_ULfd = :P_ULfd');
 end;
 
 procedure TSyncData.PrepVersionWhereSql;
 begin
-  fWhereSql.Add('and PbKorrNr = :Version');
+  fWhereSql.Add('and pb.PbKorrNr = :Version');
 end;
 
 function TSyncData.SetExtraFields(const aPI: string; aDruckKz, aOnHold, aNachMuster, aSPBVers: Integer; const aSPB_PAs: string; aSPB_Dat: TDatetime; const aSPB_Beurteilung: string; aRecID: Integer = 0): Integer;
@@ -496,18 +497,6 @@ begin
   end;
 end;
 
-class procedure TSyncData.StaticLoescheGenehmigung(const aPI: string; aUlfd: Integer);
-var
-  mSyncData : TSyncData;
-begin
-  mSyncData := TSyncData.Create(nil);
-  try
-    mSyncData.Delete(aPI, aUlfd);
-  finally
-    mSyncData.Free;
-  end;
-end;
-
 class procedure TSyncData.StaticGenehmigungPruefAuftraege(aProbenSatzNr, aMonatJahr: Integer; var aData: ProbenType; aStatus: array of TGenehmigungAenderStatus; aResetChangeStatus: Boolean; aUlfd: Integer = 0);
 var
   mSyncData : TSyncData;
@@ -555,6 +544,18 @@ begin
   mSyncData := TSyncData.Create(nil);
   try
     result := mSyncData.LadeNotizenProbenAnalyse(aPI, aUlfd, aNotizen);
+  finally
+    mSyncData.Free;
+  end;
+end;
+
+class procedure TSyncData.StaticLoescheGenehmigung(const aPI: string; aUlfd: Integer);
+var
+  mSyncData : TSyncData;
+begin
+  mSyncData := TSyncData.Create(nil);
+  try
+    mSyncData.Delete(aPI, aUlfd);
   finally
     mSyncData.Free;
   end;
@@ -664,6 +665,7 @@ end;
 
 
 end.
+
 
 
 
