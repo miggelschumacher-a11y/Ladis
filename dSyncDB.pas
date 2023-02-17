@@ -241,6 +241,9 @@ begin
       MakSelectSql(aQuery.Sql);
       aQuery.Sql.Add('where 1=1');
       aQuery.Sql.AddStrings(fWhereSql);
+      // MS 17.02.2023
+      // Leider sind in der Vergangenheit in der Tabelle "wpbverlauf" die Datensätze mitunter mehrfach angelegt worden.
+      // Relevant ist der mit der höchsten Rec_ID der PI und der P_Ulfd.
       aQuery.Sql.Add('and pb.Rec_ID = (select max(mx.Rec_id) from wpbverlauf mx where mx.PINr = pb.PINr and mx.P_Ulfd = pb.P_Ulfd)');
 
       mPara := aQuery.Parameters.FindParam('PI');
