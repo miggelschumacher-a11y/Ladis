@@ -1176,7 +1176,7 @@ begin
             Data.PruefAuftrag[i].Genehmigt := 0;
             // Datensatz aus der DB-Tabelle "wpruef_inout" löschen
             TLaborDatum.StaticLoescheLaborzeit(Main.CurrentConString,mPI64, i);
-            // Der Datensatz mit dem Schlüssel PI Nummer und Ulfd wird in der Tabelle „wpbVerlauf“ gelöscht.
+            // Der Datensatz mit dem Schlüssel PI und Ulfd wird in der Tabelle „wpbVerlauf“ gelöscht.
             TSyncData.StaticLoescheGenehmigung(mPruefKey,i);
 //            TSyncData.StaticSetGenehmigt(mPruefKey,
 //                                         i, // aUlfd
