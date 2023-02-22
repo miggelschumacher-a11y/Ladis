@@ -1225,27 +1225,59 @@ var
   mFilePath : string;
   mIniFile : TIniFile;
   //
-  currEnvironment : string;
+  mCurrEnvironment : string;
   tmpIniKey : string;
   mOrgHandlerSelecTestDB: TNotifyEvent;
   mOrgHandlerSelecProduktionDB: TNotifyEvent;
+  mStartEvalDB: Boolean;
+  mStartPrognose: Boolean;
+  mStartVersandOrdner: Boolean;
+  I: Integer;
 begin
+  mStartEvalDB:= false;
+  mStartPrognose:= false;
+  mStartVersandOrdner:= false;
+
   mFilePath := ExtractFilePath(ParamStr(0)) + 'Ladis.ini';
   if(not FileExists(mFilePath))then
   raise Exception.Create(mFilePath + ' nicht gefunden!');
 
   mIniFile := TIniFile.Create(mFilePath);
-  currEnvironment := 'TestDB';
+  mCurrEnvironment := 'TestDB';
   try
     if not aInit
     then begin
+      for I := 0 to Screen.FormCount - 1
+      do begin
+        if (Screen.Forms[i] <> Application.MainForm)
+        then Screen.Forms[i].Close;
+      end;//for
+
+      if Assigned(fEvalDB)
+      then begin
+        ThreadBeenden(fEvalDB);
+        mStartEvalDB:= true;
+      end;//if
+
+      if Assigned(fPrognoseDB)
+      then begin
+        ThreadBeenden(fPrognoseDB);
+        mStartPrognose:= true;
+      end;
+
+      if Assigned(fPbVersandOrdner)
+      then begin
+        ThreadBeenden(fPbVersandOrdner);
+        mStartVersandOrdner:= true;
+      end;//if
+
       if (mnTestDB.Checked)
-      then currEnvironment := 'TestDB'
-      else currEnvironment := 'Release';
+      then mCurrEnvironment := 'TestDB'
+      else mCurrEnvironment := 'Release';
     end//if
-    else currEnvironment := mIniFile.ReadString('Ladis','Umgebung', '');
+    else mCurrEnvironment := mIniFile.ReadString('Ladis','Umgebung', '');
 //
-    if Trim(currEnvironment) = 'Release' then
+    if Trim(mCurrEnvironment) = 'Release' then
     begin
     // Bei 'Release' mit der Echt-DB arbeiten
      FprpConnectionString01 := 'Provider=SQLOLEDB.1;Password=Winter2015!;Persist Security Info=True;User ID=ladis;Initial';
@@ -1271,22 +1303,22 @@ begin
     FprpConnectionString01 := 'Provider=SQLOLEDB.1;Persist Security Info=True';
     FprpConnectionString02 := 'Provider=SQLOLEDB.1;Persist Security Info=True';
 
-    tmpIniKey := Trim(mIniFile.ReadString(currEnvironment,'Password', ''));
+    tmpIniKey := Trim(mIniFile.ReadString(mCurrEnvironment,'Password', ''));
     FprpConnectionString01 := FprpConnectionString01 + ';Password='+tmpIniKey;
     FprpConnectionString02 := FprpConnectionString02 + ';Password='+tmpIniKey;
 
-    tmpIniKey := Trim(mIniFile.ReadString(currEnvironment,'User', ''));
+    tmpIniKey := Trim(mIniFile.ReadString(mCurrEnvironment,'User', ''));
     FprpConnectionString01 := FprpConnectionString01 + ';User ID='+tmpIniKey;
     FprpConnectionString02 := FprpConnectionString02 + ';User ID='+tmpIniKey;
 
-    tmpIniKey := Trim(mIniFile.ReadString(currEnvironment,'InitialCatalog', ''));
+    tmpIniKey := Trim(mIniFile.ReadString(mCurrEnvironment,'InitialCatalog', ''));
     FprpConnectionString01 := FprpConnectionString01 + ';Initial Catalog='+tmpIniKey;
     Statusbar2.Panels[1].Text := 'DB: ' + tmpIniKey;
 
-    tmpIniKey := Trim(mIniFile.ReadString(currEnvironment,'SecondCatalog', ''));
+    tmpIniKey := Trim(mIniFile.ReadString(mCurrEnvironment,'SecondCatalog', ''));
     FprpConnectionString02 := FprpConnectionString02 + ';Initial Catalog='+tmpIniKey;
 
-    tmpIniKey := Trim(mIniFile.ReadString(currEnvironment,'DataSource', ''));
+    tmpIniKey := Trim(mIniFile.ReadString(mCurrEnvironment,'DataSource', ''));
     FprpConnectionString01 := FprpConnectionString01 + ';Data Source='+tmpIniKey;
     FprpConnectionString02 := FprpConnectionString02 + ';Data Source='+tmpIniKey;
 
@@ -1308,9 +1340,9 @@ begin
     FprpConnectionString01 := FprpConnectionString01 + ';Tag with column collation when possible=False';
     FprpConnectionString02 := FprpConnectionString02 + ';Tag with column collation when possible=False';
 
-    tmpIniKey := Trim(mIniFile.ReadString(currEnvironment,'DevelopingMode', ''));
-
+    tmpIniKey := Trim(mIniFile.ReadString(mCurrEnvironment,'DevelopingMode', ''));
     prpDevMode := tmpIniKey = 'true';
+
     mOrgHandlerSelecTestDB := mnTestDB.OnClick;
     mnTestDB.OnClick := nil;
     mOrgHandlerSelecProduktionDB := mnProduktionDB.OnClick;
@@ -1320,6 +1352,24 @@ begin
     mnTestDB.OnClick := mOrgHandlerSelecTestDB;
     mnProduktionDB.OnClick := mOrgHandlerSelecProduktionDB;
 
+    if (mStartEvalDB = true)
+    then fEvalDB := TEvalDB.CreateEvalDB(self.CurrentConString,
+                                         cOnEvalDB_Info,
+                                         Application.MainFormHandle,
+                                         prpDevMode,
+                                         Trim(Trim(Zugriff.Vorname) + ' ' + Trim(Zugriff.Nachname)),
+                                         Zugriff.Nummer,
+                                         PbVersandManager.OutOrdner);
+
+    if (mStartPrognose = true)
+    then fPrognoseDB := TPrognoseDB.Create(CurrentConString);
+
+    if (mStartVersandOrdner = true)
+    then fPbVersandOrdner := TPbVersandOrdner.Create(CurrentConString,
+                                                     PbVersandManager.OutOrdner,
+                                                     TPbVersandManager.StaticGetLocalOUT,
+                                                     Zugriff.Nummer,
+                                                     fPbVersandManager);
 	  // XF, 24.09.2018 Ende
   finally
     mIniFile.Free;

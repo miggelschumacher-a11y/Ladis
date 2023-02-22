@@ -198,6 +198,7 @@ type
     procedure SyncDB(aEvalData: TEvalData);
     property EvalDataList: TEvalDataList read fEvalDataList;
     property PbVersandListe: TPbVersandListe read fPbVersandListe write fPbVersandListe;
+    property PbVersandManager: TPbVersandManager read fPbVersandManager;
   end;
 
 implementation
@@ -686,7 +687,7 @@ begin
 
   fPruefsatzListeEx := TPruefsatzListe.Create();
   fEvalDataList := TEvalDataList.Create();
-fPbVersandListe := TPbVersandListe.Create();
+  fPbVersandListe := TPbVersandListe.Create();
 end;
 
 destructor TEvalDB.Destroy;
@@ -1540,14 +1541,6 @@ WICHTIG!
 Die Routine darf erst aufgerufen werden nachdem die
 Proben-Pruefauftraege abgehandelt sind!
 }
-
-
-{{
-Prueft, ob WD angelegt werden müssen.
-WICHTIG!
-Die Routine darf erst aufgerufen werden nachdem die
-Proben-Pruefauftraege abgehandelt sind!
-}
 procedure TEvalDB.DoWennDann(aProbe: ProbenType);
 var
   i : integer;
@@ -2371,6 +2364,14 @@ function TEvalDB.WertGeaendert(const aWert1, aWert2: variant): Boolean;
 begin
   result := (aWert1 <> aWert2);
 end;
+
+{{
+Prueft, ob WD angelegt werden müssen.
+WICHTIG!
+Die Routine darf erst aufgerufen werden nachdem die
+Proben-Pruefauftraege abgehandelt sind!
+}
+
 
 
 
