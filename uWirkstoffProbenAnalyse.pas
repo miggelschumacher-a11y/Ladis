@@ -344,7 +344,7 @@ end;
 }
 constructor TDataWPA.Create(aID: Integer; aInPBeinbinden: Boolean; const aName: string; aAnalyseNr: Integer; aPB: LongWord; aPI: Int64; aPbVersion: string; aUlfd, aKundeNr, aPA: Integer);
 begin
-  inherited Create(aPB,aPbVersion,aPI,IntToStr(aAnalyseNr),'',aKundenr,'',0,aUlfd,aPA);
+  inherited Create(aPB,aPbVersion,aPI,IntToStr(aAnalyseNr),'',aKundenr,'',0,aUlfd,aPA, false, '');
   fInPBeinbinden := aInPBeinbinden;
   fName := aName;
   ID := aID;

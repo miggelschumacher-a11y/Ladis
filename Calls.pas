@@ -415,7 +415,7 @@ uses LZExpand, dPerformanceInfo,
   Funktion, MVz, Film, InfoText, Combo, LegFrage, SelEin, System.IOUtils,
   uDocuware, uDocuwarePruefauftrag, uDocuwarePara, uDocuwareTyp, uPrognose,
   ActiveX, ShlObj, uReorgLog, Winsock, uProbeDruckPBG, uAnalyseDB, uDatei,
-  uErgebnisEx, uAnalyse, uAnalysenManager, JclStrings;
+  uErgebnisEx, uAnalyse, uAnalysenManager, JclStrings, dSyncDB;
 
 Procedure ReadFileMibiTxt; //KAF 11.06.2015 Read data from FIXPRM_MIBI.TXT and save them to array.
 var
@@ -3811,7 +3811,9 @@ var i,sn : integer;
     PiSatz : ProbenType;
     PrSatz : PruefType;
     AnSatz : AnalyseType;
+    mPI64: int64;
 begin
+  TryStrToInt64(GetPiKey(PIDat,PILfd),mPI64);
   GetProbe(PiDat,0,PiLfd,PiSatz); // nur zum Lesen holen, nichts eintragen, nicht speichern
   for i:=1 to MaxPruefAuftrag do
     if PiSatz.PruefAuftrag[i].Art>0

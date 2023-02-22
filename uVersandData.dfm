@@ -107,6 +107,10 @@ object VersandData: TVersandData
       item
         Name = 'GenehmigtImg'
         DataType = ftBlob
+      end
+      item
+        Name = 'PortalBemerkung'
+        DataType = ftMemo
       end>
     IndexDefs = <
       item
@@ -182,12 +186,14 @@ object VersandData: TVersandData
       Calculated = True
     end
     object mtVersandDtlBemerkungPbWesen: TBlobField
+      DisplayWidth = 30
       FieldName = 'BemerkungPbWesen'
     end
     object mtVersandDtlBemerkungPbWesenTitel: TStringField
+      DisplayWidth = 30
       FieldKind = fkCalculated
       FieldName = 'BemerkungPbWesenTitel'
-      Size = 25
+      Size = 50
       Calculated = True
     end
     object mtVersandDtlMitarbeiterNr: TIntegerField
@@ -206,6 +212,10 @@ object VersandData: TVersandData
     end
     object mtVersandDtlGenehmigtImg: TBlobField
       FieldName = 'GenehmigtImg'
+    end
+    object mtVersandDtlPortalBemerkung: TMemoField
+      FieldName = 'PortalBemerkung'
+      BlobType = ftMemo
     end
   end
   object scrVersandDatei: TJvDataSource
@@ -269,6 +279,14 @@ object VersandData: TVersandData
       item
         Name = 'Genehmigt'
         DataType = ftSmallint
+      end
+      item
+        Name = 'NotizVorhanden'
+        DataType = ftSmallint
+      end
+      item
+        Name = 'AlleNotizen'
+        DataType = ftBlob
       end>
     IndexDefs = <>
     IndexFieldNames = 'Datei'
@@ -323,6 +341,13 @@ object VersandData: TVersandData
     object mtVersandMstGenehmigt: TSmallintField
       FieldName = 'Genehmigt'
       OnGetText = mtVersandMstGenehmigtGetText
+    end
+    object mtVersandMstNotizVorhanden: TSmallintField
+      FieldName = 'NotizVorhanden'
+      OnGetText = mtVersandMstGenehmigtGetText
+    end
+    object mtVersandMstAlleNotizen: TBlobField
+      FieldName = 'AlleNotizen'
     end
   end
   object srcVersandDtl: TJvDataSource

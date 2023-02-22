@@ -742,8 +742,8 @@ begin
                  end;//if
 
                  mLadisProbe := mProbe.LadisProbe;
-                 TSyncData.StaticSyncGenehmigungPruefAuftraege(mLadisProbe,
-                                                               grdPruef.DataSource.DataSet.FieldByname('Ulfd').AsInteger);
+//                 TSyncData.StaticSyncGenehmigungPruefAuftraege(mLadisProbe,
+//                                                               grdPruef.DataSource.DataSet.FieldByname('Ulfd').AsInteger);
                  mProbe.LadisProbe := mLadisProbe;
                  mProbe.Genehmigt(grdPruef.DataSource.DataSet.FieldByname('Ulfd').AsInteger)
                finally

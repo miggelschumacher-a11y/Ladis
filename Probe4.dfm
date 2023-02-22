@@ -688,7 +688,7 @@ object PruefEinzel: TPruefEinzel
   end
   object AbschlussButton: TButton
     Left = 448
-    Top = 17
+    Top = 19
     Width = 97
     Height = 21
     Caption = 'PB abschlie'#223'en'
@@ -796,6 +796,7 @@ object PruefEinzel: TPruefEinzel
       Height = 17
       Caption = 'Genehmigt'
       TabOrder = 3
+      OnClick = chkGenehmigtClick
       LinkedControls = <>
     end
   end
@@ -859,8 +860,8 @@ object PruefEinzel: TPruefEinzel
     ImageMargin.Bottom = 0
     ImageSize.Height = 0
     ImageSize.Width = 0
-    Left = 472
-    Top = 176
+    Left = 488
+    Top = 168
     object WirkstoffeAutomatischzuordnen1: TMenuItem
       Caption = 'Wirkstoffe Automatisch zuordnen'
       OnClick = WirkstoffeAutomatischzuordnen1Click

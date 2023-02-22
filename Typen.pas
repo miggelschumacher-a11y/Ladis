@@ -136,6 +136,8 @@ const MaxPruefAuftrag = 30;
       cExelExtension = 'XLSX';
       cZusatzEmails = 'Zusatz-Emails';
 type
+  // MS 18.11.2022
+  TDeleteFilePrc = reference to procedure(const aFilename: string);
   // MS 24.02.2021
   // Bestimmt, ob ein SQL-Where-Parameter partial ("like"), oder die ersten X-Zeichen ,oder genau ("=") passen muss.
   TSqlWhereTyp = ( swtGenau, // "= 'abc'"

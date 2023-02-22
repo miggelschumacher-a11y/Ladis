@@ -4,7 +4,7 @@ interface
 
 uses
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs,
-  Data.DB, Data.Win.ADODB, uPbVersand, Typen;
+  Data.DB, Data.Win.ADODB, uPbVersand, Typen, uBasisList;
 
 type
   TPbVersandDB = class(TObject)
@@ -47,6 +47,19 @@ type
     procedure DeleteDbEntryPrim(const aPbNr, aAllePB: string; aStatus: TPbVersandStatus; aMitarbeiterNr: Integer; aPI: Int64; aUlfd, aAnalyseNr: Integer; const aNurDatei: string; aID: int64);
     procedure DeleteFormularTyp(aDateiListe: TStringList; aNotReturnFiles: array of TFormularTyp); overload;
   public
+    type
+      TCheckFileDelete = class(TObject)
+      private
+        fKundePruefNr: Integer;
+        fFormularTyp: TFormularTyp;
+      public
+        property KundePruefNr: Integer read fKundePruefNr write fKundePruefNr;
+        property FormularTyp: TFormularTyp read fFormularTyp write fFormularTyp;
+      end;
+
+      TCheckFileDeleteListe = class(TBasisList<TCheckFileDelete>)
+      end;
+
     constructor Create(const aConString: string);
     destructor Destroy; override;
     function DeleteFromDbIfNotExists(const aDatei: string; aDbID: integer): Boolean;
@@ -56,6 +69,7 @@ type
     function LadeVersandDaten(aPbVersandStatus: array of TPbVersandStatus; const aNurDatei: string; aMitarbeiterNr: Integer; aQuery: TADOQuery = nil): Boolean; overload;
     function LadeVersandDaten(aPbVersandStatus: array of TPbVersandStatus; const aNurDatei: string; aFileTimeStamp: TDatetime; aMitarbeiterNr: Integer; aQuery: TADOQuery = nil): Boolean; overload;
     function LadeVersandDaten(aPbVersandStatus: array of TPbVersandStatus; aMitarbeiterNr: Array of Integer; aPI: int64; aUlfd, aAnalyseNr, aKundeNr: Integer; aFormularTyp: TFormularTyp; aQuery: TADOQuery = nil): Boolean; overload;
+    function LadeVersandDaten(aPbVersandStatus: array of TPbVersandStatus; aMitarbeiterNr: Array of Integer; aPI: int64; aUlfd: Integer; aQuery: TADOQuery = nil): Boolean; overload;
     function LadeVersandDaten(aPbVersandStatus: array of TPbVersandStatus; aLockType: TADOLockType; aMitarbeiterNr: Array of Integer; aQuery: TADOQuery = nil): Boolean; overload;
     function LadeMitarbeiter(aPbVersandStatus: array of TPbVersandStatus): Boolean;
     class function StaticEqualFileTimestamp(const aConnectionString, aNurDatei: string; aPbVersandStatus: array of TPbVersandStatus; aFileTimeStamp: TDatetime; aMitarbeiterNr: Integer): Boolean; static;
@@ -78,6 +92,15 @@ type
     Löscht alle Versand-Einträge mit "aPI", "aUlfd" und "aAnalyseNr"
     }
     procedure DeleteDbEntry(aPI: Int64; aUlfd, aAnalyseNr: Integer); overload;
+    {{
+    Diese Routine löscht alle Versanddaten, die folgende Bedingungen erfüllen:
+    Die PI ist gleich der aus dem Übergabeparameter.
+    Ulfd ist gleich der aus dem Übergabeparameter.
+    Mitarbeiternummer ist gleich der aus dem Übergabeparameter.
+    Der Datensatzstatus ist pbvsUnbestimmt oder pbvsNeu.
+    Gegebenenfalls werden auch noch die dazugehörigen Dateien aus den Ordnern gelöscht.
+    }
+    procedure DeleteMitarbeiterDateien(aPI: Int64; aUlfd, aMitarbeiterNr: Integer; aCheckFileDeletes: TCheckFileDeleteListe; aDeleteFilePrc: TDeleteFilePrc);
     procedure DeleteFormularTyp(aPI: Int64; aUlfd: Integer; aFormularTyp: TFormularTyp; aMitarbeiterNr: Integer; aDateiListe: TStringList; aNotReturnFiles: array of TFormularTyp); overload;
     procedure DeleteFormularTyp(const aPbNr: string; aFormularTyp: TFormularTyp; aMitarbeiterNr: Integer; aDateiListe: TStringList; aNotReturnFiles: array of TFormularTyp); overload;
     {{
@@ -439,6 +462,62 @@ begin
   end;
 end;
 
+{{
+Diese Routine löscht alle Versanddaten, die folgende Bedingungen erfüllen:
+Die PI ist gleich der aus dem Übergabeparameter.
+Ulfd ist gleich der aus dem Übergabeparameter.
+Mitarbeiternummer ist gleich der aus dem Übergabeparameter.
+Der Datensatzstatus ist pbvsUnbestimmt oder pbvsNeu.
+Gegebenenfalls werden auch noch die dazugehörigen Dateien aus den Ordnern gelöscht.
+}
+procedure TPbVersandDB.DeleteMitarbeiterDateien(aPI: Int64; aUlfd, aMitarbeiterNr: Integer; aCheckFileDeletes: TCheckFileDeleteListe; aDeleteFilePrc: TDeleteFilePrc);
+var
+  i: integer;
+  mOkDeleteFile: Boolean;
+  mPtrCheckFileDelete: TCheckFileDelete;
+begin
+  // Die Versanddaten gemäß der Parameter laden
+  LadeVersandDaten( [pbvsUnbestimmt,pbvsNeu]
+                    ,aMitarbeiterNr
+                    ,aPI
+                    ,aUlfd);
+
+  // Falls Daten gefunden wurden prüfen, ob auch die dazugehörigen Dateien gelöscht werden müssen.
+  SelectQuery.First;
+  while not SelectQuery.Eof
+  do begin
+    // Zunächst davon ausgehen, dass die Datei, deren Dateipfad im Datensatz zu finden ist, gelöscht wird.
+    mOkDeleteFile := True;
+    // aCheckFileDeletes hat Einträge zur Prüfung, mit denen geprüft wird, ob der jeweilige Datensatz gelöscht werden muss
+    for i := 0 to aCheckFileDeletes.count-1
+    do begin
+      mPtrCheckFileDelete := aCheckFileDeletes[i];
+      // Entspricht der Formulartyp des Datensatzes dem aus dem Check-Eintrag?
+      if (TFormularTyp(SelectQuery.FieldByName('FormularTyp').AsInteger) = mPtrCheckFileDelete.FormularTyp)
+      then begin
+        // Der Formulartyp aus dem Check-Eintrag entspricht dem des Datensatzes.
+        // Jetzt wird die Kundennummer geprüft.
+        // Wenn sie 0 ist oder der Kundennummer aus dem Datensatz entspricht, wird die Datei gelöscht
+        if((mPtrCheckFileDelete.KundePruefNr = 0)
+        or (mPtrCheckFileDelete.KundePruefNr = SelectQuery.FieldByName('KundeNr').AsInteger))
+        then begin
+          mOkDeleteFile := false;
+          break;
+        end;
+      end; //if
+    end; //for
+
+    // Datei löschen
+    if mOkDeleteFile
+    // aDeleteFilePrc mit dem Dateinamen aufrufen.
+    then aDeleteFilePrc(SelectQuery.FieldByName('KomplettDatei').AsString);
+
+    // Aktuellen Datenbankeintrag löschen
+    DeleteDbEntry(SelectQuery.FieldByName('ID').AsInteger);
+    SelectQuery.Next;
+  end;//while
+end;
+
 function TPbVersandDB.Genehmigt(aPbNr: int64; aKorrekturNr: Integer): Boolean;
 begin
   fPbVerlaufQuery.Close;
@@ -593,12 +672,12 @@ begin
         mPara.Value := aFormularTyp;
       end;
 
- //     LadisSaveToFile(aQuery.SQL);
+//      LadisSaveToFile(aQuery.SQL);
       aQuery.Open;
       result := aQuery.Active;
     except
-      on E : Exception do
-        raise Exception.CreateFmt('TPbVersandDB.LadeDaten'+#13#10+'%s',[E.Message]);
+      on E : Exception
+      do raise Exception.CreateFmt('TPbVersandDB.LadeDaten'+#13#10+'%s',[E.Message]);
     end;
   finally
     aQuery.EnableControls;
@@ -780,6 +859,31 @@ begin
                       aUlfd,
                       aAnalyseNr,
                       aFormularTyp
+                      );
+end;
+
+function TPbVersandDB.LadeVersandDaten(aPbVersandStatus: array of TPbVersandStatus; aMitarbeiterNr: Array of Integer; aPI: int64; aUlfd: Integer; aQuery: TADOQuery = nil): Boolean;
+begin
+  fWhereSql.Clear;
+  PrepPI_WhereSql;
+  PrepUlfdWhereSql;
+  PrepMitarbeiterNrWhereSql(aMitarbeiterNr);
+  PrepStatusWhereSql(aPbVersandStatus);
+  if not Assigned(aQuery )
+  then aQuery := fSelectQuery;
+  result := LadeDaten(aQuery,
+                      0, // ID
+                      aMitarbeiterNr,
+                      aPbVersandStatus,
+                      TADOLockType.ltOptimistic,
+                      '', // PbNr
+                      '', // NurDatei
+                      0, // FileTimeStamp
+                      0, // KundeNr,
+                      aPI,
+                      aUlfd,
+                      0, // AnalyseNr,
+                      TFormularTyp.ftUnbestimmt // Dummy
                       );
 end;
 

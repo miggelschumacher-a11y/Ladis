@@ -193,7 +193,7 @@ begin
         // Die Probe existiert nicht in Ladis.
         then begin
           mCanDelete := false;
-          ManageError(MakeInfo(Format( '"PI" %s nicht in Ladis gefunden!',[fqGlimsMesswert.FieldByName('PiNr').AsString]) + #13#10 +
+          ManageError(MakeInfo(Format( 'PI%s nicht in Ladis gefunden!',[fqGlimsMesswert.FieldByName('PiNr').AsString]) + #13#10 +
                              'Der Messwert kann nicht importiert werden, weil die dazugehörige Probe nicht in Ladis vorhanden ist.'+#13#10+
                              'Der Import-Datensatz wird nicht gelöscht, so dass er importiert werden kann, wenn die entsprechende Probe in Ladis gefunden werden kann',
                              fqGlimsMesswert.FieldByName('SiteID').AsInteger,
@@ -212,7 +212,7 @@ begin
         // Der Pruefsatz ist nicht in Ladis vorhanden.
         then begin
           mCanDelete := false;
-          ManageError(MakeInfo(Format( '"PI" %s nicht in Ladis gefunden!',[fqGlimsMesswert.FieldByName('PiNr').AsString]) + #13#10 +
+          ManageError(MakeInfo(Format( 'PI%s nicht in Ladis gefunden!',[fqGlimsMesswert.FieldByName('PiNr').AsString]) + #13#10 +
                              'Der Messwert kann nicht importiert werden, weil der dazugehörige Prüfsatz nicht in Ladis vorhanden ist.'+#13#10+
                              'Der Import-Datensatz wird nicht gelöscht, so dass er importiert werden kann, wenn der entsprechende Prüfsatz in Ladis gefunden werden kann',
                              fqGlimsMesswert.FieldByName('SiteID').AsInteger,
@@ -249,7 +249,7 @@ begin
         // Der Pruefsatz ist abgeschlossen.
         // MS 12.03.2021
         // Nach Absprache mit Xavier und Frau Kuhnert werden die Daten geloescht.
-        then raise EGLimsImport.CreateFmt('"PI" %s -> Prüfsatz (Ulfd: %d) ist schon abgeschlossen!',
+        then raise EGLimsImport.CreateFmt('PI%s -> Prüfsatz (Ulfd: %d) ist schon abgeschlossen!',
                                          [fqGlimsMesswert.FieldByName('PiNr').AsString,
                                           fqGlimsMesswert.FieldByName('Ulfd').AsInteger]);
         try

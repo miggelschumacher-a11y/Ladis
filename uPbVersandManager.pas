@@ -46,7 +46,7 @@ type
   TPruefeEineGenehmigungFn = reference to function(aProbe: TProbe):Boolean;
   TSucheVersandCheckFn = reference to function(aDataset: TDataset; aVersandCheckList: TVersandCheckList):TVersandCheck;
   TCheckKundeKomplettAuftragFn = reference to function(aDataset: TDataset; var aKundeNr: integer):Boolean;
-
+  TSucheVersandNotizenFn = reference to procedure(aPI: Int64; aUlfd: integer);
 
   EPbVersandManager = class(ELadisException)
   end;
@@ -132,6 +132,7 @@ type
       fBrukerOrdner: string;
       fGreenFlag: TMemoryStream;
       fRedFlag: TMemoryStream;
+      fArchivEmailAdressen: TStringList;
     {{
     GetVersandDtl is the read access method of the VersandDtl property.
     }
@@ -356,6 +357,7 @@ type
     "aListe" darf keine Duplicate aufnehmen!
     }
     procedure ErstellePbNummernListe(aListe: TStringList; aVersandListe: TPbVersandListe; aClearList : Boolean = true);
+    procedure EvalNotiz(aNotizListe: TStringlistEx; const aNotiz: string);
   public
     {{
     Constructor Create overrides the inherited Create.
@@ -375,7 +377,7 @@ type
     (Z.B �0000000000�)
     }
     function CheckEinenVersand(aPI: int64; const aPB, aPbMitVersion: string; aAnalyseNr: Integer; const aAnalyseBez: string; aKundeNr: Integer; const aKundeName, aDateinamePB: string; aDB_ID, aUlfd: Integer; aBrukerFehlt: Boolean; const aProbe: TProbe; aVersandCheck: TVersandCheck; const aZusatzInfo: string = ''): Boolean;
-    function PruefeGenehmigungen(aDataset: TDataset; aCheckEinenVersandFn: TCheckEinenVersandFn; aAddFehlerFn: TAddFehlerFn; aPruefeEineGenehmigungFn: TPruefeEineGenehmigungFn; aVersandCheckList: TVersandCheckList; aSucheVersandCheckFn: TSucheVersandCheckFn; aClearFehler: Boolean = false): Boolean;
+    function PruefeGenehmigungen(aDataset: TDataset; aCheckEinenVersandFn: TCheckEinenVersandFn; aAddFehlerFn: TAddFehlerFn; aPruefeEineGenehmigungFn: TPruefeEineGenehmigungFn; aVersandCheckList: TVersandCheckList; aSucheVersandCheckFn: TSucheVersandCheckFn; aSucheVersandNotizenFn: TSucheVersandNotizenFn; aClearFehler: Boolean = false): Boolean;
     {{
     Sucht den Datensatz mit der Datei in "fBackupVersandList"
     und prueft, ob der Kunde darin dem Kunden aus dem Parameter �aKunde� entspricht
@@ -495,8 +497,10 @@ type
     procedure CheckKomplettAuftragsKunden(aDataset: TDataset; aVersandCheckList: TVersandCheckList; aCheckKundeKomplettAuftragFn: TCheckKundeKomplettAuftragFn);
     procedure DeleteFileWithLock(const aDateiname: string);
     procedure MoveFileWithLock(const aQuellDateiname, aZielDateiName: string; aReplace: Boolean = true);
-    procedure DeleteFormularTypFromDB(aPI: Int64; aUlfd: Integer; aFormularTyp: TFormularTyp; aMitarbeiterNr: Integer; aNotDeleteFiles: array of TFormularTyp);
+    procedure DeleteMitarbeiterDateieen(aPI: Int64; aUlfd, aMitarbeiterNr: Integer; aCheckFileDeletes: TPbVersandDB.TCheckFileDeleteListe);
+    class procedure StaticDeleteMitarbeiterDateien(aPI: Int64; aUlfd, aMitarbeiterNr: Integer; aCheckFileDeletes: TPbVersandDB.TCheckFileDeleteListe); static;
     procedure PruefeDateiGenehmigungen(aDateiDataset, aAnalyseDataset: TDataset);
+    procedure ErmittleNotizenPerPB;
     {{
     Property VersandDtl is read only and run time only.
     }
@@ -549,6 +553,7 @@ uses uPDF, uPruefsatz, Calls, uShowPDF, System.IOUtils, Sonstig, Excel_TLB,
 const
   cDummyKundeNr = -1;
 
+
 {
 ************************************************************************************************************************************************************************************************************************************************** TVersandCheck ***************************************************************************************************************************************************************************************************************************************************
 }
@@ -584,7 +589,8 @@ begin
                    '', //  aFileTimeStamp
                    TFormularTyp.ftUnbestimmt,
                    false, // Genehmigt
-                   0 // PaNr
+                   0, // PaNr
+                   '' // Portal-Notizen
                    );
 
   fVersandCheckListe := TBasisList<TFehlerType>.Create();
@@ -650,6 +656,9 @@ begin
   fGreenFlag.LoadFromFile(NormDirVz + 'icons\flag_green.png');
   fLockDurchsuchen := TCriticalSection.Create();
   fLockFile := TCriticalSection.Create();
+  fArchivEmailAdressen := TStringList.Create();
+  fArchivEmailAdressen.Sorted := true;
+  fArchivEmailAdressen.Duplicates := TDuplicates.dupIgnore;
 end;
 
 {{
@@ -658,6 +667,7 @@ First all owned fields are free'd, finally inherited Destroy is called.
 }
 destructor TPbVersandManager.Destroy;
 begin
+  FreeAndNil(fArchivEmailAdressen);
   FreeAndNil(fLockFile);
   FreeAndNil(fLockDurchsuchen);
   FreeAndNil(fGreenFlag);
@@ -1572,30 +1582,6 @@ begin
   end;
 end;
 
-procedure TPbVersandManager.DeleteFormularTypFromDB(aPI: Int64; aUlfd: Integer; aFormularTyp: TFormularTyp; aMitarbeiterNr: Integer; aNotDeleteFiles: array of TFormularTyp);
-var
-  mDeleteFiles: TStringList;
-  I: Integer;
-begin
-  mDeleteFiles := TStringList.Create();
-  try
-    fPbVersandDB.DeleteFormularTyp(aPI,
-                                   aULfd,
-                                   aFormularTyp,
-                                   aMitarbeiterNr,
-                                   mDeleteFiles,
-                                   aNotDeleteFiles
-                                   );
-    for I := 0 to mDeleteFiles.Count - 1
-    do begin
-      DeleteFileWithLock(mDeleteFiles[i]);
-      DeleteFileWithLock(LokalOut + TPath.GetFileName(mDeleteFiles[i]));
-    end;//for
-  finally
-    mDeleteFiles.Free;
-  end;
-end;
-
 procedure TPbVersandManager.DeleteIfExists(const aDateiname: string; aPbVersandListe: TPbVersandListe);
 var
   i : integer;
@@ -1615,6 +1601,21 @@ begin
   finally
     mFindList.Free;
   end;
+end;
+
+procedure TPbVersandManager.DeleteMitarbeiterDateieen(aPI: Int64; aUlfd, aMitarbeiterNr: Integer; aCheckFileDeletes: TPbVersandDB.TCheckFileDeleteListe);
+begin
+  fPbVersandDB.DeleteMitarbeiterDateien(  aPI
+                                         ,aUlfd
+                                         ,aMitarbeiterNr
+                                         ,aCheckFileDeletes
+                                          // TDeleteFilePrc -> Datei wird auch von der Festplatte gelöscht
+                                         ,procedure(const aFullFileName: string)
+                                          begin
+                                            DeleteFileWithLock(aFullFileName);
+                                            DeleteFileWithLock(LokalOut + TPath.GetFileName(aFullFileName));
+                                          end // TDeleteFilePrc
+                                         );
 end;
 
 procedure TPbVersandManager.DoBrukerDateien;
@@ -1693,6 +1694,7 @@ var
   mDateiAnhaenge: TStringList;
   mFehlendeDateien: TStringList;
   mMail : TMailItem;
+  mRecipient: Recipient;
 begin
   mKunde := TKunde.CreateSimple;
   mMailItem := fOutlook.CreateItem(olMailItem) as _MailItem;
@@ -1708,15 +1710,15 @@ begin
     mMail := TMailItem.Create(Application);
     fMailList.Add(mMail);
     try
-      if not mKunde.LoadKunde(aKundeNr) then
-        raise EPbVersandManager.CreateFmt('Konnte Kunde mit Nummer "%d" nicht finden!', [aKundeNr]);
+      if not mKunde.LoadKunde(aKundeNr)
+      then raise EPbVersandManager.CreateFmt('Konnte Kunde mit Nummer "%d" nicht finden!', [aKundeNr]);
 
       mEmailAdressen.Sorted := true;
       mEmailAdressen.Duplicates := TDuplicates.dupIgnore;
       LadeEmailAdressen(aKundeNr, mEmailAdressen);
 
-      for I := 0 to aDateien.Count - 1 do
-      begin
+      for I := 0 to aDateien.Count - 1
+      do begin
         if (StrFind(cZusatzEmails, aDateien[I]) > 0)
         then begin
           mZusatzEmailAdressen.Text := aDateien.Values[cZusatzEmails + aDateien[I]];
@@ -1742,12 +1744,11 @@ begin
         // Deutsch
       else mMailItem.HTMLBody := '<HTML>' + LadeEmailTemplate(['HTML', 'BODY'],TSprache.Deutsch) + mSignature + '</HTML>';
 
-      // Im Entwicklungs-Modus?
+      // MailTo - Adressen
       if Main.prpDevMode
-      then
         // Im Entwicklungs-Modus
         // mMailItem.Recipients.Add('michael.schumacher@intertek.com')
-        mMailItem.Recipients.Add('mike.schumacher@arcor.de')
+      then mMailItem.Recipients.Add('mike.schumacher@arcor.de').Type_ := olTo
       else begin
         // Im Produktiv-Modus
         if (mEmailAdressen.Count > 0) then
@@ -1756,25 +1757,39 @@ begin
           begin
             try
               if (TEmail.StaticIsEmailValid(mEmailAdressen[I]))
-              then mMailItem.Recipients.Add(mEmailAdressen[I]);
+              then mMailItem.Recipients.Add(mEmailAdressen[I]).Type_ := olTo;
             except
               on SysUtils.Exception do
-                raise SysUtils.Exception.CreateFmt('"%s" ist keine gültige Email-Adresse!' + #13 + #10 +
-                                                   'Bitte prüfen Sie für Kunde "%s"' + #13 + #10 +
+                raise SysUtils.Exception.CreateFmt('"%s" ist keine gültige Email-Adresse!' + #13#10 +
+                                                   'Bitte prüfen Sie für Kunde "%s"' + #13#10 +
                                                    'die Email-Adressen für den PB-Versand',
                                                    [mEmailAdressen[I],
                                                    Strip(mKunde.LadisKunde.Firma)]);
             end;
           end;
         end
-        else
-          LadisMessage(Format('Für Kunde %d ist keine PB-Email hinterlegt!', [aKundeNr]));
+        else LadisMessage(Format('Für Kunde %d ist keine PB-Email hinterlegt!', [aKundeNr]));
       end;
+
+      // BCC - Adressen
+      for I := 0 to fArchivEmailAdressen.Count - 1
+      do begin
+        try
+          if (TEmail.StaticIsEmailValid(fArchivEmailAdressen[I]))
+          then mMailItem.Recipients.Add(fArchivEmailAdressen[I]).type_ := olBCC;
+        except
+          on SysUtils.Exception
+          do raise SysUtils.Exception.CreateFmt('"%s" ist keine gültige Email-Adresse!' + #13#10 +
+                                                'Bitte prüfen Sie die Archiv-Email-Adressen',
+                                                [fArchivEmailAdressen[I]]);
+        end;
+      end;//for
 
       mMail.OnSend := OnMailSend;
       mMail.OnWrite := OnMailWrite;
       mMail.OnClose := OnMailClose;
       mMail.ConnectTo(mMailItem);
+
       mMail.Tag := Integer(aDateien);
       SetzeVersandStatus(aDateien, TPbVersandStatus.pbvsFertigFuerVersand);
 
@@ -1904,6 +1919,69 @@ begin
     else result := eqNotEqual;
   finally
     mFindList.Free;
+  end;
+end;
+
+procedure TPbVersandManager.ErmittleNotizenPerPB;
+var
+  mDateiIndex: integer;
+  mOrgMstID,
+  mOrgDtlID: integer;
+  mDateiNotiz: TStringlistEx;
+begin
+  mDateiNotiz:= TStringlistEx.Create;
+  try
+    mOrgMstID := fVersandData.mtVersandMst.FieldByName('ID').AsInteger;
+    mOrgDtlID := fVersandData.mtVersandDtl.FieldByName('ID').AsInteger;
+    fVersandData.mtVersandMst.First;
+    DoInfo(procedure
+           begin
+             fProgressbarData.Max := VersandListe.Count;
+             fProgressbarData.Info:= 'Suche Notizen';
+             fProgressbarData.UntenText := '';
+             SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaStart), Integer(fProgressbarData))
+           end);
+
+    while not fVersandData.mtVersandMst.Eof
+    do begin
+      mDateiNotiz.Clear;
+
+      fVersandData.mtVersandDtl.First;
+      while not fVersandData.mtVersandDtl.Eof
+      do begin
+        DoInfo(procedure
+               begin
+                 SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaProgress), Integer(fProgressbarData))
+               end);
+
+//        EvalNotiz(mDateiNotiz,fVersandData.mtVersandDtl.FieldByName('Bemerkung').AsString);
+//        EvalNotiz(mDateiNotiz,fVersandData.mtVersandDtl.FieldByName('BemerkungPbWesen').AsString);
+        EvalNotiz(mDateiNotiz,fVersandData.mtVersandDtl.FieldByName('PortalBemerkung').AsString);
+        fVersandData.mtVersandDtl.Next;
+      end;//while
+
+      if(mDateiNotiz.Count > 0)
+      then begin
+        fVersandData.mtVersandMst.Edit;
+        fVersandData.mtVersandMst.FieldByName('AlleNotizen').AsString := mDateiNotiz.Text;
+        fVersandData.mtVersandMst.post;
+      end;//if
+
+      fVersandData.mtVersandMst.Next;
+    end;//while
+
+    fVersandData.mtVersandMst.Locate('ID',mOrgMstID,[]);
+    fVersandData.mtVersandDtl.Locate('ID', mOrgDtlID,[]);
+
+    DoInfo(procedure
+           begin
+             fProgressbarData.Info := '';
+             fProgressbarData.UntenText := '';
+             SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaEnd), Integer(fProgressbarData));
+           end);
+
+  finally
+    mDateiNotiz.Free;
   end;
 end;
 
@@ -2134,6 +2212,16 @@ begin
   end;
 end;
 
+procedure TPbVersandManager.EvalNotiz(aNotizListe: TStringlistEx; const aNotiz: string);
+begin
+  if(Trim(aNotiz) <> '' )
+  and(aNotizListe.indexof(aNotiz) = -1)
+  then begin
+    aNotizListe.Add(aNotiz);
+    aNotizListe.Add('');
+  end;
+end;
+
 {{
 Prueft, ob es in der Versandliste A-Versionen gibt.
 Wenn, ja werden alle anderen Eintraege mit der gleichen PB-Nr. ebenfalls auf diese Version gesetzt.
@@ -2279,7 +2367,8 @@ begin
             aFormularTyp,
             fPbVersandDB.Genehmigt(mPbNummer,mVersion.PbVersionInt),
             { TODO -cPa-Nr : Pa-Nr }
-            0 // PaNr
+            0, // PaNr
+            '' // Portal-Notizen
             )// Create
           ); //Add
       except
@@ -2883,7 +2972,9 @@ begin
               TFormularTyp(fPbVersandDB.SelectQuery.FieldByName('FormularTyp').AsInteger),
               fPbVersandDB.Genehmigt(TPbVersand.StaticGetPB(VersandDatasetDB.FieldByName('PB').AsString),
                                                             mVersion.PbVersionInt),
-              0 // PaNr
+              0, // PaNr
+              { TODO : Portal-Notizen }
+              '' // Portal-Notizen
               ));
       finally
         mVersion.Free;
@@ -3767,10 +3858,16 @@ var
   mLadisProbe: ProbenType;
   mVersandCheckList: TVersandCheckList;
   mOk: Boolean;
+  mVersion: TVersion;
+  mSyncData: TSyncData;
+  mNotizVorhanden: Boolean;
 begin
   mOk := True;
+  mNotizVorhanden := false;
   mProbe := TProbe.Create();
+  mVersion:= TVersion.Create;
   mVersandCheckList:= TVersandCheckList.Create;
+  mSyncData:= TSyncData.Create(nil);
   try
     mAlleGenehmigtInDatei := false;
     aAnalyseDataset.First;
@@ -3816,9 +3913,20 @@ begin
                                var
                                  mLadisProbe: ProbenType;
                                begin
-                                       // Prüfen, ob im die Genehmigunden im Portal geändert wurden.
+                                 // Prüfen, ob die Genehmigungen im Portal geändert wurden.
                                  mLadisProbe := aProbe.LadisProbe;
-                                 TSyncData.StaticSyncGenehmigungPruefAuftraege(mLadisProbe,aAnalyseDataset.FieldByname('Ulfd').AsInteger);
+//                                 Es ist möglich, dass die Routine "StaticGenehmigungPruefAuftraege" mehrfach mit den gleichen Parametern aufgerufen wird.
+//                                 Das bedeutet, dass die gleichen Datensätze aus der Datenbank mehrfach geladen geladen werden müssen.
+//                                 Daher muss der Parameter "aResetChangeStatus" auf false gesetzt werden.
+//                                 Damit wird sichergestellt, dass die Daten aus der Datenbank auch mehr als einmal geladen werden können.
+//                                 Sonst funktioniert das Prüfen der Genehmigungen mit den gleichen Parametern nur beim ersten Aufruf.
+                                   { TODO : Code so ändern, dass die Routine nur noch einmal aufgerufen wird }
+                                 TSyncData.StaticGenehmigungPruefAuftraege(aProbe.SatzNr,
+                                                                           aProbe.MonatJahr,
+                                                                           mLadisProbe,
+                                                                           [TGenehmigungAenderStatus.genNichtGenehmigt,TGenehmigungAenderStatus.genGenehmigt],
+                                                                           true, // aResetChangeStatus
+                                                                           aAnalyseDataset.FieldByname('Ulfd').AsInteger);
                                  aProbe.LadisProbe := mLadisProbe;
                                  result := aProbe.Genehmigt(aAnalyseDataset.FieldByname('Ulfd').AsInteger);
                                end,
@@ -3839,7 +3947,16 @@ begin
                                  finally
                                    mFindVersandCheckList.Free;
                                  end;
-                               end
+                               end,
+                               nil // TSucheVersandNotizenFn
+//                               procedure(aPI: Int64; aUlfd: integer)
+//                               var
+//                                 mNotizen: string;
+//                               begin
+//                                 if not mNotizVorhanden
+//                                 and TSyncData.StaticLadeNotizenProbenAnalyse(aPI, aUlfd, mNotizen)
+//                                 then mNotizVorhanden := (Trim(mNotizen) <> '');
+//                               end
                                ) // PruefeGenehmigungen
     then mOk := false
     else mAlleGenehmigtInDatei := true;
@@ -3847,27 +3964,45 @@ begin
     aAnalyseDataset.First;
     while not aAnalyseDataset.Eof
     do begin
+      aAnalyseDataset.Edit;
+      mVersion.PbVersion := aAnalyseDataset.FieldByName('PbVersion').AsString;
+      if mSyncData.LadePerPruefberichtNr(aAnalyseDataset.FieldByName('PB').AsLargeint,mVersion.PbVersionInt)
+      then aAnalyseDataset.FieldByName('PortalBemerkung').AsString := mSyncData.qrAuftraege.FieldByName('KommentareVSTool').AsString
+      else aAnalyseDataset.FieldByName('PortalBemerkung').AsString := '';
+
+      if not mNotizVorhanden
+      then mNotizVorhanden := Trim(aAnalyseDataset.FieldByName('PortalBemerkung').AsString) <> '';
+
       if mProbe.LoadProbePerPB(aAnalyseDataset.FieldByName('PB').AsString)
       then begin
         mLadisProbe := mProbe.LadisProbe;
-        aAnalyseDataset.Edit;
-    //          aAnalyseDataset.FieldByName('Bemerkung').AsString := GetStrEx(mLadisProbe.Infos, Length(mLadisProbe.Infos));
         aAnalyseDataset.FieldByName('Bemerkung').AsString :=  BemerkungFileOpen(mLadisProbe, false);
-        aAnalyseDataset.FieldByName('BemerkungPbWesen').AsString := GetStrEx(mLadisProbe.PaBemerkung, Length(mLadisProbe.PaBemerkung));
+
+        if not mNotizVorhanden
+        then mNotizVorhanden := Trim(aAnalyseDataset.FieldByName('Bemerkung').AsString) <> '';
+
+        aAnalyseDataset.FieldByName('BemerkungPbWesen').AsString := GetStrEx(mLadisProbe.Infos, Length(mLadisProbe.Infos));
+
+        if not mNotizVorhanden
+        then mNotizVorhanden := Trim(aAnalyseDataset.FieldByName('BemerkungPbWesen').AsString) <> '';
       end;//if
+
       aAnalyseDataset.Next;
     end;//while
   finally
+    mSyncData.Free;
+    mVersion.Free;
     mVersandCheckList.Free;
     mProbe.Free;
   end;
 
   aDateiDataset.Edit;
   aDateiDataset.FieldByName('Genehmigt').AsInteger := Integer(mAlleGenehmigtInDatei);
+  aDateiDataset.FieldByName('NotizVorhanden').AsInteger := Integer(mNotizVorhanden);
   aDateiDataset.Post;
 end;
 
-function TPbVersandManager.PruefeGenehmigungen(aDataset: TDataset; aCheckEinenVersandFn: TCheckEinenVersandFn; aAddFehlerFn: TAddFehlerFn; aPruefeEineGenehmigungFn: TPruefeEineGenehmigungFn; aVersandCheckList: TVersandCheckList; aSucheVersandCheckFn: TSucheVersandCheckFn; aClearFehler: Boolean = false): Boolean;
+function TPbVersandManager.PruefeGenehmigungen(aDataset: TDataset; aCheckEinenVersandFn: TCheckEinenVersandFn; aAddFehlerFn: TAddFehlerFn; aPruefeEineGenehmigungFn: TPruefeEineGenehmigungFn; aVersandCheckList: TVersandCheckList; aSucheVersandCheckFn: TSucheVersandCheckFn; aSucheVersandNotizenFn: TSucheVersandNotizenFn; aClearFehler: Boolean = false): Boolean;
 var
   mID, mFehlerID: Integer;
   mFehlerInfo: TStringList;
@@ -3911,6 +4046,9 @@ begin
             if aCheckEinenVersandFn(mProbe, mPtrVersandCheck, mPbNrText)
             then begin
               // Die Probe konnte per PB-Nr geladen werden.
+              // Vermerk für das Prüfen des Ladens per PB-Nr in Versand-Check eintragen.
+              mPtrVersandCheck.VersandCheckListe.add(fhlPIperPBladen);
+
               // Jetzt die Genehmigung prüfen.
               if(aPruefeEineGenehmigungFn(mProbe))
               then mPtrVersandCheck.Genehmigt := true
@@ -3923,9 +4061,15 @@ begin
               // Vermerk für das Prüfen der Genehmigung in Versand-Check eintragen.
               // Das ist zwar nicht nötig, aber es vervollständigt die Information für den PB
               mPtrVersandCheck.VersandCheckListe.Add(fhlGenehmigung);
+
+              // Jetzt prüfen, ob Notizen vorhanden sind
+              // Für mPtrVersandCheck.VersandCheckListe ist kein Eintrag erforderlich.
+//              TSyncData.StaticLadeNotizenProbenAnalyse();
+              if (Assigned(aSucheVersandNotizenFn))
+              then aSucheVersandNotizenFn(aDataset.FieldByname('PI').AsLargeInt,
+                                          aDataset.FieldByname('Ulfd').AsLargeInt);
             end;//if
-            // Vermerk für das Prüfen des Ladens per PB-Nr in Versand-Check eintragen.
-            mPtrVersandCheck.VersandCheckListe.add(fhlPIperPBladen);
+
           end;//if
 
 //          aProbe: TProbe;
@@ -4036,7 +4180,8 @@ begin
                           '', // Timestamp
                           TFormularTyp.ftUnbestimmt,
                           false,
-                          0 // PaNr
+                          0, // PaNr
+                          '' // Portal-Notizen
                           ));
     finally
       mFindListe.Free;
@@ -4386,6 +4531,23 @@ begin
   mPbVersandManager := TPbVersandManager.Create(aConnectionString, '');
   try
     result := mPbVersandManager.CheckBruker(aPruefsatz,aAnSatz,aMitInfo,aBrukerOkFn);
+  finally
+    mPbVersandManager.Free;
+  end;
+end;
+
+class procedure TPbVersandManager.StaticDeleteMitarbeiterDateien(aPI: Int64; aUlfd, aMitarbeiterNr: Integer; aCheckFileDeletes: TPbVersandDB.TCheckFileDeleteListe);
+var
+  mPbVersandManager: TPbVersandManager;
+begin
+  mPbVersandManager := TPbVersandManager.Create( Main.CurrentConString
+                                                ,Main.PbVersandManager.OutOrdner
+                                                );
+  try
+    mPbVersandManager.DeleteMitarbeiterDateieen( aPI
+                                                ,aUlfd
+                                                ,aMitarbeiterNr
+                                                ,aCheckFileDeletes);
   finally
     mPbVersandManager.Free;
   end;
@@ -5102,6 +5264,20 @@ begin
             fProgressbarData.UntenText := '';
             SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaStart), Integer(fProgressbarData));
           end);
+
+
+  TEmail.StaticLadeAdressenVersandBCC(procedure(aEmailDataset: TDataset)
+                                      begin
+                                        fArchivEmailAdressen.Clear;
+                                        aEmailDataset.First;
+                                        while not aEmailDataset.Eof
+                                        do begin
+                                          if(aEmailDataset.FieldByName('Aktiv').AsInteger = 1)
+                                          then fArchivEmailAdressen.Add(Trim(aEmailDataset.FieldByName('Email').AsString));
+                                          aEmailDataset.Next;
+                                        end;//while
+                                      end
+                                      );
 
   try
     for I := 0 to fKundenListe.Count - 1 do

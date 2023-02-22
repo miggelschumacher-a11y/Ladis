@@ -82,6 +82,11 @@ type
       btnGenehmigt: TJvBitBtn;
       PopupMenu1: TPopupMenu;
       PIffnen1: TMenuItem;
+      Panel1: TPanel;
+      JvPanel2: TJvPanel;
+      JvPanel6: TJvPanel;
+      Label12: TLabel;
+      DBMemo3: TDBMemo;
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
     procedure btnOrdnerDurchSuchenClick(Sender: TObject);
     function grdAnalyseCheckIfBooleanField(Grid: TJvDBGrid; Field: TField; var StringForTrue, StringForFalse: string): Boolean;
@@ -130,12 +135,14 @@ type
     procedure grdDateiMouseMove(Sender: TObject; Shift: TShiftState; X, Y: Integer);
     procedure imgGenehmigtMouseMove(Sender: TObject; Shift: TShiftState; X, Y: Integer);
     procedure btnGenehmigtClick(Sender: TObject);
+    procedure grdAnalysePaintPanel(DBCtrlGrid: TDBCtrlGrid; Index: Integer);
   private
     type
       TVersandFormOrdnerTyp = ( vsoOut, vsoArchiv, vsoTemplateDE, vsoTemplateEN);
   private
     const
-      cGridDateiCol_Genehmigt = 7;
+      cGridDateiCol_Genehmigt = 8;
+      cGridDateiCol_Notiz = cGridDateiCol_Genehmigt + 1;
     var
       fPbVersandManager: TPbVersandManager;
       fMitarbeiterNr: Integer;
@@ -172,8 +179,8 @@ uses
   Vcl.Imaging.pngimage, uProbe, uFehler, uFehlerMemData, uProbenAnalyse, uException;
 
 const
-  cKachelHoehe = 95;
-  cKachelBreite = 260;
+  cKachelHoehe = 115;
+  cKachelBreite = 230;
 
 {
 ************************************************************************************************************************************************************************************************************************************************** TPbVersandForm **************************************************************************************************************************************************************************************************************************************************
@@ -186,10 +193,10 @@ begin
   fPbVersandManager := aPbVersandManager;
   fFrageOrdnerDurchsuchen := true;
   // Suche den OUT-Ordner mit der Mitarbeiter-Nummer des angemeldeten Ladis-Benutzers.
-  if(Zugriff.Nummer = -1)and Main.prpDevMode then
-    fMitarbeiterNr := 995
-  else
-    fMitarbeiterNr := Zugriff.Nummer;
+  if(Zugriff.Nummer = -1)
+  and Main.prpDevMode
+  then fMitarbeiterNr := 995
+  else fMitarbeiterNr := Zugriff.Nummer;
 
   TMitarbeiterOrdnerData.StaticSucheOrdner(fMitarbeiterNr, TOrdnerTyp.otPruefbericht, mOrdner);
   edOutOrdner.Text := ExpandUNCFileName(Trim(mOrdner));
@@ -226,11 +233,11 @@ procedure TPbVersandForm.btnAbschliessenClick(Sender: TObject);
 begin
 //  if not Main.prpDevMode then
 //    raise Exception.Create('Noch nicht fertig!');
-  if (Trim(edArchiv.Text) = '') then
-    raise EPbVersandManager.Create('Archiv-Ordner ist nicht gesetzt!');
+  if (Trim(edArchiv.Text) = '')
+  then raise EPbVersandManager.Create('Archiv-Ordner ist nicht gesetzt!');
 
-  if not DirectoryExists(edArchiv.Text) then
-    raise EPbVersandManager.CreateFmt('Archiv-Ordner "%s" exsitiert nicht!',[edArchiv.Text]);
+  if not DirectoryExists(edArchiv.Text)
+  then raise EPbVersandManager.CreateFmt('Archiv-Ordner "%s" exsitiert nicht!',[edArchiv.Text]);
 
   CheckOutOrdner;
   fPbVersandManager.ArchivOrdner := edArchiv.Text;
@@ -739,8 +746,9 @@ end;
 
 procedure TPbVersandForm.edTemplateENExit(Sender: TObject);
 begin
-  if edTemplateEN.Modified then
-    PruefeOrdner(edTemplateEN, ExpandUNCFileName(TKonfig.StaticHoleTemplateFile(Main.CurrentConString, TSprache.Englisch)), vsoTemplateEN);
+  if edTemplateEN.Modified
+  then PruefeOrdner(edTemplateEN, ExpandUNCFileName(TKonfig.StaticHoleTemplateFile(Main.CurrentConString, TSprache.Englisch)), vsoTemplateEN);
+
   edTemplateEN.Modified := false;
 end;
 
@@ -785,6 +793,19 @@ begin
                     srcVersandDtl.DataSet.FieldByName('Ulfd').AsInteger);
 end;
 
+procedure TPbVersandForm.grdAnalysePaintPanel(DBCtrlGrid: TDBCtrlGrid; Index: Integer);
+begin
+//  if(index = grdAnalyse.PanelIndex)
+//  then begin
+//    mmPortalNotiz.Color := clInfoBk;
+//    mmPortalNotiz.ScrollBars := TScrollStyle.ssBoth;
+//  end else
+//  begin
+//    mmPortalNotiz.Color := grdAnalyse.Color;
+//    mmPortalNotiz.ScrollBars := TScrollStyle.ssNone;
+//  end;//if
+end;
+
 procedure TPbVersandForm.grdDateiDrawColumnCell(Sender: TObject; const Rect: TRect; DataCol: Integer; Column: TColumn; State: TGridDrawState);
 var
   mImage: TPngImage;
@@ -804,12 +825,25 @@ begin
       mImage.Free;
     end;
   end;
+
+  if(Column.Field.FieldName = 'NotizVorhanden')
+  then begin
+    mImage:= TPngImage.Create;
+    try
+      if(grdDatei.DataSource.DataSet.FieldByName('NotizVorhanden').AsInteger = 1)
+      then mImage.LoadFromFile(NormDirVz + 'icons\page_white_text_width.png');
+
+      grdDatei.Canvas.Draw(Rect.Left + (Rect.Right - Rect.Left) div 2 - mImage.Width div 2, Rect.Top, mImage);
+    finally
+      mImage.Free;
+    end;
+  end;
 end;
 
 procedure TPbVersandForm.grdDateiGetCellProps(Sender: TObject; Field: TField; AFont: TFont; var Background: TColor);
 begin
-  if(grdDatei.SelectedRows.CurrentRowSelected)then
-    aFont.Color := clblue;
+  if(grdDatei.SelectedRows.CurrentRowSelected)
+  then aFont.Color := clblue;
 end;
 
 procedure TPbVersandForm.grdDateiKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
@@ -831,7 +865,9 @@ begin
   grdDatei.MouseToCell(x,y,mCol, mRow);
 
   if (mCol = cGridDateiCol_Genehmigt)
-  then grdDatei.Hint := 'Genehmigt'
+  then grdDatei.Hint := 'Genehmigung'
+  else if (mCol = cGridDateiCol_Notiz)
+  then grdDatei.Hint := 'Notizen'
   else grdDatei.Hint := '';
 
   Application.ActivateHint(Mouse.CursorPos);
@@ -1036,17 +1072,31 @@ begin
 end;
 
 procedure TPbVersandForm.PruefeGenehmigungen(aShowFehlerForm: Boolean);
+var
+  mOrgMstID: integer;
 begin
   fPbVersandManager.PbVersandFehler.Clear;
   Enabled := false;
   try
+    mOrgMstID := grdDatei.DataSource.DataSet.FieldByName('ID').AsInteger;
     grdDatei.DataSource.DataSet.First;
+    fProgressbarData.Max := fPbVersandManager.VersandListe.Count;
+    fProgressbarData.Info := 'Prüfe Genehmigungen';
+    fProgressbarData.UntenText := '';
+    SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaStart), Integer(fProgressbarData));
+
     while not grdDatei.DataSource.DataSet.Eof
     do begin
+      SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaProgress), Integer(fProgressbarData));
       fPbVersandManager.PruefeDateiGenehmigungen(grdDatei.DataSource.DataSet,
                                                  grdAnalyse.DataSource.DataSet);
       grdDatei.DataSource.DataSet.Next;
     end;//while
+    SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaEnd), Integer(fProgressbarData));
+    grdDatei.DataSource.DataSet.Locate('ID',mOrgMstID,[]);
+    Application.ProcessMessages;
+
+    fPbVersandManager.ErmittleNotizenPerPB;
   finally
     Enabled := true;
   end;
@@ -1157,14 +1207,14 @@ end;
 procedure TPbVersandForm.srcVersandDtlDataSetScrolled(Sender: TObject);
 begin
   if Assigned(srcVersandMst.DataSet)
-  and Assigned(srcVersandDtl.DataSet) then
-    lbStatus.Caption := Format('%s --- %d/%d',[srcVersandMst.DataSet.FieldByName('Datei').AsString, srcVersandDtl.DataSet.RecNo,srcVersandDtl.DataSet.RecordCount]);
+  and Assigned(srcVersandDtl.DataSet)
+  then lbStatus.Caption := Format('%s --- %d/%d',[srcVersandMst.DataSet.FieldByName('Datei').AsString, srcVersandDtl.DataSet.RecNo,srcVersandDtl.DataSet.RecordCount]);
 end;
 
 procedure TPbVersandForm.srcVersandMstDataChange(Sender: TObject; Field: TField);
 begin
-  if Assigned(srcVersandMst.DataSet)then
-    stbGrid.SimpleText := Format('%d Datensätze',[srcVersandMst.DataSet.RecordCount]);
+  if Assigned(srcVersandMst.DataSet)
+  then stbGrid.SimpleText := Format('%d Datensätze',[srcVersandMst.DataSet.RecordCount]);
 end;
 
 procedure TPbVersandForm.srcVersandMstUpdateData(Sender: TObject);
@@ -1209,6 +1259,10 @@ end;
 
 
 end.
+
+
+
+
 
 
 

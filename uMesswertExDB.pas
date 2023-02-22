@@ -39,7 +39,7 @@ type
 implementation
 
 
-uses Typen;
+uses Typen, uException;
 {
 ************************************************************************************************************************************************************************************************************************************************** TMesswertExDB ***************************************************************************************************************************************************************************************************************************************************
 }
@@ -64,7 +64,6 @@ begin
   fIU_MesswertEx.ConnectionString := aConString;
   fIU_MesswertEx.ProcedureName := 'prcIU_MesswertEx';
   fIU_MesswertEx.Parameters.Refresh;
-  fIU_MesswertEx.Prepared := true;
 
   fD_MesswertEx := TADOStoredProc.Create(nil);
   fD_MesswertEx.ConnectionString := aConString;
@@ -105,13 +104,18 @@ end;
 
 procedure TMesswertExDB.IU_MesswertEx(aPI: LongWord; aUlfd, aMesswertZeileNr: Integer; aMaxwert: Double; aDigits: Integer; aID: Integer = 0);
 begin
-  fIU_MesswertEx.Parameters.ParamByName('@ID').Value := aID;
-  fIU_MesswertEx.Parameters.ParamByName('@PI').Value := aPI;
-  fIU_MesswertEx.Parameters.ParamByName('@Ulfd').Value := aUlfd;
-  fIU_MesswertEx.Parameters.ParamByName('@MesswertZeileNr').Value := aMesswertZeileNr;
-  fIU_MesswertEx.Parameters.ParamByName('@MaxWert').Value := aMaxWert;
-  fIU_MesswertEx.Parameters.ParamByName('@Digits').Value := aDigits;
-  fIU_MesswertEx.ExecProc;
+  try
+    fIU_MesswertEx.Parameters.ParamByName('@ID').Value := aID;
+    fIU_MesswertEx.Parameters.ParamByName('@PI').Value := aPI;
+    fIU_MesswertEx.Parameters.ParamByName('@Ulfd').Value := aUlfd;
+    fIU_MesswertEx.Parameters.ParamByName('@MesswertZeileNr').Value := aMesswertZeileNr;
+    fIU_MesswertEx.Parameters.ParamByName('@MaxWert').Value := aMaxWert;
+    fIU_MesswertEx.Parameters.ParamByName('@Digits').Value := aDigits;
+    fIU_MesswertEx.ExecProc;
+  except
+    on E: Exception
+    do raise ELadisException.Create('TMesswertExDB.IU_MesswertEx'+#13#10+ E.Message);
+  end;
 end;
 
 function TMesswertExDB.LadeDaten(aQuery: TADOQuery; aID: Integer; aPI: LongWord; aUlfd, aMesswertZeileNr: Integer): Boolean;
@@ -163,8 +167,8 @@ begin
       aQuery.Open;
       result := aQuery.Active;
     except
-      on E : Exception do
-        raise Exception.CreateFmt('TPuefsatzDB.LadeDaten'+#13#10+'%s',[E.Message]);
+      on E : Exception
+      do raise Exception.CreateFmt('TMesswertExDB.LadeDaten'+#13#10+'%s',[E.Message]);
     end;
   finally
     aQuery.EnableControls;

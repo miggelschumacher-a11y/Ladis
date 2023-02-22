@@ -60,6 +60,9 @@ type
     mtVersandMstGenehmigt: TSmallintField;
     mtVersandDtlGenehmigt: TSmallintField;
     mtVersandDtlGenehmigtImg: TBlobField;
+    mtVersandDtlPortalBemerkung: TMemoField;
+    mtVersandMstNotizVorhanden: TSmallintField;
+    mtVersandMstAlleNotizen: TBlobField;
     procedure DataModuleCreate(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
     procedure mtVersandMstNewRecord(DataSet: TDataSet);
@@ -154,7 +157,8 @@ begin
                                             '', // TimeStamp
                                             aFormularTyp,
                                             false, // Dummy-Version
-                                            mPruefSatz.LadisPruefsatz.PaNr
+                                            mPruefSatz.LadisPruefsatz.PaNr,
+                                            '' //Portal-Notizen
                                              ));
     finally
       mBemerkungPI.Free;
@@ -277,8 +281,8 @@ procedure TVersandData.mtVersandDtlCalcFields(DataSet: TDataSet);
 begin
 //  Dataset['BemerkungTitel'] := 'Bemerkung --- PI' + mtVersandDtlPI.AsString;
 //  Dataset['BemerkungPbWesenTitel'] := 'Bemerkung --- PB-Wesen';
-  Dataset['BemerkungTitel'] := 'Bemerkung --- PB-Wesen';
-  Dataset['BemerkungPbWesenTitel'] := 'Bemerkung --- Prüfauftrag ' + Trim(mtVersandDtlPI.AsString);
+  Dataset['BemerkungTitel'] := 'Bemerkung --- PB-Wesen --- PI' +  Trim(mtVersandDtlPI.AsString);
+  Dataset['BemerkungPbWesenTitel'] := 'Bemerkung --- Probe --- PI' + Trim(mtVersandDtlPI.AsString);
 end;
 
 procedure TVersandData.mtVersandDtlPBGetText(Sender: TField; var Text: string; DisplayText: Boolean);

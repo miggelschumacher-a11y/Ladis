@@ -271,6 +271,10 @@ type
     est1: TMenuItem;
     FoodLimsImport1: TMenuItem;
     WirtschaftsprferCSVListe1: TMenuItem;
+    mnDBAuswahl: TMenuItem;
+    mnTestDB: TMenuItem;
+    mnProduktionDB: TMenuItem;
+    est2: TMenuItem;
     procedure Merke;
     procedure MerkeKeyDown(Sender: TObject; var Key: Word;
                            Shift: TShiftState);
@@ -420,6 +424,9 @@ type
     procedure est1Click(Sender: TObject);
     procedure FoodLimsImport1Click(Sender: TObject);
     procedure WirtschaftsprferCSVListe1Click(Sender: TObject);
+    procedure mnTestDBClick(Sender: TObject);
+    procedure mnProduktionDBClick(Sender: TObject);
+    procedure est2Click(Sender: TObject);
   private
     { Private-Deklarationen }
     FprpConnectionString01 : string;
@@ -438,7 +445,7 @@ type
     fLogUserData: TLogUserData;
     procedure OnEvalDB_Info(var Msg : TMessage);message cOnEvalDB_Info;
     procedure OnPrognosToDB(var Msg : TMessage);message cOnPrognoseToDB;
-    procedure setConnectionString;
+    procedure setConnectionString(aInit: Boolean = true);
     procedure AppException(sender:TObject; E : Exception);
     procedure SpeicherException();
     procedure OnHeristoKonfigClosed(var Msg : TMessage);message cOnHeristoKonfigClosed;
@@ -526,7 +533,7 @@ uses
 // uPrintPDF,
  ShellApi, uWirkstoffForm,   System.IOUtils, uMitarbeiterOrdner, uKonfig, uPbVersandForm, uException, uLafaktuManager,
   Probe4, JclSysInfo, uPbVersand, uPruefsatz, Math, uLafaktuExportForm,
-  uPruefBrow, Kunden2, uGlimsImportForm;
+  uPruefBrow, Kunden2, uGlimsImportForm, uMailManager;
 
 
 {$R *.DFM}
@@ -1213,21 +1220,31 @@ begin
   SaveWFix;
 end;
 
-procedure TMain.setConnectionString;
+procedure TMain.setConnectionString(aInit: Boolean = true);
 var
   mFilePath : string;
   mIniFile : TIniFile;
   //
   currEnvironment : string;
   tmpIniKey : string;
+  mOrgHandlerSelecTestDB: TNotifyEvent;
+  mOrgHandlerSelecProduktionDB: TNotifyEvent;
 begin
   mFilePath := ExtractFilePath(ParamStr(0)) + 'Ladis.ini';
   if(not FileExists(mFilePath))then
-    raise Exception.Create(mFilePath + ' nicht gefunden!');
+  raise Exception.Create(mFilePath + ' nicht gefunden!');
+
   mIniFile := TIniFile.Create(mFilePath);
   currEnvironment := 'TestDB';
   try
-    currEnvironment := mIniFile.ReadString('Ladis','Umgebung', '');
+    if not aInit
+    then begin
+      if (mnTestDB.Checked)
+      then currEnvironment := 'TestDB'
+      else currEnvironment := 'Release';
+    end//if
+    else currEnvironment := mIniFile.ReadString('Ladis','Umgebung', '');
+//
     if Trim(currEnvironment) = 'Release' then
     begin
     // Bei 'Release' mit der Echt-DB arbeiten
@@ -1264,6 +1281,7 @@ begin
 
     tmpIniKey := Trim(mIniFile.ReadString(currEnvironment,'InitialCatalog', ''));
     FprpConnectionString01 := FprpConnectionString01 + ';Initial Catalog='+tmpIniKey;
+    Statusbar2.Panels[1].Text := 'DB: ' + tmpIniKey;
 
     tmpIniKey := Trim(mIniFile.ReadString(currEnvironment,'SecondCatalog', ''));
     FprpConnectionString02 := FprpConnectionString02 + ';Initial Catalog='+tmpIniKey;
@@ -1291,10 +1309,17 @@ begin
     FprpConnectionString02 := FprpConnectionString02 + ';Tag with column collation when possible=False';
 
     tmpIniKey := Trim(mIniFile.ReadString(currEnvironment,'DevelopingMode', ''));
-    if tmpIniKey = 'true' then
-      prpDevMode := true
-    else
-      prpDevMode := false;
+
+    prpDevMode := tmpIniKey = 'true';
+    mOrgHandlerSelecTestDB := mnTestDB.OnClick;
+    mnTestDB.OnClick := nil;
+    mOrgHandlerSelecProduktionDB := mnProduktionDB.OnClick;
+    mnProduktionDB.OnClick := nil;
+    mnTestDB.Checked := prpDevMode;
+    mnProduktionDB.Checked := not prpDevMode;
+    mnTestDB.OnClick := mOrgHandlerSelecTestDB;
+    mnProduktionDB.OnClick := mOrgHandlerSelecProduktionDB;
+
 	  // XF, 24.09.2018 Ende
   finally
     mIniFile.Free;
@@ -2834,6 +2859,8 @@ begin
         Legitimation := Zugriff.Nummer;
       end;
 
+      mnDBAuswahl.Enabled := CheckZugriff(281);
+
       if  (Zugriff.Nummer > 0)
       then begin
         TMitarbeiterOrdnerData.StaticSucheOrdner(Zugriff.Nummer, TOrdnerTyp.otPruefbericht, mPbOutOrdner);
@@ -3751,6 +3778,11 @@ begin
     TPreisForm.StaticShowPreise(prpConnectionString01);
 end;
 
+procedure TMain.mnProduktionDBClick(Sender: TObject);
+begin
+  setConnectionString(false); // false -> Kein Init-Call
+end;
+
 procedure TMain.mnPruefAuftragslisteClick(Sender: TObject);
 begin
   if not CheckZugriff(280)
@@ -3760,6 +3792,11 @@ begin
   end;
 
   TPruefBrow.StaticShow;
+end;
+
+procedure TMain.mnTestDBClick(Sender: TObject);
+begin
+  setConnectionString(false); // false -> Kein Init-Call
 end;
 
 procedure TMain.mnWirkstoffVerwaltungClick(Sender: TObject);
@@ -10113,6 +10150,17 @@ begin
 //    TLafaktuManager.StaticShowBelege(CurrentConString);
 
 
+end;
+
+procedure TMain.est2Click(Sender: TObject);
+begin
+  if not CheckZugriff(282)
+  then begin
+    LadisMessage(cKeineBerechtigung + ' (282)!');
+    exit;
+  end;
+
+  TMailManager.StaticShowVersandMailBCC;
 end;
 
 procedure TMain.EvalPerformanceInfo1Click(Sender: TObject);

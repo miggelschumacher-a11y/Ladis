@@ -56,9 +56,7 @@ type
     fUnformatedFileTimeStamp: string;
     fDbID: Integer;
     fFormularTyp: TFormularTyp;
-    fGenehmigt: Boolean;
     fBrukerFehlt: Boolean;
-    fBrukerFehlt2: Boolean;
     function GetDatei: string; stdcall;
     function GetEigeneMail: Boolean; stdcall;
     function GetStatus: TPbVersandStatus; stdcall;
@@ -68,7 +66,7 @@ type
     function GetNurDateiname: string; stdcall;
     function GetFormatedFileTimestamp: string;
   public
-    constructor Create(const aDatei, aPB: string; aPI: Int64; const aAnalyse, aAnalyseName: string; aDataRowID, aKundeNr: Integer; const aKundeName: string; aEigeneMail: Boolean; aStatus: TPbVersandStatus; AOk: Boolean; aULfd: integer; const aBemerkung, aBemerkungPbWesen: string; aDbID: Integer; const aFileTimeStamp: string; aFormularTyp: TFormularTyp; aGenehmigt: Boolean; aPA: Integer);
+    constructor Create(const aDatei, aPB: string; aPI: Int64; const aAnalyse, aAnalyseName: string; aDataRowID, aKundeNr: Integer; const aKundeName: string; aEigeneMail: Boolean; aStatus: TPbVersandStatus; AOk: Boolean; aULfd: integer; const aBemerkung, aBemerkungPbWesen: string; aDbID: Integer; const aFileTimeStamp: string; aFormularTyp: TFormularTyp; aGenehmigt: Boolean; aPA: Integer; aPortalNotizen: string);
     destructor Destroy; override;
     function Copy: IProbenAnalyse;
     class procedure StaticFuelleVersandStatusListe(aListe: TStrings); overload; static;
@@ -96,7 +94,6 @@ type
     property DbID: Integer read fDbID write fDbID;
     property FormatedFileTimestamp: string read GetFormatedFileTimestamp;
     property FormularTyp: TFormularTyp read GetFormularTyp write SetFormularTyp;
-    property Genehmigt: Boolean read fGenehmigt write fGenehmigt;
     property BrukerFehlt: Boolean read GetBrukerFehlt write SetBrukerFehlt;
   end;
 
@@ -132,14 +129,14 @@ implementation
 uses uAnalyse, System.IOUtils, uEMail, System.DateUtils, JclStrings, uException;
 
 {
-**************************************************************************************************************************************************************************************************************************************************** TPbVersand ****************************************************************************************************************************************************************************************************************************************************
+************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TPbVersand **************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
-constructor TPbVersand.Create(const aDatei, aPB: string; aPI: Int64; const aAnalyse, aAnalyseName: string; aDataRowID, aKundeNr: Integer; const aKundeName: string; aEigeneMail: Boolean; aStatus: TPbVersandStatus; AOk: Boolean; aULfd: integer; const aBemerkung, aBemerkungPbWesen: string; aDbID: Integer; const aFileTimeStamp: string; aFormularTyp: TFormularTyp; aGenehmigt: Boolean; aPA: Integer);
+constructor TPbVersand.Create(const aDatei, aPB: string; aPI: Int64; const aAnalyse, aAnalyseName: string; aDataRowID, aKundeNr: Integer; const aKundeName: string; aEigeneMail: Boolean; aStatus: TPbVersandStatus; AOk: Boolean; aULfd: integer; const aBemerkung, aBemerkungPbWesen: string; aDbID: Integer; const aFileTimeStamp: string; aFormularTyp: TFormularTyp; aGenehmigt: Boolean; aPA: Integer; aPortalNotizen: string);
 begin
   inherited Create(TPbVersand.StaticGetPB(aPB),
                    TPbVersand.StaticGetVersion(aPB),
                    aPI, aAnalyse, aAnalyseName, aKundeNr, aKundeName,
-                   aDataRowID, aULfd, aPA);
+                   aDataRowID, aULfd, aPA, aGenehmigt, aPortalNotizen);
   fDatei := aDatei;
   fEigeneMail := aEigeneMail;
   fStatus := aStatus;
@@ -157,7 +154,6 @@ begin
   fDbID := aDbID;
   fUnformatedFileTimeStamp := aFileTimeStamp;
   fFormularTyp := aFormularTyp;
-  fGenehmigt := aGenehmigt;
 end;
 
 destructor TPbVersand.Destroy;
@@ -170,7 +166,7 @@ function TPbVersand.Copy: IProbenAnalyse;
 begin
   result := TPbVersand.Create(Datei,PbMitVersion,PI, Analyse, AnalyseName,DataRowID,
                               KundeNr, KundeName, EigeneMail, Status, Ok, ULfd, Bemerkung,
-                              BemerkungPbWesen, DbID, UnformatedFileTimeStamp, FormularTyp, Genehmigt, PA );
+                              BemerkungPbWesen, DbID, UnformatedFileTimeStamp, FormularTyp, Genehmigt, PA, PortalNotizen );
 end;
 
 function TPbVersand.GetBemerkung: string;
@@ -289,16 +285,16 @@ end;
 
 
 {
-************************************************************************************************************************************************************************************************************************************************* TPbVersandListe **************************************************************************************************************************************************************************************************************************************************
+*********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TPbVersandListe ************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
 function TPbVersandListe.FindDatei(const aDatei: string; aFindList: TPbVersandListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
 begin
-  result := Find(TPbVersand.Create(aDatei,'',0,'','',0,0, '', false, TPbVersandStatus.pbvsUnbestimmt, false, 0, '', '',0, '', TFormularTyp.ftUnbestimmt, false, 0), aFindList, TComparer<IProbenAnalyse>(TSortDatei.Create), false, aStartIndex);
+  result := Find(TPbVersand.Create(aDatei,'',0,'','',0,0, '', false, TPbVersandStatus.pbvsUnbestimmt, false, 0, '', '',0, '', TFormularTyp.ftUnbestimmt, false, 0, ''), aFindList, TComparer<IProbenAnalyse>(TSortDatei.Create), false, aStartIndex);
 end;
 
 function TPbVersandListe.FindKundeEineMail(aKundeNr: LongWord; aEigeneMail: Boolean; aFindList: TPbVersandListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
 begin
-  result := Find(TPbVersand.Create('','',0,'','',0,0, '', aEigeneMail, TPbVersandStatus.pbvsUnbestimmt, false, 0, '', '',0, '', TFormularTyp.ftUnbestimmt, false, 0), aFindList, TComparer<IProbenAnalyse>(TSortDatei.Create), false, aStartIndex);
+  result := Find(TPbVersand.Create('','',0,'','',0,0, '', aEigeneMail, TPbVersandStatus.pbvsUnbestimmt, false, 0, '', '',0, '', TFormularTyp.ftUnbestimmt, false, 0, ''), aFindList, TComparer<IProbenAnalyse>(TSortDatei.Create), false, aStartIndex);
 end;
 
 function TPbVersandListe.FindPbKundeFormularTypDatei(const aDatei: string; aKundeNr: LongWord; aFormularTyp: TFormularTyp; const aPBmitVersion: string; aFindList: TPbVersandListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
@@ -321,7 +317,8 @@ begin
                                    '',
                                    aFormularTyp,
                                    false,
-                                   0),
+                                   0,
+                                   ''), // <-- TPbVersand.Create
                                    aFindList,
                                    TComparer<IProbenAnalyse>(TSortPbKundeFormularTypDatei.Create),
                                    false,
@@ -334,7 +331,7 @@ begin
 end;
 
 {
-***************************************************************************************************************************************************************************************************************************************** TPbVersandListe.TSortBrukerFehlt *****************************************************************************************************************************************************************************************************************************************
+*************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TPbVersandListe.TSortBrukerFehlt ***************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
 function TPbVersandListe.TSortBrukerFehlt.Compare(const aPbVersand1, aPbVersand2: IPbVersand): Integer;
 begin
@@ -342,7 +339,7 @@ begin
 end;
 
 {
-******************************************************************************************************************************************************************************************************************************************** TPbVersandListe.TSortDatei ********************************************************************************************************************************************************************************************************************************************
+****************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TPbVersandListe.TSortDatei ******************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
 function TPbVersandListe.TSortDatei.Compare(const aPbVersand1, aPbVersand2: IPbVersand): Integer;
 begin
@@ -350,7 +347,7 @@ begin
 end;
 
 {
-*************************************************************************************************************************************************************************************************************************************** TPbVersandListe.TSortKundeNrEineMail ***************************************************************************************************************************************************************************************************************************************
+************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************* TPbVersandListe.TSortKundeNrEineMail *************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
 function TPbVersandListe.TSortKundeNrEineMail.Compare(const aPbVersand1, aPbVersand2: IPbVersand): Integer;
 begin
@@ -360,7 +357,7 @@ begin
 end;
 
 {
-*********************************************************************************************************************************************************************************************************************************** TPbVersandListe.TSortPbKundeFormularTypDatei ***********************************************************************************************************************************************************************************************************************************
+********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************* TPbVersandListe.TSortPbKundeFormularTypDatei *********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
 function TPbVersandListe.TSortPbKundeFormularTypDatei.Compare(const aPbVersand1, aPbVersand2: IPbVersand): Integer;
 begin

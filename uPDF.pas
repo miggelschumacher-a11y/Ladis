@@ -570,7 +570,8 @@ begin
               FormatDateTime(cStrTimeStamp,TFile.GetLastWriteTime(gtPDFDoc.FileName)),
               TFormularTyp(mFormularTyp),
               false,
-              0// PaNr
+              0,// PaNr
+              '' // Portal-Notizen
               ));
       end;// for
      finally

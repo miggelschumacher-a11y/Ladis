@@ -375,6 +375,7 @@ object KundenStamm: TKundenStamm
         Width = 159
         Height = 17
         Caption = 'PB f'#252'r Heristo erstellen'
+        Enabled = False
         TabOrder = 21
       end
       object chbProbenbezeichnung1_In_PB_PDF: TCheckBox
