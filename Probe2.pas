@@ -7457,8 +7457,11 @@ begin
             mPapierDrucker.KundenIndex := cDruckAufAnderenKunden;
 //            Drucker.Titel:=cxPI+GetPiKey(PSatz.PiDat,PSatz.PiLfd)+ gx('2826:-AI')+GetPiKey(PSatz.PbDat,PSatz.PbLfd);
             mPapierDrucker.Titel:=cxPI+GetPiKey(PSatz.PiDat,PSatz.PiLfd);
+
             mProbe.KundenListe.Add(TKunde.Create(mAndererKunde));
+
             mPapierDrucker.Sprachen := mSprachenListePB;
+
            // Freigabe erfolgt mit Aufruf mWirkStoffPruefSatzListe.Free
             mPruefSatz := TPruefsatz.Create(PSatz,TAnalyse.Create(Ansatz));
             mPruefSatzListe.AddObject(IntToStr(i),mPruefSatz);
