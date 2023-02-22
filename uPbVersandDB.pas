@@ -497,7 +497,7 @@ begin
       then begin
         // Der Formulartyp aus dem Check-Eintrag entspricht dem des Datensatzes.
         // Jetzt wird die Kundennummer geprüft.
-        // Wenn sie 0 ist oder der Kundennummer aus dem Datensatz entspricht, wird die Datei gelöscht
+        // Wenn sie 0 ist oder der Kundennummer aus dem Datensatz entspricht, wird die Datei nicht gelöscht
         if((mPtrCheckFileDelete.KundePruefNr = 0)
         or (mPtrCheckFileDelete.KundePruefNr = SelectQuery.FieldByName('KundeNr').AsInteger))
         then begin
