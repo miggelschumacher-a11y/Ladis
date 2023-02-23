@@ -150,7 +150,7 @@ object SyncData: TSyncData
     Left = 184
     Top = 168
   end
-  object prcIU_prcIU_wpbverlauf: TADOStoredProc
+  object prcIU_wpbverlauf: TADOStoredProc
     Connection = DB
     ProcedureName = 'IU_prcIU_wpbverlauf'
     Parameters = <

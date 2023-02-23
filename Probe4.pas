@@ -3016,8 +3016,7 @@ begin
   PSatz.PiDat := Data.PiDat;
   PSatz.PiLfd := Data.PiLfd;
   PSatz.Ulfd := Ulfd;
-  PSatz.Akkreditiert :=
-    integer(TPruefsatz.StaticEvalAkkreditierung(cmbAkk.Text));
+  PSatz.Akkreditiert := integer(TPruefsatz.StaticEvalAkkreditierung(cmbAkk.Text));
 
   if Unterauftrag.Checked
   then begin
@@ -3078,8 +3077,7 @@ begin
 
   for I := 0 to fMesswertExListe.Count - 1 do
   begin
-    mDB_ID := fMesswertExDB.LadePI_Ulfd_ZeileNr(fPI64, Ulfd,
-      fMesswertExListe[I].MesswertZeileNr);
+    mDB_ID := fMesswertExDB.LadePI_Ulfd_ZeileNr(fPI64, Ulfd, fMesswertExListe[I].MesswertZeileNr);
 
     fMesswertExDB.IU_MesswertEx(fPI64,
                                 Ulfd,
@@ -3137,9 +3135,10 @@ begin
 
   if Assigned(FdUniLabSql) then
   begin
-    if not FdUniLabSql.qrDetail.Active or
-      (FdUniLabSql.qrMaster.FieldByName('ID').AsInteger <> FAuftragSqlID) then
-      FdUniLabSql.LoadAuftrag(FAuftragSqlID);
+    if not FdUniLabSql.qrDetail.Active
+    or (FdUniLabSql.qrMaster.FieldByName('ID').AsInteger <> FAuftragSqlID)
+    then FdUniLabSql.LoadAuftrag(FAuftragSqlID);
+
     FdUniLabSql.setDataCSM(Data, [], FAuftragSqlID);
   end;
 

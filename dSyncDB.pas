@@ -15,7 +15,7 @@ type
     qrAuftraege: TADOQuery;
     prcProbenExtraFields: TADOStoredProc;
     prcD_wpbverlauf_Genehmigung: TADOStoredProc;
-    prcIU_prcIU_wpbverlauf: TADOStoredProc;
+    prcIU_wpbverlauf: TADOStoredProc;
     prcU_wpbverlauf_Genehmigung: TADOStoredProc;
     procedure DBBeforeConnect(Sender: TObject);
     procedure DataModuleCreate(Sender: TObject);
