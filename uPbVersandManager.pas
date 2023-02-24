@@ -1741,8 +1741,24 @@ begin
       if (mKunde.LadisKunde.Sprache = 1)
       // Englisch
       then mMailItem.HTMLBody := '<HTML>' + LadeEmailTemplate(['HTML', 'BODY'],TSprache.Englisch) + mSignature + '</HTML>'
-        // Deutsch
+      // Deutsch
       else mMailItem.HTMLBody := '<HTML>' + LadeEmailTemplate(['HTML', 'BODY'],TSprache.Deutsch) + mSignature + '</HTML>';
+
+      // BCC - Adressen
+      // Der Adresstyp muss offenbar als erstes aufgenommen werden,
+      // da die BCC-Email-Adressen sonst gelegentlich nicht in Outlook angezeigt werden.
+      for I := 0 to fArchivEmailAdressen.Count - 1
+      do begin
+        try
+          if (TEmail.StaticIsEmailValid(fArchivEmailAdressen[I]))
+          then mMailItem.Recipients.Add(fArchivEmailAdressen[I]).type_ := olBCC;
+        except
+          on SysUtils.Exception
+          do raise SysUtils.Exception.CreateFmt('"%s" ist keine gültige Email-Adresse!' + #13#10 +
+                                                'Bitte prüfen Sie die Archiv-Email-Adressen',
+                                                [fArchivEmailAdressen[I]]);
+        end;
+      end;//for
 
       // MailTo - Adressen
       if Main.prpDevMode
@@ -1771,19 +1787,6 @@ begin
         else LadisMessage(Format('Für Kunde %d ist keine PB-Email hinterlegt!', [aKundeNr]));
       end;
 
-      // BCC - Adressen
-      for I := 0 to fArchivEmailAdressen.Count - 1
-      do begin
-        try
-          if (TEmail.StaticIsEmailValid(fArchivEmailAdressen[I]))
-          then mMailItem.Recipients.Add(fArchivEmailAdressen[I]).type_ := olBCC;
-        except
-          on SysUtils.Exception
-          do raise SysUtils.Exception.CreateFmt('"%s" ist keine gültige Email-Adresse!' + #13#10 +
-                                                'Bitte prüfen Sie die Archiv-Email-Adressen',
-                                                [fArchivEmailAdressen[I]]);
-        end;
-      end;//for
 
       mMail.OnSend := OnMailSend;
       mMail.OnWrite := OnMailWrite;
