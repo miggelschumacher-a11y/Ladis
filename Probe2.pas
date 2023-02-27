@@ -8863,6 +8863,9 @@ begin
       then begin
         DoMeldung(Format('Analyse "%s"',[Strip(mAnsatz.Oberbegriff)]), mFehlerMeldungen);
         mFehlerMeldungen.Add('Keine POA gesetzt!');
+        mFehlerMeldungen.Add('In den Stammdaten ist der Haken');
+        mFehlerMeldungen.Add('für die Pollenanalyse gesetzt!');
+        mFehlerMeldungen.Add('Daher muss im Auftrag eine POA vorhanden sein!');
         continue;
       end;//if
 
@@ -8960,13 +8963,13 @@ begin
       then begin
         LadisMessage([Trim(mMeldungen.Text),
                       mFehlerMeldungen.Text,
-                      'Bitte sprechen Sie die Kollegen der zuständigen Abteilung an!'],mtInformation);
+                      'Bitte sprechen Sie ggf. die Kollegen der zuständigen Abteilung an!'],mtInformation);
       end //if
       else begin
         if (mMeldungen.Count > 0)
         then LadisMessage(mMeldungen.Text,mtInformation)
         else if (mFehlerMeldungen.Count > 0)
-        then LadisMessage([mFehlerMeldungen.Text,'Bitte sprechen Sie die Kollegen der zuständigen Abteilung an!'],mtInformation)
+        then LadisMessage([mFehlerMeldungen.Text,'Bitte sprechen Sie ggf. die Kollegen der zuständigen Abteilung an!'],mtInformation)
         else if(mMeldungen.Count = 0)
         and (mPoaSollteVorhandenSein = false)
         and (FindPoaMeldeTyp(TPollenanalyseSuchResult.poaKeineVorgesehen,aMeldungPOA))

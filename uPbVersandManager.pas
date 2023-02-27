@@ -1838,6 +1838,7 @@ begin
               if not FileExists(s2)
               then begin
                 // Nein, sie ist auch nicht im Bruker-Ordner?
+                // Fehlermeldung für die verschiedenen Pfade erzeugen.
                 mFehlendeDateien.add(Format('Anhang-Datei "%s" nicht gefunden!', [s]));
                 mFehlendeDateien.add(Format('Anhang-Datei "%s" nicht gefunden!', [s1]));
                 mFehlendeDateien.add(Format('Anhang-Datei "%s" nicht gefunden!', [s2]));
