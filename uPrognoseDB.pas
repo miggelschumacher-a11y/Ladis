@@ -264,7 +264,8 @@ begin
                      mPerformanceInfo.PaketNr,
                      mPerformanceInfo.PaketSubNr,
                      mPerformanceInfo.KundeNr,
-                     mPerformanceInfo.MitarbeiterNr);
+                     mPerformanceInfo.MitarbeiterNr
+                     );
 
         FreeAndNil(mPerformanceInfo);
       end;
@@ -280,8 +281,7 @@ var
   mStatus: string;
   mDatum: TDatetime;
 begin
-    // Um zu verhindern, dass jemand anders einen neuen Datensatz in die DB-Tabelle schreibt (mehrfache Eintraege!),
-    // wird sie wird mit Exklusiv-Lock geoeffnet.
+    // Um zu verhindern, dass jemand anders einen neuen Datensatz in die DB-Tabelle schreibt (mehrfache Eintraege!), wird sie mit Exklusiv-Lock geoeffnet.
     // Dazu muss eine Transaktion gestartet werden,
     // die unten im "finally"-Block beendet wird und das Lock somit auf jeden Fall entfernt wird.
   fPerformanceInfoData.DB.BeginTrans;
@@ -301,7 +301,7 @@ begin
         mDatum := now;
       end;
 
-      fPerformanceInfoData.SpeicherAnalysenEintrag(
+      fPerformanceInfoData.SpeicherPerfAnalyse(
         fPerformanceInfoData.qrInfoSatz.FieldByName('ID').AsInteger,
         mDatum,
         aPI,
