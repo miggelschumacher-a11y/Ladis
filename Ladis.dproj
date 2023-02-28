@@ -225,10 +225,6 @@
 				<Form>KalenderData</Form>
 				<DesignClass>TDataModule</DesignClass>
 			</DCCReference>
-			<DCCReference Include="dKonfig.pas">
-				<Form>KonfigData</Form>
-				<DesignClass>TDataModule</DesignClass>
-			</DCCReference>
 			<DCCReference Include="dNMR.pas">
 				<Form>NMR_Data</Form>
 				<DesignClass>TDataModule</DesignClass>
@@ -714,6 +710,10 @@
 			<DCCReference Include="uArtikelManager.pas">
 				<Form>/  uGlimsErrorLogDB in &apos;uGlimsErrorLogDB.pas&apos; {GlimsErrorLogDB</Form>
 				<DesignClass>TDataModule};</DesignClass>
+			</DCCReference>
+			<DCCReference Include="dKonfig.pas">
+				<Form>KonfigData</Form>
+				<DesignClass>TDataModule</DesignClass>
 			</DCCReference>
 			<None Include="ModelSupport_Ladis\default.txvpck"/>
 			<None Include="ModelSupport_Ladis\LaDis\default.txvpck"/>

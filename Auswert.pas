@@ -205,7 +205,7 @@ implementation
 uses  Messages, SysUtils, FileCtrl, Dialogs,Math,dC13,System.Generics.Collections,uNevisconst,
       NetzIO, Funktion, Film, InfoText, Combo, dErgebnisText, uNevis, uFixPara, uStringlistEx,
       uPruefPara, uPruefsatz, uAnalyse, uKunde, uDocuwareTyp, uDocuware, uDocuwarePara, uZusatzInfo, uNummernliste, uKundeEx, uAnalysenManager,
-  uProbe, uException, uMesswertExDB, uMesswertEx, uAnalyseDB, JclStrings,
+  uProbe, uException, uMesswertExDB, uMesswertEx, uAnalyseDB, JclStrings, dKonfig,
   dMethode, uMethode, uMethodenManager, uPbVersandManager, uPbVersandDB,uPruefsatzPara,uParameterDB,
   PDFCreator_TLB;
 
@@ -5492,6 +5492,8 @@ var i,j,mx,sn,Seite,FusstextZeilen,Tabs,FormularNr : integer;
     procedure LoadKopfText(var Stl:TStringlist; KopfNr:integer);
     var fn : string;
         fs : TFileStream;
+        mCEO: string;
+        mIndex: integer;
     begin
       Stl.Clear;
       fn:=NormDirVz+'KOPF'+Stri(KopfNr)+'.DES';               //##
@@ -5502,7 +5504,19 @@ var i,j,mx,sn,Seite,FusstextZeilen,Tabs,FormularNr : integer;
       except
         exit;
       end;
+
       Stl.LoadFromStream(fs);
+//      mCEO := TKonfigData.StaticLadeCEO();
+//      repeat
+//        mIndex := Stl.IndexOf('Geschäftsführer');
+//        if(mIndex < 0)
+//        then break;
+//        // Der Name des Geschäftsführer ist zwei Zeilen unter dem Label
+////        Geschäftsführer
+////        #x=20;y=70.0
+////        Reinhold Gehling
+//        Stl[mIndex+2] := mCEO;
+//      until (false);
       fs.Free;
     end;
     procedure BriefkopfInterpreter(var Stl:TStringlist; var Drucker:TDru); {##}
@@ -6727,6 +6741,9 @@ var i,j,mx,sn,Seite,FusstextZeilen,Tabs,FormularNr : integer;
              st:=st +  '@@sa' + ''+'@@';
              st:=st +  '@@sa' + gx('5770:Place of Business: Bremen')+'@@';
              st:=st +  '@@sa' + gx('5771:Managing Directors: Reinhold Gehling')+'@@';
+//             st:=st +  '@@sa' + 'Managing Directors: '+TKonfigData.StaticLadeCEO()+'@@';
+
+
              st:=st +  '@@sa' + gx('5772:Registration Office: Amtsgericht Bremen, HRB 28046')+'@@';
 //XF 16.06.2014 Ende
            end
@@ -6770,6 +6787,7 @@ var i,j,mx,sn,Seite,FusstextZeilen,Tabs,FormularNr : integer;
              st:=st +  '@@sa' + ''+'@@';
              st:=st +  '@@sa' + gx('5750:Place of Business: Bremen')+'@@';
              st:=st +  '@@sa' + gx('5751:Managing Directors: Reinhold Gehling')+'@@';
+//             st:=st +  '@@sa' + 'Managing Directors: '+TKonfigData.StaticLadeCEO()+'@@';
              st:=st +  '@@sa' + gx('5752:Registration Office: Amtsgericht Bremen, HRB 28046')+'@@';
 //XF 16.06.2014 Ende
           end;
@@ -7211,24 +7229,27 @@ var i,k,y,yy,ay,mx,j,Sprache,ge,MaxSeitenzahl,Unterseite : integer;
                                 end
                                 else
                                 begin
-                  if d <= Datumvali('31.05.2018') then
-                  begin
-                                    PrintXYreal(51.79,zr2,'Michael Jungnitsch');
-                                    PrintXYreal(51.79,zr3,' ');
-                  end
-                  else if d <= Datumvali('31.07.2019') then
-                  begin
-                                    PrintXYreal(51.79,zr2,'Graham Ritchie');
-                                    PrintXYreal(51.79,zr3,' ');
-                  end
-                  else
-                  begin
-                                    PrintXYreal(51.79,zr2,'Reinhold Gehling');
-                                    PrintXYreal(51.79,zr3,' ');
-                  end;
+                                  if d <= Datumvali('31.05.2018') then
+                                  begin
+                                                    PrintXYreal(51.79,zr2,'Michael Jungnitsch');
+                                                    PrintXYreal(51.79,zr3,' ');
+                                  end
+                                  else if d <= Datumvali('31.07.2019') then
+                                  begin
+                                                    PrintXYreal(51.79,zr2,'Graham Ritchie');
+                                                    PrintXYreal(51.79,zr3,' ');
+                                  end
+                                  else
+                                  begin
+                                                    PrintXYreal(51.79,zr2,TKonfigData.StaticLadeCEO());
+                                                    PrintXYreal(51.79,zr3,' ');
+                                  end;
+{ TODO : Geschäftsführer }
                                 end;
                               end
                             end;
+
+
 
                             SetSchrift(18,8,0,'Arial');   // 8=Intertek-Systemfarbe
                             PrintXYreal(64,zr1,'Nach DIN EN ISO/IEC 17025 durch die');
