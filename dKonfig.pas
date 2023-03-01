@@ -17,7 +17,7 @@ type
     const
       cKlassifikation01: Array[TKlassifikation01] of string[20] = ('CEO');
     function LadeCEO(aBisDatum: TDateTime = 0): string;
-    function LadeDaten(aBisDatum: TDateTime; aLadeAktuellenCEO: Boolean; aQuery: TADOQuery = nil): Boolean;
+    function LadeDaten(aBisDatum: TDateTime; aKlassifikation01: TKlassifikation01; aLadeAktuellenCEO: Boolean; aQuery: TADOQuery = nil): Boolean;
     class function StaticLadeCEO(aBisDatum: TDateTime = 0): string;
     procedure MakeSql(aQuery: TADOQuery; aLadeAktuellenCEO: Boolean);
   end;
@@ -51,7 +51,7 @@ begin
   qrCEO.Close;
 end;
 
-function TKonfigData.LadeDaten(aBisDatum: TDateTime; aLadeAktuellenCEO: Boolean; aQuery: TADOQuery = nil): Boolean;
+function TKonfigData.LadeDaten(aBisDatum: TDateTime; aKlassifikation01: TKlassifikation01; aLadeAktuellenCEO: Boolean; aQuery: TADOQuery = nil): Boolean;
 var
   mPara : TParameter;
   mQuery: TADOQuery;
@@ -67,8 +67,8 @@ begin
   then begin
     mPara.Direction := TParameterDirection.pdInput;
     mPara.DataType := TFieldType.ftString;
-    mPara.Size := Length(cKlassifikation01[TKlassifikation01.CEO]);
-    mPara.Value := cKlassifikation01[TKlassifikation01.CEO];
+    mPara.Size := Length(cKlassifikation01[aKlassifikation01]);
+    mPara.Value := cKlassifikation01[aKlassifikation01];
   end;
 
   mPara := mQuery.Parameters.FindParam('BisDatum');
@@ -122,6 +122,7 @@ begin
 end;
 
 end.
+
 
 
 
