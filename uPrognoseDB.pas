@@ -294,7 +294,8 @@ begin
                                             'with(TabLockX, Holdlock)'))
       then begin
         mStatus := fPerformanceInfoData.qrInfoSatz.FieldByName('Status').AsString;
-        mDatum := TConvertDatum.StaticCheckDateTimeField(TDateTimeField(fPerformanceInfoData.qrInfoSatz.FieldByName('Datum')));
+//        mDatum := TConvertDatum.StaticCheckDateTimeField(TDateTimeField(fPerformanceInfoData.qrInfoSatz.FieldByName('Datum')));
+        mDatum := fPerformanceInfoData.qrInfoSatz.FieldByName('Datum').AsDatetime;
       end
       else begin
         mStatus := cPerformanceInfoStatus[TPerformanceInfoStatus.pfiNeu];
@@ -308,10 +309,10 @@ begin
         aAnalyseNr,
         aULfd,
         mStatus,
-        TConvertDatum.StaticCheckDateTimeField(TDateField(fPerformanceInfoData.qrInfoSatz.FieldByName('AbschlussDatum'))),
-        TConvertDatum.StaticCheckDateTimeField(TDateTimeField(fPerformanceInfoData.qrInfoSatz.FieldByName('AbschlussZeitpunkt'))),
-        TConvertDatum.StaticCheckDateTimeField(TDateTimeField(fPerformanceInfoData.qrInfoSatz.FieldByName('ErstellZeitpunktPB'))),
-        TConvertDatum.StaticCheckDateTimeField(TDateTimeField(fPerformanceInfoData.qrInfoSatz.FieldByName('DruckZeitpunktPBS'))),
+        fPerformanceInfoData.qrInfoSatz.FieldByName('AbschlussDatum').AsDateTime,
+        fPerformanceInfoData.qrInfoSatz.FieldByName('AbschlussZeitpunkt').AsDateTime,
+        fPerformanceInfoData.qrInfoSatz.FieldByName('ErstellZeitpunktPB').AsDateTime,
+        fPerformanceInfoData.qrInfoSatz.FieldByName('DruckZeitpunktPBS').AsDateTime,
         aBezeichnung,// fPerformanceInfoData.qrInfoSatz.FieldByName('Bezeichnung').AsString,
         fPerformanceInfoData.qrInfoSatz.FieldByName('Geloescht').AsInteger,
         aMenge,
@@ -324,15 +325,15 @@ begin
         aPaketNr,
         aPaketSubNr,
         aKundeNr,
-        TConvertDatum.StaticCheckDateTimeField(TDateTimeField(fPerformanceInfoData.qrInfoSatz.FieldByName('VersandZeitpunkt'))),
-        TConvertDatum.StaticCheckDateTimeField(TDateTimeField(fPerformanceInfoData.qrInfoSatz.FieldByName('FertigFuerVersandZeitpunkt'))),
+        fPerformanceInfoData.qrInfoSatz.FieldByName('VersandZeitpunkt').AsDateTime,
+        fPerformanceInfoData.qrInfoSatz.FieldByName('FertigFuerVersandZeitpunkt').AsDateTime,
         fPerformanceInfoData.qrInfoSatz.FieldByName('VersandZeitpunktWer').AsString,
         fPerformanceInfoData.qrInfoSatz.FieldByName('AbschlussZeitpunktWer').AsString,
         fPerformanceInfoData.qrInfoSatz.FieldByName('PA').AsInteger,
         fPerformanceInfoData.qrInfoSatz.FieldByName('GLIMS_SiteID').AsInteger,
         fPerformanceInfoData.qrInfoSatz.FieldByName('GLIMS_Schema').AsString,
         fPerformanceInfoData.qrInfoSatz.FieldByName('GLIMS_SampleNumber').AsInteger,
-        TConvertDatum.StaticCheckDateTimeField(TDateTimeField(fPerformanceInfoData.qrInfoSatz.FieldByName('GLIMS_ImportiertWann'))),
+        fPerformanceInfoData.qrInfoSatz.FieldByName('GLIMS_ImportiertWann').AsDateTime,
         aMitarbeiterNr,
         fPerformanceInfoData.qrInfoSatz.FieldByName('GLIMS_MitarbeiterNr').AsInteger);
       except

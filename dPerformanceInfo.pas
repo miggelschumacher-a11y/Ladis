@@ -338,7 +338,8 @@ begin
   // Ist der Infosatz vorhanden?
   if not LadeInfoSatz(aPI,aAnalyseNr,aULfdNr, TAutoCloseQuery.acqDoNotAutoCloseQuery)
   // oder ist das Erstellen des Prüfberichtes schon geloggt
-  or not qrInfoSatz.FieldByName('ErstellZeitpunktPB').IsNull then
+//  or not qrInfoSatz.FieldByName('ErstellZeitpunktPB').IsNull
+  then
   begin
     // Es gibt den Infosatz nicht oder das Erstellen des Prüfberichtes ist schon geloggt.
     exit;
@@ -971,8 +972,6 @@ begin
 end;
 
 procedure TPerformanceInfoData.PruefeProbe(aProbe: ProbenType);
-const
-  cNullDateOnNoDate = true;
 var
   I : Integer;
   mPerformanceInfo : TPerformanceInfo;
@@ -1080,16 +1079,16 @@ begin
               // Es wird nicht gelöscht, sondern ein Update gemacht
               SpeicherPerfAnalyse(
                 mqPerf.FieldByName('ID').AsInteger,
-                TConvertDatum.StaticDateStringToDate(mqPerf.FieldByName('Datum').AsString,cNullDateOnNoDate),
+                TConvertDatum.StaticDateStringToDate(mqPerf.FieldByName('Datum').AsString),
                 //mqPerf.FieldByName('Datum').AsDateTime,
                 mqPerf.FieldByName('PI').AsLargeInt,
                 mqPerf.FieldByName('AnalyseNr').AsInteger,
                 mqPerf.FieldByName('ULfdNr').AsInteger,
                 mqPerf.FieldByName('Status').AsString,
-                TConvertDatum.StaticDateStringToDate(mqPerf.FieldByName('AbschlussDatum').AsString,cNullDateOnNoDate),
-                TConvertDatum.StaticDateStringToDate(mqPerf.FieldByName('AbschlussZeitpunkt').AsString,cNullDateOnNoDate),
-                TConvertDatum.StaticDateStringToDate(mqPerf.FieldByName('ErstellZeitpunktPB').AsString,cNullDateOnNoDate),
-                TConvertDatum.StaticDateStringToDate(mqPerf.FieldByName('DruckZeitpunktPBS').AsString,cNullDateOnNoDate),
+                TConvertDatum.StaticDateStringToDate(mqPerf.FieldByName('AbschlussDatum').AsString),
+                TConvertDatum.StaticDateStringToDate(mqPerf.FieldByName('AbschlussZeitpunkt').AsString),
+                TConvertDatum.StaticDateStringToDate(mqPerf.FieldByName('ErstellZeitpunktPB').AsString),
+                TConvertDatum.StaticDateStringToDate(mqPerf.FieldByName('DruckZeitpunktPBS').AsString),
                 mqPerf.FieldByName('Bezeichnung').AsString,
                 mqPerf.FieldByName('Geloescht').AsInteger,
                 mqPerf.FieldByName('Menge').AsFloat,
@@ -1102,15 +1101,15 @@ begin
                 mqPerf.FieldByName('PaketNr').AsInteger,
                 mqPerf.FieldByName('PaketSubNr').AsInteger,
                 GetKuNrFuerAuftrag(i,aProbe), // evtl. Update
-                TConvertDatum.StaticDateStringToDate(mqPerf.FieldByName('VersandZeitpunkt').AsString,cNullDateOnNoDate),
-                TConvertDatum.StaticDateStringToDate(mqPerf.FieldByName('FertigFuerVersandZeitpunkt').AsString,cNullDateOnNoDate),
+                TConvertDatum.StaticDateStringToDate(mqPerf.FieldByName('VersandZeitpunkt').AsString),
+                TConvertDatum.StaticDateStringToDate(mqPerf.FieldByName('FertigFuerVersandZeitpunkt').AsString),
                 mqPerf.FieldByName('VersandZeitpunktWer').AsString,
                 mqPerf.FieldByName('AbschlussZeitpunktWer').AsString,
                 aProbe.PruefAuftrag[i].PaNr, // evtl. Update
                 mqPerf.FieldByName('GLIMS_SiteID').AsInteger,
                 mqPerf.FieldByName('GLIMS_Schema').AsString,
                 mqPerf.FieldByName('GLIMS_SampleNumber').AsInteger,
-                TConvertDatum.StaticDateStringToDate(mqPerf.FieldByName('GLIMS_ImportiertWann').AsString,cNullDateOnNoDate),
+                TConvertDatum.StaticDateStringToDate(mqPerf.FieldByName('GLIMS_ImportiertWann').AsString),
                 mqPerf.FieldByName('MitarbeiterNr').AsInteger,
                 mqPerf.FieldByName('GLIMS_MitarbeiterNr').AsInteger
                 );
@@ -1256,7 +1255,8 @@ begin
   prcIU.Parameters.ParamByName('@AnalyseNr').Value := aAnalyseNr;
   prcIU.Parameters.ParamByName('@ULfdnr').Value := aULfdNr;
   prcIU.Parameters.ParamByName('@Status').Value := Trim(aStatus);
-  prcIU.Parameters.ParamByName('@AbschlussDatum').Value := TConvertDatum.StaticPrepDateForDB(aAbschlussDatum);
+//  prcIU.Parameters.ParamByName('@AbschlussDatum').Value := TConvertDatum.StaticPrepDateForDB(aAbschlussDatum);
+  prcIU.Parameters.ParamByName('@AbschlussDatum').Value := TConvertDatum.StaticPrepDateTimeForDB(aAbschlussDatum);
   prcIU.Parameters.ParamByName('@AbschlussZeitpunkt').Value := TConvertDatum.StaticPrepDateTimeForDB(aAbschlussZeitpunkt);
   prcIU.Parameters.ParamByName('@ErstellZeitpunktPB').Value := TConvertDatum.StaticPrepDateTimeForDB(aErstellZeitpunktPB);
   prcIU.Parameters.ParamByName('@DruckZeitpunktPBS').Value := TConvertDatum.StaticPrepDateTimeForDB(aDruckZeitpunktPBS);

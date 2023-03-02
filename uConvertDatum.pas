@@ -176,12 +176,13 @@ var
   mDatum : TDateTime;
 begin
   TryStrToDateTime(aDateString, mDatum);
-  if(mDatum = 0)
+  if((mDatum = 0)or(FormatDateTime('dd.mm.yyyy', mDatum) = '30.12.1899'))
   then begin
     if aNullDateOnNoDate
     then result := null
     else result := mDatum;
-  end;//if
+  end
+  else result := mDatum;
 end;
 
 class function TConvertDatum.StaticGetFileLastModified(const aDateiname: string): TDatetime;
@@ -223,10 +224,22 @@ end;
 class function TConvertDatum.StaticPrepDateForDB(aValue: TDateTime): Variant;
 var
   s : string;
+  mDatumMitZeit: TDateTime;
 begin
-  if(aValue = StrToDateTime(TConvertDatum.Static_GetMinDateTimeStr))
+//  s := FormatDateTime('dd.mm.yyyy', mDatum) = '30.12.1899'))
+//  s := DateTimeToStr(aValue);
+//  mDatumMitZeit := StrToDateTime(s);
+//  if(mDatumMitZeit = StrToDateTime(TConvertDatum.Static_GetMinDateTimeStr))
+//  then result := null
+//  else result := aValue;
+
+
+  s := DateToStr(aValue);
+  s := DateTimeToStr(aValue);
+  mDatumMitZeit := StrToDateTime(s);
+  if(mDatumMitZeit = StrToDateTime(TConvertDatum.Static_GetMinDateTimeStr))
   then result := NULL
-  else result := Static_DbDateToStr(aValue);
+  else result := Trunc(aValue); // Static_DbDateToStr(mDatumMitZeit);
 end;
 
 class function TConvertDatum.StaticPrepDateTime(aDatum: TDatetime; aNoMSec: Boolean = true): TDatetime;
@@ -244,8 +257,11 @@ end;
 class function TConvertDatum.StaticPrepDateTimeForDB(aValue: TDateTime): Variant;
 var
   s : string;
+  mDatumMitZeit: TDateTime;
 begin
-  if(aValue = StrToDateTime(TConvertDatum.Static_GetMinDateTimeStr))
+  s := DateTimeToStr(aValue);
+  mDatumMitZeit := StrToDateTime(s);
+  if(mDatumMitZeit = StrToDateTime(TConvertDatum.Static_GetMinDateTimeStr))
   then result := null
   else result := aValue;
 end;
