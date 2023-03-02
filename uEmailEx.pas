@@ -133,7 +133,9 @@ end;
 procedure TEmailExForm.OnAftershow(var Msg : TMessage);
 begin
   if(Msg.LParam = 1)
-  then fMailManager.LadeVersandBCC( procedure(aEmailDataset: TDataset)
+  then fMailManager.LadeVersandBCC(
+                                    // Wird nur beim Öffnen des Fensters ausgeführt
+                                    procedure(aEmailDataset: TDataset)
                                     begin
                                       srcEmail.Dataset := aEmailDataset;
                                       aEmailDataset.onNewRecord := OnNewRecord;
