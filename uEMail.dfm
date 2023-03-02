@@ -25,7 +25,6 @@ object Email: TEmail
   end
   object qrEmail: TADOQuery
     Connection = DB
-    CursorType = ctStatic
     Parameters = <>
     SQL.Strings = (
       '-- Wird zur Laufzeit gesetzt'
@@ -37,7 +36,6 @@ object Email: TEmail
     Top = 112
   end
   object DB: TADOConnection
-    Connected = True
     ConnectionString = 
       'Provider=SQLOLEDB.1;Password=Winter2015!;Persist Security Info=T' +
       'rue;User ID=ladis;Initial Catalog=Test_Ladis;Data Source=EDEUBRE' +

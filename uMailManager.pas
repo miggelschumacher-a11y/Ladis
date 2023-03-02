@@ -12,10 +12,10 @@ type
   public
     constructor Create;
     destructor Destroy; override;
-    procedure LadeVersandBCC(aAfterLoadEmailAdress: TAfterLoadEmailAdress);
-    function IU_VersandBCC: Integer;
+    procedure LadeVersandBCC(aAfterLoadEmailAdress: TAfterLoadEmailAdress = nil);
     class procedure StaticShowVersandMailBCC; static;
     procedure LoescheAdresse(aID: Integer);
+    function IU_VersandBCC(const aEmailTyp, aEmailAdresse: string; aAktiv, aKundeNr: Integer; aAngelegtAm: TDatetime; const aAngelegtVon: string; aID: Integer = 0): Integer;
     property Email: TEmail read fEmail write fEmail;
   end;
 
@@ -39,31 +39,31 @@ begin
   inherited Destroy;
 end;
 
-function TMailManager.IU_VersandBCC: Integer;
+function TMailManager.IU_VersandBCC(const aEmailTyp, aEmailAdresse: string; aAktiv, aKundeNr: Integer; aAngelegtAm: TDatetime; const aAngelegtVon: string; aID: Integer = 0): Integer;
 var
-  mAngelegtAm: TDateTime;
+  mAngelegtAm: TDatetime;
   mAngelegtVon: string;
 begin
-  if(fEmail.qrEmail.FieldByName('ID').AsInteger = 0)
+  if(aID = 0)
   then begin
     mAngelegtAm:= now;
     mAngelegtVon:= Calls.ZugriffKomplettName;
   end else
   begin
-    mAngelegtAm:= fEmail.qrEmail.FieldByName('AngelegtAm').AsDatetime;
-    mAngelegtVon:= fEmail.qrEmail.FieldByName('AngelegtVon').AsString;
+    mAngelegtAm:= aAngelegtAm;
+    mAngelegtVon:= aAngelegtVon;
   end;//if
 
-  result := fEmail.IU_VersandBCC(fEmail.qrEmail.FieldByName('EmailTyp').AsString,
-                                 fEmail.qrEmail.FieldByName('Email').AsString,
-                                 fEmail.qrEmail.FieldByName('Aktiv').AsInteger,
-                                 fEmail.qrEmail.FieldByName('KundeNummer').AsInteger,
+  result := fEmail.IU_VersandBCC(Trim(aEmailTyp),
+                                 Trim(aEmailAdresse),
+                                 aAktiv,
+                                 aKundeNr,
                                  mAngelegtAm,
                                  mAngelegtVon,
-                                 fEmail.qrEmail.FieldByName('ID').AsInteger);
+                                 aID);
 end;
 
-procedure TMailManager.LadeVersandBCC(aAfterLoadEmailAdress: TAfterLoadEmailAdress);
+procedure TMailManager.LadeVersandBCC(aAfterLoadEmailAdress: TAfterLoadEmailAdress = nil);
 var
   mPara : TStringlist;
 begin
@@ -73,7 +73,9 @@ begin
     mPara.Values[TEmail.cParaAktiv] := IntToStr(Integer(TEmail.TEmailStatus.Alle));
     mPara.Values[TEmail.cParaEmailTyp] := TEmail.cEmailTyp[TEmail.TEmailTyp.VersandBCC];
     fEmail.LadeEmailAdressen(mPara);
-    aAfterLoadEmailAdress(fEmail.qrEmail);
+
+    if Assigned(aAfterLoadEmailAdress)
+    then aAfterLoadEmailAdress(fEmail.qrEmail);
   finally
     mPara.Free;
   end;
