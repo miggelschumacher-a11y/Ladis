@@ -8,14 +8,14 @@ uses
 type
   TKonfigData = class(TDataModule)
       DB: TADOConnection;
-      qrCEO: TADOQuery;
+    qrKonfig: TADOQuery;
     procedure DBBeforeConnect(Sender: TObject);
   public
     type
-      TKlassifikation01 = (CEO);
+      TKlassifikation01 = (Keine, CEO);
   public
     const
-      cKlassifikation01: Array[TKlassifikation01] of string[20] = ('CEO');
+      cKlassifikation01: Array[TKlassifikation01] of string[20] = ('Keine','CEO');
     function LadeCEO(aBisDatum: TDateTime = 0): string;
     function LadeDaten(aBisDatum: TDateTime; aKlassifikation01: TKlassifikation01; aLadeAktuellenCEO: Boolean; aQuery: TADOQuery = nil): Boolean;
     class function StaticLadeCEO(aBisDatum: TDateTime = 0): string;
@@ -45,10 +45,11 @@ end;
 function TKonfigData.LadeCEO(aBisDatum: TDateTime = 0): string;
 begin
   LadeDaten(aBisDatum,
+            TKlassifikation01.CEO,
             aBisDatum <= 0 // Lade aktuellen CEO
             );
-  result := Trim(qrCEO.FieldByName('BezDE').AsString);
-  qrCEO.Close;
+  result := Trim(qrKonfig.FieldByName('BezDE').AsString);
+  qrKonfig.Close;
 end;
 
 function TKonfigData.LadeDaten(aBisDatum: TDateTime; aKlassifikation01: TKlassifikation01; aLadeAktuellenCEO: Boolean; aQuery: TADOQuery = nil): Boolean;
@@ -58,7 +59,7 @@ var
 begin
   if Assigned(aQuery)
   then mQuery := aQuery
-  else mQuery := qrCEO;
+  else mQuery := qrKonfig;
 
   MakeSql(mQuery,aLadeAktuellenCEO);
 

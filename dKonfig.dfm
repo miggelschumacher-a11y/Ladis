@@ -8,7 +8,7 @@ object KonfigData: TKonfigData
     Left = 88
     Top = 48
   end
-  object qrCEO: TADOQuery
+  object qrKonfig: TADOQuery
     Connection = DB
     Parameters = <>
     SQL.Strings = (
