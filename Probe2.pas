@@ -8916,10 +8916,18 @@ begin
         then begin
           if FindPoaMeldeTyp(TPollenanalyseSuchResult.poaAutoSet,aMeldungPOA)
           then begin
+//            Es wurde eine größere Referenz gefunden.
+//            Diese wird eingetragen.
+//            Eine Meldung wird nicht ausgegeben
             Data.PruefAuftrag[I].POA := mMaxPOA;
             aProbeGeaendert := true;
           end
           else begin
+//            Es wurde eine größere Referenz gefunden.
+//            Diese wird eingetragen.
+//            Eine Meldung wird ausgegeben
+            Data.PruefAuftrag[I].POA := mMaxPOA;
+            aProbeGeaendert := true;
             DoMeldung(Format('Analyse "%s"',[Strip(mAnsatz.Oberbegriff)]), mFehlerMeldungen);
 //            DoMeldung(Format('POA %s',[IntToStr(mPOA)]), mFehlerMeldungen);
             mFehlerMeldungen.Add(Format('Abweichende POA gefunden!',[IntToStr(mMaxPOA)]));
