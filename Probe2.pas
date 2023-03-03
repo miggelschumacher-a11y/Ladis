@@ -9108,6 +9108,9 @@ begin
     begin
       CheckOnActivate := false;
       TryStrToInt64(GetPiKey(Data.PIDat,Data.PILfd), mPI);
+//      Es wird geprüft ob Pollenanalysen vorhanden sind
+//      Falls ja, wird für die entsprechende Analyse die Pollenanalyse-Referenz eingetragen.
+//      Eine Meldung wird NICHT ausgegeben.
       PollenanalysePruefen(  mPI, 1, MaxPruefAuftrag,
                             [TPollenanalyseSuchResult.poaGroessereReferenzGefunden,
                              TPollenanalyseSuchResult.poaAutoSet]
