@@ -4,22 +4,18 @@ interface
 
 uses
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs, uBasisThreads, uAutoAction,
-  SyncObjs ;
+  SyncObjs, uAutoActionDB ;
 
 type
   TAutoActionThread = class(TBasisThread)
   private
-    fAktuelleAction: TAutoAction;
-    fAutoActionList: TAutoActionList;
-    fLock: TCriticalSection;
+    fAutoActionDB: TAutoActionDB;
     fMitarbeiterNr: Integer;
   protected
     procedure ExecutePrim; override;
   public
     constructor Create(aMitarbeiterNr: Integer); reintroduce;
     destructor Destroy; override;
-    procedure AddAction(aAction: TAutoAction);
-    procedure RemoveAction(aAction: TAutoAction);
   end;
 
 
@@ -34,63 +30,42 @@ uses
 constructor TAutoActionThread.Create(aMitarbeiterNr: Integer);
 begin
   inherited Create;
-  Priority := tpLower;
+  Priority := tpIdle;
   fMitarbeiterNr := aMitarbeiterNr;
-  fAutoActionList := TAutoActionList.Create();
-  fLock := TCriticalSection.Create();
-  ContinueWork;
+  fAutoActionDB := TAutoActionDB.Create(nil);
 end;
 
 destructor TAutoActionThread.Destroy;
 begin
-  FreeAndNil(fLock);
-  FreeAndNil(fAutoActionList);
+  FreeAndNil(fAutoActionDB);
   inherited Destroy;
 end;
 
-procedure TAutoActionThread.AddAction(aAction: TAutoAction);
-begin
-  fLock.Enter;
-  try
-    fAutoActionList.Add(aAction);
-  finally
-    fLock.Leave;
-  end;
-end;
-
 procedure TAutoActionThread.ExecutePrim;
+var
+  mAutoAction: TAutoAction;
 begin
   try
+    mAutoAction:= TAutoAction.Create;
+    with fAutoActionDB do
     try
-      // Alle Date nder Liste abarbeiten.
-      while (fAutoActionList.Count > 0)
+      LadeMitarbeiterActions(fMitarbeiterNr, TAutoActionStatus.aasToDo);
+      // Alle Daten aus der Query abarbeiten.
+      while (not qrAction.Eof)
       do begin
-        fLock.Enter;
-        try
-          fAktuelleAction := fAutoActionList[0];
-        finally
-          fLock.Leave;
-        end;
+        fAutoActionDB.FuellAutoAction(mAutoAction);
+        fAutoActionDB.SetStatus(mAutoAction.ID, TAutoActionStatus.aasProcessing);
+        SendMessage(Application.MainFormHandle, cOnAutoAction, Integer(mAutoAction),0);
+        qrAction.Next;
       end;//while
-
-      RemoveAction(fAktuelleAction);
     finally
+      mAutoAction.Free;
       // Thread anhalten.
-      SuspendWork;
+//      SuspendWork;
     end;
   except
     on E : Exception
     do SendMessage(Application.MainFormHandle,cOnErrorAutoActionThread,Integer(PChar('Fehler in TAutoActionThread -> '+E.Message)),0);
-  end;
-end;
-
-procedure TAutoActionThread.RemoveAction(aAction: TAutoAction);
-begin
-  fLock.Enter;
-  try
-    fAutoActionList.Remove(aAction);
-  finally
-    fLock.Leave;
   end;
 end;
 

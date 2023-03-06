@@ -8,16 +8,21 @@ uses
 type
   TAutoActionDB = class(TDataModule)
     prcIU_Action: TADOStoredProc;
+    prcU_ActionStatus: TADOStoredProc;
     qrAction: TADOQuery;
     procedure DataModuleCreate(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
   private
     fWhereSql: TStringList;
-    function LadeDaten(aMitarbeiterNr: Integer; aQuery: TADOQuery = nil): Boolean;
+    function LadeDaten(aMitarbeiterNr: Integer; aStatus: TAutoActionStatus; aQuery: TADOQuery = nil): Boolean;
     procedure MakeSql(aQuery: TADOQuery);
     procedure PrepMitarbeiterWhereSql;
+    procedure PrepStatusWhereSql;
   public
-    function LadeMitarbeiterActions(aMitarbeiterNr: Integer): Boolean;
+    procedure FuellAutoAction(out aAutoAction: TAutoAction; aQuery: TADOQuery = nil);
+    function LadeMitarbeiterActions(aMitarbeiterNr: Integer; aStatus: TAutoActionStatus): Boolean;
+    procedure SetStatus(aID: Integer; aStatus: TAutoActionStatus);
+    class procedure StaticSetStatus(aID: Integer; aStatus: TAutoActionStatus); static;
   end;
 
 
@@ -25,7 +30,7 @@ implementation
 
 {%CLASSGROUP 'System.Classes.TPersistent'}
 
-uses Funktion;
+uses Funktion, uException, Calls;
 
 {$R *.dfm}
 
@@ -35,6 +40,13 @@ uses Funktion;
 procedure TAutoActionDB.DataModuleCreate(Sender: TObject);
 begin
   qrAction.ConnectionString := Main.CurrentConString;
+
+  prcIU_Action.ConnectionString := Main.CurrentConString;
+  prcIU_Action.Parameters.Refresh;
+
+  prcU_ActionStatus.ConnectionString := Main.CurrentConString;
+  prcU_ActionStatus.Parameters.Refresh;
+
   fWhereSql := TStringlist.Create;
 end;
 
@@ -43,7 +55,36 @@ begin
   fWhereSql.Free;
 end;
 
-function TAutoActionDB.LadeDaten(aMitarbeiterNr: Integer; aQuery: TADOQuery = nil): Boolean;
+procedure TAutoActionDB.FuellAutoAction(out aAutoAction: TAutoAction; aQuery: TADOQuery = nil);
+var
+  mPtrQuery: TADOQuery;
+  mPara : TParameter;
+begin
+  try
+    if Assigned(aQuery)
+    then mPtrQuery := aQuery
+    else mPtrQuery := qrAction;
+
+    aAutoAction.Clear;
+    aAutoAction.ID := mPtrQuery.FieldByName('ID').AsInteger;
+    aAutoAction.AngelegtAm := mPtrQuery.FieldByName('AngelegtAm').AsDateTime;
+    aAutoAction.AngelegtVon := mPtrQuery.FieldByName('AngelegtVon').AsString;
+    aAutoAction.Kategorie := TAutoActionKategorie(mPtrQuery.FieldByName('Kategorie').AsInteger);
+    aAutoAction.PI := mPtrQuery.FieldByName('PI').AsLargeInt;
+    aAutoAction.PB := mPtrQuery.FieldByName('PB').AsString;
+    aAutoAction.KorrekturNr := mPtrQuery.FieldByName('PB_KorrekturNr').AsInteger;
+    aAutoAction.AnalyseNr := mPtrQuery.FieldByName('AnalyseNr').AsInteger;
+    aAutoAction.Status := TAutoActionStatus(mPtrQuery.FieldByName('Status').AsInteger);
+    aAutoAction.ulfd := mPtrQuery.FieldByName('ulfd').AsInteger;
+    aAutoAction.LadisMitArbeiterNr := mPtrQuery.FieldByName('LadisMitArbeiterNr').AsInteger;
+    aAutoAction.PA := mPtrQuery.FieldByName('PA').AsInteger;
+  except
+    on E : Exception
+    do raise ELadisException.Create('TAutoActionDB.FuellAutoAction -> '+E.Message);
+  end;
+end;
+
+function TAutoActionDB.LadeDaten(aMitarbeiterNr: Integer; aStatus: TAutoActionStatus; aQuery: TADOQuery = nil): Boolean;
 var
   mPtrQuery: TADOQuery;
   mPara : TParameter;
@@ -56,6 +97,7 @@ begin
   mPtrQuery.Close;
   try
     MakeSql(mPtrQuery);
+    mPtrQuery.Sql.AddStrings(fWhereSql);
     mPtrQuery.Prepared := true;
 
     mPara := mPtrQuery.Parameters.FindParam('MitarbeiterNr');
@@ -66,19 +108,29 @@ begin
       mPara.Value := aMitarbeiterNr;
     end;
 
-//     LadisSaveToFile(mPtrQuery.SQL);
+    mPara := mPtrQuery.Parameters.FindParam('Status');
+    if (mPara <> nil)
+    then begin
+      mPara.Direction := TParameterDirection.pdInput;
+      mPara.DataType := TFieldType.ftInteger;
+      mPara.Value := aStatus;
+    end;
+
+ //   LadisSaveToFile(mPtrQuery.SQL);
     mPtrQuery.Open;
     result := not mPtrQuery.IsEmpty;
   except
     on E : Exception
-    do raise Exception.CreateFmt('TAutoActionDB.LadeDaten'+#13#10+'%s',[E.Message]);
+    do raise ELadisException.CreateFmt('TAutoActionDB.LadeDaten'+#13#10+'%s',[E.Message]);
   end;
 end;
 
-function TAutoActionDB.LadeMitarbeiterActions(aMitarbeiterNr: Integer): Boolean;
+function TAutoActionDB.LadeMitarbeiterActions(aMitarbeiterNr: Integer; aStatus: TAutoActionStatus): Boolean;
 begin
   fWhereSql.Clear;
-  result := LadeDaten(aMitarbeiterNr);
+  PrepMitarbeiterWhereSql;
+  PrepStatusWhereSql;
+  result := LadeDaten(aMitarbeiterNr,aStatus);
 end;
 
 procedure TAutoActionDB.MakeSql(aQuery: TADOQuery);
@@ -104,10 +156,47 @@ end;
 
 procedure TAutoActionDB.PrepMitarbeiterWhereSql;
 begin
-  fWhereSql.Add('a.LadisMitArbeiterNr = :MitarbeiterNr');
+  fWhereSql.Add('and a.LadisMitArbeiterNr = :MitarbeiterNr');
+end;
+
+procedure TAutoActionDB.PrepStatusWhereSql;
+begin
+  fWhereSql.Add('and a.Status = :Status');
+end;
+
+procedure TAutoActionDB.SetStatus(aID: Integer; aStatus: TAutoActionStatus);
+begin
+  try
+    prcU_ActionStatus.Parameters.ParamByName('@ID').Value := aID;
+    prcU_ActionStatus.Parameters.ParamByName('@Status').Value := Integer(aStatus);
+    prcU_ActionStatus.ExecProc;
+  except
+    on E: Exception
+    do raise ELadisException.CreateFmt('TAutoActionDB.SetStatus'+#13#10+'%s',[E.Message]);
+  end;
+end;
+
+class procedure TAutoActionDB.StaticSetStatus(aID: Integer; aStatus: TAutoActionStatus);
+var
+  mAutoActionDB: TAutoActionDB;
+begin
+  mAutoActionDB := TAutoActionDB.Create(nil);
+  try
+    mAutoActionDB.SetStatus(aID,aStatus);
+  finally
+    mAutoActionDB.Free;
+  end;
 end;
 
 end.
+
+
+
+
+
+
+
+
 
 
 

@@ -17,4 +17,10 @@ object AutoActionDB: TAutoActionDB
     Left = 224
     Top = 40
   end
+  object prcU_ActionStatus: TADOStoredProc
+    ProcedureName = 'U_ActionStatus'
+    Parameters = <>
+    Left = 224
+    Top = 104
+  end
 end
