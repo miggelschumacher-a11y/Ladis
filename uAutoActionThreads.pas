@@ -11,6 +11,7 @@ type
   private
     fAutoActionDB: TAutoActionDB;
     fMitarbeiterNr: Integer;
+    fAutoAction: TAutoAction;
   protected
     procedure ExecutePrim; override;
   public
@@ -33,36 +34,30 @@ begin
   Priority := tpIdle;
   fMitarbeiterNr := aMitarbeiterNr;
   fAutoActionDB := TAutoActionDB.Create(nil);
+  fAutoAction:= TAutoAction.Create;
 end;
 
 destructor TAutoActionThread.Destroy;
 begin
   FreeAndNil(fAutoActionDB);
+  FreeAndNil(fAutoAction);
   inherited Destroy;
 end;
 
 procedure TAutoActionThread.ExecutePrim;
-var
-  mAutoAction: TAutoAction;
 begin
   try
-    mAutoAction:= TAutoAction.Create;
-    with fAutoActionDB do
-    try
-      LadeMitarbeiterActions(fMitarbeiterNr, TAutoActionStatus.aasToDo);
-      // Alle Daten aus der Query abarbeiten.
-      while (not qrAction.Eof)
-      do begin
-        fAutoActionDB.FuellAutoAction(mAutoAction);
-        fAutoActionDB.SetStatus(mAutoAction.ID, TAutoActionStatus.aasProcessing);
-        SendMessage(Application.MainFormHandle, cOnAutoAction, Integer(mAutoAction),0);
-        qrAction.Next;
-      end;//while
-    finally
-      mAutoAction.Free;
-      // Thread anhalten.
-//      SuspendWork;
-    end;
+    fAutoActionDB.LadeMitarbeiterActions(fMitarbeiterNr, TAutoActionStatus.aasToDo);
+    // Alle Daten aus der Query abarbeiten.
+    while (not fAutoActionDB.qrAction.Eof)
+    do begin
+      fAutoActionDB.FuellAutoAction(fAutoAction);
+      fAutoActionDB.SetStatus(fAutoAction.ID, TAutoActionStatus.aasProcessing);
+      SendMessage(Application.MainFormHandle, cOnAutoAction, Integer(fAutoAction),0);
+      if Terminated
+      then break;
+      fAutoActionDB.qrAction.Next;
+    end;//while
   except
     on E : Exception
     do SendMessage(Application.MainFormHandle,cOnErrorAutoActionThread,Integer(PChar('Fehler in TAutoActionThread -> '+E.Message)),0);

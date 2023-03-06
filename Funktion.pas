@@ -979,8 +979,15 @@ begin
 end;
 
 procedure TMain.OnErrorAutoActionThread(var Msg : TMessage);
+var
+  s : string;
 begin
- { TODO : TMain.OnErrorAutoActionThread(var Msg : TMessage); }
+  s := PChar(Msg.WParam);
+
+  if InSendMessage
+  then ReplyMessage(1);
+
+  LadisMessage(s);
 end;
 
 procedure TMain.DruckePBS(aAutoAction: TAutoAction);
@@ -993,7 +1000,7 @@ begin
                       aUlfd: Integer // // Wird hier nicht gebraucht
                       )
             begin
-              aProbeEin.PiProbenbegleitschein1Click(nil);
+              aProbeEin.AlleProbenbegleitscheineeinesPA1Click(nil);
               TAutoActionDB.StaticSetStatus(aAutoAction.ID, TAutoActionStatus.aasDone)
             end // <<< TShowProbePrc
              );
