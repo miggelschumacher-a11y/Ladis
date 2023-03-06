@@ -466,6 +466,7 @@ type
     procedure OnShowProbe (var Msg : TMessage);message cOnShowProbe;
     procedure DoCloseLadis(var Msg : TMessage);message cOnCloseLadis;
     procedure OnShowKunde(var Msg : TMessage);message cOnShowKunde;
+    procedure OnErrorAutoActionThread(var Msg : TMessage);message cOnErrorAutoActionThread;
     function getCurrentConString:string;
     function CheckFreigabe:Boolean;
     function GetIP_Adress:string;
@@ -964,6 +965,11 @@ begin
   end;//for
 
   TKundenStamm.Create(Application).Run(Msg.WParam);
+end;
+
+procedure TMain.OnErrorAutoActionThread(var Msg : TMessage);
+begin
+ { TODO : TMain.OnErrorAutoActionThread(var Msg : TMessage); }
 end;
 
 procedure TMain.OnShowProbe (var Msg : TMessage);

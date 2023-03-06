@@ -1,0 +1,20 @@
+object AutoActionDB: TAutoActionDB
+  OldCreateOrder = False
+  OnCreate = DataModuleCreate
+  OnDestroy = DataModuleDestroy
+  Height = 317
+  Width = 452
+  object qrAction: TADOQuery
+    Parameters = <>
+    SQL.Strings = (
+      '-- Wird zur Laufzeit gesetzt')
+    Left = 72
+    Top = 40
+  end
+  object prcIU_Action: TADOStoredProc
+    ProcedureName = 'IU_Action'
+    Parameters = <>
+    Left = 224
+    Top = 40
+  end
+end

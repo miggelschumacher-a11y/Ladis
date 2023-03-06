@@ -175,7 +175,7 @@ implementation
 
 uses
   TypInfo, uPruefsatz, Calls, uPbVersand, uMitarbeiterOrdner, Funktion, Sonstig, uPbAbschlussForm, uPbVersandMitarbeiterForm,
-  System.IOUtils, uKonfig, uScan, uBasisAutoAction, uBasisThreads,  dSyncDB, Bemerkung,
+  System.IOUtils, uKonfig, uScan, uBasisThreads,  dSyncDB, Bemerkung,
   Vcl.Imaging.pngimage, uProbe, uFehler, uFehlerMemData, uProbenAnalyse, uException;
 
 const

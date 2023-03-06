@@ -206,18 +206,6 @@ begin
   aWhereSql.Add('and Ulfd = :Ulfd');
 end;
 
-class function TZusatzInfo.StaticFindZusatzInfo(const aConnectionString: string; aPI: Int64; aULfd: Integer; aNummerListe: TNummernListe): Boolean;
-var
-  mZusatzInfo: TZusatzInfo;
-begin
-  mZusatzInfo := TZusatzInfo.Create(aConnectionString);
-  try
-    result := mZusatzInfo.FindZusatzInfo(aPI, aULfd, aNummerListe);
-  finally
-    mZusatzInfo.Free;
-  end;
-end;
-
 class function TZusatzInfo.StaticFindZusatzInfo(const aConnectionString: string; aPI: Int64; aULfd: Integer): Boolean;
 var
   mZusatzInfo: TZusatzInfo;
@@ -229,6 +217,18 @@ begin
     result := mZusatzInfo.FindZusatzInfo(aPI, aULfd, mNummerListe);
   finally
     mNummerListe.Free;
+    mZusatzInfo.Free;
+  end;
+end;
+
+class function TZusatzInfo.StaticFindZusatzInfo(const aConnectionString: string; aPI: Int64; aULfd: Integer; aNummerListe: TNummernListe): Boolean;
+var
+  mZusatzInfo: TZusatzInfo;
+begin
+  mZusatzInfo := TZusatzInfo.Create(aConnectionString);
+  try
+    result := mZusatzInfo.FindZusatzInfo(aPI, aULfd, aNummerListe);
+  finally
     mZusatzInfo.Free;
   end;
 end;

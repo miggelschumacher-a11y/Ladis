@@ -567,7 +567,7 @@ object PbVersandForm: TPbVersandForm
           AlignWithMargins = True
           Left = 0
           Top = 103
-          Width = 477
+          Width = 4
           Height = 16
           Margins.Left = 0
           Margins.Top = 0
@@ -579,7 +579,6 @@ object PbVersandForm: TPbVersandForm
           Font.Name = 'Tahoma'
           Font.Style = [fsBold]
           ParentFont = False
-          ExplicitWidth = 4
         end
         object grdAnalyse: TDBCtrlGrid
           Left = 0
@@ -792,13 +791,12 @@ object PbVersandForm: TPbVersandForm
             AlignWithMargins = True
             Left = 3
             Top = 3
-            Width = 471
+            Width = 41
             Height = 13
             Align = alTop
             AutoSize = True
             DataField = 'BemerkungTitel'
             DataSource = srcVersandDtl
-            ExplicitWidth = 41
           end
           object DBMemo1: TDBMemo
             AlignWithMargins = True
@@ -824,13 +822,12 @@ object PbVersandForm: TPbVersandForm
               AlignWithMargins = True
               Left = 3
               Top = 3
-              Width = 471
+              Width = 41
               Height = 13
               Align = alTop
               AutoSize = True
               DataField = 'BemerkungPbWesenTitel'
               DataSource = srcVersandDtl
-              ExplicitWidth = 41
             end
             object DBMemo2: TDBMemo
               AlignWithMargins = True
@@ -856,11 +853,10 @@ object PbVersandForm: TPbVersandForm
             object Label12: TLabel
               Left = 0
               Top = 0
-              Width = 477
+              Width = 87
               Height = 13
               Align = alTop
               Caption = 'Notizen aus Portal'
-              ExplicitWidth = 87
             end
             object DBMemo3: TDBMemo
               Left = 0
