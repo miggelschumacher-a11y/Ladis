@@ -1527,7 +1527,7 @@ begin
                                                      fPbVersandManager);
 
     if (mStartAutoActionThread = true)
-    then fAutoActionThread := TAutoActionThread.Create(Zugriff.Nummer);
+    then fAutoActionThread := TAutoActionThread.Create(Zugriff.Nummer,CurrentConString);
   finally
     mIniFile.Free;
   end;
@@ -3080,7 +3080,7 @@ begin
         tmPbVersandOrdner.Interval := TKonfig.StaticHoleArchivOrdnerIntervall(CurrentConString);
         tmPbVersandOrdner.Enabled := (Trim(mPbOutOrdner) <> '');
 
-        fAutoActionThread := TAutoActionThread.Create(Zugriff.Nummer);
+        fAutoActionThread := TAutoActionThread.Create(Zugriff.Nummer,CurrentConString);
 
         if not Assigned(fEvalDB)
         then fEvalDB := TEvalDB.CreateEvalDB(self.CurrentConString,
