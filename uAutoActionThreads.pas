@@ -152,6 +152,7 @@ begin
                                         // TDoAfterLoadBeleg
                                         procedure(aFakturBelegKopf: IFakturBelegKopf)
                                         begin
+                                          fLafaktuManager.DoExportBelegDB(aFakturBelegKopf);
                                         end // <<< TDoAfterLoadBeleg
                                         )
       then break

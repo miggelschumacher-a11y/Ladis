@@ -88,6 +88,7 @@ type
     procedure DoAbbruch(Sender: TObject);
     procedure DoAction(aActionProc: TLafaktuActionFn; aFehlerProc: TLafaktuFehlerFn = nil; const aInfoText: string = '');
     procedure DoExport(aVonDatum, aBisDatum: TDateTime);
+    procedure DoExportBelegDB(aBelegKopf: IFakturBelegKopf);
     procedure DoMemData(aClearBrowData: Boolean);
     function LadeEinenBeleg(aBelegNr: Integer; aLafakturBelegTyp: TLafaktuBelegTyp; aDoAfterLoadBeleg: TDoAfterLoadBeleg = nil): Boolean;
     procedure LadisLoadVonBisBelegDatum(aVonDatum, aBisDatum: TDateTime; aBelegListe: TLafaktuKopfDataListe; aBelegTyp: TLafaktuBelegTyp); overload; stdcall;
@@ -2493,6 +2494,14 @@ begin
            'Lafaktu-Export');
 
   SendMessage(MsgWin,cOnLafaktuExportEnd,Integer(PChar('')),0);
+end;
+
+procedure TLafaktuManager.DoExportBelegDB(aBelegKopf: IFakturBelegKopf);
+begin
+  DoExportBelegKopfDB(aFakturBelegKopf);
+  if (mLafaktuBelegTyp = TLafaktuBelegTyp.laRechnung)
+  then fLafaktuManager.DoExportRgPos
+  else fLafaktuManager.DoExportGutPos;
 end;
 
 procedure TLafaktuManager.DoExportBelegKopfDB(aFakturBelegKopf: IFakturBelegKopf);
