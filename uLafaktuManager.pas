@@ -17,6 +17,7 @@ type
   TLafaktuFehlerFn = reference to procedure;
   TLafaktuDoLockedMemDataFn = reference to procedure;
   TBuchungSetValueFn = reference to procedure;
+  TDoAfterLoadBeleg = reference to procedure(aFakturBelegKopf: IFakturBelegKopf);
   TSaveAuftragKopfPrimFn = function (aNummer: Integer; aRechGut: AnsiChar; const aKuerzel: string; aAenderungsdat: TDatetime; aKuNummer: integer; const aKuName1, aKuName2, aKuStrasse, aKuOrt, aKuTelefon: string; aLiNummer: integer; const aLiName1, aLiName2, aLiStrasse, aLiOrt, aLiBemerk, aKuLand: string; aPreisTabelle: integer; aBestellDat: Tdatetime; const aBestellName, aBestellZeichen, aUnserZeichen, aTermin, aFusstext: string; aRechnungFlag: integer; aRechDat: TDateTime; const
       aRechnungNummer: string; aRechnungNetto0, aRechnungNetto1, aRechnungNetto2, aRechnungNetto3, aRechnungMwst1, aRechnungMwst2, aRechnungMwst3, aRechnungBrutto1, aRechnungBrutto2, aRechnungBrutto3: int64; aRechnungMwstSatz1, aRechnungMwstSatz2, aRechnungMwstSatz3, aEndbetrag: extended; aSkontoTage: integer; aSkontoProzent: extended; aNettoTage: integer; aSkontoZiel: TDateTime; aSkontoAbzug: int64; aNettoZiel: TDateTime; aErledigt, aFibuFertig: integer; const aKuName3: string; aSprache,
       aMwstKz, aPaList01, aPaList02, aPaList03, aPaList04, aPaList05, aPaList06, aPaList07, aPaList08, aPaList09, aPaList10, aPaList11, aPaList12, aPaList13, aPaList14, aPaList15, aPaList16, aPaList17, aPaList18, aPaList19, aPaList20, aPaList21, aPaList22, aPaList23, aPaList24, aPaList25, aPaList26, aPaList27, aPaList28, aPaList29, aPaList30: integer; const aUmstId: string; aAltRgKopf: integer; aLeistVonDat, aLeistBisDat: TDatetime; aUsdEurKurs: extended; aUsdEndbetrag: int64; aSammelKz,
@@ -35,36 +36,41 @@ type
       end;
 
   private
-    fGutschriftList: TGutschriftList;
-    fRechnungList: TRechnungList;
-    fLafaktuDB: TLafaktuDB;
+    fAbbruch: Boolean;
+    fArtikelManager: TArtikelManager;
+    fConnectionString: string;
+    fFehler: TStringlist;
     fGutschriftFileStream: TFileStream;
+    fGutschriftList: TGutschriftList;
+    fLafaktuDB: TLafaktuDB;
+    fLafaktuMemData: TLafaktuMemData;
+    fMemDataIsLoadingEvent: THandle;
+    fMitInfo: Boolean;
+    fMsgWin: THandle;
     {{
     Field fProgressbarData.
     }
     fProgressbarData: TProgressbarHelper;
-    fRechnungFileStream: TFileStream;
-    fFehler: TStringlist;
-    fAbbruch: Boolean;
-    fMitInfo: Boolean;
-    fLafaktuMemData: TLafaktuMemData;
-    fMsgWin: THandle;
-    fMemDataIsLoadingEvent: THandle;
-    fQR_Buchung: TADOQuery;
     fQR_Beleg: TADOQuery;
+    fQR_Buchung: TADOQuery;
     fQR_Keyword: TADOQuery;
-    fConnectionString: string;
-    fArtikelManager: TArtikelManager;
-    procedure DoExportPrim(aVonDatum, aBisDatum: TDateTime; aExportBelegKopfDB: TFakturKopfDB_Fn; aExportBelegPosFn: TFakturPosFn; aLafaktuBelegTyp: TLafaktuBelegTyp);
-    procedure DoMemDataPrim(aJahr: Integer; aFileStream: TFileStream; aFakturBelegKopf: IFakturBelegKopf);
-    function SaveAuftragKopf(aFakturBelegKopf: IFakturBelegKopf; aSaveAuftragKopfPrimFn: TSaveAuftragKopfPrimFn): Integer;
-    function SaveAuftragPos(aBelegKopf: IFakturBelegKopf; aAuftragPos: TAuftragPos; aID: Integer): Integer;
-    procedure DoExportGutPos(aBelegKopf: IFakturBelegKopf; aJahr, aNummer: Integer; aNotEqualList: TList<IFakturBelegPos>);
-    procedure DoExportPos(aBelegKopf: IFakturBelegKopf; aJahr, aNummer: Integer; aNotEqualList: TList<IFakturBelegPos>; aFileStream: TFileStream; aBelegArt: Char);
-    procedure DoPos(aBelegKopf: IFakturBelegKopf; aJahr, aNummer: Integer; aFileStream: TFileStream; aBelegArt: Char; aExportFakturSavePosFn: TFakturSavePosFn; aFakturPosCheckFn: TFakturPosCheckFn = nil);
-    procedure DoExportRgPos(aBelegKopf: IFakturBelegKopf; aJahr, aNummer: Integer; aNotEqualList: TList<IFakturBelegPos>);
+    fRechnungFileStream: TFileStream;
+    fRechnungList: TRechnungList;
+    function CreateFakturPos(aBelegArt: Char; aJahr, aNummer: Integer): IFakturBelegPos;
     procedure DoCopyBelegKopfToMemTable(aFakturBelegKopf: IFakturBelegKopf);
     procedure DoExportBelegKopfDB(aFakturBelegKopf: IFakturBelegKopf);
+    procedure DoExportGutPos(aBelegKopf: IFakturBelegKopf; aJahr, aNummer: Integer; aNotEqualList: TList<IFakturBelegPos>);
+    procedure DoExportPos(aBelegKopf: IFakturBelegKopf; aJahr, aNummer: Integer; aNotEqualList: TList<IFakturBelegPos>; aFileStream: TFileStream; aBelegArt: Char);
+    procedure DoExportPrim(aVonDatum, aBisDatum: TDateTime; aExportBelegKopfDB: TFakturKopfDB_Fn; aExportBelegPosFn: TFakturPosFn; aLafaktuBelegTyp: TLafaktuBelegTyp);
+    procedure DoExportRgPos(aBelegKopf: IFakturBelegKopf; aJahr, aNummer: Integer; aNotEqualList: TList<IFakturBelegPos>);
+    procedure DoInfo(aAutoRun: Boolean; aInfoFn: TInfoFn);
+    procedure DoMemDataPrim(aJahr: Integer; aFileStream: TFileStream; aFakturBelegKopf: IFakturBelegKopf);
+    procedure DoPos(aBelegKopf: IFakturBelegKopf; aJahr, aNummer: Integer; aFileStream: TFileStream; aBelegArt: Char; aExportFakturSavePosFn: TFakturSavePosFn; aFakturPosCheckFn: TFakturPosCheckFn = nil);
+    function GetMemDataKopf: TDataset;
+    function GetMemDataPos: TDataset;
+    function PruefAuswertDatum(const aData: AuftragType_LaFaktu; aAuswertDatum: TAuswertDatum; aAutoRun: Boolean): Boolean;
+    function SaveAuftragKopf(aFakturBelegKopf: IFakturBelegKopf; aSaveAuftragKopfPrimFn: TSaveAuftragKopfPrimFn): Integer;
+    function SaveAuftragPos(aBelegKopf: IFakturBelegKopf; aAuftragPos: TAuftragPos; aID: Integer): Integer;
     {{
     Vergleicht den Ladis-Beleg-Kopf mit dem, aus dem DB-Datensatz, auf dem Query aktuell steht.
     Gibt „true“ bei Gleichheit zurueck, sonst „false“.
@@ -72,35 +78,30 @@ type
     }
     function VergleicheKopf(aBelegKopf: AuftragType): Boolean;
     function VergleichePos(aBelegPos: LafaktuAuftragPostenType): Boolean;
-    function CreateFakturPos(aBelegArt: Char; aJahr, aNummer: Integer): IFakturBelegPos;
-    function GetMemDataKopf: TDataset;
-    function GetMemDataPos: TDataset;
-    procedure DoInfo(aAutoRun: Boolean; aInfoFn: TInfoFn);
-    function PruefAuswertDatum(const aData: AuftragType_LaFaktu; aAuswertDatum: TAuswertDatum; aAutoRun: Boolean): Boolean;
     function Weitermachen(aLastModyfiedDateUnix, aRechnungNr: int64): Boolean;
   public
     constructor Create(const aConnectionString: string; aMitInfo: Boolean; aMsgWin: THandle); reintroduce;
     destructor Destroy; override;
-    procedure LadisLoadVonBisBelegDatum(aVonDatum, aBisDatum: TDateTime; aBelegListe: TLafaktuKopfDataListe; aBelegTyp: TLafaktuBelegTyp); overload; stdcall;
+    procedure AuswertWirtschaftsprueferCSV(aAutoRun: Boolean; vz: string = '');
+    procedure AuswertWirtschaftsprueferDB(aAutoRun: Boolean; vz: string = '');
+    procedure ClearBrowData;
     procedure DoAbbruch(Sender: TObject);
     procedure DoAction(aActionProc: TLafaktuActionFn; aFehlerProc: TLafaktuFehlerFn = nil; const aInfoText: string = '');
-    class procedure StaticDoExport(const aConnectionString: string; aVonDatum, aBisDatum: TDateTime; aMitInfo: Boolean); static;
-    class procedure StaticAuswertWirtschaftsprueferCSV(const aConnectionString: string; aAutoRun: Boolean; const aFiBuUebergabeVerzeichnis: string = ''); static;
-    class procedure StaticAuswertWirtschaftsprueferDB(const aConnectionString: string; aAutoRun: Boolean; const aFiBuUebergabeVerzeichnis: string = ''); static;
-    class procedure StaticShowBelege(const aConnectionString: string); static;
     procedure DoExport(aVonDatum, aBisDatum: TDateTime);
     procedure DoMemData(aClearBrowData: Boolean);
-    procedure ClearBrowData;
-    function LadeEinenBeleg(aBelegNr, aJahr: Integer; aLafakturBelegTyp: TLafaktuBelegTyp): Boolean;
-    procedure AuswertWirtschaftsprueferDB(aAutoRun: Boolean; vz: string = '');
-    procedure AuswertWirtschaftsprueferCSV(aAutoRun: Boolean; vz: string = '');
+    function LadeEinenBeleg(aBelegNr: Integer; aLafakturBelegTyp: TLafaktuBelegTyp; aDoAfterLoadBeleg: TDoAfterLoadBeleg = nil): Boolean;
+    procedure LadisLoadVonBisBelegDatum(aVonDatum, aBisDatum: TDateTime; aBelegListe: TLafaktuKopfDataListe; aBelegTyp: TLafaktuBelegTyp); overload; stdcall;
+    class procedure StaticAuswertWirtschaftsprueferCSV(const aConnectionString: string; aAutoRun: Boolean; const aFiBuUebergabeVerzeichnis: string = ''); static;
+    class procedure StaticAuswertWirtschaftsprueferDB(const aConnectionString: string; aAutoRun: Boolean; const aFiBuUebergabeVerzeichnis: string = ''); static;
+    class procedure StaticDoExport(const aConnectionString: string; aVonDatum, aBisDatum: TDateTime; aMitInfo: Boolean); static;
+    class procedure StaticShowBelege(const aConnectionString: string); static;
     property GutschriftList: TGutschriftList read fGutschriftList write fGutschriftList;
-    property RechnungList: TRechnungList read fRechnungList write fRechnungList;
     property LafaktuMemData: TLafaktuMemData read fLafaktuMemData write fLafaktuMemData;
-    property MsgWin: THandle read fMsgWin write fMsgWin;
     property MemDataIsLoadingEvent: THandle read fMemDataIsLoadingEvent;
     property MemDataKopf: TDataset read GetMemDataKopf;
     property MemDataPos: TDataset read GetMemDataPos;
+    property MsgWin: THandle read fMsgWin write fMsgWin;
+    property RechnungList: TRechnungList read fRechnungList write fRechnungList;
   end;
 
 
@@ -2934,9 +2935,10 @@ begin
   result := fLafaktuMemData.mtFakturPos;
 end;
 
-function TLafaktuManager.LadeEinenBeleg(aBelegNr, aJahr: Integer; aLafakturBelegTyp: TLafaktuBelegTyp): Boolean;
+function TLafaktuManager.LadeEinenBeleg(aBelegNr: Integer; aLafakturBelegTyp: TLafaktuBelegTyp; aDoAfterLoadBeleg: TDoAfterLoadBeleg = nil): Boolean;
 var
   mFakturBelegKopf : IFakturBelegKopf;
+  mLadisFakturAuftrag: AuftragType;
 begin
   result := false;
   if (aLafakturBelegTyp = TLafaktuBelegTyp.laRechnung)
@@ -2944,28 +2946,23 @@ begin
   else mFakturBelegKopf := TGutschriftKopf.Create(0);
 
   try
-    if mFakturBelegKopf.LadisLoadBelegNr(aBelegNr, aJahr, aLafakturBelegTyp)
+    if mFakturBelegKopf.LadisLoadBelegNr(aBelegNr, aLafakturBelegTyp)
     then begin
       result := true;
-      SaveAuftragKopf(mFakturBelegKopf,
-                      fLafaktuMemData.SaveAuftragKopf);
+      if(Assigned(aDoAfterLoadBeleg))
+      then aDoAfterLoadBeleg(mFakturBelegKopf)
+      else begin
+        SaveAuftragKopf(mFakturBelegKopf,
+                        fLafaktuMemData.SaveAuftragKopf);
 
-  //        if (aLafakturBelegTyp = TLafakturBelegTyp.laRechnung)
-  //        then begin
-  //          mFileStream := TLafaktu.StaticGetRgKopfDatei(aJahr);
-  //          mFakturBelegKopf := TRechnungKopf.Create(aJahr);
-  //        end
-  //        else begin
-  //          mFileStream := TLafaktu.StaticGetGuKopfDatei(aJahr);
-  //          mFakturBelegKopf := TGutschriftKopf.Create(aJahr);
-  //        end;
-      DoPos(mFakturBelegKopf,
-            aJahr,
-            aBelegNr,
-            TLafaktu.StaticGetRgPosDatei(aJahr,aBelegNr),
-            Char(mFakturBelegKopf.BelegTyp),
-            SaveAuftragPos,
-            nil);
+        DoPos(mFakturBelegKopf,
+              mFakturBelegKopf.Jahr,
+              aBelegNr,
+              TLafaktu.StaticGetRgPosDatei(mFakturBelegKopf.Jahr,aBelegNr),
+              Char(mFakturBelegKopf.BelegTyp),
+              SaveAuftragPos,
+              nil);
+      end;//if
     end;//if
   finally
     mFakturBelegKopf := nil;
@@ -3273,11 +3270,6 @@ begin
   TLafaktuBelegForm.Create(Application).Show;
 end;
 
-{{
-Vergleicht den Ladis-Beleg-Kopf mit dem, aus dem DB-Datensatz, auf dem Query aktuell steht.
-Gibt „true“ bei Gleichheit zurueck, sonst „false“.
-Etwaige Ungleichheiten werden in der Protokoll-Liste „fUngleichheiten“ notiert.
-}
 function TLafaktuManager.VergleicheKopf(aBelegKopf: AuftragType): Boolean;
 begin
   result := true;

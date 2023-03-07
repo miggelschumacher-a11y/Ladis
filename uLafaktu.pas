@@ -25,26 +25,26 @@ type
   TLafaktuKopfLoadData = class(TObject)
   private
     fAnzahlRecords: Integer;
-    fLafaktuBelegTyp: TLafaktuBelegTyp;
     fDateiname: string;
+    fLafaktuBelegTyp: TLafaktuBelegTyp;
     fTouchedRecords: Integer;
   public
     property AnzahlRecords: Integer read fAnzahlRecords write fAnzahlRecords;
-    property LafaktuBelegTyp: TLafaktuBelegTyp read fLafaktuBelegTyp write fLafaktuBelegTyp;
     property Dateiname: string read fDateiname write fDateiname;
+    property LafaktuBelegTyp: TLafaktuBelegTyp read fLafaktuBelegTyp write fLafaktuBelegTyp;
     property TouchedRecords: Integer read fTouchedRecords write fTouchedRecords;
   end;
 
   TLadisKopfData = class(TObject)
   private
-    fLadisFakturAuftragType: AuftragType;
     fDatenbankID: Integer;
     fJahr: Integer;
+    fLadisFakturAuftragType: AuftragType;
   public
     procedure ClearLadisDaten;
-    property LadisFakturAuftragType: AuftragType read fLadisFakturAuftragType write fLadisFakturAuftragType;
     property DatenbankID: Integer read fDatenbankID write fDatenbankID;
     property Jahr: Integer read fJahr write fJahr;
+    property LadisFakturAuftragType: AuftragType read fLadisFakturAuftragType write fLadisFakturAuftragType;
   end;
 
   TLadisLoadKopfFn = reference to procedure(aKopf: TLadisKopfData; var aLadisKopfFnData: TLafaktuKopfLoadData);
@@ -53,35 +53,36 @@ type
   TLadisAbbruchKopfFn = reference to function (var aLadisKopfFnData: TLafaktuKopfLoadData): Boolean;
 
   IFakturBeleg = interface(IInterface)
-    function LadisLoad(aSatzNr: Integer; aFileStream: TFileStream; var aLadisFakturAuftrag: AuftragType): Boolean;
     function GetAnzRecords(aFileStream: TFileStream = nil): Integer;
     function GetDbID: Integer; stdcall;
+    function LadisLoad(aSatzNr: Integer; aFileStream: TFileStream; var aLadisFakturAuftrag: AuftragType): Boolean;
     procedure SetDbID(Value: Integer); stdcall;
     property DbID: Integer read GetDbID write SetDbID;
   end;
 
   IFakturBelegKopf = interface(IFakturBeleg)
-    function GetNummer: Integer; stdcall;
     function GetBelegTyp: AnsiChar; stdcall;
+    function GetJahr: Integer;
     function GetLadisAuftrag: AuftragType; stdcall;
-    procedure SetLadisAuftrag(Value: AuftragType); stdcall;
-    function GetJahr:integer;
-    procedure SetJahr(Value: Integer);
-    function LadisLoadBelegNr(aBelegNr, aJahr: Integer; aBelegTyp: TLafaktuBelegTyp): Boolean; stdcall;
+    function GetNummer: Integer; stdcall;
     procedure LadisLoad(aJahr: Integer; aBelegTyp: TLafaktuBelegTyp; aBeforeLoadFn: TLadisBeforeLoadKopfFn; aLadisLoadFn: TLadisLoadKopfFn; aAbbruchFn: TLadisAbbruchKopfFn; aAfterLoadFn: TLadisAfterLoadKopfFn); overload;
+    function LadisLoadBelegNr(aBelegNr: Integer; aBelegTyp: TLafaktuBelegTyp): Boolean; overload; stdcall;
+    function LadisLoadBelegNr1(aBelegNr, aJahr: Integer; aBelegTyp: TLafaktuBelegTyp): Boolean; stdcall;
+    procedure SetJahr(Value: Integer);
+    procedure SetLadisAuftrag(Value: AuftragType); stdcall;
     property BelegTyp: AnsiChar read GetBelegTyp;
+    property Jahr: Integer read GetJahr write SetJahr;
     property LadisAuftrag: AuftragType read GetLadisAuftrag write SetLadisAuftrag;
-    property Jahr: integer read GetJahr write SetJahr;
   end;
 
   IFakturBelegPos = interface(IFakturBeleg)
     function GetLadisAuftragPos: LafaktuAuftragPostenType; stdcall;
-    procedure SetLadisAuftragPos(Value: LafaktuAuftragPostenType); stdcall;
     function GetPosIndex: Integer; stdcall;
-    procedure SetPosIndex(Value: Integer); stdcall;
     function GetStatus: TLafaktuStatus; stdcall;
-    procedure SetStatus(Value: TLafaktuStatus); stdcall;
     function GetUlfd: Integer; stdcall;
+    procedure SetLadisAuftragPos(Value: LafaktuAuftragPostenType); stdcall;
+    procedure SetPosIndex(Value: Integer); stdcall;
+    procedure SetStatus(Value: TLafaktuStatus); stdcall;
     procedure SetUlfd(Value: Integer); stdcall;
     property LadisAuftragPos: LafaktuAuftragPostenType read GetLadisAuftragPos write SetLadisAuftragPos;
     property PosIndex: Integer read GetPosIndex write SetPosIndex;
@@ -91,24 +92,17 @@ type
 
   TLafaktu = class(TInterfacedObject)
   private
-    //1 Aufrufer muss Instanz von TFileStream freigeben
     function GetAuftragsKopfDatei(aJahr: Integer): TFileStream;
-    //1 Aufrufer muss Instanz von TFileStream freigeben
     function GetAuftragsPosDatei(aJahr: Integer; aBelegArt: char; aKopfNummer: Integer): TFileStream;
   public
     const
-      cRechnung = 'R';
-      cGutschrift = 'G';
       cExportFehlerProtokollDatei = 'Lafaktu-Export-Fehler-Protokoll';
-    //1 Aufrufer muss Instanz von TMVerz freigeben
+      cGutschrift = 'G';
+      cRechnung = 'R';
     class function StaticGetAuftragsKopfIndexDatei(aJahr: Integer): TMVerz; static;
-    //1 Aufrufer muss Instanz von TFileStream freigeben
-    class function StaticGetRgKopfDatei(aJahr:Integer): TFileStream; static;
-    //1 Aufrufer muss Instanz von TFileStream freigeben
     class function StaticGetGuKopfDatei(aJahr:Integer): TFileStream; static;
-    //1 Aufrufer muss Instanz von TFileStream freigeben
     class function StaticGetGuPosDatei(aJahr, aKopfNummer: Integer): TFileStream; static;
-    //1 Aufrufer muss Instanz von TFileStream freigeben
+    class function StaticGetRgKopfDatei(aJahr:Integer): TFileStream; static;
     class function StaticGetRgPosDatei(aJahr, aKopfNummer: Integer): TFileStream; static;
     class function StaticProtokollOrdner: string; static;
   end;
@@ -130,10 +124,10 @@ begin
   Clear(fLadisFakturAuftragType,Sizeof(fLadisFakturAuftragType));
 end;
 
+//1 Aufrufer muss Instanz von TFileStream freigeben
 {
 ***************************************************************************************************************************************************************************************************************************************************** TLafaktu *****************************************************************************************************************************************************************************************************************************************************
 }
-//1 Aufrufer muss Instanz von TFileStream freigeben
 function TLafaktu.GetAuftragsKopfDatei(aJahr: Integer): TFileStream;
 var
   mFilename : string;
@@ -145,7 +139,6 @@ begin
   else result := nil;
 end;
 
-//1 Aufrufer muss Instanz von TFileStream freigeben
 function TLafaktu.GetAuftragsPosDatei(aJahr: Integer; aBelegArt: char; aKopfNummer: Integer): TFileStream;
 var
   mFilename : string;
@@ -156,7 +149,6 @@ begin
   else result := nil;
 end;
 
-//1 Aufrufer muss Instanz von TMVerz freigeben
 class function TLafaktu.StaticGetAuftragsKopfIndexDatei(aJahr: Integer): TMVerz;
 var
   mFilename : string;
@@ -172,7 +164,6 @@ begin
   result.Assign(mFilename,4,0);
 end;
 
-//1 Aufrufer muss Instanz von TFileStream freigeben
 class function TLafaktu.StaticGetGuKopfDatei(aJahr:Integer): TFileStream;
 var
   mLafaktu : TLafaktu;
@@ -185,7 +176,6 @@ begin
   end;
 end;
 
-//1 Aufrufer muss Instanz von TFileStream freigeben
 class function TLafaktu.StaticGetGuPosDatei(aJahr, aKopfNummer: Integer): TFileStream;
 var
   mLafaktu : TLafaktu;
@@ -198,7 +188,6 @@ begin
   end;
 end;
 
-//1 Aufrufer muss Instanz von TFileStream freigeben
 class function TLafaktu.StaticGetRgKopfDatei(aJahr:Integer): TFileStream;
 var
   mLafaktu : TLafaktu;
@@ -211,7 +200,6 @@ begin
   end;
 end;
 
-//1 Aufrufer muss Instanz von TFileStream freigeben
 class function TLafaktu.StaticGetRgPosDatei(aJahr, aKopfNummer: Integer): TFileStream;
 var
   mLafaktu : TLafaktu;
@@ -230,6 +218,12 @@ begin
   ForceDirectories(result);
 end;
 
+//1 Aufrufer muss Instanz von TFileStream freigeben
+//1 Aufrufer muss Instanz von TMVerz freigeben
+//1 Aufrufer muss Instanz von TFileStream freigeben
+//1 Aufrufer muss Instanz von TFileStream freigeben
+//1 Aufrufer muss Instanz von TFileStream freigeben
+//1 Aufrufer muss Instanz von TFileStream freigeben
 
 
 end.
