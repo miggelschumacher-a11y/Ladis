@@ -2513,7 +2513,7 @@ begin
                      // TOpenBelegDateiFn
                      procedure
                      begin
-                       // Hier ist die Datei auch exklusiv geöffnet worden.
+                       // Hier ist die Datei exklusiv geöffnet worden.
                        // Die Belegnummern werden in die Belegnummern-Liste geschrieben und der Dateiinhalt gelöscht.
                        while not Eof(mBelegDatei)
                        do begin
@@ -2569,8 +2569,8 @@ begin
                      var
                        i: integer;
                      begin
-                       // Hier ist die Datei auch exklusiv geöffnet worden.
-                       // Die Belegnummern werden in die Belegnummern-Liste geschrieben und der Dateiinhalt gelöscht.
+                       // Hier ist die Datei exklusiv geöffnet worden.
+                       // Die Belegnummern werden in die Belegnummern-Liste geschrieben.
                        if(Eof(mBelegDatei))
                        then Rewrite(mBelegDatei)
                        else begin
@@ -2582,8 +2582,9 @@ begin
                            then mBelegListe.Add(mTextZeile);
                          end;//while
                        end;
+                       // Nicht verarbeitete Belegnummern an Liste anhängen
                        mBelegListe.AddStrings(mUndoneBelegListe);
-                       // Datei-Inhalt löschen
+                       // Listen-Inhalt in Datei zurückschreiben.
                        for I := 0 to mBelegListe.Count - 1
                        do WriteLn(mBelegDatei,mBelegListe[i]);
                      end // <<< TOpenBelegDateiFn
