@@ -15,7 +15,7 @@ type
     procedure LadeVersandBCC(aAfterLoadEmailAdress: TAfterLoadEmailAdress = nil);
     class procedure StaticShowVersandMailBCC; static;
     procedure LoescheAdresse(aID: Integer);
-    function IU_VersandBCC(const aEmailTyp, aEmailAdresse: string; aAktiv, aKundeNr: Integer; aAngelegtAm: TDatetime; const aAngelegtVon: string; aID: Integer = 0): Integer;
+    function IU_Versand(const aEmailTyp, aEmailAdresse: string; aAktiv, aKundeNr: Integer; aAngelegtAm: TDatetime; const aAngelegtVon: string; aID: Integer = 0): Integer;
     property Email: TEmail read fEmail write fEmail;
   end;
 
@@ -39,7 +39,7 @@ begin
   inherited Destroy;
 end;
 
-function TMailManager.IU_VersandBCC(const aEmailTyp, aEmailAdresse: string; aAktiv, aKundeNr: Integer; aAngelegtAm: TDatetime; const aAngelegtVon: string; aID: Integer = 0): Integer;
+function TMailManager.IU_Versand(const aEmailTyp, aEmailAdresse: string; aAktiv, aKundeNr: Integer; aAngelegtAm: TDatetime; const aAngelegtVon: string; aID: Integer = 0): Integer;
 var
   mAngelegtAm: TDatetime;
   mAngelegtVon: string;
@@ -54,13 +54,13 @@ begin
     mAngelegtVon:= aAngelegtVon;
   end;//if
 
-  result := fEmail.IU_VersandBCC(Trim(aEmailTyp),
-                                 Trim(aEmailAdresse),
-                                 aAktiv,
-                                 aKundeNr,
-                                 mAngelegtAm,
-                                 mAngelegtVon,
-                                 aID);
+  result := fEmail.IU_Versand(Trim(aEmailTyp),
+                              Trim(aEmailAdresse),
+                              aAktiv,
+                              aKundeNr,
+                              mAngelegtAm,
+                              mAngelegtVon,
+                              aID);
 end;
 
 procedure TMailManager.LadeVersandBCC(aAfterLoadEmailAdress: TAfterLoadEmailAdress = nil);

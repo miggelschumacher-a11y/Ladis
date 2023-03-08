@@ -448,6 +448,7 @@ type
     fLogUserData: TLogUserData;
     procedure OnEvalDB_Info(var Msg : TMessage);message cOnEvalDB_Info;
     procedure OnPrognosToDB(var Msg : TMessage);message cOnPrognoseToDB;
+    procedure OnLafaktuExportError(var Msg : TMessage);message cOnLafaktuExportError;
     procedure setConnectionString(aInit: Boolean = true);
     procedure AppException(sender:TObject; E : Exception);
     procedure SpeicherException();
@@ -19630,6 +19631,11 @@ end;
 procedure TMain.OnPrognosToDB(var Msg : TMessage);
 begin
   fPrognoseDB.AddDaten(TPerformanceInfo(Msg.WParam).Copy);
+end;
+
+procedure TMain.OnLafaktuExportError(var Msg : TMessage);
+begin
+{ TODO : procedure TMain.OnLafaktuExportError(var Msg : TMessage); }
 end;
 
 initialization

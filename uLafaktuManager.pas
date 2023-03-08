@@ -2475,7 +2475,7 @@ die beim Speichern in Lafaktu dort hineingeschrieben werden.
 }
 procedure TLafaktuManager.DoAutoExport;
 var
-  s,mBelegDateiName, mBelegNr, mTextZeile: string;
+  mBelegDateiName, mBelegNr, mTextZeile: string;
   i,mBelegNrInt : Integer;
   mLafaktuBelegTyp: TLafaktuBelegTyp;
   mBelegDatei: TextFile;
@@ -2493,10 +2493,9 @@ begin
     mUndoneBelegListe.Sorted := true;
     mUndoneBelegListe.Duplicates := TDuplicates.dupIgnore;
     try
-      s := IncludeTrailingPathDelimiter(ParamStr(0)) + 'Ladis.ini';
-      mInifile := TIniFile.Create(s);
+      mInifile := TIniFile.Create(ExtractFilePath(ParamStr(0)) + 'Ladis.ini');
       try
-        mBelegDateiName := mInifile.ReadString('Lafaktu','ExportDatei','LafaktuBelegNr.txt');
+        mBelegDateiName := mInifile.ReadString('Lafaktu','ExportDatei','');
 //        [Lafaktu] ExportDatei=LafaktuBelegNr.txt
       finally
         mInifile.Free;
@@ -2591,7 +2590,7 @@ begin
                      );
     except
       on E : Exception
-      do SendMessage(Application.MainFormHandle,cOnErrorAutoActionThread,Integer(PChar('Fehler in TLafaktuManager.DoAutoExport-> '+E.Message)),0);
+      do SendMessage(Application.MainFormHandle,cOnLafaktuExportError,Integer(PChar('Fehler in TLafaktuManager.DoAutoExport-> '+E.Message)),0);
     end;
   finally
     mBelegListe.Free;

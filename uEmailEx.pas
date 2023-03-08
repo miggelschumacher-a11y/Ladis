@@ -49,14 +49,14 @@ procedure TEmailExForm.BeforePost(aDataset: TDataset);
 var
   mLocateID: Integer;
 begin
-  mLocateID := MailManager.IU_VersandBCC(srcEmail.Dataset.FieldByName('EmailTyp').AsString,
-                                         srcEmail.Dataset.FieldByName('Email').AsString,
-                                         srcEmail.Dataset.FieldByName('Aktiv').AsInteger,
-                                         srcEmail.Dataset.FieldByName('KundeNummer').AsInteger,
-                                         srcEmail.Dataset.FieldByName('AngelegtAm').AsDatetime,
-                                         srcEmail.Dataset.FieldByName('AngelegtVon').AsString,
-                                         srcEmail.Dataset.FieldByName('ID').AsInteger
-                                         );
+  mLocateID := MailManager.IU_Versand(srcEmail.Dataset.FieldByName('EmailTyp').AsString,
+                                      srcEmail.Dataset.FieldByName('Email').AsString,
+                                      srcEmail.Dataset.FieldByName('Aktiv').AsInteger,
+                                      srcEmail.Dataset.FieldByName('KundeNummer').AsInteger,
+                                      srcEmail.Dataset.FieldByName('AngelegtAm').AsDatetime,
+                                      srcEmail.Dataset.FieldByName('AngelegtVon').AsString,
+                                      srcEmail.Dataset.FieldByName('ID').AsInteger
+                                      );
 
   PostMessage(Handle, cOnAfterShow,mLocateID,0);
   Application.ProcessMessages;
