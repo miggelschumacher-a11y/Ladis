@@ -508,6 +508,7 @@ type
     // Dieses Flag dient zum An- und Ab-schalten von Aktionen, die nur im Normalbetrieb gebraucht werden
     NORMAL_RUN         : boolean;
     CLEAN_RESULTS      : boolean;
+    fLafaktuExport     : boolean;                                               //MS 08.03.2023
     procedure ThreadBeenden(aThread : TBasisThread);
     class procedure LogEvent(const aLog : string);
     function CheckUniqueUser:Boolean;
@@ -1835,7 +1836,7 @@ var i,j : integer;
           else
           if (PCListe[j].Belegt=1) and
               (not (Exp_Daten or FTP_Daten or FTP_Transfer or IMPORT_GLIMS
-                    or INAUS_Dateien or XML_PBEXPORT or XML_PBEXPALL or LAFAKTU_BUCHUNG
+                    or INAUS_Dateien or XML_PBEXPORT or XML_PBEXPALL or LAFAKTU_BUCHUNG or fLafaktuExport
                     or XML_PDFBATCH or SENDTAGPINACHDB or fTagesstatistikInDB )) //XF 30.09.2016
           then
             begin
@@ -2057,6 +2058,7 @@ begin
         PAKET_INIT := false;
         IMPORT_GLIMS := false;
         LAFAKTU_BUCHUNG := false;
+        fLafaktuExport := false;
         FIXPARA_PREIS_KUNDE := false;
         AUTO_ACTION := false;
         CLEAN_RESULTS := false;
@@ -2084,8 +2086,7 @@ begin
             if st='/FIXPARA_PREIS_KUNDE' then FIXPARA_PREIS_KUNDE:= True;       //MS 17.12.2020
             if st='/AUTO_ACTION' then AUTO_ACTION := True;                      //MS 11.01.2021
             if st='/LAFAKTU_BUCHUNG' then LAFAKTU_BUCHUNG := True;              //MS 26.09.2022
-
-
+            if st='/LAFAKTU_EXPORT' then fLafaktuExport := True;                //MS 08.03.2023
 
 //XF 17.12.2014 Beginn
             if st='/UPLOAD-IO-LAB' then INAUS_Dateien := True;
@@ -2134,6 +2135,7 @@ begin
                   and not PAKET_INIT
                   and not IMPORT_GLIMS
                   and not LAFAKTU_BUCHUNG
+                  and not fLafaktuExport
                   and not FIXPARA_PREIS_KUNDE
                   and not CLEAN_RESULTS
                   and not AUTO_ACTION
@@ -2226,6 +2228,7 @@ begin
      (not XML_PDFBATCH) and
      (not IMPORT_GLIMS) and
      (not LAFAKTU_BUCHUNG)and
+     (not fLafaktuExport) and
      (not AUTO_ACTION) and
      (not PAKET_INIT) and
      (not SENDTAGPINACHDB) then
@@ -3015,6 +3018,7 @@ begin
      or fTagesstatistikInDB
      or IMPORT_GLIMS // MS 18.08.2019
      or LAFAKTU_BUCHUNG // MS 26.09.2022
+     or fLafaktuExport // MS 08.03.2023
      or (INAUS_Dateien)
      or (XML_PBEXPORT)
      or (XML_PDFBATCH)
@@ -3120,7 +3124,7 @@ begin
   //XF 07.04.2015 Beginn
   if (not Exp_Daten) and (not FTP_Daten) and (not FTP_Transfer) and (not INAUS_Dateien) and
      (not XML_PBEXPORT) and (not XML_PDFBATCH) and (not SENDTAGPINACHDB)
-     and (not IMPORT_GLIMS) and (not LAFAKTU_BUCHUNG) and not fTagesstatistikInDB then
+     and (not IMPORT_GLIMS) and (not LAFAKTU_BUCHUNG) and not fTagesstatistikInDB and not fLafaktuExport then
   begin
     if (Legitimation=-1) and (Passwort.Zugriff.Nummer=0) then
     begin
@@ -3364,6 +3368,16 @@ begin
     Application.Terminate;
     exit;
   end;//if
+
+  if fLafaktuExport then
+  begin
+    TLafaktuManager.StaticDoAutoExport(CurrentConString);
+    Close;
+    Application.Terminate;
+    exit;
+  end;  //if
+
+
 
   if IMPORT_GLIMS then
   begin
