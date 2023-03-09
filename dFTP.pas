@@ -766,7 +766,7 @@ begin
     mBody.Add('<br><br>');
     mMail.Values['Body'] := mBody.Text;
     mMail.Values['fuss'] := 'true';
-    TEmail.SendeEmailSMTP_Ex(mMail);
+    TEmail.StaticSendeEmailSMTP(mMail);
   finally
     mFehlerDateien.Free;
     mOkDateien.Free;

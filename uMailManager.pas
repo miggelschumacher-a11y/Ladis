@@ -71,7 +71,7 @@ begin
   try
     mPara.Values[TEmail.cOrderBy] := 'ID';
     mPara.Values[TEmail.cParaAktiv] := IntToStr(Integer(TEmail.TEmailStatus.Alle));
-    mPara.Values[TEmail.cParaEmailTyp] := TEmail.cEmailTyp[TEmail.TEmailTyp.VersandBCC];
+//    mPara.Values[TEmail.cParaEmailTyp] := TEmail.cEmailTyp[TEmail.TEmailTyp.VersandBCC];
     fEmail.LadeEmailAdressen(mPara);
 
     if Assigned(aAfterLoadEmailAdress)

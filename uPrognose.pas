@@ -1183,7 +1183,7 @@ begin
       mEmailPara.Values['Body'] := fInfo.Text;
       for I := 0 to mAdressen.Count-1 do
         mEmailPara.Values['to'+ StrPadLeft(IntToStr(i+1),2,'0')] := mAdressen[i];
-      TEmail.SendeEmailSMTP_Ex(mEmailPara);
+      TEmail.StaticSendeEmailSMTP(mEmailPara);
     end;
   finally
     mAdressen.Free;

@@ -448,7 +448,7 @@ begin
       mMail.Values['body'] := mHtmlBody;
       mMail.Values['attachment'] := FAktuelleDateiName;
       { DONE : Fehler Email-Body als Paramter übergeben }
-      TEmail.SendeEmailSMTP_Ex(mMail);
+      TEmail.StaticSendeEmailSMTP(mMail);
       { DONE : TUniLabCSV.SendeFehler; }
     except
       on E : Exception do

@@ -78,7 +78,7 @@ begin
   mEmailPara := TStringlist.Create;
   try
     PrepEmail(mEmailPara, aInfo, aKundeNr);
-    TEmail.SendeEmailSMTP_Ex(mEmailPara);
+    TEmail.StaticSendeEmailSMTP(mEmailPara);
   finally
     mEmailPara.Free;
   end;

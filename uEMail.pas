@@ -32,7 +32,8 @@ type
   public
     type
       TEmailStatus = (Aktiv, Inaktiv, Alle);
-      TEmailTyp = ( VersandAnKunde,
+      TEmailTyp = (
+                VersandAnKunde,
                 VersandIntern, // Kennzeichnet die Email-Adresse des zuständigen Intertek-Mitarbeiters,
                                // der bei Fehlern z.B. im CSV-Import von CSM Daten zu informieren ist.
                 FTP_VersandAnkunde, // Für die Info einem Kunden-EmailAdressen, die nach einem FTP-Versand an ihm gesendet wird.
@@ -46,11 +47,12 @@ type
                                 // Sollte nur intern versendet werden!
                 Bruker, // Kennzeichnet die Email-Adresse, die bei Fehlern im Zusammenhang mir den Bruker-PDF-Dateien aufgetreten sind.
                        // Sollte nur intern versendet werden!
-                VersandBCC // Blind-Copy für den Versand.
+                VersandBCC, // Blind-Copy für den Versand.
+                LafaktuExport
               );
   public
     const
-      cEmailTyp: array[TEmailTyp] of string[30] = ('Versand an Kunde', 'Versand-Intern', 'FTP an Kunde', 'PB-Versand', 'AnHeristoKunde', 'ParaCheckFehler', 'Prognose', 'ImportVonGLIMS', 'Bruker', 'Versand-BCC' );
+      cEmailTyp: array[TEmailTyp] of string[30] = ('Versand an Kunde', 'Versand-Intern', 'FTP an Kunde', 'PB-Versand', 'AnHeristoKunde', 'ParaCheckFehler', 'Prognose', 'ImportVonGLIMS', 'Bruker', 'Versand-BCC', 'Lafaktu-Export' );
       cOrderBy = 'orderby';
       cParaAktiv = 'AKTIV';
       cParaEmailAdresse = 'EMAIL_ADRESSE';
@@ -67,8 +69,10 @@ type
     procedure LoescheAdresse(aID: Integer);
     function NeueEmailAdresse(aPara: TStrings): Integer;
     class function NeueEmailAdresseEx(aPara: TStrings): Integer;
-    function SendeEmailSMTP(aMail: TStrings): Boolean;
-    class function SendeEmailSMTP_Ex(aMail: TStrings): Boolean;
+    function SendeEmailSMTP(const aMessage, aSubject: string; aEmailTyp: TEmailTyp; const aFrom: string = 'Ladis@intertek.com'): Boolean; overload;
+    function SendeEmailSMTP(aMail: TStrings): Boolean; overload;
+    class function StaticSendeEmailSMTP(const aMessage, aSubject: string; aEmailTyp: TEmailTyp; const aFrom: string = 'Ladis@intertek.com'): Boolean; overload;
+    class function StaticSendeEmailSMTP(aMail: TStrings): Boolean; overload;
     class procedure StaticAddAdressToPara(aParaList: TStringlist; const aAdress: string; aNr: integer); static;
     {{
     In den Ladis-Daten werden die E-Mail-Adressen für die PB unter
@@ -83,6 +87,7 @@ type
     class procedure StaticClean(var aText: string); static;
     class function StaticExtractEmailAdressen(const aQuelle: string; aEmailAdressen: TStringList): Boolean; static;
     class function StaticIsEmailValid(const aEmailAdresse: string): Boolean; static;
+    class procedure StaticFuelleKategorienListe(aKategorienListe: TStrings); static;
     class function StaticLadeAdressenVersandBCC(aAfterLoadEmailAdress: TAfterLoadEmailAdress): Boolean; static;
   end;
 
@@ -246,9 +251,12 @@ begin
     qrEmail.Parameters.ParamByName(cParaKundeID).Value := aPara.Values[cParaKundeID];
   end;
 
-  qrEmail.SQL.Add('and e.EmailTyp = :' + cParaEmailTyp);
-  qrEmail.Parameters.ParamByName(cParaEmailTyp).DataType := ftString;
-  qrEmail.Parameters.ParamByName(cParaEmailTyp).Value :=  aPara.Values[cParaEmailTyp];
+  if(Trim(aPara.Values[cParaEmailTyp]) <> '')
+  then begin
+    qrEmail.SQL.Add('and e.EmailTyp = :' + cParaEmailTyp);
+    qrEmail.Parameters.ParamByName(cParaEmailTyp).DataType := ftString;
+    qrEmail.Parameters.ParamByName(cParaEmailTyp).Value :=  aPara.Values[cParaEmailTyp];
+  end;//if
 
   if(Trim(aPara.Values[cParaAktiv]) <> '')
   then begin
@@ -333,6 +341,37 @@ begin
     result := mEmail.NeueEmailAdresse(aPara);
   finally
     mEmail.Free;
+  end;
+end;
+
+function TEmail.SendeEmailSMTP(const aMessage, aSubject: string; aEmailTyp: TEmailTyp; const aFrom: string = 'Ladis@intertek.com'): Boolean;
+var
+  mPara, mAdressen : TStringlist;
+  i : integer;
+begin
+  mPara := TStringlist.Create;
+  mAdressen := TStringlist.Create;
+  try
+    try
+      mPara.Values[TEmail.cParaEmailTyp] := TEmail.cEmailTyp[aEmailTyp];
+      if TEmail.LadeEmailAdressen(mPara, mAdressen)
+      then begin
+        mPara.Values['From'] := aFrom;
+        mPara.Values['subject'] := aSubject;
+
+        for I := 0 to mAdressen.Count-1
+        do mPara.Values['to'+ StrPadLeft(IntToStr(i+1),2,'0')] := mAdressen[i];
+
+        mPara.Values['Body'] := mPara.Values['Body'] + aMessage + '<br><br>';
+        TEmail.StaticSendeEmailSMTP(mPara);
+      end;
+    except
+      on E: Exception
+      do trace('TLafaktuManager.SendMail---> ' + E.Message);
+    end;
+  finally
+    mPara.Free;
+    mAdressen.Free;
   end;
 end;
 
@@ -444,18 +483,6 @@ begin
   end;
 end;
 
-class function TEmail.SendeEmailSMTP_Ex(aMail: TStrings): Boolean;
-var
-  mEmail : TEmail;
-begin
-  mEmail := TEmail.Create(nil);
-  try
-    result := mEmail.SendeEmailSMTP(aMail);
-  finally
-    mEmail.Free;
-  end;
-end;
-
 class procedure TEmail.StaticAddAdressToPara(aParaList: TStringlist; const aAdress: string; aNr: integer);
 begin
   aParaList.Values[Format('to%.2d', [aNr + 1])] := Trim(aAdress);
@@ -494,6 +521,17 @@ begin
   end;
 end;
 
+class procedure TEmail.StaticFuelleKategorienListe(aKategorienListe: TStrings);
+var
+  i: TEmail.TEmailTyp;
+begin
+  aKategorienListe.Clear;
+  for I := Low(TEmail.TEmailTyp) to High(TEmail.TEmailTyp)
+  do aKategorienListe.Add(TEmail.cEmailTyp[i]);
+
+  aKategorienListe.Insert(0,'Keine');
+end;
+
 class function TEmail.StaticIsEmailValid(const aEmailAdresse: string): Boolean;
 begin
   Result := TRegEx.IsMatch(aEmailAdresse, cEmailRegex);
@@ -511,9 +549,34 @@ begin
   end;
 end;
 
+class function TEmail.StaticSendeEmailSMTP(const aMessage, aSubject: string; aEmailTyp: TEmailTyp; const aFrom: string = 'Ladis@intertek.com'): Boolean;
+var
+  mEmail : TEmail;
+begin
+  mEmail := TEmail.Create(nil);
+  try
+    result := mEmail.SendeEmailSMTP(aMessage,aSubject,aEmailTyp,aFrom);
+  finally
+    mEmail.Free;
+  end;
+end;
+
+class function TEmail.StaticSendeEmailSMTP(aMail: TStrings): Boolean;
+var
+  mEmail : TEmail;
+begin
+  mEmail := TEmail.Create(nil);
+  try
+    result := mEmail.SendeEmailSMTP(aMail);
+  finally
+    mEmail.Free;
+  end;
+end;
+
 
 
 end.
+
 
 
 

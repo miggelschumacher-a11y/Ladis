@@ -121,7 +121,7 @@ type
 implementation
 
 uses uDatei, Funktion, IOUtils, Sonstig, FmtBCD, uLafaktuBelegForm, DateUtils,Variants,inifiles,
-  Calls, uConvertDatum, Druck1, Mvz, InfoText, NetzIO, uLafaktuFixDaten, JclStrings, uNummernliste, uStringlistEx, uBuchung;
+  Calls, uConvertDatum, Druck1, Mvz, InfoText, NetzIO, uLafaktuFixDaten, uEMail, JclStrings, uNummernliste, uStringlistEx, uBuchung;
 
 {
 ************************************************************************************************************************************************************************************************************************************************* TLafaktuManager **************************************************************************************************************************************************************************************************************************************************
@@ -2590,7 +2590,7 @@ begin
                      );
     except
       on E : Exception
-      do SendMessage(Application.MainFormHandle,cOnLafaktuExportError,Integer(PChar('Fehler in TLafaktuManager.DoAutoExport-> '+E.Message)),0);
+      do TEmail.StaticSendeEmailSMTP(E.Message,'Fehler in TLafaktuManager.DoAutoExport',TEmail.TEmailTyp.LafaktuExport);
     end;
   finally
     mBelegListe.Free;
