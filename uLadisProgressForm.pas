@@ -96,7 +96,7 @@ end;
 
 class function TLadisProgressForm.StaticShowProgress(const aFormularCaption: string; aMax1, aMax2, aMax3: Integer; const aCaptionTop1, aCaptionTop2, aCaptionTop3, aCaptionBottom1, aCaptionBottom2, aCaptionBottom3: string; aShowMemo, aShowButton, aAutoClose, aResizeable, aFreeOnClose: Boolean; aLadisProgressAction: TLadisProgressAction = nil): TLadisProgressForm;
 begin
-  result := TLadisProgressForm.Create(nil);
+  result := TLadisProgressForm.Create(Application);
   result.Caption := aFormularCaption;
   result.pnPanel1.Visible := (aMax1 > 0);
   result.pnPanel2.Visible := (aMax2 > 0);

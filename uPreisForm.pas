@@ -419,8 +419,8 @@ begin
       fPreisData.ErzeugeDASI;
       fPreisData.SetzePreisAusDASI(JvOpenDialog1.FileName, mInfo);
       btnPreiseLaden.Click;
-      if (mInfo.Count > 0)then
-        LadisMessage(mInfo.Text);
+      if (mInfo.Count > 0)
+      then LadisMessage(mInfo.Text,TMsgDlgType.mtInformation);
     finally
       mInfo.Free;
     end;

@@ -218,43 +218,6 @@ begin
                                           end // <<< // TLadisProgressAction
                                           );
 
-//    fProgressbarData.Info := 'Erstelle Paket-Preis-CSV-Daten';
-//    fProgressbarData.Max := PaketList.Count;
-//    SendMessage(Application.MainFormHandle,cOnProgressbar,Integer(TProgressbarAction.pbaStart),Integer(fProgressbarData));
-//    for I := 0 to PaketList.Count-1 do begin
-//      mPaket := PaketList[i];
-//      mCsvDaten.Add(cPreisKategorie01[TPreisKategorie01.pkago01Paket] + cDelimiterCSV +
-//                    RemoveDelimter(Strip(mPaket.LadisPaket.Kuerzel)) + cDelimiterCSV +
-//                    IntToStr(mPaket.LadisPaket.Nummer)   + cDelimiterCSV +
-//                    FormatFloat('0.00', mPaket.LadisPaket.VkPreis[Integer(pkago02VkPreis)]) + cDelimiterCSV +
-//                    FormatFloat('0.00', mPaket.LadisPaket.VkPreis[Integer(pkago02SonderPreis)]) + cDelimiterCSV +
-//                    FormatFloat('0.00', mPaket.LadisPaket.VkPreis[Integer(pkago02PreisKat2)]) + cDelimiterCSV +
-//                    FormatFloat('0.00', mPaket.LadisPaket.VkPreis[Integer(pkago02PreisKat4)]) + cDelimiterCSV +
-//                    '' + cDelimiterCSV + // Kein VkPreis2
-//                    '' // Keine SatzNr
-//                    );
-//      SendMessage(Application.MainFormHandle,cOnProgressbar,Integer(TProgressbarAction.pbaProgress),Integer(fProgressbarData));
-//    end; //for
-//    SendMessage(Application.MainFormHandle,cOnProgressbar,Integer(TProgressbarAction.pbaEnd),Integer(fProgressbarData));
-
-//    fProgressbarData.Info := 'Erstelle Fix-Para-Preis-CSV-Daten';
-//    fProgressbarData.Max := FixParaList.Count;
-//    SendMessage(Application.MainFormHandle,cOnProgressbar,Integer(TProgressbarAction.pbaStart),Integer(fProgressbarData));
-//    for I := 0 to FixParaList.Count-1 do begin
-//      mFixPara := FixParaList[i];
-//      mCsvDaten.Add(cPreisKategorie01[TPreisKategorie01.pkago01Fix] + cDelimiterCSV +
-//                    RemoveDelimter(Strip(mFixPara.LadisParaFix.TextD)) + cDelimiterCSV +
-//                    IntToStr(mFixPara.ListNr) + cDelimiterCSV +
-//                    FormatFloat('0.00', mFixPara.LadisParaFix.Preis) + cDelimiterCSV +
-//                    '' + cDelimiterCSV + // Kein Sonderpreis
-//                    '' + cDelimiterCSV + // Kein PreisKat2
-//                    '' + cDelimiterCSV + // Kein PreisKat4
-//                    FormatFloat('0.00', mFixPara.LadisParaFix.Preis2) + cDelimiterCSV +
-//                    IntToStr(mFixPara.SatzNr));
-//      SendMessage(Application.MainFormHandle,cOnProgressbar,Integer(TProgressbarAction.pbaProgress),Integer(fProgressbarData));
-//    end; //for
-//    SendMessage(Application.MainFormHandle,cOnProgressbar,Integer(TProgressbarAction.pbaEnd),Integer(fProgressbarData));
-
     Application.ProcessMessages;
     if(mCsvDaten.Count > 0)
     then mCsvDaten.SaveToFile(mDateiname);
