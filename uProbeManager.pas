@@ -680,43 +680,43 @@ begin
 
   mProbe:= TProbe.Create;
   try
-    TLadisProgressForm.StaticShowProgress('Proben abschliessen',
-                                          mFileSize,
-                                          'Prüfe Probenabschluss',
-                                          '', // aCaptionBottom1
-                                          true, // aShowMemo,
-                                          false, //aMemoScrollbars
-                                          true, // aShowButton
-                                          true, // aAutoClose
-                                          false, // aResizeable
-                                          true, // aFreeOnClose
-                                          '', // aButtonCaption
-                                          // TLadisProgressAction
-                                          procedure(aLadisProgressForm: TLadisProgressForm)
-                                          var
-                                            pn, sn, i : Integer;
-                                            found: Boolean;
-                                            mProbensatz : ProbenType;
-                                          begin
-                                            for sn := 1 to mFileSize-1
-                                            do begin
-                                              LoadProbe(sn, mProbensatz);
-                                              mProbe.LadisProbe := mProbensatz;
-                                              aLadisProgressForm.ProgressBar1.StepBy(1);
-                                              aLadisProgressForm.Memo.Lines.Add(Format('Prüfe PI %s',[mProbe.GetPI]));
-                                              Application.ProcessMessages;
+    TLadisProgressForm.StaticShowProgressSingle('Proben abschliessen',
+                                                mFileSize,
+                                                'Prüfe Probenabschluss',
+                                                '', // aCaptionBottom1
+                                                true, // aShowMemo,
+                                                false, //aMemoScrollbars
+                                                true, // aShowButton
+                                                true, // aAutoClose
+                                                false, // aResizeable
+                                                true, // aFreeOnClose
+                                                '', // aButtonCaption
+                                                // TLadisProgressAction
+                                                procedure(aLadisProgressForm: TLadisProgressForm)
+                                                var
+                                                  pn, sn, i : Integer;
+                                                  found: Boolean;
+                                                  mProbensatz : ProbenType;
+                                                begin
+                                                  for sn := 1 to mFileSize-1
+                                                  do begin
+                                                    LoadProbe(sn, mProbensatz);
+                                                    mProbe.LadisProbe := mProbensatz;
+                                                    aLadisProgressForm.ProgressBar1.StepBy(1);
+                                                    aLadisProgressForm.Memo.Lines.Add(Format('Prüfe PI %s',[mProbe.GetPI]));
+                                                    Application.ProcessMessages;
 
-                                              if mProbe.EvalAbschluss(aLadisProgressForm)
-                                              then begin
-                                                if aLadisProgressForm.Abbruch
-                                                then break;
+                                                    if mProbe.EvalAbschluss(aLadisProgressForm)
+                                                    then begin
+                                                      if aLadisProgressForm.Abbruch
+                                                      then break;
 
-                                                mProbensatz.Abgeschlossen := 1;
-                                                SaveProbe(sn,mProbensatz);
-                                              end;//if
-                                            end;
-                                          end// <<< TLadisProgressAction
-                                          );
+                                                      mProbensatz.Abgeschlossen := 1;
+                                                      SaveProbe(sn,mProbensatz);
+                                                    end;//if
+                                                  end;
+                                                end// <<< TLadisProgressAction
+                                                );
   finally
     mProbe.Free;
   end;

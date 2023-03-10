@@ -132,93 +132,93 @@ begin
                   GetEnumName(TypeInfo(TPreisSpaltenCSV),Ord(TPreisSpaltenCSV.VkPreis2)) + cDelimiterCSV +
                   GetEnumName(TypeInfo(TPreisSpaltenCSV),Ord(TPreisSpaltenCSV.SatzNr)));
 
-    TLadisProgressForm.StaticShowProgress('Preise',
-                                          AnalysenListe.Count,
-                                          'Erstelle Datensicherung --- Analysen-Preis-CSV-Daten',
-                                          '', // aCaptionBottom1
-                                          true, // aShowMemo,
-                                          false, //aMemoScrollbars
-                                          true, // aShowButton
-                                          true, // aAutoClose
-                                          false, // aResizeable
-                                          true, // aFreeOnClose
-                                          '', // aButtonCaption
-                                          // TLadisProgressAction
-                                          procedure(aLadisProgressForm: TLadisProgressForm)
-                                          var
-                                            i: integer;
-                                          begin
-                                            for I := 0 to AnalysenListe.Count-1
-                                            do begin
-                                              mAnalyse := AnalysenListe[i];
+    TLadisProgressForm.StaticShowProgressSingle('Preise',
+                                                AnalysenListe.Count,
+                                                'Erstelle Datensicherung --- Analysen-Preis-CSV-Daten',
+                                                '', // aCaptionBottom1
+                                                true, // aShowMemo,
+                                                false, //aMemoScrollbars
+                                                true, // aShowButton
+                                                true, // aAutoClose
+                                                false, // aResizeable
+                                                true, // aFreeOnClose
+                                                '', // aButtonCaption
+                                                // TLadisProgressAction
+                                                procedure(aLadisProgressForm: TLadisProgressForm)
+                                                var
+                                                  i: integer;
+                                                begin
+                                                  for I := 0 to AnalysenListe.Count-1
+                                                  do begin
+                                                    mAnalyse := AnalysenListe[i];
 
-                                              aLadisProgressForm.ProgressBar1.StepBy(1);
-                                              aLadisProgressForm.Memo.Lines.Add(Format('Analyse %d --- %s',[mAnalyse.LadisAnalyse.Nummer,Strip(mAnalyse.LadisAnalyse.Oberbegriff)]));
-                                              Application.ProcessMessages;
+                                                    aLadisProgressForm.ProgressBar1.StepBy(1);
+                                                    aLadisProgressForm.Memo.Lines.Add(Format('Analyse %d --- %s',[mAnalyse.LadisAnalyse.Nummer,Strip(mAnalyse.LadisAnalyse.Oberbegriff)]));
+                                                    Application.ProcessMessages;
 
-                                              if aLadisProgressForm.Abbruch
-                                              then break;
+                                                    if aLadisProgressForm.Abbruch
+                                                    then break;
 
-                                              mCsvDaten.Add (cPreisKategorie01[TPreisKategorie01.pkago01Analyse] + cDelimiterCSV +
-                                                            RemoveDelimter(Strip(mAnalyse.LadisAnalyse.Oberbegriff)) + cDelimiterCSV +
-                                                            IntToStr(mAnalyse.LadisAnalyse.Nummer)   + cDelimiterCSV +
-                                                            FormatFloat('0.00', mAnalyse.LadisAnalyse.VkPreis[Integer(pkago02VkPreis)]) + cDelimiterCSV +
-                                                            FormatFloat('0.00', mAnalyse.LadisAnalyse.VkPreis[Integer(pkago02SonderPreis)]) + cDelimiterCSV +
-                                                            FormatFloat('0.00', mAnalyse.LadisAnalyse.VkPreis[Integer(pkago02PreisKat2)]) + cDelimiterCSV +
-                                                            FormatFloat('0.00', mAnalyse.LadisAnalyse.VkPreis[Integer(pkago02PreisKat4)]) + cDelimiterCSV +
-                                                            '' + cDelimiterCSV + // Kein VkPreis2
-                                                            '' // Keine SatzNr
-                                                            );
-                                            end; //for
+                                                    mCsvDaten.Add (cPreisKategorie01[TPreisKategorie01.pkago01Analyse] + cDelimiterCSV +
+                                                                  RemoveDelimter(Strip(mAnalyse.LadisAnalyse.Oberbegriff)) + cDelimiterCSV +
+                                                                  IntToStr(mAnalyse.LadisAnalyse.Nummer)   + cDelimiterCSV +
+                                                                  FormatFloat('0.00', mAnalyse.LadisAnalyse.VkPreis[Integer(pkago02VkPreis)]) + cDelimiterCSV +
+                                                                  FormatFloat('0.00', mAnalyse.LadisAnalyse.VkPreis[Integer(pkago02SonderPreis)]) + cDelimiterCSV +
+                                                                  FormatFloat('0.00', mAnalyse.LadisAnalyse.VkPreis[Integer(pkago02PreisKat2)]) + cDelimiterCSV +
+                                                                  FormatFloat('0.00', mAnalyse.LadisAnalyse.VkPreis[Integer(pkago02PreisKat4)]) + cDelimiterCSV +
+                                                                  '' + cDelimiterCSV + // Kein VkPreis2
+                                                                  '' // Keine SatzNr
+                                                                  );
+                                                  end; //for
 
-                                            aLadisProgressForm.ProgressBar1.Max := PaketList.Count;
-                                            aLadisProgressForm.ProgressBar1.Position := 0;
-                                            aLadisProgressForm.lbTopPanel1.Caption := 'Erstelle Datensicherung --- Paket-Preis-CSV-Daten';
+                                                  aLadisProgressForm.ProgressBar1.Max := PaketList.Count;
+                                                  aLadisProgressForm.ProgressBar1.Position := 0;
+                                                  aLadisProgressForm.lbTopPanel1.Caption := 'Erstelle Datensicherung --- Paket-Preis-CSV-Daten';
 
-                                            for I := 0 to PaketList.Count-1
-                                            do begin
-                                              mPaket := PaketList[i];
+                                                  for I := 0 to PaketList.Count-1
+                                                  do begin
+                                                    mPaket := PaketList[i];
 
-                                              aLadisProgressForm.ProgressBar1.StepBy(1);
-                                              aLadisProgressForm.Memo.Lines.Add(Format('Paket %d --- %s',[mPaket.LadisPaket.Nummer,RemoveDelimter(Strip(mPaket.LadisPaket.Kuerzel))]));
-                                              Application.ProcessMessages;
+                                                    aLadisProgressForm.ProgressBar1.StepBy(1);
+                                                    aLadisProgressForm.Memo.Lines.Add(Format('Paket %d --- %s',[mPaket.LadisPaket.Nummer,RemoveDelimter(Strip(mPaket.LadisPaket.Kuerzel))]));
+                                                    Application.ProcessMessages;
 
-                                              mCsvDaten.Add(cPreisKategorie01[TPreisKategorie01.pkago01Paket] + cDelimiterCSV +
-                                                            RemoveDelimter(Strip(mPaket.LadisPaket.Kuerzel)) + cDelimiterCSV +
-                                                            IntToStr(mPaket.LadisPaket.Nummer)   + cDelimiterCSV +
-                                                            FormatFloat('0.00', mPaket.LadisPaket.VkPreis[Integer(pkago02VkPreis)]) + cDelimiterCSV +
-                                                            FormatFloat('0.00', mPaket.LadisPaket.VkPreis[Integer(pkago02SonderPreis)]) + cDelimiterCSV +
-                                                            FormatFloat('0.00', mPaket.LadisPaket.VkPreis[Integer(pkago02PreisKat2)]) + cDelimiterCSV +
-                                                            FormatFloat('0.00', mPaket.LadisPaket.VkPreis[Integer(pkago02PreisKat4)]) + cDelimiterCSV +
-                                                            '' + cDelimiterCSV + // Kein VkPreis2
-                                                            '' // Keine SatzNr
-                                                            );
-                                            end; //for
+                                                    mCsvDaten.Add(cPreisKategorie01[TPreisKategorie01.pkago01Paket] + cDelimiterCSV +
+                                                                  RemoveDelimter(Strip(mPaket.LadisPaket.Kuerzel)) + cDelimiterCSV +
+                                                                  IntToStr(mPaket.LadisPaket.Nummer)   + cDelimiterCSV +
+                                                                  FormatFloat('0.00', mPaket.LadisPaket.VkPreis[Integer(pkago02VkPreis)]) + cDelimiterCSV +
+                                                                  FormatFloat('0.00', mPaket.LadisPaket.VkPreis[Integer(pkago02SonderPreis)]) + cDelimiterCSV +
+                                                                  FormatFloat('0.00', mPaket.LadisPaket.VkPreis[Integer(pkago02PreisKat2)]) + cDelimiterCSV +
+                                                                  FormatFloat('0.00', mPaket.LadisPaket.VkPreis[Integer(pkago02PreisKat4)]) + cDelimiterCSV +
+                                                                  '' + cDelimiterCSV + // Kein VkPreis2
+                                                                  '' // Keine SatzNr
+                                                                  );
+                                                  end; //for
 
-                                            aLadisProgressForm.ProgressBar1.Max := FixParaList.Count;
-                                            aLadisProgressForm.ProgressBar1.Position := 0;
-                                            aLadisProgressForm.lbTopPanel1.Caption := 'Erstelle Datensicherung --- Fix-Para-Preis-CSV-Daten';
+                                                  aLadisProgressForm.ProgressBar1.Max := FixParaList.Count;
+                                                  aLadisProgressForm.ProgressBar1.Position := 0;
+                                                  aLadisProgressForm.lbTopPanel1.Caption := 'Erstelle Datensicherung --- Fix-Para-Preis-CSV-Daten';
 
-                                            for I := 0 to FixParaList.Count-1
-                                            do begin
-                                              mFixPara := FixParaList[i];
+                                                  for I := 0 to FixParaList.Count-1
+                                                  do begin
+                                                    mFixPara := FixParaList[i];
 
-                                              aLadisProgressForm.ProgressBar1.StepBy(1);
-                                              aLadisProgressForm.Memo.Lines.Add(Format('Fix-Para %d --- %s',[mFixPara.ListNr,RemoveDelimter(Strip(mFixPara.LadisParaFix.TextD))]));
-                                              Application.ProcessMessages;
+                                                    aLadisProgressForm.ProgressBar1.StepBy(1);
+                                                    aLadisProgressForm.Memo.Lines.Add(Format('Fix-Para %d --- %s',[mFixPara.ListNr,RemoveDelimter(Strip(mFixPara.LadisParaFix.TextD))]));
+                                                    Application.ProcessMessages;
 
-                                              mCsvDaten.Add(cPreisKategorie01[TPreisKategorie01.pkago01Fix] + cDelimiterCSV +
-                                                            RemoveDelimter(Strip(mFixPara.LadisParaFix.TextD)) + cDelimiterCSV +
-                                                            IntToStr(mFixPara.ListNr) + cDelimiterCSV +
-                                                            FormatFloat('0.00', mFixPara.LadisParaFix.Preis) + cDelimiterCSV +
-                                                            '' + cDelimiterCSV + // Kein Sonderpreis
-                                                            '' + cDelimiterCSV + // Kein PreisKat2
-                                                            '' + cDelimiterCSV + // Kein PreisKat4
-                                                            FormatFloat('0.00', mFixPara.LadisParaFix.Preis2) + cDelimiterCSV +
-                                                            IntToStr(mFixPara.SatzNr));
-                                            end; //for
-                                          end // <<< // TLadisProgressAction
-                                          );
+                                                    mCsvDaten.Add(cPreisKategorie01[TPreisKategorie01.pkago01Fix] + cDelimiterCSV +
+                                                                  RemoveDelimter(Strip(mFixPara.LadisParaFix.TextD)) + cDelimiterCSV +
+                                                                  IntToStr(mFixPara.ListNr) + cDelimiterCSV +
+                                                                  FormatFloat('0.00', mFixPara.LadisParaFix.Preis) + cDelimiterCSV +
+                                                                  '' + cDelimiterCSV + // Kein Sonderpreis
+                                                                  '' + cDelimiterCSV + // Kein PreisKat2
+                                                                  '' + cDelimiterCSV + // Kein PreisKat4
+                                                                  FormatFloat('0.00', mFixPara.LadisParaFix.Preis2) + cDelimiterCSV +
+                                                                  IntToStr(mFixPara.SatzNr));
+                                                  end; //for
+                                                end // <<< // TLadisProgressAction
+                                                );
 
     Application.ProcessMessages;
     if(mCsvDaten.Count > 0)

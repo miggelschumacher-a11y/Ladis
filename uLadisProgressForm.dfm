@@ -52,27 +52,25 @@ object LadisProgressForm: TLadisProgressForm
         AlignWithMargins = True
         Left = 0
         Top = 35
-        Width = 422
+        Width = 74
         Height = 13
         Margins.Left = 0
         Margins.Top = 0
         Margins.Right = 0
         Align = alBottom
         Caption = 'lbBottomPanel2'
-        ExplicitWidth = 74
       end
       object lbTopPanel2: TLabel
         AlignWithMargins = True
         Left = 0
         Top = 0
-        Width = 422
+        Width = 58
         Height = 13
         Margins.Left = 0
         Margins.Top = 0
         Margins.Right = 0
         Align = alTop
         Caption = 'lbTopPanel2'
-        ExplicitWidth = 58
       end
       object ProgressBar2: TJvProgressBar
         Left = 0
@@ -103,27 +101,25 @@ object LadisProgressForm: TLadisProgressForm
         AlignWithMargins = True
         Left = 0
         Top = 35
-        Width = 422
+        Width = 74
         Height = 13
         Margins.Left = 0
         Margins.Top = 0
         Margins.Right = 0
         Align = alBottom
         Caption = 'lbBottomPanel1'
-        ExplicitWidth = 74
       end
       object lbTopPanel1: TLabel
         AlignWithMargins = True
         Left = 0
         Top = 0
-        Width = 422
+        Width = 58
         Height = 13
         Margins.Left = 0
         Margins.Top = 0
         Margins.Right = 0
         Align = alTop
         Caption = 'lbTopPanel1'
-        ExplicitWidth = 58
       end
       object ProgressBar1: TJvProgressBar
         Left = 0
@@ -154,27 +150,25 @@ object LadisProgressForm: TLadisProgressForm
         AlignWithMargins = True
         Left = 0
         Top = 35
-        Width = 422
+        Width = 74
         Height = 13
         Margins.Left = 0
         Margins.Top = 0
         Margins.Right = 0
         Align = alBottom
         Caption = 'lbBottomPanel3'
-        ExplicitWidth = 74
       end
       object lbTopPanel3: TLabel
         AlignWithMargins = True
         Left = 0
         Top = 0
-        Width = 422
+        Width = 58
         Height = 13
         Margins.Left = 0
         Margins.Top = 0
         Margins.Right = 0
         Align = alTop
         Caption = 'lbTopPanel3'
-        ExplicitWidth = 58
       end
       object ProgressBar3: TJvProgressBar
         Left = 0
