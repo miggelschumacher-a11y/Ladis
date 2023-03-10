@@ -71,8 +71,14 @@ end;
 
 procedure TLadisProgressForm.ExecuteAutoClose;
 begin
-  LadisProgressAction(self);
-  Close;
+  try
+    if not Visible
+    then Show;
+
+    LadisProgressAction(self);
+  finally
+    Close;
+  end;
 end;
 
 procedure TLadisProgressForm.FormClose(Sender: TObject; var Action: TCloseAction);
@@ -164,6 +170,7 @@ begin
 end;
 
 end.
+
 
 
 
