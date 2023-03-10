@@ -277,6 +277,7 @@ type
     mnTestDB: TMenuItem;
     mnProduktionDB: TMenuItem;
     est2: TMenuItem;
+    mnPruefProbenabschluss: TMenuItem;
     procedure Merke;
     procedure MerkeKeyDown(Sender: TObject; var Key: Word;
                            Shift: TShiftState);
@@ -429,6 +430,7 @@ type
     procedure mnTestDBClick(Sender: TObject);
     procedure mnProduktionDBClick(Sender: TObject);
     procedure est2Click(Sender: TObject);
+    procedure mnPruefProbenabschlussClick(Sender: TObject);
   private
     { Private-Deklarationen }
     FprpConnectionString01 : string;
@@ -544,7 +546,7 @@ uses
 // uPrintPDF,
  ShellApi, uWirkstoffForm,   System.IOUtils, uMitarbeiterOrdner, uKonfig, uPbVersandForm, uException, uLafaktuManager,
   Probe4, JclSysInfo, uPbVersand, uPruefsatz, Math, uLafaktuExportForm,
-  uPruefBrow, Kunden2, uGlimsImportForm, uMailManager, uAutoActionDB;
+  uPruefBrow, Kunden2, uGlimsImportForm, uMailManager, uAutoActionDB, uProbeManager, uLadisProgressForm;
 
 
 {$R *.DFM}
@@ -4017,6 +4019,11 @@ begin
   end;
 
   TPruefBrow.StaticShow;
+end;
+
+procedure TMain.mnPruefProbenabschlussClick(Sender: TObject);
+begin
+  TProbeManager.StaticEvalProbenAbschluss;
 end;
 
 procedure TMain.mnTestDBClick(Sender: TObject);
@@ -10378,12 +10385,85 @@ begin
 end;
 
 procedure TMain.est2Click(Sender: TObject);
+var
+  mLadisProgressForm: TLadisProgressForm;
 begin
   if not CheckZugriff(282)
   then begin
     LadisMessage(cKeineBerechtigung + ' (282)!');
     exit;
   end;
+
+//  mLadisProgressForm := TLadisProgressForm.StaticShowProgress('Test-Caption',
+//                                                              100,
+//                                                              'Test-aCaptionTop1',
+//                                                              'Test-aCaptionBottom1',
+//                                                              true, // aShowMemo,
+//                                                              true, // aShowButton
+//                                                              false, // aAutoClose
+//                                                              false, // aResizeable
+//                                                              false // aFreeOnClose
+//                                                              );
+//
+//
+//  mLadisProgressForm.ShowModal;
+//  mLadisProgressForm.Free;
+//
+//  mLadisProgressForm := TLadisProgressForm.StaticShowProgress('Test-Caption',
+//                                                              10,
+//                                                              10,
+//                                                              10,
+//                                                              'Test-aCaptionTop1',
+//                                                              'Test-aCaptionTop2',
+//                                                              'Test-aCaptionTop3',
+//                                                              'Test-aCaptionBottom1',
+//                                                              'Test-aCaptionBottom2',
+//                                                              'Test-aCaptionBottom3',
+//                                                              true, // aShowMemo,
+//                                                              true, // aShowButton
+//                                                              true, // aAutoClose
+//                                                              false, // aResizeable
+//                                                              true, // aFreeOnClose
+//                                                              // TLadisProgressAction
+//                                                              procedure(aLadisProgressForm: TLadisProgressForm)
+//                                                              var
+//                                                              I,j,k: Integer;
+//                                                              begin
+//                                                                  aLadisProgressForm.Show;
+//                                                                  Application.ProcessMessages;
+//                                                                  for I := 0 to aLadisProgressForm.ProgressBar1.Max
+//                                                                  do begin
+//                                                                    aLadisProgressForm.ProgressBar1.StepBy(1);
+//                                                                    aLadisProgressForm.Memo.Lines.Add(Format('Level 1: %d ',[i]));
+//                                                                    Application.ProcessMessages;
+//                                                                    if aLadisProgressForm.Abbruch
+//                                                                    then break;
+//                                                                    aLadisProgressForm.ProgressBar2.Position := 0;
+//                                                                    for j := 0 to aLadisProgressForm.ProgressBar2.Max
+//                                                                    do begin
+//                                                                      aLadisProgressForm.ProgressBar2.StepBy(1);
+//                                                                      aLadisProgressForm.Memo.Lines.Add(Format('Level 2: %d ',[j]));
+//                                                                      Application.ProcessMessages;
+//                                                                      if aLadisProgressForm.Abbruch
+//                                                                      then break;
+//                                                                      aLadisProgressForm.ProgressBar3.Position := 0;
+//                                                                      for k := 0 to aLadisProgressForm.ProgressBar3.Max
+//                                                                      do begin
+//                                                                        aLadisProgressForm.ProgressBar3.StepBy(1);
+//                                                                        aLadisProgressForm.Memo.Lines.Add(Format('Level 3: %d ',[k]));
+//                                                                        Application.ProcessMessages;
+//                                                                        if aLadisProgressForm.Abbruch
+//                                                                        then break;
+//                                                                        Sleep(50);
+//                                                                      end;
+//                                                                    end;
+//                                                                  end;
+//                                                              end
+//                                                              );
+
+
+//  mLadisProgressForm.ShowModal;
+//  mLadisProgressForm.Free;
 
   TMailManager.StaticShowVersandMailBCC;
 end;

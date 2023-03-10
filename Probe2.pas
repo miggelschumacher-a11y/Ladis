@@ -943,7 +943,9 @@ begin
         WinShowIcon(3,3,control);
         if control<>0 then exit;
       end;
-  if Data.PruefAuftrag[j].Status=2
+
+  // TPruefStatus = ( psOffen, psFertig, psZu, psKorr, psAll);
+  if Data.PruefAuftrag[j].Status= 2
     then begin ZurInfo(gx('2848:Dieser Prüfauftrag ist bereits erledigt !')); exit; end;
 
   { 11.11.2010 hier per Match eine Auswahl zulassen und komplett einfügen}
