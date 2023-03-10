@@ -40,8 +40,11 @@ type
   public
     procedure ExecuteAutoClose;
     class function StaticShowProgress(const aFormularCaption: string; aMax1, aMax2, aMax3: Integer; const aCaptionTop1, aCaptionTop2, aCaptionTop3, aCaptionBottom1, aCaptionBottom2, aCaptionBottom3: string; aShowMemo, aMemoScrollbars, aShowButton, aAutoClose, aResizeable, aFreeOnClose: Boolean; const aButtonCaption: string; aLadisProgressAction: TLadisProgressAction = nil): TLadisProgressForm; overload; static;
+    class function StaticShowProgressTripleNoNoMemo(const aFormularCaption: string; aMax1, aMax2, aMax3: Integer; const aCaptionTop1, aCaptionTop2, aCaptionTop3, aCaptionBottom1, aCaptionBottom2, aCaptionBottom3: string; aShowButton, aAutoClose, aResizeable, aFreeOnClose: Boolean; const aButtonCaption: string; aLadisProgressAction: TLadisProgressAction = nil): TLadisProgressForm; overload; static;
     class function StaticShowProgress(const aFormularCaption: string; aMax1, aMax2: Integer; const aCaptionTop1, aCaptionTop2, aCaptionBottom1, aCaptionBottom2: string; aShowMemo, aMemoScrollbars, aShowButton, aAutoClose, aResizeable, aFreeOnClose: Boolean; const aButtonCaption: string; aLadisProgressAction: TLadisProgressAction = nil): TLadisProgressForm; overload; static;
+    class function StaticShowProgressDoubleNoMemo(const aFormularCaption: string; aMax1, aMax2: Integer; const aCaptionTop1, aCaptionTop2, aCaptionBottom1, aCaptionBottom2: string; aShowButton, aAutoClose, aResizeable, aFreeOnClose: Boolean; const aButtonCaption: string; aLadisProgressAction: TLadisProgressAction = nil): TLadisProgressForm; overload; static;
     class function StaticShowProgress(const aFormularCaption: string; aMax1: Integer; const aCaptionTop1, aCaptionBottom1: string; aShowMemo, aMemoScrollbars, aShowButton, aAutoClose, aResizeable, aFreeOnClose: Boolean; const aButtonCaption: string; aLadisProgressAction: TLadisProgressAction = nil): TLadisProgressForm; overload; static;
+    class function StaticShowProgressSingleNoMemo(const aFormularCaption: string; aMax1: Integer; const aCaptionTop1, aCaptionBottom1: string; aShowButton, aAutoClose, aResizeable, aFreeOnClose: Boolean; const aButtonCaption: string; aLadisProgressAction: TLadisProgressAction = nil): TLadisProgressForm; overload; static;
     property AutoClose: Boolean read fAutoClose write fAutoClose;
     property FreeOnClose: Boolean read fFreeOnClose write fFreeOnClose;
     property InProgress: Boolean read fInProgress write fInProgress;
@@ -111,6 +114,10 @@ begin
   result.lbBottomPanel2.Caption := aCaptionBottom2;
   result.lbBottomPanel3.Caption := aCaptionBottom3;
   result.pnMemo.Visible := aShowMemo;
+  result.Memo.Visible := aShowMemo;
+
+  if not result.pnMemo.Visible
+  then result.Height := result.Height - result.pnMemo.Height;
 
   if aMemoScrollbars
   then result.Memo.Scrollbars := ssBoth
@@ -181,7 +188,74 @@ begin
                                                   aLadisProgressAction);
 end;
 
+class function TLadisProgressForm.StaticShowProgressDoubleNoMemo(const aFormularCaption: string; aMax1, aMax2: Integer; const aCaptionTop1, aCaptionTop2, aCaptionBottom1, aCaptionBottom2: string; aShowButton, aAutoClose, aResizeable, aFreeOnClose: Boolean; const aButtonCaption: string; aLadisProgressAction: TLadisProgressAction = nil): TLadisProgressForm;
+begin
+  result := TLadisProgressForm.StaticShowProgress(aFormularCaption,
+                                                  aMax1,
+                                                  aMax2,
+                                                  0, // aMax3
+                                                  aCaptionTop1,
+                                                  aCaptionTop2,
+                                                  '', // aCaptionTop3,
+                                                  aCaptionBottom1,
+                                                  aCaptionBottom2,
+                                                  '', // aCaptionBottom3;
+                                                  false, // aShowMemo,
+                                                  false, // aMemoScrollbars,
+                                                  aShowButton,
+                                                  aAutoClose,
+                                                  aResizeable,
+                                                  aFreeOnClose,
+                                                  aButtonCaption,
+                                                  aLadisProgressAction);
+end;
+
+class function TLadisProgressForm.StaticShowProgressSingleNoMemo(const aFormularCaption: string; aMax1: Integer; const aCaptionTop1, aCaptionBottom1: string; aShowButton, aAutoClose, aResizeable, aFreeOnClose: Boolean; const aButtonCaption: string; aLadisProgressAction: TLadisProgressAction = nil): TLadisProgressForm;
+begin
+  result := TLadisProgressForm.StaticShowProgress(aFormularCaption,
+                                                  aMax1,
+                                                  0, //aMax2,
+                                                  0, // aMax3
+                                                  aCaptionTop1,
+                                                  '', // aCaptionTop2,
+                                                  '', // aCaptionTop3,
+                                                  aCaptionBottom1,
+                                                  '', // aCaptionBottom2,
+                                                  '', // aCaptionBottom3;
+                                                  false, // aShowMemo,
+                                                  false, // aMemoScrollbars,
+                                                  aShowButton,
+                                                  aAutoClose,
+                                                  aResizeable,
+                                                  aFreeOnClose,
+                                                  aButtonCaption,
+                                                  aLadisProgressAction);
+end;
+
+class function TLadisProgressForm.StaticShowProgressTripleNoNoMemo(const aFormularCaption: string; aMax1, aMax2, aMax3: Integer; const aCaptionTop1, aCaptionTop2, aCaptionTop3, aCaptionBottom1, aCaptionBottom2, aCaptionBottom3: string; aShowButton, aAutoClose, aResizeable, aFreeOnClose: Boolean; const aButtonCaption: string; aLadisProgressAction: TLadisProgressAction = nil): TLadisProgressForm;
+begin
+  result := TLadisProgressForm.StaticShowProgress(aFormularCaption,
+                                                  aMax1,
+                                                  aMax2,
+                                                  aMax3,
+                                                  aCaptionTop1,
+                                                  aCaptionTop2,
+                                                  aCaptionTop3,
+                                                  aCaptionBottom1,
+                                                  aCaptionBottom2,
+                                                  aCaptionBottom3,
+                                                  false, // aShowMemo,
+                                                  false, // aMemoScrollbars,
+                                                  aShowButton,
+                                                  aAutoClose,
+                                                  aResizeable,
+                                                  aFreeOnClose,
+                                                  aButtonCaption,
+                                                  aLadisProgressAction);
+end;
+
 end.
+
 
 
 

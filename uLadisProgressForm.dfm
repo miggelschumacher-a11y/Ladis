@@ -1,7 +1,6 @@
 object LadisProgressForm: TLadisProgressForm
   Left = 0
   Top = 0
-  AutoSize = True
   BorderIcons = []
   Caption = 'Verarbeitungs-Fortschritt'
   ClientHeight = 315
