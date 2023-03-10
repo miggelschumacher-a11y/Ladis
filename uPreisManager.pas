@@ -142,6 +142,7 @@ begin
                                           true, // aAutoClose
                                           false, // aResizeable
                                           true, // aFreeOnClose
+                                          // TLadisProgressAction
                                           procedure(aLadisProgressForm: TLadisProgressForm)
                                           var
                                             i: integer;
@@ -151,7 +152,7 @@ begin
                                               mAnalyse := AnalysenListe[i];
 
                                               aLadisProgressForm.ProgressBar1.StepBy(1);
-                                              aLadisProgressForm.Memo.Lines.Add(Format('Analyse %d --- %s',[mAnalyse.LadisAnalyse.Nummer,Strip(mAnalyse.LadisAnalyse.Oberbegriff)]);
+                                              aLadisProgressForm.Memo.Lines.Add(Format('Analyse %d --- %s',[mAnalyse.LadisAnalyse.Nummer,Strip(mAnalyse.LadisAnalyse.Oberbegriff)]));
                                               Application.ProcessMessages;
 
                                               if aLadisProgressForm.Abbruch
@@ -167,48 +168,54 @@ begin
                                                             '' + cDelimiterCSV + // Kein VkPreis2
                                                             '' // Keine SatzNr
                                                             );
-//                                              SendMessage(Application.MainFormHandle,cOnProgressbar,Integer(TProgressbarAction.pbaProgress),Integer(fProgressbarData));
                                             end; //for
-                                          end
+
+                                            aLadisProgressForm.ProgressBar1.Max := PaketList.Count-1;
+                                            aLadisProgressForm.ProgressBar1.Position := 0;
+                                            aLadisProgressForm.lbTopPanel1.Caption := 'Erstelle Paket-Preis-CSV-Daten';
+
+                                            for I := 0 to PaketList.Count-1
+                                            do begin
+                                              mPaket := PaketList[i];
+
+                                              aLadisProgressForm.ProgressBar1.StepBy(1);
+                                              aLadisProgressForm.Memo.Lines.Add(Format('Paket %d --- %s',[mPaket.LadisPaket.Nummer,RemoveDelimter(Strip(mPaket.LadisPaket.Kuerzel))]));
+                                              Application.ProcessMessages;
+
+                                              mCsvDaten.Add(cPreisKategorie01[TPreisKategorie01.pkago01Paket] + cDelimiterCSV +
+                                                            RemoveDelimter(Strip(mPaket.LadisPaket.Kuerzel)) + cDelimiterCSV +
+                                                            IntToStr(mPaket.LadisPaket.Nummer)   + cDelimiterCSV +
+                                                            FormatFloat('0.00', mPaket.LadisPaket.VkPreis[Integer(pkago02VkPreis)]) + cDelimiterCSV +
+                                                            FormatFloat('0.00', mPaket.LadisPaket.VkPreis[Integer(pkago02SonderPreis)]) + cDelimiterCSV +
+                                                            FormatFloat('0.00', mPaket.LadisPaket.VkPreis[Integer(pkago02PreisKat2)]) + cDelimiterCSV +
+                                                            FormatFloat('0.00', mPaket.LadisPaket.VkPreis[Integer(pkago02PreisKat4)]) + cDelimiterCSV +
+                                                            '' + cDelimiterCSV + // Kein VkPreis2
+                                                            '' // Keine SatzNr
+                                                            );
+                                            end; //for
+                                          end // <<< // TLadisProgressAction
                                           );
 
-//    fProgressbarData.Info := 'Erstelle Analysen-Preis-CSV-Daten';
-//    fProgressbarData.Max := AnalysenListe.Count;
+                                          );
+
+//    fProgressbarData.Info := 'Erstelle Paket-Preis-CSV-Daten';
+//    fProgressbarData.Max := PaketList.Count;
 //    SendMessage(Application.MainFormHandle,cOnProgressbar,Integer(TProgressbarAction.pbaStart),Integer(fProgressbarData));
-//    for I := 0 to AnalysenListe.Count-1 do begin
-//      mAnalyse := AnalysenListe[i];
-//      mCsvDaten.Add (cPreisKategorie01[TPreisKategorie01.pkago01Analyse] + cDelimiterCSV +
-//                    RemoveDelimter(Strip(mAnalyse.LadisAnalyse.Oberbegriff)) + cDelimiterCSV +
-//                    IntToStr(mAnalyse.LadisAnalyse.Nummer)   + cDelimiterCSV +
-//                    FormatFloat('0.00', mAnalyse.LadisAnalyse.VkPreis[Integer(pkago02VkPreis)]) + cDelimiterCSV +
-//                    FormatFloat('0.00', mAnalyse.LadisAnalyse.VkPreis[Integer(pkago02SonderPreis)]) + cDelimiterCSV +
-//                    FormatFloat('0.00', mAnalyse.LadisAnalyse.VkPreis[Integer(pkago02PreisKat2)]) + cDelimiterCSV +
-//                    FormatFloat('0.00', mAnalyse.LadisAnalyse.VkPreis[Integer(pkago02PreisKat4)]) + cDelimiterCSV +
+//    for I := 0 to PaketList.Count-1 do begin
+//      mPaket := PaketList[i];
+//      mCsvDaten.Add(cPreisKategorie01[TPreisKategorie01.pkago01Paket] + cDelimiterCSV +
+//                    RemoveDelimter(Strip(mPaket.LadisPaket.Kuerzel)) + cDelimiterCSV +
+//                    IntToStr(mPaket.LadisPaket.Nummer)   + cDelimiterCSV +
+//                    FormatFloat('0.00', mPaket.LadisPaket.VkPreis[Integer(pkago02VkPreis)]) + cDelimiterCSV +
+//                    FormatFloat('0.00', mPaket.LadisPaket.VkPreis[Integer(pkago02SonderPreis)]) + cDelimiterCSV +
+//                    FormatFloat('0.00', mPaket.LadisPaket.VkPreis[Integer(pkago02PreisKat2)]) + cDelimiterCSV +
+//                    FormatFloat('0.00', mPaket.LadisPaket.VkPreis[Integer(pkago02PreisKat4)]) + cDelimiterCSV +
 //                    '' + cDelimiterCSV + // Kein VkPreis2
 //                    '' // Keine SatzNr
 //                    );
 //      SendMessage(Application.MainFormHandle,cOnProgressbar,Integer(TProgressbarAction.pbaProgress),Integer(fProgressbarData));
 //    end; //for
 //    SendMessage(Application.MainFormHandle,cOnProgressbar,Integer(TProgressbarAction.pbaEnd),Integer(fProgressbarData));
-
-    fProgressbarData.Info := 'Erstelle Paket-Preis-CSV-Daten';
-    fProgressbarData.Max := PaketList.Count;
-    SendMessage(Application.MainFormHandle,cOnProgressbar,Integer(TProgressbarAction.pbaStart),Integer(fProgressbarData));
-    for I := 0 to PaketList.Count-1 do begin
-      mPaket := PaketList[i];
-      mCsvDaten.Add(cPreisKategorie01[TPreisKategorie01.pkago01Paket] + cDelimiterCSV +
-                    RemoveDelimter(Strip(mPaket.LadisPaket.Kuerzel)) + cDelimiterCSV +
-                    IntToStr(mPaket.LadisPaket.Nummer)   + cDelimiterCSV +
-                    FormatFloat('0.00', mPaket.LadisPaket.VkPreis[Integer(pkago02VkPreis)]) + cDelimiterCSV +
-                    FormatFloat('0.00', mPaket.LadisPaket.VkPreis[Integer(pkago02SonderPreis)]) + cDelimiterCSV +
-                    FormatFloat('0.00', mPaket.LadisPaket.VkPreis[Integer(pkago02PreisKat2)]) + cDelimiterCSV +
-                    FormatFloat('0.00', mPaket.LadisPaket.VkPreis[Integer(pkago02PreisKat4)]) + cDelimiterCSV +
-                    '' + cDelimiterCSV + // Kein VkPreis2
-                    '' // Keine SatzNr
-                    );
-      SendMessage(Application.MainFormHandle,cOnProgressbar,Integer(TProgressbarAction.pbaProgress),Integer(fProgressbarData));
-    end; //for
-    SendMessage(Application.MainFormHandle,cOnProgressbar,Integer(TProgressbarAction.pbaEnd),Integer(fProgressbarData));
 
     fProgressbarData.Info := 'Erstelle Fix-Para-Preis-CSV-Daten';
     fProgressbarData.Max := FixParaList.Count;
