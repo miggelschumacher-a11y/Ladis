@@ -137,6 +137,7 @@ begin
                                           'Erstelle Datensicherung --- Analysen-Preis-CSV-Daten',
                                           '', // aCaptionBottom1
                                           true, // aShowMemo,
+                                          false, //aMemoScrollbars
                                           true, // aShowButton
                                           true, // aAutoClose
                                           false, // aResizeable

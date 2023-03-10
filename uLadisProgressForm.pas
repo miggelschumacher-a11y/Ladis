@@ -39,9 +39,9 @@ type
     fAbbruch: Boolean;
   public
     procedure ExecuteAutoClose;
-    class function StaticShowProgress(const aFormularCaption: string; aMax1, aMax2, aMax3: Integer; const aCaptionTop1, aCaptionTop2, aCaptionTop3, aCaptionBottom1, aCaptionBottom2, aCaptionBottom3: string; aShowMemo, aShowButton, aAutoClose, aResizeable, aFreeOnClose: Boolean; const aButtonCaption: string; aLadisProgressAction: TLadisProgressAction = nil): TLadisProgressForm; overload; static;
-    class function StaticShowProgress(const aFormularCaption: string; aMax1, aMax2: Integer; const aCaptionTop1, aCaptionTop2, aCaptionBottom1, aCaptionBottom2: string; aShowMemo, aShowButton, aAutoClose, aResizeable, aFreeOnClose: Boolean; const aButtonCaption: string; aLadisProgressAction: TLadisProgressAction = nil): TLadisProgressForm; overload; static;
-    class function StaticShowProgress(const aFormularCaption: string; aMax1: Integer; const aCaptionTop1, aCaptionBottom1: string; aShowMemo, aShowButton, aAutoClose, aResizeable, aFreeOnClose: Boolean; const aButtonCaption: string; aLadisProgressAction: TLadisProgressAction = nil): TLadisProgressForm; overload; static;
+    class function StaticShowProgress(const aFormularCaption: string; aMax1, aMax2, aMax3: Integer; const aCaptionTop1, aCaptionTop2, aCaptionTop3, aCaptionBottom1, aCaptionBottom2, aCaptionBottom3: string; aShowMemo, aMemoScrollbars, aShowButton, aAutoClose, aResizeable, aFreeOnClose: Boolean; const aButtonCaption: string; aLadisProgressAction: TLadisProgressAction = nil): TLadisProgressForm; overload; static;
+    class function StaticShowProgress(const aFormularCaption: string; aMax1, aMax2: Integer; const aCaptionTop1, aCaptionTop2, aCaptionBottom1, aCaptionBottom2: string; aShowMemo, aMemoScrollbars, aShowButton, aAutoClose, aResizeable, aFreeOnClose: Boolean; const aButtonCaption: string; aLadisProgressAction: TLadisProgressAction = nil): TLadisProgressForm; overload; static;
+    class function StaticShowProgress(const aFormularCaption: string; aMax1: Integer; const aCaptionTop1, aCaptionBottom1: string; aShowMemo, aMemoScrollbars, aShowButton, aAutoClose, aResizeable, aFreeOnClose: Boolean; const aButtonCaption: string; aLadisProgressAction: TLadisProgressAction = nil): TLadisProgressForm; overload; static;
     property AutoClose: Boolean read fAutoClose write fAutoClose;
     property FreeOnClose: Boolean read fFreeOnClose write fFreeOnClose;
     property InProgress: Boolean read fInProgress write fInProgress;
@@ -76,7 +76,6 @@ begin
     then Show;
 
     LadisProgressAction(self);
-    btnAktion.Caption := 'Schliessen';
   finally
     Close;
   end;
@@ -95,7 +94,7 @@ begin
 //  btnAktion.Left := pnMemo.Left + pnMemo.Width - btnAktion.Width; // right
 end;
 
-class function TLadisProgressForm.StaticShowProgress(const aFormularCaption: string; aMax1, aMax2, aMax3: Integer; const aCaptionTop1, aCaptionTop2, aCaptionTop3, aCaptionBottom1, aCaptionBottom2, aCaptionBottom3: string; aShowMemo, aShowButton, aAutoClose, aResizeable, aFreeOnClose: Boolean; const aButtonCaption: string; aLadisProgressAction: TLadisProgressAction = nil): TLadisProgressForm;
+class function TLadisProgressForm.StaticShowProgress(const aFormularCaption: string; aMax1, aMax2, aMax3: Integer; const aCaptionTop1, aCaptionTop2, aCaptionTop3, aCaptionBottom1, aCaptionBottom2, aCaptionBottom3: string; aShowMemo, aMemoScrollbars, aShowButton, aAutoClose, aResizeable, aFreeOnClose: Boolean; const aButtonCaption: string; aLadisProgressAction: TLadisProgressAction = nil): TLadisProgressForm;
 begin
   result := TLadisProgressForm.Create(Application);
   result.Caption := aFormularCaption;
@@ -112,6 +111,11 @@ begin
   result.lbBottomPanel2.Caption := aCaptionBottom2;
   result.lbBottomPanel3.Caption := aCaptionBottom3;
   result.pnMemo.Visible := aShowMemo;
+
+  if aMemoScrollbars
+  then result.Memo.Scrollbars := ssBoth
+  else result.Memo.Scrollbars := ssNone;
+
   result.pnButton.Visible := aShowButton;
   result.LadisProgressAction := aLadisProgressAction;
   result.FreeOnClose := aFreeOnClose;
@@ -133,7 +137,7 @@ begin
   end;
 end;
 
-class function TLadisProgressForm.StaticShowProgress(const aFormularCaption: string; aMax1, aMax2: Integer; const aCaptionTop1, aCaptionTop2, aCaptionBottom1, aCaptionBottom2: string; aShowMemo, aShowButton, aAutoClose, aResizeable, aFreeOnClose: Boolean; const aButtonCaption: string; aLadisProgressAction: TLadisProgressAction = nil): TLadisProgressForm;
+class function TLadisProgressForm.StaticShowProgress(const aFormularCaption: string; aMax1, aMax2: Integer; const aCaptionTop1, aCaptionTop2, aCaptionBottom1, aCaptionBottom2: string; aShowMemo, aMemoScrollbars, aShowButton, aAutoClose, aResizeable, aFreeOnClose: Boolean; const aButtonCaption: string; aLadisProgressAction: TLadisProgressAction = nil): TLadisProgressForm;
 begin
   result := TLadisProgressForm.StaticShowProgress(aFormularCaption,
                                                   aMax1,
@@ -146,6 +150,7 @@ begin
                                                   aCaptionBottom2,
                                                   '', // aCaptionBottom3;
                                                   aShowMemo,
+                                                  aMemoScrollbars,
                                                   aShowButton,
                                                   aAutoClose,
                                                   aResizeable,
@@ -154,7 +159,7 @@ begin
                                                   aLadisProgressAction);
 end;
 
-class function TLadisProgressForm.StaticShowProgress(const aFormularCaption: string; aMax1: Integer; const aCaptionTop1, aCaptionBottom1: string; aShowMemo, aShowButton, aAutoClose, aResizeable, aFreeOnClose: Boolean; const aButtonCaption: string; aLadisProgressAction: TLadisProgressAction = nil): TLadisProgressForm;
+class function TLadisProgressForm.StaticShowProgress(const aFormularCaption: string; aMax1: Integer; const aCaptionTop1, aCaptionBottom1: string; aShowMemo, aMemoScrollbars, aShowButton, aAutoClose, aResizeable, aFreeOnClose: Boolean; const aButtonCaption: string; aLadisProgressAction: TLadisProgressAction = nil): TLadisProgressForm;
 begin
   result := TLadisProgressForm.StaticShowProgress(aFormularCaption,
                                                   aMax1,
@@ -167,6 +172,7 @@ begin
                                                   '', // aCaptionBottom2,
                                                   '', // aCaptionBottom3;
                                                   aShowMemo,
+                                                  aMemoScrollbars,
                                                   aShowButton,
                                                   aAutoClose,
                                                   aResizeable,
@@ -176,6 +182,7 @@ begin
 end;
 
 end.
+
 
 
 

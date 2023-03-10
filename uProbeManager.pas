@@ -685,6 +685,7 @@ begin
                                           'Prüfe Probenabschluss',
                                           '', // aCaptionBottom1
                                           true, // aShowMemo,
+                                          false, //aMemoScrollbars
                                           true, // aShowButton
                                           true, // aAutoClose
                                           false, // aResizeable
