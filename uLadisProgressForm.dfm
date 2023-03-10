@@ -241,7 +241,7 @@ object LadisProgressForm: TLadisProgressForm
         Top = 0
         Width = 75
         Height = 25
-        Caption = 'Schliessen'
+        Caption = 'Abbruch'
         TabOrder = 0
         OnClick = btnAktionClick
       end

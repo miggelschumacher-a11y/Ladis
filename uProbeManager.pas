@@ -3,7 +3,7 @@ unit uProbeManager;
 interface
 
 uses uLadisDB, uProbe, JvDataSource, uPruefsatz, uKunde, uAnalyse, Classes,
-     uFehlerForm, uFehler, JvDBUltimGrid, Vcl.DBGrids, uException ;
+     uFehlerForm, uFehler, JvDBUltimGrid, Vcl.DBGrids, uException, uLadisProgressForm ;
 
 type
 //  ELadeEinenPruefauftrag = class(ELadisException)
@@ -673,24 +673,49 @@ end;
 
 class procedure TProbeManager.StaticEvalProbenAbschluss;
 var
-  pn, sn, i, mFileSize : Integer;
-  found: Boolean;
-  mProbensatz : ProbenType;
+  mFileSize : Integer;
   mProbe: TProbe;
 begin
   mFileSize := fFilesize(fProben);
+
   mProbe:= TProbe.Create;
   try
-    for sn := 1 to mFileSize-1
-    do begin
-      LoadProbe(sn, mProbensatz);
-      mProbe.LadisProbe := mProbensatz;
-      if mProbe.EvalAbschluss()
-      then begin
-        mProbensatz.Abgeschlossen := 1;
-        SaveProbe(sn,mProbensatz);
-      end;//if
-    end;
+    TLadisProgressForm.StaticShowProgress('Proben abschliessen',
+                                          mFileSize,
+                                          'Prüfe Probenabschluss',
+                                          '', // aCaptionBottom1
+                                          true, // aShowMemo,
+                                          true, // aShowButton
+                                          true, // aAutoClose
+                                          false, // aResizeable
+                                          true, // aFreeOnClose
+                                          '', // aButtonCaption
+                                          // TLadisProgressAction
+                                          procedure(aLadisProgressForm: TLadisProgressForm)
+                                          var
+                                            pn, sn, i : Integer;
+                                            found: Boolean;
+                                            mProbensatz : ProbenType;
+                                          begin
+                                            for sn := 1 to mFileSize-1
+                                            do begin
+                                              LoadProbe(sn, mProbensatz);
+                                              mProbe.LadisProbe := mProbensatz;
+                                              aLadisProgressForm.ProgressBar1.StepBy(1);
+                                              aLadisProgressForm.Memo.Lines.Add(Format('Prüfe PI %s',[mProbe.GetPI]));
+                                              Application.ProcessMessages;
+
+                                              if mProbe.EvalAbschluss(aLadisProgressForm)
+                                              then begin
+                                                if aLadisProgressForm.Abbruch
+                                                then break;
+
+                                                mProbensatz.Abgeschlossen := 1;
+                                                SaveProbe(sn,mProbensatz);
+                                              end;//if
+                                            end;
+                                          end// <<< TLadisProgressAction
+                                          );
   finally
     mProbe.Free;
   end;

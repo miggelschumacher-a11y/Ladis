@@ -8,7 +8,7 @@ uses
   {$endif}
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs, Typen, Mvz,uException,
   uPruefSatz, uKunde, System.Generics.Collections, Generics.Collections, uObjectList, uProbeConst,
-  System.Generics.Defaults, uAnalyseDB, uNummernliste, uBasisList;
+  System.Generics.Defaults, uAnalyseDB, uNummernliste, uBasisList, uLadisProgressForm;
 
 type
   TVorgabeTageFn = function (out aVorgabeTage : integer): Boolean of object;
@@ -115,7 +115,7 @@ type
     Wenn alle abgeschlossen sind, wird auch die Probe abgeschlossen.
     Der Parameter "aAbschlussWennKeineAnalysenVorhanden" entscheidet, ob die Probe abgeschlossen wird wenn sie keine Analysen enthält
     }
-    function EvalAbschluss(aAbschlussWennKeineAnalysenVorhanden: Boolean = false): Boolean;
+    function EvalAbschluss(aLadisProgressForm: TLadisProgressForm; aAbschlussWennKeineAnalysenVorhanden: Boolean = false): Boolean;
     class function StaticExtractPiDat(const aPI: string): Integer; static;
     class function StaticGenehmigt(aLadisProbe: ProbenType; aUlfd: Integer): Boolean; static;
     class function StaticExtractPiJahr(const aPI: string): Integer; static;
@@ -327,9 +327,9 @@ Wenn nicht, wird der Status aller Prüfaufträge, die eine Analyse-Nummer haben, g
 Wenn alle abgeschlossen sind, wird auch die Probe abgeschlossen.
 Der Parameter "aAbschlussWennKeineAnalysenVorhanden" entscheidet, ob die Probe abgeschlossen wird wenn sie keine Analysen enthält
 }
-function TProbe.EvalAbschluss(aAbschlussWennKeineAnalysenVorhanden: Boolean = false): Boolean;
+function TProbe.EvalAbschluss(aLadisProgressForm: TLadisProgressForm; aAbschlussWennKeineAnalysenVorhanden: Boolean = false): Boolean;
 var
-  i : integer;
+  i: integer;
   mAlleAbgeschlossen: Boolean;
   mAnalysenVorhanden: Boolean;
   mPruefSatz: TPruefSatz;
@@ -338,11 +338,18 @@ begin
   try
     mAlleAbgeschlossen := true;
     mAnalysenVorhanden := false;
+
     for I := 1 to Length(fLadisProbe.PruefAuftrag)
     do begin
+      if aLadisProgressForm.Abbruch
+      then exit;
+
+      aLadisProgressForm.ProgressBar2.StepBy(1);
+      aLadisProgressForm.Memo.Lines.Add(Format('PI %s --- Ulfd: %d',[GetPI,i]));
+      Application.ProcessMessages;
+
       if(fLadisProbe.PruefAuftrag[i].Art <= 0)
       then continue;
-
 
       if mPruefSatz.LoadPruefsatz(GetPruefKey(fLadisProbe.PiDat,fLadisProbe.PiLfd,i))
       then begin

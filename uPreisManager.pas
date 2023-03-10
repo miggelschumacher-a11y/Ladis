@@ -141,6 +141,7 @@ begin
                                           true, // aAutoClose
                                           false, // aResizeable
                                           true, // aFreeOnClose
+                                          '', // aButtonCaption
                                           // TLadisProgressAction
                                           procedure(aLadisProgressForm: TLadisProgressForm)
                                           var
