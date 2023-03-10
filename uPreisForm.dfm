@@ -894,8 +894,8 @@ object PreisForm: TPreisForm
             object grdFixParaPreise: TDBCtrlGrid
               Left = 0
               Top = 0
-              Width = 913
-              Height = 531
+              Width = 911
+              Height = 528
               Hint = 'Doppelklick '#246'ffnet Fix-Parameter'
               Align = alClient
               ColCount = 3
@@ -909,6 +909,8 @@ object PreisForm: TPreisForm
               SelectedColor = clSilver
               ShowHint = True
               OnDblClick = grdFixParaPreiseDblClick
+              ExplicitWidth = 913
+              ExplicitHeight = 531
               object DBText5: TDBText
                 Left = 5
                 Top = 6
