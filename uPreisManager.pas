@@ -117,10 +117,9 @@ begin
 
   mCsvDaten := TStringlistEx.Create;
   try
-    if (Trim(aDateiname) = '') then
-      mDateiname := TDatei.StaticUniqueFileName(PreisOrdnerDASI, 'Preise', '.csv', TUniqueFileTyp.uqfDateTime)
-    else
-      mDateiname := aDateiname;
+    if (Trim(aDateiname) = '')
+    then mDateiname := TDatei.StaticUniqueFileName(PreisOrdnerDASI, 'Preise', '.csv', TUniqueFileTyp.uqfDateTime)
+    else mDateiname := aDateiname;
 
     mCsvDaten.Add(GetEnumName(TypeInfo(TPreisSpaltenCSV),Ord(TPreisSpaltenCSV.Kategorie)) + cDelimiterCSV +
                   GetEnumName(TypeInfo(TPreisSpaltenCSV),Ord(TPreisSpaltenCSV.Bezeichnung)) + cDelimiterCSV +
@@ -219,8 +218,8 @@ begin
                                                   end; //for
                                                 end // <<< // TLadisProgressAction
                                                 );
-
     Application.ProcessMessages;
+
     if(mCsvDaten.Count > 0)
     then mCsvDaten.SaveToFile(mDateiname);
   finally
