@@ -6918,8 +6918,8 @@ var
   mAnzahlPBG, mAnz, m, n : integer;
   mPruefSatz : TPruefsatz;
 begin {DruckeProbenBegleitscheine}
-  if not Assigned(aProbe) then
-  begin
+  if not Assigned(aProbe)
+  then begin
     LadisMessage('Fehler in "DruckeProbenBegleitscheine1" -> "aProbenListe" ist nicht gesetzt!');
     exit;
   end;
@@ -6952,13 +6952,17 @@ begin {DruckeProbenBegleitscheine}
         begin
           if (Pos(ups('Füllmenge'),ups(AnSatz.Oberbegriff)) > 0) then
           begin
-            if (not found_FM) then DruckeVorblatt_(Drucker);
-              found_FM := True;
+            if (not found_FM)
+            then DruckeVorblatt_(Drucker);
+
+            found_FM := True;
           end
           else
           begin
-            if (not found_MB) then DruckeVorblatt(Drucker);
-              found_MB := True;
+            if (not found_MB)
+            then DruckeVorblatt(Drucker);
+
+            found_MB := True;
           end;
         end
         else
@@ -6972,16 +6976,20 @@ begin {DruckeProbenBegleitscheine}
               ((AnSatz.Nummer div 10)=1107581) or                                 //XF 09.01.2017
               ((AnSatz.Nummer div 10)=1107572) or                                 //XF 09.01.2017
               ((AnSatz.Nummer div 10)=1107573)                                    //XF 09.01.2017
-              ) then                                                              //XF 24.08.2016
+              )
+          then
           begin
-            if (not found_MB) then
-              DruckeVorblatt(Drucker); //KAF 18.08.2015
+            if (not found_MB)
+            then DruckeVorblatt(Drucker); //KAF 18.08.2015
+
             found_MB := True;
           end;
 
           if (Pos(ups('Füllmenge'),ups(AnSatz.Oberbegriff)) > 0) then
           begin
-            if (not found_FM) then DruckeVorblatt_(Drucker); //XF 24.09.2015
+            if (not found_FM)
+            then DruckeVorblatt_(Drucker); //XF 24.09.2015
+
             found_FM := True;
           end;
           //
@@ -6989,7 +6997,9 @@ begin {DruckeProbenBegleitscheine}
           if (((AnSatz.Nummer div 10)=1103628) or ((AnSatz.Nummer div 10)=1036290) or
               ((AnSatz.Nummer div 10)=1036380) or ((AnSatz.Nummer div 10)=1036281)) then
           begin
-            if (not found_SK) then DruckeVorblattSnsrk(Drucker);
+            if (not found_SK)
+            then DruckeVorblattSnsrk(Drucker);
+
             found_SK := True;
           end;
           //XF 06.09.2016 Ende
@@ -6998,10 +7008,8 @@ begin {DruckeProbenBegleitscheine}
 
         // MS 04.06.2019
         // Vorblatt für 'Kristallisation Honig'
-        if (Pos(ups('Kristallisation Honig'),ups(AnSatz.Oberbegriff)) > 0) then
-        begin
-          DruckeVorblattK_Honig(Drucker);
-        end;
+        if (Pos(ups('Kristallisation Honig'),ups(AnSatz.Oberbegriff)) > 0)
+        then DruckeVorblattK_Honig(Drucker);
       end;//if
     finally
       i:=i+1;
@@ -7034,24 +7042,26 @@ begin {DruckeProbenBegleitscheine}
 
         if bm=0 then
         begin
-          if IsPrintBioMibi then //KAF 18.06.2015
-          begin
+          if IsPrintBioMibi
+          then begin //KAF 18.06.2015
             if (mPruefSatz.LadisPruefsatz.Analyseart = BioMibiCode)
             OR (mPruefSatz.LadisPruefsatz.Analyseart = BioMibiFumiCode)
-            or isDeckblattAnalyse(mPruefSatz.LadisPruefsatz.Analyseart) then
-             DruckeEinzelProbenBegleitschein1(mPruefSatz.LadisPruefsatz.ULfd ,0,Data,Drucker, kopiegedruckt, kopiedrucken, IsPrintBioMibi, MibiRefDatumPBg)
+            or isDeckblattAnalyse(mPruefSatz.LadisPruefsatz.Analyseart)
+            then DruckeEinzelProbenBegleitschein1(mPruefSatz.LadisPruefsatz.ULfd ,0,Data,Drucker, kopiegedruckt, kopiedrucken, IsPrintBioMibi, MibiRefDatumPBg)
           end
-          else
-            DruckeEinzelProbenBegleitschein(mPruefSatz.LadisPruefsatz.ULfd ,0,Data,Drucker, kopiegedruckt, kopiedrucken)
+          else DruckeEinzelProbenBegleitschein(mPruefSatz.LadisPruefsatz.ULfd ,0,Data,Drucker, kopiegedruckt, kopiedrucken)
         end
-        else
-          for j:=1 to 9 do
+        else begin
+          for j:=1 to 9
+          do  begin
             if Isset(j,bm) and not IsPrintBioMibi //KAF 18.06.2015
-              then DruckeEinzelProbenBegleitschein(mPruefSatz.LadisPruefsatz.ULfd ,j,Data,Drucker, kopiegedruckt, kopiedrucken);
-      end;//for
+            then DruckeEinzelProbenBegleitschein(mPruefSatz.LadisPruefsatz.ULfd ,j,Data,Drucker, kopiegedruckt, kopiedrucken);
+
+          end;//for
+        end;; // if
 
       TPerformanceInfoData.StaticDruckZeitpunktPBS(Main.CurrentConString, ValI(TProbe.Static_GetPI(Data)), mPruefSatz.LadisPruefsatz.Analyseart, mPruefSatz.LadisPruefsatz.ULfd)
-    end;
+    end; //if
   end;// for
 end; {DruckeProbenBegleitscheine}
 
