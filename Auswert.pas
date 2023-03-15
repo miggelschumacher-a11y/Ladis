@@ -5497,8 +5497,12 @@ var i,j,mx,sn,Seite,FusstextZeilen,Tabs,FormularNr : integer;
     begin
       Stl.Clear;
       fn:=NormDirVz+'KOPF'+Stri(KopfNr)+'.DES';               //##
-      if FileExists(fn)=false then fn:=NormDirVz+'LAFAKTU\KOPF'+Stri(KopfNr)+'.DES';  //##
-      if FileExists(fn)=false then exit;
+      if FileExists(fn)=false
+      then fn:=NormDirVz+'LAFAKTU\KOPF'+Stri(KopfNr)+'.DES';  //##
+
+      if FileExists(fn)=false
+      then raise ELadisException.CreateFmt('Modul:Auswert - Procedure:AuftragDrucken'+#13#10+'Datei "%s" ist nicht vorhanden!',[fn]);
+
       try
         fs:=TFileStream.Create(fn,fmShareDenyNone or fmOpenRead);
       except
@@ -5804,6 +5808,12 @@ var i,j,mx,sn,Seite,FusstextZeilen,Tabs,FormularNr : integer;
           if IntertekFlag=10
           then i:=27;
 
+          // MS 15.03.2023
+          // 2.Seite (
+          if IntertekFlag=11
+          then i:=28;
+
+          // Entsprechend des Wertes von i muss die Datei KOPFXX.DES im Ladis- oder Lafaktu-Verzeichnis vorhanden sein!
           LoadKopfText(Stl,i); // 2.Seite
           if DokuArt=4
             then BriefkopfInterpreter(Stl,Drucker)
@@ -6740,8 +6750,8 @@ var i,j,mx,sn,Seite,FusstextZeilen,Tabs,FormularNr : integer;
              st:=st +  '@@sa' + gx('5769:Fax: +49 (0) 421 65 727 222')+'@@';
              st:=st +  '@@sa' + ''+'@@';
              st:=st +  '@@sa' + gx('5770:Place of Business: Bremen')+'@@';
-             st:=st +  '@@sa' + gx('5771:Managing Directors: Reinhold Gehling')+'@@';
-//             st:=st +  '@@sa' + 'Managing Directors: '+TKonfigData.StaticLadeCEO()+'@@';
+//             st:=st +  '@@sa' + gx('5771:Managing Directors: Reinhold Gehling')+'@@';
+             st:=st +  '@@sa' + 'Managing Directors: '+TKonfigData.StaticLadeCEO()+'@@';
 
 
              st:=st +  '@@sa' + gx('5772:Registration Office: Amtsgericht Bremen, HRB 28046')+'@@';
@@ -6786,8 +6796,8 @@ var i,j,mx,sn,Seite,FusstextZeilen,Tabs,FormularNr : integer;
              st:=st +  '@@sa' + gx('5749:Fax: +49 (0) 421 65 727 222')+'@@';
              st:=st +  '@@sa' + ''+'@@';
              st:=st +  '@@sa' + gx('5750:Place of Business: Bremen')+'@@';
-             st:=st +  '@@sa' + gx('5751:Managing Directors: Reinhold Gehling')+'@@';
-//             st:=st +  '@@sa' + 'Managing Directors: '+TKonfigData.StaticLadeCEO()+'@@';
+//             st:=st +  '@@sa' + gx('5751:Managing Directors: Reinhold Gehling')+'@@';
+             st:=st +  '@@sa' + 'Managing Directors: '+TKonfigData.StaticLadeCEO()+'@@';
              st:=st +  '@@sa' + gx('5752:Registration Office: Amtsgericht Bremen, HRB 28046')+'@@';
 //XF 16.06.2014 Ende
           end;
@@ -6842,6 +6852,11 @@ begin
     if Data.RechDat >= DatumGeti(1,9,2021)
     then IntertekFlag:=10;
 
+    // MS 15.03.2023
+    if Data.RechDat >= DatumGeti(20,03,2023)
+    then IntertekFlag:=11;
+
+
     for i:=1 to Paramcount do if ParamStr(i)='/I' then IntertekFlag:=9;  //##   //MD 27.12.2011 //MD 28.08.2012 //MD 30.01.2013
   end
   else begin
@@ -6887,6 +6902,11 @@ begin
   // 1.Seite ab 01.09.2021
   if IntertekFlag=10
   then i:=27;
+
+  // MS 15.03.2023
+  if IntertekFlag=11
+  then i:=28;
+
 
   LoadKopfText(Stl,i);
   Seite:=1;
