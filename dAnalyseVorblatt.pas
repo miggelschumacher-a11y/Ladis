@@ -1,0 +1,114 @@
+unit dAnalyseVorblatt;
+
+interface
+
+uses
+  System.SysUtils, System.Classes, Data.DB, Data.Win.ADODB;
+
+type
+  TAnalyseVorblattDB = class(TDataModule)
+    qrAnalyseVorblatt: TADOQuery;
+    procedure DataModuleCreate(Sender: TObject);
+    procedure DataModuleDestroy(Sender: TObject);
+  private
+    fWhereSql: TStringList;
+    function LadeDaten(aNM_ID: Integer; const aVorblattBez: string; aLoadImg: Boolean; aQuery: TADOQuery = nil): Boolean;
+    procedure MakeSelectSql(aQuery: TADOQuery; aLoadImg: Boolean = true);
+    procedure PrepID_WhereSql;
+    procedure PrepNameWhereSql;
+  end;
+
+implementation
+
+{
+************************************************************************************************************************************************************************************************************************************************ TAnalyseVorblattDB ************************************************************************************************************************************************************************************************************************************************
+}
+procedure TAnalyseVorblattDB.DataModuleCreate(Sender: TObject);
+begin
+  fWhereSql:= TStringList.Create;
+end;
+
+procedure TAnalyseVorblattDB.DataModuleDestroy(Sender: TObject);
+begin
+  fWhereSql.Free;
+end;
+
+function TAnalyseVorblattDB.LadeDaten(aNM_ID: Integer; const aVorblattBez: string; aLoadImg: Boolean; aQuery: TADOQuery = nil): Boolean;
+var
+  mPara : TParameter;
+  mPtrQuery: TADOQuery;
+begin
+  if Assigned(aQuery)
+  then mPtrQuery := aQuery
+  else mPtrQuery := qrAnalyseVorblatt;
+
+  try
+    MakeSelectSql(mPtrQuery);
+    mPtrQuery.Sql.AddStrings(fWhereSql);
+    mPtrQuery.Prepared := true;
+
+    mPara := mPtrQuery.Parameters.FindParam('NM_ID');
+    if (mPara <> nil)
+    then begin
+      mPara.Direction := TParameterDirection.pdInput;
+      mPara.DataType := TFieldType.ftInteger;
+      mPara.Value := aNM_ID;
+    end;
+
+    mPara := mPtrQuery.Parameters.FindParam('VorblattBez');
+    if (mPara <> nil)
+    then begin
+      mPara.Direction := TParameterDirection.pdInput;
+      mPara.DataType := TFieldType.ftString;
+      mPara.Value := aVorblattBez;
+    end;
+
+ //   LadisSaveToFile(aQuery.SQL);
+    mPtrQuery.Open;
+    result := not mPtrQuery.IsEmpty;
+  except
+    on E : Exception
+    do raise Exception.CreateFmt('TAnalyseVorblattDB.LadeDaten'+#13#10+'%s',[E.Message]);
+  end;
+end;
+
+procedure TAnalyseVorblattDB.MakeSelectSql(aQuery: TADOQuery; aLoadImg: Boolean = true);
+begin
+  aQuery.Close;
+  aQuery.Sql.Clear;
+  aQuery.Sql.Add('SELECT');
+  aQuery.Sql.Add('v.NM_ID');
+  aQuery.Sql.Add(',v.AnalyseID');
+  aQuery.Sql.Add(',v.AnalyseNr');
+  aQuery.Sql.Add(',v.Oberbegriff');
+  aQuery.Sql.Add(',v.DefanaRecID');
+  aQuery.Sql.Add(',v.VorblattID');
+  aQuery.Sql.Add(',v.VorblattBez');
+
+  if aLoadImg
+  then aQuery.Sql.Add(',v.VorblattImg');
+
+  aQuery.Sql.Add('FROM AnalyseVorblatt_V v');
+  aQuery.Sql.Add('where 1=1');
+end;
+
+procedure TAnalyseVorblattDB.PrepID_WhereSql;
+begin
+  fWhereSql.Add('and v.NM_ID = :NM_ID');
+end;
+
+procedure TAnalyseVorblattDB.PrepNameWhereSql;
+begin
+  fWhereSql.Add('and v.VorblattBez = :VorblattBez');
+end;
+
+{%CLASSGROUP 'System.Classes.TPersistent'}
+
+{$R *.dfm}
+
+end.
+
+
+
+
+

@@ -7054,11 +7054,13 @@ begin {DruckeProbenBegleitscheine}
         else begin
           for j:=1 to 9
           do  begin
-            if Isset(j,bm) and not IsPrintBioMibi //KAF 18.06.2015
+            if Isset(j,bm)
+            and not IsPrintBioMibi //KAF 18.06.2015
             then DruckeEinzelProbenBegleitschein(mPruefSatz.LadisPruefsatz.ULfd ,j,Data,Drucker, kopiegedruckt, kopiedrucken);
 
           end;//for
-        end;; // if
+        end; // if
+      end;//for
 
       TPerformanceInfoData.StaticDruckZeitpunktPBS(Main.CurrentConString, ValI(TProbe.Static_GetPI(Data)), mPruefSatz.LadisPruefsatz.Analyseart, mPruefSatz.LadisPruefsatz.ULfd)
     end; //if

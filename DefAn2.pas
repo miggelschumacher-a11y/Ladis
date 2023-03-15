@@ -20,9 +20,9 @@ interface
 
 uses
   Windows, Messages, SysUtils, Classes, Graphics, Controls, Forms, Dialogs,
-  ComCtrls, StdCtrls, ExtCtrls, Buttons, ImgList, Grids, DirOutln,Menus,
+  ComCtrls, StdCtrls, ExtCtrls, Buttons, ImgList, Grids, DirOutln,Menus,dVorblatt,
   Typen, Calls,Sonstig,NetzIO,DateUtils, JvExButtons, JvBitBtn, JvExStdCtrls, JvEdit,
-  Vcl.DBCtrls, Data.DB, JvDataSource, uAnalyseDB, JvDBCheckBox;
+  Vcl.DBCtrls, Data.DB, JvDataSource, uAnalyseDB, JvDBCheckBox, JvExExtCtrls, JvExtComponent, JvPanel, JvExComCtrls, JvComCtrls, JvDBControls, Vcl.DBCGrids, JvDBImage, JvCombobox, JvDBCombobox;
 
 type
   TAnalyseDef = class(TForm)
@@ -112,6 +112,21 @@ type
     DBComboBox1: TDBComboBox;
     Label26: TLabel;
     JvDBCheckBox1: TJvDBCheckBox;
+    JvPanel1: TJvPanel;
+    JvPanel2: TJvPanel;
+    JvPageControl1: TJvPageControl;
+    TabSheet1: TTabSheet;
+    TabSheet2: TTabSheet;
+    JvDBNavigator1: TJvDBNavigator;
+    srcVorblatt: TJvDataSource;
+    JvPanel4: TJvPanel;
+    cmbVorblatt: TJvDBComboBox;
+    JvPanel3: TJvPanel;
+    Label27: TLabel;
+    JvPanel5: TJvPanel;
+    Label28: TLabel;
+    JvDBImage1: TJvDBImage;
+    Button2: TButton;
     procedure Load(Nr:integer);
     procedure Save(Nr:integer);
     procedure Decode(var Data:AnalyseType);
@@ -150,6 +165,8 @@ type
     procedure btnWirkstoffClick(Sender: TObject);
     procedure edWirkstoffExit(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
+    procedure JvDBImage1GetGraphicClass(Sender: TObject; AStream: TMemoryStream; var GraphicClass: TGraphicClass);
+    procedure Button2Click(Sender: TObject);
   private
     NetJobNr: Byte;
     MaxIn: Integer;
@@ -163,6 +180,7 @@ type
     fAnalyseWirkstoffID: Integer;
     fConString: string;
     fAnalyseDB: TAnalyseDB;
+    fVorblattData: TVorblattDB;
     procedure SetWirkstoff;
     procedure SelectWirkstoff(const aNameFilter: string = '');
     procedure OnAfterExit(var Msg : TMessage); message cOnAfterExit;
@@ -175,7 +193,9 @@ type
 
 implementation
 
-uses Druck1, Funktion, InText, Match, uWirkstoffAnalyse, uWirkstoffDocManager, uWirkstoffForm , uWirkstoff;
+uses
+  Druck1, Funktion, InText, Match, uWirkstoffAnalyse, uWirkstoffDocManager, uWirkstoffForm , uWirkstoff,
+  Vcl.Imaging.pngimage , uVorblattForm;
 
 {$R *.DFM}
 
@@ -236,6 +256,11 @@ begin
   self.JobAustragen(nil,action);
   self.JobEintragen(nil);
   self.Run(k,true);
+end;
+
+procedure TAnalyseDef.Button2Click(Sender: TObject);
+begin
+  TVorblattForm.StaticShow;
 end;
 
 procedure TAnalyseDef.ButtonMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
@@ -1489,6 +1514,15 @@ begin
   SetScreenPosition(self,WFix.JobKoordinate[NetJobNr],NetJobNr);
   if Fix.FixData.Technisch
     then StatusZeile.Panels[2].Text:=gx('1133:Job ')+stri(NetJobNr);
+
+  fVorblattData:= TVorblattDB.Create(Self);
+  srcvorblatt.DataSet := fVorblattData.qrVorblatt;
+  fVorblattData.LadeVorblaetter;
+end;
+
+procedure TAnalyseDef.JvDBImage1GetGraphicClass(Sender: TObject; AStream: TMemoryStream; var GraphicClass: TGraphicClass);
+begin
+  GraphicClass := TPngImage;
 end;
 
 procedure TAnalyseDef.LInput(Sender: TObject; var Key: Char);
@@ -1862,6 +1896,7 @@ begin
                           fAnalyseDB.SelectQuery.FieldByName('MaxLevelTitelDE').AsString,
                           fAnalyseDB.SelectQuery.FieldByName('MaxLevelTitelEN').AsString,
                           fAnalyseDB.SelectQuery.FieldByName('Bruker').AsInteger,
+                          fAnalyseDB.SelectQuery.FieldByName('PBG_VorblattNr').AsInteger,
                           fAnalyseDB.SelectQuery.FieldByName('ID').AsInteger);
 
     fAnalyseDB.SelectQuery.Cancel;

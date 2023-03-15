@@ -1,0 +1,18 @@
+object VorblattDB: TVorblattDB
+  OldCreateOrder = False
+  OnCreate = DataModuleCreate
+  OnDestroy = DataModuleDestroy
+  Height = 331
+  Width = 520
+  object qrVorblatt: TADOQuery
+    Parameters = <>
+    Left = 72
+    Top = 40
+  end
+  object prcIU_Vorblatt: TADOStoredProc
+    ProcedureName = 'IU_Vorblatt'
+    Parameters = <>
+    Left = 232
+    Top = 40
+  end
+end
