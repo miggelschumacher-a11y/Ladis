@@ -705,24 +705,20 @@
 				<DesignClass>TDataModule</DesignClass>
 			</DCCReference>
 			<DCCReference Include="uArtikelManager.pas">
-				<Form>$R *.RES</Form>
+				<Form>/  uLadisProgressForm in &apos;uLadisProgressForm.pas&apos; {LadisProgressForm},</Form>
 			</DCCReference>
 			<DCCReference Include="uLadisProgressForm.pas">
 				<Form>LadisProgressForm</Form>
-				<FormType>dfm</FormType>
 			</DCCReference>
 			<DCCReference Include="dVorblatt.pas">
 				<Form>VorblattDB</Form>
-				<FormType>dfm</FormType>
 				<DesignClass>TDataModule</DesignClass>
 			</DCCReference>
 			<DCCReference Include="uVorblattForm.pas">
 				<Form>VorblattForm</Form>
-				<FormType>dfm</FormType>
 			</DCCReference>
 			<DCCReference Include="dAnalyseVorblatt.pas">
 				<Form>AnalyseVorblattDB</Form>
-				<FormType>dfm</FormType>
 				<DesignClass>TDataModule</DesignClass>
 			</DCCReference>
 			<None Include="ModelSupport_Ladis\default.txvpck"/>
@@ -1026,9 +1022,9 @@
 							<Operation>1</Operation>
 						</Platform>
 					</DeployClass>
+					<ProjectRoot Name="$(PROJECTNAME)" Platform="Win32"/>
 					<ProjectRoot Name="$(PROJECTNAME)" Platform="OSX32"/>
 					<ProjectRoot Name="$(PROJECTNAME)" Platform="Win64"/>
-					<ProjectRoot Name="$(PROJECTNAME)" Platform="Win32"/>
 				</Deployment>
 				<UnitTesting>
 					<TestProjectName>C:\Projekte\LaDIS_Test\Test\LadisTests.dproj</TestProjectName>

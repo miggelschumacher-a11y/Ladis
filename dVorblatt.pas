@@ -3,11 +3,9 @@ unit dVorblatt;
 interface
 
 uses
-  System.SysUtils, System.Classes, Data.DB, Data.Win.ADODB;
+  System.SysUtils, System.Classes, Data.DB, Data.Win.ADODB, dDB;
 
 type
-
-  TAfterLoadVorblatt = reference to procedure(aVorblattDataset: TDataset);
 
   {{
   Vorblatt-Stammdaten
@@ -24,7 +22,7 @@ type
     procedure PrepID_WhereSql;
     procedure PrepNameWhereSql;
   public
-    function LadeVorblaetter(aAfterLoadVorblatt: TAfterLoadVorblatt = nil): Boolean;
+    function LadeVorblaetter(aAfterLoadVorblatt: TAfterLoad = nil): Boolean;
     function IU_Vorblatt(const aVorblattBez: string; aImage: TStream; aID: Integer = 0): Integer;
   end;
 
@@ -105,7 +103,7 @@ begin
   end;
 end;
 
-function TVorblattDB.LadeVorblaetter(aAfterLoadVorblatt: TAfterLoadVorblatt = nil): Boolean;
+function TVorblattDB.LadeVorblaetter(aAfterLoadVorblatt: TAfterLoad = nil): Boolean;
 begin
   result := LadeDaten( 0, //aID -- Wird hier nicht verwendet
                        0, // aVorblattNr -- Wird hier nicht verwendet
@@ -141,6 +139,8 @@ begin
 end;
 
 end.
+
+
 
 
 

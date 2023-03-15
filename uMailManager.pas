@@ -3,7 +3,7 @@ unit uMailManager;
 interface
 
 uses
-  SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs, uEMail;
+  SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs, uEMail,dDB;
 
 type
   TMailManager = class(TInterfacedObject)
@@ -12,7 +12,7 @@ type
   public
     constructor Create;
     destructor Destroy; override;
-    procedure LadeVersandBCC(aAfterLoadEmailAdress: TAfterLoadEmailAdress = nil);
+    procedure LadeVersandBCC(aAfterLoadEmailAdress: TAfterLoad = nil);
     class procedure StaticShowVersandMailBCC; static;
     procedure LoescheAdresse(aID: Integer);
     function IU_Versand(const aEmailTyp, aEmailAdresse: string; aAktiv, aKundeNr: Integer; aAngelegtAm: TDatetime; const aAngelegtVon: string; aID: Integer = 0): Integer;
@@ -63,7 +63,7 @@ begin
                               aID);
 end;
 
-procedure TMailManager.LadeVersandBCC(aAfterLoadEmailAdress: TAfterLoadEmailAdress = nil);
+procedure TMailManager.LadeVersandBCC(aAfterLoadEmailAdress: TAfterLoad = nil);
 var
   mPara : TStringlist;
 begin

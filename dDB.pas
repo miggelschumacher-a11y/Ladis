@@ -3,9 +3,11 @@ unit dDB;
 interface
 
 uses
-  System.SysUtils, System.Classes, Funktion, Data.DB, Data.Win.ADODB;
+  System.SysUtils, System.Classes, Data.DB, Data.Win.ADODB;
 
 type
+  TAfterLoad = reference to procedure(aDataset: TDataset);
+
   TDataDB = class(TDataModule)
     DB: TADOConnection;
     qrPI: TADOQuery;
@@ -23,7 +25,7 @@ implementation
 
 {$R *.dfm}
 
-uses Math;
+uses Math, Funktion;
 
 {
 ***************************************************************************************************************************************************************************************************************************************************** TDataDB ******************************************************************************************************************************************************************************************************************************************************

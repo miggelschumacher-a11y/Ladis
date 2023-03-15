@@ -6,13 +6,12 @@ uses
   System.SysUtils, System.Classes, IdBaseComponent, IdComponent,Forms,
   IdTCPConnection, IdTCPClient, IdExplicitTLSClientServerBase, IdMessageClient,
   IdSMTPBase, IdSMTP, IdMessage, IdAttachment,IdAttachmentFile,IdEMailAddress,
-  IdText,Controls,Data.DB, Data.Win.ADODB, TypInfo, Typen;
+  IdText,Controls,Data.DB, Data.Win.ADODB, TypInfo, dDb, Typen;
 
 type
   EKeineEmailAdresseVorhanden = class(Exception)
   end;
 
-  TAfterLoadEmailAdress = reference to procedure(aEmailDataset: TDataset);
 
   TEmail = class(TDataModule)
       DB: TADOConnection;
@@ -63,7 +62,7 @@ type
     class function EmailSMTP(aMail: TStrings): Boolean; static;
     function ExtractEmailAdressen(const aQuelle: string; aEmailAdressen: TStringList; aDelimiter: ansichar): Boolean;
     function IU_Versand(const aEmailTyp, aEmailAdresse: string; aAktiv, aKundeNr: Integer; aAngelegtAm: TDatetime; const aAngelegtVon: string; aID: Integer = 0): Integer;
-    function LadeAdressenVersandBCC(aAfterLoadEmailAdress: TAfterLoadEmailAdress): Boolean;
+    function LadeAdressenVersandBCC(aAfterLoadEmailAdress: TAfterLoad): Boolean;
     function LadeEmailAdressen(aPara: TStrings): Integer; overload;
     class function LadeEmailAdressen(aPara: TStrings; aAdressen : TStringlist): Boolean; overload;
     procedure LoescheAdresse(aID: Integer);
@@ -88,7 +87,7 @@ type
     class function StaticExtractEmailAdressen(const aQuelle: string; aEmailAdressen: TStringList): Boolean; static;
     class function StaticIsEmailValid(const aEmailAdresse: string): Boolean; static;
     class procedure StaticFuelleKategorienListe(aKategorienListe: TStrings); static;
-    class function StaticLadeAdressenVersandBCC(aAfterLoadEmailAdress: TAfterLoadEmailAdress): Boolean; static;
+    class function StaticLadeAdressenVersandBCC(aAfterLoadEmailAdress: TAfterLoad): Boolean; static;
   end;
 
 implementation
@@ -98,7 +97,7 @@ implementation
 {$R *.dfm}
 
 uses
- Funktion, JclAnsiStrings,JclStrings, Calls, System.RegularExpressions, Sonstig, dDB, variants, uException, dKonfig;
+ Funktion, JclAnsiStrings,JclStrings, Calls, System.RegularExpressions, Sonstig, variants, uException, dKonfig;
 
 { TdEmail }
 
@@ -209,7 +208,7 @@ begin
   end;
 end;
 
-function TEmail.LadeAdressenVersandBCC(aAfterLoadEmailAdress: TAfterLoadEmailAdress): Boolean;
+function TEmail.LadeAdressenVersandBCC(aAfterLoadEmailAdress: TAfterLoad): Boolean;
 var
   mPara : TStringlist;
 begin
@@ -537,7 +536,7 @@ begin
   Result := TRegEx.IsMatch(aEmailAdresse, cEmailRegex);
 end;
 
-class function TEmail.StaticLadeAdressenVersandBCC(aAfterLoadEmailAdress: TAfterLoadEmailAdress): Boolean;
+class function TEmail.StaticLadeAdressenVersandBCC(aAfterLoadEmailAdress: TAfterLoad): Boolean;
 var
   mEmail : TEmail;
 begin
@@ -576,6 +575,9 @@ end;
 
 
 end.
+
+
+
 
 
 
