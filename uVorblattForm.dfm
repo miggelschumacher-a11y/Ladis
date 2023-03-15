@@ -31,10 +31,6 @@ object VorblattForm: TVorblattForm
     Align = alClient
     BevelOuter = bvNone
     TabOrder = 0
-    ExplicitLeft = 592
-    ExplicitTop = 280
-    ExplicitWidth = 185
-    ExplicitHeight = 41
     object pnTop: TJvPanel
       AlignWithMargins = True
       Left = 0
@@ -48,7 +44,6 @@ object VorblattForm: TVorblattForm
       Align = alTop
       BevelOuter = bvNone
       TabOrder = 0
-      ExplicitWidth = 955
       object JvPanel3: TJvPanel
         Left = 0
         Top = 0
@@ -61,7 +56,6 @@ object VorblattForm: TVorblattForm
         Align = alTop
         BevelOuter = bvNone
         TabOrder = 0
-        ExplicitWidth = 955
       end
     end
     object JvPanel2: TJvPanel
@@ -77,10 +71,6 @@ object VorblattForm: TVorblattForm
       Align = alClient
       BevelOuter = bvNone
       TabOrder = 1
-      ExplicitLeft = 416
-      ExplicitTop = 296
-      ExplicitWidth = 955
-      ExplicitHeight = 185
       object grdVorblatt: TJvDBUltimGrid
         Left = 0
         Top = 0
@@ -114,7 +104,7 @@ object VorblattForm: TVorblattForm
             Visible = True
           end>
       end
-      object JvDBNavigator1: TJvDBNavigator
+      object navVorblatt: TJvDBNavigator
         Left = 0
         Top = 430
         Width = 616
@@ -124,11 +114,8 @@ object VorblattForm: TVorblattForm
         Align = alBottom
         Kind = dbnHorizontal
         TabOrder = 1
-        ExplicitLeft = -8
-        ExplicitTop = 331
-        ExplicitWidth = 437
       end
-      object JvDBImage1: TJvDBImage
+      object imgVorblatt: TJvDBImage
         Left = 0
         Top = 232
         Width = 616
@@ -137,8 +124,7 @@ object VorblattForm: TVorblattForm
         DataField = 'VorblattImg'
         DataSource = srcVorblatt
         TabOrder = 2
-        OnGetGraphicClass = JvDBImage1GetGraphicClass
-        ExplicitWidth = 437
+        OnGetGraphicClass = imgVorblattGetGraphicClass
       end
     end
     object pnBottom: TJvPanel
@@ -153,7 +139,6 @@ object VorblattForm: TVorblattForm
       Align = alBottom
       BevelOuter = bvNone
       TabOrder = 2
-      ExplicitWidth = 437
       object btnOk: TButton
         Left = 280
         Top = 4

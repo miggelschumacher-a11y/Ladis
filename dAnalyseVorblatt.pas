@@ -8,6 +8,7 @@ uses
 type
   TAnalyseVorblattDB = class(TDataModule)
     qrAnalyseVorblatt: TADOQuery;
+    ADOStoredProc1: TADOStoredProc;
     procedure DataModuleCreate(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
   private

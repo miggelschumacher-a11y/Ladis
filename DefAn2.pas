@@ -180,7 +180,6 @@ type
     fAnalyseWirkstoffID: Integer;
     fConString: string;
     fAnalyseDB: TAnalyseDB;
-    fVorblattData: TVorblattDB;
     procedure SetWirkstoff;
     procedure SelectWirkstoff(const aNameFilter: string = '');
     procedure OnAfterExit(var Msg : TMessage); message cOnAfterExit;
@@ -195,7 +194,7 @@ implementation
 
 uses
   Druck1, Funktion, InText, Match, uWirkstoffAnalyse, uWirkstoffDocManager, uWirkstoffForm , uWirkstoff,
-  Vcl.Imaging.pngimage , uVorblattForm;
+  Vcl.Imaging.pngimage , uVorblattManager;
 
 {$R *.DFM}
 
@@ -260,7 +259,7 @@ end;
 
 procedure TAnalyseDef.Button2Click(Sender: TObject);
 begin
-  TVorblattForm.StaticShow;
+  TVorblattManager.StaticShowVorblatt(fAnalyseDB.SelectQuery.FieldByName('ID').AsInteger);
 end;
 
 procedure TAnalyseDef.ButtonMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
@@ -1515,9 +1514,6 @@ begin
   if Fix.FixData.Technisch
     then StatusZeile.Panels[2].Text:=gx('1133:Job ')+stri(NetJobNr);
 
-  fVorblattData:= TVorblattDB.Create(Self);
-  srcvorblatt.DataSet := fVorblattData.qrVorblatt;
-  fVorblattData.LadeVorblaetter;
 end;
 
 procedure TAnalyseDef.JvDBImage1GetGraphicClass(Sender: TObject; AStream: TMemoryStream; var GraphicClass: TGraphicClass);

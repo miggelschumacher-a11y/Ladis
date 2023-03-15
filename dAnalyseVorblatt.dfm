@@ -9,4 +9,9 @@ object AnalyseVorblattDB: TAnalyseVorblattDB
     Left = 88
     Top = 40
   end
+  object ADOStoredProc1: TADOStoredProc
+    Parameters = <>
+    Left = 256
+    Top = 40
+  end
 end

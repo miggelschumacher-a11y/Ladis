@@ -14,30 +14,31 @@ type
     JvPanel2: TJvPanel;
     grdVorblatt: TJvDBUltimGrid;
     srcVorblatt: TJvDataSource;
-    JvDBNavigator1: TJvDBNavigator;
+    navVorblatt: TJvDBNavigator;
     JvPanel3: TJvPanel;
     pnBottom: TJvPanel;
     btnOk: TButton;
-    JvDBImage1: TJvDBImage;
+    imgVorblatt: TJvDBImage;
     procedure FormCreate(Sender: TObject);
     procedure FormShow(Sender: TObject);
     procedure grdVorblattDrawColumnCell(Sender: TObject; const Rect: TRect; DataCol: Integer; Column: TColumn; State: TGridDrawState);
     procedure FormResize(Sender: TObject);
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
-    procedure JvDBImage1GetGraphicClass(Sender: TObject; AStream: TMemoryStream; var GraphicClass: TGraphicClass);
+    procedure imgVorblattGetGraphicClass(Sender: TObject; AStream: TMemoryStream; var GraphicClass: TGraphicClass);
     procedure srcVorblattStateChange(Sender: TObject);
   private
     fVorblattDB: TVorblattDB;
+    fAnalyseID: Integer;
     procedure OnAftershow(var Msg : TMessage); message cOnAfterShow;
   public
-    class procedure StaticShow; static;
+    property AnalyseID: Integer read fAnalyseID write fAnalyseID;
   end;
 
 implementation
 
 {$R *.dfm}
 
-uses uDBGridExtras, Sonstig, Vcl.Imaging.pngimage, uException;
+uses uDBGridExtras, Sonstig, Vcl.Imaging.pngimage, uException, Calls;
 
 {
 ************************************************************************************************************************************************************************************************************************************************** TVorblattForm ***************************************************************************************************************************************************************************************************************************************************
@@ -68,7 +69,7 @@ begin
   TDBGridExtras.StaticDrawRow(grdVorblatt,Rect,Column.Field, Typen.cActiveRowBk,State,[]);
 end;
 
-procedure TVorblattForm.JvDBImage1GetGraphicClass(Sender: TObject; AStream: TMemoryStream; var GraphicClass: TGraphicClass);
+procedure TVorblattForm.imgVorblattGetGraphicClass(Sender: TObject; AStream: TMemoryStream; var GraphicClass: TGraphicClass);
 begin
   GraphicClass := TPngImage;
 end;
@@ -79,6 +80,10 @@ var
   s,s1: string;
   mImg: TMemoryStream;
 begin
+  if CheckZugriffT(283)
+  then navVorblatt.VisibleButtons := navVorblatt.VisibleButtons + [nbInsert]
+  else navVorblatt.VisibleButtons := navVorblatt.VisibleButtons - [nbInsert];
+
   fVorblattDB.LadeVorblaetter(//TAfterLoadVorblatt
                               procedure(aDataset: TDataset)
                               begin
@@ -86,22 +91,22 @@ begin
                               end
                               );
 
-  if srcVorblatt.DataSet.IsEmpty
-  then begin
-    mImg:= TMemoryStream.Create;
-    try
-      for I := 1 to 5
-      do begin
-        s1 := 'Vorblatt-0' + IntToStr(i);
-        s := IncludeTrailingBackslash(NormDirVz)+'Vorblätter\Vorblatt-0' + IntToStr(i) + '.png';
-        mImg.LoadFromFile(s);
-        fVorblattDB.IU_Vorblatt(s1,mImg);
-        mImg.Clear;
-      end;//for
-    finally
-      mImg.Free;
-    end;
-  end;//if
+//  if srcVorblatt.DataSet.IsEmpty
+//  then begin
+//    mImg:= TMemoryStream.Create;
+//    try
+//      for I := 1 to 5
+//      do begin
+//        s1 := 'Vorblatt-0' + IntToStr(i);
+//        s := IncludeTrailingBackslash(NormDirVz)+'Vorblätter\Vorblatt-0' + IntToStr(i) + '.png';
+//        mImg.LoadFromFile(s);
+//        fVorblattDB.IU_Vorblatt(s1,mImg);
+//        mImg.Clear;
+//      end;//for
+//    finally
+//      mImg.Free;
+//    end;
+//  end;//if
 end;
 
 procedure TVorblattForm.srcVorblattStateChange(Sender: TObject);
@@ -110,24 +115,9 @@ begin
   then raise EStill.Create;
 end;
 
-class procedure TVorblattForm.StaticShow;
-var
-  I: Integer;
-begin
-  for I := 0 to Screen.FormCount - 1
-  do begin
-    if (Screen.Forms[i] is TVorblattForm)
-    then begin
-      Screen.Forms[i].WindowState := TWindowState.wsNormal;
-      Screen.Forms[i].BringToFront;
-      exit;
-    end;//if
-  end;
-
-  TVorblattForm.Create(nil).Show;
-end;
-
 end.
+
+
 
 
 
