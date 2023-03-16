@@ -22,7 +22,7 @@ uses
   Windows, Messages, SysUtils, Classes, Graphics, Controls, Forms, Dialogs,
   ComCtrls, StdCtrls, ExtCtrls, Buttons, ImgList, Grids, DirOutln,Menus,dVorblatt,
   Typen, Calls,Sonstig,NetzIO,DateUtils, JvExButtons, JvBitBtn, JvExStdCtrls, JvEdit,
-  Vcl.DBCtrls, Data.DB, JvDataSource, uAnalyseDB, JvDBCheckBox, JvExExtCtrls, JvExtComponent, JvPanel, JvExComCtrls, JvComCtrls, JvDBControls, Vcl.DBCGrids, JvDBImage, JvCombobox, JvDBCombobox;
+  Vcl.DBCtrls, Data.DB, JvDataSource, uAnalyseDB, JvDBCheckBox, JvExExtCtrls, JvExtComponent, JvPanel, JvExComCtrls, JvComCtrls, JvDBControls, Vcl.DBCGrids, JvDBImage, JvCombobox, JvDBCombobox, Vcl.DBGrids, JvExDBGrids, JvDBGrid, JvDBUltimGrid;
 
 type
   TAnalyseDef = class(TForm)
@@ -117,16 +117,16 @@ type
     JvPageControl1: TJvPageControl;
     TabSheet1: TTabSheet;
     TabSheet2: TTabSheet;
-    JvDBNavigator1: TJvDBNavigator;
     srcVorblatt: TJvDataSource;
     JvPanel4: TJvPanel;
-    cmbVorblatt: TJvDBComboBox;
-    JvPanel3: TJvPanel;
-    Label27: TLabel;
     JvPanel5: TJvPanel;
-    Label28: TLabel;
     JvDBImage1: TJvDBImage;
     Button2: TButton;
+    pnLeft: TJvPanel;
+    pnProbe: TJvPanel;
+    btn: TButton;
+    JvPanel3: TJvPanel;
+    srcGridVorblatt: TJvDataSource;
     procedure Load(Nr:integer);
     procedure Save(Nr:integer);
     procedure Decode(var Data:AnalyseType);
@@ -183,7 +183,7 @@ type
     procedure SetWirkstoff;
     procedure SelectWirkstoff(const aNameFilter: string = '');
     procedure OnAfterExit(var Msg : TMessage); message cOnAfterExit;
-    procedure SpeicherAnalyseDB;
+    procedure SpeicherAnalyseDB(aForceInsert: Boolean = false);
     procedure SpeicherWirkstoffDB;
   public
     Data: AnalyseType;
@@ -1789,7 +1789,10 @@ begin
 
   fAnalyseDB := TAnalyseDB.Create(Main.CurrentConString);
   if not fAnalyseDB.LadeAnalyseNummer(Data.Nummer)
-  then fAnalyseDB.SelectQuery.Insert;
+  then begin
+    //fAnalyseDB.SelectQuery.Insert;
+    SpeicherAnalyseDB(true {aForceInsert} ) ;
+  end;
 
   srcAnalyse.DataSet := fAnalyseDB.SelectQuery;
   Show;
@@ -1884,7 +1887,8 @@ end;
 
 procedure TAnalyseDef.SpeicherAnalyseDB;
 begin
-  if (fAnalyseDB.SelectQuery.State in [dsInsert,dsEdit])
+  if (aForceInsert)
+  or(fAnalyseDB.SelectQuery.State in [dsInsert,dsEdit])
   then begin
     fAnalyseDB.IU_Analyse(Data.Nummer,
                           fAnalyseDB.SelectQuery.FieldByName('DruckeProbenBegleitschein').AsInteger,
@@ -1892,7 +1896,7 @@ begin
                           fAnalyseDB.SelectQuery.FieldByName('MaxLevelTitelDE').AsString,
                           fAnalyseDB.SelectQuery.FieldByName('MaxLevelTitelEN').AsString,
                           fAnalyseDB.SelectQuery.FieldByName('Bruker').AsInteger,
-                          fAnalyseDB.SelectQuery.FieldByName('PBG_VorblattNr').AsInteger,
+                          0, //fAnalyseDB.SelectQuery.FieldByName('PBG_VorblattNr').AsInteger,
                           fAnalyseDB.SelectQuery.FieldByName('ID').AsInteger);
 
     fAnalyseDB.SelectQuery.Cancel;

@@ -50,7 +50,6 @@ begin
   fSelectSql.Add(',LetzterTermin');
   fSelectSql.Add(',MaxLevelTitelDE');
   fSelectSql.Add(',MaxLevelTitelEN');
-  fSelectSql.Add(',VorblattRef');
   fSelectSql.Add(',Bruker');
   fSelectSql.Add('from Analyse_V');
   fSelectSql.Add('where 1= 1');
@@ -134,7 +133,6 @@ begin
   fUpdateAnalyse.Parameters.ParamByName('@MaxLevelTitelDE').Value := aMaxLevelTitelDE;
   fUpdateAnalyse.Parameters.ParamByName('@MaxLevelTitelEN').Value := aMaxLevelTitelEN;
   fUpdateAnalyse.Parameters.ParamByName('@Bruker').Value := Integer(aBruker);
-  fUpdateAnalyse.Parameters.ParamByName('@VorblattRef').Value := aVorblattRef;
   fUpdateAnalyse.ExecProc;
 end;
 

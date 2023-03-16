@@ -10,22 +10,28 @@ uses
 type
   TVorblattForm = class(TForm)
     JvPanel1: TJvPanel;
-    pnTop: TJvPanel;
-    JvPanel2: TJvPanel;
+    Panel1: TJvPanel;
+    pnZurVerfuegung: TJvPanel;
     grdVorblatt: TJvDBUltimGrid;
-    srcVorblatt: TJvDataSource;
+    srcZurverfuegungVorblatt: TJvDataSource;
     navVorblatt: TJvDBNavigator;
-    JvPanel3: TJvPanel;
     pnBottom: TJvPanel;
     btnOk: TButton;
     imgVorblatt: TJvDBImage;
+    pnLeft: TJvPanel;
+    Label28: TLabel;
+    pnZugewiesen: TJvPanel;
+    lbZugewiesen: TLabel;
+    JvDBNavigator1: TJvDBNavigator;
+    JvDBUltimGrid1: TJvDBUltimGrid;
+    srcZugewiesen: TJvDataSource;
     procedure FormCreate(Sender: TObject);
     procedure FormShow(Sender: TObject);
     procedure grdVorblattDrawColumnCell(Sender: TObject; const Rect: TRect; DataCol: Integer; Column: TColumn; State: TGridDrawState);
     procedure FormResize(Sender: TObject);
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
     procedure imgVorblattGetGraphicClass(Sender: TObject; AStream: TMemoryStream; var GraphicClass: TGraphicClass);
-    procedure srcVorblattStateChange(Sender: TObject);
+    procedure srcZurverfuegungVorblattStateChange(Sender: TObject);
   private
     fVorblattDB: TVorblattDB;
     fAnalyseID: Integer;
@@ -109,7 +115,7 @@ begin
 //  end;//if
 end;
 
-procedure TVorblattForm.srcVorblattStateChange(Sender: TObject);
+procedure TVorblattForm.srcZurverfuegungVorblattStateChange(Sender: TObject);
 begin
   if (srcVorblatt.State = TDataSetState.dsInsert)
   then raise EStill.Create;
