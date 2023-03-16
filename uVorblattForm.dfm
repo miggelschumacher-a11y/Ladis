@@ -265,6 +265,7 @@ object VorblattForm: TVorblattForm
           Height = 25
           Caption = 'Ok'
           TabOrder = 0
+          OnClick = btnOkClick
         end
       end
     end

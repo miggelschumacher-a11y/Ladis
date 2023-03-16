@@ -4036,7 +4036,8 @@ end;
 procedure TMain.mnVorblaetterClick(Sender: TObject);
 begin
   TVorblattManager.StaticShowVorblatt(false, // aOkButtonVisible
-                                      0 // aAnalyseID
+                                      0, // aAnalyseID
+                                      0 // aAnalyseVorblattID
                                       );
 end;
 

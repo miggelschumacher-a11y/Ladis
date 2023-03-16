@@ -260,7 +260,8 @@ end;
 procedure TAnalyseDef.Button2Click(Sender: TObject);
 begin
   TVorblattManager.StaticShowVorblatt(true, // aOkButtonVisible
-                                      fAnalyseDB.SelectQuery.FieldByName('ID').AsInteger // aAnalyseID
+                                      fAnalyseDB.SelectQuery.FieldByName('ID').AsInteger, // aAnalyseID
+                                      fAnalyseDB.SelectQuery.FieldByName('VorblattRef').AsInteger // ID -> AnalyseVorblatt_NM_Vorblatt_V
                                       );
 end;
 

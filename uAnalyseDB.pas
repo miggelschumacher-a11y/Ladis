@@ -51,6 +51,8 @@ begin
   fSelectSql.Add(',MaxLevelTitelDE');
   fSelectSql.Add(',MaxLevelTitelEN');
   fSelectSql.Add(',Bruker');
+  fSelectSql.Add(',VorblattRef');
+
   fSelectSql.Add('from Analyse_V');
   fSelectSql.Add('where 1= 1');
 

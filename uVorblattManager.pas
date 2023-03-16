@@ -13,7 +13,12 @@ type
     fVorblattDB: TVorblattDB;
   public
     constructor Create;
-    class procedure StaticShowVorblatt(aOkButtonVisible: Boolean; aAnalyseID: Integer); static;
+    class procedure StaticShowVorblatt(aOkButtonVisible: Boolean; aAnalyseID, aAnalyseVorblattID: Integer); static;
+    function IU_AnalyseVorblatt(aAnalyseID, aVorblattID: Integer; aID: Integer = 0): Integer;
+    class function StaticIU_AnalyseVorblatt(aAnalyseID, aVorblattID: Integer; aID: Integer = 0): Integer; static;
+    procedure D_AnalyseVorblattAnalyseID(aAnalyseID: Integer);
+    procedure D_AnalyseVorblattID(aID: Integer);
+    procedure D_AnalyseVorblattVorblattID(aVorblattID: Integer);
   end;
 
 
@@ -31,7 +36,51 @@ begin
   fVorblattDB := TVorblattDB.Create(Application);
 end;
 
-class procedure TVorblattManager.StaticShowVorblatt(aOkButtonVisible: Boolean; aAnalyseID: Integer);
+procedure TVorblattManager.D_AnalyseVorblattAnalyseID(aAnalyseID: Integer);
+begin
+  fAnalyseVorblattDB.D_AnalyseVorblatt(0, // aID
+                                       aAnalyseID,
+                                       0 // aVorblattID
+                                       );
+end;
+
+procedure TVorblattManager.D_AnalyseVorblattID(aID: Integer);
+begin
+  fAnalyseVorblattDB.D_AnalyseVorblatt(aID, // aID
+                                       0, // aAnalyseID
+                                       0 // aVorblattID
+                                       );
+end;
+
+procedure TVorblattManager.D_AnalyseVorblattVorblattID(aVorblattID: Integer);
+begin
+  fAnalyseVorblattDB.D_AnalyseVorblatt(0, // aID
+                                       0, // aAnalyseID
+                                       aVorblattID
+                                       );
+end;
+
+function TVorblattManager.IU_AnalyseVorblatt(aAnalyseID, aVorblattID: Integer; aID: Integer = 0): Integer;
+begin
+  result := fAnalyseVorblattDB.IU_AnalyseVorblatt(aAnalyseID, aVorblattID, aID);
+end;
+
+class function TVorblattManager.StaticIU_AnalyseVorblatt(aAnalyseID, aVorblattID: Integer; aID: Integer = 0): Integer;
+var
+  mVorblattManager: TVorblattManager;
+begin
+  mVorblattManager:= TVorblattManager.Create;
+  try
+    if(aID > 0)
+    then mVorblattManager.D_AnalyseVorblattID(aAnalyseID);
+
+    result := mVorblattManager.IU_AnalyseVorblatt(aAnalyseID, aVorblattID, aID);
+  finally
+    mVorblattManager.Free;
+  end;
+end;
+
+class procedure TVorblattManager.StaticShowVorblatt(aOkButtonVisible: Boolean; aAnalyseID, aAnalyseVorblattID: Integer);
 var
   I: Integer;
   mVorblattForm: TVorblattForm;
@@ -49,7 +98,7 @@ begin
     then begin
       Screen.Forms[i].WindowState := TWindowState.wsNormal;
       Screen.Forms[i].BringToFront;
-      Init(Screen.Forms[i] as TVorblattForm);
+      Init(TVorblattForm(Screen.Forms[i]));
       exit;
     end;//if
   end;

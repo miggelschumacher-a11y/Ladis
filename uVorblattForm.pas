@@ -36,21 +36,24 @@ type
     procedure srcZurverfuegungVorblattStateChange(Sender: TObject);
     procedure grdVorblattEditButtonClick(Sender: TObject);
     procedure srcZurverfuegungVorblattDataChange(Sender: TObject; Field: TField);
+    procedure btnOkClick(Sender: TObject);
   private
     fVorblattDB: TVorblattDB;
     fAnalyseID: Integer;
+    fAnalyseVorblattID: Integer;
     procedure OnAftershow(var Msg : TMessage); message cOnAfterShow;
     procedure BeforePost(aDataset: TDataset);
     procedure OnNewRecord(aDataset: TDataset);
   public
     property AnalyseID: Integer read fAnalyseID write fAnalyseID;
+    property AnalyseVorblattID: Integer read fAnalyseVorblattID write fAnalyseVorblattID;
   end;
 
 implementation
 
 {$R *.dfm}
 
-uses uDBGridExtras, Sonstig, Vcl.Imaging.pngimage, uException, Calls, JclStrings;
+uses uDBGridExtras, Sonstig, Vcl.Imaging.pngimage, uException, Calls, JclStrings, uVorblattManager;
 
 {
 ************************************************************************************************************************************************************************************************************************************************** TVorblattForm ***************************************************************************************************************************************************************************************************************************************************
@@ -86,6 +89,17 @@ begin
   finally
     mImg.Free;
   end;
+end;
+
+procedure TVorblattForm.btnOkClick(Sender: TObject);
+begin
+  if(AnalyseID > 0)
+  then begin
+    TVorblattManager.StaticIU_AnalyseVorblatt(AnalyseID,
+                                              srcZurverfuegungVorblatt.DataSet.FieldByName('ID').AsInteger,
+                                              0
+                                              );
+  end;//if
 end;
 
 procedure TVorblattForm.FormClose(Sender: TObject; var Action: TCloseAction);
@@ -220,6 +234,7 @@ begin
 end;
 
 end.
+
 
 
 

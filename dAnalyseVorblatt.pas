@@ -8,7 +8,8 @@ uses
 type
   TAnalyseVorblattDB = class(TDataModule)
     qrAnalyseVorblatt: TADOQuery;
-    ADOStoredProc1: TADOStoredProc;
+    prcIU_AnalyseVorblatt: TADOStoredProc;
+    prcD_AnalyseVorblatt: TADOStoredProc;
     procedure DataModuleCreate(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
   private
@@ -17,21 +18,67 @@ type
     procedure MakeSelectSql(aQuery: TADOQuery; aLoadImg: Boolean = true);
     procedure PrepID_WhereSql;
     procedure PrepNameWhereSql;
+  public
+    function IU_AnalyseVorblatt(aAnalyseID, aVorblattID: Integer; aID: Integer = 0): Integer;
+    class function StaticIU_AnalyseVorblatt(aAnalyseID, aVorblattID: Integer; aID: Integer = 0): Integer; static;
+    procedure D_AnalyseVorblatt(aID, aAnalyseID, aVorblattID: Integer);
   end;
 
 implementation
 
+
+uses Funktion, uException;
 {
 ************************************************************************************************************************************************************************************************************************************************ TAnalyseVorblattDB ************************************************************************************************************************************************************************************************************************************************
 }
 procedure TAnalyseVorblattDB.DataModuleCreate(Sender: TObject);
 begin
   fWhereSql:= TStringList.Create;
+  qrAnalyseVorblatt.ConnectionString := Main.CurrentConString;
+
+  prcIU_AnalyseVorblatt.ConnectionString := Main.CurrentConString;
+  prcIU_AnalyseVorblatt.Parameters.Refresh;
+
+  prcD_AnalyseVorblatt.ConnectionString := Main.CurrentConString;
+  prcD_AnalyseVorblatt.Parameters.Refresh;
 end;
 
 procedure TAnalyseVorblattDB.DataModuleDestroy(Sender: TObject);
 begin
   fWhereSql.Free;
+end;
+
+procedure TAnalyseVorblattDB.D_AnalyseVorblatt(aID, aAnalyseID, aVorblattID: Integer);
+begin
+  try
+    if(aID > 0)
+    then prcD_AnalyseVorblatt.Parameters.ParamByName('@ID').Value := aID;
+
+    if(aAnalyseID > 0)
+    then prcD_AnalyseVorblatt.Parameters.ParamByName('@AnalyseID').Value := aAnalyseID;
+
+    if(aVorblattID > 0)
+    then prcD_AnalyseVorblatt.Parameters.ParamByName('@VorblattID').Value := aID;
+
+    prcD_AnalyseVorblatt.ExecProc;
+  except
+    on E:Exception
+    do raise ELadisException.Create('TAnalyseVorblattDB.D_AnalyseVorblatt'+#13#10+E.Message);
+  end;
+end;
+
+function TAnalyseVorblattDB.IU_AnalyseVorblatt(aAnalyseID, aVorblattID: Integer; aID: Integer = 0): Integer;
+begin
+  try
+    prcIU_AnalyseVorblatt.Parameters.ParamByName('@ID').Value := aID;
+    prcIU_AnalyseVorblatt.Parameters.ParamByName('@AnalyseID').Value := aAnalyseID;
+    prcIU_AnalyseVorblatt.Parameters.ParamByName('@VorblattID').Value := aVorblattID;
+    prcIU_AnalyseVorblatt.ExecProc;
+    result := prcIU_AnalyseVorblatt.Parameters.ParamByName('@ReturnID').Value;
+  except
+    on E:Exception
+    do raise ELadisException.Create('TAnalyseVorblattDB.IU_AnalyseVorblatt'+#13#10+E.Message);
+  end;
 end;
 
 function TAnalyseVorblattDB.LadeDaten(aNM_ID: Integer; const aVorblattBez: string; aLoadImg: Boolean; aQuery: TADOQuery = nil): Boolean;
@@ -103,11 +150,27 @@ begin
   fWhereSql.Add('and v.VorblattBez = :VorblattBez');
 end;
 
+class function TAnalyseVorblattDB.StaticIU_AnalyseVorblatt(aAnalyseID, aVorblattID: Integer; aID: Integer = 0): Integer;
+var
+  mAnalyseVorblattDB: TAnalyseVorblattDB;
+begin
+  mAnalyseVorblattDB := TAnalyseVorblattDB.Create(nil);
+  try
+    result := mAnalyseVorblattDB.IU_AnalyseVorblatt(aAnalyseID, aVorblattID, aID);
+  finally
+    mAnalyseVorblattDB.Free;
+  end;
+end;
+
 {%CLASSGROUP 'System.Classes.TPersistent'}
 
 {$R *.dfm}
 
 end.
+
+
+
+
 
 
 

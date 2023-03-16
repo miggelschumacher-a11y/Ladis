@@ -9,9 +9,16 @@ object AnalyseVorblattDB: TAnalyseVorblattDB
     Left = 88
     Top = 40
   end
-  object ADOStoredProc1: TADOStoredProc
+  object prcIU_AnalyseVorblatt: TADOStoredProc
+    ProcedureName = 'IU_Analyse_NM_Vorblatt_V'
     Parameters = <>
     Left = 256
+    Top = 40
+  end
+  object prcD_AnalyseVorblatt: TADOStoredProc
+    ProcedureName = 'D_Analyse_NM_Vorblatt_V'
+    Parameters = <>
+    Left = 432
     Top = 40
   end
 end
