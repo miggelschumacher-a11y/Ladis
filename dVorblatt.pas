@@ -3,7 +3,27 @@ unit dVorblatt;
 interface
 
 uses
-  System.SysUtils, System.Classes, Data.DB, Data.Win.ADODB, dDB;
+  System.SysUtils, System.Classes, Data.DB, Data.Win.ADODB, dDB, uException;
+
+type
+  EVorblattKategorie = class(ELadisException) end;
+
+  TVorblattKategorie = (vbkOhne,
+                        vbkBio,
+                        vbkHandel,
+                        vbkSensorik,
+                        vbkGefrierschrank,
+                        vbkHandelsanalytik
+                        );
+const
+  cVorblattKategorie: array[TVorblattKategorie] of string[15] =
+                           ('Ohne',
+                            'Bio',
+                            'Handel',
+                            'Sensorik',
+                            'Gefrierschrank',
+                            'Handelsanalytik'
+                        );
 
 type
 
@@ -21,16 +41,20 @@ type
     procedure MakeSelectSql(aQuery: TADOQuery; aLoadImg: Boolean = true);
     procedure PrepID_WhereSql;
     procedure PrepNameWhereSql;
+    procedure KategorieGetText(Sender: TField; var Text: String;DisplayText: Boolean);
+    procedure KategorieSetText(Sender: TField; const Text: string);
   public
     function LadeVorblaetter(aAfterLoadVorblatt: TAfterLoad = nil): Boolean;
-    function IU_Vorblatt(const aVorblattBez: string; aImage: TStream; aID: Integer = 0): Integer;
+    function IU_Vorblatt(const aVorblattBez: string; aImage: TStream; aVorblattKategorie: TVorblattKategorie; aID: Integer = 0): Integer;
+    class procedure StaticFuelleKategorieListe(aListe: TStrings); static;
+    class function StaticStrToKategorie(const aKategorieStr: string): TVorblattKategorie; static;
   end;
 
 implementation
 
 {%CLASSGROUP 'System.Classes.TPersistent'}
 
-uses Funktion, uException;
+uses Funktion;
 
 {$R *.dfm}
 
@@ -50,18 +74,29 @@ begin
   fWhereSql.Free;
 end;
 
-function TVorblattDB.IU_Vorblatt(const aVorblattBez: string; aImage: TStream; aID: Integer = 0): Integer;
+function TVorblattDB.IU_Vorblatt(const aVorblattBez: string; aImage: TStream; aVorblattKategorie: TVorblattKategorie; aID: Integer = 0): Integer;
 begin
   try
     prcIU_Vorblatt.Parameters.ParamByName('@ID').Value := aID;
     prcIU_Vorblatt.Parameters.ParamByName('@Img').LoadFromStream(aImage, TFieldType.ftGraphic);
-    prcIU_Vorblatt.Parameters.ParamByName('@Name').Value := aVorblattBez;
+    TDataDB.StaticSetStringProcPara(prcIU_Vorblatt.Parameters.ParamByName('@Name'),aVorblattBez);
+    prcIU_Vorblatt.Parameters.ParamByName('@Kategorie').Value := Integer(aVorblattKategorie);
     prcIU_Vorblatt.ExecProc;
     result := prcIU_Vorblatt.Parameters.ParamByName('@ReturnID').Value;
   except
     on E:Exception
     do raise ELadisException.Create('TVorblattDB.IU_Vorblatt'+#13#10+E.Message);
   end;
+end;
+
+procedure TVorblattDB.KategorieGetText(Sender: TField; var Text: String; DisplayText: Boolean);
+begin
+  Text := cVorblattKategorie[TVorblattKategorie(TIntegerField(Sender).AsInteger)];
+end;
+
+procedure TVorblattDB.KategorieSetText(Sender: TField; const Text: string);
+begin
+  Sender.Value := Integer(TVorblattDB.StaticStrToKategorie(Text));
 end;
 
 function TVorblattDB.LadeDaten(aID, aVorblattNr: Integer; aLoadImg: Boolean; aQuery: TADOQuery = nil): Boolean;
@@ -96,6 +131,13 @@ begin
 
  //   LadisSaveToFile(aQuery.SQL);
     mPtrQuery.Open;
+
+    if Assigned(mPtrQuery.FindField('Kategorie'))
+    then begin
+      mPtrQuery.FieldByName('Kategorie').OnGetText := KategorieGetText;
+      mPtrQuery.FieldByName('Kategorie').OnSetText := KategorieSetText;
+    end;//if
+
     result := not mPtrQuery.IsEmpty;
   except
     on E : Exception
@@ -120,6 +162,7 @@ begin
   aQuery.Sql.Add('SELECT');
   aQuery.Sql.Add('v.ID');
   aQuery.Sql.Add(',v.name');
+  aQuery.Sql.Add(',v.Kategorie');
 
   if aLoadImg
   then aQuery.Sql.Add(',v.VorblattImg');
@@ -138,7 +181,37 @@ begin
   fWhereSql.Add('and v.Name= :Name');
 end;
 
+class procedure TVorblattDB.StaticFuelleKategorieListe(aListe: TStrings);
+var
+  I: TVorblattKategorie;
+begin
+  aListe.clear;
+  for I := Low(TVorblattKategorie) to High(TVorblattKategorie)
+  do aListe.Append(cVorblattKategorie[i]);
+end;
+
+class function TVorblattDB.StaticStrToKategorie(const aKategorieStr: string): TVorblattKategorie;
+var
+  I: TVorblattKategorie;
+begin
+  result := TVorblattKategorie.vbkOhne;
+  for I := Low(TVorblattKategorie) to High(TVorblattKategorie)
+  do begin
+    if(aKategorieStr = cVorblattKategorie[i])
+    then begin
+      result := i;
+      exit;
+    end;//if
+  end;//for
+
+  raise EVorblattKategorie.CreateFmt('"%s" ist keine gültige Kategorie!',[aKategorieStr]);
+end;
+
 end.
+
+
+
+
 
 
 

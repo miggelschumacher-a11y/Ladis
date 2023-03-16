@@ -5,7 +5,7 @@ interface
 uses
   Winapi.Windows, Winapi.Messages, System.SysUtils, System.Variants, System.Classes, Vcl.Graphics,
   Vcl.Controls, Vcl.Forms, Vcl.Dialogs, Vcl.ExtCtrls, JvExExtCtrls, JvExtComponent, JvPanel, Data.DB, JvDataSource, Vcl.Grids, Vcl.DBGrids, JvExDBGrids, JvDBGrid, JvDBUltimGrid,
-  dVorblatt, Typen, Vcl.DBCtrls, JvDBControls, Vcl.StdCtrls, JvDBImage;
+  dVorblatt, Typen, Vcl.DBCtrls, JvDBControls, Vcl.StdCtrls, JvDBImage, JvBaseDlg, JvImageDlg;
 
 type
   TVorblattForm = class(TForm)
@@ -25,6 +25,8 @@ type
     JvDBNavigator1: TJvDBNavigator;
     JvDBUltimGrid1: TJvDBUltimGrid;
     srcZugewiesen: TJvDataSource;
+    pnOkButton: TJvPanel;
+    dlgOpen: TOpenDialog;
     procedure FormCreate(Sender: TObject);
     procedure FormShow(Sender: TObject);
     procedure grdVorblattDrawColumnCell(Sender: TObject; const Rect: TRect; DataCol: Integer; Column: TColumn; State: TGridDrawState);
@@ -32,10 +34,14 @@ type
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
     procedure imgVorblattGetGraphicClass(Sender: TObject; AStream: TMemoryStream; var GraphicClass: TGraphicClass);
     procedure srcZurverfuegungVorblattStateChange(Sender: TObject);
+    procedure grdVorblattEditButtonClick(Sender: TObject);
+    procedure srcZurverfuegungVorblattDataChange(Sender: TObject; Field: TField);
   private
     fVorblattDB: TVorblattDB;
     fAnalyseID: Integer;
     procedure OnAftershow(var Msg : TMessage); message cOnAfterShow;
+    procedure BeforePost(aDataset: TDataset);
+    procedure OnNewRecord(aDataset: TDataset);
   public
     property AnalyseID: Integer read fAnalyseID write fAnalyseID;
   end;
@@ -44,11 +50,44 @@ implementation
 
 {$R *.dfm}
 
-uses uDBGridExtras, Sonstig, Vcl.Imaging.pngimage, uException, Calls;
+uses uDBGridExtras, Sonstig, Vcl.Imaging.pngimage, uException, Calls, JclStrings;
 
 {
 ************************************************************************************************************************************************************************************************************************************************** TVorblattForm ***************************************************************************************************************************************************************************************************************************************************
 }
+procedure TVorblattForm.BeforePost(aDataset: TDataset);
+var
+  mImg: TMemoryStream;
+  mID : Integer;
+  mReturnID : Integer;
+begin
+  if(srcZurverfuegungVorblatt.DataSet.FieldByName('Kategorie').Text = cVorblattKategorie[TVorblattKategorie.vbkOhne])
+  then raise ELadisException.Create('Sie müssen eine Kategorie wählen!');
+
+  mImg:= TMemoryStream.Create;
+  try
+    TBlobField(srcZurverfuegungVorblatt.DataSet.FieldByName('VorblattImg')).SaveToStream(mImg);
+
+    if(srcZurverfuegungVorblatt.DataSet.State = dsInsert)
+    then mID := 0
+    else mID := srcZurverfuegungVorblatt.DataSet.FieldByName('ID').AsInteger;
+
+    mReturnID := fVorblattDB.IU_Vorblatt(srcZurverfuegungVorblatt.DataSet.FieldByName('Name').AsString,
+                                         mImg,
+                                         TVorblattDB.StaticStrToKategorie(srcZurverfuegungVorblatt.DataSet.FieldByName('Kategorie').Text),
+                                         mID
+                                    );
+
+    aDataset.Cancel;
+    PostMessage(Handle, cOnAfterShow, 0,0);
+    Application.ProcessMessages;
+    aDataset.Locate('ID', mReturnID, []);
+    raise EStill.Create;
+  finally
+    mImg.Free;
+  end;
+end;
+
 procedure TVorblattForm.FormClose(Sender: TObject; var Action: TCloseAction);
 begin
   Action := caFree;
@@ -58,11 +97,13 @@ procedure TVorblattForm.FormCreate(Sender: TObject);
 begin
   fVorblattDB:= TVorblattDB.Create(self);
   grdVorblatt.AlternateRowColor := Typen.cAlternateRowColor;
+  dlgOpen.InitialDir := IncludeTrailingBackslash(NormDirVz)+'Vorblätter';
 end;
 
 procedure TVorblattForm.FormResize(Sender: TObject);
 begin
-  btnOk.Left := pnBottom.Left + pnBottom.Width div 2 - btnOk.Width div 2; // middle
+  pnOkButton.Width := pnZurVerfuegung.Width;
+  btnOk.Left := pnOkButton.Left + pnOkButton.Width div 2 - btnOk.Width div 2; // middle
 end;
 
 procedure TVorblattForm.FormShow(Sender: TObject);
@@ -73,6 +114,31 @@ end;
 procedure TVorblattForm.grdVorblattDrawColumnCell(Sender: TObject; const Rect: TRect; DataCol: Integer; Column: TColumn; State: TGridDrawState);
 begin
   TDBGridExtras.StaticDrawRow(grdVorblatt,Rect,Column.Field, Typen.cActiveRowBk,State,[]);
+end;
+
+procedure TVorblattForm.grdVorblattEditButtonClick(Sender: TObject);
+var
+  s,s1 : string;
+  mImg: TMemoryStream;
+begin
+  if dlgOpen.Execute(Handle)
+  then begin
+    s := ExtractFileName(dlgOpen.FileName);
+    s1 := ExtractFileExt(dlgOpen.FileName);
+    StrReplace(s, '.' + s1, '');
+
+    if(srcZurverfuegungVorblatt.DataSet.FieldByName('ID').AsInteger = 0)
+    then srcZurverfuegungVorblatt.DataSet.Insert
+    else srcZurverfuegungVorblatt.DataSet.Edit;
+
+    srcZurverfuegungVorblatt.DataSet['Name'] := s;
+    mImg:= TMemoryStream.Create;
+    try
+      TBlobField(srcZurverfuegungVorblatt.DataSet.FieldByName('VorblattImg')).LoadFromFile(dlgOpen.FileName);
+    finally
+      mImg.Free;
+    end;
+  end;//if
 end;
 
 procedure TVorblattForm.imgVorblattGetGraphicClass(Sender: TObject; AStream: TMemoryStream; var GraphicClass: TGraphicClass);
@@ -87,15 +153,36 @@ var
   mImg: TMemoryStream;
 begin
   if CheckZugriffT(283)
-  then navVorblatt.VisibleButtons := navVorblatt.VisibleButtons + [nbInsert]
-  else navVorblatt.VisibleButtons := navVorblatt.VisibleButtons - [nbInsert];
+  then begin
+    navVorblatt.VisibleButtons := navVorblatt.VisibleButtons + [nbInsert];
+    navVorblatt.VisibleButtons := navVorblatt.VisibleButtons + [nbDelete];
+    grdVorblatt.Options := grdVorblatt.Options + [dgEditing] - [dgRowSelect]
+  end
+  else begin
+    navVorblatt.VisibleButtons := navVorblatt.VisibleButtons - [nbInsert];
+    navVorblatt.VisibleButtons := navVorblatt.VisibleButtons - [nbDelete];
+    grdVorblatt.Options := grdVorblatt.Options - [dgEditing] + [dgRowSelect]
+  end;
 
   fVorblattDB.LadeVorblaetter(//TAfterLoadVorblatt
                               procedure(aDataset: TDataset)
                               begin
-                                srcVorblatt.DataSet := aDataset;
+                                srcZurverfuegungVorblatt.DataSet := aDataset;
+                                srcZurverfuegungVorblatt.DataSet.BeforePost := BeforePost;
+                                srcZurverfuegungVorblatt.DataSet.OnNewRecord := OnNewRecord;
                               end
                               );
+
+  for I := 0 to grdVorblatt.Columns.Count-1
+  do begin
+    if (grdVorblatt.Columns[i].FieldName = 'Kategorie')
+    then begin
+      TVorblattDB.StaticFuelleKategorieListe(grdVorblatt.Columns[i].PickList);
+      break;
+    end;
+  end;//for
+
+
 
 //  if srcVorblatt.DataSet.IsEmpty
 //  then begin
@@ -115,10 +202,21 @@ begin
 //  end;//if
 end;
 
+procedure TVorblattForm.OnNewRecord(aDataset: TDataset);
+begin
+  srcZurverfuegungVorblatt.DataSet['Kategorie'] := Integer(TVorblattKategorie.vbkOhne);
+end;
+
+procedure TVorblattForm.srcZurverfuegungVorblattDataChange(Sender: TObject; Field: TField);
+begin
+  imgVorblatt.Visible := not TBlobField(srcZurverfuegungVorblatt.DataSet.FieldByName('VorblattImg')).IsNull;
+end;
+
 procedure TVorblattForm.srcZurverfuegungVorblattStateChange(Sender: TObject);
 begin
-  if (srcVorblatt.State = TDataSetState.dsInsert)
-  then raise EStill.Create;
+{ TODO :  (srcVorblatt.State = TDataSetState.dsInsert) }
+//  if (srcVorblatt.State = TDataSetState.dsInsert)
+//  then raise EStill.Create;
 end;
 
 end.

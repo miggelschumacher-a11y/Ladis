@@ -259,7 +259,9 @@ end;
 
 procedure TAnalyseDef.Button2Click(Sender: TObject);
 begin
-  TVorblattManager.StaticShowVorblatt(fAnalyseDB.SelectQuery.FieldByName('ID').AsInteger);
+  TVorblattManager.StaticShowVorblatt(true, // aOkButtonVisible
+                                      fAnalyseDB.SelectQuery.FieldByName('ID').AsInteger // aAnalyseID
+                                      );
 end;
 
 procedure TAnalyseDef.ButtonMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);

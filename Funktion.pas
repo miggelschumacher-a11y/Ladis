@@ -278,6 +278,7 @@ type
     mnProduktionDB: TMenuItem;
     est2: TMenuItem;
     mnPruefProbenabschluss: TMenuItem;
+    mnVorblaetter: TMenuItem;
     procedure Merke;
     procedure MerkeKeyDown(Sender: TObject; var Key: Word;
                            Shift: TShiftState);
@@ -431,6 +432,7 @@ type
     procedure mnProduktionDBClick(Sender: TObject);
     procedure est2Click(Sender: TObject);
     procedure mnPruefProbenabschlussClick(Sender: TObject);
+    procedure mnVorblaetterClick(Sender: TObject);
   private
     { Private-Deklarationen }
     FprpConnectionString01 : string;
@@ -546,7 +548,7 @@ uses
 // uPrintPDF,
  ShellApi, uWirkstoffForm,   System.IOUtils, uMitarbeiterOrdner, uKonfig, uPbVersandForm, uException, uLafaktuManager,
   Probe4, JclSysInfo, uPbVersand, uPruefsatz, Math, uLafaktuExportForm,
-  uPruefBrow, Kunden2, uGlimsImportForm, uMailManager, uAutoActionDB, uProbeManager, uLadisProgressForm;
+  uPruefBrow, Kunden2, uGlimsImportForm, uMailManager, uAutoActionDB, uProbeManager, uLadisProgressForm, uVorblattManager;
 
 
 {$R *.DFM}
@@ -4029,6 +4031,13 @@ end;
 procedure TMain.mnTestDBClick(Sender: TObject);
 begin
   setConnectionString(false); // false -> Kein Init-Call
+end;
+
+procedure TMain.mnVorblaetterClick(Sender: TObject);
+begin
+  TVorblattManager.StaticShowVorblatt(false, // aOkButtonVisible
+                                      0 // aAnalyseID
+                                      );
 end;
 
 procedure TMain.mnWirkstoffVerwaltungClick(Sender: TObject);

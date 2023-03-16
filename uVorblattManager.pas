@@ -13,7 +13,7 @@ type
     fVorblattDB: TVorblattDB;
   public
     constructor Create;
-    class procedure StaticShowVorblatt(aAnalyseID: Integer); static;
+    class procedure StaticShowVorblatt(aOkButtonVisible: Boolean; aAnalyseID: Integer); static;
   end;
 
 
@@ -31,10 +31,17 @@ begin
   fVorblattDB := TVorblattDB.Create(Application);
 end;
 
-class procedure TVorblattManager.StaticShowVorblatt(aAnalyseID: Integer);
+class procedure TVorblattManager.StaticShowVorblatt(aOkButtonVisible: Boolean; aAnalyseID: Integer);
 var
   I: Integer;
   mVorblattForm: TVorblattForm;
+  // ------------------
+  procedure Init(aVorblattForm: TVorblattForm);
+  begin
+    aVorblattForm.AnalyseID := aAnalyseID;
+    aVorblattForm.pnBottom.Visible := aOkButtonVisible;
+  end;
+  // ------------------
 begin
   for I := 0 to Screen.FormCount - 1
   do begin
@@ -42,13 +49,13 @@ begin
     then begin
       Screen.Forms[i].WindowState := TWindowState.wsNormal;
       Screen.Forms[i].BringToFront;
-      TVorblattForm(Screen.Forms[i]).AnalyseID := aAnalyseID;
+      Init(Screen.Forms[i] as TVorblattForm);
       exit;
     end;//if
   end;
 
   mVorblattForm := TVorblattForm.Create(nil);
-  mVorblattForm.AnalyseID := aAnalyseID;
+  Init(mVorblattForm);
   mVorblattForm.Show;
 end;
 
