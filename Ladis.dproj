@@ -706,7 +706,7 @@
 				<DesignClass>TDataModule</DesignClass>
 			</DCCReference>
 			<DCCReference Include="uArtikelManager.pas">
-				<Form>$R *.RES</Form>
+				<Form>R *.RES</Form>
 			</DCCReference>
 			<None Include="ModelSupport_Ladis\default.txvpck"/>
 			<None Include="ModelSupport_Ladis\LaDis\default.txvpck"/>

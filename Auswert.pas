@@ -5501,7 +5501,8 @@ var i,j,mx,sn,Seite,FusstextZeilen,Tabs,FormularNr : integer;
       then fn:=NormDirVz+'LAFAKTU\KOPF'+Stri(KopfNr)+'.DES';  //##
 
       if FileExists(fn)=false
-      then raise ELadisException.CreateFmt('Modul:Auswert - Procedure:AuftragDrucken'+#13#10+'Datei "%s" ist nicht vorhanden!',[fn]);
+      then exit;
+//      then raise ELadisException.CreateFmt('Modul:Auswert - Procedure:AuftragDrucken'+#13#10+'Datei "%s" ist nicht vorhanden!',[fn]);
 
       try
         fs:=TFileStream.Create(fn,fmShareDenyNone or fmOpenRead);
