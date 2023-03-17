@@ -34,17 +34,6 @@ class procedure TVorblattManager.StaticShowVorblatt(aOkButtonVisible: Boolean; a
 var
   I: Integer;
   mVorblattForm: TVorblattForm;
-  // ------------------
-  procedure Init(aVorblattForm: TVorblattForm);
-  begin
-    aVorblattForm.AnalyseID := aAnalyseID;
-    aVorblattForm.AnalyseVorblattID := aAnalyseVorblattID;
-    aVorblattForm.AfterOkClick := aAfterOkClick;
-    aVorblattForm.pnBottom.Visible := aOkButtonVisible;
-    aVorblattForm.Caption := aCaption;
-    aVorblattForm.CallerHandle := aCallerHandle;
-  end;
-  // ------------------
 begin
   for I := 0 to Screen.FormCount - 1
   do begin
@@ -58,7 +47,13 @@ begin
   end;
 
   mVorblattForm := TVorblattForm.Create(nil);
-  Init(mVorblattForm);
+  mVorblattForm.AnalyseID := aAnalyseID;
+  mVorblattForm.AnalyseVorblattID := aAnalyseVorblattID;
+  mVorblattForm.AfterOkClick := aAfterOkClick;
+  mVorblattForm.pnBottom.Visible := aOkButtonVisible;
+  mVorblattForm.Caption := aCaption;
+  mVorblattForm.CallerHandle := aCallerHandle;
+
   if(aShowModal)
   then mVorblattForm.ShowModal
   else mVorblattForm.Show;
