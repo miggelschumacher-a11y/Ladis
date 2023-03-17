@@ -31,7 +31,6 @@ object VorblattForm: TVorblattForm
     Align = alClient
     BevelOuter = bvNone
     TabOrder = 0
-    ExplicitWidth = 993
     object Panel1: TJvPanel
       AlignWithMargins = True
       Left = 598
@@ -45,8 +44,6 @@ object VorblattForm: TVorblattForm
       Align = alClient
       BevelOuter = bvNone
       TabOrder = 0
-      ExplicitLeft = 486
-      ExplicitWidth = 507
       object lbZugewiesen: TLabel
         AlignWithMargins = True
         Left = 3
@@ -77,7 +74,6 @@ object VorblattForm: TVorblattForm
         Align = alClient
         BevelOuter = bvNone
         TabOrder = 0
-        ExplicitWidth = 507
         object JvDBNavigator1: TJvDBNavigator
           Left = 0
           Top = 476
@@ -88,7 +84,6 @@ object VorblattForm: TVorblattForm
           Align = alBottom
           Kind = dbnHorizontal
           TabOrder = 0
-          ExplicitWidth = 507
         end
         object JvDBUltimGrid1: TJvDBUltimGrid
           Left = 0
@@ -157,7 +152,6 @@ object VorblattForm: TVorblattForm
         Align = alClient
         BevelOuter = bvNone
         TabOrder = 0
-        ExplicitWidth = 505
         object grdVorblatt: TJvDBUltimGrid
           Left = 0
           Top = 0
@@ -209,7 +203,6 @@ object VorblattForm: TVorblattForm
           Align = alBottom
           Kind = dbnHorizontal
           TabOrder = 1
-          ExplicitWidth = 481
         end
         object imgVorblatt: TJvDBImage
           AlignWithMargins = True
@@ -228,7 +221,6 @@ object VorblattForm: TVorblattForm
           TabOrder = 2
           Visible = False
           OnGetGraphicClass = imgVorblattGetGraphicClass
-          ExplicitWidth = 578
         end
       end
     end
@@ -244,7 +236,6 @@ object VorblattForm: TVorblattForm
       Align = alBottom
       BevelOuter = bvNone
       TabOrder = 2
-      ExplicitWidth = 993
       object pnOkButton: TJvPanel
         AlignWithMargins = True
         Left = 0

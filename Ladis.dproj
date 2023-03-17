@@ -705,7 +705,7 @@
 				<DesignClass>TDataModule</DesignClass>
 			</DCCReference>
 			<DCCReference Include="uArtikelManager.pas">
-				<Form>R *.RES</Form>
+				<Form>/  uLadisProgressForm in &apos;uLadisProgressForm.pas&apos; {LadisProgressForm},</Form>
 			</DCCReference>
 			<DCCReference Include="uLadisProgressForm.pas">
 				<Form>LadisProgressForm</Form>
@@ -1023,9 +1023,9 @@
 							<Operation>1</Operation>
 						</Platform>
 					</DeployClass>
+					<ProjectRoot Name="$(PROJECTNAME)" Platform="Win32"/>
 					<ProjectRoot Name="$(PROJECTNAME)" Platform="OSX32"/>
 					<ProjectRoot Name="$(PROJECTNAME)" Platform="Win64"/>
-					<ProjectRoot Name="$(PROJECTNAME)" Platform="Win32"/>
 				</Deployment>
 				<UnitTesting>
 					<TestProjectName>C:\Projekte\LaDIS_Test\Test\LadisTests.dproj</TestProjectName>

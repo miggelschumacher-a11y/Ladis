@@ -8,7 +8,10 @@ uses
   dVorblatt, Typen, Vcl.DBCtrls, JvDBControls, Vcl.StdCtrls, JvDBImage, JvBaseDlg, JvImageDlg;
 
 type
-  TAfterOkClick = reference to procedure(aDataset: TDataset {VorblattStammDaten});
+  TVorblattForm = class;
+  TAfterOkClick = reference to procedure(aDataset: TDataset; // VorblattStammDaten
+                                         aVorblattForm: TVorblattForm
+                                        );
 
   TVorblattForm = class(TForm)
     JvPanel1: TJvPanel;
@@ -98,16 +101,9 @@ end;
 
 procedure TVorblattForm.btnOkClick(Sender: TObject);
 begin
-  if(AnalyseID > 0)
-  then begin
-    TVorblattManager.StaticIU_AnalyseVorblatt(AnalyseID,
-                                              srcZurverfuegungVorblatt.DataSet.FieldByName('ID').AsInteger,
-                                              AnalyseVorblattID
-                                              );
-
-    if Assigned(AfterOkClick)
-    then AfterOkClick(srcZurverfuegungVorblatt.DataSet);
-  end;//if
+  if Assigned(AfterOkClick)
+  then AfterOkClick(srcZurverfuegungVorblatt.DataSet,self)
+  else Close;
 end;
 
 procedure TVorblattForm.FormClose(Sender: TObject; var Action: TCloseAction);

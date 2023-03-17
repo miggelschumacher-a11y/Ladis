@@ -167,6 +167,7 @@ type
     procedure imgVorblattGetGraphicClass(Sender: TObject; AStream: TMemoryStream; var GraphicClass: TGraphicClass);
     procedure Button2Click(Sender: TObject);
     procedure srcVorblattDataChange(Sender: TObject; Field: TField);
+    procedure btnClick(Sender: TObject);
   private
     NetJobNr: Byte;
     MaxIn: Integer;
@@ -196,7 +197,7 @@ implementation
 
 uses
   Druck1, Funktion, InText, Match, uWirkstoffAnalyse, uWirkstoffDocManager, uWirkstoffForm , uWirkstoff,
-  Vcl.Imaging.pngimage , uVorblattManager;
+  Vcl.Imaging.pngimage , uVorblattManager, uVorblattForm;
 
 {$R *.DFM}
 
@@ -219,6 +220,15 @@ begin
   Data.AnzahlWerte:=i;
   TeilString.RowCount:=i+1;
   for i:=1 to TeilString.RowCount-1 do TeilString.Cells[0,i]:=Stri(i);
+end;
+
+procedure TAnalyseDef.btnClick(Sender: TObject);
+begin
+  if not (fAnalyseDB.SelectQuery.State in [dsInsert,dsEdit])
+  then fAnalyseDB.SelectQuery.Edit;
+
+  fAnalyseDB.SelectQuery.FieldByName('VorblattRef').AsInteger := 0;
+  srcVorblatt.Dataset.FieldByName('VorblattImg').clear;
 end;
 
 procedure TAnalyseDef.btnWirkstoffClick(Sender: TObject);
@@ -264,26 +274,32 @@ begin
   TVorblattManager.StaticShowVorblatt(true, // aOkButtonVisible
                                       fAnalyseDB.SelectQuery.FieldByName('ID').AsInteger, // aAnalyseID
                                       fAnalyseDB.SelectQuery.FieldByName('VorblattRef').AsInteger, // ID -> AnalyseVorblatt_NM_Vorblatt_V
+                                      true, // ShowModal
+                                      Format('Vorblatt für "%s" auswählen',[Strip(Data.Oberbegriff)]),
                                       // aAfterOkClick
-                                      procedure (aDataset: TDataset)
+                                      procedure (aDataset: TDataset;aVorblattForm: TVorblattForm)
                                       var
                                         mImg: TMemoryStream;
                                       begin
-                                        if not (fAnalyseDB.SelectQuery.State in [dsInsert,dsEdit])
-                                        then fAnalyseDB.SelectQuery.Edit;
-
-                                        fAnalyseDB.SelectQuery.FieldByName('VorblattRef').AsInteger := aDataSet.FieldByName('ID').AsInteger;
-
-                                        if not (srcVorblatt.Dataset.State in [dsInsert,dsEdit])
-                                        then srcVorblatt.Dataset.Edit;
-
-                                        mImg:= TMemoryStream.Create;
                                         try
-                                          TBlobField(aDataSet.FieldByName('VorblattImg')).SaveToStream(mImg);
-                                          TBlobField(srcVorblatt.Dataset.FieldByName('VorblattImg')).LoadFromStream(mImg);
-                                          imgVorblatt.Visible := true;
+                                          if not (fAnalyseDB.SelectQuery.State in [dsInsert,dsEdit])
+                                          then fAnalyseDB.SelectQuery.Edit;
+
+                                          fAnalyseDB.SelectQuery.FieldByName('VorblattRef').AsInteger := aDataSet.FieldByName('ID').AsInteger;
+
+                                          if not (srcVorblatt.Dataset.State in [dsInsert,dsEdit])
+                                          then srcVorblatt.Dataset.Edit;
+
+                                          mImg:= TMemoryStream.Create;
+                                          try
+                                            TBlobField(aDataSet.FieldByName('VorblattImg')).SaveToStream(mImg);
+                                            TBlobField(srcVorblatt.Dataset.FieldByName('VorblattImg')).LoadFromStream(mImg);
+                                            imgVorblatt.Visible := true;
+                                          finally
+                                            mImg.Free;
+                                          end;
                                         finally
-                                          mImg.Free;
+                                          aVorblattForm.Close;
                                         end;
                                       end
                                       );
@@ -1528,10 +1544,8 @@ end;
 procedure TAnalyseDef.JobEintragen(Sender: TObject);
 begin
   {$I *.txt}
-  if Main.prpDevMode then
-    fConString := Main.prpConnectionString02
-  else
-    fConString := Main.prpConnectionString01;
+  fConString := Main.CurrentConString;
+  JvPageControl1.TabIndex := 0;
 
   MerkHint:=Application.OnHint;
   NetJobNr:=AddJob(self,gx('1132:Analysen-Definition'),1);
