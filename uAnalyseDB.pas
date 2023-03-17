@@ -135,6 +135,7 @@ begin
   fUpdateAnalyse.Parameters.ParamByName('@MaxLevelTitelDE').Value := aMaxLevelTitelDE;
   fUpdateAnalyse.Parameters.ParamByName('@MaxLevelTitelEN').Value := aMaxLevelTitelEN;
   fUpdateAnalyse.Parameters.ParamByName('@Bruker').Value := Integer(aBruker);
+  fUpdateAnalyse.Parameters.ParamByName('@VorblattRef').Value := aVorblattRef;
   fUpdateAnalyse.ExecProc;
 end;
 

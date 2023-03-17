@@ -8,6 +8,8 @@ uses
   dVorblatt, Typen, Vcl.DBCtrls, JvDBControls, Vcl.StdCtrls, JvDBImage, JvBaseDlg, JvImageDlg;
 
 type
+  TAfterOkClick = reference to procedure(aDataset: TDataset {VorblattStammDaten});
+
   TVorblattForm = class(TForm)
     JvPanel1: TJvPanel;
     Panel1: TJvPanel;
@@ -41,12 +43,15 @@ type
     fVorblattDB: TVorblattDB;
     fAnalyseID: Integer;
     fAnalyseVorblattID: Integer;
+    fAfterOkClick: TAfterOkClick;
     procedure OnAftershow(var Msg : TMessage); message cOnAfterShow;
     procedure BeforePost(aDataset: TDataset);
     procedure OnNewRecord(aDataset: TDataset);
+    procedure OnAnalyseVorblattChanged(var Msg : TMessage); message cOnAnalyseVorblattChanged;
   public
     property AnalyseID: Integer read fAnalyseID write fAnalyseID;
     property AnalyseVorblattID: Integer read fAnalyseVorblattID write fAnalyseVorblattID;
+    property AfterOkClick: TAfterOkClick read fAfterOkClick write fAfterOkClick;
   end;
 
 implementation
@@ -97,8 +102,11 @@ begin
   then begin
     TVorblattManager.StaticIU_AnalyseVorblatt(AnalyseID,
                                               srcZurverfuegungVorblatt.DataSet.FieldByName('ID').AsInteger,
-                                              0
+                                              AnalyseVorblattID
                                               );
+
+    if Assigned(AfterOkClick)
+    then AfterOkClick(srcZurverfuegungVorblatt.DataSet);
   end;//if
 end;
 
@@ -216,6 +224,11 @@ begin
 //  end;//if
 end;
 
+procedure TVorblattForm.OnAnalyseVorblattChanged(var Msg: TMessage);
+begin
+ { TODO : TVorblattForm.OnAnalyseVorblattChanged(var Msg: TMessage); }
+end;
+
 procedure TVorblattForm.OnNewRecord(aDataset: TDataset);
 begin
   srcZurverfuegungVorblatt.DataSet['Kategorie'] := Integer(TVorblattKategorie.vbkOhne);
@@ -234,6 +247,7 @@ begin
 end;
 
 end.
+
 
 
 

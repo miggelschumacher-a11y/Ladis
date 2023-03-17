@@ -4,7 +4,7 @@ interface
 
 uses
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs,
-  dVorblatt, dAnalyseVorblatt;
+  uVorblattForm,dVorblatt, dAnalyseVorblatt;
 
 type
   TVorblattManager = class(TObject)
@@ -13,7 +13,7 @@ type
     fVorblattDB: TVorblattDB;
   public
     constructor Create;
-    class procedure StaticShowVorblatt(aOkButtonVisible: Boolean; aAnalyseID, aAnalyseVorblattID: Integer); static;
+    class procedure StaticShowVorblatt(aOkButtonVisible: Boolean; aAnalyseID, aAnalyseVorblattID: Integer; aAfterOkClick: TAfterOkClick = nil); static;
     function IU_AnalyseVorblatt(aAnalyseID, aVorblattID: Integer; aID: Integer = 0): Integer;
     class function StaticIU_AnalyseVorblatt(aAnalyseID, aVorblattID: Integer; aID: Integer = 0): Integer; static;
     procedure D_AnalyseVorblattAnalyseID(aAnalyseID: Integer);
@@ -24,8 +24,7 @@ type
 
 implementation
 
-uses
-  uVorblattForm;
+
 
 {
 ************************************************************************************************************************************************************************************************************************************************* TVorblattManager *************************************************************************************************************************************************************************************************************************************************
@@ -72,7 +71,9 @@ begin
   mVorblattManager:= TVorblattManager.Create;
   try
     if(aID > 0)
-    then mVorblattManager.D_AnalyseVorblattID(aAnalyseID);
+    then mVorblattManager.D_AnalyseVorblattID(aID)
+    else if(aAnalyseID > 0)
+    then mVorblattManager.D_AnalyseVorblattAnalyseID(aAnalyseID);
 
     result := mVorblattManager.IU_AnalyseVorblatt(aAnalyseID, aVorblattID, aID);
   finally
@@ -80,7 +81,7 @@ begin
   end;
 end;
 
-class procedure TVorblattManager.StaticShowVorblatt(aOkButtonVisible: Boolean; aAnalyseID, aAnalyseVorblattID: Integer);
+class procedure TVorblattManager.StaticShowVorblatt(aOkButtonVisible: Boolean; aAnalyseID, aAnalyseVorblattID: Integer; aAfterOkClick: TAfterOkClick = nil);
 var
   I: Integer;
   mVorblattForm: TVorblattForm;
@@ -88,6 +89,9 @@ var
   procedure Init(aVorblattForm: TVorblattForm);
   begin
     aVorblattForm.AnalyseID := aAnalyseID;
+    aVorblattForm.AnalyseVorblattID := aAnalyseVorblattID;
+    aVorblattForm.AfterOkClick := nil;
+    aVorblattForm.AfterOkClick := aAfterOkClick;
     aVorblattForm.pnBottom.Visible := aOkButtonVisible;
   end;
   // ------------------

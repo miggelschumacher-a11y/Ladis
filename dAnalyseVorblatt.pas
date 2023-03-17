@@ -3,7 +3,7 @@ unit dAnalyseVorblatt;
 interface
 
 uses
-  System.SysUtils, System.Classes, Data.DB, Data.Win.ADODB;
+  System.SysUtils, System.Classes, Data.DB, Data.Win.ADODB, dDB;
 
 type
   TAnalyseVorblattDB = class(TDataModule)
@@ -14,14 +14,16 @@ type
     procedure DataModuleDestroy(Sender: TObject);
   private
     fWhereSql: TStringList;
-    function LadeDaten(aNM_ID: Integer; const aVorblattBez: string; aLoadImg: Boolean; aQuery: TADOQuery = nil): Boolean;
+    function LadeDaten(aNM_ID: Integer; const aVorblattBez: string; aLoadImg: Boolean; aAnalyseID: Integer; aAfterLoad: TAfterLoad; aQuery: TADOQuery = nil): Boolean;
     procedure MakeSelectSql(aQuery: TADOQuery; aLoadImg: Boolean = true);
     procedure PrepID_WhereSql;
+    procedure PrepAnalyseID_WhereSql;
     procedure PrepNameWhereSql;
   public
     function IU_AnalyseVorblatt(aAnalyseID, aVorblattID: Integer; aID: Integer = 0): Integer;
     class function StaticIU_AnalyseVorblatt(aAnalyseID, aVorblattID: Integer; aID: Integer = 0): Integer; static;
     procedure D_AnalyseVorblatt(aID, aAnalyseID, aVorblattID: Integer);
+    function LadePerAnalyseID(aAnalyseID: Integer; aAfterLoad: TAfterLoad): Boolean;
   end;
 
 implementation
@@ -58,7 +60,7 @@ begin
     then prcD_AnalyseVorblatt.Parameters.ParamByName('@AnalyseID').Value := aAnalyseID;
 
     if(aVorblattID > 0)
-    then prcD_AnalyseVorblatt.Parameters.ParamByName('@VorblattID').Value := aID;
+    then prcD_AnalyseVorblatt.Parameters.ParamByName('@VorblattID').Value := aVorblattID;
 
     prcD_AnalyseVorblatt.ExecProc;
   except
@@ -81,7 +83,7 @@ begin
   end;
 end;
 
-function TAnalyseVorblattDB.LadeDaten(aNM_ID: Integer; const aVorblattBez: string; aLoadImg: Boolean; aQuery: TADOQuery = nil): Boolean;
+function TAnalyseVorblattDB.LadeDaten(aNM_ID: Integer; const aVorblattBez: string; aLoadImg: Boolean; aAnalyseID: Integer; aAfterLoad: TAfterLoad; aQuery: TADOQuery = nil): Boolean;
 var
   mPara : TParameter;
   mPtrQuery: TADOQuery;
@@ -103,6 +105,14 @@ begin
       mPara.Value := aNM_ID;
     end;
 
+    mPara := mPtrQuery.Parameters.FindParam('AnalyseID');
+    if (mPara <> nil)
+    then begin
+      mPara.Direction := TParameterDirection.pdInput;
+      mPara.DataType := TFieldType.ftInteger;
+      mPara.Value := aAnalyseID;
+    end;
+
     mPara := mPtrQuery.Parameters.FindParam('VorblattBez');
     if (mPara <> nil)
     then begin
@@ -113,11 +123,27 @@ begin
 
  //   LadisSaveToFile(aQuery.SQL);
     mPtrQuery.Open;
+
+    if Assigned(aAfterLoad)
+    then aAfterLoad(mPtrQuery);
+
     result := not mPtrQuery.IsEmpty;
   except
     on E : Exception
     do raise Exception.CreateFmt('TAnalyseVorblattDB.LadeDaten'+#13#10+'%s',[E.Message]);
   end;
+end;
+
+function TAnalyseVorblattDB.LadePerAnalyseID(aAnalyseID: Integer; aAfterLoad: TAfterLoad): Boolean;
+begin
+  fWhereSql.Clear;
+  PrepAnalyseID_WhereSql;
+  result := LadeDaten(0, // aNM_ID
+                      '', // aVorblattBez
+                      true, // aLoadImg
+                      aAnalyseID,
+                      aAfterLoad
+                      );
 end;
 
 procedure TAnalyseVorblattDB.MakeSelectSql(aQuery: TADOQuery; aLoadImg: Boolean = true);
@@ -138,6 +164,11 @@ begin
 
   aQuery.Sql.Add('FROM AnalyseVorblatt_V v');
   aQuery.Sql.Add('where 1=1');
+end;
+
+procedure TAnalyseVorblattDB.PrepAnalyseID_WhereSql;
+begin
+  fWhereSql.Add('and v.AnalyseID = :AnalyseID');
 end;
 
 procedure TAnalyseVorblattDB.PrepID_WhereSql;
@@ -167,6 +198,8 @@ end;
 {$R *.dfm}
 
 end.
+
+
 
 
 

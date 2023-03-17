@@ -16,9 +16,9 @@ object AnalyseVorblattDB: TAnalyseVorblattDB
     Top = 40
   end
   object prcD_AnalyseVorblatt: TADOStoredProc
-    ProcedureName = 'D_Analyse_NM_Vorblatt_V'
+    ProcedureName = 'D_Analyse_NM_Vorblatt'
     Parameters = <>
-    Left = 432
-    Top = 40
+    Left = 440
+    Top = 48
   end
 end
