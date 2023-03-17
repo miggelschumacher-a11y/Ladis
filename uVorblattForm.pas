@@ -253,6 +253,7 @@ end;
 
 procedure TVorblattForm.srcZurverfuegungVorblattDataChange(Sender: TObject; Field: TField);
 begin
+  lbZugewiesen.Caption := Format('Zugewiesene Analysen für Vorblatt "%s"',[srcZurverfuegungVorblatt.DataSet.FieldByName('Name').AsString]);
   imgVorblatt.Visible := not TBlobField(srcZurverfuegungVorblatt.DataSet.FieldByName('VorblattImg')).IsNull;
   PostMessage(Handle,cOnVorblaetterAuffrischen,0,0);
 end;

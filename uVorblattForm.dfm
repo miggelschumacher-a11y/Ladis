@@ -55,11 +55,10 @@ object VorblattForm: TVorblattForm
         Caption = 'Dem Vorblatt zugewiesene Analysen'
         Font.Charset = DEFAULT_CHARSET
         Font.Color = clWindowText
-        Font.Height = -24
+        Font.Height = -16
         Font.Name = 'MS Sans Serif'
         Font.Style = []
         ParentFont = False
-        ExplicitWidth = 391
       end
       object pnZugewiesen: TJvPanel
         AlignWithMargins = True
