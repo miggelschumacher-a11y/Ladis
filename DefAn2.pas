@@ -121,10 +121,10 @@ type
     JvPanel4: TJvPanel;
     JvPanel5: TJvPanel;
     imgVorblatt: TJvDBImage;
-    Button2: TButton;
+    btnVorblattZuweisen: TButton;
     pnLeft: TJvPanel;
     pnProbe: TJvPanel;
-    btn: TButton;
+    btnVorblattEntfernen: TButton;
     srcGridVorblatt: TJvDataSource;
     procedure Load(Nr:integer);
     procedure Save(Nr:integer);
@@ -165,9 +165,9 @@ type
     procedure edWirkstoffExit(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure imgVorblattGetGraphicClass(Sender: TObject; AStream: TMemoryStream; var GraphicClass: TGraphicClass);
-    procedure Button2Click(Sender: TObject);
+    procedure btnVorblattZuweisenClick(Sender: TObject);
     procedure srcVorblattDataChange(Sender: TObject; Field: TField);
-    procedure btnClick(Sender: TObject);
+    procedure btnVorblattEntfernenClick(Sender: TObject);
   private
     NetJobNr: Byte;
     MaxIn: Integer;
@@ -185,7 +185,6 @@ type
     procedure SetWirkstoff;
     procedure SelectWirkstoff(const aNameFilter: string = '');
     procedure OnAfterExit(var Msg : TMessage); message cOnAfterExit;
-    procedure OnAnalyseVorblattChanged(var Msg : TMessage); message cOnAnalyseVorblattChanged;
     procedure SpeicherAnalyseDB(aForceInsert: Boolean = false);
     procedure SpeicherWirkstoffDB;
   public
@@ -222,13 +221,21 @@ begin
   for i:=1 to TeilString.RowCount-1 do TeilString.Cells[0,i]:=Stri(i);
 end;
 
-procedure TAnalyseDef.btnClick(Sender: TObject);
+procedure TAnalyseDef.btnVorblattEntfernenClick(Sender: TObject);
 begin
   if not (fAnalyseDB.SelectQuery.State in [dsInsert,dsEdit])
   then fAnalyseDB.SelectQuery.Edit;
 
   fAnalyseDB.SelectQuery.FieldByName('VorblattRef').AsInteger := 0;
+
+  if not (srcVorblatt.Dataset.State in [dsInsert,dsEdit])
+  then srcVorblatt.Dataset.Edit;
+
   srcVorblatt.Dataset.FieldByName('VorblattImg').clear;
+
+  Calls.MessageAllForms(cOnVorblaetterAuffrischen,
+                        [] // aExcludeForms
+                        );
 end;
 
 procedure TAnalyseDef.btnWirkstoffClick(Sender: TObject);
@@ -269,12 +276,13 @@ begin
   self.Run(k,true);
 end;
 
-procedure TAnalyseDef.Button2Click(Sender: TObject);
+procedure TAnalyseDef.btnVorblattZuweisenClick(Sender: TObject);
 begin
   TVorblattManager.StaticShowVorblatt(true, // aOkButtonVisible
                                       fAnalyseDB.SelectQuery.FieldByName('ID').AsInteger, // aAnalyseID
                                       fAnalyseDB.SelectQuery.FieldByName('VorblattRef').AsInteger, // ID -> AnalyseVorblatt_NM_Vorblatt_V
                                       true, // ShowModal
+                                      Handle, // aCallerHandle
                                       Format('Vorblatt für "%s" auswählen',[Strip(Data.Oberbegriff)]),
                                       // aAfterOkClick
                                       procedure (aDataset: TDataset;aVorblattForm: TVorblattForm)
@@ -1652,11 +1660,6 @@ begin
   end;
 end;
 
-procedure TAnalyseDef.OnAnalyseVorblattChanged(var Msg: TMessage);
-begin
-  fAnalyseDB.LadeAnalyseNummer(Data.Nummer);
-end;
-
 procedure TAnalyseDef.ProbenscheinBoxClick(Sender: TObject);
 var control : integer;
 begin
@@ -1810,6 +1813,20 @@ begin
   SetFeld(ErrButton,-1,0);
   SetFeld(SaveButton,-1,0);
 
+  if CheckZugriff(284)
+  then begin
+    btnVorblattZuweisen.Enabled := true;
+    btnVorblattEntfernen.Enabled := true;
+  end else
+  begin
+    btnVorblattZuweisen.Enabled := false;
+    btnVorblattEntfernen.Enabled := false;
+  end;//if
+
+  btnVorblattEntfernen.ShowHint := not btnVorblattEntfernen.Enabled;
+  btnVorblattZuweisen.ShowHint := not btnVorblattZuweisen.Enabled;
+
+
   if CheckZugriff(16)=false
     then
       begin
@@ -1850,6 +1867,7 @@ begin
                                         srcVorblatt.DataSet := aDataset;
                                       end
                                       );
+
   Show;
 end;
 
@@ -1957,6 +1975,10 @@ begin
     fAnalyseDB.SelectQuery.Cancel;
     fAnalyseDB.LadeAnalyseNummer(Data.Nummer);
   end;
+
+  Calls.MessageAllForms(cOnVorblaetterAuffrischen,
+                        [] // aExcludeForms
+                        );
 end;
 
 procedure TAnalyseDef.SpeicherWirkstoffDB;
@@ -1970,6 +1992,7 @@ end;
 procedure TAnalyseDef.srcVorblattDataChange(Sender: TObject; Field: TField);
 begin
   imgVorblatt.Visible := not srcVorblatt.Dataset.FieldByName('VorblattImg').IsNull;
+
 end;
 
 procedure TAnalyseDef.StrukturLabelDblClick(Sender: TObject);

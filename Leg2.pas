@@ -604,6 +604,8 @@ begin
   PrgZugriff.Items.Add('282=Versand-BCC-Email-Adresse');
   // MS 15.03.2023
   PrgZugriff.Items.Add('283=Vorblatt anlegen');
+  // MS 17.03.2023
+  PrgZugriff.Items.Add('283=Vorblatt zuweisen/entfernen');
 
   MaxIn:=0;
   SetFeld(KurzName,-1,0);

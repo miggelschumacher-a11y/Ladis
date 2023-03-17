@@ -4039,6 +4039,7 @@ begin
                                       0, // aAnalyseID
                                       0, // aAnalyseVorblattID
                                       false, // aShowModal
+                                      Handle, // aCallerHandle
                                       'Vorblätter'
                                       );
 end;

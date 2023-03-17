@@ -12,12 +12,14 @@ type
     procedure DataModuleDestroy(Sender: TObject);
   private
     fWhereSql: TStringList;
-    function LadeDaten(aNM_ID: Integer; const aVorblattBez: string; aLoadImg: Boolean; aAnalyseID: Integer; aAfterLoad: TAfterLoad; aQuery: TADOQuery = nil): Boolean;
+    function LadeDaten(const aVorblattBez: string; aLoadImg: Boolean; aAnalyseID, aVorblattID: Integer; aAfterLoad: TAfterLoad; aQuery: TADOQuery = nil): Boolean;
     procedure MakeSelectSql(aQuery: TADOQuery; aLoadImg: Boolean = true);
     procedure PrepAnalyseID_WhereSql;
+    procedure PrepVorblattID_WhereSql;
     procedure PrepNameWhereSql;
   public
     function LadePerAnalyseID(aAnalyseID: Integer; aAfterLoad: TAfterLoad): Boolean;
+    function LadePerVorblattID(aVorblattID: Integer; aAfterLoad: TAfterLoad): Boolean;
   end;
 
 implementation
@@ -38,7 +40,7 @@ begin
   fWhereSql.Free;
 end;
 
-function TAnalyseVorblattDB.LadeDaten(aNM_ID: Integer; const aVorblattBez: string; aLoadImg: Boolean; aAnalyseID: Integer; aAfterLoad: TAfterLoad; aQuery: TADOQuery = nil): Boolean;
+function TAnalyseVorblattDB.LadeDaten(const aVorblattBez: string; aLoadImg: Boolean; aAnalyseID, aVorblattID: Integer; aAfterLoad: TAfterLoad; aQuery: TADOQuery = nil): Boolean;
 var
   mPara : TParameter;
   mPtrQuery: TADOQuery;
@@ -58,6 +60,14 @@ begin
       mPara.Direction := TParameterDirection.pdInput;
       mPara.DataType := TFieldType.ftInteger;
       mPara.Value := aAnalyseID;
+    end;
+
+    mPara := mPtrQuery.Parameters.FindParam('VorblattID');
+    if (mPara <> nil)
+    then begin
+      mPara.Direction := TParameterDirection.pdInput;
+      mPara.DataType := TFieldType.ftInteger;
+      mPara.Value := aVorblattID;
     end;
 
     mPara := mPtrQuery.Parameters.FindParam('VorblattBez');
@@ -85,10 +95,22 @@ function TAnalyseVorblattDB.LadePerAnalyseID(aAnalyseID: Integer; aAfterLoad: TA
 begin
   fWhereSql.Clear;
   PrepAnalyseID_WhereSql;
-  result := LadeDaten(0, // aNM_ID
-                      '', // aVorblattBez
+  result := LadeDaten('', // aVorblattBez
                       true, // aLoadImg
                       aAnalyseID,
+                      0, // aVorblattID
+                      aAfterLoad
+                      );
+end;
+
+function TAnalyseVorblattDB.LadePerVorblattID(aVorblattID: Integer; aAfterLoad: TAfterLoad): Boolean;
+begin
+  fWhereSql.Clear;
+  PrepVorblattID_WhereSql;
+  result := LadeDaten('', // aVorblattBez
+                      false, // aLoadImg
+                      0, //aAnalyseID,
+                      aVorblattID,
                       aAfterLoad
                       );
 end;
@@ -99,6 +121,7 @@ begin
   aQuery.Sql.Clear;
   aQuery.Sql.Add('SELECT');
   aQuery.Sql.Add(' v.AnalyseID');
+  aQuery.Sql.Add(',v.VorblattID');
   aQuery.Sql.Add(',v.AnalyseNr');
   aQuery.Sql.Add(',v.Oberbegriff');
   aQuery.Sql.Add(',v.DefanaRecID');
@@ -122,11 +145,19 @@ begin
   fWhereSql.Add('and v.VorblattBez = :VorblattBez');
 end;
 
+procedure TAnalyseVorblattDB.PrepVorblattID_WhereSql;
+begin
+  fWhereSql.Add('and v.VorblattID = :VorblattID');
+end;
+
 {%CLASSGROUP 'System.Classes.TPersistent'}
 
 {$R *.dfm}
 
 end.
+
+
+
 
 
 

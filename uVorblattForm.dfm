@@ -85,20 +85,27 @@ object VorblattForm: TVorblattForm
           Kind = dbnHorizontal
           TabOrder = 0
         end
-        object JvDBUltimGrid1: TJvDBUltimGrid
+        object grdZugewiesen: TJvDBUltimGrid
           Left = 0
           Top = 0
           Width = 556
           Height = 476
+          Hint = 'Doppelklick '#246'ffnet Analyse'
           Align = alClient
           BorderStyle = bsNone
           DataSource = srcZugewiesen
+          Options = [dgTitles, dgIndicator, dgColumnResize, dgColLines, dgRowLines, dgTabs, dgRowSelect, dgConfirmDelete, dgCancelOnExit, dgTitleClick, dgTitleHotTrack]
+          ParentShowHint = False
+          ReadOnly = True
+          ShowHint = True
           TabOrder = 1
           TitleFont.Charset = DEFAULT_CHARSET
           TitleFont.Color = clWindowText
           TitleFont.Height = -11
           TitleFont.Name = 'Tahoma'
           TitleFont.Style = []
+          OnDblClick = grdZugewiesenDblClick
+          AutoAppend = False
           BevelInner = bvNone
           SelectColumnsDialogStrings.Caption = 'Select columns'
           SelectColumnsDialogStrings.OK = '&OK'
@@ -106,6 +113,20 @@ object VorblattForm: TVorblattForm
           EditControls = <>
           RowsHeight = 17
           TitleRowHeight = 17
+          Columns = <
+            item
+              Expanded = False
+              FieldName = 'AnalyseNr'
+              Title.Caption = 'Analyse-Nr'
+              Visible = True
+            end
+            item
+              Expanded = False
+              FieldName = 'Oberbegriff'
+              Title.Caption = 'Analyse-Name'
+              Width = 400
+              Visible = True
+            end>
         end
       end
     end
@@ -262,8 +283,8 @@ object VorblattForm: TVorblattForm
     end
   end
   object srcZurverfuegungVorblatt: TJvDataSource
-    OnStateChange = srcZurverfuegungVorblattStateChange
     OnDataChange = srcZurverfuegungVorblattDataChange
+    OnRecordChanged = srcZurverfuegungVorblattRecordChanged
     Left = 112
     Top = 136
   end
