@@ -332,6 +332,7 @@ begin
 
   fqKundePara.Close;
   fqKundePara.SQL.Clear;
+  fqKundePara.Parameters.Clear;
   fqKundePara.SQL.AddStrings(fKundeParaSelectSql);
   SetParaQueryKundeNummer(fqKundePara, aKundeNr);
   fqKundePara.Open;
@@ -387,6 +388,7 @@ begin
 
   fqKundePara.Close;
   fqKundePara.SQL.Clear;
+  fqKundePara.Parameters.Clear;
   fqKundePara.SQL.AddStrings(fKundeParaSelectSql);
   SetParaQueryKundeNummer(fqKundePara,aKundeNr);
 //  LadisSaveToFile(fqKundePara.sql);
@@ -399,11 +401,13 @@ begin
   aPatchValue := '';
   fqKundePara.Close;
   fqKundePara.SQL.Clear;
+  fqKundePara.Parameters.Clear;
   fqKundePara.SQL.AddStrings(fKundeParaSelectSql);
   SetParaQueryBezeichnung(fqKundePara,aParameterBez);
   SetParaQueryKundeNummer(fqKundePara,aKundeNr);
   SetParaQueryNurTextID(fqKundePara,true);
 //  LadisSaveToFile(fqKundePara.sql);
+  fqKundePara.Prepared := true;
   fqKundePara.Open;
   if (not fqKundePara.IsEmpty) then
   begin
@@ -421,15 +425,17 @@ begin
   aPatchValue := '';
   fqKundePara.Close;
   fqKundePara.SQL.Clear;
+  fqKundePara.Parameters.Clear;
   fqKundePara.SQL.AddStrings(fKundeParaSelectSql);
 
+  SetParaQueryKundeNummer(fqKundePara,aKundeNr);
   SetParaQueryBezeichnung(fqKundePara,aParameterBez);
   SetParaQueryMaxWertNB(fqKundePara, ValR(aMaxWertNB));
   SetParaQueryMaxWertGelb(fqKundePara,ValR(aMaxWertGelb));
   SetParaQueryMaxWertNN(fqKundePara,ValR(aMaxWertNN));
   SetParaQueryMaxWertGruen(fqKundePara,ValR(aMaxWertGruen));
 
-  SetParaQueryKundeNummer(fqKundePara,aKundeNr);
+  fqKundePara.Prepared := true;
 
 // fqKundePara.SQL.SaveToFile('sql.txt');
 
@@ -448,6 +454,7 @@ procedure TParameterDB.MakeParaSql;
 begin
   fqKundePara.Close;
   fqKundePara.SQL.Clear;
+  fqKundePara.Parameters.Clear;
   fqKundePara.SQL.AddStrings(fKundeParaSelectSql);
 end;
 
