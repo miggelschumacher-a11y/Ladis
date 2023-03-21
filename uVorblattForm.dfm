@@ -49,7 +49,7 @@ object VorblattForm: TVorblattForm
         Left = 3
         Top = 3
         Width = 550
-        Height = 29
+        Height = 20
         Align = alTop
         Alignment = taCenter
         Caption = 'Dem Vorblatt zugewiesene Analysen'
@@ -59,13 +59,14 @@ object VorblattForm: TVorblattForm
         Font.Name = 'MS Sans Serif'
         Font.Style = []
         ParentFont = False
+        ExplicitWidth = 260
       end
       object pnZugewiesen: TJvPanel
         AlignWithMargins = True
         Left = 0
-        Top = 35
+        Top = 26
         Width = 556
-        Height = 501
+        Height = 510
         Margins.Left = 0
         Margins.Top = 0
         Margins.Right = 0
@@ -75,7 +76,7 @@ object VorblattForm: TVorblattForm
         TabOrder = 0
         object JvDBNavigator1: TJvDBNavigator
           Left = 0
-          Top = 476
+          Top = 485
           Width = 556
           Height = 25
           DataSource = srcZugewiesen
@@ -88,7 +89,7 @@ object VorblattForm: TVorblattForm
           Left = 0
           Top = 0
           Width = 556
-          Height = 476
+          Height = 485
           Hint = 'Doppelklick '#246'ffnet Analyse'
           Align = alClient
           BorderStyle = bsNone

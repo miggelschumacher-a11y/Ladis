@@ -51,9 +51,11 @@ type
     fAnalyseVorblattDB: TAnalyseVorblattDB;
     fCallerHandle: Integer;
     procedure OnAftershow(var Msg : TMessage); message cOnAfterShow;
-    procedure OnVorblaetterAuffrischen(var Msg : TMessage); message cOnVorblaetterAuffrischen;
+    procedure OnVorblattAnalysenAuffrischen(var Msg : TMessage); message cOnVorblattAnalysenAuffrischen;
     procedure BeforePost(aDataset: TDataset);
+    procedure AfterDelete(aDataset: TDataset);
     procedure OnNewRecord(aDataset: TDataset);
+    procedure OnVorblaetterAuffrischen(var Message: TMessage); message cOnVorblaetterAuffrischen;
   public
     property AnalyseID: Integer read fAnalyseID write fAnalyseID;
     property AnalyseVorblattID: Integer read fAnalyseVorblattID write fAnalyseVorblattID;
@@ -70,14 +72,25 @@ uses uDBGridExtras, Sonstig, Vcl.Imaging.pngimage, uException, Calls, JclStrings
 {
 ************************************************************************************************************************************************************************************************************************************************** TVorblattForm ***************************************************************************************************************************************************************************************************************************************************
 }
+procedure TVorblattForm.AfterDelete(aDataset: TDataset);
+begin
+  MessageAllForms(cOnVorblaetterAuffrischen,
+                 [Handle] // aExcludeForms -> Kein Auuffrischen der eigenen Instanz
+                 );
+end;
+
 procedure TVorblattForm.BeforePost(aDataset: TDataset);
 var
   mImg: TMemoryStream;
   mID : Integer;
   mReturnID : Integer;
+  mVorblattDataChange: TDataChangeEvent;
 begin
   if(srcZurverfuegungVorblatt.DataSet.FieldByName('Kategorie').Text = cVorblattKategorie[TVorblattKategorie.vbkOhne])
   then raise ELadisException.Create('Sie müssen eine Kategorie wählen!');
+
+  mVorblattDataChange:= srcZurverfuegungVorblatt.OnDataChange;
+  srcZurverfuegungVorblatt.OnDataChange := nil;
 
   mImg:= TMemoryStream.Create;
   try
@@ -97,9 +110,14 @@ begin
     PostMessage(Handle, cOnAfterShow, 0,0);
     Application.ProcessMessages;
     aDataset.Locate('ID', mReturnID, []);
+    MessageAllForms(cOnVorblaetterAuffrischen,
+                    [Handle] // aExcludeForms -> Kein Auuffrischen der eigenen Instanz
+                    );
+
     raise EStill.Create;
   finally
     mImg.Free;
+    srcZurverfuegungVorblatt.OnDataChange := mVorblattDataChange;
   end;
 end;
 
@@ -203,6 +221,7 @@ begin
                                 srcZurverfuegungVorblatt.DataSet := aDataset;
                                 srcZurverfuegungVorblatt.DataSet.BeforePost := BeforePost;
                                 srcZurverfuegungVorblatt.DataSet.OnNewRecord := OnNewRecord;
+                                srcZurverfuegungVorblatt.DataSet.AfterDelete := AfterDelete;
                               end
                               );
 
@@ -240,8 +259,40 @@ begin
   srcZurverfuegungVorblatt.DataSet['Kategorie'] := Integer(TVorblattKategorie.vbkOhne);
 end;
 
-procedure TVorblattForm.OnVorblaetterAuffrischen(var Msg : TMessage);
+procedure TVorblattForm.OnVorblaetterAuffrischen(var Message: TMessage);
+var
+  mVorblattDataChange: TDataChangeEvent;
 begin
+  mVorblattDataChange:= srcZurverfuegungVorblatt.OnDataChange;
+  srcZurverfuegungVorblatt.OnDataChange := nil;
+
+  fVorblattDB.LadeVorblaetter(//TAfterLoadVorblatt
+                              procedure(aDataset: TDataset)
+                              begin
+                                srcZurverfuegungVorblatt.DataSet := aDataset;
+                                srcZurverfuegungVorblatt.DataSet.BeforePost := BeforePost;
+                                srcZurverfuegungVorblatt.DataSet.OnNewRecord := OnNewRecord;
+                              end
+                              );
+
+  srcZurverfuegungVorblatt.OnDataChange := mVorblattDataChange;
+end;
+
+procedure TVorblattForm.OnVorblattAnalysenAuffrischen(var Msg : TMessage);
+var
+  mVorblattID: Integer;
+  mZurverfuegungVorblattID: integer;
+  mVorblattDataChange: TDataChangeEvent;
+begin
+  mVorblattDataChange := srcZurverfuegungVorblatt.OnDataChange;
+  srcZurverfuegungVorblatt.OnDataChange := nil;
+
+  if Assigned(srcZugewiesen.DataSet)
+  then mVorblattID:= srcZugewiesen.Dataset.FieldByName('VorblattID').AsInteger
+  else mVorblattID:= 0;
+
+  mZurverfuegungVorblattID:= srcZurverfuegungVorblatt.Dataset.FieldByName('ID').AsInteger;
+
   fAnalyseVorblattDB.LadePerVorblattID(srcZurverfuegungVorblatt.Dataset.FieldByName('ID').AsInteger,
                                        // aAfterLoad
                                        procedure(aDataset: TDataset)
@@ -249,13 +300,20 @@ begin
                                          srcZugewiesen.DataSet := aDataset;
                                        end
                                        );
+
+  srcZurverfuegungVorblatt.Dataset.Locate('ID', mZurverfuegungVorblattID,[]);
+  srcZugewiesen.Dataset.Locate('VorblattID', mVorblattID,[]);
+
+  srcZurverfuegungVorblatt.OnDataChange := mVorblattDataChange;
 end;
 
 procedure TVorblattForm.srcZurverfuegungVorblattDataChange(Sender: TObject; Field: TField);
 begin
   lbZugewiesen.Caption := Format('Zugewiesene Analysen für Vorblatt "%s"',[srcZurverfuegungVorblatt.DataSet.FieldByName('Name').AsString]);
   imgVorblatt.Visible := not TBlobField(srcZurverfuegungVorblatt.DataSet.FieldByName('VorblattImg')).IsNull;
-  PostMessage(Handle,cOnVorblaetterAuffrischen,0,0);
+
+  if(not (srcZurverfuegungVorblatt.DataSet.State in [dsInsert,dsEdit]))
+  then PostMessage(Handle,cOnVorblattAnalysenAuffrischen,0,0);
 end;
 
 procedure TVorblattForm.srcZurverfuegungVorblattRecordChanged(Sender: TObject);
@@ -272,6 +330,8 @@ end;
 
 
 end.
+
+
 
 
 
