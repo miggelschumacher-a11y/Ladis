@@ -243,6 +243,7 @@ type
       fMesswertExDB: TMesswertExDB;
       fGenehmigungSyncDB: TSyncData;
       fOrgGenehmigungsDat: TDatetime;
+      fGenemigungAutoZurueck: Boolean;
     procedure SetzeLadeLaborzeiten;
     procedure C13_AendereStatus(aMail: TStrings);
     procedure NMR_AendereStatus(aMail: TStrings);
@@ -576,6 +577,7 @@ var
   mPbNr64: int64;
 begin
   if (CheckZugriff(78) = false)
+  and(not fGenemigungAutoZurueck)
   // Wenn der Anwender nicht genehmigen darf, wird hier abgebrochen.
   then exit;
 
@@ -1377,7 +1379,7 @@ begin
 //      ErfassBox.Checked := true;
 //      LadisMessage('Ist schon genehmigt!');
 //      exit;
-
+      fGenemigungAutoZurueck := true;
       chkGenehmigt.Checked := false;
       chkGenehmigtClick(nil);
 
