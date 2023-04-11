@@ -565,8 +565,9 @@ end;
 procedure TPruefEinzel.C13_AendereStatus(aMail: TStrings);
 begin
   TC13data.SetzeStatusEx(TC13data.FindAnalyseInPI_Ex(ValI(prpPI_Nr),
-    PSatz.Analyseart, [TC13data.TStatus.Nicht_Uebernommen,
-    TC13data.TStatus.Uebernommen]), TC13data.TStatus.In_Ladis_Geaendert);
+                         PSatz.Analyseart, [TC13data.TStatus.Nicht_Uebernommen,
+                         TC13data.TStatus.Uebernommen]), TC13data.TStatus.In_Ladis_Geaendert);
+
   TC13data.SendMailEx(aMail);
 end;
 
