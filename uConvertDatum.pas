@@ -27,6 +27,7 @@ type
     class function StaticSameDateTime(aDatum1, aDatum2: TDatetime; aNoMSec: Boolean = true): Boolean; static;
     class function StaticCheckDateTimeField(aDateTimeField: TDateTimeField): TDateTime; static;
     class function StaticCheckDateTimeString(const aValue: string): TDateTime; static;
+    class function StaticDateStringToDate(const aDateString: string; aNullDateOnNoDate: Boolean = false): Variant; static;
     class function StaticPrepDateForDB(aValue: TDateTime): Variant; static;
     class function StaticPrepDateTimeForDB(aValue: TDateTime): Variant; static;
   end;
@@ -170,6 +171,20 @@ begin
   end; //if
 end;
 
+class function TConvertDatum.StaticDateStringToDate(const aDateString: string; aNullDateOnNoDate: Boolean = false): Variant;
+var
+  mDatum : TDateTime;
+begin
+  TryStrToDateTime(aDateString, mDatum);
+  if((mDatum = 0)or(FormatDateTime('dd.mm.yyyy', mDatum) = '30.12.1899'))
+  then begin
+    if aNullDateOnNoDate
+    then result := null
+    else result := mDatum;
+  end
+  else result := mDatum;
+end;
+
 class function TConvertDatum.StaticGetFileLastModified(const aDateiname: string): TDatetime;
 var
   mConvertDatum: TConvertDatum;
@@ -209,10 +224,22 @@ end;
 class function TConvertDatum.StaticPrepDateForDB(aValue: TDateTime): Variant;
 var
   s : string;
+  mDatumMitZeit: TDateTime;
 begin
-  if(aValue = StrToDateTime(TConvertDatum.Static_GetMinDateTimeStr))
+//  s := FormatDateTime('dd.mm.yyyy', mDatum) = '30.12.1899'))
+//  s := DateTimeToStr(aValue);
+//  mDatumMitZeit := StrToDateTime(s);
+//  if(mDatumMitZeit = StrToDateTime(TConvertDatum.Static_GetMinDateTimeStr))
+//  then result := null
+//  else result := aValue;
+
+
+  s := DateToStr(aValue);
+  s := DateTimeToStr(aValue);
+  mDatumMitZeit := StrToDateTime(s);
+  if(mDatumMitZeit = StrToDateTime(TConvertDatum.Static_GetMinDateTimeStr))
   then result := NULL
-  else result := Static_DbDateToStr(aValue);
+  else result := Trunc(aValue); // Static_DbDateToStr(mDatumMitZeit);
 end;
 
 class function TConvertDatum.StaticPrepDateTime(aDatum: TDatetime; aNoMSec: Boolean = true): TDatetime;
@@ -230,12 +257,13 @@ end;
 class function TConvertDatum.StaticPrepDateTimeForDB(aValue: TDateTime): Variant;
 var
   s : string;
+  mDatumMitZeit: TDateTime;
 begin
-  if(aValue = StrToDateTime(TConvertDatum.Static_GetMinDateTimeStr))
+  s := DateTimeToStr(aValue);
+  mDatumMitZeit := StrToDateTime(s);
+  if(mDatumMitZeit = StrToDateTime(TConvertDatum.Static_GetMinDateTimeStr))
   then result := null
-  else begin
-    result := aValue;
-  end;
+  else result := aValue;
 end;
 
 class function TConvertDatum.StaticSameDateTime(aDatum1, aDatum2: TDatetime; aNoMSec: Boolean = true): Boolean;
@@ -304,6 +332,7 @@ begin
   then Result := '12/30/1899 00:00:00.000'
   else Result := '30.12.1899 00:00:00.000';
 end;
+
 
 
 

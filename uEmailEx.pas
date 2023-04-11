@@ -21,7 +21,6 @@ type
     function grdEmailCheckIfBooleanField(Grid: TJvDBGrid; Field: TField; var StringForTrue, StringForFalse: string): Boolean;
     procedure grdEmailDrawColumnCell(Sender: TObject; const Rect: TRect; DataCol: Integer; Column: TColumn; State: TGridDrawState);
     procedure JvDBNavigator1BeforeAction(Sender: TObject; Button: TNavigateBtn);
-    procedure srcEmailActiveChanged(Sender: TObject);
   private
     fMailManager: TMailManager;
     procedure BeforeDelete(aDataset: TDataset);
@@ -50,8 +49,17 @@ procedure TEmailExForm.BeforePost(aDataset: TDataset);
 var
   mLocateID: Integer;
 begin
-  mLocateID := MailManager.IU_VersandBCC;
+  mLocateID := MailManager.IU_VersandBCC(srcEmail.Dataset.FieldByName('EmailTyp').AsString,
+                                         srcEmail.Dataset.FieldByName('Email').AsString,
+                                         srcEmail.Dataset.FieldByName('Aktiv').AsInteger,
+                                         srcEmail.Dataset.FieldByName('KundeNummer').AsInteger,
+                                         srcEmail.Dataset.FieldByName('AngelegtAm').AsDatetime,
+                                         srcEmail.Dataset.FieldByName('AngelegtVon').AsString,
+                                         srcEmail.Dataset.FieldByName('ID').AsInteger
+                                         );
+
   PostMessage(Handle, cOnAfterShow,mLocateID,0);
+  Application.ProcessMessages;
   raise EStill.Create;
 end;
 
@@ -73,7 +81,7 @@ end;
 
 procedure TEmailExForm.FormShow(Sender: TObject);
 begin
-  PostMessage(Handle, cOnAfterShow,0,0);
+  PostMessage(Handle, cOnAfterShow,0,1);
 end;
 
 function TEmailExForm.grdEmailCheckIfBooleanField(Grid: TJvDBGrid; Field: TField; var StringForTrue, StringForFalse: string): Boolean;
@@ -124,13 +132,18 @@ end;
 
 procedure TEmailExForm.OnAftershow(var Msg : TMessage);
 begin
-  fMailManager.LadeVersandBCC(procedure(aEmailDataset: TDataset)
-                              begin
-                                srcEmail.Dataset := aEmailDataset;
-                                aEmailDataset.onNewRecord := OnNewRecord;
-                                aEmailDataset.BeforePost := BeforePost;
-                              end
-                              );
+  if(Msg.LParam = 1)
+  then fMailManager.LadeVersandBCC(
+                                    // Wird nur beim Öffnen des Fensters ausgeführt
+                                    procedure(aEmailDataset: TDataset)
+                                    begin
+                                      srcEmail.Dataset := aEmailDataset;
+                                      aEmailDataset.onNewRecord := OnNewRecord;
+                                      aEmailDataset.BeforePost := BeforePost;
+                                    end
+                                    )
+  else fMailManager.LadeVersandBCC();
+
   if(Msg.WParam > 0)
   then srcEmail.Dataset.Locate('ID',Msg.WParam,[]);
 end;
@@ -138,15 +151,9 @@ end;
 procedure TEmailExForm.OnNewRecord(aDataset: TDataset);
 begin
   aDataset['EmailTyp'] := TEmail.cEmailTyp[TEmail.TEmailTyp.VersandBCC];
-  aDataset['Aktiv'] := 1;
+  aDataset['Aktiv'] := 0;
 end;
 
-
-
-procedure TEmailExForm.srcEmailActiveChanged(Sender: TObject);
-begin
-
-end;
 
 {$R *.dfm}
 

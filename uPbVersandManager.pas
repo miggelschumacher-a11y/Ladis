@@ -1744,7 +1744,7 @@ begin
       // Deutsch
       else mMailItem.HTMLBody := '<HTML>' + LadeEmailTemplate(['HTML', 'BODY'],TSprache.Deutsch) + mSignature + '</HTML>';
 
-      // BCC - Adressen
+      // TODO: BCC - Adressen
       // Der Adresstyp muss offenbar als erstes aufgenommen werden,
       // da die BCC-Email-Adressen sonst gelegentlich nicht in Outlook angezeigt werden.
       for I := 0 to fArchivEmailAdressen.Count - 1
@@ -1838,6 +1838,7 @@ begin
               if not FileExists(s2)
               then begin
                 // Nein, sie ist auch nicht im Bruker-Ordner?
+                // Fehlermeldung für die verschiedenen Pfade erzeugen.
                 mFehlendeDateien.add(Format('Anhang-Datei "%s" nicht gefunden!', [s]));
                 mFehlendeDateien.add(Format('Anhang-Datei "%s" nicht gefunden!', [s1]));
                 mFehlendeDateien.add(Format('Anhang-Datei "%s" nicht gefunden!', [s2]));

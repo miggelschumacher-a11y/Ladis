@@ -114,14 +114,14 @@
 			<DCC_StrictVarStrings>true</DCC_StrictVarStrings>
 			<DCC_LongStrings>true</DCC_LongStrings>
 			<DCC_AssertionsAtRuntime>true</DCC_AssertionsAtRuntime>
-			<VerInfo_MinorVer>2</VerInfo_MinorVer>
+			<VerInfo_MinorVer>3</VerInfo_MinorVer>
 			<VerInfo_MajorVer>2023</VerInfo_MajorVer>
-			<VerInfo_Release>24</VerInfo_Release>
+			<VerInfo_Release>21</VerInfo_Release>
 			<Debugger_SymbolSourcePath>C:\Projekte\LaDIS_Test;$(Debugger_SymbolSourcePath)</Debugger_SymbolSourcePath>
 			<DCC_TypedAtParameter>false</DCC_TypedAtParameter>
 			<DCC_MapFile>3</DCC_MapFile>
 			<VerInfo_IncludeVerInfo>true</VerInfo_IncludeVerInfo>
-			<VerInfo_Keys>CompanyName=;FileDescription=;FileVersion=2023.2.24.0;InternalName=;LegalCopyright=;LegalTrademarks=;OriginalFilename=;ProductName=;ProductVersion=1.0.0.0;Comments=</VerInfo_Keys>
+			<VerInfo_Keys>CompanyName=;FileDescription=;FileVersion=2023.3.21.0;InternalName=;LegalCopyright=;LegalTrademarks=;OriginalFilename=;ProductName=;ProductVersion=1.0.0.0;Comments=</VerInfo_Keys>
 			<VerInfo_Locale>1033</VerInfo_Locale>
 		</PropertyGroup>
 		<ItemGroup>
@@ -223,10 +223,6 @@
 			</DCCReference>
 			<DCCReference Include="dKalender.pas">
 				<Form>KalenderData</Form>
-				<DesignClass>TDataModule</DesignClass>
-			</DCCReference>
-			<DCCReference Include="dKonfig.pas">
-				<Form>KonfigData</Form>
 				<DesignClass>TDataModule</DesignClass>
 			</DCCReference>
 			<DCCReference Include="dNMR.pas">
@@ -420,11 +416,8 @@
 			</DCCReference>
 			<DCCReference Include="uAutoActionManager.pas"/>
 			<DCCReference Include="uAutoPrint.pas"/>
-			<DCCReference Include="uAutoPruefbericht.pas"/>
-			<DCCReference Include="uBasisAutoAction.pas"/>
 			<DCCReference Include="uBasisKunde.pas"/>
 			<DCCReference Include="uBasisList.pas"/>
-			<DCCReference Include="uBasisThreads.pas"/>
 			<DCCReference Include="uBrukerPDF.pas"/>
 			<DCCReference Include="uBrukerProbenAnalyse.pas"/>
 			<DCCReference Include="uCheckDateiParameter.pas"/>
@@ -433,6 +426,7 @@
 			<DCCReference Include="uConvertDatum.pas"/>
 			<DCCReference Include="uDatei.pas"/>
 			<DCCReference Include="uDatenCheck.pas"/>
+			<DCCReference Include="uBasisThreads.pas"/>
 			<DCCReference Include="uDatumForm.pas">
 				<Form>DatumForm</Form>
 			</DCCReference>
@@ -673,23 +667,19 @@
 			</DCCReference>
 			<DCCReference Include="uProbenBrow.pas">
 				<Form>ProbenBrow</Form>
-				<FormType>dfm</FormType>
 			</DCCReference>
 			<DCCReference Include="uLadisDB.pas">
 				<Form>LadisDB</Form>
-				<FormType>dfm</FormType>
 				<DesignClass>TDataModule</DesignClass>
 			</DCCReference>
 			<DCCReference Include="uProbeManager.pas"/>
 			<DCCReference Include="uPruefBrow.pas">
 				<Form>PruefBrow</Form>
-				<FormType>dfm</FormType>
 			</DCCReference>
 			<DCCReference Include="uCheckParaName.pas"/>
 			<DCCReference Include="uParameterEx.pas"/>
 			<DCCReference Include="dMethode.pas">
 				<Form>MethodeData</Form>
-				<FormType>dfm</FormType>
 				<DesignClass>TDataModule</DesignClass>
 			</DCCReference>
 			<DCCReference Include="dDB.pas">
@@ -711,9 +701,12 @@
 				<Form>EmailExForm</Form>
 			</DCCReference>
 			<DCCReference Include="uMailManager.pas"/>
+			<DCCReference Include="dKonfig.pas">
+				<Form>KonfigData</Form>
+				<DesignClass>TDataModule</DesignClass>
+			</DCCReference>
 			<DCCReference Include="uArtikelManager.pas">
-				<Form>/  uGlimsErrorLogDB in &apos;uGlimsErrorLogDB.pas&apos; {GlimsErrorLogDB</Form>
-				<DesignClass>TDataModule};</DesignClass>
+				<Form>/  uLadisProgressForm in &apos;uLadisProgressForm.pas&apos; {LadisProgressForm},</Form>
 			</DCCReference>
 			<None Include="ModelSupport_Ladis\default.txvpck"/>
 			<None Include="ModelSupport_Ladis\LaDis\default.txvpck"/>
@@ -1016,9 +1009,9 @@
 							<Operation>1</Operation>
 						</Platform>
 					</DeployClass>
+					<ProjectRoot Name="$(PROJECTNAME)" Platform="Win32"/>
 					<ProjectRoot Name="$(PROJECTNAME)" Platform="OSX32"/>
 					<ProjectRoot Name="$(PROJECTNAME)" Platform="Win64"/>
-					<ProjectRoot Name="$(PROJECTNAME)" Platform="Win32"/>
 				</Deployment>
 				<UnitTesting>
 					<TestProjectName>C:\Projekte\LaDIS_Test\Test\LadisTests.dproj</TestProjectName>

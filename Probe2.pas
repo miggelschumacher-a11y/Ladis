@@ -8863,6 +8863,9 @@ begin
       then begin
         DoMeldung(Format('Analyse "%s"',[Strip(mAnsatz.Oberbegriff)]), mFehlerMeldungen);
         mFehlerMeldungen.Add('Keine POA gesetzt!');
+        mFehlerMeldungen.Add('In den Stammdaten ist der Haken');
+        mFehlerMeldungen.Add('für die Pollenanalyse gesetzt!');
+        mFehlerMeldungen.Add('Daher muss im Auftrag eine POA vorhanden sein!');
         continue;
       end;//if
 
@@ -8913,10 +8916,18 @@ begin
         then begin
           if FindPoaMeldeTyp(TPollenanalyseSuchResult.poaAutoSet,aMeldungPOA)
           then begin
+//            Es wurde eine größere Referenz gefunden.
+//            Diese wird eingetragen.
+//            Eine Meldung wird nicht ausgegeben
             Data.PruefAuftrag[I].POA := mMaxPOA;
             aProbeGeaendert := true;
           end
           else begin
+//            Es wurde eine größere Referenz gefunden.
+//            Diese wird eingetragen.
+//            Eine Meldung wird ausgegeben
+            Data.PruefAuftrag[I].POA := mMaxPOA;
+            aProbeGeaendert := true;
             DoMeldung(Format('Analyse "%s"',[Strip(mAnsatz.Oberbegriff)]), mFehlerMeldungen);
 //            DoMeldung(Format('POA %s',[IntToStr(mPOA)]), mFehlerMeldungen);
             mFehlerMeldungen.Add(Format('Abweichende POA gefunden!',[IntToStr(mMaxPOA)]));
@@ -8960,13 +8971,13 @@ begin
       then begin
         LadisMessage([Trim(mMeldungen.Text),
                       mFehlerMeldungen.Text,
-                      'Bitte sprechen Sie die Kollegen der zuständigen Abteilung an!'],mtInformation);
+                      'Bitte sprechen Sie ggf. die Kollegen der zuständigen Abteilung an!'],mtInformation);
       end //if
       else begin
         if (mMeldungen.Count > 0)
         then LadisMessage(mMeldungen.Text,mtInformation)
         else if (mFehlerMeldungen.Count > 0)
-        then LadisMessage([mFehlerMeldungen.Text,'Bitte sprechen Sie die Kollegen der zuständigen Abteilung an!'],mtInformation)
+        then LadisMessage([mFehlerMeldungen.Text,'Bitte sprechen Sie ggf. die Kollegen der zuständigen Abteilung an!'],mtInformation)
         else if(mMeldungen.Count = 0)
         and (mPoaSollteVorhandenSein = false)
         and (FindPoaMeldeTyp(TPollenanalyseSuchResult.poaKeineVorgesehen,aMeldungPOA))
@@ -9097,6 +9108,9 @@ begin
     begin
       CheckOnActivate := false;
       TryStrToInt64(GetPiKey(Data.PIDat,Data.PILfd), mPI);
+//      Es wird geprüft ob Pollenanalysen vorhanden sind
+//      Falls ja, wird für die entsprechende Analyse die Pollenanalyse-Referenz eingetragen.
+//      Eine Meldung wird NICHT ausgegeben.
       PollenanalysePruefen(  mPI, 1, MaxPruefAuftrag,
                             [TPollenanalyseSuchResult.poaGroessereReferenzGefunden,
                              TPollenanalyseSuchResult.poaAutoSet]

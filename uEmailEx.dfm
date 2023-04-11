@@ -31,7 +31,6 @@ object EmailExForm: TEmailExForm
     Align = alClient
     BevelOuter = bvNone
     TabOrder = 0
-    ExplicitWidth = 1036
     object pnMiddle: TJvPanel
       Left = 0
       Top = 0
@@ -40,9 +39,6 @@ object EmailExForm: TEmailExForm
       Align = alClient
       BevelOuter = bvNone
       TabOrder = 0
-      ExplicitTop = 41
-      ExplicitWidth = 1036
-      ExplicitHeight = 458
       object grdEmail: TJvDBUltimGrid
         Left = 0
         Top = 0
@@ -94,12 +90,9 @@ object EmailExForm: TEmailExForm
       Kind = dbnHorizontal
       TabOrder = 1
       BeforeAction = JvDBNavigator1BeforeAction
-      ExplicitTop = 499
-      ExplicitWidth = 1036
     end
   end
   object srcEmail: TJvDataSource
-    OnActiveChanged = srcEmailActiveChanged
     Left = 72
     Top = 128
   end

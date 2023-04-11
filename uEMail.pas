@@ -93,7 +93,7 @@ implementation
 {$R *.dfm}
 
 uses
- Funktion, JclAnsiStrings,JclStrings, Calls, System.RegularExpressions, Sonstig, dDB, variants, uException;
+ Funktion, JclAnsiStrings,JclStrings, Calls, System.RegularExpressions, Sonstig, dDB, variants, uException, dKonfig;
 
 { TdEmail }
 
@@ -133,15 +133,13 @@ end;
 
 procedure TEmail.DataModuleCreate(Sender: TObject);
 begin
+  DB.Connected := false;
   qrEmail.AfterOpen := AfterOpen;
 end;
 
 procedure TEmail.DBBeforeConnect(Sender: TObject);
 begin
-  if Main.prpDevMode then
-    DB.ConnectionString := Main.prpConnectionString02
-  else
-    DB.ConnectionString := Main.prpConnectionString01;
+  DB.ConnectionString := Main.CurrentConString;
 end;
 
 class function TEmail.EmailSMTP(aMail: TStrings): Boolean;
@@ -409,7 +407,8 @@ begin
             Body.Add('Olof-Palme-Str. 8<br>');
             Body.Add('28719 Bremen, Germany<br>');
             Body.Add('Place of Business: Bremen<br>');
-            Body.Add('Managing Director: Reinhold Gehling<br>');
+//            Body.Add('Managing Director: Reinhold Gehling<br>');
+            Body.Add('Managing Director: '+TKonfigData.StaticLadeCEO()+'<br>');
             Body.Add('Registration Office: Amtsgericht Bremen, HRB 28046<br><br>');
             Body.Add('<img src="cid:intertekLogo" />');
           end;
