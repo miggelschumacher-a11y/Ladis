@@ -83,7 +83,7 @@ begin
     else mPara.Value := aBisDatum;
   end;
 
- // LadisSaveToFile(mQuery.Sql.Text);
+//  LadisSaveToFile(mQuery.Sql.Text);
   mQuery.Open;
   result := not mQuery.IsEmpty;
 end;
@@ -91,7 +91,10 @@ end;
 procedure TKonfigData.MakeSql(aQuery: TADOQuery; aLadeAktuellenCEO: Boolean);
 begin
   aQuery.Sql.Clear;
-  aQuery.Sql.Add('select');
+  if (aLadeAktuellenCEO = true)
+  then aQuery.Sql.Add('select top 1')
+  else aQuery.Sql.Add('select');
+
   aQuery.Sql.Add('ID');
   aQuery.Sql.Add(',BezDE');
   aQuery.Sql.Add(',BezEN');
@@ -103,10 +106,16 @@ begin
 
   if (aLadeAktuellenCEO = true)
   then begin
-    aQuery.Sql.Add('and id = (SELECT Max(id) ID');
-    aQuery.Sql.Add('            FROM Label');
-    aQuery.Sql.Add('           where Klassifikation01 = :Klassifikation01');
-    aQuery.Sql.Add('           and GueltigAb < :BisDatum)');
+//    aQuery.Sql.Add('and id = (SELECT Max(id) ID');
+//    aQuery.Sql.Add('            FROM Label');
+//    aQuery.Sql.Add('           where Klassifikation01 = :Klassifikation01');
+//    aQuery.Sql.Add('           and GueltigAb < :BisDatum)');
+    aQuery.Sql.Add('and GueltigAb = (SELECT Max(GueltigAb)');
+    aQuery.Sql.Add('                   FROM Label');
+    aQuery.Sql.Add('                  where Klassifikation01 = :Klassifikation01');
+    aQuery.Sql.Add('                    and GueltigAb < :BisDatum');
+    aQuery.Sql.Add('                )');
+    aQuery.Sql.Add('order by id desc');
   end;//if
 end;
 
