@@ -6724,7 +6724,7 @@ var i,j,mx,sn,Seite,FusstextZeilen,Tabs,FormularNr : integer;
 // Neuer Text
              st:=st +  '@@sa' + gx('5754:Dear valued customer,')+'@@';
              st:=st +  '@@sa' + ''+'@@';
-             st:=st +  '@@sa' + gx('5755:We are pleased to confirm receipt of your sample shipment and thank you very much for your corresponding order.')+'@@';
+             st:=st +  '@@sa' + 'We are pleased to confirm receipt of your sample shipment and thank you very much for your corresponding order according to our current General Terms and Conditions (https://www.intertek.de/geschaeftsbedingungen/).'+'@@';
              st:=st +  '@@sa' + gx('5756: Please examine the enclosed order confirmation carefully and inform us immediately in case of any discrepancies.')+'@@';
              st:=st +  '@@sa' + ''+'@@';
              st:=st +  '@@sa' + sx1(gx('5757:If you agree with the order confirmation, please click here (%1).'), sMailtoK)+'@@';
@@ -6756,6 +6756,7 @@ var i,j,mx,sn,Seite,FusstextZeilen,Tabs,FormularNr : integer;
 
 
              st:=st +  '@@sa' + gx('5772:Registration Office: Amtsgericht Bremen, HRB 28046')+'@@';
+
 //XF 16.06.2014 Ende
            end
        else
@@ -6771,7 +6772,7 @@ var i,j,mx,sn,Seite,FusstextZeilen,Tabs,FormularNr : integer;
 }
              st:=st +  '@@sa' + gx('5734:Sehr geehrte Damen und Herren,')+'@@';
              st:=st +  '@@sa' + ''+'@@';
-             st:=st +  '@@sa' + gx('5735:wir bestätigen Ihnen hiermit gerne den Eingang Ihrer Mustersendung und danken Ihnen für den damit verbundenen Auftrag.')+'@@';
+             st:=st +  '@@sa' + 'wir bestätigen Ihnen hiermit gerne den Eingang Ihrer Mustersendung und danken Ihnen für den damit verbundenen Auftrag gemäß unserer aktuellen Allgemeinen Geschäftsbedingungen (https://www.intertek.de/geschaeftsbedingungen/).'+'@@';
              st:=st +  '@@sa' + gx('5736: Bitte prüfen Sie die beigefügte Auftragsbestätigung sorgfältig und informieren Sie uns umgehend bei etwaigen Abweichungen zu Ihrem Auftrag.')+'@@';
              st:=st +  '@@sa' + ''+'@@';
              st:=st +  '@@sa' + sx1(gx('5737:Wenn die Auftragsbestätigung korrekt ist, klicken Sie bitte hier (%1).'), sMailtoK)+'@@';
@@ -6800,6 +6801,7 @@ var i,j,mx,sn,Seite,FusstextZeilen,Tabs,FormularNr : integer;
 //             st:=st +  '@@sa' + gx('5751:Managing Directors: Reinhold Gehling')+'@@';
              st:=st +  '@@sa' + 'Managing Directors: '+TKonfigData.StaticLadeCEO()+'@@';
              st:=st +  '@@sa' + gx('5752:Registration Office: Amtsgericht Bremen, HRB 28046')+'@@';
+
 //XF 16.06.2014 Ende
           end;
 
