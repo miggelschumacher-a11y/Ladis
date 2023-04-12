@@ -13,6 +13,12 @@ type
   EFakturUngleich = class(ELafaktu)
   end;
 
+  EFakturAutoExport = class(ELafaktu)
+  end;
+
+  EFakturRecordisLocked = class(ELafaktu)
+  end;
+
   TLafaktuStatus = (lafOk, lafUngleich, lafNichtvorhanden);
   TLafaktuBelegTyp = ( laRechnung, laGutschrift);
 const
