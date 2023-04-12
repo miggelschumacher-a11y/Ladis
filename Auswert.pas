@@ -6704,15 +6704,15 @@ var i,j,mx,sn,Seite,FusstextZeilen,Tabs,FormularNr : integer;
        sMailtoR := ' mailto:'+sMailAdr+'?subject=Reject_order_'+sRN+'.__Client_'+Stri(Data.KuNummer);
        st:= '@@aa'+sh+'@@';
 
-       if KuSatz.Sprache=1
-          then
-            begin
-              st:= st + '@@ma' + NormDirVz + '\LOGOS\AGB_EN.PDF@@';
-            end
-          else
-            begin
-              st:= st + '@@ma' + NormDirVz + '\LOGOS\AGB_DE.PDF@@';
-            end;
+//       if KuSatz.Sprache=1
+//          then
+//            begin
+//              st:= st + '@@ma' + NormDirVz + '\LOGOS\AGB_EN.PDF@@';
+//            end
+//          else
+//            begin
+//              st:= st + '@@ma' + NormDirVz + '\LOGOS\AGB_DE.PDF@@';
+//            end;
 
        //st:= st +  '@@ed' + gx('782:Auftragsbestätigung / Order Confirmation ') +'@@';
        st:= st +  '@@ed' + gx('782:Auftragsbestätigung / Order Confirmation ')+' - AUF'+sRN+'.@@'; //XF 08.06.2016
