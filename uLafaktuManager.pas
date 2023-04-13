@@ -2561,7 +2561,9 @@ begin
                                   DoExportBelegDB(aFakturBelegKopf,mLafaktuBelegTyp);
                                 end // <<< TDoAfterLoadBeleg
                                 )
-          then mUndoneBelegListe.Add(mBelegNr);
+          then begin
+            mUndoneBelegListe.Add(mBelegNr);
+          end;
         end;//for
 
         mBelegListe.Clear;
@@ -2965,6 +2967,10 @@ begin
         SendMessage(MsgWin,cOnLafaktuExportError, Integer(PChar(E.Message)), 0);
       end;
 
+      on E : EFakturRecordisLocked
+      do raise E; // EFakturRecordisLocked.Create(E.Message);
+
+
       on E : Exception
       do begin
         trace('TLafaktuExportManager.DoExportPrim -> ' + E.Message);
@@ -3253,24 +3259,28 @@ begin
   else mFakturBelegKopf := TGutschriftKopf.Create(0);
 
   try
-    if mFakturBelegKopf.LadisLoadBelegNr(aBelegNr, aLafakturBelegTyp)
-    then begin
-      result := true;
-      if(Assigned(aDoAfterLoadBeleg))
-      then aDoAfterLoadBeleg(mFakturBelegKopf)
-      else begin
-        SaveAuftragKopf(mFakturBelegKopf,
-                        fLafaktuMemData.SaveAuftragKopf);
+    try
+      if mFakturBelegKopf.LadisLoadBelegNr(aBelegNr, aLafakturBelegTyp)
+      then begin
+        result := true;
+        if(Assigned(aDoAfterLoadBeleg))
+        then aDoAfterLoadBeleg(mFakturBelegKopf)
+        else begin
+          SaveAuftragKopf(mFakturBelegKopf,
+                          fLafaktuMemData.SaveAuftragKopf);
 
-        DoPos(mFakturBelegKopf,
-              mFakturBelegKopf.Jahr,
-              aBelegNr,
-              TLafaktu.StaticGetRgPosDatei(mFakturBelegKopf.Jahr,aBelegNr),
-              Char(mFakturBelegKopf.BelegTyp),
-              SaveAuftragPos,
-              nil);
+          DoPos(mFakturBelegKopf,
+                mFakturBelegKopf.Jahr,
+                aBelegNr,
+                TLafaktu.StaticGetRgPosDatei(mFakturBelegKopf.Jahr,aBelegNr),
+                Char(mFakturBelegKopf.BelegTyp),
+                SaveAuftragPos,
+                nil);
+        end;//if
       end;//if
-    end;//if
+    except
+      result := false;
+    end;
   finally
     mFakturBelegKopf := nil;
   end;

@@ -19,6 +19,9 @@ type
   EFakturRecordisLocked = class(ELafaktu)
   end;
 
+  EFakturFileNotExists = class(ELafaktu)
+  end;
+
   TLafaktuStatus = (lafOk, lafUngleich, lafNichtvorhanden);
   TLafaktuBelegTyp = ( laRechnung, laGutschrift);
 const
@@ -120,7 +123,7 @@ type
 implementation
 
 uses
-  Sonstig;
+  Sonstig,JclStrings;
 
 {
 ************************************************************************************************************************************************************************************************************************************************** TLadisKopfData **************************************************************************************************************************************************************************************************************************************************
@@ -149,10 +152,22 @@ function TLafaktu.GetAuftragsPosDatei(aJahr: Integer; aBelegArt: char; aKopfNumm
 var
   mFilename : string;
 begin
+  result := nil;
   mFilename := NormDirVz + 'LAFAKTU\R' + Noblank(Stri(aJahr))+ '\' + aBelegArt + Noblank(Stri(abs(aKopfNummer)))+'.DES';
   if FileExists(mFilename)
-  then result := TFileStream.Create(mFilename,fmOpenReadWrite or fmShareDenyNone)
-  else result := nil;
+  then begin
+    try
+      result := TFileStream.Create(mFilename,fmOpenReadWrite or fmShareDenyNone)
+    except
+      on E:Exception
+      do begin
+        if(StrFind('Der Prozess kann nicht auf die Datei zugreifen, da sie von einem anderen Prozess verwendet wird', E.Message) > 0)
+        then raise EFakturRecordisLocked.Create(E.Message)
+        else raise ELadisException.Create(E.Message);
+      end;
+    end;
+  end
+  else raise EFakturFileNotExists.CreateFmt('TLafaktu.GetAuftragsPosDatei'+#13#10+'Datei "%s" nicht gefunden!',[mFilename]);
 end;
 
 class function TLafaktu.StaticGetAuftragsKopfIndexDatei(aJahr: Integer): TMVerz;
