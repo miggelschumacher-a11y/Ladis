@@ -2543,12 +2543,10 @@ begin
         then begin
           mLafaktuBelegTyp := TLafaktuBelegTyp.laGutschrift;
           mBelegNr := JclStrings.StrRestOf(mBelegNr, 2);
-          TryStrToInt(mBelegNr,mBelegNrInt);
         end
-        else begin
-          mLafaktuBelegTyp := TLafaktuBelegTyp.laRechnung;
-          TryStrToInt(mBelegNr,mBelegNrInt);
-        end;
+        else mLafaktuBelegTyp := TLafaktuBelegTyp.laRechnung;
+
+        TryStrToInt(mBelegNr,mBelegNrInt);
 
         if(mBelegNrInt = 0)
         then begin
