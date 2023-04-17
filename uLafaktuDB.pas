@@ -881,7 +881,9 @@ begin
   result := SaveAuftragPosPrim(
     aBelegKopf.LadisAuftrag.Nummer,
     aBelegKopf.LadisAuftrag.Nummer, // aBelegNr
-    aAuftragPos.PosIndex, aBelegArt, aAuftragPos.LadisAuftragPos.LaNummer,
+    aAuftragPos.PosIndex,
+    aBelegArt,
+    aAuftragPos.LadisAuftragPos.LaNummer,
     // aLaNummer: integer;
     Strip(aAuftragPos.LadisAuftragPos.Bezeichnung),
     aAuftragPos.LadisAuftragPos.Menge, aAuftragPos.LadisAuftragPos.Einzelpreis,
@@ -904,7 +906,7 @@ var
   mFloatNumber: extended;
 begin
   fUI_AuftragPos.Parameters.ParamByName('@ID').Value := aID;
-  fUI_AuftragPos.Parameters.ParamByName('@BelegNr').Value := aBelegNr;
+  fUI_AuftragPos.Parameters.ParamByName('@BelegNr').Value := Abs(aBelegNr);
   fUI_AuftragPos.Parameters.ParamByName('@Pos').Value := aPos;
   fUI_AuftragPos.Parameters.ParamByName('@BelegArt').Value := aBelegArt;
   fUI_AuftragPos.Parameters.ParamByName('@LaNummer').Value := aLaNummer;
@@ -985,12 +987,12 @@ end;
 
 function TLafaktuDB.SaveGutPos(aBelegKopf: IFakturBelegKopf; aAuftragPos: TAuftragPos; aID: Integer = 0): Integer;
 begin
-  result := SaveAuftragPos(aBelegKopf, aAuftragPos, TLafaktu.cGutschrift, aID);
+  result := SaveAuftragPos(aBelegKopf, aAuftragPos, Char(aBelegKopf.BelegTyp), aID)
 end;
 
 function TLafaktuDB.SaveRgPos(aBelegKopf: IFakturBelegKopf; aAuftragPos: TAuftragPos; aID: Integer = 0): Integer;
 begin
-  result := SaveAuftragPos(aBelegKopf, aAuftragPos, TLafaktu.cRechnung, aID);
+  result := SaveAuftragPos(aBelegKopf, aAuftragPos, Char(aBelegKopf.BelegTyp), aID)
 end;
 
 procedure TLafaktuDB.SetBuchungSql(aQuery: TADOQuery);

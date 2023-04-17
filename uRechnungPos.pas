@@ -8,13 +8,24 @@ uses
 
 type
   TRechnungPos = class(TAuftragPos)
+  public
+    constructor Create(aJahr, aKopfNummer: Integer); reintroduce;
   end;
 
 
 implementation
 
 
-uses uLafaktuDB;
+uses uLafaktuDB, uLafaktu;
+
+{
+*************************************************************************************************************************************************************************************************************************************************** TRechnungPos ***************************************************************************************************************************************************************************************************************************************************
+}
+constructor TRechnungPos.Create(aJahr, aKopfNummer: Integer);
+begin
+  inherited Create(aJahr,aKopfNummer,TLafaktuBelegTyp.laRechnung);
+  fFileStream := CreateFileStream(aJahr, aKopfNummer, TLafaktuBelegTyp.laRechnung);
+end;
 
 
 

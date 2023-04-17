@@ -706,7 +706,11 @@
 				<DesignClass>TDataModule</DesignClass>
 			</DCCReference>
 			<DCCReference Include="uArtikelManager.pas">
-				<Form>/  uLadisProgressForm in &apos;uLadisProgressForm.pas&apos; {LadisProgressForm},</Form>
+				<Form>/  uLadisProgressForm in &apos;uLadisProgressForm.pas&apos; {LadisProgressForm</Form>
+			</DCCReference>
+			<DCCReference Include="uLafaktuMemData.pas">
+				<Form>LafaktuMemData</Form>
+				<DesignClass>TDataModule</DesignClass>
 			</DCCReference>
 			<None Include="ModelSupport_Ladis\default.txvpck"/>
 			<None Include="ModelSupport_Ladis\LaDis\default.txvpck"/>
