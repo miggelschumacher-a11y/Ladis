@@ -2603,7 +2603,6 @@ begin
                                then mBelegListe.Add(mTextZeile);
                              end;//while
                            end;
-                           // Nicht verarbeitete Belegnummern an Liste anhängen
                            // Listen-Inhalt in Datei zurückschreiben.
                            for I := 0 to mBelegListe.Count - 1
                            do WriteLn(mBelegDatei,mBelegListe[i]);
