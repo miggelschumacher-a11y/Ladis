@@ -2521,12 +2521,15 @@ begin
                      while not Eof(mBelegDatei)
                      do begin
                        ReadLn(mBelegDatei, mTextZeile);
-                       mBelegListe.Add(mTextZeile);
+
+                       if(Trim(mTextZeile) <> '')
+                       then mBelegListe.Add(mTextZeile);
                      end;//while
                      // Datei-Inhalt löschen
                      Rewrite(mBelegDatei);
                    end // <<< TOpenBelegDateiFn
                    );
+
       if(mBelegListe.Count = 0)
       then exit;
 
@@ -2535,12 +2538,6 @@ begin
       and(mBelegListe.Count > 0))
       do begin
         mBelegNr := Trim(mBelegListe[i]);
-
-        if(mBelegNr = '')
-        then begin
-          mBelegListe.Delete(i);
-          Continue;
-        end;
 
         if(mBelegNr[1] = 'G')
         then begin
@@ -2565,6 +2562,7 @@ begin
                        // TLafaktuDoFakturRecordisLocked
                        procedure(E:EFakturRecordisLocked)
                        begin
+                         // Datei-Lock vorhanden.
                          mIsLocked := true;
                        end, // <<< TLafaktuDoFakturRecordisLocked
                        nil, //  TLafaktuDoEFakturFileNotExists
@@ -2576,6 +2574,8 @@ begin
                        );
 
         if(mIsLocked)
+        // Belegnummer ist offenbar ok, aber ein Lock liegt vor.
+        // Daher die Belegnummer in der Liste lassen, die später weiter unten wieder zurück in die Datei geschrieben wird.
         then Inc(i)
         else mBelegListe.Delete(i);
       end;//while
@@ -2763,9 +2763,12 @@ begin
 
       on E : EFakturRecordisLocked
       do begin
-        fLafaktuDB.AdoConnection.RollbackTrans;
+        // Datei-Lock vorhanden.
         if Assigned(aLafaktuDoFakturRecordisLocked)
         then begin
+          // Die Reaktion auf das Datei-Lock wird von außen gesteuert.
+          // Transaction-Rollback
+          fLafaktuDB.AdoConnection.RollbackTrans;
           aLafaktuDoFakturRecordisLocked(E);
           exit;
         end; //if
@@ -2773,9 +2776,12 @@ begin
 
       on E : EFakturFileNotExists
       do begin
-        fLafaktuDB.AdoConnection.RollbackTrans;
+        // Die Datei für den Faktur-Beleg oder dessen Positionen-Datei sind nicht vorhanden
         if Assigned(aLafaktuDoEFakturFileNotExists)
         then begin
+          // Die Reaktion auf das Fehlen der Datei für den Faktur-Beleg oder dessen Positionen-Datei wird von außen gesteuert.
+          // Transaction-Rollback
+          fLafaktuDB.AdoConnection.RollbackTrans;
           aLafaktuDoEFakturFileNotExists(E);
           exit;
         end; //if
@@ -2819,20 +2825,6 @@ begin
                 nil, // TLafaktuDoFakturRecordisLocked
                 nil  // TLafaktuDoEFakturFileNotExists
                 );
-
-//     aExportBelegKopfDB: TFakturKopfDB_Fn; aExportBelegPosFn: TFakturPosFn; aLafaktuBelegTyp: TLafaktuBelegTyp; aExportInfoListe: TStringList = nil);
-
-//    DoExportBelegKopfDB(aBelegKopf);
-// TODO:
-//  if (aBelegKopf.BelegTyp = 'R')
-//  then DoExportRgPos(aBelegKopf,
-//                     aBelegKopf.Jahr,
-//                     aBelegKopf.GetNummer,
-//                     mNotEqualPosList)
-//  else DoExportGutPos(aBelegKopf,
-//                      aBelegKopf.Jahr,
-//                      aBelegKopf.GetNummer,
-//                      mNotEqualPosList);
 end;
 
 procedure TLafaktuManager.DoExportBelegKopfDB(aFakturBelegKopf: IFakturBelegKopf);
