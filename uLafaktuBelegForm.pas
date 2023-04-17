@@ -68,7 +68,8 @@ begin
   TryStrToInt(cmbJahr.Text,mJahrInt);
 
   if not fLafaktuManager.LadeEinenBeleg(mBelegNrInt,
-                                        TLafaktuBelegTyp(tabBeleg.TabIndex))
+                                        TLafaktuBelegTyp(tabBeleg.TabIndex)
+                                        )
   then begin
      if (TLafaktuBelegTyp(tabBeleg.TabIndex) = TLafaktuBelegTyp.laRechnung)
      then mBelegTypStr := 'Rechnung'

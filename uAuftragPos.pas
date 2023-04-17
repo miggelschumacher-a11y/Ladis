@@ -20,9 +20,9 @@ type
   public
     constructor Create(aJahr, aKopfNummer: Integer);
     destructor Destroy; override;
-    function LadisLoad(aSatzNr: Integer; aFileStream: TFileStream; var aLadisFakturAuftrag: AuftragType): Boolean;
-    function GetAnzRecords(aFileStream: TFileStream = nil): Integer;
-    class function StaticGetAnzRecords(aFileStream: TFileStream): Integer; static;
+    function LadisLoad(aSatzNr, aJahr: Integer; aFileStream: TFileStream; var aLadisFakturAuftrag: AuftragType): Boolean;
+    function GetAnzRecords(aJahr: Integer = 0; aFileStream: TFileStream = nil): Integer;
+    class function StaticGetAnzRecords(aJahr, aBelegnummer: Integer; aFileStream: TFileStream): Integer; static;
     procedure LadisSave;
     procedure ClearLadisDaten;
     function GetDbID: Integer; stdcall;
@@ -76,7 +76,7 @@ begin
   result := TLafaktu.StaticGetRgPosDatei(aJahr, aKopfNummer);
 end;
 
-function TAuftragPos.GetAnzRecords(aFileStream: TFileStream = nil): Integer;
+function TAuftragPos.GetAnzRecords(aJahr: Integer = 0; aFileStream: TFileStream = nil): Integer;
 begin
   if not Assigned(aFileStream)
   then raise Exception.Create('TAuftragPos.GetAnzRecords'+#13#10+'FileStream ist nicht gesetzt!');
@@ -109,14 +109,14 @@ begin
   result := fULfd;
 end;
 
-function TAuftragPos.LadisLoad(aSatzNr: Integer; aFileStream: TFileStream; var aLadisFakturAuftrag: AuftragType): Boolean;
+function TAuftragPos.LadisLoad(aSatzNr, aJahr: Integer; aFileStream: TFileStream; var aLadisFakturAuftrag: AuftragType): Boolean;
 begin
   result := false;
 
   if not Assigned(aFileStream)
   then raise Exception.Create('TAuftragPos.LadisLoad'+#13#10+'FileStream ist nicht gesetzt!');
 
-  if(aSatzNr >= GetAnzRecords(aFileStream))
+  if(aSatzNr >= GetAnzRecords(aJahr,aFileStream))
   then exit;
 
   aFileStream.Position := aSatzNr * Sizeof(LafaktuAuftragPostenType);
@@ -153,16 +153,16 @@ begin
   fUlfd := Value;
 end;
 
-class function TAuftragPos.StaticGetAnzRecords(aFileStream: TFileStream): Integer;
+class function TAuftragPos.StaticGetAnzRecords(aJahr, aBelegnummer: Integer; aFileStream: TFileStream): Integer;
 var
   mAuftragPos: TAuftragPos;
 begin
   if not Assigned(aFileStream)
   then raise Exception.Create('TAuftragPos.GetAnzRecords'+#13#10+'FileStream ist nicht gesetzt!');
 
-  mAuftragPos := TAuftragPos.Create(0,0);
+  mAuftragPos := TAuftragPos.Create(aJahr,aBelegnummer);
   try
-    result := mAuftragPos.GetAnzRecords(aFileStream);
+    result := mAuftragPos.GetAnzRecords(aJahr,aFileStream);
   finally
     mAuftragPos.Free;
   end;

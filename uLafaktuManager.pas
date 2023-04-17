@@ -19,6 +19,7 @@ type
   TBuchungSetValueFn = reference to procedure;
   TDoAfterLoadBeleg = reference to procedure(aFakturBelegKopf: IFakturBelegKopf);
   TOpenBelegDateiFn = reference to procedure;
+
   TSaveAuftragKopfPrimFn = function (aNummer: Integer; aRechGut: AnsiChar; const aKuerzel: string; aAenderungsdat: TDatetime; aKuNummer: integer; const aKuName1, aKuName2, aKuStrasse, aKuOrt, aKuTelefon: string; aLiNummer: integer; const aLiName1, aLiName2, aLiStrasse, aLiOrt, aLiBemerk, aKuLand: string; aPreisTabelle: integer; aBestellDat: Tdatetime; const aBestellName, aBestellZeichen, aUnserZeichen, aTermin, aFusstext: string; aRechnungFlag: integer; aRechDat: TDateTime; const
       aRechnungNummer: string; aRechnungNetto0, aRechnungNetto1, aRechnungNetto2, aRechnungNetto3, aRechnungMwst1, aRechnungMwst2, aRechnungMwst3, aRechnungBrutto1, aRechnungBrutto2, aRechnungBrutto3: int64; aRechnungMwstSatz1, aRechnungMwstSatz2, aRechnungMwstSatz3, aEndbetrag: extended; aSkontoTage: integer; aSkontoProzent: extended; aNettoTage: integer; aSkontoZiel: TDateTime; aSkontoAbzug: int64; aNettoZiel: TDateTime; aErledigt, aFibuFertig: integer; const aKuName3: string; aSprache,
       aMwstKz, aPaList01, aPaList02, aPaList03, aPaList04, aPaList05, aPaList06, aPaList07, aPaList08, aPaList09, aPaList10, aPaList11, aPaList12, aPaList13, aPaList14, aPaList15, aPaList16, aPaList17, aPaList18, aPaList19, aPaList20, aPaList21, aPaList22, aPaList23, aPaList24, aPaList25, aPaList26, aPaList27, aPaList28, aPaList29, aPaList30: integer; const aUmstId: string; aAltRgKopf: integer; aLeistVonDat, aLeistBisDat: TDatetime; aUsdEurKurs: extended; aUsdEndbetrag: int64; aSammelKz,
@@ -2482,60 +2483,58 @@ var
   mBelegDatei: TextFile;
   mIsOpened: Boolean;
   mInifile: TInifile;
-  mBelegListe: TStringList;
-  mUndoneBelegListe: TStringList;
+  mBelegListe: TStringlist;
 begin
   fAutoExport := true;
+  mIsOpened := False;
+  mBelegListe:= TStringlist.Create;
   try
-    mIsOpened := False;
-    mBelegListe:= TStringList.Create;
-    mUndoneBelegListe:= TStringList.Create;
+    mBelegListe.Sorted := true;
+    mBelegListe.Duplicates := TDuplicates.dupIgnore;
     try
-      mBelegListe.Sorted := true;
-      mBelegListe.Duplicates := TDuplicates.dupIgnore;
-      mUndoneBelegListe.Sorted := true;
-      mUndoneBelegListe.Duplicates := TDuplicates.dupIgnore;
+      mInifile := TIniFile.Create(ExtractFilePath(ParamStr(0)) + 'Ladis.ini');
       try
-        mInifile := TIniFile.Create(ExtractFilePath(ParamStr(0)) + 'Ladis.ini');
+        mBelegDateiName := mInifile.ReadString('Lafaktu','ExportDatei','');
+//        [Lafaktu] ExportDatei=LafaktuBelegNr.txt
+      finally
+        mInifile.Free;
+      end;
+
+      if (Trim(mBelegDateiName) = '')
+      then raise Exception.Create('Lafaktu-Export ist nicht in Ladis.ini gesetzt!');
+
+      if not FileExists(mBelegDateiName)
+      then raise Exception.CreateFmt('Lafaktu-Export aus Ladis.ini existiert nicht!',[mBelegDateiName]);
+
+      // Öffnet die Belegdatei exklusiv, liest die Daten (siehe TOpenBelegDateiFn) aus, löscht alle Daten und schließt die Belegdatei danach
+      DoBelegDatei(mBelegDatei,
+                   mBelegDateiName,
+                   // TOpenBelegDateiFn
+                   procedure
+                   begin
+                     // Hier ist die Datei exklusiv geöffnet worden.
+                     // Die Belegnummern werden in die Belegnummern-Liste geschrieben.
+                     while not Eof(mBelegDatei)
+                     do begin
+                       ReadLn(mBelegDatei, mTextZeile);
+
+                       if(Trim(mTextZeile) <> '')
+                       then mBelegListe.Add(mTextZeile);
+
+                       mBelegListe.Add(mTextZeile);
+                     end;//while
+                     // Datei-Inhalt löschen
+                     Rewrite(mBelegDatei);
+                   end // <<< TOpenBelegDateiFn
+                   );
+      if(mBelegListe.Count = 0)
+      then exit;
+
+      i := 0;
+      while ((i < mBelegListe.Count)
+      and(mBelegListe.Count > 0))
+      do begin
         try
-          mBelegDateiName := mInifile.ReadString('Lafaktu','ExportDatei','');
-  //        [Lafaktu] ExportDatei=LafaktuBelegNr.txt
-        finally
-          mInifile.Free;
-        end;
-
-        if (Trim(mBelegDateiName) = '')
-        then raise Exception.Create('Lafaktu-Export ist nicht in Ladis.ini gesetzt!');
-
-        if not FileExists(mBelegDateiName)
-        then raise Exception.CreateFmt('Lafaktu-Export aus Ladis.ini existiert nicht!',[mBelegDateiName]);
-
-        // Öffnet die Belegdatei exklusiv, liest die Daten (siehe TOpenBelegDateiFn) aus, löscht alle Daten und schließt sie danach
-        DoBelegDatei(mBelegDatei,
-                     mBelegDateiName,
-                     // TOpenBelegDateiFn
-                     procedure
-                     begin
-                       // Hier ist die Datei exklusiv geöffnet worden.
-                       // Die Belegnummern werden in die Belegnummern-Liste geschrieben.
-                       while not Eof(mBelegDatei)
-                       do begin
-                         ReadLn(mBelegDatei, mTextZeile);
-
-                         if(Trim(mTextZeile) <> '')
-                         then mBelegListe.Add(mTextZeile);
-
-                         mBelegListe.Add(mTextZeile);
-                       end;//while
-                       // Datei-Inhalt löschen
-                       Rewrite(mBelegDatei);
-                     end // <<< TOpenBelegDateiFn
-                     );
-        if(mBelegListe.Count = 0)
-        then exit;
-
-        for i := 0 to mBelegListe.Count - 1
-        do begin
           mBelegNr := Trim(mBelegListe[i]);
 
           if(mBelegNr = '')
@@ -2546,63 +2545,68 @@ begin
             mLafaktuBelegTyp := TLafaktuBelegTyp.laGutschrift;
             mBelegNr := JclStrings.StrRestOf(mBelegNr, 2);
             TryStrToInt(mBelegNr,mBelegNrInt);
-            mBelegNrInt := -mBelegNrInt;
+//            mBelegNrInt := -mBelegNrInt;
           end
           else begin
             mLafaktuBelegTyp := TLafaktuBelegTyp.laRechnung;
             TryStrToInt(mBelegNr,mBelegNrInt);
           end;
 
-          if not LadeEinenBeleg(mBelegNrInt,
-                                mLafaktuBelegTyp,
-                                // TDoAfterLoadBeleg
-                                procedure(aFakturBelegKopf: IFakturBelegKopf)
-                                begin
-                                  DoExportBelegDB(aFakturBelegKopf,mLafaktuBelegTyp);
-                                end // <<< TDoAfterLoadBeleg
-                                )
-          then begin
-            mUndoneBelegListe.Add(mBelegNr);
+          try
+            LadeEinenBeleg(mBelegNrInt,
+                           mLafaktuBelegTyp,
+                           // TDoAfterLoadBeleg
+                           procedure(aFakturBelegKopf: IFakturBelegKopf)
+                           begin
+                             DoExportBelegDB(aFakturBelegKopf,mLafaktuBelegTyp);
+                           end // <<< TDoAfterLoadBeleg
+                           );
+          except
+            on E: EFakturRecordisLocked
+            do continue;
           end;
-        end;//for
 
-        mBelegListe.Clear;
-        DoBelegDatei(mBelegDatei,
-                     mBelegDateiName,
-                     // TOpenBelegDateiFn
-                     procedure
-                     var
-                       i: integer;
-                     begin
-                       // Hier ist die Datei exklusiv geöffnet worden.
-                       // Die Belegnummern werden in die Belegnummern-Liste geschrieben.
-                       if(Eof(mBelegDatei))
-                       then Rewrite(mBelegDatei)
-                       else begin
-                         while not Eof(mBelegDatei)
-                         do begin
-                           ReadLn(mBelegDatei, mTextZeile);
+          mBelegListe.Delete(i);
+        finally
+          Inc(i);
+        end;
+      end;//for
 
-                           if(Trim(mTextZeile) <> '')
-                           then mBelegListe.Add(mTextZeile);
-                         end;//while
-                       end;
-                       // Nicht verarbeitete Belegnummern an Liste anhängen
-                       mBelegListe.AddStrings(mUndoneBelegListe);
-                       // Listen-Inhalt in Datei zurückschreiben.
-                       for I := 0 to mBelegListe.Count - 1
-                       do WriteLn(mBelegDatei,mBelegListe[i]);
-                     end // <<< TOpenBelegDateiFn
-                     );
-      except
-        on E : Exception
-        do TEmail.StaticSendeEmailSMTP(E.Message,'Fehler in TLafaktuManager.DoAutoExport',TEmail.TEmailTyp.LafaktuExport);
-      end;
-    finally
-      mBelegListe.Free;
-      mUndoneBelegListe.Free;
+      if(mBelegListe.Count > 0)
+      // Es konnten nicht alle Belege in die DB exportiert werden
+      then DoBelegDatei( mBelegDatei,
+                         mBelegDateiName,
+                         // TOpenBelegDateiFn
+                         // Nicht verarbeitete Beleg-Nummern zurück in die Datei schreiben
+                         procedure
+                         var
+                           i: integer;
+                         begin
+                           // Hier ist die Datei exklusiv geöffnet worden.
+                           // Die Belegnummern werden in die Belegnummern-Liste geschrieben.
+                           if(Eof(mBelegDatei))
+                           then Rewrite(mBelegDatei)
+                           else begin
+                             while not Eof(mBelegDatei)
+                             do begin
+                               ReadLn(mBelegDatei, mTextZeile);
+
+                               if(Trim(mTextZeile) <> '')
+                               then mBelegListe.Add(mTextZeile);
+                             end;//while
+                           end;
+                           // Nicht verarbeitete Belegnummern an Liste anhängen
+                           // Listen-Inhalt in Datei zurückschreiben.
+                           for I := 0 to mBelegListe.Count - 1
+                           do WriteLn(mBelegDatei,mBelegListe[i]);
+                         end // <<< TOpenBelegDateiFn
+                         );
+    except
+      on E : Exception
+      do TEmail.StaticSendeEmailSMTP(E.Message,'Fehler in TLafaktuManager.DoAutoExport',TEmail.TEmailTyp.LafaktuExport);
     end;
   finally
+    mBelegListe.Free;
     fAutoExport := False;
   end;
 end;
@@ -2968,8 +2972,10 @@ begin
       end;
 
       on E : EFakturRecordisLocked
-      do raise E; // EFakturRecordisLocked.Create(E.Message);
-
+      do begin
+        fLafaktuDB.AdoConnection.RollbackTrans;
+        raise EFakturRecordisLocked.Create(E.Message);
+      end;
 
       on E : Exception
       do begin
@@ -3085,7 +3091,7 @@ begin
   if not Assigned(aFileStream)
   then exit;
 
-  mAnzRecords := aFakturBelegKopf.GetAnzRecords(aFileStream);
+  mAnzRecords := aFakturBelegKopf.GetAnzRecords(aJahr,aFileStream);
 
   if(mAnzRecords <= 0)
   then exit;
@@ -3103,7 +3109,7 @@ begin
   and not fAbbruch
   do begin
     // Kopf-Daten aus Ladis laden.
-    aFakturBelegKopf.LadisLoad(mKopfSatzNr,aFileStream, mAuftragType);
+    aFakturBelegKopf.LadisLoad(mKopfSatzNr,aJahr,aFileStream, mAuftragType);
 
     if((aFakturBelegKopf.GetNummer > 0)
     and(aFakturBelegKopf.BelegTyp = aFakturBelegKopf.LadisAuftrag.RechGut))
@@ -3166,7 +3172,7 @@ begin
   or not Assigned(aFileStream)
   then exit;
 
-  mAnzRecords := TAuftragPos.StaticGetAnzRecords(aFileStream);
+  mAnzRecords := TAuftragPos.StaticGetAnzRecords(aJahr,aNummer,aFileStream);
 
   if(mAnzRecords <= 0)
   then exit;
@@ -3182,7 +3188,7 @@ begin
     try
       mFakturPos := CreateFakturPos(aBelegArt, aJahr, aNummer);
 
-      if not mFakturPos.LadisLoad(mSatzNr,aFileStream,mAuftragType)
+      if not mFakturPos.LadisLoad(mSatzNr,aJahr,aFileStream,mAuftragType)
       then continue;
 
       if((mFakturPos.LadisAuftragPos.LaNummer > 0)
@@ -3259,7 +3265,6 @@ begin
   else mFakturBelegKopf := TGutschriftKopf.Create(0);
 
   try
-    try
       if mFakturBelegKopf.LadisLoadBelegNr(aBelegNr, aLafakturBelegTyp)
       then begin
         result := true;
@@ -3278,9 +3283,6 @@ begin
                 nil);
         end;//if
       end;//if
-    except
-      result := false;
-    end;
   finally
     mFakturBelegKopf := nil;
   end;

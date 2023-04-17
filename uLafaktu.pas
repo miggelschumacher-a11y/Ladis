@@ -62,9 +62,9 @@ type
   TLadisAbbruchKopfFn = reference to function (var aLadisKopfFnData: TLafaktuKopfLoadData): Boolean;
 
   IFakturBeleg = interface(IInterface)
-    function GetAnzRecords(aFileStream: TFileStream = nil): Integer;
+    function GetAnzRecords(aJahr: Integer = 0; aFileStream: TFileStream = nil): Integer;
     function GetDbID: Integer; stdcall;
-    function LadisLoad(aSatzNr: Integer; aFileStream: TFileStream; var aLadisFakturAuftrag: AuftragType): Boolean;
+    function LadisLoad(aSatzNr, aJahr: Integer; aFileStream: TFileStream; var aLadisFakturAuftrag: AuftragType): Boolean;
     procedure SetDbID(Value: Integer); stdcall;
     property DbID: Integer read GetDbID write SetDbID;
   end;
@@ -101,17 +101,24 @@ type
 
   TLafaktu = class(TInterfacedObject)
   private
+    //1 Aufrufer muss Instanz von TFileStream freigeben
     function GetAuftragsKopfDatei(aJahr: Integer): TFileStream;
+    //1 Aufrufer muss Instanz von TFileStream freigeben
     function GetAuftragsPosDatei(aJahr: Integer; aBelegArt: char; aKopfNummer: Integer): TFileStream;
   public
     const
       cExportFehlerProtokollDatei = 'Lafaktu-Export-Fehler-Protokoll';
       cGutschrift = 'G';
       cRechnung = 'R';
+    //1 Aufrufer muss Instanz von TMVerz freigeben
     class function StaticGetAuftragsKopfIndexDatei(aJahr: Integer): TMVerz; static;
+    //1 Aufrufer muss Instanz von TFileStream freigeben
     class function StaticGetGuKopfDatei(aJahr:Integer): TFileStream; static;
+    //1 Aufrufer muss Instanz von TFileStream freigeben
     class function StaticGetGuPosDatei(aJahr, aKopfNummer: Integer): TFileStream; static;
+    //1 Aufrufer muss Instanz von TFileStream freigeben
     class function StaticGetRgKopfDatei(aJahr:Integer): TFileStream; static;
+    //1 Aufrufer muss Instanz von TFileStream freigeben
     class function StaticGetRgPosDatei(aJahr, aKopfNummer: Integer): TFileStream; static;
     class function StaticProtokollOrdner: string; static;
   end;
@@ -137,17 +144,31 @@ end;
 {
 ***************************************************************************************************************************************************************************************************************************************************** TLafaktu *****************************************************************************************************************************************************************************************************************************************************
 }
+//1 Aufrufer muss Instanz von TFileStream freigeben
 function TLafaktu.GetAuftragsKopfDatei(aJahr: Integer): TFileStream;
 var
   mFilename : string;
 begin
+  result := nil;
   // Auch die Gutschriften sind (trotz des irreführenden '\R') in der Datei.
   mFilename := NormDirVz+'LAFAKTU\R'+ Noblank(Stri(aJahr))+ '\AUFTRAG'+'.DES';
   if FileExists(mFilename)
-  then result := TFileStream.Create(mFilename,fmOpenReadWrite or fmShareDenyNone)
-  else result := nil;
+  then begin
+    try
+      result := TFileStream.Create(mFilename,fmOpenReadWrite or fmShareDenyNone)
+    except
+      on E:Exception
+      do begin
+        if(StrFind('Der Prozess kann nicht auf die Datei zugreifen, da sie von einem anderen Prozess verwendet wird', E.Message) > 0)
+        then raise EFakturRecordisLocked.Create(E.Message)
+        else raise ELadisException.Create(E.Message);
+      end;
+    end;
+  end
+  else raise EFakturFileNotExists.CreateFmt('TLafaktu.GetAuftragsKopfDatei'+#13#10+'Datei "%s" nicht gefunden!',[mFilename]);
 end;
 
+//1 Aufrufer muss Instanz von TFileStream freigeben
 function TLafaktu.GetAuftragsPosDatei(aJahr: Integer; aBelegArt: char; aKopfNummer: Integer): TFileStream;
 var
   mFilename : string;
@@ -170,6 +191,7 @@ begin
   else raise EFakturFileNotExists.CreateFmt('TLafaktu.GetAuftragsPosDatei'+#13#10+'Datei "%s" nicht gefunden!',[mFilename]);
 end;
 
+//1 Aufrufer muss Instanz von TMVerz freigeben
 class function TLafaktu.StaticGetAuftragsKopfIndexDatei(aJahr: Integer): TMVerz;
 var
   mFilename : string;
@@ -185,6 +207,7 @@ begin
   result.Assign(mFilename,4,0);
 end;
 
+//1 Aufrufer muss Instanz von TFileStream freigeben
 class function TLafaktu.StaticGetGuKopfDatei(aJahr:Integer): TFileStream;
 var
   mLafaktu : TLafaktu;
@@ -197,6 +220,7 @@ begin
   end;
 end;
 
+//1 Aufrufer muss Instanz von TFileStream freigeben
 class function TLafaktu.StaticGetGuPosDatei(aJahr, aKopfNummer: Integer): TFileStream;
 var
   mLafaktu : TLafaktu;
@@ -209,6 +233,7 @@ begin
   end;
 end;
 
+//1 Aufrufer muss Instanz von TFileStream freigeben
 class function TLafaktu.StaticGetRgKopfDatei(aJahr:Integer): TFileStream;
 var
   mLafaktu : TLafaktu;
@@ -221,6 +246,7 @@ begin
   end;
 end;
 
+//1 Aufrufer muss Instanz von TFileStream freigeben
 class function TLafaktu.StaticGetRgPosDatei(aJahr, aKopfNummer: Integer): TFileStream;
 var
   mLafaktu : TLafaktu;
@@ -239,12 +265,6 @@ begin
   ForceDirectories(result);
 end;
 
-//1 Aufrufer muss Instanz von TFileStream freigeben
-//1 Aufrufer muss Instanz von TMVerz freigeben
-//1 Aufrufer muss Instanz von TFileStream freigeben
-//1 Aufrufer muss Instanz von TFileStream freigeben
-//1 Aufrufer muss Instanz von TFileStream freigeben
-//1 Aufrufer muss Instanz von TFileStream freigeben
 
 
 end.

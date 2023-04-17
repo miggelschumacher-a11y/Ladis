@@ -27,12 +27,12 @@ type
     constructor Create(aJahr : integer); reintroduce;
     destructor Destroy; override;
     function CreateAuftragsKopf(aJahr: Integer): IFakturBelegKopf; virtual; abstract;
-    function GetAnzRecords(aFileStream: TFileStream = nil): Integer;
+    function GetAnzRecords(aJahr: Integer = 0; aFileStream: TFileStream = nil): Integer;
     function GetBelegTyp: AnsiChar; virtual; stdcall;
     function GetDbID: Integer; stdcall;
     function GetLadisAuftrag: AuftragType; stdcall;
     function GetNummer: Integer; stdcall;
-    function LadisLoad(aSatzNr: Integer; aFileStream: TFileStream; var aLadisFakturAuftrag: AuftragType): Boolean; overload;
+    function LadisLoad(aSatzNr, aJahr: Integer; aFileStream: TFileStream; var aLadisFakturAuftrag: AuftragType): Boolean; overload;
     procedure LadisLoad(aJahr: Integer; aBelegTyp: TLafaktuBelegTyp; aBeforeLoadFn: TLadisBeforeLoadKopfFn; aLadisLoadFn: TLadisLoadKopfFn; aAbbruchFn: TLadisAbbruchKopfFn; aAfterLoadFn: TLadisAfterLoadKopfFn); overload;
     function LadisLoadBelegNr(aBelegNr: Integer; aBelegTyp: TLafaktuBelegTyp): Boolean; overload; stdcall;
     function LadisLoadBelegNr(aBelegNr: Integer; aBelegTyp: TLafaktuBelegTyp; var aLadisFakturAuftrag: AuftragType): Boolean; overload; stdcall;
@@ -88,7 +88,7 @@ begin
   result := TLafaktu.StaticGetRgKopfDatei(aJahr);
 end;
 
-function TAuftragKopf.GetAnzRecords(aFileStream: TFileStream = nil): Integer;
+function TAuftragKopf.GetAnzRecords(aJahr: Integer = 0; aFileStream: TFileStream = nil): Integer;
 begin
   if not Assigned(aFileStream)
   then raise Exception.Create('TAuftragKopf.GetAnzRecords'+#13#10+'FileStream ist nicht gesetzt!');
@@ -125,7 +125,7 @@ procedure TAuftragKopf.InitIndexDatei(aJahr: Integer; aBelegArt: Char);
 begin
 end;
 
-function TAuftragKopf.LadisLoad(aSatzNr: Integer; aFileStream: TFileStream; var aLadisFakturAuftrag: AuftragType): Boolean;
+function TAuftragKopf.LadisLoad(aSatzNr, aJahr: Integer; aFileStream: TFileStream; var aLadisFakturAuftrag: AuftragType): Boolean;
 begin
   result := false;
   if not Assigned(aFileStream)
@@ -165,7 +165,7 @@ begin
     if not Assigned(fFileStream)
     then exit;
 
-    fLadisKopfFnData.AnzahlRecords := GetAnzRecords(fFileStream);
+    fLadisKopfFnData.AnzahlRecords := GetAnzRecords(aJahr,fFileStream);
     fLadisKopfFnData.Dateiname := TPath.GetFileName(fFileStream.FileName);
     mKopfSatzNr := 0;
 
@@ -179,7 +179,7 @@ begin
       then exit;
 
       try
-        if not LadisLoad(mKopfSatzNr, fFileStream, mLadisFakturAuftrag)
+        if not LadisLoad(mKopfSatzNr,aJahr, fFileStream, mLadisFakturAuftrag)
         or (mLadisFakturAuftrag.RechGut <> cLafaktuBelegTyp[aBelegTyp])
         then continue;
 
@@ -227,7 +227,7 @@ begin
       mMVerz := TLafaktu.StaticGetAuftragsKopfIndexDatei(mJahr);
       try
         mSatzNr := mMVerz.ReadInt(aBelegNr);
-        if LadisLoad(mSatzNr,mFileStream,aLadisFakturAuftrag)
+        if LadisLoad(mSatzNr,mJahr,mFileStream,aLadisFakturAuftrag)
         then begin
           result := true;
           Jahr := mJahr;
@@ -276,7 +276,7 @@ var
   mAuftragKopf: TAuftragKopf;
 begin
   mAuftragKopf := TAuftragKopf.Create(aJahr);
-  if not mAuftragKopf.LadisLoad(aSatzNr,aFileStream,aLadisFakturAuftrag)
+  if not mAuftragKopf.LadisLoad(aSatzNr,aJahr,aFileStream,aLadisFakturAuftrag)
   then result := nil
   else result := mAuftragKopf;
 end;
