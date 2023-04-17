@@ -2598,7 +2598,7 @@ begin
                              while not Eof(mBelegDatei)
                              do begin
                                ReadLn(mBelegDatei, mTextZeile);
-
+                               // Leerzeilen weglassen
                                if(Trim(mTextZeile) <> '')
                                then mBelegListe.Add(mTextZeile);
                              end;//while
