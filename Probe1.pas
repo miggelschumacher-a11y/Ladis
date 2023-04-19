@@ -881,7 +881,7 @@ begin
   try
     LoadSatz(snr,Data);
     GetKunde(Data.KundenNummer0, mKuSatz);
-
+       { TODO : DelPiPrim(snr:integer) PerformanceInfo; }
     for i:=1 to MaxPruefAuftrag do
       with Data.PruefAuftrag[i] do
         if Art>0
