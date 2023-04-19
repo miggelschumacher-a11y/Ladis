@@ -20,9 +20,9 @@ type
     qrSuch: TADOQuery;
     prcIU: TADOStoredProc;
     qrBrow: TADOQuery;
+    prcD_PerformanceInfo_PI: TADOStoredProc;
     procedure DataModuleDestroy(Sender: TObject);
   private
-    fqLoescheAllePruefsaetze: TADOQuery;
     fqDelete: TADOQuery;
     fqHistorie: TADOQuery;
     fSelectSql: TStringList;
@@ -41,7 +41,7 @@ type
     procedure PrepGimsSampleNumberWhereSql;
   public
     constructor Create(const aConnectionString : string); reintroduce;
-    procedure AlleLoeschen(aPI: Int64);
+    procedure AlleLoeschen(aPI: Int64; const aBenutzer: string);
     procedure DruckZeitpunktPBS(aPI : Int64; aAnalyseNr, aULfdNr : integer);
     procedure ErstelleZeitpunktPB(aPI : Int64; aAnalyseNr, aULfdNr : integer);
     procedure ErstelleZeitpunktFertigFuerVersand(aPI: Int64; aAnalyseNr, aULfdNr: integer; aZeitpunkt: TDatetime);
@@ -56,7 +56,7 @@ type
     procedure PruefeProbeInDBx(aProbe: ProbenType); overload;
     procedure SetBelegInfo(aAnzPI, aANzPB, aAnzAnalysen : integer);
     procedure SetStatus(aPI : Int64; aAnalyseNr, aULfdNr : integer; aStatus : TPerformanceInfoStatus);
-    class function StaticAlleLoeschen(const aConnectionString: string; aPI: Int64): Boolean; static;
+    class function StaticAlleLoeschen(const aConnectionString: string; aPI: Int64; const aBenutzer: string): Boolean; static;
     class procedure StaticDruckZeitpunktPBS(const aConnectionString: string; aPI: Int64; aAnalyseNr, aULfdNr: integer); static;
     class procedure StaticErstelleZeitpunktPB(const aConnectionString: string; aPI: Int64; aAnalyseNr, aULfdNr: integer); static;
     class procedure StaticErstelleZeitpunktFertigfuerVersand(const aConnectionString: string; aPI: Int64; aAnalyseNr, aULfdNr: integer; aZeitpunkt: TDatetime); static;
@@ -103,6 +103,7 @@ begin
   inherited Create(nil);
   DB.ConnectionString := aConnectionString;
   prcIU.Parameters.Refresh;
+  prcD_PerformanceInfo_PI.Parameters.Refresh;
 
   fSelectSql := TStringList.Create();
   fSelectSql.Add('SELECT');
@@ -148,14 +149,6 @@ begin
   qrSuch.ConnectionString := aConnectionString;
   qrSuch.Sql.Clear;
   qrSuch.Sql.AddStrings(fSelectSql);
-
-  fqLoescheAllePruefsaetze := TADOQuery.Create(nil);
-  fqLoescheAllePruefsaetze.Connection := DB;
-  fqLoescheAllePruefsaetze.SQL.Add('update PerformanceInfo_V set Geloescht = 1 where PI = :PI');
-  fqLoescheAllePruefsaetze.Parameters.ParamByName('PI').Direction := TParameterDirection.pdInput;
-  fqLoescheAllePruefsaetze.Parameters.ParamByName('PI').DataType := ftString;
-  fqLoescheAllePruefsaetze.Parameters.ParamByName('PI').Size := cPI_StringSize;
-  fqLoescheAllePruefsaetze.Prepared := true;
 
   fqDelete := TADOQuery.Create(nil);
   fqDelete.Connection := DB;
@@ -268,10 +261,16 @@ begin
   fOrderSql := TStringList.Create();
 end;
 
-procedure TPerformanceInfoData.AlleLoeschen(aPI: Int64);
+procedure TPerformanceInfoData.AlleLoeschen(aPI: Int64; const aBenutzer: string);
 begin
-  fqLoescheAllePruefsaetze.Parameters.ParamByName('PI').Value := IntToStr(aPI);
-  fqLoescheAllePruefsaetze.ExecSQL;
+  try
+    prcD_PerformanceInfo_PI.Parameters.ParamByName('@PI').Value := aPI;
+    prcD_PerformanceInfo_PI.Parameters.ParamByName('@Benutzer').Value := aBenutzer;
+    prcD_PerformanceInfo_PI.ExecProc;
+  except
+    on E:Exception
+    do raise ELadisException.Create('TPerformanceInfoData.AlleLoeschen'+#13#10+E.Message);
+  end;
 end;
 
 procedure TPerformanceInfoData.DataModuleDestroy(Sender: TObject);
@@ -279,7 +278,6 @@ begin
   fOrderSql.Free;
   fWhereSql.Free;
   fSelectSql.Free;
-  fqLoescheAllePruefsaetze.Free;
   fqDelete.Free;
   fqHistorie.Free;
 end;
@@ -1288,13 +1286,13 @@ begin
   result := prcIU.Parameters.ParamByName('@ReturnID').Value;
 end;
 
-class function TPerformanceInfoData.StaticAlleLoeschen(const aConnectionString: string; aPI: Int64): Boolean;
+class function TPerformanceInfoData.StaticAlleLoeschen(const aConnectionString: string; aPI: Int64; const aBenutzer: string): Boolean;
 var
   mPerformanceInfoData : TPerformanceInfoData;
 begin
   mPerformanceInfoData := TPerformanceInfoData.Create(aConnectionString);
   try
-    mPerformanceInfoData.AlleLoeschen(aPI);
+    mPerformanceInfoData.AlleLoeschen(aPI, aBenutzer);
   finally
     mPerformanceInfoData.Free;
   end;
@@ -1531,6 +1529,9 @@ end;
 
 
 end.
+
+
+
 
 
 

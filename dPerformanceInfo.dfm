@@ -97,4 +97,11 @@ object PerformanceInfoData: TPerformanceInfoData
     Left = 96
     Top = 216
   end
+  object prcD_PerformanceInfo_PI: TADOStoredProc
+    Connection = DB
+    ProcedureName = 'D_PerformanceInfo_PI'
+    Parameters = <>
+    Left = 224
+    Top = 216
+  end
 end
