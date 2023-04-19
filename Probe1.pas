@@ -881,34 +881,28 @@ begin
   try
     LoadSatz(snr,Data);
     GetKunde(Data.KundenNummer0, mKuSatz);
-       { TODO : DelPiPrim(snr:integer) PerformanceInfo; }
-    for i:=1 to MaxPruefAuftrag do
-      with Data.PruefAuftrag[i] do
+
+    for i:=1 to MaxPruefAuftrag
+    do begin
+      with Data.PruefAuftrag[i]
+      do begin
         if Art>0
-          then
-            begin
-              if (PbDat>0) and (PbLfd>0)
-                then ProbPbVz.DeleteStr(GetPiKey(PbDat,PbLfd),snr);
-              sn:=PruefVz.ReadStr(GetPruefKey(Data.PiDat,Data.PiLfd,i));
-              if sn>0
-                then
-                  begin
-                    DeleteDatenSatz(fPruef,sn);
-                    PruefVz.DeleteStr(GetPruefKey(Data.PiDat,Data.PiLfd,i),sn);
-                    TryStrToInt64(GetPiKey(Data.PiDat,Data.PiLfd),mPI64);
-                    TLaborDatum.StaticLoescheLaborzeit(Main.CurrentConString, mPI64, i);
-                  end;
-            end;
-    ProbPiVz.DeleteStr(GetPiKey(Data.PiDat,Data.PiLfd),snr);
-    ProbenVz.DeleteStr(GetProbenKey(Data.KundenNummer0,Data.PiDat,Data.PiLfd),snr);
+        then begin
+          if (PbDat>0)
+          and (PbLfd>0)
+          then ProbPbVz.DeleteStr(GetPiKey(PbDat,PbLfd),snr);
 
-    if Data.KundenNummer1>0
-    then ProbenVz.DeleteStr(GetProbenKey(Data.KundenNummer1,Data.PiDat,Data.PiLfd),snr);
-
-    if Data.KundenNummer2>0
-    then ProbenVz.DeleteStr(GetProbenKey(Data.KundenNummer2,Data.PiDat,Data.PiLfd),snr);
-
-    DeleteDatenSatz(fProben,snr);
+          sn:=PruefVz.ReadStr(GetPruefKey(Data.PiDat,Data.PiLfd,i));
+          if sn>0
+          then begin
+            DeleteDatenSatz(fPruef,sn);
+            PruefVz.DeleteStr(GetPruefKey(Data.PiDat,Data.PiLfd,i),sn);
+            TryStrToInt64(GetPiKey(Data.PiDat,Data.PiLfd),mPI64);
+            TLaborDatum.StaticLoescheLaborzeit(Main.CurrentConString, mPI64, i);
+          end; //if
+        end; //if
+      end; //with
+    end; //for
 
     for k:=0 to 2 do
       begin

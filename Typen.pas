@@ -166,7 +166,7 @@ type
   TInfoTyp = (Ok, Fehler);
   TBelegTyp = ( Pruefbericht );
   TPruefauftragKategorie = ( akgStandard, akgExpress1, akgExpress2, akgProjekt);
-  TAktion = ( akKeine, akPBSgedruckt );
+  TAktion = ( akKeine, akPBSgedruckt);
   TAutoCloseQuery = ( acqAutoCloseQuery, acqDoNotAutoCloseQuery );
   TSaveAction = ( svaNone, svaNeu, svaUeberschrieben );
   TEqualResult = ( eqNotEqual, eqEqual, eqNotExists );
