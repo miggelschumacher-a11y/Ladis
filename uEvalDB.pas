@@ -1214,15 +1214,16 @@ var
 begin
   if((aEvalData.Probe.Status = TProbeConst.TStatus.Geloescht)
   and TryStrToInt64(GetPI(aEvalData.Probe.LadisProbe),mPI64))
+  and(mPI64 > 0)
   then TPerformanceInfoData.StaticAlleLoeschen(fDB.ConnectionString, mPI64, fBenutzer);
 
   fqProbePruefauftrag.First;
   // Alle ProbenPruefauftraege aus der DB prüfen.
-  while not fqProbePruefauftrag.Eof do
-  begin
+  while not fqProbePruefauftrag.Eof
+  do begin
     i := fProbenPruefauftragsListeDB.IndexOf(MakeProbenPruefauftragIndex(aEvalData.Probe.LadisProbe ,fqProbePruefauftrag.FieldByName('P_ULfd').AsInteger));
-    if (i = -1) then
-    begin
+    if (i = -1)
+    then begin
       fInfo.Add('Fehler in "TEvalDB.DoProbenPruefauftragGeloeschte"');
       fInfo.Add(Format('fPI: "%s" -- P_Ulfd: "%d" Satz nicht gefunden!',[GetPI(aEvalData.Probe.LadisProbe),fqProbePruefauftrag.FieldByName('P_ULfd').AsInteger]));
       raise EEvalDB.Create(fInfo.Text);
