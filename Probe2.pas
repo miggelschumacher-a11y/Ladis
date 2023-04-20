@@ -7224,6 +7224,7 @@ var i,nr,k,von,bis,sn,KuNr,control : integer;
     PSatz : PruefType;
     FaSatz : FaktuType;
     JaNein : string;
+    mEvalData: TEvalData;
 begin
   if (Data.Abgeschlossen=1)
       and (Zugriff.Nummer<>995)   //XF 03.03.2015
@@ -7292,45 +7293,63 @@ begin
     else
       if nr>0
         then FaktuAnlegen(nr,KuNr,Data.PiDat);
-  for i:=1 to MaxPruefAuftrag do
-    if (Data.PruefAuftrag[i].Art>0) and (i>=von) and (i<=bis)
-      then
-        begin
-          //sn:=PruefVZ.ReadStr(GetPruefKey(Data.PiDat,Data.PiLfd,i));
-          if (Data.Abgeschlossen=1)
-            then sn:=ArPruefVZ.ReadStr(GetPruefKey(Data.PiDat,Data.PiLfd,i))
-            else sn:=PruefVZ.ReadStr(GetPruefKey(Data.PiDat,Data.PiLfd,i));
-          if sn>0 then
+
+  mEvalData:= TEvalData.Create;
+  try
+    for i:=1 to MaxPruefAuftrag do
+      if (Data.PruefAuftrag[i].Art>0) and (i>=von) and (i<=bis)
+        then
           begin
-            if (Data.Abgeschlossen=1) then
+            //sn:=PruefVZ.ReadStr(GetPruefKey(Data.PiDat,Data.PiLfd,i));
+            if (Data.Abgeschlossen=1)
+              then sn:=ArPruefVZ.ReadStr(GetPruefKey(Data.PiDat,Data.PiLfd,i))
+              else sn:=PruefVZ.ReadStr(GetPruefKey(Data.PiDat,Data.PiLfd,i));
+            if sn>0 then
             begin
-              fSeek(fArPruef,sn);
-              fRead(fArPruef,PSatz);
-              PSatz.PaNr:=nr;
-              fSeek(fArPruef,sn);
-              fWrite(fArPruef,PSatz);
-              Data.PruefAuftrag[i].PaNr:=nr;
-              if Assigned(FUniLabSql) then
+              if (Data.Abgeschlossen=1) then
               begin
-                mPiKey := GetPiKey(PSatz.PIDat,PSatz.PiLfd);
-                FUniLabSql.UpdatePA(FUniLabSql.sucheAuftrag(mPiKey,PSatz.ULfd) ,PSatz.PaNr);
+                fSeek(fArPruef,sn);
+                fRead(fArPruef,PSatz);
+                PSatz.PaNr:=nr;
+                fSeek(fArPruef,sn);
+                fWrite(fArPruef,PSatz);
+                Data.PruefAuftrag[i].PaNr:=nr;
+                if Assigned(FUniLabSql) then
+                begin
+                  mPiKey := GetPiKey(PSatz.PIDat,PSatz.PiLfd);
+                  FUniLabSql.UpdatePA(FUniLabSql.sucheAuftrag(mPiKey,PSatz.ULfd) ,PSatz.PaNr);
+                end;
+              end
+              else begin
+                fSeek(fPruef,sn);
+                fRead(fPruef,PSatz);
+                PSatz.PaNr:=nr;
+                fSeek(fPruef,sn);
+                fWrite(fPruef,PSatz);
+                Data.PruefAuftrag[i].PaNr:=nr;
+                if Assigned(FUniLabSql) then
+                begin
+                  mPiKey := GetPiKey(PSatz.PIDat,PSatz.PiLfd);
+                  FUniLabSql.UpdatePA(FUniLabSql.sucheAuftrag(mPiKey,PSatz.ULfd) ,PSatz.PaNr);
+                end;
               end;
-            end
-            else begin
-              fSeek(fPruef,sn);
-              fRead(fPruef,PSatz);
-              PSatz.PaNr:=nr;
-              fSeek(fPruef,sn);
-              fWrite(fPruef,PSatz);
-              Data.PruefAuftrag[i].PaNr:=nr;
-              if Assigned(FUniLabSql) then
-              begin
-                mPiKey := GetPiKey(PSatz.PIDat,PSatz.PiLfd);
-                FUniLabSql.UpdatePA(FUniLabSql.sucheAuftrag(mPiKey,PSatz.ULfd) ,PSatz.PaNr);
-              end;
+              TEvalDB.AddPruefsatz(PSatz, mEvalData.PruefListe, TAktion.akKeine, Trim(Strip(Zugriff.Vorname)+' '+Strip(Zugriff.Nachname)));
             end;
           end;
-        end;
+
+    if (mEvalData.PruefListe.Count > 0)
+    then begin
+      mEvalData.Probe.LadisProbe := Data;
+      // SendMessage sendet die Daten "mEvalData" für die Synchronisation der DB
+      // und wartet auf die vollständige Abarbeitung der Nachricht.
+      // Wichtig, da der Speicher für die Daten sonst evt. zu früh freigegeben wird.
+      // Sie unten (mEvalData.Free)
+      SendMessage(Application.MainFormHandle, cOnEvalDB_Call, Integer(mEvalData), 0);
+    end;//if
+  finally
+    mEvalData.Free;
+  end;
+
   //SaveProbe(snr,Data);
   if (Data.Abgeschlossen=1)
     then SaveArProbe(snr,Data)
