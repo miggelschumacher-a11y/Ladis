@@ -5407,6 +5407,11 @@ begin
 end;
 
 procedure TProbeEin.JobAustragen(Sender: TObject; var Action: TCloseAction);
+var
+  mEvalData: TEvalData;
+  I: Integer;
+  mPruefKey: string;
+  mLadisPruefsatz: PruefType;
 begin
   fProbenAnalysenListe.Free;
   fCmpProbenAnalysenListe.Free;
@@ -5423,6 +5428,31 @@ begin
                                                    //MD 16.02.2012 Kundenazftragsnummer austragen
   BemerkungTextForm.Close;
   MessageAllForms(cOnRefreshMesswertInfo,[]);
+
+  mEvalData:= TEvalData.Create;
+  try
+    mEvalData.Probe.LadisProbe := Data;
+    for I := 1 to Length(Data.PruefAuftrag)
+    do begin
+      if(Data.PruefAuftrag[i].Art <= 0)
+      then continue;
+
+      mPruefKey := TPruefsatz.StaticGetPruefKey(Data.PiDat,Data.PiLfd,i);
+      if TPruefsatz.StaticLoadPruefsatz(mPruefKey,mLadisPruefsatz)
+      then TEvalDB.AddPruefsatz(mLadisPruefsatz,
+                                mEvalData.PruefListe,
+                                TAktion.akKeine,
+                                Trim(Strip(Zugriff.Vorname)+' '+Strip(Zugriff.Nachname)));
+    end;//for
+
+    // SendMessage sendet die Daten "mEvalData" für die Synchronisation der DB
+    // und wartet auf die vollständige Abarbeitung der Nachricht.
+    // Wichtig, da der Speicher für die Daten sonst evt. zu früh freigegeben wird.
+    // Sie unten (mEvalData.Free)
+    SendMessage(Application.MainFormHandle, cOnEvalDB_Call, Integer(mEvalData), 0);
+  finally
+    mEvalData.Free;
+  end;
 end;
 
 procedure TProbeEin.JobEintragen(Sender: TObject);
