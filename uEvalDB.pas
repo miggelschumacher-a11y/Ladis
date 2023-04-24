@@ -1611,22 +1611,6 @@ begin
           // Sperre anfordern
           fLock.Acquire;
           try
-            // Sind noch Proben in "fProbenListe"
-//            if (fProbenListe.Count > 0) then
-//            begin
-//              // Es sind noch Proben in "fProbenListe"
-//              mProbeGefunden := true;
-//              // Ersten Probensatz aus "fProbenListe" in Arbeitssatz kopieren
-//              mProbe := TProbe(fProbenListe.Objects[0]).Copy;
-//              fArbeitsProbe := mProbe.LadisProbe;
-//              // Ab hier wird jetzt mit fArbeitsProbe fortgefahren,
-//              // weshalb der Probensatz aus der Liste entfernt werden kann.
-//              // Speicher für ersten Probensatz freigeben
-//              fProbenListe.Objects[0].Free;
-//              // Ersten Probensatz aus"fProbenListe" löschen.
-//              fProbenListe.Delete(0);
-//            end; // if
-
             // Sind noch Proben in "fEvalDataList"
             if (fEvalDataList.Count > 0) then
             begin
@@ -1649,14 +1633,6 @@ begin
             // Die Methode "EvalEinenDatensatz" bekommt "ExecuteProbe" als Delegate übergeben.
             // ExecuteProbe arbeitet mit dem Feld "fArbeitsProbe", das weiter oben gesetzt wurde.
             EvalEinenDatensatz(ExecuteProbe);
-
-            // Loesche alle Versand-Einträge mit der aktuelle PI und der Ulfd = 0 und Analyse-Nr = 0
-//            TPbVersandDB.StaticDeleteDbEntry(self.fDB.ConnectionString,
-//                                             ValI(mProbe.GetPI),
-//                                             0, // ulfd
-//                                             0  // Analyse-Nr.
-//                                             );
-
           end;
 
           // Damit keine Probleme auftreten, unbedingt sperren!
