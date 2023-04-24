@@ -1936,6 +1936,7 @@ var
   mTmpText: TStringlist;
   mKunde: TKunde;
   mLadisKunde: KundenType;
+  mNotizVorhanden: Boolean;
 begin
   mDateiNotiz:= TStringlistEx.Create;
   mVereinbarungen:= TStringlistEx.Create;
@@ -1956,6 +1957,7 @@ begin
     try
       while not fVersandData.mtVersandMst.Eof
       do begin
+        mNotizVorhanden := false;
         mDateiNotiz.Clear;
         mVereinbarungen.Clear;
 
@@ -1985,6 +1987,8 @@ begin
         then begin
           fVersandData.mtVersandMst.Edit;
           fVersandData.mtVersandMst.FieldByName('AlleNotizen').AsString := mDateiNotiz.Text;
+          mNotizVorhanden := (Trim(fVersandData.mtVersandMst.FieldByName('AlleNotizen').AsString) <> '');
+          fVersandData.mtVersandMst.FieldByName('NotizVorhanden').AsInteger := Integer(mNotizVorhanden);
           fVersandData.mtVersandMst.post;
         end;//if
 
@@ -1992,6 +1996,8 @@ begin
         then begin
           fVersandData.mtVersandMst.Edit;
           fVersandData.mtVersandMst.FieldByName('Vereinbarungen').AsString := mVereinbarungen.Text;
+          mNotizVorhanden := mNotizVorhanden or (Trim(fVersandData.mtVersandMst.FieldByName('Vereinbarungen').AsString) <> '');
+          fVersandData.mtVersandMst.FieldByName('NotizVorhanden').AsInteger := Integer(mNotizVorhanden);
           fVersandData.mtVersandMst.post;
         end;//if
 
@@ -3998,6 +4004,7 @@ begin
     do begin
       aAnalyseDataset.Edit;
       mVersion.PbVersion := aAnalyseDataset.FieldByName('PbVersion').AsString;
+
       if mSyncData.LadePerPruefberichtNr(aAnalyseDataset.FieldByName('PB').AsLargeint,mVersion.PbVersionInt)
       then aAnalyseDataset.FieldByName('PortalBemerkung').AsString := mSyncData.qrAuftraege.FieldByName('KommentareVSTool').AsString
       else aAnalyseDataset.FieldByName('PortalBemerkung').AsString := '';

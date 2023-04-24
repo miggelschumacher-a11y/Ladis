@@ -780,7 +780,8 @@ function TPbVersandForm.grdAnalyseCheckIfBooleanField(Grid: TJvDBGrid; Field: TF
 begin
   result := false;
   if SameText(Field.FieldName, 'Ok')
-  or SameText(Field.FieldName, 'EigeneEmail') then begin
+  or SameText(Field.FieldName, 'EigeneEmail')
+  then begin
     result := true;
     StringForTrue := '1';
     StringForFalse := '0';
@@ -1104,6 +1105,7 @@ begin
     Enabled := true;
   end;
   Refresh;
+  grdDatei.Refresh;
 end;
 
 procedure TPbVersandForm.PruefeOrdner(aEingabeFeld: TJvEdit; const aOrdnerDB: string; aOrdnerTyp: TVersandFormOrdnerTyp);

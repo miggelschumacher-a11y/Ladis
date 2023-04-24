@@ -31,7 +31,6 @@ object PbVersandForm: TPbVersandForm
     Align = alClient
     BevelOuter = bvNone
     TabOrder = 0
-    ExplicitHeight = 779
     object pnHeader: TJvPanel
       Left = 0
       Top = 0
@@ -254,7 +253,6 @@ object PbVersandForm: TPbVersandForm
       Align = alClient
       BevelOuter = bvNone
       TabOrder = 1
-      ExplicitHeight = 699
       object Splitter: TJvSplitter
         Left = 932
         Top = 0
@@ -279,7 +277,6 @@ object PbVersandForm: TPbVersandForm
         Constraints.MinHeight = 150
         Constraints.MinWidth = 555
         TabOrder = 0
-        ExplicitHeight = 699
         object JvDBNavigator1: TJvDBNavigator
           Left = 0
           Top = 796
@@ -290,7 +287,6 @@ object PbVersandForm: TPbVersandForm
           Align = alBottom
           Kind = dbnHorizontal
           TabOrder = 0
-          ExplicitTop = 674
         end
         object JvGroupBox3: TJvGroupBox
           AlignWithMargins = True
@@ -363,7 +359,6 @@ object PbVersandForm: TPbVersandForm
           Height = 19
           Panels = <>
           SimplePanel = True
-          ExplicitTop = 655
         end
         object JvBitBtn2: TJvBitBtn
           Left = 305
@@ -445,7 +440,6 @@ object PbVersandForm: TPbVersandForm
           Align = alClient
           BevelOuter = bvNone
           TabOrder = 11
-          ExplicitHeight = 552
           object grdDatei: TJvDBGrid
             AlignWithMargins = True
             Left = 3
@@ -569,7 +563,6 @@ object PbVersandForm: TPbVersandForm
         TabOrder = 1
         Visible = False
         OnResize = FormResize
-        ExplicitHeight = 699
         object lbStatus: TLabel
           AlignWithMargins = True
           Left = 0
@@ -608,7 +601,6 @@ object PbVersandForm: TPbVersandForm
           ShowHint = True
           OnDblClick = grdAnalyseDblClick
           OnPaintPanel = grdAnalysePaintPanel
-          ExplicitHeight = 230
           object Panel1: TPanel
             Left = 0
             Top = 0
@@ -796,7 +788,6 @@ object PbVersandForm: TPbVersandForm
           Align = alBottom
           BevelOuter = bvNone
           TabOrder = 2
-          ExplicitTop = 352
           object DBText7: TDBText
             AlignWithMargins = True
             Left = 3
@@ -882,8 +873,6 @@ object PbVersandForm: TPbVersandForm
               ReadOnly = True
               ScrollBars = ssBoth
               TabOrder = 0
-              ExplicitLeft = 6
-              ExplicitTop = 69
             end
           end
         end
@@ -903,8 +892,6 @@ object PbVersandForm: TPbVersandForm
             Height = 13
             Align = alTop
             Caption = 'Vereinbarungen'
-            ExplicitLeft = 0
-            ExplicitTop = 0
             ExplicitWidth = 76
           end
           object DBMemo4: TDBMemo
