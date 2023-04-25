@@ -14,6 +14,8 @@ type
   public
     constructor Create;
     class procedure StaticShowVorblatt(aOkButtonVisible: Boolean; aAnalyseID, aAnalyseVorblattID: Integer; aShowModal: Boolean; aCallerHandle: Integer; const aCaption: string; aAfterOkClick: TAfterOkClick = nil); static;
+    function LadeVorblattKategoriePerID(aID: Integer; aLoadImg: Boolean = false): TVorblattKategorie;
+    class function StaticLadeVorblattKategoriePerID(aID: Integer; aLoadImg: Boolean = false): TVorblattKategorie; static;
   end;
 
 
@@ -28,6 +30,24 @@ constructor TVorblattManager.Create;
 begin
   fAnalyseVorblattDB := TAnalyseVorblattDB.Create(Application);
   fVorblattDB := TVorblattDB.Create(Application);
+end;
+
+function TVorblattManager.LadeVorblattKategoriePerID(aID: Integer; aLoadImg: Boolean = false): TVorblattKategorie;
+begin
+  result := fVorblattDB.LadeVorblattKategoriePerID(aID, aLoadImg);
+end;
+
+class function TVorblattManager.StaticLadeVorblattKategoriePerID(aID: Integer; aLoadImg: Boolean = false): TVorblattKategorie;
+var
+
+  mVorblattManager: TVorblattManager;
+begin
+  mVorblattManager := TVorblattManager.Create();
+  try
+    result := mVorblattManager.LadeVorblattKategoriePerID(aID,aLoadImg);
+  finally
+    mVorblattManager.Free;
+  end;
 end;
 
 class procedure TVorblattManager.StaticShowVorblatt(aOkButtonVisible: Boolean; aAnalyseID, aAnalyseVorblattID: Integer; aShowModal: Boolean; aCallerHandle: Integer; const aCaption: string; aAfterOkClick: TAfterOkClick = nil);

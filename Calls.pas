@@ -415,7 +415,7 @@ uses LZExpand, dPerformanceInfo,
   Funktion, MVz, Film, InfoText, Combo, LegFrage, SelEin, System.IOUtils,
   uDocuware, uDocuwarePruefauftrag, uDocuwarePara, uDocuwareTyp, uPrognose,
   ActiveX, ShlObj, uReorgLog, Winsock, uProbeDruckPBG, uAnalyseDB, uDatei,
-  uErgebnisEx, uAnalyse, uAnalysenManager, JclStrings, dSyncDB;
+  uErgebnisEx, uAnalyse, uAnalysenManager, JclStrings, dSyncDB, dVorblatt,uVorblattManager;
 
 Procedure ReadFileMibiTxt; //KAF 11.06.2015 Read data from FIXPRM_MIBI.TXT and save them to array.
 var
@@ -6914,9 +6914,28 @@ var //j,gr,nu,wd,
           SetSchrift(34,0,0,'ARIAL');
         end;
     end; {DruckeVorblattSnsrk}
+
+    Procedure DruckeVorblattHandelsanalytik(var Drucker:TDru);
+    begin
+      with Drucker
+      do begin
+        StartPage(2,WFix.DruckerOffset[DruckerNummer].x,WFix.DruckerOffset[DruckerNummer].y);
+        setstyle(1,0,0);
+        SetSchrift(80,0,0,'ARIAL');
+        printXY(10,30,gx('5539:Achtung! Probengefäß NICHT öffnen !'));
+        printXY(18,35,gx('5798:Erstzugriff für Füllmenge'));
+        PrintXY(18,37,gx('5542:auf die Probe sicherstellen !'));
+        printXY(6,40,'Bitte Abteilung Handelsanalytik informieren.');
+        PrintNewPage;
+        SetSchrift(34,0,0,'ARIAL');
+      end; //with
+    end; {DruckeVorblattHandelsanalytik}
+
 var
   mAnzahlPBG, mAnz, m, n : integer;
   mPruefSatz : TPruefsatz;
+  mVorblattID: integer;
+  mVorblattKategorie: TVorblattKategorie;
 begin {DruckeProbenBegleitscheine}
   if not Assigned(aProbe)
   then begin
@@ -6936,81 +6955,53 @@ begin {DruckeProbenBegleitscheine}
       if (Data.PruefAuftrag[i].Art>0)
       and (Data.PruefAuftrag[i].Status = 0)then
       begin
-        //StaticVorblattPBG(const aConString: string; aAnalyseNr: Integer): Integer; static;
-//        17.06.2022
-//        Zukünftig soll die Routine "TAnalyseDB.StaticVorblattPBG" die Nummer des Vorblattes zurückgeben.
-//        Momentan ist der Code noch nicht vollständig programmiert.
-//        Datenbank-Einträge mit dem Wert ungleich 0, werden als Druck ohne Vorblatt interpretiert.
-{ TODO : StaticVorblattPBG }
-        if (TAnalyseDB.StaticVorblattPBG(Main.CurrentConString, Data.PruefAuftrag[i].Art) = 0)
-        then continue;
-
         GetAnalyseart(Data.PruefAuftrag[i].Art,AnSatz);
 
-        if (Pos(ups('Bio-MIBI'),ups(AnSatz.Oberbegriff)) > 0)                 //MD 30.12.2011
-        or (Pos(ups('Bio-GVO (Species)'),ups(AnSatz.Oberbegriff)) > 0)        //MS 30.05.2018
-        or (Pos(ups('Bio- Keimidentifizierung MALDI'),ups(AnSatz.Oberbegriff)) > 0) then   //MS 19.11.2019
-        begin
-          if (Pos(ups('Füllmenge'),ups(AnSatz.Oberbegriff)) > 0) then
-          begin
-            if (not found_FM)
-            then DruckeVorblatt_(Drucker);
+        mVorblattID := TAnalyseDB.StaticVorblattPBG(Main.CurrentConString, Data.PruefAuftrag[i].Art);
+        if (mVorblattID = 0)
+        then continue;
 
-            found_FM := True;
-          end
-          else
-          begin
-            if (not found_MB)
-            then DruckeVorblatt(Drucker);
+        mVorblattKategorie := TVorblattManager.StaticLadeVorblattKategoriePerID(mVorblattID);
+        case mVorblattKategorie of
+          TVorblattKategorie.vbkBio: begin
+            if not found_MB
+            then begin
+              found_MB := true;
+              DruckeVorblatt(Drucker);
+            end;//if
+          end;// TVorblattKategorie.vbkBio
 
-            found_MB := True;
+          TVorblattKategorie.vbkHandel: begin
+            if not found_FM
+            then begin
+              DruckeVorblatt_(Drucker);
+              found_FM := True;
+            end;//if
+          end; // TVorblattKategorie.vbkHandel
+
+          TVorblattKategorie.vbkSensorik: begin
+            DruckeVorblattK_Honig(Drucker);
+            break;
+          end;//TVorblattKategorie.vbkSensorik
+
+          TVorblattKategorie.vbkGefrierschrank: begin
+            if not found_SK
+            then begin
+              DruckeVorblattSnsrk(Drucker);
+              found_SK := true;
+            end;//if
+          end;//TVorblattKategorie.vbkGefrierschrank
+
+          TVorblattKategorie.vbkHandelsanalytik: begin
+             DruckeVorblattHandelsanalytik(Drucker);
+             break;
+          end;// TVorblattKategorie.vbkHandelsanalytik
+
+          else begin
+            LadisMessage(Format('Kann Vorblatt für Analyse "%s" nicht identifizieren!',[Strip(AnSatz.Oberbegriff)]), mtWarning);
+            Continue;
           end;
-        end
-        else
-        begin
-          if (((AnSatz.Nummer div 10)=1110781) or
-              ((AnSatz.Nummer div 10)=1101543) or
-              ((AnSatz.Nummer div 10)=1162009) or                                 //XF 09.01.2017
-              ((AnSatz.Nummer div 10)=1162014) or                                 //XF 09.01.2017
-              ((AnSatz.Nummer div 10)=1162011) or                                 //XF 09.01.2017
-              ((AnSatz.Nummer div 10)=1107580) or                                 //XF 09.01.2017
-              ((AnSatz.Nummer div 10)=1107581) or                                 //XF 09.01.2017
-              ((AnSatz.Nummer div 10)=1107572) or                                 //XF 09.01.2017
-              ((AnSatz.Nummer div 10)=1107573)                                    //XF 09.01.2017
-              )
-          then
-          begin
-            if (not found_MB)
-            then DruckeVorblatt(Drucker); //KAF 18.08.2015
-
-            found_MB := True;
-          end;
-
-          if (Pos(ups('Füllmenge'),ups(AnSatz.Oberbegriff)) > 0) then
-          begin
-            if (not found_FM)
-            then DruckeVorblatt_(Drucker); //XF 24.09.2015
-
-            found_FM := True;
-          end;
-          //
-          //XF 06.09.2016 Beginn
-          if (((AnSatz.Nummer div 10)=1103628) or ((AnSatz.Nummer div 10)=1036290) or
-              ((AnSatz.Nummer div 10)=1036380) or ((AnSatz.Nummer div 10)=1036281)) then
-          begin
-            if (not found_SK)
-            then DruckeVorblattSnsrk(Drucker);
-
-            found_SK := True;
-          end;
-          //XF 06.09.2016 Ende
-          //
-        end;
-
-        // MS 04.06.2019
-        // Vorblatt für 'Kristallisation Honig'
-        if (Pos(ups('Kristallisation Honig'),ups(AnSatz.Oberbegriff)) > 0)
-        then DruckeVorblattK_Honig(Drucker);
+        end;//case
       end;//if
     finally
       i:=i+1;
