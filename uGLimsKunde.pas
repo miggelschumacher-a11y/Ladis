@@ -84,6 +84,26 @@ begin
   fSelectKundeSql.Add(', Berichtadresse_Ort ');
   fSelectKundeSql.Add(', Telefon ');
   fSelectKundeSql.Add(', eMail ');
+  fSelectKundeSql.Add(', Notizen');
+  fSelectKundeSql.Add(', Internet');
+  fSelectKundeSql.Add(', Sperrflag');
+  fSelectKundeSql.Add(', RabattProzent_Alt');
+  fSelectKundeSql.Add(', SkontoTage');
+  fSelectKundeSql.Add(', SkontoProzent');
+  fSelectKundeSql.Add(', NettoTage');
+  fSelectKundeSql.Add(', RgLand');
+  fSelectKundeSql.Add(', UmstId');
+  fSelectKundeSql.Add(', FaktuNotizen');
+  fSelectKundeSql.Add(', PruefberichtNotizen ');
+  fSelectKundeSql.Add(', ProbeneingangNotizen');
+  fSelectKundeSql.Add(', UmstIdAltern');
+  fSelectKundeSql.Add(', FaktuNotizen2');
+  fSelectKundeSql.Add(', PaNotizen');
+  fSelectKundeSql.Add(', ProbLagerZeit');
+  fSelectKundeSql.Add(', RabattProzent_Neu');
+  fSelectKundeSql.Add(', KundeInformiert');
+  fSelectKundeSql.Add(', InterCompanyKz');
+  fSelectKundeSql.Add(', Sonderkz1');
   fSelectKundeSql.Add('FROM TOLaDIS_Kunden_V');
   fSelectKundeSql.Add('where SiteID = :SiteID');
 
@@ -261,6 +281,62 @@ begin
           Sonstig.SetStr(fqKunde.FieldByName('eMail').AsString,
                          mLadisKunde.eMail,
                          Length(fqKunde.FieldByName('eMail').AsString));
+
+          Sonstig.SetStr(fqKunde.FieldByName('Notizen').AsString,
+                         mLadisKunde.Notizen,
+                         Length(fqKunde.FieldByName('Notizen').AsString));
+
+          Sonstig.SetStr(fqKunde.FieldByName('Internet').AsString,
+                         mLadisKunde.Internet,
+                         Length(fqKunde.FieldByName('Internet').AsString));
+
+          mLadisKunde.Sperrflag := fqKunde.FieldByName('Sperrflag').AsInteger;
+//          mLadisKunde.RabattProzent_Alt := fqKunde.FieldByName('RabattProzent_Alt').AsInteger;
+          mLadisKunde.SkontoTage := fqKunde.FieldByName('SkontoTage').AsInteger;
+          mLadisKunde.SkontoProzent := fqKunde.FieldByName('SkontoProzent').AsInteger;
+          mLadisKunde.NettoTage := fqKunde.FieldByName('NettoTage').AsInteger;
+
+          Sonstig.SetStr(fqKunde.FieldByName('RgLand').AsString,
+                         mLadisKunde.RgLand,
+                         Length(fqKunde.FieldByName('RgLand').AsString));
+
+          Sonstig.SetStr(fqKunde.FieldByName('UmstId').AsString,
+                         mLadisKunde.UmstId,
+                         Length(fqKunde.FieldByName('UmstId').AsString));
+
+          Sonstig.SetStr(fqKunde.FieldByName('FaktuNotizen').AsString,
+                         mLadisKunde.FaktuNotizen,
+                         Length(fqKunde.FieldByName('FaktuNotizen').AsString));
+
+          Sonstig.SetStr(fqKunde.FieldByName('PruefberichtNotizen').AsString,
+                         mLadisKunde.PruefberichtNotizen,
+                         Length(fqKunde.FieldByName('PruefberichtNotizen').AsString));
+
+          Sonstig.SetStr(fqKunde.FieldByName('ProbeneingangNotizen').AsString,
+                         mLadisKunde.ProbeneingangNotizen,
+                         Length(fqKunde.FieldByName('ProbeneingangNotizen').AsString));
+
+          Sonstig.SetStr(fqKunde.FieldByName('UmstIdAltern').AsString,
+                         mLadisKunde.UmstIdAltern,
+                         Length(fqKunde.FieldByName('UmstIdAltern').AsString));
+
+          Sonstig.SetStr(fqKunde.FieldByName('FaktuNotizen2').AsString,
+                         mLadisKunde.FaktuNotizen2,
+                         Length(fqKunde.FieldByName('FaktuNotizen2').AsString));
+
+          Sonstig.SetStr(fqKunde.FieldByName('PaNotizen').AsString,
+                         mLadisKunde.PaNotizen,
+                         Length(fqKunde.FieldByName('PaNotizen').AsString));
+
+          mLadisKunde.ProbLagerZeit := fqKunde.FieldByName('ProbLagerZeit').AsInteger;
+          mLadisKunde.RabattProzent_Neu := fqKunde.FieldByName('RabattProzent_Neu').AsFloat;
+
+          Sonstig.SetStr(fqKunde.FieldByName('KundeInformiert').AsString,
+                         mLadisKunde.KundeInformiert,
+                         Length(fqKunde.FieldByName('KundeInformiert').AsString));
+
+          mLadisKunde.InterCompanyKz := fqKunde.FieldByName('InterCompanyKz').AsInteger;
+          mLadisKunde.Sonderkz1 := fqKunde.FieldByName('Sonderkz1').AsInteger;
 
 //          GlimsAnsprechPartner.LadeKundeAnsprechpartner(fqKunde.FieldByName('GLIMS_ClientId').AsInteger,mLadisKunde);
           mKunde.LadisKunde := mLadisKunde;
