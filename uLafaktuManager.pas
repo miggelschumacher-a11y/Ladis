@@ -16,9 +16,12 @@ type
   TLafaktuActionFn = reference to procedure( aJahr : Integer);
   TLafaktuFehlerFn = reference to procedure;
   TLafaktuDoLockedMemDataFn = reference to procedure;
+  TLafaktuDoFakturRecordisLocked = reference to procedure(E:EFakturRecordisLocked);
+  TLafaktuDoEFakturFileNotExists = reference to procedure(E:EFakturFileNotExists);
   TBuchungSetValueFn = reference to procedure;
   TDoAfterLoadBeleg = reference to procedure(aFakturBelegKopf: IFakturBelegKopf);
   TOpenBelegDateiFn = reference to procedure;
+
   TSaveAuftragKopfPrimFn = function (aNummer: Integer; aRechGut: AnsiChar; const aKuerzel: string; aAenderungsdat: TDatetime; aKuNummer: integer; const aKuName1, aKuName2, aKuStrasse, aKuOrt, aKuTelefon: string; aLiNummer: integer; const aLiName1, aLiName2, aLiStrasse, aLiOrt, aLiBemerk, aKuLand: string; aPreisTabelle: integer; aBestellDat: Tdatetime; const aBestellName, aBestellZeichen, aUnserZeichen, aTermin, aFusstext: string; aRechnungFlag: integer; aRechDat: TDateTime; const
       aRechnungNummer: string; aRechnungNetto0, aRechnungNetto1, aRechnungNetto2, aRechnungNetto3, aRechnungMwst1, aRechnungMwst2, aRechnungMwst3, aRechnungBrutto1, aRechnungBrutto2, aRechnungBrutto3: int64; aRechnungMwstSatz1, aRechnungMwstSatz2, aRechnungMwstSatz3, aEndbetrag: extended; aSkontoTage: integer; aSkontoProzent: extended; aNettoTage: integer; aSkontoZiel: TDateTime; aSkontoAbzug: int64; aNettoZiel: TDateTime; aErledigt, aFibuFertig: integer; const aKuName3: string; aSprache,
       aMwstKz, aPaList01, aPaList02, aPaList03, aPaList04, aPaList05, aPaList06, aPaList07, aPaList08, aPaList09, aPaList10, aPaList11, aPaList12, aPaList13, aPaList14, aPaList15, aPaList16, aPaList17, aPaList18, aPaList19, aPaList20, aPaList21, aPaList22, aPaList23, aPaList24, aPaList25, aPaList26, aPaList27, aPaList28, aPaList29, aPaList30: integer; const aUmstId: string; aAltRgKopf: integer; aLeistVonDat, aLeistBisDat: TDatetime; aUsdEurKurs: extended; aUsdEndbetrag: int64; aSammelKz,
@@ -58,20 +61,22 @@ type
     fQR_Keyword: TADOQuery;
     fRechnungFileStream: TFileStream;
     fRechnungList: TRechnungList;
+    fAutoExport: Boolean;
     function CreateFakturPos(aBelegArt: Char; aJahr, aNummer: Integer): IFakturBelegPos;
     procedure DoCopyBelegKopfToMemTable(aFakturBelegKopf: IFakturBelegKopf);
     procedure DoExportBelegKopfDB(aFakturBelegKopf: IFakturBelegKopf);
     procedure DoExportGutPos(aBelegKopf: IFakturBelegKopf; aJahr, aNummer: Integer; aNotEqualList: TList<IFakturBelegPos>);
     procedure DoExportPos(aBelegKopf: IFakturBelegKopf; aJahr, aNummer: Integer; aNotEqualList: TList<IFakturBelegPos>; aFileStream: TFileStream; aBelegArt: Char);
-    procedure DoExportPrim(aVonDatum, aBisDatum: TDateTime; aExportBelegKopfDB: TFakturKopfDB_Fn; aExportBelegPosFn: TFakturPosFn; aLafaktuBelegTyp: TLafaktuBelegTyp);
-    procedure DoExportPrimLevel2(aBelegKopf: IFakturBelegKopf; aExportBelegKopfDB: TFakturKopfDB_Fn; aExportBelegPosFn: TFakturPosFn; aLafaktuBelegTyp: TLafaktuBelegTyp; aExportInfoListe: TStringList = nil);
+    procedure DoExportPrim(aVonDatum, aBisDatum: TDateTime; aExportBelegKopfDB: TFakturKopfDB_Fn; aExportBelegPosFn: TFakturPosFn; aLafaktuBelegTyp: TLafaktuBelegTyp; aLafaktuDoFakturRecordisLocked: TLafaktuDoFakturRecordisLocked; aLafaktuDoEFakturFileNotExists: TLafaktuDoEFakturFileNotExists);
+    procedure DoExportBeleg(aBelegKopf: IFakturBelegKopf; aExportBelegKopfDB: TFakturKopfDB_Fn; aExportBelegPosFn: TFakturPosFn; aLafaktuBelegTyp: TLafaktuBelegTyp; aLafaktuDoFakturRecordisLocked: TLafaktuDoFakturRecordisLocked; aLafaktuDoEFakturFileNotExists: TLafaktuDoEFakturFileNotExists; aExportInfoListe: TStringList = nil); overload;
+    procedure DoExportPrimLevel2(aBelegKopf: IFakturBelegKopf; aExportBelegKopfDB: TFakturKopfDB_Fn; aExportBelegPosFn: TFakturPosFn; aLafaktuBelegTyp: TLafaktuBelegTyp; aExportInfoListe: TStringList = nil); overload;
     procedure DoExportRgPos(aBelegKopf: IFakturBelegKopf; aJahr, aNummer: Integer; aNotEqualList: TList<IFakturBelegPos>);
     procedure DoInfo(aAutoRun: Boolean; aInfoFn: TInfoFn);
     procedure DoMemDataPrim(aJahr: Integer; aFileStream: TFileStream; aFakturBelegKopf: IFakturBelegKopf);
     procedure DoPos(aBelegKopf: IFakturBelegKopf; aJahr, aNummer: Integer; aFileStream: TFileStream; aBelegArt: Char; aExportFakturSavePosFn: TFakturSavePosFn; aFakturPosCheckFn: TFakturPosCheckFn = nil);
     function GetMemDataKopf: TDataset;
     function GetMemDataPos: TDataset;
-    procedure OpenBelegDatei(var aBelegDatei: Textfile; const aBelegDateiName: string; aOpenBelegDateiFn: TOpenBelegDateiFn);
+    procedure DoBelegDatei(var aBelegDatei: Textfile; const aBelegDateiName: string; aOpenBelegDateiFn: TOpenBelegDateiFn); overload;
     function PruefAuswertDatum(const aData: AuftragType_LaFaktu; aAuswertDatum: TAuswertDatum; aAutoRun: Boolean): Boolean;
     function SaveAuftragKopf(aFakturBelegKopf: IFakturBelegKopf; aSaveAuftragKopfPrimFn: TSaveAuftragKopfPrimFn): Integer;
     function SaveAuftragPos(aBelegKopf: IFakturBelegKopf; aAuftragPos: TAuftragPos; aID: Integer): Integer;
@@ -100,7 +105,7 @@ type
     procedure DoExport(aVonDatum, aBisDatum: TDateTime);
     procedure DoExportBelegDB(aBelegKopf: IFakturBelegKopf; aLafaktuBelegTyp: TLafaktuBelegTyp);
     procedure DoMemData(aClearBrowData: Boolean);
-    function LadeEinenBeleg(aBelegNr: Integer; aLafakturBelegTyp: TLafaktuBelegTyp; aDoAfterLoadBeleg: TDoAfterLoadBeleg = nil): Boolean;
+    function LadeEinenBeleg(aBelegNr: Integer; aLafakturBelegTyp: TLafaktuBelegTyp; aFakturRecordisLockedFn: TLafaktuDoFakturRecordisLocked; aFakturFileNotExistsFn: TLafaktuDoEFakturFileNotExists; aDoAfterLoadBeleg: TDoAfterLoadBeleg = nil): Boolean;
     procedure LadisLoadVonBisBelegDatum(aVonDatum, aBisDatum: TDateTime; aBelegListe: TLafaktuKopfDataListe; aBelegTyp: TLafaktuBelegTyp); overload; stdcall;
     class procedure StaticAuswertWirtschaftsprueferCSV(const aConnectionString: string; aAutoRun: Boolean; const aFiBuUebergabeVerzeichnis: string = ''); static;
     class procedure StaticAuswertWirtschaftsprueferDB(const aConnectionString: string; aAutoRun: Boolean; const aFiBuUebergabeVerzeichnis: string = ''); static;
@@ -2481,17 +2486,15 @@ var
   mBelegDatei: TextFile;
   mIsOpened: Boolean;
   mInifile: TInifile;
-  mBelegListe: TStringList;
-  mUndoneBelegListe: TStringList;
+  mBelegListe: TStringlist;
+  mIsLocked: Boolean;
 begin
+  fAutoExport := true;
   mIsOpened := False;
-  mBelegListe:= TStringList.Create;
-  mUndoneBelegListe:= TStringList.Create;
+  mBelegListe:= TStringlist.Create;
   try
     mBelegListe.Sorted := true;
     mBelegListe.Duplicates := TDuplicates.dupIgnore;
-    mUndoneBelegListe.Sorted := true;
-    mUndoneBelegListe.Duplicates := TDuplicates.dupIgnore;
     try
       mInifile := TIniFile.Create(ExtractFilePath(ParamStr(0)) + 'Ladis.ini');
       try
@@ -2507,95 +2510,147 @@ begin
       if not FileExists(mBelegDateiName)
       then raise Exception.CreateFmt('Lafaktu-Export aus Ladis.ini existiert nicht!',[mBelegDateiName]);
 
-      OpenBelegDatei(mBelegDatei,
-                     mBelegDateiName,
-                     // TOpenBelegDateiFn
-                     procedure
-                     begin
-                       // Hier ist die Datei exklusiv geöffnet worden.
-                       // Die Belegnummern werden in die Belegnummern-Liste geschrieben und der Dateiinhalt gelöscht.
-                       while not Eof(mBelegDatei)
-                       do begin
-                         ReadLn(mBelegDatei, mTextZeile);
+      // Öffnet die Belegdatei exklusiv, liest die Daten (siehe TOpenBelegDateiFn) aus, löscht alle Daten und schließt die Belegdatei danach
+      DoBelegDatei(mBelegDatei,
+                   mBelegDateiName,
+                   // TOpenBelegDateiFn
+                   procedure
+                   begin
+                     // Hier ist die Datei exklusiv geöffnet worden.
+                     // Die Belegnummern werden in die Belegnummern-Liste geschrieben.
+                     while not Eof(mBelegDatei)
+                     do begin
+                       ReadLn(mBelegDatei, mTextZeile);
 
-                         if(Trim(mTextZeile) <> '')
-                         then mBelegListe.Add(mTextZeile);
+                       if(Trim(mTextZeile) <> '')
+                       then mBelegListe.Add(mTextZeile);
+                     end;//while
+                     // Datei-Inhalt löschen
+                     Rewrite(mBelegDatei);
+                   end // <<< TOpenBelegDateiFn
+                   );
 
-                         mBelegListe.Add(mTextZeile);
-                       end;//while
-                       // Datei-Inhalt löschen
-                       Rewrite(mBelegDatei);
-                     end // <<< TOpenBelegDateiFn
-                     );
       if(mBelegListe.Count = 0)
       then exit;
 
-      for i := 0 to mBelegListe.Count - 1
+      i := 0;
+      while ((i < mBelegListe.Count)
+      and(mBelegListe.Count > 0))
       do begin
         mBelegNr := Trim(mBelegListe[i]);
-
-        if(mBelegNr = '')
-        then Continue;
 
         if(mBelegNr[1] = 'G')
         then begin
           mLafaktuBelegTyp := TLafaktuBelegTyp.laGutschrift;
           mBelegNr := JclStrings.StrRestOf(mBelegNr, 2);
-          TryStrToInt(mBelegNr,mBelegNrInt);
-          mBelegNrInt := -mBelegNrInt;
         end
-        else begin
-          mLafaktuBelegTyp := TLafaktuBelegTyp.laRechnung;
-          TryStrToInt(mBelegNr,mBelegNrInt);
+        else mLafaktuBelegTyp := TLafaktuBelegTyp.laRechnung;
+
+        TryStrToInt(mBelegNr,mBelegNrInt);
+
+        if(mBelegNrInt = 0)
+        then begin
+          mBelegListe.Delete(i);
+          continue;
         end;
 
-        if not LadeEinenBeleg(mBelegNrInt,
-                              mLafaktuBelegTyp,
-                              // TDoAfterLoadBeleg
-                              procedure(aFakturBelegKopf: IFakturBelegKopf)
-                              begin
-                                DoExportBelegDB(aFakturBelegKopf,mLafaktuBelegTyp);
-                              end // <<< TDoAfterLoadBeleg
-                              )
-        then mUndoneBelegListe.Add(mBelegNr);
-      end;//for
+        mIsLocked := false;
+        LadeEinenBeleg(mBelegNrInt,
+                       mLafaktuBelegTyp,
+                       // TLafaktuDoFakturRecordisLocked
+                       procedure(E:EFakturRecordisLocked)
+                       begin
+                         // Datei-Lock vorhanden.
+                         mIsLocked := true;
+                       end, // <<< TLafaktuDoFakturRecordisLocked
+                       nil, //  TLafaktuDoEFakturFileNotExists
+                       // TDoAfterLoadBeleg
+                       procedure(aFakturBelegKopf: IFakturBelegKopf)
+                       begin
+                         DoExportBelegDB(aFakturBelegKopf,mLafaktuBelegTyp);
+                       end // <<< TDoAfterLoadBeleg
+                       );
 
-      mBelegListe.Clear;
-      OpenBelegDatei(mBelegDatei,
-                     mBelegDateiName,
-                     // TOpenBelegDateiFn
-                     procedure
-                     var
-                       i: integer;
-                     begin
-                       // Hier ist die Datei exklusiv geöffnet worden.
-                       // Die Belegnummern werden in die Belegnummern-Liste geschrieben.
-                       if(Eof(mBelegDatei))
-                       then Rewrite(mBelegDatei)
-                       else begin
-                         while not Eof(mBelegDatei)
-                         do begin
-                           ReadLn(mBelegDatei, mTextZeile);
+        if(mIsLocked)
+        // Belegnummer ist offenbar ok, aber ein Lock liegt vor.
+        // Daher die Belegnummer in der Liste lassen, die später weiter unten wieder zurück in die Datei geschrieben wird.
+        then Inc(i)
+        else mBelegListe.Delete(i);
+      end;//while
 
-                           if(Trim(mTextZeile) <> '')
-                           then mBelegListe.Add(mTextZeile);
-                         end;//while
-                       end;
-                       // Nicht verarbeitete Belegnummern an Liste anhängen
-                       mBelegListe.AddStrings(mUndoneBelegListe);
-                       // Listen-Inhalt in Datei zurückschreiben.
-                       for I := 0 to mBelegListe.Count - 1
-                       do WriteLn(mBelegDatei,mBelegListe[i]);
-                     end // <<< TOpenBelegDateiFn
-                     );
+      if(mBelegListe.Count > 0)
+      // Es konnten nicht alle Belege in die DB exportiert werden
+      then DoBelegDatei( mBelegDatei,
+                         mBelegDateiName,
+                         // TOpenBelegDateiFn
+                         // Nicht verarbeitete Beleg-Nummern zurück in die Datei schreiben
+                         procedure
+                         var
+                           i: integer;
+                         begin
+                           // Hier ist die Datei exklusiv geöffnet worden.
+                           // Die Belegnummern werden in die Belegnummern-Liste geschrieben.
+                           if(Eof(mBelegDatei))
+                           then Rewrite(mBelegDatei)
+                           else begin
+                             while not Eof(mBelegDatei)
+                             do begin
+                               ReadLn(mBelegDatei, mTextZeile);
+                               // Leerzeilen weglassen
+                               if(Trim(mTextZeile) <> '')
+                               then mBelegListe.Add(mTextZeile);
+                             end;//while
+                           end;
+                           // Listen-Inhalt in Datei zurückschreiben.
+                           for I := 0 to mBelegListe.Count - 1
+                           do WriteLn(mBelegDatei,mBelegListe[i]);
+                         end // <<< TOpenBelegDateiFn
+                         );
     except
       on E : Exception
       do TEmail.StaticSendeEmailSMTP(E.Message,'Fehler in TLafaktuManager.DoAutoExport',TEmail.TEmailTyp.LafaktuExport);
     end;
   finally
     mBelegListe.Free;
-    mUndoneBelegListe.Free;
+    fAutoExport := False;
   end;
+end;
+
+procedure TLafaktuManager.DoBelegDatei(var aBelegDatei: Textfile; const aBelegDateiName: string; aOpenBelegDateiFn: TOpenBelegDateiFn);
+var
+  mIsOpened: Boolean;
+  mSleepCounter: Integer;
+begin
+  mSleepCounter := 0;
+  mIsOpened := false;
+  repeat
+    try
+      try
+        // Lafaktu öffnet die Datei exklusiv und schreibt die Belegnummern
+        // Hier wird die Datei auch exklusiv geöffnet.
+        // Datei exklusiv öffnen
+        FileMode := fmOpenReadWrite or fmExclusive;
+        AssignFile(aBelegDatei, aBelegDateiName);
+        Reset(aBelegDatei);
+
+        // Merken, dass die Datei geöffnet ist
+        mIsOpened := true;
+      except
+        Inc(mSleepCounter);
+
+        if (mSleepCounter > 4)
+        then raise Exception.CreateFmt('Kann die Datei "%s" für die Lafaktu-Belegnummern nicht exklusiv öffnen!',[aBelegDateiName]);
+
+        sleep(100);
+      end;
+
+      aOpenBelegDateiFn;
+      break;
+    finally
+      if mIsOpened
+      then CloseFile(aBelegDatei);
+    end;
+  until false;
 end;
 
 procedure TLafaktuManager.DoCopyBelegKopfToMemTable(aFakturBelegKopf: IFakturBelegKopf);
@@ -2619,13 +2674,19 @@ begin
                           aBisDatum,
                           DoExportBelegKopfDB,
                           DoExportRgPos,
-                          TLafaktuBelegTyp.laRechnung);
+                          TLafaktuBelegTyp.laRechnung,
+                          nil, // TLafaktuDoFakturRecordisLocked
+                          nil  // TLafaktuDoEFakturFileNotExists
+                          );
 
              DoExportPrim(aVonDatum,
                           aBisDatum,
                           DoExportBelegKopfDB,
                           DoExportGutPos,
-                          TLafaktuBelegTyp.laGutschrift);
+                          TLafaktuBelegTyp.laGutschrift,
+                          nil, // TLafaktuDoFakturRecordisLocked
+                          nil  // TLafaktuDoEFakturFileNotExists
+                          );
            end,
            // Fehler-Proc
            procedure
@@ -2640,39 +2701,127 @@ begin
   SendMessage(MsgWin,cOnLafaktuExportEnd,Integer(PChar('')),0);
 end;
 
+procedure TLafaktuManager.DoExportBeleg(aBelegKopf: IFakturBelegKopf; aExportBelegKopfDB: TFakturKopfDB_Fn; aExportBelegPosFn: TFakturPosFn; aLafaktuBelegTyp: TLafaktuBelegTyp; aLafaktuDoFakturRecordisLocked: TLafaktuDoFakturRecordisLocked; aLafaktuDoEFakturFileNotExists: TLafaktuDoEFakturFileNotExists; aExportInfoListe: TStringList = nil);
+var
+  mBelegKopfOk: Boolean;
+  mNotEqualPosList: TList<IFakturBelegPos>;
+  mActionStr: string;
+begin
+  mBelegKopfOk := True;
+  mNotEqualPosList:= TList<IFakturBelegPos>.Create;
+  try
+    fLafaktuDB.AdoConnection.BeginTrans;
+    try
+    //        Die Daten des Fakturkopfes aus Ladis werden mit denen aus der DB geprueft.
+    //        Wenn sie gleich sind, wird mBelegKopfOk auf „true“ gesetzt, sonst auf „false“.
+      if VergleicheKopf(aBelegKopf.LadisAuftrag)
+      then begin
+        mBelegKopfOk := true;
+        aExportBelegKopfDB(aBelegKopf);
+      end
+      else mBelegKopfOk := false;
+    //        Jeder Ladis-Datensatz der Faktur-Positionen wird in "aExportBelegPos"
+    //        mit dem Entsprechenden aus der DB geprueft.
+    //        Wenn Ungleichheiten auftreten, werden sie in der Liste „mNotEqualPosList“ gesammelt.
+      mNotEqualPosList.Clear;
+      aExportBelegPosFn(aBelegKopf,
+                        aBelegKopf.Jahr,
+                        aBelegKopf.GetNummer,
+                        mNotEqualPosList);
+  //          (aBelegKopf: IFakturBelegKopf; aJahr, aNummer: Integer; aNotEqualList: TList<IFakturBelegPos>) of object;
+    //        Falls die Liste „mNotEqualPosList“ nicht leer ist oder „mBelegKopfOk“ „false“ ist, wird per
+    //        „EFakturUngleich“-Execption ein Rollback ausgefuehrt.
+      if (mNotEqualPosList.Count > 0)
+      or not mBelegKopfOk
+      then raise EFakturUngleich.Create('');
+    //        Alles Ok
+      fLafaktuDB.AdoConnection.CommitTrans;
+
+      if (aBelegKopf.DbID = 0)
+      then mActionStr := 'angelegt'
+      else mActionStr := 'geändert';
+
+      if Assigned(aExportInfoListe)
+      then begin
+        if(aLafaktuBelegTyp = laRechnung)
+        then aExportInfoListe.Add(Format('Rechnung-Nr: %d vom %s in DB %s!', [aBelegKopf.GetNummer,FormatDateTime('dd.mm.yyyy',TConvertDatum.StaticIntDateToDateTime(aBelegKopf.LadisAuftrag.RechDat)), mActionStr]))
+        else aExportInfoListe.Add(Format('Gutschrift-Nr: %d vom %s in DB %s!', [aBelegKopf.GetNummer,FormatDateTime('dd.mm.yyyy',TConvertDatum.StaticIntDateToDateTime(aBelegKopf.LadisAuftrag.RechDat)), mActionStr]))
+      end; //if
+    except
+      on E : EFakturUngleich
+      do begin
+        fLafaktuDB.AdoConnection.RollbackTrans;
+
+        if(fAutoExport = true)
+        then raise EFakturAutoExport.Create(E.Message);
+
+        SendMessage(MsgWin,cOnLafaktuExportError, Integer(PChar(E.Message)), 0);
+      end;
+
+      on E : EFakturRecordisLocked
+      do begin
+        // Datei-Lock vorhanden.
+        if Assigned(aLafaktuDoFakturRecordisLocked)
+        then begin
+          // Die Reaktion auf das Datei-Lock wird von außen gesteuert.
+          // Transaction-Rollback
+          fLafaktuDB.AdoConnection.RollbackTrans;
+          aLafaktuDoFakturRecordisLocked(E);
+          exit;
+        end; //if
+      end;
+
+      on E : EFakturFileNotExists
+      do begin
+        // Die Datei für den Faktur-Beleg oder dessen Positionen-Datei sind nicht vorhanden
+        if Assigned(aLafaktuDoEFakturFileNotExists)
+        then begin
+          // Die Reaktion auf das Fehlen der Datei für den Faktur-Beleg oder dessen Positionen-Datei wird von außen gesteuert.
+          // Transaction-Rollback
+          fLafaktuDB.AdoConnection.RollbackTrans;
+          aLafaktuDoEFakturFileNotExists(E);
+          exit;
+        end; //if
+      end;
+
+      on E : Exception
+      do begin
+        trace('TLafaktuExportManager.DoExportPrim -> ' + E.Message);
+        fLafaktuDB.AdoConnection.RollbackTrans;
+
+        if(fAutoExport = true)
+        then raise EFakturAutoExport.Create(E.Message);
+
+        if (fFehler.Count > 0)
+        then fFehler.Add('');
+
+        fFehler.Add('------ '+aBelegKopf.BelegTyp+' -----');
+        fFehler.Add(E.Message);
+
+        SendMessage(MsgWin,cOnLafaktuExportError, Integer(PChar(E.Message)), 0);
+      end;
+    end;
+  finally
+    mNotEqualPosList.Free;
+  end;
+end;
+
 procedure TLafaktuManager.DoExportBelegDB(aBelegKopf: IFakturBelegKopf; aLafaktuBelegTyp: TLafaktuBelegTyp);
 var
-//  mNotEqualPosList : TList<IFakturBelegPos>;
   mExportBelegPosFn: TFakturPosFn;
 begin
-//  mNotEqualPosList := TList<IFakturBelegPos>.Create();
-  try
-    if (aLafaktuBelegTyp = TLafaktuBelegTyp.laRechnung)
-    then mExportBelegPosFn := DoExportRgPos
-    else mExportBelegPosFn := DoExportGutPos;
+  if (aLafaktuBelegTyp = TLafaktuBelegTyp.laRechnung)
+  then mExportBelegPosFn := DoExportRgPos
+  else mExportBelegPosFn := DoExportGutPos;
 
-    aBelegKopf.DbID := fLafaktuDB.LadeKopf(Abs(aBelegKopf.LadisAuftrag.Nummer));
-    DoExportPrimLevel2(aBelegKopf,
-                       DoExportBelegKopfDB,
-                       mExportBelegPosFn,
-                       aLafaktuBelegTyp);
-
-//     aExportBelegKopfDB: TFakturKopfDB_Fn; aExportBelegPosFn: TFakturPosFn; aLafaktuBelegTyp: TLafaktuBelegTyp; aExportInfoListe: TStringList = nil);
-
-//    DoExportBelegKopfDB(aBelegKopf);
-// TODO:
-//  if (aBelegKopf.BelegTyp = 'R')
-//  then DoExportRgPos(aBelegKopf,
-//                     aBelegKopf.Jahr,
-//                     aBelegKopf.GetNummer,
-//                     mNotEqualPosList)
-//  else DoExportGutPos(aBelegKopf,
-//                      aBelegKopf.Jahr,
-//                      aBelegKopf.GetNummer,
-//                      mNotEqualPosList);
-  finally
-//    mNotEqualPosList.Free;
-  end;
+  aBelegKopf.DbID := fLafaktuDB.LadeKopf(Abs(aBelegKopf.LadisAuftrag.Nummer));
+  DoExportBeleg(aBelegKopf,
+                DoExportBelegKopfDB,
+                mExportBelegPosFn,
+                aLafaktuBelegTyp,
+                nil, // TLafaktuDoFakturRecordisLocked
+                nil  // TLafaktuDoEFakturFileNotExists
+                );
 end;
 
 procedure TLafaktuManager.DoExportBelegKopfDB(aFakturBelegKopf: IFakturBelegKopf);
@@ -2714,7 +2863,7 @@ begin
         end);
 end;
 
-procedure TLafaktuManager.DoExportPrim(aVonDatum, aBisDatum: TDateTime; aExportBelegKopfDB: TFakturKopfDB_Fn; aExportBelegPosFn: TFakturPosFn; aLafaktuBelegTyp: TLafaktuBelegTyp);
+procedure TLafaktuManager.DoExportPrim(aVonDatum, aBisDatum: TDateTime; aExportBelegKopfDB: TFakturKopfDB_Fn; aExportBelegPosFn: TFakturPosFn; aLafaktuBelegTyp: TLafaktuBelegTyp; aLafaktuDoFakturRecordisLocked: TLafaktuDoFakturRecordisLocked; aLafaktuDoEFakturFileNotExists: TLafaktuDoEFakturFileNotExists);
 var
   i : integer;
   mJahr: integer;
@@ -2771,87 +2920,14 @@ begin
       mHilfsBelegKopf.LadisAuftrag := mBelegListe[i].LadisFakturAuftragType;
       mHilfsBelegKopf.Jahr := mBelegListe[i].Jahr;
 
-      DoExportPrimLevel2(mHilfsBelegKopf,
-                         aExportBelegKopfDB,
-                         aExportBelegPosFn,
-                         aLafaktuBelegTyp,
-                         mExportInfoListe);
-
-// TODO:
-//    if(Abs(mHilfsBelegKopf.LadisAuftrag.Nummer) > 0)
-//    then begin
-//      mHilfsBelegKopf.DbID := fLafaktuDB.LadeKopf(Abs(mHilfsBelegKopf.LadisAuftrag.Nummer));
-//
-//      if fMitInfo
-//      then begin
-//        fProgressbarData.NeuMax := false;
-//        fProgressbarData.CountUp := true;
-//        fProgressbarData.UntenText := 'Beleg-Nr: ' + IntToStr(Abs(mHilfsBelegKopf.LadisAuftrag.Nummer));
-////          fProgressbarData.Info := Format('Lafaktu-Export --- Jahr %d --- %s --- %d/%d',[aJahr, mFakturBelegKopf.BelegTyp, i+1, mBelegListe.Count]);
-//        SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaProgress), Integer(fProgressbarData));
-//      end;//if
-//
-//      fLafaktuDB.AdoConnection.BeginTrans;
-//      try
-////        Die Daten des Fakturkopfes aus Ladis werden mit denen aus der DB geprueft.
-////        Wenn sie gleich sind, wird mBelegKopfOk auf „true“ gesetzt, sonst auf „false“.
-//        if VergleicheKopf(mHilfsBelegKopf.LadisAuftrag)
-//        then begin
-//          mBelegKopfOk := true;
-//          aExportBelegKopfDB(mHilfsBelegKopf);
-//        end
-//        else mBelegKopfOk := false;
-////        Jeder Ladis-Datensatz der Faktur-Positionen wird in "aExportBelegPos"
-////        mit dem Entsprechenden aus der DB geprueft.
-////        Wenn Ungleichheiten auftreten, werden sie in der Liste „mNotEqualPosList“ gesammelt.
-//        mNotEqualPosList.Clear;
-//        aExportBelegPosFn(mHilfsBelegKopf,
-//                          mBelegListe[i].Jahr,
-//                          mHilfsBelegKopf.GetNummer,
-//                          mNotEqualPosList);
-////          (aBelegKopf: IFakturBelegKopf; aJahr, aNummer: Integer; aNotEqualList: TList<IFakturBelegPos>) of object;
-////        Falls die Liste „mNotEqualPosList“ nicht leer ist oder „mBelegKopfOk“ „false“ ist, wird per
-////        „EFakturUngleich“-Execption ein Rollback ausgefuehrt.
-//        if (mNotEqualPosList.Count > 0)
-//        or not mBelegKopfOk
-//        then raise EFakturUngleich.Create('');
-////        Alles Ok
-//        fLafaktuDB.AdoConnection.CommitTrans;
-//
-//        DoExportPrimLevel2(aBelegKopf: IFakturBelegKopf;
-//                           aExportBelegKopfDB: TFakturKopfDB_Fn;
-//                           aExportBelegPosFn: TFakturPosFn;
-//                           aLafaktuBelegTyp: TLafaktuBelegTyp)
-//
-//        if (mHilfsBelegKopf.DbID = 0)
-//        then mActionStr := 'angelegt'
-//        else mActionStr := 'geändert';
-//
-//        if(aLafaktuBelegTyp = laRechnung)
-//        then mExportInfoListe.Add(Format('Rechnung-Nr: %d vom %s in DB %s!', [mHilfsBelegKopf.GetNummer,FormatDateTime('dd.mm.yyyy',TConvertDatum.StaticIntDateToDateTime(mHilfsBelegKopf.LadisAuftrag.RechDat)), mActionStr]))
-//        else mExportInfoListe.Add(Format('Gutschrift-Nr: %d vom %s in DB %s!', [mHilfsBelegKopf.GetNummer,FormatDateTime('dd.mm.yyyy',TConvertDatum.StaticIntDateToDateTime(mHilfsBelegKopf.LadisAuftrag.RechDat)), mActionStr]))
-//      except
-//        on E : EFakturUngleich
-//        do begin
-//          fLafaktuDB.AdoConnection.RollbackTrans;
-//          SendMessage(MsgWin,cOnLafaktuExportError, Integer(PChar(E.Message)), 0);
-//        end;
-//
-//        on E : Exception
-//        do begin
-//          trace('TLafaktuExportManager.DoExportPrim -> ' + E.Message);
-//          fLafaktuDB.AdoConnection.RollbackTrans;
-//
-//          if (fFehler.Count > 0)
-//          then fFehler.Add('');
-//
-//          fFehler.Add('------ '+mHilfsBelegKopf.BelegTyp+' -----');
-//          fFehler.Add(E.Message);
-//
-//          SendMessage(MsgWin,cOnLafaktuExportError, Integer(PChar(E.Message)), 0);
-//        end;
-//      end; //except
-//    end;//if
+      DoExportBeleg( mHilfsBelegKopf,
+                     aExportBelegKopfDB,
+                     aExportBelegPosFn,
+                     aLafaktuBelegTyp,
+                     aLafaktuDoFakturRecordisLocked,
+                     aLafaktuDoEFakturFileNotExists,
+                     mExportInfoListe
+                     );
 
       if(mExportInfoListe.count mod 10 = 0)
       then begin
@@ -2871,75 +2947,7 @@ begin
 end;
 
 procedure TLafaktuManager.DoExportPrimLevel2(aBelegKopf: IFakturBelegKopf; aExportBelegKopfDB: TFakturKopfDB_Fn; aExportBelegPosFn: TFakturPosFn; aLafaktuBelegTyp: TLafaktuBelegTyp; aExportInfoListe: TStringList = nil);
-var
-  mBelegKopfOk: Boolean;
-  mNotEqualPosList: TList<IFakturBelegPos>;
-  mActionStr: string;
 begin
-  mBelegKopfOk := True;
-  mNotEqualPosList:= TList<IFakturBelegPos>.Create;
-  try
-    fLafaktuDB.AdoConnection.BeginTrans;
-    try
-    //        Die Daten des Fakturkopfes aus Ladis werden mit denen aus der DB geprueft.
-    //        Wenn sie gleich sind, wird mBelegKopfOk auf „true“ gesetzt, sonst auf „false“.
-      if VergleicheKopf(aBelegKopf.LadisAuftrag)
-      then begin
-        mBelegKopfOk := true;
-        aExportBelegKopfDB(aBelegKopf);
-      end
-      else mBelegKopfOk := false;
-    //        Jeder Ladis-Datensatz der Faktur-Positionen wird in "aExportBelegPos"
-    //        mit dem Entsprechenden aus der DB geprueft.
-    //        Wenn Ungleichheiten auftreten, werden sie in der Liste „mNotEqualPosList“ gesammelt.
-      mNotEqualPosList.Clear;
-      aExportBelegPosFn(aBelegKopf,
-                        aBelegKopf.Jahr,
-                        aBelegKopf.GetNummer,
-                        mNotEqualPosList);
-  //          (aBelegKopf: IFakturBelegKopf; aJahr, aNummer: Integer; aNotEqualList: TList<IFakturBelegPos>) of object;
-    //        Falls die Liste „mNotEqualPosList“ nicht leer ist oder „mBelegKopfOk“ „false“ ist, wird per
-    //        „EFakturUngleich“-Execption ein Rollback ausgefuehrt.
-      if (mNotEqualPosList.Count > 0)
-      or not mBelegKopfOk
-      then raise EFakturUngleich.Create('');
-    //        Alles Ok
-      fLafaktuDB.AdoConnection.CommitTrans;
-
-      if (aBelegKopf.DbID = 0)
-      then mActionStr := 'angelegt'
-      else mActionStr := 'geändert';
-
-      if Assigned(aExportInfoListe)
-      then begin
-        if(aLafaktuBelegTyp = laRechnung)
-        then aExportInfoListe.Add(Format('Rechnung-Nr: %d vom %s in DB %s!', [aBelegKopf.GetNummer,FormatDateTime('dd.mm.yyyy',TConvertDatum.StaticIntDateToDateTime(aBelegKopf.LadisAuftrag.RechDat)), mActionStr]))
-        else aExportInfoListe.Add(Format('Gutschrift-Nr: %d vom %s in DB %s!', [aBelegKopf.GetNummer,FormatDateTime('dd.mm.yyyy',TConvertDatum.StaticIntDateToDateTime(aBelegKopf.LadisAuftrag.RechDat)), mActionStr]))
-      end; //if
-    except
-      on E : EFakturUngleich
-      do begin
-        fLafaktuDB.AdoConnection.RollbackTrans;
-        SendMessage(MsgWin,cOnLafaktuExportError, Integer(PChar(E.Message)), 0);
-      end;
-
-      on E : Exception
-      do begin
-        trace('TLafaktuExportManager.DoExportPrim -> ' + E.Message);
-        fLafaktuDB.AdoConnection.RollbackTrans;
-
-        if (fFehler.Count > 0)
-        then fFehler.Add('');
-
-        fFehler.Add('------ '+aBelegKopf.BelegTyp+' -----');
-        fFehler.Add(E.Message);
-
-        SendMessage(MsgWin,cOnLafaktuExportError, Integer(PChar(E.Message)), 0);
-      end;
-    end;
-  finally
-    mNotEqualPosList.Free;
-  end;
 end;
 
 procedure TLafaktuManager.DoExportRgPos(aBelegKopf: IFakturBelegKopf; aJahr, aNummer: Integer; aNotEqualList: TList<IFakturBelegPos>);
@@ -3034,7 +3042,7 @@ begin
   if not Assigned(aFileStream)
   then exit;
 
-  mAnzRecords := aFakturBelegKopf.GetAnzRecords(aFileStream);
+  mAnzRecords := aFakturBelegKopf.GetAnzRecords(aJahr,aFileStream);
 
   if(mAnzRecords <= 0)
   then exit;
@@ -3052,7 +3060,7 @@ begin
   and not fAbbruch
   do begin
     // Kopf-Daten aus Ladis laden.
-    aFakturBelegKopf.LadisLoad(mKopfSatzNr,aFileStream, mAuftragType);
+    aFakturBelegKopf.LadisLoad(mKopfSatzNr,aJahr,aFileStream, mAuftragType);
 
     if((aFakturBelegKopf.GetNummer > 0)
     and(aFakturBelegKopf.BelegTyp = aFakturBelegKopf.LadisAuftrag.RechGut))
@@ -3115,7 +3123,9 @@ begin
   or not Assigned(aFileStream)
   then exit;
 
-  mAnzRecords := TAuftragPos.StaticGetAnzRecords(aFileStream);
+  if(aBelegKopf.BelegTyp = cLafaktuBelegTyp[TLafaktuBelegTyp.laRechnung])
+  then mAnzRecords := TAuftragPos.StaticGetAnzRecords(aJahr,aNummer,aFileStream,TLafaktuBelegTyp.laRechnung)
+  else mAnzRecords := TAuftragPos.StaticGetAnzRecords(aJahr,aNummer,aFileStream,TLafaktuBelegTyp.laGutschrift);
 
   if(mAnzRecords <= 0)
   then exit;
@@ -3131,7 +3141,7 @@ begin
     try
       mFakturPos := CreateFakturPos(aBelegArt, aJahr, aNummer);
 
-      if not mFakturPos.LadisLoad(mSatzNr,aFileStream,mAuftragType)
+      if not mFakturPos.LadisLoad(mSatzNr,aJahr,aFileStream,mAuftragType)
       then continue;
 
       if((mFakturPos.LadisAuftragPos.LaNummer > 0)
@@ -3197,7 +3207,7 @@ begin
   result := fLafaktuMemData.mtFakturPos;
 end;
 
-function TLafaktuManager.LadeEinenBeleg(aBelegNr: Integer; aLafakturBelegTyp: TLafaktuBelegTyp; aDoAfterLoadBeleg: TDoAfterLoadBeleg = nil): Boolean;
+function TLafaktuManager.LadeEinenBeleg(aBelegNr: Integer; aLafakturBelegTyp: TLafaktuBelegTyp; aFakturRecordisLockedFn: TLafaktuDoFakturRecordisLocked; aFakturFileNotExistsFn: TLafaktuDoEFakturFileNotExists; aDoAfterLoadBeleg: TDoAfterLoadBeleg = nil): Boolean;
 var
   mFakturBelegKopf : IFakturBelegKopf;
   mLadisFakturAuftrag: AuftragType;
@@ -3208,24 +3218,24 @@ begin
   else mFakturBelegKopf := TGutschriftKopf.Create(0);
 
   try
-    if mFakturBelegKopf.LadisLoadBelegNr(aBelegNr, aLafakturBelegTyp)
-    then begin
-      result := true;
-      if(Assigned(aDoAfterLoadBeleg))
-      then aDoAfterLoadBeleg(mFakturBelegKopf)
-      else begin
-        SaveAuftragKopf(mFakturBelegKopf,
-                        fLafaktuMemData.SaveAuftragKopf);
+      if mFakturBelegKopf.LadisLoadBelegNr(aBelegNr, aLafakturBelegTyp)
+      then begin
+        result := true;
+        if(Assigned(aDoAfterLoadBeleg))
+        then aDoAfterLoadBeleg(mFakturBelegKopf)
+        else begin
+          SaveAuftragKopf(mFakturBelegKopf,
+                          fLafaktuMemData.SaveAuftragKopf);
 
-        DoPos(mFakturBelegKopf,
-              mFakturBelegKopf.Jahr,
-              aBelegNr,
-              TLafaktu.StaticGetRgPosDatei(mFakturBelegKopf.Jahr,aBelegNr),
-              Char(mFakturBelegKopf.BelegTyp),
-              SaveAuftragPos,
-              nil);
+          DoPos(mFakturBelegKopf,
+                mFakturBelegKopf.Jahr,
+                aBelegNr,
+                TLafaktu.StaticGetRgPosDatei(mFakturBelegKopf.Jahr,aBelegNr),
+                Char(mFakturBelegKopf.BelegTyp),
+                SaveAuftragPos,
+                nil);
+        end;//if
       end;//if
-    end;//if
   finally
     mFakturBelegKopf := nil;
   end;
@@ -3323,43 +3333,6 @@ begin
       mAuftragKopf := nil;
     end;
   end;//for
-end;
-
-procedure TLafaktuManager.OpenBelegDatei(var aBelegDatei: Textfile; const aBelegDateiName: string; aOpenBelegDateiFn: TOpenBelegDateiFn);
-var
-  mIsOpened: Boolean;
-  mSleepCounter: Integer;
-begin
-  mSleepCounter := 0;
-  mIsOpened := false;
-  repeat
-    try
-      try
-        // Lafaktu öffnet die Datei exklusiv und schreibt die Belegnummern
-        // Hier wird die Datei auch exklusiv geöffnet.
-        // Datei exklusiv öffnen
-        FileMode := fmOpenReadWrite or fmExclusive;
-        AssignFile(aBelegDatei, aBelegDateiName);
-        Reset(aBelegDatei);
-
-        // Merken, dass die Datei geöffnet ist
-        mIsOpened := true;
-      except
-        Inc(mSleepCounter);
-
-        if (mSleepCounter > 4)
-        then raise Exception.CreateFmt('Kann die Datei "%s" für die Lafaktu-Belegnummern nicht exklusiv öffnen!',[aBelegDateiName]);
-
-        sleep(100);
-      end;
-
-      aOpenBelegDateiFn;
-      break;
-    finally
-      if mIsOpened
-      then CloseFile(aBelegDatei);
-    end;
-  until false;
 end;
 
 function TLafaktuManager.PruefAuswertDatum(const aData: AuftragType_LaFaktu; aAuswertDatum: TAuswertDatum; aAutoRun: Boolean): Boolean;

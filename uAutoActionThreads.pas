@@ -27,7 +27,7 @@ type
 implementation
 
 uses
-  Typen, uLafaktu, JclStrings, DateUtils, System.IOUtils;
+  Typen, uLafaktu, JclStrings, DateUtils, System.IOUtils, uException;
 
 {
 ************************************************************************************************************************************************************************************************************************************************ TAutoActionThread *************************************************************************************************************************************************************************************************************************************************
@@ -61,10 +61,17 @@ begin
       SendMessage(Application.MainFormHandle, cOnAutoAction, Integer(fAutoAction),0);
       // Abbrechen falls der terminiert wurde
       if Terminated
-      then break;
+      then exit;
+
       fAutoActionDB.qrAction.Next;
     end;//while
   except
+    on E : EConnectionErrorDB
+    // Die Verbindungsfehler zur DB kommen immer wieder vor.
+    // Es liegt meistens an Timeouts.
+    // Etwas warten und dann nochmal versuchen
+    do Sleep(200);
+
     on E : Exception
     do SendMessage(Application.MainFormHandle,cOnErrorAutoActionThread,Integer(PChar('Fehler in TAutoActionThread -> '+E.Message)),0);
   end;

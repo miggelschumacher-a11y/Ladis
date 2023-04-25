@@ -30,7 +30,7 @@ implementation
 
 {%CLASSGROUP 'System.Classes.TPersistent'}
 
-uses Funktion, uException, Calls;
+uses Funktion, uException, Calls, JclStrings;
 
 {$R *.dfm}
 
@@ -121,7 +121,11 @@ begin
     result := not mPtrQuery.IsEmpty;
   except
     on E : Exception
-    do raise ELadisException.CreateFmt('TAutoActionDB.LadeDaten'+#13#10+'%s',[E.Message]);
+    do begin
+      if(JclStrings.StrFind('Fehler beim Verbinden',E.Message) > 0)
+      then raise EConnectionErrorDB.CreateFmt('TAutoActionDB.LadeDaten'+#13#10+'%s',[E.Message])
+      else raise ELadisException.CreateFmt('TAutoActionDB.LadeDaten'+#13#10+'%s',[E.Message]);
+    end;
   end;
 end;
 

@@ -1932,8 +1932,15 @@ var
   mOrgMstID,
   mOrgDtlID: integer;
   mDateiNotiz: TStringlistEx;
+  mVereinbarungen: TStringlistEx;
+  mTmpText: TStringlist;
+  mKunde: TKunde;
+  mLadisKunde: KundenType;
+  mNotizVorhanden: Boolean;
 begin
   mDateiNotiz:= TStringlistEx.Create;
+  mVereinbarungen:= TStringlistEx.Create;
+  mTmpText:= TStringlist.Create;
   try
     mOrgMstID := fVersandData.mtVersandMst.FieldByName('ID').AsInteger;
     mOrgDtlID := fVersandData.mtVersandDtl.FieldByName('ID').AsInteger;
@@ -1946,33 +1953,59 @@ begin
              SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaStart), Integer(fProgressbarData))
            end);
 
-    while not fVersandData.mtVersandMst.Eof
-    do begin
-      mDateiNotiz.Clear;
-
-      fVersandData.mtVersandDtl.First;
-      while not fVersandData.mtVersandDtl.Eof
+    mKunde := TKunde.CreateSimple;
+    try
+      while not fVersandData.mtVersandMst.Eof
       do begin
-        DoInfo(procedure
-               begin
-                 SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaProgress), Integer(fProgressbarData))
-               end);
+        mNotizVorhanden := false;
+        mDateiNotiz.Clear;
+        mVereinbarungen.Clear;
 
-//        EvalNotiz(mDateiNotiz,fVersandData.mtVersandDtl.FieldByName('Bemerkung').AsString);
-//        EvalNotiz(mDateiNotiz,fVersandData.mtVersandDtl.FieldByName('BemerkungPbWesen').AsString);
-        EvalNotiz(mDateiNotiz,fVersandData.mtVersandDtl.FieldByName('PortalBemerkung').AsString);
-        fVersandData.mtVersandDtl.Next;
+        fVersandData.mtVersandDtl.First;
+        while not fVersandData.mtVersandDtl.Eof
+        do begin
+          DoInfo(procedure
+                 begin
+                   SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaProgress), Integer(fProgressbarData))
+                 end);
+
+  //        EvalNotiz(mDateiNotiz,fVersandData.mtVersandDtl.FieldByName('Bemerkung').AsString);
+
+          if mKunde.LoadKunde(fVersandData.mtVersandDtl.FieldByName('KundeNr').AsInteger)
+          then begin
+            mTmpText.Clear;
+            mLadisKunde := mKunde.LadisKunde;
+            GetStlFromBuffer(mLadisKunde.PruefberichtNotizen,Sizeof(mLadisKunde.PruefberichtNotizen),mTmpText);
+            EvalNotiz(mVereinbarungen,mTmpText.Text);
+          end; //if
+
+          EvalNotiz(mDateiNotiz,fVersandData.mtVersandDtl.FieldByName('PortalBemerkung').AsString);
+          fVersandData.mtVersandDtl.Next;
+        end;//while
+
+        if(mDateiNotiz.Count > 0)
+        then begin
+          fVersandData.mtVersandMst.Edit;
+          fVersandData.mtVersandMst.FieldByName('AlleNotizen').AsString := mDateiNotiz.Text;
+          mNotizVorhanden := (Trim(fVersandData.mtVersandMst.FieldByName('AlleNotizen').AsString) <> '');
+          fVersandData.mtVersandMst.FieldByName('NotizVorhanden').AsInteger := Integer(mNotizVorhanden);
+          fVersandData.mtVersandMst.post;
+        end;//if
+
+        if(mVereinbarungen.Count > 0)
+        then begin
+          fVersandData.mtVersandMst.Edit;
+          fVersandData.mtVersandMst.FieldByName('Vereinbarungen').AsString := mVereinbarungen.Text;
+          mNotizVorhanden := mNotizVorhanden or (Trim(fVersandData.mtVersandMst.FieldByName('Vereinbarungen').AsString) <> '');
+          fVersandData.mtVersandMst.FieldByName('NotizVorhanden').AsInteger := Integer(mNotizVorhanden);
+          fVersandData.mtVersandMst.post;
+        end;//if
+
+        fVersandData.mtVersandMst.Next;
       end;//while
-
-      if(mDateiNotiz.Count > 0)
-      then begin
-        fVersandData.mtVersandMst.Edit;
-        fVersandData.mtVersandMst.FieldByName('AlleNotizen').AsString := mDateiNotiz.Text;
-        fVersandData.mtVersandMst.post;
-      end;//if
-
-      fVersandData.mtVersandMst.Next;
-    end;//while
+    finally
+      mKunde.Free;
+    end;
 
     fVersandData.mtVersandMst.Locate('ID',mOrgMstID,[]);
     fVersandData.mtVersandDtl.Locate('ID', mOrgDtlID,[]);
@@ -1985,6 +2018,8 @@ begin
            end);
 
   finally
+    mTmpText.Free;
+    mVereinbarungen.Free;
     mDateiNotiz.Free;
   end;
 end;
@@ -3169,8 +3204,7 @@ begin
       if mKunde.LoadKunde(aKundeNr) then
       begin
         mLadisKunde := mKunde.LadisKunde;
-        GetStlFromBuffer(mLadisKunde.BerichtPdfEmail,
-          Sizeof(mLadisKunde.BerichtPdfEmail), mTmpListe);
+        GetStlFromBuffer(mLadisKunde.BerichtPdfEmail,Sizeof(mLadisKunde.BerichtPdfEmail), mTmpListe);
         if not TEmail.StaticExtractEmailAdressen(mTmpListe.Text, aEmailAdressen)
         then
           TEmail.StaticExtractEmailAdressen(Strip(mLadisKunde.eMail),
@@ -3970,6 +4004,7 @@ begin
     do begin
       aAnalyseDataset.Edit;
       mVersion.PbVersion := aAnalyseDataset.FieldByName('PbVersion').AsString;
+
       if mSyncData.LadePerPruefberichtNr(aAnalyseDataset.FieldByName('PB').AsLargeint,mVersion.PbVersionInt)
       then aAnalyseDataset.FieldByName('PortalBemerkung').AsString := mSyncData.qrAuftraege.FieldByName('KommentareVSTool').AsString
       else aAnalyseDataset.FieldByName('PortalBemerkung').AsString := '';
@@ -3999,6 +4034,8 @@ begin
     mVersandCheckList.Free;
     mProbe.Free;
   end;
+
+  mNotizVorhanden := mNotizVorhanden or (Trim(aDateiDataset.FieldByName('Vereinbarungen').AsString) <> '');
 
   aDateiDataset.Edit;
   aDateiDataset.FieldByName('Genehmigt').AsInteger := Integer(mAlleGenehmigtInDatei);

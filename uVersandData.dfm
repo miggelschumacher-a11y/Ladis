@@ -287,6 +287,10 @@ object VersandData: TVersandData
       item
         Name = 'AlleNotizen'
         DataType = ftBlob
+      end
+      item
+        Name = 'Vereinbarungen'
+        DataType = ftMemo
       end>
     IndexDefs = <>
     IndexFieldNames = 'Datei'
@@ -348,6 +352,10 @@ object VersandData: TVersandData
     end
     object mtVersandMstAlleNotizen: TBlobField
       FieldName = 'AlleNotizen'
+    end
+    object mtVersandMstVereinbarungen: TMemoField
+      FieldName = 'Vereinbarungen'
+      BlobType = ftMemo
     end
   end
   object srcVersandDtl: TJvDataSource
