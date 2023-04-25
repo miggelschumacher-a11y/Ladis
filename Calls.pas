@@ -6936,13 +6936,14 @@ begin {DruckeProbenBegleitscheine}
       if (Data.PruefAuftrag[i].Art>0)
       and (Data.PruefAuftrag[i].Status = 0)then
       begin
+        //StaticVorblattPBG(const aConString: string; aAnalyseNr: Integer): Integer; static;
 //        17.06.2022
 //        Zukünftig soll die Routine "TAnalyseDB.StaticVorblattPBG" die Nummer des Vorblattes zurückgeben.
 //        Momentan ist der Code noch nicht vollständig programmiert.
 //        Datenbank-Einträge mit dem Wert ungleich 0, werden als Druck ohne Vorblatt interpretiert.
 { TODO : StaticVorblattPBG }
-//        if (TAnalyseDB.StaticVorblattPBG(Main.CurrentConString, Data.PruefAuftrag[i].Art) <> 0)
-//        then continue;
+        if (TAnalyseDB.StaticVorblattPBG(Main.CurrentConString, Data.PruefAuftrag[i].Art) = 0)
+        then continue;
 
         GetAnalyseart(Data.PruefAuftrag[i].Art,AnSatz);
 

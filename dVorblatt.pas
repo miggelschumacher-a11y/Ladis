@@ -6,7 +6,8 @@ uses
   System.SysUtils, System.Classes, Data.DB, Data.Win.ADODB, dDB, uException;
 
 type
-  EVorblattKategorie = class(ELadisException) end;
+  EVorblattKategorie = class(ELadisException)
+  end;
 
   TVorblattKategorie = (vbkOhne,
                         vbkBio,
@@ -48,6 +49,8 @@ type
     function IU_Vorblatt(const aVorblattBez: string; aImage: TStream; aVorblattKategorie: TVorblattKategorie; aID: Integer = 0): Integer;
     class procedure StaticFuelleKategorieListe(aListe: TStrings); static;
     class function StaticStrToKategorie(const aKategorieStr: string): TVorblattKategorie; static;
+    function LadeVorblattKategoriePerID(aID: Integer; aLoadImg: Boolean = false): TVorblattKategorie;
+    class function StaticLadeVorblattKategoriePerID(aID: Integer; aLoadImg: Boolean = false): TVorblattKategorie; static;
   end;
 
 implementation
@@ -89,7 +92,7 @@ begin
   end;
 end;
 
-procedure TVorblattDB.KategorieGetText(Sender: TField; var Text: String; DisplayText: Boolean);
+procedure TVorblattDB.KategorieGetText(Sender: TField; var Text: String;DisplayText: Boolean);
 begin
   Text := cVorblattKategorie[TVorblattKategorie(TIntegerField(Sender).AsInteger)];
 end;
@@ -155,6 +158,18 @@ begin
   then aAfterLoadVorblatt(qrVorblatt);
 end;
 
+function TVorblattDB.LadeVorblattKategoriePerID(aID: Integer; aLoadImg: Boolean = false): TVorblattKategorie;
+begin
+  result := TVorblattKategorie.vbkOhne;
+  fWhereSql.Clear;
+  PrepID_WhereSql;
+  if LadeDaten(aID,
+               0, // aVorblattNr
+               aLoadImg
+               )
+  then result := TVorblattKategorie(qrVorblatt.FieldByName('Kategorie').AsInteger);
+end;
+
 procedure TVorblattDB.MakeSelectSql(aQuery: TADOQuery; aLoadImg: Boolean = true);
 begin
   aQuery.Close;
@@ -190,6 +205,18 @@ begin
   do aListe.Append(cVorblattKategorie[i]);
 end;
 
+class function TVorblattDB.StaticLadeVorblattKategoriePerID(aID: Integer; aLoadImg: Boolean = false): TVorblattKategorie;
+var
+  mVorblattDB: TVorblattDB;
+begin
+  mVorblattDB := TVorblattDB.Create(nil);
+  try
+    result := mVorblattDB.LadeVorblattKategoriePerID(aID, aLoadImg);
+  finally
+    mVorblattDB.Free;
+  end;
+end;
+
 class function TVorblattDB.StaticStrToKategorie(const aKategorieStr: string): TVorblattKategorie;
 var
   I: TVorblattKategorie;
@@ -208,6 +235,9 @@ begin
 end;
 
 end.
+
+
+
 
 
 
