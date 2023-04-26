@@ -182,7 +182,7 @@ begin
   if aLoadImg
   then aQuery.Sql.Add(',v.VorblattImg');
 
-  aQuery.Sql.Add('FROM Vorblatt v');
+  aQuery.Sql.Add('FROM Vorblatt_V v');
   aQuery.Sql.Add('where 1=1');
 end;
 

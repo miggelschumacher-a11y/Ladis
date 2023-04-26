@@ -1437,7 +1437,7 @@ begin
       else mCurrEnvironment := 'Release';
     end//if
     else begin
-      if(StrFind('LADIS_DASI',UpperCase(NormDirVz)) = 0)
+      if(StrFind('LADIS_DASI',UpperCase(ParamStr(0))) = 0)
       then mCurrEnvironment := mIniFile.ReadString('Ladis','Umgebung', '');
     end;//if
 //
