@@ -6979,10 +6979,7 @@ begin {DruckeProbenBegleitscheine}
             end;//if
           end; // TVorblattKategorie.vbkHandel
 
-          TVorblattKategorie.vbkSensorik: begin
-            DruckeVorblattK_Honig(Drucker);
-            break;
-          end;//TVorblattKategorie.vbkSensorik
+          TVorblattKategorie.vbkSensorik: DruckeVorblattK_Honig(Drucker);
 
           TVorblattKategorie.vbkGefrierschrank: begin
             if not found_SK
@@ -6992,10 +6989,7 @@ begin {DruckeProbenBegleitscheine}
             end;//if
           end;//TVorblattKategorie.vbkGefrierschrank
 
-          TVorblattKategorie.vbkHandelsanalytik: begin
-             DruckeVorblattHandelsanalytik(Drucker);
-             break;
-          end;// TVorblattKategorie.vbkHandelsanalytik
+          TVorblattKategorie.vbkHandelsanalytik: DruckeVorblattHandelsanalytik(Drucker);
 
           else begin
             LadisMessage(Format('Kann Vorblatt für Analyse "%s" nicht identifizieren!',[Strip(AnSatz.Oberbegriff)]), mtWarning);
