@@ -67,7 +67,7 @@ end;
 
 procedure TEmailF.btnVersandClick(Sender: TObject);
 begin
-  if TEmail.SendeEmailSMTP_Ex(FEmailClientData) then
+  if TEmail.StaticSendeEmailSMTP(FEmailClientData) then
     ModalResult := mrOk
   else
     ModalResult := mrNone;

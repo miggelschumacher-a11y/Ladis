@@ -26,6 +26,9 @@ type
   ELadisMitarbeiterNrNichtGefunden = class(ELadisException)
   end;
 
+  EConnectionErrorDB = class(ELadisException)
+  end;
+
   EDateiNichtGefunden = class(Exception)
   end;
 

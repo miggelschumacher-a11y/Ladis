@@ -157,6 +157,7 @@ procedure TPaketAuswahl.Run;
 begin
   Anzeigeart:=1;
   AnzeigeRefresh(nil);
+  mnAlphaSortClick(nil);
   Show;
   ActiveControl:=TreeView;
   MerkSelected:=0;
@@ -394,7 +395,7 @@ var i,mx,snr : integer;
     ms : TMemorystream;
 begin
   fAktivPaketList.Clear;
-  fInAktivPaketList.Clear;;
+  fInAktivPaketList.Clear;
 
   AnzeigeArt:=0;
   TreeView.Items.BeginUpdate;
@@ -513,7 +514,8 @@ begin
   TreeView.Items.Clear;
 
   mTreeNode := TreeView.Items.AddObjectFirst(nil,gx('2369:Paketpreise für Analysen'),Ptr(0)); // 0. Stufe = Anker
-  for I := fPaketList.Count-1 downto 0 do begin
+  for I := fPaketList.Count-1 downto 0
+  do begin
     mPaket := fPaketList.Items[i].LadisPaket;
     TreeView.Items.AddChildObjectFirst(mTreeNode,Stri(mPaket.Nummer)+' '+Strip(mPaket.Kuerzel),Ptr(mPaket.Nummer));
   end;//for

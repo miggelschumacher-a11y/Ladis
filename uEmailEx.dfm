@@ -3,7 +3,7 @@ object EmailExForm: TEmailExForm
   Top = 0
   Caption = 'Email'
   ClientHeight = 575
-  ClientWidth = 397
+  ClientWidth = 547
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText
@@ -22,7 +22,7 @@ object EmailExForm: TEmailExForm
     AlignWithMargins = True
     Left = 10
     Top = 0
-    Width = 377
+    Width = 527
     Height = 565
     Margins.Left = 10
     Margins.Top = 0
@@ -31,19 +31,21 @@ object EmailExForm: TEmailExForm
     Align = alClient
     BevelOuter = bvNone
     TabOrder = 0
+    ExplicitWidth = 377
     object pnMiddle: TJvPanel
       Left = 0
       Top = 0
-      Width = 377
+      Width = 527
       Height = 540
       Align = alClient
       BevelOuter = bvNone
       TabOrder = 0
+      ExplicitWidth = 377
       object grdEmail: TJvDBUltimGrid
         Left = 0
-        Top = 0
-        Width = 377
-        Height = 540
+        Top = 41
+        Width = 527
+        Height = 499
         Align = alClient
         BorderStyle = bsNone
         DataSource = srcEmail
@@ -74,22 +76,76 @@ object EmailExForm: TEmailExForm
           end
           item
             Expanded = False
+            FieldName = 'EmailTyp'
+            Title.Caption = 'Kategorie'
+            Width = 140
+            Visible = True
+          end
+          item
+            Expanded = False
             FieldName = 'Aktiv'
             Width = 32
             Visible = True
           end>
       end
+      object JvPanel2: TJvPanel
+        Left = 0
+        Top = 0
+        Width = 527
+        Height = 41
+        Align = alTop
+        BevelOuter = bvNone
+        TabOrder = 1
+        ExplicitLeft = 272
+        ExplicitTop = 272
+        ExplicitWidth = 185
+        object Label1: TLabel
+          Left = 8
+          Top = 14
+          Width = 98
+          Height = 13
+          Caption = 'Email-Adresse filtern'
+        end
+        object Label2: TLabel
+          Left = 263
+          Top = 14
+          Width = 77
+          Height = 13
+          Caption = 'Kategorie filtern'
+        end
+        object cmbEmail: TJvComboBox
+          Left = 112
+          Top = 11
+          Width = 145
+          Height = 21
+          Style = csDropDownList
+          TabOrder = 0
+          OnChange = cmbEmailChange
+          Items.Strings = (
+            '')
+        end
+        object cmbKategorie: TJvComboBox
+          Left = 343
+          Top = 11
+          Width = 145
+          Height = 21
+          Style = csDropDownList
+          TabOrder = 1
+          OnChange = cmbEmailChange
+        end
+      end
     end
     object JvDBNavigator1: TJvDBNavigator
       Left = 0
       Top = 540
-      Width = 377
+      Width = 527
       Height = 25
       DataSource = srcEmail
       Align = alBottom
       Kind = dbnHorizontal
       TabOrder = 1
       BeforeAction = JvDBNavigator1BeforeAction
+      ExplicitWidth = 377
     end
   end
   object srcEmail: TJvDataSource

@@ -349,7 +349,7 @@ begin
         do mPara.Values['Body'] := mPara.Values['Body'] + fFehlerListe[i] + '<br>';
 
         mPara.Values['Body'] := mPara.Values['Body'] + '<br><br>';
-        TEmail.SendeEmailSMTP_Ex(mPara);
+        TEmail.StaticSendeEmailSMTP(mPara);
       end;
     except
       on E: Exception

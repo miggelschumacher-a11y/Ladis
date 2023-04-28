@@ -2,7 +2,7 @@ object PbVersandForm: TPbVersandForm
   Left = 0
   Top = 0
   Caption = 'Pr'#252'fberichte versenden und abschliessen '
-  ClientHeight = 789
+  ClientHeight = 911
   ClientWidth = 1434
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
@@ -23,7 +23,7 @@ object PbVersandForm: TPbVersandForm
     Left = 10
     Top = 0
     Width = 1414
-    Height = 779
+    Height = 901
     Margins.Left = 10
     Margins.Top = 0
     Margins.Right = 10
@@ -249,7 +249,7 @@ object PbVersandForm: TPbVersandForm
       Left = 0
       Top = 80
       Width = 1414
-      Height = 699
+      Height = 821
       Align = alClient
       BevelOuter = bvNone
       TabOrder = 1
@@ -257,7 +257,7 @@ object PbVersandForm: TPbVersandForm
         Left = 932
         Top = 0
         Width = 5
-        Height = 699
+        Height = 821
         Align = alRight
         Visible = False
         ExplicitLeft = 375
@@ -268,7 +268,7 @@ object PbVersandForm: TPbVersandForm
         Left = 0
         Top = 0
         Width = 929
-        Height = 699
+        Height = 821
         Margins.Left = 0
         Margins.Top = 0
         Margins.Bottom = 0
@@ -279,7 +279,7 @@ object PbVersandForm: TPbVersandForm
         TabOrder = 0
         object JvDBNavigator1: TJvDBNavigator
           Left = 0
-          Top = 674
+          Top = 796
           Width = 929
           Height = 25
           DataSource = srcVersandMst
@@ -354,7 +354,7 @@ object PbVersandForm: TPbVersandForm
         end
         object stbGrid: TJvStatusBar
           Left = 0
-          Top = 655
+          Top = 777
           Width = 929
           Height = 19
           Panels = <>
@@ -436,7 +436,7 @@ object PbVersandForm: TPbVersandForm
           Left = 0
           Top = 103
           Width = 929
-          Height = 552
+          Height = 674
           Align = alClient
           BevelOuter = bvNone
           TabOrder = 11
@@ -445,7 +445,7 @@ object PbVersandForm: TPbVersandForm
             Left = 3
             Top = 3
             Width = 923
-            Height = 546
+            Height = 668
             Align = alClient
             BorderStyle = bsNone
             DataSource = srcVersandMst
@@ -557,7 +557,7 @@ object PbVersandForm: TPbVersandForm
         Left = 937
         Top = 0
         Width = 477
-        Height = 699
+        Height = 821
         Align = alRight
         BevelOuter = bvNone
         TabOrder = 1
@@ -585,14 +585,14 @@ object PbVersandForm: TPbVersandForm
           Left = 0
           Top = 122
           Width = 477
-          Height = 230
+          Height = 227
           Hint = 'Doppelklick '#246'ffnet Probe'
           Align = alClient
           AllowDelete = False
           AllowInsert = False
           ColCount = 2
           DataSource = srcVersandDtl
-          PanelHeight = 115
+          PanelHeight = 113
           PanelWidth = 230
           ParentShowHint = False
           PopupMenu = PopupMenu1
@@ -782,7 +782,7 @@ object PbVersandForm: TPbVersandForm
         end
         object JvPanel3: TJvPanel
           Left = 0
-          Top = 352
+          Top = 474
           Width = 477
           Height = 347
           Align = alBottom
@@ -874,6 +874,37 @@ object PbVersandForm: TPbVersandForm
               ScrollBars = ssBoth
               TabOrder = 0
             end
+          end
+        end
+        object JvPanel7: TJvPanel
+          Left = 0
+          Top = 349
+          Width = 477
+          Height = 125
+          Align = alBottom
+          BevelOuter = bvNone
+          TabOrder = 3
+          object Label13: TLabel
+            AlignWithMargins = True
+            Left = 3
+            Top = 3
+            Width = 471
+            Height = 13
+            Align = alTop
+            Caption = 'Vereinbarungen'
+            ExplicitWidth = 76
+          end
+          object DBMemo4: TDBMemo
+            AlignWithMargins = True
+            Left = 3
+            Top = 22
+            Width = 471
+            Height = 97
+            Align = alTop
+            DataField = 'Vereinbarungen'
+            DataSource = srcVersandMst
+            ReadOnly = True
+            TabOrder = 0
           end
         end
       end

@@ -775,99 +775,98 @@ function TLafaktuDB.SaveAuftragKopf(aNummer: Integer; aRechGut: AnsiChar; const 
     aPaList01, aPaList02, aPaList03, aPaList04, aPaList05, aPaList06, aPaList07, aPaList08, aPaList09, aPaList10, aPaList11, aPaList12, aPaList13, aPaList14, aPaList15, aPaList16, aPaList17, aPaList18, aPaList19, aPaList20, aPaList21, aPaList22, aPaList23, aPaList24, aPaList25, aPaList26, aPaList27, aPaList28, aPaList29, aPaList30: Integer; const aUmstId: string; aAltRgKopf: Integer; aLeistVonDat, aLeistBisDat: TDatetime; aUsdEurKurs: extended; aUsdEndbetrag: int64; aSammelKz, aSammelRgNr:
     Integer; aID: Integer = 0): Integer;
 begin
-  fIU_AuftragKopf.Parameters.ParamByName('@RecID').Value := aID;
-  fIU_AuftragKopf.Parameters.ParamByName('@Nummer').Value := aNummer;
-  fIU_AuftragKopf.Parameters.ParamByName('@RechGut').Value := aRechGut;
-  fIU_AuftragKopf.Parameters.ParamByName('@Kuerzel').Value := aKuerzel;
-  fIU_AuftragKopf.Parameters.ParamByName('@Aenderungsdat').Value :=
-    aAenderungsdat;
-  fIU_AuftragKopf.Parameters.ParamByName('@KuNummer').Value := aKuNummer;
-  fIU_AuftragKopf.Parameters.ParamByName('@KuName1').Value := aKuName1;
-  fIU_AuftragKopf.Parameters.ParamByName('@KuName2').Value := aKuName2;
-  fIU_AuftragKopf.Parameters.ParamByName('@KuStrasse').Value := aKuStrasse;
-  fIU_AuftragKopf.Parameters.ParamByName('@KuOrt').Value := aKuOrt;
-  fIU_AuftragKopf.Parameters.ParamByName('@KuTelefon').Value := aKuTelefon;
-  fIU_AuftragKopf.Parameters.ParamByName('@LiNummer').Value := aLiNummer;
-  fIU_AuftragKopf.Parameters.ParamByName('@LiName1').Value := aLiName1;
-  fIU_AuftragKopf.Parameters.ParamByName('@LiName2').Value := aLiName2;
-  fIU_AuftragKopf.Parameters.ParamByName('@LiStrasse').Value := aLiStrasse;
-  fIU_AuftragKopf.Parameters.ParamByName('@LiOrt').Value := aLiOrt;
-  fIU_AuftragKopf.Parameters.ParamByName('@LiBemerk').Value := aLiBemerk;
-  fIU_AuftragKopf.Parameters.ParamByName('@KuLand').Value := aKuLand;
-  fIU_AuftragKopf.Parameters.ParamByName('@PreisTabelle').Value := aPreisTabelle;
-  fIU_AuftragKopf.Parameters.ParamByName('@BestellDat').Value := aBestellDat;
-  fIU_AuftragKopf.Parameters.ParamByName('@BestellName').Value := aBestellName;
-  fIU_AuftragKopf.Parameters.ParamByName('@BestellZeichen').Value := aBestellZeichen;
-  fIU_AuftragKopf.Parameters.ParamByName('@UnserZeichen').Value := aUnserZeichen;
-  fIU_AuftragKopf.Parameters.ParamByName('@Termin').Value := aTermin;
-  fIU_AuftragKopf.Parameters.ParamByName('@Fusstext').Value := aFusstext;
-  fIU_AuftragKopf.Parameters.ParamByName('@RechnungFlag').Value := aRechnungFlag;
-  fIU_AuftragKopf.Parameters.ParamByName('@RechDat').Value := aRechDat;
-  fIU_AuftragKopf.Parameters.ParamByName('@RechnungNummer').Value := aRechnungNummer;
-  fIU_AuftragKopf.Parameters.ParamByName('@RechnungNetto0').Value := aRechnungNetto0;
-  fIU_AuftragKopf.Parameters.ParamByName('@RechnungNetto1').Value := aRechnungNetto1;
-  fIU_AuftragKopf.Parameters.ParamByName('@RechnungNetto2').Value := aRechnungNetto2;
-  fIU_AuftragKopf.Parameters.ParamByName('@RechnungNetto3').Value := aRechnungNetto3;
-  fIU_AuftragKopf.Parameters.ParamByName('@RechnungMwst1').Value := aRechnungMwst1;
-  fIU_AuftragKopf.Parameters.ParamByName('@RechnungMwst2').Value := aRechnungMwst2;
-  fIU_AuftragKopf.Parameters.ParamByName('@RechnungMwst3').Value := aRechnungMwst3;
-  fIU_AuftragKopf.Parameters.ParamByName('@RechnungBrutto1').Value := aRechnungBrutto1;
-  fIU_AuftragKopf.Parameters.ParamByName('@RechnungBrutto2').Value := aRechnungBrutto2;
-  fIU_AuftragKopf.Parameters.ParamByName('@RechnungBrutto3').Value := aRechnungBrutto3;
-  fIU_AuftragKopf.Parameters.ParamByName('@RechnungMwstSatz1').Value := aRechnungMwst1;
-  fIU_AuftragKopf.Parameters.ParamByName('@RechnungMwstSatz2').Value := aRechnungMwst2;
-  fIU_AuftragKopf.Parameters.ParamByName('@RechnungMwstSatz3').Value := aRechnungMwst3;
-  fIU_AuftragKopf.Parameters.ParamByName('@Endbetrag').Value := aEndbetrag;
-  fIU_AuftragKopf.Parameters.ParamByName('@SkontoTage').Value := aSkontoTage;
-  fIU_AuftragKopf.Parameters.ParamByName('@SkontoProzent').Value := aSkontoProzent;
-  fIU_AuftragKopf.Parameters.ParamByName('@NettoTage').Value := aNettoTage;
-  fIU_AuftragKopf.Parameters.ParamByName('@SkontoZiel').Value := aSkontoZiel;
-  fIU_AuftragKopf.Parameters.ParamByName('@SkontoAbzug').Value := aSkontoAbzug;
-  fIU_AuftragKopf.Parameters.ParamByName('@NettoZiel').Value := aNettoZiel;
-  fIU_AuftragKopf.Parameters.ParamByName('@Erledigt').Value := aErledigt;
-  fIU_AuftragKopf.Parameters.ParamByName('@FibuFertig').Value := aFibuFertig;
-  fIU_AuftragKopf.Parameters.ParamByName('@KuName3').Value := aKuName3;
-  fIU_AuftragKopf.Parameters.ParamByName('@Sprache').Value := aSprache;
-  fIU_AuftragKopf.Parameters.ParamByName('@MwstKz').Value := aMwstKz;
-  fIU_AuftragKopf.Parameters.ParamByName('@PaList01').Value := aPaList01;
-  fIU_AuftragKopf.Parameters.ParamByName('@PaList02').Value := aPaList02;
-  fIU_AuftragKopf.Parameters.ParamByName('@PaList03').Value := aPaList03;
-  fIU_AuftragKopf.Parameters.ParamByName('@PaList04').Value := aPaList04;
-  fIU_AuftragKopf.Parameters.ParamByName('@PaList05').Value := aPaList05;
-  fIU_AuftragKopf.Parameters.ParamByName('@PaList06').Value := aPaList06;
-  fIU_AuftragKopf.Parameters.ParamByName('@PaList07').Value := aPaList07;
-  fIU_AuftragKopf.Parameters.ParamByName('@PaList08').Value := aPaList08;
-  fIU_AuftragKopf.Parameters.ParamByName('@PaList09').Value := aPaList09;
-  fIU_AuftragKopf.Parameters.ParamByName('@PaList10').Value := aPaList10;
-  fIU_AuftragKopf.Parameters.ParamByName('@PaList11').Value := aPaList11;
-  fIU_AuftragKopf.Parameters.ParamByName('@PaList12').Value := aPaList12;
-  fIU_AuftragKopf.Parameters.ParamByName('@PaList13').Value := aPaList13;
-  fIU_AuftragKopf.Parameters.ParamByName('@PaList14').Value := aPaList14;
-  fIU_AuftragKopf.Parameters.ParamByName('@PaList15').Value := aPaList15;
-  fIU_AuftragKopf.Parameters.ParamByName('@PaList16').Value := aPaList16;
-  fIU_AuftragKopf.Parameters.ParamByName('@PaList17').Value := aPaList17;
-  fIU_AuftragKopf.Parameters.ParamByName('@PaList18').Value := aPaList18;
-  fIU_AuftragKopf.Parameters.ParamByName('@PaList19').Value := aPaList19;
-  fIU_AuftragKopf.Parameters.ParamByName('@PaList20').Value := aPaList20;
-  fIU_AuftragKopf.Parameters.ParamByName('@PaList21').Value := aPaList21;
-  fIU_AuftragKopf.Parameters.ParamByName('@PaList22').Value := aPaList22;
-  fIU_AuftragKopf.Parameters.ParamByName('@PaList23').Value := aPaList23;
-  fIU_AuftragKopf.Parameters.ParamByName('@PaList24').Value := aPaList24;
-  fIU_AuftragKopf.Parameters.ParamByName('@PaList25').Value := aPaList25;
-  fIU_AuftragKopf.Parameters.ParamByName('@PaList26').Value := aPaList26;
-  fIU_AuftragKopf.Parameters.ParamByName('@PaList27').Value := aPaList27;
-  fIU_AuftragKopf.Parameters.ParamByName('@PaList28').Value := aPaList28;
-  fIU_AuftragKopf.Parameters.ParamByName('@PaList29').Value := aPaList29;
-  fIU_AuftragKopf.Parameters.ParamByName('@PaList30').Value := aPaList30;
-  fIU_AuftragKopf.Parameters.ParamByName('@UmstId').Value := aUmstId;
-  fIU_AuftragKopf.Parameters.ParamByName('@AltRgKopf').Value := aAltRgKopf;
-  fIU_AuftragKopf.Parameters.ParamByName('@LeistVonDat').Value := aLeistVonDat;
-  fIU_AuftragKopf.Parameters.ParamByName('@LeistBisDat').Value := aLeistBisDat;
-  fIU_AuftragKopf.Parameters.ParamByName('@UsdEurKurs').Value := aUsdEurKurs;
-  fIU_AuftragKopf.Parameters.ParamByName('@UsdEndbetrag').Value := aUsdEndbetrag;
-  fIU_AuftragKopf.Parameters.ParamByName('@SammelKz').Value := aSammelKz;
-  fIU_AuftragKopf.Parameters.ParamByName('@SammelRgNr').Value := aSammelRgNr;
   try
+    fIU_AuftragKopf.Parameters.ParamByName('@RecID').Value := aID;
+    fIU_AuftragKopf.Parameters.ParamByName('@Nummer').Value := aNummer;
+    fIU_AuftragKopf.Parameters.ParamByName('@RechGut').Value := aRechGut;
+    fIU_AuftragKopf.Parameters.ParamByName('@Kuerzel').Value := aKuerzel;
+    fIU_AuftragKopf.Parameters.ParamByName('@Aenderungsdat').Value := aAenderungsdat;
+    fIU_AuftragKopf.Parameters.ParamByName('@KuNummer').Value := aKuNummer;
+    fIU_AuftragKopf.Parameters.ParamByName('@KuName1').Value := aKuName1;
+    fIU_AuftragKopf.Parameters.ParamByName('@KuName2').Value := aKuName2;
+    fIU_AuftragKopf.Parameters.ParamByName('@KuStrasse').Value := aKuStrasse;
+    fIU_AuftragKopf.Parameters.ParamByName('@KuOrt').Value := aKuOrt;
+    fIU_AuftragKopf.Parameters.ParamByName('@KuTelefon').Value := aKuTelefon;
+    fIU_AuftragKopf.Parameters.ParamByName('@LiNummer').Value := aLiNummer;
+    fIU_AuftragKopf.Parameters.ParamByName('@LiName1').Value := aLiName1;
+    fIU_AuftragKopf.Parameters.ParamByName('@LiName2').Value := aLiName2;
+    fIU_AuftragKopf.Parameters.ParamByName('@LiStrasse').Value := aLiStrasse;
+    fIU_AuftragKopf.Parameters.ParamByName('@LiOrt').Value := aLiOrt;
+    fIU_AuftragKopf.Parameters.ParamByName('@LiBemerk').Value := aLiBemerk;
+    fIU_AuftragKopf.Parameters.ParamByName('@KuLand').Value := aKuLand;
+    fIU_AuftragKopf.Parameters.ParamByName('@PreisTabelle').Value := aPreisTabelle;
+    fIU_AuftragKopf.Parameters.ParamByName('@BestellDat').Value := aBestellDat;
+    fIU_AuftragKopf.Parameters.ParamByName('@BestellName').Value := aBestellName;
+    fIU_AuftragKopf.Parameters.ParamByName('@BestellZeichen').Value := aBestellZeichen;
+    fIU_AuftragKopf.Parameters.ParamByName('@UnserZeichen').Value := aUnserZeichen;
+    fIU_AuftragKopf.Parameters.ParamByName('@Termin').Value := aTermin;
+    fIU_AuftragKopf.Parameters.ParamByName('@Fusstext').Value := aFusstext;
+    fIU_AuftragKopf.Parameters.ParamByName('@RechnungFlag').Value := aRechnungFlag;
+    fIU_AuftragKopf.Parameters.ParamByName('@RechDat').Value := aRechDat;
+    fIU_AuftragKopf.Parameters.ParamByName('@RechnungNummer').Value := aRechnungNummer;
+    fIU_AuftragKopf.Parameters.ParamByName('@RechnungNetto0').Value := aRechnungNetto0;
+    fIU_AuftragKopf.Parameters.ParamByName('@RechnungNetto1').Value := aRechnungNetto1;
+    fIU_AuftragKopf.Parameters.ParamByName('@RechnungNetto2').Value := aRechnungNetto2;
+    fIU_AuftragKopf.Parameters.ParamByName('@RechnungNetto3').Value := aRechnungNetto3;
+    fIU_AuftragKopf.Parameters.ParamByName('@RechnungMwst1').Value := aRechnungMwst1;
+    fIU_AuftragKopf.Parameters.ParamByName('@RechnungMwst2').Value := aRechnungMwst2;
+    fIU_AuftragKopf.Parameters.ParamByName('@RechnungMwst3').Value := aRechnungMwst3;
+    fIU_AuftragKopf.Parameters.ParamByName('@RechnungBrutto1').Value := aRechnungBrutto1;
+    fIU_AuftragKopf.Parameters.ParamByName('@RechnungBrutto2').Value := aRechnungBrutto2;
+    fIU_AuftragKopf.Parameters.ParamByName('@RechnungBrutto3').Value := aRechnungBrutto3;
+    fIU_AuftragKopf.Parameters.ParamByName('@RechnungMwstSatz1').Value := aRechnungMwst1;
+    fIU_AuftragKopf.Parameters.ParamByName('@RechnungMwstSatz2').Value := aRechnungMwst2;
+    fIU_AuftragKopf.Parameters.ParamByName('@RechnungMwstSatz3').Value := aRechnungMwst3;
+    fIU_AuftragKopf.Parameters.ParamByName('@Endbetrag').Value := aEndbetrag;
+    fIU_AuftragKopf.Parameters.ParamByName('@SkontoTage').Value := aSkontoTage;
+    fIU_AuftragKopf.Parameters.ParamByName('@SkontoProzent').Value := aSkontoProzent;
+    fIU_AuftragKopf.Parameters.ParamByName('@NettoTage').Value := aNettoTage;
+    fIU_AuftragKopf.Parameters.ParamByName('@SkontoZiel').Value := aSkontoZiel;
+    fIU_AuftragKopf.Parameters.ParamByName('@SkontoAbzug').Value := aSkontoAbzug;
+    fIU_AuftragKopf.Parameters.ParamByName('@NettoZiel').Value := aNettoZiel;
+    fIU_AuftragKopf.Parameters.ParamByName('@Erledigt').Value := aErledigt;
+    fIU_AuftragKopf.Parameters.ParamByName('@FibuFertig').Value := aFibuFertig;
+    fIU_AuftragKopf.Parameters.ParamByName('@KuName3').Value := aKuName3;
+    fIU_AuftragKopf.Parameters.ParamByName('@Sprache').Value := aSprache;
+    fIU_AuftragKopf.Parameters.ParamByName('@MwstKz').Value := aMwstKz;
+    fIU_AuftragKopf.Parameters.ParamByName('@PaList01').Value := aPaList01;
+    fIU_AuftragKopf.Parameters.ParamByName('@PaList02').Value := aPaList02;
+    fIU_AuftragKopf.Parameters.ParamByName('@PaList03').Value := aPaList03;
+    fIU_AuftragKopf.Parameters.ParamByName('@PaList04').Value := aPaList04;
+    fIU_AuftragKopf.Parameters.ParamByName('@PaList05').Value := aPaList05;
+    fIU_AuftragKopf.Parameters.ParamByName('@PaList06').Value := aPaList06;
+    fIU_AuftragKopf.Parameters.ParamByName('@PaList07').Value := aPaList07;
+    fIU_AuftragKopf.Parameters.ParamByName('@PaList08').Value := aPaList08;
+    fIU_AuftragKopf.Parameters.ParamByName('@PaList09').Value := aPaList09;
+    fIU_AuftragKopf.Parameters.ParamByName('@PaList10').Value := aPaList10;
+    fIU_AuftragKopf.Parameters.ParamByName('@PaList11').Value := aPaList11;
+    fIU_AuftragKopf.Parameters.ParamByName('@PaList12').Value := aPaList12;
+    fIU_AuftragKopf.Parameters.ParamByName('@PaList13').Value := aPaList13;
+    fIU_AuftragKopf.Parameters.ParamByName('@PaList14').Value := aPaList14;
+    fIU_AuftragKopf.Parameters.ParamByName('@PaList15').Value := aPaList15;
+    fIU_AuftragKopf.Parameters.ParamByName('@PaList16').Value := aPaList16;
+    fIU_AuftragKopf.Parameters.ParamByName('@PaList17').Value := aPaList17;
+    fIU_AuftragKopf.Parameters.ParamByName('@PaList18').Value := aPaList18;
+    fIU_AuftragKopf.Parameters.ParamByName('@PaList19').Value := aPaList19;
+    fIU_AuftragKopf.Parameters.ParamByName('@PaList20').Value := aPaList20;
+    fIU_AuftragKopf.Parameters.ParamByName('@PaList21').Value := aPaList21;
+    fIU_AuftragKopf.Parameters.ParamByName('@PaList22').Value := aPaList22;
+    fIU_AuftragKopf.Parameters.ParamByName('@PaList23').Value := aPaList23;
+    fIU_AuftragKopf.Parameters.ParamByName('@PaList24').Value := aPaList24;
+    fIU_AuftragKopf.Parameters.ParamByName('@PaList25').Value := aPaList25;
+    fIU_AuftragKopf.Parameters.ParamByName('@PaList26').Value := aPaList26;
+    fIU_AuftragKopf.Parameters.ParamByName('@PaList27').Value := aPaList27;
+    fIU_AuftragKopf.Parameters.ParamByName('@PaList28').Value := aPaList28;
+    fIU_AuftragKopf.Parameters.ParamByName('@PaList29').Value := aPaList29;
+    fIU_AuftragKopf.Parameters.ParamByName('@PaList30').Value := aPaList30;
+    fIU_AuftragKopf.Parameters.ParamByName('@UmstId').Value := aUmstId;
+    fIU_AuftragKopf.Parameters.ParamByName('@AltRgKopf').Value := aAltRgKopf;
+    fIU_AuftragKopf.Parameters.ParamByName('@LeistVonDat').Value := aLeistVonDat;
+    fIU_AuftragKopf.Parameters.ParamByName('@LeistBisDat').Value := aLeistBisDat;
+    fIU_AuftragKopf.Parameters.ParamByName('@UsdEurKurs').Value := aUsdEurKurs;
+    fIU_AuftragKopf.Parameters.ParamByName('@UsdEndbetrag').Value := aUsdEndbetrag;
+    fIU_AuftragKopf.Parameters.ParamByName('@SammelKz').Value := aSammelKz;
+    fIU_AuftragKopf.Parameters.ParamByName('@SammelRgNr').Value := aSammelRgNr;
     fIU_AuftragKopf.ExecProc;
   except
     on E: Exception do
@@ -879,23 +878,27 @@ end;
 
 function TLafaktuDB.SaveAuftragPos(aBelegKopf: IFakturBelegKopf; aAuftragPos: TAuftragPos; aBelegArt: Char; aID: Integer = 0): Integer;
 begin
-  result := SaveAuftragPosPrim(aBelegKopf.LadisAuftrag.Nummer,
+  result := SaveAuftragPosPrim(
+    aBelegKopf.LadisAuftrag.Nummer,
     aBelegKopf.LadisAuftrag.Nummer, // aBelegNr
-    aAuftragPos.PosIndex, aBelegArt, aAuftragPos.LadisAuftragPos.LaNummer,
+    aAuftragPos.PosIndex,
+    aBelegArt,
+    aAuftragPos.LadisAuftragPos.LaNummer,
     // aLaNummer: integer;
     Strip(aAuftragPos.LadisAuftragPos.Bezeichnung),
     aAuftragPos.LadisAuftragPos.Menge, aAuftragPos.LadisAuftragPos.Einzelpreis,
     aAuftragPos.LadisAuftragPos.RabattPreis / 100,
     aAuftragPos.LadisAuftragPos.GesamtNetto / 100,
-    aAuftragPos.LadisAuftragPos.MwstKz, aAuftragPos.LadisAuftragPos.GesamtBrutto
-    / 100, Strip(aAuftragPos.LadisAuftragPos.Einheit),
+    aAuftragPos.LadisAuftragPos.MwstKz, aAuftragPos.LadisAuftragPos.GesamtBrutto / 100,
+    Strip(aAuftragPos.LadisAuftragPos.Einheit),
     aAuftragPos.LadisAuftragPos.BemerkungKennz,
     aAuftragPos.LadisAuftragPos.RabattProzentNeu,
     aAuftragPos.LadisAuftragPos.BiodataArbeit_,
     aAuftragPos.LadisAuftragPos.PaketFlag,
     Strip(aAuftragPos.LadisAuftragPos.StrukturKey),
-    aAuftragPos.LadisAuftragPos.EinzelUsd, aAuftragPos.LadisAuftragPos.GesamtUsd
-    / 100, aAuftragPos.Status, aAuftragPos.Ulfd, aID);
+    aAuftragPos.LadisAuftragPos.EinzelUsd,
+    aAuftragPos.LadisAuftragPos.GesamtUsd/ 100,
+    aAuftragPos.Status, aAuftragPos.Ulfd, aID);
 end;
 
 function TLafaktuDB.SaveAuftragPosPrim(aAuftragKopfNummer, aBelegNr, aPos: Integer; aBelegArt: Char; aLaNummer: Integer; const aBezeichnung: string; aMenge, aEinzelpreis, aRabattPreis, aGesamtNetto: extended; aMwstKz: Integer; aGesamtBrutto: extended; const aEinheit: string; aBemerkungKennz: Integer; aRabattProzent: extended; aBiodataArbeit_, aPaketFlag: Integer; const aStrukturKey: string; aEinzelUsd, aGesamtUsd: extended; aStatus: TLafaktuStatus; aUlfd: Integer; aID: Integer = 0): Integer;
@@ -903,7 +906,7 @@ var
   mFloatNumber: extended;
 begin
   fUI_AuftragPos.Parameters.ParamByName('@ID').Value := aID;
-  fUI_AuftragPos.Parameters.ParamByName('@BelegNr').Value := aBelegNr;
+  fUI_AuftragPos.Parameters.ParamByName('@BelegNr').Value := Abs(aBelegNr);
   fUI_AuftragPos.Parameters.ParamByName('@Pos').Value := aPos;
   fUI_AuftragPos.Parameters.ParamByName('@BelegArt').Value := aBelegArt;
   fUI_AuftragPos.Parameters.ParamByName('@LaNummer').Value := aLaNummer;
@@ -984,12 +987,12 @@ end;
 
 function TLafaktuDB.SaveGutPos(aBelegKopf: IFakturBelegKopf; aAuftragPos: TAuftragPos; aID: Integer = 0): Integer;
 begin
-  result := SaveAuftragPos(aBelegKopf, aAuftragPos, TLafaktu.cGutschrift, aID);
+  result := SaveAuftragPos(aBelegKopf, aAuftragPos, Char(aBelegKopf.BelegTyp), aID)
 end;
 
 function TLafaktuDB.SaveRgPos(aBelegKopf: IFakturBelegKopf; aAuftragPos: TAuftragPos; aID: Integer = 0): Integer;
 begin
-  result := SaveAuftragPos(aBelegKopf, aAuftragPos, TLafaktu.cRechnung, aID);
+  result := SaveAuftragPos(aBelegKopf, aAuftragPos, Char(aBelegKopf.BelegTyp), aID)
 end;
 
 procedure TLafaktuDB.SetBuchungSql(aQuery: TADOQuery);

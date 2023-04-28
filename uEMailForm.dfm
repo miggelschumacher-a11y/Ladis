@@ -40,7 +40,7 @@ object EmailF: TEmailF
         AlignWithMargins = True
         Left = 0
         Top = 0
-        Width = 1063
+        Width = 80
         Height = 19
         Margins.Left = 0
         Margins.Top = 0
@@ -54,7 +54,6 @@ object EmailF: TEmailF
         Font.Name = 'Tahoma'
         Font.Style = []
         ParentFont = False
-        ExplicitWidth = 80
       end
       object Panel4: TPanel
         Left = 0
@@ -69,7 +68,7 @@ object EmailF: TEmailF
           AlignWithMargins = True
           Left = 0
           Top = 0
-          Width = 369
+          Width = 122
           Height = 19
           Margins.Left = 0
           Margins.Top = 0
@@ -82,7 +81,6 @@ object EmailF: TEmailF
           Font.Name = 'Tahoma'
           Font.Style = []
           ParentFont = False
-          ExplicitWidth = 122
         end
         object lbxEmpfaenger: TListBox
           Left = 0
@@ -111,7 +109,7 @@ object EmailF: TEmailF
           AlignWithMargins = True
           Left = 3
           Top = 0
-          Width = 688
+          Width = 55
           Height = 19
           Margins.Top = 0
           Margins.Right = 0
@@ -123,7 +121,6 @@ object EmailF: TEmailF
           Font.Name = 'Tahoma'
           Font.Style = []
           ParentFont = False
-          ExplicitWidth = 55
         end
         object lbxAnhang: TListBox
           Left = 0
@@ -150,7 +147,7 @@ object EmailF: TEmailF
         AlignWithMargins = True
         Left = 3
         Top = 0
-        Width = 1060
+        Width = 130
         Height = 19
         Margins.Top = 0
         Margins.Right = 0
@@ -162,7 +159,6 @@ object EmailF: TEmailF
         Font.Name = 'Tahoma'
         Font.Style = []
         ParentFont = False
-        ExplicitWidth = 130
       end
       object grdVersandDaten: TStringGrid
         Left = 0

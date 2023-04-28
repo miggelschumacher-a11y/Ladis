@@ -4,26 +4,26 @@ interface
 
 uses
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs,
-  Data.DB, Data.Win.ADODB, uStringlistEx, uBasisAutoAction;
+  Data.DB, Data.Win.ADODB, uStringlistEx, uAutoAction, uAutoActionDB;
 
 type
   TAutoActionManager = class(TObject)
   private
+    fAutoActionDB: TAutoActionDB;
     fDB: TAdoConnection;
+    fFehlerListe: TStringlistEx;
     fSelectActionQuery: TADOQuery;
     fSelectActionSql: TStringlistEx;
-    fWhereActionSql: TStringlistEx;
     fSelectTodoActionQuery: TADOQuery;
     fSelectToDoActionSql: TStringlistEx;
+    fWhereActionSql: TStringlistEx;
     fWhereToDoActionSql: TStringlistEx;
-    fFehlerListe: TStringlistEx;
-    function ParseCurrentAction(const aActionText: string): TAutoAction;
     procedure AddFehler(const aText: string);
   public
     constructor Create(const aConnectionString: string); reintroduce;
     destructor Destroy; override;
-    procedure LadeActionListe;
     procedure Execute;
+    procedure LadeActionListe;
     class procedure StaticExecute(const aConnectionString: string);
   end;
 
@@ -31,7 +31,7 @@ type
 implementation
 
 uses
-  TypInfo, uAutoPruefbericht;
+  TypInfo;
 
 {
 ************************************************************************************************************************************************************************************************************************************************ TAutoActionManager ************************************************************************************************************************************************************************************************************************************************
@@ -78,10 +78,12 @@ begin
 
   fWhereToDoActionSql := TStringlistEx.Create();
   fFehlerListe := TStringlistEx.Create();
+  fAutoActionDB := TAutoActionDB.Create(nil);
 end;
 
 destructor TAutoActionManager.Destroy;
 begin
+  FreeAndNil(fAutoActionDB);
   FreeAndNil(fFehlerListe);
   FreeAndNil(fWhereToDoActionSql);
   FreeAndNil(fWhereActionSql);
@@ -99,41 +101,37 @@ begin
 end;
 
 procedure TAutoActionManager.Execute;
-var
-  mCurrentActionTyp : TAutoAction;
-  mCurrentAction : IAutoAction;
-  mPara : TAutoActionPara;
 begin
-  mPara := TAutoActionPara.Create;
-  try
-    mCurrentAction := TAutoPruefbericht.Create;
-    mCurrentAction.Execute(mPara);
-    exit;
-
-    LadeActionListe;
-    fSelectActionQuery.First;
-    while not fSelectActionQuery.Eof do begin
-      try
-        mCurrentActionTyp := ParseCurrentAction(fSelectActionQuery.FieldByName('Name').AsString);
-        case mCurrentActionTyp of
-          TAutoAction.Pruefbericht: mCurrentAction := TAutoPruefbericht.Create;
-          else
-          raise Exception.CreateFmt('TAutoActionManager.Execute -> Ungueltige Action: "%s"', [fSelectActionQuery.FieldByName('Name').AsString]);
-        end; // case
-
-        mCurrentAction.Execute(mPara);
-        fSelectActionQuery.Delete;
-      except
-        on E : Exception do begin
-          AddFehler(Format('ID %d --- %s',[fSelectActionQuery.FieldByName('ID').AsInteger, E.Message]));
-          fSelectActionQuery.Next;
-        end;
-      end; // try
-    end; //while
-  finally
-    mPara.Free;
-    mCurrentAction := nil;
-  end;
+//  mPara := TAutoActionPara.Create;
+//  try
+//    mCurrentAction := TAutoPruefbericht.Create;
+//    mCurrentAction.Execute(mPara);
+//    exit;
+//
+//    LadeActionListe;
+//    fSelectActionQuery.First;
+//    while not fSelectActionQuery.Eof do begin
+//      try
+//        mCurrentActionTyp := ParseCurrentAction(fSelectActionQuery.FieldByName('Name').AsString);
+//        case mCurrentActionTyp of
+//          TAutoAction.Pruefbericht: mCurrentAction := TAutoPruefbericht.Create;
+//          else
+//          raise Exception.CreateFmt('TAutoActionManager.Execute -> Ungueltige Action: "%s"', [fSelectActionQuery.FieldByName('Name').AsString]);
+//        end; // case
+//
+//        mCurrentAction.Execute(mPara);
+//        fSelectActionQuery.Delete;
+//      except
+//        on E : Exception do begin
+//          AddFehler(Format('ID %d --- %s',[fSelectActionQuery.FieldByName('ID').AsInteger, E.Message]));
+//          fSelectActionQuery.Next;
+//        end;
+//      end; // try
+//    end; //while
+//  finally
+//    mPara.Free;
+//    mCurrentAction := nil;
+//  end;
 end;
 
 procedure TAutoActionManager.LadeActionListe;
@@ -141,14 +139,6 @@ begin
   fSelectActionQuery.SQL.AddStrings(fSelectActionSql);
   fSelectActionQuery.Close;
   fSelectActionQuery.Open;
-end;
-
-function TAutoActionManager.ParseCurrentAction(const aActionText: string): TAutoAction;
-begin
-  result := TAutoAction.Ungueltig;
-
-  if(GetEnumName(TypeInfo(TAutoAction),Ord(TAutoAction.Pruefbericht)) = aActionText)then
-    result := TAutoAction.Pruefbericht;
 end;
 
 class procedure TAutoActionManager.StaticExecute(const aConnectionString: string);

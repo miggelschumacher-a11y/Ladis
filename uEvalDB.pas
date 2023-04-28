@@ -1210,21 +1210,27 @@ var
   mLadisProbenPruefauftrag : TLadisProbenPruefauftrag;
   mPruefsatz : TPruefsatz;
   s: string;
+  mPI64: int64;
 begin
+  if((aEvalData.Probe.Status = TProbeConst.TStatus.Geloescht)
+  and TryStrToInt64(GetPI(aEvalData.Probe.LadisProbe),mPI64))
+  and(mPI64 > 0)
+  then TPerformanceInfoData.StaticAlleLoeschen(fDB.ConnectionString, mPI64, fBenutzer);
+
   fqProbePruefauftrag.First;
   // Alle ProbenPruefauftraege aus der DB prüfen.
-  while not fqProbePruefauftrag.Eof do
-  begin
+  while not fqProbePruefauftrag.Eof
+  do begin
     i := fProbenPruefauftragsListeDB.IndexOf(MakeProbenPruefauftragIndex(aEvalData.Probe.LadisProbe ,fqProbePruefauftrag.FieldByName('P_ULfd').AsInteger));
-    if (i = -1) then
-    begin
+    if (i = -1)
+    then begin
       fInfo.Add('Fehler in "TEvalDB.DoProbenPruefauftragGeloeschte"');
       fInfo.Add(Format('fPI: "%s" -- P_Ulfd: "%d" Satz nicht gefunden!',[GetPI(aEvalData.Probe.LadisProbe),fqProbePruefauftrag.FieldByName('P_ULfd').AsInteger]));
       raise EEvalDB.Create(fInfo.Text);
     end;
     mLadisProbenPruefauftrag := TLadisProbenPruefauftrag(fProbenPruefauftragsListeDB.Objects[i]);
 
-    // Ist der ProbenPruefauftrag aus DB in der Liste der ProbenPruefauftraege aus Ladis vorhanden?
+    // Ist der ProbenPruefauftrag aus DB in der Liste der ProbenPruefauftraege aus Ladis vorhanden, oder ist die Probe gelöscht worden?
     if(   (mLadisProbenPruefauftrag.AnalyseNr <= 0)
        or (aEvalData.Probe.Status = TProbeConst.TStatus.Geloescht))
     then begin
@@ -1251,8 +1257,8 @@ begin
                                          fqProbePruefauftrag.FieldByName('Art').AsInteger);
 
       except
-        on E : Exception do
-          Trace('TEvalDB.DoProbenPruefauftragGeloeschte' + CRLF + E.Message);
+        on E : Exception
+        do Trace('TEvalDB.DoProbenPruefauftragGeloeschte' + CRLF + E.Message);
       end;
     end;//if
 
@@ -1605,22 +1611,6 @@ begin
           // Sperre anfordern
           fLock.Acquire;
           try
-            // Sind noch Proben in "fProbenListe"
-//            if (fProbenListe.Count > 0) then
-//            begin
-//              // Es sind noch Proben in "fProbenListe"
-//              mProbeGefunden := true;
-//              // Ersten Probensatz aus "fProbenListe" in Arbeitssatz kopieren
-//              mProbe := TProbe(fProbenListe.Objects[0]).Copy;
-//              fArbeitsProbe := mProbe.LadisProbe;
-//              // Ab hier wird jetzt mit fArbeitsProbe fortgefahren,
-//              // weshalb der Probensatz aus der Liste entfernt werden kann.
-//              // Speicher für ersten Probensatz freigeben
-//              fProbenListe.Objects[0].Free;
-//              // Ersten Probensatz aus"fProbenListe" löschen.
-//              fProbenListe.Delete(0);
-//            end; // if
-
             // Sind noch Proben in "fEvalDataList"
             if (fEvalDataList.Count > 0) then
             begin
@@ -1639,21 +1629,10 @@ begin
 
           if mProbeGefunden then
           begin
-            // TPerformanceInfoData wird verwendet und diese Klasse benutzt die VCL!
-            // Daher "Synchronize"
-//            Synchronize(PruefeProbe);
             PruefeProbe;
             // Die Methode "EvalEinenDatensatz" bekommt "ExecuteProbe" als Delegate übergeben.
             // ExecuteProbe arbeitet mit dem Feld "fArbeitsProbe", das weiter oben gesetzt wurde.
             EvalEinenDatensatz(ExecuteProbe);
-
-            // Loesche alle Versand-Einträge mit der aktuelle PI und der Ulfd = 0 und Analyse-Nr = 0
-//            TPbVersandDB.StaticDeleteDbEntry(self.fDB.ConnectionString,
-//                                             ValI(mProbe.GetPI),
-//                                             0, // ulfd
-//                                             0  // Analyse-Nr.
-//                                             );
-
           end;
 
           // Damit keine Probleme auftreten, unbedingt sperren!
@@ -1680,18 +1659,15 @@ begin
             fLock.Release;
           end;
 
-          if mPruefsatzGefunden then
-          begin
+          if mPruefsatzGefunden
+          then begin
             // Die Methode "EvalEinenDatensatz" bekommt "ExecutePruefsatz" als Delegate �bergeben.
             // ExecuteProbe arbeitet mit dem Feld "fArbeitPruefSatz", das weiter oben gesetzt wurde.
             EvalEinenDatensatz(ExecutePruefsatz);
             // MS 04.05.2020
             // Den Log-Punkt für den Druck des PBS setzen.
             if (mAktion = TAktion.akPBSgedruckt)
-            then
-              // TPerformanceInfoData wird verwendet und diese Klasse benutzt die VCL!
-              // Daher "Synchronize"
-              Synchronize(DoErstellZeitpunktPBS);
+            then DoErstellZeitpunktPBS;
           end; //if
         finally
           if Assigned(mProbe)
@@ -1776,34 +1752,28 @@ begin
   Clear(mPruefsatzDB, SizeOf(mPruefsatzDB));
   // Lade alle Pruefsaetze, die bereits f�r die aktuelle fPI in der DB sind.
   // "LadePruefSatz" wirft bei einem Fehler eine Exception.
-  if LadePruefSatz(GetPI(fArbeitPruefSatz), fArbeitPruefSatz)then
-  begin
+  if LadePruefSatz(GetPI(fArbeitPruefSatz), fArbeitPruefSatz)
+  then begin
     // Pruefsatz aus DB in Ladis-Struktur übertragen.
     CopyDbPruefsatz(mPruefsatzDB);
     // Laden der Messwerte eines Pruesatzes aus DB
     // "LadeMesswerte" wirft bei einem Fehler eine Exception.
-    if LadeMesswerte(GetPI(fArbeitPruefSatz), fArbeitPruefSatz.ULfd) then
-    begin
-      // Alle Messwerte aus DB in Ladis-Struktur �bertragen.
-      CopyDbMesswerte(mPruefsatzDB);
-    end;
+    if LadeMesswerte(GetPI(fArbeitPruefSatz), fArbeitPruefSatz.ULfd)
+    // Alle Messwerte aus DB in Ladis-Struktur �bertragen.
+    then CopyDbMesswerte(mPruefsatzDB);
   end;
 
   // Sind Änderungen in den PruefSatz-Daten (ohne Messwerte) vorhanden?
-  if IstPruefsatzGeaendert(fArbeitPruefSatz, mPruefsatzDB) then
-  begin
-    // Es sind Aenderungen in den PruefSatz-Daten (ohne Messwerte) vorhanden.
-    // "DoPruefsatz" wirft bei einem Fehler eine Exception.
-    DoPruefsatz(fArbeitPruefSatz);
-  end;
+  if IstPruefsatzGeaendert(fArbeitPruefSatz, mPruefsatzDB)
+  // Es sind Aenderungen in den PruefSatz-Daten (ohne Messwerte) vorhanden.
+  // "DoPruefsatz" wirft bei einem Fehler eine Exception.
+  then DoPruefsatz(fArbeitPruefSatz);
 
   // Sind �nderungen in den Messwerten vorhanden?
-  if IstMesswertGeaendert(fArbeitPruefSatz, mPruefsatzDB) then
-  begin
-    // Es sind �nderungen in den Messwerten vorhanden.
-    // "DoMesswerte" wirft bei einem Fehler eine Exception.
-    DoMesswerte(GetPI(fArbeitPruefSatz), fArbeitPruefSatz);
-  end;
+  if IstMesswertGeaendert(fArbeitPruefSatz, mPruefsatzDB)
+  // Es sind �nderungen in den Messwerten vorhanden.
+  // "DoMesswerte" wirft bei einem Fehler eine Exception.
+  then DoMesswerte(GetPI(fArbeitPruefSatz), fArbeitPruefSatz);
 end;
 
 procedure TEvalDB.FuellePruefsatzliste(aQuellListe: TStringList);

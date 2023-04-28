@@ -215,7 +215,7 @@ begin
     Inc(i);
     qrMail.Next;
   end;
-  TEmail.SendeEmailSMTP_Ex(aMail);
+  TEmail.StaticSendeEmailSMTP(aMail);
 end;
 
 class procedure TNMR_Data.SendMailEx(aMail: TStrings);

@@ -132,8 +132,8 @@ begin
   fSelectSql.Add(',AngelegtVon');
   fSelectSql.Add(',GueltigAb');
 
-  if (aLadeTyp = MitTemplate)  then
-    fSelectSql.Add(',Template');
+  if (aLadeTyp = MitTemplate)
+  then fSelectSql.Add(',Template');
 
   fSelectSql.Add(',Kategorie');
   fSelectSql.Add('FROM EmailTemplate_V');

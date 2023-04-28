@@ -63,6 +63,7 @@ type
     mtVersandDtlPortalBemerkung: TMemoField;
     mtVersandMstNotizVorhanden: TSmallintField;
     mtVersandMstAlleNotizen: TBlobField;
+    mtVersandMstVereinbarungen: TMemoField;
     procedure DataModuleCreate(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
     procedure mtVersandMstNewRecord(DataSet: TDataSet);
@@ -172,14 +173,14 @@ end;
 
 procedure TVersandData.DataModuleCreate(Sender: TObject);
 begin
-  if not mtVersandMst.Active then
-    mtVersandMst.CreateDataSet;
+  if not mtVersandMst.Active
+  then mtVersandMst.CreateDataSet;
 
-  if not mtVersandDtl.Active then
-    mtVersandDtl.CreateDataSet;
+  if not mtVersandDtl.Active
+  then mtVersandDtl.CreateDataSet;
 
-  if not mtAbschluss.Active then
-    mtAbschluss.CreateDataSet;
+  if not mtAbschluss.Active
+  then mtAbschluss.CreateDataSet;
 
   fPbVersandListe := TPbVersandListe.Create;
 end;
@@ -409,12 +410,12 @@ begin
   mtVersandMst.EmptyDataSet;
   mtVersandDtl.EmptyDataSet;
   fPbVersandListe.SortDatei;
-  for I := 0 to fPbVersandListe.Count-1 do
-  begin
+  for I := 0 to fPbVersandListe.Count-1
+  do begin
     mPbVersand := TPbVersand(fPbVersandListe[i]);
 
-    if not TryStrToInt(mPbVersand.Analyse, mAnalyseNr) then
-      raise EVersandData.CreateFmt('TVersandData.VersandlisteToDataset-> Datei "%s" --- Analysen-Nr. "%s" ist ungültig!',[mPbVersand.Datei,mPbVersand.Analyse]);
+    if not TryStrToInt(mPbVersand.Analyse, mAnalyseNr)
+    then raise EVersandData.CreateFmt('TVersandData.VersandlisteToDataset-> Datei "%s" --- Analysen-Nr. "%s" ist ungültig!',[mPbVersand.Datei,mPbVersand.Analyse]);
 
     FuelleDatasets(mPbVersand.Datei,
                    mPbVersand.KundeNr,

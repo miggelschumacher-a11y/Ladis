@@ -122,8 +122,8 @@ object Main: TMain
       end>
   end
   object Menu: TMainMenu
-    Left = 80
-    Top = 8
+    Left = 96
+    Top = 24
     object Dateimenue: TMenuItem
       Caption = '&Datei'
       object UpdateInternet: TMenuItem
@@ -640,6 +640,10 @@ object Main: TMain
         object DatenCheck1: TMenuItem
           Caption = 'Daten-Check'
           OnClick = DatenCheck1Click
+        end
+        object mnPruefProbenabschluss: TMenuItem
+          Caption = 'Pr'#252'fe Probenabschluss'
+          OnClick = mnPruefProbenabschlussClick
         end
       end
       object PIInAusLabImport1: TMenuItem

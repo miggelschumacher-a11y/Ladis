@@ -3,7 +3,7 @@ unit uProbeManager;
 interface
 
 uses uLadisDB, uProbe, JvDataSource, uPruefsatz, uKunde, uAnalyse, Classes,
-     uFehlerForm, uFehler, JvDBUltimGrid, Vcl.DBGrids, uException ;
+     uFehlerForm, uFehler, JvDBUltimGrid, Vcl.DBGrids, uException, uLadisProgressForm ;
 
 type
 //  ELadeEinenPruefauftrag = class(ELadisException)
@@ -17,6 +17,7 @@ type
   TProbeManager = class(TInterfacedObject)
   private
     fLadisDB: TLadisDB;
+    fLaufendeProbenListe: TProbenListe;
     fProbenListe: TProbenListe;
     fPruefsatzListe: TPruefsatzListe;
     fKundenListe: TKundenListe;
@@ -40,13 +41,14 @@ type
     Löscht die selektierten Daten aus mtPruef.
     Danach wird geprüft, ob es noch weitere Datensätze mit der PI, PB usw. in mtPuef gibt.
     Wenn nicht, wird ein Eintrag in die entsprechende Löschliste gemacht, die dann später per Message versendet wird.
-
     }
     procedure AuswahlLoeschen;
     procedure LadeEinenPruefauftrag(const aPI: string; aUlfd: Integer);
     procedure LadeEineProbe(const aPI: string);
     procedure ShowInfo(aOwner: TComponent; const aCaption: string = 'Info');
     procedure onDestroyFehlerForm(aSender: TObject);
+    procedure EvalProbenAbschluss;
+    class procedure StaticEvalProbenAbschluss; static;
     property LadisDB: TLadisDB read fLadisDB;
     property ProbenListe: TProbenListe read fProbenListe;
     property PruefsatzListe: TPruefsatzListe read fPruefsatzListe;
@@ -61,7 +63,7 @@ type
 implementation
 
 uses Forms, Windows, SysUtils, JclStrings, Typen, uNummernliste, Sonstig, Calls,
-  uConvertDatum, DateUtils, uInfoTextManager, Math, Menus, System.IOUtils,
+  uConvertDatum, DateUtils, uInfoTextManager, Math, Menus, System.IOUtils, NetzIO ,
   Variants, uFehlerMemData;
 
 {
@@ -108,10 +110,12 @@ begin
   fKundenListe := TKundenListe.Create();
   fAnalysenListe := TAnalysenListe.Create();
   fProbeManagerInfo := TProbeManagerInfo.Create('');
+  fLaufendeProbenListe := TProbenListe.Create();
 end;
 
 destructor TProbeManager.Destroy;
 begin
+  FreeAndNil(fLaufendeProbenListe);
   fProbeManagerInfo := nil;
   if Assigned(fInfoForm)
   then fInfoForm.Free;
@@ -127,7 +131,6 @@ end;
 Löscht die selektierten Daten aus mtPruef.
 Danach wird geprüft, ob es noch weitere Datensätze mit der PI, PB usw. in mtPuef gibt.
 Wenn nicht, wird ein Eintrag in die entsprechende Löschliste gemacht, die dann später per Message versendet wird.
-
 }
 procedure TProbeManager.AuswahlLoeschen;
 var
@@ -288,6 +291,10 @@ begin
   then Abbruch := true;
 end;
 
+procedure TProbeManager.EvalProbenAbschluss;
+begin
+end;
+
 procedure TProbeManager.LadeEinenPruefauftrag(const aPI: string; aUlfd: Integer);
 var
   mIndex: integer;
@@ -362,8 +369,8 @@ begin
   LadisDB.mtProbe.DisableControls;
   LadisDB.mtProbe.ReadOnly := False;
   try
-    for I := 1 to 12 do
-    begin
+    for I := 1 to 12
+    do begin
       mPIStr := Copy(IntToStr(aJahr), 3, 2);
       mPIStr := mPIStr + JclStrings.StrPadLeft(IntToStr(I), 2, '0');
       mPIStr := mPIStr + '010001';
@@ -372,13 +379,14 @@ begin
       mMonatJahrListe.Add(GetMJausDat(mLadisProbe.PIDat));
     end; // for
 
-    if (mMonatJahrListe.Count > 0) then
-    begin
+    if (mMonatJahrListe.Count > 0)
+    then begin
       ProbenListe.FuelleAusArchiv(mMonatJahrListe);
 
-      for I := 0 to ProbenListe.Count - 1 do
-        LadisDB.IU_Probe(ProbenListe[I]);
+      for I := 0 to ProbenListe.Count - 1
+      do LadisDB.IU_Probe(ProbenListe[I]);
     end;
+
     aDatasource.Dataset := LadisDB.mtProbe;
     LadisDB.mtProbe.ReadOnly := true;
     LadisDB.mtProbe.EnableControls;
@@ -661,6 +669,57 @@ end;
 procedure TProbeManager.SortPruefDataset(const aIndexFieldName: string);
 begin
   LadisDB.mtPruef.IndexFieldNames := aIndexFieldName;
+end;
+
+class procedure TProbeManager.StaticEvalProbenAbschluss;
+var
+  mFileSize : Integer;
+  mProbe: TProbe;
+begin
+  mFileSize := fFilesize(fProben);
+
+  mProbe:= TProbe.Create;
+  try
+    TLadisProgressForm.StaticShowProgressSingle('Proben abschliessen',
+                                                mFileSize,
+                                                'Prüfe Probenabschluss',
+                                                '', // aCaptionBottom1
+                                                true, // aShowMemo,
+                                                false, //aMemoScrollbars
+                                                true, // aShowButton
+                                                true, // aAutoClose
+                                                false, // aResizeable
+                                                true, // aFreeOnClose
+                                                '', // aButtonCaption
+                                                // TLadisProgressAction
+                                                procedure(aLadisProgressForm: TLadisProgressForm)
+                                                var
+                                                  pn, sn, i : Integer;
+                                                  found: Boolean;
+                                                  mProbensatz : ProbenType;
+                                                begin
+                                                  for sn := 1 to mFileSize-1
+                                                  do begin
+                                                    LoadProbe(sn, mProbensatz);
+                                                    mProbe.LadisProbe := mProbensatz;
+                                                    aLadisProgressForm.ProgressBar1.StepBy(1);
+                                                    aLadisProgressForm.Memo.Lines.Add(Format('Prüfe PI %s',[mProbe.GetPI]));
+                                                    Application.ProcessMessages;
+
+                                                    if mProbe.EvalAbschluss(aLadisProgressForm)
+                                                    then begin
+                                                      if aLadisProgressForm.Abbruch
+                                                      then break;
+
+                                                      mProbensatz.Abgeschlossen := 1;
+                                                      SaveProbe(sn,mProbensatz);
+                                                    end;//if
+                                                  end;
+                                                end// <<< TLadisProgressAction
+                                                );
+  finally
+    mProbe.Free;
+  end;
 end;
 
 
