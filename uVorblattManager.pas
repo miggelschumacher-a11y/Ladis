@@ -71,6 +71,7 @@ begin
   mVorblattForm.AnalyseVorblattID := aAnalyseVorblattID;
   mVorblattForm.AfterOkClick := aAfterOkClick;
   mVorblattForm.pnBottom.Visible := aOkButtonVisible;
+  mVorblattForm.btnOk.Visible := aOkButtonVisible;
   mVorblattForm.Caption := aCaption;
   mVorblattForm.CallerHandle := aCallerHandle;
 
