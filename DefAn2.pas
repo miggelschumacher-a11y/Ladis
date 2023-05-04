@@ -1847,15 +1847,11 @@ begin
 
   Load(snr);
   Merk:=Data;
-  Caption:=gx('1160:Eingabe/Korrektur der Analysen-Definition ')+Stri(Nr)+' '+
-           Strip(Kuerzel.Text);
+  Caption:=gx('1160:Eingabe/Korrektur der Analysen-Definition ')+Stri(Nr)+' '+ Strip(Kuerzel.Text);
 
   fAnalyseDB := TAnalyseDB.Create(Main.CurrentConString);
   if not fAnalyseDB.LadeAnalyseNummer(Data.Nummer)
-  then begin
-    //fAnalyseDB.SelectQuery.Insert;
-    SpeicherAnalyseDB(true {aForceInsert} ) ;
-  end;
+  then SpeicherAnalyseDB(true {aForceInsert} );
 
   srcAnalyse.DataSet := fAnalyseDB.SelectQuery;
 
@@ -1972,7 +1968,9 @@ begin
                           fAnalyseDB.SelectQuery.FieldByName('VorblattRef').AsInteger,
                           fAnalyseDB.SelectQuery.FieldByName('ID').AsInteger);
 
-    fAnalyseDB.SelectQuery.Cancel;
+    if (fAnalyseDB.SelectQuery.State in [dsInsert,dsEdit])
+    then fAnalyseDB.SelectQuery.Cancel;
+
     fAnalyseDB.LadeAnalyseNummer(Data.Nummer);
   end;
 
