@@ -358,6 +358,10 @@ object Main: TMain
         Caption = 'Test'
         OnClick = est2Click
       end
+      object mnProbenabschluss: TMenuItem
+        Caption = 'Pr'#252'fe Probenabschluss'
+        OnClick = mnProbenabschlussClick
+      end
     end
     object Datenerfassung1: TMenuItem
       Caption = 'D&atenerfassung'
@@ -640,10 +644,6 @@ object Main: TMain
         object DatenCheck1: TMenuItem
           Caption = 'Daten-Check'
           OnClick = DatenCheck1Click
-        end
-        object mnPruefProbenabschluss: TMenuItem
-          Caption = 'Pr'#252'fe Probenabschluss'
-          OnClick = mnPruefProbenabschlussClick
         end
       end
       object PIInAusLabImport1: TMenuItem

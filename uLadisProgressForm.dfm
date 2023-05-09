@@ -14,6 +14,7 @@ object LadisProgressForm: TLadisProgressForm
   OldCreateOrder = False
   Position = poScreenCenter
   OnClose = FormClose
+  OnCreate = FormCreate
   OnResize = FormResize
   PixelsPerInch = 96
   TextHeight = 13
@@ -30,9 +31,6 @@ object LadisProgressForm: TLadisProgressForm
     Align = alClient
     BevelOuter = bvNone
     TabOrder = 0
-    ExplicitTop = 10
-    ExplicitWidth = 754
-    ExplicitHeight = 436
     object pnPanel2: TJvPanel
       AlignWithMargins = True
       Left = 0
@@ -46,31 +44,31 @@ object LadisProgressForm: TLadisProgressForm
       Align = alTop
       BevelOuter = bvNone
       TabOrder = 0
-      ExplicitTop = 63
-      ExplicitWidth = 754
       object lbBottomPanel2: TLabel
         AlignWithMargins = True
         Left = 0
         Top = 35
-        Width = 74
+        Width = 422
         Height = 13
         Margins.Left = 0
         Margins.Top = 0
         Margins.Right = 0
         Align = alBottom
         Caption = 'lbBottomPanel2'
+        ExplicitWidth = 74
       end
       object lbTopPanel2: TLabel
         AlignWithMargins = True
         Left = 0
         Top = 0
-        Width = 58
+        Width = 422
         Height = 13
         Margins.Left = 0
         Margins.Top = 0
         Margins.Right = 0
         Align = alTop
         Caption = 'lbTopPanel2'
+        ExplicitWidth = 58
       end
       object ProgressBar2: TJvProgressBar
         Left = 0
@@ -79,7 +77,6 @@ object LadisProgressForm: TLadisProgressForm
         Height = 19
         Align = alClient
         TabOrder = 0
-        ExplicitWidth = 754
       end
     end
     object pnPanel1: TJvPanel
@@ -95,31 +92,31 @@ object LadisProgressForm: TLadisProgressForm
       Align = alTop
       BevelOuter = bvNone
       TabOrder = 1
-      ExplicitTop = 10
-      ExplicitWidth = 754
       object lbBottomPanel1: TLabel
         AlignWithMargins = True
         Left = 0
         Top = 35
-        Width = 74
+        Width = 422
         Height = 13
         Margins.Left = 0
         Margins.Top = 0
         Margins.Right = 0
         Align = alBottom
         Caption = 'lbBottomPanel1'
+        ExplicitWidth = 74
       end
       object lbTopPanel1: TLabel
         AlignWithMargins = True
         Left = 0
         Top = 0
-        Width = 58
+        Width = 422
         Height = 13
         Margins.Left = 0
         Margins.Top = 0
         Margins.Right = 0
         Align = alTop
         Caption = 'lbTopPanel1'
+        ExplicitWidth = 58
       end
       object ProgressBar1: TJvProgressBar
         Left = 0
@@ -128,7 +125,6 @@ object LadisProgressForm: TLadisProgressForm
         Height = 19
         Align = alClient
         TabOrder = 0
-        ExplicitWidth = 754
       end
     end
     object pnPanel3: TJvPanel
@@ -144,31 +140,31 @@ object LadisProgressForm: TLadisProgressForm
       Align = alTop
       BevelOuter = bvNone
       TabOrder = 2
-      ExplicitTop = 116
-      ExplicitWidth = 754
       object lbBottomPanel3: TLabel
         AlignWithMargins = True
         Left = 0
         Top = 35
-        Width = 74
+        Width = 422
         Height = 13
         Margins.Left = 0
         Margins.Top = 0
         Margins.Right = 0
         Align = alBottom
         Caption = 'lbBottomPanel3'
+        ExplicitWidth = 74
       end
       object lbTopPanel3: TLabel
         AlignWithMargins = True
         Left = 0
         Top = 0
-        Width = 58
+        Width = 422
         Height = 13
         Margins.Left = 0
         Margins.Top = 0
         Margins.Right = 0
         Align = alTop
         Caption = 'lbTopPanel3'
+        ExplicitWidth = 58
       end
       object ProgressBar3: TJvProgressBar
         Left = 0
@@ -177,7 +173,6 @@ object LadisProgressForm: TLadisProgressForm
         Height = 19
         Align = alClient
         TabOrder = 0
-        ExplicitWidth = 754
       end
     end
     object pnMemo: TJvPanel
@@ -185,7 +180,7 @@ object LadisProgressForm: TLadisProgressForm
       Left = 0
       Top = 168
       Width = 422
-      Height = 102
+      Height = 99
       Margins.Left = 0
       Margins.Top = 5
       Margins.Right = 0
@@ -194,33 +189,29 @@ object LadisProgressForm: TLadisProgressForm
       AutoSize = True
       BevelOuter = bvNone
       TabOrder = 3
-      ExplicitTop = 172
-      ExplicitWidth = 754
-      ExplicitHeight = 231
-      object Memo: TJvMemo
+      ExplicitHeight = 102
+      object Listbox: TJvListBox
         Left = 0
         Top = 0
         Width = 422
-        Height = 102
-        AutoSize = True
-        BevelInner = bvNone
-        BevelOuter = bvNone
+        Height = 99
         Align = alClient
         BorderStyle = bsNone
-        Lines.Strings = (
-          'Memo')
-        ParentColor = True
-        ReadOnly = True
+        Color = clBtnFace
+        ItemHeight = 13
+        Background.FillMode = bfmTile
+        Background.Visible = False
         TabOrder = 0
-        ExplicitHeight = 107
+        OnMouseDown = ListboxMouseDown
+        ExplicitHeight = 102
       end
     end
     object pnButton: TJvPanel
       AlignWithMargins = True
       Left = 0
-      Top = 275
+      Top = 272
       Width = 422
-      Height = 25
+      Height = 28
       Margins.Left = 0
       Margins.Top = 5
       Margins.Right = 0
@@ -228,9 +219,9 @@ object LadisProgressForm: TLadisProgressForm
       Align = alBottom
       BevelOuter = bvNone
       TabOrder = 4
-      ExplicitTop = 393
-      object btnAktion: TButton
-        Left = 160
+      ExplicitTop = 273
+      object btnAktion: TJvBitBtn
+        Left = 168
         Top = 0
         Width = 75
         Height = 25

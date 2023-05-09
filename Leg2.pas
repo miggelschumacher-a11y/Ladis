@@ -602,6 +602,8 @@ begin
   PrgZugriff.Items.Add('281=DB-Auswahl');
   // MS 30.01.2023
   PrgZugriff.Items.Add('282=Versand-BCC-Email-Adresse');
+  // MS 09.05.2023
+  PrgZugriff.Items.Add('283=Proben abschliessen');
 
   MaxIn:=0;
   SetFeld(KurzName,-1,0);
