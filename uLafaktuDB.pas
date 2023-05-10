@@ -869,9 +869,8 @@ begin
     fIU_AuftragKopf.Parameters.ParamByName('@SammelRgNr').Value := aSammelRgNr;
     fIU_AuftragKopf.ExecProc;
   except
-    on E: Exception do
-      raise ELafaktu.Create('TLafaktuDB.SaveAuftragKopfPrim' + #13#10 +
-        E.Message);
+    on E: Exception
+    do raise ELafaktu.Create('TLafaktuDB.SaveAuftragKopf' + #13#10 +  E.Message);
   end;
   result := fIU_AuftragKopf.Parameters.ParamByName('@ReturnID').Value;
 end;

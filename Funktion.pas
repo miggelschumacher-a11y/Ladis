@@ -277,8 +277,8 @@ type
     mnTestDB: TMenuItem;
     mnProduktionDB: TMenuItem;
     est2: TMenuItem;
-    mnPruefProbenabschluss: TMenuItem;
     mnVorblaetter: TMenuItem;
+    mnProbenabschluss: TMenuItem;
     procedure Merke;
     procedure MerkeKeyDown(Sender: TObject; var Key: Word;
                            Shift: TShiftState);
@@ -431,8 +431,8 @@ type
     procedure mnTestDBClick(Sender: TObject);
     procedure mnProduktionDBClick(Sender: TObject);
     procedure est2Click(Sender: TObject);
-    procedure mnPruefProbenabschlussClick(Sender: TObject);
     procedure mnVorblaetterClick(Sender: TObject);
+    procedure mnProbenabschlussClick(Sender: TObject);
   private
     { Private-Deklarationen }
     FprpConnectionString01 : string;
@@ -4023,6 +4023,22 @@ begin
     TPreisForm.StaticShowPreise(prpConnectionString01);
 end;
 
+procedure TMain.mnProbenabschlussClick(Sender: TObject);
+begin
+  if not CheckZugriff(283)
+  then begin
+    LadisMessage(cKeineBerechtigung + ' (283)!');
+    exit;
+  end;
+
+  Enabled := false;
+  try
+    TProbeManager.StaticEvalProbenAbschluss;
+  finally
+    Enabled := true;
+  end;
+end;
+
 procedure TMain.mnProduktionDBClick(Sender: TObject);
 begin
   setConnectionString(false); // false -> Kein Init-Call
@@ -4037,11 +4053,6 @@ begin
   end;
 
   TPruefBrow.StaticShow;
-end;
-
-procedure TMain.mnPruefProbenabschlussClick(Sender: TObject);
-begin
-  TProbeManager.StaticEvalProbenAbschluss;
 end;
 
 procedure TMain.mnTestDBClick(Sender: TObject);
@@ -4062,10 +4073,9 @@ end;
 
 procedure TMain.mnWirkstoffVerwaltungClick(Sender: TObject);
 begin
-  if(prpDevMode)then
-    TWirkstoffForm.StaticShow(prpConnectionString02)
-  else
-    TWirkstoffForm.StaticShow(prpConnectionString01);
+  if(prpDevMode)
+  then TWirkstoffForm.StaticShow(prpConnectionString02)
+  else TWirkstoffForm.StaticShow(prpConnectionString01);
 end;
 
 procedure TMain.LiesMichClick(Sender: TObject);

@@ -131,7 +131,7 @@ begin
                   GetEnumName(TypeInfo(TPreisSpaltenCSV),Ord(TPreisSpaltenCSV.VkPreis2)) + cDelimiterCSV +
                   GetEnumName(TypeInfo(TPreisSpaltenCSV),Ord(TPreisSpaltenCSV.SatzNr)));
 
-    TLadisProgressForm.StaticShowProgressSingleNoMemo('Preise',
+    TLadisProgressForm.StaticShowProgressSingleNoList('Preise',
                                                       AnalysenListe.Count,
                                                       'Erstelle Datensicherung --- Analysen-Preis-CSV-Daten',
                                                       '', // aCaptionBottom1
@@ -140,6 +140,7 @@ begin
                                                       false, // aResizeable
                                                       true, // aFreeOnClose
                                                       '', // aButtonCaption
+                                                      nil,// TLadisProgressOnCloseClick
                                                       // TLadisProgressAction
                                                       procedure(aLadisProgressForm: TLadisProgressForm)
                                                       var
@@ -150,7 +151,6 @@ begin
                                                           mAnalyse := AnalysenListe[i];
 
                                                           aLadisProgressForm.ProgressBar1.StepBy(1);
-                                                          aLadisProgressForm.Memo.Lines.Add(Format('Analyse %d --- %s',[mAnalyse.LadisAnalyse.Nummer,Strip(mAnalyse.LadisAnalyse.Oberbegriff)]));
                                                           Application.ProcessMessages;
 
                                                           if aLadisProgressForm.Abbruch
@@ -177,7 +177,7 @@ begin
                                                           mPaket := PaketList[i];
 
                                                           aLadisProgressForm.ProgressBar1.StepBy(1);
-                                                          aLadisProgressForm.Memo.Lines.Add(Format('Paket %d --- %s',[mPaket.LadisPaket.Nummer,RemoveDelimter(Strip(mPaket.LadisPaket.Kuerzel))]));
+                                                          aLadisProgressForm.Listbox.Items.Add(Format('Paket %d --- %s',[mPaket.LadisPaket.Nummer,RemoveDelimter(Strip(mPaket.LadisPaket.Kuerzel))]));
                                                           Application.ProcessMessages;
 
                                                           mCsvDaten.Add(cPreisKategorie01[TPreisKategorie01.pkago01Paket] + cDelimiterCSV +
@@ -201,7 +201,7 @@ begin
                                                           mFixPara := FixParaList[i];
 
                                                           aLadisProgressForm.ProgressBar1.StepBy(1);
-                                                          aLadisProgressForm.Memo.Lines.Add(Format('Fix-Para %d --- %s',[mFixPara.ListNr,RemoveDelimter(Strip(mFixPara.LadisParaFix.TextD))]));
+                                                          aLadisProgressForm.Listbox.Items.Add(Format('Fix-Para %d --- %s',[mFixPara.ListNr,RemoveDelimter(Strip(mFixPara.LadisParaFix.TextD))]));
                                                           Application.ProcessMessages;
 
                                                           mCsvDaten.Add(cPreisKategorie01[TPreisKategorie01.pkago01Fix] + cDelimiterCSV +

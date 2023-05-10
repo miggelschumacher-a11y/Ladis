@@ -46,7 +46,7 @@ type
     constructor Create(const aConnectionString : string); reintroduce;
     procedure AlleLoeschen(aPI: Int64; const aBenutzer: string);
     procedure DruckZeitpunktPBS(aPI : Int64; aAnalyseNr, aULfdNr : integer);
-    procedure ErstelleZeitpunktPB(aPI : Int64; aAnalyseNr, aULfdNr : integer);
+    procedure ErstelleZeitpunktPB(aPI: Int64; aAnalyseNr, aULfdNr: integer; const aBenutzer: string);
     procedure ErstelleZeitpunktFertigFuerVersand(aPI: Int64; aAnalyseNr, aULfdNr: integer; aZeitpunkt: TDatetime);
     procedure ErstelleZeitpunktVersand(aPI: Int64; aAnalyseNr, aULfdNr: integer; aZeitpunkt: TDatetime);
     function LadeDaten(aQuery: TADOQuery; aID: Integer; aPI: Int64; aAnalyseNr, aULfdNr, aGLIMS_SiteID: integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber, aGeloescht: Integer; aAutoCloseQuery: TAutoCloseQuery; aDruckZeitpunktPBS, aDatum: TDateTime; aGLIMS_SiteID_Groesser, aPA: Integer; const aTableHints: string = ''): Boolean;
@@ -62,7 +62,7 @@ type
     procedure SetStatus(aPI : Int64; aAnalyseNr, aULfdNr : integer; aStatus : TPerformanceInfoStatus);
     class function StaticAlleLoeschen(const aConnectionString: string; aPI: Int64; const aBenutzer: string): Boolean; static;
     class procedure StaticDruckZeitpunktPBS(const aConnectionString: string; aPI: Int64; aAnalyseNr, aULfdNr: integer); static;
-    class procedure StaticErstelleZeitpunktPB(const aConnectionString: string; aPI: Int64; aAnalyseNr, aULfdNr: integer); static;
+    class procedure StaticErstelleZeitpunktPB(const aConnectionString: string; aPI: Int64; aAnalyseNr, aULfdNr: integer; const aBenutzer: string); static;
     class procedure StaticErstelleZeitpunktFertigfuerVersand(const aConnectionString: string; aPI: Int64; aAnalyseNr, aULfdNr: integer; aZeitpunkt: TDatetime); static;
     class procedure StaticErstelleZeitpunktVersand(const aConnectionString: string; aPI: Int64; aAnalyseNr, aULfdNr: integer; aZeitpunkt: TDatetime); static;
     class procedure StaticProbeAbschliessen(const aConnectionString: string; aPI: Int64; aAnalyseNr, aULfdNr: integer); static;
@@ -152,6 +152,7 @@ begin
   fSelectSql.Add(',GLIMS_ImportiertWann');
   fSelectSql.Add(',MitarbeiterNr');
   fSelectSql.Add(',GLIMS_MitarbeiterNr');
+  fSelectSql.Add(',ErstellZeitpunktPB_Wer');
   fSelectSql.Add('FROM PerformanceInfo_V');
 
   qrPI.ConnectionString := aConnectionString;
@@ -295,7 +296,7 @@ begin
 end;
 
 {{
-Lädt alle Datensätze aus PerformanceInfo ab einem bestimmten Datum deren PA nicht gesetzt (0) ist.
+Lädt alle Datensätze aus PerformanceInfo ab einem bestimmten Datum  deren PA nicht gesetzt (0) ist.
 Versucht dann den Prüfsatz aus Ladis zu laden.
 Wenn das gelingt wird die PA-Nr aus Ladis in den DB-Datensatz eingetragen und gespeichert.
 }
@@ -401,7 +402,7 @@ begin
   qrArbeit.ExecSQL;
 end;
 
-procedure TPerformanceInfoData.ErstelleZeitpunktPB(aPI : Int64; aAnalyseNr, aULfdNr : integer);
+procedure TPerformanceInfoData.ErstelleZeitpunktPB(aPI: Int64; aAnalyseNr, aULfdNr: integer; const aBenutzer: string);
 begin
   // Ist der Infosatz vorhanden?
   if not LadeInfoSatz(aPI,aAnalyseNr,aULfdNr, TAutoCloseQuery.acqDoNotAutoCloseQuery)
@@ -417,13 +418,15 @@ begin
   qrArbeit.Sql.Clear;
   qrArbeit.Parameters.Clear;
   qrArbeit.Sql.Add('update PerformanceInfo_V set ');
-  qrArbeit.Sql.Add('  ErstellZeitpunktPB = getdate()');
+  qrArbeit.Sql.Add('   ErstellZeitpunktPB = getdate()');
+  qrArbeit.Sql.Add('  ,ErstellZeitpunktPB_Wer = :ErstellZeitpunktPB_Wer');
   qrArbeit.Sql.Add('where PI = :PI');
   qrArbeit.Sql.Add('and AnalyseNr = :AnalyseNr');
   qrArbeit.Sql.Add('and ULfdNr = :ULfdNr');
   qrArbeit.Parameters.ParamByName('PI').Value := aPI;
   qrArbeit.Parameters.ParamByName('AnalyseNr').Value := aAnalyseNr;
   qrArbeit.Parameters.ParamByName('ULfdNr').Value := aULfdNr;
+  qrArbeit.Parameters.ParamByName('ErstellZeitpunktPB_Wer').Value := aBenutzer;
   qrArbeit.ExecSQL;
 end;
 
@@ -1142,6 +1145,7 @@ begin
       mqPerf.SQL.Add(',GLIMS_ImportiertWann');
       mqPerf.SQL.Add(',MitarbeiterNr');
       mqPerf.SQL.Add(',GLIMS_MitarbeiterNr');
+      mqPerf.SQL.Add(',ErstellZeitpunktPB_Wer');
       mqPerf.SQL.Add('from PerformanceInfo_V WITH (ROWLOCK, HOLDLOCK )'); // Selected Rows will be locked.
       mqPerf.SQL.Add('where 1=1');
       mqPerf.SQL.Add('and PI = :PI');
@@ -1460,13 +1464,13 @@ begin
   end;
 end;
 
-class procedure TPerformanceInfoData.StaticErstelleZeitpunktPB(const aConnectionString: string; aPI: Int64; aAnalyseNr, aULfdNr: integer);
+class procedure TPerformanceInfoData.StaticErstelleZeitpunktPB(const aConnectionString: string; aPI: Int64; aAnalyseNr, aULfdNr: integer; const aBenutzer: string);
 var
   mPerformanceInfoData : TPerformanceInfoData;
 begin
   mPerformanceInfoData := TPerformanceInfoData.Create(aConnectionString);
   try
-    mPerformanceInfoData.ErstelleZeitpunktPB(aPI, aAnalyseNr, aULfdNr);
+    mPerformanceInfoData.ErstelleZeitpunktPB(aPI, aAnalyseNr, aULfdNr, aBenutzer);
   finally
     mPerformanceInfoData.Free;
   end;
@@ -1671,6 +1675,7 @@ end;
 
 
 end.
+
 
 
 

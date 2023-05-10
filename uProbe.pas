@@ -101,6 +101,7 @@ type
     class function Static_GetPI(aPiDat: TTag; aPiLfd: integer): string; overload;
     function ProbeExists(const aPI: string): Boolean;
     class function StaticProbeExists(const aPI: string): Boolean; static;
+    //1 Vorbereiten zum Probenbegleitschein-Druck
     procedure SortTermin;
     procedure SetProbePruefauftraegeByTermin;
     {{
@@ -334,6 +335,12 @@ var
   mAnalysenVorhanden: Boolean;
   mPruefSatz: TPruefSatz;
 begin
+  if (fLadisProbe.Abgeschlossen = 1)
+  then begin
+    result := false;
+    exit;
+  end;//if
+
   mPruefSatz:= TPruefSatz.Create();
   try
     mAlleAbgeschlossen := true;
@@ -343,10 +350,6 @@ begin
     do begin
       if aLadisProgressForm.Abbruch
       then exit;
-
-      aLadisProgressForm.ProgressBar2.StepBy(1);
-      aLadisProgressForm.Memo.Lines.Add(Format('PI %s --- Ulfd: %d',[GetPI,i]));
-      Application.ProcessMessages;
 
       if(fLadisProbe.PruefAuftrag[i].Art <= 0)
       then continue;
@@ -764,6 +767,7 @@ begin
   end; //for
 end;
 
+//1 Vorbereiten zum Probenbegleitschein-Druck
 procedure TProbe.SortTermin;
 begin
   PruefsatzListe.Sort(TPruefsatzListe.TSortTermin.Create);
