@@ -7534,6 +7534,12 @@ begin
                                nil, // aSprachen
                                mSeitenZaehler02);
 
+            TPerformanceInfoData.StaticErstelleZeitpunktPB(Main.CurrentConString,
+                                                           ValI(getPI_Nr),
+                                                           PSatz.Analyseart,
+                                                           PSatz.ULfd,
+                                                           Calls.ZugriffKomplettName);
+
             if mPDF_Drucker <> nil
             then begin
               fKundenToExcelPB := TStringlist.Create;
@@ -8146,7 +8152,8 @@ begin
                             TPerformanceInfoData.StaticErstelleZeitpunktPB(Main.CurrentConString,
                                                                            ValI(getPI_Nr),
                                                                            PSatz.Analyseart,
-                                                                           PSatz.ULfd);
+                                                                           PSatz.ULfd,
+                                                                           Calls.ZugriffKomplettName);
 
                             mMesswertPara.Clear;
                             mMesswertPara.Values['Status'] := IntToStr(Integer(TMesswertInfoStatus.misErledigt));
@@ -8286,7 +8293,8 @@ begin
                             TPerformanceInfoData.StaticErstelleZeitpunktPB(Main.CurrentConString,
                                                                            ValI(getPI_Nr),
                                                                            PSatz.Analyseart,
-                                                                           PSatz.ULfd);
+                                                                           PSatz.ULfd,
+                                                                           Calls.ZugriffKomplettName);
 
                             mMesswertPara.Clear;
                             mMesswertPara.Values['Status'] := IntToStr(Integer(TMesswertInfoStatus.misErledigt));
