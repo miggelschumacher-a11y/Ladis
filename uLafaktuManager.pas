@@ -2919,6 +2919,7 @@ begin
 
       mHilfsBelegKopf.LadisAuftrag := mBelegListe[i].LadisFakturAuftragType;
       mHilfsBelegKopf.Jahr := mBelegListe[i].Jahr;
+      mHilfsBelegKopf.DbID := fLafaktuDB.LadeKopf(mHilfsBelegKopf.GetNummer);
 
       DoExportBeleg( mHilfsBelegKopf,
                      aExportBelegKopfDB,

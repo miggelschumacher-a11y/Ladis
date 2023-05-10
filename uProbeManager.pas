@@ -678,8 +678,10 @@ var
   mVorlauf: Boolean;
 begin
   mAbbruch := false;
+  // mFileSize setzen (Laufende Proben)
   mFileSize := fFilesize(fProben);
   mVorlauf := true;
+  // Suche nach abzuschliessenden Proben starten
   TLadisProgressForm.StaticShowProgressSingle('Proben abschliessen',
                                               mFileSize,
                                               'Suche abzuschliessende Proben',
@@ -713,6 +715,7 @@ begin
                                                 aLadisProgressForm.Caption := 'Proben abschliessen';
                                                 aLadisProgressForm.ProgressBar1.Max := aLadisProgressForm.Listbox.Count;
                                                 aLadisProgressForm.btnAktion.Enabled := true;
+
                                                 if mVorlauf
                                                 and(aLadisProgressForm.Listbox.Count > 0)
                                                 then begin
@@ -727,6 +730,9 @@ begin
                                                     aLadisProgressForm.ProgressBar1.Position := 0;
                                                     aLadisProgressForm.btnAktion.Enabled := true;
                                                     aLadisProgressForm.SetAktionButtonCaption('Fenster schliessen');
+                                                    aLadisProgressForm.ListboxItemRightClick := nil;
+                                                    aLadisProgressForm.Listbox.Hint := '';
+                                                    aLadisProgressForm.Listbox.ShowHint := false;
                                                     exit;
                                                   end;//if
 
@@ -783,6 +789,7 @@ begin
                                                 mProbensatz : ProbenType;
                                                 mProbe: TProbe;
                                               begin
+                                                // Nach Proben suchen, die nicht abgeschlossen sind, aber jede ihre Analysen
                                                 mProbe:= TProbe.Create;
                                                 try
                                                   for sn := 1 to mFileSize-1
@@ -791,7 +798,7 @@ begin
                                                     mProbe.LadisProbe := mProbensatz;
                                                     aLadisProgressForm.ProgressBar1.StepBy(1);
                                                     Application.ProcessMessages;
-
+                                                    // Prüfe, ob die aktuelle Probe nicht abgeschlossen ist, aber jede ihre Analysen
                                                     if mProbe.EvalAbschluss(aLadisProgressForm)
                                                     then begin
 

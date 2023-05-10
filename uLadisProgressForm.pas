@@ -49,16 +49,12 @@ type
     fListboxItemRightClick: TLadisProgressListboxItemRightClick;
   public
     procedure ExecuteAutoClose;
-    class function StaticCreateProgress(const aFormularCaption: string; aMax1, aMax2, aMax3: Integer; const aCaptionTop1, aCaptionTop2, aCaptionTop3, aCaptionBottom1, aCaptionBottom2, aCaptionBottom3: string; aShowListbox, aListBoxScrollbars, aShowButton, aAutoClose, aResizeable, aFreeOnClose: Boolean; const aButtonCaption: string; aVisible: Boolean; aListboxItemLeftClick: TLadisProgressListboxItemLeftClick; aLadisProgressOnCloseClick: TLadisProgressOnCloseClick; aLadisProgressAction:
-        TLadisProgressAction; const aListboxHint: string; aListboxItemRightClick: TLadisProgressListboxItemRightClick): TLadisProgressForm; static;
-    class function StaticCreateProgressTriple(const aFormularCaption: string; aMax1, aMax2, aMax3: Integer; const aCaptionTop1, aCaptionTop2, aCaptionTop3, aCaptionBottom1, aCaptionBottom2, aCaptionBottom3: string; aShowListbox, aListBoxScrollbars, aShowButton, aAutoClose, aResizeable, aFreeOnClose: Boolean; const aButtonCaption: string; aListboxItemLeftClick: TLadisProgressListboxItemLeftClick; aLadisProgressOnCloseClick: TLadisProgressOnCloseClick; aLadisProgressAction: TLadisProgressAction;
-        const aListboxHint: string; aListboxItemRightClick: TLadisProgressListboxItemRightClick): TLadisProgressForm; static;
+    class function StaticCreateProgress(const aFormularCaption: string; aMax1, aMax2, aMax3: Integer; const aCaptionTop1, aCaptionTop2, aCaptionTop3, aCaptionBottom1, aCaptionBottom2, aCaptionBottom3: string; aShowListbox, aListBoxScrollbars, aShowButton, aAutoClose, aResizeable, aFreeOnClose: Boolean; const aButtonCaption: string; aVisible: Boolean; aListboxItemLeftClick: TLadisProgressListboxItemLeftClick; aLadisProgressOnCloseClick: TLadisProgressOnCloseClick; aLadisProgressAction: TLadisProgressAction; const aListboxHint: string; aListboxItemRightClick: TLadisProgressListboxItemRightClick): TLadisProgressForm; static;
+    class function StaticCreateProgressTriple(const aFormularCaption: string; aMax1, aMax2, aMax3: Integer; const aCaptionTop1, aCaptionTop2, aCaptionTop3, aCaptionBottom1, aCaptionBottom2, aCaptionBottom3: string; aShowListbox, aListBoxScrollbars, aShowButton, aAutoClose, aResizeable, aFreeOnClose: Boolean; const aButtonCaption: string; aListboxItemLeftClick: TLadisProgressListboxItemLeftClick; aLadisProgressOnCloseClick: TLadisProgressOnCloseClick; aLadisProgressAction: TLadisProgressAction; const aListboxHint: string; aListboxItemRightClick: TLadisProgressListboxItemRightClick): TLadisProgressForm; static;
     class function StaticShowProgressTripleNoNoList(const aFormularCaption: string; aMax1, aMax2, aMax3: Integer; const aCaptionTop1, aCaptionTop2, aCaptionTop3, aCaptionBottom1, aCaptionBottom2, aCaptionBottom3: string; aShowButton, aAutoClose, aResizeable, aFreeOnClose: Boolean; const aButtonCaption: string; aLadisProgressOnCloseClick: TLadisProgressOnCloseClick; aLadisProgressAction: TLadisProgressAction): TLadisProgressForm; static;
-    class function StaticShowProgressDouble(const aFormularCaption: string; aMax1, aMax2: Integer; const aCaptionTop1, aCaptionTop2, aCaptionBottom1, aCaptionBottom2: string; aShowListbox, aListBoxScrollbars, aShowButton, aAutoClose, aResizeable, aFreeOnClose: Boolean; const aButtonCaption: string; aListboxItemLeftClick: TLadisProgressListboxItemLeftClick; aLadisProgressOnCloseClick: TLadisProgressOnCloseClick; aLadisProgressAction: TLadisProgressAction; const aListboxHint: string;
-        aListboxItemRightClick: TLadisProgressListboxItemRightClick): TLadisProgressForm; static;
+    class function StaticShowProgressDouble(const aFormularCaption: string; aMax1, aMax2: Integer; const aCaptionTop1, aCaptionTop2, aCaptionBottom1, aCaptionBottom2: string; aShowListbox, aListBoxScrollbars, aShowButton, aAutoClose, aResizeable, aFreeOnClose: Boolean; const aButtonCaption: string; aListboxItemLeftClick: TLadisProgressListboxItemLeftClick; aLadisProgressOnCloseClick: TLadisProgressOnCloseClick; aLadisProgressAction: TLadisProgressAction; const aListboxHint: string; aListboxItemRightClick: TLadisProgressListboxItemRightClick): TLadisProgressForm; static;
     class function StaticShowProgressDoubleNoList(const aFormularCaption: string; aMax1, aMax2: Integer; const aCaptionTop1, aCaptionTop2, aCaptionBottom1, aCaptionBottom2: string; aShowButton, aAutoClose, aResizeable, aFreeOnClose: Boolean; const aButtonCaption: string; aLadisProgressOnCloseClick: TLadisProgressOnCloseClick; aLadisProgressAction: TLadisProgressAction): TLadisProgressForm; static;
-    class function StaticShowProgressSingle(const aFormularCaption: string; aMax1: Integer; const aCaptionTop1, aCaptionBottom1: string; aShowListbox, aListboxScrollbars, aShowButton, aAutoClose, aResizeable, aFreeOnClose: Boolean; const aButtonCaption: string; aListboxItemLeftClick: TLadisProgressListboxItemLeftClick; aLadisProgressOnCloseClick: TLadisProgressOnCloseClick; aLadisProgressAction: TLadisProgressAction; const aListboxHint: string; aListboxItemRightClick:
-        TLadisProgressListboxItemRightClick): TLadisProgressForm; static;
+    class function StaticShowProgressSingle(const aFormularCaption: string; aMax1: Integer; const aCaptionTop1, aCaptionBottom1: string; aShowListbox, aListboxScrollbars, aShowButton, aAutoClose, aResizeable, aFreeOnClose: Boolean; const aButtonCaption: string; aListboxItemLeftClick: TLadisProgressListboxItemLeftClick; aLadisProgressOnCloseClick: TLadisProgressOnCloseClick; aLadisProgressAction: TLadisProgressAction; const aListboxHint: string; aListboxItemRightClick: TLadisProgressListboxItemRightClick): TLadisProgressForm; static;
     class function StaticShowProgressSingleNoList(const aFormularCaption: string; aMax1: Integer; const aCaptionTop1, aCaptionBottom1: string; aShowButton, aAutoClose, aResizeable, aFreeOnClose: Boolean; const aButtonCaption: string; aLadisProgressOnCloseClick: TLadisProgressOnCloseClick; aLadisProgressAction: TLadisProgressAction): TLadisProgressForm; static;
     procedure SetAktionButtonCaption(const aCaption: string);
     property AutoClose: Boolean read fAutoClose write fAutoClose;
@@ -78,7 +74,7 @@ implementation
 {$R *.dfm}
 
 {
-************************************************************************************************************************************************************************************************************************************************ TLadisProgressForm ************************************************************************************************************************************************************************************************************************************************
+********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TLadisProgressForm **********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
 procedure TLadisProgressForm.btnAktionClick(Sender: TObject);
 begin
@@ -152,8 +148,7 @@ begin
   btnAktion.Left := pnButton.Left + pnButton.Width div 2 - btnAktion.Width div 2; // middle
 end;
 
-class function TLadisProgressForm.StaticCreateProgress(const aFormularCaption: string; aMax1, aMax2, aMax3: Integer; const aCaptionTop1, aCaptionTop2, aCaptionTop3, aCaptionBottom1, aCaptionBottom2, aCaptionBottom3: string; aShowListbox, aListBoxScrollbars, aShowButton, aAutoClose, aResizeable, aFreeOnClose: Boolean; const aButtonCaption: string; aVisible: Boolean; aListboxItemLeftClick: TLadisProgressListboxItemLeftClick; aLadisProgressOnCloseClick: TLadisProgressOnCloseClick;
-    aLadisProgressAction: TLadisProgressAction; const aListboxHint: string; aListboxItemRightClick: TLadisProgressListboxItemRightClick): TLadisProgressForm;
+class function TLadisProgressForm.StaticCreateProgress(const aFormularCaption: string; aMax1, aMax2, aMax3: Integer; const aCaptionTop1, aCaptionTop2, aCaptionTop3, aCaptionBottom1, aCaptionBottom2, aCaptionBottom3: string; aShowListbox, aListBoxScrollbars, aShowButton, aAutoClose, aResizeable, aFreeOnClose: Boolean; const aButtonCaption: string; aVisible: Boolean; aListboxItemLeftClick: TLadisProgressListboxItemLeftClick; aLadisProgressOnCloseClick: TLadisProgressOnCloseClick; aLadisProgressAction: TLadisProgressAction; const aListboxHint: string; aListboxItemRightClick: TLadisProgressListboxItemRightClick): TLadisProgressForm;
 begin
   result := TLadisProgressForm.Create(Application);
   result.Caption := aFormularCaption;
@@ -208,8 +203,7 @@ begin
   end;
 end;
 
-class function TLadisProgressForm.StaticCreateProgressTriple(const aFormularCaption: string; aMax1, aMax2, aMax3: Integer; const aCaptionTop1, aCaptionTop2, aCaptionTop3, aCaptionBottom1, aCaptionBottom2, aCaptionBottom3: string; aShowListbox, aListBoxScrollbars, aShowButton, aAutoClose, aResizeable, aFreeOnClose: Boolean; const aButtonCaption: string; aListboxItemLeftClick: TLadisProgressListboxItemLeftClick; aLadisProgressOnCloseClick: TLadisProgressOnCloseClick; aLadisProgressAction:
-    TLadisProgressAction; const aListboxHint: string; aListboxItemRightClick: TLadisProgressListboxItemRightClick): TLadisProgressForm;
+class function TLadisProgressForm.StaticCreateProgressTriple(const aFormularCaption: string; aMax1, aMax2, aMax3: Integer; const aCaptionTop1, aCaptionTop2, aCaptionTop3, aCaptionBottom1, aCaptionBottom2, aCaptionBottom3: string; aShowListbox, aListBoxScrollbars, aShowButton, aAutoClose, aResizeable, aFreeOnClose: Boolean; const aButtonCaption: string; aListboxItemLeftClick: TLadisProgressListboxItemLeftClick; aLadisProgressOnCloseClick: TLadisProgressOnCloseClick; aLadisProgressAction: TLadisProgressAction; const aListboxHint: string; aListboxItemRightClick: TLadisProgressListboxItemRightClick): TLadisProgressForm;
 begin
   result := TLadisProgressForm.StaticCreateProgress(aFormularCaption,
                                                     aMax1,
@@ -237,8 +231,7 @@ begin
                                                     );
 end;
 
-class function TLadisProgressForm.StaticShowProgressDouble(const aFormularCaption: string; aMax1, aMax2: Integer; const aCaptionTop1, aCaptionTop2, aCaptionBottom1, aCaptionBottom2: string; aShowListbox, aListBoxScrollbars, aShowButton, aAutoClose, aResizeable, aFreeOnClose: Boolean; const aButtonCaption: string; aListboxItemLeftClick: TLadisProgressListboxItemLeftClick; aLadisProgressOnCloseClick: TLadisProgressOnCloseClick; aLadisProgressAction: TLadisProgressAction; const aListboxHint:
-    string; aListboxItemRightClick: TLadisProgressListboxItemRightClick): TLadisProgressForm;
+class function TLadisProgressForm.StaticShowProgressDouble(const aFormularCaption: string; aMax1, aMax2: Integer; const aCaptionTop1, aCaptionTop2, aCaptionBottom1, aCaptionBottom2: string; aShowListbox, aListBoxScrollbars, aShowButton, aAutoClose, aResizeable, aFreeOnClose: Boolean; const aButtonCaption: string; aListboxItemLeftClick: TLadisProgressListboxItemLeftClick; aLadisProgressOnCloseClick: TLadisProgressOnCloseClick; aLadisProgressAction: TLadisProgressAction; const aListboxHint: string; aListboxItemRightClick: TLadisProgressListboxItemRightClick): TLadisProgressForm;
 begin
   result := TLadisProgressForm.StaticCreateProgress(aFormularCaption,
                                                     aMax1,
@@ -294,8 +287,7 @@ begin
                                                     );
 end;
 
-class function TLadisProgressForm.StaticShowProgressSingle(const aFormularCaption: string; aMax1: Integer; const aCaptionTop1, aCaptionBottom1: string; aShowListbox, aListboxScrollbars, aShowButton, aAutoClose, aResizeable, aFreeOnClose: Boolean; const aButtonCaption: string; aListboxItemLeftClick: TLadisProgressListboxItemLeftClick; aLadisProgressOnCloseClick: TLadisProgressOnCloseClick; aLadisProgressAction: TLadisProgressAction; const aListboxHint: string; aListboxItemRightClick:
-    TLadisProgressListboxItemRightClick): TLadisProgressForm;
+class function TLadisProgressForm.StaticShowProgressSingle(const aFormularCaption: string; aMax1: Integer; const aCaptionTop1, aCaptionBottom1: string; aShowListbox, aListboxScrollbars, aShowButton, aAutoClose, aResizeable, aFreeOnClose: Boolean; const aButtonCaption: string; aListboxItemLeftClick: TLadisProgressListboxItemLeftClick; aLadisProgressOnCloseClick: TLadisProgressOnCloseClick; aLadisProgressAction: TLadisProgressAction; const aListboxHint: string; aListboxItemRightClick: TLadisProgressListboxItemRightClick): TLadisProgressForm;
 begin
   result := TLadisProgressForm.StaticCreateProgress(aFormularCaption,
                                                     aMax1,
@@ -380,6 +372,7 @@ begin
 end;
 
 end.
+
 
 
 
