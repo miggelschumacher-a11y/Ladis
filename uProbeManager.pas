@@ -716,10 +716,9 @@ begin
                                                 aLadisProgressForm.ProgressBar1.Max := aLadisProgressForm.Listbox.Count;
                                                 aLadisProgressForm.btnAktion.Enabled := true;
 
-                                                if mVorlauf
+                                                if not mVorlauf
                                                 and(aLadisProgressForm.Listbox.Count > 0)
                                                 then begin
-                                                  mVorlauf := false;
                                                   aLadisProgressForm.SetAktionButtonCaption('Abbruch');
 
                                                   if not LadisJaNein(Format('%d Proben abschliessen?',[aLadisProgressForm.Listbox.Count]))
@@ -827,6 +826,7 @@ begin
                                                   end;
                                                 finally
                                                   mProbe.Free;
+                                                  mVorlauf := false;
                                                 end;
                                               end,// <<< TLadisProgressAction
                                               'Linksklick öffnet Probe / Rechtsklick löscht Zeile', // aListboxHint

@@ -101,6 +101,7 @@ type
     class function Static_GetPI(aPiDat: TTag; aPiLfd: integer): string; overload;
     function ProbeExists(const aPI: string): Boolean;
     class function StaticProbeExists(const aPI: string): Boolean; static;
+    //1 Vorbereiten zum Probenbegleitschein-Druck
     procedure SortTermin;
     procedure SetProbePruefauftraegeByTermin;
     {{
@@ -766,6 +767,7 @@ begin
   end; //for
 end;
 
+//1 Vorbereiten zum Probenbegleitschein-Druck
 procedure TProbe.SortTermin;
 begin
   PruefsatzListe.Sort(TPruefsatzListe.TSortTermin.Create);
