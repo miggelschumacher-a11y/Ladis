@@ -356,16 +356,13 @@ begin
 
       if mPruefSatz.LoadPruefsatz(GetPruefKey(fLadisProbe.PiDat,fLadisProbe.PiLfd,i))
       then begin
-        if(mPruefSatz.LadisPruefsatz.Status = fLadisProbe.PruefAuftrag[i].Status)
-        then begin
-          mAnalysenVorhanden := true;
+        mAnalysenVorhanden := true;
 
-        //   TPruefStatus = ( psOffen, psFertig, psZu, psKorr, psAll);
-          if not (fLadisProbe.PruefAuftrag[i].Status = Integer(TPruefStatus.psZu))
-          then begin
-            mAlleAbgeschlossen := false;
-            break;
-          end;//if
+      //   TPruefStatus = ( psOffen, psFertig, psZu, psKorr, psAll);
+        if not (fLadisProbe.PruefAuftrag[i].Status = Integer(TPruefStatus.psZu))
+        then begin
+          mAlleAbgeschlossen := false;
+          break;
         end;//if
       end;//if
     end;//for
