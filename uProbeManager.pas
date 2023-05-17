@@ -778,9 +778,10 @@ begin
                                                       end; //for
                                                       // Proben-Archiv öffnen
                                                       OpenArchiv(GetMjAusDat(mProbensatz.PiDat));
-                                                      // Probe in Arciv speichern
+                                                      // Probe in Archiv speichern
                                                       AddArchiv(mProbensatz, mPrArr);
                                                       // Probe aus offenen Daten löschen
+                                                      mProbe.LadisProbe := mProbensatz;
                                                       DelOffen(mProbe.SatzNr, mProbensatz, mPrArr);
                                                       aLadisProgressForm.Listbox.Items[i] := Format('PI %s abgeschlossen',[mProbe.GetPI]);
                                                       Inc(mAnzahlAbgeschlossen);
@@ -820,7 +821,8 @@ begin
                                                     aLadisProgressForm.ProgressBar1.StepBy(1);
                                                     Application.ProcessMessages;
                                                     // Prüfe, ob die aktuelle Probe nicht abgeschlossen ist, aber jede ihre Analysen
-                                                    if mProbe.EvalAbschluss(aLadisProgressForm)
+                                                    if mProbe.EvalAbschluss(false, // aAbschlussWennKeineAnalysenVorhanden
+                                                                            aLadisProgressForm)
                                                     then begin
                                                       if aLadisProgressForm.Abbruch
                                                       then begin
@@ -1004,7 +1006,8 @@ exit;
                                                     aLadisProgressForm.ProgressBar1.StepBy(1);
                                                     Application.ProcessMessages;
                                                     // Prüfe, ob die aktuelle Probe nicht abgeschlossen ist, aber jede ihre Analysen
-                                                    if mProbe.EvalAbschluss(aLadisProgressForm)
+                                                    if mProbe.EvalAbschluss(false, //aAbschlussWennKeineAnalysenVorhanden
+                                                                            aLadisProgressForm)
                                                     then begin
 
                                                       if aLadisProgressForm.Abbruch

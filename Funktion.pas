@@ -11948,7 +11948,7 @@ var
   mPiStr : string;
   mPB_NummerStr : string;
   mULfdNrStr : string;
-  mPB_Nummer : integer;
+  mPB_Nummer : int64;
   mULfdNr: Integer;
   mStatus: integer;
   mStatusStr: string;
@@ -11985,7 +11985,8 @@ begin
         then raise Exception.CreateFmt('Datei: %s -> Zeile: %d -> PI nicht gefunden!', [cOrdner + cDatei, i]);
 
         mPB_NummerStr := Trim(mCsvReader.GetValue('alte PB-Nr.', i));
-        if (Length(mPB_NummerStr) <> 10)or(not TryStrToInt(mPB_NummerStr,mPB_Nummer))
+        if (Length(mPB_NummerStr) <> 10)
+        or(not TryStrToInt64(mPB_NummerStr,mPB_Nummer))
         then raise Exception.CreateFmt('Datei: %s -> Zeile: %d -> PB-Nummer ist ungültig!', [cOrdner + cDatei, i]);
 
         mULfdNrStr := Trim(mCsvReader.GetValue('ULfd', i));
@@ -12149,30 +12150,36 @@ end;
 //MD 22.09.2011 Ende
 
 //XF 28.09.2016 Beginn
-procedure prcDoPBAustauch(ArchivMj : TMonatJahr; Pist, Pbst, PbNeust : astring);
+procedure prcDoPBAustauch(aArchivMj : TMonatJahr;
+                          aPIst,
+                          aPBst,
+                          aNeuPBst : astring);
 var
-  PiSnr, PbSnr, ii, PBFound : integer;
+  PiSnr, PbSnr, j, ii, PBFound : integer;
   PBAltDatum, PBNeuDatum : TTag;
   PruefSatz : PruefType;
   ProbenSatz : ProbenType;
+  mProbe: TProbe;
+  mPrArr: PruefArraySatznrType;
+  mAbgeschlossen : Boolean;
 begin
-  if ArchivMj>0
-    then OpenArchiv(ArchivMj);
+  if aArchivMj>0
+    then OpenArchiv(aArchivMj);
 
-  if ArchivMj=0
-    then PiSnr:=ProbPiVz.ReadStr(Pist)
-    else PiSnr:=ArProbPiVz.ReadStr(Pist);
+  if aArchivMj=0
+    then PiSnr:=ProbPiVz.ReadStr(aPIst)
+    else PiSnr:=ArProbPiVz.ReadStr(aPIst);
 
   if PiSnr=0 then
   begin
-    trace('PB-Austauschen; [PI:'+Pist+']; [AltPB:'+Pbst+']; [NeuPB:'+PbNeust+']; [PI nicht gefunden]');
+    trace('PB-Austauschen; [PI:'+aPIst+']; [AltPB:'+aPBst+']; [NeuPB:'+aNeuPBst+']; [PI nicht gefunden]');
   end
   else begin
     //ULfd:=Vali(InputBox('PB-Nummer nachtragen','lfd. Zeile in dieser PI (1-30):',''));
     //
-    PBAltDatum := DatumVali(Copy(Pbst,5,2)+'.'+Copy(Pbst,3,2)+'.20'+Copy(Pbst,1,2));
-    PBNeuDatum := DatumVali(Copy(PbNeust,5,2)+'.'+Copy(PbNeust,3,2)+'.20'+Copy(PbNeust,1,2));
-    if ArchivMj=0
+    PBAltDatum := DatumVali(Copy(aPBst,5,2)+'.'+Copy(aPBst,3,2)+'.20'+Copy(aPBst,1,2));
+    PBNeuDatum := DatumVali(Copy(aNeuPBst,5,2)+'.'+Copy(aNeuPBst,3,2)+'.20'+Copy(aNeuPBst,1,2));
+    if aArchivMj=0
       then LoadProbe(PiSnr,ProbenSatz)
       else LoadArProbe(PiSnr,ProbenSatz);
     //
@@ -12182,24 +12189,23 @@ begin
       if (ProbenSatz.PruefAuftrag[ii].Art > 0) then
       begin
         if ((PBAltDatum = ProbenSatz.PruefAuftrag[ii].PBDat) and
-           (Vali(Copy(Pbst,7,4)) = ProbenSatz.PruefAuftrag[ii].PBLfd)) then
-        begin
+           (Vali(Copy(aPBst,7,4)) = ProbenSatz.PruefAuftrag[ii].PBLfd))
+        then begin
           PBFound := 1;
           ProbenSatz.PruefAuftrag[ii].PBDat := PBNeuDatum;
-          ProbenSatz.PruefAuftrag[ii].PBLfd := Vali(Copy(PbNeust,7,4));
-          Probensatz.PruefAuftrag[ii].Status:= 1; //Status auf erfasst setzen
-          if ArchivMj=0
-            then SaveProbe(PiSnr,ProbenSatz)
-            else SaveArProbe(PiSnr,ProbenSatz);
+          ProbenSatz.PruefAuftrag[ii].PBLfd := Vali(Copy(aNeuPBst,7,4));
 
-          trace('PB-Austauschen; [PI:'+Pist+']; [AltPB:'+Pbst+']; [NeuPB:'+PbNeust+']; [ProbenSatz ausgetauscht]');
+          if(Probensatz.PruefAuftrag[ii].Status < 1)
+          then Probensatz.PruefAuftrag[ii].Status:= 1; //Status auf erfasst setzen
 
-          if ArchivMj=0
-            then PbSnr:=PruefVz.ReadStr(GetPruefKey(ProbenSatz.PIDat, ProbenSatz.PiLfd, ii))
-            else PbSnr:=ArPruefVz.ReadStr(GetPruefKey(ProbenSatz.PiDat, ProbenSatz.PiLfd, ii));
+          trace('PB-Austauschen; [PI:'+aPIst+']; [AltPB:'+aPBst+']; [NeuPB:'+aNeuPBst+']; [ProbenSatz ausgetauscht]');
 
-          if ArchivMj=0 then
-          begin
+          if aArchivMj=0
+          then PbSnr:=PruefVz.ReadStr(GetPruefKey(ProbenSatz.PIDat, ProbenSatz.PiLfd, ii))
+          else PbSnr:=ArPruefVz.ReadStr(GetPruefKey(ProbenSatz.PiDat, ProbenSatz.PiLfd, ii));
+
+          if aArchivMj=0
+          then begin
             fSeek(fPruef, PbSnr);
             fRead(fPruef, PruefSatz);
           end
@@ -12210,9 +12216,12 @@ begin
 
           PruefSatz.PbDat := ProbenSatz.PruefAuftrag[ii].PBDat;
           PruefSatz.PbLfd := ProbenSatz.PruefAuftrag[ii].PBLfd;
-          PruefSatz.Status:= 1;
-          if ArchivMj=0 then
-          begin
+
+          if(PruefSatz.Status < 1)
+          then PruefSatz.Status:= 1;
+
+          if aArchivMj=0
+          then begin
             fSeek(fPruef, PbSnr);
             fWrite(fPruef, PruefSatz);
           end
@@ -12221,12 +12230,49 @@ begin
             fWrite(fArPruef, PruefSatz);
           end;
 
-          trace('PB-Austauschen; [PI:'+Pist+']; [AltPB:'+Pbst+']; [NeuPB:'+PbNeust+']; [PruefSatz ausgetauscht]');
+          trace('PB-Austauschen; [PI:'+aPIst+']; [AltPB:'+aPBst+']; [NeuPB:'+aNeuPBst+']; [PruefSatz ausgetauscht]');
 
         end;
       end;
       ii := ii + 1;
     until ((PBFound > 0) or (ii > MaxPruefAuftrag));
+
+    if (PBFound > 0)
+    then begin
+      if (aArchivMj > 0)
+      then SaveArProbe(PiSnr,ProbenSatz)
+      else SaveProbe(PiSnr,ProbenSatz);
+
+//      mProbe:= TProbe.Create;
+//      try
+//        mProbe.LadisProbe := ProbenSatz;
+//        mAbgeschlossen := mProbe.EvalAbschluss(false); //false -> aAbschlussWennKeineAnalysenVorhanden
+//        ProbenSatz := mProbe.LadisProbe;
+//
+//        if mAbgeschlossen
+//        then ProbenSatz.Abgeschlossen := 1;
+//
+//        if (aArchivMj > 0)
+//        then SaveArProbe(PiSnr,ProbenSatz)
+//        else begin
+//          if (ProbenSatz.Abgeschlossen = 1)
+//          then begin
+//            Clear(mPrArr, Sizeof(mPrArr));
+//            for j := 1 to MaxPruefAuftrag
+//            do begin
+//              if (Probensatz.PruefAuftrag[j].Art > 0)
+//              then mPrArr[j] := PruefVz.ReadStr(GetPruefKey(Probensatz.PiDat, Probensatz.PiLfd, j));
+//            end; //for
+//
+//            DelOffen(PiSnr, Probensatz, mPrArr);
+//            AddArchiv(ProbenSatz, mPrArr);
+//          end
+//          else SaveProbe(PiSnr,ProbenSatz);
+//        end;
+//      finally
+//        mProbe.Free;
+//      end;
+    end;//if
     //
   end;
   //
@@ -12235,7 +12281,7 @@ end;
 procedure TMain.PBNummeraustauschen1Click(Sender: TObject);
 var ArchivMj : TMonatJahr;
     PBAltDatum, PBNeuDatum : TTag;
-    Pist, Pbst, PbNeust : astring;
+    Pist, Pbst, PbNeust,s : astring;
     fnStl : TStringlist;
     h : integer;
 begin
@@ -12279,17 +12325,22 @@ begin
       //
       if (FileExists('C:\TEMP\AUSTAUSCH_PBLISTE.TXT') = false) then exit;
       fnStl:=TStringlist.Create;
-      fnStl.LoadFromFile('C:\TEMP\AUSTAUSCH_PBLISTE.TXT');
-      for h:=0 to fnStl.Count-1 do
-      begin
-        if (Length(fnStl[h]) = 32) then
+      try
+        fnStl.LoadFromFile('C:\TEMP\AUSTAUSCH_PBLISTE.TXT');
+        for h:=0 to fnStl.Count-1 do
         begin
-          Pist    := Copy(fnStl[h], 1, 10);
-          Pbst    := Copy(fnStl[h], 12,10);
-          PbNeust := Copy(fnStl[h], 23,10);
-          //
-          prcDoPBAustauch(ArchivMj, Pist, Pbst, PbNeust);
+          s := Trim(fnStl[h]);
+          if (Length(s) = 32) then
+          begin
+            Pist    := Copy(s, 1, 10);
+            Pbst    := Copy(s,12,10);
+            PbNeust := Copy(s, 23,10);
+            //
+            prcDoPBAustauch(ArchivMj, Pist, Pbst, PbNeust);
+          end;
         end;
+      finally
+        fnStl.Free;
       end;
       ZurInfo('Prozess fertig!');
     end;
