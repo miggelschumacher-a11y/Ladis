@@ -70,7 +70,7 @@ begin
   if not fLafaktuManager.LadeEinenBeleg(mBelegNrInt,
                                         TLafaktuBelegTyp(tabBeleg.TabIndex),
                                         nil, // TLafaktuDoFakturRecordisLocked
-                                        nil // TLafaktuDoEFakturFileNotExists;
+                                        nil // TLafaktuDoEFakturFileNotExists
                                         )
   then begin
      if (TLafaktuBelegTyp(tabBeleg.TabIndex) = TLafaktuBelegTyp.laRechnung)
