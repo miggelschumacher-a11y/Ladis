@@ -132,9 +132,10 @@ type
     function Genehmigt(aUlfd: Integer): Boolean;
     procedure PruefauftragWiederOeffnen(const aPruefberichtsNr: string; aUlfd: integer);
     class procedure StaticPruefauftragWiederOeffnen(const aPruefberichtsNr: string; aUlfd: Integer); static;
+    class function StaticGetMonatJahr(const aPI: string): Integer; static;
     property KundenAuftrag: string read fKundenAuftrag write fKundenAuftrag;
     property LadisProbe: ProbenType read fLadisProbe write SetLadisProbe;
-    property MonatJahr: Word read fMonatJahr;
+    property MonatJahr: Word read fMonatJahr write fMonatJahr;
     property PruefsatzListe: TPruefsatzListe read fPruefsatzListe;
     property SatzNr: Integer read fSatzNr write fSatzNr;
     property Status: TProbeConst.TStatus read fAktion write fAktion;
@@ -146,6 +147,7 @@ type
 
   TProbenListe = class(TBasisList<TProbe>)
   private
+    fMitInfo: Boolean;
     fAbbruch: Boolean;
     fNurLaufende: Boolean;
     fonAbbruch: TNotifyEvent;
@@ -164,6 +166,7 @@ type
     function GetAnzRecords(aFileStream: TFileStream = nil): Integer;
     function AddEineProbe(const aPI: string): Boolean;
     property Abbruch: Boolean read fAbbruch write fAbbruch;
+    property MitInfo: Boolean read fMitInfo write fMitInfo;
     property NurLaufende: Boolean read fNurLaufende write fNurLaufende;
     property onAbbruch: TNotifyEvent read fonAbbruch write fonAbbruch;
   end;
@@ -171,7 +174,7 @@ type
 implementation
 
 uses
-  NetzIO, Sonstig, Calls, uAnalyse, uGlimsProbePruefauftrag, Math, uConvertDatum,
+  NetzIO, Sonstig, Calls, uAnalyse, uGlimsProbePruefauftrag, Math, uConvertDatum, JclStrings,
   dKalender, DateUtils, uDatei, System.IOUtils, uInfoTextManager, Probe1, dSyncDB;
 
 {
@@ -371,11 +374,13 @@ var
   i : integer;
 begin
   result := 0;
-  for I := 1 to Length(fLadisProbe.PruefAuftrag) do begin
-    if(GetPiKey(fLadisProbe.PruefAuftrag[i].PbDat,fLadisProbe.PruefAuftrag[i].PbLfd) = aPbNr) then begin
+  for I := 1 to Length(fLadisProbe.PruefAuftrag)
+  do begin
+    if(GetPiKey(fLadisProbe.PruefAuftrag[i].PbDat,fLadisProbe.PruefAuftrag[i].PbLfd) = aPbNr)
+    then begin
       result := i;
       exit;
-    end;
+    end;//if
   end;//for
 end;
 
@@ -515,13 +520,9 @@ begin
   if (SuchPiEintrag(aPI, FSatzNr, FMonatJahr))
   then begin
     if (FMonatJahr = 0)
-    then
-      Calls.LoadProbe(FSatzNr ,FLadisProbe)
-    else
-    begin
-      // Archiv-Datei wird in "SuchPiEintrag" geoeffnet
-      Calls.LoadArProbe(FSatzNr ,FLadisProbe);
-    end;
+    then Calls.LoadProbe(FSatzNr ,FLadisProbe)
+    // Archiv-Datei wird in "SuchPiEintrag" geoeffnet
+    else Calls.LoadArProbe(FSatzNr ,FLadisProbe);
 
     {$ifdef UnitTestActive }
     gUnitTestHelper.CallCountLoadProbe := gUnitTestHelper.CallCountLoadProbe + 1;
@@ -866,6 +867,11 @@ begin
   end;
 end;
 
+class function TProbe.StaticGetMonatJahr(const aPI: string): Integer;
+begin
+  result := GetMJ(ValNr(System.Copy(aPI,3,2)),ValNr(System.Copy(aPI,1,2))+2000);
+end;
+
 class function TProbe.StaticProbeExists(const aPI: string): Boolean;
 var
   mDummy1 : integer;
@@ -1069,6 +1075,7 @@ begin
   mProbenDateiListe:= TStringlist.Create;
   try
     mProbenDateiListe.Add(NormDirVz + '\Samples\PROBEN.des');
+
     if not NurLaufende
     then TDatei.StaticErstelleArchivDateiListe(NormDirVz + 'Samples\','Prob','des', mProbenDateiListe, false, mVonNurDatum, mBisNurDatum);
 
@@ -1082,14 +1089,17 @@ begin
       try
         mAnzahlRecords := GetAnzRecords(mFileStream);
 
-        mModuloWert := Max(1, (mAnzahlRecords-1) div 100);
-        mProgressbarHelper.StepCount := mModuloWert;
+        if(MitInfo)
+        then begin
+          mModuloWert := Max(1, (mAnzahlRecords-1) div 100);
+          mProgressbarHelper.StepCount := mModuloWert;
+          mProgressbarHelper.Info := Format('Durchsuche Proben-Datei %s --- %d/%d',[TPath.GetFileName(mProbenDateiListe[i]),i+1,mProbenDateiListe.Count]);
+          mProgressbarHelper.Max := mAnzahlRecords;
+          SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaStart), Integer(mProgressbarHelper));
+        end;//if
 
-        mProgressbarHelper.Info := Format('Durchsuche Proben-Datei %s --- %d/%d',[TPath.GetFileName(mProbenDateiListe[i]),i+1,mProbenDateiListe.Count]);
-        mProgressbarHelper.Max := mAnzahlRecords;
-        SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaStart), Integer(mProgressbarHelper));
         mDateiname := TPath.GetFileName(mFileStream.FileName);
-        mSatzNr := 0;
+        mSatzNr := 1;
 
         while (mSatzNr < mAnzahlRecords)
         do begin
@@ -1098,17 +1108,29 @@ begin
 
           if LadisLoad(mSatzNr, mFileStream, mLadisProbe)
           then begin
-            mProgressbarHelper.UntenText :=  'Prüfe PI' + TProbe.Static_GetPI(mLadisProbe);
+            if(MitInfo)
+            then mProgressbarHelper.UntenText :=  'Prüfe PI' + TProbe.Static_GetPI(mLadisProbe);
+
             mPiDatum := TConvertDatum.StaticIntDateToDateTime(mLadisProbe.PiDat);
             if DateTimeInRange(mPiDatum, mVonNurDatum, mBisNurDatum)
+            // Laufende
+            or(StrFind('PROBEN.des',mProbenDateiListe[i]) > 0) //
             then begin
               mProbe := TProbe.Create;
               mProbe.LadisProbe := mLadisProbe;
+              // Beim Aufruf von "LoadProbe" wird die SatzNr gesetzt.
+              // Allerdings nur, wenn die PI geldaden werden konnte.
+              // Wenn nicht, wird die SatzNr direkt zugewiesen.
+              //if not mProbe.LoadProbe(mProbe.GetPi)
+              mProbe.MonatJahr := TProbe.StaticGetMonatJahr(mProbe.GetPi);
+              mProbe.SatzNr := mSatzNr;
+              mProbe.Datei := mDateiname;
               Add(mProbe);
             end;//if
-          end;
+          end;//if
 
-          if(mSatzNr mod mModuloWert = 0)
+          if(MitInfo)
+          and (mSatzNr mod mModuloWert = 0)
           then begin
             mProgressbarHelper.UntenText := '';
             SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaProgress), Integer(mProgressbarHelper));
@@ -1117,9 +1139,12 @@ begin
           Inc(mSatzNr);
         end; //while
       finally
-        mProgressbarHelper.Info := '';
-        mProgressbarHelper.UntenText := '';
-        SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaEnd), Integer(mProgressbarHelper));
+        if(MitInfo)
+        then begin
+          mProgressbarHelper.Info := '';
+          mProgressbarHelper.UntenText := '';
+          SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaEnd), Integer(mProgressbarHelper));
+        end;//if
         mFileStream.Free;
       end;
     end;//for

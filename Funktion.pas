@@ -512,6 +512,7 @@ type
     CLEAN_RESULTS      : boolean;
     fLafaktuExport     : boolean;                                               //MS 08.03.2023
     fEvalPA            : boolean;                                               //MS 24.04.2023
+    fDuplikatKontrolle: boolean;                                       //MS 22.05.2023
     procedure ThreadBeenden(aThread : TBasisThread);
     class procedure LogEvent(const aLog : string);
     function CheckUniqueUser:Boolean;
@@ -1839,7 +1840,7 @@ var i,j : integer;
           else
           if (PCListe[j].Belegt=1) and
               (not (Exp_Daten or FTP_Daten or FTP_Transfer or IMPORT_GLIMS
-                    or INAUS_Dateien or XML_PBEXPORT or XML_PBEXPALL or LAFAKTU_BUCHUNG or fLafaktuExport or fEvalPA
+                    or INAUS_Dateien or XML_PBEXPORT or XML_PBEXPALL or LAFAKTU_BUCHUNG or fLafaktuExport or fEvalPA or fDuplikatKontrolle
                     or XML_PDFBATCH or SENDTAGPINACHDB or fTagesstatistikInDB )) //XF 30.09.2016
           then
             begin
@@ -2063,6 +2064,7 @@ begin
         LAFAKTU_BUCHUNG := false;
         fLafaktuExport := false;
         fEvalPA := false;
+        fDuplikatKontrolle := false;
         FIXPARA_PREIS_KUNDE := false;
         AUTO_ACTION := false;
         CLEAN_RESULTS := false;
@@ -2071,7 +2073,7 @@ begin
 
         for i:=1 to ParamCount do
           begin
-            st:=Ups(ParamStr(i));
+            st:=Ups(Trim(ParamStr(i)));
             if st='/CLRNET'      //##
               then
                 begin
@@ -2091,7 +2093,9 @@ begin
             if st='/AUTO_ACTION' then AUTO_ACTION := True;                      //MS 11.01.2021
             if st='/LAFAKTU_BUCHUNG' then LAFAKTU_BUCHUNG := True;              //MS 26.09.2022
             if st='/LAFAKTU_EXPORT' then fLafaktuExport := True;                //MS 08.03.2023
-            if st='/EVAL_PA' then fEvalPA := True;                               //MS 24.04.2023
+            if st='/EVAL_PA' then fEvalPA := True;                              //MS 24.04.2023
+            if st='/DUPLIKAT_KONTROLLE' then fDuplikatKontrolle := True;        //MS 22.05.2023
+
 
 
 //XF 17.12.2014 Beginn
@@ -2143,6 +2147,7 @@ begin
                   and not LAFAKTU_BUCHUNG
                   and not fLafaktuExport
                   and not fEvalPA
+                  and not fDuplikatKontrolle
                   and not FIXPARA_PREIS_KUNDE
                   and not CLEAN_RESULTS
                   and not AUTO_ACTION
@@ -2237,6 +2242,7 @@ begin
      (not LAFAKTU_BUCHUNG)and
      (not fLafaktuExport) and
      (not fEvalPA) and
+     (not fDuplikatKontrolle) and
      (not AUTO_ACTION) and
      (not PAKET_INIT) and
      (not SENDTAGPINACHDB) then
@@ -3028,6 +3034,7 @@ begin
      or LAFAKTU_BUCHUNG // MS 26.09.2022
      or fLafaktuExport // MS 08.03.2023
      or fEvalPA // MS 24.04.2023
+     or fDuplikatKontrolle // MS 22.05.2023
      or (INAUS_Dateien)
      or (XML_PBEXPORT)
      or (XML_PDFBATCH)
@@ -3133,7 +3140,8 @@ begin
   //XF 07.04.2015 Beginn
   if (not Exp_Daten) and (not FTP_Daten) and (not FTP_Transfer) and (not INAUS_Dateien) and
      (not XML_PBEXPORT) and (not XML_PDFBATCH) and (not SENDTAGPINACHDB)
-     and (not IMPORT_GLIMS) and (not LAFAKTU_BUCHUNG) and not fTagesstatistikInDB and not fLafaktuExport and not fEvalPA then
+     and (not IMPORT_GLIMS) and (not LAFAKTU_BUCHUNG) and not fTagesstatistikInDB and not fLafaktuExport
+     and not fEvalPA and not fDuplikatKontrolle then
   begin
     if (Legitimation=-1) and (Passwort.Zugriff.Nummer=0) then
     begin
@@ -3393,6 +3401,15 @@ begin
     Application.Terminate;
     exit;
   end;  //if
+
+  if fDuplikatKontrolle then
+  begin
+    TProbeManager.StaticDoDuplikate();
+    Close;
+    Application.Terminate;
+    exit;
+  end;  //if
+
 
   if IMPORT_GLIMS then
   begin

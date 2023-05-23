@@ -2,12 +2,18 @@ unit uProbeManager;
 
 interface
 
-uses uLadisDB, uProbe, JvDataSource, uPruefsatz, uKunde, uAnalyse, Classes,
+uses uLadisDB, uProbe, JvDataSource, uPruefsatz, uKunde, uAnalyse, Classes,dProbe,
      uFehlerForm, uFehler, JvDBUltimGrid, Vcl.DBGrids, uException, uLadisProgressForm ;
 
 type
 //  ELadeEinenPruefauftrag = class(ELadisException)
 //  end;
+  TLadisActionContext = (lacOhne,
+                         lacProbenDup,
+                         lacNullPI);
+
+  TLadisProbenDuplikateFn = reference to procedure(aProbe: TProbe; aLadisActionContext: TLadisActionContext);
+  TLadisProbenNullPiFn = reference to procedure(aProbe: TProbe; aLadisActionContext: TLadisActionContext);
 
   TProbeManagerInfo = class(TFehler)
   public
@@ -26,12 +32,15 @@ type
     fAbbruch: Boolean;
     fInfoForm: TFehlerForm;
     fProbeManagerInfo: IFehler;
+    fProbeData: TProbeData;
     procedure SetAbbruch(Value: Boolean);
     procedure PruefsatzToMemTable(aPruefsatz: TPruefsatz; aRefToProbe: Integer = 0);
     procedure LadeEinenPruefauftragPrim(const aPI: string; aUlfd: Integer);
   public
     constructor Create;
     destructor Destroy; override;
+    procedure DoDuplikate(aAbDatum: TDateTime; aTraceAction: Boolean);
+    class procedure StaticDoDuplikate(aAbDatum: TDateTime = 0); static;
     procedure LadeProben(aJahr: Integer; aDatasource: TJvDataSource);
     procedure LadePruef(aVonDatum, aBisDatum: TDateTime; aNurLaufende: Boolean; aAbbruchFn: TNotifyEvent);
     procedure SortPruefDataset(const aIndexFieldName: string);
@@ -50,6 +59,8 @@ type
     procedure EvalProbenAbschluss;
     class procedure StaticEvalProbenAbschluss; static;
     procedure StaticPruefeMehrfachPI;
+    procedure DoLadisProbenDuplikate(aAbDatum: TDateTime; aDoLadisProbenDuplikateFn: TLadisProbenDuplikateFn; aDoLadisProbenNullPiFn: TLadisProbenNullPiFn; aTraceAction: Boolean);
+    procedure DelProbe(aProbe: TProbe; aLadisActionContext: TLadisActionContext);
     property LadisDB: TLadisDB read fLadisDB;
     property ProbenListe: TProbenListe read fProbenListe;
     property PruefsatzListe: TPruefsatzListe read fPruefsatzListe;
@@ -63,7 +74,7 @@ type
 
 implementation
 
-uses Forms, Windows, SysUtils, JclStrings, Typen, uNummernliste, Sonstig, Calls,
+uses Forms, Windows, SysUtils, JclStrings, Typen, uNummernliste, Sonstig, Calls,Inifiles,
   uConvertDatum, DateUtils, uInfoTextManager, Math, Menus, System.IOUtils, NetzIO ,
   Variants, uFehlerMemData, Dialogs;
 
@@ -112,10 +123,12 @@ begin
   fAnalysenListe := TAnalysenListe.Create();
   fProbeManagerInfo := TProbeManagerInfo.Create('');
   fLaufendeProbenListe := TProbenListe.Create();
+  fProbeData := TProbeData.Create(nil);
 end;
 
 destructor TProbeManager.Destroy;
 begin
+  FreeAndNil(fProbeData);
   FreeAndNil(fLaufendeProbenListe);
   fProbeManagerInfo := nil;
   if Assigned(fInfoForm)
@@ -286,10 +299,169 @@ begin
   end;
 end;
 
+procedure TProbeManager.DelProbe(aProbe: TProbe; aLadisActionContext: TLadisActionContext);
+var
+  mProbensatz : ProbenType;
+  mPrArr: PruefArraySatznrType;
+  mPi64: Int64;
+  i: integer;
+begin
+  mProbensatz := aProbe.LadisProbe;
+  Clear(mPrArr, Sizeof(mPrArr));
+
+  for i := 1 to MaxPruefAuftrag
+  do begin
+    if (mProbensatz.PruefAuftrag[i].Art > 0)
+    then mPrArr[i] := PruefVz.ReadStr(GetPruefKey(mProbensatz.PiDat, mProbensatz.PiLfd, i));
+  end; //for
+
+  if (aProbe.MonatJahr > 0)
+  then DelArchiv(aProbe.SatzNr, mProbensatz, mPrArr)
+  else DelOffen(aProbe.SatzNr, mProbensatz, mPrArr);
+
+  if(aLadisActionContext = TLadisActionContext.lacNullPI)
+  then Trace(Format('Datei: "%s" -> Satz-Nr: %d - Probe gelöscht -> Null-PI',[aProbe.Datei,aProbe.SatzNr]))
+  else if(aLadisActionContext = TLadisActionContext.lacProbenDup)
+  then Trace(Format('Datei: "%s" -> Satz-Nr: %d - Probe gelöscht -> PI %s ist doppelt',[aProbe.Datei,aProbe.SatzNr,aProbe.GetPI]))
+end;
+
 procedure TProbeManager.DoAbbruch(aObject: TObject);
 begin
   if LadisJaNein('Abbrechen?')
   then Abbruch := true;
+end;
+
+procedure TProbeManager.DoDuplikate(aAbDatum: TDateTime; aTraceAction: Boolean);
+begin
+  // Loesche DB-Duplikate
+  fProbeData.LoescheProbenDuplikate(aAbDatum);
+  fProbeData.LoescheProbePruefauftragDuplikate(aAbDatum);
+  fProbeData.LoeschePruefDuplikate(aAbDatum);
+  // Loesche Ladis-Duplikate
+  DoLadisProbenDuplikate(aAbDatum,
+                         //TLadisProbenDuplikateFn
+                         DelProbe,
+                         //TLadisProbenNullPiFn
+                         DelProbe,
+                         aTraceAction
+
+// TODO:
+//                       procedure(aProbe: TProbe)
+//                       var
+//                         mProbensatz : ProbenType;
+//                         mPrArr: PruefArraySatznrType;
+//                         mPi64: Int64;
+//                         i: integer;
+//                       begin
+//                         mProbensatz := aProbe.LadisProbe;
+//                         Clear(mPrArr, Sizeof(mPrArr));
+//
+//                         for i := 1 to MaxPruefAuftrag
+//                         do begin
+//                           if (mProbensatz.PruefAuftrag[i].Art > 0)
+//                           then mPrArr[i] := PruefVz.ReadStr(GetPruefKey(mProbensatz.PiDat, mProbensatz.PiLfd, i));
+//                         end; //for
+//
+//                         if (aProbe.MonatJahr > 0)
+//                         then DelArchiv(aProbe.SatzNr, mProbensatz, mPrArr)
+//                         else DelOffen(aProbe.SatzNr, mProbensatz, mPrArr);
+//                       end,
+                         //TLadisProbenNullPiFn
+//                         procedure(aProbe: TProbe)
+//                         var
+//                           mProbensatz : ProbenType;
+//                           mPrArr: PruefArraySatznrType;
+//                           i: integer;
+//                         begin
+//                           mProbensatz := aProbe.LadisProbe;
+//
+//                           for i := 1 to MaxPruefAuftrag
+//                           do begin
+//                             if (mProbensatz.PruefAuftrag[i].Art > 0)
+//                             then mPrArr[i] := PruefVz.ReadStr(GetPruefKey(mProbensatz.PiDat, mProbensatz.PiLfd, i));
+//                           end; //for
+//
+//                           if (aProbe.MonatJahr > 0)
+//                           then DelArchiv(aProbe.SatzNr, mProbensatz, mPrArr)
+//                           else DelOffen(aProbe.SatzNr, mProbensatz, mPrArr);
+//                         end
+                         );
+end;
+
+procedure TProbeManager.DoLadisProbenDuplikate(aAbDatum: TDateTime; aDoLadisProbenDuplikateFn: TLadisProbenDuplikateFn; aDoLadisProbenNullPiFn: TLadisProbenNullPiFn; aTraceAction: Boolean);
+var
+  i: Integer;
+  mSuchListe: TProbenListe;
+  mPiListe: TStringlist;
+  mPi64: Int64;
+begin
+  fProbenListe.NurLaufende := false;
+  fProbenListe.MitInfo := false;
+  fProbenListe.Clear;
+  fProbenListe.FuelleAusLadis(aAbDatum, now);
+
+  if(fProbenListe.Count < 2)
+  then exit;
+
+  mPiListe:= TStringlist.Create;
+  mSuchListe := TProbenListe.Create();
+  try
+    mPiListe.Duplicates := TDuplicates.dupIgnore;
+    mPiListe.Sorted := true;
+
+    for I := 0 to fProbenListe.Count - 1
+    do begin
+      //mProbePtr := fProbenListe[i];
+      TryStrToInt64(fProbenListe[i].GetPI, mPI64);
+      if(mPi64 <= 0)
+      then begin
+        if aTraceAction
+        then aDoLadisProbenNullPiFn(fProbenListe[i], TLadisActionContext.lacNullPI)
+        else aDoLadisProbenNullPiFn(fProbenListe[i], TLadisActionContext.lacOhne);
+// TODO:
+//
+//      if (mProbePtr.MonatJahr > 0)
+//      then DelArchiv(mProbePtr.SatzNr, mProbensatz, mPrArr)
+//      else DelOffen(mProbePtr.SatzNr, mProbensatz, mPrArr);
+//
+        Continue;
+      end;//if
+
+      mPiListe.Add(fProbenListe[i].GetPI);
+    end;//for
+
+    fProbenListe.Sort(TProbenListe.TSortPi.Create);
+    for I := 0 to mPiListe.Count - 1
+    do begin
+      fProbenListe.FindPI(mPiListe[i], mSuchListe, true);
+
+      while(mSuchListe.Count > 1)
+      do begin
+        //mProbePtr := mSuchListe[0];
+        if aTraceAction
+        then aDoLadisProbenDuplikateFn(mSuchListe[0], TLadisActionContext.lacProbenDup)
+        else aDoLadisProbenDuplikateFn(mSuchListe[0], TLadisActionContext.lacOhne);
+//        mProbensatz := mProbePtr.LadisProbe;
+
+// TODO:
+//      Clear(mPrArr, Sizeof(mPrArr));
+//      for j := 1 to MaxPruefAuftrag
+//      do begin
+//        if (mProbensatz.PruefAuftrag[j].Art > 0)
+//        then mPrArr[j] := PruefVz.ReadStr(GetPruefKey(mProbensatz.PiDat, mProbensatz.PiLfd, j));
+//      end; //for
+//
+//      if (mProbePtr.MonatJahr > 0)
+//      then DelArchiv(mProbePtr.SatzNr, mProbensatz, mPrArr)
+//      else DelOffen(mProbePtr.SatzNr, mProbensatz, mPrArr);
+
+        mSuchListe.Delete(0);
+      end;//if
+    end;//for
+  finally
+    mPiListe.Free;
+    mSuchListe.Free;
+  end;
 end;
 
 procedure TProbeManager.EvalProbenAbschluss;
@@ -670,6 +842,44 @@ end;
 procedure TProbeManager.SortPruefDataset(const aIndexFieldName: string);
 begin
   LadisDB.mtPruef.IndexFieldNames := aIndexFieldName;
+end;
+
+class procedure TProbeManager.StaticDoDuplikate(aAbDatum: TDateTime = 0);
+var
+  mProbeManager: TProbeManager;
+  mInifile: TInifile;
+  mTraceAction,
+  mTageZurueck: integer;
+  s: string;
+  mAbDatum: TDateTime;
+begin
+  mAbDatum := aAbDatum;
+  mTraceAction := 0;
+
+  if(aAbDatum = 0)
+  then begin
+    mInifile := TIniFile.Create(ExtractFilePath(ParamStr(0)) + 'Ladis.ini');
+    try
+      s := mInifile.ReadString('Duplikate','TageZurueckDuplikatKontrolle','180');
+
+      if not TryStrToInt(s,mTageZurueck)
+      then mTageZurueck := 180;
+
+      s := mInifile.ReadString('Duplikate','TraceDuplicateAction','0');
+      TryStrToInt(s,mTraceAction);
+
+      mAbDatum := now - mTageZurueck;
+    finally
+      mInifile.Free;
+    end;
+  end;//if
+
+  mProbeManager := TProbeManager.Create();
+  try
+    mProbeManager.DoDuplikate(mAbDatum, Boolean(mTraceAction));
+  finally
+    mProbeManager.Free;
+  end;
 end;
 
 class procedure TProbeManager.StaticEvalProbenAbschluss;

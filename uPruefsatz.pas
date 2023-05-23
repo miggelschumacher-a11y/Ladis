@@ -96,6 +96,7 @@ type
 
   TPruefsatzListe = class(TBasisList<TPruefSatz>)
   private
+    fMitInfo,
     fAbbruch: Boolean;
     fNurLaufende: Boolean;
     fonAbbruch: TNotifyEvent;
@@ -164,6 +165,7 @@ type
     function AddEinenPruefauftrag(const aPI: string; aUlfd: Integer; out aPruefsatz: TPruefsatz; aCheckPruefSatz: Boolean = true): Boolean;
     procedure SortPI_ULfd;
     property Abbruch: Boolean read fAbbruch write fAbbruch;
+    property MitInfo: Boolean read fMitInfo write fMitInfo;
     property NurLaufende: Boolean read fNurLaufende write fNurLaufende;
     property onAbbruch: TNotifyEvent read fonAbbruch write fonAbbruch;
   end;
@@ -918,14 +920,18 @@ begin
         mAnzahlRecords := GetAnzRecords(mFileStream);
 
         mModuloWert := Max(1, (mAnzahlRecords-1) div 100);
-        mProgressbarHelper.StepCount := mModuloWert;
+        if(MitInfo)
+        then mProgressbarHelper.StepCount := mModuloWert;
 
         mDateiname := TPath.GetFileName(mFileStream.FileName);
         mSatzNr := 0;
 
-        mProgressbarHelper.Max := mAnzahlRecords;
-        mProgressbarHelper.Info := Format('Durchsuche Prüf-Datei %s --- %d/%d',[TPath.GetFileName(s),i+1,mPruefDateiListe.Count]);
-        SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaStart), Integer(mProgressbarHelper));
+        if(MitInfo)
+        then begin
+          mProgressbarHelper.Max := mAnzahlRecords;
+          mProgressbarHelper.Info := Format('Durchsuche Prüf-Datei %s --- %d/%d',[TPath.GetFileName(s),i+1,mPruefDateiListe.Count]);
+          SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaStart), Integer(mProgressbarHelper));
+        end;//if
 
         while (mSatzNr < mAnzahlRecords)
         do begin
@@ -934,7 +940,9 @@ begin
 
           if LadisLoad(mSatzNr, mFileStream, mLadisPruefSatz)
           then begin
-            mProgressbarHelper.UntenText :=  Format('Prüfe Auftrags-Analyse #%d aus PI%',[mLadisPruefsatz.Ulfd, TPruefSatz.StaticGetPI(mLadisPruefsatz)]);
+            if(MitInfo)
+            then mProgressbarHelper.UntenText :=  Format('Prüfe Auftrags-Analyse #%d aus PI%',[mLadisPruefsatz.Ulfd, TPruefSatz.StaticGetPI(mLadisPruefsatz)]);
+
             mPiDatum := TConvertDatum.StaticIntDateToDateTime(mLadisPruefSatz.PiDat);
             if DateTimeInRange(mPiDatum, mVonNurDatum, mBisNurDatum)
             then begin
@@ -944,7 +952,8 @@ begin
             end;//if
           end;
 
-          if(mSatzNr mod mModuloWert = 0)
+          if (MitInfo)
+          and (mSatzNr mod mModuloWert = 0)
           then begin
             SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaProgress), Integer(mProgressbarHelper));
             mProgressbarHelper.UntenText :=  '';
@@ -952,9 +961,12 @@ begin
           Inc(mSatzNr);
         end; //while
       finally
-        mProgressbarHelper.Info := '';
-        mProgressbarHelper.UntenText := '';
-        SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaEnd), Integer(mProgressbarHelper));
+        if(MitInfo)
+        then begin
+          mProgressbarHelper.Info := '';
+          mProgressbarHelper.UntenText := '';
+          SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaEnd), Integer(mProgressbarHelper));
+        end;//if
         mFileStream.Free;
       end;
     end;//for
