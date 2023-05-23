@@ -415,7 +415,7 @@ uses LZExpand, dPerformanceInfo,
   Funktion, MVz, Film, InfoText, Combo, LegFrage, SelEin, System.IOUtils,
   uDocuware, uDocuwarePruefauftrag, uDocuwarePara, uDocuwareTyp, uPrognose,
   ActiveX, ShlObj, uReorgLog, Winsock, uProbeDruckPBG, uAnalyseDB, uDatei,
-  uErgebnisEx, uAnalyse, uAnalysenManager, JclStrings, dSyncDB;
+  uErgebnisEx, uAnalyse, uAnalysenManager, JclStrings, dSyncDB, uException;
 
 Procedure ReadFileMibiTxt; //KAF 11.06.2015 Read data from FIXPRM_MIBI.TXT and save them to array.
 var
@@ -8712,28 +8712,44 @@ begin
 end;
 
 procedure DelArchiv(snr:integer; var PiSatz:ProbenType; PrArr:PruefArraySatznrType);
-var j,sn : integer;
+var
+  j,sn : integer;
+  mFehler: TStringlist;
 begin
+  mFehler:= TStringlist.Create;
   try
-    ArProbPiVz.DeleteStr(GetPiKey(PiSatz.PiDat,PiSatz.PiLfd),snr);
-    ArProbenVz.DeleteStr(GetProbenKey(PiSatz.KundenNummer0,PiSatz.PiDat,PiSatz.PiLfd),snr);
-    if PiSatz.KundenNummer1>0
+    try
+      ArProbPiVz.DeleteStr(GetPiKey(PiSatz.PiDat,PiSatz.PiLfd),snr);
+      ArProbenVz.DeleteStr(GetProbenKey(PiSatz.KundenNummer0,PiSatz.PiDat,PiSatz.PiLfd),snr);
+
+      if PiSatz.KundenNummer1>0
       then ArProbenVz.DeleteStr(GetProbenKey(PiSatz.KundenNummer1,PiSatz.PiDat,PiSatz.PiLfd),snr);
-    if PiSatz.KundenNummer2>0
+
+      if PiSatz.KundenNummer2>0
       then ArProbenVz.DeleteStr(GetProbenKey(PiSatz.KundenNummer2,PiSatz.PiDat,PiSatz.PiLfd),snr);
-    for j:=1 to MaxPruefAuftrag do
-      if PiSatz.PruefAuftrag[j].Art>0
-        then
-          begin
-            sn:=PrArr[j];
-            ArPruefVz.DeleteStr(GetPruefKey(PiSatz.PiDat,PiSatz.PiLfd,j),sn);
-            if PiSatz.PruefAuftrag[j].PBDat>0
+
+      for j:=1 to MaxPruefAuftrag do
+        if PiSatz.PruefAuftrag[j].Art>0
+          then
+            begin
+              sn:=PrArr[j];
+              ArPruefVz.DeleteStr(GetPruefKey(PiSatz.PiDat,PiSatz.PiLfd,j),sn);
+              if PiSatz.PruefAuftrag[j].PBDat>0
               then ArProbPbVz.DeleteStr(GetPiKey(PiSatz.PruefAuftrag[j].PBDat,PiSatz.PruefAuftrag[j].PBLfd),snr);
-            DeleteDatenSatz(fArPruef,sn);
-          end;
-    DeleteDatenSatz(fArProben,snr);
-  except
-     trace('DelArchiv bei ' + GetPiKey(PiSatz.PiDat,PiSatz.PiLfd) + ' fehlgeschlagen !');
+
+              if not DeleteDatenSatz(fArPruef,sn)
+              then mFehler.Add(Format('Datei "%s" --- Prüfsatz mit Satz-Nr %d konnte nicht gelöscht werden - PI "%s" Ulfd %s',[ArPruefVz.FileName,sn,GetPiKey(PiSatz.PiDat,PiSatz.PiLfd),j]));
+              mFehler.Add(Format('Datei "%s" --- Prüfsatz mit Satz-Nr %d konnte nicht gelöscht werden - PI "%s" Ulfd %s',[ArPruefVz.FileName,sn,GetPiKey(PiSatz.PiDat,PiSatz.PiLfd),j]));
+            end;
+      if not DeleteDatenSatz(fArProben,snr)
+      then mFehler.Add(Format('Datei "%s" --- Probensatz mit Satz-Nr %d konnte nicht gelöscht werden - PI "%s" Ulfd %s',[ArProbenVz.FileName,snr,GetPiKey(PiSatz.PiDat,PiSatz.PiLfd)]));
+      mFehler.Add(Format('Datei "%s" --- Probensatz mit Satz-Nr %d konnte nicht gelöscht werden - PI "%s" Ulfd %s',[ArProbenVz.FileName,snr,GetPiKey(PiSatz.PiDat,PiSatz.PiLfd)]));
+    except
+       trace('DelArchiv bei ' + GetPiKey(PiSatz.PiDat,PiSatz.PiLfd) + ' fehlgeschlagen !');
+    end;
+//    raise ELadisException();
+  finally
+    mFehler.Free;
   end;
 end;
 

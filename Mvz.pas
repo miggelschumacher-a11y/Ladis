@@ -858,26 +858,29 @@ begin
   kyy:=GetStrString(kyy);
   FStatistik[8]:=FStatistik[8]+1;
   Lock;
-  ps:=Mms.Memory;
-  for i:=0 to Anzahl-1 do
-    if (Copy(ps^.key,1,FormLen)<kyy) or
-       ((Copy(ps^.key,1,FormLen)=kyy) and (ps^.sn<kynr))
-      then Inc(pb,FormLen+4)   // Schlüssel ist größer als aktuelle Stelle
-      else // neuer Schlüssel ist kleiner oder gleich als aktuelle Stelle
-        begin
-          if (ps^.sn=kynr) and (Copy(ps^.key,1,FormLen)=kyy)
-            then       // Schlüssel gefunden, hier löschen
-              begin
-                Anzahl:=Anzahl-1;
-                p:=ps;
-                Inc(pb,FormLen+4);
-                if i<Anzahl
-                  then Move(ps^,p^,(Anzahl-i)*(FormLen+4));  // verschieben, checken ????
-                Save;
-              end;
-          break;      // Suche beendet, gefunden+gelöscht oder ex. nicht
-        end;
-  Unlock;
+  try
+    ps:=Mms.Memory;
+    for i:=0 to Anzahl-1 do
+      if (Copy(ps^.key,1,FormLen)<kyy) or
+         ((Copy(ps^.key,1,FormLen)=kyy) and (ps^.sn<kynr))
+        then Inc(pb,FormLen+4)   // Schlüssel ist größer als aktuelle Stelle
+        else // neuer Schlüssel ist kleiner oder gleich als aktuelle Stelle
+          begin
+            if (ps^.sn=kynr) and (Copy(ps^.key,1,FormLen)=kyy)
+              then       // Schlüssel gefunden, hier löschen
+                begin
+                  Anzahl:=Anzahl-1;
+                  p:=ps;
+                  Inc(pb,FormLen+4);
+                  if i<Anzahl
+                    then Move(ps^,p^,(Anzahl-i)*(FormLen+4));  // verschieben, checken ????
+                  Save;
+                end;
+            break;      // Suche beendet, gefunden+gelöscht oder ex. nicht
+          end;
+  finally
+    Unlock;
+  end;
 end;
 
 destructor TMVerz.destroy;

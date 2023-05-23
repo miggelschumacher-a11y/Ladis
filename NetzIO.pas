@@ -62,7 +62,7 @@ procedure StopPCnr;
 procedure StopFremdPCnr(FremdPCNr:Integer);                                             //MD 22.07.2013
 procedure GetAktivePCliste(Stl:TStringlist; aNurName : Boolean = false);
 procedure GetINAktivePCliste(var Stl:TStringlist);                              //XF 23.01.2015
-procedure WaitNetLock(qFnr:integer; qSatznr:integer; qJobNr:integer);
+function WaitNetLock(qFnr:integer; qSatznr:integer; qJobNr:integer):Boolean;
 procedure NetUnLock(qFnr:integer; qSatznr:integer; qJobNr:integer);
 procedure LoadNetPcListe;
 function  CommonFileNrHolen(FileName:string) : integer;
@@ -93,7 +93,7 @@ procedure ReadDatenSatz(fnr,nr:integer; var Satz);
 procedure WriteDatenSatz(fnr,nr:integer; var Satz);
 procedure InsertDatenSatz(fnr:integer; var kunr; var satznr:integer);
 procedure InsertIntegerSatz(fnr:integer; kunr: integer; var satznr:integer);
-procedure DeleteDatenSatz (fnr,nr : integer); // fnr=filenr, nr=satznr
+function DeleteDatenSatz (fnr,nr : integer):Boolean; // fnr=filenr, nr=satznr
 function  GetFileStand(fnr:integer) : integer;
 procedure SetFileStand(fnr:integer; Stand:integer);
 function  DirSize(st:string):int64;
@@ -585,13 +585,20 @@ begin
   NetLock:=false;    // hat nicht geklappt oder wurde abgebrochen
 end;
 
-procedure WaitNetLock(qFnr:integer; qSatznr:integer; qJobNr:integer);
+function WaitNetLock(qFnr:integer; qSatznr:integer; qJobNr:integer):Boolean;
 var i,Lock : integer;
     NetSub : TNetSub;
 begin
+  result := true;
   repeat
     Lock:=NetLockSub(qFnr,qSatznr,qJobNr);
-    if Lock=0 then exit;
+
+    if Lock=0
+    then begin
+      result := false;
+      exit;
+    end;//if
+
     if (Lock and $ffff)=PCnr
      then     // eigener PC sperrt diesen Datensatz
        begin
@@ -613,15 +620,25 @@ begin
      else
        begin
          delay(500); // 1/2 Sekunde warten
-         if NetLockSub(qFnr,qSatznr,qJobNr)=0 then exit;
+         if NetLockSub(qFnr,qSatznr,qJobNr)=0
+         then exit;
+
          delay(500); // 1/2 Sekunde warten
          Lock:=NetLockSub(qFnr,qSatznr,qJobNr);
-         if Lock=0 then exit;
+
+         if Lock=0
+         then begin
+           result := false;
+           exit;
+         end;//if
+
          NetSub:=TNetSub.Create(Main);
          NetSub.Init(qFnr,qSatznr,qJobNr,true,Lock);  // ohne Abbrechen möglich
          i:=NetSub.Showmodal;
          NetSub.Free;
-         if i=mrOk then exit;         // doch Erfolg gehabt
+
+         if i=mrOk
+         then exit;         // doch Erfolg gehabt
        end;
   until false;    // endlos versuchen, bis der Datensatz gesperrt werden konnte.
 end;
@@ -1787,44 +1804,59 @@ begin
   FreeMem(Satz);       // gibt den Speicher mit der angegebenen Größe wieder frei
 end;
 
-procedure DeleteDatenSatz (fnr,nr : integer); // fnr=filenr, nr=satznr
+function DeleteDatenSatz (fnr,nr : integer):Boolean; // fnr=filenr, nr=satznr
     var mx : integer;
         Satz : Pointer;
         c8,c8neu,c8alt : record nr,nextplace : integer; end;
     begin
-      if nr<=0 then exit;
+      result := false;
+
+      if nr<=0
+      then exit;
+
       mx:=NetFile[fnr].RecLen;
-      if mx<8 then mx:=8;    // mindestens Platz für c8
+
+      if mx<8
+      then mx:=8;    // mindestens Platz für c8
+
       GetMem(Satz,mx);  // Speicher holen
-      if nr>0
-        then
-          begin
-            fSeek(fnr,nr);            // Nullsatz darf nicht gelöscht werden!
-            fRead(fnr,Satz^);
-            Move(Satz^,c8,Sizeof(c8));
-            if c8.nr=0 then nr:=0;
-          end;
-      if nr>0
-        then
-          begin
-            WaitNetlock(fnr,0,0);
-            fSeek (fnr,0);
-            fRead (fnr,Satz^);
-            Move(Satz^,c8alt,Sizeof(c8alt));
-            c8neu.nr:=0;
-            c8neu.nextplace:=nr;    // freigemachten Satz merken
-            Move(c8neu,Satz^,Sizeof(c8neu));
-            fSeek (fnr,0);
-            fWrite(fnr,Satz^);
-            Clear(Satz^,mx);
-            c8alt.nr:=0;
-            Move(c8alt,Satz^,Sizeof(c8alt));
-            fSeek (fnr,nr);
-            fWrite(fnr,Satz^);
-            fFlush(fnr);
-            NetUnlock(fnr,0,0);
-          end;
-      FreeMem(Satz);
+      try
+        if nr>0
+          then
+            begin
+              fSeek(fnr,nr);            // Nullsatz darf nicht gelöscht werden!
+              fRead(fnr,Satz^);
+              Move(Satz^,c8,Sizeof(c8));
+              if c8.nr=0
+              then nr:=0;
+            end;
+        if nr>0
+          then
+            begin
+              WaitNetlock(fnr,0,0);
+              try
+                fSeek (fnr,0);
+                fRead (fnr,Satz^);
+                Move(Satz^,c8alt,Sizeof(c8alt));
+                c8neu.nr:=0;
+                c8neu.nextplace:=nr;    // freigemachten Satz merken
+                Move(c8neu,Satz^,Sizeof(c8neu));
+                fSeek (fnr,0);
+                fWrite(fnr,Satz^);
+                Clear(Satz^,mx);
+                c8alt.nr:=0;
+                Move(c8alt,Satz^,Sizeof(c8alt));
+                fSeek (fnr,nr);
+                fWrite(fnr,Satz^);
+                fFlush(fnr);
+                result := true;
+              finally
+                NetUnlock(fnr,0,0);
+              end;
+            end;
+      finally
+        FreeMem(Satz);
+      end;
     end;
 
 procedure InsertIntegerSatz(fnr:integer; kunr: integer; var satznr:integer);

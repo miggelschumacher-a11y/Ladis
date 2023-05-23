@@ -316,13 +316,20 @@ begin
   end; //for
 
   if (aProbe.MonatJahr > 0)
-  then DelArchiv(aProbe.SatzNr, mProbensatz, mPrArr)
+  then begin
+    OpenArchiv(aProbe.MonatJahr);
+    try
+      DelArchiv(aProbe.SatzNr, mProbensatz, mPrArr);
+    finally
+      CloseArchiv();
+    end;
+  end
   else DelOffen(aProbe.SatzNr, mProbensatz, mPrArr);
 
   if(aLadisActionContext = TLadisActionContext.lacNullPI)
   then Trace(Format('Datei: "%s" -> Satz-Nr: %d - Probe gelöscht -> Null-PI',[aProbe.Datei,aProbe.SatzNr]))
   else if(aLadisActionContext = TLadisActionContext.lacProbenDup)
-  then Trace(Format('Datei: "%s" -> Satz-Nr: %d - Probe gelöscht -> PI %s ist doppelt',[aProbe.Datei,aProbe.SatzNr,aProbe.GetPI]))
+  then Trace(Format('Datei: "%s" -> Satz-Nr: %d - Probe gelöscht -> PI %s ist mehrfach vorhanden',[aProbe.Datei,aProbe.SatzNr,aProbe.GetPI]))
 end;
 
 procedure TProbeManager.DoAbbruch(aObject: TObject);
@@ -344,47 +351,6 @@ begin
                          //TLadisProbenNullPiFn
                          DelProbe,
                          aTraceAction
-
-// TODO:
-//                       procedure(aProbe: TProbe)
-//                       var
-//                         mProbensatz : ProbenType;
-//                         mPrArr: PruefArraySatznrType;
-//                         mPi64: Int64;
-//                         i: integer;
-//                       begin
-//                         mProbensatz := aProbe.LadisProbe;
-//                         Clear(mPrArr, Sizeof(mPrArr));
-//
-//                         for i := 1 to MaxPruefAuftrag
-//                         do begin
-//                           if (mProbensatz.PruefAuftrag[i].Art > 0)
-//                           then mPrArr[i] := PruefVz.ReadStr(GetPruefKey(mProbensatz.PiDat, mProbensatz.PiLfd, i));
-//                         end; //for
-//
-//                         if (aProbe.MonatJahr > 0)
-//                         then DelArchiv(aProbe.SatzNr, mProbensatz, mPrArr)
-//                         else DelOffen(aProbe.SatzNr, mProbensatz, mPrArr);
-//                       end,
-                         //TLadisProbenNullPiFn
-//                         procedure(aProbe: TProbe)
-//                         var
-//                           mProbensatz : ProbenType;
-//                           mPrArr: PruefArraySatznrType;
-//                           i: integer;
-//                         begin
-//                           mProbensatz := aProbe.LadisProbe;
-//
-//                           for i := 1 to MaxPruefAuftrag
-//                           do begin
-//                             if (mProbensatz.PruefAuftrag[i].Art > 0)
-//                             then mPrArr[i] := PruefVz.ReadStr(GetPruefKey(mProbensatz.PiDat, mProbensatz.PiLfd, i));
-//                           end; //for
-//
-//                           if (aProbe.MonatJahr > 0)
-//                           then DelArchiv(aProbe.SatzNr, mProbensatz, mPrArr)
-//                           else DelOffen(aProbe.SatzNr, mProbensatz, mPrArr);
-//                         end
                          );
 end;
 
@@ -411,19 +377,13 @@ begin
 
     for I := 0 to fProbenListe.Count - 1
     do begin
-      //mProbePtr := fProbenListe[i];
       TryStrToInt64(fProbenListe[i].GetPI, mPI64);
       if(mPi64 <= 0)
       then begin
         if aTraceAction
         then aDoLadisProbenNullPiFn(fProbenListe[i], TLadisActionContext.lacNullPI)
         else aDoLadisProbenNullPiFn(fProbenListe[i], TLadisActionContext.lacOhne);
-// TODO:
-//
-//      if (mProbePtr.MonatJahr > 0)
-//      then DelArchiv(mProbePtr.SatzNr, mProbensatz, mPrArr)
-//      else DelOffen(mProbePtr.SatzNr, mProbensatz, mPrArr);
-//
+
         Continue;
       end;//if
 
@@ -433,27 +393,14 @@ begin
     fProbenListe.Sort(TProbenListe.TSortPi.Create);
     for I := 0 to mPiListe.Count - 1
     do begin
+      mSuchListe.Clear;
       fProbenListe.FindPI(mPiListe[i], mSuchListe, true);
 
       while(mSuchListe.Count > 1)
       do begin
-        //mProbePtr := mSuchListe[0];
         if aTraceAction
         then aDoLadisProbenDuplikateFn(mSuchListe[0], TLadisActionContext.lacProbenDup)
         else aDoLadisProbenDuplikateFn(mSuchListe[0], TLadisActionContext.lacOhne);
-//        mProbensatz := mProbePtr.LadisProbe;
-
-// TODO:
-//      Clear(mPrArr, Sizeof(mPrArr));
-//      for j := 1 to MaxPruefAuftrag
-//      do begin
-//        if (mProbensatz.PruefAuftrag[j].Art > 0)
-//        then mPrArr[j] := PruefVz.ReadStr(GetPruefKey(mProbensatz.PiDat, mProbensatz.PiLfd, j));
-//      end; //for
-//
-//      if (mProbePtr.MonatJahr > 0)
-//      then DelArchiv(mProbePtr.SatzNr, mProbensatz, mPrArr)
-//      else DelOffen(mProbePtr.SatzNr, mProbensatz, mPrArr);
 
         mSuchListe.Delete(0);
       end;//if
@@ -987,9 +934,13 @@ begin
                                                         then mPrArr[j] := PruefVz.ReadStr(GetPruefKey(mProbensatz.PiDat, mProbensatz.PiLfd, j));
                                                       end; //for
                                                       // Proben-Archiv öffnen
-                                                      OpenArchiv(GetMjAusDat(mProbensatz.PiDat));
-                                                      // Probe in Archiv speichern
-                                                      AddArchiv(mProbensatz, mPrArr);
+                                                      try
+                                                        OpenArchiv(GetMjAusDat(mProbensatz.PiDat));
+                                                        // Probe in Archiv speichern
+                                                        AddArchiv(mProbensatz, mPrArr);
+                                                      finally
+                                                        CloseArchiv();
+                                                      end;
                                                       // Probe aus offenen Daten löschen
                                                       mProbe.LadisProbe := mProbensatz;
                                                       DelOffen(mProbe.SatzNr, mProbensatz, mPrArr);
