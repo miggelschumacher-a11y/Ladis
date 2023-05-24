@@ -133,6 +133,7 @@ type
     procedure PruefauftragWiederOeffnen(const aPruefberichtsNr: string; aUlfd: integer);
     class procedure StaticPruefauftragWiederOeffnen(const aPruefberichtsNr: string; aUlfd: Integer); static;
     class function StaticGetMonatJahr(const aPI: string): Integer; static;
+    class function StaticDateToPI(aDatum: TDateTime; aStartPI: Integer = 0): string; static;
     property KundenAuftrag: string read fKundenAuftrag write fKundenAuftrag;
     property LadisProbe: ProbenType read fLadisProbe write SetLadisProbe;
     property MonatJahr: Word read fMonatJahr write fMonatJahr;
@@ -761,6 +762,14 @@ end;
 procedure TProbe.SortTermin;
 begin
   PruefsatzListe.Sort(TPruefsatzListe.TSortTermin.Create);
+end;
+
+class function TProbe.StaticDateToPI(aDatum: TDateTime; aStartPI: Integer = 0): string;
+begin
+  result :=  IntToStr(YearOf(aDatum) - 2000)
+           + StrPadLeft(IntToStr(MonthOf(aDatum)),2)
+           + StrPadLeft(IntToStr(DayOf(aDatum)),2)
+           + StrPadLeft(IntToStr(aStartPI),4);
 end;
 
 class function TProbe.StaticExtractPiDat(const aPI: string): Integer;

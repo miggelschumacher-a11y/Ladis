@@ -6,23 +6,31 @@ uses
   System.SysUtils, System.Classes, Data.DB, Data.Win.ADODB;
 
 type
+  TAfterDelDup = reference to procedure(aDelProc: TADOStoredProc);
+
   TProbeData = class(TDataModule)
-    qrProbe: TADOQuery;
+    qrArbeit: TADOQuery;
     prcD_ProbePruefauftragDuplikate: TADOStoredProc;
     prcD_PruefDuplikate: TADOStoredProc;
     prcD_ProbenDuplikate: TADOStoredProc;
+    qrProbeDup: TADOQuery;
+    qrProbepruefAuftragDup: TADOQuery;
+    qrPruefDup: TADOQuery;
     procedure DataModuleCreate(Sender: TObject);
   public
-    procedure LoescheProbenDuplikate(aAbDatum: TDateTime);
-    procedure LoescheProbePruefauftragDuplikate(aAbDatum: TDateTime);
-    procedure LoeschePruefDuplikate(aAbDatum: TDateTime);
+    procedure LoescheProbenDuplikate(aAbDatum: TDateTime; aAfterDelDup: TAfterDelDup = nil);
+    procedure LoescheProbePruefauftragDuplikate(aAbDatum: TDateTime; aAfterDelDup: TAfterDelDup = nil);
+    procedure LoeschePruefDuplikate(aAbDatum: TDateTime; aAfterDelDup: TAfterDelDup = nil);
+    function LadeProbenDupAllRows(aAbDatum: TDateTime; aQuery: TAdOQuery = nil): Boolean;
+    function LadeProbenPruefauftrgaDupAllRows(aAbDatum: TDateTime; aQuery: TAdOQuery = nil): Boolean;
+    function LadePruefDupAllRows(aAbDatum: TDateTime; aQuery: TAdOQuery = nil): Boolean;
   end;
 
 implementation
 
 {%CLASSGROUP 'System.Classes.TPersistent'}
 
-uses Funktion, uException;
+uses Funktion, uException, uProbe;
 
 {$R *.dfm}
 
@@ -31,7 +39,11 @@ uses Funktion, uException;
 }
 procedure TProbeData.DataModuleCreate(Sender: TObject);
 begin
-  qrProbe.ConnectionString := Main.CurrentConString;
+  qrArbeit.ConnectionString := Main.CurrentConString;
+
+  qrProbeDup.ConnectionString := Main.CurrentConString;
+  qrProbepruefAuftragDup.ConnectionString := Main.CurrentConString;
+  qrPruefDup.ConnectionString := Main.CurrentConString;
 
   prcD_ProbenDuplikate.ConnectionString := Main.CurrentConString;
   prcD_ProbenDuplikate.Parameters.Refresh;
@@ -43,33 +55,102 @@ begin
   prcD_PruefDuplikate.Parameters.Refresh;
 end;
 
-procedure TProbeData.LoescheProbenDuplikate(aAbDatum: TDateTime);
+function TProbeData.LadeProbenDupAllRows(aAbDatum: TDateTime; aQuery: TAdOQuery = nil): Boolean;
+var
+  mQueryPtr: TADOQuery;
 begin
   try
+    if Assigned(aQuery)
+    then mQueryPtr := aQuery
+    else mQueryPtr := qrProbeDup;
+
+    mQueryPtr.Close;
+    mQueryPtr.Parameters.ParamByName('AbPI').Value := TProbe.StaticDateToPI(aAbDatum);
+    mQueryPtr.Open;
+    result := mQueryPtr.Active;
+  except
+    on E:Exception
+    do raise ELadisException.Create('TProbeData.LadeProbenDupAllRows'+#13#10+E.Message);
+  end;
+end;
+
+function TProbeData.LadeProbenPruefauftrgaDupAllRows(aAbDatum: TDateTime; aQuery: TAdOQuery = nil): Boolean;
+var
+  mQueryPtr: TADOQuery;
+begin
+  try
+    if Assigned(aQuery)
+    then mQueryPtr := aQuery
+    else mQueryPtr := qrProbepruefAuftragDup;
+
+    mQueryPtr.Close;
+    mQueryPtr.Parameters.ParamByName('AbPI').Value := TProbe.StaticDateToPI(aAbDatum);
+    mQueryPtr.Open;
+    result := mQueryPtr.Active;
+  except
+    on E:Exception
+    do raise ELadisException.Create('TProbeData.LadeProbenPruefauftrgaDupAllRows'+#13#10+E.Message);
+  end;
+end;
+
+function TProbeData.LadePruefDupAllRows(aAbDatum: TDateTime; aQuery: TAdOQuery = nil): Boolean;
+var
+  mQueryPtr: TADOQuery;
+begin
+  try
+    if Assigned(aQuery)
+    then mQueryPtr := aQuery
+    else mQueryPtr := qrPruefDup;
+
+    mQueryPtr.Close;
+    mQueryPtr.Parameters.ParamByName('AbPI').Value := TProbe.StaticDateToPI(aAbDatum);
+    mQueryPtr.Open;
+    result := mQueryPtr.Active;
+  except
+    on E:Exception
+    do raise ELadisException.Create('TProbeData.LadePruefDupAllRows'+#13#10+E.Message);
+  end;
+end;
+
+procedure TProbeData.LoescheProbenDuplikate(aAbDatum: TDateTime; aAfterDelDup: TAfterDelDup = nil);
+begin
+  try
+    prcD_ProbenDuplikate.Close;
     prcD_ProbenDuplikate.Parameters.ParamByName('@AbDatum').Value := aAbDatum;
-    prcD_ProbenDuplikate.ExecProc;
+    prcD_ProbenDuplikate.Open;
+
+    if Assigned(aAfterDelDup)
+    then aAfterDelDup(prcD_ProbenDuplikate);
   except
     on E: Exception
     do raise ELadisException.Create('TProbeData.LoescheProbenDuplikate'+#13#10+E.Message);
   end;
 end;
 
-procedure TProbeData.LoescheProbePruefauftragDuplikate(aAbDatum: TDateTime);
+procedure TProbeData.LoescheProbePruefauftragDuplikate(aAbDatum: TDateTime; aAfterDelDup: TAfterDelDup = nil);
 begin
   try
+    prcD_ProbePruefauftragDuplikate.Close;
     prcD_ProbePruefauftragDuplikate.Parameters.ParamByName('@AbDatum').Value := aAbDatum;
-    prcD_ProbePruefauftragDuplikate.ExecProc;
+    prcD_ProbePruefauftragDuplikate.Open;
+
+    if Assigned(aAfterDelDup)
+    then aAfterDelDup(prcD_ProbePruefauftragDuplikate);
   except
     on E: Exception
     do raise ELadisException.Create('TProbeData.LoescheProbePruefauftragDuplikate'+#13#10+E.Message);
   end;
 end;
 
-procedure TProbeData.LoeschePruefDuplikate(aAbDatum: TDateTime);
+procedure TProbeData.LoeschePruefDuplikate(aAbDatum: TDateTime; aAfterDelDup: TAfterDelDup = nil);
 begin
   try
+    prcD_PruefDuplikate.Close;
     prcD_PruefDuplikate.Parameters.ParamByName('@AbDatum').Value := aAbDatum;
-    prcD_PruefDuplikate.ExecProc;
+    prcD_PruefDuplikate.Open;
+
+    if Assigned(aAfterDelDup)
+    then aAfterDelDup(prcD_PruefDuplikate);
   except
     on E: Exception
     do raise ELadisException.Create('TProbeData.LoeschePruefDuplikate'+#13#10+E.Message);
@@ -77,6 +158,11 @@ begin
 end;
 
 end.
+
+
+
+
+
 
 
 

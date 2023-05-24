@@ -8738,16 +8738,14 @@ begin
               then ArProbPbVz.DeleteStr(GetPiKey(PiSatz.PruefAuftrag[j].PBDat,PiSatz.PruefAuftrag[j].PBLfd),snr);
 
               if not DeleteDatenSatz(fArPruef,sn)
-              then mFehler.Add(Format('Datei "%s" --- Prüfsatz mit Satz-Nr %d konnte nicht gelöscht werden - PI "%s" Ulfd %s',[ArPruefVz.FileName,sn,GetPiKey(PiSatz.PiDat,PiSatz.PiLfd),j]));
-              mFehler.Add(Format('Datei "%s" --- Prüfsatz mit Satz-Nr %d konnte nicht gelöscht werden - PI "%s" Ulfd %s',[ArPruefVz.FileName,sn,GetPiKey(PiSatz.PiDat,PiSatz.PiLfd),j]));
+              then mFehler.Add(Format('Datei "%s" --- Prüfsatz mit Satz-Nr %d konnte nicht gelöscht werden - PI "%s" Ulfd %d',[ArPruefVz.FileName,sn,GetPiKey(PiSatz.PiDat,PiSatz.PiLfd),j]));
             end;
       if not DeleteDatenSatz(fArProben,snr)
-      then mFehler.Add(Format('Datei "%s" --- Probensatz mit Satz-Nr %d konnte nicht gelöscht werden - PI "%s" Ulfd %s',[ArProbenVz.FileName,snr,GetPiKey(PiSatz.PiDat,PiSatz.PiLfd)]));
-      mFehler.Add(Format('Datei "%s" --- Probensatz mit Satz-Nr %d konnte nicht gelöscht werden - PI "%s" Ulfd %s',[ArProbenVz.FileName,snr,GetPiKey(PiSatz.PiDat,PiSatz.PiLfd)]));
+      then mFehler.Add(Format('Datei "%s" --- Probensatz mit Satz-Nr %d konnte nicht gelöscht werden - PI "%s"',[ArProbenVz.FileName,snr,GetPiKey(PiSatz.PiDat,PiSatz.PiLfd)]));
     except
-       trace('DelArchiv bei ' + GetPiKey(PiSatz.PiDat,PiSatz.PiLfd) + ' fehlgeschlagen !');
+      on E:Exception
+      do trace('DelArchiv bei ' + GetPiKey(PiSatz.PiDat,PiSatz.PiLfd) + ' fehlgeschlagen!'+#13#10+E.Message);
     end;
-//    raise ELadisException();
   finally
     mFehler.Free;
   end;
