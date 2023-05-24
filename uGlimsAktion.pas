@@ -110,13 +110,13 @@ begin
     mVergleichsZeitpunkt := IncDay(Now, -30);
     for I := 0 to mDateiListe.Count-1
     do begin
-      if(mDateiListe[i].SearchTimestamp <= mVergleichsZeitpunkt)
-      then SysUtils.DeleteFile(self.ProtokollOrdner + mDateiListe[i].SearchRec.Name)
-      else
-        // Die Liste ist nach Erstell-Zeitpunkt aufsteigend sortiert.
-        // Wenn also der Erstell-Zeitpunkt der aktuellen Datei groesser als der "mVergleichsZeitpunkt" ist,
-        // sind alle weiteren Dateien auch spaeter erstellt worden als zum "mVergleichsZeitpunkt".
-        break;
+      // Die Liste ist nach Erstell-Zeitpunkt aufsteigend sortiert.
+      // Wenn der Erstell-Zeitpunkt der aktuellen Datei groesser als der "mVergleichsZeitpunkt" ist,
+      // werden keine weiteren Dateien gelöscht und die Routine wird verlassen.
+      if(mDateiListe[i].SearchTimestamp > mVergleichsZeitpunkt)
+      then break;
+
+      SysUtils.DeleteFile(self.ProtokollOrdner + mDateiListe[i].SearchRec.Name)
     end; //for
   finally
     FreeAndNil(mDateiListe);

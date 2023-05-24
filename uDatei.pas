@@ -43,6 +43,7 @@ type
     in "aDateiListe" wird das Gefundene zurueckgegeben.
     }
     class procedure StaticErstelleDateiListe(const aOrdner, aSuchPrefix, aDateiTyp: string; aDateiListe: TStringList; aMitInfo: Boolean; aAbbruchFn: TNotifyEvent = nil); static;
+    class procedure StaticCheckProtokollOrdner(const aProtokollOrdner, aDateiExt: string; aTageOffset: Integer = 30); static;
     property SearchRec: TSearchRec read fSearchRec write SetSearchRec;
     property SearchTimestamp: TDateTime read fSearchTimestamp write fSearchTimestamp;
     property UniqueFileTyp: TUniqueFileTyp read fUniqueFileTyp write fUniqueFileTyp;
@@ -200,6 +201,43 @@ procedure TDatei.SetSearchRec(Value: TSearchRec);
 begin
   fSearchRec := Value;
   SearchTimestamp := Value.Timestamp;
+end;
+
+class procedure TDatei.StaticCheckProtokollOrdner(const aProtokollOrdner, aDateiExt: string; aTageOffset: Integer = 30);
+var
+  mSuchRec: TSearchRec;
+  mDateiListe : TDateiListe;
+  mDatei : TDatei;
+  mDateiHandle : THandle;
+  mVergleichsZeitpunkt : TDateTime;
+  i : integer;
+begin
+  mDateiListe := TDateiListe.Create;
+  try
+    mDateiHandle := FindFirst(aProtokollOrdner + '*' + aDateiExt, faAnyFile, mSuchRec);
+    while (mDateiHandle = 0)
+    do begin
+      mDatei := TDatei.Create;
+      mDatei.SearchRec := mSuchRec;
+      mDateiListe.Add(mDatei);
+      mDateiHandle  := FindNext(mSuchRec);
+    end;
+
+    mDateiListe.Sort(TDateiListe.TSortByTimeStamp.Create);
+    mVergleichsZeitpunkt := IncDay(Now, -aTageOffset);
+    for I := 0 to mDateiListe.Count-1
+    do begin
+      // Die Liste ist nach Erstell-Zeitpunkt aufsteigend sortiert.
+      // Wenn der Erstell-Zeitpunkt der aktuellen Datei groesser als der "mVergleichsZeitpunkt" ist,
+      // werden keine weiteren Dateien gelöscht und die Routine wird verlassen.
+      if(mDateiListe[i].SearchTimestamp > mVergleichsZeitpunkt)
+      then break;
+
+      SysUtils.DeleteFile(aProtokollOrdner + mDateiListe[i].SearchRec.Name)
+    end; //for
+  finally
+    FreeAndNil(mDateiListe);
+  end;
 end;
 
 class function TDatei.StaticConcatDirectoryAndFilename(const aOrdner, aDateiname: string; aDirMustExist : Boolean = true): string;
