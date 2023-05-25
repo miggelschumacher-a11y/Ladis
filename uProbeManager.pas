@@ -733,15 +733,12 @@ begin
         end
         else if((mPruefsatzArchivListe.Count > 0)
         and     (mPruefsatzLaufendListe.Count <= 0))
-        then begin
-          // Alle bis mSuchListeMin aus der Archiv-Liste
-          DoLadisPruefsatzDuplikatePrim(mPruefsatzArchivListe,
-                                        aDoLadisPruefsatzDuplikateFn,
-                                        aTraceAction,
-                                        mSuchListeMin
-                                        );
-
-        end
+        // Alle bis mSuchListeMin aus der Archiv-Liste
+        then DoLadisPruefsatzDuplikatePrim( mPruefsatzArchivListe,
+                                            aDoLadisPruefsatzDuplikateFn,
+                                            aTraceAction,
+                                            mSuchListeMin
+                                            )
         // Alle bis mSuchListeMin aus der Laufend-Liste
         else DoLadisPruefsatzDuplikatePrim( mPruefsatzLaufendListe,
                                             aDoLadisPruefsatzDuplikateFn,
