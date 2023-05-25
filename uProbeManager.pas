@@ -408,6 +408,7 @@ begin
   fProtokoll.Clear;
   ForceDirectories(ProtokollOrdner);
   s := TDatei.StaticUniqueFileName(ProtokollOrdner,cProtokollDatei, cProtokollDateiExt,uqfTag);
+
   if(FileExist(s))
   then fCmpProtokoll.LoadFromFile(s);
 
@@ -437,7 +438,6 @@ begin
                               [fProbeData.qrProbepruefAuftragDup.FieldByName('PiNr').AsString,
                                fProbeData.qrProbepruefAuftragDup.FieldByName('P_Ulfd').AsInteger,
                                fProbeData.qrProbepruefAuftragDup.FieldByName('REC_ID').AsInteger]));
-
       finally
         fProbeData.qrProbepruefAuftragDup.Next;
       end;
@@ -451,7 +451,6 @@ begin
                               [fProbeData.qrPruefDup.FieldByName('PiNr').AsString,
                                fProbeData.qrPruefDup.FieldByName('Ulfd').AsInteger,
                                fProbeData.qrPruefDup.FieldByName('REC_ID').AsInteger]));
-
       finally
         fProbeData.qrPruefDup.Next;
       end;
@@ -562,8 +561,6 @@ begin
                                );
   end;//if
 
-//  for I := 0 to fInfoListe.Count - 1
-//  do Trace(fInfoListe[i]);
   SaveProtokoll;
   TDatei.StaticCheckProtokollOrdner(ProtokollOrdner, cProtokollDateiExt);
 end;
