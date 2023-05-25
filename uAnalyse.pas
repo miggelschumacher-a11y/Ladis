@@ -23,6 +23,7 @@ type
     //1 Ohne Version und Filliale
     function NurAnalyseNr(aAnalyseNr: Integer): Integer;
     function TrimAnalyseNr(aAnalyseNr: Integer): Integer;
+    procedure Clear;
     property LadisAnalyse: AnalyseType read fLadisAnalyse write fLadisAnalyse;
     property SatzNr: Integer read fSatzNr;
   end;
@@ -82,6 +83,12 @@ begin
   fSatzNr := AnalyseVz.ReadInt(mAnalyseNr);
   AnalyseVz.SetQuickFlag(false);
   result := (fSatzNr > 0);
+end;
+
+procedure TAnalyse.Clear;
+begin
+  fSatzNr := 0;
+  FillChar(fLadisAnalyse,Sizeof(fLadisAnalyse),0);
 end;
 
 function TAnalyse.LoadAnalyse(aAnalyseNr: Integer; aPartial: Boolean = true): Boolean;

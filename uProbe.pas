@@ -1009,16 +1009,19 @@ var
   mIndex : integer;
   mSuchProbe : TProbe;
   mLadisProbe : ProbenType;
+  mSorter: TSortPI;
 begin
   result := false;
   mSuchProbe := TProbe.Create;
+  mSorter:= TSortPI.Create;
   try
     FillChar(mLadisProbe, SizeOf(mLadisProbe), 0);
     mLadisProbe.PiDat := TProbe.StaticExtractPiDat(aPI);
     mLadisProbe.PiLfd := TProbe.StaticExtractPiLfd(aPI);
     mSuchProbe.LadisProbe := mLadisProbe;
-    result := Find(mSuchProbe, aFindList, TSortPI.Create, aIsSorted, aStartIndex);
+    result := Find(mSuchProbe, aFindList, mSorter, aIsSorted, aStartIndex);
   finally
+    FreeAndNil(mSorter);
     FreeAndNil(mSuchProbe);
   end;
 end;
@@ -1123,15 +1126,15 @@ begin
             mPiDatum := TConvertDatum.StaticIntDateToDateTime(mLadisProbe.PiDat);
             if DateTimeInRange(mPiDatum, mVonNurDatum, mBisNurDatum)
             // Laufende
-            or(StrFind('PROBEN.des',mProbenDateiListe[i]) > 0) //
+            or(StrFind('PROBEN.des',mProbenDateiListe[i]) > 0)
             then begin
               mProbe := TProbe.Create;
               mProbe.LadisProbe := mLadisProbe;
-              // Beim Aufruf von "LoadProbe" wird die SatzNr gesetzt.
-              // Allerdings nur, wenn die PI geldaden werden konnte.
-              // Wenn nicht, wird die SatzNr direkt zugewiesen.
-              //if not mProbe.LoadProbe(mProbe.GetPi)
-              mProbe.MonatJahr := TProbe.StaticGetMonatJahr(mProbe.GetPi);
+
+              if(StrFind('PROBEN.des',mProbenDateiListe[i]) > 0)
+              then mProbe.MonatJahr := 0
+              else mProbe.MonatJahr := TProbe.StaticGetMonatJahr(mProbe.GetPi);
+
               mProbe.SatzNr := mSatzNr;
               mProbe.Datei := mDateiname;
               Add(mProbe);
