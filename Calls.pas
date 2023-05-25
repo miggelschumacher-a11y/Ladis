@@ -8714,10 +8714,7 @@ end;
 procedure DelArchiv(snr:integer; var PiSatz:ProbenType; PrArr:PruefArraySatznrType);
 var
   j,sn : integer;
-  mFehler: TStringlist;
 begin
-  mFehler:= TStringlist.Create;
-  try
     try
       ArProbPiVz.DeleteStr(GetPiKey(PiSatz.PiDat,PiSatz.PiLfd),snr);
       ArProbenVz.DeleteStr(GetProbenKey(PiSatz.KundenNummer0,PiSatz.PiDat,PiSatz.PiLfd),snr);
@@ -8737,18 +8734,13 @@ begin
               if PiSatz.PruefAuftrag[j].PBDat>0
               then ArProbPbVz.DeleteStr(GetPiKey(PiSatz.PruefAuftrag[j].PBDat,PiSatz.PruefAuftrag[j].PBLfd),snr);
 
-              if not DeleteDatenSatz(fArPruef,sn)
-              then mFehler.Add(Format('Datei "%s" --- Prüfsatz mit Satz-Nr %d konnte nicht gelöscht werden - PI "%s" Ulfd %d',[ArPruefVz.FileName,sn,GetPiKey(PiSatz.PiDat,PiSatz.PiLfd),j]));
+              DeleteDatenSatz(fArPruef,sn);
             end;
-      if not DeleteDatenSatz(fArProben,snr)
-      then mFehler.Add(Format('Datei "%s" --- Probensatz mit Satz-Nr %d konnte nicht gelöscht werden - PI "%s"',[ArProbenVz.FileName,snr,GetPiKey(PiSatz.PiDat,PiSatz.PiLfd)]));
+      DeleteDatenSatz(fArProben,snr);
     except
       on E:Exception
       do trace('DelArchiv bei ' + GetPiKey(PiSatz.PiDat,PiSatz.PiLfd) + ' fehlgeschlagen!'+#13#10+E.Message);
     end;
-  finally
-    mFehler.Free;
-  end;
 end;
 
 procedure AddOffen(var PiSatz:ProbenType; PrArr:PruefArraySatznrType);

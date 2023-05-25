@@ -8947,6 +8947,7 @@ begin
         mPoaSollteVorhandenSein := mPoaSollteVorhandenSein or (mAnsatz.POA_Erlaubt);
 
         mMaxPOA := mPOA;
+        { TODO : TPollenanalyseData.StaticPruefVersion }
         mSuchResult := TPollenanalyseData.StaticPruefVersion(mPOA,
                                                              mMaxPOA,
                                                              aPI,
@@ -9870,6 +9871,7 @@ begin
 
   Load;
     // Prüfen, ob es Änderungen im Portal gab.
+    { TODO : TSyncData.StaticGenehmigungPruefAuftraege }
   TSyncData.StaticGenehmigungPruefAuftraege(snr,
                                             ArchivMj,
                                             Data,
@@ -9940,6 +9942,7 @@ begin
   //
   MibiRefDatum.Text:=FormatDateTime('dd.mm.yyyy', Now);
   mPiKey := GetPiKey(Data.PIDat,Data.PILfd);
+  { TODO : if TdUniLabSql.sucheAuftrag(mPiKey) }
   if TdUniLabSql.sucheAuftrag(mPiKey)
   then begin
     if not Assigned(FUniLabSql)

@@ -46,6 +46,7 @@ type
     procedure DupPruefsatzInfo(aPruefsatz: TPruefsatz; aLadisActionContext: TLadisActionContext);
     function GetProtokollOrdner: string;
     procedure AddProtokoll(const aText: string; aAllowDups: Boolean = false);
+    procedure DoLadisPruefsatzDuplikatePrim(aPruefsatzListe: TPruefsatzListe; aDoLadisPruefsatzDuplikateFn: TLadisPruefsatzDuplikateFn; aTraceAction: Boolean; aSuchListeMin: Integer);
   public
     constructor Create;
     destructor Destroy; override;
@@ -355,11 +356,11 @@ exit;
   else DelOffen(aProbe.SatzNr, mProbensatz, mPrArr);
 
   if(aLadisActionContext = TLadisActionContext.lacNullPI)
-  then AddProtokoll( Format('Datei: "%s" -> Satz-Nr: %d - Probe gelöscht -> Null-PI',[aProbe.Datei,aProbe.SatzNr])
+  then AddProtokoll( Format('Datei: "%s" -> Probe gelöscht - Null-PI - Satz-Nr: %d',[aProbe.Datei,aProbe.SatzNr])
                     ,true // Doppelten Eintrag zulassen
                     )
   else if(aLadisActionContext = TLadisActionContext.lacDuplikat)
-  then AddProtokoll( Format('Datei: "%s" -> Satz-Nr: %d - Probe gelöscht -> PI %s ist mehrfach vorhanden',[aProbe.Datei,aProbe.SatzNr,aProbe.GetPI])
+  then AddProtokoll( Format('Datei: "%s" -> Probe gelöscht - PI %s ist mehrfach vorhanden! Satz-Nr: %d',[aProbe.Datei,aProbe.GetPI,aProbe.SatzNr])
                     ,true // Doppelten Eintrag zulassen
                     );
 end;
@@ -373,18 +374,18 @@ var
   s : string;
 begin
   if(aLadisActionContext = TLadisActionContext.lacNullPI)
-  then s := Format('Datei: "%s" -> Satz-Nr: %d - Prüfsatz war ungültig und wurde gelöscht -> PI %s und Ulfd %d',
+  then s := Format('Datei: "%s" -> Prüfsatz war ungültig und wurde gelöscht -> PI %s und Ulfd %d - Satz-Nr: %d',
                              [aPruefsatz.Datei,
-                              aPruefsatz.SatzNr,
                               aPruefsatz.GetPI,
-                              aPruefsatz.LadisPruefsatz.Ulfd
+                              aPruefsatz.LadisPruefsatz.Ulfd,
+                              aPruefsatz.SatzNr
                              ])
   else if(aLadisActionContext = TLadisActionContext.lacDuplikat)
-  then s := Format('Datei: "%s" -> Satz-Nr: %d - Prüfsatz gelöscht -> Datensatz mit PI %s und Ulfd %d war mehrfach vorhanden',
+  then s := Format('Datei: "%s" -> Prüfsatz gelöscht -> Datensatz mit PI %s und Ulfd %d war mehrfach vorhanden! - Satz-Nr: %d',
                              [aPruefsatz.Datei,
-                              aPruefsatz.SatzNr,
                               aPruefsatz.GetPI,
-                              aPruefsatz.LadisPruefsatz.Ulfd
+                              aPruefsatz.LadisPruefsatz.Ulfd,
+                              aPruefsatz.SatzNr
                              ]);
 
   aPruefSatz.LoeschePruefsatz();
@@ -639,10 +640,17 @@ procedure TProbeManager.DoLadisPruefsatzDuplikate(aAbDatum: TDateTime; aDoLadisP
 var
   i: Integer;
   mSuchListe: TPruefsatzListe;
+  mTmpListePtr: TPruefsatzListe;
   mPruefsatzListe: TStringlist;
+  mPruefsatzLaufendListe: TPruefsatzListe;
+  mPruefsatzArchivListe: TPruefsatzListe;
   mPruefsatzZeile: TStringlist;
   mPi64: Int64;
   mSuchListeMin: integer;
+  mFound: Boolean;
+  mPruefSatzPtr: TPruefsatz;
+  mPruefKey: AnsiString;
+  mSatzNr: Integer;
 begin
   fPruefsatzListe.NurLaufende := false;
   fPruefsatzListe.MitInfo := false;
@@ -661,16 +669,17 @@ begin
 
   mPruefsatzListe:= TStringlist.Create;
   mPruefsatzZeile:= TStringlist.Create;
+  mPruefsatzLaufendListe:= TPruefsatzListe.Create;
+  mPruefsatzArchivListe:= TPruefsatzListe.Create;
   mSuchListe := TPruefsatzListe.Create();
   try
     mPruefsatzListe.Duplicates := TDuplicates.dupIgnore;
     mPruefsatzListe.Sorted := true;
     mPruefsatzZeile.Delimiter := ';';
 
-    fPruefsatzListe.Sort(TPruefsatzListe.TSortUlfd.Create);
+    // Ungültige löschen
     for I := 0 to fPruefsatzListe.Count - 1
     do begin
-
       TryStrToInt64(fPruefsatzListe[i].GetPI, mPI64);
       if((mPi64 <= 0)
       or (fPruefsatzListe[i].LadisPruefsatz.ULfd <= 0))
@@ -685,58 +694,143 @@ begin
       mPruefsatzListe.Add(fPruefsatzListe[i].GetPI+';'+IntToStr(fPruefsatzListe[i].LadisPruefsatz.ULfd));
     end;//for
 
-    for I := 0 to mPruefsatzListe.Count - 1
+    fPruefsatzListe.Sort(TPruefsatzListe.TSortUlfd.Create);
+    while (mPruefsatzListe.Count > 0)
     do begin
-      mSuchListe.Clear;
-      mPruefsatzZeile.DelimitedText := mPruefsatzListe[i];
-      fPruefsatzListe.FindPI_Ulfd(mPruefsatzZeile[0], // PI
-                                  StrToInt(mPruefsatzZeile[1]), // Ulfd
-                                  mSuchListe,
-                                  true // ist sortiert
-                                  );
+      try
+        mSuchListe.Clear;
+        mPruefsatzZeile.DelimitedText := mPruefsatzListe[0];
+        fPruefsatzListe.FindPI_Ulfd(mPruefsatzZeile[0], // PI
+                                    StrToInt(mPruefsatzZeile[1]), // Ulfd
+                                    mSuchListe,
+                                    true // ist sortiert
+                                    );
 
-      if(mSuchListe.Count < 2)
-      then continue;
+        if(mSuchListe.Count < 2)
+        then continue;
 
-      while(mSuchListe.Count > mSuchListeMin)
+        mPruefsatzLaufendListe.Clear;
+        mSuchListe.ExtractLaufend(mPruefsatzLaufendListe);
+
+        mPruefsatzArchivListe.Clear;
+        mSuchListe.ExtractArchiv(mPruefsatzArchivListe);
+
+        if((mPruefsatzArchivListe.Count > 0)
+        and(mPruefsatzLaufendListe.count > 0))
+        then begin
+          // Alle aus der Archiv-Liste
+          DoLadisPruefsatzDuplikatePrim(mPruefsatzArchivListe,
+                                        aDoLadisPruefsatzDuplikateFn,
+                                        aTraceAction,
+                                        0 // mSuchListeMin
+                                        );
+          // Alle bis mSuchListeMin aus der Laufend-Liste
+          DoLadisPruefsatzDuplikatePrim(mPruefsatzLaufendListe,
+                                        aDoLadisPruefsatzDuplikateFn,
+                                        aTraceAction,
+                                        mSuchListeMin
+                                        );
+        end
+        else if((mPruefsatzArchivListe.Count > 0)
+        and     (mPruefsatzLaufendListe.Count <= 0))
+        then begin
+          // Alle bis mSuchListeMin aus der Archiv-Liste
+          DoLadisPruefsatzDuplikatePrim(mPruefsatzArchivListe,
+                                        aDoLadisPruefsatzDuplikateFn,
+                                        aTraceAction,
+                                        mSuchListeMin
+                                        );
+
+        end
+        // Alle bis mSuchListeMin aus der Laufend-Liste
+        else DoLadisPruefsatzDuplikatePrim( mPruefsatzLaufendListe,
+                                            aDoLadisPruefsatzDuplikateFn,
+                                            aTraceAction,
+                                            mSuchListeMin
+                                            );
+      finally
+        mPruefsatzListe.Delete(0);
+      end;
+
+      if(mPruefsatzLaufendListe.Count > 0)
+      then mTmpListePtr := mPruefsatzLaufendListe
+      else mTmpListePtr := mPruefsatzArchivListe;
+
+      for I := 0 to mTmpListePtr.Count - 1
       do begin
-        if aTraceAction
-        then aDoLadisPruefsatzDuplikateFn(mSuchListe[0], TLadisActionContext.lacDuplikat)
-        else aDoLadisPruefsatzDuplikateFn(mSuchListe[0], TLadisActionContext.lacOhne);
+        mPruefSatzPtr := mTmpListePtr[i];
+        mPruefKey := mPruefSatzPtr.PruefKey;
+        mSatzNr := mPruefSatzPtr.SatzNr;
 
-        mSuchListe.Delete(0);
-      end;//while
-    end;//for
+        if mPruefSatzPtr.Laufend
+        then begin
+          PruefVz.FirstStr(mPruefKey,
+                           mSatzNr,
+                           mFound);
+          if not mFound
+          then PruefVz.InsertStr(mPruefKey,
+                                 mSatzNr);
+        end else
+        begin
+          OpenArchiv(mPruefSatzPtr.MonatJahr);
+          try
+            ArPruefVz.FirstStr(mPruefKey,
+                               mSatzNr,
+                               mFound);
+            if not mFound
+            then ArPruefVz.InsertStr(mPruefKey,
+                                      mSatzNr);
+          finally
+            CloseArchiv;
+          end;
+        end;//if
+      end;//for
+    end;//while
+
   finally
+    mPruefsatzLaufendListe.Free;
+    mPruefsatzArchivListe.Free;
     mPruefsatzZeile.Free;
     mPruefsatzListe.Free;
     mSuchListe.Free;
   end;
 end;
 
+procedure TProbeManager.DoLadisPruefsatzDuplikatePrim(aPruefsatzListe: TPruefsatzListe; aDoLadisPruefsatzDuplikateFn: TLadisPruefsatzDuplikateFn; aTraceAction: Boolean; aSuchListeMin: Integer);
+begin
+  while (aPruefsatzListe.Count > aSuchListeMin)
+  do begin
+    if aTraceAction
+    then aDoLadisPruefsatzDuplikateFn(aPruefsatzListe[0], TLadisActionContext.lacDuplikat)
+    else aDoLadisPruefsatzDuplikateFn(aPruefsatzListe[0], TLadisActionContext.lacOhne);
+
+    aPruefsatzListe.Delete(0);
+  end;//while
+end;
+
 procedure TProbeManager.DupProbeInfo(aProbe: TProbe; aLadisActionContext: TLadisActionContext);
 begin
   if(aLadisActionContext = TLadisActionContext.lacNullPI)
-  then AddProtokoll(Format('Datei: "%s" -> Satz-Nr: %d - Probe -> Null-PI',[aProbe.Datei,aProbe.SatzNr]))
+  then AddProtokoll(Format('Datei: "%s" -> Probe -> Null-PI - Satz-Nr: %d',[aProbe.Datei,aProbe.SatzNr]))
   else if(aLadisActionContext = TLadisActionContext.lacDuplikat)
-  then AddProtokoll(Format('Datei: "%s" -> Satz-Nr: %d - Probe -> PI %s ist mehrfach vorhanden',[aProbe.Datei,aProbe.SatzNr,aProbe.GetPI]));
+  then AddProtokoll(Format('Datei: "%s" -> Probe -> PI %s ist mehrfach vorhanden!- Satz-Nr: %d',[aProbe.Datei,aProbe.GetPI,aProbe.SatzNr]));
 end;
 
 procedure TProbeManager.DupPruefsatzInfo(aPruefsatz: TPruefsatz; aLadisActionContext: TLadisActionContext);
 begin
   if(aLadisActionContext = TLadisActionContext.lacNullPI)
-  then AddProtokoll(Format('Datei: "%s" -> Satz-Nr: %d - Prüfsatz PI oder/und Ulfd ist/sind ungültig! -> PI %s und Ulfd %d',
+  then AddProtokoll(Format('Datei: "%s" -> Prüfsatz PI oder/und Ulfd ist/sind ungültig! -> PI %s und Ulfd %d - Satz-Nr: %d',
                            [aPruefsatz.Datei,
-                            aPruefsatz.SatzNr,
                             aPruefsatz.GetPI,
-                            aPruefsatz.LadisPruefsatz.Ulfd
+                            aPruefsatz.LadisPruefsatz.Ulfd,
+                            aPruefsatz.SatzNr
                             ]))
   else if(aLadisActionContext = TLadisActionContext.lacDuplikat)
-  then AddProtokoll(Format('Datei: "%s" -> Satz-Nr: %d - Prüfsatz -> Datensatz mit PI %s und Ulfd %d ist mehrfach vorhanden',
+  then AddProtokoll(Format('Datei: "%s" -> Prüfsatz -> Datensatz mit PI %s und Ulfd %d ist mehrfach vorhanden! - Satz-Nr: %d',
                            [aPruefsatz.Datei,
-                            aPruefsatz.SatzNr,
                             aPruefsatz.GetPI,
-                            aPruefsatz.LadisPruefsatz.Ulfd
+                            aPruefsatz.LadisPruefsatz.Ulfd,
+                            aPruefsatz.SatzNr
                            ]));
 end;
 

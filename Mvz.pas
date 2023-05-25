@@ -41,6 +41,7 @@ type
     procedure InsertStr (kyy:astring; kynr: integer);
     function  InsertStrTemp(kyy:astring; kynr: integer) : boolean;
     procedure DeleteStr (kyy:astring; kynr: integer);
+    procedure DeleteStrEx (aKey:astring; aSatzNr: integer);
     procedure FirstStr  (var kyy:astring; var kynr:integer; var found:boolean);
     procedure NextStr   (var kyy:astring; var kynr:integer; var found:boolean);
     procedure LastStr   (var kyy:astring; var kynr:integer; var found:boolean);
@@ -85,7 +86,7 @@ type
 implementation
 
 uses
-  Sonstig, Calls, NetzIO;
+  Sonstig, Calls, NetzIO, uStringlistEx;
 
 
 procedure TMVerz.GetIntWert(index:integer; var kyy,kynr:integer);
@@ -879,6 +880,85 @@ begin
             break;      // Suche beendet, gefunden+gelöscht oder ex. nicht
           end;
   finally
+    Unlock;
+  end;
+end;
+
+procedure TMVerz.DeleteStrEx (aKey:astring; aSatzNr: integer);
+var i : integer;
+    p,ps : ^psType;
+    pb : ^byte absolute ps;
+    mPos: ^byte absolute ps;
+    mCmpKey: string;
+    mKeyList: TStringlistEx;
+    mKeyLine: TStringlist;
+begin
+  aKey:=GetStrString(aKey);
+  FStatistik[8]:=FStatistik[8]+1;
+  Lock;
+
+  mKeyList:= TStringlistEx.Create;
+  try
+    ps:=Mms.Memory;
+
+    for i:=0 to Anzahl-1
+    do begin
+      mCmpKey := Copy(ps^.key,1,FormLen);
+
+      if((mCmpKey = aKey)
+      and(ps^.sn = aSatzNr))
+      then mKeyList.Add(mCmpKey+';'+IntToStr(ps^.sn));
+
+      Inc(mPos,FormLen+4);
+    end;//for
+
+    if (mKeyList.Count < 2)
+    then exit;
+
+    ps:=Mms.Memory;
+
+    for i:=0 to Anzahl-1 do
+      if (Copy(ps^.key,1,FormLen) <> aKey) or
+         ((Copy(ps^.key,1,FormLen) = aKey) and (ps^.sn <> aSatzNr))
+        then Inc(pb,FormLen+4)   // Schlüssel ist größer als aktuelle Stelle
+        else // neuer Schlüssel ist kleiner oder gleich als aktuelle Stelle
+          begin
+            if (ps^.sn = aSatzNr) and (Copy(ps^.key,1,FormLen)= aKey)
+              then       // Schlüssel gefunden, hier löschen
+                begin
+                  Anzahl:=Anzahl-1;
+                  p:=ps;
+                  Inc(pb,FormLen+4);
+
+                  if i<Anzahl
+                  then Move(ps^,p^,(Anzahl-i)*(FormLen+4));  // verschieben, checken ????
+
+                  Save;
+                end;
+            break;      // Suche beendet, gefunden+gelöscht oder ex. nicht
+          end;
+
+
+
+//    for I := 0 mKeyList.Count - 1
+//    do begin
+//      if (ps^.sn=kynr)
+//      and (Copy(ps^.key,1,FormLen)=kyy)
+//        then       // Schlüssel gefunden, hier löschen
+//          begin
+//            Anzahl:=Anzahl-1;
+//            p:=ps;
+//            Inc(pb,FormLen+4);
+//            if i<Anzahl
+//              then Move(ps^,p^,(Anzahl-i)*(FormLen+4));  // verschieben, checken ????
+//            Save;
+//          end;
+//      break;      // Suche beendet, gefunden+gelöscht oder ex. nicht
+//    end;//for
+
+
+  finally
+    mKeyList.Free;
     Unlock;
   end;
 end;

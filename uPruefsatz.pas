@@ -48,6 +48,7 @@ type
     procedure SetBestGrenzen(Index: Integer; Value: TLadisBestGrenzen);
     function GetPruefKey: string;
     function GetPruefberichtNr: Int64;
+    procedure LoeschePruefsatzPrim(aMVerz: TMVerz; aDateiNr: Integer; const aDelKey: string; aSatzNr: Integer);
   public
     constructor Create(aPruefsatz: PruefType; aAnalyse: TAnalyse; aKunde: TKunde = nil); reintroduce; overload;
     constructor CreateSimple;
@@ -138,6 +139,10 @@ type
         function Compare(const aPruefsatz1, aPruefsatz2 : TPruefsatz): Integer; override;
       end;
 
+      TSortLaufend = class(TComparer<TPruefsatz>)
+        function Compare(const aPruefsatz1, aPruefsatz2 : TPruefsatz): Integer; override;
+      end;
+
     function FindKundeNr(aKundeNr: Integer; aIsSorted: Boolean = false): TPruefsatz;
     {{
     <param name="aPruefberichtNr"> (LongWord) </param>
@@ -168,6 +173,8 @@ type
     Sucht den Pruefsatz mit der PI und ULfd aus den Parametern.
     }
     procedure FindPI_Ulfd(const aPI: string; aULfd: Integer; aSuchListe: TPruefsatzListe; aIsSorted: Boolean = false); overload;
+    procedure ExtractLaufend(aSuchListe: TPruefsatzListe; aIsSorted: Boolean = false); overload;
+    procedure ExtractArchiv(aSuchListe: TPruefsatzListe; aIsSorted: Boolean = false); overload;
     procedure FuelleAusLadis(aVonDatum, aBisDatum: TDateTime); overload;
     function GetAnzRecords(aFileStream: TFileStream = nil): Integer;
     function LadisLoad(aSatzNr: Integer; aFileStream: TFileStream; var aPruefsatz: PruefType): Boolean; overload;
@@ -322,21 +329,87 @@ begin
 end;
 
 procedure TPruefsatz.LoeschePruefsatz;
+var
+  mSatzLocked : Boolean;
 begin
   if (Laufend)
-  then begin
-    DeleteDatenSatz(fPruef,SatzNr);
-    PruefVz.DeleteStr(PruefKey,SatzNr);
-  end
+  then LoeschePruefsatzPrim(PruefVz,
+                            fPruef,
+                            PruefKey,
+                            SatzNr)
   else begin
     OpenArchiv(fMonatJahr);
     try
-      DeleteDatenSatz(fArPruef,SatzNr);
-      ArPruefVz.DeleteStr(PruefKey,SatzNr);
+      LoeschePruefsatzPrim(ArPruefVz,
+                           fArPruef,
+                           PruefKey,
+                           SatzNr);
     finally
       CloseArchiv;
-    end;
-  end; //if
+    end; //finally
+  end;
+// TODO:
+//if (Laufend)
+//then begin
+//  PruefVz.Lock;
+//  try
+//    mSatzLocked := NetLock(fPruef,SatzNr,0);
+//    if (not mSatzLocked)
+//    then exit;
+//
+//    DeleteDatenSatz(fPruef,SatzNr);
+//    PruefVz.DeleteStr(PruefKey,SatzNr);
+//  finally
+//    if mSatzLocked
+//    then NetUnLock(fPruef,SatzNr,NetJobNr);
+//
+//    PruefVz.UnLock;
+//  end; //finally
+//end
+//else begin
+//  OpenArchiv(fMonatJahr);
+//  ArPruefVz.Lock;
+//  try
+//    mSatzLocked := NetLock(fArPruef,SatzNr,0);
+//    if (not not mSatzLocked)
+//    then exit;
+//
+//    DeleteDatenSatz(fArPruef,SatzNr);
+//    ArPruefVz.DeleteStr(PruefKey,SatzNr);
+//  finally
+//    if mSatzLocked
+//    then NetUnLock(fPruef,SatzNr,NetJobNr);
+//
+//    ArPruefVz.UnLock;
+//    CloseArchiv;
+//  end;
+//end; //if
+
+//  FillChar(fLadisPruefsatz,SizeOf(fLadisPruefsatz),0);
+//
+//  if Assigned(fKunde)
+//  then fKunde.ClearKunde();
+//
+//  if Assigned(fAnalyse)
+//  then fAnalyse.Clear();
+//
+//  fPruefVzPtr := nil;
+//  Datei := '';
+//  SatzNr := 0;
+//  MonatJahr := 0;
+end;
+
+procedure TPruefsatz.LoeschePruefsatzPrim(aMVerz: TMVerz; aDateiNr: Integer; const aDelKey: string; aSatzNr: Integer);
+begin
+  if (not NetLock(aDateiNr,aSatzNr,0))
+  then exit;
+
+  try
+    DeleteDatenSatz(aDateiNr,aSatzNr);
+    aMVerz.DeleteStr(PruefKey, aSatzNr);
+  finally
+    NetUnLock(aDateiNr,aSatzNr,0);
+  end; //finally
 
   FillChar(fLadisPruefsatz,SizeOf(fLadisPruefsatz),0);
 
@@ -736,6 +809,34 @@ begin
   end;
 end;
 
+procedure TPruefsatzListe.ExtractArchiv(aSuchListe: TPruefsatzListe; aIsSorted: Boolean = false);
+var
+  I: Integer;
+  mSuchPruefsatz : TPruefsatz;
+  // Dummy
+  mLadisPruefSatz : PruefType;
+  // Dummy
+  mLadisAnalyse : AnalyseType;
+  mAnalyse: TAnalyse;
+  mSorter: TPruefsatzListe.TSortLaufend;
+begin
+  FillChar(mLadisPruefSatz,SizeOf(mLadisPruefSatz),0);
+  Fillchar(mLadisAnalyse, SizeOf(mLadisAnalyse),0);
+
+  mAnalyse := TAnalyse.Create(mLadisAnalyse);
+  mSuchPruefsatz := TPruefsatz.Create(mLadisPruefSatz,mAnalyse);
+  mSuchPruefsatz.Laufend := false;
+  mSorter := TPruefsatzListe.TSortLaufend.Create;
+  try
+    // Suche mit der Instanz von TSortLaufend durchfuehren
+    Find(mSuchPruefsatz, aSuchListe, mSorter, aIsSorted);
+  finally
+    mSorter.Free;
+    mAnalyse.Free;
+    mSuchPruefsatz.Free;
+  end;
+end;
+
 function TPruefsatzListe.FindKundeNr(aKundeNr: Integer; aIsSorted: Boolean = false): TPruefsatz;
 var
   mKunde: TKunde;
@@ -768,6 +869,34 @@ begin
     mSorter.Free;
     mAnalyse.Free;
     mSuchListe.Free;
+    mSuchPruefsatz.Free;
+  end;
+end;
+
+procedure TPruefsatzListe.ExtractLaufend(aSuchListe: TPruefsatzListe; aIsSorted: Boolean = false);
+var
+  I: Integer;
+  mSuchPruefsatz : TPruefsatz;
+  // Dummy
+  mLadisPruefSatz : PruefType;
+  // Dummy
+  mLadisAnalyse : AnalyseType;
+  mAnalyse: TAnalyse;
+  mSorter: TPruefsatzListe.TSortLaufend;
+begin
+  FillChar(mLadisPruefSatz,SizeOf(mLadisPruefSatz),0);
+  Fillchar(mLadisAnalyse, SizeOf(mLadisAnalyse),0);
+
+  mAnalyse := TAnalyse.Create(mLadisAnalyse);
+  mSuchPruefsatz := TPruefsatz.Create(mLadisPruefSatz,mAnalyse);
+  mSuchPruefsatz.Laufend := true;
+  mSorter := TPruefsatzListe.TSortLaufend.Create;
+  try
+    // Suche mit der Instanz von TSortLaufend durchfuehren
+    Find(mSuchPruefsatz, aSuchListe, mSorter, aIsSorted);
+  finally
+    mSorter.Free;
+    mAnalyse.Free;
     mSuchPruefsatz.Free;
   end;
 end;
@@ -1123,6 +1252,14 @@ begin
 end;
 
 {
+******************************************************************************************************************************************************************************************************************************************* TPruefsatzListe.TSortLaufend *******************************************************************************************************************************************************************************************************************************************
+}
+function TPruefsatzListe.TSortLaufend.Compare(const aPruefsatz1, aPruefsatz2 : TPruefsatz): Integer;
+begin
+  result := Integer(aPruefsatz1.Laufend) - Integer(aPruefsatz2.Laufend);
+end;
+
+{
 ********************************************************************************************************************************************************************************************************************************************* TPruefsatzListe.TSortPA **********************************************************************************************************************************************************************************************************************************************
 }
 function TPruefsatzListe.TSortPA.Compare(const aPruefsatz1, aPruefsatz2 : TPruefsatz): Integer;
@@ -1204,5 +1341,7 @@ begin
   end;
 end;
 
+
+{ TPruefsatzListe.TSortLaufend }
 
 end.
