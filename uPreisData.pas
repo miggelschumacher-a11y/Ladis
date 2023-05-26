@@ -60,7 +60,7 @@ type
     function GetPreisOrdnerDASI: string;
     procedure SetAenderStatus(aStatus: Boolean; const aFieldName: string; aDataset: TDataset);
   public
-    constructor Create(aOwner: TComponent; const aConnectionString: string); reintroduce;
+    constructor Create(aOwner: TComponent); reintroduce;
     destructor Destroy; override;
     function PreisBerechnen(aAlterPreis, aFaktor: Double): Double;
     procedure AnalysenPreiseUebernehmen(aInfo: TStringlistEx);
@@ -93,10 +93,10 @@ uses uPreis, System.Generics.Collections, System.Generics.Defaults, Data.FmtBCD,
 {
 **************************************************************************************************************************************************************************************************************************************************** TPreisData ****************************************************************************************************************************************************************************************************************************************************
 }
-constructor TPreisData.Create(aOwner: TComponent; const aConnectionString: string);
+constructor TPreisData.Create(aOwner: TComponent);
 begin
   inherited Create(aOwner);
-  fPreisManager := TPreisManager.Create(aConnectionString);
+  fPreisManager := TPreisManager.Create();
   fProgressbarHelper:= TProgressbarHelper.Create(Integer(Self));
 end;
 

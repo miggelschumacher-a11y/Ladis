@@ -4,7 +4,7 @@ object SyncData: TSyncData
   OnDestroy = DataModuleDestroy
   Height = 363
   Width = 397
-  object DB: TADOConnection
+  object DBxxx: TADOConnection
     Connected = True
     ConnectionString = 
       'Provider=SQLOLEDB.1;Password=Winter2015!;Persist Security Info=T' +
@@ -14,12 +14,12 @@ object SyncData: TSyncData
       'ata=False;Tag with column collation when possible=False'
     LoginPrompt = False
     Provider = 'SQLOLEDB.1'
-    BeforeConnect = DBBeforeConnect
+    BeforeConnect = DBxxxBeforeConnect
     Left = 40
     Top = 24
   end
   object qrAuftraege: TADOQuery
-    Connection = DB
+    Connection = DataDB.DB
     CursorType = ctStatic
     Parameters = <
       item
@@ -59,7 +59,7 @@ object SyncData: TSyncData
     Top = 24
   end
   object prcProbenExtraFields: TADOStoredProc
-    Connection = DB
+    Connection = DataDB.DB
     ProcedureName = 'IU_ProbenExtraFields'
     Parameters = <
       item
@@ -130,7 +130,7 @@ object SyncData: TSyncData
     Top = 88
   end
   object prcD_wpbverlauf_Genehmigung: TADOStoredProc
-    Connection = DB
+    Connection = DataDB.DB
     ProcedureName = 'prcD_wpbverlauf_Genehmigung'
     Parameters = <
       item
@@ -151,7 +151,7 @@ object SyncData: TSyncData
     Top = 168
   end
   object prcIU_wpbverlauf: TADOStoredProc
-    Connection = DB
+    Connection = DataDB.DB
     ProcedureName = 'IU_prcIU_wpbverlauf'
     Parameters = <
       item
@@ -281,7 +281,7 @@ object SyncData: TSyncData
     Top = 240
   end
   object prcU_wpbverlauf_Genehmigung: TADOStoredProc
-    Connection = DB
+    Connection = DataDB.DB
     ProcedureName = 'prcU_wpbverlauf_Genehmigung'
     Parameters = <
       item

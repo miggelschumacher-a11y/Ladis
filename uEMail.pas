@@ -15,7 +15,6 @@ type
   TAfterLoadEmailAdress = reference to procedure(aEmailDataset: TDataset);
 
   TEmail = class(TDataModule)
-      DB: TADOConnection;
       exInsert: TADOQuery;
       IdMessage1: TIdMessage;
       IdSMTP1: TIdSMTP;
@@ -23,7 +22,6 @@ type
       prcIU_EmailAdresse: TADOStoredProc;
       qrEmail: TADOQuery;
     procedure DataModuleCreate(Sender: TObject);
-    procedure DBBeforeConnect(Sender: TObject);
   private
     const
       cEmailRegex = '^((?>[a-zA-Z\d!#$%&''*+\-/=?^_`{|}~]+\x20*|"((?=[\x01-\x7f])' +'[^"\\]|\\[\x01-\x7f])*"\x20*)*(?<angle><))?((?!\.)' +'(?>\.?[a-zA-Z\d!#$%&''*+\-/=?^_`{|}~]+)+|"((?=[\x01-\x7f])' +'[^"\\]|\\[\x01-\x7f])*")@(((?!-)[a-zA-Z\d\-]+(?<!-)\.)+[a-zA-Z]' +'{2,}|\[(((?(?<!\[)\.)(25[0-5]|2[0-4]\d|[01]?\d?\d))' +'{4}|[a-zA-Z\d\-]*[a-zA-Z\d]:((?=[\x01-\x7f])[^\\\[\]]|\\' +'[\x01-\x7f])+)\])(?(angle)>)$';
@@ -137,13 +135,7 @@ end;
 
 procedure TEmail.DataModuleCreate(Sender: TObject);
 begin
-  DB.Connected := false;
   qrEmail.AfterOpen := AfterOpen;
-end;
-
-procedure TEmail.DBBeforeConnect(Sender: TObject);
-begin
-  DB.ConnectionString := Main.CurrentConString;
 end;
 
 class function TEmail.EmailSMTP(aMail: TStrings): Boolean;

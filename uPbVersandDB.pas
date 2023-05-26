@@ -22,7 +22,6 @@ type
     fProcCleanup02: TADOStoredProc;
     fProcCleanup03: TADOStoredProc;
     fIU_Proc: TADOStoredProc;
-    fConnection: TAdoConnection;
     procedure PrepIdWhereSql;
     procedure PrepKundeNrWhereSql;
     procedure PrepMitarbeiterNrWhereSql(aMitarbeiterNr: Array of Integer);
@@ -60,7 +59,7 @@ type
       TCheckFileDeleteListe = class(TBasisList<TCheckFileDelete>)
       end;
 
-    constructor Create(const aConString: string);
+    constructor Create;
     destructor Destroy; override;
     function DeleteFromDbIfNotExists(const aDatei: string; aDbID: integer): Boolean;
     function LadeVersandDaten(const aPbNr: string; aKundeNr: Integer; aStatus: array of TPbVersandStatus; aMitarbeiterNr: Array of Integer; aFormularTyp: TFormularTyp; aQuery: TADOQuery = nil): Boolean; overload;
@@ -72,14 +71,14 @@ type
     function LadeVersandDaten(aPbVersandStatus: array of TPbVersandStatus; aMitarbeiterNr: Array of Integer; aPI: int64; aUlfd: Integer; aQuery: TADOQuery = nil): Boolean; overload;
     function LadeVersandDaten(aPbVersandStatus: array of TPbVersandStatus; aLockType: TADOLockType; aMitarbeiterNr: Array of Integer; aQuery: TADOQuery = nil): Boolean; overload;
     function LadeMitarbeiter(aPbVersandStatus: array of TPbVersandStatus): Boolean;
-    class function StaticEqualFileTimestamp(const aConnectionString, aNurDatei: string; aPbVersandStatus: array of TPbVersandStatus; aFileTimeStamp: TDatetime; aMitarbeiterNr: Integer): Boolean; static;
+    class function StaticEqualFileTimestamp(const aNurDatei: string; aPbVersandStatus: array of TPbVersandStatus; aFileTimeStamp: TDatetime; aMitarbeiterNr: Integer): Boolean; static;
     {{
     Laedt den Datensatz entsprechend dem Parameter „aDatei“
     aus der DB und prueft, ob der Kunde darin dem Kunden
     aus dem Parameter „aKunde“ entspricht
     }
-    class function StaticEqualKundeNr(const aConnectionString, aNurDatei: string; aPbVersandStatus: array of TPbVersandStatus; aMitarbeiterNr, aKundeNr: Integer): Boolean; static;
-    class procedure StaticUpdateVersand(const aConnectionString, aPB: string; aStatus: TPbVersandStatus; aKundeNr: Integer); static;
+    class function StaticEqualKundeNr(const aNurDatei: string; aPbVersandStatus: array of TPbVersandStatus; aMitarbeiterNr, aKundeNr: Integer): Boolean; static;
+    class procedure StaticUpdateVersand(const aPB: string; aStatus: TPbVersandStatus; aKundeNr: Integer); static;
     procedure UpdateVersandStatus(aID: Integer; aStatus: TPbVersandStatus); overload;
     procedure UpdateVersandStatus(const aNurDatei: string; aStatus: TPbVersandStatus); overload;
     procedure UpdateVersand(const aPB: string; aStatus: TPbVersandStatus; aKundeNr: Integer); overload;
@@ -111,8 +110,8 @@ type
     Löscht alle Versand-Einträge mit "aPbNr", "aStatus" und "aMitarbeiterNr"
     }
     procedure DeleteDbEntry(const aPbNr: string; aStatus: TPbVersandStatus; aMitarbeiterNr: Integer); overload;
-    class procedure StaticDeleteDbEntry(const aConnectionString: string; aPI: Int64; aUlfd, aAnalyseNr: Integer); overload; static;
-    class procedure StaticDeleteFormularTyp(const aConnectionString: string; aPI: Int64; aUlfd: Integer; aFormularTyp: TFormularTyp; aMitarbeiterNr: Integer; aDateiListe: TStringList; aNotReturnFiles: array of TFormularTyp); overload; static;
+    class procedure StaticDeleteDbEntry(aPI: Int64; aUlfd, aAnalyseNr: Integer); overload; static;
+    class procedure StaticDeleteFormularTyp(aPI: Int64; aUlfd: Integer; aFormularTyp: TFormularTyp; aMitarbeiterNr: Integer; aDateiListe: TStringList; aNotReturnFiles: array of TFormularTyp); overload; static;
     {{
     Falls der PB-Versand-Datensatz nicht vorhanden ist, legt die Routine einen neuen an und gibt dessen DB-ID zurück
     Falls der PB-Versand-Datensatz  vorhanden ist, ändert die Routine dessen Daten.
@@ -122,7 +121,7 @@ type
     Falls der PB-Versand-Datensatz nicht vorhanden ist, legt die Routine einen neuen an und gibt dessen DB-ID zurück
     Falls der PB-Versand-Datensatz  vorhanden ist, ändert die Routine dessen Daten.
     }
-    class function StaticIU_Versand(const aConnectionString, aPB: string; aPI: Int64; aKundeNr: Integer; aStatus: TPbVersandStatus; aAnalyse, aMitarbeiterNr: Integer; const aDatei, aFileTimeStamp: string; aUlfd: Integer; aFormularTyp: TFormularTyp; aID: Integer = 0): Integer; overload; static;
+    class function StaticIU_Versand(const aPB: string; aPI: Int64; aKundeNr: Integer; aStatus: TPbVersandStatus; aAnalyse, aMitarbeiterNr: Integer; const aDatei, aFileTimeStamp: string; aUlfd: Integer; aFormularTyp: TFormularTyp; aID: Integer = 0): Integer; overload; static;
     procedure DeleteDbEntry(aID: Integer); overload;
     //1 Loescht alle Datensaetze mit dem Status "versendet"
     procedure CleanUp; overload;
@@ -142,30 +141,25 @@ uses
 {
 *************************************************************************************************************************************************************************************************************************************************** TPbVersandDB ***************************************************************************************************************************************************************************************************************************************************
 }
-constructor TPbVersandDB.Create(const aConString: string);
+constructor TPbVersandDB.Create;
 begin
   inherited Create;
-  fConnection := TAdoConnection.Create(nil);
-  fConnection.ConnectionString := aConString;
-  fConnection.LoginPrompt := false;
-  fConnection.ConnectionTimeout := 5000;
-
   fSelectSql := TStringList.Create();
 
   fSelectQuery := TADOQuery.Create(nil);
-  fSelectQuery.Connection := fConnection;
+  fSelectQuery.Connection := DataDB.DB;
   fSelectQuery.Prepared := true;
   fSelectQuery.BeforePost := SelectSqlBeforePost;
 
   fUpdateStatusProc := TADOStoredProc.Create(nil);
   fUpdateStatusProc.ProcedureName := 'prcU_PB_Versand';
-  fUpdateStatusProc.Connection := fConnection;
+  fUpdateStatusProc.Connection := DataDB.DB;
   fUpdateStatusProc.Prepared := true;
   fUpdateStatusProc.Parameters.Refresh;
 
   fIU_Proc := TADOStoredProc.Create(nil);
   fIU_Proc.ProcedureName := 'prcIU_PB_Versand01';
-  fIU_Proc.Connection := fConnection;
+  fIU_Proc.Connection := DataDB.DB;
   fIU_Proc.Prepared := true;
   fIU_Proc.Parameters.Refresh;
 
@@ -181,22 +175,22 @@ begin
   fMitarbeiterSelectSql.Add('where Nummer = any(select MitarbeiterNr FROM PbVersand_V group by MitarbeiterNr)');
 
   fMitarbeitQuery := TADOQuery.Create(nil);
-  fMitarbeitQuery.Connection := fConnection;
+  fMitarbeitQuery.Connection := DataDB.DB;
 
   fD_Proc01 := TADOStoredProc.Create(nil);
   fD_Proc01.ProcedureName := 'prcD_PbVersand01';
-  fD_Proc01.Connection := fConnection;
+  fD_Proc01.Connection := DataDB.DB;
   fD_Proc01.Prepared := true;
   fD_Proc01.Parameters.Refresh;
 
   fProcCleanup := TADOStoredProc.Create(nil);
   fProcCleanup.ProcedureName := 'prcCleanUpPbVersand';
-  fProcCleanup.Connection := fConnection;
+  fProcCleanup.Connection := DataDB.DB;
   fProcCleanup.Prepared := true;
   fProcCleanup.Parameters.Refresh;
 
   fPbVerlaufQuery := TADOQuery.Create(nil);
-  fPbVerlaufQuery.Connection := fConnection;
+  fPbVerlaufQuery.Connection := DataDB.DB;
   fPbVerlaufQuery.Sql.Add('select Genehmigt_Dat');
   fPbVerlaufQuery.Sql.Add('from wpbverlauf');
   fPbVerlaufQuery.Sql.Add('where PbNr = :PbNr');
@@ -205,13 +199,13 @@ begin
 
   fProcCleanup02 := TADOStoredProc.Create(nil);
   fProcCleanup02.ProcedureName := 'prcD_PbVersand03';
-  fProcCleanup02.Connection := fConnection;
+  fProcCleanup02.Connection := DataDB.DB;
   fProcCleanup02.Prepared := true;
   fProcCleanup02.Parameters.Refresh;
 
   fProcCleanup03 := TADOStoredProc.Create(nil);
   fProcCleanup03.ProcedureName := 'prcD_PbVersand04';
-  fProcCleanup03.Connection := fConnection;
+  fProcCleanup03.Connection := DataDB.DB;
   fProcCleanup03.Prepared := true;
   fProcCleanup03.Parameters.Refresh;
 end;
@@ -221,7 +215,6 @@ begin
   FreeAndNil(fProcCleanup03);
   FreeAndNil(fProcCleanup02);
   FreeAndNil(fPbVerlaufQuery);
-  FreeAndNil(fConnection);
   FreeAndNil(fProcCleanup);
   FreeAndNil(fD_Proc01);
   FreeAndNil(fMitarbeiterSelectSql);
@@ -1041,11 +1034,11 @@ begin
   raise Exception.Create('SelectSqlBeforePost');
 end;
 
-class procedure TPbVersandDB.StaticDeleteDbEntry(const aConnectionString: string; aPI: Int64; aUlfd, aAnalyseNr: Integer);
+class procedure TPbVersandDB.StaticDeleteDbEntry(aPI: Int64; aUlfd, aAnalyseNr: Integer);
 var
  mPbVersandDB : TPbVersandDB;
 begin
-  mPbVersandDB := TPbVersandDB.Create(aConnectionString);
+  mPbVersandDB := TPbVersandDB.Create();
   try
     mPbVersandDB.DeleteDbEntry(aPI, aUlfd, aAnalyseNr);
   finally
@@ -1053,11 +1046,11 @@ begin
   end;
 end;
 
-class procedure TPbVersandDB.StaticDeleteFormularTyp(const aConnectionString: string; aPI: Int64; aUlfd: Integer; aFormularTyp: TFormularTyp; aMitarbeiterNr: Integer; aDateiListe: TStringList; aNotReturnFiles: array of TFormularTyp);
+class procedure TPbVersandDB.StaticDeleteFormularTyp(aPI: Int64; aUlfd: Integer; aFormularTyp: TFormularTyp; aMitarbeiterNr: Integer; aDateiListe: TStringList; aNotReturnFiles: array of TFormularTyp);
 var
   mPbVersandDB : TPbVersandDB;
 begin
-  mPbVersandDB := TPbVersandDB.Create(aConnectionString);
+  mPbVersandDB := TPbVersandDB.Create();
   try
     mPbVersandDB.DeleteFormularTyp(aPI, aUlfd, aFormularTyp, aMitarbeiterNr, aDateiListe, aNotReturnFiles);
   finally
@@ -1065,11 +1058,11 @@ begin
   end;
 end;
 
-class function TPbVersandDB.StaticEqualFileTimestamp(const aConnectionString, aNurDatei: string; aPbVersandStatus: array of TPbVersandStatus; aFileTimeStamp: TDatetime; aMitarbeiterNr: Integer): Boolean;
+class function TPbVersandDB.StaticEqualFileTimestamp(const aNurDatei: string; aPbVersandStatus: array of TPbVersandStatus; aFileTimeStamp: TDatetime; aMitarbeiterNr: Integer): Boolean;
 var
   mPbVersandDB: TPbVersandDB;
 begin
-  mPbVersandDB := TPbVersandDB.Create(aConnectionString);
+  mPbVersandDB := TPbVersandDB.Create();
   try
     result := mPbVersandDB.LadeVersandDaten(aPbVersandStatus,aNurDatei,aFileTimeStamp, aMitarbeiterNr) and not mPbVersandDB.SelectQuery.IsEmpty;
   finally
@@ -1082,11 +1075,11 @@ Laedt den Datensatz entsprechend dem Parameter „aDatei“
 aus der DB und prueft, ob der Kunde darin dem Kunden
 aus dem Parameter „aKunde“ entspricht
 }
-class function TPbVersandDB.StaticEqualKundeNr(const aConnectionString, aNurDatei: string; aPbVersandStatus: array of TPbVersandStatus; aMitarbeiterNr, aKundeNr: Integer): Boolean;
+class function TPbVersandDB.StaticEqualKundeNr(const aNurDatei: string; aPbVersandStatus: array of TPbVersandStatus; aMitarbeiterNr, aKundeNr: Integer): Boolean;
 var
   mPbVersandDB: TPbVersandDB;
 begin
-  mPbVersandDB := TPbVersandDB.Create(aConnectionString);
+  mPbVersandDB := TPbVersandDB.Create();
   try
     result := mPbVersandDB.LadeVersandDaten(aPbVersandStatus,aNurDatei, aMitarbeiterNr)
               and not mPbVersandDB.SelectQuery.IsEmpty
@@ -1100,11 +1093,11 @@ end;
 Falls der PB-Versand-Datensatz nicht vorhanden ist, legt die Routine einen neuen an und gibt dessen DB-ID zurück
 Falls der PB-Versand-Datensatz  vorhanden ist, ändert die Routine dessen Daten.
 }
-class function TPbVersandDB.StaticIU_Versand(const aConnectionString, aPB: string; aPI: Int64; aKundeNr: Integer; aStatus: TPbVersandStatus; aAnalyse, aMitarbeiterNr: Integer; const aDatei, aFileTimeStamp: string; aUlfd: Integer; aFormularTyp: TFormularTyp; aID: Integer = 0): Integer;
+class function TPbVersandDB.StaticIU_Versand(const aPB: string; aPI: Int64; aKundeNr: Integer; aStatus: TPbVersandStatus; aAnalyse, aMitarbeiterNr: Integer; const aDatei, aFileTimeStamp: string; aUlfd: Integer; aFormularTyp: TFormularTyp; aID: Integer = 0): Integer;
 var
   mPbVersandDB : TPbVersandDB;
 begin
-  mPbVersandDB := TPbVersandDB.Create(aConnectionString);
+  mPbVersandDB := TPbVersandDB.Create();
   try
     result := mPbVersandDB.IU_Versand(aPB,
                                       aPI,
@@ -1122,11 +1115,11 @@ begin
   end;
 end;
 
-class procedure TPbVersandDB.StaticUpdateVersand(const aConnectionString, aPB: string; aStatus: TPbVersandStatus; aKundeNr: Integer);
+class procedure TPbVersandDB.StaticUpdateVersand(const aPB: string; aStatus: TPbVersandStatus; aKundeNr: Integer);
 var
   mPbVersandDB: TPbVersandDB;
 begin
-  mPbVersandDB := TPbVersandDB.Create(aConnectionString);
+  mPbVersandDB := TPbVersandDB.Create();
   try
     mPbVersandDB.UpdateVersand(aPB,aStatus, aKundeNr);
   finally

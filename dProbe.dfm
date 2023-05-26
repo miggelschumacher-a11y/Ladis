@@ -4,29 +4,34 @@ object ProbeData: TProbeData
   Height = 297
   Width = 657
   object qrArbeit: TADOQuery
+    Connection = DataDB.DB
     Parameters = <>
     Left = 104
     Top = 48
   end
   object prcD_ProbePruefauftragDuplikate: TADOStoredProc
+    Connection = DataDB.DB
     ProcedureName = 'D_ProbePruefauftragDuplikate'
     Parameters = <>
     Left = 352
     Top = 96
   end
   object prcD_PruefDuplikate: TADOStoredProc
+    Connection = DataDB.DB
     ProcedureName = 'D_PruefDuplikate'
     Parameters = <>
     Left = 352
     Top = 152
   end
   object prcD_ProbenDuplikate: TADOStoredProc
+    Connection = DataDB.DB
     ProcedureName = 'D_ProbenDuplikate'
     Parameters = <>
     Left = 352
     Top = 40
   end
   object qrProbeDup: TADOQuery
+    Connection = DataDB.DB
     Parameters = <
       item
         Name = 'AbPI'
@@ -49,6 +54,7 @@ object ProbeData: TProbeData
     Top = 112
   end
   object qrProbepruefAuftragDup: TADOQuery
+    Connection = DataDB.DB
     Parameters = <
       item
         Name = 'AbPI'
@@ -75,6 +81,7 @@ object ProbeData: TProbeData
     Top = 160
   end
   object qrPruefDup: TADOQuery
+    Connection = DataDB.DB
     Parameters = <
       item
         Name = 'AbPI'

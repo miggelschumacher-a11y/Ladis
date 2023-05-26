@@ -29,7 +29,7 @@ type
   protected
     procedure CheckDataTypes(aDataset: TDataSet); override;
   public
-    constructor Create(const aConnectionString: string; aMsgWin: THandle; aUeberschreiben: Boolean; aSiteID: Integer);
+    constructor Create(aMsgWin: THandle; aUeberschreiben: Boolean; aSiteID: Integer);
     constructor CreateMitParaDB(aMsgWin: THandle; aUeberschreiben: Boolean; aConnection: TAdoConnection; aSiteID: Integer); reintroduce;
     destructor Destroy; override;
     procedure Delete(aGLIMS_SiteID: integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber, aGLIMS_TestNumber, aULfd: Integer);
@@ -44,7 +44,7 @@ type
     }
     procedure Execute; override;
     procedure FuellePartial(aPI:int64; aULfdNr: Integer; var aLadisPruefSatz: PruefType);
-    class procedure StaticFuellePartial(const aConnectionString: string; aPI: int64; aULfdNr: Integer; var aPruefSatz: PruefType; aSiteID: Integer); static;
+    class procedure StaticFuellePartial(aPI: int64; aULfdNr: Integer; var aPruefSatz: PruefType; aSiteID: Integer); static;
     procedure FuelleLadisPruefsatz(var aLadisPruefSatz: PruefType; aPartial: Boolean = false);
     procedure LoescheAusDB(aPI: int64; aULfd: Integer); overload;
     procedure LoescheAusDB(const aGLIMS_Schema: string; aSiteID, aGLIMS_SampleNumber, aGLIMS_TestNumber: integer); overload;
@@ -54,24 +54,22 @@ type
 implementation
 
 uses
-  Calls,Sonstig,uProbe, uAnalyse, Math, uConvertDatum;
+  Calls,Sonstig,uProbe, uAnalyse, Math, uConvertDatum, dDB;
 
 {
 *************************************************************************************************************************************************************************************************************************************************** TGlimsPruef ****************************************************************************************************************************************************************************************************************************************************
 }
-constructor TGlimsPruef.Create(const aConnectionString: string; aMsgWin: THandle; aUeberschreiben: Boolean; aSiteID: Integer);
+constructor TGlimsPruef.Create(aMsgWin: THandle; aUeberschreiben: Boolean; aSiteID: Integer);
 begin
-  inherited Create(aConnectionString,aMsgWin,aUeberschreiben,aSiteID);
-  Init(fDB);
+  inherited Create(aMsgWin,aUeberschreiben,aSiteID);
+  Init(DataDB.DB);
 end;
 
 constructor TGlimsPruef.CreateMitParaDB(aMsgWin: THandle; aUeberschreiben: Boolean; aConnection: TAdoConnection; aSiteID: Integer);
 begin
-  inherited Create(aConnection.ConnectionString,aMsgWin,aUeberschreiben,aSiteID);
-  // DB-Connection wird sofort wieder freigegeben.
-  FreeAndNil(fDB);
+  inherited Create(aMsgWin,aUeberschreiben,aSiteID);
   // DB-Connection wird mit Parameter "aConnection" gesetzt.
-  Init(aConnection);
+  Init(DataDB.DB);
 end;
 
 destructor TGlimsPruef.Destroy;
@@ -520,12 +518,12 @@ begin
   aSql.Add('and Ulfd = :Ulfd');
 end;
 
-class procedure TGlimsPruef.StaticFuellePartial(const aConnectionString: string; aPI: int64; aULfdNr: Integer; var aPruefSatz: PruefType; aSiteID: Integer);
+class procedure TGlimsPruef.StaticFuellePartial(aPI: int64; aULfdNr: Integer; var aPruefSatz: PruefType; aSiteID: Integer);
 var
   mGlimsPruef: TGlimsPruef;
   aDummy: Boolean;
 begin
-  mGlimsPruef:= TGlimsPruef.Create(aConnectionString,0,aDummy, aSiteID);
+  mGlimsPruef:= TGlimsPruef.Create(0,aDummy, aSiteID);
   try
     mGlimsPruef.FuellePartial(aPI, aUlfdnr, aPruefsatz);
   finally

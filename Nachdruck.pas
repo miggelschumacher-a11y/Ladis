@@ -82,7 +82,7 @@ begin
                          else Found:= false;
                while Found do
                 begin
-                  Drucker:=TDru.Create(Main.CurrentConString);
+                  Drucker:=TDru.Create();
                   Drucker.Reset(3); // nur der Archivdrucker
                   { DONE: DruckeProbenBegleitscheine }
                  // MS 28.08.2020
@@ -156,7 +156,7 @@ begin
    1: begin {Prüfauftrag}
         for i:=Vali(txtVonBelegNr.Text) to Vali(txtBisBelegNr.Text) do
           begin
-            Drucker:=TDru.Create(Main.CurrentConString);
+            Drucker:=TDru.Create();
             Drucker.Reset(3); // nur der Archivdrucker
             sn:=FaktuVz.ReadInt(i);
             if sn>0

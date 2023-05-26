@@ -16,6 +16,8 @@ type
     class procedure StaticSetStringProcPara(aPara: TParameter; const aText: string); static;
   end;
 
+var
+  DataDB : TDataDB;
 
 implementation
 
@@ -32,6 +34,7 @@ procedure TDataDB.DBBeforeConnect(Sender: TObject);
 begin
 //  DB.ConnectionString := Main.prpConnectionString02;
   DB.ConnectionString := Main.CurrentConString;
+  DB.KeepConnection := true;
   TMain.LogEvent('procedure TDataDB.DBBeforeConnect -> Conn-String: ' +DB.ConnectionString);
 end;
 

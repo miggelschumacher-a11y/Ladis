@@ -135,7 +135,7 @@ begin
   fPruefsatzListe := TPruefsatzListe.Create();
   fKundenListe := TKundenListe.Create();
   fAnalysenListe := TAnalysenListe.Create();
-  fProbeManagerInfo := TProbeManagerInfo.Create('');
+  fProbeManagerInfo := TProbeManagerInfo.Create();
   fLaufendeProbenListe := TProbenListe.Create();
   fProbeData := TProbeData.Create(nil);
   fProtokoll := TStringList.Create();

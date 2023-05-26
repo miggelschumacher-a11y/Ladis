@@ -99,7 +99,7 @@ type
     procedure PreiseErmitteln(aProbe: ProbenType; aKunde: KundenType; var AnzahlPAs, AnzahlPos: Integer; var Endbetrag: real; var PaNrStl, BuchStl: TStringlistEx);
     class procedure StaticDoPrognose(aProbe: TProbe; aLadisMitarbeiterNr: Integer; aPrognoseSaveFn: TPrognoseSaveFn = nil); overload; static;
     class procedure StaticDoPrognose(aAnalysen: TStringlistEx; aInfo: TStringlistEx = nil); overload; static;
-    class procedure StaticDoPrognoseZeitraum(const aConnectionString, aBenutzer: string; aVonDatum: TDateTime; aBisDatum: TDateTime = 0); static;
+    class procedure StaticDoPrognoseZeitraum(aVonDatum: TDateTime; aBisDatum: TDateTime = 0); static;
     property LadisMitarbeiterNr: Integer read fLadisMitarbeiterNr write fLadisMitarbeiterNr;
   end;
 
@@ -1225,7 +1225,7 @@ begin
   end;
 end;
 
-class procedure TPrognose.StaticDoPrognoseZeitraum(const aConnectionString, aBenutzer: string; aVonDatum: TDateTime; aBisDatum: TDateTime = 0);
+class procedure TPrognose.StaticDoPrognoseZeitraum(aVonDatum: TDateTime; aBisDatum: TDateTime = 0);
 var
   mPrognose: TPrognose;
 begin

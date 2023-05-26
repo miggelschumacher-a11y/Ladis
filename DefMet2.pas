@@ -172,7 +172,7 @@ procedure TDefMethodenEingabe.DrButtonClick(Sender: TObject);
         var st : string;
             Drucker : TDru;
         begin
-          Drucker:=TDru.Create(Main.CurrentConString);
+          Drucker:=TDru.Create();
           with Drucker,Data do
             begin
               Reset(0);

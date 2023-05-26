@@ -33,7 +33,7 @@ type
   protected
     procedure CheckDataTypes(aDataset: TDataSet); override;
   public
-    constructor Create(const aConnectionString: string; aMsgWin: THandle; aUeberschreiben: Boolean; aSiteID: Integer); reintroduce;
+    constructor Create(aMsgWin: THandle; aUeberschreiben: Boolean; aSiteID: Integer); reintroduce;
     destructor Destroy; override;
     procedure Delete(aGLIMS_SiteID: integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber, aGLIMS_TestNumber, aGLIMS_Result_ID: Integer);
     procedure Import; stdcall;
@@ -57,14 +57,14 @@ type
 implementation
 
 uses
-  Sonstig, uConvertDatum, Calls, uAnalyse;
+  Sonstig, uConvertDatum, Calls, uAnalyse, dDB;
 
 {
 ************************************************************************************************************************************************************************************************************************************************** TGlimsMesswert **************************************************************************************************************************************************************************************************************************************************
 }
-constructor TGlimsMesswert.Create(const aConnectionString: string; aMsgWin: THandle; aUeberschreiben: Boolean; aSiteID: Integer);
+constructor TGlimsMesswert.Create(aMsgWin: THandle; aUeberschreiben: Boolean; aSiteID: Integer);
 begin
-  inherited Create(aConnectionString, aMsgWin, aUeberschreiben, aSiteID);
+  inherited Create(aMsgWin, aUeberschreiben, aSiteID);
   fImportTitel := 'Messwerte';
   fMesswert := TMesswert.Create();
   fSelectMesswertSql := TStringlistEx.Create();
@@ -99,13 +99,13 @@ begin
   fImportTabelle := 'TOLadis_Messwert_Pruef_V';
 
   fqGlimsMesswert := TADOQuery.Create(nil);
-  fqGlimsMesswert.Connection := fDB;
+  fqGlimsMesswert.Connection := DataDB.DB;
 //  fqGlimsMesswert.CursorXXType := TCursorType.ctOpenForwardOnly;
   fqGlimsMesswert.Prepared := true;
-  fMesswertInfoDB := TMesswertInfoDB.Create(aConnectionString);
+  fMesswertInfoDB := TMesswertInfoDB.Create();
   fMesswertInfoDB.LadeMesswerte(TMesswertInfoStatus.misInLadisEingetragen,[]);
   // DB-Connection wird uebergeben, damit beide DB-Aktionen unter der gleichen Transaktion laufen.
-  fGlimsPruef := TGlimsPruef.CreateMitParaDB(aMsgWin, aUeberschreiben, fDB, aSiteID);
+  fGlimsPruef := TGlimsPruef.CreateMitParaDB(aMsgWin, aUeberschreiben, DataDB.DB, aSiteID);
 
   fDeleteMesswertSql := TStringlistEx.Create();
   fDeleteMesswertSql.Add('delete FROM TOLadis_Messwert_Pruef_V where 1=1');
@@ -113,11 +113,11 @@ begin
 
   fqDeleteGlimsMesswert := TADOQuery.Create(nil);
   fqDeleteGlimsMesswert.SQL.AddStrings(fDeleteWhereMesswertSql);
-  fqDeleteGlimsMesswert.Connection := fDB;
+  fqDeleteGlimsMesswert.Connection := DataDB.DB;
   fqDeleteGlimsMesswert.Prepared := true;
 
   fD_Proc := TADOStoredProc.Create(nil);
-  fD_Proc.Connection := fDB;
+  fD_Proc.Connection := DataDB.DB;
   fD_Proc.ProcedureName := 'D_TOLadis_Messwert_Pruef_V';
   fD_Proc.Parameters.Refresh;
 end;
@@ -253,7 +253,7 @@ begin
                                          [fqGlimsMesswert.FieldByName('PiNr').AsString,
                                           fqGlimsMesswert.FieldByName('Ulfd').AsInteger]);
         try
-          fDB.BeginTrans;
+          DataDB.DB.BeginTrans;
           // Analysenummer aus Ladis-Pruefsatz holen
           mLadisAnalyse.Nummer := mLadisPruefSatz.Analyseart;
 
@@ -358,12 +358,12 @@ begin
             mPruefSatz.Free;
           end;
 
-          fDb.CommitTrans;
+          DataDB.DB.CommitTrans;
         except
           on E : EGLimsImport
           do begin
-            if fDb.InTransaction
-            then fDb.RollbackTrans;
+            if DataDB.DB.InTransaction
+            then DataDB.DB.RollbackTrans;
 
             ManageError(E.Message);
           end;
@@ -384,8 +384,8 @@ begin
   except
     on E: Exception
     do begin
-      if fDb.InTransaction
-      then fDb.RollbackTrans;
+      if DataDB.DB.InTransaction
+      then DataDB.DB.RollbackTrans;
       ManageError(E.Message);
     end;
   end;

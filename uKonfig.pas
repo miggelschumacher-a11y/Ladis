@@ -13,21 +13,21 @@ type
     fSelectQuery: TADOQuery;
     function LadeDaten(aQuery: TADOQuery): Boolean;
   public
-    constructor Create(const aConnectionString: string);
+    constructor Create;
     destructor Destroy; override;
     function Oeffne: Boolean;
-    class function StaticHoleArchivOrdner(const aConnectionString: string): string; static;
-    class function StaticHoleBrukerOrdner(const aConnectionString: string): string; static;
+    class function StaticHoleArchivOrdner: string; static;
+    class function StaticHoleBrukerOrdner: string; static;
     {{
     Gibt das Intervall für das Durchsuchen des Archivordners in Sekunden zurück
     }
-    class function StaticHoleArchivOrdnerIntervall(const aConnectionString: string; aReturnMilliSek: Boolean = true): Integer; static;
-    class function StaticHoleTemplateFile(const aConnectionString: string; aSprache: TSprache): string; static;
+    class function StaticHoleArchivOrdnerIntervall(aReturnMilliSek: Boolean = true): Integer; static;
+    class function StaticHoleTemplateFile(aSprache: TSprache): string; static;
     procedure SetzeArchivOrdner(const aArchivOrdner: string);
     procedure SetzeEmailTemplateFileDE(const aEmailTemplateFile: string);
     procedure SetzeEmailTemplateFileEN(const aEmailTemplateFile: string);
-    class procedure StaticSetzeArchivOrdner(const aConnectionString, aArchivOrdner: string); static;
-    class procedure StaticSetzeEmailTemplateFile(const aConnectionString, aEmailTemplateFile: string; aSprache: TSprache); static;
+    class procedure StaticSetzeArchivOrdner(const aArchivOrdner: string); static;
+    class procedure StaticSetzeEmailTemplateFile(const aEmailTemplateFile: string; aSprache: TSprache); static;
     property SelectQuery: TADOQuery read fSelectQuery;
   end;
 
@@ -35,12 +35,12 @@ type
 implementation
 
 uses
-  Math;
+  Math, dDB;
 
 {
 ***************************************************************************************************************************************************************************************************************************************************** TKonfig ******************************************************************************************************************************************************************************************************************************************************
 }
-constructor TKonfig.Create(const aConnectionString: string);
+constructor TKonfig.Create;
 begin
   inherited Create;
   fSelectSql := TStringList.Create();
@@ -54,7 +54,7 @@ begin
   fSelectSql.Add('where 1=1');
 
   fSelectQuery := TADOQuery.Create(nil);
-  fSelectQuery.ConnectionString := aConnectionString;
+  fSelectQuery.Connection := DataDB.DB;
   fSelectQuery.Prepared := true;
   fSelectQuery.Sql.Assign(fSelectSql);
 end;
@@ -114,11 +114,11 @@ begin
   fSelectQuery.Post;
 end;
 
-class function TKonfig.StaticHoleArchivOrdner(const aConnectionString: string): string;
+class function TKonfig.StaticHoleArchivOrdner: string;
 var
   mKonfig: TKonfig;
 begin
-  mKonfig := TKonfig.Create(aConnectionString);
+  mKonfig := TKonfig.Create();
   try
     mKonfig.Oeffne;
     result := ExpandUNCFileName(mKonfig.SelectQuery.FieldByname('ArchivOrdner').Asstring);
@@ -130,11 +130,11 @@ end;
 {{
 Gibt das Intervall für das Durchsuchen des Archivordners in Sekunden zurück
 }
-class function TKonfig.StaticHoleArchivOrdnerIntervall(const aConnectionString: string; aReturnMilliSek: Boolean = true): Integer;
+class function TKonfig.StaticHoleArchivOrdnerIntervall(aReturnMilliSek: Boolean = true): Integer;
 var
   mKonfig: TKonfig;
 begin
-  mKonfig := TKonfig.Create(aConnectionString);
+  mKonfig := TKonfig.Create();
   try
     mKonfig.Oeffne;
     result := Math.Max(mKonfig.SelectQuery.FieldByname('ArchivOrdnerIntervall').AsInteger, 1);
@@ -145,11 +145,11 @@ begin
   end;
 end;
 
-class function TKonfig.StaticHoleBrukerOrdner(const aConnectionString: string): string;
+class function TKonfig.StaticHoleBrukerOrdner: string;
 var
   mKonfig: TKonfig;
 begin
-  mKonfig := TKonfig.Create(aConnectionString);
+  mKonfig := TKonfig.Create();
   try
     mKonfig.Oeffne;
     result := ExpandUNCFileName(mKonfig.SelectQuery.FieldByname('BrukerOrdner').Asstring);
@@ -158,11 +158,11 @@ begin
   end;
 end;
 
-class function TKonfig.StaticHoleTemplateFile(const aConnectionString: string; aSprache: TSprache): string;
+class function TKonfig.StaticHoleTemplateFile(aSprache: TSprache): string;
 var
   mKonfig: TKonfig;
 begin
-  mKonfig := TKonfig.Create(aConnectionString);
+  mKonfig := TKonfig.Create();
   try
     mKonfig.Oeffne;
     if (aSprache = TSprache.Deutsch)then
@@ -174,11 +174,11 @@ begin
   end;
 end;
 
-class procedure TKonfig.StaticSetzeArchivOrdner(const aConnectionString, aArchivOrdner: string);
+class procedure TKonfig.StaticSetzeArchivOrdner(const aArchivOrdner: string);
 var
   mKonfig: TKonfig;
 begin
-  mKonfig := TKonfig.Create(aConnectionString);
+  mKonfig := TKonfig.Create();
   try
     mKonfig.Oeffne;
     mKonfig.SetzeArchivOrdner(aArchivOrdner);
@@ -187,11 +187,11 @@ begin
   end;
 end;
 
-class procedure TKonfig.StaticSetzeEmailTemplateFile(const aConnectionString, aEmailTemplateFile: string; aSprache: TSprache);
+class procedure TKonfig.StaticSetzeEmailTemplateFile(const aEmailTemplateFile: string; aSprache: TSprache);
 var
   mKonfig: TKonfig;
 begin
-  mKonfig := TKonfig.Create(aConnectionString);
+  mKonfig := TKonfig.Create();
   try
     mKonfig.Oeffne;
     if (aSprache = TSprache.Deutsch) then

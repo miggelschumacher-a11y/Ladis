@@ -161,7 +161,6 @@ type
     MerkNeuflag: Boolean;
     fFkWirkstoffID: Integer;
     fAnalyseWirkstoffID: Integer;
-    fConString: string;
     fAnalyseDB: TAnalyseDB;
     procedure SetWirkstoff;
     procedure SelectWirkstoff(const aNameFilter: string = '');
@@ -564,7 +563,7 @@ var control : integer;
             Seite: integer;
             LSatz: KundenType;
         begin
-          Drucker:=TDru.Create(Main.CurrentConString);;
+          Drucker:=TDru.Create();
           with Drucker,Data do
             begin
               Reset(0);
@@ -1477,11 +1476,6 @@ end;
 procedure TAnalyseDef.JobEintragen(Sender: TObject);
 begin
   {$I *.txt}
-  if Main.prpDevMode then
-    fConString := Main.prpConnectionString02
-  else
-    fConString := Main.prpConnectionString01;
-
   MerkHint:=Application.OnHint;
   NetJobNr:=AddJob(self,gx('1132:Analysen-Definition'),1);
   if NetJobNr=0
@@ -1551,7 +1545,7 @@ begin
     if edWirkstoff.Modified and (Trim(edWirkStoff.Text) <> '') then begin
       // Der Wirkstoffname ist geaendert und nicht leer.
       // Suche die Wirkstoffe, deren Name mit edWirkstoff.Text beginnt der DB
-      if TWirkstoffDocManager.StaticFindDoc(fConString, edWirkStoff.Text, mWirkstoffListe, TWirkstoffAktivMode.wsaAktiv ) then begin
+      if TWirkstoffDocManager.StaticFindDoc(edWirkStoff.Text, mWirkstoffListe, TWirkstoffAktivMode.wsaAktiv ) then begin
         // Es wurden Wirkstoffe in der DB gefunden und in mWirkstoffListe zurueckgegeben.
         // Fall nur ein Wert in der Liste vorhanden ist, wird dieser uebernommen.
         if (mWirkstoffListe.Count = 1) then begin
@@ -1757,7 +1751,7 @@ begin
   Caption:=gx('1160:Eingabe/Korrektur der Analysen-Definition ')+Stri(Nr)+' '+
            Strip(Kuerzel.Text);
 
-  fAnalyseDB := TAnalyseDB.Create(Main.CurrentConString);
+  fAnalyseDB := TAnalyseDB.Create();
   if not fAnalyseDB.LadeAnalyseNummer(Data.Nummer)
   then fAnalyseDB.SelectQuery.Insert;
 
@@ -1802,7 +1796,7 @@ var
 begin
   // MS 09.02.2021
   // Wirkstoff aus Liste waehlen.
-  if TWirkstoffForm.StaticSelectDoc(fConString, mSelectedWirkstoffID, mName, aNameFilter) then begin
+  if TWirkstoffForm.StaticSelectDoc(mSelectedWirkstoffID, mName, aNameFilter) then begin
     // Wirkstoff gewaehlt.
     // Der Wirkstoff mit dem Namen ist vorhanden.
     // Die DB-ID ist in mSelectedWirkstoffID
@@ -1827,7 +1821,7 @@ var
 begin
   // MS 09.02.2021
   // Ist der Wirkstoff mit der AnalyseNr vorhanden?
-  if TWirkstoffAnalyse.StaticFindByAnalyseNr(fConString, Data.Nummer, fAnalyseWirkstoffID, fFkWirkstoffID, mName) then
+  if TWirkstoffAnalyse.StaticFindByAnalyseNr(Data.Nummer, fAnalyseWirkstoffID, fFkWirkstoffID, mName) then
     // Der Wirkstoff mit der AnalyseNr ist vorhanden.
     // Die DB-ID sind in fFkWirkstoffID und fAnalyseWirkstoffID.
     // Name in Edit-Feld kopieren
@@ -1872,9 +1866,9 @@ end;
 procedure TAnalyseDef.SpeicherWirkstoffDB;
 begin
   if (Trim(edWirkstoff.Text) = '')and(fAnalyseWirkstoffID > 0)
-  then TWirkstoffAnalyse.StaticDeleteByID(fConString, fAnalyseWirkstoffID)
+  then TWirkstoffAnalyse.StaticDeleteByID(fAnalyseWirkstoffID)
   else if(fFkWirkstoffID > 0)
-  then fAnalyseWirkstoffID := TWirkstoffAnalyse.StaticSave(fConString, fAnalyseWirkstoffID,  fFkWirkstoffID, Data.Nummer, Calls.ZugriffKomplettName);
+  then fAnalyseWirkstoffID := TWirkstoffAnalyse.StaticSave(fAnalyseWirkstoffID,  fFkWirkstoffID, Data.Nummer, Calls.ZugriffKomplettName);
 end;
 
 procedure TAnalyseDef.StrukturLabelDblClick(Sender: TObject);

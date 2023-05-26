@@ -32,11 +32,11 @@ type
     procedure MakeRow(aZeile: Integer); override;
     procedure PrepExcelZeilen; override;
   public
-    constructor Create(const aConnectionString: string; aPruefsatz: TPruefsatz);
+    constructor Create(aPruefsatz: TPruefsatz);
     destructor Destroy; override;
     procedure AddExcelExportZeile(aPruefsatz: TPruefsatz; aZeilenData: TObject); override;
-    class procedure StaticAddToNevisExcelExportListe(const aConnStr: string; aPI: DWORD; const aBezeichnung1, aBezeichnung2: string; aPara, aExportListe: TStringlist; aPruefSatz: PruefType; aMsgWin: THandle); static;
-    class procedure EvalExportToExcel(const aConnStr: string; aProbe: TProbe; aPruefsatzListe: TPruefsatzListeEx; aMsgWin: THandle; aAuftragKundeNr: Integer = 0); static;
+    class procedure StaticAddToNevisExcelExportListe(aPI: DWORD; const aBezeichnung1, aBezeichnung2: string; aPara, aExportListe: TStringlist; aPruefSatz: PruefType; aMsgWin: THandle); static;
+    class procedure EvalExportToExcel(aProbe: TProbe; aPruefsatzListe: TPruefsatzListeEx; aMsgWin: THandle; aAuftragKundeNr: Integer = 0); static;
     {{
     Die Analysen-Parameter sollen geprüft werden.
     Diese Methode bereitet die Daten so vor, dass die Prüf-Routine sie interpretieren kann.
@@ -63,13 +63,13 @@ uses
 {
 *********************************************************************************************************************************************************************************************************************************************** TExportToExcelNevis ************************************************************************************************************************************************************************************************************************************************
 }
-constructor TExportToExcelNevis.Create(const aConnectionString: string; aPruefsatz: TPruefsatz);
+constructor TExportToExcelNevis.Create(aPruefsatz: TPruefsatz);
 begin
-  inherited Create(aConnectionString);
+  inherited Create();
   fPruefSatz := TPruefSatz.Create(aPruefsatz.LadisPruefsatz,
                                   TAnalyse.Create(aPruefsatz.Analyse.LadisAnalyse),
                                   TKunde.Create(aPruefsatz.Kunde.LadisKunde)  );
-  fDateiParameter := TCheckDateiParameter.Create(aConnectionString);
+  fDateiParameter := TCheckDateiParameter.Create();
 end;
 
 destructor TExportToExcelNevis.Destroy;
@@ -116,7 +116,7 @@ begin
   end;
 end;
 
-class procedure TExportToExcelNevis.EvalExportToExcel(const aConnStr: string; aProbe: TProbe; aPruefsatzListe: TPruefsatzListeEx; aMsgWin: THandle; aAuftragKundeNr: Integer = 0);
+class procedure TExportToExcelNevis.EvalExportToExcel(aProbe: TProbe; aPruefsatzListe: TPruefsatzListeEx; aMsgWin: THandle; aAuftragKundeNr: Integer = 0);
 var
   mNevisPara: TStringlistEx;
   mSprache : TSprache;
@@ -176,8 +176,7 @@ begin
         mNevisPara.Values[TNevisConst.KundeNr] := IntToStr(mPruefSatz.Kunde.LadisKunde.Nummer);
         // Liste für die Bezeichnungen der Parameter,
         mNevisPara.AddObject(TNevisConst.ParameterBez,mPara);
-        TExportToExcelNevis.StaticAddToNevisExcelExportListe(aConnStr,
-                                                             mPI,
+        TExportToExcelNevis.StaticAddToNevisExcelExportListe(mPI,
                                                              Strip(aProbe.LadisProbe.Charge1),
                                                              Strip(aProbe.LadisProbe.Charge2),
                                                              mNevisPara,
@@ -469,7 +468,7 @@ begin
   end;
 end;
 
-class procedure TExportToExcelNevis.StaticAddToNevisExcelExportListe(const aConnStr: string; aPI: DWORD; const aBezeichnung1, aBezeichnung2: string; aPara, aExportListe: TStringlist; aPruefSatz: PruefType; aMsgWin: THandle);
+class procedure TExportToExcelNevis.StaticAddToNevisExcelExportListe(aPI: DWORD; const aBezeichnung1, aBezeichnung2: string; aPara, aExportListe: TStringlist; aPruefSatz: PruefType; aMsgWin: THandle);
 var
   mAnalyseParaListe : TStringlistEx;
   mAnalyseParaWerte : TStringlistEx;
@@ -517,7 +516,7 @@ begin
       begin
         // Es gibt für den Kunden noch keine Liste.
         aExportListe.AddObject(aPara.Values[TNevisConst.KundeNr],
-                               TExportToExcelNevis.Create(aConnStr,mParaPruefsatz));
+                               TExportToExcelNevis.Create(mParaPruefsatz));
 
         mExportToExcel := TExportToExcelNevis(aExportListe.Objects[aExportListe.Count-1]);
       end;

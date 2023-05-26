@@ -11,13 +11,13 @@ type
                                genGenehmigt
                              );
   TSyncData = class(TDataModule)
-    DB: TADOConnection;
+    DBxxx: TADOConnection;
     qrAuftraege: TADOQuery;
     prcProbenExtraFields: TADOStoredProc;
     prcD_wpbverlauf_Genehmigung: TADOStoredProc;
     prcIU_wpbverlauf: TADOStoredProc;
     prcU_wpbverlauf_Genehmigung: TADOStoredProc;
-    procedure DBBeforeConnect(Sender: TObject);
+    procedure DBxxxBeforeConnect(Sender: TObject);
     procedure DataModuleCreate(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
   private
@@ -76,9 +76,9 @@ begin
   fProbe.Free;
 end;
 
-procedure TSyncData.DBBeforeConnect(Sender: TObject);
+procedure TSyncData.DBxxxBeforeConnect(Sender: TObject);
 begin
-  DB.ConnectionString := Main.CurrentConString;
+//  DB.ConnectionString := Main.CurrentConString;
 //  TMain.LogEvent('procedure TSyncData.DBBeforeConnect -> Conn-String: ' +DB.ConnectionString);
 end;
 

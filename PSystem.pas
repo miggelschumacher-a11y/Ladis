@@ -328,7 +328,7 @@ begin
     mPara.Free;
   end;
 
-  fKonfig := TKonfig.Create(Main.CurrentConString);
+  fKonfig := TKonfig.Create();
   fKonfig.Oeffne;
   srcKonfig.DataSet := fKonfig.SelectQuery;
 
@@ -725,7 +725,7 @@ var Sofortdruck : boolean;
     procedure Einzelliste;
         var Drucker : TDru;
         begin
-          Drucker:=TDru.Create(Main.CurrentConString);
+          Drucker:=TDru.Create();
           with Drucker,Fix.FixData do
             begin
               Reset(0);
@@ -1086,7 +1086,7 @@ begin
       begin
         Stl:=TStringlist.Create;
         LoadKopfText(Stl,Nr);
-        Drucker:=TDru.Create(Main.CurrentConString);
+        Drucker:=TDru.Create();
         Drucker.Reset(0);
         with Drucker do
           begin

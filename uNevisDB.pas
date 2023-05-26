@@ -13,11 +13,11 @@ type
   private
     fImportZeilen: TCsvReader;
   public
-    constructor Create(const aConnectionString: string); reintroduce;
+    constructor Create(); reintroduce;
     destructor Destroy; override;
     //1 Import Parameter-Nummern und die entsprechenden Ladis-Parameter
     procedure Import(const aDateiname: string; aKundeNr: Integer);
-    class procedure ImportParameter(const aConnectionString, aDateiname: string; aKundeNr: Integer); static;
+    class procedure ImportParameter(aDateiname: string; aKundeNr: Integer); static;
   end;
 
 
@@ -29,9 +29,9 @@ uses
 {
 ***************************************************************************************************************************************************************************************************************************************************** TNevisDB *****************************************************************************************************************************************************************************************************************************************************
 }
-constructor TNevisDB.Create(const aConnectionString: string);
+constructor TNevisDB.Create();
 begin
-  inherited Create(aConnectionString);
+  inherited Create();
   fImportZeilen := TCsvReader.Create(nil);
 end;
 
@@ -75,11 +75,11 @@ begin
   end;
 end;
 
-class procedure TNevisDB.ImportParameter(const aConnectionString, aDateiname: string; aKundeNr: Integer);
+class procedure TNevisDB.ImportParameter(aDateiname: string; aKundeNr: Integer);
 var
   mNevisDB : TNevisDB;
 begin
-  mNevisDB := TNevisDB.Create(aConnectionString);
+  mNevisDB := TNevisDB.Create();
   try
     mNevisDB.Import(aDateiname, aKundeNr);
   finally

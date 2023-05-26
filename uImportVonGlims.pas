@@ -70,11 +70,6 @@ begin
 //
 //  mmInfo.Lines.Clear;
 //
-//  if Main.prpDevMode then
-//    mConnStr := Main.prpConnectionString02
-//  else
-//    mConnStr := Main.prpConnectionString01;
-//
 //  if grpKunden.Checked then
 //    TGlimsAktion.StaticImport(TGlimsAktion.TAktion.impKunde,
 //                              mConnStr,

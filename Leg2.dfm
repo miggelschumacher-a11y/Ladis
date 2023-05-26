@@ -69,6 +69,10 @@ object LegEin: TLegEin
     TabOrder = 2
     object TabAdresse: TTabSheet
       Caption = 'Adresse'
+      ExplicitLeft = 0
+      ExplicitTop = 0
+      ExplicitWidth = 0
+      ExplicitHeight = 0
       object Label1: TLabel
         Left = 8
         Top = 35
@@ -242,6 +246,10 @@ object LegEin: TLegEin
     object TabBemerk: TTabSheet
       Caption = 'Sonstiges'
       ImageIndex = 3
+      ExplicitLeft = 0
+      ExplicitTop = 0
+      ExplicitWidth = 0
+      ExplicitHeight = 0
       object Label24: TLabel
         Left = 336
         Top = 9
@@ -434,6 +442,10 @@ object LegEin: TLegEin
     object TabSheet1: TTabSheet
       Caption = 'Zugriffsberechtigungen'
       ImageIndex = 2
+      ExplicitLeft = 0
+      ExplicitTop = 0
+      ExplicitWidth = 0
+      ExplicitHeight = 0
       object Label2: TLabel
         Left = 8
         Top = 8
@@ -471,6 +483,10 @@ object LegEin: TLegEin
     object tabOrdner: TTabSheet
       Caption = 'Ordner'
       ImageIndex = 3
+      ExplicitLeft = 0
+      ExplicitTop = 0
+      ExplicitWidth = 0
+      ExplicitHeight = 0
       object Panel1: TPanel
         Left = 0
         Top = 0

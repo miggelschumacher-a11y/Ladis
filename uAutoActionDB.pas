@@ -30,7 +30,7 @@ implementation
 
 {%CLASSGROUP 'System.Classes.TPersistent'}
 
-uses Funktion, uException, Calls, JclStrings;
+uses Funktion, uException, Calls, JclStrings, dDB;
 
 {$R *.dfm}
 
@@ -39,14 +39,8 @@ uses Funktion, uException, Calls, JclStrings;
 }
 procedure TAutoActionDB.DataModuleCreate(Sender: TObject);
 begin
-  qrAction.ConnectionString := Main.CurrentConString;
-
-  prcIU_Action.ConnectionString := Main.CurrentConString;
   prcIU_Action.Parameters.Refresh;
-
-  prcU_ActionStatus.ConnectionString := Main.CurrentConString;
   prcU_ActionStatus.Parameters.Refresh;
-
   fWhereSql := TStringlist.Create;
 end;
 

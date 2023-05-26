@@ -49,7 +49,6 @@ type
       cNeuerDatenSatz = '(Neu angelegt)';
       cUeberschrieben = '(Überschrieben)';
     var
-      fDB: TADOConnection;
       fSaveAction: TSaveAction;
       fImportTabelle: string;
     procedure PrepWhereSiteID(aSql: TStringlistEx);
@@ -69,7 +68,7 @@ type
     procedure SetStartzeit(Value: TDateTime);
     procedure DoSiteID(aQuery: TADOQuery);
   public
-    constructor Create(const aConnectionString: string; aMsgWin: THandle; aUeberschreiben: Boolean; const aImportTitel: string; aSiteID: Integer); reintroduce;
+    constructor Create(aMsgWin: THandle; aUeberschreiben: Boolean; const aImportTitel: string; aSiteID: Integer); reintroduce;
     destructor Destroy; override;
     function GetInfo: TStringlistEx; stdcall;
     function GetFehlerListe: TStringlistEx; stdcall;
@@ -97,14 +96,11 @@ uses Sonstig;
 {
 ****************************************************************************************************************************************************************************************************************************************************** TGlims ******************************************************************************************************************************************************************************************************************************************************
 }
-constructor TGlims.Create(const aConnectionString: string; aMsgWin: THandle; aUeberschreiben: Boolean; const aImportTitel: string; aSiteID: Integer);
+constructor TGlims.Create(aMsgWin: THandle; aUeberschreiben: Boolean; const aImportTitel: string; aSiteID: Integer);
 begin
   inherited Create;
   fSiteID := aSiteID;
   fInfo := TStringlistEx.Create;
-  fDB := TADOConnection.Create(nil);
-  fDB.ConnectionString := aConnectionString;
-  fDB.LoginPrompt := false;
   fMsgWin := aMsgWin;
   fUeberschreiben := aUeberschreiben;
   fFehlerListe := TStringlistEx.Create();
@@ -119,7 +115,7 @@ begin
   then fImportProtHeader := fImportProtHeader + ' (Mit Überschreiben)'
   else fImportProtHeader := fImportProtHeader + ' (Ohne Überschreiben)';
 
-  fGlimsErrorLogDB := TGlimsErrorLogDB.Create(aConnectionString);
+  fGlimsErrorLogDB := TGlimsErrorLogDB.Create();
 end;
 
 destructor TGlims.Destroy;
@@ -127,7 +123,6 @@ begin
   FreeAndNil(fGlimsErrorLogDB);
   FreeAndNil(fMessageReveiver);
   FreeAndNil(fFehlerListe);
-  FreeAndNil(fDB);
   FreeAndNil(fInfo);
   inherited Destroy;
 end;

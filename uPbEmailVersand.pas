@@ -315,8 +315,7 @@ begin
     do begin
       mPtrPbVersand := TPbVersand(TPbEmailVersandData(mMailItem.Tag).PbVersandListe[i]);
       TryStrToInt(mPtrPbVersand.Analyse, mAnalyseNr);
-      TPerformanceInfoData.StaticErstelleZeitpunktVersand(fConnectionString,
-                                                          mPtrPbVersand.PI,
+      TPerformanceInfoData.StaticErstelleZeitpunktVersand(mPtrPbVersand.PI,
                                                           mAnalyseNr,
                                                           mPtrPbVersand.ULfd,
                                                           mZeitpunkt);

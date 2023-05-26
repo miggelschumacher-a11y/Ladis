@@ -961,8 +961,6 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
     // Die AI koennen jetzt auch fuer alle auch manuell bestimmt werden.
     // Es werden bis zu fuenf Zahlen in eine DB-Tabelle geschrieben, die dann in Ladis ausgelesen wird.
     mZusatzInfoStd: TNummernListe;
-    // MS 09.02.2021
-    mConString : string;
     mXLinksbuendig: integer;
     mXRechtsbuendig: integer;
 
@@ -1499,7 +1497,7 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
 //MD 01.11.2011 Ende
             if (PSatz.Unterauftrag=1)
             and (LSatz.Partner = 0)
-            and TAnalysenManager.StaticCheckUnterauftrag(mConString,Ansatz.Nummer)                   //MD 01.11.2011
+            and TAnalysenManager.StaticCheckUnterauftrag(Ansatz.Nummer)                   //MD 01.11.2011
             then Stl.Add(gx('664:(S) : Placed with subcontractor.'));
 
             Stl.Add(gx('665:(a) : accredited method.'));
@@ -1538,7 +1536,7 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
     //MD 01.11.2011 Ende
                 if (PSatz.Unterauftrag=1)
                 and (LSatz.Partner = 0)
-                and TAnalysenManager.StaticCheckUnterauftrag(mConString,Ansatz.Nummer)
+                and TAnalysenManager.StaticCheckUnterauftrag(Ansatz.Nummer)
                 then Stl.Add(gx('670:(U) : Unterauftragsvergabe.'));
 
                 Stl.Add(gx('671:(a) : akkreditierte Methode.'));
@@ -1868,8 +1866,7 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
           RahmenXY(1,Trunc(PageY)-1,81,Trunc(PageY+0.9)+1,2,0,0);
           SetSchrift(34,0,0,'');   // statt 36
           SetIdentData(TFormularTyp.ftZusatzInfo);
-          TPbVersandManager.StaticCheckAI(Main.CurrentConString,
-                                          PSatz,
+          TPbVersandManager.StaticCheckAI(PSatz,
                                           KuSatz.Nummer,
                                           Zugriff.Nummer)
         end;
@@ -2501,7 +2498,7 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
 
    function ErmittleMaxLevelTitel(aTitelSprache : TSprache; aAnalyseNr : integer):string;
    begin
-     result := Trim(TAnalyseDB.StaticHoleMaxLevelTitel(Main.CurrentConString, aAnalyseNr, aTitelSprache));
+     result := Trim(TAnalyseDB.StaticHoleMaxLevelTitel(aAnalyseNr, aTitelSprache));
      if result = ''
      then result := cTitelText[aTitelSprache,TTitelSpalten.tspMaxLevel];
    end;
@@ -2756,7 +2753,7 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
          end;
 
 //MD 06.11.2012 Ende
-     if (PSatz.Unterauftrag=1) and (LSatz.Partner = 0)and TAnalysenManager.StaticCheckUnterauftrag(mConString,Ansatz.Nummer) then begin
+     if (PSatz.Unterauftrag=1) and (LSatz.Partner = 0)and TAnalysenManager.StaticCheckUnterauftrag(Ansatz.Nummer) then begin
          if Sprache=1 then
            Result:=Result+gx('749: (S)')
          else
@@ -2874,7 +2871,7 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
          // ein auf Papier gedruckter PB eine automatische Unterschrift bekommt.
          // Das wird hier jetzt geprueft, wenn die Variable "UnterschriftBildFlag" nicht sowieso schon "true" ist.
          if not UnterschriftBildFlag then
-           UnterschriftBildFlag := TKundeEx.StaticKundeAutoUnterschriftPB(Main.CurrentConString, KuSatz.Nummer);
+           UnterschriftBildFlag := TKundeEx.StaticKundeAutoUnterschriftPB(KuSatz.Nummer);
          //
 
          if UnterschriftBildFlag=false  // ohne Unterschrift: Strich drucken 04.11.2005
@@ -3231,8 +3228,7 @@ function EvalParaBezeichnung(aWarr: TWarr) :string;
         mParameterListe.Values[TPruefParaConst.MaxWertNn] := aWarr.MaxWertNnV;
         mParameterListe.Values[TPruefParaConst.MaxWertNb] := aWarr.MaxWertNbV;
 
-        if TParameterDB.StaticPruefeKunde(Main.CurrentConString,
-                                          mParameter,
+        if TParameterDB.StaticPruefeKunde(mParameter,
                                           mPruefSatzPara,
                                           mDummyInfo,
                                           KuSatz.Nummer,
@@ -3332,13 +3328,12 @@ begin
   mFTP_PruefResult := TStringlist.Create;
   mPB_Nummer := TStringlist.Create;
   mHeristoFehlerListe := TStringlist.Create;
-  mMesswertExDB := TMesswertExDB.Create(Main.CurrentConString);
+  mMesswertExDB := TMesswertExDB.Create();
   mMesswertListe := TMesswertExListe.Create();
   mMesswertFindListe := TMesswertExListe.Create();
   mMaxwertExists := false;
 
   try
-    mConString := Main.CurrentConString;
     if(TryStrToInt64(GetPiKey(Data.PIDat,Data.PILfd),mPi64))
     then begin
       mMesswertExDB.FuelleMesswertListe(mPI64, PSatz.ULfd, mMesswertListe);
@@ -3528,7 +3523,7 @@ begin
           // Die folgende Routine prueft, ob es derartige Zahlen gibt und schreibt sie in die Liste mZusatzInfoC13.
           TryStrToInt64(GetPiKey(Data.PIDat,Data.PILfd),mPI64);
           TC13data.StaticFindZusatzInfo(mPI64,Ansatz.Nummer, mZusatzInfoC13);
-          TZusatzInfo.StaticFindZusatzInfo(Main.CurrentConString, mPi64, PSatz.ULfd , mZusatzInfoStd);
+          TZusatzInfo.StaticFindZusatzInfo(mPi64, PSatz.ULfd , mZusatzInfoStd);
           // Testdaten
 //          mZusatzInfoC13.Add(3004);
 //          mZusatzInfoC13.Add(3005);
@@ -5332,7 +5327,7 @@ begin
   // Zusammenfassender Prüfbericht wird für alle 3 Kunden gedruckt
   if AnSatz.WerteDarstellung=5
   then begin
-    hDrucker:=TDru.Create(Main.CurrentConString);
+    hDrucker:=TDru.Create();
     hDrucker.POA_Liste.Assign(Drucker.POA_Liste);
     hDrucker.Reset(1);
     hDrucker.KundenIndex := Drucker.KundenIndex;
@@ -5397,7 +5392,7 @@ begin
     exit;
   end;
 
-  hDrucker:=TDru.Create(Main.CurrentConString);
+  hDrucker:=TDru.Create();
   if Assigned(Drucker)
   then begin
     hDrucker.POA_Liste.Assign(Drucker.POA_Liste);
@@ -8097,7 +8092,6 @@ var i,y,yy,Len,j,k,mk,Sprache,mx,hx : integer;
     AddrY,PageY,AnalyseY,AnalyseEndY : real;
     MerkPBDatum : TTag;
     HilfsPBSatz : PruefType;
-    mConString : string;
 
     procedure PrintKopf;
     var st,sh : string;
@@ -8589,7 +8583,7 @@ var i,y,yy,Len,j,k,mk,Sprache,mx,hx : integer;
            getParaFix(AnSatz.Teil[zeile].FixListeNr,PSatz.Messwert[zeile].FixListItem,ParaFix);
          end;
 
-     if (PSatz.Unterauftrag=1) and (LSatz.Partner = 0)and TAnalysenManager.StaticCheckUnterauftrag(mConString,Ansatz.Nummer)then begin
+     if (PSatz.Unterauftrag=1) and (LSatz.Partner = 0)and TAnalysenManager.StaticCheckUnterauftrag(Ansatz.Nummer)then begin
          if Sprache=1 then
             Result:=Result+gx('749: (S)')
          else
@@ -9836,7 +9830,7 @@ var i,y,yy,Len,j,k,mk,Sprache,mx,hx : integer;
         then
           begin
             Getliefer(PSatz.UnterauftragWer,LSatz);
-            if (PSatz.Unterauftrag=1) and (LSatz.Partner = 0) and TAnalysenManager.StaticCheckUnterauftrag(mConString,Ansatz.Nummer)then
+            if (PSatz.Unterauftrag=1) and (LSatz.Partner = 0) and TAnalysenManager.StaticCheckUnterauftrag(Ansatz.Nummer)then
               Stl.Add(gx('664:(S) : Placed with subcontractor.'));
 
             Stl.Add(gx('665:(a) : accredited method.'));
@@ -9851,7 +9845,7 @@ var i,y,yy,Len,j,k,mk,Sprache,mx,hx : integer;
         else
           begin
             Getliefer(PSatz.UnterauftragWer,LSatz);
-            if (PSatz.Unterauftrag=1) and (LSatz.Partner = 0)and TAnalysenManager.StaticCheckUnterauftrag(mConString,Ansatz.Nummer)then
+            if (PSatz.Unterauftrag=1) and (LSatz.Partner = 0)and TAnalysenManager.StaticCheckUnterauftrag(Ansatz.Nummer)then
               Stl.Add(gx('670:(U) : Unterauftragsvergabe.'));
 
             Stl.Add(gx('671:(a) : akkreditierte Methode.'));
@@ -10024,11 +10018,6 @@ var i,y,yy,Len,j,k,mk,Sprache,mx,hx : integer;
 
 begin {DruckeSammelPruefBerichtSub}
 //Voreinstellungen
-  if Main.prpDevMode then
-    mConString := Main.prpConnectionString02
-  else
-    mConString := Main.prpConnectionString01;
-
   AddrY:=12.0;  // Vorbelegung, falls im Kopf vergessen
   PageY:=9;
   AnalyseY:=20;
@@ -10233,7 +10222,7 @@ begin {DruckeSammelPrüfbericht}
   if MitLogo then FormularArt:=2 else FormularArt:=1;  // Pdf / Drucker
 //Maximale Seitenanzahl ermitteln
 
-  hDrucker:=TDru.Create(Main.CurrentConString);
+  hDrucker:=TDru.Create();
   hDrucker.Reset(1);
   DruckeSammelPruefBerichtSub(FormularArt,KuNr,0,Data,hDrucker,True); //nur als Test      //MD 17.10.2012
   MaxSeitenzahl:=hDrucker.PrintPageNr;  // max.Seitenzahl dieses Berichtes

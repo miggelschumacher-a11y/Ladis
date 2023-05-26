@@ -184,7 +184,7 @@ begin
 
   fLfdNrListe.Clear;
   TryStrToDateTime(Sonstig.DatumStri(aProben[0].LadisProbe.PIDat), mDatum);
-  mLfdnrData := TLfdnr.Create(fConnectionString);
+  mLfdnrData := TLfdnr.Create();
   try
     mLfdnrData.HoleFreieLfdNrVonBis(TLfdNrTyp.PI, mDatum, fLfdNrListe, aProben.Count);
   finally
@@ -227,7 +227,7 @@ var
   mAktuelleProbe : TProbe;
   mPerformanceInfoData : TPerformanceInfoData;
 begin
-  mPerformanceInfoData := TPerformanceInfoData.Create(fConnectionString);
+  mPerformanceInfoData := TPerformanceInfoData.Create();
   try
     for I := 0 to aProben.Count - 1 do
     begin

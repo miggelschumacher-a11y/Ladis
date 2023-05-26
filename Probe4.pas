@@ -235,7 +235,6 @@ type
       FdUniLabSql: TdUniLabSql;
       FAuftragSqlID: Integer;
       fonPollenanalysePruefen: TPollenanalysePruefen;
-      fConString: string;
       fFkWirkstoffID: Integer;
       fProbenAnalyseWirkstoffID: Integer;
       fPI64: Int64;
@@ -1410,7 +1409,7 @@ begin
 
     if ErfassBox.Checked
     and not Abgeschlossen and
-      not TPbVersandManager.StaticCheckBruker(Main.CurrentConString, PSatz,AnSatz, true) // Mit Info
+      not TPbVersandManager.StaticCheckBruker(PSatz,AnSatz, true) // Mit Info
     then
     begin
       ErfassBox.Checked := false;
@@ -1576,13 +1575,11 @@ var
   I: integer;
 begin
 {$I *.txt}
-  fConString := Main.CurrentConString;
-
   fMesswertExListe := TMesswertExListe.create;
-  fMesswertExDB := TMesswertExDB.create(Main.CurrentConString);
+  fMesswertExDB := TMesswertExDB.create();
   fGenehmigungSyncDB := TSyncData.create(self);
 
-  fZusatzInfo := TZusatzInfo.create(fConString);
+  fZusatzInfo := TZusatzInfo.create();
   TPruefsatz.StaticFuelleAkkListe(cmbAkk.Items);
   MerkVereinbarungHwnd := 0;
   ParentHandle := 0;
@@ -1761,7 +1758,7 @@ begin
       // if edWirkstoff.Modified and (Trim(edWirkStoff.Text) <> '') then begin
       // Der Wirkstoffname ist geaendert und nicht leer.
       // Suche die Wirkstoffe, deren Name mit edWirkstoff.Text beginnt der DB
-      if TWirkstoffDocManager.StaticFindDoc(fConString, edWirkstoff.Text,
+      if TWirkstoffDocManager.StaticFindDoc(edWirkstoff.Text,
         mWirkstoffListe, TWirkstoffAktivMode.wsaAktiv) then
       begin
         // Es wurden Wirkstoffe in der DB gefunden und in mWirkstoffListe zurueckgegeben.
@@ -1884,8 +1881,7 @@ begin
         exit;
       end; // if
 
-      if not TPbVersandManager.StaticCheckBruker(Main.CurrentConString, PSatz,
-        AnSatz, true) // Mit Info
+      if not TPbVersandManager.StaticCheckBruker(PSatz,AnSatz, true) // Mit Info
       then
       begin
         exit;
@@ -1918,7 +1914,7 @@ begin
           LoadAll;
         end;
         //
-        Drucker := TDru.create(Main.CurrentConString);
+        Drucker := TDru.create();
         mSprachenListePB := TStringlist.create;
         try
           PSatz.POA := Data.PruefAuftrag[Ulfd].POA;
@@ -2986,7 +2982,7 @@ begin
   then Show;
 
   if not Abgeschlossen
-  and not TPbVersandManager.StaticCheckBruker(Main.CurrentConString, PSatz, AnSatz, true) // Mit Info
+  and not TPbVersandManager.StaticCheckBruker(PSatz, AnSatz, true) // Mit Info
   then Application.ProcessMessages;
 
   SyncZusatzTextC13();
@@ -3149,11 +3145,10 @@ begin
     exit;
 
   if (Trim(edWirkstoff.Text) = '') and (fProbenAnalyseWirkstoffID > 0)
-  then TWirkstoffProbenAnalyse.StaticDeleteByID(fConString,fProbenAnalyseWirkstoffID)
+  then TWirkstoffProbenAnalyse.StaticDeleteByID(fProbenAnalyseWirkstoffID)
   else
   if (fFkWirkstoffID > 0)
-  then fProbenAnalyseWirkstoffID := TWirkstoffProbenAnalyse.StaticSave( fConString,
-                                                                        fProbenAnalyseWirkstoffID,
+  then fProbenAnalyseWirkstoffID := TWirkstoffProbenAnalyse.StaticSave( fProbenAnalyseWirkstoffID,
                                                                         fFkWirkstoffID,
                                                                         ValI(prpPI_Nr),
                                                                         PSatz.Ulfd,
@@ -3645,7 +3640,7 @@ var
 begin
   // MS 09.02.2021
   // Wirkstoff aus Liste waehlen.
-  if TWirkstoffForm.StaticSelectDoc(fConString, mSelectedWirkstoffID, mName,
+  if TWirkstoffForm.StaticSelectDoc(mSelectedWirkstoffID, mName,
     aNameFilter) then
   begin
     // Wirkstoff gewaehlt.
@@ -3672,14 +3667,16 @@ var
 begin
   // MS 09.02.2021
   // Ist der Wirkstoff mit der AnalyseNr vorhanden?
-  if TWirkstoffProbenAnalyse.StaticFindByPIandUlfd(fConString, ValI(prpPI_Nr),
-    PSatz.Ulfd, fProbenAnalyseWirkstoffID, fFkWirkstoffID, mName) then
-    // Der Wirkstoff mit der AnalyseNr ist vorhanden.
-    // Die DB-ID sind in fFkWirkstoffID und fAnalyseWirkstoffID.
-    // Name in Edit-Feld kopieren
-    edWirkstoff.Text := mName
-  else
-  begin
+  if TWirkstoffProbenAnalyse.StaticFindByPIandUlfd(ValI(prpPI_Nr),
+                                                        PSatz.Ulfd,
+                                                        fProbenAnalyseWirkstoffID,
+                                                        fFkWirkstoffID,
+                                                        mName)
+  // Der Wirkstoff mit der AnalyseNr ist vorhanden.
+  // Die DB-ID sind in fFkWirkstoffID und fAnalyseWirkstoffID.
+  // Name in Edit-Feld kopieren
+  then edWirkstoff.Text := mName
+  else begin
     // Der Wirkstoff mit der AnalyseNr ist nicht vorhanden.
     edWirkstoff.Text := '';
     fProbenAnalyseWirkstoffID := 0;
@@ -3703,7 +3700,7 @@ var
   mEndeKuerzel: string;
 begin
   if (PSatz.Status = integer(TPruefStatus.psOffen))
-  and TLaborDatum.StaticLadeLaborzeiten(Main.CurrentConString, ValI(getPI_Nr),
+  and TLaborDatum.StaticLadeLaborzeiten(ValI(getPI_Nr),
                                         PSatz.Ulfd, mBeginnDat, mBeginnZeit, mEndeDat, mEndeZeit, mBeginnWer,
                                         mBeginnVorname, mBeginnNachname, mBeginnKuerzel, mEndeWer, mEndeVorname,
                                         mEndeNachname, mEndeKuerzel)
@@ -3841,8 +3838,7 @@ end;
 
 procedure TPruefEinzel.Wirkstoffeansehen1Click(Sender: TObject);
 begin
-  TWirkstoffDocManager.StaticShowDoc(self, Main.CurrentConString,
-    fFkWirkstoffID);
+  TWirkstoffDocManager.StaticShowDoc(self, fFkWirkstoffID);
 end;
 
 procedure TPruefEinzel.WirkstoffeAutomatischzuordnen1Click(Sender: TObject);
@@ -3855,8 +3851,7 @@ begin
     exit;
   // MS 09.02.2021
   // Pruefen, ob fuer die Analyse Wirkstoffe hinterlegt sind und diese ggf. eintragen.
-  if TWirkstoffAnalyse.StaticFindByAnalyseNr(Main.CurrentConString,
-    PSatz.Analyseart, mDummyID, mSelectedWirkstoffID, mName) then
+  if TWirkstoffAnalyse.StaticFindByAnalyseNr(PSatz.Analyseart, mDummyID, mSelectedWirkstoffID, mName) then
   begin
     // Wirkstoff ist fuer die Analyse hinterlegt.
     // Die DB-ID ist in mSelectedWirkstoffID

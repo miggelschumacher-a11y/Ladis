@@ -17,7 +17,7 @@ type
   protected
     procedure ExecutePrim; override;
   public
-    constructor Create(const aConnectionString: string); reintroduce;
+    constructor Create(); reintroduce;
     destructor Destroy; override;
     function AddDaten(aDaten: TPerformanceInfo): Integer;
     function SavePrognose(const aPI: Int64; aAnalyseNr: Integer; const aBezeichnung: string; aEinzelpreis, aGesamtBrutto, aGesamtNetto, aMenge, aMwstKz, aRabattPreis, aRabattProzentNeu: Double; aULfd, aPaketNr, aPaketSubNr, aKundeNr, aMitarbeiterNr: Integer): Integer;
@@ -32,7 +32,7 @@ uses
 {
 *************************************************************************************************************************************************************************************************************************************************** TPrognoseDB ****************************************************************************************************************************************************************************************************************************************************
 }
-constructor TPrognoseDB.Create(const aConnectionString: string);
+constructor TPrognoseDB.Create();
 begin
   inherited Create;
   FreeOnTerminate := false;
@@ -201,7 +201,7 @@ begin
 //
 //  fqPrognose.SQL.AddStrings(fqPrognoseSQL);
 //  fqPrognose.SQL.AddStrings(fqPrognoseWhere);
-  fPerformanceInfoData := TPerformanceInfoData.Create(aConnectionString);
+  fPerformanceInfoData := TPerformanceInfoData.Create();
 end;
 
 destructor TPrognoseDB.Destroy;

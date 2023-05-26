@@ -29,7 +29,7 @@ type
     function GetStartzeit: TDateTime; stdcall;
     procedure SetStartzeit(Value: TDateTime); stdcall;
   public
-    constructor Create(const aConnectionString: string; aMsgWin: THandle; aUeberschreiben: Boolean; aSiteID: Integer); reintroduce;
+    constructor Create(aMsgWin: THandle; aUeberschreiben: Boolean; aSiteID: Integer); reintroduce;
     constructor CreateMitParaDB(aMsgWin: THandle; aUeberschreiben: Boolean; aConnection: TAdoConnection; aSiteID: Integer); reintroduce;
     destructor destroy; override;
     procedure Execute; override;
@@ -49,24 +49,22 @@ type
 implementation
 
 uses
-  Sonstig, Math, uGLimsKunde, uKunde;
+  Sonstig, Math, uGLimsKunde, uKunde, dDB;
 
 {
 ********************************************************************************************************************************************************************************************************************************************** TGlimsAnsprechPartner ***********************************************************************************************************************************************************************************************************************************************
 }
-constructor TGlimsAnsprechPartner.Create(const aConnectionString: string; aMsgWin: THandle; aUeberschreiben: Boolean; aSiteID: Integer);
+constructor TGlimsAnsprechPartner.Create(aMsgWin: THandle; aUeberschreiben: Boolean; aSiteID: Integer);
 begin
-  inherited Create(aConnectionString,aMsgWin,aUeberschreiben,'Ansprechpartner', aSiteID);
-  Init(fDB);
+  inherited Create(aMsgWin,aUeberschreiben,'Ansprechpartner', aSiteID);
+  Init(DataDB.DB);
 end;
 
 constructor TGlimsAnsprechPartner.CreateMitParaDB(aMsgWin: THandle; aUeberschreiben: Boolean; aConnection: TAdoConnection; aSiteID: Integer);
 begin
-  inherited Create(aConnection.ConnectionString,aMsgWin,aUeberschreiben,'Ansprechpartner', aSiteID);
-  // DB-Connection wird sofort wieder freigegeben.
-  FreeAndNil(fDB);
+  inherited Create(aMsgWin,aUeberschreiben,'Ansprechpartner', aSiteID);
   // DB-Connection wird mit Parameter "aConnection" gesetzt.
-  Init(aConnection);
+  Init(DataDB.DB);
 end;
 
 destructor TGlimsAnsprechPartner.destroy;

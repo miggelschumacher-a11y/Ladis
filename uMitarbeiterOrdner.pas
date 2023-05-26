@@ -12,10 +12,8 @@ type
   TOrdnerTyp = ( otPruefbericht, otPollenanalyse );
 
   TMitarbeiterOrdnerData = class(TDataModule)
-    DB: TADOConnection;
     qrOrdnerMA: TADOQuery;
     upOrdnerMA: TADOQuery;
-    procedure DBBeforeConnect(Sender: TObject);
   private
     fSelectSql: TStringList;
     fWhereSql: TStringList;
@@ -43,7 +41,7 @@ implementation
 
 {$R *.dfm}
 
-uses Funktion,Calls,Dialogs;
+uses Funktion,Calls,Dialogs, dDB;
 
 {
 ********************************************************************************************************************************************************************************************************************************************** TMitarbeiterOrdnerData **********************************************************************************************************************************************************************************************************************************************
@@ -82,12 +80,6 @@ begin
   else if aOrdnerTyp = TOrdnerTyp.otPollenanalyse
   then aOrdner := Trim(qrOrdnerMA.FieldByName('POA_Pfad').AsString)
   else result := false;
-end;
-
-procedure TMitarbeiterOrdnerData.DBBeforeConnect(Sender: TObject);
-begin
-  DB.ConnectionString := Main.CurrentConString;
-//  TMain.LogEvent('procedure TMitarbeiterOrdnerData.DBBeforeConnect -> Conn-String: ' +DB.ConnectionString);
 end;
 
 function TMitarbeiterOrdnerData.LadeAlleOrdner(aMitarbeiterNr: LongWord): Boolean;

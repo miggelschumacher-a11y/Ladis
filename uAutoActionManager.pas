@@ -10,7 +10,6 @@ type
   TAutoActionManager = class(TObject)
   private
     fAutoActionDB: TAutoActionDB;
-    fDB: TAdoConnection;
     fFehlerListe: TStringlistEx;
     fSelectActionQuery: TADOQuery;
     fSelectActionSql: TStringlistEx;
@@ -20,28 +19,25 @@ type
     fWhereToDoActionSql: TStringlistEx;
     procedure AddFehler(const aText: string);
   public
-    constructor Create(const aConnectionString: string); reintroduce;
+    constructor Create(); reintroduce;
     destructor Destroy; override;
     procedure Execute;
     procedure LadeActionListe;
-    class procedure StaticExecute(const aConnectionString: string);
+    class procedure StaticExecute();
   end;
 
 
 implementation
 
 uses
-  TypInfo;
+  TypInfo, dDB;
 
 {
 ************************************************************************************************************************************************************************************************************************************************ TAutoActionManager ************************************************************************************************************************************************************************************************************************************************
 }
-constructor TAutoActionManager.Create(const aConnectionString: string);
+constructor TAutoActionManager.Create();
 begin
   inherited Create;
-  fDB := TAdoConnection.Create(nil);
-  fDB.LoginPrompt := false;
-  fDB.ConnectionString := aConnectionString;
   // Table -> Action
   fSelectActionSql := TStringlistEx.Create();
   fSelectActionSql.Add('SELECT ID');
@@ -57,7 +53,7 @@ begin
   fWhereActionSql := TStringlistEx.Create();
 
   fSelectActionQuery := TADOQuery.Create(nil);
-  fSelectActionQuery.Connection := fDB;
+  fSelectActionQuery.Connection := DataDB.DB;
 
   // Table -> TodoAction
   fSelectToDoActionSql := TStringlistEx.Create();
@@ -74,7 +70,7 @@ begin
   fSelectToDoActionSql.Add('where 1=1');
 
   fSelectTodoActionQuery := TADOQuery.Create(nil);
-  fSelectTodoActionQuery.Connection := fDB;
+  fSelectTodoActionQuery.Connection := DataDB.DB;
 
   fWhereToDoActionSql := TStringlistEx.Create();
   fFehlerListe := TStringlistEx.Create();
@@ -89,7 +85,6 @@ begin
   FreeAndNil(fWhereActionSql);
   FreeAndNil(fSelectTodoActionQuery);
   FreeAndNil(fSelectToDoActionSql);
-  FreeAndNil(fDB);
   FreeAndNil(fSelectActionSql);
   FreeAndNil(fSelectActionQuery);
   inherited Destroy;
@@ -141,11 +136,11 @@ begin
   fSelectActionQuery.Open;
 end;
 
-class procedure TAutoActionManager.StaticExecute(const aConnectionString: string);
+class procedure TAutoActionManager.StaticExecute();
 var
   mAutoActionManager: TAutoActionManager;
 begin
-  mAutoActionManager := TAutoActionManager.Create(aConnectionString);
+  mAutoActionManager := TAutoActionManager.Create();
   try
     mAutoActionManager.Execute;
   finally

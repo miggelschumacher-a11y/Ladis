@@ -3,6 +3,7 @@ object GlimsErrorLogDB: TGlimsErrorLogDB
   Height = 262
   Width = 463
   object IU_LaDIS_ImportLOGS: TADOStoredProc
+    Connection = DataDB.DB
     ProcedureName = 'IU_LaDIS_ImportLOGS'
     Parameters = <>
     Prepared = True

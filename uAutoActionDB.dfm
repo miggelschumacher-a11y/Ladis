@@ -5,6 +5,7 @@ object AutoActionDB: TAutoActionDB
   Height = 317
   Width = 452
   object qrAction: TADOQuery
+    Connection = DataDB.DB
     Parameters = <>
     SQL.Strings = (
       '-- Wird zur Laufzeit gesetzt')
@@ -12,12 +13,14 @@ object AutoActionDB: TAutoActionDB
     Top = 40
   end
   object prcIU_Action: TADOStoredProc
+    Connection = DataDB.DB
     ProcedureName = 'IU_Action'
     Parameters = <>
     Left = 224
     Top = 40
   end
   object prcU_ActionStatus: TADOStoredProc
+    Connection = DataDB.DB
     ProcedureName = 'U_ActionStatus'
     Parameters = <>
     Left = 224

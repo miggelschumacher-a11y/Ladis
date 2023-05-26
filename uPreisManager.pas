@@ -12,7 +12,6 @@ type
   TPreisManager = class(TInterfacedObject)
   private
     fAnalysenManager: TAnalysenManager;
-    fConnectionString: string;
     fFixParaManager: TFixParaManager;
     fPaketManager: TPaketManager;
     fPreisListe: TPreisListe;
@@ -36,7 +35,7 @@ type
     const
       cDelimiterCSV = ';';
 
-    constructor Create(const aConnectionString: string);
+    constructor Create();
     destructor Destroy; override;
     {{
     Erzeugt eine CSV-Datei der Preise und gibt den Dateinamen zurueck.
@@ -75,12 +74,11 @@ uses Math, Calls, Sonstig, TypInfo, JclStrings, uDatei;
 {
 ************************************************************************************************************************************************************************************************************************************************** TPreisManager ***************************************************************************************************************************************************************************************************************************************************
 }
-constructor TPreisManager.Create(const aConnectionString: string);
+constructor TPreisManager.Create();
 begin
   inherited Create;
   fPreisListe := TPreisListe.Create();
   fAnalysenManager := TAnalysenManager.Create();
-  fConnectionString := aConnectionString;
   fPaketManager := TPaketManager.Create();
   fFixParaManager := TFixParaManager.Create();
   fProgressbarData := TProgressbarHelper.Create(Integer(self));

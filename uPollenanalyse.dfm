@@ -4,21 +4,8 @@ object PollenanalyseData: TPollenanalyseData
   OnDestroy = DataModuleDestroy
   Height = 261
   Width = 301
-  object DB: TADOConnection
-    ConnectionString = 
-      'Provider=SQLOLEDB.1;Password=Winter2015!;Persist Security Info=T' +
-      'rue;User ID=ladis;Initial Catalog=Test_Ladis;Data Source=EDEUBRE' +
-      'APP003\SQLBRE03;Use Procedure for Prepare=1;Auto Translate=True;' +
-      'Packet Size=4096;Workstation ID=ESEBREPC041;Use Encryption for D' +
-      'ata=False;Tag with column collation when possible=False'
-    LoginPrompt = False
-    Provider = 'SQLOLEDB.1'
-    BeforeConnect = DBBeforeConnect
-    Left = 88
-    Top = 32
-  end
   object qrPDF01: TADOQuery
-    Connection = DB
+    Connection = DataDB.DB
     CursorType = ctStatic
     Parameters = <>
     SQL.Strings = (
@@ -27,7 +14,7 @@ object PollenanalyseData: TPollenanalyseData
     Top = 96
   end
   object qrKonfig: TADOQuery
-    Connection = DB
+    Connection = DataDB.DB
     CursorType = ctStatic
     Parameters = <>
     SQL.Strings = (
@@ -36,7 +23,7 @@ object PollenanalyseData: TPollenanalyseData
     Top = 152
   end
   object qrPDF02: TADOQuery
-    Connection = DB
+    Connection = DataDB.DB
     CursorType = ctStatic
     Parameters = <
       item
@@ -63,7 +50,7 @@ object PollenanalyseData: TPollenanalyseData
     Top = 96
   end
   object qrMaxID: TADOQuery
-    Connection = DB
+    Connection = DataDB.DB
     CursorType = ctStatic
     Parameters = <
       item
@@ -95,7 +82,7 @@ object PollenanalyseData: TPollenanalyseData
     Top = 152
   end
   object ADOQuery1: TADOQuery
-    Connection = DB
+    Connection = DataDB.DB
     CursorType = ctStatic
     Parameters = <>
     SQL.Strings = (
@@ -103,7 +90,7 @@ object PollenanalyseData: TPollenanalyseData
       'join [dbo].[PollenanalysePI] b on b.id = a.Fk_PollenanalysePI '
       'where 1=1 '
       'and a.Referenz = '#39'1'#39)
-    Left = 184
-    Top = 32
+    Left = 176
+    Top = 40
   end
 end

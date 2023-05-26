@@ -248,7 +248,7 @@ var DruFrag: TDruckFrage;
             Satz : KundenType;
             Film : TFilmanzeige;
         begin
-          Drucker:=TDru.Create(Main.CurrentConString);
+          Drucker:=TDru.Create();
           Application.CreateForm(TFilmanzeige,Film);
           Film.Run(0);
           ms:=TMemoryStream.Create;
@@ -348,7 +348,7 @@ var DruFrag: TDruckFrage;
                 end;
             end;
         begin
-          Drucker:=TDru.Create(Main.CurrentConString);
+          Drucker:=TDru.Create();
           Application.CreateForm(TFilmanzeige,Film);
           Film.Run(0);
           ms:=TMemoryStream.Create;
