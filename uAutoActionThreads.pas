@@ -16,6 +16,7 @@ type
     fAutoAction: TAutoAction;
     fAutoActionDB: TAutoActionDB;
     fMitarbeiterNr: Integer;
+    fLock: TCriticalSection;
   protected
     procedure ExecutePrim; override;
   public
@@ -39,34 +40,45 @@ begin
   fMitarbeiterNr := aMitarbeiterNr;
   fAutoActionDB := TAutoActionDB.Create(nil);
   fAutoAction:= TAutoAction.Create;
+  fLock:= TCriticalSection.Create;
 end;
 
 destructor TAutoActionThread.Destroy;
 begin
   FreeAndNil(fAutoActionDB);
   FreeAndNil(fAutoAction);
+  FreeAndNil(fLock);
   inherited Destroy;
 end;
 
 procedure TAutoActionThread.ExecutePrim;
 begin
   try
-    fAutoActionDB.LadeMitarbeiterActions(fMitarbeiterNr, TAutoActionStatus.aasToDo);
-    // Alle Daten aus der Query abarbeiten.
-    while (not fAutoActionDB.qrAction.Eof)
-    do begin
-      // Abbrechen falls terminiert wurde
-      if Terminated
-      then exit;
+    fLock.Enter;
+    try
+      fAutoActionDB.LadeMitarbeiterActions(fMitarbeiterNr, TAutoActionStatus.aasToDo);
+    finally
+      fLock.Release;
+    end;
+    fLock.Enter;
+    try
+      // Alle Daten aus der Query abarbeiten.
+      while (not fAutoActionDB.qrAction.Eof)
+      do begin
+        // Abbrechen falls terminiert wurde
+        if Terminated
+        then exit;
 
-      fAutoActionDB.FuellAutoAction(fAutoAction);
-      // Status in DB ändern
-      fAutoActionDB.SetStatus(fAutoAction.ID, TAutoActionStatus.aasProcessing);
-      SendMessage(Application.MainFormHandle, cOnAutoAction, Integer(fAutoAction),0);
+        fAutoActionDB.FuellAutoAction(fAutoAction);
+        // Status in DB ändern
+        fAutoActionDB.SetStatus(fAutoAction.ID, TAutoActionStatus.aasProcessing);
+        SendMessage(Application.MainFormHandle, cOnAutoAction, Integer(fAutoAction),0);
 
-      fAutoActionDB.qrAction.Next;
-    end;//while
-    Sleep(200);
+        fAutoActionDB.qrAction.Next;
+      end;//while
+    finally
+      fLock.Release;
+    end;
   except
     on E : EConnectionErrorDB
     // Die Verbindungsfehler zur DB kommen immer wieder vor.
