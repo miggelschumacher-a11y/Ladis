@@ -47,7 +47,7 @@ type
 implementation
 
 
-uses Typen, System.IOUtils, uPbVersand;
+uses Typen, System.IOUtils, uPbVersand, dDB;
 
 {
 ************************************************************************************************************************************************************************************************************************************************* TPbVersandOrdner *************************************************************************************************************************************************************************************************************************************************
@@ -61,7 +61,7 @@ begin
   fLockZielOrdner := TCriticalSection.Create();
   ZielOrdner := IncludeTrailingBackslash(aZielOrdner);
   QuellOrdner := IncludeTrailingBackslash(aQuellOrdner);
-  fPbVersandDB := TPbVersandDB.Create();
+  fPbVersandDB := TPbVersandDB.Create(DataDB.DB);
   fMitarbeiterNr := aMitarbeiterNr;
   fPbVersandManager := aPbVersandManager;
 

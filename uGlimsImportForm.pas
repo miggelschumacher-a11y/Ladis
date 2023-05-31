@@ -65,7 +65,7 @@ type
 implementation
 
 
-uses uNummernliste, uDBGridExtras;
+uses uNummernliste, uDBGridExtras, dDB;
 {
 ************************************************************************************************************************************************************************************************************************************************* TGlimsImportForm *************************************************************************************************************************************************************************************************************************************************
 }
@@ -85,7 +85,7 @@ var
 begin
   inherited Create(aOwner);
   grdPruef.AlternateRowColor := Typen.cAlternateRowColor;
-  fPerformanceInfoData := TPerformanceInfoData.Create();
+  fPerformanceInfoData := TPerformanceInfoData.Create(DataDB.DB);
 
   fFilterListe := TStringList.Create();
   for f := Low(TFilter)  to High(TFilter)

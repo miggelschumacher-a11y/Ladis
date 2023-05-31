@@ -3528,7 +3528,7 @@ var
   mLafaktuManager: TLafaktuManager;
 begin
   mLafaktuManager := TLafaktuManager.Create(false, //MitInfo
-                                            0 // MagWin
+                                            0 // MsgWin
                                             );
   try
     mLafaktuManager.DoAutoExport;

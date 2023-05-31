@@ -415,7 +415,7 @@ uses LZExpand, dPerformanceInfo,
   Funktion, MVz, Film, InfoText, Combo, LegFrage, SelEin, System.IOUtils,
   uDocuware, uDocuwarePruefauftrag, uDocuwarePara, uDocuwareTyp, uPrognose,
   ActiveX, ShlObj, uReorgLog, Winsock, uProbeDruckPBG, uAnalyseDB, uDatei,
-  uErgebnisEx, uAnalyse, uAnalysenManager, JclStrings, dSyncDB, uException;
+  uErgebnisEx, uAnalyse, uAnalysenManager, JclStrings, dSyncDB, uException, dDB;
 
 Procedure ReadFileMibiTxt; //KAF 11.06.2015 Read data from FIXPRM_MIBI.TXT and save them to array.
 var
@@ -7046,7 +7046,10 @@ begin {DruckeProbenBegleitscheine}
               then DruckeEinzelProbenBegleitschein(mPruefSatz.LadisPruefsatz.ULfd ,j,Data,Drucker, kopiegedruckt, kopiedrucken);
       end;//for
 
-      TPerformanceInfoData.StaticDruckZeitpunktPBS(ValI(TProbe.Static_GetPI(Data)), mPruefSatz.LadisPruefsatz.Analyseart, mPruefSatz.LadisPruefsatz.ULfd)
+      TPerformanceInfoData.StaticDruckZeitpunktPBS(DataDB.DB,
+                                                   ValI(TProbe.Static_GetPI(Data)),
+                                                   mPruefSatz.LadisPruefsatz.Analyseart,
+                                                   mPruefSatz.LadisPruefsatz.ULfd)
     end;
   end;// for
 end; {DruckeProbenBegleitscheine}
@@ -9430,7 +9433,10 @@ begin                        // Bedingung: vorher muss PiSnr per Netlock gesperr
     { TODO -cHeristo : Heristo - Jeden PB sofort nach AbschlusPB in einer eigenen Email versenden?  }
 //    THeristoData.Versenden();
     // MS 26.08.2019
-    TPerformanceInfoData.StaticProbeAbschliessen(mPI, PbSatz.Analyseart, PbSatz.ULfd);
+    TPerformanceInfoData.StaticProbeAbschliessen(DataDB.DB,
+                                                 mPI,
+                                                 PbSatz.Analyseart,
+                                                 PbSatz.ULfd);
   end;
 end;
 

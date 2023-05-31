@@ -35,6 +35,8 @@ type
       fGlimsErrorLogDB: TGlimsErrorLogDB;
     procedure CheckFieldIntDataType(const aFieldname: string; aDataset: TDataSet);
   protected
+      //1 Es wird keine Instanz erzeugt
+      fConnectionPtr: TAdoConnection;
       fImportProtHeader: string;
       fInfo: TStringlistEx;
       fFehlerListe: TStringlistEx;
@@ -68,7 +70,7 @@ type
     procedure SetStartzeit(Value: TDateTime);
     procedure DoSiteID(aQuery: TADOQuery);
   public
-    constructor Create(aMsgWin: THandle; aUeberschreiben: Boolean; const aImportTitel: string; aSiteID: Integer); reintroduce;
+    constructor Create(aConnection: TAdoConnection; aMsgWin: THandle; aUeberschreiben: Boolean; const aImportTitel: string; aSiteID: Integer); reintroduce;
     destructor Destroy; override;
     function GetInfo: TStringlistEx; stdcall;
     function GetFehlerListe: TStringlistEx; stdcall;
@@ -96,9 +98,10 @@ uses Sonstig;
 {
 ****************************************************************************************************************************************************************************************************************************************************** TGlims ******************************************************************************************************************************************************************************************************************************************************
 }
-constructor TGlims.Create(aMsgWin: THandle; aUeberschreiben: Boolean; const aImportTitel: string; aSiteID: Integer);
+constructor TGlims.Create(aConnection: TAdoConnection; aMsgWin: THandle; aUeberschreiben: Boolean; const aImportTitel: string; aSiteID: Integer);
 begin
   inherited Create;
+  fConnectionPtr := aConnection;
   fSiteID := aSiteID;
   fInfo := TStringlistEx.Create;
   fMsgWin := aMsgWin;
@@ -115,7 +118,7 @@ begin
   then fImportProtHeader := fImportProtHeader + ' (Mit Überschreiben)'
   else fImportProtHeader := fImportProtHeader + ' (Ohne Überschreiben)';
 
-  fGlimsErrorLogDB := TGlimsErrorLogDB.Create();
+  fGlimsErrorLogDB := TGlimsErrorLogDB.Create(aConnection);
 end;
 
 destructor TGlims.Destroy;

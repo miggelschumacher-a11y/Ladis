@@ -2,7 +2,7 @@ object PerformanceInfoData: TPerformanceInfoData
   OldCreateOrder = False
   OnDestroy = DataModuleDestroy
   Height = 347
-  Width = 458
+  Width = 586
   object qrArbeit: TADOQuery
     Connection = DataDB.DB
     Parameters = <>
@@ -105,5 +105,11 @@ object PerformanceInfoData: TPerformanceInfoData
     Parameters = <>
     Left = 368
     Top = 32
+  end
+  object ADOStoredProc1: TADOStoredProc
+    Connection = DataDB.DB
+    Parameters = <>
+    Left = 368
+    Top = 88
   end
 end

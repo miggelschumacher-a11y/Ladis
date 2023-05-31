@@ -943,6 +943,7 @@ begin
   finally
     NetUnlock(fProben,snr,NetJobNr);
   end;
+  AnzeigeRefresh(nil);
 end;
 
 procedure TProbeAuswahl.DelPi(snr:integer);

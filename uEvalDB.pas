@@ -94,6 +94,8 @@ type
     fMessageType: LongWord;
     fMessageWin: THandle;
     fprcMesswert: TADOStoredProc;
+    fprcD_Probe: TADOStoredProc;
+    fprcD_Pruef: TADOStoredProc;
     fprcProbe: TADOStoredProc;
     fprcProbePruefauftrag: TADOStoredProc;
     fprcPruef: TADOStoredProc;
@@ -114,6 +116,7 @@ type
     fEvalDataList: TEvalDataList;
     fArbeitsEvalData: TEvalData;
     fPbVersandListe: TPbVersandListe;
+    fConnection: TAdoConnection;
     procedure AddProbe(aEvalData: TEvalData);
     procedure AddProbeZuBearbeitungsListe(aEvalData: TEvalData);
     procedure AddPruefsatzZuBearbeitungsListe(aPruefsatz: PruefType; aAktion: TAktion; const aAnwender: string);
@@ -124,7 +127,26 @@ type
     procedure CopyProbenPruefauftraege(var aProbe: ProbenType);
     procedure DoErstellZeitpunktPBS;
     procedure DoLoescheProbenPruefauftrag(aRecID: Integer);
-    procedure DoLoeschePruefsatz(const aPiNr: string; aAnalyseNr, aLfdNr: Integer);
+    {{
+    Stand 31.05.2023
+    In der Stored-Procedure sind folgende Befehle gelistet.
+    delete from Probe_Pruefauftrag where PiNr = @PI and P_ulfd = @ulfd;
+    delete from Pruef where PiNr = @PI and ulfd = @ulfd;
+    delete from PruefEx where Pi = @PI and ulfd = @ulfd;
+    delete from NMR_Messung_V where PI = @PI and AnalyseNr = @AnalyseNr;
+    delete from PbVersand_V where PI = @PI and ulfd = @ulfd and AnalyseNr = @AnalyseNr;
+    exec I_DeletedPerformanceInfo @PI, @AnalyseNr, @ulfd, @LoeschWer;
+    delete from PerformanceInfo_V where PI = @PI and AnalyseNr = @AnalyseNr and ulfdNr = @ulfd;
+    delete from proben_nachuntersuch where PiNr = @PI and NachUntNr = @NachUntNr;
+    delete from proben_wenndann where PiNr = @PI and Art = @AnalyseNr and WdGrp = @WdGrp;
+    delete from WirkstoffProbenAnalyse_V where Pi = @PI and ulfd = @ulfd and AnalyseNr = @AnalyseNr;
+    delete from wpbverlauf where PiNr = @PI  and p_ulfd = @ulfd;
+    delete from ZusatzText_V where Pi = @PI  and ulfd = @ulfd;
+    delete from ImpMesswertInfo_V where Pi = @PI;
+    delete from Heristo_V where Pi = @PI and AnalyseNr = @AnalyseNr and lfdNr = @ulfd;
+    delete from MesswertEx_V where Pi = @PI and ulfd = @ulfd;
+    }
+    procedure DoLoeschePruefsatz(const aPiNr: string; aAnalyseNr, aLfdNr, aWdGrp, aNachUntNr: Integer; const aLoeschWer: string);
     function DoMesswerte(const aPiNr: string; aPruefsatz: PruefType): Boolean;
     {{
     Prueft, ob NU angelegt werden müssen.
@@ -195,6 +217,29 @@ type
     class function MakePruefsatzIndex(aPruefsatz: PruefType): string; static;
     procedure PruefeProbe;
     procedure SyncDB(aEvalData: TEvalData);
+    {{
+    Stand 31.05.2023
+    In der Stored-Procedure sind folgende Befehle gelistet.
+    delete from Proben where PiNr = @PI;
+    delete from Probe_Pruefauftrag where PiNr = @PI;
+    delete from Pruef where PiNr = @PI;
+    delete from PruefEx where Pi = @PI;
+    delete from NMR_Messung_V where PI = @PI;
+    delete from PbVersand_V where PI = @PI;
+    exec I_DeletedPerformanceInfo @PI, null, null, @LoeschWer ;
+    delete from PerformanceInfo_V where PI = @PI;
+    delete from proben_extrafields where PiNr = @PI;
+    delete from proben_nachuntersuch where PiNr = @PI;
+    delete from proben_wenndann where PiNr = @PI;
+    delete from WirkstoffProbenAnalyse_V where Pi = @PI;
+    delete from wpbverlauf where PiNr = @PI;
+    delete from wpruef_inout where PiNr = @PI;
+    delete from ZusatzText_V where Pi = @PI;
+    delete from ImpMesswertInfo_V where Pi = @PI;
+    delete from Heristo_V where Pi = @PI;
+    delete from MesswertEx_V where Pi = @PI;
+    }
+    procedure DelProbe(const aPiNr, aLoeschWer: string);
     property EvalDataList: TEvalDataList read fEvalDataList;
     property PbVersandListe: TPbVersandListe read fPbVersandListe write fPbVersandListe;
     property PbVersandManager: TPbVersandManager read fPbVersandManager;
@@ -292,6 +337,11 @@ end;
 constructor TEvalDB.CreateEvalDB(aMessageType: LongWord; aMessageWin: THandle; aDevMode: Boolean; const aBenutzer: string; aBenutzerNr: integer; const aOutOrdner: string);
 begin
   inherited Create;
+  fConnection := TAdoConnection.Create(Application);
+  fConnection.LoginPrompt := false;
+  fConnection.ConnectionString := DataDB.DB.ConnectionString;
+  fConnection.Open;
+
   fBenutzer := aBenutzer;
   fBenutzerNr := aBenutzerNr;
   fDevMode := aDevMode;
@@ -301,12 +351,21 @@ begin
   fLock:= TCriticalSection.Create;
   FreeOnTerminate := false;
 
-  fPbVersandDB := TPbVersandDB.Create();
+  fPbVersandDB := TPbVersandDB.Create(fConnection);
 
+  fprcD_Probe := TADOStoredProc.Create(nil);
+  fprcD_Probe.Connection := fConnection;
+  fprcD_Probe.ProcedureName := 'D_Probe';
+  fprcD_Probe.Parameters.Refresh;
 
-  // L�dt eine eine Probe
+  fprcD_Pruef := TADOStoredProc.Create(nil);
+  fprcD_Pruef.Connection := fConnection;
+  fprcD_Pruef.ProcedureName := 'D_Pruef';
+  fprcD_Pruef.Parameters.Refresh;
+
+  // Lädt eine eine Probe
   fqProbe := TAdoQuery.Create(nil);
-  fqProbe.Connection := DataDB.DB;
+  fqProbe.Connection := fConnection;
   fqProbe.SQL.Clear;
   fqProbe.SQL.Add('select');
   fqProbe.SQL.Add(' PiDat');
@@ -356,7 +415,7 @@ begin
 
   // L�dt einen Messwert
   fqMesswerte := TAdoQuery.Create(nil);
-  fqMesswerte.Connection := DataDB.DB;
+  fqMesswerte.Connection := fConnection;
   fqMesswerte.SQL.Clear;
   fqMesswerte.SQL.Add('select');
   fqMesswerte.SQL.Add(' PiNr');
@@ -394,7 +453,7 @@ begin
 
   // L�dt einen Pr�fauftrag
   fqPruef := TADOQuery.Create(nil);
-  fqPruef.Connection := DataDB.DB;
+  fqPruef.Connection := fConnection;
   fqPruef.Sql.Add('select');
   fqPruef.Sql.Add('PINr');
   fqPruef.Sql.Add(',PiDat');
@@ -436,7 +495,7 @@ begin
 
   // L�dt alle Probe-Pr�fauftraege einer Probe
   fqProbePruefauftrag := TADOQuery.Create(nil);
-  fqProbePruefauftrag.Connection := DataDB.DB;
+  fqProbePruefauftrag.Connection := fConnection;
   fqProbePruefauftrag.Sql.Add('select');
   fqProbePruefauftrag.Sql.Add(' Rec_ID');
   fqProbePruefauftrag.Sql.Add(',PINr');
@@ -468,9 +527,9 @@ begin
   fqProbePruefauftrag.Parameters.ParamByName('PINr').DataType := ftString;
   fqProbePruefauftrag.Prepared := true;
 
-  // L�scht einen ProbenPruefauftrag aus der DB
+  // Löscht einen ProbenPruefauftrag aus der DB
   fqLoescheProbenPruefauftrag := TAdoQuery.Create(nil);
-  fqLoescheProbenPruefauftrag.Connection := DataDB.DB;
+  fqLoescheProbenPruefauftrag.Connection := fConnection;
   fqLoescheProbenPruefauftrag.SQL.Clear;
   fqLoescheProbenPruefauftrag.Sql.Add('delete from probe_pruefauftrag');
   fqLoescheProbenPruefauftrag.Sql.Add('where Rec_ID = :Rec_ID');
@@ -478,9 +537,9 @@ begin
   fqLoescheProbenPruefauftrag.Parameters.ParamByName('Rec_ID').DataType := ftInteger;
   fqLoescheProbenPruefauftrag.Prepared := true;
 
-  // L�scht einen Pruefsatz aus der DB
+  // Löscht einen Pruefsatz aus der DB
   fqLoeschePruefsatz := TAdoQuery.Create(nil);
-  fqLoeschePruefsatz.Connection := DataDB.DB;
+  fqLoeschePruefsatz.Connection := fConnection;
   fqLoeschePruefsatz.SQL.Clear;
   fqLoeschePruefsatz.Sql.Add('delete from pruef');
   fqLoeschePruefsatz.Sql.Add('where PiNr = :PiNr');
@@ -496,7 +555,7 @@ begin
 
   // Update eines Probe-Pr�faufrages
   fprcProbePruefauftrag := TADOStoredProc.Create(nil);
-  fprcProbePruefauftrag.Connection := DataDB.DB;
+  fprcProbePruefauftrag.Connection := fConnection;
   fprcProbePruefauftrag.ProcedureName := 'prcImportLABPruefAuftrag';
   fprcProbePruefauftrag.Parameters.CreateParameter('@PRMPINr',ftString,pdInput, 10, null);
   fprcProbePruefauftrag.Parameters.CreateParameter('@PRMPULfd',ftInteger,pdInput, 0, null);
@@ -525,7 +584,7 @@ begin
 
   // Update einer Probe
   fprcProbe:= TADOStoredProc.Create(nil);
-  fprcProbe.Connection := DataDB.DB;
+  fprcProbe.Connection := fConnection;
   fprcProbe.ProcedureName := 'prcImportLABProben';
   fprcProbe.Parameters.CreateParameter('@PRMPINr',ftString,pdInput, 10, null);
   fprcProbe.Parameters.CreateParameter('@PRMPIDat',ftDate,pdInput, 0, null);
@@ -573,7 +632,7 @@ begin
 
   // Update eines Pr�fsatzes
   fprcPruef := TADOStoredProc.Create(nil);
-  fprcPruef.Connection := DataDB.DB;
+  fprcPruef.Connection := fConnection;
   fprcPruef.ProcedureName := 'prcImportLABPruef';
   fprcPruef.Parameters.CreateParameter('@PRMPINr',ftString,pdInput, 10, null);
   fprcPruef.Parameters.CreateParameter('@PRMPIDat', ftDate, pdInput, 0, null);
@@ -605,7 +664,7 @@ begin
   // Update eines Messwertes
   fprcMesswert := TADOStoredProc.Create(nil);
   fprcMesswert.ProcedureName  := 'prcImportLABMesswert';
-  fprcMesswert.Connection := DataDB.DB;
+  fprcMesswert.Connection := fConnection;
   fprcMesswert.Parameters.CreateParameter('@PRMPINr',ftString,pdInput, 10, null);
   fprcMesswert.Parameters.CreateParameter('@PRMULfd',ftInteger,pdInput, 0, null);
   fprcMesswert.Parameters.CreateParameter('@PRMParaNr',ftInteger,pdInput, 0, null);
@@ -631,7 +690,7 @@ begin
   // MS 30.04.2020
   // NU
   fqNU := TAdoQuery.Create(nil);
-  fqNU.Connection := DataDB.DB;
+  fqNU.Connection := fConnection;
   fqNU.SQL.Clear;
   fqNU.Sql.Add('select');
   fqNU.Sql.Add('REC_ID');
@@ -648,13 +707,12 @@ begin
   fqNU.Sql.Add('and PiNr = :PiNr');
   fqNU.Parameters.ParamByName('PiNr').Direction := TParameterDirection.pdInput;
   fqNU.Parameters.ParamByName('PiNr').DataType := ftString;
-
   fqNU.Prepared := true;
 
   // MS 30.04.2020
   // WD
   fqWD := TAdoQuery.Create(nil);
-  fqWD.Connection := DataDB.DB;
+  fqWD.Connection := fConnection;
   fqWD.SQL.Clear;
   fqWD.Sql.Add('select');
   fqWD.Sql.Add('REC_ID');
@@ -680,7 +738,7 @@ begin
 
   if (Trim(aOutOrdner) <> '')
   and DirectoryExists(aOutOrdner)
-  then fPbVersandManager := TPbVersandManager.Create(aOutOrdner);
+  then fPbVersandManager := TPbVersandManager.Create(fConnection,aOutOrdner);
 
   fPruefsatzListeEx := TPruefsatzListe.Create();
   fEvalDataList := TEvalDataList.Create();
@@ -689,7 +747,9 @@ end;
 
 destructor TEvalDB.Destroy;
 begin
-FreeAndNil(fPbVersandListe);
+  FreeAndNil(fprcD_Pruef);
+  FreeAndNil(fprcD_Probe);
+  FreeAndNil(fPbVersandListe);
   FreeAndNil(fPruefsatzListeEx);
   if Assigned(fPbVersandManager)then
     fPbVersandManager.Free;
@@ -952,9 +1012,48 @@ begin
   end; // while not fqProbePruefauftrag.Eof do
 end;
 
+{{
+Stand 31.05.2023
+In der Stored-Procedure sind folgende Befehle gelistet.
+delete from Proben where PiNr = @PI;
+delete from Probe_Pruefauftrag where PiNr = @PI;
+delete from Pruef where PiNr = @PI;
+delete from PruefEx where Pi = @PI;
+delete from NMR_Messung_V where PI = @PI;
+delete from PbVersand_V where PI = @PI;
+exec I_DeletedPerformanceInfo @PI, null, null, @LoeschWer ;
+delete from PerformanceInfo_V where PI = @PI;
+delete from proben_extrafields where PiNr = @PI;
+delete from proben_nachuntersuch where PiNr = @PI;
+delete from proben_wenndann where PiNr = @PI;
+delete from WirkstoffProbenAnalyse_V where Pi = @PI;
+delete from wpbverlauf where PiNr = @PI;
+delete from wpruef_inout where PiNr = @PI;
+delete from ZusatzText_V where Pi = @PI;
+delete from ImpMesswertInfo_V where Pi = @PI;
+delete from Heristo_V where Pi = @PI;
+delete from MesswertEx_V where Pi = @PI;
+}
+procedure TEvalDB.DelProbe(const aPiNr, aLoeschWer: string);
+begin
+  try
+    fprcD_Probe.Parameters.ParamByName('@PI').Value := aPiNr;
+    fprcD_Probe.Parameters.ParamByName('@LoeschWer').Value := aLoeschWer;
+    fprcD_Probe.ExecProc;
+  except
+    on E: Exception
+    do begin
+      fInfo.Add('Fehler in "TEvalDB.DelProbe"');
+      fInfo.Add(E.Message);
+      raise EEvalDB.Create(fInfo.Text);
+    end;
+  end;
+end;
+
 procedure TEvalDB.DoErstellZeitpunktPBS;
 begin
-  TPerformanceInfoData.StaticDruckZeitpunktPBS(ValI(TEvalDB.GetPI(fArbeitPruefSatz)),
+  TPerformanceInfoData.StaticDruckZeitpunktPBS(fConnection,
+                                               ValI(TEvalDB.GetPI(fArbeitPruefSatz)),
                                                fArbeitPruefSatz.Analyseart,
                                                fArbeitPruefSatz.ULfd);
 end;
@@ -974,17 +1073,39 @@ begin
   end;
 end;
 
-procedure TEvalDB.DoLoeschePruefsatz(const aPiNr: string; aAnalyseNr, aLfdNr: Integer);
+{{
+Stand 31.05.2023
+In der Stored-Procedure sind folgende Befehle gelistet.
+delete from Probe_Pruefauftrag where PiNr = @PI and P_ulfd = @ulfd;
+delete from Pruef where PiNr = @PI and ulfd = @ulfd;
+delete from PruefEx where Pi = @PI and ulfd = @ulfd;
+delete from NMR_Messung_V where PI = @PI and AnalyseNr = @AnalyseNr;
+delete from PbVersand_V where PI = @PI and ulfd = @ulfd and AnalyseNr = @AnalyseNr;
+exec I_DeletedPerformanceInfo @PI, @AnalyseNr, @ulfd, @LoeschWer;
+delete from PerformanceInfo_V where PI = @PI and AnalyseNr = @AnalyseNr and ulfdNr = @ulfd;
+delete from proben_nachuntersuch where PiNr = @PI and NachUntNr = @NachUntNr;
+delete from proben_wenndann where PiNr = @PI and Art = @AnalyseNr and WdGrp = @WdGrp;
+delete from WirkstoffProbenAnalyse_V where Pi = @PI and ulfd = @ulfd and AnalyseNr = @AnalyseNr;
+delete from wpbverlauf where PiNr = @PI  and p_ulfd = @ulfd;
+delete from ZusatzText_V where Pi = @PI  and ulfd = @ulfd;
+delete from ImpMesswertInfo_V where Pi = @PI;
+delete from Heristo_V where Pi = @PI and AnalyseNr = @AnalyseNr and lfdNr = @ulfd;
+delete from MesswertEx_V where Pi = @PI and ulfd = @ulfd;
+}
+procedure TEvalDB.DoLoeschePruefsatz(const aPiNr: string; aAnalyseNr, aLfdNr, aWdGrp, aNachUntNr: Integer; const aLoeschWer: string);
 begin
   try
-    fqLoeschePruefsatz.Parameters.ParamByName('PiNr').Value := aPiNr;
-    fqLoeschePruefsatz.Parameters.ParamByName('ULfd').Value := aLfdNr;
-    fqLoeschePruefsatz.Parameters.ParamByName('Analyseart').Value := aAnalyseNr;
-    fqLoeschePruefsatz.ExecSQL;
+    fprcD_Pruef.Parameters.ParamByName('@PI').Value := aPiNr;
+    fprcD_Pruef.Parameters.ParamByName('@ULfd').Value := aLfdNr;
+    fprcD_Pruef.Parameters.ParamByName('@AnalyseNr').Value := aAnalyseNr;
+    fprcD_Pruef.Parameters.ParamByName('@NachUntNr').Value := aNachUntNr;
+    fprcD_Pruef.Parameters.ParamByName('@WdGrp').Value := aWdGrp;
+    fprcD_Pruef.Parameters.ParamByName('@LoeschWer').Value := aLoeschWer;
+    fprcD_Pruef.ExecProc;
   except
     on E: Exception do
     begin
-      fInfo.Add('Fehler in "TEvalDB.DoLoeschePruefsatz"');
+      fInfo.Add('TEvalDB.DoLoeschePruefsatz');
       fInfo.Add(E.Message);
       raise EEvalDB.Create(fInfo.Text);
     end;
@@ -1192,7 +1313,7 @@ begin
     on E : Exception do
     begin
       result := false;
-      fInfo.Add('Fehler in "TEvalDB.DoProbe"') ;
+      fInfo.Add('TEvalDB.DoProbe') ;
       fInfo.Add(E.Message);
       raise EEvalDB.Create(fInfo.Text);
     end;
@@ -1205,13 +1326,7 @@ var
   mLadisProbenPruefauftrag : TLadisProbenPruefauftrag;
   mPruefsatz : TPruefsatz;
   s: string;
-  mPI64: int64;
 begin
-  if((aEvalData.Probe.Status = TProbeConst.TStatus.Geloescht)
-  and TryStrToInt64(GetPI(aEvalData.Probe.LadisProbe),mPI64))
-  and(mPI64 > 0)
-  then TPerformanceInfoData.StaticAlleLoeschen(mPI64, fBenutzer);
-
   fqProbePruefauftrag.First;
   // Alle ProbenPruefauftraege aus der DB prüfen.
   while not fqProbePruefauftrag.Eof
@@ -1219,35 +1334,22 @@ begin
     i := fProbenPruefauftragsListeDB.IndexOf(MakeProbenPruefauftragIndex(aEvalData.Probe.LadisProbe ,fqProbePruefauftrag.FieldByName('P_ULfd').AsInteger));
     if (i = -1)
     then begin
-      fInfo.Add('Fehler in "TEvalDB.DoProbenPruefauftragGeloeschte"');
+      fInfo.Add('TEvalDB.DoProbenPruefauftragGeloeschte');
       fInfo.Add(Format('fPI: "%s" -- P_Ulfd: "%d" Satz nicht gefunden!',[GetPI(aEvalData.Probe.LadisProbe),fqProbePruefauftrag.FieldByName('P_ULfd').AsInteger]));
       raise EEvalDB.Create(fInfo.Text);
     end;
     mLadisProbenPruefauftrag := TLadisProbenPruefauftrag(fProbenPruefauftragsListeDB.Objects[i]);
 
     // Ist der ProbenPruefauftrag aus DB in der Liste der ProbenPruefauftraege aus Ladis vorhanden, oder ist die Probe gelöscht worden?
-    if(   (mLadisProbenPruefauftrag.AnalyseNr <= 0)
-       or (aEvalData.Probe.Status = TProbeConst.TStatus.Geloescht))
+    if(mLadisProbenPruefauftrag.AnalyseNr <= 0)
     then begin
-      // Der ProbenPruefauftrag aus DB ist NICHT in der Liste der ProbenPruefauftraege aus Ladis vorhanden.
       try
-        DoLoescheProbenPruefauftrag(fqProbePruefauftrag.FieldByName('REC_ID').AsInteger);
-
         DoLoeschePruefsatz(fqProbePruefauftrag.FieldByName('PINr').AsString,
                            fqProbePruefauftrag.FieldByName('Art').AsInteger,
-                           fqProbePruefauftrag.FieldByName('P_ULfd').AsInteger);
-
-        TZusatzInfo.StaticLoesche(fqProbePruefauftrag.FieldByName('PINr').AsLargeInt,
-                                  fqProbePruefauftrag.FieldByName('P_ULfd').AsInteger);
-
-        TWirkstoffProbenAnalyse.StaticDeleteBy_PI_Ulfd(fqProbePruefauftrag.FieldByName('PINr').AsLargeInt,
-                                                       fqProbePruefauftrag.FieldByName('P_ULfd').AsInteger);
-
-        // Alle Datensätze aus den PB-Versand-Daten löschen.
-        TPbVersandDB.StaticDeleteDbEntry(fqProbePruefauftrag.FieldByName('PINr').AsLargeInt,
-                                         fqProbePruefauftrag.FieldByName('P_ULfd').AsInteger,
-                                         fqProbePruefauftrag.FieldByName('Art').AsInteger);
-
+                           fqProbePruefauftrag.FieldByName('P_ULfd').AsInteger,
+                           fqProbePruefauftrag.FieldByName('WennDannTabNr').AsInteger,
+                           fqProbePruefauftrag.FieldByName('NachuntersuchNr').AsInteger,
+                           fBenutzer);
       except
         on E : Exception
         do Trace('TEvalDB.DoProbenPruefauftragGeloeschte' + CRLF + E.Message);
@@ -1256,10 +1358,6 @@ begin
 
     fqProbePruefauftrag.Next;
   end;//while
-
-  // Ladis über die Beendigung des Löschvorgangs informieren.
-  if(aEvalData.MessageType = cOnGanzePI_Geloescht)
-  then PostMessage(aEvalData.MessageWin, aEvalData.MessageType, aEvalData.Probe.SatzNr, 0);
 end;
 
 function TEvalDB.DoProbePruefauftrag(aProbe: ProbenType): Boolean;
@@ -1448,7 +1546,8 @@ begin
       then mDbID := fPbVersandDB.SelectQuery.FieldByName('ID').AsInteger
       else mDbID := 0;
 
-      TPbVersandDB.StaticIU_Versand(mPtrVersand.PbMitVersion,
+      TPbVersandDB.StaticIU_Versand(fConnection,
+                                    mPtrVersand.PbMitVersion,
                                     mPtrVersand.PI,
                                     mPtrVersand.KundeNr,
                                     mPtrVersand.Status,
@@ -1561,14 +1660,14 @@ end;
 
 procedure TEvalDB.EvalEinenDatensatz(aEvalEinenDatenDatensatzPrc: TEvalEinenDatenDatensatzPrc);
 begin
-  DataDB.DB.BeginTrans;
+  fConnection.BeginTrans;
   try
     aEvalEinenDatenDatensatzPrc();
-    DataDB.DB.CommitTrans;
+    fConnection.CommitTrans;
   except
     on E : Exception do
     begin
-      DataDB.DB.RollbackTrans;
+      fConnection.RollbackTrans;
       fInfo.Add(E.Message);
       fInfo.Add(cMeldenBeiIT);
       SendMessage(fMessageWin, fMessageType, Integer(fInfo), 0);
@@ -1680,59 +1779,67 @@ end;
 procedure TEvalDB.ExecuteProbe;
 var
   mProbeDB: ProbenType;
+  mPI64: Int64;
 begin
-  // Daten-Struktur intialisieren.
-  Clear(mProbeDB,SizeOf(mProbeDB));
-  ProbenPruefauftraegeInListe(fArbeitsProbe);
-  // Probe aus DB laden.
-  if LadeProbe(GetPI(fArbeitsProbe)) then
-  begin
+  if (fArbeitsEvalData.Probe.Status = TProbeConst.TStatus.Geloescht)
+  then begin
+    DelProbe(GetPI(fArbeitsProbe),fBenutzer);
+    // Ladis über die Beendigung des Löschvorgangs informieren.
+    if(fArbeitsEvalData.MessageType = cOnGanzePI_Geloescht)
+    then PostMessage(fArbeitsEvalData.MessageWin,
+                     fArbeitsEvalData.MessageType,
+                     fArbeitsEvalData.Probe.SatzNr,
+                     0);
+  end
+  else begin
+    // Daten-Struktur intialisieren.
+    Clear(mProbeDB,SizeOf(mProbeDB));
+    ProbenPruefauftraegeInListe(fArbeitsProbe);
+    // Probe aus DB laden.
+    if LadeProbe(GetPI(fArbeitsProbe))
     // Probe aus DB in "fProbeDB" kopieren.
-    CopyDbProben(mProbeDB);
-  end;
+    then CopyDbProben(mProbeDB);
 
-  // Sind Aenderungen in den Proben-Daten vorhanden?
-  if ProbeGeaendert(fArbeitsProbe, mProbeDB) then
-  begin
+    // Sind Aenderungen in den Proben-Daten vorhanden?
+    if ProbeGeaendert(fArbeitsProbe, mProbeDB)
     // Es sind Änderungen in den Proben-Daten vorhanden.
     // Proben-Daten in die DB schreiben
     // "DoProbe" wirft bei einem Fehler eine Exception.
-    DoProbe(fArbeitsProbe);
-  end; // if ProbeGeaendert then
+    then DoProbe(fArbeitsProbe);
 
-  TSyncData.StaticSetExtraFields(
-     GetPI(fArbeitsProbe),
-     fArbeitsProbe.DruckKz,
-     fArbeitsProbe.OnHold,
-     fArbeitsProbe.NachMuster,
-     fArbeitsProbe.SPBVers,
-     Strip(fArbeitsProbe.SPB_PAs),
-     TConvertDatum.StaticIntDateToDateTime(fArbeitsProbe.SPB_Dat),
-     GetStrEx(fArbeitsProbe.SPB_Beurteilung, SizeOf(fArbeitsProbe.SPB_Beurteilung))
-     );
+    TSyncData.StaticSetExtraFields(
+       GetPI(fArbeitsProbe),
+       fArbeitsProbe.DruckKz,
+       fArbeitsProbe.OnHold,
+       fArbeitsProbe.NachMuster,
+       fArbeitsProbe.SPBVers,
+       Strip(fArbeitsProbe.SPB_PAs),
+       TConvertDatum.StaticIntDateToDateTime(fArbeitsProbe.SPB_Dat),
+       GetStrEx(fArbeitsProbe.SPB_Beurteilung, SizeOf(fArbeitsProbe.SPB_Beurteilung)),
+       fConnection
+       );
 
-  // Lade alle ProbePruefauftraege, die bereits f�r die aktuelle fPI in der DB sind.
-  LadeProbePruefauftraege(GetPI(fArbeitsProbe));
+    // Lade alle ProbePruefauftraege, die bereits für die aktuelle fPI in der DB sind.
+    LadeProbePruefauftraege(GetPI(fArbeitsProbe));
 
-  // Kopiere alle in der DB gefunden ProbePruefauftraege in Ladis-ProbePruefauftrag-Array.
-  CopyProbenPruefauftraege(mProbeDB);
+    // Kopiere alle in der DB gefunden ProbePruefauftraege in Ladis-ProbePruefauftrag-Array.
+    CopyProbenPruefauftraege(mProbeDB);
 
-  // Gibt es Aenderungen in den ProbenPruefauftrags-Daten.
-  if ProbenPruefauftraegeGeandert(fArbeitsProbe, mProbeDB) then
-  begin
+    // Gibt es Aenderungen in den ProbenPruefauftrags-Daten.
+    if ProbenPruefauftraegeGeandert(fArbeitsProbe, mProbeDB)
     // Es gibt Änderungen in den ProbenPruefauftrags-Daten.
     // Proben-Pruefauftrags-Daten in die DB schreiben
     // "DoProbePruefauftrag" wirft bei einem Fehler eine Exception.
-    DoProbePruefauftrag(fArbeitsProbe);
-  end;
-  // Loesche die ProbenPruefauftrags-Saetze aus der DB, die in Ladis nicht mehr vorhanden sind.
-  // (Die vielleicht auch von einem Anwender geloescht wurden.)
-  // "DoProbenPruefauftragGeloeschte" wirft bei einem Fehler eine Exception.
-  DoProbenPruefauftragGeloeschte(fArbeitsEvalData);
-  // Nachuntersuchungen
-  DoNachuntersuchung(fArbeitsProbe);
-  // WennDann
-  DoWennDann(fArbeitsProbe);
+    then DoProbePruefauftrag(fArbeitsProbe);
+    // Loesche die ProbenPruefauftrags-Saetze aus der DB, die in Ladis nicht mehr vorhanden sind.
+    // (Die vielleicht auch von einem Anwender geloescht wurden.)
+    // "DoProbenPruefauftragGeloeschte" wirft bei einem Fehler eine Exception.
+    DoProbenPruefauftragGeloeschte(fArbeitsEvalData);
+    // Nachuntersuchungen
+    DoNachuntersuchung(fArbeitsProbe);
+    // WennDann
+    DoWennDann(fArbeitsProbe);
+  end;//if
 end;
 
 procedure TEvalDB.ExecutePruefsatz;
@@ -2114,7 +2221,8 @@ begin
   for i := 1 to Length(aProbe.PruefAuftrag) do
   begin
     // Ist in fProbe.PruefAuftrag[mIndex] etwas geaendert worden?
-    if (    WertGeaendert(aProbe.PruefAuftrag[i].Art,aProbeDB.PruefAuftrag[i].Art)
+    if (   ((aProbe.PruefAuftrag[i].Art > 0) and fqProbePruefauftrag.IsEmpty)
+         or WertGeaendert(aProbe.PruefAuftrag[i].Art,aProbeDB.PruefAuftrag[i].Art)
          or WertGeaendert(aProbe.PruefAuftrag[i].PaNr,aProbeDB.PruefAuftrag[i].PaNr)
          or WertGeaendert(aProbe.PruefAuftrag[i].PBLfd,aProbeDB.PruefAuftrag[i].PBLfd)
          or WertGeaendert(aProbe.PruefAuftrag[i].PBDat,aProbeDB.PruefAuftrag[i].PBDat)
@@ -2290,12 +2398,11 @@ end;
 
 procedure TEvalDB.PruefeProbe;
 begin
-  TPerformanceInfoData.StaticPruefeProbe(fArbeitsProbe);
+  TPerformanceInfoData.StaticPruefeProbe(fConnection, fArbeitsProbe);
 end;
 
 procedure TEvalDB.SyncDB(aEvalData: TEvalData);
 var
-  i : integer;
   mPruefsatz : PruefType;
 begin
   // Die Proben-Daten und die Pruefsaetze an den Thread uebergeben
@@ -2309,10 +2416,7 @@ begin
     FuellePruefsatzliste(aEvalData.PruefListe);
     FuellePruefsatzlisteEx(aEvalData.PruefsatzListe);
 
-//    for I := 0 to aEvalData.PbVersandListe.Count - 1
-//    do begin
     fPbVersandListe.AddRange(aEvalData.PbVersandListe);
-//    end;//for
   finally
     fLock.Release;
   end;
@@ -2325,15 +2429,6 @@ function TEvalDB.WertGeaendert(const aWert1, aWert2: variant): Boolean;
 begin
   result := (aWert1 <> aWert2);
 end;
-
-{{
-Prueft, ob WD angelegt werden müssen.
-WICHTIG!
-Die Routine darf erst aufgerufen werden nachdem die
-Proben-Pruefauftraege abgehandelt sind!
-}
-
-
 
 
 end.

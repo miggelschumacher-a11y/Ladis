@@ -500,7 +500,7 @@ uses
      uMesswertInfoDB, uZusatzInfo, uWirkstoffProbenAnalyse, uWirkstoffDocManager,
   uProbenTermin, uMesswertExDB, uAnalyseDB,System.IOUtils,
   uBrukerProbenAnalyse, uPbVersandManager, uEMail, uPbVersand, uPbVersandDB,
-  uBasisList, uLaborDatum;
+  uBasisList, uLaborDatum, dDB;
 
 
 {$R *.DFM}
@@ -1179,7 +1179,9 @@ begin
             // Datensatz aus der DB-Tabelle "wpruef_inout" löschen
             TLaborDatum.StaticLoescheLaborzeit(mPI64, i);
             // Der Datensatz mit dem Schlüssel PI und Ulfd wird in der Tabelle „wpbVerlauf“ gelöscht.
-            TSyncData.StaticLoescheGenehmigung(mPruefKey,i);
+            TSyncData.StaticLoescheGenehmigung(mPruefKey,
+                                               i,
+                                               DataDB.DB);
 //            TSyncData.StaticSetGenehmigt(mPruefKey,
 //                                         i, // aUlfd
 //                                         0, // aPbNr
@@ -3472,6 +3474,7 @@ var
   mVersion: TVersion;
 begin
   TPbVersandManager.StaticCheckBruker(
+          DataDB.DB,
           aPruefsatz,
           aAnSatz,
           aMitInfo,
@@ -3490,7 +3493,9 @@ begin
             TryStrToInt64(GetPIKey(aPruefSatz.PiDat,aPruefSatz.PiLfd),mPI);
             TryStrToInt64(GetPIKey(aPruefsatz.PbDat,aPruefsatz.PbLfd),mPB);
 
-            if TPbVersandManager.StaticFindBrukerPDF(mPI, mBrukerDateiname)
+            if TPbVersandManager.StaticFindBrukerPDF(DataDB.DB,
+                                                     mPI,
+                                                     mBrukerDateiname)
             then begin
               aDrucker.BrukerListPDF.Add(TBrukerPBA.Create( mBrukerDateiname,
                                                             aAnsatz.Nummer,
@@ -3556,7 +3561,8 @@ begin
     mCheckFileDeleteListe.Add(mCheckFileDelete);
 
     TryStrToInt64(TPruefsatz.StaticGetPI(aPruefsatz), mPi64);
-    TPbVersandManager.StaticDeleteMitarbeiterDateien( mPI64,
+    TPbVersandManager.StaticDeleteMitarbeiterDateien( DataDB.DB,
+                                                      mPI64,
                                                       aPruefsatz.ULfd,
                                                       Zugriff.Nummer,
                                                       mCheckFileDeleteListe
@@ -3722,7 +3728,8 @@ begin
                                                     aPruefsatz.ULfd,
                                                     mDummyID,
                                                     mFkWirkStoffID,
-                                                    mDateiname) then
+                                                    mDateiname,
+                                                    DataDB.DB) then
   begin
     TryStrToInt64(self.getPI_Nr,mPI);
     TryStrToInt64(GetPIKey(aPruefsatz.PbDat,aPruefsatz.PbLfd),mPB);
@@ -3818,8 +3825,13 @@ begin
   then begin
     // MS 17.03.2021 --- AI
     TryStrToInt64(GetPiKey(Data.PIDat,Data.PILfd),mPI64);
-    if TZusatzInfo.StaticFindZusatzInfo(mPI64 ,aPSatz.ULfd )
-    or TC13data.StaticFindZusatzInfo(ValI(getPI_Nr),aAnsatz.Nummer)
+    if TZusatzInfo.StaticFindZusatzInfo(DataDB.DB,
+                                        mPI64 ,
+                                        aPSatz.
+                                        ULfd )
+    or TC13data.StaticFindZusatzInfo(ValI(getPI_Nr),
+                                     aAnsatz.
+                                     Nummer)
     then begin
       aDrucker.Titel:=cxPI+GetPiKey(aPSatz.PiDat,aPSatz.PiLfd)+ gx('2826:-AI')+GetPiKey(aPSatz.PbDat,aPSatz.PbLfd);
 //      aDrucker.Sprachen := aSprachenListePB;
@@ -4503,7 +4515,12 @@ begin
           //-- XF 27.09.27 Ende
 
           // MS 15.02.2021
-          if TWirkstoffProbenAnalyse.StaticFindByPIandUlfd(ValI(prpPI_Nr),i,mDummy,mDummy,mWirkstoffName)
+          if TWirkstoffProbenAnalyse.StaticFindByPIandUlfd(ValI(prpPI_Nr),
+                                                           i,
+                                                           mDummy,
+                                                           mDummy,
+                                                           mWirkstoffName,
+                                                           DataDB.DB)
           then ErgebnisGrid.Cells[cGridErgebnis_Wirkstoffe,i] := mWirkstoffName
           else ErgebnisGrid.Cells[cGridErgebnis_Wirkstoffe,i] := '';
           //
@@ -7519,7 +7536,8 @@ begin
                                nil, // aSprachen
                                mSeitenZaehler02);
 
-            TPerformanceInfoData.StaticErstelleZeitpunktPB(ValI(getPI_Nr),
+            TPerformanceInfoData.StaticErstelleZeitpunktPB(DataDB.DB,
+                                                           ValI(getPI_Nr),
                                                            PSatz.Analyseart,
                                                            PSatz.ULfd,
                                                            Calls.ZugriffKomplettName);
@@ -8127,10 +8145,13 @@ begin
                               // MS 05.01.2021
                               // Die AI koennen jetzt auch manuell bestimmt werden.
                               TryStrToInt64(GetPiKey(Data.PIDat,Data.PILfd),mPi64);
-                              mHatStandardZusatzInfo[i] := TZusatzInfo.StaticFindZusatzInfo(mPI64 ,i);
+                              mHatStandardZusatzInfo[i] := TZusatzInfo.StaticFindZusatzInfo(DataDB.DB,
+                                                                                            mPI64,
+                                                                                            i);
                             end;
 
-                            TPerformanceInfoData.StaticErstelleZeitpunktPB(ValI(getPI_Nr),
+                            TPerformanceInfoData.StaticErstelleZeitpunktPB(DataDb.DB,
+                                                                           ValI(getPI_Nr),
                                                                            PSatz.Analyseart,
                                                                            PSatz.ULfd,
                                                                            Calls.ZugriffKomplettName);
@@ -8265,10 +8286,13 @@ begin
                               // MS 05.01.2021
                               // Die AI koennen jetzt auch manuell bestimmt werden.
 
-                              mHatStandardZusatzInfo[i] := TZusatzInfo.StaticFindZusatzInfo(ValI(getPI_Nr),i);
+                              mHatStandardZusatzInfo[i] := TZusatzInfo.StaticFindZusatzInfo(DataDB.DB,
+                                                                                            ValI(getPI_Nr),
+                                                                                            i);
                             end;
 
-                            TPerformanceInfoData.StaticErstelleZeitpunktPB(ValI(getPI_Nr),
+                            TPerformanceInfoData.StaticErstelleZeitpunktPB(DataDB.DB,
+                                                                           ValI(getPI_Nr),
                                                                            PSatz.Analyseart,
                                                                            PSatz.ULfd,
                                                                            Calls.ZugriffKomplettName);
@@ -9852,7 +9876,8 @@ begin
                                             ArchivMj,
                                             Data,
                                             [], // Alle -> TGenehmigungAenderStatus
-                                            true // aResetChangeStatus
+                                            true, // aResetChangeStatus
+                                            DataDB.DB
                                             );
 
   Merk:=Data;

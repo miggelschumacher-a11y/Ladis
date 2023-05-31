@@ -71,9 +71,11 @@ const
 constructor TTextbausteinManager.Create(const aConnectionString: string);
 begin
   inherited Create;
-  fDB := TAdoConnection.Create(nil);
+  fDB := TAdoConnection.Create(Application);
   fDB.ConnectionString := aConnectionString;
   fDB.LoginPrompt := false;
+  fDB.Open;
+
   // Allgemeine Textbausteine
   fSelectTextbausteinBasisSql := TStringlistEx.Create();
   fSelectTextbausteinBasisSql.Add('SELECT');
@@ -150,7 +152,6 @@ begin
   FreeAndNil(fSelectTextbausteinFromSql);
   FreeAndNil(fSelectTextbausteinBlobsSql);
   FreeAndNil(fSelectTextbausteinBasisSql);
-  FreeAndNil(fDB);
   FreeAndNil(fWhereSelectTextbaustein);
   FreeAndNil(fqSelectTextbausteinEdit);
   FreeAndNil(fqSelectTextbausteinBrow);

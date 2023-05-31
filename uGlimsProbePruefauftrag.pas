@@ -16,7 +16,7 @@ type
     function OpenImportProbenPruefauftraege: Boolean;
     procedure LockFailPrc(Sender: TObject; const aInfo: string); override;
   public
-    constructor Create(aMsgWin: THandle; aUeberschreiben: Boolean; aSiteID: Integer); reintroduce;
+    constructor Create(aConnection: TAdoConnection; aMsgWin: THandle; aUeberschreiben: Boolean; aSiteID: Integer); reintroduce;
     destructor Destroy; override;
     procedure Import; overload; stdcall;
     {{
@@ -42,9 +42,12 @@ uses
 {
 ********************************************************************************************************************************************************************************************************************************************* TGlimsProbePruefauftrag **********************************************************************************************************************************************************************************************************************************************
 }
-constructor TGlimsProbePruefauftrag.Create(aMsgWin: THandle; aUeberschreiben: Boolean; aSiteID: Integer);
+constructor TGlimsProbePruefauftrag.Create(aConnection: TAdoConnection; aMsgWin: THandle; aUeberschreiben: Boolean; aSiteID: Integer);
 begin
-  inherited Create(aMsgWin, aUeberschreiben, aSiteID);
+  inherited Create(aConnection,
+                   aMsgWin,
+                   aUeberschreiben,
+                   aSiteID);
   fImportTitel := 'Probe-Pruefauftrag';
 //  fImportProtHeader := 'Pruefauftrag';
   fPruefauftragSQL := TStringlistEx.Create();
@@ -82,13 +85,13 @@ begin
   fImportTabelle := 'TOLaDIS_Probe_Pruefauftrag_V';
 
   fqGlimsPruefauftrag := TADOQuery.Create(nil);
-  fqGlimsPruefauftrag.Connection := DataDB.DB;
+  fqGlimsPruefauftrag.Connection := aConnection;
   fqGlimsPruefauftrag.CursorType := TCursorType.ctOpenForwardOnly;
   fqGlimsPruefauftrag.Sql.Assign(fPruefauftragSQL);
   fqGlimsPruefauftrag.Prepared := true;
 
   fD_Proc := TADOStoredProc.Create(nil);
-  fD_Proc.Connection := DataDB.DB;
+  fD_Proc.Connection := aConnection;
   fD_Proc.ProcedureName := 'D_TOLaDIS_Probe_Pruefauftrag_V';
   fD_Proc.Parameters.Refresh;
 end;
@@ -149,7 +152,7 @@ begin
   if not OpenImportProbenPruefauftraege
   then exit;
 
-  mPrognoseDB := TPrognoseDB.Create();
+  mPrognoseDB := TPrognoseDB.Create(fConnectionPtr);
   mProbenListe:= TProbenListe.Create;
   try
     fqGlimsPruefauftrag.First;
@@ -297,7 +300,8 @@ begin
             mAnalyse := TAnalyse.Create(mLadisAnalyse);
             try
               mAnalyse.LoadAnalyse(fqGlimsPruefauftrag.FieldByName('Art').AsInteger, False);
-              TPerformanceInfoData.StaticEvalGlimsEintrag(fqGlimsPruefauftrag.FieldByName('SiteID').AsInteger,
+              TPerformanceInfoData.StaticEvalGlimsEintrag(fConnectionPtr,
+                                                          fqGlimsPruefauftrag.FieldByName('SiteID').AsInteger,
                                                           fqGlimsPruefauftrag.FieldByName('GlIMS_Schema').AsString,
                                                           fqGlimsPruefauftrag.FieldByName('GLIMS_SampleNumber').AsInteger,
                                                           mGLIMS_MitarbeiterNr,

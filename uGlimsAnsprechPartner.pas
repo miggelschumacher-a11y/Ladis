@@ -29,8 +29,8 @@ type
     function GetStartzeit: TDateTime; stdcall;
     procedure SetStartzeit(Value: TDateTime); stdcall;
   public
-    constructor Create(aMsgWin: THandle; aUeberschreiben: Boolean; aSiteID: Integer); reintroduce;
-    constructor CreateMitParaDB(aMsgWin: THandle; aUeberschreiben: Boolean; aConnection: TAdoConnection; aSiteID: Integer); reintroduce;
+    constructor Create(aConnection: TAdoConnection; aMsgWin: THandle; aUeberschreiben: Boolean; aSiteID: Integer); reintroduce;
+    constructor CreateMitParaDB(aConnection: TAdoConnection; aMsgWin: THandle; aUeberschreiben: Boolean; aSiteID: Integer); reintroduce;
     destructor destroy; override;
     procedure Execute; override;
     procedure Import; stdcall;
@@ -54,15 +54,22 @@ uses
 {
 ********************************************************************************************************************************************************************************************************************************************** TGlimsAnsprechPartner ***********************************************************************************************************************************************************************************************************************************************
 }
-constructor TGlimsAnsprechPartner.Create(aMsgWin: THandle; aUeberschreiben: Boolean; aSiteID: Integer);
+constructor TGlimsAnsprechPartner.Create(aConnection: TAdoConnection; aMsgWin: THandle; aUeberschreiben: Boolean; aSiteID: Integer);
 begin
-  inherited Create(aMsgWin,aUeberschreiben,'Ansprechpartner', aSiteID);
+  inherited Create(aConnection,
+                   aMsgWin,
+                   aUeberschreiben,
+                   'Ansprechpartner',
+                   aSiteID);
   Init(DataDB.DB);
 end;
 
-constructor TGlimsAnsprechPartner.CreateMitParaDB(aMsgWin: THandle; aUeberschreiben: Boolean; aConnection: TAdoConnection; aSiteID: Integer);
+constructor TGlimsAnsprechPartner.CreateMitParaDB(aConnection: TAdoConnection; aMsgWin: THandle; aUeberschreiben: Boolean; aSiteID: Integer);
 begin
-  inherited Create(aMsgWin,aUeberschreiben,'Ansprechpartner', aSiteID);
+  inherited Create(aConnection,
+                   aMsgWin,aUeberschreiben,
+                   'Ansprechpartner',
+                   aSiteID);
   // DB-Connection wird mit Parameter "aConnection" gesetzt.
   Init(DataDB.DB);
 end;

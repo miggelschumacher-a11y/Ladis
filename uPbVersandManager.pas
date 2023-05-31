@@ -110,6 +110,7 @@ type
       fBackupVersandList: TPbVersandListe;
       fVersandZeitPunkte: TStringList;
       fMsgWin: THandle;
+      //1 Die Eintraege sind die Dateinamen der versendete Dateien
       fVersendeteDateien: TStringList;
       fAnzMails: Integer;
       fAfterSentChecked: Boolean;
@@ -132,6 +133,7 @@ type
       fGreenFlag: TMemoryStream;
       fRedFlag: TMemoryStream;
       fArchivEmailAdressen: TStringList;
+      fConnection: TAdoConnection;
     {{
     GetVersandDtl is the read access method of the VersandDtl property.
     }
@@ -362,7 +364,7 @@ type
     Constructor Create overrides the inherited Create.
     First inherited Create is called, then the internal data structure is initialized
     }
-    constructor Create(const aOutOrdner: string);
+    constructor Create(aConnection: TAdoConnection; const aOutOrdner: string);
     {{
     Destructor Destroy overrides the inherited Destroy.
     First all owned fields are free'd, finally inherited Destroy is called.
@@ -423,7 +425,11 @@ type
     }
     procedure OrdnerDurchsuchen(const aOrdner: string; aMitInfo: Boolean = false);
     //1 Siehe "OrdnerDurchsuchen"
-    class procedure StaticOrdnerDurchsuchen(const aOrdner: string); static;
+    {{
+    procedure StaticOrdnerDurchsuchen.
+    aOrdner, aInfoListe.
+    }
+    class procedure StaticOrdnerDurchsuchen(aConnection: TAdoConnection; const aOrdner: string); static;
     {{
     procedure Versenden.
     }
@@ -470,7 +476,7 @@ type
     //1 Achtung! Nicht Thread-Safe!
     procedure CheckFormDatasets(aDateiListe: TStringList);
     function IsPbPDF(const aDatei: string): Boolean;
-    class procedure StaticFuelleVersandListe(aStatus: array of TPbVersandStatus; aMitarbeiterNr: Array of Integer; aVersandListe: TPbVersandListe); static;
+    class procedure StaticFuelleVersandListe(aConnection: TAdoConnection; aStatus: array of TPbVersandStatus; aMitarbeiterNr: Array of Integer; aVersandListe: TPbVersandListe); static;
     function GetDuration: string;
     //1 Loescht  die Dateien aus dem Lokal-Out-Ordner, wenn sie nicht in der DB vorhanden sind.
     procedure CleanLokalOut;
@@ -487,17 +493,17 @@ type
     function FindBrukerPDF(aPI: Int64; const aBrukerOrdner: string; out aKomplettDateiname: string): Boolean; overload;
     function FindBrukerPDF(const aBrukerOrdner: string; aDateiListe: TStringList; aWdhLevel: array of string): Boolean; overload;
     //1 Gibt den Dateinamen des Bruker-PDFs zurück.
-    class function StaticFindBrukerPDF(aPI: Int64; out aKomplettDateiname: string): Boolean; static;
+    class function StaticFindBrukerPDF(aConnection: TAdoConnection; aPI: Int64; out aKomplettDateiname: string): Boolean; static;
     function CheckAI(aPruefsatz: PruefType; aKundeNr, aMitarbeiterNr: Integer): Boolean;
-    class function StaticCheckAI(aPruefsatz: PruefType; aKundeNr, aMitarbeiterNr: Integer): Boolean;
-    class function StaticCheckBruker(aPruefsatz: PruefType; aAnSatz: AnalyseType; aMitInfo: Boolean; aBrukerOkFn: TBrukerOkFn = nil): Boolean;
+    class function StaticCheckAI(aConnection: TAdoConnection; aPruefsatz: PruefType; aKundeNr, aMitarbeiterNr: Integer): Boolean;
+    class function StaticCheckBruker(aConnection: TAdoConnection; aPruefsatz: PruefType; aAnSatz: AnalyseType; aMitInfo: Boolean; aBrukerOkFn: TBrukerOkFn = nil): Boolean;
     function CheckBruker(aPruefsatz: PruefType; aAnSatz: AnalyseType; aMitInfo: Boolean; aBrukerOkFn: TBrukerOkFn = nil): Boolean; overload;
     procedure DeleteIfExists(const aDateiname: string; aPbVersandListe: TPbVersandListe);
     procedure CheckKomplettAuftragsKunden(aDataset: TDataset; aVersandCheckList: TVersandCheckList; aCheckKundeKomplettAuftragFn: TCheckKundeKomplettAuftragFn);
     procedure DeleteFileWithLock(const aDateiname: string);
     procedure MoveFileWithLock(const aQuellDateiname, aZielDateiName: string; aReplace: Boolean = true);
     procedure DeleteMitarbeiterDateieen(aPI: Int64; aUlfd, aMitarbeiterNr: Integer; aCheckFileDeletes: TPbVersandDB.TCheckFileDeleteListe);
-    class procedure StaticDeleteMitarbeiterDateien(aPI: Int64; aUlfd, aMitarbeiterNr: Integer; aCheckFileDeletes: TPbVersandDB.TCheckFileDeleteListe); static;
+    class procedure StaticDeleteMitarbeiterDateien(aConnection: TAdoConnection; aPI: Int64; aUlfd, aMitarbeiterNr: Integer; aCheckFileDeletes: TPbVersandDB.TCheckFileDeleteListe); static;
     procedure PruefeDateiGenehmigungen(aDateiDataset, aAnalyseDataset: TDataset);
     procedure ErmittleNotizenPerPB;
     {{
@@ -617,10 +623,11 @@ end;
 Constructor Create overrides the inherited Create.
 First inherited Create is called, then the internal data structure is initialized
 }
-constructor TPbVersandManager.Create(const aOutOrdner: string);
+constructor TPbVersandManager.Create(aConnection: TAdoConnection; const aOutOrdner: string);
 begin
   inherited Create;
   fDurchsuchenLaeuftEvent := CreateEvent(nil, true, true, '');
+  fConnection := aConnection;
   fProbe := TProbe.Create();
   fVersandData := TVersandData.Create(nil);
   fProgressbarData := TProgressbarHelper.Create(Integer(Self),DurchsuchenAbbrechen);
@@ -628,7 +635,7 @@ begin
   fKundenListe := TStringList.Create();
   fKundenListe.Sorted := true;
   fKundenListe.Duplicates := TDuplicates.dupIgnore;
-  fPbVersandDB := TPbVersandDB.Create();
+  fPbVersandDB := TPbVersandDB.Create(aConnection);
   fVersandDatasetDB := fPbVersandDB.SelectQuery;
   fEinzelEmailVersandListe := TStringListEx.Create();
   fAbschlussMitarbeiterNr := TStringList.Create();
@@ -761,7 +768,9 @@ begin
   if TAnalyseDB.StaticIsBruker(aAnsatz.Nummer)
   then begin
     TryStrToInt64(GetPIKey(aPruefSatz.PiDat,aPruefSatz.PiLfd),mPI);
-    if TPbVersandManager.StaticFindBrukerPDF(mPI, mBrukerDateiname)
+    if TPbVersandManager.StaticFindBrukerPDF(fConnection,
+                                             mPI,
+                                             mBrukerDateiname)
     then begin
       if Assigned(aBrukerOkFn)
       then aBrukerOkFn;
@@ -3904,7 +3913,7 @@ begin
   mProbe := TProbe.Create();
   mVersion:= TVersion.Create;
   mVersandCheckList:= TVersandCheckList.Create;
-  mSyncData:= TSyncData.Create(nil);
+  mSyncData:= TSyncData.Create(fConnection, nil);
   try
     mAlleGenehmigtInDatei := false;
     aAnalyseDataset.First;
@@ -3963,7 +3972,9 @@ begin
                                                                            mLadisProbe,
                                                                            [TGenehmigungAenderStatus.genNichtGenehmigt,TGenehmigungAenderStatus.genGenehmigt],
                                                                            true, // aResetChangeStatus
-                                                                           aAnalyseDataset.FieldByname('Ulfd').AsInteger);
+                                                                           fConnection,
+                                                                           aAnalyseDataset.FieldByname('Ulfd').AsInteger
+                                                                           );
                                  aProbe.LadisProbe := mLadisProbe;
                                  result := aProbe.Genehmigt(aAnalyseDataset.FieldByname('Ulfd').AsInteger);
                                end,
@@ -4443,10 +4454,16 @@ begin
 
           case aVersandStatus of
             TPbVersandStatus.pbvsVersendet:
-              TPerformanceInfoData.StaticErstelleZeitpunktVersand(mPbDateiListe[j].PI, mAnalyseNr, mPbDateiListe[j].ULfd,mZeitpunkt);
+              TPerformanceInfoData.StaticErstelleZeitpunktVersand(fConnection,
+                                                                  mPbDateiListe[j].PI,
+                                                                  mAnalyseNr, mPbDateiListe[j].ULfd,
+                                                                  mZeitpunkt);
 
             TPbVersandStatus.pbvsFertigFuerVersand:
-              TPerformanceInfoData.StaticErstelleZeitpunktFertigfuerVersand(mPbDateiListe[j].PI, mAnalyseNr,mPbDateiListe[j].ULfd, mZeitpunkt);
+              TPerformanceInfoData.StaticErstelleZeitpunktFertigfuerVersand(fConnection,
+                                                                            mPbDateiListe[j].PI,
+                                                                            mAnalyseNr,mPbDateiListe[j].ULfd,
+                                                                            mZeitpunkt);
           end; // case
         end; // for
       end; // for
@@ -4552,11 +4569,13 @@ begin
 //  end;//for
 end;
 
-class function TPbVersandManager.StaticCheckAI(aPruefsatz: PruefType; aKundeNr, aMitarbeiterNr: Integer): Boolean;
+class function TPbVersandManager.StaticCheckAI(aConnection: TAdoConnection; aPruefsatz: PruefType; aKundeNr, aMitarbeiterNr: Integer): Boolean;
 var
   mPbVersandManager : TPbVersandManager;
 begin
-  mPbVersandManager := TPbVersandManager.Create('');
+  mPbVersandManager := TPbVersandManager.Create(aConnection,
+                                                '' // OutOrdner
+                                                );
   try
     result := mPbVersandManager.CheckAI(aPruefsatz, aKundeNr, aMitarbeiterNr);
   finally
@@ -4564,11 +4583,13 @@ begin
   end;
 end;
 
-class function TPbVersandManager.StaticCheckBruker(aPruefsatz: PruefType; aAnSatz: AnalyseType; aMitInfo: Boolean; aBrukerOkFn: TBrukerOkFn = nil): Boolean;
+class function TPbVersandManager.StaticCheckBruker(aConnection: TAdoConnection; aPruefsatz: PruefType; aAnSatz: AnalyseType; aMitInfo: Boolean; aBrukerOkFn: TBrukerOkFn = nil): Boolean;
 var
   mPbVersandManager : TPbVersandManager;
 begin
-  mPbVersandManager := TPbVersandManager.Create('');
+  mPbVersandManager := TPbVersandManager.Create( aConnection,
+                                                 '' // OutOrdner
+                                                 );
   try
     result := mPbVersandManager.CheckBruker(aPruefsatz,aAnSatz,aMitInfo,aBrukerOkFn);
   finally
@@ -4576,11 +4597,12 @@ begin
   end;
 end;
 
-class procedure TPbVersandManager.StaticDeleteMitarbeiterDateien(aPI: Int64; aUlfd, aMitarbeiterNr: Integer; aCheckFileDeletes: TPbVersandDB.TCheckFileDeleteListe);
+class procedure TPbVersandManager.StaticDeleteMitarbeiterDateien(aConnection: TAdoConnection; aPI: Int64; aUlfd, aMitarbeiterNr: Integer; aCheckFileDeletes: TPbVersandDB.TCheckFileDeleteListe);
 var
   mPbVersandManager: TPbVersandManager;
 begin
-  mPbVersandManager := TPbVersandManager.Create( Main.PbVersandManager.OutOrdner);
+  mPbVersandManager := TPbVersandManager.Create(aConnection,
+                                                Main.PbVersandManager.OutOrdner);
   try
     mPbVersandManager.DeleteMitarbeiterDateieen( aPI
                                                 ,aUlfd
@@ -4592,12 +4614,14 @@ begin
 end;
 
 //1 Gibt den Dateinamen des Bruker-PDFs zurück.
-class function TPbVersandManager.StaticFindBrukerPDF(aPI: Int64; out aKomplettDateiname: string): Boolean;
+class function TPbVersandManager.StaticFindBrukerPDF(aConnection: TAdoConnection; aPI: Int64; out aKomplettDateiname: string): Boolean;
 var
   mPbVersandManager: TPbVersandManager;
   mBrukerOrdner : string;
 begin
-  mPbVersandManager := TPbVersandManager.Create('');
+  mPbVersandManager := TPbVersandManager.Create(aConnection,
+                                                '' // OutOrdner
+                                                );
   try
     result :=     TBrukerPDf.StaticCheckBrukerOrdner(mBrukerOrdner)
               and mPbVersandManager.FindBrukerPDF(aPI,mBrukerOrdner, aKomplettDateiname);
@@ -4606,11 +4630,13 @@ begin
   end;
 end;
 
-class procedure TPbVersandManager.StaticFuelleVersandListe(aStatus: array of TPbVersandStatus; aMitarbeiterNr: Array of Integer; aVersandListe: TPbVersandListe);
+class procedure TPbVersandManager.StaticFuelleVersandListe(aConnection: TAdoConnection; aStatus: array of TPbVersandStatus; aMitarbeiterNr: Array of Integer; aVersandListe: TPbVersandListe);
   var
     mPbVersandManager: TPbVersandManager;
 begin
-    mPbVersandManager := TPbVersandManager.Create('');
+    mPbVersandManager := TPbVersandManager.Create(aConnection,
+                                                  '' // OutOrdner
+                                                  );
     try
       mPbVersandManager.FuelleVersandListe(aStatus, aMitarbeiterNr,aVersandListe);
     finally
@@ -4625,11 +4651,17 @@ begin
 end;
 
 //1 Siehe "OrdnerDurchsuchen"
-class procedure TPbVersandManager.StaticOrdnerDurchsuchen(const aOrdner: string);
+{{
+procedure StaticOrdnerDurchsuchen.
+aOrdner, aInfoListe.
+}
+class procedure TPbVersandManager.StaticOrdnerDurchsuchen(aConnection: TAdoConnection; const aOrdner: string);
   var
     mPbVersandManager: TPbVersandManager;
 begin
-    mPbVersandManager := TPbVersandManager.Create(aOrdner);
+    mPbVersandManager := TPbVersandManager.Create(aConnection,
+                                                  '' // OutOrdner
+                                                  );
     try
       mPbVersandManager.OrdnerDurchsuchen(aOrdner);
     finally
@@ -5119,7 +5151,8 @@ begin
           if (mPruefSatz.Status = 2)
           then begin
             // In DB abschliessen
-            TPbVersandDB.StaticUpdateVersand(mPbUndKunde[0],// PB-Nummer mit evtl. Versions-Kennung
+            TPbVersandDB.StaticUpdateVersand(fConnection,
+                                             mPbUndKunde[0],// PB-Nummer mit evtl. Versions-Kennung
                                              TPbVersandStatus.pbvsAbgeschlossen,
                                              mKundeNr);
 

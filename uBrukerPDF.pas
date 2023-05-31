@@ -29,7 +29,7 @@ type
 implementation
 
 
-uses uPbVersandManager, Printers, System.IOUtils;
+uses uPbVersandManager, Printers, System.IOUtils, dDB;
 
 {
 **************************************************************************************************************************************************************************************************************************************************** TBrukerPDF ****************************************************************************************************************************************************************************************************************************************************
@@ -61,7 +61,9 @@ function TBrukerPDF.GetPdfData(aSprache: TSprache; aZielTyp: TZielTyp): Boolean;
 begin
   result := false;
   try
-    if TPbVersandManager.StaticFindBrukerPDF(Ident.PI, fDateinamePDF)
+    if TPbVersandManager.StaticFindBrukerPDF(DataDB.DB,
+                                             Ident.PI,
+                                             fDateinamePDF)
     then gtPDFDoc.LoadFromFile(fDateinamePDF);
   except
     on E : Exception

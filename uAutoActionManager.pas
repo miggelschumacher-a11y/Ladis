@@ -38,43 +38,44 @@ uses
 constructor TAutoActionManager.Create();
 begin
   inherited Create;
-  // Table -> Action
-  fSelectActionSql := TStringlistEx.Create();
-  fSelectActionSql.Add('SELECT ID');
-  fSelectActionSql.Add(',Name');
-  fSelectActionSql.Add(',ActionDescription');
-  fSelectActionSql.Add(',Level1Description');
-  fSelectActionSql.Add(',Level2Description');
-  fSelectActionSql.Add(',Level3Description');
-  fSelectActionSql.Add(',AngelegtAm');
-  fSelectActionSql.Add(',AngelegtVon');
-  fSelectActionSql.Add('FROM Action_V');
-  fSelectActionSql.Add('where 1=1');
-  fWhereActionSql := TStringlistEx.Create();
-
-  fSelectActionQuery := TADOQuery.Create(nil);
-  fSelectActionQuery.Connection := DataDB.DB;
-
-  // Table -> TodoAction
-  fSelectToDoActionSql := TStringlistEx.Create();
-  fSelectToDoActionSql.Add('SELECT TD.ID');
-  fSelectToDoActionSql.Add(',TD.FK_Action');
-  fSelectToDoActionSql.Add(',AC.Name');
-  fSelectToDoActionSql.Add(',TD.Level1');
-  fSelectToDoActionSql.Add(',TD.Level2');
-  fSelectToDoActionSql.Add(',TD.Level3');
-  fSelectToDoActionSql.Add(',TD.OptText');
-  fSelectToDoActionSql.Add(',TD.OptNummer');
-  fSelectToDoActionSql.Add('FROM ToDoAction_V TD');
-  fSelectToDoActionSql.Add('join Action_V AC on AC.ID = TD.FK_Action');
-  fSelectToDoActionSql.Add('where 1=1');
-
-  fSelectTodoActionQuery := TADOQuery.Create(nil);
-  fSelectTodoActionQuery.Connection := DataDB.DB;
+  fAutoActionDB := TAutoActionDB.Create(nil);
+//
+//  // Table -> Action
+//  fSelectActionSql := TStringlistEx.Create();
+//  fSelectActionSql.Add('SELECT ID');
+//  fSelectActionSql.Add(',Name');
+//  fSelectActionSql.Add(',ActionDescription');
+//  fSelectActionSql.Add(',Level1Description');
+//  fSelectActionSql.Add(',Level2Description');
+//  fSelectActionSql.Add(',Level3Description');
+//  fSelectActionSql.Add(',AngelegtAm');
+//  fSelectActionSql.Add(',AngelegtVon');
+//  fSelectActionSql.Add('FROM Action_V');
+//  fSelectActionSql.Add('where 1=1');
+//  fWhereActionSql := TStringlistEx.Create();
+//
+//  fSelectActionQuery := TADOQuery.Create(nil);
+//  fSelectActionQuery.Connection := DataDB.DB;
+//
+//  // Table -> TodoAction
+//  fSelectToDoActionSql := TStringlistEx.Create();
+//  fSelectToDoActionSql.Add('SELECT TD.ID');
+//  fSelectToDoActionSql.Add(',TD.FK_Action');
+//  fSelectToDoActionSql.Add(',AC.Name');
+//  fSelectToDoActionSql.Add(',TD.Level1');
+//  fSelectToDoActionSql.Add(',TD.Level2');
+//  fSelectToDoActionSql.Add(',TD.Level3');
+//  fSelectToDoActionSql.Add(',TD.OptText');
+//  fSelectToDoActionSql.Add(',TD.OptNummer');
+//  fSelectToDoActionSql.Add('FROM ToDoAction_V TD');
+//  fSelectToDoActionSql.Add('join Action_V AC on AC.ID = TD.FK_Action');
+//  fSelectToDoActionSql.Add('where 1=1');
+//
+//  fSelectTodoActionQuery := TADOQuery.Create(nil);
+//  fSelectTodoActionQuery.Connection := DataDB.DB;
 
   fWhereToDoActionSql := TStringlistEx.Create();
   fFehlerListe := TStringlistEx.Create();
-  fAutoActionDB := TAutoActionDB.Create(nil);
 end;
 
 destructor TAutoActionManager.Destroy;

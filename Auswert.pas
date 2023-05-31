@@ -207,7 +207,7 @@ uses  Messages, SysUtils, FileCtrl, Dialogs,Math,dC13,System.Generics.Collection
       uPruefPara, uPruefsatz, uAnalyse, uKunde, uDocuwareTyp, uDocuware, uDocuwarePara, uZusatzInfo, uNummernliste, uKundeEx, uAnalysenManager,
   uProbe, uException, uMesswertExDB, uMesswertEx, uAnalyseDB, JclStrings, dKonfig,
   dMethode, uMethode, uMethodenManager, uPbVersandManager, uPbVersandDB,uPruefsatzPara,uParameterDB,
-  PDFCreator_TLB;
+  PDFCreator_TLB, dDB;
 
 const
   cMaxWertFloatFormat = '0.#####';
@@ -1866,7 +1866,8 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
           RahmenXY(1,Trunc(PageY)-1,81,Trunc(PageY+0.9)+1,2,0,0);
           SetSchrift(34,0,0,'');   // statt 36
           SetIdentData(TFormularTyp.ftZusatzInfo);
-          TPbVersandManager.StaticCheckAI(PSatz,
+          TPbVersandManager.StaticCheckAI(DataDB.DB,
+                                          PSatz,
                                           KuSatz.Nummer,
                                           Zugriff.Nummer)
         end;
@@ -3523,7 +3524,10 @@ begin
           // Die folgende Routine prueft, ob es derartige Zahlen gibt und schreibt sie in die Liste mZusatzInfoC13.
           TryStrToInt64(GetPiKey(Data.PIDat,Data.PILfd),mPI64);
           TC13data.StaticFindZusatzInfo(mPI64,Ansatz.Nummer, mZusatzInfoC13);
-          TZusatzInfo.StaticFindZusatzInfo(mPi64, PSatz.ULfd , mZusatzInfoStd);
+          TZusatzInfo.StaticFindZusatzInfo(DataDB.DB,
+                                           mPi64,
+                                           PSatz.ULfd,
+                                           mZusatzInfoStd);
           // Testdaten
 //          mZusatzInfoC13.Add(3004);
 //          mZusatzInfoC13.Add(3005);

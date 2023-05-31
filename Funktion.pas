@@ -1525,7 +1525,7 @@ begin
                                          PbVersandManager.OutOrdner);
 
     if (mStartPrognose = true)
-    then fPrognoseDB := TPrognoseDB.Create();
+    then fPrognoseDB := TPrognoseDB.Create(DataDB.DB);
 
     if (mStartVersandOrdner = true)
     then fPbVersandOrdner := TPbVersandOrdner.Create(PbVersandManager.OutOrdner,
@@ -1905,7 +1905,7 @@ begin
   setConnectionString;
   fLogUserData := TLogUserData.Create(self);
   fInfoTextListe := TInfoTextManager.Create;
-  fPbVersandManager := TPbVersandManager.Create(TPbVersandManager.StaticGetLocalOUT);
+  fPbVersandManager := TPbVersandManager.Create(DataDB.DB,TPbVersandManager.StaticGetLocalOUT);
   //
   STOP_BEFEHL := false; //XF 08.05.2015
   //
@@ -2381,7 +2381,9 @@ var i : integer;
 
     begin
       if not Assigned(fPrognoseDB)
-      then fPrognoseDB := TPrognoseDB.Create();
+      // fPrognoseDB ist ein Thread, der seine eigene Connection verwendet
+      then fPrognoseDB := TPrognoseDB.Create(nil, // aConnection
+                                             DataDB.DB.ConnectionString);
 
       for sn:=1 to 99 do
         if FileExists(NormDirVz+'DEFFP'+Stri(sn)+'.DES')     //##
@@ -3386,7 +3388,8 @@ begin
 
   if fEvalPA then
   begin
-    TPerformanceInfoData.StaticDoEvalPA();
+    { TODO : fEvalPA }
+    TPerformanceInfoData.StaticDoEvalPA(DataDB.DB);
     Close;
     Application.Terminate;
     exit;
@@ -3394,7 +3397,8 @@ begin
 
   if IMPORT_GLIMS then
   begin
-    TGlimsAktion.StaticImport();
+    { TODO : IMPORT_GLIMS }
+    TGlimsAktion.StaticImport(DataDB.DB);
     Close;
     Application.Terminate;
     exit;
@@ -7338,7 +7342,10 @@ begin
             WinSet(gx('5714:Prüfberichte heute: ') + Stri(PBsHeute));
             WinShowIcon(0,1,control);
           end
-          else TPerformanceInfoData.StaticSetBelegInfo(PIsHeute,PBsHeute, mAnalysenHeute);
+          else TPerformanceInfoData.StaticSetBelegInfo(DataDB.DB,
+                                                       PIsHeute,
+                                                       PBsHeute,
+                                                       mAnalysenHeute);
       end
     else
       begin
@@ -10492,7 +10499,9 @@ begin
       mEingabenListe.Add(mIntWert);
     until (mEingabenListe.Count >= 2);
 
-    TPerformanceInfoData.StaticEvalData(mEingabenListe[0],mEingabenListe[1]);
+    TPerformanceInfoData.StaticEvalData(DataDB.DB,
+                                        mEingabenListe[0],
+                                        mEingabenListe[1]);
   finally
     mEingabenListe.Free;
   end;

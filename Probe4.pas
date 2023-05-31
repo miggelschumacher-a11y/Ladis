@@ -285,7 +285,7 @@ uses Druck1, Funktion, Kunden2, Auswert, Combo, InFeld, MemoText, Match,
   uNummernliste, uWirkstoffForm, uWirkstoffDocManager,
   uWirkstoffProbenAnalyse, uWirkstoffAnalyse, uWirkstoff, uConvertDatum,
   uLaborDatum, uKundeEx, uAnalyse, JclStrings,
-  uAnalyseDB, uPbVersandManager;
+  uAnalyseDB, uPbVersandManager, dDB;
 
 {$R *.DFM}
 
@@ -1409,7 +1409,11 @@ begin
 
     if ErfassBox.Checked
     and not Abgeschlossen and
-      not TPbVersandManager.StaticCheckBruker(PSatz,AnSatz, true) // Mit Info
+      not TPbVersandManager.StaticCheckBruker( DataDB.DB,
+                                               PSatz,
+                                               AnSatz,
+                                               true // Mit Info
+                                               )
     then
     begin
       ErfassBox.Checked := false;
@@ -1577,9 +1581,8 @@ begin
 {$I *.txt}
   fMesswertExListe := TMesswertExListe.create;
   fMesswertExDB := TMesswertExDB.create();
-  fGenehmigungSyncDB := TSyncData.create(self);
-
-  fZusatzInfo := TZusatzInfo.create();
+  fGenehmigungSyncDB := TSyncData.create(self,DataDB.DB);
+  fZusatzInfo := TZusatzInfo.create(DataDB.DB);
   TPruefsatz.StaticFuelleAkkListe(cmbAkk.Items);
   MerkVereinbarungHwnd := 0;
   ParentHandle := 0;
@@ -1881,7 +1884,11 @@ begin
         exit;
       end; // if
 
-      if not TPbVersandManager.StaticCheckBruker(PSatz,AnSatz, true) // Mit Info
+      if not TPbVersandManager.StaticCheckBruker(DataDB.DB,
+                                                 PSatz,
+                                                 AnSatz,
+                                                 true // Mit Info
+                                                 )
       then
       begin
         exit;
@@ -2982,7 +2989,11 @@ begin
   then Show;
 
   if not Abgeschlossen
-  and not TPbVersandManager.StaticCheckBruker(PSatz, AnSatz, true) // Mit Info
+  and not TPbVersandManager.StaticCheckBruker(DataDB.DB,
+                                              PSatz,
+                                              AnSatz,
+                                              true// Mit Info
+                                              )
   then Application.ProcessMessages;
 
   SyncZusatzTextC13();
@@ -3145,14 +3156,15 @@ begin
     exit;
 
   if (Trim(edWirkstoff.Text) = '') and (fProbenAnalyseWirkstoffID > 0)
-  then TWirkstoffProbenAnalyse.StaticDeleteByID(fProbenAnalyseWirkstoffID)
-  else
-  if (fFkWirkstoffID > 0)
+  then TWirkstoffProbenAnalyse.StaticDeleteByID(fProbenAnalyseWirkstoffID,DataDB.DB)
+  else if (fFkWirkstoffID > 0)
   then fProbenAnalyseWirkstoffID := TWirkstoffProbenAnalyse.StaticSave( fProbenAnalyseWirkstoffID,
                                                                         fFkWirkstoffID,
                                                                         ValI(prpPI_Nr),
                                                                         PSatz.Ulfd,
-                                                                        Calls.ZugriffKomplettName);
+                                                                        Calls.ZugriffKomplettName,
+                                                                        PSatz.Analyseart,
+                                                                        DataDB.DB);
 end;
 
 procedure TPruefEinzel.SaveButtonClick(Sender: TObject);
@@ -3667,11 +3679,22 @@ var
 begin
   // MS 09.02.2021
   // Ist der Wirkstoff mit der AnalyseNr vorhanden?
-  if TWirkstoffProbenAnalyse.StaticFindByPIandUlfd(ValI(prpPI_Nr),
-                                                        PSatz.Ulfd,
-                                                        fProbenAnalyseWirkstoffID,
-                                                        fFkWirkstoffID,
-                                                        mName)
+  if TWirkstoffProbenAnalyse.StaticFindPiUlfdAnalyse(ValI(prpPI_Nr),
+                                                     PSatz.Ulfd,
+                                                     PSatz.Analyseart,
+                                                     fProbenAnalyseWirkstoffID,
+                                                     fFkWirkstoffID,
+                                                     mName,
+                                                     DataDB.DB)
+  // Das Feld Analyse-Nummer ist nachträglich in die DB-Tabelle eingebaut worden.
+  // Das bedeutet für die älteren Datensätze in denen das Feld leer ist, wird die Suche mit der Analysen- Nummer nicht funktionieren.
+  // Deshalb wird, falls nichts gefunden wurde, der Suchvorgang nochmal ohne die Analysen-Nummer durchgeführt.
+  or TWirkstoffProbenAnalyse.StaticFindByPIandUlfd(ValI(prpPI_Nr),
+                                                   PSatz.Ulfd,
+                                                   fProbenAnalyseWirkstoffID,
+                                                   fFkWirkstoffID,
+                                                   mName,
+                                                   DataDB.DB)
   // Der Wirkstoff mit der AnalyseNr ist vorhanden.
   // Die DB-ID sind in fFkWirkstoffID und fAnalyseWirkstoffID.
   // Name in Edit-Feld kopieren
