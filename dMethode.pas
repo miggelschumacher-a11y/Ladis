@@ -9,7 +9,6 @@ uses
 type
   TMethodeData = class(TDataModule)
     MethodeQuery: TADOQuery;
-    DB: TADOConnection;
   private
     fMethodeSelectSql: TStringlist;
     fMethodeWhereSql: TStringlist;
@@ -35,7 +34,7 @@ implementation
 
 {%CLASSGROUP 'System.Classes.TPersistent'}
 
-uses Funktion;
+uses dDB;
 
 {$R *.dfm}
 
@@ -45,8 +44,6 @@ uses Funktion;
 constructor TMethodeData.Create(aOwner: TComponent);
 begin
   inherited Create(aOwner);
-  DB.Connected := false;
-  DB.ConnectionString := Main.CurrentConString;
   fMethodeWhereSql := TStringlist.Create();
   fMethodeSelectSql := TStringlist.Create();
   fMethodeSelectSql.Add('SELECT REC_ID');

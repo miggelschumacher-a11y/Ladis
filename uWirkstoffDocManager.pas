@@ -39,20 +39,20 @@ type
     procedure BrowSelectQueryDeleteError(DataSet: TDataSet; E: EDatabaseError; var Action: TDataAction);
     function CheckDeleteError(const aErrorMessage: string): Boolean;
   public
-    constructor Create(const aConnectionString: string; aMsgWin: Integer); reintroduce;
+    constructor Create(aMsgWin: Integer); reintroduce;
     destructor Destroy; override;
     function FindDoc(aID: Integer; aAktiv: TWirkstoffAktivMode = wsaAktiv; aMitDokument: TWirkstoffLoadMode = wslOhneDoc): Boolean; overload;
     function FindDoc(aID: Integer; out aName: string; aAktiv: TWirkstoffAktivMode = wsaAktiv; aMitDokument: TWirkstoffLoadMode = wslOhneDoc): Boolean; overload;
     //1 Partiale-Suche (Name like 'abc%') des Wirkstoffes mit Namen.
     function FindDoc(const aSuchName: string; out aListe: TWirkstoffListe; aSqlWhereTyp: TSqlWhereTyp; aAktiv: TWirkstoffAktivMode = wsaAktiv; aMitDokument: TWirkstoffLoadMode = wslOhneDoc): Boolean; overload;
     function LadeDocuments(aDatasource: TDataSource = nil): Boolean;
-    class function StaticFindDoc(const aConnectionString, aSuchName: string; out aListe: TWirkstoffListe; aAktiv: TWirkstoffAktivMode = wsaAktiv; aMitDokument: TWirkstoffLoadMode = wslOhneDoc): Boolean; static;
-    class procedure StaticShowDoc(aOwner: TComponent; const aConnectionString: string; aID: Integer); static;
+    class function StaticFindDoc(const aSuchName: string; out aListe: TWirkstoffListe; aAktiv: TWirkstoffAktivMode = wsaAktiv; aMitDokument: TWirkstoffLoadMode = wslOhneDoc): Boolean; static;
+    class procedure StaticShowDoc(aOwner: TComponent; aID: Integer); static;
     procedure ShowDoc(aOwner: TComponent; aID: Integer);
     procedure DokumentEntfernen(aID: Integer);
     procedure SaveDocToFile(aID: Integer; const aDateiname: string);
     function LadeDocStream(aID: Integer; aDocStream: TMemoryStream; aSprache: TSprache; aZielTyp: TZielTyp): Boolean;
-    class function StaticLadeDocStream(const aConnectionString: string; aID: Integer; aDocStream: TMemoryStream; aSprache: TSprache; aZielTyp: TZielTyp): Boolean; static;
+    class function StaticLadeDocStream(aID: Integer; aDocStream: TMemoryStream; aSprache: TSprache; aZielTyp: TZielTyp): Boolean; static;
     property Document: TMemoryStream read fDocument;
     property ShowAfterPost: Boolean read fShowAfterPost write fShowAfterPost;
   end;
@@ -63,19 +63,19 @@ const
 
 implementation
 
-uses Calls, uShowPDF;
+uses Calls, uShowPDF, dDB;
 
 {
 *********************************************************************************************************************************************************************************************************************************************** TWirkstoffDocManager ***********************************************************************************************************************************************************************************************************************************************
 }
-constructor TWirkstoffDocManager.Create(const aConnectionString: string; aMsgWin: Integer);
+constructor TWirkstoffDocManager.Create(aMsgWin: Integer);
 begin
   inherited Create;
   fDocWhereSql := TStringList.Create();
   fDocSelectSql := TStringList.Create();
   // Select-Query
   fBrowSelectQuery := TADOQuery.Create(nil);
-  fBrowSelectQuery.ConnectionString := aConnectionString;
+  fBrowSelectQuery.Connection := DataDB.DB;
   fBrowSelectQuery.Prepared := true;
   fBrowSelectQuery.BeforePost := OnBeforePost;
   fBrowSelectQuery.AfterOpen := OnAfterOpen;
@@ -84,7 +84,7 @@ begin
 
   // Insert / Update - Procedure
   fDocProc := TADOStoredProc.Create(nil);
-  fDocProc.ConnectionString := aConnectionString;
+  fDocProc.Connection:=  DataDB.DB;
   fDocProc.ProcedureName  := 'prcWirkStoff';
   fDocProc.Parameters.Refresh;
   fDocProc.Prepared := true;
@@ -93,11 +93,11 @@ begin
   fDocument := TMemoryStream.Create();
 
   fFindSelectQuery := TADOQuery.Create(nil);
-  fFindSelectQuery.ConnectionString := aConnectionString;
+  fFindSelectQuery.Connection:=  DataDB.DB;
   fFindSelectQuery.Prepared := true;
 
   fEntferneDokQuery := TADOQuery.Create(nil);
-  fEntferneDokQuery.ConnectionString := aConnectionString;
+  fEntferneDokQuery.Connection:=  DataDB.DB;
   fEntferneDokQuery.Sql.Add('update Wirkstoff_V set Document = null where ID = :ID');
   fEntferneDokQuery.Prepared := true;
 end;
@@ -457,11 +457,11 @@ begin
   end;
 end;
 
-class function TWirkstoffDocManager.StaticFindDoc(const aConnectionString, aSuchName: string; out aListe: TWirkstoffListe; aAktiv: TWirkstoffAktivMode = wsaAktiv; aMitDokument: TWirkstoffLoadMode = wslOhneDoc): Boolean;
+class function TWirkstoffDocManager.StaticFindDoc(const aSuchName: string; out aListe: TWirkstoffListe; aAktiv: TWirkstoffAktivMode = wsaAktiv; aMitDokument: TWirkstoffLoadMode = wslOhneDoc): Boolean;
 var
   mWirkstoffDocManager: TWirkstoffDocManager;
 begin
-  mWirkstoffDocManager:= TWirkstoffDocManager.Create(aConnectionString, 0);
+  mWirkstoffDocManager:= TWirkstoffDocManager.Create( 0);
   try
     result := false;
     // Zunaechst mit spezieller Such-Methodik (TSqlWhereTyp.swtPartialStartEx) den Daten zufinden. (Siehe "FindDoc")
@@ -476,11 +476,11 @@ begin
   end;
 end;
 
-class function TWirkstoffDocManager.StaticLadeDocStream(const aConnectionString: string; aID: Integer; aDocStream: TMemoryStream; aSprache: TSprache; aZielTyp: TZielTyp): Boolean;
+class function TWirkstoffDocManager.StaticLadeDocStream(aID: Integer; aDocStream: TMemoryStream; aSprache: TSprache; aZielTyp: TZielTyp): Boolean;
 var
   mWirkstoffDocManager: TWirkstoffDocManager;
 begin
-  mWirkstoffDocManager := TWirkstoffDocManager.Create(aConnectionString, 0);
+  mWirkstoffDocManager := TWirkstoffDocManager.Create(0);
   try
     result := mWirkstoffDocManager.LadeDocStream( aID, aDocStream, aSprache, aZielTyp);
   finally
@@ -488,11 +488,11 @@ begin
   end;
 end;
 
-class procedure TWirkstoffDocManager.StaticShowDoc(aOwner: TComponent; const aConnectionString: string; aID: Integer);
+class procedure TWirkstoffDocManager.StaticShowDoc(aOwner: TComponent; aID: Integer);
 var
   mWirkstoffDocManager: TWirkstoffDocManager;
 begin
-  mWirkstoffDocManager:= TWirkstoffDocManager.Create(aConnectionString, 0);
+  mWirkstoffDocManager:= TWirkstoffDocManager.Create(0);
   try
     mWirkstoffDocManager.ShowDoc(aOwner,aID);
   finally

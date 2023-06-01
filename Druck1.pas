@@ -69,8 +69,7 @@ type
       fKundeNr: integer;
       fKundenIndex: integer;
       fDocuwareTyp : TDocuwareTyp;
-      fTitelAnalyse,
-      fConString: string;
+      fTitelAnalyse: string;
   public
     { Public-Deklarationen }
     PrintPageNr : integer;
@@ -89,7 +88,7 @@ type
     // MS: 14.06.2019
     // True, falls in Probe2.pas der Button "PDF erstellen" geklickt wurde
     PDF_Erstellen: Boolean;
-    constructor create(const aConString : string); reintroduce;
+    constructor create(); reintroduce;
     destructor destroy; override;
     procedure PrintZusatzData(const aFilename: string);
     procedure AddPoaListe(aPoaListe : TStringlist);
@@ -108,7 +107,6 @@ type
     // MS: 19.11.2021
     // Bruker-Liste
     property BrukerListPDF : TDatenProbenAnalysePDF_List read fBrukerListPDF write fBrukerListPDF;
-    property ConString : string read fConString write fConString;
     //
   end;
 
@@ -283,9 +281,8 @@ begin
   //RahmenXY(BildZaehler,70,BildZaehler,71,1,2,0);
 end;
 
-constructor TDru.create(const aConString : string);
+constructor TDru.create();
 begin
-  fConString := aConString;
   POA_Liste := TPoaList.Create;
   fWirkstoffListPDF := TDatenProbenAnalysePDF_List.Create;
   fBrukerListPDF := TDatenProbenAnalysePDF_List.Create;
@@ -608,7 +605,6 @@ begin
         Application.CreateForm(TDruckDialog,DruckDialog);
         Self.WirkstoffListPDF.Copy(DruckDialog.WirkstoffListPDF);
         Self.BrukerListPDF.Copy(DruckDialog.BrukerListPDF);
-        DruckDialog.ConString := self.ConString;
         DruckDialog.Titel:=Titel;
         DruckDialog.ZielTyp := ZielTyp;
         DruckDialog.Init(d,FileName,self.POA_Liste, Sprachen); // übernimmt den Namen der Datei für eigenen Stream
@@ -669,7 +665,6 @@ begin
           DruckPage.POA_Liste.Assign(self.POA_Liste);
           DruckPage.Titel:= ErstelleTitel;
           DruckPage.ZielTyp := ZielTyp;
-          DruckPage.ConString := ConString;
           DruckPage.Sprachen := self.Sprachen;
           DruckPage.Ausdruck(FileName,1,mx ,true,1);
         finally
@@ -689,7 +684,6 @@ begin
     DruckPage.ZielTyp := ZielTyp;
     DruckPage.Sprachen := self.Sprachen;
     DruckPage.Titel:= ErstelleTitel;
-    DruckPage.ConString := ConString;
     DruckPage.Ausdruck(FileName,1,mx,true,1);
   finally
     DruckPage.Free;
@@ -706,26 +700,11 @@ begin
       DruckPage.ZielTyp := ZielTyp;
       DruckPage.Sprachen := self.Sprachen;
       DruckPage.Titel:= ErstelleTitel;
-      DruckPage.ConString := ConString;
       DruckPage.Ausdruck(FileName,1,mx,true,1);
     finally
       DruckPage.Free;
     end;
   end;
-
-  // MS 23.11.2021
-//  for j := 0 to BrukerListPDF.Count-1
-//  do begin
-//    mBrukerPDF := BrukerListPDF[j];
-//    if (Sprachen.IndexOf(GetEnumName(TypeInfo(TSprache),Ord(Englisch))) > -1)
-//    then mSprache := TSprache.Englisch
-//    else mSprache := TSprache.Deutsch;
-//
-//    TBrukerPDF.StaticDoIdentData(ConString,
-//                                 ZielTyp,
-//                                 mBrukerPDF,
-//                                 mSprache);
-//  end;
 
   BrukerListPDF.Clear;
 

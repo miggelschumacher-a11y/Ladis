@@ -50,9 +50,9 @@ type
     procedure OnAfterShow(var Message: TMessage); message cOnAfterShow;
     procedure RefreshMesswertInfo(var Message: TMessage); message cOnRefreshMesswertInfo;
   public
-    constructor Create(const aConnectionString: string);
+    constructor Create();
     destructor Destroy; override;
-    class procedure StaticShowMesswertInfo(const aConnectionString: string); static;
+    class procedure StaticShowMesswertInfo(); static;
     procedure DoFilter;
   end;
 
@@ -67,12 +67,12 @@ uses
 {
 ************************************************************************************************************************************************************************************************************************************************ TMesswertInfoForm *************************************************************************************************************************************************************************************************************************************************
 }
-constructor TMesswertInfoForm.Create(const aConnectionString: string);
+constructor TMesswertInfoForm.Create();
 var
   f : TFilter;
 begin
   inherited Create(Application);
-  fMesswertInfoDB := TMesswertInfoDB.Create(aConnectionString);
+  fMesswertInfoDB := TMesswertInfoDB.Create();
   fFilterListe := TStringList.Create();
   for f := Low(TFilter)  to High(TFilter)
   do fFilterListe.Add('');
@@ -337,7 +337,7 @@ begin
   end;
 end;
 
-class procedure TMesswertInfoForm.StaticShowMesswertInfo(const aConnectionString: string);
+class procedure TMesswertInfoForm.StaticShowMesswertInfo();
 var
   I: Integer;
 begin
@@ -350,7 +350,7 @@ begin
     end;
   end;
 
-  TMesswertInfoForm.Create(aConnectionString).Show;
+  TMesswertInfoForm.Create().Show;
 end;
 
 procedure TMesswertInfoForm.TimerMesswerteTimer(Sender: TObject);

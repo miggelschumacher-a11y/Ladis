@@ -10,16 +10,15 @@ uses
 type
   TWirkstoffPDF = class(TPDFdm)
   private
-    fConnectionString: string;
     fIdent: IBasisProbenAnalyse;
   protected
     procedure Init; override;
   public
-    constructor CreatePDF_01(aOwner: TComponent; const aConnectionString: string; aNewPageFn: TPdfNewPageFn; aZielTyp: TZielTyp; aStartMitNeuerSeite: Boolean); reintroduce;
+    constructor CreatePDF_01(aOwner: TComponent; aNewPageFn: TPdfNewPageFn; aZielTyp: TZielTyp; aStartMitNeuerSeite: Boolean); reintroduce;
     procedure NotOkHandler; override;
     procedure SpracheNotOk; override;
     function GetPdfData(aSprache: TSprache; aZielTyp: TZielTyp): Boolean; override;
-    class procedure StaticDoIdentData(const aConnectionString: string; aCanvas: TCanvas; aNewPageFn: TPdfNewPageFn; aZielTyp: TZielTyp; aStartMitNeuerSeite: Boolean; aDataWPA: IBasisProbenAnalyse; aSprache: TSprache); overload; static;
+    class procedure StaticDoIdentData(aCanvas: TCanvas; aNewPageFn: TPdfNewPageFn; aZielTyp: TZielTyp; aStartMitNeuerSeite: Boolean; aDataWPA: IBasisProbenAnalyse; aSprache: TSprache); overload; static;
     property Ident: IBasisProbenAnalyse read fIdent write fIdent;
   end;
 
@@ -32,16 +31,15 @@ uses
 {
 ************************************************************************************************************************************************************************************************************************************************** TWirkstoffPDF ***************************************************************************************************************************************************************************************************************************************************
 }
-constructor TWirkstoffPDF.CreatePDF_01(aOwner: TComponent; const aConnectionString: string; aNewPageFn: TPdfNewPageFn; aZielTyp: TZielTyp; aStartMitNeuerSeite: Boolean);
+constructor TWirkstoffPDF.CreatePDF_01(aOwner: TComponent; aNewPageFn: TPdfNewPageFn; aZielTyp: TZielTyp; aStartMitNeuerSeite: Boolean);
 begin
   inherited CreatePDF_01(aOwner, aNewPageFn, aZielTyp, aStartMitNeuerSeite, false);
-  fConnectionString := aConnectionString;
 end;
 
 function TWirkstoffPDF.GetPdfData(aSprache: TSprache; aZielTyp: TZielTyp): Boolean;
 begin
   // PDF-Daten der Wirkstoffe aus DB laden.
-  result := TWirkstoffDocManager.StaticLadeDocStream(fConnectionString,Ident.ID,fPDFdata, aSprache, aZielTyp);
+  result := TWirkstoffDocManager.StaticLadeDocStream(Ident.ID,fPDFdata, aSprache, aZielTyp);
 end;
 
 procedure TWirkstoffPDF.Init;
@@ -59,11 +57,11 @@ begin
   raise Exception.Create('Keine Sprache für Wirkstoffe gesetzt!');
 end;
 
-class procedure TWirkstoffPDF.StaticDoIdentData(const aConnectionString: string; aCanvas: TCanvas; aNewPageFn: TPdfNewPageFn; aZielTyp: TZielTyp; aStartMitNeuerSeite: Boolean; aDataWPA: IBasisProbenAnalyse; aSprache: TSprache);
+class procedure TWirkstoffPDF.StaticDoIdentData(aCanvas: TCanvas; aNewPageFn: TPdfNewPageFn; aZielTyp: TZielTyp; aStartMitNeuerSeite: Boolean; aDataWPA: IBasisProbenAnalyse; aSprache: TSprache);
 var
   mPDFdm : TWirkstoffPDF;
 begin
-  mPDFdm := TWirkstoffPDF.CreatePDF_01(nil, aConnectionString, aNewPageFn, aZielTyp, aStartMitNeuerSeite);
+  mPDFdm := TWirkstoffPDF.CreatePDF_01(nil, aNewPageFn, aZielTyp, aStartMitNeuerSeite);
   try
     mPDFdm.Ident := aDataWPA;
     mPDFdm.DoIdentData(aCanvas, aZielTyp, aDataWPA, aSprache, aNewPageFn, TFormularTyp.ftWirkstoff);
@@ -75,4 +73,3 @@ end;
 
 
 end.
-

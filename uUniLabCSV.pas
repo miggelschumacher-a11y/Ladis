@@ -155,7 +155,7 @@ type
 
 implementation
 
-uses uUniLabSql, Calls, Sonstig, Mapi, FileCtrl, Variants;
+uses uUniLabSql, Calls, Sonstig, Mapi, FileCtrl, Variants, dDB;
 
 procedure TUniLabCSV.doImport;
 var
@@ -185,12 +185,12 @@ begin
         if mNeu then
         begin
           mFehler := false;
-          if dUniLabSql.UniLabDB.InTransaction then
+          if DataDB.DB.InTransaction then
           begin
-            dUniLabSql.UniLabDB.CommitTrans;
+            DataDB.DB.CommitTrans;
             AddProt(Format('Probe "%s" importiert',[FAktuellerProbencode]),TInfoTyp.Ok);
           end;
-          dUniLabSql.UniLabDB.BeginTrans;
+          DataDB.DB.BeginTrans;
           mMasterID := importMaster;
           FAktuellerProbencode := Trim(getZeilenCode());
         end;
@@ -207,8 +207,9 @@ begin
       except
         on E : EInvalidData do
         begin
-          if dUniLabSql.UniLabDB.InTransaction then
-            dUniLabSql.UniLabDB.RollbackTrans;
+          if DataDB.DB.InTransaction
+          then DataDB.DB.RollbackTrans;
+
           AddProt(Format('Zeile: %d -> %s',[i+1,  E.Message]),TInfoTyp.Fehler);
           mFehler := true;
           mNeu := false;
@@ -216,8 +217,9 @@ begin
 
         on E : EInvalidCsmParamter do
         begin
-          if dUniLabSql.UniLabDB.InTransaction then
-            dUniLabSql.UniLabDB.RollbackTrans;
+          if DataDB.DB.InTransaction
+          then DataDB.DB.RollbackTrans;
+
           AddProt(Format('Zeile: %d -> %s',[i+1,  E.Message]),TInfoTyp.Fehler);
           mFehler := true;
           mNeu := false;
@@ -225,8 +227,9 @@ begin
 
         on E : Exception do
         begin
-          if dUniLabSql.UniLabDB.InTransaction then
-            dUniLabSql.UniLabDB.RollbackTrans;
+          if DataDB.DB.InTransaction
+          then DataDB.DB.RollbackTrans;
+
           if Pos('Cannot insert duplicate key row in object', E.Message) > 0 then
           begin
             if not mFehler then
@@ -239,16 +242,17 @@ begin
         end;
       end;
     end;//for
-    if dUniLabSql.UniLabDB.InTransaction then
-    begin
-      dUniLabSql.UniLabDB.CommitTrans;
+    if DataDB.DB.InTransaction
+    then begin
+      DataDB.DB.CommitTrans;
       AddProt(Format('Probe "%s" importiert',[FAktuellerProbencode]),TInfoTyp.Ok);
     end;
   except
     on E : Exception do
     begin
-      if dUniLabSql.UniLabDB.InTransaction then
-        dUniLabSql.UniLabDB.RollbackTrans;
+      if DataDB.DB.InTransaction
+      then DataDB.DB.RollbackTrans;
+
       raise Exception.Create(E.Message);
     end;
   end;
@@ -708,7 +712,7 @@ begin
   // Datei holen
   mImpSuchPfad := IncludeTrailingPathDelimiter(prpImportDateiPfad) + '*.csv';
   try
-    dUniLabSql.UniLabDB.Connected := true;
+//    dUniLabSql.UniLabDB.Connected := true;
   except
     on E : Exception do
       raise EImpExp.Create(E.Message);
@@ -761,7 +765,7 @@ begin
       end;
     until false;
   finally
-    dUniLabSql.UniLabDB.Connected := false;
+//    dUniLabSql.UniLabDB.Connected := false;
   end;
 end;
 

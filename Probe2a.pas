@@ -842,7 +842,7 @@ begin
   if PrNr=2
     then
       begin
-        Drucker:=TDru.Create(Main.CurrentConString);
+        Drucker:=TDru.Create();
         Drucker.Reset($12); // mit PB und evtl. archiviert
         Drucker.Titel:=gx('2823:Prüfberichte')
       end;
@@ -850,7 +850,7 @@ begin
     Drucker4:=nil;  // für Fax+PDF
     case PrNr of
       4 : begin
-           Drucker4:=TDru.Create(Main.CurrentConString);      // Fax und PDF
+           Drucker4:=TDru.Create();      // Fax und PDF
            if MultiKunde then st:=Stri(k+1) else st:='';
            Drucker4.Reset(4);
            Drucker4.Titel:=cxAPI+GetPiKey(Data.PiDat,Data.PiLfd)+st;
@@ -1646,7 +1646,7 @@ var j,sn, Pz : integer;
     mj: TMonatJahr;
     step : integer;
 begin
-  Drucker:=TDru.Create(Main.CurrentConString);
+  Drucker:=TDru.Create();
   Drucker.Titel:=gx('2865:Info zu einer Probe');
   mj:= 0;
   pz:= 0;
@@ -2301,7 +2301,7 @@ begin
   SaveButtonClick(Sender);
 
   PdfFlag:=true;
-  Drucker:=TDru.Create(Main.CurrentConString);
+  Drucker:=TDru.Create();
   if PdfFlag then i:=4 else i:=2;
   Drucker.Reset(i);
   Drucker.Titel:=cxAPI+GetPiKey(AktDat,AktLfd);

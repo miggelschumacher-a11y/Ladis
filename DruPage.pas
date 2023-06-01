@@ -39,7 +39,6 @@ type
     fPOA_Liste: TPoaList;
     fWirkstoffListPDF: TDatenProbenAnalysePDF_List;
     fBrukerListPDF: TDatenProbenAnalysePDF_List;
-    fConString: string;
     fZielTyp: TZielTyp;
     fNurWirkstoffListPDF: Boolean;
     function GetFarbe(Farbwert:integer): Integer;
@@ -66,7 +65,6 @@ type
     destructor destroy; override;
     property POA_Liste: TPoaList read fPOA_Liste;
     property WirkstoffListPDF: TDatenProbenAnalysePDF_List read fWirkstoffListPDF write fWirkstoffListPDF;
-    property ConString: string read fConString write fConString;
     property ZielTyp: TZielTyp read fZielTyp write fZielTyp;
     property NurWirkstoffListPDF: Boolean read fNurWirkstoffListPDF write fNurWirkstoffListPDF;
   end;
@@ -589,8 +587,7 @@ begin
         Printer.BeginDoc;
       end;
 
-      TWirkstoffPDF.StaticDoIdentData(ConString,
-                                      Printer.Canvas,
+      TWirkstoffPDF.StaticDoIdentData(Printer.Canvas,
                                       InitPageEx,
                                       ZielTyp,
                                       not NurWirkstoffListPDF,

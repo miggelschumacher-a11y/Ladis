@@ -129,6 +129,10 @@
 				<MainSource>MainSource</MainSource>
 			</DelphiCompile>
 			<DCCReference Include="CSV-Reader\source\CSVReader.pas"/>
+			<DCCReference Include="dDB.pas">
+				<Form>DataDB</Form>
+				<DesignClass>TDataModule</DesignClass>
+			</DCCReference>
 			<DCCReference Include="Json\uLkJSON.pas"/>
 			<DCCReference Include="uAnsprechpartner.pas"/>
 			<DCCReference Include="AcroPDFLib_TLB.pas"/>
@@ -682,10 +686,6 @@
 				<Form>MethodeData</Form>
 				<DesignClass>TDataModule</DesignClass>
 			</DCCReference>
-			<DCCReference Include="dDB.pas">
-				<Form>DataDB</Form>
-				<DesignClass>TDataModule</DesignClass>
-			</DCCReference>
 			<DCCReference Include="uMethode.pas"/>
 			<DCCReference Include="uMethodenManager.pas"/>
 			<DCCReference Include="uZusatzInfoPDF.pas">
@@ -710,11 +710,6 @@
 			</DCCReference>
 			<DCCReference Include="uLafaktuMemData.pas">
 				<Form>LafaktuMemData</Form>
-				<DesignClass>TDataModule</DesignClass>
-			</DCCReference>
-			<DCCReference Include="dProbe.pas">
-				<Form>ProbeData</Form>
-				<FormType>dfm</FormType>
 				<DesignClass>TDataModule</DesignClass>
 			</DCCReference>
 			<None Include="ModelSupport_Ladis\default.txvpck"/>
@@ -1018,9 +1013,9 @@
 							<Operation>1</Operation>
 						</Platform>
 					</DeployClass>
+					<ProjectRoot Name="$(PROJECTNAME)" Platform="Win32"/>
 					<ProjectRoot Name="$(PROJECTNAME)" Platform="OSX32"/>
 					<ProjectRoot Name="$(PROJECTNAME)" Platform="Win64"/>
-					<ProjectRoot Name="$(PROJECTNAME)" Platform="Win32"/>
 				</Deployment>
 				<UnitTesting>
 					<TestProjectName>C:\Projekte\LaDIS_Test\Test\LadisTests.dproj</TestProjectName>

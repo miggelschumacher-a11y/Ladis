@@ -2,20 +2,15 @@ object PerformanceInfoData: TPerformanceInfoData
   OldCreateOrder = False
   OnDestroy = DataModuleDestroy
   Height = 347
-  Width = 458
-  object DB: TADOConnection
-    LoginPrompt = False
-    Left = 96
-    Top = 24
-  end
+  Width = 586
   object qrArbeit: TADOQuery
-    Connection = DB
+    Connection = DataDB.DB
     Parameters = <>
     Left = 96
     Top = 80
   end
   object qrPI: TADOQuery
-    Connection = DB
+    Connection = DataDB.DB
     Parameters = <
       item
         Name = 'PI'
@@ -38,7 +33,7 @@ object PerformanceInfoData: TPerformanceInfoData
     Top = 24
   end
   object qrInfoSatz: TADOQuery
-    Connection = DB
+    Connection = DataDB.DB
     Parameters = <
       item
         Name = 'PI'
@@ -76,7 +71,7 @@ object PerformanceInfoData: TPerformanceInfoData
     Top = 80
   end
   object qrSuch: TADOQuery
-    Connection = DB
+    Connection = DataDB.DB
     Parameters = <>
     SQL.Strings = (
       'Wird zur Laufzeit gesetzt')
@@ -84,7 +79,7 @@ object PerformanceInfoData: TPerformanceInfoData
     Top = 152
   end
   object prcIU: TADOStoredProc
-    Connection = DB
+    Connection = DataDB.DB
     ProcedureName = 'prcIU_PerformanceInfo'
     Parameters = <>
     Prepared = True
@@ -92,23 +87,29 @@ object PerformanceInfoData: TPerformanceInfoData
     Top = 152
   end
   object qrBrow: TADOQuery
-    Connection = DB
+    Connection = DataDB.DB
     Parameters = <>
     Left = 96
     Top = 216
   end
   object prcD_PerformanceInfo_PI: TADOStoredProc
-    Connection = DB
+    Connection = DataDB.DB
     ProcedureName = 'D_PerformanceInfo_PI'
     Parameters = <>
     Left = 224
     Top = 216
   end
   object prcU_PA_PerformanceInfo: TADOStoredProc
-    Connection = DB
+    Connection = DataDB.DB
     ProcedureName = 'U_PA_PerformanceInfo'
     Parameters = <>
     Left = 368
     Top = 32
+  end
+  object ADOStoredProc1: TADOStoredProc
+    Connection = DataDB.DB
+    Parameters = <>
+    Left = 368
+    Top = 88
   end
 end

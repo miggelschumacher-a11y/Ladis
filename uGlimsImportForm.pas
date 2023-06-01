@@ -53,10 +53,10 @@ type
     procedure OnAftershow(var Msg : TMessage); message cOnAfterShow;
     function PruefNull(const aText: string; const aNullWert: string = '0'): string;
   public
-    constructor Create(aOwner: TComponent; const aConnectionString: string);
+    constructor Create(aOwner: TComponent);
     destructor Destroy; override;
     procedure DoRefresh;
-    class procedure StaticShow(aOwner: TComponent; const aConnectionString: string); static;
+    class procedure StaticShow(aOwner: TComponent); static;
     procedure DoFilter;
     property PerformanceInfoData: TPerformanceInfoData read fPerformanceInfoData;
   end;
@@ -65,7 +65,7 @@ type
 implementation
 
 
-uses uNummernliste, uDBGridExtras;
+uses uNummernliste, uDBGridExtras, dDB;
 {
 ************************************************************************************************************************************************************************************************************************************************* TGlimsImportForm *************************************************************************************************************************************************************************************************************************************************
 }
@@ -79,13 +79,13 @@ begin
   JvTimer1.Enabled := false;
 end;
 
-constructor TGlimsImportForm.Create(aOwner: TComponent; const aConnectionString: string);
+constructor TGlimsImportForm.Create(aOwner: TComponent);
 var
   f: TFilter;
 begin
   inherited Create(aOwner);
   grdPruef.AlternateRowColor := Typen.cAlternateRowColor;
-  fPerformanceInfoData := TPerformanceInfoData.Create(aConnectionString);
+  fPerformanceInfoData := TPerformanceInfoData.Create(DataDB.DB);
 
   fFilterListe := TStringList.Create();
   for f := Low(TFilter)  to High(TFilter)
@@ -283,7 +283,7 @@ begin
 
 end;
 
-class procedure TGlimsImportForm.StaticShow(aOwner: TComponent; const aConnectionString: string);
+class procedure TGlimsImportForm.StaticShow(aOwner: TComponent);
 var
   I: Integer;
 begin
@@ -297,7 +297,7 @@ begin
     end;
   end;
 
-  TGlimsImportForm.Create(aOwner,aConnectionString).Show();
+  TGlimsImportForm.Create(aOwner).Show();
 end;
 
 {$R *.dfm}

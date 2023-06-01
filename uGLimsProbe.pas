@@ -15,7 +15,7 @@ type
     fPiListe: TStringlistEx;
     function OpenImportProben: Boolean;
   public
-    constructor Create(const aConnectionString: string; aMsgWin: THandle; aUeberschreiben: Boolean; aSiteID: Integer); reintroduce;
+    constructor Create(aConnection: TAdoConnection; aMsgWin: THandle; aUeberschreiben: Boolean; aSiteID: Integer); reintroduce;
     destructor Destroy; override;
     procedure Import; stdcall;
     procedure Execute; override;
@@ -27,14 +27,17 @@ implementation
 
 uses
   Sonstig, uConvertDatum, Calls, uGlimsProbePruefauftrag, dPerformanceInfo,
-  uException, dGlimsLog;
+  uException, dGlimsLog, dDB;
 
 {
 *************************************************************************************************************************************************************************************************************************************************** TGLimsProbe ****************************************************************************************************************************************************************************************************************************************************
 }
-constructor TGLimsProbe.Create(const aConnectionString: string; aMsgWin: THandle; aUeberschreiben: Boolean; aSiteID: Integer);
+constructor TGLimsProbe.Create(aConnection: TAdoConnection; aMsgWin: THandle; aUeberschreiben: Boolean; aSiteID: Integer);
 begin
-  inherited Create(aConnectionString, aMsgWin, aUeberschreiben,aSiteID);
+  inherited Create(aConnection,
+                   aMsgWin,
+                   aUeberschreiben,
+                   aSiteID);
   fImportTitel := 'Probe';
   fSelectSql := TStringlistEx.Create;
   fSelectSql.Add('SELECT');
@@ -87,14 +90,14 @@ begin
   fImportTabelle := 'TOLaDIS_Proben_V';
 
   fqGlimsProbe := TADOQuery.Create(nil);
-  fqGlimsProbe.Connection := fDB;
+  fqGlimsProbe.Connection := aConnection;
   fqGlimsProbe.CursorType := TCursorType.ctOpenForwardOnly;
   fqGlimsProbe.Sql.Assign(fSelectSql);
   fqGlimsProbe.Prepared := true;
   fPiListe := TStringlistEx.Create();
 
   fD_Proc := TADOStoredProc.Create(nil);
-  fD_Proc.Connection := fDB;
+  fD_Proc.Connection := aConnection;
   fD_Proc.ProcedureName := 'D_TOLaDIS_Proben_V';
   fD_Proc.Parameters.Refresh;
 end;

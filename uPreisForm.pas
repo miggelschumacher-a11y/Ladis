@@ -157,9 +157,9 @@ type
     procedure SetFixParaFilter(const aFixParaGruppe, aFixParaBez: string);
     procedure SetAnalyseFilter(aAnalyseNr : integer; const aAnalyseBez: string);
   public
-    constructor Create(const aConnectionString: string); reintroduce;
+    constructor Create(); reintroduce;
     destructor Destroy; override;
-    class procedure StaticShowPreise(const aConnectionString: string); static;
+    class procedure StaticShowPreise(); static;
   end;
 
 
@@ -176,10 +176,10 @@ type
 {
 **************************************************************************************************************************************************************************************************************************************************** TPreisForm ****************************************************************************************************************************************************************************************************************************************************
 }
-constructor TPreisForm.Create(const aConnectionString: string);
+constructor TPreisForm.Create();
 begin
   inherited Create(Application);
-  fPreisData := TPreisData.Create(Self, aConnectionString);
+  fPreisData := TPreisData.Create(self);
   JvPageControl1.TabIndex := 0;
   JvOpenDialog1.InitialDir := fPreisData.PreisOrdnerDASI ;
 end;
@@ -538,7 +538,7 @@ begin
   end;
 end;
 
-class procedure TPreisForm.StaticShowPreise(const aConnectionString: string);
+class procedure TPreisForm.StaticShowPreise();
 var
   I: Integer;
 begin
@@ -552,7 +552,7 @@ begin
     end;
   end;
 
-  TPreisForm.Create(aConnectionString).Show;
+  TPreisForm.Create().Show;
 end;
 
 {$R *.dfm}

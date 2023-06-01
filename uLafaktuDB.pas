@@ -49,7 +49,7 @@ type
                       IsNoKeyword,
                       SubPosStart,
                       Express);
-    constructor Create(const aConnectionString: string);
+    constructor Create;
     destructor Destroy; override;
     function SaveAuftragPosPrim(aAuftragKopfNummer, aBelegNr, aPos: Integer; aBelegArt: Char; aLaNummer: Integer; const aBezeichnung: string; aMenge, aEinzelpreis, aRabattPreis, aGesamtNetto: extended; aMwstKz: Integer; aGesamtBrutto: extended; const aEinheit: string; aBemerkungKennz: Integer; aRabattProzent: extended; aBiodataArbeit_, aPaketFlag: Integer; const aStrukturKey: string; aEinzelUsd, aGesamtUsd: extended; aStatus: TLafaktuStatus; aUlfd: Integer; aID: Integer = 0): Integer;
     function SaveAuftragKopf(aNummer: Integer; aRechGut: AnsiChar; const aKuerzel: string; aAenderungsdat: TDatetime; aKuNummer: Integer; const aKuName1, aKuName2, aKuStrasse, aKuOrt, aKuTelefon: string; aLiNummer: Integer; const aLiName1, aLiName2, aLiStrasse, aLiOrt, aLiBemerk, aKuLand: string; aPreisTabelle: Integer; aBestellDat: TDatetime; const aBestellName, aBestellZeichen, aUnserZeichen, aTermin, aFusstext: string; aRechnungFlag: Integer; aRechDat: TDatetime; const aRechnungNummer:
@@ -61,13 +61,13 @@ type
     function LadeKopf(aNummer: Integer): Integer;
     //1 Laedt alle Positionen eines Beleg-Kopfes
     function LadePos(aNummer, aUlfd: Integer): Boolean;
-    class function StaticLaden(const aConnectionString: string; aNummer: Integer): Int64; static;
+    class function StaticLaden(aNummer: Integer): Int64; static;
     function LadeKopfDaten(aQuery: TADOQuery; aNummer: int64): Boolean;
     function LadeBuchDaten(aQuery: TADOQuery; const aPB: string; aBelegNr: int64; aPosNr: Integer; aPaNrListe: TNummernListe; aAenderungsDatum, aVonAenderungsDatum, aBisAenderungsDatum : TDatetime): Boolean;
     function LadeKeywords(aQuery: TADOQuery): Boolean;
     function LadePosDaten(aQuery: TADOQuery; aNummer: int64; aUlfd, aPos: Integer): Boolean;
     function SaveBuchung(aID: Integer; aRechnungNr: int64; aPosNr, aKundenNr, aKonto, aStKz: Integer; aNettobetrag, aBruttobetrag: extended; aBuchText: string; aRechnungdatum: TDatetime; const aWaehrung: string; aPI: int64; const aPB: string; aPA: int64; aAnalyseNr, aPaket: Integer; const aProbenbezeichnung: string; aLaNr: Integer; aAenderungAmUnix: int64; const aParameters: string; aExpress: Integer; const aProbenBezDetails: string): Integer;
-    class function StaticSaveBuchung(const aConnectionString: string; aID: Integer; aRechnungNr: int64; aPosNr, aKundenNr, aKonto, aStKz: Integer; aNettobetrag, aBruttobetrag: extended; aBuchText: string; aRechnungdatum: TDatetime; const aWaehrung: string; aPI: int64; const aPB: string; aPA: int64; aAnalyseNr, aPaket: Integer; const aProbenbezeichnung: string; aLaNr: Integer; aAenderungAmUnix: int64; const aParameters: string; aExpress: Integer; const aProbenBezDetails: string): Integer; static;
+    class function StaticSaveBuchung(aID: Integer; aRechnungNr: int64; aPosNr, aKundenNr, aKonto, aStKz: Integer; aNettobetrag, aBruttobetrag: extended; aBuchText: string; aRechnungdatum: TDatetime; const aWaehrung: string; aPI: int64; const aPB: string; aPA: int64; aAnalyseNr, aPaket: Integer; const aProbenbezeichnung: string; aLaNr: Integer; aAenderungAmUnix: int64; const aParameters: string; aExpress: Integer; const aProbenBezDetails: string): Integer; static;
     //1 Gibt die Datensatz-ID zurueck
     function FindBeleg(aBelegNr: int64; aQuery: TADOQuery = nil): Boolean; overload;
     //1 Gibt die Datensatz-ID zurueck
@@ -105,32 +105,28 @@ uses Sonstig, uException, Calls, uConvertDatum, dDB;
 {
 **************************************************************************************************************************************************************************************************************************************************** TLafaktuDB ****************************************************************************************************************************************************************************************************************************************************
 }
-constructor TLafaktuDB.Create(const aConnectionString: string);
+constructor TLafaktuDB.Create;
 begin
   inherited Create;
-  fAdoConnection := TAdoConnection.Create(nil);
-  fAdoConnection.ConnectionString := aConnectionString;
-  fAdoConnection.LoginPrompt := false;
-
   fIU_AuftragKopf := TADOStoredProc.Create(nil);
   fIU_AuftragKopf.ProcedureName := 'prcIU_FakturKopf';
-  fIU_AuftragKopf.Connection := fAdoConnection;
+  fIU_AuftragKopf.Connection := DataDB.DB;
   fIU_AuftragKopf.Prepared := true;
   fIU_AuftragKopf.Parameters.Refresh;
 
   fUI_AuftragPos := TADOStoredProc.Create(nil);
   fUI_AuftragPos.ProcedureName := 'prcIU_FakturPos';
-  fUI_AuftragPos.Connection := fAdoConnection;
+  fUI_AuftragPos.Connection := DataDB.DB;
   fUI_AuftragPos.Prepared := true;
   fUI_AuftragPos.Parameters.Refresh;
 
   fQR_AuftragKopf := TADOQuery.Create(nil);
-  fQR_AuftragKopf.Connection := fAdoConnection;
+  fQR_AuftragKopf.Connection := DataDB.DB;
   fQR_AuftragKopf.Prepared := true;
   fQR_AuftragKopf.BeforePost := AuftragKopfBeforePost;
 
   fQR_AuftragPos := TADOQuery.Create(nil);
-  fQR_AuftragPos.Connection := fAdoConnection;
+  fQR_AuftragPos.Connection := DataDB.DB;
   fQR_AuftragPos.Prepared := true;
   fQR_AuftragPos.BeforePost := AuftragPosBeforePost;
   fSelectKopfSql := TStringlist.Create();
@@ -144,27 +140,27 @@ begin
 
   fIU_Buchung := TADOStoredProc.Create(nil);
   fIU_Buchung.ProcedureName := 'IU_Buchung';
-  fIU_Buchung.Connection := fAdoConnection;
+  fIU_Buchung.Connection := DataDB.DB;
   fIU_Buchung.Prepared := true;
   fIU_Buchung.Parameters.Refresh;
 
   fQR_FindBuchung := TADOQuery.Create(nil);
-  fQR_FindBuchung.Connection := fAdoConnection;
+  fQR_FindBuchung.Connection := DataDB.DB;
   fQR_FindBuchung.Prepared := true;
 
   fBuchungWhereSql := TStringlist.Create();
 
   fQR_PaNrBuchung := TADOQuery.Create(nil);
-  fQR_PaNrBuchung.Connection := fAdoConnection;
+  fQR_PaNrBuchung.Connection := DataDB.DB;
   fQR_PaNrBuchung.Prepared := true;
 
   fQR_Keyword := TADOQuery.Create(nil);
-  fQR_Keyword.Connection := fAdoConnection;
+  fQR_Keyword.Connection := DataDB.DB;
   fQR_Keyword.Prepared := true;
 
   fD_Buchung := TADOStoredProc.Create(nil);
   fD_Buchung.ProcedureName := 'D_Buchung';
-  fD_Buchung.Connection := fAdoConnection;
+  fD_Buchung.Connection := DataDB.DB;
   fD_Buchung.Prepared := true;
   fD_Buchung.Parameters.Refresh;
 end;
@@ -1031,11 +1027,11 @@ begin
   aQuery.Sql.Add('from BuchungKeyword_V');
 end;
 
-class function TLafaktuDB.StaticLaden(const aConnectionString: string; aNummer: Integer): Int64;
+class function TLafaktuDB.StaticLaden(aNummer: Integer): Int64;
 var
   mLafaktuDB: TLafaktuDB;
 begin
-  mLafaktuDB := TLafaktuDB.Create(aConnectionString);
+  mLafaktuDB := TLafaktuDB.Create();
   try
     result := mLafaktuDB.LadeKopf(aNummer);
   finally
@@ -1043,11 +1039,11 @@ begin
   end;
 end;
 
-class function TLafaktuDB.StaticSaveBuchung(const aConnectionString: string; aID: Integer; aRechnungNr: int64; aPosNr, aKundenNr, aKonto, aStKz: Integer; aNettobetrag, aBruttobetrag: extended; aBuchText: string; aRechnungdatum: TDatetime; const aWaehrung: string; aPI: int64; const aPB: string; aPA: int64; aAnalyseNr, aPaket: Integer; const aProbenbezeichnung: string; aLaNr: Integer; aAenderungAmUnix: int64; const aParameters: string; aExpress: Integer; const aProbenBezDetails: string): Integer;
+class function TLafaktuDB.StaticSaveBuchung(aID: Integer; aRechnungNr: int64; aPosNr, aKundenNr, aKonto, aStKz: Integer; aNettobetrag, aBruttobetrag: extended; aBuchText: string; aRechnungdatum: TDatetime; const aWaehrung: string; aPI: int64; const aPB: string; aPA: int64; aAnalyseNr, aPaket: Integer; const aProbenbezeichnung: string; aLaNr: Integer; aAenderungAmUnix: int64; const aParameters: string; aExpress: Integer; const aProbenBezDetails: string): Integer;
 var
   mLafaktuDB: TLafaktuDB;
 begin
-  mLafaktuDB := TLafaktuDB.Create(aConnectionString);
+  mLafaktuDB := TLafaktuDB.Create();
   try
     result := mLafaktuDB.SaveBuchung(aID,
                                      aRechnungNr,

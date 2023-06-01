@@ -10,6 +10,7 @@ type
     prcIU_Action: TADOStoredProc;
     prcU_ActionStatus: TADOStoredProc;
     qrAction: TADOQuery;
+    DB: TADOConnection;
     procedure DataModuleCreate(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
   private
@@ -30,7 +31,7 @@ implementation
 
 {%CLASSGROUP 'System.Classes.TPersistent'}
 
-uses Funktion, uException, Calls, JclStrings;
+uses Funktion, uException, Calls, JclStrings, dDB;
 
 {$R *.dfm}
 
@@ -39,14 +40,11 @@ uses Funktion, uException, Calls, JclStrings;
 }
 procedure TAutoActionDB.DataModuleCreate(Sender: TObject);
 begin
-  qrAction.ConnectionString := Main.CurrentConString;
-
-  prcIU_Action.ConnectionString := Main.CurrentConString;
+  DB.Close;
+  DB.ConnectionString := DataDB.DB.ConnectionString;
+  DB.Open;
   prcIU_Action.Parameters.Refresh;
-
-  prcU_ActionStatus.ConnectionString := Main.CurrentConString;
   prcU_ActionStatus.Parameters.Refresh;
-
   fWhereSql := TStringlist.Create;
 end;
 

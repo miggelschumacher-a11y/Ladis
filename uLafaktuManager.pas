@@ -42,7 +42,6 @@ type
   private
     fAbbruch: Boolean;
     fArtikelManager: TArtikelManager;
-    fConnectionString: string;
     fEqualCheck: Boolean;
     fFehler: TStringlist;
     fGutschriftFileStream: TFileStream;
@@ -89,7 +88,7 @@ type
     function VergleichePos(aBelegPos: LafaktuAuftragPostenType): Boolean;
     function Weitermachen(aLastModyfiedDateUnix, aRechnungNr: int64): Boolean;
   public
-    constructor Create(const aConnectionString: string; aMitInfo: Boolean; aMsgWin: THandle); reintroduce;
+    constructor Create(aMitInfo: Boolean; aMsgWin: THandle); reintroduce;
     destructor Destroy; override;
     procedure AuswertWirtschaftsprueferCSV(aAutoRun: Boolean; vz: string = '');
     procedure AuswertWirtschaftsprueferDB(aAutoRun: Boolean; vz: string = '');
@@ -107,11 +106,11 @@ type
     procedure DoMemData(aClearBrowData: Boolean);
     function LadeEinenBeleg(aBelegNr: Integer; aLafakturBelegTyp: TLafaktuBelegTyp; aLafaktuDoFakturRecordisLocked: TLafaktuDoFakturRecordisLocked; aLafaktuDoEFakturFileNotExists: TLafaktuDoEFakturFileNotExists; aDoAfterLoadBeleg: TDoAfterLoadBeleg = nil): Boolean;
     procedure LadisLoadVonBisBelegDatum(aVonDatum, aBisDatum: TDateTime; aBelegListe: TLafaktuKopfDataListe; aBelegTyp: TLafaktuBelegTyp); overload; stdcall;
-    class procedure StaticAuswertWirtschaftsprueferCSV(const aConnectionString: string; aAutoRun: Boolean; const aFiBuUebergabeVerzeichnis: string = ''); static;
-    class procedure StaticAuswertWirtschaftsprueferDB(const aConnectionString: string; aAutoRun: Boolean; const aFiBuUebergabeVerzeichnis: string = ''); static;
-    class procedure StaticDoAutoExport(const aConnectionString: string);
-    class procedure StaticDoExport(const aConnectionString: string; aVonDatum, aBisDatum: TDateTime; aMitInfo: Boolean); static;
-    class procedure StaticShowBelege(const aConnectionString: string); static;
+    class procedure StaticAuswertWirtschaftsprueferCSV(aAutoRun: Boolean; const aFiBuUebergabeVerzeichnis: string = ''); static;
+    class procedure StaticAuswertWirtschaftsprueferDB(aAutoRun: Boolean; const aFiBuUebergabeVerzeichnis: string = ''); static;
+    class procedure StaticDoAutoExport;
+    class procedure StaticDoExport(aVonDatum, aBisDatum: TDateTime; aMitInfo: Boolean); static;
+    class procedure StaticShowBelege; static;
     property EqualCheck: Boolean read fEqualCheck write fEqualCheck;
     property GutschriftList: TGutschriftList read fGutschriftList write fGutschriftList;
     property LafaktuMemData: TLafaktuMemData read fLafaktuMemData write fLafaktuMemData;
@@ -125,36 +124,36 @@ type
 
 implementation
 
-uses uDatei, Funktion, IOUtils, Sonstig, FmtBCD, uLafaktuBelegForm, DateUtils,Variants,inifiles,
+uses uDatei, Funktion, IOUtils, Sonstig, FmtBCD, uLafaktuBelegForm, DateUtils,Variants,inifiles, dDB,
   Calls, uConvertDatum, Druck1, Mvz, InfoText, NetzIO, uLafaktuFixDaten, uEMail, JclStrings, uNummernliste, uStringlistEx, uBuchung;
 
 {
 ************************************************************************************************************************************************************************************************************************************************* TLafaktuManager **************************************************************************************************************************************************************************************************************************************************
 }
-constructor TLafaktuManager.Create(const aConnectionString: string; aMitInfo: Boolean; aMsgWin: THandle);
+constructor TLafaktuManager.Create(aMitInfo: Boolean; aMsgWin: THandle);
 begin
   inherited Create;
   fLafaktuMemData := TLafaktuMemData.Create(nil);
   fMemDataIsLoadingEvent := CreateEvent(nil, true, true, '');
   fGutschriftList := TGutschriftList.Create();
   fRechnungList := TRechnungList.Create();
-  fLafaktuDB := TLafaktuDB.Create(aConnectionString);
+  fLafaktuDB := TLafaktuDB.Create();
   fFehler := TStringList.Create();
   fProgressbarData := TProgressbarHelper.Create(Integer(Self), DoAbbruch);
   fMitInfo := aMitInfo;
   fMsgWin := aMsgWin;
+
   fQR_Buchung := TADOQuery.Create(nil);
-  fQR_Buchung.ConnectionString := aConnectionString;
+  fQR_Buchung.Connection:= DataDB.DB;
   fQR_Buchung.Prepared := true;
 
   fQR_Beleg:= TADOQuery.Create(nil);
-  fQR_Beleg.ConnectionString := aConnectionString;
+  fQR_Beleg.Connection:= DataDB.DB;
   fQR_Beleg.Prepared := true;
 
-  fConnectionString := aConnectionString;
   fQR_Keyword := TADOQuery.Create(nil);
-  fQR_Keyword.ConnectionString := aConnectionString;
-  fArtikelManager := TArtikelManager.Create(aConnectionString);
+  fQR_Keyword.Connection:= DataDB.DB;
+  fArtikelManager := TArtikelManager.Create();
 end;
 
 destructor TLafaktuManager.Destroy;
@@ -1004,7 +1003,7 @@ begin
     ApplicaGutNettoD:=ApplicaRgNettoD;
     ApplicaGutBruttoD:=ApplicaRgNettoD;
 
-    Drucker:=TDru.Create('');
+    Drucker:=TDru.Create();
     Drucker.Reset(1);
     Drucker.Titel:='Fibu-Übergabe';
     Application.CreateForm(TInfoTextanzeige,Info);
@@ -2262,8 +2261,10 @@ begin
     if aAutoRun
     then begin
       mHeute := now;
+
       if(Main.prpDevMode)
       then mHeute := StrToDateTime('26.09.2022 00:00:00.000');
+
       mVonJahr := YearOf(mHeute);
       mBisJahr := mVonJahr;
       mAuswertDatum.VonDatumInt := DatumVali(DateToStr(mHeute));
@@ -3494,12 +3495,11 @@ begin
                                  aID);
 end;
 
-class procedure TLafaktuManager.StaticAuswertWirtschaftsprueferCSV(const aConnectionString: string; aAutoRun: Boolean; const aFiBuUebergabeVerzeichnis: string = '');
+class procedure TLafaktuManager.StaticAuswertWirtschaftsprueferCSV(aAutoRun: Boolean; const aFiBuUebergabeVerzeichnis: string = '');
 var
   mLafaktuManager: TLafaktuManager;
 begin
-  mLafaktuManager := TLafaktuManager.Create(aConnectionString,
-                                            false, //aMitInfo
+  mLafaktuManager := TLafaktuManager.Create(false, //aMitInfo
                                             0 //aMsgWin
                                             );
   try
@@ -3509,12 +3509,11 @@ begin
   end;
 end;
 
-class procedure TLafaktuManager.StaticAuswertWirtschaftsprueferDB(const aConnectionString: string; aAutoRun: Boolean; const aFiBuUebergabeVerzeichnis: string = '');
+class procedure TLafaktuManager.StaticAuswertWirtschaftsprueferDB(aAutoRun: Boolean; const aFiBuUebergabeVerzeichnis: string = '');
 var
   mLafaktuManager: TLafaktuManager;
 begin
-  mLafaktuManager := TLafaktuManager.Create(aConnectionString,
-                                            false, //aMitInfo
+  mLafaktuManager := TLafaktuManager.Create(false, //aMitInfo
                                             0 //aMsgWin
                                             );
   try
@@ -3524,13 +3523,12 @@ begin
   end;
 end;
 
-class procedure TLafaktuManager.StaticDoAutoExport(const aConnectionString: string);
+class procedure TLafaktuManager.StaticDoAutoExport;
 var
   mLafaktuManager: TLafaktuManager;
 begin
-  mLafaktuManager := TLafaktuManager.Create(aConnectionString,
-                                            false, //MitInfo
-                                            0 // MagWin
+  mLafaktuManager := TLafaktuManager.Create(false, //MitInfo
+                                            0 // MsgWin
                                             );
   try
     mLafaktuManager.DoAutoExport;
@@ -3539,11 +3537,11 @@ begin
   end;
 end;
 
-class procedure TLafaktuManager.StaticDoExport(const aConnectionString: string; aVonDatum, aBisDatum: TDateTime; aMitInfo: Boolean);
+class procedure TLafaktuManager.StaticDoExport(aVonDatum, aBisDatum: TDateTime; aMitInfo: Boolean);
 var
   mLafaktuManager: TLafaktuManager;
 begin
-  mLafaktuManager := TLafaktuManager.Create(aConnectionString, aMitInfo, 0);
+  mLafaktuManager := TLafaktuManager.Create(aMitInfo, 0);
   try
     mLafaktuManager.DoExport(aVonDatum, aBisDatum);
   finally
@@ -3551,7 +3549,7 @@ begin
   end;
 end;
 
-class procedure TLafaktuManager.StaticShowBelege(const aConnectionString: string);
+class procedure TLafaktuManager.StaticShowBelege;
 var
   I: Integer;
 begin

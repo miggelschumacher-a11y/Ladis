@@ -15,14 +15,13 @@ type
   }
   TBasisKunde = class(TInterfacedObject)
   protected
-    fDB: TADOConnection;
     fMsgWin: THandle;
     fKundeSelectQuery: TADOQuery;
     fKundeSelectSql: TStringlist;
     procedure SetQueryKundeNummer(aQuery: TADOQuery; aKundeNr: Integer);
     procedure Init; virtual; abstract;
   public
-    constructor Create(const aConnectionString: string); reintroduce;
+    constructor Create(); reintroduce;
     destructor Destroy; override;
     function LadeKunde(aKundeNr: Integer; aLockType: TADOLockType; aSendMessage: Boolean = true): Boolean; overload;
     function LadeBrowKunde(aKundeNr: Integer; aLockType: TADOLockType; aDatasource: TDataSource): Boolean; overload;
@@ -34,20 +33,16 @@ type
 implementation
 
 uses
-  Typen;
+  Typen, dDB;
 
 {
 *************************************************************************************************************************************************************************************************************************************************** TBasisKunde ****************************************************************************************************************************************************************************************************************************************************
 }
-constructor TBasisKunde.Create(const aConnectionString: string);
+constructor TBasisKunde.Create();
 begin
   inherited Create;
-  fDB := TADOConnection.Create(nil);
-  fDB.ConnectionString := aConnectionString;
-  fDB.LoginPrompt := false;
-
   fKundeSelectQuery := TADOQuery.Create(nil);
-  fKundeSelectQuery.Connection := fDB;
+  fKundeSelectQuery.Connection := DataDB.DB;
   fKundeSelectQuery.Prepared := true;
 
   fKundeSelectSql := TStringlist.Create;
@@ -58,7 +53,6 @@ destructor TBasisKunde.Destroy;
 begin
   fKundeSelectSql.Free;
   fKundeSelectQuery.Free;
-  fDB.Free;
   inherited Destroy;
 end;
 

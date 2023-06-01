@@ -10,20 +10,19 @@ type
 
   TLfdnr = class(TInterfacedObject)
   private
-    fDB: TADOConnection;
     fqLastLfdNr: TADOQuery;
     fqServerDate: TADOQuery;
   public
-    constructor Create(const aConnectionString: string); reintroduce;
+    constructor Create; reintroduce;
     destructor Destroy; override;
     function GetLastLfdnr(aLfdNrTyp: TLfdNrTyp; aDatum: TDateTime; out aIsEmpty: Boolean; out aID: Integer; aAutoClose: TAutoCloseQuery = acqAutoCloseQuery): Integer;
     function GetServerDate: TDateTime;
     procedure HoleFreieLfdNrVonBis(aLfdNrTyp: TLfdNrTyp; aDatum: TDateTime; out aVon, aBis: integer; aAnzahl: integer = 1); overload;
     procedure HoleFreieLfdNrVonBis(aLfdNrTyp: TLfdNrTyp; aDatum: TDateTime; aLfdNrListe: TStringlistEx; aAnzahl: integer = 1); overload;
     procedure NeueLfdNr(aLfdNrTyp: TLfdNrTyp; aDatum: TDateTime; aNr: Integer = 1);
-    class function Static_GetLastLfdnr(const aConnectionString: string; aLfdNrTyp: TLfdNrTyp; aDatum: TDateTime): Integer; overload; static;
-    class function Static_GetServerDate(const aConnectionString: string): TDateTime;
-    class procedure Static_HoleFreieLfdNrVonBis(const aConnectionString: string; aLfdNrTyp: TLfdNrTyp; aDatum: TDateTime; out aVon, aBis: integer; aAnzahl: integer = 1); overload;
+    class function Static_GetLastLfdnr(aLfdNrTyp: TLfdNrTyp; aDatum: TDateTime): Integer; overload; static;
+    class function Static_GetServerDate: TDateTime;
+    class procedure Static_HoleFreieLfdNrVonBis(aLfdNrTyp: TLfdNrTyp; aDatum: TDateTime; out aVon, aBis: integer; aAnzahl: integer = 1); overload;
     class procedure Static_HoleFreieLfdNrVonBis(const aConnectionString: string; aLfdNrTyp: TLfdNrTyp; aDatum: TDateTime; aLfdNrListe: TStringlistEx; aAnzahl: integer = 1); overload;
     procedure UpdateLfdNr(aID: Integer; aNr: Integer = 1);
   end;
@@ -32,21 +31,16 @@ implementation
 
 {%CLASSGROUP 'System.Classes.TPersistent'}
 
-uses Funktion, System.TypInfo, ActiveX;
+uses Funktion, System.TypInfo, ActiveX, dDB;
 
 {
 ****************************************************************************************************************************************************************************************************************************************************** TLfdnr ******************************************************************************************************************************************************************************************************************************************************
 }
-constructor TLfdnr.Create(const aConnectionString: string);
+constructor TLfdnr.Create;
 begin
   inherited Create;
-  fDB := TADOConnection.Create(nil);
-  fDB.LoginPrompt := false;
-  fDB.ConnectionString := aConnectionString;
-  fDB.IsolationLevel := TIsolationLevel.ilSerializable;
-
   fqLastLfdNr := TADOQuery.Create(nil);
-  fqLastLfdNr.Connection := fDB;
+  fqLastLfdNr.Connection := DataDB.DB;
   fqLastLfdNr.Sql.Add('select id, typ ,datum , nr');
 //  fqLastLfdNr.Sql.Add('from Lfdnr WITH (ROWLOCK HOLDLOCK )');
   fqLastLfdNr.Sql.Add('from Lfdnr WITH (XLOCK)');
@@ -59,7 +53,7 @@ begin
   fqLastLfdNr.Prepared := true;
 
   fqServerDate := TADOQuery.Create(nil);
-  fqServerDate.Connection := fDB;
+  fqServerDate.Connection := DataDB.DB;
   fqServerDate.Sql.Add('select GetDate() as ServerDate');
   fqServerDate.Prepared := true;
 end;
@@ -68,7 +62,6 @@ destructor TLfdnr.Destroy;
 begin
   fqLastLfdNr.Free;
   fqServerDate.Free;
-  fDB.Free;
 end;
 
 function TLfdnr.GetLastLfdnr(aLfdNrTyp: TLfdNrTyp; aDatum: TDateTime; out aIsEmpty: Boolean; out aID: Integer; aAutoClose: TAutoCloseQuery = acqAutoCloseQuery): Integer;
@@ -116,7 +109,7 @@ var
   mVon, mBis : Integer;
   I: Integer;
 begin
-  fDB.BeginTrans;
+  DataDB.DB.BeginTrans;
   try
     HoleFreieLfdNrVonBis(aLfdNrTyp, aDatum, mVon, mBis, aAnzahl);
     for I := mVon to mBis do
@@ -124,7 +117,7 @@ begin
       aLfdNrListe.Add(IntToStr(i));
     end;
   finally
-    fDB.CommitTrans;
+    DataDB.DB.CommitTrans;
   end;
 end;
 
@@ -134,7 +127,7 @@ var
 begin
   mQuery := TADOQuery.Create(nil);
   try
-    mQuery.Connection := fDB;
+    mQuery.Connection := DataDB.DB;
     mQuery.Sql.Add('insert into LfdNr( typ ,datum , nr)values(:typ ,:datum , :nr)');
     mQuery.Parameters.ParamByName('Typ').Direction := TParameterDirection.pdInput;
     mQuery.Parameters.ParamByName('Typ').DataType := ftString;
@@ -152,13 +145,13 @@ begin
   end;
 end;
 
-class function TLfdnr.Static_GetLastLfdnr(const aConnectionString: string; aLfdNrTyp: TLfdNrTyp; aDatum: TDateTime): Integer;
+class function TLfdnr.Static_GetLastLfdnr(aLfdNrTyp: TLfdNrTyp; aDatum: TDateTime): Integer;
 var
   mLfdnr : TLfdnr;
   mDummy : Boolean;
   mID : integer;
 begin
-  mLfdnr := TLfdnr.Create(aConnectionString);
+  mLfdnr := TLfdnr.Create();
   try
     result := mLfdnr.GetLastLfdnr(aLfdNrTyp, aDatum, mDummy, mID);
   finally
@@ -166,25 +159,13 @@ begin
   end;
 end;
 
-class function TLfdnr.Static_GetServerDate(const aConnectionString: string): TDateTime;
+class function TLfdnr.Static_GetServerDate: TDateTime;
 var
   mLfdnr : TLfdnr;
 begin
-  mLfdnr := TLfdnr.Create(aConnectionString);
+  mLfdnr := TLfdnr.Create();
   try
     result := mLfdnr.GetServerDate;
-  finally
-    mLfdnr.Free;
-  end;
-end;
-
-class procedure TLfdnr.Static_HoleFreieLfdNrVonBis(const aConnectionString: string; aLfdNrTyp: TLfdNrTyp; aDatum: TDateTime; out aVon, aBis: integer; aAnzahl: integer = 1);
-var
-  mLfdnr : TLfdnr;
-begin
-  mLfdnr := TLfdnr.Create(aConnectionString);
-  try
-    mLfdnr.HoleFreieLfdNrVonBis(aLfdNrTyp, aDatum, aVon, aBis, aAnzahl);
   finally
     mLfdnr.Free;
   end;
@@ -196,7 +177,7 @@ var
   mVon, mBis: integer;
   I: Integer;
 begin
-  mLfdnr := TLfdnr.Create(aConnectionString);
+  mLfdnr := TLfdnr.Create();
   try
     mLfdnr.HoleFreieLfdNrVonBis(aLfdNrTyp, aDatum, mVon, mBis, aAnzahl);
     aLfdNrListe.Clear;
@@ -209,13 +190,25 @@ begin
   end;
 end;
 
+class procedure TLfdnr.Static_HoleFreieLfdNrVonBis(aLfdNrTyp: TLfdNrTyp; aDatum: TDateTime; out aVon, aBis: integer; aAnzahl: integer = 1);
+var
+  mLfdnr : TLfdnr;
+begin
+  mLfdnr := TLfdnr.Create();
+  try
+    mLfdnr.HoleFreieLfdNrVonBis(aLfdNrTyp, aDatum, aVon, aBis, aAnzahl);
+  finally
+    mLfdnr.Free;
+  end;
+end;
+
 procedure TLfdnr.UpdateLfdNr(aID: Integer; aNr: Integer = 1);
 var
   mQuery : TADOQuery;
 begin
   mQuery := TADOQuery.Create(nil);
   try
-    mQuery.Connection := fDB;
+    mQuery.Connection := DataDB.DB;
     mQuery.Sql.Add('update LfdNr set');
     mQuery.Sql.Add(' Nr = :Nr');
     mQuery.Sql.Add('where ID = :ID');

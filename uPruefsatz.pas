@@ -41,6 +41,7 @@ type
     fMsgReceiverHandle: THandle;
     fLaufend: Boolean;
     fMonatJahr: Integer;
+    fWurdeGeloescht: Boolean;
     fDatei: string;
     function GetMesswerte(Index: Integer): TLadisMesswerte;
     procedure SetMesswerte(Index: Integer; Value: TLadisMesswerte);
@@ -96,6 +97,7 @@ type
     property Laufend: Boolean read fLaufend write fLaufend;
     property MonatJahr: Integer read fMonatJahr write fMonatJahr;
     property Datei: string read fDatei write fDatei;
+    property WurdeGeloescht: Boolean read fWurdeGeloescht write fWurdeGeloescht;
   end;
 
   TPruefsatzListe = class(TBasisList<TPruefSatz>)

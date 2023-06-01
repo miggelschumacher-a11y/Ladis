@@ -30,7 +30,7 @@ implementation
 
 {%CLASSGROUP 'System.Classes.TPersistent'}
 
-uses Funktion, uException, uProbe;
+uses Funktion, uException, uProbe, dDB;
 
 {$R *.dfm}
 
@@ -39,19 +39,8 @@ uses Funktion, uException, uProbe;
 }
 procedure TProbeData.DataModuleCreate(Sender: TObject);
 begin
-  qrArbeit.ConnectionString := Main.CurrentConString;
-
-  qrProbeDup.ConnectionString := Main.CurrentConString;
-  qrProbepruefAuftragDup.ConnectionString := Main.CurrentConString;
-  qrPruefDup.ConnectionString := Main.CurrentConString;
-
-  prcD_ProbenDuplikate.ConnectionString := Main.CurrentConString;
   prcD_ProbenDuplikate.Parameters.Refresh;
-
-  prcD_ProbePruefauftragDuplikate.ConnectionString := Main.CurrentConString;
   prcD_ProbePruefauftragDuplikate.Parameters.Refresh;
-
-  prcD_PruefDuplikate.ConnectionString := Main.CurrentConString;
   prcD_PruefDuplikate.Parameters.Refresh;
 end;
 

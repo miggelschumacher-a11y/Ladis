@@ -325,7 +325,7 @@ procedure TErgebnisDef.DrButtonClick(Sender: TObject);
         var Drucker : TDru;
             Stl : TStringlist;
         begin
-          Drucker:=TDru.Create(Main.CurrentConString);
+          Drucker:=TDru.Create();
           Stl:=TStringlist.Create;
           with Drucker,Data do
             begin

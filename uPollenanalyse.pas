@@ -44,7 +44,6 @@ type
   end;
 
   TPollenanalyseData = class(TDataModule)
-    DB: TADOConnection;
     qrPDF01: TADOQuery;
     qrKonfig: TADOQuery;
     qrPDF02: TADOQuery;
@@ -52,7 +51,6 @@ type
     ADOQuery1: TADOQuery;
     procedure DataModuleCreate(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
-    procedure DBBeforeConnect(Sender: TObject);
   private
     fprpConnectionString01: string;
     FFilenames: TStringList;
@@ -91,7 +89,7 @@ implementation
 {$R *.dfm}
 
 uses
-  Inifiles,  TypInfo, Calls, Dialogs, Funktion;
+  Inifiles,  TypInfo, Calls, Dialogs, Funktion, dDB;
 
 {
 ********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** E_POA_Pruefbericht **********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
@@ -130,15 +128,6 @@ end;
 procedure TPollenanalyseData.DataModuleDestroy(Sender: TObject);
 begin
   FFilenames.Free;
-end;
-
-procedure TPollenanalyseData.DBBeforeConnect(Sender: TObject);
-begin
-  if Main.prpDevMode then
-    DB.ConnectionString := Main.prpConnectionString02
-  else
-    DB.ConnectionString := Main.prpConnectionString01;
-//  TMain.LogEvent('procedure TPollenanalyseData.DBBeforeConnect -> Conn-String: ' +DB.ConnectionString);
 end;
 
 function TPollenanalyseData.ExecuteQuery(aQuery : TADOQuery; aPara: TStringlist): Int64;

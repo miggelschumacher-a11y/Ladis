@@ -8,7 +8,6 @@ uses
 
 type
   TLogUserData = class(TDataModule)
-    LogUserDB: TADOConnection;
     qrLog: TADOQuery;
     qrLogid: TAutoIncField;
     qrLogzugriffNummer: TBCDField;
@@ -31,7 +30,6 @@ type
     qrPcName: TADOQuery;
     qrLogIP: TStringField;
     IdIcmpClient1: TIdIcmpClient;
-    procedure LogUserDBBeforeConnect(Sender: TObject);
     procedure IdIcmpClient1Reply(ASender: TComponent; const AReplyStatus: TReplyStatus);
   private
     FID: Integer;
@@ -64,7 +62,7 @@ type
 implementation
 
 uses
-  Funktion, Calls, Dialogs, NetzIO;
+  Funktion, Calls, Dialogs, NetzIO, dDB;
 
 {%CLASSGROUP 'System.Classes.TPersistent'}
 
@@ -164,12 +162,6 @@ begin
   result := qrLog.FieldByName('ID').AsInteger;
 //  IdIcmpClient1.Host := '172.31.131.44';
 //  IdIcmpClient1.Ping();
-end;
-
-procedure TLogUserData.LogUserDBBeforeConnect(Sender: TObject);
-begin
-  LogUserDB.ConnectionString := Main.CurrentConString;
-//  TMain.LogEvent('procedure TLogUserData.DBBeforeConnect -> Conn-String: ' +LogUserDB.ConnectionString);
 end;
 
 function TLogUserData.OpenLog(aLadisPcNr: Integer; const aComputerName: string): Boolean;

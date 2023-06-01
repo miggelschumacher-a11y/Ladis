@@ -12,15 +12,14 @@ type
 
   TBrukerPDF = class(TPDFdm)
   private
-    fConnectionString: string;
     fIdent: IBasisProbenAnalyse;
     fDateinamePDF: string;
   protected
     procedure Init; override;
   public
-    constructor CreatePDF_01(aOwner: TComponent; const aConnectionString: string; aNewPageFn: TPdfNewPageFn; aZielTyp: TZielTyp; aStartMitNeuerSeite: Boolean); reintroduce;
-    class function StaticCheckBrukerOrdner(const aConString: string; out aOrdner: string): Boolean; static;
-    class procedure StaticDoIdentData(const aConString: string; aZielTyp: TZielTyp; aDataWPA: IProbenAnalysePDF; aSprache: TSprache); static;
+    constructor CreatePDF_01(aOwner: TComponent; aNewPageFn: TPdfNewPageFn; aZielTyp: TZielTyp; aStartMitNeuerSeite: Boolean); reintroduce;
+    class function StaticCheckBrukerOrdner(out aOrdner: string): Boolean; static;
+    class procedure StaticDoIdentData(aZielTyp: TZielTyp; aDataWPA: IProbenAnalysePDF; aSprache: TSprache); static;
     function GetPdfData(aSprache: TSprache; aZielTyp: TZielTyp): Boolean; override;
     function CheckBrukerOrdner(out aOrdner: string): Boolean;
     property Ident: IBasisProbenAnalyse read fIdent write fIdent;
@@ -30,15 +29,14 @@ type
 implementation
 
 
-uses uPbVersandManager, Printers, System.IOUtils;
+uses uPbVersandManager, Printers, System.IOUtils, dDB;
 
 {
 **************************************************************************************************************************************************************************************************************************************************** TBrukerPDF ****************************************************************************************************************************************************************************************************************************************************
 }
-constructor TBrukerPDF.CreatePDF_01(aOwner: TComponent; const aConnectionString: string; aNewPageFn: TPdfNewPageFn; aZielTyp: TZielTyp; aStartMitNeuerSeite: Boolean);
+constructor TBrukerPDF.CreatePDF_01(aOwner: TComponent; aNewPageFn: TPdfNewPageFn; aZielTyp: TZielTyp; aStartMitNeuerSeite: Boolean);
 begin
   inherited CreatePDF_01(aOwner, aNewPageFn, aZielTyp, aStartMitNeuerSeite, false);
-  fConnectionString := aConnectionString;
 end;
 
 function TBrukerPDF.CheckBrukerOrdner(out aOrdner: string): Boolean;
@@ -48,7 +46,7 @@ begin
   result := false;
   aOrdner := '';
 
-  s := TKonfig.StaticHoleBrukerOrdner(fConnectionString);
+  s := TKonfig.StaticHoleBrukerOrdner();
   if(s = '')
   then raise EBrukerOrdner.Create('Bruker-Ordner ist nicht gesetzt');
 
@@ -63,7 +61,9 @@ function TBrukerPDF.GetPdfData(aSprache: TSprache; aZielTyp: TZielTyp): Boolean;
 begin
   result := false;
   try
-    if TPbVersandManager.StaticFindBrukerPDF(fConnectionString, Ident.PI, fDateinamePDF)
+    if TPbVersandManager.StaticFindBrukerPDF(DataDB.DB,
+                                             Ident.PI,
+                                             fDateinamePDF)
     then gtPDFDoc.LoadFromFile(fDateinamePDF);
   except
     on E : Exception
@@ -78,12 +78,11 @@ begin
   fInfoText := 'Bruker zufügen.';
 end;
 
-class function TBrukerPDF.StaticCheckBrukerOrdner(const aConString: string; out aOrdner: string): Boolean;
+class function TBrukerPDF.StaticCheckBrukerOrdner(out aOrdner: string): Boolean;
 var
   mBrukerPDF : TBrukerPDF;
 begin
   mBrukerPDF := TBrukerPDF.CreatePDF_01(nil,
-                                        aConString,
                                         nil, // aNewPageFn,
                                         TZielTyp.ztPDF,  // Hier nur Dummy
                                         false // StartMitNeuerSeite
@@ -95,12 +94,11 @@ begin
   end;
 end;
 
-class procedure TBrukerPDF.StaticDoIdentData(const aConString: string; aZielTyp: TZielTyp; aDataWPA: IProbenAnalysePDF; aSprache: TSprache);
+class procedure TBrukerPDF.StaticDoIdentData(aZielTyp: TZielTyp; aDataWPA: IProbenAnalysePDF; aSprache: TSprache);
 var
   mBrukerPDF : TBrukerPDF;
 begin
   mBrukerPDF := TBrukerPDF.CreatePDF_01(nil,
-                                        aConString,
                                         nil, // aNewPageFn,
                                         aZielTyp,
                                         false // StartMitNeuerSeite

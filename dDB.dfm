@@ -3,7 +3,6 @@ object DataDB: TDataDB
   Height = 373
   Width = 438
   object DB: TADOConnection
-    Connected = True
     ConnectionString = 
       'Provider=SQLOLEDB.1;Password=Winter2015!;Persist Security Info=T' +
       'rue;User ID=ladis;Initial Catalog=Test_Ladis;Data Source=EDEUBRE' +

@@ -128,7 +128,7 @@ begin
     begin h:=ColArr[i]; ColArr[i]:=ColArr[i-1]+j; j:=h; end;
   ColArr[mxc]:=ColArr[mxc-1]+j;  // müsste 81 sein?
 
-  Drucker:=TDru.Create(Main.CurrentConString);
+  Drucker:=TDru.Create();
   Drucker.Reset(0);
   Drucker.Titel:=Caption;
   with Drucker do

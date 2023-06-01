@@ -13,7 +13,6 @@ const
   cPerformanceInfoStatus : array[TPerformanceInfoStatus] of string[12] = ('neu','fertig');
 type
   TPerformanceInfoData = class(TDataModule)
-    DB: TADOConnection;
     qrArbeit: TADOQuery;
     qrInfoSatz: TADOQuery;
     qrPI: TADOQuery;
@@ -22,6 +21,7 @@ type
     qrBrow: TADOQuery;
     prcD_PerformanceInfo_PI: TADOStoredProc;
     prcU_PA_PerformanceInfo: TADOStoredProc;
+    ADOStoredProc1: TADOStoredProc;
     procedure DataModuleDestroy(Sender: TObject);
   private
     fqDelete: TADOQuery;
@@ -29,6 +29,8 @@ type
     fSelectSql: TStringList;
     fOrderSql: TStringList;
     fWhereSql: TStringList;
+    //1 Es wird keine Instanz erzeugt
+    fConnectionPtr: TAdoConnection;
     class function StaticPruefeKunde(aProbe: ProbenType; aLfdNr: integer): Boolean; static;
     procedure PrepGeloeschtWhereSql;
     procedure PrepPBGisNull_WhereSql;
@@ -42,8 +44,9 @@ type
     procedure PrepAbDatum;
     procedure PrepPA;
     procedure PrepGimsSampleNumberWhereSql;
+    function GetDB: TAdoConnection;
   public
-    constructor Create(const aConnectionString : string); reintroduce;
+    constructor Create(AConnection: TAdoConnection); reintroduce;
     procedure AlleLoeschen(aPI: Int64; const aBenutzer: string);
     procedure DruckZeitpunktPBS(aPI : Int64; aAnalyseNr, aULfdNr : integer);
     procedure ErstelleZeitpunktPB(aPI: Int64; aAnalyseNr, aULfdNr: integer; const aBenutzer: string);
@@ -60,15 +63,15 @@ type
     procedure PruefeProbeInDBx(aProbe: ProbenType); overload;
     procedure SetBelegInfo(aAnzPI, aANzPB, aAnzAnalysen : integer);
     procedure SetStatus(aPI : Int64; aAnalyseNr, aULfdNr : integer; aStatus : TPerformanceInfoStatus);
-    class function StaticAlleLoeschen(const aConnectionString: string; aPI: Int64; const aBenutzer: string): Boolean; static;
-    class procedure StaticDruckZeitpunktPBS(const aConnectionString: string; aPI: Int64; aAnalyseNr, aULfdNr: integer); static;
-    class procedure StaticErstelleZeitpunktPB(const aConnectionString: string; aPI: Int64; aAnalyseNr, aULfdNr: integer; const aBenutzer: string); static;
-    class procedure StaticErstelleZeitpunktFertigfuerVersand(const aConnectionString: string; aPI: Int64; aAnalyseNr, aULfdNr: integer; aZeitpunkt: TDatetime); static;
-    class procedure StaticErstelleZeitpunktVersand(const aConnectionString: string; aPI: Int64; aAnalyseNr, aULfdNr: integer; aZeitpunkt: TDatetime); static;
-    class procedure StaticProbeAbschliessen(const aConnectionString: string; aPI: Int64; aAnalyseNr, aULfdNr: integer); static;
-    class procedure StaticPruefeProbe(const aConnectionString: string; aProbe: ProbenType);
-    class procedure StaticSetBelegInfo(const aConnectionString: string; aAnzPI, aANzPB, aAnzAnalysen: integer); static;
-    class procedure StaticSetStatus(const aConnectionString: string; aPI: Int64; aAnalyseNr, aULfdNr: integer; aStatus: TPerformanceInfoStatus); static;
+    class function StaticAlleLoeschen(aConnection: TAdoConnection; aPI: Int64; const aBenutzer: string): Boolean; static;
+    class procedure StaticDruckZeitpunktPBS(aConnection: TAdoConnection; aPI: Int64; aAnalyseNr, aULfdNr: integer); static;
+    class procedure StaticErstelleZeitpunktPB(aConnection: TAdoConnection; aPI: Int64; aAnalyseNr, aULfdNr: integer; const aBenutzer: string); static;
+    class procedure StaticErstelleZeitpunktFertigfuerVersand(aConnection: TAdoConnection; aPI: Int64; aAnalyseNr, aULfdNr: integer; aZeitpunkt: TDatetime); static;
+    class procedure StaticErstelleZeitpunktVersand(aConnection: TAdoConnection; aPI: Int64; aAnalyseNr, aULfdNr: integer; aZeitpunkt: TDatetime); static;
+    class procedure StaticProbeAbschliessen(aConnection: TAdoConnection; aPI: Int64; aAnalyseNr, aULfdNr: integer); static;
+    class procedure StaticPruefeProbe(aConnection: TAdoConnection; aProbe: ProbenType);
+    class procedure StaticSetBelegInfo(aConnection: TAdoConnection; aAnzPI, aANzPB, aAnzAnalysen: integer); static;
+    class procedure StaticSetStatus(aConnection: TAdoConnection; aPI: Int64; aAnalyseNr, aULfdNr: integer; aStatus: TPerformanceInfoStatus); static;
     function Loesche(aID: Integer): Boolean;
     function LoescheMitHistorie(aID: Integer; aPerformanceInfo: TPerformanceInfo; const aAnwender, aStatus: string): Integer;
     function InsertLoeschHistorie(aPerformanceInfo: TPerformanceInfo; const aAnwender, aStatus: string): Integer;
@@ -81,11 +84,11 @@ type
     Prüft, ob für die Ladis-Pruefsätze in der PerformanceInfo-Tabelle Einträge
     vorhanden sind. Falls nicht, werden sie angelegt.
     }
-    class procedure StaticEvalData(const aConnectionString: string; aVonJahr, aVonMonat: Integer); static;
-    class function StaticSucheProbenGlimsEintrag(const aConnectionString: string; aGLIMS_SiteID: Integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber: Integer): Boolean; static;
+    class procedure StaticEvalData(aConnection: TAdoConnection; aVonJahr, aVonMonat: Integer); static;
+    class function StaticSucheProbenGlimsEintrag(aConnection: TAdoConnection; aGLIMS_SiteID: Integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber: Integer): Boolean; static;
     function EvalGlimsEintrag(aGLIMS_SiteID: Integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber, aGLIMS_MitarbeiterNr: Integer; aDatum: TDateTime; aPI: Int64; aAnalyseNr, aULfdNr: integer; const aStatus: string; aAbschlussDatum, aAbschlussZeitpunkt, aErstellZeitpunktPB, aDruckZeitpunktPBS: TDateTime; const aBezeichnung: string; aGeloescht: Integer; aMenge, aEinzelpreis, aRabattPreis, aGesamtNetto, aGesamtBrutto: Extended; aRabattProzentNeu, aMwstPrz: Double; aPaketNr, aPaketSubNr,
         aKundeNr: Integer; aVersandZeitpunkt, aFertigFuerVersandZeitpunkt: TDateTime; const aVersandZeitpunktWer, aAbschlussZeitpunktWer: string; aPA: Integer; aGLIMS_ImportiertWann: TDateTime; var aLadisMitarbeiterNr: Integer): Boolean;
-    class function StaticEvalGlimsEintrag(const aConnectionString: string; aGLIMS_SiteID: Integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber, aGLIMS_MitarbeiterNr: Integer; aDatum: TDateTime; aPI: Int64; aAnalyseNr, aULfdNr: integer; const aStatus: string; aAbschlussDatum, aAbschlussZeitpunkt, aErstellZeitpunktPB, aDruckZeitpunktPBS: TDateTime; const aBezeichnung: string; aGeloescht: Integer; aMenge, aEinzelpreis, aRabattPreis, aGesamtNetto, aGesamtBrutto: Extended; aRabattProzentNeu,
+    class function StaticEvalGlimsEintrag(aConnection: TAdoConnection; aGLIMS_SiteID: Integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber, aGLIMS_MitarbeiterNr: Integer; aDatum: TDateTime; aPI: Int64; aAnalyseNr, aULfdNr: integer; const aStatus: string; aAbschlussDatum, aAbschlussZeitpunkt, aErstellZeitpunktPB, aDruckZeitpunktPBS: TDateTime; const aBezeichnung: string; aGeloescht: Integer; aMenge, aEinzelpreis, aRabattPreis, aGesamtNetto, aGesamtBrutto: Extended; aRabattProzentNeu,
         aMwstPrz: Double; aPaketNr, aPaketSubNr, aKundeNr: Integer; aVersandZeitpunkt, aFertigFuerVersandZeitpunkt: TDateTime; const aVersandZeitpunktWer, aAbschlussZeitpunktWer: string; aPA: Integer; aGLIMS_ImportiertWann: TDateTime; var aLadisMitarbeiterNr: Integer): Boolean; static;
     function SucheGlimsProbenEintrag(aGLIMS_SiteID: Integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber: Integer): Boolean;
     function SucheGlimsPruefEintrag(aGLIMS_SiteID: Integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber, aULfd: Integer; const aTableHints: string = ''): Boolean;
@@ -95,24 +98,25 @@ type
     Wenn das gelingt wird die PA-Nr aus Ladis in den DB-Datensatz eingetragen und gespeichert.
     }
     procedure DoEvalPA;
-    class procedure StaticDoEvalPA(const aConnectionString: string); static;
+    class procedure StaticDoEvalPA(aConnection: TAdoConnection); static;
+    property DB: TAdoConnection read GetDB;
   end;
 
 implementation
 
 uses
   Funktion, Calls, Sonstig, TypInfo, uStringlistEx, uProbe, Variants, uProbeConst, JclStrings,
-  DateUtils, uPruefsatz, uMitarbeiterOrdner, uException, uConvertDatum, Bemerkung, Inifiles;
+  DateUtils, uPruefsatz, uMitarbeiterOrdner, uException, uConvertDatum, Bemerkung, Inifiles, dDB;
 
   {$R *.dfm}
 
 {
 *********************************************************************************************************************************************************************************************************************************************** TPerformanceInfoData ***********************************************************************************************************************************************************************************************************************************************
 }
-constructor TPerformanceInfoData.Create(const aConnectionString : string);
+constructor TPerformanceInfoData.Create(AConnection: TAdoConnection);
 begin
   inherited Create(nil);
-  DB.ConnectionString := aConnectionString;
+  fConnectionPtr := aConnection;
   prcIU.Parameters.Refresh;
   prcD_PerformanceInfo_PI.Parameters.Refresh;
   prcU_PA_PerformanceInfo.Parameters.Refresh;
@@ -155,24 +159,21 @@ begin
   fSelectSql.Add(',ErstellZeitpunktPB_Wer');
   fSelectSql.Add('FROM PerformanceInfo_V');
 
-  qrPI.ConnectionString := aConnectionString;
   qrPI.Sql.Clear;
   qrPI.Sql.AddStrings(fSelectSql);
 
-  qrSuch.ConnectionString := aConnectionString;
   qrSuch.Sql.Clear;
   qrSuch.Sql.AddStrings(fSelectSql);
 
   fqDelete := TADOQuery.Create(nil);
-  fqDelete.Connection := DB;
+  fqDelete.Connection := fConnectionPtr;
   fqDelete.SQL.Add('delete PerformanceInfo_V where ID = :ID');
   fqDelete.Parameters.ParamByName('ID').Direction := TParameterDirection.pdInput;
   fqDelete.Parameters.ParamByName('ID').DataType := ftInteger;
   fqDelete.Prepared := true;
 
   fqHistorie := TADOQuery.Create(nil);
-//  fqHistorie.Connection := DB;
-  fqHistorie.ConnectionString := aConnectionString;
+  fqHistorie.Connection := fConnectionPtr;
   fqHistorie.SQL.Add('insert into Deleted_PerformanceInfo_V(');
   fqHistorie.SQL.Add(' Datum');
   fqHistorie.SQL.Add(',PI');
@@ -751,6 +752,11 @@ begin
   end;
 end;
 
+function TPerformanceInfoData.GetDB: TAdoConnection;
+begin
+  result := DataDB.DB;
+end;
+
 function TPerformanceInfoData.InsertLoeschHistorie(aPerformanceInfo: TPerformanceInfo; const aAnwender, aStatus: string): Integer;
 begin
   fqHistorie.Parameters.ParamByName('PI').Value := aPerformanceInfo.PI;
@@ -1108,8 +1114,7 @@ var
 begin
   mqPerf := TAdoQuery.Create(nil);
   try
-    mqPerf.Connection := DB;
-    DB.BeginTrans;
+    mqPerf.Connection := fConnectionPtr;
     try
       mqPerf.SQL.Add('select');
       mqPerf.SQL.Add(' ID');
@@ -1146,7 +1151,8 @@ begin
       mqPerf.SQL.Add(',MitarbeiterNr');
       mqPerf.SQL.Add(',GLIMS_MitarbeiterNr');
       mqPerf.SQL.Add(',ErstellZeitpunktPB_Wer');
-      mqPerf.SQL.Add('from PerformanceInfo_V WITH (ROWLOCK, HOLDLOCK )'); // Selected Rows will be locked.
+      mqPerf.SQL.Add('from PerformanceInfo_V');
+//      mqPerf.SQL.Add('from PerformanceInfo_V WITH (ROWLOCK, HOLDLOCK )'); // Selected Rows will be locked.
       mqPerf.SQL.Add('where 1=1');
       mqPerf.SQL.Add('and PI = :PI');
       mqPerf.SQL.Add('and Geloescht = :Geloescht');
@@ -1175,28 +1181,28 @@ begin
             then begin
               // Die Analysen-Nr sind ungleich
               // Loeschen
-              mPerformanceInfo := TPerformanceInfo.Create;
-              try
-                mPerformanceInfo.PI := mqPerf.FieldByName('PI').AsLargeInt;
-                mPerformanceInfo.AnalyseNr := mqPerf.FieldByName('AnalyseNr').AsInteger;
-                mPerformanceInfo.ULfdnr := mqPerf.FieldByName('ULfdnr').AsInteger;
-                mPerformanceInfo.Bezeichnung := mqPerf.FieldByName('Bezeichnung').AsString;
-                mPerformanceInfo.Einzelpreis := mqPerf.FieldByName('Einzelpreis').AsFloat;
-                mPerformanceInfo.GesamtBrutto := mqPerf.FieldByName('GesamtBrutto').AsFloat;
-                mPerformanceInfo.GesamtNetto := mqPerf.FieldByName('GesamtNetto').AsFloat;
-                mPerformanceInfo.Menge := mqPerf.FieldByName('Menge').AsFloat;
-                mPerformanceInfo.MwstKz := mqPerf.FieldByName('MwstPrz').AsFloat;
-                mPerformanceInfo.PaketNr := mqPerf.FieldByName('PaketNr').AsInteger;
-                mPerformanceInfo.PaketSubNr := mqPerf.FieldByName('PaketSubNr').AsInteger;
-                mPerformanceInfo.RabattPreis := mqPerf.FieldByName('RabattPreis').AsFloat;
-
-                LoescheMitHistorie(mqPerf.FieldByName('ID').AsInteger,
-                                   mPerformanceInfo,
-                                   Calls.ZugriffKomplettName(),
-                                   mqPerf.FieldByName('Status').AsString);
-              finally
-                mPerformanceInfo.Free;
-              end;
+//              mPerformanceInfo := TPerformanceInfo.Create;
+//              try
+//                mPerformanceInfo.PI := mqPerf.FieldByName('PI').AsLargeInt;
+//                mPerformanceInfo.AnalyseNr := mqPerf.FieldByName('AnalyseNr').AsInteger;
+//                mPerformanceInfo.ULfdnr := mqPerf.FieldByName('ULfdnr').AsInteger;
+//                mPerformanceInfo.Bezeichnung := mqPerf.FieldByName('Bezeichnung').AsString;
+//                mPerformanceInfo.Einzelpreis := mqPerf.FieldByName('Einzelpreis').AsFloat;
+//                mPerformanceInfo.GesamtBrutto := mqPerf.FieldByName('GesamtBrutto').AsFloat;
+//                mPerformanceInfo.GesamtNetto := mqPerf.FieldByName('GesamtNetto').AsFloat;
+//                mPerformanceInfo.Menge := mqPerf.FieldByName('Menge').AsFloat;
+//                mPerformanceInfo.MwstKz := mqPerf.FieldByName('MwstPrz').AsFloat;
+//                mPerformanceInfo.PaketNr := mqPerf.FieldByName('PaketNr').AsInteger;
+//                mPerformanceInfo.PaketSubNr := mqPerf.FieldByName('PaketSubNr').AsInteger;
+//                mPerformanceInfo.RabattPreis := mqPerf.FieldByName('RabattPreis').AsFloat;
+//
+//                LoescheMitHistorie(mqPerf.FieldByName('ID').AsInteger,
+//                                   mPerformanceInfo,
+//                                   Calls.ZugriffKomplettName(),
+//                                   mqPerf.FieldByName('Status').AsString);
+//              finally
+//                mPerformanceInfo.Free;
+//              end;
               // Die Ladis-Analysen muessen nicht mehr weiter geprueft werden.
               // Daher gleich mit dem naechsten DB-Datensatz weitermachen.
               break;
@@ -1254,17 +1260,9 @@ begin
       end;
     except
       on E : Exception
-      do begin
-        if DB.InTransaction
-        then DB.RollbackTrans;
-
-        raise;
-      end;
+      do raise ELadisException.Create('TPerformanceInfoData.PruefeProbe'+#13#10+E.Message);
     end;
   finally
-    if DB.InTransaction
-    then DB.CommitTrans;
-
     mqPerf.Free;
   end;
 end;
@@ -1383,7 +1381,6 @@ begin
   prcIU.Parameters.ParamByName('@AnalyseNr').Value := aAnalyseNr;
   prcIU.Parameters.ParamByName('@ULfdnr').Value := aULfdNr;
   prcIU.Parameters.ParamByName('@Status').Value := Trim(aStatus);
-//  prcIU.Parameters.ParamByName('@AbschlussDatum').Value := TConvertDatum.StaticPrepDateForDB(aAbschlussDatum);
   prcIU.Parameters.ParamByName('@AbschlussDatum').Value := TConvertDatum.StaticPrepDateTimeForDB(aAbschlussDatum);
   prcIU.Parameters.ParamByName('@AbschlussZeitpunkt').Value := TConvertDatum.StaticPrepDateTimeForDB(aAbschlussZeitpunkt);
   prcIU.Parameters.ParamByName('@ErstellZeitpunktPB').Value := TConvertDatum.StaticPrepDateTimeForDB(aErstellZeitpunktPB);
@@ -1416,11 +1413,11 @@ begin
   result := prcIU.Parameters.ParamByName('@ReturnID').Value;
 end;
 
-class function TPerformanceInfoData.StaticAlleLoeschen(const aConnectionString: string; aPI: Int64; const aBenutzer: string): Boolean;
+class function TPerformanceInfoData.StaticAlleLoeschen(aConnection: TAdoConnection; aPI: Int64; const aBenutzer: string): Boolean;
 var
   mPerformanceInfoData : TPerformanceInfoData;
 begin
-  mPerformanceInfoData := TPerformanceInfoData.Create(aConnectionString);
+  mPerformanceInfoData := TPerformanceInfoData.Create(aConnection);
   try
     mPerformanceInfoData.AlleLoeschen(aPI, aBenutzer);
   finally
@@ -1428,11 +1425,11 @@ begin
   end;
 end;
 
-class procedure TPerformanceInfoData.StaticDoEvalPA(const aConnectionString: string);
+class procedure TPerformanceInfoData.StaticDoEvalPA(aConnection: TAdoConnection);
 var
   mPerformanceInfoData : TPerformanceInfoData;
 begin
-  mPerformanceInfoData := TPerformanceInfoData.Create(aConnectionString);
+  mPerformanceInfoData := TPerformanceInfoData.Create(aConnection);
   try
     mPerformanceInfoData.DoEvalPA();
   finally
@@ -1440,11 +1437,11 @@ begin
   end;
 end;
 
-class procedure TPerformanceInfoData.StaticDruckZeitpunktPBS(const aConnectionString: string; aPI: Int64; aAnalyseNr, aULfdNr: integer);
+class procedure TPerformanceInfoData.StaticDruckZeitpunktPBS(aConnection: TAdoConnection; aPI: Int64; aAnalyseNr, aULfdNr: integer);
 var
   mPerformanceInfoData : TPerformanceInfoData;
 begin
-  mPerformanceInfoData := TPerformanceInfoData.Create(aConnectionString);
+  mPerformanceInfoData := TPerformanceInfoData.Create(aConnection);
   try
     mPerformanceInfoData.DruckZeitpunktPBS(aPI, aAnalyseNr, aULfdNr);
   finally
@@ -1452,11 +1449,11 @@ begin
   end;
 end;
 
-class procedure TPerformanceInfoData.StaticErstelleZeitpunktFertigfuerVersand(const aConnectionString: string; aPI: Int64; aAnalyseNr, aULfdNr: integer; aZeitpunkt: TDatetime);
+class procedure TPerformanceInfoData.StaticErstelleZeitpunktFertigfuerVersand(aConnection: TAdoConnection; aPI: Int64; aAnalyseNr, aULfdNr: integer; aZeitpunkt: TDatetime);
 var
   mPerformanceInfoData : TPerformanceInfoData;
 begin
-  mPerformanceInfoData := TPerformanceInfoData.Create(aConnectionString);
+  mPerformanceInfoData := TPerformanceInfoData.Create(aConnection);
   try
     mPerformanceInfoData.ErstelleZeitpunktFertigFuerVersand(aPI, aAnalyseNr, aULfdNr, aZeitpunkt);
   finally
@@ -1464,11 +1461,11 @@ begin
   end;
 end;
 
-class procedure TPerformanceInfoData.StaticErstelleZeitpunktPB(const aConnectionString: string; aPI: Int64; aAnalyseNr, aULfdNr: integer; const aBenutzer: string);
+class procedure TPerformanceInfoData.StaticErstelleZeitpunktPB(aConnection: TAdoConnection; aPI: Int64; aAnalyseNr, aULfdNr: integer; const aBenutzer: string);
 var
   mPerformanceInfoData : TPerformanceInfoData;
 begin
-  mPerformanceInfoData := TPerformanceInfoData.Create(aConnectionString);
+  mPerformanceInfoData := TPerformanceInfoData.Create(aConnection);
   try
     mPerformanceInfoData.ErstelleZeitpunktPB(aPI, aAnalyseNr, aULfdNr, aBenutzer);
   finally
@@ -1476,11 +1473,11 @@ begin
   end;
 end;
 
-class procedure TPerformanceInfoData.StaticErstelleZeitpunktVersand(const aConnectionString: string; aPI: Int64; aAnalyseNr, aULfdNr: integer; aZeitpunkt: TDatetime);
+class procedure TPerformanceInfoData.StaticErstelleZeitpunktVersand(aConnection: TAdoConnection; aPI: Int64; aAnalyseNr, aULfdNr: integer; aZeitpunkt: TDatetime);
 var
   mPerformanceInfoData : TPerformanceInfoData;
 begin
-  mPerformanceInfoData := TPerformanceInfoData.Create(aConnectionString);
+  mPerformanceInfoData := TPerformanceInfoData.Create(aConnection);
   try
     mPerformanceInfoData.ErstelleZeitpunktVersand(aPI, aAnalyseNr, aULfdNr, aZeitpunkt);
   finally
@@ -1492,11 +1489,11 @@ end;
 Prüft, ob für die Ladis-Pruefsätze in der PerformanceInfo-Tabelle Einträge
 vorhanden sind. Falls nicht, werden sie angelegt.
 }
-class procedure TPerformanceInfoData.StaticEvalData(const aConnectionString: string; aVonJahr, aVonMonat: Integer);
+class procedure TPerformanceInfoData.StaticEvalData(aConnection: TAdoConnection; aVonJahr, aVonMonat: Integer);
 var
   mPerformanceInfoData: TPerformanceInfoData;
 begin
-  mPerformanceInfoData:= TPerformanceInfoData.Create(aConnectionString);
+  mPerformanceInfoData:= TPerformanceInfoData.Create(aConnection);
   try
     mPerformanceInfoData.EvalData(aVonJahr, aVonMonat);
   finally
@@ -1504,12 +1501,12 @@ begin
   end;
 end;
 
-class function TPerformanceInfoData.StaticEvalGlimsEintrag(const aConnectionString: string; aGLIMS_SiteID: Integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber, aGLIMS_MitarbeiterNr: Integer; aDatum: TDateTime; aPI: Int64; aAnalyseNr, aULfdNr: integer; const aStatus: string; aAbschlussDatum, aAbschlussZeitpunkt, aErstellZeitpunktPB, aDruckZeitpunktPBS: TDateTime; const aBezeichnung: string; aGeloescht: Integer; aMenge, aEinzelpreis, aRabattPreis, aGesamtNetto, aGesamtBrutto: Extended;
+class function TPerformanceInfoData.StaticEvalGlimsEintrag(aConnection: TAdoConnection; aGLIMS_SiteID: Integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber, aGLIMS_MitarbeiterNr: Integer; aDatum: TDateTime; aPI: Int64; aAnalyseNr, aULfdNr: integer; const aStatus: string; aAbschlussDatum, aAbschlussZeitpunkt, aErstellZeitpunktPB, aDruckZeitpunktPBS: TDateTime; const aBezeichnung: string; aGeloescht: Integer; aMenge, aEinzelpreis, aRabattPreis, aGesamtNetto, aGesamtBrutto: Extended;
     aRabattProzentNeu, aMwstPrz: Double; aPaketNr, aPaketSubNr, aKundeNr: Integer; aVersandZeitpunkt, aFertigFuerVersandZeitpunkt: TDateTime; const aVersandZeitpunktWer, aAbschlussZeitpunktWer: string; aPA: Integer; aGLIMS_ImportiertWann: TDateTime; var aLadisMitarbeiterNr: Integer): Boolean;
 var
   mPerformanceInfoData: TPerformanceInfoData;
 begin
-  mPerformanceInfoData:= TPerformanceInfoData.Create(aConnectionString);
+  mPerformanceInfoData:= TPerformanceInfoData.Create(aConnection);
   try
     mPerformanceInfoData.EvalGlimsEintrag(aGLIMS_SiteID,
                                           aGLIMS_Schema,
@@ -1548,11 +1545,11 @@ begin
   end;
 end;
 
-class procedure TPerformanceInfoData.StaticProbeAbschliessen(const aConnectionString: string; aPI: Int64; aAnalyseNr, aULfdNr: integer);
+class procedure TPerformanceInfoData.StaticProbeAbschliessen(aConnection: TAdoConnection; aPI: Int64; aAnalyseNr, aULfdNr: integer);
 var
   mPerformanceInfoData : TPerformanceInfoData;
 begin
-  mPerformanceInfoData := TPerformanceInfoData.Create(aConnectionString);
+  mPerformanceInfoData := TPerformanceInfoData.Create(aConnection);
   try
     mPerformanceInfoData.ProbeAbschliessen(aPI, aAnalyseNr, aULfdNr);
   finally
@@ -1565,19 +1562,19 @@ const cMinKunde = 11;
 begin
   result := true;
 
-  if(aProbe.PruefAuftrag[aLfdNr].FuerKunde = 0)and(aProbe.KundenNummer0 > 0)and(aProbe.KundenNummer0 < cMinKunde) then
-    result := false
-  else if(aProbe.PruefAuftrag[aLfdNr].FuerKunde = 1)and(aProbe.KundenNummer1 > 0)and(aProbe.KundenNummer1 < cMinKunde) then
-    result := false
-  else if(aProbe.PruefAuftrag[aLfdNr].FuerKunde = 2)and(aProbe.KundenNummer2 > 0)and(aProbe.KundenNummer2 < cMinKunde) then
-    result := false;
+  if(aProbe.PruefAuftrag[aLfdNr].FuerKunde = 0)and(aProbe.KundenNummer0 > 0)and(aProbe.KundenNummer0 < cMinKunde)
+  then result := false
+  else if(aProbe.PruefAuftrag[aLfdNr].FuerKunde = 1)and(aProbe.KundenNummer1 > 0)and(aProbe.KundenNummer1 < cMinKunde)
+  then result := false
+  else if(aProbe.PruefAuftrag[aLfdNr].FuerKunde = 2)and(aProbe.KundenNummer2 > 0)and(aProbe.KundenNummer2 < cMinKunde)
+  then result := false;
 end;
 
-class procedure TPerformanceInfoData.StaticPruefeProbe(const aConnectionString: string; aProbe: ProbenType);
+class procedure TPerformanceInfoData.StaticPruefeProbe(aConnection: TAdoConnection; aProbe: ProbenType);
 var
   mPerformanceInfoData : TPerformanceInfoData;
 begin
-  mPerformanceInfoData := TPerformanceInfoData.Create(aConnectionString);
+  mPerformanceInfoData := TPerformanceInfoData.Create(aConnection);
   try
     mPerformanceInfoData.PruefeProbe(aProbe);
   finally
@@ -1585,11 +1582,11 @@ begin
   end;
 end;
 
-class procedure TPerformanceInfoData.StaticSetBelegInfo(const aConnectionString: string; aAnzPI, aANzPB, aAnzAnalysen: integer);
+class procedure TPerformanceInfoData.StaticSetBelegInfo(aConnection: TAdoConnection; aAnzPI, aANzPB, aAnzAnalysen: integer);
 var
   mPerformanceInfoData : TPerformanceInfoData;
 begin
-  mPerformanceInfoData := TPerformanceInfoData.Create(aConnectionString);
+  mPerformanceInfoData := TPerformanceInfoData.Create(aConnection);
   try
     mPerformanceInfoData.SetBelegInfo(aAnzPI, aAnzPB, aAnzAnalysen);
   finally
@@ -1597,11 +1594,11 @@ begin
   end;
 end;
 
-class procedure TPerformanceInfoData.StaticSetStatus(const aConnectionString: string; aPI: Int64; aAnalyseNr, aULfdNr: integer; aStatus: TPerformanceInfoStatus);
+class procedure TPerformanceInfoData.StaticSetStatus(aConnection: TAdoConnection; aPI: Int64; aAnalyseNr, aULfdNr: integer; aStatus: TPerformanceInfoStatus);
 var
   mPerformanceInfoData : TPerformanceInfoData;
 begin
-  mPerformanceInfoData := TPerformanceInfoData.Create(aConnectionString);
+  mPerformanceInfoData := TPerformanceInfoData.Create(aConnection);
   try
     mPerformanceInfoData.SetStatus(aPI, aAnalyseNr, aULfdNr, aStatus);
   finally
@@ -1609,11 +1606,11 @@ begin
   end;
 end;
 
-class function TPerformanceInfoData.StaticSucheProbenGlimsEintrag(const aConnectionString: string; aGLIMS_SiteID: Integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber: Integer): Boolean;
+class function TPerformanceInfoData.StaticSucheProbenGlimsEintrag(aConnection: TAdoConnection; aGLIMS_SiteID: Integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber: Integer): Boolean;
 var
   mPerformanceInfoData: TPerformanceInfoData;
 begin
-  mPerformanceInfoData:= TPerformanceInfoData.Create(aConnectionString);
+  mPerformanceInfoData:= TPerformanceInfoData.Create(aConnection);
   try
     mPerformanceInfoData.SucheGlimsProbenEintrag(aGLIMS_SiteID, aGLIMS_Schema, aGLIMS_SampleNumber);
   finally
@@ -1675,6 +1672,17 @@ end;
 
 
 end.
+
+
+
+
+
+
+
+
+
+
+
 
 
 

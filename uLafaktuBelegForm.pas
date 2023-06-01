@@ -91,7 +91,7 @@ var
   I: Integer;
   mJahr: integer;
 begin
-  fLafaktuManager := TLafaktuManager.Create(Main.CurrentConString,true, Handle);
+  fLafaktuManager := TLafaktuManager.Create(true, Handle);
   srcKopf.DataSet := fLafaktuManager.MemDataKopf;
   grdKopf.SortedField := 'RechungNummer';
   fLafaktuBelegKomplettForm := TLafaktuBelegKomplettForm.Create(self);

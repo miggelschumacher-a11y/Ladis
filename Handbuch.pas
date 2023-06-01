@@ -183,7 +183,7 @@ var i,k,KopfY,FussY : integer;
         end;
     end;
 begin
-  Drucker:=TDru.Create(Main.CurrentConString);
+  Drucker:=TDru.Create();
   Bitmap:=TBitmap.Create;
   KopfStr:='';
   FussStr:='';

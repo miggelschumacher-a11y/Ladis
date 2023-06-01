@@ -1211,7 +1211,7 @@ end;
 procedure TPvProbeEin.Infoanzeigen1Click(Sender: TObject);
 var Drucker : TDru;
 begin
-  Drucker:=TDru.Create(Main.CurrentConString);
+  Drucker:=TDru.Create();
   Drucker.Titel:=gx('3101:Info zu einer Probe');
   with Drucker do
     begin
@@ -1618,7 +1618,7 @@ begin
   SuchSt:=GetPiKey(Data.PiDat,Data.PiLfd);
   SuchKunr:=Data.KundenNummer0;
   GetKunde(SuchKunr,KuSatz);
-  Drucker:=TDru.Create(Main.CurrentConString);
+  Drucker:=TDru.Create();
   Drucker.Reset(0);
   Drucker.Titel:=gx('3134:PV-Übersicht');
   with Drucker do

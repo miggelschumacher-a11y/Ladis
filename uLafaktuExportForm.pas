@@ -28,9 +28,9 @@ type
   protected
     procedure WndProc(var msg : TMessage); override;
   public
-    constructor Create(const aConnectionString: string); reintroduce;
+    constructor Create(); reintroduce;
     destructor Destroy; override;
-    class procedure StaticShowForm(const aConnectionString: string); static;
+    class procedure StaticShowForm(); static;
     procedure DoExportError(aInfoText: string);
     procedure DoExportInfo(aInfoText: string; aAnzBelege: Integer);
     procedure DoLafaktuEndBelegPruefung;
@@ -50,10 +50,10 @@ uses
 {
 ************************************************************************************************************************************************************************************************************************************************ TLafaktuExportForm ************************************************************************************************************************************************************************************************************************************************
 }
-constructor TLafaktuExportForm.Create(const aConnectionString: string);
+constructor TLafaktuExportForm.Create();
 begin
   inherited Create(Application);
-  fLafaktuManager := TLafaktuManager.Create(aConnectionString, false, Handle);
+  fLafaktuManager := TLafaktuManager.Create(false, Handle);
   cmbBis.Datetime := now;
   cmbVon.DateTime := DateUtils.IncDay(Trunc(cmbBis.Datetime) - 7);
 end;
@@ -169,7 +169,7 @@ begin
   Action := caFree;
 end;
 
-class procedure TLafaktuExportForm.StaticShowForm(const aConnectionString: string);
+class procedure TLafaktuExportForm.StaticShowForm();
 var
   i : integer;
 begin
@@ -183,7 +183,7 @@ begin
     end;
   end; //for
 
-  TLafaktuExportForm.Create(aConnectionString).Show;
+  TLafaktuExportForm.Create().Show;
 end;
 
 procedure TLafaktuExportForm.WndProc(var msg : TMessage);

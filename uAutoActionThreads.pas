@@ -4,7 +4,7 @@ interface
 
 uses
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs, uBasisThreads, uAutoAction,
-  SyncObjs, uAutoActionDB;
+  uAutoActionDB;
 
 type
   {{
@@ -19,7 +19,7 @@ type
   protected
     procedure ExecutePrim; override;
   public
-    constructor Create(aMitarbeiterNr: Integer; const aConnectionString: string); reintroduce;
+    constructor Create(aMitarbeiterNr: Integer); reintroduce;
     destructor Destroy; override;
   end;
 
@@ -32,7 +32,7 @@ uses
 {
 ************************************************************************************************************************************************************************************************************************************************ TAutoActionThread *************************************************************************************************************************************************************************************************************************************************
 }
-constructor TAutoActionThread.Create(aMitarbeiterNr: Integer; const aConnectionString: string);
+constructor TAutoActionThread.Create(aMitarbeiterNr: Integer);
 begin
   inherited Create;
   Priority := tpIdle;
@@ -55,13 +55,14 @@ begin
     // Alle Daten aus der Query abarbeiten.
     while (not fAutoActionDB.qrAction.Eof)
     do begin
+      // Abbrechen, falls terminiert wurde
+      if Terminated
+      then exit;
+
       fAutoActionDB.FuellAutoAction(fAutoAction);
       // Status in DB ändern
       fAutoActionDB.SetStatus(fAutoAction.ID, TAutoActionStatus.aasProcessing);
       SendMessage(Application.MainFormHandle, cOnAutoAction, Integer(fAutoAction),0);
-      // Abbrechen falls der terminiert wurde
-      if Terminated
-      then exit;
 
       fAutoActionDB.qrAction.Next;
     end;//while

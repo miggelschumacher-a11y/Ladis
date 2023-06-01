@@ -9,7 +9,6 @@ uses
 type
   TTestNummernKreis = class(TBasisThread)
   private
-    fConnectionString: string;
     FLfdnr: TLfdnr;
     fResultNrListe: TStringlistEx;
     fLock: TCriticalSection;
@@ -17,7 +16,7 @@ type
   protected
     procedure ExecutePrim; override;
   public
-    constructor Create(const aConnectionString: string; aResultNrListe: TStringlistEx; aLock: TCriticalSection); reintroduce;
+    constructor Create(aResultNrListe: TStringlistEx; aLock: TCriticalSection); reintroduce;
   end;
 
 
@@ -29,10 +28,10 @@ uses
 {
 ************************************************************************************************************************************************************************************************************************************************ TTestNummernKreis *************************************************************************************************************************************************************************************************************************************************
 }
-constructor TTestNummernKreis.Create(const aConnectionString: string; aResultNrListe: TStringlistEx; aLock: TCriticalSection);
+constructor TTestNummernKreis.Create(aResultNrListe: TStringlistEx; aLock: TCriticalSection);
 begin
   inherited Create;
-  FLfdnr := TLfdNr.Create(aConnectionString);
+  FLfdnr := TLfdNr.Create();
   fResultNrListe := aResultNrListe;
   fLock := aLock;
   fLock.Acquire;
@@ -43,7 +42,6 @@ begin
   end;
   OnTerminate := DoTerminate;
   FreeOnTerminate := false;
-  fConnectionString := aConnectionString;
 end;
 
 procedure TTestNummernKreis.DoTerminate(Sender: TObject);

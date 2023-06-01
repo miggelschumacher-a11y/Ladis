@@ -34,7 +34,7 @@ type
   protected
     procedure ExecutePrim; override;
   public
-    constructor Create(const aConString, aQuellOrdner, aZielOrdner: string; aMitarbeiterNr: Integer; aPbVersandManager: TPbVersandManager); reintroduce;
+    constructor Create(const aQuellOrdner, aZielOrdner: string; aMitarbeiterNr: Integer; aPbVersandManager: TPbVersandManager); reintroduce;
     destructor Destroy; override;
     //1 Loesche Dateien aus dem Ziel-Ordner, die nicht (mehr) im Quell-Ordner sind.
     procedure SyncZielOrdner;
@@ -47,12 +47,12 @@ type
 implementation
 
 
-uses Typen, System.IOUtils, uPbVersand;
+uses Typen, System.IOUtils, uPbVersand, dDB;
 
 {
 ************************************************************************************************************************************************************************************************************************************************* TPbVersandOrdner *************************************************************************************************************************************************************************************************************************************************
 }
-constructor TPbVersandOrdner.Create(const aConString, aQuellOrdner, aZielOrdner: string; aMitarbeiterNr: Integer; aPbVersandManager: TPbVersandManager);
+constructor TPbVersandOrdner.Create(const aQuellOrdner, aZielOrdner: string; aMitarbeiterNr: Integer; aPbVersandManager: TPbVersandManager);
 begin
   inherited Create;
   Priority := tpLowest;
@@ -61,7 +61,7 @@ begin
   fLockZielOrdner := TCriticalSection.Create();
   ZielOrdner := IncludeTrailingBackslash(aZielOrdner);
   QuellOrdner := IncludeTrailingBackslash(aQuellOrdner);
-  fPbVersandDB := TPbVersandDB.Create(aConString);
+  fPbVersandDB := TPbVersandDB.Create(DataDB.DB);
   fMitarbeiterNr := aMitarbeiterNr;
   fPbVersandManager := aPbVersandManager;
 
