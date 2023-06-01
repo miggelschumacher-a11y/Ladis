@@ -174,7 +174,7 @@ type
 
 implementation
 
-uses Druck1, Funktion, InText, Match, uWirkstoffAnalyse, uWirkstoffDocManager, uWirkstoffForm , uWirkstoff;
+uses Druck1, Funktion, InText, Match, uWirkstoffAnalyse, uWirkstoffDocManager, uWirkstoffForm , uWirkstoff, dDB;
 
 {$R *.DFM}
 
@@ -1821,7 +1821,11 @@ var
 begin
   // MS 09.02.2021
   // Ist der Wirkstoff mit der AnalyseNr vorhanden?
-  if TWirkstoffAnalyse.StaticFindByAnalyseNr(Data.Nummer, fAnalyseWirkstoffID, fFkWirkstoffID, mName) then
+  if TWirkstoffAnalyse.StaticFindByAnalyseNr(DataDB.DB,
+                                             Data.Nummer,
+                                             fAnalyseWirkstoffID,
+                                             fFkWirkstoffID,
+                                             mName) then
     // Der Wirkstoff mit der AnalyseNr ist vorhanden.
     // Die DB-ID sind in fFkWirkstoffID und fAnalyseWirkstoffID.
     // Name in Edit-Feld kopieren
@@ -1866,9 +1870,14 @@ end;
 procedure TAnalyseDef.SpeicherWirkstoffDB;
 begin
   if (Trim(edWirkstoff.Text) = '')and(fAnalyseWirkstoffID > 0)
-  then TWirkstoffAnalyse.StaticDeleteByID(fAnalyseWirkstoffID)
+  then TWirkstoffAnalyse.StaticDeleteByID(DataDB.DB,
+                                          fAnalyseWirkstoffID)
   else if(fFkWirkstoffID > 0)
-  then fAnalyseWirkstoffID := TWirkstoffAnalyse.StaticSave(fAnalyseWirkstoffID,  fFkWirkstoffID, Data.Nummer, Calls.ZugriffKomplettName);
+  then fAnalyseWirkstoffID := TWirkstoffAnalyse.StaticSave(DataDB.DB,
+                                                           fAnalyseWirkstoffID,
+                                                           fFkWirkstoffID,
+                                                           Data.Nummer,
+                                                           Calls.ZugriffKomplettName);
 end;
 
 procedure TAnalyseDef.StrukturLabelDblClick(Sender: TObject);

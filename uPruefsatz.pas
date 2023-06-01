@@ -84,6 +84,7 @@ type
     class procedure StaticFuelleAkkListe(aAkkListe : TStrings); static;
     class function StaticGetStatusEnum(const aStatusText: string; var aPruefStatus: TPruefStatus): Boolean; static;
     procedure LoeschePruefsatz;
+    function Repair(aProtokoll: TStringlist = nil): Boolean;
     property Analyse: TAnalyse read fAnalyse;
     property BestGrenzen[Index: Integer]: TLadisBestGrenzen read GetBestGrenzen write SetBestGrenzen;
     property Kunde: TKunde read fKunde;
@@ -160,7 +161,7 @@ type
     function FindPB_Datum(aPBintDatum: Integer; aIsSorted: Boolean = false): TPruefsatz;
     function FindAnalyseNr(aAnalyseNr: Integer; aIsSorted: Boolean = false): TPruefsatz;
     function FindPA(const aPA: Integer; aIsSorted: Boolean = false): TPruefsatz;
-    function FindPI(const aPI: string; aIsSorted: Boolean = false): TPruefsatz; overload;
+    function FindPI(const aPI: string): TPruefsatz;
     {{
     <param name="aPI"> (string) </param>
     <param name="aULfd"> (Integer) </param>
@@ -176,6 +177,7 @@ type
     }
     procedure FindPI_Ulfd(const aPI: string; aULfd: Integer; aSuchListe: TPruefsatzListe; aIsSorted: Boolean = false); overload;
     procedure ExtractLaufend(aSuchListe: TPruefsatzListe; aIsSorted: Boolean = false); overload;
+    procedure ExtractPI(const aPI: string; aSuchListe: TPruefsatzListe; aIsSorted: Boolean = false);
     procedure ExtractArchiv(aSuchListe: TPruefsatzListe; aIsSorted: Boolean = false); overload;
     procedure FuelleAusLadis(aVonDatum, aBisDatum: TDateTime); overload;
     function GetAnzRecords(aFileStream: TFileStream = nil): Integer;
@@ -466,6 +468,10 @@ end;
 function TPruefsatz.PruefSatzExists(aMsgReceiver: THandle = 0): Boolean;
 begin
   result :=  PruefSatzExists(GetPruefKey, aMsgReceiver);
+end;
+
+function TPruefsatz.Repair(aProtokoll: TStringlist = nil): Boolean;
+begin
 end;
 
 function TPruefsatz.SavePruefSatz(aPruefSatz: PruefType; aMsgReceiver: THandle = 0): TSaveAction;
@@ -778,6 +784,95 @@ begin
 //  else aPruefsatz.Free;
 end;
 
+procedure TPruefsatzListe.ExtractArchiv(aSuchListe: TPruefsatzListe; aIsSorted: Boolean = false);
+var
+  I: Integer;
+  mSuchPruefsatz : TPruefsatz;
+  // Dummy
+  mLadisPruefSatz : PruefType;
+  // Dummy
+  mLadisAnalyse : AnalyseType;
+  mAnalyse: TAnalyse;
+  mSorter: TPruefsatzListe.TSortLaufend;
+begin
+  FillChar(mLadisPruefSatz,SizeOf(mLadisPruefSatz),0);
+  Fillchar(mLadisAnalyse, SizeOf(mLadisAnalyse),0);
+
+  mAnalyse := TAnalyse.Create(mLadisAnalyse);
+  mSuchPruefsatz := TPruefsatz.Create(mLadisPruefSatz,mAnalyse);
+  mSuchPruefsatz.Laufend := false;
+  mSorter := TPruefsatzListe.TSortLaufend.Create;
+  try
+    // Suche mit der Instanz von TSortLaufend durchfuehren
+    Find(mSuchPruefsatz, aSuchListe, mSorter, aIsSorted);
+  finally
+    mSorter.Free;
+    mAnalyse.Free;
+    mSuchPruefsatz.Free;
+  end;
+end;
+
+procedure TPruefsatzListe.ExtractLaufend(aSuchListe: TPruefsatzListe; aIsSorted: Boolean = false);
+var
+  I: Integer;
+  mSuchPruefsatz : TPruefsatz;
+  // Dummy
+  mLadisPruefSatz : PruefType;
+  // Dummy
+  mLadisAnalyse : AnalyseType;
+  mAnalyse: TAnalyse;
+  mSorter: TPruefsatzListe.TSortLaufend;
+begin
+  FillChar(mLadisPruefSatz,SizeOf(mLadisPruefSatz),0);
+  Fillchar(mLadisAnalyse, SizeOf(mLadisAnalyse),0);
+
+  mAnalyse := TAnalyse.Create(mLadisAnalyse);
+  mSuchPruefsatz := TPruefsatz.Create(mLadisPruefSatz,mAnalyse);
+  mSuchPruefsatz.Laufend := true;
+  mSorter := TPruefsatzListe.TSortLaufend.Create;
+  try
+    // Suche mit der Instanz von TSortLaufend durchfuehren
+    Find(mSuchPruefsatz, aSuchListe, mSorter, aIsSorted);
+  finally
+    mSorter.Free;
+    mAnalyse.Free;
+    mSuchPruefsatz.Free;
+  end;
+end;
+
+procedure TPruefsatzListe.ExtractPI(const aPI: string; aSuchListe: TPruefsatzListe; aIsSorted: Boolean = false);
+var
+  I: Integer;
+  mSuchPruefsatz : TPruefsatz;
+  // Dummy
+  mLadisPruefSatz : PruefType;
+  // Dummy
+  mLadisAnalyse : AnalyseType;
+  mSorter : TPruefsatzListe.TSortPI;
+  mAnalyse: TAnalyse;
+begin
+  FillChar(mLadisPruefSatz,SizeOf(mLadisPruefSatz),0);
+  Fillchar(mLadisAnalyse, SizeOf(mLadisAnalyse),0);
+
+  mLadisPruefSatz.PiDat := TProbe.StaticExtractPiDat(aPI);
+  mLadisPruefSatz.PiLfd := TProbe.StaticExtractPiLfd(aPI);
+  mAnalyse := TAnalyse.Create(mLadisAnalyse);
+  mSuchPruefsatz := TPruefsatz.Create(mLadisPruefSatz,mAnalyse);
+  mSorter := TPruefsatzListe.TSortPI.Create;
+  try
+    // Suche mit der Instanz von TSortPI durchfuehren
+    Find(mSuchPruefsatz,
+         aSuchListe,
+         mSorter,
+         aIsSorted
+         );
+  finally
+    mAnalyse.Free;
+    mSorter.Free;
+    mSuchPruefsatz.Free;
+  end;
+end;
+
 function TPruefsatzListe.FindAnalyseNr(aAnalyseNr: Integer; aIsSorted: Boolean = false): TPruefsatz;
 var
   I: Integer;
@@ -807,34 +902,6 @@ begin
     mSorter.Free;
     mAnalyse.Free;
     mSuchListe.Free;
-    mSuchPruefsatz.Free;
-  end;
-end;
-
-procedure TPruefsatzListe.ExtractArchiv(aSuchListe: TPruefsatzListe; aIsSorted: Boolean = false);
-var
-  I: Integer;
-  mSuchPruefsatz : TPruefsatz;
-  // Dummy
-  mLadisPruefSatz : PruefType;
-  // Dummy
-  mLadisAnalyse : AnalyseType;
-  mAnalyse: TAnalyse;
-  mSorter: TPruefsatzListe.TSortLaufend;
-begin
-  FillChar(mLadisPruefSatz,SizeOf(mLadisPruefSatz),0);
-  Fillchar(mLadisAnalyse, SizeOf(mLadisAnalyse),0);
-
-  mAnalyse := TAnalyse.Create(mLadisAnalyse);
-  mSuchPruefsatz := TPruefsatz.Create(mLadisPruefSatz,mAnalyse);
-  mSuchPruefsatz.Laufend := false;
-  mSorter := TPruefsatzListe.TSortLaufend.Create;
-  try
-    // Suche mit der Instanz von TSortLaufend durchfuehren
-    Find(mSuchPruefsatz, aSuchListe, mSorter, aIsSorted);
-  finally
-    mSorter.Free;
-    mAnalyse.Free;
     mSuchPruefsatz.Free;
   end;
 end;
@@ -871,34 +938,6 @@ begin
     mSorter.Free;
     mAnalyse.Free;
     mSuchListe.Free;
-    mSuchPruefsatz.Free;
-  end;
-end;
-
-procedure TPruefsatzListe.ExtractLaufend(aSuchListe: TPruefsatzListe; aIsSorted: Boolean = false);
-var
-  I: Integer;
-  mSuchPruefsatz : TPruefsatz;
-  // Dummy
-  mLadisPruefSatz : PruefType;
-  // Dummy
-  mLadisAnalyse : AnalyseType;
-  mAnalyse: TAnalyse;
-  mSorter: TPruefsatzListe.TSortLaufend;
-begin
-  FillChar(mLadisPruefSatz,SizeOf(mLadisPruefSatz),0);
-  Fillchar(mLadisAnalyse, SizeOf(mLadisAnalyse),0);
-
-  mAnalyse := TAnalyse.Create(mLadisAnalyse);
-  mSuchPruefsatz := TPruefsatz.Create(mLadisPruefSatz,mAnalyse);
-  mSuchPruefsatz.Laufend := true;
-  mSorter := TPruefsatzListe.TSortLaufend.Create;
-  try
-    // Suche mit der Instanz von TSortLaufend durchfuehren
-    Find(mSuchPruefsatz, aSuchListe, mSorter, aIsSorted);
-  finally
-    mSorter.Free;
-    mAnalyse.Free;
     mSuchPruefsatz.Free;
   end;
 end;
@@ -1014,37 +1053,18 @@ begin
   end;
 end;
 
-function TPruefsatzListe.FindPI(const aPI: string; aIsSorted: Boolean = false): TPruefsatz;
+function TPruefsatzListe.FindPI(const aPI: string): TPruefsatz;
 var
-  I: Integer;
-  mSuchPruefsatz : TPruefsatz;
-  // Dummy
-  mLadisPruefSatz : PruefType;
-  // Dummy
-  mLadisAnalyse : AnalyseType;
   mSuchListe: TPruefsatzListe;
-  mSorter : TPruefsatzListe.TSortPI;
-  mAnalyse: TAnalyse;
 begin
   result := nil;
-  FillChar(mLadisPruefSatz,SizeOf(mLadisPruefSatz),0);
-  Fillchar(mLadisAnalyse, SizeOf(mLadisAnalyse),0);
-
-  mLadisPruefSatz.PiDat := TProbe.StaticExtractPiDat(aPI);
-  mLadisPruefSatz.PiLfd := TProbe.StaticExtractPiLfd(aPI);
-  mAnalyse := TAnalyse.Create(mLadisAnalyse);
-  mSuchPruefsatz := TPruefsatz.Create(mLadisPruefSatz,mAnalyse);
   mSuchListe:= TPruefsatzListe.Create;
-  mSorter := TPruefsatzListe.TSortPI.Create;
   try
-    // Suche mit der Instanz von TSortPI durchfuehren
-    if Find(mSuchPruefsatz, mSuchListe, mSorter, aIsSorted)
+    ExtractPI(aPI, mSuchListe);
+    if (mSuchListe.Count > 0)
     then result := mSuchListe[0]
   finally
-    mAnalyse.Free;
-    mSorter.Free;
     mSuchListe.Free;
-    mSuchPruefsatz.Free;
   end;
 end;
 

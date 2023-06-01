@@ -3874,7 +3874,11 @@ begin
     exit;
   // MS 09.02.2021
   // Pruefen, ob fuer die Analyse Wirkstoffe hinterlegt sind und diese ggf. eintragen.
-  if TWirkstoffAnalyse.StaticFindByAnalyseNr(PSatz.Analyseart, mDummyID, mSelectedWirkstoffID, mName) then
+  if TWirkstoffAnalyse.StaticFindByAnalyseNr(DataDB.DB,
+                                             PSatz.Analyseart,
+                                             mDummyID,
+                                             mSelectedWirkstoffID,
+                                             mName) then
   begin
     // Wirkstoff ist fuer die Analyse hinterlegt.
     // Die DB-ID ist in mSelectedWirkstoffID

@@ -84,6 +84,7 @@ type
     procedure DelProbe(aProbe: TProbe; aLadisActionContext: TLadisActionContext);
     procedure DelPruefsatz(aPruefsatz: TPruefsatz; aLadisActionContext: TLadisActionContext);
     procedure SaveProtokoll;
+    procedure RepairProben(aNurPruefen: Boolean);
     property LadisDB: TLadisDB read fLadisDB;
     property ProbenListe: TProbenListe read fProbenListe;
     property PruefsatzListe: TPruefsatzListe read fPruefsatzListe;
@@ -353,9 +354,10 @@ var
   mPrArr: PruefArraySatznrType;
   mPi64: Int64;
   i: integer;
+  s: string;
 begin
-exit;
   mProbensatz := aProbe.LadisProbe;
+  s := aProbe.GetPI;
   Clear(mPrArr, Sizeof(mPrArr));
 
   for i := 1 to MaxPruefAuftrag
@@ -479,6 +481,7 @@ begin
         then aDoLadisProbenDuplikateFn(mSuchListe[0], TLadisActionContext.lacDuplikat)
         else aDoLadisProbenDuplikateFn(mSuchListe[0], TLadisActionContext.lacOhne);
 
+        fProbenListe.Remove(mSuchListe[0]);
         mSuchListe.Delete(0);
       end;//if
     end;//for
@@ -668,6 +671,7 @@ begin
   fProtokoll.Clear;
   ForceDirectories(ProtokollOrdner);
   s := TDatei.StaticUniqueFileName(ProtokollOrdner,cProtokollDatei, cProtokollDateiExt,uqfTag);
+
   if(FileExist(s))
   then fCmpProtokoll.LoadFromFile(s);
 
@@ -734,6 +738,7 @@ begin
                                aTraceAction,
                                aNurInfo
                                );
+    RepairProben(true {Änderungen nicht speichern} );
   end else
   begin
     // Loesche DB-Duplikate
@@ -821,6 +826,7 @@ begin
                                aNurInfo
                                );
 // TODO -cReparatur: Probeprüfauftrag  mit Prüfsatz vergleichen
+    RepairProben(false {Änderungen speichern} );
   end;//if
 
 //  for I := 0 to fInfoListe.Count - 1
@@ -1203,11 +1209,41 @@ begin
                    mAnalysenName);
 end;
 
+procedure TProbeManager.RepairProben(aNurPruefen: Boolean);
+var
+  I: Integer;
+  mProbePtr : TProbe;
+  mProbenPruefsatzListe: TPruefsatzListe;
+  mSorter : TPruefsatzListe.TSortPI;
+begin
+  mProbenPruefsatzListe:= TPruefsatzListe.Create;
+  mSorter := TPruefsatzListe.TSortPI.Create;
+  try
+    fPruefsatzListe.Sort(mSorter);
+    for I := 0 to fProbenListe.Count - 1
+    do begin
+      mProbePtr := fProbenListe[i];
+      mProbenPruefsatzListe.Clear;
+      fPruefsatzListe.ExtractPI(mProbePtr.GetPI,
+                                mProbenPruefsatzListe,
+                                true //ist sortiert
+                                );
+      mProbePtr.Repair(mProbenPruefsatzListe,
+                       aNurPruefen,
+                       fProtokoll);
+    end;//for
+  finally
+    mSorter.Free;
+    mProbenPruefsatzListe.Free;
+  end;
+end;
+
 procedure TProbeManager.SaveProtokoll;
 begin
   ForceDirectories(ProtokollOrdner);
 
   if (Trim(fProtokoll.Text) = '')
+
   then exit;
 
   fProtokoll.Insert(0,FormatDateTime('dd.mm.yyyy hh:nn:ss', now));
