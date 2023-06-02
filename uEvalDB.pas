@@ -1329,15 +1329,13 @@ end;
 procedure TEvalDB.DoProbenPruefauftragGeloeschte(aEvalData: TEvalData);
 var
   I: Integer;
-  mLadisProbenPruefauftrag : TLadisProbenPruefauftrag;
-  mPruefsatz : TPruefsatz;
-  s: string;
 begin
   for I := 1 to Length(aEvalData.Probe.LadisProbe.Pruefauftrag)
   do begin
-    // Ist der ProbenPruefauftrag aus DB in der Liste der ProbenPruefauftraege aus Ladis vorhanden, oder ist die Probe gelöscht worden?
     try
+      // Wenn es keine Analyse-Nummer gibt, ist die Probenzeile ungültig.
       if(aEvalData.Probe.LadisProbe.Pruefauftrag[i].Art <= 0)
+      // Wenn es einen entsprechenden Eintrag in der Query gibt, wird gelöscht.
       and fqProbePruefauftrag.Locate('PINr;P_Ulfd',
                                      VarArrayOf([aEvalData.Probe.GetPI,i]),
                                      [])
@@ -1354,38 +1352,6 @@ begin
       do Trace('TEvalDB.DoProbenPruefauftragGeloeschte' + CRLF + E.Message);
     end;
   end;//for
-  // Alle ProbenPruefauftraege aus der DB prüfen.
-//exit;
-//  fqProbePruefauftrag.First;
-//  while not fqProbePruefauftrag.Eof
-//  do begin
-//    i := fProbenPruefauftragsListeDB.IndexOf(MakeProbenPruefauftragIndex(aEvalData.Probe.LadisProbe ,fqProbePruefauftrag.FieldByName('P_ULfd').AsInteger));
-//    if (i = -1)
-//    then begin
-//      fInfo.Add('TEvalDB.DoProbenPruefauftragGeloeschte');
-//      fInfo.Add(Format('fPI: "%s" -- P_Ulfd: "%d" Satz nicht gefunden!',[GetPI(aEvalData.Probe.LadisProbe),fqProbePruefauftrag.FieldByName('P_ULfd').AsInteger]));
-//      raise EEvalDB.Create(fInfo.Text);
-//    end;
-//    mLadisProbenPruefauftrag := TLadisProbenPruefauftrag(fProbenPruefauftragsListeDB.Objects[i]);
-//
-//    // Ist der ProbenPruefauftrag aus DB in der Liste der ProbenPruefauftraege aus Ladis vorhanden, oder ist die Probe gelöscht worden?
-//    if(mLadisProbenPruefauftrag.AnalyseNr <= 0)
-//    then begin
-//      try
-//        DoLoeschePruefsatz(fqProbePruefauftrag.FieldByName('PINr').AsString,
-//                           fqProbePruefauftrag.FieldByName('Art').AsInteger,
-//                           fqProbePruefauftrag.FieldByName('P_ULfd').AsInteger,
-//                           fqProbePruefauftrag.FieldByName('WennDannTabNr').AsInteger,
-//                           fqProbePruefauftrag.FieldByName('NachuntersuchNr').AsInteger,
-//                           fBenutzer);
-//      except
-//        on E : Exception
-//        do Trace('TEvalDB.DoProbenPruefauftragGeloeschte' + CRLF + E.Message);
-//      end;
-//    end;//if
-//
-//    fqProbePruefauftrag.Next;
-//  end;//while
 end;
 
 function TEvalDB.DoProbePruefauftrag(aProbe: ProbenType): Boolean;
