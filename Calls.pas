@@ -7046,10 +7046,10 @@ begin {DruckeProbenBegleitscheine}
               then DruckeEinzelProbenBegleitschein(mPruefSatz.LadisPruefsatz.ULfd ,j,Data,Drucker, kopiegedruckt, kopiedrucken);
       end;//for
 
-      TPerformanceInfoData.StaticDruckZeitpunktPBS(DataDB.DB,
-                                                   ValI(TProbe.Static_GetPI(Data)),
+      TPerformanceInfoData.StaticDruckZeitpunktPBS(ValI(TProbe.Static_GetPI(Data)),
                                                    mPruefSatz.LadisPruefsatz.Analyseart,
-                                                   mPruefSatz.LadisPruefsatz.ULfd)
+                                                   mPruefSatz.LadisPruefsatz.ULfd,
+                                                   DataDB.MainCon);
     end;
   end;// for
 end; {DruckeProbenBegleitscheine}
@@ -9433,10 +9433,10 @@ begin                        // Bedingung: vorher muss PiSnr per Netlock gesperr
     { TODO -cHeristo : Heristo - Jeden PB sofort nach AbschlusPB in einer eigenen Email versenden?  }
 //    THeristoData.Versenden();
     // MS 26.08.2019
-    TPerformanceInfoData.StaticProbeAbschliessen(DataDB.DB,
-                                                 mPI,
+    TPerformanceInfoData.StaticProbeAbschliessen(mPI,
                                                  PbSatz.Analyseart,
-                                                 PbSatz.ULfd);
+                                                 PbSatz.ULfd,
+                                                 DataDB.MainCon);
   end;
 end;
 

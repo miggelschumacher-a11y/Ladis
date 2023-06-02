@@ -10,7 +10,7 @@ uses
 
 type
   TdUniLabSql = class(TDataModule)
-    UniLabDBxxx: TADOConnection;
+    UniLabCon: TADOConnection;
     Query: TADOQuery;
     qrMaster: TADOQuery;
     qrDetail: TADOQuery;
@@ -42,10 +42,11 @@ type
     procedure qrParameterCalcFields(DataSet: TDataSet);
     procedure qrMasterAfterScroll(DataSet: TDataSet);
     procedure qrHistMasterBeforeDelete(DataSet: TDataSet);
-    procedure UniLabDBxxxAfterConnect(Sender: TObject);
+    procedure UniLabConAfterConnect(Sender: TObject);
     procedure qrParameterBeforeRefresh(DataSet: TDataSet);
     procedure qrParameterBeforeDelete(DataSet: TDataSet);
     procedure DataModuleCreate(Sender: TObject);
+    procedure UniLabConBeforeConnect(Sender: TObject);
   private
     FParaFixData: ParaFixType;
     FParaTexte: TStringlist;
@@ -135,7 +136,7 @@ begin
     try
       // Neuen Auftrag vorbereiten
       mNeuData.LoadAuftrag(0);
-      DataDB.DB.BeginTrans;
+      DataDB.MainCon.BeginTrans;
       // Irgendeinen Auftrag mit der PI laden
       mAltData.LoadAuftrag(aFromPI, 0);
       if (mAltData.qrMaster.RecordCount = 1)and(mAltData.qrMaster.FieldByName('LadisAnalyseArt').AsString = '') then
@@ -206,11 +207,11 @@ begin
 //        mNeuData.qrMaster['ArtikelBez'] := Strip(aProbenData.Charge1);
 //        mNeuData.qrMaster['SampleCode'] := 'Nicht vorhanden';
 //      end;
-      DataDB.DB.CommitTrans;
+      DataDB.MainCon.CommitTrans;
     except
       on E : Exception do
       begin
-        DataDB.DB.RollbackTrans;
+        DataDB.MainCon.RollbackTrans;
         LadisMessage(E.Message, mtWarning);
       end;
     end;
@@ -1951,7 +1952,7 @@ begin
   query.Parameters.ParamByName('ID').DataType := ftInteger;
   query.Parameters.ParamByName('ID').Value := aID;
   try
-    DataDB.DB.BeginTrans;
+    DataDB.MainCon.BeginTrans;
     query.ExecSQL;
     // Detail
     query.Close;
@@ -1965,11 +1966,11 @@ begin
     query.Parameters.ParamByName('ID').DataType := ftInteger;
     query.Parameters.ParamByName('ID').Value := aID;
     query.ExecSQL;
-    DataDB.DB.CommitTrans;
+    DataDB.MainCon.CommitTrans;
   except
     on E : Exception do
     begin
-      DataDB.DB.RollbackTrans;
+      DataDB.MainCon.RollbackTrans;
       ShowFehlerInfo(E);
     end;
   end;
@@ -2185,7 +2186,7 @@ begin
   end;
 end;
 
-procedure TdUniLabSql.UniLabDBxxxAfterConnect(Sender: TObject);
+procedure TdUniLabSql.UniLabConAfterConnect(Sender: TObject);
 begin
   try
     qrKonfig.Open;
@@ -2193,6 +2194,11 @@ begin
     on E : Exception do
       ShowFehlerInfo(E);
   end;
+end;
+
+procedure TdUniLabSql.UniLabConBeforeConnect(Sender: TObject);
+begin
+  UniLabCon.ConnectionString := DataDB.MainCon.ConnectionString;
 end;
 
 procedure TdUniLabSql.UpdatePA(aID, aPA: Integer);

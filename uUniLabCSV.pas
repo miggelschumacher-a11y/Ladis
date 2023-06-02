@@ -185,12 +185,12 @@ begin
         if mNeu then
         begin
           mFehler := false;
-          if DataDB.DB.InTransaction then
+          if DataDB.MainCon.InTransaction then
           begin
-            DataDB.DB.CommitTrans;
+            DataDB.MainCon.CommitTrans;
             AddProt(Format('Probe "%s" importiert',[FAktuellerProbencode]),TInfoTyp.Ok);
           end;
-          DataDB.DB.BeginTrans;
+          DataDB.MainCon.BeginTrans;
           mMasterID := importMaster;
           FAktuellerProbencode := Trim(getZeilenCode());
         end;
@@ -207,8 +207,8 @@ begin
       except
         on E : EInvalidData do
         begin
-          if DataDB.DB.InTransaction
-          then DataDB.DB.RollbackTrans;
+          if DataDB.MainCon.InTransaction
+          then DataDB.MainCon.RollbackTrans;
 
           AddProt(Format('Zeile: %d -> %s',[i+1,  E.Message]),TInfoTyp.Fehler);
           mFehler := true;
@@ -217,8 +217,8 @@ begin
 
         on E : EInvalidCsmParamter do
         begin
-          if DataDB.DB.InTransaction
-          then DataDB.DB.RollbackTrans;
+          if DataDB.MainCon.InTransaction
+          then DataDB.MainCon.RollbackTrans;
 
           AddProt(Format('Zeile: %d -> %s',[i+1,  E.Message]),TInfoTyp.Fehler);
           mFehler := true;
@@ -227,8 +227,8 @@ begin
 
         on E : Exception do
         begin
-          if DataDB.DB.InTransaction
-          then DataDB.DB.RollbackTrans;
+          if DataDB.MainCon.InTransaction
+          then DataDB.MainCon.RollbackTrans;
 
           if Pos('Cannot insert duplicate key row in object', E.Message) > 0 then
           begin
@@ -242,16 +242,16 @@ begin
         end;
       end;
     end;//for
-    if DataDB.DB.InTransaction
+    if DataDB.MainCon.InTransaction
     then begin
-      DataDB.DB.CommitTrans;
+      DataDB.MainCon.CommitTrans;
       AddProt(Format('Probe "%s" importiert',[FAktuellerProbencode]),TInfoTyp.Ok);
     end;
   except
     on E : Exception do
     begin
-      if DataDB.DB.InTransaction
-      then DataDB.DB.RollbackTrans;
+      if DataDB.MainCon.InTransaction
+      then DataDB.MainCon.RollbackTrans;
 
       raise Exception.Create(E.Message);
     end;

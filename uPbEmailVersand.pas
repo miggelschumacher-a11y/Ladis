@@ -79,7 +79,7 @@ begin
   inherited Create;
   fConnection := TAdoConnection.Create(Application);
   fConnection.LoginPrompt := false;
-  fConnection.ConnectionString := DataDB.DB.ConnectionString;
+  fConnection.ConnectionString := DataDB.MainCon.ConnectionString;
   fConnection.Open;
 
   fOutlook := TOutlookApplication.Create(Application);
@@ -319,11 +319,11 @@ begin
     do begin
       mPtrPbVersand := TPbVersand(TPbEmailVersandData(mMailItem.Tag).PbVersandListe[i]);
       TryStrToInt(mPtrPbVersand.Analyse, mAnalyseNr);
-      TPerformanceInfoData.StaticErstelleZeitpunktVersand(fConnection,
-                                                          mPtrPbVersand.PI,
+      TPerformanceInfoData.StaticErstelleZeitpunktVersand(mPtrPbVersand.PI,
                                                           mAnalyseNr,
                                                           mPtrPbVersand.ULfd,
-                                                          mZeitpunkt);
+                                                          mZeitpunkt,
+                                                          fConnection);
     end;//for
 
     MailList.Remove(TMailItem(Sender));

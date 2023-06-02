@@ -61,7 +61,7 @@ function TBrukerPDF.GetPdfData(aSprache: TSprache; aZielTyp: TZielTyp): Boolean;
 begin
   result := false;
   try
-    if TPbVersandManager.StaticFindBrukerPDF(DataDB.DB,
+    if TPbVersandManager.StaticFindBrukerPDF(DataDB.MainCon,
                                              Ident.PI,
                                              fDateinamePDF)
     then gtPDFDoc.LoadFromFile(fDateinamePDF);

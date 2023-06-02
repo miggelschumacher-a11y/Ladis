@@ -43,13 +43,13 @@ uses uConvertDatum, JclStrings, uException, dDB;
 constructor TLaborDatum.Create();
 begin
   fLaborDatumPrc := TADOStoredProc.Create(nil);
-  fLaborDatumPrc.Connection:= DataDB.DB;
+  fLaborDatumPrc.Connection:= DataDB.MainCon;
   fLaborDatumPrc.ProcedureName := 'prcLaborZeitpunkte';
   fLaborDatumPrc.Parameters.Refresh;
 
   fD_LaborDatumPrc := TADOStoredProc.Create(nil);
   fD_LaborDatumPrc.ProcedureName := 'prcD_LaborZeitpunkt';
-  fD_LaborDatumPrc.Connection := DataDB.DB;
+  fD_LaborDatumPrc.Connection := DataDB.MainCon;
   fD_LaborDatumPrc.Parameters.Refresh;
 end;
 

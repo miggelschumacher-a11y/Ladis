@@ -30,8 +30,8 @@ uses dDB,Typen;
 constructor TGlimsLog.Create(aOwner: TComponent);
 begin
   inherited Create(aOwner);
-  qrLog.Connection := DataDB.DB;
-  prcIU_Log.Connection := DataDB.DB;
+  qrLog.Connection := DataDB.MainCon;
+  prcIU_Log.Connection := DataDB.MainCon;
   prcIU_Log.Parameters.Refresh;
 end;
 

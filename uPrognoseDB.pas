@@ -15,10 +15,11 @@ type
     fPerformanceInfoZeilen: TPerformanceInfoList;
     fPerformanceInfoData: TPerformanceInfoData;
     fConnection: TAdoConnection;
+    fConnectionPtr: TAdoConnection;
   protected
     procedure ExecutePrim; override;
   public
-    constructor Create(aConnection: TAdoConnection; const aConnectionString: string = ''); reintroduce;
+    constructor Create(aConnection: TAdoConnection = nil); reintroduce;
     destructor Destroy; override;
     function AddDaten(aDaten: TPerformanceInfo): Integer;
     function SavePrognose(const aPI: Int64; aAnalyseNr: Integer; const aBezeichnung: string; aEinzelpreis, aGesamtBrutto, aGesamtNetto, aMenge, aMwstKz, aRabattPreis, aRabattProzentNeu: Double; aULfd, aPaketNr, aPaketSubNr, aKundeNr, aMitarbeiterNr: Integer): Integer;
@@ -28,12 +29,12 @@ type
 implementation
 
 uses
-  Typen, uConvertDatum;
+  Typen, uConvertDatum, dDB;
 
 {
 *************************************************************************************************************************************************************************************************************************************************** TPrognoseDB ****************************************************************************************************************************************************************************************************************************************************
 }
-constructor TPrognoseDB.Create(aConnection: TAdoConnection; const aConnectionString: string = '');
+constructor TPrognoseDB.Create(aConnection: TAdoConnection = nil);
 begin
   inherited Create;
 //  Status := TThreadStatus.thrAngehalten;
@@ -41,16 +42,18 @@ begin
   fLock := TCriticalSection.Create;
   fPerformanceInfoZeilen := TPerformanceInfoList.Create;
 
-  if (Trim(aConnectionString) = '')
-  then fConnection := aConnection
-  else begin
-    fConnection := TAdoConnection.Create(Application);
-    fConnection.ConnectionString := aConnectionString;
-    fConnection.LoginPrompt := false;
-    fConnection.Open;
-  end; //if
+  fConnection := TAdoConnection.Create(Application);
+  fConnection.ConnectionString := DataDB.MainCon.ConnectionString;
+  fConnection.LoginPrompt := false;
 
-  fPerformanceInfoData := TPerformanceInfoData.Create(fConnection);
+  if Assigned(aConnection)
+  then fConnectionPtr := aConnection
+  else fConnectionPtr := fConnection;
+
+  if not fConnectionPtr.Connected
+  then fConnectionPtr.Open;
+
+  fPerformanceInfoData := TPerformanceInfoData.Create(fConnectionPtr);
 end;
 
 destructor TPrognoseDB.Destroy;

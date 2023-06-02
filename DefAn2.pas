@@ -1821,15 +1821,15 @@ var
 begin
   // MS 09.02.2021
   // Ist der Wirkstoff mit der AnalyseNr vorhanden?
-  if TWirkstoffAnalyse.StaticFindByAnalyseNr(DataDB.DB,
+  if TWirkstoffAnalyse.StaticFindByAnalyseNr(DataDB.WirkstoffCon,
                                              Data.Nummer,
                                              fAnalyseWirkstoffID,
                                              fFkWirkstoffID,
-                                             mName) then
+                                             mName)
     // Der Wirkstoff mit der AnalyseNr ist vorhanden.
     // Die DB-ID sind in fFkWirkstoffID und fAnalyseWirkstoffID.
     // Name in Edit-Feld kopieren
-    edWirkstoff.Text := mName
+  then edWirkstoff.Text := mName
   else begin
     // Der Wirkstoff mit der AnalyseNr ist nicht vorhanden.
     edWirkstoff.Text := '';
@@ -1870,10 +1870,10 @@ end;
 procedure TAnalyseDef.SpeicherWirkstoffDB;
 begin
   if (Trim(edWirkstoff.Text) = '')and(fAnalyseWirkstoffID > 0)
-  then TWirkstoffAnalyse.StaticDeleteByID(DataDB.DB,
+  then TWirkstoffAnalyse.StaticDeleteByID(DataDB.WirkstoffCon,
                                           fAnalyseWirkstoffID)
   else if(fFkWirkstoffID > 0)
-  then fAnalyseWirkstoffID := TWirkstoffAnalyse.StaticSave(DataDB.DB,
+  then fAnalyseWirkstoffID := TWirkstoffAnalyse.StaticSave(DataDB.WirkstoffCon,
                                                            fAnalyseWirkstoffID,
                                                            fFkWirkstoffID,
                                                            Data.Nummer,

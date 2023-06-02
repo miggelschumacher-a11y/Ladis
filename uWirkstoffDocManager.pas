@@ -17,6 +17,8 @@ type
   TWirkstoffDocManager = class(TObject)
   private
     fDocProc: TADOStoredProc;
+    fEigeneConnection: TADOConnection;
+    fConnectionPtr: TADOConnection;
     fBrowSelectQuery: TADOQuery;
     fEntferneDokQuery: TADOQuery;
     fFindSelectQuery: TADOQuery;
@@ -39,7 +41,7 @@ type
     procedure BrowSelectQueryDeleteError(DataSet: TDataSet; E: EDatabaseError; var Action: TDataAction);
     function CheckDeleteError(const aErrorMessage: string): Boolean;
   public
-    constructor Create(aMsgWin: Integer); reintroduce;
+    constructor Create(aMsgWin: Integer; aConnection: TAdoConnection = nil); reintroduce;
     destructor Destroy; override;
     function FindDoc(aID: Integer; aAktiv: TWirkstoffAktivMode = wsaAktiv; aMitDokument: TWirkstoffLoadMode = wslOhneDoc): Boolean; overload;
     function FindDoc(aID: Integer; out aName: string; aAktiv: TWirkstoffAktivMode = wsaAktiv; aMitDokument: TWirkstoffLoadMode = wslOhneDoc): Boolean; overload;
@@ -68,14 +70,33 @@ uses Calls, uShowPDF, dDB;
 {
 *********************************************************************************************************************************************************************************************************************************************** TWirkstoffDocManager ***********************************************************************************************************************************************************************************************************************************************
 }
-constructor TWirkstoffDocManager.Create(aMsgWin: Integer);
+constructor TWirkstoffDocManager.Create(aMsgWin: Integer; aConnection: TAdoConnection = nil);
 begin
   inherited Create;
+  fEigeneConnection := TADOConnection.Create(nil);
+  fEigeneConnection.LogInPrompt := false;
+  fEigeneConnection.ConnectionString := DataDB.MainCon.ConnectionString;
+
+  if Assigned(aConnection)
+  then fConnectionPtr := aConnection
+  else fConnectionPtr := fEigeneConnection;
+
+  if(not fConnectionPtr.Connected)
+  then begin
+    try
+      fConnectionPtr.Open;
+    except
+      on E:Exception
+      do raise ELadisException.Create('TMitarbeiterVerwaltung.Create'+#13#10+E.Message);
+    end;
+  end;
+
+
   fDocWhereSql := TStringList.Create();
   fDocSelectSql := TStringList.Create();
   // Select-Query
   fBrowSelectQuery := TADOQuery.Create(nil);
-  fBrowSelectQuery.Connection := DataDB.DB;
+  fBrowSelectQuery.Connection := fConnectionPtr;
   fBrowSelectQuery.Prepared := true;
   fBrowSelectQuery.BeforePost := OnBeforePost;
   fBrowSelectQuery.AfterOpen := OnAfterOpen;
@@ -84,7 +105,7 @@ begin
 
   // Insert / Update - Procedure
   fDocProc := TADOStoredProc.Create(nil);
-  fDocProc.Connection:=  DataDB.DB;
+  fDocProc.Connection:=  fConnectionPtr;
   fDocProc.ProcedureName  := 'prcWirkStoff';
   fDocProc.Parameters.Refresh;
   fDocProc.Prepared := true;
@@ -93,17 +114,18 @@ begin
   fDocument := TMemoryStream.Create();
 
   fFindSelectQuery := TADOQuery.Create(nil);
-  fFindSelectQuery.Connection:=  DataDB.DB;
+  fFindSelectQuery.Connection:=  fConnectionPtr;
   fFindSelectQuery.Prepared := true;
 
   fEntferneDokQuery := TADOQuery.Create(nil);
-  fEntferneDokQuery.Connection:=  DataDB.DB;
+  fEntferneDokQuery.Connection:=  fConnectionPtr;
   fEntferneDokQuery.Sql.Add('update Wirkstoff_V set Document = null where ID = :ID');
   fEntferneDokQuery.Prepared := true;
 end;
 
 destructor TWirkstoffDocManager.Destroy;
 begin
+  FreeAndNil(fEigeneConnection);
   FreeAndNil(fEntferneDokQuery);
   FreeAndNil(fFindSelectQuery);
   FreeAndNil(fDocument);

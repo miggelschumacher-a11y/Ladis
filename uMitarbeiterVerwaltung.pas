@@ -12,11 +12,14 @@ type
     fMitarbeiterOrdnerSelectQuery: TADOQuery;
     fMitarbeiterOrdnerSelectSql: TStringList;
     fMitarbeiterOrdnerWhereSql: TStringList;
+    fEigeneConnection: TAdoConnection;
+    //1 Es wird keine Instanz erzeugt
+    fConnectionPtr: TAdoConnection;
     function LadeMitarbeiterOrdnerPrim(aMitarbeiterNr: Integer; aDocumentTyp: TDocumentTyp; aAutoCloseDataset: Boolean = false): Boolean;
     procedure PrepFormularTypWhereSql;
     procedure PrepMitarbeiterNrWhereSql;
   public
-    constructor Create(const aConnectionString: string); reintroduce;
+    constructor Create(aConnection: TAdoConnection = nil); reintroduce;
     destructor Destroy; override;
     procedure FormularGetText(Sender: TField; var Text: string; DisplayText: Boolean);
     procedure FormularSetText(Sender: TField; const Text: string);
@@ -30,13 +33,13 @@ type
     Wenn ja, wird der AutoSave-Ordner fuer Pruefberichte des Mitarbeiters gesetzt.
     }
     function MitarbeiterAutoPB(aMitarbeiterNr: Integer; out aAutoSaveOrdner: string): Boolean;
-    class function StaticMitarbeiterAutoPB(const aConnectionString: string; aMitarbeiterNr: Integer; out aAutoSaveOrdner: string): Boolean;
+    class function StaticMitarbeiterAutoPB(aMitarbeiterNr: Integer; out aAutoSaveOrdner: string; aConnection: TAdoConnection = nil): Boolean;
     {{
     Laedt den AutoSave-Ordner fuer Pruefberichte des Mitarbeiters.
     Es wird nicht geprueft ob Autosave fuer Pruefberichte aktiv ist.
     }
     function MitarbeiterOrdnerPB(aMitarbeiterNr: Integer): string;
-    class function StaticMitarbeiterOrdnerPB(const aConnectionString: string; aMitarbeiterNr: Integer): string;
+    class function StaticMitarbeiterOrdnerPB(aMitarbeiterNr: Integer; aConnection: TAdoConnection = nil): string;
     function LadeMitarbeiterOrdner(aMitarbeiterNr: Integer): TDataset; overload;
     procedure LadeMitarbeiterOrdner(aMitarbeiterNr: Integer; aDatasource: TDataSource); overload;
     {{
@@ -53,16 +56,34 @@ type
 
 implementation
 
-uses Math, Variants;
+uses Math, Variants, dDB, uException;
 
 {
 ********************************************************************************************************************************************************************************************************************************************** TMitarbeiterVerwaltung **********************************************************************************************************************************************************************************************************************************************
 }
-constructor TMitarbeiterVerwaltung.Create(const aConnectionString: string);
+constructor TMitarbeiterVerwaltung.Create(aConnection: TAdoConnection = nil);
 begin
   inherited Create;
+  fEigeneConnection := TAdoConnection.Create(nil);
+  fEigeneConnection.LoginPrompt := false;
+  fEigeneConnection.ConnectionString := DataDB.MainCon.ConnectionString;
+
+  if Assigned(aConnection)
+  then fConnectionPtr := aConnection
+  else fConnectionPtr := fEigeneConnection;
+
+  if(not fConnectionPtr.Connected)
+  then begin
+    try
+      fConnectionPtr.Open;
+    except
+      on E:Exception
+      do raise ELadisException.Create('TMitarbeiterVerwaltung.Create'+#13#10+E.Message);
+    end;
+  end;
+
   fMitarbeiterOrdnerSelectQuery := TADOQuery.Create(nil);
-  fMitarbeiterOrdnerSelectQuery.ConnectionString := aConnectionString;
+  fMitarbeiterOrdnerSelectQuery.Connection := fConnectionPtr;
   fMitarbeiterOrdnerSelectQuery.Prepared := true;
 
   fMitarbeiterOrdnerWhereSql := TStringList.Create();
@@ -82,6 +103,7 @@ end;
 
 destructor TMitarbeiterVerwaltung.Destroy;
 begin
+  FreeAndNil(fEigeneConnection);
   FreeAndNil(fMitarbeiterOrdnerSelectSql);
   FreeAndNil(fMitarbeiterOrdnerWhereSql);
   FreeAndNil(fMitarbeiterOrdnerSelectQuery);
@@ -258,11 +280,11 @@ begin
   end;
 end;
 
-class function TMitarbeiterVerwaltung.StaticMitarbeiterAutoPB(const aConnectionString: string; aMitarbeiterNr: Integer; out aAutoSaveOrdner: string): Boolean;
+class function TMitarbeiterVerwaltung.StaticMitarbeiterAutoPB(aMitarbeiterNr: Integer; out aAutoSaveOrdner: string; aConnection: TAdoConnection = nil): Boolean;
 var
   mMitarbeiterVerwaltung: TMitarbeiterVerwaltung;
 begin
-  mMitarbeiterVerwaltung := TMitarbeiterVerwaltung.Create(aConnectionString);
+  mMitarbeiterVerwaltung := TMitarbeiterVerwaltung.Create(aConnection);
   try
     result := mMitarbeiterVerwaltung.MitarbeiterAutoPB(aMitarbeiterNr, aAutoSaveOrdner);
   finally
@@ -270,11 +292,11 @@ begin
   end;
 end;
 
-class function TMitarbeiterVerwaltung.StaticMitarbeiterOrdnerPB(const aConnectionString: string; aMitarbeiterNr: Integer): string;
+class function TMitarbeiterVerwaltung.StaticMitarbeiterOrdnerPB(aMitarbeiterNr: Integer; aConnection: TAdoConnection = nil): string;
 var
   mMitarbeiterVerwaltung: TMitarbeiterVerwaltung;
 begin
-  mMitarbeiterVerwaltung := TMitarbeiterVerwaltung.Create(aConnectionString);
+  mMitarbeiterVerwaltung := TMitarbeiterVerwaltung.Create(aConnection);
   try
     result := mMitarbeiterVerwaltung.MitarbeiterOrdnerPB(aMitarbeiterNr);
   finally

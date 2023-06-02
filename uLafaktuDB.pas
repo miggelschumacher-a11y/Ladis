@@ -110,23 +110,23 @@ begin
   inherited Create;
   fIU_AuftragKopf := TADOStoredProc.Create(nil);
   fIU_AuftragKopf.ProcedureName := 'prcIU_FakturKopf';
-  fIU_AuftragKopf.Connection := DataDB.DB;
+  fIU_AuftragKopf.Connection := DataDB.MainCon;
   fIU_AuftragKopf.Prepared := true;
   fIU_AuftragKopf.Parameters.Refresh;
 
   fUI_AuftragPos := TADOStoredProc.Create(nil);
   fUI_AuftragPos.ProcedureName := 'prcIU_FakturPos';
-  fUI_AuftragPos.Connection := DataDB.DB;
+  fUI_AuftragPos.Connection := DataDB.MainCon;
   fUI_AuftragPos.Prepared := true;
   fUI_AuftragPos.Parameters.Refresh;
 
   fQR_AuftragKopf := TADOQuery.Create(nil);
-  fQR_AuftragKopf.Connection := DataDB.DB;
+  fQR_AuftragKopf.Connection := DataDB.MainCon;
   fQR_AuftragKopf.Prepared := true;
   fQR_AuftragKopf.BeforePost := AuftragKopfBeforePost;
 
   fQR_AuftragPos := TADOQuery.Create(nil);
-  fQR_AuftragPos.Connection := DataDB.DB;
+  fQR_AuftragPos.Connection := DataDB.MainCon;
   fQR_AuftragPos.Prepared := true;
   fQR_AuftragPos.BeforePost := AuftragPosBeforePost;
   fSelectKopfSql := TStringlist.Create();
@@ -140,27 +140,27 @@ begin
 
   fIU_Buchung := TADOStoredProc.Create(nil);
   fIU_Buchung.ProcedureName := 'IU_Buchung';
-  fIU_Buchung.Connection := DataDB.DB;
+  fIU_Buchung.Connection := DataDB.MainCon;
   fIU_Buchung.Prepared := true;
   fIU_Buchung.Parameters.Refresh;
 
   fQR_FindBuchung := TADOQuery.Create(nil);
-  fQR_FindBuchung.Connection := DataDB.DB;
+  fQR_FindBuchung.Connection := DataDB.MainCon;
   fQR_FindBuchung.Prepared := true;
 
   fBuchungWhereSql := TStringlist.Create();
 
   fQR_PaNrBuchung := TADOQuery.Create(nil);
-  fQR_PaNrBuchung.Connection := DataDB.DB;
+  fQR_PaNrBuchung.Connection := DataDB.MainCon;
   fQR_PaNrBuchung.Prepared := true;
 
   fQR_Keyword := TADOQuery.Create(nil);
-  fQR_Keyword.Connection := DataDB.DB;
+  fQR_Keyword.Connection := DataDB.MainCon;
   fQR_Keyword.Prepared := true;
 
   fD_Buchung := TADOStoredProc.Create(nil);
   fD_Buchung.ProcedureName := 'D_Buchung';
-  fD_Buchung.Connection := DataDB.DB;
+  fD_Buchung.Connection := DataDB.MainCon;
   fD_Buchung.Prepared := true;
   fD_Buchung.Parameters.Refresh;
 end;

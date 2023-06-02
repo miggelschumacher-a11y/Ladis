@@ -58,17 +58,17 @@ begin
 
   fWhereSql := TStringList.Create();
   fIU_MesswertEx := TADOStoredProc.Create(nil);
-  fIU_MesswertEx.Connection:= DataDB.DB;
+  fIU_MesswertEx.Connection:= DataDB.MainCon;
   fIU_MesswertEx.ProcedureName := 'prcIU_MesswertEx';
   fIU_MesswertEx.Parameters.Refresh;
 
   fD_MesswertEx := TADOStoredProc.Create(nil);
-  fD_MesswertEx.Connection:= DataDB.DB;
+  fD_MesswertEx.Connection:= DataDB.MainCon;
   fD_MesswertEx.ProcedureName := 'prcD_MesswertEx';
   fD_MesswertEx.Parameters.Refresh;
 
   fSelectQuery := TAdoQuery.Create(nil);
-  fSelectQuery.Connection:= DataDB.DB;
+  fSelectQuery.Connection:= DataDB.MainCon;
 end;
 
 destructor TMesswertExDB.Destroy;

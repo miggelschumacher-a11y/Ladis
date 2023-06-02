@@ -65,7 +65,7 @@ begin
                    aMsgWin,
                    aUeberschreiben,
                    aSiteID);
-  Init(DataDB.DB);
+  Init(aConnection);
 end;
 
 constructor TGlimsPruef.CreateMitParaDB(aConnection: TAdoConnection; aMsgWin: THandle; aUeberschreiben: Boolean; aSiteID: Integer);
@@ -75,7 +75,7 @@ begin
                    aUeberschreiben,
                    aSiteID);
   // DB-Connection wird mit Parameter "aConnection" gesetzt.
-  Init(DataDB.DB);
+  Init(aConnection);
 end;
 
 destructor TGlimsPruef.Destroy;
@@ -303,6 +303,8 @@ begin
   aLadisPruefSatz.PiDat := TConvertDatum.Static_DbDateStrToInt(fqPruef.FieldByName('PiDat').AsString);
   aLadisPruefSatz.ULfd := fqPruef.FieldByName('ULfd').AsInteger;
   aLadisPruefSatz.PiLfd := fqPruef.FieldByName('PiLfd').AsInteger;
+  aLadisPruefSatz.StandardTextVerwenden := 1;
+  aLadisPruefSatz.Akkreditiert := Integer(TAkkreditierStatus.akkAusAnalyse);
   aLadisPruefSatz.PbDat := TConvertDatum.Static_DbDateStrToInt(fqPruef.FieldByName('PbDat').AsString);
   aLadisPruefSatz.PbLfd := fqPruef.FieldByName('PbLfd').AsInteger;
   aLadisPruefSatz.PbKorrNr := fqPruef.FieldByName('PbKorrNr').AsInteger;

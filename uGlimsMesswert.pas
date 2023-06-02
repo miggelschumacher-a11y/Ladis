@@ -260,7 +260,7 @@ begin
                                          [fqGlimsMesswert.FieldByName('PiNr').AsString,
                                           fqGlimsMesswert.FieldByName('Ulfd').AsInteger]);
         try
-          DataDB.DB.BeginTrans;
+          DataDB.MainCon.BeginTrans;
           // Analysenummer aus Ladis-Pruefsatz holen
           mLadisAnalyse.Nummer := mLadisPruefSatz.Analyseart;
 
@@ -365,12 +365,12 @@ begin
             mPruefSatz.Free;
           end;
 
-          DataDB.DB.CommitTrans;
+          DataDB.MainCon.CommitTrans;
         except
           on E : EGLimsImport
           do begin
-            if DataDB.DB.InTransaction
-            then DataDB.DB.RollbackTrans;
+            if DataDB.MainCon.InTransaction
+            then DataDB.MainCon.RollbackTrans;
 
             ManageError(E.Message);
           end;
@@ -391,8 +391,8 @@ begin
   except
     on E: Exception
     do begin
-      if DataDB.DB.InTransaction
-      then DataDB.DB.RollbackTrans;
+      if DataDB.MainCon.InTransaction
+      then DataDB.MainCon.RollbackTrans;
       ManageError(E.Message);
     end;
   end;

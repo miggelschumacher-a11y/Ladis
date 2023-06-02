@@ -57,13 +57,13 @@ begin
   fSelectSql.Add('where 1= 1');
 
   fSelectQuery := TAdoQuery.Create(nil);
-  fSelectQuery.Connection:= DataDB.DB;
+  fSelectQuery.Connection:= DataDB.MainCon;
   fSelectQuery.Prepared := true;
   fSelectQuery.OnNewRecord := onNewRecord;
 
   fUpdateAnalyse := TADOStoredProc.Create(nil);
   fUpdateAnalyse.ProcedureName := 'prcIU_Analyse';
-  fUpdateAnalyse.Connection:= DataDB.DB;
+  fUpdateAnalyse.Connection:= DataDB.MainCon;
   fUpdateAnalyse.Parameters.Refresh;
 
   fWhereSql := TStringList.Create();

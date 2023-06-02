@@ -3,7 +3,7 @@ object MitarbeiterOrdnerData: TMitarbeiterOrdnerData
   Height = 217
   Width = 208
   object qrOrdnerMA: TADOQuery
-    Connection = DataDB.DB
+    Connection = DataDB.MitarbeiterDB
     CursorType = ctStatic
     Parameters = <
       item
@@ -24,7 +24,7 @@ object MitarbeiterOrdnerData: TMitarbeiterOrdnerData
     Top = 88
   end
   object upOrdnerMA: TADOQuery
-    Connection = DataDB.DB
+    Connection = DataDB.MitarbeiterDB
     CursorType = ctStatic
     Parameters = <
       item

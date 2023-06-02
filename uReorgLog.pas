@@ -47,13 +47,13 @@ begin
   fReorgSelectSql.Add('where 1=1');
 
   fReorgSelectQuery := TADOQuery.Create(nil);
-  fReorgSelectQuery.Connection:= DataDB.DB;
+  fReorgSelectQuery.Connection:= DataDB.MainCon;
   fReorgSelectQuery.SQL.Assign(fReorgSelectSql);
   fReorgSelectQuery.Prepared := true;
   fReorgWhereSelectSql := TStringList.Create();
 
   fReorgInsertPrc := TADOStoredProc.Create(nil);
-  fReorgInsertPrc.Connection:= DataDB.DB;
+  fReorgInsertPrc.Connection:= DataDB.MainCon;
   fReorgInsertPrc.ProcedureName  := 'prcReorgLog';
   fReorgInsertPrc.Parameters.CreateParameter('@Zeitpunkt',ftDatetime,pdInput,0,null);
   fReorgInsertPrc.Prepared := true;

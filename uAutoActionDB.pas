@@ -41,7 +41,7 @@ uses Funktion, uException, Calls, JclStrings, dDB;
 procedure TAutoActionDB.DataModuleCreate(Sender: TObject);
 begin
   DB.Close;
-  DB.ConnectionString := DataDB.DB.ConnectionString;
+  DB.ConnectionString := DataDB.MainCon.ConnectionString;
   DB.Open;
   prcIU_Action.Parameters.Refresh;
   prcU_ActionStatus.Parameters.Refresh;

@@ -3,7 +3,7 @@ object LogUserData: TLogUserData
   Height = 242
   Width = 323
   object qrLog: TADOQuery
-    Connection = DataDB.DB
+    Connection = DataDB.MainCon
     CursorType = ctStatic
     Parameters = <>
     SQL.Strings = (
@@ -48,7 +48,7 @@ object LogUserData: TLogUserData
     end
   end
   object excDelete: TADOQuery
-    Connection = DataDB.DB
+    Connection = DataDB.MainCon
     CursorType = ctStatic
     Parameters = <>
     SQL.Strings = (
@@ -93,7 +93,7 @@ object LogUserData: TLogUserData
     end
   end
   object qrPcName: TADOQuery
-    Connection = DataDB.DB
+    Connection = DataDB.MainCon
     CursorType = ctStatic
     Parameters = <>
     SQL.Strings = (

@@ -4,7 +4,7 @@ object SyncData: TSyncData
   Height = 363
   Width = 635
   object qrAuftraege: TADOQuery
-    Connection = DataDB.DB
+    Connection = DataDB.MainCon
     CursorType = ctStatic
     Parameters = <
       item
@@ -44,7 +44,7 @@ object SyncData: TSyncData
     Top = 24
   end
   object prc_IU_ProbenExtraFields: TADOStoredProc
-    Connection = DataDB.DB
+    Connection = DataDB.MainCon
     ProcedureName = 'IU_ProbenExtraFields'
     Parameters = <
       item
@@ -116,7 +116,7 @@ object SyncData: TSyncData
     Top = 96
   end
   object prcD_wpbverlauf_Genehmigung: TADOStoredProc
-    Connection = DataDB.DB
+    Connection = DataDB.MainCon
     ProcedureName = 'prcD_wpbverlauf_Genehmigung'
     Parameters = <
       item
@@ -138,7 +138,7 @@ object SyncData: TSyncData
     Top = 144
   end
   object prcIU_wpbverlauf: TADOStoredProc
-    Connection = DataDB.DB
+    Connection = DataDB.MainCon
     ProcedureName = 'IU_prcIU_wpbverlauf'
     Parameters = <
       item
@@ -269,7 +269,7 @@ object SyncData: TSyncData
     Top = 200
   end
   object prcU_wpbverlauf_Genehmigung: TADOStoredProc
-    Connection = DataDB.DB
+    Connection = DataDB.MainCon
     ProcedureName = 'prcU_wpbverlauf_Genehmigung'
     Parameters = <
       item
@@ -340,7 +340,7 @@ object SyncData: TSyncData
     Top = 88
   end
   object prc_D_ProbenExtraFields: TADOStoredProc
-    Connection = DataDB.DB
+    Connection = DataDB.MainCon
     ProcedureName = 'D_ProbenExtraFields'
     Parameters = <>
     Prepared = True

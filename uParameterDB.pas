@@ -66,7 +66,7 @@ constructor TParameterDB.Create();
 begin
   inherited Create;
   fqKundePara := TADOQuery.Create(nil);
-  fqKundePara.Connection := DataDB.DB;
+  fqKundePara.Connection := DataDB.MainCon;
   fqKundePara.Prepared := true;
 
   fInfo := TStringlist.Create;
@@ -148,7 +148,7 @@ begin
 //  LadisSaveToFile(fTeilSelectSql);
 
   fqTeil := TADOQuery.Create(nil);
-  fqTeil.Connection := DataDB.DB;
+  fqTeil.Connection := DataDB.MainCon;
   fqTeil.Prepared := true;
 
   fdsKundenPara := TJvMemoryData.Create(nil);

@@ -61,7 +61,7 @@ begin
                    aUeberschreiben,
                    'Ansprechpartner',
                    aSiteID);
-  Init(DataDB.DB);
+  Init(aConnection);
 end;
 
 constructor TGlimsAnsprechPartner.CreateMitParaDB(aConnection: TAdoConnection; aMsgWin: THandle; aUeberschreiben: Boolean; aSiteID: Integer);
@@ -71,7 +71,7 @@ begin
                    'Ansprechpartner',
                    aSiteID);
   // DB-Connection wird mit Parameter "aConnection" gesetzt.
-  Init(DataDB.DB);
+  Init(aConnection);
 end;
 
 destructor TGlimsAnsprechPartner.destroy;

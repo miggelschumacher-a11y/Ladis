@@ -300,8 +300,7 @@ begin
             mAnalyse := TAnalyse.Create(mLadisAnalyse);
             try
               mAnalyse.LoadAnalyse(fqGlimsPruefauftrag.FieldByName('Art').AsInteger, False);
-              TPerformanceInfoData.StaticEvalGlimsEintrag(fConnectionPtr,
-                                                          fqGlimsPruefauftrag.FieldByName('SiteID').AsInteger,
+              TPerformanceInfoData.StaticEvalGlimsEintrag(fqGlimsPruefauftrag.FieldByName('SiteID').AsInteger,
                                                           fqGlimsPruefauftrag.FieldByName('GlIMS_Schema').AsString,
                                                           fqGlimsPruefauftrag.FieldByName('GLIMS_SampleNumber').AsInteger,
                                                           mGLIMS_MitarbeiterNr,
@@ -332,7 +331,8 @@ begin
                                                           '', // aAbschlussZeitpunktWer
                                                           fqGlimsPruefauftrag.FieldByName('PaNr').AsInteger,
                                                           now, // aGLIMS_ImportiertWann
-                                                          mLadisMitarbeiter);
+                                                          mLadisMitarbeiter,
+                                                          fConnectionPtr);
 
 //const aConnectionString: string; aGLIMS_SiteID: Integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber, aGLIMS_MitarbeiterNr: Integer; aDatum: TDateTime;
 //aPI: Int64;

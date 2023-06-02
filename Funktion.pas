@@ -1505,8 +1505,8 @@ begin
     // then Application.CreateForm(TDataDB,DataDB);
     then DataDB :=  TDataDB.Create(self);
 
-    DataDB.DB.Close;
-    DataDB.DB.Open;
+    DataDB.MainCon.Close;
+    DataDB.MainCon.Open;
 
     mOrgHandlerSelecTestDB := mnTestDB.OnClick;
     mnTestDB.OnClick := nil;
@@ -1526,7 +1526,7 @@ begin
                                          PbVersandManager.OutOrdner);
 
     if (mStartPrognose = true)
-    then fPrognoseDB := TPrognoseDB.Create(DataDB.DB);
+    then fPrognoseDB := TPrognoseDB.Create(DataDB.MainCon);
 
     if (mStartVersandOrdner = true)
     then fPbVersandOrdner := TPbVersandOrdner.Create(PbVersandManager.OutOrdner,
@@ -1906,7 +1906,7 @@ begin
   setConnectionString;
   fLogUserData := TLogUserData.Create(self);
   fInfoTextListe := TInfoTextManager.Create;
-  fPbVersandManager := TPbVersandManager.Create(DataDB.DB,TPbVersandManager.StaticGetLocalOUT);
+  fPbVersandManager := TPbVersandManager.Create(DataDB.MainCon,TPbVersandManager.StaticGetLocalOUT);
   //
   STOP_BEFEHL := false; //XF 08.05.2015
   //
@@ -2387,8 +2387,7 @@ var i : integer;
     begin
       if not Assigned(fPrognoseDB)
       // fPrognoseDB ist ein Thread, der seine eigene Connection verwendet
-      then fPrognoseDB := TPrognoseDB.Create(nil, // aConnection
-                                             DataDB.DB.ConnectionString);
+      then fPrognoseDB := TPrognoseDB.Create();
 
       for sn:=1 to 99 do
         if FileExists(NormDirVz+'DEFFP'+Stri(sn)+'.DES')     //##
@@ -2999,7 +2998,7 @@ begin
   Visible:=true;        // aber nicht sichtbar, rechts versteckt
   NetUnlock(-1,-1,-1);  // vergessene Locks erst einmal freigeben
   fTagesstatistikInDB := false;
-  DataDB.DB.Open;
+  DataDB.MainCon.Open;
   st:=ExtractFileDir(paramstr(0));
   i:=pos(':\',st); if i>0 then delete(st,i+2,255) else st:='C:\';
   st:=st+#0;
@@ -3396,7 +3395,7 @@ begin
   if fEvalPA then
   begin
     { TODO : fEvalPA }
-    TPerformanceInfoData.StaticDoEvalPA(DataDB.DB);
+    TPerformanceInfoData.StaticDoEvalPA(DataDB.MainCon);
     Close;
     Application.Terminate;
     exit;
@@ -3405,7 +3404,7 @@ begin
   if IMPORT_GLIMS then
   begin
     { TODO : IMPORT_GLIMS }
-    TGlimsAktion.StaticImport(DataDB.DB);
+    TGlimsAktion.StaticImport(DataDB.MainCon);
     Close;
     Application.Terminate;
     exit;
@@ -7358,10 +7357,10 @@ begin
             WinSet(gx('5714:Prüfberichte heute: ') + Stri(PBsHeute));
             WinShowIcon(0,1,control);
           end
-          else TPerformanceInfoData.StaticSetBelegInfo(DataDB.DB,
-                                                       PIsHeute,
+          else TPerformanceInfoData.StaticSetBelegInfo(PIsHeute,
                                                        PBsHeute,
-                                                       mAnalysenHeute);
+                                                       mAnalysenHeute,
+                                                       DataDB.MainCon);
       end
     else
       begin
@@ -10515,8 +10514,7 @@ begin
       mEingabenListe.Add(mIntWert);
     until (mEingabenListe.Count >= 2);
 
-    TPerformanceInfoData.StaticEvalData(DataDB.DB,
-                                        mEingabenListe[0],
+    TPerformanceInfoData.StaticEvalData(mEingabenListe[0],
                                         mEingabenListe[1]);
   finally
     mEingabenListe.Free;

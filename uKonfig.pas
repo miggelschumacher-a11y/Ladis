@@ -54,7 +54,7 @@ begin
   fSelectSql.Add('where 1=1');
 
   fSelectQuery := TADOQuery.Create(nil);
-  fSelectQuery.Connection := DataDB.DB;
+  fSelectQuery.Connection := DataDB.MainCon;
   fSelectQuery.Prepared := true;
   fSelectQuery.Sql.Assign(fSelectSql);
 end;

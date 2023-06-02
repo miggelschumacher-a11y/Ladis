@@ -1179,9 +1179,7 @@ begin
             // Datensatz aus der DB-Tabelle "wpruef_inout" löschen
             TLaborDatum.StaticLoescheLaborzeit(mPI64, i);
             // Der Datensatz mit dem Schlüssel PI und Ulfd wird in der Tabelle „wpbVerlauf“ gelöscht.
-            TSyncData.StaticLoescheGenehmigung(mPruefKey,
-                                               i,
-                                               DataDB.DB);
+            TSyncData.StaticLoescheGenehmigung(mPruefKey,i);
 //            TSyncData.StaticSetGenehmigt(mPruefKey,
 //                                         i, // aUlfd
 //                                         0, // aPbNr
@@ -3474,7 +3472,7 @@ var
   mVersion: TVersion;
 begin
   TPbVersandManager.StaticCheckBruker(
-          DataDB.DB,
+          DataDB.MainCon,
           aPruefsatz,
           aAnSatz,
           aMitInfo,
@@ -3493,7 +3491,7 @@ begin
             TryStrToInt64(GetPIKey(aPruefSatz.PiDat,aPruefSatz.PiLfd),mPI);
             TryStrToInt64(GetPIKey(aPruefsatz.PbDat,aPruefsatz.PbLfd),mPB);
 
-            if TPbVersandManager.StaticFindBrukerPDF(DataDB.DB,
+            if TPbVersandManager.StaticFindBrukerPDF(DataDB.MainCon,
                                                      mPI,
                                                      mBrukerDateiname)
             then begin
@@ -3561,7 +3559,7 @@ begin
     mCheckFileDeleteListe.Add(mCheckFileDelete);
 
     TryStrToInt64(TPruefsatz.StaticGetPI(aPruefsatz), mPi64);
-    TPbVersandManager.StaticDeleteMitarbeiterDateien( DataDB.DB,
+    TPbVersandManager.StaticDeleteMitarbeiterDateien( DataDB.MainCon,
                                                       mPI64,
                                                       aPruefsatz.ULfd,
                                                       Zugriff.Nummer,
@@ -3729,7 +3727,7 @@ begin
                                                     mDummyID,
                                                     mFkWirkStoffID,
                                                     mDateiname,
-                                                    DataDB.DB) then
+                                                    DataDB.MainCon) then
   begin
     TryStrToInt64(self.getPI_Nr,mPI);
     TryStrToInt64(GetPIKey(aPruefsatz.PbDat,aPruefsatz.PbLfd),mPB);
@@ -3825,7 +3823,7 @@ begin
   then begin
     // MS 17.03.2021 --- AI
     TryStrToInt64(GetPiKey(Data.PIDat,Data.PILfd),mPI64);
-    if TZusatzInfo.StaticFindZusatzInfo(DataDB.DB,
+    if TZusatzInfo.StaticFindZusatzInfo(DataDB.MainCon,
                                         mPI64 ,
                                         aPSatz.
                                         ULfd )
@@ -4520,7 +4518,7 @@ begin
                                                            mDummy,
                                                            mDummy,
                                                            mWirkstoffName,
-                                                           DataDB.DB)
+                                                           DataDB.WirkstoffCon)
           then ErgebnisGrid.Cells[cGridErgebnis_Wirkstoffe,i] := mWirkstoffName
           else ErgebnisGrid.Cells[cGridErgebnis_Wirkstoffe,i] := '';
           //
@@ -7536,11 +7534,11 @@ begin
                                nil, // aSprachen
                                mSeitenZaehler02);
 
-            TPerformanceInfoData.StaticErstelleZeitpunktPB(DataDB.DB,
-                                                           ValI(getPI_Nr),
+            TPerformanceInfoData.StaticErstelleZeitpunktPB(ValI(getPI_Nr),
                                                            PSatz.Analyseart,
                                                            PSatz.ULfd,
-                                                           Calls.ZugriffKomplettName);
+                                                           Calls.ZugriffKomplettName,
+                                                           DataDB.MainCon);
 
             if mPDF_Drucker <> nil
             then begin
@@ -8145,16 +8143,16 @@ begin
                               // MS 05.01.2021
                               // Die AI koennen jetzt auch manuell bestimmt werden.
                               TryStrToInt64(GetPiKey(Data.PIDat,Data.PILfd),mPi64);
-                              mHatStandardZusatzInfo[i] := TZusatzInfo.StaticFindZusatzInfo(DataDB.DB,
+                              mHatStandardZusatzInfo[i] := TZusatzInfo.StaticFindZusatzInfo(DataDB.MainCon,
                                                                                             mPI64,
                                                                                             i);
                             end;
 
-                            TPerformanceInfoData.StaticErstelleZeitpunktPB(DataDb.DB,
-                                                                           ValI(getPI_Nr),
+                            TPerformanceInfoData.StaticErstelleZeitpunktPB(ValI(getPI_Nr),
                                                                            PSatz.Analyseart,
                                                                            PSatz.ULfd,
-                                                                           Calls.ZugriffKomplettName);
+                                                                           Calls.ZugriffKomplettName,
+                                                                           DataDb.MainCon);
 
                             mMesswertPara.Clear;
                             mMesswertPara.Values['Status'] := IntToStr(Integer(TMesswertInfoStatus.misErledigt));
@@ -8286,16 +8284,16 @@ begin
                               // MS 05.01.2021
                               // Die AI koennen jetzt auch manuell bestimmt werden.
 
-                              mHatStandardZusatzInfo[i] := TZusatzInfo.StaticFindZusatzInfo(DataDB.DB,
+                              mHatStandardZusatzInfo[i] := TZusatzInfo.StaticFindZusatzInfo(DataDB.MainCon,
                                                                                             ValI(getPI_Nr),
                                                                                             i);
                             end;
 
-                            TPerformanceInfoData.StaticErstelleZeitpunktPB(DataDB.DB,
-                                                                           ValI(getPI_Nr),
+                            TPerformanceInfoData.StaticErstelleZeitpunktPB(ValI(getPI_Nr),
                                                                            PSatz.Analyseart,
                                                                            PSatz.ULfd,
-                                                                           Calls.ZugriffKomplettName);
+                                                                           Calls.ZugriffKomplettName,
+                                                                           DataDB.MainCon);
 
                             mMesswertPara.Clear;
                             mMesswertPara.Values['Status'] := IntToStr(Integer(TMesswertInfoStatus.misErledigt));
@@ -9876,8 +9874,7 @@ begin
                                             ArchivMj,
                                             Data,
                                             [], // Alle -> TGenehmigungAenderStatus
-                                            true, // aResetChangeStatus
-                                            DataDB.DB
+                                            true // aResetChangeStatus
                                             );
 
   Merk:=Data;
@@ -10489,19 +10486,19 @@ var sDatum : astring;
     dDatum : TTag;
     I, von, bis : Integer;
 begin
-sDatum:= Inputbox(gx('5552:Termin für markierte Analysen der Probe setzen'),gx('5553:Bitte Datum eingeben:'),'T');
-dDatum:= ParseDatum(sDatum);
-//zurinfo(datumstri(dDatum));
-von:=ErgebnisGrid.Selection.Top;
-bis:=ErgebnisGrid.Selection.Bottom;
-if von<1 then von:=1;
-if bis>MaxPruefAuftrag then bis:=MaxPruefAuftrag;
+  sDatum:= Inputbox(gx('5552:Termin für markierte Analysen der Probe setzen'),gx('5553:Bitte Datum eingeben:'),'T');
+  dDatum:= ParseDatum(sDatum);
+  //zurinfo(datumstri(dDatum));
+  von:=ErgebnisGrid.Selection.Top;
+  bis:=ErgebnisGrid.Selection.Bottom;
+  if von<1 then von:=1;
+  if bis>MaxPruefAuftrag then bis:=MaxPruefAuftrag;
 
-for I := von to bis do
-  if (Data.PruefAuftrag[I].Art > 0) and (Data.PruefAuftrag[I].Status <= 1) and (Data.Abgeschlossen = 0)
-    then Data.PruefAuftrag[I].TerminDat := dDatum;
-SaveProbe(snr,Data);
-load;
+  for I := von to bis do
+    if (Data.PruefAuftrag[I].Art > 0) and (Data.PruefAuftrag[I].Status <= 1) and (Data.Abgeschlossen = 0)
+      then Data.PruefAuftrag[I].TerminDat := dDatum;
+  SaveProbe(snr,Data);
+  load;
 end;
 
 procedure TProbeEin.UnterauftragTerminBelegen(j:integer; AnSatz:AnalyseType);

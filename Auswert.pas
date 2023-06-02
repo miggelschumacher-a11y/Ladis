@@ -1866,7 +1866,7 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
           RahmenXY(1,Trunc(PageY)-1,81,Trunc(PageY+0.9)+1,2,0,0);
           SetSchrift(34,0,0,'');   // statt 36
           SetIdentData(TFormularTyp.ftZusatzInfo);
-          TPbVersandManager.StaticCheckAI(DataDB.DB,
+          TPbVersandManager.StaticCheckAI(DataDB.MainCon,
                                           PSatz,
                                           KuSatz.Nummer,
                                           Zugriff.Nummer)
@@ -3524,7 +3524,7 @@ begin
           // Die folgende Routine prueft, ob es derartige Zahlen gibt und schreibt sie in die Liste mZusatzInfoC13.
           TryStrToInt64(GetPiKey(Data.PIDat,Data.PILfd),mPI64);
           TC13data.StaticFindZusatzInfo(mPI64,Ansatz.Nummer, mZusatzInfoC13);
-          TZusatzInfo.StaticFindZusatzInfo(DataDB.DB,
+          TZusatzInfo.StaticFindZusatzInfo(DataDB.MainCon,
                                            mPi64,
                                            PSatz.ULfd,
                                            mZusatzInfoStd);

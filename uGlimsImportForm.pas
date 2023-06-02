@@ -85,7 +85,7 @@ var
 begin
   inherited Create(aOwner);
   grdPruef.AlternateRowColor := Typen.cAlternateRowColor;
-  fPerformanceInfoData := TPerformanceInfoData.Create(DataDB.DB);
+  fPerformanceInfoData := TPerformanceInfoData.Create(DataDB.MainCon);
 
   fFilterListe := TStringList.Create();
   for f := Low(TFilter)  to High(TFilter)

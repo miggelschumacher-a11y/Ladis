@@ -24,8 +24,6 @@ type
     fProbe: TProbe;
     fProbeMonatJahr: Integer;
     fProbensatzNr: Integer;
-    //1 Es wird keine Instanz erzeugt
-    fConnectionPtr: TAdoConnection;
     procedure MakSelectSql(aSql: TStrings);
     procedure PrepPB_WhereSql;
     procedure PrepPI_WhereSql;
@@ -33,19 +31,19 @@ type
     procedure PrepVersionWhereSql;
     procedure PrepStatusWhereSql(aStatus: array of TGenehmigungAenderStatus); overload;
   public
-    constructor Create(aOwner: TComponent; aConnection: TAdoConnection); reintroduce;
+    constructor Create(aOwner: TComponent); reintroduce;
     function LadeDaten(aQuery: TADOQuery; const aPI: string; aStatus: array of TGenehmigungAenderStatus; aPB: Int64; aPbVersionInt, aULfd: integer): Boolean;
     function LadeProbe(aPI: int64; aStatus: array of TGenehmigungAenderStatus): Boolean;
-    class procedure StaticGenehmigungPruefAuftraege(aProbenSatzNr, aMonatJahr: Integer; var aData: ProbenType; aStatus: array of TGenehmigungAenderStatus; aResetChangeStatus: Boolean; aConnection: TAdoConnection; aUlfd: Integer = 0); reintroduce;
-    class procedure StaticLoescheGenehmigung(const aPI: string; aUlfd: Integer; aConnection: TAdoConnection);
-    class procedure StaticGenehmigungPruefAuftrag(var aData: ProbenType; aPruefSatz: TPruefsatz; aResetChangeStatus: Boolean; aConnection: TAdoConnection);
+    class procedure StaticGenehmigungPruefAuftraege(aProbenSatzNr, aMonatJahr: Integer; var aData: ProbenType; aStatus: array of TGenehmigungAenderStatus; aResetChangeStatus: Boolean; aUlfd: Integer = 0); reintroduce;
+    class procedure StaticLoescheGenehmigung(const aPI: string; aUlfd: Integer);
+    class procedure StaticGenehmigungPruefAuftrag(var aData: ProbenType; aPruefSatz: TPruefsatz; aResetChangeStatus: Boolean);
     procedure GenehmigungPruefAuftraege(var aData: ProbenType; aStatus: array of TGenehmigungAenderStatus; aResetChangeStatus: Boolean; aUlfd: Integer = 0);
     procedure DeleteExtraFields(const aPI: string);
     function SetExtraFields(const aPI: string; aDruckKz, aOnHold, aNachMuster, aSPBVers: Integer; const aSPB_PAs: string; aSPB_Dat: TDatetime; const aSPB_Beurteilung: string; aRecID: Integer = 0): Integer;
-    class procedure StaticDeleteExtraFields(const aPI: string; aConnection: TAdoConnection); static;
-    class function StaticSetExtraFields(const aPI: string; aDruckKz, aOnHold, aNachMuster, aSPBVers: Integer; const aSPB_PAs: string; aSPB_Dat: TDatetime; const aSPB_Beurteilung: string; aConnection: TAdoConnection; aRecID: Integer = 0): Integer; static;
-    class function StaticLadeNotizenProbenAnalyse(aPI: Int64; aUlfd: Integer; var aNotizen: string; aConnection: TAdoConnection): Boolean; static;
-    class procedure StaticSetGenehmigt(const aPI: string; aUlfd: Integer; aPbNr: int64; aPbKorrNr, aGenehmigt, aMitarbeiterNr: Integer; aDatum: TDatetime; aConnection: TAdoConnection; aStatus: TGenehmigungAenderStatus = genKeineAenderung); static;
+    class procedure StaticDeleteExtraFields(const aPI: string); static;
+    class function StaticSetExtraFields(aConnection: TAdoConnection; const aPI: string; aDruckKz, aOnHold, aNachMuster, aSPBVers: Integer; const aSPB_PAs: string; aSPB_Dat: TDatetime; const aSPB_Beurteilung: string; aRecID: Integer = 0): Integer; static;
+    class function StaticLadeNotizenProbenAnalyse(aPI: Int64; aUlfd: Integer; var aNotizen: string): Boolean; static;
+    class procedure StaticSetGenehmigt(const aPI: string; aUlfd: Integer; aPbNr: int64; aPbKorrNr, aGenehmigt, aMitarbeiterNr: Integer; aDatum: TDatetime; aStatus: TGenehmigungAenderStatus = genKeineAenderung); static;
     procedure SetGenehmigt(const aPI: string; aUlfd: Integer; aPbNr: int64; aPbKorrNr, aGenehmigt, aMitarbeiterNr: Integer; aDatum: TDatetime; aStatus: TGenehmigungAenderStatus = genKeineAenderung);
     procedure GenehmigungPruefauftrag(var aData: ProbenType; aPruefSatz: TPruefsatz; aResetChangeStatus: Boolean; aSaveProbe: Boolean = false);
     function LadePerPruefberichtNr(aPB: Int64; aPbVersionInt: integer): Boolean;
@@ -68,10 +66,10 @@ uses Funktion, Calls, Variants, JclStrings, uConvertDatum, Sonstig, dDB, uExcept
 {
 **************************************************************************************************************************************************************************************************************************************************** TSyncData *****************************************************************************************************************************************************************************************************************************************************
 }
-constructor TSyncData.Create(aOwner: TComponent; aConnection: TAdoConnection);
+constructor TSyncData.Create(aOwner: TComponent);
 begin
   inherited Create(aOwner);
-  fConnectionPtr := aConnection;
+
   fWhereSql := TStringList.Create;
   fProbe := TProbe.Create;
 end;
@@ -152,7 +150,7 @@ begin
     end;//if
   except
     on E : Exception
-    do LadisMessage(['TSynData.SyncGenehmigungPruefAuftraege',E.Message],mtWarning);
+    do LadisMessage(['TSynData.GenehmigungPruefAuftraege',E.Message],mtWarning);
   end;
 end;
 
@@ -517,11 +515,11 @@ begin
   end;
 end;
 
-class procedure TSyncData.StaticDeleteExtraFields(const aPI: string; aConnection: TAdoConnection);
+class procedure TSyncData.StaticDeleteExtraFields(const aPI: string);
 var
   mSyncData : TSyncData;
 begin
-  mSyncData := TSyncData.Create(nil,aConnection);
+  mSyncData := TSyncData.Create(nil);
   try
     mSyncData.DeleteExtraFields(aPI);
   finally
@@ -529,12 +527,12 @@ begin
   end;
 end;
 
-class procedure TSyncData.StaticGenehmigungPruefAuftraege(aProbenSatzNr, aMonatJahr: Integer; var aData: ProbenType; aStatus: array of TGenehmigungAenderStatus; aResetChangeStatus: Boolean; aConnection: TAdoConnection; aUlfd: Integer = 0);
+class procedure TSyncData.StaticGenehmigungPruefAuftraege(aProbenSatzNr, aMonatJahr: Integer; var aData: ProbenType; aStatus: array of TGenehmigungAenderStatus; aResetChangeStatus: Boolean; aUlfd: Integer = 0);
 var
   mSyncData : TSyncData;
 begin
   // Prüfen, ob es Änderungen im Portal gibt.
-  mSyncData := TSyncData.Create(nil,aConnection);
+  mSyncData := TSyncData.Create(nil);
   try
     mSyncData.ProbenSatzNr := aProbenSatzNr;
     mSyncData.ProbeMonatJahr:= aMonatJahr;
@@ -547,12 +545,12 @@ begin
   end;
 end;
 
-class procedure TSyncData.StaticGenehmigungPruefAuftrag(var aData: ProbenType; aPruefSatz: TPruefsatz; aResetChangeStatus: Boolean; aConnection: TAdoConnection);
+class procedure TSyncData.StaticGenehmigungPruefAuftrag(var aData: ProbenType; aPruefSatz: TPruefsatz; aResetChangeStatus: Boolean);
 var
   mSyncData : TSyncData;
 begin
   // Pr�fen, ob es �nderungen im Portal gab.
-  mSyncData := TSyncData.Create(nil,aConnection);
+  mSyncData := TSyncData.Create(nil);
   try
     try
       mSyncData.GenehmigungPruefauftrag(aData,
@@ -569,11 +567,11 @@ begin
   end;
 end;
 
-class function TSyncData.StaticLadeNotizenProbenAnalyse(aPI: Int64; aUlfd: Integer; var aNotizen: string; aConnection: TAdoConnection): Boolean;
+class function TSyncData.StaticLadeNotizenProbenAnalyse(aPI: Int64; aUlfd: Integer; var aNotizen: string): Boolean;
 var
   mSyncData : TSyncData;
 begin
-  mSyncData := TSyncData.Create(nil,aConnection);
+  mSyncData := TSyncData.Create(nil);
   try
     result := mSyncData.LadeNotizenProbenAnalyse(aPI, aUlfd, aNotizen);
   finally
@@ -581,11 +579,11 @@ begin
   end;
 end;
 
-class procedure TSyncData.StaticLoescheGenehmigung(const aPI: string; aUlfd: Integer; aConnection: TAdoConnection);
+class procedure TSyncData.StaticLoescheGenehmigung(const aPI: string; aUlfd: Integer);
 var
   mSyncData : TSyncData;
 begin
-  mSyncData := TSyncData.Create(nil,aConnection);
+  mSyncData := TSyncData.Create(nil);
   try
     mSyncData.Delete(aPI, aUlfd);
   finally
@@ -593,23 +591,29 @@ begin
   end;
 end;
 
-class function TSyncData.StaticSetExtraFields(const aPI: string; aDruckKz, aOnHold, aNachMuster, aSPBVers: Integer; const aSPB_PAs: string; aSPB_Dat: TDatetime; const aSPB_Beurteilung: string; aConnection: TAdoConnection; aRecID: Integer = 0): Integer;
+class function TSyncData.StaticSetExtraFields(aConnection: TAdoConnection; const aPI: string; aDruckKz, aOnHold, aNachMuster, aSPBVers: Integer; const aSPB_PAs: string; aSPB_Dat: TDatetime; const aSPB_Beurteilung: string; aRecID: Integer = 0): Integer;
 var
   mSyncData : TSyncData;
 begin
-  mSyncData := TSyncData.Create(nil,aConnection);
+  mSyncData := TSyncData.Create(nil);
   try
+    mSyncData.qrAuftraege.Connection := aConnection;
+    mSyncData.prc_IU_ProbenExtraFields.Connection := aConnection;
+    mSyncData.prcD_wpbverlauf_Genehmigung.Connection := aConnection;
+    mSyncData.prcIU_wpbverlauf.Connection := aConnection;
+    mSyncData.prcU_wpbverlauf_Genehmigung.Connection := aConnection;
+    mSyncData.prc_D_ProbenExtraFields.Connection := aConnection;
     result := mSyncData.SetExtraFields(aPI,aDruckKz, aOnHold, aNachMuster, aSPBVers, aSPB_PAs, aSPB_Dat, aSPB_Beurteilung, aRecID);
   finally
     mSyncData.Free;
   end;
 end;
 
-class procedure TSyncData.StaticSetGenehmigt(const aPI: string; aUlfd: Integer; aPbNr: int64; aPbKorrNr, aGenehmigt, aMitarbeiterNr: Integer; aDatum: TDatetime; aConnection: TAdoConnection; aStatus: TGenehmigungAenderStatus = genKeineAenderung);
+class procedure TSyncData.StaticSetGenehmigt(const aPI: string; aUlfd: Integer; aPbNr: int64; aPbKorrNr, aGenehmigt, aMitarbeiterNr: Integer; aDatum: TDatetime; aStatus: TGenehmigungAenderStatus = genKeineAenderung);
 var
   mSyncData : TSyncData;
 begin
-  mSyncData := TSyncData.Create(nil,aConnection);
+  mSyncData := TSyncData.Create(nil);
   try
     mSyncData.SetGenehmigt(aPI, aUlfd, aPbNr, aPbKorrNr, aGenehmigt, aMitarbeiterNr, aDatum, aStatus);
   finally
@@ -697,6 +701,7 @@ end;
 
 
 end.
+
 
 
 

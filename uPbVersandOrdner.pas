@@ -61,7 +61,7 @@ begin
   fLockZielOrdner := TCriticalSection.Create();
   ZielOrdner := IncludeTrailingBackslash(aZielOrdner);
   QuellOrdner := IncludeTrailingBackslash(aQuellOrdner);
-  fPbVersandDB := TPbVersandDB.Create(DataDB.DB);
+  fPbVersandDB := TPbVersandDB.Create(DataDB.VersandCon);
   fMitarbeiterNr := aMitarbeiterNr;
   fPbVersandManager := aPbVersandManager;
 

@@ -3913,7 +3913,7 @@ begin
   mProbe := TProbe.Create();
   mVersion:= TVersion.Create;
   mVersandCheckList:= TVersandCheckList.Create;
-  mSyncData:= TSyncData.Create(fConnection, nil);
+  mSyncData:= TSyncData.Create(nil);
   try
     mAlleGenehmigtInDatei := false;
     aAnalyseDataset.First;
@@ -3972,7 +3972,6 @@ begin
                                                                            mLadisProbe,
                                                                            [TGenehmigungAenderStatus.genNichtGenehmigt,TGenehmigungAenderStatus.genGenehmigt],
                                                                            true, // aResetChangeStatus
-                                                                           fConnection,
                                                                            aAnalyseDataset.FieldByname('Ulfd').AsInteger
                                                                            );
                                  aProbe.LadisProbe := mLadisProbe;
@@ -4454,16 +4453,16 @@ begin
 
           case aVersandStatus of
             TPbVersandStatus.pbvsVersendet:
-              TPerformanceInfoData.StaticErstelleZeitpunktVersand(fConnection,
-                                                                  mPbDateiListe[j].PI,
+              TPerformanceInfoData.StaticErstelleZeitpunktVersand(mPbDateiListe[j].PI,
                                                                   mAnalyseNr, mPbDateiListe[j].ULfd,
-                                                                  mZeitpunkt);
+                                                                  mZeitpunkt,
+                                                                  fConnection);
 
             TPbVersandStatus.pbvsFertigFuerVersand:
-              TPerformanceInfoData.StaticErstelleZeitpunktFertigfuerVersand(fConnection,
-                                                                            mPbDateiListe[j].PI,
+              TPerformanceInfoData.StaticErstelleZeitpunktFertigfuerVersand(mPbDateiListe[j].PI,
                                                                             mAnalyseNr,mPbDateiListe[j].ULfd,
-                                                                            mZeitpunkt);
+                                                                            mZeitpunkt,
+                                                                            fConnection);
           end; // case
         end; // for
       end; // for

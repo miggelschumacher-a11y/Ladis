@@ -42,7 +42,7 @@ constructor TBasisKunde.Create();
 begin
   inherited Create;
   fKundeSelectQuery := TADOQuery.Create(nil);
-  fKundeSelectQuery.Connection := DataDB.DB;
+  fKundeSelectQuery.Connection := DataDB.MainCon;
   fKundeSelectQuery.Prepared := true;
 
   fKundeSelectSql := TStringlist.Create;

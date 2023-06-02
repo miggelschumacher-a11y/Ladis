@@ -40,7 +40,7 @@ constructor TLfdnr.Create;
 begin
   inherited Create;
   fqLastLfdNr := TADOQuery.Create(nil);
-  fqLastLfdNr.Connection := DataDB.DB;
+  fqLastLfdNr.Connection := DataDB.MainCon;
   fqLastLfdNr.Sql.Add('select id, typ ,datum , nr');
 //  fqLastLfdNr.Sql.Add('from Lfdnr WITH (ROWLOCK HOLDLOCK )');
   fqLastLfdNr.Sql.Add('from Lfdnr WITH (XLOCK)');
@@ -53,7 +53,7 @@ begin
   fqLastLfdNr.Prepared := true;
 
   fqServerDate := TADOQuery.Create(nil);
-  fqServerDate.Connection := DataDB.DB;
+  fqServerDate.Connection := DataDB.MainCon;
   fqServerDate.Sql.Add('select GetDate() as ServerDate');
   fqServerDate.Prepared := true;
 end;
@@ -109,7 +109,7 @@ var
   mVon, mBis : Integer;
   I: Integer;
 begin
-  DataDB.DB.BeginTrans;
+  DataDB.MainCon.BeginTrans;
   try
     HoleFreieLfdNrVonBis(aLfdNrTyp, aDatum, mVon, mBis, aAnzahl);
     for I := mVon to mBis do
@@ -117,7 +117,7 @@ begin
       aLfdNrListe.Add(IntToStr(i));
     end;
   finally
-    DataDB.DB.CommitTrans;
+    DataDB.MainCon.CommitTrans;
   end;
 end;
 
@@ -127,7 +127,7 @@ var
 begin
   mQuery := TADOQuery.Create(nil);
   try
-    mQuery.Connection := DataDB.DB;
+    mQuery.Connection := DataDB.MainCon;
     mQuery.Sql.Add('insert into LfdNr( typ ,datum , nr)values(:typ ,:datum , :nr)');
     mQuery.Parameters.ParamByName('Typ').Direction := TParameterDirection.pdInput;
     mQuery.Parameters.ParamByName('Typ').DataType := ftString;
@@ -208,7 +208,7 @@ var
 begin
   mQuery := TADOQuery.Create(nil);
   try
-    mQuery.Connection := DataDB.DB;
+    mQuery.Connection := DataDB.MainCon;
     mQuery.Sql.Add('update LfdNr set');
     mQuery.Sql.Add(' Nr = :Nr');
     mQuery.Sql.Add('where ID = :ID');

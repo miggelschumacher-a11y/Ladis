@@ -144,15 +144,15 @@ begin
   fMsgWin := aMsgWin;
 
   fQR_Buchung := TADOQuery.Create(nil);
-  fQR_Buchung.Connection:= DataDB.DB;
+  fQR_Buchung.Connection:= DataDB.MainCon;
   fQR_Buchung.Prepared := true;
 
   fQR_Beleg:= TADOQuery.Create(nil);
-  fQR_Beleg.Connection:= DataDB.DB;
+  fQR_Beleg.Connection:= DataDB.MainCon;
   fQR_Beleg.Prepared := true;
 
   fQR_Keyword := TADOQuery.Create(nil);
-  fQR_Keyword.Connection:= DataDB.DB;
+  fQR_Keyword.Connection:= DataDB.MainCon;
   fArtikelManager := TArtikelManager.Create();
 end;
 

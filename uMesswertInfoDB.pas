@@ -66,7 +66,7 @@ constructor TMesswertInfoDB.Create;
 begin
   inherited Create;
   fqMesswertInfo := TADOQuery.Create(nil);
-  fqMesswertInfo.Connection := DataDB.DB;
+  fqMesswertInfo.Connection := DataDB.MainCon;
   fqMesswertInfo.Prepared := true;
 
   fSelectSqlMesswerteInfo := TStringlistEx.Create();
@@ -94,7 +94,7 @@ begin
  // LadisSaveToFile(fSelectSqlMesswerteInfo);
 
   fqInsertMesswertInfo := TADOQuery.Create(nil);
-  fqInsertMesswertInfo.Connection := DataDB.DB;
+  fqInsertMesswertInfo.Connection := DataDB.MainCon;
   fqInsertMesswertInfo.SQL.Add('insert into ImpMesswertInfo_V');
   fqInsertMesswertInfo.SQL.Add('(');
   fqInsertMesswertInfo.SQL.Add(' AngelegtVon');
@@ -124,11 +124,11 @@ begin
   fqInsertMesswertInfo.Prepared := true;
 
   fqDeleteMesswertInfo := TADOQuery.Create(nil);
-  fqDeleteMesswertInfo.Connection := DataDB.DB;
+  fqDeleteMesswertInfo.Connection := DataDB.MainCon;
   fqDeleteMesswertInfo.Prepared := true;
 
   fqUpdateMesswertInfo := TADOQuery.Create(nil);
-  fqUpdateMesswertInfo.Connection := DataDB.DB;
+  fqUpdateMesswertInfo.Connection := DataDB.MainCon;
   fWhereDeleteMesswertInfo := TStringlistEx.Create();
   fDeleteSqlMesswertInfo := TStringlistEx.Create();
   fDeleteSqlMesswertInfo.Add('delete from ImpMesswertInfo_V where 1=1');
