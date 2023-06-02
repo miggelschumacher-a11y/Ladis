@@ -103,7 +103,6 @@
 			<DCC_GenerateStackFrames>true</DCC_GenerateStackFrames>
 		</PropertyGroup>
 		<PropertyGroup Condition="'$(Cfg_2_Win32)'!=''">
-			<Debugger_RunParams>/ISEB /REPARATUR</Debugger_RunParams>
 			<DCC_DebugInfoInTds>true</DCC_DebugInfoInTds>
 			<DCC_DebugInfoInExe>true</DCC_DebugInfoInExe>
 			<ILINK_FullDebugInfo>true</ILINK_FullDebugInfo>
@@ -1013,9 +1012,9 @@
 							<Operation>1</Operation>
 						</Platform>
 					</DeployClass>
-					<ProjectRoot Name="$(PROJECTNAME)" Platform="Win32"/>
 					<ProjectRoot Name="$(PROJECTNAME)" Platform="OSX32"/>
 					<ProjectRoot Name="$(PROJECTNAME)" Platform="Win64"/>
+					<ProjectRoot Name="$(PROJECTNAME)" Platform="Win32"/>
 				</Deployment>
 				<UnitTesting>
 					<TestProjectName>C:\Projekte\LaDIS_Test\Test\LadisTests.dproj</TestProjectName>

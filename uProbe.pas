@@ -11,6 +11,10 @@ uses
   System.Generics.Defaults, uAnalyseDB, uNummernliste, uBasisList, uLadisProgressForm;
 
 type
+TPbPruefResult = (pfrKeineSuche,
+                  pfrProbeNichtGeladen,
+                  pfrFalscheProbeGeladen,
+                 );
   TVorgabeTageFn = function (out aVorgabeTage : integer): Boolean of object;
   EUngueltigesDatum = class(ELadisException)
   end;
@@ -141,6 +145,14 @@ type
     Wenn nichts angepasst werden musste, wird false zurückgegeben.
     }
     function Repair(aPruefSatzListe: TPruefsatzListe; aNurPruefen: Boolean; aProtokoll: TStringlist = nil): Boolean;
+    {{
+    Prüft und koorigiert gebenenfalls die Felder PBDat und PBLfd des ProbenPrueftrages und des Pruefsatzes.
+    }
+    function PruefePB(var aPruefAuftrag: TPruefauftrag; aPruefSatz: TPruefsatz): Boolean;
+    {{
+    Prüft und koorigiert gebenenfalls die Felder PBDat und PBLfd des ProbenPrueftrages und des Pruefsatzes.
+    }
+    function PruefePbPrim(aPbDat, aPbLfd: Integer; out aPI: string): TPbPruefResult;
     property KundenAuftrag: string read fKundenAuftrag write fKundenAuftrag;
     property LadisProbe: ProbenType read fLadisProbe write SetLadisProbe;
     property MonatJahr: Word read fMonatJahr write fMonatJahr;
@@ -703,6 +715,91 @@ begin
   end;//for
 end;
 
+{{
+Prüft und koorigiert gebenenfalls die Felder PBDat und PBLfd des ProbenPrueftrages und des Pruefsatzes.
+}
+function TProbe.PruefePB(var aPruefAuftrag: TPruefauftrag; aPruefSatz: TPruefsatz): Boolean;
+var
+  mArbeitsProbe: TProbe;
+  mPBDat: Integer;
+  mPBLfd: Integer;
+begin
+  mPBLfd := 0;
+  mPBDat := 0;
+  mArbeitsProbe := TProbe.Create();
+  try
+    if (aPruefAuftrag.PBDat > 0)
+    and(aPruefAuftrag.PBLfd > 0)
+    then begin
+      if mArbeitsProbe.LoadProbePerPB(TPruefSatz.StaticGetPB(aPruefAuftrag.PBDat,
+                                                             aPruefAuftrag.PBLfd)
+                                      false // aMitPruefSatz
+                                      )
+      then begin
+        if(aArbeitsProbe.GetPI = GetPI)
+        then begin
+          mPBDat:= aPruefAuftrag.PBDat;
+          mPBLfd:= aPruefAuftrag.PBLfd;
+        end; // if
+      end; // if
+    end; // if
+
+    and(aArbeitsProbe.GetPI = GetPI)
+    then begin
+    end;
+
+    if(aPruefSatzPtr.LadisPruefSatz.PBDat > 0)
+    and(aPruefSatzPtr.LadisPruefSatz.PBLfd > 0)
+    and not mArbeitsProbe.LoadProbePerPB(TPruefSatz.StaticGetPB(aPruefSatzPtr.LadisPruefSatz.PBDat,
+                                                                aPruefSatzPtr.LadisPruefSatz.PBLfd),
+                                        false // aMitPruefSatz
+                                        )
+    and(aArbeitsProbe.GetPI = GetPI)
+    then begin
+      mPBDat:= aPruefSatzPtr.LadisPruefSatz.PBDat;
+      mPBLfd:= aPruefSatzPtr.LadisPruefSatz.PBLfd;
+    end;//if
+  finally
+    mArbeitsProbe.Free;
+  end;
+end;
+
+{{
+Prüft und koorigiert gebenenfalls die Felder PBDat und PBLfd des ProbenPrueftrages und des Pruefsatzes.
+}
+function TProbe.PruefePbPrim(aPbDat, aPbLfd: Integer; out aPI: string): TPbPruefResult;
+var
+  mArbeitsProbe: TProbe;
+begin
+  result := pfrKeineSuche;
+  aPI := '';
+  mArbeitsProbe := TProbe.Create();
+  try
+    if (aPbDat > 0)
+    and(aPbLfd > 0)
+    then begin
+       if (not mArbeitsProbe.LoadProbePerPB(TPruefSatz.StaticGetPB(aPbDat,aPbLfd)
+                                            false // aMitPruefSatz
+                                           )
+       then begin
+         result := pfrProbeNichtGeladen;
+         exit;
+       end;//if
+
+       if (aArbeitsProbe.GetPI <> GetPI))
+       then begin
+         result := pfrFalscheProbeGeladen;
+         aPI := GetPI;
+         exit;
+       end;//if
+
+       aPI := aArbeitsProbe.GetPI;
+    end;//if
+  finally
+    mArbeitsProbe.Free;
+  end;
+end;
+
 procedure TProbe.RemoveAnalyse(aPruefSatz: TPruefsatz);
 begin
   PruefsatzListe.Remove(aPruefSatz);
@@ -721,6 +818,8 @@ var
   mLadisPruefSatz: PruefType;
   mPruefSatzGeaendert: Boolean;
   mSortUlfd: TPruefsatzListe.TSortUlfd;
+  mPBDat: Integer;
+  mPBLfd: Integer;
   //-------
   procedure DoProtokoll(const aText: string);
   begin
@@ -736,100 +835,143 @@ begin
   finally
     mSortUlfd.Free;
   end;
-  // Prüfsätze reparieren
-  for I := 1 to Length(fLadisProbe.PruefAuftrag)
-  do begin
-    mPruefSatzGeaendert := false;
-    mPruefSatzPtr := aPruefSatzListe.FindPI_Ulfd(GetPI,
-                                                 i, // Ulfd
-                                                 true // ist sortiert
-                                                 );
 
-    // Wurde der Prüfsatz gefunden?
-    if not Assigned(mPruefSatzPtr)
-    // Der Prüfsatz wurde nicht gefunden
-    then Continue;
+// Prüfsätze reparieren
+for I := 1 to Length(fLadisProbe.PruefAuftrag)
+do begin
+  mPruefSatzGeaendert := false;
+  mPruefSatzPtr := aPruefSatzListe.FindPI_Ulfd(GetPI,
+                                               i, // Ulfd
+                                               true // ist sortiert
+                                               );
 
-    mLadisPruefSatz := mPruefSatzPtr.LadisPruefSatz;
+  // Wurde der Prüfsatz gefunden?
+  if not Assigned(mPruefSatzPtr)
+  // Der Prüfsatz wurde nicht gefunden
+  then Continue;
 
-    if(fLadisProbe.PruefAuftrag[i].Art <> mPruefSatzPtr.LadisPruefSatz.AnalyseArt)
+  mLadisPruefSatz := mPruefSatzPtr.LadisPruefSatz;
+
+  if(fLadisProbe.PruefAuftrag[i].Art <> mPruefSatzPtr.LadisPruefSatz.AnalyseArt)
+  then begin
+    if not aNurPruefen
     then begin
-      DoProtokoll(Format('PI %s -> Pruefsatz.AnalysArt von %d zu ProbePruefauftrag.Art %d geändert.',
-                        [GetPI,
-                        fLadisProbe.PruefAuftrag[i].Art,
-                        mLadisPruefSatz.AnalyseArt
-                        ]));
-      if not aNurPruefen
-      then begin
-        mPruefSatzGeaendert := true;
-        mLadisPruefSatz.AnalyseArt := fLadisProbe.PruefAuftrag[i].Art;
-      end;//if
-    end;//if
+      mPruefSatzGeaendert := true;
+      DoProtokoll(Format('PI %s Ulfd %d -> Pruefsatz.AnalysArt von %d zu ProbePruefauftrag.Art %d geändert.',
+                  [GetPI,
+                   mLadisPruefSatz.Ulfd,
+                   fLadisProbe.PruefAuftrag[i].Art,
+                   mLadisPruefSatz.AnalyseArt
+                   ]));
+      mLadisPruefSatz.AnalyseArt := fLadisProbe.PruefAuftrag[i].Art;
+    end
+    else DoProtokoll(Format('PI %s Ulfd %d -> Pruefsatz.AnalysArt %d und ProbePruefauftrag.Art %d sind ungleich.',
+                     [GetPI,
+                      mLadisPruefSatz.Ulfd,
+                     fLadisProbe.PruefAuftrag[i].Art,
+                      mLadisPruefSatz.AnalyseArt
+                     ]));
+  end;//if
 
-    if (fLadisProbe.PruefAuftrag[i].PBDat <> mPruefSatzPtr.LadisPruefSatz.PBDat)
+  mPBDat:= 0;
+  mPBLfd:= 0;
+
+  PruefePB(fLadisProbe.PruefAuftrag[i],
+           mPruefSatzPtr);
+  //
+
+  if (fLadisProbe.PruefAuftrag[i].PBDat <> mPBDat)
+  then begin
+    if not aNurPruefen
     then begin
-      DoProtokoll(Format('PI %s -> Pruefsatz.PBDat von %d zu ProbePruefauftrag.PBDat %d geändert.',
+      mPruefSatzGeaendert := true;
+      DoProtokoll(Format('PI %s Ulfd %d -> Pruefsatz.PBDat von %d zu ProbePruefauftrag.PBDat %d geändert.',
                         [GetPI,
+                        mLadisPruefSatz.Ulfd,
                         fLadisProbe.PruefAuftrag[i].PBDat,
                         mLadisPruefSatz.PBDat
                         ]));
-      if not aNurPruefen
-      then begin
-        mPruefSatzGeaendert := true;
-        mLadisPruefSatz.PBDat := fLadisProbe.PruefAuftrag[i].PbDat;
-      end;//if
-    end;//if
+      mLadisPruefSatz.PBDat := fLadisProbe.PruefAuftrag[i].PbDat;
+    end
+    else DoProtokoll(Format('PI %s Ulfd %d -> Pruefsatz.PBDat %d und ProbePruefauftrag.PBDat %d sind ungleich.',
+                      [GetPI,
+                      mLadisPruefSatz.Ulfd,
+                      fLadisProbe.PruefAuftrag[i].PBDat,
+                      mLadisPruefSatz.PBDat
+                      ]));
 
-    if(fLadisProbe.PruefAuftrag[i].PBLfd <> mPruefSatzPtr.LadisPruefSatz.PBLfd)
+  end;//if
+
+  if(fLadisProbe.PruefAuftrag[i].PBLfd <> mPruefSatzPtr.LadisPruefSatz.PBLfd)
+  then begin
+    if not aNurPruefen
     then begin
-      DoProtokoll(Format('PI %s -> Pruefsatz.PBLfd von %d zu ProbePruefauftrag.PBLfd %d geändert.',
+      mPruefSatzGeaendert := true;
+      DoProtokoll(Format('PI %s Ulfd %d -> Pruefsatz.PBLfd von %d zu ProbePruefauftrag.PBLfd %d geändert.',
                         [GetPI,
+                        mLadisPruefSatz.Ulfd,
                         fLadisProbe.PruefAuftrag[i].PBLfd,
                         mLadisPruefSatz.PBLfd
                         ]));
-      if not aNurPruefen
-      then begin
-        mPruefSatzGeaendert := true;
-        mLadisPruefSatz.PBLfd := fLadisProbe.PruefAuftrag[i].PBLfd;
-      end;//if
-    end;//if
-
-    if(fLadisProbe.PruefAuftrag[i].Status <> mPruefSatzPtr.LadisPruefSatz.Status)
-    then begin
-      DoProtokoll(Format('PI %s -> Pruefsatz.Status von %d zu ProbePruefauftrag.Status %d geändert.',
+      mLadisPruefSatz.PBLfd := fLadisProbe.PruefAuftrag[i].PBLfd;
+    end
+    else DoProtokoll(Format('PI %s Ulfd %d -> Pruefsatz.PBLfd %d und ProbePruefauftrag.PBLfd %d sind ungleich.',
                         [GetPI,
+                        mLadisPruefSatz.Ulfd,
+                        fLadisProbe.PruefAuftrag[i].PBLfd,
+                        mLadisPruefSatz.PBLfd
+                        ]));
+  end;//if
+
+  if(fLadisProbe.PruefAuftrag[i].Status <> mPruefSatzPtr.LadisPruefSatz.Status)
+  then begin
+    if not aNurPruefen
+    then begin
+      mPruefSatzGeaendert := true;
+      DoProtokoll(Format('PI %s Ulfd %d -> Pruefsatz.Status von %d zu ProbePruefauftrag.Status %d geändert.',
+                        [GetPI,
+                        mLadisPruefSatz.Ulfd,
                         fLadisProbe.PruefAuftrag[i].Status,
                         mLadisPruefSatz.Status
                         ]));
-      if not aNurPruefen
-      then begin
-        mPruefSatzGeaendert := true;
-        mLadisPruefSatz.Status := fLadisProbe.PruefAuftrag[i].Status;
-      end;//if
-    end;//if
-
-    if (fLadisProbe.PruefAuftrag[i].PruefErgebnis <> mPruefSatzPtr.LadisPruefSatz.GesamtErgebnis)
-    then begin
-      DoProtokoll(Format('PI %s -> Pruefsatz.PruefErgebnis von %d zu ProbePruefauftrag.PruefErgebnis %d geändert.',
+      mLadisPruefSatz.Status := fLadisProbe.PruefAuftrag[i].Status;
+    end
+    else DoProtokoll(Format('PI %s Ulfd %d -> Pruefsatz.Status %d und ProbePruefauftrag.Status %d sind ungleich.',
                         [GetPI,
+                        mLadisPruefSatz.Ulfd,
+                        fLadisProbe.PruefAuftrag[i].Status,
+                        mLadisPruefSatz.Status
+                        ]));
+  end;//if
+
+  if (fLadisProbe.PruefAuftrag[i].PruefErgebnis <> mPruefSatzPtr.LadisPruefSatz.GesamtErgebnis)
+  then begin
+    if not aNurPruefen
+    then begin
+      mPruefSatzGeaendert := true;
+      DoProtokoll(Format('PI %s Ulfd %d -> Pruefsatz.PruefErgebnis von %d zu ProbePruefauftrag.PruefErgebnis %d geändert.',
+                        [GetPI,
+                        mLadisPruefSatz.Ulfd,
                         fLadisProbe.PruefAuftrag[i].PruefErgebnis,
                         mLadisPruefSatz.GesamtErgebnis
                         ]));
-      if not aNurPruefen
-      then begin
-        mPruefSatzGeaendert := true;
-        mLadisPruefSatz.GesamtErgebnis := fLadisProbe.PruefAuftrag[i].PruefErgebnis;
-      end;//if
-    end;//if
+      mLadisPruefSatz.GesamtErgebnis := fLadisProbe.PruefAuftrag[i].PruefErgebnis;
+    end
+    else DoProtokoll(Format('PI %s Ulfd %d -> Pruefsatz.PruefErgebnis %d und ProbePruefauftrag.PruefErgebnis %d sind ungleich.',
+                        [GetPI,
+                        mLadisPruefSatz.Ulfd,
+                        fLadisProbe.PruefAuftrag[i].PruefErgebnis,
+                        mLadisPruefSatz.GesamtErgebnis
+                        ]));
+  end;//if
 
-    result := result or mPruefSatzGeaendert;
+  result := result or mPruefSatzGeaendert;
 
-    if mPruefSatzGeaendert
-    then begin
-      mPruefSatzPtr.LadisPruefSatz := mLadisPruefSatz;
-      mPruefSatzPtr.SavePruefSatz();
-    end;
-
+  if mPruefSatzGeaendert
+  then begin
+    mPruefSatzPtr.LadisPruefSatz := mLadisPruefSatz;
+    mPruefSatzPtr.SavePruefSatz();
+  end;
 // Art            : integer;  // Nr der Analyseart, 0=Leersatz
 //     PaNr           : integer;  // wird beim Anlegen vergeben
 //     PBDat          : TTag;
