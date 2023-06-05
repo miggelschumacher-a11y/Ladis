@@ -17,6 +17,8 @@ type
     property MethodeData: TMethodeData read fMethodeData;
   end;
 
+var
+  gMethodenManager: TMethodenManager;
 
 implementation
 
@@ -44,6 +46,7 @@ begin
     aMethode.Nummer := aNummer;
     aMethode.TextDEU.Text := MethodeData.MethodeQuery.FieldByName('VerfahrenExD').AsString;
     aMethode.TextEN.Text := MethodeData.MethodeQuery.FieldByName('VerfahrenExE').AsString;
+    MethodeData.MethodeQuery.Close;
   end;//if
 end;
 

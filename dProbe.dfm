@@ -1,37 +1,37 @@
 object ProbeData: TProbeData
   OldCreateOrder = False
   OnCreate = DataModuleCreate
-  Height = 297
+  Height = 400
   Width = 657
   object qrArbeit: TADOQuery
-    Connection = DataDB.DB
+    Connection = Connection
     Parameters = <>
-    Left = 104
-    Top = 48
+    Left = 56
+    Top = 72
   end
   object prcD_ProbePruefauftragDuplikate: TADOStoredProc
-    Connection = DataDB.DB
+    Connection = Connection
     ProcedureName = 'D_ProbePruefauftragDuplikate'
     Parameters = <>
-    Left = 352
-    Top = 96
+    Left = 304
+    Top = 120
   end
   object prcD_PruefDuplikate: TADOStoredProc
-    Connection = DataDB.DB
+    Connection = Connection
     ProcedureName = 'D_PruefDuplikate'
     Parameters = <>
-    Left = 352
-    Top = 152
+    Left = 304
+    Top = 176
   end
   object prcD_ProbenDuplikate: TADOStoredProc
-    Connection = DataDB.DB
+    Connection = Connection
     ProcedureName = 'D_ProbenDuplikate'
     Parameters = <>
-    Left = 352
-    Top = 40
+    Left = 304
+    Top = 64
   end
   object qrProbeDup: TADOQuery
-    Connection = DataDB.DB
+    Connection = Connection
     Parameters = <
       item
         Name = 'AbPI'
@@ -50,11 +50,11 @@ object ProbeData: TProbeData
       #9#9#9'  '#9'    group by PiNr having count(PiNr) > 1'
       #9#9#9'     )'
       'order by piNr')
-    Left = 104
-    Top = 112
+    Left = 56
+    Top = 136
   end
   object qrProbepruefAuftragDup: TADOQuery
-    Connection = DataDB.DB
+    Connection = Connection
     Parameters = <
       item
         Name = 'AbPI'
@@ -77,11 +77,11 @@ object ProbeData: TProbeData
       ') m on m.PiNr = ppa.PiNr'
       '   and m.P_ulfd = ppa.P_ulfd'
       '   order by ppa.PiNr, ppa.P_ulfd')
-    Left = 104
-    Top = 160
+    Left = 56
+    Top = 184
   end
   object qrPruefDup: TADOQuery
-    Connection = DataDB.DB
+    Connection = Connection
     Parameters = <
       item
         Name = 'AbPI'
@@ -107,7 +107,13 @@ object ProbeData: TProbeData
       'order by pr.PiNr,'
       '         pr.ulfd'
       '')
-    Left = 104
-    Top = 216
+    Left = 56
+    Top = 240
+  end
+  object Connection: TADOConnection
+    LoginPrompt = False
+    BeforeConnect = ConnectionBeforeConnect
+    Left = 56
+    Top = 16
   end
 end

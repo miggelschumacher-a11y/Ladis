@@ -1292,14 +1292,14 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
 //MD 31.01.2012 Ende
     const cMaxLengthLegendRow = 6.5;
     var
-      mMethodenManager: TMethodenManager;
+//      mMethodenManager: TMethodenManager;
       mMethode: TMethode;
       mMethodeText: string;
     begin
       // 1. Teil: Ergebnis lt. Analysenart holen und auswerten
       if Formularart in [3,4] then exit; // Ergebnis nicht beim AI
 
-      mMethodenManager:= TMethodenManager.Create(Application);
+//      mMethodenManager:= TMethodenManager.Create(Application);
       mErgebnisExt := TStringlist.Create;
       try
         Stl:=TStringlist.Create;
@@ -1441,7 +1441,7 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
 
             mMethode:= TMethode.Create;
             try
-              if mMethodenManager.FindMethode(ValNr(MethodenStl[i]), mMethode)
+              if gMethodenManager.FindMethode(ValNr(MethodenStl[i]), mMethode)
               then begin
                 if (Sprache=1)
                 then hStl.AddStrings(mMethode.TextEN)
@@ -1732,7 +1732,7 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
                   end;
             end;
       finally
-        mMethodenManager.Free;
+//        mMethodenManager.Free;
         mErgebnisExt.Free;
       end;
     end;

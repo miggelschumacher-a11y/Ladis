@@ -5,7 +5,6 @@ object PollenanalyseData: TPollenanalyseData
   Height = 261
   Width = 301
   object qrPDF01: TADOQuery
-    Connection = DataDB.DB
     CursorType = ctStatic
     Parameters = <>
     SQL.Strings = (
@@ -14,7 +13,6 @@ object PollenanalyseData: TPollenanalyseData
     Top = 96
   end
   object qrKonfig: TADOQuery
-    Connection = DataDB.DB
     CursorType = ctStatic
     Parameters = <>
     SQL.Strings = (
@@ -23,7 +21,6 @@ object PollenanalyseData: TPollenanalyseData
     Top = 152
   end
   object qrPDF02: TADOQuery
-    Connection = DataDB.DB
     CursorType = ctStatic
     Parameters = <
       item
@@ -50,7 +47,6 @@ object PollenanalyseData: TPollenanalyseData
     Top = 96
   end
   object qrMaxID: TADOQuery
-    Connection = DataDB.DB
     CursorType = ctStatic
     Parameters = <
       item
@@ -81,16 +77,10 @@ object PollenanalyseData: TPollenanalyseData
     Left = 176
     Top = 152
   end
-  object ADOQuery1: TADOQuery
-    Connection = DataDB.DB
-    CursorType = ctStatic
-    Parameters = <>
-    SQL.Strings = (
-      'select a.*, b.pi from PollenAnalyseMst a '
-      'join [dbo].[PollenanalysePI] b on b.id = a.Fk_PollenanalysePI '
-      'where 1=1 '
-      'and a.Referenz = '#39'1'#39)
-    Left = 176
-    Top = 40
+  object Connection: TADOConnection
+    LoginPrompt = False
+    BeforeConnect = ConnectionBeforeConnect
+    Left = 80
+    Top = 24
   end
 end

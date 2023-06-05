@@ -57,13 +57,13 @@ begin
   fSelectSql.Add('where 1= 1');
 
   fSelectQuery := TAdoQuery.Create(nil);
-  fSelectQuery.Connection:= DataDB.MainCon;
+  fSelectQuery.Connection:= DataDB.AnalyseCon;
   fSelectQuery.Prepared := true;
   fSelectQuery.OnNewRecord := onNewRecord;
 
   fUpdateAnalyse := TADOStoredProc.Create(nil);
   fUpdateAnalyse.ProcedureName := 'prcIU_Analyse';
-  fUpdateAnalyse.Connection:= DataDB.MainCon;
+  fUpdateAnalyse.Connection:= DataDB.AnalyseCon;
   fUpdateAnalyse.Parameters.Refresh;
 
   fWhereSql := TStringList.Create();
@@ -179,8 +179,8 @@ begin
    //   LadisSaveToFile(aQuery.SQL);
       aQuery.Open;
     except
-      on E : Exception do
-        raise Exception.CreateFmt('TAnalyse.LadeDaten'+#13#10+'%s',[E.Message]);
+      on E : Exception
+      do raise Exception.CreateFmt('TAnalyseDB.LadeDaten'+#13#10+'%s',[E.Message]);
     end;
   finally
     aQuery.EnableControls;

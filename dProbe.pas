@@ -16,7 +16,9 @@ type
     qrProbeDup: TADOQuery;
     qrProbepruefAuftragDup: TADOQuery;
     qrPruefDup: TADOQuery;
+    Connection: TADOConnection;
     procedure DataModuleCreate(Sender: TObject);
+    procedure ConnectionBeforeConnect(Sender: TObject);
   public
     procedure LoescheProbenDuplikate(aAbDatum: TDateTime; aAfterDelDup: TAfterDelDup = nil);
     procedure LoescheProbePruefauftragDuplikate(aAbDatum: TDateTime; aAfterDelDup: TAfterDelDup = nil);
@@ -37,6 +39,11 @@ uses Funktion, uException, uProbe, dDB;
 {
 **************************************************************************************************************************************************************************************************************************************************** TProbeData ****************************************************************************************************************************************************************************************************************************************************
 }
+procedure TProbeData.ConnectionBeforeConnect(Sender: TObject);
+begin
+  Connection.ConnectionString := DataDB.MainCon.ConnectionString;
+end;
+
 procedure TProbeData.DataModuleCreate(Sender: TObject);
 begin
   prcD_ProbenDuplikate.Parameters.Refresh;

@@ -548,7 +548,7 @@ uses
 // uPrintPDF,
  ShellApi, uWirkstoffForm,   System.IOUtils, uMitarbeiterOrdner, uKonfig, uPbVersandForm, uException, uLafaktuManager,
   Probe4, JclSysInfo, uPbVersand, uPruefsatz, Math, uLafaktuExportForm,
-  uPruefBrow, Kunden2, uGlimsImportForm, uMailManager, uAutoActionDB, uProbeManager, uLadisProgressForm, dDB;
+  uPruefBrow, Kunden2, uGlimsImportForm, uMailManager, uAutoActionDB, uProbeManager, uLadisProgressForm, dDB, uMethodenManager;
 
 
 {$R *.DFM}
@@ -1504,6 +1504,9 @@ begin
     if not Assigned(DataDB)
     // then Application.CreateForm(TDataDB,DataDB);
     then DataDB :=  TDataDB.Create(self);
+
+    if not Assigned(gMethodenManager)
+    then gMethodenManager:= TMethodenManager.Create(Application);
 
     DataDB.MainCon.Close;
     DataDB.MainCon.Open;

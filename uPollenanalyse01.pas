@@ -136,7 +136,13 @@ begin
       mSprachen[Length(mSprachen)-1] := mSp;
     end;
 
-    FPDF_Viewer := TPollenanalyseData.PrepPDF(self.Owner, FPoaReferenz,FAnalyseNr,mSprachen,mTemp);
+    FPDF_Viewer := TPollenanalyseData.StaticPrepPDF(self.Owner,
+                                                    FPoaReferenz,
+                                                    FAnalyseNr,
+                                                    mSprachen,
+                                                    nil, // Connection
+                                                    mTemp
+                                                    );
     for I := 0 to mTemp.Count-1 do
       ListBox1.Items.Add(ExtractFileName(mTemp[i]));
   finally

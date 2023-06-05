@@ -3,7 +3,7 @@ object MethodeData: TMethodeData
   Height = 232
   Width = 332
   object MethodeQuery: TADOQuery
-    Connection = DataDB.DB
+    Connection = DataDB.MainCon
     CursorType = ctStatic
     Parameters = <>
     SQL.Strings = (
@@ -22,7 +22,7 @@ object MethodeData: TMethodeData
       '      ,Selektion'
       '  FROM methode'
       '')
-    Left = 72
+    Left = 104
     Top = 88
   end
 end

@@ -23,7 +23,7 @@ type
   TProbeManager = class(TInterfacedObject)
   private
     const
-      cProtokollDatei = 'Duplikat-Protokoll';
+      cProtokollDatei = 'Repair-Protokoll';
       cProtokollDateiExt = 'txt';
     var
       fLadisDB: TLadisDB;
@@ -826,7 +826,7 @@ begin
                                aNurInfo
                                );
 // TODO -cReparatur: Probeprüfauftrag  mit Prüfsatz vergleichen
-    RepairProben(false {Änderungen speichern} );
+//    RepairProben(false {Änderungen speichern} );
   end;//if
 
 //  for I := 0 to fInfoListe.Count - 1
@@ -863,7 +863,7 @@ end;
 
 function TProbeManager.GetProtokollOrdner: string;
 begin
-  result := IncludeTrailingPathDelimiter(IncludeTrailingPathDelimiter(NormDirVz) + 'Duplikat-Protokolle');
+  result := IncludeTrailingPathDelimiter(IncludeTrailingPathDelimiter(NormDirVz) + 'Repair-Protokolle');
 end;
 
 procedure TProbeManager.LadeEinenPruefauftrag(const aPI: string; aUlfd: Integer);

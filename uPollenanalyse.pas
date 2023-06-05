@@ -48,13 +48,13 @@ type
     qrKonfig: TADOQuery;
     qrPDF02: TADOQuery;
     qrMaxID: TADOQuery;
-    ADOQuery1: TADOQuery;
+    Connection: TADOConnection;
     procedure DataModuleCreate(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
+    procedure ConnectionBeforeConnect(Sender: TObject);
   private
-    fprpConnectionString01: string;
     FFilenames: TStringList;
-    procedure setConnectionString;
+    fConnectionPtr: TAdoConnection;
     function ladePI(aPara : TStringlist): Int64; overload;
     procedure SavePDFtoFile01(const aOrdner, aFeld, aSprachKuezrel : string; aAnalyseNr : Integer);
     procedure SavePDFtoFile02(const aOrdner : string; aAnalyseNr : Integer; aSprache : TSprache);
@@ -62,23 +62,23 @@ type
   public
     type
       TStatus = ( Ohne, Bearbeitbar, Abgeschlossen);
-    class function StaticPruefVersion(aReferenz: Cardinal; out aMaxReferenz: Cardinal; aPI: Int64; aSprachen: array of TSprache; aZielTypen: array of TZielTyp): TPollenanalyseSuchResult; static;
+    constructor Create(aOwner: TComponent; aConnection: TAdoConnection = nil); reintroduce;
+    class function StaticPruefVersion(aReferenz: Cardinal; out aMaxReferenz: Cardinal; aPI: Int64; aSprachen: array of TSprache; aZielTypen: array of TZielTyp; aConnection: TAdoConnection): TPollenanalyseSuchResult; static;
     class procedure SaveToFile(const aOrdner : string; aPara : TStringlist; aAnalyseNr : Integer); static;
     class function SuchePOA(aPara : TStringlist): Cardinal; overload; static;
     class function SuchePOA(aID : Integer): Cardinal; overload; static;
     class function SuchePOAinPI(aPI : Cardinal): Cardinal; static;
     function LadeID(aReferenz: Cardinal; aSources : array of TDataSource; aStatus : TStatus): Integer;
     class function GetMaxID(aPI : Int64): Integer;
-    class function PoaExists(aID : Integer): Boolean;
-    class function StaticIsAbgeschlossen(aReferenz : Integer): Boolean;
-    class function LadePI(aReferenz : Cardinal): Int64; overload;
-    class function PrepPDF(aOwner: TComponent; aPoaRef: Int64; aAnalyseNr : Integer; aSprachen : array of TSprache; aFileNames : TStrings = nil): TShowPDF;
-    class function PrepMultiPDF(aOwner: TComponent; aPara, aMeldungen : TStringlist): TShowPDF;
-    class function StaticGetPoaData(aReferenz : Cardinal; aStream : TMemoryStream; aSprachen : array of TSprache; aZielTyp : TZielTyp): Boolean;
+    class function StaticPoaExists(aID: Integer; aConnection: TAdoConnection = nil): Boolean;
+    class function StaticIsAbgeschlossen(aReferenz: Integer; aConnection: TAdoConnection): Boolean;
+    class function StaticLadePI(aReferenz: Cardinal; aConnection: TAdoConnection = nil): Int64; overload;
+    class function StaticPrepPDF(aOwner: TComponent; aPoaRef: Int64; aAnalyseNr: Integer; aSprachen: array of TSprache; aConnection: TAdoConnection; aFileNames: TStrings = nil): TShowPDF;
+    class function StaticPrepMultiPDF(aOwner: TComponent; aPara, aMeldungen: TStringlist; aConnection: TAdoConnection): TShowPDF;
+    class function StaticGetPoaData(aReferenz: Cardinal; aStream: TMemoryStream; aSprachen: array of TSprache; aZielTyp: TZielTyp; aConnection: TAdoConnection): Boolean;
     function LadeMaxID(aPI : Int64; aStatus : TStatus;out oMaxRef : Cardinal): Int64;
     procedure SavePDFtoFile(const aOrdner : string; aPara : TStringlist; aAnalyseNr : Integer; aSprache : TSprache); overload;
     procedure SavePDFtoFile(const aOrdner : string; aPara : TStringlist; aAnalyseNr : Integer; aSprachen : array of TSprache); overload;
-    property prpConnectionString01: string read fprpConnectionString01;
     property prpFilenames: TStringList read FFilenames;
   end;
 
@@ -92,7 +92,7 @@ uses
   Inifiles,  TypInfo, Calls, Dialogs, Funktion, dDB;
 
 {
-********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** E_POA_Pruefbericht **********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
+************************************************************************************************************************************************************************************************************************************************ E_POA_Pruefbericht ************************************************************************************************************************************************************************************************************************************************
 }
 constructor E_POA_Pruefbericht.Create(const aText: string; aPollenanalyseSuchResult: TPollenanalyseSuchResult);
 begin
@@ -101,28 +101,30 @@ begin
 end;
 
 {
-********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TPollenanalyseData **********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
+************************************************************************************************************************************************************************************************************************************************ TPollenanalyseData ************************************************************************************************************************************************************************************************************************************************
 }
-procedure TPollenanalyseData.DataModuleCreate(Sender: TObject);
-var
-  mFs : TFileStream;
-  mData : array of Byte;
+constructor TPollenanalyseData.Create(aOwner: TComponent; aConnection: TAdoConnection = nil);
 begin
-  setConnectionString;
+  inherited Create(aOwner);
+
+  if Assigned(aConnection)
+  then fConnectionPtr := aConnection
+  else fConnectionPtr := Connection;
+
+  qrPDF01.Connection := fConnectionPtr;
+  qrPDF02.Connection := fConnectionPtr;
+  qrKonfig.Connection := fConnectionPtr;
+  qrMaxID.Connection := fConnectionPtr;
+end;
+
+procedure TPollenanalyseData.ConnectionBeforeConnect(Sender: TObject);
+begin
+  Connection.ConnectionString := DataDB.MainCon.ConnectionString;
+end;
+
+procedure TPollenanalyseData.DataModuleCreate(Sender: TObject);
+begin
   FFilenames := TStringlist.Create;
-//  mFs := TFileStream.Create('DAkkS ILAC 01.jpg',fmShareDenyNone or fmOpenRead);
-//  try
-//    SetLength(mData, mFs.Size);
-//    mFs.ReadBuffer(mData[0],mFs.Size);
-//    qrKonfig.Open;
-//    qrKonfig.Insert();
-//    qrKonfig.FieldByName('KopfLogoDateiname').Value := 'DAkkS ILAC 01.jpg';
-//    qrKonfig.FieldByName('KopfLogo').Value := mData;
-//    qrKonfig.FieldByName('KopfLogoGueltigAb').Value := now;
-//    qrKonfig.Post;
-//  finally
-//    mFs.Free;
-//  end;
 end;
 
 procedure TPollenanalyseData.DataModuleDestroy(Sender: TObject);
@@ -194,18 +196,6 @@ begin
   end;
 end;
 
-class function TPollenanalyseData.StaticIsAbgeschlossen(aReferenz : Integer): Boolean;
-var
-  mPollenanalyseData : TPollenanalyseData;
-begin
-  mPollenanalyseData := TPollenanalyseData.Create(nil);
-  try
-     result := mPollenanalyseData.LadeID(aReferenz,[], TStatus.Abgeschlossen) > 0;
-  finally
-    mPollenanalyseData.Free;
-  end;
-end;
-
 function TPollenanalyseData.LadeID(aReferenz: Cardinal; aSources : array of TDataSource; aStatus : TStatus): Integer;
 var
   i : Integer;
@@ -253,128 +243,9 @@ begin
   result := qrMaxID.FieldByName('MAX_ID').AsInteger;
 end;
 
-class function TPollenanalyseData.LadePI(aReferenz : Cardinal): Int64;
-var
-  mPollenanalyseData : TPollenanalyseData;
-  mPara : TStringlist;
-begin
-  result := 0;
-  mPollenanalyseData := TPollenanalyseData.Create(nil);
-  mPara := TStringlist.Create;
-  try
-     mPara.Values['Referenz'] := IntToStr(aReferenz);
-
-     if (mPollenanalyseData.ExecuteQuery(mPollenanalyseData.qrPDF01, mPara) > 0)
-     then result := mPollenanalyseData.qrPDF01.FieldByName('PI').AsLargeInt;
-  finally
-    mPara.Free;
-    mPollenanalyseData.Free;
-  end;
-end;
-
 function TPollenanalyseData.ladePI(aPara : TStringlist): Int64;
 begin
   result := ExecuteQuery(qrPDF01,aPara);
-end;
-
-class function TPollenanalyseData.PoaExists(aID : Integer): Boolean;
-var
-  mPollenanalyseData : TPollenanalyseData;
-begin
-  mPollenanalyseData := TPollenanalyseData.Create(nil);
-  try
-     result := mPollenanalyseData.LadeID(aID,[], TStatus.Ohne) > 0;
-  finally
-    mPollenanalyseData.Free;
-  end;
-end;
-
-class function TPollenanalyseData.PrepMultiPDF(aOwner: TComponent; aPara, aMeldungen : TStringlist): TShowPDF;
-var
-  mPollenanalyseData : TPollenanalyseData;
-  mZeile : TStringList;
-  i, mReferenz, mMaxID, mID,
-  mAnalyseNr : Integer;
-  mMaxPoaRef : Cardinal;
-  mSuchResult: TPollenanalyseSuchResult;
-  mPI64: int64;
-begin
-  result := nil;
-  mZeile := TStringList.Create;
-  mPollenanalyseData := TPollenanalyseData.Create(nil);
-  try
-    for I := 0 to aPara.Count-1 do
-    begin
-      mZeile := TStringList(aPara.Objects[i]);
-      mReferenz := StrToInt(mZeile.Values['Referenz']);
-      mID := mPollenanalyseData.LadeID(mReferenz,[], TStatus.Abgeschlossen);
-
-      StrToInt64Def(mZeile.Values['PI'], mPI64);
-      mSuchResult := StaticPruefVersion(mReferenz,
-                                        mMaxPoaRef,
-                                        mPI64,
-                                        [], // Sprachen
-                                        [] // ZielTypen
-                                        );
-
-      if(mSuchResult in [TPollenanalyseSuchResult.poaReferenzNichtGefunden,
-                         TPollenanalyseSuchResult.poaGroessereReferenzGefunden])
-      then begin
-        if(mSuchResult = TPollenanalyseSuchResult.poaReferenzNichtGefunden)
-        // Es wurde keine PI mit der Referenz gefunden
-        then aMeldungen.Add(Format('PI%s -> POA-Referenz (%d) nicht gefunden',[mZeile.Values['PI'], mReferenz]))
-        else if(mSuchResult = TPollenanalyseSuchResult.poaGroessereReferenzGefunden)
-        // Es wurde eine größere Referenz für ddie PI gefunden
-        then aMeldungen.Add(Format('PI%s -> Es gibt eine größere POA-Referenz (%d)',[mZeile.Values['PI'], mMaxPoaRef]));
-
-        // Immer in die Meldung aufnehmen, wenn einer der Fehler auftritt.
-        aMeldungen.Add('Bitte wenden Sie sich an die Fachabteilung!');
-      end;//if
-
-      mAnalyseNr := StrToInt(mZeile.Values['Art']);
-      mPollenanalyseData.SavePDFtoFile(TPath.GetTempPath,mZeile, mAnalyseNr,[TSprache.Deutsch,TSprache.Englisch]);
-    end;
-
-    if mPollenanalyseData.prpFilenames.Count > 0 then
-    begin
-      result := TShowPDF.Prepare(aOwner,mPollenanalyseData.prpFilenames,false);
-    end;
-  finally
-    mPollenanalyseData.Free;
-  end;
-end;
-
-class function TPollenanalyseData.PrepPDF(aOwner: TComponent; aPoaRef: Int64; aAnalyseNr : Integer; aSprachen : array of TSprache; aFileNames : TStrings = nil): TShowPDF;
-var
-  mPollenanalyseData : TPollenanalyseData;
-  mPara : TStringList;
-begin
-  result := nil;
-  mPara := TStringList.Create;
-  mPollenanalyseData := TPollenanalyseData.Create(nil);
-  try
-    mPara.Values['Referenz'] := IntToStr(aPoaRef);
-    if mPollenanalyseData.LadeID(aPoaRef,[],TStatus.Ohne) = 0 then
-    begin
-      LadisMessage('PrepPDF -> Keine POA-Ref gesetzt!',mtWarning);
-      exit;
-    end;
-
-    if(Length(aSprachen) = 0)then
-    begin
-      LadisMessage('PrepPDF -> Keine Sprachen gesetzt!',mtWarning);
-      exit;
-    end;
-
-    mPollenanalyseData.SavePDFtoFile(TPath.GetTempPath,mPara, aAnalyseNr, aSprachen);
-    result := TShowPDF.Prepare(aOwner,mPollenanalyseData.prpFilenames,false);
-
-    if Assigned(aFileNames)
-    then aFileNames.Assign(mPollenanalyseData.prpFilenames);
-  finally
-    mPara.Free;
-    mPollenanalyseData.Free;
-  end;
 end;
 
 procedure TPollenanalyseData.SavePDFtoFile(const aOrdner : string; aPara : TStringlist; aAnalyseNr : Integer; aSprachen : array of TSprache);
@@ -438,54 +309,7 @@ begin
   end;
 end;
 
-procedure TPollenanalyseData.setConnectionString;
-var
-  mFilePath : string;
-  mIniFile : TIniFile;
-  //
-  currEnvironment : string;
-  tmpIniKey : string;
-begin
-  mFilePath := ExtractFilePath(ParamStr(0));
-  mIniFile := TIniFile.Create(mFilePath + 'Ladis.ini');
-  try
-    //if Trim(mIniFile.ReadString('Ladis','Umgebung', '')) = 'Release' then
-    //begin
-    //  // Bei 'Release' mit der Echt-DB arbeiten
-    //  FprpConnectionString01 := 'Provider=SQLOLEDB.1;Password=Winter2015!;Persist Security Info=True;User ID=ladis;';
-    //  FprpConnectionString01 := FprpConnectionString01 + 'Initial Catalog=LadisInSQL;Data Source=EDEUBREAPP003\SQLBRE03;Use Procedure for Prepare=1;Auto Translate=True;Packet Size=4096;Workstation ID=ESEBREPC041;Use Encryption for Data=False;Tag with column collation when possible=False';
-    //end
-    //else
-    //begin
-    //  // sonst mit Test-DB.
-    //  FprpConnectionString01 := 'Provider=SQLOLEDB.1;Password=Winter2015!;Persist Security Info=True;User ID=ladis;';
-    //  FprpConnectionString01 := FprpConnectionString01 + 'Initial Catalog=Test_Ladis;Data Source=EDEUBREAPP003\SQLBRE03;Use Procedure for Prepare=1;Auto Translate=True;Packet Size=4096;Workstation ID=ESEBREPC041;Use Encryption for Data=False;Tag with column collation when possible=False';
-    //end;
-    //
-    //
-    currEnvironment := mIniFile.ReadString('Ladis','Umgebung', '');
-    FprpConnectionString01 := 'Provider=SQLOLEDB.1;Persist Security Info=True';
-    tmpIniKey := Trim(mIniFile.ReadString(currEnvironment,'Password', ''));
-    FprpConnectionString01 := FprpConnectionString01 + ';Password='+tmpIniKey;
-    tmpIniKey := Trim(mIniFile.ReadString(currEnvironment,'User', ''));
-    FprpConnectionString01 := FprpConnectionString01 + ';User ID='+tmpIniKey;
-    tmpIniKey := Trim(mIniFile.ReadString(currEnvironment,'PollenCatalog', ''));
-    FprpConnectionString01 := FprpConnectionString01 + ';Initial Catalog='+tmpIniKey;
-    tmpIniKey := Trim(mIniFile.ReadString(currEnvironment,'DataSource', ''));
-    FprpConnectionString01 := FprpConnectionString01 + ';Data Source='+tmpIniKey;
-    FprpConnectionString01 := FprpConnectionString01 + ';Use Procedure for Prepare=1';
-    FprpConnectionString01 := FprpConnectionString01 + ';Auto Translate=True';
-    FprpConnectionString01 := FprpConnectionString01 + ';Packet Size=4096';
-    FprpConnectionString01 := FprpConnectionString01 + ';Workstation ID=ESEBREPC041';
-    FprpConnectionString01 := FprpConnectionString01 + ';Use Encryption for Data=False';
-    FprpConnectionString01 := FprpConnectionString01 + ';Tag with column collation when possible=False';
-    //
-  finally
-    mIniFile.Free;
-  end;
-end;
-
-class function TPollenanalyseData.StaticGetPoaData(aReferenz : Cardinal; aStream : TMemoryStream; aSprachen : array of TSprache; aZielTyp : TZielTyp): Boolean;
+class function TPollenanalyseData.StaticGetPoaData(aReferenz: Cardinal; aStream: TMemoryStream; aSprachen: array of TSprache; aZielTyp: TZielTyp; aConnection: TAdoConnection): Boolean;
 var
   mPollenanalyseData : TPollenanalyseData;
   I: Integer;
@@ -546,7 +370,139 @@ begin
   end;
 end;
 
-class function TPollenanalyseData.StaticPruefVersion(aReferenz: Cardinal; out aMaxReferenz: Cardinal; aPI: Int64; aSprachen: array of TSprache; aZielTypen: array of TZielTyp): TPollenanalyseSuchResult;
+class function TPollenanalyseData.StaticIsAbgeschlossen(aReferenz: Integer; aConnection: TAdoConnection): Boolean;
+var
+  mPollenanalyseData : TPollenanalyseData;
+begin
+  mPollenanalyseData := TPollenanalyseData.Create(nil,aConnection);
+  try
+     result := mPollenanalyseData.LadeID(aReferenz,[], TStatus.Abgeschlossen) > 0;
+  finally
+    mPollenanalyseData.Free;
+  end;
+end;
+
+class function TPollenanalyseData.StaticLadePI(aReferenz: Cardinal; aConnection: TAdoConnection = nil): Int64;
+var
+  mPollenanalyseData : TPollenanalyseData;
+  mPara : TStringlist;
+begin
+  result := 0;
+  mPollenanalyseData := TPollenanalyseData.Create(nil);
+  mPara := TStringlist.Create;
+  try
+     mPara.Values['Referenz'] := IntToStr(aReferenz);
+
+     if (mPollenanalyseData.ExecuteQuery(mPollenanalyseData.qrPDF01, mPara) > 0)
+     then result := mPollenanalyseData.qrPDF01.FieldByName('PI').AsLargeInt;
+  finally
+    mPara.Free;
+    mPollenanalyseData.Free;
+  end;
+end;
+
+class function TPollenanalyseData.StaticPoaExists(aID: Integer; aConnection: TAdoConnection = nil): Boolean;
+var
+  mPollenanalyseData : TPollenanalyseData;
+begin
+  mPollenanalyseData := TPollenanalyseData.Create(nil,aConnection);
+  try
+     result := mPollenanalyseData.LadeID(aID,[], TStatus.Ohne) > 0;
+  finally
+    mPollenanalyseData.Free;
+  end;
+end;
+
+class function TPollenanalyseData.StaticPrepMultiPDF(aOwner: TComponent; aPara, aMeldungen: TStringlist; aConnection: TAdoConnection): TShowPDF;
+var
+  mPollenanalyseData : TPollenanalyseData;
+  mZeile : TStringList;
+  i, mReferenz, mMaxID, mID,
+  mAnalyseNr : Integer;
+  mMaxPoaRef : Cardinal;
+  mSuchResult: TPollenanalyseSuchResult;
+  mPI64: int64;
+begin
+  result := nil;
+  mZeile := TStringList.Create;
+  mPollenanalyseData := TPollenanalyseData.Create(nil);
+  try
+    for I := 0 to aPara.Count-1 do
+    begin
+      mZeile := TStringList(aPara.Objects[i]);
+      mReferenz := StrToInt(mZeile.Values['Referenz']);
+      mID := mPollenanalyseData.LadeID(mReferenz,[], TStatus.Abgeschlossen);
+
+      StrToInt64Def(mZeile.Values['PI'], mPI64);
+      mSuchResult := StaticPruefVersion(mReferenz,
+                                        mMaxPoaRef,
+                                        mPI64,
+                                        [], // Sprachen
+                                        [], // ZielTypen
+                                        aConnection
+                                        );
+
+      if(mSuchResult in [TPollenanalyseSuchResult.poaReferenzNichtGefunden,
+                         TPollenanalyseSuchResult.poaGroessereReferenzGefunden])
+      then begin
+        if(mSuchResult = TPollenanalyseSuchResult.poaReferenzNichtGefunden)
+        // Es wurde keine PI mit der Referenz gefunden
+        then aMeldungen.Add(Format('PI%s -> POA-Referenz (%d) nicht gefunden',[mZeile.Values['PI'], mReferenz]))
+        else if(mSuchResult = TPollenanalyseSuchResult.poaGroessereReferenzGefunden)
+        // Es wurde eine größere Referenz für ddie PI gefunden
+        then aMeldungen.Add(Format('PI%s -> Es gibt eine größere POA-Referenz (%d)',[mZeile.Values['PI'], mMaxPoaRef]));
+
+        // Immer in die Meldung aufnehmen, wenn einer der Fehler auftritt.
+        aMeldungen.Add('Bitte wenden Sie sich an die Fachabteilung!');
+      end;//if
+
+      mAnalyseNr := StrToInt(mZeile.Values['Art']);
+      mPollenanalyseData.SavePDFtoFile(TPath.GetTempPath,mZeile, mAnalyseNr,[TSprache.Deutsch,TSprache.Englisch]);
+    end;
+
+    if mPollenanalyseData.prpFilenames.Count > 0 then
+    begin
+      result := TShowPDF.Prepare(aOwner,mPollenanalyseData.prpFilenames,false);
+    end;
+  finally
+    mPollenanalyseData.Free;
+  end;
+end;
+
+class function TPollenanalyseData.StaticPrepPDF(aOwner: TComponent; aPoaRef: Int64; aAnalyseNr: Integer; aSprachen: array of TSprache; aConnection: TAdoConnection; aFileNames: TStrings = nil): TShowPDF;
+var
+  mPollenanalyseData : TPollenanalyseData;
+  mPara : TStringList;
+begin
+  result := nil;
+  mPara := TStringList.Create;
+  mPollenanalyseData := TPollenanalyseData.Create(nil,aConnection);
+  try
+    mPara.Values['Referenz'] := IntToStr(aPoaRef);
+    if mPollenanalyseData.LadeID(aPoaRef,[],TStatus.Ohne) = 0 then
+    begin
+      LadisMessage('PrepPDF -> Keine POA-Ref gesetzt!',mtWarning);
+      exit;
+    end;
+
+    if(Length(aSprachen) = 0)then
+    begin
+      LadisMessage('PrepPDF -> Keine Sprachen gesetzt!',mtWarning);
+      exit;
+    end;
+
+    mPollenanalyseData.SavePDFtoFile(TPath.GetTempPath,mPara, aAnalyseNr, aSprachen);
+    result := TShowPDF.Prepare(aOwner,mPollenanalyseData.prpFilenames,false);
+
+    if Assigned(aFileNames)
+    then aFileNames.Assign(mPollenanalyseData.prpFilenames);
+  finally
+    mPara.Free;
+    mPollenanalyseData.Free;
+  end;
+end;
+
+class function TPollenanalyseData.StaticPruefVersion(aReferenz: Cardinal; out aMaxReferenz: Cardinal; aPI: Int64; aSprachen: array of TSprache; aZielTypen: array of TZielTyp; aConnection: TAdoConnection): TPollenanalyseSuchResult;
 var
   mPollenanalyseData : TPollenanalyseData;
   mMaxID, mID : Integer;
@@ -556,7 +512,7 @@ begin
   result := TPollenanalyseSuchResult.poaGefunden;
   aMaxReferenz := aReferenz;
   mStream := TMemoryStream.Create;
-  mPollenanalyseData := TPollenanalyseData.Create(nil);
+  mPollenanalyseData := TPollenanalyseData.Create(nil, aConnection);
   try
      mID := mPollenanalyseData.LadeID(aReferenz,[], TStatus.Ohne);
 //     if (mID = 0)
@@ -581,7 +537,8 @@ begin
          StaticGetPoaData(aReferenz,
                           mStream,
                           aSprachen,
-                          mZielTyp);
+                          mZielTyp,
+                          aConnection);
        except
          on E: E_POA_Pruefbericht
          do begin
@@ -651,6 +608,15 @@ end;
 
 
 end.
+
+
+
+
+
+
+
+
+
 
 
 

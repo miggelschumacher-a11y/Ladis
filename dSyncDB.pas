@@ -17,8 +17,10 @@ type
     prcIU_wpbverlauf: TADOStoredProc;
     prcU_wpbverlauf_Genehmigung: TADOStoredProc;
     prc_D_ProbenExtraFields: TADOStoredProc;
+    Connection: TADOConnection;
     procedure DBxxxBeforeConnect(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
+    procedure ConnectionBeforeConnect(Sender: TObject);
   private
     fWhereSql: TStringList;
     fProbe: TProbe;
@@ -619,6 +621,11 @@ begin
   finally
     mSyncData.Free;
   end;
+end;
+
+procedure TSyncData.ConnectionBeforeConnect(Sender: TObject);
+begin
+  Connection.ConnectionString := DataDB.MainCon.ConnectionString;
 end;
 
 //function TSyncData.NeuPbVerlauf(aDatumZeitE, aDatumZeitL: TDatetime; aPbNr: Int64; aPbKorrNr, aPA: Integer; aPI: Int64; aUlfd, aAnalyseNr, aKundeNr, aLaborleiter, aPbWesen, aGenehmigt, aGenehmigtWer: Integer; aGenehmigtDat: TDatetime; const aKommentar: string; aTerminDatum: TDatetime; aAenderStatus: TGenehmigungAenderStatus): Integer;

@@ -8819,8 +8819,9 @@ begin
     begin
       if Data.PruefAuftrag[I].POA > 0 then
       begin
-        if not TPollenanalyseData.StaticIsAbgeschlossen(Data.PruefAuftrag[i].POA)then
-        begin
+        if not TPollenanalyseData.StaticIsAbgeschlossen(Data.PruefAuftrag[i].POA,
+                                                        DataDB.MainCon)
+        then begin
           LadisMessage('Pollenanalyse "'+IntTostr(Data.PruefAuftrag[i].POA)+'" ist nicht abgeschlossen.'+#13#10+
           'Daher gibt es auch noch kein PDF!',mtWarning);
           exit;
@@ -8839,7 +8840,10 @@ begin
     end;
 
 
-    FShowPDF := TPollenanalyseData.PrepMultiPDF(self, mIndexList01,mMeldungen);
+    FShowPDF := TPollenanalyseData.StaticPrepMultiPDF(self,
+                                                      mIndexList01,
+                                                      mMeldungen,
+                                                      DataDB.MainCon);
     if Assigned(FShowPDF) then
     begin
        FShowPDF.Show;
@@ -8929,7 +8933,8 @@ begin
       if FindPoaMeldeTyp(TPollenanalyseSuchResult.poaMussAbgeschlossenSein,aMeldungPOA)
       and (mPOA > 0)
       and(mAnsatz.POA_Erlaubt)
-      and not TPollenanalyseData.StaticIsAbgeschlossen(mPOA)
+      and not TPollenanalyseData.StaticIsAbgeschlossen(mPOA,
+                                                       DataDB.MainCon)
       then begin
         DoMeldung(Format('Analyse "%s"',[Strip(mAnsatz.Oberbegriff)]), mFehlerMeldungen);
         mFehlerMeldungen.Add(Format('POA %s ist nicht abgeschlossen',[IntToStr(mPOA)]));
@@ -8951,7 +8956,8 @@ begin
                                                              aPI,
                                                              aSprachen,
                                                              [TZielTyp.ztPDF,
-                                                              TZielTyp.ztDrucker]);
+                                                              TZielTyp.ztDrucker],
+                                                             DataDB.MainCon);
 
         if(mFehlerMeldungen.Count > 0)
         // Leerzeile zwischen den Analysen
@@ -9104,13 +9110,13 @@ begin
       end;
     end;
 
-    if not TPollenanalyseData.PoaExists(mNr)then
+    if not TPollenanalyseData.StaticPoaExists(mNr,DataDB.MainCon)then
     begin
       LadisMessage('Pollenanalyse "'+IntTostr(mNr)+'" existiert nicht!',mtWarning);
       exit;
     end;
 
-    mPI := TPollenanalyseData.LadePI(mNr);
+    mPI := TPollenanalyseData.StaticLadePI(mNr,DataDB.MainCon);
     TryStrToInt64(GetPiKey(Data.PIDat,Data.PILfd),mCmpPI64);
     if(mPI <> mCmpPI64) then
     begin
@@ -9379,7 +9385,8 @@ begin
                                           mTmpRef,
                                           aPI,
                                           [], // Sprachen
-                                          [] // ZielTypen
+                                          [], // ZielTypen
+                                          DataDB.MainCon
                                           );
     if (aPollenAnalyseReferenz < mTmpRef)
     and (mTmpRef > 0)
