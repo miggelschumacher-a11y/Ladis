@@ -1844,14 +1844,15 @@ begin
                end);
       end;
 
-      MailList.Add(mMail);
+    //  MailList.Add(mMail);
+      mObjectInspector.Close(olSave);
 //      if(MailList.Count = 1)then
-      mMail.Display(false);
+      mMailItem.Save;
+      mMail.Send; //Display(false);
+//      mMail.Display(false);
     except
-      on E: EOleException do
-      begin
-        LadisMessage(E.Message);
-      end;
+      on E: EOleException
+      do LadisMessage(E.Message);
     end;
   finally
     // Stop Process-Bar
@@ -3483,11 +3484,12 @@ begin
     finally
       fLockDurchsuchen.Release;
     end;
+
     fGestartetWann := now;
     fInfoTimer.Enabled := true;
 
-    if (Trim(OutOrdner) = '') then
-      OutOrdner := aOrdner;
+    if (Trim(OutOrdner) = '')
+    then OutOrdner := aOrdner;
 
     fMitInfo := aMitInfo;
     fAbbruch := false;
