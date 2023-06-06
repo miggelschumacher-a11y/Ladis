@@ -24,15 +24,15 @@ type
     function GetStartzeit: TDateTime; stdcall;
     procedure SetStartzeit(Value: TDateTime); stdcall;
   public
-    constructor Create(const aConnectionString: string; aMsgWin: THandle; aUeberschreiben: Boolean; aSiteID: Integer); reintroduce;
+    constructor Create(aConnection: TAdoConnection; aMsgWin: THandle; aUeberschreiben: Boolean; aSiteID: Integer); reintroduce;
     destructor Destroy; override;
     procedure Delete(aGLIMS_SiteID: integer; const aGLIMS_ClientId: Integer);
     procedure Import; stdcall;
     procedure Execute; override;
     function FindUploadedKunde(aGLIMS_SiteID, aGLIMS_ClientId: integer; var aLadisKundeNr: Integer): Boolean;
-    class function StaticFindUploadedKunde(const aConnectionString: string; aGLIMS_SiteID, aGLIMS_ClientId: integer; var aLadisKundeNr: Integer): Boolean; static;
+    class function StaticFindUploadedKunde(aConnection: TAdoConnection; aGLIMS_SiteID, aGLIMS_ClientId: integer; var aLadisKundeNr: Integer): Boolean; static;
     procedure LogKundeToMatch(aGLIMS_SiteID, aGLIMS_ClientId, aKundeNr: integer; aDatum: TDateTime);
-    class procedure StaticLogKundeToMatch(const aConnectionString: string; aGLIMS_SiteID, aGLIMS_ClientId, aKundeNr: integer; aDatum: TDateTime); static;
+    class procedure StaticLogKundeToMatch(aConnection: TAdoConnection; aGLIMS_SiteID, aGLIMS_ClientId, aKundeNr: integer; aDatum: TDateTime); static;
     property GlimsAnsprechpartner: TGlimsAnsprechPartner read fAnsprechpartner;
   end;
 
@@ -40,14 +40,14 @@ type
 implementation
 
 uses
-  Typen, Sonstig;
+  Typen, Sonstig, dDB;
 
 {
 *************************************************************************************************************************************************************************************************************************************************** TGLimsKunde ****************************************************************************************************************************************************************************************************************************************************
 }
-constructor TGLimsKunde.Create(const aConnectionString: string; aMsgWin: THandle; aUeberschreiben: Boolean; aSiteID: Integer);
+constructor TGLimsKunde.Create(aConnection: TAdoConnection; aMsgWin: THandle; aUeberschreiben: Boolean; aSiteID: Integer);
 begin
-  inherited Create(aConnectionString, aMsgWin, aUeberschreiben,'Kunde',aSiteID);
+  inherited Create(aConnection, aMsgWin, aUeberschreiben,'Kunde',aSiteID);
   fImportTabelle := 'TOLaDIS_Kunden_V';
   fImportTitel := 'Kunde';
   fSelectKundeSql := TStringlistEx.Create;
@@ -84,11 +84,31 @@ begin
   fSelectKundeSql.Add(', Berichtadresse_Ort ');
   fSelectKundeSql.Add(', Telefon ');
   fSelectKundeSql.Add(', eMail ');
+  fSelectKundeSql.Add(', Notizen');
+  fSelectKundeSql.Add(', Internet');
+  fSelectKundeSql.Add(', Sperrflag');
+  fSelectKundeSql.Add(', RabattProzent_Alt');
+  fSelectKundeSql.Add(', SkontoTage');
+  fSelectKundeSql.Add(', SkontoProzent');
+  fSelectKundeSql.Add(', NettoTage');
+  fSelectKundeSql.Add(', RgLand');
+  fSelectKundeSql.Add(', UmstId');
+  fSelectKundeSql.Add(', FaktuNotizen');
+  fSelectKundeSql.Add(', PruefberichtNotizen ');
+  fSelectKundeSql.Add(', ProbeneingangNotizen');
+  fSelectKundeSql.Add(', UmstIdAltern');
+  fSelectKundeSql.Add(', FaktuNotizen2');
+  fSelectKundeSql.Add(', PaNotizen');
+  fSelectKundeSql.Add(', ProbLagerZeit');
+  fSelectKundeSql.Add(', RabattProzent_Neu');
+  fSelectKundeSql.Add(', KundeInformiert');
+  fSelectKundeSql.Add(', InterCompanyKz');
+  fSelectKundeSql.Add(', Sonderkz1');
   fSelectKundeSql.Add('FROM TOLaDIS_Kunden_V');
   fSelectKundeSql.Add('where SiteID = :SiteID');
 
   fqKunde := TADOQuery.Create(nil);
-  fqKunde.Connection := fDB;
+  fqKunde.Connection := fConnectionPtr;
   fqKunde.Sql.Assign(fSelectKundeSql);
   fqKunde.Prepared := true;
   // Ansprechpartner bekommt als Parameter die DB-Connection.
@@ -96,17 +116,17 @@ begin
   fProblemListe := TKundenListe.Create();
 
   fD_Proc := TADOStoredProc.Create(nil);
-  fD_Proc.Connection := fDB;
+  fD_Proc.Connection := fConnectionPtr;
   fD_Proc.ProcedureName := 'D_TOLaDIS_Kunden_V';
   fD_Proc.Parameters.Refresh;
 
   IU_KundeToMatch := TADOStoredProc.Create(nil);
-  IU_KundeToMatch.Connection := fDB;
+  IU_KundeToMatch.Connection :=  fConnectionPtr;
   IU_KundeToMatch.ProcedureName := 'IU_Kunden2Match_V';
   IU_KundeToMatch.Parameters.Refresh;
 
   fqFindUpload := TADOQuery.Create(nil);
-  fqFindUpload.Connection := fDB;
+  fqFindUpload.Connection := fConnectionPtr;
   fqFindUpload.Sql.Add('SELECT Nummer');
   fqFindUpload.Sql.Add('FROM Kunden2Match_V');
   fqFindUpload.Sql.Add('where SiteID = :SiteID');
@@ -262,6 +282,62 @@ begin
                          mLadisKunde.eMail,
                          Length(fqKunde.FieldByName('eMail').AsString));
 
+          Sonstig.SetStr(fqKunde.FieldByName('Notizen').AsString,
+                         mLadisKunde.Notizen,
+                         Length(fqKunde.FieldByName('Notizen').AsString));
+
+          Sonstig.SetStr(fqKunde.FieldByName('Internet').AsString,
+                         mLadisKunde.Internet,
+                         Length(fqKunde.FieldByName('Internet').AsString));
+
+          mLadisKunde.Sperrflag := fqKunde.FieldByName('Sperrflag').AsInteger;
+//          mLadisKunde.RabattProzent_Alt := fqKunde.FieldByName('RabattProzent_Alt').AsInteger;
+          mLadisKunde.SkontoTage := fqKunde.FieldByName('SkontoTage').AsInteger;
+          mLadisKunde.SkontoProzent := fqKunde.FieldByName('SkontoProzent').AsInteger;
+          mLadisKunde.NettoTage := fqKunde.FieldByName('NettoTage').AsInteger;
+
+          Sonstig.SetStr(fqKunde.FieldByName('RgLand').AsString,
+                         mLadisKunde.RgLand,
+                         Length(fqKunde.FieldByName('RgLand').AsString));
+
+          Sonstig.SetStr(fqKunde.FieldByName('UmstId').AsString,
+                         mLadisKunde.UmstId,
+                         Length(fqKunde.FieldByName('UmstId').AsString));
+
+          Sonstig.SetStr(fqKunde.FieldByName('FaktuNotizen').AsString,
+                         mLadisKunde.FaktuNotizen,
+                         Length(fqKunde.FieldByName('FaktuNotizen').AsString));
+
+          Sonstig.SetStr(fqKunde.FieldByName('PruefberichtNotizen').AsString,
+                         mLadisKunde.PruefberichtNotizen,
+                         Length(fqKunde.FieldByName('PruefberichtNotizen').AsString));
+
+          Sonstig.SetStr(fqKunde.FieldByName('ProbeneingangNotizen').AsString,
+                         mLadisKunde.ProbeneingangNotizen,
+                         Length(fqKunde.FieldByName('ProbeneingangNotizen').AsString));
+
+          Sonstig.SetStr(fqKunde.FieldByName('UmstIdAltern').AsString,
+                         mLadisKunde.UmstIdAltern,
+                         Length(fqKunde.FieldByName('UmstIdAltern').AsString));
+
+          Sonstig.SetStr(fqKunde.FieldByName('FaktuNotizen2').AsString,
+                         mLadisKunde.FaktuNotizen2,
+                         Length(fqKunde.FieldByName('FaktuNotizen2').AsString));
+
+          Sonstig.SetStr(fqKunde.FieldByName('PaNotizen').AsString,
+                         mLadisKunde.PaNotizen,
+                         Length(fqKunde.FieldByName('PaNotizen').AsString));
+
+          mLadisKunde.ProbLagerZeit := fqKunde.FieldByName('ProbLagerZeit').AsInteger;
+          mLadisKunde.RabattProzent_Neu := fqKunde.FieldByName('RabattProzent_Neu').AsFloat;
+
+          Sonstig.SetStr(fqKunde.FieldByName('KundeInformiert').AsString,
+                         mLadisKunde.KundeInformiert,
+                         Length(fqKunde.FieldByName('KundeInformiert').AsString));
+
+          mLadisKunde.InterCompanyKz := fqKunde.FieldByName('InterCompanyKz').AsInteger;
+          mLadisKunde.Sonderkz1 := fqKunde.FieldByName('Sonderkz1').AsInteger;
+
 //          GlimsAnsprechPartner.LadeKundeAnsprechpartner(fqKunde.FieldByName('GLIMS_ClientId').AsInteger,mLadisKunde);
           mKunde.LadisKunde := mLadisKunde;
 
@@ -377,11 +453,14 @@ begin
   Startzeit := Value;
 end;
 
-class function TGLimsKunde.StaticFindUploadedKunde(const aConnectionString: string; aGLIMS_SiteID, aGLIMS_ClientId: integer; var aLadisKundeNr: Integer): Boolean;
+class function TGLimsKunde.StaticFindUploadedKunde(aConnection: TAdoConnection; aGLIMS_SiteID, aGLIMS_ClientId: integer; var aLadisKundeNr: Integer): Boolean;
 var
   mGLimsKunde: TGLimsKunde;
 begin
-  mGLimsKunde:= TGLimsKunde.Create(aConnectionString, 0, false, aGLIMS_ClientId);
+  mGLimsKunde:= TGLimsKunde.Create(aConnection,
+                                   0, //MsgWin
+                                   false, // Ueberschreiben
+                                   aGLIMS_ClientId);
   try
     result := mGLimsKunde.FindUploadedKunde(aGLIMS_SiteID, aGLIMS_ClientId, aLadisKundeNr);
   finally
@@ -389,11 +468,14 @@ begin
   end;
 end;
 
-class procedure TGLimsKunde.StaticLogKundeToMatch(const aConnectionString: string; aGLIMS_SiteID, aGLIMS_ClientId, aKundeNr: integer; aDatum: TDateTime);
+class procedure TGLimsKunde.StaticLogKundeToMatch(aConnection: TAdoConnection; aGLIMS_SiteID, aGLIMS_ClientId, aKundeNr: integer; aDatum: TDateTime);
 var
   mGLimsKunde: TGLimsKunde;
 begin
-  mGLimsKunde:= TGLimsKunde.Create(aConnectionString,0,False, aGLIMS_ClientId);
+  mGLimsKunde:= TGLimsKunde.Create(aConnection,
+                                   0, //MsgWin
+                                   false, // Ueberschreiben
+                                   aGLIMS_ClientId);
   try
     mGLimsKunde.LogKundeToMatch(aGLIMS_SiteID, aGLIMS_ClientId, aKundeNr, aDatum);
   finally

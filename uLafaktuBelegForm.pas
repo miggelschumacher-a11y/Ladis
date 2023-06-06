@@ -67,7 +67,11 @@ begin
   TryStrToInt(edBelegNr.Text,mBelegNrInt);
   TryStrToInt(cmbJahr.Text,mJahrInt);
 
-  if not fLafaktuManager.LadeEinenBeleg(mBelegNrInt,mJahrInt,TLafaktuBelegTyp(tabBeleg.TabIndex))
+  if not fLafaktuManager.LadeEinenBeleg(mBelegNrInt,
+                                        TLafaktuBelegTyp(tabBeleg.TabIndex),
+                                        nil, // TLafaktuDoFakturRecordisLocked
+                                        nil // TLafaktuDoEFakturFileNotExists
+                                        )
   then begin
      if (TLafaktuBelegTyp(tabBeleg.TabIndex) = TLafaktuBelegTyp.laRechnung)
      then mBelegTypStr := 'Rechnung'
@@ -87,7 +91,7 @@ var
   I: Integer;
   mJahr: integer;
 begin
-  fLafaktuManager := TLafaktuManager.Create(Main.CurrentConString,true, Handle);
+  fLafaktuManager := TLafaktuManager.Create(true, Handle);
   srcKopf.DataSet := fLafaktuManager.MemDataKopf;
   grdKopf.SortedField := 'RechungNummer';
   fLafaktuBelegKomplettForm := TLafaktuBelegKomplettForm.Create(self);

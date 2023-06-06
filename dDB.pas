@@ -7,15 +7,19 @@ uses
 
 type
   TDataDB = class(TDataModule)
-    DB: TADOConnection;
-    qrPI: TADOQuery;
-    qrTmp: TADOQuery;
-    procedure DBBeforeConnect(Sender: TObject);
-    procedure qrPIAfterOpen(DataSet: TDataSet);
+    MainCon: TADOConnection;
+    WirkstoffCon: TADOConnection;
+    MitarbeiterCon: TADOConnection;
+    VersandCon: TADOConnection;
+    AnalyseCon: TADOConnection;
+    EmailCon: TADOConnection;
+    procedure MainConBeforeConnect(Sender: TObject);
   public
     class procedure StaticSetStringProcPara(aPara: TParameter; const aText: string); static;
   end;
 
+var
+  DataDB : TDataDB;
 
 implementation
 
@@ -28,21 +32,13 @@ uses Math;
 {
 ***************************************************************************************************************************************************************************************************************************************************** TDataDB ******************************************************************************************************************************************************************************************************************************************************
 }
-procedure TDataDB.DBBeforeConnect(Sender: TObject);
+procedure TDataDB.MainConBeforeConnect(Sender: TObject);
 begin
-//  DB.ConnectionString := Main.prpConnectionString02;
-  DB.ConnectionString := Main.CurrentConString;
-  TMain.LogEvent('procedure TDataDB.DBBeforeConnect -> Conn-String: ' +DB.ConnectionString);
-end;
-
-procedure TDataDB.qrPIAfterOpen(DataSet: TDataSet);
-begin
-  if qrPI.IsEmpty then
-  begin
-    qrPI.Insert;
-    qrPI['Datum'] := qrPI.Parameters.ParamByName('Datum').Value;
-    qrPI.Post;
-  end;
+  (Sender as TADOConnection).ConnectionString := Main.CurrentConString;
+  (Sender as TADOConnection).KeepConnection := true;
+  TMain.LogEvent(Format('TDataDB.DBBeforeConnect -> Conn-Name: "%s" Conn-String: "%s"',
+                        [(Sender as TADOConnection).Name,
+                         (Sender as TADOConnection).ConnectionString]));
 end;
 
 class procedure TDataDB.StaticSetStringProcPara(aPara: TParameter; const aText: string);

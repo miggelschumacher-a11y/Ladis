@@ -8,15 +8,12 @@ object KonfigData: TKonfigData
     Left = 88
     Top = 48
   end
-  object qrCEO: TADOQuery
+  object qrKonfig: TADOQuery
     Connection = DB
     Parameters = <>
     SQL.Strings = (
-      'select * from  Label'
-      'where id = (SELECT Max(id) ID'
-      '            FROM Label'
-      '           where Klassifikation01 = '#39'CEO'#39
-      '             and GueltigAb<getDate())')
+      '// Wird zur Laufzeit gesetzt'
+      '')
     Left = 88
     Top = 96
   end

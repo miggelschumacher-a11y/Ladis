@@ -20,7 +20,7 @@ type
     procedure EvalParaNichtGefunden(var aMsg: TMessage);
     procedure PrepEmail(var aEmailPara: TStringList; aInfo: TStringList; aKundeNr: Integer); virtual;
   public
-    constructor Create(const aConnectionString: string); reintroduce;
+    constructor Create(); reintroduce;
     destructor Destroy; override;
     procedure EmailAnSachbearbeiter(aInfo: TStringList; aKundeNr: Integer);
     {{
@@ -40,11 +40,11 @@ uses
 {
 ************************************************************************************************************************************************************************************************************************************************* TCheckParameter **************************************************************************************************************************************************************************************************************************************************
 }
-constructor TCheckParameter.Create(const aConnectionString: string);
+constructor TCheckParameter.Create();
 begin
   inherited Create;
   fListe := TStringlistEx.Create;
-  fPruefPara := TPruefPara.Create(aConnectionString, Application.MainFormHandle);
+  fPruefPara := TPruefPara.Create(Application.MainFormHandle);
 end;
 
 destructor TCheckParameter.Destroy;
@@ -78,7 +78,7 @@ begin
   mEmailPara := TStringlist.Create;
   try
     PrepEmail(mEmailPara, aInfo, aKundeNr);
-    TEmail.SendeEmailSMTP_Ex(mEmailPara);
+    TEmail.StaticSendeEmailSMTP(mEmailPara);
   finally
     mEmailPara.Free;
   end;

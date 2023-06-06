@@ -279,7 +279,7 @@ procedure TStrukturEingabe.DrButtonClick(Sender: TObject);
             Drucker : TDru;
             hSatz : StrukturType;
         begin
-          Drucker:=TDru.Create(Main.CurrentConString);
+          Drucker:=TDru.Create();
           with Drucker do
             begin
               Reset(0);

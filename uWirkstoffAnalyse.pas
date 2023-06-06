@@ -21,17 +21,17 @@ type
     procedure PrepSelectSql(aMitDokument: Boolean = false);
     procedure Delete(aID, aAnalyseNr: Integer);
   public
-    constructor Create(const aConnectionString: string);
+    constructor Create(aConnection: TAdoConnection);
     destructor Destroy; override;
     function FindByAnalyseNr(aAnalyseNr: Integer; out aID, aFkWirkstoff: Integer; out aName: string): Boolean; overload;
     function FindByWirkstoffID(aFkWirkstoff: Integer; out aID, aAnalyseNr: Integer; out aName: string): Boolean; overload;
-    class procedure StaticDeleteByAnalyseNr(const aConnectionString: string; aAnalyseNr: Integer); static;
-    class procedure StaticDeleteByID(const aConnectionString: string; aID: Integer); static;
-    class function StaticFindByAnalyseNr(const aConnectionString: string; aAnalyseNr: Integer; out aID, aFkWirkstoff: Integer; out aName: string): Boolean; static;
-    class function StaticFindByWirkstoffID(const aConnectionString: string; aFkWirkstoff: Integer; out aID, aAnalyseNr: Integer; out aName: string): Boolean; static;
+    class procedure StaticDeleteByAnalyseNr(aConnection: TAdoConnection; aAnalyseNr: Integer); static;
+    class procedure StaticDeleteByID(aConnection: TAdoConnection; aID: Integer); static;
+    class function StaticFindByAnalyseNr(aConnection: TAdoConnection; aAnalyseNr: Integer; out aID, aFkWirkstoff: Integer; out aName: string): Boolean; static;
+    class function StaticFindByWirkstoffID(aConnection: TAdoConnection; aFkWirkstoff: Integer; out aID, aAnalyseNr: Integer; out aName: string): Boolean; static;
     function LadeDoc(aQuery: TADOQuery; aID, aAnalyseNr, aFkWirkstoff: Integer; aMitDokument: Boolean = false): Boolean;
     function Save(aID, aFkWirkstoff, aAnalyseNr: Integer; const aAngelegtVon: string): Integer;
-    class function StaticSave(const aConnectionString: string; aID, aFkWirkstoff, aAnalyseNr: Integer; const aAngelegtVon: string): Integer; static;
+    class function StaticSave(aConnection: TAdoConnection; aID, aFkWirkstoff, aAnalyseNr: Integer; const aAngelegtVon: string): Integer; static;
     procedure DeleteByID(aID: Integer);
     procedure DeleteByAnalyseNr(aAnalyseNr: Integer);
   end;
@@ -39,19 +39,22 @@ type
 
 implementation
 
+
+uses dDB;
+
 {
 ************************************************************************************************************************************************************************************************************************************************ TWirkstoffAnalyse *************************************************************************************************************************************************************************************************************************************************
 }
-constructor TWirkstoffAnalyse.Create(const aConnectionString: string);
+constructor TWirkstoffAnalyse.Create(aConnection: TAdoConnection);
 begin
   inherited Create;
   fBrowSelectQuery := TADOQuery.Create(nil);
-  fBrowSelectQuery.ConnectionString := aConnectionString;
+  fBrowSelectQuery.Connection:= aConnection;
   fBrowSelectQuery.Prepared := true;
 
   // Insert-Update-Procedure
   fSaveProc := TADOStoredProc.Create(nil);
-  fSaveProc.ConnectionString := aConnectionString;
+  fSaveProc.Connection:= aConnection;
   fSaveProc.ProcedureName := 'prcWirkstoffAnalyse';
   fSaveProc.Parameters.Refresh;
 
@@ -59,7 +62,7 @@ begin
   fDocSelectSql := TStringList.Create();
 
   fDeleteProc := TADOStoredProc.Create(nil);
-  fDeleteProc.ConnectionString := aConnectionString;
+  fDeleteProc.Connection:= aConnection;
   fDeleteProc.ProcedureName := 'prcWirkstoffAnalyseDelete';
   fDeleteProc.Parameters.Refresh;
 end;
@@ -235,11 +238,11 @@ begin
   result := fSaveProc.Parameters.ParamByName('@ReturnID').Value;
 end;
 
-class procedure TWirkstoffAnalyse.StaticDeleteByAnalyseNr(const aConnectionString: string; aAnalyseNr: Integer);
+class procedure TWirkstoffAnalyse.StaticDeleteByAnalyseNr(aConnection: TAdoConnection; aAnalyseNr: Integer);
 var
   mWirkstoffAnalyse: TWirkstoffAnalyse;
 begin
-  mWirkstoffAnalyse := TWirkstoffAnalyse.Create(aConnectionString);
+  mWirkstoffAnalyse := TWirkstoffAnalyse.Create(aConnection);
   try
     mWirkstoffAnalyse.DeleteByAnalyseNr(aAnalyseNr);
   finally
@@ -247,11 +250,11 @@ begin
   end;
 end;
 
-class procedure TWirkstoffAnalyse.StaticDeleteByID(const aConnectionString: string; aID: Integer);
+class procedure TWirkstoffAnalyse.StaticDeleteByID(aConnection: TAdoConnection; aID: Integer);
 var
   mWirkstoffAnalyse: TWirkstoffAnalyse;
 begin
-  mWirkstoffAnalyse := TWirkstoffAnalyse.Create(aConnectionString);
+  mWirkstoffAnalyse := TWirkstoffAnalyse.Create(aConnection);
   try
     mWirkstoffAnalyse.DeleteByID(aID);
   finally
@@ -259,11 +262,11 @@ begin
   end;
 end;
 
-class function TWirkstoffAnalyse.StaticFindByAnalyseNr(const aConnectionString: string; aAnalyseNr: Integer; out aID, aFkWirkstoff: Integer; out aName: string): Boolean;
+class function TWirkstoffAnalyse.StaticFindByAnalyseNr(aConnection: TAdoConnection; aAnalyseNr: Integer; out aID, aFkWirkstoff: Integer; out aName: string): Boolean;
 var
   mWirkstoffAnalyse: TWirkstoffAnalyse;
 begin
-  mWirkstoffAnalyse := TWirkstoffAnalyse.Create(aConnectionString);
+  mWirkstoffAnalyse := TWirkstoffAnalyse.Create(aConnection);
   try
     result := mWirkstoffAnalyse.FindByAnalyseNr(aAnalyseNr, aID, aFkWirkstoff, aName);
   finally
@@ -271,11 +274,11 @@ begin
   end;
 end;
 
-class function TWirkstoffAnalyse.StaticFindByWirkstoffID(const aConnectionString: string; aFkWirkstoff: Integer; out aID, aAnalyseNr: Integer; out aName: string): Boolean;
+class function TWirkstoffAnalyse.StaticFindByWirkstoffID(aConnection: TAdoConnection; aFkWirkstoff: Integer; out aID, aAnalyseNr: Integer; out aName: string): Boolean;
 var
   mWirkstoffAnalyse: TWirkstoffAnalyse;
 begin
-  mWirkstoffAnalyse := TWirkstoffAnalyse.Create(aConnectionString);
+  mWirkstoffAnalyse := TWirkstoffAnalyse.Create(aConnection);
   try
     result := mWirkstoffAnalyse.FindByWirkstoffID(aFkWirkstoff, aID, aAnalyseNr, aName);
   finally
@@ -283,11 +286,11 @@ begin
   end;
 end;
 
-class function TWirkstoffAnalyse.StaticSave(const aConnectionString: string; aID, aFkWirkstoff, aAnalyseNr: Integer; const aAngelegtVon: string): Integer;
+class function TWirkstoffAnalyse.StaticSave(aConnection: TAdoConnection; aID, aFkWirkstoff, aAnalyseNr: Integer; const aAngelegtVon: string): Integer;
 var
   mWirkstoffAnalyse: TWirkstoffAnalyse;
 begin
-  mWirkstoffAnalyse := TWirkstoffAnalyse.Create(aConnectionString);
+  mWirkstoffAnalyse := TWirkstoffAnalyse.Create(aConnection);
   try
     result := mWirkstoffAnalyse.Save( aID, aFkWirkstoff, aAnalyseNr, aAngelegtVon);
   finally

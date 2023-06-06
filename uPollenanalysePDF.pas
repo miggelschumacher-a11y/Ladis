@@ -24,7 +24,7 @@ type
 implementation
 
 
-uses uPollenanalyse, uException;
+uses uPollenanalyse, uException, dDB;
 
 {
 ************************************************************************************************************************************************************************************************************************************************ TPollenanalysePDF *************************************************************************************************************************************************************************************************************************************************
@@ -37,7 +37,11 @@ begin
   mSprachen[0] := aSprache;
   // PDF-Daten der Pollenanalyse aus DB laden.
   try
-    result := TPollenanalyseData.StaticGetPoaData(PoaID,fPDFdata, mSprachen, aZielTyp);
+    result := TPollenanalyseData.StaticGetPoaData(PoaID,
+                                                  fPDFdata,
+                                                  mSprachen,
+                                                  aZielTyp,
+                                                  DataDB.MainCon);
   except
     on E: E_POA_Pruefbericht
     do raise ELadisException.Create('TPollenanalysePDF.GetPdfData'+#13#10+E.Message);

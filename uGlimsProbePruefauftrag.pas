@@ -16,7 +16,7 @@ type
     function OpenImportProbenPruefauftraege: Boolean;
     procedure LockFailPrc(Sender: TObject; const aInfo: string); override;
   public
-    constructor Create(const aConnectionString: string; aMsgWin: THandle; aUeberschreiben: Boolean; aSiteID: Integer); reintroduce;
+    constructor Create(aConnection: TAdoConnection; aMsgWin: THandle; aUeberschreiben: Boolean; aSiteID: Integer); reintroduce;
     destructor Destroy; override;
     procedure Import; overload; stdcall;
     {{
@@ -29,22 +29,25 @@ type
     Erfolgreich importierte Daten werden zum Schluß aus der DB gelöscht.
     }
     procedure Execute; override;
-    procedure Delete(aGLIMS_SiteID: integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber, aGLIMS_TestNumber: Integer);
+    procedure Delete(aGLIMS_SiteID: integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber, aGLIMS_TestNumber, aULfd: Integer);
   end;
 
 
 implementation
 
 uses
-  uAnalyse, uConvertDatum, Calls, dGlimsLog, dPerformanceInfo, uException,
+  uAnalyse, uConvertDatum, Calls, dGlimsLog, dPerformanceInfo, uException,dDB,
   uPrognose, Funktion, uKunde, uPrognoseDB, uPerformanceInfo, Sonstig;
 
 {
 ********************************************************************************************************************************************************************************************************************************************* TGlimsProbePruefauftrag **********************************************************************************************************************************************************************************************************************************************
 }
-constructor TGlimsProbePruefauftrag.Create(const aConnectionString: string; aMsgWin: THandle; aUeberschreiben: Boolean; aSiteID: Integer);
+constructor TGlimsProbePruefauftrag.Create(aConnection: TAdoConnection; aMsgWin: THandle; aUeberschreiben: Boolean; aSiteID: Integer);
 begin
-  inherited Create(aConnectionString, aMsgWin, aUeberschreiben, aSiteID);
+  inherited Create(aConnection,
+                   aMsgWin,
+                   aUeberschreiben,
+                   aSiteID);
   fImportTitel := 'Probe-Pruefauftrag';
 //  fImportProtHeader := 'Pruefauftrag';
   fPruefauftragSQL := TStringlistEx.Create();
@@ -82,13 +85,13 @@ begin
   fImportTabelle := 'TOLaDIS_Probe_Pruefauftrag_V';
 
   fqGlimsPruefauftrag := TADOQuery.Create(nil);
-  fqGlimsPruefauftrag.Connection := fDB;
+  fqGlimsPruefauftrag.Connection := aConnection;
   fqGlimsPruefauftrag.CursorType := TCursorType.ctOpenForwardOnly;
   fqGlimsPruefauftrag.Sql.Assign(fPruefauftragSQL);
   fqGlimsPruefauftrag.Prepared := true;
 
   fD_Proc := TADOStoredProc.Create(nil);
-  fD_Proc.Connection := fDB;
+  fD_Proc.Connection := aConnection;
   fD_Proc.ProcedureName := 'D_TOLaDIS_Probe_Pruefauftrag_V';
   fD_Proc.Parameters.Refresh;
 end;
@@ -101,12 +104,13 @@ begin
   inherited Destroy;
 end;
 
-procedure TGlimsProbePruefauftrag.Delete(aGLIMS_SiteID: integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber, aGLIMS_TestNumber: Integer);
+procedure TGlimsProbePruefauftrag.Delete(aGLIMS_SiteID: integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber, aGLIMS_TestNumber, aULfd: Integer);
 begin
   fD_Proc.Parameters.ParamByName('@GLIMS_SiteID').Value := aGLIMS_SiteID;
   fD_Proc.Parameters.ParamByName('@GLIMS_Schema').Value := aGLIMS_Schema;
   fD_Proc.Parameters.ParamByName('@GLIMS_SampleNumber').Value := aGLIMS_SampleNumber;
   fD_Proc.Parameters.ParamByName('@GLIMS_TestNumber').Value := aGLIMS_TestNumber;
+  fD_Proc.Parameters.ParamByName('@Ulfd').Value := aUlfd;
   fD_Proc.ExecProc;
 end;
 
@@ -148,7 +152,7 @@ begin
   if not OpenImportProbenPruefauftraege
   then exit;
 
-  mPrognoseDB := TPrognoseDB.Create(fDB.ConnectionString);
+  mPrognoseDB := TPrognoseDB.Create(fConnectionPtr);
   mProbenListe:= TProbenListe.Create;
   try
     fqGlimsPruefauftrag.First;
@@ -179,6 +183,13 @@ begin
           if not TProbe.StaticProbeExists(mPiStr)
           then begin
             mCanDelete := false;
+            ManageError(MakeInfo(Format( 'PI %s nicht in Ladis gefunden!',[fqGlimsPruefauftrag.FieldByName('PiNr').AsString]) + #13#10 +
+                                         'Der Prüfauftrag kann nicht importiert werden, weil die dazugehörige Probe nicht in Ladis vorhanden ist.'+#13#10+
+                                         'Der Import-Datensatz wird nicht gelöscht, so dass er importiert werden kann, wenn die entsprechende Probe in Ladis gefunden werden kann',
+                                         fqGlimsPruefauftrag.FieldByName('SiteID').AsInteger,
+                                         fqGlimsPruefauftrag.FieldByName('GLIMS_Schema').AsString,
+                                         fqGlimsPruefauftrag.FieldByName('GLIMS_SampleNumber').AsInteger,
+                                         fqGlimsPruefauftrag.FieldByName('GLIMS_TestNumber').AsInteger));
             Continue;
           end;//if
 
@@ -204,6 +215,13 @@ begin
           // Es gibt in Ladis keine Analyse mit der Nummer.
           then begin
             mCanDelete := false;
+            ManageError(MakeInfo(Format( 'Analyse %s nicht in Ladis gefunden!',[fqGlimsPruefauftrag.FieldByName('Art').AsString]) + #13#10 +
+                                         'Der Prüfauftrag kann nicht importiert werden, weil die dazugehörige Analyse nicht in Ladis vorhanden ist.'+#13#10+
+                                         'Der Import-Datensatz wird nicht gelöscht, so dass er importiert werden kann, wenn die entsprechende Probe in Ladis gefunden werden kann',
+                                         fqGlimsPruefauftrag.FieldByName('SiteID').AsInteger,
+                                         fqGlimsPruefauftrag.FieldByName('GLIMS_Schema').AsString,
+                                         fqGlimsPruefauftrag.FieldByName('GLIMS_SampleNumber').AsInteger,
+                                         fqGlimsPruefauftrag.FieldByName('GLIMS_TestNumber').AsInteger));
             Continue;
           end;//if
 
@@ -217,23 +235,20 @@ begin
 //                                           [fqGlimsPruefauftrag.FieldByName('SiteID').AsInteger,
 //                                            fqGlimsPruefauftrag.FieldByName('GlIMS_Schema').AsString,mPiStr]);
 
-          FillChar(mLadisProbe,SizeOf(mLadisProbe),0);
-          mLadisProbe.PIDat := TProbe.StaticExtractPiDat(fqGlimsPruefauftrag.FieldByName('PiNr').AsString);
-          mLadisProbe.PILfd := TProbe.StaticExtractPiLfd(fqGlimsPruefauftrag.FieldByName('PiNr').AsString);
           // Jede PI nur einmal in die Liste
           if not mProbenListe.FindFirst(mPiStr, mPtrProbe)
           then begin
             mPtrProbe := TProbe.Create;
+            FillChar(mLadisProbe,SizeOf(mLadisProbe),0);
+            mLadisProbe.PIDat := TProbe.StaticExtractPiDat(fqGlimsPruefauftrag.FieldByName('PiNr').AsString);
+            mLadisProbe.PILfd := TProbe.StaticExtractPiLfd(fqGlimsPruefauftrag.FieldByName('PiNr').AsString);
             mPtrProbe.LadisProbe := mLadisProbe;
             mProbenListe.Add(mPtrProbe);
+            // Probe aus Ladis laden.
+            mPtrProbe.LoadProbe(mPtrProbe.GetPI);
+            // mLadisProbe mit dem in Ladis gefundenen Werten fuellen.
+            mLadisProbe := mPtrProbe.LadisProbe;
           end;//if
-
-          // Probe aus Ladis laden.
-          // Die Probe Die Probe wurde oben gerade geprüft und
-          // sollte, falls sie nicht gerade jetzt jemand gelöscht hat, vorhanden sein.
-          mPtrProbe.LoadProbe(mPtrProbe.GetPI);
-          // mLadisProbe mit dem in Ladis gefundenen Werten fuellen.
-          mLadisProbe := mPtrProbe.LadisProbe;
 
           mUlfd := fqGlimsPruefauftrag.FieldByName('P_ULfd').AsInteger;
           // Ab hier werden die Daten jetzt in "mLadisProbe.PruefAuftrag" eingetragen.
@@ -264,8 +279,7 @@ begin
 
           // GLIMS-Probe-Log
           try
-            TGlimsLog.StaticEvalPI_Log(self.fDB.ConnectionString,
-                                       fqGlimsPruefauftrag.FieldByName('SiteID').AsInteger,
+            TGlimsLog.StaticEvalPI_Log(fqGlimsPruefauftrag.FieldByName('SiteID').AsInteger,
                                        fqGlimsPruefauftrag.FieldByName('GlIMS_Schema').AsString,
                                        fqGlimsPruefauftrag.FieldByName('GLIMS_SampleNumber').AsInteger,
                                        fqGlimsPruefauftrag.FieldByName('GLIMS_TestNumber').AsInteger,
@@ -286,8 +300,7 @@ begin
             mAnalyse := TAnalyse.Create(mLadisAnalyse);
             try
               mAnalyse.LoadAnalyse(fqGlimsPruefauftrag.FieldByName('Art').AsInteger, False);
-              TPerformanceInfoData.StaticEvalGlimsEintrag(self.fDB.ConnectionString,
-                                                          fqGlimsPruefauftrag.FieldByName('SiteID').AsInteger,
+              TPerformanceInfoData.StaticEvalGlimsEintrag(fqGlimsPruefauftrag.FieldByName('SiteID').AsInteger,
                                                           fqGlimsPruefauftrag.FieldByName('GlIMS_Schema').AsString,
                                                           fqGlimsPruefauftrag.FieldByName('GLIMS_SampleNumber').AsInteger,
                                                           mGLIMS_MitarbeiterNr,
@@ -318,7 +331,33 @@ begin
                                                           '', // aAbschlussZeitpunktWer
                                                           fqGlimsPruefauftrag.FieldByName('PaNr').AsInteger,
                                                           now, // aGLIMS_ImportiertWann
-                                                          mLadisMitarbeiter);
+                                                          mLadisMitarbeiter,
+                                                          fConnectionPtr);
+
+//const aConnectionString: string; aGLIMS_SiteID: Integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber, aGLIMS_MitarbeiterNr: Integer; aDatum: TDateTime;
+//aPI: Int64;
+//aAnalyseNr,
+//aULfdNr: integer;
+//const aStatus: string;
+//aAbschlussDatum,
+//aAbschlussZeitpunkt,
+//aErstellZeitpunktPB,
+//aDruckZeitpunktPBS: TDateTime;
+//const aBezeichnung: string;
+//aGeloescht: Integer;
+//aMenge,
+//aEinzelpreis,
+//aRabattPreis,
+//aGesamtNetto,
+//aGesamtBrutto: Extended;
+//    aRabattProzentNeu, aMwstPrz: Double; aPaketNr, aPaketSubNr, aKundeNr: Integer;
+//    aVersandZeitpunkt,
+//    aFertigFuerVersandZeitpunkt: TDateTime;
+//    const aVersandZeitpunktWer, aAbschlussZeitpunktWer: string;
+//    aPA: Integer;
+//    aGLIMS_ImportiertWann: TDateTime;
+//    const aHinweisPA, aHinweisPI: string; var aLadisMitarbeiterNr: Integer): Boolean;
+
             finally
               mAnalyse.Free;
             end;
@@ -371,7 +410,8 @@ begin
         then  Delete(fqGlimsPruefauftrag.FieldByName('SiteID').AsInteger,
                      fqGlimsPruefauftrag.FieldByName('GlIMS_Schema').AsString,
                      fqGlimsPruefauftrag.FieldByName('GLIMS_SampleNumber').AsInteger,
-                     fqGlimsPruefauftrag.FieldByName('GLIMS_TestNumber').AsInteger);
+                     fqGlimsPruefauftrag.FieldByName('GLIMS_TestNumber').AsInteger,
+                     fqGlimsPruefauftrag.FieldByName('P_Ulfd').AsInteger);
 
         fqGlimsPruefauftrag.Next;
         Sleep(TGlims.cPauseTime);

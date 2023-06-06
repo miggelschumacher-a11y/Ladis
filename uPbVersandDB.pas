@@ -22,7 +22,10 @@ type
     fProcCleanup02: TADOStoredProc;
     fProcCleanup03: TADOStoredProc;
     fIU_Proc: TADOStoredProc;
-    fConnection: TAdoConnection;
+    {{
+    Es wid keine Instanz erzeugt.
+    }
+    fConnectionPtr: TAdoConnection;
     procedure PrepIdWhereSql;
     procedure PrepKundeNrWhereSql;
     procedure PrepMitarbeiterNrWhereSql(aMitarbeiterNr: Array of Integer);
@@ -60,7 +63,7 @@ type
       TCheckFileDeleteListe = class(TBasisList<TCheckFileDelete>)
       end;
 
-    constructor Create(const aConString: string);
+    constructor Create(aConnection: TAdoConnection);
     destructor Destroy; override;
     function DeleteFromDbIfNotExists(const aDatei: string; aDbID: integer): Boolean;
     function LadeVersandDaten(const aPbNr: string; aKundeNr: Integer; aStatus: array of TPbVersandStatus; aMitarbeiterNr: Array of Integer; aFormularTyp: TFormularTyp; aQuery: TADOQuery = nil): Boolean; overload;
@@ -72,14 +75,14 @@ type
     function LadeVersandDaten(aPbVersandStatus: array of TPbVersandStatus; aMitarbeiterNr: Array of Integer; aPI: int64; aUlfd: Integer; aQuery: TADOQuery = nil): Boolean; overload;
     function LadeVersandDaten(aPbVersandStatus: array of TPbVersandStatus; aLockType: TADOLockType; aMitarbeiterNr: Array of Integer; aQuery: TADOQuery = nil): Boolean; overload;
     function LadeMitarbeiter(aPbVersandStatus: array of TPbVersandStatus): Boolean;
-    class function StaticEqualFileTimestamp(const aConnectionString, aNurDatei: string; aPbVersandStatus: array of TPbVersandStatus; aFileTimeStamp: TDatetime; aMitarbeiterNr: Integer): Boolean; static;
+    class function StaticEqualFileTimestamp(aConnection: TAdoConnection; const aNurDatei: string; aPbVersandStatus: array of TPbVersandStatus; aFileTimeStamp: TDatetime; aMitarbeiterNr: Integer): Boolean; static;
     {{
     Laedt den Datensatz entsprechend dem Parameter „aDatei“
     aus der DB und prueft, ob der Kunde darin dem Kunden
     aus dem Parameter „aKunde“ entspricht
     }
-    class function StaticEqualKundeNr(const aConnectionString, aNurDatei: string; aPbVersandStatus: array of TPbVersandStatus; aMitarbeiterNr, aKundeNr: Integer): Boolean; static;
-    class procedure StaticUpdateVersand(const aConnectionString, aPB: string; aStatus: TPbVersandStatus; aKundeNr: Integer); static;
+    class function StaticEqualKundeNr(aConnection: TAdoConnection; const aNurDatei: string; aPbVersandStatus: array of TPbVersandStatus; aMitarbeiterNr, aKundeNr: Integer): Boolean; static;
+    class procedure StaticUpdateVersand(aConnection: TAdoConnection; const aPB: string; aStatus: TPbVersandStatus; aKundeNr: Integer); static;
     procedure UpdateVersandStatus(aID: Integer; aStatus: TPbVersandStatus); overload;
     procedure UpdateVersandStatus(const aNurDatei: string; aStatus: TPbVersandStatus); overload;
     procedure UpdateVersand(const aPB: string; aStatus: TPbVersandStatus; aKundeNr: Integer); overload;
@@ -111,8 +114,8 @@ type
     Löscht alle Versand-Einträge mit "aPbNr", "aStatus" und "aMitarbeiterNr"
     }
     procedure DeleteDbEntry(const aPbNr: string; aStatus: TPbVersandStatus; aMitarbeiterNr: Integer); overload;
-    class procedure StaticDeleteDbEntry(const aConnectionString: string; aPI: Int64; aUlfd, aAnalyseNr: Integer); overload; static;
-    class procedure StaticDeleteFormularTyp(const aConnectionString: string; aPI: Int64; aUlfd: Integer; aFormularTyp: TFormularTyp; aMitarbeiterNr: Integer; aDateiListe: TStringList; aNotReturnFiles: array of TFormularTyp); overload; static;
+    class procedure StaticDeleteDbEntry(aConnection: TAdoConnection; aPI: Int64; aUlfd, aAnalyseNr: Integer); overload; static;
+    class procedure StaticDeleteFormularTyp(aConnection: TAdoConnection; aPI: Int64; aUlfd: Integer; aFormularTyp: TFormularTyp; aMitarbeiterNr: Integer; aDateiListe: TStringList; aNotReturnFiles: array of TFormularTyp); overload; static;
     {{
     Falls der PB-Versand-Datensatz nicht vorhanden ist, legt die Routine einen neuen an und gibt dessen DB-ID zurück
     Falls der PB-Versand-Datensatz  vorhanden ist, ändert die Routine dessen Daten.
@@ -122,7 +125,7 @@ type
     Falls der PB-Versand-Datensatz nicht vorhanden ist, legt die Routine einen neuen an und gibt dessen DB-ID zurück
     Falls der PB-Versand-Datensatz  vorhanden ist, ändert die Routine dessen Daten.
     }
-    class function StaticIU_Versand(const aConnectionString, aPB: string; aPI: Int64; aKundeNr: Integer; aStatus: TPbVersandStatus; aAnalyse, aMitarbeiterNr: Integer; const aDatei, aFileTimeStamp: string; aUlfd: Integer; aFormularTyp: TFormularTyp; aID: Integer = 0): Integer; overload; static;
+    class function StaticIU_Versand(aConnection: TAdoConnection; const aPB: string; aPI: Int64; aKundeNr: Integer; aStatus: TPbVersandStatus; aAnalyse, aMitarbeiterNr: Integer; const aDatei, aFileTimeStamp: string; aUlfd: Integer; aFormularTyp: TFormularTyp; aID: Integer = 0): Integer; overload; static;
     procedure DeleteDbEntry(aID: Integer); overload;
     //1 Loescht alle Datensaetze mit dem Status "versendet"
     procedure CleanUp; overload;
@@ -137,35 +140,31 @@ type
 implementation
 
 uses
-  System.IOUtils, Calls, System.Generics.Collections, Variants, JclStrings;
+  System.IOUtils, Calls, System.Generics.Collections, Variants, JclStrings, dDB;
 
 {
 *************************************************************************************************************************************************************************************************************************************************** TPbVersandDB ***************************************************************************************************************************************************************************************************************************************************
 }
-constructor TPbVersandDB.Create(const aConString: string);
+constructor TPbVersandDB.Create(aConnection: TAdoConnection);
 begin
   inherited Create;
-  fConnection := TAdoConnection.Create(nil);
-  fConnection.ConnectionString := aConString;
-  fConnection.LoginPrompt := false;
-  fConnection.ConnectionTimeout := 5000;
-
+  fConnectionPtr := aConnection;
   fSelectSql := TStringList.Create();
 
   fSelectQuery := TADOQuery.Create(nil);
-  fSelectQuery.Connection := fConnection;
+  fSelectQuery.Connection := fConnectionPtr;
   fSelectQuery.Prepared := true;
   fSelectQuery.BeforePost := SelectSqlBeforePost;
 
   fUpdateStatusProc := TADOStoredProc.Create(nil);
   fUpdateStatusProc.ProcedureName := 'prcU_PB_Versand';
-  fUpdateStatusProc.Connection := fConnection;
+  fUpdateStatusProc.Connection := fConnectionPtr;
   fUpdateStatusProc.Prepared := true;
   fUpdateStatusProc.Parameters.Refresh;
 
   fIU_Proc := TADOStoredProc.Create(nil);
   fIU_Proc.ProcedureName := 'prcIU_PB_Versand01';
-  fIU_Proc.Connection := fConnection;
+  fIU_Proc.Connection := fConnectionPtr;
   fIU_Proc.Prepared := true;
   fIU_Proc.Parameters.Refresh;
 
@@ -181,22 +180,22 @@ begin
   fMitarbeiterSelectSql.Add('where Nummer = any(select MitarbeiterNr FROM PbVersand_V group by MitarbeiterNr)');
 
   fMitarbeitQuery := TADOQuery.Create(nil);
-  fMitarbeitQuery.Connection := fConnection;
+  fMitarbeitQuery.Connection := fConnectionPtr;
 
   fD_Proc01 := TADOStoredProc.Create(nil);
   fD_Proc01.ProcedureName := 'prcD_PbVersand01';
-  fD_Proc01.Connection := fConnection;
+  fD_Proc01.Connection := fConnectionPtr;
   fD_Proc01.Prepared := true;
   fD_Proc01.Parameters.Refresh;
 
   fProcCleanup := TADOStoredProc.Create(nil);
   fProcCleanup.ProcedureName := 'prcCleanUpPbVersand';
-  fProcCleanup.Connection := fConnection;
+  fProcCleanup.Connection := fConnectionPtr;
   fProcCleanup.Prepared := true;
   fProcCleanup.Parameters.Refresh;
 
   fPbVerlaufQuery := TADOQuery.Create(nil);
-  fPbVerlaufQuery.Connection := fConnection;
+  fPbVerlaufQuery.Connection := fConnectionPtr;
   fPbVerlaufQuery.Sql.Add('select Genehmigt_Dat');
   fPbVerlaufQuery.Sql.Add('from wpbverlauf');
   fPbVerlaufQuery.Sql.Add('where PbNr = :PbNr');
@@ -205,13 +204,13 @@ begin
 
   fProcCleanup02 := TADOStoredProc.Create(nil);
   fProcCleanup02.ProcedureName := 'prcD_PbVersand03';
-  fProcCleanup02.Connection := fConnection;
+  fProcCleanup02.Connection := fConnectionPtr;
   fProcCleanup02.Prepared := true;
   fProcCleanup02.Parameters.Refresh;
 
   fProcCleanup03 := TADOStoredProc.Create(nil);
   fProcCleanup03.ProcedureName := 'prcD_PbVersand04';
-  fProcCleanup03.Connection := fConnection;
+  fProcCleanup03.Connection := fConnectionPtr;
   fProcCleanup03.Prepared := true;
   fProcCleanup03.Parameters.Refresh;
 end;
@@ -221,7 +220,6 @@ begin
   FreeAndNil(fProcCleanup03);
   FreeAndNil(fProcCleanup02);
   FreeAndNil(fPbVerlaufQuery);
-  FreeAndNil(fConnection);
   FreeAndNil(fProcCleanup);
   FreeAndNil(fD_Proc01);
   FreeAndNil(fMitarbeiterSelectSql);
@@ -374,7 +372,9 @@ begin
   fD_Proc01.Parameters.ParamByName('@PI').Value := IntToStr(aPI);
   fD_Proc01.Parameters.ParamByName('@Ulfd').Value := aUlfd;
   fD_Proc01.Parameters.ParamByName('@AnalyseNr').Value := aAnalyseNr;
-  fD_Proc01.Parameters.ParamByName('@NurDatei').Value := aNurDatei;
+
+  TDataDB.StaticSetStringProcPara(fD_Proc01.Parameters.ParamByName('@NurDatei'),aNurDatei);
+  //fD_Proc01.Parameters.ParamByName('@NurDatei').Value := aNurDatei;
   fD_Proc01.ExecProc;
 end;
 
@@ -497,7 +497,7 @@ begin
       then begin
         // Der Formulartyp aus dem Check-Eintrag entspricht dem des Datensatzes.
         // Jetzt wird die Kundennummer geprüft.
-        // Wenn sie 0 ist oder der Kundennummer aus dem Datensatz entspricht, wird die Datei gelöscht
+        // Wenn sie 0 ist oder der Kundennummer aus dem Datensatz entspricht, wird die Datei nicht gelöscht
         if((mPtrCheckFileDelete.KundePruefNr = 0)
         or (mPtrCheckFileDelete.KundePruefNr = SelectQuery.FieldByName('KundeNr').AsInteger))
         then begin
@@ -542,16 +542,17 @@ begin
   fIU_Proc.Parameters.ParamByName('@AnalyseNr').value := aAnalyse;
   fIU_Proc.Parameters.ParamByName('@Status').value := Integer(aStatus);
   fIU_Proc.Parameters.ParamByName('@MitarbeiterNr').value := aMitArbeiterNr;
-  fIU_Proc.Parameters.ParamByName('@Dateiname').value := Copy(aDatei, 1,255);
+  TDataDB.StaticSetStringProcPara(fIU_Proc.Parameters.ParamByName('@Dateiname'),aDatei);
   fIU_Proc.Parameters.ParamByName('@FileTimeStamp').value := aFileTimeStamp;
   fIU_Proc.Parameters.ParamByName('@Ulfd').value := aUlfd;
   fIU_Proc.Parameters.ParamByName('@FormularTyp').value := Integer(aFormularTyp);
 
   if (Trim(aDatei)<> '')
-  then fIU_Proc.Parameters.ParamByName('@DateiPfad').value := Copy(ExpandUNCFileName(IncludeTrailingPathDelimiter(TPath.GetDirectoryName(aDatei))),1,255)
-  else fIU_Proc.Parameters.ParamByName('@DateiPfad').value := Copy(aDatei,1,255);
+  then TDataDB.StaticSetStringProcPara(fIU_Proc.Parameters.ParamByName('@DateiPfad'), ExpandUNCFileName(IncludeTrailingPathDelimiter(TPath.GetDirectoryName(aDatei))))
+  else TDataDB.StaticSetStringProcPara(fIU_Proc.Parameters.ParamByName('@DateiPfad'),aDatei);
 
-  fIU_Proc.Parameters.ParamByName('@NurDatei').value := Copy(TPath.GetFileName(aDatei),1,80);
+//  fIU_Proc.Parameters.ParamByName('@NurDatei').value := Copy(TPath.GetFileName(aDatei),1,80);
+  TDataDB.StaticSetStringProcPara(fIU_Proc.Parameters.ParamByName('@NurDatei'), TPath.GetFileName(aDatei));
   fIU_Proc.Parameters.ParamByName('@ReturnID').Value := null;
   fIU_Proc.ExecProc;
   result := fIU_Proc.Parameters.ParamByName('@ReturnID').Value;
@@ -1038,11 +1039,11 @@ begin
   raise Exception.Create('SelectSqlBeforePost');
 end;
 
-class procedure TPbVersandDB.StaticDeleteDbEntry(const aConnectionString: string; aPI: Int64; aUlfd, aAnalyseNr: Integer);
+class procedure TPbVersandDB.StaticDeleteDbEntry(aConnection: TAdoConnection; aPI: Int64; aUlfd, aAnalyseNr: Integer);
 var
  mPbVersandDB : TPbVersandDB;
 begin
-  mPbVersandDB := TPbVersandDB.Create(aConnectionString);
+  mPbVersandDB := TPbVersandDB.Create(aConnection);
   try
     mPbVersandDB.DeleteDbEntry(aPI, aUlfd, aAnalyseNr);
   finally
@@ -1050,11 +1051,11 @@ begin
   end;
 end;
 
-class procedure TPbVersandDB.StaticDeleteFormularTyp(const aConnectionString: string; aPI: Int64; aUlfd: Integer; aFormularTyp: TFormularTyp; aMitarbeiterNr: Integer; aDateiListe: TStringList; aNotReturnFiles: array of TFormularTyp);
+class procedure TPbVersandDB.StaticDeleteFormularTyp(aConnection: TAdoConnection; aPI: Int64; aUlfd: Integer; aFormularTyp: TFormularTyp; aMitarbeiterNr: Integer; aDateiListe: TStringList; aNotReturnFiles: array of TFormularTyp);
 var
   mPbVersandDB : TPbVersandDB;
 begin
-  mPbVersandDB := TPbVersandDB.Create(aConnectionString);
+  mPbVersandDB := TPbVersandDB.Create(aConnection);
   try
     mPbVersandDB.DeleteFormularTyp(aPI, aUlfd, aFormularTyp, aMitarbeiterNr, aDateiListe, aNotReturnFiles);
   finally
@@ -1062,11 +1063,11 @@ begin
   end;
 end;
 
-class function TPbVersandDB.StaticEqualFileTimestamp(const aConnectionString, aNurDatei: string; aPbVersandStatus: array of TPbVersandStatus; aFileTimeStamp: TDatetime; aMitarbeiterNr: Integer): Boolean;
+class function TPbVersandDB.StaticEqualFileTimestamp(aConnection: TAdoConnection; const aNurDatei: string; aPbVersandStatus: array of TPbVersandStatus; aFileTimeStamp: TDatetime; aMitarbeiterNr: Integer): Boolean;
 var
   mPbVersandDB: TPbVersandDB;
 begin
-  mPbVersandDB := TPbVersandDB.Create(aConnectionString);
+  mPbVersandDB := TPbVersandDB.Create(aConnection);
   try
     result := mPbVersandDB.LadeVersandDaten(aPbVersandStatus,aNurDatei,aFileTimeStamp, aMitarbeiterNr) and not mPbVersandDB.SelectQuery.IsEmpty;
   finally
@@ -1079,11 +1080,11 @@ Laedt den Datensatz entsprechend dem Parameter „aDatei“
 aus der DB und prueft, ob der Kunde darin dem Kunden
 aus dem Parameter „aKunde“ entspricht
 }
-class function TPbVersandDB.StaticEqualKundeNr(const aConnectionString, aNurDatei: string; aPbVersandStatus: array of TPbVersandStatus; aMitarbeiterNr, aKundeNr: Integer): Boolean;
+class function TPbVersandDB.StaticEqualKundeNr(aConnection: TAdoConnection; const aNurDatei: string; aPbVersandStatus: array of TPbVersandStatus; aMitarbeiterNr, aKundeNr: Integer): Boolean;
 var
   mPbVersandDB: TPbVersandDB;
 begin
-  mPbVersandDB := TPbVersandDB.Create(aConnectionString);
+  mPbVersandDB := TPbVersandDB.Create(aConnection);
   try
     result := mPbVersandDB.LadeVersandDaten(aPbVersandStatus,aNurDatei, aMitarbeiterNr)
               and not mPbVersandDB.SelectQuery.IsEmpty
@@ -1097,11 +1098,11 @@ end;
 Falls der PB-Versand-Datensatz nicht vorhanden ist, legt die Routine einen neuen an und gibt dessen DB-ID zurück
 Falls der PB-Versand-Datensatz  vorhanden ist, ändert die Routine dessen Daten.
 }
-class function TPbVersandDB.StaticIU_Versand(const aConnectionString, aPB: string; aPI: Int64; aKundeNr: Integer; aStatus: TPbVersandStatus; aAnalyse, aMitarbeiterNr: Integer; const aDatei, aFileTimeStamp: string; aUlfd: Integer; aFormularTyp: TFormularTyp; aID: Integer = 0): Integer;
+class function TPbVersandDB.StaticIU_Versand(aConnection: TAdoConnection; const aPB: string; aPI: Int64; aKundeNr: Integer; aStatus: TPbVersandStatus; aAnalyse, aMitarbeiterNr: Integer; const aDatei, aFileTimeStamp: string; aUlfd: Integer; aFormularTyp: TFormularTyp; aID: Integer = 0): Integer;
 var
   mPbVersandDB : TPbVersandDB;
 begin
-  mPbVersandDB := TPbVersandDB.Create(aConnectionString);
+  mPbVersandDB := TPbVersandDB.Create(aConnection);
   try
     result := mPbVersandDB.IU_Versand(aPB,
                                       aPI,
@@ -1119,11 +1120,11 @@ begin
   end;
 end;
 
-class procedure TPbVersandDB.StaticUpdateVersand(const aConnectionString, aPB: string; aStatus: TPbVersandStatus; aKundeNr: Integer);
+class procedure TPbVersandDB.StaticUpdateVersand(aConnection: TAdoConnection; const aPB: string; aStatus: TPbVersandStatus; aKundeNr: Integer);
 var
   mPbVersandDB: TPbVersandDB;
 begin
-  mPbVersandDB := TPbVersandDB.Create(aConnectionString);
+  mPbVersandDB := TPbVersandDB.Create(aConnection);
   try
     mPbVersandDB.UpdateVersand(aPB,aStatus, aKundeNr);
   finally
@@ -1150,7 +1151,7 @@ end;
 
 procedure TPbVersandDB.UpdateVersandStatus(const aNurDatei: string; aStatus: TPbVersandStatus);
 begin
-  fUpdateStatusProc.Parameters.ParamByName('@NurDatei').Value := Trim(aNurDatei);
+  TDataDB.StaticSetStringProcPara(fUpdateStatusProc.Parameters.ParamByName('@NurDatei'),Trim(aNurDatei));
   fUpdateStatusProc.Parameters.ParamByName('@Status').Value := Integer(aStatus);
   fUpdateStatusProc.ExecProc;
 end;

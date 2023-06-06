@@ -122,8 +122,8 @@ object Main: TMain
       end>
   end
   object Menu: TMainMenu
-    Left = 80
-    Top = 8
+    Left = 96
+    Top = 24
     object Dateimenue: TMenuItem
       Caption = '&Datei'
       object UpdateInternet: TMenuItem
@@ -357,6 +357,10 @@ object Main: TMain
       object est2: TMenuItem
         Caption = 'Test'
         OnClick = est2Click
+      end
+      object mnProbenabschluss: TMenuItem
+        Caption = 'Pr'#252'fe Probenabschluss'
+        OnClick = mnProbenabschlussClick
       end
     end
     object Datenerfassung1: TMenuItem

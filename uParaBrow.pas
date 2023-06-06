@@ -181,14 +181,8 @@ end;
 
 procedure TParameterBrow.FormCreate(Sender: TObject);
 begin
-  if (Main.prpDevMode)
-  then fParameterDB := TParameterDB.Create(Main.prpConnectionString02)
-  else fParameterDB := TParameterDB.Create(Main.prpConnectionString01);
-
-  if (Main.prpDevMode)
-  then fKundeDB := TKundeDB.Create(Main.prpConnectionString02)
-  else fKundeDB := TKundeDB.Create(Main.prpConnectionString01);
-
+  fParameterDB := TParameterDB.Create();
+  fKundeDB := TKundeDB.Create();
   grdPara.AlternateRowColor := Typen.cAlternateRowColor;
 
   fDestUebernahmeListe := TStringlistEx.Create;

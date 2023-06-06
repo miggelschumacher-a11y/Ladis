@@ -1164,7 +1164,7 @@ begin
         HerkunftStl:=TStringlist.Create;
         GetZusatzStl(izuHerkunftsland,HerkunftStl,True);
         //HerkunftStl.LoadFromFile(NormDirvz+'HERKUNFT.TXT');  //##
-        Drucker:=TDru.Create(Main.CurrentConString);
+        Drucker:=TDru.Create();
         Drucker.Reset(0);
         Drucker.Titel:=gx('570:Auswertung');
         if (DruckArt and 2)>0
@@ -1236,7 +1236,7 @@ var Sortflag : integer;
         Drucker : TDru;
         Analysen : integer;                                                     //MD 01.10.2013
     begin
-      Drucker:=TDru.Create(Main.CurrentConString);
+      Drucker:=TDru.Create();
       Drucker.Reset(0);
       Application.CreateForm(TInfoTextanzeige,Info);
       Excelueberschrift:= false;
@@ -3444,7 +3444,7 @@ begin
             if j>0 then HerkunftStl[i]:=Copy(HerkunftStl[i],j+1,255);
           end;
 
-        Drucker:=TDru.Create(Main.CurrentConString);;
+        Drucker:=TDru.Create();
         Drucker.Reset(0);
         Drucker.Titel:=gx('635:Auswertung');
         if (DruckArt and 2)>0
@@ -4006,7 +4006,7 @@ begin
   fsExcel.Size:=0;
   st:='PI-Nr;KuNr;Produkt;Probenbez;Bez2;Bez3;Bez4;AnalyseNr;AnalyseBez;PB-Nr;PB-Datum;PA-Nr;';
   WriteExcel(st);}
-  Drucker:=TDru.Create(Main.CurrentConString);
+  Drucker:=TDru.Create();
   Drucker.Reset(0);
   Auswertung;
   //fsExcel.Free;
@@ -4553,7 +4553,7 @@ var xfn: astring;  //MD 07.10.2011
         fsp: TFilestream;
 
     begin
-      Drucker:=TDru.Create(Main.CurrentConString);
+      Drucker:=TDru.Create();
       Drucker.Reset(0);
       Application.CreateForm(TInfoTextanzeige,Info);
       Excelueberschrift := false;
@@ -4972,7 +4972,7 @@ var NurKuNr : integer;
       LastKunr:=0; LastPi:='';
       Clear(KuSatz,Sizeof(KuSatz));
       Info.SetMax(Stl.Count,sx1('Es wurden %1 Datensätze gefunden.',Stri(Stl.Count)));
-      Drucker:=TDru.Create(Main.CurrentConString);
+      Drucker:=TDru.Create();
       Drucker.Reset(0);
       with Drucker do
        for k:=0 to Stl.Count-1 do

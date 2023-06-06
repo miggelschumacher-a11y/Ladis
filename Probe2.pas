@@ -455,7 +455,7 @@ type
     procedure OnHeristo_DataReceived(var Msg : TMessage); message cOnHeristo_DataSent;
     procedure OnExportForNevisExcel(var Msg : TMessage); message cOnExportForNevisExcel;
     procedure PruefeProbenbezeichnungen;
-    function PollenanalysePruefen(aPI: Int64; aVon, aBis: integer; aMeldungPOA: array of TPollenanalyseSuchResult; aFertigePruefen: Boolean; aSprachen: array of TSprache): Boolean;
+    function PollenanalysePruefen(aPI: Int64; aVon, aBis: integer; aMeldungPOA: array of TPollenanalyseSuchResult; aFertigePruefen: Boolean; aSprachen: array of TSprache;var aProbeGeaendert: Boolean): Boolean;
     procedure PruefApisolParameter(aProbe : ProbenType);
     function BestimmeAutoXML(aKusatz: KundenType): Boolean;
     function SucheFreienPruefauftrag(var aProbe: ProbenType): PPruefAuftrag;
@@ -500,7 +500,7 @@ uses
      uMesswertInfoDB, uZusatzInfo, uWirkstoffProbenAnalyse, uWirkstoffDocManager,
   uProbenTermin, uMesswertExDB, uAnalyseDB,System.IOUtils,
   uBrukerProbenAnalyse, uPbVersandManager, uEMail, uPbVersand, uPbVersandDB,
-  uBasisList, uLaborDatum;
+  uBasisList, uLaborDatum, dDB;
 
 
 {$R *.DFM}
@@ -846,7 +846,7 @@ begin
       exit;
     end;
 
-    Drucker:=TDru.Create(Main.CurrentConString);
+    Drucker:=TDru.Create();
     try
       Drucker.Reset($10);  // geä. wg. Druck mit Archivierung
       Drucker.Titel:=gx('2806:PI-Begleitschein');
@@ -943,7 +943,9 @@ begin
         WinShowIcon(3,3,control);
         if control<>0 then exit;
       end;
-  if Data.PruefAuftrag[j].Status=2
+
+  // TPruefStatus = ( psOffen, psFertig, psZu, psKorr, psAll);
+  if Data.PruefAuftrag[j].Status= 2
     then begin ZurInfo(gx('2848:Dieser Prüfauftrag ist bereits erledigt !')); exit; end;
 
   { 11.11.2010 hier per Match eine Auswahl zulassen und komplett einfügen}
@@ -997,7 +999,7 @@ begin
                                                                     FHeute,
                                                                     Data.TerminDat,
                                                                     TProbenTermin.StaticErmittleTerminTage(self.getStandardTerminTage));
-          TProbenTermin.StaticEvalLetztenTermin(Main.CurrentConString, Data);
+          TProbenTermin.StaticEvalLetztenTermin(Data);
           Data.PruefAuftrag[j].TerminZeit := ZeitVali(IntTerminZeit.Text);
 
           try
@@ -1152,8 +1154,7 @@ begin
           begin
             mPruefKey := GetPruefKey(Data.PiDat,Data.PiLfd,i);
             PruefVZ.DeleteStr(mPruefKey,sn);  // Schlüssel wegnehmen
-
-            // Prüfen, ob die Ergebnis-Fenster geöffnet sind,
+            // Prüfen, ob die Ergebnis-Fenster geöffnet sind
             for f := 0 to Screen.FormCount-1
             do begin
               if not(Screen.Forms[f] is TPruefEinzel)
@@ -1171,14 +1172,22 @@ begin
 
             DeleteDatenSatz(fPruef,sn);
             if TryStrToInt64(getPI_Nr,mPI64)
-            then TMesswertExDB.StaticLoescheMesswertEx(Main.CurrentConString, mPI64, i);
+            then TMesswertExDB.StaticLoescheMesswertEx(mPI64, i);
 
             // Genehmigung in Array "PruefAuftrag" zurücksetzen
             Data.PruefAuftrag[i].Genehmigt := 0;
-            // TODO: Datensatz aus der DB-Tabelle "wpbverlauf" löschen?
-            // TSyncData.StaticDelete(IntToStr(mPI64), i);
             // Datensatz aus der DB-Tabelle "wpruef_inout" löschen
-            TLaborDatum.StaticLoescheLaborzeit(Main.CurrentConString,mPI64, i);
+            TLaborDatum.StaticLoescheLaborzeit(mPI64, i);
+            // Der Datensatz mit dem Schlüssel PI und Ulfd wird in der Tabelle „wpbVerlauf“ gelöscht.
+            TSyncData.StaticLoescheGenehmigung(mPruefKey,i);
+//            TSyncData.StaticSetGenehmigt(mPruefKey,
+//                                         i, // aUlfd
+//                                         0, // aPbNr
+//                                         0, // aPbKorrNr,
+//                                         0, // -> Nicht genehmigt
+//                                         Zugriff.Nummer,
+//                                         0,// aDatum
+//                                         TGenehmigungAenderStatus.genKeineAenderung);
 
             if Assigned(FUniLabSql) then
             begin
@@ -1191,7 +1200,7 @@ begin
       Merk:=Data;
     end;//for
 
-    TProbenTermin.StaticEvalLetztenTermin(Main.CurrentConString, Data);
+    TProbenTermin.StaticEvalLetztenTermin(Data);
     SaveProbe(snr,Data);
     Load;
 
@@ -1915,7 +1924,7 @@ begin
         Data.RechDat:=DatumVali(Datum);
         Data.Aenderungsdat:=Now;
         // nun ausdrucken
-        Drucker:=TDru.Create(Main.CurrentConString);
+        Drucker:=TDru.Create();
         if PdfFlag then i:=4 else i:=2;
         Drucker.Reset(i);
         Drucker.Titel:=gx('2989:AUF')+Stri(Data.PaList[1]);
@@ -2431,7 +2440,7 @@ begin
         Data.RechDat:=DatumVali(Datum);
         Data.Aenderungsdat:=Now;
         // nun ausdrucken
-        Drucker:=TDru.Create(Main.CurrentConString);
+        Drucker:=TDru.Create();
         if PdfFlag then i:=4 else i:=2;
         Drucker.Reset(i);
         Drucker.Titel:=gx('2989:AUF')+Stri(Data.PaList[1]);
@@ -3175,7 +3184,7 @@ begin
         Data.RechDat:=DatumVali(Datum);
         Data.Aenderungsdat:=Now;
         // nun ausdrucken
-        Drucker:=TDru.Create(Main.CurrentConString);
+        Drucker:=TDru.Create();
         if PdfFlag then i:=4 else i:=2;
         Drucker.Reset(i);
         Drucker.Titel:=gx('2989:AUF')+Stri(Data.PaList[1]);
@@ -3292,7 +3301,7 @@ begin
   SaveButtonClick(Sender);
   Stl:=nil;
   PaNrVergeben(Stl);   // ohne Rückgabe der Liste
-  Drucker:=TDru.Create(Main.CurrentConString);
+  Drucker:=TDru.Create();
   Drucker.Reset($10);  // geä. wg. Druck mit Archivierung
   Drucker.Titel:=gx('2806:PI-Begleitschein');
 
@@ -3463,7 +3472,7 @@ var
   mVersion: TVersion;
 begin
   TPbVersandManager.StaticCheckBruker(
-          Main.CurrentConString,
+          DataDB.MainCon,
           aPruefsatz,
           aAnSatz,
           aMitInfo,
@@ -3482,7 +3491,9 @@ begin
             TryStrToInt64(GetPIKey(aPruefSatz.PiDat,aPruefSatz.PiLfd),mPI);
             TryStrToInt64(GetPIKey(aPruefsatz.PbDat,aPruefsatz.PbLfd),mPB);
 
-            if TPbVersandManager.StaticFindBrukerPDF(Main.CurrentConString,mPI, mBrukerDateiname)
+            if TPbVersandManager.StaticFindBrukerPDF(DataDB.MainCon,
+                                                     mPI,
+                                                     mBrukerDateiname)
             then begin
               aDrucker.BrukerListPDF.Add(TBrukerPBA.Create( mBrukerDateiname,
                                                             aAnsatz.Nummer,
@@ -3548,7 +3559,8 @@ begin
     mCheckFileDeleteListe.Add(mCheckFileDelete);
 
     TryStrToInt64(TPruefsatz.StaticGetPI(aPruefsatz), mPi64);
-    TPbVersandManager.StaticDeleteMitarbeiterDateien( mPI64,
+    TPbVersandManager.StaticDeleteMitarbeiterDateien( DataDB.MainCon,
+                                                      mPI64,
                                                       aPruefsatz.ULfd,
                                                       Zugriff.Nummer,
                                                       mCheckFileDeleteListe
@@ -3710,12 +3722,12 @@ begin
   result := false;
   // Pruefe, ob für den Pruefsatz Wirkstoff eingetragen ist.
   TryStrToInt64(GetPIKey(aPruefsatz.PiDat,aPruefsatz.PiLfd),mPI);
-  if TWirkstoffProbenAnalyse.StaticFindByPIandUlfd( Main.CurrentConString,
-                                                    mPI,
+  if TWirkstoffProbenAnalyse.StaticFindByPIandUlfd( mPI,
                                                     aPruefsatz.ULfd,
                                                     mDummyID,
                                                     mFkWirkStoffID,
-                                                    mDateiname) then
+                                                    mDateiname,
+                                                    DataDB.MainCon) then
   begin
     TryStrToInt64(self.getPI_Nr,mPI);
     TryStrToInt64(GetPIKey(aPruefsatz.PbDat,aPruefsatz.PbLfd),mPB);
@@ -3807,12 +3819,17 @@ var
 begin
   aDummySeitenZaehler := 0;
   // MS 04.06.2021 Feld zum Weglassen der AI im Kunden-Stamm eingebaut
-  if (not TKundeEx.StaticZusatzInfoWeglassen(Main.CurrentConString, aKusatz.Nummer))
+  if (not TKundeEx.StaticZusatzInfoWeglassen(aKusatz.Nummer))
   then begin
     // MS 17.03.2021 --- AI
     TryStrToInt64(GetPiKey(Data.PIDat,Data.PILfd),mPI64);
-    if TZusatzInfo.StaticFindZusatzInfo(Main.CurrentConString, mPI64 ,aPSatz.ULfd )
-    or TC13data.StaticFindZusatzInfo(ValI(getPI_Nr),aAnsatz.Nummer)
+    if TZusatzInfo.StaticFindZusatzInfo(DataDB.MainCon,
+                                        mPI64 ,
+                                        aPSatz.
+                                        ULfd )
+    or TC13data.StaticFindZusatzInfo(ValI(getPI_Nr),
+                                     aAnsatz.
+                                     Nummer)
     then begin
       aDrucker.Titel:=cxPI+GetPiKey(aPSatz.PiDat,aPSatz.PiLfd)+ gx('2826:-AI')+GetPiKey(aPSatz.PbDat,aPSatz.PbLfd);
 //      aDrucker.Sprachen := aSprachenListePB;
@@ -4496,10 +4513,14 @@ begin
           //-- XF 27.09.27 Ende
 
           // MS 15.02.2021
-          if TWirkstoffProbenAnalyse.StaticFindByPIandUlfd(Main.CurrentConString,ValI(prpPI_Nr),i,mDummy,mDummy,mWirkstoffName) then
-            ErgebnisGrid.Cells[cGridErgebnis_Wirkstoffe,i] := mWirkstoffName
-          else
-            ErgebnisGrid.Cells[cGridErgebnis_Wirkstoffe,i] := '';
+          if TWirkstoffProbenAnalyse.StaticFindByPIandUlfd(ValI(prpPI_Nr),
+                                                           i,
+                                                           mDummy,
+                                                           mDummy,
+                                                           mWirkstoffName,
+                                                           DataDB.WirkstoffCon)
+          then ErgebnisGrid.Cells[cGridErgebnis_Wirkstoffe,i] := mWirkstoffName
+          else ErgebnisGrid.Cells[cGridErgebnis_Wirkstoffe,i] := '';
           //
         end
       else
@@ -5006,6 +5027,7 @@ function TProbeEin.EvalPoa(aPruefAuftragIndex: integer; aAktuelleSprache: TStrin
 var
   mPI: int64;
   I: Integer;
+  mProbeGeaendert: Boolean;
 begin
   result := false;
   if (Data.Abgeschlossen > 1)
@@ -5015,45 +5037,29 @@ begin
   then exit;
 
   aPSatz.POA := 0;
-  if (Data.PruefAuftrag[aPruefAuftragIndex].POA > 0) then
-  begin
-//    if not TPollenanalyseData.PoaExists(Data.PruefAuftrag[aPruefAuftragIndex].POA)then
-//    begin
-//      LadisMessage('Keine Pollenanalyse mit der ID: '+ IntToStr(Data.PruefAuftrag[aPruefAuftragIndex].POA) + ' gefunden!'+#13#10+
-//                   'Vorgang wird abgebrochen', mtWarning);
-//      exit;
-//    end;
+  TryStrToInt64(GetPiKey(Data.PIDat,Data.PILfd), mPI);
+  if not PollenanalysePruefen(mPI,
+                              aPruefAuftragIndex,
+                              aPruefAuftragIndex,
+                              aMeldungPOA,
+                              false, // aFertigePruefen
+                              [TSprache.Deutsch],
+                              mProbeGeaendert // Hier nur Dummy
+                             )
+  then exit;
 
-    TryStrToInt64(GetPiKey(Data.PIDat,Data.PILfd), mPI);
-    if not PollenanalysePruefen(mPI,
-                                aPruefAuftragIndex,
-                                aPruefAuftragIndex,
-                                aMeldungPOA,
-                                false, // aFertigePruefen
-                                [TSprache.Deutsch]
-                               )
-    then exit;
+//  if(Data.PruefAuftrag[aPruefAuftragIndex].POA > 0)
+//  and not TPollenanalyseData.StaticIsAbgeschlossen(Data.PruefAuftrag[aPruefAuftragIndex].POA)then
+//  begin
+//    LadisMessage('Pollenanalyse "'+IntTostr(Data.PruefAuftrag[aPruefAuftragIndex].POA)+'" ist nicht abgeschlossen!',mtWarning);
+//    result := false;
+//    exit;
+//  end;
 
-//                                [TPollenanalyseSuchResult.poaGefunden,
-//                                 TPollenanalyseSuchResult.poaReferenzNichtGefunden,
-//                                 TPollenanalyseSuchResult.poaGroessereReferenzGefunden,
-//                                 TPollenanalyseSuchResult.poaDruckDataNichtGefundenPDF,
-//                                 TPollenanalyseSuchResult.poaDruckDataNichtGefundenPapier
-//                                ]
+  if Assigned(aDrucker)
+  then aDrucker.Sprachen := aAktuelleSprache;
 
-
-    if not TPollenanalyseData.IsAbgeschlossen(Data.PruefAuftrag[aPruefAuftragIndex].POA)then
-    begin
-      LadisMessage('Pollenanalyse "'+IntTostr(Data.PruefAuftrag[aPruefAuftragIndex].POA)+'" ist nicht abgeschlossen!',mtWarning);
-      result := false;
-      exit;
-    end;
-
-    if Assigned(aDrucker)
-    then aDrucker.Sprachen := aAktuelleSprache;
-
-    aPSatz.POA := Data.PruefAuftrag[aPruefAuftragIndex].POA;
-  end;
+  aPSatz.POA := Data.PruefAuftrag[aPruefAuftragIndex].POA;
   result := true;
 end;
 
@@ -5256,7 +5262,7 @@ var j,sn, Pz : integer;
     mj: TMonatJahr;
     step : integer;
 begin
-  Drucker:=TDru.Create(Main.CurrentConString);
+  Drucker:=TDru.Create();
   Drucker.Titel:=gx('2865:Info zu einer Probe');
   mj:= 0;
   pz:= 0;
@@ -5413,6 +5419,11 @@ begin
 end;
 
 procedure TProbeEin.JobAustragen(Sender: TObject; var Action: TCloseAction);
+var
+  mEvalData: TEvalData;
+  I: Integer;
+  mPruefKey: string;
+  mLadisPruefsatz: PruefType;
 begin
   fProbenAnalysenListe.Free;
   fCmpProbenAnalysenListe.Free;
@@ -5429,6 +5440,31 @@ begin
                                                    //MD 16.02.2012 Kundenazftragsnummer austragen
   BemerkungTextForm.Close;
   MessageAllForms(cOnRefreshMesswertInfo,[]);
+
+//  mEvalData:= TEvalData.Create;
+//  try
+//    mEvalData.Probe.LadisProbe := Data;
+//    for I := 1 to Length(Data.PruefAuftrag)
+//    do begin
+//      if(Data.PruefAuftrag[i].Art <= 0)
+//      then continue;
+//
+//      mPruefKey := TPruefsatz.StaticGetPruefKey(Data.PiDat,Data.PiLfd,i);
+//      if TPruefsatz.StaticLoadPruefsatz(mPruefKey,mLadisPruefsatz)
+//      then TEvalDB.AddPruefsatz(mLadisPruefsatz,
+//                                mEvalData.PruefListe,
+//                                TAktion.akKeine,
+//                                Trim(Strip(Zugriff.Vorname)+' '+Strip(Zugriff.Nachname)));
+//    end;//for
+//
+//    // SendMessage sendet die Daten "mEvalData" für die Synchronisation der DB
+//    // und wartet auf die vollständige Abarbeitung der Nachricht.
+//    // Wichtig, da der Speicher für die Daten sonst evt. zu früh freigegeben wird.
+//    // Sie unten (mEvalData.Free)
+//    SendMessage(Application.MainFormHandle, cOnEvalDB_Call, Integer(mEvalData), 0);
+//  finally
+//    mEvalData.Free;
+//  end;
 end;
 
 procedure TProbeEin.JobEintragen(Sender: TObject);
@@ -5446,10 +5482,6 @@ begin
   dsEtikett.CreateDataSet;
   dsEtikett.Open;
   }
-//  if Main.prpDevMode then
-//    fPruefPara := TPruefPara.Create(Main.prpConnectionString02)
-//  else
-//    fPruefPara := TPruefPara.Create(Main.prpConnectionString01);
   fProbenAnalysenListe := TProbenAnalysenListe.Create;
   fCmpProbenAnalysenListe := TProbenAnalysenListe.Create;
   CheckOnActivate := true;
@@ -6220,7 +6252,7 @@ begin
 
         end;//for
 
-        TProbenTermin.StaticEvalLetztenTermin(Main.CurrentConString, Data);
+        TProbenTermin.StaticEvalLetztenTermin(Data);
         SaveButtonClick(Sender);   // speichert und legt Prüfdatensätze an
         AddAuftraege(mAnalysartenList);
         exit;
@@ -6707,7 +6739,6 @@ end;
 procedure TProbeEin.OnExportForNevisExcel(var Msg : TMessage);
 var
   mPara : TStringlist;
-  mConnStr : string;
 begin
   mPara := TStringlist.Create;
   try
@@ -6725,13 +6756,7 @@ begin
                               #13#10 + cMeldenBeiIT);
     end;
 
-    if Main.prpDevMode then
-      mConnStr := Main.prpConnectionString02
-    else
-      mConnStr := Main.prpConnectionString01;
-
-    TExportToExcelNevis.StaticAddToNevisExcelExportListe(mConnStr,
-                                                         ValI(prpPI_Nr),
+    TExportToExcelNevis.StaticAddToNevisExcelExportListe(ValI(prpPI_Nr),
                                                          Strip(Data.Charge1),
                                                          Strip(Data.Charge2),
                                                          mPara,
@@ -7230,6 +7255,7 @@ var i,nr,k,von,bis,sn,KuNr,control : integer;
     PSatz : PruefType;
     FaSatz : FaktuType;
     JaNein : string;
+    mEvalData: TEvalData;
 begin
   if (Data.Abgeschlossen=1)
       and (Zugriff.Nummer<>995)   //XF 03.03.2015
@@ -7298,45 +7324,63 @@ begin
     else
       if nr>0
         then FaktuAnlegen(nr,KuNr,Data.PiDat);
-  for i:=1 to MaxPruefAuftrag do
-    if (Data.PruefAuftrag[i].Art>0) and (i>=von) and (i<=bis)
-      then
-        begin
-          //sn:=PruefVZ.ReadStr(GetPruefKey(Data.PiDat,Data.PiLfd,i));
-          if (Data.Abgeschlossen=1)
-            then sn:=ArPruefVZ.ReadStr(GetPruefKey(Data.PiDat,Data.PiLfd,i))
-            else sn:=PruefVZ.ReadStr(GetPruefKey(Data.PiDat,Data.PiLfd,i));
-          if sn>0 then
+
+  mEvalData:= TEvalData.Create;
+  try
+    for i:=1 to MaxPruefAuftrag do
+      if (Data.PruefAuftrag[i].Art>0) and (i>=von) and (i<=bis)
+        then
           begin
-            if (Data.Abgeschlossen=1) then
+            //sn:=PruefVZ.ReadStr(GetPruefKey(Data.PiDat,Data.PiLfd,i));
+            if (Data.Abgeschlossen=1)
+              then sn:=ArPruefVZ.ReadStr(GetPruefKey(Data.PiDat,Data.PiLfd,i))
+              else sn:=PruefVZ.ReadStr(GetPruefKey(Data.PiDat,Data.PiLfd,i));
+            if sn>0 then
             begin
-              fSeek(fArPruef,sn);
-              fRead(fArPruef,PSatz);
-              PSatz.PaNr:=nr;
-              fSeek(fArPruef,sn);
-              fWrite(fArPruef,PSatz);
-              Data.PruefAuftrag[i].PaNr:=nr;
-              if Assigned(FUniLabSql) then
+              if (Data.Abgeschlossen=1) then
               begin
-                mPiKey := GetPiKey(PSatz.PIDat,PSatz.PiLfd);
-                FUniLabSql.UpdatePA(FUniLabSql.sucheAuftrag(mPiKey,PSatz.ULfd) ,PSatz.PaNr);
+                fSeek(fArPruef,sn);
+                fRead(fArPruef,PSatz);
+                PSatz.PaNr:=nr;
+                fSeek(fArPruef,sn);
+                fWrite(fArPruef,PSatz);
+                Data.PruefAuftrag[i].PaNr:=nr;
+                if Assigned(FUniLabSql) then
+                begin
+                  mPiKey := GetPiKey(PSatz.PIDat,PSatz.PiLfd);
+                  FUniLabSql.UpdatePA(FUniLabSql.sucheAuftrag(mPiKey,PSatz.ULfd) ,PSatz.PaNr);
+                end;
+              end
+              else begin
+                fSeek(fPruef,sn);
+                fRead(fPruef,PSatz);
+                PSatz.PaNr:=nr;
+                fSeek(fPruef,sn);
+                fWrite(fPruef,PSatz);
+                Data.PruefAuftrag[i].PaNr:=nr;
+                if Assigned(FUniLabSql) then
+                begin
+                  mPiKey := GetPiKey(PSatz.PIDat,PSatz.PiLfd);
+                  FUniLabSql.UpdatePA(FUniLabSql.sucheAuftrag(mPiKey,PSatz.ULfd) ,PSatz.PaNr);
+                end;
               end;
-            end
-            else begin
-              fSeek(fPruef,sn);
-              fRead(fPruef,PSatz);
-              PSatz.PaNr:=nr;
-              fSeek(fPruef,sn);
-              fWrite(fPruef,PSatz);
-              Data.PruefAuftrag[i].PaNr:=nr;
-              if Assigned(FUniLabSql) then
-              begin
-                mPiKey := GetPiKey(PSatz.PIDat,PSatz.PiLfd);
-                FUniLabSql.UpdatePA(FUniLabSql.sucheAuftrag(mPiKey,PSatz.ULfd) ,PSatz.PaNr);
-              end;
+              TEvalDB.AddPruefsatz(PSatz, mEvalData.PruefListe, TAktion.akKeine, Trim(Strip(Zugriff.Vorname)+' '+Strip(Zugriff.Nachname)));
             end;
           end;
-        end;
+
+    if (mEvalData.PruefListe.Count > 0)
+    then begin
+      mEvalData.Probe.LadisProbe := Data;
+      // SendMessage sendet die Daten "mEvalData" für die Synchronisation der DB
+      // und wartet auf die vollständige Abarbeitung der Nachricht.
+      // Wichtig, da der Speicher für die Daten sonst evt. zu früh freigegeben wird.
+      // Sie unten (mEvalData.Free)
+      SendMessage(Application.MainFormHandle, cOnEvalDB_Call, Integer(mEvalData), 0);
+    end;//if
+  finally
+    mEvalData.Free;
+  end;
+
   //SaveProbe(snr,Data);
   if (Data.Abgeschlossen=1)
     then SaveArProbe(snr,Data)
@@ -7385,12 +7429,12 @@ begin
   end;
 
   // MS 10.03.2021
-  mWirkstoffeEinbindeninPB := TKundeEx.StaticWirkstoffeInPB(Main.CurrentConString,mAndererKunde.Nummer);
+  mWirkstoffeEinbindeninPB := TKundeEx.StaticWirkstoffeInPB(mAndererKunde.Nummer);
 
   mProbe := TProbe.Create;
   mEvalData := TEvalData.Create;;
   mSprachenListePB := TStringlist.Create;
-  mPapierDrucker:=TDru.Create(Main.CurrentConString);
+  mPapierDrucker:=TDru.Create();
   mPruefSatzListe := TStringListEx.Create();
   try
     mPapierDrucker.Reset(DrNr);
@@ -7403,7 +7447,7 @@ begin
       if (Length(Strip(WFix.DruckerAnschluss[4]))>0)
       and (Strip(WFix.DruckerAnschluss[4])<>Strip(WFix.DruckerAnschluss[2]))
       then begin
-        mPDF_Drucker:=TDru.Create(Main.CurrentConString);
+        mPDF_Drucker:=TDru.Create();
         mPDF_Drucker.Reset(cPDF_DruckerNr);
       end;
 
@@ -7446,7 +7490,8 @@ begin
                            mPapierDrucker,
                            PSatz,
                            mSeitenZaehler02,
-                           [TPollenanalyseSuchResult.poaReferenzNichtGefunden,
+                           [TPollenanalyseSuchResult.poaMussVorhandenSein,
+                            TPollenanalyseSuchResult.poaReferenzNichtGefunden,
                             TPollenanalyseSuchResult.poaGroessereReferenzGefunden,
                             TPollenanalyseSuchResult.poaDruckDataNichtGefundenPDF,
                             TPollenanalyseSuchResult.poaDruckDataNichtGefundenPapier]
@@ -7460,7 +7505,6 @@ begin
             mPapierDrucker.PI := getPI_Nr;
             mPapierDrucker.PB_Nr := GetPiKey(PSatz.PbDat,PSatz.PbLfd);
             mPapierDrucker.AnalyseNr := PSatz.Analyseart;
-            mPapierDrucker.ConString := Main.CurrentConString;
             mPapierDrucker.KundenIndex := cDruckAufAnderenKunden;
 //            Drucker.Titel:=cxPI+GetPiKey(PSatz.PiDat,PSatz.PiLfd)+ gx('2826:-AI')+GetPiKey(PSatz.PbDat,PSatz.PbLfd);
             mPapierDrucker.Titel:=cxPI+GetPiKey(PSatz.PiDat,PSatz.PiLfd);
@@ -7490,6 +7534,12 @@ begin
                                nil, // aSprachen
                                mSeitenZaehler02);
 
+            TPerformanceInfoData.StaticErstelleZeitpunktPB(ValI(getPI_Nr),
+                                                           PSatz.Analyseart,
+                                                           PSatz.ULfd,
+                                                           Calls.ZugriffKomplettName,
+                                                           DataDB.MainCon);
+
             if mPDF_Drucker <> nil
             then begin
               fKundenToExcelPB := TStringlist.Create;
@@ -7504,7 +7554,6 @@ begin
               mPDF_Drucker.PI := getPI_Nr;
               mPDF_Drucker.PB_Nr := GetPiKey(PSatz.PbDat,PSatz.PbLfd);
               mPDF_Drucker.AnalyseNr := PSatz.Analyseart;
-              mPDF_Drucker.ConString := Main.CurrentConString;
               mPDF_Drucker.ArchivierungsDoppel := true;
               mPDF_Drucker.DocuwareTyp := TDocuwareTyp.dwtPruefbericht;
               mPDF_Drucker.PDF_Erstellen := true;
@@ -7565,7 +7614,7 @@ begin
       do begin
         GetAnalyseart(TPruefsatz(mPruefSatzListe.Objects[i]).LadisPruefsatz.Analyseart,AnSatz);
 
-        mDruckeAI := TDru.Create(Main.CurrentConString);
+        mDruckeAI := TDru.Create();
         try
           mDruckeAI.Reset(cPDF_DruckerNr);
           mDruckeAI.Sprachen := mSprachenListePB;
@@ -7576,7 +7625,6 @@ begin
           mDruckeAI.PB_Nr := GetPiKey(TPruefsatz(mPruefSatzListe.Objects[i]).LadisPruefsatz.PbDat,
                                       TPruefsatz(mPruefSatzListe.Objects[i]).LadisPruefsatz.PbLfd);
           mDruckeAI.AnalyseNr := TPruefsatz(mPruefSatzListe.Objects[i]).LadisPruefsatz.Analyseart;
-          mDruckeAI.ConString := Main.CurrentConString;
           mDruckeAI.ArchivierungsDoppel := false;
           mDruckeAI.DocuwareTyp := TDocuwareTyp.dwtPruefbericht;
           mDruckeAI.PDF_Erstellen := false;
@@ -7794,7 +7842,7 @@ begin
       Drucker4:=nil;
       if PrNr=2 then
       begin
-        Drucker:=TDru.Create(Main.CurrentConString);
+        Drucker:=TDru.Create();
         Drucker.Reset($12); // mit PB und evtl. archiviert
         Drucker.Titel:=gx('2823:Prüfberichte')
       end;
@@ -7827,7 +7875,7 @@ begin
 
             case PrNr of
               4 : begin
-                    Drucker4:=TDru.Create(Main.CurrentConString);      // Fax und PDF
+                    Drucker4:=TDru.Create();      // Fax und PDF
                     if MultiKunde then
                       st:=Stri(k+1)
                     else
@@ -7915,7 +7963,8 @@ begin
                                             Drucker4,
                                             PSatz,
                                             mSeite,
-                                            [TPollenanalyseSuchResult.poaReferenzNichtGefunden,
+                                            [TPollenanalyseSuchResult.poaMussVorhandenSein,
+                                             TPollenanalyseSuchResult.poaReferenzNichtGefunden,
                                              TPollenanalyseSuchResult.poaGroessereReferenzGefunden,
                                              TPollenanalyseSuchResult.poaDruckDataNichtGefundenPDF,
                                              TPollenanalyseSuchResult.poaDruckDataNichtGefundenPapier]
@@ -7928,7 +7977,8 @@ begin
                                             Drucker,
                                             PSatz,
                                             mSeite,
-                                            [TPollenanalyseSuchResult.poaReferenzNichtGefunden,
+                                            [TPollenanalyseSuchResult.poaMussVorhandenSein,
+                                             TPollenanalyseSuchResult.poaReferenzNichtGefunden,
                                              TPollenanalyseSuchResult.poaGroessereReferenzGefunden,
                                              TPollenanalyseSuchResult.poaDruckDataNichtGefundenPDF,
                                              TPollenanalyseSuchResult.poaDruckDataNichtGefundenPapier]
@@ -7999,7 +8049,7 @@ begin
                             // MS 11.02.2021
                             // "sp" ist die Schleifenvariable der Sprachen
                             // Die Wirkstoffe nur einmal drucken, also wenn "sp" = 0 ist, oder wenn die Wirkstoffe in die PB eingebunden werden sollen.
-                            mWirkstoffeEinbindeninPB := TKundeEx.StaticWirkstoffeInPB(Main.CurrentConString,mKundeInZeile.Nummer);
+                            mWirkstoffeEinbindeninPB := TKundeEx.StaticWirkstoffeInPB(mKundeInZeile.Nummer);
                             if (sp = 0)
                             or mWirkstoffeEinbindeninPB
                             then CheckWirkStoff(mEvalData,
@@ -8052,14 +8102,14 @@ begin
                             Drucker4.PI := getPI_Nr;
                             Drucker4.PB_Nr := GetPiKey(PSatz.PbDat,PSatz.PbLfd);
                             Drucker4.AnalyseNr := PSatz.Analyseart;
-                            Drucker4.ConString := Main.CurrentConString;
 
                             if not EvalPoa(i,
                                            mAktuelleSprache,
                                            Drucker4,
                                            PSatz,
                                            mSeite,
-                                           [TPollenanalyseSuchResult.poaReferenzNichtGefunden,
+                                           [TPollenanalyseSuchResult.poaMussVorhandenSein,
+                                            TPollenanalyseSuchResult.poaReferenzNichtGefunden,
                                             TPollenanalyseSuchResult.poaGroessereReferenzGefunden,
                                             TPollenanalyseSuchResult.poaDruckDataNichtGefundenPDF]
                                            )
@@ -8082,7 +8132,7 @@ begin
                             then AiArr[i]:=1;  // gleich noch AI erstellen
 
                             // MS 04.06.2021 Feld zum Weglassen der AI im Kunden-Stamm eingebaut
-                            if(not TKundeEx.StaticZusatzInfoWeglassen(Main.CurrentConString, mKundeInZeile.Nummer))
+                            if(not TKundeEx.StaticZusatzInfoWeglassen(mKundeInZeile.Nummer))
                             then begin
                               // MS 16.12.2020
                               // Die AI koennen jetzt(zumindest für C13-Analysen) auch manuell bestimmt werden.
@@ -8093,19 +8143,21 @@ begin
                               // MS 05.01.2021
                               // Die AI koennen jetzt auch manuell bestimmt werden.
                               TryStrToInt64(GetPiKey(Data.PIDat,Data.PILfd),mPi64);
-                              mHatStandardZusatzInfo[i] := TZusatzInfo.StaticFindZusatzInfo(Main.CurrentConString, mPI64 ,i);
+                              mHatStandardZusatzInfo[i] := TZusatzInfo.StaticFindZusatzInfo(DataDB.MainCon,
+                                                                                            mPI64,
+                                                                                            i);
                             end;
 
-                            TPerformanceInfoData.StaticErstelleZeitpunktPB(Main.CurrentConString,
-                                                                           ValI(getPI_Nr),
+                            TPerformanceInfoData.StaticErstelleZeitpunktPB(ValI(getPI_Nr),
                                                                            PSatz.Analyseart,
-                                                                           PSatz.ULfd);
+                                                                           PSatz.ULfd,
+                                                                           Calls.ZugriffKomplettName,
+                                                                           DataDb.MainCon);
 
                             mMesswertPara.Clear;
                             mMesswertPara.Values['Status'] := IntToStr(Integer(TMesswertInfoStatus.misErledigt));
 
-                            TMesswertInfoDB.StaticUpdateMesswertInfo(Main.prpConnectionString02,
-                                                                     ValI(getPI_Nr),
+                            TMesswertInfoDB.StaticUpdateMesswertInfo(ValI(getPI_Nr),
                                                                      i,
                                                                      TMesswertInfoStatus.misInLadisEingetragen,
                                                                      mMesswertPara);
@@ -8121,7 +8173,7 @@ begin
                       5 : begin    // neu ab 6.4.05
                             mSeite := 0;
                             mPOA_ZielTyp := TZielTyp.ztPDF;
-                            Drucker4:=TDru.Create(Main.CurrentConString);      // PB-PDF
+                            Drucker4:=TDru.Create();      // PB-PDF
                             fKundenToExcelPB := TStringlist.Create;
                             try
                               Drucker4.Reset(4);
@@ -8139,7 +8191,8 @@ begin
                                              Drucker4,
                                              PSatz,
                                              mSeite,
-                                            [TPollenanalyseSuchResult.poaReferenzNichtGefunden,
+                                            [TPollenanalyseSuchResult.poaMussVorhandenSein,
+                                             TPollenanalyseSuchResult.poaReferenzNichtGefunden,
                                              TPollenanalyseSuchResult.poaGroessereReferenzGefunden,
                                              TPollenanalyseSuchResult.poaDruckDataNichtGefundenPDF]
                                              )
@@ -8163,8 +8216,7 @@ begin
                               // MS 11.02.2021
                               // "sp" ist die Schleifenvariable der Sprachen
                               // Die Wirkstoffe nur einmal drucken, also wenn "sp" = 0 ist, oder wenn die Wirkstoffe in die PB eingebunden werden sollen.
-                              mWirkstoffeEinbindeninPB := TKundeEx.StaticWirkstoffeInPB(Main.CurrentConString,
-                                                                                        mKundeInZeile.Nummer);
+                              mWirkstoffeEinbindeninPB := TKundeEx.StaticWirkstoffeInPB(mKundeInZeile.Nummer);
                               if (sp = 0)
                               or mWirkstoffeEinbindeninPB
                               then CheckWirkStoff(mEvalData,
@@ -8221,7 +8273,7 @@ begin
                               AiArr[i]:=1;  // gleich noch AI erstellen
 
                             // MS 04.06.2021 Feld zum Weglassen der AI im Kunden-Stamm eingebaut
-                            if(not TKundeEx.StaticZusatzInfoWeglassen(Main.CurrentConString, mKundeInZeile.Nummer))then begin
+                            if(not TKundeEx.StaticZusatzInfoWeglassen(mKundeInZeile.Nummer))then begin
                               // MS 16.12.2020
                               // Die AI koennen jetzt(zumindest für C13-Analysen) auch manuell bestimmt werden.
                               // Das passiert nicht in Ladis, sondern extern.
@@ -8232,19 +8284,21 @@ begin
                               // MS 05.01.2021
                               // Die AI koennen jetzt auch manuell bestimmt werden.
 
-                              mHatStandardZusatzInfo[i] := TZusatzInfo.StaticFindZusatzInfo(Main.CurrentConString,ValI(getPI_Nr),i);
+                              mHatStandardZusatzInfo[i] := TZusatzInfo.StaticFindZusatzInfo(DataDB.MainCon,
+                                                                                            ValI(getPI_Nr),
+                                                                                            i);
                             end;
 
-                            TPerformanceInfoData.StaticErstelleZeitpunktPB(Main.CurrentConString,
-                                                                           ValI(getPI_Nr),
+                            TPerformanceInfoData.StaticErstelleZeitpunktPB(ValI(getPI_Nr),
                                                                            PSatz.Analyseart,
-                                                                           PSatz.ULfd);
+                                                                           PSatz.ULfd,
+                                                                           Calls.ZugriffKomplettName,
+                                                                           DataDB.MainCon);
 
                             mMesswertPara.Clear;
                             mMesswertPara.Values['Status'] := IntToStr(Integer(TMesswertInfoStatus.misErledigt));
 
-                            TMesswertInfoDB.StaticUpdateMesswertInfo(Main.prpConnectionString02,
-                                                                     ValI(getPI_Nr),
+                            TMesswertInfoDB.StaticUpdateMesswertInfo(ValI(getPI_Nr),
                                                                      i,
                                                                      TMesswertInfoStatus.misInLadisEingetragen,
                                                                      mMesswertPara);
@@ -8366,7 +8420,7 @@ begin
             or mHatStandardZusatzInfo[i] then
             begin
               mPOA_ZielTyp := TZielTyp.ztPDF;
-              Drucker4:=TDru.Create(Main.CurrentConString);      // AI-PDF
+              Drucker4:=TDru.Create();      // AI-PDF
               Drucker4.Reset(4);
               Drucker4.KundenIndex := 0;
               Drucker4.Titel:=cxPI+GetPiKey(PSatz.PiDat,PSatz.PiLfd)+
@@ -8540,7 +8594,7 @@ begin
   SaveButtonClick(Sender);
   Stl:=nil;
   PaNrVergeben(Stl);   // ohne Rückgabe der Liste
-  Drucker:=TDru.Create(Main.CurrentConString);
+  Drucker:=TDru.Create();
   Drucker.Reset($10);  // geä. wg. Druck mit Archivierung
   Drucker.Titel:=gx('2806:PI-Begleitschein');
 //  Drucker.Titel:= Format('PBG-%s-%s',[GetPiKey(Data.PIDat,Data.PILfd),Strip(KuSatz.KKuerzel)]);
@@ -8599,7 +8653,7 @@ begin
   try
     PaNrVergeben(Stl);   // Rückgabe der Liste der verwendeten PaNummern
 
-    Drucker:=TDru.Create(Main.CurrentConString);
+    Drucker:=TDru.Create();
     try
       Drucker.Titel:=gx('2808:Prüfauftrag ')+Strip(Data.Charge1);
       Drucker.Reset($10); // mit Archivierung $10
@@ -8751,8 +8805,8 @@ var mPoaNr : string;
     mPoaGefunden : Boolean;
 begin
   mPoaGefunden := false;
-  if Assigned(FShowPDF) then
-    FShowPDF.Close;
+  if Assigned(FShowPDF)
+  then FShowPDF.Close;
 
   von:=ErgebnisGrid.Selection.Top;
   bis:=ErgebnisGrid.Selection.Bottom;
@@ -8765,10 +8819,11 @@ begin
     begin
       if Data.PruefAuftrag[I].POA > 0 then
       begin
-        if not TPollenanalyseData.IsAbgeschlossen(Data.PruefAuftrag[i].POA)then
-        begin
+        if not TPollenanalyseData.StaticIsAbgeschlossen(Data.PruefAuftrag[i].POA,
+                                                        DataDB.MainCon)
+        then begin
           LadisMessage('Pollenanalyse "'+IntTostr(Data.PruefAuftrag[i].POA)+'" ist nicht abgeschlossen.'+#13#10+
-                       'Daher gibt es auch noch kein PDF!',mtWarning);
+          'Daher gibt es auch noch kein PDF!',mtWarning);
           exit;
         end;
 
@@ -8785,20 +8840,23 @@ begin
     end;
 
 
-    FShowPDF := TPollenanalyseData.PrepMultiPDF(self, mIndexList01,mMeldungen);
+    FShowPDF := TPollenanalyseData.StaticPrepMultiPDF(self,
+                                                      mIndexList01,
+                                                      mMeldungen,
+                                                      DataDB.MainCon);
     if Assigned(FShowPDF) then
     begin
        FShowPDF.Show;
-       if FShowPDF.pDateinamen.Count = 0 then
-         LadisMessage('Es gibt keine Pollenanalysen für die ausgewählten Analysen!',mtInformation);
+       if FShowPDF.pDateinamen.Count = 0
+       then LadisMessage('Es gibt keine Pollenanalysen für die ausgewählten Analysen!',mtInformation);
     end;
 
-    if(mMeldungen.Count > 0) then
-      LadisMessage(mMeldungen.Text,mtWarning)
+    if(mMeldungen.Count > 0)
+    then LadisMessage(mMeldungen.Text,mtWarning)
 
   finally
-    for I := 0 to mIndexList01.Count-1 do
-      mIndexList01.Objects[i].Free;
+    for I := 0 to mIndexList01.Count-1
+    do mIndexList01.Objects[i].Free;
     mIndexList01.Free;
     mMeldungen.Free;
   end;
@@ -8807,6 +8865,7 @@ end;
 procedure TProbeEin.PollenanalysenPruefenClick(Sender: TObject);
 var
   mPI64: int64;
+  mProbeGeaendert: Boolean;
 begin
   TryStrToInt64(GetPiKey(Data.PIDat,Data.PILfd),mPI64);
   PollenanalysePruefen(mPI64, 1, MaxPruefAuftrag,
@@ -8814,24 +8873,25 @@ begin
                         TPollenanalyseSuchResult.poaReferenzNichtGefunden,
                         TPollenanalyseSuchResult.poaGroessereReferenzGefunden,
                         TPollenanalyseSuchResult.poaDruckDataNichtGefundenPDF,
-                        TPollenanalyseSuchResult.poaDruckDataNichtGefundenPapier
+                        TPollenanalyseSuchResult.poaDruckDataNichtGefundenPapier,
+                        TPollenanalyseSuchResult.poaKeineVorgesehen
                        ],
                        true, // aFertigePruefen
                        [TSprache.Deutsch,
-                        TSprache.Englisch]
+                        TSprache.Englisch],
+                       mProbeGeaendert // Hier nur Dummy
                        );
 end;
 
-function TProbeEin.PollenanalysePruefen(aPI: Int64; aVon, aBis: integer; aMeldungPOA: array of TPollenanalyseSuchResult; aFertigePruefen: Boolean; aSprachen: array of TSprache): Boolean;
+function TProbeEin.PollenanalysePruefen(aPI: Int64; aVon, aBis: integer; aMeldungPOA: array of TPollenanalyseSuchResult; aFertigePruefen: Boolean; aSprachen: array of TSprache; var aProbeGeaendert: Boolean): Boolean;
 var
   I : Integer;
-  mPoaGefunden : Boolean;
-  mMaxPoaRef : Cardinal;
+  mPoaSollteVorhandenSein : Boolean;
   mAnsatz : AnalyseType;
   mFehlerMeldungen: TStringList;
   mMeldungen: TStringList;
   mPOA : Cardinal;
-  mCmpPOA : Cardinal;
+  mMaxPOA : Cardinal;
   mSuchResult: TPollenanalyseSuchResult;
   //------------------------
   procedure DoMeldung(const aText: string; aMeldungen: TStringList);
@@ -8844,28 +8904,60 @@ var
   end;
   //------------------------
 begin
+  aProbeGeaendert := false;
+  mPoaSollteVorhandenSein := False;
   mFehlerMeldungen:= TStringList.Create();
   mMeldungen:= TStringList.Create();
   try
     result := true;
     for I := aVon to aBis
     do begin
-      if(Data.PruefAuftrag[I].POA <= 0)
+      if (Data.PruefAuftrag[I].Art <= 0)
       then Continue;
 
+      mPOA := Data.PruefAuftrag[I].POA;
       GetAnalyseArt(Data.PruefAuftrag[i].Art,mAnsatz);
-      if ((Data.Abgeschlossen = 0)or aFertigePruefen)
-//      and ((Data.PruefAuftrag[I].Status in [0,1])or aFertigePruefen)
-      and(Data.PruefAuftrag[I].Art > 0)
+
+      if FindPoaMeldeTyp(TPollenanalyseSuchResult.poaMussVorhandenSein,aMeldungPOA)
+      and (mPOA <= 0)
       and(mAnsatz.POA_Erlaubt)
       then begin
-        mCmpPOA := mPOA;
+        DoMeldung(Format('Analyse "%s"',[Strip(mAnsatz.Oberbegriff)]), mFehlerMeldungen);
+        mFehlerMeldungen.Add('Keine POA gesetzt!');
+        mFehlerMeldungen.Add('In den Stammdaten ist der Haken');
+        mFehlerMeldungen.Add('für die Pollenanalyse gesetzt!');
+        mFehlerMeldungen.Add('Daher muss im Auftrag eine POA vorhanden sein!');
+        continue;
+      end;//if
+
+      if FindPoaMeldeTyp(TPollenanalyseSuchResult.poaMussAbgeschlossenSein,aMeldungPOA)
+      and (mPOA > 0)
+      and(mAnsatz.POA_Erlaubt)
+      and not TPollenanalyseData.StaticIsAbgeschlossen(mPOA,
+                                                       DataDB.MainCon)
+      then begin
+        DoMeldung(Format('Analyse "%s"',[Strip(mAnsatz.Oberbegriff)]), mFehlerMeldungen);
+        mFehlerMeldungen.Add(Format('POA %s ist nicht abgeschlossen',[IntToStr(mPOA)]));
+        continue;
+      end;//if
+
+      if ((Data.Abgeschlossen = 0)or aFertigePruefen)
+//      and ((Data.PruefAuftrag[I].Status in [0,1])or aFertigePruefen)
+//      and (mPOA > 0)
+      and mAnsatz.POA_Erlaubt
+      then begin
+        // Flag, ob eine POA in der Probe vorhanden sein sollte
+        mPoaSollteVorhandenSein := mPoaSollteVorhandenSein or (mAnsatz.POA_Erlaubt);
+
+        mMaxPOA := mPOA;
+        { DONE : TPollenanalyseData.StaticPruefVersion }
         mSuchResult := TPollenanalyseData.StaticPruefVersion(mPOA,
-                                                             mCmpPOA,
+                                                             mMaxPOA,
                                                              aPI,
                                                              aSprachen,
                                                              [TZielTyp.ztPDF,
-                                                              TZielTyp.ztDrucker]);
+                                                              TZielTyp.ztDrucker],
+                                                             DataDB.MainCon);
 
         if(mFehlerMeldungen.Count > 0)
         // Leerzeile zwischen den Analysen
@@ -8886,9 +8978,25 @@ begin
         and (mSuchResult = TPollenanalyseSuchResult.poaGroessereReferenzGefunden)
         // Abweichende Referenz gefunden
         then begin
-          DoMeldung(Format('Analyse "%s"',[Strip(mAnsatz.Oberbegriff)]), mFehlerMeldungen);
-          DoMeldung(Format('POA %s',[IntToStr(mPOA)]), mFehlerMeldungen);
-          mFehlerMeldungen.Add('Abweichende POA gefunden!');
+          if FindPoaMeldeTyp(TPollenanalyseSuchResult.poaAutoSet,aMeldungPOA)
+          then begin
+//            Es wurde eine größere Referenz gefunden.
+//            Diese wird eingetragen.
+//            Eine Meldung wird nicht ausgegeben
+            Data.PruefAuftrag[I].POA := mMaxPOA;
+            aProbeGeaendert := true;
+          end
+          else begin
+//            Es wurde eine größere Referenz gefunden.
+//            Diese wird eingetragen.
+//            Eine Meldung wird ausgegeben
+            Data.PruefAuftrag[I].POA := mMaxPOA;
+            aProbeGeaendert := true;
+            DoMeldung(Format('Analyse "%s"',[Strip(mAnsatz.Oberbegriff)]), mFehlerMeldungen);
+//            DoMeldung(Format('POA %s',[IntToStr(mPOA)]), mFehlerMeldungen);
+            mFehlerMeldungen.Add(Format('Abweichende POA gefunden!',[IntToStr(mMaxPOA)]));
+            mFehlerMeldungen.Add(Format('Eingetragene POA: %s --- Gefundene POA %s',[IntToStr(mPOA),IntToStr(mMaxPOA)]));
+          end;//if
         end;//if
 
         if FindPoaMeldeTyp(TPollenanalyseSuchResult.poaDruckDataNichtGefundenPDF,aMeldungPOA)
@@ -8927,13 +9035,17 @@ begin
       then begin
         LadisMessage([Trim(mMeldungen.Text),
                       mFehlerMeldungen.Text,
-                      'Bitte sprechen Sie die Kollegen der entsprechenden Abteilung an!'],mtInformation);
+                      'Bitte sprechen Sie ggf. die Kollegen der zuständigen Abteilung an!'],mtInformation);
       end //if
       else begin
         if (mMeldungen.Count > 0)
         then LadisMessage(mMeldungen.Text,mtInformation)
         else if (mFehlerMeldungen.Count > 0)
-        then LadisMessage([mFehlerMeldungen.Text,'Bitte sprechen Sie die Kollegen der entsprechenden Abteilung an!'],mtInformation);
+        then LadisMessage([mFehlerMeldungen.Text,'Bitte sprechen Sie ggf. die Kollegen der zuständigen Abteilung an!'],mtInformation)
+        else if(mMeldungen.Count = 0)
+        and (mPoaSollteVorhandenSein = false)
+        and (FindPoaMeldeTyp(TPollenanalyseSuchResult.poaKeineVorgesehen,aMeldungPOA))
+        then LadisMessage('Für keine der Analysen ist eine Pollenanalyse vorgesehen!',mtInformation);
       end;//if
     end;//if
     result := (mFehlerMeldungen.Count = 0);
@@ -8998,13 +9110,13 @@ begin
       end;
     end;
 
-    if not TPollenanalyseData.PoaExists(mNr)then
+    if not TPollenanalyseData.StaticPoaExists(mNr,DataDB.MainCon)then
     begin
       LadisMessage('Pollenanalyse "'+IntTostr(mNr)+'" existiert nicht!',mtWarning);
       exit;
     end;
 
-    mPI := TPollenanalyseData.LadePI(mNr);
+    mPI := TPollenanalyseData.StaticLadePI(mNr,DataDB.MainCon);
     TryStrToInt64(GetPiKey(Data.PIDat,Data.PILfd),mCmpPI64);
     if(mPI <> mCmpPI64) then
     begin
@@ -9045,6 +9157,7 @@ end;
 procedure TProbeEin.Prov(Sender: TObject);
 var
   mPI: Int64;
+  mProbeGeaendert: Boolean;
 begin
   Application.OnHint:=DoShowHint;
   mnPollenanalysesetzen.Visible := CheckZugriff(268);
@@ -9059,17 +9172,22 @@ begin
     begin
       CheckOnActivate := false;
       TryStrToInt64(GetPiKey(Data.PIDat,Data.PILfd), mPI);
+//      Es wird geprüft ob Pollenanalysen vorhanden sind
+//      Falls ja, wird für die entsprechende Analyse die Pollenanalyse-Referenz eingetragen.
+//      Eine Meldung wird NICHT ausgegeben.
       PollenanalysePruefen(  mPI, 1, MaxPruefAuftrag,
-                            [TPollenanalyseSuchResult.poaReferenzNichtGefunden,
-                             TPollenanalyseSuchResult.poaGroessereReferenzGefunden,
-                             TPollenanalyseSuchResult.poaDruckDataNichtGefundenPDF,
-                             TPollenanalyseSuchResult.poaDruckDataNichtGefundenPapier
-                            ]
-                           , true // aFertigePruefen
+                            [TPollenanalyseSuchResult.poaGroessereReferenzGefunden,
+                             TPollenanalyseSuchResult.poaAutoSet]
+                           , false// aFertigePruefen
                            ,[TSprache.Deutsch,
-                             TSprache.Englisch]
+                             TSprache.Englisch],
+                             mProbeGeaendert
                            );
-
+      if(mProbeGeaendert)
+      then begin
+        SaveProbe(snr,Data);
+        Load;
+      end;//if
     end;
   end;
 end;
@@ -9227,7 +9345,7 @@ var
 begin
   Result := true;
   // Prüfen, ob der Kunde alle Aufträge, die ihn betreffen, in einem Prüfbericht haben möchte
-  if not TKundeEx.StaticKompletterAuftragInPB(Main.CurrentConString,aKunde.Nummer)
+  if not TKundeEx.StaticKompletterAuftragInPB(aKunde.Nummer)
   // Dem Kunden ist es egal, ob er die Prüfberichte komplett oder einzeln erhält.
   // Weitere Prüfungen sind somit überflüssig und die Routine kann verlassen werden.
   then exit;
@@ -9267,7 +9385,8 @@ begin
                                           mTmpRef,
                                           aPI,
                                           [], // Sprachen
-                                          [] // ZielTypen
+                                          [], // ZielTypen
+                                          DataDB.MainCon
                                           );
     if (aPollenAnalyseReferenz < mTmpRef)
     and (mTmpRef > 0)
@@ -9757,6 +9876,7 @@ begin
 
   Load;
     // Prüfen, ob es Änderungen im Portal gab.
+    { DONE : TSyncData.StaticGenehmigungPruefAuftraege }
   TSyncData.StaticGenehmigungPruefAuftraege(snr,
                                             ArchivMj,
                                             Data,
@@ -9827,6 +9947,7 @@ begin
   //
   MibiRefDatum.Text:=FormatDateTime('dd.mm.yyyy', Now);
   mPiKey := GetPiKey(Data.PIDat,Data.PILfd);
+  { DONE : if TdUniLabSql.sucheAuftrag(mPiKey) }
   if TdUniLabSql.sucheAuftrag(mPiKey)
   then begin
     if not Assigned(FUniLabSql)
@@ -10140,7 +10261,7 @@ begin
   if PrNr=2
     then
       begin
-        Drucker:=TDru.Create(Main.CurrentConString);
+        Drucker:=TDru.Create();
         Drucker.Reset($12); // mit PB und evtl. archiviert
         Drucker.Titel:=gx('2823:Prüfberichte')
       end;
@@ -10148,7 +10269,7 @@ begin
     Drucker4:=nil;  // für Fax+PDF
     case PrNr of
       4 : begin
-           Drucker4:=TDru.Create(Main.CurrentConString);      // Fax und PDF
+           Drucker4:=TDru.Create();      // Fax und PDF
            if MultiKunde then st:=Stri(k+1) else st:='';
            Drucker4.Reset(4);
            Drucker4.Titel:=cxPI+GetPiKey(Data.PiDat,Data.PiLfd)+st;
@@ -10372,19 +10493,19 @@ var sDatum : astring;
     dDatum : TTag;
     I, von, bis : Integer;
 begin
-sDatum:= Inputbox(gx('5552:Termin für markierte Analysen der Probe setzen'),gx('5553:Bitte Datum eingeben:'),'T');
-dDatum:= ParseDatum(sDatum);
-//zurinfo(datumstri(dDatum));
-von:=ErgebnisGrid.Selection.Top;
-bis:=ErgebnisGrid.Selection.Bottom;
-if von<1 then von:=1;
-if bis>MaxPruefAuftrag then bis:=MaxPruefAuftrag;
+  sDatum:= Inputbox(gx('5552:Termin für markierte Analysen der Probe setzen'),gx('5553:Bitte Datum eingeben:'),'T');
+  dDatum:= ParseDatum(sDatum);
+  //zurinfo(datumstri(dDatum));
+  von:=ErgebnisGrid.Selection.Top;
+  bis:=ErgebnisGrid.Selection.Bottom;
+  if von<1 then von:=1;
+  if bis>MaxPruefAuftrag then bis:=MaxPruefAuftrag;
 
-for I := von to bis do
-  if (Data.PruefAuftrag[I].Art > 0) and (Data.PruefAuftrag[I].Status <= 1) and (Data.Abgeschlossen = 0)
-    then Data.PruefAuftrag[I].TerminDat := dDatum;
-SaveProbe(snr,Data);
-load;
+  for I := von to bis do
+    if (Data.PruefAuftrag[I].Art > 0) and (Data.PruefAuftrag[I].Status <= 1) and (Data.Abgeschlossen = 0)
+      then Data.PruefAuftrag[I].TerminDat := dDatum;
+  SaveProbe(snr,Data);
+  load;
 end;
 
 procedure TProbeEin.UnterauftragTerminBelegen(j:integer; AnSatz:AnalyseType);

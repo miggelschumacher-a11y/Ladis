@@ -10,7 +10,7 @@ uses
 
 type
   TdUniLabSql = class(TDataModule)
-    UniLabDB: TADOConnection;
+    UniLabCon: TADOConnection;
     Query: TADOQuery;
     qrMaster: TADOQuery;
     qrDetail: TADOQuery;
@@ -42,15 +42,14 @@ type
     procedure qrParameterCalcFields(DataSet: TDataSet);
     procedure qrMasterAfterScroll(DataSet: TDataSet);
     procedure qrHistMasterBeforeDelete(DataSet: TDataSet);
-    procedure UniLabDBBeforeConnect(Sender: TObject);
-    procedure UniLabDBAfterConnect(Sender: TObject);
+    procedure UniLabConAfterConnect(Sender: TObject);
     procedure qrParameterBeforeRefresh(DataSet: TDataSet);
     procedure qrParameterBeforeDelete(DataSet: TDataSet);
     procedure DataModuleCreate(Sender: TObject);
+    procedure UniLabConBeforeConnect(Sender: TObject);
   private
     FParaFixData: ParaFixType;
     FParaTexte: TStringlist;
-    FprpDevMode: Boolean;
     procedure DoRefresh(DataSet: TDataSet);
     procedure DoDelete(DataSet: TDataSet; aID : Integer);
     procedure ClearParaText;
@@ -113,7 +112,7 @@ implementation
 
 {$R *.dfm}
 
-uses Variants,Dialogs, Funktion, uEmail, uException;
+uses Variants,Dialogs, Funktion, uEmail, uException, dDB;
 
 {
 *************************************************************************************************************************************************************************************************************************************************** TdUniLabSql ****************************************************************************************************************************************************************************************************************************************************
@@ -137,7 +136,7 @@ begin
     try
       // Neuen Auftrag vorbereiten
       mNeuData.LoadAuftrag(0);
-      mNeuData.UniLabDB.BeginTrans;
+      DataDB.MainCon.BeginTrans;
       // Irgendeinen Auftrag mit der PI laden
       mAltData.LoadAuftrag(aFromPI, 0);
       if (mAltData.qrMaster.RecordCount = 1)and(mAltData.qrMaster.FieldByName('LadisAnalyseArt').AsString = '') then
@@ -208,12 +207,12 @@ begin
 //        mNeuData.qrMaster['ArtikelBez'] := Strip(aProbenData.Charge1);
 //        mNeuData.qrMaster['SampleCode'] := 'Nicht vorhanden';
 //      end;
-      mNeuData.UniLabDB.CommitTrans;
+      DataDB.MainCon.CommitTrans;
     except
       on E : Exception do
       begin
+        DataDB.MainCon.RollbackTrans;
         LadisMessage(E.Message, mtWarning);
-        mNeuData.UniLabDB.RollbackTrans;
       end;
     end;
 
@@ -1953,7 +1952,7 @@ begin
   query.Parameters.ParamByName('ID').DataType := ftInteger;
   query.Parameters.ParamByName('ID').Value := aID;
   try
-    UniLabDB.BeginTrans;
+    DataDB.MainCon.BeginTrans;
     query.ExecSQL;
     // Detail
     query.Close;
@@ -1967,11 +1966,11 @@ begin
     query.Parameters.ParamByName('ID').DataType := ftInteger;
     query.Parameters.ParamByName('ID').Value := aID;
     query.ExecSQL;
-    UniLabDB.CommitTrans;
+    DataDB.MainCon.CommitTrans;
   except
     on E : Exception do
     begin
-      UniLabDB.RollbackTrans;
+      DataDB.MainCon.RollbackTrans;
       ShowFehlerInfo(E);
     end;
   end;
@@ -2187,7 +2186,7 @@ begin
   end;
 end;
 
-procedure TdUniLabSql.UniLabDBAfterConnect(Sender: TObject);
+procedure TdUniLabSql.UniLabConAfterConnect(Sender: TObject);
 begin
   try
     qrKonfig.Open;
@@ -2197,14 +2196,9 @@ begin
   end;
 end;
 
-procedure TdUniLabSql.UniLabDBBeforeConnect(Sender: TObject);
+procedure TdUniLabSql.UniLabConBeforeConnect(Sender: TObject);
 begin
-  if Main.prpDevMode then
-    UniLabDB.ConnectionString := Main.prpConnectionString02
-  else
-    UniLabDB.ConnectionString := Main.prpConnectionString01;
- //   UniLabDB.ConnectionString := Main.prpConnectionString01;
- // TMain.LogEvent('procedure TdUniLabSql.DBBeforeConnect -> Conn-String: ' +UniLabDB.ConnectionString);
+  UniLabCon.ConnectionString := DataDB.MainCon.ConnectionString;
 end;
 
 procedure TdUniLabSql.UpdatePA(aID, aPA: Integer);

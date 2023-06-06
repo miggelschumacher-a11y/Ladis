@@ -9,7 +9,6 @@ uses
 type
   TMesswertExDB = class(TInterfacedObject)
   private
-    fConString: string;
     fSelectQuery: TAdoQuery;
     fSelectSql: TStringList;
     fWhereSql: TStringList;
@@ -20,7 +19,7 @@ type
     procedure PrepUlfdWhereSql;
     function LadeDaten(aQuery: TADOQuery; aID: Integer; aPI: LongWord; aUlfd, aMesswertZeileNr: Integer): Boolean;
   public
-    constructor Create(const aConString: string);
+    constructor Create;
     destructor Destroy; override;
     function LadePI_Ulfd(aPI: LongWord; aUlfd: Integer): Integer;
     function LadePI_Ulfd_ZeileNr(aPI: LongWord; aUlfd, aMesswertZeileNr: Integer): Integer;
@@ -28,8 +27,8 @@ type
     procedure LoescheMesswertEx(aID, aPI, aUlfd: Integer); overload;
     procedure LoescheMesswertEx(aPI: LongWord; aUlfd: Integer); overload;
     procedure IU_MesswertEx(aPI: LongWord; aUlfd, aMesswertZeileNr: Integer; aMaxwert: Double; aDigits: Integer; aID: Integer = 0);
-    class procedure StaticLoescheMesswertEx(const aConString: string; aPI: LongWord; aUlfd: Integer); static;
-    class function StaticMaxwertExists(const aConString: string; aPI: LongWord; aUlfd: Integer): Boolean; static;
+    class procedure StaticLoescheMesswertEx(aPI: LongWord; aUlfd: Integer); static;
+    class function StaticMaxwertExists(aPI: LongWord; aUlfd: Integer): Boolean; static;
     procedure FuelleMesswertListe(aPI: LongWord; aUlfd: Integer; aMesswertListe: TMesswertExListe);
     function MaxwertExists(aPI: LongWord; aUlfd: Integer): Boolean;
     property SelectQuery: TAdoQuery read fSelectQuery;
@@ -39,15 +38,13 @@ type
 implementation
 
 
-uses Typen;
+uses Typen, uException, dDB;
 {
 ************************************************************************************************************************************************************************************************************************************************** TMesswertExDB ***************************************************************************************************************************************************************************************************************************************************
 }
-constructor TMesswertExDB.Create(const aConString: string);
+constructor TMesswertExDB.Create;
 begin
   inherited Create;
-  fConString := aConString;
-
   fSelectSql := TStringList.Create();
   fSelectSql.Add('Select');
   fSelectSql.Add(' ID');
@@ -61,18 +58,17 @@ begin
 
   fWhereSql := TStringList.Create();
   fIU_MesswertEx := TADOStoredProc.Create(nil);
-  fIU_MesswertEx.ConnectionString := aConString;
+  fIU_MesswertEx.Connection:= DataDB.MainCon;
   fIU_MesswertEx.ProcedureName := 'prcIU_MesswertEx';
   fIU_MesswertEx.Parameters.Refresh;
-  fIU_MesswertEx.Prepared := true;
 
   fD_MesswertEx := TADOStoredProc.Create(nil);
-  fD_MesswertEx.ConnectionString := aConString;
+  fD_MesswertEx.Connection:= DataDB.MainCon;
   fD_MesswertEx.ProcedureName := 'prcD_MesswertEx';
   fD_MesswertEx.Parameters.Refresh;
 
   fSelectQuery := TAdoQuery.Create(nil);
-  fSelectQuery.ConnectionString := aConString;
+  fSelectQuery.Connection:= DataDB.MainCon;
 end;
 
 destructor TMesswertExDB.Destroy;
@@ -105,13 +101,18 @@ end;
 
 procedure TMesswertExDB.IU_MesswertEx(aPI: LongWord; aUlfd, aMesswertZeileNr: Integer; aMaxwert: Double; aDigits: Integer; aID: Integer = 0);
 begin
-  fIU_MesswertEx.Parameters.ParamByName('@ID').Value := aID;
-  fIU_MesswertEx.Parameters.ParamByName('@PI').Value := aPI;
-  fIU_MesswertEx.Parameters.ParamByName('@Ulfd').Value := aUlfd;
-  fIU_MesswertEx.Parameters.ParamByName('@MesswertZeileNr').Value := aMesswertZeileNr;
-  fIU_MesswertEx.Parameters.ParamByName('@MaxWert').Value := aMaxWert;
-  fIU_MesswertEx.Parameters.ParamByName('@Digits').Value := aDigits;
-  fIU_MesswertEx.ExecProc;
+  try
+    fIU_MesswertEx.Parameters.ParamByName('@ID').Value := aID;
+    fIU_MesswertEx.Parameters.ParamByName('@PI').Value := aPI;
+    fIU_MesswertEx.Parameters.ParamByName('@Ulfd').Value := aUlfd;
+    fIU_MesswertEx.Parameters.ParamByName('@MesswertZeileNr').Value := aMesswertZeileNr;
+    fIU_MesswertEx.Parameters.ParamByName('@MaxWert').Value := aMaxWert;
+    fIU_MesswertEx.Parameters.ParamByName('@Digits').Value := aDigits;
+    fIU_MesswertEx.ExecProc;
+  except
+    on E: Exception
+    do raise ELadisException.Create('TMesswertExDB.IU_MesswertEx'+#13#10+ E.Message);
+  end;
 end;
 
 function TMesswertExDB.LadeDaten(aQuery: TADOQuery; aID: Integer; aPI: LongWord; aUlfd, aMesswertZeileNr: Integer): Boolean;
@@ -253,11 +254,11 @@ begin
   fWhereSql.Add('and MesswertZeileNr = :MesswertZeileNr');
 end;
 
-class procedure TMesswertExDB.StaticLoescheMesswertEx(const aConString: string; aPI: LongWord; aUlfd: Integer);
+class procedure TMesswertExDB.StaticLoescheMesswertEx(aPI: LongWord; aUlfd: Integer);
 var
   mMesswertExDB : TMesswertExDB;
 begin
-  mMesswertExDB := TMesswertExDB.Create(aConstring);
+  mMesswertExDB := TMesswertExDB.Create();
   try
     mMesswertExDB.LoescheMesswertEx(aPI, aUlfd);
   finally
@@ -265,11 +266,11 @@ begin
   end;
 end;
 
-class function TMesswertExDB.StaticMaxwertExists(const aConString: string; aPI: LongWord; aUlfd: Integer): Boolean;
+class function TMesswertExDB.StaticMaxwertExists(aPI: LongWord; aUlfd: Integer): Boolean;
 var
   mMesswertExDB : TMesswertExDB;
 begin
-  mMesswertExDB := TMesswertExDB.Create(aConstring);
+  mMesswertExDB := TMesswertExDB.Create();
   try
     result := mMesswertExDB.MaxwertExists(aPI, aUlfd);
   finally

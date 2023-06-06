@@ -89,6 +89,8 @@ type
       cULfd = 'ULfd';
       cKundeNr = 'KundeNr';
       cLadisMitarbeiterNr = 'LadisMitarbeiterNr';
+      cHinweisPI = 'HinweisPI';
+      cHinweisPA = 'HinweisPA';
     constructor Create(aInfo: TStringlistEx = nil); reintroduce;
     destructor Destroy; reintroduce; override;
     procedure CancelPrognoseZeitraum(Sender: TObject);
@@ -97,7 +99,7 @@ type
     procedure PreiseErmitteln(aProbe: ProbenType; aKunde: KundenType; var AnzahlPAs, AnzahlPos: Integer; var Endbetrag: real; var PaNrStl, BuchStl: TStringlistEx);
     class procedure StaticDoPrognose(aProbe: TProbe; aLadisMitarbeiterNr: Integer; aPrognoseSaveFn: TPrognoseSaveFn = nil); overload; static;
     class procedure StaticDoPrognose(aAnalysen: TStringlistEx; aInfo: TStringlistEx = nil); overload; static;
-    class procedure StaticDoPrognoseZeitraum(const aConnectionString, aBenutzer: string; aVonDatum: TDateTime; aBisDatum: TDateTime = 0); static;
+    class procedure StaticDoPrognoseZeitraum(aVonDatum: TDateTime; aBisDatum: TDateTime = 0); static;
     property LadisMitarbeiterNr: Integer read fLadisMitarbeiterNr write fLadisMitarbeiterNr;
   end;
 
@@ -105,7 +107,7 @@ implementation
 
 uses
   Calls, Sonstig, NetzIO, dPerformanceInfo, uEmail, JclAnsiStrings, DateUtils, uKunde,
-  JvProgressDialog, uEvalDB, uPruefsatz;
+  JvProgressDialog, uEvalDB, uPruefsatz, Bemerkung;
 
 {
   **************************************************************************************************************************************************************************************************************************************************** TPrognose *****************************************************************************************************************************************************************************************************************************************************
@@ -707,7 +709,8 @@ end;
     result := r;
   end;
 
-  procedure AddZeile(aPaketNr, aPaketSubNr, ArtNr: Integer; st: string; Preis: real; notusedFlag, PaketFlag: Boolean; ze: Integer; aKundeNr : Integer);
+  procedure AddZeile(aPaketNr, aPaketSubNr, ArtNr: Integer; st: string;
+                     Preis: real; notusedFlag, PaketFlag: Boolean; ze: Integer; aKundeNr : Integer);
   var
     MaxRabatt: Integer;
     d: TTag;
@@ -792,11 +795,9 @@ end;
     // st:=st+Stri(AuSatz.MwstKz)+';';
     mBuchzeile.Values[cLadisMitarbeiterNr] := IntToStr(LadisMitarbeiterNr);
 
-    if AuSatz.MwstKz in [1 .. 3] then
-      mBuchzeile.Values[cMwstKz] := Strr(Fix.FixData.MwStSatz[AuSatz.MwstKz])
-      // st:=st+Strr(Fix.FixData.MwStSatz[AuSatz.MwstKz])+';'
-    else
-      mBuchzeile.Values[cMwstKz] := Strr(0);
+    if AuSatz.MwstKz in [1 .. 3]
+    then mBuchzeile.Values[cMwstKz] := Strr(Fix.FixData.MwStSatz[AuSatz.MwstKz])
+    else mBuchzeile.Values[cMwstKz] := Strr(0);
     // st:=st+Strr(0)+';';
 
     mBuchzeile.Values[cRabattProzentNeu] := Strr(AuSatz.RabattProzentNeu);
@@ -941,7 +942,9 @@ end;
   end;
 
 var
+  mBemerkungPA: Ansistring;
   mPiStr : string;
+  mBuchzeilePtr: TStringlistEx;
 begin
   try
     // MS 22.07.2020
@@ -1101,8 +1104,19 @@ begin
           end; //if
         end;//if
       PaNrStl[PaSn] := PaNrStl[PaSn] + '|' + Stri(z);
-    end;
+    end;//for
     Endbetrag := n64 / 100; // der Gesamt-Nettobetrag wird zurückgeliefert
+
+    Sonstig.GetStr(mBemerkungPA, mBemerkungPA, Length(aProbe.PaBemerkung));
+    // BuchStl.AddObject(GetPiKey(aProbe.PiDat, aProbe.PiLfd), mBuchzeile);
+    for I := 0 to BuchStl.Count - 1
+    do begin
+      mBuchzeilePtr := TStringlistEx(BuchStl.Objects[i]);
+      mBuchzeilePtr.Values[cHinweisPA] := mBemerkungPA;
+      mBuchzeilePtr.Values[cHinweisPI] := BemerkungFileOpen(aProbe,
+                                                            false // keine Bemerkung erzeugen
+                                                            );
+    end;//for
   except
     on e: Exception do
     begin
@@ -1123,8 +1137,8 @@ var
 begin
   mPerformanceInfo := TPerformanceInfo.Create;
   try
-    for I := 0 to aErgebnisse.Count - 1 do
-    begin
+    for I := 0 to aErgebnisse.Count - 1
+    do begin
       mBuchungsZeile := TStringlistEx(aErgebnisse.Objects[I]);
       TryStrToInt64(aErgebnisse[i],mPI64);
       mPerformanceInfo.PI := mPI64;
@@ -1169,7 +1183,7 @@ begin
       mEmailPara.Values['Body'] := fInfo.Text;
       for I := 0 to mAdressen.Count-1 do
         mEmailPara.Values['to'+ StrPadLeft(IntToStr(i+1),2,'0')] := mAdressen[i];
-      TEmail.SendeEmailSMTP_Ex(mEmailPara);
+      TEmail.StaticSendeEmailSMTP(mEmailPara);
     end;
   finally
     mAdressen.Free;
@@ -1211,7 +1225,7 @@ begin
   end;
 end;
 
-class procedure TPrognose.StaticDoPrognoseZeitraum(const aConnectionString, aBenutzer: string; aVonDatum: TDateTime; aBisDatum: TDateTime = 0);
+class procedure TPrognose.StaticDoPrognoseZeitraum(aVonDatum: TDateTime; aBisDatum: TDateTime = 0);
 var
   mPrognose: TPrognose;
 begin

@@ -33,7 +33,7 @@ type
   protected
     procedure CheckDataTypes(aDataset: TDataSet); override;
   public
-    constructor Create(const aConnectionString: string; aMsgWin: THandle; aUeberschreiben: Boolean; aSiteID: Integer); reintroduce;
+    constructor Create(aConnection: TAdoConnection; aMsgWin: THandle; aUeberschreiben: Boolean; aSiteID: Integer); reintroduce;
     destructor Destroy; override;
     procedure Delete(aGLIMS_SiteID: integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber, aGLIMS_TestNumber, aGLIMS_Result_ID: Integer);
     procedure Import; stdcall;
@@ -57,14 +57,18 @@ type
 implementation
 
 uses
-  Sonstig, uConvertDatum, Calls, uAnalyse;
+  Sonstig, uConvertDatum, Calls, uAnalyse, dDB;
 
 {
 ************************************************************************************************************************************************************************************************************************************************** TGlimsMesswert **************************************************************************************************************************************************************************************************************************************************
 }
-constructor TGlimsMesswert.Create(const aConnectionString: string; aMsgWin: THandle; aUeberschreiben: Boolean; aSiteID: Integer);
+constructor TGlimsMesswert.Create(aConnection: TAdoConnection; aMsgWin: THandle; aUeberschreiben: Boolean; aSiteID: Integer);
 begin
-  inherited Create(aConnectionString, aMsgWin, aUeberschreiben, aSiteID);
+  inherited Create(aConnection,
+                   aMsgWin,
+                   aUeberschreiben,
+                   aSiteID);
+
   fImportTitel := 'Messwerte';
   fMesswert := TMesswert.Create();
   fSelectMesswertSql := TStringlistEx.Create();
@@ -99,13 +103,16 @@ begin
   fImportTabelle := 'TOLadis_Messwert_Pruef_V';
 
   fqGlimsMesswert := TADOQuery.Create(nil);
-  fqGlimsMesswert.Connection := fDB;
+  fqGlimsMesswert.Connection := aConnection;
 //  fqGlimsMesswert.CursorXXType := TCursorType.ctOpenForwardOnly;
   fqGlimsMesswert.Prepared := true;
-  fMesswertInfoDB := TMesswertInfoDB.Create(aConnectionString);
+  fMesswertInfoDB := TMesswertInfoDB.Create();
   fMesswertInfoDB.LadeMesswerte(TMesswertInfoStatus.misInLadisEingetragen,[]);
   // DB-Connection wird uebergeben, damit beide DB-Aktionen unter der gleichen Transaktion laufen.
-  fGlimsPruef := TGlimsPruef.CreateMitParaDB(aMsgWin, aUeberschreiben, fDB, aSiteID);
+  fGlimsPruef := TGlimsPruef.CreateMitParaDB(aConnection,
+                                             aMsgWin,
+                                             aUeberschreiben,
+                                             aSiteID);
 
   fDeleteMesswertSql := TStringlistEx.Create();
   fDeleteMesswertSql.Add('delete FROM TOLadis_Messwert_Pruef_V where 1=1');
@@ -113,11 +120,11 @@ begin
 
   fqDeleteGlimsMesswert := TADOQuery.Create(nil);
   fqDeleteGlimsMesswert.SQL.AddStrings(fDeleteWhereMesswertSql);
-  fqDeleteGlimsMesswert.Connection := fDB;
+  fqDeleteGlimsMesswert.Connection := aConnection;
   fqDeleteGlimsMesswert.Prepared := true;
 
   fD_Proc := TADOStoredProc.Create(nil);
-  fD_Proc.Connection := fDB;
+  fD_Proc.Connection := aConnection;
   fD_Proc.ProcedureName := 'D_TOLadis_Messwert_Pruef_V';
   fD_Proc.Parameters.Refresh;
 end;
@@ -193,6 +200,13 @@ begin
         // Die Probe existiert nicht in Ladis.
         then begin
           mCanDelete := false;
+          ManageError(MakeInfo(Format( 'PI%s nicht in Ladis gefunden!',[fqGlimsMesswert.FieldByName('PiNr').AsString]) + #13#10 +
+                             'Der Messwert kann nicht importiert werden, weil die dazugehörige Probe nicht in Ladis vorhanden ist.'+#13#10+
+                             'Der Import-Datensatz wird nicht gelöscht, so dass er importiert werden kann, wenn die entsprechende Probe in Ladis gefunden werden kann',
+                             fqGlimsMesswert.FieldByName('SiteID').AsInteger,
+                             fqGlimsMesswert.FieldByName('GLIMS_Schema').AsString,
+                             fqGlimsMesswert.FieldByName('GLIMS_SampleNumber').AsInteger,
+                             fqGlimsMesswert.FieldByName('GLIMS_TestNumber').AsInteger));
           continue;
         end;//if
 
@@ -205,6 +219,13 @@ begin
         // Der Pruefsatz ist nicht in Ladis vorhanden.
         then begin
           mCanDelete := false;
+          ManageError(MakeInfo(Format( 'PI%s nicht in Ladis gefunden!',[fqGlimsMesswert.FieldByName('PiNr').AsString]) + #13#10 +
+                             'Der Messwert kann nicht importiert werden, weil der dazugehörige Prüfsatz nicht in Ladis vorhanden ist.'+#13#10+
+                             'Der Import-Datensatz wird nicht gelöscht, so dass er importiert werden kann, wenn der entsprechende Prüfsatz in Ladis gefunden werden kann',
+                             fqGlimsMesswert.FieldByName('SiteID').AsInteger,
+                             fqGlimsMesswert.FieldByName('GLIMS_Schema').AsString,
+                             fqGlimsMesswert.FieldByName('GLIMS_SampleNumber').AsInteger,
+                             fqGlimsMesswert.FieldByName('GLIMS_TestNumber').AsInteger));
           continue;
         end;//if
 //          raise EGLimsImport.CreateFmt('"PI" %s -> Prüfsatz (Ulfd: %d) nicht gefunden!',
@@ -235,11 +256,11 @@ begin
         // Der Pruefsatz ist abgeschlossen.
         // MS 12.03.2021
         // Nach Absprache mit Xavier und Frau Kuhnert werden die Daten geloescht.
-        then raise EGLimsImport.CreateFmt('"PI" %s -> Prüfsatz (Ulfd: %d) ist schon abgeschlossen!',
+        then raise EGLimsImport.CreateFmt('PI%s -> Prüfsatz (Ulfd: %d) ist schon abgeschlossen!',
                                          [fqGlimsMesswert.FieldByName('PiNr').AsString,
                                           fqGlimsMesswert.FieldByName('Ulfd').AsInteger]);
         try
-          fDB.BeginTrans;
+          DataDB.MainCon.BeginTrans;
           // Analysenummer aus Ladis-Pruefsatz holen
           mLadisAnalyse.Nummer := mLadisPruefSatz.Analyseart;
 
@@ -344,12 +365,12 @@ begin
             mPruefSatz.Free;
           end;
 
-          fDb.CommitTrans;
+          DataDB.MainCon.CommitTrans;
         except
           on E : EGLimsImport
           do begin
-            if fDb.InTransaction
-            then fDb.RollbackTrans;
+            if DataDB.MainCon.InTransaction
+            then DataDB.MainCon.RollbackTrans;
 
             ManageError(E.Message);
           end;
@@ -370,8 +391,8 @@ begin
   except
     on E: Exception
     do begin
-      if fDb.InTransaction
-      then fDb.RollbackTrans;
+      if DataDB.MainCon.InTransaction
+      then DataDB.MainCon.RollbackTrans;
       ManageError(E.Message);
     end;
   end;

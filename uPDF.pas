@@ -68,9 +68,7 @@ type
     function GetPdfData(aSprache: TSprache; aZielTyp: TZielTyp): Boolean; virtual; abstract;
     procedure NotOkHandler; virtual; abstract;
     procedure SpracheNotOk; virtual; abstract;
-    //1 Sucht in der Datei “gtPDFDoc.FileName” nach allen Analysen-Nummern und gibt sie in „aAnalyseListe“ zurueck.
     procedure ExtractAnalysen(aAnalyseListe: TStringListEx; aDateiIndex, aDateiAnz: Integer; aListeLeeren: Boolean = false);
-    //1 Sucht in der Datei “gtPDFDoc.FileName” nach allen PI-Nummern und gibt sie in „aPiListe“ zurueck.
     procedure ExtractKundeNr(aDateiIndex, aDateiAnz: Integer; out aKundeNr: string);
     //1 Sucht in der Datei “gtPDFDoc.FileName” nach allen PI-Nummern und gibt sie in „aPiListe“ zurueck.
     procedure ExtractPI(aPiListe: TStringList; aDateiIndex, aDateiAnz: Integer; aListeLeeren: Boolean = false);
@@ -265,7 +263,6 @@ begin
   fAbgebrochen := true;
 end;
 
-//1 Sucht in der Datei “gtPDFDoc.FileName” nach allen Analysen-Nummern und gibt sie in „aAnalyseListe“ zurueck.
 procedure TPDFdm.ExtractAnalysen(aAnalyseListe: TStringListEx; aDateiIndex, aDateiAnz: Integer; aListeLeeren: Boolean = false);
 var
   s,s1 : string;
@@ -348,7 +345,6 @@ begin
   end;
 end;
 
-//1 Sucht in der Datei “gtPDFDoc.FileName” nach allen PI-Nummern und gibt sie in „aPiListe“ zurueck.
 procedure TPDFdm.ExtractKundeNr(aDateiIndex, aDateiAnz: Integer; out aKundeNr: string);
 var
   s : string;
@@ -969,6 +965,9 @@ begin
   end;
 end;
 
+//1 Sucht in der Datei “gtPDFDoc.FileName” nach allen Analysen-Nummern und gibt sie in „aAnalyseListe“ zurueck.
+//1 Sucht in der Datei “gtPDFDoc.FileName” nach allen PI-Nummern und gibt sie in „aPiListe“ zurueck.
+//1 Sucht in der Datei “gtPDFDoc.FileName” nach allen PI-Nummern und gibt sie in „aPiListe“ zurueck.
 //class procedure TPDFdm.AddPOAtoCanvas(aPOA_ID : integer; aSprachen : TStringlist; aCanvasHandle : Cardinal; aNewPageFn : TPdfNewPageFn; aZielTyp : TZielTyp);
 //var
 //  mPoaPDFdata : TMemoryStream;

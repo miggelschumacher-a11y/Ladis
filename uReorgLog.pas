@@ -20,20 +20,23 @@ type
     procedure PrepWhereSelectVonZeitpunkt(aWhereSql: TStringlist);
     function LadeReorgLogPrim(aVonZeitpunkt, aBisZeitpunkt: TDateTime): Boolean;
   public
-    constructor Create(const aConnectionString: string);
+    constructor Create();
     destructor Destroy; override;
     function LadeReorgLog(aVonZeitpunkt: TDateTime; aBisZeitpunkt: TDateTime = 0): Boolean;
     procedure InsertLog(aZeitpunkt: TDateTime);
-    class procedure StaticInsertLog(const aConnectionString: string; aZeitpunkt: TDateTime); static;
+    class procedure StaticInsertLog(aZeitpunkt: TDateTime); static;
   end;
 
 
 implementation
 
+uses dDB;
+
+
 {
 **************************************************************************************************************************************************************************************************************************************************** TReorgLog *****************************************************************************************************************************************************************************************************************************************************
 }
-constructor TReorgLog.Create(const aConnectionString: string);
+constructor TReorgLog.Create();
 begin
   inherited Create;
   fReorgSelectSql := TStringList.Create();
@@ -44,13 +47,13 @@ begin
   fReorgSelectSql.Add('where 1=1');
 
   fReorgSelectQuery := TADOQuery.Create(nil);
-  fReorgSelectQuery.ConnectionString := aConnectionString;
+  fReorgSelectQuery.Connection:= DataDB.MainCon;
   fReorgSelectQuery.SQL.Assign(fReorgSelectSql);
   fReorgSelectQuery.Prepared := true;
   fReorgWhereSelectSql := TStringList.Create();
 
   fReorgInsertPrc := TADOStoredProc.Create(nil);
-  fReorgInsertPrc.ConnectionString := aConnectionString;
+  fReorgInsertPrc.Connection:= DataDB.MainCon;
   fReorgInsertPrc.ProcedureName  := 'prcReorgLog';
   fReorgInsertPrc.Parameters.CreateParameter('@Zeitpunkt',ftDatetime,pdInput,0,null);
   fReorgInsertPrc.Prepared := true;
@@ -131,11 +134,11 @@ begin
   aWhereSql.Add('and Cast(Zeitpunkt as Date) >= Cast(:VonZeitpunkt as Date');
 end;
 
-class procedure TReorgLog.StaticInsertLog(const aConnectionString: string; aZeitpunkt: TDateTime);
+class procedure TReorgLog.StaticInsertLog(aZeitpunkt: TDateTime);
 var
   mReorgLog: TReorgLog;
 begin
-  mReorgLog := TReorgLog.Create(aConnectionString);
+  mReorgLog := TReorgLog.Create();
   try
     mReorgLog.InsertLog(aZeitpunkt);
   finally
@@ -146,3 +149,4 @@ end;
 
 
 end.
+

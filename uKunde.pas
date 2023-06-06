@@ -30,6 +30,7 @@ type
     function SaveKunde: TSaveAction;
     function PbXmlErstellModus: TPbXmlErstellModus;
     class function StaticPbXmlErstellModus(aKundeNr: Integer): TPbXmlErstellModus; static;
+    procedure ClearKunde;
     property LadisKunde: KundenType read fLadisKunde write fLadisKunde;
     property Ansprechpartner[Index: Integer]: TLadisAnsprechPartner read GetAnsprechpartner write SetAnsprechpartner;
   end;
@@ -67,6 +68,12 @@ constructor TKunde.CreateSimple;
 begin
   inherited Create;
   ClearLadisKunde;
+end;
+
+procedure TKunde.ClearKunde;
+begin
+  FillChar(fLadisKunde,SizeOf(fLadisKunde),0);
+  fSatzNr := 0;
 end;
 
 procedure TKunde.ClearLadisKunde;

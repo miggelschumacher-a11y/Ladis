@@ -49,17 +49,12 @@ uses Funktion, uBasisKunde;
 constructor TKundenBrow.Create(aOwner: TComponent; aMultiSelect: Boolean);
 begin
   inherited Create(aOwner);
-  if (Main.prpDevMode) then
-    fKundeDB := TKundeDB.Create(Main.prpConnectionString02)
-  else
-    fKundeDB := TKundeDB.Create(Main.prpConnectionString01);
-
+  fKundeDB := TKundeDB.Create();
   mtKundenMessageData.Open;
 
-  if aMultiSelect then
-    grdKunde.Options := grdKunde.Options + [dgMultiSelect]
-  else
-    grdKunde.Options := grdKunde.Options - [dgMultiSelect];
+  if aMultiSelect
+  then grdKunde.Options := grdKunde.Options + [dgMultiSelect]
+  else grdKunde.Options := grdKunde.Options - [dgMultiSelect];
 end;
 
 destructor TKundenBrow.Destroy;

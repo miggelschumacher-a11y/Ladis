@@ -1487,8 +1487,7 @@ begin
                   end;
           end; // Ende der Analysenarten-Abfrage
 
-          TProbenTermin.StaticSetzeAlleTermine( Main.CurrentConString,
-                                                Probe,
+          TProbenTermin.StaticSetzeAlleTermine( Probe,
                                                 d,
                                                 cStandardTerminTage);
 

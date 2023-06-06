@@ -415,7 +415,7 @@ uses LZExpand, dPerformanceInfo,
   Funktion, MVz, Film, InfoText, Combo, LegFrage, SelEin, System.IOUtils,
   uDocuware, uDocuwarePruefauftrag, uDocuwarePara, uDocuwareTyp, uPrognose,
   ActiveX, ShlObj, uReorgLog, Winsock, uProbeDruckPBG, uAnalyseDB, uDatei,
-  uErgebnisEx, uAnalyse, uAnalysenManager, JclStrings, dSyncDB;
+  uErgebnisEx, uAnalyse, uAnalysenManager, JclStrings, dSyncDB, uException, dDB;
 
 Procedure ReadFileMibiTxt; //KAF 11.06.2015 Read data from FIXPRM_MIBI.TXT and save them to array.
 var
@@ -2207,11 +2207,7 @@ begin
   end;
   //XF 18.12.2014 Ende
 
-  if Main.prpDevMode then
-    TReorgLog.StaticInsertLog(Main.prpConnectionString02,aZeitpunkt)
-  else
-    TReorgLog.StaticInsertLog(Main.prpConnectionString01,aZeitpunkt);
-
+  TReorgLog.StaticInsertLog(aZeitpunkt);
 
   if MitFrage=false then exit;  // Anzeige nicht notwendig
 
@@ -7012,7 +7008,7 @@ begin {DruckeProbenBegleitscheine}
   for i := 0 to aProbe.PruefsatzListe.Count-1 do
   begin
     mPruefSatz := aProbe.PruefsatzListe[i];
-    mAnzahlPBG := TAnalyseDB.StaticProbenPBG(Main.CurrentConString, mPruefSatz.LadisPruefsatz.Analyseart);
+    mAnzahlPBG := TAnalyseDB.StaticProbenPBG(mPruefSatz.LadisPruefsatz.Analyseart);
     if (mAnzahlPBG = 0)
     then continue;
 
@@ -7050,7 +7046,10 @@ begin {DruckeProbenBegleitscheine}
               then DruckeEinzelProbenBegleitschein(mPruefSatz.LadisPruefsatz.ULfd ,j,Data,Drucker, kopiegedruckt, kopiedrucken);
       end;//for
 
-      TPerformanceInfoData.StaticDruckZeitpunktPBS(Main.CurrentConString, ValI(TProbe.Static_GetPI(Data)), mPruefSatz.LadisPruefsatz.Analyseart, mPruefSatz.LadisPruefsatz.ULfd)
+      TPerformanceInfoData.StaticDruckZeitpunktPBS(ValI(TProbe.Static_GetPI(Data)),
+                                                   mPruefSatz.LadisPruefsatz.Analyseart,
+                                                   mPruefSatz.LadisPruefsatz.ULfd,
+                                                   DataDB.MainCon);
     end;
   end;// for
 end; {DruckeProbenBegleitscheine}
@@ -8712,29 +8711,35 @@ begin
 end;
 
 procedure DelArchiv(snr:integer; var PiSatz:ProbenType; PrArr:PruefArraySatznrType);
-var j,sn : integer;
+var
+  j,sn : integer;
 begin
-  try
-    ArProbPiVz.DeleteStr(GetPiKey(PiSatz.PiDat,PiSatz.PiLfd),snr);
-    ArProbenVz.DeleteStr(GetProbenKey(PiSatz.KundenNummer0,PiSatz.PiDat,PiSatz.PiLfd),snr);
-    if PiSatz.KundenNummer1>0
+    try
+      ArProbPiVz.DeleteStr(GetPiKey(PiSatz.PiDat,PiSatz.PiLfd),snr);
+      ArProbenVz.DeleteStr(GetProbenKey(PiSatz.KundenNummer0,PiSatz.PiDat,PiSatz.PiLfd),snr);
+
+      if PiSatz.KundenNummer1>0
       then ArProbenVz.DeleteStr(GetProbenKey(PiSatz.KundenNummer1,PiSatz.PiDat,PiSatz.PiLfd),snr);
-    if PiSatz.KundenNummer2>0
+
+      if PiSatz.KundenNummer2>0
       then ArProbenVz.DeleteStr(GetProbenKey(PiSatz.KundenNummer2,PiSatz.PiDat,PiSatz.PiLfd),snr);
-    for j:=1 to MaxPruefAuftrag do
-      if PiSatz.PruefAuftrag[j].Art>0
-        then
-          begin
-            sn:=PrArr[j];
-            ArPruefVz.DeleteStr(GetPruefKey(PiSatz.PiDat,PiSatz.PiLfd,j),sn);
-            if PiSatz.PruefAuftrag[j].PBDat>0
+
+      for j:=1 to MaxPruefAuftrag do
+        if PiSatz.PruefAuftrag[j].Art>0
+          then
+            begin
+              sn:=PrArr[j];
+              ArPruefVz.DeleteStr(GetPruefKey(PiSatz.PiDat,PiSatz.PiLfd,j),sn);
+              if PiSatz.PruefAuftrag[j].PBDat>0
               then ArProbPbVz.DeleteStr(GetPiKey(PiSatz.PruefAuftrag[j].PBDat,PiSatz.PruefAuftrag[j].PBLfd),snr);
-            DeleteDatenSatz(fArPruef,sn);
-          end;
-    DeleteDatenSatz(fArProben,snr);
-  except
-     trace('DelArchiv bei ' + GetPiKey(PiSatz.PiDat,PiSatz.PiLfd) + ' fehlgeschlagen !');
-  end;
+
+              DeleteDatenSatz(fArPruef,sn);
+            end;
+      DeleteDatenSatz(fArProben,snr);
+    except
+      on E:Exception
+      do trace('DelArchiv bei ' + GetPiKey(PiSatz.PiDat,PiSatz.PiLfd) + ' fehlgeschlagen!'+#13#10+E.Message);
+    end;
 end;
 
 procedure AddOffen(var PiSatz:ProbenType; PrArr:PruefArraySatznrType);
@@ -9078,10 +9083,7 @@ begin
       end;
   WinShowIcon(0,1,control);
   // MS 27.01.2021
-  if Main.prpDevMode then
-    TReorgLog.StaticInsertLog(Main.prpConnectionString02,aZeitpunkt)
-  else
-    TReorgLog.StaticInsertLog(Main.prpConnectionString01,aZeitpunkt);
+  TReorgLog.StaticInsertLog(aZeitpunkt);
 end;
 
 procedure LfdKonsistenzpruefung;
@@ -9431,7 +9433,10 @@ begin                        // Bedingung: vorher muss PiSnr per Netlock gesperr
     { TODO -cHeristo : Heristo - Jeden PB sofort nach AbschlusPB in einer eigenen Email versenden?  }
 //    THeristoData.Versenden();
     // MS 26.08.2019
-    TPerformanceInfoData.StaticProbeAbschliessen(Main.CurrentConString, mPI, PbSatz.Analyseart, PbSatz.ULfd);
+    TPerformanceInfoData.StaticProbeAbschliessen(mPI,
+                                                 PbSatz.Analyseart,
+                                                 PbSatz.ULfd,
+                                                 DataDB.MainCon);
   end;
 end;
 
@@ -10296,7 +10301,7 @@ begin
       if b then
           begin
   //Ist Drucker bereit
-            Drucker:= TDru.Create(Main.CurrentConString);
+            Drucker:= TDru.Create();
             Drucker.Reset(8);                                                   // Drucker 8 ist der Spezialdrucker für das Prüfberichtswesen
             Drucker.Titel:= gx('5631:Wenn/Dann- Meldung');
             Drucker.StartPage(1,0,0);

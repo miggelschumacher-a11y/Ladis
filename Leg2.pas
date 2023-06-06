@@ -602,6 +602,8 @@ begin
   PrgZugriff.Items.Add('281=DB-Auswahl');
   // MS 30.01.2023
   PrgZugriff.Items.Add('282=Versand-BCC-Email-Adresse');
+  // MS 09.05.2023
+  PrgZugriff.Items.Add('283=Proben abschliessen');
 
   MaxIn:=0;
   SetFeld(KurzName,-1,0);
@@ -722,7 +724,7 @@ var control : integer;
                 end;
             end;
         begin
-          Drucker:=TDru.Create(Main.CurrentConString);
+          Drucker:=TDru.Create();
           with Drucker,Data do
             begin
               Reset(0);
@@ -1000,7 +1002,7 @@ begin
     then begin ZurInfo(fn+' fehlt.'); exit; end;
   Stl:=TStringlist.Create;
   Stl.LoadFromFile(fn);
-  Drucker:=TDru.Create(Main.CurrentConString);;
+  Drucker:=TDru.Create();
   Drucker.Reset(0);
   Drucker.Titel:='PN'+Stri(Data.Nummer);
   with Drucker do

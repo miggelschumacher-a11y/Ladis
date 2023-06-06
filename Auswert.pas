@@ -205,9 +205,9 @@ implementation
 uses  Messages, SysUtils, FileCtrl, Dialogs,Math,dC13,System.Generics.Collections,uNevisconst,
       NetzIO, Funktion, Film, InfoText, Combo, dErgebnisText, uNevis, uFixPara, uStringlistEx,
       uPruefPara, uPruefsatz, uAnalyse, uKunde, uDocuwareTyp, uDocuware, uDocuwarePara, uZusatzInfo, uNummernliste, uKundeEx, uAnalysenManager,
-  uProbe, uException, uMesswertExDB, uMesswertEx, uAnalyseDB, JclStrings,
+  uProbe, uException, uMesswertExDB, uMesswertEx, uAnalyseDB, JclStrings, dKonfig,
   dMethode, uMethode, uMethodenManager, uPbVersandManager, uPbVersandDB,uPruefsatzPara,uParameterDB,
-  PDFCreator_TLB;
+  PDFCreator_TLB, dDB;
 
 const
   cMaxWertFloatFormat = '0.#####';
@@ -961,8 +961,6 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
     // Die AI koennen jetzt auch fuer alle auch manuell bestimmt werden.
     // Es werden bis zu fuenf Zahlen in eine DB-Tabelle geschrieben, die dann in Ladis ausgelesen wird.
     mZusatzInfoStd: TNummernListe;
-    // MS 09.02.2021
-    mConString : string;
     mXLinksbuendig: integer;
     mXRechtsbuendig: integer;
 
@@ -1294,14 +1292,14 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
 //MD 31.01.2012 Ende
     const cMaxLengthLegendRow = 6.5;
     var
-      mMethodenManager: TMethodenManager;
+//      mMethodenManager: TMethodenManager;
       mMethode: TMethode;
       mMethodeText: string;
     begin
       // 1. Teil: Ergebnis lt. Analysenart holen und auswerten
       if Formularart in [3,4] then exit; // Ergebnis nicht beim AI
 
-      mMethodenManager:= TMethodenManager.Create(Application);
+//      mMethodenManager:= TMethodenManager.Create(Application);
       mErgebnisExt := TStringlist.Create;
       try
         Stl:=TStringlist.Create;
@@ -1443,7 +1441,7 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
 
             mMethode:= TMethode.Create;
             try
-              if mMethodenManager.FindMethode(ValNr(MethodenStl[i]), mMethode)
+              if gMethodenManager.FindMethode(ValNr(MethodenStl[i]), mMethode)
               then begin
                 if (Sprache=1)
                 then hStl.AddStrings(mMethode.TextEN)
@@ -1499,7 +1497,7 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
 //MD 01.11.2011 Ende
             if (PSatz.Unterauftrag=1)
             and (LSatz.Partner = 0)
-            and TAnalysenManager.StaticCheckUnterauftrag(mConString,Ansatz.Nummer)                   //MD 01.11.2011
+            and TAnalysenManager.StaticCheckUnterauftrag(Ansatz.Nummer)                   //MD 01.11.2011
             then Stl.Add(gx('664:(S) : Placed with subcontractor.'));
 
             Stl.Add(gx('665:(a) : accredited method.'));
@@ -1538,7 +1536,7 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
     //MD 01.11.2011 Ende
                 if (PSatz.Unterauftrag=1)
                 and (LSatz.Partner = 0)
-                and TAnalysenManager.StaticCheckUnterauftrag(mConString,Ansatz.Nummer)
+                and TAnalysenManager.StaticCheckUnterauftrag(Ansatz.Nummer)
                 then Stl.Add(gx('670:(U) : Unterauftragsvergabe.'));
 
                 Stl.Add(gx('671:(a) : akkreditierte Methode.'));
@@ -1734,7 +1732,7 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
                   end;
             end;
       finally
-        mMethodenManager.Free;
+//        mMethodenManager.Free;
         mErgebnisExt.Free;
       end;
     end;
@@ -1868,7 +1866,7 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
           RahmenXY(1,Trunc(PageY)-1,81,Trunc(PageY+0.9)+1,2,0,0);
           SetSchrift(34,0,0,'');   // statt 36
           SetIdentData(TFormularTyp.ftZusatzInfo);
-          TPbVersandManager.StaticCheckAI(Main.CurrentConString,
+          TPbVersandManager.StaticCheckAI(DataDB.MainCon,
                                           PSatz,
                                           KuSatz.Nummer,
                                           Zugriff.Nummer)
@@ -2501,7 +2499,7 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
 
    function ErmittleMaxLevelTitel(aTitelSprache : TSprache; aAnalyseNr : integer):string;
    begin
-     result := Trim(TAnalyseDB.StaticHoleMaxLevelTitel(Main.CurrentConString, aAnalyseNr, aTitelSprache));
+     result := Trim(TAnalyseDB.StaticHoleMaxLevelTitel(aAnalyseNr, aTitelSprache));
      if result = ''
      then result := cTitelText[aTitelSprache,TTitelSpalten.tspMaxLevel];
    end;
@@ -2756,7 +2754,7 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
          end;
 
 //MD 06.11.2012 Ende
-     if (PSatz.Unterauftrag=1) and (LSatz.Partner = 0)and TAnalysenManager.StaticCheckUnterauftrag(mConString,Ansatz.Nummer) then begin
+     if (PSatz.Unterauftrag=1) and (LSatz.Partner = 0)and TAnalysenManager.StaticCheckUnterauftrag(Ansatz.Nummer) then begin
          if Sprache=1 then
            Result:=Result+gx('749: (S)')
          else
@@ -2874,7 +2872,7 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
          // ein auf Papier gedruckter PB eine automatische Unterschrift bekommt.
          // Das wird hier jetzt geprueft, wenn die Variable "UnterschriftBildFlag" nicht sowieso schon "true" ist.
          if not UnterschriftBildFlag then
-           UnterschriftBildFlag := TKundeEx.StaticKundeAutoUnterschriftPB(Main.CurrentConString, KuSatz.Nummer);
+           UnterschriftBildFlag := TKundeEx.StaticKundeAutoUnterschriftPB(KuSatz.Nummer);
          //
 
          if UnterschriftBildFlag=false  // ohne Unterschrift: Strich drucken 04.11.2005
@@ -3231,8 +3229,7 @@ function EvalParaBezeichnung(aWarr: TWarr) :string;
         mParameterListe.Values[TPruefParaConst.MaxWertNn] := aWarr.MaxWertNnV;
         mParameterListe.Values[TPruefParaConst.MaxWertNb] := aWarr.MaxWertNbV;
 
-        if TParameterDB.StaticPruefeKunde(Main.CurrentConString,
-                                          mParameter,
+        if TParameterDB.StaticPruefeKunde(mParameter,
                                           mPruefSatzPara,
                                           mDummyInfo,
                                           KuSatz.Nummer,
@@ -3332,13 +3329,12 @@ begin
   mFTP_PruefResult := TStringlist.Create;
   mPB_Nummer := TStringlist.Create;
   mHeristoFehlerListe := TStringlist.Create;
-  mMesswertExDB := TMesswertExDB.Create(Main.CurrentConString);
+  mMesswertExDB := TMesswertExDB.Create();
   mMesswertListe := TMesswertExListe.Create();
   mMesswertFindListe := TMesswertExListe.Create();
   mMaxwertExists := false;
 
   try
-    mConString := Main.CurrentConString;
     if(TryStrToInt64(GetPiKey(Data.PIDat,Data.PILfd),mPi64))
     then begin
       mMesswertExDB.FuelleMesswertListe(mPI64, PSatz.ULfd, mMesswertListe);
@@ -3528,7 +3524,10 @@ begin
           // Die folgende Routine prueft, ob es derartige Zahlen gibt und schreibt sie in die Liste mZusatzInfoC13.
           TryStrToInt64(GetPiKey(Data.PIDat,Data.PILfd),mPI64);
           TC13data.StaticFindZusatzInfo(mPI64,Ansatz.Nummer, mZusatzInfoC13);
-          TZusatzInfo.StaticFindZusatzInfo(Main.CurrentConString, mPi64, PSatz.ULfd , mZusatzInfoStd);
+          TZusatzInfo.StaticFindZusatzInfo(DataDB.MainCon,
+                                           mPi64,
+                                           PSatz.ULfd,
+                                           mZusatzInfoStd);
           // Testdaten
 //          mZusatzInfoC13.Add(3004);
 //          mZusatzInfoC13.Add(3005);
@@ -5332,7 +5331,7 @@ begin
   // Zusammenfassender Prüfbericht wird für alle 3 Kunden gedruckt
   if AnSatz.WerteDarstellung=5
   then begin
-    hDrucker:=TDru.Create(Main.CurrentConString);
+    hDrucker:=TDru.Create();
     hDrucker.POA_Liste.Assign(Drucker.POA_Liste);
     hDrucker.Reset(1);
     hDrucker.KundenIndex := Drucker.KundenIndex;
@@ -5397,7 +5396,7 @@ begin
     exit;
   end;
 
-  hDrucker:=TDru.Create(Main.CurrentConString);
+  hDrucker:=TDru.Create();
   if Assigned(Drucker)
   then begin
     hDrucker.POA_Liste.Assign(Drucker.POA_Liste);
@@ -5492,17 +5491,36 @@ var i,j,mx,sn,Seite,FusstextZeilen,Tabs,FormularNr : integer;
     procedure LoadKopfText(var Stl:TStringlist; KopfNr:integer);
     var fn : string;
         fs : TFileStream;
+        mCEO: string;
+        mIndex: integer;
     begin
       Stl.Clear;
       fn:=NormDirVz+'KOPF'+Stri(KopfNr)+'.DES';               //##
-      if FileExists(fn)=false then fn:=NormDirVz+'LAFAKTU\KOPF'+Stri(KopfNr)+'.DES';  //##
-      if FileExists(fn)=false then exit;
+      if FileExists(fn)=false
+      then fn:=NormDirVz+'LAFAKTU\KOPF'+Stri(KopfNr)+'.DES';  //##
+
+      if FileExists(fn)=false
+      then exit;
+//      then raise ELadisException.CreateFmt('Modul:Auswert - Procedure:AuftragDrucken'+#13#10+'Datei "%s" ist nicht vorhanden!',[fn]);
+
       try
         fs:=TFileStream.Create(fn,fmShareDenyNone or fmOpenRead);
       except
         exit;
       end;
+
       Stl.LoadFromStream(fs);
+//      mCEO := TKonfigData.StaticLadeCEO();
+//      repeat
+//        mIndex := Stl.IndexOf('Geschäftsführer');
+//        if(mIndex < 0)
+//        then break;
+//        // Der Name des Geschäftsführer ist zwei Zeilen unter dem Label
+////        Geschäftsführer
+////        #x=20;y=70.0
+////        Reinhold Gehling
+//        Stl[mIndex+2] := mCEO;
+//      until (false);
       fs.Free;
     end;
     procedure BriefkopfInterpreter(var Stl:TStringlist; var Drucker:TDru); {##}
@@ -5790,6 +5808,12 @@ var i,j,mx,sn,Seite,FusstextZeilen,Tabs,FormularNr : integer;
           if IntertekFlag=10
           then i:=27;
 
+          // MS 15.03.2023
+          // 2.Seite (
+          if IntertekFlag=11
+          then i:=28;
+
+          // Entsprechend des Wertes von i muss die Datei KOPFXX.DES im Ladis- oder Lafaktu-Verzeichnis vorhanden sein!
           LoadKopfText(Stl,i); // 2.Seite
           if DokuArt=4
             then BriefkopfInterpreter(Stl,Drucker)
@@ -6679,15 +6703,15 @@ var i,j,mx,sn,Seite,FusstextZeilen,Tabs,FormularNr : integer;
        sMailtoR := ' mailto:'+sMailAdr+'?subject=Reject_order_'+sRN+'.__Client_'+Stri(Data.KuNummer);
        st:= '@@aa'+sh+'@@';
 
-       if KuSatz.Sprache=1
-          then
-            begin
-              st:= st + '@@ma' + NormDirVz + '\LOGOS\AGB_EN.PDF@@';
-            end
-          else
-            begin
-              st:= st + '@@ma' + NormDirVz + '\LOGOS\AGB_DE.PDF@@';
-            end;
+//       if KuSatz.Sprache=1
+//          then
+//            begin
+//              st:= st + '@@ma' + NormDirVz + '\LOGOS\AGB_EN.PDF@@';
+//            end
+//          else
+//            begin
+//              st:= st + '@@ma' + NormDirVz + '\LOGOS\AGB_DE.PDF@@';
+//            end;
 
        //st:= st +  '@@ed' + gx('782:Auftragsbestätigung / Order Confirmation ') +'@@';
        st:= st +  '@@ed' + gx('782:Auftragsbestätigung / Order Confirmation ')+' - AUF'+sRN+'.@@'; //XF 08.06.2016
@@ -6699,7 +6723,7 @@ var i,j,mx,sn,Seite,FusstextZeilen,Tabs,FormularNr : integer;
 // Neuer Text
              st:=st +  '@@sa' + gx('5754:Dear valued customer,')+'@@';
              st:=st +  '@@sa' + ''+'@@';
-             st:=st +  '@@sa' + gx('5755:We are pleased to confirm receipt of your sample shipment and thank you very much for your corresponding order.')+'@@';
+             st:=st +  '@@sa' + 'We are pleased to confirm receipt of your sample shipment and thank you very much for your corresponding order according to our current General Terms and Conditions (https://www.intertek.de/geschaeftsbedingungen/).'+'@@';
              st:=st +  '@@sa' + gx('5756: Please examine the enclosed order confirmation carefully and inform us immediately in case of any discrepancies.')+'@@';
              st:=st +  '@@sa' + ''+'@@';
              st:=st +  '@@sa' + sx1(gx('5757:If you agree with the order confirmation, please click here (%1).'), sMailtoK)+'@@';
@@ -6726,8 +6750,12 @@ var i,j,mx,sn,Seite,FusstextZeilen,Tabs,FormularNr : integer;
              st:=st +  '@@sa' + gx('5769:Fax: +49 (0) 421 65 727 222')+'@@';
              st:=st +  '@@sa' + ''+'@@';
              st:=st +  '@@sa' + gx('5770:Place of Business: Bremen')+'@@';
-             st:=st +  '@@sa' + gx('5771:Managing Directors: Reinhold Gehling')+'@@';
+//             st:=st +  '@@sa' + gx('5771:Managing Directors: Reinhold Gehling')+'@@';
+             st:=st +  '@@sa' + 'Managing Directors: '+TKonfigData.StaticLadeCEO()+'@@';
+
+
              st:=st +  '@@sa' + gx('5772:Registration Office: Amtsgericht Bremen, HRB 28046')+'@@';
+
 //XF 16.06.2014 Ende
            end
        else
@@ -6743,7 +6771,7 @@ var i,j,mx,sn,Seite,FusstextZeilen,Tabs,FormularNr : integer;
 }
              st:=st +  '@@sa' + gx('5734:Sehr geehrte Damen und Herren,')+'@@';
              st:=st +  '@@sa' + ''+'@@';
-             st:=st +  '@@sa' + gx('5735:wir bestätigen Ihnen hiermit gerne den Eingang Ihrer Mustersendung und danken Ihnen für den damit verbundenen Auftrag.')+'@@';
+             st:=st +  '@@sa' + 'wir bestätigen Ihnen hiermit gerne den Eingang Ihrer Mustersendung und danken Ihnen für den damit verbundenen Auftrag gemäß unserer aktuellen Allgemeinen Geschäftsbedingungen (https://www.intertek.de/geschaeftsbedingungen/).'+'@@';
              st:=st +  '@@sa' + gx('5736: Bitte prüfen Sie die beigefügte Auftragsbestätigung sorgfältig und informieren Sie uns umgehend bei etwaigen Abweichungen zu Ihrem Auftrag.')+'@@';
              st:=st +  '@@sa' + ''+'@@';
              st:=st +  '@@sa' + sx1(gx('5737:Wenn die Auftragsbestätigung korrekt ist, klicken Sie bitte hier (%1).'), sMailtoK)+'@@';
@@ -6769,8 +6797,10 @@ var i,j,mx,sn,Seite,FusstextZeilen,Tabs,FormularNr : integer;
              st:=st +  '@@sa' + gx('5749:Fax: +49 (0) 421 65 727 222')+'@@';
              st:=st +  '@@sa' + ''+'@@';
              st:=st +  '@@sa' + gx('5750:Place of Business: Bremen')+'@@';
-             st:=st +  '@@sa' + gx('5751:Managing Directors: Reinhold Gehling')+'@@';
+//             st:=st +  '@@sa' + gx('5751:Managing Directors: Reinhold Gehling')+'@@';
+             st:=st +  '@@sa' + 'Managing Directors: '+TKonfigData.StaticLadeCEO()+'@@';
              st:=st +  '@@sa' + gx('5752:Registration Office: Amtsgericht Bremen, HRB 28046')+'@@';
+
 //XF 16.06.2014 Ende
           end;
 
@@ -6824,6 +6854,11 @@ begin
     if Data.RechDat >= DatumGeti(1,9,2021)
     then IntertekFlag:=10;
 
+    // MS 15.03.2023
+    if Data.RechDat >= DatumGeti(20,03,2023)
+    then IntertekFlag:=11;
+
+
     for i:=1 to Paramcount do if ParamStr(i)='/I' then IntertekFlag:=9;  //##   //MD 27.12.2011 //MD 28.08.2012 //MD 30.01.2013
   end
   else begin
@@ -6869,6 +6904,11 @@ begin
   // 1.Seite ab 01.09.2021
   if IntertekFlag=10
   then i:=27;
+
+  // MS 15.03.2023
+  if IntertekFlag=11
+  then i:=28;
+
 
   LoadKopfText(Stl,i);
   Seite:=1;
@@ -7211,24 +7251,26 @@ var i,k,y,yy,ay,mx,j,Sprache,ge,MaxSeitenzahl,Unterseite : integer;
                                 end
                                 else
                                 begin
-                  if d <= Datumvali('31.05.2018') then
-                  begin
-                                    PrintXYreal(51.79,zr2,'Michael Jungnitsch');
-                                    PrintXYreal(51.79,zr3,' ');
-                  end
-                  else if d <= Datumvali('31.07.2019') then
-                  begin
-                                    PrintXYreal(51.79,zr2,'Graham Ritchie');
-                                    PrintXYreal(51.79,zr3,' ');
-                  end
-                  else
-                  begin
-                                    PrintXYreal(51.79,zr2,'Reinhold Gehling');
-                                    PrintXYreal(51.79,zr3,' ');
-                  end;
+                                  if d <= Datumvali('31.05.2018') then
+                                  begin
+                                                    PrintXYreal(51.79,zr2,'Michael Jungnitsch');
+                                                    PrintXYreal(51.79,zr3,' ');
+                                  end
+                                  else if d <= Datumvali('31.07.2019') then
+                                  begin
+                                                    PrintXYreal(51.79,zr2,'Graham Ritchie');
+                                                    PrintXYreal(51.79,zr3,' ');
+                                  end
+                                  else
+                                  begin
+                                                    PrintXYreal(51.79,zr2,TKonfigData.StaticLadeCEO());
+                                                    PrintXYreal(51.79,zr3,' ');
+                                  end;
                                 end;
                               end
                             end;
+
+
 
                             SetSchrift(18,8,0,'Arial');   // 8=Intertek-Systemfarbe
                             PrintXYreal(64,zr1,'Nach DIN EN ISO/IEC 17025 durch die');
@@ -8053,7 +8095,6 @@ var i,y,yy,Len,j,k,mk,Sprache,mx,hx : integer;
     AddrY,PageY,AnalyseY,AnalyseEndY : real;
     MerkPBDatum : TTag;
     HilfsPBSatz : PruefType;
-    mConString : string;
 
     procedure PrintKopf;
     var st,sh : string;
@@ -8545,7 +8586,7 @@ var i,y,yy,Len,j,k,mk,Sprache,mx,hx : integer;
            getParaFix(AnSatz.Teil[zeile].FixListeNr,PSatz.Messwert[zeile].FixListItem,ParaFix);
          end;
 
-     if (PSatz.Unterauftrag=1) and (LSatz.Partner = 0)and TAnalysenManager.StaticCheckUnterauftrag(mConString,Ansatz.Nummer)then begin
+     if (PSatz.Unterauftrag=1) and (LSatz.Partner = 0)and TAnalysenManager.StaticCheckUnterauftrag(Ansatz.Nummer)then begin
          if Sprache=1 then
             Result:=Result+gx('749: (S)')
          else
@@ -9792,7 +9833,7 @@ var i,y,yy,Len,j,k,mk,Sprache,mx,hx : integer;
         then
           begin
             Getliefer(PSatz.UnterauftragWer,LSatz);
-            if (PSatz.Unterauftrag=1) and (LSatz.Partner = 0) and TAnalysenManager.StaticCheckUnterauftrag(mConString,Ansatz.Nummer)then
+            if (PSatz.Unterauftrag=1) and (LSatz.Partner = 0) and TAnalysenManager.StaticCheckUnterauftrag(Ansatz.Nummer)then
               Stl.Add(gx('664:(S) : Placed with subcontractor.'));
 
             Stl.Add(gx('665:(a) : accredited method.'));
@@ -9807,7 +9848,7 @@ var i,y,yy,Len,j,k,mk,Sprache,mx,hx : integer;
         else
           begin
             Getliefer(PSatz.UnterauftragWer,LSatz);
-            if (PSatz.Unterauftrag=1) and (LSatz.Partner = 0)and TAnalysenManager.StaticCheckUnterauftrag(mConString,Ansatz.Nummer)then
+            if (PSatz.Unterauftrag=1) and (LSatz.Partner = 0)and TAnalysenManager.StaticCheckUnterauftrag(Ansatz.Nummer)then
               Stl.Add(gx('670:(U) : Unterauftragsvergabe.'));
 
             Stl.Add(gx('671:(a) : akkreditierte Methode.'));
@@ -9980,11 +10021,6 @@ var i,y,yy,Len,j,k,mk,Sprache,mx,hx : integer;
 
 begin {DruckeSammelPruefBerichtSub}
 //Voreinstellungen
-  if Main.prpDevMode then
-    mConString := Main.prpConnectionString02
-  else
-    mConString := Main.prpConnectionString01;
-
   AddrY:=12.0;  // Vorbelegung, falls im Kopf vergessen
   PageY:=9;
   AnalyseY:=20;
@@ -10189,7 +10225,7 @@ begin {DruckeSammelPrüfbericht}
   if MitLogo then FormularArt:=2 else FormularArt:=1;  // Pdf / Drucker
 //Maximale Seitenanzahl ermitteln
 
-  hDrucker:=TDru.Create(Main.CurrentConString);
+  hDrucker:=TDru.Create();
   hDrucker.Reset(1);
   DruckeSammelPruefBerichtSub(FormularArt,KuNr,0,Data,hDrucker,True); //nur als Test      //MD 17.10.2012
   MaxSeitenzahl:=hDrucker.PrintPageNr;  // max.Seitenzahl dieses Berichtes

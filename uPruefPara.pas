@@ -19,7 +19,7 @@ type
   protected
     procedure ExecutePrim; override;
   public
-    constructor Create(const aConnectionString: string; aMsgWin: THandle); reintroduce;
+    constructor Create(aMsgWin: THandle); reintroduce;
     destructor Destroy; override;
     procedure AddParameter(const aParameter: string; aPruefsatz: TPruefsatz); overload;
     procedure AddParameter(aParameterListe: TStringList); overload;
@@ -34,11 +34,11 @@ uses
 {
 **************************************************************************************************************************************************************************************************************************************************** TPruefPara ****************************************************************************************************************************************************************************************************************************************************
 }
-constructor TPruefPara.Create(const aConnectionString: string; aMsgWin: THandle);
+constructor TPruefPara.Create(aMsgWin: THandle);
 begin
   inherited Create;
   fMsgWin := aMsgWin;
-  fParameterDB := TParameterDB.Create(aConnectionString);
+  fParameterDB := TParameterDB.Create();
   fParameterListe := TStringlistEx.Create;
   fLock := TCriticalSection.Create;
   FreeOnTerminate := true;

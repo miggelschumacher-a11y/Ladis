@@ -955,7 +955,7 @@ begin
   if DrNr>0
     then
       begin
-        Drucker:=TDru.Create(Main.CurrentConString);
+        Drucker:=TDru.Create();
         Drucker.Reset(DrNr);
         Drucker.Titel:='Angekündigte Probeneingänge';
       end;
@@ -1031,7 +1031,7 @@ var DruFrag: TDruckFrage;
             end;
         end;
     begin
-      Drucker:=TDru.Create(Main.CurrentConString);
+      Drucker:=TDru.Create();
       Drucker.Reset(1);  // 1=Brief,2=Blanko,3=Fax
       for snr:=1 to fFilesize(fAvProben)-1 do
        with Drucker do
@@ -1167,7 +1167,7 @@ var i,j,sn,KuNr : integer;
 begin
   if MerkNode=nil then exit;
   st:=MerkNode.Text;
-  Drucker:=TDru.Create(Main.CurrentConString);
+  Drucker:=TDru.Create();
   Drucker.Titel:=gx('2562:Prüfaufträge');
   Drucker.Reset(0);
   KuNr:=ValNr(Strip(st));  // nur belegt, falls auf Kunde geklickt wurde
@@ -1372,7 +1372,7 @@ begin
         if control=0
           then
             begin
-              Drucker:=TDru.Create(Main.CurrentConString);
+              Drucker:=TDru.Create();
               Drucker.Titel:=gx('2591:Prüfberichte');
               for i:=1 to z do
                 begin
@@ -1578,7 +1578,7 @@ procedure TAvProbeAuswahl.ListederoffenenAPIerstellen1Click(Sender: TObject);
         Stl : TStringlist;
         Drucker : TDru;
     begin
-      Drucker:=TDru.Create(Main.CurrentConString);
+      Drucker:=TDru.Create();
       Drucker.Reset(0);
       Drucker.Titel:=sx1(gx('2721:Offene %1'),cxAPI);
       Application.CreateForm(TInfoTextanzeige,Info);

@@ -122,7 +122,8 @@ const MaxPruefAuftrag = 30;
       cOnPruefauftragNichtGefunden    = cOnProbeNichtGefunden         + 1;                            // MS 11.04.2022
       cOnPruefauftragGeloescht        = cOnPruefauftragNichtGefunden  + 1;                            // MS 13.04.2022
       cOnPruefePB                     = cOnPruefauftragGeloescht      + 1;                            // MS 22.06.2022
-
+      cOnAutoAction                   = cOnPruefePB                   + 1;                            // MS 03.03.2023
+      cOnErrorAutoActionThread        = cOnAutoAction                 + 1;                            // MS 06.03.2023
 
       cErlaubteLager : array[0..2] of string[20] = ('gekühlt','gefroren','Raum-Temperatur');
       cStandardTerminTage     = 5;
@@ -165,7 +166,7 @@ type
   TInfoTyp = (Ok, Fehler);
   TBelegTyp = ( Pruefbericht );
   TPruefauftragKategorie = ( akgStandard, akgExpress1, akgExpress2, akgProjekt);
-  TAktion = ( akKeine, akPBSgedruckt );
+  TAktion = ( akKeine, akPBSgedruckt);
   TAutoCloseQuery = ( acqAutoCloseQuery, acqDoNotAutoCloseQuery );
   TSaveAction = ( svaNone, svaNeu, svaUeberschrieben );
   TEqualResult = ( eqNotEqual, eqEqual, eqNotExists );

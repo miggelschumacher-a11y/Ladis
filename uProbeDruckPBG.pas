@@ -11,10 +11,10 @@ type
   private
     fAnalyseDB: TAnalyseDB;
   public
-    constructor Create(const aConString: string);
+    constructor Create;
     destructor Destroy; override;
     function PruefDruckPBG(aLadisProbe: ProbenType): Boolean;
-    class function StaticPruefDruckPBG(const aConString: string; aLadisProbe: ProbenType): Boolean; static;
+    class function StaticPruefDruckPBG(aLadisProbe: ProbenType): Boolean; static;
   end;
 
 
@@ -23,10 +23,10 @@ implementation
 {
 ************************************************************************************************************************************************************************************************************************************************** TProbeDruckPBG **************************************************************************************************************************************************************************************************************************************************
 }
-constructor TProbeDruckPBG.Create(const aConString: string);
+constructor TProbeDruckPBG.Create;
 begin
   inherited Create;
-  fAnalyseDB := TAnalyseDB.Create(aConString);
+  fAnalyseDB := TAnalyseDB.Create();
 end;
 
 destructor TProbeDruckPBG.Destroy;
@@ -51,11 +51,11 @@ begin
   end;//for
 end;
 
-class function TProbeDruckPBG.StaticPruefDruckPBG(const aConString: string; aLadisProbe: ProbenType): Boolean;
+class function TProbeDruckPBG.StaticPruefDruckPBG(aLadisProbe: ProbenType): Boolean;
 var
   mProbeDruckPBG : TProbeDruckPBG;
 begin
-  mProbeDruckPBG := TProbeDruckPBG.Create(aConString);
+  mProbeDruckPBG := TProbeDruckPBG.Create();
   try
     result := mProbeDruckPBG.PruefDruckPBG(aLadisProbe);
   finally

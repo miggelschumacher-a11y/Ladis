@@ -404,7 +404,7 @@ begin
       end;
 
       mEmailPara.Values['Body'] := mEmailPara.Values['Body'] + '<br>';
-      TEmail.SendeEmailSMTP_Ex(mEmailPara);
+      TEmail.StaticSendeEmailSMTP(mEmailPara);
 
       for I := 0 to mVersandDateiListe.Count-1 do
       begin

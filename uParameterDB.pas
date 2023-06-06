@@ -27,7 +27,6 @@ type
     procedure SetParaQueryNummer(aQuery: TADOQuery; aNummer: Integer);
     procedure fdsKundenParaNurTextIDGetText(Sender: TField; var Text: string; DisplayText: Boolean);
   protected
-    fDB: TADOConnection;
     fdsKundenPara: TJvMemoryData;
     fKundeParaSelectSql: TStringList;
     fqKundePara: TADOQuery;
@@ -35,7 +34,7 @@ type
     fTeilSelectSql: TStringList;
     fTeilWhereSql: TStringList;
   public
-    constructor Create(const aConnectionString: string); reintroduce;
+    constructor Create(); reintroduce;
     destructor Destroy; override;
     function CommitToDB(aKundeNr: Integer; aInfo: TStringlistEx): Boolean;
     procedure LadeKundenPara(aKundeNr: Integer; aDatasource: TDataSource);
@@ -46,8 +45,8 @@ type
     function PruefePara(aParameterListe: TStringList; aPruefsatzPara: TPruefsatzPara; aInfo: TStringList; aKundeNr: Integer; aPatchParaType: TPatchParaType): Boolean;
     function SaveParameter(const aBezeichnung: string; aNummer, aKundeNr: Integer): Boolean;
     procedure SetFilter(aParaNummer: Integer);
-    class function StaticPruefeKunde(const aConnectionString: string; aParameterListe: TStringList; aPruefsatzPara: TPruefsatzPara; aInfo: TStringList; aKundeNr: Integer; aPatchParaType: TPatchParaType): Boolean; overload; static;
-    class function StaticSuche(const aConnectionString: string; aNummer, aKundeNr: Integer): Boolean; overload; static;
+    class function StaticPruefeKunde(aParameterListe: TStringList; aPruefsatzPara: TPruefsatzPara; aInfo: TStringList; aKundeNr: Integer; aPatchParaType: TPatchParaType): Boolean; overload; static;
+    class function StaticSuche(aNummer, aKundeNr: Integer): Boolean; overload; static;
     function SuchePara(aNummer, aKundeNr: Integer): Boolean; overload;
     procedure UebernehmeParameter(aParameterListe, aFehler: TStringlistEx);
     property Info: TStringList read fInfo;
@@ -58,20 +57,16 @@ type
 implementation
 
 uses
-  Variants,Calls,Sonstig, uPruefParaConst;
+  Variants,Calls,Sonstig, uPruefParaConst, dDB;
 
 {
 *************************************************************************************************************************************************************************************************************************************************** TParameterDB ***************************************************************************************************************************************************************************************************************************************************
 }
-constructor TParameterDB.Create(const aConnectionString: string);
+constructor TParameterDB.Create();
 begin
   inherited Create;
-  fDB := TADOConnection.Create(nil);
-  fDB.ConnectionString := aConnectionString;
-  fDB.LoginPrompt := false;
-
   fqKundePara := TADOQuery.Create(nil);
-  fqKundePara.Connection := fDB;
+  fqKundePara.Connection := DataDB.MainCon;
   fqKundePara.Prepared := true;
 
   fInfo := TStringlist.Create;
@@ -153,7 +148,7 @@ begin
 //  LadisSaveToFile(fTeilSelectSql);
 
   fqTeil := TADOQuery.Create(nil);
-  fqTeil.Connection := fDB;
+  fqTeil.Connection := DataDB.MainCon;
   fqTeil.Prepared := true;
 
   fdsKundenPara := TJvMemoryData.Create(nil);
@@ -187,7 +182,6 @@ begin
   fTeilWhereSql.Free;
   fKundeParaSelectSql.Free;
   fqKundePara.Free;
-  fDB.Free;
   inherited Destroy;
 end;
 
@@ -332,6 +326,7 @@ begin
 
   fqKundePara.Close;
   fqKundePara.SQL.Clear;
+  fqKundePara.Parameters.Clear;
   fqKundePara.SQL.AddStrings(fKundeParaSelectSql);
   SetParaQueryKundeNummer(fqKundePara, aKundeNr);
   fqKundePara.Open;
@@ -387,6 +382,7 @@ begin
 
   fqKundePara.Close;
   fqKundePara.SQL.Clear;
+  fqKundePara.Parameters.Clear;
   fqKundePara.SQL.AddStrings(fKundeParaSelectSql);
   SetParaQueryKundeNummer(fqKundePara,aKundeNr);
 //  LadisSaveToFile(fqKundePara.sql);
@@ -399,11 +395,13 @@ begin
   aPatchValue := '';
   fqKundePara.Close;
   fqKundePara.SQL.Clear;
+  fqKundePara.Parameters.Clear;
   fqKundePara.SQL.AddStrings(fKundeParaSelectSql);
   SetParaQueryBezeichnung(fqKundePara,aParameterBez);
   SetParaQueryKundeNummer(fqKundePara,aKundeNr);
   SetParaQueryNurTextID(fqKundePara,true);
 //  LadisSaveToFile(fqKundePara.sql);
+  fqKundePara.Prepared := true;
   fqKundePara.Open;
   if (not fqKundePara.IsEmpty) then
   begin
@@ -421,15 +419,17 @@ begin
   aPatchValue := '';
   fqKundePara.Close;
   fqKundePara.SQL.Clear;
+  fqKundePara.Parameters.Clear;
   fqKundePara.SQL.AddStrings(fKundeParaSelectSql);
 
+  SetParaQueryKundeNummer(fqKundePara,aKundeNr);
   SetParaQueryBezeichnung(fqKundePara,aParameterBez);
   SetParaQueryMaxWertNB(fqKundePara, ValR(aMaxWertNB));
   SetParaQueryMaxWertGelb(fqKundePara,ValR(aMaxWertGelb));
   SetParaQueryMaxWertNN(fqKundePara,ValR(aMaxWertNN));
   SetParaQueryMaxWertGruen(fqKundePara,ValR(aMaxWertGruen));
 
-  SetParaQueryKundeNummer(fqKundePara,aKundeNr);
+  fqKundePara.Prepared := true;
 
 // fqKundePara.SQL.SaveToFile('sql.txt');
 
@@ -448,6 +448,7 @@ procedure TParameterDB.MakeParaSql;
 begin
   fqKundePara.Close;
   fqKundePara.SQL.Clear;
+  fqKundePara.Parameters.Clear;
   fqKundePara.SQL.AddStrings(fKundeParaSelectSql);
 end;
 
@@ -626,11 +627,11 @@ begin
   aQuery.Parameters.ParamByName('NurTextID').Value := Integer(aNurTextID);
 end;
 
-class function TParameterDB.StaticPruefeKunde(const aConnectionString: string; aParameterListe: TStringList; aPruefsatzPara: TPruefsatzPara; aInfo: TStringList; aKundeNr: Integer; aPatchParaType: TPatchParaType): Boolean;
+class function TParameterDB.StaticPruefeKunde(aParameterListe: TStringList; aPruefsatzPara: TPruefsatzPara; aInfo: TStringList; aKundeNr: Integer; aPatchParaType: TPatchParaType): Boolean;
 var
   mParaDB : TParameterDB;
 begin
-  mParaDB := TParameterDB.Create(aConnectionString);
+  mParaDB := TParameterDB.Create();
   try
     result := mParaDB.PruefePara(aParameterListe,aPruefsatzPara, aInfo, aKundeNr, aPatchParaType);
   finally
@@ -638,11 +639,11 @@ begin
   end;
 end;
 
-class function TParameterDB.StaticSuche(const aConnectionString: string; aNummer, aKundeNr: Integer): Boolean;
+class function TParameterDB.StaticSuche(aNummer, aKundeNr: Integer): Boolean;
 var
   mParaDB : TParameterDB;
 begin
-  mParaDB := TParameterDB.Create(aConnectionString);
+  mParaDB := TParameterDB.Create();
   try
     result := mParaDB.SuchePara(aNummer, aKundeNr);
   finally

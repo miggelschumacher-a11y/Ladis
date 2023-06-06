@@ -235,7 +235,6 @@ type
       FdUniLabSql: TdUniLabSql;
       FAuftragSqlID: Integer;
       fonPollenanalysePruefen: TPollenanalysePruefen;
-      fConString: string;
       fFkWirkstoffID: Integer;
       fProbenAnalyseWirkstoffID: Integer;
       fPI64: Int64;
@@ -243,6 +242,7 @@ type
       fMesswertExDB: TMesswertExDB;
       fGenehmigungSyncDB: TSyncData;
       fOrgGenehmigungsDat: TDatetime;
+      fGenemigungAutoZurueck: Boolean;
     procedure SetzeLadeLaborzeiten;
     procedure C13_AendereStatus(aMail: TStrings);
     procedure NMR_AendereStatus(aMail: TStrings);
@@ -285,7 +285,7 @@ uses Druck1, Funktion, Kunden2, Auswert, Combo, InFeld, MemoText, Match,
   uNummernliste, uWirkstoffForm, uWirkstoffDocManager,
   uWirkstoffProbenAnalyse, uWirkstoffAnalyse, uWirkstoff, uConvertDatum,
   uLaborDatum, uKundeEx, uAnalyse, JclStrings,
-  uAnalyseDB, uPbVersandManager;
+  uAnalyseDB, uPbVersandManager, dDB;
 
 {$R *.DFM}
 
@@ -564,8 +564,9 @@ end;
 procedure TPruefEinzel.C13_AendereStatus(aMail: TStrings);
 begin
   TC13data.SetzeStatusEx(TC13data.FindAnalyseInPI_Ex(ValI(prpPI_Nr),
-    PSatz.Analyseart, [TC13data.TStatus.Nicht_Uebernommen,
-    TC13data.TStatus.Uebernommen]), TC13data.TStatus.In_Ladis_Geaendert);
+                         PSatz.Analyseart, [TC13data.TStatus.Nicht_Uebernommen,
+                         TC13data.TStatus.Uebernommen]), TC13data.TStatus.In_Ladis_Geaendert);
+
   TC13data.SendMailEx(aMail);
 end;
 
@@ -576,6 +577,7 @@ var
   mPbNr64: int64;
 begin
   if (CheckZugriff(78) = false)
+  and(not fGenemigungAutoZurueck)
   // Wenn der Anwender nicht genehmigen darf, wird hier abgebrochen.
   then exit;
 
@@ -1377,7 +1379,11 @@ begin
 //      ErfassBox.Checked := true;
 //      LadisMessage('Ist schon genehmigt!');
 //      exit;
+      fGenemigungAutoZurueck := true;
+      chkGenehmigt.Checked := false;
+      chkGenehmigtClick(nil);
 
+      // Laut Absprache mit Herrn Schubert vom 14.02.2023 mit Abfrage.
 //      if not LadisJaNein(['Wenn Sie den Haken entfernen,',
 //                          'wird die Genehmigung der Analyse zurückgesetzt!',
 //                          'Wollen Sie trotzdem fortfahren?'])
@@ -1402,10 +1408,13 @@ begin
     end;
 
     if ErfassBox.Checked
-    and not Abgeschlossen and
-      not TPbVersandManager.StaticCheckBruker(Main.CurrentConString, PSatz,AnSatz, true) // Mit Info
-    then
-    begin
+    and not Abgeschlossen
+    and not TPbVersandManager.StaticCheckBruker( DataDB.MainCon,
+                                               PSatz,
+                                               AnSatz,
+                                               true // Mit Info
+                                               )
+    then begin
       ErfassBox.Checked := false;
       Application.ProcessMessages;
       exit;
@@ -1569,13 +1578,10 @@ var
   I: integer;
 begin
 {$I *.txt}
-  fConString := Main.CurrentConString;
-
   fMesswertExListe := TMesswertExListe.create;
-  fMesswertExDB := TMesswertExDB.create(Main.CurrentConString);
+  fMesswertExDB := TMesswertExDB.create();
   fGenehmigungSyncDB := TSyncData.create(self);
-
-  fZusatzInfo := TZusatzInfo.create(fConString);
+  fZusatzInfo := TZusatzInfo.create(DataDB.MainCon);
   TPruefsatz.StaticFuelleAkkListe(cmbAkk.Items);
   MerkVereinbarungHwnd := 0;
   ParentHandle := 0;
@@ -1754,7 +1760,7 @@ begin
       // if edWirkstoff.Modified and (Trim(edWirkStoff.Text) <> '') then begin
       // Der Wirkstoffname ist geaendert und nicht leer.
       // Suche die Wirkstoffe, deren Name mit edWirkstoff.Text beginnt der DB
-      if TWirkstoffDocManager.StaticFindDoc(fConString, edWirkstoff.Text,
+      if TWirkstoffDocManager.StaticFindDoc(edWirkstoff.Text,
         mWirkstoffListe, TWirkstoffAktivMode.wsaAktiv) then
       begin
         // Es wurden Wirkstoffe in der DB gefunden und in mWirkstoffListe zurueckgegeben.
@@ -1877,8 +1883,11 @@ begin
         exit;
       end; // if
 
-      if not TPbVersandManager.StaticCheckBruker(Main.CurrentConString, PSatz,
-        AnSatz, true) // Mit Info
+      if not TPbVersandManager.StaticCheckBruker(DataDB.MainCon,
+                                                 PSatz,
+                                                 AnSatz,
+                                                 true // Mit Info
+                                                 )
       then
       begin
         exit;
@@ -1911,7 +1920,7 @@ begin
           LoadAll;
         end;
         //
-        Drucker := TDru.create(Main.CurrentConString);
+        Drucker := TDru.create();
         mSprachenListePB := TStringlist.create;
         try
           PSatz.POA := Data.PruefAuftrag[Ulfd].POA;
@@ -2979,7 +2988,11 @@ begin
   then Show;
 
   if not Abgeschlossen
-  and not TPbVersandManager.StaticCheckBruker(Main.CurrentConString, PSatz, AnSatz, true) // Mit Info
+  and not TPbVersandManager.StaticCheckBruker(DataDB.MainCon,
+                                              PSatz,
+                                              AnSatz,
+                                              true// Mit Info
+                                              )
   then Application.ProcessMessages;
 
   SyncZusatzTextC13();
@@ -3012,8 +3025,7 @@ begin
   PSatz.PiDat := Data.PiDat;
   PSatz.PiLfd := Data.PiLfd;
   PSatz.Ulfd := Ulfd;
-  PSatz.Akkreditiert :=
-    integer(TPruefsatz.StaticEvalAkkreditierung(cmbAkk.Text));
+  PSatz.Akkreditiert := integer(TPruefsatz.StaticEvalAkkreditierung(cmbAkk.Text));
 
   if Unterauftrag.Checked
   then begin
@@ -3074,8 +3086,7 @@ begin
 
   for I := 0 to fMesswertExListe.Count - 1 do
   begin
-    mDB_ID := fMesswertExDB.LadePI_Ulfd_ZeileNr(fPI64, Ulfd,
-      fMesswertExListe[I].MesswertZeileNr);
+    mDB_ID := fMesswertExDB.LadePI_Ulfd_ZeileNr(fPI64, Ulfd, fMesswertExListe[I].MesswertZeileNr);
 
     fMesswertExDB.IU_MesswertEx(fPI64,
                                 Ulfd,
@@ -3133,22 +3144,27 @@ begin
 
   if Assigned(FdUniLabSql) then
   begin
-    if not FdUniLabSql.qrDetail.Active or
-      (FdUniLabSql.qrMaster.FieldByName('ID').AsInteger <> FAuftragSqlID) then
-      FdUniLabSql.LoadAuftrag(FAuftragSqlID);
+    if not FdUniLabSql.qrDetail.Active
+    or (FdUniLabSql.qrMaster.FieldByName('ID').AsInteger <> FAuftragSqlID)
+    then FdUniLabSql.LoadAuftrag(FAuftragSqlID);
+
     FdUniLabSql.setDataCSM(Data, [], FAuftragSqlID);
   end;
 
   if not CheckZugriff(276) then
     exit;
 
-  if (Trim(edWirkstoff.Text) = '') and (fProbenAnalyseWirkstoffID > 0) then
-    TWirkstoffProbenAnalyse.StaticDeleteByID(fConString,
-      fProbenAnalyseWirkstoffID)
-  else if (fFkWirkstoffID > 0) then
-    fProbenAnalyseWirkstoffID := TWirkstoffProbenAnalyse.StaticSave(fConString,
-      fProbenAnalyseWirkstoffID, fFkWirkstoffID, ValI(prpPI_Nr), PSatz.Ulfd,
-      Calls.ZugriffKomplettName);
+  if (Trim(edWirkstoff.Text) = '') and (fProbenAnalyseWirkstoffID > 0)
+  then TWirkstoffProbenAnalyse.StaticDeleteByID(fProbenAnalyseWirkstoffID,
+                                                DataDB.MainCon)
+  else if (fFkWirkstoffID > 0)
+  then fProbenAnalyseWirkstoffID := TWirkstoffProbenAnalyse.StaticSave( fProbenAnalyseWirkstoffID,
+                                                                        fFkWirkstoffID,
+                                                                        ValI(prpPI_Nr),
+                                                                        PSatz.Ulfd,
+                                                                        Calls.ZugriffKomplettName,
+                                                                        PSatz.Analyseart,
+                                                                        DataDB.MainCon);
 end;
 
 procedure TPruefEinzel.SaveButtonClick(Sender: TObject);
@@ -3636,7 +3652,7 @@ var
 begin
   // MS 09.02.2021
   // Wirkstoff aus Liste waehlen.
-  if TWirkstoffForm.StaticSelectDoc(fConString, mSelectedWirkstoffID, mName,
+  if TWirkstoffForm.StaticSelectDoc(mSelectedWirkstoffID, mName,
     aNameFilter) then
   begin
     // Wirkstoff gewaehlt.
@@ -3663,14 +3679,27 @@ var
 begin
   // MS 09.02.2021
   // Ist der Wirkstoff mit der AnalyseNr vorhanden?
-  if TWirkstoffProbenAnalyse.StaticFindByPIandUlfd(fConString, ValI(prpPI_Nr),
-    PSatz.Ulfd, fProbenAnalyseWirkstoffID, fFkWirkstoffID, mName) then
-    // Der Wirkstoff mit der AnalyseNr ist vorhanden.
-    // Die DB-ID sind in fFkWirkstoffID und fAnalyseWirkstoffID.
-    // Name in Edit-Feld kopieren
-    edWirkstoff.Text := mName
-  else
-  begin
+  if TWirkstoffProbenAnalyse.StaticFindPiUlfdAnalyse(ValI(prpPI_Nr),
+                                                     PSatz.Ulfd,
+                                                     PSatz.Analyseart,
+                                                     fProbenAnalyseWirkstoffID,
+                                                     fFkWirkstoffID,
+                                                     mName,
+                                                     DataDB.MainCon)
+  // Das Feld Analyse-Nummer ist nachträglich in die DB-Tabelle eingebaut worden.
+  // Das bedeutet für die älteren Datensätze in denen das Feld leer ist, wird die Suche mit der Analysen- Nummer nicht funktionieren.
+  // Deshalb wird, falls nichts gefunden wurde, der Suchvorgang nochmal ohne die Analysen-Nummer durchgeführt.
+  or TWirkstoffProbenAnalyse.StaticFindByPIandUlfd(ValI(prpPI_Nr),
+                                                   PSatz.Ulfd,
+                                                   fProbenAnalyseWirkstoffID,
+                                                   fFkWirkstoffID,
+                                                   mName,
+                                                   DataDB.MainCon)
+  // Der Wirkstoff mit der AnalyseNr ist vorhanden.
+  // Die DB-ID sind in fFkWirkstoffID und fAnalyseWirkstoffID.
+  // Name in Edit-Feld kopieren
+  then edWirkstoff.Text := mName
+  else begin
     // Der Wirkstoff mit der AnalyseNr ist nicht vorhanden.
     edWirkstoff.Text := '';
     fProbenAnalyseWirkstoffID := 0;
@@ -3694,7 +3723,7 @@ var
   mEndeKuerzel: string;
 begin
   if (PSatz.Status = integer(TPruefStatus.psOffen))
-  and TLaborDatum.StaticLadeLaborzeiten(Main.CurrentConString, ValI(getPI_Nr),
+  and TLaborDatum.StaticLadeLaborzeiten(ValI(getPI_Nr),
                                         PSatz.Ulfd, mBeginnDat, mBeginnZeit, mEndeDat, mEndeZeit, mBeginnWer,
                                         mBeginnVorname, mBeginnNachname, mBeginnKuerzel, mEndeWer, mEndeVorname,
                                         mEndeNachname, mEndeKuerzel)
@@ -3832,8 +3861,7 @@ end;
 
 procedure TPruefEinzel.Wirkstoffeansehen1Click(Sender: TObject);
 begin
-  TWirkstoffDocManager.StaticShowDoc(self, Main.CurrentConString,
-    fFkWirkstoffID);
+  TWirkstoffDocManager.StaticShowDoc(self, fFkWirkstoffID);
 end;
 
 procedure TPruefEinzel.WirkstoffeAutomatischzuordnen1Click(Sender: TObject);
@@ -3846,8 +3874,11 @@ begin
     exit;
   // MS 09.02.2021
   // Pruefen, ob fuer die Analyse Wirkstoffe hinterlegt sind und diese ggf. eintragen.
-  if TWirkstoffAnalyse.StaticFindByAnalyseNr(Main.CurrentConString,
-    PSatz.Analyseart, mDummyID, mSelectedWirkstoffID, mName) then
+  if TWirkstoffAnalyse.StaticFindByAnalyseNr(DataDB.MainCon,
+                                             PSatz.Analyseart,
+                                             mDummyID,
+                                             mSelectedWirkstoffID,
+                                             mName) then
   begin
     // Wirkstoff ist fuer die Analyse hinterlegt.
     // Die DB-ID ist in mSelectedWirkstoffID

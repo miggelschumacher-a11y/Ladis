@@ -9,7 +9,6 @@ uses
 type
   TAnalyseDB = class(TInterfacedObject)
   private
-    fConString: string;
     fSelectQuery: TAdoQuery;
     fSelectSql: TStringList;
     fWhereSql: TStringList;
@@ -18,7 +17,7 @@ type
     procedure PrepWhereNummer;
     procedure onNewRecord(DataSet: TDataSet);
   public
-    constructor Create(const aConnectionString: string); reintroduce;
+    constructor Create; reintroduce;
     destructor Destroy; override;
     function CheckAnalyse(aNummer: Integer; aCreate: Boolean = true): Boolean;
     function LadeAnalyseNummer(aNummer: Integer): Boolean;
@@ -26,10 +25,10 @@ type
     function ProbenPBG(aAnalyseNr: Integer): Integer;
     function HoleMaxLevelTitel(aAnalyseNr: Integer; aSprache: TSprache): string;
     function IsBruker(aAnalyseNr: Integer): Boolean;
-    class function StaticHoleMaxLevelTitel(const aConString: string; aAnalyseNr: Integer; aSprache: TSprache): string; static;
-    class function StaticIsBruker(const aConString: string; aAnalyseNr: Integer): Boolean; static;
-    class function StaticVorblattPBG(const aConString: string; aAnalyseNr: Integer): Integer; static;
-    class function StaticProbenPBG(const aConString: string; aAnalyseNr: Integer): Integer; static;
+    class function StaticHoleMaxLevelTitel(aAnalyseNr: Integer; aSprache: TSprache): string; static;
+    class function StaticIsBruker(aAnalyseNr: Integer): Boolean; static;
+    class function StaticVorblattPBG(aAnalyseNr: Integer): Integer; static;
+    class function StaticProbenPBG(aAnalyseNr: Integer): Integer; static;
     //1 Git die Nummer des Vorblatts für den Druck des Proben-Begleitscheins zurück.
     function VorblattPBG(aAnalyseNr: Integer): Integer;
     property SelectQuery: TAdoQuery read fSelectQuery;
@@ -37,12 +36,13 @@ type
 
 implementation
 
+uses dDB;
+
 {
 **************************************************************************************************************************************************************************************************************************************************** TAnalyseDB ****************************************************************************************************************************************************************************************************************************************************
 }
-constructor TAnalyseDB.Create(const aConnectionString: string);
+constructor TAnalyseDB.Create;
 begin
-  fConString := aConnectionString;
   fSelectSql := TStringList.Create();
   fSelectSql.Add('Select');
   fSelectSql.Add(' Id');
@@ -57,13 +57,13 @@ begin
   fSelectSql.Add('where 1= 1');
 
   fSelectQuery := TAdoQuery.Create(nil);
-  fSelectQuery.ConnectionString := aConnectionString;
+  fSelectQuery.Connection:= DataDB.AnalyseCon;
   fSelectQuery.Prepared := true;
   fSelectQuery.OnNewRecord := onNewRecord;
 
   fUpdateAnalyse := TADOStoredProc.Create(nil);
   fUpdateAnalyse.ProcedureName := 'prcIU_Analyse';
-  fUpdateAnalyse.ConnectionString := aConnectionString;
+  fUpdateAnalyse.Connection:= DataDB.AnalyseCon;
   fUpdateAnalyse.Parameters.Refresh;
 
   fWhereSql := TStringList.Create();
@@ -179,8 +179,8 @@ begin
    //   LadisSaveToFile(aQuery.SQL);
       aQuery.Open;
     except
-      on E : Exception do
-        raise Exception.CreateFmt('TAnalyse.LadeDaten'+#13#10+'%s',[E.Message]);
+      on E : Exception
+      do raise Exception.CreateFmt('TAnalyseDB.LadeDaten'+#13#10+'%s',[E.Message]);
     end;
   finally
     aQuery.EnableControls;
@@ -205,11 +205,11 @@ begin
   then result := SelectQuery.FieldByName('DruckeProbenBegleitschein').AsInteger;
 end;
 
-class function TAnalyseDB.StaticHoleMaxLevelTitel(const aConString: string; aAnalyseNr: Integer; aSprache: TSprache): string;
+class function TAnalyseDB.StaticHoleMaxLevelTitel(aAnalyseNr: Integer; aSprache: TSprache): string;
 var
   mAnalyseDB: TAnalyseDB;
 begin
-  mAnalyseDB := TAnalyseDB.Create(aConString);
+  mAnalyseDB := TAnalyseDB.Create();
   try
     result := mAnalyseDB.HoleMaxLevelTitel(aAnalyseNr, aSprache);
   finally
@@ -217,11 +217,11 @@ begin
   end;
 end;
 
-class function TAnalyseDB.StaticIsBruker(const aConString: string; aAnalyseNr: Integer): Boolean;
+class function TAnalyseDB.StaticIsBruker(aAnalyseNr: Integer): Boolean;
 var
   mAnalyseDB: TAnalyseDB;
 begin
-  mAnalyseDB := TAnalyseDB.Create(aConString);
+  mAnalyseDB := TAnalyseDB.Create();
   try
     result := mAnalyseDB.IsBruker(aAnalyseNr);
   finally
@@ -229,11 +229,11 @@ begin
   end;
 end;
 
-class function TAnalyseDB.StaticProbenPBG(const aConString: string; aAnalyseNr: Integer): Integer;
+class function TAnalyseDB.StaticProbenPBG(aAnalyseNr: Integer): Integer;
 var
   mAnalyseDB: TAnalyseDB;
 begin
-  mAnalyseDB := TAnalyseDB.Create(aConString);
+  mAnalyseDB := TAnalyseDB.Create();
   try
     result := mAnalyseDB.ProbenPBG(aAnalyseNr);
   finally
@@ -241,11 +241,11 @@ begin
   end;
 end;
 
-class function TAnalyseDB.StaticVorblattPBG(const aConString: string; aAnalyseNr: Integer): Integer;
+class function TAnalyseDB.StaticVorblattPBG(aAnalyseNr: Integer): Integer;
 var
   mAnalyseDB: TAnalyseDB;
 begin
-  mAnalyseDB := TAnalyseDB.Create(aConString);
+  mAnalyseDB := TAnalyseDB.Create();
   try
     result := mAnalyseDB.VorblattPBG(aAnalyseNr);
   finally
@@ -254,8 +254,6 @@ begin
 end;
 
 //1 Git die Nummer des Vorblatts für den Druck des Proben-Begleitscheins zurück.
-{{
-}
 function TAnalyseDB.VorblattPBG(aAnalyseNr: Integer): Integer;
 begin
   LadeAnalyseNummer(aAnalyseNr);

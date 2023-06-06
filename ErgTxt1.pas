@@ -249,7 +249,7 @@ var DruFrag: TDruckFrage;
                 end;
             end;
         begin
-          Drucker:=TDru.Create(Main.CurrentConString);
+          Drucker:=TDru.Create();
           Stl:=TStringlist.Create;
           Application.CreateForm(TFilmanzeige,Film);
           Film.Run(0);

@@ -13,6 +13,15 @@ type
   EFakturUngleich = class(ELafaktu)
   end;
 
+  EFakturAutoExport = class(ELafaktu)
+  end;
+
+  EFakturRecordisLocked = class(ELafaktu)
+  end;
+
+  EFakturFileNotExists = class(ELafaktu)
+  end;
+
   TLafaktuStatus = (lafOk, lafUngleich, lafNichtvorhanden);
   TLafaktuBelegTyp = ( laRechnung, laGutschrift);
 const
@@ -25,26 +34,26 @@ type
   TLafaktuKopfLoadData = class(TObject)
   private
     fAnzahlRecords: Integer;
-    fLafaktuBelegTyp: TLafaktuBelegTyp;
     fDateiname: string;
+    fLafaktuBelegTyp: TLafaktuBelegTyp;
     fTouchedRecords: Integer;
   public
     property AnzahlRecords: Integer read fAnzahlRecords write fAnzahlRecords;
-    property LafaktuBelegTyp: TLafaktuBelegTyp read fLafaktuBelegTyp write fLafaktuBelegTyp;
     property Dateiname: string read fDateiname write fDateiname;
+    property LafaktuBelegTyp: TLafaktuBelegTyp read fLafaktuBelegTyp write fLafaktuBelegTyp;
     property TouchedRecords: Integer read fTouchedRecords write fTouchedRecords;
   end;
 
   TLadisKopfData = class(TObject)
   private
-    fLadisFakturAuftragType: AuftragType;
     fDatenbankID: Integer;
     fJahr: Integer;
+    fLadisFakturAuftragType: AuftragType;
   public
     procedure ClearLadisDaten;
-    property LadisFakturAuftragType: AuftragType read fLadisFakturAuftragType write fLadisFakturAuftragType;
     property DatenbankID: Integer read fDatenbankID write fDatenbankID;
     property Jahr: Integer read fJahr write fJahr;
+    property LadisFakturAuftragType: AuftragType read fLadisFakturAuftragType write fLadisFakturAuftragType;
   end;
 
   TLadisLoadKopfFn = reference to procedure(aKopf: TLadisKopfData; var aLadisKopfFnData: TLafaktuKopfLoadData);
@@ -53,35 +62,36 @@ type
   TLadisAbbruchKopfFn = reference to function (var aLadisKopfFnData: TLafaktuKopfLoadData): Boolean;
 
   IFakturBeleg = interface(IInterface)
-    function LadisLoad(aSatzNr: Integer; aFileStream: TFileStream; var aLadisFakturAuftrag: AuftragType): Boolean;
-    function GetAnzRecords(aFileStream: TFileStream = nil): Integer;
+    function GetAnzRecords(aJahr: Integer = 0; aFileStream: TFileStream = nil): Integer;
     function GetDbID: Integer; stdcall;
+    function LadisLoad(aSatzNr, aJahr: Integer; aFileStream: TFileStream; var aLadisFakturAuftrag: AuftragType): Boolean;
     procedure SetDbID(Value: Integer); stdcall;
     property DbID: Integer read GetDbID write SetDbID;
   end;
 
   IFakturBelegKopf = interface(IFakturBeleg)
-    function GetNummer: Integer; stdcall;
     function GetBelegTyp: AnsiChar; stdcall;
+    function GetJahr: Integer;
     function GetLadisAuftrag: AuftragType; stdcall;
-    procedure SetLadisAuftrag(Value: AuftragType); stdcall;
-    function GetJahr:integer;
-    procedure SetJahr(Value: Integer);
-    function LadisLoadBelegNr(aBelegNr, aJahr: Integer; aBelegTyp: TLafaktuBelegTyp): Boolean; stdcall;
+    function GetNummer: Integer; stdcall;
     procedure LadisLoad(aJahr: Integer; aBelegTyp: TLafaktuBelegTyp; aBeforeLoadFn: TLadisBeforeLoadKopfFn; aLadisLoadFn: TLadisLoadKopfFn; aAbbruchFn: TLadisAbbruchKopfFn; aAfterLoadFn: TLadisAfterLoadKopfFn); overload;
+    function LadisLoadBelegNr(aBelegNr: Integer; aBelegTyp: TLafaktuBelegTyp): Boolean; overload; stdcall;
+    function LadisLoadBelegNr1(aBelegNr, aJahr: Integer; aBelegTyp: TLafaktuBelegTyp): Boolean; stdcall;
+    procedure SetJahr(Value: Integer);
+    procedure SetLadisAuftrag(Value: AuftragType); stdcall;
     property BelegTyp: AnsiChar read GetBelegTyp;
+    property Jahr: Integer read GetJahr write SetJahr;
     property LadisAuftrag: AuftragType read GetLadisAuftrag write SetLadisAuftrag;
-    property Jahr: integer read GetJahr write SetJahr;
   end;
 
   IFakturBelegPos = interface(IFakturBeleg)
     function GetLadisAuftragPos: LafaktuAuftragPostenType; stdcall;
-    procedure SetLadisAuftragPos(Value: LafaktuAuftragPostenType); stdcall;
     function GetPosIndex: Integer; stdcall;
-    procedure SetPosIndex(Value: Integer); stdcall;
     function GetStatus: TLafaktuStatus; stdcall;
-    procedure SetStatus(Value: TLafaktuStatus); stdcall;
     function GetUlfd: Integer; stdcall;
+    procedure SetLadisAuftragPos(Value: LafaktuAuftragPostenType); stdcall;
+    procedure SetPosIndex(Value: Integer); stdcall;
+    procedure SetStatus(Value: TLafaktuStatus); stdcall;
     procedure SetUlfd(Value: Integer); stdcall;
     property LadisAuftragPos: LafaktuAuftragPostenType read GetLadisAuftragPos write SetLadisAuftragPos;
     property PosIndex: Integer read GetPosIndex write SetPosIndex;
@@ -97,17 +107,17 @@ type
     function GetAuftragsPosDatei(aJahr: Integer; aBelegArt: char; aKopfNummer: Integer): TFileStream;
   public
     const
-      cRechnung = 'R';
-      cGutschrift = 'G';
       cExportFehlerProtokollDatei = 'Lafaktu-Export-Fehler-Protokoll';
+      cGutschrift = 'G';
+      cRechnung = 'R';
     //1 Aufrufer muss Instanz von TMVerz freigeben
     class function StaticGetAuftragsKopfIndexDatei(aJahr: Integer): TMVerz; static;
-    //1 Aufrufer muss Instanz von TFileStream freigeben
-    class function StaticGetRgKopfDatei(aJahr:Integer): TFileStream; static;
     //1 Aufrufer muss Instanz von TFileStream freigeben
     class function StaticGetGuKopfDatei(aJahr:Integer): TFileStream; static;
     //1 Aufrufer muss Instanz von TFileStream freigeben
     class function StaticGetGuPosDatei(aJahr, aKopfNummer: Integer): TFileStream; static;
+    //1 Aufrufer muss Instanz von TFileStream freigeben
+    class function StaticGetRgKopfDatei(aJahr:Integer): TFileStream; static;
     //1 Aufrufer muss Instanz von TFileStream freigeben
     class function StaticGetRgPosDatei(aJahr, aKopfNummer: Integer): TFileStream; static;
     class function StaticProtokollOrdner: string; static;
@@ -120,7 +130,7 @@ type
 implementation
 
 uses
-  Sonstig;
+  Sonstig,JclStrings;
 
 {
 ************************************************************************************************************************************************************************************************************************************************** TLadisKopfData **************************************************************************************************************************************************************************************************************************************************
@@ -130,6 +140,7 @@ begin
   Clear(fLadisFakturAuftragType,Sizeof(fLadisFakturAuftragType));
 end;
 
+//1 Aufrufer muss Instanz von TFileStream freigeben
 {
 ***************************************************************************************************************************************************************************************************************************************************** TLafaktu *****************************************************************************************************************************************************************************************************************************************************
 }
@@ -138,11 +149,23 @@ function TLafaktu.GetAuftragsKopfDatei(aJahr: Integer): TFileStream;
 var
   mFilename : string;
 begin
+  result := nil;
   // Auch die Gutschriften sind (trotz des irreführenden '\R') in der Datei.
   mFilename := NormDirVz+'LAFAKTU\R'+ Noblank(Stri(aJahr))+ '\AUFTRAG'+'.DES';
   if FileExists(mFilename)
-  then result := TFileStream.Create(mFilename,fmOpenReadWrite or fmShareDenyNone)
-  else result := nil;
+  then begin
+    try
+      result := TFileStream.Create(mFilename,fmOpenReadWrite or fmShareDenyNone)
+    except
+      on E:Exception
+      do begin
+        if(StrFind('Der Prozess kann nicht auf die Datei zugreifen, da sie von einem anderen Prozess verwendet wird', E.Message) > 0)
+        then raise EFakturRecordisLocked.Create(E.Message)
+        else raise ELadisException.Create(E.Message);
+      end;
+    end;
+  end
+  else raise EFakturFileNotExists.CreateFmt('TLafaktu.GetAuftragsKopfDatei'+#13#10+'Datei "%s" nicht gefunden!',[mFilename]);
 end;
 
 //1 Aufrufer muss Instanz von TFileStream freigeben
@@ -150,10 +173,22 @@ function TLafaktu.GetAuftragsPosDatei(aJahr: Integer; aBelegArt: char; aKopfNumm
 var
   mFilename : string;
 begin
+  result := nil;
   mFilename := NormDirVz + 'LAFAKTU\R' + Noblank(Stri(aJahr))+ '\' + aBelegArt + Noblank(Stri(abs(aKopfNummer)))+'.DES';
   if FileExists(mFilename)
-  then result := TFileStream.Create(mFilename,fmOpenReadWrite or fmShareDenyNone)
-  else result := nil;
+  then begin
+    try
+      result := TFileStream.Create(mFilename,fmOpenReadWrite or fmShareDenyNone)
+    except
+      on E:Exception
+      do begin
+        if(StrFind('Der Prozess kann nicht auf die Datei zugreifen, da sie von einem anderen Prozess verwendet wird', E.Message) > 0)
+        then raise EFakturRecordisLocked.Create(E.Message)
+        else raise ELadisException.Create(E.Message);
+      end;
+    end;
+  end
+  else raise EFakturFileNotExists.CreateFmt('TLafaktu.GetAuftragsPosDatei'+#13#10+'Datei "%s" nicht gefunden!',[mFilename]);
 end;
 
 //1 Aufrufer muss Instanz von TMVerz freigeben

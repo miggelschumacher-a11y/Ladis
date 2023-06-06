@@ -246,7 +246,7 @@ var Namesort : integer;
             Drucker : TDru;
             Film : TFilmanzeige;
         begin
-          Drucker:=TDru.Create(Main.CurrentConString);
+          Drucker:=TDru.Create();
           Application.CreateForm(TFilmanzeige,Film);
           Film.Run(0);
           Stl:=TStringlist.Create;

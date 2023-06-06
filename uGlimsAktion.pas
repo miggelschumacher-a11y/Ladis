@@ -11,10 +11,10 @@ type
   TGlimsAktion = class(TInterfacedObject)
   private
       fInifile: TInifile;
-      fConnectionStr: string;
       fProtokollHeader: string;
       fFehlerListe: TStringlistEx;
       fProtokoll: TStringlistEx;
+      fConnectionPtr: TAdoConnection;
     procedure SendFehlerMail;
     procedure DoProtokoll;
     procedure SaveProtokoll;
@@ -34,10 +34,10 @@ type
     const
       cProtokollDateiname = 'GLIMS-Import-Protokoll';
       cProtokollExt = '.prot';
-    constructor Create(const aConnectionStr: string);
+    constructor Create(aConnection: TAdoConnection);
     destructor Destroy; override;
-    class procedure StaticImport(const aConnectionString: string); overload; static;
-    class procedure StaticImport(aAktion: TAktion; const aConnectionString: string; aMsgWin: THandle; aUeberschreiben, aSendFehlerMail: Boolean; aSiteID: Integer; aProtokoll: TStringlistEx = nil); overload; static;
+    class procedure StaticImport(aConnection: TAdoConnection); overload; static;
+    class procedure StaticImport(aConnection: TAdoConnection; aAktion: TAktion; aMsgWin: THandle; aUeberschreiben, aSendFehlerMail: Boolean; aSiteID: Integer; aProtokoll: TStringlistEx = nil); overload; static;
     procedure DoImport;
     //1 Loescht alte Protokolle
     procedure CheckProtokollOrdner;
@@ -50,7 +50,7 @@ implementation
 uses
   uGlimsAnsprechPartner, uGlimsKunde, uDatei,uGlimsProbe, uGlimsMesswert, Calls, uEmail,Math,
   JclAnsiStrings, uGlimsPruef, uGlimsProbePruefauftrag, Typen, Sonstig, DateUtils,
-  IOUtils, JclStrings, uException, uConvertDatum;
+  IOUtils, JclStrings, uException, uConvertDatum, dDB;
 
 type
   EStopzeit = class(ELadisException)
@@ -59,7 +59,7 @@ type
 {
 *************************************************************************************************************************************************************************************************************************************************** TGlimsAktion ***************************************************************************************************************************************************************************************************************************************************
 }
-constructor TGlimsAktion.Create(const aConnectionStr: string);
+constructor TGlimsAktion.Create(aConnection: TAdoConnection);
 var
   mFilePath : string;
 begin
@@ -67,14 +67,13 @@ begin
   mFilePath := ExtractFilePath(ParamStr(0)) + 'Ladis.ini';
   fInifile := TInifile.Create(mFilePath);
 
-  if not (FileExists(mFilePath))then
-    raise Exception.CreateFmt('TGlimsAktion.Create -> Ini-Datei "%s" nicht gefunden',[mFilePath])
-  else
-    fInifile := TIniFile.Create(mFilePath);
+  if not (FileExists(mFilePath))
+  then raise Exception.CreateFmt('TGlimsAktion.Create -> Ini-Datei "%s" nicht gefunden',[mFilePath])
+  else fInifile := TIniFile.Create(mFilePath);
 
-  fConnectionStr := aConnectionStr;
   fFehlerListe := TStringlistEx.Create();
   fProtokoll := TStringlistEx.Create();
+  fConnectionPtr := aConnection;
 end;
 
 destructor TGlimsAktion.Destroy;
@@ -110,13 +109,13 @@ begin
     mVergleichsZeitpunkt := IncDay(Now, -30);
     for I := 0 to mDateiListe.Count-1
     do begin
-      if(mDateiListe[i].SearchTimestamp <= mVergleichsZeitpunkt)
-      then SysUtils.DeleteFile(self.ProtokollOrdner + mDateiListe[i].SearchRec.Name)
-      else
-        // Die Liste ist nach Erstell-Zeitpunkt aufsteigend sortiert.
-        // Wenn also der Erstell-Zeitpunkt der aktuellen Datei groesser als der "mVergleichsZeitpunkt" ist,
-        // sind alle weiteren Dateien auch spaeter erstellt worden als zum "mVergleichsZeitpunkt".
-        break;
+      // Die Liste ist nach Erstell-Zeitpunkt aufsteigend sortiert.
+      // Wenn der Erstell-Zeitpunkt der aktuellen Datei groesser als der "mVergleichsZeitpunkt" ist,
+      // werden keine weiteren Dateien gelöscht und die Routine wird verlassen.
+      if(mDateiListe[i].SearchTimestamp > mVergleichsZeitpunkt)
+      then break;
+
+      SysUtils.DeleteFile(self.ProtokollOrdner + mDateiListe[i].SearchRec.Name)
     end; //for
   finally
     FreeAndNil(mDateiListe);
@@ -200,7 +199,8 @@ begin
           begin
             if fInifile.ReadBool(cKundeSection,cImport, false) then
             begin
-              mGLimsImport := TGlimsKunde.Create(fConnectionStr, 0,
+              mGLimsImport := TGlimsKunde.Create(fConnectionPtr,
+                                                 0, // MsgWin
                                                  fInifile.ReadBool(cKundeSection, cUeberschreiben, false),
                                                  mSiteID);
             end;
@@ -210,7 +210,8 @@ begin
           begin
             if fInifile.ReadBool(cProbeSection,cImport, false) then
             begin
-              mGLimsImport := TGLimsProbe.Create(fConnectionStr, 0,
+              mGLimsImport := TGLimsProbe.Create(fConnectionPtr,
+                                                 0, // MsgWin
                                                  fInifile.ReadBool(cProbeSection, cUeberschreiben, false),
                                                  mSiteID);
             end;
@@ -220,7 +221,8 @@ begin
           begin
             if fInifile.ReadBool(cProbePruefAuftragSection,cImport, false) then
             begin
-              mGLimsImport := TGlimsProbePruefauftrag.Create(fConnectionStr, 0,
+              mGLimsImport := TGlimsProbePruefauftrag.Create(fConnectionPtr,
+                                                             0, // MsgWin
                                                              fInifile.ReadBool(cProbePruefAuftragSection, cUeberschreiben, false),
                                                              mSiteID);
             end;
@@ -230,7 +232,8 @@ begin
           begin
             if fInifile.ReadBool(cAnsprechpartnerSection,cImport, false) then
             begin
-              mGLimsImport := TGlimsAnsprechPartner.Create(fConnectionStr, 0,
+              mGLimsImport := TGlimsAnsprechPartner.Create(fConnectionPtr,
+                                                           0, // MsgWin
                                                            fInifile.ReadBool(cAnsprechpartnerSection, cUeberschreiben, false),
                                                            mSiteID);
             end;
@@ -240,7 +243,8 @@ begin
           begin
             if fInifile.ReadBool(cMesswertPruefSection,cImport, false) then
             begin
-              mGLimsImport := TGlimsMesswert.Create(fConnectionStr, 0,
+              mGLimsImport := TGlimsMesswert.Create(fConnectionPtr,
+                                                    0, // MsgWin
                                                     fInifile.ReadBool(cMesswertPruefSection, cUeberschreiben, false),
                                                     mSiteID);
             end;
@@ -250,7 +254,8 @@ begin
           begin
             if fInifile.ReadBool(cPruefSection,cImport, false) then
             begin
-              mGLimsImport := TGlimsPruef.Create(fConnectionStr, 0,
+              mGLimsImport := TGlimsPruef.Create(fConnectionPtr,
+                                                 0, // MsgWin
                                                  fInifile.ReadBool(cPruefSection, cUeberschreiben, false),
                                                  mSiteID);
             end;
@@ -349,7 +354,7 @@ begin
         do mPara.Values['Body'] := mPara.Values['Body'] + fFehlerListe[i] + '<br>';
 
         mPara.Values['Body'] := mPara.Values['Body'] + '<br><br>';
-        TEmail.SendeEmailSMTP_Ex(mPara);
+        TEmail.StaticSendeEmailSMTP(mPara);
       end;
     except
       on E: Exception
@@ -361,11 +366,11 @@ begin
   end;
 end;
 
-class procedure TGlimsAktion.StaticImport(const aConnectionString: string);
+class procedure TGlimsAktion.StaticImport(aConnection: TAdoConnection);
 var
   mGlimsAktion : TGlimsAktion;
 begin
-  mGlimsAktion := TGlimsAktion.Create(aConnectionString);
+  mGlimsAktion := TGlimsAktion.Create(aConnection);
   try
     mGlimsAktion.DoImport;
   finally
@@ -373,17 +378,17 @@ begin
   end;
 end;
 
-class procedure TGlimsAktion.StaticImport(aAktion: TAktion; const aConnectionString: string; aMsgWin: THandle; aUeberschreiben, aSendFehlerMail: Boolean; aSiteID: Integer; aProtokoll: TStringlistEx = nil);
+class procedure TGlimsAktion.StaticImport(aConnection: TAdoConnection; aAktion: TAktion; aMsgWin: THandle; aUeberschreiben, aSendFehlerMail: Boolean; aSiteID: Integer; aProtokoll: TStringlistEx = nil);
 var
   mGLimsImport : IGLimsImport;
 begin
   case aAktion of
-    TAktion.impKunde : mGLimsImport := TGlimsKunde.Create(aConnectionString, aMsgWin, aUeberschreiben, aSiteID);
-    TAktion.impAnsprechPartner : mGLimsImport := TGlimsAnsprechPartner.Create(aConnectionString, aMsgWin, aUeberschreiben, aSiteID);
-    TAktion.impProbe : mGLimsImport := TGLimsProbe.Create(aConnectionString, aMsgWin, aUeberschreiben, aSiteID);
-    TAktion.impMesswerte : mGLimsImport := TGLimsMesswert.Create(aConnectionString, aMsgWin, aUeberschreiben, aSiteID);
-    TAktion.impPruef : mGLimsImport := TGLimsPruef.Create(aConnectionString, aMsgWin, aUeberschreiben, aSiteID);
-    TAktion.impProbePruefauftrag : mGLimsImport := TGlimsProbePruefauftrag.Create(aConnectionString, aMsgWin, aUeberschreiben, aSiteID);
+    TAktion.impKunde : mGLimsImport := TGlimsKunde.Create(aConnection,aMsgWin, aUeberschreiben, aSiteID);
+    TAktion.impAnsprechPartner : mGLimsImport := TGlimsAnsprechPartner.Create(aConnection,aMsgWin, aUeberschreiben, aSiteID);
+    TAktion.impProbe : mGLimsImport := TGLimsProbe.Create(aConnection,aMsgWin, aUeberschreiben, aSiteID);
+    TAktion.impMesswerte : mGLimsImport := TGLimsMesswert.Create(aConnection,aMsgWin, aUeberschreiben, aSiteID);
+    TAktion.impPruef : mGLimsImport := TGLimsPruef.Create(aConnection,aMsgWin, aUeberschreiben, aSiteID);
+    TAktion.impProbePruefauftrag : mGLimsImport := TGlimsProbePruefauftrag.Create(aConnection,aMsgWin, aUeberschreiben, aSiteID);
     else exit;
   end;
 

@@ -19,11 +19,11 @@ type
     function KompletterAuftragInPB(aKundeNr: Integer): Boolean; overload;
     function WirkstoffeInPB(aKundeNr: Integer): Boolean; overload;
     function ZusatzInfoWeglassen(aKundeNr: Integer): Boolean; overload;
-    class function StaticKundeAutoUnterschriftPB(const aConnectionString: string; aKundeNr: Integer): Boolean; overload;
-    class function StaticWirkstoffeInPB(const aConnectionString: string; aKundeNr: Integer): Boolean; overload;
-    class function StaticKompletterAuftragInPB(const aConnectionString: string; aKundeNr: Integer): Boolean; overload;
-    class function StaticZusatzInfoWeglassen(const aConnectionString: string; aKundeNr: Integer): Boolean; overload;
-    class procedure StaticSucheKunde(const aConnectionString: string; aKundeNr: Integer); overload;
+    class function StaticKundeAutoUnterschriftPB(aKundeNr: Integer): Boolean; overload;
+    class function StaticWirkstoffeInPB(aKundeNr: Integer): Boolean; overload;
+    class function StaticKompletterAuftragInPB(aKundeNr: Integer): Boolean; overload;
+    class function StaticZusatzInfoWeglassen(aKundeNr: Integer): Boolean; overload;
+    class procedure StaticSucheKunde(aKundeNr: Integer); overload;
   end;
 
 
@@ -68,11 +68,11 @@ begin
     result := (Self.fKundeSelectQuery.FieldByName('AutoUnterschriftPB').AsInteger > 0);
 end;
 
-class function TKundeEx.StaticKompletterAuftragInPB(const aConnectionString: string; aKundeNr: Integer): Boolean;
+class function TKundeEx.StaticKompletterAuftragInPB(aKundeNr: Integer): Boolean;
 var
   mKundeEx : TKundeEx;
 begin
-  mKundeEx := TKundeEx.Create(aConnectionString);
+  mKundeEx := TKundeEx.Create();
   try
     result := mKundeEx.KompletterAuftragInPB(aKundeNr);
   finally
@@ -80,11 +80,11 @@ begin
   end;
 end;
 
-class function TKundeEx.StaticKundeAutoUnterschriftPB(const aConnectionString: string; aKundeNr: Integer): Boolean;
+class function TKundeEx.StaticKundeAutoUnterschriftPB(aKundeNr: Integer): Boolean;
 var
   mKundeEx : TKundeEx;
 begin
-  mKundeEx := TKundeEx.Create(aConnectionString);
+  mKundeEx := TKundeEx.Create();
   try
     result := mKundeEx.KundeAutoUnterschriftPB(aKundeNr);
   finally
@@ -92,11 +92,11 @@ begin
   end;
 end;
 
-class procedure TKundeEx.StaticSucheKunde(const aConnectionString: string; aKundeNr: Integer);
+class procedure TKundeEx.StaticSucheKunde(aKundeNr: Integer);
 var
   mKundeEx : TKundeEx;
 begin
-  mKundeEx := TKundeEx.Create(aConnectionString);
+  mKundeEx := TKundeEx.Create();
   try
     mKundeEx.SucheKunde(aKundeNr);
   finally
@@ -104,11 +104,11 @@ begin
   end;
 end;
 
-class function TKundeEx.StaticWirkstoffeInPB(const aConnectionString: string; aKundeNr: Integer): Boolean;
+class function TKundeEx.StaticWirkstoffeInPB(aKundeNr: Integer): Boolean;
 var
   mKundeEx : TKundeEx;
 begin
-  mKundeEx := TKundeEx.Create(aConnectionString);
+  mKundeEx := TKundeEx.Create();
   try
     result := mKundeEx.WirkstoffeInPB(aKundeNr);
   finally
@@ -116,11 +116,11 @@ begin
   end;
 end;
 
-class function TKundeEx.StaticZusatzInfoWeglassen(const aConnectionString: string; aKundeNr: Integer): Boolean;
+class function TKundeEx.StaticZusatzInfoWeglassen(aKundeNr: Integer): Boolean;
 var
   mKundeEx : TKundeEx;
 begin
-  mKundeEx := TKundeEx.Create(aConnectionString);
+  mKundeEx := TKundeEx.Create();
   try
     result := mKundeEx.ZusatzInfoWeglassen(aKundeNr);
   finally

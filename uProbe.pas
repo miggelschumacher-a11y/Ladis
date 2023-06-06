@@ -1,4 +1,4 @@
-unit uProbe;
+﻿unit uProbe;
 
 interface
 
@@ -8,9 +8,14 @@ uses
   {$endif}
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs, Typen, Mvz,uException,
   uPruefSatz, uKunde, System.Generics.Collections, Generics.Collections, uObjectList, uProbeConst,
-  System.Generics.Defaults, uAnalyseDB, uNummernliste, uBasisList;
+  System.Generics.Defaults, uAnalyseDB, uNummernliste, uBasisList, uLadisProgressForm;
 
 type
+TPbPruefResult = (pfrKeineSuche,
+                  pfrKeineProbeGeladen,
+                  pfrFalscheProbeGeladen,
+                  pfrOk
+                 );
   TVorgabeTageFn = function (out aVorgabeTage : integer): Boolean of object;
   EUngueltigesDatum = class(ELadisException)
   end;
@@ -110,6 +115,13 @@ type
     }
     procedure CopyProbePruefauftraege(var aLadisProbe: ProbenType); overload;
     procedure FuelleProbePruefauftraege(const aLadisProbe: ProbenType);
+    {{
+    Prüft zunächst, ob die Probe abgeschlossen ist.
+    Wenn nicht, wird der Status aller Prüfaufträge, die eine Analyse-Nummer haben, geprüft.
+    Wenn alle abgeschlossen sind, wird auch die Probe abgeschlossen.
+    Der Parameter "aAbschlussWennKeineAnalysenVorhanden" entscheidet, ob die Probe abgeschlossen wird wenn sie keine Analysen enthält
+    }
+    function EvalAbschluss(aAbschlussWennKeineAnalysenVorhanden: Boolean; aLadisProgressForm: TLadisProgressForm = nil): Boolean;
     class function StaticExtractPiDat(const aPI: string): Integer; static;
     class function StaticGenehmigt(aLadisProbe: ProbenType; aUlfd: Integer): Boolean; static;
     class function StaticExtractPiJahr(const aPI: string): Integer; static;
@@ -125,9 +137,26 @@ type
     function Genehmigt(aUlfd: Integer): Boolean;
     procedure PruefauftragWiederOeffnen(const aPruefberichtsNr: string; aUlfd: integer);
     class procedure StaticPruefauftragWiederOeffnen(const aPruefberichtsNr: string; aUlfd: Integer); static;
+    class function StaticGetMonatJahr(const aPI: string): Integer; static;
+    class function StaticDateToPI(aDatum: TDateTime; aStartPI: Integer = 0): string; static;
+    {{
+    Die Routine prüft die gemeinsamen Felder der Proben-Prüfaufträge mit den Prüfaufträgen
+    und passt die Prüfauftrags-Felder gegebenenfalls an.
+    Wenn mindestens eine Anpassung vorgenommen wurde, wird true zurückgegeben.
+    Wenn nichts angepasst werden musste, wird false zurückgegeben.
+    }
+    function Repair(aPruefSatzListe: TPruefsatzListe; aNurPruefen: Boolean; aProtokoll: TStringlist = nil): Boolean;
+    {{
+    Prüft und koorigiert gebenenfalls die Felder PBDat und PBLfd des ProbenPrueftrages und des Pruefsatzes.
+    }
+    function PruefePB(var aPbDat, aPbLfd: Integer; out aPI: string): TPbPruefResult; overload;
+    {{
+    Prüft und koorigiert gebenenfalls die Felder PBDat und PBLfd des ProbenPrueftrages und des Pruefsatzes.
+    }
+    function PruefePB(var aPruefAuftrag: TPruefauftrag; aPruefSatz: TPruefsatz): Boolean; overload;
     property KundenAuftrag: string read fKundenAuftrag write fKundenAuftrag;
     property LadisProbe: ProbenType read fLadisProbe write SetLadisProbe;
-    property MonatJahr: Word read fMonatJahr;
+    property MonatJahr: Word read fMonatJahr write fMonatJahr;
     property PruefsatzListe: TPruefsatzListe read fPruefsatzListe;
     property SatzNr: Integer read fSatzNr write fSatzNr;
     property Status: TProbeConst.TStatus read fAktion write fAktion;
@@ -139,6 +168,7 @@ type
 
   TProbenListe = class(TBasisList<TProbe>)
   private
+    fMitInfo: Boolean;
     fAbbruch: Boolean;
     fNurLaufende: Boolean;
     fonAbbruch: TNotifyEvent;
@@ -157,6 +187,7 @@ type
     function GetAnzRecords(aFileStream: TFileStream = nil): Integer;
     function AddEineProbe(const aPI: string): Boolean;
     property Abbruch: Boolean read fAbbruch write fAbbruch;
+    property MitInfo: Boolean read fMitInfo write fMitInfo;
     property NurLaufende: Boolean read fNurLaufende write fNurLaufende;
     property onAbbruch: TNotifyEvent read fonAbbruch write fonAbbruch;
   end;
@@ -164,11 +195,11 @@ type
 implementation
 
 uses
-  NetzIO, Sonstig, Calls, uAnalyse, uGlimsProbePruefauftrag, Math, uConvertDatum,
+  NetzIO, Sonstig, Calls, uAnalyse, uGlimsProbePruefauftrag, Math, uConvertDatum, JclStrings,
   dKalender, DateUtils, uDatei, System.IOUtils, uInfoTextManager, Probe1, dSyncDB;
 
 {
-********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TProbenIdentListe ***********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
+************************************************************************************************************************************************************************************************************************************************ TProbenIdentListe *************************************************************************************************************************************************************************************************************************************************
 }
 function TProbenIdentListe.FindPI(aPI: int64; aIsSorted: Boolean = false): Boolean;
 var
@@ -220,7 +251,7 @@ begin
 end;
 
 {
-****************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TProbenIdentListe.TSortPi *******************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
+******************************************************************************************************************************************************************************************************************************************** TProbenIdentListe.TSortPi *********************************************************************************************************************************************************************************************************************************************
 }
 function TProbenIdentListe.TSortPi.Compare(const aIdent1, aIdent2: TProbenIdent): Integer;
 begin
@@ -228,7 +259,7 @@ begin
 end;
 
 {
-**************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TProbenIdentListe.TSortPiUlfd *****************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
+****************************************************************************************************************************************************************************************************************************************** TProbenIdentListe.TSortPiUlfd *******************************************************************************************************************************************************************************************************************************************
 }
 function TProbenIdentListe.TSortPiUlfd.Compare(const aIdent1, aIdent2: TProbenIdent): Integer;
 begin
@@ -238,7 +269,7 @@ begin
 end;
 
 {
-**************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TProbe ****************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
+****************************************************************************************************************************************************************************************************************************************************** TProbe ******************************************************************************************************************************************************************************************************************************************************
 }
 constructor TProbe.Create;
 begin
@@ -315,16 +346,62 @@ begin
   end;
 end;
 
+{{
+Prüft zunächst, ob die Probe abgeschlossen ist.
+Wenn nicht, wird der Status aller Prüfaufträge, die eine Analyse-Nummer haben, geprüft.
+Wenn alle abgeschlossen sind, wird auch die Probe abgeschlossen.
+Der Parameter "aAbschlussWennKeineAnalysenVorhanden" entscheidet, ob die Probe abgeschlossen wird wenn sie keine Analysen enthält
+}
+function TProbe.EvalAbschluss(aAbschlussWennKeineAnalysenVorhanden: Boolean; aLadisProgressForm: TLadisProgressForm = nil): Boolean;
+var
+  i: integer;
+  mAlleAbgeschlossen: Boolean;
+  mAnalysenVorhanden: Boolean;
+begin
+  if (fLadisProbe.Abgeschlossen = 1)
+  then begin
+    result := false;
+    exit;
+  end;//if
+
+  mAlleAbgeschlossen := true;
+  mAnalysenVorhanden := false;
+
+  for I := 1 to Length(fLadisProbe.PruefAuftrag)
+  do begin
+    if Assigned(aLadisProgressForm)
+    and aLadisProgressForm.Abbruch
+    then exit;
+
+    if(fLadisProbe.PruefAuftrag[i].Art <= 0)
+    then continue;
+
+    mAnalysenVorhanden := true;
+
+    //   TPruefStatus = ( psOffen, psFertig, psZu, psKorr, psAll);
+    if not (fLadisProbe.PruefAuftrag[i].Status = Integer(TPruefStatus.psZu))
+    then begin
+      mAlleAbgeschlossen := false;
+      break;
+    end;//if
+  end;//for
+
+  result :=   (aAbschlussWennKeineAnalysenVorhanden and mAlleAbgeschlossen)
+            or(not aAbschlussWennKeineAnalysenVorhanden and mAnalysenVorhanden and mAlleAbgeschlossen);
+end;
+
 function TProbe.FindPruefAuftragPerPbNr(const aPbNr: string): Integer;
 var
   i : integer;
 begin
   result := 0;
-  for I := 1 to Length(fLadisProbe.PruefAuftrag) do begin
-    if(GetPiKey(fLadisProbe.PruefAuftrag[i].PbDat,fLadisProbe.PruefAuftrag[i].PbLfd) = aPbNr) then begin
+  for I := 1 to Length(fLadisProbe.PruefAuftrag)
+  do begin
+    if(GetPiKey(fLadisProbe.PruefAuftrag[i].PbDat,fLadisProbe.PruefAuftrag[i].PbLfd) = aPbNr)
+    then begin
       result := i;
       exit;
-    end;
+    end;//if
   end;//for
 end;
 
@@ -385,7 +462,7 @@ var
 begin
   result := PruefeEineGenehmigung(aUlfd);
 
-  // Falls die Pr�fsatz-Liste geladen wurde, diese zuerst pr�fen.
+  // Falls die Prüfsatz-Liste geladen wurde, diese zuerst prüfen.
 //for I := 0 to PruefsatzListe.Count - 1
 //do begin
 //  if (PruefsatzListe[i].LadisPruefsatz.ULfd = aUlfd)
@@ -399,13 +476,13 @@ begin
 //do begin
 //  if (i = aUlfd)
 //  then begin
-//    // Wenn result �true� ist, wurde die Genehmigung bereits in der Pr�fsatz-Liste gefunden
+//    // Wenn result „true“ ist, wurde die Genehmigung bereits in der Prüfsatz-Liste gefunden
 //    if(result = true)
-//    // Den Genehmigungsstatus in den Pr�fauftrag der Probe eintragen
+//    // Den Genehmigungsstatus in den Prüfauftrag der Probe eintragen
 //    then LadisProbe.PruefAuftrag[i].Genehmigt = 1
 //    // result ist "false"
-//    // In den Pr�f-S�tzen wurde also kein Genehmigungsstatus mit dem Wert "true" gefunden.
-//    // Der dazugeh�rige Pr�fsatz wird hier jetzt nicht mit dem Status �Genehmigt� versehen!
+//    // In den Prüf-Sätzen wurde also kein Genehmigungsstatus mit dem Wert "true" gefunden.
+//    // Der dazugehörige Prüfsatz wird hier jetzt nicht mit dem Status “Genehmigt“ versehen!
 //    else result := (LadisProbe.PruefAuftrag[i].Genehmigt = 1);
 //    exit;
 //  end;
@@ -420,7 +497,7 @@ end;
 function TProbe.GetProbePruefauftraege(Index: Integer): TPruefAuftrag;
 begin
   if not Math.InRange(Index,1, Length(fLadisProbe.PruefAuftrag))then
-    raise Exception.CreateFmt('TProbe.GetProbePruefauftraege -> aIndex (%d) ist au�erhalb des erlaubten Bereichs (Min: 1 -- Max: %d)',[Index, Length(fLadisProbe.PruefAuftrag)]);
+    raise Exception.CreateFmt('TProbe.GetProbePruefauftraege -> aIndex (%d) ist außerhalb des erlaubten Bereichs (Min: 1 -- Max: %d)',[Index, Length(fLadisProbe.PruefAuftrag)]);
 
   result := fLadisProbe.PruefAuftrag[Index];
 end;
@@ -464,13 +541,9 @@ begin
   if (SuchPiEintrag(aPI, FSatzNr, FMonatJahr))
   then begin
     if (FMonatJahr = 0)
-    then
-      Calls.LoadProbe(FSatzNr ,FLadisProbe)
-    else
-    begin
-      // Archiv-Datei wird in "SuchPiEintrag" geoeffnet
-      Calls.LoadArProbe(FSatzNr ,FLadisProbe);
-    end;
+    then Calls.LoadProbe(FSatzNr ,FLadisProbe)
+    // Archiv-Datei wird in "SuchPiEintrag" geoeffnet
+    else Calls.LoadArProbe(FSatzNr ,FLadisProbe);
 
     {$ifdef UnitTestActive }
     gUnitTestHelper.CallCountLoadProbe := gUnitTestHelper.CallCountLoadProbe + 1;
@@ -502,7 +575,7 @@ begin
       result := self.LoadProbe(GetPI, aMitPruefsatz);
     end else begin
       mMonatJahr := GetMJ(TProbe.StaticExtractPiMonat(aPbNr), 2000 + TProbe.StaticExtractPiJahr(aPbNr));
-      // max 1 Jahr r�ckw�rts durchsuchen
+      // max 1 Jahr rückwärts durchsuchen
       for i := 0 to aMonateZurueck do begin
         if ArchivExists(mMonatJahr-i) then begin
           OpenArchiv(mMonatJahr-i);
@@ -554,13 +627,13 @@ begin
 
     if (fMonatJahr > 0)
     then begin
-      // hier alle PB-Analysen und PI-Rumpf aus dem Archiv holen und im laufenden Teil speichern und im Archiv l�schen
+      // hier alle PB-Analysen und PI-Rumpf aus dem Archiv holen und im laufenden Teil speichern und im Archiv löschen
       // und das Kennzeichen "abgeschlossen" wieder wegnehmen
       OpenArchiv(fMonatJahr);
       //SaveArProbe(snr,Data);
       MovePiArchivToLfd(fLadisProbe.PiDat,fLadisProbe.PiLfd,fSatzNr,fMonatJahr); // einmal komplett ummodeln und neues snr+ArchivMJ merken
       LoadProbePerPB(aPruefberichtsNr);
-      //trace('PI'+GetPiKey(Data.PiDat,Data.PiLfd)+' wurde wieder ge�ffnet, Analyse hinzugef�gt.');
+      //trace('PI'+GetPiKey(Data.PiDat,Data.PiLfd)+' wurde wieder geöffnet, Analyse hinzugefügt.');
     end;//if
 
     mPruefKey := TPruefSatz.StaticGetPruefKey(LadisProbe.PIDat, LadisProbe.PILfd, aUlfd);
@@ -643,16 +716,361 @@ begin
   end;//for
 end;
 
+{{
+Prüft und koorigiert gebenenfalls die Felder PBDat und PBLfd des ProbenPrueftrages und des Pruefsatzes.
+}
+function TProbe.PruefePB(var aPbDat, aPbLfd: Integer; out aPI: string): TPbPruefResult;
+var
+  mArbeitsProbe: TProbe;
+begin
+  result := pfrKeineSuche;
+  aPI := '';
+  mArbeitsProbe := TProbe.Create();
+  try
+    if (aPbDat > 0)
+    and(aPbLfd > 0)
+    then begin
+       if (not mArbeitsProbe.LoadProbePerPB(TPruefSatz.StaticGetPB(aPbDat,aPbLfd),
+                                            false // aMitPruefSatz
+                                           ))
+       then begin
+         result := pfrKeineProbeGeladen;
+         aPbDat := 0;
+         aPbLfd := 0;
+         exit;
+       end;//if
+
+       if (mArbeitsProbe.GetPI <> GetPI)
+       then begin
+         result := pfrFalscheProbeGeladen;
+         aPbDat := 0;
+         aPbLfd := 0;
+         aPI := GetPI;
+         exit;
+       end;//if
+
+       aPI := mArbeitsProbe.GetPI;
+       result := pfrOk;
+    end;//if
+  finally
+    mArbeitsProbe.Free;
+  end;
+end;
+
+{{
+Prüft und koorigiert gebenenfalls die Felder PBDat und PBLfd des ProbenPrueftrages und des Pruefsatzes.
+}
+function TProbe.PruefePB(var aPruefAuftrag: TPruefauftrag; aPruefSatz: TPruefsatz): Boolean;
+var
+  mArbeitsProbe: TProbe;
+  mPBDat: Integer;
+  mPBLfd: Integer;
+  mPI: string;
+begin
+  mPBLfd := 0;
+  mPBDat := 0;
+  mArbeitsProbe := TProbe.Create();
+  try
+//    if PruefePbPrim(aPruefAuftrag.PBDat,
+//                    aPruefAuftrag.PBLfd,
+//                    mPI) = pfrOk
+//    then begin
+//
+//    end; // if
+
+
+//    if(aPruefSatzPtr.LadisPruefSatz.PBDat > 0)
+//    and(aPruefSatzPtr.LadisPruefSatz.PBLfd > 0)
+//    and not mArbeitsProbe.LoadProbePerPB(TPruefSatz.StaticGetPB(aPruefSatzPtr.LadisPruefSatz.PBDat,
+//                                                                aPruefSatzPtr.LadisPruefSatz.PBLfd),
+//                                        false // aMitPruefSatz
+//                                        )
+//    and(aArbeitsProbe.GetPI = GetPI)
+//    then begin
+//      mPBDat:= aPruefSatzPtr.LadisPruefSatz.PBDat;
+//      mPBLfd:= aPruefSatzPtr.LadisPruefSatz.PBLfd;
+//    end;//if
+  finally
+    mArbeitsProbe.Free;
+  end;
+end;
+
 procedure TProbe.RemoveAnalyse(aPruefSatz: TPruefsatz);
 begin
   PruefsatzListe.Remove(aPruefSatz);
 end;
 
+{{
+Die Routine prüft die gemeinsamen Felder der Proben-Prüfaufträge mit den Prüfaufträgen
+und passt die Prüfauftrags-Felder gegebenenfalls an.
+Wenn mindestens eine Anpassung vorgenommen wurde, wird true zurückgegeben.
+Wenn nichts angepasst werden musste, wird false zurückgegeben.
+}
+function TProbe.Repair(aPruefSatzListe: TPruefsatzListe; aNurPruefen: Boolean; aProtokoll: TStringlist = nil): Boolean;
+var
+  I: Integer;
+  mPruefSatzPtr: TPruefSatz;
+  mLadisPruefSatz: PruefType;
+  mPruefSatzGeaendert: Boolean;
+  mSortUlfd: TPruefsatzListe.TSortUlfd;
+  mPBDat: Integer;
+  mPBLfd: Integer;
+  mPI: string;
+  mPbPruefResult1,
+  mPbPruefResult2 : TPbPruefResult;
+  //-------
+  procedure DoProtokoll(const aText: string);
+  begin
+    if Assigned(aProtokoll)
+    then aProtokoll.Add(aText);
+  end;
+  //-------
+begin
+exit;
+  result := false;
+  mSortUlfd:= TPruefsatzListe.TSortUlfd.Create;
+  try
+    aPruefSatzListe.Sort(mSortUlfd);
+  finally
+    mSortUlfd.Free;
+  end;
+
+// Prüfsätze reparieren
+  for I := 1 to Length(fLadisProbe.PruefAuftrag)
+  do begin
+    mPruefSatzGeaendert := false;
+    mPruefSatzPtr := aPruefSatzListe.FindPI_Ulfd(GetPI,
+                                                 i, // Ulfd
+                                                 true // ist sortiert
+                                                 );
+
+    // Wurde der Prüfsatz gefunden?
+    if not Assigned(mPruefSatzPtr)
+    // Der Prüfsatz wurde nicht gefunden
+    then Continue;
+
+    mLadisPruefSatz := mPruefSatzPtr.LadisPruefSatz;
+
+    if(fLadisProbe.PruefAuftrag[i].Art <> mPruefSatzPtr.LadisPruefSatz.AnalyseArt)
+    then begin
+      if not aNurPruefen
+      then begin
+        mPruefSatzGeaendert := true;
+        DoProtokoll(Format('PI %s Ulfd %d -> Pruefsatz.AnalysArt von %d zu ProbePruefauftrag.Art %d geändert.',
+                    [GetPI,
+                     mLadisPruefSatz.Ulfd,
+                     fLadisProbe.PruefAuftrag[i].Art,
+                     mLadisPruefSatz.AnalyseArt
+                     ]));
+        mLadisPruefSatz.AnalyseArt := fLadisProbe.PruefAuftrag[i].Art;
+      end
+      else DoProtokoll(Format('PI %s Ulfd %d -> Pruefsatz.AnalysArt %d und ProbePruefauftrag.Art %d sind ungleich.',
+                       [GetPI,
+                        mLadisPruefSatz.Ulfd,
+                        fLadisProbe.PruefAuftrag[i].Art,
+                        mLadisPruefSatz.AnalyseArt
+                       ]));
+    end;//if
+
+    mPbDat := fLadisProbe.PruefAuftrag[i].PbDat;
+    mPbLfd := fLadisProbe.PruefAuftrag[i].PbLfd;
+
+    mPbPruefResult1 := PruefePB(mPbDat,
+                                mPbLfd,
+                                mPI);
+
+    if(mPbPruefResult1 in [pfrFalscheProbeGeladen,pfrFalscheProbeGeladen])
+    then begin
+      mPbDat := mLadisPruefSatz.PbDat;
+      mPbLfd := mLadisPruefSatz.PbLfd;
+      mPbPruefResult1 := PruefePB(mPbDat,
+                                  mPbLfd,
+                                  mPI);
+    end;//if
+
+    if(mPbPruefResult1 in [pfrOk,pfrFalscheProbeGeladen,pfrFalscheProbeGeladen])
+    then begin
+      fLadisProbe.PruefAuftrag[i].PbDat := mPbDat;
+      fLadisProbe.PruefAuftrag[i].PbLfd := mPbLfd;
+      mLadisPruefSatz.PbDat := mPbDat;
+      mLadisPruefSatz.PbLfd := mPbLfd;
+    end;//if
+
+
+
+  //  pfrKeineSuche,
+  //                  pfrProbeNichtGeladen,
+  //                  pfrFalscheProbeGeladen,
+  //                  pfrOk
+  //  if(mPbPruefResult1 = pfrOk)
+  //  then begin
+  //    if (fLadisProbe.PruefAuftrag[i].PBDat <> mPruefSatzPtr.PbDat)
+  //    then begin
+  //      if not aNurPruefen
+  //      then begin
+  //        mPruefSatzGeaendert := true;
+  //        DoProtokoll(Format('PI %s Ulfd %d -> Pruefsatz.PBDat von %d zu ProbePruefauftrag.PBDat %d geändert.',
+  //                          [GetPI,
+  //                          mLadisPruefSatz.Ulfd,
+  //                          fLadisProbe.PruefAuftrag[i].PBDat,
+  //                          mLadisPruefSatz.PBDat
+  //                          ]));
+  //        mLadisPruefSatz.PBDat := fLadisProbe.PruefAuftrag[i].PbDat;
+  //      end
+  //      else DoProtokoll(Format('PI %s Ulfd %d -> Pruefsatz.PBDat %d und ProbePruefauftrag.PBDat %d sind ungleich.',
+  //                        [GetPI,
+  //                        mLadisPruefSatz.Ulfd,
+  //                        fLadisProbe.PruefAuftrag[i].PBDat,
+  //                        mLadisPruefSatz.PBDat
+  //                        ]));
+  //
+  //      if(fLadisProbe.PruefAuftrag[i].PBLfd <> mPruefSatzPtr.LadisPruefSatz.PBLfd)
+  //      then begin
+  //        if not aNurPruefen
+  //        then begin
+  //          mPruefSatzGeaendert := true;
+  //          DoProtokoll(Format('PI %s Ulfd %d -> Pruefsatz.PBLfd von %d zu ProbePruefauftrag.PBLfd %d geändert.',
+  //                            [GetPI,
+  //                            mLadisPruefSatz.Ulfd,
+  //                            fLadisProbe.PruefAuftrag[i].PBLfd,
+  //                            mLadisPruefSatz.PBLfd
+  //                            ]));
+  //          mLadisPruefSatz.PBLfd := fLadisProbe.PruefAuftrag[i].PBLfd;
+  //        end
+  //        else DoProtokoll(Format('PI %s Ulfd %d -> Pruefsatz.PBLfd %d und ProbePruefauftrag.PBLfd %d sind ungleich.',
+  //                            [GetPI,
+  //                            mLadisPruefSatz.Ulfd,
+  //                            fLadisProbe.PruefAuftrag[i].PBLfd,
+  //                            mLadisPruefSatz.PBLfd
+  //                            ]));
+  //  end
+  //  else begin
+  //    mPbPruefResult2 := PruefePB(mPruefSatzPtr.PbDat,
+  //                                mPruefSatzPtr.PbLfd,
+  //                                mPI);
+  //
+  //    if(mPbPruefResult2 = pfrOk)
+  //    then begin
+  //      if (fLadisProbe.PruefAuftrag[i].PBDat <> mPruefSatzPtr.PbDat)
+  //      then begin
+  //        if not aNurPruefen
+  //        then begin
+  //          DoProtokoll(Format('PI %s Ulfd %d -> ProbePruefauftrag.PBDat von %d zu mLadisPruefSatz.PBDat %d geändert.',
+  //                            [GetPI,
+  //                            mLadisPruefSatz.Ulfd,
+  //                            mLadisPruefSatz.PBDat,
+  //                            fLadisProbe.PruefAuftrag[i].PBDat
+  //                            ]));
+  //          mLadisPruefSatz.PBDat := fLadisProbe.PruefAuftrag[i].PbDat;
+  //        end
+  //        else DoProtokoll(Format('PI %s Ulfd %d -> Pruefsatz.PBDat %d und ProbePruefauftrag.PBDat %d sind ungleich.',
+  //                          [GetPI,
+  //                          mLadisPruefSatz.Ulfd,
+  //                          fLadisProbe.PruefAuftrag[i].PBDat,
+  //                          mLadisPruefSatz.PBDat
+  //                          ]));
+  //
+  //        if(fLadisProbe.PruefAuftrag[i].PBLfd <> mPruefSatzPtr.LadisPruefSatz.PBLfd)
+  //        then begin
+  //          if not aNurPruefen
+  //          then begin
+  //            DoProtokoll(Format('PI %s Ulfd %d -> ProbePruefauftrag.PBLfd von %d zu Pruefsatz.PBLfd %d geändert.',
+  //                              [GetPI,
+  //                              mLadisPruefSatz.Ulfd,
+  //                              mLadisPruefSatz.PBLfd,
+  //                              fLadisProbe.PruefAuftrag[i].PBLfd
+  //                              ]));
+  //            fLadisProbe.PruefAuftrag[i].PBLfd := mLadisPruefSatz.PBLfd;
+  //          end
+  //          else DoProtokoll(Format('PI %s Ulfd %d -> Pruefsatz.PBLfd %d und ProbePruefauftrag.PBLfd %d sind ungleich.',
+  //                              [GetPI,
+  //                              mLadisPruefSatz.Ulfd,
+  //                              fLadisProbe.PruefAuftrag[i].PBLfd,
+  //                              mLadisPruefSatz.PBLfd
+  //                              ]));
+  //        end; //if
+  //      end; //if
+  //    end; //if
+  //  end; //if
+
+    if(fLadisProbe.PruefAuftrag[i].Status <> mPruefSatzPtr.LadisPruefSatz.Status)
+    then begin
+      if not aNurPruefen
+      then begin
+        mPruefSatzGeaendert := true;
+        DoProtokoll(Format('PI %s Ulfd %d -> Pruefsatz.Status von %d zu ProbePruefauftrag.Status %d geändert.',
+                          [GetPI,
+                          mLadisPruefSatz.Ulfd,
+                          fLadisProbe.PruefAuftrag[i].Status,
+                          mLadisPruefSatz.Status
+                          ]));
+        mLadisPruefSatz.Status := fLadisProbe.PruefAuftrag[i].Status;
+      end
+      else DoProtokoll(Format('PI %s Ulfd %d -> Pruefsatz.Status %d und ProbePruefauftrag.Status %d sind ungleich.',
+                          [GetPI,
+                          mLadisPruefSatz.Ulfd,
+                          fLadisProbe.PruefAuftrag[i].Status,
+                          mLadisPruefSatz.Status
+                          ]));
+    end;//if
+
+    if (fLadisProbe.PruefAuftrag[i].PruefErgebnis <> mPruefSatzPtr.LadisPruefSatz.GesamtErgebnis)
+    then begin
+      if not aNurPruefen
+      then begin
+        mPruefSatzGeaendert := true;
+        DoProtokoll(Format('PI %s Ulfd %d -> Pruefsatz.PruefErgebnis von %d zu ProbePruefauftrag.PruefErgebnis %d geändert.',
+                          [GetPI,
+                          mLadisPruefSatz.Ulfd,
+                          fLadisProbe.PruefAuftrag[i].PruefErgebnis,
+                          mLadisPruefSatz.GesamtErgebnis
+                          ]));
+        mLadisPruefSatz.GesamtErgebnis := fLadisProbe.PruefAuftrag[i].PruefErgebnis;
+      end
+      else DoProtokoll(Format('PI %s Ulfd %d -> Pruefsatz.PruefErgebnis %d und ProbePruefauftrag.PruefErgebnis %d sind ungleich.',
+                          [GetPI,
+                          mLadisPruefSatz.Ulfd,
+                          fLadisProbe.PruefAuftrag[i].PruefErgebnis,
+                          mLadisPruefSatz.GesamtErgebnis
+                          ]));
+    end;//if
+
+    result := result or mPruefSatzGeaendert;
+
+    if mPruefSatzGeaendert
+    then begin
+      mPruefSatzPtr.LadisPruefSatz := mLadisPruefSatz;
+      mPruefSatzPtr.SavePruefSatz();
+    end;
+  // Art            : integer;  // Nr der Analyseart, 0=Leersatz
+  //     PaNr           : integer;  // wird beim Anlegen vergeben
+  //     PBDat          : TTag;
+  //     PBLfd          : word;
+  //     ULfd           : byte; // eindeutige Nr hochz�hlen, bleibt auch beim Verschieben bestehen
+  //     Status         : byte; // 0=offen, 1=fertig+offen 2=zu 3=ung�ltig
+  //     PruefErgebnis  : byte; // 0=offen, 1=gr�n,2=gelb,3=rot
+  //     Abgesendet     : byte; // 1=Drucker, 2=Fax, 4=eMail
+  //     FibuAusgegeben_: byte; // an 1=Fibu 2=Faktu ausgegeben
+  //     FuerKunde      : byte; // 0,1,2 s.o.
+  //     NachuntersuchNr: byte; // 0=Original, Zeiger in NU-Tabelle
+  //     WennDannTabNr  : byte; // 0=Original, Zeiger in WD-Tabelle
+  //     TerminDat      : TTag; // 17.07.06
+  //     TerminZeit     : TTime;
+  //     TempSnr        : integer; // f�r schnelle Zugriffe w�hrend der Arbeit
+  //     ABSent         : byte; //MD 30.08.2012 ist f�r diese Anylyseart schon eine AB geschickt worden
+  //     StatusLabor    : byte; // 0=nein, 1=Im Labor 2=Aus //XF 16.06.2014
+  //     Genehmigt      : byte; // 0=nein, 1=Ja(freigegeben) //XF 27.06.2017
+  //     ZusatzPB4KundNr: integer; // KundeNummer der auch PB bekommen darf  //XF 26.09.2017
+  //     POA            : Cardinal; // Referenz-Pollenanalyse in SQL-DB -> Tabelle "PollenanalyseMst"
+
+  end;//for
+end;
+
 function TProbe.SaveProbe: TSaveAction;
 begin
   result := TSaveAction.svaUeberschrieben;
-  if not ProbeExists(GetPi) then
-  begin
+  if not ProbeExists(GetPi)
+  then begin
     DateiSpeicherReservieren();
     IndexDateiSchluesselErzeugen();
     DatenDateiSchluesselErzeugen();
@@ -663,10 +1081,9 @@ end;
 
 procedure TProbe.SaveProbeInDatei;
 begin
-  if( MonatJahr = 0) then
-    Calls.SaveProbe(fSatzNr, fLadisProbe)
-  else
-    Calls.SaveArProbe(fSatzNr, fLadisProbe);
+  if( MonatJahr = 0)
+  then Calls.SaveProbe(fSatzNr, fLadisProbe)
+  else Calls.SaveArProbe(fSatzNr, fLadisProbe);
 end;
 
 procedure TProbe.SetKunden(aQuelle: TKundenListe);
@@ -674,8 +1091,8 @@ var
   I: Integer;
 begin
   KundenListe.Clear;
-  for I := 0 to aQuelle.Count-1 do
-    KundenListe.Add(aQuelle[i].Copy);
+  for I := 0 to aQuelle.Count-1
+  do KundenListe.Add(aQuelle[i].Copy);
 end;
 
 procedure TProbe.SetLadisProbe(Value: ProbenType);
@@ -711,6 +1128,14 @@ begin
   PruefsatzListe.Sort(TPruefsatzListe.TSortTermin.Create);
 end;
 
+class function TProbe.StaticDateToPI(aDatum: TDateTime; aStartPI: Integer = 0): string;
+begin
+  result :=  IntToStr(YearOf(aDatum) - 2000)
+           + StrPadLeft(IntToStr(MonthOf(aDatum)),2)
+           + StrPadLeft(IntToStr(DayOf(aDatum)),2)
+           + StrPadLeft(IntToStr(aStartPI),4);
+end;
+
 class function TProbe.StaticExtractPiDat(const aPI: string): Integer;
 var
   mLaenge : integer;
@@ -720,7 +1145,7 @@ var
 begin
   mLaenge := System.Length(aPI);
   if(mLaenge <> 10)then
-    raise Exception.CreateFmt('Fehler in "TProbe.StaticExtractPiDat" -> L�nge des Parameters "aPI" ("%s") muss 10 sein und nicht %d',[aPI,mLaenge]);
+    raise Exception.CreateFmt('Fehler in "TProbe.StaticExtractPiDat" -> Länge des Parameters "aPI" ("%s") muss 10 sein und nicht %d',[aPI,mLaenge]);
 
   // Jahr aus PI
   s := System.Copy(aPi,1,2);
@@ -749,7 +1174,7 @@ var
 begin
   mLaenge := System.Length(aPI);
   if(mLaenge <> 10)then
-    raise Exception.CreateFmt('Fehler in "TProbe.StaticExtractPiJahr" -> L�nge des Parameters "aPI" ("%s") muss 10 sein und nicht %d',[aPI,mLaenge]);
+    raise Exception.CreateFmt('Fehler in "TProbe.StaticExtractPiJahr" -> Länge des Parameters "aPI" ("%s") muss 10 sein und nicht %d',[aPI,mLaenge]);
 
   s := System.Copy(aPi,1,2);
   TryStrToInt(s,mJahr);
@@ -764,7 +1189,7 @@ var
 begin
   mLaenge := System.Length(aPI);
   if(mLaenge <> 10)then
-    raise Exception.CreateFmt('Fehler in "TProbe.StaticExtractPiDat" -> L�nge des Parameters "aPI" ("%s") ist muss 10 sein und nicht %d',[aPI,mLaenge]);
+    raise Exception.CreateFmt('Fehler in "TProbe.StaticExtractPiDat" -> Länge des Parameters "aPI" ("%s") ist muss 10 sein und nicht %d',[aPI,mLaenge]);
 
   s := System.Copy(aPi,7,Length(aPi));
   TryStrToInt(s,mLfd);
@@ -779,7 +1204,7 @@ var
 begin
   mLaenge := System.Length(aPI);
   if(mLaenge <> 10)then
-    raise Exception.CreateFmt('Fehler in "TProbe.StaticExtractPiMonat" -> L�nge des Parameters "aPI" ("%s") ist muss 10 sein und nicht %d',[aPI,mLaenge]);
+    raise Exception.CreateFmt('Fehler in "TProbe.StaticExtractPiMonat" -> Länge des Parameters "aPI" ("%s") ist muss 10 sein und nicht %d',[aPI,mLaenge]);
 
   s := System.Copy(aPi,3,2);
   TryStrToInt(s,mJahr);
@@ -794,7 +1219,7 @@ var
 begin
   mLaenge := System.Length(aPI);
   if(mLaenge <> 10)then
-    raise Exception.CreateFmt('Fehler in "TProbe.StaticExtractPiTag" -> L�nge des Parameters "aPI" ("%s") ist muss 10 sein und nicht %d',[aPI,mLaenge]);
+    raise Exception.CreateFmt('Fehler in "TProbe.StaticExtractPiTag" -> Länge des Parameters "aPI" ("%s") ist muss 10 sein und nicht %d',[aPI,mLaenge]);
 
   s := System.Copy(aPi,5,2);
   TryStrToInt(s,mJahr);
@@ -813,6 +1238,11 @@ begin
   finally
     mProbe.Free;
   end;
+end;
+
+class function TProbe.StaticGetMonatJahr(const aPI: string): Integer;
+begin
+  result := GetMJ(ValNr(System.Copy(aPI,3,2)),ValNr(System.Copy(aPI,1,2))+2000);
 end;
 
 class function TProbe.StaticProbeExists(const aPI: string): Boolean;
@@ -902,8 +1332,9 @@ begin
   result := Static_GetPI(mLadisProbe);
 end;
 
+//1 Vorbereiten zum Probenbegleitschein-Druck
 {
-************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************* TProbenListe *************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
+*************************************************************************************************************************************************************************************************************************************************** TProbenListe ***************************************************************************************************************************************************************************************************************************************************
 }
 function TProbenListe.AddEineProbe(const aPI: string): Boolean;
 var
@@ -942,16 +1373,19 @@ var
   mIndex : integer;
   mSuchProbe : TProbe;
   mLadisProbe : ProbenType;
+  mSorter: TSortPI;
 begin
   result := false;
   mSuchProbe := TProbe.Create;
+  mSorter:= TSortPI.Create;
   try
     FillChar(mLadisProbe, SizeOf(mLadisProbe), 0);
     mLadisProbe.PiDat := TProbe.StaticExtractPiDat(aPI);
     mLadisProbe.PiLfd := TProbe.StaticExtractPiLfd(aPI);
     mSuchProbe.LadisProbe := mLadisProbe;
-    result := Find(mSuchProbe, aFindList, TSortPI.Create, aIsSorted, aStartIndex);
+    result := Find(mSuchProbe, aFindList, mSorter, aIsSorted, aStartIndex);
   finally
+    FreeAndNil(mSorter);
     FreeAndNil(mSuchProbe);
   end;
 end;
@@ -1017,6 +1451,7 @@ begin
   mProbenDateiListe:= TStringlist.Create;
   try
     mProbenDateiListe.Add(NormDirVz + '\Samples\PROBEN.des');
+
     if not NurLaufende
     then TDatei.StaticErstelleArchivDateiListe(NormDirVz + 'Samples\','Prob','des', mProbenDateiListe, false, mVonNurDatum, mBisNurDatum);
 
@@ -1030,14 +1465,17 @@ begin
       try
         mAnzahlRecords := GetAnzRecords(mFileStream);
 
-        mModuloWert := Max(1, (mAnzahlRecords-1) div 100);
-        mProgressbarHelper.StepCount := mModuloWert;
+        if(MitInfo)
+        then begin
+          mModuloWert := Max(1, (mAnzahlRecords-1) div 100);
+          mProgressbarHelper.StepCount := mModuloWert;
+          mProgressbarHelper.Info := Format('Durchsuche Proben-Datei %s --- %d/%d',[TPath.GetFileName(mProbenDateiListe[i]),i+1,mProbenDateiListe.Count]);
+          mProgressbarHelper.Max := mAnzahlRecords;
+          SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaStart), Integer(mProgressbarHelper));
+        end;//if
 
-        mProgressbarHelper.Info := Format('Durchsuche Proben-Datei %s --- %d/%d',[TPath.GetFileName(mProbenDateiListe[i]),i+1,mProbenDateiListe.Count]);
-        mProgressbarHelper.Max := mAnzahlRecords;
-        SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaStart), Integer(mProgressbarHelper));
         mDateiname := TPath.GetFileName(mFileStream.FileName);
-        mSatzNr := 0;
+        mSatzNr := 1;
 
         while (mSatzNr < mAnzahlRecords)
         do begin
@@ -1046,17 +1484,29 @@ begin
 
           if LadisLoad(mSatzNr, mFileStream, mLadisProbe)
           then begin
-            mProgressbarHelper.UntenText :=  'Pr�fe PI' + TProbe.Static_GetPI(mLadisProbe);
+            if(MitInfo)
+            then mProgressbarHelper.UntenText :=  'Prüfe PI' + TProbe.Static_GetPI(mLadisProbe);
+
             mPiDatum := TConvertDatum.StaticIntDateToDateTime(mLadisProbe.PiDat);
             if DateTimeInRange(mPiDatum, mVonNurDatum, mBisNurDatum)
+            // Laufende
+            or(StrFind('PROBEN.des',mProbenDateiListe[i]) > 0)
             then begin
               mProbe := TProbe.Create;
               mProbe.LadisProbe := mLadisProbe;
+
+              if(StrFind('PROBEN.des',mProbenDateiListe[i]) > 0)
+              then mProbe.MonatJahr := 0
+              else mProbe.MonatJahr := TProbe.StaticGetMonatJahr(mProbe.GetPi);
+
+              mProbe.SatzNr := mSatzNr;
+              mProbe.Datei := mDateiname;
               Add(mProbe);
             end;//if
-          end;
+          end;//if
 
-          if(mSatzNr mod mModuloWert = 0)
+          if(MitInfo)
+          and (mSatzNr mod mModuloWert = 0)
           then begin
             mProgressbarHelper.UntenText := '';
             SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaProgress), Integer(mProgressbarHelper));
@@ -1065,9 +1515,12 @@ begin
           Inc(mSatzNr);
         end; //while
       finally
-        mProgressbarHelper.Info := '';
-        mProgressbarHelper.UntenText := '';
-        SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaEnd), Integer(mProgressbarHelper));
+        if(MitInfo)
+        then begin
+          mProgressbarHelper.Info := '';
+          mProgressbarHelper.UntenText := '';
+          SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaEnd), Integer(mProgressbarHelper));
+        end;//if
         mFileStream.Free;
       end;
     end;//for
@@ -1101,7 +1554,7 @@ begin
 end;
 
 {
-********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************* TProbenListe.TSortPi *********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
+*********************************************************************************************************************************************************************************************************************************************** TProbenListe.TSortPi ***********************************************************************************************************************************************************************************************************************************************
 }
 function TProbenListe.TSortPi.Compare(const aProbe1, aProbe2: TProbe): Integer;
 var
