@@ -1216,6 +1216,9 @@ var
   mProbenPruefsatzListe: TPruefsatzListe;
   mSorter : TPruefsatzListe.TSortPI;
 begin
+exit;
+// TODO -cReparatur: RepairProben
+//
   mProbenPruefsatzListe:= TPruefsatzListe.Create;
   mSorter := TPruefsatzListe.TSortPI.Create;
   try

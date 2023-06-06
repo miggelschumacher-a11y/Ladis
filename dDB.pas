@@ -12,6 +12,7 @@ type
     MitarbeiterCon: TADOConnection;
     VersandCon: TADOConnection;
     AnalyseCon: TADOConnection;
+    EmailCon: TADOConnection;
     procedure MainConBeforeConnect(Sender: TObject);
   public
     class procedure StaticSetStringProcPara(aPara: TParameter; const aText: string); static;

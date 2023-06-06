@@ -1165,36 +1165,6 @@ begin
                                  fhlPIperPBladen
                                  );
     end;//if
-
-// TODO: if aBrukerFehlt
-//  then begin
-//    mFehlerInfo.Clear;
-//    mFehlerInfo.Add(Format('Konnte die Probe "PI%d" nicht mit der PB-Nr. "%s" finden!',[aPI,aPB]));
-//    mFehlerInfo.Add('Mögliche Ursache');
-//    mFehlerInfo.Add(Format('-> Die PB-Nr. "%s" ist ungültig!',[aPB]));
-//    mFehlerInfo.Add(Format('-> Die Probe "PI%d" ist nicht mehr vorhanden!',[aPI]));
-//    mFehlerInfo.Add('---');
-//    mFehlerInfo.Add('Prüfen Sie bitte folgendes:');
-//    mFehlerInfo.Add('-> Probe in Ladis vorhanden?');
-//    mFehlerInfo.Add('-> Kann die Probe mit der PB-Nr. in Ladis geladen werden?');
-//    mFehlerInfo.Add('-> PB-PDF in Ordnung?');
-//
-//    if(Trim(aZusatzInfo) <> '')
-//    then mFehlerInfo.Add(aZusatzInfo);
-//
-//    fPbVersandFehler.AddFehler(aPI,
-//                               aPbMitVersion,
-//                               aAnalyseNr,
-//                               aAnalyseBez,
-//                               aKundeNr,
-//                               aKundeName,
-//                               mFehlerInfo.Text,
-//                               aDateinamePB,
-//                               false,
-//                               aDB_ID,
-//                               aULfd);
-//
-//  end;//if
   finally
     mFehlerInfo.Free;
   end;
@@ -1752,7 +1722,7 @@ begin
       // Deutsch
       else mMailItem.HTMLBody := '<HTML>' + LadeEmailTemplate(['HTML', 'BODY'],TSprache.Deutsch) + mSignature + '</HTML>';
 
-      // TODO: BCC - Adressen
+      // DONE -cVersand: BCC - Adressen
       // Der Adresstyp muss offenbar als erstes aufgenommen werden,
       // da die BCC-Email-Adressen sonst gelegentlich nicht in Outlook angezeigt werden.
       for I := 0 to fArchivEmailAdressen.Count - 1
@@ -2373,24 +2343,11 @@ begin
       then raise EPbVersandManager.CreateFmt('Datei "%s" --- Wert "%s" ist keine PB-Nummer!',[aDatei, mPbListe[j]]);
 
       mVersion.PbVersion := Copy(mPbListe[j], 11, Length(mPbListe[j]));
-      // Ist der Prüfbericht genehmigt?
-//      if not fPbVersandDB.Genehmigt(mPbNummer,mVersion.PbVersionInt)
-//      // Der Prüfbericht ist nicht genehmigt.
-//      then continue;
 
       if (mKundeNr = 0)
       then raise EPbVersandManager.CreateFmt('Datei "%s" --- Keine Kunden-Nummer!',[aDatei]);
 
       KopiereInOutOrdner(aDatei);
-// TODO:
-//    mNurDatei := TPath.GetFileName(aDatei);
-//    mNurOrdner := ExtractFilePath(aDatei);
-//
-//    if not SameText(mNurOrdner, LokalOut)
-//    then CopyFile(PChar(aDatei), PChar(LokalOut + mNurDatei), false);
-//
-//    if not SameText(mNurOrdner, OutOrdner)
-//    then CopyFile(PChar(aDatei), PChar(LokalOut + mNurDatei), false);
 
       mVersion.PbVersion := Copy(mPbListe[j], 11, Length(mPbListe[j]));
       try
@@ -2577,32 +2534,6 @@ begin
     mPdf.Free;
     mAI_VersandListe.Free;
   end;
-
-// TODO:
-//mNurDatei := TPath.GetFileName(aDatei);
-//DoInfo(procedure
-//       begin
-//         fProgressbarData.Info := Format('Prüfe Datei "%s" --- %d/%d',[mNurDatei, aDateiIndex + 1, aDateiAnz]);
-//         SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaProgress), Integer(fProgressbarData));
-//       end);
-//
-//mNurDatei := TPath.GetFileNameWithoutExtension(aDatei);
-//// Beispiel-Dateiname -> PI2102220018-AI2102230342
-//if StrSplit('-', mNurDatei, mPI, mPB)
-//then begin
-//  // PI
-//  mPI := StrStripNonNumberChars(mPI);
-//  aPiListe.Add(Trim(mPI));
-//  // PB
-//  mPB := Trim(StrAfter('AI', mPB));
-//  // StrSplit -> Bei Dateinamen wie z.B: PI2107260358-AI2107270030 DG21-0787.pdf
-//  if StrSplit(' ', mPB, s, s1)
-//  then aPbListe.Add(Trim(s))
-//  else aPbListe.Add(Trim(mPB));
-//end;
-
-//fVersandData.PbVersandListe
-//  ExtractPruefbericht(aPB_VersandListe: TPbVersandListe; aDateiIndex, aDateiAnz: Integer; aListeLeeren: Boolean = false);
 end;
 
 {{
@@ -2622,17 +2553,6 @@ begin
            fProgressbarData.Info := Format('Prüfe Datei "%s" --- %d/%d',[mNurDatei, aDateiIndex + 1, aDateiAnz]);
            SendMessage(Application.MainFormHandle, cOnProgressbar, Integer(TProgressbarAction.pbaProgress), Integer(fProgressbarData));
          end);
-         //   f ExtractPruefbericht(aPB_VersandListe: TPbVersandListe; aDateiIndex, aDateiAnz: Integer; aListeLeeren: Boolean = false);
-// TODO:
-//   Beispiel Dateiname -> PI2104120002 - PB2104130745 - List of analytes
-//if StrSplit('-', mNurDatei, mPi, s) then
-//begin
-//  mPi := StrStripNonNumberChars(mPi);
-//  aPiListe.Add(mPi);
-//  mPB := Trim(StrBefore('-', s));
-//  StrReplace(mPB, 'PB', '', [rfIgnoreCase]);
-//  aPbListe.Add(Trim(mPB));
-//  end;
 end;
 
 procedure TPbVersandManager.ExtractPBundPIausExcel(const aDatei: string; aPbListe, aPiListe: TStringListEx; aDateiIndex, aDateiAnz: Integer; out aKundeNr: Integer; out aAbgebrochen: Boolean);
@@ -3020,7 +2940,7 @@ begin
               fPbVersandDB.Genehmigt(TPbVersand.StaticGetPB(VersandDatasetDB.FieldByName('PB').AsString),
                                                             mVersion.PbVersionInt),
               0, // PaNr
-              { TODO : Portal-Notizen }
+              { TODO -cVersand : Portal-Notizen }
               '' // Portal-Notizen
               ));
       finally
@@ -3682,29 +3602,6 @@ begin
     LadeVersandDaten(aStatus, TADOLockType.ltOptimistic, mMitarbeiterNr);
 
     mOk := not VersandDatasetDB.IsEmpty;
-     { TODO : aCheckGenehmigt }
-//    if mOk and (aCheckGenehmigt)
-//    then begin
-//      mOk := false;
-//      mVersion := TVersion.Create;
-//      try
-//        while not VersandDatasetDB.Eof
-//        do begin
-//          mVersion.PbVersion := TPbVersand.StaticGetVersion(VersandDatasetDB.FieldByName('PB').AsString);
-//          if fPbVersandDB.Genehmigt(TPbVersand.StaticGetPB(VersandDatasetDB.FieldByName('PB').AsString),
-//                                                           mVersion.PbVersionInt)
-//          then begin
-//            mOk := true;
-//            break;
-//          end;
-//          VersandDatasetDB.Next;
-//        end;//while
-//      finally
-//        mVersion.Free;
-//        if not mOk
-//        then VersandDatasetDB.Close;
-//      end;
-//    end;//if
 
     if not mOk
     or (aStatus <> TPbVersandStatus.pbvsNeu)
@@ -3966,7 +3863,7 @@ begin
 //                                 Daher muss der Parameter "aResetChangeStatus" auf false gesetzt werden.
 //                                 Damit wird sichergestellt, dass die Daten aus der Datenbank auch mehr als einmal geladen werden können.
 //                                 Sonst funktioniert das Prüfen der Genehmigungen mit den gleichen Parametern nur beim ersten Aufruf.
-                                   { TODO : Code so ändern, dass die Routine nur noch einmal aufgerufen wird }
+                                   { TODO -cVersand : Code so ändern, dass die Routine nur noch einmal aufgerufen wird }
                                  TSyncData.StaticGenehmigungPruefAuftraege(aProbe.SatzNr,
                                                                            aProbe.MonatJahr,
                                                                            mLadisProbe,
@@ -4553,19 +4450,6 @@ begin
   fFehlerForm.BringToFront;
   fFehlerForm.WindowState := TWindowState.wsNormal;
   Application.ProcessMessages;
-
-//  for I := 0 to aVersandCheck.VersandCheckListe.Count - 1
-//  do begin
-//    mOk:= true;
-
-//    if aVersandCheck.VersandCheckListe = TFehlerType.fhlPIperPBladen
-//    then mOk := CheckPiPerPbNummer(aVersandCheckList[i].AllePruefen);
-    { TODO : PruefeGenehmigungen }
-//    else mOk := PruefeGenehmigungen(aVersandCheckList[i].Dataset);
-
-//    if mOk
-//    then LadisMessage('Alles in Ordnung!');
-//  end;//for
 end;
 
 class function TPbVersandManager.StaticCheckAI(aConnection: TAdoConnection; aPruefsatz: PruefType; aKundeNr, aMitarbeiterNr: Integer): Boolean;
@@ -5299,10 +5183,8 @@ begin
     LadisMessage('Es gibt nichts zum Versenden!');
     exit;
   end;
+
   // Es gibt Versanddaten.
-  // TODO: Hier nochmal prüfen
-
-
   for I := 0 to fSammelListe.Count - 1
   do SucheZusatzEmailAdressen(TStringList(fSammelListe.Objects[I]));
 

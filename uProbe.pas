@@ -826,6 +826,7 @@ var
   end;
   //-------
 begin
+exit;
   result := false;
   mSortUlfd:= TPruefsatzListe.TSortUlfd.Create;
   try

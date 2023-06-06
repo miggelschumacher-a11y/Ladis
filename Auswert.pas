@@ -7266,7 +7266,6 @@ var i,k,y,yy,ay,mx,j,Sprache,ge,MaxSeitenzahl,Unterseite : integer;
                                                     PrintXYreal(51.79,zr2,TKonfigData.StaticLadeCEO());
                                                     PrintXYreal(51.79,zr3,' ');
                                   end;
-{ TODO : Geschäftsführer }
                                 end;
                               end
                             end;

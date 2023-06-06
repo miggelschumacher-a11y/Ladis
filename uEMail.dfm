@@ -24,7 +24,7 @@ object Email: TEmail
     Top = 56
   end
   object qrEmail: TADOQuery
-    Connection = DataDB.DB
+    Connection = DataDB.EmailCon
     Parameters = <>
     SQL.Strings = (
       '-- Wird zur Laufzeit gesetzt'
@@ -36,7 +36,7 @@ object Email: TEmail
     Top = 112
   end
   object exInsert: TADOQuery
-    Connection = DataDB.DB
+    Connection = DataDB.EmailCon
     Parameters = <
       item
         Name = 'FK_Kunde'
@@ -95,7 +95,7 @@ object Email: TEmail
     Top = 112
   end
   object prcIU_EmailAdresse: TADOStoredProc
-    Connection = DataDB.DB
+    Connection = DataDB.EmailCon
     ProcedureName = 'IU_EmailAdresse'
     Parameters = <
       item
@@ -166,7 +166,7 @@ object Email: TEmail
     Top = 120
   end
   object prcD_EmailAdresse: TADOStoredProc
-    Connection = DataDB.DB
+    Connection = DataDB.EmailCon
     ProcedureName = 'D_EmailAdresse'
     Parameters = <
       item
