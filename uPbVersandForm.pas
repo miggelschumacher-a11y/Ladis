@@ -169,7 +169,7 @@ type
   public
     constructor Create(aOwner: TComponent; aPbVersandManager: TPbVersandManager); reintroduce;
     destructor Destroy; override;
-    class procedure StaticShow(const aConnectionString: string; aPbVersandMananger: TPbVersandManager); static;
+    class procedure StaticShow(aPbVersandMananger: TPbVersandManager); static;
     class function StaticInstanceIsActive: Boolean; static;
     procedure PruefeGenehmigungen(aShowFehlerForm: Boolean);
   end;
@@ -210,9 +210,9 @@ begin
   grdAnalyse.ColCount := 1;
   edScanPI.Height := 30;
   fPbVersandManager.MsgWin := Handle;
-  edArchiv.Text := ExpandUNCFileName(Trim(TKonfig.StaticHoleArchivOrdner(Main.CurrentConString)));
-  edTemplateDE.Text := TKonfig.StaticHoleTemplateFile(Main.CurrentConString,TSprache.Deutsch);
-  edTemplateEN.Text := TKonfig.StaticHoleTemplateFile(Main.CurrentConString,TSprache.Englisch);
+  edArchiv.Text := ExpandUNCFileName(Trim(TKonfig.StaticHoleArchivOrdner()));
+  edTemplateDE.Text := TKonfig.StaticHoleTemplateFile(TSprache.Deutsch);
+  edTemplateEN.Text := TKonfig.StaticHoleTemplateFile(TSprache.Englisch);
 
   srcVersandMst.DataSet := fPbVersandManager.VersandMst;
   srcVersandDtl.DataSet := fPbVersandManager.VersandDtl;
@@ -234,8 +234,6 @@ end;
 
 procedure TPbVersandForm.btnAbschliessenClick(Sender: TObject);
 begin
-//  if not Main.prpDevMode then
-//    raise Exception.Create('Noch nicht fertig!');
   if (Trim(edArchiv.Text) = '')
   then raise EPbVersandManager.Create('Archiv-Ordner ist nicht gesetzt!');
 
@@ -301,7 +299,7 @@ procedure TPbVersandForm.btnTemplateDEClick(Sender: TObject);
 begin
   if OpenTemplateDialog.Execute then begin
     edTemplateDE.Text := OpenTemplateDialog.FileName;
-    PruefeOrdner(edTemplateDE, ExpandUNCFileName(TKonfig.StaticHoleTemplateFile(Main.CurrentConString, TSprache.Deutsch)), vsoTemplateDE);
+    PruefeOrdner(edTemplateDE, ExpandUNCFileName(TKonfig.StaticHoleTemplateFile(TSprache.Deutsch)), vsoTemplateDE);
   end;
 end;
 
@@ -309,7 +307,7 @@ procedure TPbVersandForm.btnTemplateENClick(Sender: TObject);
 begin
   if OpenTemplateDialog.Execute then begin
     edTemplateEN.Text := OpenTemplateDialog.FileName;
-    PruefeOrdner(edTemplateEN, ExpandUNCFileName(TKonfig.StaticHoleTemplateFile(Main.CurrentConString, TSprache.Englisch)), vsoTemplateEN);
+    PruefeOrdner(edTemplateEN, ExpandUNCFileName(TKonfig.StaticHoleTemplateFile(TSprache.Englisch)), vsoTemplateEN);
   end;
 end;
 
@@ -743,14 +741,14 @@ end;
 procedure TPbVersandForm.edTemplateDEExit(Sender: TObject);
 begin
   if edTemplateDE.Modified then
-    PruefeOrdner(edTemplateDE, ExpandUNCFileName(TKonfig.StaticHoleTemplateFile(Main.CurrentConString, TSprache.Deutsch)), vsoTemplateDE);
+    PruefeOrdner(edTemplateDE, ExpandUNCFileName(TKonfig.StaticHoleTemplateFile(TSprache.Deutsch)), vsoTemplateDE);
   edTemplateDE.Modified := false;
 end;
 
 procedure TPbVersandForm.edTemplateENExit(Sender: TObject);
 begin
   if edTemplateEN.Modified
-  then PruefeOrdner(edTemplateEN, ExpandUNCFileName(TKonfig.StaticHoleTemplateFile(Main.CurrentConString, TSprache.Englisch)), vsoTemplateEN);
+  then PruefeOrdner(edTemplateEN, ExpandUNCFileName(TKonfig.StaticHoleTemplateFile(TSprache.Englisch)), vsoTemplateEN);
 
   edTemplateEN.Modified := false;
 end;
@@ -1072,7 +1070,7 @@ end;
 
 procedure TPbVersandForm.PruefeArchivOrdner;
 begin
-  PruefeOrdner(edArchiv, ExpandUNCFileName(TKonfig.StaticHoleArchivOrdner(Main.CurrentConString)), vsoArchiv);
+  PruefeOrdner(edArchiv, ExpandUNCFileName(TKonfig.StaticHoleArchivOrdner()), vsoArchiv);
 end;
 
 procedure TPbVersandForm.PruefeGenehmigungen(aShowFehlerForm: Boolean);
@@ -1133,15 +1131,15 @@ begin
         vsoArchiv:
           if (MessageDlg('Eintrag für Archiv-Ordner aus DB löschen?', mtConfirmation, [mbYes, mbNo], 0) = mrYes) then
             // Der Anwender will den Eintrag in der DB ändern (loeschen).
-            TKonfig.StaticSetzeArchivOrdner(Main.CurrentConString, '');
+            TKonfig.StaticSetzeArchivOrdner('');
 
         vsoTemplateDE:
           if (MessageDlg('Eintrag für Email-Template-Deutsch aus DB löschen?', mtConfirmation, [mbYes, mbNo], 0) = mrYes) then
-            TKonfig.StaticSetzeEmailTemplateFile(Main.CurrentConString, '', TSprache.Deutsch);
+            TKonfig.StaticSetzeEmailTemplateFile('', TSprache.Deutsch);
 
         vsoTemplateEN:
           if (MessageDlg('Eintrag für Email-Template-Englisch aus DB löschen?', mtConfirmation, [mbYes, mbNo], 0) = mrYes) then
-            TKonfig.StaticSetzeEmailTemplateFile(Main.CurrentConString, '', TSprache.Englisch);
+            TKonfig.StaticSetzeEmailTemplateFile('', TSprache.Englisch);
       end;//case
       exit;
     end;
@@ -1170,15 +1168,15 @@ begin
 
     vsoArchiv:
       if (MessageDlg(Format('"%s" als Archiv-Ordner speichern?',[mOrgText]), mtConfirmation, [mbYes, mbNo], 0) = mrYes) then
-        TKonfig.StaticSetzeArchivOrdner(Main.CurrentConString, aEingabeFeld.Text);
+        TKonfig.StaticSetzeArchivOrdner(aEingabeFeld.Text);
 
     vsoTemplateDE:
       if (MessageDlg(Format('"%s" als neues Email-Template-Deutsch speichern?',[aEingabeFeld.Text]), mtConfirmation, [mbYes, mbNo], 0) = mrYes) then
-        TKonfig.StaticSetzeEmailTemplateFile(Main.CurrentConString, aEingabeFeld.Text, TSprache.Deutsch);
+        TKonfig.StaticSetzeEmailTemplateFile(aEingabeFeld.Text, TSprache.Deutsch);
 
     vsoTemplateEN:
       if (MessageDlg(Format('"%s" als neues Email-Template-Englisch speichern?',[aEingabeFeld.Text]), mtConfirmation, [mbYes, mbNo], 0) = mrYes) then
-        TKonfig.StaticSetzeEmailTemplateFile(Main.CurrentConString, aEingabeFeld.Text, TSprache.Englisch);
+        TKonfig.StaticSetzeEmailTemplateFile(aEingabeFeld.Text, TSprache.Englisch);
   end;//case
 end;
 
@@ -1242,7 +1240,7 @@ begin
   end;//do
 end;
 
-class procedure TPbVersandForm.StaticShow(const aConnectionString: string; aPbVersandMananger: TPbVersandManager);
+class procedure TPbVersandForm.StaticShow(aPbVersandMananger: TPbVersandManager);
 var
   I: Integer;
 begin

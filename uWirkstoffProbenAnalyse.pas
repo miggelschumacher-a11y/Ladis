@@ -18,24 +18,29 @@ type
     fBrowSelectQuery: TADOQuery;
     fDocSelectSql: TStringList;
     fDocWhereSql: TStringList;
+    fConnection: TAdoConnection;
     procedure PrepSelectSql(aMitDokument: TWirkstoffLoadMode = wslOhneDoc);
     procedure PrepDocFkWirkstoffWhereSql;
     procedure PrepDocUlfdWhereSql;
     procedure PrepDocIdWhereSql;
     procedure PrepDocPIWhereSql;
-    procedure Delete(aID: Integer; aPI: Int64; aUlfd: Integer);
+    procedure Delete(aID: Integer; aPI: Int64; aUlfd, aAnalyseNr: Integer);
   public
-    constructor Create(const aConnectionString: string);
+    constructor Create(aConnection: TAdoConnection);
     destructor Destroy; override;
-    procedure DeleteByID(aID: int64);
-    procedure DeleteBy_PI_Ulfd(aPI: Int64; aUlfd: Integer);
-    function LadeDoc(aQuery: TADOQuery; aID: Integer; aPI: Int64; aUlfd, aFkWirkstoff: Integer; aMitDokument: TWirkstoffLoadMode = wslOhneDoc): Boolean;
+    procedure DeleteID(aID: int64);
+    procedure DeletePiUlfdAnalyseNr(aPI: Int64; aUlfd, aAnalyseNr: Integer);
+    procedure DeletePiUlfd(aPI: Int64; aUlfd: Integer);
+    function LadeDoc(aQuery: TADOQuery; aID: Integer; aPI: Int64; aUlfd, aFkWirkstoff, aAnalyseNr: Integer; aMitDokument: TWirkstoffLoadMode = wslOhneDoc): Boolean;
     function FindByPIandUlfd(aPI: Int64; aUlfd: Integer; out aID, aFkWirkstoff: Integer; out aName: string): Boolean;
-    class procedure StaticDeleteByID(const aConnectionString: string; aID: Int64); static;
-    class procedure StaticDeleteBy_PI_Ulfd(const aConnectionString: string; aPI: Int64; aUlfd: Integer); static;
-    class function StaticFindByPIandUlfd(const aConnectionString: string; aPI: Int64; aUlfd: Integer; out aID, aFkWirkstoff: Integer; out aName: string): Boolean; static;
-    class function StaticSave(const aConnectionString: string; aID, aFkWirkstoff: Integer; aPI: Int64; aUlfd: Integer; const aAngelegtVon: string): Integer; static;
-    function Save(aID, aFkWirkstoff: Integer; aPI: Int64; aUlfd: Integer; const aAngelegtVon: string): Integer;
+    function FindPiUlfdAnalyse(aPI: Int64; aUlfd, aAnalyseNr: Integer; out aID, aFkWirkstoff: Integer; out aName: string): Boolean;
+    class procedure StaticDeleteByID(aID: Int64; aConnection: TAdoConnection); static;
+    class procedure StaticDeletePiUlfd(aPI: Int64; aUlfd: Integer; aConnection: TAdoConnection); static;
+    class procedure StaticDeletePiUlfdAnalyseNr(aPI: Int64; aUlfd, aAnalyseNr: Integer; aConnection: TAdoConnection); static;
+    class function StaticFindByPIandUlfd(aPI: Int64; aUlfd: Integer; out aID, aFkWirkstoff: Integer; out aName: string; aConnection: TAdoConnection): Boolean; static;
+    class function StaticFindPiUlfdAnalyse(aPI: Int64; aUlfd, aAnalyseNr: Integer; out aID, aFkWirkstoff: Integer; out aName: string; aConnection: TAdoConnection): Boolean; static;
+    class function StaticSave(aID, aFkWirkstoff: Integer; aPI: Int64; aUlfd: Integer; const aAngelegtVon: string; aAnalyseNr: Integer; aConnection: TAdoConnection): Integer; static;
+    function Save(aID, aFkWirkstoff: Integer; aPI: Int64; aUlfd: Integer; const aAngelegtVon: string; aAnalyseNr: Integer): Integer;
   end;
 
   {{
@@ -83,26 +88,30 @@ implementation
 
 uses uInterfaces;************************************************
 }
+
+uses dDB;
 {
 ********************************************************************************************************************************************************************************************************************************************* TWirkstoffProbenAnalyse **********************************************************************************************************************************************************************************************************************************************
 }
-constructor TWirkstoffProbenAnalyse.Create(const aConnectionString: string);
+constructor TWirkstoffProbenAnalyse.Create(aConnection: TAdoConnection);
 begin
   inherited Create;
+  fConnection := aConnection;
+
   fDeleteProc := TADOStoredProc.Create(nil);
-  fDeleteProc.ConnectionString := aConnectionString;
+  fDeleteProc.Connection := fConnection;
   fDeleteProc.ProcedureName := 'prcWirkstoffProbenAnalyseDelete';
   fDeleteProc.Parameters.Refresh;
   fDeleteProc.Prepared := true;
 
   fSaveProc := TADOStoredProc.Create(nil);
-  fSaveProc.ConnectionString := aConnectionString;
+  fSaveProc.Connection := fConnection;
   fSaveProc.ProcedureName := 'prcWirkstoffProbenAnalyse';
   fSaveProc.Parameters.Refresh;
   fSaveProc.Prepared := true;
 
   fBrowSelectQuery := TADOQuery.Create(nil);
-  fBrowSelectQuery.ConnectionString := aConnectionString;
+  fBrowSelectQuery.Connection := fConnection;
   fBrowSelectQuery.Prepared := true;
 
   fDocSelectSql := TStringList.Create();
@@ -119,32 +128,44 @@ begin
   inherited Destroy;
 end;
 
-procedure TWirkstoffProbenAnalyse.Delete(aID: Integer; aPI: Int64; aUlfd: Integer);
+procedure TWirkstoffProbenAnalyse.Delete(aID: Integer; aPI: Int64; aUlfd, aAnalyseNr: Integer);
 begin
-  if (aID > 0) then
-  begin
-    fDeleteProc.Parameters.ParamByName('@ID').Value := aID;
-    fDeleteProc.Parameters.ParamByName('@PI').Value := null;
-    fDeleteProc.Parameters.ParamByName('@Ulfd').Value := null;
-  end
-  else
-  begin
-    fDeleteProc.Parameters.ParamByName('@ID').Value := null;
-    fDeleteProc.Parameters.ParamByName('@PI').Value := aPI;
-    fDeleteProc.Parameters.ParamByName('@Ulfd').Value := aUlfd;
-  end;
+  if (aID > 0)
+  then fDeleteProc.Parameters.ParamByName('@ID').Value := aID
+  else fDeleteProc.Parameters.ParamByName('@ID').Value := null;
+
+  fDeleteProc.Parameters.ParamByName('@PI').Value := aPI;
+  fDeleteProc.Parameters.ParamByName('@Ulfd').Value := aUlfd;
+  fDeleteProc.Parameters.ParamByName('@AnalyseNr').Value := aAnalyseNr;
 
   fDeleteProc.ExecProc;
 end;
 
-procedure TWirkstoffProbenAnalyse.DeleteByID(aID: int64);
+procedure TWirkstoffProbenAnalyse.DeleteID(aID: int64);
 begin
-  Delete(aID, 0, 0);
+  Delete(aID,
+         0, //PI
+         0, // Ulfd
+         0 // AnalyseNr
+         );
 end;
 
-procedure TWirkstoffProbenAnalyse.DeleteBy_PI_Ulfd(aPI: Int64; aUlfd: Integer);
+procedure TWirkstoffProbenAnalyse.DeletePiUlfd(aPI: Int64; aUlfd: Integer);
 begin
-  Delete(0, aPI, aUlfd);
+  Delete(0, //ID
+         aPI,
+         aUlfd,
+         0 // AnalyseNr
+         );
+end;
+
+procedure TWirkstoffProbenAnalyse.DeletePiUlfdAnalyseNr(aPI: Int64; aUlfd, aAnalyseNr: Integer);
+begin
+  Delete(0, //ID
+         aPI,
+         aUlfd,
+         aAnalyseNr
+         );
 end;
 
 function TWirkstoffProbenAnalyse.FindByPIandUlfd(aPI: Int64; aUlfd: Integer; out aID, aFkWirkstoff: Integer; out aName: string): Boolean;
@@ -153,7 +174,13 @@ begin
   PrepDocPIWhereSql;
   PrepDocUlfdWhereSql;
   PrepSelectSql(TWirkstoffLoadMode.wslOhneDoc);
-  if LadeDoc(fBrowSelectQuery, 0, aPI, aUlfd, 0, TWirkstoffLoadMode.wslOhneDoc)
+  if LadeDoc(fBrowSelectQuery,
+             0, //ID
+             aPI,
+             aUlfd,
+             0, // FKWirkStoff
+             0, // AnalyseNr
+             TWirkstoffLoadMode.wslOhneDoc)
   then
   begin
     result := true;
@@ -170,7 +197,36 @@ begin
   end;
 end;
 
-function TWirkstoffProbenAnalyse.LadeDoc(aQuery: TADOQuery; aID: Integer; aPI: Int64; aUlfd, aFkWirkstoff: Integer; aMitDokument: TWirkstoffLoadMode = wslOhneDoc): Boolean;
+function TWirkstoffProbenAnalyse.FindPiUlfdAnalyse(aPI: Int64; aUlfd, aAnalyseNr: Integer; out aID, aFkWirkstoff: Integer; out aName: string): Boolean;
+begin
+  fDocWhereSql.Clear;
+  PrepDocPIWhereSql;
+  PrepDocUlfdWhereSql;
+  PrepSelectSql(TWirkstoffLoadMode.wslOhneDoc);
+  if LadeDoc(fBrowSelectQuery,
+             0, //ID
+             aPI,
+             aUlfd,
+             0, // FKWirkStoff
+             aAnalyseNr,
+             TWirkstoffLoadMode.wslOhneDoc)
+  then
+  begin
+    result := true;
+    aID := fBrowSelectQuery.FieldByName('ID').AsInteger;
+    aFkWirkstoff := fBrowSelectQuery.FieldByName('FkWirkstoff').AsInteger;
+    aName := fBrowSelectQuery.FieldByName('Name').AsString;
+  end
+  else
+  begin
+    result := false;
+    aID := 0;
+    aFkWirkstoff := 0;
+    aName := '';
+  end;
+end;
+
+function TWirkstoffProbenAnalyse.LadeDoc(aQuery: TADOQuery; aID: Integer; aPI: Int64; aUlfd, aFkWirkstoff, aAnalyseNr: Integer; aMitDokument: TWirkstoffLoadMode = wslOhneDoc): Boolean;
 var
   mPara: TParameter;
   I: Integer;
@@ -218,6 +274,14 @@ begin
         mPara.Value := aUlfd;
       end;
 
+      mPara := aQuery.Parameters.FindParam('AnalyseNr');
+      if (mPara <> nil) then
+      begin
+        mPara.Direction := TParameterDirection.pdInput;
+        mPara.DataType := TFieldType.ftInteger;
+        mPara.Value := aAnalyseNr;
+      end;
+
       aQuery.Open;
       result := not aQuery.IsEmpty;
     except
@@ -261,61 +325,74 @@ begin
   fDocSelectSql.Add('    ,P.AngelegtVon');
   fDocSelectSql.Add('    ,W.Name');
   fDocSelectSql.Add('    ,W.DocumentVorhanden');
+  fDocSelectSql.Add('    ,P.AnalyseNr');
 
-  if (aMitDokument = wslMitDoc) then
-    fDocSelectSql.Add('    ,W.Document');
+  if (aMitDokument = wslMitDoc)
+  then fDocSelectSql.Add('    ,W.Document');
 
   fDocSelectSql.Add('FROM WirkstoffProbenAnalyse_V P');
   fDocSelectSql.Add('join Wirkstoff_V W on W.ID = P.FkWirkstoff');
   fDocSelectSql.Add('where 1=1');
 end;
 
-function TWirkstoffProbenAnalyse.Save(aID, aFkWirkstoff: Integer; aPI: Int64; aUlfd: Integer; const aAngelegtVon: string): Integer;
+function TWirkstoffProbenAnalyse.Save(aID, aFkWirkstoff: Integer; aPI: Int64; aUlfd: Integer; const aAngelegtVon: string; aAnalyseNr: Integer): Integer;
 begin
-  if (aID > 0) then
-    fSaveProc.Parameters.ParamByName('@ID').Value := aID
-  else
-    fSaveProc.Parameters.ParamByName('@ID').Value := null;
+  if (aID > 0)
+  then fSaveProc.Parameters.ParamByName('@ID').Value := aID
+  else fSaveProc.Parameters.ParamByName('@ID').Value := null;
 
   fSaveProc.Parameters.ParamByName('@FKWirkstoff').Value := aFkWirkstoff;
   fSaveProc.Parameters.ParamByName('@PI').Value := aPI;
   fSaveProc.Parameters.ParamByName('@Ulfd').Value := aUlfd;
   fSaveProc.Parameters.ParamByName('@AngelegtVon').Value := aAngelegtVon;
+  fSaveProc.Parameters.ParamByName('@AnalyseNr').Value := aAnalyseNr;
   fSaveProc.Parameters.ParamByName('@ReturnID').Value := null;
 
   fSaveProc.ExecProc;
   result := fSaveProc.Parameters.ParamByName('@ReturnID').Value;
 end;
 
-class procedure TWirkstoffProbenAnalyse.StaticDeleteByID(const aConnectionString: string; aID: Int64);
+class procedure TWirkstoffProbenAnalyse.StaticDeleteByID(aID: Int64; aConnection: TAdoConnection);
 var
   mWirkstoffProbenAnalyse: TWirkstoffProbenAnalyse;
 begin
-  mWirkstoffProbenAnalyse := TWirkstoffProbenAnalyse.Create(aConnectionString);
+  mWirkstoffProbenAnalyse := TWirkstoffProbenAnalyse.Create(aConnection);
   try
-    mWirkstoffProbenAnalyse.DeleteByID(aID);
+    mWirkstoffProbenAnalyse.DeleteID(aID);
   finally
     mWirkstoffProbenAnalyse.Free;
   end;
 end;
 
-class procedure TWirkstoffProbenAnalyse.StaticDeleteBy_PI_Ulfd(const aConnectionString: string; aPI: Int64; aUlfd: Integer);
+class procedure TWirkstoffProbenAnalyse.StaticDeletePiUlfd(aPI: Int64; aUlfd: Integer; aConnection: TAdoConnection);
 var
   mWirkstoffProbenAnalyse: TWirkstoffProbenAnalyse;
 begin
-  mWirkstoffProbenAnalyse := TWirkstoffProbenAnalyse.Create(aConnectionString);
+  mWirkstoffProbenAnalyse := TWirkstoffProbenAnalyse.Create(aConnection);
   try
-    mWirkstoffProbenAnalyse.DeleteBy_PI_Ulfd(aPI, aUlfd);
+    mWirkstoffProbenAnalyse.DeletePiUlfd(aPI, aUlfd);
   finally
     mWirkstoffProbenAnalyse.Free;
   end;
 end;
 
-class function TWirkstoffProbenAnalyse.StaticFindByPIandUlfd(const aConnectionString: string; aPI: Int64; aUlfd: Integer; out aID, aFkWirkstoff: Integer; out aName: string): Boolean;
+class procedure TWirkstoffProbenAnalyse.StaticDeletePiUlfdAnalyseNr(aPI: Int64; aUlfd, aAnalyseNr: Integer; aConnection: TAdoConnection);
 var
   mWirkstoffProbenAnalyse: TWirkstoffProbenAnalyse;
 begin
-  mWirkstoffProbenAnalyse := TWirkstoffProbenAnalyse.Create(aConnectionString);
+  mWirkstoffProbenAnalyse := TWirkstoffProbenAnalyse.Create(aConnection);
+  try
+    mWirkstoffProbenAnalyse.DeletePiUlfdAnalyseNr(aPI, aUlfd, aAnalyseNr);
+  finally
+    mWirkstoffProbenAnalyse.Free;
+  end;
+end;
+
+class function TWirkstoffProbenAnalyse.StaticFindByPIandUlfd(aPI: Int64; aUlfd: Integer; out aID, aFkWirkstoff: Integer; out aName: string; aConnection: TAdoConnection): Boolean;
+var
+  mWirkstoffProbenAnalyse: TWirkstoffProbenAnalyse;
+begin
+  mWirkstoffProbenAnalyse := TWirkstoffProbenAnalyse.Create(aConnection);
   try
     result := mWirkstoffProbenAnalyse.FindByPIandUlfd(aPI, aUlfd, aID, aFkWirkstoff, aName);
   finally
@@ -323,14 +400,25 @@ begin
   end;
 end;
 
-class function TWirkstoffProbenAnalyse.StaticSave(const aConnectionString: string; aID, aFkWirkstoff: Integer; aPI: Int64; aUlfd: Integer; const aAngelegtVon: string): Integer;
+class function TWirkstoffProbenAnalyse.StaticFindPiUlfdAnalyse(aPI: Int64; aUlfd, aAnalyseNr: Integer; out aID, aFkWirkstoff: Integer; out aName: string; aConnection: TAdoConnection): Boolean;
 var
   mWirkstoffProbenAnalyse: TWirkstoffProbenAnalyse;
 begin
-  mWirkstoffProbenAnalyse := TWirkstoffProbenAnalyse.Create(aConnectionString);
+  mWirkstoffProbenAnalyse := TWirkstoffProbenAnalyse.Create(aConnection);
   try
-    result := mWirkstoffProbenAnalyse.Save(aID, aFkWirkstoff, aPI, aUlfd,
-      aAngelegtVon);
+    result := mWirkstoffProbenAnalyse.FindPiUlfdAnalyse(aPI, aUlfd, aAnalyseNr, aID, aFkWirkstoff, aName);
+  finally
+    mWirkstoffProbenAnalyse.Free;
+  end;
+end;
+
+class function TWirkstoffProbenAnalyse.StaticSave(aID, aFkWirkstoff: Integer; aPI: Int64; aUlfd: Integer; const aAngelegtVon: string; aAnalyseNr: Integer; aConnection: TAdoConnection): Integer;
+var
+  mWirkstoffProbenAnalyse: TWirkstoffProbenAnalyse;
+begin
+  mWirkstoffProbenAnalyse := TWirkstoffProbenAnalyse.Create(aConnection);
+  try
+    result := mWirkstoffProbenAnalyse.Save(aID, aFkWirkstoff, aPI, aUlfd,aAngelegtVon,aAnalyseNr);
   finally
     mWirkstoffProbenAnalyse.Free;
   end;

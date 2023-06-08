@@ -1,0 +1,119 @@
+object ProbeData: TProbeData
+  OldCreateOrder = False
+  OnCreate = DataModuleCreate
+  Height = 400
+  Width = 657
+  object qrArbeit: TADOQuery
+    Connection = Connection
+    Parameters = <>
+    Left = 56
+    Top = 72
+  end
+  object prcD_ProbePruefauftragDuplikate: TADOStoredProc
+    Connection = Connection
+    ProcedureName = 'D_ProbePruefauftragDuplikate'
+    Parameters = <>
+    Left = 304
+    Top = 120
+  end
+  object prcD_PruefDuplikate: TADOStoredProc
+    Connection = Connection
+    ProcedureName = 'D_PruefDuplikate'
+    Parameters = <>
+    Left = 304
+    Top = 176
+  end
+  object prcD_ProbenDuplikate: TADOStoredProc
+    Connection = Connection
+    ProcedureName = 'D_ProbenDuplikate'
+    Parameters = <>
+    Left = 304
+    Top = 64
+  end
+  object qrProbeDup: TADOQuery
+    Connection = Connection
+    Parameters = <
+      item
+        Name = 'AbPI'
+        DataType = ftString
+        Size = 10
+        Value = Null
+      end>
+    Prepared = True
+    SQL.Strings = (
+      'select Rec_ID'
+      '      ,PiNr'
+      '   '#9'  ,PiDat'
+      '  from Proben'
+      'where PiNr = any ( select PiNr from Proben'
+      '                    where PiNr > :AbPI'
+      #9#9#9'  '#9'    group by PiNr having count(PiNr) > 1'
+      #9#9#9'     )'
+      'order by piNr')
+    Left = 56
+    Top = 136
+  end
+  object qrProbepruefAuftragDup: TADOQuery
+    Connection = Connection
+    Parameters = <
+      item
+        Name = 'AbPI'
+        DataType = ftString
+        Size = 10
+        Value = Null
+      end>
+    Prepared = True
+    SQL.Strings = (
+      'select  ppa.rec_Id,'
+      '        ppa.PiNr,'
+      '        ppa.P_ulfd'
+      #9#9'from Probe_Pruefauftrag ppa'
+      'join ('
+      #9#9'select PiNr,'
+      #9#9'       P_Ulfd'
+      #9'     from  Probe_Pruefauftrag'
+      #9#9'where PiNr > :AbPI'
+      #9#9'group by PiNr,P_Ulfd having count(PiNr) > 1'
+      ') m on m.PiNr = ppa.PiNr'
+      '   and m.P_ulfd = ppa.P_ulfd'
+      '   order by ppa.PiNr, ppa.P_ulfd')
+    Left = 56
+    Top = 184
+  end
+  object qrPruefDup: TADOQuery
+    Connection = Connection
+    Parameters = <
+      item
+        Name = 'AbPI'
+        DataType = ftString
+        Size = 10
+        Value = Null
+      end>
+    Prepared = True
+    SQL.Strings = (
+      'select pr.rec_Id,'
+      '       pr.PiNr,'
+      '       pr.ulfd'
+      ' from  Pruef pr'
+      'join ('
+      '       select PiNr,'
+      #9'          Ulfd'
+      #9'    from  Pruef'
+      '       where PiNr > :AbPI'
+      '       group by PiNr,Ulfd having count(PiNr) > 1'
+      '     )'
+      #9' m on m.PiNr = pr.PiNr'
+      '      and m.ulfd = pr.ulfd'
+      'order by pr.PiNr,'
+      '         pr.ulfd'
+      '')
+    Left = 56
+    Top = 240
+  end
+  object Connection: TADOConnection
+    LoginPrompt = False
+    BeforeConnect = ConnectionBeforeConnect
+    Left = 56
+    Top = 16
+  end
+end

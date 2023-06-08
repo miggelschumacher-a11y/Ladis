@@ -1,25 +1,10 @@
 object SyncData: TSyncData
   OldCreateOrder = False
-  OnCreate = DataModuleCreate
   OnDestroy = DataModuleDestroy
   Height = 363
-  Width = 397
-  object DB: TADOConnection
-    Connected = True
-    ConnectionString = 
-      'Provider=SQLOLEDB.1;Password=Winter2015!;Persist Security Info=T' +
-      'rue;User ID=ladis;Initial Catalog=Test_Ladis;Data Source=EDEUBRE' +
-      'APP003\SQLBRE03;Use Procedure for Prepare=1;Auto Translate=True;' +
-      'Packet Size=4096;Workstation ID=ESEBREPC041;Use Encryption for D' +
-      'ata=False;Tag with column collation when possible=False'
-    LoginPrompt = False
-    Provider = 'SQLOLEDB.1'
-    BeforeConnect = DBBeforeConnect
-    Left = 40
-    Top = 24
-  end
+  Width = 635
   object qrAuftraege: TADOQuery
-    Connection = DB
+    Connection = Connection
     CursorType = ctStatic
     Parameters = <
       item
@@ -58,8 +43,8 @@ object SyncData: TSyncData
     Left = 144
     Top = 24
   end
-  object prcProbenExtraFields: TADOStoredProc
-    Connection = DB
+  object prc_IU_ProbenExtraFields: TADOStoredProc
+    Connection = Connection
     ProcedureName = 'IU_ProbenExtraFields'
     Parameters = <
       item
@@ -126,11 +111,12 @@ object SyncData: TSyncData
         Precision = 10
         Value = Null
       end>
-    Left = 40
-    Top = 88
+    Prepared = True
+    Left = 96
+    Top = 96
   end
   object prcD_wpbverlauf_Genehmigung: TADOStoredProc
-    Connection = DB
+    Connection = Connection
     ProcedureName = 'prcD_wpbverlauf_Genehmigung'
     Parameters = <
       item
@@ -147,11 +133,12 @@ object SyncData: TSyncData
         Precision = 6
         Value = Null
       end>
-    Left = 184
-    Top = 168
+    Prepared = True
+    Left = 304
+    Top = 144
   end
   object prcIU_wpbverlauf: TADOStoredProc
-    Connection = DB
+    Connection = Connection
     ProcedureName = 'IU_prcIU_wpbverlauf'
     Parameters = <
       item
@@ -277,11 +264,12 @@ object SyncData: TSyncData
         Precision = 10
         Value = Null
       end>
-    Left = 176
-    Top = 240
+    Prepared = True
+    Left = 304
+    Top = 200
   end
   object prcU_wpbverlauf_Genehmigung: TADOStoredProc
-    Connection = DB
+    Connection = Connection
     ProcedureName = 'prcU_wpbverlauf_Genehmigung'
     Parameters = <
       item
@@ -347,7 +335,30 @@ object SyncData: TSyncData
         Precision = 20
         Value = Null
       end>
-    Left = 200
-    Top = 104
+    Prepared = True
+    Left = 304
+    Top = 88
+  end
+  object prc_D_ProbenExtraFields: TADOStoredProc
+    Connection = Connection
+    ProcedureName = 'D_ProbenExtraFields'
+    Parameters = <>
+    Prepared = True
+    Left = 96
+    Top = 152
+  end
+  object Connection: TADOConnection
+    ConnectionString = 
+      'Provider=SQLOLEDB.1;Password=Winter2015!;Persist Security Info=T' +
+      'rue;User ID=ladis;Initial Catalog=Test_Ladis;Data Source=EDEUBRE' +
+      'APP003\SQLBRE03;Use Procedure for Prepare=1;Auto Translate=True;' +
+      'Packet Size=4096;Workstation ID=ESEBREPC041;Use Encryption for D' +
+      'ata=False;Tag with column collation when possible=False'
+    IsolationLevel = ilReadCommitted
+    LoginPrompt = False
+    Provider = 'SQLOLEDB.1'
+    BeforeConnect = ConnectionBeforeConnect
+    Left = 304
+    Top = 16
   end
 end

@@ -9,7 +9,7 @@ uses
   outlook2000,
 //   Outlook_TLB,
   ComObj, ActiveX, variants,
-  uBasisThreads,
+  uBasisThreads,Data.Win.ADODB,
   System.Generics.Collections, System.Generics.Defaults,
   uPbVersand, uStringlistEx;
 
@@ -17,7 +17,6 @@ type
   TPbEmailVersand = class(TBasisThread)
   private
     fMailList: TObjectList<TMailItem>;
-    fConnectionString: string;
     fPbEmailVersandDataListe: TPbEmailVersandDataListe;
     fLadisCloseLock: TCriticalSection;
     fListLock: TCriticalSection;
@@ -25,6 +24,7 @@ type
     fOutlook: TOutlookApplication;
     fSentFolder: outlook2000.MAPIFolder;
     fCloseLadis: Boolean;
+    fConnection: TAdoConnection;
     {{
     procedure VersendeEmail.
     aPB.
@@ -57,7 +57,7 @@ type
   protected
     procedure ExecutePrim; override;
   public
-    constructor Create(const aConnectionString: string); reintroduce;
+    constructor Create; reintroduce;
     destructor Destroy; override;
     procedure AddVersandData(aPbEmailVersandData: TPbEmailVersandData);
     property PbEmailVersandDataListe: TPbEmailVersandDataListe read fPbEmailVersandDataListe;
@@ -69,15 +69,19 @@ type
 implementation
 
 uses
-  JclStrings, Typen, Funktion, uEMail, IoUtils, dPerformanceInfo;
+  JclStrings, Typen, Funktion, uEMail, IoUtils, dPerformanceInfo, dDB;
 
 {
 ************************************************************************************************************************************************************************************************************************************************* TPbEmailVersand **************************************************************************************************************************************************************************************************************************************************
 }
-constructor TPbEmailVersand.Create(const aConnectionString: string);
+constructor TPbEmailVersand.Create;
 begin
   inherited Create;
-  fConnectionString := aConnectionString;
+  fConnection := TAdoConnection.Create(Application);
+  fConnection.LoginPrompt := false;
+  fConnection.ConnectionString := DataDB.MainCon.ConnectionString;
+  fConnection.Open;
+
   fOutlook := TOutlookApplication.Create(Application);
   fMailList := TObjectList<TMailItem>.Create();
   fPbEmailVersandDataListe := TPbEmailVersandDataListe.Create();
@@ -315,11 +319,11 @@ begin
     do begin
       mPtrPbVersand := TPbVersand(TPbEmailVersandData(mMailItem.Tag).PbVersandListe[i]);
       TryStrToInt(mPtrPbVersand.Analyse, mAnalyseNr);
-      TPerformanceInfoData.StaticErstelleZeitpunktVersand(fConnectionString,
-                                                          mPtrPbVersand.PI,
+      TPerformanceInfoData.StaticErstelleZeitpunktVersand(mPtrPbVersand.PI,
                                                           mAnalyseNr,
                                                           mPtrPbVersand.ULfd,
-                                                          mZeitpunkt);
+                                                          mZeitpunkt,
+                                                          fConnection);
     end;//for
 
     MailList.Remove(TMailItem(Sender));

@@ -39,7 +39,6 @@ type
     procedure grdDocDrawColumnCell(Sender: TObject; const Rect: TRect; DataCol: Integer; Column: TColumn; State: TGridDrawState);
     procedure JvDBNavigator1BeforeAction(Sender: TObject; Button: TNavigateBtn);
   private
-    fConnectionString: string;
     fWirkstoffDocManager: TWirkstoffDocManager;
     fActivGridRow: Integer;
     fSelectMode: Boolean;
@@ -50,10 +49,10 @@ type
   protected
     procedure OnAfterWirkstoffPosted(var Message: TMessage); message cOnAfterWirkstoffPosted;
   public
-    constructor Create(const aConnectionString: string; aSelectMode: Boolean = false); reintroduce;
+    constructor Create(aSelectMode: Boolean = false); reintroduce;
     destructor Destroy; override;
-    class function StaticSelectDoc(const aConnectionString: string; out aID: Integer; out aName: string; const aNameFilter: string = ''): Boolean; static;
-    class procedure StaticShow(const aConnectionString: string); static;
+    class function StaticSelectDoc(out aID: Integer; out aName: string; const aNameFilter: string = ''): Boolean; static;
+    class procedure StaticShow; static;
     property SelectMode: Boolean read fSelectMode;
   end;
 
@@ -69,11 +68,10 @@ type
 {
 ************************************************************************************************************************************************************************************************************************************************** TWirkstoffForm **************************************************************************************************************************************************************************************************************************************************
 }
-constructor TWirkstoffForm.Create(const aConnectionString: string; aSelectMode: Boolean = false);
+constructor TWirkstoffForm.Create(aSelectMode: Boolean = false);
 begin
   inherited Create(Application);
-  fConnectionString := aConnectionString;
-  fWirkstoffDocManager := TWirkstoffDocManager.Create(aConnectionString, Handle);
+  fWirkstoffDocManager := TWirkstoffDocManager.Create(Handle);
   grdDoc.AlternateRowColor := cAlternateRowColor;
   fSelectMode := aSelectMode;
   btnAuswahl.Visible := aSelectMode;
@@ -274,14 +272,14 @@ begin
   fActivGridRow := srcDoc.Dataset.RecNo;
 end;
 
-class function TWirkstoffForm.StaticSelectDoc(const aConnectionString: string; out aID: Integer; out aName: string; const aNameFilter: string = ''): Boolean;
+class function TWirkstoffForm.StaticSelectDoc(out aID: Integer; out aName: string; const aNameFilter: string = ''): Boolean;
 var
   mWirkstoffForm: TWirkstoffForm;
 begin
   result := false;
   aID := 0;
   aName := '';
-  mWirkstoffForm := TWirkstoffForm.Create(aConnectionString, true (* SelectMode *));
+  mWirkstoffForm := TWirkstoffForm.Create(true (* SelectMode *));
   try
     mWirkstoffForm.edName.Text := aNameFilter;
     if(mWirkstoffForm.ShowModal = mrOk) then begin
@@ -294,7 +292,7 @@ begin
   end;
 end;
 
-class procedure TWirkstoffForm.StaticShow(const aConnectionString: string);
+class procedure TWirkstoffForm.StaticShow;
 var
   I: Integer;
 begin
@@ -308,9 +306,11 @@ begin
     end;
   end;
 
-  TWirkstoffForm.Create(aConnectionString).Show;
+  TWirkstoffForm.Create().Show;
 end;
 
 {$R *.dfm}
 
 end.
+
+

@@ -626,7 +626,6 @@ begin
   until false;    // endlos versuchen, bis der Datensatz gesperrt werden konnte.
 end;
 
-
 procedure NetUnLock(qFnr:integer; qSatznr:integer; qJobNr:integer);
 var i,fh : integer;
     LockArray : LockArrayType;
@@ -1792,39 +1791,51 @@ procedure DeleteDatenSatz (fnr,nr : integer); // fnr=filenr, nr=satznr
         Satz : Pointer;
         c8,c8neu,c8alt : record nr,nextplace : integer; end;
     begin
-      if nr<=0 then exit;
+      if nr<=0
+      then exit;
+
       mx:=NetFile[fnr].RecLen;
-      if mx<8 then mx:=8;    // mindestens Platz für c8
+
+      if mx<8
+      then mx:=8;    // mindestens Platz für c8
+
       GetMem(Satz,mx);  // Speicher holen
-      if nr>0
-        then
-          begin
-            fSeek(fnr,nr);            // Nullsatz darf nicht gelöscht werden!
-            fRead(fnr,Satz^);
-            Move(Satz^,c8,Sizeof(c8));
-            if c8.nr=0 then nr:=0;
-          end;
-      if nr>0
-        then
-          begin
-            WaitNetlock(fnr,0,0);
-            fSeek (fnr,0);
-            fRead (fnr,Satz^);
-            Move(Satz^,c8alt,Sizeof(c8alt));
-            c8neu.nr:=0;
-            c8neu.nextplace:=nr;    // freigemachten Satz merken
-            Move(c8neu,Satz^,Sizeof(c8neu));
-            fSeek (fnr,0);
-            fWrite(fnr,Satz^);
-            Clear(Satz^,mx);
-            c8alt.nr:=0;
-            Move(c8alt,Satz^,Sizeof(c8alt));
-            fSeek (fnr,nr);
-            fWrite(fnr,Satz^);
-            fFlush(fnr);
-            NetUnlock(fnr,0,0);
-          end;
-      FreeMem(Satz);
+      try
+        if nr>0
+          then
+            begin
+              fSeek(fnr,nr);            // Nullsatz darf nicht gelöscht werden!
+              fRead(fnr,Satz^);
+              Move(Satz^,c8,Sizeof(c8));
+              if c8.nr=0
+              then nr:=0;
+            end;
+        if nr>0
+          then
+            begin
+              WaitNetlock(fnr,0,0);
+              try
+                fSeek (fnr,0);
+                fRead (fnr,Satz^);
+                Move(Satz^,c8alt,Sizeof(c8alt));
+                c8neu.nr:=0;
+                c8neu.nextplace:=nr;    // freigemachten Satz merken
+                Move(c8neu,Satz^,Sizeof(c8neu));
+                fSeek (fnr,0);
+                fWrite(fnr,Satz^);
+                Clear(Satz^,mx);
+                c8alt.nr:=0;
+                Move(c8alt,Satz^,Sizeof(c8alt));
+                fSeek (fnr,nr);
+                fWrite(fnr,Satz^);
+                fFlush(fnr);
+              finally
+                NetUnlock(fnr,0,0);
+              end;
+            end;
+      finally
+        FreeMem(Satz);
+      end;
     end;
 
 procedure InsertIntegerSatz(fnr:integer; kunr: integer; var satznr:integer);

@@ -9,10 +9,8 @@ type
   TPB_VersandData = class(TDataModule)
     cdEmail: TClientDataSet;
     cdDatei: TClientDataSet;
-    DB: TADOConnection;
     qrKunde: TADOQuery;
     procedure DataModuleCreate(Sender: TObject);
-    procedure DBBeforeConnect(Sender: TObject);
     procedure cdEmailAfterOpen(DataSet: TDataSet);
     procedure cdDateiAfterOpen(DataSet: TDataSet);
   public
@@ -29,7 +27,7 @@ implementation
 {$R *.dfm}
 
 uses
-  Typen,Calls,Sonstig, Funktion, uEmail;
+  Typen,Calls,Sonstig, Funktion, uEmail, dDB;
 
 {
 ************************************************************************************************************************************************************************************************************************************************* TPB_VersandData **************************************************************************************************************************************************************************************************************************************************
@@ -123,15 +121,6 @@ begin
 //    mAdressen.Free;
 //    mPara.Free;
 //  end;
-end;
-
-procedure TPB_VersandData.DBBeforeConnect(Sender: TObject);
-begin
-  if Main.prpDevMode then
-    DB.ConnectionString := Main.prpConnectionString02
-  else
-    DB.ConnectionString := Main.prpConnectionString01;
-//  TMain.LogEvent('procedure TPB_VersandData.DBBeforeConnect -> Conn-String: ' +DB.ConnectionString);
 end;
 
 procedure TPB_VersandData.FuelleEmailAdressen(aKundenNummer : Integer);

@@ -18,7 +18,6 @@ type
 
   TMesswertInfoDB = class(TInterfacedObject)
   private
-    fConnection: TADOConnection;
     fqDeleteMesswertInfo: TADOQuery;
     fqUpdateMesswertInfo: TADOQuery;
     fqInsertMesswertInfo: TADOQuery;
@@ -38,7 +37,7 @@ type
     procedure PrepWhereSelectUlfd;
     procedure DeleteMesswertInfoPrim(aID: integer; aPI: int64; aULfd: Integer; aStatus: TMesswertInfoStatus);
   public
-    constructor Create(const aConnectionString: string);
+    constructor Create;
     destructor Destroy; override;
     function LadeMesswerte(aPI: int64; aULfd: integer; aStatus: TMesswertInfoStatus; aOrderBy: array of TMesswertInfoOrderBy; aDatasource: TDataSource = nil): Boolean; overload;
     function LadeMesswerte(aStatus: TMesswertInfoStatus; aOrderBy: array of TMesswertInfoOrderBy; aDatasource: TDataSource = nil): Boolean; overload;
@@ -46,7 +45,7 @@ type
     function InsertMesswertInfo(const aAnwender: string; aPI: int64; aULfd: integer; aStatus: TMesswertInfoStatus): Integer;
     procedure DeleteMesswertInfo(aID: Integer); overload;
     procedure DeleteMesswertInfo(aPI: int64; aULfd: Integer; aStatus: TMesswertInfoStatus); overload;
-    class procedure StaticUpdateMesswertInfo(const aConnectionString: string; aPI, aULfd: Integer; aStatus: TMesswertInfoStatus; aChangeValues: TStringlistEx); static;
+    class procedure StaticUpdateMesswertInfo(aPI, aULfd: Integer; aStatus: TMesswertInfoStatus; aChangeValues: TStringlistEx); static;
     procedure UpdateMesswertInfo(aID: Integer; aPara: TStringlistEx);
     //1 Gibt die ID des erstem gefundenen Messwerts zurueck
     function FindMesswert(aPI: int64; aULfd: Integer; aStatus: TMesswertInfoStatus): Integer;
@@ -56,22 +55,18 @@ type
 implementation
 
 uses
-  Calls,Sonstig, Typen;
+  Calls,Sonstig, Typen, dDB;
 
 const
   cMesswertInfoOrderBy : array[TMesswertInfoOrderBy]of string[12] = ('PI', 'AngelegtAm', 'Status');
 {
 ************************************************************************************************************************************************************************************************************************************************* TMesswertInfoDB **************************************************************************************************************************************************************************************************************************************************
 }
-constructor TMesswertInfoDB.Create(const aConnectionString: string);
+constructor TMesswertInfoDB.Create;
 begin
   inherited Create;
-  fConnection := TADOConnection.Create(nil);
-  fConnection.LoginPrompt := false;
-  fConnection.ConnectionString := aConnectionString;
-
   fqMesswertInfo := TADOQuery.Create(nil);
-  fqMesswertInfo.Connection := fConnection;
+  fqMesswertInfo.Connection := DataDB.MainCon;
   fqMesswertInfo.Prepared := true;
 
   fSelectSqlMesswerteInfo := TStringlistEx.Create();
@@ -99,7 +94,7 @@ begin
  // LadisSaveToFile(fSelectSqlMesswerteInfo);
 
   fqInsertMesswertInfo := TADOQuery.Create(nil);
-  fqInsertMesswertInfo.Connection := fConnection;
+  fqInsertMesswertInfo.Connection := DataDB.MainCon;
   fqInsertMesswertInfo.SQL.Add('insert into ImpMesswertInfo_V');
   fqInsertMesswertInfo.SQL.Add('(');
   fqInsertMesswertInfo.SQL.Add(' AngelegtVon');
@@ -129,11 +124,11 @@ begin
   fqInsertMesswertInfo.Prepared := true;
 
   fqDeleteMesswertInfo := TADOQuery.Create(nil);
-  fqDeleteMesswertInfo.Connection := fConnection;
+  fqDeleteMesswertInfo.Connection := DataDB.MainCon;
   fqDeleteMesswertInfo.Prepared := true;
 
   fqUpdateMesswertInfo := TADOQuery.Create(nil);
-  fqUpdateMesswertInfo.Connection := fConnection;
+  fqUpdateMesswertInfo.Connection := DataDB.MainCon;
   fWhereDeleteMesswertInfo := TStringlistEx.Create();
   fDeleteSqlMesswertInfo := TStringlistEx.Create();
   fDeleteSqlMesswertInfo.Add('delete from ImpMesswertInfo_V where 1=1');
@@ -148,7 +143,6 @@ begin
   FreeAndNil(fqInsertMesswertInfo);
   FreeAndNil(fWhereMesswertInfo);
   FreeAndNil(fSelectSqlMesswerteInfo);
-  FreeAndNil(fConnection);
   FreeAndNil(fqMesswertInfo);
   inherited Destroy;
 end;
@@ -218,6 +212,7 @@ begin
   end;
 end;
 
+//1 Gibt die ID des erstem gefundenen Messwerts zurueck
 function TMesswertInfoDB.FindMesswert(aPI: int64; aULfd: Integer; aStatus: TMesswertInfoStatus): Integer;
 begin
   result := 0;
@@ -366,12 +361,12 @@ begin
   fWhereMesswertInfo.Add('and mw.ulfd = :ulfd');
 end;
 
-class procedure TMesswertInfoDB.StaticUpdateMesswertInfo(const aConnectionString: string; aPI, aULfd: Integer; aStatus: TMesswertInfoStatus; aChangeValues: TStringlistEx);
+class procedure TMesswertInfoDB.StaticUpdateMesswertInfo(aPI, aULfd: Integer; aStatus: TMesswertInfoStatus; aChangeValues: TStringlistEx);
 var
   mMesswertInfoDB : TMesswertInfoDB;
   mID : integer;
 begin
-  mMesswertInfoDB := TMesswertInfoDB.Create(aConnectionString);
+  mMesswertInfoDB := TMesswertInfoDB.Create();
   try
     mID := mMesswertInfoDB.FindMesswert(aPI,aULfd,aStatus);
     if(mID > 0)then

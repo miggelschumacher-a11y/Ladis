@@ -11,15 +11,15 @@ type
   private
     fAnalyseDB: TAnalyseDB;
   public
-    constructor Create(const aConString: string); reintroduce;
+    constructor Create; reintroduce;
     destructor Destroy; override;
     class function StaticSucheLetztenTermin(aLadisProbe: ProbenType): TDateTime; static;
     function SucheLetztenTermin(aLadisProbe: ProbenType): TDateTime;
     procedure EvalLetztenTermin(var aLadisProbe: ProbenType);
-    class procedure StaticEvalLetztenTermin(const aConString: string; var aLadisProbe: ProbenType); static;
-    class procedure StaticSetzeAlleTermine(const aConString: string; var aLadisProbe: ProbenType; aHeute: TTag; aStandardTerminTage: Integer); static;
+    class procedure StaticEvalLetztenTermin(var aLadisProbe: ProbenType); static;
+    class procedure StaticSetzeAlleTermine(var aLadisProbe: ProbenType; aHeute: TTag; aStandardTerminTage: Integer); static;
     procedure SetzeTermin(aProbeTermin, aTerminZeit: Integer; aHeute: TTag; aAnalyseNr, aStandardTerminTage: Integer; aLetzterTermin: TDateTime; aPruefAuftrag: PPruefAuftrag);
-    class procedure StaticSetzeTermin(const aConString: string; aProbeTermin, aTerminZeit: Integer; aHeute: TTag; aAnalyseNr, aStandardTerminTage: Integer; aLetzterTermin: TDateTime; aPruefAuftrag: PPruefAuftrag); static;
+    class procedure StaticSetzeTermin(aProbeTermin, aTerminZeit: Integer; aHeute: TTag; aAnalyseNr, aStandardTerminTage: Integer; aLetzterTermin: TDateTime; aPruefAuftrag: PPruefAuftrag); static;
     class function StaticErmittleTerminTage(aVorgabeTageFn: TVorgabeTageFn = nil): Integer; static;
   end;
 
@@ -31,10 +31,10 @@ uses Sonstig, dKalender, Math;
 {
 ************************************************************************************************************************************************************************************************************************************************** TProbenTermin ***************************************************************************************************************************************************************************************************************************************************
 }
-constructor TProbenTermin.Create(const aConString: string);
+constructor TProbenTermin.Create;
 begin
   inherited Create();
-  fAnalyseDB := TAnalyseDB.Create(aConString);
+  fAnalyseDB := TAnalyseDB.Create();
 end;
 
 destructor TProbenTermin.Destroy;
@@ -96,11 +96,11 @@ begin
   else result := cStandardTerminTage;
 end;
 
-class procedure TProbenTermin.StaticEvalLetztenTermin(const aConString: string; var aLadisProbe: ProbenType);
+class procedure TProbenTermin.StaticEvalLetztenTermin(var aLadisProbe: ProbenType);
 var
   mProbenTermin: TProbenTermin;
 begin
-  mProbenTermin := TProbenTermin.Create(aConString);
+  mProbenTermin := TProbenTermin.Create();
   try
     mProbenTermin.EvalLetztenTermin(aLadisProbe);
   finally
@@ -108,7 +108,7 @@ begin
   end;
 end;
 
-class procedure TProbenTermin.StaticSetzeAlleTermine(const aConString: string; var aLadisProbe: ProbenType; aHeute: TTag; aStandardTerminTage: Integer);
+class procedure TProbenTermin.StaticSetzeAlleTermine(var aLadisProbe: ProbenType; aHeute: TTag; aStandardTerminTage: Integer);
 var
   i : Integer;
   mLadisPruefsatz: PruefType;
@@ -116,7 +116,7 @@ var
   mPruefauftrag : PPruefauftrag;
   mProbenTermin : TProbenTermin;
 begin
-  mProbenTermin := TProbenTermin.Create(aConString);
+  mProbenTermin := TProbenTermin.Create();
   try
     // Letzten Termin aus den Proben-Analysen suchen
     mLetzterTermin := mProbenTermin.SucheLetztenTermin(aLadisProbe);
@@ -140,11 +140,11 @@ begin
   end;
 end;
 
-class procedure TProbenTermin.StaticSetzeTermin(const aConString: string; aProbeTermin, aTerminZeit: Integer; aHeute: TTag; aAnalyseNr, aStandardTerminTage: Integer; aLetzterTermin: TDateTime; aPruefAuftrag: PPruefAuftrag);
+class procedure TProbenTermin.StaticSetzeTermin(aProbeTermin, aTerminZeit: Integer; aHeute: TTag; aAnalyseNr, aStandardTerminTage: Integer; aLetzterTermin: TDateTime; aPruefAuftrag: PPruefAuftrag);
 var
   mProbenTermin : TProbenTermin;
 begin
-  mProbenTermin := TProbenTermin.Create(aConString);
+  mProbenTermin := TProbenTermin.Create();
   try
     mProbenTermin.SetzeTermin( aProbeTermin,
                                aTerminZeit

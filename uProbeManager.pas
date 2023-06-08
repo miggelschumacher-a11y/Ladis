@@ -2,12 +2,18 @@ unit uProbeManager;
 
 interface
 
-uses uLadisDB, uProbe, JvDataSource, uPruefsatz, uKunde, uAnalyse, Classes,
+uses uLadisDB, uProbe, JvDataSource, uPruefsatz, uKunde, uAnalyse, Classes,dProbe,
      uFehlerForm, uFehler, JvDBUltimGrid, Vcl.DBGrids, uException, uLadisProgressForm ;
 
 type
-//  ELadeEinenPruefauftrag = class(ELadisException)
-//  end;
+  TLadisActionContext = (lacOhne,
+                         lacDuplikat,
+                         lacNullPI);
+
+  TLadisProbeDuplikateFn = reference to procedure(aProbe: TProbe; aLadisActionContext: TLadisActionContext);
+  TLadisProbeNullPiFn = reference to procedure(aProbe: TProbe; aLadisActionContext: TLadisActionContext);
+  TLadisPruefsatzDuplikateFn = reference to procedure(aPruefsatz: TPruefsatz; aLadisActionContext: TLadisActionContext);
+  TLadisPruefsatzNullPiFn = reference to procedure(aPruefsatz: TPruefsatz; aLadisActionContext: TLadisActionContext);
 
   TProbeManagerInfo = class(TFehler)
   public
@@ -16,22 +22,46 @@ type
 
   TProbeManager = class(TInterfacedObject)
   private
-    fLadisDB: TLadisDB;
-    fLaufendeProbenListe: TProbenListe;
-    fProbenListe: TProbenListe;
-    fPruefsatzListe: TPruefsatzListe;
-    fKundenListe: TKundenListe;
-    fAnalysenListe: TAnalysenListe;
-    fMsgWin: THandle;
-    fAbbruch: Boolean;
-    fInfoForm: TFehlerForm;
-    fProbeManagerInfo: IFehler;
+    const
+      cProtokollDatei = 'Repair-Protokoll';
+      cProtokollDateiExt = 'txt';
+    var
+      fLadisDB: TLadisDB;
+      fLaufendeProbenListe: TProbenListe;
+      fProbenListe: TProbenListe;
+      fPruefsatzListe: TPruefsatzListe;
+      fKundenListe: TKundenListe;
+      fAnalysenListe: TAnalysenListe;
+      fMsgWin: THandle;
+      fAbbruch: Boolean;
+      fInfoForm: TFehlerForm;
+      fProbeManagerInfo: IFehler;
+      fProbeData: TProbeData;
+      fCmpProtokoll: TStringList;
+      fProtokoll: TStringList;
+      {{
+      Wird aus Datei gefüllt, in der sich die PI-Nummern befinden,
+      die in Ladis gelöscht wurden.
+      }
+      fGeloeschteProben: TStringList;
+      {{
+      Wird aus Datei gefüllt, in der sich die PI-Nummern und die Lfd-Nr des Prüfsatzes  befinden,
+      der in Ladis gelöscht wurden.
+      }
+      fGeloeschtePruefsaetze: TStringList;
     procedure SetAbbruch(Value: Boolean);
     procedure PruefsatzToMemTable(aPruefsatz: TPruefsatz; aRefToProbe: Integer = 0);
     procedure LadeEinenPruefauftragPrim(const aPI: string; aUlfd: Integer);
+    procedure DupProbeInfo(aProbe: TProbe; aLadisActionContext: TLadisActionContext);
+    procedure DupPruefsatzInfo(aPruefsatz: TPruefsatz; aLadisActionContext: TLadisActionContext);
+    function GetProtokollOrdner: string;
+    procedure AddProtokoll(const aText: string; aAllowDups: Boolean = false);
+    procedure DoLadisPruefsatzDuplikatePrim(aPruefsatzListe: TPruefsatzListe; aDoLadisPruefsatzDuplikateFn: TLadisPruefsatzDuplikateFn; aTraceAction: Boolean; aSuchListeMin: Integer);
   public
     constructor Create;
     destructor Destroy; override;
+    procedure DoRepair(aAbDatum: TDateTime; aTraceAction, aNurInfo: Boolean);
+    class procedure StaticDoRepair(aAbDatum: TDateTime = 0); static;
     procedure LadeProben(aJahr: Integer; aDatasource: TJvDataSource);
     procedure LadePruef(aVonDatum, aBisDatum: TDateTime; aNurLaufende: Boolean; aAbbruchFn: TNotifyEvent);
     procedure SortPruefDataset(const aIndexFieldName: string);
@@ -47,9 +77,14 @@ type
     procedure LadeEineProbe(const aPI: string);
     procedure ShowInfo(aOwner: TComponent; const aCaption: string = 'Info');
     procedure onDestroyFehlerForm(aSender: TObject);
-    procedure EvalProbenAbschluss;
     class procedure StaticEvalProbenAbschluss; static;
     procedure StaticPruefeMehrfachPI;
+    procedure DoLadisProbenDuplikate(aAbDatum: TDateTime; aDoLadisProbenDuplikateFn: TLadisProbeDuplikateFn; aDoLadisProbenNullPiFn: TLadisProbeNullPiFn; aTraceAction, aNurInfo: Boolean);
+    procedure DoLadisPruefsatzDuplikate(aAbDatum: TDateTime; aDoLadisPruefsatzDuplikateFn: TLadisPruefsatzDuplikateFn; aDoLadisPruefsatzNullPiFn: TLadisPruefsatzNullPiFn; aTraceAction, aNurInfo: Boolean);
+    procedure DelProbe(aProbe: TProbe; aLadisActionContext: TLadisActionContext);
+    procedure DelPruefsatz(aPruefsatz: TPruefsatz; aLadisActionContext: TLadisActionContext);
+    procedure SaveProtokoll;
+    procedure RepairProben(aNurPruefen: Boolean);
     property LadisDB: TLadisDB read fLadisDB;
     property ProbenListe: TProbenListe read fProbenListe;
     property PruefsatzListe: TPruefsatzListe read fPruefsatzListe;
@@ -59,13 +94,14 @@ type
     property Abbruch: Boolean read fAbbruch write SetAbbruch;
     property FehlerForm: TFehlerForm read fInfoForm;
     property ProbeManagerFehler: IFehler read fProbeManagerInfo;
+    property ProtokollOrdner: string read GetProtokollOrdner;
   end;
 
 implementation
 
-uses Forms, Windows, SysUtils, JclStrings, Typen, uNummernliste, Sonstig, Calls,
+uses Forms, Windows, SysUtils, JclStrings, Typen, uNummernliste, Sonstig, Calls,Inifiles,
   uConvertDatum, DateUtils, uInfoTextManager, Math, Menus, System.IOUtils, NetzIO ,
-  Variants, uFehlerMemData, Dialogs;
+  Variants, uFehlerMemData, Dialogs, Data.Win.ADODB, uDatei;
 
 {
   ************************************************************************************************************************************************************************************************************************************************** TProbeManager ***************************************************************************************************************************************************************************************************************************************************
@@ -110,12 +146,28 @@ begin
   fPruefsatzListe := TPruefsatzListe.Create();
   fKundenListe := TKundenListe.Create();
   fAnalysenListe := TAnalysenListe.Create();
-  fProbeManagerInfo := TProbeManagerInfo.Create('');
+  fProbeManagerInfo := TProbeManagerInfo.Create();
   fLaufendeProbenListe := TProbenListe.Create();
+  fProbeData := TProbeData.Create(nil);
+  fProtokoll := TStringList.Create();
+  fCmpProtokoll := TStringList.Create();
+
+  fGeloeschteProben := TStringList.Create();
+  fGeloeschteProben.Sorted := true;
+  fGeloeschteProben.Duplicates := TDuplicates.dupIgnore;
+
+  fGeloeschtePruefsaetze := TStringList.Create();
+  fGeloeschtePruefsaetze.Sorted := true;
+  fGeloeschtePruefsaetze.Duplicates := TDuplicates.dupIgnore;
 end;
 
 destructor TProbeManager.Destroy;
 begin
+  FreeAndNil(fGeloeschtePruefsaetze);
+  FreeAndNil(fGeloeschteProben);
+  FreeAndNil(fCmpProtokoll);
+  FreeAndNil(fProtokoll);
+  FreeAndNil(fProbeData);
   FreeAndNil(fLaufendeProbenListe);
   fProbeManagerInfo := nil;
   if Assigned(fInfoForm)
@@ -126,6 +178,16 @@ begin
   FreeAndNil(fProbenListe);
   FreeAndNil(fLadisDB);
   inherited Destroy;
+end;
+
+procedure TProbeManager.AddProtokoll(const aText: string; aAllowDups: Boolean = false);
+begin
+  if(Trim(aText) <> '')
+  and(aAllowDups or(fCmpProtokoll.IndexOf(aText) = -1))
+  then begin
+    fProtokoll.Add(aText);
+    fCmpProtokoll.Add(aText);
+  end;
 end;
 
 {{
@@ -286,14 +348,522 @@ begin
   end;
 end;
 
+procedure TProbeManager.DelProbe(aProbe: TProbe; aLadisActionContext: TLadisActionContext);
+var
+  mProbensatz : ProbenType;
+  mPrArr: PruefArraySatznrType;
+  mPi64: Int64;
+  i: integer;
+  s: string;
+begin
+  mProbensatz := aProbe.LadisProbe;
+  s := aProbe.GetPI;
+  Clear(mPrArr, Sizeof(mPrArr));
+
+  for i := 1 to MaxPruefAuftrag
+  do begin
+    if (mProbensatz.PruefAuftrag[i].Art > 0)
+    then mPrArr[i] := PruefVz.ReadStr(GetPruefKey(mProbensatz.PiDat, mProbensatz.PiLfd, i));
+  end; //for
+
+  if (aProbe.MonatJahr > 0)
+  then begin
+    OpenArchiv(aProbe.MonatJahr);
+    try
+      DelArchiv(aProbe.SatzNr, mProbensatz, mPrArr);
+    finally
+      CloseArchiv();
+    end;
+  end
+  else DelOffen(aProbe.SatzNr, mProbensatz, mPrArr);
+
+  if(aLadisActionContext = TLadisActionContext.lacNullPI)
+  then AddProtokoll( Format('Datei: "%s" -> Probe gelöscht - Null-PI - Satz-Nr: %d',[aProbe.Datei,aProbe.SatzNr])
+                    ,true // Doppelten Eintrag zulassen
+                    )
+  else if(aLadisActionContext = TLadisActionContext.lacDuplikat)
+  then AddProtokoll( Format('Datei: "%s" -> Probe gelöscht - PI %s ist mehrfach vorhanden! Satz-Nr: %d',[aProbe.Datei,aProbe.GetPI,aProbe.SatzNr])
+                    ,true // Doppelten Eintrag zulassen
+                    );
+end;
+
+procedure TProbeManager.DelPruefsatz(aPruefsatz: TPruefsatz; aLadisActionContext: TLadisActionContext);
+var
+  mProbensatz : ProbenType;
+  mPrArr: PruefArraySatznrType;
+  mPi64: Int64;
+  i: integer;
+  s : string;
+begin
+  if(aLadisActionContext = TLadisActionContext.lacNullPI)
+  then s := Format('Datei: "%s" -> Prüfsatz war ungültig und wurde gelöscht -> PI %s und Ulfd %d - Satz-Nr: %d',
+                             [aPruefsatz.Datei,
+                              aPruefsatz.GetPI,
+                              aPruefsatz.LadisPruefsatz.Ulfd,
+                              aPruefsatz.SatzNr
+                             ])
+  else if(aLadisActionContext = TLadisActionContext.lacDuplikat)
+  then s := Format('Datei: "%s" -> Prüfsatz gelöscht -> Datensatz mit PI %s und Ulfd %d war mehrfach vorhanden! - Satz-Nr: %d',
+                             [aPruefsatz.Datei,
+                              aPruefsatz.GetPI,
+                              aPruefsatz.LadisPruefsatz.Ulfd,
+                              aPruefsatz.SatzNr
+                             ]);
+
+  aPruefSatz.LoeschePruefsatz();
+  AddProtokoll(s,
+               true // Doppelten Eintrag zulassen
+               );
+end;
+
 procedure TProbeManager.DoAbbruch(aObject: TObject);
 begin
   if LadisJaNein('Abbrechen?')
   then Abbruch := true;
 end;
 
-procedure TProbeManager.EvalProbenAbschluss;
+procedure TProbeManager.DoLadisProbenDuplikate(aAbDatum: TDateTime; aDoLadisProbenDuplikateFn: TLadisProbeDuplikateFn; aDoLadisProbenNullPiFn: TLadisProbeNullPiFn; aTraceAction, aNurInfo: Boolean);
+var
+  i: Integer;
+  mSuchListe: TProbenListe;
+  mPiListe: TStringlist;
+  mPi64: Int64;
+  mSuchListeMin: integer;
 begin
+  fProbenListe.NurLaufende := false;
+  fProbenListe.MitInfo := false;
+  fProbenListe.Clear;
+  fProbenListe.FuelleAusLadis(aAbDatum, now);
+
+  if(fProbenListe.Count < 2)
+  then exit;
+
+  if(aNurInfo)
+  // Wenn der Modus "nur Info" ist, müssen Datensätze in der Suchliste sein.
+  then mSuchListeMin := 0
+  // Wenn der Modus nicht „nur Info“ ist, werden die Datensätze in der Suchliste miteinander auf Duplikate geprüft.
+  // Daher muss mehr als ein Datensatz vorhanden sein.
+  else mSuchListeMin := 1;
+
+  mPiListe:= TStringlist.Create;
+  mSuchListe := TProbenListe.Create();
+  try
+    mPiListe.Duplicates := TDuplicates.dupIgnore;
+    mPiListe.Sorted := true;
+
+    fProbenListe.Sort(TProbenListe.TSortPi.Create);
+    for I := 0 to fProbenListe.Count - 1
+    do begin
+      TryStrToInt64(fProbenListe[i].GetPI, mPI64);
+      if(mPi64 <= 0)
+      then begin
+        if aTraceAction
+        then aDoLadisProbenNullPiFn(fProbenListe[i], TLadisActionContext.lacNullPI)
+        else aDoLadisProbenNullPiFn(fProbenListe[i], TLadisActionContext.lacOhne);
+
+        Continue;
+      end;//if
+
+      mPiListe.Add(fProbenListe[i].GetPI);
+    end;//for
+
+    for I := 0 to mPiListe.Count - 1
+    do begin
+      mSuchListe.Clear;
+      fProbenListe.FindPI(mPiListe[i], mSuchListe, true);
+
+      if(mSuchListe.Count < 2)
+      then continue;
+
+      while(mSuchListe.Count > mSuchListeMin)
+      do begin
+        if aTraceAction
+        then aDoLadisProbenDuplikateFn(mSuchListe[0], TLadisActionContext.lacDuplikat)
+        else aDoLadisProbenDuplikateFn(mSuchListe[0], TLadisActionContext.lacOhne);
+
+        fProbenListe.Remove(mSuchListe[0]);
+        mSuchListe.Delete(0);
+      end;//if
+    end;//for
+  finally
+    mPiListe.Free;
+    mSuchListe.Free;
+  end;
+end;
+
+procedure TProbeManager.DoLadisPruefsatzDuplikate(aAbDatum: TDateTime; aDoLadisPruefsatzDuplikateFn: TLadisPruefsatzDuplikateFn; aDoLadisPruefsatzNullPiFn: TLadisPruefsatzNullPiFn; aTraceAction, aNurInfo: Boolean);
+var
+  i: Integer;
+  mSuchListe: TPruefsatzListe;
+  mTmpListePtr: TPruefsatzListe;
+  mPruefsatzListe: TStringlist;
+  mPruefsatzLaufendListe: TPruefsatzListe;
+  mPruefsatzArchivListe: TPruefsatzListe;
+  mPruefsatzZeile: TStringlist;
+  mPi64: Int64;
+  mSuchListeMin: integer;
+  mFound: Boolean;
+  mPruefSatzPtr: TPruefsatz;
+  mPruefKey: AnsiString;
+  mSatzNr: Integer;
+begin
+  fPruefsatzListe.NurLaufende := false;
+  fPruefsatzListe.MitInfo := false;
+  fPruefsatzListe.Clear;
+  fPruefsatzListe.FuelleAusLadis(aAbDatum, now);
+
+  if(fPruefsatzListe.Count < 2)
+  then exit;
+
+  if(aNurInfo)
+  // Wenn der Modus "nur Info" ist, müssen Datensätze in der Suchliste sein.
+  then mSuchListeMin := 0
+  // Wenn der Modus nicht „nur Info“ ist, werden die Datensätze in der Suchliste miteinander auf Duplikate geprüft.
+  // Daher muss mehr als ein Datensatz vorhanden sein.
+  else mSuchListeMin := 1;
+
+  mPruefsatzListe:= TStringlist.Create;
+  mPruefsatzZeile:= TStringlist.Create;
+  mPruefsatzLaufendListe:= TPruefsatzListe.Create;
+  mPruefsatzArchivListe:= TPruefsatzListe.Create;
+  mSuchListe := TPruefsatzListe.Create();
+  try
+    mPruefsatzListe.Duplicates := TDuplicates.dupIgnore;
+    mPruefsatzListe.Sorted := true;
+    mPruefsatzZeile.Delimiter := ';';
+
+    // Ungültige löschen
+    for I := 0 to fPruefsatzListe.Count - 1
+    do begin
+      TryStrToInt64(fPruefsatzListe[i].GetPI, mPI64);
+      if((mPi64 <= 0)
+      or (fPruefsatzListe[i].LadisPruefsatz.ULfd <= 0))
+      then begin
+        if aTraceAction
+        then aDoLadisPruefsatzNullPiFn(fPruefsatzListe[i], TLadisActionContext.lacNullPI)
+        else aDoLadisPruefsatzNullPiFn(fPruefsatzListe[i], TLadisActionContext.lacOhne);
+
+        Continue;
+      end;//if
+
+      mPruefsatzListe.Add(fPruefsatzListe[i].GetPI+';'+IntToStr(fPruefsatzListe[i].LadisPruefsatz.ULfd));
+    end;//for
+
+    fPruefsatzListe.Sort(TPruefsatzListe.TSortUlfd.Create);
+    while (mPruefsatzListe.Count > 0)
+    do begin
+      try
+        mSuchListe.Clear;
+        mPruefsatzZeile.DelimitedText := mPruefsatzListe[0];
+        fPruefsatzListe.FindPI_Ulfd(mPruefsatzZeile[0], // PI
+                                    StrToInt(mPruefsatzZeile[1]), // Ulfd
+                                    mSuchListe,
+                                    true // ist sortiert
+                                    );
+
+        if(mSuchListe.Count < 2)
+        then continue;
+
+        mPruefsatzLaufendListe.Clear;
+        mSuchListe.ExtractLaufend(mPruefsatzLaufendListe);
+
+        mPruefsatzArchivListe.Clear;
+        mSuchListe.ExtractArchiv(mPruefsatzArchivListe);
+
+        if((mPruefsatzArchivListe.Count > 0)
+        and(mPruefsatzLaufendListe.count > 0))
+        then begin
+          // Alle aus der Archiv-Liste
+          DoLadisPruefsatzDuplikatePrim(mPruefsatzArchivListe,
+                                        aDoLadisPruefsatzDuplikateFn,
+                                        aTraceAction,
+                                        0 // mSuchListeMin
+                                        );
+          // Alle bis mSuchListeMin aus der Laufend-Liste
+          DoLadisPruefsatzDuplikatePrim(mPruefsatzLaufendListe,
+                                        aDoLadisPruefsatzDuplikateFn,
+                                        aTraceAction,
+                                        mSuchListeMin
+                                        );
+        end
+        else if((mPruefsatzArchivListe.Count > 0)
+        and     (mPruefsatzLaufendListe.Count <= 0))
+        then begin
+          // Alle bis mSuchListeMin aus der Archiv-Liste
+          DoLadisPruefsatzDuplikatePrim(mPruefsatzArchivListe,
+                                        aDoLadisPruefsatzDuplikateFn,
+                                        aTraceAction,
+                                        mSuchListeMin
+                                        );
+
+        end
+        // Alle bis mSuchListeMin aus der Laufend-Liste
+        else DoLadisPruefsatzDuplikatePrim( mPruefsatzLaufendListe,
+                                            aDoLadisPruefsatzDuplikateFn,
+                                            aTraceAction,
+                                            mSuchListeMin
+                                            );
+      finally
+        mPruefsatzListe.Delete(0);
+      end;
+
+      if(mPruefsatzLaufendListe.Count > 0)
+      then mTmpListePtr := mPruefsatzLaufendListe
+      else mTmpListePtr := mPruefsatzArchivListe;
+
+      for I := 0 to mTmpListePtr.Count - 1
+      do begin
+        mPruefSatzPtr := mTmpListePtr[i];
+        mPruefKey := mPruefSatzPtr.PruefKey;
+        mSatzNr := mPruefSatzPtr.SatzNr;
+
+        if mPruefSatzPtr.Laufend
+        then begin
+          PruefVz.FirstStr(mPruefKey,
+                           mSatzNr,
+                           mFound);
+          if not mFound
+          then PruefVz.InsertStr(mPruefKey,
+                                 mSatzNr);
+        end else
+        begin
+          OpenArchiv(mPruefSatzPtr.MonatJahr);
+          try
+            ArPruefVz.FirstStr(mPruefKey,
+                               mSatzNr,
+                               mFound);
+            if not mFound
+            then ArPruefVz.InsertStr(mPruefKey,
+                                      mSatzNr);
+          finally
+            CloseArchiv;
+          end;
+        end;//if
+      end;//for
+    end;//while
+
+  finally
+    mPruefsatzLaufendListe.Free;
+    mPruefsatzArchivListe.Free;
+    mPruefsatzZeile.Free;
+    mPruefsatzListe.Free;
+    mSuchListe.Free;
+  end;
+end;
+
+procedure TProbeManager.DoLadisPruefsatzDuplikatePrim(aPruefsatzListe: TPruefsatzListe; aDoLadisPruefsatzDuplikateFn: TLadisPruefsatzDuplikateFn; aTraceAction: Boolean; aSuchListeMin: Integer);
+begin
+  while (aPruefsatzListe.Count > aSuchListeMin)
+  do begin
+    if aTraceAction
+    then aDoLadisPruefsatzDuplikateFn(aPruefsatzListe[0], TLadisActionContext.lacDuplikat)
+    else aDoLadisPruefsatzDuplikateFn(aPruefsatzListe[0], TLadisActionContext.lacOhne);
+
+    aPruefsatzListe.Delete(0);
+  end;//while
+end;
+
+procedure TProbeManager.DoRepair(aAbDatum: TDateTime; aTraceAction, aNurInfo: Boolean);
+var
+  i: integer;
+  s : string;
+begin
+  fProtokoll.Clear;
+  ForceDirectories(ProtokollOrdner);
+  s := TDatei.StaticUniqueFileName(ProtokollOrdner,cProtokollDatei, cProtokollDateiExt,uqfTag);
+
+  if(FileExist(s))
+  then fCmpProtokoll.LoadFromFile(s);
+
+  fProbeData.LadeProbenDupAllRows(aAbDatum);
+  fProbeData.LadeProbenPruefauftrgaDupAllRows(aAbDatum);
+  fProbeData.LadePruefDupAllRows(aAbDatum);
+
+  if(aNurInfo)
+  then begin
+    fProbeData.qrProbeDup.First;
+    while not fProbeData.qrProbeDup.Eof
+    do begin
+      try
+        AddProtokoll(Format('Probe -> PI %s --- DB-Datensatz ist mehrfach vorhanden! - Rec_ID %d',
+                              [fProbeData.qrProbeDup.FieldByName('PiNr').AsString,
+                               fProbeData.qrProbeDup.FieldByName('REC_ID').AsInteger]));
+      finally
+        fProbeData.qrProbeDup.Next;
+      end;
+    end;//while
+
+    fProbeData.qrProbepruefAuftragDup.First;
+    while not fProbeData.qrProbepruefAuftragDup.Eof
+    do begin
+      try
+        AddProtokoll(Format('Probe-Prüfauftrag -> PI %s P_Ulfd %d --- DB-Datensatz ist mehrfach vorhanden! - Rec_ID %d',
+                              [fProbeData.qrProbepruefAuftragDup.FieldByName('PiNr').AsString,
+                               fProbeData.qrProbepruefAuftragDup.FieldByName('P_Ulfd').AsInteger,
+                               fProbeData.qrProbepruefAuftragDup.FieldByName('REC_ID').AsInteger]));
+
+      finally
+        fProbeData.qrProbepruefAuftragDup.Next;
+      end;
+    end;//while
+
+    fProbeData.qrPruefDup.First;
+    while not fProbeData.qrPruefDup.Eof
+    do begin
+      try
+        AddProtokoll(Format('Prüf -> PI %s Ulfd %d --- DB-Datensatz ist mehrfach vorhanden! - Rec_ID %d',
+                              [fProbeData.qrPruefDup.FieldByName('PiNr').AsString,
+                               fProbeData.qrPruefDup.FieldByName('Ulfd').AsInteger,
+                               fProbeData.qrPruefDup.FieldByName('REC_ID').AsInteger]));
+
+      finally
+        fProbeData.qrPruefDup.Next;
+      end;
+    end;//while
+
+    DoLadisProbenDuplikate(aAbDatum,
+                           //TLadisProbenDuplikateFn
+                           DupProbeInfo,
+                           //TLadisProbenNullPiFn
+                           DupProbeInfo,
+                           aTraceAction,
+                           aNurInfo
+                           );
+
+    DoLadisPruefsatzDuplikate( aAbDatum,
+                               //TLadisPruefsatzDuplikateFn
+                               DupPruefsatzInfo,
+                               //TTLadisPruefsatzNullPiFn
+                               DupPruefsatzInfo,
+                               aTraceAction,
+                               aNurInfo
+                               );
+    RepairProben(true {Änderungen nicht speichern} );
+  end else
+  begin
+    // Loesche DB-Duplikate
+    fProbeData.LoescheProbenDuplikate(aAbDatum,
+                                      // TAfterDelDup
+                                      procedure(aDelProc: TADOStoredProc)
+                                      begin
+                                        fProbeData.qrProbeDup.First;
+                                        while not fProbeData.qrProbeDup.Eof
+                                        do begin
+                                          try
+                                            if(aDelProc.Locate('Rec_ID',fProbeData.qrProbeDup.FieldByName('Rec_ID').AsInteger,[]))
+                                            then continue;
+
+                                            AddProtokoll(Format('Probe -> DB-Datensatz wurde gelöscht! PI %s war mehrfach vorhanden. - Rec_ID %d',
+                                                               [fProbeData.qrProbeDup.FieldByName('PiNr').AsString,
+                                                                fProbeData.qrProbeDup.FieldByName('REC_ID').AsInteger]));
+                                          finally
+                                            fProbeData.qrProbeDup.Next;
+                                          end;
+                                        end;//while
+                                      end
+                                      );
+
+    fProbeData.LoescheProbePruefauftragDuplikate( aAbDatum,
+                                                  // TAfterDelDup
+                                                  procedure(aDelProc: TADOStoredProc)
+                                                  begin
+                                                    fProbeData.qrProbepruefAuftragDup.First;
+                                                    while not fProbeData.qrProbepruefAuftragDup.Eof
+                                                    do begin
+                                                      try
+                                                        if(aDelProc.Locate('Rec_ID',fProbeData.qrProbepruefAuftragDup.FieldByName('Rec_ID').AsInteger,[]))
+                                                        then continue;
+
+                                                        AddProtokoll(Format('Probe-Prüfauftrag -> DB-Datensatz wurde gelöscht! PI %s und P_Ulfd %d waren mehrfach vorhanden. - Rec_ID %d',
+                                                                            [fProbeData.qrProbepruefAuftragDup.FieldByName('PiNr').AsString,
+                                                                             fProbeData.qrProbepruefAuftragDup.FieldByName('P_Ulfd').AsInteger,
+                                                                             fProbeData.qrProbepruefAuftragDup.FieldByName('REC_ID').AsInteger]));
+                                                      finally
+                                                        fProbeData.qrProbepruefAuftragDup.Next;
+                                                      end;
+                                                    end;//while
+                                                  end
+                                                  );
+
+    fProbeData.LoeschePruefDuplikate( aAbDatum,
+                                      // TAfterDelDup
+                                      procedure(aDelProc: TADOStoredProc)
+                                      begin
+                                        fProbeData.qrPruefDup.First;
+                                        while not fProbeData.qrPruefDup.Eof
+                                        do begin
+                                          try
+                                            if(aDelProc.Locate('Rec_ID',fProbeData.qrPruefDup.FieldByName('Rec_ID').AsInteger,[]))
+                                            then continue;
+
+                                            AddProtokoll(Format('Prüf -> DB-Datensatz wurde gelöscht! PI %s und Ulfd %d waren mehrfach vorhanden. - Rec_ID %d',
+                                                               [fProbeData.qrPruefDup.FieldByName('PiNr').AsString,
+                                                                fProbeData.qrPruefDup.FieldByName('Ulfd').AsInteger,
+                                                                fProbeData.qrPruefDup.FieldByName('REC_ID').AsInteger]));
+                                          finally
+                                            fProbeData.qrPruefDup.Next;
+                                          end;
+                                        end;//while
+                                      end
+                                      );
+    // Loesche Ladis-Proben-Duplikate
+    DoLadisProbenDuplikate(aAbDatum,
+                           //TLadisProbenDuplikateFn
+                           DelProbe,
+                           //TLadisProbenNullPiFn
+                           DelProbe,
+                           aTraceAction,
+                           aNurInfo
+                           );
+
+    // Loesche Ladis-Pruefsatz-Duplikate
+    DoLadisPruefsatzDuplikate( aAbDatum,
+                               //TLadisPruefsatzDuplikateFn
+                               DelPruefsatz,
+                               //TTLadisPruefsatzNullPiFn
+                               DelPruefsatz,
+                               aTraceAction,
+                               aNurInfo
+                               );
+// TODO -cReparatur: Probeprüfauftrag  mit Prüfsatz vergleichen
+//    RepairProben(false {Änderungen speichern} );
+  end;//if
+
+//  for I := 0 to fInfoListe.Count - 1
+//  do Trace(fInfoListe[i]);
+  SaveProtokoll;
+  TDatei.StaticCheckProtokollOrdner(ProtokollOrdner, cProtokollDateiExt);
+end;
+
+procedure TProbeManager.DupProbeInfo(aProbe: TProbe; aLadisActionContext: TLadisActionContext);
+begin
+  if(aLadisActionContext = TLadisActionContext.lacNullPI)
+  then AddProtokoll(Format('Datei: "%s" -> Probe -> Null-PI - Satz-Nr: %d',[aProbe.Datei,aProbe.SatzNr]))
+  else if(aLadisActionContext = TLadisActionContext.lacDuplikat)
+  then AddProtokoll(Format('Datei: "%s" -> Probe -> PI %s ist mehrfach vorhanden!- Satz-Nr: %d',[aProbe.Datei,aProbe.GetPI,aProbe.SatzNr]));
+end;
+
+procedure TProbeManager.DupPruefsatzInfo(aPruefsatz: TPruefsatz; aLadisActionContext: TLadisActionContext);
+begin
+  if(aLadisActionContext = TLadisActionContext.lacNullPI)
+  then AddProtokoll(Format('Datei: "%s" -> Prüfsatz PI oder/und Ulfd ist/sind ungültig! -> PI %s und Ulfd %d - Satz-Nr: %d',
+                           [aPruefsatz.Datei,
+                            aPruefsatz.GetPI,
+                            aPruefsatz.LadisPruefsatz.Ulfd,
+                            aPruefsatz.SatzNr
+                            ]))
+  else if(aLadisActionContext = TLadisActionContext.lacDuplikat)
+  then AddProtokoll(Format('Datei: "%s" -> Prüfsatz -> Datensatz mit PI %s und Ulfd %d ist mehrfach vorhanden! - Satz-Nr: %d',
+                           [aPruefsatz.Datei,
+                            aPruefsatz.GetPI,
+                            aPruefsatz.LadisPruefsatz.Ulfd,
+                            aPruefsatz.SatzNr
+                           ]));
+end;
+
+function TProbeManager.GetProtokollOrdner: string;
+begin
+  result := IncludeTrailingPathDelimiter(IncludeTrailingPathDelimiter(NormDirVz) + 'Repair-Protokolle');
 end;
 
 procedure TProbeManager.LadeEinenPruefauftrag(const aPI: string; aUlfd: Integer);
@@ -639,6 +1209,52 @@ begin
                    mAnalysenName);
 end;
 
+procedure TProbeManager.RepairProben(aNurPruefen: Boolean);
+var
+  I: Integer;
+  mProbePtr : TProbe;
+  mProbenPruefsatzListe: TPruefsatzListe;
+  mSorter : TPruefsatzListe.TSortPI;
+begin
+exit;
+// TODO -cReparatur: RepairProben
+//
+  mProbenPruefsatzListe:= TPruefsatzListe.Create;
+  mSorter := TPruefsatzListe.TSortPI.Create;
+  try
+    fPruefsatzListe.Sort(mSorter);
+    for I := 0 to fProbenListe.Count - 1
+    do begin
+      mProbePtr := fProbenListe[i];
+      mProbenPruefsatzListe.Clear;
+      fPruefsatzListe.ExtractPI(mProbePtr.GetPI,
+                                mProbenPruefsatzListe,
+                                true //ist sortiert
+                                );
+      mProbePtr.Repair(mProbenPruefsatzListe,
+                       aNurPruefen,
+                       fProtokoll);
+    end;//for
+  finally
+    mSorter.Free;
+    mProbenPruefsatzListe.Free;
+  end;
+end;
+
+procedure TProbeManager.SaveProtokoll;
+begin
+  ForceDirectories(ProtokollOrdner);
+
+  if (Trim(fProtokoll.Text) = '')
+
+  then exit;
+
+  fProtokoll.Insert(0,FormatDateTime('dd.mm.yyyy hh:nn:ss', now));
+  fProtokoll.Add('');
+
+  TFile.AppendAllText(TDatei.StaticUniqueFileName(ProtokollOrdner,cProtokollDatei, cProtokollDateiExt,uqfTag),fProtokoll.Text);
+end;
+
 procedure TProbeManager.SetAbbruch(Value: Boolean);
 begin
   fAbbruch := Value;
@@ -670,6 +1286,48 @@ end;
 procedure TProbeManager.SortPruefDataset(const aIndexFieldName: string);
 begin
   LadisDB.mtPruef.IndexFieldNames := aIndexFieldName;
+end;
+
+class procedure TProbeManager.StaticDoRepair(aAbDatum: TDateTime = 0);
+var
+  mProbeManager: TProbeManager;
+  mInifile: TInifile;
+  mNurInfo,
+  mTraceAction,
+  mTageZurueck: integer;
+  s: string;
+  mAbDatum: TDateTime;
+begin
+  mAbDatum := aAbDatum;
+  mTraceAction := 0;
+
+  if(aAbDatum = 0)
+  then begin
+    mInifile := TIniFile.Create(ExtractFilePath(ParamStr(0)) + 'Ladis.ini');
+    try
+      s := mInifile.ReadString('Duplikate','TageZurueckDuplikatKontrolle','180');
+
+      if not TryStrToInt(s,mTageZurueck)
+      then mTageZurueck := 180;
+
+      s := mInifile.ReadString('Duplikate','TraceDuplicateAction','0');
+      TryStrToInt(s,mTraceAction);
+
+      s := mInifile.ReadString('Duplikate','NurInfo','1');
+      TryStrToInt(s,mNurInfo);
+
+      mAbDatum := now - mTageZurueck;
+    finally
+      mInifile.Free;
+    end;
+  end;//if
+
+  mProbeManager := TProbeManager.Create();
+  try
+    mProbeManager.DoRepair(mAbDatum, Boolean(mTraceAction), Boolean(mNurInfo));
+  finally
+    mProbeManager.Free;
+  end;
 end;
 
 class procedure TProbeManager.StaticEvalProbenAbschluss;
@@ -777,9 +1435,13 @@ begin
                                                         then mPrArr[j] := PruefVz.ReadStr(GetPruefKey(mProbensatz.PiDat, mProbensatz.PiLfd, j));
                                                       end; //for
                                                       // Proben-Archiv öffnen
-                                                      OpenArchiv(GetMjAusDat(mProbensatz.PiDat));
-                                                      // Probe in Archiv speichern
-                                                      AddArchiv(mProbensatz, mPrArr);
+                                                      try
+                                                        OpenArchiv(GetMjAusDat(mProbensatz.PiDat));
+                                                        // Probe in Archiv speichern
+                                                        AddArchiv(mProbensatz, mPrArr);
+                                                      finally
+                                                        CloseArchiv();
+                                                      end;
                                                       // Probe aus offenen Daten löschen
                                                       mProbe.LadisProbe := mProbensatz;
                                                       DelOffen(mProbe.SatzNr, mProbensatz, mPrArr);

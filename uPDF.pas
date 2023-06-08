@@ -70,6 +70,7 @@ type
     procedure SpracheNotOk; virtual; abstract;
     procedure ExtractAnalysen(aAnalyseListe: TStringListEx; aDateiIndex, aDateiAnz: Integer; aListeLeeren: Boolean = false);
     procedure ExtractKundeNr(aDateiIndex, aDateiAnz: Integer; out aKundeNr: string);
+    //1 Sucht in der Datei “gtPDFDoc.FileName” nach allen PI-Nummern und gibt sie in „aPiListe“ zurueck.
     procedure ExtractPI(aPiListe: TStringList; aDateiIndex, aDateiAnz: Integer; aListeLeeren: Boolean = false);
     procedure ExtractPruefbericht(aPB_VersandListe: TPbVersandListe; aDateiIndex, aDateiAnz: Integer; aSuchInKeywords: Boolean; aListeLeeren: Boolean = false); overload;
     procedure ExtractPruefbericht(aPbListe: TStringList; aDateiIndex, aDateiAnz: Integer; aListeLeeren: Boolean = false); overload;
@@ -393,6 +394,7 @@ begin
   end;
 end;
 
+//1 Sucht in der Datei “gtPDFDoc.FileName” nach allen PI-Nummern und gibt sie in „aPiListe“ zurueck.
 procedure TPDFdm.ExtractPI(aPiListe: TStringList; aDateiIndex, aDateiAnz: Integer; aListeLeeren: Boolean = false);
 var
   s : string;

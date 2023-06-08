@@ -47,7 +47,7 @@ type
     procedure MakeRow(aZeile: Integer); virtual; abstract;
     procedure PrepExcelZeilen; virtual;
   public
-    constructor Create(const aConnectionString: string); reintroduce;
+    constructor Create(); reintroduce;
     destructor Destroy; override;
     procedure AddExcelExportZeile(aPruefsatz: TPruefsatz; aZeilenData: TObject); virtual; abstract;
     procedure DoFehler; virtual;
@@ -55,7 +55,7 @@ type
     Excel-Datei komplett erstellen.
     }
     function MakeExcel(const aDateiname: string = ''): string;
-    class function StaticMakeExcel(const aConnectionString, aDateiname: string): string; static;
+    class function StaticMakeExcel(aDateiname: string): string; static;
     class procedure StaticTestExcel(aInfo: TStringlistEx); static;
     property FehlerListe: TStringList read fFehlerListe;
   end;
@@ -70,7 +70,7 @@ uses
 {
 ************************************************************************************************************************************************************************************************************************************************** TExportToExcel **************************************************************************************************************************************************************************************************************************************************
 }
-constructor TExportToExcel.Create(const aConnectionString: string);
+constructor TExportToExcel.Create();
 begin
   inherited Create;
   fFehlerListe := TStringList.Create;
@@ -82,7 +82,7 @@ begin
   fDatenListe.Duplicates := TDuplicates.dupIgnore;
   fHeaderLines := 1;
   fExcelZeilen := TStringList.Create;
-  fParameterDB := TParameterDB.Create(aConnectionString);
+  fParameterDB := TParameterDB.Create();
 end;
 
 destructor TExportToExcel.Destroy;
@@ -236,11 +236,11 @@ begin
   fExcelZeilen.Assign(fDatenListe);
 end;
 
-class function TExportToExcel.StaticMakeExcel(const aConnectionString, aDateiname: string): string;
+class function TExportToExcel.StaticMakeExcel(aDateiname: string): string;
 var
   mExportToExcelData: TExportToExcel;
 begin
-  mExportToExcelData := TExportToExcel.Create(aConnectionString);
+  mExportToExcelData := TExportToExcel.Create();
   try
     result := mExportToExcelData.MakeExcel(aDateiname);
   finally

@@ -18,7 +18,7 @@ type
     }
     fLoeschliste: TNummernliste;
   public
-    constructor Create(aOwner: TComponent; const aConnectionString: string); reintroduce;
+    constructor Create(aOwner: TComponent); reintroduce;
     destructor Destroy; override;
     procedure LadeMitarbeiter(aNummer: Integer);
     procedure SaveToDB;
@@ -32,10 +32,10 @@ uses Calls, Typen;
 {
 *********************************************************************************************************************************************************************************************************************************************** TMitarbeiterFormData ***********************************************************************************************************************************************************************************************************************************************
 }
-constructor TMitarbeiterFormData.Create(aOwner: TComponent; const aConnectionString: string);
+constructor TMitarbeiterFormData.Create(aOwner: TComponent);
 begin
   inherited Create(aOwner);
-  fMitarbeiterVerwaltung := TMitarbeiterVerwaltung.Create(aConnectionString);
+  fMitarbeiterVerwaltung := TMitarbeiterVerwaltung.Create();
   fLoeschliste := TNummernliste.Create();
 end;
 

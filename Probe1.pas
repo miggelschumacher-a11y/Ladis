@@ -355,7 +355,7 @@ begin
   ErneutAnzeigen:=false;
   Panel1.Color:=clLime;
   Panel1.Color:=clBtnFace;
-  TPbVersandForm.StaticShow(Main.CurrentConString,Main.PbVersandManager);
+  TPbVersandForm.StaticShow(Main.PbVersandManager);
 //  TStapelAbschlussPB.DoScan(PB_Abschluss);
   ActiveControl:=TreeView;
 end;
@@ -896,7 +896,7 @@ begin
                     DeleteDatenSatz(fPruef,sn);
                     PruefVz.DeleteStr(GetPruefKey(Data.PiDat,Data.PiLfd,i),sn);
                     TryStrToInt64(GetPiKey(Data.PiDat,Data.PiLfd),mPI64);
-                    TLaborDatum.StaticLoescheLaborzeit(Main.CurrentConString, mPI64, i);
+                    TLaborDatum.StaticLoescheLaborzeit(mPI64, i);
                   end;
             end;
     ProbPiVz.DeleteStr(GetPiKey(Data.PiDat,Data.PiLfd),snr);
@@ -943,6 +943,7 @@ begin
   finally
     NetUnlock(fProben,snr,NetJobNr);
   end;
+  AnzeigeRefresh(nil);
 end;
 
 procedure TProbeAuswahl.DelPi(snr:integer);
@@ -2065,7 +2066,7 @@ var st : string;
 begin
   if MerkNode=nil then exit;
   st:=MerkNode.Text;
-  Drucker:=TDru.Create(Main.CurrentConString);
+  Drucker:=TDru.Create();
   Drucker.Reset(0);
   if Lefts(st,cxPIl)=cxPI
     then DruckSub(st)
@@ -2302,7 +2303,7 @@ begin
         DrNr:=2;
         KuNr:=ValNr(InputBox(gx('2524:Prüfbericht an anderen Kunden'),sx1(gx('2525:An welche Kundennummer geht der %1 ?'),cxPB),''));
       end;
-  Drucker:=TDru.Create(Main.CurrentConString);
+  Drucker:=TDru.Create();
   Drucker.Reset(DrNr);
   Drucker.Titel:=gx('2526:Prüfberichte');
   Drucker4:=nil;
@@ -2312,7 +2313,7 @@ begin
          (Strip(WFix.DruckerAnschluss[4])<>Strip(WFix.DruckerAnschluss[2]))
         then
           begin
-            Drucker4:=TDru.Create(Main.CurrentConString);
+            Drucker4:=TDru.Create();
             Drucker4.Reset(4);
             Drucker4.Titel:=gx('2527:PBs');
           end;
@@ -2466,7 +2467,7 @@ begin
   if DrNr>0
     then
       begin
-        Drucker:=TDru.Create(Main.CurrentConString);
+        Drucker:=TDru.Create();
         Drucker.Reset(DrNr);
         Drucker.Titel:=gx('2531:Prüfberichte');
       end;
@@ -2569,7 +2570,7 @@ var DruFrag: TDruckFrage;
           NetUnlock(fProben,sn,NetJobNr);
         end;
     begin
-      Drucker:=TDru.Create(Main.CurrentConString);
+      Drucker:=TDru.Create();
       case Art of
        1 : Drucker.Reset(2);  // Brief
        2 : Drucker.Reset(1);  // Blanko
@@ -2616,7 +2617,7 @@ var DruFrag: TDruckFrage;
       st:=FormDatum(st);
       if Length(Strip(st))=0 then exit;
       st:=GetPiKey(DatumVali(st),1);
-      Drucker:=TDru.Create(Main.CurrentConString);
+      Drucker:=TDru.Create();
       Drucker.Reset(1);  // 1=Brief,2=Blanko,3=Fax
       ProbPbVz.SearchStr(st,snr,found);
       while found do
@@ -2661,7 +2662,7 @@ var DruFrag: TDruckFrage;
             end;
         end;
     begin
-      Drucker:=TDru.Create(Main.CurrentConString);
+      Drucker:=TDru.Create();
       Drucker.Reset(1);  // 1=Brief,2=Blanko,3=Fax
       for snr:=1 to fFilesize(fProben)-1 do
        with Drucker do
@@ -2867,7 +2868,7 @@ var i,j,sn,KuNr : integer;
 begin
   if MerkNode=nil then exit;
   st:=MerkNode.Text;
-  Drucker:=TDru.Create(Main.CurrentConString);
+  Drucker:=TDru.Create();
   Drucker.Titel:=gx('2562:Prüfaufträge');
   Drucker.Reset(0);
   KuNr:=ValNr(Strip(st));  // nur belegt, falls auf Kunde geklickt wurde
@@ -3143,7 +3144,7 @@ begin
         if control=0
           then
             begin
-              Drucker:=TDru.Create(Main.CurrentConString);
+              Drucker:=TDru.Create();
               Drucker.Titel:=gx('2591:Prüfberichte');
               for i:=1 to z do
                 begin
@@ -4556,7 +4557,6 @@ begin
   ErneutAnzeigen:=false;
   Panel1.Color:=clLime;
   Panel1.Color:=clBtnFace;
-//  TPbVersandForm.StaticShow(Main.CurrentConString);
   TStapelAbschlussPB.DoScan(PB_Abschluss);
   ActiveControl:=TreeView;
 end;
@@ -4757,7 +4757,7 @@ begin
   if MerkPbStl.Count>0
     then
       begin
-        Drucker:=TDru.Create(Main.CurrentConString);
+        Drucker:=TDru.Create();
         Drucker.Reset(0);
         Drucker.Titel:=gx('2670:Proben-Abschlüsse');
         with Drucker do
@@ -5113,7 +5113,7 @@ begin
   Combo.Free;
   if UnterschriftNr<0 then exit;
   Clear(PSatz,Sizeof(PSatz));
-  Drucker:=TDru.Create(Main.CurrentConString);
+  Drucker:=TDru.Create();
   Drucker.Reset(0);
   Drucker.Titel:=gx('2694:Prüfbericht-Abschlüsse');
   {Zusammenfassung(false,Data.KundenNummer0,UnterschriftNr,Data,PSatz,Drucker);
@@ -5959,7 +5959,7 @@ procedure TProbeAuswahl.ListederoffenenPVerstellen1Click(Sender: TObject);
         Stl : TStringlist;
         Drucker : TDru;
     begin
-      Drucker:=TDru.Create(Main.CurrentConString);
+      Drucker:=TDru.Create();
       Drucker.Reset(0);
       Drucker.Titel:=sx1(gx('2721:Offene %1'),cxPV);
       Application.CreateForm(TInfoTextanzeige,Info);

@@ -9,9 +9,8 @@ type
   TArtikelManager = class(TInterfacedObject)
   private
     fArtikelListe: TArtikelListe;
-    fConString: string;
   public
-    constructor Create(const aConString: string);
+    constructor Create;
     destructor Destroy; override;
     {{
     In Lafaktu/Ladis werden die Artikel in der Lagertabelle verwaltet.
@@ -29,11 +28,10 @@ uses Typen, uInfoTextManager, Calls, Sonstig;
 {
 ************************************************************************************************************************************************************************************************************************************************* TArtikelManager **************************************************************************************************************************************************************************************************************************************************
 }
-constructor TArtikelManager.Create(const aConString: string);
+constructor TArtikelManager.Create;
 begin
   inherited Create;
   fArtikelListe := TArtikelListe.Create();
-  fConString := aConString;
 end;
 
 destructor TArtikelManager.Destroy;

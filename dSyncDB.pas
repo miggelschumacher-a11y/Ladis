@@ -11,15 +11,16 @@ type
                                genGenehmigt
                              );
   TSyncData = class(TDataModule)
-    DB: TADOConnection;
     qrAuftraege: TADOQuery;
-    prcProbenExtraFields: TADOStoredProc;
+    prc_IU_ProbenExtraFields: TADOStoredProc;
     prcD_wpbverlauf_Genehmigung: TADOStoredProc;
     prcIU_wpbverlauf: TADOStoredProc;
     prcU_wpbverlauf_Genehmigung: TADOStoredProc;
-    procedure DBBeforeConnect(Sender: TObject);
-    procedure DataModuleCreate(Sender: TObject);
+    prc_D_ProbenExtraFields: TADOStoredProc;
+    Connection: TADOConnection;
+    procedure DBxxxBeforeConnect(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
+    procedure ConnectionBeforeConnect(Sender: TObject);
   private
     fWhereSql: TStringList;
     fProbe: TProbe;
@@ -32,14 +33,17 @@ type
     procedure PrepVersionWhereSql;
     procedure PrepStatusWhereSql(aStatus: array of TGenehmigungAenderStatus); overload;
   public
+    constructor Create(aOwner: TComponent); reintroduce;
     function LadeDaten(aQuery: TADOQuery; const aPI: string; aStatus: array of TGenehmigungAenderStatus; aPB: Int64; aPbVersionInt, aULfd: integer): Boolean;
     function LadeProbe(aPI: int64; aStatus: array of TGenehmigungAenderStatus): Boolean;
     class procedure StaticGenehmigungPruefAuftraege(aProbenSatzNr, aMonatJahr: Integer; var aData: ProbenType; aStatus: array of TGenehmigungAenderStatus; aResetChangeStatus: Boolean; aUlfd: Integer = 0); reintroduce;
     class procedure StaticLoescheGenehmigung(const aPI: string; aUlfd: Integer);
     class procedure StaticGenehmigungPruefAuftrag(var aData: ProbenType; aPruefSatz: TPruefsatz; aResetChangeStatus: Boolean);
     procedure GenehmigungPruefAuftraege(var aData: ProbenType; aStatus: array of TGenehmigungAenderStatus; aResetChangeStatus: Boolean; aUlfd: Integer = 0);
+    procedure DeleteExtraFields(const aPI: string);
     function SetExtraFields(const aPI: string; aDruckKz, aOnHold, aNachMuster, aSPBVers: Integer; const aSPB_PAs: string; aSPB_Dat: TDatetime; const aSPB_Beurteilung: string; aRecID: Integer = 0): Integer;
-    class function StaticSetExtraFields(const aPI: string; aDruckKz, aOnHold, aNachMuster, aSPBVers: Integer; const aSPB_PAs: string; aSPB_Dat: TDatetime; const aSPB_Beurteilung: string; aRecID: Integer = 0): Integer; static;
+    class procedure StaticDeleteExtraFields(const aPI: string); static;
+    class function StaticSetExtraFields(aConnection: TAdoConnection; const aPI: string; aDruckKz, aOnHold, aNachMuster, aSPBVers: Integer; const aSPB_PAs: string; aSPB_Dat: TDatetime; const aSPB_Beurteilung: string; aRecID: Integer = 0): Integer; static;
     class function StaticLadeNotizenProbenAnalyse(aPI: Int64; aUlfd: Integer; var aNotizen: string): Boolean; static;
     class procedure StaticSetGenehmigt(const aPI: string; aUlfd: Integer; aPbNr: int64; aPbKorrNr, aGenehmigt, aMitarbeiterNr: Integer; aDatum: TDatetime; aStatus: TGenehmigungAenderStatus = genKeineAenderung); static;
     procedure SetGenehmigt(const aPI: string; aUlfd: Integer; aPbNr: int64; aPbKorrNr, aGenehmigt, aMitarbeiterNr: Integer; aDatum: TDatetime; aStatus: TGenehmigungAenderStatus = genKeineAenderung);
@@ -64,8 +68,10 @@ uses Funktion, Calls, Variants, JclStrings, uConvertDatum, Sonstig, dDB, uExcept
 {
 **************************************************************************************************************************************************************************************************************************************************** TSyncData *****************************************************************************************************************************************************************************************************************************************************
 }
-procedure TSyncData.DataModuleCreate(Sender: TObject);
+constructor TSyncData.Create(aOwner: TComponent);
 begin
+  inherited Create(aOwner);
+
   fWhereSql := TStringList.Create;
   fProbe := TProbe.Create;
 end;
@@ -76,9 +82,9 @@ begin
   fProbe.Free;
 end;
 
-procedure TSyncData.DBBeforeConnect(Sender: TObject);
+procedure TSyncData.DBxxxBeforeConnect(Sender: TObject);
 begin
-  DB.ConnectionString := Main.CurrentConString;
+//  DB.ConnectionString := Main.CurrentConString;
 //  TMain.LogEvent('procedure TSyncData.DBBeforeConnect -> Conn-String: ' +DB.ConnectionString);
 end;
 
@@ -91,6 +97,17 @@ begin
   except
     on E: Exception
     do ELadisException.Create('TSyncData.Delete' +#13#10+ E.Message);
+  end;
+end;
+
+procedure TSyncData.DeleteExtraFields(const aPI: string);
+begin
+  try
+    prc_D_ProbenExtraFields.Parameters.ParamByName('@PINr').value := aPI;
+    prc_D_ProbenExtraFields.ExecProc;
+  except
+    on E:Exception
+    do raise ELadisException.Create('TSyncData.DeleteExtraFields'+#13#10+E.Message);
   end;
 end;
 
@@ -135,7 +152,7 @@ begin
     end;//if
   except
     on E : Exception
-    do LadisMessage(['TSynData.SyncGenehmigungPruefAuftraege',E.Message],mtWarning);
+    do LadisMessage(['TSynData.GenehmigungPruefAuftraege',E.Message],mtWarning);
   end;
 end;
 
@@ -445,20 +462,20 @@ end;
 function TSyncData.SetExtraFields(const aPI: string; aDruckKz, aOnHold, aNachMuster, aSPBVers: Integer; const aSPB_PAs: string; aSPB_Dat: TDatetime; const aSPB_Beurteilung: string; aRecID: Integer = 0): Integer;
 begin
   try
-    prcProbenExtraFields.Parameters.ParamByName('@PINr').value := aPI;
-    prcProbenExtraFields.Parameters.ParamByName('@DruckKz').value := aDruckKz;
-    prcProbenExtraFields.Parameters.ParamByName('@OnHold').value := aOnHold;
-    prcProbenExtraFields.Parameters.ParamByName('@Nachmuster').value := aNachmuster;
-    prcProbenExtraFields.Parameters.ParamByName('@SPBVers').value := aSPBVers;
-    prcProbenExtraFields.Parameters.ParamByName('@SPB_PAs').value := aSPB_PAs;
+    prc_IU_ProbenExtraFields.Parameters.ParamByName('@PINr').value := aPI;
+    prc_IU_ProbenExtraFields.Parameters.ParamByName('@DruckKz').value := aDruckKz;
+    prc_IU_ProbenExtraFields.Parameters.ParamByName('@OnHold').value := aOnHold;
+    prc_IU_ProbenExtraFields.Parameters.ParamByName('@Nachmuster').value := aNachmuster;
+    prc_IU_ProbenExtraFields.Parameters.ParamByName('@SPBVers').value := aSPBVers;
+    prc_IU_ProbenExtraFields.Parameters.ParamByName('@SPB_PAs').value := aSPB_PAs;
 
     if(not SameText(DateToStr(aSPB_Dat), '30.12.1899'))
-    then prcProbenExtraFields.Parameters.ParamByName('@SPB_Dat').value := aSPB_Dat
-    else prcProbenExtraFields.Parameters.ParamByName('@SPB_Dat').value := NULL;
+    then prc_IU_ProbenExtraFields.Parameters.ParamByName('@SPB_Dat').value := aSPB_Dat
+    else prc_IU_ProbenExtraFields.Parameters.ParamByName('@SPB_Dat').value := NULL;
 
-    prcProbenExtraFields.Parameters.ParamByName('@SPB_Beurteilung').value := JclStrings.StrLeft(aSPB_Beurteilung,2000);
-    prcProbenExtraFields.ExecProc;
-    result := prcProbenExtraFields.Parameters.ParamByName('@RecID').value;
+    prc_IU_ProbenExtraFields.Parameters.ParamByName('@SPB_Beurteilung').value := JclStrings.StrLeft(aSPB_Beurteilung,2000);
+    prc_IU_ProbenExtraFields.ExecProc;
+    result := prc_IU_ProbenExtraFields.Parameters.ParamByName('@RecID').value;
   except
     on E:Exception
     do raise ELadisException.Create('TSyncData.SetExtraFields'+#13#10+E.Message);
@@ -497,6 +514,18 @@ begin
   except
     on E:Exception
     do raise ELadisException.Create('TSyncData.SetGenehmigt'+#13#10+E.Message);
+  end;
+end;
+
+class procedure TSyncData.StaticDeleteExtraFields(const aPI: string);
+var
+  mSyncData : TSyncData;
+begin
+  mSyncData := TSyncData.Create(nil);
+  try
+    mSyncData.DeleteExtraFields(aPI);
+  finally
+    mSyncData.Free;
   end;
 end;
 
@@ -564,12 +593,18 @@ begin
   end;
 end;
 
-class function TSyncData.StaticSetExtraFields(const aPI: string; aDruckKz, aOnHold, aNachMuster, aSPBVers: Integer; const aSPB_PAs: string; aSPB_Dat: TDatetime; const aSPB_Beurteilung: string; aRecID: Integer = 0): Integer;
+class function TSyncData.StaticSetExtraFields(aConnection: TAdoConnection; const aPI: string; aDruckKz, aOnHold, aNachMuster, aSPBVers: Integer; const aSPB_PAs: string; aSPB_Dat: TDatetime; const aSPB_Beurteilung: string; aRecID: Integer = 0): Integer;
 var
   mSyncData : TSyncData;
 begin
   mSyncData := TSyncData.Create(nil);
   try
+    mSyncData.qrAuftraege.Connection := aConnection;
+    mSyncData.prc_IU_ProbenExtraFields.Connection := aConnection;
+    mSyncData.prcD_wpbverlauf_Genehmigung.Connection := aConnection;
+    mSyncData.prcIU_wpbverlauf.Connection := aConnection;
+    mSyncData.prcU_wpbverlauf_Genehmigung.Connection := aConnection;
+    mSyncData.prc_D_ProbenExtraFields.Connection := aConnection;
     result := mSyncData.SetExtraFields(aPI,aDruckKz, aOnHold, aNachMuster, aSPBVers, aSPB_PAs, aSPB_Dat, aSPB_Beurteilung, aRecID);
   finally
     mSyncData.Free;
@@ -586,6 +621,11 @@ begin
   finally
     mSyncData.Free;
   end;
+end;
+
+procedure TSyncData.ConnectionBeforeConnect(Sender: TObject);
+begin
+  Connection.ConnectionString := DataDB.MainCon.ConnectionString;
 end;
 
 //function TSyncData.NeuPbVerlauf(aDatumZeitE, aDatumZeitL: TDatetime; aPbNr: Int64; aPbKorrNr, aPA: Integer; aPI: Int64; aUlfd, aAnalyseNr, aKundeNr, aLaborleiter, aPbWesen, aGenehmigt, aGenehmigtWer: Integer; aGenehmigtDat: TDatetime; const aKommentar: string; aTerminDatum: TDatetime; aAenderStatus: TGenehmigungAenderStatus): Integer;
@@ -668,6 +708,12 @@ end;
 
 
 end.
+
+
+
+
+
+
 
 
 

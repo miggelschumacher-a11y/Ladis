@@ -514,6 +514,7 @@ type
     CLEAN_RESULTS      : boolean;
     fLafaktuExport     : boolean;                                               //MS 08.03.2023
     fEvalPA            : boolean;                                               //MS 24.04.2023
+    fRepair            : boolean;                                               //MS 01.06.2023
     procedure ThreadBeenden(aThread : TBasisThread);
     class procedure LogEvent(const aLog : string);
     function CheckUniqueUser:Boolean;
@@ -549,7 +550,8 @@ uses
 // uPrintPDF,
  ShellApi, uWirkstoffForm,   System.IOUtils, uMitarbeiterOrdner, uKonfig, uPbVersandForm, uException, uLafaktuManager,
   Probe4, JclSysInfo, uPbVersand, uPruefsatz, Math, uLafaktuExportForm,
-  uPruefBrow, Kunden2, uGlimsImportForm, uMailManager, uAutoActionDB, uProbeManager, uLadisProgressForm, uVorblattManager;
+  uPruefBrow, Kunden2, uGlimsImportForm, uMailManager, uAutoActionDB, uProbeManager, uLadisProgressForm, uVorblattManager,
+  dDB, uMethodenManager;
 
 
 {$R *.DFM}
@@ -704,10 +706,7 @@ var
   mInfo: TStringlist;
   mCheckDateiParameter : TCheckDateiParameter;
 begin
-  if prpDevMode then
-    mCheckDateiParameter := TCheckDateiParameter.Create(prpConnectionString02)
-  else
-    mCheckDateiParameter := TCheckDateiParameter.Create(prpConnectionString01);
+  mCheckDateiParameter := TCheckDateiParameter.Create();
 
   mInfo := TStringList.Create;
   try
@@ -1507,6 +1506,17 @@ begin
     tmpIniKey := Trim(mIniFile.ReadString(mCurrEnvironment,'DevelopingMode', ''));
     prpDevMode := tmpIniKey = 'true';
 
+
+    if not Assigned(DataDB)
+    // then Application.CreateForm(TDataDB,DataDB);
+    then DataDB :=  TDataDB.Create(self);
+
+    if not Assigned(gMethodenManager)
+    then gMethodenManager:= TMethodenManager.Create(Application);
+
+    DataDB.MainCon.Close;
+    DataDB.MainCon.Open;
+
     mOrgHandlerSelecTestDB := mnTestDB.OnClick;
     mnTestDB.OnClick := nil;
     mOrgHandlerSelecProduktionDB := mnProduktionDB.OnClick;
@@ -1517,8 +1527,7 @@ begin
     mnProduktionDB.OnClick := mOrgHandlerSelecProduktionDB;
 
     if (mStartEvalDB = true)
-    then fEvalDB := TEvalDB.CreateEvalDB(self.CurrentConString,
-                                         cOnEvalDB_Info,
+    then fEvalDB := TEvalDB.CreateEvalDB(cOnEvalDB_Info,
                                          Application.MainFormHandle,
                                          prpDevMode,
                                          Trim(Trim(Zugriff.Vorname) + ' ' + Trim(Zugriff.Nachname)),
@@ -1526,17 +1535,17 @@ begin
                                          PbVersandManager.OutOrdner);
 
     if (mStartPrognose = true)
-    then fPrognoseDB := TPrognoseDB.Create(CurrentConString);
+    then fPrognoseDB := TPrognoseDB.Create(DataDB.MainCon);
 
     if (mStartVersandOrdner = true)
-    then fPbVersandOrdner := TPbVersandOrdner.Create(CurrentConString,
-                                                     PbVersandManager.OutOrdner,
+    then fPbVersandOrdner := TPbVersandOrdner.Create(PbVersandManager.OutOrdner,
                                                      TPbVersandManager.StaticGetLocalOUT,
                                                      Zugriff.Nummer,
                                                      fPbVersandManager);
 
     if (mStartAutoActionThread = true)
-    then fAutoActionThread := TAutoActionThread.Create(Zugriff.Nummer,CurrentConString);
+    then fAutoActionThread := TAutoActionThread.Create(Zugriff.Nummer);
+
   finally
     mIniFile.Free;
   end;
@@ -1845,7 +1854,7 @@ var i,j : integer;
           if (PCListe[j].Belegt=1) and
               (not (Exp_Daten or FTP_Daten or FTP_Transfer or IMPORT_GLIMS
                     or INAUS_Dateien or XML_PBEXPORT or XML_PBEXPALL or LAFAKTU_BUCHUNG or fLafaktuExport or fEvalPA
-                    or XML_PDFBATCH or SENDTAGPINACHDB or fTagesstatistikInDB )) //XF 30.09.2016
+                    or XML_PDFBATCH or SENDTAGPINACHDB or fTagesstatistikInDB or fRepair )) //XF 30.09.2016
           then
             begin
               FileClose(fh); fh:=0;
@@ -1906,7 +1915,7 @@ begin
   setConnectionString;
   fLogUserData := TLogUserData.Create(self);
   fInfoTextListe := TInfoTextManager.Create;
-  fPbVersandManager := TPbVersandManager.Create(CurrentConString,TPbVersandManager.StaticGetLocalOUT);
+  fPbVersandManager := TPbVersandManager.Create(DataDB.MainCon,TPbVersandManager.StaticGetLocalOUT);
   //
   STOP_BEFEHL := false; //XF 08.05.2015
   //
@@ -2068,6 +2077,7 @@ begin
         LAFAKTU_BUCHUNG := false;
         fLafaktuExport := false;
         fEvalPA := false;
+        fRepair := false;
         FIXPARA_PREIS_KUNDE := false;
         AUTO_ACTION := false;
         CLEAN_RESULTS := false;
@@ -2096,7 +2106,8 @@ begin
             if st='/AUTO_ACTION' then AUTO_ACTION := True;                      //MS 11.01.2021
             if st='/LAFAKTU_BUCHUNG' then LAFAKTU_BUCHUNG := True;              //MS 26.09.2022
             if st='/LAFAKTU_EXPORT' then fLafaktuExport := True;                //MS 08.03.2023
-            if st='/EVAL_PA' then fEvalPA := True;                               //MS 24.04.2023
+            if st='/EVAL_PA' then fEvalPA := True;                              //MS 24.04.2023
+            if st='/REPARATUR' then fRepair:= True;                             //MS 01.06.2023
 
 
 //XF 17.12.2014 Beginn
@@ -2148,6 +2159,7 @@ begin
                   and not LAFAKTU_BUCHUNG
                   and not fLafaktuExport
                   and not fEvalPA
+                  and not fRepair
                   and not FIXPARA_PREIS_KUNDE
                   and not CLEAN_RESULTS
                   and not AUTO_ACTION
@@ -2242,6 +2254,7 @@ begin
      (not LAFAKTU_BUCHUNG)and
      (not fLafaktuExport) and
      (not fEvalPA) and
+     not fRepair and
      (not AUTO_ACTION) and
      (not PAKET_INIT) and
      (not SENDTAGPINACHDB) then
@@ -2381,14 +2394,9 @@ var i : integer;
         end;
 
     begin
-      if not Assigned(fPrognoseDB) then
-      begin
-        if prpDevMode then
-          fPrognoseDB := TPrognoseDB.Create(prpConnectionString02)
-        else
-          fPrognoseDB := TPrognoseDB.Create(prpConnectionString01);
-      end;
-
+      if not Assigned(fPrognoseDB)
+      // fPrognoseDB ist ein Thread, der seine eigene Connection verwendet
+      then fPrognoseDB := TPrognoseDB.Create();
 
       for sn:=1 to 99 do
         if FileExists(NormDirVz+'DEFFP'+Stri(sn)+'.DES')     //##
@@ -2999,6 +3007,7 @@ begin
   Visible:=true;        // aber nicht sichtbar, rechts versteckt
   NetUnlock(-1,-1,-1);  // vergessene Locks erst einmal freigeben
   fTagesstatistikInDB := false;
+  DataDB.MainCon.Open;
   st:=ExtractFileDir(paramstr(0));
   i:=pos(':\',st); if i>0 then delete(st,i+2,255) else st:='C:\';
   st:=st+#0;
@@ -3033,6 +3042,7 @@ begin
      or LAFAKTU_BUCHUNG // MS 26.09.2022
      or fLafaktuExport // MS 08.03.2023
      or fEvalPA // MS 24.04.2023
+     or fRepair // MS 01.06.2023
      or (INAUS_Dateien)
      or (XML_PBEXPORT)
      or (XML_PDFBATCH)
@@ -3094,15 +3104,14 @@ begin
         // Thread-Init
         //fPbEmailVersand := TPbEmailVersand.Create(CurrentConString);
         // Thread-Init
-        fPbVersandOrdner := TPbVersandOrdner.Create(CurrentConString, mPbOutOrdner,TPbVersandManager.StaticGetLocalOUT,Zugriff.Nummer, fPbVersandManager );
-        tmPbVersandOrdner.Interval := TKonfig.StaticHoleArchivOrdnerIntervall(CurrentConString);
+        fPbVersandOrdner := TPbVersandOrdner.Create(mPbOutOrdner,TPbVersandManager.StaticGetLocalOUT,Zugriff.Nummer, fPbVersandManager );
+        tmPbVersandOrdner.Interval := TKonfig.StaticHoleArchivOrdnerIntervall();
         tmPbVersandOrdner.Enabled := (Trim(mPbOutOrdner) <> '');
 
-        fAutoActionThread := TAutoActionThread.Create(Zugriff.Nummer,CurrentConString);
+        fAutoActionThread := TAutoActionThread.Create(Zugriff.Nummer);
 
         if not Assigned(fEvalDB)
-        then fEvalDB := TEvalDB.CreateEvalDB(self.CurrentConString,
-                                             cOnEvalDB_Info,
+        then fEvalDB := TEvalDB.CreateEvalDB(cOnEvalDB_Info,
                                              Application.MainFormHandle,
                                              prpDevMode,
                                              Trim(Trim(Zugriff.Vorname) + ' ' + Trim(Zugriff.Nachname)),
@@ -3138,7 +3147,8 @@ begin
   //XF 07.04.2015 Beginn
   if (not Exp_Daten) and (not FTP_Daten) and (not FTP_Transfer) and (not INAUS_Dateien) and
      (not XML_PBEXPORT) and (not XML_PDFBATCH) and (not SENDTAGPINACHDB)
-     and (not IMPORT_GLIMS) and (not LAFAKTU_BUCHUNG) and not fTagesstatistikInDB and not fLafaktuExport and not fEvalPA then
+     and (not IMPORT_GLIMS) and (not LAFAKTU_BUCHUNG) and not fTagesstatistikInDB and not fLafaktuExport
+     and not fEvalPA and fRepair then
   begin
     if (Legitimation=-1) and (Passwort.Zugriff.Nummer=0) then
     begin
@@ -3385,7 +3395,7 @@ begin
 
   if fLafaktuExport then
   begin
-    TLafaktuManager.StaticDoAutoExport(CurrentConString);
+    TLafaktuManager.StaticDoAutoExport();
     Close;
     Application.Terminate;
     exit;
@@ -3393,7 +3403,8 @@ begin
 
   if fEvalPA then
   begin
-    TPerformanceInfoData.StaticDoEvalPA(CurrentConString);
+    { TODO : fEvalPA }
+    TPerformanceInfoData.StaticDoEvalPA(DataDB.MainCon);
     Close;
     Application.Terminate;
     exit;
@@ -3401,16 +3412,25 @@ begin
 
   if IMPORT_GLIMS then
   begin
-    TGlimsAktion.StaticImport(CurrentConString);
+    { TODO : IMPORT_GLIMS }
+    TGlimsAktion.StaticImport(DataDB.MainCon);
     Close;
     Application.Terminate;
     exit;
   end;  //if
 
+  if fRepair then
+  begin
+    TProbeManager.StaticDoRepair();
+    Close;
+    Application.Terminate;
+    exit;
+  end;  //if
+
+
   if LAFAKTU_BUCHUNG then
   begin
-    TLafaktuManager.StaticAuswertWirtschaftsprueferDB(CurrentConString,
-                                                      true, // AUTO-RUN
+    TLafaktuManager.StaticAuswertWirtschaftsprueferDB(true, // AUTO-RUN
                                                       IncludeTrailingPathDelimiter(NormDirVz)+'Reporting\FiBu Übergabe\2015\'
                                                      );
     Close;
@@ -3431,11 +3451,7 @@ begin
 
   if AUTO_ACTION then
   begin
-    if prpDevMode then
-      TAutoActionManager.StaticExecute(prpConnectionString02)
-    else
-      TAutoActionManager.StaticExecute(prpConnectionString01);
-
+    TAutoActionManager.StaticExecute();
     Close;
     Application.Terminate;
     exit;
@@ -3796,6 +3812,9 @@ begin  // beim Abschluss dieser Hauptmaske sind bereits alle anderen Komponenten
   if Assigned(fPbVersandManager)
   then FreeAndNil(fPbVersandManager);
 
+  if Assigned(fAutoActionThread)
+  then ThreadBeenden(fAutoActionThread);
+
   sh:=ExcludeTrailingBackslash(ExtractFilePath(ParamStr(0)));
   ChDir(sh);
   if FileExists('ISEBManu.bat')  //## irgendwelche Fernsteuer-Befehle ausführen
@@ -3870,7 +3889,7 @@ end;
 
 procedure TMain.FoodLimsImport1Click(Sender: TObject);
 begin
-  TGlimsImportForm.StaticShow(Application, CurrentConString);
+  TGlimsImportForm.StaticShow(Application) ;
 end;
 
 procedure TMain.FormActivate(Sender: TObject);
@@ -3992,10 +4011,7 @@ end;
 
 procedure TMain.mnMesswertImportInfoClick(Sender: TObject);
 begin
-  if prpDevMode then
-    TMesswertInfoForm.StaticShowMesswertInfo(self.prpConnectionString02)
-  else
-    TMesswertInfoForm.StaticShowMesswertInfo(self.prpConnectionString01);
+  TMesswertInfoForm.StaticShowMesswertInfo()
 end;
 
 procedure TMain.mnParameterKundeClick(Sender: TObject);
@@ -4017,10 +4033,7 @@ begin
     exit;
   end;
 
-  if prpDevMode then
-    TPreisForm.StaticShowPreise(prpConnectionString02)
-  else
-    TPreisForm.StaticShowPreise(prpConnectionString01);
+  TPreisForm.StaticShowPreise();
 end;
 
 procedure TMain.mnProbenabschlussClick(Sender: TObject);
@@ -4073,9 +4086,7 @@ end;
 
 procedure TMain.mnWirkstoffVerwaltungClick(Sender: TObject);
 begin
-  if(prpDevMode)
-  then TWirkstoffForm.StaticShow(prpConnectionString02)
-  else TWirkstoffForm.StaticShow(prpConnectionString01);
+  TWirkstoffForm.StaticShow()
 end;
 
 procedure TMain.LiesMichClick(Sender: TObject);
@@ -4200,14 +4211,7 @@ begin
   mVondatum := IncMonth(now,-mAnzahlMonate);
   DecodeDate(mVonDatum, mJahr, mMonat, mTag);
   mVonDatum := EncodeDate(mJahr, mMonat, 1);
-  if prpDevMode then
-    TPrognose.StaticDoPrognoseZeitraum(prpConnectionString02,
-                                       Strip(Zugriff.Nachname)+','+Strip(Zugriff.Vorname),
-                                       mVondatum)
-  else
-    TPrognose.StaticDoPrognoseZeitraum(prpConnectionString01,
-                                       Strip(Zugriff.Nachname)+','+Strip(Zugriff.Vorname),
-                                       mVonDatum)
+  TPrognose.StaticDoPrognoseZeitraum(mVondatum);
 end;
 
 procedure TMain.Programmtest1Click(Sender: TObject);
@@ -4452,7 +4456,7 @@ var y : integer;
     Drucker : TDru;
     bm : TBitmap;
 begin
-  Drucker:=TDru.Create(Main.CurrentConString);
+  Drucker:=TDru.Create();
   Drucker.Titel:='Barcode';
   Drucker.Reset(0);
   Drucker.Startpage(2,0,0);
@@ -4588,7 +4592,7 @@ var i : integer;
     Drucker : TDru;
     bm : TBitmap;
 begin
-  Drucker:=TDru.Create(Main.CurrentConString);
+  Drucker:=TDru.Create();
   Drucker.Reset(0);
   Drucker.StartPage(2,0,0);
   Drucker.PrintStand('Schriftzeichen');
@@ -4661,7 +4665,7 @@ var bm : TBitmap;
 begin
   bm:=TBitmap.Create;
   bm.LoadFromFile('bmtest.bmp');
-  Drucker:=TDru.Create(Main.CurrentConString);
+  Drucker:=TDru.Create();
   Drucker.Reset(0);
   Drucker.StartPage(2,0,0);
   Drucker.SetSchrift(40,0,0,'Arial');
@@ -7373,13 +7377,10 @@ begin
             WinSet(gx('5714:Prüfberichte heute: ') + Stri(PBsHeute));
             WinShowIcon(0,1,control);
           end
-          else
-          begin
-            if prpDevMode then
-              TPerformanceInfoData.StaticSetBelegInfo(prpConnectionString02, PIsHeute,PBsHeute, mAnalysenHeute)
-            else
-              TPerformanceInfoData.StaticSetBelegInfo(prpConnectionString01, PIsHeute,PBsHeute, mAnalysenHeute);
-          end;
+          else TPerformanceInfoData.StaticSetBelegInfo(PIsHeute,
+                                                       PBsHeute,
+                                                       mAnalysenHeute,
+                                                       DataDB.MainCon);
       end
     else
       begin
@@ -7400,7 +7401,7 @@ begin
 
         zb_ITK:=0; zi_ITK:=0; zm_ITK:=0;
         z0_ITK:=0; z1_ITK:=0; z2_ITK:=0; z3_ITK:=0;
-        Drucker:=TDru.Create(Main.CurrentConString);
+        Drucker:=TDru.Create();
         with Drucker do
           begin
             Drucker.Reset(0);
@@ -7789,7 +7790,7 @@ begin
   if (DruckArt and 1)>0
     then
       begin
-        Drucker:=TDru.Create(Main.CurrentConString);
+        Drucker:=TDru.Create();
         Drucker.Reset(0);
         Drucker.Titel:=gx('186:Auswertung');
       end;
@@ -8846,7 +8847,7 @@ begin
         if (DruckArt and 1)>0
           then
             begin
-              Drucker:=TDru.Create(Main.CurrentConString);
+              Drucker:=TDru.Create();
               Drucker.Reset(0);
               Drucker.Titel:=gx('259:Auswertung');
             end;
@@ -9033,7 +9034,7 @@ begin
     end;
   Info.Up;
 
-  Drucker:=TDru.Create(Main.CurrentConString);
+  Drucker:=TDru.Create();
   Drucker.Reset(0);
   Drucker.Titel:=gx('273:Auswertung');
   with Drucker do
@@ -9401,7 +9402,7 @@ begin
     if (DruckArt and 1)>0
       then
         begin
-          Drucker:=TDru.Create(Main.CurrentConString);
+          Drucker:=TDru.Create();
           Drucker.Reset(0);
           Drucker.Titel:=gx('297:Auswertung');
         end;
@@ -9444,8 +9445,7 @@ begin
     exit;
   end;
 
-  TLafaktuManager.StaticAuswertWirtschaftsprueferDB(CurrentConString,
-                                                    false, // Kein AUTO-RUN
+  TLafaktuManager.StaticAuswertWirtschaftsprueferDB(false, // Kein AUTO-RUN
                                                     IncludeTrailingPathDelimiter(NormDirVz)+'Reporting\FiBu Übergabe\2015\');
 end;
 
@@ -9457,9 +9457,8 @@ begin
     exit;
   end;
 
-  TLafaktuManager.StaticAuswertWirtschaftsprueferCSV(CurrentConString,
-                                                    false, // Kein AUTO-RUN
-                                                    IncludeTrailingPathDelimiter(NormDirVz)+'Reporting\FiBu Übergabe\2015\');
+  TLafaktuManager.StaticAuswertWirtschaftsprueferCSV(false, // Kein AUTO-RUN
+                                                     IncludeTrailingPathDelimiter(NormDirVz)+'Reporting\FiBu Übergabe\2015\');
 end;
 
 procedure TMain.DoppeltePBNummernsuchen1Click(Sender: TObject);
@@ -9858,7 +9857,7 @@ begin
   if (DruckArt and 1)>0
     then
       begin
-        Drucker:=TDru.Create(Main.CurrentConString);
+        Drucker:=TDru.Create();
         Drucker.Reset(0);
         Drucker.Titel:=gx('353:Auswertung');
       end;
@@ -10412,7 +10411,7 @@ begin
     exit;
   end;
 
-  TLafaktuExportForm.StaticShowForm(CurrentConString);
+  TLafaktuExportForm.StaticShowForm();
 //    TLafaktuManager.StaticDoExport(CurrentConString,
 //                                   //  2019,2019,
 //                                   2020,yearof(now),
@@ -10535,7 +10534,8 @@ begin
       mEingabenListe.Add(mIntWert);
     until (mEingabenListe.Count >= 2);
 
-    TPerformanceInfoData.StaticEvalData(CurrentConString,mEingabenListe[0],mEingabenListe[1]);
+    TPerformanceInfoData.StaticEvalData(mEingabenListe[0],
+                                        mEingabenListe[1]);
   finally
     mEingabenListe.Free;
   end;
@@ -11700,7 +11700,7 @@ begin
   if (DruckArt and 1)>0
     then
       begin
-        Drucker:=TDru.Create(Main.CurrentConString);
+        Drucker:=TDru.Create();
         Drucker.Reset(0);
         Drucker.Titel:=gx('372:Auswertung');
       end;
@@ -13708,7 +13708,7 @@ begin
   if mj>0
     then begin OpenArchiv(mj); fp:=fArProben; fp2:=fArPruef; end
     else begin fp:=fProben; fp2:=fPruef; end;
-  Drucker:=TDru.Create(Main.CurrentConString);
+  Drucker:=TDru.Create();
   Drucker.Reset(0);
   Drucker.Titel:='Inhalt Probe.des';
   with Drucker do
@@ -13878,7 +13878,7 @@ begin
   if mj>0 then if ArchivExists(mj)=false then begin ZurInfo('Archiv ex. nicht'); exit; end;
   if mj>0
     then OpenArchiv(mj);
-  Drucker:=TDru.Create(Main.CurrentConString);
+  Drucker:=TDru.Create();
   Drucker.Reset(0);
   Drucker.Titel:='Inhalt Schlüsselverzeichnis';
   with Drucker do
@@ -19657,7 +19657,7 @@ var Data    : ProbenType;
                 wobinich := 20;
                 //trace('LaDIS Start - PDF_Batch_Herstellen - Druck');
                 //
-                Drucker:=TDru.Create(Main.CurrentConString);      // PB-PDF
+                Drucker:=TDru.Create();      // PB-PDF
                 wobinich := 22;
                 //trace('LaDIS Start - PDF_Batch_Herstellen - Druck create');
                 Drucker.Reset(4);

@@ -111,10 +111,7 @@ end;
 
 procedure TParaTeilBrow.FormCreate(Sender: TObject);
 begin
-  if Main.prpDevMode then
-    fParameterDB := TParameterDB.Create(Main.prpConnectionString02)
-  else
-    fParameterDB := TParameterDB.Create(Main.prpConnectionString01);
+  fParameterDB := TParameterDB.Create();
 end;
 
 procedure TParaTeilBrow.FormDestroy(Sender: TObject);

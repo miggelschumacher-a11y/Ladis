@@ -227,7 +227,7 @@ object AnalyseDef: TAnalyseDef
     Top = 75
     Width = 998
     Height = 528
-    ActivePage = TabSheet1
+    ActivePage = TabSheet2
     Align = alClient
     TabOrder = 2
     object TabSheet1: TTabSheet

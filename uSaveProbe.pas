@@ -3,26 +3,26 @@ unit uSaveProbe;
 interface
 
 uses
-  SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs, uProbe,
+  SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs, uProbe,     Data.Win.ADODB,
   uLfdNr, Typen, uStringlistEx,  System.Generics.Collections ;
 
 type
   TSaveProbe = class(TInterfacedObject)
   private
-    fConnectionString: string;
+    fConnectionPtr: TADOConnection;
     fLfdNrListe: TStringlistEx;
     fMemorystream: TMemorystream;
     fRecordIdentifikation: TRecordIdentifikation;
     procedure DateiSpeicherReservieren(aProben: TList<TProbe>);
   public
-    constructor Create(const aConnectionString: string); reintroduce;
+    constructor Create(aConnection: TAdoConnection); reintroduce;
     destructor Destroy; override;
     procedure DatenDateiSchluesselErzeugen(aLadisDatum: word; aKundeNr: Integer);
     procedure IndexDateiSchluesselErzeugen(aLadisDatum: word);
     procedure ProbenInDateiSchreiben(aProben: TList<TProbe>; aLadisDatum: word);
     procedure PruefSaetzeInDateiSchreiben(aProben: TList<TProbe>);
     function Save(aProben: TList<TProbe>): Integer;
-    class function Static_Save(const aConnectionString: string; aProben: TList<TProbe>): Integer; static;
+    class function Static_Save(aConnection: TAdoConnection; aProben: TList<TProbe>): Integer; static;
     procedure SyncDB(aProben: TList<TProbe>);
   end;
 
@@ -35,11 +35,11 @@ uses
 {
 **************************************************************************************************************************************************************************************************************************************************** TSaveProbe ****************************************************************************************************************************************************************************************************************************************************
 }
-constructor TSaveProbe.Create(const aConnectionString: string);
+constructor TSaveProbe.Create(aConnection: TAdoConnection);
 begin
+  fConnectionPtr := aConnection;
   fMemorystream := TMemorystream.Create;
   fLfdNrListe := TStringlistEx.Create;
-  fConnectionString := aConnectionString;
   inherited Create;
 end;
 
@@ -184,7 +184,7 @@ begin
 
   fLfdNrListe.Clear;
   TryStrToDateTime(Sonstig.DatumStri(aProben[0].LadisProbe.PIDat), mDatum);
-  mLfdnrData := TLfdnr.Create(fConnectionString);
+  mLfdnrData := TLfdnr.Create();
   try
     mLfdnrData.HoleFreieLfdNrVonBis(TLfdNrTyp.PI, mDatum, fLfdNrListe, aProben.Count);
   finally
@@ -208,11 +208,11 @@ begin
   result := aProben.Count;
 end;
 
-class function TSaveProbe.Static_Save(const aConnectionString: string; aProben: TList<TProbe>): Integer;
+class function TSaveProbe.Static_Save(aConnection: TAdoConnection; aProben: TList<TProbe>): Integer;
 var
   mSaveProbe : TSaveProbe;
 begin
-  mSaveProbe := TSaveProbe.Create(aConnectionString);
+  mSaveProbe := TSaveProbe.Create(aConnection);
   try
     result := mSaveProbe.Save(aProben);
   finally
@@ -227,16 +227,14 @@ var
   mAktuelleProbe : TProbe;
   mPerformanceInfoData : TPerformanceInfoData;
 begin
-  mPerformanceInfoData := TPerformanceInfoData.Create(fConnectionString);
+  mPerformanceInfoData := TPerformanceInfoData.Create(fConnectionPtr);
   try
     for I := 0 to aProben.Count - 1 do
     begin
       mAktuelleProbe := aProben[i];
       LoadKunde(KundenNrVz.ReadInt(mAktuelleProbe.LadisProbe.KundenNummer0), mKuSatz);
-      if (mKuSatz.Nummer > 10) then
-      begin
-        mPerformanceInfoData.PruefeProbe(mAktuelleProbe.LadisProbe);
-      end;
+      if (mKuSatz.Nummer > 10)
+      then mPerformanceInfoData.PruefeProbe(mAktuelleProbe.LadisProbe);
     end;
   finally
     mPerformanceInfoData.Free;

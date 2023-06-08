@@ -19,7 +19,7 @@ type
     class procedure StaticInitPreisKat4;
     class procedure StaticInitWirkstoffPflicht;
     function CheckUnterauftrag(aAnalyseNr: Integer): Boolean;
-    class function StaticCheckUnterauftrag(const aConnectionString: string; aAnalyseNr: Integer): Boolean; static;
+    class function StaticCheckUnterauftrag(aAnalyseNr: Integer): Boolean; static;
     property AnalysenListe: TAnalysenListe read fAnalysenListe write fAnalysenListe;
   end;
 
@@ -122,7 +122,7 @@ begin
   end; //for
 end;
 
-class function TAnalysenManager.StaticCheckUnterauftrag(const aConnectionString: string; aAnalyseNr: Integer): Boolean;
+class function TAnalysenManager.StaticCheckUnterauftrag(aAnalyseNr: Integer): Boolean;
 var
   mAnalysenManager: TAnalysenManager;
 begin

@@ -9,11 +9,11 @@ type
   TGlimsErrorLogDB = class(TDataModule)
     IU_LaDIS_ImportLOGS: TADOStoredProc;
   private
-    fConString: string;
+    fConnectionPtr: TAdoConnection;
   public
-    constructor Create(const aConString: string; aOwner: TComponent = nil);
+    constructor Create(aConnection: TAdoConnection; aOwner: TComponent = nil);
     function SaveError(aImportDatetime: TDatetime; aImportFail0: Integer; const aTableName: string; aSiteID: integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber:integer; aGLIMS_TestNumber: integer; aGLIMS_ClientId: integer; const aPiNr: string; aULfd: integer; aParaNr: integer; aAnalyseNr: integer; aID: integer = 0): Integer;
-    class function StaticSaveError(const aConString: string; aImportDatetime: TDatetime; aImportFail0: Integer; const aTableName: string; aSiteID: integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber, aGLIMS_TestNumber, aGLIMS_ClientId: integer; const aPiNr: string; aULfd, aParaNr, aAnalyseNr: integer; aID: integer = 0): Integer; static;
+    class function StaticSaveError(aConnection: TAdoConnection; aImportDatetime: TDatetime; aImportFail0: Integer; const aTableName: string; aSiteID: integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber, aGLIMS_TestNumber, aGLIMS_ClientId: integer; const aPiNr: string; aULfd, aParaNr, aAnalyseNr: integer; aID: integer = 0): Integer; static;
   end;
 
 var
@@ -31,11 +31,11 @@ uses dDB, uException;
 {
 ************************************************************************************************************************************************************************************************************************************************* TGlimsErrorLogDB *************************************************************************************************************************************************************************************************************************************************
 }
-constructor TGlimsErrorLogDB.Create(const aConString: string; aOwner: TComponent = nil);
+constructor TGlimsErrorLogDB.Create(aConnection: TAdoConnection; aOwner: TComponent = nil);
 begin
   inherited Create(aOwner);
-  fConString := aConString;
-  IU_LaDIS_ImportLOGS.ConnectionString := aConString;
+  fConnectionPtr := aConnection;
+  IU_LaDIS_ImportLOGS.Connection := fConnectionPtr;
   IU_LaDIS_ImportLOGS.Parameters.Refresh;
 end;
 
@@ -63,11 +63,11 @@ begin
   end;
 end;
 
-class function TGlimsErrorLogDB.StaticSaveError(const aConString: string; aImportDatetime: TDatetime; aImportFail0: Integer; const aTableName: string; aSiteID: integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber, aGLIMS_TestNumber, aGLIMS_ClientId: integer; const aPiNr: string; aULfd, aParaNr, aAnalyseNr: integer; aID: integer = 0): Integer;
+class function TGlimsErrorLogDB.StaticSaveError(aConnection: TAdoConnection; aImportDatetime: TDatetime; aImportFail0: Integer; const aTableName: string; aSiteID: integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber, aGLIMS_TestNumber, aGLIMS_ClientId: integer; const aPiNr: string; aULfd, aParaNr, aAnalyseNr: integer; aID: integer = 0): Integer;
 var
   mGlimsErrorLogDB: TGlimsErrorLogDB;
 begin
-  mGlimsErrorLogDB:= TGlimsErrorLogDB.Create(aConString);
+  mGlimsErrorLogDB:= TGlimsErrorLogDB.Create(aConnection);
   try
     result := mGlimsErrorLogDB.SaveError(aImportDatetime,
                                          aImportFail0,
@@ -89,6 +89,8 @@ end;
 
 
 end.
+
+
 
 
 

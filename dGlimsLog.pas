@@ -13,24 +13,25 @@ type
     qrLog: TADOQuery;
     prcIU_Log: TADOStoredProc;
   public
-    constructor Create(aOwner: TComponent; const aConnectionString: string); reintroduce;
+    constructor Create(aOwner: TComponent); reintroduce;
     function Speicher_PI_Log(aSiteID: Integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber, aGLIMS_TestNumber: Integer; const aPiNr: string; aULfd: Integer; aLogDatum: TDateTime; aID: Integer = 0): Integer;
-    class function StaticEvalPI_Log(const aConnectionString: string; aSiteID: Integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber, aGLIMS_TestNumber: Integer; const aPiNr: string; aULfd: Integer): Integer; static;
+    class function StaticEvalPI_Log(aSiteID: Integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber, aGLIMS_TestNumber: Integer; const aPiNr: string; aULfd: Integer): Integer; static;
   end;
 
 
 implementation
 
+uses dDB,Typen;
 {
 **************************************************************************************************************************************************************************************************************************************************** TGlimsLog *****************************************************************************************************************************************************************************************************************************************************
 }
 
-uses Typen;
-constructor TGlimsLog.Create(aOwner: TComponent; const aConnectionString: string);
+
+constructor TGlimsLog.Create(aOwner: TComponent);
 begin
   inherited Create(aOwner);
-  qrLog.ConnectionString := aConnectionString;
-  prcIU_Log.ConnectionString := aConnectionString;
+  qrLog.Connection := DataDB.MainCon;
+  prcIU_Log.Connection := DataDB.MainCon;
   prcIU_Log.Parameters.Refresh;
 end;
 
@@ -53,11 +54,11 @@ begin
   end;
 end;
 
-class function TGlimsLog.StaticEvalPI_Log(const aConnectionString: string; aSiteID: Integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber, aGLIMS_TestNumber: Integer; const aPiNr: string; aULfd: Integer): Integer;
+class function TGlimsLog.StaticEvalPI_Log(aSiteID: Integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber, aGLIMS_TestNumber: Integer; const aPiNr: string; aULfd: Integer): Integer;
 var
   mGlimsLog: TGlimsLog;
 begin
-  mGlimsLog := TGlimsLog.Create(nil,aConnectionString);
+  mGlimsLog := TGlimsLog.Create(nil);
   try
     result := mGlimsLog.Speicher_PI_Log(aSiteID,
                                         aGLIMS_Schema,

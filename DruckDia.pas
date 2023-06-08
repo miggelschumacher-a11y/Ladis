@@ -92,7 +92,6 @@ type
     //PStream : TMemoryStream;
     PStream : TFileStream;
     DruckerNummer : integer;
-    fConString: string;
     fWirkstoffListPDF: TDatenProbenAnalysePDF_List;
     fBrukerListPDF: TDatenProbenAnalysePDF_List;
   public
@@ -103,7 +102,6 @@ type
     ZielTyp : TZielTyp;
     Sprachen : TStringlist;
     // MS 11.02.2021
-    property ConString : string read fConString write fConString;
     property WirkstoffListPDF: TDatenProbenAnalysePDF_List read fWirkstoffListPDF write fWirkstoffListPDF;
     property BrukerListPDF: TDatenProbenAnalysePDF_List read fBrukerListPDF write fBrukerListPDF;
   end;
@@ -398,7 +396,6 @@ begin
           DruckPage.Sprachen := Sprachen;
           DruckPage.POA_Liste.Assign(self.POA_Liste);
           DruckPage.ZielTyp := ZielTyp;
-          DruckPage.ConString := ConString;
           try
             DruckPage.Ausdruck(FileName,Von,Bis,true,1);
           except
@@ -431,7 +428,6 @@ begin
     DruckPage.ZielTyp := ZielTyp;
     // Eventuell Wirkstoffliste in PB-PDF einbinden
     WirkstoffListPDF.Copy(DruckPage.WirkstoffListPDF, TCopyModeProbenAnalysePDF.cmpapInPbEingebundene);
-    DruckPage.ConString := ConString;
     DruckPage.Ausdruck(FileName,Von,Bis,not(CheckRueckwaerts.Checked),z);
   finally
     DruckPage.Free;
@@ -449,7 +445,6 @@ begin
       DruckPage.ZielTyp := ZielTyp;
       DruckPage.Sprachen := self.Sprachen;
       DruckPage.Titel:= Titel;
-      DruckPage.ConString := ConString;
       DruckPage.Ausdruck(FileName,Von,Bis,true,1);
     finally
       DruckPage.Free;
@@ -465,8 +460,7 @@ begin
     then mSprache := TSprache.Englisch
     else mSprache := TSprache.Deutsch;
 
-    TBrukerPDF.StaticDoIdentData(ConString,
-                                 ZielTyp,
+    TBrukerPDF.StaticDoIdentData(ZielTyp,
                                  mBrukerPDF,
                                  mSprache);
   end;

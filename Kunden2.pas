@@ -989,10 +989,7 @@ procedure TKundenStamm.JobEintragen(Sender: TObject);
 begin
   {$I *.txt}
   // MS 21.01.2021
-  if Main.prpDevMode then
-    fKundeEx := TKundeEx.Create(Main.prpConnectionString02)
-  else
-    fKundeEx := TKundeEx.Create(Main.prpConnectionString01);
+  fKundeEx := TKundeEx.Create();
   //
   MerkHint:=Application.OnHint;
   NetJobNr:=AddJob(self,gx('1738:Kundenstamm - Eingabe'),1);
@@ -1550,7 +1547,7 @@ var control : integer;
             Stl : TStringlist;
             Drucker : TDru;
         begin
-          Drucker:=TDru.Create(Main.CurrentConString);
+          Drucker:=TDru.Create();
           try
             with Drucker,Data do
               begin

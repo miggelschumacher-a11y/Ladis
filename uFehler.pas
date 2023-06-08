@@ -19,10 +19,8 @@ type
   TFehler = class(TInterfacedObject, IFehler)
   private
     fFehlerMemData: TFehlerMemData;
-  protected
-    fConString: string;
   public
-    constructor Create(const aConnectionString: string); reintroduce;
+    constructor Create; reintroduce;
     destructor Destroy; override;
     function GetFehlerMemData: TFehlerMemData; stdcall;
     procedure Init(aGrid: TJvDBUltimGrid); virtual; stdcall; abstract;
@@ -39,10 +37,9 @@ implementation
 {
 ***************************************************************************************************************************************************************************************************************************************************** TFehler ******************************************************************************************************************************************************************************************************************************************************
 }
-constructor TFehler.Create(const aConnectionString: string);
+constructor TFehler.Create;
 begin
   inherited Create;
-  fConString := aConnectionString;
   fFehlerMemData := TFehlerMemData.Create(nil);
 end;
 

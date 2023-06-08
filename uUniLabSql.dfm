@@ -4,18 +4,18 @@ object dUniLabSql: TdUniLabSql
   OnDestroy = DataModuleDestroy
   Height = 278
   Width = 454
-  object UniLabDB: TADOConnection
+  object UniLabCon: TADOConnection
     IsolationLevel = ilReadCommitted
     KeepConnection = False
     LoginPrompt = False
     Provider = 'SQLOLEDB.1'
-    AfterConnect = UniLabDBAfterConnect
-    BeforeConnect = UniLabDBBeforeConnect
-    Left = 72
-    Top = 32
+    AfterConnect = UniLabConAfterConnect
+    BeforeConnect = UniLabConBeforeConnect
+    Left = 48
+    Top = 24
   end
   object Query: TADOQuery
-    Connection = UniLabDB
+    Connection = DataDB.MainCon
     CursorType = ctStatic
     Parameters = <>
     SQL.Strings = (
@@ -27,7 +27,7 @@ object dUniLabSql: TdUniLabSql
     Top = 32
   end
   object qrMaster: TADOQuery
-    Connection = UniLabDB
+    Connection = DataDB.MainCon
     CursorType = ctStatic
     AfterOpen = qrMasterAfterOpen
     AfterScroll = qrMasterAfterScroll
@@ -42,7 +42,7 @@ object dUniLabSql: TdUniLabSql
     Top = 96
   end
   object qrDetail: TADOQuery
-    Connection = UniLabDB
+    Connection = DataDB.MainCon
     CursorType = ctStatic
     AfterOpen = qrDetailAfterOpen
     Parameters = <
@@ -79,7 +79,7 @@ object dUniLabSql: TdUniLabSql
     Top = 152
   end
   object qrHistMaster: TADOQuery
-    Connection = UniLabDB
+    Connection = DataDB.MainCon
     CursorType = ctStatic
     AfterOpen = qrHistMasterAfterOpen
     BeforeDelete = qrHistMasterBeforeDelete
@@ -98,7 +98,7 @@ object dUniLabSql: TdUniLabSql
     Top = 88
   end
   object qrEmail: TADOQuery
-    Connection = UniLabDB
+    Connection = DataDB.MainCon
     CursorType = ctStatic
     AfterOpen = qrEmailAfterOpen
     BeforeInsert = qrEmailBeforeEdit
@@ -118,7 +118,7 @@ object dUniLabSql: TdUniLabSql
     Top = 152
   end
   object qrParameter: TADOQuery
-    Connection = UniLabDB
+    Connection = DataDB.MainCon
     CursorType = ctStatic
     AfterOpen = qrParameterAfterOpen
     BeforeDelete = qrParameterBeforeDelete
@@ -183,7 +183,7 @@ object dUniLabSql: TdUniLabSql
     end
   end
   object qrDetail01: TADOQuery
-    Connection = UniLabDB
+    Connection = DataDB.MainCon
     CursorType = ctStatic
     Parameters = <
       item
@@ -205,7 +205,7 @@ object dUniLabSql: TdUniLabSql
     Top = 32
   end
   object qrSatz: TADOQuery
-    Connection = UniLabDB
+    Connection = DataDB.MainCon
     CursorType = ctStatic
     Parameters = <>
     SQL.Strings = (
@@ -215,7 +215,7 @@ object dUniLabSql: TdUniLabSql
     Top = 160
   end
   object qrKonfig: TADOQuery
-    Connection = UniLabDB
+    Connection = DataDB.MainCon
     CursorType = ctStatic
     Parameters = <>
     SQL.Strings = (
@@ -224,6 +224,7 @@ object dUniLabSql: TdUniLabSql
     Top = 200
   end
   object qrCopyMaster: TADOQuery
+    Connection = DataDB.MainCon
     Parameters = <
       item
         Name = 'ID'
@@ -258,7 +259,7 @@ object dUniLabSql: TdUniLabSql
     Top = 216
   end
   object ADOStoredProc1: TADOStoredProc
-    Connection = UniLabDB
+    Connection = DataDB.MainCon
     Parameters = <>
     Left = 112
     Top = 152

@@ -405,7 +405,7 @@ var Sofortdruck : boolean;
             Drucker : TDru;
             Stl : TStringlist;
         begin
-          Drucker:=TDru.Create(Main.CurrentConString);
+          Drucker:=TDru.Create();
           with Drucker,Data do
             begin
               Reset(0);
