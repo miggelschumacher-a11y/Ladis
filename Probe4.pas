@@ -1357,7 +1357,7 @@ begin
     LoadAll;
     //
     LogExportPB2Web(PSatz, KuNr);
-    TExportToSqlDB_Data.DoExport(Data, PSatz, Ulfd, psnr);
+    TExportToSqlDB_Data.StaticDoExport(Data, PSatz, Ulfd, psnr);
     //
     if Data.PruefAuftrag[Ulfd].PbDat > 0
     then PbLabel.Caption := cxPB + GetPiKey(Data.PruefAuftrag[Ulfd].PbDat,Data.PruefAuftrag[Ulfd].PbLfd);
@@ -3203,7 +3203,9 @@ begin
     begin
       try
         TdUniLabSql.StaticSend2WorklistLOG(GetPiKey(Data.PiDat, Data.PiLfd),
-          Ulfd, Data.PruefAuftrag[Ulfd].Art, Zugriff.Kuerzel);
+                                           Ulfd,
+                                           Data.PruefAuftrag[Ulfd].Art,
+                                           Zugriff.Kuerzel);
       except
         on E: Exception do
         begin

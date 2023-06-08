@@ -10,12 +10,12 @@ type
 // MS: 23.07.2018
 // F�r direkten Datenexport zur SQL-DB.
   TExportToSqlDB_Data = class(TDataModule)
-    DB: TADOConnection;
+    Conn: TADOConnection;
     qrProbe: TADOQuery;
     qrPruef: TADOQuery;
     prProbePruefauftrag: TADOQuery;
     qrSuchProbe: TADOQuery;
-    procedure DBBeforeConnect(Sender: TObject);
+    procedure ConnBeforeConnect(Sender: TObject);
   private
     { Private-Deklarationen }
     FPiStr : string;
@@ -28,10 +28,10 @@ type
     { Public-Deklarationen }
     constructor CreateExport(aProbe : ProbenType; aPruef : PruefType; aUlfdNr, aPruefSatzNr : Integer);
     procedure Execute();
-    class procedure DoExport(aProbe : ProbenType; aPruef : PruefType; aUlfdNr, aPruefSatzNr : Integer); static;
-    class function FormatDatum(aDatum : TTag):String;
-    class function EvalDatum(aDatum : TTag):TDateTime;
-    class function EvalZeit(aDatum : TTag):TDateTime;
+    class procedure StaticDoExport(aProbe : ProbenType; aPruef : PruefType; aUlfdNr, aPruefSatzNr : Integer); static;
+    class function StaticFormatDatum(aDatum : TTag):String;
+    class function StaticEvalDatum(aDatum : TTag):TDateTime;
+    class function StaticEvalZeit(aDatum : TTag):TDateTime;
     class procedure SetTextField( aField : TField; aVal : array of byte);
     function SucheProbe(const aPiNr : string):integer;
     procedure ProbeToDB();
@@ -45,7 +45,7 @@ implementation
 
 {%CLASSGROUP 'System.Classes.TPersistent'}
 
-uses Funktion, Calls, Sonstig, Variants, Dialogs, DateUtils;
+uses Funktion, Calls, Sonstig, Variants, Dialogs, DateUtils, dDB;
 
 {$R *.dfm}
 
@@ -59,9 +59,9 @@ begin
 end;
 
 
-procedure TExportToSqlDB_Data.DBBeforeConnect(Sender: TObject);
+procedure TExportToSqlDB_Data.ConnBeforeConnect(Sender: TObject);
 begin
-  DB.ConnectionString := Main.prpConnectionString02;
+  Conn.ConnectionString := DataDb.MainCon.ConnectionString;
 //  TMain.LogEvent('procedure TExportToSqlDB_Data.DBBeforeConnect -> Conn-String: ' +DB.ConnectionString);
 end;
 
@@ -77,7 +77,7 @@ begin
     aField.Value := mText;
 end;
 
-class function TExportToSqlDB_Data.EvalDatum(aDatum : TTag):TDateTime;
+class function TExportToSqlDB_Data.StaticEvalDatum(aDatum : TTag):TDateTime;
 var
   mDatum : TDateTime;
 begin
@@ -88,13 +88,13 @@ begin
   end;
 end;
 
-class function TExportToSqlDB_Data.FormatDatum(aDatum : TTag):String;
+class function TExportToSqlDB_Data.StaticFormatDatum(aDatum : TTag):String;
 begin
   // SQL-Server-Format
-  result := FormatDateTime('yyyy-mm-dd', EvalDatum(aDatum));
+  result := FormatDateTime('yyyy-mm-dd', StaticEvalDatum(aDatum));
 end;
 
-class function TExportToSqlDB_Data.EvalZeit(aDatum : TTag):TDateTime;
+class function TExportToSqlDB_Data.StaticEvalZeit(aDatum : TTag):TDateTime;
 var
   mDatum : TDateTime;
 begin
@@ -108,28 +108,28 @@ end;
 procedure TExportToSqlDB_Data.Execute();
 begin
   try
-    if not DB.Connected then
-      DB.Connected := true;
-    DB.BeginTrans;
+    if not Conn.Connected
+    then Conn.Connected := true;
+
+    Conn.BeginTrans;
     ProbeToDB();
-    if(FUlfdNr > 0)and(FUlfdNr <= MaxPruefAuftrag)and(FProbe.PruefAuftrag[FUlfdNr].Art > 0)then
-    begin
-      ProbePruefsatzToDB(FUlfdNr);
-    end
-    else
-      exit;
+
+    if(FUlfdNr > 0)and(FUlfdNr <= MaxPruefAuftrag)and(FProbe.PruefAuftrag[FUlfdNr].Art > 0)
+    then ProbePruefsatzToDB(FUlfdNr)
+    else exit;
+
     PruefsatzToDB();
-    DB.CommitTrans;
+    Conn.CommitTrans;
   except
     on E : Exception do
     begin
-       DB.RollbackTrans;
-       LadisMessage(E.Message, mtWarning);
+       Conn.RollbackTrans;
+       LadisMessage('TExportToSqlDB_Data.Execute'+#13#10+E.Message, mtWarning);
     end;
   end;
 end;
 
-class procedure TExportToSqlDB_Data.DoExport;
+class procedure TExportToSqlDB_Data.StaticDoExport;
 var
   mDB : TExportToSqlDB_Data;
 begin
@@ -155,7 +155,7 @@ begin
     qrProbe.Edit();
 
   qrProbe['PiNr'] := FPiStr;
-  qrProbe['PIDat'] := FormatDatum(FProbe.PIDat);
+  qrProbe['PIDat'] := StaticFormatDatum(FProbe.PIDat);
   qrProbe['PILfd'] := FProbe.PILfd;
   qrProbe['KundenNummer0'] := FProbe.KundenNummer0;
   qrProbe['KundenNummer1'] := FProbe.KundenNummer1;
@@ -166,11 +166,11 @@ begin
   qrProbe['Abgeschlossen'] := FProbe.Abgeschlossen;
   qrProbe['Gesamtergebnis'] := FProbe.Gesamtergebnis;
   qrProbe['VorlaeufigKz'] := FProbe.VorlaeufigKz;
-  qrProbe['PVDat'] := FormatDatum(FProbe.PvDat);
+  qrProbe['PVDat'] := StaticFormatDatum(FProbe.PvDat);
   qrProbe['PVLfd'] := FProbe.PVLfd;
   qrProbe['ErfassKz'] := FProbe.ErfassKz;
   qrProbe['ProbenEingang'] := FProbe.ProbenEingang;
-  qrProbe['VerfallDat'] := FormatDatum(FProbe.VerfallDat);
+  qrProbe['VerfallDat'] := StaticFormatDatum(FProbe.VerfallDat);
   qrProbe['EingangPer'] := FProbe.EingangPer;
   qrProbe['Verpackung'] := FProbe.Verpackung;
   qrProbe['Anzahl'] := Strip(FProbe.Anzahl);
@@ -183,8 +183,8 @@ begin
   qrProbe['Charge2'] := Strip(FProbe.Charge2);
   qrProbe['Probenentnahme'] := Strip(FProbe.Probenentnahme);
   SetTextField(qrProbe.FieldByName('PaBemerkung'),FProbe.PaBemerkung);
-  qrProbe['TerminDat'] := FormatDatum(FProbe.PvDat);
-  qrProbe['TerminZeit'] := EvalZeit(FProbe.PvDat);
+  qrProbe['TerminDat'] := StaticFormatDatum(FProbe.PvDat);
+  qrProbe['TerminZeit'] := StaticEvalZeit(FProbe.PvDat);
   qrProbe['IntFirma'] := Strip(FProbe.IntFirma);
   qrProbe['IntLandKz'] := Strip(FProbe.IntLandKz);
   qrProbe['LagerraumKz'] := FProbe.LagerraumKz;
@@ -212,7 +212,7 @@ begin
   prProbePruefauftrag['P_ULfd'] := aP_Ulfd;
   prProbePruefauftrag['Art'] := FProbe.PruefAuftrag[aP_Ulfd].Art;
   prProbePruefauftrag['PaNr'] := FProbe.PruefAuftrag[aP_Ulfd].PaNr;
-  prProbePruefauftrag['PBDat'] := FormatDatum(FProbe.PruefAuftrag[aP_Ulfd].PBDat);
+  prProbePruefauftrag['PBDat'] := StaticFormatDatum(FProbe.PruefAuftrag[aP_Ulfd].PBDat);
   prProbePruefauftrag['PBLfd'] := FProbe.PruefAuftrag[aP_Ulfd].PBLfd;
   prProbePruefauftrag['ULfd'] := FProbe.PruefAuftrag[aP_Ulfd].ULfd;
   prProbePruefauftrag['Status'] := FProbe.PruefAuftrag[aP_Ulfd].Status;
@@ -222,8 +222,8 @@ begin
   prProbePruefauftrag['FuerKunde'] := FProbe.PruefAuftrag[aP_Ulfd].FuerKunde;
   prProbePruefauftrag['NachuntersuchNr'] := FProbe.PruefAuftrag[aP_Ulfd].NachuntersuchNr;
   prProbePruefauftrag['WennDannTabNr'] := FProbe.PruefAuftrag[aP_Ulfd].WennDannTabNr;
-  prProbePruefauftrag['TerminDat'] := FormatDatum( FProbe.PruefAuftrag[aP_Ulfd].TerminDat);
-  prProbePruefauftrag['TerminZeit'] := EvalZeit(FProbe.PruefAuftrag[aP_Ulfd].TerminZeit);
+  prProbePruefauftrag['TerminDat'] := StaticFormatDatum( FProbe.PruefAuftrag[aP_Ulfd].TerminDat);
+  prProbePruefauftrag['TerminZeit'] := StaticEvalZeit(FProbe.PruefAuftrag[aP_Ulfd].TerminZeit);
   prProbePruefauftrag['TempSnr'] := FProbe.PruefAuftrag[aP_Ulfd].TempSnr;
   prProbePruefauftrag['ABSent'] := FProbe.PruefAuftrag[aP_Ulfd].ABSent;
   prProbePruefauftrag['StatusLabor'] := FProbe.PruefAuftrag[aP_Ulfd].StatusLabor;
@@ -254,11 +254,11 @@ begin
     qrPruef.Edit();
 
   qrPruef['PiNr'] := mPiStr;
-  qrPruef['PiDat'] := FormatDatum(FPruef.PiDat);
+  qrPruef['PiDat'] := StaticFormatDatum(FPruef.PiDat);
   qrPruef['PiLfd'] := FPruef.PiLfd;
   qrPruef['ULfd'] := FPruef.ULfd;
   qrPruef['Satz_Nr'] := FPruefSatzNr;
-  qrPruef['PbDat'] := FormatDatum(FPruef.PbDat);
+  qrPruef['PbDat'] := StaticFormatDatum(FPruef.PbDat);
   qrPruef['PbLfd'] := FPruef.PbLfd;
   qrPruef['PbKorrNr'] := FPruef.PbKorrNr;
   qrPruef['PaNr'] := FPruef.PaNr;
@@ -270,16 +270,16 @@ begin
   qrPruef['Unterauftrag'] := FPruef.Unterauftrag;
   qrPruef['UnterauftragWer'] := FPruef.UnterauftragWer;
   qrPruef['Beginn_Wer'] := FPruef.Beginn.Wer;
-  qrPruef['Beginn_Dat'] := FormatDatum(FPruef.Beginn.Dat);
-  qrPruef['Beginn_Zeit'] := EvalZeit(FPruef.Beginn.Zeit);
+  qrPruef['Beginn_Dat'] := StaticFormatDatum(FPruef.Beginn.Dat);
+  qrPruef['Beginn_Zeit'] := StaticEvalZeit(FPruef.Beginn.Zeit);
   qrPruef['Ende_Wer'] := FPruef.Ende.Wer;
-  qrPruef['Ende_Dat'] := FormatDatum(FPruef.Ende.Dat);
-  qrPruef['Ende_Zeit'] := EvalZeit(FPruef.Ende.Zeit);
+  qrPruef['Ende_Dat'] := StaticFormatDatum(FPruef.Ende.Dat);
+  qrPruef['Ende_Zeit'] := StaticEvalZeit(FPruef.Ende.Zeit);
   qrPruef['Beurteilung'] := Strip(FPruef.Beurteilung);
-  qrPruef['AbschlussDat'] := FormatDatum(FPruef.AbschlussDat);
+  qrPruef['AbschlussDat'] := StaticFormatDatum(FPruef.AbschlussDat);
   qrPruef['ErfassKz'] := FPruef.ErfassKz;
   qrPruef['KundenAuftrag'] := Strip(FPruef.KundenAuftrag);
-  qrPruef['VersDatum'] := FormatDatum(FPruef.VersDatum);
+  qrPruef['VersDatum'] := StaticFormatDatum(FPruef.VersDatum);
   qrPruef['ErgebnisTextNrArr1'] := FPruef.ErgebnisTextNrArr[1];
   qrPruef['ErgebnisTextNrArr2'] := FPruef.ErgebnisTextNrArr[2];
   qrPruef['ErgebnisTextNrArr3'] := FPruef.ErgebnisTextNrArr[3];
@@ -287,19 +287,19 @@ begin
   qrPruef['ErgebnisTextNrArr5'] := FPruef.ErgebnisTextNrArr[5];
   SetTextField(qrPruef.FieldByName('Historie'),FPruef.Historie);
   qrPruef['PBNr'] := 'PB'+GetPiKey(FPruef.PbDat,FPruef.PbLfd);
-  mDatum := EvalDatum(FPruef.PiDat);
+  mDatum := StaticEvalDatum(FPruef.PiDat);
   qrPruef['Monat'] := Format('%d/%d',[MonthOfTheYear(mDatum),YearOf(mDatum)]);
   qrPruef['PBGenehm_Genehmigt'] := FPruef.PBGenehmigung.Genehmigt;
   qrPruef['PBGenehm_Wer'] := FPruef.PBGenehmigung.Wer;
-  qrPruef['PBGenehm_Dat'] := FormatDatum(FPruef.PBGenehmigung.Dat);
-  qrPruef['PBGenehm_Zeit'] := EvalZeit(FPruef.PBGenehmigung.Zeit);
+  qrPruef['PBGenehm_Dat'] := StaticFormatDatum(FPruef.PBGenehmigung.Dat);
+  qrPruef['PBGenehm_Zeit'] := StaticEvalZeit(FPruef.PBGenehmigung.Zeit);
   qrPruef['PiInLabor_Status'] := FPruef.PiInLabor.Status;
   qrPruef['PiInLabor_WerIn'] := FPruef.PiInLabor.WerIn;
-  qrPruef['PiInLabor_DatIn'] := FormatDatum(FPruef.PiInLabor.DatIn);
-  qrPruef['PiInLabor_ZeitIn'] := EvalZeit(FPruef.PiInLabor.ZeitIn);
+  qrPruef['PiInLabor_DatIn'] := StaticFormatDatum(FPruef.PiInLabor.DatIn);
+  qrPruef['PiInLabor_ZeitIn'] := StaticEvalZeit(FPruef.PiInLabor.ZeitIn);
   qrPruef['PiInLabor_WerAus'] := FPruef.PiInLabor.WerAus;
-  qrPruef['PiInLabor_DatAus'] := FormatDatum(FPruef.PiInLabor.DatAus);
-  qrPruef['PiInLabor_ZeitAus'] := EvalZeit(FPruef.PiInLabor.ZeitAus);
+  qrPruef['PiInLabor_DatAus'] := StaticFormatDatum(FPruef.PiInLabor.DatAus);
+  qrPruef['PiInLabor_ZeitAus'] := StaticEvalZeit(FPruef.PiInLabor.ZeitAus);
   qrPruef.Post();
 end;
 

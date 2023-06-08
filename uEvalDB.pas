@@ -1540,18 +1540,32 @@ begin
       then mDbID := fPbVersandDB.SelectQuery.FieldByName('ID').AsInteger
       else mDbID := 0;
 
-      TPbVersandDB.StaticIU_Versand(fConnection,
-                                    mPtrVersand.PbMitVersion,
-                                    mPtrVersand.PI,
-                                    mPtrVersand.KundeNr,
-                                    mPtrVersand.Status,
-                                    mPtrVersand.AnalyseAsInt,
-                                    fBenutzerNr,
-                                    mPtrVersand.Datei,
-                                    mPtrVersand.UnformatedFileTimeStamp,
-                                    mPtrVersand.Ulfd,
-                                    mPtrVersand.FormularTyp,
-                                    mDbID);
+      fPbVersandDB.IU_Versand(mPtrVersand.PbMitVersion,
+                              mPtrVersand.PI,
+                              mPtrVersand.KundeNr,
+                              mPtrVersand.Status,
+                              mPtrVersand.AnalyseAsInt,
+                              fBenutzerNr,
+                              mPtrVersand.Datei,
+                              mPtrVersand.UnformatedFileTimeStamp,
+                              mPtrVersand.Ulfd,
+                              mPtrVersand.FormularTyp,
+                              mDbID
+                              );
+
+// TODO:
+//    TPbVersandDB.StaticIU_Versand(fConnection,
+//                                  mPtrVersand.PbMitVersion,
+//                                  mPtrVersand.PI,
+//                                  mPtrVersand.KundeNr,
+//                                  mPtrVersand.Status,
+//                                  mPtrVersand.AnalyseAsInt,
+//                                  fBenutzerNr,
+//                                  mPtrVersand.Datei,
+//                                  mPtrVersand.UnformatedFileTimeStamp,
+//                                  mPtrVersand.Ulfd,
+//                                  mPtrVersand.FormularTyp,
+//                                  mDbID);
     end;//for
     fPbVersandListe.Clear;
 
@@ -1696,8 +1710,8 @@ begin
           fLock.Acquire;
           try
             // Sind noch Proben in "fEvalDataList"
-            if (fEvalDataList.Count > 0) then
-            begin
+            if (fEvalDataList.Count > 0)
+            then begin
               // Es sind noch Proben in "fEvalDataList"
               mProbeGefunden := true;
               // Ersten Probensatz aus "fEvalDataList" in Arbeitssatz kopieren
@@ -1711,8 +1725,8 @@ begin
             fLock.Release;
           end;
 
-          if mProbeGefunden then
-          begin
+          if mProbeGefunden
+          then begin
             PruefeProbe;
             // Die Methode "EvalEinenDatensatz" bekommt "ExecuteProbe" als Delegate übergeben.
             // ExecuteProbe arbeitet mit dem Feld "fArbeitsProbe", das weiter oben gesetzt wurde.
@@ -1725,8 +1739,8 @@ begin
           fLock.Acquire;
           try
             // Ist die Pruefsatz-Liste leer?
-            if (fPruefsatzliste.Count > 0) then
-            begin
+            if (fPruefsatzliste.Count > 0)
+            then begin
               // Die Liste ist nicht leer.
               mPruefsatzGefunden := true;
               // Den ersten Datensatz (fPruefsatzliste.Objects[0]) in Arbeitsprobe kopieren.
