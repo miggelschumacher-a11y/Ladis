@@ -1915,7 +1915,7 @@ begin
   setConnectionString;
   fLogUserData := TLogUserData.Create(self);
   fInfoTextListe := TInfoTextManager.Create;
-  fPbVersandManager := TPbVersandManager.Create(DataDB.MainCon,TPbVersandManager.StaticGetLocalOUT);
+  fPbVersandManager := TPbVersandManager.Create(DataDB.VersandCon,TPbVersandManager.StaticGetLocalOUT);
   //
   STOP_BEFEHL := false; //XF 08.05.2015
   //
@@ -19343,6 +19343,7 @@ begin
   mDatumPara := TStringList.Create;
   try
     mDatumPara.Text := Trim(ParamStr(4));
+    // Beispiel-Format: /Datum=20230608 -> 08.06.2023
     s := Trim(mDatumPara.Values['/Datum']);
     if (s <> '')
     then begin

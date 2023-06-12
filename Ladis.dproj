@@ -103,6 +103,7 @@
 			<DCC_GenerateStackFrames>true</DCC_GenerateStackFrames>
 		</PropertyGroup>
 		<PropertyGroup Condition="'$(Cfg_2_Win32)'!=''">
+			<Debugger_RunParams>/PCNR=100 /FORCE /SEND-PIS2DB /Datum=08.06.2023</Debugger_RunParams>
 			<DCC_DebugInfoInTds>true</DCC_DebugInfoInTds>
 			<DCC_DebugInfoInExe>true</DCC_DebugInfoInExe>
 			<ILINK_FullDebugInfo>true</ILINK_FullDebugInfo>
@@ -709,6 +710,10 @@
 			</DCCReference>
 			<DCCReference Include="uLafaktuMemData.pas">
 				<Form>LafaktuMemData</Form>
+				<DesignClass>TDataModule</DesignClass>
+			</DCCReference>
+			<DCCReference Include="dVorblatt.pas">
+				<Form>VorblattDB</Form>
 				<DesignClass>TDataModule</DesignClass>
 			</DCCReference>
 			<None Include="ModelSupport_Ladis\default.txvpck"/>

@@ -66,8 +66,6 @@ uses Funktion;
 }
 procedure TVorblattDB.DataModuleCreate(Sender: TObject);
 begin
-  qrVorblatt.ConnectionString := Main.CurrentConString;
-  prcIU_Vorblatt.ConnectionString := Main.CurrentConString;
   prcIU_Vorblatt.Parameters.Refresh;
   fWhereSql := TStringlist.Create;
 end;

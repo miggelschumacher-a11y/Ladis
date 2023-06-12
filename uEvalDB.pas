@@ -1552,20 +1552,6 @@ begin
                               mPtrVersand.FormularTyp,
                               mDbID
                               );
-
-// TODO:
-//    TPbVersandDB.StaticIU_Versand(fConnection,
-//                                  mPtrVersand.PbMitVersion,
-//                                  mPtrVersand.PI,
-//                                  mPtrVersand.KundeNr,
-//                                  mPtrVersand.Status,
-//                                  mPtrVersand.AnalyseAsInt,
-//                                  fBenutzerNr,
-//                                  mPtrVersand.Datei,
-//                                  mPtrVersand.UnformatedFileTimeStamp,
-//                                  mPtrVersand.Ulfd,
-//                                  mPtrVersand.FormularTyp,
-//                                  mDbID);
     end;//for
     fPbVersandListe.Clear;
 

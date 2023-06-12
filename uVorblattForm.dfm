@@ -48,7 +48,7 @@ object VorblattForm: TVorblattForm
         AlignWithMargins = True
         Left = 3
         Top = 3
-        Width = 550
+        Width = 260
         Height = 20
         Align = alTop
         Alignment = taCenter
@@ -59,7 +59,6 @@ object VorblattForm: TVorblattForm
         Font.Name = 'MS Sans Serif'
         Font.Style = []
         ParentFont = False
-        ExplicitWidth = 260
       end
       object pnZugewiesen: TJvPanel
         AlignWithMargins = True
@@ -147,7 +146,7 @@ object VorblattForm: TVorblattForm
         AlignWithMargins = True
         Left = 3
         Top = 3
-        Width = 587
+        Width = 367
         Height = 29
         Align = alTop
         Alignment = taCenter
@@ -158,7 +157,6 @@ object VorblattForm: TVorblattForm
         Font.Name = 'MS Sans Serif'
         Font.Style = []
         ParentFont = False
-        ExplicitWidth = 367
       end
       object pnZurVerfuegung: TJvPanel
         AlignWithMargins = True

@@ -121,10 +121,10 @@ begin
     PruefsatzToDB();
     Conn.CommitTrans;
   except
-    on E : Exception do
-    begin
-       Conn.RollbackTrans;
-       LadisMessage('TExportToSqlDB_Data.Execute'+#13#10+E.Message, mtWarning);
+    on E : Exception
+    do begin
+      Conn.RollbackTrans;
+      LadisMessage('TExportToSqlDB_Data.Execute'+#13#10+E.Message, mtWarning);
     end;
   end;
 end;

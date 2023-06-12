@@ -203,7 +203,7 @@ var
   s,s1: string;
   mImg: TMemoryStream;
 begin
-  if CheckZugriffT(283)
+  if CheckZugriff(283)
   then begin
     navVorblatt.VisibleButtons := navVorblatt.VisibleButtons + [nbInsert];
     navVorblatt.VisibleButtons := navVorblatt.VisibleButtons + [nbDelete];
