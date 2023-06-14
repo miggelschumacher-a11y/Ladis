@@ -233,8 +233,12 @@ begin
   fBuchungWhereSql.Clear;
   PrepBuchungBelegNrWhere;
   PrepBuchungPosNrWhere;
-  LadeBuchDaten(mPtrQuery, '', // PB
-    aBelegNr, aPosNr, nil, // PA-Liste
+  LadeBuchDaten(
+    mPtrQuery,
+    '', // PB
+    aBelegNr,
+    aPosNr,
+    nil, // PA-Liste
     0, // AenderungsDatum
     0, // VonAenderungsDatum
     0 // BisAenderungsDatum
@@ -301,10 +305,13 @@ begin
 
   fBuchungWhereSql.Clear;
   PrepBuchungPaNrWhere(aPaNrListe.Count);
-  LadeBuchDaten(mPtrQuery, '', // PB
+  LadeBuchDaten(
+    mPtrQuery,
+    '', // PB
     0, // aBelegNr,
     0, // aPosNr,
-    aPaNrListe, 0, // AenderungsDatum,
+    aPaNrListe,
+    0, // AenderungsDatum,
     0, // VonAenderungsDatum
     0 // BisAenderungsDatum
     );
