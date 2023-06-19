@@ -1793,7 +1793,7 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
         // Falls in PSatz.ErgebnisTextNrArr Werte aus Ladis vorhanden sind, werden sie eventuell mit den DB-Werten ueberschrieben.
         // Ob die AI gedruckt wird oder nicht, wird in der Routine ErmittleAI entschieden. (siehe unten)
         // Der bisherige Code prueft die Werte in PSatz.ErgebnisTextNrArr.
-        // Da hier aber nur die AI in Frage kommen werden sollen, die aus der DB kommen,
+        // Da hier aber nur die AI in Frage kommen, die aus der DB kommen,
         // werden die PSatz.ErgebnisTextNrArr-Werte auf 0 gesetzt.
         FillChar(PSatz.ErgebnisTextNrArr, SizeOf(PSatz.ErgebnisTextNrArr), 0);
         // Alle Text-Nummern in mArbeitsListe kopieren.
