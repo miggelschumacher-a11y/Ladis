@@ -8,7 +8,7 @@ uses
 type
   TKonfigData = class(TDataModule)
       DB: TADOConnection;
-    qrKonfig: TADOQuery;
+      qrKonfig: TADOQuery;
     procedure DBBeforeConnect(Sender: TObject);
   public
     type
@@ -19,7 +19,9 @@ type
     function LadeCEO(aBisDatum: TDateTime = 0): string;
     function LadeDaten(aBisDatum: TDateTime; aKlassifikation01: TKlassifikation01; aLadeAktuellenCEO: Boolean; aQuery: TADOQuery = nil): Boolean;
     class function StaticLadeCEO(aBisDatum: TDateTime = 0): string;
+    class function StaticLadeVisioOrdner: string;
     procedure MakeSql(aQuery: TADOQuery; aLadeAktuellenCEO: Boolean);
+    function LadeVisioOrdner: string;
   end;
 
 implementation
@@ -88,6 +90,10 @@ begin
   result := not mQuery.IsEmpty;
 end;
 
+function TKonfigData.LadeVisioOrdner: string;
+begin
+end;
+
 procedure TKonfigData.MakeSql(aQuery: TADOQuery; aLadeAktuellenCEO: Boolean);
 begin
   aQuery.Sql.Clear;
@@ -131,7 +137,20 @@ begin
   end;
 end;
 
+class function TKonfigData.StaticLadeVisioOrdner: string;
+var
+  mKonfigData : TKonfigData;
+begin
+  mKonfigData := TKonfigData.Create(nil);
+  try
+    result := mKonfigData.LadeVisioOrdner;
+  finally
+    mKonfigData.Free;
+  end;
+end;
+
 end.
+
 
 
 
