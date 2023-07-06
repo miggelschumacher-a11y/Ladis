@@ -11,19 +11,22 @@ type
     qrVisioImport: TADOQuery;
     prcIU_VisioImport: TADOStoredProc;
     procedure ConnBeforeConnect(Sender: TObject);
+    procedure DataModuleCreate(Sender: TObject);
   private
     fPollenanalyseData: TPollenanalyseData;
   public
-    function IU_VisioImport(aCountMimosaPudicaMimosaceae, aCountMimosaceaeundiff, aCountMoraceaeundiff, aCountMyrtaceaeundiff, aCountOcimumLamiaceae, aCountOnagraceaeundiff, aCountPinaceaeundiff, aCountPoaceaeundiff, aCountRhamnaceaeundiff, aCountRubiaceaeundiff, aCountRumexPolygonaceae, aCountSchleicheraSapindaceae, aCountSerratulaAsteraceae, aCountSesamumPedaliaceae, aCountTheacaeaeCamellia, aCountTribulusZygophyllaceae, aCountTrifoliumPratenseFabaceae, aCountUlmusUlmaceae,
-        aCountVernoniaAsteraceae, aCountXanthiumAsteraceae: integer; aCountZeaPoaceaeStarchPrz: double; aSumNectariferousPlantAndStarch, aSumPollenNectariferousPlants, aSumPollenNectarlessPlants, aTotalPollenInclNectarless, aCountUndifferentiatedPollen, aCountAsteraceaeundiff, aCountCarthamusAsteraceae, aCountCitrullusCucurbitaceae, aCountEuphorbiaEuphorbiaceae, aCountPhoenixArecaceae, aCountRicinusEuphorbiaceae, aCountTaraxacumAsteraceae, aCountTrachyspermumApiaceae, aCountViciaFabaceae,
-        aCountAbutilonMalvaceae, aCountAlliaceaeundiff, aCountAlternantheraAmaranthaceae, aCountAnacardiaceaeundiff, aCountArtemisiaAsteraceae, aCountBarringtoniaLecythidaceae, aCountCalystegiaConvolvulaceae, aCountCannabaceaeundiff, aCountCaryophyllaceaeundiff, aCountChenopodiaceaeundiff, aCountClerodendrumVerbenaceae, aCountCombretaceaeundiff, aCountCommelinaceaeundiff, aCountConvolvulusConvolvulaceae, aCountCrotonEuphorbiaceae, aCountCucumisCucurbitaceae, aCountCyperaceaeundiff,
-        aCountFagopyrumPolygonaceae, aCountHygrophilaAcanthaceae, aCountJusticiaAcanthaceae, aCountLabel_081, aCountLabel_082, aCountLabel_083, aCountLabel_084, aCountLabel_085, aCountLabel_086, aCountLabel_087, aCountLabel_088, aCountLabel_089, aCountLabel_090, aCountLabel_091, aCountLabel_092, aCountLabel_093, aCountLabel_094, aCountLabel_095, aCountLabel_096, aCountLabel_097, aCountLabel_098, aCountLabel_099, aCountLabel_100, aCountLabel_101, aCountLabel_102, aCountLabel_103, aCountLabel_104,
-        aCountLabel_105, aCountLabel_106, aCountLabel_107, aCountLabel_108, aCountLabel_109, aCountLabel_110, aCountLabel_111, aCountLabel_112, aCountLabel_113, aCountLabel_114, aCountLabel_115, aCountLabel_116, aCountLabel_117, aCountLabel_118, aCountLabel_119, aCountLabel_120, aCountLabel_121, aCountLabel_122, aCountLabel_123, aCountLabel_124, aCountLabel_125, aCountLabel_126, aCountLabel_127, aCountLabel_128, aCountLabel_129, aCountLabel_130, aCountLabel_131, aCountLabel_132, aCountLabel_133,
-        aCountLabel_134, aCountLabel_135, aCountLabel_136, aCountLabel_137, aCountLabel_138, aCountLabel_139, aCountLabel_140, aCountLabel_141, aCountLabel_142, aCountLabel_143, aCountLabel_144, aCountLabel_145, aCountLabel_146, aCountLabel_147, aCountLabel_148, aCountLabel_149, aCountLabel_150, aCountLabel_151, aCountLabel_152, aCountLabel_153, aCountLabel_154, aCountLabel_155, aCountLabel_156, aCountLabel_157, aCountLabel_158, aCountLabel_159, aCountLabel_160, aCountLabel_161, aCountLabel_162,
-        aCountLabel_163, aCountLabel_164, aCountLabel_165, aCountLabel_166, aCountLabel_167, aCountLabel_168, aCountLabel_169, aCountLabel_170, aCountLabel_171, aCountLabel_172, aCountLabel_173, aCountLabel_174, aCountLabel_175, aCountLabel_176, aCountLabel_177, aCountLabel_178, aCountLabel_179, aCountLabel_180, aCountLabel_181, aCountLabel_182, aCountLabel_183, aCountLabel_184, aCountLabel_185, aCountLabel_186, aCountLabel_187, aCountLabel_188, aCountLabel_189, aCountLabel_190, aCountLabel_191,
-        aCountLabel_192, aCountLabel_193, aCountLabel_194, aCountLabel_195, aCountLabel_196, aCountLabel_197, aCountLabel_198, aCountLabel_199, aCountLabel_200, aCountLabel_201, aCountLabel_202, aCountLabel_203, aCountLabel_204, aCountLabel_205, aCountLabel_206, aCountLabel_207, aCountLabel_208, aCountLabel_209, aCountLabel_210, aCountLabel_211, aCountLabel_212, aCountLabel_213, aCountLabel_214, aCountLabel_215, aCountLabel_216, aCountLabel_217, aCountLabel_218, aCountLabel_219, aCountLabel_220,
-        aCountLabel_221, aCountLabel_222, aCountLabel_223, aCountLabel_224, aCountLabel_225, aCountLabel_226, aCountLabel_227, aCountLabel_228, aCountLabel_229, aCountLabel_230, aCountLabel_231, aCountLabel_232, aCountLabel_233, aCountLabel_234, aCountLabel_235, aCountLabel_236, aCountLabel_237, aCountLabel_238, aCountLabel_239, aCountLabel_240, aCountLabel_241, aCountLabel_242, aCountLabel_243, aCountLabel_244, aCountLabel_245, aCountLabel_246, aCountLabel_247, aCountLabel_248, aCountLabel_249,
-        aCountLabel_250, aCountLabel_251, aCountLabel_252, aCountLabel_253, aCountLabel_254, aCountLagerstroemiaLecythidaceae, aCountLamiaceaeundiff, aCountMacarangaEuphorbiaceae, aCountMalvaceaeundiff: integer; aImportiertWann: TDatetime; const aStudyLevel1, aStudyLevel2, aName, aImagePath, aLayerDataPath: string; aID: Integer = 0): Integer;
+    function IU_VisioImport(aImportiertWann: TDatetime; const aImportiertAus, aStudylevel1, aStudylevel2, aStudylevel3, aStudylevel4, aName, aImagePath, aLayerDataPath: string; aCountAcaciaMimosaceae, aCountAcanthaceaeundiff, aCountAilanthusSimarubaceae, aCountApiaceaeundiff, aCountArecaceaeundiff, aCountAsphodelusAsphodelaceae, aCountBombacaceaeundiff, aCountBombaxBombacaceae, aCountBrassicaceaeundiff, aCountCitrusRutaceae, aCountCoriandrumApiaceae, aCountEchinopsAsteraceae,
+        aCountEucalyptusMyrtaceae, aCountEuphorbiaceaeundiff, aCountHyphaeneArecaceae, aCountLanneaAnacardiaceae, aCountLeucaenaMimosaceae, aCountLitchiSapindaceae, aCountNigellaRanunculaceae, aCountProsopisFabaceae, aCountStarchnonPollen, aCountSyzigiumMyrtaceae, aCountTinosporaMenispermaceae, aCountTrifoliumFabaceae, aCountUndifferentiatedPollen, aCountAsteraceaeundiff, aCountCarthamusAsteraceae, aCountCitrullusCucurbitaceae, aCountEuphorbiaEuphorbiaceae, aCountPhoenixArecaceae,
+        aCountRicinusEuphorbiaceae, aCountTaraxacumAsteraceae, aCountTrachyspermumApiaceae, aCountViciaFabaceae, aCountAbutilonMalvaceae, aCountAlliaceaeundiff, aCountAlternantheraAmaranthaceae, aCountAnacardiaceaeundiff, aCountArtemisiaAsteraceae, aCountBarringtoniaLecythidaceae, aCountCalystegiaConvolvulaceae, aCountCannabaceaeundiff, aCountCaryophyllaceaeundiff, aCountChenopodiaceaeundiff, aCountClerodendrumVerbenaceae, aCountCombretaceaeundiff, aCountCommelinaceaeundiff,
+        aCountConvolvulusConvolvulaceae, aCountCrotonEuphorbiaceae, aCountCucumisCucurbitaceae, aCountCyperaceaeundiff, aCountFagopyrumPolygonaceae, aCountHygrophilaAcanthaceae, aCountJusticiaAcanthaceae, aCountLabel_081, aCountLabel_082, aCountLabel_083, aCountLabel_084, aCountLabel_085, aCountLabel_086, aCountLabel_087, aCountLabel_088, aCountLabel_089, aCountLabel_090, aCountLabel_091, aCountLabel_092, aCountLabel_093, aCountLabel_094, aCountLabel_095, aCountLabel_096, aCountLabel_097,
+        aCountLabel_098, aCountLabel_099, aCountLabel_100, aCountLabel_101, aCountLabel_102, aCountLabel_103, aCountLabel_104, aCountLabel_105, aCountLabel_106, aCountLabel_107, aCountLabel_108, aCountLabel_109, aCountLabel_110, aCountLabel_111, aCountLabel_112, aCountLabel_113, aCountLabel_114, aCountLabel_115, aCountLabel_116, aCountLabel_117, aCountLabel_118, aCountLabel_119, aCountLabel_120, aCountLabel_121, aCountLabel_122, aCountLabel_123, aCountLabel_124, aCountLabel_125, aCountLabel_126,
+        aCountLabel_127, aCountLabel_128, aCountLabel_129, aCountLabel_130, aCountLabel_131, aCountLabel_132, aCountLabel_133, aCountLabel_134, aCountLabel_135, aCountLabel_136, aCountLabel_137, aCountLabel_138, aCountLabel_139, aCountLabel_140, aCountLabel_141, aCountLabel_142, aCountLabel_143, aCountLabel_144, aCountLabel_145, aCountLabel_146, aCountLabel_147, aCountLabel_148, aCountLabel_149, aCountLabel_150, aCountLabel_151, aCountLabel_152, aCountLabel_153, aCountLabel_154, aCountLabel_155,
+        aCountLabel_156, aCountLabel_157, aCountLabel_158, aCountLabel_159, aCountLabel_160, aCountLabel_161, aCountLabel_162, aCountLabel_163, aCountLabel_164, aCountLabel_165, aCountLabel_166, aCountLabel_167, aCountLabel_168, aCountLabel_169, aCountLabel_170, aCountLabel_171, aCountLabel_172, aCountLabel_173, aCountLabel_174, aCountLabel_175, aCountLabel_176, aCountLabel_177, aCountLabel_178, aCountLabel_179, aCountLabel_180, aCountLabel_181, aCountLabel_182, aCountLabel_183, aCountLabel_184,
+        aCountLabel_185, aCountLabel_186, aCountLabel_187, aCountLabel_188, aCountLabel_189, aCountLabel_190, aCountLabel_191, aCountLabel_192, aCountLabel_193, aCountLabel_194, aCountLabel_195, aCountLabel_196, aCountLabel_197, aCountLabel_198, aCountLabel_199, aCountLabel_200, aCountLabel_201, aCountLabel_202, aCountLabel_203, aCountLabel_204, aCountLabel_205, aCountLabel_206, aCountLabel_207, aCountLabel_208, aCountLabel_209, aCountLabel_210, aCountLabel_211, aCountLabel_212, aCountLabel_213,
+        aCountLabel_214, aCountLabel_215, aCountLabel_216, aCountLabel_217, aCountLabel_218, aCountLabel_219, aCountLabel_220, aCountLabel_221, aCountLabel_222, aCountLabel_223, aCountLabel_224, aCountLabel_225, aCountLabel_226, aCountLabel_227, aCountLabel_228, aCountLabel_229, aCountLabel_230, aCountLabel_231, aCountLabel_232, aCountLabel_233, aCountLabel_234, aCountLabel_235, aCountLabel_236, aCountLabel_237, aCountLabel_238, aCountLabel_239, aCountLabel_240, aCountLabel_241, aCountLabel_242,
+        aCountLabel_243, aCountLabel_244, aCountLabel_245, aCountLabel_246, aCountLabel_247, aCountLabel_248, aCountLabel_249, aCountLabel_250, aCountLabel_251, aCountLabel_252, aCountLabel_253, aCountLabel_254, aCountLagerstroemiaLecythidaceae, aCountLamiaceaeundiff, aCountMacarangaEuphorbiaceae, aCountMalvaceaeundiff, aCountMimosapudicaMimosaceae, aCountMimosaceaeundiff, aCountMoraceaeundiff, aCountMyrtaceaeundiff, aCountOcimumLamiaceae, aCountOnagraceaeundiff, aCountPinaceaeundiff,
+        aCountPoaceaeundiff, aCountRhamnaceaeundiff, aCountRubiaceaeundiff, aCountRumexPolygonaceae, aCountSchleicheraSapindaceae, aCountSerratulaAsteraceae, aCountSesamumPedaliaceae, aCountTheacaeaeCamellia, aCountTribulusZygophyllaceae, aCountTrifoliumpratenseFabaceae, aCountUlmusUlmaceae, aCountVernoniaAsteraceae, aCountXanthiumAsteraceae, aCountZeaPoaceae: integer; aStarchPrz: Double; aSUMnectariferousplantandstarch, aSUMPollennectariferousplants, aSUMPollennectarlessplants,
+        aTOTALPolleninclnectarless: integer; aID: integer = 0): Integer;
   end;
 
 
@@ -43,34 +46,84 @@ procedure TVisioDB.ConnBeforeConnect(Sender: TObject);
 begin
   Conn.ConnectionString := Main.CurrentConString;
   fPollenanalyseData := TPollenanalyseData.Create(self, Conn);
+end;
+
+procedure TVisioDB.DataModuleCreate(Sender: TObject);
+begin
   prcIU_VisioImport.Parameters.Refresh;
 end;
 
-function TVisioDB.IU_VisioImport(aCountMimosaPudicaMimosaceae, aCountMimosaceaeundiff, aCountMoraceaeundiff, aCountMyrtaceaeundiff, aCountOcimumLamiaceae, aCountOnagraceaeundiff, aCountPinaceaeundiff, aCountPoaceaeundiff, aCountRhamnaceaeundiff, aCountRubiaceaeundiff, aCountRumexPolygonaceae, aCountSchleicheraSapindaceae, aCountSerratulaAsteraceae, aCountSesamumPedaliaceae, aCountTheacaeaeCamellia, aCountTribulusZygophyllaceae, aCountTrifoliumPratenseFabaceae, aCountUlmusUlmaceae,
-    aCountVernoniaAsteraceae, aCountXanthiumAsteraceae: integer; aCountZeaPoaceaeStarchPrz: double; aSumNectariferousPlantAndStarch, aSumPollenNectariferousPlants, aSumPollenNectarlessPlants, aTotalPollenInclNectarless, aCountUndifferentiatedPollen, aCountAsteraceaeundiff, aCountCarthamusAsteraceae, aCountCitrullusCucurbitaceae, aCountEuphorbiaEuphorbiaceae, aCountPhoenixArecaceae, aCountRicinusEuphorbiaceae, aCountTaraxacumAsteraceae, aCountTrachyspermumApiaceae, aCountViciaFabaceae,
-    aCountAbutilonMalvaceae, aCountAlliaceaeundiff, aCountAlternantheraAmaranthaceae, aCountAnacardiaceaeundiff, aCountArtemisiaAsteraceae, aCountBarringtoniaLecythidaceae, aCountCalystegiaConvolvulaceae, aCountCannabaceaeundiff, aCountCaryophyllaceaeundiff, aCountChenopodiaceaeundiff, aCountClerodendrumVerbenaceae, aCountCombretaceaeundiff, aCountCommelinaceaeundiff, aCountConvolvulusConvolvulaceae, aCountCrotonEuphorbiaceae, aCountCucumisCucurbitaceae, aCountCyperaceaeundiff,
-    aCountFagopyrumPolygonaceae, aCountHygrophilaAcanthaceae, aCountJusticiaAcanthaceae, aCountLabel_081, aCountLabel_082, aCountLabel_083, aCountLabel_084, aCountLabel_085, aCountLabel_086, aCountLabel_087, aCountLabel_088, aCountLabel_089, aCountLabel_090, aCountLabel_091, aCountLabel_092, aCountLabel_093, aCountLabel_094, aCountLabel_095, aCountLabel_096, aCountLabel_097, aCountLabel_098, aCountLabel_099, aCountLabel_100, aCountLabel_101, aCountLabel_102, aCountLabel_103, aCountLabel_104,
-    aCountLabel_105, aCountLabel_106, aCountLabel_107, aCountLabel_108, aCountLabel_109, aCountLabel_110, aCountLabel_111, aCountLabel_112, aCountLabel_113, aCountLabel_114, aCountLabel_115, aCountLabel_116, aCountLabel_117, aCountLabel_118, aCountLabel_119, aCountLabel_120, aCountLabel_121, aCountLabel_122, aCountLabel_123, aCountLabel_124, aCountLabel_125, aCountLabel_126, aCountLabel_127, aCountLabel_128, aCountLabel_129, aCountLabel_130, aCountLabel_131, aCountLabel_132, aCountLabel_133,
-    aCountLabel_134, aCountLabel_135, aCountLabel_136, aCountLabel_137, aCountLabel_138, aCountLabel_139, aCountLabel_140, aCountLabel_141, aCountLabel_142, aCountLabel_143, aCountLabel_144, aCountLabel_145, aCountLabel_146, aCountLabel_147, aCountLabel_148, aCountLabel_149, aCountLabel_150, aCountLabel_151, aCountLabel_152, aCountLabel_153, aCountLabel_154, aCountLabel_155, aCountLabel_156, aCountLabel_157, aCountLabel_158, aCountLabel_159, aCountLabel_160, aCountLabel_161, aCountLabel_162,
-    aCountLabel_163, aCountLabel_164, aCountLabel_165, aCountLabel_166, aCountLabel_167, aCountLabel_168, aCountLabel_169, aCountLabel_170, aCountLabel_171, aCountLabel_172, aCountLabel_173, aCountLabel_174, aCountLabel_175, aCountLabel_176, aCountLabel_177, aCountLabel_178, aCountLabel_179, aCountLabel_180, aCountLabel_181, aCountLabel_182, aCountLabel_183, aCountLabel_184, aCountLabel_185, aCountLabel_186, aCountLabel_187, aCountLabel_188, aCountLabel_189, aCountLabel_190, aCountLabel_191,
-    aCountLabel_192, aCountLabel_193, aCountLabel_194, aCountLabel_195, aCountLabel_196, aCountLabel_197, aCountLabel_198, aCountLabel_199, aCountLabel_200, aCountLabel_201, aCountLabel_202, aCountLabel_203, aCountLabel_204, aCountLabel_205, aCountLabel_206, aCountLabel_207, aCountLabel_208, aCountLabel_209, aCountLabel_210, aCountLabel_211, aCountLabel_212, aCountLabel_213, aCountLabel_214, aCountLabel_215, aCountLabel_216, aCountLabel_217, aCountLabel_218, aCountLabel_219, aCountLabel_220,
-    aCountLabel_221, aCountLabel_222, aCountLabel_223, aCountLabel_224, aCountLabel_225, aCountLabel_226, aCountLabel_227, aCountLabel_228, aCountLabel_229, aCountLabel_230, aCountLabel_231, aCountLabel_232, aCountLabel_233, aCountLabel_234, aCountLabel_235, aCountLabel_236, aCountLabel_237, aCountLabel_238, aCountLabel_239, aCountLabel_240, aCountLabel_241, aCountLabel_242, aCountLabel_243, aCountLabel_244, aCountLabel_245, aCountLabel_246, aCountLabel_247, aCountLabel_248, aCountLabel_249,
-    aCountLabel_250, aCountLabel_251, aCountLabel_252, aCountLabel_253, aCountLabel_254, aCountLagerstroemiaLecythidaceae, aCountLamiaceaeundiff, aCountMacarangaEuphorbiaceae, aCountMalvaceaeundiff: integer; aImportiertWann: TDatetime; const aStudyLevel1, aStudyLevel2, aName, aImagePath, aLayerDataPath: string; aID: Integer = 0): Integer;
+
+function TVisioDB.IU_VisioImport(aImportiertWann: TDatetime; const aImportiertAus, aStudylevel1, aStudylevel2, aStudylevel3, aStudylevel4, aName, aImagePath, aLayerDataPath: string; aCountAcaciaMimosaceae, aCountAcanthaceaeundiff, aCountAilanthusSimarubaceae, aCountApiaceaeundiff, aCountArecaceaeundiff, aCountAsphodelusAsphodelaceae, aCountBombacaceaeundiff, aCountBombaxBombacaceae, aCountBrassicaceaeundiff, aCountCitrusRutaceae, aCountCoriandrumApiaceae, aCountEchinopsAsteraceae,
+    aCountEucalyptusMyrtaceae, aCountEuphorbiaceaeundiff, aCountHyphaeneArecaceae, aCountLanneaAnacardiaceae, aCountLeucaenaMimosaceae, aCountLitchiSapindaceae, aCountNigellaRanunculaceae, aCountProsopisFabaceae, aCountStarchnonPollen, aCountSyzigiumMyrtaceae, aCountTinosporaMenispermaceae, aCountTrifoliumFabaceae, aCountUndifferentiatedPollen, aCountAsteraceaeundiff, aCountCarthamusAsteraceae, aCountCitrullusCucurbitaceae, aCountEuphorbiaEuphorbiaceae, aCountPhoenixArecaceae,
+    aCountRicinusEuphorbiaceae, aCountTaraxacumAsteraceae, aCountTrachyspermumApiaceae, aCountViciaFabaceae, aCountAbutilonMalvaceae, aCountAlliaceaeundiff, aCountAlternantheraAmaranthaceae, aCountAnacardiaceaeundiff, aCountArtemisiaAsteraceae, aCountBarringtoniaLecythidaceae, aCountCalystegiaConvolvulaceae, aCountCannabaceaeundiff, aCountCaryophyllaceaeundiff, aCountChenopodiaceaeundiff, aCountClerodendrumVerbenaceae, aCountCombretaceaeundiff, aCountCommelinaceaeundiff,
+    aCountConvolvulusConvolvulaceae, aCountCrotonEuphorbiaceae, aCountCucumisCucurbitaceae, aCountCyperaceaeundiff, aCountFagopyrumPolygonaceae, aCountHygrophilaAcanthaceae, aCountJusticiaAcanthaceae, aCountLabel_081, aCountLabel_082, aCountLabel_083, aCountLabel_084, aCountLabel_085, aCountLabel_086, aCountLabel_087, aCountLabel_088, aCountLabel_089, aCountLabel_090, aCountLabel_091, aCountLabel_092, aCountLabel_093, aCountLabel_094, aCountLabel_095, aCountLabel_096, aCountLabel_097,
+    aCountLabel_098, aCountLabel_099, aCountLabel_100, aCountLabel_101, aCountLabel_102, aCountLabel_103, aCountLabel_104, aCountLabel_105, aCountLabel_106, aCountLabel_107, aCountLabel_108, aCountLabel_109, aCountLabel_110, aCountLabel_111, aCountLabel_112, aCountLabel_113, aCountLabel_114, aCountLabel_115, aCountLabel_116, aCountLabel_117, aCountLabel_118, aCountLabel_119, aCountLabel_120, aCountLabel_121, aCountLabel_122, aCountLabel_123, aCountLabel_124, aCountLabel_125, aCountLabel_126,
+    aCountLabel_127, aCountLabel_128, aCountLabel_129, aCountLabel_130, aCountLabel_131, aCountLabel_132, aCountLabel_133, aCountLabel_134, aCountLabel_135, aCountLabel_136, aCountLabel_137, aCountLabel_138, aCountLabel_139, aCountLabel_140, aCountLabel_141, aCountLabel_142, aCountLabel_143, aCountLabel_144, aCountLabel_145, aCountLabel_146, aCountLabel_147, aCountLabel_148, aCountLabel_149, aCountLabel_150, aCountLabel_151, aCountLabel_152, aCountLabel_153, aCountLabel_154, aCountLabel_155,
+    aCountLabel_156, aCountLabel_157, aCountLabel_158, aCountLabel_159, aCountLabel_160, aCountLabel_161, aCountLabel_162, aCountLabel_163, aCountLabel_164, aCountLabel_165, aCountLabel_166, aCountLabel_167, aCountLabel_168, aCountLabel_169, aCountLabel_170, aCountLabel_171, aCountLabel_172, aCountLabel_173, aCountLabel_174, aCountLabel_175, aCountLabel_176, aCountLabel_177, aCountLabel_178, aCountLabel_179, aCountLabel_180, aCountLabel_181, aCountLabel_182, aCountLabel_183, aCountLabel_184,
+    aCountLabel_185, aCountLabel_186, aCountLabel_187, aCountLabel_188, aCountLabel_189, aCountLabel_190, aCountLabel_191, aCountLabel_192, aCountLabel_193, aCountLabel_194, aCountLabel_195, aCountLabel_196, aCountLabel_197, aCountLabel_198, aCountLabel_199, aCountLabel_200, aCountLabel_201, aCountLabel_202, aCountLabel_203, aCountLabel_204, aCountLabel_205, aCountLabel_206, aCountLabel_207, aCountLabel_208, aCountLabel_209, aCountLabel_210, aCountLabel_211, aCountLabel_212, aCountLabel_213,
+    aCountLabel_214, aCountLabel_215, aCountLabel_216, aCountLabel_217, aCountLabel_218, aCountLabel_219, aCountLabel_220, aCountLabel_221, aCountLabel_222, aCountLabel_223, aCountLabel_224, aCountLabel_225, aCountLabel_226, aCountLabel_227, aCountLabel_228, aCountLabel_229, aCountLabel_230, aCountLabel_231, aCountLabel_232, aCountLabel_233, aCountLabel_234, aCountLabel_235, aCountLabel_236, aCountLabel_237, aCountLabel_238, aCountLabel_239, aCountLabel_240, aCountLabel_241, aCountLabel_242,
+    aCountLabel_243, aCountLabel_244, aCountLabel_245, aCountLabel_246, aCountLabel_247, aCountLabel_248, aCountLabel_249, aCountLabel_250, aCountLabel_251, aCountLabel_252, aCountLabel_253, aCountLabel_254, aCountLagerstroemiaLecythidaceae, aCountLamiaceaeundiff, aCountMacarangaEuphorbiaceae, aCountMalvaceaeundiff, aCountMimosapudicaMimosaceae, aCountMimosaceaeundiff, aCountMoraceaeundiff, aCountMyrtaceaeundiff, aCountOcimumLamiaceae, aCountOnagraceaeundiff, aCountPinaceaeundiff,
+    aCountPoaceaeundiff, aCountRhamnaceaeundiff, aCountRubiaceaeundiff, aCountRumexPolygonaceae, aCountSchleicheraSapindaceae, aCountSerratulaAsteraceae, aCountSesamumPedaliaceae, aCountTheacaeaeCamellia, aCountTribulusZygophyllaceae, aCountTrifoliumpratenseFabaceae, aCountUlmusUlmaceae, aCountVernoniaAsteraceae, aCountXanthiumAsteraceae, aCountZeaPoaceae: integer; aStarchPrz: Double; aSUMnectariferousplantandstarch, aSUMPollennectariferousplants, aSUMPollennectarlessplants,
+    aTOTALPolleninclnectarless: integer; aID: integer = 0): Integer;
 begin
   try
+//    if not prcIU_VisioImport.Connection.Connected
+//    then prcIU_VisioImport.Connection.Connected := true;
+    prcIU_VisioImport.Parameters.Refresh;
+    prcIU_VisioImport.Parameters.ParamByName('@ImportiertWann').Value := aImportiertWann;
+    TDataDB.StaticSetStringProcPara(prcIU_VisioImport.Parameters.ParamByName('@ImportiertAus'),aImportiertAus);
+    TDataDB.StaticSetStringProcPara(prcIU_VisioImport.Parameters.ParamByName('@Studylevel1'),aStudylevel1);
+    TDataDB.StaticSetStringProcPara(prcIU_VisioImport.Parameters.ParamByName('@Studylevel2'),aStudylevel2);
+    TDataDB.StaticSetStringProcPara(prcIU_VisioImport.Parameters.ParamByName('@Studylevel3'),aStudylevel3);
+    TDataDB.StaticSetStringProcPara(prcIU_VisioImport.Parameters.ParamByName('@Studylevel4'),aStudylevel4);
+    TDataDB.StaticSetStringProcPara(prcIU_VisioImport.Parameters.ParamByName('@Name'),aName);
+    TDataDB.StaticSetStringProcPara(prcIU_VisioImport.Parameters.ParamByName('@ImagePath'),aImagePath);
+    TDataDB.StaticSetStringProcPara(prcIU_VisioImport.Parameters.ParamByName('@LayerDataPath'),aLayerDataPath);
+    prcIU_VisioImport.Parameters.ParamByName('@CountAcaciaMimosaceae').Value := aCountAcaciaMimosaceae;
+    prcIU_VisioImport.Parameters.ParamByName('@CountAcanthaceaeundiff').Value := aCountAcanthaceaeundiff;
+    prcIU_VisioImport.Parameters.ParamByName('@CountAilanthusSimarubaceae').Value := aCountAilanthusSimarubaceae;
+    prcIU_VisioImport.Parameters.ParamByName('@CountApiaceaeundiff').Value := aCountApiaceaeundiff;
+    prcIU_VisioImport.Parameters.ParamByName('@CountArecaceaeundiff').Value := aCountArecaceaeundiff;
+    prcIU_VisioImport.Parameters.ParamByName('@CountAsphodelusAsphodelaceae').Value := aCountAsphodelusAsphodelaceae;
+    prcIU_VisioImport.Parameters.ParamByName('@CountBombacaceaeundiff').Value := aCountBombacaceaeundiff;
+    prcIU_VisioImport.Parameters.ParamByName('@CountBombaxBombacaceae').Value := aCountBombaxBombacaceae;
+    prcIU_VisioImport.Parameters.ParamByName('@CountBrassicaceaeundiff').Value := aCountBrassicaceaeundiff;
+    prcIU_VisioImport.Parameters.ParamByName('@CountCitrusRutaceae').Value := aCountCitrusRutaceae;
+    prcIU_VisioImport.Parameters.ParamByName('@CountCoriandrumApiaceae').Value := aCountCoriandrumApiaceae;
+    prcIU_VisioImport.Parameters.ParamByName('@CountEchinopsAsteraceae').Value := aCountEchinopsAsteraceae;
+    prcIU_VisioImport.Parameters.ParamByName('@CountEucalyptusMyrtaceae').Value := aCountEucalyptusMyrtaceae;
+    prcIU_VisioImport.Parameters.ParamByName('@CountEuphorbiaceaeundiff').Value := aCountEuphorbiaceaeundiff;
+    prcIU_VisioImport.Parameters.ParamByName('@CountHyphaeneArecaceae').Value := aCountHyphaeneArecaceae;
+    prcIU_VisioImport.Parameters.ParamByName('@CountLanneaAnacardiaceae').Value := aCountLanneaAnacardiaceae;
+    prcIU_VisioImport.Parameters.ParamByName('@CountLeucaenaMimosaceae').Value := aCountLeucaenaMimosaceae;
+    prcIU_VisioImport.Parameters.ParamByName('@CountLitchiSapindaceae').Value := aCountLitchiSapindaceae;
+    prcIU_VisioImport.Parameters.ParamByName('@CountNigellaRanunculaceae').Value := aCountNigellaRanunculaceae;
+    prcIU_VisioImport.Parameters.ParamByName('@CountProsopisFabaceae').Value := aCountProsopisFabaceae;
+    prcIU_VisioImport.Parameters.ParamByName('@CountStarchnonPollen').Value := aCountStarchnonPollen;
+    prcIU_VisioImport.Parameters.ParamByName('@CountSyzigiumMyrtaceae').Value := aCountSyzigiumMyrtaceae;
+    prcIU_VisioImport.Parameters.ParamByName('@CountTinosporaMenispermaceae').Value := aCountTinosporaMenispermaceae;
+    prcIU_VisioImport.Parameters.ParamByName('@CountTrifoliumFabaceae').Value := aCountTrifoliumFabaceae;
+    prcIU_VisioImport.Parameters.ParamByName('@CountUndifferentiatedPollen').Value := aCountUndifferentiatedPollen;
+    prcIU_VisioImport.Parameters.ParamByName('@CountAsteraceaeundiff').Value := aCountAsteraceaeundiff;
+    prcIU_VisioImport.Parameters.ParamByName('@CountCarthamusAsteraceae').Value := aCountCarthamusAsteraceae;
+    prcIU_VisioImport.Parameters.ParamByName('@CountCitrullusCucurbitaceae').Value := aCountCitrullusCucurbitaceae;
+    prcIU_VisioImport.Parameters.ParamByName('@CountEuphorbiaEuphorbiaceae').Value := aCountEuphorbiaEuphorbiaceae;
+    prcIU_VisioImport.Parameters.ParamByName('@CountPhoenixArecaceae').Value := aCountPhoenixArecaceae;
+    prcIU_VisioImport.Parameters.ParamByName('@CountRicinusEuphorbiaceae').Value := aCountRicinusEuphorbiaceae;
+    prcIU_VisioImport.Parameters.ParamByName('@CountTaraxacumAsteraceae').Value := aCountTaraxacumAsteraceae;
+    prcIU_VisioImport.Parameters.ParamByName('@CountTrachyspermumApiaceae').Value := aCountTrachyspermumApiaceae;
+    prcIU_VisioImport.Parameters.ParamByName('@CountViciaFabaceae').Value := aCountViciaFabaceae;
     prcIU_VisioImport.Parameters.ParamByName('@CountAbutilonMalvaceae').Value := aCountAbutilonMalvaceae;
     prcIU_VisioImport.Parameters.ParamByName('@CountAlliaceaeundiff').Value := aCountAlliaceaeundiff;
     prcIU_VisioImport.Parameters.ParamByName('@CountAlternantheraAmaranthaceae').Value := aCountAlternantheraAmaranthaceae;
     prcIU_VisioImport.Parameters.ParamByName('@CountAnacardiaceaeundiff').Value := aCountAnacardiaceaeundiff;
     prcIU_VisioImport.Parameters.ParamByName('@CountArtemisiaAsteraceae').Value := aCountArtemisiaAsteraceae;
-    prcIU_VisioImport.Parameters.ParamByName('@CountAsteraceaeundiff').Value := aCountAsteraceaeundiff;
     prcIU_VisioImport.Parameters.ParamByName('@CountBarringtoniaLecythidaceae').Value := aCountBarringtoniaLecythidaceae;
     prcIU_VisioImport.Parameters.ParamByName('@CountCalystegiaConvolvulaceae').Value := aCountCalystegiaConvolvulaceae;
     prcIU_VisioImport.Parameters.ParamByName('@CountCannabaceaeundiff').Value := aCountCannabaceaeundiff;
-    prcIU_VisioImport.Parameters.ParamByName('@CountCarthamusAsteraceae').Value := aCountCarthamusAsteraceae;
     prcIU_VisioImport.Parameters.ParamByName('@CountCaryophyllaceaeundiff').Value := aCountCaryophyllaceaeundiff;
     prcIU_VisioImport.Parameters.ParamByName('@CountChenopodiaceaeundiff').Value := aCountChenopodiaceaeundiff;
-    prcIU_VisioImport.Parameters.ParamByName('@CountCitrullusCucurbitaceae').Value := aCountCitrullusCucurbitaceae;
     prcIU_VisioImport.Parameters.ParamByName('@CountClerodendrumVerbenaceae').Value := aCountClerodendrumVerbenaceae;
     prcIU_VisioImport.Parameters.ParamByName('@CountCombretaceaeundiff').Value := aCountCombretaceaeundiff;
     prcIU_VisioImport.Parameters.ParamByName('@CountCommelinaceaeundiff').Value := aCountCommelinaceaeundiff;
@@ -78,7 +131,6 @@ begin
     prcIU_VisioImport.Parameters.ParamByName('@CountCrotonEuphorbiaceae').Value := aCountCrotonEuphorbiaceae;
     prcIU_VisioImport.Parameters.ParamByName('@CountCucumisCucurbitaceae').Value := aCountCucumisCucurbitaceae;
     prcIU_VisioImport.Parameters.ParamByName('@CountCyperaceaeundiff').Value := aCountCyperaceaeundiff;
-    prcIU_VisioImport.Parameters.ParamByName('@CountEuphorbiaEuphorbiaceae').Value := aCountEuphorbiaEuphorbiaceae;
     prcIU_VisioImport.Parameters.ParamByName('@CountFagopyrumPolygonaceae').Value := aCountFagopyrumPolygonaceae;
     prcIU_VisioImport.Parameters.ParamByName('@CountHygrophilaAcanthaceae').Value := aCountHygrophilaAcanthaceae;
     prcIU_VisioImport.Parameters.ParamByName('@CountJusticiaAcanthaceae').Value := aCountJusticiaAcanthaceae;
@@ -260,44 +312,32 @@ begin
     prcIU_VisioImport.Parameters.ParamByName('@CountLamiaceaeundiff').Value := aCountLamiaceaeundiff;
     prcIU_VisioImport.Parameters.ParamByName('@CountMacarangaEuphorbiaceae').Value := aCountMacarangaEuphorbiaceae;
     prcIU_VisioImport.Parameters.ParamByName('@CountMalvaceaeundiff').Value := aCountMalvaceaeundiff;
+    prcIU_VisioImport.Parameters.ParamByName('@CountMimosapudicaMimosaceae').Value := aCountMimosapudicaMimosaceae;
     prcIU_VisioImport.Parameters.ParamByName('@CountMimosaceaeundiff').Value := aCountMimosaceaeundiff;
-    prcIU_VisioImport.Parameters.ParamByName('@CountMimosaPudicaMimosaceae').Value := aCountMimosaPudicaMimosaceae;
     prcIU_VisioImport.Parameters.ParamByName('@CountMoraceaeundiff').Value := aCountMoraceaeundiff;
     prcIU_VisioImport.Parameters.ParamByName('@CountMyrtaceaeundiff').Value := aCountMyrtaceaeundiff;
     prcIU_VisioImport.Parameters.ParamByName('@CountOcimumLamiaceae').Value := aCountOcimumLamiaceae;
     prcIU_VisioImport.Parameters.ParamByName('@CountOnagraceaeundiff').Value := aCountOnagraceaeundiff;
-    prcIU_VisioImport.Parameters.ParamByName('@CountPhoenixArecaceae').Value := aCountPhoenixArecaceae;
     prcIU_VisioImport.Parameters.ParamByName('@CountPinaceaeundiff').Value := aCountPinaceaeundiff;
     prcIU_VisioImport.Parameters.ParamByName('@CountPoaceaeundiff').Value := aCountPoaceaeundiff;
     prcIU_VisioImport.Parameters.ParamByName('@CountRhamnaceaeundiff').Value := aCountRhamnaceaeundiff;
-    prcIU_VisioImport.Parameters.ParamByName('@CountRicinusEuphorbiaceae').Value := aCountRicinusEuphorbiaceae;
     prcIU_VisioImport.Parameters.ParamByName('@CountRubiaceaeundiff').Value := aCountRubiaceaeundiff;
     prcIU_VisioImport.Parameters.ParamByName('@CountRumexPolygonaceae').Value := aCountRumexPolygonaceae;
     prcIU_VisioImport.Parameters.ParamByName('@CountSchleicheraSapindaceae').Value := aCountSchleicheraSapindaceae;
     prcIU_VisioImport.Parameters.ParamByName('@CountSerratulaAsteraceae').Value := aCountSerratulaAsteraceae;
     prcIU_VisioImport.Parameters.ParamByName('@CountSesamumPedaliaceae').Value := aCountSesamumPedaliaceae;
-    prcIU_VisioImport.Parameters.ParamByName('@CountTaraxacumAsteraceae').Value := aCountTaraxacumAsteraceae;
     prcIU_VisioImport.Parameters.ParamByName('@CountTheacaeaeCamellia').Value := aCountTheacaeaeCamellia;
-    prcIU_VisioImport.Parameters.ParamByName('@CountTrachyspermumApiaceae').Value := aCountTrachyspermumApiaceae;
     prcIU_VisioImport.Parameters.ParamByName('@CountTribulusZygophyllaceae').Value := aCountTribulusZygophyllaceae;
-    prcIU_VisioImport.Parameters.ParamByName('@CountTrifoliumPratenseFabaceae').Value := aCountTrifoliumPratenseFabaceae;
+    prcIU_VisioImport.Parameters.ParamByName('@CountTrifoliumpratenseFabaceae').Value := aCountTrifoliumpratenseFabaceae;
     prcIU_VisioImport.Parameters.ParamByName('@CountUlmusUlmaceae').Value := aCountUlmusUlmaceae;
-    prcIU_VisioImport.Parameters.ParamByName('@CountUndifferentiatedPollen').Value := aCountUndifferentiatedPollen;
     prcIU_VisioImport.Parameters.ParamByName('@CountVernoniaAsteraceae').Value := aCountVernoniaAsteraceae;
-    prcIU_VisioImport.Parameters.ParamByName('@CountViciaFabaceae').Value := aCountViciaFabaceae;
     prcIU_VisioImport.Parameters.ParamByName('@CountXanthiumAsteraceae').Value := aCountXanthiumAsteraceae;
-    prcIU_VisioImport.Parameters.ParamByName('@CountZeaPoaceaeStarchPrz').Value := aCountZeaPoaceaeStarchPrz;
-    prcIU_VisioImport.Parameters.ParamByName('@ID').Value := aID;
-    TDataDB.StaticSetStringProcPara(prcIU_VisioImport.Parameters.ParamByName('@ImagePath'),aImagePath);
-    prcIU_VisioImport.Parameters.ParamByName('@ImportiertWann').Value := aImportiertWann;
-    TDataDB.StaticSetStringProcPara(prcIU_VisioImport.Parameters.ParamByName('@LayerDataPath'),aLayerDataPath);
-    TDataDB.StaticSetStringProcPara(prcIU_VisioImport.Parameters.ParamByName('@Name'),aName);
-    TDataDB.StaticSetStringProcPara(prcIU_VisioImport.Parameters.ParamByName('@StudyLevel1'),aStudyLevel1);
-    TDataDB.StaticSetStringProcPara(prcIU_VisioImport.Parameters.ParamByName('@StudyLevel2'),aStudyLevel2);
-    prcIU_VisioImport.Parameters.ParamByName('@SumNectariferousPlantAndStarch').Value := aSumNectariferousPlantAndStarch;
-    prcIU_VisioImport.Parameters.ParamByName('@SumPollenNectariferousPlants').Value := aSumPollenNectariferousPlants;
-    prcIU_VisioImport.Parameters.ParamByName('@SumPollenNectarlessPlants').Value := aSumPollenNectarlessPlants;
-    prcIU_VisioImport.Parameters.ParamByName('@TotalPollenInclNectarless').Value := aTotalPollenInclNectarless;
+    prcIU_VisioImport.Parameters.ParamByName('@CountZeaPoaceae').Value := aCountZeaPoaceae;
+    prcIU_VisioImport.Parameters.ParamByName('@StarchPrz').Value := aStarchPrz;
+    prcIU_VisioImport.Parameters.ParamByName('@SUMnectariferousplantandstarch').Value := aSUMnectariferousplantandstarch;
+    prcIU_VisioImport.Parameters.ParamByName('@SUMPollennectariferousplants').Value := aSUMPollennectariferousplants;
+    prcIU_VisioImport.Parameters.ParamByName('@SUMPollennectarlessplants').Value := aSUMPollennectarlessplants;
+    prcIU_VisioImport.Parameters.ParamByName('@TOTALPolleninclnectarless').Value := aTOTALPolleninclnectarless;
 
     prcIU_VisioImport.ExecProc;
     result := prcIU_VisioImport.Parameters.ParamByName('@ReturnID').Value;
@@ -313,16 +353,8 @@ end.
 
 
 
-uses uException;
-
-
-uses uException;
-
-
-uses uException;
 
 
 
 
-uses dDB;
 

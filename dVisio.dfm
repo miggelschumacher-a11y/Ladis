@@ -1,5 +1,6 @@
 object VisioDB: TVisioDB
   OldCreateOrder = False
+  OnCreate = DataModuleCreate
   Height = 439
   Width = 774
   object Conn: TADOConnection
