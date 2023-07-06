@@ -24,7 +24,7 @@ type
 implementation
 
 
-uses dKonfig, Sonstig;
+uses dKonfig, Sonstig, JclFileUtils;
 {
 ************************************************************************************************************************************************************************************************************************************************** TVisioManager ***************************************************************************************************************************************************************************************************************************************************
 }
@@ -78,6 +78,7 @@ begin
     end;//if
 
     fVisioOrdner := IncludeTrailingPathDelimiter(fVisioOrdner);
+    ForceDirectories(fVisioOrdner + 'Archiv\');
     FillChar(mSearchRec,SizeOf(mSearchRec),0);
     mDateiHandle := FindFirst(fVisioOrdner + '*.tsv',faAnyFile, mSearchRec);
     while (mDateiHandle = 0)
@@ -86,11 +87,9 @@ begin
         if (mSearchRec.Attr = faDirectory)
         then continue;
         // Datei aus Visio-Ordner gefunden
-
         fVisioDateiDaten.CommaSeparator := #9;
         fVisioDateiDaten.QuoteDelimiter := ' ';
         fVisioDateiDaten.LoadFromFilename(fVisioOrdner + mSearchRec.Name);
- //       fVisioDB.prcIU_VisioImport.Parameters.Refresh;
 
         for I := 1 to fVisioDateiDaten.Linescount-1
         do begin
@@ -361,7 +360,13 @@ begin
                                   LocalStrToInt(fVisioDateiDaten.GetValue('SUM Pollen of nectariferous plants',i)),
                                   LocalStrToInt(fVisioDateiDaten.GetValue('SUM Pollen of nectarless plants',i)),
                                   LocalStrToInt(fVisioDateiDaten.GetValue('TOTAL Pollen (incl. nectarless)',i))
-                                  )
+                                  );
+
+
+          FileMove(fVisioOrdner + mSearchRec.Name,
+                   fVisioOrdner + 'Archiv\' + mSearchRec.Name,
+                   true// Datei wird überschrieben
+                   );
         end;//for
       finally
         mDateiHandle  := FindNext(mSearchRec);
