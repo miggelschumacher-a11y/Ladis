@@ -9547,6 +9547,7 @@ begin
   AktLfd:=LfdNr;
   ArchivMj:=am;
   PopupKunr:=0;
+//  TraceEx('TProbeEin.Run');
             //15.07.2011 Fehlerhafter Aufruf der Inputbox beim Blättern verhindern
   LoadKunde(KundenNrVz.ReadInt(AktPnr),KuSatz);
   if KuSatz.Deaktiviert=1         // erweitert am 2.9.06

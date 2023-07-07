@@ -300,6 +300,7 @@ type
 
 function  InputBox(const ACaption, APrompt, ADefault: string): string; // 23.10.2010 überschreibt die Standardfunktion
 function  InputBoxE(const ACaption, APrompt, ADefault: string): string; // 14.03.2011 übernimmt bei Abbruch die Vorgabe
+procedure TraceEx(st:astring);
 procedure trace(st:astring);                                                    //MD 27.03.2012
 function  OffsetStr(var p,q) : string;
 procedure Delay(milli:dword);
@@ -582,7 +583,7 @@ const
 
 implementation
 
-uses Funktion,Calls, NetzIO, WinSpool, System.UITypes;
+uses Funktion,Calls, NetzIO, WinSpool, System.UITypes, IniFiles;
 
 function InputBox(const ACaption, APrompt, ADefault: string): string; // 23.10.2010 überschreibt die Standardfunktion
 begin
@@ -598,25 +599,60 @@ begin
     then Result:=aDefault;
 end;
 
-procedure Trace(st:astring);                                                    //MD 27.03.2012
-  var hd : integer;
-  begin
-    st:=st+#13#10;
-    repeat
-      hd:=FileOpen(NormDirVz+'TRACE'+stri(pcnr){},fmOpenReadWrite or fmShareDenyWrite);  //##
-      if hd<=0
-        then
-          begin
-            hd:=FileCreate(NormDirVz+'TRACE'+stri(pcnr){});                              //##
-            FileClose(hd);
-            hd:=0;
-          end;
-    until hd>0;
-    FileSeek(hd,0,2);
-    st:=DateTimeToStr(Now)+' '+st;  // zusätzlich ab 20.05.05
-    FileWrite(hd,st[1],Length(st));
-    FileClose(hd);
+procedure TraceEx(st:astring);
+var
+  mInifile: TIniFile;
+  mIniTraceNummern: TStringlist;
+  s:string;
+begin
+  mInifile := TIniFile.Create(ExtractFilePath(ParamStr(0)) + 'Ladis.ini');
+  mIniTraceNummern:= TStringlist.Create;
+  try
+    mIniTraceNummern.Delimiter := ',';
+    mIniTraceNummern.DelimitedText := mInifile.ReadString('Ladis','TraceNr','');
+
+    // -1 -> Keine Trace
+    if(mIniTraceNummern.IndexOf('-1') > -1)
+    then exit;
+
+    // 0 -> Trace jede PC-Nr
+    if(mIniTraceNummern.IndexOf('0') < 0)
+    then begin
+      // 0 ist nicht in der Liste
+      s := IntToStr(pcnr);
+      if(mIniTraceNummern.IndexOf(s) < 0)
+      // pcnr ist auch nicht in der Liste
+      then exit;
+    end; //if
+  finally
+    mIniTraceNummern.Free;
+    mInifile.Free;
   end;
+
+  Trace(st);
+end;
+
+//MD 27.03.2012
+procedure Trace(st:astring);
+var
+  hd : integer;
+begin
+  st:=st+#13#10;
+  repeat
+    hd:=FileOpen(NormDirVz+'TRACE'+stri(pcnr){},fmOpenReadWrite or fmShareDenyWrite);  //##
+    if hd<=0
+      then
+        begin
+          hd:=FileCreate(NormDirVz+'TRACE'+stri(pcnr){});                              //##
+          FileClose(hd);
+          hd:=0;
+        end;
+  until hd>0;
+  FileSeek(hd,0,2);
+  st:=DateTimeToStr(Now)+' '+st;  // zusätzlich ab 20.05.05
+  FileWrite(hd,st[1],Length(st));
+  FileClose(hd);
+end;
 
 //XF 09.02.2015
 procedure TraceOut(ff: astring; st:astring);
