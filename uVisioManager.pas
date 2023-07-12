@@ -375,8 +375,7 @@ begin
                                   LocalStrToInt(fVisioDateiDaten.GetValue('SUM Pollen of nectarless plants',i)),
                                   LocalStrToInt(fVisioDateiDaten.GetValue('TOTAL Pollen (incl. nectarless)',i))
                                   );
-
-
+          // Import-Datei in Archiv verschieben
           FileMove(fVisioOrdner + mSearchRec.Name,
                    fVisioOrdner + 'Archiv\' + mSearchRec.Name,
                    true// Datei wird überschrieben
@@ -407,11 +406,13 @@ var
   mPollenAuftragID: integer;
 begin
   mVersionsNr := 0;
+  { TODO : Transaktion einbauen? }
   mPollenAuftragID := LadePollenAuftrag(aPI,aAnalyseNr,mVersionsNr);
 
   //Gibt es schon einen Pollen-Auftrag mit der PI und der AnalyseNr?
   if (mPollenAuftragID = 0)
-  then mPollenAuftragID:= ErzeugePollenAuftrag(aPI,aAnalyseNr);
+  then mPollenAuftragID:= ErzeugePollenAuftrag(aPI,aAnalyseNr)
+  else Inc(mVersionsNr);
 
   ErzeugePollenAuftragVersion(mPollenAuftragID,aPI,aAnalyseNr,mVersionsNr)
 end;

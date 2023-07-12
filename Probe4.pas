@@ -1522,11 +1522,8 @@ begin
       if fMesswertExListe.Find(fPI64, Ulfd, I, mTmpList) then
       begin
         if (TMesswertEx(mTmpList.First).MaxWert = TMesswertEx.StaticMaxWertNull)
-        then
-          PruefGrid.Cells[cPruefGrid_MaxWert, I] := ''
-        else
-          PruefGrid.Cells[cPruefGrid_MaxWert, I] :=
-            Strr(mTmpList.First.MaxWert);
+        then PruefGrid.Cells[cPruefGrid_MaxWert, I] := ''
+        else PruefGrid.Cells[cPruefGrid_MaxWert, I] := Strr(mTmpList.First.MaxWert);
 
         // if(mTmpList.First.Digits = TMesswertEx.StaticDigitNull)
         // then PruefGrid.Cells[cPruefGrid_Digits,i] := IntToStr(Ansatz.Teil[i].dpV)
@@ -2428,8 +2425,7 @@ begin
 
         // mMaxWert und mDigits in Liste eintragen
         TryStrToInt64(prpPI_Nr, fPI64);
-        fMesswertExListe.AddOrUpdate(fPI64, Ulfd, j, mMaxWert,
-          PSatz.BestGrenzen[j].dp);
+        fMesswertExListe.AddOrUpdate(fPI64, Ulfd, j, mMaxWert,PSatz.BestGrenzen[j].dp);
         // fMesswertExListe.AddOrUpdate(fPI64, Ulfd,j, mMaxWert, mDigits);
 
         // MD 06.11.2012 Beginn
