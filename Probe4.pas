@@ -42,7 +42,7 @@ uses
   Typen, Sonstig, Calls, NeuFrage, NetzIO, DruFrage, CheckLst, Bemerkung,
   BemerkungText, uPruefSatz,
   uUniLabCSV, ShellApi, uPDF, uPoaPara, dC13, JvExStdCtrls, JvEdit, uZusatzInfo,
-  JvExButtons, JvBitBtn, Vcl.DBCtrls, JvMenus, JvCombobox,
+  JvExButtons, JvBitBtn, Vcl.DBCtrls, JvMenus, JvCombobox,dNMR,
   System.Generics.Collections, System.Generics.Defaults, uMesswertExDB, dSyncDB,
   uMesswertEx, Vcl.Mask, JvExMask, JvToolEdit, JvMaskEdit, JvCheckBox;
 
@@ -205,7 +205,7 @@ type
   private
     type
       TAendereStatus = procedure (aMail: TStrings) of object;
-      TImportCheckFn = function (aPI: Int64; var aPSatz: PruefType; aAenderungen: TStrings): Boolean of object;
+      TImportCheckFn = function (var aPSatz: PruefType; aAenderungen: TStrings): Boolean of object;
   private
     const
       cPruefGrid_lfd = 0;
@@ -219,6 +219,8 @@ type
       cPruefGrid_Meth = cPruefGrid_MaxWert + 1;
       cPruefGrid_ColCount = cPruefGrid_Meth + 1;
     var
+      fC13data: TC13data;
+      fNMR_Data: TNMR_Data;
       fLastActiveRow: Integer;
       fActiveCol: Integer;
       fZusatzInfo: TZusatzInfo;
@@ -281,7 +283,7 @@ implementation
 
 uses Druck1, Funktion, Kunden2, Auswert, Combo, InFeld, MemoText, Match,
   GridEin, variants, System.TypInfo, DB,
-  uStapelVerarbeitung, uExportToSqlDB, probe2, dNMR, uEvalDB, uKunde, Math,
+  uStapelVerarbeitung, uExportToSqlDB, probe2, uEvalDB, uKunde, Math,
   uNummernliste, uWirkstoffForm, uWirkstoffDocManager,
   uWirkstoffProbenAnalyse, uWirkstoffAnalyse, uWirkstoff, uConvertDatum,
   uLaborDatum, uKundeEx, uAnalyse, JclStrings,
@@ -562,10 +564,12 @@ begin
 end;
 
 procedure TPruefEinzel.C13_AendereStatus(aMail: TStrings);
+var
+  i : integer;
 begin
-  TC13data.SetzeStatusEx(TC13data.FindAnalyseInPI_Ex(ValI(prpPI_Nr),
-                         PSatz.Analyseart, [TC13data.TStatus.Nicht_Uebernommen,
-                         TC13data.TStatus.Uebernommen]), TC13data.TStatus.In_Ladis_Geaendert);
+  i := fC13data.FindAnalyseInPI(PSatz.Analyseart);
+  if(i > 0)
+  then fC13data.SetzeStatus(i,TC13data.TStatus.In_Ladis_Geaendert);
 
   TC13data.SendMailEx(aMail);
 end;
@@ -777,9 +781,8 @@ begin
   mNMR_Data := TNMR_Data.create(nil);
   mC13data := TC13data.create(nil);
   try
-    result := CheckImportPrim(mNMR_Data.PruefeAenderungen,
-      self.NMR_AendereStatus) and CheckImportPrim(mC13data.C13PruefeAenderungen,
-      self.C13_AendereStatus);
+    result :=     CheckImportPrim(mNMR_Data.PruefeAenderungen,self.NMR_AendereStatus)
+              and CheckImportPrim(mC13data.C13PruefeAenderungen,self.C13_AendereStatus);
   finally
     mC13data.Free;
     mNMR_Data.Free;
@@ -802,7 +805,7 @@ begin
   mMail := TStringlist.create;
   try
     mPI := ValI(prpPI_Nr);
-    if aCheckFn(mPI, PSatz, mAenderungen) then
+    if aCheckFn(PSatz, mAenderungen) then
     begin
       mMail.Values['From'] := Zugriff.Email;
       mMail.Values['subject'] :=
@@ -1742,10 +1745,12 @@ end;
 
 procedure TPruefEinzel.NMR_AendereStatus(aMail: TStrings);
 begin
-  TNMR_Data.SetzeStatusEx(TNMR_Data.LadePI(ValI(prpPI_Nr), PSatz.Analyseart,
-    [TNMR_Data.TStatus.NichtUebernommen, TNMR_Data.TStatus.Uebernommen]),
-    TNMR_Data.TStatus.In_Ladis_Geaendert);
-  TNMR_Data.SendMailEx(aMail);
+  if(fNMR_Data.qrMessung.FieldByName('ID').AsInteger > 0)
+  then begin
+    fNMR_Data.SetzeStatus(fNMR_Data.qrMessung.FieldByName('ID').AsInteger,
+                          TNMR_Data.TStatus.In_Ladis_Geaendert);
+    TNMR_Data.SendMailEx(aMail);
+  end;
 end;
 
 procedure TPruefEinzel.OnAfterExit(var Msg: TMessage);
@@ -2667,6 +2672,8 @@ var
   mPruefEingangsStatus: TStringlist;
   mOrgGenehmigtClickFn: TNotifyEvent;
 begin
+  fC13data:= TC13data.Create(self);
+  fNMR_Data:= TNMR_Data.Create(self);
   fZusatzInfo.LadeZusatzInfoUlfd(ValI(prpPI_Nr), PSatz.Ulfd);
   SetWirkstoff();
   kn := Calls.GetKuNrFuerAuftrag(Ulfd, Data);
@@ -2942,6 +2949,10 @@ begin
   Load;
 
   TryStrToInt64(prpPI_Nr, mPI64);
+  fNMR_Data.LadePI(mPI64);
+  fNMR_Data.FindAnalyseInMessung(PSatz.Analyseart);
+  fC13data.LadePI(mPI64);
+  fC13data.FindAnalyseInPI(PSatz.Analyseart);
   fGenehmigungSyncDB.LadeProbe(mPI64,
                                [] // Alle -> TGenehmigungAenderStatus
                                );

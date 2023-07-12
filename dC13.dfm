@@ -1,9 +1,10 @@
 object C13data: TC13data
   OldCreateOrder = False
+  OnCreate = DataModuleCreate
+  OnDestroy = DataModuleDestroy
   Height = 244
   Width = 215
   object DB: TADOConnection
-    Connected = True
     ConnectionString = 
       'Provider=SQLOLEDB.1;Password=Winter2015!;Persist Security Info=T' +
       'rue;User ID=ladis;Initial Catalog=Test_Ladis;Data Source=EDEUBRE' +
@@ -63,6 +64,7 @@ object C13data: TC13data
         Value = Null
       end>
     SQL.Strings = (
+      '// Wird zur Laufzeit gesetzt'
       'select'
       '       [ID]'
       '      ,[PI]'

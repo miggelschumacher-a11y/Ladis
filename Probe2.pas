@@ -84,7 +84,7 @@ uses
   fUniLabAuftrag,uUniLabCSV, dSyncDB, InfoText, uShowPDF, Druck1, uPDF, uPoaPara, uPB_XML,
   uKorrektur, dFTP, dHeristo, uAnHeristo, dNMR, frxClass, frxBarcode, Data.DB, Datasnap.DBClient, frxDBSet,
   uExportToExcel,uExportToExcelNevis, uEvalDB, uKundeEx, uPruefSatz, uProbe,uPollenanalyse,
-  uProbenAnalyse, uProbenAnalysePDF;
+  uProbenAnalyse, uProbenAnalysePDF,dC13;
 
 
 type
@@ -374,6 +374,8 @@ type
       fPruefSatz: PruefType;
       fKorrekturVermerkt: Boolean;
       fKorrektur: TKorrektur;
+      fC13data: TC13data;
+      fNMRdata: TNMR_Data;
     const
       cGridErgebnis_LfdNr = 0;
       cGridErgebnis_AnalyseArt = cGridErgebnis_LfdNr + 1;
@@ -494,7 +496,7 @@ implementation
 uses
      Funktion, Kunden2, Auswert, Combo, Match, Probe4, MemoText, GridEin, GridAusw,
      SelEin, TextEin, ProbeNU, scktcomp, InText, System.UITypes, uStapelVerarbeitung,
-     dKalender, uPollenanalyse01, Math, dC13, uNevis ,uNevisDB,
+     dKalender, uPollenanalyse01, Math, uNevis ,uNevisDB,
      uCheckDateiParameter, uPruefsatzListeEx, uPruefsatzPara, uStringlistEx,
      uAnalyse, uKunde, dPerformanceInfo, uDocuwareTyp, uPrognose, System.Generics.Collections,
      uMesswertInfoDB, uZusatzInfo, uWirkstoffProbenAnalyse, uWirkstoffDocManager,
@@ -506,7 +508,7 @@ uses
 {$R *.DFM}
 
 {
-************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TProbeEin ***************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
+**************************************************************************************************************************************************************************************************************************************************** TProbeEin *****************************************************************************************************************************************************************************************************************************************************
 }
 constructor TProbeEin.CreateProbeEin;
 begin
@@ -3342,7 +3344,7 @@ end;
 
 procedure TProbeEin.C13_Import(var aPrSatz : PruefType; aSnr, aFileNr : integer);
 begin
-  if TC13data.C13PruefenEx(Vali(prpPI_Nr),aPrSatz) then
+  if fC13data.C13Pruefen(aPrSatz) then
   begin
      fSeek(aFileNr,aSnr);
      fWrite(aFileNr,aPrSatz);
@@ -4333,72 +4335,68 @@ var j,sn : integer;
     mDummy : integer;
     mWirkstoffName : string;
     mProbe: TProbe;
+    fPruefDateiNr: integer;
 begin
     //XF Patch Begin ***
     //if (Data.PILfd=193) and (i=5) and (Data.PruefAuftrag[i].Art=0) then
     //  Data.PruefAuftrag[i].Art:=11067060;
     //XF Patch Ende ***
     if Data.PruefAuftrag[i].Art>0
-      then
-        begin
+    then begin
           if (Data.PruefAuftrag[i].Art=BioMibiCode) OR
              (Data.PruefAuftrag[i].Art=BioMibiFumiCode)or
-             isDeckblattAnalyse(Data.PruefAuftrag[i].Art) then
-            begin
-              btnMibiProbenbegl.Visible:=True;
-              MibiRefDatum.Visible:=True;
-            end;
+             isDeckblattAnalyse(Data.PruefAuftrag[i].Art)
+          then
+          begin
+            btnMibiProbenbegl.Visible:=True;
+            MibiRefDatum.Visible:=True;
+          end;
 
           GetAnalyseart(Data.PruefAuftrag[i].Art,AnSatz);
           ErgebnisGrid.Cells[cGridErgebnis_LfdNr,i]:=Stri(i);
           ErgebnisGrid.Cells[cGridErgebnis_AnalyseArt,i]:=Stri(AnSatz.Nummer);
           ErgebnisGrid.Cells[cGridErgebnis_POA,i] := Stri(Data.PruefAuftrag[i].POA);
           ErgebnisGrid.Cells[cGridErgebnis_Oberbegriff,i]:=Strip(AnSatz.Oberbegriff);
+
           if AnSatz.Unterauftrag=1
-            then MerkUnterauftrag[i]:=1   // andere Farbe
-            else MerkUnterauftrag[i]:=0;  // normale Farbe
+          then MerkUnterauftrag[i]:=1   // andere Farbe
+          else MerkUnterauftrag[i]:=0;  // normale Farbe
+
           if ArchivMj=0
-            then
-              begin
-                sn:=PruefVz.ReadStr(GetPruefKey(Data.PiDat,Data.PiLfd,i));
-                if sn>0
-                  then
-                    begin
-                      fSeek(fPruef,sn);
-                      fRead(fPruef,PrSatz);
-                      if Data.PruefAuftrag[i].Status in [0,1] then
-                      begin
-                        C13_Import(PrSatz, sn, fPruef);
-                        NMR_Import(PrSatz, sn, fPruef);
-                      end;
-                    end
-                  else Clear(PrSatz,Sizeof(PrSatz));
-              end
-            else
-              begin
-                OpenArchiv(ArchivMj);
-                sn:=ArPruefVz.ReadStr(GetPruefKey(Data.PiDat,Data.PiLfd,i));
-                if sn>0
-                  then
-                    begin
-                      fSeek(fArPruef,sn);
-                      fRead(fArPruef,PrSatz);
-                      if Data.PruefAuftrag[i].Status in [0,1] then
-                      begin
-                        C13_Import(PrSatz, sn, fArPruef);
-                        NMR_Import(PrSatz, sn, fPruef);
-                      end;
-                    end
-                  else Clear(PrSatz,Sizeof(PrSatz));
-              end;
-            // MS 11.03.2020
+          then begin
+            sn:=PruefVz.ReadStr(GetPruefKey(Data.PiDat,Data.PiLfd,i));
+            if sn>0
+            then begin
+              fPruefDateiNr := fPruef;
+              fSeek(fPruef,sn);
+              fRead(fPruef,PrSatz);
+            end
+            else Clear(PrSatz,Sizeof(PrSatz));
+          end
+          else begin
+            OpenArchiv(ArchivMj);
+            sn:=ArPruefVz.ReadStr(GetPruefKey(Data.PiDat,Data.PiLfd,i));
+            if sn>0
+            then begin
+              fPruefDateiNr := fArPruef;
+              fSeek(fArPruef,sn);
+              fRead(fArPruef,PrSatz);
+            end
+            else Clear(PrSatz,Sizeof(PrSatz));
+          end;//if
 
-//            if sn>0
-//            then begin
-//              Data.PruefAuftrag[i].Genehmigt := PrSatz.PBGenehmigung.Genehmigt;
-////              Data.PruefAuftrag[i].Status := PrSatz.Status;
-//            end;
-
+          if (sn > 0)
+          // Offen = 0, Fertig = 1
+          and (Data.PruefAuftrag[i].Status in [0,1])
+          then begin
+            TraceEx('TProbeEin.ErgebnisAnzeigeZeile --- C13_Import(PrSatz, sn, fArPruef) --- Start',gTraceNummern);
+            C13_Import(PrSatz, sn, fPruefDateiNr);
+            TraceEx('TProbeEin.ErgebnisAnzeigeZeile --- C13_Import(PrSatz, sn, fArPruef) --- Ende',gTraceNummern);
+            TraceEx('TProbeEin.ErgebnisAnzeigeZeile --- NMR_Import(PrSatz, sn, fArPruef) --- Start',gTraceNummern);
+            NMR_Import(PrSatz, sn, fPruefDateiNr);
+            TraceEx('TProbeEin.ErgebnisAnzeigeZeile --- NMR_Import(PrSatz, sn, fArPruef) --- Ende',gTraceNummern);
+          end;//if
+        // MS 11.03.2020
 
             case Data.PruefAuftrag[i].Status of
                  0 :
@@ -4545,7 +4543,6 @@ begin
           ErgebnisGrid.Cells[cGridErgebnis_KuSatzZusatz1,i]:='';
           ErgebnisGrid.Cells[cGridErgebnis_Wirkstoffe,i]:='';
         end;
-
 end;
 
 procedure TProbeEin.ErgebnisEingabeButtonClick(Sender: TObject);
@@ -5881,6 +5878,7 @@ var i,k,sn : integer;
                 end;
     end;
 begin
+  TraceEx('TProbeEin.Load --- Start',gTraceNummern);
   if ArchivMj=0
     then LoadProbe(snr,Data)
     else
@@ -5888,6 +5886,7 @@ begin
         OpenArchiv(ArchivMj);
         LoadArProbe(snr,Data);
       end;
+  TraceEx('TProbeEin.Load --- Ende',gTraceNummern);
 
 //MD 15.04.2013 Beginn
   for I := 1 to MaxPruefAuftrag do MarkedPAs[i]:= 0;
@@ -5928,9 +5927,11 @@ begin
 //      end;
 //MD 27.02.2013 Ende
 
+  TraceEx('TProbeEin.Load --- istSpracheGesetzt --- Start',gTraceNummern);
   chbSprachePB.Checked[Integer(TSprache.Deutsch)] := istSpracheGesetzt(Data.PBSpracheEx, TSprache.Deutsch);
   chbSprachePB.Checked[Integer(TSprache.Englisch)] := istSpracheGesetzt(Data.PBSpracheEx, TSprache.Englisch);
   // MS 15.03.2018 Ende
+  TraceEx('TProbeEin.Load --- istSpracheGesetzt --- Ende',gTraceNummern);
 
 //MD 13.06.2013 Beginn
   if (Data.DruckKz and 1) = 1 then pnlPGS.Color:= clgreen
@@ -5961,6 +5962,7 @@ begin
   if IntLand.ItemIndex<0
     then IntLand.ItemIndex:=0;
 
+  TraceEx('TProbeEin.Load --- Nachuntersuchung --- Start',gTraceNummern);
   for i:=1 to 10 do
     begin
       NuGrid.Cells[0,i]:=Stri(i)+'.';
@@ -5988,7 +5990,9 @@ begin
         else st:='';
       NuGrid.Cells[5,i]:=st;
     end;
+  TraceEx('TProbeEin.Load --- Nachuntersuchung --- Ende',gTraceNummern);
 
+  TraceEx('TProbeEin.Load --- WennDann --- Start',gTraceNummern);
   for i:=1 to 20 do
     begin
       WdGrid.Rows[i].Clear;
@@ -6007,6 +6011,7 @@ begin
               then WDGrid.Cells[6,i]:=ZeitStri(Data.WennDannTab[i].TerminZeit);
           end;
     end;
+  TraceEx('TProbeEin.Load --- WennDann --- Ende',gTraceNummern);
 
   IntAenderGrund.Text:=Strip(Data.IntKopierGrund);
 
@@ -6024,6 +6029,7 @@ begin
   if ArchivMj=0
    then  // nur bei offenen Proben, nicht im Archiv neu bewerten
     begin
+      TraceEx('TProbeEin.Load --- Gesamtergebnis neu aufbereiten --- Start',gTraceNummern);
       k:=0; // Gesamtergebnis neu aufbereiten, 4=nicht abschließbar
       for i:=1 to MaxPruefAuftrag do
        if (Data.PruefAuftrag[i].Art>0)
@@ -6049,6 +6055,7 @@ begin
           if Data.Gesamtergebnis=0 then Data.Abgeschlossen:=0;
           SaveProbe(snr,Data);
         end;
+      TraceEx('TProbeEin.Load --- Gesamtergebnis neu aufbereiten --- Ende',gTraceNummern);
     end;
 
   if Data.Gesamtergebnis=0
@@ -6081,7 +6088,9 @@ begin
 
   ErgebnisGrid.RowCount:=MaxPruefAuftrag+1;
   TeilAbschluss:=false;
+  TraceEx('TProbeEin.Load --- AnalyseVz.SetQuickFlag(true) --- Start',gTraceNummern);
   AnalyseVz.SetQuickFlag(true);
+  TraceEx('TProbeEin.Load --- AnalyseVz.SetQuickFlag(true) --- Ende',gTraceNummern);
 
   for i:=1 to MaxPruefAuftrag do
     begin
@@ -6103,8 +6112,9 @@ begin
           end;
     end;
 
-
+  TraceEx('TProbeEin.Load --- AnalyseVz.SetQuickFlag(false) --- Start',gTraceNummern);
   AnalyseVz.SetQuickFlag(false);
+  TraceEx('TProbeEin.Load --- AnalyseVz.SetQuickFlag(false) --- Ende',gTraceNummern);
   Produkt.ReadOnly:=TeilAbschluss;
   Charge1.ReadOnly:=TeilAbschluss;
   Charge2.ReadOnly:=TeilAbschluss;
@@ -6121,7 +6131,9 @@ begin
   Herkunftsland.Enabled:=(not TeilAbschluss) or (Length(Data.HerkunftslandKz)=0);
   Sichtpruefung.ReadOnly:=TeilAbschluss;
 
+  TraceEx('TProbeEin.Load --- LoadStruktur --- Start',gTraceNummern);
   LoadStruktur(StrukturVz.ReadStr(Data.StrukturKey),Struktur);
+  TraceEx('TProbeEin.Load --- LoadStruktur --- Ende',gTraceNummern);
   st:=Strip(Struktur.Kuerzel);
   StrukturLabel.Caption:=gx('2748:Bereich: ')+calls.GetStrukturString(Struktur)+' '+st;
   AbschlussLabel.Visible:=Data.Abgeschlossen>0; // in rot anzeigen
@@ -8883,7 +8895,7 @@ begin
                        );
 end;
 
-function TProbeEin.PollenanalysePruefen(aPI: Int64; aVon, aBis: integer; aMeldungPOA: array of TPollenanalyseSuchResult; aFertigePruefen: Boolean; aSprachen: array of TSprache; var aProbeGeaendert: Boolean): Boolean;
+function TProbeEin.PollenanalysePruefen(aPI: Int64; aVon, aBis: integer; aMeldungPOA: array of TPollenanalyseSuchResult; aFertigePruefen: Boolean; aSprachen: array of TSprache;var aProbeGeaendert: Boolean): Boolean;
 var
   I : Integer;
   mPoaSollteVorhandenSein : Boolean;
@@ -9540,425 +9552,471 @@ var i,j : integer;
     mOk : Boolean;
     mErrInfo : TErrInfo;
     mPiKey : string;
+    mPI64: Int64;
     mPruefsatz: TPruefsatz;
 begin
+  fC13data:= TC13data.Create(self);
+  fNMRdata:= TNMR_Data.Create(self);
   AktPnr:=Pnr;
   AktDat:=Dat;
   AktLfd:=LfdNr;
   ArchivMj:=am;
   PopupKunr:=0;
-//  TraceEx('TProbeEin.Run');
-            //15.07.2011 Fehlerhafter Aufruf der Inputbox beim Blättern verhindern
-  LoadKunde(KundenNrVz.ReadInt(AktPnr),KuSatz);
-  if KuSatz.Deaktiviert=1         // erweitert am 2.9.06
-    then
-      begin
-        WinClr(gx('2771:Probe für deaktivierten Kunden'));
-        WinSet(gx('2772:Der Kunde ')+Strip(KuSatz.KKuerzel)+gx('2773: ist z.Zt. deaktiviert.'));
-        WinSet(gx('2774:Soll er wieder aktiviert werden?'));
-        WinShowIcon(1,3,i);
-        if i=0
-          then
-            begin
-              i:=KundenNrVz.ReadInt(AktPnr);
-              LoadKunde(i,KuSatz);
-              KuSatz.Deaktiviert:=0;
-              SaveKunde(i,KuSatz);
-            end;
-      end;
-  Caption:=cxPI+GetPiKey(AktDat,AktLfd)+gx('2775: von ')+Strip(KuSatz.KKuerzel);
-  NameLabel0.Caption:=gx('2776:Kunde: ')+Stri(AktPnr)+'  '+Strip(KuSatz.Firma)+' '+Strip(KuSatz.Zusatz1);
-  if (KuSatz.RechZeit_u_koPBn>4) then
-  begin
-    lblKeinPBDruck.Visible := true;
-    NameLabel0.Caption := NameLabel0.Caption + ' (**)';
-  end;
-  DatumLabel.Caption:=gx('2777:Datum : ')+DatumStri(AktDat);
-  if ArchivMj=0
-    then snr:=ProbenVz.ReadStr(GetProbenKey(AktPnr,AktDat,AktLfd))
-    else
-      begin
-        OpenArchiv(ArchivMj);
-        snr:=ArProbenVz.ReadStr(GetProbenKey(AktPnr,AktDat,AktLfd));
-      end;
-  if snr=0
-    then
-      begin
-        if CheckZugriff(65)=false then begin Close; exit; end;
-        if ArchivMj>0 then begin Close; exit; end; // nicht gefunden, ablehnen
-        InsertDatenSatz(fProben,AktPnr,snr);
-        ProbenVz.InsertStr(GetProbenKey(AktPnr,AktDat,AktLfd),snr);  // hier nur 1.Kunde
-        ProbPiVz.InsertStr(GetPiKey(AktDat,AktLfd),snr);
-        Clear(Data,Sizeof(Data));
-        Data.KundenNummer0:=AktPnr;
-        Data.PIDat:=AktDat;
-        Data.PILfd:=AktLfd;
-        Data.PBSprache:= 2;//KuSatz.Sprache;                                         //MD 27.02.2013
-        SaveProbe(snr,Data);
-      end;
-
-  //snr:=ProbenVz.ReadStr(GetProbenKey(AktPnr,AktDat,AktLfd)); nicht nochmal neu
-  if snr=0 then begin Close; exit; end; // Zugriff geht nicht oder sonstwas
-//  if aProbenBegleitscheinScanned then
-//  begin
-//    mErrInfo := TErrInfo.CreateErrInfo();
-//    try
-//      mErrInfo.onExtraErrInfo := LockErrInfoFn;
-//      mErrInfo.onNetSubErrInfoFn := NetSubErrInfoFn;
-//      LoadProbe(snr,Data);
-//      mErrInfo.prpInfoTextList.Add(Format('PI-Nr: "%s"',[cxPI+prpPI_Nr]));
-//      mOk := not((ArchivMj=0) and (NetLock(fProben,snr,NetJobNr,mErrInfo)=false));
-//      if not mOk then
-//      begin
-//        PostMessage(prpMsgWin, cMsgRecordLocked, 0, 0);
-//        Application.ProcessMessages;
-//      end;
-//    finally
-//      mErrInfo.Free;
-//    end;
-//  end
-//  else
-  mOk := not((ArchivMj=0) and (NetLock(fProben,snr,NetJobNr)=false));
-  if not mOk
-    then   // nur bei offenen PIs sperren
-      begin
-        Close;
-        exit;      // keine Korrektur möglich wegen Netzwerksperre
-      end;
-
-  if ArchivMj=0
-    then LoadProbe(snr,Data)
-    else
-      begin
-        OpenArchiv(ArchivMj);
-        LoadArProbe(snr,Data);
-      end;
-
-  if (ArchivMj=0) and (Valr(Data.StrukturKey)=0)and not aProbenBegleitscheinScanned
-    then
-      begin
-        i:=StrukturAuswahl;
-        LoadStruktur(i,Struktur);
-        Data.StrukturKey:=Struktur.Kennung;
-        data.PBSprache:= 2; //KuSatz.Sprache; //Zur Sicherheit                        //MD 27.02.2013
-        SaveProbe(snr,Data);
-
-        if Valr(Data.StrukturKey)=0  // ohne Struktur wird der Datensatz gelöscht
-          then
-            begin
-              ProbenVz.DeleteStr(GetProbenKey(Data.KundenNummer0,Data.PiDat,Data.PiLfd),snr);
-              if Data.KundenNummer1>0
-                then ProbenVz.DeleteStr(GetProbenKey(Data.KundenNummer1,Data.PiDat,Data.PiLfd),snr);
-              if Data.KundenNummer2>0
-                then ProbenVz.DeleteStr(GetProbenKey(Data.KundenNummer2,Data.PiDat,Data.PiLfd),snr);
-              ProbPiVz.DeleteStr(GetPiKey(Data.PiDat,Data.PiLfd),snr);
-              DeleteDatenSatz(fProben,snr);
-              StatusZeile.Panels.Items[0].Text:='';
-              NetUnLock(fProben,snr,NetJobNr);
-              Close;
-              exit;
-            end;
-      end;
-
-  Clear(MerkUnterauftrag,Sizeof(MerkUnterauftrag));
-  MerkListboxNummern:=TStringlist.Create;
-  MerkListboxUnterauftrag:=TStringlist.Create;
-  Stl:=TStringList.Create;
-  calls.GetZusatzStl(izuHerkunftsland,Stl, True);  // Land
-  Herkunftsland.Items.Clear;
-  Herkunftsland.Items.Add(gx('2778:- undefiniert -'));
-  Herkunftsland.Items.Add('unbekannt');
-  Herkunftsland.Items.Add('_ '+gx('2779:siehe Kunde'));
-  for i:=0 to Stl.Count-1 do
-    begin
-      st:=Stl[i];
-      j:=Pos('=',st);
-      if j>0 then Delete(st,1,j); // Ziffer wegnehmen
-      j:=Pos('|',st);
-      if j>0
-        then
-          begin
-            st:=Strip(Copy(st,j+1,5))+'  '+Strip(Copy(st,1,j-1));
-            Herkunftsland.Items.Add(st);
-          end;
-    end;
-  IntLand.Items.Clear;
-  IntLand.Items.AddStrings(Herkunftsland.Items);
-  LagerraumStl:=TStringlist.Create;
-  GetZusatzStl(izuLagerraum,LagerraumStl,True);
-  Lagerraum.Items.Clear;
-  Lagerraum.Items.Add('');
-  for i:=0 to LagerraumStl.Count-1 do
-    begin
-      st:=LagerraumStl[i];
-      st:=GetStringAbschnitt(st,0);
-      if (Length(st)>0) and pruefLagerraum(st)
-        then
-          begin
-            Lagerraum.Items.Add(st);
-          end;
-    end;
-  GetZusatzStl(izuVerpackung,Stl, True); // Verpackung
-  Verpackung.Items.Clear;
-  Verpackung.Items.Add('');
-  Verpackung.Items.AddStrings(Stl);
-  GetZusatzStl(izuSicherung,Stl, True); // VerschlussSicherung
-  Sicherung.Items.Clear;
-  Sicherung.Items.Add('');
-  Sicherung.Items.AddStrings(Stl);
-  GetZusatzStl(izuTransporteur,Stl, True); // Transporteure
-  EingangPer.Items.Clear;
-  EingangPer.Items.Add('');
-  EingangPer.Items.AddStrings(Stl);
-
-  NuGrid.RowCount:=11;
-  NuGrid.ColCount:=6;
-  NuGrid.ColWidths[0]:=25;
-  NuGrid.ColWidths[1]:=140;
-  NuGrid.ColWidths[2]:=120;
-  NuGrid.ColWidths[3]:=120;
-  NuGrid.ColWidths[4]:=71;
-  NuGrid.ColWidths[5]:=42;
-  NuGrid.Cells[0,0]:=gx('2780:lfd.');
-  //NuGrid.Cells[1,0]:=gx('2781:Analyse');
-  NuGrid.Cells[1,0]:=gx('2782:angefordert');
-  NuGrid.Cells[2,0]:=gx('2783:aufgenommen am');
-  NuGrid.Cells[3,0]:=gx('2784:aufgenommen von');
-  NuGrid.Cells[4,0]:=gx('2785:Termin');
-  NuGrid.Cells[5,0]:=gx('2786:Zeit');
-
-  WdGrid.RowCount:=21;
-  WdGrid.ColCount:=7;
-  WdGrid.ColWidths[0]:=19;
-  WdGrid.ColWidths[1]:=40;
-  WdGrid.ColWidths[2]:=182;
-  WdGrid.ColWidths[3]:=90;
-  WdGrid.ColWidths[4]:=98;
-  WdGrid.ColWidths[5]:=61;
-  WdGrid.ColWidths[6]:=42;
-  WdGrid.Cells[0,0]:=gx('2787:lfd.');
-  WdGrid.Cells[1,0]:=gx('2788:Gruppe');
-  WdGrid.Cells[2,0]:=gx('2789:Analysenart');
-  WdGrid.Cells[3,0]:=gx('2790:aufgenommen am');
-  WdGrid.Cells[4,0]:=gx('2791:aufgenommen von');
-  WdGrid.Cells[5,0]:=gx('2792:Termin');
-  WdGrid.Cells[6,0]:=gx('2793:Zeit');
-
-  //ErgebnisGrid.ColCount:=13;
-//  ErgebnisGrid.ColCount:=15;                                                  //XF 26.09.2017
-  ErgebnisGrid.ColCount:= cGridErgebnis_MaxSpalten;                             //MS 25.04.2018
-  ErgebnisGrid.ColWidths[cGridErgebnis_LfdNr] :=18;
-  ErgebnisGrid.ColWidths[cGridErgebnis_AnalyseArt]:=63;
-  ErgebnisGrid.ColWidths[cGridErgebnis_Oberbegriff]:=120;
-  ErgebnisGrid.ColWidths[cGridErgebnis_Status]:=40;
-  ErgebnisGrid.ColWidths[cGridErgebnis_PruefErgebnis]:=40;
-  // MS 13.11.2017 Beginn
-  // Spalte 5 wird jetzt für das Feld "Genehmigt" verwendet
-  // Alle anderen Spalten werden nach rechts geschoben
-  ErgebnisGrid.ColWidths[cGridErgebnis_Genehmigt]:=23;
-  ErgebnisGrid.ColWidths[cGridErgebnis_Termin]:=78;
-  ErgebnisGrid.ColWidths[cGridErgebnis_ABSent]:=23;                                                //MD 30.08.2012
-  ErgebnisGrid.ColWidths[cGridErgebnis_PaNr]:=42;
-  ErgebnisGrid.ColWidths[cGridErgebnis_FuerKunde]:=20;
-  ErgebnisGrid.ColWidths[cGridErgebnis_KundenAuftrag]:=67+20+30;
-  ErgebnisGrid.ColWidths[cGridErgebnis_StandardText]:=35;
-  ErgebnisGrid.ColWidths[cGridErgebnis_PbKorrNr]:=29;
-  ErgebnisGrid.ColWidths[cGridErgebnis_NachuntersuchNr]:=21;
-  ErgebnisGrid.ColWidths[cGridErgebnis_WennDannTabNr]:=23;
-  ErgebnisGrid.ColWidths[cGridErgebnis_POA]:=60;
-  ErgebnisGrid.ColWidths[cGridErgebnis_ZusatzPB4KundNr]:=50;                                               //XF 26.09.2017
-  ErgebnisGrid.ColWidths[cGridErgebnis_KuSatzZusatz1]:=150;                                              //XF 26.09.2017
-  ErgebnisGrid.ColWidths[cGridErgebnis_Wirkstoffe]:=100;                                              //MS 15.02.2021
-
-  ErgebnisGrid.Cells[cGridErgebnis_AnalyseArt,0]:=gx('5425:Code');
-  ErgebnisGrid.Cells[cGridErgebnis_Oberbegriff,0]:=gx('2794:Analyse');
-  ErgebnisGrid.Cells[cGridErgebnis_Status,0]:=gx('2795:Status');
-  ErgebnisGrid.Cells[cGridErgebnis_PruefErgebnis,0]:=gx('2796:Ergebnis');
-
-  // Spalte 5 wird jetzt für das Feld "Genehmigt" verwendet
-  // Alle anderen Spalten werden nach rechts geschoben
-  ErgebnisGrid.Cells[cGridErgebnis_Genehmigt,0]:= 'Gen';
-
-  ErgebnisGrid.Cells[cGridErgebnis_Termin,0]:=gx('2797:Termin');
-  ErgebnisGrid.Cells[cGridErgebnis_ABSent,0]:=gx('5664:AB');                                       //MD 30.08.2012
-  ErgebnisGrid.Cells[cGridErgebnis_PaNr,0]:=gx('2798:PA-Nr.');
-  ErgebnisGrid.Cells[cGridErgebnis_FuerKunde,0]:=gx('2799:Ku');
-  ErgebnisGrid.Cells[cGridErgebnis_KundenAuftrag,0]:=gx('2800:Ku-Auftr.-Nr');
-  ErgebnisGrid.Cells[cGridErgebnis_StandardText,0]:= 'PB-ST';
-  ErgebnisGrid.Cells[cGridErgebnis_PbKorrNr,0]:=gx('2801:Korr.');
-  ErgebnisGrid.Cells[cGridErgebnis_NachuntersuchNr,0]:=gx('2802:NU');
-  ErgebnisGrid.Cells[cGridErgebnis_WennDannTabNr,0]:=gx('2803:WD');
-  ErgebnisGrid.Cells[cGridErgebnis_POA,0]:= 'POA';
-  ErgebnisGrid.Cells[cGridErgebnis_ZusatzPB4KundNr,0]:=gx('5820:K-Nr.(PB)');                               //XF 27.09.2017
-  ErgebnisGrid.Cells[cGridErgebnis_KuSatzZusatz1,0]:=gx('5821:Kundenname')+' (PB-Xml)';                  //XF 27.09.2017
-  ErgebnisGrid.Cells[cGridErgebnis_Wirkstoffe,0]:= 'Wirkstoffe';                  //MS 15.02.2021
-
-  Stl.Clear;
-  //calls.GetZugriffKuerzelStl(Stl);
-
-  GetStlFromBuffer(KuSatz.ProbeneingangNotizen,Sizeof(KuSatz.ProbeneingangNotizen),Stl);
-  if Stl.Count=0
-    then
-      begin
-        Vereinbarungen1.Enabled:=false;
-        Vereinbarungen2.Enabled:=false;
-      end
-    else
-      if (Data.PruefAuftrag[1].Art=0) and MitNebenfenster
-        then
+  TraceEx('TProbeEin.Run --- Start',gTraceNummern);
+  try
+    //15.07.2011 Fehlerhafter Aufruf der Inputbox beim Blättern verhindern
+    LoadKunde(KundenNrVz.ReadInt(AktPnr),KuSatz);
+    if KuSatz.Deaktiviert=1         // erweitert am 2.9.06
+      then
         begin
-          Vereinbarungen1Click(nil);
-          //BemerkungClick(nil); //KAF 08.07.2015
+          WinClr(gx('2771:Probe für deaktivierten Kunden'));
+          WinSet(gx('2772:Der Kunde ')+Strip(KuSatz.KKuerzel)+gx('2773: ist z.Zt. deaktiviert.'));
+          WinSet(gx('2774:Soll er wieder aktiviert werden?'));
+          WinShowIcon(1,3,i);
+          if i=0
+            then
+              begin
+                i:=KundenNrVz.ReadInt(AktPnr);
+                LoadKunde(i,KuSatz);
+                KuSatz.Deaktiviert:=0;
+                SaveKunde(i,KuSatz);
+              end;
+        end;
+    Caption:=cxPI+GetPiKey(AktDat,AktLfd)+gx('2775: von ')+Strip(KuSatz.KKuerzel);
+    NameLabel0.Caption:=gx('2776:Kunde: ')+Stri(AktPnr)+'  '+Strip(KuSatz.Firma)+' '+Strip(KuSatz.Zusatz1);
+    if (KuSatz.RechZeit_u_koPBn>4) then
+    begin
+      lblKeinPBDruck.Visible := true;
+      NameLabel0.Caption := NameLabel0.Caption + ' (**)';
+    end;
+    DatumLabel.Caption:=gx('2777:Datum : ')+DatumStri(AktDat);
+    if ArchivMj=0
+      then snr:=ProbenVz.ReadStr(GetProbenKey(AktPnr,AktDat,AktLfd))
+      else
+        begin
+          TraceEx('TProbeEin.Run --- OpenArchiv --- Start',gTraceNummern);
+          OpenArchiv(ArchivMj);
+          TraceEx('TProbeEin.Run --- OpenArchiv --- Ende',gTraceNummern);
+          snr:=ArProbenVz.ReadStr(GetProbenKey(AktPnr,AktDat,AktLfd));
+        end;
+    if snr=0
+      then
+        begin
+          if CheckZugriff(65)=false then begin Close; exit; end;
+          if ArchivMj>0 then begin Close; exit; end; // nicht gefunden, ablehnen
+          InsertDatenSatz(fProben,AktPnr,snr);
+          ProbenVz.InsertStr(GetProbenKey(AktPnr,AktDat,AktLfd),snr);  // hier nur 1.Kunde
+          ProbPiVz.InsertStr(GetPiKey(AktDat,AktLfd),snr);
+          Clear(Data,Sizeof(Data));
+          Data.KundenNummer0:=AktPnr;
+          Data.PIDat:=AktDat;
+          Data.PILfd:=AktLfd;
+          Data.PBSprache:= 2;//KuSatz.Sprache;                                         //MD 27.02.2013
+          SaveProbe(snr,Data);
         end;
 
+    //snr:=ProbenVz.ReadStr(GetProbenKey(AktPnr,AktDat,AktLfd)); nicht nochmal neu
+    if snr=0 then begin Close; exit; end; // Zugriff geht nicht oder sonstwas
+  //  if aProbenBegleitscheinScanned then
+  //  begin
+  //    mErrInfo := TErrInfo.CreateErrInfo();
+  //    try
+  //      mErrInfo.onExtraErrInfo := LockErrInfoFn;
+  //      mErrInfo.onNetSubErrInfoFn := NetSubErrInfoFn;
+  //      LoadProbe(snr,Data);
+  //      mErrInfo.prpInfoTextList.Add(Format('PI-Nr: "%s"',[cxPI+prpPI_Nr]));
+  //      mOk := not((ArchivMj=0) and (NetLock(fProben,snr,NetJobNr,mErrInfo)=false));
+  //      if not mOk then
+  //      begin
+  //        PostMessage(prpMsgWin, cMsgRecordLocked, 0, 0);
+  //        Application.ProcessMessages;
+  //      end;
+  //    finally
+  //      mErrInfo.Free;
+  //    end;
+  //  end
+  //  else
+    mOk := not((ArchivMj=0) and (NetLock(fProben,snr,NetJobNr)=false));
+    if not mOk
+      then   // nur bei offenen PIs sperren
+        begin
+          Close;
+          exit;      // keine Korrektur möglich wegen Netzwerksperre
+        end;
 
-  Stl.Free;
+    TraceEx('TProbeEin.Run --- LoadProbe/LoadArProbe --- Start',gTraceNummern);
+    if ArchivMj=0
+      then LoadProbe(snr,Data)
+      else
+        begin
+          OpenArchiv(ArchivMj);
+          LoadArProbe(snr,Data);
+        end;
+    TraceEx('TProbeEin.Run --- LoadProbe/LoadArProbe --- Ende',gTraceNummern);
 
-  MaxIn:=0;
-  SetFeld(Produkt,-1,0);
-  SetFeld(Charge1,-1,0);
-  SetFeld(Charge2,-1,0);
-  SetFeld(Charge3,-1,0);
-  SetFeld(EingangAm,0,0);
-  SetFeld(EingangPer,0,0);
-  SetFeld(IntTerminDatum,0,4);
-  SetFeld(IntTerminZeit,0,6);
-  SetFeld(Herkunftsland,0,0);
-  SetFeld(Verpackung,0,0);
-  SetFeld(Anzahl,0,0);
-  SetFeld(Sicherung,0,0);
-  SetFeld(IntFirma,0,0);
-  SetFeld(IntLand,0,0);
-  SetFeld(Sichtpruefung,0,0);
-  SetFeld(Siegelnummer,0,0);
-  SetFeld(Probenentnahme,0,0);
-  SetFeld(Lagerraum,0,0);
-  SetFeld(Temperatur,0,0);
+    if (ArchivMj=0) and (Valr(Data.StrukturKey)=0)and not aProbenBegleitscheinScanned
+      then
+        begin
+          i:=StrukturAuswahl;
+          TraceEx('TProbeEin.Run --- LoadStruktur --- Start',gTraceNummern);
+          LoadStruktur(i,Struktur);
+          TraceEx('TProbeEin.Run --- LoadStruktur --- End',gTraceNummern);
+          Data.StrukturKey:=Struktur.Kennung;
+          data.PBSprache:= 2; //KuSatz.Sprache; //Zur Sicherheit                        //MD 27.02.2013
+          SaveProbe(snr,Data);
 
- {SetFeld(NuAm1    ,3,4);
-  SetFeld(NuPer1   ,3,0);
-  SetFeld(NuTermin1,3,0);
-  SetFeld(NuZeit1  ,3,6);
-  SetFeld(NuKrzl1  ,3,0);
-  SetFeld(NuAm2    ,3,4);
-  SetFeld(NuPer2   ,3,0);
-  SetFeld(NuTermin2,3,0);
-  SetFeld(NuZeit2  ,3,6);
-  SetFeld(NuKrzl2  ,3,0);
-  SetFeld(NuAm3    ,3,4);
-  SetFeld(NuPer3   ,3,0);
-  SetFeld(NuTermin3,3,0);
-  SetFeld(NuZeit3  ,3,6);
-  SetFeld(NuKrzl3  ,3,0);
-  SetFeld(NuAm4    ,3,4);
-  SetFeld(NuPer4   ,3,0);
-  SetFeld(NuTermin4,3,0);
-  SetFeld(NuZeit4  ,3,6);
-  SetFeld(NuKrzl4  ,3,0);
-  SetFeld(NuAm5    ,3,4);
-  SetFeld(NuPer5   ,3,0);
-  SetFeld(NuTermin5,3,0);
-  SetFeld(NuZeit5  ,3,6);
-  SetFeld(NuKrzl5  ,3,0); }
-  SetFeld(NuGrid   ,1,9);  // 9=Grid ohne ändern
-  SetFeld(WdGrid   ,2,7);  // 7=mit ändern im Grid
+          if Valr(Data.StrukturKey)=0  // ohne Struktur wird der Datensatz gelöscht
+            then
+              begin
+                ProbenVz.DeleteStr(GetProbenKey(Data.KundenNummer0,Data.PiDat,Data.PiLfd),snr);
+                if Data.KundenNummer1>0
+                  then ProbenVz.DeleteStr(GetProbenKey(Data.KundenNummer1,Data.PiDat,Data.PiLfd),snr);
+                if Data.KundenNummer2>0
+                  then ProbenVz.DeleteStr(GetProbenKey(Data.KundenNummer2,Data.PiDat,Data.PiLfd),snr);
+                ProbPiVz.DeleteStr(GetPiKey(Data.PiDat,Data.PiLfd),snr);
+                DeleteDatenSatz(fProben,snr);
+                StatusZeile.Panels.Items[0].Text:='';
+                NetUnLock(fProben,snr,NetJobNr);
+                Close;
+                exit;
+              end;
+        end;
 
-  SetFeld(IntAenderGrund,3,0);
-  SetFeld(ErgebnisGrid,4,9);
-
-  SetFeld(OkButton,-1,0);
-  SetFeld(ErrButton,-1,0);
-  SetFeld(SaveButton,-1,0);
-
-  ActiveControl:=Produkt;
-  PageControl1.ActivePageIndex:=0;
-
-  StatusZeile.Panels.Items[1].Text:='';
-
-  Load;
-    // Prüfen, ob es Änderungen im Portal gab.
-    { DONE : TSyncData.StaticGenehmigungPruefAuftraege }
-  TSyncData.StaticGenehmigungPruefAuftraege(snr,
-                                            ArchivMj,
-                                            Data,
-                                            [], // Alle -> TGenehmigungAenderStatus
-                                            true // aResetChangeStatus
-                                            );
-
-  Merk:=Data;
-  KundeAendern1Click(nil);
-  j:=0;
-  for i:=1 to MaxPruefAuftrag do
-    if Data.PruefAuftrag[i].Art>0 then begin j:=i; break; end;
-  if j>0
-    then
+    Clear(MerkUnterauftrag,Sizeof(MerkUnterauftrag));
+    MerkListboxNummern:=TStringlist.Create;
+    MerkListboxUnterauftrag:=TStringlist.Create;
+    Stl:=TStringList.Create;
+    TraceEx('TProbeEin.Run --- GetZusatzStl #1 --- Start',gTraceNummern);
+    calls.GetZusatzStl(izuHerkunftsland,Stl, True);  // Land
+    TraceEx('TProbeEin.Run --- GetZusatzStl #1 --- Ende',gTraceNummern);
+    Herkunftsland.Items.Clear;
+    Herkunftsland.Items.Add(gx('2778:- undefiniert -'));
+    Herkunftsland.Items.Add('unbekannt');
+    Herkunftsland.Items.Add('_ '+gx('2779:siehe Kunde'));
+    for i:=0 to Stl.Count-1 do
       begin
-        PageControl1.ActivePage:=TabErgebnis;  // es gibt ein Ergebnis
-        if ErgebnisGrid.CanFocus then
-          ActiveControl:=ErgebnisGrid;
-        ErgebnisGrid.Row:=1;
-        for i:=1 to MaxPruefAuftrag do
-          if Data.PruefAuftrag[i].Art>0 then ErgebnisGrid.Row:=i;
+        st:=Stl[i];
+        j:=Pos('=',st);
+        if j>0 then Delete(st,1,j); // Ziffer wegnehmen
+        j:=Pos('|',st);
+        if j>0
+          then
+            begin
+              st:=Strip(Copy(st,j+1,5))+'  '+Strip(Copy(st,1,j-1));
+              Herkunftsland.Items.Add(st);
+            end;
       end;
-//MD 23.08.2012 Für neues Recht "77=Bestimmte Felder im Probeneingang editieren" Felder auf "ReadOnly" setzen
-//Zusätzlich muss das Recht 62=Eine Probe ändern vergeben sein
-  if CheckZugriff(77)
-  then
-      Begin
-        EingangPer.Enabled:= False;
-        Verpackung.Enabled:= False;
-        //ErgebnisGrid.Enabled:= False;
-        Sicherung.Enabled:= False;
-        Lagerraum.Enabled:= False;
-        Herkunftsland.Enabled:= False;
-        IntLand.Enabled:= False;
-        NuGrid.Enabled:= False;
-        WdGrid.Enabled:= False;
-        Anzahl.ReadOnly:= True;
-        Charge1.ReadOnly:= True;
-        Charge2.ReadOnly:= True;
-        Charge3.ReadOnly:= True;
-        EingangAm.ReadOnly:= True;
-        ErfassKuerzel.ReadOnly:= True;
-        InfoMemo.ReadOnly:= True;
-        IntAenderGrund.ReadOnly:= True;
-        IntFirma.ReadOnly:= True;
-        IntTerminDatum.ReadOnly:= True;
-        IntTerminZeit.ReadOnly:= True;
-        Probenentnahme.ReadOnly:= True;
-        PaBemerkung.ReadOnly:= False;             //MD 23.08.2012 Als erstes nur dieses Feld editieren
-        Produkt.ReadOnly:= True;
-        ProbLagerZeit.ReadOnly:= True;
-        Sichtpruefung.ReadOnly:= True;
-        Siegelnummer.ReadOnly:= True;
-        Temperatur.ReadOnly:= True;
-      End;
-//MD 23.08.2012 Ende
-  BemerkungClick(nil, false); //KAF 08.07.2015
-  //
-  EvalKundenXML();
+    IntLand.Items.Clear;
+    IntLand.Items.AddStrings(Herkunftsland.Items);
+    LagerraumStl:=TStringlist.Create;
+    TraceEx('TProbeEin.Run --- GetZusatzStl #2 --- Start',gTraceNummern);
+    GetZusatzStl(izuLagerraum,LagerraumStl,True);
+    TraceEx('TProbeEin.Run --- GetZusatzStl #2 --- Start',gTraceNummern);
+    Lagerraum.Items.Clear;
+    Lagerraum.Items.Add('');
+    TraceEx('TProbeEin.Run --- pruefLagerraum --- Start',gTraceNummern);
+    for i:=0 to LagerraumStl.Count-1 do
+      begin
+        st:=LagerraumStl[i];
+        st:=GetStringAbschnitt(st,0);
+        if (Length(st)>0) and pruefLagerraum(st)
+          then
+            begin
+              Lagerraum.Items.Add(st);
+            end;
+      end;
+    TraceEx('TProbeEin.Run --- pruefLagerraum --- Ende',gTraceNummern);
+    TraceEx('TProbeEin.Run --- GetZusatzStl (izuVerpackung) --- Start',gTraceNummern);
+    GetZusatzStl(izuVerpackung,Stl, True); // Verpackung
+    TraceEx('TProbeEin.Run --- GetZusatzStl (izuVerpackung) --- Ende',gTraceNummern);
+    Verpackung.Items.Clear;
+    Verpackung.Items.Add('');
+    Verpackung.Items.AddStrings(Stl);
+    TraceEx('TProbeEin.Run --- GetZusatzStl (izuSicherun) --- Start',gTraceNummern);
+    GetZusatzStl(izuSicherung,Stl, True); // VerschlussSicherung
+    TraceEx('TProbeEin.Run --- GetZusatzStl (izuSicherun) --- Ende',gTraceNummern);
+    Sicherung.Items.Clear;
+    Sicherung.Items.Add('');
+    Sicherung.Items.AddStrings(Stl);
+    TraceEx('TProbeEin.Run --- GetZusatzStl (izuTransporteur) --- Start',gTraceNummern);
+    GetZusatzStl(izuTransporteur,Stl, True); // Transporteure
+    TraceEx('TProbeEin.Run --- GetZusatzStl (izuTransporteur) --- Ende',gTraceNummern);
+    EingangPer.Items.Clear;
+    EingangPer.Items.Add('');
+    EingangPer.Items.AddStrings(Stl);
 
-  if (Legitimation=995)
-  then begin
-    chbAutoXML1.Enabled := true;
-    chbAutoXML2.Enabled := true;
-    chbAutoXML3.Enabled := true;
-    WdGrid.Enabled:= true;
-  end;//if
-  //
-  MibiRefDatum.Text:=FormatDateTime('dd.mm.yyyy', Now);
-  mPiKey := GetPiKey(Data.PIDat,Data.PILfd);
-  { DONE : if TdUniLabSql.sucheAuftrag(mPiKey) }
-  if TdUniLabSql.sucheAuftrag(mPiKey)
-  then begin
-    if not Assigned(FUniLabSql)
-    then FUniLabSql := TdUniLabSql.Create(self);
-    btnCSM.Visible := true;
-  end
-  else btnCSM.Visible := false;
+    NuGrid.RowCount:=11;
+    NuGrid.ColCount:=6;
+    NuGrid.ColWidths[0]:=25;
+    NuGrid.ColWidths[1]:=140;
+    NuGrid.ColWidths[2]:=120;
+    NuGrid.ColWidths[3]:=120;
+    NuGrid.ColWidths[4]:=71;
+    NuGrid.ColWidths[5]:=42;
+    NuGrid.Cells[0,0]:=gx('2780:lfd.');
+    //NuGrid.Cells[1,0]:=gx('2781:Analyse');
+    NuGrid.Cells[1,0]:=gx('2782:angefordert');
+    NuGrid.Cells[2,0]:=gx('2783:aufgenommen am');
+    NuGrid.Cells[3,0]:=gx('2784:aufgenommen von');
+    NuGrid.Cells[4,0]:=gx('2785:Termin');
+    NuGrid.Cells[5,0]:=gx('2786:Zeit');
 
-  if not aProbenBegleitscheinScanned
-  then Show;
+    WdGrid.RowCount:=21;
+    WdGrid.ColCount:=7;
+    WdGrid.ColWidths[0]:=19;
+    WdGrid.ColWidths[1]:=40;
+    WdGrid.ColWidths[2]:=182;
+    WdGrid.ColWidths[3]:=90;
+    WdGrid.ColWidths[4]:=98;
+    WdGrid.ColWidths[5]:=61;
+    WdGrid.ColWidths[6]:=42;
+    WdGrid.Cells[0,0]:=gx('2787:lfd.');
+    WdGrid.Cells[1,0]:=gx('2788:Gruppe');
+    WdGrid.Cells[2,0]:=gx('2789:Analysenart');
+    WdGrid.Cells[3,0]:=gx('2790:aufgenommen am');
+    WdGrid.Cells[4,0]:=gx('2791:aufgenommen von');
+    WdGrid.Cells[5,0]:=gx('2792:Termin');
+    WdGrid.Cells[6,0]:=gx('2793:Zeit');
+
+    //ErgebnisGrid.ColCount:=13;
+  //  ErgebnisGrid.ColCount:=15;                                                  //XF 26.09.2017
+    ErgebnisGrid.ColCount:= cGridErgebnis_MaxSpalten;                             //MS 25.04.2018
+    ErgebnisGrid.ColWidths[cGridErgebnis_LfdNr] :=18;
+    ErgebnisGrid.ColWidths[cGridErgebnis_AnalyseArt]:=63;
+    ErgebnisGrid.ColWidths[cGridErgebnis_Oberbegriff]:=120;
+    ErgebnisGrid.ColWidths[cGridErgebnis_Status]:=40;
+    ErgebnisGrid.ColWidths[cGridErgebnis_PruefErgebnis]:=40;
+    // MS 13.11.2017 Beginn
+    // Spalte 5 wird jetzt für das Feld "Genehmigt" verwendet
+    // Alle anderen Spalten werden nach rechts geschoben
+    ErgebnisGrid.ColWidths[cGridErgebnis_Genehmigt]:=23;
+    ErgebnisGrid.ColWidths[cGridErgebnis_Termin]:=78;
+    ErgebnisGrid.ColWidths[cGridErgebnis_ABSent]:=23;                                                //MD 30.08.2012
+    ErgebnisGrid.ColWidths[cGridErgebnis_PaNr]:=42;
+    ErgebnisGrid.ColWidths[cGridErgebnis_FuerKunde]:=20;
+    ErgebnisGrid.ColWidths[cGridErgebnis_KundenAuftrag]:=67+20+30;
+    ErgebnisGrid.ColWidths[cGridErgebnis_StandardText]:=35;
+    ErgebnisGrid.ColWidths[cGridErgebnis_PbKorrNr]:=29;
+    ErgebnisGrid.ColWidths[cGridErgebnis_NachuntersuchNr]:=21;
+    ErgebnisGrid.ColWidths[cGridErgebnis_WennDannTabNr]:=23;
+    ErgebnisGrid.ColWidths[cGridErgebnis_POA]:=60;
+    ErgebnisGrid.ColWidths[cGridErgebnis_ZusatzPB4KundNr]:=50;                                               //XF 26.09.2017
+    ErgebnisGrid.ColWidths[cGridErgebnis_KuSatzZusatz1]:=150;                                              //XF 26.09.2017
+    ErgebnisGrid.ColWidths[cGridErgebnis_Wirkstoffe]:=100;                                              //MS 15.02.2021
+
+    ErgebnisGrid.Cells[cGridErgebnis_AnalyseArt,0]:=gx('5425:Code');
+    ErgebnisGrid.Cells[cGridErgebnis_Oberbegriff,0]:=gx('2794:Analyse');
+    ErgebnisGrid.Cells[cGridErgebnis_Status,0]:=gx('2795:Status');
+    ErgebnisGrid.Cells[cGridErgebnis_PruefErgebnis,0]:=gx('2796:Ergebnis');
+
+    // Spalte 5 wird jetzt für das Feld "Genehmigt" verwendet
+    // Alle anderen Spalten werden nach rechts geschoben
+    ErgebnisGrid.Cells[cGridErgebnis_Genehmigt,0]:= 'Gen';
+
+    ErgebnisGrid.Cells[cGridErgebnis_Termin,0]:=gx('2797:Termin');
+    ErgebnisGrid.Cells[cGridErgebnis_ABSent,0]:=gx('5664:AB');                                       //MD 30.08.2012
+    ErgebnisGrid.Cells[cGridErgebnis_PaNr,0]:=gx('2798:PA-Nr.');
+    ErgebnisGrid.Cells[cGridErgebnis_FuerKunde,0]:=gx('2799:Ku');
+    ErgebnisGrid.Cells[cGridErgebnis_KundenAuftrag,0]:=gx('2800:Ku-Auftr.-Nr');
+    ErgebnisGrid.Cells[cGridErgebnis_StandardText,0]:= 'PB-ST';
+    ErgebnisGrid.Cells[cGridErgebnis_PbKorrNr,0]:=gx('2801:Korr.');
+    ErgebnisGrid.Cells[cGridErgebnis_NachuntersuchNr,0]:=gx('2802:NU');
+    ErgebnisGrid.Cells[cGridErgebnis_WennDannTabNr,0]:=gx('2803:WD');
+    ErgebnisGrid.Cells[cGridErgebnis_POA,0]:= 'POA';
+    ErgebnisGrid.Cells[cGridErgebnis_ZusatzPB4KundNr,0]:=gx('5820:K-Nr.(PB)');                               //XF 27.09.2017
+    ErgebnisGrid.Cells[cGridErgebnis_KuSatzZusatz1,0]:=gx('5821:Kundenname')+' (PB-Xml)';                  //XF 27.09.2017
+    ErgebnisGrid.Cells[cGridErgebnis_Wirkstoffe,0]:= 'Wirkstoffe';                  //MS 15.02.2021
+
+    Stl.Clear;
+    //calls.GetZugriffKuerzelStl(Stl);
+
+    GetStlFromBuffer(KuSatz.ProbeneingangNotizen,Sizeof(KuSatz.ProbeneingangNotizen),Stl);
+    if Stl.Count=0
+      then
+        begin
+          Vereinbarungen1.Enabled:=false;
+          Vereinbarungen2.Enabled:=false;
+        end
+      else
+        if (Data.PruefAuftrag[1].Art=0) and MitNebenfenster
+          then
+          begin
+            TraceEx('TProbeEin.Run --- Vereinbarungen1Click --- Start',gTraceNummern);
+            Vereinbarungen1Click(nil);
+            TraceEx('TProbeEin.Run --- Vereinbarungen1Click --- Ende',gTraceNummern);
+            //BemerkungClick(nil); //KAF 08.07.2015
+          end;
+
+
+    Stl.Free;
+
+    MaxIn:=0;
+    SetFeld(Produkt,-1,0);
+    SetFeld(Charge1,-1,0);
+    SetFeld(Charge2,-1,0);
+    SetFeld(Charge3,-1,0);
+    SetFeld(EingangAm,0,0);
+    SetFeld(EingangPer,0,0);
+    SetFeld(IntTerminDatum,0,4);
+    SetFeld(IntTerminZeit,0,6);
+    SetFeld(Herkunftsland,0,0);
+    SetFeld(Verpackung,0,0);
+    SetFeld(Anzahl,0,0);
+    SetFeld(Sicherung,0,0);
+    SetFeld(IntFirma,0,0);
+    SetFeld(IntLand,0,0);
+    SetFeld(Sichtpruefung,0,0);
+    SetFeld(Siegelnummer,0,0);
+    SetFeld(Probenentnahme,0,0);
+    SetFeld(Lagerraum,0,0);
+    SetFeld(Temperatur,0,0);
+
+   {SetFeld(NuAm1    ,3,4);
+    SetFeld(NuPer1   ,3,0);
+    SetFeld(NuTermin1,3,0);
+    SetFeld(NuZeit1  ,3,6);
+    SetFeld(NuKrzl1  ,3,0);
+    SetFeld(NuAm2    ,3,4);
+    SetFeld(NuPer2   ,3,0);
+    SetFeld(NuTermin2,3,0);
+    SetFeld(NuZeit2  ,3,6);
+    SetFeld(NuKrzl2  ,3,0);
+    SetFeld(NuAm3    ,3,4);
+    SetFeld(NuPer3   ,3,0);
+    SetFeld(NuTermin3,3,0);
+    SetFeld(NuZeit3  ,3,6);
+    SetFeld(NuKrzl3  ,3,0);
+    SetFeld(NuAm4    ,3,4);
+    SetFeld(NuPer4   ,3,0);
+    SetFeld(NuTermin4,3,0);
+    SetFeld(NuZeit4  ,3,6);
+    SetFeld(NuKrzl4  ,3,0);
+    SetFeld(NuAm5    ,3,4);
+    SetFeld(NuPer5   ,3,0);
+    SetFeld(NuTermin5,3,0);
+    SetFeld(NuZeit5  ,3,6);
+    SetFeld(NuKrzl5  ,3,0); }
+    SetFeld(NuGrid   ,1,9);  // 9=Grid ohne ändern
+    SetFeld(WdGrid   ,2,7);  // 7=mit ändern im Grid
+
+    SetFeld(IntAenderGrund,3,0);
+    SetFeld(ErgebnisGrid,4,9);
+
+    SetFeld(OkButton,-1,0);
+    SetFeld(ErrButton,-1,0);
+    SetFeld(SaveButton,-1,0);
+
+    ActiveControl:=Produkt;
+    PageControl1.ActivePageIndex:=0;
+
+    StatusZeile.Panels.Items[1].Text:='';
+
+    TryStrToInt64(TProbe.Static_GetPI(Data),mPI64);
+
+    TraceEx('TProbeEin.Run --- fC13data.LadePI --- Start',gTraceNummern);
+    fC13data.LadePI(mPI64);
+    TraceEx('TProbeEin.Run --- fC13data.LadePI --- Ende',gTraceNummern);
+
+    TraceEx('TProbeEin.Run --- fNMRdata.LadePI --- Start',gTraceNummern);
+    // NMR-Daten für aktuelle PI laden
+    fNMRdata.LadePI(mPI64);
+    TraceEx('TProbeEin.Run --- fNMRdata.LadePI --- Ende',gTraceNummern);
+
+    TraceEx('TProbeEin.Run --- Load --- Start',gTraceNummern);
+    Load;
+    TraceEx('TProbeEin.Run --- Load --- Ende',gTraceNummern);
+      // Prüfen, ob es Änderungen im Portal gab.
+      { DONE : TSyncData.StaticGenehmigungPruefAuftraege }
+    TraceEx('TProbeEin.Run --- TSyncData.StaticGenehmigungPruefAuftraege --- Start',gTraceNummern);
+    TSyncData.StaticGenehmigungPruefAuftraege(snr,
+                                              ArchivMj,
+                                              Data,
+                                              [], // Alle -> TGenehmigungAenderStatus
+                                              true // aResetChangeStatus
+                                              );
+    TraceEx('TProbeEin.Run --- TSyncData.StaticGenehmigungPruefAuftraege --- End',gTraceNummern);
+
+    Merk:=Data;
+    TraceEx('TProbeEin.Run --- KundeAendern1Click --- Start',gTraceNummern);
+    KundeAendern1Click(nil);
+    TraceEx('TProbeEin.Run --- KundeAendern1Click --- Ende',gTraceNummern);
+    j:=0;
+    for i:=1 to MaxPruefAuftrag do
+      if Data.PruefAuftrag[i].Art>0 then begin j:=i; break; end;
+    if j>0
+      then
+        begin
+          PageControl1.ActivePage:=TabErgebnis;  // es gibt ein Ergebnis
+          if ErgebnisGrid.CanFocus then
+            ActiveControl:=ErgebnisGrid;
+          ErgebnisGrid.Row:=1;
+          for i:=1 to MaxPruefAuftrag do
+            if Data.PruefAuftrag[i].Art>0 then ErgebnisGrid.Row:=i;
+        end;
+  //MD 23.08.2012 Für neues Recht "77=Bestimmte Felder im Probeneingang editieren" Felder auf "ReadOnly" setzen
+  //Zusätzlich muss das Recht 62=Eine Probe ändern vergeben sein
+    if CheckZugriff(77)
+    then
+        Begin
+          EingangPer.Enabled:= False;
+          Verpackung.Enabled:= False;
+          //ErgebnisGrid.Enabled:= False;
+          Sicherung.Enabled:= False;
+          Lagerraum.Enabled:= False;
+          Herkunftsland.Enabled:= False;
+          IntLand.Enabled:= False;
+          NuGrid.Enabled:= False;
+          WdGrid.Enabled:= False;
+          Anzahl.ReadOnly:= True;
+          Charge1.ReadOnly:= True;
+          Charge2.ReadOnly:= True;
+          Charge3.ReadOnly:= True;
+          EingangAm.ReadOnly:= True;
+          ErfassKuerzel.ReadOnly:= True;
+          InfoMemo.ReadOnly:= True;
+          IntAenderGrund.ReadOnly:= True;
+          IntFirma.ReadOnly:= True;
+          IntTerminDatum.ReadOnly:= True;
+          IntTerminZeit.ReadOnly:= True;
+          Probenentnahme.ReadOnly:= True;
+          PaBemerkung.ReadOnly:= False;             //MD 23.08.2012 Als erstes nur dieses Feld editieren
+          Produkt.ReadOnly:= True;
+          ProbLagerZeit.ReadOnly:= True;
+          Sichtpruefung.ReadOnly:= True;
+          Siegelnummer.ReadOnly:= True;
+          Temperatur.ReadOnly:= True;
+        End;
+  //MD 23.08.2012 Ende
+    BemerkungClick(nil, false); //KAF 08.07.2015
+    //
+    TraceEx('TProbeEin.Run --- EvalKundenXML --- Start',gTraceNummern);
+    EvalKundenXML();
+    TraceEx('TProbeEin.Run --- EvalKundenXML --- Ende',gTraceNummern);
+
+    if (Legitimation=995)
+    then begin
+      chbAutoXML1.Enabled := true;
+      chbAutoXML2.Enabled := true;
+      chbAutoXML3.Enabled := true;
+      WdGrid.Enabled:= true;
+    end;//if
+    //
+    MibiRefDatum.Text:=FormatDateTime('dd.mm.yyyy', Now);
+    mPiKey := GetPiKey(Data.PIDat,Data.PILfd);
+    { DONE : if TdUniLabSql.sucheAuftrag(mPiKey) }
+    if TdUniLabSql.sucheAuftrag(mPiKey)
+    then begin
+      if not Assigned(FUniLabSql)
+      then FUniLabSql := TdUniLabSql.Create(self);
+      btnCSM.Visible := true;
+    end
+    else btnCSM.Visible := false;
+
+    if not aProbenBegleitscheinScanned
+    then Show;
+  finally
+    TraceEx('TProbeEin.Run --- Ende',gTraceNummern);
+  end;
 end;
 
 procedure TProbeEin.SaveButtonClick(Sender: TObject);
@@ -11089,6 +11147,7 @@ end;
 {s.d.g.}
 
 end.
+
 
 
 

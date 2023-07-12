@@ -300,8 +300,11 @@ type
 
 function  InputBox(const ACaption, APrompt, ADefault: string): string; // 23.10.2010 überschreibt die Standardfunktion
 function  InputBoxE(const ACaption, APrompt, ADefault: string): string; // 14.03.2011 übernimmt bei Abbruch die Vorgabe
-procedure TraceEx(st:astring);
-procedure trace(st:astring);                                                    //MD 27.03.2012
+// MS 06.07.2023
+procedure TraceEx(st:astring; aTracePcNummern: TStringList);
+// MS 07.07.2023
+procedure LadeTraceNummern(aTraceNummern: TStringlist);
+procedure trace(st:astring; aLadeTraceNummern: Boolean = false);                                                    //MD 27.03.2012
 function  OffsetStr(var p,q) : string;
 procedure Delay(milli:dword);
 function  Min(i1,i2:integer) : integer;
@@ -437,6 +440,7 @@ TFix = class
 
 //**************** Globale Variablen für das ganze Programm *******************
 var
+  gTraceNummern: TStringlist;
   VMerkeKeyDown : record
                       Sender  : TObject;
                       Key     : word;
@@ -599,19 +603,56 @@ begin
     then Result:=aDefault;
 end;
 
-procedure TraceEx(st:astring);
+procedure LadeTraceNummern(aTraceNummern: TStringlist);
 var
   mInifile: TIniFile;
+begin
+  mInifile := TIniFile.Create(ExtractFilePath(ParamStr(0)) + 'Ladis.ini');
+  try
+    aTraceNummern.Delimiter := ',';
+    aTraceNummern.DelimitedText := mInifile.ReadString('Ladis','TraceNr','');
+  finally
+    mInifile.Free;
+  end;
+end;
+
+procedure TraceEx(st:astring; aTracePcNummern: TStringList);
+var
+  s:string;
+begin
+  // -1 -> Kein Trace
+  if(aTracePcNummern.IndexOf('-1') > -1)
+  then exit;
+
+  // 0 -> Trace jede PC-Nr
+  if(aTracePcNummern.IndexOf('0') < 0)
+  then begin
+    // 0 ist nicht in der Liste
+    s := IntToStr(pcnr);
+    if(aTracePcNummern.IndexOf(s) < 0)
+    // pcnr ist auch nicht in der Liste
+    then exit;
+  end; //if
+
+  Trace(st);
+end;
+
+//MD 27.03.2012
+procedure Trace(st:astring; aLadeTraceNummern: Boolean = false);
+var
+  hd : integer;
   mIniTraceNummern: TStringlist;
   s:string;
 begin
-  mInifile := TIniFile.Create(ExtractFilePath(ParamStr(0)) + 'Ladis.ini');
-  mIniTraceNummern:= TStringlist.Create;
   try
-    mIniTraceNummern.Delimiter := ',';
-    mIniTraceNummern.DelimitedText := mInifile.ReadString('Ladis','TraceNr','');
+    if aLadeTraceNummern
+    then begin
+      mIniTraceNummern:= TStringlist.Create;
+      LadeTraceNummern(mIniTraceNummern)
+    end
+    else mIniTraceNummern:= gTraceNummern;
 
-    // -1 -> Keine Trace
+    // -1 -> Kein Trace
     if(mIniTraceNummern.IndexOf('-1') > -1)
     then exit;
 
@@ -625,18 +666,11 @@ begin
       then exit;
     end; //if
   finally
-    mIniTraceNummern.Free;
-    mInifile.Free;
+    if aLadeTraceNummern
+    // Speicher für mIniTraceNummern wurde in der Routine geholt.
+    then mIniTraceNummern.Free;
   end;
 
-  Trace(st);
-end;
-
-//MD 27.03.2012
-procedure Trace(st:astring);
-var
-  hd : integer;
-begin
   st:=st+#13#10;
   repeat
     hd:=FileOpen(NormDirVz+'TRACE'+stri(pcnr){},fmOpenReadWrite or fmShareDenyWrite);  //##
@@ -2677,5 +2711,13 @@ End;
 
 //************** hier folgen globale Read/Write-Routinen *********************
 {s. d. g.}
+initialization
+  gTraceNummern := TStringList.Create;
+  LadeTraceNummern(gTraceNummern);
+finalization
+  gTraceNummern.Free;
+
+
 end.
+
 

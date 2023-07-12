@@ -1,9 +1,10 @@
 object NMR_Data: TNMR_Data
   OldCreateOrder = False
+  OnCreate = DataModuleCreate
+  OnDestroy = DataModuleDestroy
   Height = 280
   Width = 364
   object DB: TADOConnection
-    Connected = True
     ConnectionString = 
       'Provider=SQLOLEDB.1;Password=Winter2015!;Persist Security Info=T' +
       'rue;User ID=ladis;Initial Catalog=Test_Ladis;Data Source=EDEUBRE' +

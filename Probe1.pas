@@ -849,15 +849,20 @@ begin
   if CheckZugriffT(61)=false
   then exit;
 
-  if FProbenBegleitscheinScanModus
-  then FProbeEin := TProbeEin.CreateProbeEin()
-  else Application.CreateForm(TProbeEin,FProbeEin);
+  Trace('TProbeAuswahl.SatzEingabe --- Start');
+  try
+    if FProbenBegleitscheinScanModus
+    then FProbeEin := TProbeEin.CreateProbeEin()
+    else Application.CreateForm(TProbeEin,FProbeEin);
 
-  FProbeEin.prpAuftragOhnePi := FAuftragOhnePi;
-  FProbeEin.prpMsgWin := self.Handle;
-  FProbeEin.Visible := false;
-  FProbeEin.ParentHandle:=self.Handle;
-  FProbeEin.Run(Pnr,Dat,Lfd,ArchivMonat,FProbenBegleitscheinScanModus);
+    FProbeEin.prpAuftragOhnePi := FAuftragOhnePi;
+    FProbeEin.prpMsgWin := self.Handle;
+    FProbeEin.Visible := false;
+    FProbeEin.ParentHandle:=self.Handle;
+    FProbeEin.Run(Pnr,Dat,Lfd,ArchivMonat,FProbenBegleitscheinScanModus);
+  finally
+    Trace('TProbeAuswahl.SatzEingabe --- Ende');
+  end;
 end;
 
 procedure TProbeAuswahl.SatzPvEingabe(Pnr,Dat,Lfd:integer);
@@ -1243,68 +1248,78 @@ var j : integer;
     n : TTreeNode;
     sh : string;
 begin
-  if (Sender=Aendern) or (Sender=PruefErfassen)
-    then
-      begin
-        if MerkSelected=0
-          then j:=SuchSelected(nil)
-          else j:=MerkSelected;      // in Popup gemerkten Wert holen
-      end
+  Trace('TProbeAuswahl.TreeViewClick --- Start');
+  try
+    if (Sender=Aendern) or (Sender=PruefErfassen)
+    then begin
+      if MerkSelected=0
+      then j:=SuchSelected(nil)
+      else j:=MerkSelected;      // in Popup gemerkten Wert holen
+    end
     else j:=SuchSelected(nil);
-  MerkSelected:=0;
 
-  if j>0
-    then
-      begin
-        if (Copy(MerkNode.Text,1,cxPVl)=cxPV)  // 05.05.2010
-          then
-            begin
-              sh:=MerkNode.Text;
-              sh:=Copy(sh,cxPVl+1,10); // 10 Stellen hinter PV
-              j:=PvProbPiVz.ReadStr(sh);
-              LoadPvProbe(j,Data);
-              if j>0
-                then SatzPvEingabe(Data.KundenNummer0,Data.PiDat,Data.PiLfd)
-                else ZurInfo('Der Datensatz '+cxPV+sh+' existiert nicht mehr.');
-            end
-          else
-            begin
-              n:=MerkNode;
-              if (Copy(n.Text,1,cxPBl)=cxPB) and (Anzeigeart<>3)
-                then
-                  begin
-                    n:=n.Parent;
-                    //j:=Integer(n.Data);
-                  end;
-              sh:=n.Text;
-              sh:=Copy(sh,cxPIl+1,10); // 10 Stellen hinter PI
-              if Valr(sh)=0
-                then Clear(Data,Sizeof(Data))
-                else
-                  if SuchPiEintrag(sh,j,mj)  // suche aus Textbaustein (ohne cxPI) die Satznr und Archivmonat
-                    then
-                      if mj=0
-                        then LoadSatz(j,Data)
-                        else LoadArProbe(j,Data);
-              if Data.PIDat>0
-                then SatzEingabe(Data.KundenNummer0,Data.PiDat,Data.PiLfd,mj)
-                else ZurInfo('Der Datensatz '+cxPI+sh+' existiert nicht mehr.');
-            end;
-      end
-    else
-      begin
-        if j=-1 then NeuEingabe(0);  // "Neuer Datensatz" ausgewählt
-        if (j=-4) or (j=-5)
-          then
-            begin
-              if Sender=Aendern
-                then Kundeneingabe(ValNr(MerkNode.Text)); // Ku ändern
-              if Sender=NeueProbe
-                then NeuEingabe(ValNr(MerkNode.Text));    // Neu für Ku...
-            end;
-        if j=-8
-          then NeuPruefbericht(0,0);
-      end;
+    MerkSelected:=0;
+
+    if j>0
+      then
+        begin
+          if (Copy(MerkNode.Text,1,cxPVl)=cxPV)  // 05.05.2010
+            then
+              begin
+                sh:=MerkNode.Text;
+                sh:=Copy(sh,cxPVl+1,10); // 10 Stellen hinter PV
+                j:=PvProbPiVz.ReadStr(sh);
+                LoadPvProbe(j,Data);
+                if j>0
+                  then SatzPvEingabe(Data.KundenNummer0,Data.PiDat,Data.PiLfd)
+                  else ZurInfo('Der Datensatz '+cxPV+sh+' existiert nicht mehr.');
+              end
+            else
+              begin
+                n:=MerkNode;
+                if (Copy(n.Text,1,cxPBl)=cxPB) and (Anzeigeart<>3)
+                  then
+                    begin
+                      n:=n.Parent;
+                      //j:=Integer(n.Data);
+                    end;
+                sh:=n.Text;
+                sh:=Copy(sh,cxPIl+1,10); // 10 Stellen hinter PI
+                if Valr(sh)=0
+                  then Clear(Data,Sizeof(Data))
+                  else
+                    if SuchPiEintrag(sh,j,mj)  // suche aus Textbaustein (ohne cxPI) die Satznr und Archivmonat
+                      then
+                        Trace('TProbeAuswahl.TreeViewClick --- LoadSatz/LoadArProbe --- Start');
+                        try
+                          if mj=0
+                            then LoadSatz(j,Data)
+                            else LoadArProbe(j,Data);
+                        finally
+                          Trace('TProbeAuswahl.TreeViewClick --- LoadSatz/LoadArProbe --- Ende');
+                        end;
+                if Data.PIDat>0
+                  then SatzEingabe(Data.KundenNummer0,Data.PiDat,Data.PiLfd,mj)
+                  else ZurInfo('Der Datensatz '+cxPI+sh+' existiert nicht mehr.');
+              end;
+        end
+      else
+        begin
+          if j=-1 then NeuEingabe(0);  // "Neuer Datensatz" ausgewählt
+          if (j=-4) or (j=-5)
+            then
+              begin
+                if Sender=Aendern
+                  then Kundeneingabe(ValNr(MerkNode.Text)); // Ku ändern
+                if Sender=NeueProbe
+                  then NeuEingabe(ValNr(MerkNode.Text));    // Neu für Ku...
+              end;
+          if j=-8
+            then NeuPruefbericht(0,0);
+        end;
+  finally
+    Trace('TProbeAuswahl.TreeViewClick --- Ende');
+  end;
 end;
 
 procedure TProbeAuswahl.PiSortClick(Sender: TObject);
@@ -4838,6 +4853,7 @@ var st : string;
         Prsatz: Prueftype;
     begin
       if calls.CheckZugriffT(61)=false then exit;
+      Trace('TProbeAuswahl.PIperScannersuchen1Click.StartPieingabe --- Start');
       sn:=ProbPiVz.ReadStr(st);  // 10-stell. PI-Schlüssel
       if sn>0
         then
@@ -4894,6 +4910,7 @@ var st : string;
                   end;
             ZurInfo(sx1(gx('2686:Diese %1-Nummer existiert nicht!  '),cxPI)+cxPI+st);
           end;
+      Trace('TProbeAuswahl.PIperScannersuchen1Click.StartPieingabe --- Ende');
     end;
     procedure StartPveingabe(st:string);
     var sn : integer;

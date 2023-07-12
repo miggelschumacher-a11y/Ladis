@@ -18,6 +18,10 @@ type
     procedure ImportVisio;
     class procedure StaticImportVisio; static;
     procedure DoFehler(const aFehler: string);
+    function ErzeugePollenAuftrag(const aPI: string; aAnalyseNr: integer): Integer;
+    procedure ErzeugePollenAuftragVersion(aPollenAuftragID: Integer; const aPI: string; aAnalyseNr: integer; var aVersionsNr: integer);
+    function LadePollenAuftrag(const aPI: string; aAnalyseNr: integer; var aVersionsNr: Integer): Integer;
+    procedure PruefePollenAuftrag(const aPI: string; aAnalyseNr: Integer);
   end;
 
 
@@ -48,14 +52,24 @@ begin
   fFehlerListe.Add(aFehler);
 end;
 
+function TVisioManager.ErzeugePollenAuftrag(const aPI: string; aAnalyseNr: integer): Integer;
+begin
+  { TODO : TVisioManager.ErzeugePollenAuftrag }
+end;
+
+procedure TVisioManager.ErzeugePollenAuftragVersion(aPollenAuftragID: Integer; const aPI: string; aAnalyseNr: integer; var aVersionsNr: integer);
+begin
+  { TODO : TVisioManager.ErzeugePollenAuftragVersion }
+end;
+
 procedure TVisioManager.ImportVisio;
 var
   mSearchRec :TSearchRec;
-  mNurDateiname : string;
+  mPI,mNurDateiname : string;
   mDateiHandle : THandle;
   mVisioZeile: TStringList;
   mTmp: TStringList;
-  I: Integer;
+  I,mAnalyseNr: Integer;
   //  --------
   function LocalStrToInt(const aValue:string):integer;
   begin
@@ -367,8 +381,11 @@ begin
                    fVisioOrdner + 'Archiv\' + mSearchRec.Name,
                    true// Datei wird überschrieben
                    );
+          // Pollen-Auftrag prüfen
+          PruefePollenAuftrag(mPI,mAnalyseNr);
         end;//for
       finally
+        // Prüfen, ob es noch weitere Visio-Dateien gibt
         mDateiHandle  := FindNext(mSearchRec);
       end;
     end; //while
@@ -377,6 +394,26 @@ begin
     mTmp.Free;
     mVisioZeile.Free;
   end;
+end;
+
+function TVisioManager.LadePollenAuftrag(const aPI: string; aAnalyseNr: integer; var aVersionsNr: Integer): Integer;
+begin
+  { TODO : TVisioManager.LadePollenAuftrag }
+end;
+
+procedure TVisioManager.PruefePollenAuftrag(const aPI: string; aAnalyseNr: Integer);
+var
+  mVersionsNr: Integer;
+  mPollenAuftragID: integer;
+begin
+  mVersionsNr := 0;
+  mPollenAuftragID := LadePollenAuftrag(aPI,aAnalyseNr,mVersionsNr);
+
+  //Gibt es schon einen Pollen-Auftrag mit der PI und der AnalyseNr?
+  if (mPollenAuftragID = 0)
+  then mPollenAuftragID:= ErzeugePollenAuftrag(aPI,aAnalyseNr);
+
+  ErzeugePollenAuftragVersion(mPollenAuftragID,aPI,aAnalyseNr,mVersionsNr)
 end;
 
 class procedure TVisioManager.StaticImportVisio;
