@@ -10,27 +10,26 @@ type
   TZusatzInfo = class(TInterfacedObject)
   private
     fNummernListe: TNummernListe;
-    fDBxxx: TAdoConnection;
+    fDB: TAdoConnection;
     fSelectZusatzInfoSql: TStringList;
     fWhereZusatzInfoSql: TStringList;
     fZusatzInfoDelQuery: TADOQuery;
     fZusatzInfoInsQuery: TADOQuery;
     fZusatzInfoQuery: TADOQuery;
     fZusatzInfoUpQuery: TADOQuery;
-    fConnection: TAdoConnection;
     procedure PrepWhereSelectPI(aWhereSql: TStringlist);
     procedure PrepWhereSelectUlfd(aWhereSql: TStringlist);
   public
-    constructor Create(aConnection: TAdoConnection);
+    constructor Create(const aConnectionString: string);
     destructor Destroy; override;
     function LadePrim(aPI: Int64; aULfd: integer): Boolean;
     procedure LadeZusatzInfoPI(aPI: Int64);
     procedure LadeZusatzInfoUlfd(aPI: Int64; aULfd: Integer);
     function FindZusatzInfo(aPI: Int64; aULfd: Integer; aNummerListe: TNummernListe): Boolean;
-    class function StaticFindZusatzInfo(aConnection: TAdoConnection; aPI: Int64; aULfd: Integer): Boolean; overload;
-    class function StaticFindZusatzInfo(aConnection: TAdoConnection; aPI: Int64; aULfd: Integer; aNummerListe: TNummernListe): Boolean; overload;
+    class function StaticFindZusatzInfo(const aConnectionString: string; aPI: Int64; aULfd: Integer): Boolean; overload;
+    class function StaticFindZusatzInfo(const aConnectionString: string; aPI: Int64; aULfd: Integer; aNummerListe: TNummernListe): Boolean; overload;
     procedure Loesche(aPI: Int64; aULfd: Integer);
-    class procedure StaticLoesche(aConnection: TAdoConnection; aPI: Int64; aULfd: Integer);
+    class procedure StaticLoesche(const aConnectionString: string; aPI: Int64; aULfd: Integer);
     property NummernListe: TNummernListe read fNummernListe write fNummernListe;
     property ZusatzInfoQuery: TADOQuery read fZusatzInfoQuery;
   end;
@@ -38,7 +37,7 @@ type
 
 implementation
 
-uses dDB;
+uses uException;
 
 const
   cMaxAnzText = 5;
@@ -46,18 +45,20 @@ const
 {
 *************************************************************************************************************************************************************************************************************************************************** TZusatzInfo ****************************************************************************************************************************************************************************************************************************************************
 }
-constructor TZusatzInfo.Create(aConnection: TAdoConnection);
+constructor TZusatzInfo.Create(const aConnectionString: string);
 begin
   inherited Create;
   fNummernListe := TNummernListe.Create;
-  fConnection := aConnection;
+  fDB := TAdoConnection.Create(nil);
+  fDB.ConnectionString := aConnectionString;
+  fDb.LoginPrompt := false;
 
   fWhereZusatzInfoSql := TStringList.Create();
   fSelectZusatzInfoSql := TStringList.Create();
 
   // Select
   fZusatzInfoQuery := TADOQuery.Create(nil);
-  fZusatzInfoQuery.Connection := fConnection;
+  fZusatzInfoQuery.Connection := fDB;
   fSelectZusatzInfoSql.Add('SELECT ID');
   fSelectZusatzInfoSql.Add(',PI');
   fSelectZusatzInfoSql.Add(',ULfd');
@@ -70,7 +71,7 @@ begin
 
   //Insert
   fZusatzInfoInsQuery := TADOQuery.Create(nil);
-  fZusatzInfoInsQuery.Connection := fConnection;
+  fZusatzInfoInsQuery.Connection := fDB;
   fZusatzInfoInsQuery.SQL.Add('insert into ZusatzText_V');
   fZusatzInfoInsQuery.SQL.Add('(');
   fZusatzInfoInsQuery.SQL.Add(' Ulfd');
@@ -88,7 +89,7 @@ begin
   fZusatzInfoInsQuery.Prepared := true;
   // Update
   fZusatzInfoUpQuery := TADOQuery.Create(nil);
-  fZusatzInfoUpQuery.Connection :=  fConnection;
+  fZusatzInfoUpQuery.Connection := fDB;
   fZusatzInfoUpQuery.SQL.Add('update ZusatzText_V set');
   fZusatzInfoUpQuery.SQL.Add(' Ulfd = :Ulfd');
   fZusatzInfoUpQuery.SQL.Add(',TextNr = :TextNr');
@@ -97,7 +98,7 @@ begin
   fZusatzInfoUpQuery.Prepared := true;
   // Delete
   fZusatzInfoDelQuery := TADOQuery.Create(nil);
-  fZusatzInfoDelQuery.Connection := fConnection;
+  fZusatzInfoDelQuery.Connection := fDB;
   fZusatzInfoDelQuery.SQL.Add('Delete from ZusatzText_V where PI = :PI and Ulfd = :Ulfd');
   fZusatzInfoDelQuery.Prepared := true;
 end;
@@ -110,7 +111,7 @@ begin
   FreeAndNil(fZusatzInfoQuery);
   FreeAndNil(fSelectZusatzInfoSql);
   FreeAndNil(fWhereZusatzInfoSql);
-//  FreeAndNil(fDB);
+  FreeAndNil(fDB);
   inherited Destroy;
 end;
 
@@ -207,12 +208,12 @@ begin
   aWhereSql.Add('and Ulfd = :Ulfd');
 end;
 
-class function TZusatzInfo.StaticFindZusatzInfo(aConnection: TAdoConnection; aPI: Int64; aULfd: Integer): Boolean;
+class function TZusatzInfo.StaticFindZusatzInfo(const aConnectionString: string; aPI: Int64; aULfd: Integer): Boolean;
 var
   mZusatzInfo: TZusatzInfo;
   mNummerListe : TNummernListe;
 begin
-  mZusatzInfo := TZusatzInfo.Create(aConnection);
+  mZusatzInfo := TZusatzInfo.Create(aConnectionString);
   mNummerListe := TNummernListe.Create;
   try
     result := mZusatzInfo.FindZusatzInfo(aPI, aULfd, mNummerListe);
@@ -222,23 +223,28 @@ begin
   end;
 end;
 
-class function TZusatzInfo.StaticFindZusatzInfo(aConnection: TAdoConnection; aPI: Int64; aULfd: Integer; aNummerListe: TNummernListe): Boolean;
+class function TZusatzInfo.StaticFindZusatzInfo(const aConnectionString: string; aPI: Int64; aULfd: Integer; aNummerListe: TNummernListe): Boolean;
 var
   mZusatzInfo: TZusatzInfo;
 begin
-  mZusatzInfo := TZusatzInfo.Create(aConnection);
   try
-    result := mZusatzInfo.FindZusatzInfo(aPI, aULfd, aNummerListe);
-  finally
-    mZusatzInfo.Free;
+    mZusatzInfo := TZusatzInfo.Create(aConnectionString);
+    try
+      result := mZusatzInfo.FindZusatzInfo(aPI, aULfd, aNummerListe);
+    finally
+      mZusatzInfo.Free;
+    end;
+  except
+    on E:Exception
+    do raise ELadisException.Create('TZusatzInfo.StaticFindZusatzInfos'+#13#10+E.Message);
   end;
 end;
 
-class procedure TZusatzInfo.StaticLoesche(aConnection: TAdoConnection; aPI: Int64; aULfd: Integer);
+class procedure TZusatzInfo.StaticLoesche(const aConnectionString: string; aPI: Int64; aULfd: Integer);
 var
   mZusatzInfo: TZusatzInfo;
 begin
-  mZusatzInfo := TZusatzInfo.Create(aConnection);
+  mZusatzInfo := TZusatzInfo.Create(aConnectionString);
   try
     mZusatzInfo.Loesche(aPI,aUlfd);
   finally

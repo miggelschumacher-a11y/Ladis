@@ -5,12 +5,6 @@ object NMR_Data: TNMR_Data
   Height = 280
   Width = 364
   object DB: TADOConnection
-    ConnectionString = 
-      'Provider=SQLOLEDB.1;Password=Winter2015!;Persist Security Info=T' +
-      'rue;User ID=ladis;Initial Catalog=Test_Ladis;Data Source=EDEUBRE' +
-      'APP003\SQLBRE03;Use Procedure for Prepare=1;Auto Translate=True;' +
-      'Packet Size=4096;Workstation ID=ESEBREPC041;Use Encryption for D' +
-      'ata=False;Tag with column collation when possible=False'
     LoginPrompt = False
     Provider = 'SQLOLEDB.1'
     BeforeConnect = DBBeforeConnect

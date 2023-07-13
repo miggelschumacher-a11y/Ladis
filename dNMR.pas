@@ -72,10 +72,7 @@ end;
 
 procedure TNMR_Data.DBBeforeConnect(Sender: TObject);
 begin
-  if Main.prpDevMode then
-    DB.ConnectionString := Main.prpConnectionString02
-  else
-    DB.ConnectionString := Main.prpConnectionString01;
+  DB.ConnectionString := Main.CurrentCon;
 end;
 
 function TNMR_Data.FindAnalyseInMessung(aAnalyseNr: Integer): Integer;

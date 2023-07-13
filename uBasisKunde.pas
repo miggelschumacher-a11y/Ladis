@@ -15,13 +15,14 @@ type
   }
   TBasisKunde = class(TInterfacedObject)
   protected
+    fDB: TADOConnection;
     fMsgWin: THandle;
     fKundeSelectQuery: TADOQuery;
     fKundeSelectSql: TStringlist;
     procedure SetQueryKundeNummer(aQuery: TADOQuery; aKundeNr: Integer);
     procedure Init; virtual; abstract;
   public
-    constructor Create(); reintroduce;
+    constructor Create(const aConnectionString: string); reintroduce;
     destructor Destroy; override;
     function LadeKunde(aKundeNr: Integer; aLockType: TADOLockType; aSendMessage: Boolean = true): Boolean; overload;
     function LadeBrowKunde(aKundeNr: Integer; aLockType: TADOLockType; aDatasource: TDataSource): Boolean; overload;
@@ -33,16 +34,20 @@ type
 implementation
 
 uses
-  Typen, dDB;
+  Typen, uException;
 
 {
 *************************************************************************************************************************************************************************************************************************************************** TBasisKunde ****************************************************************************************************************************************************************************************************************************************************
 }
-constructor TBasisKunde.Create();
+constructor TBasisKunde.Create(const aConnectionString: string);
 begin
   inherited Create;
+  fDB := TADOConnection.Create(nil);
+  fDB.ConnectionString := aConnectionString;
+  fDB.LoginPrompt := false;
+
   fKundeSelectQuery := TADOQuery.Create(nil);
-  fKundeSelectQuery.Connection := DataDB.MainCon;
+  fKundeSelectQuery.Connection := fDB;
   fKundeSelectQuery.Prepared := true;
 
   fKundeSelectSql := TStringlist.Create;
@@ -53,6 +58,7 @@ destructor TBasisKunde.Destroy;
 begin
   fKundeSelectSql.Free;
   fKundeSelectQuery.Free;
+  fDB.Free;
   inherited Destroy;
 end;
 
@@ -66,20 +72,29 @@ end;
 
 function TBasisKunde.LadeKunde(aKundeNr: Integer; aLockType: TADOLockType; aSendMessage: Boolean = true): Boolean;
 begin
-  fKundeSelectQuery.Close;
-  fKundeSelectQuery.SQL.Clear;
-  fKundeSelectQuery.SQL.AddStrings(fKundeSelectSql);
-  SetQueryKundeNummer(fKundeSelectQuery, aKundeNr);
-  fKundeSelectQuery.LockType := aLockType;
+  try
+    fKundeSelectQuery.Close;
+    fKundeSelectQuery.SQL.Clear;
+    fKundeSelectQuery.SQL.AddStrings(fKundeSelectSql);
+    SetQueryKundeNummer(fKundeSelectQuery, aKundeNr);
+    fKundeSelectQuery.LockType := aLockType;
 
-  if (aLockType = TADOLockType.ltBatchOptimistic) then begin
-    fKundeSelectQuery.CursorLocation := clUseClient;
-    fKundeSelectQuery.CursorType := ctStatic;
+    if (aLockType = TADOLockType.ltBatchOptimistic)
+    then begin
+      fKundeSelectQuery.CursorLocation := clUseClient;
+      fKundeSelectQuery.CursorType := ctStatic;
+    end;
+
+    fKundeSelectQuery.Open;
+    result := not fKundeSelectQuery.IsEmpty;
+  except
+    on E:Exception
+    do begin
+      if Assigned(fKundeSelectQuery.Connection)
+      then raise ELadisException.Create('TBasisKunde.LadeKunde'+#13#10+fKundeSelectQuery.Connection.ConnectionString+#13#10+E.Message)
+      else raise ELadisException.Create('TBasisKunde.LadeKunde'+#13#10+fKundeSelectQuery.ConnectionString+#13#10+E.Message);
+    end;
   end;
-
-  fKundeSelectQuery.Open;
-
-  result := not fKundeSelectQuery.IsEmpty;
 
   if aSendMessage then
   begin
