@@ -128,6 +128,10 @@
 				<MainSource>MainSource</MainSource>
 			</DelphiCompile>
 			<DCCReference Include="CSV-Reader\source\CSVReader.pas"/>
+			<DCCReference Include="dDB.pas">
+				<Form>DataDB</Form>
+				<DesignClass>TDataModule</DesignClass>
+			</DCCReference>
 			<DCCReference Include="Json\uLkJSON.pas"/>
 			<DCCReference Include="uAnsprechpartner.pas"/>
 			<DCCReference Include="AcroPDFLib_TLB.pas"/>
@@ -679,10 +683,6 @@
 			<DCCReference Include="uParameterEx.pas"/>
 			<DCCReference Include="dMethode.pas">
 				<Form>MethodeData</Form>
-				<DesignClass>TDataModule</DesignClass>
-			</DCCReference>
-			<DCCReference Include="dDB.pas">
-				<Form>DataDB</Form>
 				<DesignClass>TDataModule</DesignClass>
 			</DCCReference>
 			<DCCReference Include="uMethode.pas"/>

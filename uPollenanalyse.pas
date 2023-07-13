@@ -185,10 +185,8 @@ begin
     if not aQuery.IsEmpty then
       result := aQuery.FieldByName('ID').AsLargeInt;
   except
-    on E : Exception do
-    begin
-      LadisMessage(E.Message, mtWarning );
-    end;
+    on E : Exception
+    do raise ELadisException.Create('TPollenanalyseData.ExecuteQuery'+#13#10+E.Message);
   end;
 end;
 

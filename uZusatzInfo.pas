@@ -37,6 +37,8 @@ type
 
 implementation
 
+uses uException;
+
 const
   cMaxAnzText = 5;
 
@@ -225,11 +227,16 @@ class function TZusatzInfo.StaticFindZusatzInfo(const aConnectionString: string;
 var
   mZusatzInfo: TZusatzInfo;
 begin
-  mZusatzInfo := TZusatzInfo.Create(aConnectionString);
   try
-    result := mZusatzInfo.FindZusatzInfo(aPI, aULfd, aNummerListe);
-  finally
-    mZusatzInfo.Free;
+    mZusatzInfo := TZusatzInfo.Create(aConnectionString);
+    try
+      result := mZusatzInfo.FindZusatzInfo(aPI, aULfd, aNummerListe);
+    finally
+      mZusatzInfo.Free;
+    end;
+  except
+    on E:Exception
+    do raise ELadisException.Create('TZusatzInfo.StaticFindZusatzInfos'+#13#10+E.Message);
   end;
 end;
 

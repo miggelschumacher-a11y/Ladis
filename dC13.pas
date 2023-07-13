@@ -55,7 +55,7 @@ implementation
 
 {%CLASSGROUP 'System.Classes.TPersistent'}
 
-uses Funktion,Calls,Sonstig, TypInfo, Data.FmtBcd, StrUtils, Math;
+uses Funktion,Calls,Sonstig, TypInfo, Data.FmtBcd, StrUtils, Math, uException;
 
 {$R *.dfm}
 
@@ -314,23 +314,25 @@ end;
 
 procedure TC13data.DBBeforeConnect(Sender: TObject);
 begin
-  if Main.prpDevMode then
-    DB.ConnectionString := Main.prpConnectionString02
-  else
-    DB.ConnectionString := Main.prpConnectionString01;
+  DB.ConnectionString := Main.CurrentConString;
 end;
 
 function TC13data.FindAnalyseInPI(aPI: Int64; aAnalyseNr : Integer; aStatus : TStatus; aClose : Boolean = true): Integer;
 
 begin
-  qrPI.Close;
-  qrPI.Parameters.ParamByName('PI').Value := aPI;
-  qrPI.Parameters.ParamByName('AnalyseNr').Value := aAnalyseNr;
-  qrPI.Parameters.ParamByName('Status').Value := cStatus[aStatus];
-  qrPI.Open;
-  result := qrPI.FieldByName('ID').AsInteger;
-  if aClose then
+  try
     qrPI.Close;
+    qrPI.Parameters.ParamByName('PI').Value := aPI;
+    qrPI.Parameters.ParamByName('AnalyseNr').Value := aAnalyseNr;
+    qrPI.Parameters.ParamByName('Status').Value := cStatus[aStatus];
+    qrPI.Open;
+    result := qrPI.FieldByName('ID').AsInteger;
+    if aClose then
+      qrPI.Close;
+  except
+    on E:Exception
+    do raise ELadisException.Create('TC13data.FindAnalyseInPI'+#13#10+E.Message);
+  end;
 end;
 
 class function TC13data.FindAnalyseInPI_Ex(aPI: Int64; aAnalyseNr: Integer; aStatus: array of TStatus): Integer;
@@ -499,11 +501,16 @@ class function TC13data.StaticFindZusatzInfo(aPI: Int64; aAnalyseNr: Integer): B
 var
   mDB : TC13data;
 begin
-  mDB := TC13data.Create(nil);
   try
-    result := mDB.FindZusatzInfo(aPI, aAnalyseNr);
-  finally
-    mDB.Free;
+    mDB := TC13data.Create(nil);
+    try
+      result := mDB.FindZusatzInfo(aPI, aAnalyseNr);
+    finally
+      mDB.Free;
+    end;
+  except
+    on E:Exception
+    do raise ELadisException.Create('TC13data.StaticFindZusatzInfos'+#13#10+E.Message);
   end;
 end;
 

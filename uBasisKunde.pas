@@ -34,7 +34,7 @@ type
 implementation
 
 uses
-  Typen;
+  Typen, uException;
 
 {
 *************************************************************************************************************************************************************************************************************************************************** TBasisKunde ****************************************************************************************************************************************************************************************************************************************************
@@ -72,20 +72,29 @@ end;
 
 function TBasisKunde.LadeKunde(aKundeNr: Integer; aLockType: TADOLockType; aSendMessage: Boolean = true): Boolean;
 begin
-  fKundeSelectQuery.Close;
-  fKundeSelectQuery.SQL.Clear;
-  fKundeSelectQuery.SQL.AddStrings(fKundeSelectSql);
-  SetQueryKundeNummer(fKundeSelectQuery, aKundeNr);
-  fKundeSelectQuery.LockType := aLockType;
+  try
+    fKundeSelectQuery.Close;
+    fKundeSelectQuery.SQL.Clear;
+    fKundeSelectQuery.SQL.AddStrings(fKundeSelectSql);
+    SetQueryKundeNummer(fKundeSelectQuery, aKundeNr);
+    fKundeSelectQuery.LockType := aLockType;
 
-  if (aLockType = TADOLockType.ltBatchOptimistic) then begin
-    fKundeSelectQuery.CursorLocation := clUseClient;
-    fKundeSelectQuery.CursorType := ctStatic;
+    if (aLockType = TADOLockType.ltBatchOptimistic)
+    then begin
+      fKundeSelectQuery.CursorLocation := clUseClient;
+      fKundeSelectQuery.CursorType := ctStatic;
+    end;
+
+    fKundeSelectQuery.Open;
+    result := not fKundeSelectQuery.IsEmpty;
+  except
+    on E:Exception
+    do begin
+      if Assigned(fKundeSelectQuery.Connection)
+      then raise ELadisException.Create('TBasisKunde.LadeKunde'+#13#10+fKundeSelectQuery.Connection.ConnectionString+#13#10+E.Message)
+      else raise ELadisException.Create('TBasisKunde.LadeKunde'+#13#10+fKundeSelectQuery.ConnectionString+#13#10+E.Message);
+    end;
   end;
-
-  fKundeSelectQuery.Open;
-
-  result := not fKundeSelectQuery.IsEmpty;
 
   if aSendMessage then
   begin
