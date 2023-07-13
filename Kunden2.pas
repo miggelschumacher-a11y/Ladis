@@ -989,7 +989,7 @@ procedure TKundenStamm.JobEintragen(Sender: TObject);
 begin
   {$I *.txt}
   // MS 21.01.2021
-  fKundeEx := TKundeEx.Create();
+  fKundeEx := TKundeEx.Create(Main.CurrentConString);
   //
   MerkHint:=Application.OnHint;
   NetJobNr:=AddJob(self,gx('1738:Kundenstamm - Eingabe'),1);

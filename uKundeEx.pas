@@ -30,7 +30,7 @@ type
 implementation
 
 uses
-  Data.Win.ADODB;
+  Data.Win.ADODB, Funktion;
 
 {
 ***************************************************************************************************************************************************************************************************************************************************** TKundeEx *****************************************************************************************************************************************************************************************************************************************************
@@ -72,7 +72,7 @@ class function TKundeEx.StaticKompletterAuftragInPB(aKundeNr: Integer): Boolean;
 var
   mKundeEx : TKundeEx;
 begin
-  mKundeEx := TKundeEx.Create();
+  mKundeEx := TKundeEx.Create(Main.CurrentCon);
   try
     result := mKundeEx.KompletterAuftragInPB(aKundeNr);
   finally
