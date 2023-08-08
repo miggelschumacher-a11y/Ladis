@@ -50,6 +50,8 @@ type
     qrPDF02: TADOQuery;
     qrMaxID: TADOQuery;
     ADOQuery1: TADOQuery;
+    prcIU_PollePI: TADOStoredProc;
+    prcU_VisioImport: TADOStoredProc;
     procedure DataModuleCreate(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
     procedure DBBeforeConnect(Sender: TObject);
@@ -94,7 +96,7 @@ uses
   Inifiles,  TypInfo, Calls, Dialogs, Funktion;
 
 {
-********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** E_POA_Pruefbericht **********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
+************************************************************************************************************************************************************************************************************************************************ E_POA_Pruefbericht ************************************************************************************************************************************************************************************************************************************************
 }
 constructor E_POA_Pruefbericht.Create(const aText: string; aPollenanalyseSuchResult: TPollenanalyseSuchResult);
 begin
@@ -103,7 +105,7 @@ begin
 end;
 
 {
-********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TPollenanalyseData **********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
+************************************************************************************************************************************************************************************************************************************************ TPollenanalyseData ************************************************************************************************************************************************************************************************************************************************
 }
 procedure TPollenanalyseData.DataModuleCreate(Sender: TObject);
 var
@@ -112,6 +114,8 @@ var
 begin
   setConnectionString;
   FFilenames := TStringlist.Create;
+  prcIU_PollePI.Parameters.Refresh;
+  prcU_VisioImport.Parameters.Refresh;
 //  mFs := TFileStream.Create('DAkkS ILAC 01.jpg',fmShareDenyNone or fmOpenRead);
 //  try
 //    SetLength(mData, mFs.Size);
@@ -198,18 +202,6 @@ begin
   mPollenanalyseData := TPollenanalyseData.Create(nil);
   try
      result := mPollenanalyseData.LadeMaxID(aPI, TStatus.Ohne, mDummy);
-  finally
-    mPollenanalyseData.Free;
-  end;
-end;
-
-class function TPollenanalyseData.StaticIsAbgeschlossen(aReferenz : Integer): Boolean;
-var
-  mPollenanalyseData : TPollenanalyseData;
-begin
-  mPollenanalyseData := TPollenanalyseData.Create(nil);
-  try
-     result := mPollenanalyseData.LadeID(aReferenz,[], TStatus.Abgeschlossen) > 0;
   finally
     mPollenanalyseData.Free;
   end;
@@ -555,6 +547,18 @@ begin
   end;
 end;
 
+class function TPollenanalyseData.StaticIsAbgeschlossen(aReferenz : Integer): Boolean;
+var
+  mPollenanalyseData : TPollenanalyseData;
+begin
+  mPollenanalyseData := TPollenanalyseData.Create(nil);
+  try
+     result := mPollenanalyseData.LadeID(aReferenz,[], TStatus.Abgeschlossen) > 0;
+  finally
+    mPollenanalyseData.Free;
+  end;
+end;
+
 class function TPollenanalyseData.StaticPruefVersion(aReferenz: Cardinal; out aMaxReferenz: Cardinal; aPI: Int64; aSprachen: array of TSprache; aZielTypen: array of TZielTyp): TPollenanalyseSuchResult;
 var
   mPollenanalyseData : TPollenanalyseData;
@@ -660,6 +664,7 @@ end;
 
 
 end.
+
 
 
 
