@@ -108,10 +108,9 @@ object PollenanalyseData: TPollenanalyseData
     Top = 216
   end
   object prcU_VisioImport: TADOStoredProc
-    Connection = DB
     ProcedureName = 'U_VisioImport'
     Parameters = <>
     Left = 176
-    Top = 208
+    Top = 216
   end
 end

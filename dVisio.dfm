@@ -26,4 +26,11 @@ object VisioDB: TVisioDB
     Left = 232
     Top = 40
   end
+  object prcU_VisioImport: TADOStoredProc
+    Connection = Conn
+    ProcedureName = 'U_VisioImport'
+    Parameters = <>
+    Left = 232
+    Top = 96
+  end
 end

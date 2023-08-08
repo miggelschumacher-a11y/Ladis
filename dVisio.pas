@@ -10,6 +10,7 @@ type
     Conn: TADOConnection;
     qrVisioImport: TADOQuery;
     prcDoVisioImport: TADOStoredProc;
+    prcU_VisioImport: TADOStoredProc;
     procedure ConnBeforeConnect(Sender: TObject);
     procedure DataModuleCreate(Sender: TObject);
   private
@@ -27,6 +28,7 @@ type
         aCountLabel_243, aCountLabel_244, aCountLabel_245, aCountLabel_246, aCountLabel_247, aCountLabel_248, aCountLabel_249, aCountLabel_250, aCountLabel_251, aCountLabel_252, aCountLabel_253, aCountLabel_254, aCountLagerstroemiaLecythidaceae, aCountLamiaceaeundiff, aCountMacarangaEuphorbiaceae, aCountMalvaceaeundiff, aCountMimosapudicaMimosaceae, aCountMimosaceaeundiff, aCountMoraceaeundiff, aCountMyrtaceaeundiff, aCountOcimumLamiaceae, aCountOnagraceaeundiff, aCountPinaceaeundiff,
         aCountPoaceaeundiff, aCountRhamnaceaeundiff, aCountRubiaceaeundiff, aCountRumexPolygonaceae, aCountSchleicheraSapindaceae, aCountSerratulaAsteraceae, aCountSesamumPedaliaceae, aCountTheacaeaeCamellia, aCountTribulusZygophyllaceae, aCountTrifoliumpratenseFabaceae, aCountUlmusUlmaceae, aCountVernoniaAsteraceae, aCountXanthiumAsteraceae, aCountZeaPoaceae: integer; aStarchPrz: Double; aSUMnectariferousplantandstarch, aSUMPollennectariferousplants, aSUMPollennectarlessplants,
         aTOTALPolleninclnectarless: integer; aID: integer = 0): Integer;
+    procedure U_VisioImport(aID: Integer; const aPI: string; aAnalyseNr: integer);
   end;
 
 
@@ -51,8 +53,8 @@ end;
 procedure TVisioDB.DataModuleCreate(Sender: TObject);
 begin
   prcDoVisioImport.Parameters.Refresh;
+  prcU_VisioImport.Parameters.Refresh;
 end;
-
 
 function TVisioDB.IU_VisioImport(aImportiertWann: TDatetime; const aImportiertAus, aStudylevel1, aStudylevel2, aStudylevel3, aStudylevel4, aName, aImagePath, aLayerDataPath: string; aCountAcaciaMimosaceae, aCountAcanthaceaeundiff, aCountAilanthusSimarubaceae, aCountApiaceaeundiff, aCountArecaceaeundiff, aCountAsphodelusAsphodelaceae, aCountBombacaceaeundiff, aCountBombaxBombacaceae, aCountBrassicaceaeundiff, aCountCitrusRutaceae, aCountCoriandrumApiaceae, aCountEchinopsAsteraceae,
     aCountEucalyptusMyrtaceae, aCountEuphorbiaceaeundiff, aCountHyphaeneArecaceae, aCountLanneaAnacardiaceae, aCountLeucaenaMimosaceae, aCountLitchiSapindaceae, aCountNigellaRanunculaceae, aCountProsopisFabaceae, aCountStarchnonPollen, aCountSyzigiumMyrtaceae, aCountTinosporaMenispermaceae, aCountTrifoliumFabaceae, aCountUndifferentiatedPollen, aCountAsteraceaeundiff, aCountCarthamusAsteraceae, aCountCitrullusCucurbitaceae, aCountEuphorbiaEuphorbiaceae, aCountPhoenixArecaceae,
@@ -343,6 +345,11 @@ begin
     do ELadisException.Create('TVisioDB.IU_VisioImport'+#13#10+E.Message);
   end;
 end;
+
+procedure TVisioDB.U_VisioImport(aID: Integer; const aPI: string; aAnalyseNr: integer);
+begin
+end;
+
 
 end.
 
