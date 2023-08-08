@@ -112,7 +112,7 @@ begin
 
   if Assigned(aConnection)
   then fConnectionPtr := aConnection
-  else fConnectionPtr := Connection;
+  else fConnectionPtr := DB;
 
   qrPDF01.Connection := fConnectionPtr;
   qrPDF02.Connection := fConnectionPtr;
@@ -134,7 +134,7 @@ end;
 
 procedure TPollenanalyseData.DBBeforeConnect(Sender: TObject);
 begin
-  DB.ConnectionString := Main.ConnStr;
+  DB.ConnectionString := Main.CurrentConString;
 end;
 
 function TPollenanalyseData.ExecuteQuery(aQuery : TADOQuery; aPara: TStringlist): Int64;
@@ -373,7 +373,6 @@ begin
   end;
 end;
 
-<<<<<<< HEAD
 class function TPollenanalyseData.StaticIsAbgeschlossen(aReferenz: Integer; aConnection: TAdoConnection): Boolean;
 var
   mPollenanalyseData : TPollenanalyseData;
@@ -502,25 +501,10 @@ begin
     then aFileNames.Assign(mPollenanalyseData.prpFilenames);
   finally
     mPara.Free;
-=======
-class function TPollenanalyseData.StaticIsAbgeschlossen(aReferenz : Integer): Boolean;
-var
-  mPollenanalyseData : TPollenanalyseData;
-begin
-  mPollenanalyseData := TPollenanalyseData.Create(nil);
-  try
-     result := mPollenanalyseData.LadeID(aReferenz,[], TStatus.Abgeschlossen) > 0;
-  finally
->>>>>>> master
-    mPollenanalyseData.Free;
   end;
 end;
 
-<<<<<<< HEAD
 class function TPollenanalyseData.StaticPruefVersion(aReferenz: Cardinal; out aMaxReferenz: Cardinal; aPI: Int64; aSprachen: array of TSprache; aZielTypen: array of TZielTyp; aConnection: TAdoConnection): TPollenanalyseSuchResult;
-=======
-class function TPollenanalyseData.StaticPruefVersion(aReferenz: Cardinal; out aMaxReferenz: Cardinal; aPI: Int64; aSprachen: array of TSprache; aZielTypen: array of TZielTyp): TPollenanalyseSuchResult;
->>>>>>> master
 var
   mPollenanalyseData : TPollenanalyseData;
   mMaxID, mID : Integer;

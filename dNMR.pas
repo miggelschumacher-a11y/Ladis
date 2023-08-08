@@ -72,7 +72,7 @@ end;
 
 procedure TNMR_Data.DBBeforeConnect(Sender: TObject);
 begin
-  DB.ConnectionString := Main.CurrentCon;
+  DB.ConnectionString := Main.CurrentConString;
 end;
 
 function TNMR_Data.FindAnalyseInMessung(aAnalyseNr: Integer): Integer;
