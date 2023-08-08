@@ -48,10 +48,13 @@ type
     qrKonfig: TADOQuery;
     qrPDF02: TADOQuery;
     qrMaxID: TADOQuery;
-    Connection: TADOConnection;
+    DB: TADOConnection;
+    ADOQuery1: TADOQuery;
+    prcIU_PollePI: TADOStoredProc;
+    prcU_VisioImport: TADOStoredProc;
     procedure DataModuleCreate(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
-    procedure ConnectionBeforeConnect(Sender: TObject);
+    procedure DBBeforeConnect(Sender: TObject);
   private
     FFilenames: TStringList;
     fConnectionPtr: TAdoConnection;
@@ -117,19 +120,21 @@ begin
   qrMaxID.Connection := fConnectionPtr;
 end;
 
-procedure TPollenanalyseData.ConnectionBeforeConnect(Sender: TObject);
-begin
-  Connection.ConnectionString := DataDB.MainCon.ConnectionString;
-end;
-
 procedure TPollenanalyseData.DataModuleCreate(Sender: TObject);
 begin
   FFilenames := TStringlist.Create;
+  prcIU_PollePI.Parameters.Refresh;
+  prcU_VisioImport.Parameters.Refresh;
 end;
 
 procedure TPollenanalyseData.DataModuleDestroy(Sender: TObject);
 begin
   FFilenames.Free;
+end;
+
+procedure TPollenanalyseData.DBBeforeConnect(Sender: TObject);
+begin
+  DB.ConnectionString := Main.ConnStr;
 end;
 
 function TPollenanalyseData.ExecuteQuery(aQuery : TADOQuery; aPara: TStringlist): Int64;
@@ -368,6 +373,7 @@ begin
   end;
 end;
 
+<<<<<<< HEAD
 class function TPollenanalyseData.StaticIsAbgeschlossen(aReferenz: Integer; aConnection: TAdoConnection): Boolean;
 var
   mPollenanalyseData : TPollenanalyseData;
@@ -496,11 +502,25 @@ begin
     then aFileNames.Assign(mPollenanalyseData.prpFilenames);
   finally
     mPara.Free;
+=======
+class function TPollenanalyseData.StaticIsAbgeschlossen(aReferenz : Integer): Boolean;
+var
+  mPollenanalyseData : TPollenanalyseData;
+begin
+  mPollenanalyseData := TPollenanalyseData.Create(nil);
+  try
+     result := mPollenanalyseData.LadeID(aReferenz,[], TStatus.Abgeschlossen) > 0;
+  finally
+>>>>>>> master
     mPollenanalyseData.Free;
   end;
 end;
 
+<<<<<<< HEAD
 class function TPollenanalyseData.StaticPruefVersion(aReferenz: Cardinal; out aMaxReferenz: Cardinal; aPI: Int64; aSprachen: array of TSprache; aZielTypen: array of TZielTyp; aConnection: TAdoConnection): TPollenanalyseSuchResult;
+=======
+class function TPollenanalyseData.StaticPruefVersion(aReferenz: Cardinal; out aMaxReferenz: Cardinal; aPI: Int64; aSprachen: array of TSprache; aZielTypen: array of TZielTyp): TPollenanalyseSuchResult;
+>>>>>>> master
 var
   mPollenanalyseData : TPollenanalyseData;
   mMaxID, mID : Integer;
@@ -620,6 +640,7 @@ end.
 
 
 
+<<<<<<< HEAD
 
 
 
@@ -628,3 +649,5 @@ end.
 
 
 
+=======
+>>>>>>> master

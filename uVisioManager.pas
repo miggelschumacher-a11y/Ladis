@@ -19,7 +19,12 @@ type
     class procedure StaticImportVisio; static;
     procedure DoFehler(const aFehler: string);
     function ErzeugePollenAuftrag(const aPI: string; aAnalyseNr: integer): Integer;
-    procedure ErzeugePollenAuftragVersion(aPollenAuftragID: Integer; const aPI: string; aAnalyseNr: integer; var aVersionsNr: integer);
+    {{
+    Erzeugen eines Pollen-Sub-Auftrages mit der Analyse-Nr, falls
+    für diese noch kein Sub-Auftrag besteht.
+    aPollenAuftragID ist der Schlüssel zum Haupt-Datensatz.
+    }
+    procedure ErzeugePollenAuftragVersion(aPollenAuftragID, aAnalyseNr: Integer; var aVersionsNr: integer);
     function LadePollenAuftrag(const aPI: string; aAnalyseNr: integer; var aVersionsNr: Integer): Integer;
     procedure PruefePollenAuftrag(const aPI: string; aAnalyseNr: Integer);
   end;
@@ -57,7 +62,12 @@ begin
   { TODO : TVisioManager.ErzeugePollenAuftrag }
 end;
 
-procedure TVisioManager.ErzeugePollenAuftragVersion(aPollenAuftragID: Integer; const aPI: string; aAnalyseNr: integer; var aVersionsNr: integer);
+{{
+Erzeugen eines Pollen-Sub-Auftrages mit der Analyse-Nr, falls
+für diese noch kein Sub-Auftrag besteht.
+aPollenAuftragID ist der Schlüssel zum Haupt-Datensatz.
+}
+procedure TVisioManager.ErzeugePollenAuftragVersion(aPollenAuftragID, aAnalyseNr: Integer; var aVersionsNr: integer);
 begin
   { TODO : TVisioManager.ErzeugePollenAuftragVersion }
 end;
@@ -414,7 +424,7 @@ begin
   then mPollenAuftragID:= ErzeugePollenAuftrag(aPI,aAnalyseNr)
   else Inc(mVersionsNr);
 
-  ErzeugePollenAuftragVersion(mPollenAuftragID,aPI,aAnalyseNr,mVersionsNr)
+  ErzeugePollenAuftragVersion(mPollenAuftragID,aAnalyseNr,mVersionsNr)
 end;
 
 class procedure TVisioManager.StaticImportVisio;
