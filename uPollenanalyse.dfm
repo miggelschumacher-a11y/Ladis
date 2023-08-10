@@ -1,6 +1,5 @@
 object PollenanalyseData: TPollenanalyseData
   OldCreateOrder = False
-  OnCreate = DataModuleCreate
   OnDestroy = DataModuleDestroy
   Height = 386
   Width = 394
@@ -99,18 +98,5 @@ object PollenanalyseData: TPollenanalyseData
       'and a.Referenz = '#39'1'#39)
     Left = 184
     Top = 32
-  end
-  object prcIU_PollePI: TADOStoredProc
-    Connection = DB
-    ProcedureName = 'IU_PollePI'
-    Parameters = <>
-    Left = 80
-    Top = 216
-  end
-  object prcU_VisioImport: TADOStoredProc
-    ProcedureName = 'U_VisioImport'
-    Parameters = <>
-    Left = 176
-    Top = 216
   end
 end

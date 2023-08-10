@@ -50,9 +50,6 @@ type
     qrMaxID: TADOQuery;
     DB: TADOConnection;
     ADOQuery1: TADOQuery;
-    prcIU_PollePI: TADOStoredProc;
-    prcU_VisioImport: TADOStoredProc;
-    procedure DataModuleCreate(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
     procedure DBBeforeConnect(Sender: TObject);
   private
@@ -109,6 +106,7 @@ end;
 constructor TPollenanalyseData.Create(aOwner: TComponent; aConnection: TAdoConnection = nil);
 begin
   inherited Create(aOwner);
+  FFilenames := TStringlist.Create;
 
   if Assigned(aConnection)
   then fConnectionPtr := aConnection
@@ -120,13 +118,6 @@ begin
   qrMaxID.Connection := fConnectionPtr;
 end;
 
-procedure TPollenanalyseData.DataModuleCreate(Sender: TObject);
-begin
-  FFilenames := TStringlist.Create;
-  prcIU_PollePI.Parameters.Refresh;
-  prcU_VisioImport.Parameters.Refresh;
-end;
-
 procedure TPollenanalyseData.DataModuleDestroy(Sender: TObject);
 begin
   FFilenames.Free;
@@ -134,7 +125,7 @@ end;
 
 procedure TPollenanalyseData.DBBeforeConnect(Sender: TObject);
 begin
-  DB.ConnectionString := Main.CurrentConString;
+  fConnectionPtr.ConnectionString := Main.CurrentConString;
 end;
 
 function TPollenanalyseData.ExecuteQuery(aQuery : TADOQuery; aPara: TStringlist): Int64;
