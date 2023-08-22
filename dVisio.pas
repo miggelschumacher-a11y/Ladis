@@ -20,9 +20,8 @@ type
         aCountEuphorbiaceaeundiff, aCountHyphaeneArecaceae, aCountLanneaAnacardiaceae, aCountLeucaenaMimosaceae, aCountLitchiSapindaceae, aCountNigellaRanunculaceae, aCountProsopisFabaceae, aCountStarchnonPollen, aCountSyzigiumMyrtaceae, aCountTinosporaMenispermaceae, aCountTrifoliumFabaceae, aCountUndifferentiatedPollen, aCountAsteraceaeundiff, aCountCarthamusAsteraceae, aCountCitrullusCucurbitaceae, aCountEuphorbiaEuphorbiaceae, aCountPhoenixArecaceae, aCountRicinusEuphorbiaceae,
         aCountTaraxacumAsteraceae, aCountTrachyspermumApiaceae, aCountViciaFabaceae, aCountAbutilonMalvaceae, aCountAlliaceaeundiff, aCountAlternantheraAmaranthaceae, aCountAnacardiaceaeundiff, aCountArtemisiaAsteraceae, aCountBarringtoniaLecythidaceae, aCountCalystegiaConvolvulaceae, aCountCannabaceaeundiff, aCountCaryophyllaceaeundiff, aCountChenopodiaceaeundiff, aCountClerodendrumVerbenaceae, aCountCombretaceaeundiff, aCountCommelinaceaeundiff, aCountConvolvulusConvolvulaceae,
         aCountCrotonEuphorbiaceae, aCountCucumisCucurbitaceae, aCountCyperaceaeundiff, aCountFagopyrumPolygonaceae, aCountHygrophilaAcanthaceae, aCountJusticiaAcanthaceae, aCountLagerstroemiaLecythidaceae, aCountLamiaceaeundiff, aCountMacarangaEuphorbiaceae, aCountMalvaceaeundiff, aCountMimosapudicaMimosaceae, aCountMimosaceaeundiff, aCountMoraceaeundiff, aCountMyrtaceaeundiff, aCountOcimumLamiaceae, aCountOnagraceaeundiff, aCountPinaceaeundiff, aCountPoaceaeundiff, aCountRhamnaceaeundiff,
-        aCountRubiaceaeundiff, aCountRumexPolygonaceae, aCountSchleicheraSapindaceae, aCountSerratulaAsteraceae, aCountSesamumPedaliaceae, aCountTheacaeaeCamellia, aCountTribulusZygophyllaceae, aCountTrifoliumpratenseFabaceae, aCountUlmusUlmaceae, aCountVernoniaAsteraceae, aCountXanthiumAsteraceae, aCountZeaPoaceae: integer; aStarchPrz: Double; aSUMnectariferousplantandstarch, aSUMPollennectariferousplants, aSUMPollennectarlessplants, aTOTALPolleninclnectarless: integer; aID: integer = 0):
-        Integer;
-    procedure U_VisioImport(aID: Integer; const aPI: string; aAnalyseNr: integer);
+        aCountRubiaceaeundiff, aCountRumexPolygonaceae, aCountSchleicheraSapindaceae, aCountSerratulaAsteraceae, aCountSesamumPedaliaceae, aCountTheacaeaeCamellia, aCountTribulusZygophyllaceae, aCountTrifoliumpratenseFabaceae, aCountUlmusUlmaceae, aCountVernoniaAsteraceae, aCountXanthiumAsteraceae, aCountZeaPoaceae: integer; aStarchPrz: Double; aSUMnectariferousplantandstarch, aSUMPollennectariferousplants, aSUMPollennectarlessplants, aTOTALPolleninclnectarless: integer; const aPI: string; aID:
+        integer = 0): Integer;
   end;
 
 
@@ -54,7 +53,8 @@ function TVisioDB.IU_VisioImport(aImportiertWann: TDatetime; const aImportiertAu
     aCountEuphorbiaceaeundiff, aCountHyphaeneArecaceae, aCountLanneaAnacardiaceae, aCountLeucaenaMimosaceae, aCountLitchiSapindaceae, aCountNigellaRanunculaceae, aCountProsopisFabaceae, aCountStarchnonPollen, aCountSyzigiumMyrtaceae, aCountTinosporaMenispermaceae, aCountTrifoliumFabaceae, aCountUndifferentiatedPollen, aCountAsteraceaeundiff, aCountCarthamusAsteraceae, aCountCitrullusCucurbitaceae, aCountEuphorbiaEuphorbiaceae, aCountPhoenixArecaceae, aCountRicinusEuphorbiaceae,
     aCountTaraxacumAsteraceae, aCountTrachyspermumApiaceae, aCountViciaFabaceae, aCountAbutilonMalvaceae, aCountAlliaceaeundiff, aCountAlternantheraAmaranthaceae, aCountAnacardiaceaeundiff, aCountArtemisiaAsteraceae, aCountBarringtoniaLecythidaceae, aCountCalystegiaConvolvulaceae, aCountCannabaceaeundiff, aCountCaryophyllaceaeundiff, aCountChenopodiaceaeundiff, aCountClerodendrumVerbenaceae, aCountCombretaceaeundiff, aCountCommelinaceaeundiff, aCountConvolvulusConvolvulaceae,
     aCountCrotonEuphorbiaceae, aCountCucumisCucurbitaceae, aCountCyperaceaeundiff, aCountFagopyrumPolygonaceae, aCountHygrophilaAcanthaceae, aCountJusticiaAcanthaceae, aCountLagerstroemiaLecythidaceae, aCountLamiaceaeundiff, aCountMacarangaEuphorbiaceae, aCountMalvaceaeundiff, aCountMimosapudicaMimosaceae, aCountMimosaceaeundiff, aCountMoraceaeundiff, aCountMyrtaceaeundiff, aCountOcimumLamiaceae, aCountOnagraceaeundiff, aCountPinaceaeundiff, aCountPoaceaeundiff, aCountRhamnaceaeundiff,
-    aCountRubiaceaeundiff, aCountRumexPolygonaceae, aCountSchleicheraSapindaceae, aCountSerratulaAsteraceae, aCountSesamumPedaliaceae, aCountTheacaeaeCamellia, aCountTribulusZygophyllaceae, aCountTrifoliumpratenseFabaceae, aCountUlmusUlmaceae, aCountVernoniaAsteraceae, aCountXanthiumAsteraceae, aCountZeaPoaceae: integer; aStarchPrz: Double; aSUMnectariferousplantandstarch, aSUMPollennectariferousplants, aSUMPollennectarlessplants, aTOTALPolleninclnectarless: integer; aID: integer = 0): Integer;
+    aCountRubiaceaeundiff, aCountRumexPolygonaceae, aCountSchleicheraSapindaceae, aCountSerratulaAsteraceae, aCountSesamumPedaliaceae, aCountTheacaeaeCamellia, aCountTribulusZygophyllaceae, aCountTrifoliumpratenseFabaceae, aCountUlmusUlmaceae, aCountVernoniaAsteraceae, aCountXanthiumAsteraceae, aCountZeaPoaceae: integer; aStarchPrz: Double; aSUMnectariferousplantandstarch, aSUMPollennectariferousplants, aSUMPollennectarlessplants, aTOTALPolleninclnectarless: integer; const aPI: string; aID:
+    integer = 0): Integer;
 begin
   try
     prcDoVisioImport.Parameters.ParamByName('@ImportiertWann').Value := aImportiertWann;
@@ -64,6 +64,7 @@ begin
     TDataDB.StaticSetStringProcPara(prcDoVisioImport.Parameters.ParamByName('@Name'),aName);
     TDataDB.StaticSetStringProcPara(prcDoVisioImport.Parameters.ParamByName('@ImagePath'),aImagePath);
     TDataDB.StaticSetStringProcPara(prcDoVisioImport.Parameters.ParamByName('@LayerDataPath'),aLayerDataPath);
+    TDataDB.StaticSetStringProcPara(prcDoVisioImport.Parameters.ParamByName('@PI'),aPI);
     prcDoVisioImport.Parameters.ParamByName('@CountAcaciaMimosaceae').Value := aCountAcaciaMimosaceae;
     prcDoVisioImport.Parameters.ParamByName('@CountAcanthaceaeundiff').Value := aCountAcanthaceaeundiff;
     prcDoVisioImport.Parameters.ParamByName('@CountAilanthusSimarubaceae').Value := aCountAilanthusSimarubaceae;
@@ -157,12 +158,10 @@ begin
   end;
 end;
 
-procedure TVisioDB.U_VisioImport(aID: Integer; const aPI: string; aAnalyseNr: integer);
-begin
-end;
-
 
 end.
+
+
 
 
 

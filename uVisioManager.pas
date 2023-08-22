@@ -114,6 +114,7 @@ begin
         fVisioDateiDaten.CommaSeparator := #9;
         fVisioDateiDaten.QuoteDelimiter := ' ';
         fVisioDateiDaten.LoadFromFilename(fVisioOrdner + mSearchRec.Name);
+        mPI := PathExtractFileNameNoExt(mSearchRec.Name);
 
         for I := 1 to fVisioDateiDaten.Linescount-1
         do begin
@@ -207,7 +208,8 @@ begin
                                   LocalStrToInt(fVisioDateiDaten.GetValue('SUM nectariferous plant and starch',i)),
                                   LocalStrToInt(fVisioDateiDaten.GetValue('SUM Pollen of nectariferous plants',i)),
                                   LocalStrToInt(fVisioDateiDaten.GetValue('SUM Pollen of nectarless plants',i)),
-                                  LocalStrToInt(fVisioDateiDaten.GetValue('TOTAL Pollen (incl. nectarless)',i))
+                                  LocalStrToInt(fVisioDateiDaten.GetValue('TOTAL Pollen (incl. nectarless)',i)),
+                                  mPI
                                   );
           // Import-Datei in Archiv verschieben
           FileMove(fVisioOrdner + mSearchRec.Name,
@@ -215,7 +217,7 @@ begin
                    true// Datei wird überschrieben
                    );
           // Pollen-Auftrag prüfen
-          PruefePollenAuftrag(mPI,mAnalyseNr);
+//          PruefePollenAuftrag(mPI,mAnalyseNr);
         end;//for
       finally
         // Prüfen, ob es noch weitere Visio-Dateien gibt

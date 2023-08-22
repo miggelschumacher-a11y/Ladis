@@ -21,7 +21,7 @@ type
     destructor Destroy; override;
     function CheckAnalyse(aNummer: Integer; aCreate: Boolean = true): Boolean;
     function LadeAnalyseNummer(aNummer: Integer): Boolean;
-    procedure IU_Analyse(aNummer, aDruckeProbenBegleitschein, aLetzterTermin: Integer; const aMaxLevelTitelDE, aMaxLevelTitelEN: string; aBruker, aVorblattRef: Integer; aID: Integer = 0);
+    procedure IU_Analyse(aNummer, aDruckeProbenBegleitschein, aLetzterTermin: Integer; const aMaxLevelTitelDE, aMaxLevelTitelEN: string; aBruker, aVorblattRef: Integer; aPollenzaehlung: Integer;  aID: Integer = 0);
     function ProbenPBG(aAnalyseNr: Integer): Integer;
     function HoleMaxLevelTitel(aAnalyseNr: Integer; aSprache: TSprache): string;
     function IsBruker(aAnalyseNr: Integer): Boolean;
@@ -53,6 +53,7 @@ begin
   fSelectSql.Add(',MaxLevelTitelEN');
   fSelectSql.Add(',Bruker');
   fSelectSql.Add(',VorblattRef');
+  fSelectSql.Add(',Pollenzaehlung');
   fSelectSql.Add('from Analyse_V');
   fSelectSql.Add('where 1= 1');
 
@@ -102,7 +103,8 @@ begin
                  '', // MaxwertTitelDE
                  '', // MaxwertTitelEN
                  0, // Bruker
-                 0 // VorblattRef
+                 0, // VorblattRef
+                 0 // aPollenzaehlung
                  );
     end; //if
   until result;
@@ -126,7 +128,7 @@ begin
   result := (fSelectQuery.FieldByName('Bruker').AsInteger = 1);
 end;
 
-procedure TAnalyseDB.IU_Analyse(aNummer, aDruckeProbenBegleitschein, aLetzterTermin: Integer; const aMaxLevelTitelDE, aMaxLevelTitelEN: string; aBruker, aVorblattRef: Integer; aID: Integer = 0);
+procedure TAnalyseDB.IU_Analyse(aNummer, aDruckeProbenBegleitschein, aLetzterTermin: Integer; const aMaxLevelTitelDE, aMaxLevelTitelEN: string; aBruker, aVorblattRef: Integer; aPollenzaehlung: Integer; aID: Integer = 0);
 begin
   fUpdateAnalyse.Parameters.ParamByName('@ID').Value := aID;
   fUpdateAnalyse.Parameters.ParamByName('@Nummer').Value := aNummer;
@@ -136,6 +138,8 @@ begin
   fUpdateAnalyse.Parameters.ParamByName('@MaxLevelTitelEN').Value := aMaxLevelTitelEN;
   fUpdateAnalyse.Parameters.ParamByName('@Bruker').Value := Integer(aBruker);
   fUpdateAnalyse.Parameters.ParamByName('@VorblattRef').Value := aVorblattRef;
+  fUpdateAnalyse.Parameters.ParamByName('@Pollenzaehlung').Value := aPollenzaehlung;
+
   fUpdateAnalyse.ExecProc;
 end;
 

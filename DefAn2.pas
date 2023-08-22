@@ -126,6 +126,7 @@ type
     pnProbe: TJvPanel;
     btnVorblattEntfernen: TButton;
     srcGridVorblatt: TJvDataSource;
+    JvDBCheckBox2: TJvDBCheckBox;
     procedure Load(Nr:integer);
     procedure Save(Nr:integer);
     procedure Decode(var Data:AnalyseType);
@@ -1967,6 +1968,7 @@ begin
                           fAnalyseDB.SelectQuery.FieldByName('MaxLevelTitelEN').AsString,
                           fAnalyseDB.SelectQuery.FieldByName('Bruker').AsInteger,
                           fAnalyseDB.SelectQuery.FieldByName('VorblattRef').AsInteger,
+                          fAnalyseDB.SelectQuery.FieldByName('Pollenzaehlung').AsInteger,
                           fAnalyseDB.SelectQuery.FieldByName('ID').AsInteger);
 
 //  (aNummer,
