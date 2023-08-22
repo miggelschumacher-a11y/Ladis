@@ -145,7 +145,7 @@ begin
         if i=9999
           then
             begin
-              LegitimAusgabe:=-1;
+              //LegitimAusgabe:=-1;
               Clear(Zugriff,Sizeof(Zugriff));
               for j:=1 to ParamCount do if Ups(ParamStr(j))='/ISEB' then Zugriff.Nummer:=-1; //## alles
               for j:=1 to Sizeof(Zugriff.Erlaubt) do Zugriff.Erlaubt[j]:=255; // alles setzen

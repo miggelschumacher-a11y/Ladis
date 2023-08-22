@@ -3096,6 +3096,7 @@ begin
 
       if prpDevMode
       and (Zugriff.Nummer <= 0 )
+      and (Legitimation <> -2) // Nicht Abbrechen geklickt
       then begin
         Zugriff.Nummer := 995;
         Legitimation := Zugriff.Nummer;
@@ -3155,7 +3156,7 @@ begin
   if (not Exp_Daten) and (not FTP_Daten) and (not FTP_Transfer) and (not INAUS_Dateien) and
      (not XML_PBEXPORT) and (not XML_PDFBATCH) and (not SENDTAGPINACHDB)
      and (not IMPORT_GLIMS) and (not LAFAKTU_BUCHUNG) and not fTagesstatistikInDB and not fLafaktuExport
-     and not fEvalPA and fRepair and fVisioImport then
+     and not fEvalPA and not fRepair and not fVisioImport then
   begin
     if (Legitimation=-1) and (Passwort.Zugriff.Nummer=0) then
     begin

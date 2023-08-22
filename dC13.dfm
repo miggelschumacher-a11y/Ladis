@@ -1,5 +1,7 @@
 object C13data: TC13data
   OldCreateOrder = False
+  OnCreate = DataModuleCreate
+  OnDestroy = DataModuleDestroy
   Height = 244
   Width = 215
   object DB: TADOConnection
