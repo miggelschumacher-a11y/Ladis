@@ -11,17 +11,20 @@ type
     qrVisioImport: TADOQuery;
     prcDoVisioImport: TADOStoredProc;
     prcU_VisioImport: TADOStoredProc;
+    prcIU_VisioImportPolle: TADOStoredProc;
     procedure ConnBeforeConnect(Sender: TObject);
     procedure DataModuleCreate(Sender: TObject);
   private
     fPollenanalyseData: TPollenanalyseData;
   public
+    function IU_VisioImport(aImportiertWann: TDatetime; const aImportiertAus, aStudylevel1, aStudylevel2, aName, aImagePath, aLayerDataPath, aPI: string; aID: integer = 0): Integer; overload;
     function IU_VisioImport(aImportiertWann: TDatetime; const aImportiertAus, aStudylevel1, aStudylevel2, aName, aImagePath, aLayerDataPath: string; aCountAcaciaMimosaceae, aCountAcanthaceaeundiff, aCountAilanthusSimarubaceae, aCountApiaceaeundiff, aCountArecaceaeundiff, aCountAsphodelusAsphodelaceae, aCountBombacaceaeundiff, aCountBombaxBombacaceae, aCountBrassicaceaeundiff, aCountCitrusRutaceae, aCountCoriandrumApiaceae, aCountEchinopsAsteraceae, aCountEucalyptusMyrtaceae,
         aCountEuphorbiaceaeundiff, aCountHyphaeneArecaceae, aCountLanneaAnacardiaceae, aCountLeucaenaMimosaceae, aCountLitchiSapindaceae, aCountNigellaRanunculaceae, aCountProsopisFabaceae, aCountStarchnonPollen, aCountSyzigiumMyrtaceae, aCountTinosporaMenispermaceae, aCountTrifoliumFabaceae, aCountUndifferentiatedPollen, aCountAsteraceaeundiff, aCountCarthamusAsteraceae, aCountCitrullusCucurbitaceae, aCountEuphorbiaEuphorbiaceae, aCountPhoenixArecaceae, aCountRicinusEuphorbiaceae,
         aCountTaraxacumAsteraceae, aCountTrachyspermumApiaceae, aCountViciaFabaceae, aCountAbutilonMalvaceae, aCountAlliaceaeundiff, aCountAlternantheraAmaranthaceae, aCountAnacardiaceaeundiff, aCountArtemisiaAsteraceae, aCountBarringtoniaLecythidaceae, aCountCalystegiaConvolvulaceae, aCountCannabaceaeundiff, aCountCaryophyllaceaeundiff, aCountChenopodiaceaeundiff, aCountClerodendrumVerbenaceae, aCountCombretaceaeundiff, aCountCommelinaceaeundiff, aCountConvolvulusConvolvulaceae,
         aCountCrotonEuphorbiaceae, aCountCucumisCucurbitaceae, aCountCyperaceaeundiff, aCountFagopyrumPolygonaceae, aCountHygrophilaAcanthaceae, aCountJusticiaAcanthaceae, aCountLagerstroemiaLecythidaceae, aCountLamiaceaeundiff, aCountMacarangaEuphorbiaceae, aCountMalvaceaeundiff, aCountMimosapudicaMimosaceae, aCountMimosaceaeundiff, aCountMoraceaeundiff, aCountMyrtaceaeundiff, aCountOcimumLamiaceae, aCountOnagraceaeundiff, aCountPinaceaeundiff, aCountPoaceaeundiff, aCountRhamnaceaeundiff,
         aCountRubiaceaeundiff, aCountRumexPolygonaceae, aCountSchleicheraSapindaceae, aCountSerratulaAsteraceae, aCountSesamumPedaliaceae, aCountTheacaeaeCamellia, aCountTribulusZygophyllaceae, aCountTrifoliumpratenseFabaceae, aCountUlmusUlmaceae, aCountVernoniaAsteraceae, aCountXanthiumAsteraceae, aCountZeaPoaceae: integer; aStarchPrz: Double; aSUMnectariferousplantandstarch, aSUMPollennectariferousplants, aSUMPollennectarlessplants, aTOTALPolleninclnectarless: integer; const aPI: string; aID:
-        integer = 0): Integer;
+        integer = 0): Integer; overload;
+    function IU_VisioImportPolle(aVisioImportID: Integer; const aVisioName: string; aAnzahl: Double; aID: integer = 0): Integer;
   end;
 
 
@@ -44,9 +47,11 @@ end;
 
 procedure TVisioDB.DataModuleCreate(Sender: TObject);
 begin
+  Conn.ConnectionString := Main.CurrentConString;
   fPollenanalyseData := TPollenanalyseData.Create(self, Conn);
   prcDoVisioImport.Parameters.Refresh;
   prcU_VisioImport.Parameters.Refresh;
+  prcIU_VisioImportPolle.Parameters.Refresh;
 end;
 
 function TVisioDB.IU_VisioImport(aImportiertWann: TDatetime; const aImportiertAus, aStudylevel1, aStudylevel2, aName, aImagePath, aLayerDataPath: string; aCountAcaciaMimosaceae, aCountAcanthaceaeundiff, aCountAilanthusSimarubaceae, aCountApiaceaeundiff, aCountArecaceaeundiff, aCountAsphodelusAsphodelaceae, aCountBombacaceaeundiff, aCountBombaxBombacaceae, aCountBrassicaceaeundiff, aCountCitrusRutaceae, aCountCoriandrumApiaceae, aCountEchinopsAsteraceae, aCountEucalyptusMyrtaceae,
@@ -158,8 +163,46 @@ begin
   end;
 end;
 
+function TVisioDB.IU_VisioImport(aImportiertWann: TDatetime; const aImportiertAus, aStudylevel1, aStudylevel2, aName, aImagePath, aLayerDataPath, aPI: string; aID: integer = 0): Integer;
+begin
+  try
+    prcDoVisioImport.Parameters.ParamByName('@ImportiertWann').Value := aImportiertWann;
+    TDataDB.StaticSetStringProcPara(prcDoVisioImport.Parameters.ParamByName('@ImportiertAus'),aImportiertAus);
+    TDataDB.StaticSetStringProcPara(prcDoVisioImport.Parameters.ParamByName('@Studylevel1'),aStudylevel1);
+    TDataDB.StaticSetStringProcPara(prcDoVisioImport.Parameters.ParamByName('@Studylevel2'),aStudylevel2);
+    TDataDB.StaticSetStringProcPara(prcDoVisioImport.Parameters.ParamByName('@Name'),aName);
+    TDataDB.StaticSetStringProcPara(prcDoVisioImport.Parameters.ParamByName('@ImagePath'),aImagePath);
+    TDataDB.StaticSetStringProcPara(prcDoVisioImport.Parameters.ParamByName('@LayerDataPath'),aLayerDataPath);
+    TDataDB.StaticSetStringProcPara(prcDoVisioImport.Parameters.ParamByName('@PI'),aPI);
+
+    prcDoVisioImport.ExecProc;
+    result := prcDoVisioImport.Parameters.ParamByName('@ReturnID').Value;
+  except
+    on E: Exception
+    do ELadisException.Create('TVisioDB.IU_VisioImport'+#13#10+E.Message);
+  end;
+end;
+
+function TVisioDB.IU_VisioImportPolle(aVisioImportID: Integer; const aVisioName: string; aAnzahl: Double; aID: integer = 0): Integer;
+begin
+  try
+    prcIU_VisioImportPolle.Parameters.ParamByName('@ID').Value := aID;
+    prcIU_VisioImportPolle.Parameters.ParamByName('@FK_VisioImport').Value := aVisioImportID;
+    TDataDB.StaticSetStringProcPara(prcIU_VisioImportPolle.Parameters.ParamByName('@VisioName'),aVisioName);
+    prcIU_VisioImportPolle.Parameters.ParamByName('@Anzahl').Value := aAnzahl;
+
+    prcIU_VisioImportPolle.ExecProc;
+    result := prcIU_VisioImportPolle.Parameters.ParamByName('@ReturnID').Value;
+  except
+    on E: Exception
+    do ELadisException.Create('TVisioDB.IU_VisioImportPolle'+#13#10+E.Message);
+  end;
+end;
+
 
 end.
+
+
 
 
 
