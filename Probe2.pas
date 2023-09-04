@@ -6548,7 +6548,8 @@ end;
 procedure TProbeEin.NMR_Import(var aPrSatz: PruefType; aSnr, aFileNr: integer);
 begin
 { TODO -cNMR : TProbeEin.NMR_Import -- Einschalten }
-  if TNMR_Data.NMR_PruefenEx(Vali(prpPI_Nr),aPrSatz) then
+//  if TNMR_Data.NMR_PruefenEx(Vali(prpPI_Nr),aPrSatz) then
+  if fNMRdata.NMR_Pruefen(aPrSatz) then
   begin
      fSeek(aFileNr,aSnr);
      fWrite(aFileNr,aPrSatz);
@@ -9654,6 +9655,7 @@ begin
         end;
     TraceEx('TProbeEin.Run --- LoadProbe/LoadArProbe --- Ende',gTraceNummern);
 
+
     if (ArchivMj=0) and (Valr(Data.StrukturKey)=0)and not aProbenBegleitscheinScanned
       then
         begin
@@ -9681,6 +9683,17 @@ begin
                 exit;
               end;
         end;
+
+    TryStrToInt64(TProbe.Static_GetPI(Data),mPI64);
+
+    TraceEx('TProbeEin.Run --- fC13data.LadePI --- Start',gTraceNummern);
+    fC13data.LadePI(mPI64);
+    TraceEx('TProbeEin.Run --- fC13data.LadePI --- Ende',gTraceNummern);
+
+    TraceEx('TProbeEin.Run --- fNMRdata.LadePI --- Start',gTraceNummern);
+    // NMR-Daten für aktuelle PI laden
+    fNMRdata.LadePI(mPI64);
+    TraceEx('TProbeEin.Run --- fNMRdata.LadePI --- Ende',gTraceNummern);
 
     Clear(MerkUnterauftrag,Sizeof(MerkUnterauftrag));
     MerkListboxNummern:=TStringlist.Create;
@@ -9911,16 +9924,8 @@ begin
 
     StatusZeile.Panels.Items[1].Text:='';
 
-    TryStrToInt64(TProbe.Static_GetPI(Data),mPI64);
 
-    TraceEx('TProbeEin.Run --- fC13data.LadePI --- Start',gTraceNummern);
-    fC13data.LadePI(mPI64);
-    TraceEx('TProbeEin.Run --- fC13data.LadePI --- Ende',gTraceNummern);
 
-    TraceEx('TProbeEin.Run --- fNMRdata.LadePI --- Start',gTraceNummern);
-    // NMR-Daten für aktuelle PI laden
-    fNMRdata.LadePI(mPI64);
-    TraceEx('TProbeEin.Run --- fNMRdata.LadePI --- Ende',gTraceNummern);
 
     TraceEx('TProbeEin.Run --- Load --- Start',gTraceNummern);
     Load;

@@ -79,8 +79,7 @@ type
     }
     procedure mtVersandMstAfterPost(DataSet: TDataSet);
     procedure mtVersandDtlCalcFields(DataSet: TDataSet);
-    procedure mtVersandMstGenehmigtGetText(Sender: TField; var Text: string;
-      DisplayText: Boolean);
+    procedure mtVersandMstGenehmigtGetText(Sender: TField; var Text: string; DisplayText: Boolean);
   private
     fPbVersandListe: TPbVersandListe;
   public
@@ -321,8 +320,7 @@ begin
     mtVersandDtl.Delete;
 end;
 
-procedure TVersandData.mtVersandMstGenehmigtGetText(Sender: TField;
-  var Text: string; DisplayText: Boolean);
+procedure TVersandData.mtVersandMstGenehmigtGetText(Sender: TField; var Text: string; DisplayText: Boolean);
 begin
   Text := '';
 end;

@@ -19,11 +19,11 @@ type
     fWhereToDoActionSql: TStringlistEx;
     procedure AddFehler(const aText: string);
   public
-    constructor Create(); reintroduce;
+    constructor Create; reintroduce;
     destructor Destroy; override;
     procedure Execute;
     procedure LadeActionListe;
-    class procedure StaticExecute();
+    class procedure StaticExecute;
   end;
 
 
@@ -35,7 +35,7 @@ uses
 {
 ************************************************************************************************************************************************************************************************************************************************ TAutoActionManager ************************************************************************************************************************************************************************************************************************************************
 }
-constructor TAutoActionManager.Create();
+constructor TAutoActionManager.Create;
 begin
   inherited Create;
   fAutoActionDB := TAutoActionDB.Create(nil);
@@ -137,7 +137,7 @@ begin
   fSelectActionQuery.Open;
 end;
 
-class procedure TAutoActionManager.StaticExecute();
+class procedure TAutoActionManager.StaticExecute;
 var
   mAutoActionManager: TAutoActionManager;
 begin

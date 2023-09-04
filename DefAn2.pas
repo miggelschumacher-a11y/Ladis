@@ -238,6 +238,43 @@ begin
                         );
 end;
 
+procedure TAnalyseDef.btnVorblattZuweisenClick(Sender: TObject);
+begin
+  TVorblattManager.StaticShowVorblatt(true, // aOkButtonVisible
+                                      fAnalyseDB.SelectQuery.FieldByName('ID').AsInteger, // aAnalyseID
+                                      fAnalyseDB.SelectQuery.FieldByName('VorblattRef').AsInteger, // ID -> AnalyseVorblatt_NM_Vorblatt_V
+                                      true, // ShowModal
+                                      Handle, // aCallerHandle
+                                      Format('Vorblatt für "%s" auswählen',[Strip(Data.Oberbegriff)]),
+                                      // aAfterOkClick
+                                      procedure (aDataset: TDataset;aVorblattForm: TVorblattForm)
+                                      var
+                                        mImg: TMemoryStream;
+                                      begin
+                                        try
+                                          if not (fAnalyseDB.SelectQuery.State in [dsInsert,dsEdit])
+                                          then fAnalyseDB.SelectQuery.Edit;
+
+                                          fAnalyseDB.SelectQuery.FieldByName('VorblattRef').AsInteger := aDataSet.FieldByName('ID').AsInteger;
+
+                                          if not (srcVorblatt.Dataset.State in [dsInsert,dsEdit])
+                                          then srcVorblatt.Dataset.Edit;
+
+                                          mImg:= TMemoryStream.Create;
+                                          try
+                                            TBlobField(aDataSet.FieldByName('VorblattImg')).SaveToStream(mImg);
+                                            TBlobField(srcVorblatt.Dataset.FieldByName('VorblattImg')).LoadFromStream(mImg);
+                                            imgVorblatt.Visible := true;
+                                          finally
+                                            mImg.Free;
+                                          end;
+                                        finally
+                                          aVorblattForm.Close;
+                                        end;
+                                      end
+                                      );
+end;
+
 procedure TAnalyseDef.btnWirkstoffClick(Sender: TObject);
 begin
   SelectWirkstoff();
@@ -274,43 +311,6 @@ begin
   self.JobAustragen(nil,action);
   self.JobEintragen(nil);
   self.Run(k,true);
-end;
-
-procedure TAnalyseDef.btnVorblattZuweisenClick(Sender: TObject);
-begin
-  TVorblattManager.StaticShowVorblatt(true, // aOkButtonVisible
-                                      fAnalyseDB.SelectQuery.FieldByName('ID').AsInteger, // aAnalyseID
-                                      fAnalyseDB.SelectQuery.FieldByName('VorblattRef').AsInteger, // ID -> AnalyseVorblatt_NM_Vorblatt_V
-                                      true, // ShowModal
-                                      Handle, // aCallerHandle
-                                      Format('Vorblatt für "%s" auswählen',[Strip(Data.Oberbegriff)]),
-                                      // aAfterOkClick
-                                      procedure (aDataset: TDataset;aVorblattForm: TVorblattForm)
-                                      var
-                                        mImg: TMemoryStream;
-                                      begin
-                                        try
-                                          if not (fAnalyseDB.SelectQuery.State in [dsInsert,dsEdit])
-                                          then fAnalyseDB.SelectQuery.Edit;
-
-                                          fAnalyseDB.SelectQuery.FieldByName('VorblattRef').AsInteger := aDataSet.FieldByName('ID').AsInteger;
-
-                                          if not (srcVorblatt.Dataset.State in [dsInsert,dsEdit])
-                                          then srcVorblatt.Dataset.Edit;
-
-                                          mImg:= TMemoryStream.Create;
-                                          try
-                                            TBlobField(aDataSet.FieldByName('VorblattImg')).SaveToStream(mImg);
-                                            TBlobField(srcVorblatt.Dataset.FieldByName('VorblattImg')).LoadFromStream(mImg);
-                                            imgVorblatt.Visible := true;
-                                          finally
-                                            mImg.Free;
-                                          end;
-                                        finally
-                                          aVorblattForm.Close;
-                                        end;
-                                      end
-                                      );
 end;
 
 procedure TAnalyseDef.ButtonMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
@@ -1477,6 +1477,11 @@ begin
   HelpAnzeige(gx('1186:Zweite Seite vom Hilfesystem'));
 end;
 
+procedure TAnalyseDef.imgVorblattGetGraphicClass(Sender: TObject; AStream: TMemoryStream; var GraphicClass: TGraphicClass);
+begin
+  GraphicClass := TPngImage;
+end;
+
 procedure TAnalyseDef.ImportButtonClick(Sender: TObject);
 var i,j : integer;
     fn,dpst : string;
@@ -1561,11 +1566,6 @@ begin
   if Fix.FixData.Technisch
     then StatusZeile.Panels[2].Text:=gx('1133:Job ')+stri(NetJobNr);
 
-end;
-
-procedure TAnalyseDef.imgVorblattGetGraphicClass(Sender: TObject; AStream: TMemoryStream; var GraphicClass: TGraphicClass);
-begin
-  GraphicClass := TPngImage;
 end;
 
 procedure TAnalyseDef.LInput(Sender: TObject; var Key: Char);
@@ -1956,7 +1956,7 @@ begin
   TeilString.Row:=k+1;
 end;
 
-procedure TAnalyseDef.SpeicherAnalyseDB;
+procedure TAnalyseDef.SpeicherAnalyseDB(aForceInsert: Boolean = false);
 begin
   if (aForceInsert)
   or(fAnalyseDB.SelectQuery.State in [dsInsert,dsEdit])

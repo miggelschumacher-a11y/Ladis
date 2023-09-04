@@ -77,6 +77,9 @@ end;
 
 function TNMR_Data.FindAnalyseInMessung(aAnalyseNr: Integer): Integer;
 begin
+  if not qrMessung.Active
+  then raise ELadisException.Create('TNMR_Data.FindAnalyseInMessung -> '+#13#10+'qrMessung ist nicht geöffnet!' + #13#10 + cMeldenBeiIT);
+
   if qrMessung.Locate('AnalyseNr',aAnalyseNr,[])
   then result := qrMessung.FieldByName('ID').AsInteger
   else result := 0;

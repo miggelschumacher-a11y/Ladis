@@ -158,8 +158,7 @@ begin
   inherited Destroy;
 end;
 
-procedure TTextbausteinManager.GueltigAbGetText(Sender: TField;
-  var Text: string; DisplayText: Boolean);
+procedure TTextbausteinManager.GueltigAbGetText(Sender: TField; var Text: string; DisplayText: Boolean);
 begin
   Text := '';
   if (Sender.AsDateTime = 0)

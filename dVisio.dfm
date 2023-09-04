@@ -40,4 +40,11 @@ object VisioDB: TVisioDB
     Left = 104
     Top = 168
   end
+  object prcDoVisioPolle: TADOStoredProc
+    Connection = Conn
+    ProcedureName = 'DoVisioPolle'
+    Parameters = <>
+    Left = 96
+    Top = 240
+  end
 end

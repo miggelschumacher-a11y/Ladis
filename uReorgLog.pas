@@ -20,7 +20,7 @@ type
     procedure PrepWhereSelectVonZeitpunkt(aWhereSql: TStringlist);
     function LadeReorgLogPrim(aVonZeitpunkt, aBisZeitpunkt: TDateTime): Boolean;
   public
-    constructor Create();
+    constructor Create;
     destructor Destroy; override;
     function LadeReorgLog(aVonZeitpunkt: TDateTime; aBisZeitpunkt: TDateTime = 0): Boolean;
     procedure InsertLog(aZeitpunkt: TDateTime);
@@ -36,7 +36,7 @@ uses dDB;
 {
 **************************************************************************************************************************************************************************************************************************************************** TReorgLog *****************************************************************************************************************************************************************************************************************************************************
 }
-constructor TReorgLog.Create();
+constructor TReorgLog.Create;
 begin
   inherited Create;
   fReorgSelectSql := TStringList.Create();
