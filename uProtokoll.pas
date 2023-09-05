@@ -3,42 +3,56 @@ unit uProtokoll;
 interface
 
 uses
-  SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs, uDatei;
+  SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs, uDatei, uEmail;
 
 type
   TProtokoll = class(TObject)
   private
     fOrdner: string;
+    fFehlerListe: TStringList;
     fProtokoll: TStringList;
     fTageZurueck: Integer;
     fProtExt: string;
     fMaxZeilen: Integer;
     fDateiname: string;
     fUniqueFileTyp: TUniqueFileTyp;
+    fFooterSuffix: string;
+    fHeaderSuffix: string;
+    fEmailTyp: TEmail.TEmailTyp;
+    function GetProtDateTimeStr: string;
+    function GetProtHeader: string;
+    function GetProtFooter: string;
   public
-    constructor Create(const aOrdner, aDateiname, aProtExt: string; aTageZurueck, aMaxZeilen: Integer; aUniqueFileTyp: TUniqueFileTyp); overload;
+    constructor Create(const aOrdner, aDateiname, aProtExt: string; aTageZurueck, aMaxZeilen: Integer; aUniqueFileTyp: TUniqueFileTyp; const aHeaderSuffix, aFooterSuffix: string; aEmailTyp: TEmail.TEmailTyp); overload;
     destructor Destroy; override;
     procedure CheckProtokollOrdner;
     procedure SaveProtokoll;
+    procedure AddEintrag(const aText: string; aFehler: Boolean = false);
+    procedure SendeFehler(const aBetreff: string);
     property Ordner: string read fOrdner write fOrdner;
+    property FehlerListe: TStringList read fFehlerListe write fFehlerListe;
     property Protokoll: TStringList read fProtokoll write fProtokoll;
     property TageZurueck: Integer read fTageZurueck write fTageZurueck;
     property ProtExt: string read fProtExt write fProtExt;
     property MaxZeilen: Integer read fMaxZeilen write fMaxZeilen;
     property Dateiname: string read fDateiname write fDateiname;
     property UniqueFileTyp: TUniqueFileTyp read fUniqueFileTyp write fUniqueFileTyp;
+    property HeaderSuffix: string read fHeaderSuffix write fHeaderSuffix;
+    property ProtHeader: string read GetProtHeader;
+    property ProtFooter: string read GetProtFooter;
+    property EmailTyp: TEmail.TEmailTyp read fEmailTyp write fEmailTyp;
   end;
 
 
 implementation
 
 uses
-  IOUtils, DateUtils;
+  IOUtils, DateUtils, JclStrings, Sonstig;
 
 {
 **************************************************************************************************************************************************************************************************************************************************** TProtokoll ****************************************************************************************************************************************************************************************************************************************************
 }
-constructor TProtokoll.Create(const aOrdner, aDateiname, aProtExt: string; aTageZurueck, aMaxZeilen: Integer; aUniqueFileTyp: TUniqueFileTyp);
+constructor TProtokoll.Create(const aOrdner, aDateiname, aProtExt: string; aTageZurueck, aMaxZeilen: Integer; aUniqueFileTyp: TUniqueFileTyp; const aHeaderSuffix, aFooterSuffix: string; aEmailTyp: TEmail.TEmailTyp);
 begin
   inherited Create();
   fProtokoll := TStringList.Create();
@@ -48,12 +62,35 @@ begin
   fMaxZeilen := aMaxZeilen;
   fDateiname := aDateiname;
   fUniqueFileTyp := aUniqueFileTyp;
+  fHeaderSuffix := aHeaderSuffix;
+  fFooterSuffix := aFooterSuffix;
+  fFehlerListe := TStringList.Create();
+  fEmailTyp := aEmailTyp;
 end;
 
 destructor TProtokoll.Destroy;
 begin
+  FreeAndNil(fFehlerListe);
   FreeAndNil(fProtokoll);
   inherited Destroy;
+end;
+
+procedure TProtokoll.AddEintrag(const aText: string; aFehler: Boolean = false);
+begin
+  Protokoll.Add(ProtHeader);
+  Protokoll.Add(aText);
+  Protokoll.Add(ProtFooter);
+  // Leerzeile
+  Protokoll.Add('');
+
+  if(aFehler)
+  then begin
+    FehlerListe.Add(ProtHeader);
+    FehlerListe.Add(aText);
+    FehlerListe.Add(ProtFooter);
+    // Leerzeile
+    FehlerListe.Add('');
+  end;
 end;
 
 procedure TProtokoll.CheckProtokollOrdner;
@@ -96,6 +133,21 @@ begin
   end;
 end;
 
+function TProtokoll.GetProtDateTimeStr: string;
+begin
+  result := FormatDateTime('dd.mm.yyyy hh:nn:ss', now);
+end;
+
+function TProtokoll.GetProtFooter: string;
+begin
+  result := GetProtDateTimeStr + Trim(fFooterSuffix);
+end;
+
+function TProtokoll.GetProtHeader: string;
+begin
+  result := GetProtDateTimeStr + Trim(fHeaderSuffix);
+end;
+
 procedure TProtokoll.SaveProtokoll;
 var
   mFinalerDateiname : string;
@@ -111,6 +163,43 @@ begin
     // Die Daten in fProtokoll werden gelöscht, wenn mehr als 10000 Zeilen darin sind.   //
     if Protokoll.Count > MaxZeilen
     then Protokoll.Clear;
+  end;
+end;
+
+procedure TProtokoll.SendeFehler(const aBetreff: string);
+var
+  i : integer;
+  mPara,mAdressen: TStringlist;
+begin
+  if(FehlerListe.Count <= 0)
+  then exit;
+
+  mPara := TStringlist.Create;
+  mAdressen := TStringlist.Create;
+  try
+    try
+      mPara.Values[TEmail.cParaEmailTyp] := TEmail.cEmailTyp[EmailTyp];
+      if TEmail.LadeEmailAdressen(mPara, mAdressen)
+      then begin
+        mPara.Values['From'] := 'Ladis@intertek.com';
+        mPara.Values['subject'] := aBetreff;
+
+        for I := 0 to mAdressen.Count-1
+        do mPara.Values['to'+ StrPadLeft(IntToStr(i+1),2,'0')] := mAdressen[i];
+
+        for I := 0 to FehlerListe.Count-1
+        do mPara.Values['Body'] := mPara.Values['Body'] + FehlerListe[i] + '<br>';
+
+        mPara.Values['Body'] := mPara.Values['Body'] + '<br><br>';
+        TEmail.StaticSendeEmailSMTP(mPara);
+      end;
+    except
+      on E: Exception
+      do trace(aBetreff +' ---> ' + E.Message);
+    end;
+  finally
+    mPara.Free;
+    mAdressen.Free;
   end;
 end;
 

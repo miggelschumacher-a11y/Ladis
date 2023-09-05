@@ -3,7 +3,8 @@ unit uVisioManager;
 interface
 
 uses
-  SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs, dVisio,CsvReader;
+  SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs, dVisio,CsvReader,
+  uProtokoll;
 
 type
   TVisioManager = class(TObject)
@@ -12,64 +13,69 @@ type
     fVisioOrdner: string;
     fFehlerListe: TStringList;
     fVisioDateiDaten: TCsvReader;
+    fProt: TProtokoll;
   public
     constructor Create;
     destructor Destroy; override;
     procedure ImportVisio;
     class procedure StaticImportVisio; static;
-    procedure DoFehler(const aFehler: string);
-    function ErzeugePollenAuftrag(const aPI: string; aAnalyseNr: integer): Integer;
-    {{
-    Erzeugen eines Pollen-Sub-Auftrages mit der Analyse-Nr, falls
-    für diese noch kein Sub-Auftrag besteht.
-    aPollenAuftragID ist der Schlüssel zum Haupt-Datensatz.
-    }
-    procedure ErzeugePollenAuftragVersion(aPollenAuftragID, aAnalyseNr: Integer; var aVersionsNr: integer);
-    function LadePollenAuftrag(const aPI: string; aAnalyseNr: integer; var aVersionsNr: Integer): Integer;
-    procedure PruefePollenAuftrag(const aPI: string; aAnalyseNr: Integer);
   end;
 
 
 implementation
 
 
-uses dKonfig, Sonstig, JclFileUtils, uException, JclStrings, uProbe, uPollenanalyse;
+uses dKonfig, Sonstig, JclFileUtils, uException, JclStrings, uProbe, uPollenanalyse, uDatei, uEmail;
 {
 ************************************************************************************************************************************************************************************************************************************************** TVisioManager ***************************************************************************************************************************************************************************************************************************************************
 }
 constructor TVisioManager.Create;
+var
+  s: string;
 begin
   inherited Create;
   fVisioDB := TVisioDB.Create(Application);
   fFehlerListe := TStringList.Create();
   fVisioDateiDaten := TCsvReader.Create(nil);
+  fVisioOrdner := TKonfigData.StaticLadeVisioOrdner;
+  // Prüfen ob, der Visio-Ordner exisitiert
+  if not DirectoryExists(fVisioOrdner)
+  then begin
+    // Visio-Ordner exisitiert NICHT
+    if (Trim(fVisioOrdner) = '')
+    then fProt.AddEintrag(ClassName +#13#10+'Visio-Ordner ist nicht gesetzt',
+                          true // Fehler
+                          )
+    else fProt.AddEintrag(Format(ClassName +#13#10+ 'Visio-Ordner (%s) für Importdaten nicht gefunden',[fVisioOrdner]),
+                          true // Fehler
+                          );
+
+
+    exit;
+  end;//if
+
+  fVisioOrdner := IncludeTrailingPathDelimiter(fVisioOrdner);
+  ForceDirectories(fVisioOrdner + 'Fehler\');
+  s := fVisioOrdner + 'Protokoll\';
+  ForceDirectories(s);
+
+  fProt := TProtokoll.Create( s
+                             ,'Visio-Import'
+                             ,'.prot' // Prot-Datei-Extension
+                             ,30 // TageZurueck
+                             , 1000 // MaxProtZeilen
+                             ,uqfTag
+                             ,'' // HeaderSuffix
+                             ,'' // FooterSuffix
+                             ,TEmail.TEmailTyp.VisioImport );
 end;
 
 destructor TVisioManager.Destroy;
 begin
+  FreeAndNil(fProt);
   FreeAndNil(fVisioDateiDaten);
   FreeAndNil(fFehlerListe);
   inherited Destroy;
-end;
-
-procedure TVisioManager.DoFehler(const aFehler: string);
-begin
-  fFehlerListe.Add(aFehler);
-end;
-
-function TVisioManager.ErzeugePollenAuftrag(const aPI: string; aAnalyseNr: integer): Integer;
-begin
-  { TODO : TVisioManager.ErzeugePollenAuftrag }
-end;
-
-{{
-Erzeugen eines Pollen-Sub-Auftrages mit der Analyse-Nr, falls
-für diese noch kein Sub-Auftrag besteht.
-aPollenAuftragID ist der Schlüssel zum Haupt-Datensatz.
-}
-procedure TVisioManager.ErzeugePollenAuftragVersion(aPollenAuftragID, aAnalyseNr: Integer; var aVersionsNr: integer);
-begin
-  { TODO : TVisioManager.ErzeugePollenAuftragVersion }
 end;
 
 procedure TVisioManager.ImportVisio;
@@ -92,25 +98,29 @@ var
   end;
   //  --------
 begin
+  fProt.Protokoll.Clear;
+  fProt.FehlerListe.Clear;
   mVisioZeile := TStringList.Create();
   mTmp:= TStringList.Create;
   mProbe:= TProbe.Create;
   mPollenanalyseData:=TPollenanalyseData.Create(nil, fVisioDB.Conn);
   try
-    fVisioOrdner := TKonfigData.StaticLadeVisioOrdner;
     // Prüfen ob, der Visio-Ordner exisitiert
     if not DirectoryExists(fVisioOrdner)
     then begin
       // Visio-Ordner exisitiert NICHT
       if (Trim(fVisioOrdner) = '')
-      then DoFehler(ClassName +#13#10+'Visio-Ordner ist nicht gesetzt')
-      else DoFehler(Format(ClassName +#13#10+ 'Visio-Ordner (%s) für Importdaten nicht gefunden',[fVisioOrdner]));
+      then fProt.AddEintrag(ClassName +#13#10+'Visio-Ordner ist nicht gesetzt',
+                           true //Fehler
+                           )
+      else fProt.AddEintrag(Format(ClassName +#13#10+ 'Visio-Ordner (%s) für Importdaten nicht gefunden',[fVisioOrdner]),
+                            true //Fehler
+                            );
       exit;
     end;//if
 
     fVisioDB.Conn.Connected := true;
-    fVisioOrdner := IncludeTrailingPathDelimiter(fVisioOrdner);
-    ForceDirectories(fVisioOrdner + 'Fehler\');
+
     FillChar(mSearchRec,SizeOf(mSearchRec),0);
     mDateiHandle := FindFirst(fVisioOrdner + '*.tsv',faAnyFile, mSearchRec);
     while (mDateiHandle = 0)
@@ -193,25 +203,26 @@ begin
 
               fVisioDB.Conn.CommitTrans;
               FileDelete(fVisioOrdner + mSearchRec.Name);
+              fProt.AddEintrag(Format('%s importiert',[mSearchRec.Name]));
             except
               on E: Exception
               do begin
                 fVisioDB.Conn.RollbackTrans;
-
+                fProt.AddEintrag(Format('Fehler beim Import von %s!',[mSearchRec.Name]),
+                                 true // Fehler
+                                 );
                 FileMove(fVisioOrdner + mSearchRec.Name,
                          fVisioOrdner + 'Fehler\' + mSearchRec.Name,
                          true// Datei wird überschrieben
                          );
-
-  //              ELadisException.Create('TVisioManager.ImportVisio'+#13#10+E.Message);
               end;
             end;
-            // Pollen-Auftrag prüfen
-  //          PruefePollenAuftrag(mPI,mAnalyseNr);
           end;//for
         except
           on E: Exception
-          do DoFehler(E.Message);
+          do fProt.AddEintrag(E.Message,
+                              true // true
+                              );
         end;//except
       finally
         // Prüfen, ob es noch weitere Visio-Dateien gibt
@@ -223,29 +234,10 @@ begin
     mProbe.Free;
     mTmp.Free;
     mVisioZeile.Free;
+    fProt.SaveProtokoll;
+    fProt.CheckProtokollOrdner;
+    fProt.SendeFehler('Fehler --- Visio-Import');
   end;
-end;
-
-function TVisioManager.LadePollenAuftrag(const aPI: string; aAnalyseNr: integer; var aVersionsNr: Integer): Integer;
-begin
-  { TODO : TVisioManager.LadePollenAuftrag }
-end;
-
-procedure TVisioManager.PruefePollenAuftrag(const aPI: string; aAnalyseNr: Integer);
-var
-  mVersionsNr: Integer;
-  mPollenAuftragID: integer;
-begin
-  mVersionsNr := 0;
-  { TODO : Transaktion einbauen? }
-  mPollenAuftragID := LadePollenAuftrag(aPI,aAnalyseNr,mVersionsNr);
-
-  //Gibt es schon einen Pollen-Auftrag mit der PI und der AnalyseNr?
-  if (mPollenAuftragID = 0)
-  then mPollenAuftragID:= ErzeugePollenAuftrag(aPI,aAnalyseNr)
-  else Inc(mVersionsNr);
-
-  ErzeugePollenAuftragVersion(mPollenAuftragID,aAnalyseNr,mVersionsNr)
 end;
 
 class procedure TVisioManager.StaticImportVisio;

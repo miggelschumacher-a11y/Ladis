@@ -74,7 +74,11 @@ begin
                              ,cProtokollExt
                              ,30 // TageZurueck
                              , 1000 // MaxProtZeilen
-                             ,uqfTag);
+                             ,uqfTag
+                             ,''// HeaderSuffix
+                             ,''// FooterSuffix
+                             ,TEmail.TEmailTyp.ImportVonGLIMS
+                             );
   fConnectionPtr := aConnection;
 end;
 
@@ -110,6 +114,8 @@ var
   mSearchRec : TSearchRec;
   mMaxStopZeit : TDateTime;
 begin
+  fprot.Protokoll.Clear;
+  fprot.FehlerListe.Clear;
   fFehlerListe.Clear;
   repeat
     // Import-Aktionen aus Ini-Datei holen.
