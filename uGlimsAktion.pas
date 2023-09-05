@@ -5,7 +5,7 @@ interface
 uses
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs,
   System.Generics.Collections, uStringlistEx, Inifiles,  Data.DB, Data.Win.ADODB,
-  uGlims;
+  uGlims, uProtokoll;
 
 type
   TGlimsAktion = class(TInterfacedObject)
@@ -13,11 +13,10 @@ type
       fInifile: TInifile;
       fProtokollHeader: string;
       fFehlerListe: TStringlistEx;
-      fProtokoll: TStringlistEx;
+      fProt: TProtokoll;
       fConnectionPtr: TAdoConnection;
     procedure SendFehlerMail;
     procedure DoProtokoll;
-    procedure SaveProtokoll;
     function GetProtokollOrdner: string;
   public
     type
@@ -39,8 +38,6 @@ type
     class procedure StaticImport(aConnection: TAdoConnection); overload; static;
     class procedure StaticImport(aConnection: TAdoConnection; aAktion: TAktion; aMsgWin: THandle; aUeberschreiben, aSendFehlerMail: Boolean; aSiteID: Integer; aProtokoll: TStringlistEx = nil); overload; static;
     procedure DoImport;
-    //1 Loescht alte Protokolle
-    procedure CheckProtokollOrdner;
     property ProtokollOrdner: string read GetProtokollOrdner;
   end;
 
@@ -48,9 +45,9 @@ type
 implementation
 
 uses
-  uGlimsAnsprechPartner, uGlimsKunde, uDatei,uGlimsProbe, uGlimsMesswert, Calls, uEmail,Math,
-  JclAnsiStrings, uGlimsPruef, uGlimsProbePruefauftrag, Typen, Sonstig, DateUtils,
-  IOUtils, JclStrings, uException, uConvertDatum, dDB;
+  uGlimsAnsprechPartner, uGlimsKunde, uGlimsProbe, uGlimsMesswert, Calls, uEmail,Math,
+  JclAnsiStrings, uGlimsPruef, uGlimsProbePruefauftrag, Typen, Sonstig, DateUtils,uDatei,
+  JclStrings, uException, uConvertDatum, dDB;
 
 type
   EStopzeit = class(ELadisException)
@@ -72,54 +69,21 @@ begin
   else fInifile := TIniFile.Create(mFilePath);
 
   fFehlerListe := TStringlistEx.Create();
-  fProtokoll := TStringlistEx.Create();
+  fProt := TProtokoll.Create( ProtokollOrdner
+                             ,cProtokollDateiname
+                             ,cProtokollExt
+                             ,30 // TageZurueck
+                             , 1000 // MaxProtZeilen
+                             ,uqfTag);
   fConnectionPtr := aConnection;
 end;
 
 destructor TGlimsAktion.Destroy;
 begin
-  FreeAndNil(fProtokoll);
+  FreeAndNil(fProt);
   FreeAndNil(fFehlerListe);
   FreeAndNil(fInifile);
   inherited Destroy;
-end;
-
-//1 Loescht alte Protokolle
-procedure TGlimsAktion.CheckProtokollOrdner;
-var
-  mSuchRec: TSearchRec;
-  mDateiListe : TDateiListe;
-  mDatei : TDatei;
-  mDateiHandle : THandle;
-  mVergleichsZeitpunkt : TDateTime;
-  i : integer;
-begin
-  mDateiListe := TDateiListe.Create;
-  try
-    mDateiHandle := FindFirst(self.ProtokollOrdner + '*' + cProtokollExt, faAnyFile, mSuchRec);
-    while (mDateiHandle = 0)
-    do begin
-      mDatei := TDatei.Create;
-      mDatei.SearchRec := mSuchRec;
-      mDateiListe.Add(mDatei);
-      mDateiHandle  := FindNext(mSuchRec);
-    end;
-
-    mDateiListe.Sort(TDateiListe.TSortByTimeStamp.Create);
-    mVergleichsZeitpunkt := IncDay(Now, -30);
-    for I := 0 to mDateiListe.Count-1
-    do begin
-      // Die Liste ist nach Erstell-Zeitpunkt aufsteigend sortiert.
-      // Wenn der Erstell-Zeitpunkt der aktuellen Datei groesser als der "mVergleichsZeitpunkt" ist,
-      // werden keine weiteren Dateien gelöscht und die Routine wird verlassen.
-      if(mDateiListe[i].SearchTimestamp > mVergleichsZeitpunkt)
-      then break;
-
-      SysUtils.DeleteFile(self.ProtokollOrdner + mDateiListe[i].SearchRec.Name)
-    end; //for
-  finally
-    FreeAndNil(mDateiListe);
-  end;
 end;
 
 procedure TGlimsAktion.DoImport;
@@ -278,11 +242,11 @@ begin
 
           if(mGLimsImport.Info.Count > 0)
           then begin
-            fProtokoll.Add(mGLimsImport.ImportProtHeader);
-            fProtokoll.AddStrings(mGLimsImport.Info);
-            fProtokoll.Add(mGLimsImport.ImportProtFooter);
+            fprot.Protokoll.Add(mGLimsImport.ImportProtHeader);
+            fProt.Protokoll.AddStrings(mGLimsImport.Info);
+            fProt.Protokoll.Add(mGLimsImport.ImportProtFooter);
             // Leerzeile
-            fProtokoll.Add('');
+            fProt.Protokoll.Add('');
           end;
         end; //if
       finally
@@ -293,7 +257,7 @@ begin
     if (fFehlerListe.Count > 0)
     then SendFehlerMail;
 
-    if (fProtokoll.Count > 0)
+    if (fProt.Protokoll.Count > 0)
     then DoProtokoll;
 
     if(now >= mStopzeit)
@@ -305,31 +269,13 @@ end;
 
 procedure TGlimsAktion.DoProtokoll;
 begin
-  SaveProtokoll;
-  CheckProtokollOrdner;
+  fProt.SaveProtokoll;
+  fProt.CheckProtokollOrdner;
 end;
 
 function TGlimsAktion.GetProtokollOrdner: string;
 begin
   result := IncludeTrailingPathDelimiter(NormDirVz + cGlimsImportProtokolle);
-end;
-
-procedure TGlimsAktion.SaveProtokoll;
-var
-  mDateiname : string;
-begin
-  ForceDirectories(ProtokollOrdner);
-  mDateiname := TDatei.StaticUniqueFileName(ProtokollOrdner,cProtokollDateiname,'txt',uqfTag);
-  try
-    TFile.AppendAllText(mDateiname,fProtokoll.Text);
-    fProtokoll.Clear;
-  except
-    // Es gab Probleme dem Schreiben in die Protkoll-Datei.
-    // Evtl. hat sie jemand geöffnet.
-    // Die Daten in fProtokoll werden gelöscht, wenn mehr als 10000 Zeilen darin sind.   //
-    if fProtokoll.Count > 10000
-    then fProtokoll.Clear;
-  end;
 end;
 
 procedure TGlimsAktion.SendFehlerMail;

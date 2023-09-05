@@ -130,7 +130,7 @@ begin
           if not TryStrToInt64(mPiStr,mPI)
           then raise ELadisException.CreateFmt('Ungültige PI -> %s',[mPiStr]);
 
-          // Probe laden per PI laden
+          // Probe per PI laden
           if not mProbe.LoadProbe(mPiStr)
           then raise ELadisException.CreateFmt('Konnte Probe mit PI %s nicht finden! -> %s',[mPiStr]);
 
