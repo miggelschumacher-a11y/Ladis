@@ -161,6 +161,10 @@ begin
 
     mGLimsImport := nil;
     mStartzeit := now;
+
+    fProt.AddHeaderProtokoll();
+    fProt.AddHeaderFehlerListe();
+
     for mAktion := Low(TAktion) to High(TAktion) do
     begin
       try
@@ -262,6 +266,8 @@ end;
 
 procedure TGlimsAktion.DoProtokoll;
 begin
+  fProt.AddFooterProtokoll();
+  fProt.AddFooterFehlerListe();
   fProt.SaveProtokoll;
   fProt.CheckProtokollOrdner;
 end;

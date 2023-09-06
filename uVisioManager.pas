@@ -38,19 +38,18 @@ begin
   fFehlerListe := TStringList.Create();
   fVisioDateiDaten := TCsvReader.Create(nil);
   fVisioOrdner := TKonfigData.StaticLadeVisioOrdner;
+
   // Prüfen ob, der Visio-Ordner exisitiert
   if not DirectoryExists(fVisioOrdner)
   then begin
     // Visio-Ordner exisitiert NICHT
     if (Trim(fVisioOrdner) = '')
-    then fProt.AddEintrag(ClassName +#13#10+'Visio-Ordner ist nicht gesetzt',
-                          true // Fehler
-                          )
-    else fProt.AddEintrag(Format(ClassName +#13#10+ 'Visio-Ordner (%s) für Importdaten nicht gefunden',[fVisioOrdner]),
-                          true // Fehler
-                          );
-
-
+    then TEmail.StaticSendeEmailSMTP(ClassName +#13#10+'Visio-Ordner ist nicht gesetzt',
+                                     'Visio-Import',
+                                     TEmail.TEmailTyp.VisioImport)
+    else TEmail.StaticSendeEmailSMTP(Format(ClassName +#13#10+ 'Visio-Ordner (%s) für Importdaten nicht gefunden',[fVisioOrdner]),
+                                     'Visio-Import',
+                                     TEmail.TEmailTyp.VisioImport);
     exit;
   end;//if
 
@@ -110,16 +109,18 @@ begin
     then begin
       // Visio-Ordner exisitiert NICHT
       if (Trim(fVisioOrdner) = '')
-      then fProt.AddEintrag(ClassName +#13#10+'Visio-Ordner ist nicht gesetzt',
-                           true //Fehler
-                           )
-      else fProt.AddEintrag(Format(ClassName +#13#10+ 'Visio-Ordner (%s) für Importdaten nicht gefunden',[fVisioOrdner]),
-                            true //Fehler
-                            );
+      then s := ClassName +#13#10+'Visio-Ordner ist nicht gesetzt'
+      else s := Format(ClassName +#13#10+ 'Visio-Ordner (%s) für Importdaten nicht gefunden',[fVisioOrdner]);
+
+      fProt.AddProtokollEintrag(s);
+      fProt.AddFehlerEintrag(s);
       exit;
     end;//if
 
     fVisioDB.Conn.Connected := true;
+
+    fProt.AddHeaderProtokoll();
+    fProt.AddHeaderFehlerListe();
 
     FillChar(mSearchRec,SizeOf(mSearchRec),0);
     mDateiHandle := FindFirst(fVisioOrdner + '*.tsv',faAnyFile, mSearchRec);
@@ -203,14 +204,12 @@ begin
 
               fVisioDB.Conn.CommitTrans;
               FileDelete(fVisioOrdner + mSearchRec.Name);
-              fProt.AddEintrag(Format('%s importiert',[mSearchRec.Name]));
+              fProt.AddProtokollEintrag(Format('%s importiert',[mSearchRec.Name]));
             except
               on E: Exception
               do begin
                 fVisioDB.Conn.RollbackTrans;
-                fProt.AddEintrag(Format('Fehler beim Import von %s!',[mSearchRec.Name]),
-                                 true // Fehler
-                                 );
+                fProt.AddFehlerEintrag(Format('Fehler beim Import von %s!',[mSearchRec.Name]));
                 FileMove(fVisioOrdner + mSearchRec.Name,
                          fVisioOrdner + 'Fehler\' + mSearchRec.Name,
                          true// Datei wird überschrieben
@@ -220,9 +219,7 @@ begin
           end;//for
         except
           on E: Exception
-          do fProt.AddEintrag(E.Message,
-                              true // true
-                              );
+          do fProt.AddFehlerEintrag(E.Message);
         end;//except
       finally
         // Prüfen, ob es noch weitere Visio-Dateien gibt
@@ -234,6 +231,8 @@ begin
     mProbe.Free;
     mTmp.Free;
     mVisioZeile.Free;
+    fProt.AddFooterProtokoll();
+    fProt.AddFooterFehlerListe();
     fProt.SaveProtokoll;
     fProt.CheckProtokollOrdner;
     fProt.SendeFehler('Fehler --- Visio-Import');

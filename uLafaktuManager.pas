@@ -165,8 +165,8 @@ begin
                                    ,30 // TageZurueck
                                    , 10000 // MaxProtZeilen
                                    ,uqfTag
-                                   ,'' // HeaderSuffix
-                                   ,'' // FooterSuffix
+                                   ,' --- Import-Start' // HeaderSuffix,
+                                   ,' --- Import-Ende' // FooterSuffix
                                    ,TEmail.TEmailTyp.LafaktuImport);
 end;
 
@@ -2496,7 +2496,7 @@ die beim Speichern in Lafaktu dort hineingeschrieben werden.
 }
 procedure TLafaktuManager.DoAutoExport;
 var
-  mBelegDateiName, mBelegNr, mTextZeile: string;
+  mBelegDateiName,mBelegNrOrg, mBelegNr, mTextZeile: string;
   i,mBelegNrInt : Integer;
   mLafaktuBelegTyp: TLafaktuBelegTyp;
   mBelegDatei: TextFile;
@@ -2552,13 +2552,16 @@ begin
       if(mBelegListe.Count = 0)
       then exit;
 
+      fProtokoll.AddHeaderProtokoll();
+      fProtokoll.AddHeaderFehlerListe();
+
       i := 0;
       while ((i < mBelegListe.Count)
       and(mBelegListe.Count > 0))
       do begin
         try
           mBelegNr := Trim(mBelegListe[i]);
-          fProtokoll.AddProtokollEintrag(Format('Start --- Import --- %s ', [mBelegNr]));
+          mBelegNrOrg := mBelegNr;
 
           if(mBelegNr[1] = 'G')
           then begin
@@ -2607,19 +2610,19 @@ begin
           then begin
             Inc(i);
             if not mIsGeladen
-            then fProtokoll.AddProtokollEintrag(Format('Ende --- Import - %s konnte nicht geladen werden!', [mBelegNr]))
-            else fProtokoll.AddProtokollEintrag(Format('Ende --- Import - %s ist gesperrt!', [mBelegNr]))
+            then fProtokoll.AddProtokollEintrag(Format('%s konnte nicht geladen werden!', [mBelegNrOrg]))
+            else fProtokoll.AddProtokollEintrag(Format('%s ist gesperrt!', [mBelegNrOrg]))
           end
           else begin
             mBelegListe.Delete(i);
-            fProtokoll.AddProtokollEintrag(Format('Ende --- Import - %s importiert!', [mBelegNr]));
+            fProtokoll.AddProtokollEintrag(Format('%s importiert!', [mBelegNrOrg]));
           end; //if
         except
           on E:Exception
           do begin
             // Den Eintrag aus mBelegListe löschen, da er sonst bei jedem Durchlauf einen neuen Fehler-Eintrag erzeugen würde.
             mBelegListe.Delete(i);
-            fProtokoll.AddFehlerlEintrag(Format('Ende --- Import - %s - Fehler beim Import! -> %s', [mBelegNr,E.Message]));
+            fProtokoll.AddFehlerEintrag(Format('%s - Fehler beim Import! -> %s', [mBelegNrOrg,E.Message]));
           end;
         end;
       end;//while
@@ -2655,7 +2658,7 @@ begin
     except
       on E : Exception
       do begin
-        fProtokoll.AddFehlerlEintrag(Format('Ende --- Import --- Fehler beim Import von %s', [mBelegNr]));
+        fProtokoll.AddFehlerEintrag(Format('Ende --- Import --- Fehler beim Import von %s', [mBelegNrOrg]));
       // TEmail.StaticSendeEmailSMTP(E.Message,'Fehler in TLafaktuManager.DoAutoExport',TEmail.TEmailTyp.LafaktuImport);
       end;
     end;
@@ -2664,6 +2667,8 @@ begin
     fAutoExport := False;
   end;
 
+  fProtokoll.AddFooterProtokoll();
+  fProtokoll.AddFooterFehlerListe();
   fProtokoll.SaveProtokoll;
   fProtokoll.CheckProtokollOrdner;
   fProtokoll.SendeFehler('Lafaktu-Import');
@@ -3669,11 +3674,6 @@ begin
 end;
 
 
-{
-Diese Methode dient dem automatischen Export von Gutschriften und Rechnungen in die DB.
-In der Ladis.ini ist der Name einer Textdatei, in der sich die Rechnungs und Gutschriftsnummern aus Lafaktu befinden,
-die beim Speichern in Lafaktu dort hineingeschrieben werden.
-}
 
 
 

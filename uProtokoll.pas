@@ -6,11 +6,13 @@ uses
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs, uDatei, uEmail;
 
 type
+  TProtokollEintrag = (preKeinDatum, preStartDatum, preEndDatum, preKomplett);
+
   TProtokoll = class(TObject)
   private
     fOrdner: string;
-    fFehlerListe: TStringList;
-    fProtokoll: TStringList;
+    fFehlerListe: TStringlist;
+    fProtokoll: TStringlist;
     fTageZurueck: Integer;
     fProtExt: string;
     fMaxZeilen: Integer;
@@ -19,26 +21,36 @@ type
     fFooterSuffix: string;
     fHeaderSuffix: string;
     fEmailTyp: TEmail.TEmailTyp;
+    fFehlerListeFooterLines: Integer;
+    fProtokollFooterLines: Integer;
+    fFehlerListeHeaderLines: Integer;
+    fProtokollHeaderLines: Integer;
     function GetProtDateTimeStr: string;
     function GetProtHeader: string;
     function GetProtFooter: string;
-    procedure AddEintraegePrim(aListe: TStringList; aEintraege: TStrings);
-    procedure AddEintragPrim(aListe: TStringList; const aText: string);
+    procedure AddEintraegePrim(aListe: TStringList; aEintraege: TStrings; aEintragFormat: TProtokollEintrag = preKeinDatum);
+    procedure AddEintragPrim(aListe: TStringList; const aText: string; aEintragFormat: TProtokollEintrag = preKeinDatum);
+    function CheckAdd(aListe: TStringList; aAuchWennLeer: Boolean): Boolean;
+    procedure AddFooter(aListe: TStringList; aAuchWennLeer: Boolean = false);
+    procedure AddHeader(aListe: TStringList; aAuchWennLeer: Boolean = false);
   public
     constructor Create(const aOrdner, aDateiname, aProtExt: string; aTageZurueck, aMaxZeilen: Integer; aUniqueFileTyp: TUniqueFileTyp; const aHeaderSuffix, aFooterSuffix: string; aEmailTyp: TEmail.TEmailTyp); overload;
     destructor Destroy; override;
     procedure CheckProtokollOrdner;
     procedure SaveProtokoll;
-    procedure AddEintraege(aEintraege: TStrings; aFehler: Boolean = false);
-    procedure AddEintrag(const aText: string; aFehler: Boolean = false);
-    procedure AddFehlerEintraege(aEintraege: TStrings);
-    procedure AddFehlerlEintrag(const aText: string; aFehler: Boolean = false);
-    procedure AddProtokollEintraege(aEintraege: TStrings);
-    procedure AddProtokollEintrag(const aText: string; aFehler: Boolean = false);
+    procedure AddFehlerEintraege(aEintraege: TStrings; aEintragFormat: TProtokollEintrag = preKeinDatum);
+    procedure AddFehlerEintrag(const aText: string; aEintragFormat: TProtokollEintrag = preKeinDatum);
+    procedure AddProtokollEintraege(aEintraege: TStrings; aEintragFormat: TProtokollEintrag = preKeinDatum);
+    procedure AddProtokollEintrag(const aText: string; aEintragFormat: TProtokollEintrag = preKeinDatum);
     procedure SendeFehler(const aBetreff: string);
+    procedure AddFooterFehlerListe(aAuchWennLeer: Boolean = true);
+    procedure AddFooterProtokoll(aAuchWennLeer: Boolean = true);
+    procedure AddHeaderFehlerListe(aAuchWennLeer: Boolean = true);
+    procedure AddHeaderProtokoll(aAuchWennLeer: Boolean = true);
+    procedure InsertHeader(aListe: TStringList; aIndex: Integer; aAuchWennLeer: Boolean = false);
     property Ordner: string read fOrdner write fOrdner;
-    property FehlerListe: TStringList read fFehlerListe write fFehlerListe;
-    property Protokoll: TStringList read fProtokoll write fProtokoll;
+    property FehlerListe: TStringlist read fFehlerListe write fFehlerListe;
+    property Protokoll: TStringlist read fProtokoll write fProtokoll;
     property TageZurueck: Integer read fTageZurueck write fTageZurueck;
     property ProtExt: string read fProtExt write fProtExt;
     property MaxZeilen: Integer read fMaxZeilen write fMaxZeilen;
@@ -74,6 +86,10 @@ begin
   fFooterSuffix := aFooterSuffix;
   fFehlerListe := TStringList.Create();
   fEmailTyp := aEmailTyp;
+  fProtokollHeaderLines := 0;
+  fProtokollFooterLines := 0;
+  fFehlerListeHeaderLines := 0;
+  fFehlerListeFooterLines := 0;
 end;
 
 destructor TProtokoll.Destroy;
@@ -83,84 +99,114 @@ begin
   inherited Destroy;
 end;
 
-procedure TProtokoll.AddEintraege(aEintraege: TStrings; aFehler: Boolean = false);
+procedure TProtokoll.AddEintraegePrim(aListe: TStringList; aEintraege: TStrings; aEintragFormat: TProtokollEintrag = preKeinDatum);
 begin
-  AddProtokollEintraege(aEintraege);
+  if(aEintragFormat in [preStartDatum, preKomplett])
+  then aListe.Add(ProtHeader);
 
-  if(aFehler)
-  then AddFehlerEintraege(aEintraege);
-end;
-
-procedure TProtokoll.AddEintraegePrim(aListe: TStringList; aEintraege: TStrings);
-begin
-  aListe.Add(ProtHeader);
   aListe.AddStrings(aEintraege);
-  aListe.Add(ProtFooter);
-  // Leerzeile
-  aListe.Add('');
+
+  if(aEintragFormat in [preEndDatum, preKomplett])
+  then begin
+    aListe.Add(ProtFooter);
+    // Leerzeile
+    aListe.Add('');
+  end;//if
 end;
 
-procedure TProtokoll.AddEintrag(const aText: string; aFehler: Boolean = false);
+procedure TProtokoll.AddEintragPrim(aListe: TStringList; const aText: string; aEintragFormat: TProtokollEintrag = preKeinDatum);
 begin
-  AddEintragPrim(Protokoll, aText);
+  if(aEintragFormat in [preStartDatum, preKomplett])
+  then AddHeader(aListe);
 
-  if(aFehler)
-  then AddEintragPrim(FehlerListe,aText);
-end;
-
-procedure TProtokoll.AddEintragPrim(aListe: TStringList; const aText: string);
-begin
-  aListe.Add(ProtHeader);
   aListe.Add(aText);
+
+  if(aEintragFormat in [preEndDatum, preKomplett])
+  then AddFooter(aListe);
+end;
+
+procedure TProtokoll.AddFehlerEintraege(aEintraege: TStrings; aEintragFormat: TProtokollEintrag = preKeinDatum);
+begin
+  AddEintraegePrim(FehlerListe,aEintraege,aEintragFormat);
+end;
+
+procedure TProtokoll.AddFehlerEintrag(const aText: string; aEintragFormat: TProtokollEintrag = preKeinDatum);
+begin
+  AddEintragPrim(Protokoll,aText,aEintragFormat);
+  AddEintragPrim(FehlerListe,aText,aEintragFormat);
+end;
+
+procedure TProtokoll.AddFooter(aListe: TStringList; aAuchWennLeer: Boolean = false);
+begin
+  if not CheckAdd(aListe, aAuchWennLeer)
+  then exit;
+
   aListe.Add(ProtFooter);
   // Leerzeile
   aListe.Add('');
 end;
 
-procedure TProtokoll.AddFehlerEintraege(aEintraege: TStrings);
+procedure TProtokoll.AddFooterFehlerListe(aAuchWennLeer: Boolean = true);
+var
+  mOrgAnzahl: integer;
 begin
-  AddEintraegePrim(FehlerListe,aEintraege);
+  mOrgAnzahl := FehlerListe.Count;
+  AddFooter(FehlerListe, aAuchWennLeer);
+
+  Inc(fFehlerListeFooterLines,FehlerListe.Count - mOrgAnzahl);
 end;
 
-procedure TProtokoll.AddFehlerlEintrag(const aText: string; aFehler: Boolean = false);
+procedure TProtokoll.AddFooterProtokoll(aAuchWennLeer: Boolean = true);
+var
+  mOrgAnzahl: integer;
 begin
-  Protokoll.Add(ProtHeader);
-  Protokoll.Add(aText);
-  Protokoll.Add(ProtFooter);
-  // Leerzeile
-  Protokoll.Add('');
+  mOrgAnzahl := Protokoll.Count;
+  AddFooter(Protokoll, aAuchWennLeer);
 
-  if(aFehler)
-  then begin
-    FehlerListe.Add(ProtHeader);
-    FehlerListe.Add(aText);
-    FehlerListe.Add(ProtFooter);
-    // Leerzeile
-    FehlerListe.Add('');
-  end;
+  Inc(fProtokollFooterLines,Protokoll.Count - mOrgAnzahl);
 end;
 
-procedure TProtokoll.AddProtokollEintraege(aEintraege: TStrings);
+procedure TProtokoll.AddHeader(aListe: TStringList; aAuchWennLeer: Boolean = false);
 begin
-  AddEintraegePrim(Protokoll,aEintraege);
+  if not CheckAdd(aListe, aAuchWennLeer)
+  then exit;
+
+  aListe.Add(ProtHeader);
 end;
 
-procedure TProtokoll.AddProtokollEintrag(const aText: string; aFehler: Boolean = false);
+procedure TProtokoll.AddHeaderFehlerListe(aAuchWennLeer: Boolean = true);
+var
+  mOrgAnzahl: integer;
 begin
-  Protokoll.Add(ProtHeader);
-  Protokoll.Add(aText);
-  Protokoll.Add(ProtFooter);
-  // Leerzeile
-  Protokoll.Add('');
+  mOrgAnzahl := FehlerListe.Count;
+  AddHeader(FehlerListe, aAuchWennLeer);
 
-  if(aFehler)
-  then begin
-    FehlerListe.Add(ProtHeader);
-    FehlerListe.Add(aText);
-    FehlerListe.Add(ProtFooter);
-    // Leerzeile
-    FehlerListe.Add('');
-  end;
+  Inc(fFehlerListeHeaderLines,FehlerListe.Count - mOrgAnzahl);
+end;
+
+procedure TProtokoll.AddHeaderProtokoll(aAuchWennLeer: Boolean = true);
+var
+  mOrgAnzahl: integer;
+begin
+  mOrgAnzahl := Protokoll.Count;
+  AddHeader(Protokoll, aAuchWennLeer);
+
+  Inc(fProtokollHeaderLines,Protokoll.Count - mOrgAnzahl);
+end;
+
+procedure TProtokoll.AddProtokollEintraege(aEintraege: TStrings; aEintragFormat: TProtokollEintrag = preKeinDatum);
+begin
+  AddEintraegePrim(Protokoll,aEintraege,aEintragFormat);
+end;
+
+procedure TProtokoll.AddProtokollEintrag(const aText: string; aEintragFormat: TProtokollEintrag = preKeinDatum);
+begin
+  AddEintragPrim(Protokoll,aText,aEintragFormat);
+end;
+
+function TProtokoll.CheckAdd(aListe: TStringList; aAuchWennLeer: Boolean): Boolean;
+begin
+  result := ((aAuchWennLeer = true) or (aListe.Count > 0));
 end;
 
 procedure TProtokoll.CheckProtokollOrdner;
@@ -218,6 +264,14 @@ begin
   result := GetProtDateTimeStr + fHeaderSuffix;
 end;
 
+procedure TProtokoll.InsertHeader(aListe: TStringList; aIndex: Integer; aAuchWennLeer: Boolean = false);
+begin
+  if not CheckAdd(aListe, aAuchWennLeer)
+  then exit;
+
+  aListe.Insert(aIndex,ProtHeader);
+end;
+
 procedure TProtokoll.SaveProtokoll;
 var
   mFinalerDateiname : string;
@@ -241,7 +295,7 @@ var
   i : integer;
   mPara,mAdressen: TStringlist;
 begin
-  if(FehlerListe.Count <= 0)
+  if(FehlerListe.Count - fFehlerListeHeaderLines - fFehlerListeFooterLines <= 0)
   then exit;
 
   mPara := TStringlist.Create;
