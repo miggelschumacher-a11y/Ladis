@@ -64,7 +64,7 @@ constructor TProtokoll.Create(const aOrdner, aDateiname, aProtExt: string; aTage
 begin
   inherited Create();
   fProtokoll := TStringList.Create();
-  fTageZurueck := aTageZurueck;
+  fTageZurueck := Abs(aTageZurueck);
   fOrdner := aOrdner;
   fProtExt := aProtExt;
   fMaxZeilen := aMaxZeilen;
@@ -172,7 +172,7 @@ var
   mVergleichsZeitpunkt : TDateTime;
   i : integer;
 begin
-  if (TageZurueck >= 0)
+  if (TageZurueck <= 0)
   then exit;
 
   mDateiListe := TDateiListe.Create;
@@ -187,7 +187,7 @@ begin
     end;
 
     mDateiListe.Sort(TDateiListe.TSortByTimeStamp.Create);
-    mVergleichsZeitpunkt := IncDay(Now, TageZurueck);
+    mVergleichsZeitpunkt := IncDay(Now, -TageZurueck);
     for I := 0 to mDateiListe.Count-1
     do begin
       // Die Liste ist nach Erstell-Zeitpunkt aufsteigend sortiert.

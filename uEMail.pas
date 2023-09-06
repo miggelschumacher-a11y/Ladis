@@ -45,12 +45,12 @@ type
                 Bruker, // Kennzeichnet die Email-Adresse, die bei Fehlern im Zusammenhang mir den Bruker-PDF-Dateien aufgetreten sind.
                        // Sollte nur intern versendet werden!
                 VersandBCC, // Blind-Copy für den Versand.
-                LafaktuExport,
+                LafaktuImport,
                 VisioImport
               );
   public
     const
-      cEmailTyp: array[TEmailTyp] of string[30] = ('Versand an Kunde', 'Versand-Intern', 'FTP an Kunde', 'PB-Versand', 'AnHeristoKunde', 'ParaCheckFehler', 'Prognose', 'ImportVonGLIMS', 'Bruker', 'Versand-BCC', 'Lafaktu-Export', 'Visio-Import' );
+      cEmailTyp: array[TEmailTyp] of string[30] = ('Versand an Kunde', 'Versand-Intern', 'FTP an Kunde', 'PB-Versand', 'AnHeristoKunde', 'ParaCheckFehler', 'Prognose', 'ImportVonGLIMS', 'Bruker', 'Versand-BCC', 'Lafaktu-Import', 'Visio-Import' );
       cOrderBy = 'orderby';
       cParaAktiv = 'AKTIV';
       cParaEmailAdresse = 'EMAIL_ADRESSE';

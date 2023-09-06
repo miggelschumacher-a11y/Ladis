@@ -6,7 +6,7 @@ uses
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs,Typen,Data.Win.ADODB,
   uGutschrift, uRechnung, uLafaktuDB, uLafaktu, uAuftragKopf, uAuftragPos, uRechnungPos, uGutschriftPos,
   System.Generics.Collections, System.Generics.Defaults, uException, uInfoTextManager,
-  Data.DB,SyncObjs,uLafaktuMemData, uArtikelManager;
+  Data.DB,SyncObjs,uLafaktuMemData, uArtikelManager, uProtokoll;
 
 type
   TFakturKopfDB_Fn = procedure (aBelegKopf: IFakturBelegKopf) of object;
@@ -61,6 +61,7 @@ type
     fRechnungFileStream: TFileStream;
     fRechnungList: TRechnungList;
     fAutoExport: Boolean;
+    fProtokoll: TProtokoll;
     function CreateFakturPos(aBelegArt: Char; aJahr, aNummer: Integer): IFakturBelegPos;
     procedure DoCopyBelegKopfToMemTable(aFakturBelegKopf: IFakturBelegKopf);
     procedure DoExportBelegKopfDB(aFakturBelegKopf: IFakturBelegKopf);
@@ -131,6 +132,8 @@ uses uDatei, Funktion, IOUtils, Sonstig, FmtBCD, uLafaktuBelegForm, DateUtils,Va
 ************************************************************************************************************************************************************************************************************************************************* TLafaktuManager **************************************************************************************************************************************************************************************************************************************************
 }
 constructor TLafaktuManager.Create(aMitInfo: Boolean; aMsgWin: THandle);
+var
+  s: string;
 begin
   inherited Create;
   fLafaktuMemData := TLafaktuMemData.Create(nil);
@@ -154,10 +157,22 @@ begin
   fQR_Keyword := TADOQuery.Create(nil);
   fQR_Keyword.Connection:= DataDB.MainCon;
   fArtikelManager := TArtikelManager.Create();
+
+  s := ExtractFilePath(ParamStr(0)) +'Lafaktu-Import';
+  fProtokoll :=  TProtokoll.Create( s
+                                   ,'Lafaktu-Import'
+                                   ,'.prot' // Prot-Datei-Extension
+                                   ,30 // TageZurueck
+                                   , 10000 // MaxProtZeilen
+                                   ,uqfTag
+                                   ,'' // HeaderSuffix
+                                   ,'' // FooterSuffix
+                                   ,TEmail.TEmailTyp.LafaktuImport);
 end;
 
 destructor TLafaktuManager.Destroy;
 begin
+  FreeAndNil(fProtokoll);
   FreeAndNil(fArtikelManager);
   FreeAndNil(fQR_Keyword);
   FreeAndNil(fQR_Buchung);
@@ -2493,6 +2508,8 @@ var
 begin
   fAutoExport := true;
   mIsOpened := False;
+  fProtokoll.Protokoll.Clear;
+  fProtokoll.FehlerListe.Clear;
   mBelegListe:= TStringlist.Create;
   try
     mBelegListe.Sorted := true;
@@ -2539,54 +2556,72 @@ begin
       while ((i < mBelegListe.Count)
       and(mBelegListe.Count > 0))
       do begin
-        mBelegNr := Trim(mBelegListe[i]);
+        try
+          mBelegNr := Trim(mBelegListe[i]);
+          fProtokoll.AddProtokollEintrag(Format('Start --- Import --- %s ', [mBelegNr]));
 
-        if(mBelegNr[1] = 'G')
-        then begin
-          mLafaktuBelegTyp := TLafaktuBelegTyp.laGutschrift;
-          mBelegNr := JclStrings.StrRestOf(mBelegNr, 2);
-        end
-        else mLafaktuBelegTyp := TLafaktuBelegTyp.laRechnung;
+          if(mBelegNr[1] = 'G')
+          then begin
+            mLafaktuBelegTyp := TLafaktuBelegTyp.laGutschrift;
+            mBelegNr := JclStrings.StrRestOf(mBelegNr, 2);
+          end
+          else mLafaktuBelegTyp := TLafaktuBelegTyp.laRechnung;
 
-        TryStrToInt(mBelegNr,mBelegNrInt);
+          TryStrToInt(mBelegNr,mBelegNrInt);
 
-        if(mBelegNrInt = 0)
-        then begin
-          mBelegListe.Delete(i);
-          continue;
+          if(mBelegNrInt = 0)
+          then begin
+            mBelegListe.Delete(i);
+            continue;
+          end;
+
+          mIsLocked := false;
+          mIsGeladen := LadeEinenBeleg(mBelegNrInt,
+                                       mLafaktuBelegTyp,
+                                       // TLafaktuDoFakturRecordisLocked
+                                       procedure(E:EFakturRecordisLocked)
+                                       begin
+                                         // Datei-Lock vorhanden.
+                                         mIsLocked := true;
+                                       end, // <<< TLafaktuDoFakturRecordisLocked
+                                       nil, //  TLafaktuDoEFakturFileNotExists
+                                       procedure(aFakturBelegKopf: IFakturBelegKopf)
+                                       begin
+                                         DoExportBelegDB(aFakturBelegKopf,
+                                                         mLafaktuBelegTyp,
+                                                         // TLafaktuDoFakturRecordisLocked
+                                                         procedure(E:EFakturRecordisLocked)
+                                                         begin
+                                                           // Datei-Lock vorhanden.
+                                                           mIsLocked := true;
+                                                         end,
+                                                         nil // TLafaktuDoEFakturFileNotExists
+                                                         );
+                                       end // <<< TDoAfterLoadBeleg
+                                       );
+          // Der Beleg konnte nicht geladen werden.
+          if not mIsGeladen
+          // Oder der es liegt ein Lock vor.
+          or mIsLocked
+          // Daher die Belegnummer in der Liste lassen, die später weiter unten wieder zurück in die Datei geschrieben wird.
+          then begin
+            Inc(i);
+            if not mIsGeladen
+            then fProtokoll.AddProtokollEintrag(Format('Ende --- Import - %s konnte nicht geladen werden!', [mBelegNr]))
+            else fProtokoll.AddProtokollEintrag(Format('Ende --- Import - %s ist gesperrt!', [mBelegNr]))
+          end
+          else begin
+            mBelegListe.Delete(i);
+            fProtokoll.AddProtokollEintrag(Format('Ende --- Import - %s importiert!', [mBelegNr]));
+          end; //if
+        except
+          on E:Exception
+          do begin
+            // Den Eintrag aus mBelegListe löschen, da er sonst bei jedem Durchlauf einen neuen Fehler-Eintrag erzeugen würde.
+            mBelegListe.Delete(i);
+            fProtokoll.AddFehlerlEintrag(Format('Ende --- Import - %s - Fehler beim Import! -> %s', [mBelegNr,E.Message]));
+          end;
         end;
-
-        mIsLocked := false;
-        mIsGeladen := LadeEinenBeleg(mBelegNrInt,
-                                     mLafaktuBelegTyp,
-                                     // TLafaktuDoFakturRecordisLocked
-                                     procedure(E:EFakturRecordisLocked)
-                                     begin
-                                       // Datei-Lock vorhanden.
-                                       mIsLocked := true;
-                                     end, // <<< TLafaktuDoFakturRecordisLocked
-                                     nil, //  TLafaktuDoEFakturFileNotExists
-                                     procedure(aFakturBelegKopf: IFakturBelegKopf)
-                                     begin
-                                       DoExportBelegDB(aFakturBelegKopf,
-                                                       mLafaktuBelegTyp,
-                                                       // TLafaktuDoFakturRecordisLocked
-                                                       procedure(E:EFakturRecordisLocked)
-                                                       begin
-                                                         // Datei-Lock vorhanden.
-                                                         mIsLocked := true;
-                                                       end,
-                                                       nil // TLafaktuDoEFakturFileNotExists
-                                                       );
-                                     end // <<< TDoAfterLoadBeleg
-                                     );
-        // Der Beleg konnte nicht geladen werden.
-        if not mIsGeladen
-        // Oder der es liegt ein Lock vor.
-        or mIsLocked
-        // Daher die Belegnummer in der Liste lassen, die später weiter unten wieder zurück in die Datei geschrieben wird.
-        then Inc(i)
-        else mBelegListe.Delete(i);
       end;//while
 
       if(mBelegListe.Count > 0)
@@ -2619,12 +2654,19 @@ begin
                          );
     except
       on E : Exception
-      do TEmail.StaticSendeEmailSMTP(E.Message,'Fehler in TLafaktuManager.DoAutoExport',TEmail.TEmailTyp.LafaktuExport);
+      do begin
+        fProtokoll.AddFehlerlEintrag(Format('Ende --- Import --- Fehler beim Import von %s', [mBelegNr]));
+      // TEmail.StaticSendeEmailSMTP(E.Message,'Fehler in TLafaktuManager.DoAutoExport',TEmail.TEmailTyp.LafaktuImport);
+      end;
     end;
   finally
     mBelegListe.Free;
     fAutoExport := False;
   end;
+
+  fProtokoll.SaveProtokoll;
+  fProtokoll.CheckProtokollOrdner;
+  fProtokoll.SendeFehler('Lafaktu-Import');
 end;
 
 procedure TLafaktuManager.DoBelegDatei(var aBelegDatei: Textfile; const aBelegDateiName: string; aOpenBelegDateiFn: TOpenBelegDateiFn);

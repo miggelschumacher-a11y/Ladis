@@ -63,7 +63,7 @@ begin
                              ,'Visio-Import'
                              ,'.prot' // Prot-Datei-Extension
                              ,30 // TageZurueck
-                             , 1000 // MaxProtZeilen
+                             , 100000 // MaxProtZeilen
                              ,uqfTag
                              ,'' // HeaderSuffix
                              ,'' // FooterSuffix
