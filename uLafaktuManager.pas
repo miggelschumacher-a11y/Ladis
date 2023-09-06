@@ -2721,7 +2721,7 @@ begin
   mBelegKopfOk := True;
   mNotEqualPosList:= TList<IFakturBelegPos>.Create;
   try
-    fLafaktuDB.AdoConnection.BeginTrans;
+    fLafaktuDB.LafaktuConPtr.BeginTrans;
     try
     //        Die Daten des Fakturkopfes aus Ladis werden mit denen aus der DB geprueft.
     //        Wenn sie gleich sind, wird mBelegKopfOk auf „true“ gesetzt, sonst auf „false“.
@@ -2746,7 +2746,7 @@ begin
       or not mBelegKopfOk
       then raise EFakturUngleich.Create('');
     //        Alles Ok
-      fLafaktuDB.AdoConnection.CommitTrans;
+      fLafaktuDB.LafaktuConPtr.CommitTrans;
 
       if (aBelegKopf.DbID = 0)
       then mActionStr := 'angelegt'
@@ -2761,7 +2761,7 @@ begin
     except
       on E : EFakturUngleich
       do begin
-        fLafaktuDB.AdoConnection.RollbackTrans;
+        fLafaktuDB.LafaktuConPtr.RollbackTrans;
 
         if(fAutoExport = true)
         then raise EFakturAutoExport.Create(E.Message);
@@ -2772,7 +2772,7 @@ begin
       on E : EFakturRecordisLocked
       do begin
         // Transaction-Rollback
-        fLafaktuDB.AdoConnection.RollbackTrans;
+        fLafaktuDB.LafaktuConPtr.RollbackTrans;
         // Datei-Lock vorhanden.
         if Assigned(aLafaktuDoFakturRecordisLocked)
         then begin
@@ -2785,7 +2785,7 @@ begin
       on E : EFakturFileNotExists
       do begin
         // Transaction-Rollback
-        fLafaktuDB.AdoConnection.RollbackTrans;
+        fLafaktuDB.LafaktuConPtr.RollbackTrans;
         // Die Datei für den Faktur-Beleg oder dessen Positionen-Datei sind nicht vorhanden
         if Assigned(aLafaktuDoEFakturFileNotExists)
         then begin
@@ -2798,7 +2798,7 @@ begin
       on E : Exception
       do begin
         trace('TLafaktuExportManager.DoExportPrim -> ' + E.Message);
-        fLafaktuDB.AdoConnection.RollbackTrans;
+        fLafaktuDB.LafaktuConPtr.RollbackTrans;
 
         if(fAutoExport = true)
         then raise EFakturAutoExport.Create(E.Message);

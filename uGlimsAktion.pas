@@ -73,10 +73,10 @@ begin
                              ,cProtokollDateiname
                              ,cProtokollExt
                              ,30 // TageZurueck
-                             , 1000 // MaxProtZeilen
+                             , 100000 // MaxProtZeilen
                              ,uqfTag
-                             ,''// HeaderSuffix
-                             ,''// FooterSuffix
+                             ,' --- Import-Start' // HeaderSuffix,
+                             ,' --- Import-Ende' // FooterSuffix
                              ,TEmail.TEmailTyp.ImportVonGLIMS
                              );
   fConnectionPtr := aConnection;
@@ -238,30 +238,17 @@ begin
           mGLimsImport.Import;
 
           if(mGLimsImport.FehlerListe.Count > 0)
-          then begin
-            fFehlerListe.Add(mGLimsImport.ImportProtHeader);
-            fFehlerListe.AddStrings(mGLimsImport.FehlerListe);
-            fFehlerListe.Add(mGLimsImport.ImportProtFooter);
-            // Leerzeile
-            fFehlerListe.Add('');
-          end;
+          then fProt.AddFehlerEintraege(mGLimsImport.FehlerListe);
 
           if(mGLimsImport.Info.Count > 0)
-          then begin
-            fprot.Protokoll.Add(mGLimsImport.ImportProtHeader);
-            fProt.Protokoll.AddStrings(mGLimsImport.Info);
-            fProt.Protokoll.Add(mGLimsImport.ImportProtFooter);
-            // Leerzeile
-            fProt.Protokoll.Add('');
-          end;
+          then fprot.AddProtokollEintraege(mGLimsImport.Info);
         end; //if
       finally
         mGLimsImport := nil;
       end;
     end; //for
 
-    if (fFehlerListe.Count > 0)
-    then SendFehlerMail;
+    fProt.SendeFehler('Fehler beim Import von GLIMS');
 
     if (fProt.Protokoll.Count > 0)
     then DoProtokoll;

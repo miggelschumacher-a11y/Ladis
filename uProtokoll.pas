@@ -48,6 +48,7 @@ type
     property ProtHeader: string read GetProtHeader;
     property ProtFooter: string read GetProtFooter;
     property EmailTyp: TEmail.TEmailTyp read fEmailTyp write fEmailTyp;
+    property FooterSuffix: string read fFooterSuffix write fFooterSuffix;
   end;
 
 
@@ -209,12 +210,12 @@ end;
 
 function TProtokoll.GetProtFooter: string;
 begin
-  result := GetProtDateTimeStr + Trim(fFooterSuffix);
+  result := GetProtDateTimeStr + fFooterSuffix;
 end;
 
 function TProtokoll.GetProtHeader: string;
 begin
-  result := GetProtDateTimeStr + Trim(fHeaderSuffix);
+  result := GetProtDateTimeStr + fHeaderSuffix;
 end;
 
 procedure TProtokoll.SaveProtokoll;
