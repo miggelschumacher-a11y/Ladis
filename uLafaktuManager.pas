@@ -2597,19 +2597,19 @@ begin
                                                            mIsLocked := true;
                                                          end,
                                                          nil // TLafaktuDoEFakturFileNotExists
-                                                         );
+                                                         );                                       EFakturUngleich or Exception
                                        end // <<< TDoAfterLoadBeleg
                                        );
           // Der Beleg konnte nicht geladen werden.
           if not mIsGeladen
-          // Oder der es liegt ein Lock vor.
+          // Oder es liegt ein Lock vor.
           or mIsLocked
           // Daher die Belegnummer in der Liste lassen, die später weiter unten wieder zurück in die Datei geschrieben wird.
           then begin
             Inc(i);
             if not mIsGeladen
             then fProtokoll.AddProtokollEintrag(Format('%s konnte nicht geladen werden!', [mBelegNrOrg]))
-            else fProtokoll.AddProtokollEintrag(Format('%s ist gesperrt!', [mBelegNrOrg]))
+            else fProtokoll.AddProtokollEintrag(Format('%s ist momentan gesperrt und wird später importiert!', [mBelegNrOrg]))
           end
           else begin
             mBelegListe.Delete(i);
