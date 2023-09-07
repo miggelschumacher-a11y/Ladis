@@ -64,8 +64,8 @@ begin
                              ,30 // TageZurueck
                              , 100000 // MaxProtZeilen
                              ,uqfTag
-                             ,'' // HeaderSuffix
-                             ,'' // FooterSuffix
+                             ,'Import - Start' // HeaderSuffix
+                             ,'Import - Ende' // FooterSuffix
                              ,TEmail.TEmailTyp.VisioImport
                              ,'Fehler --- Visio-Import' );
 end;

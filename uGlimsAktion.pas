@@ -149,8 +149,6 @@ begin
       do mStopZeit := mMaxStopZeit;
     end; //except
 
-//    TConvertDatum.Static_GetMinDateTimeStr;
-
     if FindFirst(OrigDirVz + 'LAB-IMPORT\AMPEL.ROT', faArchive, mSearchRec) = 0
     then begin
       Application.Terminate;

@@ -291,13 +291,23 @@ begin
 end;
 
 function TProtokoll.GetProtFooter: string;
+var
+  s: string;
 begin
-  result := GetProtDateTimeStr + fFooterSuffix;
+  s := Trim(fFooterSuffix);
+  if(s <> '')
+  then result := GetProtDateTimeStr + ' ' + s
+  else result := GetProtDateTimeStr;
 end;
 
 function TProtokoll.GetProtHeader: string;
+var
+  s: string;
 begin
-  result := GetProtDateTimeStr + fHeaderSuffix;
+  s := Trim(fHeaderSuffix);
+  if(s <> '')
+  then result := GetProtDateTimeStr + ' ' + s
+  else result := GetProtDateTimeStr;
 end;
 
 procedure TProtokoll.InsertHeader(aListe: TStringList; aIndex: Integer; aAuchWennLeer: Boolean = false);
@@ -310,7 +320,7 @@ end;
 
 procedure TProtokoll.ProtokollEnde;
 begin
-  if(Protokoll.Count - fProtokollHeaderLines - fProtokollFooterLines > 0)
+  if(fProtokollNettoLines > 0)
   then begin
     // Kein Footer bei leerer Liste
     AddFooterProtokoll(false);
@@ -324,6 +334,12 @@ end;
 
 procedure TProtokoll.ProtokollStart;
 begin
+  fProtokollFooterLines := 0;
+  fProtokollHeaderLines := 0;
+  fProtokollNettoLines := 0;
+  fFehlerListeFooterLines := 0;
+  fFehlerListeHeaderLines := 0;
+  fFehlerListeFooterNettoLines := 0;
   Protokoll.Clear;
   AddHeaderProtokoll();
   FehlerListe.Clear;
@@ -334,7 +350,7 @@ procedure TProtokoll.SaveProtokoll;
 var
   mFinalerDateiname : string;
 begin
-  if(Protokoll.Count - fProtokollHeaderLines - fProtokollFooterLines <= 0)
+  if(fProtokollNettoLines <= 0)
   then exit;
 
   ForceDirectories(Ordner);
@@ -343,7 +359,7 @@ begin
     TFile.AppendAllText(mFinalerDateiname,Protokoll.Text);
     Protokoll.Clear;
   except
-    // Es gab Probleme dem Schreiben in die Protkoll-Datei.
+    // Es gab Probleme beim Schreiben in die Protkoll-Datei.
     // Evtl. hat sie jemand geöffnet.
     // Die Daten in fProtokoll werden gelöscht, wenn mehr als 10000 Zeilen darin sind.   //
     if Protokoll.Count > MaxZeilen
@@ -356,7 +372,7 @@ var
   i : integer;
   mPara,mAdressen: TStringlist;
 begin
-  if(FehlerListe.Count - fFehlerListeHeaderLines - fFehlerListeFooterLines <= 0)
+  if(fFehlerListeFooterNettoLines <= 0)
   then exit;
 
   mPara := TStringlist.Create;
@@ -387,6 +403,7 @@ begin
     mAdressen.Free;
   end;
 end;
+
 
 
 
