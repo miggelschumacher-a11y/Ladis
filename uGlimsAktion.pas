@@ -16,7 +16,6 @@ type
       fProt: TProtokoll;
       fConnectionPtr: TAdoConnection;
     procedure SendFehlerMail;
-    procedure DoProtokoll;
     function GetProtokollOrdner: string;
   public
     type
@@ -78,6 +77,7 @@ begin
                              ,' --- Import-Start' // HeaderSuffix,
                              ,' --- Import-Ende' // FooterSuffix
                              ,TEmail.TEmailTyp.ImportVonGLIMS
+                             ,'Fehler beim Import von GLIMS'
                              );
   fConnectionPtr := aConnection;
 end;
@@ -114,8 +114,6 @@ var
   mSearchRec : TSearchRec;
   mMaxStopZeit : TDateTime;
 begin
-  fprot.Protokoll.Clear;
-  fprot.FehlerListe.Clear;
   fFehlerListe.Clear;
   repeat
     // Import-Aktionen aus Ini-Datei holen.
@@ -162,8 +160,7 @@ begin
     mGLimsImport := nil;
     mStartzeit := now;
 
-    fProt.AddHeaderProtokoll();
-    fProt.AddHeaderFehlerListe();
+    fProt.ProtokollStart();
 
     for mAktion := Low(TAktion) to High(TAktion) do
     begin
@@ -252,24 +249,13 @@ begin
       end;
     end; //for
 
-    fProt.SendeFehler('Fehler beim Import von GLIMS');
-
-    if (fProt.Protokoll.Count > 0)
-    then DoProtokoll;
+    fProt.ProtokollEnde();
 
     if(now >= mStopzeit)
     then break;
 
     sleep(mGLimsImportFrequenz);
   until false;
-end;
-
-procedure TGlimsAktion.DoProtokoll;
-begin
-  fProt.AddFooterProtokoll();
-  fProt.AddFooterFehlerListe();
-  fProt.SaveProtokoll;
-  fProt.CheckProtokollOrdner;
 end;
 
 function TGlimsAktion.GetProtokollOrdner: string;

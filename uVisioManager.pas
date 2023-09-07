@@ -66,7 +66,8 @@ begin
                              ,uqfTag
                              ,'' // HeaderSuffix
                              ,'' // FooterSuffix
-                             ,TEmail.TEmailTyp.VisioImport );
+                             ,TEmail.TEmailTyp.VisioImport
+                             ,'Fehler --- Visio-Import' );
 end;
 
 destructor TVisioManager.Destroy;
@@ -97,8 +98,7 @@ var
   end;
   //  --------
 begin
-  fProt.Protokoll.Clear;
-  fProt.FehlerListe.Clear;
+  fProt.ProtokollStart();
   mVisioZeile := TStringList.Create();
   mTmp:= TStringList.Create;
   mProbe:= TProbe.Create;
@@ -118,9 +118,6 @@ begin
     end;//if
 
     fVisioDB.Conn.Connected := true;
-
-    fProt.AddHeaderProtokoll();
-    fProt.AddHeaderFehlerListe();
 
     FillChar(mSearchRec,SizeOf(mSearchRec),0);
     mDateiHandle := FindFirst(fVisioOrdner + '*.tsv',faAnyFile, mSearchRec);
@@ -231,11 +228,7 @@ begin
     mProbe.Free;
     mTmp.Free;
     mVisioZeile.Free;
-    fProt.AddFooterProtokoll();
-    fProt.AddFooterFehlerListe();
-    fProt.SaveProtokoll;
-    fProt.CheckProtokollOrdner;
-    fProt.SendeFehler('Fehler --- Visio-Import');
+    fProt.ProtokollEnde();
   end;
 end;
 

@@ -167,7 +167,8 @@ begin
                                    ,uqfTag
                                    ,' --- Import-Start' // HeaderSuffix,
                                    ,' --- Import-Ende' // FooterSuffix
-                                   ,TEmail.TEmailTyp.LafaktuImport);
+                                   ,TEmail.TEmailTyp.LafaktuImport
+                                   ,'Fehler bei Lafaktu-Import');
 end;
 
 destructor TLafaktuManager.Destroy;
@@ -2508,8 +2509,6 @@ var
 begin
   fAutoExport := true;
   mIsOpened := False;
-  fProtokoll.Protokoll.Clear;
-  fProtokoll.FehlerListe.Clear;
   mBelegListe:= TStringlist.Create;
   try
     mBelegListe.Sorted := true;
@@ -2552,8 +2551,7 @@ begin
       if(mBelegListe.Count = 0)
       then exit;
 
-      fProtokoll.AddHeaderProtokoll();
-      fProtokoll.AddHeaderFehlerListe();
+      fProtokoll.ProtokollStart();
 
       i := 0;
       while ((i < mBelegListe.Count)
@@ -2667,11 +2665,7 @@ begin
     fAutoExport := False;
   end;
 
-  fProtokoll.AddFooterProtokoll();
-  fProtokoll.AddFooterFehlerListe();
-  fProtokoll.SaveProtokoll;
-  fProtokoll.CheckProtokollOrdner;
-  fProtokoll.SendeFehler('Lafaktu-Import');
+  fProtokoll.ProtokollEnde();
 end;
 
 procedure TLafaktuManager.DoBelegDatei(var aBelegDatei: Textfile; const aBelegDateiName: string; aOpenBelegDateiFn: TOpenBelegDateiFn);
