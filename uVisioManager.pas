@@ -1,4 +1,4 @@
-unit uVisioManager;
+ï»¿unit uVisioManager;
 
 interface
 
@@ -39,7 +39,7 @@ begin
   fVisioDateiDaten := TCsvReader.Create(nil);
   fVisioOrdner := TKonfigData.StaticLadeVisioOrdner;
 
-  // Prüfen ob, der Visio-Ordner exisitiert
+  // PrÃ¼fen ob, der Visio-Ordner exisitiert
   if not DirectoryExists(fVisioOrdner)
   then begin
     // Visio-Ordner exisitiert NICHT
@@ -47,7 +47,7 @@ begin
     then TEmail.StaticSendeEmailSMTP(ClassName +#13#10+'Visio-Ordner ist nicht gesetzt',
                                      'Visio-Import',
                                      TEmail.TEmailTyp.VisioImport)
-    else TEmail.StaticSendeEmailSMTP(Format(ClassName +#13#10+ 'Visio-Ordner (%s) für Importdaten nicht gefunden',[fVisioOrdner]),
+    else TEmail.StaticSendeEmailSMTP(Format(ClassName +#13#10+ 'Visio-Ordner (%s) fÃ¼r Importdaten nicht gefunden',[fVisioOrdner]),
                                      'Visio-Import',
                                      TEmail.TEmailTyp.VisioImport);
     exit;
@@ -97,6 +97,25 @@ var
     TryStrToInt(aValue,result);
   end;
   //  --------
+  procedure DoFehler(const aDateiname,aText:string);
+  var
+    mTextLines: TStringlist;
+  begin
+    fProt.AddFehlerEintrag(Format('Fehler beim Import von %s!',[aDateiname]));
+    mTextLines:= TStringlist.Create;
+    try
+      mTextLines.Text := aText;
+      fProt.AddFehlerEintraege(mTextLines);
+    finally
+      mTextLines.Free;
+    end;
+
+    FileMove(fVisioOrdner + mSearchRec.Name,
+             fVisioOrdner + 'Fehler\' + aDateiname,
+             true// Datei wird Ã¼berschrieben
+             );
+  end;
+  //  --------
 begin
   fProt.ProtokollStart();
   mVisioZeile := TStringList.Create();
@@ -104,13 +123,13 @@ begin
   mProbe:= TProbe.Create;
   mPollenanalyseData:=TPollenanalyseData.Create(nil, fVisioDB.Conn);
   try
-    // Prüfen ob, der Visio-Ordner exisitiert
+    // PrÃ¼fen ob, der Visio-Ordner exisitiert
     if not DirectoryExists(fVisioOrdner)
     then begin
       // Visio-Ordner exisitiert NICHT
       if (Trim(fVisioOrdner) = '')
       then s := ClassName +#13#10+'Visio-Ordner ist nicht gesetzt'
-      else s := Format(ClassName +#13#10+ 'Visio-Ordner (%s) für Importdaten nicht gefunden',[fVisioOrdner]);
+      else s := Format(ClassName +#13#10+ 'Visio-Ordner (%s) fÃ¼r Importdaten nicht gefunden',[fVisioOrdner]);
 
       fProt.AddProtokollEintrag(s);
       fProt.AddFehlerEintrag(s);
@@ -136,7 +155,7 @@ begin
 
           // Identifikation der PI
           if not TryStrToInt64(mPiStr,mPI)
-          then raise ELadisException.CreateFmt('Ungültige PI -> %s',[mPiStr]);
+          then raise ELadisException.CreateFmt('UngÃ¼ltige PI -> %s',[mPiStr]);
 
           // Probe per PI laden
           if not mProbe.LoadProbe(mPiStr)
@@ -144,9 +163,9 @@ begin
 
           // Identifikation der Analyse
           if not TryStrToInt(mPiZeileStr,mPiZeile)
-          then raise ELadisException.CreateFmt('Ungültige Analyse-Zeile -> %s',[mPiZeileStr]);
+          then raise ELadisException.CreateFmt('UngÃ¼ltige Analyse-Zeile -> %s',[mPiZeileStr]);
 
-          // AnalyseNr in Auftragszeile prüfen
+          // AnalyseNr in Auftragszeile prÃ¼fen
           if (mProbe.ProbePruefauftraege[mPiZeile].Art <= 0)
           then raise ELadisException.CreateFmt('PI -> Analyse-Nr. in Zeile %d ist nicht gesetzt!  -> %s',[mPiZeile]);
 
@@ -206,20 +225,16 @@ begin
               on E: Exception
               do begin
                 fVisioDB.Conn.RollbackTrans;
-                fProt.AddFehlerEintrag(Format('Fehler beim Import von %s!',[mSearchRec.Name]));
-                FileMove(fVisioOrdner + mSearchRec.Name,
-                         fVisioOrdner + 'Fehler\' + mSearchRec.Name,
-                         true// Datei wird überschrieben
-                         );
+                DoFehler(mSearchRec.Name,E.Message);
               end;
             end;
           end;//for
         except
           on E: Exception
-          do fProt.AddFehlerEintrag(E.Message);
+          do DoFehler(mSearchRec.Name,E.Message);
         end;//except
       finally
-        // Prüfen, ob es noch weitere Visio-Dateien gibt
+        // PrÃ¼fen, ob es noch weitere Visio-Dateien gibt
         mDateiHandle  := FindNext(mSearchRec);
       end;
     end; //while

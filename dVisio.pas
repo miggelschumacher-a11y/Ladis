@@ -68,7 +68,7 @@ begin
     prcDoVisioPolle.ExecProc;
   except
     on E: Exception
-    do ELadisException.Create('TVisioDB.DoPollenAuftrag'+#13#10+E.Message);
+    do raise ELadisException.Create('TVisioDB.DoPollenAuftrag'+#13#10+E.Message);
   end;
 end;
 
@@ -93,7 +93,7 @@ begin
     result := prcDoVisioImport.Parameters.ParamByName('@ReturnID').Value;
   except
     on E: Exception
-    do ELadisException.Create('TVisioDB.IU_VisioImport'+#13#10+E.Message);
+    do raise ELadisException.Create('TVisioDB.IU_VisioImport'+#13#10+E.Message);
   end;
 end;
 
@@ -202,7 +202,7 @@ begin
     result := prcDoVisioImport.Parameters.ParamByName('@ReturnID').Value;
   except
     on E: Exception
-    do ELadisException.Create('TVisioDB.IU_VisioImport'+#13#10+E.Message);
+    do raise ELadisException.Create('TVisioDB.IU_VisioImport'+#13#10+E.Message);
   end;
 end;
 
@@ -218,7 +218,7 @@ begin
     result := prcIU_VisioImportPolle.Parameters.ParamByName('@ReturnID').Value;
   except
     on E: Exception
-    do ELadisException.Create('TVisioDB.IU_VisioImportPolle'+#13#10+E.Message);
+    do raise ELadisException.Create('TVisioDB.IU_VisioImportPolle'+#13#10+E.Message);
   end;
 end;
 

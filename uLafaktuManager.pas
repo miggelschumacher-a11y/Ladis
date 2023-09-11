@@ -2597,7 +2597,7 @@ begin
                                                            mIsLocked := true;
                                                          end,
                                                          nil // TLafaktuDoEFakturFileNotExists
-                                                         );                                       EFakturUngleich or Exception
+                                                         );
                                        end // <<< TDoAfterLoadBeleg
                                        );
           // Der Beleg konnte nicht geladen werden.
