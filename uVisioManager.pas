@@ -159,7 +159,7 @@ begin
 
           // Probe per PI laden
           if not mProbe.LoadProbe(mPiStr)
-          then raise ELadisException.CreateFmt('Konnte Probe mit PI %s nicht finden! -> %s',[mPiStr]);
+          then raise ELadisException.CreateFmt('Konnte Probe mit PI %s nicht finden!',[mPiStr]);
 
           // Identifikation der Analyse
           if not TryStrToInt(mPiZeileStr,mPiZeile)
@@ -180,11 +180,6 @@ begin
                                               fVisioDateiDaten.GetValue('Name',i),
                                               fVisioDateiDaten.GetValue('Image',i),
                                               fVisioDateiDaten.GetValue('LayerData',i),
-                                              LocalStrToInt(fVisioDateiDaten.GetValue('SUM nectariferous plant and starch',i)),
-                                              LocalStrToInt(fVisioDateiDaten.GetValue('SUM Pollen of nectariferous plants',i)),
-                                              LocalStrToInt(fVisioDateiDaten.GetValue('SUM Pollen of nectarless plants',i)),
-                                              LocalStrToInt(fVisioDateiDaten.GetValue('TOTAL Pollen (incl. nectarless)',i)),
-                                              //LocalStrToInt(fVisioDateiDaten.GetValue('Count of (Starch, non-Pollen)',i)),
                                               Valr(fVisioDateiDaten.GetValue('starch %',i)),
                                               mPiStr
                                               );
@@ -195,14 +190,7 @@ begin
                 mAnzahl := 0;
                 TryStrToFloat(s, mAnzahl);
 
-                if(  (mAnzahl > 0)
-  //                   // Die folgenden Felder auch mit 0-Werten importieren
-  //                   or SameText(fVisioDateiDaten.Fieldnames[j],'starch %')
-  //                   or SameText(fVisioDateiDaten.Fieldnames[j],'SUM nectariferous plant and starch')
-  //                   or SameText(fVisioDateiDaten.Fieldnames[j],'SUM Pollen of nectariferous plants')
-  //                   or SameText(fVisioDateiDaten.Fieldnames[j],'SUM Pollen of nectarless plants')
-  //                   or SameText(fVisioDateiDaten.Fieldnames[j],'TOTAL Pollen (incl. nectarless)')
-                )
+                if(mAnzahl > 0)
                 then fVisioDB.IU_VisioImportPolle(mID,
                                                   fVisioDateiDaten.Fieldnames[j],
                                                   mAnzahl);

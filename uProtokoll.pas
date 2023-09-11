@@ -150,24 +150,24 @@ begin
                    fFehlerListeFooterLines,
                    aEintragFormat
                    );
+
   Inc(fFehlerListeFooterNettoLines,aEintraege.Count);
+
+  AddProtokollEintraege(aEintraege,
+                        aEintragFormat);
 end;
 
 procedure TProtokoll.AddFehlerEintrag(const aText: string; aEintragFormat: TProtokollEintrag = preKeinDatum);
 begin
-  AddEintragPrim(Protokoll,
-                 aText,
-                 fProtokollHeaderLines,
-                 fProtokollFooterLines,
-                 aEintragFormat);
-  Inc(fProtokollNettoLines);
-
   AddEintragPrim(FehlerListe,
                  aText,
                  fFehlerListeHeaderLines,
                  fFehlerListeFooterLines,
                  aEintragFormat);
   Inc(fFehlerListeFooterNettoLines);
+
+  AddProtokollEintrag(aText,
+                      aEintragFormat);
 end;
 
 procedure TProtokoll.AddFooter(aListe: TStringList; var aCountFooterLines: Integer; aAuchWennLeer: Boolean = false);
