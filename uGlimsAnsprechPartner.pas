@@ -436,7 +436,7 @@ begin
   FillChar(aLadisAnsprechpartner,SizeOf(aLadisAnsprechpartner),0);
   // Anrede
   s := Trim(aQuery.FieldByName('Titel').AsString);
-  SetStr(s,aLadisAnsprechPartner.Anrede,Math.Min(Length(s),SizeOf(aLadisAnsprechPartner.Anrede)));
+  SetStr(s,aLadisAnsprechPartner.Titel,Math.Min(Length(s),SizeOf(aLadisAnsprechPartner.Titel)));
   // Vorname
   s := Trim(aQuery.FieldByName('Vorname').AsString);
   SetStr(s,aLadisAnsprechPartner.Vorname,Math.Min(Length(s),SizeOf(aLadisAnsprechPartner.Vorname)));

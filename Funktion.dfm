@@ -354,8 +354,12 @@ object Main: TMain
           OnClick = est1Click
         end
       end
+      object mnVorblaetter: TMenuItem
+        Caption = 'Vorbl'#228'tter'
+        OnClick = mnVorblaetterClick
+      end
       object est2: TMenuItem
-        Caption = 'Test'
+        Caption = 'Benachrichtigungen'
         OnClick = est2Click
       end
       object mnProbenabschluss: TMenuItem

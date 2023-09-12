@@ -3,12 +3,6 @@ object KalenderData: TKalenderData
   Height = 273
   Width = 328
   object DB: TADOConnection
-    ConnectionString = 
-      'Provider=SQLOLEDB.1;Password=Winter2015!;Persist Security Info=T' +
-      'rue;User ID=ladis;Initial Catalog=Ladis;Data Source=EDEUBREAPP00' +
-      '3\SQLBRE03;Use Procedure for Prepare=1;Auto Translate=True;Packe' +
-      't Size=4096;Workstation ID=ESEBREPC041;Use Encryption for Data=F' +
-      'alse;Tag with column collation when possible=False'
     LoginPrompt = False
     Provider = 'SQLOLEDB.1'
     BeforeConnect = DBBeforeConnect

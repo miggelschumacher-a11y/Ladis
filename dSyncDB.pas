@@ -76,6 +76,11 @@ begin
   fProbe := TProbe.Create;
 end;
 
+procedure TSyncData.ConnectionBeforeConnect(Sender: TObject);
+begin
+  Connection.ConnectionString := DataDB.MainCon.ConnectionString;
+end;
+
 procedure TSyncData.DataModuleDestroy(Sender: TObject);
 begin
   fWhereSql.Free;
@@ -621,11 +626,6 @@ begin
   finally
     mSyncData.Free;
   end;
-end;
-
-procedure TSyncData.ConnectionBeforeConnect(Sender: TObject);
-begin
-  Connection.ConnectionString := DataDB.MainCon.ConnectionString;
 end;
 
 //function TSyncData.NeuPbVerlauf(aDatumZeitE, aDatumZeitL: TDatetime; aPbNr: Int64; aPbKorrNr, aPA: Integer; aPI: Int64; aUlfd, aAnalyseNr, aKundeNr, aLaborleiter, aPbWesen, aGenehmigt, aGenehmigtWer: Integer; aGenehmigtDat: TDatetime; const aKommentar: string; aTerminDatum: TDatetime; aAenderStatus: TGenehmigungAenderStatus): Integer;

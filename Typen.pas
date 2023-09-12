@@ -124,6 +124,8 @@ const MaxPruefAuftrag = 30;
       cOnPruefePB                     = cOnPruefauftragGeloescht      + 1;                            // MS 22.06.2022
       cOnAutoAction                   = cOnPruefePB                   + 1;                            // MS 03.03.2023
       cOnErrorAutoActionThread        = cOnAutoAction                 + 1;                            // MS 06.03.2023
+      cOnVorblaetterAuffrischen       = cOnErrorAutoActionThread      + 1;                            // MS 17.03.2023
+      cOnVorblattAnalysenAuffrischen  = cOnVorblaetterAuffrischen     + 1;                            // MS 21.03.2023
 
       cErlaubteLager : array[0..2] of string[20] = ('gekühlt','gefroren','Raum-Temperatur');
       cStandardTerminTage     = 5;

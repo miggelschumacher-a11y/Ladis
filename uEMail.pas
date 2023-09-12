@@ -6,13 +6,12 @@ uses
   System.SysUtils, System.Classes, IdBaseComponent, IdComponent,Forms,
   IdTCPConnection, IdTCPClient, IdExplicitTLSClientServerBase, IdMessageClient,
   IdSMTPBase, IdSMTP, IdMessage, IdAttachment,IdAttachmentFile,IdEMailAddress,
-  IdText,Controls,Data.DB, Data.Win.ADODB, TypInfo, Typen;
+  IdText,Controls,Data.DB, Data.Win.ADODB, TypInfo, dDb, Typen;
 
 type
   EKeineEmailAdresseVorhanden = class(Exception)
   end;
 
-  TAfterLoadEmailAdress = reference to procedure(aEmailDataset: TDataset);
 
   TEmail = class(TDataModule)
       exInsert: TADOQuery;
@@ -46,11 +45,12 @@ type
                 Bruker, // Kennzeichnet die Email-Adresse, die bei Fehlern im Zusammenhang mir den Bruker-PDF-Dateien aufgetreten sind.
                        // Sollte nur intern versendet werden!
                 VersandBCC, // Blind-Copy für den Versand.
-                LafaktuExport
+                LafaktuImport,
+                VisioImport
               );
   public
     const
-      cEmailTyp: array[TEmailTyp] of string[30] = ('Versand an Kunde', 'Versand-Intern', 'FTP an Kunde', 'PB-Versand', 'AnHeristoKunde', 'ParaCheckFehler', 'Prognose', 'ImportVonGLIMS', 'Bruker', 'Versand-BCC', 'Lafaktu-Export' );
+      cEmailTyp: array[TEmailTyp] of string[30] = ('Versand an Kunde', 'Versand-Intern', 'FTP an Kunde', 'PB-Versand', 'AnHeristoKunde', 'ParaCheckFehler', 'Prognose', 'ImportVonGLIMS', 'Bruker', 'Versand-BCC', 'Lafaktu-Import', 'Visio-Import' );
       cOrderBy = 'orderby';
       cParaAktiv = 'AKTIV';
       cParaEmailAdresse = 'EMAIL_ADRESSE';
@@ -61,7 +61,7 @@ type
     class function EmailSMTP(aMail: TStrings): Boolean; static;
     function ExtractEmailAdressen(const aQuelle: string; aEmailAdressen: TStringList; aDelimiter: ansichar): Boolean;
     function IU_Versand(const aEmailTyp, aEmailAdresse: string; aAktiv, aKundeNr: Integer; aAngelegtAm: TDatetime; const aAngelegtVon: string; aID: Integer = 0): Integer;
-    function LadeAdressenVersandBCC(aAfterLoadEmailAdress: TAfterLoadEmailAdress): Boolean;
+    function LadeAdressenVersandBCC(aAfterLoadEmailAdress: TAfterLoad): Boolean;
     function LadeEmailAdressen(aPara: TStrings): Integer; overload;
     class function LadeEmailAdressen(aPara: TStrings; aAdressen : TStringlist): Boolean; overload;
     procedure LoescheAdresse(aID: Integer);
@@ -86,7 +86,7 @@ type
     class function StaticExtractEmailAdressen(const aQuelle: string; aEmailAdressen: TStringList): Boolean; static;
     class function StaticIsEmailValid(const aEmailAdresse: string): Boolean; static;
     class procedure StaticFuelleKategorienListe(aKategorienListe: TStrings); static;
-    class function StaticLadeAdressenVersandBCC(aAfterLoadEmailAdress: TAfterLoadEmailAdress): Boolean; static;
+    class function StaticLadeAdressenVersandBCC(aAfterLoadEmailAdress: TAfterLoad): Boolean; static;
   end;
 
 implementation
@@ -96,7 +96,7 @@ implementation
 {$R *.dfm}
 
 uses
- Funktion, JclAnsiStrings,JclStrings, Calls, System.RegularExpressions, Sonstig, dDB, variants, uException, dKonfig;
+ Funktion, JclAnsiStrings,JclStrings, Calls, System.RegularExpressions, Sonstig, variants, uException, dKonfig;
 
 { TdEmail }
 
@@ -201,7 +201,7 @@ begin
   end;
 end;
 
-function TEmail.LadeAdressenVersandBCC(aAfterLoadEmailAdress: TAfterLoadEmailAdress): Boolean;
+function TEmail.LadeAdressenVersandBCC(aAfterLoadEmailAdress: TAfterLoad): Boolean;
 var
   mPara : TStringlist;
 begin
@@ -529,7 +529,7 @@ begin
   Result := TRegEx.IsMatch(aEmailAdresse, cEmailRegex);
 end;
 
-class function TEmail.StaticLadeAdressenVersandBCC(aAfterLoadEmailAdress: TAfterLoadEmailAdress): Boolean;
+class function TEmail.StaticLadeAdressenVersandBCC(aAfterLoadEmailAdress: TAfterLoad): Boolean;
 var
   mEmail : TEmail;
 begin
@@ -568,6 +568,9 @@ end;
 
 
 end.
+
+
+
 
 
 

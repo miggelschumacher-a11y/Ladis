@@ -30,7 +30,7 @@ type
 implementation
 
 uses
-  Data.Win.ADODB;
+  Data.Win.ADODB, Funktion;
 
 {
 ***************************************************************************************************************************************************************************************************************************************************** TKundeEx *****************************************************************************************************************************************************************************************************************************************************
@@ -72,7 +72,7 @@ class function TKundeEx.StaticKompletterAuftragInPB(aKundeNr: Integer): Boolean;
 var
   mKundeEx : TKundeEx;
 begin
-  mKundeEx := TKundeEx.Create();
+  mKundeEx := TKundeEx.Create(Main.CurrentConString);
   try
     result := mKundeEx.KompletterAuftragInPB(aKundeNr);
   finally
@@ -84,7 +84,7 @@ class function TKundeEx.StaticKundeAutoUnterschriftPB(aKundeNr: Integer): Boolea
 var
   mKundeEx : TKundeEx;
 begin
-  mKundeEx := TKundeEx.Create();
+  mKundeEx := TKundeEx.Create(Main.CurrentConString);
   try
     result := mKundeEx.KundeAutoUnterschriftPB(aKundeNr);
   finally
@@ -96,7 +96,7 @@ class procedure TKundeEx.StaticSucheKunde(aKundeNr: Integer);
 var
   mKundeEx : TKundeEx;
 begin
-  mKundeEx := TKundeEx.Create();
+  mKundeEx := TKundeEx.Create(Main.CurrentConString);
   try
     mKundeEx.SucheKunde(aKundeNr);
   finally
@@ -108,7 +108,7 @@ class function TKundeEx.StaticWirkstoffeInPB(aKundeNr: Integer): Boolean;
 var
   mKundeEx : TKundeEx;
 begin
-  mKundeEx := TKundeEx.Create();
+  mKundeEx := TKundeEx.Create(Main.CurrentConString);
   try
     result := mKundeEx.WirkstoffeInPB(aKundeNr);
   finally
@@ -120,7 +120,7 @@ class function TKundeEx.StaticZusatzInfoWeglassen(aKundeNr: Integer): Boolean;
 var
   mKundeEx : TKundeEx;
 begin
-  mKundeEx := TKundeEx.Create();
+  mKundeEx := TKundeEx.Create(Main.CurrentConString);
   try
     result := mKundeEx.ZusatzInfoWeglassen(aKundeNr);
   finally

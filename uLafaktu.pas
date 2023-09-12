@@ -76,7 +76,6 @@ type
     function GetNummer: Integer; stdcall;
     procedure LadisLoad(aJahr: Integer; aBelegTyp: TLafaktuBelegTyp; aBeforeLoadFn: TLadisBeforeLoadKopfFn; aLadisLoadFn: TLadisLoadKopfFn; aAbbruchFn: TLadisAbbruchKopfFn; aAfterLoadFn: TLadisAfterLoadKopfFn); overload;
     function LadisLoadBelegNr(aBelegNr: Integer; aBelegTyp: TLafaktuBelegTyp): Boolean; overload; stdcall;
-    function LadisLoadBelegNr1(aBelegNr, aJahr: Integer; aBelegTyp: TLafaktuBelegTyp): Boolean; stdcall;
     procedure SetJahr(Value: Integer);
     procedure SetLadisAuftrag(Value: AuftragType); stdcall;
     property BelegTyp: AnsiChar read GetBelegTyp;

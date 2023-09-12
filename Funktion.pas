@@ -277,6 +277,7 @@ type
     mnTestDB: TMenuItem;
     mnProduktionDB: TMenuItem;
     est2: TMenuItem;
+    mnVorblaetter: TMenuItem;
     mnProbenabschluss: TMenuItem;
     procedure Merke;
     procedure MerkeKeyDown(Sender: TObject; var Key: Word;
@@ -430,6 +431,7 @@ type
     procedure mnTestDBClick(Sender: TObject);
     procedure mnProduktionDBClick(Sender: TObject);
     procedure est2Click(Sender: TObject);
+    procedure mnVorblaetterClick(Sender: TObject);
     procedure mnProbenabschlussClick(Sender: TObject);
   private
     { Private-Deklarationen }
@@ -513,6 +515,7 @@ type
     fLafaktuExport     : boolean;                                               //MS 08.03.2023
     fEvalPA            : boolean;                                               //MS 24.04.2023
     fRepair            : boolean;                                               //MS 01.06.2023
+    fVisioImport       : boolean;                                               //MS 05.07.2023
     procedure ThreadBeenden(aThread : TBasisThread);
     class procedure LogEvent(const aLog : string);
     function CheckUniqueUser:Boolean;
@@ -548,7 +551,8 @@ uses
 // uPrintPDF,
  ShellApi, uWirkstoffForm,   System.IOUtils, uMitarbeiterOrdner, uKonfig, uPbVersandForm, uException, uLafaktuManager,
   Probe4, JclSysInfo, uPbVersand, uPruefsatz, Math, uLafaktuExportForm,
-  uPruefBrow, Kunden2, uGlimsImportForm, uMailManager, uAutoActionDB, uProbeManager, uLadisProgressForm, dDB, uMethodenManager;
+  uPruefBrow, Kunden2, uGlimsImportForm, uMailManager, uAutoActionDB, uProbeManager, uLadisProgressForm, uVorblattManager,
+  dDB, uMethodenManager, uVisioManager;
 
 
 {$R *.DFM}
@@ -1432,18 +1436,21 @@ begin
       then mCurrEnvironment := 'TestDB'
       else mCurrEnvironment := 'Release';
     end//if
-    else mCurrEnvironment := mIniFile.ReadString('Ladis','Umgebung', '');
+    else begin
+      if(StrFind('LADIS_DASI',UpperCase(ParamStr(0))) = 0)
+      then mCurrEnvironment := mIniFile.ReadString('Ladis','Umgebung', '');
+    end;//if
 //
-    if Trim(mCurrEnvironment) = 'Release' then
-    begin
-    // Bei 'Release' mit der Echt-DB arbeiten
-     FprpConnectionString01 := 'Provider=SQLOLEDB.1;Password=Winter2015!;Persist Security Info=True;User ID=ladis;Initial';
-     FprpConnectionString01 := FprpConnectionString01 + ' Catalog=LadisInSQL;Data Source=EDEUBREAPP003\SQLBRE03;Use Procedure for Prepare=1;Auto Translate=True;Packet Size=4096;Workstation ID=ESEBREPC041;Use Encryption for Data=False;Tag with column collation when possible=False';
-     FprpConnectionString02 := FprpConnectionString01;
-     prpDevMode := false;
+
+    if Trim(mCurrEnvironment) = 'Release'
+    then begin
+      // Bei 'Release' mit der Echt-DB arbeiten
+      FprpConnectionString01 := 'Provider=SQLOLEDB.1;Password=Winter2015!;Persist Security Info=True;User ID=ladis;Initial';
+      FprpConnectionString01 := FprpConnectionString01 + ' Catalog=LadisInSQL;Data Source=EDEUBREAPP003\SQLBRE03;Use Procedure for Prepare=1;Auto Translate=True;Packet Size=4096;Workstation ID=ESEBREPC041;Use Encryption for Data=False;Tag with column collation when possible=False';
+      FprpConnectionString02 := FprpConnectionString01;
+      prpDevMode := false;
     end
-    else
-    begin
+    else begin
       // sonst mit Test-DB.
       //currEnvironment := 'TestDB';
       // Ladis
@@ -1848,7 +1855,7 @@ var i,j : integer;
           if (PCListe[j].Belegt=1) and
               (not (Exp_Daten or FTP_Daten or FTP_Transfer or IMPORT_GLIMS
                     or INAUS_Dateien or XML_PBEXPORT or XML_PBEXPALL or LAFAKTU_BUCHUNG or fLafaktuExport or fEvalPA
-                    or XML_PDFBATCH or SENDTAGPINACHDB or fTagesstatistikInDB or fRepair )) //XF 30.09.2016
+                    or XML_PDFBATCH or SENDTAGPINACHDB or fTagesstatistikInDB or fRepair or fVisioImport )) //XF 30.09.2016
           then
             begin
               FileClose(fh); fh:=0;
@@ -1909,7 +1916,7 @@ begin
   setConnectionString;
   fLogUserData := TLogUserData.Create(self);
   fInfoTextListe := TInfoTextManager.Create;
-  fPbVersandManager := TPbVersandManager.Create(DataDB.MainCon,TPbVersandManager.StaticGetLocalOUT);
+  fPbVersandManager := TPbVersandManager.Create(DataDB.VersandCon,TPbVersandManager.StaticGetLocalOUT);
   //
   STOP_BEFEHL := false; //XF 08.05.2015
   //
@@ -2072,6 +2079,7 @@ begin
         fLafaktuExport := false;
         fEvalPA := false;
         fRepair := false;
+        fVisioImport := false;
         FIXPARA_PREIS_KUNDE := false;
         AUTO_ACTION := false;
         CLEAN_RESULTS := false;
@@ -2102,6 +2110,8 @@ begin
             if st='/LAFAKTU_EXPORT' then fLafaktuExport := True;                //MS 08.03.2023
             if st='/EVAL_PA' then fEvalPA := True;                              //MS 24.04.2023
             if st='/REPARATUR' then fRepair:= True;                             //MS 01.06.2023
+            if st='/VISIO_IMPORT' then fVisioImport:= True;                     //MS 05.07.2023
+
 
 
 //XF 17.12.2014 Beginn
@@ -2154,6 +2164,7 @@ begin
                   and not fLafaktuExport
                   and not fEvalPA
                   and not fRepair
+                  and not fVisioImport
                   and not FIXPARA_PREIS_KUNDE
                   and not CLEAN_RESULTS
                   and not AUTO_ACTION
@@ -2249,6 +2260,7 @@ begin
      (not fLafaktuExport) and
      (not fEvalPA) and
      not fRepair and
+     not fVisioImport and
      (not AUTO_ACTION) and
      (not PAKET_INIT) and
      (not SENDTAGPINACHDB) then
@@ -3037,6 +3049,7 @@ begin
      or fLafaktuExport // MS 08.03.2023
      or fEvalPA // MS 24.04.2023
      or fRepair // MS 01.06.2023
+     or fVisioImport // MS 05.07.2023
      or (INAUS_Dateien)
      or (XML_PBEXPORT)
      or (XML_PDFBATCH)
@@ -3083,6 +3096,7 @@ begin
 
       if prpDevMode
       and (Zugriff.Nummer <= 0 )
+      and (Legitimation <> -2) // Nicht Abbrechen geklickt
       then begin
         Zugriff.Nummer := 995;
         Legitimation := Zugriff.Nummer;
@@ -3142,7 +3156,7 @@ begin
   if (not Exp_Daten) and (not FTP_Daten) and (not FTP_Transfer) and (not INAUS_Dateien) and
      (not XML_PBEXPORT) and (not XML_PDFBATCH) and (not SENDTAGPINACHDB)
      and (not IMPORT_GLIMS) and (not LAFAKTU_BUCHUNG) and not fTagesstatistikInDB and not fLafaktuExport
-     and not fEvalPA and fRepair then
+     and not fEvalPA and not fRepair and not fVisioImport then
   begin
     if (Legitimation=-1) and (Passwort.Zugriff.Nummer=0) then
     begin
@@ -3421,6 +3435,13 @@ begin
     exit;
   end;  //if
 
+  if fVisioImport then
+  begin
+    TVisioManager.StaticImportVisio();
+    Close;
+    Application.Terminate;
+    exit;
+  end;  //if
 
   if LAFAKTU_BUCHUNG then
   begin
@@ -4065,6 +4086,17 @@ end;
 procedure TMain.mnTestDBClick(Sender: TObject);
 begin
   setConnectionString(false); // false -> Kein Init-Call
+end;
+
+procedure TMain.mnVorblaetterClick(Sender: TObject);
+begin
+  TVorblattManager.StaticShowVorblatt(false, // aOkButtonVisible
+                                      0, // aAnalyseID
+                                      0, // aAnalyseVorblattID
+                                      false, // aShowModal
+                                      Handle, // aCallerHandle
+                                      'Vorblätter'
+                                      );
 end;
 
 procedure TMain.mnWirkstoffVerwaltungClick(Sender: TObject);
@@ -19326,6 +19358,7 @@ begin
   mDatumPara := TStringList.Create;
   try
     mDatumPara.Text := Trim(ParamStr(4));
+    // Beispiel-Format: /Datum=20230608 -> 08.06.2023
     s := Trim(mDatumPara.Values['/Datum']);
     if (s <> '')
     then begin

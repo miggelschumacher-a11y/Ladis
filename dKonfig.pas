@@ -8,7 +8,7 @@ uses
 type
   TKonfigData = class(TDataModule)
       DB: TADOConnection;
-    qrKonfig: TADOQuery;
+      qrKonfig: TADOQuery;
     procedure DBBeforeConnect(Sender: TObject);
   public
     type
@@ -18,8 +18,12 @@ type
       cKlassifikation01: Array[TKlassifikation01] of string[20] = ('Keine','CEO');
     function LadeCEO(aBisDatum: TDateTime = 0): string;
     function LadeDaten(aBisDatum: TDateTime; aKlassifikation01: TKlassifikation01; aLadeAktuellenCEO: Boolean; aQuery: TADOQuery = nil): Boolean;
+    function LadeOrdner(aQuery: TADOQuery = nil): Boolean;
     class function StaticLadeCEO(aBisDatum: TDateTime = 0): string;
+    class function StaticLadeVisioOrdner: string;
+    procedure MakeOrdnerSql(aQuery: TADOQuery);
     procedure MakeSql(aQuery: TADOQuery; aLadeAktuellenCEO: Boolean);
+    function LadeVisioOrdner: string;
   end;
 
 implementation
@@ -88,6 +92,41 @@ begin
   result := not mQuery.IsEmpty;
 end;
 
+function TKonfigData.LadeOrdner(aQuery: TADOQuery = nil): Boolean;
+var
+  mQuery: TADOQuery;
+begin
+  if Assigned(aQuery)
+  then mQuery := aQuery
+  else mQuery := qrKonfig;
+
+  MakeOrdnerSql(mQuery);
+//  LadisSaveToFile(mQuery.Sql.Text);
+  mQuery.Open;
+  result := not mQuery.IsEmpty;
+end;
+
+function TKonfigData.LadeVisioOrdner: string;
+begin
+  LadeOrdner(qrKonfig);
+  result := qrKonfig.FieldByName('VisioOrdner').AsString;
+end;
+
+procedure TKonfigData.MakeOrdnerSql(aQuery: TADOQuery);
+begin
+  aQuery.Sql.Clear;
+  aQuery.Sql.Add('select top 1');
+  aQuery.Sql.Add('ID');
+  aQuery.Sql.Add(',ArchivOrdner');
+  aQuery.Sql.Add(',EmailTemplateFileDE');
+  aQuery.Sql.Add(',EmailTemplateFileEN');
+  aQuery.Sql.Add(',ArchivOrdnerIntervall');
+  aQuery.Sql.Add(',BrukerOrdner');
+  aQuery.Sql.Add(',VisioOrdner');
+  aQuery.Sql.Add('from Konfig');
+  aQuery.Sql.Add('where 1=1');
+end;
+
 procedure TKonfigData.MakeSql(aQuery: TADOQuery; aLadeAktuellenCEO: Boolean);
 begin
   aQuery.Sql.Clear;
@@ -131,7 +170,21 @@ begin
   end;
 end;
 
+class function TKonfigData.StaticLadeVisioOrdner: string;
+var
+  mKonfigData : TKonfigData;
+begin
+  mKonfigData := TKonfigData.Create(nil);
+  try
+    result := mKonfigData.LadeVisioOrdner;
+  finally
+    mKonfigData.Free;
+  end;
+end;
+
 end.
+
+
 
 
 

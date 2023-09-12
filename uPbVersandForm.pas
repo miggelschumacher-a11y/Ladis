@@ -87,9 +87,9 @@ type
       JvPanel6: TJvPanel;
       Label12: TLabel;
       DBMemo3: TDBMemo;
-    JvPanel7: TJvPanel;
-    DBMemo4: TDBMemo;
-    Label13: TLabel;
+      JvPanel7: TJvPanel;
+      DBMemo4: TDBMemo;
+      Label13: TLabel;
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
     procedure btnOrdnerDurchSuchenClick(Sender: TObject);
     function grdAnalyseCheckIfBooleanField(Grid: TJvDBGrid; Field: TField; var StringForTrue, StringForFalse: string): Boolean;

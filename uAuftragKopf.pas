@@ -36,7 +36,6 @@ type
     procedure LadisLoad(aJahr: Integer; aBelegTyp: TLafaktuBelegTyp; aBeforeLoadFn: TLadisBeforeLoadKopfFn; aLadisLoadFn: TLadisLoadKopfFn; aAbbruchFn: TLadisAbbruchKopfFn; aAfterLoadFn: TLadisAfterLoadKopfFn); overload;
     function LadisLoadBelegNr(aBelegNr: Integer; aBelegTyp: TLafaktuBelegTyp): Boolean; overload; stdcall;
     function LadisLoadBelegNr(aBelegNr: Integer; aBelegTyp: TLafaktuBelegTyp; var aLadisFakturAuftrag: AuftragType): Boolean; overload; stdcall;
-    function LadisLoadBelegNr1(aBelegNr, aJahr: Integer; aBelegTyp: TLafaktuBelegTyp): Boolean; stdcall;
     procedure LadisSave(aSatzNr: Integer; aFileStream: TFileStream = nil);
     procedure SetDbID(Value: Integer); stdcall;
     procedure SetLadisAuftrag(Value: AuftragType); stdcall;
@@ -240,11 +239,6 @@ begin
   finally
     fLadisKopfData.LadisFakturAuftragType := aLadisFakturAuftrag;
   end;
-end;
-
-function TAuftragKopf.LadisLoadBelegNr1(aBelegNr, aJahr: Integer; aBelegTyp: TLafaktuBelegTyp): Boolean;
-begin
-  // TODO -cMM : Interface wizard: Implement interface method
 end;
 
 procedure TAuftragKopf.LadisSave(aSatzNr: Integer; aFileStream: TFileStream = nil);

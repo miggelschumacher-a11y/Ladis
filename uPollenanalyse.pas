@@ -48,10 +48,10 @@ type
     qrKonfig: TADOQuery;
     qrPDF02: TADOQuery;
     qrMaxID: TADOQuery;
-    Connection: TADOConnection;
-    procedure DataModuleCreate(Sender: TObject);
+    DB: TADOConnection;
+    ADOQuery1: TADOQuery;
     procedure DataModuleDestroy(Sender: TObject);
-    procedure ConnectionBeforeConnect(Sender: TObject);
+    procedure DBBeforeConnect(Sender: TObject);
   private
     FFilenames: TStringList;
     fConnectionPtr: TAdoConnection;
@@ -79,6 +79,7 @@ type
     function LadeMaxID(aPI : Int64; aStatus : TStatus;out oMaxRef : Cardinal): Int64;
     procedure SavePDFtoFile(const aOrdner : string; aPara : TStringlist; aAnalyseNr : Integer; aSprache : TSprache); overload;
     procedure SavePDFtoFile(const aOrdner : string; aPara : TStringlist; aAnalyseNr : Integer; aSprachen : array of TSprache); overload;
+    function LadePerPIundAnalyse(const aPI: string; aAnalyseNr: Integer): Integer;
     property prpFilenames: TStringList read FFilenames;
   end;
 
@@ -106,10 +107,11 @@ end;
 constructor TPollenanalyseData.Create(aOwner: TComponent; aConnection: TAdoConnection = nil);
 begin
   inherited Create(aOwner);
+  FFilenames := TStringlist.Create;
 
   if Assigned(aConnection)
   then fConnectionPtr := aConnection
-  else fConnectionPtr := Connection;
+  else fConnectionPtr := DB;
 
   qrPDF01.Connection := fConnectionPtr;
   qrPDF02.Connection := fConnectionPtr;
@@ -117,30 +119,26 @@ begin
   qrMaxID.Connection := fConnectionPtr;
 end;
 
-procedure TPollenanalyseData.ConnectionBeforeConnect(Sender: TObject);
-begin
-  Connection.ConnectionString := DataDB.MainCon.ConnectionString;
-end;
-
-procedure TPollenanalyseData.DataModuleCreate(Sender: TObject);
-begin
-  FFilenames := TStringlist.Create;
-end;
-
 procedure TPollenanalyseData.DataModuleDestroy(Sender: TObject);
 begin
   FFilenames.Free;
 end;
 
+procedure TPollenanalyseData.DBBeforeConnect(Sender: TObject);
+begin
+  fConnectionPtr.ConnectionString := Main.CurrentConString;
+end;
+
 function TPollenanalyseData.ExecuteQuery(aQuery : TADOQuery; aPara: TStringlist): Int64;
 var
   mInt64: int64;
+  mAnalyseNr: integer;
 begin
   result := 0;
   try
     aQuery.Close;
     aQuery.sql.Clear;
-    aQuery.sql.Add('select a.*, b.pi ');
+    aQuery.sql.Add('select a.*, b.pi, b.ID as PollenanalysePI_ID ');
     aQuery.sql.Add('from [dbo].[PollenAnalyseMst] a ');
     aQuery.sql.Add('join [dbo].[PollenanalysePI] b on b.id = a.Fk_PollenanalysePI ');
     aQuery.sql.Add('where 1=1 ');
@@ -171,15 +169,20 @@ begin
       aQuery.Parameters.ParamByName('PI').Value := mInt64;
     end;
 
+    if(aPara.Values['AnalyseNr'] <> '')then
+    begin
+      aQuery.sql.Add('and b.AnalyseNr = :AnalyseNr');
+      TryStrToInt(aPara.Values['AnalyseNr'],mAnalyseNr);
+      aQuery.Parameters.ParamByName('AnalyseNr').Value := mAnalyseNr;
+    end;
+
     aQuery.Prepared := true;
     aQuery.Open;
-    if not aQuery.IsEmpty then
-      result := aQuery.FieldByName('ID').AsLargeInt;
+    if not aQuery.IsEmpty
+    then result := aQuery.FieldByName('ID').AsLargeInt;
   except
-    on E : Exception do
-    begin
-      LadisMessage(E.Message, mtWarning );
-    end;
+    on E : Exception
+    do raise ELadisException.Create('TPollenanalyseData.ExecuteQuery'+#13#10+E.Message);
   end;
 end;
 
@@ -241,6 +244,22 @@ begin
   TryStrToInt64(qrMaxID.FieldByName('MAX_REFERENZ').AsString, mMaxRef);
   oMaxRef := Cardinal(mMaxRef);
   result := qrMaxID.FieldByName('MAX_ID').AsInteger;
+end;
+
+function TPollenanalyseData.LadePerPIundAnalyse(const aPI: string; aAnalyseNr: Integer): Integer;
+var
+  mPara : TStringlist;
+begin
+  mPara := TStringlist.Create;
+  try
+    mPara.Values['PI'] := aPI;
+    mPara.Values['AnalyseNr'] := IntToStr(aAnalyseNr);
+
+    ExecuteQuery(qrPDF02,mPara);
+    result := qrPDF02.FieldByName('PollenanalysePI_ID').AsInteger;
+  finally
+    mPara.Free;
+  end;
 end;
 
 function TPollenanalyseData.ladePI(aPara : TStringlist): Int64;
@@ -498,7 +517,6 @@ begin
     then aFileNames.Assign(mPollenanalyseData.prpFilenames);
   finally
     mPara.Free;
-    mPollenanalyseData.Free;
   end;
 end;
 
@@ -622,11 +640,16 @@ end.
 
 
 
+<<<<<<< HEAD
 
 
 
 
 
 
+
+
+=======
+>>>>>>> master
 
 

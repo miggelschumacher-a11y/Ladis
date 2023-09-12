@@ -42,7 +42,7 @@ uses
   Typen, Sonstig, Calls, NeuFrage, NetzIO, DruFrage, CheckLst, Bemerkung,
   BemerkungText, uPruefSatz,
   uUniLabCSV, ShellApi, uPDF, uPoaPara, dC13, JvExStdCtrls, JvEdit, uZusatzInfo,
-  JvExButtons, JvBitBtn, Vcl.DBCtrls, JvMenus, JvCombobox,
+  JvExButtons, JvBitBtn, Vcl.DBCtrls, JvMenus, JvCombobox,dNMR,
   System.Generics.Collections, System.Generics.Defaults, uMesswertExDB, dSyncDB,
   uMesswertEx, Vcl.Mask, JvExMask, JvToolEdit, JvMaskEdit, JvCheckBox;
 
@@ -205,7 +205,7 @@ type
   private
     type
       TAendereStatus = procedure (aMail: TStrings) of object;
-      TImportCheckFn = function (aPI: Int64; var aPSatz: PruefType; aAenderungen: TStrings): Boolean of object;
+      TImportCheckFn = function (var aPSatz: PruefType; aAenderungen: TStrings): Boolean of object;
   private
     const
       cPruefGrid_lfd = 0;
@@ -219,6 +219,8 @@ type
       cPruefGrid_Meth = cPruefGrid_MaxWert + 1;
       cPruefGrid_ColCount = cPruefGrid_Meth + 1;
     var
+      fC13data: TC13data;
+      fNMR_Data: TNMR_Data;
       fLastActiveRow: Integer;
       fActiveCol: Integer;
       fZusatzInfo: TZusatzInfo;
@@ -281,7 +283,7 @@ implementation
 
 uses Druck1, Funktion, Kunden2, Auswert, Combo, InFeld, MemoText, Match,
   GridEin, variants, System.TypInfo, DB,
-  uStapelVerarbeitung, uExportToSqlDB, probe2, dNMR, uEvalDB, uKunde, Math,
+  uStapelVerarbeitung, uExportToSqlDB, probe2, uEvalDB, uKunde, Math,
   uNummernliste, uWirkstoffForm, uWirkstoffDocManager,
   uWirkstoffProbenAnalyse, uWirkstoffAnalyse, uWirkstoff, uConvertDatum,
   uLaborDatum, uKundeEx, uAnalyse, JclStrings,
@@ -293,7 +295,7 @@ uses Druck1, Funktion, Kunden2, Auswert, Combo, InFeld, MemoText, Match,
   *************************************************************************************************************************************************************************************************************************************************** TPruefEinzel ***************************************************************************************************************************************************************************************************************************************************
 }
 {
-************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************* TPruefEinzel *************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
+*************************************************************************************************************************************************************************************************************************************************** TPruefEinzel ***************************************************************************************************************************************************************************************************************************************************
 }
 procedure TPruefEinzel.Abbruch(Sender: TObject);
 var
@@ -562,10 +564,12 @@ begin
 end;
 
 procedure TPruefEinzel.C13_AendereStatus(aMail: TStrings);
+var
+  i : integer;
 begin
-  TC13data.SetzeStatusEx(TC13data.FindAnalyseInPI_Ex(ValI(prpPI_Nr),
-                         PSatz.Analyseart, [TC13data.TStatus.Nicht_Uebernommen,
-                         TC13data.TStatus.Uebernommen]), TC13data.TStatus.In_Ladis_Geaendert);
+  i := fC13data.FindAnalyseInPI(PSatz.Analyseart);
+  if(i > 0)
+  then fC13data.SetzeStatus(i,TC13data.TStatus.In_Ladis_Geaendert);
 
   TC13data.SendMailEx(aMail);
 end;
@@ -777,9 +781,8 @@ begin
   mNMR_Data := TNMR_Data.create(nil);
   mC13data := TC13data.create(nil);
   try
-    result := CheckImportPrim(mNMR_Data.PruefeAenderungen,
-      self.NMR_AendereStatus) and CheckImportPrim(mC13data.C13PruefeAenderungen,
-      self.C13_AendereStatus);
+    result :=     CheckImportPrim(mNMR_Data.PruefeAenderungen,self.NMR_AendereStatus)
+              and CheckImportPrim(mC13data.C13PruefeAenderungen,self.C13_AendereStatus);
   finally
     mC13data.Free;
     mNMR_Data.Free;
@@ -802,7 +805,7 @@ begin
   mMail := TStringlist.create;
   try
     mPI := ValI(prpPI_Nr);
-    if aCheckFn(mPI, PSatz, mAenderungen) then
+    if aCheckFn(PSatz, mAenderungen) then
     begin
       mMail.Values['From'] := Zugriff.Email;
       mMail.Values['subject'] :=
@@ -1357,7 +1360,7 @@ begin
     LoadAll;
     //
     LogExportPB2Web(PSatz, KuNr);
-    TExportToSqlDB_Data.DoExport(Data, PSatz, Ulfd, psnr);
+    TExportToSqlDB_Data.StaticDoExport(Data, PSatz, Ulfd, psnr);
     //
     if Data.PruefAuftrag[Ulfd].PbDat > 0
     then PbLabel.Caption := cxPB + GetPiKey(Data.PruefAuftrag[Ulfd].PbDat,Data.PruefAuftrag[Ulfd].PbLfd);
@@ -1519,11 +1522,8 @@ begin
       if fMesswertExListe.Find(fPI64, Ulfd, I, mTmpList) then
       begin
         if (TMesswertEx(mTmpList.First).MaxWert = TMesswertEx.StaticMaxWertNull)
-        then
-          PruefGrid.Cells[cPruefGrid_MaxWert, I] := ''
-        else
-          PruefGrid.Cells[cPruefGrid_MaxWert, I] :=
-            Strr(mTmpList.First.MaxWert);
+        then PruefGrid.Cells[cPruefGrid_MaxWert, I] := ''
+        else PruefGrid.Cells[cPruefGrid_MaxWert, I] := Strr(mTmpList.First.MaxWert);
 
         // if(mTmpList.First.Digits = TMesswertEx.StaticDigitNull)
         // then PruefGrid.Cells[cPruefGrid_Digits,i] := IntToStr(Ansatz.Teil[i].dpV)
@@ -1742,10 +1742,12 @@ end;
 
 procedure TPruefEinzel.NMR_AendereStatus(aMail: TStrings);
 begin
-  TNMR_Data.SetzeStatusEx(TNMR_Data.LadePI(ValI(prpPI_Nr), PSatz.Analyseart,
-    [TNMR_Data.TStatus.NichtUebernommen, TNMR_Data.TStatus.Uebernommen]),
-    TNMR_Data.TStatus.In_Ladis_Geaendert);
-  TNMR_Data.SendMailEx(aMail);
+  if(fNMR_Data.qrMessung.FieldByName('ID').AsInteger > 0)
+  then begin
+    fNMR_Data.SetzeStatus(fNMR_Data.qrMessung.FieldByName('ID').AsInteger,
+                          TNMR_Data.TStatus.In_Ladis_Geaendert);
+    TNMR_Data.SendMailEx(aMail);
+  end;
 end;
 
 procedure TPruefEinzel.OnAfterExit(var Msg: TMessage);
@@ -2423,8 +2425,7 @@ begin
 
         // mMaxWert und mDigits in Liste eintragen
         TryStrToInt64(prpPI_Nr, fPI64);
-        fMesswertExListe.AddOrUpdate(fPI64, Ulfd, j, mMaxWert,
-          PSatz.BestGrenzen[j].dp);
+        fMesswertExListe.AddOrUpdate(fPI64, Ulfd, j, mMaxWert,PSatz.BestGrenzen[j].dp);
         // fMesswertExListe.AddOrUpdate(fPI64, Ulfd,j, mMaxWert, mDigits);
 
         // MD 06.11.2012 Beginn
@@ -2667,6 +2668,8 @@ var
   mPruefEingangsStatus: TStringlist;
   mOrgGenehmigtClickFn: TNotifyEvent;
 begin
+  fC13data:= TC13data.Create(self);
+  fNMR_Data:= TNMR_Data.Create(self);
   fZusatzInfo.LadeZusatzInfoUlfd(ValI(prpPI_Nr), PSatz.Ulfd);
   SetWirkstoff();
   kn := Calls.GetKuNrFuerAuftrag(Ulfd, Data);
@@ -2718,15 +2721,8 @@ begin
   try
     Calls.GetZugriffKuerzelStl(Stl, true); // MD 18.01.2012
     Stl.Sort;
-    for I := 0 to Stl.Count - 1 do
-    begin
-      if true then
-        st := Stl[I];
-      j := Pos(' ', st);
-      if j > 0 then
-        Delete(st, j + 1, 3); // MD 05.11.2013
-      Stl[I] := st; // ohne Nummer vorneweg gespeichert
-    end;
+    for I := 0 to Stl.Count - 1
+    do Stl[I] := StrRemoveChars(Stl[I], cZiffern);
 
     BeginnPersonKuerzelBox.Items.Clear;
     BeginnPersonKuerzelBox.Items.Add('');
@@ -2765,8 +2761,7 @@ begin
       fSeek(fZugriff, I);
       fRead(fZugriff, hZugriff);
       if (hZugriff.Nummer > 0) and (hZugriff.Laborleiter = 1) then
-        Stl.Add(stri(hZugriff.Nummer) + '=' + Strip(hZugriff.Vorname) + ' ' +
-          Strip(hZugriff.Nachname) + '|' + Strip(hZugriff.Funktion));
+        Stl.Add(stri(hZugriff.Nummer) + '=' + Strip(hZugriff.Vorname) + ' ' +  Strip(hZugriff.Nachname) + '|' + Strip(hZugriff.Funktion));
     end;
     // GetStlFromBuffer(Fix.FixData.UnterschriftPruef_,Sizeof(Fix.FixData.UnterschriftPruef_),Stl);
     if Stl.Count = 0 then
@@ -2943,6 +2938,10 @@ begin
   Load;
 
   TryStrToInt64(prpPI_Nr, mPI64);
+  fNMR_Data.LadePI(mPI64);
+  fNMR_Data.FindAnalyseInMessung(PSatz.Analyseart);
+  fC13data.LadePI(mPI64);
+  fC13data.FindAnalyseInPI(PSatz.Analyseart);
   fGenehmigungSyncDB.LadeProbe(mPI64,
                                [] // Alle -> TGenehmigungAenderStatus
                                );
@@ -3204,7 +3203,9 @@ begin
     begin
       try
         TdUniLabSql.StaticSend2WorklistLOG(GetPiKey(Data.PiDat, Data.PiLfd),
-          Ulfd, Data.PruefAuftrag[Ulfd].Art, Zugriff.Kuerzel);
+                                           Ulfd,
+                                           Data.PruefAuftrag[Ulfd].Art,
+                                           Zugriff.Kuerzel);
       except
         on E: Exception do
         begin
@@ -3984,4 +3985,5 @@ end;
 // MD 18.10.2011 Ende
 { s.d.g. }
 end.
+
 

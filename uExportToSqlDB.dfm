@@ -2,21 +2,15 @@ object ExportToSqlDB_Data: TExportToSqlDB_Data
   OldCreateOrder = False
   Height = 284
   Width = 393
-  object DB: TADOConnection
-    ConnectionString = 
-      'Provider=SQLOLEDB.1;Password=Winter2015!;Persist Security Info=T' +
-      'rue;User ID=ladis;Initial Catalog=Test_Ladis;Data Source=EDEUBRE' +
-      'APP003\SQLBRE03;Use Procedure for Prepare=1;Auto Translate=True;' +
-      'Packet Size=4096;Workstation ID=ESEBREPC041;Use Encryption for D' +
-      'ata=False;Tag with column collation when possible=False'
+  object Conn: TADOConnection
     LoginPrompt = False
     Provider = 'SQLOLEDB.1'
-    BeforeConnect = DBBeforeConnect
+    BeforeConnect = ConnBeforeConnect
     Left = 72
     Top = 48
   end
   object qrProbe: TADOQuery
-    Connection = DB
+    Connection = Conn
     CursorType = ctStatic
     Parameters = <
       item
@@ -77,7 +71,7 @@ object ExportToSqlDB_Data: TExportToSqlDB_Data
     Top = 96
   end
   object qrPruef: TADOQuery
-    Connection = DB
+    Connection = Conn
     Parameters = <
       item
         Name = 'PiNr'
@@ -152,7 +146,7 @@ object ExportToSqlDB_Data: TExportToSqlDB_Data
     Top = 160
   end
   object prProbePruefauftrag: TADOQuery
-    Connection = DB
+    Connection = Conn
     Parameters = <
       item
         Name = 'PINr'
@@ -199,7 +193,7 @@ object ExportToSqlDB_Data: TExportToSqlDB_Data
     Top = 216
   end
   object qrSuchProbe: TADOQuery
-    Connection = DB
+    Connection = Conn
     CursorType = ctStatic
     Parameters = <
       item

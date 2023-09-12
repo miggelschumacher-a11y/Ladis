@@ -477,8 +477,8 @@ begin
   PrgZugriff.Items.Add(gx('5386:90=eine variable Parameterliste anlegen'));
   PrgZugriff.Items.Add(gx('5387:91=eine variable Parameterliste bearbeiten'));
   PrgZugriff.Items.Add(gx('5388:92=einen variablen Parameter anlegen/löschen'));
-  PrgZugriff.Items.Add(gx('5389:93=eine Wert-in-Textform-Liste anlegen'));
-  PrgZugriff.Items.Add(gx('5390:94=eine Wert-in-Textform-Liste bearbeiten'));
+  PrgZugriff.Items.Add(gx('5389:93=einen Wert-in-Textform-Liste anlegen'));
+  PrgZugriff.Items.Add(gx('5390:94=einen Wert-in-Textform-Liste bearbeiten'));
   PrgZugriff.Items.Add(gx('5391:95=einen Wert-in-Textform anlegen/löschen'));
   PrgZugriff.Items.Add(gx('5392:96=eine Hilfsliste bearbeiten'));
   PrgZugriff.Items.Add(gx('5393:97=einen Wert in einer Hilfsliste anlegen/löschen'));

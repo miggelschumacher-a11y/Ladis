@@ -49,7 +49,7 @@ uses Funktion, uBasisKunde;
 constructor TKundenBrow.Create(aOwner: TComponent; aMultiSelect: Boolean);
 begin
   inherited Create(aOwner);
-  fKundeDB := TKundeDB.Create();
+  fKundeDB := TKundeDB.Create(Main.CurrentConString);
   mtKundenMessageData.Open;
 
   if aMultiSelect

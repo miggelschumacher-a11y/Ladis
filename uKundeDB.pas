@@ -27,7 +27,7 @@ type
 implementation
 
 uses
-  Typen;
+  Typen, Funktion;
 
 
 {
@@ -180,7 +180,7 @@ class procedure TKundeDB.StaticSucheKunde(aKundeNr: Integer);
 var
   mKundeDB : TKundeDB;
 begin
-  mKundeDB := TKundeDB.Create();
+  mKundeDB := TKundeDB.Create(Main.CurrentConString);
   try
     mKundeDB.SucheKunde(aKundeNr);
   finally

@@ -442,10 +442,6 @@ object LegEin: TLegEin
     object TabSheet1: TTabSheet
       Caption = 'Zugriffsberechtigungen'
       ImageIndex = 2
-      ExplicitLeft = 0
-      ExplicitTop = 0
-      ExplicitWidth = 0
-      ExplicitHeight = 0
       object Label2: TLabel
         Left = 8
         Top = 8

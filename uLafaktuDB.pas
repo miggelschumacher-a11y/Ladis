@@ -19,13 +19,13 @@ type
     fQR_Keyword: TADOQuery;
     fD_Buchung: TADOStoredProc;
     fUI_AuftragPos: TADOStoredProc;
-    fAdoConnection: TAdoConnection;
     fSelectKopfSql: TStringlist;
     fSelectPosSql: TStringlist;
     fWhereKopfSql: TStringlist;
     fBuchungWhereSql: TStringlist;
     fWherePosSql: TStringlist;
     fIU_Buchung: TADOStoredProc;
+    fLafaktuConPtr: TADOConnection;
     procedure AuftragKopfBeforePost(aDataset: TDataSet);
     procedure AuftragPosBeforePost(aDataset: TDataSet);
     function SaveAuftragPos(aBelegKopf: IFakturBelegKopf; aAuftragPos: TAuftragPos; aBelegArt: Char; aID: Integer = 0): Integer;
@@ -88,7 +88,7 @@ type
     procedure LadeBuchungPerAenderungsDatum(aBisAenderungsDatum: TDatetime; aQuery: TADOQuery = nil);
     procedure LoescheBeleg(aBelegNr: int64);
     procedure LoescheBuchung(aID: Integer; aBelegNr: int64);
-    property AdoConnection: TAdoConnection read fAdoConnection;
+    property LafaktuConPtr : TAdoConnection read fLafaktuConPtr;
     property QR_AuftragPos: TADOQuery read fQR_AuftragPos;
     property QR_AuftragKopf: TADOQuery read fQR_AuftragKopf;
     property QR_Buchung: TADOQuery read fQR_Buchung;
@@ -108,6 +108,8 @@ uses Sonstig, uException, Calls, uConvertDatum, dDB;
 constructor TLafaktuDB.Create;
 begin
   inherited Create;
+  fLafaktuConPtr := DataDB.MainCon;
+
   fIU_AuftragKopf := TADOStoredProc.Create(nil);
   fIU_AuftragKopf.ProcedureName := 'prcIU_FakturKopf';
   fIU_AuftragKopf.Connection := DataDB.MainCon;
@@ -135,7 +137,7 @@ begin
   fWherePosSql := TStringlist.Create();
 
   fQR_Buchung := TADOQuery.Create(nil);
-  fQR_Buchung.Connection := fAdoConnection;
+  fQR_Buchung.Connection := DataDB.MainCon;
   fQR_Buchung.Prepared := true;
 
   fIU_Buchung := TADOStoredProc.Create(nil);
@@ -178,7 +180,6 @@ begin
   FreeAndNil(fSelectPosSql);
   FreeAndNil(fWhereKopfSql);
   FreeAndNil(fSelectKopfSql);
-  FreeAndNil(fAdoConnection);
   FreeAndNil(fQR_AuftragPos);
   FreeAndNil(fQR_AuftragKopf);
   FreeAndNil(fUI_AuftragPos);
@@ -233,8 +234,12 @@ begin
   fBuchungWhereSql.Clear;
   PrepBuchungBelegNrWhere;
   PrepBuchungPosNrWhere;
-  LadeBuchDaten(mPtrQuery, '', // PB
-    aBelegNr, aPosNr, nil, // PA-Liste
+  LadeBuchDaten(
+    mPtrQuery,
+    '', // PB
+    aBelegNr,
+    aPosNr,
+    nil, // PA-Liste
     0, // AenderungsDatum
     0, // VonAenderungsDatum
     0 // BisAenderungsDatum
@@ -301,10 +306,13 @@ begin
 
   fBuchungWhereSql.Clear;
   PrepBuchungPaNrWhere(aPaNrListe.Count);
-  LadeBuchDaten(mPtrQuery, '', // PB
+  LadeBuchDaten(
+    mPtrQuery,
+    '', // PB
     0, // aBelegNr,
     0, // aPosNr,
-    aPaNrListe, 0, // AenderungsDatum,
+    aPaNrListe,
+    0, // AenderungsDatum,
     0, // VonAenderungsDatum
     0 // BisAenderungsDatum
     );

@@ -263,7 +263,7 @@ begin
                          Length(fqKunde.FieldByName('Berichtadresse_Strasse').AsString));
 
           Sonstig.SetStr(fqKunde.FieldByName('Berichtadresse_LandKz').AsString,
-                         mLadisKunde.Berichtadresse.LandKz,
+                         mLadisKunde.BeLand, // .Berichtadresse.LandKz,
                          Length(fqKunde.FieldByName('Berichtadresse_LandKz').AsString));
 
           Sonstig.SetStr(fqKunde.FieldByName('Berichtadresse_Plz').AsString,

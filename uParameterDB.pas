@@ -34,7 +34,7 @@ type
     fTeilSelectSql: TStringList;
     fTeilWhereSql: TStringList;
   public
-    constructor Create(); reintroduce;
+    constructor Create; reintroduce;
     destructor Destroy; override;
     function CommitToDB(aKundeNr: Integer; aInfo: TStringlistEx): Boolean;
     procedure LadeKundenPara(aKundeNr: Integer; aDatasource: TDataSource);
@@ -62,7 +62,7 @@ uses
 {
 *************************************************************************************************************************************************************************************************************************************************** TParameterDB ***************************************************************************************************************************************************************************************************************************************************
 }
-constructor TParameterDB.Create();
+constructor TParameterDB.Create;
 begin
   inherited Create;
   fqKundePara := TADOQuery.Create(nil);

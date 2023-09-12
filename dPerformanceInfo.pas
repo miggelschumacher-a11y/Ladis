@@ -121,9 +121,20 @@ begin
   then fConnectionPtr := aConnection
   else fConnectionPtr := Connection;
 
+  prcIU.Connection := fConnectionPtr;
   prcIU.Parameters.Refresh;
+
+  prcD_PerformanceInfo_PI.Connection := fConnectionPtr;
   prcD_PerformanceInfo_PI.Parameters.Refresh;
+
+  prcU_PA_PerformanceInfo.Connection := fConnectionPtr;
   prcU_PA_PerformanceInfo.Parameters.Refresh;
+
+  qrBrow.Connection := fConnectionPtr;
+  qrArbeit.Connection := fConnectionPtr;
+  qrPI.Connection := fConnectionPtr;
+  qrSuch.Connection := fConnectionPtr;
+  qrInfoSatz.Connection := fConnectionPtr;
 
   fSelectSql := TStringList.Create();
   fSelectSql.Add('SELECT');

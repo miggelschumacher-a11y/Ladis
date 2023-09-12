@@ -1,0 +1,252 @@
+﻿unit uVisioManager;
+
+interface
+
+uses
+  SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs, dVisio,CsvReader,
+  uProtokoll;
+
+type
+  TVisioManager = class(TObject)
+  private
+    fVisioDB: TVisioDB;
+    fVisioOrdner: string;
+    fFehlerListe: TStringList;
+    fVisioDateiDaten: TCsvReader;
+    fProt: TProtokoll;
+  public
+    constructor Create;
+    destructor Destroy; override;
+    procedure ImportVisio;
+    class procedure StaticImportVisio; static;
+  end;
+
+
+implementation
+
+
+uses dKonfig, Sonstig, JclFileUtils, uException, JclStrings, uProbe, uPollenanalyse, uDatei, uEmail;
+{
+************************************************************************************************************************************************************************************************************************************************** TVisioManager ***************************************************************************************************************************************************************************************************************************************************
+}
+constructor TVisioManager.Create;
+var
+  s: string;
+begin
+  inherited Create;
+  fVisioDB := TVisioDB.Create(Application);
+  fFehlerListe := TStringList.Create();
+  fVisioDateiDaten := TCsvReader.Create(nil);
+  fVisioOrdner := TKonfigData.StaticLadeVisioOrdner;
+
+  // Prüfen ob, der Visio-Ordner exisitiert
+  if not DirectoryExists(fVisioOrdner)
+  then begin
+    // Visio-Ordner exisitiert NICHT
+    if (Trim(fVisioOrdner) = '')
+    then TEmail.StaticSendeEmailSMTP(ClassName +#13#10+'Visio-Ordner ist nicht gesetzt',
+                                     'Visio-Import',
+                                     TEmail.TEmailTyp.VisioImport)
+    else TEmail.StaticSendeEmailSMTP(Format(ClassName +#13#10+ 'Visio-Ordner (%s) für Importdaten nicht gefunden',[fVisioOrdner]),
+                                     'Visio-Import',
+                                     TEmail.TEmailTyp.VisioImport);
+    exit;
+  end;//if
+
+  fVisioOrdner := IncludeTrailingPathDelimiter(fVisioOrdner);
+  ForceDirectories(fVisioOrdner + 'Fehler\');
+  s := fVisioOrdner + 'Protokoll\';
+  ForceDirectories(s);
+
+  fProt := TProtokoll.Create( s
+                             ,'Visio-Import'
+                             ,'.prot' // Prot-Datei-Extension
+                             ,30 // TageZurueck
+                             , 100000 // MaxProtZeilen
+                             ,uqfTag
+                             ,'Import - Start' // HeaderSuffix
+                             ,'Import - Ende' // FooterSuffix
+                             ,TEmail.TEmailTyp.VisioImport
+                             ,'Fehler --- Visio-Import' );
+end;
+
+destructor TVisioManager.Destroy;
+begin
+  FreeAndNil(fProt);
+  FreeAndNil(fVisioDateiDaten);
+  FreeAndNil(fFehlerListe);
+  inherited Destroy;
+end;
+
+procedure TVisioManager.ImportVisio;
+var
+  mSearchRec :TSearchRec;
+  s,mPiStr, mPiZeileStr,mNurDateiname : string;
+  mDateiHandle : THandle;
+  mVisioZeile: TStringList;
+  mTmp: TStringList;
+  mPI: Int64;
+  mID,I,mAnalyseNr,mPiZeile: Integer;
+  mAnzahl: Double;
+  mPollenauftragPiID,j: Integer;
+  mProbe: TProbe;
+  mPollenanalyseData:TPollenanalyseData;
+  //  --------
+  function LocalStrToInt(const aValue:string):integer;
+  begin
+    TryStrToInt(aValue,result);
+  end;
+  //  --------
+  procedure DoFehler(const aDateiname,aText:string);
+  var
+    mTextLines: TStringlist;
+  begin
+    fProt.AddFehlerEintrag(Format('Fehler beim Import von %s!',[aDateiname]));
+    mTextLines:= TStringlist.Create;
+    try
+      mTextLines.Text := aText;
+      fProt.AddFehlerEintraege(mTextLines);
+    finally
+      mTextLines.Free;
+    end;
+
+    FileMove(fVisioOrdner + mSearchRec.Name,
+             fVisioOrdner + 'Fehler\' + aDateiname,
+             true// Datei wird überschrieben
+             );
+  end;
+  //  --------
+begin
+  fProt.ProtokollStart();
+  mVisioZeile := TStringList.Create();
+  mTmp:= TStringList.Create;
+  mProbe:= TProbe.Create;
+  mPollenanalyseData:=TPollenanalyseData.Create(nil, fVisioDB.Conn);
+  try
+    // Prüfen ob, der Visio-Ordner exisitiert
+    if not DirectoryExists(fVisioOrdner)
+    then begin
+      // Visio-Ordner exisitiert NICHT
+      if (Trim(fVisioOrdner) = '')
+      then s := ClassName +#13#10+'Visio-Ordner ist nicht gesetzt'
+      else s := Format(ClassName +#13#10+ 'Visio-Ordner (%s) für Importdaten nicht gefunden',[fVisioOrdner]);
+
+      fProt.AddProtokollEintrag(s);
+      fProt.AddFehlerEintrag(s);
+      exit;
+    end;//if
+
+    fVisioDB.Conn.Connected := true;
+
+    FillChar(mSearchRec,SizeOf(mSearchRec),0);
+    mDateiHandle := FindFirst(fVisioOrdner + '*.tsv',faAnyFile, mSearchRec);
+    while (mDateiHandle = 0)
+    do begin
+      try
+        try
+          if (mSearchRec.Attr = faDirectory)
+          then continue;
+          // Datei aus Visio-Ordner gefunden
+          fVisioDateiDaten.CommaSeparator := #9;
+          fVisioDateiDaten.QuoteDelimiter := ' ';
+          fVisioDateiDaten.LoadFromFilename(fVisioOrdner + mSearchRec.Name);
+          s := PathExtractFileNameNoExt(mSearchRec.Name);
+          StrSplit('-',s, mPiStr,mPiZeileStr);
+
+          // Identifikation der PI
+          if not TryStrToInt64(mPiStr,mPI)
+          then raise ELadisException.CreateFmt('Ungültige PI -> %s',[mPiStr]);
+
+          // Probe per PI laden
+          if not mProbe.LoadProbe(mPiStr)
+          then raise ELadisException.CreateFmt('Konnte Probe mit PI %s nicht finden!',[mPiStr]);
+
+          // Identifikation der Analyse
+          if not TryStrToInt(mPiZeileStr,mPiZeile)
+          then raise ELadisException.CreateFmt('Ungültige Analyse-Zeile -> %s',[mPiZeileStr]);
+
+          // AnalyseNr in Auftragszeile prüfen
+          if (mProbe.ProbePruefauftraege[mPiZeile].Art <= 0)
+          then raise ELadisException.CreateFmt('PI -> Analyse-Nr. in Zeile %d ist nicht gesetzt!  -> %s',[mPiZeile]);
+
+          for I := 1 to fVisioDateiDaten.Linescount-1
+          do begin
+            fVisioDB.Conn.BeginTrans;
+            try
+              mID := fVisioDB.IU_VisioImport( now,
+                                              mSearchRec.Name,
+                                              fVisioDateiDaten.GetValue('Study level 1',i),
+                                              fVisioDateiDaten.GetValue('Study level 2',i),
+                                              fVisioDateiDaten.GetValue('Name',i),
+                                              fVisioDateiDaten.GetValue('Image',i),
+                                              fVisioDateiDaten.GetValue('LayerData',i),
+                                              Valr(fVisioDateiDaten.GetValue('starch %',i)),
+                                              mPiStr
+                                              );
+
+              for j := 0 to fVisioDateiDaten.Fieldnames.Count - 1
+              do begin
+                s := fVisioDateiDaten.GetValue(fVisioDateiDaten.Fieldnames[j],i);
+                mAnzahl := 0;
+                TryStrToFloat(s, mAnzahl);
+
+                if(mAnzahl > 0)
+                then fVisioDB.IU_VisioImportPolle(mID,
+                                                  fVisioDateiDaten.Fieldnames[j],
+                                                  mAnzahl);
+              end;//for
+
+              mPollenauftragPiID := mPollenanalyseData.LadePerPIundAnalyse( mPiStr,
+                                                                            mProbe.ProbePruefauftraege[mPiZeile].Art);
+
+              fVisioDB.DoPollenAuftrag( mPiStr
+                                       ,mPollenauftragPiID
+                                       ,mProbe.ProbePruefauftraege[mPiZeile].Art //aAnalyseNr;
+                                       ,'Server' //aBenutzer:
+                                       ,mID // VisioID
+                                       );
+
+              fVisioDB.Conn.CommitTrans;
+              FileDelete(fVisioOrdner + mSearchRec.Name);
+              fProt.AddProtokollEintrag(Format('%s importiert',[mSearchRec.Name]));
+            except
+              on E: Exception
+              do begin
+                fVisioDB.Conn.RollbackTrans;
+                DoFehler(mSearchRec.Name,E.Message);
+              end;
+            end;
+          end;//for
+        except
+          on E: Exception
+          do DoFehler(mSearchRec.Name,E.Message);
+        end;//except
+      finally
+        // Prüfen, ob es noch weitere Visio-Dateien gibt
+        mDateiHandle  := FindNext(mSearchRec);
+      end;
+    end; //while
+  finally
+    mPollenanalyseData.Free;
+    mProbe.Free;
+    mTmp.Free;
+    mVisioZeile.Free;
+    fProt.ProtokollEnde();
+  end;
+end;
+
+class procedure TVisioManager.StaticImportVisio;
+var
+  mVisioManager: TVisioManager;
+begin
+  mVisioManager := TVisioManager.Create();
+  try
+    mVisioManager.ImportVisio;
+  finally
+    mVisioManager.Free;
+  end;
+end;
+
+
+
+end.

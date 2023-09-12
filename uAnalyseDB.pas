@@ -21,7 +21,7 @@ type
     destructor Destroy; override;
     function CheckAnalyse(aNummer: Integer; aCreate: Boolean = true): Boolean;
     function LadeAnalyseNummer(aNummer: Integer): Boolean;
-    procedure IU_Analyse(aNummer, aDruckeProbenBegleitschein, aLetzterTermin: Integer; const aMaxLevelTitelDE, aMaxLevelTitelEN: string; aBruker: Integer; aID: Integer = 0);
+    procedure IU_Analyse(aNummer, aDruckeProbenBegleitschein, aLetzterTermin: Integer; const aMaxLevelTitelDE, aMaxLevelTitelEN: string; aBruker, aVorblattRef: Integer; aPollenzaehlung: Integer;  aID: Integer = 0);
     function ProbenPBG(aAnalyseNr: Integer): Integer;
     function HoleMaxLevelTitel(aAnalyseNr: Integer; aSprache: TSprache): string;
     function IsBruker(aAnalyseNr: Integer): Boolean;
@@ -29,7 +29,7 @@ type
     class function StaticIsBruker(aAnalyseNr: Integer): Boolean; static;
     class function StaticVorblattPBG(aAnalyseNr: Integer): Integer; static;
     class function StaticProbenPBG(aAnalyseNr: Integer): Integer; static;
-    //1 Git die Nummer des Vorblatts für den Druck des Proben-Begleitscheins zurück.
+    //1 Gibt die Nummer des Vorblatts für den Druck des Proben-Begleitscheins zurück.
     function VorblattPBG(aAnalyseNr: Integer): Integer;
     property SelectQuery: TAdoQuery read fSelectQuery;
   end;
@@ -51,8 +51,9 @@ begin
   fSelectSql.Add(',LetzterTermin');
   fSelectSql.Add(',MaxLevelTitelDE');
   fSelectSql.Add(',MaxLevelTitelEN');
-  fSelectSql.Add(',PBG_VorblattNr');
   fSelectSql.Add(',Bruker');
+  fSelectSql.Add(',VorblattRef');
+  fSelectSql.Add(',Pollenzaehlung');
   fSelectSql.Add('from Analyse_V');
   fSelectSql.Add('where 1= 1');
 
@@ -101,7 +102,9 @@ begin
                  0, // LetzterTermin
                  '', // MaxwertTitelDE
                  '', // MaxwertTitelEN
-                 0 // Bruker
+                 0, // Bruker
+                 0, // VorblattRef
+                 0 // aPollenzaehlung
                  );
     end; //if
   until result;
@@ -125,7 +128,7 @@ begin
   result := (fSelectQuery.FieldByName('Bruker').AsInteger = 1);
 end;
 
-procedure TAnalyseDB.IU_Analyse(aNummer, aDruckeProbenBegleitschein, aLetzterTermin: Integer; const aMaxLevelTitelDE, aMaxLevelTitelEN: string; aBruker: Integer; aID: Integer = 0);
+procedure TAnalyseDB.IU_Analyse(aNummer, aDruckeProbenBegleitschein, aLetzterTermin: Integer; const aMaxLevelTitelDE, aMaxLevelTitelEN: string; aBruker, aVorblattRef: Integer; aPollenzaehlung: Integer; aID: Integer = 0);
 begin
   fUpdateAnalyse.Parameters.ParamByName('@ID').Value := aID;
   fUpdateAnalyse.Parameters.ParamByName('@Nummer').Value := aNummer;
@@ -134,6 +137,9 @@ begin
   fUpdateAnalyse.Parameters.ParamByName('@MaxLevelTitelDE').Value := aMaxLevelTitelDE;
   fUpdateAnalyse.Parameters.ParamByName('@MaxLevelTitelEN').Value := aMaxLevelTitelEN;
   fUpdateAnalyse.Parameters.ParamByName('@Bruker').Value := Integer(aBruker);
+  fUpdateAnalyse.Parameters.ParamByName('@VorblattRef').Value := aVorblattRef;
+  fUpdateAnalyse.Parameters.ParamByName('@Pollenzaehlung').Value := aPollenzaehlung;
+
   fUpdateAnalyse.ExecProc;
 end;
 
@@ -253,11 +259,11 @@ begin
   end;
 end;
 
-//1 Git die Nummer des Vorblatts für den Druck des Proben-Begleitscheins zurück.
+//1 Gibt die Nummer des Vorblatts für den Druck des Proben-Begleitscheins zurück.
 function TAnalyseDB.VorblattPBG(aAnalyseNr: Integer): Integer;
 begin
   LadeAnalyseNummer(aAnalyseNr);
-  result := SelectQuery.FieldByName('PBG_VorblattNr').AsInteger;
+  result := SelectQuery.FieldByName('VorblattRef').AsInteger;
 end;
 
 

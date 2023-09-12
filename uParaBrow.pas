@@ -182,7 +182,7 @@ end;
 procedure TParameterBrow.FormCreate(Sender: TObject);
 begin
   fParameterDB := TParameterDB.Create();
-  fKundeDB := TKundeDB.Create();
+  fKundeDB := TKundeDB.Create(Main.CurrentConString);
   grdPara.AlternateRowColor := Typen.cAlternateRowColor;
 
   fDestUebernahmeListe := TStringlistEx.Create;
