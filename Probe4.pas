@@ -2721,15 +2721,8 @@ begin
   try
     Calls.GetZugriffKuerzelStl(Stl, true); // MD 18.01.2012
     Stl.Sort;
-    for I := 0 to Stl.Count - 1 do
-    begin
-      if true then
-        st := Stl[I];
-      j := Pos(' ', st);
-      if j > 0 then
-        Delete(st, j + 1, 3); // MD 05.11.2013
-      Stl[I] := st; // ohne Nummer vorneweg gespeichert
-    end;
+    for I := 0 to Stl.Count - 1
+    do Stl[I] := StrRemoveChars(Stl[I], cZiffern);
 
     BeginnPersonKuerzelBox.Items.Clear;
     BeginnPersonKuerzelBox.Items.Add('');
