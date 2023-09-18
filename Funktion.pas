@@ -279,6 +279,7 @@ type
     est2: TMenuItem;
     mnVorblaetter: TMenuItem;
     mnProbenabschluss: TMenuItem;
+    ErzeugeXMLTestImportDaten1: TMenuItem;
     procedure Merke;
     procedure MerkeKeyDown(Sender: TObject; var Key: Word;
                            Shift: TShiftState);
@@ -433,6 +434,7 @@ type
     procedure est2Click(Sender: TObject);
     procedure mnVorblaetterClick(Sender: TObject);
     procedure mnProbenabschlussClick(Sender: TObject);
+    procedure ErzeugeXMLTestImportDaten1Click(Sender: TObject);
   private
     { Private-Deklarationen }
     FprpConnectionString01 : string;
@@ -552,7 +554,7 @@ uses
  ShellApi, uWirkstoffForm,   System.IOUtils, uMitarbeiterOrdner, uKonfig, uPbVersandForm, uException, uLafaktuManager,
   Probe4, JclSysInfo, uPbVersand, uPruefsatz, Math, uLafaktuExportForm,
   uPruefBrow, Kunden2, uGlimsImportForm, uMailManager, uAutoActionDB, uProbeManager, uLadisProgressForm, uVorblattManager,
-  dDB, uMethodenManager, uVisioManager;
+  dDB, uMethodenManager, uVisioManager, uXmlImport;
 
 
 {$R *.DFM}
@@ -10417,6 +10419,28 @@ begin
   fs.Free;
 end;
 
+
+procedure TMain.ErzeugeXMLTestImportDaten1Click(Sender: TObject);
+var
+  mImportTestData: TXmlImportTestData;
+  mMaxDatum: TDateTime;
+  mMinDatum: TDateTime;
+begin
+  mMaxDatum := now;
+  mMinDatum := mMaxDatum;
+  mImportTestData:= TXmlImportTestData.Create( mMaxDatum,
+                                               mMinDatum,
+                                               50, // aMaxAnzahlPIproTag,
+                                               5 , // aMaxAnzahlAnalysePerPI:
+                                               'Test-Daten', // Dateiname
+                                               now // aErzeugtAm: TDatetime
+                                               );
+  try
+    mImportTestData.DoErzeugeTestData();
+  finally
+    mImportTestData.Free;
+  end;
+end;
 
 procedure TMain.est1Click(Sender: TObject);
 begin
