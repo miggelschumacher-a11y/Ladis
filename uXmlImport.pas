@@ -124,8 +124,6 @@ begin
   inherited DoBeforeCreateTestData;
   Xml.Version := '1.0';
   Xml.Encoding := 'utf-8';
-  //<?xml version="1.0" encoding="utf-8"?>
-//<?xml-stylesheet type="text/xsl" href="stylesheet.xsl"?>
   fQuellNode := Xml.AddChild('Quelle');
   fQuellNode.Attributes['Name'] := Dateiname;
 end;
