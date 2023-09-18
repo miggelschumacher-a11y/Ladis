@@ -3951,7 +3951,7 @@ begin
   end;
 
   if not(fZusatzInfo.ZusatzInfoQuery.State in [dsEdit, dsInsert]) then
-    // Text-Nr. wurde in DB gefunden und hat einen Werte > 0.
+    // Text-Nr. wurde in DB gefunden und hat einen Wert > 0.
     fZusatzInfo.ZusatzInfoQuery.Edit;
 
   fZusatzInfo.ZusatzInfoQuery['TextNr'] := ValI(aZusatzEdit.Text);

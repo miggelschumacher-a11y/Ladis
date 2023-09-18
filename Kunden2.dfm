@@ -50,15 +50,11 @@ object KundenStamm: TKundenStamm
     Margins.Top = 0
     Margins.Right = 10
     Margins.Bottom = 0
-    ActivePage = TabAnsprech
+    ActivePage = TabSonstiges
     Align = alClient
     TabOrder = 1
     object TabAdresse: TTabSheet
       Caption = 'Adresse'
-      ExplicitLeft = 0
-      ExplicitTop = 0
-      ExplicitWidth = 0
-      ExplicitHeight = 0
       object Label1: TLabel
         Left = 8
         Top = 68
@@ -457,10 +453,6 @@ object KundenStamm: TKundenStamm
     object TabAnsprech: TTabSheet
       Caption = 'Ansprechpartner'
       ImageIndex = 1
-      ExplicitLeft = 0
-      ExplicitTop = 0
-      ExplicitWidth = 0
-      ExplicitHeight = 0
       object Label12: TLabel
         Left = 8
         Top = 6
@@ -699,10 +691,6 @@ object KundenStamm: TKundenStamm
     object TabAbsender: TTabSheet
       Caption = 'Bank'
       ImageIndex = 3
-      ExplicitLeft = 0
-      ExplicitTop = 0
-      ExplicitWidth = 0
-      ExplicitHeight = 0
       object Label9: TLabel
         Left = 8
         Top = 18
@@ -793,12 +781,8 @@ object KundenStamm: TKundenStamm
     object TabSonstiges: TTabSheet
       Caption = 'Sonstiges'
       ImageIndex = 4
-      ExplicitLeft = 0
-      ExplicitTop = 0
-      ExplicitWidth = 0
-      ExplicitHeight = 0
       object Label24: TLabel
-        Left = 528
+        Left = 580
         Top = 53
         Width = 34
         Height = 13
@@ -819,42 +803,42 @@ object KundenStamm: TKundenStamm
         Caption = 'Version :'
       end
       object Label27: TLabel
-        Left = 528
+        Left = 580
         Top = 77
         Width = 34
         Height = 13
         Caption = 'Datum:'
       end
       object Bevel1: TBevel
-        Left = 338
+        Left = 390
         Top = 25
         Width = 9
         Height = 201
         Shape = bsLeftLine
       end
       object Bevel2: TBevel
-        Left = 0
+        Left = 11
         Top = 113
-        Width = 657
+        Width = 698
         Height = 9
         Shape = bsBottomLine
       end
       object Label51: TLabel
-        Left = 344
+        Left = 396
         Top = 159
         Width = 168
         Height = 13
         Caption = 'Sonderdarstellung in Pr'#252'fberichten :'
       end
       object Label52: TLabel
-        Left = 368
+        Left = 420
         Top = 179
         Width = 139
         Height = 13
         Caption = 'Darstellung im Wertebereich :'
       end
       object Label53: TLabel
-        Left = 368
+        Left = 420
         Top = 203
         Width = 148
         Height = 13
@@ -875,7 +859,7 @@ object KundenStamm: TKundenStamm
         Caption = 'Letztes Ausgabedatum an Sage-CL:'
       end
       object Label76: TLabel
-        Left = 344
+        Left = 396
         Top = 128
         Width = 158
         Height = 13
@@ -942,7 +926,7 @@ object KundenStamm: TKundenStamm
         TabOrder = 2
       end
       object CheckMail1: TCheckBox
-        Left = 376
+        Left = 428
         Top = 52
         Width = 129
         Height = 17
@@ -950,7 +934,7 @@ object KundenStamm: TKundenStamm
         TabOrder = 14
       end
       object CheckMail2: TCheckBox
-        Left = 376
+        Left = 428
         Top = 76
         Width = 129
         Height = 17
@@ -958,7 +942,7 @@ object KundenStamm: TKundenStamm
         TabOrder = 18
       end
       object Mail1Dat: TEdit
-        Left = 568
+        Left = 620
         Top = 50
         Width = 73
         Height = 21
@@ -969,7 +953,7 @@ object KundenStamm: TKundenStamm
         OnKeyPress = LInput
       end
       object Mail2Dat: TEdit
-        Left = 568
+        Left = 620
         Top = 74
         Width = 73
         Height = 21
@@ -1000,7 +984,7 @@ object KundenStamm: TKundenStamm
         TabOrder = 9
       end
       object SonderKz1: TComboBox
-        Left = 518
+        Left = 570
         Top = 175
         Width = 137
         Height = 21
@@ -1010,7 +994,7 @@ object KundenStamm: TKundenStamm
         OnKeyPress = LInput
       end
       object SonderKz2: TComboBox
-        Left = 518
+        Left = 570
         Top = 199
         Width = 137
         Height = 21
@@ -1092,7 +1076,7 @@ object KundenStamm: TKundenStamm
         TabOrder = 7
       end
       object ProbLagerZeit: TEdit
-        Left = 568
+        Left = 620
         Top = 128
         Width = 73
         Height = 21
@@ -1126,9 +1110,10 @@ object KundenStamm: TKundenStamm
       object JvDBCheckBox2: TJvDBCheckBox
         Left = 191
         Top = 101
-        Width = 145
+        Width = 193
         Height = 17
-        Caption = 'Zusatz-Info (AI) weglassen'
+        Hint = 'Wird nur bei C13 verwendet'
+        Caption = 'Zusatz-Info (AI) weglassen (Nur C13)'
         DataField = 'ZusatzInfoWeglassen'
         DataSource = srcKunde
         TabOrder = 23
@@ -1139,10 +1124,6 @@ object KundenStamm: TKundenStamm
     object TabLieferadresse: TTabSheet
       Caption = 'Liefer+Rechnungsanschrift'
       ImageIndex = 5
-      ExplicitLeft = 0
-      ExplicitTop = 0
-      ExplicitWidth = 0
-      ExplicitHeight = 0
       object LieferBox: TGroupBox
         Left = 16
         Top = 24
@@ -1367,10 +1348,6 @@ object KundenStamm: TKundenStamm
     object TabBerichtsadresse: TTabSheet
       Caption = 'Berichtsanschrift'
       ImageIndex = 5
-      ExplicitLeft = 0
-      ExplicitTop = 0
-      ExplicitWidth = 0
-      ExplicitHeight = 0
       object Label61: TLabel
         Left = 344
         Top = 8
@@ -1528,10 +1505,6 @@ object KundenStamm: TKundenStamm
     object TabNotiz: TTabSheet
       Caption = 'Vereinbarungen'
       ImageIndex = 6
-      ExplicitLeft = 0
-      ExplicitTop = 0
-      ExplicitWidth = 0
-      ExplicitHeight = 0
       object Label62: TLabel
         Left = 8
         Top = 8
@@ -1572,10 +1545,6 @@ object KundenStamm: TKundenStamm
     object TabFaktu: TTabSheet
       Caption = 'Faktu-Daten'
       ImageIndex = 6
-      ExplicitLeft = 0
-      ExplicitTop = 0
-      ExplicitWidth = 0
-      ExplicitHeight = 0
       object Label54: TLabel
         Left = 11
         Top = 34
@@ -1869,10 +1838,6 @@ object KundenStamm: TKundenStamm
     object TabUAuf: TTabSheet
       Caption = 'UAuftNehmer'
       ImageIndex = 8
-      ExplicitLeft = 0
-      ExplicitTop = 0
-      ExplicitWidth = 0
-      ExplicitHeight = 0
       object Label72: TLabel
         Left = 44
         Top = 15
@@ -2111,6 +2076,7 @@ object KundenStamm: TKundenStamm
     Align = alBottom
     BevelOuter = bvNone
     TabOrder = 2
+    ExplicitTop = 375
     object gbBenutzerDatum: TGroupBox
       Left = 10
       Top = 7

@@ -1131,9 +1131,9 @@ end;
 class function TProbe.StaticDateToPI(aDatum: TDateTime; aStartPI: Integer = 0): string;
 begin
   result :=  IntToStr(YearOf(aDatum) - 2000)
-           + StrPadLeft(IntToStr(MonthOf(aDatum)),2)
-           + StrPadLeft(IntToStr(DayOf(aDatum)),2)
-           + StrPadLeft(IntToStr(aStartPI),4);
+           + StrPadLeft(IntToStr(MonthOf(aDatum)),2, '0')
+           + StrPadLeft(IntToStr(DayOf(aDatum)),2, '0')
+           + StrPadLeft(IntToStr(aStartPI),4,  '0');
 end;
 
 class function TProbe.StaticExtractPiDat(const aPI: string): Integer;

@@ -1,0 +1,1503 @@
+<?xml version="1.0"?>
+<Quelle Name="Test-Daten">
+  <Probe PI="2309180001" Quelle-Wann="18.09.2023 14:09:04">
+    <Analyse Analysen-Nr="11051321" Zeilen-Nr="1">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11054500" Zeilen-Nr="2">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11011930" Zeilen-Nr="3">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="13037580" Zeilen-Nr="4">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+  </Probe>
+  <Probe PI="2309180002" Quelle-Wann="18.09.2023 14:09:04">
+    <Analyse Analysen-Nr="16290520" Zeilen-Nr="1">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="10181110" Zeilen-Nr="2">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11010420" Zeilen-Nr="3">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="16291600" Zeilen-Nr="4">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+  </Probe>
+  <Probe PI="2309180003" Quelle-Wann="18.09.2023 14:09:04">
+    <Analyse Analysen-Nr="11050361" Zeilen-Nr="1">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11012830" Zeilen-Nr="2">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11073710" Zeilen-Nr="3">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11061660" Zeilen-Nr="4">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+  </Probe>
+  <Probe PI="2309180004" Quelle-Wann="18.09.2023 14:09:04">
+    <Analyse Analysen-Nr="17580100" Zeilen-Nr="1">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="13037421" Zeilen-Nr="2">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="15200400" Zeilen-Nr="3">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11050050" Zeilen-Nr="4">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+  </Probe>
+  <Probe PI="2309180005" Quelle-Wann="18.09.2023 14:09:04">
+    <Analyse Analysen-Nr="11082200" Zeilen-Nr="1">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="13629022" Zeilen-Nr="2">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11030310" Zeilen-Nr="3">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11030580" Zeilen-Nr="4">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+  </Probe>
+  <Probe PI="2309180006" Quelle-Wann="18.09.2023 14:09:04">
+    <Analyse Analysen-Nr="11071951" Zeilen-Nr="1">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="13030230" Zeilen-Nr="2">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11050230" Zeilen-Nr="3">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11030030" Zeilen-Nr="4">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+  </Probe>
+  <Probe PI="2309180007" Quelle-Wann="18.09.2023 14:09:04">
+    <Analyse Analysen-Nr="11087021" Zeilen-Nr="1">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11067770" Zeilen-Nr="2">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11015060" Zeilen-Nr="3">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11073340" Zeilen-Nr="4">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+  </Probe>
+  <Probe PI="2309180008" Quelle-Wann="18.09.2023 14:09:04">
+    <Analyse Analysen-Nr="11078400" Zeilen-Nr="1">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11270060" Zeilen-Nr="2">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11071111" Zeilen-Nr="3">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11090020" Zeilen-Nr="4">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+  </Probe>
+  <Probe PI="2309180009" Quelle-Wann="18.09.2023 14:09:04">
+    <Analyse Analysen-Nr="12024223" Zeilen-Nr="1">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="10401700" Zeilen-Nr="2">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11075850" Zeilen-Nr="3">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11024150" Zeilen-Nr="4">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+  </Probe>
+  <Probe PI="2309180010" Quelle-Wann="18.09.2023 14:09:04">
+    <Analyse Analysen-Nr="11082020" Zeilen-Nr="1">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="13037610" Zeilen-Nr="2">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11084300" Zeilen-Nr="3">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11067220" Zeilen-Nr="4">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+  </Probe>
+  <Probe PI="2309180011" Quelle-Wann="18.09.2023 14:09:04">
+    <Analyse Analysen-Nr="11086301" Zeilen-Nr="1">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11052200" Zeilen-Nr="2">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11071210" Zeilen-Nr="3">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11012200" Zeilen-Nr="4">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+  </Probe>
+  <Probe PI="2309180012" Quelle-Wann="18.09.2023 14:09:04">
+    <Analyse Analysen-Nr="11014840" Zeilen-Nr="1">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11075813" Zeilen-Nr="2">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11060120" Zeilen-Nr="3">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11052440" Zeilen-Nr="4">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+  </Probe>
+  <Probe PI="2309180013" Quelle-Wann="18.09.2023 14:09:04">
+    <Analyse Analysen-Nr="11061350" Zeilen-Nr="1">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11024200" Zeilen-Nr="2">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11080260" Zeilen-Nr="3">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11066060" Zeilen-Nr="4">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+  </Probe>
+  <Probe PI="2309180014" Quelle-Wann="18.09.2023 14:09:04">
+    <Analyse Analysen-Nr="11082060" Zeilen-Nr="1">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11113040" Zeilen-Nr="2">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="12020120" Zeilen-Nr="3">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11030330" Zeilen-Nr="4">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+  </Probe>
+  <Probe PI="2309180015" Quelle-Wann="18.09.2023 14:09:04">
+    <Analyse Analysen-Nr="11073540" Zeilen-Nr="1">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11021161" Zeilen-Nr="2">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="10000391" Zeilen-Nr="3">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11075880" Zeilen-Nr="4">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+  </Probe>
+  <Probe PI="2309180016" Quelle-Wann="18.09.2023 14:09:04">
+    <Analyse Analysen-Nr="11040400" Zeilen-Nr="1">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11040550" Zeilen-Nr="2">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11021311" Zeilen-Nr="3">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11082442" Zeilen-Nr="4">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+  </Probe>
+  <Probe PI="2309180017" Quelle-Wann="18.09.2023 14:09:04">
+    <Analyse Analysen-Nr="13037170" Zeilen-Nr="1">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11011761" Zeilen-Nr="2">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11014291" Zeilen-Nr="3">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11011420" Zeilen-Nr="4">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+  </Probe>
+  <Probe PI="2309180018" Quelle-Wann="18.09.2023 14:09:04">
+    <Analyse Analysen-Nr="11070080" Zeilen-Nr="1">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11070110" Zeilen-Nr="2">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11076370" Zeilen-Nr="3">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11065554" Zeilen-Nr="4">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+  </Probe>
+  <Probe PI="2309180019" Quelle-Wann="18.09.2023 14:09:04">
+    <Analyse Analysen-Nr="11071140" Zeilen-Nr="1">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11076271" Zeilen-Nr="2">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="13037440" Zeilen-Nr="3">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11023280" Zeilen-Nr="4">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+  </Probe>
+  <Probe PI="2309180020" Quelle-Wann="18.09.2023 14:09:04">
+    <Analyse Analysen-Nr="11075802" Zeilen-Nr="1">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11071190" Zeilen-Nr="2">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11086490" Zeilen-Nr="3">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11012270" Zeilen-Nr="4">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+  </Probe>
+  <Probe PI="2309180021" Quelle-Wann="18.09.2023 14:09:04">
+    <Analyse Analysen-Nr="11070151" Zeilen-Nr="1">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11068000" Zeilen-Nr="2">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="16291080" Zeilen-Nr="3">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11081220" Zeilen-Nr="4">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+  </Probe>
+  <Probe PI="2309180022" Quelle-Wann="18.09.2023 14:09:04">
+    <Analyse Analysen-Nr="12010360" Zeilen-Nr="1">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11054490" Zeilen-Nr="2">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11060150" Zeilen-Nr="3">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11067970" Zeilen-Nr="4">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+  </Probe>
+  <Probe PI="2309180023" Quelle-Wann="18.09.2023 14:09:04">
+    <Analyse Analysen-Nr="12020100" Zeilen-Nr="1">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11011990" Zeilen-Nr="2">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11015000" Zeilen-Nr="3">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="12024222" Zeilen-Nr="4">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+  </Probe>
+  <Probe PI="2309180024" Quelle-Wann="18.09.2023 14:09:04">
+    <Analyse Analysen-Nr="12020100" Zeilen-Nr="1">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11078110" Zeilen-Nr="2">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11013990" Zeilen-Nr="3">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11061700" Zeilen-Nr="4">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+  </Probe>
+  <Probe PI="2309180025" Quelle-Wann="18.09.2023 14:09:04">
+    <Analyse Analysen-Nr="11011730" Zeilen-Nr="1">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11052550" Zeilen-Nr="2">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="13020280" Zeilen-Nr="3">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11081020" Zeilen-Nr="4">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+  </Probe>
+  <Probe PI="2309180026" Quelle-Wann="18.09.2023 14:09:04">
+    <Analyse Analysen-Nr="11068720" Zeilen-Nr="1">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11060020" Zeilen-Nr="2">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11054691" Zeilen-Nr="3">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11061420" Zeilen-Nr="4">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+  </Probe>
+  <Probe PI="2309180027" Quelle-Wann="18.09.2023 14:09:04">
+    <Analyse Analysen-Nr="13020261" Zeilen-Nr="1">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11020020" Zeilen-Nr="2">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11077510" Zeilen-Nr="3">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11067920" Zeilen-Nr="4">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+  </Probe>
+  <Probe PI="2309180028" Quelle-Wann="18.09.2023 14:09:04">
+    <Analyse Analysen-Nr="11070210" Zeilen-Nr="1">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="16290300" Zeilen-Nr="2">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11068410" Zeilen-Nr="3">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="10764901" Zeilen-Nr="4">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+  </Probe>
+  <Probe PI="2309180029" Quelle-Wann="18.09.2023 14:09:04">
+    <Analyse Analysen-Nr="11087010" Zeilen-Nr="1">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11081280" Zeilen-Nr="2">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="16291410" Zeilen-Nr="3">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11073890" Zeilen-Nr="4">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+  </Probe>
+  <Probe PI="2309180030" Quelle-Wann="18.09.2023 14:09:04">
+    <Analyse Analysen-Nr="10143000" Zeilen-Nr="1">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11074220" Zeilen-Nr="2">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="10175031" Zeilen-Nr="3">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11016570" Zeilen-Nr="4">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+  </Probe>
+  <Probe PI="2309180031" Quelle-Wann="18.09.2023 14:09:04">
+    <Analyse Analysen-Nr="11067250" Zeilen-Nr="1">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11067640" Zeilen-Nr="2">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11052460" Zeilen-Nr="3">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11011650" Zeilen-Nr="4">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+  </Probe>
+  <Probe PI="2309180032" Quelle-Wann="18.09.2023 14:09:04">
+    <Analyse Analysen-Nr="11270110" Zeilen-Nr="1">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="13037570" Zeilen-Nr="2">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11067722" Zeilen-Nr="3">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11010630" Zeilen-Nr="4">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+  </Probe>
+  <Probe PI="2309180033" Quelle-Wann="18.09.2023 14:09:04">
+    <Analyse Analysen-Nr="11024140" Zeilen-Nr="1">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11061860" Zeilen-Nr="2">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11022920" Zeilen-Nr="3">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11061540" Zeilen-Nr="4">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+  </Probe>
+  <Probe PI="2309180034" Quelle-Wann="18.09.2023 14:09:04">
+    <Analyse Analysen-Nr="15200200" Zeilen-Nr="1">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="16291240" Zeilen-Nr="2">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11068640" Zeilen-Nr="3">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11014660" Zeilen-Nr="4">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+  </Probe>
+  <Probe PI="2309180035" Quelle-Wann="18.09.2023 14:09:04">
+    <Analyse Analysen-Nr="11033220" Zeilen-Nr="1">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11065860" Zeilen-Nr="2">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11015330" Zeilen-Nr="3">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11270140" Zeilen-Nr="4">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+  </Probe>
+  <Probe PI="2309180036" Quelle-Wann="18.09.2023 14:09:04">
+    <Analyse Analysen-Nr="11030460" Zeilen-Nr="1">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11067390" Zeilen-Nr="2">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11065760" Zeilen-Nr="3">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11010130" Zeilen-Nr="4">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+  </Probe>
+  <Probe PI="2309180037" Quelle-Wann="18.09.2023 14:09:04">
+    <Analyse Analysen-Nr="11082230" Zeilen-Nr="1">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11015330" Zeilen-Nr="2">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11067731" Zeilen-Nr="3">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11052030" Zeilen-Nr="4">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+  </Probe>
+  <Probe PI="2309180038" Quelle-Wann="18.09.2023 14:09:04">
+    <Analyse Analysen-Nr="13037370" Zeilen-Nr="1">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11068140" Zeilen-Nr="2">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11081060" Zeilen-Nr="3">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11053020" Zeilen-Nr="4">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+  </Probe>
+  <Probe PI="2309180039" Quelle-Wann="18.09.2023 14:09:04">
+    <Analyse Analysen-Nr="11040021" Zeilen-Nr="1">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11052220" Zeilen-Nr="2">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11012930" Zeilen-Nr="3">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="12020140" Zeilen-Nr="4">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+  </Probe>
+  <Probe PI="2309180040" Quelle-Wann="18.09.2023 14:09:04">
+    <Analyse Analysen-Nr="11011041" Zeilen-Nr="1">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11084010" Zeilen-Nr="2">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11130050" Zeilen-Nr="3">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11011800" Zeilen-Nr="4">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+  </Probe>
+  <Probe PI="2309180041" Quelle-Wann="18.09.2023 14:09:04">
+    <Analyse Analysen-Nr="11014060" Zeilen-Nr="1">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11060180" Zeilen-Nr="2">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11052371" Zeilen-Nr="3">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11082441" Zeilen-Nr="4">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+  </Probe>
+  <Probe PI="2309180042" Quelle-Wann="18.09.2023 14:09:04">
+    <Analyse Analysen-Nr="11082450" Zeilen-Nr="1">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11130021" Zeilen-Nr="2">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11071000" Zeilen-Nr="3">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11071120" Zeilen-Nr="4">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+  </Probe>
+  <Probe PI="2309180043" Quelle-Wann="18.09.2023 14:09:04">
+    <Analyse Analysen-Nr="11088050" Zeilen-Nr="1">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11076280" Zeilen-Nr="2">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11620160" Zeilen-Nr="3">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11066010" Zeilen-Nr="4">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+  </Probe>
+  <Probe PI="2309180044" Quelle-Wann="18.09.2023 14:09:04">
+    <Analyse Analysen-Nr="11016200" Zeilen-Nr="1">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11014950" Zeilen-Nr="2">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11070160" Zeilen-Nr="3">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11074080" Zeilen-Nr="4">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+  </Probe>
+  <Probe PI="2309180045" Quelle-Wann="18.09.2023 14:09:04">
+    <Analyse Analysen-Nr="11076351" Zeilen-Nr="1">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="13030250" Zeilen-Nr="2">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11050150" Zeilen-Nr="3">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11084250" Zeilen-Nr="4">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+  </Probe>
+  <Probe PI="2309180046" Quelle-Wann="18.09.2023 14:09:04">
+    <Analyse Analysen-Nr="11101010" Zeilen-Nr="1">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11022221" Zeilen-Nr="2">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="10000660" Zeilen-Nr="3">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11030150" Zeilen-Nr="4">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+  </Probe>
+  <Probe PI="2309180047" Quelle-Wann="18.09.2023 14:09:04">
+    <Analyse Analysen-Nr="11076650" Zeilen-Nr="1">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11070041" Zeilen-Nr="2">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11054700" Zeilen-Nr="3">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11052340" Zeilen-Nr="4">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+  </Probe>
+  <Probe PI="2309180048" Quelle-Wann="18.09.2023 14:09:04">
+    <Analyse Analysen-Nr="11054430" Zeilen-Nr="1">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11022910" Zeilen-Nr="2">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="10765500" Zeilen-Nr="3">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11016120" Zeilen-Nr="4">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+  </Probe>
+  <Probe PI="2309180049" Quelle-Wann="18.09.2023 14:09:04">
+    <Analyse Analysen-Nr="11082060" Zeilen-Nr="1">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11024230" Zeilen-Nr="2">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="12010290" Zeilen-Nr="3">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11067050" Zeilen-Nr="4">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+  </Probe>
+  <Probe PI="2309180050" Quelle-Wann="18.09.2023 14:09:04">
+    <Analyse Analysen-Nr="10000650" Zeilen-Nr="1">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="13030210" Zeilen-Nr="2">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11075712" Zeilen-Nr="3">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+    <Analyse Analysen-Nr="11011760" Zeilen-Nr="4">
+      <Ergebnis Wert="1"/>
+      <Ergebnis Wert="2"/>
+      <Ergebnis Wert="3"/>
+      <Ergebnis Wert="4"/>
+      <Ergebnis Wert="5"/>
+    </Analyse>
+  </Probe>
+</Quelle>

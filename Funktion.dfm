@@ -680,6 +680,10 @@ object Main: TMain
           OnClick = mnProduktionDBClick
         end
       end
+      object ErzeugeXMLTestImportDaten1: TMenuItem
+        Caption = 'Erzeuge XML-Test-Import-Daten'
+        OnClick = ErzeugeXMLTestImportDaten1Click
+      end
     end
     object Hilfe: TMenuItem
       Caption = '&Hilfe'

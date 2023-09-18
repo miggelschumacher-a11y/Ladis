@@ -1686,7 +1686,6 @@ begin
     mDateiAnhaenge.Sorted := true;
     mDateiAnhaenge.Duplicates := TDuplicates.dupIgnore;
     mMail := TMailItem.Create(Application);
-    fMailList.Add(mMail);
     try
       if not mKunde.LoadKunde(aKundeNr)
       then raise EPbVersandManager.CreateFmt('Konnte Kunde mit Nummer "%d" nicht finden!', [aKundeNr]);
@@ -1845,12 +1844,15 @@ begin
                end);
       end;
 
-      mMail.Display(true);
+    //  MailList.Add(mMail);
+      mObjectInspector.Close(olSave);
+//      if(MailList.Count = 1)then
+      mMailItem.Save;
+      mMail.Send; //Display(false);
+//      mMail.Display(false);
     except
-      on E: EOleException do
-      begin
-        LadisMessage(E.Message);
-      end;
+      on E: EOleException
+      do LadisMessage(E.Message);
     end;
   finally
     // Stop Process-Bar
@@ -3391,7 +3393,11 @@ var
   mPtrMailItem: TMailItem;
 begin
   mPtrMailItem := TMailItem(Sender);
-  fMailList.Remove(mPtrMailItem);
+  MailList.Remove(mPtrMailItem);
+  mPtrMailItem.Free;
+
+//  if(MailList.Count > 0)
+//  then MailList[0].Display(false);
 end;
 
 procedure TPbVersandManager.OnMailSend(Sender: TObject; var Cancel: WordBool);
@@ -3478,11 +3484,12 @@ begin
     finally
       fLockDurchsuchen.Release;
     end;
+
     fGestartetWann := now;
     fInfoTimer.Enabled := true;
 
-    if (Trim(OutOrdner) = '') then
-      OutOrdner := aOrdner;
+    if (Trim(OutOrdner) = '')
+    then OutOrdner := aOrdner;
 
     fMitInfo := aMitInfo;
     fAbbruch := false;
