@@ -70,9 +70,9 @@ var
 begin
   AddAnalyse(aAnalyseNr, aULfdNr);
   for I := 1 to 5
-  do begin
-    AddErgebniss(i);
-  end;
+    // Ergebnis-Wert
+    // Beispiel: 4,5641 ; 0,1452 ; 2,8981
+  do AddErgebniss(Random(50000) / 10000);
 end;
 
 procedure TImportTestData.DoBeforeCreateTestData;
@@ -89,6 +89,7 @@ var
   mAktuellesDatum: TDateTime;
   mPI_LfdNr: Integer;
 begin
+  Randomize;
   DoBeforeCreateTestData();
   mAktuellesDatum := MinDatum;
   while (System.DateUtils.CompareDate(mAktuellesDatum,MaxDatum) <= 0)
@@ -115,7 +116,6 @@ begin
   try
     AddPI(aPI);
     i := 1;
-    Randomize;
     while (i < MaxAnzahlAnalysePerPI)
     do begin
       repeat

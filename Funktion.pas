@@ -10430,7 +10430,7 @@ begin
   mMinDatum := mMaxDatum;
   mImportTestData:= TXmlImportTestData.Create( mMaxDatum,
                                                mMinDatum,
-                                               50, // aMaxAnzahlPIproTag,
+                                               5, // aMaxAnzahlPIproTag,
                                                5 , // aMaxAnzahlAnalysePerPI:
                                                'Test-Daten', // Dateiname
                                                now // aErzeugtAm: TDatetime
