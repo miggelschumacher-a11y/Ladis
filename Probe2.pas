@@ -426,6 +426,7 @@ type
       FUniLabSql: TdUniLabSql;
       fProbenAnalysenListe: TProbenAnalysenListe;
       fCmpProbenAnalysenListe: TProbenAnalysenListe;
+      fSyncData: TSyncData;
     procedure EvalKundenXML;
     function CheckWirkstoff(aEvalData: TEvalData; aPruefsatz: PruefType; aWirkstoffListPDF: TDatenProbenAnalysePDF_List; aKunde: KundenType; aAnSatz: AnalyseType; aWirkstoffeEinbindeninPB: Boolean): Boolean;
     procedure CheckBruker(aEvalData : TEvalData; aPruefsatz: PruefType; aDrucker: TDru; aKunde: KundenType; aAnSatz: AnalyseType; aMitInfo: Boolean = false);
@@ -5479,6 +5480,7 @@ begin
   dsEtikett.CreateDataSet;
   dsEtikett.Open;
   }
+  fSyncData:= TSyncData.Create(self);
   fProbenAnalysenListe := TProbenAnalysenListe.Create;
   fCmpProbenAnalysenListe := TProbenAnalysenListe.Create;
   CheckOnActivate := true;
@@ -9933,12 +9935,21 @@ begin
       // Prüfen, ob es Änderungen im Portal gab.
       { DONE : TSyncData.StaticGenehmigungPruefAuftraege }
     TraceEx('TProbeEin.Run --- TSyncData.StaticGenehmigungPruefAuftraege --- Start',gTraceNummern);
-    TSyncData.StaticGenehmigungPruefAuftraege(snr,
-                                              ArchivMj,
-                                              Data,
-                                              [], // Alle -> TGenehmigungAenderStatus
-                                              true // aResetChangeStatus
-                                              );
+    fSyncData.ProbenSatzNr := snr;
+    fSyncData.ProbeMonatJahr:= ArchivMj;
+    fSyncData.GenehmigungPruefAuftraege(Data,
+                                        [], // Alle -> TGenehmigungAenderStatus
+                                        true, // aResetChangeStatus
+                                        0   //aUlfd
+                                        );
+
+//    fSyncData.GenehmigungPruefAuftraege(snr,
+//                                        ArchivMj,
+//                                        Data,
+//                                        [], // Alle -> TGenehmigungAenderStatus
+//                                        true, // aResetChangeStatus
+//                                        0  // Ulfd
+//                                        );
     TraceEx('TProbeEin.Run --- TSyncData.StaticGenehmigungPruefAuftraege --- End',gTraceNummern);
 
     Merk:=Data;

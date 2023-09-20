@@ -38,16 +38,16 @@ type
       cStatus: array [TStatus] of string = ('Nicht Uebernommen', 'Uebernommen', 'In_Ladis_Geaendert');
     class function StaticC13FindeAenderungen(aPI : Int64; aPrSatz : PruefType; aAenderungen : TStrings): Integer;
     function C13PruefeAenderungen(var aPrSatz: PruefType; aAenderungen: TStrings): Boolean;
-    function C13Pruefen(var aPrSatz: PruefType): Boolean;
+    function C13Pruefen(const aPI: string; var aPrSatz: PruefType): Boolean;
     class function StaticC13Pruefen(aPI : Int64; var aPrSatz : PruefType): Boolean;
-    function FindAnalyseInPI(aAnalyseNr: Integer): Integer;
+    function FindAnalyseInPI(const aPI: string; aAnalyseNr: Integer): Integer;
     function LadeDaten(aID: Integer; aPI: Int64; aAnalyseNr: Integer; aStatus: TStatus; aQuery: TADOQuery): Boolean;
     class function StaticFindAnalyseInPI(aPI: Int64; aAnalyseNr: Integer; aStatus: array of TStatus): Integer; overload;
     class function StaticFindAnalyseInPI_Ex(aPI: Int64; aAnalyseNr: Integer; aStatus: TStatus): Integer; overload;
     //1 Prueft, ob Zusatz-Informationen vorhanden sind.
-    function FindZusatzInfo(aAnalyseNr: Integer): Boolean; overload;
+    function FindZusatzInfo(const aPI: string; aAnalyseNr: Integer): Boolean; overload;
     //1 Prueft, ob Zusatz-Informationen vorhanden sind und gibt diese gegebenfalls in "aZusatzInfoListe" zurueck.
-    function FindZusatzInfo(aAnalyseNr: Integer; aZusatzInfoListe: TNummernListe): Boolean; overload;
+    function FindZusatzInfo(const aPI: string; aAnalyseNr: Integer; aZusatzInfoListe: TNummernListe): Boolean; overload;
     procedure SendMail(aMail : TStrings);
     class procedure SendMailEx(aMail : TStrings);
     procedure SetzeStatus(aID : Integer; aStatus : TStatus);
@@ -85,7 +85,7 @@ var
   mBez : string;
 begin
   aAenderungen.Clear;
-  if ((FindAnalyseInPI(aPrSatz.Analyseart) > 0)
+  if ((FindAnalyseInPI(GetPiKey(aPrSatz.PiDat,aPrSatz.PiLfd), aPrSatz.Analyseart) > 0)
   and (qrPI.FieldByName('Status').AsString = cStatus[TStatus.Uebernommen]))
   then begin
     GetAnalyseart(aPrSatz.Analyseart,mAnSatz);
@@ -183,14 +183,14 @@ begin
   result := (aAenderungen.Count > 0);
 end;
 
-function TC13data.C13Pruefen(var aPrSatz: PruefType): Boolean;
+function TC13data.C13Pruefen(const aPI: string;var aPrSatz: PruefType): Boolean;
 var
   i : integer;
   mAnsatz : AnalyseType;
   mBez : string;
 begin
   result := false;
-  if ((FindAnalyseInPI(aPrSatz.Analyseart) > 0)
+  if ((FindAnalyseInPI(aPI,aPrSatz.Analyseart) > 0)
   and(qrPI.FieldByName('Status').AsString = cStatus[TStatus.Nicht_Uebernommen]))
   then begin
       GetAnalyseart(aPrSatz.Analyseart,mAnSatz);
@@ -320,28 +320,36 @@ begin
     DB.ConnectionString := Main.prpConnectionString01;
 end;
 
-function TC13data.FindAnalyseInPI(aAnalyseNr: Integer): Integer;
+function TC13data.FindAnalyseInPI(const aPI: string; aAnalyseNr: Integer): Integer;
+var
+  mPi64: Int64;
 begin
+  result := 0;
+  if not qrPI.Active
+  then begin
+    TryStrToInt64(aPI,mPI64);
+    LadePI(mPi64);
+  end;
+
   if qrPI.Locate('AnalyseNr',aAnalyseNr,[])
   then result := qrPI.FieldByName('ID').AsInteger
-  else result := 0;
 end;
 
 //1 Prueft, ob Zusatz-Informationen vorhanden sind.
-function TC13data.FindZusatzInfo(aAnalyseNr: Integer): Boolean;
+function TC13data.FindZusatzInfo(const aPI: string;aAnalyseNr: Integer): Boolean;
 var
   mZusatzInfoListe : TNummernListe;
 begin
   mZusatzInfoListe := TNummernListe.Create;
   try
-    result := FindZusatzInfo(aAnalyseNr, mZusatzInfoListe);
+    result := FindZusatzInfo(aPI,aAnalyseNr, mZusatzInfoListe);
   finally
     mZusatzInfoListe.Free;
   end;
 end;
 
 //1 Prueft, ob Zusatz-Informationen vorhanden sind und gibt diese gegebenfalls in "aZusatzInfoListe" zurueck.
-function TC13data.FindZusatzInfo(aAnalyseNr: Integer; aZusatzInfoListe: TNummernListe): Boolean;
+function TC13data.FindZusatzInfo(const aPI: string;aAnalyseNr: Integer; aZusatzInfoListe: TNummernListe): Boolean;
 var
   mStatus : TStatus;
 begin
@@ -350,7 +358,7 @@ begin
   for mStatus := Low(TStatus) to High(TStatus) do
   begin
     if (mStatus in [TStatus.Nicht_Uebernommen,TStatus.Uebernommen, TStatus.In_Ladis_Geaendert])
-    and (FindAnalyseInPI(aAnalyseNr) > 0)
+    and (FindAnalyseInPI(aPi,aAnalyseNr) > 0)
     and (qrPI.FieldByName('Status').AsString = cStatus[mStatus])
     and(
            (qrPI.FieldByName('AI_01').AsInteger > 0)
@@ -600,7 +608,7 @@ begin
   mDB := TC13data.Create(nil);
   try
     if mDb.LadePI(aPI)
-    then result := mDB.C13Pruefen(aPrSatz)
+    then result := mDB.C13Pruefen(IntToStr(aPI),aPrSatz)
     else result := false;
   finally
     mDB.Free;
@@ -615,12 +623,9 @@ begin
   result := 0;
   mDB := TC13data.Create(nil);
   try
-    if not mDB.LadePI(aPI)
-    then exit;
-
     for I := 0 to Length(aStatus)-1 do
     begin
-      result := mDB.FindAnalyseInPI(aAnalyseNr);
+      result := mDB.FindAnalyseInPI(IntToStr(aPI),aAnalyseNr);
       if(mDB.qrPI.FieldByName('Status').AsString = cStatus[aStatus[i]])
       then break
       else result := 0;
@@ -639,7 +644,7 @@ begin
     result := 0;
     if mDB.LadePI(aPI)
     then begin
-      if((mDB.FindAnalyseInPI(aAnalyseNr) > 0)
+      if((mDB.FindAnalyseInPI(IntToStr(aPI),aAnalyseNr) > 0)
       and(mDb.qrPI.FieldByName('Status').AsString = cStatus[aStatus]))
       then result := mDb.qrPI.FieldByName('ID').AsInteger;
     end;//if
@@ -655,9 +660,7 @@ var
 begin
   mDB := TC13data.Create(nil);
   try
-    if mDB.LadePI(aPI)
-    then result := mDB.FindZusatzInfo(aAnalyseNr)
-    else result := false;
+    result := mDB.FindZusatzInfo(IntToStr(aPI),aAnalyseNr);
   finally
     mDB.Free;
   end;
@@ -670,9 +673,7 @@ var
 begin
   mDB := TC13data.Create(nil);
   try
-    if mDB.LadePI(aPI)
-    then result := mDB.FindZusatzInfo(aAnalyseNr, aZusatzInfoListe)
-    else result := false;
+    result := mDB.FindZusatzInfo(IntToStr(aPI), aAnalyseNr, aZusatzInfoListe)
   finally
     mDB.Free;
   end;
@@ -687,8 +688,8 @@ begin
   mC13data := TC13data.Create(nil);
   try
     mID := mC13data.StaticFindAnalyseInPI(aPI,aAnalyseNr, [TC13Data.TStatus.Nicht_Uebernommen, TC13Data.TStatus.Uebernommen, TC13Data.TStatus.In_Ladis_Geaendert]);
-    if (mID < 1) then
-      exit;
+    if (mID < 1)
+    then exit;
 
     mC13data.SetzeZusatztext(mID, aTextNrWert, aTextNrIndex);
   finally

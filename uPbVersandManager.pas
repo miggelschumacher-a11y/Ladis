@@ -1845,10 +1845,10 @@ begin
       end;
 
     //  MailList.Add(mMail);
-      mObjectInspector.Close(olSave);
+//      mObjectInspector.Close(olSave);
 //      if(MailList.Count = 1)then
-      mMailItem.Save;
-      mMail.Send; //Display(false);
+//      mMailItem.Save;
+      mMail.Display(false);
 //      mMail.Display(false);
     except
       on E: EOleException
