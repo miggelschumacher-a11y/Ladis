@@ -567,7 +567,7 @@ procedure TPruefEinzel.C13_AendereStatus(aMail: TStrings);
 var
   i : integer;
 begin
-  i := fC13data.FindAnalyseInPI(PSatz.Analyseart);
+  i := fC13data.FindAnalyseInPI(getPI_Nr(), PSatz.Analyseart);
   if(i > 0)
   then fC13data.SetzeStatus(i,TC13data.TStatus.In_Ladis_Geaendert);
 
@@ -2941,7 +2941,7 @@ begin
   fNMR_Data.LadePI(mPI64);
   fNMR_Data.FindAnalyseInMessung(PSatz.Analyseart);
   fC13data.LadePI(mPI64);
-  fC13data.FindAnalyseInPI(PSatz.Analyseart);
+  fC13data.FindAnalyseInPI(prpPI_Nr,PSatz.Analyseart);
   fGenehmigungSyncDB.LadeProbe(mPI64,
                                [] // Alle -> TGenehmigungAenderStatus
                                );

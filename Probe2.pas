@@ -3344,8 +3344,10 @@ begin
 end;
 
 procedure TProbeEin.C13_Import(var aPrSatz : PruefType; aSnr, aFileNr : integer);
+var
+  mPi64: int64;
 begin
-  if fC13data.C13Pruefen(aPrSatz) then
+  if fC13data.C13Pruefen(getPI_Nr(),aPrSatz) then
   begin
      fSeek(aFileNr,aSnr);
      fWrite(aFileNr,aPrSatz);
