@@ -6553,7 +6553,7 @@ procedure TProbeEin.NMR_Import(var aPrSatz: PruefType; aSnr, aFileNr: integer);
 begin
 { TODO -cNMR : TProbeEin.NMR_Import -- Einschalten }
 //  if TNMR_Data.NMR_PruefenEx(Vali(prpPI_Nr),aPrSatz) then
-  if fNMRdata.NMR_Pruefen(aPrSatz) then
+  if fNMRdata.NMR_Pruefen(prpPI_Nr, aPrSatz) then
   begin
      fSeek(aFileNr,aSnr);
      fWrite(aFileNr,aPrSatz);

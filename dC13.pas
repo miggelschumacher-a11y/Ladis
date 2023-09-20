@@ -37,7 +37,7 @@ type
     const
       cStatus: array [TStatus] of string = ('Nicht Uebernommen', 'Uebernommen', 'In_Ladis_Geaendert');
     class function StaticC13FindeAenderungen(aPI : Int64; aPrSatz : PruefType; aAenderungen : TStrings): Integer;
-    function C13PruefeAenderungen(var aPrSatz: PruefType; aAenderungen: TStrings): Boolean;
+    function C13PruefeAenderungen(const aPI: string; var aPrSatz: PruefType; aAenderungen: TStrings): Boolean;
     function C13Pruefen(const aPI: string; var aPrSatz: PruefType): Boolean;
     class function StaticC13Pruefen(aPI : Int64; var aPrSatz : PruefType): Boolean;
     function FindAnalyseInPI(const aPI: string; aAnalyseNr: Integer): Integer;
@@ -78,14 +78,14 @@ uses
 {
 ***************************************************************************************************************************************************************************************************************************************************** TC13data *****************************************************************************************************************************************************************************************************************************************************
 }
-function TC13data.C13PruefeAenderungen(var aPrSatz: PruefType; aAenderungen: TStrings): Boolean;
+function TC13data.C13PruefeAenderungen(const aPI: string;  var aPrSatz: PruefType; aAenderungen: TStrings): Boolean;
 var
   i : integer;
   mAnsatz : AnalyseType;
   mBez : string;
 begin
   aAenderungen.Clear;
-  if ((FindAnalyseInPI(GetPiKey(aPrSatz.PiDat,aPrSatz.PiLfd), aPrSatz.Analyseart) > 0)
+  if ((FindAnalyseInPI(aPI, aPrSatz.Analyseart) > 0)
   and (qrPI.FieldByName('Status').AsString = cStatus[TStatus.Uebernommen]))
   then begin
     GetAnalyseart(aPrSatz.Analyseart,mAnSatz);
@@ -590,7 +590,7 @@ begin
   try
     if mDb.LadePI(aPI)
     then begin
-      mDB.C13PruefeAenderungen(aPrSatz,aAenderungen);
+      mDB.C13PruefeAenderungen(IntToStr(aPI), aPrSatz,aAenderungen);
       { TODO : TC13data.StaticC13FindeAenderungen }
       result := mDB.qrPI.FieldByName('ID').AsInteger;
     end

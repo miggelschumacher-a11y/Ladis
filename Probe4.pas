@@ -205,7 +205,7 @@ type
   private
     type
       TAendereStatus = procedure (aMail: TStrings) of object;
-      TImportCheckFn = function (var aPSatz: PruefType; aAenderungen: TStrings): Boolean of object;
+      TImportCheckFn = function (const aPI: string; var aPSatz: PruefType; aAenderungen: TStrings): Boolean of object;
   private
     const
       cPruefGrid_lfd = 0;
@@ -769,24 +769,14 @@ begin
 end;
 
 function TPruefEinzel.CheckImport: Boolean;
-var
-  mNMR_Data: TNMR_Data;
-  mC13data: TC13data;
 begin
   result := true;
   // MS 12.02.2021
   // Auf Wunsch von Frau Blankenship und anderen Kollegen ausgebaut.
   exit;
 
-  mNMR_Data := TNMR_Data.create(nil);
-  mC13data := TC13data.create(nil);
-  try
-    result :=     CheckImportPrim(mNMR_Data.PruefeAenderungen,self.NMR_AendereStatus)
-              and CheckImportPrim(mC13data.C13PruefeAenderungen,self.C13_AendereStatus);
-  finally
-    mC13data.Free;
-    mNMR_Data.Free;
-  end;
+  result :=     CheckImportPrim(fNMR_Data.PruefeAenderungen,self.NMR_AendereStatus)
+            and CheckImportPrim(fC13data.C13PruefeAenderungen,self.C13_AendereStatus);
 end;
 
 function TPruefEinzel.CheckImportPrim(aCheckFn: TImportCheckFn; aAfterImport: TAendereStatus): Boolean;
@@ -805,7 +795,7 @@ begin
   mMail := TStringlist.create;
   try
     mPI := ValI(prpPI_Nr);
-    if aCheckFn(PSatz, mAenderungen) then
+    if aCheckFn(prpPI_Nr, PSatz, mAenderungen) then
     begin
       mMail.Values['From'] := Zugriff.Email;
       mMail.Values['subject'] :=
@@ -813,8 +803,9 @@ begin
         [Strip(Zugriff.Vorname), Strip(Zugriff.Nachname), prpPI_Nr,
         PSatz.Analyseart]);
       mAenderungen.Add('');
-      for I := 0 to mAenderungen.Count - 1 do
-        mBody := mBody + Format('<div> %s </div>', [mAenderungen[I]]);
+      for I := 0 to mAenderungen.Count - 1
+      do mBody := mBody + Format('<div> %s </div>', [mAenderungen[I]]);
+
       mMail.Values['body'] := mBody;
       aAfterImport(mMail);
       mAenderungen.Insert(0, 'Sie haben Werte der Analyse geändert!');
@@ -2939,7 +2930,7 @@ begin
 
   TryStrToInt64(prpPI_Nr, mPI64);
   fNMR_Data.LadePI(mPI64);
-  fNMR_Data.FindAnalyseInMessung(PSatz.Analyseart);
+  fNMR_Data.FindAnalyseInMessung(prpPI_Nr,PSatz.Analyseart);
   fC13data.LadePI(mPI64);
   fC13data.FindAnalyseInPI(prpPI_Nr,PSatz.Analyseart);
   fGenehmigungSyncDB.LadeProbe(mPI64,

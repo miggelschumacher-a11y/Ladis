@@ -38,10 +38,10 @@ type
     procedure SetzeStatus(aID: Integer; aStatus: TStatus);
     class procedure SetzeStatusEx(aID: Integer; aStatus: TStatus);
     class function StaticFindeAenderungen(aPI: Int64; aPrSatz: PruefType; aAenderungen: TStrings): Integer; static;
-    function PruefeAenderungen(var aPrSatz: PruefType; aAenderungen: TStrings): Boolean;
-    function FindAnalyseInMessung(aAnalyseNr: Integer): Integer;
+    function PruefeAenderungen(const aPI: string; var aPrSatz: PruefType; aAenderungen: TStrings): Boolean;
+    function FindAnalyseInMessung(const aPI: string; aAnalyseNr: Integer): Integer;
     function LadePI(aPI: Int64): Boolean;
-    function NMR_Pruefen(var aPrSatz: PruefType): Boolean;
+    function NMR_Pruefen(const aPI: string; var aPrSatz: PruefType): Boolean;
     class function NMR_PruefenEx(aPI: Int64; var aPrSatz: PruefType): Boolean;
     function LadeDaten(aID: Integer; aPI: Int64; aAnalyseNr: Integer; aStatus: TStatus; aQuery: TADOQuery; aHolMaxID: Boolean): Boolean;
     procedure SendMail(aMail: TStrings);
@@ -75,10 +75,15 @@ begin
   DB.ConnectionString := Main.CurrentConString;
 end;
 
-function TNMR_Data.FindAnalyseInMessung(aAnalyseNr: Integer): Integer;
+function TNMR_Data.FindAnalyseInMessung(const aPI: string; aAnalyseNr: Integer): Integer;
+var
+  mPI64: int64;
 begin
   if not qrMessung.Active
-  then raise ELadisException.Create('TNMR_Data.FindAnalyseInMessung -> '+#13#10+'qrMessung ist nicht geöffnet!' + #13#10 + cMeldenBeiIT);
+  then begin
+    TryStrToInt64(aPI, mPI64);
+    LadePI(mPI64);
+  end;
 
   if qrMessung.Locate('AnalyseNr',aAnalyseNr,[])
   then result := qrMessung.FieldByName('ID').AsInteger
@@ -171,14 +176,14 @@ begin
   aQuery.Sql.add('where 1=1');
 end;
 
-function TNMR_Data.NMR_Pruefen(var aPrSatz: PruefType): Boolean;
+function TNMR_Data.NMR_Pruefen(const aPI: string; var aPrSatz: PruefType): Boolean;
 var
   i: Integer;
   mAnsatz: AnalyseType;
   mBez: string;
 begin
   result := false;
-  if (FindAnalyseInMessung(aPrSatz.Analyseart) > 0)
+  if (FindAnalyseInMessung(aPI,aPrSatz.Analyseart) > 0)
   and (qrMessung.FieldByName('Status').AsString = GetEnumName(TypeInfo(TStatus), ord(TStatus.NichtUebernommen)))
   then begin
     result := true;
@@ -197,9 +202,7 @@ var
 begin
   mNRM_Data := TNMR_Data.Create(nil);
   try
-    if mNRM_Data.LadePI(aPI)
-    then result := mNRM_Data.NMR_Pruefen(aPrSatz)
-    else result := false;
+    result := mNRM_Data.NMR_Pruefen(IntToStr(aPI),aPrSatz);
   finally
     mNRM_Data.Free;
   end;
@@ -225,10 +228,10 @@ begin
   fWhereSql.Add('and AnalyseNr = :AnalyseNr');
 end;
 
-function TNMR_Data.PruefeAenderungen(var aPrSatz: PruefType; aAenderungen: TStrings): Boolean;
+function TNMR_Data.PruefeAenderungen(const aPI: string; var aPrSatz: PruefType; aAenderungen: TStrings): Boolean;
 begin
   aAenderungen.Clear;
-  if ((FindAnalyseInMessung(aPrSatz.Analyseart) > 0)
+  if ((FindAnalyseInMessung(aPI, aPrSatz.Analyseart) > 0)
   and (  (qrMessung.FieldByName('Status').AsString = GetEnumName(TypeInfo(TStatus), ord(TStatus.Uebernommen)))
        or(qrMessung.FieldByName('Status').AsString = GetEnumName(TypeInfo(TStatus), ord(TStatus.NichtUebernommen)))))
   then begin
@@ -351,8 +354,7 @@ var
 begin
   mDB := TNMR_Data.Create(nil);
   try
-    mDB.LadePI(aPI);
-    mDB.PruefeAenderungen(aPrSatz, aAenderungen);
+    mDB.PruefeAenderungen(IntToStr(aPI),aPrSatz, aAenderungen);
     result := mDB.qrMessung.FieldByName('ID').AsInteger;
   finally
     mDB.Free;
@@ -360,6 +362,9 @@ begin
 end;
 
 end.
+
+
+
 
 
 
