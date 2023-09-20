@@ -1848,7 +1848,7 @@ begin
 //      mObjectInspector.Close(olSave);
 //      if(MailList.Count = 1)then
 //      mMailItem.Save;
-      mMail.Display(false);
+      mMail.Display(true);
 //      mMail.Display(false);
     except
       on E: EOleException
@@ -3393,7 +3393,7 @@ var
   mPtrMailItem: TMailItem;
 begin
   mPtrMailItem := TMailItem(Sender);
-  MailList.Remove(mPtrMailItem);
+//  MailList.Remove(mPtrMailItem);
   mPtrMailItem.Free;
 
 //  if(MailList.Count > 0)
