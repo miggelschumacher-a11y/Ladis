@@ -21,11 +21,13 @@ type
     destructor Destroy; override;
     function CheckAnalyse(aNummer: Integer; aCreate: Boolean = true): Boolean;
     function LadeAnalyseNummer(aNummer: Integer): Boolean;
-    procedure IU_Analyse(aNummer, aDruckeProbenBegleitschein, aLetzterTermin: Integer; const aMaxLevelTitelDE, aMaxLevelTitelEN: string; aBruker, aVorblattRef: Integer; aPollenzaehlung: Integer;  aID: Integer = 0);
+    procedure IU_Analyse(aNummer, aDruckeProbenBegleitschein, aLetzterTermin: Integer; const aMaxLevelTitelDE, aMaxLevelTitelEN: string; aBruker, aVorblattRef: Integer; aPollenzaehlung: Integer; aID: Integer = 0);
     function ProbenPBG(aAnalyseNr: Integer): Integer;
     function HoleMaxLevelTitel(aAnalyseNr: Integer; aSprache: TSprache): string;
+    function HolePollenZaehlung(aAnalyseNr: Integer; var aZaehlung: Boolean): Boolean;
     function IsBruker(aAnalyseNr: Integer): Boolean;
     class function StaticHoleMaxLevelTitel(aAnalyseNr: Integer; aSprache: TSprache): string; static;
+    class function StaticHolePollenZaehlung(aAnalyseNr: Integer; var aZaehlung: Boolean): Boolean; static;
     class function StaticIsBruker(aAnalyseNr: Integer): Boolean; static;
     class function StaticVorblattPBG(aAnalyseNr: Integer): Integer; static;
     class function StaticProbenPBG(aAnalyseNr: Integer): Integer; static;
@@ -112,12 +114,21 @@ end;
 
 function TAnalyseDB.HoleMaxLevelTitel(aAnalyseNr: Integer; aSprache: TSprache): string;
 begin
-  fWhereSql.Clear;
-  PrepWhereNummer;
-  LadeDaten(fSelectQuery, 0, aAnalyseNr);
+  LadeAnalyseNummer(aAnalyseNr);
   if (aSprache = TSprache.Deutsch)
   then result := fSelectQuery.FieldByName('MaxLevelTitelDE').AsString
   else result := fSelectQuery.FieldByName('MaxLevelTitelEN').AsString;
+end;
+
+function TAnalyseDB.HolePollenZaehlung(aAnalyseNr: Integer; var aZaehlung: Boolean): Boolean;
+begin
+  result := false;
+  aZaehlung := false;
+  if LadeAnalyseNummer(aAnalyseNr)
+  then begin
+    result := true;
+    aZaehlung := (fSelectQuery.FieldByName('Pollenzaehlung').AsInteger > 0);
+  end;
 end;
 
 function TAnalyseDB.IsBruker(aAnalyseNr: Integer): Boolean;
@@ -147,7 +158,9 @@ function TAnalyseDB.LadeAnalyseNummer(aNummer: Integer): Boolean;
 begin
   fWhereSql.Clear;
   PrepWhereNummer;
-  LadeDaten(fSelectQuery, 0, aNummer);
+  LadeDaten(fSelectQuery,
+            0, // ID
+            aNummer);
   result := not fSelectQuery.IsEmpty;
 end;
 
@@ -218,6 +231,18 @@ begin
   mAnalyseDB := TAnalyseDB.Create();
   try
     result := mAnalyseDB.HoleMaxLevelTitel(aAnalyseNr, aSprache);
+  finally
+    mAnalyseDB.Free;
+  end;
+end;
+
+class function TAnalyseDB.StaticHolePollenZaehlung(aAnalyseNr: Integer; var aZaehlung: Boolean): Boolean;
+var
+  mAnalyseDB: TAnalyseDB;
+begin
+  mAnalyseDB := TAnalyseDB.Create();
+  try
+    result := mAnalyseDB.HolePollenZaehlung(aAnalyseNr, aZaehlung);
   finally
     mAnalyseDB.Free;
   end;

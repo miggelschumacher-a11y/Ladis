@@ -25,7 +25,7 @@ type
 implementation
 
 
-uses dKonfig, Sonstig, JclFileUtils, uException, JclStrings, uProbe, uPollenanalyse, uDatei, uEmail;
+uses dKonfig, Sonstig, JclFileUtils, uException, JclStrings, uProbe, uPollenanalyse, uDatei, uEmail, Math, uAnalyse, Typen, uAnalyseDB;
 {
 ************************************************************************************************************************************************************************************************************************************************** TVisioManager ***************************************************************************************************************************************************************************************************************************************************
 }
@@ -91,6 +91,9 @@ var
   mPollenauftragPiID,j: Integer;
   mProbe: TProbe;
   mPollenanalyseData:TPollenanalyseData;
+  mAnalyse: TAnalyse;
+  mLadisAnalyse: AnalyseType;
+  mZaehlung: Boolean;
   //  --------
   function LocalStrToInt(const aValue:string):integer;
   begin
@@ -121,6 +124,8 @@ begin
   mVisioZeile := TStringList.Create();
   mTmp:= TStringList.Create;
   mProbe:= TProbe.Create;
+  FillChar(mLadisAnalyse, SizeOf(mLadisAnalyse),0);
+  mAnalyse:= TAnalyse.Create(mLadisAnalyse);
   mPollenanalyseData:=TPollenanalyseData.Create(nil, fVisioDB.Conn);
   try
     // Prüfen ob, der Visio-Ordner exisitiert
@@ -151,23 +156,32 @@ begin
           fVisioDateiDaten.QuoteDelimiter := ' ';
           fVisioDateiDaten.LoadFromFilename(fVisioOrdner + mSearchRec.Name);
           s := PathExtractFileNameNoExt(mSearchRec.Name);
-          StrSplit('-',s, mPiStr,mPiZeileStr);
+          mPiStr := StrLeft(s, 10);
 
           // Identifikation der PI
           if not TryStrToInt64(mPiStr,mPI)
-          then raise ELadisException.CreateFmt('Ungültige PI -> %s',[mPiStr]);
+          then raise ELadisException.CreateFmt('Ungültige PI! -> %s',[mPiStr]);
 
           // Probe per PI laden
           if not mProbe.LoadProbe(mPiStr)
           then raise ELadisException.CreateFmt('Konnte Probe mit PI %s nicht finden!',[mPiStr]);
 
+          mPiZeileStr := StrMid(s,11, 2);
           // Identifikation der Analyse
           if not TryStrToInt(mPiZeileStr,mPiZeile)
-          then raise ELadisException.CreateFmt('Ungültige Analyse-Zeile -> %s',[mPiZeileStr]);
+          then raise ELadisException.CreateFmt('Ungültige Analyse-Zeile! -> %s',[mPiZeileStr]);
 
           // AnalyseNr in Auftragszeile prüfen
-          if (mProbe.ProbePruefauftraege[mPiZeile].Art <= 0)
-          then raise ELadisException.CreateFmt('PI -> Analyse-Nr. in Zeile %d ist nicht gesetzt!  -> %s',[mPiZeile]);
+          if not Math.InRange(mPiZeile,1,30)
+          then raise ELadisException.CreateFmt('Analyse-Zeile muss zwischen 1 und 30 liegen!  -> %d',[mPiZeile]);
+
+          // AnalyseNr in Ladis suchen
+          if not mAnalyse.LoadAnalyse(mProbe.ProbePruefauftraege[mPiZeile].Art, false) // false => Die ganze Analysen-Nr wird zum Laden verwendet
+          then raise ELadisException.CreateFmt('Analyse %d nicht in Ladis gefunden!',[mProbe.ProbePruefauftraege[mPiZeile].Art]);
+
+          // Zaehlung für AnalyseNr prüfen
+          if not TAnalyseDB.StaticHolePollenZaehlung(mProbe.ProbePruefauftraege[mPiZeile].Art, mZaehlung)
+          then raise ELadisException.CreateFmt('Analyse %d nicht in DB gefunden!',[mProbe.ProbePruefauftraege[mPiZeile].Art]);
 
           for I := 1 to fVisioDateiDaten.Linescount-1
           do begin
@@ -177,6 +191,7 @@ begin
                                               mSearchRec.Name,
                                               fVisioDateiDaten.GetValue('Study level 1',i),
                                               fVisioDateiDaten.GetValue('Study level 2',i),
+                                              fVisioDateiDaten.GetValue('Study level 3',i),
                                               fVisioDateiDaten.GetValue('Name',i),
                                               fVisioDateiDaten.GetValue('Image',i),
                                               fVisioDateiDaten.GetValue('LayerData',i),
@@ -207,7 +222,15 @@ begin
                                        );
 
               fVisioDB.Conn.CommitTrans;
+              // Visio-Import-Datei löschen
               FileDelete(fVisioOrdner + mSearchRec.Name);
+
+              fProt.AddProtokollEintrag(Format('PI %s',[mPiStr]));
+
+              if(mZaehlung)
+              then fProt.AddProtokollEintrag(Format('Analyse %s -> Zählung = "Ja"',[Strip(mAnalyse.LadisAnalyse.Oberbegriff)]))
+              else fProt.AddProtokollEintrag(Format('Analyse %s -> Zählung = "Nein"',[Strip(mAnalyse.LadisAnalyse.Oberbegriff)]));
+
               fProt.AddProtokollEintrag(Format('%s importiert',[mSearchRec.Name]));
             except
               on E: Exception
@@ -227,6 +250,7 @@ begin
       end;
     end; //while
   finally
+    mAnalyse.Free;
     mPollenanalyseData.Free;
     mProbe.Free;
     mTmp.Free;

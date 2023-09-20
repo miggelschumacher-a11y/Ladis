@@ -18,7 +18,7 @@ type
   private
     fPollenanalyseData: TPollenanalyseData;
   public
-    function IU_VisioImport(aImportiertWann: TDatetime; const aImportiertAus, aStudylevel1, aStudylevel2, aName, aImagePath, aLayerDataPath: string; aStarchPrz: Double; const aPI: string; aID: integer = 0): Integer;
+    function IU_VisioImport(aImportiertWann: TDatetime; const aImportiertAus, aStudylevel1, aStudylevel2, aStudylevel3, aName, aImagePath, aLayerDataPath: string; aStarchPrz: Double; const aPI: string; aID: integer = 0): Integer;
     function IU_VisioImportPolle(aVisioImportID: Integer; const aVisioName: string; aAnzahl: Double; aID: integer = 0): Integer;
     procedure DoPollenAuftrag(const aPI: string; aPollenauftragPiID, aAnalyseNr: Integer; const aBenutzer: string; aVisioImportID: Integer);
   end;
@@ -58,7 +58,7 @@ begin
     prcDoVisioPolle.Parameters.ParamByName('@VisioID').Value := aVisioImportID;
     prcDoVisioPolle.Parameters.ParamByName('@PollenauftragPiID').Value := aPollenauftragPiID;
     prcDoVisioPolle.Parameters.ParamByName('@AnalyseNr').Value := aAnalyseNr;
-    prcDoVisioPolle.Parameters.ParamByName('@Benutzer').Value := aBenutzer;
+    TDataDB.StaticSetStringProcPara(prcDoVisioPolle.Parameters.ParamByName('@Benutzer'),aBenutzer);
     prcDoVisioPolle.ExecProc;
   except
     on E: Exception
@@ -66,13 +66,14 @@ begin
   end;
 end;
 
-function TVisioDB.IU_VisioImport(aImportiertWann: TDatetime; const aImportiertAus, aStudylevel1, aStudylevel2, aName, aImagePath, aLayerDataPath: string; aStarchPrz: Double; const aPI: string; aID: integer = 0): Integer;
+function TVisioDB.IU_VisioImport(aImportiertWann: TDatetime; const aImportiertAus, aStudylevel1, aStudylevel2, aStudylevel3, aName, aImagePath, aLayerDataPath: string; aStarchPrz: Double; const aPI: string; aID: integer = 0): Integer;
 begin
   try
     prcDoVisioImport.Parameters.ParamByName('@ImportiertWann').Value := aImportiertWann;
     TDataDB.StaticSetStringProcPara(prcDoVisioImport.Parameters.ParamByName('@ImportiertAus'),aImportiertAus);
     TDataDB.StaticSetStringProcPara(prcDoVisioImport.Parameters.ParamByName('@Studylevel1'),aStudylevel1);
     TDataDB.StaticSetStringProcPara(prcDoVisioImport.Parameters.ParamByName('@Studylevel2'),aStudylevel2);
+    TDataDB.StaticSetStringProcPara(prcDoVisioImport.Parameters.ParamByName('@Studylevel3'),aStudylevel3);
     TDataDB.StaticSetStringProcPara(prcDoVisioImport.Parameters.ParamByName('@Name'),aName);
     TDataDB.StaticSetStringProcPara(prcDoVisioImport.Parameters.ParamByName('@ImagePath'),aImagePath);
     TDataDB.StaticSetStringProcPara(prcDoVisioImport.Parameters.ParamByName('@LayerDataPath'),aLayerDataPath);
@@ -105,6 +106,8 @@ end;
 
 
 end.
+
+
 
 
 

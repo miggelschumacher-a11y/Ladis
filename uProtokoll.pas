@@ -36,6 +36,7 @@ type
     function CheckAdd(aListe: TStringList; aAuchWennLeer: Boolean): Boolean;
     procedure AddFooter(aListe: TStringList; var aCountFooterLines: Integer; aAuchWennLeer: Boolean = false);
     procedure AddHeader(aListe: TStringList; var aCountHeaderLines: Integer; aAuchWennLeer: Boolean = false);
+    procedure BereinigeListe(aListe: TStrings);
   public
     constructor Create(const aOrdner, aDateiname, aProtExt: string; aTageZurueck, aMaxZeilen: Integer; aUniqueFileTyp: TUniqueFileTyp; const aHeaderSuffix, aFooterSuffix: string; aEmailTyp: TEmail.TEmailTyp; const aEmailBetreff: string); overload;
     destructor Destroy; override;
@@ -123,6 +124,8 @@ begin
                  aCountFooterlines,
                  true // AuchWennLeer
                  );
+
+  BereinigeListe(aListe);
 end;
 
 procedure TProtokoll.AddEintragPrim(aListe: TStringList; const aText: string; var aCountHeaderLines, aCountFooterLines: Integer; aEintragFormat: TProtokollEintrag = preKeinDatum);
@@ -140,6 +143,8 @@ begin
                  aCountFooterlines,
                  true // AuchWennLeer
                  );
+
+  BereinigeListe(aListe);
 end;
 
 procedure TProtokoll.AddFehlerEintraege(aEintraege: TStrings; aEintragFormat: TProtokollEintrag = preKeinDatum);
@@ -238,6 +243,17 @@ begin
                  aEintragFormat);
 
   Inc(fProtokollNettoLines);
+end;
+
+procedure TProtokoll.BereinigeListe(aListe: TStrings);
+var
+  i: integer;
+begin
+  repeat
+    i := aListe.IndexOf('Microsoft OLE DB Provider for SQL Server');
+    if(i >= 0)
+    then aListe.Delete(i);
+  until (i < 0);
 end;
 
 function TProtokoll.CheckAdd(aListe: TStringList; aAuchWennLeer: Boolean): Boolean;
