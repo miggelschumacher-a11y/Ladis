@@ -8,7 +8,7 @@ uses
   IdComponent, IdTCPConnection, IdTCPClient, IdExplicitTLSClientServerBase,uProbe,
   IdMessageClient, IdSMTPBase, Datasnap.DBClient, IniFiles, uLkJSON, Variants,uKunde,
   uBasisThreads, SyncObjs, uStringlistEx, uObjectList, System.Generics.Collections, uWirkstoffProbenAnalyse,
-  uPbVersandDB, uPbVersandManager, uPruefsatz, uBasisList,  uPbVersand,
+  uPbVersandDB, uPbVersandManager, uPruefsatz, uBasisList,  uPbVersand,dPerformanceInfo,
   System.Generics.Defaults;
 
 type
@@ -117,6 +117,7 @@ type
     fArbeitsEvalData: TEvalData;
     fPbVersandListe: TPbVersandListe;
     fConnection: TAdoConnection;
+    fPerformanceInfoData: TPerformanceInfoData;
     procedure AddProbe(aEvalData: TEvalData);
     procedure AddProbeZuBearbeitungsListe(aEvalData: TEvalData);
     procedure AddPruefsatzZuBearbeitungsListe(aPruefsatz: PruefType; aAktion: TAktion; const aAnwender: string);
@@ -248,7 +249,7 @@ type
 implementation
 
 uses
-  uConvertDatum, dPerformanceInfo, Calls, uZusatzInfo, uProbeConst, dSyncDB, dDB, JclStrings;
+  uConvertDatum, Calls, uZusatzInfo, uProbeConst, dSyncDB, dDB, JclStrings;
 
 { TEvalDB }
 
@@ -346,6 +347,8 @@ begin
     on E: Exception
     do raise EEvalDB.Create('TEvalDB.CreateEvalDB'+#13#10+E.Message);
   end;
+
+  fPerformanceInfoData := TPerformanceInfoData.Create(fConnection);
 
   fBenutzer := aBenutzer;
   fBenutzerNr := aBenutzerNr;
@@ -752,6 +755,7 @@ end;
 
 destructor TEvalDB.Destroy;
 begin
+  fPerformanceInfoData.Free;
   FreeAndNil(fprcD_Pruef);
   FreeAndNil(fprcD_Probe);
   FreeAndNil(fPbVersandListe);
@@ -2392,7 +2396,8 @@ end;
 
 procedure TEvalDB.PruefeProbe;
 begin
-  TPerformanceInfoData.StaticPruefeProbe(fArbeitsProbe,fConnection);
+  fPerformanceInfoData.PruefeProbe(fArbeitsProbe);
+  //TPerformanceInfoData.StaticPruefeProbe(fArbeitsProbe,fConnection);
 end;
 
 procedure TEvalDB.SyncDB(aEvalData: TEvalData);
