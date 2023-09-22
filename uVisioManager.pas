@@ -4,16 +4,23 @@ interface
 
 uses
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs, dVisio,CsvReader,
-  uProtokoll;
+  uProtokoll, IniFiles;
 
 type
   TVisioManager = class(TObject)
   private
-    fVisioDB: TVisioDB;
-    fVisioOrdner: string;
-    fFehlerListe: TStringList;
-    fVisioDateiDaten: TCsvReader;
-    fProt: TProtokoll;
+    type
+      TPollenKategorie = (Normal,Pseudo,AndereWerte);
+    var
+      fVisioDB: TVisioDB;
+      fVisioOrdner: string;
+      fFehlerListe: TStringList;
+      fAndereWerte: TStringList;
+      fStrukturSpalten: TStringList;
+      fVisioDateiDaten: TCsvReader;
+      fProt: TProtokoll;
+      fVisoIni: TIniFile;
+    function FeldZulassen(const aFeldName: string; var aKategorie_01: TPollenKategorie): Boolean;
   public
     constructor Create;
     destructor Destroy; override;
@@ -68,14 +75,51 @@ begin
                              ,'Import - Ende' // FooterSuffix
                              ,TEmail.TEmailTyp.VisioImport
                              ,'Fehler --- Visio-Import' );
+
+  fAndereWerte := TStringList.Create();
+  fStrukturSpalten := TStringList.Create();
+  fVisoIni := TIniFile.Create(IncludeTrailingPathDelimiter(NormDirVz) + 'Visio.ini');
+  fVisoIni.ReadSection('Struktur-Spalten',fStrukturSpalten);
+  fVisoIni.ReadSection('Andere-Werte',fAndereWerte);
 end;
 
 destructor TVisioManager.Destroy;
 begin
+  FreeAndNil(fAndereWerte);
+  FreeAndNil(fStrukturSpalten);
+  FreeAndNil(fVisoIni);
   FreeAndNil(fProt);
   FreeAndNil(fVisioDateiDaten);
   FreeAndNil(fFehlerListe);
   inherited Destroy;
+end;
+
+function TVisioManager.FeldZulassen(const aFeldName: string; var aKategorie_01: TPollenKategorie): Boolean;
+var
+  mStrukturIndex, mAndereWerteIndex : Integer;
+begin
+  aKategorie_01 := TPollenKategorie.Normal;
+  mStrukturIndex := fStrukturSpalten.IndexOf(aFeldName);
+  mAndereWerteIndex := fAndereWerte.IndexOf(aFeldName);
+
+  if (mStrukturIndex < 0)
+  and (mAndereWerteIndex < 0)
+  // Wenn es kein Struktur- oder AndereWerte-Feld ist, wird das Feld zugelassen und die Kategorie bleibt TPollenKategorie.Normal
+  then result := true
+  else if(mStrukturIndex >= 0)
+  // Wenn es ein Struktur- ist, wird das Feld nicht zugelassen
+  // und die Kategorie kann TPollenKategorie.Normal bleiben, da sie jetzt keine weitere Rolle spielt
+  then result := false
+  else if(mAndereWerteIndex >= 0)
+  // Wenn  es ein AndereWerte-Feld ist, wird das Feld zugelassen und die Kategorie wird auf TPollenKategorie.AndereWerte gesetzt.
+  then begin
+    result := true;
+    aKategorie_01 := TPollenKategorie.AndereWerte;
+  end;//if
+
+//  if (mStrukturIndex < 0)
+//  and (mAndereWerteIndex < 0)
+//  then result := False;
 end;
 
 procedure TVisioManager.ImportVisio;
@@ -86,6 +130,8 @@ var
   mVisioZeile: TStringList;
   mTmp: TStringList;
   mPI: Int64;
+  mKategorie: TPollenKategorie;
+  mDateiZaehler,
   mID,I,mAnalyseNr,mPiZeile: Integer;
   mAnzahl: Double;
   mPollenauftragPiID,j: Integer;
@@ -120,6 +166,7 @@ var
   end;
   //  --------
 begin
+  mDateiZaehler := 0;
   fProt.ProtokollStart();
   mVisioZeile := TStringList.Create();
   mTmp:= TStringList.Create;
@@ -206,9 +253,11 @@ begin
                 TryStrToFloat(s, mAnzahl);
 
                 if(mAnzahl > 0)
+                and FeldZulassen(fVisioDateiDaten.Fieldnames[j], mKategorie)
                 then fVisioDB.IU_VisioImportPolle(mID,
                                                   fVisioDateiDaten.Fieldnames[j],
-                                                  mAnzahl);
+                                                  mAnzahl,
+                                                  Integer(mKategorie));
               end;//for
 
               mPollenauftragPiID := mPollenanalyseData.LadePerPIundAnalyse( mPiStr,
@@ -225,12 +274,17 @@ begin
               // Visio-Import-Datei löschen
               FileDelete(fVisioOrdner + mSearchRec.Name);
 
-              fProt.AddProtokollEintrag(Format('PI %s',[mPiStr]));
+              if(mDateiZaehler > 0)
+              then fProt.AddProtokollEintrag('');
 
-              if(mZaehlung)
-              then fProt.AddProtokollEintrag(Format('Analyse %s -> Zählung = "Ja"',[Strip(mAnalyse.LadisAnalyse.Oberbegriff)]))
-              else fProt.AddProtokollEintrag(Format('Analyse %s -> Zählung = "Nein"',[Strip(mAnalyse.LadisAnalyse.Oberbegriff)]));
+              Inc(mDateiZaehler);
 
+              fProt.AddProtokollEintrag(Format('PI%s',[mPiStr]));
+              // Laut Herrn Klingenberg immer zählen
+//              if(mZaehlung)
+//              then fProt.AddProtokollEintrag(Format('Analyse %s -> Zählung = "Ja"',[Strip(mAnalyse.LadisAnalyse.Oberbegriff)]))
+//              else fProt.AddProtokollEintrag(Format('Analyse %s -> Zählung = "Nein"',[Strip(mAnalyse.LadisAnalyse.Oberbegriff)]));
+              fProt.AddProtokollEintrag(Format('Analyse "%s"',[Strip(mAnalyse.LadisAnalyse.Oberbegriff)]));
               fProt.AddProtokollEintrag(Format('%s importiert',[mSearchRec.Name]));
             except
               on E: Exception

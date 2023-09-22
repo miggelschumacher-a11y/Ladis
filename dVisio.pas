@@ -19,7 +19,7 @@ type
     fPollenanalyseData: TPollenanalyseData;
   public
     function IU_VisioImport(aImportiertWann: TDatetime; const aImportiertAus, aStudylevel1, aStudylevel2, aStudylevel3, aName, aImagePath, aLayerDataPath: string; aStarchPrz: Double; const aPI: string; aID: integer = 0): Integer;
-    function IU_VisioImportPolle(aVisioImportID: Integer; const aVisioName: string; aAnzahl: Double; aID: integer = 0): Integer;
+    function IU_VisioImportPolle(aVisioImportID: Integer; const aVisioName: string; aAnzahl: Double; aKategorie_01: Integer; aID: integer = 0): Integer;
     procedure DoPollenAuftrag(const aPI: string; aPollenauftragPiID, aAnalyseNr: Integer; const aBenutzer: string; aVisioImportID: Integer);
   end;
 
@@ -88,13 +88,14 @@ begin
   end;
 end;
 
-function TVisioDB.IU_VisioImportPolle(aVisioImportID: Integer; const aVisioName: string; aAnzahl: Double; aID: integer = 0): Integer;
+function TVisioDB.IU_VisioImportPolle(aVisioImportID: Integer; const aVisioName: string; aAnzahl: Double; aKategorie_01: Integer; aID: integer = 0): Integer;
 begin
   try
     prcIU_VisioImportPolle.Parameters.ParamByName('@ID').Value := aID;
     prcIU_VisioImportPolle.Parameters.ParamByName('@FK_VisioImport').Value := aVisioImportID;
     TDataDB.StaticSetStringProcPara(prcIU_VisioImportPolle.Parameters.ParamByName('@VisioName'),aVisioName);
     prcIU_VisioImportPolle.Parameters.ParamByName('@Anzahl').Value := aAnzahl;
+    prcIU_VisioImportPolle.Parameters.ParamByName('@Kategorie_01').Value := aKategorie_01;
 
     prcIU_VisioImportPolle.ExecProc;
     result := prcIU_VisioImportPolle.Parameters.ParamByName('@ReturnID').Value;
@@ -106,6 +107,7 @@ end;
 
 
 end.
+
 
 
 
