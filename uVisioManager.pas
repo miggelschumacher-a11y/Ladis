@@ -10,16 +10,17 @@ type
   TVisioManager = class(TObject)
   private
     type
-      TPollenKategorie = (Normal,Pseudo,AndereWerte);
-    var
-      fVisioDB: TVisioDB;
-      fVisioOrdner: string;
-      fFehlerListe: TStringList;
-      fAndereWerte: TStringList;
-      fStrukturSpalten: TStringList;
-      fVisioDateiDaten: TCsvReader;
-      fProt: TProtokoll;
-      fVisoIni: TIniFile;
+      TPollenKategorie = (Normal,Pseudo,AndereWerte,Staerke);
+  private
+    fVisioDB: TVisioDB;
+    fVisioOrdner: string;
+    fFehlerListe: TStringList;
+    fAndereWerte: TStringList;
+    fStaerkeSpalten: TStringList;
+    fStrukturSpalten: TStringList;
+    fVisioDateiDaten: TCsvReader;
+    fProt: TProtokoll;
+    fVisoIni: TIniFile;
     function FeldZulassen(const aFeldName: string; var aKategorie_01: TPollenKategorie): Boolean;
   public
     constructor Create;
@@ -76,15 +77,21 @@ begin
                              ,TEmail.TEmailTyp.VisioImport
                              ,'Fehler --- Visio-Import' );
 
-  fAndereWerte := TStringList.Create();
-  fStrukturSpalten := TStringList.Create();
   fVisoIni := TIniFile.Create(IncludeTrailingPathDelimiter(NormDirVz) + 'Visio.ini');
-  fVisoIni.ReadSection('Struktur-Spalten',fStrukturSpalten);
+
+  fStrukturSpalten := TStringList.Create();
+  fVisoIni.ReadSection('Struktur',fStrukturSpalten);
+
+  fAndereWerte := TStringList.Create();
   fVisoIni.ReadSection('Andere-Werte',fAndereWerte);
+
+  fStaerkeSpalten := TStringList.Create();
+  fVisoIni.ReadSection('Staerke',fStaerkeSpalten);
 end;
 
 destructor TVisioManager.Destroy;
 begin
+  FreeAndNil(fStaerkeSpalten);
   FreeAndNil(fAndereWerte);
   FreeAndNil(fStrukturSpalten);
   FreeAndNil(fVisoIni);
@@ -96,30 +103,38 @@ end;
 
 function TVisioManager.FeldZulassen(const aFeldName: string; var aKategorie_01: TPollenKategorie): Boolean;
 var
-  mStrukturIndex, mAndereWerteIndex : Integer;
+  mStrukturIndex,
+  mAndereWerteIndex,
+  mStaerkeIndex : Integer;
 begin
   aKategorie_01 := TPollenKategorie.Normal;
+
   mStrukturIndex := fStrukturSpalten.IndexOf(aFeldName);
   mAndereWerteIndex := fAndereWerte.IndexOf(aFeldName);
+  mStaerkeIndex := fStaerkeSpalten.IndexOf(aFeldName);
 
   if (mStrukturIndex < 0)
-  and (mAndereWerteIndex < 0)
-  // Wenn es kein Struktur- oder AndereWerte-Feld ist, wird das Feld zugelassen und die Kategorie bleibt TPollenKategorie.Normal
-  then result := true
+  and(mAndereWerteIndex < 0)
+  and(mStaerkeIndex < 0)
+  // Feld nicht zulassen, wenn es kein Struktur-, AndereWerte- oder Staerke-Feld ist.
+  // Kategorie bleibt TPollenKategorie.Normal
+  then result := false
   else if(mStrukturIndex >= 0)
   // Wenn es ein Struktur- ist, wird das Feld nicht zugelassen
   // und die Kategorie kann TPollenKategorie.Normal bleiben, da sie jetzt keine weitere Rolle spielt
   then result := false
   else if(mAndereWerteIndex >= 0)
-  // Wenn  es ein AndereWerte-Feld ist, wird das Feld zugelassen und die Kategorie wird auf TPollenKategorie.AndereWerte gesetzt.
+  // Wenn es ein AndereWerte-Feld ist, wird das Feld zugelassen und die Kategorie wird auf TPollenKategorie.AndereWerte gesetzt.
   then begin
     result := true;
     aKategorie_01 := TPollenKategorie.AndereWerte;
+  end
+  else if(mStaerkeIndex >= 0)
+  // Wenn es ein Staerke-Feld ist, wird das Feld zugelassen und die Kategorie wird auf TPollenKategorie.Staerke gesetzt.
+  then begin
+    result := true;
+    aKategorie_01 := TPollenKategorie.Staerke;
   end;//if
-
-//  if (mStrukturIndex < 0)
-//  and (mAndereWerteIndex < 0)
-//  then result := False;
 end;
 
 procedure TVisioManager.ImportVisio;
@@ -150,6 +165,9 @@ var
   var
     mTextLines: TStringlist;
   begin
+    if(mDateiZaehler > 0)
+    then fProt.AddProtokollEintrag('');
+
     fProt.AddFehlerEintrag(Format('Fehler beim Import von %s!',[aDateiname]));
     mTextLines:= TStringlist.Create;
     try
@@ -248,7 +266,7 @@ begin
 
               for j := 0 to fVisioDateiDaten.Fieldnames.Count - 1
               do begin
-                s := fVisioDateiDaten.GetValue(fVisioDateiDaten.Fieldnames[j],i);
+                s := Trim(fVisioDateiDaten.GetValue(fVisioDateiDaten.Fieldnames[j],i));
                 mAnzahl := 0;
                 TryStrToFloat(s, mAnzahl);
 
@@ -277,8 +295,6 @@ begin
               if(mDateiZaehler > 0)
               then fProt.AddProtokollEintrag('');
 
-              Inc(mDateiZaehler);
-
               fProt.AddProtokollEintrag(Format('PI%s',[mPiStr]));
               // Laut Herrn Klingenberg immer zählen
 //              if(mZaehlung)
@@ -299,6 +315,7 @@ begin
           do DoFehler(mSearchRec.Name,E.Message);
         end;//except
       finally
+        Inc(mDateiZaehler);
         // Prüfen, ob es noch weitere Visio-Dateien gibt
         mDateiHandle  := FindNext(mSearchRec);
       end;
