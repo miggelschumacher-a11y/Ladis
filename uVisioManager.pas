@@ -4,24 +4,29 @@ interface
 
 uses
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs, dVisio,CsvReader,
-  uProtokoll, IniFiles;
+  dAnalyse, uRegisterClasses,uProtokoll, IniFiles;
 
 type
   TVisioManager = class(TObject)
   private
     type
-      TPollenKategorie = (Normal,Pseudo,AndereWerte,Staerke);
+      TPollenKategorie = (Normal,
+                          Pseudo,
+                          AndereWerte,
+                          Staerke,
+                          AnzahlAllePollen,
+                          AnzahlNektarlose
+                           );
   private
     fVisioDB: TVisioDB;
     fVisioOrdner: string;
     fFehlerListe: TStringList;
-    fAndereWerte: TStringList;
-    fStaerkeSpalten: TStringList;
-    fStrukturSpalten: TStringList;
     fVisioDateiDaten: TCsvReader;
     fProt: TProtokoll;
     fVisoIni: TIniFile;
+    fAnalyseDaten: TAnalyseDaten;
     function FeldZulassen(const aFeldName: string; var aKategorie_01: TPollenKategorie): Boolean;
+    function FindFeldname(const aFeldName, aSection: string): Boolean;
   public
     constructor Create;
     destructor Destroy; override;
@@ -33,7 +38,7 @@ type
 implementation
 
 
-uses dKonfig, Sonstig, JclFileUtils, uException, JclStrings, uProbe, uPollenanalyse, uDatei, uEmail, Math, uAnalyse, Typen, uAnalyseDB;
+uses dKonfig, Sonstig, JclFileUtils, uException, JclStrings, uProbe, uPollenanalyse, uDatei, uEmail, Math, uAnalyse, Typen, uAnalyseDB, dDB;
 {
 ************************************************************************************************************************************************************************************************************************************************** TVisioManager ***************************************************************************************************************************************************************************************************************************************************
 }
@@ -42,6 +47,7 @@ var
   s: string;
 begin
   inherited Create;
+  fAnalyseDaten := TInstanceMaker.StaticCreateAnalyseDaten(nil, DataDB.MainCon );
   fVisioDB := TVisioDB.Create(Application);
   fFehlerListe := TStringList.Create();
   fVisioDateiDaten := TCsvReader.Create(nil);
@@ -78,22 +84,11 @@ begin
                              ,'Fehler --- Visio-Import' );
 
   fVisoIni := TIniFile.Create(IncludeTrailingPathDelimiter(NormDirVz) + 'Visio.ini');
-
-  fStrukturSpalten := TStringList.Create();
-  fVisoIni.ReadSection('Struktur',fStrukturSpalten);
-
-  fAndereWerte := TStringList.Create();
-  fVisoIni.ReadSection('Andere-Werte',fAndereWerte);
-
-  fStaerkeSpalten := TStringList.Create();
-  fVisoIni.ReadSection('Staerke',fStaerkeSpalten);
 end;
 
 destructor TVisioManager.Destroy;
 begin
-  FreeAndNil(fStaerkeSpalten);
-  FreeAndNil(fAndereWerte);
-  FreeAndNil(fStrukturSpalten);
+  FreeAndNil(fAnalyseDaten);
   FreeAndNil(fVisoIni);
   FreeAndNil(fProt);
   FreeAndNil(fVisioDateiDaten);
@@ -102,39 +97,40 @@ begin
 end;
 
 function TVisioManager.FeldZulassen(const aFeldName: string; var aKategorie_01: TPollenKategorie): Boolean;
-var
-  mStrukturIndex,
-  mAndereWerteIndex,
-  mStaerkeIndex : Integer;
 begin
   aKategorie_01 := TPollenKategorie.Normal;
+  result := true;
 
-  mStrukturIndex := fStrukturSpalten.IndexOf(aFeldName);
-  mAndereWerteIndex := fAndereWerte.IndexOf(aFeldName);
-  mStaerkeIndex := fStaerkeSpalten.IndexOf(aFeldName);
+  if FindFeldname(aFeldName,'Struktur')
+    // Wenn es ein Struktur- ist, wird das Feld nicht zugelassen
+    // und die Kategorie kann TPollenKategorie.Normal bleiben, da sie jetzt keine weitere Rolle spielt
+  then result := false
+  else if FindFeldname(aFeldName,'Andere-Werte')
+    // Wenn es ein AndereWerte-Feld ist, wird das Feld zugelassen und die Kategorie wird auf TPollenKategorie.AndereWerte gesetzt.
+  then aKategorie_01 := TPollenKategorie.AndereWerte
+  else if FindFeldname(aFeldName,'Staerke')
+    // Wenn es ein Staerke-Feld ist, wird das Feld zugelassen und die Kategorie wird auf TPollenKategorie.Staerke gesetzt.
+  then aKategorie_01 := TPollenKategorie.Staerke
+  else if FindFeldname(aFeldName,'Anzahl-Alle-Pollen')
+    // Wenn es ein Anzahl-Alle-Pollen-Feld ist, wird das Feld zugelassen und die Kategorie wird auf TPollenKategorie.AnzahlAllePollen gesetzt.
+  then aKategorie_01 := TPollenKategorie.AnzahlAllePollen
+  else if FindFeldname(aFeldName,'Anzahl-Nektarlose')
+    // Wenn es ein Anzahl-Nektarlose-Feld ist, wird das Feld zugelassen und die Kategorie wird auf TPollenKategorie.AnzahlNektarlose gesetzt.
+  then aKategorie_01 := TPollenKategorie.AnzahlNektarlose;
+end;
 
-  if (mStrukturIndex < 0)
-  and(mAndereWerteIndex < 0)
-  and(mStaerkeIndex < 0)
-  // Feld nicht zulassen, wenn es kein Struktur-, AndereWerte- oder Staerke-Feld ist.
-  // Kategorie bleibt TPollenKategorie.Normal
-  then result := false
-  else if(mStrukturIndex >= 0)
-  // Wenn es ein Struktur- ist, wird das Feld nicht zugelassen
-  // und die Kategorie kann TPollenKategorie.Normal bleiben, da sie jetzt keine weitere Rolle spielt
-  then result := false
-  else if(mAndereWerteIndex >= 0)
-  // Wenn es ein AndereWerte-Feld ist, wird das Feld zugelassen und die Kategorie wird auf TPollenKategorie.AndereWerte gesetzt.
-  then begin
-    result := true;
-    aKategorie_01 := TPollenKategorie.AndereWerte;
-  end
-  else if(mStaerkeIndex >= 0)
-  // Wenn es ein Staerke-Feld ist, wird das Feld zugelassen und die Kategorie wird auf TPollenKategorie.Staerke gesetzt.
-  then begin
-    result := true;
-    aKategorie_01 := TPollenKategorie.Staerke;
-  end;//if
+function TVisioManager.FindFeldname(const aFeldName, aSection: string): Boolean;
+var
+  mIndex,
+  mHelpSectionList: TStringList;
+begin
+  mHelpSectionList:= TStringList.Create;
+  try
+    fVisoIni.ReadSection(aSection,mHelpSectionList);
+    result := (mHelpSectionList.IndexOf(aFeldName) >= 0);
+  finally
+    mHelpSectionList.Free;
+  end;
 end;
 
 procedure TVisioManager.ImportVisio;
@@ -247,6 +243,8 @@ begin
           // Zaehlung für AnalyseNr prüfen
           if not TAnalyseDB.StaticHolePollenZaehlung(mProbe.ProbePruefauftraege[mPiZeile].Art, mZaehlung)
           then raise ELadisException.CreateFmt('Analyse %d nicht in DB gefunden!',[mProbe.ProbePruefauftraege[mPiZeile].Art]);
+
+   //       fAnalyseDaten.LadeAnalyseNr(mProbe.ProbePruefauftraege[mPiZeile].Art);
 
           for I := 1 to fVisioDateiDaten.Linescount-1
           do begin

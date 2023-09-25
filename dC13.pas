@@ -78,7 +78,7 @@ uses
 {
 ***************************************************************************************************************************************************************************************************************************************************** TC13data *****************************************************************************************************************************************************************************************************************************************************
 }
-function TC13data.C13PruefeAenderungen(const aPI: string;  var aPrSatz: PruefType; aAenderungen: TStrings): Boolean;
+function TC13data.C13PruefeAenderungen(const aPI: string; var aPrSatz: PruefType; aAenderungen: TStrings): Boolean;
 var
   i : integer;
   mAnsatz : AnalyseType;
@@ -183,7 +183,7 @@ begin
   result := (aAenderungen.Count > 0);
 end;
 
-function TC13data.C13Pruefen(const aPI: string;var aPrSatz: PruefType): Boolean;
+function TC13data.C13Pruefen(const aPI: string; var aPrSatz: PruefType): Boolean;
 var
   i : integer;
   mAnsatz : AnalyseType;
@@ -336,7 +336,7 @@ begin
 end;
 
 //1 Prueft, ob Zusatz-Informationen vorhanden sind.
-function TC13data.FindZusatzInfo(const aPI: string;aAnalyseNr: Integer): Boolean;
+function TC13data.FindZusatzInfo(const aPI: string; aAnalyseNr: Integer): Boolean;
 var
   mZusatzInfoListe : TNummernListe;
 begin
@@ -349,7 +349,7 @@ begin
 end;
 
 //1 Prueft, ob Zusatz-Informationen vorhanden sind und gibt diese gegebenfalls in "aZusatzInfoListe" zurueck.
-function TC13data.FindZusatzInfo(const aPI: string;aAnalyseNr: Integer; aZusatzInfoListe: TNummernListe): Boolean;
+function TC13data.FindZusatzInfo(const aPI: string; aAnalyseNr: Integer; aZusatzInfoListe: TNummernListe): Boolean;
 var
   mStatus : TStatus;
 begin
@@ -480,7 +480,7 @@ end;
 
 procedure TC13data.PrepAnalyseWhereSql;
 begin
-  fWhereSql.Add('and Status = :Status');
+  fWhereSql.Add('and AnalyseNr = :AnalyseNr');
 end;
 
 procedure TC13data.PrepIdWhereSql;
@@ -495,7 +495,7 @@ end;
 
 procedure TC13data.PrepStatusWhereSql;
 begin
-  fWhereSql.Add('and AnalyseNr = :AnalyseNr');
+  fWhereSql.Add('and Status = :Status');
 end;
 
 procedure TC13data.PruefeMesswert(const aWertName, aTestWert : string;aPrSatz : PruefType; aMesswertIndex : Integer; aAenderungen : TStrings; const aFormat : string = cWertFormat);

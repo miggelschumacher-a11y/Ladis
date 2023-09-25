@@ -113,7 +113,8 @@ uses
   uPbEmailVersand,
   uPbEmailVersandData,uProbe,Probe2,
   uPbVersandManager, uProbenBrow,
-  uAutoAction, uAutoActionThreads;
+  uAutoAction, uAutoActionThreads
+  ;
 
 type
   TOrdnerThreadDoneFn = procedure of object;
@@ -1910,16 +1911,16 @@ var i,j : integer;
         FileClose(fh);
         PCnr:=j;                // Start war erfolgreich
     end;
-
 begin
   FExcLog := TStringlist.Create;
   Application.OnException := AppException;
+
   JclAddExceptNotifier(LogException);
   setConnectionString;
   fLogUserData := TLogUserData.Create(self);
   fInfoTextListe := TInfoTextManager.Create;
   fPbVersandManager := TPbVersandManager.Create(DataDB.VersandCon,TPbVersandManager.StaticGetLocalOUT);
-  //
+
   STOP_BEFEHL := false; //XF 08.05.2015
   //
   LizenzEintrag;       // allererste Vorbelegungen aus der Programmnummer heraus
@@ -19832,6 +19833,7 @@ initialization
 //  ShellExecute(Application.Handle, 'open', 'tregsvr.exe', 'C:\Windows\system32\mscomctl.ocx', nil, SW_SHOWMINIMIZED);
   CoInitializeEx(nil,COINIT_MULTITHREADED);
   gProgrammStartZeitpunkt := now;
+
 //  gPrintPDF := TPrintPDF.Create;
 
 

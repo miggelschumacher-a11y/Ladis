@@ -282,3 +282,11 @@ EXCEL---Müll/LaDIS_Test/Adress1.dfm
 EXCEL---Müll/LaDIS_Test/AcroPDFLib_TLB.pas
 EXCEL---Müll/LaDIS_Test/AcroPDFLib_TLB.dcr
 EXCEL---Müll/LaDIS_Test/AAA_DO_SAVE_SOURCE_CODE.cmd
+Packages/Packages.groupproj
+Packages/AnalysePackage.drc
+Packages/Analyse/AnalysePackage.identcache
+Packages/Analyse/AnalysePackage.dproj
+Packages/Analyse/AnalysePackage.dpk
+LadisProjectGroup.groupproj
+AnalysePackage.drc
+AnalysePackage.bpl
