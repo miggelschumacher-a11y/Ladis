@@ -38,7 +38,8 @@ type
 implementation
 
 
-uses dKonfig, Sonstig, JclFileUtils, uException, JclStrings, uProbe, uPollenanalyse, uDatei, uEmail, Math, uAnalyse, Typen, uAnalyseDB, dDB;
+uses dKonfig, Sonstig, JclFileUtils, uException, JclStrings, uProbe, uPollenanalyse,
+      uDatei, uEmail, Math, uAnalyse, Typen, uAnalyseDB, dDB,dPerformanceInfo;
 {
 ************************************************************************************************************************************************************************************************************************************************** TVisioManager ***************************************************************************************************************************************************************************************************************************************************
 }
@@ -148,9 +149,11 @@ var
   mPollenauftragPiID,j: Integer;
   mProbe: TProbe;
   mPollenanalyseData:TPollenanalyseData;
+  mPerformanceInfoData: TPerformanceInfoData;
   mAnalyse: TAnalyse;
   mLadisAnalyse: AnalyseType;
   mZaehlung: Boolean;
+  mAnalyseName: string;
   //  --------
   function LocalStrToInt(const aValue:string):integer;
   begin
@@ -188,6 +191,7 @@ begin
   FillChar(mLadisAnalyse, SizeOf(mLadisAnalyse),0);
   mAnalyse:= TAnalyse.Create(mLadisAnalyse);
   mPollenanalyseData:=TPollenanalyseData.Create(nil, fVisioDB.Conn);
+  mPerformanceInfoData:= TPerformanceInfoData.Create(fVisioDB.Conn);
   try
     // Prüfen ob, der Visio-Ordner exisitiert
     if not DirectoryExists(fVisioOrdner)
@@ -212,6 +216,9 @@ begin
         try
           if (mSearchRec.Attr = faDirectory)
           then continue;
+
+          mAnalyseName := '';
+          mAnalyseNr := 0;
           // Datei aus Visio-Ordner gefunden
           fVisioDateiDaten.CommaSeparator := #9;
           fVisioDateiDaten.QuoteDelimiter := ' ';
@@ -223,10 +230,6 @@ begin
           if not TryStrToInt64(mPiStr,mPI)
           then raise ELadisException.CreateFmt('Ungültige PI! -> %s',[mPiStr]);
 
-          // Probe per PI laden
-          if not mProbe.LoadProbe(mPiStr)
-          then raise ELadisException.CreateFmt('Konnte Probe mit PI %s nicht finden!',[mPiStr]);
-
           mPiZeileStr := StrMid(s,11, 2);
           // Identifikation der Analyse
           if not TryStrToInt(mPiZeileStr,mPiZeile)
@@ -236,15 +239,34 @@ begin
           if not Math.InRange(mPiZeile,1,30)
           then raise ELadisException.CreateFmt('Analyse-Zeile muss zwischen 1 und 30 liegen!  -> %d',[mPiZeile]);
 
-          // AnalyseNr in Ladis suchen
-          if not mAnalyse.LoadAnalyse(mProbe.ProbePruefauftraege[mPiZeile].Art, false) // false => Die ganze Analysen-Nr wird zum Laden verwendet
-          then raise ELadisException.CreateFmt('Analyse %d nicht in Ladis gefunden!',[mProbe.ProbePruefauftraege[mPiZeile].Art]);
+          // Zunächst versuchen die Analysen-Nr in der PerformanceInfo-Tabelle suchen
+          if mPerformanceInfoData.LadeperPI_UlfdNr(mPI,mPiZeile)
+          // falls das geklappt hat, den Ananlysen-Name in der Analysen-Tabelle suchen
+          and fAnalyseDaten.LadeAnalyseNr(mPerformanceInfoData.qrInfoSatz.FieldByName('AnalyseNr').AsInteger)
+          then begin
+            // Falls das auch geklappt hat, die Werte zuweisen
+            mAnalyseNr := mPerformanceInfoData.qrInfoSatz.FieldByName('AnalyseNr').AsInteger;
+            mAnalyseName := fAnalyseDaten.qrAnalyse.FieldByName('Oberbegriff').AsString;
+          end;//if
 
-          // Zaehlung für AnalyseNr prüfen
-          if not TAnalyseDB.StaticHolePollenZaehlung(mProbe.ProbePruefauftraege[mPiZeile].Art, mZaehlung)
-          then raise ELadisException.CreateFmt('Analyse %d nicht in DB gefunden!',[mProbe.ProbePruefauftraege[mPiZeile].Art]);
+          // Falls in der DB nichts gefunden werden konnte, die Analysen-Nr und den Analysen-Namen in den Ladis-Dateien suchen
+          if((mAnalyseNr = 0)
+          or(Trim(mAnalyseName) = ''))
+          then begin
+            // Probe per PI laden
+            if not mProbe.LoadProbe(mPiStr)
+            then raise ELadisException.CreateFmt('Konnte Probe mit PI %s nicht finden!',[mPiStr]);
 
-   //       fAnalyseDaten.LadeAnalyseNr(mProbe.ProbePruefauftraege[mPiZeile].Art);
+            mAnalyseNr :=  mProbe.ProbePruefauftraege[mPiZeile].Art;
+
+            // AnalyseName suchen.
+            // Er wird nur in das Protokoll geschrieben.
+            // Falls er nicht gefunden werden konnte, steht er eben nicht im Protokollist.
+            // Das ist auch ok.
+            if mAnalyse.LoadAnalyse(mProbe.ProbePruefauftraege[mPiZeile].Art, false) // false => Die ganze Analysen-Nr wird zum Laden verwendet
+            then mAnalyseName := Strip(mAnalyse.LadisAnalyse.Oberbegriff)
+            else mAnalyseName := '"Analysen-Name konnte nicht gefunden werden!"';
+          end;//if
 
           for I := 1 to fVisioDateiDaten.Linescount-1
           do begin
@@ -276,12 +298,11 @@ begin
                                                   Integer(mKategorie));
               end;//for
 
-              mPollenauftragPiID := mPollenanalyseData.LadePerPIundAnalyse( mPiStr,
-                                                                            mProbe.ProbePruefauftraege[mPiZeile].Art);
+              mPollenauftragPiID := mPollenanalyseData.LadePerPIundAnalyse( mPiStr, mAnalyseNr);
 
               fVisioDB.DoPollenAuftrag( mPiStr
                                        ,mPollenauftragPiID
-                                       ,mProbe.ProbePruefauftraege[mPiZeile].Art //aAnalyseNr;
+                                       ,mAnalyseNr
                                        ,'Server' //aBenutzer:
                                        ,mID // VisioID
                                        );
@@ -298,7 +319,7 @@ begin
 //              if(mZaehlung)
 //              then fProt.AddProtokollEintrag(Format('Analyse %s -> Zählung = "Ja"',[Strip(mAnalyse.LadisAnalyse.Oberbegriff)]))
 //              else fProt.AddProtokollEintrag(Format('Analyse %s -> Zählung = "Nein"',[Strip(mAnalyse.LadisAnalyse.Oberbegriff)]));
-              fProt.AddProtokollEintrag(Format('Analyse "%s"',[Strip(mAnalyse.LadisAnalyse.Oberbegriff)]));
+              fProt.AddProtokollEintrag(Format('Analyse "%s"',[mAnalyseName]));
               fProt.AddProtokollEintrag(Format('%s importiert',[mSearchRec.Name]));
             except
               on E: Exception
@@ -320,6 +341,7 @@ begin
     end; //while
   finally
     mAnalyse.Free;
+    mPerformanceInfoData.Free;
     mPollenanalyseData.Free;
     mProbe.Free;
     mTmp.Free;

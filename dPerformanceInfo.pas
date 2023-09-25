@@ -56,6 +56,7 @@ type
     function LadeDaten(aQuery: TADOQuery; aID: Integer; aPI: Int64; aAnalyseNr, aULfdNr, aGLIMS_SiteID: integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber, aGeloescht: Integer; aAutoCloseQuery: TAutoCloseQuery; aDruckZeitpunktPBS, aDatum: TDateTime; aGLIMS_SiteID_Groesser, aPA: Integer; const aTableHints: string = ''): Boolean;
     function LadeNullPaAbDatum(aAbDatum: TDateTime): Boolean;
     function LadeInfoSatz(aPI: Int64; aAnalyseNr, aULfdNr: integer; aAutoCloseQuery: TAutoCloseQuery; const aTableHints: string = ''): Boolean;
+    function LadeperPI_UlfdNr(aPI: Int64; aULfdNr: integer): Boolean;
     function LadeNichtGedrucktePBG(aDataSource: TDataSource = nil): Boolean;
     function SpeicherPerfAnalyse(aID: Integer; aDatum: TDateTime; aPI: Int64; aAnalyseNr, aULfdNr: integer; const aStatus: string; aAbschlussDatum, aAbschlussZeitpunkt, aErstellZeitpunktPB, aDruckZeitpunktPBS: TDateTime; const aBezeichnung: string; aGeloescht: Integer; aMenge, aEinzelpreis, aRabattPreis, aGesamtNetto, aGesamtBrutto: Extended; aRabattProzentNeu, aMwstPrz: Double; aPaketNr, aPaketSubNr, aKundeNr: Integer; aVersandZeitpunkt, aFertigFuerVersandZeitpunkt: TDateTime; const
         aVersandZeitpunktWer, aAbschlussZeitpunktWer: string; aPA, aGLIMS_SiteID: Integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber: Integer; aGLIMS_ImportiertWann: TDateTime; aMitarbeiterNr, aGLIMS_MitarbeiterNr: Integer): Integer; overload;
@@ -1028,6 +1029,29 @@ begin
                       );
 end;
 
+function TPerformanceInfoData.LadeperPI_UlfdNr(aPI: Int64; aULfdNr: integer): Boolean;
+begin
+  fWhereSql.Clear;
+  PrepPI_WhereSql;
+  PrepUlfdNrWhereSql;
+  result := LadeDaten(qrInfoSatz,
+                      0, //aID
+                      aPI,
+                      0, // aAnalyseNr
+                      aULfdNr,
+                      0, //aGLIMS_SiteID
+                      '',// aGLIMS_Schema
+                      0, // aGLIMS_SampleNumber
+                      0, // aGeloescht
+                      TAutoCloseQuery.acqDoNotAutoCloseQuery,
+                      StrToDateTime(TConvertDatum.Static_GetMinDateTimeStr), // aDruckZeitpunktPBS
+                      0, // Datum
+                      0, // GLIMS_SiteID_Groesser
+                      0, // aPA
+                      '' //aTableHints
+                      );
+end;
+
 function TPerformanceInfoData.Loesche(aID: Integer): Boolean;
 begin
   fqDelete.Parameters.ParamByName('ID').Value := aID;
@@ -1692,7 +1716,6 @@ end;
 
 
 end.
-
 
 
 
