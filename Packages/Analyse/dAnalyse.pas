@@ -16,6 +16,7 @@ type
     procedure PrepAnalyseWhereSql;
   public
     destructor Destroy; override;
+    class function StaticCreateAnalyseDaten(aOwner: TComponent; const aConnection: TAdoConnection): TAnalyseDaten; static;
     function LadeAnalyseNr(aAnalyseNr: Integer): Boolean;
     procedure Init(const aConnection: TAdoConnection);
     property ConnectionPtr: TAdoConnection read fConnectionPtr write fConnectionPtr;
@@ -179,6 +180,15 @@ begin
   fWhereSql.Add('and a.Nummer = :AnalyseNr');
 end;
 
+class function TAnalyseDaten.StaticCreateAnalyseDaten(aOwner: TComponent; const aConnection: TAdoConnection): TAnalyseDaten;
+var
+  mClass: TPersistentClass;
+begin
+  mClass := GetClass('TAnalyseDaten');
+  result := TComponentClass(mClass).Create(aOwner) as TAnalyseDaten;
+  result.Init(aConnection);
+end;
+
 
 end.
 
@@ -188,6 +198,8 @@ end.
 //
 //finalization
 //   UnregisterClass([TAnalyseDatenModule.TAnalyseDaten]);
+
+
 
 
 

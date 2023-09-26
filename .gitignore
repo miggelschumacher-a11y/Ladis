@@ -290,3 +290,8 @@ Packages/Analyse/AnalysePackage.dpk
 LadisProjectGroup.groupproj
 AnalysePackage.drc
 AnalysePackage.bpl
+VisioPackage.drc
+VisioPackage.bpl
+Packages/Visio/VisioPackage.identcache
+Packages/Visio/VisioPackage.dproj
+Packages/Visio/VisioPackage.dpk

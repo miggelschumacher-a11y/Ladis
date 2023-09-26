@@ -4,7 +4,7 @@ interface
 
 uses
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs, dVisio,CsvReader,
-  dAnalyse, uRegisterClasses,uProtokoll, IniFiles;
+  dAnalyse, uProtokoll, IniFiles;
 
 type
   TVisioManager = class(TObject)
@@ -48,7 +48,7 @@ var
   s: string;
 begin
   inherited Create;
-  fAnalyseDaten := TInstanceMaker.StaticCreateAnalyseDaten(nil, DataDB.MainCon );
+  fAnalyseDaten := TAnalyseDaten.StaticCreateAnalyseDaten(nil, DataDB.MainCon );
   fVisioDB := TVisioDB.Create(Application);
   fFehlerListe := TStringList.Create();
   fVisioDateiDaten := TCsvReader.Create(nil);
@@ -362,6 +362,10 @@ begin
   end;
 end;
 
+initialization
+  RegisterClasses([TAnalyseDaten]);
 
+finalization
+  UnregisterClasses([TAnalyseDaten]);
 
 end.
