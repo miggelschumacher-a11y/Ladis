@@ -26,7 +26,8 @@ type
     destructor Destroy; override;
     function LadeKunde(aKundeNr: Integer; aLockType: TADOLockType; aSendMessage: Boolean = true): Boolean; overload;
     function LadeBrowKunde(aKundeNr: Integer; aLockType: TADOLockType; aDatasource: TDataSource): Boolean; overload;
-    function SucheKunde(aKundeNr: Integer): Boolean; overload;
+    function SucheKunde(aKundeNr: Integer): Boolean;
+    class function StaticSucheKunde(aKundeNr: Integer):Boolean;
     property MsgWin: THandle read fMsgWin write fMsgWin;
   end;
 
@@ -34,7 +35,7 @@ type
 implementation
 
 uses
-  Typen, uException;
+  Typen, uException, Funktion;
 
 {
 *************************************************************************************************************************************************************************************************************************************************** TBasisKunde ****************************************************************************************************************************************************************************************************************************************************
@@ -115,6 +116,18 @@ function TBasisKunde.SucheKunde(aKundeNr: Integer): Boolean;
 begin
   LadeKunde(aKundeNr, TADOLockType.ltOptimistic, false);
   result := not fKundeSelectQuery.IsEmpty;
+end;
+
+class function TBasisKunde.StaticSucheKunde(aKundeNr: Integer):Boolean;
+var
+  mKundeDB : TBasisKunde;
+begin
+  mKundeDB := TBasisKunde.Create(Main.CurrentConString);
+  try
+    result := mKundeDB.SucheKunde(aKundeNr);
+  finally
+    mKundeDB.Free;
+  end;
 end;
 
 

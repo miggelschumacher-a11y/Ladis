@@ -963,6 +963,7 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
     mZusatzInfoStd: TNummernListe;
     mXLinksbuendig: integer;
     mXRechtsbuendig: integer;
+    mKundeEx: TKundeEx;
 
     procedure KopiereDB_AI_In_ErgebnisTextNrArr(aNummernListe : TNummernListe);
     var
@@ -2871,8 +2872,8 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
          // Im Kundenstamm gibt es das Flag "AutoUnterschriftPB", das bestimmt, ob
          // ein auf Papier gedruckter PB eine automatische Unterschrift bekommt.
          // Das wird hier jetzt geprueft, wenn die Variable "UnterschriftBildFlag" nicht sowieso schon "true" ist.
-         if not UnterschriftBildFlag then
-           UnterschriftBildFlag := TKundeEx.StaticKundeAutoUnterschriftPB(KuSatz.Nummer);
+         if not UnterschriftBildFlag
+         then UnterschriftBildFlag := mKundeEx.KundeAutoUnterschriftPB(KuSatz.Nummer);
          //
 
          if UnterschriftBildFlag=false  // ohne Unterschrift: Strich drucken 04.11.2005
@@ -3333,6 +3334,7 @@ begin
   mMesswertListe := TMesswertExListe.Create();
   mMesswertFindListe := TMesswertExListe.Create();
   mMaxwertExists := false;
+  mKundeEx:= TKundeEx.Create(Main.CurrentConString);
 
   try
     if(TryStrToInt64(GetPiKey(Data.PIDat,Data.PILfd),mPi64))
@@ -3368,6 +3370,8 @@ begin
     end;
 
     GetKunde(KuNr,KuSatz);         // kann alternativ-Kunde sein
+    mKundeEx.SucheKunde(KuSatz.Nummer);
+
     if MitHeristo then
     begin
       mAnHeristo := TAnHeristo.Create;
@@ -3477,8 +3481,12 @@ begin
           exit;
         end;
 
-        if KuSatz.Probenbezeichnung1_In_PB_PDF then
-          Drucker.TitelZusatz := Drucker.TitelZusatz + ' ' + Strip(Data.Charge1);
+        if KuSatz.Probenbezeichnung1_In_PB_PDF
+        then Drucker.TitelZusatz := Drucker.TitelZusatz + ' ' + Trim(Strip(Data.Charge1));
+
+        if Drucker.EinzelDruckPB
+        and mKundeEx.AnalyseNameInPBDateiname
+        then Drucker.TitelZusatz := Drucker.TitelZusatz + ' ' + Trim(Strip(Ansatz.Oberbegriff));
 
         VerfahrenStl.Clear;
         PollenStl.Clear;
@@ -5335,6 +5343,7 @@ begin
     hDrucker.POA_Liste.Assign(Drucker.POA_Liste);
     hDrucker.Reset(1);
     hDrucker.KundenIndex := Drucker.KundenIndex;
+    hDrucker.EinzelDruckPB := Drucker.EinzelDruckPB;
 
     DruckePruefBerichtSub(FormularArt,
                           Data.KundenNummer0,
@@ -5408,6 +5417,7 @@ begin
     hDrucker.PI := Drucker.PI;
     hDrucker.PB_Nr := Drucker.PB_Nr;
     hDrucker.AnalyseNr := Drucker.AnalyseNr;
+    hDrucker.EinzelDruckPB := Drucker.EinzelDruckPB;
   end;
   hDrucker.Reset(1);
   if (ForcedKunde = 0)

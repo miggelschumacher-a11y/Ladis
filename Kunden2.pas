@@ -261,7 +261,6 @@ type
     txtFTP: TEdit;
     chbAutoXML: TCheckBox;
     chbHeristo: TCheckBox;
-    chbProbenbezeichnung1_In_PB_PDF: TCheckBox;
     chbExportExcel: TCheckBox;
     chbEigeneParameter: TCheckBox;
     chbKeineGedruckteRg: TCheckBox;
@@ -273,6 +272,8 @@ type
     JvDBCheckBox1: TJvDBCheckBox;
     JvDBCheckBox2: TJvDBCheckBox;
     JvDBCheckBox3: TJvDBCheckBox;
+    chbAnalysenameInPbDateiname: TJvDBCheckBox;
+    chbProbenbezeichnungInPbName: TCheckBox;
 //MD 16.08.2012 Ende
 //MD 18.10.2011 Ende
     procedure ZeigeAnsprech(lnr:integer);
@@ -310,24 +311,29 @@ type
     procedure Benutzer(Data : KundenType);
     procedure PreisKategorieChange(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
+    procedure rdgPbDateinameClick(Sender: TObject);
 
   private
+    type
+      TPbDateiname = ( NichtsAuswaehlen, AnalysenameInPbDateiname, ProbenbezeichnungInPbPDF);
     { Private-Deklarationen }
     // MS 21.01.2021
-    fKundeEx : TKundeEx;
-    NetJobNr : byte;  // eine Unique-Variable zur internen Unterscheidung
-    MaxIn : integer;  // Zдhler für Eingabe-Felder
-    InArr : InArrType;
-    MerkHint : TNotifyEvent;
-    NeuKunde : boolean;
-    LastAnsprech : integer;
-    snr   : integer;  // als Such- und Blдtter-Merker
-    Merk  : KundenType;
-    Laenderliste : TStringlist;
-    Eingabe : array[1..10000-9988] of byte;
-    SWerEingabe : String;
+    var
+      fKundeEx : TKundeEx;
+      NetJobNr : byte;  // eine Unique-Variable zur internen Unterscheidung
+      MaxIn : integer;  // Zдhler für Eingabe-Felder
+      InArr : InArrType;
+      MerkHint : TNotifyEvent;
+      NeuKunde : boolean;
+      LastAnsprech : integer;
+      snr   : integer;  // als Such- und Blдtter-Merker
+      Merk  : KundenType;
+      Laenderliste : TStringlist;
+      Eingabe : array[1..10000-9988] of byte;
+      SWerEingabe : String;
     // MS 21.01.2021
     procedure OnNewRecord(aDataset: TDataset);
+    procedure DoRadioGroupPbDateiname(aInit:Boolean = true);
   public
     { Public-Deklarationen }
     Data  : KundenType;
@@ -476,7 +482,6 @@ begin
   // MS:25.02.2019
   chbEinXML.Checked := Data.EinXML;
   chbAutoXML.Checked := Data.AutoXML;
-  chbProbenbezeichnung1_In_PB_PDF.Checked := Data.Probenbezeichnung1_In_PB_PDF;
   chbExportExcel.Checked := Data.ExportToExcel;
   chbEigeneParameter.Checked := Data.EigeneParameter;
   chbPB_perFTP.Checked := Data.PB_PerFTP;
@@ -489,6 +494,7 @@ begin
   {if Length(Strip(Data.Land))=0          für feste Liste und nur-Liste-mцglich
     then Land.ItemIndex:=0
     else SuchIndexOfBoxStr(Land,Strip(Data.Land));}
+  chbProbenbezeichnungInPbName.Checked := Data.Probenbezeichnung1_In_PB_PDF;
   LandKz.Text:=Strip(Data.LandKz);
   Ort.Text:=Strip(Data.Ort);
   Telefon.Text:=Strip(Data.Telefon);
@@ -804,7 +810,7 @@ begin
   // MS:25.02.2019
   Data.EinXML := chbEinXML.Checked;
   Data.AutoXML := chbAutoXML.Checked;
-  Data.Probenbezeichnung1_In_PB_PDF := chbProbenbezeichnung1_In_PB_PDF.Checked;
+  Data.Probenbezeichnung1_In_PB_PDF := chbProbenbezeichnungInPbName.Checked;
   Data.ExportToExcel := chbExportExcel.Checked;
   Data.EigeneParameter := chbEigeneParameter.Checked;
   Data.PB_PerFTP := chbPB_perFTP.Checked;
@@ -983,6 +989,7 @@ begin
   aDataset['AutoUnterschriftPB'] := Integer(False);
   aDataset['ZusatzInfoWeglassen'] := Integer(False);
   aDataset['KompletterAuftragInPB'] := Integer(False);
+  aDataset['AnalyseNameInPbDateiname'] := Integer(False);
 end;
 
 procedure TKundenStamm.JobEintragen(Sender: TObject);
@@ -1457,6 +1464,8 @@ begin
     srcKunde.Dataset['WirkstoffeInPB'] := 0;
     srcKunde.Dataset.Post;
   end;
+  // Init Radiogroup
+  DoRadioGroupPbDateiname();
 
 //  NeuKunde:=(Length(Strip(Data.LandKz))=0) and (Length(Strip(Data.Plz))=0);
   NeuKunde:= (Length(Strip(Name.text)) = 0);     //MD 07.09.2011
@@ -1532,6 +1541,57 @@ begin
     grpFixparaPreis.ItemIndex := 0
   else
     grpFixparaPreis.ItemIndex := 1
+end;
+
+procedure TKundenStamm.rdgPbDateinameClick(Sender: TObject);
+begin
+  // Kein Init.
+  // Es wird festgelegt, ob beim Druck von einzelnen PB die Probenbezeichnung
+  // oder der Analyse-Name in den PB-Dateinamen einegebaut werden.
+  DoRadioGroupPbDateiname(false); // Kein Init
+end;
+
+procedure TKundenStamm.DoRadioGroupPbDateiname(aInit:Boolean = true);
+begin
+//  if(aInit)
+//  then begin
+//    rdgPbDateiname.OnClick := nil;
+//    if(Data.Probenbezeichnung1_In_PB_PDF)
+//    then rdgPbDateiname.ItemIndex := Integer(ProbenbezeichnungInPbPDF)
+//    else if(Boolean(srcKunde.Dataset.FieldByName('AnalyseNameInPbDateiname').AsInteger))
+//    then rdgPbDateiname.ItemIndex := Integer(AnalysenameInPbDateiname)
+//    else rdgPbDateiname.ItemIndex := 0;
+//    rdgPbDateiname.OnClick := rdgPbDateinameClick;
+//  end else
+//  begin
+//    if not (srcKunde.Dataset.State in [dsInsert,dsEdit])
+//    then srcKunde.Dataset.Edit;
+//
+////   TPbDateiname = ( NichtsAuswaehlen, AnalysenameInPbDateiname, ProbenbezeichnungInPbPDF);
+//    case TPbDateiname(rdgPbDateiname.ItemIndex) of
+//      NichtsAuswaehlen:
+//      begin
+//        srcKunde.Dataset.FieldByName('AnalyseNameInPbDateiname').AsInteger := 0;
+//        Data.Probenbezeichnung1_In_PB_PDF := false;
+//      end;//NichtsAuswaehlen
+//
+//      AnalysenameInPbDateiname:
+//      begin
+//        srcKunde.Dataset.FieldByName('AnalyseNameInPbDateiname').AsInteger := 1;
+//        Data.Probenbezeichnung1_In_PB_PDF := false;
+//      end;//AnalysenameInPbDateiname
+//
+//      ProbenbezeichnungInPbPDF:
+//      begin
+//        srcKunde.Dataset.FieldByName('AnalyseNameInPbDateiname').AsInteger := 0;
+//        Data.Probenbezeichnung1_In_PB_PDF := true;
+//      end; //ProbenbezeichnungInPbPDF
+//    end;//case
+//  end;
+//  ;//if
+  //rdgPbDateiname
+  //chbProbenbezeichnung1_In_PB_PDF.Checked := Data.Probenbezeichnung1_In_PB_PDF;
+
 end;
 
 procedure TKundenStamm.DoShowHint(Sender: TObject);

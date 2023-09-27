@@ -4,8 +4,8 @@ object KundenStamm: TKundenStamm
   BorderIcons = [biSystemMenu, biMinimize, biHelp]
   BorderStyle = bsSingle
   Caption = 'Eingabe/Korrektur eines Kunden'
-  ClientHeight = 461
-  ClientWidth = 870
+  ClientHeight = 520
+  ClientWidth = 929
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText
@@ -25,8 +25,8 @@ object KundenStamm: TKundenStamm
   TextHeight = 13
   object StatusZeile: TStatusBar
     Left = 0
-    Top = 442
-    Width = 870
+    Top = 501
+    Width = 929
     Height = 19
     Panels = <
       item
@@ -44,13 +44,13 @@ object KundenStamm: TKundenStamm
     AlignWithMargins = True
     Left = 10
     Top = 73
-    Width = 850
-    Height = 300
+    Width = 909
+    Height = 359
     Margins.Left = 10
     Margins.Top = 0
     Margins.Right = 10
     Margins.Bottom = 0
-    ActivePage = TabSonstiges
+    ActivePage = TabAdresse
     Align = alClient
     TabOrder = 1
     object TabAdresse: TTabSheet
@@ -346,7 +346,7 @@ object KundenStamm: TKundenStamm
       end
       object chbEinXML: TCheckBox
         Left = 655
-        Top = 32
+        Top = 31
         Width = 149
         Height = 17
         Caption = 'Ein XML f'#252'r alle PB einer PI '
@@ -354,7 +354,7 @@ object KundenStamm: TKundenStamm
       end
       object chbPB_perFTP: TCheckBox
         Left = 655
-        Top = 54
+        Top = 52
         Width = 134
         Height = 17
         Caption = 'PB per FTP versenden'
@@ -362,7 +362,7 @@ object KundenStamm: TKundenStamm
       end
       object chbAutoXML: TCheckBox
         Left = 655
-        Top = 98
+        Top = 94
         Width = 97
         Height = 17
         Hint = 'XML automatisch im Auftrag setzen'
@@ -371,72 +371,64 @@ object KundenStamm: TKundenStamm
       end
       object chbHeristo: TCheckBox
         Left = 655
-        Top = 76
+        Top = 73
         Width = 159
         Height = 17
         Caption = 'PB f'#252'r Heristo erstellen'
         Enabled = False
         TabOrder = 21
       end
-      object chbProbenbezeichnung1_In_PB_PDF: TCheckBox
-        Left = 655
-        Top = 120
-        Width = 198
-        Height = 17
-        Caption = 'Probenbezeichnung #1 in PB-PDF'
-        TabOrder = 22
-      end
       object chbExportExcel: TCheckBox
         Left = 655
-        Top = 142
+        Top = 116
         Width = 198
         Height = 17
         Caption = 'Export - Analysen-Ergebnisse in Excel'
-        TabOrder = 23
+        TabOrder = 22
       end
       object chbEigeneParameter: TCheckBox
         Left = 655
-        Top = 164
+        Top = 137
         Width = 198
         Height = 17
         Caption = 'Export - Eigene Parameter'
-        TabOrder = 24
+        TabOrder = 23
       end
       object chbKeineGedruckteRg: TCheckBox
         Left = 656
-        Top = 186
+        Top = 158
         Width = 198
         Height = 17
         Caption = 'Gedruckte Rechnung NICHT n'#246'tig'
-        TabOrder = 25
+        TabOrder = 24
       end
       object chbAutoUnterschriftPB: TJvDBCheckBox
         Left = 656
-        Top = 208
+        Top = 179
         Width = 198
         Height = 17
         Caption = 'Auto-Unterschrift bei Druck-PB'
         DataField = 'AutoUnterschriftPB'
         DataSource = srcKunde
-        TabOrder = 26
+        TabOrder = 25
         ValueChecked = '1'
         ValueUnchecked = '0'
       end
       object JvDBCheckBox1: TJvDBCheckBox
         Left = 656
-        Top = 230
+        Top = 200
         Width = 198
         Height = 17
         Caption = 'Wirkstoffe in PB-PDF einbinden'
         DataField = 'WirkstoffeInPB'
         DataSource = srcKunde
-        TabOrder = 27
+        TabOrder = 26
         ValueChecked = '1'
         ValueUnchecked = '0'
       end
       object JvDBCheckBox3: TJvDBCheckBox
         Left = 656
-        Top = 252
+        Top = 222
         Width = 198
         Height = 17
         Hint = 
@@ -445,9 +437,30 @@ object KundenStamm: TKundenStamm
         Caption = 'Auftrag komplett in ein PB-PDF'
         DataField = 'KompletterAuftragInPB'
         DataSource = srcKunde
+        TabOrder = 27
+        ValueChecked = '1'
+        ValueUnchecked = '0'
+      end
+      object chbAnalysenameInPbDateiname: TJvDBCheckBox
+        Left = 656
+        Top = 245
+        Width = 198
+        Height = 17
+        Hint = 'Nur bei PB-Einzeldruck'
+        Caption = 'Analysename in PB-Dateiname'
+        DataField = 'AnalyseNameInPbDateiname'
+        DataSource = srcKunde
         TabOrder = 28
         ValueChecked = '1'
         ValueUnchecked = '0'
+      end
+      object chbProbenbezeichnungInPbName: TCheckBox
+        Left = 655
+        Top = 268
+        Width = 198
+        Height = 17
+        Caption = 'Probenbezeichnung #1 PB-Name'
+        TabOrder = 29
       end
     end
     object TabAnsprech: TTabSheet
@@ -2070,13 +2083,12 @@ object KundenStamm: TKundenStamm
   end
   object JvPanel1: TJvPanel
     Left = 0
-    Top = 373
-    Width = 870
+    Top = 432
+    Width = 929
     Height = 69
     Align = alBottom
     BevelOuter = bvNone
     TabOrder = 2
-    ExplicitTop = 375
     object gbBenutzerDatum: TGroupBox
       Left = 10
       Top = 7
@@ -2161,7 +2173,7 @@ object KundenStamm: TKundenStamm
   object JvPanel2: TJvPanel
     Left = 0
     Top = 0
-    Width = 870
+    Width = 929
     Height = 73
     Align = alTop
     BevelOuter = bvNone

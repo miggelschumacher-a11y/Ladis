@@ -8191,6 +8191,7 @@ begin
                             mSeite := 0;
                             mPOA_ZielTyp := TZielTyp.ztPDF;
                             Drucker4:=TDru.Create();      // PB-PDF
+                            Drucker4.EinzelDruckPB := true;
                             fKundenToExcelPB := TStringlist.Create;
                             try
                               Drucker4.Reset(4);

@@ -12,6 +12,8 @@ type
   Holt die Daten aus der Tabelle Kunde aus der Kunden-DB (Schema -> Kunde).
   }
   TKundeEx = class(TBasisKunde)
+  private
+    function getAnalyseNameInPBDateiname:Boolean;
   protected
     procedure Init; override;
   public
@@ -24,6 +26,9 @@ type
     class function StaticKompletterAuftragInPB(aKundeNr: Integer): Boolean; overload;
     class function StaticZusatzInfoWeglassen(aKundeNr: Integer): Boolean; overload;
     class procedure StaticSucheKunde(aKundeNr: Integer); overload;
+    class function StaticAnalyseNameInPBDateiname(aKundeNr: Integer):Boolean;
+  property
+    AnalyseNameInPBDateiname: Boolean read getAnalyseNameInPBDateiname;
   end;
 
 
@@ -49,7 +54,9 @@ begin
   fKundeSelectSql.Add(',ZusatzInfoWeglassen');
   // MS 24.06.2022
   fKundeSelectSql.Add(',KompletterAuftragInPB');
-  //
+  // MS 19.09.2023
+  fKundeSelectSql.Add(',AnalyseNameInPbDateiname');
+
   fKundeSelectSql.Add('FROM Kunde_V');
   fKundeSelectSql.Add('where 1=1');
 end;
@@ -141,6 +148,27 @@ begin
   if LadeKunde(aKundeNr, TADOLockType.ltOptimistic, false)
   then result := (Self.fKundeSelectQuery.FieldByName('ZusatzInfoWeglassen').AsInteger > 0);
 end;
+
+function TKundeEx.getAnalyseNameInPBDateiname:Boolean;
+begin
+  result := (fKundeSelectQuery.FieldByName('AnalyseNameInPbDateiname').AsInteger = 1);
+end;
+
+
+class function TKundeEx.StaticAnalyseNameInPBDateiname(aKundeNr: Integer):Boolean;
+var
+  mKundeEx : TKundeEx;
+begin
+  mKundeEx := TKundeEx.Create(Main.CurrentConString);
+  try
+    result := false;
+    if mKundeEx.SucheKunde(aKundeNr)
+    then result := mKundeEx.AnalyseNameInPBDateiname;
+  finally
+    mKundeEx.Free;
+  end;
+end;
+
 
 
 

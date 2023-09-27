@@ -70,6 +70,7 @@ type
       fKundenIndex: integer;
       fDocuwareTyp : TDocuwareTyp;
       fTitelAnalyse: string;
+      fEinzelDruckPB: Boolean;
   public
     { Public-Deklarationen }
     PrintPageNr : integer;
@@ -107,6 +108,9 @@ type
     // MS: 19.11.2021
     // Bruker-Liste
     property BrukerListPDF : TDatenProbenAnalysePDF_List read fBrukerListPDF write fBrukerListPDF;
+    // MS: 26.09.2023
+    // Bruker-Liste
+    property EinzelDruckPB: Boolean read fEinzelDruckPB write fEinzelDruckPB;
     //
   end;
 

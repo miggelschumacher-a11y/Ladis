@@ -20,7 +20,6 @@ type
   public
     function LadeKunde(const aFirma: string): Boolean; overload;
     function LadeKunde(aOrder: TKundeOrderedBy; aDatasource: TDataSource = nil): Boolean; overload;
-    class procedure StaticSucheKunde(aKundeNr: Integer); overload;
   end;
 
 
@@ -175,19 +174,6 @@ begin
   aQuery.Parameters.ParamByName('Firma').Direction := pdInput;
   aQuery.Parameters.ParamByName('Firma').Value := aFirma;
 end;
-
-class procedure TKundeDB.StaticSucheKunde(aKundeNr: Integer);
-var
-  mKundeDB : TKundeDB;
-begin
-  mKundeDB := TKundeDB.Create(Main.CurrentConString);
-  try
-    mKundeDB.SucheKunde(aKundeNr);
-  finally
-    mKundeDB.Free;
-  end;
-end;
-
 
 
 end.
