@@ -28,6 +28,7 @@ type
     fMessageType: LongWord;
     fMessageWin: THandle;
     fPbVersandListe: TPbVersandListe;
+    fLoeschPruefsatzListe: TPruefsatzListe;
   public
     constructor Create; reintroduce;
     destructor Destroy; override;
@@ -39,6 +40,7 @@ type
     property MessageType: LongWord read fMessageType write fMessageType;
     property MessageWin: THandle read fMessageWin write fMessageWin;
     property PbVersandListe: TPbVersandListe read fPbVersandListe write fPbVersandListe;
+    property LoeschPruefsatzListe: TPruefsatzListe read fLoeschPruefsatzListe write fLoeschPruefsatzListe;
   end;
 
   TEvalDataList = class(TBasisList<TEvalData>)
@@ -160,6 +162,7 @@ type
     procedure DoppeltePruefsaetzeEntfernen(const aSuchPara: string);
     function DoProbe(aProbe: ProbenType): Boolean;
     procedure DoProbenPruefauftragGeloeschte(aEvalData: TEvalData);
+    procedure DoPruefGeloeschte(aLoeschListe: TPruefsatzListe);
     function DoProbePruefauftrag(aProbe: ProbenType): Boolean;
     function DoPruefsatz(aPruefsatz: PruefType): Boolean;
     {{
@@ -263,12 +266,14 @@ begin
   fProbe := TProbe.Create;
   fPruefsatz := TPruefsatzListe.Create();
   fPbVersandListe := TPbVersandListe.Create();
+  fLoeschPruefsatzListe := TPruefsatzListe.Create();
 end;
 
 destructor TEvalData.Destroy;
 var
   I: Integer;
 begin
+  FreeAndNil(fLoeschPruefsatzListe);
   FreeAndNil(fPbVersandListe);
   FreeAndNil(fPruefsatz);
   for I := 0 to PruefListe.Count-1 do
@@ -292,8 +297,12 @@ begin
   result.MessageType:= self.MessageType;
   result.MessageWin:= self.MessageWin;
   result.fPruefListe.Assign(self.fPruefListe);
+
   for I := 0 to self.PruefsatzListe.Count - 1
   do result.PruefsatzListe.add(self.PruefsatzListe[i]);
+
+  for I := 0 to self.fLoeschPruefsatzListe.Count - 1
+  do result.fLoeschPruefsatzListe.add(self.fLoeschPruefsatzListe[i]);
 end;
 
 {
@@ -1451,6 +1460,29 @@ begin
   end; //for
 end;
 
+procedure TEvalDB.DoPruefGeloeschte(aLoeschListe: TPruefsatzListe);
+var
+  I: Integer;
+  mPruefSatzPtr: TPruefSatz;
+begin
+  for I := 0 to aLoeschListe.Count-1
+  do begin
+    try
+      mPruefSatzPtr := aLoeschListe[i];
+      DoLoeschePruefsatz(mPruefSatzPtr.GetPI,
+                         mPruefSatzPtr.LadisPruefsatz.Analyseart,
+                         mPruefSatzPtr.LadisPruefsatz.Ulfd,
+                         mPruefSatzPtr.WennDannNr,
+                         mPruefSatzPtr.NachuntersuchNr,
+                         fBenutzer);
+    except
+      on E : Exception
+      do Trace('TEvalDB.DoPruefGeloeschte' + CRLF + E.Message);
+    end;
+  end;//for
+  aLoeschListe.Clear;
+end;
+
 function TEvalDB.DoPruefsatz(aPruefsatz: PruefType): Boolean;
 var
   strPINr, wlPidat, wlPBdat : astring;
@@ -1757,6 +1789,8 @@ begin
             if (mAktion = TAktion.akPBSgedruckt)
             then DoErstellZeitpunktPBS;
           end; //if
+
+          DoPruefGeloeschte(fArbeitsEvalData.LoeschPruefsatzListe);
         finally
           if Assigned(mProbe)
           then FreeAndNil(mProbe);

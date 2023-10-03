@@ -878,7 +878,7 @@ begin
 end;
 
 procedure TProbeEin.AnalyseHinzuClick(Sender: TObject);
-var i,j,k,mx,control : integer;
+var i,j,k,mx,control: integer;
     b, mOrgSchwermetalleVorbelegen : boolean;
     d : TTag;
     Match : TMatchAuswahl;
@@ -890,183 +890,217 @@ var i,j,k,mx,control : integer;
 //    Kundenauftrag : Char30;
     mOk : Boolean;
     mPI64: Int64;
+    mEvalData: TEvalData;
+    mProbe: TProbe;
+    mKuSatz : KundenType;
 begin
   //j:=ErgebnisGrid.Selection.Top;
-  j:=ErgebnisGrid.Row;
-  if (j<1) or (j>MaxPruefAuftrag) then exit;
-  if calls.CheckZugriffT(65)=false then exit;
-
-  mOk := false;
-  if Data.PruefAuftrag[j].Art>0
-    then
-      begin
-        j:=0;
-        for j := 1 to MaxPruefAuftrag
-        do begin
-          if (Data.PruefAuftrag[j].Art=0)
-          then begin
-            mOk := true;
-            break;
-          end;//if
-        end;
-
-        if not mOk
-        then begin
-          LadisMessage([Format('Es können maximal %d Analysen',[MaxPruefAuftrag]),
-                       'in die Probe aufgenommen werden!']);
-          exit;
-        end;//if
-
-//MD 24.11.2011 Beginn
-        if j>1
-          then
-            begin
-               GetPruefung(Data.PiDat, Data.PILfd, j-1, PrSatz);
-               if (Main.gKundenAuftrag ='') and (Length(strip(PrSatz.KundenAuftrag)) <> 0)   //MD 16.01.2012
-                  then Main.gKundenauftrag := PrSatz.KundenAuftrag                                       //MD 31.01.2012
-                  else if (Main.gKundenauftrag <> '') and  (Length(strip(PrSatz.KundenAuftrag)) <> 0)    //MD 31.01.2012
-                          then Main.gKundenauftrag := PrSatz.KundenAuftrag                               //MD 31.01.2012
-                          else Main.gKundenauftrag := '';
-
-
-            end;
-//MD 24.11.2011 Ende
-        ErgebnisGrid.Row:=j;
-        ErgebnisGrid.Repaint;
-      end;
-  if Data.Abgeschlossen=1
-    then
-      begin
-        WinClr(gx('2842:Probenabschluss berücksichtigen'));
-        WinSet(gx('2843:Diese Probe ist bereits abgeschlossen.'));
-        WinSet(gx('2844:Wenn Sie jetzt weitermachen, wird das Gesamtergebnis zurückgesetzt'));
-        WinSet(gx('2845:und erst wieder bestimmt, wenn die neue Analyse fertig eingegeben'));
-        WinSet(gx('2846:und der letzte Prüfbericht gedruckt wurde.'));
-        WinSet(gx('2847:Möchten Sie wirklich weitermachen ?'));
-        WinShowIcon(3,3,control);
-        if control<>0 then exit;
-      end;
-
-  // TPruefStatus = ( psOffen, psFertig, psZu, psKorr, psAll);
-  if Data.PruefAuftrag[j].Status= 2
-    then begin ZurInfo(gx('2848:Dieser Prüfauftrag ist bereits erledigt !')); exit; end;
-
-  { 11.11.2010 hier per Match eine Auswahl zulassen und komplett einfügen}
-  Application.CreateForm(TMatchAuswahl,Match);
+  mEvalData := TEvalData.Create;
+  mProbe := TProbe.Create;
   try
-    Match.SuchStr:=ErgebnisGrid.Cells[cGridErgebnis_Oberbegriff,j];
-    Match.SuchStrukturKey:=Data.StrukturKey;  // nur die Analysen anzeigen, die passen
-    Match.Init(1,0);
+    j:=ErgebnisGrid.Row;
+    if (j<1) or (j>MaxPruefAuftrag) then exit;
+    if calls.CheckZugriffT(65)=false then exit;
 
-    TryStrToInt64(GetPiKey(Data.PIDat,Data.PILfd),mPI64);
-    Match.ShowModal;
-    if Match.SuchNummer>0
+    mOk := false;
+    if Data.PruefAuftrag[j].Art>0
       then
         begin
-          if Assigned(FUniLabSql) and not checkAnalyseCSM(mPI64,Match.SuchNummer) then
+          j:=0;
+          for j := 1 to MaxPruefAuftrag
+          do begin
+            if (Data.PruefAuftrag[j].Art=0)
+            then begin
+              mOk := true;
+              break;
+            end;//if
+          end;
+
+          if not mOk
+          then begin
+            LadisMessage([Format('Es können maximal %d Analysen',[MaxPruefAuftrag]),
+                         'in die Probe aufgenommen werden!']);
             exit;
+          end;//if
 
-          // Benötigt der aktuelle Kunde die Daten im Heristo-Format?
-          if KuSatz.Heristo then
-          begin
-            // Der aktuelle Kunde benötigt die Daten im Heristo-Format.
-            FillChar(mTmpProbe, SizeOf(mTmpProbe),0);
-            // Die aktuellen Analyse-Nummer in die Analyse-Nummer des ersten Prüfauftrages des temporären Probensatzes kopieren
-            mTmpProbe.PruefAuftrag[1].Art:=Match.SuchNummer;
-            // THeristoData.PruefeHeristoParameter prüft, ob alle für Parameter aller Analysen der Probe die
-            // entsprechenden Heristo-Parameter hinterlegt sind.
-            // Da in dem temporären Probensatzes nur die erste Analyse gesetzt ist, wird auch nur deren Parameter geprüft.
-            // Sind die Parameter der aktuellen Analyse im Heristo-Format hinterlegt?
-            if not THeristoData.PruefeHeristoParameter(mTmpProbe)then
-            begin
-              // Die Parameter der aktuellen Analyse sind nicht im Heristo-Format hinterlegt.
-              LadisMessage(Format('Kunde "%s" benötigt die PB-Daten im Heristo-Format.'+#13#10+'Vorgang wird abgebrochen!',[Strip(KuSatz.Firma)]));
-              exit;
-            end;
-          end;
-
-          Data.PruefAuftrag[j].Art:=Match.SuchNummer;
-          Data.Gesamtergebnis:=0;
-          Data.Abgeschlossen:=0;
-          Data.PruefAuftrag[j].Status:=0;
-          Data.PruefAuftrag[j].PruefErgebnis:=0;
-          Data.PruefAuftrag[j].Abgesendet:=0;
-          AbschlussLabel.Visible:=false;
-          GetAnalyseart(Data.PruefAuftrag[j].Art,AnSatz);
-          d:=DatumVali(Datum);
-
-          // Vorläufiger Wert
-          // Wird weiter unten nochmal geprüft und evtl. geändert.
-          // Siehe "TProbe.StaticEvalLetztenTermin"
-          Data.PruefAuftrag[j].TerminDat:= TKalenderData.KalkTermin(AnSatz.Nummer,
-                                                                    FHeute,
-                                                                    Data.TerminDat,
-                                                                    TProbenTermin.StaticErmittleTerminTage(self.getStandardTerminTage));
-          TProbenTermin.StaticEvalLetztenTermin(Data);
-          Data.PruefAuftrag[j].TerminZeit := ZeitVali(IntTerminZeit.Text);
-
-          try
-            if AnSatz.Unterauftrag=1
-              then   // Termin einpflegen ab 23.07.2007, hier für Neueinträge per Rechtsklick
-                UnterauftragTerminBelegen(j,AnSatz);
-          except
-            ZurInfo(gx('2849:Der Unterauftrag-Termin kann nicht belegt werden.'));
-          end;
-          if ArchivMj>0
+    //MD 24.11.2011 Beginn
+          if j>1
             then
               begin
-                // hier alle PB-Analysen und PI-Rumpf aus dem Archiv holen und im laufenden Teil speichern und im Archiv löschen
-                // und das Kennzeichen "abgeschlossen" wieder wegnehmen
-                OpenArchiv(ArchivMj);
-                SaveArProbe(snr,Data);
-                MovePiArchivToLfd(Data.PiDat,Data.PiLfd,snr,ArchivMj); // einmal komplett ummodeln und neues snr+ArchivMJ merken
-                LoadProbe(snr,Data); // aus dem neuen Datenspeicher holen
-                //trace('PI'+GetPiKey(Data.PiDat,Data.PiLfd)+' wurde wieder geöffnet, Analyse hinzugefügt.');
-              end;
+                 GetPruefung(Data.PiDat, Data.PILfd, j-1, PrSatz);
+                 if (Main.gKundenAuftrag ='') and (Length(strip(PrSatz.KundenAuftrag)) <> 0)   //MD 16.01.2012
+                    then Main.gKundenauftrag := PrSatz.KundenAuftrag                                       //MD 31.01.2012
+                    else if (Main.gKundenauftrag <> '') and  (Length(strip(PrSatz.KundenAuftrag)) <> 0)    //MD 31.01.2012
+                            then Main.gKundenauftrag := PrSatz.KundenAuftrag                               //MD 31.01.2012
+                            else Main.gKundenauftrag := '';
 
-          if ArchivMj>0
-            then
-            else SaveProbe(snr,Data);
-          mx:=0;
-          Clear(arr,Sizeof(arr));
-          for i:=1 to MaxPruefItems do
-            if AnSatz.Teil[i].FixListeNr>0
+
+              end;
+    //MD 24.11.2011 Ende
+          ErgebnisGrid.Row:=j;
+          ErgebnisGrid.Repaint;
+        end;
+    if Data.Abgeschlossen=1
+      then
+        begin
+          WinClr(gx('2842:Probenabschluss berücksichtigen'));
+          WinSet(gx('2843:Diese Probe ist bereits abgeschlossen.'));
+          WinSet(gx('2844:Wenn Sie jetzt weitermachen, wird das Gesamtergebnis zurückgesetzt'));
+          WinSet(gx('2845:und erst wieder bestimmt, wenn die neue Analyse fertig eingegeben'));
+          WinSet(gx('2846:und der letzte Prüfbericht gedruckt wurde.'));
+          WinSet(gx('2847:Möchten Sie wirklich weitermachen ?'));
+          WinShowIcon(3,3,control);
+          if control<>0 then exit;
+        end;
+
+    // TPruefStatus = ( psOffen, psFertig, psZu, psKorr, psAll);
+    if Data.PruefAuftrag[j].Status= 2
+      then begin ZurInfo(gx('2848:Dieser Prüfauftrag ist bereits erledigt !')); exit; end;
+
+    { 11.11.2010 hier per Match eine Auswahl zulassen und komplett einfügen}
+    Application.CreateForm(TMatchAuswahl,Match);
+    try
+      Match.SuchStr:=ErgebnisGrid.Cells[cGridErgebnis_Oberbegriff,j];
+      Match.SuchStrukturKey:=Data.StrukturKey;  // nur die Analysen anzeigen, die passen
+      Match.Init(1,0);
+
+      TryStrToInt64(GetPiKey(Data.PIDat,Data.PILfd),mPI64);
+      Match.ShowModal;
+      if Match.SuchNummer>0
+        then
+          begin
+            if Assigned(FUniLabSql) and not checkAnalyseCSM(mPI64,Match.SuchNummer) then
+              exit;
+
+            // Benötigt der aktuelle Kunde die Daten im Heristo-Format?
+            if KuSatz.Heristo then
+            begin
+              // Der aktuelle Kunde benötigt die Daten im Heristo-Format.
+              FillChar(mTmpProbe, SizeOf(mTmpProbe),0);
+              // Die aktuellen Analyse-Nummer in die Analyse-Nummer des ersten Prüfauftrages des temporären Probensatzes kopieren
+              mTmpProbe.PruefAuftrag[1].Art:=Match.SuchNummer;
+              // THeristoData.PruefeHeristoParameter prüft, ob alle für Parameter aller Analysen der Probe die
+              // entsprechenden Heristo-Parameter hinterlegt sind.
+              // Da in dem temporären Probensatzes nur die erste Analyse gesetzt ist, wird auch nur deren Parameter geprüft.
+              // Sind die Parameter der aktuellen Analyse im Heristo-Format hinterlegt?
+              if not THeristoData.PruefeHeristoParameter(mTmpProbe)then
+              begin
+                // Die Parameter der aktuellen Analyse sind nicht im Heristo-Format hinterlegt.
+                LadisMessage(Format('Kunde "%s" benötigt die PB-Daten im Heristo-Format.'+#13#10+'Vorgang wird abgebrochen!',[Strip(KuSatz.Firma)]));
+                exit;
+              end;
+            end;
+
+            Data.PruefAuftrag[j].Art:=Match.SuchNummer;
+            Data.Gesamtergebnis:=0;
+            Data.Abgeschlossen:=0;
+            Data.PruefAuftrag[j].Status:=0;
+            Data.PruefAuftrag[j].PruefErgebnis:=0;
+            Data.PruefAuftrag[j].Abgesendet:=0;
+            AbschlussLabel.Visible:=false;
+            GetAnalyseart(Data.PruefAuftrag[j].Art,AnSatz);
+            d:=DatumVali(Datum);
+
+            // Vorläufiger Wert
+            // Wird weiter unten nochmal geprüft und evtl. geändert.
+            // Siehe "TProbe.StaticEvalLetztenTermin"
+            Data.PruefAuftrag[j].TerminDat:= TKalenderData.KalkTermin(AnSatz.Nummer,
+                                                                      FHeute,
+                                                                      Data.TerminDat,
+                                                                      TProbenTermin.StaticErmittleTerminTage(self.getStandardTerminTage));
+            TProbenTermin.StaticEvalLetztenTermin(Data);
+            Data.PruefAuftrag[j].TerminZeit := ZeitVali(IntTerminZeit.Text);
+
+            try
+              if AnSatz.Unterauftrag=1
+                then   // Termin einpflegen ab 23.07.2007, hier für Neueinträge per Rechtsklick
+                  UnterauftragTerminBelegen(j,AnSatz);
+            except
+              ZurInfo(gx('2849:Der Unterauftrag-Termin kann nicht belegt werden.'));
+            end;
+            if ArchivMj>0
               then
                 begin
-                  b:=false;
-                  for k:=1 to mx do if arr[k]=AnSatz.Teil[i].FixListeNr then b:=true;
-                  if b=false
-                    then begin mx:=mx+1; arr[mx]:=AnSatz.Teil[i].FixListeNr; end;
+                  // hier alle PB-Analysen und PI-Rumpf aus dem Archiv holen und im laufenden Teil speichern und im Archiv löschen
+                  // und das Kennzeichen "abgeschlossen" wieder wegnehmen
+                  OpenArchiv(ArchivMj);
+                  SaveArProbe(snr,Data);
+                  MovePiArchivToLfd(Data.PiDat,Data.PiLfd,snr,ArchivMj); // einmal komplett ummodeln und neues snr+ArchivMJ merken
+                  LoadProbe(snr,Data); // aus dem neuen Datenspeicher holen
+                  //trace('PI'+GetPiKey(Data.PiDat,Data.PiLfd)+' wurde wieder geöffnet, Analyse hinzugefügt.');
                 end;
-          PbAnlegen(Data.PiDat,Data.PiLfd); // PbAnlegen
-          for k:=1 to mx do
-          begin
-            // hier jetzt Prüfsatz lesen, Metalle eintragen, speichern
-            FixListeAbfrage(arr[k],AnSatz,Data,j); // für die j. Analyse die FixParameter abfragen
-          end;
-          //GetPruefung(Data.PIDat,Data.PILfd,j,PrSatz);
 
-          if Assigned(FUniLabSql) and checkAuftragCSM(Data,j) then
-          begin
-            for k := 1 to MaxPruefAuftrag do
+            if ArchivMj>0
+              then
+              else SaveProbe(snr,Data);
+
+
+            GetKunde(GetKuNrFuerAuftrag(j, Data), mKuSatz);
+            // Fuer den PB-Versand
+            mEvalData.PruefsatzListe.Add(TPruefSatz.Create(PrSatz,TAnalyse.Create(Ansatz), TKunde.Create(mKusatz)));
+            // Fuer die Prognose
+            if not Assigned(mProbe.KundenListe.FindByKundeNr(mKusatz.Nummer))
+            then mProbe.KundenListe.Add(TKunde.Create(mKuSatz));
+            // Methode TEvalDB.AddPruefsatz ist statisch.
+            // Sie hängt an die Stringlist im Parameter ein Object, das den Record "PSatz" beinhaltet.
+            TEvalDB.AddPruefsatz(PrSatz, mEvalData.PruefListe, TAktion.akKeine, Trim(Strip(Zugriff.Vorname)+' '+Strip(Zugriff.Nachname)));
+
+            mEvalData.Probe.LadisProbe := Data;
+            // SendMessage sendet die Daten "mEvalData" für die Synchronisation der DB
+            // und wartet auf die vollständige Abarbeitung der Nachricht.
+            // Wichtig, da der Speicher für die Daten sonst evt. zu früh freigegeben wird.
+            // Sie unten (mEvalData.Free)
+            SendMessage(Application.MainFormHandle, cOnEvalDB_Call, Integer(mEvalData), 0);
+
+            mProbe.LadisProbe := Data;
+            if (mProbe.KundenListe.Count > 0)
+            then TPrognose.StaticDoPrognose(mProbe,Zugriff.Nummer);
+
+            mx:=0;
+            Clear(arr,Sizeof(arr));
+            for i:=1 to MaxPruefItems do
+              if AnSatz.Teil[i].FixListeNr>0
+                then
+                  begin
+                    b:=false;
+                    for k:=1 to mx do if arr[k]=AnSatz.Teil[i].FixListeNr then b:=true;
+                    if b=false
+                      then begin mx:=mx+1; arr[mx]:=AnSatz.Teil[i].FixListeNr; end;
+                  end;
+            PbAnlegen(Data.PiDat,Data.PiLfd); // PbAnlegen
+            for k:=1 to mx do
             begin
-              if(Data.PruefAuftrag[k].Art > 0)then
+              // hier jetzt Prüfsatz lesen, Metalle eintragen, speichern
+              FixListeAbfrage(arr[k],AnSatz,Data,j); // für die j. Analyse die FixParameter abfragen
+            end;
+            //GetPruefung(Data.PIDat,Data.PILfd,j,PrSatz);
+
+            if Assigned(FUniLabSql) and checkAuftragCSM(Data,j) then
+            begin
+              for k := 1 to MaxPruefAuftrag do
               begin
-//                TdUniLabSql.AddAuftrag(Data,
-//                                       mPI64,
-//                                       Data.PruefAuftrag[j].Art,
-//                                       Trim(Strip(Zugriff.Vorname)+' '+Strip(Zugriff.Nachname)));
-                mMsg.Msg := cUniLabRefresh;
-                MessageAllForms(mMsg,[]);
-                break;
+                if(Data.PruefAuftrag[k].Art > 0)then
+                begin
+    //                TdUniLabSql.AddAuftrag(Data,
+    //                                       mPI64,
+    //                                       Data.PruefAuftrag[j].Art,
+    //                                       Trim(Strip(Zugriff.Vorname)+' '+Strip(Zugriff.Nachname)));
+                  mMsg.Msg := cUniLabRefresh;
+                  MessageAllForms(mMsg,[]);
+                  break;
+                end;
               end;
             end;
+            Load;
+            ShowCSM();
           end;
-          Load;
-          ShowCSM();
-        end;
+    finally
+      Match.Free;
+    end;
+
   finally
-    Match.Free;
+    mProbe.Free;
+    mEvalData.Free;
   end;
   //Main.gKundenauftrag := '';                                                      //MD 24.11.2011
 end;
@@ -1111,12 +1145,13 @@ var
  f,i,sn,control, j, mVon, mBis : integer;
  mPruefKey : string;
  mMsg : TMessage;
- mPruefSatzArray : Array of PruefType;
+ mLadisPruefSatz : PruefType;
  mEvalData : TEvalData;
  mKuSatz : KundenType;
  mProbe : TProbe;
  mPI64 : Int64;
  mTempPruefEinzel : TPruefEinzel;
+ mPruefSatz: TPruefSatz;
 begin
   if Data.Abgeschlossen=1 then exit;
   mVon := ErgebnisGrid.Selection.Top;
@@ -1137,6 +1172,8 @@ begin
       then exit;
     end;
 
+  mEvalData := TEvalData.Create;
+  try
     for j := mVon to mBis do
     begin
       i:= j; //ErgebnisGrid.Row;
@@ -1151,12 +1188,20 @@ begin
       end;
 
       Clear(Data.PruefAuftrag[i],Sizeof(Data.PruefAuftrag[i]));
-      sn:=PruefVZ.ReadStr(GetPruefKey(Data.PiDat,Data.PiLfd,i));
+      mPruefKey := GetPruefKey(Data.PiDat,Data.PiLfd,i);
+      sn:=PruefVZ.ReadStr(mPruefKey);
       if sn>0
         then
           begin
-            mPruefKey := GetPruefKey(Data.PiDat,Data.PiLfd,i);
+            fSeek(fPruef, sn);
+            fRead(fPruef, mLadisPruefSatz);
+            mPruefSatz := TPruefSatz.CreateSimple();
+            mPruefSatz.LadisPruefsatz := mLadisPruefSatz;
+            mPruefSatz.WennDannNr := Data.PruefAuftrag[i].WennDannTabNr;
+            mPruefSatz.NachuntersuchNr := Data.PruefAuftrag[i].NachuntersuchNr;
             PruefVZ.DeleteStr(mPruefKey,sn);  // Schlüssel wegnehmen
+            mEvalData.LoeschPruefsatzListe.Add(mPruefSatz);
+
             // Prüfen, ob die Ergebnis-Fenster geöffnet sind
             for f := 0 to Screen.FormCount-1
             do begin
@@ -1174,8 +1219,8 @@ begin
             end;//for
 
             DeleteDatenSatz(fPruef,sn);
-            if TryStrToInt64(getPI_Nr,mPI64)
-            then TMesswertExDB.StaticLoescheMesswertEx(mPI64, i);
+            TryStrToInt64(getPI_Nr,mPI64);
+          //  then TMesswertExDB.StaticLoescheMesswertEx(mPI64, i);
 
             // Genehmigung in Array "PruefAuftrag" zurücksetzen
             Data.PruefAuftrag[i].Genehmigt := 0;
@@ -1183,14 +1228,14 @@ begin
             TLaborDatum.StaticLoescheLaborzeit(mPI64, i);
             // Der Datensatz mit dem Schlüssel PI und Ulfd wird in der Tabelle „wpbVerlauf“ gelöscht.
             TSyncData.StaticLoescheGenehmigung(mPruefKey,i);
-//            TSyncData.StaticSetGenehmigt(mPruefKey,
-//                                         i, // aUlfd
-//                                         0, // aPbNr
-//                                         0, // aPbKorrNr,
-//                                         0, // -> Nicht genehmigt
-//                                         Zugriff.Nummer,
-//                                         0,// aDatum
-//                                         TGenehmigungAenderStatus.genKeineAenderung);
+            TSyncData.StaticSetGenehmigt(mPruefKey,
+                                         i, // aUlfd
+                                         0, // aPbNr
+                                         0, // aPbKorrNr,
+                                         0, // -> Nicht genehmigt
+                                         Zugriff.Nummer,
+                                         0,// aDatum
+                                         TGenehmigungAenderStatus.genKeineAenderung);
 
             if Assigned(FUniLabSql) then
             begin
@@ -1207,15 +1252,13 @@ begin
     SaveProbe(snr,Data);
     Load;
 
-    mEvalData := TEvalData.Create;
-    try
-      GetKunde(Data.KundenNummer0, mKuSatz);
-      mEvalData.Probe.LadisProbe := Data;
-      mEvalData.Probe.KundenListe.Add(TKunde.Create(mKuSatz));
-      SendMessage(Application.MainFormHandle, cOnEvalDB_Call, Integer(mEvalData), 0);
-    finally
-      mEvalData.Free;
-    end;
+    GetKunde(Data.KundenNummer0, mKuSatz);
+    mEvalData.Probe.LadisProbe := Data;
+    mEvalData.Probe.KundenListe.Add(TKunde.Create(mKuSatz));
+    SendMessage(Application.MainFormHandle, cOnEvalDB_Call, Integer(mEvalData), 0);
+  finally
+    mEvalData.Free;
+  end;
 
     mProbe := TProbe.Create;
     try

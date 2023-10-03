@@ -43,6 +43,8 @@ type
     fMonatJahr: Integer;
     fWurdeGeloescht: Boolean;
     fDatei: string;
+    fWennDannNr: Integer;
+    fNachuntersuchNr: Integer;
     function GetMesswerte(Index: Integer): TLadisMesswerte;
     procedure SetMesswerte(Index: Integer; Value: TLadisMesswerte);
     function GetBestGrenzen(Index: Integer): TLadisBestGrenzen;
@@ -97,6 +99,8 @@ type
     property PruefberichtNr: Int64 read GetPruefberichtNr;
     property Laufend: Boolean read fLaufend write fLaufend;
     property MonatJahr: Integer read fMonatJahr write fMonatJahr;
+    property WennDannNr : Integer read fWennDannNr write fWennDannNr;
+    property NachuntersuchNr: Integer read fNachuntersuchNr write fNachuntersuchNr;
     property Datei: string read fDatei write fDatei;
     property WurdeGeloescht: Boolean read fWurdeGeloescht write fWurdeGeloescht;
   end;

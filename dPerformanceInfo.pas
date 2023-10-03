@@ -1195,8 +1195,8 @@ begin
       mqPerf.SQL.Add(',MitarbeiterNr');
       mqPerf.SQL.Add(',GLIMS_MitarbeiterNr');
       mqPerf.SQL.Add(',ErstellZeitpunktPB_Wer');
-      mqPerf.SQL.Add('from PerformanceInfo_V');
-//      mqPerf.SQL.Add('from PerformanceInfo_V WITH (ROWLOCK, HOLDLOCK )'); // Selected Rows will be locked.
+//      mqPerf.SQL.Add('from PerformanceInfo_V');
+      mqPerf.SQL.Add('from PerformanceInfo_V WITH (ROWLOCK, HOLDLOCK )'); // Selected Rows will be locked.
       mqPerf.SQL.Add('where 1=1');
       mqPerf.SQL.Add('and PI = :PI');
       mqPerf.SQL.Add('and Geloescht = :Geloescht');
@@ -1223,8 +1223,8 @@ begin
             // Sind Analysen-Nr ungleich?
             if (aProbe.PruefAuftrag[i].Art <> mqPerf.FieldByName('AnalyseNr').AsInteger)
             then begin
-              // Die Analysen-Nr sind ungleich
-              // Loeschen
+//              // Die Analysen-Nr sind ungleich
+//              // Loeschen
 //              mPerformanceInfo := TPerformanceInfo.Create;
 //              try
 //                mPerformanceInfo.PI := mqPerf.FieldByName('PI').AsLargeInt;
