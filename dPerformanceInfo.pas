@@ -75,8 +75,8 @@ type
     class procedure StaticPruefeProbe(aProbe: ProbenType; aConnection: TAdoConnection = nil);
     class procedure StaticSetBelegInfo(aAnzPI, aANzPB, aAnzAnalysen: integer; aConnection: TAdoConnection = nil); static;
     class procedure StaticSetStatus(aPI: Int64; aAnalyseNr, aULfdNr: integer; aStatus: TPerformanceInfoStatus; aConnection: TAdoConnection = nil); static;
-    function Loesche(aID: Integer): Boolean; overload;
-    procedure Loesche(const aPI: string; aAnalyseNr, aULfdNr: integer; const aBenutzer: string); overload;
+    function Loesche(aID: Integer): Boolean;
+    procedure InsertIntoDeletedPerformanceInfo(const aPI: string; aAnalyseNr, aULfdNr: integer; const aBenutzer: string);
     function LoescheMitHistorie(aID: Integer; aPerformanceInfo: TPerformanceInfo; const aAnwender, aStatus: string): Integer;
     function InsertLoeschHistorie(aPerformanceInfo: TPerformanceInfo; const aAnwender, aStatus: string): Integer;
     {{
@@ -133,8 +133,8 @@ begin
   prcU_PA_PerformanceInfo.Connection := fConnectionPtr;
   prcU_PA_PerformanceInfo.Parameters.Refresh;
 
-  prcD_PerformanceInfo_PI.Connection := fConnectionPtr;
-  prcD_PerformanceInfo_PI.Parameters.Refresh;
+  prcI_DeletedPerformanceInfo.Connection := fConnectionPtr;
+  prcI_DeletedPerformanceInfo.Parameters.Refresh;
 
   qrBrow.Connection := fConnectionPtr;
   qrArbeit.Connection := fConnectionPtr;
@@ -783,6 +783,20 @@ begin
   result := DataDB.MainCon;
 end;
 
+procedure TPerformanceInfoData.InsertIntoDeletedPerformanceInfo(const aPI: string; aAnalyseNr, aULfdNr: integer; const aBenutzer: string);
+begin
+  try
+    TDataDB.StaticSetStringProcPara(prcI_DeletedPerformanceInfo.Parameters.ParamByName('@PI'),aPI);
+    prcI_DeletedPerformanceInfo.Parameters.ParamByName('@AnalyseNr').value := aAnalyseNr;
+    prcI_DeletedPerformanceInfo.Parameters.ParamByName('@ulfd').value := aULfdNr;
+    TDataDB.StaticSetStringProcPara(prcI_DeletedPerformanceInfo.Parameters.ParamByName('@LoeschWer'),aBenutzer);
+    prcI_DeletedPerformanceInfo.ExecProc;
+  except
+    on E: Exception
+    do raise Exception.CreateFmt('TPerformanceInfoData.Loesche'+#13#10+'%s',[E.Message]);
+  end;
+end;
+
 function TPerformanceInfoData.InsertLoeschHistorie(aPerformanceInfo: TPerformanceInfo; const aAnwender, aStatus: string): Integer;
 begin
   fqHistorie.Parameters.ParamByName('PI').Value := aPerformanceInfo.PI;
@@ -1064,31 +1078,9 @@ begin
   result := (fqDelete.RowsAffected > 0);
 end;
 
-procedure TPerformanceInfoData.Loesche(const aPI: string; aAnalyseNr, aULfdNr: integer; const aBenutzer: string);
-begin
-  try
-    TDataDB.StaticSetStringProcPara(prcD_PerformanceInfo_PI.Parameters.ParamByName('@PI'),aPI);
-    prcD_PerformanceInfo_PI.Parameters.ParamByName('@AnalyseNr').value := aAnalyseNr;
-    prcD_PerformanceInfo_PI.Parameters.ParamByName('@ulfd').value := aULfdNr;
-    TDataDB.StaticSetStringProcPara(prcD_PerformanceInfo_PI.Parameters.ParamByName('@LoeschWer'),aBenutzer);
-    prcD_PerformanceInfo_PI.ExecProc;
-  except
-    on E: Exception
-    do raise Exception.CreateFmt('TPerformanceInfoData.Loesche'+#13#10+'%s',[E.Message]);
-  end;
-end;
-
 function TPerformanceInfoData.LoescheMitHistorie(aID: Integer; aPerformanceInfo: TPerformanceInfo; const aAnwender, aStatus: string): Integer;
 begin
-  if Loesche(IntToStr(aPerformanceInfo.PI),
-             aPerformanceInfo.AnalyseNr,
-             aPerformanceInfo.ULfdnr,
-             aAnwender)
-  if Loesche(IntToStr(aPerformanceInfo.PI),
-             aPerformanceInfo.AnalyseNr;
-             aPerformanceInfo.
-             )
-
+  if Loesche(aID)
   then InsertLoeschHistorie(aPerformanceInfo, aAnwender, aStatus);
 end;
 
@@ -1743,6 +1735,7 @@ end;
 
 
 end.
+
 
 
 

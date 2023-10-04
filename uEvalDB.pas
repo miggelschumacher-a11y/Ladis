@@ -161,6 +161,7 @@ type
     procedure DoppelteProbenEntfernen(const aSuchPI: string);
     procedure DoppeltePruefsaetzeEntfernen(const aSuchPara: string);
     function DoProbe(aProbe: ProbenType): Boolean;
+    procedure DoPerformanceInfoGeloeschte(aEvalData: TEvalData);
     procedure DoProbenPruefauftragGeloeschte(aEvalData: TEvalData);
     procedure DoPruefGeloeschte(aLoeschListe: TPruefsatzListe);
     function DoProbePruefauftrag(aProbe: ProbenType): Boolean;
@@ -1207,6 +1208,26 @@ begin
   end;
 end;
 
+procedure TEvalDB.DoPerformanceInfoGeloeschte(aEvalData: TEvalData);
+var
+  I: Integer;
+  mPruefSatzPtr: TPruefSatz;
+begin
+  for I := 0 to aEvalData.LoeschPruefsatzListe.Count-1
+  do begin
+    try
+      mPruefSatzPtr := aEvalData.LoeschPruefsatzListe[i];
+      fPerformanceInfoData.InsertIntoDeletedPerformanceInfo(mPruefSatzPtr.GetPI,
+                                                            mPruefSatzPtr.LadisPruefsatz.Analyseart,
+                                                            mPruefSatzPtr.LadisPruefsatz.Ulfd,
+                                                            fBenutzer);
+    except
+      on E : Exception
+      do Trace('TEvalDB.DoPerformanceInfoGeloeschte' + CRLF + E.Message);
+    end;
+  end;//for
+end;
+
 procedure TEvalDB.DoppelteProbenEntfernen(const aSuchPI: string);
 var
   i : integer;
@@ -1353,6 +1374,11 @@ begin
                                      VarArrayOf([aEvalData.Probe.GetPI,i]),
                                      [])
       then begin
+        fPerformanceInfoData.InsertIntoDeletedPerformanceInfo(aEvalData.Probe.GetPI,
+                                                              fqProbePruefauftrag.FieldByName('Art').AsInteger,
+                                                              fqProbePruefauftrag.FieldByName('P_ULfd').AsInteger,
+                                                              fBenutzer);
+
         DoLoeschePruefsatz(aEvalData.Probe.GetPI,
                            fqProbePruefauftrag.FieldByName('Art').AsInteger,
                            fqProbePruefauftrag.FieldByName('P_ULfd').AsInteger,
@@ -1747,6 +1773,10 @@ begin
             fLock.Release;
           end;
 
+          // Lade alle ProbePruefauftraege, die bereits für die aktuelle fPI in der DB sind.
+          LadeProbePruefauftraege(GetPI(fArbeitsProbe));
+          DoPruefGeloeschte(fArbeitsEvalData.LoeschPruefsatzListe);
+
           if mProbeGefunden
           then begin
             PruefeProbe;
@@ -1789,8 +1819,6 @@ begin
             if (mAktion = TAktion.akPBSgedruckt)
             then DoErstellZeitpunktPBS;
           end; //if
-
-          DoPruefGeloeschte(fArbeitsEvalData.LoeschPruefsatzListe);
         finally
           if Assigned(mProbe)
           then FreeAndNil(mProbe);
@@ -1850,9 +1878,6 @@ begin
        TConvertDatum.StaticIntDateToDateTime(fArbeitsProbe.SPB_Dat),
        GetStrEx(fArbeitsProbe.SPB_Beurteilung, SizeOf(fArbeitsProbe.SPB_Beurteilung))
        );
-
-    // Lade alle ProbePruefauftraege, die bereits für die aktuelle fPI in der DB sind.
-    LadeProbePruefauftraege(GetPI(fArbeitsProbe));
 
     // Kopiere alle in der DB gefunden ProbePruefauftraege in Ladis-ProbePruefauftrag-Array.
     CopyProbenPruefauftraege(mProbeDB);
