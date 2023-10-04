@@ -22,6 +22,7 @@ type
     prcD_PerformanceInfo_PI: TADOStoredProc;
     prcU_PA_PerformanceInfo: TADOStoredProc;
     Connection: TADOConnection;
+    prcI_DeletedPerformanceInfo: TADOStoredProc;
     procedure DataModuleDestroy(Sender: TObject);
     procedure ConnectionBeforeConnect(Sender: TObject);
   private
@@ -74,7 +75,8 @@ type
     class procedure StaticPruefeProbe(aProbe: ProbenType; aConnection: TAdoConnection = nil);
     class procedure StaticSetBelegInfo(aAnzPI, aANzPB, aAnzAnalysen: integer; aConnection: TAdoConnection = nil); static;
     class procedure StaticSetStatus(aPI: Int64; aAnalyseNr, aULfdNr: integer; aStatus: TPerformanceInfoStatus; aConnection: TAdoConnection = nil); static;
-    function Loesche(aID: Integer): Boolean;
+    function Loesche(aID: Integer): Boolean; overload;
+    procedure Loesche(const aPI: string; aAnalyseNr, aULfdNr: integer; const aBenutzer: string); overload;
     function LoescheMitHistorie(aID: Integer; aPerformanceInfo: TPerformanceInfo; const aAnwender, aStatus: string): Integer;
     function InsertLoeschHistorie(aPerformanceInfo: TPerformanceInfo; const aAnwender, aStatus: string): Integer;
     {{
@@ -130,6 +132,9 @@ begin
 
   prcU_PA_PerformanceInfo.Connection := fConnectionPtr;
   prcU_PA_PerformanceInfo.Parameters.Refresh;
+
+  prcD_PerformanceInfo_PI.Connection := fConnectionPtr;
+  prcD_PerformanceInfo_PI.Parameters.Refresh;
 
   qrBrow.Connection := fConnectionPtr;
   qrArbeit.Connection := fConnectionPtr;
@@ -1059,9 +1064,31 @@ begin
   result := (fqDelete.RowsAffected > 0);
 end;
 
+procedure TPerformanceInfoData.Loesche(const aPI: string; aAnalyseNr, aULfdNr: integer; const aBenutzer: string);
+begin
+  try
+    TDataDB.StaticSetStringProcPara(prcD_PerformanceInfo_PI.Parameters.ParamByName('@PI'),aPI);
+    prcD_PerformanceInfo_PI.Parameters.ParamByName('@AnalyseNr').value := aAnalyseNr;
+    prcD_PerformanceInfo_PI.Parameters.ParamByName('@ulfd').value := aULfdNr;
+    TDataDB.StaticSetStringProcPara(prcD_PerformanceInfo_PI.Parameters.ParamByName('@LoeschWer'),aBenutzer);
+    prcD_PerformanceInfo_PI.ExecProc;
+  except
+    on E: Exception
+    do raise Exception.CreateFmt('TPerformanceInfoData.Loesche'+#13#10+'%s',[E.Message]);
+  end;
+end;
+
 function TPerformanceInfoData.LoescheMitHistorie(aID: Integer; aPerformanceInfo: TPerformanceInfo; const aAnwender, aStatus: string): Integer;
 begin
-  if Loesche(aID)
+  if Loesche(IntToStr(aPerformanceInfo.PI),
+             aPerformanceInfo.AnalyseNr,
+             aPerformanceInfo.ULfdnr,
+             aAnwender)
+  if Loesche(IntToStr(aPerformanceInfo.PI),
+             aPerformanceInfo.AnalyseNr;
+             aPerformanceInfo.
+             )
+
   then InsertLoeschHistorie(aPerformanceInfo, aAnwender, aStatus);
 end;
 
@@ -1223,30 +1250,30 @@ begin
             // Sind Analysen-Nr ungleich?
             if (aProbe.PruefAuftrag[i].Art <> mqPerf.FieldByName('AnalyseNr').AsInteger)
             then begin
-//              // Die Analysen-Nr sind ungleich
-//              // Loeschen
-//              mPerformanceInfo := TPerformanceInfo.Create;
-//              try
-//                mPerformanceInfo.PI := mqPerf.FieldByName('PI').AsLargeInt;
-//                mPerformanceInfo.AnalyseNr := mqPerf.FieldByName('AnalyseNr').AsInteger;
-//                mPerformanceInfo.ULfdnr := mqPerf.FieldByName('ULfdnr').AsInteger;
-//                mPerformanceInfo.Bezeichnung := mqPerf.FieldByName('Bezeichnung').AsString;
-//                mPerformanceInfo.Einzelpreis := mqPerf.FieldByName('Einzelpreis').AsFloat;
-//                mPerformanceInfo.GesamtBrutto := mqPerf.FieldByName('GesamtBrutto').AsFloat;
-//                mPerformanceInfo.GesamtNetto := mqPerf.FieldByName('GesamtNetto').AsFloat;
-//                mPerformanceInfo.Menge := mqPerf.FieldByName('Menge').AsFloat;
-//                mPerformanceInfo.MwstKz := mqPerf.FieldByName('MwstPrz').AsFloat;
-//                mPerformanceInfo.PaketNr := mqPerf.FieldByName('PaketNr').AsInteger;
-//                mPerformanceInfo.PaketSubNr := mqPerf.FieldByName('PaketSubNr').AsInteger;
-//                mPerformanceInfo.RabattPreis := mqPerf.FieldByName('RabattPreis').AsFloat;
-//
-//                LoescheMitHistorie(mqPerf.FieldByName('ID').AsInteger,
-//                                   mPerformanceInfo,
-//                                   Calls.ZugriffKomplettName(),
-//                                   mqPerf.FieldByName('Status').AsString);
-//              finally
-//                mPerformanceInfo.Free;
-//              end;
+              // Die Analysen-Nr sind ungleich
+              // Loeschen
+              mPerformanceInfo := TPerformanceInfo.Create;
+              try
+                mPerformanceInfo.PI := mqPerf.FieldByName('PI').AsLargeInt;
+                mPerformanceInfo.AnalyseNr := mqPerf.FieldByName('AnalyseNr').AsInteger;
+                mPerformanceInfo.ULfdnr := mqPerf.FieldByName('ULfdnr').AsInteger;
+                mPerformanceInfo.Bezeichnung := mqPerf.FieldByName('Bezeichnung').AsString;
+                mPerformanceInfo.Einzelpreis := mqPerf.FieldByName('Einzelpreis').AsFloat;
+                mPerformanceInfo.GesamtBrutto := mqPerf.FieldByName('GesamtBrutto').AsFloat;
+                mPerformanceInfo.GesamtNetto := mqPerf.FieldByName('GesamtNetto').AsFloat;
+                mPerformanceInfo.Menge := mqPerf.FieldByName('Menge').AsFloat;
+                mPerformanceInfo.MwstKz := mqPerf.FieldByName('MwstPrz').AsFloat;
+                mPerformanceInfo.PaketNr := mqPerf.FieldByName('PaketNr').AsInteger;
+                mPerformanceInfo.PaketSubNr := mqPerf.FieldByName('PaketSubNr').AsInteger;
+                mPerformanceInfo.RabattPreis := mqPerf.FieldByName('RabattPreis').AsFloat;
+
+                LoescheMitHistorie(mqPerf.FieldByName('ID').AsInteger,
+                                   mPerformanceInfo,
+                                   Calls.ZugriffKomplettName(),
+                                   mqPerf.FieldByName('Status').AsString);
+              finally
+                mPerformanceInfo.Free;
+              end;
               // Die Ladis-Analysen muessen nicht mehr weiter geprueft werden.
               // Daher gleich mit dem naechsten DB-Datensatz weitermachen.
               break;
@@ -1716,6 +1743,8 @@ end;
 
 
 end.
+
+
 
 
 

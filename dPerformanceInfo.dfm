@@ -112,4 +112,11 @@ object PerformanceInfoData: TPerformanceInfoData
     Left = 96
     Top = 24
   end
+  object prcI_DeletedPerformanceInfo: TADOStoredProc
+    Connection = Connection
+    ProcedureName = 'I_DeletedPerformanceInfo'
+    Parameters = <>
+    Left = 368
+    Top = 96
+  end
 end

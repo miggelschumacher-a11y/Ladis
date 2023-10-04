@@ -64,7 +64,6 @@ Thumbs.db
 *.xls
 *.aqt
 *.*tmp*
-*.mpb
 *.pub
 *.rej
 id_rsa
