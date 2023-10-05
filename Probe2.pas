@@ -1260,14 +1260,14 @@ begin
     mEvalData.Free;
   end;
 
-    mProbe := TProbe.Create;
-    try
-      mProbe.LadisProbe := Data;
-      mProbe.KundenListe.Add(TKunde.Create(mKuSatz));
-      TPrognose.StaticDoPrognose(mProbe, Zugriff.Nummer);
-    finally
-      mProbe.Free;
-    end;
+//    mProbe := TProbe.Create;
+//    try
+//      mProbe.LadisProbe := Data;
+//      mProbe.KundenListe.Add(TKunde.Create(mKuSatz));
+//      TPrognose.StaticDoPrognose(mProbe, Zugriff.Nummer);
+//    finally
+//      mProbe.Free;
+//    end;
   finally
     ErgebnisGrid.Selection := cNoSelection;
   end;
