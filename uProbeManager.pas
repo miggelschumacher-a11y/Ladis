@@ -2,7 +2,7 @@ unit uProbeManager;
 
 interface
 
-uses uLadisDB, uProbe, JvDataSource, uPruefsatz, uKunde, uAnalyse, Classes,dProbe,
+uses uLadisDB, uProbe, JvDataSource, uPruefsatz, uKunde, uAnalyse, Classes,dProbe, dPerformanceInfo,
      uFehlerForm, uFehler, JvDBUltimGrid, Vcl.DBGrids, uException, uLadisProgressForm ;
 
 type
@@ -49,6 +49,7 @@ type
       der in Ladis gelöscht wurden.
       }
       fGeloeschtePruefsaetze: TStringList;
+      fPerformanceInfoData: TPerformanceInfoData;
     procedure SetAbbruch(Value: Boolean);
     procedure PruefsatzToMemTable(aPruefsatz: TPruefsatz; aRefToProbe: Integer = 0);
     procedure LadeEinenPruefauftragPrim(const aPI: string; aUlfd: Integer);
@@ -61,6 +62,7 @@ type
     constructor Create;
     destructor Destroy; override;
     procedure DoRepair(aAbDatum: TDateTime; aTraceAction, aNurInfo: Boolean);
+    class procedure StaticDoPruefePerf(const aVonPI, aBisPI: string); static;
     class procedure StaticDoRepair(aAbDatum: TDateTime = 0); static;
     procedure LadeProben(aJahr: Integer; aDatasource: TJvDataSource);
     procedure LadePruef(aVonDatum, aBisDatum: TDateTime; aNurLaufende: Boolean; aAbbruchFn: TNotifyEvent);
@@ -85,6 +87,7 @@ type
     procedure DelPruefsatz(aPruefsatz: TPruefsatz; aLadisActionContext: TLadisActionContext);
     procedure SaveProtokoll;
     procedure RepairProben(aNurPruefen: Boolean);
+    procedure DoPruefePerf(const aVonPI, aBisPI: string);
     property LadisDB: TLadisDB read fLadisDB;
     property ProbenListe: TProbenListe read fProbenListe;
     property PruefsatzListe: TPruefsatzListe read fPruefsatzListe;
@@ -101,7 +104,7 @@ implementation
 
 uses Forms, Windows, SysUtils, JclStrings, Typen, uNummernliste, Sonstig, Calls,Inifiles,
   uConvertDatum, DateUtils, uInfoTextManager, Math, Menus, System.IOUtils, NetzIO ,
-  Variants, uFehlerMemData, Dialogs, Data.Win.ADODB, uDatei;
+  Variants, uFehlerMemData, Dialogs, Data.Win.ADODB, uDatei, dDB, uEvalDB, uPrognose;
 
 {
   ************************************************************************************************************************************************************************************************************************************************** TProbeManager ***************************************************************************************************************************************************************************************************************************************************
@@ -159,10 +162,12 @@ begin
   fGeloeschtePruefsaetze := TStringList.Create();
   fGeloeschtePruefsaetze.Sorted := true;
   fGeloeschtePruefsaetze.Duplicates := TDuplicates.dupIgnore;
+  fPerformanceInfoData := TPerformanceInfoData.Create();
 end;
 
 destructor TProbeManager.Destroy;
 begin
+  FreeAndNil(fPerformanceInfoData);
   FreeAndNil(fGeloeschtePruefsaetze);
   FreeAndNil(fGeloeschteProben);
   FreeAndNil(fCmpProtokoll);
@@ -661,6 +666,96 @@ begin
 
     aPruefsatzListe.Delete(0);
   end;//while
+end;
+
+procedure TProbeManager.DoPruefePerf(const aVonPI, aBisPI: string);
+var
+  mPruefSatz: TPruefsatz;
+  mEvalData: TEvalData;
+  mLadisProbe: ProbenType;
+  mKuSatz: KundenType;
+  mProbe: TProbe;
+  // Zur Aufnahme der PI, die nicht in Ladis vorhanden sind.
+  mProbenLoeschen: TStringlist;
+  i: integer;
+  mLadisPruefSatz: PruefType;
+begin
+  FillChar(mLadisPruefSatz,SizeOf(mLadisPruefSatz),0);
+  try
+    mPruefSatz:= TPruefsatz.CreateSimple;
+    mProbenLoeschen:= TStringlist.Create;
+    mProbe:= TProbe.Create;
+    mEvalData := TEvalData.Create;
+    try
+      mProbenLoeschen.Sorted := true;
+      mProbenLoeschen.Duplicates := TDuplicates.dupIgnore;
+      // Falls nicht die ganze Probe aus der DB gelöscht wird, mimmt die Liste die einzelnen ungültigen Prüfsätze auf,
+      // mit denen dann die Datensätze auf den Tabellen "probe_Pruefauftrag", "pruef" und andere sich darauf beziehende Daten gelöscht werden.
+      fPruefsatzListe.Clear;
+      // Suche alle Daten aus der Tabelle probe_Pruefauftrag, nicht in der PerformanceInfo sind
+      fPerformanceInfoData.prcS_FehlendeInPerformanceInfo.Close;
+      TDataDB.StaticSetStringProcPara(fPerformanceInfoData.prcS_FehlendeInPerformanceInfo.Parameters.ParamByName('@VonPI'),aVonPI);
+      TDataDB.StaticSetStringProcPara(fPerformanceInfoData.prcS_FehlendeInPerformanceInfo.Parameters.ParamByName('@BisPI'),aBisPI);
+      fPerformanceInfoData.prcS_FehlendeInPerformanceInfo.Open;
+      while not fPerformanceInfoData.prcS_FehlendeInPerformanceInfo.Eof
+      do begin
+        try
+          // Ist die PI in Ladis vorhanden?
+          if(mProbe.LoadProbe(fPerformanceInfoData.prcS_FehlendeInPerformanceInfo.FieldByName('PiNr').AsString))
+          then begin
+            mLadisProbe := mProbe.LadisProbe;
+            // Ist der Wert des Felder "P_Ulfd" im gültigen Bereich?
+            if not Math.InRange(1, MaxPruefAuftrag)
+            // Gibt es für Zeile im Array der Prüfaufträge in der Probe eine Artikel-Nummer?
+            or (mLadisProbe.PruefAuftrag[fPerformanceInfoData.prcS_FehlendeInPerformanceInfo.FieldByName('P_Ulfd').AsInteger]) <= 0
+            then begin
+              // Lösch-Daten werden vorbereitet.
+              mLadisPruefSatz.PiDat := TProbe.StaticExtractPiDat(fPerformanceInfoData.prcS_FehlendeInPerformanceInfo.FieldByName('PiNr').AsString);
+              mLadisPruefSatz.PiLfd := TProbe.StaticExtractPiLfd(fPerformanceInfoData.prcS_FehlendeInPerformanceInfo.FieldByName('PiNr').AsString);
+              mLadisPruefSatz.ULfd := fPerformanceInfoData.prcS_FehlendeInPerformanceInfo.FieldByName('P_Ulfd').AsInteger;
+              mPruefSatz.LadisPruefsatz := mLadisPruefSatz;
+              // Lösch-Daten in die Löschliste aufnehmen
+              fPruefsatzListe.Add(mPruefSatz);
+            end;//if
+
+            GetKunde(GetKuNrFuerAuftrag(fPerformanceInfoData.prcS_FehlendeInPerformanceInfo.FieldByName('P_Ulfd').AsInteger,mLadisProbe),mKuSatz);
+            // Fuer die Prognose
+            if not Assigned(mProbe.KundenListe.FindByKundeNr(mKusatz.Nummer))
+            then mProbe.KundenListe.Add(TKunde.Create(mKuSatz));
+            // mEvalData.PruefsatzListe.Add(TPruefSatz.Create(PSatz,TAnalyse.Create(Ansatz), TKunde.Create(mKusatz)))
+            mEvalData.Probe := mProbe;
+            // SendMessage sendet die Daten "mEvalData" für die Synchronisation der DB
+            // und wartet auf die vollständige Abarbeitung der Nachricht.
+            // Wichtig, da der Speicher für die Daten sonst evt. zu früh freigegeben wird.
+            // Sie unten (mEvalData.Free)
+            SendMessage(Application.MainFormHandle, cOnEvalDB_Call, Integer(mEvalData), 0);
+            if (mProbe.KundenListe.Count > 0)
+            then TPrognose.StaticDoPrognose(mProbe,Zugriff.Nummer);
+          end
+          // Die PI ist nicht in Ladis vorhanden
+          else mProbenLoeschen.Add(fPerformanceInfoData.prcS_FehlendeInPerformanceInfo.FieldByName('PiNr').AsString);
+        finally
+          fPerformanceInfoData.prcS_FehlendeInPerformanceInfo.Next;
+        end;
+      end;//while
+
+      for I := 0 to mProbenLoeschen.Count-1
+      do fProbeData.LoescheProbe(mProbenLoeschen[i], ZugriffKomplettName);
+
+      for I := 0 to mProbenLoeschen.Count-1                          cvcc
+      do fProbeData.LoescheProbe(mProbenLoeschen[i], ZugriffKomplettName);
+    finally
+      mPruefSatz.Free;
+      fPruefsatzListe.Clear;
+      mProbenLoeschen.Free;
+      mProbe.Free;
+      mEvalData.Free;
+      fPerformanceInfoData.prcS_FehlendeInPerformanceInfo.Close;
+    end;
+  except
+    on E: Exception
+    do raise ELadisException.Create('TProbeManager.DoPruefePerf' + CRLF + E.Message);
+  end;
 end;
 
 procedure TProbeManager.DoRepair(aAbDatum: TDateTime; aTraceAction, aNurInfo: Boolean);
@@ -1286,6 +1381,18 @@ end;
 procedure TProbeManager.SortPruefDataset(const aIndexFieldName: string);
 begin
   LadisDB.mtPruef.IndexFieldNames := aIndexFieldName;
+end;
+
+class procedure TProbeManager.StaticDoPruefePerf(const aVonPI, aBisPI: string);
+var
+  mProbeManager: TProbeManager;
+begin
+  mProbeManager := TProbeManager.Create();
+  try
+    mProbeManager.DoPruefePerf(aVonPI, aBisPI);
+  finally
+    mProbeManager.Free;
+  end;
 end;
 
 class procedure TProbeManager.StaticDoRepair(aAbDatum: TDateTime = 0);

@@ -684,6 +684,11 @@ object Main: TMain
         Caption = 'Erzeuge XML-Test-Import-Daten'
         OnClick = ErzeugeXMLTestImportDaten1Click
       end
+      object mnProbenPruefen: TMenuItem
+        Caption = 'Proben pr'#252'fen'
+        Visible = False
+        OnClick = mnProbenPruefenClick
+      end
     end
     object Hilfe: TMenuItem
       Caption = '&Hilfe'

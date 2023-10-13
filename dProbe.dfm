@@ -116,4 +116,18 @@ object ProbeData: TProbeData
     Left = 56
     Top = 16
   end
+  object prcD_Probe: TADOStoredProc
+    Connection = Connection
+    ProcedureName = 'D_Probe'
+    Parameters = <>
+    Left = 304
+    Top = 232
+  end
+  object prcD_Pruef: TADOStoredProc
+    Connection = Connection
+    ProcedureName = 'D_Pruef'
+    Parameters = <>
+    Left = 304
+    Top = 288
+  end
 end

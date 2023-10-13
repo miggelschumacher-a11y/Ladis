@@ -281,6 +281,7 @@ type
     mnVorblaetter: TMenuItem;
     mnProbenabschluss: TMenuItem;
     ErzeugeXMLTestImportDaten1: TMenuItem;
+    mnProbenPruefen: TMenuItem;
     procedure Merke;
     procedure MerkeKeyDown(Sender: TObject; var Key: Word;
                            Shift: TShiftState);
@@ -436,6 +437,7 @@ type
     procedure mnVorblaetterClick(Sender: TObject);
     procedure mnProbenabschlussClick(Sender: TObject);
     procedure ErzeugeXMLTestImportDaten1Click(Sender: TObject);
+    procedure mnProbenPruefenClick(Sender: TObject);
   private
     { Private-Deklarationen }
     FprpConnectionString01 : string;
@@ -4068,6 +4070,12 @@ begin
   finally
     Enabled := true;
   end;
+end;
+
+procedure TMain.mnProbenPruefenClick(Sender: TObject);
+begin
+{ TODO : TProbeManager.StaticDoPruefePerf(); }
+//  TProbeManager.StaticDoPruefePerf('2309060027','2309060027');
 end;
 
 procedure TMain.mnProduktionDBClick(Sender: TObject);

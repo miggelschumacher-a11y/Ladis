@@ -17,6 +17,8 @@ type
     qrProbepruefAuftragDup: TADOQuery;
     qrPruefDup: TADOQuery;
     Connection: TADOConnection;
+    prcD_Probe: TADOStoredProc;
+    prcD_Pruef: TADOStoredProc;
     procedure DataModuleCreate(Sender: TObject);
     procedure ConnectionBeforeConnect(Sender: TObject);
   public
@@ -26,6 +28,7 @@ type
     function LadeProbenDupAllRows(aAbDatum: TDateTime; aQuery: TAdOQuery = nil): Boolean;
     function LadeProbenPruefauftrgaDupAllRows(aAbDatum: TDateTime; aQuery: TAdOQuery = nil): Boolean;
     function LadePruefDupAllRows(aAbDatum: TDateTime; aQuery: TAdOQuery = nil): Boolean;
+    procedure LoescheProbe(const aPI, aBenutzer: string);
   end;
 
 implementation
@@ -108,6 +111,18 @@ begin
   end;
 end;
 
+procedure TProbeData.LoescheProbe(const aPI, aBenutzer: string);
+begin
+  try
+    TDataDB.StaticSetStringProcPara(prcD_Probe.Parameters.ParamByName('@PI'),aPI);
+    TDataDB.StaticSetStringProcPara(prcD_Probe.Parameters.ParamByName('@LoeschWer'),aBenutzer);
+    prcD_Probe.ExecProc;
+  except
+    on E: Exception
+    do raise ELadisException.Create('TProbeData.LoescheProbe'+#13#10+E.Message);
+  end;
+end;
+
 procedure TProbeData.LoescheProbenDuplikate(aAbDatum: TDateTime; aAfterDelDup: TAfterDelDup = nil);
 begin
   try
@@ -154,6 +169,8 @@ begin
 end;
 
 end.
+
+
 
 
 

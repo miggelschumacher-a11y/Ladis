@@ -23,6 +23,7 @@ type
     prcU_PA_PerformanceInfo: TADOStoredProc;
     Connection: TADOConnection;
     prcI_DeletedPerformanceInfo: TADOStoredProc;
+    prcS_FehlendeInPerformanceInfo: TADOStoredProc;
     procedure DataModuleDestroy(Sender: TObject);
     procedure ConnectionBeforeConnect(Sender: TObject);
   private
@@ -135,6 +136,9 @@ begin
 
   prcI_DeletedPerformanceInfo.Connection := fConnectionPtr;
   prcI_DeletedPerformanceInfo.Parameters.Refresh;
+
+  prcS_FehlendeInPerformanceInfo.Connection := fConnectionPtr;
+  prcS_FehlendeInPerformanceInfo.Parameters.Refresh;
 
   qrBrow.Connection := fConnectionPtr;
   qrArbeit.Connection := fConnectionPtr;
@@ -1735,6 +1739,9 @@ end;
 
 
 end.
+
+
+
 
 
 
