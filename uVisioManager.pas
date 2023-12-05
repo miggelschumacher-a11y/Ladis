@@ -10,13 +10,14 @@ type
   TVisioManager = class(TObject)
   private
     type
-      TPollenKategorie = (Normal,
+      TFeldKategorie = (Normal,
                           Pseudo,
                           AndereWerte,
                           Staerke,
                           AnzahlAllePollen,
-                          AnzahlNektarlose
-                           );
+                          AnzahlNektarlose,
+                          Unbekannt
+                          );
   private
     fVisioDB: TVisioDB;
     fVisioOrdner: string;
@@ -25,8 +26,8 @@ type
     fProt: TProtokoll;
     fVisoIni: TIniFile;
     fAnalyseDaten: TAnalyseDaten;
-    function FeldZulassen(const aFeldName: string; var aKategorie_01: TPollenKategorie): Boolean;
-    function FindFeldname(const aFeldName, aSection: string): Boolean;
+    function FeldZulassen(const aFeldName: string; var aKategorie_01: TFeldKategorie): Boolean;
+    function FindFeldname(const aFeldName, aSection: string; aPartialSearch: Boolean = false): Boolean;
   public
     constructor Create;
     destructor Destroy; override;
@@ -97,38 +98,67 @@ begin
   inherited Destroy;
 end;
 
-function TVisioManager.FeldZulassen(const aFeldName: string; var aKategorie_01: TPollenKategorie): Boolean;
+function TVisioManager.FeldZulassen(const aFeldName: string; var aKategorie_01: TFeldKategorie): Boolean;
 begin
-  aKategorie_01 := TPollenKategorie.Normal;
+  aKategorie_01 := TFeldKategorie.Normal;
   result := true;
+  if not FindFeldname(aFeldName,
+                      'Relevante-Felder',
+                      true // aPartialSearch
+                      )
+  then begin
+    // Das Feld ist nicht der Liste der relevanten Felder
+    if not FindFeldname(aFeldName,
+                        'Nicht-Relevante-Felder',
+                        true // aPartialSearch
+                        )
+    // Das Feld ist auch nicht in der Liste der unrelevanten Felder
+    // Das bedeutet, das Feld ist unbekannt und wahrscheinlich neu in die Importdatei aufgenommen worden.
+    then aKategorie_01 := TFeldKategorie.Unbekannt;
+
+    result := false;
+    exit;
+  end;//if
 
   if FindFeldname(aFeldName,'Struktur')
-    // Wenn es ein Struktur- ist, wird das Feld nicht zugelassen
+    // Wenn es ein ein Struktur- ist, wird das Feld nicht zugelassen
     // und die Kategorie kann TPollenKategorie.Normal bleiben, da sie jetzt keine weitere Rolle spielt
   then result := false
   else if FindFeldname(aFeldName,'Andere-Werte')
     // Wenn es ein AndereWerte-Feld ist, wird das Feld zugelassen und die Kategorie wird auf TPollenKategorie.AndereWerte gesetzt.
-  then aKategorie_01 := TPollenKategorie.AndereWerte
+  then aKategorie_01 := TFeldKategorie.AndereWerte
   else if FindFeldname(aFeldName,'Staerke')
     // Wenn es ein Staerke-Feld ist, wird das Feld zugelassen und die Kategorie wird auf TPollenKategorie.Staerke gesetzt.
-  then aKategorie_01 := TPollenKategorie.Staerke
+  then aKategorie_01 := TFeldKategorie.Staerke
   else if FindFeldname(aFeldName,'Anzahl-Alle-Pollen')
     // Wenn es ein Anzahl-Alle-Pollen-Feld ist, wird das Feld zugelassen und die Kategorie wird auf TPollenKategorie.AnzahlAllePollen gesetzt.
-  then aKategorie_01 := TPollenKategorie.AnzahlAllePollen
+  then aKategorie_01 := TFeldKategorie.AnzahlAllePollen
   else if FindFeldname(aFeldName,'Anzahl-Nektarlose')
     // Wenn es ein Anzahl-Nektarlose-Feld ist, wird das Feld zugelassen und die Kategorie wird auf TPollenKategorie.AnzahlNektarlose gesetzt.
-  then aKategorie_01 := TPollenKategorie.AnzahlNektarlose;
+  then aKategorie_01 := TFeldKategorie.AnzahlNektarlose;
 end;
 
-function TVisioManager.FindFeldname(const aFeldName, aSection: string): Boolean;
+function TVisioManager.FindFeldname(const aFeldName, aSection: string; aPartialSearch: Boolean = false): Boolean;
 var
-  mIndex,
   mHelpSectionList: TStringList;
+  i : integer;
 begin
   mHelpSectionList:= TStringList.Create;
   try
     fVisoIni.ReadSection(aSection,mHelpSectionList);
-    result := (mHelpSectionList.IndexOf(aFeldName) >= 0);
+    if aPartialSearch
+    then begin
+      result := false;
+      for I := 0 to mHelpSectionList.Count - 1
+      do begin
+         if (Pos(UpperCase(mHelpSectionList[i]), UpperCase(aFeldName)) > 0)
+         then begin
+           result := true;
+           exit;
+         end;//if
+      end;//for
+    end//if
+    else result := (mHelpSectionList.IndexOf(aFeldName) >= 0);
   finally
     mHelpSectionList.Free;
   end;
@@ -142,9 +172,9 @@ var
   mVisioZeile: TStringList;
   mTmp: TStringList;
   mPI: Int64;
-  mKategorie: TPollenKategorie;
+  mKategorie: TFeldKategorie;
   mDateiZaehler,
-  mID,I,mAnalyseNr,mPiZeile: Integer;
+  mID,mAnalyseNr,mPiZeile: Integer;
   mAnzahl: Double;
   mPollenauftragPiID,j: Integer;
   mProbe: TProbe;
@@ -154,6 +184,7 @@ var
   mLadisAnalyse: AnalyseType;
   mZaehlung: Boolean;
   mAnalyseName: string;
+  mUnbekannteFelder: TStringList;
   //  --------
   function LocalStrToInt(const aValue:string):integer;
   begin
@@ -192,6 +223,7 @@ begin
   mAnalyse:= TAnalyse.Create(mLadisAnalyse);
   mPollenanalyseData:=TPollenanalyseData.Create(nil, fVisioDB.Conn);
   mPerformanceInfoData:= TPerformanceInfoData.Create(fVisioDB.Conn);
+  mUnbekannteFelder:= TStringList.Create;
   try
     // Prüfen ob, der Visio-Ordner exisitiert
     if not DirectoryExists(fVisioOrdner)
@@ -268,25 +300,28 @@ begin
             else mAnalyseName := '"Analysen-Name konnte nicht gefunden werden!"';
           end;//if
 
-          for I := 1 to fVisioDateiDaten.Linescount-1
-          do begin
+          if(fVisioDateiDaten.Linescount > 1)
+          then begin
             fVisioDB.Conn.BeginTrans;
             try
+              // Nur die erste Zeile berücksichtigen
               mID := fVisioDB.IU_VisioImport( now,
                                               mSearchRec.Name,
-                                              fVisioDateiDaten.GetValue('Study level 1',i),
-                                              fVisioDateiDaten.GetValue('Study level 2',i),
-                                              fVisioDateiDaten.GetValue('Study level 3',i),
-                                              fVisioDateiDaten.GetValue('Name',i),
-                                              fVisioDateiDaten.GetValue('Image',i),
-                                              fVisioDateiDaten.GetValue('LayerData',i),
-                                              Valr(fVisioDateiDaten.GetValue('starch %',i)),
+                                              fVisioDateiDaten.GetValue('Study level 1',1),
+                                              fVisioDateiDaten.GetValue('Study level 2',1),
+                                              fVisioDateiDaten.GetValue('Study level 3',1),
+                                              fVisioDateiDaten.GetValue('Name',1),
+                                              fVisioDateiDaten.GetValue('Image',1),
+                                              fVisioDateiDaten.GetValue('LayerData',1),
+                                              Valr(fVisioDateiDaten.GetValue('starch %',1)),
                                               mPiStr
                                               );
 
+              mUnbekannteFelder.Clear;
+              // Alle Felder/Spalten der Import-Datei prüfen
               for j := 0 to fVisioDateiDaten.Fieldnames.Count - 1
               do begin
-                s := Trim(fVisioDateiDaten.GetValue(fVisioDateiDaten.Fieldnames[j],i));
+                s := Trim(fVisioDateiDaten.GetValue(fVisioDateiDaten.Fieldnames[j],1));
                 mAnzahl := 0;
                 TryStrToFloat(s, mAnzahl);
 
@@ -296,7 +331,13 @@ begin
                                                   fVisioDateiDaten.Fieldnames[j],
                                                   mAnzahl,
                                                   Integer(mKategorie));
+
+                if(mKategorie = TFeldKategorie.Unbekannt)
+                then mUnbekannteFelder.Add(Format('Unbekanntes Feld "%s"',[fVisioDateiDaten.Fieldnames[j]]));
               end;//for
+
+              if(mUnbekannteFelder.Count > 0)
+              then raise ELadisException.Create(mUnbekannteFelder.Text);
 
               mPollenauftragPiID := mPollenanalyseData.LadePerPIundAnalyse( mPiStr, mAnalyseNr);
 
@@ -340,6 +381,7 @@ begin
       end;
     end; //while
   finally
+    mUnbekannteFelder.Free;
     mAnalyse.Free;
     mPerformanceInfoData.Free;
     mPollenanalyseData.Free;

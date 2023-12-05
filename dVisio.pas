@@ -69,6 +69,9 @@ end;
 function TVisioDB.IU_VisioImport(aImportiertWann: TDatetime; const aImportiertAus, aStudylevel1, aStudylevel2, aStudylevel3, aName, aImagePath, aLayerDataPath: string; aStarchPrz: Double; const aPI: string; aID: integer = 0): Integer;
 begin
   try
+    if(aStarchPrz > 100)
+    then raise ELadisException.Create('Starch % darf nicht größer 100 sein!');
+
     prcDoVisioImport.Parameters.ParamByName('@ImportiertWann').Value := aImportiertWann;
     TDataDB.StaticSetStringProcPara(prcDoVisioImport.Parameters.ParamByName('@ImportiertAus'),aImportiertAus);
     TDataDB.StaticSetStringProcPara(prcDoVisioImport.Parameters.ParamByName('@Studylevel1'),aStudylevel1);
