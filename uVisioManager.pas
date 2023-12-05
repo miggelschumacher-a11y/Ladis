@@ -27,7 +27,7 @@ type
     fVisoIni: TIniFile;
     fAnalyseDaten: TAnalyseDaten;
     function FeldZulassen(const aFeldName: string; var aKategorie_01: TFeldKategorie): Boolean;
-    function FindFeldname(const aFeldName, aSection: string; aPartialSearch: Boolean = false): Boolean;
+    function FindFeldname(const aFeldName, aSection: string): Boolean;
   public
     constructor Create;
     destructor Destroy; override;
@@ -102,16 +102,10 @@ function TVisioManager.FeldZulassen(const aFeldName: string; var aKategorie_01: 
 begin
   aKategorie_01 := TFeldKategorie.Normal;
   result := true;
-  if not FindFeldname(aFeldName,
-                      'Relevante-Felder',
-                      true // aPartialSearch
-                      )
+  if not FindFeldname(aFeldName,'Relevante-Felder')
   then begin
     // Das Feld ist nicht der Liste der relevanten Felder
-    if not FindFeldname(aFeldName,
-                        'Nicht-Relevante-Felder',
-                        true // aPartialSearch
-                        )
+    if not FindFeldname(aFeldName,'Nicht-Relevante-Felder')
     // Das Feld ist auch nicht in der Liste der unrelevanten Felder
     // Das bedeutet, das Feld ist unbekannt und wahrscheinlich neu in die Importdatei aufgenommen worden.
     then aKategorie_01 := TFeldKategorie.Unbekannt;
@@ -138,29 +132,40 @@ begin
   then aKategorie_01 := TFeldKategorie.AnzahlNektarlose;
 end;
 
-function TVisioManager.FindFeldname(const aFeldName, aSection: string; aPartialSearch: Boolean = false): Boolean;
+function TVisioManager.FindFeldname(const aFeldName, aSection: string): Boolean;
 var
-  mHelpSectionList: TStringList;
+  mFeldListe: TStringList;
   i : integer;
 begin
-  mHelpSectionList:= TStringList.Create;
+  result := False;
+  mFeldListe:= TStringList.Create;
   try
-    fVisoIni.ReadSection(aSection,mHelpSectionList);
-    if aPartialSearch
-    then begin
-      result := false;
-      for I := 0 to mHelpSectionList.Count - 1
-      do begin
-         if (Pos(UpperCase(mHelpSectionList[i]), UpperCase(aFeldName)) > 0)
-         then begin
-           result := true;
-           exit;
-         end;//if
-      end;//for
-    end//if
-    else result := (mHelpSectionList.IndexOf(aFeldName) >= 0);
+    fVisoIni.ReadSection(aSection,mFeldListe);
+    for I := 0 to mFeldListe.Count - 1
+    do begin
+      // 05.12.2023
+      // Prüfen, ob es reicht, wenn der Feldname aus der Liste nur teilweise in dem zu prüfenden Text (aFeldname) vorhanden ist.
+      // Momentan ist das bei Feldnamen, die mit „Count of“ beginnen so.
+      // Deshalb gibt es einen Eintrag „Count of=1“ in der Visio.ini.
+      // Die „1“ bestimmt die Teil-Suche.
+
+      // Prüfe, ob aFeldName im aktuellen Feld vorkommt.
+      if (Pos(UpperCase(mFeldListe[i]), UpperCase(aFeldName)) > 0)
+      then begin
+        // aFeldName kommt im aktuellen Feld vor.
+
+        // Es reicht, wenn der Feldname in mHelpSectionList[i] nur zum Teil in aFeldName enthalten ist
+        if ((fVisoIni.ReadInteger(aSection,mFeldListe[i],0) = 1)
+        // oder der Feldname in mHelpSectionList[i] stimmt vollständig mit aFeldName überein.
+        or (SameText(mFeldListe[i],aFeldName)))
+        then begin
+          result := true;
+          exit;
+        end;//if
+      end;//if
+    end;//for
   finally
-    mHelpSectionList.Free;
+    mFeldListe.Free;
   end;
 end;
 
