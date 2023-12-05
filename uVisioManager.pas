@@ -149,15 +149,15 @@ begin
       // Deshalb gibt es einen Eintrag „Count of=1“ in der Visio.ini.
       // Die „1“ bestimmt die Teil-Suche.
 
-      // Prüfe, ob aFeldName im aktuellen Feld vorkommt.
+      // Prüfe, ob aFeldName überhaupt im aktuellen Feld vorkommt.
       if (Pos(UpperCase(mFeldListe[i]), UpperCase(aFeldName)) > 0)
       then begin
         // aFeldName kommt im aktuellen Feld vor.
 
-        // Prüfe, ob es reicht, wenn der Feldname in mHelpSectionList[i] nur zum Teil in aFeldName enthalten ist.
-        if ((fVisoIni.ReadInteger(aSection,mFeldListe[i],0) = 1)
-        // oder, ob der Feldname in mHelpSectionList[i] mit aFeldName vollständig übereinstimmt.
-        or (SameText(mFeldListe[i],aFeldName)))
+        // Prüfe, ob der Feldname in mHelpSectionList[i] mit aFeldName vollständig übereinstimmt.
+        if (SameText(mFeldListe[i],aFeldName)))
+        // oder, ob es reicht, wenn der Feldname in mHelpSectionList[i] nur zum Teil in aFeldName enthalten ist.
+        or ((fVisoIni.ReadInteger(aSection,mFeldListe[i],0) = 1)
         then begin
           result := true;
           exit;
