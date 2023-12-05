@@ -145,7 +145,7 @@ begin
     do begin
       // 05.12.2023
       // Prüfen, ob es reicht, wenn der Feldname aus der Liste nur teilweise in dem zu prüfenden Text (aFeldname) vorhanden ist.
-      // Momentan ist das bei Feldnamen, die mit „Count of“ beginnen so.
+      // Momentan ist das z.B. bei Feldnamen, die mit „Count of“ beginnen so.
       // Deshalb gibt es einen Eintrag „Count of=1“ in der Visio.ini.
       // Die „1“ bestimmt die Teil-Suche.
 
