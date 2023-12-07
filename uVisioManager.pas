@@ -155,9 +155,9 @@ begin
         // aFeldName kommt im aktuellen Feld vor.
 
         // Prüfe, ob der Feldname in mHelpSectionList[i] mit aFeldName vollständig übereinstimmt.
-        if (SameText(mFeldListe[i],aFeldName)))
+        if (SameText(mFeldListe[i],aFeldName))
         // oder, ob es reicht, wenn der Feldname in mHelpSectionList[i] nur zum Teil in aFeldName enthalten ist.
-        or ((fVisoIni.ReadInteger(aSection,mFeldListe[i],0) = 1)
+        or ((fVisoIni.ReadInteger(aSection,mFeldListe[i],0) = 1))
         then begin
           result := true;
           exit;
