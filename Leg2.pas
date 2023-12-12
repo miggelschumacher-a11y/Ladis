@@ -171,10 +171,11 @@ begin
     exit;
 
   FMitarbeiterOrdnerData.LadeAlleOrdner(Data.Nummer);
-  if(FMitarbeiterOrdnerData.qrOrdnerMA.IsEmpty)then
-    FMitarbeiterOrdnerData.qrOrdnerMA.Insert()
-  else
-    FMitarbeiterOrdnerData.qrOrdnerMA.Edit();
+
+  if(FMitarbeiterOrdnerData.qrOrdnerMA.IsEmpty)
+  then FMitarbeiterOrdnerData.qrOrdnerMA.Insert()
+  else FMitarbeiterOrdnerData.qrOrdnerMA.Edit();
+
   FMitarbeiterOrdnerData.qrOrdnerMA['RefMitarbeiter'] := s;
 end;
 
