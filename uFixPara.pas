@@ -33,21 +33,31 @@ type
     function FindByFixListAndParaNr(aListenNr, aParaNr: Integer; aIsSorted: Boolean = false): TFixPara;
   end;
 
-    type
-  TSortByBez = class(TComparer<TFixPara>)
-  public
-    function Compare(const aFixPara1, aFixPara2: TFixPara): Integer; override;
-  end;
+  type
+    TSortByBez = class(TComparer<TFixPara>)
+    public
+      function Compare(const aFixPara1, aFixPara2: TFixPara): Integer; override;
+    end;
 
-  TSortByNummer = class(TComparer<TFixPara>)
-  public
-    function Compare(const aFixPara1, aFixPara2: TFixPara): Integer; override;
-  end;
+    TSortByNummer = class(TComparer<TFixPara>)
+    public
+      function Compare(const aFixPara1, aFixPara2: TFixPara): Integer; override;
+    end;
 
-  TSortByListNr = class(TComparer<TFixPara>)
-  public
-    function Compare(const aFixPara1, aFixPara2: TFixPara): Integer; override;
-  end;
+    TSortByListNr = class(TComparer<TFixPara>)
+    public
+      function Compare(const aFixPara1, aFixPara2: TFixPara): Integer; override;
+    end;
+
+    TSortAktiv = class(TComparer<TFixPara>)
+    public
+      function Compare(const aFixPara1, aFixPara2: TFixPara): Integer; override;
+    end;
+
+    TSortInaktiv = class(TComparer<TFixPara>)
+    public
+      function Compare(const aFixPara1, aFixPara2: TFixPara): Integer; override;
+    end;
 
 implementation
 
@@ -253,6 +263,20 @@ end;
 function TSortByNummer.Compare(const aFixPara1, aFixPara2: TFixPara): Integer;
 begin
   result := aFixPara1.fLadisParaFix.Nummer - aFixPara2.fLadisParaFix.Nummer;
+end;
+
+{ TSortAktiv }
+
+function TSortAktiv.Compare(const aFixPara1, aFixPara2: TFixPara): Integer;
+begin
+  result := aFixPara1.fLadisParaFix.deaktiviert - aFixPara2.fLadisParaFix.deaktiviert;
+end;
+
+{ TSortInaktiv }
+
+function TSortInaktiv.Compare(const aFixPara1, aFixPara2: TFixPara): Integer;
+begin
+  result := aFixPara2.fLadisParaFix.deaktiviert - aFixPara1.fLadisParaFix.deaktiviert;
 end;
 
 end.

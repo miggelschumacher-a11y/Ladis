@@ -15,7 +15,7 @@ interface
 uses
   Windows, Messages, SysUtils, Classes, Graphics, Controls, Forms, Dialogs,
   ComCtrls, StdCtrls, ExtCtrls, Buttons, ImgList,
-  Typen, Calls,Sonstig,NeuFrage,NetzIO,DruFrage, Grids, DirOutln, Menus;
+  Typen, Calls,Sonstig,NeuFrage,NetzIO,DruFrage, Grids, DirOutln, Menus, JvExExtCtrls, JvRadioGroup;
 
 type
   TFixParameterAuswahl = class(TForm)
@@ -40,6 +40,7 @@ type
     MEnde: TMenuItem;
     N4: TMenuItem;
     Listeumbenennen: TMenuItem;
+    rdgStatus: TJvRadioGroup;
     procedure Run(aListNr:integer);
     procedure Checkinput(Sender: TObject; Control:integer);
     procedure MerkeKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
@@ -65,6 +66,7 @@ type
     procedure ListeUmbenennenClick(Sender: TObject);                             //XF 07.04.2016
   private
     { Private-Deklarationen }
+
     NetJobNr : byte;  // eine Unique-Variable zur internen Unterscheidung
     MerkHint : TNotifyEvent;
     Anzeigeart : integer;
@@ -494,8 +496,13 @@ begin
   n1:=TreeView.TopItem.getFirstChild;
   while n1<>nil do
     if Integer(n1.Data)=Prg.SuchNummer
-      then begin n1.Expand(true); n1.Selected:=true; n1.MakeVisible; break; end
-      else n1:=n1.GetNext;
+    then begin
+      n1.Expand(true);
+      n1.Selected:=true;
+      n1.MakeVisible;
+      break;
+    end
+    else n1:=n1.GetNext;
   Prg.Free;
 end;
 
