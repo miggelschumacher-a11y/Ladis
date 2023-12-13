@@ -682,7 +682,6 @@
 				<Form>PruefBrow</Form>
 			</DCCReference>
 			<DCCReference Include="uCheckParaName.pas"/>
-			<DCCReference Include="uParameterEx.pas"/>
 			<DCCReference Include="dMethode.pas">
 				<Form>MethodeData</Form>
 				<DesignClass>TDataModule</DesignClass>
@@ -715,6 +714,9 @@
 			</DCCReference>
 			<DCCReference Include="uProtokoll.pas"/>
 			<DCCReference Include="uXmlImport.pas"/>
+			<DCCReference Include="uParaVarEx.pas"/>
+			<DCCReference Include="uParaWerEx.pas"/>
+			<DCCReference Include="uParameterEx.pas"/>
 			<None Include="ModelSupport_Ladis\default.txvpck"/>
 			<None Include="ModelSupport_Ladis\LaDis\default.txvpck"/>
 			<None Include="ModelSupport_Ladis\BemerkungText\default.txvpck"/>
