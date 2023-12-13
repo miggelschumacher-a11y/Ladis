@@ -469,7 +469,6 @@
 				<Form>FehlerMemData</Form>
 				<DesignClass>TDataModule</DesignClass>
 			</DCCReference>
-			<DCCReference Include="uFixPara.pas"/>
 			<DCCReference Include="uFixParaManager.pas"/>
 			<DCCReference Include="uFixParaPreis.pas"/>
 			<DCCReference Include="uGlims.pas"/>
@@ -717,6 +716,7 @@
 			<DCCReference Include="uParaVarEx.pas"/>
 			<DCCReference Include="uParaWerEx.pas"/>
 			<DCCReference Include="uParameterEx.pas"/>
+			<DCCReference Include="uFixPara.pas"/>
 			<None Include="ModelSupport_Ladis\default.txvpck"/>
 			<None Include="ModelSupport_Ladis\LaDis\default.txvpck"/>
 			<None Include="ModelSupport_Ladis\BemerkungText\default.txvpck"/>

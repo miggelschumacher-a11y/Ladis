@@ -4,36 +4,55 @@ interface
 
 uses
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs,
-  Typen,
-  System.Generics.Collections, System.Generics.Defaults;
+  Typen, uParameterEx,
+  System.Generics.Collections, System.Generics.Defaults, uBasisList;
 
 type
-  TFixPara = class(TInterfacedObject)
+  TFixPara = class(TInterfacedObject, IParameter)
   private
     fLadisParaFix: ParaFixType;
     fSatzNr: Integer;
     fListNr: Integer;
   public
-    constructor Create(aLadisParaFix: ParaFixType; aSatzNr: Integer = 0; aListNr: Integer = 0);
-    class function EvalFixParaAnalyse(aIndex: Integer; var aAnalyse: AnalyseType; aPruefsatz: PruefType): string;
-    class function EvalFixParaAnalyseTeilAktiv(aIndex: Integer; const aAnalyse: AnalyseType): Boolean;
-    class function EvalFixParaBezeichnung(aSprache: TSprache; aIndex: Integer; const aAnalyse: AnalyseType; aPruefsatz: PruefType): string;
-    class function EvalFixParaPB(aIndex: Integer; const aAnalyse: AnalyseType; aPruefsatz: PruefType): Boolean;
+    constructor Create(aLadisParaFix: ParaFixType; aSatzNr: Integer = 0;
+      aListNr: Integer = 0);
+    class function EvalFixParaAnalyse(aIndex: Integer;
+      var aAnalyse: AnalyseType; aPruefsatz: PruefType): string;
+    class function EvalFixParaAnalyseTeilAktiv(aIndex: Integer;
+      const aAnalyse: AnalyseType): Boolean;
+    class function EvalFixParaBezeichnung(aSprache: TSprache; aIndex: Integer;
+      const aAnalyse: AnalyseType; aPruefsatz: PruefType): string;
+    class function EvalFixParaPB(aIndex: Integer; const aAnalyse: AnalyseType;
+      aPruefsatz: PruefType): Boolean;
     procedure SaveParaFix;
-    class function StaticLoadParaFix(aListenNr, aSatzNr: Integer): TFixPara; overload;
+    class function StaticLoadParaFix(aListenNr, aSatzNr: Integer)
+      : TFixPara; overload;
     function LoadParaFix(aListenNr, aSatzNr: Integer): Boolean;
-    class function StaticLoadParaFix(aListenNr, aSatzNr: Integer; out aLadisParaFix: ParaFixType): Boolean; overload;
+    class function StaticLoadParaFix(aListenNr, aSatzNr: Integer;
+      out aLadisParaFix: ParaFixType): Boolean; overload;
     class function StaticOpenListFile(aListenNr: Integer): TFileStream;
+    function GetDeaktiviert: Byte; stdcall;
+    function GetNummer: Integer; stdcall;
+    function GetrwFlag: Byte; stdcall;
+    function GetTextD: string; stdcall;
+    function GetTextE: string; stdcall;
+    procedure SetDeaktiviert(Value: Byte); stdcall;
+    procedure SetNummer(Value: Integer); stdcall;
+    procedure SetrwFlag(Value: Byte); stdcall;
+    procedure SetTextD(const Value: string); stdcall;
+    procedure SetTextE(const Value: string); stdcall;
     property LadisParaFix: ParaFixType read fLadisParaFix write fLadisParaFix;
     property ListNr: Integer read fListNr;
     property SatzNr: Integer read fSatzNr;
+    property Deaktiviert: Byte read GetDeaktiviert write SetDeaktiviert;
+    property Nummer: Integer read GetNummer write SetNummer;
+    property rwFlag: Byte read GetrwFlag write SetrwFlag;
+    property TextD: string read GetTextD write SetTextD;
+    property TextE: string read GetTextE write SetTextE;
   end;
 
-  TFixParaList = class(TObjectList<TFixPara>)
-    function FindByFixListAndParaNr(aListenNr, aParaNr: Integer; aIsSorted: Boolean = false): TFixPara;
-  end;
-
-  type
+  TFixParaList = class(TBasisList<TFixPara>)
+  public type
     TSortByBez = class(TComparer<TFixPara>)
     public
       function Compare(const aFixPara1, aFixPara2: TFixPara): Integer; override;
@@ -59,6 +78,10 @@ type
       function Compare(const aFixPara1, aFixPara2: TFixPara): Integer; override;
     end;
 
+  function FindByFixListAndParaNr(aListenNr, aParaNr: Integer;
+    aIsSorted: Boolean = false): TFixPara;
+  end;
+
 implementation
 
 uses
@@ -68,9 +91,10 @@ uses
   ***************************************************************************************************************************************************************************************************************************************************** TFixPara *****************************************************************************************************************************************************************************************************************************************************
 }
 {
-***************************************************************************************************************************************************************************************************************************************************** TFixPara *****************************************************************************************************************************************************************************************************************************************************
+  ***************************************************************************************************************************************************************************************************************************************************** TFixPara *****************************************************************************************************************************************************************************************************************************************************
 }
-constructor TFixPara.Create(aLadisParaFix: ParaFixType; aSatzNr: Integer = 0; aListNr: Integer = 0);
+constructor TFixPara.Create(aLadisParaFix: ParaFixType; aSatzNr: Integer = 0;
+  aListNr: Integer = 0);
 begin
   inherited Create;
   fLadisParaFix := aLadisParaFix;
@@ -78,7 +102,8 @@ begin
   fListNr := aListNr;
 end;
 
-class function TFixPara.EvalFixParaAnalyse(aIndex: Integer; var aAnalyse: AnalyseType; aPruefsatz: PruefType): string;
+class function TFixPara.EvalFixParaAnalyse(aIndex: Integer;
+  var aAnalyse: AnalyseType; aPruefsatz: PruefType): string;
 var
   mFsp: TFileStream;
   mParaFix: ParaFixType;
@@ -88,7 +113,8 @@ begin
   begin
     try
       Calls.OpenParaFix(aAnalyse.Teil[aIndex].FixListeNr, mFsp);
-      Calls.LoadParaFix(aPruefsatz.Messwert[aIndex].FixListItem,mParaFix, mFsp);
+      Calls.LoadParaFix(aPruefsatz.Messwert[aIndex].FixListItem,
+        mParaFix, mFsp);
     finally
       mFsp.Free;
     end;
@@ -109,12 +135,14 @@ begin
   end; // if
 end;
 
-class function TFixPara.EvalFixParaAnalyseTeilAktiv(aIndex: Integer; const aAnalyse: AnalyseType): Boolean;
+class function TFixPara.EvalFixParaAnalyseTeilAktiv(aIndex: Integer;
+  const aAnalyse: AnalyseType): Boolean;
 begin
   result := (Pos('Z', Strip(aAnalyse.Teil[aIndex].Formel)) = 0);
 end;
 
-class function TFixPara.EvalFixParaBezeichnung(aSprache: TSprache; aIndex: Integer; const aAnalyse: AnalyseType; aPruefsatz: PruefType): string;
+class function TFixPara.EvalFixParaBezeichnung(aSprache: TSprache;
+  aIndex: Integer; const aAnalyse: AnalyseType; aPruefsatz: PruefType): string;
 var
   mFsp: TFileStream;
   mParaFix: ParaFixType;
@@ -143,7 +171,8 @@ begin
   end; // if
 end;
 
-class function TFixPara.EvalFixParaPB(aIndex: Integer; const aAnalyse: AnalyseType; aPruefsatz: PruefType): Boolean;
+class function TFixPara.EvalFixParaPB(aIndex: Integer;
+  const aAnalyse: AnalyseType; aPruefsatz: PruefType): Boolean;
 var
   mFsp: TFileStream;
   mParaFix: ParaFixType;
@@ -155,13 +184,39 @@ begin
   begin
     try
       Calls.OpenParaFix(aAnalyse.Teil[aIndex].FixListeNr, mFsp);
-      Calls.LoadParaFix(aPruefsatz.Messwert[aIndex].FixListItem, mParaFix, mFsp);
+      Calls.LoadParaFix(aPruefsatz.Messwert[aIndex].FixListItem,
+        mParaFix, mFsp);
     finally
       mFsp.Free;
     end;
 
     result := (mParaFix.PBFlag > 0);
   end; // if
+end;
+
+function TFixPara.GetDeaktiviert: Byte;
+begin
+  result := LadisParaFix.deaktiviert;
+end;
+
+function TFixPara.GetNummer: Integer;
+begin
+  result := LadisParaFix.Nummer;
+end;
+
+function TFixPara.GetrwFlag: Byte;
+begin
+  result := LadisParaFix.rwFlag;
+end;
+
+function TFixPara.GetTextD: string;
+begin
+  result := LadisParaFix.TextD;
+end;
+
+function TFixPara.GetTextE: string;
+begin
+  result := LadisParaFix.TextE;
 end;
 
 function TFixPara.LoadParaFix(aListenNr, aSatzNr: Integer): Boolean;
@@ -175,13 +230,39 @@ var
 begin
   Calls.OpenParaFix(self.ListNr, mFileStream);
   try
-    Calls.SaveParaFix(SatzNr, fLadisParaFix, mFilestream);
+    Calls.SaveParaFix(SatzNr, fLadisParaFix, mFileStream);
   finally
     FreeAndNil(mFileStream);
   end;
 end;
 
-class function TFixPara.StaticLoadParaFix(aListenNr, aSatzNr: Integer): TFixPara;
+procedure TFixPara.SetDeaktiviert(Value: Byte);
+begin
+  fLadisParaFix.deaktiviert := Value;
+end;
+
+procedure TFixPara.SetNummer(Value: Integer);
+begin
+  fLadisParaFix.Nummer := Value;
+end;
+
+procedure TFixPara.SetrwFlag(Value: Byte);
+begin
+  fLadisParaFix.rwFlag := Value;
+end;
+
+procedure TFixPara.SetTextD(const Value: string);
+begin
+  SetStr(Value,fLadisParaFix.TextD,SizeOf(fLadisParaFix.TextD));
+end;
+
+procedure TFixPara.SetTextE(const Value: string);
+begin
+  SetStr(Value,fLadisParaFix.TextE,SizeOf(fLadisParaFix.TextE));
+end;
+
+class function TFixPara.StaticLoadParaFix(aListenNr, aSatzNr: Integer)
+  : TFixPara;
 var
   mLadisFixPara: ParaFixType;
 begin
@@ -192,7 +273,8 @@ begin
   end;
 end;
 
-class function TFixPara.StaticLoadParaFix(aListenNr, aSatzNr: Integer; out aLadisParaFix: ParaFixType): Boolean;
+class function TFixPara.StaticLoadParaFix(aListenNr, aSatzNr: Integer;
+  out aLadisParaFix: ParaFixType): Boolean;
 var
   mFileStream: TFileStream;
 begin
@@ -210,15 +292,17 @@ end;
 class function TFixPara.StaticOpenListFile(aListenNr: Integer): TFileStream;
 begin
   result := nil;
-  if FileExists(NormDirVz + 'DEFFP' + Stri(aListenNr) + '.DES') then begin
+  if FileExists(NormDirVz + 'DEFFP' + Stri(aListenNr) + '.DES') then
+  begin
     Calls.OpenParaFix(aListenNr, result);
   end;
 end;
 
 {
-*************************************************************************************************************************************************************************************************************************************************** TFixParaList ***************************************************************************************************************************************************************************************************************************************************
+  *************************************************************************************************************************************************************************************************************************************************** TFixParaList ***************************************************************************************************************************************************************************************************************************************************
 }
-function TFixParaList.FindByFixListAndParaNr(aListenNr, aParaNr: Integer; aIsSorted: Boolean = false): TFixPara;
+function TFixParaList.FindByFixListAndParaNr(aListenNr, aParaNr: Integer;
+  aIsSorted: Boolean = false): TFixPara;
 var
   mSuchFixPara: TFixPara;
   mLadisParaFix: ParaFixType;
@@ -241,16 +325,31 @@ begin
   end;
 end;
 
-function TSortByBez.Compare(const aFixPara1, aFixPara2: TFixPara): Integer;
+{
+  ********************************************************************************************************************************************************************************************************************************************* TFixParaList.TSortAktiv **********************************************************************************************************************************************************************************************************************************************
+}
+function TFixParaList.TSortAktiv.Compare(const aFixPara1,
+  aFixPara2: TFixPara): Integer;
+begin
+  result := aFixPara1.fLadisParaFix.Deaktiviert -
+    aFixPara2.fLadisParaFix.Deaktiviert;
+end;
+
+{
+  ********************************************************************************************************************************************************************************************************************************************* TFixParaList.TSortByBez **********************************************************************************************************************************************************************************************************************************************
+}
+function TFixParaList.TSortByBez.Compare(const aFixPara1,
+  aFixPara2: TFixPara): Integer;
 begin
   result := CompareStr(Strip(aFixPara1.fLadisParaFix.TextD),
     Strip(aFixPara2.fLadisParaFix.TextD));
 end;
 
 {
-************************************************************************************************************************************************************************************************************************************************** TSortByListNr ***************************************************************************************************************************************************************************************************************************************************
+  ******************************************************************************************************************************************************************************************************************************************** TFixParaList.TSortByListNr ********************************************************************************************************************************************************************************************************************************************
 }
-function TSortByListNr.Compare(const aFixPara1, aFixPara2: TFixPara): Integer;
+function TFixParaList.TSortByListNr.Compare(const aFixPara1,
+  aFixPara2: TFixPara): Integer;
 begin
   result := aFixPara1.fListNr - aFixPara2.fListNr;
   if (result = 0) then
@@ -258,25 +357,24 @@ begin
 end;
 
 {
-************************************************************************************************************************************************************************************************************************************************** TSortByNummer ***************************************************************************************************************************************************************************************************************************************************
+  ******************************************************************************************************************************************************************************************************************************************** TFixParaList.TSortByNummer ********************************************************************************************************************************************************************************************************************************************
 }
-function TSortByNummer.Compare(const aFixPara1, aFixPara2: TFixPara): Integer;
+function TFixParaList.TSortByNummer.Compare(const aFixPara1,
+  aFixPara2: TFixPara): Integer;
 begin
   result := aFixPara1.fLadisParaFix.Nummer - aFixPara2.fLadisParaFix.Nummer;
 end;
 
-{ TSortAktiv }
-
-function TSortAktiv.Compare(const aFixPara1, aFixPara2: TFixPara): Integer;
+{
+  ******************************************************************************************************************************************************************************************************************************************** TFixParaList.TSortInaktiv *********************************************************************************************************************************************************************************************************************************************
+}
+function TFixParaList.TSortInaktiv.Compare(const aFixPara1,
+  aFixPara2: TFixPara): Integer;
 begin
-  result := aFixPara1.fLadisParaFix.deaktiviert - aFixPara2.fLadisParaFix.deaktiviert;
+  result := aFixPara2.fLadisParaFix.Deaktiviert -
+    aFixPara1.fLadisParaFix.Deaktiviert;
 end;
 
 { TSortInaktiv }
-
-function TSortInaktiv.Compare(const aFixPara1, aFixPara2: TFixPara): Integer;
-begin
-  result := aFixPara2.fLadisParaFix.deaktiviert - aFixPara1.fLadisParaFix.deaktiviert;
-end;
 
 end.
