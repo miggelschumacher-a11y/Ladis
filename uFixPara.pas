@@ -57,7 +57,7 @@ type
     property TextE: string read GetTextE write SetTextE;
   end;
 
-  TFixParaList = class(TBasisList<IFixPara>)
+  TFixParaList = class(TParaListe)
   public
     type
       TSortByBez = class(TComparer<IFixPara>)
@@ -70,7 +70,7 @@ type
         function Compare(const aFixPara1, aFixPara2: IFixPara): Integer; override;
       end;
 
-      TSortByListNr = class(TComparer<IFixPara>)
+      TSortByListNrSatzNr = class(TComparer<IFixPara>)
       public
         function Compare(const aFixPara1, aFixPara2: IFixPara): Integer; override;
       end;
@@ -320,16 +320,13 @@ function TFixParaList.FindAktive(aAktivierte: TFixParaList; aSorted: Boolean = f
 var
   mFixPara: TFixPara;
   mLadisFixPara: ParaFixType;
-  mParaSortAktivStatus : TParaSortAktivStatus;
 begin
   // Für die Suche nach aktiven Parametern muss die Eigenschaft Deaktiviert 0 sein und das ist mit FillChar auf mFixPara bereits getan.
   FillChar(mLadisFixPara,SizeOf(mLadisFixPara),0);
   mFixPara := TFixPara.Create(mLadisFixPara);
-  mParaSortAktivStatus := TParaSortAktivStatus.Create;
   try
-    result := Find(mFixPara,aAktivierte,mParaSortAktivStatus,aSorted,aStartIndex);
+    result := FindAktivStatus(mFixPara,aAktivierte,aSorted,aStartIndex);
   finally
-    mParaSortAktivStatus.Free;
     mFixPara.Free;
   end;
 end;
@@ -340,16 +337,16 @@ var
   mLadisParaFix: ParaFixType;
   mIndex: Integer;
   mSuchListe: TFixParaList;
-  mSortByListNr: TSortByListNr;
+  mSortByListNr: TSortByListNrSatzNr;
 begin
   result := nil;
   FillChar(mLadisParaFix, SizeOf(mLadisParaFix), 0);
   mLadisParaFix.Nummer := aSatzNr;
   mSuchFixPara := TFixPara.Create(mLadisParaFix, aSatzNr, aListenNr);
   mSuchListe:= TFixParaList.Create;
-  mSortByListNr:= TSortByListNr.Create;
+  mSortByListNr:= TSortByListNrSatzNr.Create;
   try
-     Find(mSuchFixPara,mSuchListe, mSortByListNr,aIsSorted,0);
+     Find(mSuchFixPara,mSuchListe, TComparer<IParameter>(mSortByListNr),aIsSorted,0);
      if(mSuchListe.count > 0)
      then result := (mSuchListe.First as TFixPara);
   finally
@@ -363,28 +360,25 @@ function TFixParaList.FindInaktive(aDeaktivierte: TFixParaList; aSorted: Boolean
 var
   mFixPara: TFixPara;
   mLadisParaFix: ParaFixType;
-  mParaSortAktivStatus: TParaSortAktivStatus;
 begin
   FillChar(mLadisParaFix, SizeOf(mLadisParaFix), 0);
   mFixPara := TFixPara.Create(mLadisParaFix);
-  mParaSortAktivStatus := TParaSortAktivStatus.Create;
   try
     // Für die Suche nach aktiven Parametern muss die Eigenschaft Deaktiviert 1 sein.
     mFixPara.Deaktiviert := 1;
-    result := Find(mFixPara,aDeaktivierte,mParaSortAktivStatus,aSorted,aStartIndex);;
+    result := FindAktivStatus(mFixPara,aDeaktivierte,aSorted,aStartIndex);
   finally
-    mParaSortAktivStatus.Free;
     mFixPara.Free;
   end;
 end;
 
 procedure TFixParaList.SortByListNr;
 var
-  mSortByListNr: TSortByListNr;
+  mSortByListNr: TSortByListNrSatzNr;
 begin
-  mSortByListNr:= TSortByListNr.Create;
+  mSortByListNr:= TSortByListNrSatzNr.Create;
   try
-    Sort(mSortByListNr);
+    Sort(TComparer<IParameter>(mSortByListNr));
   finally
     mSortByListNr.Free;
   end;
@@ -401,7 +395,7 @@ end;
 {
 ******************************************************************************************************************************************************************************************************************************************** TFixParaList.TSortByListNr ********************************************************************************************************************************************************************************************************************************************
 }
-function TFixParaList.TSortByListNr.Compare(const aFixPara1, aFixPara2: IFixPara): Integer;
+function TFixParaList.TSortByListNrSatzNr.Compare(const aFixPara1, aFixPara2: IFixPara): Integer;
 begin
   result := aFixPara1.ListNr - aFixPara2.ListNr;
   if (result = 0)
