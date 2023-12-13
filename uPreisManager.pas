@@ -196,7 +196,7 @@ begin
 
                                                         for I := 0 to FixParaList.Count-1
                                                         do begin
-                                                          mFixPara := FixParaList[i];
+                                                          mFixPara := FixParaList[i] as TFixPara;
 
                                                           aLadisProgressForm.ProgressBar1.StepBy(1);
                                                           aLadisProgressForm.Listbox.Items.Add(Format('Fix-Para %d --- %s',[mFixPara.ListNr,RemoveDelimter(Strip(mFixPara.LadisParaFix.TextD))]));
@@ -301,7 +301,7 @@ begin
   SendMessage(Application.MainFormHandle,cOnProgressbar,Integer(TProgressbarAction.pbaStart),Integer(fProgressbarData));
   for I := 0 to fFixParaManager.FixParaList.Count-1 do
   begin
-    mFixPara := fFixParaManager.FixParaList[i];
+    mFixPara := fFixParaManager.FixParaList[i] as TFixPara;
     mFixParaNrStr := IntToStr(mFixPara.LadisParaFix.Nummer);
     // VkPreis
     mPreis := TFixParaPreis.Create();
@@ -545,7 +545,7 @@ begin
           if not TryStrToInt(s, mSatzNr) then
             raise EPreis.CreateFmt('Satz-Nr %s ist ungültig!', [s]);
 
-          mFixPara := FixParaList.FindByFixListAndParaNr(mNummer,mSatzNr);
+          mFixPara := FixParaList.FindByFixListAndSatzNr(mNummer,mSatzNr);
           if not Assigned(mFixPara) then
             raise EPreis.CreateFmt('Fix-Para mit Nummer %d und Satz-Nr. %d nicht in Liste gefunden!',[mNummer,mSatzNr]);
 

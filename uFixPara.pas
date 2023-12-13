@@ -8,7 +8,16 @@ uses
   System.Generics.Collections, System.Generics.Defaults, uBasisList;
 
 type
-  TFixPara = class(TInterfacedObject, IParameter)
+  IFixPara = interface(IParameter)
+    function GetSatzNr: Integer; stdcall;
+    procedure SetSatzNr(Value: Integer); stdcall;
+    function GetListNr: Integer; stdcall;
+    procedure SetListNr(Value: Integer); stdcall;
+    property SatzNr: Integer read GetSatzNr write SetSatzNr;
+    property ListNr: Integer read GetListNr write SetListNr;
+  end;
+
+  TFixPara = class(TInterfacedObject, IParameter, IFixPara)
   private
     fLadisParaFix: ParaFixType;
     fSatzNr: Integer;
@@ -34,9 +43,13 @@ type
     procedure SetrwFlag(Value: Byte); stdcall;
     procedure SetTextD(const Value: string); stdcall;
     procedure SetTextE(const Value: string); stdcall;
+    function GetSatzNr: Integer; stdcall;
+    procedure SetSatzNr(Value: Integer); stdcall;
+    function GetListNr: Integer; stdcall;
+    procedure SetListNr(Value: Integer); stdcall;
     property LadisParaFix: ParaFixType read fLadisParaFix write fLadisParaFix;
-    property ListNr: Integer read fListNr;
-    property SatzNr: Integer read fSatzNr;
+    property ListNr: Integer read GetListNr write SetListNr;
+    property SatzNr: Integer read GetSatzNr write SetSatzNr;
     property Deaktiviert: Byte read GetDeaktiviert write SetDeaktiviert;
     property Nummer: Integer read GetNummer write SetNummer;
     property rwFlag: Byte read GetrwFlag write SetrwFlag;
@@ -44,32 +57,32 @@ type
     property TextE: string read GetTextE write SetTextE;
   end;
 
-  TFixParaList = class(TParaListe)
+  TFixParaList = class(TBasisList<IFixPara>)
   public
     type
-      TSortByBez = class(TComparer<IParameter>)
+      TSortByBez = class(TComparer<IFixPara>)
       public
-        function Compare(const aFixPara1, aFixPara2: IParameter): Integer; override;
+        function Compare(const aFixPara1, aFixPara2: IFixPara): Integer; override;
       end;
 
-      TSortByNummer = class(TComparer<IParameter>)
+      TSortByNummer = class(TComparer<IFixPara>)
       public
-        function Compare(const aFixPara1, aFixPara2: IParameter): Integer; override;
+        function Compare(const aFixPara1, aFixPara2: IFixPara): Integer; override;
       end;
 
-      TSortByListNr = class(TComparer<IParameter>)
+      TSortByListNr = class(TComparer<IFixPara>)
       public
-        function Compare(const aFixPara1, aFixPara2: IParameter): Integer; override;
+        function Compare(const aFixPara1, aFixPara2: IFixPara): Integer; override;
       end;
 
-      TSortAktiv = class(TComparer<IParameter>)
-      public
-        function Compare(const aFixPara1, aFixPara2: IParameter): Integer; override;
+      TParaSortAktivStatus = class(TComparer<IFixPara>)
+        function Compare(const aPara1, aPara2: IFixPara): Integer; override;
       end;
 
-    function FindAktive(aAktivierte: TParaListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
-    function FindInaktive(aDeaktivierte: TParaListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
-    function FindByFixListAndParaNr(aListenNr, aParaNr: Integer; aIsSorted: Boolean = false): TFixPara;
+    procedure SortByListNr();
+    function FindAktive(aAktivierte: TFixParaList; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
+    function FindInaktive(aDeaktivierte: TFixParaList; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
+    function FindByFixListAndSatzNr(aListenNr, aSatzNr: Integer; aIsSorted: Boolean = false): TFixPara;
   end;
 
 implementation
@@ -77,12 +90,6 @@ implementation
 uses
   Sonstig, Calls;
 
-{
-  ***************************************************************************************************************************************************************************************************************************************************** TFixPara *****************************************************************************************************************************************************************************************************************************************************
-}
-{
-  ***************************************************************************************************************************************************************************************************************************************************** TFixPara *****************************************************************************************************************************************************************************************************************************************************
-}
 {
 ***************************************************************************************************************************************************************************************************************************************************** TFixPara *****************************************************************************************************************************************************************************************************************************************************
 }
@@ -104,8 +111,7 @@ begin
   begin
     try
       Calls.OpenParaFix(aAnalyse.Teil[aIndex].FixListeNr, mFsp);
-      Calls.LoadParaFix(aPruefsatz.Messwert[aIndex].FixListItem,
-        mParaFix, mFsp);
+      Calls.LoadParaFix(aPruefsatz.Messwert[aIndex].FixListItem,mParaFix, mFsp);
     finally
       mFsp.Free;
     end;
@@ -187,6 +193,11 @@ begin
   result := LadisParaFix.deaktiviert;
 end;
 
+function TFixPara.GetListNr: Integer;
+begin
+  result := fListNr;
+end;
+
 function TFixPara.GetNummer: Integer;
 begin
   result := LadisParaFix.Nummer;
@@ -195,6 +206,11 @@ end;
 function TFixPara.GetrwFlag: Byte;
 begin
   result := LadisParaFix.rwFlag;
+end;
+
+function TFixPara.GetSatzNr: Integer;
+begin
+  result := fSatzNr;
 end;
 
 function TFixPara.GetTextD: string;
@@ -229,6 +245,11 @@ begin
   fLadisParaFix.deaktiviert := Value;
 end;
 
+procedure TFixPara.SetListNr(Value: Integer);
+begin
+  fListNr := Value;
+end;
+
 procedure TFixPara.SetNummer(Value: Integer);
 begin
   fLadisParaFix.Nummer := Value;
@@ -237,6 +258,11 @@ end;
 procedure TFixPara.SetrwFlag(Value: Byte);
 begin
   fLadisParaFix.rwFlag := Value;
+end;
+
+procedure TFixPara.SetSatzNr(Value: Integer);
+begin
+  fSatzNr := Value;
 end;
 
 procedure TFixPara.SetTextD(const Value: string);
@@ -290,22 +316,25 @@ end;
 {
 *************************************************************************************************************************************************************************************************************************************************** TFixParaList ***************************************************************************************************************************************************************************************************************************************************
 }
-function TFixParaList.FindAktive(aAktivierte: TParaListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
+function TFixParaList.FindAktive(aAktivierte: TFixParaList; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
 var
   mFixPara: TFixPara;
   mLadisFixPara: ParaFixType;
+  mParaSortAktivStatus : TParaSortAktivStatus;
 begin
   // Für die Suche nach aktiven Parametern muss die Eigenschaft Deaktiviert 0 sein und das ist mit FillChar auf mFixPara bereits getan.
   FillChar(mLadisFixPara,SizeOf(mLadisFixPara),0);
   mFixPara := TFixPara.Create(mLadisFixPara);
+  mParaSortAktivStatus := TParaSortAktivStatus.Create;
   try
-    result := FindAktivStatus(mFixPara,aAktivierte,aSorted,aStartIndex);
+    result := Find(mFixPara,aAktivierte,mParaSortAktivStatus,aSorted,aStartIndex);
   finally
+    mParaSortAktivStatus.Free;
     mFixPara.Free;
   end;
 end;
 
-function TFixParaList.FindByFixListAndParaNr(aListenNr, aParaNr: Integer; aIsSorted: Boolean = false): TFixPara;
+function TFixParaList.FindByFixListAndSatzNr(aListenNr, aSatzNr: Integer; aIsSorted: Boolean = false): TFixPara;
 var
   mSuchFixPara: TFixPara;
   mLadisParaFix: ParaFixType;
@@ -315,94 +344,88 @@ var
 begin
   result := nil;
   FillChar(mLadisParaFix, SizeOf(mLadisParaFix), 0);
-  mLadisParaFix.Nummer := aParaNr;
-  mSuchFixPara := TFixPara.Create(mLadisParaFix, aParaNr, aListenNr);
+  mLadisParaFix.Nummer := aSatzNr;
+  mSuchFixPara := TFixPara.Create(mLadisParaFix, aSatzNr, aListenNr);
   mSuchListe:= TFixParaList.Create;
   mSortByListNr:= TSortByListNr.Create;
   try
-     Find(mSuchFixPara,mSuchListe,mSortByListNr,aIsSorted,0);
+     Find(mSuchFixPara,mSuchListe, mSortByListNr,aIsSorted,0);
      if(mSuchListe.count > 0)
      then result := (mSuchListe.First as TFixPara);
   finally
     mSortByListNr.Free;
     mSuchListe.Free;
-    mSuchFixPara.Free;
+    mSuchFixPara := nil;
   end;
 end;
 
-function TFixParaList.FindInaktive(aDeaktivierte: TParaListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
+function TFixParaList.FindInaktive(aDeaktivierte: TFixParaList; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
 var
   mFixPara: TFixPara;
   mLadisParaFix: ParaFixType;
+  mParaSortAktivStatus: TParaSortAktivStatus;
 begin
   FillChar(mLadisParaFix, SizeOf(mLadisParaFix), 0);
   mFixPara := TFixPara.Create(mLadisParaFix);
+  mParaSortAktivStatus := TParaSortAktivStatus.Create;
   try
     // Für die Suche nach aktiven Parametern muss die Eigenschaft Deaktiviert 1 sein.
     mFixPara.Deaktiviert := 1;
-    result := FindAktivStatus(mFixPara,aDeaktivierte,aSorted,aStartIndex);
+    result := Find(mFixPara,aDeaktivierte,mParaSortAktivStatus,aSorted,aStartIndex);;
   finally
+    mParaSortAktivStatus.Free;
     mFixPara.Free;
   end;
 end;
 
-{
-********************************************************************************************************************************************************************************************************************************************* TFixParaList.TSortAktiv **********************************************************************************************************************************************************************************************************************************************
-}
-function TFixParaList.TSortAktiv.Compare(const aFixPara1, aFixPara2: IParameter): Integer;
+procedure TFixParaList.SortByListNr;
+var
+  mSortByListNr: TSortByListNr;
 begin
+  mSortByListNr:= TSortByListNr.Create;
+  try
+    Sort(mSortByListNr);
+  finally
+    mSortByListNr.Free;
+  end;
 end;
 
 {
 ********************************************************************************************************************************************************************************************************************************************* TFixParaList.TSortByBez **********************************************************************************************************************************************************************************************************************************************
 }
-function TFixParaList.TSortByBez.Compare(const aFixPara1, aFixPara2: IParameter): Integer;
+function TFixParaList.TSortByBez.Compare(const aFixPara1, aFixPara2: IFixPara): Integer;
 begin
-  result := CompareStr(Strip(aFixPara1.LadisParaFix.TextD),Strip(aFixPara2.LadisParaFix.TextD));
+  result := CompareStr(Strip(aFixPara1.TextD),Strip(aFixPara2.TextD));
 end;
 
 {
 ******************************************************************************************************************************************************************************************************************************************** TFixParaList.TSortByListNr ********************************************************************************************************************************************************************************************************************************************
 }
-function TFixParaList.TSortByListNr.Compare(const aFixPara1, aFixPara2: TFixPara): Integer;
+function TFixParaList.TSortByListNr.Compare(const aFixPara1, aFixPara2: IFixPara): Integer;
 begin
-  result := aFixPara1.fListNr - aFixPara2.fListNr;
-  if (result = 0) then
-    result := aFixPara1.fSatzNr - aFixPara2.fSatzNr;
+  result := aFixPara1.ListNr - aFixPara2.ListNr;
+  if (result = 0)
+  then result := aFixPara1.SatzNr - aFixPara2.SatzNr;
 end;
 
 {
 ******************************************************************************************************************************************************************************************************************************************** TFixParaList.TSortByNummer ********************************************************************************************************************************************************************************************************************************************
 }
-function TFixParaList.TSortByNummer.Compare(const aFixPara1, aFixPara2: TFixPara): Integer;
+function TFixParaList.TSortByNummer.Compare(const aFixPara1, aFixPara2: IFixPara): Integer;
 begin
-  result := aFixPara1.fLadisParaFix.Nummer - aFixPara2.fLadisParaFix.Nummer;
+  result := aFixPara1.Nummer - aFixPara2.Nummer;
 end;
 
 {
 *************************************************************************************************************************************************************************************************************************************************** TSortInaktiv ***************************************************************************************************************************************************************************************************************************************************
 }
-function TSortInaktiv.Compare(const aFixPara1, aFixPara2: TFixPara): Integer;
-begin
-  result := aFixPara2.fLadisParaFix.Deaktiviert -
-    aFixPara1.fLadisParaFix.Deaktiviert;
-end;
 
-{
-  ********************************************************************************************************************************************************************************************************************************************* TFixParaList.TSortAktiv **********************************************************************************************************************************************************************************************************************************************
-}
-{
-  ********************************************************************************************************************************************************************************************************************************************* TFixParaList.TSortByBez **********************************************************************************************************************************************************************************************************************************************
-}
-{
-  ******************************************************************************************************************************************************************************************************************************************** TFixParaList.TSortByListNr ********************************************************************************************************************************************************************************************************************************************
-}
-{
-  ******************************************************************************************************************************************************************************************************************************************** TFixParaList.TSortByNummer ********************************************************************************************************************************************************************************************************************************************
-}
-{
-  ******************************************************************************************************************************************************************************************************************************************** TFixParaList.TSortInaktiv *********************************************************************************************************************************************************************************************************************************************
-}
-{ TSortInaktiv }
+
+{ TFixParaList.TParaSortAktivStatus }
+
+function TFixParaList.TParaSortAktivStatus.Compare(const aPara1, aPara2: IFixPara): Integer;
+begin
+  result := aPara1.Deaktiviert - aPara2.Deaktiviert;
+end;
 
 end.

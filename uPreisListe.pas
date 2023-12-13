@@ -98,10 +98,19 @@ end;
 procedure TPreisListe.ExtraktFixParaPreise(aParaFixPreise: TFixParaPreisListe);
 var
   mTmpPreisListe : TPreisListe;
+  mSortByKategorie01 : TSortByKategorie01;
   I: Integer;
 begin
   aParaFixPreise.Clear;
-  mTmpPreisListe := ExtractPreisListe(TPreisKategorie01.pkago01Fix);
+
+  mSortByKategorie01 := TSortByKategorie01.Create;
+  try
+    Sort(mSortByKategorie01);
+  finally
+    mSortByKategorie01.Free;
+  end;
+
+  mTmpPreisListe := ExtractPreisListe(TPreisKategorie01.pkago01Fix,true);
   try
     for I := 0 to mTmpPreisListe.count-1 do begin
       aParaFixPreise.Add(TFixParaPreis(mTmpPreisListe[i]).Copy);
