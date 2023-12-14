@@ -80,7 +80,7 @@ type
     ListName: string;
     MerkSelected: Integer;
     fs: TFilestream;
-    procedure AddPara(aLadisParaFix: ParaFixType);
+    procedure AddPara(aLadisParaFix: ParaFixType; aSatzNr: Integer);
     procedure BuildTreeView(aFixParaList: TFixParaList);
   public
     Data: ParaFixType;
@@ -97,11 +97,16 @@ uses Druck1, Funktion, Film, InfoText, DefFP2, Match;
 {
 *********************************************************************************************************************************************************************************************************************************************** TFixParameterAuswahl ***********************************************************************************************************************************************************************************************************************************************
 }
-procedure TFixParameterAuswahl.AddPara(aLadisParaFix: ParaFixType);
+procedure TFixParameterAuswahl.AddPara(aLadisParaFix: ParaFixType; aSatzNr: Integer);
+var
+  mFixPara : TFixPara;
 begin
+  mFixPara := TFixPara.Create(aLadisParaFix);
+  mFixPara.SatzNr := aSatzNr;
+
   if(aLadisParaFix.deaktiviert = 0)
-  then fAktiveFixParaList.Add(TFixPara.Create(aLadisParaFix))
-  else fInAktiveFixParaList.Add(TFixPara.Create(aLadisParaFix));
+  then fAktiveFixParaList.Add(mFixPara)
+  else fInAktiveFixParaList.Add(mFixPara);
 end;
 
 procedure TFixParameterAuswahl.AnzeigeRefresh(Sender: TObject);
@@ -133,16 +138,13 @@ begin
   TreeView.Items.Clear;
   mTreeNode := TreeView.Items.AddObjectFirst(nil,ListName,Ptr(0)); // 0. Stufe = Anker
 
-
-
-
   for I := 0 to aFixParaList.Count - 1
   do begin
     mFixParaPtr := aFixParaList[i] as TFixPara;
     TreeView.Items.AddChildObjectFirst( mTreeNode
                                        ,IntToStr(mFixParaPtr.Nummer) +
-                                        ' '+mFixParaPtr.TextD +
-                                        '   '+Strip(mFixParaPtr.LadisParaFix.Vorgaben.Einheit)
+                                        ' ' + Trim(mFixParaPtr.TextD) +
+                                        '   '+ Trim(Strip(mFixParaPtr.LadisParaFix.Vorgaben.Einheit))
                                        ,Ptr(mFixParaPtr.LadisParaFix.Nummer));
   end;//for
 
@@ -324,8 +326,8 @@ end;
 procedure TFixParameterAuswahl.Hierarchie(Sender: TObject);
 begin
   Anzeigeart := 0;
-  fAktiveFixParaList.SortTextD;
-  fInAktiveFixParaList.SortTextD;
+  fAktiveFixParaList.SortHierarchie;
+  fInAktiveFixParaList.SortHierarchie;
 
   if(TStatus(rdgStatus.ItemIndex) = TStatus.aktiv)
   then BuildTreeView(fAktiveFixParaList)
@@ -371,12 +373,14 @@ begin
     Info.SetMax(mx div 4,gx('1269:Es sind ')+Stri(mx-1)+gx('1270: Parameter gespeichert'));
 
     for sn:=(fs.Size div Sizeof(Data))-1 downto 1 do
-      begin
-        LoadParaFix(sn,Data,fs);
-        if (sn and $03)=$03 then Info.Up;
-        if (Data.Nummer>0)
-        then AddPara(Data);
-      end;
+    begin
+      LoadParaFix(sn,Data,fs);
+      if (sn and $03)=$03
+      then Info.Up;
+
+      if (Data.Nummer>0)
+      then AddPara(Data,sn);
+    end;
   finally
     Info.Close;
   end;
@@ -546,6 +550,7 @@ end;
 
 {s.d.g.}
 end.
+
 
 
 

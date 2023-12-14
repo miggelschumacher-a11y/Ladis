@@ -10,16 +10,19 @@ type
   IParameter = interface(IInterface)
     function GetDeaktiviert: Byte; stdcall;
     function GetNummer: Integer; stdcall;
+    function GetSatzNr: Integer; stdcall;
     function GetrwFlag: Byte; stdcall;
     function GetTextD: string; stdcall;
     function GetTextE: string; stdcall;
     procedure SetDeaktiviert(Value: Byte); stdcall;
     procedure SetNummer(Value: Integer); stdcall;
+    procedure SetSatzNr(Value: Integer); stdcall;
     procedure SetrwFlag(Value: Byte); stdcall;
     procedure SetTextD(const Value: string); stdcall;
     procedure SetTextE(const Value: string); stdcall;
     property Deaktiviert: Byte read GetDeaktiviert write SetDeaktiviert;
     property Nummer: Integer read GetNummer write SetNummer;
+    property SatzNr: Integer read GetSatzNr write SetSatzNr;
     property rwFlag: Byte read GetrwFlag write SetrwFlag;
     property TextD: string read GetTextD write SetTextD;
     property TextE: string read GetTextE write SetTextE;
@@ -40,10 +43,20 @@ type
         function Compare(const aPara1, aPara2: IParameter): Integer; override;
       end;
 
+      TParaSortHierarchie = class(TComparer<IParameter>)
+        function Compare(const aPara1, aPara2: IParameter): Integer; override;
+      end;
+
+      TParaSortSatzNr = class(TComparer<IParameter>)
+        function Compare(const aPara1, aPara2: IParameter): Integer; override;
+      end;
+
 
     function ExractStatusListe(aSuchObject: IParameter; aStatusListe: TParaListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
     procedure SortNummer;
     procedure SortTextD;
+    procedure SortHierarchie;
+    procedure SortSatzNr;
   end;
 
 
@@ -80,6 +93,8 @@ implementation
 
 { TParaListe }
 
+uses Sonstig;
+
 {
 **************************************************************************************************************************************************************************************************************************************************** TParaListe ****************************************************************************************************************************************************************************************************************************************************
 }
@@ -95,6 +110,18 @@ begin
   end;
 end;
 
+procedure TParaListe.SortHierarchie;
+var
+  mParaSortHierarchie : TParaSortHierarchie;
+begin
+  mParaSortHierarchie := TParaSortHierarchie.Create;
+  try
+    Sort(mParaSortHierarchie);
+  finally
+    mParaSortHierarchie.Free;
+  end;
+end;
+
 procedure TParaListe.SortNummer;
 var
   mParaSortNummer: TParaSortNummer;
@@ -104,6 +131,18 @@ begin
     Sort(mParaSortNummer);
   finally
     mParaSortNummer.Free;
+  end;
+end;
+
+procedure TParaListe.SortSatzNr;
+var
+  mParaSortSatzNr : TParaSortSatzNr;
+begin
+  mParaSortSatzNr:= TParaSortSatzNr.Create;
+  try
+    Sort(mParaSortSatzNr);
+  finally
+    mParaSortSatzNr.Free;
   end;
 end;
 
@@ -137,7 +176,28 @@ end;
 
 function TParaListe.TParaSortTextD.Compare(const aPara1, aPara2: IParameter): Integer;
 begin
-  result := CompareStr(aPara2.TextD,aPara1.TextD);
+  result := CompareStr(aPara1.TextD,aPara2.TextD);
+end;
+
+{ TParaListe.TParaSortHierarchie }
+
+function TParaListe.TParaSortHierarchie.Compare(const aPara1, aPara2: IParameter): Integer;
+var
+  s1, s2: string;
+begin
+//  s1 := Copy(NoUmlaute(aPara1.TextD)+Space(10),1,10)+Stri(aPara1.SatzNr);
+//  s2 := Copy(NoUmlaute(aPara2.TextD)+Space(10),1,10)+Stri(aPara2.SatzNr);
+//  s1 := Copy(aPara1.TextD + Space(10),1,10)+Stri(aPara1.SatzNr);
+//  s2 := Copy(aPara2.TextD + Space(10),1,10)+Stri(aPara2.SatzNr);
+  s1 := aPara1.TextD + Stri(aPara1.SatzNr);
+  s2 := aPara2.TextD + Stri(aPara2.SatzNr);
+  result := CompareStr(s1,s2);
+end;
+
+
+function TParaListe.TParaSortSatzNr.Compare(const aPara1, aPara2: IParameter): Integer;
+begin
+  result := aPara2.SatzNr - aPara1.SatzNr;
 end;
 
 end.

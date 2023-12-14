@@ -9,6 +9,7 @@ type
   TParaWerEx = class(TInterfacedObject, IParameter)
   private
     fParaWer: ParaWerType;
+    fSatzNr: Integer;
   public
     function GetDeaktiviert: Byte; stdcall;
     function GetNummer: Integer; stdcall;
@@ -20,12 +21,15 @@ type
     procedure SetrwFlag(Value: Byte); stdcall;
     procedure SetTextD(const Value: string); stdcall;
     procedure SetTextE(const Value: string); stdcall;
+    function GetSatzNr: Integer; stdcall;
+    procedure SetSatzNr(Value: Integer); stdcall;
     property Deaktiviert: Byte read GetDeaktiviert write SetDeaktiviert;
     property Nummer: Integer read GetNummer write SetNummer;
     property ParaWer: ParaWerType read fParaWer write fParaWer;
     property rwFlag: Byte read GetrwFlag write SetrwFlag;
     property TextD: string read GetTextD write SetTextD;
     property TextE: string read GetTextE write SetTextE;
+    property SatzNr: Integer read GetSatzNr write SetSatzNr;
   end;
 
 
@@ -52,6 +56,11 @@ begin
   result := ParaWer.rwFlag;
 end;
 
+function TParaWerEx.GetSatzNr: Integer;
+begin
+  result := fSatzNr;
+end;
+
 function TParaWerEx.GetTextD: string;
 begin
   result := ParaWer.TextD;
@@ -75,6 +84,11 @@ end;
 procedure TParaWerEx.SetrwFlag(Value: Byte);
 begin
   fParaWer.rwFlag := Value;
+end;
+
+procedure TParaWerEx.SetSatzNr(Value: Integer);
+begin
+  fSatzNr := Value;
 end;
 
 procedure TParaWerEx.SetTextD(const Value: string);
