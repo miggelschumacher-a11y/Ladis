@@ -109,7 +109,7 @@ begin
   // und das ist mit dem Erzeugen von mParaVarEx bereits getan.
   mParaVarEx := TParaVarEx.Create();
   try
-    result := FindAktivStatus(mParaVarEx,aAktivierte,aSorted,aStartIndex);
+    result := ExractStatusListe(mParaVarEx,aAktivierte,aSorted,aStartIndex);
   finally
     mParaVarEx.Free;
   end;
@@ -123,7 +123,7 @@ begin
   try
     // Für die Suche nach aktiven Parametern muss die Eigenschaft Deaktiviert auf 1 gesetzt werden.
     mParaVarEx.Deaktiviert := 1;
-    result := FindAktivStatus(mParaVarEx,aDeaktivierte,aSorted,aStartIndex);
+    result := ExractStatusListe(mParaVarEx,aDeaktivierte,aSorted,aStartIndex);
   finally
     mParaVarEx.Free;
   end;

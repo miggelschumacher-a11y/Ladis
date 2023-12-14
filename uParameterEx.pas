@@ -32,7 +32,18 @@ type
         function Compare(const aPara1, aPara2: IParameter): Integer; override;
       end;
 
-    function FindAktivStatus(aSuchObject: IParameter; aFindListe: TParaListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
+      TParaSortNummer = class(TComparer<IParameter>)
+        function Compare(const aPara1, aPara2: IParameter): Integer; override;
+      end;
+
+      TParaSortTextD = class(TComparer<IParameter>)
+        function Compare(const aPara1, aPara2: IParameter): Integer; override;
+      end;
+
+
+    function ExractStatusListe(aSuchObject: IParameter; aStatusListe: TParaListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
+    procedure SortNummer;
+    procedure SortTextD;
   end;
 
 
@@ -66,31 +77,67 @@ type
 implementation
 
 
+
 { TParaListe }
 
 {
 **************************************************************************************************************************************************************************************************************************************************** TParaListe ****************************************************************************************************************************************************************************************************************************************************
 }
-function TParaListe.FindAktivStatus(aSuchObject: IParameter; aFindListe: TParaListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
+function TParaListe.ExractStatusListe(aSuchObject: IParameter; aStatusListe: TParaListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
 var
   mParaSortAktivStatus : TParaSortAktivStatus;
 begin
   mParaSortAktivStatus := TParaSortAktivStatus.Create;
   try
-    result := Find(aSuchObject,aFindListe,mParaSortAktivStatus,aSorted,aStartIndex);
+    result := Find(aSuchObject,aStatusListe,mParaSortAktivStatus,aSorted,aStartIndex);
   finally
     mParaSortAktivStatus.Free;
   end;
 end;
 
+procedure TParaListe.SortNummer;
+var
+  mParaSortNummer: TParaSortNummer;
+begin
+  mParaSortNummer:= TParaSortNummer.Create;
+  try
+    Sort(mParaSortNummer);
+  finally
+    mParaSortNummer.Free;
+  end;
+end;
+
+procedure TParaListe.SortTextD;
+var
+  mParaSortTextD: TParaSortTextD;
+begin
+  mParaSortTextD:= TParaSortTextD.Create;
+  try
+    Sort(mParaSortTextD);
+  finally
+    mParaSortTextD.Free;
+  end;
+end;
+
 {
-***************************************************************************************************************************************************************************************************************************************** TParaListe.TParaSortDeaktiviert ******************************************************************************************************************************************************************************************************************************************
+***************************************************************************************************************************************************************************************************************************************** TParaListe.TParaSortAktivStatus ******************************************************************************************************************************************************************************************************************************************
 }
 function TParaListe.TParaSortAktivStatus.Compare(const aPara1, aPara2: IParameter): Integer;
 begin
-  result := aPara1.Deaktiviert - aPara2.Deaktiviert;
+  result := aPara2.Deaktiviert - aPara1.Deaktiviert;
 end;
 
-{ TParaListe.TParaSortDeaktiviert }
+{
+******************************************************************************************************************************************************************************************************************************************** TParaListe.TParaSortNummer ********************************************************************************************************************************************************************************************************************************************
+}
+function TParaListe.TParaSortNummer.Compare(const aPara1, aPara2: IParameter): Integer;
+begin
+  result := aPara2.Nummer - aPara1.Nummer;
+end;
+
+function TParaListe.TParaSortTextD.Compare(const aPara1, aPara2: IParameter): Integer;
+begin
+  result := CompareStr(aPara2.TextD,aPara1.TextD);
+end;
 
 end.

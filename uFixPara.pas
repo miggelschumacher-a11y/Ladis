@@ -80,8 +80,8 @@ type
       end;
 
     procedure SortByListNr();
-    function FindAktive(aAktivierte: TFixParaList; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
-    function FindInaktive(aDeaktivierte: TFixParaList; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
+    function ExtractAktive(aAktivierte: TFixParaList; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
+    function ExtractInaktive(aDeaktivierte: TFixParaList; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
     function FindByFixListAndSatzNr(aListenNr, aSatzNr: Integer; aIsSorted: Boolean = false): TFixPara;
   end;
 
@@ -316,7 +316,7 @@ end;
 {
 *************************************************************************************************************************************************************************************************************************************************** TFixParaList ***************************************************************************************************************************************************************************************************************************************************
 }
-function TFixParaList.FindAktive(aAktivierte: TFixParaList; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
+function TFixParaList.ExtractAktive(aAktivierte: TFixParaList; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
 var
   mFixPara: TFixPara;
   mLadisFixPara: ParaFixType;
@@ -325,7 +325,7 @@ begin
   FillChar(mLadisFixPara,SizeOf(mLadisFixPara),0);
   mFixPara := TFixPara.Create(mLadisFixPara);
   try
-    result := FindAktivStatus(mFixPara,aAktivierte,aSorted,aStartIndex);
+    result := ExractStatusListe(mFixPara,aAktivierte,aSorted,aStartIndex);
   finally
     mFixPara.Free;
   end;
@@ -356,7 +356,7 @@ begin
   end;
 end;
 
-function TFixParaList.FindInaktive(aDeaktivierte: TFixParaList; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
+function TFixParaList.ExtractInaktive(aDeaktivierte: TFixParaList; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
 var
   mFixPara: TFixPara;
   mLadisParaFix: ParaFixType;
@@ -366,7 +366,7 @@ begin
   try
     // Für die Suche nach aktiven Parametern muss die Eigenschaft Deaktiviert 1 sein.
     mFixPara.Deaktiviert := 1;
-    result := FindAktivStatus(mFixPara,aDeaktivierte,aSorted,aStartIndex);
+    result := ExractStatusListe(mFixPara,aDeaktivierte,aSorted,aStartIndex);
   finally
     mFixPara.Free;
   end;

@@ -8,13 +8,13 @@
 //MD 19.02.2013 Einheit bei Auswahl von fixen Parametern als Kriterium hinzugefügt
 // XF 07.04.2016 -- Beginn - Neue Funktion procedure TFixParameterAuswahl.ListeUmbenennenClick(Sender: TObject);
 
-unit DefFP1;
+unit DefFp1;
 
 interface
 
 uses
   Windows, Messages, SysUtils, Classes, Graphics, Controls, Forms, Dialogs,
-  ComCtrls, StdCtrls, ExtCtrls, Buttons, ImgList,
+  ComCtrls, StdCtrls, ExtCtrls, Buttons, ImgList,    uFixPara,
   Typen, Calls,Sonstig,NeuFrage,NetzIO,DruFrage, Grids, DirOutln, Menus, JvExExtCtrls, JvRadioGroup;
 
 type
@@ -41,11 +41,12 @@ type
     N4: TMenuItem;
     Listeumbenennen: TMenuItem;
     rdgStatus: TJvRadioGroup;
+    SpeedButton1: TSpeedButton;
     procedure Run(aListNr:integer);
     procedure Checkinput(Sender: TObject; Control:integer);
     procedure MerkeKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure Beenden(Sender: TObject);
-    function  SuchSelected : integer;
+    function SuchSelected: Integer;
     procedure NeuButtonClick(Sender: TObject);
     procedure JobEintragen(Sender: TObject);
     procedure JobAustragen(Sender: TObject; var Action: TCloseAction);
@@ -57,27 +58,33 @@ type
     procedure TreeViewClick(Sender: TObject);
     procedure NumSortClick(Sender: TObject);
     procedure AnzeigeRefresh(Sender: TObject);
-    procedure TreeViewContextPopup(Sender: TObject; MousePos: TPoint;
-      var Handled: Boolean);
-    procedure DruButtonMouseDown(Sender: TObject; Button: TMouseButton;
-      Shift: TShiftState; X, Y: Integer);
+    procedure TreeViewContextPopup(Sender: TObject; MousePos: TPoint; var Handled: Boolean);
+    procedure DruButtonMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
     procedure FormResize(Sender: TObject);
     procedure MatchClick(Sender: TObject);
-    procedure ListeUmbenennenClick(Sender: TObject);                             //XF 07.04.2016
+    procedure ListeUmbenennenClick(Sender: TObject);
+    procedure FormDestroy(Sender: TObject);
+    procedure rdgStatusClick(Sender: TObject);
+    procedure SpeedButton1Click(Sender: TObject);
   private
-    { Private-Deklarationen }
-
-    NetJobNr : byte;  // eine Unique-Variable zur internen Unterscheidung
-    MerkHint : TNotifyEvent;
-    Anzeigeart : integer;
-    ErneutAnzeigen: boolean;
-    ListNr : integer;
-    ListName : string;
-    MerkSelected : integer;
-    fs : TFilestream;
+    type
+      TStatus = ( aktiv, inaktiv);
+  private
+    fAktiveFixParaList: TFixParaList;
+    fInAktiveFixParaList: TFixParaList;
+    NetJobNr: Byte;
+    MerkHint: TNotifyEvent;
+    Anzeigeart: Integer;
+    ErneutAnzeigen: Boolean;
+    ListNr: Integer;
+    ListName: string;
+    MerkSelected: Integer;
+    fs: TFilestream;
+    procedure AddPara(aLadisParaFix: ParaFixType);
+    procedure BuildTreeView(aFixParaList: TFixParaList);
   public
-    { Public-Deklarationen }
-    Data : ParaFixType;
+    Data: ParaFixType;
+    procedure Lade;
   end;
 
 
@@ -86,6 +93,65 @@ implementation
 uses Druck1, Funktion, Film, InfoText, DefFP2, Match;
 
 {$R *.DFM}
+
+{
+*********************************************************************************************************************************************************************************************************************************************** TFixParameterAuswahl ***********************************************************************************************************************************************************************************************************************************************
+}
+procedure TFixParameterAuswahl.AddPara(aLadisParaFix: ParaFixType);
+begin
+  if(aLadisParaFix.deaktiviert = 0)
+  then fAktiveFixParaList.Add(TFixPara.Create(aLadisParaFix))
+  else fInAktiveFixParaList.Add(TFixPara.Create(aLadisParaFix));
+end;
+
+procedure TFixParameterAuswahl.AnzeigeRefresh(Sender: TObject);
+begin
+  ErneutAnzeigen:=false;
+  Lade();
+  case Anzeigeart of
+   1 : NumSortClick(Sender);
+   //: AlphaSortClick(Sender);
+   else Hierarchie(Sender);
+  end;
+end;
+
+procedure TFixParameterAuswahl.Beenden(Sender: TObject);
+begin
+  Close;
+end;
+
+procedure TFixParameterAuswahl.BuildTreeView(aFixParaList: TFixParaList);
+var
+  i: Integer;
+  mTreeNode : TTreeNode;
+  mFixParaPtr : TFixPara;
+begin
+  TreeView.Items.BeginUpdate;
+  TreeView.ReadOnly:=true;
+  TreeView.Indent:=12;
+  TreeView.RightClickSelect:=true;
+  TreeView.Items.Clear;
+  mTreeNode := TreeView.Items.AddObjectFirst(nil,ListName,Ptr(0)); // 0. Stufe = Anker
+
+
+
+
+  for I := 0 to aFixParaList.Count - 1
+  do begin
+    mFixParaPtr := aFixParaList[i] as TFixPara;
+    TreeView.Items.AddChildObjectFirst( mTreeNode
+                                       ,IntToStr(mFixParaPtr.Nummer) +
+                                        ' '+mFixParaPtr.TextD +
+                                        '   '+Strip(mFixParaPtr.LadisParaFix.Vorgaben.Einheit)
+                                       ,Ptr(mFixParaPtr.LadisParaFix.Nummer));
+  end;//for
+
+  TreeView.Items.AddChildObjectFirst(mTreeNode,gx('1268:<Neuer Parameter>'),Ptr(-1)); // 1. Unterstufe
+  mTreeNode.Expand(true);  // vollständig aufblättern
+  TreeView.Items.Item[0].Selected:=true;
+  TreeView.TopItem:=TreeView.Items.GetFirstNode;
+  TreeView.Items.EndUpdate;
+end;
 
 procedure TFixParameterAuswahl.Checkinput(Sender: TObject; Control:integer);
 begin
@@ -96,118 +162,6 @@ begin
     208 : MatchClick(nil);
     216 : CheckJobChange(NetJobNr);
     311 : Print;
-  end;
-end;
-
-procedure TFixParameterAuswahl.MerkeKeyDown(Sender: TObject; var Key: Word;
-                             Shift: TShiftState);
-var control : integer;
-begin
-  IMerkeKeyDown(Sender,Key,Shift);
-  KeyinControl(8,control);
-  if control>0 then begin key:=0; Checkinput(Sender,control); end;
-end;
-
-procedure TFixParameterAuswahl.JobEintragen(Sender: TObject);
-begin
-  {$I *.txt}
-  fs:=nil;
-  MerkHint:=Application.OnHint;
-  NetJobNr:=AddJob(self,gx('1248:Definition Feste Parameter - Auswahl'),0);
-  ErneutAnzeigen:=false;
-  if NetJobNr=0
-    then begin Close; exit; end;    // kein weiterer Platz für neue Jobs
-  SetScreenPosSize(self,WFix.DefFp1Koord,WFix.DefFp1KoGross,NetJobNr);
-end;
-
-procedure TFixParameterAuswahl.JobAustragen(Sender: TObject; var Action: TCloseAction);
-begin
-  FreeAndNil(fs);
-  MerkScreenPosSize(self,WFix.DefFp1Koord,WFix.DefFp1KoGross);
-  Application.OnHint:=MerkHint;
-  DelJob(NetJobNr);
-  Action:=caFree;
-end;
-
-procedure TFixParameterAuswahl.Beenden(Sender: TObject);
-begin
-  Close;
-end;
-
-function TFixParameterAuswahl.SuchSelected : integer;
-begin
-  Result:=integer(TreeView.Selected.Data);
-end;
-
-procedure TFixParameterAuswahl.Run(aListNr:integer);
-begin
-  ListNr:=aListNr;
-  OpenParaFix(ListNr,fs);
-  LoadParaFix(0,Data,fs);
-  ListName:=Strip(Data.TextD);
-  Caption:=Stri(ListNr)+': '+ListName;
-  Anzeigeart:=0;
-  AnzeigeRefresh(nil);
-  Show;
-  ActiveControl:=TreeView;
-  MerkSelected:=0;
-end;
-
-procedure TFixParameterAuswahl.NeuButtonClick(Sender: TObject);
-var sn,NeuNr : integer;
-begin
-  if CheckZugriffT(56)=false then exit;
-  NeuNr:=0;
-  for sn:=1 to (fs.Size div Sizeof(Data))-1 do
-    begin
-      LoadParaFix(sn,Data,fs);
-      if Data.Nummer=0
-        then begin NeuNr:=sn; break; end;
-    end;
-  if NeuNr=0
-    then NeuNr:=fs.Size div Sizeof(Data);  // hinten anfügen
-  Clear(Data,Sizeof(Data));
-  Data.Nummer:=NeuNr;
-  SetStr('?',Data.TextD,Sizeof(Data.TextD));
-  SetStr('?',Data.TextE,Sizeof(Data.TextE));
-  SaveParaFix(NeuNr,Data,fs);
-  SatzEingabe(NeuNr);
-  //AnzeigeRefresh(Sender);
-  ErneutAnzeigen:=true;
-end;
-
-// XF 07.04.2016 -- Beginn - Neue Funktion
-procedure TFixParameterAuswahl.ListeUmbenennenClick(Sender: TObject);
-var sn : integer;
-    altName, neueName :string;
-begin
-  if CheckZugriffT(56)=false then exit;
-  LoadParaFix(0,Data,fs);
-  altName := strip(Data.TextD);
-  neueName:=InputBox('Liste umbenennen','Neue Name für «'+altName+'»',altName);
-  neueName:=Strip(neueName);
-  if length(neueName)=0 then exit;
-  if neueName=altName then exit;
-  Clear(Data,Sizeof(Data));
-  SetStr(neueName,Data.TextD,Sizeof(Data.TextD));
-  SaveParaFix(0,Data,fs);
-  Caption:=Stri(ListNr)+': '+neueName;
-
-  WinClr('Änderungen aktualisieren');
-  WinSet('Um die Änderungen zu sehen, verlaßen und starten Sie LaDIS');
-  WinShowIcon(0,1,sn);
-end;
-// XF 07.04.2016 -- Ende - Neue Funktion
-
-procedure TFixParameterAuswahl.SatzEingabe(Nr:integer);
-var Prg : TParaFixEingabe;
-begin
-  try
-    Application.CreateForm(TParaFixEingabe,Prg);
-    Prg.Run(ListNr,Nr);
-  except
-    ZurInfo(gx('1249:Die Parametereingabe ist z.Zt. nicht möglich. Nicht genügend Speicher vorhanden.')+#13+
-            gx('1250:Schließen Sie einige Fenster und versuchen es danach erneut.'));
   end;
 end;
 
@@ -333,6 +287,15 @@ begin
   Einzelliste;
 end;
 
+procedure TFixParameterAuswahl.DruButtonMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+begin
+  case Button of
+   mbRight : begin
+               if Sender=DruButton then Print;
+             end;
+  end;
+end;
+
 procedure TFixParameterAuswahl.FormActivate(Sender: TObject);
 begin
   Application.OnHint:=Nil;
@@ -341,138 +304,10 @@ begin
     then AnzeigeRefresh(Sender);
 end;
 
-procedure TFixParameterAuswahl.Hierarchie(Sender: TObject);
-var mx,sn,nr,NameSort : integer;
-    n1 : TTreeNode;
-    Info : TInfoTextanzeige;
-    Stl : TStringlist;
+procedure TFixParameterAuswahl.FormDestroy(Sender: TObject);
 begin
-  AnzeigeArt:=0; Namesort:=1;
-  TreeView.Items.BeginUpdate;
-  //Visible:=false;
-  Application.CreateForm(TInfoTextanzeige,Info);
-  Info.SetMax(100,'');
-  TreeView.ReadOnly:=true;
-  TreeView.Indent:=12;
-  TreeView.RightClickSelect:=true;
-  TreeView.Items.Clear;
-          Stl:=TStringlist.Create;
-          for sn:=1 to (fs.Size div Sizeof(Data))-1 do
-            begin
-              LoadParaFix(sn,Data,fs);
-              if Data.Nummer>0
-                then
-                  case Namesort of
-                    1 : Stl.Add(Copy(NoUmlaute(Data.TextD)+Space(10),1,10)+Stri(sn));
-                    2 : Stl.Add(Copy(NoUmlaute(Data.TextE)+Space(10),1,10)+Stri(sn));
-                    else Stl.Add(Rights('            '+Stri(sn),10)+Stri(sn));
-                  end;
-            end;
-          Stl.Sort;
-  mx:=fs.Size div Sizeof(Data);
-  n1:=TreeView.Items.AddObjectFirst(nil,ListName,Ptr(0)); // 0. Stufe = Anker
-  Info.SetMax(mx div 4,gx('1266:Es sind ')+Stri(mx-1)+gx('1267: Parameter gespeichert'));
-  for sn:=Stl.Count-1 downto 0 do
-    begin
-      nr:=ValNr(Copy(Stl[sn],11,8));
-      LoadParaFix(nr,Data,fs);
-      if (sn and $03)=$03 then Info.Up;
-      if Data.Nummer>0
-        then
-          TreeView.Items.AddChildObjectFirst(n1,Stri(Data.Nummer)+' '+
-                                             Strip(Data.TextD)+'   '+Strip(data.Vorgaben.Einheit),Ptr(Data.Nummer));  //MD 19.02.2013
-    end;
-  TreeView.Items.AddChildObjectFirst(n1,gx('1268:<Neuer Parameter>'),Ptr(-1)); // 1. Unterstufe
-  n1.Expand(true);  // vollständig aufblättern
-  Stl.Free;
-  Info.Close;
-  TreeView.Items.Item[0].Selected:=true;
-  TreeView.TopItem:=TreeView.Items.GetFirstNode;
-  TreeView.Items.EndUpdate;
-  Delay(0);
-end;
-
-procedure TFixParameterAuswahl.TreeViewClick(Sender: TObject);
-var j : integer;
-begin
-  if Sender=Aendern
-    then
-      begin
-        if MerkSelected=0
-          then j:=SuchSelected
-          else j:=MerkSelected;      // in Popup gemerkten Wert holen
-      end
-    else j:=SuchSelected;
-  MerkSelected:=0;
-  if j>0
-    then SatzEingabe(j)
-    else
-      if j=-1 then NeuButtonClick(Sender);  // "Neuen Datensatz" ausgewählt
-end;
-
-procedure TFixParameterAuswahl.NumSortClick(Sender: TObject);
-var mx,sn : integer;
-    n1 : TTreeNode;
-    Info : TInfoTextanzeige;
-begin
-  AnzeigeArt:=1;
-  TreeView.Items.BeginUpdate;
-  Application.CreateForm(TInfoTextanzeige,Info);
-  Info.SetMax(100,'');
-  TreeView.ReadOnly:=true;
-  TreeView.Indent:=12;
-  TreeView.RightClickSelect:=true;
-  TreeView.Items.Clear;
-  mx:=fs.Size div Sizeof(Data);
-  n1:=TreeView.Items.AddObjectFirst(nil,ListName,Ptr(0)); // 0. Stufe = Anker
-  Info.SetMax(mx div 4,gx('1269:Es sind ')+Stri(mx-1)+gx('1270: Parameter gespeichert'));
-  for sn:=(fs.Size div Sizeof(Data))-1 downto 1 do
-    begin
-      LoadParaFix(sn,Data,fs);
-      if (sn and $03)=$03 then Info.Up;
-      if Data.Nummer>0
-        then
-          TreeView.Items.AddChildObjectFirst(n1,Stri(Data.Nummer)+' '+
-                                             Strip(Data.TextD),Ptr(Data.Nummer));
-    end;
-  TreeView.Items.AddChildObjectFirst(n1,gx('1271:<Neuer Parameter>'),Ptr(-1)); // 1. Unterstufe
-  n1.Expand(true);  // vollständig aufblättern
-  TreeView.TopItem:=TreeView.Items.GetFirstNode;
-  Info.Close;
-  TreeView.Items.EndUpdate;
-  Delay(0);
-end;
-
-procedure TFixParameterAuswahl.AnzeigeRefresh(Sender: TObject);
-begin
-  ErneutAnzeigen:=false;
-  case Anzeigeart of
-   1 : NumSortClick(Sender);
-   //: AlphaSortClick(Sender);
-   else Hierarchie(Sender);
-  end;
-end;
-
-procedure TFixParameterAuswahl.TreeViewContextPopup(Sender: TObject;
-  MousePos: TPoint; var Handled: Boolean);
-begin
-  MerkSelected:=SuchSelected;
-  Aendern.Enabled:=MerkSelected<>0;
-  Loeschen.Enabled:=MerkSelected>0;
-  if MerkSelected=0
-    then Listeumbenennen.Enabled:=CheckZugriff(56)
-    else Listeumbenennen.Enabled:=false;
-  Handled:=false;
-end;
-
-procedure TFixParameterAuswahl.DruButtonMouseDown(Sender: TObject;
-  Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
-begin
-  case Button of
-   mbRight : begin
-               if Sender=DruButton then Print;
-             end;
-  end;
+  fAktiveFixParaList.Free;
+  fInaktiveFixParaList.Free;
 end;
 
 procedure TFixParameterAuswahl.FormResize(Sender: TObject);
@@ -484,6 +319,92 @@ begin
   TreeView.Height:=ClientHeight-TreeView.Top-1;
   HelpButton.Left:=Panel1.Width-62;
   EndButton.Left:=Panel1.Width-30;
+end;
+
+procedure TFixParameterAuswahl.Hierarchie(Sender: TObject);
+begin
+  Anzeigeart := 0;
+  fAktiveFixParaList.SortTextD;
+  fInAktiveFixParaList.SortTextD;
+
+  if(TStatus(rdgStatus.ItemIndex) = TStatus.aktiv)
+  then BuildTreeView(fAktiveFixParaList)
+  else BuildTreeView(fInAktiveFixParaList)
+end;
+
+procedure TFixParameterAuswahl.JobAustragen(Sender: TObject; var Action: TCloseAction);
+begin
+  FreeAndNil(fs);
+  MerkScreenPosSize(self,WFix.DefFp1Koord,WFix.DefFp1KoGross);
+  Application.OnHint:=MerkHint;
+  DelJob(NetJobNr);
+  Action:=caFree;
+end;
+
+procedure TFixParameterAuswahl.JobEintragen(Sender: TObject);
+begin
+  {$I *.txt}
+  fAktiveFixParaList:= TFixParaList.Create;
+  fInaktiveFixParaList:= TFixParaList.Create;
+  fs:=nil;
+  MerkHint:=Application.OnHint;
+  NetJobNr:=AddJob(self,gx('1248:Definition Feste Parameter - Auswahl'),0);
+  ErneutAnzeigen:=false;
+  if NetJobNr=0
+    then begin Close; exit; end;    // kein weiterer Platz für neue Jobs
+  SetScreenPosSize(self,WFix.DefFp1Koord,WFix.DefFp1KoGross,NetJobNr);
+end;
+
+procedure TFixParameterAuswahl.Lade;
+var mx,sn : integer;
+    Info : TInfoTextanzeige;
+begin
+  TreeView.ReadOnly:=true;
+  TreeView.Items.Clear;
+
+  fAktiveFixParaList.Clear;
+  fInAktiveFixParaList.Clear;
+  Application.CreateForm(TInfoTextanzeige,Info);
+  try
+    mx:=fs.Size div Sizeof(Data);
+    Info.SetMax(100,'');
+    Info.SetMax(mx div 4,gx('1269:Es sind ')+Stri(mx-1)+gx('1270: Parameter gespeichert'));
+
+    for sn:=(fs.Size div Sizeof(Data))-1 downto 1 do
+      begin
+        LoadParaFix(sn,Data,fs);
+        if (sn and $03)=$03 then Info.Up;
+        if (Data.Nummer>0)
+        then AddPara(Data);
+      end;
+  finally
+    Info.Close;
+  end;
+
+  if(TStatus(rdgStatus.ItemIndex) = TStatus.aktiv)
+  then BuildTreeView(fAktiveFixParaList)
+  else BuildTreeView(fInAktiveFixParaList)
+end;
+
+procedure TFixParameterAuswahl.ListeUmbenennenClick(Sender: TObject);
+var sn : integer;
+    altName, neueName :string;
+begin
+  if CheckZugriffT(56)=false then exit;
+  LoadParaFix(0,Data,fs);
+  altName := strip(Data.TextD);
+  neueName:=InputBox('Liste umbenennen','Neue Name für «'+altName+'»',altName);
+  neueName:=Strip(neueName);
+  if length(neueName)=0 then exit;
+  if neueName=altName then exit;
+  Clear(Data,Sizeof(Data));
+  SetStr(neueName,Data.TextD,Sizeof(Data.TextD));
+  SaveParaFix(0,Data,fs);
+  Caption:=Stri(ListNr)+': '+neueName;
+
+  WinClr('Änderungen aktualisieren');
+  WinSet('Um die Änderungen zu sehen, verlaßen und starten Sie LaDIS');
+  WinShowIcon(0,1,sn);
 end;
 
 procedure TFixParameterAuswahl.MatchClick(Sender: TObject);
@@ -506,5 +427,130 @@ begin
   Prg.Free;
 end;
 
+procedure TFixParameterAuswahl.MerkeKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+var control : integer;
+begin
+  IMerkeKeyDown(Sender,Key,Shift);
+  KeyinControl(8,control);
+  if control>0 then begin key:=0; Checkinput(Sender,control); end;
+end;
+
+procedure TFixParameterAuswahl.NeuButtonClick(Sender: TObject);
+var sn,NeuNr : integer;
+begin
+  if CheckZugriffT(56)=false then exit;
+  NeuNr:=0;
+  for sn:=1 to (fs.Size div Sizeof(Data))-1 do
+    begin
+      LoadParaFix(sn,Data,fs);
+      if Data.Nummer=0
+        then begin NeuNr:=sn; break; end;
+    end;
+  if NeuNr=0
+    then NeuNr:=fs.Size div Sizeof(Data);  // hinten anfügen
+  Clear(Data,Sizeof(Data));
+  Data.Nummer:=NeuNr;
+  SetStr('?',Data.TextD,Sizeof(Data.TextD));
+  SetStr('?',Data.TextE,Sizeof(Data.TextE));
+  SaveParaFix(NeuNr,Data,fs);
+  SatzEingabe(NeuNr);
+  //AnzeigeRefresh(Sender);
+  ErneutAnzeigen:=true;
+end;
+
+procedure TFixParameterAuswahl.NumSortClick(Sender: TObject);
+begin
+  AnzeigeArt:=1;
+  fAktiveFixParaList.SortNummer;
+  fInAktiveFixParaList.SortNummer;
+
+  if(TStatus(rdgStatus.ItemIndex) = TStatus.aktiv)
+  then BuildTreeView(fAktiveFixParaList)
+  else BuildTreeView(fInAktiveFixParaList)
+end;
+
+procedure TFixParameterAuswahl.rdgStatusClick(Sender: TObject);
+begin
+  if(TStatus(rdgStatus.ItemIndex) = TStatus.aktiv)
+  then BuildTreeView(fAktiveFixParaList)
+  else BuildTreeView(fInAktiveFixParaList);
+end;
+
+procedure TFixParameterAuswahl.Run(aListNr:integer);
+begin
+  ListNr:=aListNr;
+  OpenParaFix(ListNr,fs);
+  LoadParaFix(0,Data,fs);
+  ListName:=Strip(Data.TextD);
+  Caption:=Stri(ListNr)+': '+ListName;
+  Anzeigeart:=0;
+  AnzeigeRefresh(nil);
+  Show;
+  ActiveControl:=TreeView;
+  MerkSelected:=0;
+end;
+
+procedure TFixParameterAuswahl.SatzEingabe(Nr:integer);
+var Prg : TParaFixEingabe;
+begin
+  try
+    Application.CreateForm(TParaFixEingabe,Prg);
+    Prg.Run(ListNr,Nr);
+  except
+    ZurInfo(gx('1249:Die Parametereingabe ist z.Zt. nicht möglich. Nicht genügend Speicher vorhanden.')+#13+
+            gx('1250:Schließen Sie einige Fenster und versuchen es danach erneut.'));
+  end;
+end;
+
+procedure TFixParameterAuswahl.SpeedButton1Click(Sender: TObject);
+begin
+  AnzeigeRefresh(nil);
+end;
+
+function TFixParameterAuswahl.SuchSelected: Integer;
+begin
+  Result:=integer(TreeView.Selected.Data);
+end;
+
+procedure TFixParameterAuswahl.TreeViewClick(Sender: TObject);
+var j : integer;
+begin
+  if Sender=Aendern
+    then
+      begin
+        if MerkSelected=0
+          then j:=SuchSelected
+          else j:=MerkSelected;      // in Popup gemerkten Wert holen
+      end
+    else j:=SuchSelected;
+  MerkSelected:=0;
+  if j>0
+    then SatzEingabe(j)
+    else
+      if j=-1 then NeuButtonClick(Sender);  // "Neuen Datensatz" ausgewählt
+end;
+
+procedure TFixParameterAuswahl.TreeViewContextPopup(Sender: TObject; MousePos: TPoint; var Handled: Boolean);
+begin
+  MerkSelected:=SuchSelected;
+  Aendern.Enabled:=MerkSelected<>0;
+  Loeschen.Enabled:=MerkSelected>0;
+  if MerkSelected=0
+    then Listeumbenennen.Enabled:=CheckZugriff(56)
+    else Listeumbenennen.Enabled:=false;
+  Handled:=false;
+end;
+
+// XF 07.04.2016 -- Beginn - Neue Funktion
+// XF 07.04.2016 -- Ende - Neue Funktion
+
 {s.d.g.}
 end.
+
+
+
+
+
+
+
+
