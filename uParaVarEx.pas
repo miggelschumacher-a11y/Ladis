@@ -33,7 +33,7 @@ type
     property SatzNr: Integer read GetSatzNr write SetSatzNr;
   end;
 
-  TParaVarExListe = class(TParaListe)
+  TVarParaExListe = class(TParaListe)
   public
     function FindAktive(aAktivierte: TParaListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
     function FindInaktive(aDeaktivierte: TParaListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
@@ -113,9 +113,9 @@ begin
 end;
 
 {
-************************************************************************************************************************************************************************************************************************************************* TParaVarExListe **************************************************************************************************************************************************************************************************************************************************
+************************************************************************************************************************************************************************************************************************************************* TVarParaExListe **************************************************************************************************************************************************************************************************************************************************
 }
-function TParaVarExListe.FindAktive(aAktivierte: TParaListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
+function TVarParaExListe.FindAktive(aAktivierte: TParaListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
 var
   mParaVarEx: TParaVarEx;
 begin
@@ -129,7 +129,7 @@ begin
   end;
 end;
 
-function TParaVarExListe.FindInaktive(aDeaktivierte: TParaListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
+function TVarParaExListe.FindInaktive(aDeaktivierte: TParaListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
 var
   mParaVarEx: TParaVarEx;
 begin

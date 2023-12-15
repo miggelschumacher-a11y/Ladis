@@ -6,11 +6,12 @@ uses
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs, Typen, uParameterEx;
 
 type
-  TParaWerEx = class(TInterfacedObject, IParameter)
+  TWerParaEx = class(TInterfacedObject, IParameter)
   private
     fParaWer: ParaWerType;
     fSatzNr: Integer;
   public
+    destructor Destroy; override;
     function GetDeaktiviert: Byte; stdcall;
     function GetNummer: Integer; stdcall;
     function GetrwFlag: Byte; stdcall;
@@ -25,11 +26,16 @@ type
     procedure SetSatzNr(Value: Integer); stdcall;
     property Deaktiviert: Byte read GetDeaktiviert write SetDeaktiviert;
     property Nummer: Integer read GetNummer write SetNummer;
-    property ParaWer: ParaWerType read fParaWer write fParaWer;
+    property LadisWerPara: ParaWerType read fParaWer write fParaWer;
     property rwFlag: Byte read GetrwFlag write SetrwFlag;
     property TextD: string read GetTextD write SetTextD;
     property TextE: string read GetTextE write SetTextE;
     property SatzNr: Integer read GetSatzNr write SetSatzNr;
+  end;
+
+  TWerParaListe = class(TParaListe)
+  public
+    function FindTextD(const aSuchTextD: string; aSorted: Boolean = false): IParameter;
   end;
 
 
@@ -39,66 +45,93 @@ uses
   Sonstig;
 
 {
-**************************************************************************************************************************************************************************************************************************************************** TParaWerEx ****************************************************************************************************************************************************************************************************************************************************
+**************************************************************************************************************************************************************************************************************************************************** TWerParaEx ****************************************************************************************************************************************************************************************************************************************************
 }
-function TParaWerEx.GetDeaktiviert: Byte;
+destructor TWerParaEx.Destroy;
+var
+  i : integer;
 begin
-  result := ParaWer.deaktiviert;
+  i := 0;
+  inherited Destroy;
 end;
 
-function TParaWerEx.GetNummer: Integer;
+function TWerParaEx.GetDeaktiviert: Byte;
 begin
-  result := ParaWer.Nummer;
+  result := fParaWer.deaktiviert;
 end;
 
-function TParaWerEx.GetrwFlag: Byte;
+function TWerParaEx.GetNummer: Integer;
 begin
-  result := ParaWer.rwFlag;
+  result := fParaWer.Nummer;
 end;
 
-function TParaWerEx.GetSatzNr: Integer;
+function TWerParaEx.GetrwFlag: Byte;
+begin
+  result := fParaWer.rwFlag;
+end;
+
+function TWerParaEx.GetSatzNr: Integer;
 begin
   result := fSatzNr;
 end;
 
-function TParaWerEx.GetTextD: string;
+function TWerParaEx.GetTextD: string;
 begin
-  result := ParaWer.TextD;
+  result := Trim(Strip(fParaWer.TextD));
 end;
 
-function TParaWerEx.GetTextE: string;
+function TWerParaEx.GetTextE: string;
 begin
-  result := ParaWer.TextE;
+  result := Trim(Strip(fParaWer.TextE));
 end;
 
-procedure TParaWerEx.SetDeaktiviert(Value: Byte);
+procedure TWerParaEx.SetDeaktiviert(Value: Byte);
 begin
   fParaWer.deaktiviert := Value;
 end;
 
-procedure TParaWerEx.SetNummer(Value: Integer);
+procedure TWerParaEx.SetNummer(Value: Integer);
 begin
   fParaWer.Nummer := Value;
 end;
 
-procedure TParaWerEx.SetrwFlag(Value: Byte);
+procedure TWerParaEx.SetrwFlag(Value: Byte);
 begin
   fParaWer.rwFlag := Value;
 end;
 
-procedure TParaWerEx.SetSatzNr(Value: Integer);
+procedure TWerParaEx.SetSatzNr(Value: Integer);
 begin
   fSatzNr := Value;
 end;
 
-procedure TParaWerEx.SetTextD(const Value: string);
+procedure TWerParaEx.SetTextD(const Value: string);
 begin
   SetStr(Value,fParaWer.TextD,Sizeof(fParaWer.TextD));
 end;
 
-procedure TParaWerEx.SetTextE(const Value: string);
+procedure TWerParaEx.SetTextE(const Value: string);
 begin
   SetStr(Value,fParaWer.TextE,Sizeof(fParaWer.TextE));
+end;
+
+{
+************************************************************************************************************************************************************************************************************************************************** TWerParaListe ***************************************************************************************************************************************************************************************************************************************************
+}
+function TWerParaListe.FindTextD(const aSuchTextD: string; aSorted: Boolean = false): IParameter;
+var
+  mWerParaEx : TWerParaEx;
+  mWerParaListe: TWerParaListe;
+begin
+  mWerParaListe := TWerParaListe.Create();
+  mWerParaEx := TWerParaEx.Create();
+  try
+    mWerParaEx.TextD := aSuchTextD;
+    result := inherited FindTextD(mWerParaEx,mWerParaListe,aSorted);
+  finally
+    mWerParaEx := nil;
+    mWerParaListe.Free;
+  end;
 end;
 
 

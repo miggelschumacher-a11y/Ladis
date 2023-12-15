@@ -11,7 +11,7 @@ interface
 
 uses
   Windows, Messages, SysUtils, Classes, Graphics, Controls, Forms, Dialogs,
-  StdCtrls, Grids, Typen, Sonstig, Calls;
+  StdCtrls, Grids, Typen, Sonstig, Calls, uParameterEx, uParaWerEx;
 
 type
   TMatchAuswahl = class(TForm)
@@ -21,7 +21,7 @@ type
     Label2: TLabel;
     procedure Button1Click(Sender: TObject);
     procedure FormCreate(Sender: TObject);
-    procedure Init(Art,ListNr : integer);
+    procedure Init(Art,ListNr : integer; aParaListe : TParaListe = nil);
     procedure SuchfeldKeyUp(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
     procedure SuchGridDblClick(Sender: TObject);
@@ -35,7 +35,7 @@ type
     { Private-Deklarationen }
     SuchArt : integer;
     ZaehlNr : integer;
-
+    fParaListPtr : TParaListe;
   public
     { Public-Deklarationen }
     SuchStr : string;
@@ -84,7 +84,7 @@ begin
   Action:=caHide;
 end;
 
-procedure TMatchAuswahl.Init(Art,ListNr : integer);
+procedure TMatchAuswahl.Init(Art,ListNr : integer; aParaListe : TParaListe = nil);
 var w : word;
     i,j,k,sn : integer;
     st,sh : string;
@@ -95,7 +95,13 @@ var w : word;
     ParaWer : ParaWerType;
     Stl     : TStringList;
 //    Ergebnis: ErgTextType;
+    mWerParaExPtr: TWerParaEx;
 begin
+  fParaListPtr := aParaListe;
+
+  if Assigned(fParaListPtr)
+  then fParaListPtr.SortTextD;
+
   Suchart:=Art;
   st:=Strip(SuchStr);
   Stl:= TStringList.Create;
@@ -213,30 +219,49 @@ begin
        end;
    12: begin
          SensorikStl:=TStringlist.Create;
-         calls.OpenParaWer(ListNr,fs);
-         if fs<>nil
-           then
-             begin
-               LoadParaWer(0,ParaWer,fs);
-               GetStlFromBuffer(ParaWer.TextD,SizeOf(ParaWer.TextD),Stl);       //MD 12.10.2012
-               ListName:=Strip(Stl[0]);                                         //MD 12.10.2012
-               SensorikStl.Add('');
-               Stl.Clear;                                                       //MD 12.10.2012
-               SensorikStl.Add('');
-               for sn:=1 to (fs.Size div Sizeof(ParaWer))-1 do
-                 begin
-                   LoadParaWer(sn,ParaWer,fs);
-                   GetStlFromBuffer(ParaWer.TextD,SizeOf(ParaWer.TextD),Stl);
-                   if (ParaWer.Nummer>0) and (ParaWer.deaktiviert=0)
-                     then st:=Strip(Stl[0])                                     //MD 12.10.2012
-                     else st:='';
-                   SensorikStl.Add(st);  // die Stelle ergibt die Nummer, Leerstellen bleiben weg
-                 end;
-             end;
-         FreeAndNil(fs);
+         if Assigned(fParaListPtr)
+         then begin
+           for I := 0 to fParaListPtr.Count - 1
+           do begin
+             mWerParaExPtr := TWerParaEx(fParaListPtr[i]);
+
+             if (mWerParaExPtr.Nummer>0)
+             then st:= mWerParaExPtr.TextD
+             else st:='';
+
+             SensorikStl.Add(st);
+           end;//for
+         end else
+         begin
+           calls.OpenParaWer(ListNr,fs);
+           if fs<>nil
+             then
+               begin
+                 LoadParaWer(0,ParaWer,fs);
+                 GetStlFromBuffer(ParaWer.TextD,SizeOf(ParaWer.TextD),Stl);       //MD 12.10.2012
+                 ListName:=Strip(Stl[0]);                                         //MD 12.10.2012
+                 SensorikStl.Add('');
+                 Stl.Clear;                                                       //MD 12.10.2012
+                 SensorikStl.Add('');
+                 for sn:=1 to (fs.Size div Sizeof(ParaWer))-1 do
+                   begin
+                     LoadParaWer(sn,ParaWer,fs);
+                     GetStlFromBuffer(ParaWer.TextD,SizeOf(ParaWer.TextD),Stl);
+                     if (ParaWer.Nummer>0) and (ParaWer.deaktiviert=0)
+                       then st:=Strip(Stl[0])                                     //MD 12.10.2012
+                       else st:='';
+                     SensorikStl.Add(st);  // die Stelle ergibt die Nummer, Leerstellen bleiben weg
+                   end;
+               end;
+           FreeAndNil(fs);
+         end;//if
+
          i:=ValNr(SuchStr);
-         if (i>0) and (i<SensorikStl.Count)
-           then SuchFeld.Text:=Strip(SensorikStl[i]);
+
+         if (i>0)
+         and (i<SensorikStl.Count)
+         then SuchFeld.Text:=Strip(SensorikStl[i]);
+
          Label2.Caption:=ListName;
          SuchfeldKeyUp(nil,w,[]);
        end;
@@ -437,27 +462,48 @@ var MerkNr,mx : integer;
     procedure SensorikSuche;
     var st,sh : string;
         sn,z : integer;
+        mWerParaEx: TWerParaEx;
     begin
+      mWerParaEx := nil;
       sh:=Strip(Suchfeld.Text);
       if sh='*' then sh:='';
       sh:=Copy(NoUmlaute(sh),1,16);
       z:=0;
       for sn:=0 to SensorikStl.Count-1 do
-        begin
-          st:=NoUmlaute(SensorikStl[sn]);
-          if Length(st)>0
-          then  // nur belegte Felder anzeigen
-          if BedingtesCompare(sh,st)
-            then
-              begin
-                SuchGrid.Cells[0,z]:=Stri(sn);
-                SuchGrid.Cells[1,z]:=Strip(SensorikStl[sn]);
-                if sn>mx then mx:=sn;
-                z:=z+1;
-              end;
-          if (MerkNr<>ZaehlNr) or (z=SuchGrid.RowCount) then break;
+      begin
+        st:=NoUmlaute(SensorikStl[sn]);
+        if Length(st)>0
+        then  // nur belegte Felder anzeigen
+        if BedingtesCompare(sh,st)
+        then begin
+          if(Assigned(fParaListPtr))
+          then begin
+            if(fParaListPtr is TWerParaListe)
+            then mWerParaEx := (fParaListPtr as TWerParaListe).FindTextD(Trim(Strip(SensorikStl[sn]))) as TWerParaEx;
+          end;//if
+
+          if(Assigned(mWerParaEx))
+          then
+          begin
+            SuchGrid.Cells[0,z]:= StrI(mWerParaEx.SatzNr);
+            SuchGrid.Cells[1,z]:= mWerParaEx.TextD;
+          end else
+          begin
+            SuchGrid.Cells[0,z]:=Stri(sn);
+            SuchGrid.Cells[1,z]:=Strip(SensorikStl[sn]);
+          end;//if
+
+          if sn>mx then mx:=sn;
+          z:=z+1;
         end;
-      if z<12 then z:=12;
+
+        if (MerkNr<>ZaehlNr) or (z=SuchGrid.RowCount)
+        then break;
+      end;//for
+
+      if z<12
+      then z:=12;
+
       SuchGrid.RowCount:=z;
     end;
     procedure PollenanalyseSuche;
