@@ -138,7 +138,7 @@ begin
   TreeView.Items.Clear;
   mTreeNode := TreeView.Items.AddObjectFirst(nil,ListName,Ptr(0)); // 0. Stufe = Anker
 
-  for I := 0 to aFixParaList.Count - 1
+  for I := aFixParaList.Count - 1 downto 0
   do begin
     mFixParaPtr := aFixParaList[i] as TFixPara;
     TreeView.Items.AddChildObjectFirst( mTreeNode
