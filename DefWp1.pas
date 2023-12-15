@@ -14,7 +14,7 @@ interface
 uses
   Windows, Messages, SysUtils, Classes, Graphics, Controls, Forms, Dialogs,
   ComCtrls, StdCtrls, ExtCtrls, Buttons, ImgList,
-  Typen, Calls,Sonstig,NeuFrage,NetzIO,DruFrage, Grids, DirOutln, Menus, JvExExtCtrls, JvRadioGroup, uParaWerEx;
+  Typen, Calls,Sonstig,NeuFrage,NetzIO,DruFrage, Grids, DirOutln, Menus, JvExExtCtrls, JvRadioGroup, uParaWerEx, JvExComCtrls, JvListView, JvExStdCtrls, JvListBox, JvExGrids, JvStringGrid;
 
 type
   TWertParameterAuswahl = class(TForm)
@@ -88,7 +88,7 @@ type
 
 implementation
 
-uses Druck1, Funktion, Film, InfoText, DefWP2, Match;
+uses Druck1, Funktion, Film, InfoText, DefWP2, Match, JclStrings;
 
 {$R *.DFM}
 
@@ -136,14 +136,12 @@ begin
   TreeView.RightClickSelect:=true;
   TreeView.Items.Clear;
   mTreeNode := TreeView.Items.AddObjectFirst(nil,ListName,Ptr(0)); // 0. Stufe = Anker
-
-  for I := 0 to aWerParaListe.Count - 1
+  for i := aWerParaListe.Count - 1 downto 0
   do begin
     mWerParaPtr := aWerParaListe[i] as TWerParaEx;
     TreeView.Items.AddChildObjectFirst( mTreeNode
                                        ,IntToStr(mWerParaPtr.Nummer) +
                                         ' ' + Trim(mWerParaPtr.TextD)
-//                                        '   '+ Trim(Strip(mWerParaPtr.LadisParaFix.Vorgaben.Einheit))
                                        ,Ptr(mWerParaPtr.Nummer));
   end;//for
 
