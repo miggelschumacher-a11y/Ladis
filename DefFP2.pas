@@ -203,6 +203,9 @@ begin
   if CheckZugriff(108)then
   begin
     SaveParaFix(snr,Data,fs);
+    MessageAllForms(cRefreshFixPara,
+                    [] // Alle aktiven Formulare
+                    );
   end;
 end;
 
@@ -218,7 +221,13 @@ begin
   if snr>0
    then
     if (StrCmp(Merk,Data,SizeOf(Data))<>0) and CheckZugriff(108)
-      then SaveParaFix(snr,Data,fs);     // aktuellen Wert abspeichern
+    then begin
+      SaveParaFix(snr,Data,fs);     // aktuellen Wert abspeichern
+       MessageAllForms(cRefreshFixPara,
+                       [] // Alle aktiven Formulare
+                       );
+
+    end;
   Close;
 end;
 

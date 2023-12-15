@@ -82,6 +82,8 @@ type
     fs: TFilestream;
     procedure AddPara(aLadisParaFix: ParaFixType; aSatzNr: Integer);
     procedure BuildTreeView(aFixParaList: TFixParaList);
+  protected
+    procedure OnRefreshFixPara(var Msg : TMessage);message cRefreshFixPara;
   public
     Data: ParaFixType;
     procedure Lade;
@@ -416,7 +418,17 @@ var Prg : TMatchAuswahl;
     n1 : TTreeNode;
 begin
   Application.CreateForm(TMatchAuswahl,Prg);
-  Prg.Init(10,ListNr);
+
+  if(TStatus(rdgStatus.ItemIndex) = TStatus.aktiv)
+  then begin
+    fAktiveFixParaList.SortHierarchie;
+    Prg.Init(10,ListNr,fAktiveFixParaList);
+  end
+  else begin
+    fInAktiveFixParaList.SortHierarchie;
+    Prg.Init(10,ListNr,fInAktiveFixParaList);
+  end;//if
+
   Prg.ShowModal;
   n1:=TreeView.TopItem.getFirstChild;
   while n1<>nil do
@@ -471,6 +483,11 @@ begin
   if(TStatus(rdgStatus.ItemIndex) = TStatus.aktiv)
   then BuildTreeView(fAktiveFixParaList)
   else BuildTreeView(fInAktiveFixParaList)
+end;
+
+procedure TFixParameterAuswahl.OnRefreshFixPara(var Msg: TMessage);
+begin
+  AnzeigeRefresh(nil);
 end;
 
 procedure TFixParameterAuswahl.rdgStatusClick(Sender: TObject);

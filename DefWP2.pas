@@ -149,9 +149,6 @@ end;
 
 procedure TParaWerEingabe.JobAustragen(Sender: TObject; var Action: TCloseAction);
 begin
-  MessageAllForms(cRefreshParaWerEingabe,
-                 [] // Alle offenen Formulare
-                 );
   FreeAndNil(fs);
   MerkScreenPosition(self,WFix.Liefer2Koord);
   Application.OnHint:=MerkHint;
@@ -165,7 +162,7 @@ procedure TParaWerEingabe.SaveButtonClick(Sender: TObject);
 begin
   Encode;
   SaveParaWer(snr,Data,fs);     // aktuelle Lohnart abspeichern
-  MessageAllForms(cRefreshParaWerEingabe,
+  MessageAllForms(cRefreshWerPara,
                  [] // Alle offenen Formulare
                  );
 end;
@@ -183,7 +180,12 @@ begin
   then
     if (StrCmp(Merk,Data,SizeOf(Data))<>0)
     and CheckZugriff(95)
-    then SaveParaWer(snr,Data,fs);     // aktuellen Wert abspeichern
+    then begin
+      SaveParaWer(snr,Data,fs);     // aktuellen Wert abspeichern
+      MessageAllForms(cRefreshWerPara,
+                      [] // Alle offenen Formulare
+                      );
+    end;
   Close;
 end;
 

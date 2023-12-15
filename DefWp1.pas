@@ -63,7 +63,7 @@ type
     procedure SpeedButton1Click(Sender: TObject);
     procedure rdgStatusClick(Sender: TObject);
   protected
-    procedure OnRefreshParaWerEingabe(var Msg : TMessage);message cRefreshParaWerEingabe;
+    procedure OnRefreshWerPara(var Msg : TMessage);message cRefreshWerPara;
   private
     type
       TStatus = ( aktiv, inaktiv);
@@ -615,7 +615,7 @@ begin
 //  StlD.Free;                                                                    //MD 12.10.2012
 end;
 
-procedure TWertParameterAuswahl.OnRefreshParaWerEingabe(var Msg: TMessage);
+procedure TWertParameterAuswahl.OnRefreshWerPara(var Msg: TMessage);
 begin
   AnzeigeRefresh(nil);
 end;

@@ -259,6 +259,7 @@ begin
   if CheckZugriffT(92)=false then exit;
   Encode;
   SaveParaVar(nr,Data,fs);
+
 end;
 
 procedure TParaVarEingabe.SaveButtonClick(Sender: TObject);
