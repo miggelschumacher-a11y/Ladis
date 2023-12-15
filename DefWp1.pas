@@ -62,6 +62,8 @@ type
     procedure FormDestroy(Sender: TObject);
     procedure SpeedButton1Click(Sender: TObject);
     procedure rdgStatusClick(Sender: TObject);
+  protected
+    procedure OnRefreshParaWerEingabe(var Msg : TMessage);message cRefreshParaWerEingabe;
   private
     type
       TStatus = ( aktiv, inaktiv);
@@ -326,8 +328,8 @@ begin
   AnzeigeArt:=0;
   Namesort:=1;
 
-  fAktiveListe.SortHierarchie;
-  fInAktiveListe.SortHierarchie;
+  fAktiveListe.SortTextD;
+  fInAktiveListe.SortTextD;
 
   if(TStatus(rdgStatus.ItemIndex) = TStatus.aktiv)
   then BuildTreeView(fAktiveListe)
@@ -609,6 +611,11 @@ begin
 //  StlD.Free;                                                                    //MD 12.10.2012
 end;
 
+procedure TWertParameterAuswahl.OnRefreshParaWerEingabe(var Msg: TMessage);
+begin
+  AnzeigeRefresh(nil);
+end;
+
 procedure TWertParameterAuswahl.rdgStatusClick(Sender: TObject);
 begin
   if(TStatus(rdgStatus.ItemIndex) = TStatus.aktiv)
@@ -636,7 +643,8 @@ begin
 end;
 
 procedure TWertParameterAuswahl.SatzEingabe(Nr:integer);
-var Prg : TParaWerEingabe;
+var
+  Prg : TParaWerEingabe;
 begin
   try
     Application.CreateForm(TParaWerEingabe,Prg);

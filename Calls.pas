@@ -11353,15 +11353,11 @@ end;
 
 procedure MessageAllForms(aMessage : Cardinal; aExcludeForms : array of THandle; aUsePostMessage : Boolean = true);
 var
-  i : Integer;
   mMessage : TMessage;
 begin
   FillChar(mMessage,SizeOf(mMessage),0);
   mMessage.Msg := aMessage;
-  for i := 0 to Screen.FormCount-1 do
-  begin
-    MessageAllForms(mMessage, aExcludeForms, aUsePostMessage);
-  end;
+  MessageAllForms(mMessage, aExcludeForms, aUsePostMessage);
 end;
 
 procedure MessageAllForms(aMessage : TMessage; aExcludeForms : array of THandle; aUsePostMessage : Boolean = true);

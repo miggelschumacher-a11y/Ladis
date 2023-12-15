@@ -1090,8 +1090,10 @@ begin
    22: ErgebnistextSuche;
    23: AnalysenSucheOhneStruktur;                                               //MD 30.10.2012
   end;
-  if mx>0
-    then SuchGrid.ColWidths[0]:=9*Length(Stri(mx));
+
+  if (mx>0)
+  and not Assigned(fParaListPtr)
+  then SuchGrid.ColWidths[0]:=9*Length(Stri(mx));
 end;
 
 procedure TMatchAuswahl.SuchGridDblClick(Sender: TObject);

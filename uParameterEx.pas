@@ -212,7 +212,7 @@ begin
 //  s2 := Copy(aPara2.TextD + Space(10),1,10)+Stri(aPara2.SatzNr);
   s1 := aPara1.TextD + Stri(aPara1.SatzNr);
   s2 := aPara2.TextD + Stri(aPara2.SatzNr);
-  result := CompareStr(s1,s2);
+  result := CompareStr(s2,s1);
 end;
 
 {
@@ -236,7 +236,7 @@ end;
 }
 function TParaListe.TParaSortTextD.Compare(const aPara1, aPara2: IParameter): Integer;
 begin
-  result := CompareStr(aPara1.TextD,aPara2.TextD);
+  result := CompareStr(aPara2.TextD,aPara1.TextD);
 end;
 
 
