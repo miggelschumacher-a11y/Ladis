@@ -39,8 +39,7 @@ type
     procedure Abbruch(Sender: TObject);
     procedure SetFeld(Sender : TWinControl; PageInd: integer; InpArt : byte);
     procedure LInput(Sender: TObject; var Key: Char);
-    procedure MerkeKeyDown(Sender: TObject; var Key: Word;
-                           Shift: TShiftState);
+    procedure MerkeKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure DoShowHint(Sender: TObject);
     procedure Checkinput(Sender: TObject; Control:integer);
     procedure JobEintragen(Sender: TObject);
@@ -49,18 +48,16 @@ type
     procedure SaveButtonClick(Sender: TObject);
     procedure FormDeactivate(Sender: TObject);
   private
-    { Private-Deklarationen }
-    NetJobNr : byte;  // eine Unique-Variable zur internen Unterscheidung
-    MaxIn : integer;  // Zähler für Eingabe-Felder
-    InArr : InArrType;
-    MerkHint : TNotifyEvent;
-    snr   : integer;  // als Such- und Blätter-Merker
-    Merk  : ParaVarType;
-    ListNr : integer;
+    NetJobNr: Byte;
+    MaxIn: Integer;
+    InArr: InArrType;
+    MerkHint: TNotifyEvent;
+    snr: Integer;
+    Merk: ParaVarType;
+    ListNr: Integer;
   public
-    { Public-Deklarationen }
-    Data  : ParaVarType;
-    fs : TFilestream;
+    Data: ParaVarType;
+    fs: TFilestream;
   end;
 
 
@@ -70,144 +67,13 @@ uses Druck1, Funktion;
 
 {$R *.DFM}
 
-procedure TParaVarEingabe.SetFeld(Sender : TWinControl;
-                           PageInd: integer;
-                           InpArt : byte);
-begin
-  MaxIn:=MaxIn+1;
-  InArr[MaxIn].Sender:=Sender;
-  InArr[MaxIn].PageIndex:=PageInd;
-  InArr[MaxIn].InputArt:=InpArt;
-  InArr[0].InputArt:=MaxIn;
-end;
-
-procedure TParaVarEingabe.Load(nr:integer);
-begin
-  LoadParaVar(nr,Data,fs);
-  Decode;
-end;
-
-procedure TParaVarEingabe.Save(nr:integer);
-begin
-  if Data.Nummer=0 then exit;
-  if nr=0 then exit;
-  if CheckZugriffT(92)=false then exit;
-  Encode;
-  SaveParaVar(nr,Data,fs);
-end;
-
-procedure TParaVarEingabe.Decode;
-var Stl: TStringList;                                                           //MD 17.10.2012
-begin
-  Stl:=TStringList.Create;
-  GetStlfromBuffer(Data.TextD, SizeOf(Data.TextD),Stl);                         //MD 17.10.2012
-  TextD.Lines.Clear;                                                            //MD 17.10.2012
-  TextD.Lines.AddStrings(Stl);                                                  //MD 17.10.2012
-  Stl.Clear;                                                                    //MD 17.10.2012
-  GetStlfromBuffer(Data.TextE, SizeOf(Data.TextE),Stl);                         //MD 17.10.2012
-  TextE.Lines.Clear;                                                            //MD 17.10.2012
-  TextE.Lines.AddStrings(Stl);                                                  //MD 17.10.2012
-  Stl.Clear;                                                                    //MD 17.10.2012
-  Deaktiviert.Checked:=Data.deaktiviert=1;
-  Fixiert.Checked:=Data.rwFlag=1;
-  Stl.Free;                                                                     //MD 17.10.2012
-end;
-
-procedure TParaVarEingabe.Encode;
-var Stl: TStringList;                                                           //MD 17.10.2012
-begin
-  Data.Nummer:=snr;                                                             //MD 17.10.2012
-  Stl:= TStringList.Create;                                                     //MD 17.10.2012
-  Stl.Clear;                                                                    //MD 17.10.2012
-  Stl.AddStrings(TextD.Lines);                                                  //MD 17.10.2012
-  SetStlToBuffer(Data.TextD,Sizeof(Data.TextD),Stl);                            //MD 17.10.2012
-  Stl.Clear;                                                                    //MD 17.10.2012
-  Stl.AddStrings(TextE.Lines);                                                  //MD 17.10.2012
-  SetStlToBuffer(Data.TextE,Sizeof(Data.TextE),Stl);                            //MD 17.10.2012
-  Stl.Free;                                                                     //MD 17.10.2012
-  Data.deaktiviert:=0;
-  if Deaktiviert.Checked then Data.deaktiviert:=1;
-  Data.rwFlag:=0;
-  if Fixiert.Checked then Data.rwFlag:=1;
-end;
-
-procedure TParaVarEingabe.JobEintragen(Sender: TObject);
-begin
-  {$I *.txt}
-  fs:=nil;
-  MerkHint:=Application.OnHint;
-  NetJobNr:=AddJob(self,gx('1360:Feste Parameter Eingabe'),1);
-  if NetJobNr=0
-    then begin Close; exit; end;    // kein weiterer Platz für neue Jobs
-  SetScreenPosition(self,WFix.Liefer2Koord,NetJobNr);
-  if Fix.FixData.Technisch
-    then StatusZeile.Panels[2].Text:=gx('1361:Job ')+stri(NetJobNr);
-end;
-
-procedure TParaVarEingabe.JobAustragen(Sender: TObject; var Action: TCloseAction);
-begin
-  FreeAndNil(fs);
-  MerkScreenPosition(self,WFix.Liefer2Koord);
-  Application.OnHint:=MerkHint;
-  DelJob(NetJobNr);
-  if snr=0
-    then Action:=caHide    // nur Auswahl durchführen
-    else Action:=caFree;
-end;
-
-procedure TParaVarEingabe.SaveButtonClick(Sender: TObject);
-begin
-  Encode;
-  SaveParaVar(snr,Data,fs);     // aktuelle Lohnart abspeichern
-end;
-
+{
+************************************************************************************************************************************************************************************************************************************************* TParaVarEingabe **************************************************************************************************************************************************************************************************************************************************
+}
 procedure TParaVarEingabe.Abbruch(Sender: TObject);
 begin
   StatusZeile.Panels.Items[0].Text:='';
   Close;
-end;
-
-procedure TParaVarEingabe.Fertig(Sender: TObject);
-begin
-  Encode;
-  if snr>0
-   then
-    if (StrCmp(Merk,Data,SizeOf(Data))<>0) and CheckZugriff(92)
-      then SaveParaVar(snr,Data,fs);     // aktuellen Wert abspeichern
-  Close;
-end;
-
-procedure TParaVarEingabe.Run(aListNr,LaNr:integer);
-var Stl: TStringList;                                                           //MD 17.10.2012
-begin
-  ListNr:=aListNr;
-  Stl:= TStringList.Create;                                                     //MD 17.10.2012
-  if LaNr=0
-    then snr:=0       // im Daten-Auswahlfeld für Suchfunktionen
-    else snr:=LaNr;    // ohne Übersetzungstabelle
-  OpenParaVar(ListNr,fs);
-  LoadParaVar(0,Data,fs);
-  GetStlfromBuffer(Data.TextD,sizeOf(Data.TextD),stl);                          //MD 17.10.2012
-  Caption:=Stri(ListNr)+': '+Strip(Stl[0]);  // Art der Liste                   //MD 17.10.2012
-  LoadParaVar(snr,Data,fs);
-  Data.Nummer:=LaNr;
-  InfoLabel.Caption:=gx('1362:Satznummer: ')+Stri(snr);
-  Decode;
-
-  MaxIn:=0;
-  SetFeld(TextD,-1,0);
-  SetFeld(TextE,-1,0);
-
-  SetFeld(OkButton,-1,0);
-  SetFeld(ErrButton,-1,0);
-
-  ActiveControl:=TextD;
-  StatusZeile.Panels.Items[1].Text:='';
-
-  Merk:=Data;
-  if snr>0
-    then Show;  // Anzeigen und Eingeben, falls echte Eingabe
-  Stl.Free;                                                                     //MD 17.10.2012
 end;
 
 procedure TParaVarEingabe.Checkinput(Sender: TObject; Control:integer);
@@ -247,23 +113,54 @@ begin
   ActiveControl:=InArr[AktIn].Sender;
 end;
 
-procedure TParaVarEingabe.LInput(Sender: TObject; var Key: Char);
+procedure TParaVarEingabe.Decode;
+var Stl: TStringList;                                                           //MD 17.10.2012
 begin
-  KeyInput(GetInArt(Sender,InArr),Key);
-end;
-
-procedure TParaVarEingabe.MerkeKeyDown(Sender: TObject; var Key: Word;
-                                  Shift: TShiftState);
-var control : integer;
-begin
-  IMerkeKeyDown(Sender,Key,Shift);
-  KeyinControl(GetInArt(Sender,InArr),control);
-  if control>0 then begin key:=0; Checkinput(Sender,control); end;
+  Stl:=TStringList.Create;
+  GetStlfromBuffer(Data.TextD, SizeOf(Data.TextD),Stl);                         //MD 17.10.2012
+  TextD.Lines.Clear;                                                            //MD 17.10.2012
+  TextD.Lines.AddStrings(Stl);                                                  //MD 17.10.2012
+  Stl.Clear;                                                                    //MD 17.10.2012
+  GetStlfromBuffer(Data.TextE, SizeOf(Data.TextE),Stl);                         //MD 17.10.2012
+  TextE.Lines.Clear;                                                            //MD 17.10.2012
+  TextE.Lines.AddStrings(Stl);                                                  //MD 17.10.2012
+  Stl.Clear;                                                                    //MD 17.10.2012
+  Deaktiviert.Checked:=Data.deaktiviert=1;
+  Fixiert.Checked:=Data.rwFlag=1;
+  Stl.Free;                                                                     //MD 17.10.2012
 end;
 
 procedure TParaVarEingabe.DoShowHint(Sender: TObject);
 begin
   StatusZeile.Panels[1].Text:=Application.Hint;
+end;
+
+procedure TParaVarEingabe.Encode;
+var Stl: TStringList;                                                           //MD 17.10.2012
+begin
+  Data.Nummer:=snr;                                                             //MD 17.10.2012
+  Stl:= TStringList.Create;                                                     //MD 17.10.2012
+  Stl.Clear;                                                                    //MD 17.10.2012
+  Stl.AddStrings(TextD.Lines);                                                  //MD 17.10.2012
+  SetStlToBuffer(Data.TextD,Sizeof(Data.TextD),Stl);                            //MD 17.10.2012
+  Stl.Clear;                                                                    //MD 17.10.2012
+  Stl.AddStrings(TextE.Lines);                                                  //MD 17.10.2012
+  SetStlToBuffer(Data.TextE,Sizeof(Data.TextE),Stl);                            //MD 17.10.2012
+  Stl.Free;                                                                     //MD 17.10.2012
+  Data.deaktiviert:=0;
+  if Deaktiviert.Checked then Data.deaktiviert:=1;
+  Data.rwFlag:=0;
+  if Fixiert.Checked then Data.rwFlag:=1;
+end;
+
+procedure TParaVarEingabe.Fertig(Sender: TObject);
+begin
+  Encode;
+  if snr>0
+   then
+    if (StrCmp(Merk,Data,SizeOf(Data))<>0) and CheckZugriff(92)
+      then SaveParaVar(snr,Data,fs);     // aktuellen Wert abspeichern
+  Close;
 end;
 
 procedure TParaVarEingabe.FormActivate(Sender: TObject);
@@ -279,5 +176,106 @@ begin
   ShowHint:=false;
 end;
 
+procedure TParaVarEingabe.JobAustragen(Sender: TObject; var Action: TCloseAction);
+begin
+  FreeAndNil(fs);
+  MerkScreenPosition(self,WFix.Liefer2Koord);
+  Application.OnHint:=MerkHint;
+  DelJob(NetJobNr);
+  if snr=0
+    then Action:=caHide    // nur Auswahl durchführen
+    else Action:=caFree;
+end;
+
+procedure TParaVarEingabe.JobEintragen(Sender: TObject);
+begin
+  {$I *.txt}
+  fs:=nil;
+  MerkHint:=Application.OnHint;
+  NetJobNr:=AddJob(self,gx('1360:Feste Parameter Eingabe'),1);
+  if NetJobNr=0
+    then begin Close; exit; end;    // kein weiterer Platz für neue Jobs
+  SetScreenPosition(self,WFix.Liefer2Koord,NetJobNr);
+  if Fix.FixData.Technisch
+    then StatusZeile.Panels[2].Text:=gx('1361:Job ')+stri(NetJobNr);
+end;
+
+procedure TParaVarEingabe.LInput(Sender: TObject; var Key: Char);
+begin
+  KeyInput(GetInArt(Sender,InArr),Key);
+end;
+
+procedure TParaVarEingabe.Load(Nr:integer);
+begin
+  LoadParaVar(nr,Data,fs);
+  Decode;
+end;
+
+procedure TParaVarEingabe.MerkeKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+var control : integer;
+begin
+  IMerkeKeyDown(Sender,Key,Shift);
+  KeyinControl(GetInArt(Sender,InArr),control);
+  if control>0 then begin key:=0; Checkinput(Sender,control); end;
+end;
+
+procedure TParaVarEingabe.Run(aListNr,LaNr:integer);
+var Stl: TStringList;                                                           //MD 17.10.2012
+begin
+  ListNr:=aListNr;
+  Stl:= TStringList.Create;                                                     //MD 17.10.2012
+  if LaNr=0
+    then snr:=0       // im Daten-Auswahlfeld für Suchfunktionen
+    else snr:=LaNr;    // ohne Übersetzungstabelle
+  OpenParaVar(ListNr,fs);
+  LoadParaVar(0,Data,fs);
+  GetStlfromBuffer(Data.TextD,sizeOf(Data.TextD),stl);                          //MD 17.10.2012
+  Caption:=Stri(ListNr)+': '+Strip(Stl[0]);  // Art der Liste                   //MD 17.10.2012
+  LoadParaVar(snr,Data,fs);
+  Data.Nummer:=LaNr;
+  InfoLabel.Caption:=gx('1362:Satznummer: ')+Stri(snr);
+  Decode;
+
+  MaxIn:=0;
+  SetFeld(TextD,-1,0);
+  SetFeld(TextE,-1,0);
+
+  SetFeld(OkButton,-1,0);
+  SetFeld(ErrButton,-1,0);
+
+  ActiveControl:=TextD;
+  StatusZeile.Panels.Items[1].Text:='';
+
+  Merk:=Data;
+  if snr>0
+    then Show;  // Anzeigen und Eingeben, falls echte Eingabe
+  Stl.Free;                                                                     //MD 17.10.2012
+end;
+
+procedure TParaVarEingabe.Save(Nr:integer);
+begin
+  if Data.Nummer=0 then exit;
+  if nr=0 then exit;
+  if CheckZugriffT(92)=false then exit;
+  Encode;
+  SaveParaVar(nr,Data,fs);
+end;
+
+procedure TParaVarEingabe.SaveButtonClick(Sender: TObject);
+begin
+  Encode;
+  SaveParaVar(snr,Data,fs);     // aktuelle Lohnart abspeichern
+end;
+
+procedure TParaVarEingabe.SetFeld(Sender : TWinControl; PageInd: integer; InpArt : byte);
+begin
+  MaxIn:=MaxIn+1;
+  InArr[MaxIn].Sender:=Sender;
+  InArr[MaxIn].PageIndex:=PageInd;
+  InArr[MaxIn].InputArt:=InpArt;
+  InArr[0].InputArt:=MaxIn;
+end;
+
 {s.d.g.}
 end.
+

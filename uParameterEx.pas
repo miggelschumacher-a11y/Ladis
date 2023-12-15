@@ -196,7 +196,7 @@ end;
 }
 function TParaListe.TParaSortAktivStatus.Compare(const aPara1, aPara2: IParameter): Integer;
 begin
-  result := aPara2.Deaktiviert - aPara1.Deaktiviert;
+  result := aPara1.Deaktiviert - aPara2.Deaktiviert;
 end;
 
 {
@@ -206,13 +206,13 @@ function TParaListe.TParaSortHierarchie.Compare(const aPara1, aPara2: IParameter
 var
   s1, s2: string;
 begin
-//  s1 := Copy(NoUmlaute(aPara1.TextD)+Space(10),1,10)+Stri(aPara1.SatzNr);
-//  s2 := Copy(NoUmlaute(aPara2.TextD)+Space(10),1,10)+Stri(aPara2.SatzNr);
+  s1 := Copy(NoUmlaute(aPara1.TextD)+Space(10),1,10)+Stri(aPara1.SatzNr);
+  s2 := Copy(NoUmlaute(aPara2.TextD)+Space(10),1,10)+Stri(aPara2.SatzNr);
 //  s1 := Copy(aPara1.TextD + Space(10),1,10)+Stri(aPara1.SatzNr);
 //  s2 := Copy(aPara2.TextD + Space(10),1,10)+Stri(aPara2.SatzNr);
-  s1 := aPara1.TextD + Stri(aPara1.SatzNr);
-  s2 := aPara2.TextD + Stri(aPara2.SatzNr);
-  result := CompareStr(s2,s1);
+//  s1 := aPara1.TextD + Stri(aPara1.SatzNr);
+//  s2 := aPara2.TextD + Stri(aPara2.SatzNr);
+  result := CompareStr(s1,s2);
 end;
 
 {
@@ -220,7 +220,7 @@ end;
 }
 function TParaListe.TParaSortNummer.Compare(const aPara1, aPara2: IParameter): Integer;
 begin
-  result := aPara2.Nummer - aPara1.Nummer;
+  result := aPara1.Nummer - aPara2.Nummer;
 end;
 
 {
@@ -228,7 +228,7 @@ end;
 }
 function TParaListe.TParaSortSatzNr.Compare(const aPara1, aPara2: IParameter): Integer;
 begin
-  result := aPara2.SatzNr - aPara1.SatzNr;
+  result := aPara1.SatzNr - aPara2.SatzNr;
 end;
 
 {
@@ -236,7 +236,7 @@ end;
 }
 function TParaListe.TParaSortTextD.Compare(const aPara1, aPara2: IParameter): Integer;
 begin
-  result := CompareStr(aPara2.TextD,aPara1.TextD);
+  result := CompareStr(aPara1.TextD,aPara2.TextD);
 end;
 
 

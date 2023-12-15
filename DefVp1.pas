@@ -7,13 +7,13 @@
 //Historie:
 //MD 17.10.2012 Änderung der Feldlängen von "TextD" und "TextE"
 
-unit DefVP1;
+unit DefVp1;
 
 interface
 
 uses
   Windows, Messages, SysUtils, Classes, Graphics, Controls, Forms, Dialogs,
-  ComCtrls, StdCtrls, ExtCtrls, Buttons, ImgList,
+  ComCtrls, StdCtrls, ExtCtrls, Buttons, ImgList, uParaVarEx,
   Typen, Calls,Sonstig,NeuFrage,NetzIO,DruFrage, Grids, DirOutln, Menus;
 
 type
@@ -41,7 +41,7 @@ type
     procedure Checkinput(Sender: TObject; Control:integer);
     procedure MerkeKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure Beenden(Sender: TObject);
-    function  SuchSelected : integer;
+    function SuchSelected: Integer;
     procedure NeuButtonClick(Sender: TObject);
     procedure JobEintragen(Sender: TObject);
     procedure JobAustragen(Sender: TObject; var Action: TCloseAction);
@@ -53,25 +53,21 @@ type
     procedure TreeViewClick(Sender: TObject);
     procedure NumSortClick(Sender: TObject);
     procedure AnzeigeRefresh(Sender: TObject);
-    procedure TreeViewContextPopup(Sender: TObject; MousePos: TPoint;
-      var Handled: Boolean);
-    procedure DruButtonMouseDown(Sender: TObject; Button: TMouseButton;
-      Shift: TShiftState; X, Y: Integer);
+    procedure TreeViewContextPopup(Sender: TObject; MousePos: TPoint; var Handled: Boolean);
+    procedure DruButtonMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
     procedure FormResize(Sender: TObject);
     procedure MatchClick(Sender: TObject);
   private
-    { Private-Deklarationen }
-    NetJobNr : byte;  // eine Unique-Variable zur internen Unterscheidung
-    MerkHint : TNotifyEvent;
-    Anzeigeart : integer;
-    ErneutAnzeigen: boolean;
-    ListNr : integer;
-    ListName : string;
-    MerkSelected : integer;
-    fs : TFilestream;
+    NetJobNr: Byte;
+    MerkHint: TNotifyEvent;
+    Anzeigeart: Integer;
+    ErneutAnzeigen: Boolean;
+    ListNr: Integer;
+    ListName: string;
+    MerkSelected: Integer;
+    fs: TFilestream;
   public
-    { Public-Deklarationen }
-    Data : ParaVarType;
+    Data: ParaVarType;
   end;
 
 
@@ -80,6 +76,24 @@ implementation
 uses Druck1, Funktion, Film, InfoText, DefVP2, Match;
 
 {$R *.DFM}
+
+{
+*********************************************************************************************************************************************************************************************************************************************** TVarParameterAuswahl ***********************************************************************************************************************************************************************************************************************************************
+}
+procedure TVarParameterAuswahl.AnzeigeRefresh(Sender: TObject);
+begin
+  ErneutAnzeigen:=false;
+  case Anzeigeart of
+   1 : NumSortClick(Sender);
+   //: AlphaSortClick(Sender);
+   else Hierarchie(Sender);
+  end;
+end;
+
+procedure TVarParameterAuswahl.Beenden(Sender: TObject);
+begin
+  Close;
+end;
 
 procedure TVarParameterAuswahl.Checkinput(Sender: TObject; Control:integer);
 begin
@@ -90,105 +104,6 @@ begin
     208 : MatchClick(nil);
     216 : CheckJobChange(NetJobNr);
     311 : Print;
-  end;
-end;
-
-procedure TVarParameterAuswahl.MerkeKeyDown(Sender: TObject; var Key: Word;
-                             Shift: TShiftState);
-var control : integer;
-begin
-  IMerkeKeyDown(Sender,Key,Shift);
-  KeyinControl(8,control);
-  if control>0 then begin key:=0; Checkinput(Sender,control); end;
-end;
-
-procedure TVarParameterAuswahl.JobEintragen(Sender: TObject);
-begin
-  {$I *.txt}
-  fs:=nil;
-  MerkHint:=Application.OnHint;
-  NetJobNr:=AddJob(self,gx('1336:Definition Variable Parameter - Auswahl'),0);
-  ErneutAnzeigen:=false;
-  if NetJobNr=0
-    then begin Close; exit; end;    // kein weiterer Platz für neue Jobs
-  SetScreenPosSize(self,WFix.DefFp1Koord,WFix.DefFp1KoGross,NetJobNr);
-end;
-
-procedure TVarParameterAuswahl.JobAustragen(Sender: TObject; var Action: TCloseAction);
-begin
-  FreeAndNil(fs);
-  MerkScreenPosSize(self,WFix.DefFp1Koord,WFix.DefFp1KoGross);
-  Application.OnHint:=MerkHint;
-  DelJob(NetJobNr);
-  Action:=caFree;
-end;
-
-procedure TVarParameterAuswahl.Beenden(Sender: TObject);
-begin
-  Close;
-end;
-
-function TVarParameterAuswahl.SuchSelected : integer;
-begin
-  Result:=integer(TreeView.Selected.Data);
-end;
-
-procedure TVarParameterAuswahl.Run(aListNr:integer);
-var Stl: TStringList;                                                           //MD 17.10.2012
-begin
-  Stl:= TStringList.Create;                                                     //MD 17.10.2012
-  Stl.Clear;                                                                    //MD 17.10.2012
-  ListNr:=aListNr;
-  OpenParaVar(ListNr,fs);
-  LoadParaVar(0,Data,fs);
-  GetStlfromBuffer(Data.TextD, SizeOf(Data.TextD),Stl);                         //MD 17.10.2012
-  ListName:=Strip(Stl[0]);                                                      //MD 17.10.2012
-  Stl.Free;                                                                     //MD 17.10.2012
-  ListName:=Strip(Data.TextD);
-  Caption:=Stri(ListNr)+': '+ListName;
-  Anzeigeart:=0;
-  AnzeigeRefresh(nil);
-  Show;
-  ActiveControl:=TreeView;
-  MerkSelected:=0;
-end;
-
-procedure TVarParameterAuswahl.NeuButtonClick(Sender: TObject);
-var sn,NeuNr : integer;
-    Stl: TStringList;                                                           //MD 17.10.2012
-begin
-  if CheckZugriffT(92)=false then exit;
-  NeuNr:=0;
-  Stl:= TStringList.Create;                                                     //MD 17.10.2012
-  for sn:=1 to (fs.Size div Sizeof(Data))-1 do
-    begin
-      LoadParaVar(sn,Data,fs);
-      if Data.Nummer=0
-        then begin NeuNr:=sn; break; end;
-    end;
-  if NeuNr=0
-    then NeuNr:=fs.Size div Sizeof(Data);  // hinten anfügen
-  Clear(Data,Sizeof(Data));
-  Stl.Clear;                                                                    //MD 17.10.2012
-  Data.Nummer:=NeuNr;
-  Stl.Add('?');                                                                 //MD 17.10.2012
-  SetStlToBuffer(Data.TextD,Sizeof(Data.TextD),Stl);                            //MD 17.10.2012
-  SetStlToBuffer(Data.TextE,Sizeof(Data.TextE),Stl);                            //MD 17.10.2012
-  SaveParaVar(NeuNr,Data,fs);
-  SatzEingabe(NeuNr);
-  //AnzeigeRefresh(Sender);
-  ErneutAnzeigen:=true;
-end;
-
-procedure TVarParameterAuswahl.SatzEingabe(Nr:integer);
-var Prg : TParaVarEingabe;
-begin
-  try
-    Application.CreateForm(TParaVarEingabe,Prg);
-    Prg.Run(ListNr,Nr);
-  except
-    ZurInfo(gx('1337:Die Parametereingabe ist z.Zt. nicht möglich. Nicht genügend Speicher vorhanden.')+#13+
-            gx('1338:Schließen Sie einige Fenster und versuchen es danach erneut.'));
   end;
 end;
 
@@ -308,12 +223,32 @@ begin
   Einzelliste;
 end;
 
+procedure TVarParameterAuswahl.DruButtonMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+begin
+  case Button of
+   mbRight : begin
+               if Sender=DruButton then Print;
+             end;
+  end;
+end;
+
 procedure TVarParameterAuswahl.FormActivate(Sender: TObject);
 begin
   Application.OnHint:=Nil;
   Main.AktStat(gx('1351:Feste Parameter - Auswahl'));
   if ErneutAnzeigen
     then AnzeigeRefresh(Sender);
+end;
+
+procedure TVarParameterAuswahl.FormResize(Sender: TObject);
+begin
+  if Width<210 then Width:=220;
+  if Height<200 then Height:=200;
+  Panel1.Width:=ClientWidth-1;
+  TreeView.Width:=Panel1.Width;
+  TreeView.Height:=ClientHeight-TreeView.Top-1;
+  HelpButton.Left:=Panel1.Width-62;
+  EndButton.Left:=Panel1.Width-30;
 end;
 
 procedure TVarParameterAuswahl.Hierarchie(Sender: TObject);
@@ -381,22 +316,75 @@ begin
   Delay(0);
 end;
 
-procedure TVarParameterAuswahl.TreeViewClick(Sender: TObject);
-var j : integer;
+procedure TVarParameterAuswahl.JobAustragen(Sender: TObject; var Action: TCloseAction);
 begin
-  if Sender=Aendern
-    then
-      begin
-        if MerkSelected=0
-          then j:=SuchSelected
-          else j:=MerkSelected;      // in Popup gemerkten Wert holen
-      end
-    else j:=SuchSelected;
-  MerkSelected:=0;
-  if j>0
-    then SatzEingabe(j)
-    else
-      if j=-1 then NeuButtonClick(Sender);  // "Neuen Datensatz" ausgewählt
+  FreeAndNil(fs);
+  MerkScreenPosSize(self,WFix.DefFp1Koord,WFix.DefFp1KoGross);
+  Application.OnHint:=MerkHint;
+  DelJob(NetJobNr);
+  Action:=caFree;
+end;
+
+procedure TVarParameterAuswahl.JobEintragen(Sender: TObject);
+begin
+  {$I *.txt}
+  fs:=nil;
+  MerkHint:=Application.OnHint;
+  NetJobNr:=AddJob(self,gx('1336:Definition Variable Parameter - Auswahl'),0);
+  ErneutAnzeigen:=false;
+  if NetJobNr=0
+    then begin Close; exit; end;    // kein weiterer Platz für neue Jobs
+  SetScreenPosSize(self,WFix.DefFp1Koord,WFix.DefFp1KoGross,NetJobNr);
+end;
+
+procedure TVarParameterAuswahl.MatchClick(Sender: TObject);
+var Prg : TMatchAuswahl;
+    n1 : TTreeNode;
+begin
+  Application.CreateForm(TMatchAuswahl,Prg);
+  Prg.Init(11,ListNr);
+  Prg.ShowModal;
+  n1:=TreeView.TopItem.getFirstChild;
+  while n1<>nil do
+    if Integer(n1.Data)=Prg.SuchNummer
+      then begin n1.Expand(true); n1.Selected:=true; n1.MakeVisible; break; end
+      else n1:=n1.GetNext;
+  Prg.Free;
+end;
+
+procedure TVarParameterAuswahl.MerkeKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+var control : integer;
+begin
+  IMerkeKeyDown(Sender,Key,Shift);
+  KeyinControl(8,control);
+  if control>0 then begin key:=0; Checkinput(Sender,control); end;
+end;
+
+procedure TVarParameterAuswahl.NeuButtonClick(Sender: TObject);
+var sn,NeuNr : integer;
+    Stl: TStringList;                                                           //MD 17.10.2012
+begin
+  if CheckZugriffT(92)=false then exit;
+  NeuNr:=0;
+  Stl:= TStringList.Create;                                                     //MD 17.10.2012
+  for sn:=1 to (fs.Size div Sizeof(Data))-1 do
+    begin
+      LoadParaVar(sn,Data,fs);
+      if Data.Nummer=0
+        then begin NeuNr:=sn; break; end;
+    end;
+  if NeuNr=0
+    then NeuNr:=fs.Size div Sizeof(Data);  // hinten anfügen
+  Clear(Data,Sizeof(Data));
+  Stl.Clear;                                                                    //MD 17.10.2012
+  Data.Nummer:=NeuNr;
+  Stl.Add('?');                                                                 //MD 17.10.2012
+  SetStlToBuffer(Data.TextD,Sizeof(Data.TextD),Stl);                            //MD 17.10.2012
+  SetStlToBuffer(Data.TextE,Sizeof(Data.TextE),Stl);                            //MD 17.10.2012
+  SaveParaVar(NeuNr,Data,fs);
+  SatzEingabe(NeuNr);
+  //AnzeigeRefresh(Sender);
+  ErneutAnzeigen:=true;
 end;
 
 procedure TVarParameterAuswahl.NumSortClick(Sender: TObject);
@@ -439,18 +427,62 @@ begin
   Delay(0);
 end;
 
-procedure TVarParameterAuswahl.AnzeigeRefresh(Sender: TObject);
+procedure TVarParameterAuswahl.Run(aListNr:integer);
+var Stl: TStringList;                                                           //MD 17.10.2012
 begin
-  ErneutAnzeigen:=false;
-  case Anzeigeart of
-   1 : NumSortClick(Sender);
-   //: AlphaSortClick(Sender);
-   else Hierarchie(Sender);
+  Stl:= TStringList.Create;                                                     //MD 17.10.2012
+  Stl.Clear;                                                                    //MD 17.10.2012
+  ListNr:=aListNr;
+  OpenParaVar(ListNr,fs);
+  LoadParaVar(0,Data,fs);
+  GetStlfromBuffer(Data.TextD, SizeOf(Data.TextD),Stl);                         //MD 17.10.2012
+  ListName:=Strip(Stl[0]);                                                      //MD 17.10.2012
+  Stl.Free;                                                                     //MD 17.10.2012
+  ListName:=Strip(Data.TextD);
+  Caption:=Stri(ListNr)+': '+ListName;
+  Anzeigeart:=0;
+  AnzeigeRefresh(nil);
+  Show;
+  ActiveControl:=TreeView;
+  MerkSelected:=0;
+end;
+
+procedure TVarParameterAuswahl.SatzEingabe(Nr:integer);
+var Prg : TParaVarEingabe;
+begin
+  try
+    Application.CreateForm(TParaVarEingabe,Prg);
+    Prg.Run(ListNr,Nr);
+  except
+    ZurInfo(gx('1337:Die Parametereingabe ist z.Zt. nicht möglich. Nicht genügend Speicher vorhanden.')+#13+
+            gx('1338:Schließen Sie einige Fenster und versuchen es danach erneut.'));
   end;
 end;
 
-procedure TVarParameterAuswahl.TreeViewContextPopup(Sender: TObject;
-  MousePos: TPoint; var Handled: Boolean);
+function TVarParameterAuswahl.SuchSelected: Integer;
+begin
+  Result:=integer(TreeView.Selected.Data);
+end;
+
+procedure TVarParameterAuswahl.TreeViewClick(Sender: TObject);
+var j : integer;
+begin
+  if Sender=Aendern
+    then
+      begin
+        if MerkSelected=0
+          then j:=SuchSelected
+          else j:=MerkSelected;      // in Popup gemerkten Wert holen
+      end
+    else j:=SuchSelected;
+  MerkSelected:=0;
+  if j>0
+    then SatzEingabe(j)
+    else
+      if j=-1 then NeuButtonClick(Sender);  // "Neuen Datensatz" ausgewählt
+end;
+
+procedure TVarParameterAuswahl.TreeViewContextPopup(Sender: TObject; MousePos: TPoint; var Handled: Boolean);
 begin
   MerkSelected:=SuchSelected;
   Aendern.Enabled:=MerkSelected<>0;
@@ -458,41 +490,6 @@ begin
   Handled:=false;
 end;
 
-procedure TVarParameterAuswahl.DruButtonMouseDown(Sender: TObject;
-  Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
-begin
-  case Button of
-   mbRight : begin
-               if Sender=DruButton then Print;
-             end;
-  end;
-end;
-
-procedure TVarParameterAuswahl.FormResize(Sender: TObject);
-begin
-  if Width<210 then Width:=220;
-  if Height<200 then Height:=200;
-  Panel1.Width:=ClientWidth-1;
-  TreeView.Width:=Panel1.Width;
-  TreeView.Height:=ClientHeight-TreeView.Top-1;
-  HelpButton.Left:=Panel1.Width-62;
-  EndButton.Left:=Panel1.Width-30;
-end;
-
-procedure TVarParameterAuswahl.MatchClick(Sender: TObject);
-var Prg : TMatchAuswahl;
-    n1 : TTreeNode;
-begin
-  Application.CreateForm(TMatchAuswahl,Prg);
-  Prg.Init(11,ListNr);
-  Prg.ShowModal;
-  n1:=TreeView.TopItem.getFirstChild;
-  while n1<>nil do
-    if Integer(n1.Data)=Prg.SuchNummer
-      then begin n1.Expand(true); n1.Selected:=true; n1.MakeVisible; break; end
-      else n1:=n1.GetNext;
-  Prg.Free;
-end;
-
 {s.d.g.}
 end.
+

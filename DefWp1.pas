@@ -328,8 +328,8 @@ begin
   AnzeigeArt:=0;
   Namesort:=1;
 
-  fAktiveListe.SortTextD;
-  fInAktiveListe.SortTextD;
+  fAktiveListe.SortHierarchie;
+  fInAktiveListe.SortHierarchie;
 
   if(TStatus(rdgStatus.ItemIndex) = TStatus.aktiv)
   then BuildTreeView(fAktiveListe)
@@ -489,8 +489,14 @@ begin
   Application.CreateForm(TMatchAuswahl,Prg);
   try
     if(TStatus(rdgStatus.ItemIndex) = TStatus.aktiv)
-    then Prg.Init(12,ListNr,fAktiveListe)
-    else Prg.Init(12,ListNr,fInAktiveListe);
+    then begin
+      fAktiveListe.SortHierarchie;
+      Prg.Init(12,ListNr,fAktiveListe)
+    end else
+    begin
+      fInAktiveListe.SortHierarchie;
+      Prg.Init(12,ListNr,fInAktiveListe);
+    end;//if
 
     Prg.ShowModal;
     n1:=TreeView.TopItem.getFirstChild;

@@ -99,9 +99,6 @@ var w : word;
 begin
   fParaListPtr := aParaListe;
 
-  if Assigned(fParaListPtr)
-  then fParaListPtr.SortTextD;
-
   Suchart:=Art;
   st:=Strip(SuchStr);
   Stl:= TStringList.Create;
