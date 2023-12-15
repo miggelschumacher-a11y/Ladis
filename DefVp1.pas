@@ -66,6 +66,8 @@ type
     ListName: string;
     MerkSelected: Integer;
     fs: TFilestream;
+    fAktiveParaListe: TVarParaExListe;
+    fInAktiveParaListe: TVarParaExListe;
   public
     Data: ParaVarType;
   end;
@@ -318,6 +320,8 @@ end;
 
 procedure TVarParameterAuswahl.JobAustragen(Sender: TObject; var Action: TCloseAction);
 begin
+  fAktiveParaListe.Free;
+  fInAktiveParaListe.Free;
   FreeAndNil(fs);
   MerkScreenPosSize(self,WFix.DefFp1Koord,WFix.DefFp1KoGross);
   Application.OnHint:=MerkHint;
@@ -328,6 +332,8 @@ end;
 procedure TVarParameterAuswahl.JobEintragen(Sender: TObject);
 begin
   {$I *.txt}
+  fAktiveParaListe:= TVarParaExListe.Create;
+  fInAktiveParaListe: TVarParaExListe.Create;
   fs:=nil;
   MerkHint:=Application.OnHint;
   NetJobNr:=AddJob(self,gx('1336:Definition Variable Parameter - Auswahl'),0);
@@ -492,4 +498,5 @@ end;
 
 {s.d.g.}
 end.
+
 
