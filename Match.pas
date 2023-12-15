@@ -31,11 +31,13 @@ type
       Shift: TShiftState);
     procedure SuchfeldEnter(Sender: TObject);
     procedure FormResize(Sender: TObject);
+    procedure FormDestroy(Sender: TObject);
   private
     { Private-Deklarationen }
     SuchArt : integer;
     ZaehlNr : integer;
     fParaListPtr : TParaListe;
+    procedure FuelleSensorikListe();
   public
     { Public-Deklarationen }
     SuchStr : string;
@@ -62,6 +64,7 @@ end;
 procedure TMatchAuswahl.FormCreate(Sender: TObject);
 begin
   {$I *.txt}
+  SensorikStl := TStringlist.Create;
   Left:=(Screen.Width-Width) div 2;
   Top:=(Screen.Height-Height) div 2;
   SuchGrid.Hint:=gx('2172:|Mit Enter übernehmen Sie diese Auswahl');
@@ -75,8 +78,12 @@ begin
   //Clear(SuchStrukturIp,Sizeof(SuchStrukturIp));
   ActiveControl:=Suchfeld;
   SuchGrid.Color:=clLtGray;
-  SensorikStl:=nil;
   ListName:='';
+end;
+
+procedure TMatchAuswahl.FormDestroy(Sender: TObject);
+begin
+  SensorikStl.Free;
 end;
 
 procedure TMatchAuswahl.FormClose(Sender: TObject; var Action: TCloseAction);
@@ -95,9 +102,12 @@ var w : word;
     ParaWer : ParaWerType;
     Stl     : TStringList;
 //    Ergebnis: ErgTextType;
-    mWerParaExPtr: TWerParaEx;
+    //mWerParaExPtr: TWerParaEx;
+//    mWerParaExPtr: IParameter;
+
 begin
   fParaListPtr := aParaListe;
+  SensorikStl.Clear;
 
   Suchart:=Art;
   st:=Strip(SuchStr);
@@ -162,24 +172,28 @@ begin
          SuchfeldKeyUp(nil,w,[]);
        end;
    10: begin
-         SensorikStl:=TStringlist.Create;
-         calls.OpenParaFix(ListNr,fs);
-         if fs<>nil
-           then
-             begin
-               LoadParaFix(0,ParaFix,fs);
-               ListName:=Strip(ParaFix.TextD);
-               SensorikStl.Add('');
-               for sn:=1 to (fs.Size div Sizeof(ParaFix))-1 do
-                 begin
-                   LoadParaFix(sn,ParaFix,fs);
-                   if (ParaFix.Nummer>0) and (ParaFix.deaktiviert=0)
-                     then st:=Strip(ParaFix.TextD)
-                     else st:='';
-                   SensorikStl.Add(st);  // die Stelle ergibt die Nummer, Leerstellen bleiben weg
-                 end;
-             end;
-         FreeAndNil(fs);
+         if Assigned(fParaListPtr)
+         then FuelleSensorikListe()
+         else begin
+           calls.OpenParaFix(ListNr,fs);
+           if fs<>nil
+             then
+               begin
+                 LoadParaFix(0,ParaFix,fs);
+                 ListName:=Strip(ParaFix.TextD);
+                 SensorikStl.Add('');
+                 for sn:=1 to (fs.Size div Sizeof(ParaFix))-1 do
+                   begin
+                     LoadParaFix(sn,ParaFix,fs);
+                     if (ParaFix.Nummer>0) and (ParaFix.deaktiviert=0)
+                       then st:=Strip(ParaFix.TextD)
+                       else st:='';
+                     SensorikStl.Add(st);  // die Stelle ergibt die Nummer, Leerstellen bleiben weg
+                   end;
+               end;
+           FreeAndNil(fs);
+         end;//if
+
          i:=ValNr(SuchStr);
          if (i>0) and (i<SensorikStl.Count)
            then SuchFeld.Text:=Strip(SensorikStl[i]);
@@ -187,7 +201,6 @@ begin
          SuchfeldKeyUp(nil,w,[]);
        end;
    11: begin
-         SensorikStl:=TStringlist.Create;
          calls.OpenParaVar(ListNr,fs);
          if fs<>nil
            then
@@ -215,21 +228,9 @@ begin
          SuchfeldKeyUp(nil,w,[]);
        end;
    12: begin
-         SensorikStl:=TStringlist.Create;
          if Assigned(fParaListPtr)
-         then begin
-           for I := 0 to fParaListPtr.Count - 1
-           do begin
-             mWerParaExPtr := TWerParaEx(fParaListPtr[i]);
-
-             if (mWerParaExPtr.Nummer>0)
-             then st:= mWerParaExPtr.TextD
-             else st:='';
-
-             SensorikStl.Add(st);
-           end;//for
-         end else
-         begin
+         then FuelleSensorikListe()
+         else begin
            calls.OpenParaWer(ListNr,fs);
            if fs<>nil
              then
@@ -279,7 +280,6 @@ begin
          SuchfeldKeyUp(nil,w,[]);
        end;
    15: begin
-         SensorikStl:=TStringlist.Create;
          SensorikStl.Add('');
          for i:=1 to 99 do
            begin
@@ -300,7 +300,6 @@ begin
          SuchfeldKeyUp(nil,w,[]);
        end;
    16: begin
-         SensorikStl:=TStringlist.Create;
          SensorikStl.Add('');
          for i:=1 to 99 do
            begin
@@ -321,7 +320,6 @@ begin
          SuchfeldKeyUp(nil,w,[]);
        end;
    17: begin
-         SensorikStl:=TStringlist.Create;
          SensorikStl.Add('');
          for i:=1 to 99 do
            begin
@@ -342,7 +340,6 @@ begin
          SuchfeldKeyUp(nil,w,[]);
        end;
    29..31: begin
-         SensorikStl:=TStringlist.Create;
          case SuchArt of                     {##}
           11 : st:='POHEFE.TXT';
           12 : st:='POSTAERK.TXT';
@@ -399,7 +396,6 @@ begin
          SuchfeldKeyUp(nil,w,[]);
        end;
    20: begin
-         SensorikStl:=TStringlist.Create;
          st:=NormDirVz+'POLLEN.TXT';        //##
          if FileExists(st)
            then SensorikStl.LoadFromFile(st);
@@ -410,7 +406,6 @@ begin
          SuchfeldKeyUp(nil,w,[]);
        end;
    21: begin
-         SensorikStl:=TStringlist.Create;
          st:=NormDirVz+'SENSOR1.TXT';    //##
          if FileExists(st)
            then SensorikStl.LoadFromFile(st);
@@ -1200,6 +1195,24 @@ begin
   if Height<235 then Height:=235;
   SuchGrid.Width:=Width-22;
   SuchGrid.Height:=ClientHeight-SuchGrid.Top-8;
+end;
+
+procedure TMatchAuswahl.FuelleSensorikListe();
+var
+  s : string;
+  i : integer;
+  mParaPtr: IParameter;
+begin
+  SensorikStl.Clear;
+  for I := 0 to fParaListPtr.Count - 1
+  do begin
+    mParaPtr := fParaListPtr[i];
+    if (mParaPtr.Nummer>0)
+    then s:= mParaPtr.TextD
+    else s:='';
+
+    SensorikStl.Add(s);
+  end;//for
 end;
 
 {s. d. g.}
