@@ -11,7 +11,6 @@ type
     fParaWer: ParaWerType;
     fSatzNr: Integer;
   public
-    destructor Destroy; override;
     function GetDeaktiviert: Byte; stdcall;
     function GetNummer: Integer; stdcall;
     function GetrwFlag: Byte; stdcall;
@@ -47,14 +46,6 @@ uses
 {
 **************************************************************************************************************************************************************************************************************************************************** TWerParaEx ****************************************************************************************************************************************************************************************************************************************************
 }
-destructor TWerParaEx.Destroy;
-var
-  i : integer;
-begin
-  i := 0;
-  inherited Destroy;
-end;
-
 function TWerParaEx.GetDeaktiviert: Byte;
 begin
   result := fParaWer.deaktiviert;
@@ -120,7 +111,7 @@ end;
 }
 function TWerParaListe.FindTextD(const aSuchTextD: string; aSorted: Boolean = false): IParameter;
 var
-  mWerParaEx : TWerParaEx;
+  mWerParaEx : IParameter;
   mWerParaListe: TWerParaListe;
 begin
   mWerParaListe := TWerParaListe.Create();

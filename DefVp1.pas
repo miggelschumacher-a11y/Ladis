@@ -333,7 +333,7 @@ procedure TVarParameterAuswahl.JobEintragen(Sender: TObject);
 begin
   {$I *.txt}
   fAktiveParaListe:= TVarParaExListe.Create;
-  fInAktiveParaListe: TVarParaExListe.Create;
+  fInAktiveParaListe:= TVarParaExListe.Create;
   fs:=nil;
   MerkHint:=Application.OnHint;
   NetJobNr:=AddJob(self,gx('1336:Definition Variable Parameter - Auswahl'),0);

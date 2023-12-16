@@ -126,6 +126,7 @@ end;
 
 function TParaListe.FindTextD(aSuchObject: IParameter; aSorted: Boolean = false): IParameter;
 begin
+  // Call overloaded Method
   result := FindTextD(aSuchObject,self,aSorted);
 end;
 
