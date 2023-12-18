@@ -71,12 +71,12 @@ end;
 
 function TParaVarEx.GetTextD: string;
 begin
-  result := ParaVar.TextD;
+  result := Trim(ParaVar.TextD);
 end;
 
 function TParaVarEx.GetTextE: string;
 begin
-  result := ParaVar.TextE;
+  result := Trim(ParaVar.TextE);
 end;
 
 procedure TParaVarEx.SetDeaktiviert(Value: Byte);

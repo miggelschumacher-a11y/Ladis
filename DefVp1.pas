@@ -14,7 +14,7 @@ interface
 uses
   Windows, Messages, SysUtils, Classes, Graphics, Controls, Forms, Dialogs,
   ComCtrls, StdCtrls, ExtCtrls, Buttons, ImgList, uParaVarEx,
-  Typen, Calls,Sonstig,NeuFrage,NetzIO,DruFrage, Grids, DirOutln, Menus;
+  Typen, Calls,Sonstig,NeuFrage,NetzIO,DruFrage, Grids, DirOutln, Menus, JvExExtCtrls, JvRadioGroup;
 
 type
   TVarParameterAuswahl = class(TForm)
@@ -37,6 +37,8 @@ type
     DelButton: TSpeedButton;
     Aktualisieren1: TMenuItem;
     MEnde: TMenuItem;
+    rdgStatus: TJvRadioGroup;
+    SpeedButton1: TSpeedButton;
     procedure Run(aListNr:integer);
     procedure Checkinput(Sender: TObject; Control:integer);
     procedure MerkeKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
@@ -49,14 +51,19 @@ type
     procedure DrButtonClick(Sender: TObject);
     procedure FormActivate(Sender: TObject);
     procedure SatzEingabe(Nr:integer);
-    procedure Hierarchie(Sender: TObject);
     procedure TreeViewClick(Sender: TObject);
-    procedure NumSortClick(Sender: TObject);
+    procedure Hierarchie(Sender: TObject);
     procedure AnzeigeRefresh(Sender: TObject);
+    procedure NumSortClick(Sender: TObject);
     procedure TreeViewContextPopup(Sender: TObject; MousePos: TPoint; var Handled: Boolean);
     procedure DruButtonMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
     procedure FormResize(Sender: TObject);
     procedure MatchClick(Sender: TObject);
+    procedure SpeedButton1Click(Sender: TObject);
+    procedure rdgStatusClick(Sender: TObject);
+  private
+    type
+      TStatus = (aktiv, inaktiv);
   private
     NetJobNr: Byte;
     MerkHint: TNotifyEvent;
@@ -68,8 +75,13 @@ type
     fs: TFilestream;
     fAktiveParaListe: TVarParaExListe;
     fInAktiveParaListe: TVarParaExListe;
+    procedure AddPara(aLadisParaVar: ParaVarType; aSatzNr: Integer);
+    procedure BuildTreeView(mVarParaExListe: TVarParaExListe);
+  protected
+    procedure OnRefreshVarPara(var Msg : TMessage); message cRefreshVarPara;
   public
     Data: ParaVarType;
+    procedure Lade;
   end;
 
 
@@ -82,9 +94,23 @@ uses Druck1, Funktion, Film, InfoText, DefVP2, Match;
 {
 *********************************************************************************************************************************************************************************************************************************************** TVarParameterAuswahl ***********************************************************************************************************************************************************************************************************************************************
 }
+procedure TVarParameterAuswahl.AddPara(aLadisParaVar: ParaVarType; aSatzNr: Integer);
+var
+  mParaVarEx : TParaVarEx;
+begin
+  mParaVarEx := TParaVarEx.Create();
+  mParaVarEx.SatzNr := aSatzNr;
+  mParaVarEx.ParaVar := aLadisParaVar;
+
+  if(aLadisParaVar.deaktiviert = 0)
+  then fAktiveParaListe.Add(mParaVarEx)
+  else fInAktiveParaListe.Add(mParaVarEx);
+end;
+
 procedure TVarParameterAuswahl.AnzeigeRefresh(Sender: TObject);
 begin
   ErneutAnzeigen:=false;
+  Lade();
   case Anzeigeart of
    1 : NumSortClick(Sender);
    //: AlphaSortClick(Sender);
@@ -95,6 +121,34 @@ end;
 procedure TVarParameterAuswahl.Beenden(Sender: TObject);
 begin
   Close;
+end;
+
+procedure TVarParameterAuswahl.BuildTreeView(mVarParaExListe: TVarParaExListe);
+var
+  i: Integer;
+  mTreeNode : TTreeNode;
+  mVarParaPtr : TParaVarEx;
+begin
+  TreeView.Items.BeginUpdate;
+  TreeView.ReadOnly:=true;
+  TreeView.Indent:=12;
+  TreeView.RightClickSelect:=true;
+  TreeView.Items.Clear;
+  mTreeNode := TreeView.Items.AddObjectFirst(nil,ListName,Ptr(0)); // 0. Stufe = Anker
+
+  for I := mVarParaExListe.Count - 1 downto 0
+  do begin
+    mVarParaPtr:= mVarParaExListe [i] as TParaVarEx;
+    TreeView.Items.AddChildObjectFirst( mTreeNode
+                                       ,IntToStr(mVarParaPtr.Nummer) + ' ' + Trim(mVarParaPtr.TextD)
+                                       ,Ptr(mVarParaPtr.Nummer));
+  end;//for
+
+  TreeView.Items.AddChildObjectFirst(mTreeNode,gx('1268:<Neuer Parameter>'),Ptr(-1)); // 1. Unterstufe
+  mTreeNode.Expand(true);  // vollständig aufblättern
+  TreeView.Items.Item[0].Selected:=true;
+  TreeView.TopItem:=TreeView.Items.GetFirstNode;
+  TreeView.Items.EndUpdate;
 end;
 
 procedure TVarParameterAuswahl.Checkinput(Sender: TObject; Control:integer);
@@ -254,68 +308,14 @@ begin
 end;
 
 procedure TVarParameterAuswahl.Hierarchie(Sender: TObject);
-var mx,sn,nr,NameSort : integer;
-    n1 : TTreeNode;
-    Info : TInfoTextanzeige;
-    Stl, StlD, StlE : TStringlist;                                              //MD 17.10.2012
 begin
-  AnzeigeArt:=0; Namesort:=1;
-  TreeView.Items.BeginUpdate;
-  //Visible:=false;
-  Application.CreateForm(TInfoTextanzeige,Info);
-  Info.SetMax(100,'');
-  TreeView.ReadOnly:=true;
-  TreeView.Indent:=12;
-  TreeView.RightClickSelect:=true;
-  TreeView.Items.Clear;
-          Stl:=TStringlist.Create;
-          StlD:=TStringlist.Create;                                             //MD 17.10.2012
-          StlE:=TStringlist.Create;                                             //MD 17.10.2012
-          for sn:=1 to (fs.Size div Sizeof(Data))-1 do
-            begin
-              LoadParaVar(sn,Data,fs);
-              if Data.Nummer>0
-                then
-                  begin
-                    GetStlFromBuffer(Data.TextD,SizeOf(Data.TextD),StlD);       //MD 17.10.2012
-                    GetStlFromBuffer(Data.TextE,SizeOf(Data.TextE),StlE);       //MD 17.10.2012
-                    case Namesort of
-                      1 : Stl.Add(Copy(NoUmlaute(StlD[0])+Space(10),1,10)+Stri(sn));    //MD 17.10.2012
-                      2 : Stl.Add(Copy(NoUmlaute(StlE[0])+Space(10),1,10)+Stri(sn));    //MD 17.10.2012
-                      else Stl.Add(Rights('            '+Stri(sn),10)+Stri(sn));
-                    end;
-                    StlD.Clear;                                                 //MD 17.10.2012
-                    StlE.Clear;                                                 //MD 17.10.2012
-                  end;
-            end;
-          Stl.Sort;
-  mx:=fs.Size div Sizeof(Data);
-  n1:=TreeView.Items.AddObjectFirst(nil,ListName,Ptr(0)); // 0. Stufe = Anker
-  Info.SetMax(mx div 4,gx('1352:Es sind ')+Stri(mx-1)+gx('1353: Parameter gespeichert'));
-  for sn:=Stl.Count-1 downto 0 do
-    begin
-      nr:=ValNr(Copy(Stl[sn],11,8));
-      LoadParaVar(nr,Data,fs);
-      if (sn and $03)=$03 then Info.Up;
-      if Data.Nummer>0
-        then
-          Begin                                                                 //MD 17.10.2012
-            GetStlFromBuffer(Data.TextD,SizeOf(Data.TextD),StlD);               //MD 17.10.2012
-            TreeView.Items.AddChildObjectFirst(n1,Stri(Data.Nummer)+' '+
-                                             Strip(StlD[0]),Ptr(Data.Nummer));  //MD 17.10.2012
-            StlD.Clear;
-          End;                                                                  //MD 17.10.2012
-    end;
-  TreeView.Items.AddChildObjectFirst(n1,gx('1354:<Neuer Parameter>'),Ptr(-1)); // 1. Unterstufe
-  n1.Expand(true);  // vollständig aufblättern
-  Stl.Free;
-  StlD.Free;                                                                    //MD 17.10.2012
-  StlE.Free;                                                                    //MD 17.10.2012
-  Info.Close;
-  TreeView.Items.Item[0].Selected:=true;
-  TreeView.TopItem:=TreeView.Items.GetFirstNode;
-  TreeView.Items.EndUpdate;
-  Delay(0);
+  Anzeigeart := 0;
+  fAktiveParaListe.SortHierarchie;
+  fInAktiveParaListe.SortHierarchie;
+
+  if(TStatus(rdgStatus.ItemIndex) = TStatus.aktiv)
+  then BuildTreeView(fAktiveParaListe)
+  else BuildTreeView(fInAktiveParaListe)
 end;
 
 procedure TVarParameterAuswahl.JobAustragen(Sender: TObject; var Action: TCloseAction);
@@ -343,12 +343,54 @@ begin
   SetScreenPosSize(self,WFix.DefFp1Koord,WFix.DefFp1KoGross,NetJobNr);
 end;
 
+procedure TVarParameterAuswahl.Lade;
+var mx,sn : integer;
+    Info : TInfoTextanzeige;
+begin
+  fAktiveParaListe.Clear;
+  fInAktiveParaListe.Clear;
+
+  Application.CreateForm(TInfoTextanzeige,Info);
+  try
+    mx:=fs.Size div Sizeof(Data);
+    Info.SetMax(100,'');
+    Info.SetMax(mx div 4,gx('1269:Es sind ')+Stri(mx-1)+gx('1270: Parameter gespeichert'));
+
+    for sn:=(fs.Size div Sizeof(Data))-1 downto 1 do
+    begin
+      LoadParaVar(sn,Data,fs);
+      if (sn and $03)=$03
+      then Info.Up;
+
+      if (Data.Nummer>0)
+      then AddPara(Data,sn);
+    end;
+  finally
+    Info.Close;
+  end;
+
+  if(TStatus(rdgStatus.ItemIndex) = TStatus.aktiv)
+  then BuildTreeView(fAktiveParaListe)
+  else BuildTreeView(fInAktiveParaListe)
+end;
+
 procedure TVarParameterAuswahl.MatchClick(Sender: TObject);
 var Prg : TMatchAuswahl;
     n1 : TTreeNode;
 begin
   Application.CreateForm(TMatchAuswahl,Prg);
-  Prg.Init(11,ListNr);
+
+  if(TStatus(rdgStatus.ItemIndex) = TStatus.aktiv)
+  then begin
+    fAktiveParaListe.SortHierarchie;
+    Prg.Init(11,ListNr,fAktiveParaListe);
+  end
+  else begin
+    fInAktiveParaListe.SortHierarchie;
+    Prg.Init(11,ListNr,fInAktiveParaListe);
+  end;//if
+
+
   Prg.ShowModal;
   n1:=TreeView.TopItem.getFirstChild;
   while n1<>nil do
@@ -394,43 +436,26 @@ begin
 end;
 
 procedure TVarParameterAuswahl.NumSortClick(Sender: TObject);
-var mx,sn : integer;
-    n1 : TTreeNode;
-    Info : TInfoTextanzeige;
-    StlD : TStringList;                                                         //MD 17.10.2012
 begin
   AnzeigeArt:=1;
-  TreeView.Items.BeginUpdate;
-  Application.CreateForm(TInfoTextanzeige,Info);
-  Info.SetMax(100,'');
-  TreeView.ReadOnly:=true;
-  TreeView.Indent:=12;
-  TreeView.RightClickSelect:=true;
-  TreeView.Items.Clear;
-  StlD:= TStringList.Create;                                                    //MD 17.10.2012
-  mx:=fs.Size div Sizeof(Data);
-  n1:=TreeView.Items.AddObjectFirst(nil,ListName,Ptr(0)); // 0. Stufe = Anker
-  Info.SetMax(mx div 4,gx('1355:Es sind ')+Stri(mx-1)+gx('1356: Parameter gespeichert'));
-  for sn:=(fs.Size div Sizeof(Data))-1 downto 1 do
-    begin
-      LoadParaVar(sn,Data,fs);
-      if (sn and $03)=$03 then Info.Up;
-      if Data.Nummer>0
-        then
-          Begin                                                                 //MD 17.10.2012
-            GetStlFromBuffer(Data.TextD,SizeOf(Data.TextD),StlD);               //MD 17.10.2012
-            TreeView.Items.AddChildObjectFirst(n1,Stri(Data.Nummer)+' '+
-                                             Strip(StlD[0]),Ptr(Data.Nummer));  //MD 17.10.2012
-            StlD.Clear;
-          End;
-    end;
-  TreeView.Items.AddChildObjectFirst(n1,gx('1357:<Neuer Parameter>'),Ptr(-1)); // 1. Unterstufe
-  n1.Expand(true);  // vollständig aufblättern
-  TreeView.TopItem:=TreeView.Items.GetFirstNode;
-  Info.Close;
-  TreeView.Items.EndUpdate;
-  StlD.Free;                                                                    //MD 17.10.2012
-  Delay(0);
+  fAktiveParaListe.SortNummer;
+  fInAktiveParaListe.SortNummer;
+
+  if(TStatus(rdgStatus.ItemIndex) = TStatus.aktiv)
+  then BuildTreeView(fAktiveParaListe)
+  else BuildTreeView(fInAktiveParaListe)
+end;
+
+procedure TVarParameterAuswahl.OnRefreshVarPara(var Msg : TMessage);
+begin
+  AnzeigeRefresh(nil);
+end;
+
+procedure TVarParameterAuswahl.rdgStatusClick(Sender: TObject);
+begin
+  if(TStatus(rdgStatus.ItemIndex) = TStatus.aktiv)
+  then BuildTreeView(fAktiveParaListe)
+  else BuildTreeView(fInAktiveParaListe);
 end;
 
 procedure TVarParameterAuswahl.Run(aListNr:integer);
@@ -463,6 +488,11 @@ begin
     ZurInfo(gx('1337:Die Parametereingabe ist z.Zt. nicht möglich. Nicht genügend Speicher vorhanden.')+#13+
             gx('1338:Schließen Sie einige Fenster und versuchen es danach erneut.'));
   end;
+end;
+
+procedure TVarParameterAuswahl.SpeedButton1Click(Sender: TObject);
+begin
+  AnzeigeRefresh(nil);
 end;
 
 function TVarParameterAuswahl.SuchSelected: Integer;
@@ -498,5 +528,11 @@ end;
 
 {s.d.g.}
 end.
+
+
+
+
+
+
 
 

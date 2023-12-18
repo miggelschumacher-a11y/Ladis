@@ -77,7 +77,7 @@ type
 
       TSortByListNrSatzNr = class(TComparer<IParameter>)
       public
-        function Compare(const aSuchPara, aSuchPara2: IParameter): Integer; override;
+        function Compare(const aSuchPara1, aSuchPara2: IParameter): Integer; override;
       end;
 
       TParaSortHierarchie = class(TComparer<IParameter>)
@@ -375,8 +375,8 @@ function TParaListe.TParaSortHierarchie.Compare(const aPara1, aPara2: IParameter
 var
   s1, s2: string;
 begin
-  s1 := Copy(NoUmlaute(aPara1.TextD)+Space(10),1,10)+Stri(aPara1.SatzNr);
-  s2 := Copy(NoUmlaute(aPara2.TextD)+Space(10),1,10)+Stri(aPara2.SatzNr);
+  s1 := Copy(NoUmlaute(Trim(aPara1.TextD))+Space(10),1,10)+Stri(aPara1.SatzNr);
+  s2 := Copy(NoUmlaute(Trim(aPara2.TextD))+Space(10),1,10)+Stri(aPara2.SatzNr);
 //  s1 := Copy(aPara1.TextD + Space(10),1,10)+Stri(aPara1.SatzNr);
 //  s2 := Copy(aPara2.TextD + Space(10),1,10)+Stri(aPara2.SatzNr);
 //  s1 := aPara1.TextD + Stri(aPara1.SatzNr);
@@ -405,17 +405,17 @@ end;
 }
 function TParaListe.TParaSortTextD.Compare(const aPara1, aPara2: IParameter): Integer;
 begin
-  result := CompareStr(aPara1.TextD,aPara2.TextD);
+  result := CompareStr(Trim(aPara1.TextD),Trim(aPara2.TextD));
 end;
 
 {
 ****************************************************************************************************************************************************************************************************************************************** TParaListe.TSortByListNrSatzNr ******************************************************************************************************************************************************************************************************************************************
 }
-function TParaListe.TSortByListNrSatzNr.Compare(const aSuchPara, aSuchPara2: IParameter): Integer;
+function TParaListe.TSortByListNrSatzNr.Compare(const aSuchPara1, aSuchPara2: IParameter): Integer;
 begin
-  result := aSuchPara.Nummer - aSuchPara2.Nummer;
+  result := aSuchPara1.Nummer - aSuchPara2.Nummer;
   if (result = 0)
-  then result := aSuchPara.SatzNr - aSuchPara2.SatzNr;
+  then result := aSuchPara1.SatzNr - aSuchPara2.SatzNr;
 end;
 
 

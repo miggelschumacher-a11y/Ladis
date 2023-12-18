@@ -421,11 +421,11 @@ begin
 
   if(TStatus(rdgStatus.ItemIndex) = TStatus.aktiv)
   then begin
-    fAktiveFixParaList.SortHierarchie;
+    fAktiveFixParaList.SortTextD;
     Prg.Init(10,ListNr,fAktiveFixParaList);
   end
   else begin
-    fInAktiveFixParaList.SortHierarchie;
+    fInAktiveFixParaList.SortTextD;
     Prg.Init(10,ListNr,fInAktiveFixParaList);
   end;//if
 

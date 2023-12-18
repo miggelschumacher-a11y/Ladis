@@ -159,7 +159,12 @@ begin
   if snr>0
    then
     if (StrCmp(Merk,Data,SizeOf(Data))<>0) and CheckZugriff(92)
-      then SaveParaVar(snr,Data,fs);     // aktuellen Wert abspeichern
+    then begin
+      SaveParaVar(snr,Data,fs);     // aktuellen Wert abspeichern
+      MessageAllForms(cRefreshVarPara
+                      ,[]// Alle aktiven Formulare
+                      );
+    end;//if
   Close;
 end;
 
@@ -254,18 +259,29 @@ end;
 
 procedure TParaVarEingabe.Save(Nr:integer);
 begin
-  if Data.Nummer=0 then exit;
-  if nr=0 then exit;
-  if CheckZugriffT(92)=false then exit;
+  if Data.Nummer=0
+  then exit;
+
+  if nr=0
+  then exit;
+
+  if CheckZugriffT(92)=false
+  then exit;
+
   Encode;
   SaveParaVar(nr,Data,fs);
-
+  MessageAllForms(cRefreshVarPara
+                  ,[]// Alle aktiven Formulare
+                  );
 end;
 
 procedure TParaVarEingabe.SaveButtonClick(Sender: TObject);
 begin
   Encode;
   SaveParaVar(snr,Data,fs);     // aktuelle Lohnart abspeichern
+  MessageAllForms(cRefreshVarPara
+                  ,[]// Alle aktiven Formulare
+                  );
 end;
 
 procedure TParaVarEingabe.SetFeld(Sender : TWinControl; PageInd: integer; InpArt : byte);
