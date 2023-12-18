@@ -398,11 +398,11 @@ begin
   try
     if(TStatus(rdgStatus.ItemIndex) = TStatus.aktiv)
     then begin
-      fAktiveListe.SortHierarchie;
+      fAktiveListe.SortTextD;
       Prg.Init(12,ListNr,fAktiveListe)
     end else
     begin
-      fInAktiveListe.SortHierarchie;
+      fInAktiveListe.SortTextD;
       Prg.Init(12,ListNr,fInAktiveListe);
     end;//if
 
