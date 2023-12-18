@@ -136,20 +136,113 @@ begin
   TreeView.RightClickSelect:=true;
   TreeView.Items.Clear;
   mTreeNode := TreeView.Items.AddObjectFirst(nil,ListName,Ptr(0)); // 0. Stufe = Anker
+
   for i := aWerParaListe.Count - 1 downto 0
   do begin
     mWerParaPtr := aWerParaListe[i] as TWerParaEx;
-    TreeView.Items.AddChildObjectFirst( mTreeNode
-                                       ,IntToStr(mWerParaPtr.Nummer) +
-                                        ' ' + Trim(mWerParaPtr.TextD)
-                                       ,Ptr(mWerParaPtr.Nummer));
+    Data := mWerParaPtr.LadisWerPara;
+    TreeView.Items.AddChildObjectFirst(mTreeNode
+                                      ,Stri(mWerParaPtr.Nummer)+ ' '+ Trim(mWerParaPtr.TextD)
+                                      ,Ptr(mWerParaPtr.Nummer));
   end;//for
-
-  TreeView.Items.AddChildObjectFirst(mTreeNode,gx('1268:<Neuer Parameter>'),Ptr(-1)); // 1. Unterstufe
+  TreeView.Items.AddChildObjectFirst(mTreeNode,gx('1383:<Neuer Parameter>'),Ptr(-1)); // 1. Unterstufe
   mTreeNode.Expand(true);  // vollständig aufblättern
   TreeView.Items.Item[0].Selected:=true;
   TreeView.TopItem:=TreeView.Items.GetFirstNode;
   TreeView.Items.EndUpdate;
+
+//          Stl:=TStringlist.Create;
+//          StlD:=TStringlist.Create;                                             //MD 12.10.2012
+//          StlE:=TStringlist.Create;                                             //MD 12.10.2012
+//          xf_abc:=Sizeof(Data);
+//    LoadParaWer(sn,Data,fs);
+//              if Data.Nummer>0
+//                then
+//                  begin
+//                    GetStlFromBuffer(Data.TextD,SizeOf(Data.TextD),StlD);       //MD 12.10.2012
+//                    GetStlFromBuffer(Data.TextE,SizeOf(Data.TextE),StlE);       //MD 12.10.2012
+//
+//                    try
+//                      if (sn>470) then
+//                        xf_abc:=xf_abc*-1;
+//                      case Namesort of
+//                        1 : xf_abc:=length(StlD[0]);
+//                        2 : xf_abc:=length(StlE[0]);
+//                        else xf_abc:=10;
+//                      end;
+//                    except
+//                      xf_abc:=0;
+//                    end;
+//
+//                    if (xf_abc>0) then
+//                    begin
+//                      case Namesort of
+//                        1 : Stl.Add(Copy(NoUmlaute(StlD[0])+Space(10),1,10)+Stri(sn));
+//                        2 : Stl.Add(Copy(NoUmlaute(StlE[0])+Space(10),1,10)+Stri(sn));
+//                        else Stl.Add(Rights('            '+Stri(sn),10)+Stri(sn));
+//                      end;
+//                    end
+//                    else
+//                    begin
+//                      Stl.Add(Copy(NoUmlaute('* Change ME! *')+Space(10),1,10)+Stri(sn));
+//                    end;
+//
+//                    StlD.Clear;                                                 //MD 12.10.2012
+//                    StlE.Clear;                                                 //MD 12.10.2012
+//                  end;
+//            end;
+//          Stl.Sort;
+
+//  mx:=fs.Size div Sizeof(Data);
+//  n1:=TreeView.Items.AddObjectFirst(nil,ListName,Ptr(0)); // 0. Stufe = Anker
+//  Info.SetMax(mx div 4,gx('1381:Es sind ')+Stri(mx-1)+gx('1382: Parameter gespeichert'));
+//  for sn:=Stl.Count-1 downto 0 do
+//    begin
+//      nr:=ValNr(Copy(Stl[sn],11,8));
+//      LoadParaWer(nr,Data,fs);
+//      if (sn and $03)=$03 then Info.Up;
+//      if Data.Nummer>0
+//        then
+//          Begin
+//            xf_abc:=length(strip(Data.TextD));
+//            if (xf_abc>0) then
+//            begin
+//              GetStlFromBuffer(Data.TextD,SizeOf(Data.TextD),StlD);
+//              TreeView.Items.AddChildObjectFirst(n1
+//                                                ,Stri(Data.Nummer)+' '+
+//                                                 Strip(StlD[0])
+//                                                ,Ptr(Data.Nummer));
+//            end
+//            else
+//            begin
+//              TreeView.Items.AddChildObjectFirst(n1
+//                                                ,Stri(Data.Nummer)+' * Change ME! *'
+//                                                ,Ptr(Data.Nummer));
+//            end;
+//            StlD.Clear;
+//          End;
+//    end;
+//  TreeView.Items.AddChildObjectFirst(n1,gx('1383:<Neuer Parameter>'),Ptr(-1)); // 1. Unterstufe
+//  n1.Expand(true);  // vollständig aufblättern
+//  Stl.Free;
+//  StlD.Free;                                                                    //MD 12.10.2012
+//  StlE.Free;                                                                    //MD 12.10.2012
+//  Info.Close;
+//  TreeView.Items.Item[0].Selected:=true;
+//  TreeView.TopItem:=TreeView.Items.GetFirstNode;
+//  TreeView.Items.EndUpdate;
+//  Delay(0);
+
+
+
+
+//    TreeView.Items.AddChildObjectFirst( mTreeNode
+//                                       ,IntToStr(mWerParaPtr.Nummer) +
+//                                        ' ' + Trim(mWerParaPtr.TextD)
+//                                       ,Ptr(mWerParaPtr.Nummer));
+//  end;//for
+//
+//  TreeView.Items.AddChildObjectFirst(mTreeNode,gx('1268:<Neuer Parameter>'),Ptr(-1)); // 1. Unterstufe
 end;
 
 procedure TWertParameterAuswahl.Checkinput(Sender: TObject; Control:integer);
@@ -332,96 +425,6 @@ begin
   if(TStatus(rdgStatus.ItemIndex) = TStatus.aktiv)
   then BuildTreeView(fAktiveListe)
   else BuildTreeView(fInAktiveListe);
-//  TreeView.Items.BeginUpdate;
-//  //Visible:=false;
-//  Application.CreateForm(TInfoTextanzeige,Info);
-//  Info.SetMax(100,'');
-//  TreeView.ReadOnly:=true;
-//  TreeView.Indent:=12;
-//  TreeView.RightClickSelect:=true;
-//  TreeView.Items.Clear;
-//          Stl:=TStringlist.Create;
-//          StlD:=TStringlist.Create;                                             //MD 12.10.2012
-//          StlE:=TStringlist.Create;                                             //MD 12.10.2012
-//          xf_abc:=Sizeof(Data);
-//          for sn:=1 to (fs.Size div Sizeof(Data))-1 do
-//            begin
-//              LoadParaWer(sn,Data,fs);
-//              if Data.Nummer>0
-//                then
-//                  begin
-//                    GetStlFromBuffer(Data.TextD,SizeOf(Data.TextD),StlD);       //MD 12.10.2012
-//                    GetStlFromBuffer(Data.TextE,SizeOf(Data.TextE),StlE);       //MD 12.10.2012
-//
-//                    try
-//                      if (sn>470) then
-//                        xf_abc:=xf_abc*-1;
-//                      case Namesort of
-//                        1 : xf_abc:=length(StlD[0]);
-//                        2 : xf_abc:=length(StlE[0]);
-//                        else xf_abc:=10;
-//                      end;
-//                    except
-//                      xf_abc:=0;
-//                    end;
-//
-//                    if (xf_abc>0) then
-//                    begin
-//                      case Namesort of
-//                        1 : Stl.Add(Copy(NoUmlaute(StlD[0])+Space(10),1,10)+Stri(sn));
-//                        2 : Stl.Add(Copy(NoUmlaute(StlE[0])+Space(10),1,10)+Stri(sn));
-//                        else Stl.Add(Rights('            '+Stri(sn),10)+Stri(sn));
-//                      end;
-//                    end
-//                    else
-//                    begin
-//                      Stl.Add(Copy(NoUmlaute('* Change ME! *')+Space(10),1,10)+Stri(sn));
-//                    end;
-//
-//                    StlD.Clear;                                                 //MD 12.10.2012
-//                    StlE.Clear;                                                 //MD 12.10.2012
-//                  end;
-//            end;
-//          Stl.Sort;
-//  mx:=fs.Size div Sizeof(Data);
-//  n1:=TreeView.Items.AddObjectFirst(nil,ListName,Ptr(0)); // 0. Stufe = Anker
-//  Info.SetMax(mx div 4,gx('1381:Es sind ')+Stri(mx-1)+gx('1382: Parameter gespeichert'));
-//  for sn:=Stl.Count-1 downto 0 do
-//    begin
-//      nr:=ValNr(Copy(Stl[sn],11,8));
-//      LoadParaWer(nr,Data,fs);
-//      if (sn and $03)=$03 then Info.Up;
-//      if Data.Nummer>0
-//        then
-//          Begin
-//            xf_abc:=length(strip(Data.TextD));
-//            if (xf_abc>0) then
-//            begin
-//              GetStlFromBuffer(Data.TextD,SizeOf(Data.TextD),StlD);
-//              TreeView.Items.AddChildObjectFirst(n1
-//                                                ,Stri(Data.Nummer)+' '+
-//                                                 Strip(StlD[0])
-//                                                ,Ptr(Data.Nummer));
-//            end
-//            else
-//            begin
-//              TreeView.Items.AddChildObjectFirst(n1
-//                                                ,Stri(Data.Nummer)+' * Change ME! *'
-//                                                ,Ptr(Data.Nummer));
-//            end;
-//            StlD.Clear;
-//          End;
-//    end;
-//  TreeView.Items.AddChildObjectFirst(n1,gx('1383:<Neuer Parameter>'),Ptr(-1)); // 1. Unterstufe
-//  n1.Expand(true);  // vollständig aufblättern
-//  Stl.Free;
-//  StlD.Free;                                                                    //MD 12.10.2012
-//  StlE.Free;                                                                    //MD 12.10.2012
-//  Info.Close;
-//  TreeView.Items.Item[0].Selected:=true;
-//  TreeView.TopItem:=TreeView.Items.GetFirstNode;
-//  TreeView.Items.EndUpdate;
-//  Delay(0);
 end;
 
 procedure TWertParameterAuswahl.JobAustragen(Sender: TObject; var Action: TCloseAction);
@@ -564,6 +567,7 @@ begin
   if(TStatus(rdgStatus.ItemIndex) = TStatus.aktiv)
   then BuildTreeView(fAktiveListe)
   else BuildTreeView(fInAktiveListe);
+
 
 //  AnzeigeArt:=1;
 //  TreeView.Items.BeginUpdate;
