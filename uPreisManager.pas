@@ -199,12 +199,12 @@ begin
                                                           mFixPara := FixParaList[i] as TFixPara;
 
                                                           aLadisProgressForm.ProgressBar1.StepBy(1);
-                                                          aLadisProgressForm.Listbox.Items.Add(Format('Fix-Para %d --- %s',[mFixPara.ListNr,RemoveDelimter(Strip(mFixPara.LadisParaFix.TextD))]));
+                                                          aLadisProgressForm.Listbox.Items.Add(Format('Fix-Para %d --- %s',[mFixPara.Nummer,RemoveDelimter(Strip(mFixPara.LadisParaFix.TextD))]));
                                                           Application.ProcessMessages;
 
                                                           mCsvDaten.Add(cPreisKategorie01[TPreisKategorie01.pkago01Fix] + cDelimiterCSV +
                                                                         RemoveDelimter(Strip(mFixPara.LadisParaFix.TextD)) + cDelimiterCSV +
-                                                                        IntToStr(mFixPara.ListNr) + cDelimiterCSV +
+                                                                        IntToStr(mFixPara.Nummer) + cDelimiterCSV +
                                                                         FormatFloat('0.00', mFixPara.LadisParaFix.Preis) + cDelimiterCSV +
                                                                         '' + cDelimiterCSV + // Kein Sonderpreis
                                                                         '' + cDelimiterCSV + // Kein PreisKat2
@@ -305,7 +305,7 @@ begin
     mFixParaNrStr := IntToStr(mFixPara.LadisParaFix.Nummer);
     // VkPreis
     mPreis := TFixParaPreis.Create();
-    mPreis.ListNr := mFixPara.ListNr;
+    mPreis.ListNr := mFixPara.Nummer;
     mPreis.LadisSatzNr := mFixPara.SatzNr;
     mPreis.Key := mFixParaNrStr;
     mPreis.Bezeichnung := Strip(mFixPara.LadisParaFix.TextD);
@@ -545,7 +545,7 @@ begin
           if not TryStrToInt(s, mSatzNr) then
             raise EPreis.CreateFmt('Satz-Nr %s ist ungültig!', [s]);
 
-          mFixPara := FixParaList.FindByFixListAndSatzNr(mNummer,mSatzNr);
+          mFixPara := FixParaList.FindByFixListAndSatzNr(mNummer,mSatzNr) as TFixPara;
           if not Assigned(mFixPara) then
             raise EPreis.CreateFmt('Fix-Para mit Nummer %d und Satz-Nr. %d nicht in Liste gefunden!',[mNummer,mSatzNr]);
 

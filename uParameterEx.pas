@@ -28,6 +28,38 @@ type
     property TextE: string read GetTextE write SetTextE;
   end;
 
+  {{
+  Diese Klasse wird - stand heute (18.12.2023) - lediglich als Hilfsklasse für die Suche beziehungsweise Sortierung verwendet.
+  }
+  TSuchPara = class(TInterfacedObject, IParameter)
+  private
+    fDeaktiviert: Byte;
+    fNummer: Integer;
+    frwFlag: Byte;
+    fSatzNr: Integer;
+    fTextE: string;
+    fTextD: string;
+  public
+    function GetDeaktiviert: Byte; stdcall;
+    function GetNummer: Integer; stdcall;
+    function GetrwFlag: Byte; stdcall;
+    function GetSatzNr: Integer; stdcall;
+    function GetTextD: string; stdcall;
+    function GetTextE: string; stdcall;
+    procedure SetDeaktiviert(Value: Byte); stdcall;
+    procedure SetNummer(Value: Integer); stdcall;
+    procedure SetrwFlag(Value: Byte); stdcall;
+    procedure SetSatzNr(Value: Integer); stdcall;
+    procedure SetTextD(const Value: string); stdcall;
+    procedure SetTextE(const Value: string); stdcall;
+    property Deaktiviert: Byte read GetDeaktiviert write SetDeaktiviert;
+    property Nummer: Integer read GetNummer write SetNummer;
+    property rwFlag: Byte read GetrwFlag write SetrwFlag;
+    property SatzNr: Integer read GetSatzNr write SetSatzNr;
+    property TextD: string read GetTextD write SetTextD;
+    property TextE: string read GetTextE write SetTextE;
+  end;
+
   TParaListe = class(TBasisList<IParameter>)
   public
     type
@@ -43,6 +75,11 @@ type
         function Compare(const aPara1, aPara2: IParameter): Integer; override;
       end;
 
+      TSortByListNrSatzNr = class(TComparer<IParameter>)
+      public
+        function Compare(const aSuchPara, aSuchPara2: IParameter): Integer; override;
+      end;
+
       TParaSortHierarchie = class(TComparer<IParameter>)
         function Compare(const aPara1, aPara2: IParameter): Integer; override;
       end;
@@ -51,14 +88,17 @@ type
         function Compare(const aPara1, aPara2: IParameter): Integer; override;
       end;
 
-    function FindTextD(aSuchObject: IParameter; aSorted: Boolean = false): IParameter; overload;
+    procedure SortByListNr;
+    function FindAktive(aAktivierte: TParaListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
+    function FindInaktive(aDeaktivierte: TParaListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
+    function FindByFixListAndSatzNr(aListenNr, aSatzNr: Integer; aIsSorted: Boolean = false): IParameter;
     function ExractStatusListe(aSuchObject: IParameter; aStatusListe: TParaListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
     function ExractTextD_Liste(aSuchObject: IParameter; aExtractListe: TParaListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
     procedure SortNummer;
     procedure SortTextD;
     procedure SortHierarchie;
     procedure SortSatzNr;
-    function FindTextD(const aSuchParameter: IParameter; aExtractListe: TParaListe; aSorted: Boolean = false): IParameter; overload;
+    function FindTextD(const aTextD: string; aSorted: Boolean = true): IParameter;
   end;
 
 
@@ -98,6 +138,69 @@ implementation
 uses Sonstig;
 
 {
+**************************************************************************************************************************************************************************************************************************************************** TSuchPara *****************************************************************************************************************************************************************************************************************************************************
+}
+function TSuchPara.GetDeaktiviert: Byte;
+begin
+  result := fDeaktiviert;
+end;
+
+function TSuchPara.GetNummer: Integer;
+begin
+  result := fNummer;
+end;
+
+function TSuchPara.GetrwFlag: Byte;
+begin
+  result := frwFlag
+end;
+
+function TSuchPara.GetSatzNr: Integer;
+begin
+  result := fSatzNr;
+end;
+
+function TSuchPara.GetTextD: string;
+begin
+  result := fTextD;
+end;
+
+function TSuchPara.GetTextE: string;
+begin
+  result := fTextE;
+end;
+
+procedure TSuchPara.SetDeaktiviert(Value: Byte);
+begin
+  fDeaktiviert := Value;
+end;
+
+procedure TSuchPara.SetNummer(Value: Integer);
+begin
+  fNummer := Value;
+end;
+
+procedure TSuchPara.SetrwFlag(Value: Byte);
+begin
+  frwFlag := Value;
+end;
+
+procedure TSuchPara.SetSatzNr(Value: Integer);
+begin
+  fSatzNr := Value;
+end;
+
+procedure TSuchPara.SetTextD(const Value: string);
+begin
+  fTextD := Value;
+end;
+
+procedure TSuchPara.SetTextE(const Value: string);
+begin
+  fTextE := Value;
+end;
+
+{
 **************************************************************************************************************************************************************************************************************************************************** TParaListe ****************************************************************************************************************************************************************************************************************************************************
 }
 function TParaListe.ExractStatusListe(aSuchObject: IParameter; aStatusListe: TParaListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
@@ -124,23 +227,88 @@ begin
   end;
 end;
 
-function TParaListe.FindTextD(aSuchObject: IParameter; aSorted: Boolean = false): IParameter;
+function TParaListe.FindAktive(aAktivierte: TParaListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
+var
+  mSuchPara: IParameter;
 begin
-  // Call overloaded Method
-  result := FindTextD(aSuchObject,self,aSorted);
+  // Für die Suche nach aktiven Parametern muss die Eigenschaft Deaktiviert 0 sein
+  // und das ist mit dem Erzeugen von mParaVarEx bereits getan.
+  mSuchPara := TSuchPara.Create();
+  try
+    result := ExractStatusListe(mSuchPara,aAktivierte,aSorted,aStartIndex);
+  finally
+    mSuchPara := nil;
+  end;
 end;
 
-function TParaListe.FindTextD(const aSuchParameter: IParameter; aExtractListe: TParaListe; aSorted: Boolean = false): IParameter;
+function TParaListe.FindByFixListAndSatzNr(aListenNr, aSatzNr: Integer; aIsSorted: Boolean = false): IParameter;
 var
+  mSuchPara: IParameter;
+  mIndex: Integer;
+  mSuchListe: TParaListe;
+  mSortByListNr: TSortByListNrSatzNr;
+begin
+  result := nil;
+  mSuchPara := TSuchPara.Create();
+  mSuchPara.Nummer := aListenNr;
+  mSuchPara.SatzNr := aSatzNr;
+  mSuchListe:= TParaListe.Create;
+  mSortByListNr:= TSortByListNrSatzNr.Create;
+  try
+     Find(mSuchPara,mSuchListe, TComparer<IParameter>(mSortByListNr),aIsSorted,0);
+     if(mSuchListe.count > 0)
+     then result := mSuchListe.First();
+  finally
+    mSortByListNr.Free;
+    mSuchListe.Free;
+    mSuchPara := nil;
+  end;
+end;
+
+function TParaListe.FindInaktive(aDeaktivierte: TParaListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
+var
+  mParaVarEx: IParameter;
+begin
+  mParaVarEx := TSuchPara.Create();
+  try
+    // Für die Suche nach aktiven Parametern muss die Eigenschaft Deaktiviert auf 1 gesetzt werden.
+    mParaVarEx.Deaktiviert := 1;
+    result := ExractStatusListe(mParaVarEx,aDeaktivierte,aSorted,aStartIndex);
+  finally
+    mParaVarEx := nil;
+  end;
+end;
+
+function TParaListe.FindTextD(const aTextD: string; aSorted: Boolean = true): IParameter;
+var
+  mSuchPara: IParameter;
   mParaSortTextD: TParaSortTextD;
+  mExtractListe: TParaListe;
 begin
   result := nil;
   mParaSortTextD := TParaSortTextD.Create();
+  mSuchPara:= TSuchPara.Create();
+  mExtractListe:= TParaListe.Create();
   try
-    if Find(aSuchParameter,aExtractListe,mParaSortTextD,aSorted,0)
-    then result := aExtractListe.First();
+    mSuchPara.TextD := aTextD;
+    if Find(mSuchPara,mExtractListe,mParaSortTextD,aSorted,0)
+    then result := mExtractListe.First();
   finally
+    mSuchPara := nil;
     mParaSortTextD.Free;
+    mExtractListe.Free;
+  end;
+end;
+
+procedure TParaListe.SortByListNr;
+var
+  mSortByListNr: TSortByListNrSatzNr;
+begin
+  mSortByListNr:= TSortByListNrSatzNr.Create;
+  try
+    Sort(TComparer<IParameter>(mSortByListNr));
+  finally
+    mSortByListNr.Free;
   end;
 end;
 
@@ -238,6 +406,16 @@ end;
 function TParaListe.TParaSortTextD.Compare(const aPara1, aPara2: IParameter): Integer;
 begin
   result := CompareStr(aPara1.TextD,aPara2.TextD);
+end;
+
+{
+****************************************************************************************************************************************************************************************************************************************** TParaListe.TSortByListNrSatzNr ******************************************************************************************************************************************************************************************************************************************
+}
+function TParaListe.TSortByListNrSatzNr.Compare(const aSuchPara, aSuchPara2: IParameter): Integer;
+begin
+  result := aSuchPara.Nummer - aSuchPara2.Nummer;
+  if (result = 0)
+  then result := aSuchPara.SatzNr - aSuchPara2.SatzNr;
 end;
 
 

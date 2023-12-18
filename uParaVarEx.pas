@@ -34,9 +34,6 @@ type
   end;
 
   TVarParaExListe = class(TParaListe)
-  public
-    function FindAktive(aAktivierte: TParaListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
-    function FindInaktive(aDeaktivierte: TParaListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
   end;
 
 
@@ -110,37 +107,6 @@ end;
 procedure TParaVarEx.SetTextE(const Value: string);
 begin
   SetStr(Value,fParaVar.TextE,Sizeof(fParaVar.TextE));
-end;
-
-{
-************************************************************************************************************************************************************************************************************************************************* TVarParaExListe **************************************************************************************************************************************************************************************************************************************************
-}
-function TVarParaExListe.FindAktive(aAktivierte: TParaListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
-var
-  mParaVarEx: TParaVarEx;
-begin
-  // Für die Suche nach aktiven Parametern muss die Eigenschaft Deaktiviert 0 sein
-  // und das ist mit dem Erzeugen von mParaVarEx bereits getan.
-  mParaVarEx := TParaVarEx.Create();
-  try
-    result := ExractStatusListe(mParaVarEx,aAktivierte,aSorted,aStartIndex);
-  finally
-    mParaVarEx.Free;
-  end;
-end;
-
-function TVarParaExListe.FindInaktive(aDeaktivierte: TParaListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
-var
-  mParaVarEx: TParaVarEx;
-begin
-  mParaVarEx := TParaVarEx.Create();
-  try
-    // Für die Suche nach aktiven Parametern muss die Eigenschaft Deaktiviert auf 1 gesetzt werden.
-    mParaVarEx.Deaktiviert := 1;
-    result := ExractStatusListe(mParaVarEx,aDeaktivierte,aSorted,aStartIndex);
-  finally
-    mParaVarEx.Free;
-  end;
 end;
 
 

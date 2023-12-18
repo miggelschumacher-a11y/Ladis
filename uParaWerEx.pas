@@ -23,6 +23,8 @@ type
     procedure SetTextE(const Value: string); stdcall;
     function GetSatzNr: Integer; stdcall;
     procedure SetSatzNr(Value: Integer); stdcall;
+    function GetListNr: Integer; stdcall;
+    procedure SetListNr(Value: Integer); stdcall;
     property Deaktiviert: Byte read GetDeaktiviert write SetDeaktiviert;
     property Nummer: Integer read GetNummer write SetNummer;
     property LadisWerPara: ParaWerType read fParaWer write fParaWer;
@@ -30,11 +32,10 @@ type
     property TextD: string read GetTextD write SetTextD;
     property TextE: string read GetTextE write SetTextE;
     property SatzNr: Integer read GetSatzNr write SetSatzNr;
+    property ListNr: Integer read GetListNr write SetListNr;
   end;
 
   TWerParaListe = class(TParaListe)
-  public
-    function FindTextD(const aSuchTextD: string; aSorted: Boolean = false): IParameter;
   end;
 
 
@@ -49,6 +50,11 @@ uses
 function TWerParaEx.GetDeaktiviert: Byte;
 begin
   result := fParaWer.deaktiviert;
+end;
+
+function TWerParaEx.GetListNr: Integer;
+begin
+  // TODO -cMM : Interface wizard: Implement interface method
 end;
 
 function TWerParaEx.GetNummer: Integer;
@@ -81,6 +87,11 @@ begin
   fParaWer.deaktiviert := Value;
 end;
 
+procedure TWerParaEx.SetListNr(Value: Integer);
+begin
+  // TODO -cMM : Interface wizard: Implement interface method
+end;
+
 procedure TWerParaEx.SetNummer(Value: Integer);
 begin
   fParaWer.Nummer := Value;
@@ -104,25 +115,6 @@ end;
 procedure TWerParaEx.SetTextE(const Value: string);
 begin
   SetStr(Value,fParaWer.TextE,Sizeof(fParaWer.TextE));
-end;
-
-{
-************************************************************************************************************************************************************************************************************************************************** TWerParaListe ***************************************************************************************************************************************************************************************************************************************************
-}
-function TWerParaListe.FindTextD(const aSuchTextD: string; aSorted: Boolean = false): IParameter;
-var
-  mWerParaEx : IParameter;
-  mWerParaListe: TWerParaListe;
-begin
-  mWerParaListe := TWerParaListe.Create();
-  mWerParaEx := TWerParaEx.Create();
-  try
-    mWerParaEx.TextD := aSuchTextD;
-    result := inherited FindTextD(mWerParaEx,mWerParaListe,aSorted);
-  finally
-    mWerParaEx := nil;
-    mWerParaListe.Free;
-  end;
 end;
 
 

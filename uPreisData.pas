@@ -196,13 +196,14 @@ begin
   try
     fPreisManager.FixParaList.SortByListNr;
     mtFixParaPreis.First;
-    while (not mtFixParaPreis.Eof) do begin
+    while (not mtFixParaPreis.Eof)
+    do begin
       if(mtFixParaPreis.FieldByName('AktivVkPreis').AsBoolean)
       or(mtFixParaPreis.FieldByName('AktivVkPreis2').AsBoolean) then begin
         mFixPara := fPreisManager.FixParaList.FindByFixListAndSatzNr(mtFixParaPreis.FieldByName('ListenNr').AsInteger,
                                                                      mtFixParaPreis.FieldByName('SatzNr').AsInteger,
                                                                      true // Ist sortiert
-                                                                     );
+                                                                     ) as TFixPara;
         if Assigned(mFixPara)then begin
           mLadisParaFix := mFixPara.LadisParaFix;
 
