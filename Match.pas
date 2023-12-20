@@ -36,8 +36,12 @@ type
     { Private-Deklarationen }
     SuchArt : integer;
     ZaehlNr : integer;
+    // Diese Liste bekommt keinen Speicher zugewiesen.
+    // Sie dient nur als Pointer
     fParaListPtr : TParaListe;
-    procedure FuelleListe();
+    // Diese Liste bekommt Speicher zugewiesen, wird aber evtl. nicht verwendet.
+    fParaList : TParaListe;
+    procedure FuelleSensorikStringListe();
   public
     { Public-Deklarationen }
     SuchStr : string;
@@ -54,7 +58,7 @@ implementation
 
 {$R *.DFM}
 
-uses NetzIO, Mvz;
+uses NetzIO, Mvz, uFixPara, uParaVarEx;
 
 procedure TMatchAuswahl.Button1Click(Sender: TObject);
 begin
@@ -65,6 +69,7 @@ procedure TMatchAuswahl.FormCreate(Sender: TObject);
 begin
   {$I *.txt}
   SensorikStl := TStringlist.Create;
+  fParaList := TParaListe.Create;
   Left:=(Screen.Width-Width) div 2;
   Top:=(Screen.Height-Height) div 2;
   SuchGrid.Hint:=gx('2172:|Mit Enter übernehmen Sie diese Auswahl');
@@ -84,6 +89,7 @@ end;
 procedure TMatchAuswahl.FormDestroy(Sender: TObject);
 begin
   SensorikStl.Free;
+  fParaList.Free;
 end;
 
 procedure TMatchAuswahl.FormClose(Sender: TObject; var Action: TCloseAction);
@@ -101,6 +107,7 @@ var w : word;
     ParaVar : ParaVarType;
     ParaWer : ParaWerType;
     Stl     : TStringList;
+    mParameter : IParameter;
 //    Ergebnis: ErgTextType;
     //mWerParaExPtr: TWerParaEx;
 //    mWerParaExPtr: IParameter;
@@ -172,59 +179,75 @@ begin
          SuchfeldKeyUp(nil,w,[]);
        end;
    10: begin
-         if Assigned(fParaListPtr)
-         then FuelleListe()
-         else begin
+         if not Assigned(fParaListPtr)
+         then begin
+           fParaList.clear;
            calls.OpenParaFix(ListNr,fs);
-           if fs<>nil
-             then
-               begin
-                 LoadParaFix(0,ParaFix,fs);
-                 ListName:=Strip(ParaFix.TextD);
-                 SensorikStl.Add('');
-                 for sn:=1 to (fs.Size div Sizeof(ParaFix))-1 do
-                   begin
-                     LoadParaFix(sn,ParaFix,fs);
-                     if (ParaFix.Nummer>0) and (ParaFix.deaktiviert=0)
-                       then st:=Strip(ParaFix.TextD)
-                       else st:='';
-                     SensorikStl.Add(st);  // die Stelle ergibt die Nummer, Leerstellen bleiben weg
-                   end;
-               end;
+           if fs<>nil then
+           begin
+             LoadParaFix(0,ParaFix,fs);
+             ListName:=Strip(ParaFix.TextD);
+
+             for sn:=1 to (fs.Size div Sizeof(ParaFix))-1
+             do begin
+               LoadParaFix(sn,ParaFix,fs);
+
+               if (ParaFix.Nummer <= 0)
+               or (ParaFix.deaktiviert=1)
+               then Continue;
+
+               fParaList.add(TFixPara.Create(ParaFix, sn, ListNr));
+             end;//for
+
+             fParaList.SortTextD;
+             fParaListPtr := fParaList;
+           end;//if
            FreeAndNil(fs);
          end;//if
+
+         FuelleSensorikStringListe();
 
          i:=ValNr(SuchStr);
          if (i>0) and (i<SensorikStl.Count)
            then SuchFeld.Text:=Strip(SensorikStl[i]);
          Label2.Caption:=ListName;
          SuchfeldKeyUp(nil,w,[]);
+
        end;
    11: begin
-         if Assigned(fParaListPtr)
-         then FuelleListe()
-         else begin
+         if not Assigned(fParaListPtr)
+         then begin
+           fParaList.Clear;
            calls.OpenParaVar(ListNr,fs);
            if fs<>nil
-             then
-               begin
-                 LoadParaVar(0,ParaVar,fs);
-                 GetStlFromBuffer(ParaVar.TextD,SizeOf(ParaVar.TextD),Stl);       //MD 17.10.2012
-                 ListName:=Strip(Stl[0]);                                         //MD 17.10.2012
-                 SensorikStl.Add('');
-                 Stl.Clear;                                                       //MD 17.10.2012
-                 for sn:=1 to (fs.Size div Sizeof(ParaVar))-1 do
-                   begin
-                     LoadParaVar(sn,ParaVar,fs);
-                     GetStlFromBuffer(ParaVar.TextD,SizeOf(ParaVar.TextD),Stl);
-                     if (ParaVar.Nummer>0) and (ParaVar.deaktiviert=0)
-                       then st:=Strip(Stl[0])
-                       else st:='';
-                     SensorikStl.Add(st);  // die Stelle ergibt die Nummer, Leerstellen bleiben weg
-                   end;
-               end;
+           then begin
+             LoadParaVar(0,ParaVar,fs);
+             GetStlFromBuffer(ParaVar.TextD,SizeOf(ParaVar.TextD),Stl);       //MD 17.10.2012
+             ListName:=Strip(Stl[0]);                                         //MD 17.10.2012
+             Stl.Clear;                                                       //MD 17.10.2012
+
+             for sn:=1 to (fs.Size div Sizeof(ParaVar))-1
+             do begin
+               LoadParaVar(sn,ParaVar,fs);
+
+               if (ParaVar.Nummer <= 0)
+               or (ParaVar.deaktiviert=1)
+               then Continue;
+
+               mParameter := TParaVarEx.Create();
+               (mParameter as  TParaVarEx).ParaVar := ParaVar;
+               mParameter.SatzNr := sn;
+               fParaList.add(mParameter);
+             end;//for
+
+             fParaList.SortTextD;
+             fParaListPtr := fParaList;
+           end;//if
+
            FreeAndNil(fs);
          end; //if
+
+         FuelleSensorikStringListe();
 
          i:=ValNr(SuchStr);
          if (i>0) and (i<SensorikStl.Count)
@@ -233,31 +256,39 @@ begin
          SuchfeldKeyUp(nil,w,[]);
        end;
    12: begin
-         if Assigned(fParaListPtr)
-         then FuelleListe()
-         else begin
+         if not Assigned(fParaListPtr)
+         then begin
            calls.OpenParaWer(ListNr,fs);
-           if fs<>nil
-             then
-               begin
-                 LoadParaWer(0,ParaWer,fs);
-                 GetStlFromBuffer(ParaWer.TextD,SizeOf(ParaWer.TextD),Stl);       //MD 12.10.2012
-                 ListName:=Strip(Stl[0]);                                         //MD 12.10.2012
-                 SensorikStl.Add('');
-                 Stl.Clear;                                                       //MD 12.10.2012
-                 SensorikStl.Add('');
-                 for sn:=1 to (fs.Size div Sizeof(ParaWer))-1 do
-                   begin
-                     LoadParaWer(sn,ParaWer,fs);
-                     GetStlFromBuffer(ParaWer.TextD,SizeOf(ParaWer.TextD),Stl);
-                     if (ParaWer.Nummer>0) and (ParaWer.deaktiviert=0)
-                       then st:=Strip(Stl[0])                                     //MD 12.10.2012
-                       else st:='';
-                     SensorikStl.Add(st);  // die Stelle ergibt die Nummer, Leerstellen bleiben weg
-                   end;
-               end;
+           if (fs<>nil)
+           then begin
+             fParaList.Clear;
+             LoadParaWer(0,ParaWer,fs);
+             GetStlFromBuffer(ParaWer.TextD,SizeOf(ParaWer.TextD),Stl);       //MD 12.10.2012
+             ListName:=Strip(Stl[0]);                                         //MD 12.10.2012
+             Stl.Clear;                                                       //MD 12.10.2012
+
+             for sn:=1 to (fs.Size div Sizeof(ParaWer))-1
+             do begin
+               LoadParaWer(sn,ParaWer,fs);
+
+               if (ParaWer.Nummer <= 0)
+               or (ParaWer.deaktiviert=1)
+               then Continue;
+
+               mParameter := TWerParaEx.Create;
+               (mParameter as TWerParaEx).LadisWerPara := ParaWer;
+               mParameter.SatzNr := sn;
+
+               fParaList.Add(mParameter);
+             end;//for
+
+             fParaList.SortTextD;
+             fParaListPtr := fParaList;
+           end;//if
            FreeAndNil(fs);
          end;//if
+
+         FuelleSensorikStringListe();
 
          i:=ValNr(SuchStr);
 
@@ -1201,7 +1232,7 @@ begin
   SuchGrid.Height:=ClientHeight-SuchGrid.Top-8;
 end;
 
-procedure TMatchAuswahl.FuelleListe();
+procedure TMatchAuswahl.FuelleSensorikStringListe();
 var
   s : string;
   i : integer;
