@@ -103,6 +103,7 @@
 			<DCC_GenerateStackFrames>true</DCC_GenerateStackFrames>
 		</PropertyGroup>
 		<PropertyGroup Condition="'$(Cfg_2_Win32)'!=''">
+			<DCC_AssertionsAtRuntime>true</DCC_AssertionsAtRuntime>
 			<DCC_UnitSearchPath>C:\Projekte\LaDIS_Test\Packages\Analyse;$(DCC_UnitSearchPath)</DCC_UnitSearchPath>
 			<DCC_UsePackage>AnalysePackage;$(DCC_UsePackage)</DCC_UsePackage>
 			<DCC_DebugInfoInTds>true</DCC_DebugInfoInTds>
@@ -114,7 +115,6 @@
 			<DCC_IOChecking>true</DCC_IOChecking>
 			<DCC_StrictVarStrings>true</DCC_StrictVarStrings>
 			<DCC_LongStrings>true</DCC_LongStrings>
-			<DCC_AssertionsAtRuntime>true</DCC_AssertionsAtRuntime>
 			<VerInfo_MinorVer>12</VerInfo_MinorVer>
 			<VerInfo_MajorVer>2023</VerInfo_MajorVer>
 			<VerInfo_Release>12</VerInfo_Release>
@@ -469,6 +469,7 @@
 				<Form>FehlerMemData</Form>
 				<DesignClass>TDataModule</DesignClass>
 			</DCCReference>
+			<DCCReference Include="uFixPara.pas"/>
 			<DCCReference Include="uFixParaManager.pas"/>
 			<DCCReference Include="uFixParaPreis.pas"/>
 			<DCCReference Include="uGlims.pas"/>
@@ -681,6 +682,7 @@
 				<Form>PruefBrow</Form>
 			</DCCReference>
 			<DCCReference Include="uCheckParaName.pas"/>
+			<DCCReference Include="uParameterEx.pas"/>
 			<DCCReference Include="dMethode.pas">
 				<Form>MethodeData</Form>
 				<DesignClass>TDataModule</DesignClass>
@@ -713,10 +715,6 @@
 			</DCCReference>
 			<DCCReference Include="uProtokoll.pas"/>
 			<DCCReference Include="uXmlImport.pas"/>
-			<DCCReference Include="uParaVarEx.pas"/>
-			<DCCReference Include="uParaWerEx.pas"/>
-			<DCCReference Include="uParameterEx.pas"/>
-			<DCCReference Include="uFixPara.pas"/>
 			<None Include="ModelSupport_Ladis\default.txvpck"/>
 			<None Include="ModelSupport_Ladis\LaDis\default.txvpck"/>
 			<None Include="ModelSupport_Ladis\BemerkungText\default.txvpck"/>

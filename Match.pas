@@ -13,6 +13,9 @@ uses
   Windows, Messages, SysUtils, Classes, Graphics, Controls, Forms, Dialogs,
   StdCtrls, Grids, Typen, Sonstig, Calls, uParameterEx, uParaWerEx;
 
+const
+  cVarParaFuerAnalyse                  = 16;
+
 type
   TMatchAuswahl = class(TForm)
     Label1: TLabel;
@@ -108,360 +111,387 @@ var w : word;
     ParaWer : ParaWerType;
     Stl     : TStringList;
     mParameter : IParameter;
-//    Ergebnis: ErgTextType;
-    //mWerParaExPtr: TWerParaEx;
-//    mWerParaExPtr: IParameter;
-
+    mSplitSuchText: TStringlist;
+    mSatzNr: integer;
 begin
   fParaListPtr := aParaListe;
   SensorikStl.Clear;
-
-  Suchart:=Art;
-  st:=Strip(SuchStr);
+  mSplitSuchText:= TStringlist.Create;
   Stl:= TStringList.Create;
-  if Length(st)>0
-    then
-      if ValNr(st)>0
-        then
-          begin
-            w:=Pos(' ',st);
-            if w>0 then Delete(st,1,w);
-          end;
-  Suchfeld.Text:=st;
-  case SuchArt of
-   1 : begin
-         Label2.Caption:=gx('2173:Analysen');
-         SuchfeldKeyUp(nil,w,[]);
-       end;
-   2 : begin
-         Label2.Caption:=gx('2174:Kunden');
-         SuchfeldKeyUp(nil,w,[]);
-       end;
-   3 : begin
-         Label2.Caption:=gx('2175:Lieferanten');
-         SuchfeldKeyUp(nil,w,[]);
-       end;
-   4 : begin
-         Label2.Caption:=gx('2176:Sonst. Adressen');
-         SuchfeldKeyUp(nil,w,[]);
-       end;
-   5 : begin
-         Label2.Caption:=gx('2177:Mitarbeiter');
-         SuchfeldKeyUp(nil,w,[]);
-       end;
-   {5 : begin
-         Label2.Caption:='PI-Nummern';
-         SuchfeldKeyUp(nil,w,[]);
-         ActiveControl:=SuchGrid;
-       end;
-   6 : begin
-         Label2.Caption:='PB-Nummern';
-         SuchfeldKeyUp(nil,w,[]);
-       end;}
-   7 : begin
-         Label2.Caption:=gx('2178:Firmennamen');
-         SuchfeldKeyUp(nil,w,[]);
-       end;
-   8 : begin
-         Label2.Caption:=gx('2179:Ansprechpartner');
-         Width:=Width+100;
-         SuchGrid.Width:=SuchGrid.Width+100;
-         SuchGrid.ColCount:=3;
-         SuchGrid.ColWidths[1]:=80;
-         SuchGrid.ColWidths[2]:=120;
-         SuchfeldKeyUp(nil,w,[]);
-       end;
-   9 : begin
-         Label2.Caption:=gx('2180:Telefonnummern');
-         SuchGrid.ColCount:=3;
-         SuchGrid.ColWidths[1]:=80;
-         SuchGrid.ColWidths[2]:=120;
-         SuchfeldKeyUp(nil,w,[]);
-       end;
-   10: begin
-         if not Assigned(fParaListPtr)
-         then begin
-           fParaList.clear;
-           calls.OpenParaFix(ListNr,fs);
-           if fs<>nil then
-           begin
-             LoadParaFix(0,ParaFix,fs);
-             ListName:=Strip(ParaFix.TextD);
+  try
+    Suchart:=Art;
+    st:=Strip(SuchStr);
 
-             for sn:=1 to (fs.Size div Sizeof(ParaFix))-1
-             do begin
-               LoadParaFix(sn,ParaFix,fs);
+    mSplitSuchText.Delimiter := '=';
+    mSplitSuchText.DelimitedText := st;
+    if(mSplitSuchText.Count > 1)
+    then SuchFeld.Text:= Trim(mSplitSuchText[1])
+    else begin
+      if Length(st)>0
+      then begin
+        if ValNr(st)>0
+        then begin
+          w:=Pos(' ',st);
+          if w>0
+          then Delete(st,1,w);
+        end;
+      end;//if
+      Suchfeld.Text:=st;
+    end;//if
 
-               if (ParaFix.Nummer <= 0)
-               or (ParaFix.deaktiviert=1)
-               then Continue;
+    case SuchArt of
+     1 : begin
+           Label2.Caption:=gx('2173:Analysen');
+           SuchfeldKeyUp(nil,w,[]);
+         end;
+     2 : begin
+           Label2.Caption:=gx('2174:Kunden');
+           SuchfeldKeyUp(nil,w,[]);
+         end;
+     3 : begin
+           Label2.Caption:=gx('2175:Lieferanten');
+           SuchfeldKeyUp(nil,w,[]);
+         end;
+     4 : begin
+           Label2.Caption:=gx('2176:Sonst. Adressen');
+           SuchfeldKeyUp(nil,w,[]);
+         end;
+     5 : begin
+           Label2.Caption:=gx('2177:Mitarbeiter');
+           SuchfeldKeyUp(nil,w,[]);
+         end;
+     {5 : begin
+           Label2.Caption:='PI-Nummern';
+           SuchfeldKeyUp(nil,w,[]);
+           ActiveControl:=SuchGrid;
+         end;
+     6 : begin
+           Label2.Caption:='PB-Nummern';
+           SuchfeldKeyUp(nil,w,[]);
+         end;}
+     7 : begin
+           Label2.Caption:=gx('2178:Firmennamen');
+           SuchfeldKeyUp(nil,w,[]);
+         end;
+     8 : begin
+           Label2.Caption:=gx('2179:Ansprechpartner');
+           Width:=Width+100;
+           SuchGrid.Width:=SuchGrid.Width+100;
+           SuchGrid.ColCount:=3;
+           SuchGrid.ColWidths[1]:=80;
+           SuchGrid.ColWidths[2]:=120;
+           SuchfeldKeyUp(nil,w,[]);
+         end;
+     9 : begin
+           Label2.Caption:=gx('2180:Telefonnummern');
+           SuchGrid.ColCount:=3;
+           SuchGrid.ColWidths[1]:=80;
+           SuchGrid.ColWidths[2]:=120;
+           SuchfeldKeyUp(nil,w,[]);
+         end;
+     10: begin
+           if not Assigned(fParaListPtr)
+           then begin
+             fParaList.clear;
+             calls.OpenParaFix(ListNr,fs);
+             if fs<>nil then
+             begin
+               LoadParaFix(0,ParaFix,fs);
+               ListName:=Strip(ParaFix.TextD);
 
-               fParaList.add(TFixPara.Create(ParaFix, sn, ListNr));
-             end;//for
+               for sn:=1 to (fs.Size div Sizeof(ParaFix))-1
+               do begin
+                 LoadParaFix(sn,ParaFix,fs);
 
-             fParaList.SortTextD;
-             fParaListPtr := fParaList;
+                 if (ParaFix.Nummer <= 0)
+                 or (ParaFix.deaktiviert=1)
+                 then Continue;
+
+                 fParaList.add(TFixPara.Create(ParaFix, sn, ListNr));
+               end;//for
+
+               fParaList.SortTextD;
+               fParaListPtr := fParaList;
+             end;//if
+             FreeAndNil(fs);
            end;//if
-           FreeAndNil(fs);
-         end;//if
 
-         FuelleSensorikStringListe();
+           FuelleSensorikStringListe();
 
-         i:=ValNr(SuchStr);
-         if (i>0) and (i<SensorikStl.Count)
+           i:=ValNr(SuchStr);
+           if (i>0) and (i<SensorikStl.Count)
+             then SuchFeld.Text:=Strip(SensorikStl[i]);
+           Label2.Caption:=ListName;
+           SuchfeldKeyUp(nil,w,[]);
+
+         end;
+     11: begin
+           if not Assigned(fParaListPtr)
+           then begin
+             fParaList.Clear;
+             calls.OpenParaVar(ListNr,fs);
+             if fs<>nil
+             then begin
+               LoadParaVar(0,ParaVar,fs);
+               GetStlFromBuffer(ParaVar.TextD,SizeOf(ParaVar.TextD),Stl);       //MD 17.10.2012
+               ListName:=Strip(Stl[0]);                                         //MD 17.10.2012
+               Stl.Clear;                                                       //MD 17.10.2012
+
+               for sn:=1 to (fs.Size div Sizeof(ParaVar))-1
+               do begin
+                 LoadParaVar(sn,ParaVar,fs);
+
+                 if (ParaVar.Nummer <= 0)
+                 or (ParaVar.deaktiviert=1)
+                 then Continue;
+
+                 mParameter := TParaVarEx.Create();
+                 (mParameter as  TParaVarEx).ParaVar := ParaVar;
+                 mParameter.SatzNr := sn;
+                 fParaList.add(mParameter);
+               end;//for
+
+               fParaList.SortTextD;
+               fParaListPtr := fParaList;
+             end;//if
+
+             FreeAndNil(fs);
+           end; //if
+
+           FuelleSensorikStringListe();
+
+
+           Label2.Caption:=ListName;
+           SuchfeldKeyUp(nil,w,[]);
+         end;
+     12: begin
+           if not Assigned(fParaListPtr)
+           then begin
+             calls.OpenParaWer(ListNr,fs);
+             if (fs<>nil)
+             then begin
+               fParaList.Clear;
+               LoadParaWer(0,ParaWer,fs);
+               GetStlFromBuffer(ParaWer.TextD,SizeOf(ParaWer.TextD),Stl);       //MD 12.10.2012
+               ListName:=Strip(Stl[0]);                                         //MD 12.10.2012
+               Stl.Clear;                                                       //MD 12.10.2012
+
+               for sn:=1 to (fs.Size div Sizeof(ParaWer))-1
+               do begin
+                 LoadParaWer(sn,ParaWer,fs);
+
+                 if (ParaWer.Nummer <= 0)
+                 or (ParaWer.deaktiviert=1)
+                 then Continue;
+
+                 mParameter := TWerParaEx.Create;
+                 (mParameter as TWerParaEx).LadisWerPara := ParaWer;
+                 mParameter.SatzNr := sn;
+
+                 fParaList.Add(mParameter);
+               end;//for
+
+               fParaList.SortTextD;
+               fParaListPtr := fParaList;
+             end;//if
+             FreeAndNil(fs);
+           end;//if
+
+           FuelleSensorikStringListe();
+
+           i:=ValNr(SuchStr);
+
+           if (i>0)
+           and (i<SensorikStl.Count)
            then SuchFeld.Text:=Strip(SensorikStl[i]);
-         Label2.Caption:=ListName;
-         SuchfeldKeyUp(nil,w,[]);
 
-       end;
-   11: begin
-         if not Assigned(fParaListPtr)
-         then begin
-           fParaList.Clear;
-           calls.OpenParaVar(ListNr,fs);
+           Label2.Caption:=ListName;
+           SuchfeldKeyUp(nil,w,[]);
+         end;
+     13: begin
+           i:=ValNr(SuchStr);
+           if (i>0)
+             then
+               begin
+                 i:=MethodeNrVz.ReadInt(i);
+                 LoadMethode(i,Methode);
+                 SuchFeld.Text:=Strip(Methode.Bezeichnung);
+               end;
+           Label2.Caption:=gx('2181:Methoden');
+           SuchfeldKeyUp(nil,w,[]);
+         end;
+     14,18: begin
+           Label2.Caption:=gx('2182:Strukturen');
+           SuchfeldKeyUp(nil,w,[]);
+         end;
+     15: begin
+           SensorikStl.Add('');
+           for i:=1 to 99 do
+             begin
+               calls.OpenParaFix(i,fs);
+               if fs<>nil
+                 then
+                   begin
+                     LoadParaFix(0,ParaFix,fs);
+                     fs.Free;
+                     ListName:=Strip(ParaFix.TextD);
+                     SensorikStl.Add(ListName);
+                   end
+                 else SensorikStl.Add('');
+             end;
+           i:=ValNr(SuchStr);
+           if (i>0) and (i<SensorikStl.Count) then SuchFeld.Text:=Strip(SensorikStl[i]);
+           Label2.Caption:=gx('2183:Fix-Listen');
+           SuchfeldKeyUp(nil,w,[]);
+         end;
+     cVarParaFuerAnalyse:
+     begin
+       if not Assigned(fParaListPtr)
+       then begin
+         fParaList.Clear;
+
+         for i:=1 to 99
+         do begin
+           calls.OpenParaVar(i,fs);
+
            if fs<>nil
            then begin
              LoadParaVar(0,ParaVar,fs);
-             GetStlFromBuffer(ParaVar.TextD,SizeOf(ParaVar.TextD),Stl);       //MD 17.10.2012
-             ListName:=Strip(Stl[0]);                                         //MD 17.10.2012
-             Stl.Clear;                                                       //MD 17.10.2012
+             fs.Free;
 
-             for sn:=1 to (fs.Size div Sizeof(ParaVar))-1
-             do begin
-               LoadParaVar(sn,ParaVar,fs);
-
-               if (ParaVar.Nummer <= 0)
-               or (ParaVar.deaktiviert=1)
-               then Continue;
-
-               mParameter := TParaVarEx.Create();
-               (mParameter as  TParaVarEx).ParaVar := ParaVar;
-               mParameter.SatzNr := sn;
-               fParaList.add(mParameter);
-             end;//for
-
-             fParaList.SortTextD;
-             fParaListPtr := fParaList;
+             mParameter := TParaVarEx.Create;
+             (mParameter as TParaVarEx).ParaVar := ParaVar;
+             // Hier werden Nummer und SatzNr gesetzt. obwohl i nicht die SatzNr ist.
+             // Diese wird aber später zur Anzeige verwendet.
+             mParameter.Nummer := i;
+             mParameter.SatzNr := i;
+             fParaList.Add(mParameter);
            end;//if
+         end;//for
 
-           FreeAndNil(fs);
-         end; //if
+         fParaList.SortSatzNr;
+         fParaListPtr := fParaList;
+       end; //if
 
-         FuelleSensorikStringListe();
+       FuelleSensorikStringListe();
+       TryStrToInt(SuchFeld.Text, mSatzNr);
+       mParameter := fParaListPtr.FindSatzNr(mSatzNr);
+       if Assigned(mParameter)
+       then SuchFeld.Text := mParameter.TextD;
 
-         i:=ValNr(SuchStr);
-         if (i>0) and (i<SensorikStl.Count)
-           then SuchFeld.Text:=Strip(SensorikStl[i]);
-         Label2.Caption:=ListName;
-         SuchfeldKeyUp(nil,w,[]);
-       end;
-   12: begin
-         if not Assigned(fParaListPtr)
-         then begin
-           calls.OpenParaWer(ListNr,fs);
-           if (fs<>nil)
-           then begin
-             fParaList.Clear;
-             LoadParaWer(0,ParaWer,fs);
-             GetStlFromBuffer(ParaWer.TextD,SizeOf(ParaWer.TextD),Stl);       //MD 12.10.2012
-             ListName:=Strip(Stl[0]);                                         //MD 12.10.2012
-             Stl.Clear;                                                       //MD 12.10.2012
-
-             for sn:=1 to (fs.Size div Sizeof(ParaWer))-1
-             do begin
-               LoadParaWer(sn,ParaWer,fs);
-
-               if (ParaWer.Nummer <= 0)
-               or (ParaWer.deaktiviert=1)
-               then Continue;
-
-               mParameter := TWerParaEx.Create;
-               (mParameter as TWerParaEx).LadisWerPara := ParaWer;
-               mParameter.SatzNr := sn;
-
-               fParaList.Add(mParameter);
-             end;//for
-
-             fParaList.SortTextD;
-             fParaListPtr := fParaList;
-           end;//if
-           FreeAndNil(fs);
-         end;//if
-
-         FuelleSensorikStringListe();
-
-         i:=ValNr(SuchStr);
-
-         if (i>0)
-         and (i<SensorikStl.Count)
-         then SuchFeld.Text:=Strip(SensorikStl[i]);
-
-         Label2.Caption:=ListName;
-         SuchfeldKeyUp(nil,w,[]);
-       end;
-   13: begin
-         i:=ValNr(SuchStr);
-         if (i>0)
-           then
+       Label2.Caption:=gx('2184:Var-Listen');
+       SuchfeldKeyUp(nil,w,[]);
+     end;
+     17: begin
+           SensorikStl.Add('');
+           for i:=1 to 99 do
              begin
-               i:=MethodeNrVz.ReadInt(i);
-               LoadMethode(i,Methode);
-               SuchFeld.Text:=Strip(Methode.Bezeichnung);
+               calls.OpenParaWer(i,fs);
+               if fs<>nil
+                 then
+                   begin
+                     LoadParaWer(0,ParaWer,fs);
+                     fs.Free;
+                     ListName:=Strip(copy(ParaWer.TextD,1,35));
+                     SensorikStl.Add(ListName);
+                   end
+                 else SensorikStl.Add('');
              end;
-         Label2.Caption:=gx('2181:Methoden');
-         SuchfeldKeyUp(nil,w,[]);
-       end;
-   14,18: begin
-         Label2.Caption:=gx('2182:Strukturen');
-         SuchfeldKeyUp(nil,w,[]);
-       end;
-   15: begin
-         SensorikStl.Add('');
-         for i:=1 to 99 do
-           begin
-             calls.OpenParaFix(i,fs);
-             if fs<>nil
-               then
-                 begin
-                   LoadParaFix(0,ParaFix,fs);
-                   fs.Free;
-                   ListName:=Strip(ParaFix.TextD);
-                   SensorikStl.Add(ListName);
-                 end
-               else SensorikStl.Add('');
-           end;
-         i:=ValNr(SuchStr);
-         if (i>0) and (i<SensorikStl.Count) then SuchFeld.Text:=Strip(SensorikStl[i]);
-         Label2.Caption:=gx('2183:Fix-Listen');
-         SuchfeldKeyUp(nil,w,[]);
-       end;
-   16: begin
-         SensorikStl.Add('');
-         for i:=1 to 99 do
-           begin
-             calls.OpenParaVar(i,fs);
-             if fs<>nil
-               then
-                 begin
-                   LoadParaVar(0,ParaVar,fs);
-                   fs.Free;
-                   ListName:=Strip(ParaVar.TextD);
-                   SensorikStl.Add(ListName);
-                 end
-               else SensorikStl.Add('');
-           end;
-         i:=ValNr(SuchStr);
-         if (i>0) and (i<SensorikStl.Count) then SuchFeld.Text:=Strip(SensorikStl[i]);
-         Label2.Caption:=gx('2184:Var-Listen');
-         SuchfeldKeyUp(nil,w,[]);
-       end;
-   17: begin
-         SensorikStl.Add('');
-         for i:=1 to 99 do
-           begin
-             calls.OpenParaWer(i,fs);
-             if fs<>nil
-               then
-                 begin
-                   LoadParaWer(0,ParaWer,fs);
-                   fs.Free;
-                   ListName:=Strip(copy(ParaWer.TextD,1,35));
-                   SensorikStl.Add(ListName);
-                 end
-               else SensorikStl.Add('');
-           end;
-         i:=ValNr(SuchStr);
-         if (i>0) and (i<SensorikStl.Count) then SuchFeld.Text:=Strip(SensorikStl[i]);
-         Label2.Caption:=gx('2185:Werte-Listen');
-         SuchfeldKeyUp(nil,w,[]);
-       end;
-   29..31: begin
-         case SuchArt of                     {##}
-          11 : st:='POHEFE.TXT';
-          12 : st:='POSTAERK.TXT';
-          13 : st:='POFARBEN.TXT';
-          14 : st:='POKONSIS.TXT';
-          15 : st:='POGERUCH.TXT';
-          16 : st:='POGESMAK.TXT';
-          17 : st:='POTAUELE.TXT';
-          18 : st:='POSONST.TXT';
-          19 : st:='POLLEN.TXT';
-          29 : st:='GRFARBEN.TXT';
-          30 : st:='GRGERUCH.TXT';
-          31 : st:='GRGESMAK.TXT';
-          else st:='';
-         end;                                {##}
-         st:=NormDirVz+st;
-         if FileExists(st)
-           then SensorikStl.LoadFromFile(st);
-         if SuchArt=19
-           then                       // Pollen umbauen
-             begin
-               for i:=0 to SensorikStl.Count-1 do
-                 begin
-                   st:=SensorikStl[i];
-                   k:=Pos('=',st);
-                   sh:=Copy(st,1,k);
-                   Delete(st,1,k);
-                   st:=sh+GetStringAbschnitt(st,3)+','+GetStringAbschnitt(st,2);//+','+GetStringAbschnitt(st,0);
-                   {j:=Pos('|',st);
-                   if (j>k) and (k>0) then Delete(st,k+1,j-k);
-                   j:=Pos('|',st);
-                   if (j>k) and (k>0) then Delete(st,k+1,j-k);  // nur botanisch übrig lassen
-                   j:=Pos('|',st);
-                   st:=Copy(st,1,k)+Copy(st,j+1,255)+' '+Copy(st,k+1,j-k);}
-                   SensorikStl[i]:=st;
-                 end;
-             end;
-         j:=ValNr(SuchStr);
-         if j>0
-           then
-             begin
-               for i:=0 to SensorikStl.Count-1 do
-                 if ValNr(SensorikStl[i])=j
-                   then
-                     begin
-                       st:=SensorikStl[i];
-                       j:=Pos('=',st); if j>0 then Delete(st,1,j);
-                       SuchFeld.Text:=Strip(st);
-                       break;
-                     end;
-             end
-           else SuchStr:='';
-         Label2.Caption:=gx('2186:Pollenanalyse-Teilbereich');
-         SuchfeldKeyUp(nil,w,[]);
-       end;
-   20: begin
-         st:=NormDirVz+'POLLEN.TXT';        //##
-         if FileExists(st)
-           then SensorikStl.LoadFromFile(st);
-         i:=ValNr(SuchStr);
-         if (i>0) and (i<SensorikStl.Count)
-           then SuchFeld.Text:=Strip(SensorikStl[i]);
-         Label2.Caption:=gx('2187:Pollen-Auswahl');
-         SuchfeldKeyUp(nil,w,[]);
-       end;
-   21: begin
-         st:=NormDirVz+'SENSOR1.TXT';    //##
-         if FileExists(st)
-           then SensorikStl.LoadFromFile(st);
-         i:=ValNr(SuchStr);
-         if (i>0) and (i<SensorikStl.Count)
-           then SuchFeld.Text:=Strip(SensorikStl[i]);
-         Label2.Caption:=gx('2188:Frucht-Sensorik');
-         SuchfeldKeyUp(nil,w,[]);
-       end;
-   22: begin
-         Label2.Caption:=gx('2189:Ergebnistexte');
-         w:= vali(Suchfeld.Text);
-         SuchfeldKeyUp(nil,w,[]);
-       end;
-   23 : begin    //nach Oberbegriff der Analysearten ohne Vorauswahl der Struktur
-         Label2.Caption:=gx('5684:Analysen o. Struktur');
-         SuchfeldKeyUp(nil,w,[]);
-       end;
+           i:=ValNr(SuchStr);
+           if (i>0) and (i<SensorikStl.Count) then SuchFeld.Text:=Strip(SensorikStl[i]);
+           Label2.Caption:=gx('2185:Werte-Listen');
+           SuchfeldKeyUp(nil,w,[]);
+         end;
+     29..31: begin
+           case SuchArt of                     {##}
+            11 : st:='POHEFE.TXT';
+            12 : st:='POSTAERK.TXT';
+            13 : st:='POFARBEN.TXT';
+            14 : st:='POKONSIS.TXT';
+            15 : st:='POGERUCH.TXT';
+            cVarParaFuerAnalyse : st:='POGESMAK.TXT';
+            17 : st:='POTAUELE.TXT';
+            18 : st:='POSONST.TXT';
+            19 : st:='POLLEN.TXT';
+            29 : st:='GRFARBEN.TXT';
+            30 : st:='GRGERUCH.TXT';
+            31 : st:='GRGESMAK.TXT';
+            else st:='';
+           end;                                {##}
+           st:=NormDirVz+st;
+           if FileExists(st)
+             then SensorikStl.LoadFromFile(st);
+           if SuchArt=19
+             then                       // Pollen umbauen
+               begin
+                 for i:=0 to SensorikStl.Count-1 do
+                   begin
+                     st:=SensorikStl[i];
+                     k:=Pos('=',st);
+                     sh:=Copy(st,1,k);
+                     Delete(st,1,k);
+                     st:=sh+GetStringAbschnitt(st,3)+','+GetStringAbschnitt(st,2);//+','+GetStringAbschnitt(st,0);
+                     {j:=Pos('|',st);
+                     if (j>k) and (k>0) then Delete(st,k+1,j-k);
+                     j:=Pos('|',st);
+                     if (j>k) and (k>0) then Delete(st,k+1,j-k);  // nur botanisch übrig lassen
+                     j:=Pos('|',st);
+                     st:=Copy(st,1,k)+Copy(st,j+1,255)+' '+Copy(st,k+1,j-k);}
+                     SensorikStl[i]:=st;
+                   end;
+               end;
+           j:=ValNr(SuchStr);
+           if j>0
+             then
+               begin
+                 for i:=0 to SensorikStl.Count-1 do
+                   if ValNr(SensorikStl[i])=j
+                     then
+                       begin
+                         st:=SensorikStl[i];
+                         j:=Pos('=',st); if j>0 then Delete(st,1,j);
+                         SuchFeld.Text:=Strip(st);
+                         break;
+                       end;
+               end
+             else SuchStr:='';
+           Label2.Caption:=gx('2186:Pollenanalyse-Teilbereich');
+           SuchfeldKeyUp(nil,w,[]);
+         end;
+     20: begin
+           st:=NormDirVz+'POLLEN.TXT';        //##
+           if FileExists(st)
+             then SensorikStl.LoadFromFile(st);
+           i:=ValNr(SuchStr);
+           if (i>0) and (i<SensorikStl.Count)
+             then SuchFeld.Text:=Strip(SensorikStl[i]);
+           Label2.Caption:=gx('2187:Pollen-Auswahl');
+           SuchfeldKeyUp(nil,w,[]);
+         end;
+     21: begin
+           st:=NormDirVz+'SENSOR1.TXT';    //##
+           if FileExists(st)
+             then SensorikStl.LoadFromFile(st);
+           i:=ValNr(SuchStr);
+           if (i>0) and (i<SensorikStl.Count)
+             then SuchFeld.Text:=Strip(SensorikStl[i]);
+           Label2.Caption:=gx('2188:Frucht-Sensorik');
+           SuchfeldKeyUp(nil,w,[]);
+         end;
+     22: begin
+           Label2.Caption:=gx('2189:Ergebnistexte');
+           w:= vali(Suchfeld.Text);
+           SuchfeldKeyUp(nil,w,[]);
+         end;
+     23 : begin    //nach Oberbegriff der Analysearten ohne Vorauswahl der Struktur
+           Label2.Caption:=gx('5684:Analysen o. Struktur');
+           SuchfeldKeyUp(nil,w,[]);
+         end;
+    end;
+  finally
+    mSplitSuchText.Free;
+    Stl.Free;
   end;
-  Stl.Free;
 end;
 
 procedure TMatchAuswahl.SuchfeldKeyUp(Sender: TObject; var Key: Word; Shift: TShiftState);

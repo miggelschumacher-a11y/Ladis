@@ -60,6 +60,9 @@ type
     property TextE: string read GetTextE write SetTextE;
   end;
 
+  {{
+  Hier sind die Basis-Sortier-Routinen und Basis-Extrahier-Routinen implementiert, die von den abgeleiteten Listen in der Regel benutzt werden.
+  }
   TParaListe = class(TBasisList<IParameter>)
   public
     type
@@ -98,6 +101,7 @@ type
     procedure SortTextD;
     procedure SortHierarchie;
     procedure SortSatzNr;
+    function FindSatzNr(aSatzNr: Integer; aSorted: Boolean = true): IParameter;
     function FindTextD(const aTextD: string; aSorted: Boolean = true): IParameter;
   end;
 
@@ -276,6 +280,27 @@ begin
     result := ExractStatusListe(mParaVarEx,aDeaktivierte,aSorted,aStartIndex);
   finally
     mParaVarEx := nil;
+  end;
+end;
+
+function TParaListe.FindSatzNr(aSatzNr: Integer; aSorted: Boolean = true): IParameter;
+var
+  mSuchPara: IParameter;
+  mParaSortSatzNr: TParaSortSatzNr;
+  mExtractListe: TParaListe;
+begin
+  result := nil;
+  mParaSortSatzNr:= TParaSortSatzNr.Create();
+  mSuchPara:= TSuchPara.Create();
+  mExtractListe:= TParaListe.Create();
+  try
+    mSuchPara.SatzNr:= aSatzNr;
+    if Find(mSuchPara,mExtractListe,mParaSortSatzNr,aSorted,0)
+    then result := mExtractListe.First();
+  finally
+    mSuchPara := nil;
+    mParaSortSatzNr.Free;
+    mExtractListe.Free;
   end;
 end;
 
