@@ -14,7 +14,9 @@ uses
   StdCtrls, Grids, Typen, Sonstig, Calls, uParameterEx, uParaWerEx;
 
 const
+  cFixParaListe                               = 10;
   cVarParaListe                               = 11;
+  cFixParaFuerAnalyse                         = 15;
   cVarParaFuerAnalyse                         = 16;
 
 type
@@ -190,42 +192,44 @@ begin
            SuchGrid.ColWidths[2]:=120;
            SuchfeldKeyUp(nil,w,[]);
          end;
-     10: begin
-           if not Assigned(fParaListPtr)
-           then begin
-             fParaList.clear;
-             calls.OpenParaFix(ListNr,fs);
-             if fs<>nil then
-             begin
-               LoadParaFix(0,ParaFix,fs);
-               ListName:=Strip(ParaFix.TextD);
 
-               for sn:=1 to (fs.Size div Sizeof(ParaFix))-1
-               do begin
-                 LoadParaFix(sn,ParaFix,fs);
+     cFixParaListe:
+     begin
+       if not Assigned(fParaListPtr)
+       then begin
+         fParaList.clear;
+         calls.OpenParaFix(ListNr,fs);
+         if fs<>nil then
+         begin
+           LoadParaFix(0,ParaFix,fs);
+           ListName:=Strip(ParaFix.TextD);
 
-                 if (ParaFix.Nummer <= 0)
-                 or (ParaFix.deaktiviert=1)
-                 then Continue;
+           for sn:=1 to (fs.Size div Sizeof(ParaFix))-1
+           do begin
+             LoadParaFix(sn,ParaFix,fs);
 
-                 fParaList.add(TFixPara.Create(ParaFix, sn, ListNr));
-               end;//for
+             if (ParaFix.Nummer <= 0)
+             or (ParaFix.deaktiviert=1)
+             then Continue;
 
-               fParaList.SortTextD;
-               fParaListPtr := fParaList;
-             end;//if
-             FreeAndNil(fs);
-           end;//if
+             fParaList.add(TFixPara.Create(ParaFix, sn, ListNr));
+           end;//for
 
-           FuelleSensorikStringListe();
+           fParaList.SortTextD;
+           fParaListPtr := fParaList;
+         end;//if
+         FreeAndNil(fs);
+       end;//if
 
-           i:=ValNr(SuchStr);
-           if (i>0) and (i<SensorikStl.Count)
-             then SuchFeld.Text:=Strip(SensorikStl[i]);
-           Label2.Caption:=ListName;
-           SuchfeldKeyUp(nil,w,[]);
+       FuelleSensorikStringListe();
 
-         end;
+       i:=ValNr(SuchStr);
+       if (i>0) and (i<SensorikStl.Count)
+         then SuchFeld.Text:=Strip(SensorikStl[i]);
+       Label2.Caption:=ListName;
+       SuchfeldKeyUp(nil,w,[]);
+
+     end;
      cVarParaListe:
      begin
        if not Assigned(fParaListPtr)
@@ -325,26 +329,62 @@ begin
            Label2.Caption:=gx('2182:Strukturen');
            SuchfeldKeyUp(nil,w,[]);
          end;
-     15: begin
-           SensorikStl.Add('');
-           for i:=1 to 99 do
-             begin
-               calls.OpenParaFix(i,fs);
-               if fs<>nil
-                 then
-                   begin
-                     LoadParaFix(0,ParaFix,fs);
-                     fs.Free;
-                     ListName:=Strip(ParaFix.TextD);
-                     SensorikStl.Add(ListName);
-                   end
-                 else SensorikStl.Add('');
-             end;
-           i:=ValNr(SuchStr);
-           if (i>0) and (i<SensorikStl.Count) then SuchFeld.Text:=Strip(SensorikStl[i]);
-           Label2.Caption:=gx('2183:Fix-Listen');
-           SuchfeldKeyUp(nil,w,[]);
-         end;
+
+     cFixParaFuerAnalyse:
+     begin
+       if not Assigned(fParaListPtr)
+       then begin
+         fParaList.Clear;
+
+         for i:=1 to 99
+         do begin
+           calls.OpenParaFix(i,fs);
+
+           if fs<>nil
+           then begin
+             LoadParaFix(0,ParaFix,fs);
+             fs.Free;
+
+             // Hier werden Nummer und SatzNr gesetzt. obwohl i nicht die SatzNr ist.
+             // Diese wird aber später zur Anzeige verwendet.
+             mParameter := TFixPara.Create(ParaFix,i,i);
+//             (mParameter as TFixPara).ParaVar := ParaVar;
+//             mParameter.Nummer := i;
+//             mParameter.SatzNr := i;
+             fParaList.Add(mParameter);
+           end;//if
+         end;//for
+
+         fParaList.SortSatzNr;
+         fParaListPtr := fParaList;
+       end; //if
+
+       FuelleSensorikStringListe();
+       TryStrToInt(SuchFeld.Text, mSatzNr);
+       mParameter := fParaListPtr.FindSatzNr(mSatzNr);
+       if Assigned(mParameter)
+       then SuchFeld.Text := mParameter.TextD;
+
+//       SensorikStl.Add('');
+//       for i:=1 to 99 do
+//         begin
+//           calls.OpenParaFix(i,fs);
+//           if fs<>nil
+//             then
+//               begin
+//                 LoadParaFix(0,ParaFix,fs);
+//                 fs.Free;
+//                 ListName:=Strip(ParaFix.TextD);
+//                 SensorikStl.Add(ListName);
+//               end
+//             else SensorikStl.Add('');
+//         end;
+//       i:=ValNr(SuchStr);
+//       if (i>0) and (i<SensorikStl.Count) then SuchFeld.Text:=Strip(SensorikStl[i]);
+       Label2.Caption:=gx('2183:Fix-Listen');
+       SuchfeldKeyUp(nil,w,[]);
+     end;
+
      cVarParaFuerAnalyse:
      begin
        if not Assigned(fParaListPtr)
@@ -409,7 +449,7 @@ begin
             12 : st:='POSTAERK.TXT';
             13 : st:='POFARBEN.TXT';
             14 : st:='POKONSIS.TXT';
-            15 : st:='POGERUCH.TXT';
+            cFixParaFuerAnalyse : st:='POGERUCH.TXT';
             cVarParaFuerAnalyse : st:='POGESMAK.TXT';
             17 : st:='POTAUELE.TXT';
             18 : st:='POSONST.TXT';
@@ -1135,12 +1175,12 @@ begin
    8 : KundenAnsprechSuche;
    9 : PaketpreisSuche;
 
-   10,
-   cVarParaListe,
+   cFixParaListe,
+   cVarParaListe
    ,12 : SensorikSuche;  // fix/var/wer
    13 : MethodenSuche;
    14 : StrukturenSuche;
-   15,
+   cFixParaFuerAnalyse,
    cVarParaFuerAnalyse
    ,17 : SensorikSuche;  // fix/var/wer
    18 : StrukturenSucheAlpha;

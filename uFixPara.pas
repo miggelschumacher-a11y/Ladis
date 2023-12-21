@@ -21,6 +21,7 @@ type
   private
     fLadisParaFix: ParaFixType;
     fSatzNr: Integer;
+    fNummer: Integer;
   public
     constructor Create(aLadisParaFix: ParaFixType; aSatzNr: Integer = 0; aListNr: Integer = 0);
     class function EvalFixParaAnalyse(aIndex: Integer; var aAnalyse: AnalyseType; aPruefsatz: PruefType): string;
@@ -69,6 +70,9 @@ begin
   inherited Create;
   fLadisParaFix := aLadisParaFix;
   fSatzNr := aSatzNr;
+  if(aListNr = 0)
+  then fNummer := aLadisParaFix.Nummer
+  else fNummer := aListNr;
 end;
 
 class function TFixPara.EvalFixParaAnalyse(aIndex: Integer; var aAnalyse: AnalyseType; aPruefsatz: PruefType): string;
@@ -165,7 +169,7 @@ end;
 
 function TFixPara.GetNummer: Integer;
 begin
-  result := LadisParaFix.Nummer;
+  result := fNummer;
 end;
 
 function TFixPara.GetrwFlag: Byte;
@@ -213,6 +217,7 @@ end;
 procedure TFixPara.SetNummer(Value: Integer);
 begin
   fLadisParaFix.Nummer := Value;
+  fNummer := Value;
 end;
 
 procedure TFixPara.SetrwFlag(Value: Byte);
