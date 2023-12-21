@@ -14,7 +14,8 @@ uses
   StdCtrls, Grids, Typen, Sonstig, Calls, uParameterEx, uParaWerEx;
 
 const
-  cVarParaFuerAnalyse                  = 16;
+  cVarParaListe                               = 11;
+  cVarParaFuerAnalyse                         = 16;
 
 type
   TMatchAuswahl = class(TForm)
@@ -225,45 +226,45 @@ begin
            SuchfeldKeyUp(nil,w,[]);
 
          end;
-     11: begin
-           if not Assigned(fParaListPtr)
-           then begin
-             fParaList.Clear;
-             calls.OpenParaVar(ListNr,fs);
-             if fs<>nil
-             then begin
-               LoadParaVar(0,ParaVar,fs);
-               GetStlFromBuffer(ParaVar.TextD,SizeOf(ParaVar.TextD),Stl);       //MD 17.10.2012
-               ListName:=Strip(Stl[0]);                                         //MD 17.10.2012
-               Stl.Clear;                                                       //MD 17.10.2012
+     cVarParaListe:
+     begin
+       if not Assigned(fParaListPtr)
+       then begin
+         fParaList.Clear;
+         calls.OpenParaVar(ListNr,fs);
+         if fs<>nil
+         then begin
+           LoadParaVar(0,ParaVar,fs);
+           GetStlFromBuffer(ParaVar.TextD,SizeOf(ParaVar.TextD),Stl);       //MD 17.10.2012
+           ListName:=Strip(Stl[0]);                                         //MD 17.10.2012
+           Stl.Clear;                                                       //MD 17.10.2012
 
-               for sn:=1 to (fs.Size div Sizeof(ParaVar))-1
-               do begin
-                 LoadParaVar(sn,ParaVar,fs);
+           for sn:=1 to (fs.Size div Sizeof(ParaVar))-1
+           do begin
+             LoadParaVar(sn,ParaVar,fs);
 
-                 if (ParaVar.Nummer <= 0)
-                 or (ParaVar.deaktiviert=1)
-                 then Continue;
+             if (ParaVar.Nummer <= 0)
+             or (ParaVar.deaktiviert=1)
+             then Continue;
 
-                 mParameter := TParaVarEx.Create();
-                 (mParameter as  TParaVarEx).ParaVar := ParaVar;
-                 mParameter.SatzNr := sn;
-                 fParaList.add(mParameter);
-               end;//for
+             mParameter := TParaVarEx.Create();
+             (mParameter as  TParaVarEx).ParaVar := ParaVar;
+             mParameter.SatzNr := sn;
+             fParaList.add(mParameter);
+           end;//for
 
-               fParaList.SortTextD;
-               fParaListPtr := fParaList;
-             end;//if
+           fParaList.SortTextD;
+           fParaListPtr := fParaList;
+         end;//if
 
-             FreeAndNil(fs);
-           end; //if
+         FreeAndNil(fs);
+       end; //if
 
-           FuelleSensorikStringListe();
+       FuelleSensorikStringListe();
 
-
-           Label2.Caption:=ListName;
-           SuchfeldKeyUp(nil,w,[]);
-         end;
+       Label2.Caption:=ListName;
+       SuchfeldKeyUp(nil,w,[]);
+     end;
      12: begin
            if not Assigned(fParaListPtr)
            then begin
@@ -404,7 +405,7 @@ begin
          end;
      29..31: begin
            case SuchArt of                     {##}
-            11 : st:='POHEFE.TXT';
+            cVarParaListe : st:='POHEFE.TXT';
             12 : st:='POSTAERK.TXT';
             13 : st:='POFARBEN.TXT';
             14 : st:='POKONSIS.TXT';
@@ -1134,10 +1135,14 @@ begin
    8 : KundenAnsprechSuche;
    9 : PaketpreisSuche;
 
-   10,11,12 : SensorikSuche;  // fix/var/wer
+   10,
+   cVarParaListe,
+   ,12 : SensorikSuche;  // fix/var/wer
    13 : MethodenSuche;
    14 : StrukturenSuche;
-   15,16,17 : SensorikSuche;  // fix/var/wer
+   15,
+   cVarParaFuerAnalyse
+   ,17 : SensorikSuche;  // fix/var/wer
    18 : StrukturenSucheAlpha;
 
    29..31 : PollenanalyseSuche;
