@@ -494,7 +494,7 @@ begin
             14 : st:='POKONSIS.TXT';
             cFixParaFuerAnalyse : st:='POGERUCH.TXT';
             cVarParaFuerAnalyse : st:='POGESMAK.TXT';
-            17 : st:='POTAUELE.TXT';
+            cWerParaFuerAnalyse : st:='POTAUELE.TXT';
             18 : st:='POSONST.TXT';
             19 : st:='POLLEN.TXT';
             29 : st:='GRFARBEN.TXT';
@@ -542,16 +542,20 @@ begin
            Label2.Caption:=gx('2186:Pollenanalyse-Teilbereich');
            SuchfeldKeyUp(nil,w,[]);
          end;
+
      20: begin
            st:=NormDirVz+'POLLEN.TXT';        //##
            if FileExists(st)
-             then SensorikStl.LoadFromFile(st);
+           then SensorikStl.LoadFromFile(st);
+
            i:=ValNr(SuchStr);
            if (i>0) and (i<SensorikStl.Count)
-             then SuchFeld.Text:=Strip(SensorikStl[i]);
+           then SuchFeld.Text:=Strip(SensorikStl[i]);
+
            Label2.Caption:=gx('2187:Pollen-Auswahl');
            SuchfeldKeyUp(nil,w,[]);
          end;
+
      21: begin
            st:=NormDirVz+'SENSOR1.TXT';    //##
            if FileExists(st)
@@ -601,6 +605,33 @@ var MerkNr,mx : integer;
           then begin Result:=false; exit; end;
     end;
 //MD 30.10.2012 Ende
+    procedure SensorikSucheAlt;
+    var st,sh : string;
+        sn,z : integer;
+    begin
+      sh:=Strip(Suchfeld.Text);
+      if sh='*' then sh:='';
+      sh:=Copy(NoUmlaute(sh),1,16);
+      z:=0;
+      for sn:=0 to SensorikStl.Count-1 do
+        begin
+          st:=NoUmlaute(SensorikStl[sn]);
+          if Length(st)>0
+          then  // nur belegte Felder anzeigen
+          if BedingtesCompare(sh,st)
+            then
+              begin
+                SuchGrid.Cells[0,z]:=Stri(sn);
+                SuchGrid.Cells[1,z]:=Strip(SensorikStl[sn]);
+                if sn>mx then mx:=sn;
+                z:=z+1;
+              end;
+          if (MerkNr<>ZaehlNr) or (z=SuchGrid.RowCount) then break;
+        end;
+      if z<12 then z:=12;
+      SuchGrid.RowCount:=z;
+    end;
+
     procedure SensorikSuche;
     var st,sh : string;
         sn,z : integer;
@@ -1230,8 +1261,9 @@ begin
    18 : StrukturenSucheAlpha;
 
    29..31 : PollenanalyseSuche;
-   20: SensorikSuche;
-   21: SensorikSuche;
+
+   20,21: SensorikSucheAlt;
+
    22: ErgebnistextSuche;
    23: AnalysenSucheOhneStruktur;                                               //MD 30.10.2012
   end;
