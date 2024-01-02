@@ -88,7 +88,7 @@ var
 begin
   FuelleFixParaListeAusLadis(false);
   for I := 0 to FixParaList.Count-1 do begin
-    mFixPara := FixParaList[i];
+    mFixPara := FixParaList[i] as TFixPara;
     mLadisFixPara := mFixPara.LadisParaFix;
     mLadisFixPara.Preis2 := mLadisFixPara.Preis;
     mFixPara.LadisParaFix := mLadisFixPara;

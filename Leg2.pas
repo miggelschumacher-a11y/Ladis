@@ -171,10 +171,11 @@ begin
     exit;
 
   FMitarbeiterOrdnerData.LadeAlleOrdner(Data.Nummer);
-  if(FMitarbeiterOrdnerData.qrOrdnerMA.IsEmpty)then
-    FMitarbeiterOrdnerData.qrOrdnerMA.Insert()
-  else
-    FMitarbeiterOrdnerData.qrOrdnerMA.Edit();
+
+  if(FMitarbeiterOrdnerData.qrOrdnerMA.IsEmpty)
+  then FMitarbeiterOrdnerData.qrOrdnerMA.Insert()
+  else FMitarbeiterOrdnerData.qrOrdnerMA.Edit();
+
   FMitarbeiterOrdnerData.qrOrdnerMA['RefMitarbeiter'] := s;
 end;
 
@@ -604,6 +605,8 @@ begin
   PrgZugriff.Items.Add('282=Versand-BCC-Email-Adresse');
   // MS 09.05.2023
   PrgZugriff.Items.Add('283=Proben abschliessen');
+  // MS 12.12.2023
+  PrgZugriff.Items.Add('284=AI-Felder im Kundenstamm ändern');
 
   MaxIn:=0;
   SetFeld(KurzName,-1,0);

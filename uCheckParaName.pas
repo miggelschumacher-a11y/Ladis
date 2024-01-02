@@ -6,12 +6,12 @@ uses
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs,
   uCheckParameter, uParameterEx;
 
-type
+//type
   //1 Für Kunden, die eigene Parameternamen benötigen.
-  TCheckParaName = class(TCheckParameter)
-  public
-    procedure Pruefen(aParameterListe: TParameterListe); reintroduce;
-  end;
+//  TCheckParaName = class(TCheckParameter)
+//  public
+//    procedure Pruefen(aParameterListe: TParameterListe); reintroduce;
+//  end;
 
 
 implementation
@@ -19,7 +19,7 @@ implementation
 {
 ************************************************************************************************************************************************************************************************************************************************** TCheckParaName **************************************************************************************************************************************************************************************************************************************************
 }
-procedure TCheckParaName.Pruefen(aParameterListe: TParameterListe);
+//procedure TCheckParaName.Pruefen(aParameterListe: TParameterListe);
 //var
 //  i,j,k, mIndex: integer;
 //  mPruefSatzIndex: integer;
@@ -31,7 +31,7 @@ procedure TCheckParaName.Pruefen(aParameterListe: TParameterListe);
 //  mPruefSatzParameter : TPruefSatzPara;
 //  mKundeNr: string;
 //  mPruefSatzKey : string;
-begin
+//begin
 //  mKundenListe := TStringlistEx.Create;
 //  try
 //    for I := 0 to aParameterListe.Count-1 do
@@ -97,7 +97,7 @@ begin
 //  finally
 //    mKundenListe.Free;
 //  end;
-end;
+//end;
 
 
 

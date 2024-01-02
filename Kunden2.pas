@@ -312,6 +312,9 @@ type
     procedure PreisKategorieChange(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure rdgPbDateinameClick(Sender: TObject);
+    procedure JvDBCheckBox2Changing(Sender: TObject; var Allow: Boolean);
+    procedure KeinAiEnter(Sender: TObject);
+    procedure KeinAiClick(Sender: TObject);
 
   private
     type
@@ -331,6 +334,7 @@ type
       Laenderliste : TStringlist;
       Eingabe : array[1..10000-9988] of byte;
       SWerEingabe : String;
+      fKeinAiOrg: Boolean;
     // MS 21.01.2021
     procedure OnNewRecord(aDataset: TDataset);
     procedure DoRadioGroupPbDateiname(aInit:Boolean = true);
@@ -342,7 +346,7 @@ type
 
 implementation
 
-uses Druck1, Funktion, Data.Win.ADODB;
+uses Druck1, Funktion, Data.Win.ADODB, uException;
 
 {$R *.DFM}
 
@@ -1008,6 +1012,26 @@ begin
   NeuKunde:=false;
   Laenderliste:=TStringlist.Create;
   //trace('Mem='+Stri(AllocMemSize)+' belegt (Kunden2-#1)');
+end;
+
+procedure TKundenStamm.JvDBCheckBox2Changing(Sender: TObject; var Allow: Boolean);
+begin
+   Allow := CheckZugriffT(284);
+end;
+
+procedure TKundenStamm.KeinAiClick(Sender: TObject);
+begin
+  if not CheckZugriffT(284)
+  then begin
+    KeinAi.OnClick := nil;
+    KeinAi.Checked := fKeinAiOrg;
+    KeinAi.OnClick := KeinAiClick;
+  end;//if
+end;
+
+procedure TKundenStamm.KeinAiEnter(Sender: TObject);
+begin
+  fKeinAiOrg := KeinAi.Checked;
 end;
 
 procedure TKundenStamm.JobAustragen(Sender: TObject; var Action: TCloseAction);

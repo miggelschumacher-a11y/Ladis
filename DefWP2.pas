@@ -162,6 +162,9 @@ procedure TParaWerEingabe.SaveButtonClick(Sender: TObject);
 begin
   Encode;
   SaveParaWer(snr,Data,fs);     // aktuelle Lohnart abspeichern
+  MessageAllForms(cRefreshWerPara,
+                 [] // Alle offenen Formulare
+                 );
 end;
 
 procedure TParaWerEingabe.Abbruch(Sender: TObject);
@@ -174,9 +177,15 @@ procedure TParaWerEingabe.Fertig(Sender: TObject);
 begin
   Encode;
   if snr>0
-   then
-    if (StrCmp(Merk,Data,SizeOf(Data))<>0) and CheckZugriff(95)
-      then SaveParaWer(snr,Data,fs);     // aktuellen Wert abspeichern
+  then
+    if (StrCmp(Merk,Data,SizeOf(Data))<>0)
+    and CheckZugriff(95)
+    then begin
+      SaveParaWer(snr,Data,fs);     // aktuellen Wert abspeichern
+      MessageAllForms(cRefreshWerPara,
+                      [] // Alle offenen Formulare
+                      );
+    end;
   Close;
 end;
 

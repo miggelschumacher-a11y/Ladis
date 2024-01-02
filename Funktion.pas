@@ -12009,12 +12009,14 @@ var
   mLadisProbe : ProbenType;
   mPruefSatz: PruefType;
   mProbe : TProbe;
-  mPiStr : string;
+  s, mPiStr : string;
   mPB_NummerStr : string;
   mULfdNrStr : string;
   mPB_Nummer : int64;
-  mULfdNr: Integer;
-  mStatus: integer;
+  mULfdNr,
+  mStatus,
+  mErgebnis: integer;
+  mErgebnisStr,
   mStatusStr: string;
   mInfo : TStringlistEx;
   mAnzOk : Integer;
@@ -12040,6 +12042,7 @@ begin
       try
         // PiNr;ULfd;alte PB-Nr.;Status
         // Status -> Optional
+        // Ergebnis -> Optional
         // 2007020240;1;2007060193;1
         mPiStr := Trim(mCsvReader.GetValue('PiNr',i));
         if (mPiStr = '')
@@ -12069,12 +12072,35 @@ begin
           then raise Exception.CreateFmt('Datei: %s -> Zeile: %d -> Status (%d) ist ungültig!', [cOrdner + cDatei, i, mStatus]);
         end;//if
 
+        mErgebnis := -1;
+        mErgebnisStr := Trim(mCsvReader.GetValue('Ergebnis', i));
+        if (Trim(mErgebnisStr) <> '')
+        then begin
+          if not TryStrToInt(mErgebnisStr, mErgebnis)
+          then raise Exception.CreateFmt('Datei: %s -> Zeile: %d -> Ergebnis ist ungültig!', [cOrdner + cDatei, i]);
+        end;//if
+
+        if (Trim(mStatusStr) <> '')
+        then begin
+          if not TryStrToInt(mStatusStr, mStatus)
+          then raise Exception.CreateFmt('Datei: %s -> Zeile: %d -> Status ist nicht gesetzt!', [cOrdner + cDatei, i]);
+
+          //TPruefStatus = ( psOffen, psFertig, psZu, psKorr, paAll);
+          if not Math.InRange(mStatus,Integer(psOffen),Integer(psKorr))
+          then raise Exception.CreateFmt('Datei: %s -> Zeile: %d -> Status (%d) ist ungültig!', [cOrdner + cDatei, i, mStatus]);
+        end;//if
+
         mLadisProbe := mProbe.LadisProbe;
         mLadisProbe.PruefAuftrag[mULfdNr].PBDat := DatumVali(Copy(mPB_NummerStr,5,2)+'.'+Copy(mPB_NummerStr,3,2)+'.20'+Copy(mPB_NummerStr,1,2));
         mLadisProbe.PruefAuftrag[mULfdNr].PBLfd := Vali(Copy(mPB_NummerStr,7,4));
 
         if (mStatus > -1)
-        then mLadisProbe.PruefAuftrag[mULfdNr].Status:= mStatus; //Status auf erfasst setzen
+        //Status setzen
+        then mLadisProbe.PruefAuftrag[mULfdNr].Status:= mStatus;
+
+        if (mErgebnis > -1)
+        //Ergebnis setzen
+        then mLadisProbe.PruefAuftrag[mULfdNr].PruefErgebnis := mErgebnis;
 
         mProbe.LadisProbe := mLadisProbe;
         if (mProbe.MonatJahr = 0)
@@ -12098,6 +12124,10 @@ begin
         if (mStatus > -1)
         then mPruefSatz.Status:= mStatus;
 
+        if (mErgebnis > -1)
+        then mPruefSatz.GesamtErgebnis := mErgebnis;
+
+
         if (mProbe.MonatJahr = 0)
         then begin
           fSeek(fPruef,mPruefSatzNr);
@@ -12108,10 +12138,15 @@ begin
           fWrite(fArPruef,mPruefSatz);
         end;
 
-        if (mStatus > -1)
-        then mInfo.Add(Format('PI: %s -> LfdNr: %d -> PB-Nr: %d und Status: %d gesetzt.',[mPiStr, mUlfdNr, mPB_Nummer, mStatus]))
-        else mInfo.Add(Format('PI: %s -> LfdNr: %d -> PB-Nr: %d gesetzt.',[mPiStr, mUlfdNr, mPB_Nummer]));
+        s := Format('PI: %s -> LfdNr: %d -> PB-Nr: %d gesetzt.',[mPiStr, mUlfdNr, mPB_Nummer]);
 
+        if (mStatus > -1)
+        then s := s + Format(' -> Status: %d gesetzt.',[mStatus]);
+
+        if (mErgebnis > -1)
+        then s := s + Format(' -> Ergebnis: %d gesetzt.',[mErgebnis]);
+
+        mInfo.Add(s);
         Inc(mAnzOk);
       except
         on E : Exception
