@@ -285,16 +285,16 @@ begin
         mPara.Value := aUlfd;
       end;
 
-    for I := 0 to Length(aStatus)-1
-    do begin
-      mPara := aQuery.Parameters.FindParam('Status' + IntToStr(i));
-      if (mPara <> nil)
-      then begin
-        mPara.Direction := TParameterDirection.pdInput;
-        mPara.DataType := TFieldType.ftInteger;
-        mPara.Value := Integer(aStatus[i]);
-      end;
-    end;//for
+      for I := 0 to Length(aStatus)-1
+      do begin
+        mPara := aQuery.Parameters.FindParam('Status' + IntToStr(i));
+        if (mPara <> nil)
+        then begin
+          mPara.Direction := TParameterDirection.pdInput;
+          mPara.DataType := TFieldType.ftInteger;
+          mPara.Value := Integer(aStatus[i]);
+        end;
+      end;//for
 
       mPara := aQuery.Parameters.FindParam('PbNr');
       if (mPara <> nil)
