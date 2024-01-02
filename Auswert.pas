@@ -5139,17 +5139,14 @@ begin
                f.Text:=StringReplace(f.Text, '[[[', '<', [rfReplaceAll, rfIgnoreCase]);
                f.Text:=StringReplace(f.Text, ']]]', '>', [rfReplaceAll, rfIgnoreCase]);
                // Sollen die XML-Daten per FTP versendet werden?
-               if mPB_perFTP then
-               begin
+               if mPB_perFTP
+               then begin
                  // Daten werden per FTP versendet.
                  // Sind die XML-Daten schon in der Versandliste? (Nur einmal versenden!)
-                 if not TFTP_Data.PruefenEx(xmlPbId, IntToStr(mPbKorrNr) ,TFTP_Data.TKategorie.Pruefbericht, mFTP_PruefResult)then
-                 begin
-                  // Die XML-Daten sind schon in der Versandliste.
-                   Send_FTP_PruefItem(mFTP_PruefResult);
-                 end
-                 else
-                 begin
+                 if not TFTP_Data.PruefenEx(xmlPbId, IntToStr(mPbKorrNr) ,TFTP_Data.TKategorie.Pruefbericht, mFTP_PruefResult)
+                 // Die XML-Daten sind schon in der Versandliste.
+                 then Send_FTP_PruefItem(mFTP_PruefResult)
+                 else begin
                    // MS 08.03.2019
                    // Daten für den Versand vorbereiten.
                    mFTP_PruefResult.Clear;
@@ -5161,21 +5158,20 @@ begin
                    mPB_Nummer.AddObject(xmlPbId,mPB_NummerDtl);
                    // MS 08.03.2019
                    // Da an dieser Stelle klar ist, dass der Kunde die Prüfberichte
-                   // einzeln per FTP erhalte möchte, werden die Daten sofort in die SQL-DB
+                   // einzeln per FTP erhalten möchte, werden die Daten sofort in die SQL-DB
                    // mit dem Status "nicht_versendet" geschrieben.
                    // Der eigentliche Versand erfolgt später.
                    TFTP_Data.InVersandListeEx(ValI(xmlClientId), ExtractFileName(xmlPathEx), TFTP_Data.TKategorie.Pruefbericht, f, mPB_Nummer, mFTP_PruefResult);
                  end;
                end
-               else
-               begin
+               else begin
                   // Daten werden nicht per FTP versendet.
                  f.SaveToFile(xmlPath);
                  //
                  // XF 25.04.2017 -- Nach Kunde auch speichern...
                  if length(xmlPathNachKunde)<>length(NormDirVz)
                  then f.SaveToFile(xmlPathNachKunde);
-               end;
+               end; //if
                //
               finally
                  f.Free;
