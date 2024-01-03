@@ -40,6 +40,18 @@ end;
 
 procedure TLaborManager.DoOhneBefund;
 begin
+  LaborDaten.LadeOhneBefund;
+  while not LaborDaten.qrPruefInOut.Eof
+  do begin
+    try
+      //Prüfsatz sperren
+      //Püfsatz-Daten eintragen
+      //"Ohne Befund"-Kennzeichen zurücksetzen
+    finally
+      // Nächsten Datensatz holen
+      LaborDaten.qrPruefInOut.Next;
+    end;
+  end;//while
 end;
 
 
