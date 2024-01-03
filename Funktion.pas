@@ -453,6 +453,7 @@ type
     fInfoTextListe : TInfoTextManager;
     fPbVersandManager: TPbVersandManager;
     fLogUserData: TLogUserData;
+    class var fStaticLaborLib: integer;
     procedure OnEvalDB_Info(var Msg : TMessage);message cOnEvalDB_Info;
     procedure OnPrognosToDB(var Msg : TMessage);message cOnPrognoseToDB;
     procedure setConnectionString(aInit: Boolean = true);
@@ -532,7 +533,7 @@ type
     property PbVersandManager: TPbVersandManager read fPbVersandManager;
     property IP_Adress: string read GetIP_Adress;
     property PrognoseDB : TPrognoseDB read fPrognoseDB;
-
+    class property StaticLaborLib: integer read fStaticLaborLib write fStaticLaborLib;
   end;
 
 var
@@ -555,7 +556,7 @@ uses
  ShellApi, uWirkstoffForm,   System.IOUtils, uMitarbeiterOrdner, uKonfig, uPbVersandForm, uException, uLafaktuManager,
   Probe4, JclSysInfo, uPbVersand, uPruefsatz, Math, uLafaktuExportForm,
   uPruefBrow, Kunden2, uGlimsImportForm, uMailManager, uAutoActionDB, uProbeManager, uLadisProgressForm, uVorblattManager,
-  dDB, uMethodenManager, uVisioManager, uXmlImport;
+  dDB, uMethodenManager, uVisioManager, uXmlImport, uLaborManager;
 
 
 {$R *.DFM}
@@ -1917,6 +1918,7 @@ begin
 
   JclAddExceptNotifier(LogException);
   setConnectionString;
+
   fLogUserData := TLogUserData.Create(self);
   fInfoTextListe := TInfoTextManager.Create;
   fPbVersandManager := TPbVersandManager.Create(DataDB.VersandCon,TPbVersandManager.StaticGetLocalOUT);
@@ -19869,12 +19871,21 @@ initialization
   CoInitializeEx(nil,COINIT_MULTITHREADED);
   gProgrammStartZeitpunkt := now;
 
+  TMain.StaticLaborLib :=  LoadPackage('LaborPackage.bpl');
+  if(TMain.StaticLaborLib <= 0)
+  then raise ELadisException.Create('Package "LaborPackage.bpl" konnte nicht geladen werden!');
+
+  RegisterClass(TLaborManager);
+
+
 //  gPrintPDF := TPrintPDF.Create;
 
 
 finalization
   // Uninitialize Exception tracking
 //  gPrintPDF.Free;
+  UnregisterClass(TLaborManager);
+  UnloadPackage(TMain.StaticLaborLib);
   JclStopExceptionTracking;
   CoUnInitialize();
 
