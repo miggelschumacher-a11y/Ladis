@@ -13,11 +13,15 @@ type
     procedure DataModuleDestroy(Sender: TObject);
   private
     fWhereSql: TStringList;
+    procedure PrepInOutWhereSql;
     procedure PrepOhneBefundWhereSql;
   public
+    type
+      TBefundStatus = ( Mit, Ohne, Erledigt);
     function MakeSql: string;
-    function LadeDaten(aQuery: TADOQuery; aID, aOutIn: Integer): Boolean;
+    function LadeDaten(aQuery: TADOQuery; aID: Integer; aBefundStatus: TBefundStatus; aOutIn: Integer): Boolean;
     procedure LadeOhneBefund;
+    procedure SetzeBefund(aID: Integer; aBefund: TBefundStatus);
   end;
 
 implementation
@@ -35,7 +39,7 @@ begin
   fWhereSql.Free;
 end;
 
-function TLaborDaten.LadeDaten(aQuery: TADOQuery; aID, aOutIn: Integer): Boolean;
+function TLaborDaten.LadeDaten(aQuery: TADOQuery; aID: Integer; aBefundStatus: TBefundStatus; aOutIn: Integer): Boolean;
 var
   mPara : TParameter;
 begin
@@ -52,6 +56,14 @@ begin
       mPara.Value := aID;
     end;
 
+    mPara := aQuery.Parameters.FindParam('BefundStatus');
+    if (mPara <> nil) then
+    begin
+      mPara.Direction := TParameterDirection.pdInput;
+      mPara.DataType := TFieldType.ftInteger;
+      mPara.Value := Integer(aBefundStatus);
+    end;
+
     mPara := aQuery.Parameters.FindParam('OutIn');
     if (mPara <> nil) then
     begin
@@ -60,6 +72,7 @@ begin
       mPara.Value := aOutIn;
     end;
 
+//    aQuery.Sql.SaveToFile('Sql.txt');
     aQuery.Open;
     result := not aQuery.IsEmpty;
   except
@@ -71,10 +84,12 @@ end;
 procedure TLaborDaten.LadeOhneBefund;
 begin
   fWhereSql.Clear;
+  PrepInOutWhereSql;
   PrepOhneBefundWhereSql;
   LadeDaten(qrPruefInOut,
             0, // ID
-            1 // aOutIn -> Ohne Befund
+            TBefundStatus.Ohne, // Ohne Befund
+            1 // aOutIn
            );
 end;
 
@@ -86,7 +101,7 @@ begin
   try
     mText.Add('SELECT');
     mText.Add('p.ID');
-    mText.Add(',p.PINr PI_LfdNr');
+    mText.Add(',p.PINr');
     mText.Add(',left(p.PiNr,10) NurPINr');
     mText.Add(',cast(right(p.PiNr,2) as integer) LfdNr');
     mText.Add(',p.OutIn');
@@ -107,19 +122,31 @@ begin
   end;
 end;
 
-procedure TLaborDaten.PrepOhneBefundWhereSql;
+procedure TLaborDaten.PrepInOutWhereSql;
 begin
   fWhereSql.Add('and p.OutIn = :OutIn');
+end;
+
+procedure TLaborDaten.PrepOhneBefundWhereSql;
+begin
+  fWhereSql.Add('and p.SetOutAsNd1 = :BefundStatus');
   fWhereSql.Add('and p.TransacZeit = (select max(m.TransacZeit)');
   fWhereSql.Add('                       from wpruef_inout_V m');
   fWhereSql.Add('                      where m.PiNr = p.PiNr');
   fWhereSql.Add('                        and m.OutIn = p.OutIn)');
 end;
 
+procedure TLaborDaten.SetzeBefund(aID: Integer; aBefund: TBefundStatus);
+begin
+end;
+
 
 {$R *.dfm}
 
 end.
+
+
+
 
 
 

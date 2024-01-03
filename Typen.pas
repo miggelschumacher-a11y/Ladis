@@ -129,7 +129,6 @@ const MaxPruefAuftrag = 30;
       cRefreshWerPara                 = cOnVorblattAnalysenAuffrischen    + 1;                            // MS 15.12.2023
       cRefreshFixPara                 = cRefreshWerPara                   + 1;                            // MS 15.12.2023
       cRefreshVarPara                 = cRefreshFixPara                   + 1;                            // MS 18.12.2023
-      cDoOhneBefund                   = cRefreshVarPara                   + 1;                            // MS 03.01.2024
 
       cErlaubteLager : array[0..2] of string[20] = ('gekühlt','gefroren','Raum-Temperatur');
       cStandardTerminTage     = 5;

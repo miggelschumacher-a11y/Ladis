@@ -273,8 +273,8 @@ type
     procedure SeiteEinpacken;
     procedure SaveAll;
     procedure CheckGenehmigt;
-    procedure DoOhneBefund;
-    class procedure StaticDoOhneBefund;static;
+    function DoOhneBefund:Boolean;
+    class function StaticDoOhneBefund(const aPI: string; aULfdNr: integer):Boolean;static;
     property prpPI_Nr: string read getPI_Nr;
     property prpStapelAbschlussPB: TStapelAbschlussPB read fprpStapelAbschlussPB write fprpStapelAbschlussPB;
     property GenehmigungSyncDB: TSyncData read fGenehmigungSyncDB write fGenehmigungSyncDB;
@@ -1313,9 +1313,9 @@ begin
     EndeDatumImLabor.Text := st; // XF 16.06.2014
 end;
 
-procedure TPruefEinzel.DoOhneBefund;
+function TPruefEinzel.DoOhneBefund:Boolean;
 begin
-
+  result := false;
 end;
 
 procedure TPruefEinzel.DoShowHint(Sender: TObject);
@@ -3651,9 +3651,10 @@ var
 begin
   // MS 09.02.2021
   // Wirkstoff aus Liste waehlen.
-  if TWirkstoffForm.StaticSelectDoc(mSelectedWirkstoffID, mName,
-    aNameFilter) then
-  begin
+  if TWirkstoffForm.StaticSelectDoc(mSelectedWirkstoffID,
+                                    mName,
+                                    aNameFilter)
+  then begin
     // Wirkstoff gewaehlt.
     // Der Wirkstoff mit dem Namen ist vorhanden.
     // Die DB-ID ist in mSelectedWirkstoffID
@@ -3753,13 +3754,13 @@ begin
     EndeDatum.Text := '';
 end;
 
-class procedure TPruefEinzel.StaticDoOhneBefund;
+class function TPruefEinzel.StaticDoOhneBefund(const aPI: string; aULfdNr: integer):Boolean;
 var
   mPruefEinzel: TPruefEinzel;
 begin
   mPruefEinzel:= TPruefEinzel.Create(Application);
   try
-    mPruefEinzel.DoOhneBefund();
+    result := mPruefEinzel.DoOhneBefund();
   finally
     mPruefEinzel.Free;
   end;

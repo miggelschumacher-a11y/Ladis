@@ -520,6 +520,7 @@ type
     fEvalPA            : boolean;                                               //MS 24.04.2023
     fRepair            : boolean;                                               //MS 01.06.2023
     fVisioImport       : boolean;                                               //MS 05.07.2023
+    fOhneBefund        : boolean;                                               //MS 03.01.2024
     procedure ThreadBeenden(aThread : TBasisThread);
     class procedure LogEvent(const aLog : string);
     function CheckUniqueUser:Boolean;
@@ -1859,7 +1860,7 @@ var i,j : integer;
           if (PCListe[j].Belegt=1) and
               (not (Exp_Daten or FTP_Daten or FTP_Transfer or IMPORT_GLIMS
                     or INAUS_Dateien or XML_PBEXPORT or XML_PBEXPALL or LAFAKTU_BUCHUNG or fLafaktuExport or fEvalPA
-                    or XML_PDFBATCH or SENDTAGPINACHDB or fTagesstatistikInDB or fRepair or fVisioImport )) //XF 30.09.2016
+                    or XML_PDFBATCH or SENDTAGPINACHDB or fTagesstatistikInDB or fRepair or fVisioImport or fOhneBefund )) //XF 30.09.2016
           then
             begin
               FileClose(fh); fh:=0;
@@ -2085,6 +2086,7 @@ begin
         fEvalPA := false;
         fRepair := false;
         fVisioImport := false;
+        fOhneBefund := false;
         FIXPARA_PREIS_KUNDE := false;
         AUTO_ACTION := false;
         CLEAN_RESULTS := false;
@@ -2116,7 +2118,7 @@ begin
             if st='/EVAL_PA' then fEvalPA := True;                              //MS 24.04.2023
             if st='/REPARATUR' then fRepair:= True;                             //MS 01.06.2023
             if st='/VISIO_IMPORT' then fVisioImport:= True;                     //MS 05.07.2023
-
+            if st='/OHNE_BEFUND' then fOhneBefund := True;                      //MS 03.01.2024
 
 
 //XF 17.12.2014 Beginn
@@ -2170,6 +2172,7 @@ begin
                   and not fEvalPA
                   and not fRepair
                   and not fVisioImport
+                  and not fOhneBefund
                   and not FIXPARA_PREIS_KUNDE
                   and not CLEAN_RESULTS
                   and not AUTO_ACTION
@@ -2266,6 +2269,7 @@ begin
      (not fEvalPA) and
      not fRepair and
      not fVisioImport and
+     not fOhneBefund and
      (not AUTO_ACTION) and
      (not PAKET_INIT) and
      (not SENDTAGPINACHDB) then
@@ -3055,6 +3059,7 @@ begin
      or fEvalPA // MS 24.04.2023
      or fRepair // MS 01.06.2023
      or fVisioImport // MS 05.07.2023
+     or fOhneBefund // MS 03.01.2024
      or (INAUS_Dateien)
      or (XML_PBEXPORT)
      or (XML_PDFBATCH)
@@ -3161,7 +3166,7 @@ begin
   if (not Exp_Daten) and (not FTP_Daten) and (not FTP_Transfer) and (not INAUS_Dateien) and
      (not XML_PBEXPORT) and (not XML_PDFBATCH) and (not SENDTAGPINACHDB)
      and (not IMPORT_GLIMS) and (not LAFAKTU_BUCHUNG) and not fTagesstatistikInDB and not fLafaktuExport
-     and not fEvalPA and not fRepair and not fVisioImport then
+     and not fEvalPA and not fRepair and not fVisioImport and not fOhneBefund then
   begin
     if (Legitimation=-1) and (Passwort.Zugriff.Nummer=0) then
     begin
@@ -3443,6 +3448,16 @@ begin
   if fVisioImport then
   begin
     TVisioManager.StaticImportVisio();
+    Close;
+    Application.Terminate;
+    exit;
+  end;  //if
+
+  if fOhneBefund
+  then begin
+    TLaborManager.StaticDoOhneBefund(self.CurrentConString,
+                                     TPruefEinzel.StaticDoOhneBefund // Delegate
+                                     );
     Close;
     Application.Terminate;
     exit;

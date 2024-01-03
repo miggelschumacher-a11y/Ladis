@@ -1,5 +1,5 @@
 object LaborDaten: TLaborDaten
-  OldCreateOrder = False
+  OldCreateOrder = True
   OnCreate = DataModuleCreate
   OnDestroy = DataModuleDestroy
   Height = 333
@@ -11,6 +11,7 @@ object LaborDaten: TLaborDaten
     Top = 96
   end
   object Connection: TADOConnection
+    LoginPrompt = False
     Left = 72
     Top = 32
   end

@@ -4,30 +4,44 @@ interface
 
 uses
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs,
-  dLabor;
+  Data.DB, Data.Win.ADODB,dLabor;
 
 type
+  {:
+  Das Prüfen auf „Ohne Befund“ findet im Ergebnisfenster statt. (Probe4.pas)
+  Damit Probe4.pas nicht Bestandteil des Labor-Packages wird, habe ich einen Delegat-Typ eingeführt.
+  }
+  TDoOhneBefund = reference to function (const aPI: string; aULfdNr: integer): Boolean;
   TLaborManager = class(TPersistent)
   private
     fLaborDaten: TLaborDaten;
+    fOnDoOhneBefund: TDoOhneBefund;
   public
-    constructor Create(const aConnectionString: string);
+    constructor Create(const aConnectionString: string; aDoOhneBefund: TDoOhneBefund);
     destructor Destroy; override;
     procedure DoOhneBefund;
+    class procedure StaticDoOhneBefund(const aConnectionString: string; aDoOhneBefund: TDoOhneBefund); static;
+  published
+    {{
+    Das Prüfen auf „Ohne Befund“ findet im Ergebnisfenster statt. (Probe4.pas)
+    Damit Probe4.pas nicht Bestandteil des Labor-Packages wird, habe ich einen Reference-Typ eingeführt.
+    }
+    property OnDoOhneBefund: TDoOhneBefund read fOnDoOhneBefund write fOnDoOhneBefund;
   end;
 
 
 implementation
 
-uses
-  Typen;
 
 {
 ************************************************************************************************************************************************************************************************************************************************** TLaborManager ***************************************************************************************************************************************************************************************************************************************************
 }
-constructor TLaborManager.Create(const aConnectionString: string);
+constructor TLaborManager.Create(const aConnectionString: string; aDoOhneBefund: TDoOhneBefund);
 begin
   inherited Create;
+  //Das Prüfen auf „Ohne Befund“ findet im Ergebnisfenster statt. (Probe4.pas)
+  //Damit Probe4.pas nicht Bestandteil des Labor-Packages wird, habe ich einen Reference-Typ eingeführt.
+  OnDoOhneBefund := aDoOhneBefund;
   fLaborDaten := TLaborDaten.Create(Application);
   fLaborDaten.Connection.ConnectionString := aConnectionString;
 end;
@@ -44,10 +58,17 @@ begin
   while not fLaborDaten.qrPruefInOut.Eof
   do begin
     try
-      PostMessage(Application.MainForm.Handle,
-                  cDoOhneBefund,
-                  0,
-                  0);
+     //Das Prüfen auf „Ohne Befund“ findet im Ergebnisfenster statt. (Probe4.pas)
+     //Damit Probe4.pas nicht Bestandteil des Labor-Packages wird, habe ich einen Reference-Typ eingeführt.
+      if(OnDoOhneBefund(fLaborDaten.qrPruefInOut.FieldByName('NurPiNr').AsString,
+                        fLaborDaten.qrPruefInOut.FieldByName('LfdNr').AsInteger) = false)
+
+      //Falls es Probleme gab, wird der Datensatz nicht zurückgesetzt.
+      then Continue;
+
+      //Es gab keine Probleme.
+      fLaborDaten.SetzeBefund(fLaborDaten.qrPruefInOut.FieldByName('ID').AsInteger,
+                              TLaborDaten.TBefundStatus.Erledigt);
       //Prüfsatz sperren
       //Püfsatz-Daten eintragen
       //"Ohne Befund"-Kennzeichen zurücksetzen
@@ -56,6 +77,18 @@ begin
       fLaborDaten.qrPruefInOut.Next;
     end;
   end;//while
+end;
+
+class procedure TLaborManager.StaticDoOhneBefund(const aConnectionString: string; aDoOhneBefund: TDoOhneBefund);
+var
+  mLaborManager: TLaborManager;
+begin
+  mLaborManager := TLaborManager.Create(aConnectionString, aDoOhneBefund);
+  try
+    mLaborManager.DoOhneBefund;
+  finally
+    mLaborManager.Free;
+  end;
 end;
 
 
