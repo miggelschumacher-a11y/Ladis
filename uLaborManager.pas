@@ -7,30 +7,40 @@ uses
   dLabor;
 
 type
-  ILabor = interface(IInterface)
-    ['{E1D8EA84-D690-4C9B-97C6-EDDE1818AFFA}']
-    procedure SetConnectionString(const aConnectionString: string); stdcall;
-  end;
-
   TLaborManager = class(TPersistent)
+  private
+    fLaborDaten: TLaborDaten;
   public
-    procedure SetConnectionString(const aConnectionString: string); stdcall;
+    constructor Create(const aConnectionString: string);
+    destructor Destroy; override;
+    procedure DoOhneBefund;
   end;
 
 
 implementation
 
+uses
+  Forms;
+
 {
 ************************************************************************************************************************************************************************************************************************************************** TLaborManager ***************************************************************************************************************************************************************************************************************************************************
 }
-procedure TLaborManager.SetConnectionString(const aConnectionString: string);
-var
-  s: string;
+constructor TLaborManager.Create(const aConnectionString: string);
 begin
-  s := 'rrewr';
-  // TODO -cMM : Interface wizard: Implement interface method
+  inherited Create;
+  fLaborDaten := TLaborDaten.Create(Application);
+  fLaborDaten.Connection.ConnectionString := aConnectionString;
 end;
 
+destructor TLaborManager.Destroy;
+begin
+  FreeAndNil(fLaborDaten);
+  inherited Destroy;
+end;
+
+procedure TLaborManager.DoOhneBefund;
+begin
+end;
 
 
 end.

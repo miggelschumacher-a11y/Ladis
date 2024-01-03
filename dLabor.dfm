@@ -1,5 +1,7 @@
 object LaborDaten: TLaborDaten
   OldCreateOrder = False
+  OnCreate = DataModuleCreate
+  OnDestroy = DataModuleDestroy
   Height = 333
   Width = 465
   object qrPruefInOut: TADOQuery
