@@ -20,7 +20,7 @@ type
 implementation
 
 uses
-  Forms;
+  Typen;
 
 {
 ************************************************************************************************************************************************************************************************************************************************** TLaborManager ***************************************************************************************************************************************************************************************************************************************************
@@ -40,16 +40,20 @@ end;
 
 procedure TLaborManager.DoOhneBefund;
 begin
-  LaborDaten.LadeOhneBefund;
-  while not LaborDaten.qrPruefInOut.Eof
+  fLaborDaten.LadeOhneBefund;
+  while not fLaborDaten.qrPruefInOut.Eof
   do begin
     try
+      PostMessage(Application.MainForm.Handle,
+                  cDoOhneBefund,
+                  0,
+                  0);
       //Prüfsatz sperren
       //Püfsatz-Daten eintragen
       //"Ohne Befund"-Kennzeichen zurücksetzen
     finally
       // Nächsten Datensatz holen
-      LaborDaten.qrPruefInOut.Next;
+      fLaborDaten.qrPruefInOut.Next;
     end;
   end;//while
 end;

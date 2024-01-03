@@ -273,6 +273,8 @@ type
     procedure SeiteEinpacken;
     procedure SaveAll;
     procedure CheckGenehmigt;
+    procedure DoOhneBefund;
+    class procedure StaticDoOhneBefund;static;
     property prpPI_Nr: string read getPI_Nr;
     property prpStapelAbschlussPB: TStapelAbschlussPB read fprpStapelAbschlussPB write fprpStapelAbschlussPB;
     property GenehmigungSyncDB: TSyncData read fGenehmigungSyncDB write fGenehmigungSyncDB;
@@ -1309,6 +1311,11 @@ begin
     BeginnDatumImLabor.Text := st; // XF 16.06.2014
   if Sender = EndeDatumImLabor then
     EndeDatumImLabor.Text := st; // XF 16.06.2014
+end;
+
+procedure TPruefEinzel.DoOhneBefund;
+begin
+
 end;
 
 procedure TPruefEinzel.DoShowHint(Sender: TObject);
@@ -3744,6 +3751,18 @@ begin
   EndeZeit.Text := ZeitStri(PSatz.Ende.Zeit);
   if PSatz.Ende.Dat = 0 then
     EndeDatum.Text := '';
+end;
+
+class procedure TPruefEinzel.StaticDoOhneBefund;
+var
+  mPruefEinzel: TPruefEinzel;
+begin
+  mPruefEinzel:= TPruefEinzel.Create(Application);
+  try
+    mPruefEinzel.DoOhneBefund();
+  finally
+    mPruefEinzel.Free;
+  end;
 end;
 
 procedure TPruefEinzel.StatusAnzeige;
