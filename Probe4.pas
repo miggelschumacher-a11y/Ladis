@@ -274,7 +274,7 @@ type
     procedure SaveAll;
     procedure CheckGenehmigt;
     function DoOhneBefund:Boolean;
-    class function StaticDoOhneBefund(const aPI: string; aULfdNr: integer):Boolean;static;
+    class function StaticDoOhneBefund(const aPI: string; aULfdNr: integer; aFehlerListe: TStringlist):Boolean;static;
     property prpPI_Nr: string read getPI_Nr;
     property prpStapelAbschlussPB: TStapelAbschlussPB read fprpStapelAbschlussPB write fprpStapelAbschlussPB;
     property GenehmigungSyncDB: TSyncData read fGenehmigungSyncDB write fGenehmigungSyncDB;
@@ -3754,7 +3754,7 @@ begin
     EndeDatum.Text := '';
 end;
 
-class function TPruefEinzel.StaticDoOhneBefund(const aPI: string; aULfdNr: integer):Boolean;
+class function TPruefEinzel.StaticDoOhneBefund(const aPI: string; aULfdNr: integer; aFehlerListe: TStringlist):Boolean;
 var
   mPruefEinzel: TPruefEinzel;
 begin

@@ -11,7 +11,9 @@ type
   Das Prüfen auf „Ohne Befund“ findet im Ergebnisfenster statt. (Probe4.pas)
   Damit Probe4.pas nicht Bestandteil des Labor-Packages wird, habe ich einen Delegat-Typ eingeführt.
   }
-  TDoOhneBefund = reference to function (const aPI: string; aULfdNr: integer): Boolean;
+  TDoOhneBefund = reference to function (const aPI: string;
+                                               aULfdNr: integer;
+                                               aFehlerListe: TStringlist): Boolean;
   TLaborManager = class(TPersistent)
   private
     fLaborDaten: TLaborDaten;
@@ -53,30 +55,41 @@ begin
 end;
 
 procedure TLaborManager.DoOhneBefund;
+var
+  mFehlerListe: TStringList;
 begin
-  fLaborDaten.LadeOhneBefund;
-  while not fLaborDaten.qrPruefInOut.Eof
-  do begin
-    try
-     //Das Prüfen auf „Ohne Befund“ findet im Ergebnisfenster statt. (Probe4.pas)
-     //Damit Probe4.pas nicht Bestandteil des Labor-Packages wird, habe ich einen Reference-Typ eingeführt.
-      if(OnDoOhneBefund(fLaborDaten.qrPruefInOut.FieldByName('NurPiNr').AsString,
-                        fLaborDaten.qrPruefInOut.FieldByName('LfdNr').AsInteger) = false)
+  mFehlerListe := TStringList.Create();
+  try
+    fLaborDaten.LadeOhneBefund;
+    fLaborDaten.qrPruefInOut.First;
+    while not fLaborDaten.qrPruefInOut.Eof
+    do begin
+      try
+       mFehlerListe.Clear;
+       //Das Prüfen auf „Ohne Befund“ findet im Ergebnisfenster statt. (Probe4.pas)
+       //Damit Probe4.pas nicht Bestandteil des Labor-Packages wird, habe ich einen Reference-Typ eingeführt.
+        OnDoOhneBefund(fLaborDaten.qrPruefInOut.FieldByName('NurPiNr').AsString,
+                       fLaborDaten.qrPruefInOut.FieldByName('LfdNr').AsInteger,
+                       mFehlerListe);
 
-      //Falls es Probleme gab, wird der Datensatz nicht zurückgesetzt.
-      then Continue;
+        //Falls es Probleme gab, wird der Datensatz nicht zurückgesetzt.
+        if (mFehlerListe.Count > 0)
+        then Continue;
 
-      //Es gab keine Probleme.
-      fLaborDaten.SetzeBefund(fLaborDaten.qrPruefInOut.FieldByName('ID').AsInteger,
-                              TLaborDaten.TBefundStatus.Erledigt);
-      //Prüfsatz sperren
-      //Püfsatz-Daten eintragen
-      //"Ohne Befund"-Kennzeichen zurücksetzen
-    finally
-      // Nächsten Datensatz holen
-      fLaborDaten.qrPruefInOut.Next;
-    end;
-  end;//while
+        //Es gab keine Probleme.
+        fLaborDaten.SetzeBefund(fLaborDaten.qrPruefInOut.FieldByName('ID').AsInteger,
+                                TLaborDaten.TBefundStatus.Erledigt);
+        //Prüfsatz sperren
+        //Püfsatz-Daten eintragen
+        //"Ohne Befund"-Kennzeichen zurücksetzen
+      finally
+        // Nächsten Datensatz holen
+        fLaborDaten.qrPruefInOut.Next;
+      end;
+    end;//while
+  finally
+    mFehlerListe.Free;
+  end;
 end;
 
 class procedure TLaborManager.StaticDoOhneBefund(const aConnectionString: string; aDoOhneBefund: TDoOhneBefund);
