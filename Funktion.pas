@@ -3456,9 +3456,10 @@ begin
   if fOhneBefund
   then begin
     TLaborManager.StaticDoOhneBefund(self.CurrentConString,
-                                     TPruefEinzel.StaticDoOhneBefund // Delegate
+                                     TPruefEinzel.StaticDoOhneBefund // Reference-Procedure
                                      );
-    Close;
+    Application.ProcessMessages;
+  //  Close;
     Application.Terminate;
     exit;
   end;  //if

@@ -65,9 +65,9 @@ begin
     while not fLaborDaten.qrPruefInOut.Eof
     do begin
       try
-       mFehlerListe.Clear;
-       //Das Prüfen auf „Ohne Befund“ findet im Ergebnisfenster statt. (Probe4.pas)
-       //Damit Probe4.pas nicht Bestandteil des Labor-Packages wird, habe ich einen Reference-Typ eingeführt.
+        mFehlerListe.Clear;
+        //Das Prüfen auf „Ohne Befund“ findet im Ergebnisfenster statt. (Probe4.pas)
+        //Damit Probe4.pas nicht Bestandteil des Labor-Packages wird, habe ich einen Reference-Typ eingeführt.
         OnDoOhneBefund(fLaborDaten.qrPruefInOut.FieldByName('PiNr').AsString,
                        fLaborDaten.qrPruefInOut.FieldByName('ULfdNr').AsInteger,
                        mFehlerListe);

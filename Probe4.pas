@@ -44,7 +44,7 @@ uses
   uUniLabCSV, ShellApi, uPDF, uPoaPara, dC13, JvExStdCtrls, JvEdit, uZusatzInfo,
   JvExButtons, JvBitBtn, Vcl.DBCtrls, JvMenus, JvCombobox,dNMR,
   System.Generics.Collections, System.Generics.Defaults, uMesswertExDB, dSyncDB,
-  uMesswertEx, Vcl.Mask, JvExMask, JvToolEdit, JvMaskEdit, JvCheckBox;
+  uMesswertEx, Vcl.Mask, JvExMask, JvToolEdit, JvMaskEdit, JvCheckBox, uMessageReceiver;
 
 type
   TPollenanalysePruefen = function (aPI: Int64; aVon, aBis: integer; aMitMeldungOk: Boolean; aMitMeldungKeinePOA: Boolean): Boolean of object;
@@ -245,6 +245,10 @@ type
       fGenehmigungSyncDB: TSyncData;
       fOrgGenehmigungsDat: TDatetime;
       fGenemigungAutoZurueck: Boolean;
+    // 04.01.2023
+    // Wird in DoOhneBefund verwendet
+    // Wird zum Unterdrücken der Nachricht bei einem fehlgeschlagenen Lock gebraucht.
+    procedure MessageReceiverPrc(var aMsg: TMessage);
     procedure SetzeLadeLaborzeiten;
     procedure C13_AendereStatus(aMail: TStrings);
     procedure NMR_AendereStatus(aMail: TStrings);
@@ -1319,9 +1323,12 @@ var
   mPiDat: Integer;
   mPiLfdNr: Integer;
   mPruefKey: string;
+  mLocked: Boolean;
+  mMessageReveiver: TMessageReceiver;
 begin
   result := false;
   mPruefsatz := TPruefsatz.CreateSimple;
+  mMessageReveiver := TMessageReceiver.Create(MessageReceiverPrc);
   try
     mPiDat := TProbe.StaticExtractPiDat(aPI);
     mPiLfdNr := TProbe.StaticExtractPiLfd(aPI);
@@ -1330,17 +1337,26 @@ begin
     if not mPruefsatz.LoadPruefsatz(mPruefKey)
     then begin
       //Prüfsatz ist nicht in Ladis vorhanden
-      aFehlerListe.Add('');
+      aFehlerListe.Add(Format('PI: %s ULfd %d -> Prüfsatz ist nicht in Ladis vorhanden!',[aPI,aUlfdNr]));
       exit;
     end;//if
 
-    if not mPruefsatz.LockRecord()
-    then begin
-      //Prüfsatz konnte nicht gesperrt werden
-      aFehlerListe.Add('');
-      exit;
-    end; //if
+    try
+      mLocked := mPruefsatz.LockRecord(mMessageReveiver.MsgReceiver);
+      if not mLocked
+      then begin
+        //Prüfsatz konnte nicht gesperrt werden
+        aFehlerListe.Add(Format('PI: %s ULfd %d -> Prüfsatz konnte nicht gesperrt werden!',[aPI,aUlfdNr]));
+        exit;
+      end; //if
+    finally
+      if mLocked
+      then mPruefsatz.UnLockRecord();
+      //
+      Application.ProcessMessages;
+    end;
   finally
+    mMessageReveiver.Free;
     mPruefsatz.Free;
   end;
 end;
@@ -1751,6 +1767,13 @@ begin
     Key := 0;
     Checkinput(Sender, Control);
   end;
+end;
+
+procedure TPruefEinzel.MessageReceiverPrc(var aMsg: TMessage);
+var
+  s : string;
+begin
+  s := '';
 end;
 
 procedure TPruefEinzel.NameLabelDblClick(Sender: TObject);
@@ -3789,7 +3812,7 @@ begin
   try
     result := mPruefEinzel.DoOhneBefund(aPruefKey,aULfdNr,aFehlerListe);
   finally
-    mPruefEinzel.Free;
+    mPruefEinzel.Close;
   end;
 end;
 

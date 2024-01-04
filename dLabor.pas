@@ -56,13 +56,13 @@ begin
       mPara.Value := aID;
     end;
 
-//    mPara := aQuery.Parameters.FindParam('BefundStatus');
-//    if (mPara <> nil) then
-//    begin
-//      mPara.Direction := TParameterDirection.pdInput;
-//      mPara.DataType := TFieldType.ftInteger;
-//      mPara.Value := Integer(aBefundStatus);
-//    end;
+    mPara := aQuery.Parameters.FindParam('BefundStatus');
+    if (mPara <> nil) then
+    begin
+      mPara.Direction := TParameterDirection.pdInput;
+      mPara.DataType := TFieldType.ftInteger;
+      mPara.Value := Integer(aBefundStatus);
+    end;
 
     mPara := aQuery.Parameters.FindParam('OutIn');
     if (mPara <> nil) then
@@ -88,8 +88,7 @@ begin
   PrepOhneBefundWhereSql;
   LadeDaten(qrPruefInOut,
             0, // ID
-            TBefundStatus.Mit,
-//            TBefundStatus.Ohne, // Ohne Befund
+            TBefundStatus.Ohne, // Ohne Befund
             1 // aOutIn
            );
 end;
@@ -145,6 +144,7 @@ end;
 {$R *.dfm}
 
 end.
+
 
 
 
