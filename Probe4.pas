@@ -36,7 +36,7 @@ interface
 
 uses
   Windows, Messages, SysUtils, Classes, Graphics, Controls, Forms, Dialogs,
-  uUniLabSql,
+  uUniLabSql, uPbVersandManager,
   ComCtrls, StdCtrls, ExtCtrls, Buttons, Grids, DirOutln, Menus,
   uStapelAbschlussPB,
   Typen, Sonstig, Calls, NeuFrage, NetzIO, DruFrage, CheckLst, Bemerkung,
@@ -248,6 +248,9 @@ type
       // 04.01.2023
       // Nur Pointer - Es wird kein Speicher alloziert.
       fOhneBefundFehlerListePtr: TStringlist;
+      // 04.01.2023
+      // Pointer
+      fBrukerFehlerFn: TBrukerFehlerFn;
     // 04.01.2023
     // Wird in DoOhneBefund verwendet
     // Wird zum Unterdrücken der Nachricht bei einem fehlgeschlagenen Lock gebraucht.
@@ -297,7 +300,7 @@ uses Druck1, Funktion, Kunden2, Auswert, Combo, InFeld, MemoText, Match,
   uNummernliste, uWirkstoffForm, uWirkstoffDocManager,
   uWirkstoffProbenAnalyse, uWirkstoffAnalyse, uWirkstoff, uConvertDatum,
   uLaborDatum, uKundeEx, uAnalyse, JclStrings,
-  uAnalyseDB, uPbVersandManager, dDB, uProbe;
+  uAnalyseDB, dDB, uProbe, uException;
 
 {$R *.DFM}
 
@@ -532,6 +535,7 @@ end;
 procedure TPruefEinzel.BrukerFehlerOhneBefund(aFehlerListe: TStringlist);
 begin
   fOhneBefundFehlerListePtr.AddStrings(aFehlerListe);
+  raise ELadisException.Create('Bruker-Fehler');
 end;
 
 procedure TPruefEinzel.btnBemerkungClick(Sender: TObject);
@@ -1341,6 +1345,8 @@ var
 begin
   result := false;
   fOhneBefundFehlerListePtr := aFehlerListe;
+  // Procedure-Pointer für Fehler beim Bruker-Check setzen
+  fBrukerFehlerFn := BrukerFehlerOhneBefund;
   mPruefsatz := TPruefsatz.CreateSimple;
   FillChar(mLadisAnalyse,SizeOf(mLadisAnalyse),0);
   mAnalyse:= TAnalyse.Create(mLadisAnalyse);
@@ -1369,21 +1375,29 @@ begin
       //Püfsatz-Daten eintragen
       mLadisPruefSatz := mPruefsatz.LadisPruefsatz;
 
-      if not mAnalyse.LoadAnalyse(mLadisPruefSatz.Analyseart)
-      then begin
-        //Prüfsatz konnte nicht gesperrt werden
-        aFehlerListe.Add(Format('PI: %s ULfd %d Analyse-Nr %d  -> Konnte Analyse nicht laden!',[aPI,aUlfdNr,mLadisPruefSatz.Analyseart]));
-        exit;
-      end; //if
-      mLadisAnalyse := mAnalyse.LadisAnalyse;
+//      if not mAnalyse.LoadAnalyse(mLadisPruefSatz.Analyseart)
+//      then begin
+//        //Prüfsatz konnte nicht gesperrt werden
+//        aFehlerListe.Add(Format('PI: %s ULfd %d Analyse-Nr %d  -> Konnte Analyse nicht laden!',[aPI,aUlfdNr,mLadisPruefSatz.Analyseart]));
+//        exit;
+//      end; //if
+//      mLadisAnalyse := mAnalyse.LadisAnalyse;
 
-      if not TPbVersandManager.StaticCheckBruker( aConnection,
-                                                  mLadisPruefSatz,
-                                                  mLadisAnalyse,
-                                                  true, // aMitInfo;
-                                                  BrukerFehlerOhneBefund // TBrukerFehlerFn
-                                                )
-      then exit;
+      try
+        ErfassBox.Checked := true;
+        ErfassBoxClick(nil);
+      except
+        on E:Exception
+        do exit;
+      end;
+//      if not TPbVersandManager.StaticCheckBruker( aConnection,
+//                                                  mLadisPruefSatz,
+//                                                  mLadisAnalyse,
+//                                                  true, // aMitInfo;
+//                                                  BrukerFehlerOhneBefund // TBrukerFehlerFn
+//                                                )
+      // Fehler werden in "BrukerFehlerOhneBefund" behandelt
+//      then exit;
     finally
       if mLocked
       then mPruefsatz.UnLockRecord();
@@ -1473,7 +1487,7 @@ begin
                                                 PSatz,
                                                 AnSatz,
                                                 true, // Mit Info
-                                                TPbVersandManager.StaticBrukerFehlerEmail
+                                                fBrukerFehlerFn
                                                )
     then begin
       ErfassBox.Checked := false;
@@ -1631,6 +1645,10 @@ var
   I: integer;
 begin
 {$I *.txt}
+  // 04.01.2024
+  // Procedure-Pointer für Fehler beim Bruker-Check setzen
+  // Wird in "DoOhneBefund" geändert
+  fBrukerFehlerFn := TPbVersandManager.StaticBrukerFehlerEmail;
   fMesswertExListe := TMesswertExListe.create;
   fMesswertExDB := TMesswertExDB.create();
   fGenehmigungSyncDB := TSyncData.create(self);
@@ -1947,7 +1965,7 @@ begin
                                                  PSatz,
                                                  AnSatz,
                                                  true, // Mit Info
-                                                 TPbVersandManager.StaticBrukerFehlerEmail
+                                                 fBrukerFehlerFn
                                                  )
       then
       begin
@@ -3049,7 +3067,7 @@ begin
                                               PSatz,
                                               AnSatz,
                                               true,// Mit Info
-                                              TPbVersandManager.StaticBrukerFehlerEmail
+                                              fBrukerFehlerFn
                                               )
   then Application.ProcessMessages;
 

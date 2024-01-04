@@ -774,8 +774,7 @@ begin
       mInfo.Add(Format('Analyse-Nr: %d',[aAnsatz.Nummer]));
       mInfo.Add(Format('Analyse-Name: %s',[Strip(aAnsatz.Oberbegriff)]));
 
-      if Assigned(aBrukerFehlerFn)
-      then aBrukerFehlerFn(mInfo);
+      aBrukerFehlerFn(mInfo);
 // TODO:
 //    mMailBody.AddStrings(mInfo);
 //    mEmailPara.Values[TEmail.cParaEmailTyp] := TEmail.cEmailTyp[TEmail.TEmailTyp.Bruker];
