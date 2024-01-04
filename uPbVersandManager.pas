@@ -18,7 +18,7 @@ type
   IVersandCheck = interface(IPbVersand)
   end;
 
-  TBrukerFehler = reference to procedure(aFehlerListe: TStringlist);
+  TBrukerFehlerFn = reference to procedure(aFehlerListe: TStringlist);
 
   {{
   Wird im Versandmodul zum Prüfen der Auftragsanalysen verwendet.
@@ -479,8 +479,8 @@ type
     class function StaticFindBrukerPDF(aConnection: TAdoConnection; aPI: Int64; out aKomplettDateiname: string): Boolean; static;
     function CheckAI(aPruefsatz: PruefType; aKundeNr, aMitarbeiterNr: Integer): Boolean;
     class function StaticCheckAI(aConnection: TAdoConnection; aPruefsatz: PruefType; aKundeNr, aMitarbeiterNr: Integer): Boolean;
-    class function StaticCheckBruker(aConnection: TAdoConnection; aPruefsatz: PruefType; aAnSatz: AnalyseType; aMitInfo: Boolean; aBrukerFehlerFn: TBrukerFehler; aBrukerOkFn: TBrukerOkFn = nil): Boolean;
-    function CheckBruker(aPruefsatz: PruefType; aAnSatz: AnalyseType; aMitInfo: Boolean; aBrukerFehlerPrc: TBrukerFehler; aBrukerOkFn: TBrukerOkFn = nil): Boolean; overload;
+    class function StaticCheckBruker(aConnection: TAdoConnection; aPruefsatz: PruefType; aAnSatz: AnalyseType; aMitInfo: Boolean; aBrukerFehlerFn: TBrukerFehlerFn; aBrukerOkFn: TBrukerOkFn = nil): Boolean;
+    function CheckBruker(aPruefsatz: PruefType; aAnSatz: AnalyseType; aMitInfo: Boolean; aBrukerFehlerFn: TBrukerFehlerFn; aBrukerOkFn: TBrukerOkFn = nil): Boolean; overload;
     procedure DeleteIfExists(const aDateiname: string; aPbVersandListe: TPbVersandListe);
     procedure CheckKomplettAuftragsKunden(aDataset: TDataset; aVersandCheckList: TVersandCheckList; aCheckKundeKomplettAuftragFn: TCheckKundeKomplettAuftragFn);
     procedure DeleteFileWithLock(const aDateiname: string);
@@ -726,7 +726,7 @@ begin
       );
 end;
 
-function TPbVersandManager.CheckBruker(aPruefsatz: PruefType; aAnSatz: AnalyseType; aMitInfo: Boolean; aBrukerFehlerPrc: TBrukerFehler; aBrukerOkFn: TBrukerOkFn = nil): Boolean;
+function TPbVersandManager.CheckBruker(aPruefsatz: PruefType; aAnSatz: AnalyseType; aMitInfo: Boolean; aBrukerFehlerFn: TBrukerFehlerFn; aBrukerOkFn: TBrukerOkFn = nil): Boolean;
 var
   mEmailPara: TStringlist;
   mMailBody: TStringlist;
@@ -751,7 +751,7 @@ begin
     else result := false;
   end;
 
-  if result
+  if not result
   and aMitInfo
   then begin
     mInfo := TStringlist.Create;
@@ -774,7 +774,8 @@ begin
       mInfo.Add(Format('Analyse-Nr: %d',[aAnsatz.Nummer]));
       mInfo.Add(Format('Analyse-Name: %s',[Strip(aAnsatz.Oberbegriff)]));
 
-      aBrukerFehlerPrc(mInfo);
+      if Assigned(aBrukerFehlerFn)
+      then aBrukerFehlerFn(mInfo);
 // TODO:
 //    mMailBody.AddStrings(mInfo);
 //    mEmailPara.Values[TEmail.cParaEmailTyp] := TEmail.cEmailTyp[TEmail.TEmailTyp.Bruker];
@@ -4292,7 +4293,7 @@ class function TPbVersandManager.StaticCheckBruker(aConnection: TAdoConnection;
                                                    aPruefsatz: PruefType;
                                                    aAnSatz: AnalyseType;
                                                    aMitInfo: Boolean;
-                                                   aBrukerFehlerFn: TBrukerFehler;
+                                                   aBrukerFehlerFn: TBrukerFehlerFn;
                                                    aBrukerOkFn: TBrukerOkFn = nil): Boolean;
 var
   mPbVersandManager : TPbVersandManager;

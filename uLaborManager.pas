@@ -11,7 +11,8 @@ type
   Das Prüfen auf „Ohne Befund“ findet im Ergebnisfenster statt. (Probe4.pas)
   Damit Probe4.pas nicht Bestandteil des Labor-Packages wird, habe ich einen Delegat-Typ eingeführt.
   }
-  TDoOhneBefund = reference to function (const aPI: string;
+  TDoOhneBefund = reference to function (      aConnection: TAdoConnection;
+                                         const aPI: string;
                                                aULfdNr: integer;
                                                aFehlerListe: TStringlist): Boolean;
   TLaborManager = class(TPersistent)
@@ -68,7 +69,8 @@ begin
         mFehlerListe.Clear;
         //Das Prüfen auf „Ohne Befund“ findet im Ergebnisfenster statt. (Probe4.pas)
         //Damit Probe4.pas nicht Bestandteil des Labor-Packages wird, habe ich einen Reference-Typ eingeführt.
-        OnDoOhneBefund(fLaborDaten.qrPruefInOut.FieldByName('PiNr').AsString,
+        OnDoOhneBefund(fLaborDaten.Connection,
+                       fLaborDaten.qrPruefInOut.FieldByName('PiNr').AsString,
                        fLaborDaten.qrPruefInOut.FieldByName('ULfdNr').AsInteger,
                        mFehlerListe);
 

@@ -40,7 +40,7 @@ uses
   ComCtrls, StdCtrls, ExtCtrls, Buttons, Grids, DirOutln, Menus,
   uStapelAbschlussPB,
   Typen, Sonstig, Calls, NeuFrage, NetzIO, DruFrage, CheckLst, Bemerkung,
-  BemerkungText, uPruefSatz,
+  BemerkungText, uPruefSatz,Data.Win.ADODB,
   uUniLabCSV, ShellApi, uPDF, uPoaPara, dC13, JvExStdCtrls, JvEdit, uZusatzInfo,
   JvExButtons, JvBitBtn, Vcl.DBCtrls, JvMenus, JvCombobox,dNMR,
   System.Generics.Collections, System.Generics.Defaults, uMesswertExDB, dSyncDB,
@@ -245,6 +245,9 @@ type
       fGenehmigungSyncDB: TSyncData;
       fOrgGenehmigungsDat: TDatetime;
       fGenemigungAutoZurueck: Boolean;
+      // 04.01.2023
+      // Nur Pointer - Es wird kein Speicher alloziert.
+      fOhneBefundFehlerListePtr: TStringlist;
     // 04.01.2023
     // Wird in DoOhneBefund verwendet
     // Wird zum Unterdrücken der Nachricht bei einem fehlgeschlagenen Lock gebraucht.
@@ -277,8 +280,9 @@ type
     procedure SeiteEinpacken;
     procedure SaveAll;
     procedure CheckGenehmigt;
-    function DoOhneBefund(const aPI: string; aULfdNr: integer; aFehlerListe: TStringlist): Boolean;
-    class function StaticDoOhneBefund(const aPruefKey: string; aULfdNr: integer; aFehlerListe: TStringlist): Boolean; static;
+    function DoOhneBefund(aConnection: TAdoConnection; const aPI: string; aULfdNr: integer; aFehlerListe: TStringlist): Boolean;
+    procedure BrukerFehlerOhneBefund(aFehlerListe: TStringlist);
+    class function StaticDoOhneBefund(aConnection: TAdoConnection; const aPruefKey: string; aULfdNr: integer; aFehlerListe: TStringlist): Boolean; static;
     property prpPI_Nr: string read getPI_Nr;
     property prpStapelAbschlussPB: TStapelAbschlussPB read fprpStapelAbschlussPB write fprpStapelAbschlussPB;
     property GenehmigungSyncDB: TSyncData read fGenehmigungSyncDB write fGenehmigungSyncDB;
@@ -523,6 +527,11 @@ begin
   EndeButtonImLabor.Enabled := false;
   BeginnPersonImLaborKuerzelBox.Enabled := false;
   EndePersonImLaborKuerzelBox.Enabled := false;
+end;
+
+procedure TPruefEinzel.BrukerFehlerOhneBefund(aFehlerListe: TStringlist);
+begin
+  fOhneBefundFehlerListePtr.AddStrings(aFehlerListe);
 end;
 
 procedure TPruefEinzel.btnBemerkungClick(Sender: TObject);
@@ -1318,7 +1327,7 @@ begin
     EndeDatumImLabor.Text := st; // XF 16.06.2014
 end;
 
-function TPruefEinzel.DoOhneBefund(const aPI: string; aULfdNr: integer; aFehlerListe: TStringlist): Boolean;
+function TPruefEinzel.DoOhneBefund(aConnection: TAdoConnection;const aPI: string; aULfdNr: integer; aFehlerListe: TStringlist): Boolean;
 var
   mPruefsatz : TPruefsatz;
   mPiDat: Integer;
@@ -1326,9 +1335,15 @@ var
   mPruefKey: string;
   mLocked: Boolean;
   mMessageReveiver: TMessageReceiver;
+  mLadisPruefSatz: PruefType;
+  mAnalyse: TAnalyse;
+  mLadisAnalyse: AnalyseType;
 begin
   result := false;
+  fOhneBefundFehlerListePtr := aFehlerListe;
   mPruefsatz := TPruefsatz.CreateSimple;
+  FillChar(mLadisAnalyse,SizeOf(mLadisAnalyse),0);
+  mAnalyse:= TAnalyse.Create(mLadisAnalyse);
   mMessageReveiver := TMessageReceiver.Create(DoBefundMessageReceiverPrc);
   try
     mPiDat := TProbe.StaticExtractPiDat(aPI);
@@ -1352,7 +1367,23 @@ begin
       end; //if
       //Prüfsatz konnte gesperrt werden
       //Püfsatz-Daten eintragen
+      mLadisPruefSatz := mPruefsatz.LadisPruefsatz;
 
+      if not mAnalyse.LoadAnalyse(mLadisPruefSatz.Analyseart)
+      then begin
+        //Prüfsatz konnte nicht gesperrt werden
+        aFehlerListe.Add(Format('PI: %s ULfd %d Analyse-Nr %d  -> Konnte Analyse nicht laden!',[aPI,aUlfdNr,mLadisPruefSatz.Analyseart]));
+        exit;
+      end; //if
+      mLadisAnalyse := mAnalyse.LadisAnalyse;
+
+      if not TPbVersandManager.StaticCheckBruker( aConnection,
+                                                  mLadisPruefSatz,
+                                                  mLadisAnalyse,
+                                                  true, // aMitInfo;
+                                                  BrukerFehlerOhneBefund // TBrukerFehlerFn
+                                                )
+      then exit;
     finally
       if mLocked
       then mPruefsatz.UnLockRecord();
@@ -3784,13 +3815,16 @@ begin
     EndeDatum.Text := '';
 end;
 
-class function TPruefEinzel.StaticDoOhneBefund(const aPruefKey: string; aULfdNr: integer; aFehlerListe: TStringlist): Boolean;
+class function TPruefEinzel.StaticDoOhneBefund(aConnection: TAdoConnection; const aPruefKey: string; aULfdNr: integer; aFehlerListe: TStringlist): Boolean;
 var
   mPruefEinzel: TPruefEinzel;
 begin
   mPruefEinzel:= TPruefEinzel.Create(Application);
   try
-    result := mPruefEinzel.DoOhneBefund(aPruefKey,aULfdNr,aFehlerListe);
+    result := mPruefEinzel.DoOhneBefund(aConnection,
+                                        aPruefKey,
+                                        aULfdNr,
+                                        aFehlerListe);
   finally
     mPruefEinzel.Close;
   end;
