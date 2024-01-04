@@ -4,8 +4,7 @@ interface
 
 uses
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs,
-  uGlims, uStringlistEx, Data.DB, Data.Win.ADODB, Typen;
-  //, uAnsprechpartner;
+  uGlims, uStringlistEx, Data.DB, Data.Win.ADODB, Typen, uAnsprechpartner;
 
 type
   TGlimsAnsprechPartner = class(TGlims, IGLimsImport)
