@@ -248,7 +248,7 @@ type
     // 04.01.2023
     // Wird in DoOhneBefund verwendet
     // Wird zum Unterdrücken der Nachricht bei einem fehlgeschlagenen Lock gebraucht.
-    procedure MessageReceiverPrc(var aMsg: TMessage);
+    procedure DoBefundMessageReceiverPrc(var aMsg: TMessage);
     procedure SetzeLadeLaborzeiten;
     procedure C13_AendereStatus(aMail: TStrings);
     procedure NMR_AendereStatus(aMail: TStrings);
@@ -1190,9 +1190,10 @@ end;
 function TPruefEinzel.CheckWirkstoffPflicht: Boolean;
 begin
   result := true;
-  if ErfassBox.Checked and (AnSatz.WS_Pflicht) and (Trim(edWirkstoff.Text) = '')
-  then
-  begin
+  if ErfassBox.Checked
+  and (AnSatz.WS_Pflicht)
+  and (Trim(edWirkstoff.Text) = '')
+  then begin
     result := false;
     LadisMessage(Format('Für Analyse "%s" muss eine Wirkstoff-Liste zugewiesen werden!',
                          [Strip(AnSatz.Oberbegriff)]));
@@ -1328,7 +1329,7 @@ var
 begin
   result := false;
   mPruefsatz := TPruefsatz.CreateSimple;
-  mMessageReveiver := TMessageReceiver.Create(MessageReceiverPrc);
+  mMessageReveiver := TMessageReceiver.Create(DoBefundMessageReceiverPrc);
   try
     mPiDat := TProbe.StaticExtractPiDat(aPI);
     mPiLfdNr := TProbe.StaticExtractPiLfd(aPI);
@@ -1349,11 +1350,12 @@ begin
         aFehlerListe.Add(Format('PI: %s ULfd %d -> Prüfsatz konnte nicht gesperrt werden!',[aPI,aUlfdNr]));
         exit;
       end; //if
+      //Prüfsatz konnte gesperrt werden
+      //Püfsatz-Daten eintragen
+
     finally
       if mLocked
       then mPruefsatz.UnLockRecord();
-      //
-      Application.ProcessMessages;
     end;
   finally
     mMessageReveiver.Free;
@@ -1420,26 +1422,9 @@ begin
     if not ErfassBox.Checked
     and chkGenehmigt.Checked
     then begin
-//      ErfassBox.Checked := true;
-//      LadisMessage('Ist schon genehmigt!');
-//      exit;
       fGenemigungAutoZurueck := true;
       chkGenehmigt.Checked := false;
       chkGenehmigtClick(nil);
-
-      // Laut Absprache mit Herrn Schubert vom 14.02.2023 mit Abfrage.
-//      if not LadisJaNein(['Wenn Sie den Haken entfernen,',
-//                          'wird die Genehmigung der Analyse zurückgesetzt!',
-//                          'Wollen Sie trotzdem fortfahren?'])
-//      then begin
-//        ErfassBox.Checked := true;
-//        Application.ProcessMessages;
-//        exit;
-//      end
-//      else begin
-//        chkGenehmigt.Checked := false;
-//        chkGenehmigtClick(nil);
-//      end;//if
     end;//if
 
     if ErfassBox.Checked
@@ -1453,10 +1438,11 @@ begin
 
     if ErfassBox.Checked
     and not Abgeschlossen
-    and not TPbVersandManager.StaticCheckBruker( DataDB.MainCon,
-                                               PSatz,
-                                               AnSatz,
-                                               true // Mit Info
+    and not TPbVersandManager.StaticCheckBruker(DataDB.MainCon,
+                                                PSatz,
+                                                AnSatz,
+                                                true, // Mit Info
+                                                TPbVersandManager.StaticBrukerFehlerEmail
                                                )
     then begin
       ErfassBox.Checked := false;
@@ -1464,43 +1450,38 @@ begin
       exit;
     end;
 
-    if Abgeschlossen or (Data.Abgeschlossen > 0) then
-    begin
-      ErfassBox.Checked := true;
-    end
-    else
-    begin
-      if ErfassBox.Checked then
-      begin
-        if Length(ErfassKuerzel.Text) = 0 then
-          ErfassBox.Checked := false
-        else
-        begin
+    if Abgeschlossen or (Data.Abgeschlossen > 0)
+    then ErfassBox.Checked := true
+    else begin
+      if ErfassBox.Checked
+      then begin
+        if Length(ErfassKuerzel.Text) = 0
+        then ErfassBox.Checked := false
+        else begin
           PSatz.Status := 0; // wird auf 0 gesetzt, zum speichern
           SeiteEinpacken;
           PSatz.Status := 1; // wird auf 1 gesetzt, druckbereit
           SeiteBewerten;
           // trägt das Ergebnis ein, wird hier doppelt ausgeführt!???
-        end;
+        end;//if
       end
-      else // aufgemacht
-      begin
-        if CheckZugriff(71) = false then
-        begin
-          if Length(ErfassKuerzel.Text) = 0 then
-            ErfassBox.Checked := false
-          else
-            ErfassBox.Checked := true; // darf nicht öffnen
+      else begin
+        // aufgemacht
+        if CheckZugriff(71) = false
+        then begin
+          if Length(ErfassKuerzel.Text) = 0
+          then ErfassBox.Checked := false
+          else ErfassBox.Checked := true; // darf nicht öffnen
         end
-        else
-        begin
+        else begin
           PSatz.Status := 0;
           PSatz.GesamtErgebnis := 0; // alles wieder offen!
           Data.GesamtErgebnis := 0; // Endergebnis auch offen!
           Data.PruefAuftrag[Ulfd].Abgesendet := 0;
-        end;
-      end;
-    end;
+        end;//if
+      end;//if
+    end;//if
+
     PruefLabelAnzeige;
     StatusAnzeige;
     ActiveControl := OkButton;
@@ -1769,11 +1750,9 @@ begin
   end;
 end;
 
-procedure TPruefEinzel.MessageReceiverPrc(var aMsg: TMessage);
-var
-  s : string;
+procedure TPruefEinzel.DoBefundMessageReceiverPrc(var aMsg: TMessage);
 begin
-  s := '';
+  // Nur Dummy - Nichts tun
 end;
 
 procedure TPruefEinzel.NameLabelDblClick(Sender: TObject);
@@ -1936,7 +1915,8 @@ begin
       if not TPbVersandManager.StaticCheckBruker(DataDB.MainCon,
                                                  PSatz,
                                                  AnSatz,
-                                                 true // Mit Info
+                                                 true, // Mit Info
+                                                 TPbVersandManager.StaticBrukerFehlerEmail
                                                  )
       then
       begin
@@ -1991,8 +1971,7 @@ begin
           TProbeEin.HoleSprachen(mSprachenListePB, Data.PBSpracheEx);
           // MS 28.03.2018
           // Die Methode "DruckePruefBericht" wird mit einem zusätzlichen Parameter für Sprachen aufgerufen.
-          DruckePruefBericht(false, false, 0, Data, PSatz, AnSatz, Drucker,
-            true, mSprachenListePB, mSeite);
+          DruckePruefBericht(false, false, 0, Data, PSatz, AnSatz, Drucker, true, mSprachenListePB, mSeite);
 
           // XF 30.06.2017 Beginn --> Das war früher im «Auswert.pas»
           if ErfassBox.Checked then
@@ -3038,7 +3017,8 @@ begin
   and not TPbVersandManager.StaticCheckBruker(DataDB.MainCon,
                                               PSatz,
                                               AnSatz,
-                                              true// Mit Info
+                                              true,// Mit Info
+                                              TPbVersandManager.StaticBrukerFehlerEmail
                                               )
   then Application.ProcessMessages;
 

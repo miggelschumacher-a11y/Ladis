@@ -3508,14 +3508,14 @@ end;
 
 procedure TProbeEin.CheckBruker(aEvalData : TEvalData; aPruefsatz: PruefType; aDrucker: TDru; aKunde: KundenType; aAnSatz: AnalyseType; aMitInfo: Boolean = false);
 var
-  mPB: Int64;
-  mPI: Int64;
-  mBrukerDateiname : string;
-  mEmailPara: TStringlist;
-  mMailBody: TStringlist;
-  mInfo: TStringlist;
-  mEmail : TEmail;
-  I: Integer;
+//  mPB: Int64;
+//  mPI: Int64;
+//  mBrukerDateiname : string;
+//  mEmailPara: TStringlist;
+//  mMailBody: TStringlist;
+//  mInfoFehler: TStringlist;
+//  mEmail : TEmail;
+//  I: Integer;
   mPbVersand: TPbVersand;
   mVersion: TVersion;
 begin
@@ -3524,6 +3524,7 @@ begin
           aPruefsatz,
           aAnSatz,
           aMitInfo,
+          TPbVersandManager.StaticBrukerFehlerEmail,
           // TBrukerOkFn
           procedure
           var

@@ -3458,8 +3458,6 @@ begin
     TLaborManager.StaticDoOhneBefund(self.CurrentConString,
                                      TPruefEinzel.StaticDoOhneBefund // Reference-Procedure
                                      );
-    Application.ProcessMessages;
-  //  Close;
     Application.Terminate;
     exit;
   end;  //if

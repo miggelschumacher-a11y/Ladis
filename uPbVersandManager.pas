@@ -18,6 +18,8 @@ type
   IVersandCheck = interface(IPbVersand)
   end;
 
+  TBrukerFehler = reference to procedure(aFehlerListe: TStringlist);
+
   {{
   Wird im Versandmodul zum Prüfen der Auftragsanalysen verwendet.
   Im Property VersandCheckliste wird vermerkt, was geprüft wurde.
@@ -26,7 +28,6 @@ type
   private
     fVersandCheckListe: TBasisList<TFehlerType>;
   public
-    //1 Es wird nur die Prüfberichts-Nummer gebraucht.
     constructor Create(const aPbMitVersion: string); overload;
     destructor Destroy; override;
     property VersandCheckListe: TBasisList<TFehlerType> read fVersandCheckListe write fVersandCheckListe;
@@ -94,7 +95,6 @@ type
       fPbVersandDB: TPbVersandDB;
       fVersandDatasetDB: TDataSet;
       fArbeitDataset: TDataSet;
-      //1 Die Eintraege sind die Dateinamen der versendete Dateien
       fAbschlussMitarbeiterNr: TStringList;
       fArchivOrdner: string;
       fEmailTemplateDE: string;
@@ -110,7 +110,6 @@ type
       fBackupVersandList: TPbVersandListe;
       fVersandZeitPunkte: TStringList;
       fMsgWin: THandle;
-      //1 Die Eintraege sind die Dateinamen der versendete Dateien
       fVersendeteDateien: TStringList;
       fAnzMails: Integer;
       fAfterSentChecked: Boolean;
@@ -169,7 +168,6 @@ type
     Dateien, deren Namen einen Wert aus �aIgnorieren� enthalten, werden nicht in die Liste aufgenommen.
     }
     procedure ErstelleDateiListe(const aOrdner, aSuchPrefix, aDateiTyp: string; aDateiListe: TStringList; aIgnorFn: TIgnorFn = nil);
-    //1 Sucht im Ordner nach Dateien, in deren Namen die PI auftaucht
     {{
     procedure SuchePiDateien.
     aOrdner, aPI, aDateiListe, aInfoListe.
@@ -222,7 +220,6 @@ type
     procedure ExtractDateien(const aOrdner: string; aDateiListe: TStringList; aExtractFn: TExtractFn; aInfoListe: TStringList; aFormularTyp: TFormularTyp; aZusatzDatenCheckFn: TZusatzDatenCheckFn = nil);
     procedure ExtractPBausExcel(const aDatei: string; aPbListe: TStringListEx; aDateiIndex, aDateiAnz: Integer; out aKundeNr: Integer; out aAbgebrochen: Boolean); overload;
     procedure ExtractPBundPIausExcel(const aDatei: string; aPbListe, aPiListe: TStringListEx; aDateiIndex, aDateiAnz: Integer; out aKundeNr: Integer; out aAbgebrochen: Boolean); overload;
-    //1 Delegate-Methode, die in "DateiExtractPB" aufgerufen wird.
     procedure ExtractPBundPIausPDF(const aDatei: string; aPbListe, aPiListe: TStringListEx; aDateiIndex, aDateiAnz: Integer; out aKundeNr: Integer; out aAbgebrochen: Boolean);
     {{
     Delegate-Methode, die in "DateiExtractPB" aufgerufen wird.
@@ -244,9 +241,7 @@ type
     PB wird aus dem Dateinamen extrahiert
     }
     procedure ExtractPBundPIausWirkstoff(const aDatei: string; aPbListe, aPiListe: TStringListEx; aDateiIndex, aDateiAnz: Integer; out oKundeNr: Integer; out aAbgebrochen: Boolean);
-    //1 Delegate-Methode, die in "DateiExtractPB" aufgerufen wird.
     procedure ExtractPBausXml(const aDatei: string; aPbListe: TStringListEx; aDateiIndex, aDateiAnz: Integer; out aKundeNr: Integer; out aAbgebrochen: Boolean);
-    //1 Delegate-Methode, die in "DateiExtractPB" aufgerufen wird.
     procedure ExtractPBundPIausXml(const aDatei: string; aPbListe, aPiListe: TStringListEx; aDateiIndex, aDateiAnz: Integer; out oKundeNr: Integer; out aAbgebrochen: Boolean);
     {{
     <summary>TPbVersandManager.SucheZusatzDateien
@@ -277,18 +272,12 @@ type
     die hier ins Archiv "aArchivOrdner" verschoben werden.
     }
     procedure VerschiebeInArchiv(aDateiListe: TStringList; const aArchivOrdner: string);
-    //1 Pr�ft, ob der Archiv-Ordner vorhanden bzw. gesetzt ist
     function PruefeArchivOrdner(out aArchivOrdner: string): Boolean; overload;
-    //1 Laden des E-Mail-Templates je nach Sprache.
     function LadeEmailTemplate(aRemoveTags: array of string; aSprache: TSprache): string;
     function GetVersandListe: TPbVersandListe;
-    //1 Laden des E-Mail-Templates je nach Sprache.
     function IsWirkstoffliste(const aDateiname: string): Boolean;
-    //1 Prueft, ob der Dateiname bei der Suche nach Wirkstoff-Listen ignoriert wird.
     function IgnorBeiSucheWirkstofflisten(const aDateiname: string): Boolean;
-    //1 Prueft, ob es ich bei dem Dateinamen um eine Wirkstoff-Liste handelt.
     function IsAI(const aDateiname: string): Boolean;
-    //1 Prueft, ob der Dateiname bei der Suche nach AI-Listen ignoriert wird.
     function IgnorBeiSucheAI(const aDateiname: string): Boolean;
     {{
     Delegate-Methode, die bei der Suche nach PB-PDF verwendet wird.
@@ -324,7 +313,6 @@ type
     }
     procedure PruefeKundenAenderung(aDeleteData: TPbVersandListe; aNeuKundeNr, aAltKundeNr: Integer; const aPbNr: string; out oKundeNr: Integer; aVersandListe: TPbVersandListe);
     function GetKomplettTimeInfo: string;
-    //1 Sammelt alles Dateien aus dem Ordner in die Liste
     procedure ErstelleOrdnerDateiliste(const aOrdner: string; aDateiliste: TStringList);
     {{
     Prueft, ob es in der Versandliste A-Versionen gibt.
@@ -370,6 +358,7 @@ type
     First all owned fields are free'd, finally inherited Destroy is called.
     }
     destructor Destroy; override;
+    class procedure StaticBrukerFehlerEmail(aInfo: TStringList); static;
     {{
     Prueft, ob die Datei in �aDateiname� ein Pruefbericht ist.
     Dann wird versucht die Probe mit der PB-Nummer, die in �aPB� ist, zu laden.
@@ -400,9 +389,7 @@ type
     Client-Dataset vorbelegt, sonst werden Standard-Werte verwendet.
     }
     procedure FuelleVersandListe(aStatus: array of TPbVersandStatus; aMitarbeiterNr: Array of Integer; aVersandListe: TPbVersandListe);
-    //1 Pr�ft, ob der Archiv-Ordner vorhanden bzw. gesetzt ist
     function PruefeArchivOrdner: Boolean; overload;
-    //1 Laedt die Versand-Daten aus der DB und kopiert sie in das Client-Dataset fuer die Formular-Ansicht.
     function LadeVersandDaten(aPbVersandStatus: array of TPbVersandStatus; aLockType: TADOLockType; aMitarbeiterNr: Array of Integer): Boolean; overload;
     procedure DbDataToDataset(aStatus: array of TPbVersandStatus; aDateiListe: TStringList);
     {{
@@ -424,7 +411,6 @@ type
     sondern gibt sie nur weiter.
     }
     procedure OrdnerDurchsuchen(const aOrdner: string; aMitInfo: Boolean = false);
-    //1 Siehe "OrdnerDurchsuchen"
     {{
     procedure StaticOrdnerDurchsuchen.
     aOrdner, aInfoListe.
@@ -473,12 +459,10 @@ type
     function IsPbInListe(aPbListe: TStringList): Boolean;
     class function StaticGetLocalOUT: string; static;
     procedure SetzeStatusAfterSent(aVersendeteDateien: TStringList);
-    //1 Achtung! Nicht Thread-Safe!
     procedure CheckFormDatasets(aDateiListe: TStringList);
     function IsPbPDF(const aDatei: string): Boolean;
     class procedure StaticFuelleVersandListe(aConnection: TAdoConnection; aStatus: array of TPbVersandStatus; aMitarbeiterNr: Array of Integer; aVersandListe: TPbVersandListe); static;
     function GetDuration: string;
-    //1 Loescht  die Dateien aus dem Lokal-Out-Ordner, wenn sie nicht in der DB vorhanden sind.
     procedure CleanLokalOut;
     procedure ShowFehler(aOwner: TComponent);
     procedure onDestroyFehlerForm(aSender: TObject);
@@ -492,12 +476,11 @@ type
     }
     function FindBrukerPDF(aPI: Int64; const aBrukerOrdner: string; out aKomplettDateiname: string): Boolean; overload;
     function FindBrukerPDF(const aBrukerOrdner: string; aDateiListe: TStringList; aWdhLevel: array of string): Boolean; overload;
-    //1 Gibt den Dateinamen des Bruker-PDFs zurück.
     class function StaticFindBrukerPDF(aConnection: TAdoConnection; aPI: Int64; out aKomplettDateiname: string): Boolean; static;
     function CheckAI(aPruefsatz: PruefType; aKundeNr, aMitarbeiterNr: Integer): Boolean;
     class function StaticCheckAI(aConnection: TAdoConnection; aPruefsatz: PruefType; aKundeNr, aMitarbeiterNr: Integer): Boolean;
-    class function StaticCheckBruker(aConnection: TAdoConnection; aPruefsatz: PruefType; aAnSatz: AnalyseType; aMitInfo: Boolean; aBrukerOkFn: TBrukerOkFn = nil): Boolean;
-    function CheckBruker(aPruefsatz: PruefType; aAnSatz: AnalyseType; aMitInfo: Boolean; aBrukerOkFn: TBrukerOkFn = nil): Boolean; overload;
+    class function StaticCheckBruker(aConnection: TAdoConnection; aPruefsatz: PruefType; aAnSatz: AnalyseType; aMitInfo: Boolean; aBrukerFehlerFn: TBrukerFehler; aBrukerOkFn: TBrukerOkFn = nil): Boolean;
+    function CheckBruker(aPruefsatz: PruefType; aAnSatz: AnalyseType; aMitInfo: Boolean; aBrukerFehlerPrc: TBrukerFehler; aBrukerOkFn: TBrukerOkFn = nil): Boolean; overload;
     procedure DeleteIfExists(const aDateiname: string; aPbVersandListe: TPbVersandListe);
     procedure CheckKomplettAuftragsKunden(aDataset: TDataset; aVersandCheckList: TVersandCheckList; aCheckKundeKomplettAuftragFn: TCheckKundeKomplettAuftragFn);
     procedure DeleteFileWithLock(const aDateiname: string);
@@ -511,14 +494,12 @@ type
     }
     property VersandDtl: TDataSet read GetVersandDtl;
     property VersandMst: TDataSet read GetVersandMst;
-    //1 Versandliste der PB, die jeweils in einewr eigenen Mail versendet werden
     {{
     Property EinzelEmailVersandListe is read / write, at run time only.
     }
     property EinzelEmailVersandListe: TStringListEx read fEinzelEmailVersandListe write fEinzelEmailVersandListe;
     property VersandDatasetDB: TDataSet read fVersandDatasetDB;
     property ArbeitDataset: TDataSet read fArbeitDataset;
-    //1 Liste mit den Zugriffs-Nr. der Kollegen deren versendete PB-PDF abgeschlossen werden sollen.
     property AbschlussMitarbeiterNr: TStringList read fAbschlussMitarbeiterNr write fAbschlussMitarbeiterNr;
     property ArchivOrdner: string read fArchivOrdner write fArchivOrdner;
     property EmailTemplateDE: string read fEmailTemplateDE write fEmailTemplateDE;
@@ -559,10 +540,10 @@ const
   cDummyKundeNr = -1;
 
 
+//1 Es wird nur die Prüfberichts-Nummer gebraucht.
 {
 ************************************************************************************************************************************************************************************************************************************************** TVersandCheck ***************************************************************************************************************************************************************************************************************************************************
 }
-//1 Es wird nur die Prüfberichts-Nummer gebraucht.
 constructor TVersandCheck.Create(const aPbMitVersion: string);
 begin
 //  inherited Create(TProbenAnalyse.StaticGetPB(aPbMitVersion),
@@ -619,10 +600,6 @@ end;
 {
 ************************************************************************************************************************************************************************************************************************************************ TPbVersandManager *************************************************************************************************************************************************************************************************************************************************
 }
-{{
-Constructor Create overrides the inherited Create.
-First inherited Create is called, then the internal data structure is initialized
-}
 constructor TPbVersandManager.Create(aConnection: TAdoConnection; const aOutOrdner: string);
 begin
   inherited Create;
@@ -666,10 +643,6 @@ begin
   fArchivEmailAdressen.Duplicates := TDuplicates.dupIgnore;
 end;
 
-{{
-Destructor Destroy overrides the inherited Destroy.
-First all owned fields are free'd, finally inherited Destroy is called.
-}
 destructor TPbVersandManager.Destroy;
 begin
   FreeAndNil(fArchivEmailAdressen);
@@ -753,7 +726,7 @@ begin
       );
 end;
 
-function TPbVersandManager.CheckBruker(aPruefsatz: PruefType; aAnSatz: AnalyseType; aMitInfo: Boolean; aBrukerOkFn: TBrukerOkFn = nil): Boolean;
+function TPbVersandManager.CheckBruker(aPruefsatz: PruefType; aAnSatz: AnalyseType; aMitInfo: Boolean; aBrukerFehlerPrc: TBrukerFehler; aBrukerOkFn: TBrukerOkFn = nil): Boolean;
 var
   mEmailPara: TStringlist;
   mMailBody: TStringlist;
@@ -778,13 +751,10 @@ begin
     else result := false;
   end;
 
-  if not result and aMitInfo
+  if result
+  and aMitInfo
   then begin
-    mEmail := TEmail.Create(nil);
     mInfo := TStringlist.Create;
-    mMailBody := TStringlist.Create;
-    mEmailPara := TStringlist.Create;
-    mFrage:= TStringlist.Create;
     try
       try
         CheckBrukerOrdner();
@@ -793,51 +763,50 @@ begin
       except
         on E : EBrukerOrdner
         do begin
-          mInfo.Add('Druckerdatei konnte nicht geprüft werden!');
+          mInfo.Add('Fehler --- Bruker-Datei!');
           mInfo.Add('');
           mInfo.Add(E.Message);
         end;
       end;
+
       mInfo.Add('');
       mInfo.Add(Format('PI: %s',[GetPIKey(aPruefSatz.PiDat,aPruefSatz.PiLfd)]));
       mInfo.Add(Format('Analyse-Nr: %d',[aAnsatz.Nummer]));
       mInfo.Add(Format('Analyse-Name: %s',[Strip(aAnsatz.Oberbegriff)]));
-      mMailBody.AddStrings(mInfo);
 
-      mEmailPara.Values[TEmail.cParaEmailTyp] := TEmail.cEmailTyp[TEmail.TEmailTyp.Bruker];
-      if (mEmail.LadeEmailAdressen(mEmailPara) > 0)
-      then begin
-        mInfo.Add('');
-        mInfo.Add('Folgende Email-Adressen zur Benachrichtigung gefunden');
-        mInfo.Add('');
-        mMailBody.Add('');
-        mMailBody.Add(Format('Sachbearbeiter: %s',[Calls.ZugriffKomplettName]));
-
-        mEmailPara.Values['From'] := 'Ladis-No-Reply@intertek.com';
-        mEmailPara.Values['Subject'] := 'Keine Bruker-Datei gefunden';
-        mEmailPara.Values['Body'] := mMailBody.Text;
-        mEmail.qrEmail.First;
-        i := 1;
-        while not mEmail.qrEmail.Eof
-        do begin
-          TEmail.StaticAddAdressToPara(mEmailPara,mEmail.qrEMail.FieldByName('Email').AsString, i);
-          mInfo.Add(Trim(mEmail.qrEMail.FieldByName('Email').AsString));
-          Inc(i);
-          mEmail.qrEmail.Next;
-        end;//while
-
-        mInfo.Add('');
-        mInfo.Add('Senden?');
-        if LadisJaNein(mInfo.Text)
-        then mEmail.SendeEmailSMTP(mEmailPara);
-      end
-      else LadisMessage(mInfo.Text);
+      aBrukerFehlerPrc(mInfo);
+// TODO:
+//    mMailBody.AddStrings(mInfo);
+//    mEmailPara.Values[TEmail.cParaEmailTyp] := TEmail.cEmailTyp[TEmail.TEmailTyp.Bruker];
+//    if (mEmail.LadeEmailAdressen(mEmailPara) > 0)
+//    then begin
+//      mInfo.Add('');
+//      mInfo.Add('Folgende Email-Adressen zur Benachrichtigung gefunden');
+//      mInfo.Add('');
+//      mMailBody.Add('');
+//      mMailBody.Add(Format('Sachbearbeiter: %s',[Calls.ZugriffKomplettName]));
+//
+//      mEmailPara.Values['From'] := 'Ladis-No-Reply@intertek.com';
+//      mEmailPara.Values['Subject'] := 'Keine Bruker-Datei gefunden';
+//      mEmailPara.Values['Body'] := mMailBody.Text;
+//      mEmail.qrEmail.First;
+//      i := 1;
+//      while not mEmail.qrEmail.Eof
+//      do begin
+//        TEmail.StaticAddAdressToPara(mEmailPara,mEmail.qrEMail.FieldByName('Email').AsString, i);
+//        mInfo.Add(Trim(mEmail.qrEMail.FieldByName('Email').AsString));
+//        Inc(i);
+//        mEmail.qrEmail.Next;
+//      end;//while
+//
+//      mInfo.Add('');
+//      mInfo.Add('Senden?');
+//      if LadisJaNein(mInfo.Text)
+//      then mEmail.SendeEmailSMTP(mEmailPara);
+      //end
+      //else LadisMessage(mInfo.Text);
     finally
-      mFrage.Free;
       mInfo.Free;
-      mMailBody.Free;
-      mEmailPara.Free;
-      mEmail.Free;
     end;// try
   end; //if
 end;
@@ -881,14 +850,6 @@ begin
   result := true;
 end;
 
-{{
-Laedt alle noch nicht versendeten oder abgeschlossenen Daten des Mitarbeiters aus der DB.
-Es wird geprueft, ob fuer Datei-Eintraege der Datensaetze entsprechende Dateien vorhanden sind.
-Falls nicht, wird der Datenbankeintrag geloescht.
-Au�erdem wird bei Dateien, die kein PB-PDF sind, geprueft,
-ob solch ein PB-PDF fuer den PB vorhanden ist.
-Wenn nicht, werden alle Eintraege dieser PB-Nr. ebenfalls geloescht.
-}
 procedure TPbVersandManager.CheckDateien(aMitarbeiterNr: Integer);
 var
   mGoBackID: Integer;
@@ -1104,13 +1065,6 @@ begin
   end;
 end;
 
-{{
-Prueft, ob die Datei in �aDateiname� ein Pruefbericht ist.
-Dann wird versucht die Probe mit der PB-Nummer, die in �aPB� ist, zu laden.
-Wenn das nicht gelingt, ist die PB-Nr. in �aPB� ungueltig.
-Diese Kontrolle ist notwendig, weil die PB-Nummern in Ladis manchmal verloren gehen.
-(Z.B �0000000000�)
-}
 function TPbVersandManager.CheckEinenVersand(aPI: int64; const aPB, aPbMitVersion: string; aAnalyseNr: Integer; const aAnalyseBez: string; aKundeNr: Integer; const aKundeName, aDateinamePB: string; aDB_ID, aUlfd: Integer; aBrukerFehlt: Boolean; const aProbe: TProbe; aVersandCheck: TVersandCheck; const aZusatzInfo: string = ''): Boolean;
 var
   mFehlerInfo : TStringlist;
@@ -1170,7 +1124,6 @@ begin
   end;
 end;
 
-//1 Achtung! Nicht Thread-Safe!
 procedure TPbVersandManager.CheckFormDatasets(aDateiListe: TStringList);
 var
   mOrgMstFiltered: Boolean;
@@ -1230,10 +1183,6 @@ begin
   end;
 end;
 
-{{
-Sucht den Datensatz mit der Datei in "fBackupVersandList"
-und prueft, ob das letzte Modifikations-Zeitpunkt darin dem der "aDatei" entspricht
-}
 function TPbVersandManager.CheckLastWriteTime(const aDatei: string): TEqualResult;
 var
   mFileTime1, mFileTime2 : TDateTime;
@@ -1258,10 +1207,6 @@ begin
   end;
 end;
 
-{{
-Prueft, ob die Eintraege aus der DB in "aPbVersandListe" vorhanden sind.
-Wenn nicht, werden sie aus der DB geloescht.
-}
 procedure TPbVersandManager.CheckPbNrEintraege;
 var
   I, mKundeNr : Integer;
@@ -1311,10 +1256,6 @@ begin
   end; //if
 end;
 
-{{
-Prüft, ob die PI mit der PB-Nr. geladen werden  kann.
-Falls nicht, wird ein Eintrag fuer die Problemliste erzeugt.
-}
 function TPbVersandManager.CheckPiPerPbNummer(aAllePruefen: Boolean): Boolean;
 var
   i,j,mOrgMstID,
@@ -1432,7 +1373,6 @@ begin
 //  end;
 end;
 
-//1 Loescht  die Dateien aus dem Lokal-Out-Ordner, wenn sie nicht in der DB vorhanden sind.
 procedure TPbVersandManager.CleanLokalOut;
 var
   mDateiListe: TStringList;
@@ -1656,10 +1596,6 @@ begin
 //    end;
 end;
 
-{{
-procedure VersendeEmail.
-aPB.
-}
 procedure TPbVersandManager.DoEmail(aKundeNr: Integer; aDateien: TStringList);
 var
   mMailItem: _MailItem;
@@ -1882,10 +1818,6 @@ begin
   fAbbruch := true;
 end;
 
-{{
-Sucht den Datensatz mit der Datei in "fBackupVersandList"
-und prueft, ob der Kunde darin dem Kunden aus dem Parameter �aKunde� entspricht
-}
 function TPbVersandManager.EqualKundeNr(const aNurDatei: string; aKundeNr: Integer): TEqualResult;
 var
   mFindList : TPbVersandListe;
@@ -2004,12 +1936,6 @@ begin
   end;
 end;
 
-{{
-Routine zum Durchsuchen des Ordners �aOrdner� nach Dateien des Typs �aDateiTyp�.
-in �aDateiListe� wird das Gefundene zurueckgegeben.
-Jede Datei, wird nur einmal in die Liste aufgenommen.
-Dateien, deren Namen einen Wert aus �aIgnorieren� enthalten, werden nicht in die Liste aufgenommen.
-}
 procedure TPbVersandManager.ErstelleDateiListe(const aOrdner, aSuchPrefix, aDateiTyp: string; aDateiListe: TStringList; aIgnorFn: TIgnorFn = nil);
 var
   mSuchRec : TSearchRec;
@@ -2078,14 +2004,6 @@ begin
          end);
 end;
 
-{{
-Fuellt EinzelEmailVersandListe mit den Kunden und deren Versand-Daten,
-die in einer Email gesendet werden.
-Der Client-Dataset VersandData.mtVersandMst wird durchlaufen.
-Jeder darin befindliche Datensatz wird zunaechst geprueft, ob er generell versendet werden soll.
-Wenn ja, wird geprueft, ob er in einer Einzel-Email versendet werden soll.
-Falls auch das zutrifft, wird ein Eintrag in EinzelEmailVersandListe erzeugt.
-}
 procedure TPbVersandManager.ErstelleEinzelEmailVersandListe;
 var
   mBm: TBookmark;
@@ -2127,7 +2045,6 @@ begin
   end;
 end;
 
-//1 Sammelt alles Dateien aus dem Ordner in die Liste
 procedure TPbVersandManager.ErstelleOrdnerDateiliste(const aOrdner: string; aDateiliste: TStringList);
 var
   mSuchRec: TSearchRec;
@@ -2145,10 +2062,6 @@ begin
   end; // while
 end;
 
-{{
-Fuellt "aListe" mit den PB-Nummern aus "aVersandListe".
-"aListe" darf keine Duplicate aufnehmen!
-}
 procedure TPbVersandManager.ErstellePbNummernListe(aListe: TStringList; aVersandListe: TPbVersandListe; aClearList : Boolean = true);
 var
   I: Integer;
@@ -2163,18 +2076,6 @@ begin
   do aListe.Add(aVersandListe[i].PbMitVersion);
 end;
 
-{{
-Fuellt fSammelListe mit den Kunden und deren Versand-Daten, die in einer Email gesendet werden.
-Der Client-Dataset VersandData.mtVersandMst wird durchlaufen.
-Jeder darin befindliche Datensatz wird zunaechst geprueft, ob er generell versendet werden soll.
-Wenn ja, wird geprueft, ob er als Sammel-Email versendet werden soll.
-Falls auch das zutrifft, wird f�r jeden darin befindlichen Kunden ein Eintrag in fSammelListe erzeugt.
-An diesem Eintrag wird ein TPbVersandListe-Objekt gehaengt, in dem sich alle Versand-Daten befinden, die den obigen Bedingungen entsprechen.
-fSammelListe ignoriert doppelte Eintraege.
-Das heisst, jeder Kunde ist nur einmal in der Liste vorhanden.
-Desweiteren wird die Kunden-Nr. in fKundenListe eingetragen.
-fKundenListe ignoriert doppelte Eintraege.
-}
 procedure TPbVersandManager.ErstelleSammelVersandListe;
 var
   mBm: TBookmark;
@@ -2241,11 +2142,6 @@ begin
   end;
 end;
 
-{{
-Prueft, ob es in der Versandliste A-Versionen gibt.
-Wenn, ja werden alle anderen Eintraege mit der gleichen PB-Nr. ebenfalls auf diese Version gesetzt.
-Das ist notwendig, da in den Namen der AI- bzw. Wirkstoffdateien kein Versions-Kennzeichen vorkommt.
-}
 procedure TPbVersandManager.EvalVersion;
 var
   mPbListe: TStringListEx;
@@ -2389,14 +2285,6 @@ begin
   end;
 end;
 
-{{
-Ruft fuer jede Datei in "aDateiListe" die Procedure "ExtractDateiData" auf.
-"ExtractDateiData" gibt jeweils eine Liste mit den Nummern der PI und PB zurueck.
-Diese Listen werden geprueft.
-Wenn alles ok ist, wird "fProbeData.ImportPruef" aufgerufen.
-Dort werden Datensaetze fuer Client-Tabellen erzeugt.
-Wenn "aInfoListe" zugewiesen ist, werden Probleme dort protokolliert.
-}
 procedure TPbVersandManager.ExtractDateien(const aOrdner: string; aDateiListe: TStringList; aExtractFn: TExtractFn; aInfoListe: TStringList; aFormularTyp: TFormularTyp; aZusatzDatenCheckFn: TZusatzDatenCheckFn = nil);
 var
   I, j, k: Integer;
@@ -2474,10 +2362,6 @@ begin
   end;
 end;
 
-{{
-Delegate-Methode, die in "DateiExtractPB" aufgerufen wird.
-PI und PB werden aus dem Dateinamen extrahiert
-}
 procedure TPbVersandManager.ExtractPBausWirkstoff(const aDatei: string; aPbListe: TStringListEx; aDateiIndex, aDateiAnz: Integer; out aKundeNr: Integer; out aAbgebrochen: Boolean);
 var
   mDummy: TStringListEx;
@@ -2491,7 +2375,6 @@ begin
   end;
 end;
 
-//1 Delegate-Methode, die in "DateiExtractPB" aufgerufen wird.
 procedure TPbVersandManager.ExtractPBausXml(const aDatei: string; aPbListe: TStringListEx; aDateiIndex, aDateiAnz: Integer; out aKundeNr: Integer; out aAbgebrochen: Boolean);
 var
   mDummy: TStringListEx;
@@ -2505,10 +2388,6 @@ begin
   end;
 end;
 
-{{
-Delegate-Methode, die in "DateiExtractPB" aufgerufen wird.
-PB und PI werden aus dem Dateinamen extrahiert
-}
 procedure TPbVersandManager.ExtractPBundPIausAI(const aDatei: string; aPbListe, aPiListe : TStringListEx; aDateiIndex, aDateiAnz: Integer; out aKundeNr: Integer; out aAbgebrochen: Boolean);
 var
   s, s1, mNurDatei, mPI, mPB: string;
@@ -2538,10 +2417,6 @@ begin
   end;
 end;
 
-{{
-Delegate-Methode, die in "DateiExtractPB" aufgerufen wird.
-PB wird aus dem Dateinamen extrahiert
-}
 procedure TPbVersandManager.ExtractPBundPIausBruker(const aDatei: string; aPbListe, aPiListe: TStringListEx; aDateiIndex, aDateiAnz: Integer; out oKundeNr: Integer; out aAbgebrochen: Boolean);
 
 var
@@ -2633,7 +2508,6 @@ begin
   end;
 end;
 
-//1 Delegate-Methode, die in "DateiExtractPB" aufgerufen wird.
 procedure TPbVersandManager.ExtractPBundPIausPDF(const aDatei: string; aPbListe, aPiListe: TStringListEx; aDateiIndex, aDateiAnz: Integer; out aKundeNr: Integer; out aAbgebrochen: Boolean);
 const
   cErrorPrefix = 'TPbVersandManager.ExtractPBausPDF' + #13#10;
@@ -2669,10 +2543,6 @@ begin
   end;
 end;
 
-{{
-Delegate-Methode, die in "DateiExtractPB" aufgerufen wird.
-PB wird aus dem Dateinamen extrahiert
-}
 procedure TPbVersandManager.ExtractPBundPIausWirkstoff(const aDatei: string; aPbListe, aPiListe: TStringListEx; aDateiIndex, aDateiAnz: Integer; out oKundeNr: Integer; out aAbgebrochen: Boolean);
 
 var
@@ -2705,7 +2575,6 @@ begin
   end;
 end;
 
-//1 Delegate-Methode, die in "DateiExtractPB" aufgerufen wird.
 procedure TPbVersandManager.ExtractPBundPIausXml(const aDatei: string; aPbListe, aPiListe: TStringListEx; aDateiIndex, aDateiAnz: Integer; out oKundeNr: Integer; out aAbgebrochen: Boolean);
 var
   I, k: Integer;
@@ -2758,10 +2627,6 @@ begin
   end;
 end;
 
-{{
-Sucht in den Dateinamen im Bruker-Ordner "aBrukerOrdner" nach der PI.
-Wenn der Dateiname gefunden wurde, wird er in "aKomplettDateiname" zurückgegeben und das Resultat der Routine ist true.
-}
 function TPbVersandManager.FindBrukerPDF(aPI: Int64; const aBrukerOrdner: string; out aKomplettDateiname: string): Boolean;
 var
   i : integer;
@@ -2853,10 +2718,6 @@ begin
   end;
 end;
 
-{{
-Fuellt �fKundenListe� mit den Kunden aus �fVersandData.PbVersandListe� .
-Jeder Kunde wird nur einmal in die Liste aufgenommen.
-}
 procedure TPbVersandManager.FuelleKundenListe;
 var
   I: Integer;
@@ -2880,12 +2741,6 @@ begin
   end; // while
 end;
 
-{{
-Fuellt �fBackupVersandList� mit den Versand-Daten aus der DB.
-Wenn die Datensaetze im Client-Dataset fuer die Formular-Ansicht vorhanden sind, werden einige
-Properties fuer den Eintrag in �fBackupVersandList� mit den entsprechenden Werten aus dem
-Client-Dataset vorbelegt, sonst werden Standard-Werte verwendet.
-}
 procedure TPbVersandManager.FuelleVersandListe(aStatus: array of TPbVersandStatus; aMitarbeiterNr: Array of Integer; aVersandListe: TPbVersandListe);
 var
   mDataRowID: Integer;
@@ -2987,9 +2842,6 @@ begin
   result := IncludeTrailingPathDelimiter(fOutOrdner);
 end;
 
-{{
-GetVersandDtl is the read access method of the VersandDtl property.
-}
 function TPbVersandManager.GetVersandDtl: TDataSet;
 begin
   result := fVersandData.mtVersandDtl;
@@ -3000,36 +2852,26 @@ begin
   result := fVersandData.PbVersandListe;
 end;
 
-{{
-GetVersandMst is the read access method of the VersandMst property.
-}
 function TPbVersandManager.GetVersandMst: TDataSet;
 begin
   result := fVersandData.mtVersandMst;
 end;
 
-//1 Prueft, ob der Dateiname bei der Suche nach AI-Listen ignoriert wird.
 function TPbVersandManager.IgnorBeiSucheAI(const aDateiname: string): Boolean;
 begin
   result := not IsAI(aDateiname);
 end;
 
-{{
-Delegate-Methode, die bei der Suche nach PB-PDF verwendet wird.
-Wirkstofflisten und AI (Zusatz-Informationen) sind auch PDF-Dateien, die aber hier ignoriert werden m�ssen.
-}
 function TPbVersandManager.IgnorBeiSuchePbPDF(const aDateiname: string): Boolean;
 begin
   result := IsWirkstoffliste(aDateiname) or IsAI(aDateiname);
 end;
 
-//1 Prueft, ob der Dateiname bei der Suche nach Wirkstoff-Listen ignoriert wird.
 function TPbVersandManager.IgnorBeiSucheWirkstofflisten(const aDateiname: string): Boolean;
 begin
   result := not IsWirkstoffliste(aDateiname);
 end;
 
-//1 Prueft, ob es ich bei dem Dateinamen um eine Wirkstoff-Liste handelt.
 function TPbVersandManager.IsAI(const aDateiname: string): Boolean;
 var
   mDummy, mAI, mNurDatei: string;
@@ -3094,7 +2936,6 @@ begin
             and not (SameText(TPath.GetExtension(aDatei),'.XMLS'));
 end;
 
-//1 Laden des E-Mail-Templates je nach Sprache.
 function TPbVersandManager.IsWirkstoffliste(const aDateiname: string): Boolean;
 var
   s: string;
@@ -3146,7 +2987,6 @@ begin
     end;
 end;
 
-//1 Laden des E-Mail-Templates je nach Sprache.
 function TPbVersandManager.LadeEmailTemplate(aRemoveTags: array of string; aSprache: TSprache): string;
   var
     mEmailDB: TEmailDB;
@@ -3187,7 +3027,6 @@ begin
     aDatasource.Dataset := fPbVersandDB.MitarbeitQuery;
 end;
 
-//1 Laedt die Versand-Daten aus der DB und kopiert sie in das Client-Dataset fuer die Formular-Ansicht.
 function TPbVersandManager.LadeVersandDaten(aPbVersandStatus: array of TPbVersandStatus; aLockType: TADOLockType; aMitarbeiterNr: Array of Integer): Boolean;
 begin
   fVersandData.mtAbschluss.EmptyDataSet;
@@ -3220,11 +3059,6 @@ begin
   end; // iif
 end;
 
-{{
-�XML-, EXCEL-, AI-Dateien usw. sind Dateien, die zu einem PB-PDF geh�ren.
-Waisen sind Dateien, deren PB-PDF nicht gefunden wird.
-Diese Routine sucht in den DB-Daten nach solchen Waisen und l�scht sie.
-}
 procedure TPbVersandManager.LoescheWaisen;
 var
   I: Integer;
@@ -3384,10 +3218,6 @@ begin
   SendMessage(Application.MainFormHandle, cOnPbVersandInfo, Integer(PChar(KomplettTimeInfo)), 0);
 end;
 
-{{
-procedure OnMailClose.
-Sender, Cancel.
-}
 procedure TPbVersandManager.OnMailClose(Sender: TObject; var Cancel: WordBool);
 var
   mPtrMailItem: TMailItem;
@@ -3415,19 +3245,6 @@ begin
     end;
 end;
 
-{{
-Es gibt zwei Situationen, in denen die Mail gespeichert wird.
-
-1.
-Der Anwender will die Mail speichern, um sie spaeter zu versenden.
-Das wird nicht zugelassen.
-Er muss sich entscheiden, ob er versenden oder abbrechen will.
-
-2.
-Der Anwender hat sich fuer den Versand entschieden.
-In dem Fall speichert Outlook automatisch und das Speichern ist in Ordnung.
-Dieser Handler wird abgeschaltet. Siehe �OnMailSend�.
-}
 procedure TPbVersandManager.OnMailWrite(Sender: TObject; var Cancel: WordBool);
 begin
     Cancel := true;
@@ -3445,24 +3262,6 @@ begin
   ShowDoc(fFehlerForm, LokalOut, fFehlerForm.srcFehler.DataSet.FieldByName('NurDateinamePB_PDF').AsString);
 end;
 
-{{
-Zusammenstellen der Versand-Dateien.
-Zunaechst im Verzeichnis �aOrdner� nach PB-PDF suchen.
-Normalerweise sollte das der OUT-Ordner des aktuellen Ladis-Benutzers sein.
-Aus den gefundenen Dateien werden Daten wie PB, PI, Analyse und Kunde extrahiert.
-Jetzt werden zusaetzliche Dateien ermittelt.
-Als erstes sind das Wirkstoff-Dateien, nach denen im gleichen Ordner gesucht wird.
-Die PB und PI werden aus dem Dateinamen ermittelt.
-Ebenfalls im gleichen Ordner erfolgt die Suche nach AI-Dateien.
-Auch hier muessen PB und PI im Dateinamen zu finden sein.
-Dann wird nach XML- und Excel-Dateien in den entsprechenden Kunden-Ordnern gesucht.
-Diese befinden sich im Ladis-Verzeichnis �..\XMLS\NACH_KUNDEN\KXXXXX�.
-Da dies zusaetzliche Dateien zu PB-PDF sind, werden nur die beruecksichtigt, die einen PB-Eintrag besitzen, der vorher in einer der PB-PDF-Dateien gefunden wurde.
-Abschlie�end werden die Daten fuer die Ansicht im Versand-Formular in Client-Datasets uebertragen.
-Zentrale Routinen sind �ErstelleDateiListe�, �ExtractDateien� und �DateiExtractPB�, die jeweils mit
-verschiedenen Delegate-Methoden aufgerufen werden. �ExtractDateien� ruft diese allerdings nicht auf,
-sondern gibt sie nur weiter.
-}
 procedure TPbVersandManager.OrdnerDurchsuchen(const aOrdner: string; aMitInfo: Boolean = false);
 var
   s,mSuchOrdner: string;
@@ -3687,9 +3486,6 @@ begin
     end;
 end;
 
-{{
-Prueft, ob der OUT-Ordner gesetzt ist und, wenn ja, ob er existiert.
-}
 function TPbVersandManager.PrepOrdner(const aOrdner: string): string;
 begin
     result := Trim(aOrdner);
@@ -3707,10 +3503,6 @@ begin
       result := '';
 end;
 
-{{
-procedure ProcessScanPI.
-aOrdner, aPI, aSofortScan, aInfoListe.
-}
 procedure TPbVersandManager.ProcessScanPI(const aOrdner: string; aPI: LongWord; aInfoListe: TStringList = nil);
   var
     mDateiListe: TStringList;
@@ -3768,7 +3560,6 @@ begin
     end;
 end;
 
-//1 Pr�ft, ob der Archiv-Ordner vorhanden bzw. gesetzt ist
 function TPbVersandManager.PruefeArchivOrdner: Boolean;
   var
     mDummy: string;
@@ -3785,7 +3576,6 @@ begin
     end;
 end;
 
-//1 Pr�ft, ob der Archiv-Ordner vorhanden bzw. gesetzt ist
 function TPbVersandManager.PruefeArchivOrdner(out aArchivOrdner: string): Boolean;
 begin
     result := false;
@@ -4079,15 +3869,6 @@ begin
   result := mAlleOk;
 end;
 
-{{
-Es kommt vor, dass die Anwender den PB drucken und spaeter
-die Ladis-Funktion "PB auf anderen Kundne drucken" ausfuehren.
-Dann muessen die DB-Eintreage und die Dateien in den OUT- und
-Kunden-Ordnern geloescht werden.
-
-Die Routine prueft Kunden-Nummern.
-Wenn sie nicht gleich sind, wird ein Eintrag die Liste "aDeleteData" erzeugt.
-}
 procedure TPbVersandManager.PruefeKundenAenderung(aDeleteData: TPbVersandListe; aNeuKundeNr, aAltKundeNr: Integer; const aPbNr: string; out oKundeNr: Integer; aVersandListe: TPbVersandListe);
 var
   mFindListe : TPbVersandListe;
@@ -4143,11 +3924,6 @@ begin
   end;//if
 end;
 
-{{
-Es gibt in der DB die View �PbVersand_V�, in der die Daten mit einem Versand-Status gespeichert
-werden. Diese Routine hier laedt die Daten mit dem VS-Status �aVersandStatus� und gibt sie an die
-Client-Datasets weiter, die fuer die Ansicht im Versand-Formular verwendet werden.
-}
 procedure TPbVersandManager.PruefeStatus(aVersandStatus: array of TPbVersandStatus);
   var
     mBm: TBookmark;
@@ -4189,10 +3965,6 @@ begin
     end;
 end;
 
-{{
-procedure SendeDatenFuerKunde.
-aVersandListe.
-}
 procedure TPbVersandManager.SendeDatenFuerKunde(aKundeNr: Integer; aKundenNrListe: TStringList; var aMailNr: Integer; aAnzMails: Integer);
 var
   I,j,k: Integer;
@@ -4375,10 +4147,6 @@ begin
     end;
 end;
 
-{{
-procedure ShowDoc.
-aOwner, aOrdner, aDatei.
-}
 procedure TPbVersandManager.ShowDoc(aOwner: TComponent; const aOrdner, aDatei: string);
   const
     cDateiLoeschen = true;
@@ -4459,6 +4227,53 @@ begin
   Application.ProcessMessages;
 end;
 
+class procedure TPbVersandManager.StaticBrukerFehlerEmail(aInfo: TStringList);
+var
+  mEmail: TEmail;
+  mMailBody: TStringlist;
+  mEmailPara: TStringlist;
+  i: Integer;
+begin
+  mEmail := TEmail.Create(nil);
+  mMailBody := TStringlist.Create;
+  mEmailPara := TStringlist.Create;
+  try
+    mMailBody.AddStrings(aInfo);
+    mEmailPara.Values[TEmail.cParaEmailTyp] := TEmail.cEmailTyp[TEmail.TEmailTyp.Bruker];
+    if (mEmail.LadeEmailAdressen(mEmailPara) > 0)
+    then begin
+      aInfo.Add('');
+      aInfo.Add('Folgende Email-Adressen zur Benachrichtigung gefunden');
+      aInfo.Add('');
+      mMailBody.Add('');
+      mMailBody.Add(Format('Sachbearbeiter: %s',[Calls.ZugriffKomplettName]));
+
+      mEmailPara.Values['From'] := 'Ladis-No-Reply@intertek.com';
+      mEmailPara.Values['Subject'] := 'Keine Bruker-Datei gefunden';
+      mEmailPara.Values['Body'] := mMailBody.Text;
+      mEmail.qrEmail.First;
+      i := 1;
+      while not mEmail.qrEmail.Eof
+      do begin
+        TEmail.StaticAddAdressToPara(mEmailPara,mEmail.qrEMail.FieldByName('Email').AsString, i);
+        aInfo.Add(Trim(mEmail.qrEMail.FieldByName('Email').AsString));
+        Inc(i);
+        mEmail.qrEmail.Next;
+      end;//while
+
+      aInfo.Add('');
+      aInfo.Add('Senden?');
+      if LadisJaNein(aInfo.Text)
+      then mEmail.SendeEmailSMTP(mEmailPara);
+    end
+    else LadisMessage(aInfo.Text);
+  finally
+    mMailBody.Free;
+    mEmailPara.Free;
+    mEmail.Free;
+  end;
+end;
+
 class function TPbVersandManager.StaticCheckAI(aConnection: TAdoConnection; aPruefsatz: PruefType; aKundeNr, aMitarbeiterNr: Integer): Boolean;
 var
   mPbVersandManager : TPbVersandManager;
@@ -4473,7 +4288,12 @@ begin
   end;
 end;
 
-class function TPbVersandManager.StaticCheckBruker(aConnection: TAdoConnection; aPruefsatz: PruefType; aAnSatz: AnalyseType; aMitInfo: Boolean; aBrukerOkFn: TBrukerOkFn = nil): Boolean;
+class function TPbVersandManager.StaticCheckBruker(aConnection: TAdoConnection;
+                                                   aPruefsatz: PruefType;
+                                                   aAnSatz: AnalyseType;
+                                                   aMitInfo: Boolean;
+                                                   aBrukerFehlerFn: TBrukerFehler;
+                                                   aBrukerOkFn: TBrukerOkFn = nil): Boolean;
 var
   mPbVersandManager : TPbVersandManager;
 begin
@@ -4481,7 +4301,11 @@ begin
                                                  '' // OutOrdner
                                                  );
   try
-    result := mPbVersandManager.CheckBruker(aPruefsatz,aAnSatz,aMitInfo,aBrukerOkFn);
+    result := mPbVersandManager.CheckBruker(aPruefsatz,
+                                            aAnSatz,
+                                            aMitInfo,
+                                            aBrukerFehlerFn,
+                                            aBrukerOkFn);
   finally
     mPbVersandManager.Free;
   end;
@@ -4503,7 +4327,6 @@ begin
   end;
 end;
 
-//1 Gibt den Dateinamen des Bruker-PDFs zurück.
 class function TPbVersandManager.StaticFindBrukerPDF(aConnection: TAdoConnection; aPI: Int64; out aKomplettDateiname: string): Boolean;
 var
   mPbVersandManager: TPbVersandManager;
@@ -4540,11 +4363,6 @@ begin
     ForceDirectories(result);
 end;
 
-//1 Siehe "OrdnerDurchsuchen"
-{{
-procedure StaticOrdnerDurchsuchen.
-aOrdner, aInfoListe.
-}
 class procedure TPbVersandManager.StaticOrdnerDurchsuchen(aConnection: TAdoConnection; const aOrdner: string);
   var
     mPbVersandManager: TPbVersandManager;
@@ -4604,11 +4422,6 @@ begin
                        TFormularTyp.ftPruefberichtExcel);
 end;
 
-//1 Sucht im Ordner nach Dateien, in deren Namen die PI auftaucht
-{{
-procedure SuchePiDateien.
-aOrdner, aPI, aDateiListe, aInfoListe.
-}
 procedure TPbVersandManager.SuchePiDateien(const aOrdner: string; aPI: LongWord; aDateiListe, aInfoListe: TStringList; aIgnorieren: TArray<String>);
   var
     mSuchRec: TSearchRec;
@@ -4740,24 +4553,6 @@ begin
                        TFormularTyp.ftPruefberichtXML);
 end;
 
-{{
-<summary>TPbVersandManager.SucheZusatzDateien
-</summary>
-<param name="aDateiTyp"> (string)
-Dateityp, nach de mgesucht werden soll.
-</param>
-<param name="aExtractFn"> (TExtractFn)
-Delegate zur Suche nach den Zusatzdaten.
-</param>
-<param name="aInfoListe"> (TStringList) </param>
-<param name="aZusatzDatenCheckFn"> (TZusatzDatenCheckFn)
-Delegate zum Pr�fen der Zusatzdaten.
-</param>
-Zusatzdaten, wie XML oder Excel suchen.
-Erstellt eine Dateiliste entsprechend "aDateiTyp".
-Wenn etwas gefunden wurde, wird die Routine "ExtractDateien" aufgerufen.
-Die Delegaten werden als Parameter durchgereicht.
-}
 procedure TPbVersandManager.SucheZusatzDateien(const aDateiTyp: string; aExtractFn: TExtractFn; aInfoListe: TStringList; const aSuchPrefix: string; aZusatzDatenCheckFn: TZusatzDatenCheckFn; aFormularTyp: TFormularTyp; aIgnorFn: TIgnorFn = nil);
   var
     mKundenOrdner: string;
@@ -4812,10 +4607,6 @@ begin
     end;
 end;
 
-{{
-Prueft, ob die Dateien in �aDateiListe� an zusaetzliche E-Mail-Adressen versendet werden und
-haengt diese ggfs. im Key-Value-Format an die Dateiliste.
-}
 function TPbVersandManager.SucheZusatzEmailAdressen(aDateiListe: TStringList): Boolean;
   var
     mZusatzEmail: TStringList;
@@ -5138,10 +4929,6 @@ begin
   end;
 end;
 
-{{
-"aDateiListe" enthaelt die Namen der abgeschlossenen Dateien,
-die hier ins Archiv "aArchivOrdner" verschoben werden.
-}
 procedure TPbVersandManager.VerschiebeInArchiv(aDateiListe: TStringList; const aArchivOrdner: string);
   var
     I: Integer;
@@ -5157,9 +4944,6 @@ begin
     end; // for
 end;
 
-{{
-procedure Versenden.
-}
 procedure TPbVersandManager.Versenden;
 var
   I, mMailNr: Integer;
@@ -5271,6 +5055,23 @@ begin
   result := not IsDateiInListe(aDatei) and IsPbInListe(aPbListe);
 end;
 
+//1 Achtung! Nicht Thread-Safe!
+//1 Loescht  die Dateien aus dem Lokal-Out-Ordner, wenn sie nicht in der DB vorhanden sind.
+//1 Sammelt alles Dateien aus dem Ordner in die Liste
+//1 Delegate-Methode, die in "DateiExtractPB" aufgerufen wird.
+//1 Delegate-Methode, die in "DateiExtractPB" aufgerufen wird.
+//1 Delegate-Methode, die in "DateiExtractPB" aufgerufen wird.
+//1 Prueft, ob der Dateiname bei der Suche nach AI-Listen ignoriert wird.
+//1 Prueft, ob der Dateiname bei der Suche nach Wirkstoff-Listen ignoriert wird.
+//1 Prueft, ob es ich bei dem Dateinamen um eine Wirkstoff-Liste handelt.
+//1 Laden des E-Mail-Templates je nach Sprache.
+//1 Laden des E-Mail-Templates je nach Sprache.
+//1 Laedt die Versand-Daten aus der DB und kopiert sie in das Client-Dataset fuer die Formular-Ansicht.
+//1 Pr�ft, ob der Archiv-Ordner vorhanden bzw. gesetzt ist
+//1 Pr�ft, ob der Archiv-Ordner vorhanden bzw. gesetzt ist
+//1 Gibt den Dateinamen des Bruker-PDFs zurück.
+//1 Siehe "OrdnerDurchsuchen"
+//1 Sucht im Ordner nach Dateien, in deren Namen die PI auftaucht
 {
 ***************************************************************************************************************************************************************************************************************************************************** TVersion *****************************************************************************************************************************************************************************************************************************************************
 }
