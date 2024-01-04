@@ -273,8 +273,8 @@ type
     procedure SeiteEinpacken;
     procedure SaveAll;
     procedure CheckGenehmigt;
-    function DoOhneBefund:Boolean;
-    class function StaticDoOhneBefund(const aPI: string; aULfdNr: integer; aFehlerListe: TStringlist):Boolean;static;
+    function DoOhneBefund(const aPI: string; aULfdNr: integer; aFehlerListe: TStringlist): Boolean;
+    class function StaticDoOhneBefund(const aPruefKey: string; aULfdNr: integer; aFehlerListe: TStringlist): Boolean; static;
     property prpPI_Nr: string read getPI_Nr;
     property prpStapelAbschlussPB: TStapelAbschlussPB read fprpStapelAbschlussPB write fprpStapelAbschlussPB;
     property GenehmigungSyncDB: TSyncData read fGenehmigungSyncDB write fGenehmigungSyncDB;
@@ -289,7 +289,7 @@ uses Druck1, Funktion, Kunden2, Auswert, Combo, InFeld, MemoText, Match,
   uNummernliste, uWirkstoffForm, uWirkstoffDocManager,
   uWirkstoffProbenAnalyse, uWirkstoffAnalyse, uWirkstoff, uConvertDatum,
   uLaborDatum, uKundeEx, uAnalyse, JclStrings,
-  uAnalyseDB, uPbVersandManager, dDB;
+  uAnalyseDB, uPbVersandManager, dDB, uProbe;
 
 {$R *.DFM}
 
@@ -1313,9 +1313,36 @@ begin
     EndeDatumImLabor.Text := st; // XF 16.06.2014
 end;
 
-function TPruefEinzel.DoOhneBefund:Boolean;
+function TPruefEinzel.DoOhneBefund(const aPI: string; aULfdNr: integer; aFehlerListe: TStringlist): Boolean;
+var
+  mPruefsatz : TPruefsatz;
+  mPiDat: Integer;
+  mPiLfdNr: Integer;
+  mPruefKey: string;
 begin
   result := false;
+  mPruefsatz := TPruefsatz.CreateSimple;
+  try
+    mPiDat := TProbe.StaticExtractPiDat(aPI);
+    mPiLfdNr := TProbe.StaticExtractPiLfd(aPI);
+    mPruefKey := TPruefsatz.StaticGetPruefKey(mPiDat,mPiLfdNr,aUlfdNr);
+
+    if not mPruefsatz.LoadPruefsatz(mPruefKey)
+    then begin
+      //Prüfsatz ist nicht in Ladis vorhanden
+      aFehlerListe.Add('');
+      exit;
+    end;//if
+
+    if not mPruefsatz.LockRecord()
+    then begin
+      //Prüfsatz konnte nicht gesperrt werden
+      aFehlerListe.Add('');
+      exit;
+    end; //if
+  finally
+    mPruefsatz.Free;
+  end;
 end;
 
 procedure TPruefEinzel.DoShowHint(Sender: TObject);
@@ -3754,13 +3781,13 @@ begin
     EndeDatum.Text := '';
 end;
 
-class function TPruefEinzel.StaticDoOhneBefund(const aPI: string; aULfdNr: integer; aFehlerListe: TStringlist):Boolean;
+class function TPruefEinzel.StaticDoOhneBefund(const aPruefKey: string; aULfdNr: integer; aFehlerListe: TStringlist): Boolean;
 var
   mPruefEinzel: TPruefEinzel;
 begin
   mPruefEinzel:= TPruefEinzel.Create(Application);
   try
-    result := mPruefEinzel.DoOhneBefund();
+    result := mPruefEinzel.DoOhneBefund(aPruefKey,aULfdNr,aFehlerListe);
   finally
     mPruefEinzel.Free;
   end;
@@ -3996,5 +4023,8 @@ end;
 // MD 18.10.2011 Ende
 { s.d.g. }
 end.
+
+
+
 
 

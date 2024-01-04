@@ -56,13 +56,13 @@ begin
       mPara.Value := aID;
     end;
 
-    mPara := aQuery.Parameters.FindParam('BefundStatus');
-    if (mPara <> nil) then
-    begin
-      mPara.Direction := TParameterDirection.pdInput;
-      mPara.DataType := TFieldType.ftInteger;
-      mPara.Value := Integer(aBefundStatus);
-    end;
+//    mPara := aQuery.Parameters.FindParam('BefundStatus');
+//    if (mPara <> nil) then
+//    begin
+//      mPara.Direction := TParameterDirection.pdInput;
+//      mPara.DataType := TFieldType.ftInteger;
+//      mPara.Value := Integer(aBefundStatus);
+//    end;
 
     mPara := aQuery.Parameters.FindParam('OutIn');
     if (mPara <> nil) then
@@ -88,7 +88,8 @@ begin
   PrepOhneBefundWhereSql;
   LadeDaten(qrPruefInOut,
             0, // ID
-            TBefundStatus.Ohne, // Ohne Befund
+            TBefundStatus.Mit,
+//            TBefundStatus.Ohne, // Ohne Befund
             1 // aOutIn
            );
 end;
@@ -101,9 +102,9 @@ begin
   try
     mText.Add('SELECT');
     mText.Add('p.ID');
-    mText.Add(',p.PINr');
-    mText.Add(',left(p.PiNr,10) NurPINr');
-    mText.Add(',cast(right(p.PiNr,2) as integer) LfdNr');
+    mText.Add(',p.PiNr as PiMitUlfd');
+    mText.Add(',left(p.PiNr,10) as PINr');
+    mText.Add(',cast(right(p.PiNr,2) as integer)as ULfdNr');
     mText.Add(',p.OutIn');
     mText.Add(',p.TransacZeit');
     mText.Add(',p.TransacGuid');
@@ -144,6 +145,9 @@ end;
 {$R *.dfm}
 
 end.
+
+
+
 
 
 
