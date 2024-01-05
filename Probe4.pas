@@ -281,20 +281,7 @@ type
     procedure SaveAll;
     procedure CheckGenehmigt;
     function DoOhneBefund(aConnection: TAdoConnection; const aPI: string; aULfdNr: integer; aFehlerListe: TStringlist): Boolean;
-    {{
-    Standardroutine, die beim Fehler im Wirkstoff-Check aufgerufen wird.
-    }
-    procedure BrukerFehlerOhneBefund(aFehlerListe: TStringlist);
     class function StaticDoOhneBefund(aConnection: TAdoConnection; const aPruefKey: string; aULfdNr: integer; aFehlerListe: TStringlist): Boolean; static;
-    {{
-    Standardroutine, die beim Fehler im Wirkstoff-Check aufgerufen wird.
-    }
-    procedure MeldeWirkstoffFehler(aFehlerListe: TStringlist);
-    {{
-    Routine, die beim Fehler im Wirkstoff-Check aufgerufen wird,
-    wenn "DoOneBefund" aufegerufen wurde.
-    }
-    procedure WirkstoffFehlerOhneBefund(aFehlerListe: TStringlist);
     {{
     Für die Ausgabe von Nachrichten, wenn "DoOhneBefund" aufgerufen wurde.
     }
@@ -547,15 +534,6 @@ begin
   EndeButtonImLabor.Enabled := false;
   BeginnPersonImLaborKuerzelBox.Enabled := false;
   EndePersonImLaborKuerzelBox.Enabled := false;
-end;
-
-{{
-Standardroutine, die beim Fehler im Wirkstoff-Check aufgerufen wird.
-}
-procedure TPruefEinzel.BrukerFehlerOhneBefund(aFehlerListe: TStringlist);
-begin
-  fOhneBefundFehlerListePtr.AddStrings(aFehlerListe);
-  raise EBruker.Create('Bruker-Fehler');
 end;
 
 procedure TPruefEinzel.btnBemerkungClick(Sender: TObject);
@@ -1408,15 +1386,9 @@ begin
   fOhneBefundFehlerListePtr := aFehlerListe;
   // Die Procedure "DoOhneBefund", in der sich das Programm jetzt befindet, ist für einen Server-Task vorgesehen.
   // Hier dürfen keine Bildschirm-Meldungen erscheinen.
-  // Um das zu unterdrücken wir Procedure-Pointer auf eine entsprechende Routine gesetzt.
-  fBrukerFehlerFn := BrukerFehlerOhneBefund;
-  // Die Procedure "DoOhneBefund", in der sich das Programm jetzt befindet, ist für einen Server-Task vorgesehen.
-  // Hier dürfen keine Bildschirm-Meldungen erscheinen.
-  // Um das zu unterdrücken wir Procedure-Pointer auf eine entsprechende Routine gesetzt.
-  fWirkstoffFehlerFn := WirkstoffFehlerOhneBefund;
-  // Die Procedure "DoOhneBefund", in der sich das Programm jetzt befindet, ist für einen Server-Task vorgesehen.
-  // Hier dürfen keine Bildschirm-Meldungen erscheinen.
-  // Um das zu unterdrücken wir Procedure-Pointer auf eine entsprechende Routine gesetzt.
+  // Um das zu unterdrücken werden die Procedure-Pointer "fBrukerFehlerFn", "fWirkstoffFehlerFn" und "fMeldungFn" auf eine entsprechende Routine gesetzt.
+  fBrukerFehlerFn := MessageDoOhneBefund;
+  fWirkstoffFehlerFn := MessageDoOhneBefund;
   fMeldungFn := MessageDoOhneBefund;
 
   mPruefsatz := TPruefsatz.CreateSimple;
@@ -1469,10 +1441,7 @@ begin
         ErfassBox.OnClick := mErfassBoxClickHandler;
 
       except
-        on E:EBruker
-        do exit;
-
-        on E:EWirkstoff
+        on E:EOhneBefund
         do exit;
 
         on E:Exception
@@ -1742,11 +1711,12 @@ begin
   // 05.01.2024
   // Procedure-Pointer für Fehler beim Wirkstoff-Check setzen
   // Wird in "DoOhneBefund" geändert
-  fWirkstoffFehlerFn := MeldeWirkStoffFehler;
+  fWirkstoffFehlerFn := ScreenMessage;
   // 05.01.2024
   // Procedure-Pointer für verschiedene Meldungen setzen
   // Wird in "DoOhneBefund" geändert
-  fMeldungFn := MessageDoOhneBefund;
+  fMeldungFn := ScreenMessage;
+
   fMesswertExListe := TMesswertExListe.create;
   fMesswertExDB := TMesswertExDB.create();
   fGenehmigungSyncDB := TSyncData.create(self);
@@ -1850,14 +1820,6 @@ begin
   end;
 end;
 
-{{
-Standardroutine, die beim Fehler im Wirkstoff-Check aufgerufen wird.
-}
-procedure TPruefEinzel.MeldeWirkstoffFehler(aFehlerListe: TStringlist);
-begin
-  LadisMessage(aFehlerListe.Text);
-end;
-
 procedure TPruefEinzel.MerkeKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
 var
   Control, rw: integer;
@@ -1911,7 +1873,7 @@ Für die Ausgabe von Nachrichten, wenn "DoOhneBefund" aufgerufen wurde.
 procedure TPruefEinzel.MessageDoOhneBefund(aFehlerListe: TStringList);
 begin
   fOhneBefundFehlerListePtr.AddStrings(aFehlerListe);
-  raise EOhneBefund.Create('OhneBefund-Fehler');
+  raise EOhneBefund.Create('Ohne Befund-Fehler');
 end;
 
 procedure TPruefEinzel.NameLabelDblClick(Sender: TObject);
@@ -4119,16 +4081,6 @@ begin
   edWirkstoff.Clear;
 end;
 
-{{
-Routine, die beim Fehler im Wirkstoff-Check aufgerufen wird,
-wenn "DoOneBefund" aufegerufen wurde.
-}
-procedure TPruefEinzel.WirkstoffFehlerOhneBefund(aFehlerListe: TStringlist);
-begin
-  fOhneBefundFehlerListePtr.AddStrings(aFehlerListe);
-  raise EOhneBefund.Create('Wirkstoff-Fehler');
-end;
-
 procedure TPruefEinzel.ZusatzTextSetzen(aZusatzEdit: TJvEdit);
 begin
   // Der Wert im Tag-Property des Edit-Feldes gibt die Lfd-Nr in Der Analyse an.
@@ -4179,6 +4131,10 @@ begin
 end;
 
 end.
+
+
+
+
 
 
 
