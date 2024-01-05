@@ -144,6 +144,12 @@ const MaxPruefAuftrag = 30;
 type
   // MS 18.11.2022
   TDeleteFilePrc = reference to procedure(const aFilename: string);
+  // MS 05.01.2022
+  //Normalerweise werden die Meldungen auf dem Bildschirm ausgegeben.
+  //Wenn Ladis allerdings in einem Servertask läuft, darf dies nicht geschehen.
+  //Für verschiedene Betriebsmodi werden daher unterschiedliche Routinen verwendet.
+  //Siehe Probe4.pas
+  TMeldungFn = reference to procedure(aMeldung: TStringlist);
   // MS 24.02.2021
   // Bestimmt, ob ein SQL-Where-Parameter partial ("like"), oder die ersten X-Zeichen ,oder genau ("=") passen muss.
   TSqlWhereTyp = ( swtGenau, // "= 'abc'"
