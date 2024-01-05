@@ -32,6 +32,8 @@ type
   EDateiNichtGefunden = class(Exception)
   end;
 
+  EDoBefund = class(Exception)
+  end;
 
 implementation
 

@@ -245,15 +245,8 @@ type
       fGenehmigungSyncDB: TSyncData;
       fOrgGenehmigungsDat: TDatetime;
       fGenemigungAutoZurueck: Boolean;
-      // 04.01.2023
-      // Nur Pointer - Es wird kein Speicher alloziert.
-      fOhneBefundFehlerListePtr: TStringlist;
-      // 04.01.2023
-      // Pointer
+      fOhneBefundFehlerListePtr: TStringList;
       fBrukerFehlerFn: TBrukerFehlerFn;
-    // 04.01.2023
-    // Wird in DoOhneBefund verwendet
-    // Wird zum Unterdrücken der Nachricht bei einem fehlgeschlagenen Lock gebraucht.
     procedure DoBefundMessageReceiverPrc(var aMsg: TMessage);
     procedure SetzeLadeLaborzeiten;
     procedure C13_AendereStatus(aMail: TStrings);
@@ -535,7 +528,7 @@ end;
 procedure TPruefEinzel.BrukerFehlerOhneBefund(aFehlerListe: TStringlist);
 begin
   fOhneBefundFehlerListePtr.AddStrings(aFehlerListe);
-  raise ELadisException.Create('Bruker-Fehler');
+  raise EDoBefund.Create('Bruker-Fehler');
 end;
 
 procedure TPruefEinzel.btnBemerkungClick(Sender: TObject);
@@ -1331,7 +1324,12 @@ begin
     EndeDatumImLabor.Text := st; // XF 16.06.2014
 end;
 
-function TPruefEinzel.DoOhneBefund(aConnection: TAdoConnection;const aPI: string; aULfdNr: integer; aFehlerListe: TStringlist): Boolean;
+procedure TPruefEinzel.DoBefundMessageReceiverPrc(var aMsg: TMessage);
+begin
+  // Nur Dummy - Nichts tun
+end;
+
+function TPruefEinzel.DoOhneBefund(aConnection: TAdoConnection; const aPI: string; aULfdNr: integer; aFehlerListe: TStringlist): Boolean;
 var
   mPruefsatz : TPruefsatz;
   mPiDat: Integer;
@@ -1342,6 +1340,7 @@ var
   mLadisPruefSatz: PruefType;
   mAnalyse: TAnalyse;
   mLadisAnalyse: AnalyseType;
+  mErfassBoxClickHandler: TNotifyEvent;
 begin
   result := false;
   fOhneBefundFehlerListePtr := aFehlerListe;
@@ -1375,20 +1374,35 @@ begin
       //Püfsatz-Daten eintragen
       mLadisPruefSatz := mPruefsatz.LadisPruefsatz;
 
+      try
+
 //      if not mAnalyse.LoadAnalyse(mLadisPruefSatz.Analyseart)
 //      then begin
-//        //Prüfsatz konnte nicht gesperrt werden
-//        aFehlerListe.Add(Format('PI: %s ULfd %d Analyse-Nr %d  -> Konnte Analyse nicht laden!',[aPI,aUlfdNr,mLadisPruefSatz.Analyseart]));
+//        //Analyse konnte nicht geladen werden
+//        aFehlerListe.Add(Format('PI: %s ULfd %d Analyse-Nr %d  -> Konnte Analyse nicht finden!',[aPI,aUlfdNr,mLadisPruefSatz.Analyseart]));
 //        exit;
 //      end; //if
 //      mLadisAnalyse := mAnalyse.LadisAnalyse;
-
-      try
+        SetzeLadeLaborzeiten;
+        mErfassBoxClickHandler := ErfassBox.OnClick;
+        ErfassBox.OnClick := nil;
+        PSatz.ErfassKz := 1;
+        ErfassKuerzel.Text := '1 Server';
         ErfassBox.Checked := true;
+        // Daten laden.
+        // Query muss geöffnet sein -> Siehe Procedure "ZusatzTextSetzen"
+        fZusatzInfo.LadeZusatzInfoUlfd(ValI(aPI), aULfdNr);
         ErfassBoxClick(nil);
+        ErfassBox.OnClick := mErfassBoxClickHandler;
       except
-        on E:Exception
+        on E:EDoBefund
         do exit;
+
+        on E:Exception
+        do begin
+          aFehlerListe.Add(Format('PI: %s ULfd %d -> %s',[aPI,aUlfdNr,E.Message]));
+          exit;
+        end;
       end;
 //      if not TPbVersandManager.StaticCheckBruker( aConnection,
 //                                                  mLadisPruefSatz,
@@ -1463,7 +1477,6 @@ begin
   mErfassBoxClickHandler := ErfassBox.OnClick;
   ErfassBox.OnClick := nil;
   try
-    //  TODO: Der Anwender möchte den Haken aus der erfasst Checkbox entfernen,aber die Analyse ist schon genehmigt
     if not ErfassBox.Checked
     and chkGenehmigt.Checked
     then begin
@@ -1797,11 +1810,6 @@ begin
     Key := 0;
     Checkinput(Sender, Control);
   end;
-end;
-
-procedure TPruefEinzel.DoBefundMessageReceiverPrc(var aMsg: TMessage);
-begin
-  // Nur Dummy - Nichts tun
 end;
 
 procedure TPruefEinzel.NameLabelDblClick(Sender: TObject);
@@ -2165,8 +2173,8 @@ begin
       PBGenehmKuerzelBox.ItemIndex := 0;
 
     // XF 16.06.2014 Ende
-    ErfassKuerzel.Text := stri(PSatz.ErfassKz) + ' ' + GetMitarbeiterKuerzel
-      (PSatz.ErfassKz);
+    ErfassKuerzel.Text := stri(PSatz.ErfassKz) + ' ' + GetMitarbeiterKuerzel(PSatz.ErfassKz);
+
     if PSatz.ErfassKz = 0 then
     begin
       PSatz.ErfassKz := Zugriff.Nummer;
@@ -4081,6 +4089,7 @@ end;
 // MD 18.10.2011 Ende
 { s.d.g. }
 end.
+
 
 
 
