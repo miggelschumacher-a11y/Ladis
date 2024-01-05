@@ -36,15 +36,15 @@ interface
 
 uses
   Windows, Messages, SysUtils, Classes, Graphics, Controls, Forms, Dialogs,
-  uUniLabSql, uPbVersandManager,
+  uUniLabSql, uPbVersandManager, uLaborManager,
   ComCtrls, StdCtrls, ExtCtrls, Buttons, Grids, DirOutln, Menus,
-  uStapelAbschlussPB,
+  uStapelAbschlussPB,uWirkstoff,
   Typen, Sonstig, Calls, NeuFrage, NetzIO, DruFrage, CheckLst, Bemerkung,
   BemerkungText, uPruefSatz,Data.Win.ADODB,
   uUniLabCSV, ShellApi, uPDF, uPoaPara, dC13, JvExStdCtrls, JvEdit, uZusatzInfo,
   JvExButtons, JvBitBtn, Vcl.DBCtrls, JvMenus, JvCombobox,dNMR,
   System.Generics.Collections, System.Generics.Defaults, uMesswertExDB, dSyncDB,
-  uMesswertEx, Vcl.Mask, JvExMask, JvToolEdit, JvMaskEdit, JvCheckBox, uMessageReceiver;
+  uMesswertEx, Vcl.Mask, JvExMask, JvToolEdit, JvMaskEdit, JvCheckBox, uMessageReceiver, uBrukerProbenAnalyse;
 
 type
   TPollenanalysePruefen = function (aPI: Int64; aVon, aBis: integer; aMitMeldungOk: Boolean; aMitMeldungKeinePOA: Boolean): Boolean of object;
@@ -247,6 +247,7 @@ type
       fGenemigungAutoZurueck: Boolean;
       fOhneBefundFehlerListePtr: TStringList;
       fBrukerFehlerFn: TBrukerFehlerFn;
+      fWirkstoffFehlerFn: TWirkstoffFehlerFn;
     procedure DoBefundMessageReceiverPrc(var aMsg: TMessage);
     procedure SetzeLadeLaborzeiten;
     procedure C13_AendereStatus(aMail: TStrings);
@@ -277,7 +278,7 @@ type
     procedure SaveAll;
     procedure CheckGenehmigt;
     function DoOhneBefund(aConnection: TAdoConnection; const aPI: string; aULfdNr: integer; aFehlerListe: TStringlist): Boolean;
-    procedure BrukerFehlerOhneBefund(aFehlerListe: TStringlist);
+    procedure FehlerOhneBefund(aFehlerListe: TStringlist);
     class function StaticDoOhneBefund(aConnection: TAdoConnection; const aPruefKey: string; aULfdNr: integer; aFehlerListe: TStringlist): Boolean; static;
     property prpPI_Nr: string read getPI_Nr;
     property prpStapelAbschlussPB: TStapelAbschlussPB read fprpStapelAbschlussPB write fprpStapelAbschlussPB;
@@ -291,7 +292,7 @@ uses Druck1, Funktion, Kunden2, Auswert, Combo, InFeld, MemoText, Match,
   GridEin, variants, System.TypInfo, DB,
   uStapelVerarbeitung, uExportToSqlDB, probe2, uEvalDB, uKunde, Math,
   uNummernliste, uWirkstoffForm, uWirkstoffDocManager,
-  uWirkstoffProbenAnalyse, uWirkstoffAnalyse, uWirkstoff, uConvertDatum,
+  uWirkstoffProbenAnalyse, uWirkstoffAnalyse, uConvertDatum,
   uLaborDatum, uKundeEx, uAnalyse, JclStrings,
   uAnalyseDB, dDB, uProbe, uException;
 
@@ -525,10 +526,10 @@ begin
   EndePersonImLaborKuerzelBox.Enabled := false;
 end;
 
-procedure TPruefEinzel.BrukerFehlerOhneBefund(aFehlerListe: TStringlist);
+procedure TPruefEinzel.FehlerOhneBefund(aFehlerListe: TStringlist);
 begin
   fOhneBefundFehlerListePtr.AddStrings(aFehlerListe);
-  raise EDoBefund.Create('Bruker-Fehler');
+  raise EBruker.Create('Bruker-Fehler');
 end;
 
 procedure TPruefEinzel.btnBemerkungClick(Sender: TObject);
@@ -1345,7 +1346,7 @@ begin
   result := false;
   fOhneBefundFehlerListePtr := aFehlerListe;
   // Procedure-Pointer für Fehler beim Bruker-Check setzen
-  fBrukerFehlerFn := BrukerFehlerOhneBefund;
+  fBrukerFehlerFn := FehlerOhneBefund;
   mPruefsatz := TPruefsatz.CreateSimple;
   FillChar(mLadisAnalyse,SizeOf(mLadisAnalyse),0);
   mAnalyse:= TAnalyse.Create(mLadisAnalyse);
@@ -1395,7 +1396,7 @@ begin
         ErfassBoxClick(nil);
         ErfassBox.OnClick := mErfassBoxClickHandler;
       except
-        on E:EDoBefund
+        on E:EBruker
         do exit;
 
         on E:Exception

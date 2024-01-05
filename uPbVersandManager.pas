@@ -5,8 +5,8 @@ interface
 uses
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs,
   uProbe, Typen, uVersandData, SyncObjs,
-  Data.DB, uInfoTextManager,
-  outlook2000,
+  Data.DB, uInfoTextManager,uBrukerProbenAnalyse,
+  outlook2000, uLaborManager,
   // Outlook_TLB,
   ComObj, ActiveX, variants, uProbenAnalyse,
   uPbVersand, uStringlistEx, JvThreadTimer,
@@ -17,8 +17,6 @@ uses
 type
   IVersandCheck = interface(IPbVersand)
   end;
-
-  TBrukerFehlerFn = reference to procedure(aFehlerListe: TStringlist);
 
   {{
   Wird im Versandmodul zum Prüfen der Auftragsanalysen verwendet.
@@ -39,7 +37,6 @@ type
 
   TExtractFn = procedure (const aDatei: string; aPbListe, aPiListe: TStringListEx; aDateiIndex, aDateiAnz: Integer; out aKundeNr: Integer; out aAbgebrochen: Boolean) of object;
   TZusatzDatenCheckFn = function (const aDatei: string; aPbListe: TStringList): Boolean of object;
-  TBrukerOkFn = reference to procedure;
   TCheckEinenVersandFn = reference to function(aProbe: TProbe;
                                                aVersandCheck: TVersandCheck;
                                                const aPbNrText: string):Boolean;
@@ -726,7 +723,7 @@ begin
       );
 end;
 
-function TPbVersandManager.CheckBruker(aPruefsatz: PruefType; aAnSatz: AnalyseType; aMitInfo: Boolean; aBrukerFehlerFn: TBrukerFehlerFn; aBrukerOkFn: TBrukerOkFn = nil): Boolean;
+function TPbVersandManager.CheckBruker(aPruefsatz: PruefType; aAnSatz: AnalyseType; aMitInfo: Boolean; aBrukerFehlerFn: TBrukerFehlerFn ; aBrukerOkFn: TBrukerOkFn = nil): Boolean;
 var
   mEmailPara: TStringlist;
   mMailBody: TStringlist;
