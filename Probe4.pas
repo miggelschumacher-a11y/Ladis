@@ -1375,22 +1375,27 @@ var
   mPiDat: Integer;
   mPiLfdNr: Integer;
   mPruefKey: string;
-  mLocked: Boolean;
+  mPruefsatzLocked: Boolean;
+  mProbeLocked: Boolean;
   mMessageReveiver: TMessageReceiver;
-  mLadisPruefSatz: PruefType;
+  mProbe: TProbe;
+  mLadisProbe: ProbenType;
   mAnalyse: TAnalyse;
   mLadisAnalyse: AnalyseType;
   mErfassBoxClickHandler: TNotifyEvent;
+  mKillEvalDB: Boolean;
 begin
   result := false;
+  mKillEvalDB := false;
   fOhneBefundFehlerListePtr := aFehlerListe;
   // Die Procedure "DoOhneBefund", in der sich das Programm jetzt befindet, ist für einen Server-Task vorgesehen.
   // Hier dürfen keine Bildschirm-Meldungen erscheinen.
-  // Um das zu unterdrücken werden die Procedure-Pointer "fBrukerFehlerFn", "fWirkstoffFehlerFn" und "fMeldungFn" auf eine entsprechende Routine gesetzt.
+  // Um das zu unterdrücken, werden die Procedure-Pointer "fBrukerFehlerFn", "fWirkstoffFehlerFn" und "fMeldungFn" auf eine entsprechende Routine gesetzt.
   fBrukerFehlerFn := MessageDoOhneBefund;
   fWirkstoffFehlerFn := MessageDoOhneBefund;
   fMeldungFn := MessageDoOhneBefund;
 
+  mProbe := TProbe.Create;
   mPruefsatz := TPruefsatz.CreateSimple;
   FillChar(mLadisAnalyse,SizeOf(mLadisAnalyse),0);
   mAnalyse:= TAnalyse.Create(mLadisAnalyse);
@@ -1398,8 +1403,25 @@ begin
   try
     mPiDat := TProbe.StaticExtractPiDat(aPI);
     mPiLfdNr := TProbe.StaticExtractPiLfd(aPI);
-    mPruefKey := TPruefsatz.StaticGetPruefKey(mPiDat,mPiLfdNr,aUlfdNr);
 
+    if not mProbe.LoadProbe(aPI)
+    then begin
+      //Probe ist nicht in Ladis vorhanden
+      aFehlerListe.Add(Format('PI: %s -> Probe ist nicht in Ladis vorhanden!',[aPI]));
+      exit;
+    end;//if
+
+    mProbeLocked := false;
+    if (NetLock(fProben,mProbe.SatzNr,NetJobNr) = false)
+    then begin
+      //Probe konnte nicht gesperrt werden
+      aFehlerListe.Add(Format('PI %s -> Probe konnte nicht gesperrt werden!',[aPI]));
+      exit;
+    end;
+    mProbeLocked := true;
+    Data := mProbe.LadisProbe;
+
+    mPruefKey := TPruefsatz.StaticGetPruefKey(mPiDat,mPiLfdNr,aUlfdNr);
     if not mPruefsatz.LoadPruefsatz(mPruefKey)
     then begin
       //Prüfsatz ist nicht in Ladis vorhanden
@@ -1408,8 +1430,8 @@ begin
     end;//if
 
     try
-      mLocked := mPruefsatz.LockRecord(mMessageReveiver.MsgReceiver);
-      if not mLocked
+      mPruefsatzLocked := mPruefsatz.LockRecord(mMessageReveiver.MsgReceiver);
+      if not mPruefsatzLocked
       then begin
         //Prüfsatz konnte nicht gesperrt werden
         aFehlerListe.Add(Format('PI: %s ULfd %d -> Prüfsatz konnte nicht gesperrt werden!',[aPI,aUlfdNr]));
@@ -1417,14 +1439,14 @@ begin
       end; //if
       //Prüfsatz konnte gesperrt werden
       //Püfsatz-Daten eintragen
-      mLadisPruefSatz := mPruefsatz.LadisPruefsatz;
+      PSatz := mPruefsatz.LadisPruefsatz;
 
       try
 
 //      if not mAnalyse.LoadAnalyse(mLadisPruefSatz.Analyseart)
 //      then begin
 //        //Analyse konnte nicht geladen werden
-//        aFehlerListe.Add(Format('PI: %s ULfd %d Analyse-Nr %d  -> Konnte Analyse nicht finden!',[aPI,aUlfdNr,mLadisPruefSatz.Analyseart]));
+//        aFehlerListe.Add(Format('PI: %s ULfd %d Analyse-Nr %d  -> Konnte Analyse nicht finden!',[aPI,aUlfdNr,PSatz.Analyseart]));
 //        exit;
 //      end; //if
 //      mLadisAnalyse := mAnalyse.LadisAnalyse;
@@ -1437,9 +1459,31 @@ begin
         // Daten laden.
         // Query muss geöffnet sein -> Siehe Procedure "ZusatzTextSetzen"
         fZusatzInfo.LadeZusatzInfoUlfd(ValI(aPI), aULfdNr);
+        // -1 hat alle Berechtigungen
+        Zugriff.Nummer := -1;
         ErfassBoxClick(nil);
-        ErfassBox.OnClick := mErfassBoxClickHandler;
 
+        ErfassBox.OnClick := mErfassBoxClickHandler;
+        if not Assigned(Main.EvalDB)
+        then begin
+          Main.EvalDB := TEvalDB.CreateEvalDB( cOnEvalDB_Info,
+                                               Application.MainFormHandle,
+                                               Main.prpDevMode,
+                                               'Server',
+                                               Zugriff.Nummer,
+                                               Main.PbVersandManager.OutOrdner);
+          mKillEvalDB := true;
+        end;//if
+
+        try
+          snr := mProbe.SatzNr;
+          Ulfd := aULfdNr;
+          SaveButton.Click;
+        finally
+          if Assigned(Main.EvalDB)
+          and mKillEvalDB
+          then Main.ThreadBeenden(Main.EvalDB);
+        end;
       except
         on E:EOhneBefund
         do exit;
@@ -1459,12 +1503,16 @@ begin
       // Fehler werden in "BrukerBrukerFehlerOhneBefund" behandelt
 //      then exit;
     finally
-      if mLocked
+      if mProbeLocked
+      then NetUnlock(fProben,mProbe.SatzNr,NetJobNr);
+
+      if mPruefsatzLocked
       then mPruefsatz.UnLockRecord();
     end;
   finally
     mMessageReveiver.Free;
     mPruefsatz.Free;
+    mProbe.Free;
   end;
 end;
 
@@ -1486,25 +1534,18 @@ begin
   if ((ErfassBox.Checked) and (ArchivMj = 0)) then
   begin
     KuNr := Data.KundenNummer0;
+
     if ((Data.PruefAuftrag[Ulfd].FuerKunde = 1) and (Data.KundenNummer1 <> 0))
-    then
-    begin
-      KuNr := Data.KundenNummer1;
-    end;
+    then KuNr := Data.KundenNummer1;
+
     if ((Data.PruefAuftrag[Ulfd].FuerKunde = 2) and (Data.KundenNummer2 <> 0))
-    then
-    begin
-      KuNr := Data.KundenNummer2;
-    end;
+    then KuNr := Data.KundenNummer2;
     //
     I := KundenNrVz.ReadInt(KuNr);
-    if I = 0 then
-      exit;
-
-    // if (LocKuSatz.RechZeit_u_koPBn < 5) then exit;
+    if I = 0
+    then exit;
 
     CheckPruefNummer(snr, Ulfd, Data);
-    // falls noch keine Nr, dann jetzt zuteilen
     LoadAll;
     //
     LogExportPB2Web(PSatz, KuNr);
@@ -4131,6 +4172,7 @@ begin
 end;
 
 end.
+
 
 
 

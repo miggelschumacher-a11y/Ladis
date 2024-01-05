@@ -534,6 +534,7 @@ type
     property PbVersandManager: TPbVersandManager read fPbVersandManager;
     property IP_Adress: string read GetIP_Adress;
     property PrognoseDB : TPrognoseDB read fPrognoseDB;
+    property EvalDB: TEvalDB read fEvalDB write fEvalDB;
     class property StaticLaborLib: integer read fStaticLaborLib write fStaticLaborLib;
   end;
 
@@ -3678,7 +3679,7 @@ begin
   aThread.ContinueWork;
   // Jetzt warten, bis endgueltig terminiert ist.
   aThread.WaitFor;
-  aThread.Free;
+  FreeAndNil(aThread);
 end;
 
 
