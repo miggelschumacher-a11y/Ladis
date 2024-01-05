@@ -3825,12 +3825,15 @@ begin
 
   BeginnDatum.Text := DatumStri(PSatz.Beginn.Dat);
   BeginnZeit.Text := ZeitStri(PSatz.Beginn.Zeit);
-  if PSatz.Beginn.Dat = 0 then
-    BeginnDatum.Text := '';
+
+  if PSatz.Beginn.Dat = 0
+  then BeginnDatum.Text := '';
+
   EndeDatum.Text := DatumStri(PSatz.Ende.Dat);
   EndeZeit.Text := ZeitStri(PSatz.Ende.Zeit);
-  if PSatz.Ende.Dat = 0 then
-    EndeDatum.Text := '';
+
+  if PSatz.Ende.Dat = 0
+  then EndeDatum.Text := '';
 end;
 
 class function TPruefEinzel.StaticDoOhneBefund(aConnection: TAdoConnection; const aPruefKey: string; aULfdNr: integer; aFehlerListe: TStringlist): Boolean;
