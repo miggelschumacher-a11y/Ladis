@@ -51,6 +51,7 @@ begin
   OnDoOhneBefund := aDoOhneBefund;
   fLaborDaten := TLaborDaten.Create(Application);
   fLaborDaten.Connection.ConnectionString := aConnectionString;
+  //Nur mit Prokoll-Pointer arbeiten, damit die Unit uProtokoll nicht Bestandteil des Labor-Packages wird.
   fProtokollPtr := aProtokoll;
 end;
 
@@ -70,6 +71,8 @@ begin
   try
     if fLaborDaten.LadeOhneBefund
     then begin
+      // Es wurden Daten gefunden
+      // Protokoll vorbereiten
       fProtokollPtr.ProtokollStart;
       fLaborDaten.qrPruefInOut.First;
       while not fLaborDaten.qrPruefInOut.Eof
