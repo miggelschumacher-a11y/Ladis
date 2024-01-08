@@ -1412,8 +1412,8 @@ begin
   // Hier dürfen keine Bildschirm-Meldungen erscheinen.
   // Um das zu unterdrücken, werden die Procedure-Pointer "fBrukerFehlerFn", "fWirkstoffFehlerFn" und "fMeldungFn" auf eine entsprechende Routine gesetzt.
   fBrukerFehlerFn := MessageBrukerDoOhneBefund;
-  fWirkstoffFehlerFn := MessageDoOhneBefund;
-  fMeldungFn := MessageWirkstoffDoOhneBefund;
+  fWirkstoffFehlerFn := MessageWirkstoffDoOhneBefund;
+  fMeldungFn := MessageDoOhneBefund;
 
   mProbe := TProbe.Create;
   mPruefsatz := TPruefsatz.CreateSimple;
@@ -1455,7 +1455,17 @@ begin
                            TLaborManager.TFehlerKategorie.Unspezifiziert);
         exit;
       end;//if
-      aOkListe.Add(mPruefKey);
+
+      PSatz := mPruefsatz.LadisPruefsatz;
+
+      if (Data.Abgeschlossen > 0)
+      and (PSatz.GesamtErgebnis > 0)
+      then begin
+        DoOhneBefundFehler(aFehlerListe,
+                           Format('PI: %s ULfd %d -> Ist schon abgeschlossen!',[aPI,aUlfdNr]),
+                           TLaborManager.TFehlerKategorie.Unspezifiziert);
+        exit;
+      end;//if
 
       mPruefsatzLocked := mPruefsatz.LockRecord(mMessageReveiver.MsgReceiver);
       if not mPruefsatzLocked
@@ -1468,10 +1478,8 @@ begin
       end; //if
       //Prüfsatz konnte gesperrt werden
       //Püfsatz-Daten eintragen
-      PSatz := mPruefsatz.LadisPruefsatz;
 
       try
-
 //      if not mAnalyse.LoadAnalyse(mLadisPruefSatz.Analyseart)
 //      then begin
 //        //Analyse konnte nicht geladen werden
@@ -1520,13 +1528,20 @@ begin
           mEvalDB.Free;
         end;
       except
+        on E:EBrukerOhneBefund
+        do DoOhneBefundFehler(aFehlerListe,
+                              Format('PI: %s ULfd %d -> %s',[aPI,aUlfdNr,E.Message]),
+                              TLaborManager.TFehlerKategorie.Bruker);
+
+        on E:EWirkstoffOhneBefund
+        do DoOhneBefundFehler(aFehlerListe,
+                              Format('PI: %s ULfd %d -> %s',[aPI,aUlfdNr,E.Message]),
+                              TLaborManager.TFehlerKategorie.Wirkstoff);
+
         on E:Exception
-        do begin
-          DoOhneBefundFehler(aFehlerListe,
-                             Format('PI: %s ULfd %d -> %s',[aPI,aUlfdNr,E.Message]),
-                             TLaborManager.TFehlerKategorie.Unspezifiziert);
-          exit;
-        end;
+        do DoOhneBefundFehler(aFehlerListe,
+                              Format('PI: %s ULfd %d -> %s',[aPI,aUlfdNr,E.Message]),
+                              TLaborManager.TFehlerKategorie.Unspezifiziert);
       end;
     finally
       if mProbeLocked
@@ -1944,9 +1959,7 @@ Für die Ausgabe von Nachrichten, wenn "DoOhneBefund" aufgerufen wurde.
 }
 procedure TPruefEinzel.MessageBrukerDoOhneBefund(aFehlerListe: TStringList);
 begin
-  DoOhneBefundFehler(fOhneBefundFehlerListePtr,
-                     aFehlerListe.Text,
-                     TLaborManager.TFehlerKategorie.Bruker);
+  raise EBrukerOhneBefund.Create(aFehlerListe.Text);
 end;
 
 {{
@@ -1964,9 +1977,7 @@ Für die Ausgabe von Nachrichten, wenn "DoOhneBefund" aufgerufen wurde.
 }
 procedure TPruefEinzel.MessageWirkstoffDoOhneBefund(aFehlerListe: TStringList);
 begin
-  DoOhneBefundFehler(fOhneBefundFehlerListePtr,
-                     aFehlerListe.Text,
-                     TLaborManager.TFehlerKategorie.Wirkstoff);
+  raise EWirkstoffOhneBefund.Create(aFehlerListe.Text);
 end;
 
 procedure TPruefEinzel.NameLabelDblClick(Sender: TObject);

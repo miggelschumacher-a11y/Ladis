@@ -106,6 +106,10 @@ begin
             fLaborDaten.SetzeBefund(fLaborDaten.qrPruefInOut.FieldByName('ID').AsInteger,
                                      TLaborDaten.TBefundStatus.Erledigt);
 
+
+            for I := 0 to mOkListe.Count - 1
+            do mOkListe[i] := 'OK: ' + mOkListe[i];
+
             if(mOkListe.Count > 0)
             then fProtokollPtr.AddProtokollEintraege(mOkListe);
 
@@ -115,7 +119,7 @@ begin
           for I := 0 to mRohFehlerListe.Count - 1
           do begin
             mSplit.DelimitedText := mRohFehlerListe[i];
-            mFehlerListe.Add(mSplit[0]);
+            mFehlerListe.Add('Fehler: ' + mSplit[0]);
           end;//for
           fProtokollPtr.AddFehlerEintraege(mFehlerListe);
 
