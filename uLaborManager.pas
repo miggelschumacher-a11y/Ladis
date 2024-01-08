@@ -51,7 +51,7 @@ begin
   OnDoOhneBefund := aDoOhneBefund;
   fLaborDaten := TLaborDaten.Create(Application);
   fLaborDaten.Connection.ConnectionString := aConnectionString;
-  //Nur mit Prokoll-Pointer arbeiten, damit die Unit uProtokoll nicht Bestandteil des Labor-Packages wird.
+  //Nur mit Prokoll-Pointer arbeiten, damit die Unit "uProtokoll" nicht Bestandteil des Labor-Packages wird.
   fProtokollPtr := aProtokoll;
 end;
 
