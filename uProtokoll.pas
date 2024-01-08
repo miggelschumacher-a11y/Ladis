@@ -3,16 +3,14 @@ unit uProtokoll;
 interface
 
 uses
-  SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs, uDatei, uEmail;
+  SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs, uDatei, uEmail, uInterfaces;
 
 type
-  TProtokollEintrag = (preKeinDatum, preStartDatum, preEndDatum, preKomplett);
-
-  TProtokoll = class(TObject)
+  TProtokoll = class(TInterfacedObject, IProtokoll)
   private
     fOrdner: string;
-    fFehlerListe: TStringlist;
-    fProtokoll: TStringlist;
+    fFehlerListe: TStringList;
+    fProtokoll: TStringList;
     fTageZurueck: Integer;
     fProtExt: string;
     fMaxZeilen: Integer;
@@ -55,8 +53,8 @@ type
     procedure ProtokollEnde;
     procedure ProtokollStart;
     property Ordner: string read fOrdner write fOrdner;
-    property FehlerListe: TStringlist read fFehlerListe write fFehlerListe;
-    property Protokoll: TStringlist read fProtokoll write fProtokoll;
+    property FehlerListe: TStringList read fFehlerListe write fFehlerListe;
+    property Protokoll: TStringList read fProtokoll write fProtokoll;
     property TageZurueck: Integer read fTageZurueck write fTageZurueck;
     property ProtExt: string read fProtExt write fProtExt;
     property MaxZeilen: Integer read fMaxZeilen write fMaxZeilen;
@@ -74,7 +72,7 @@ type
 implementation
 
 uses
-  IOUtils, DateUtils, JclStrings, Sonstig;
+  IOUtils, DateUtils, JclStrings;
 
 {
 **************************************************************************************************************************************************************************************************************************************************** TProtokoll ****************************************************************************************************************************************************************************************************************************************************
@@ -234,6 +232,9 @@ begin
   Inc(fProtokollNettoLines,aEintraege.Count);
 end;
 
+{{
+
+}
 procedure TProtokoll.AddProtokollEintrag(const aText: string; aEintragFormat: TProtokollEintrag = preKeinDatum);
 begin
   AddEintragPrim(Protokoll,
@@ -394,7 +395,7 @@ begin
   mPara := TStringlist.Create;
   mAdressen := TStringlist.Create;
   try
-    try
+//    try
       mPara.Values[TEmail.cParaEmailTyp] := TEmail.cEmailTyp[EmailTyp];
       if TEmail.LadeEmailAdressen(mPara, mAdressen)
       then begin
@@ -410,10 +411,10 @@ begin
         mPara.Values['Body'] := mPara.Values['Body'] + '<br><br>';
         TEmail.StaticSendeEmailSMTP(mPara);
       end;
-    except
-      on E: Exception
-      do trace(EmailBetreff +' ---> ' + E.Message);
-    end;
+//    except
+//      on E: Exception
+//      do trace(EmailBetreff +' ---> ' + E.Message);
+//    end;
   finally
     mPara.Free;
     mAdressen.Free;

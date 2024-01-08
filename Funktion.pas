@@ -700,6 +700,13 @@ procedure TMain.OnEvalDB_Call(var Msg : TMessage);
 var
   mEvalData : TEvalData;
 begin
+  // Wenn Ladis mit dem Parameter "/OHNE_BEFUND" gestartet wurde,
+  // läuft es in einem Server-Task, in dem die Procedure "DoOhneBefund" aus Probe4.pas aufgerufen wird.
+  // Der Thread "fEvalDB" ist dort nicht initialisert.
+  if fOhneBefund
+  and not Assigned(fEvalDB)
+  then exit;
+
   // Die Daten kommen aus verschiedenen Units.
   mEvalData := TEvalData(Pointer(Msg.WParam));
   if InSendMessage
@@ -3456,9 +3463,9 @@ begin
 
   if fOhneBefund
   then begin
-    TLaborManager.StaticDoOhneBefund(self.CurrentConString,
-                                     TPruefEinzel.StaticDoOhneBefund // Reference-Procedure
-                                     );
+    TPruefEinzel.StaticLaborManagerDoOhneBefund(self.CurrentConString,
+                                                TPruefEinzel.StaticDoOhneBefund // Reference-Procedure
+                                                );
     Application.Terminate;
     exit;
   end;  //if

@@ -249,6 +249,7 @@ type
       fBrukerFehlerFn: TBrukerFehlerFn;
       fWirkstoffFehlerFn: TWirkstoffFehlerFn;
       fMeldungFn: TMeldungFn;
+      NewField1: Integer;
     procedure DoBefundMessageReceiverPrc(var aMsg: TMessage);
     procedure SetzeLadeLaborzeiten;
     procedure C13_AendereStatus(aMail: TStrings);
@@ -277,11 +278,19 @@ type
       Abgeschlossen: Boolean;
       ArchivMj: TMonatJahr;
       ParentHandle: hwnd;
+    {{
+    08.01.2024
+    Diese Routine wird aufgerufen, wenn Ladis  mit dem Parameter „/OHNE_BEFUND“ gestartet wrid.
+    }
+    class procedure StaticLaborManagerDoOhneBefund(const aConnectionString: string; aDoOhneBefund: TDoOhneBefund); static;
     procedure SeiteEinpacken;
     procedure SaveAll;
     procedure CheckGenehmigt;
-    function DoOhneBefund(aConnection: TAdoConnection; const aPI: string; aULfdNr: integer; aFehlerListe: TStringlist): Boolean;
-    class function StaticDoOhneBefund(aConnection: TAdoConnection; const aPruefKey: string; aULfdNr: integer; aFehlerListe: TStringlist): Boolean; static;
+    {{
+    Die Routine wird als Reference-Procedure im Labor-Package von TLaborManager verwendet.
+    }
+    function DoOhneBefund(aConnection: TAdoConnection; const aPI: string; aULfdNr: integer; aFehlerListe, aOkListe: TStringlist): Boolean;
+    class function StaticDoOhneBefund(aConnection: TAdoConnection; const aPruefKey: string; aULfdNr: integer; aFehlerListe, aOkListe: TStringlist): Boolean; static;
     {{
     Für die Ausgabe von Nachrichten, wenn "DoOhneBefund" aufgerufen wurde.
     }
@@ -304,7 +313,7 @@ uses Druck1, Funktion, Kunden2, Auswert, Combo, InFeld, MemoText, Match,
   uNummernliste, uWirkstoffForm, uWirkstoffDocManager,
   uWirkstoffProbenAnalyse, uWirkstoffAnalyse, uConvertDatum,
   uLaborDatum, uKundeEx, uAnalyse, JclStrings,
-  uAnalyseDB, dDB, uProbe, uException;
+  uAnalyseDB, dDB, uProbe, uException, uProtokoll, uDatei, uEMail;
 
 {$R *.DFM}
 
@@ -1369,7 +1378,10 @@ begin
   end;
 end;
 
-function TPruefEinzel.DoOhneBefund(aConnection: TAdoConnection; const aPI: string; aULfdNr: integer; aFehlerListe: TStringlist): Boolean;
+{{
+Die Routine wird als Reference-Procedure im Labor-Package von TLaborManager verwendet.
+}
+function TPruefEinzel.DoOhneBefund(aConnection: TAdoConnection; const aPI: string; aULfdNr: integer; aFehlerListe, aOkListe: TStringlist): Boolean;
 var
   mPruefsatz : TPruefsatz;
   mPiDat: Integer;
@@ -1383,10 +1395,9 @@ var
   mAnalyse: TAnalyse;
   mLadisAnalyse: AnalyseType;
   mErfassBoxClickHandler: TNotifyEvent;
-  mKillEvalDB: Boolean;
+  mEvalDB: TEvalDB;
 begin
   result := false;
-  mKillEvalDB := false;
   fOhneBefundFehlerListePtr := aFehlerListe;
   // Die Procedure "DoOhneBefund", in der sich das Programm jetzt befindet, ist für einen Server-Task vorgesehen.
   // Hier dürfen keine Bildschirm-Meldungen erscheinen.
@@ -1411,25 +1422,27 @@ begin
       exit;
     end;//if
 
-    mProbeLocked := false;
-    if (NetLock(fProben,mProbe.SatzNr,NetJobNr) = false)
-    then begin
-      //Probe konnte nicht gesperrt werden
-      aFehlerListe.Add(Format('PI %s -> Probe konnte nicht gesperrt werden!',[aPI]));
-      exit;
-    end;
-    mProbeLocked := true;
-    Data := mProbe.LadisProbe;
-
-    mPruefKey := TPruefsatz.StaticGetPruefKey(mPiDat,mPiLfdNr,aUlfdNr);
-    if not mPruefsatz.LoadPruefsatz(mPruefKey)
-    then begin
-      //Prüfsatz ist nicht in Ladis vorhanden
-      aFehlerListe.Add(Format('PI: %s ULfd %d -> Prüfsatz ist nicht in Ladis vorhanden!',[aPI,aUlfdNr]));
-      exit;
-    end;//if
-
     try
+      mProbeLocked := false;
+      if (NetLock(fProben,mProbe.SatzNr,NetJobNr) = false)
+      then begin
+        //Probe konnte nicht gesperrt werden
+        aFehlerListe.Add(Format('PI %s -> Probe konnte nicht gesperrt werden!',[aPI]));
+        exit;
+      end;
+      mProbeLocked := true;
+      Data := mProbe.LadisProbe;
+
+      mPruefKey := TPruefsatz.StaticGetPruefKey(mPiDat,mPiLfdNr,aUlfdNr);
+      if not mPruefsatz.LoadPruefsatz(mPruefKey)
+      then begin
+        //Prüfsatz ist nicht in Ladis vorhanden
+        aFehlerListe.Add(Format('PI: %s ULfd %d -> Prüfsatz ist nicht in Ladis vorhanden!',[aPI,aUlfdNr]));
+        exit;
+      end;//if
+      aOkListe.Add(mPruefKey);
+exit;
+
       mPruefsatzLocked := mPruefsatz.LockRecord(mMessageReveiver.MsgReceiver);
       if not mPruefsatzLocked
       then begin
@@ -1462,46 +1475,41 @@ begin
         // -1 hat alle Berechtigungen
         Zugriff.Nummer := -1;
         ErfassBoxClick(nil);
-
         ErfassBox.OnClick := mErfassBoxClickHandler;
-        if not Assigned(Main.EvalDB)
-        then begin
-          Main.EvalDB := TEvalDB.CreateEvalDB( cOnEvalDB_Info,
-                                               Application.MainFormHandle,
-                                               Main.prpDevMode,
-                                               'Server',
-                                               Zugriff.Nummer,
-                                               Main.PbVersandManager.OutOrdner);
-          mKillEvalDB := true;
-        end;//if
+        mEvalDB := TEvalDB.CreateEvalDB( cOnEvalDB_Info,
+                                         Application.MainFormHandle,
+                                         Main.prpDevMode,
+                                         'Server',
+                                         Zugriff.Nummer,
+                                         Main.PbVersandManager.OutOrdner);
 
         try
           snr := mProbe.SatzNr;
           Ulfd := aULfdNr;
           SaveButton.Click;
+          // Gab es bis hier einen Fehlereintrag?
+          if(aFehlerListe.Count > 0)
+          then exit;
+          //Jetzt müssen noch die DB-Daten mit denen aus den Ladis-Strukturen synchronisiert werden.
+          //Das erledigt die Klasse TEvalDB, die normalerweise als Thread ausgeführt wird, was aber hier nicht nötig ist,
+          //da der Code hier als Task auf dem Server ausgeführt wird.
+          mEvalDB.ArbeitsProbe := Data;
+          mEvalDB.ArbeitPruefSatz := PSatz;
+          mEvalDB.PruefeProbe;
+          mEvalDB.DoEvalProbe;
+          mEvalDB.DoEvalPruefSatz;
+          mEvalDB.DoVersand;
+          aOkListe.Add(Format('PI: %s ULfd %d Analyse %s -> Prüfsatz auf "%s" gesetzt!',[aPI,aUlfdNr,Strip(mAnalyse.LadisAnalyse.Oberbegriff),IntToStr(PSatz.Status)]));
         finally
-          if Assigned(Main.EvalDB)
-          and mKillEvalDB
-          then Main.ThreadBeenden(Main.EvalDB);
+          mEvalDB.Free;
         end;
       except
-        on E:EOhneBefund
-        do exit;
-
         on E:Exception
         do begin
           aFehlerListe.Add(Format('PI: %s ULfd %d -> %s',[aPI,aUlfdNr,E.Message]));
           exit;
         end;
       end;
-//      if not TPbVersandManager.StaticCheckBruker( aConnection,
-//                                                  mLadisPruefSatz,
-//                                                  mLadisAnalyse,
-//                                                  true, // aMitInfo;
-//                                                  BrukerBrukerFehlerOhneBefund // TBrukerFehlerFn
-//                                                )
-      // Fehler werden in "BrukerBrukerFehlerOhneBefund" behandelt
-//      then exit;
     finally
       if mProbeLocked
       then NetUnlock(fProben,mProbe.SatzNr,NetJobNr);
@@ -1914,7 +1922,6 @@ Für die Ausgabe von Nachrichten, wenn "DoOhneBefund" aufgerufen wurde.
 procedure TPruefEinzel.MessageDoOhneBefund(aFehlerListe: TStringList);
 begin
   fOhneBefundFehlerListePtr.AddStrings(aFehlerListe);
-  raise EOhneBefund.Create('Ohne Befund-Fehler');
 end;
 
 procedure TPruefEinzel.NameLabelDblClick(Sender: TObject);
@@ -3955,7 +3962,7 @@ begin
   then EndeDatum.Text := '';
 end;
 
-class function TPruefEinzel.StaticDoOhneBefund(aConnection: TAdoConnection; const aPruefKey: string; aULfdNr: integer; aFehlerListe: TStringlist): Boolean;
+class function TPruefEinzel.StaticDoOhneBefund(aConnection: TAdoConnection; const aPruefKey: string; aULfdNr: integer; aFehlerListe, aOkListe: TStringlist): Boolean;
 var
   mPruefEinzel: TPruefEinzel;
 begin
@@ -3964,9 +3971,41 @@ begin
     result := mPruefEinzel.DoOhneBefund(aConnection,
                                         aPruefKey,
                                         aULfdNr,
-                                        aFehlerListe);
+                                        aFehlerListe,
+                                        aOkListe);
   finally
     mPruefEinzel.Close;
+  end;
+end;
+
+{{
+08.01.2024
+Diese Routine wird aufgerufen, wenn Ladis  mit dem Parameter „/OHNE_BEFUND“ gestartet wrid.
+}
+class procedure TPruefEinzel.StaticLaborManagerDoOhneBefund(const aConnectionString: string; aDoOhneBefund: TDoOhneBefund);
+var
+  mLaborManager: TLaborManager;
+  mProtokoll : TProtokoll;
+begin
+  mProtokoll := TProtokoll.Create( ExtractFilePath(ParamStr(0)) +'Ohne-Befund-Protokolle' //Ordner
+                                   ,'Ohne-Befund' // Dateiname,
+                                   ,'.prot' // Prot-Datei-Extension
+                                   ,30 // TageZurueck
+                                   ,10000 // MaxProtZeilen
+                                   ,uqfTag
+                                   ,' --- Ohne-Befund-Start' // HeaderSuffix,
+                                   ,' --- Ohne-Befund-Ende' // FooterSuffix
+                                   ,TEmail.TEmailTyp.OhneBefund
+                                   ,'Fehler bei Prüfen auf "Ohne Befund"');
+
+  mLaborManager := TLaborManager.Create(aConnectionString,
+                                        aDoOhneBefund,
+                                        mProtokoll);
+  try
+    mLaborManager.DoOhneBefund;
+  finally
+    mProtokoll.Free;
+    mLaborManager.Free;
   end;
 end;
 
@@ -4172,6 +4211,14 @@ begin
 end;
 
 end.
+
+
+
+
+
+
+
+
 
 
 

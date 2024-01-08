@@ -85,7 +85,7 @@ procedure TLaborDaten.LadeOhneBefund;
 begin
   fWhereSql.Clear;
   PrepInOutWhereSql;
-  PrepOhneBefundWhereSql;
+//  PrepOhneBefundWhereSql;
   LadeDaten(qrPruefInOut,
             0, // ID
             TBefundStatus.Ohne, // Ohne Befund

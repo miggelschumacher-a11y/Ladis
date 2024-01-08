@@ -113,7 +113,6 @@ type
     fqWD: TADOQuery;
     fPbVersandDB: TPbVersandDB;
     fPbVersandManager: TPbVersandManager;
-    //1 Enthaelt Object von Typ TPruefsatz
     fPruefsatzListeEx: TPruefsatzListe;
     fEvalDataList: TEvalDataList;
     fArbeitsEvalData: TEvalData;
@@ -209,13 +208,13 @@ type
     }
     procedure PruefeNeueWD(aProbe: ProbenType);
     function WertGeaendert(const aWert1, aWert2: variant): Boolean;
-    procedure DoVersand;
     procedure FuellePruefsatzlisteEx(aPruefSatzListe: TPruefsatzListe);
   protected
     procedure ExecutePrim; override;
   public
     constructor CreateEvalDB(aMessageType: LongWord; aMessageWin: THandle; aDevMode: Boolean; const aBenutzer: string; aBenutzerNr: integer; const aOutOrdner: string);
     destructor Destroy; override;
+    procedure DoVersand;
     class procedure AddPruefsatz(aPruefsatz: PruefType; aPruefsatzListe: TStringList; aAktion: TAktion; const aAnwender: string); static;
     class procedure AddPruefsatzEx(aPruefsatz: TPruefsatz); static;
     procedure FuellePruefsatzliste(aQuellListe: TStringList);
@@ -245,9 +244,13 @@ type
     delete from MesswertEx_V where Pi = @PI;
     }
     procedure DelProbe(const aPiNr, aLoeschWer: string);
+    procedure DoEvalProbe;
+    procedure DoEvalPruefSatz;
     property EvalDataList: TEvalDataList read fEvalDataList;
     property PbVersandListe: TPbVersandListe read fPbVersandListe write fPbVersandListe;
     property PbVersandManager: TPbVersandManager read fPbVersandManager;
+    property ArbeitPruefSatz: PruefType read fArbeitPruefSatz write fArbeitPruefSatz;
+    property ArbeitsProbe: ProbenType read fArbeitsProbe write fArbeitsProbe;
   end;
 
 implementation
@@ -1075,6 +1078,15 @@ begin
                                                fArbeitPruefSatz.Analyseart,
                                                fArbeitPruefSatz.ULfd,
                                                fConnection);
+end;
+
+procedure TEvalDB.DoEvalProbe;
+begin
+end;
+
+procedure TEvalDB.DoEvalPruefSatz;
+begin
+  EvalEinenDatensatz(ExecutePruefsatz);
 end;
 
 procedure TEvalDB.DoLoescheProbenPruefauftrag(aRecID: Integer);
@@ -2473,7 +2485,6 @@ begin
     // Die Pruefsaetze aus dem Uebergabe-Parameter in die Pruefsatz-Liste des Threads kopieren.
     FuellePruefsatzliste(aEvalData.PruefListe);
     FuellePruefsatzlisteEx(aEvalData.PruefsatzListe);
-
     fPbVersandListe.AddRange(aEvalData.PbVersandListe);
   finally
     fLock.Release;

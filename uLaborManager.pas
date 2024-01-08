@@ -4,7 +4,7 @@ interface
 
 uses
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs,
-  Data.DB, Data.Win.ADODB,dLabor;
+  Data.DB, Data.Win.ADODB,dLabor,uInterfaces;
 
 type
   {:
@@ -14,16 +14,17 @@ type
   TDoOhneBefund = reference to function (      aConnection: TAdoConnection;
                                          const aPI: string;
                                                aULfdNr: integer;
-                                               aFehlerListe: TStringlist): Boolean;
+                                               aFehlerListe: TStringlist;
+                                               aOkListe: TStringlist): Boolean;
   TLaborManager = class(TPersistent)
   private
     fLaborDaten: TLaborDaten;
     fOnDoOhneBefund: TDoOhneBefund;
+    fProtokoll: IProtokoll;
   public
-    constructor Create(const aConnectionString: string; aDoOhneBefund: TDoOhneBefund);
+    constructor Create(const aConnectionString: string; aDoOhneBefund: TDoOhneBefund; aProtokoll: IProtokoll);
     destructor Destroy; override;
     procedure DoOhneBefund;
-    class procedure StaticDoOhneBefund(const aConnectionString: string; aDoOhneBefund: TDoOhneBefund); static;
   published
     {{
     Das Prüfen auf „Ohne Befund“ findet im Ergebnisfenster statt. (Probe4.pas)
@@ -36,10 +37,13 @@ type
 implementation
 
 
+
+//uses uDatei;
+
 {
 ************************************************************************************************************************************************************************************************************************************************** TLaborManager ***************************************************************************************************************************************************************************************************************************************************
 }
-constructor TLaborManager.Create(const aConnectionString: string; aDoOhneBefund: TDoOhneBefund);
+constructor TLaborManager.Create(const aConnectionString: string; aDoOhneBefund: TDoOhneBefund; aProtokoll: IProtokoll);
 begin
   inherited Create;
   //Das Prüfen auf „Ohne Befund“ findet im Ergebnisfenster statt. (Probe4.pas)
@@ -47,10 +51,23 @@ begin
   OnDoOhneBefund := aDoOhneBefund;
   fLaborDaten := TLaborDaten.Create(Application);
   fLaborDaten.Connection.ConnectionString := aConnectionString;
+  fProtokoll := aProtokoll;
+// TODO:
+//fProtokoll := TProtokoll.Create( ExtractFilePath(ParamStr(0)) +'Ohne-Befund-Protokolle' //Ordner
+//                                 ,'Ohne-Befund' // Dateiname,
+//                                 ,'.prot' // Prot-Datei-Extension
+//                                 ,30 // TageZurueck
+//                                 ,10000 // MaxProtZeilen
+//                                 ,uqfTag
+//                                 ,' --- Ohne-Befund-Start' // HeaderSuffix,
+//                                 ,' --- Ohne-Befund-Ende' // FooterSuffix
+//                                 ,TEmail.TEmailTyp.OhneBefund
+//                                 ,'Fehler bei Prüfen auf "Ohne Befund"');
 end;
 
 destructor TLaborManager.Destroy;
 begin
+  FreeAndNil(fProtokoll);
   FreeAndNil(fLaborDaten);
   inherited Destroy;
 end;
@@ -58,8 +75,10 @@ end;
 procedure TLaborManager.DoOhneBefund;
 var
   mFehlerListe: TStringList;
+  mOkListe: TStringList;
 begin
   mFehlerListe := TStringList.Create();
+  mOkListe := TStringList.Create();
   try
     fLaborDaten.LadeOhneBefund;
     fLaborDaten.qrPruefInOut.First;
@@ -67,20 +86,31 @@ begin
     do begin
       try
         mFehlerListe.Clear;
+        mOkListe.Clear;
+        fProtokoll.ProtokollStart;
         //Das Prüfen auf „Ohne Befund“ findet im Ergebnisfenster statt. (Probe4.pas)
         //Damit Probe4.pas nicht Bestandteil des Labor-Packages wird, habe ich einen Reference-Typ eingeführt.
         OnDoOhneBefund(fLaborDaten.Connection,
                        fLaborDaten.qrPruefInOut.FieldByName('PiNr').AsString,
                        fLaborDaten.qrPruefInOut.FieldByName('ULfdNr').AsInteger,
-                       mFehlerListe);
+                       mFehlerListe,
+                       mOkListe);
 
-        //Falls es Probleme gab, wird der Datensatz nicht zurückgesetzt.
-        if (mFehlerListe.Count > 0)
-        then Continue;
+        //Falls es keine Probleme gab.
+        if (mFehlerListe.Count = 0)
+        then begin
+          //Ohne-Befund-Status des Datensatzes als erledigt markieren.
+          fLaborDaten.SetzeBefund(fLaborDaten.qrPruefInOut.FieldByName('ID').AsInteger,
+                                   TLaborDaten.TBefundStatus.Erledigt);
 
-        //Es gab keine Probleme.
-        fLaborDaten.SetzeBefund(fLaborDaten.qrPruefInOut.FieldByName('ID').AsInteger,
-                                TLaborDaten.TBefundStatus.Erledigt);
+          if(mOkListe.Count > 0)
+          then fProtokoll.AddProtokollEintraege(mOkListe);
+
+          continue;
+        end; //if
+
+        fProtokoll.AddFehlerEintraege(mFehlerListe);
+
         //Prüfsatz sperren
         //Püfsatz-Daten eintragen
         //"Ohne Befund"-Kennzeichen zurücksetzen
@@ -90,19 +120,8 @@ begin
       end;
     end;//while
   finally
+    mOkListe.Free;
     mFehlerListe.Free;
-  end;
-end;
-
-class procedure TLaborManager.StaticDoOhneBefund(const aConnectionString: string; aDoOhneBefund: TDoOhneBefund);
-var
-  mLaborManager: TLaborManager;
-begin
-  mLaborManager := TLaborManager.Create(aConnectionString, aDoOhneBefund);
-  try
-    mLaborManager.DoOhneBefund;
-  finally
-    mLaborManager.Free;
   end;
 end;
 
