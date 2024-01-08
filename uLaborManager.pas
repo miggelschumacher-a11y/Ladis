@@ -16,15 +16,21 @@ type
                                                aULfdNr: integer;
                                                aFehlerListe: TStringlist;
                                                aOkListe: TStringlist): Boolean;
+
   TLaborManager = class(TPersistent)
   private
     fLaborDaten: TLaborDaten;
     fOnDoOhneBefund: TDoOhneBefund;
     fProtokollPtr: IProtokoll;
   public
+    type
+      TFehlerKategorie = (Unspezifiziert,
+                          Wirkstoff,
+                          Bruker );
     constructor Create(const aConnectionString: string; aDoOhneBefund: TDoOhneBefund; aProtokoll: IProtokoll);
     destructor Destroy; override;
     procedure DoOhneBefund;
+    class function StaticFehlerKategorieText(aFehlerKategorie: TLaborManager.TFehlerKategorie): string; static;
   published
     {{
     Das Prüfen auf „Ohne Befund“ findet im Ergebnisfenster statt. (Probe4.pas)
@@ -36,9 +42,7 @@ type
 
 implementation
 
-
-
-//uses uDatei;
+uses TypInfo;
 
 {
 ************************************************************************************************************************************************************************************************************************************************** TLaborManager ***************************************************************************************************************************************************************************************************************************************************
@@ -63,15 +67,21 @@ end;
 
 procedure TLaborManager.DoOhneBefund;
 var
+  mRohFehlerListe: TStringList;
   mFehlerListe: TStringList;
   mOkListe: TStringList;
+  mSplit: TStringList;
+  i: Integer;
 begin
-  mFehlerListe := TStringList.Create();
+  mSplit := TStringList.Create();
+  mRohFehlerListe := TStringList.Create();
+  mFehlerListe:= TStringList.Create();
   mOkListe := TStringList.Create();
   try
     if fLaborDaten.LadeOhneBefund
     then begin
       // Es wurden Daten gefunden
+      mSplit.Delimiter := ';';
       // Protokoll vorbereiten
       fProtokollPtr.ProtokollStart;
       fLaborDaten.qrPruefInOut.First;
@@ -79,17 +89,18 @@ begin
       do begin
         try
           mFehlerListe.Clear;
+          mRohFehlerListe.Clear;
           mOkListe.Clear;
           //Das Prüfen auf „Ohne Befund“ findet im Ergebnisfenster statt. (Probe4.pas)
           //Damit Probe4.pas nicht Bestandteil des Labor-Packages wird, habe ich einen Reference-Typ eingeführt.
           OnDoOhneBefund(fLaborDaten.Connection,
                          fLaborDaten.qrPruefInOut.FieldByName('PiNr').AsString,
                          fLaborDaten.qrPruefInOut.FieldByName('ULfdNr').AsInteger,
-                         mFehlerListe,
+                         mRohFehlerListe,
                          mOkListe);
 
           //Falls es keine Probleme gab.
-          if (mFehlerListe.Count = 0)
+          if (mRohFehlerListe.Count = 0)
           then begin
             //Ohne-Befund-Status des Datensatzes als erledigt markieren.
             fLaborDaten.SetzeBefund(fLaborDaten.qrPruefInOut.FieldByName('ID').AsInteger,
@@ -101,6 +112,11 @@ begin
             continue;
           end; //if
 
+          for I := 0 to mRohFehlerListe.Count - 1
+          do begin
+            mSplit.DelimitedText := mRohFehlerListe[i];
+            mFehlerListe.Add(mSplit[0]);
+          end;//for
           fProtokollPtr.AddFehlerEintraege(mFehlerListe);
 
           //Prüfsatz sperren
@@ -114,9 +130,16 @@ begin
       fProtokollPtr.ProtokollEnde;
     end;//if
   finally
+    mSplit.Free;
     mOkListe.Free;
     mFehlerListe.Free;
+    mRohFehlerListe.Free;
   end;
+end;
+
+class function TLaborManager.StaticFehlerKategorieText(aFehlerKategorie: TLaborManager.TFehlerKategorie): string;
+begin
+  result := GetEnumName(TypeInfo(TLaborManager.TFehlerKategorie),Ord(aFehlerKategorie));
 end;
 
 

@@ -269,6 +269,7 @@ type
     procedure FuelleExtraMesswert;
     procedure DoMessage(const aText: string); overload;
     procedure DoMessage(const aTexte: array of string); overload;
+    procedure DoOhneBefundFehler(aFehlerListe: TStringlist; const aText: string; aFehlerKategorie: TLaborManager.TFehlerKategorie);
   public
       psnr: Integer;
       Data: ProbenType;
@@ -294,7 +295,15 @@ type
     {{
     Für die Ausgabe von Nachrichten, wenn "DoOhneBefund" aufgerufen wurde.
     }
+    procedure MessageBrukerDoOhneBefund(aFehlerListe: TStringList);
+    {{
+    Für die Ausgabe von Nachrichten, wenn "DoOhneBefund" aufgerufen wurde.
+    }
     procedure MessageDoOhneBefund(aFehlerListe: TStringList);
+    {{
+    Für die Ausgabe von Nachrichten, wenn "DoOhneBefund" aufgerufen wurde.
+    }
+    procedure MessageWirkstoffDoOhneBefund(aFehlerListe: TStringList);
     {{
     Standardroutine, für die Ausgabe von Nachrichten auf dem Bildschirm.
     }
@@ -1402,9 +1411,9 @@ begin
   // Die Procedure "DoOhneBefund", in der sich das Programm jetzt befindet, ist für einen Server-Task vorgesehen.
   // Hier dürfen keine Bildschirm-Meldungen erscheinen.
   // Um das zu unterdrücken, werden die Procedure-Pointer "fBrukerFehlerFn", "fWirkstoffFehlerFn" und "fMeldungFn" auf eine entsprechende Routine gesetzt.
-  fBrukerFehlerFn := MessageDoOhneBefund;
+  fBrukerFehlerFn := MessageBrukerDoOhneBefund;
   fWirkstoffFehlerFn := MessageDoOhneBefund;
-  fMeldungFn := MessageDoOhneBefund;
+  fMeldungFn := MessageWirkstoffDoOhneBefund;
 
   mProbe := TProbe.Create;
   mPruefsatz := TPruefsatz.CreateSimple;
@@ -1418,7 +1427,9 @@ begin
     if not mProbe.LoadProbe(aPI)
     then begin
       //Probe ist nicht in Ladis vorhanden
-      aFehlerListe.Add(Format('PI: %s -> Probe ist nicht in Ladis vorhanden!',[aPI]));
+      DoOhneBefundFehler(aFehlerListe,
+                         Format('PI: %s -> Probe ist nicht in Ladis vorhanden!',[aPI]),
+                         TLaborManager.TFehlerKategorie.Unspezifiziert);
       exit;
     end;//if
 
@@ -1427,7 +1438,9 @@ begin
       if (NetLock(fProben,mProbe.SatzNr,NetJobNr) = false)
       then begin
         //Probe konnte nicht gesperrt werden
-        aFehlerListe.Add(Format('PI %s -> Probe konnte nicht gesperrt werden!',[aPI]));
+        DoOhneBefundFehler(aFehlerListe,
+                           Format('PI: %s -> Probe konnte nicht gesperrt werden!',[aPI]),
+                           TLaborManager.TFehlerKategorie.Unspezifiziert);
         exit;
       end;
       mProbeLocked := true;
@@ -1437,17 +1450,20 @@ begin
       if not mPruefsatz.LoadPruefsatz(mPruefKey)
       then begin
         //Prüfsatz ist nicht in Ladis vorhanden
-        aFehlerListe.Add(Format('PI: %s ULfd %d -> Prüfsatz ist nicht in Ladis vorhanden!',[aPI,aUlfdNr]));
+        DoOhneBefundFehler(aFehlerListe,
+                           Format('PI: %s ULfd %d -> Prüfsatz ist nicht in Ladis vorhanden!',[aPI,aUlfdNr]),
+                           TLaborManager.TFehlerKategorie.Unspezifiziert);
         exit;
       end;//if
       aOkListe.Add(mPruefKey);
-exit;
 
       mPruefsatzLocked := mPruefsatz.LockRecord(mMessageReveiver.MsgReceiver);
       if not mPruefsatzLocked
       then begin
         //Prüfsatz konnte nicht gesperrt werden
-        aFehlerListe.Add(Format('PI: %s ULfd %d -> Prüfsatz konnte nicht gesperrt werden!',[aPI,aUlfdNr]));
+        DoOhneBefundFehler(aFehlerListe,
+                           Format('PI: %s ULfd %d -> Prüfsatz konnte nicht gesperrt werden!',[aPI,aUlfdNr]),
+                           TLaborManager.TFehlerKategorie.Unspezifiziert);
         exit;
       end; //if
       //Prüfsatz konnte gesperrt werden
@@ -1506,7 +1522,9 @@ exit;
       except
         on E:Exception
         do begin
-          aFehlerListe.Add(Format('PI: %s ULfd %d -> %s',[aPI,aUlfdNr,E.Message]));
+          DoOhneBefundFehler(aFehlerListe,
+                             Format('PI: %s ULfd %d -> %s',[aPI,aUlfdNr,E.Message]),
+                             TLaborManager.TFehlerKategorie.Unspezifiziert);
           exit;
         end;
       end;
@@ -1522,6 +1540,11 @@ exit;
     mPruefsatz.Free;
     mProbe.Free;
   end;
+end;
+
+procedure TPruefEinzel.DoOhneBefundFehler(aFehlerListe: TStringlist; const aText: string; aFehlerKategorie: TLaborManager.TFehlerKategorie);
+begin
+  aFehlerListe.Add(Format('"%s";"%s"',[aText,TLaborManager.StaticFehlerKategorieText(aFehlerKategorie)]));
 end;
 
 procedure TPruefEinzel.DoShowHint(Sender: TObject);
@@ -1919,9 +1942,31 @@ end;
 {{
 Für die Ausgabe von Nachrichten, wenn "DoOhneBefund" aufgerufen wurde.
 }
+procedure TPruefEinzel.MessageBrukerDoOhneBefund(aFehlerListe: TStringList);
+begin
+  DoOhneBefundFehler(fOhneBefundFehlerListePtr,
+                     aFehlerListe.Text,
+                     TLaborManager.TFehlerKategorie.Bruker);
+end;
+
+{{
+Für die Ausgabe von Nachrichten, wenn "DoOhneBefund" aufgerufen wurde.
+}
 procedure TPruefEinzel.MessageDoOhneBefund(aFehlerListe: TStringList);
 begin
-  fOhneBefundFehlerListePtr.AddStrings(aFehlerListe);
+  DoOhneBefundFehler(fOhneBefundFehlerListePtr,
+                     aFehlerListe.Text,
+                     TLaborManager.TFehlerKategorie.Unspezifiziert);
+end;
+
+{{
+Für die Ausgabe von Nachrichten, wenn "DoOhneBefund" aufgerufen wurde.
+}
+procedure TPruefEinzel.MessageWirkstoffDoOhneBefund(aFehlerListe: TStringList);
+begin
+  DoOhneBefundFehler(fOhneBefundFehlerListePtr,
+                     aFehlerListe.Text,
+                     TLaborManager.TFehlerKategorie.Wirkstoff);
 end;
 
 procedure TPruefEinzel.NameLabelDblClick(Sender: TObject);
@@ -4211,6 +4256,10 @@ begin
 end;
 
 end.
+
+
+
+
 
 
 
