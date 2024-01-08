@@ -312,7 +312,7 @@ uses Druck1, Funktion, Kunden2, Auswert, Combo, InFeld, MemoText, Match,
   uStapelVerarbeitung, uExportToSqlDB, probe2, uEvalDB, uKunde, Math,
   uNummernliste, uWirkstoffForm, uWirkstoffDocManager,
   uWirkstoffProbenAnalyse, uWirkstoffAnalyse, uConvertDatum,
-  uLaborDatum, uKundeEx, uAnalyse, JclStrings,
+  uLaborDatum, uKundeEx, uAnalyse, JclStrings, uInterfaces,
   uAnalyseDB, dDB, uProbe, uException, uProtokoll, uDatei, uEMail;
 
 {$R *.DFM}
@@ -3985,7 +3985,7 @@ Diese Routine wird aufgerufen, wenn Ladis  mit dem Parameter „/OHNE_BEFUND“ 
 class procedure TPruefEinzel.StaticLaborManagerDoOhneBefund(const aConnectionString: string; aDoOhneBefund: TDoOhneBefund);
 var
   mLaborManager: TLaborManager;
-  mProtokoll : TProtokoll;
+  mProtokoll : IProtokoll;
 begin
   mProtokoll := TProtokoll.Create( ExtractFilePath(ParamStr(0)) +'Ohne-Befund-Protokolle' //Ordner
                                    ,'Ohne-Befund' // Dateiname,
@@ -4004,7 +4004,7 @@ begin
   try
     mLaborManager.DoOhneBefund;
   finally
-    mProtokoll.Free;
+    mProtokoll := nil;
     mLaborManager.Free;
   end;
 end;
@@ -4211,6 +4211,7 @@ begin
 end;
 
 end.
+
 
 
 

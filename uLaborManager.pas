@@ -20,7 +20,7 @@ type
   private
     fLaborDaten: TLaborDaten;
     fOnDoOhneBefund: TDoOhneBefund;
-    fProtokoll: IProtokoll;
+    fProtokollPtr: IProtokoll;
   public
     constructor Create(const aConnectionString: string; aDoOhneBefund: TDoOhneBefund; aProtokoll: IProtokoll);
     destructor Destroy; override;
@@ -51,23 +51,11 @@ begin
   OnDoOhneBefund := aDoOhneBefund;
   fLaborDaten := TLaborDaten.Create(Application);
   fLaborDaten.Connection.ConnectionString := aConnectionString;
-  fProtokoll := aProtokoll;
-// TODO:
-//fProtokoll := TProtokoll.Create( ExtractFilePath(ParamStr(0)) +'Ohne-Befund-Protokolle' //Ordner
-//                                 ,'Ohne-Befund' // Dateiname,
-//                                 ,'.prot' // Prot-Datei-Extension
-//                                 ,30 // TageZurueck
-//                                 ,10000 // MaxProtZeilen
-//                                 ,uqfTag
-//                                 ,' --- Ohne-Befund-Start' // HeaderSuffix,
-//                                 ,' --- Ohne-Befund-Ende' // FooterSuffix
-//                                 ,TEmail.TEmailTyp.OhneBefund
-//                                 ,'Fehler bei Prüfen auf "Ohne Befund"');
+  fProtokollPtr := aProtokoll;
 end;
 
 destructor TLaborManager.Destroy;
 begin
-  FreeAndNil(fProtokoll);
   FreeAndNil(fLaborDaten);
   inherited Destroy;
 end;
@@ -80,45 +68,48 @@ begin
   mFehlerListe := TStringList.Create();
   mOkListe := TStringList.Create();
   try
-    fLaborDaten.LadeOhneBefund;
-    fLaborDaten.qrPruefInOut.First;
-    while not fLaborDaten.qrPruefInOut.Eof
-    do begin
-      try
-        mFehlerListe.Clear;
-        mOkListe.Clear;
-        fProtokoll.ProtokollStart;
-        //Das Prüfen auf „Ohne Befund“ findet im Ergebnisfenster statt. (Probe4.pas)
-        //Damit Probe4.pas nicht Bestandteil des Labor-Packages wird, habe ich einen Reference-Typ eingeführt.
-        OnDoOhneBefund(fLaborDaten.Connection,
-                       fLaborDaten.qrPruefInOut.FieldByName('PiNr').AsString,
-                       fLaborDaten.qrPruefInOut.FieldByName('ULfdNr').AsInteger,
-                       mFehlerListe,
-                       mOkListe);
+    if fLaborDaten.LadeOhneBefund
+    then begin
+      fProtokollPtr.ProtokollStart;
+      fLaborDaten.qrPruefInOut.First;
+      while not fLaborDaten.qrPruefInOut.Eof
+      do begin
+        try
+          mFehlerListe.Clear;
+          mOkListe.Clear;
+          //Das Prüfen auf „Ohne Befund“ findet im Ergebnisfenster statt. (Probe4.pas)
+          //Damit Probe4.pas nicht Bestandteil des Labor-Packages wird, habe ich einen Reference-Typ eingeführt.
+          OnDoOhneBefund(fLaborDaten.Connection,
+                         fLaborDaten.qrPruefInOut.FieldByName('PiNr').AsString,
+                         fLaborDaten.qrPruefInOut.FieldByName('ULfdNr').AsInteger,
+                         mFehlerListe,
+                         mOkListe);
 
-        //Falls es keine Probleme gab.
-        if (mFehlerListe.Count = 0)
-        then begin
-          //Ohne-Befund-Status des Datensatzes als erledigt markieren.
-          fLaborDaten.SetzeBefund(fLaborDaten.qrPruefInOut.FieldByName('ID').AsInteger,
-                                   TLaborDaten.TBefundStatus.Erledigt);
+          //Falls es keine Probleme gab.
+          if (mFehlerListe.Count = 0)
+          then begin
+            //Ohne-Befund-Status des Datensatzes als erledigt markieren.
+            fLaborDaten.SetzeBefund(fLaborDaten.qrPruefInOut.FieldByName('ID').AsInteger,
+                                     TLaborDaten.TBefundStatus.Erledigt);
 
-          if(mOkListe.Count > 0)
-          then fProtokoll.AddProtokollEintraege(mOkListe);
+            if(mOkListe.Count > 0)
+            then fProtokollPtr.AddProtokollEintraege(mOkListe);
 
-          continue;
-        end; //if
+            continue;
+          end; //if
 
-        fProtokoll.AddFehlerEintraege(mFehlerListe);
+          fProtokollPtr.AddFehlerEintraege(mFehlerListe);
 
-        //Prüfsatz sperren
-        //Püfsatz-Daten eintragen
-        //"Ohne Befund"-Kennzeichen zurücksetzen
-      finally
-        // Nächsten Datensatz holen
-        fLaborDaten.qrPruefInOut.Next;
-      end;
-    end;//while
+          //Prüfsatz sperren
+          //Püfsatz-Daten eintragen
+          //"Ohne Befund"-Kennzeichen zurücksetzen
+        finally
+          // Nächsten Datensatz holen
+          fLaborDaten.qrPruefInOut.Next;
+        end;
+      end;//while
+      fProtokollPtr.ProtokollEnde;
+    end;//if
   finally
     mOkListe.Free;
     mFehlerListe.Free;

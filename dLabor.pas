@@ -20,7 +20,7 @@ type
       TBefundStatus = ( Mit, Ohne, Erledigt);
     function MakeSql: string;
     function LadeDaten(aQuery: TADOQuery; aID: Integer; aBefundStatus: TBefundStatus; aOutIn: Integer): Boolean;
-    procedure LadeOhneBefund;
+    function LadeOhneBefund: Boolean;
     procedure SetzeBefund(aID: Integer; aBefund: TBefundStatus);
   end;
 
@@ -81,16 +81,16 @@ begin
   end;
 end;
 
-procedure TLaborDaten.LadeOhneBefund;
+function TLaborDaten.LadeOhneBefund: Boolean;
 begin
   fWhereSql.Clear;
   PrepInOutWhereSql;
-//  PrepOhneBefundWhereSql;
-  LadeDaten(qrPruefInOut,
-            0, // ID
-            TBefundStatus.Ohne, // Ohne Befund
-            1 // aOutIn
-           );
+  PrepOhneBefundWhereSql;
+  result := LadeDaten(qrPruefInOut,
+                      0, // ID
+                      TBefundStatus.Ohne, // Ohne Befund
+                      1 // aOutIn
+                     );
 end;
 
 function TLaborDaten.MakeSql: string;
@@ -144,6 +144,7 @@ end;
 {$R *.dfm}
 
 end.
+
 
 
 
