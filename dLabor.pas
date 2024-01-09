@@ -12,6 +12,7 @@ type
     prcIU_wpruef_inout: TADOStoredProc;
     procedure DataModuleCreate(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
+    procedure ConnectionAfterConnect(Sender: TObject);
   private
     fWhereSql: TStringList;
     procedure PrepInOutWhereSql;
@@ -38,6 +39,11 @@ uses
 {
 *************************************************************************************************************************************************************************************************************************************************** TLaborDaten ****************************************************************************************************************************************************************************************************************************************************
 }
+procedure TLaborDaten.ConnectionAfterConnect(Sender: TObject);
+begin
+  prcIU_wpruef_inout.Parameters.Refresh;
+end;
+
 procedure TLaborDaten.DataModuleCreate(Sender: TObject);
 begin
   fWhereSql := TStringList.Create;
@@ -55,7 +61,6 @@ begin
     prcIU_wpruef_inout.Parameters.ParamByName('@PINr').Value := aPI;
     prcIU_wpruef_inout.Parameters.ParamByName('@OutIn').Value := aOutIn;
     prcIU_wpruef_inout.Parameters.ParamByName('@TransacZeit').Value := aTransacZeit;
-    prcIU_wpruef_inout.Parameters.ParamByName('@TransacGuid').Value := aTransacGuid;
     prcIU_wpruef_inout.Parameters.ParamByName('@TransacGuid').Value := aTransacGuid;
     prcIU_wpruef_inout.Parameters.ParamByName('@UserIP').Value := aUserIP;
     prcIU_wpruef_inout.Parameters.ParamByName('@UserID').Value := aUserID;

@@ -12,6 +12,7 @@ object LaborDaten: TLaborDaten
   end
   object Connection: TADOConnection
     LoginPrompt = False
+    AfterConnect = ConnectionAfterConnect
     Left = 72
     Top = 32
   end
@@ -19,7 +20,6 @@ object LaborDaten: TLaborDaten
     Connection = Connection
     ProcedureName = 'IU_wpruef_inout'
     Parameters = <>
-    Prepared = True
     Left = 72
     Top = 160
   end

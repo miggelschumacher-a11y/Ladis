@@ -1,14 +1,12 @@
-unit uInterfaces;
+unit uProtokollSharedTypes;
 
 interface
 
 uses
-  //Vorsicht beim Zufügen weiterer Ladis-Units!  (Siehe unten Kommentar für IProtkoll)
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs;
 
 type
   TProtokollEintrag = (preKeinDatum, preStartDatum, preEndDatum, preKomplett);
-
   {{
   Dieses Interface wurde nachträglich am 08.01.2024 eingebaut.
   Seine Deklaration befindet sich in der Unit "uInterfaces".

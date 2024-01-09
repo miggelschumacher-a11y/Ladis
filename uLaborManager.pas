@@ -4,7 +4,7 @@ interface
 
 uses
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs,
-  Data.DB, Data.Win.ADODB,dLabor,uInterfaces;
+  Data.DB, Data.Win.ADODB,dLabor, uProtokollSharedTypes;
 
 type
   {:

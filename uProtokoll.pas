@@ -3,7 +3,8 @@ unit uProtokoll;
 interface
 
 uses
-  SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs, uDatei, uEmail, uInterfaces;
+  SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs, uDatei,
+  uEmail, uProtokollSharedTypes;
 
 type
   TProtokoll = class(TInterfacedObject, IProtokoll)

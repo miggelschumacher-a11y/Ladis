@@ -321,7 +321,7 @@ uses Druck1, Funktion, Kunden2, Auswert, Combo, InFeld, MemoText, Match,
   uStapelVerarbeitung, uExportToSqlDB, probe2, uEvalDB, uKunde, Math,
   uNummernliste, uWirkstoffForm, uWirkstoffDocManager,
   uWirkstoffProbenAnalyse, uWirkstoffAnalyse, uConvertDatum,
-  uLaborDatum, uKundeEx, uAnalyse, JclStrings, uInterfaces,
+  uLaborDatum, uKundeEx, uAnalyse, JclStrings, uProtokollSharedTypes,
   uAnalyseDB, dDB, uProbe, uException, uProtokoll, uDatei, uEMail;
 
 {$R *.DFM}
