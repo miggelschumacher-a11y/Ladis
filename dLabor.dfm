@@ -15,4 +15,12 @@ object LaborDaten: TLaborDaten
     Left = 72
     Top = 32
   end
+  object prcIU_wpruef_inout: TADOStoredProc
+    Connection = Connection
+    ProcedureName = 'IU_wpruef_inout'
+    Parameters = <>
+    Prepared = True
+    Left = 72
+    Top = 160
+  end
 end

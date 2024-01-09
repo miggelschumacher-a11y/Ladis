@@ -104,7 +104,7 @@ begin
           then begin
             //Ohne-Befund-Status des Datensatzes als erledigt markieren.
             fLaborDaten.SetzeBefund(fLaborDaten.qrPruefInOut.FieldByName('ID').AsInteger,
-                                     TLaborDaten.TBefundStatus.Erledigt);
+                                    TLaborDaten.TBefundStatus.Erledigt);
 
 
             for I := 0 to mOkListe.Count - 1

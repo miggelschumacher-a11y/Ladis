@@ -9,12 +9,17 @@ type
   TLaborDaten = class(TDataModule)
     qrPruefInOut: TADOQuery;
     Connection: TADOConnection;
+    prcIU_wpruef_inout: TADOStoredProc;
     procedure DataModuleCreate(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
   private
     fWhereSql: TStringList;
     procedure PrepInOutWhereSql;
     procedure PrepOhneBefundWhereSql;
+    {{
+    Stored-Procedure-Parameter müssen vorher gesetzt werden
+    }
+    function IU_PruefInOutPrim: Integer;
   public
     type
       TBefundStatus = ( Mit, Ohne, Erledigt);
@@ -22,9 +27,13 @@ type
     function LadeDaten(aQuery: TADOQuery; aID: Integer; aBefundStatus: TBefundStatus; aOutIn: Integer): Boolean;
     function LadeOhneBefund: Boolean;
     procedure SetzeBefund(aID: Integer; aBefund: TBefundStatus);
+    function IU_PruefInOut(const aPI: string; aOutIn: Integer; aTransacZeit: TDatetime; const aTransacGuid, aUserIP: string; aUserID: Integer; const aUserKz: string; NewParam: Integer; const aStatus: string; aAnzahlEtiketten: Integer; const AppVersion, aAppVersion: string; aSetOutAsNd1: Integer; aID: integer = 0): Integer;
   end;
 
 implementation
+
+uses
+  Variants,uException;
 
 {
 *************************************************************************************************************************************************************************************************************************************************** TLaborDaten ****************************************************************************************************************************************************************************************************************************************************
@@ -37,6 +46,43 @@ end;
 procedure TLaborDaten.DataModuleDestroy(Sender: TObject);
 begin
   fWhereSql.Free;
+end;
+
+function TLaborDaten.IU_PruefInOut(const aPI: string; aOutIn: Integer; aTransacZeit: TDatetime; const aTransacGuid, aUserIP: string; aUserID: Integer; const aUserKz: string; NewParam: Integer; const aStatus: string; aAnzahlEtiketten: Integer; const AppVersion, aAppVersion: string; aSetOutAsNd1: Integer; aID: integer = 0): Integer;
+begin
+  try
+    prcIU_wpruef_inout.Parameters.ParamByName('@ID').Value := aID;
+    prcIU_wpruef_inout.Parameters.ParamByName('@PINr').Value := aPI;
+    prcIU_wpruef_inout.Parameters.ParamByName('@OutIn').Value := aOutIn;
+    prcIU_wpruef_inout.Parameters.ParamByName('@TransacZeit').Value := aTransacZeit;
+    prcIU_wpruef_inout.Parameters.ParamByName('@TransacGuid').Value := aTransacGuid;
+    prcIU_wpruef_inout.Parameters.ParamByName('@TransacGuid').Value := aTransacGuid;
+    prcIU_wpruef_inout.Parameters.ParamByName('@UserIP').Value := aUserIP;
+    prcIU_wpruef_inout.Parameters.ParamByName('@UserID').Value := aUserID;
+    prcIU_wpruef_inout.Parameters.ParamByName('@UserKz').Value := aUserKz;
+    prcIU_wpruef_inout.Parameters.ParamByName('@Status').Value := aStatus;
+    prcIU_wpruef_inout.Parameters.ParamByName('@AnzahlEtiketten').Value := aAnzahlEtiketten;
+    prcIU_wpruef_inout.Parameters.ParamByName('@AppVersion').Value := aAppVersion;
+    prcIU_wpruef_inout.Parameters.ParamByName('@SetOutAsNd1').Value := aSetOutAsNd1;
+    result := IU_PruefInOutPrim();
+  except
+    on E:Exception
+    do raise ELadisException.Create('TLaborDaten.IU_PruefInOut');
+  end;
+end;
+
+{{
+Stored-Procedure-Parameter müssen vorher gesetzt werden
+}
+function TLaborDaten.IU_PruefInOutPrim: Integer;
+begin
+  try
+    prcIU_wpruef_inout.ExecProc;
+    result :=  prcIU_wpruef_inout.Parameters.ParamByName('@ReturnID').Value;
+  except
+    on E:Exception
+    do raise ELadisException.Create('TLaborDaten.IU_PruefInOutPrim');
+  end;
 end;
 
 function TLaborDaten.LadeDaten(aQuery: TADOQuery; aID: Integer; aBefundStatus: TBefundStatus; aOutIn: Integer): Boolean;
@@ -138,12 +184,28 @@ end;
 
 procedure TLaborDaten.SetzeBefund(aID: Integer; aBefund: TBefundStatus);
 begin
+  try
+    prcIU_wpruef_inout.Parameters.ParamByName('@ID').Value := aID;
+    prcIU_wpruef_inout.Parameters.ParamByName('@SetOutAsNd1').Value := Integer(aBefund);
+    IU_PruefInOutPrim();
+  except
+    on E:Exception
+    do raise ELadisException.Create('TLaborDaten.SetzeBefund');
+  end;
 end;
 
 
 {$R *.dfm}
 
 end.
+
+
+
+
+
+
+
+
 
 
 
