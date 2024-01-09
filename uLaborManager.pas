@@ -119,6 +119,7 @@ begin
           for I := 0 to mRohFehlerListe.Count - 1
           do begin
             mSplit.DelimitedText := mRohFehlerListe[i];
+
             mFehlerListe.Add('Fehler: ' + mSplit[0]);
           end;//for
           fProtokollPtr.AddFehlerEintraege(mFehlerListe);
