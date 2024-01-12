@@ -2104,10 +2104,9 @@ begin
         // oder in einer Sammel-Email fuer den Kunden versendet werden?
         or (fVersandData.mtVersandMst.FieldByName('EigeneEmail').AsInteger = 0)
         or (fVersandData.mtVersandMst.FieldByName('VersandStatus').AsInteger <> Integer(TPbVersandStatus.pbvsNeu))
-        then
-          // Der Datensatz soll grundsaetzlich NICHT, oder in einer Sammel-Email fuer den Kunden versendet werden.
-          // Datensatz nicht in Liste aufnehmen, sondern gleich zum Naechsten gehen.
-          continue;
+        // Der Datensatz soll grundsaetzlich NICHT, oder in einer Sammel-Email fuer den Kunden versendet werden.
+        // Datensatz nicht in Liste aufnehmen, sondern gleich zum Naechsten gehen.
+        then continue;
 
         // Es geht um die Dateien, die versendet werden sollen.
         // Daher nur die Kunden-Nr. und den Dateinamen als TStringlist-Objekt in die Liste aufnehmen.
