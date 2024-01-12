@@ -4185,13 +4185,12 @@ begin
       then fVersandData.mtVersandMst.GotoBookmark(mBm);
     finally
       fVersandData.mtVersandMst.FreeBookmark(mBm);
-      VersandDatasetDB.Close;
+//      VersandDatasetDB.Close;
     end;
 end;
 
 {{
-procedure SendeDatenFuerKunde.
-aVersandListe.
+procedure SendeDatenFuerKunde
 }
 procedure TPbVersandManager.SendeDatenFuerKunde(aKundeNr: Integer; aKundenNrListe: TStringList; var aMailNr: Integer; aAnzMails: Integer);
 var
@@ -4315,12 +4314,20 @@ begin
         begin
           VersandDatasetDB.Filtered := false;
           // AbschlussDataset.Filter := 'Dateiname = ' + QuotedStr(TPath.GetFileName(fVersendeteDateien[i]));
+          //VersandDatasetDB.Locate('NurDatei',TPath.GetFileName(aVersendeteDateien[I]);
           VersandDatasetDB.Filter := 'NurDatei = ' + QuotedStr(TPath.GetFileName(aVersendeteDateien[I]));
           VersandDatasetDB.Filtered := true;
           VersandDatasetDB.First;
           while not VersandDatasetDB.Eof do
           begin
             fPbVersandDB.UpdateVersandStatus(VersandDatasetDB.FieldByName('ID').AsInteger, TPbVersandStatus.pbvsVersendet);
+            if fVersandData.mtVersandMst.Locate('NurDateiname',VersandDatasetDB.FieldByName('NurDatei').AsString, [])
+            then begin
+              // Der Datensatz ist im Client-Dataset gefunden worden.
+              fVersandData.mtVersandMst.Edit;
+              fVersandData.mtVersandMst.FieldByName('VersandStatus').AsInteger := Integer(TPbVersandStatus.pbvsVersendet);
+              fVersandData.mtVersandMst.Post;
+            end; // if
             VersandDatasetDB.Next;
           end;
         end; // for
@@ -4330,7 +4337,7 @@ begin
         VersandDatasetDB.Filtered := mOrgFiltered;
         VersandDatasetDB.EnableControls;
       end;
-      PruefeStatus([TPbVersandStatus.pbvsVersendet]);
+//      PruefeStatus([TPbVersandStatus.pbvsVersendet]);
     end; // if
 end;
 
@@ -5175,14 +5182,12 @@ begin
   fVersendeteDateien.Clear;
   fVersandZeitPunkte.Clear;
   fKundenListe.Clear;
-  //
   // Setzt fBrukerOrdner, wenn der Pfad in der DB abgelegt ist.
   CheckBrukerOrdner;
   // Problemliste leeren.
   // Wird ggfs. in "ErstelleEinzelEmailVersandListe" bzw. "ErstelleSammelVersandListe" gefuellt;
   ErstelleEinzelEmailVersandListe;
   ErstelleSammelVersandListe;
-
   // Gibt es Versanddaten?
   if (EinzelEmailVersandListe.Count <= 0) and (fSammelListe.Count <= 0)
   then begin
@@ -5190,13 +5195,11 @@ begin
     LadisMessage('Es gibt nichts zum Versenden!');
     exit;
   end;
-
   // Es gibt Versanddaten.
   for I := 0 to fSammelListe.Count - 1
   do SucheZusatzEmailAdressen(TStringList(fSammelListe.Objects[I]));
 
   SucheZusatzEmailAdressen(EinzelEmailVersandListe);
-
   // Nach Kunden-Nr. sortieren
   EinzelEmailVersandListe.Sort;
   // Nach Kunden-Nr. sortieren
@@ -5205,6 +5208,7 @@ begin
   fAnzMails := EinzelEmailVersandListe.Count + fSammelListe.Count;
   mMailNr := 0;
   fOutlook := TOutlookApplication.Create(Application);
+
   if (fOutlook.ActiveWindow = nil) then
   begin
     mMustLogOff := true;
