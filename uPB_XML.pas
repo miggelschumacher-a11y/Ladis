@@ -380,8 +380,8 @@ begin
       mKundePI := TKundePI(fKundePI_Liste.Objects[i]);
       mXml.Active:=True;
       mXml.Options:= mXml.Options + [doNodeAutoIndent];//!
-      mXml.Version := '1.0';
-      mXml.Encoding := 'ISO-8859-1';
+//      mXml.Version := '1.0';
+//      mXml.Encoding := 'ISO-8859-1';
       // PI
       mNode_PI := mXml.AddChild ('PINUMBER');
       mNode_PI.Attributes['ID']:= PI;
@@ -449,6 +449,7 @@ begin
         mPB_Node.ChildValues ['INTERPRETATION']:= mPruefbericht.Interpretation;
         mPB_Node.ChildValues ['SCIENTIST']:= mPruefbericht.Scientist;
       end;
+      mXml.XML.Insert(0,'<?xml version="1.0" encoding="ISO-8859-1"?>');
       Speichern(mXml,mKundePI, mPB_Nummern);
     end;//for
   finally
@@ -523,6 +524,7 @@ begin
         mNode_Kunde.ChildValues ['FAX']:= mKundePI.Fax;
         // PI
         mNode_PI_Number := mNode_PB.AddChild ('PINUMBER');
+//        mNode_PI_Number.Attributes['ID']:= PI;
         mNode_PI_Number.ChildValues ['PRODUCT']:= Produkt;
         mNode_PI_Number.ChildValues ['DESCRIPTION1']:= Description1;
         mNode_PI_Number.ChildValues ['DESCRIPTION2']:= Description2;

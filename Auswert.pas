@@ -3292,7 +3292,7 @@ var
   // MS: 21.02.2019
   // Zur Bestimmung, ob die PB einer PI in
   // einer XML-Datei zusammengefasst werden
-  mPBproPI_XML : Boolean;
+  mPBproPI_XML_Sammeln : Boolean;
   mPB_perFTP : Boolean;
   mPbKorrNr : Byte;
   mSammelPB : TStringlist;
@@ -3311,7 +3311,7 @@ var
   mPI64 : Int64;
 begin
   mOkNevis := false;
-  mPBproPI_XML := false;
+  mPBproPI_XML_Sammeln := false;
   mMerkSeite := aAktuelleSeite;
   PollenStl:=TStringlist.Create;
   //BeurteilungStl := TStringlist.Create;
@@ -3403,7 +3403,7 @@ begin
     end;
 
     // Zur Bestimmung, wie das evt. zu erstellende XML generiert wird.
-    mPBproPI_XML := KuSatz.EinXML;
+    mPBproPI_XML_Sammeln := KuSatz.EinXML;
     mPB_perFTP := Kusatz.PB_PerFTP;
     mPbKorrNr := PSatz.PbKorrNr;
 
@@ -4952,7 +4952,7 @@ begin
           Xml.Active:=True;
           Xml.Options:= Xml.Options + [doNodeAutoIndent];//!
 
-          if mPBproPI_XML then
+          if mPBproPI_XML_Sammeln then
           begin
             // Sollen die XML-Daten per FTP versendet werden?
             if mPB_perFTP  then
@@ -4965,71 +4965,71 @@ begin
                 // (siehe TProbeEin.EntfernePIausVersandDaten)
                 Send_FTP_PruefItem(mFTP_PruefResult);
               end;
+            end;//if
 
-              mSammelPB.Clear;
-              mSammelPB.Values['PI'] := xmlPiNumber;
-              mSammelPB.Values['Produkt'] := xmlPiNumberProduct;
-              mSammelPB.Values['Description1'] := Trim(xmlPiNumberDescription1);
-              mSammelPB.Values['Description2'] := '';
-              mSammelPB.Values['RcvDatum'] := DateFormat(xmlPiNumberReceivedData);
-              mSammelPB.Values['RcvVia'] := xmlPiNumberReceivedVia;
-              mSammelPB.Values['RcvTemperatur'] := xmlPiNumberReceivedTemperature;
-              mSammelPB.Values['RcvStored'] := '';
-              mSammelPB.Values['RcvPackaging'] := xmlPiNumberReceivedPackaging;
-              mSammelPB.Values['RcvQuantity'] := xmlPiNumberReceivedQuantity;
-              mSammelPB.Values['RcvSeal'] := xmlPiNumberReceivedSeal;
-              mSammelPB.Values['KundeNr'] := xmlClientId;
-              mSammelPB.Values['Name'] := xmlClientName;
-              mSammelPB.Values['Adresse1'] := xmlClientAddress1;
-              mSammelPB.Values['Adresse2'] := xmlClientAddress2;
-              mSammelPB.Values['Strasse'] := xmlClientStreet;
-              mSammelPB.Values['Plz'] := xmlClientPostalCode;
-              mSammelPB.Values['Stadt'] := xmlClientCity;;
-              mSammelPB.Values['Email'] := xmlClientEmail;
-              mSammelPB.Values['Fax'] := xmlClientFax;
-              mSammelPB.Values['FTP_Versand'] :=  BoolToStr(mPB_perFTP, true);
-              mSammelPB.Values['PB_ID'] := xmlPbId;
-              mSammelPB.Values['KorrNr'] := IntToStr(mPbKorrNr);
-              mSammelPB.Values['PB_Datum'] := DateFormat(xmlDate);
-              mSammelPB.Values['Nummer'] := Copy(xmlPbId, Length(xmlPbId)-4+1, 4);
-              mSammelPB.Values['PA_Nummer'] := xmlPaNumber;
-              mSammelPB.Values['ClientOrder'] := xmlClientOrder;
-              mXmlParameterSendEx := TStringlist.Create;
-              mXmlParameterSendEx.AddStrings(mXmlParameterEx);
-              mSammelPB.AddObject('ResultsParameter',mXmlParameterSendEx);
-              xmlInterpretation := StringReplace(xmlInterpretation, '[[[', '<', [rfReplaceAll, rfIgnoreCase]);
-              xmlInterpretation := StringReplace(xmlInterpretation, ']]]', '>', [rfReplaceAll, rfIgnoreCase]);
-              xmlInterpretation := StringReplace(xmlInterpretation, #13#10, '', [rfReplaceAll, rfIgnoreCase]);
-              mSammelPB.Values['Interpretation'] := Trim(xmlInterpretation);
-              mSammelPB.Values['Scientist'] := '';
-              if (UnterschriftStl<>nil) and (UnterschriftStl.Count>0) then
-              begin
-                mSammelPB.Values['Scientist'] := UnterschriftStl[0];
-              end;
-              mSammelPB.Values['XmlPath'] := xmlPathEx;
-              if mPB_perFTP then
-                mSammelPB.Values['XmlPathKunde'] := ''
-              else
-                mSammelPB.Values['XmlPathKunde'] := xmlPathNachKundeEx;
-              mSammelPB.Values['AnalyseID'] := Copy(xmlAnalysisId, 2, length(xmlAnalysisId)-2);
-              mSammelPB.Values['AnalyseLangID'] := xmlAnalysisId;
-              mSammelPB.Values['AnalyseBeschreibung'] := xmlAnalysisDescription;
-              mSammelPB.Values['AnalyseKurzText'] := xmlAnalysisKurzText;
-              mSammelPB.Values['AnalyseStart'] := DateFormat(xmlAnalysisStart);
-              mSammelPB.Values['AnalyseEnde'] := DateFormat(xmlAnalysisEnd);
-              for x := 0 to Screen.FormCount-1
-                // Es muss gewartet werden bis die Nachricht verarbeitet worden ist.
-                // Daher SendMessage verwenden!
-                // MS 08.03.2019
-                // Das Ziel von SendMessage ist "probe2.pas", denn dort läuft die Schleife,
-                // die die Routine, in der wir uns hier befinden, aufruft.
-                // Die Empfangs-Methode in "probe2.pas" sammelt die Daten.
-                // Nach Durchlauf, der oben erwähnten Schleife, werden die gesammelten
-                // Daten mit dem Status "nicht_versendet" in die SQL-DB geschrieben.
-                // Der eigentliche Versand erfolgt später.
-                // Siehe in probe2.pas -> FPI_XML_Data.ErstelleXML02
-              do SendMessage(Screen.Forms[x].Handle,cOnPB_DataSent,Integer(mSammelPB),Integer(PChar(xmlPiNumber)));
+            mSammelPB.Clear;
+            mSammelPB.Values['PI'] := xmlPiNumber;
+            mSammelPB.Values['Produkt'] := xmlPiNumberProduct;
+            mSammelPB.Values['Description1'] := Trim(xmlPiNumberDescription1);
+            mSammelPB.Values['Description2'] := '';
+            mSammelPB.Values['RcvDatum'] := DateFormat(xmlPiNumberReceivedData);
+            mSammelPB.Values['RcvVia'] := xmlPiNumberReceivedVia;
+            mSammelPB.Values['RcvTemperatur'] := xmlPiNumberReceivedTemperature;
+            mSammelPB.Values['RcvStored'] := '';
+            mSammelPB.Values['RcvPackaging'] := xmlPiNumberReceivedPackaging;
+            mSammelPB.Values['RcvQuantity'] := xmlPiNumberReceivedQuantity;
+            mSammelPB.Values['RcvSeal'] := xmlPiNumberReceivedSeal;
+            mSammelPB.Values['KundeNr'] := xmlClientId;
+            mSammelPB.Values['Name'] := xmlClientName;
+            mSammelPB.Values['Adresse1'] := xmlClientAddress1;
+            mSammelPB.Values['Adresse2'] := xmlClientAddress2;
+            mSammelPB.Values['Strasse'] := xmlClientStreet;
+            mSammelPB.Values['Plz'] := xmlClientPostalCode;
+            mSammelPB.Values['Stadt'] := xmlClientCity;;
+            mSammelPB.Values['Email'] := xmlClientEmail;
+            mSammelPB.Values['Fax'] := xmlClientFax;
+            mSammelPB.Values['FTP_Versand'] :=  BoolToStr(mPB_perFTP, true);
+            mSammelPB.Values['PB_ID'] := xmlPbId;
+            mSammelPB.Values['KorrNr'] := IntToStr(mPbKorrNr);
+            mSammelPB.Values['PB_Datum'] := DateFormat(xmlDate);
+            mSammelPB.Values['Nummer'] := Copy(xmlPbId, Length(xmlPbId)-4+1, 4);
+            mSammelPB.Values['PA_Nummer'] := xmlPaNumber;
+            mSammelPB.Values['ClientOrder'] := xmlClientOrder;
+            mXmlParameterSendEx := TStringlist.Create;
+            mXmlParameterSendEx.AddStrings(mXmlParameterEx);
+            mSammelPB.AddObject('ResultsParameter',mXmlParameterSendEx);
+            xmlInterpretation := StringReplace(xmlInterpretation, '[[[', '<', [rfReplaceAll, rfIgnoreCase]);
+            xmlInterpretation := StringReplace(xmlInterpretation, ']]]', '>', [rfReplaceAll, rfIgnoreCase]);
+            xmlInterpretation := StringReplace(xmlInterpretation, #13#10, '', [rfReplaceAll, rfIgnoreCase]);
+            mSammelPB.Values['Interpretation'] := Trim(xmlInterpretation);
+            mSammelPB.Values['Scientist'] := '';
+            if (UnterschriftStl<>nil) and (UnterschriftStl.Count>0) then
+            begin
+              mSammelPB.Values['Scientist'] := UnterschriftStl[0];
             end;
+            mSammelPB.Values['XmlPath'] := xmlPathEx;
+            if mPB_perFTP then
+              mSammelPB.Values['XmlPathKunde'] := ''
+            else
+              mSammelPB.Values['XmlPathKunde'] := xmlPathNachKundeEx;
+            mSammelPB.Values['AnalyseID'] := Copy(xmlAnalysisId, 2, length(xmlAnalysisId)-2);
+            mSammelPB.Values['AnalyseLangID'] := xmlAnalysisId;
+            mSammelPB.Values['AnalyseBeschreibung'] := xmlAnalysisDescription;
+            mSammelPB.Values['AnalyseKurzText'] := xmlAnalysisKurzText;
+            mSammelPB.Values['AnalyseStart'] := DateFormat(xmlAnalysisStart);
+            mSammelPB.Values['AnalyseEnde'] := DateFormat(xmlAnalysisEnd);
+            for x := 0 to Screen.FormCount-1
+              // Es muss gewartet werden bis die Nachricht verarbeitet worden ist.
+              // Daher SendMessage verwenden!
+              // MS 08.03.2019
+              // Das Ziel von SendMessage ist "probe2.pas", denn dort läuft die Schleife,
+              // die die Routine, in der wir uns hier befinden, aufruft.
+              // Die Empfangs-Methode in "probe2.pas" sammelt die Daten.
+              // Nach Durchlauf, der oben erwähnten Schleife, werden die gesammelten
+              // Daten mit dem Status "nicht_versendet" in die SQL-DB geschrieben.
+              // Der eigentliche Versand erfolgt später.
+              // Siehe in probe2.pas -> FPI_XML_Data.ErstelleXML02
+            do SendMessage(Screen.Forms[x].Handle,cOnPB_DataSent,Integer(mSammelPB),Integer(PChar(xmlPiNumber)));
           end
           else
           begin

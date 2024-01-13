@@ -97,6 +97,7 @@ begin
     end;
   end;
 
+
   if aSendMessage then
   begin
     PostMessage(MsgWin, cOnKundeSelected,Integer(fKundeSelectQuery),0);
