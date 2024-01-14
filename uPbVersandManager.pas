@@ -89,7 +89,7 @@ type
       {{
       Field fKundenListe.
       }
-      fKundenListe: TStringList;
+      fKundenListe: TStringListEx;
       fAbbruch: Boolean;
       fPbVersandDB: TPbVersandDB;
       fVersandDatasetDB: TDataSet;
@@ -639,7 +639,7 @@ begin
   fVersandData := TVersandData.Create(nil);
   fProgressbarData := TProgressbarHelper.Create(Integer(Self),DurchsuchenAbbrechen);
   fSammelListe := TStringListEx.Create();
-  fKundenListe := TStringList.Create();
+  fKundenListe := TStringListEx.Create();
   fKundenListe.Sorted := true;
   fKundenListe.Duplicates := TDuplicates.dupIgnore;
   fPbVersandDB := TPbVersandDB.Create(aConnection);
@@ -1540,7 +1540,8 @@ begin
           '', // Bemerkung
           VersandDatasetDB.FieldByName('Ulfd').AsInteger,
           fPbVersandDB.Genehmigt(TPbVersand.StaticGetPB(VersandDatasetDB.FieldByName('PB').AsString),
-                                 mVersion.PbVersionInt)
+                                 mVersion.PbVersionInt),
+          TFormularTyp(VersandDatasetDB.FieldByName('FormularTyp').AsInteger)
           );
         mSuchListe.Clear;
       end; // if
@@ -2095,8 +2096,8 @@ Falls auch das zutrifft, wird ein Eintrag in EinzelEmailVersandListe erzeugt.
 
 Das Zusammenstellen der Dateinamen erfolgt über drei Stringlisten, die hierarchisch miteinander verbunden sind.
 Die erste enthält die Kundennummern -> EinzelEmailVersandListe.
-Die nächste (mPbMitVersionListe), die in der Objektliste von EinzelEmailVersandListe angehängt ist,
-enthält die PB-Nummern mit der Versions-Nr, die zu dem jeweiligen Kunden gehören.
+Die nächste (mPB_PDF_Liste), die in der Objektliste von EinzelEmailVersandListe angehängt ist,
+enthält die PB-PDF, die zu dem jeweiligen Kunden gehören.
 Dann folgt die Liste mit den Dateinamen (mPbDateiListe), die zu der jeweiligen PB-Nummer gehören.
 Diese Liste ist in der Objektliste von mPbMitVersionListe angehängt.
 }
@@ -2106,21 +2107,27 @@ var
 //  mDateinamen: TStringList;
   mKundenNrListIndex: integer;
 //  mKundenNrListe: TStringList;
-  // PbMitVersionListe
-  mPbMitVersionListe: TStringlistEx;
-  mPbMitVersionListIndex: integer;
+  // PB_PDF_Liste
+  mPB_PDF_Liste: TStringlistEx;
+  mPB_PDF_ListIndex: integer;
   // PbDateiListe
-  mPbDateiListe: TStringlist;
-  mPbDateiListIndex: integer;
+  mZusatzDateiListe: TStringlist;
+  mZusatzDateiListIndex: integer;
+  // PbMitVersionListe
+  mPbMitVersionListe: TPbVersandListe;
+  mPbMitVersionListIndex: integer;
+
   mDateiname: string;
   mDateiExtractList: TPbVersandListe;
+  mPbMitVersionPtr: IPbVersand; //IProbenAnalyse;
+  mPbDateiVersandPtr: IPbVersand; //IProbenAnalyse;
+  I,j: Integer;
 begin
-  VersandListe.SortDatei;
-  //mEinzelVersandListe:= nil;
   EinzelEmailVersandListe.Clear;
   mBm := fVersandData.mtVersandMst.Bookmark;
   fVersandData.mtVersandMst.DisableControls;
   mDateiExtractList:= TPbVersandListe.Create;
+  mPbMitVersionListe:= TPbVersandListe.Create;
   try
     fVersandData.mtVersandMst.First;
     while not fVersandData.mtVersandMst.Eof
@@ -2131,104 +2138,84 @@ begin
         // oder in einer Sammel-Email fuer den Kunden versendet werden?
         or (fVersandData.mtVersandMst.FieldByName('EigeneEmail').AsInteger = 0)
         or (fVersandData.mtVersandMst.FieldByName('VersandStatus').AsInteger <> Integer(TPbVersandStatus.pbvsNeu))
+        or (fVersandData.mtVersandMst.FieldByName('FormularTyp').AsInteger <> Integer(TFormularTyp.ftPruefberichtPDF))
         // Der Datensatz soll grundsaetzlich NICHT, oder in einer Sammel-Email fuer den Kunden versendet werden.
         // Datensatz nicht in Liste aufnehmen, sondern gleich zum Naechsten gehen.
         then continue;
 
-        // EinzelEmailVersandListe ist die erste Liste in Hierarchie.
+        // EinzelEmailVersandListe ist die erste Liste in der Hierarchie.
         // Die Kundennummer ist Schlüssel.
         mKundenNrListIndex := EinzelEmailVersandListe.IndexOf(fVersandData.mtVersandMst.FieldByName('KundeNr').AsString);
         if(mKundenNrListIndex < 0)
         then begin
           // Die Kunden-Nr. ist noch nicht in der Liste
-          // Dann ist auch noch keine PB-Nummern-Liste für den Kunden vorhanden
-          // Liste für die PB-Nummern erzeugen
-          mPbMitVersionListe := TStringlistEx.Create();
-          mPbMitVersionListe.Sorted := true;
+          // Dann ist auch noch keine PB-PDF-Liste für den Kunden vorhanden
+          // Liste für die PB-PDF erzeugen
+          mPB_PDF_Liste := TStringlistEx.Create();
+          mPB_PDF_Liste.Sorted := true;
           mKundenNrListIndex := EinzelEmailVersandListe.AddObject(fVersandData.mtVersandMst.FieldByName('KundeNr').AsString,
-                                                                  // Leere PB-Nummern-Liste anhängen
-                                                                  mPbMitVersionListe
+                                                                  // Leere PB-PDF-Liste anhängen
+                                                                  mPB_PDF_Liste
                                                                   );
         end
-        else begin
-          // Die Kunden-Nr. ist schon in der Liste
-          // Die Liste mit den PB-Nummern für die Kunden-Nr holen.
-          // Die Liste muss vorhanden.
-          mPbMitVersionListe := TStringlistEx(EinzelEmailVersandListe.Objects[mKundenNrListIndex]);
-        end;//if
+        // Die Kunden-Nr. ist schon in der Liste
+        // Die Liste mit den PB-PDF für die Kunden-Nr holen.
+        // Die Liste muss vorhanden.
+        else mPB_PDF_Liste := TStringlistEx(EinzelEmailVersandListe.Objects[mKundenNrListIndex]);
 
         mDateiname := LokalOut + TPath.GetFileName(fVersandData.mtVersandMst.FieldByName('Datei').AsString);
+
+        mPB_PDF_ListIndex := mPB_PDF_Liste.IndexOf(mDateiname);
+        if(mPB_PDF_ListIndex = -1)
+        then begin
+          mZusatzDateiListe := TStringlist.Create;
+          mZusatzDateiListe.Sorted := true;
+          mZusatzDateiListe.Duplicates := TDuplicates.dupIgnore;
+          mPB_PDF_Liste.AddObject(mDateiname,mZusatzDateiListe);
+        end
+        else mZusatzDateiListe := TStringList(mPB_PDF_Liste.Objects[mPB_PDF_ListIndex]);
+
         mDateiExtractList.Clear;
-        VersandListe.FindDatei(mDateiname,
-                               mDateiExtractList,
-                               true);
+        // Sucht nach allen Einträgen mit dem Dateiname "mDateiname"
+        VersandListe.FindDatei(mDateiname, mDateiExtractList);
 
         if(mDateiExtractList.Count = 0)
         then continue;
 
- //       fVersandData.mtVersandDtl.First;
-//        while not fVersandData.mtVersandDtl.Eof
-//        do begin
-//          try
-            // Jetzt die PB-Nummer suchen
-            mPbMitVersionListIndex := mPbMitVersionListe.IndexOf(fVersandData.mtVersandDtl.FieldByName('PbMitVersion').AsString);
-            if(mPbMitVersionListIndex < 0)
-            then begin
-              // Die PB-Nummer ist nicht in der Liste
-              mPbDateiListe:= TStringlist.Create();
-              mPbDateiListe.Sorted := true;
-              mPbMitVersionListIndex := mPbMitVersionListe.AddObject(fVersandData.mtVersandDtl.FieldByName('PbMitVersion').AsString,
-                                                                     // Leere Datei-Namen-Liste anhängen
-                                                                     mPbDateiListe);
+        VersandListe.SortPB_MitVersion;
+        for I := 0 to mDateiExtractList.Count - 1
+        do begin
+          mPbDateiVersandPtr:= IPbVersand(mDateiExtractList[i]);
 
-            end;//if
+          mPB_PDF_ListIndex := mPB_PDF_Liste.IndexOf(mDateiname);
+          if(mPB_PDF_ListIndex < 0)
+          // Das PB-PDF ist nicht in der Liste
+          then mPB_PDF_ListIndex := mPB_PDF_Liste.Add(mDateiname);
 
-            mDateiname := LokalOut + TPath.GetFileName(fVersandData.mtVersandMst.FieldByName('Datei').AsString);
-            // Datei-Liste aus dem TStringlist-Object des PB-Nummern-Elements holen.
-            mPbDateiListe := TStringList(mPbMitVersionListe.Objects[mPbMitVersionListIndex]);
-            // In der Datei-Liste Liste nach dem Dateinamen suchen
-            mPbDateiListIndex := mPbDateiListe.IndexOf(mDateiname);
-            if(mPbDateiListIndex < 0)
-            then begin
-              // Der Dateiname ist nicht in der Liste
-              mPbDateiListe.Add(mDateiname);
-            end;//if
-//          finally
-//            fVersandData.mtVersandDtl.Next;
-//          end;
-//        end;//while
+          mPbMitVersionListe.Clear;
+          VersandListe.FindPB(mPbDateiVersandPtr.PbMitVersion,
+                              mPbMitVersionListe,
+                              true //sortiert
+                              );
 
+          for j := 0 to mPbMitVersionListe.Count-1
+          do begin
+            mPbMitVersionPtr := IPbVersand(mPbMitVersionListe[j]);
 
-        // Es geht um die Dateien, die versendet werden sollen.
-        // Daher nur die Kunden-Nr. und den Dateinamen als TStringlist-Objekt in die Liste aufnehmen.
-//        mDateinamen := TStringList.Create;
-//        mDateinamen.Add(LokalOut + TPath.GetFileName(fVersandData.mtVersandMst.FieldByName('Datei').AsString));
+            if(mPbMitVersionPtr.FormularTyp = TFormularTyp.ftPruefberichtPDF)
+            then continue;
 
-        //EinzelEmailVersandListe.Objects.
-        //mEinzelVersandListe := TPbVersandListe.Create();
-        // smPbMitVersionListe: TTStringlist;
-//  mtVersandDtl['MasterRef'] := mtVersandMstID.AsInteger;
-//  mtVersandDtl['PI'] := aPI;
-//  mtVersandDtl['PB'] := aPbNr;
-//  mtVersandDtl['PbMitVersion'] := aPbMitVersion;
-//  mtVersandDtl['AnalyseNr'] := aAnalyse;
-//  mtVersandDtl['AnalyseName'] := aAnalyseName;
-//  mtVersandDtl['KundeNr'] := aKundeNr;
-//  mtVersandDtl['Bemerkung'] := aBemerkung;
-//  mtVersandDtl['BemerkungPbWesen'] := aBemerkungPbWesen;
-//  mtVersandDtl['Ulfd'] := aUlfd;
-//  mtVersandDtl['Genehmigt'] := Integer(aGenehmigt);
+            mZusatzDateiListe.Add(mPbMitVersionPtr.Datei);
+          end;//for
+        end;//for
 
-
-        // Kunde merken
-        // Die Liste ignoriert doppelte Eintraege, so dass jeder Kunde nur einmal aufgenommen wird.
         fKundenListe.Add(fVersandData.mtVersandMst.FieldByName('KundeNr').AsString);
-
       finally
         fVersandData.mtVersandMst.Next;
       end;
     end; // while
   finally
+    mPbMitVersionListe.Free;
     mDateiExtractList.Free;
     fVersandData.mtVersandMst.GotoBookmark(mBm);
     fVersandData.mtVersandMst.EnableControls;
@@ -2397,7 +2384,6 @@ end;
 
 function TPbVersandManager.ExcelDatenCheck(const aDatei: string; aPbListe: TStringList): Boolean;
 begin
-  // result := not IsDateiInListe(aDatei)and IsPbInListe(aPbListe);
   result := not IsDateiInListe(aDatei) and IsPbInListe(aPbListe);
 end;
 
@@ -3183,8 +3169,8 @@ begin
     for I := 0 to aPbListe.Count - 1 do
     begin
       if fVersandData.PbVersandListe.FindPB(aPbListe[I], mFindList)
-      or fBackupVersandList.FindPB(aPbListe[I], mFindList) then
-      begin
+      or fBackupVersandList.FindPB(aPbListe[I], mFindList)
+      then begin
         result := true;
         exit;
       end; // if
@@ -3244,9 +3230,7 @@ begin
         mLadisKunde := mKunde.LadisKunde;
         GetStlFromBuffer(mLadisKunde.BerichtPdfEmail,Sizeof(mLadisKunde.BerichtPdfEmail), mTmpListe);
         if not TEmail.StaticExtractEmailAdressen(mTmpListe.Text, aEmailAdressen)
-        then
-          TEmail.StaticExtractEmailAdressen(Strip(mLadisKunde.eMail),
-            aEmailAdressen);
+        then TEmail.StaticExtractEmailAdressen(Strip(mLadisKunde.eMail),aEmailAdressen);
       end;
     finally
       mTmpListe.Free;
@@ -4463,24 +4447,26 @@ begin
       for I := 0 to aDateien.Count - 1 do
       begin
         if not fVersandData.PbVersandListe.FindDatei(aDateien[I], mPbDateiListe)
-        then
-          continue;
+        then continue;
 
+Problem
         for j := 0 to mPbDateiListe.Count - 1 do
         begin
-          if not TryStrToInt(mPbDateiListe[j].Analyse, mAnalyseNr) then
-            raise EPbVersandManager.CreateFmt('SetzeVersandStatus -> Datei "%s" --- Analysen-Nr. "%s" ist ungültig!',[aDateien[I], mPbDateiListe[j].Analyse]);
+          if not TryStrToInt(mPbDateiListe[j].Analyse, mAnalyseNr)
+          then raise EPbVersandManager.CreateFmt('SetzeVersandStatus -> Datei "%s" --- Analysen-Nr. "%s" ist ungültig!',[aDateien[I], mPbDateiListe[j].Analyse]);
 
           case aVersandStatus of
             TPbVersandStatus.pbvsVersendet:
               TPerformanceInfoData.StaticErstelleZeitpunktVersand(mPbDateiListe[j].PI,
-                                                                  mAnalyseNr, mPbDateiListe[j].ULfd,
+                                                                  mAnalyseNr,
+                                                                  mPbDateiListe[j].ULfd,
                                                                   mZeitpunkt,
                                                                   fConnection);
 
             TPbVersandStatus.pbvsFertigFuerVersand:
               TPerformanceInfoData.StaticErstelleZeitpunktFertigfuerVersand(mPbDateiListe[j].PI,
-                                                                            mAnalyseNr,mPbDateiListe[j].ULfd,
+                                                                            mAnalyseNr,
+                                                                            mPbDateiListe[j].ULfd,
                                                                             mZeitpunkt,
                                                                             fConnection);
           end; // case
@@ -5278,13 +5264,19 @@ procedure Versenden.
 }
 procedure TPbVersandManager.Versenden;
 var
-  I, mMailNr: Integer;
+  I,j,k, mMailNr: Integer;
   mKundeNr: Int64;
   mIndex: Integer;
   mSentItem: OleVariant;
   mWaitHandle: THandle;
   mOutFolder, mSentFolder: outlook2000.MAPIFolder;
   mMustLogOff: Boolean;
+  mPB_PDF_Liste: TStringListEx;
+  //mPbListIndex: integer;
+  //mPbDateiListPtr: TStringList;
+  mHilfsDateiListe: TStringList;
+  mHilfsKundenListe: TStringListEx;
+  mZusatzDateiListPtr: TStringList;
 begin
   fPbVersandFehler.Clear;
   mMustLogOff := false;
@@ -5350,14 +5342,36 @@ begin
                                       end
                                       );
 
+  mHilfsKundenListe := TStringListEx.Create;
   try
     for I := 0 to fKundenListe.Count - 1 do
     begin
       TryStrToInt64(fKundenListe[I], mKundeNr);
-      SendeDatenFuerKunde(mKundeNr, EinzelEmailVersandListe, mMailNr, fAnzMails);
       SendeDatenFuerKunde(mKundeNr, fSammelListe, mMailNr, fAnzMails);
     end; // for
+
+    //
+    for I := 0 to EinzelEmailVersandListe.Count - 1 do
+    begin
+      TryStrToInt64(EinzelEmailVersandListe[I], mKundeNr);
+      mPB_PDF_Liste := TStringlistEx(EinzelEmailVersandListe.Objects[i]);
+      for j := 0 to mPB_PDF_Liste.Count - 1
+      do begin
+        mHilfsDateiListe:= TStringList.Create;
+        mHilfsDateiListe.Add(mPB_PDF_Liste[j]);
+
+        mZusatzDateiListPtr := TStringlist(mPB_PDF_Liste.Objects[j]);
+        for k := 0 to mZusatzDateiListPtr.Count - 1
+        do mHilfsDateiListe.Add(mZusatzDateiListPtr[k]);
+
+        mHilfsKundenListe.AddObject(IntToStr(mKundeNr),mHilfsDateiListe);
+        SendeDatenFuerKunde(mKundeNr, mHilfsKundenListe, mMailNr, fAnzMails);
+        mHilfsKundenListe.Clear;
+      end;//for
+    end; // for
   finally
+    mHilfsKundenListe.Free;
+
     if mMustLogOff then
     begin
       fMapiNamespace.Logoff;

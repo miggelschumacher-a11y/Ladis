@@ -64,6 +64,7 @@ type
     mtVersandMstNotizVorhanden: TSmallintField;
     mtVersandMstAlleNotizen: TBlobField;
     mtVersandMstVereinbarungen: TMemoField;
+    mtVersandMstFormularTyp: TSmallintField;
     procedure DataModuleCreate(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
     procedure mtVersandMstNewRecord(DataSet: TDataSet);
@@ -83,7 +84,7 @@ type
   private
     fPbVersandListe: TPbVersandListe;
   public
-    procedure FuelleDatasets(const aKomplettDatei: string; aKundeNr: Integer; const aKundeName: string; aStatus: TPbVersandStatus; aEigeneMail: Integer; aPI, aPbNr: LongWord; const aPbMitVersion: string; aAnalyse: Integer; const aAnalyseName, aBemerkungPbWesen: string; aOk: Integer; const aBemerkung: string; aUlfd: Integer; aGenehmigt: Boolean);
+    procedure FuelleDatasets(const aKomplettDatei: string; aKundeNr: Integer; const aKundeName: string; aStatus: TPbVersandStatus; aEigeneMail: Integer; aPI, aPbNr: LongWord; const aPbMitVersion: string; aAnalyse: Integer; const aAnalyseName, aBemerkungPbWesen: string; aOk: Integer; const aBemerkung: string; aUlfd: Integer; aGenehmigt: Boolean; aFormularTyp: TFormularTyp);
     procedure AddInVersandliste(aProbe: TProbe; aPruefsatzIndex: Integer; const aDatei, aPbVersion: string; aOk: Boolean; aFormularTyp: TFormularTyp);
     procedure SetAlleEigeneEmail(aStatus: Boolean);
     procedure SetAlleOk(aStatus: Boolean);
@@ -224,7 +225,7 @@ begin
   end;
 end;
 
-procedure TVersandData.FuelleDatasets(const aKomplettDatei: string; aKundeNr: Integer; const aKundeName: string; aStatus: TPbVersandStatus; aEigeneMail: Integer; aPI, aPbNr: LongWord; const aPbMitVersion: string; aAnalyse: Integer; const aAnalyseName, aBemerkungPbWesen: string; aOk: Integer; const aBemerkung: string; aUlfd: Integer; aGenehmigt: Boolean);
+procedure TVersandData.FuelleDatasets(const aKomplettDatei: string; aKundeNr: Integer; const aKundeName: string; aStatus: TPbVersandStatus; aEigeneMail: Integer; aPI, aPbNr: LongWord; const aPbMitVersion: string; aAnalyse: Integer; const aAnalyseName, aBemerkungPbWesen: string; aOk: Integer; const aBemerkung: string; aUlfd: Integer; aGenehmigt: Boolean; aFormularTyp: TFormularTyp);
 var
   mPng : TPngImage;
   mImageStream : TMemoryStream;
@@ -238,6 +239,7 @@ begin
     mtVersandMst['VersandStatus'] := Integer(aStatus);
     mtVersandMst['Ok'] := aOk;
     mtVersandMst['EigeneEmail'] := aEigeneMail;
+    mtVersandMst['FormularTyp'] := aFormularTyp;
     mtVersandMst.Post;
   end;
 
@@ -429,7 +431,8 @@ begin
                    Integer(mPbVersand.Ok),
                    mPbVersand.Bemerkung,
                    mPbVersand.ULfd,
-                   mPbVersand.Genehmigt
+                   mPbVersand.Genehmigt,
+                   mPbVersand.FormularTyp
                    );
     mPbVersand.DataRowID := mtVersandMstID.AsInteger;
   end; //for
@@ -442,6 +445,8 @@ end;
 {$R *.dfm}
 
 end.
+
+
 
 
 
