@@ -1779,7 +1779,7 @@ begin
       mMail.ConnectTo(mMailItem);
 
       mMail.Tag := Integer(aDateien);
-      SetzeVersandStatus(aDateien, TPbVersandStatus.pbvsFertigFuerVersand);
+//      SetzeVersandStatus(aDateien, TPbVersandStatus.pbvsFertigFuerVersand);
 
       // Anhaenge
       DoInfo(procedure
@@ -4439,19 +4439,34 @@ procedure TPbVersandManager.SetzeVersandStatus(aDateien: TStringList; aVersandSt
     mZeitpunkt: TDatetime;
     mPbDateiListe: TPbVersandListe;
     I, j, mAnalyseNr: Integer;
+    mControlList: TStringlist;
+    s :string;
 begin
     fVersandData.PbVersandListe.SortDatei;
     mZeitpunkt := now;
+    mControlList:= TStringlist.Create;
+    mControlList.Sorted := true;
+    mControlList.Duplicates := TDuplicates.dupIgnore;
     mPbDateiListe := TPbVersandListe.Create;
+    fVersandData.PbVersandListe.SortDatei;
     try
       for I := 0 to aDateien.Count - 1 do
       begin
-        if not fVersandData.PbVersandListe.FindDatei(aDateien[I], mPbDateiListe)
+        if not fVersandData.PbVersandListe.FindDatei(aDateien[I],
+                                                     mPbDateiListe,
+                                                     true //sortiert
+                                                     )
         then continue;
 
-Problem
         for j := 0 to mPbDateiListe.Count - 1 do
         begin
+          s := IntToStr(mPbDateiListe[j].PI) + IntToStr(mAnalyseNr) + IntToStr(mPbDateiListe[j].ULfd) ;
+
+          if(mControlList.IndexOf(s) > -1)
+          then continue;
+
+          mControlList.Add(s);
+
           if not TryStrToInt(mPbDateiListe[j].Analyse, mAnalyseNr)
           then raise EPbVersandManager.CreateFmt('SetzeVersandStatus -> Datei "%s" --- Analysen-Nr. "%s" ist ungültig!',[aDateien[I], mPbDateiListe[j].Analyse]);
 
