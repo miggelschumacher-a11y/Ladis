@@ -36,15 +36,15 @@ interface
 
 uses
   Windows, Messages, SysUtils, Classes, Graphics, Controls, Forms, Dialogs,
-  uUniLabSql,
+  uUniLabSql, uPbVersandManager, uLaborManager,
   ComCtrls, StdCtrls, ExtCtrls, Buttons, Grids, DirOutln, Menus,
-  uStapelAbschlussPB,
+  uStapelAbschlussPB,uWirkstoff,
   Typen, Sonstig, Calls, NeuFrage, NetzIO, DruFrage, CheckLst, Bemerkung,
-  BemerkungText, uPruefSatz,
+  BemerkungText, uPruefSatz,Data.Win.ADODB,
   uUniLabCSV, ShellApi, uPDF, uPoaPara, dC13, JvExStdCtrls, JvEdit, uZusatzInfo,
   JvExButtons, JvBitBtn, Vcl.DBCtrls, JvMenus, JvCombobox,dNMR,
   System.Generics.Collections, System.Generics.Defaults, uMesswertExDB, dSyncDB,
-  uMesswertEx, Vcl.Mask, JvExMask, JvToolEdit, JvMaskEdit, JvCheckBox;
+  uMesswertEx, Vcl.Mask, JvExMask, JvToolEdit, JvMaskEdit, JvCheckBox, uMessageReceiver, uBrukerProbenAnalyse;
 
 type
   TPollenanalysePruefen = function (aPI: Int64; aVon, aBis: integer; aMitMeldungOk: Boolean; aMitMeldungKeinePOA: Boolean): Boolean of object;
@@ -245,6 +245,12 @@ type
       fGenehmigungSyncDB: TSyncData;
       fOrgGenehmigungsDat: TDatetime;
       fGenemigungAutoZurueck: Boolean;
+      fOhneBefundFehlerListePtr: TStringList;
+      fBrukerFehlerFn: TBrukerFehlerFn;
+      fWirkstoffFehlerFn: TWirkstoffFehlerFn;
+      fMeldungFn: TMeldungFn;
+      NewField1: Integer;
+    procedure DoBefundMessageReceiverPrc(var aMsg: TMessage);
     procedure SetzeLadeLaborzeiten;
     procedure C13_AendereStatus(aMail: TStrings);
     procedure NMR_AendereStatus(aMail: TStrings);
@@ -261,6 +267,9 @@ type
     procedure SetWirkstoff;
     procedure SelectWirkstoff(aNameFilter: string = '');
     procedure FuelleExtraMesswert;
+    procedure DoMessage(const aText: string); overload;
+    procedure DoMessage(const aTexte: array of string); overload;
+    procedure DoOhneBefundFehler(aFehlerListe: TStringlist; const aText: string; aFehlerKategorie: TLaborManager.TFehlerKategorie);
   public
       psnr: Integer;
       Data: ProbenType;
@@ -270,9 +279,35 @@ type
       Abgeschlossen: Boolean;
       ArchivMj: TMonatJahr;
       ParentHandle: hwnd;
+    {{
+    08.01.2024
+    Diese Routine wird aufgerufen, wenn Ladis  mit dem Parameter „/OHNE_BEFUND“ gestartet wrid.
+    }
+    class procedure StaticLaborManagerDoOhneBefund(const aConnectionString: string; aDoOhneBefund: TDoOhneBefund); static;
     procedure SeiteEinpacken;
     procedure SaveAll;
     procedure CheckGenehmigt;
+    {{
+    Die Routine wird als Reference-Procedure im Labor-Package von TLaborManager verwendet.
+    }
+    function DoOhneBefund(aConnection: TAdoConnection; const aPI: string; aULfdNr: integer; aFehlerListe, aOkListe: TStringlist): Boolean;
+    class function StaticDoOhneBefund(aConnection: TAdoConnection; const aPruefKey: string; aULfdNr: integer; aFehlerListe, aOkListe: TStringlist): Boolean; static;
+    {{
+    Für die Ausgabe von Nachrichten, wenn "DoOhneBefund" aufgerufen wurde.
+    }
+    procedure MessageBrukerDoOhneBefund(aFehlerListe: TStringList);
+    {{
+    Für die Ausgabe von Nachrichten, wenn "DoOhneBefund" aufgerufen wurde.
+    }
+    procedure MessageDoOhneBefund(aFehlerListe: TStringList);
+    {{
+    Für die Ausgabe von Nachrichten, wenn "DoOhneBefund" aufgerufen wurde.
+    }
+    procedure MessageWirkstoffDoOhneBefund(aFehlerListe: TStringList);
+    {{
+    Standardroutine, für die Ausgabe von Nachrichten auf dem Bildschirm.
+    }
+    procedure ScreenMessage(aMeldung: TStringList);
     property prpPI_Nr: string read getPI_Nr;
     property prpStapelAbschlussPB: TStapelAbschlussPB read fprpStapelAbschlussPB write fprpStapelAbschlussPB;
     property GenehmigungSyncDB: TSyncData read fGenehmigungSyncDB write fGenehmigungSyncDB;
@@ -285,9 +320,9 @@ uses Druck1, Funktion, Kunden2, Auswert, Combo, InFeld, MemoText, Match,
   GridEin, variants, System.TypInfo, DB,
   uStapelVerarbeitung, uExportToSqlDB, probe2, uEvalDB, uKunde, Math,
   uNummernliste, uWirkstoffForm, uWirkstoffDocManager,
-  uWirkstoffProbenAnalyse, uWirkstoffAnalyse, uWirkstoff, uConvertDatum,
-  uLaborDatum, uKundeEx, uAnalyse, JclStrings,
-  uAnalyseDB, uPbVersandManager, dDB;
+  uWirkstoffProbenAnalyse, uWirkstoffAnalyse, uConvertDatum,
+  uLaborDatum, uKundeEx, uAnalyse, JclStrings, uProtokollSharedTypes,
+  uAnalyseDB, dDB, uProbe, uException, uProtokoll, uDatei, uEMail;
 
 {$R *.DFM}
 
@@ -1182,14 +1217,22 @@ begin
 end;
 
 function TPruefEinzel.CheckWirkstoffPflicht: Boolean;
+var
+  mFehler: TStringlist;
 begin
   result := true;
-  if ErfassBox.Checked and (AnSatz.WS_Pflicht) and (Trim(edWirkstoff.Text) = '')
-  then
-  begin
+  if ErfassBox.Checked
+  and (AnSatz.WS_Pflicht)
+  and (Trim(edWirkstoff.Text) = '')
+  then begin
     result := false;
-    LadisMessage(Format('Für Analyse "%s" muss eine Wirkstoff-Liste zugewiesen werden!',
-                         [Strip(AnSatz.Oberbegriff)]));
+    mFehler:= TStringlist.Create;
+    try
+      mFehler.add(Format('Für Analyse "%s" muss eine Wirkstoff-Liste zugewiesen werden!',[Strip(AnSatz.Oberbegriff)]));
+      fWirkstoffFehlerFn(mFehler);
+    finally
+      mFehler.Free;
+    end;
   end;
 end;
 
@@ -1221,7 +1264,7 @@ begin
     else begin
       if not ErfassBox.Checked
       then begin
-        LadisMessage('Analyse ist noch nicht erfasst!');
+        DoMessage('Analyse ist noch nicht erfasst!');
         chkGenehmigt.Checked := false;
         exit;
       end;//if
@@ -1311,6 +1354,214 @@ begin
     EndeDatumImLabor.Text := st; // XF 16.06.2014
 end;
 
+procedure TPruefEinzel.DoBefundMessageReceiverPrc(var aMsg: TMessage);
+begin
+  // Nur Dummy - Nichts tun
+end;
+
+procedure TPruefEinzel.DoMessage(const aText: string);
+var
+  mTextList: TStringList;
+begin
+  mTextList := TStringList.Create();
+  try
+    mTextList.Text := aText;
+    fMeldungFn(mTextList);
+  finally
+    mTextList.Free;
+  end;
+end;
+
+procedure TPruefEinzel.DoMessage(const aTexte: array of string);
+var
+  mTextList: TStringList;
+  I: Integer;
+begin
+  try
+    for I := 0 to Length(aTexte) - 1
+    do mTextList.Add(mTextList[i]);
+
+    fMeldungFn(mTextList);
+  finally
+    mTextList.Free;
+  end;
+end;
+
+{{
+Die Routine wird als Reference-Procedure im Labor-Package von TLaborManager verwendet.
+}
+function TPruefEinzel.DoOhneBefund(aConnection: TAdoConnection; const aPI: string; aULfdNr: integer; aFehlerListe, aOkListe: TStringlist): Boolean;
+var
+  mPruefsatz : TPruefsatz;
+  mPiDat: Integer;
+  mPiLfdNr: Integer;
+  mPruefKey: string;
+  mPruefsatzLocked: Boolean;
+  mProbeLocked: Boolean;
+  mMessageReveiver: TMessageReceiver;
+  mProbe: TProbe;
+  mLadisProbe: ProbenType;
+  mAnalyse: TAnalyse;
+  mLadisAnalyse: AnalyseType;
+  mErfassBoxClickHandler: TNotifyEvent;
+  mEvalDB: TEvalDB;
+begin
+  result := false;
+  fOhneBefundFehlerListePtr := aFehlerListe;
+  // Die Procedure "DoOhneBefund", in der sich das Programm jetzt befindet, ist für einen Server-Task vorgesehen.
+  // Hier dürfen keine Bildschirm-Meldungen erscheinen.
+  // Um das zu unterdrücken, werden die Procedure-Pointer "fBrukerFehlerFn", "fWirkstoffFehlerFn" und "fMeldungFn" auf eine entsprechende Routine gesetzt.
+  fBrukerFehlerFn := MessageBrukerDoOhneBefund;
+  fWirkstoffFehlerFn := MessageWirkstoffDoOhneBefund;
+  fMeldungFn := MessageDoOhneBefund;
+
+  mProbe := TProbe.Create;
+  mPruefsatz := TPruefsatz.CreateSimple;
+  FillChar(mLadisAnalyse,SizeOf(mLadisAnalyse),0);
+  mAnalyse:= TAnalyse.Create(mLadisAnalyse);
+  mMessageReveiver := TMessageReceiver.Create(DoBefundMessageReceiverPrc);
+  try
+    mPiDat := TProbe.StaticExtractPiDat(aPI);
+    mPiLfdNr := TProbe.StaticExtractPiLfd(aPI);
+
+    if not mProbe.LoadProbe(aPI)
+    then begin
+      //Probe ist nicht in Ladis vorhanden
+      DoOhneBefundFehler(aFehlerListe,
+                         Format('PI: %s -> Probe ist nicht in Ladis vorhanden!',[aPI]),
+                         TLaborManager.TFehlerKategorie.Unspezifiziert);
+      exit;
+    end;//if
+
+    try
+      mProbeLocked := false;
+      if (NetLock(fProben,mProbe.SatzNr,NetJobNr) = false)
+      then begin
+        //Probe konnte nicht gesperrt werden
+        DoOhneBefundFehler(aFehlerListe,
+                           Format('PI: %s -> Probe konnte nicht gesperrt werden!',[aPI]),
+                           TLaborManager.TFehlerKategorie.Unspezifiziert);
+        exit;
+      end;
+      mProbeLocked := true;
+      Data := mProbe.LadisProbe;
+
+      mPruefKey := TPruefsatz.StaticGetPruefKey(mPiDat,mPiLfdNr,aUlfdNr);
+      if not mPruefsatz.LoadPruefsatz(mPruefKey)
+      then begin
+        //Prüfsatz ist nicht in Ladis vorhanden
+        DoOhneBefundFehler(aFehlerListe,
+                           Format('PI: %s ULfd %d -> Prüfsatz ist nicht in Ladis vorhanden!',[aPI,aUlfdNr]),
+                           TLaborManager.TFehlerKategorie.Unspezifiziert);
+        exit;
+      end;//if
+
+      PSatz := mPruefsatz.LadisPruefsatz;
+
+      if (Data.Abgeschlossen > 0)
+      and (PSatz.GesamtErgebnis > 0)
+      then begin
+        DoOhneBefundFehler(aFehlerListe,
+                           Format('PI: %s ULfd %d -> Ist schon abgeschlossen!',[aPI,aUlfdNr]),
+                           TLaborManager.TFehlerKategorie.Unspezifiziert);
+        exit;
+      end;//if
+
+      mPruefsatzLocked := mPruefsatz.LockRecord(mMessageReveiver.MsgReceiver);
+      if not mPruefsatzLocked
+      then begin
+        //Prüfsatz konnte nicht gesperrt werden
+        DoOhneBefundFehler(aFehlerListe,
+                           Format('PI: %s ULfd %d -> Prüfsatz konnte nicht gesperrt werden!',[aPI,aUlfdNr]),
+                           TLaborManager.TFehlerKategorie.Unspezifiziert);
+        exit;
+      end; //if
+      //Prüfsatz konnte gesperrt werden
+      //Püfsatz-Daten eintragen
+
+      try
+//      if not mAnalyse.LoadAnalyse(mLadisPruefSatz.Analyseart)
+//      then begin
+//        //Analyse konnte nicht geladen werden
+//        aFehlerListe.Add(Format('PI: %s ULfd %d Analyse-Nr %d  -> Konnte Analyse nicht finden!',[aPI,aUlfdNr,PSatz.Analyseart]));
+//        exit;
+//      end; //if
+//      mLadisAnalyse := mAnalyse.LadisAnalyse;
+        SetzeLadeLaborzeiten;
+        mErfassBoxClickHandler := ErfassBox.OnClick;
+        ErfassBox.OnClick := nil;
+        PSatz.ErfassKz := 1;
+        ErfassKuerzel.Text := '1 Server';
+        ErfassBox.Checked := true;
+        // Daten laden.
+        // Query muss geöffnet sein -> Siehe Procedure "ZusatzTextSetzen"
+        fZusatzInfo.LadeZusatzInfoUlfd(ValI(aPI), aULfdNr);
+        // -1 hat alle Berechtigungen
+        Zugriff.Nummer := -1;
+        ErfassBoxClick(nil);
+        ErfassBox.OnClick := mErfassBoxClickHandler;
+        mEvalDB := TEvalDB.CreateEvalDB( cOnEvalDB_Info,
+                                         Application.MainFormHandle,
+                                         Main.prpDevMode,
+                                         'Server',
+                                         Zugriff.Nummer,
+                                         Main.PbVersandManager.OutOrdner);
+
+        try
+          snr := mProbe.SatzNr;
+          Ulfd := aULfdNr;
+          SaveButton.Click;
+          // Gab es bis hier einen Fehlereintrag?
+          if(aFehlerListe.Count > 0)
+          then exit;
+          //Jetzt müssen noch die DB-Daten mit denen aus den Ladis-Strukturen synchronisiert werden.
+          //Das erledigt die Klasse TEvalDB, die normalerweise als Thread ausgeführt wird, was aber hier nicht nötig ist,
+          //da der Code hier als Task auf dem Server ausgeführt wird.
+          mEvalDB.ArbeitsProbe := Data;
+          mEvalDB.ArbeitPruefSatz := PSatz;
+          mEvalDB.PruefeProbe;
+          mEvalDB.DoEvalProbe;
+          mEvalDB.DoEvalPruefSatz;
+          mEvalDB.DoVersand;
+          aOkListe.Add(Format('PI: %s ULfd %d Analyse %s -> Prüfsatz auf "%s" gesetzt!',[aPI,aUlfdNr,Strip(mAnalyse.LadisAnalyse.Oberbegriff),IntToStr(PSatz.Status)]));
+        finally
+          mEvalDB.Free;
+        end;
+      except
+        on E:EBrukerOhneBefund
+        do DoOhneBefundFehler(aFehlerListe,
+                              Format('PI: %s ULfd %d -> %s',[aPI,aUlfdNr,E.Message]),
+                              TLaborManager.TFehlerKategorie.Bruker);
+
+        on E:EWirkstoffOhneBefund
+        do DoOhneBefundFehler(aFehlerListe,
+                              Format('PI: %s ULfd %d -> %s',[aPI,aUlfdNr,E.Message]),
+                              TLaborManager.TFehlerKategorie.Wirkstoff);
+
+        on E:Exception
+        do DoOhneBefundFehler(aFehlerListe,
+                              Format('PI: %s ULfd %d -> %s',[aPI,aUlfdNr,E.Message]),
+                              TLaborManager.TFehlerKategorie.Unspezifiziert);
+      end;
+    finally
+      if mProbeLocked
+      then NetUnlock(fProben,mProbe.SatzNr,NetJobNr);
+
+      if mPruefsatzLocked
+      then mPruefsatz.UnLockRecord();
+    end;
+  finally
+    mMessageReveiver.Free;
+    mPruefsatz.Free;
+    mProbe.Free;
+  end;
+end;
+
+procedure TPruefEinzel.DoOhneBefundFehler(aFehlerListe: TStringlist; const aText: string; aFehlerKategorie: TLaborManager.TFehlerKategorie);
+begin
+  aFehlerListe.Add(Format('"%s";"%s"',[aText,TLaborManager.StaticFehlerKategorieText(aFehlerKategorie)]));
+end;
+
 procedure TPruefEinzel.DoShowHint(Sender: TObject);
 begin
   StatusZeile.Panels[1].Text := Application.Hint;
@@ -1329,25 +1580,18 @@ begin
   if ((ErfassBox.Checked) and (ArchivMj = 0)) then
   begin
     KuNr := Data.KundenNummer0;
+
     if ((Data.PruefAuftrag[Ulfd].FuerKunde = 1) and (Data.KundenNummer1 <> 0))
-    then
-    begin
-      KuNr := Data.KundenNummer1;
-    end;
+    then KuNr := Data.KundenNummer1;
+
     if ((Data.PruefAuftrag[Ulfd].FuerKunde = 2) and (Data.KundenNummer2 <> 0))
-    then
-    begin
-      KuNr := Data.KundenNummer2;
-    end;
+    then KuNr := Data.KundenNummer2;
     //
     I := KundenNrVz.ReadInt(KuNr);
-    if I = 0 then
-      exit;
-
-    // if (LocKuSatz.RechZeit_u_koPBn < 5) then exit;
+    if I = 0
+    then exit;
 
     CheckPruefNummer(snr, Ulfd, Data);
-    // falls noch keine Nr, dann jetzt zuteilen
     LoadAll;
     //
     LogExportPB2Web(PSatz, KuNr);
@@ -1366,30 +1610,12 @@ begin
   mErfassBoxClickHandler := ErfassBox.OnClick;
   ErfassBox.OnClick := nil;
   try
-    //  TODO: Der Anwender möchte den Haken aus der erfasst Checkbox entfernen,aber die Analyse ist schon genehmigt
     if not ErfassBox.Checked
     and chkGenehmigt.Checked
     then begin
-//      ErfassBox.Checked := true;
-//      LadisMessage('Ist schon genehmigt!');
-//      exit;
       fGenemigungAutoZurueck := true;
       chkGenehmigt.Checked := false;
       chkGenehmigtClick(nil);
-
-      // Laut Absprache mit Herrn Schubert vom 14.02.2023 mit Abfrage.
-//      if not LadisJaNein(['Wenn Sie den Haken entfernen,',
-//                          'wird die Genehmigung der Analyse zurückgesetzt!',
-//                          'Wollen Sie trotzdem fortfahren?'])
-//      then begin
-//        ErfassBox.Checked := true;
-//        Application.ProcessMessages;
-//        exit;
-//      end
-//      else begin
-//        chkGenehmigt.Checked := false;
-//        chkGenehmigtClick(nil);
-//      end;//if
     end;//if
 
     if ErfassBox.Checked
@@ -1403,10 +1629,11 @@ begin
 
     if ErfassBox.Checked
     and not Abgeschlossen
-    and not TPbVersandManager.StaticCheckBruker( DataDB.MainCon,
-                                               PSatz,
-                                               AnSatz,
-                                               true // Mit Info
+    and not TPbVersandManager.StaticCheckBruker(DataDB.MainCon,
+                                                PSatz,
+                                                AnSatz,
+                                                true, // Mit Info
+                                                fBrukerFehlerFn
                                                )
     then begin
       ErfassBox.Checked := false;
@@ -1414,43 +1641,38 @@ begin
       exit;
     end;
 
-    if Abgeschlossen or (Data.Abgeschlossen > 0) then
-    begin
-      ErfassBox.Checked := true;
-    end
-    else
-    begin
-      if ErfassBox.Checked then
-      begin
-        if Length(ErfassKuerzel.Text) = 0 then
-          ErfassBox.Checked := false
-        else
-        begin
+    if Abgeschlossen or (Data.Abgeschlossen > 0)
+    then ErfassBox.Checked := true
+    else begin
+      if ErfassBox.Checked
+      then begin
+        if Length(ErfassKuerzel.Text) = 0
+        then ErfassBox.Checked := false
+        else begin
           PSatz.Status := 0; // wird auf 0 gesetzt, zum speichern
           SeiteEinpacken;
           PSatz.Status := 1; // wird auf 1 gesetzt, druckbereit
           SeiteBewerten;
           // trägt das Ergebnis ein, wird hier doppelt ausgeführt!???
-        end;
+        end;//if
       end
-      else // aufgemacht
-      begin
-        if CheckZugriff(71) = false then
-        begin
-          if Length(ErfassKuerzel.Text) = 0 then
-            ErfassBox.Checked := false
-          else
-            ErfassBox.Checked := true; // darf nicht öffnen
+      else begin
+        // aufgemacht
+        if CheckZugriff(71) = false
+        then begin
+          if Length(ErfassKuerzel.Text) = 0
+          then ErfassBox.Checked := false
+          else ErfassBox.Checked := true; // darf nicht öffnen
         end
-        else
-        begin
+        else begin
           PSatz.Status := 0;
           PSatz.GesamtErgebnis := 0; // alles wieder offen!
           Data.GesamtErgebnis := 0; // Endergebnis auch offen!
           Data.PruefAuftrag[Ulfd].Abgesendet := 0;
-        end;
-      end;
-    end;
+        end;//if
+      end;//if
+    end;//if
+
     PruefLabelAnzeige;
     StatusAnzeige;
     ActiveControl := OkButton;
@@ -1569,6 +1791,19 @@ var
   I: integer;
 begin
 {$I *.txt}
+  // 04.01.2024
+  // Procedure-Pointer für Fehler beim Bruker-Check setzen
+  // Wird in "DoOhneBefund" geändert
+  fBrukerFehlerFn := TPbVersandManager.StaticBrukerFehlerEmail;
+  // 05.01.2024
+  // Procedure-Pointer für Fehler beim Wirkstoff-Check setzen
+  // Wird in "DoOhneBefund" geändert
+  fWirkstoffFehlerFn := ScreenMessage;
+  // 05.01.2024
+  // Procedure-Pointer für verschiedene Meldungen setzen
+  // Wird in "DoOhneBefund" geändert
+  fMeldungFn := ScreenMessage;
+
   fMesswertExListe := TMesswertExListe.create;
   fMesswertExDB := TMesswertExDB.create();
   fGenehmigungSyncDB := TSyncData.create(self);
@@ -1719,6 +1954,32 @@ begin
   end;
 end;
 
+{{
+Für die Ausgabe von Nachrichten, wenn "DoOhneBefund" aufgerufen wurde.
+}
+procedure TPruefEinzel.MessageBrukerDoOhneBefund(aFehlerListe: TStringList);
+begin
+  raise EBrukerOhneBefund.Create(aFehlerListe.Text);
+end;
+
+{{
+Für die Ausgabe von Nachrichten, wenn "DoOhneBefund" aufgerufen wurde.
+}
+procedure TPruefEinzel.MessageDoOhneBefund(aFehlerListe: TStringList);
+begin
+  DoOhneBefundFehler(fOhneBefundFehlerListePtr,
+                     aFehlerListe.Text,
+                     TLaborManager.TFehlerKategorie.Unspezifiziert);
+end;
+
+{{
+Für die Ausgabe von Nachrichten, wenn "DoOhneBefund" aufgerufen wurde.
+}
+procedure TPruefEinzel.MessageWirkstoffDoOhneBefund(aFehlerListe: TStringList);
+begin
+  raise EWirkstoffOhneBefund.Create(aFehlerListe.Text);
+end;
+
 procedure TPruefEinzel.NameLabelDblClick(Sender: TObject);
 var
   kn: integer;
@@ -1777,8 +2038,7 @@ begin
       else
       begin
         // edWirkstoff.Text wurde nicht in der DB gefunden.
-        LadisMessage(Format('Wirkstoff-Liste mit Namen "%s" nicht gefunden!',
-          [edWirkstoff.Text]));
+        DoMessage(Format('Wirkstoff-Liste mit Namen "%s" nicht gefunden!',[edWirkstoff.Text]));
         // Der Anwender wird wieder auf das Edit-Feld edWirkstoff zurueckgefuehrt, bis er einen
         // gueltigen Namen eingegeben hat, oder den Text in edWirkstoff komplett geloescht hat.
         edWirkstoff.SetFocus;
@@ -1866,20 +2126,21 @@ begin
 
       if not TryStrToDateTime(BeginnDatum.Text, mTmpDatum) then
       begin
-        LadisMessage('Beginn-Datum der Untersuchung ist nicht gesetzt');
+        DoMessage('Beginn-Datum der Untersuchung ist nicht gesetzt');
         exit;
       end; // if
 
       if not TryStrToDateTime(EndeDatum.Text, mTmpDatum) then
       begin
-        LadisMessage('Ende-Datum der Untersuchung ist nicht gesetzt');
+        DoMessage('Ende-Datum der Untersuchung ist nicht gesetzt');
         exit;
       end; // if
 
       if not TPbVersandManager.StaticCheckBruker(DataDB.MainCon,
                                                  PSatz,
                                                  AnSatz,
-                                                 true // Mit Info
+                                                 true, // Mit Info
+                                                 fBrukerFehlerFn
                                                  )
       then
       begin
@@ -1934,8 +2195,7 @@ begin
           TProbeEin.HoleSprachen(mSprachenListePB, Data.PBSpracheEx);
           // MS 28.03.2018
           // Die Methode "DruckePruefBericht" wird mit einem zusätzlichen Parameter für Sprachen aufgerufen.
-          DruckePruefBericht(false, false, 0, Data, PSatz, AnSatz, Drucker,
-            true, mSprachenListePB, mSeite);
+          DruckePruefBericht(false, false, 0, Data, PSatz, AnSatz, Drucker, true, mSprachenListePB, mSeite);
 
           // XF 30.06.2017 Beginn --> Das war früher im «Auswert.pas»
           if ErfassBox.Checked then
@@ -2080,8 +2340,8 @@ begin
       PBGenehmKuerzelBox.ItemIndex := 0;
 
     // XF 16.06.2014 Ende
-    ErfassKuerzel.Text := stri(PSatz.ErfassKz) + ' ' + GetMitarbeiterKuerzel
-      (PSatz.ErfassKz);
+    ErfassKuerzel.Text := stri(PSatz.ErfassKz) + ' ' + GetMitarbeiterKuerzel(PSatz.ErfassKz);
+
     if PSatz.ErfassKz = 0 then
     begin
       PSatz.ErfassKz := Zugriff.Nummer;
@@ -2490,7 +2750,7 @@ begin
       Value := ''
     else if (mMaxWert = TMesswertEx.StaticMaxWertNull) then
     begin
-      LadisMessage(Format('Der Wert %s ist nicht erlaubt!', [Value]));
+      DoMessage(Format('Der Wert %s ist nicht erlaubt!', [Value]));
       Value := '';
     end; // if
   end; // if
@@ -2610,7 +2870,7 @@ begin
   if (ACol = cPruefGrid_MaxWert) and (TryStrToFloatEx(Value, mMaxWert) and
     (mMaxWert = TMesswertEx.StaticMaxWertNull)) then
   begin
-    LadisMessage(Format('Der Wert %s ist nicht erlaubt!', [Value]));
+    DoMessage(Format('Der Wert %s ist nicht erlaubt!', [Value]));
     PruefGrid.Cells[ACol, ARow] := '';
   end; // if
 end;
@@ -2981,7 +3241,8 @@ begin
   and not TPbVersandManager.StaticCheckBruker(DataDB.MainCon,
                                               PSatz,
                                               AnSatz,
-                                              true// Mit Info
+                                              true,// Mit Info
+                                              fBrukerFehlerFn
                                               )
   then Application.ProcessMessages;
 
@@ -3168,30 +3429,31 @@ begin
   Application.ProcessMessages;
   Enabled := false;
   try
-    if not CheckWirkstoffPflicht then
-      exit;
+    if not CheckWirkstoffPflicht
+    then exit;
 
-    if (Data.Abgeschlossen > 0) and (PSatz.GesamtErgebnis > 0) then
-    begin
-      LadisMessage('Abbruch -- Ist schon abgeschlossen!', mtInformation);
-      exit;
-    end;
-
-    if CheckZugriff(71) = false then
-    begin
-      LadisMessage('Abbruch -- Keine Berechtigung!', mtInformation);
+    if (Data.Abgeschlossen > 0) and (PSatz.GesamtErgebnis > 0)
+    then begin
+      DoMessage('Abbruch -- Ist schon abgeschlossen!');
       exit;
     end;
 
-    if ArchivMj > 0 then // Archiv ist fertig und wird nicht gespeichert
-    begin
-      LadisMessage('Abbruch -- Ist schon im Archiv!', mtInformation);
+    if CheckZugriff(71) = false
+    then begin
+      DoMessage('Abbruch -- Keine Berechtigung!');
+      exit;
+    end;
+
+   // Archiv ist fertig und wird nicht gespeichert
+    if (ArchivMj > 0)
+    then begin
+      DoMessage('Abbruch -- Ist schon im Archiv!');
       exit;
     end;
 
     // XF 12.03.2019 Beginn -- Delete from Worklists
-    if (ErfassBox.Checked) then
-    begin
+    if (ErfassBox.Checked)
+    then begin
       try
         TdUniLabSql.StaticSend2WorklistLOG(GetPiKey(Data.PiDat, Data.PiLfd),
                                            Ulfd,
@@ -3200,9 +3462,7 @@ begin
       except
         on E: Exception do
         begin
-          LadisMessage([E.Message, '', 'procedure StaticSend2WorklistLOG', '',
-            'Bei diesem Fehler sollte Sie weiter arbeiten können!', '',
-            cMeldenBeiIT]);
+          DoMessage([E.Message, '', 'procedure StaticSend2WorklistLOG', '', 'Bei diesem Fehler sollte Sie weiter arbeiten können!', '',cMeldenBeiIT]);
           I := 0;
         end;
       end; // except
@@ -3248,6 +3508,14 @@ begin
     Cursor := mOrgCursor;
     Enabled := true;
   end;
+end;
+
+{{
+Standardroutine, für die Ausgabe von Nachrichten auf dem Bildschirm.
+}
+procedure TPruefEinzel.ScreenMessage(aMeldung: TStringList);
+begin
+  LadisMessage(aMeldung.Text);
 end;
 
 procedure TPruefEinzel.SeiteBewerten;
@@ -3409,13 +3677,13 @@ begin
   // eine Tab-Seite einpacken
   if Abgeschlossen and (PSatz.GesamtErgebnis > 0) then
   begin
-    LadisMessage('Abbruch -- Ist bereits Abgeschlossen!', mtInformation);
+    DoMessage('Abbruch -- Ist bereits Abgeschlossen!');
     exit; // keine Änderung erlaubt
   end;
 
   if ArchivMj > 0 then
   begin
-    LadisMessage('Abbruch -- Ist bereits im Archiv!', mtInformation);
+    DoMessage('Abbruch -- Ist bereits im Archiv!');
     exit; // ist bereits im Archiv
   end;
 
@@ -3644,9 +3912,10 @@ var
 begin
   // MS 09.02.2021
   // Wirkstoff aus Liste waehlen.
-  if TWirkstoffForm.StaticSelectDoc(mSelectedWirkstoffID, mName,
-    aNameFilter) then
-  begin
+  if TWirkstoffForm.StaticSelectDoc(mSelectedWirkstoffID,
+                                    mName,
+                                    aNameFilter)
+  then begin
     // Wirkstoff gewaehlt.
     // Der Wirkstoff mit dem Namen ist vorhanden.
     // Die DB-ID ist in mSelectedWirkstoffID
@@ -3738,12 +4007,62 @@ begin
 
   BeginnDatum.Text := DatumStri(PSatz.Beginn.Dat);
   BeginnZeit.Text := ZeitStri(PSatz.Beginn.Zeit);
-  if PSatz.Beginn.Dat = 0 then
-    BeginnDatum.Text := '';
+
+  if PSatz.Beginn.Dat = 0
+  then BeginnDatum.Text := '';
+
   EndeDatum.Text := DatumStri(PSatz.Ende.Dat);
   EndeZeit.Text := ZeitStri(PSatz.Ende.Zeit);
-  if PSatz.Ende.Dat = 0 then
-    EndeDatum.Text := '';
+
+  if PSatz.Ende.Dat = 0
+  then EndeDatum.Text := '';
+end;
+
+class function TPruefEinzel.StaticDoOhneBefund(aConnection: TAdoConnection; const aPruefKey: string; aULfdNr: integer; aFehlerListe, aOkListe: TStringlist): Boolean;
+var
+  mPruefEinzel: TPruefEinzel;
+begin
+  mPruefEinzel:= TPruefEinzel.Create(Application);
+  try
+    result := mPruefEinzel.DoOhneBefund(aConnection,
+                                        aPruefKey,
+                                        aULfdNr,
+                                        aFehlerListe,
+                                        aOkListe);
+  finally
+    mPruefEinzel.Close;
+  end;
+end;
+
+{{
+08.01.2024
+Diese Routine wird aufgerufen, wenn Ladis  mit dem Parameter „/OHNE_BEFUND“ gestartet wrid.
+}
+class procedure TPruefEinzel.StaticLaborManagerDoOhneBefund(const aConnectionString: string; aDoOhneBefund: TDoOhneBefund);
+var
+  mLaborManager: TLaborManager;
+  mProtokoll : IProtokoll;
+begin
+  mProtokoll := TProtokoll.Create( ExtractFilePath(ParamStr(0)) +'Ohne-Befund-Protokolle' //Ordner
+                                   ,'Ohne-Befund' // Dateiname,
+                                   ,'.prot' // Prot-Datei-Extension
+                                   ,30 // TageZurueck
+                                   ,10000 // MaxProtZeilen
+                                   ,uqfTag
+                                   ,' --- Ohne-Befund-Start' // HeaderSuffix,
+                                   ,' --- Ohne-Befund-Ende' // FooterSuffix
+                                   ,TEmail.TEmailTyp.OhneBefund
+                                   ,'Fehler bei Prüfen auf "Ohne Befund"');
+
+  mLaborManager := TLaborManager.Create(aConnectionString,
+                                        aDoOhneBefund,
+                                        mProtokoll);
+  try
+    mLaborManager.DoOhneBefund;
+  finally
+    mProtokoll := nil;
+    mLaborManager.Free;
+  end;
 end;
 
 procedure TPruefEinzel.StatusAnzeige;
@@ -3879,9 +4198,7 @@ begin
     edWirkstoff.Text := mName;
   end
   else
-    LadisMessage
-      (Format('Für Analyse-Nr. "%d" sind keine Wirkstoffe hinterlegt!',
-      [PSatz.Analyseart]));
+    DoMessage(Format('Für Analyse-Nr. "%d" sind keine Wirkstoffe hinterlegt!',[PSatz.Analyseart]));
 end;
 
 procedure TPruefEinzel.Wirkstoffeauwhlen1Click(Sender: TObject);
@@ -3949,32 +4266,26 @@ begin
   fZusatzInfo.ZusatzInfoQuery.Post;
 end;
 
-
-
-
-// MS 05.01.2021
-// MS 08.02.2021
-// MS 05.01.2021
-// XF 07.11.2017 Beginn
-// XF 07.11.2017 Ende
-
-
-// XF 16.06.2014 Beginn
-// Vesuch zu autosumme oder Verhältnis
-// XF 16.06.2014 Ende
-
-// XF 20.03.2017 - Beginn
-// XF 20.03.2017 - Ende
-
-// MD 01.06.2012 Beginn
-// MD 01.06.2012 Ende
-
-// XF 16.06.2014 Beginn
-// XF 16.06.2014 Ende
-
-// MD 18.10.2011 Beginn
-// MD 18.10.2011 Ende
-{ s.d.g. }
 end.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 

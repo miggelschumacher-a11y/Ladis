@@ -201,7 +201,7 @@ begin
     end
     else
     begin
-      // Es ist eine bereits Datei vorhanden.
+      // Es ist bereits eine Datei vorhanden.
       // Das heißt, die nächsten Daten-Zeilen werden unter die evt. bestehenden gesetzt.
       // GetFirstEmptyRow ist abstrakt.
       mErsteDatenZeile := GetFirstEmptyRow();

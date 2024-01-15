@@ -7,6 +7,8 @@ uses
   System.Generics.Collections,  System.Generics.Defaults;
 
 type
+  TWirkstoffFehlerFn = reference to procedure(aFehlerListe: TStringlist);
+
   TWirkstoff = class(TObject)
   private
     fID: Int64;

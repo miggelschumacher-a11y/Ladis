@@ -99,7 +99,7 @@ type
     property PruefberichtNr: Int64 read GetPruefberichtNr;
     property Laufend: Boolean read fLaufend write fLaufend;
     property MonatJahr: Integer read fMonatJahr write fMonatJahr;
-    property WennDannNr : Integer read fWennDannNr write fWennDannNr;
+    property WennDannNr: Integer read fWennDannNr write fWennDannNr;
     property NachuntersuchNr: Integer read fNachuntersuchNr write fNachuntersuchNr;
     property Datei: string read fDatei write fDatei;
     property WurdeGeloescht: Boolean read fWurdeGeloescht write fWurdeGeloescht;
@@ -978,11 +978,6 @@ begin
   end;
 end;
 
-{{
-<param name="aPruefberichtNr"> (LongWord) </param>
-<param name="aIsSorted"> (Boolean) </param>
-Sucht den Pruefsatz mit der PruefberichtsNr aus den Parametern.
-}
 function TPruefsatzListe.FindPB(aPruefberichtNr: LongWord; aIsSorted: Boolean = false): TPruefsatz;
 var
   I: Integer;
@@ -1018,11 +1013,6 @@ begin
   end;
 end;
 
-{{
-<param name="aPruefberichtNr"> (LongWord) </param>
-<param name="aIsSorted"> (Boolean) </param>
-Sucht den Pruefsatz mit der PruefberichtsNr aus den Parametern.
-}
 function TPruefsatzListe.FindPB_Datum(aPBintDatum: Integer; aIsSorted: Boolean = false): TPruefsatz;
 var
   I: Integer;
@@ -1072,12 +1062,6 @@ begin
   end;
 end;
 
-{{
-<param name="aPI"> (string) </param>
-<param name="aULfd"> (Integer) </param>
-<param name="aIsSorted"> (Boolean) </param>
-Sucht den Pruefsatz mit der PI und ULfd aus den Parametern.
-}
 function TPruefsatzListe.FindPI_Ulfd(const aPI: string; aULfd: Integer; aIsSorted: Boolean = false): TPruefsatz;
 var
   mSuchListe: TPruefsatzListe;
@@ -1093,12 +1077,6 @@ begin
   end;
 end;
 
-{{
-<param name="aPI"> (string) </param>
-<param name="aULfd"> (Integer) </param>
-<param name="aIsSorted"> (Boolean) </param>
-Sucht den Pruefsatz mit der PI und ULfd aus den Parametern.
-}
 procedure TPruefsatzListe.FindPI_Ulfd(const aPI: string; aULfd: Integer; aSuchListe: TPruefsatzListe; aIsSorted: Boolean = false);
 var
   I: Integer;

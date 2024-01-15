@@ -32,6 +32,12 @@ type
   EDateiNichtGefunden = class(Exception)
   end;
 
+  EWirkstoffOhneBefund = class(Exception)
+  end;
+
+  EBrukerOhneBefund = class(Exception)
+  end;
+
 
 implementation
 

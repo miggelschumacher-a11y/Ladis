@@ -6,7 +6,7 @@ uses
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs,
   Data.DB, Data.Win.ADODB, Variants, Typen, System.Generics.Collections,
   System.Generics.Defaults, uWirkstoffDocManager,
-  uProbenAnalyse, uProbenAnalysePDF, uInterfaces;
+  uProbenAnalyse, uProbenAnalysePDF, uProtokollSharedTypes;
 
 type
   TCopyModeWS = (cmwsAlle, cmwsInPbEingebundene, cmwsSeparatePDF);
