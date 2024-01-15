@@ -291,6 +291,10 @@ object VersandData: TVersandData
       item
         Name = 'Vereinbarungen'
         DataType = ftMemo
+      end
+      item
+        Name = 'FormularTyp'
+        DataType = ftSmallint
       end>
     IndexDefs = <>
     IndexFieldNames = 'Datei'
@@ -356,6 +360,9 @@ object VersandData: TVersandData
     object mtVersandMstVereinbarungen: TMemoField
       FieldName = 'Vereinbarungen'
       BlobType = ftMemo
+    end
+    object mtVersandMstFormularTyp: TSmallintField
+      FieldName = 'FormularTyp'
     end
   end
   object srcVersandDtl: TJvDataSource

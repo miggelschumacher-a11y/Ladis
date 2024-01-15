@@ -5,14 +5,14 @@ interface
 uses
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs,
   uProbe, Typen, uVersandData, SyncObjs,
-  Data.DB, uInfoTextManager,uBrukerProbenAnalyse,
-  outlook2000, uLaborManager,
+  Data.DB, uInfoTextManager,
+  outlook2000,
   // Outlook_TLB,
   ComObj, ActiveX, variants, uProbenAnalyse,
   uPbVersand, uStringlistEx, JvThreadTimer,
   System.Generics.Collections, System.Generics.Defaults,
   uPB_XML, XMLDoc, XMLIntf, uPbVersandDB, Data.Win.ADODB, uException, uPbVersandFehler, uFehlerForm, uFehler,
-  uBasisList, uFehlerMemData;
+  uBasisList, uFehlerMemData, uBrukerProbenAnalyse;
 
 type
   IVersandCheck = interface(IPbVersand)
@@ -37,6 +37,7 @@ type
 
   TExtractFn = procedure (const aDatei: string; aPbListe, aPiListe: TStringListEx; aDateiIndex, aDateiAnz: Integer; out aKundeNr: Integer; out aAbgebrochen: Boolean) of object;
   TZusatzDatenCheckFn = function (const aDatei: string; aPbListe: TStringList): Boolean of object;
+  TBrukerOkFn = reference to procedure;
   TCheckEinenVersandFn = reference to function(aProbe: TProbe;
                                                aVersandCheck: TVersandCheck;
                                                const aPbNrText: string):Boolean;
@@ -87,7 +88,7 @@ type
       {{
       Field fKundenListe.
       }
-      fKundenListe: TStringList;
+      fKundenListe: TStringListEx;
       fAbbruch: Boolean;
       fPbVersandDB: TPbVersandDB;
       fVersandDatasetDB: TDataSet;
@@ -177,6 +178,13 @@ type
     Jeder darin befindliche Datensatz wird zunaechst geprueft, ob er generell versendet werden soll.
     Wenn ja, wird geprueft, ob er in einer Einzel-Email versendet werden soll.
     Falls auch das zutrifft, wird ein Eintrag in EinzelEmailVersandListe erzeugt.
+
+    Das Zusammenstellen der Dateinamen erfolgt über drei Stringlisten, die hierarchisch miteinander verbunden sind.
+    Die erste enthält die Kundennummern -> EinzelEmailVersandListe.
+    Die nächste (mPbMitVersionListe), die in der Objektliste von EinzelEmailVersandListe angehängt ist,
+    enthält die PB-Nummern mit der Versions-Nr, die zu dem jeweiligen Kunden gehören.
+    Dann folgt die Liste mit den Dateinamen (mPbDateiListe), die zu der jeweiligen PB-Nummer gehören.
+    Diese Liste ist in der Objektliste von mPbMitVersionListe angehängt.
     }
     procedure ErstelleEinzelEmailVersandListe;
     {{
@@ -355,7 +363,6 @@ type
     First all owned fields are free'd, finally inherited Destroy is called.
     }
     destructor Destroy; override;
-    class procedure StaticBrukerFehlerEmail(aInfo: TStringList); static;
     {{
     Prueft, ob die Datei in �aDateiname� ein Pruefbericht ist.
     Dann wird versucht die Probe mit der PB-Nummer, die in �aPB� ist, zu laden.
@@ -364,6 +371,7 @@ type
     (Z.B �0000000000�)
     }
     function CheckEinenVersand(aPI: int64; const aPB, aPbMitVersion: string; aAnalyseNr: Integer; const aAnalyseBez: string; aKundeNr: Integer; const aKundeName, aDateinamePB: string; aDB_ID, aUlfd: Integer; aBrukerFehlt: Boolean; const aProbe: TProbe; aVersandCheck: TVersandCheck; const aZusatzInfo: string = ''): Boolean;
+    class procedure StaticBrukerFehlerEmail(aInfo: TStringList); static;
     function PruefeGenehmigungen(aDataset: TDataset; aCheckEinenVersandFn: TCheckEinenVersandFn; aAddFehlerFn: TAddFehlerFn; aPruefeEineGenehmigungFn: TPruefeEineGenehmigungFn; aVersandCheckList: TVersandCheckList; aSucheVersandCheckFn: TSucheVersandCheckFn; aSucheVersandNotizenFn: TSucheVersandNotizenFn; aClearFehler: Boolean = false): Boolean;
     {{
     Sucht den Datensatz mit der Datei in "fBackupVersandList"
@@ -597,6 +605,10 @@ end;
 {
 ************************************************************************************************************************************************************************************************************************************************ TPbVersandManager *************************************************************************************************************************************************************************************************************************************************
 }
+{{
+Constructor Create overrides the inherited Create.
+First inherited Create is called, then the internal data structure is initialized
+}
 constructor TPbVersandManager.Create(aConnection: TAdoConnection; const aOutOrdner: string);
 begin
   inherited Create;
@@ -606,7 +618,7 @@ begin
   fVersandData := TVersandData.Create(nil);
   fProgressbarData := TProgressbarHelper.Create(Integer(Self),DurchsuchenAbbrechen);
   fSammelListe := TStringListEx.Create();
-  fKundenListe := TStringList.Create();
+  fKundenListe := TStringListEx.Create();
   fKundenListe.Sorted := true;
   fKundenListe.Duplicates := TDuplicates.dupIgnore;
   fPbVersandDB := TPbVersandDB.Create(aConnection);
@@ -640,6 +652,10 @@ begin
   fArchivEmailAdressen.Duplicates := TDuplicates.dupIgnore;
 end;
 
+{{
+Destructor Destroy overrides the inherited Destroy.
+First all owned fields are free'd, finally inherited Destroy is called.
+}
 destructor TPbVersandManager.Destroy;
 begin
   FreeAndNil(fArchivEmailAdressen);
@@ -723,7 +739,7 @@ begin
       );
 end;
 
-function TPbVersandManager.CheckBruker(aPruefsatz: PruefType; aAnSatz: AnalyseType; aMitInfo: Boolean; aBrukerFehlerFn: TBrukerFehlerFn ; aBrukerOkFn: TBrukerOkFn = nil): Boolean;
+function TPbVersandManager.CheckBruker(aPruefsatz: PruefType; aAnSatz: AnalyseType; aMitInfo: Boolean; aBrukerFehlerFn: TBrukerFehlerFn; aBrukerOkFn: TBrukerOkFn = nil): Boolean;
 var
   mEmailPara: TStringlist;
   mMailBody: TStringlist;
@@ -847,6 +863,14 @@ begin
   result := true;
 end;
 
+{{
+Laedt alle noch nicht versendeten oder abgeschlossenen Daten des Mitarbeiters aus der DB.
+Es wird geprueft, ob fuer Datei-Eintraege der Datensaetze entsprechende Dateien vorhanden sind.
+Falls nicht, wird der Datenbankeintrag geloescht.
+Au�erdem wird bei Dateien, die kein PB-PDF sind, geprueft,
+ob solch ein PB-PDF fuer den PB vorhanden ist.
+Wenn nicht, werden alle Eintraege dieser PB-Nr. ebenfalls geloescht.
+}
 procedure TPbVersandManager.CheckDateien(aMitarbeiterNr: Integer);
 var
   mGoBackID: Integer;
@@ -1062,6 +1086,13 @@ begin
   end;
 end;
 
+{{
+Prueft, ob die Datei in �aDateiname� ein Pruefbericht ist.
+Dann wird versucht die Probe mit der PB-Nummer, die in �aPB� ist, zu laden.
+Wenn das nicht gelingt, ist die PB-Nr. in �aPB� ungueltig.
+Diese Kontrolle ist notwendig, weil die PB-Nummern in Ladis manchmal verloren gehen.
+(Z.B �0000000000�)
+}
 function TPbVersandManager.CheckEinenVersand(aPI: int64; const aPB, aPbMitVersion: string; aAnalyseNr: Integer; const aAnalyseBez: string; aKundeNr: Integer; const aKundeName, aDateinamePB: string; aDB_ID, aUlfd: Integer; aBrukerFehlt: Boolean; const aProbe: TProbe; aVersandCheck: TVersandCheck; const aZusatzInfo: string = ''): Boolean;
 var
   mFehlerInfo : TStringlist;
@@ -1180,6 +1211,10 @@ begin
   end;
 end;
 
+{{
+Sucht den Datensatz mit der Datei in "fBackupVersandList"
+und prueft, ob das letzte Modifikations-Zeitpunkt darin dem der "aDatei" entspricht
+}
 function TPbVersandManager.CheckLastWriteTime(const aDatei: string): TEqualResult;
 var
   mFileTime1, mFileTime2 : TDateTime;
@@ -1204,6 +1239,10 @@ begin
   end;
 end;
 
+{{
+Prueft, ob die Eintraege aus der DB in "aPbVersandListe" vorhanden sind.
+Wenn nicht, werden sie aus der DB geloescht.
+}
 procedure TPbVersandManager.CheckPbNrEintraege;
 var
   I, mKundeNr : Integer;
@@ -1253,6 +1292,10 @@ begin
   end; //if
 end;
 
+{{
+Prüft, ob die PI mit der PB-Nr. geladen werden  kann.
+Falls nicht, wird ein Eintrag fuer die Problemliste erzeugt.
+}
 function TPbVersandManager.CheckPiPerPbNummer(aAllePruefen: Boolean): Boolean;
 var
   i,j,mOrgMstID,
@@ -1470,7 +1513,8 @@ begin
           '', // Bemerkung
           VersandDatasetDB.FieldByName('Ulfd').AsInteger,
           fPbVersandDB.Genehmigt(TPbVersand.StaticGetPB(VersandDatasetDB.FieldByName('PB').AsString),
-                                 mVersion.PbVersionInt)
+                                 mVersion.PbVersionInt),
+          TFormularTyp(VersandDatasetDB.FieldByName('FormularTyp').AsInteger)
           );
         mSuchListe.Clear;
       end; // if
@@ -1593,6 +1637,10 @@ begin
 //    end;
 end;
 
+{{
+procedure VersendeEmail.
+aPB.
+}
 procedure TPbVersandManager.DoEmail(aKundeNr: Integer; aDateien: TStringList);
 var
   mMailItem: _MailItem;
@@ -1704,7 +1752,7 @@ begin
       mMail.ConnectTo(mMailItem);
 
       mMail.Tag := Integer(aDateien);
-      SetzeVersandStatus(aDateien, TPbVersandStatus.pbvsFertigFuerVersand);
+//      SetzeVersandStatus(aDateien, TPbVersandStatus.pbvsFertigFuerVersand);
 
       // Anhaenge
       DoInfo(procedure
@@ -1815,6 +1863,10 @@ begin
   fAbbruch := true;
 end;
 
+{{
+Sucht den Datensatz mit der Datei in "fBackupVersandList"
+und prueft, ob der Kunde darin dem Kunden aus dem Parameter �aKunde� entspricht
+}
 function TPbVersandManager.EqualKundeNr(const aNurDatei: string; aKundeNr: Integer): TEqualResult;
 var
   mFindList : TPbVersandListe;
@@ -1933,6 +1985,12 @@ begin
   end;
 end;
 
+{{
+Routine zum Durchsuchen des Ordners �aOrdner� nach Dateien des Typs �aDateiTyp�.
+in �aDateiListe� wird das Gefundene zurueckgegeben.
+Jede Datei, wird nur einmal in die Liste aufgenommen.
+Dateien, deren Namen einen Wert aus �aIgnorieren� enthalten, werden nicht in die Liste aufgenommen.
+}
 procedure TPbVersandManager.ErstelleDateiListe(const aOrdner, aSuchPrefix, aDateiTyp: string; aDateiListe: TStringList; aIgnorFn: TIgnorFn = nil);
 var
   mSuchRec : TSearchRec;
@@ -2001,14 +2059,48 @@ begin
          end);
 end;
 
+{{
+Fuellt EinzelEmailVersandListe mit den Kunden und deren Versand-Daten,
+die in einer Email gesendet werden.
+Der Client-Dataset VersandData.mtVersandMst wird durchlaufen.
+Jeder darin befindliche Datensatz wird zunaechst geprueft, ob er generell versendet werden soll.
+Wenn ja, wird geprueft, ob er in einer Einzel-Email versendet werden soll.
+Falls auch das zutrifft, wird ein Eintrag in EinzelEmailVersandListe erzeugt.
+
+Das Zusammenstellen der Dateinamen erfolgt über drei Stringlisten, die hierarchisch miteinander verbunden sind.
+Die erste enthält die Kundennummern -> EinzelEmailVersandListe.
+Die nächste (mPbMitVersionListe), die in der Objektliste von EinzelEmailVersandListe angehängt ist,
+enthält die PB-Nummern mit der Versions-Nr, die zu dem jeweiligen Kunden gehören.
+Dann folgt die Liste mit den Dateinamen (mPbDateiListe), die zu der jeweiligen PB-Nummer gehören.
+Diese Liste ist in der Objektliste von mPbMitVersionListe angehängt.
+}
 procedure TPbVersandManager.ErstelleEinzelEmailVersandListe;
 var
   mBm: TBookmark;
-  mDateinamen: TStringList;
+//  mDateinamen: TStringList;
+  mKundenNrListIndex: integer;
+//  mKundenNrListe: TStringList;
+  // PB_PDF_Liste
+  mPB_PDF_Liste: TStringlistEx;
+  mPB_PDF_ListIndex: integer;
+  // PbDateiListe
+  mZusatzDateiListe: TStringlist;
+  mZusatzDateiListIndex: integer;
+  // PbMitVersionListe
+  mPbMitVersionListe: TPbVersandListe;
+  mPbMitVersionListIndex: integer;
+
+  mDateiname: string;
+  mDateiExtractList: TPbVersandListe;
+  mPbMitVersionPtr: IPbVersand; //IProbenAnalyse;
+  mPbDateiVersandPtr: IPbVersand; //IProbenAnalyse;
+  I,j: Integer;
 begin
   EinzelEmailVersandListe.Clear;
   mBm := fVersandData.mtVersandMst.Bookmark;
   fVersandData.mtVersandMst.DisableControls;
+  mDateiExtractList:= TPbVersandListe.Create;
+  mPbMitVersionListe:= TPbVersandListe.Create;
   try
     fVersandData.mtVersandMst.First;
     while not fVersandData.mtVersandMst.Eof
@@ -2019,24 +2111,85 @@ begin
         // oder in einer Sammel-Email fuer den Kunden versendet werden?
         or (fVersandData.mtVersandMst.FieldByName('EigeneEmail').AsInteger = 0)
         or (fVersandData.mtVersandMst.FieldByName('VersandStatus').AsInteger <> Integer(TPbVersandStatus.pbvsNeu))
-        then
-          // Der Datensatz soll grundsaetzlich NICHT, oder in einer Sammel-Email fuer den Kunden versendet werden.
-          // Datensatz nicht in Liste aufnehmen, sondern gleich zum Naechsten gehen.
-          continue;
+        or (fVersandData.mtVersandMst.FieldByName('FormularTyp').AsInteger <> Integer(TFormularTyp.ftPruefberichtPDF))
+        // Der Datensatz soll grundsaetzlich NICHT, oder in einer Sammel-Email fuer den Kunden versendet werden.
+        // Datensatz nicht in Liste aufnehmen, sondern gleich zum Naechsten gehen.
+        then continue;
 
-        // Es geht um die Dateien, die versendet werden sollen.
-        // Daher nur die Kunden-Nr. und den Dateinamen als TStringlist-Objekt in die Liste aufnehmen.
-        mDateinamen := TStringList.Create;
-        mDateinamen.Add(LokalOut + TPath.GetFileName(fVersandData.mtVersandMst.FieldByName('Datei').AsString));
-        EinzelEmailVersandListe.AddObject(fVersandData.mtVersandMst.FieldByName('KundeNr').AsString,mDateinamen);
-        // Kunde merken
-        // Die Liste ignoriert doppelte Eintraege, so dass jeder Kunde nur einmal aufgenommen wird.
+        // EinzelEmailVersandListe ist die erste Liste in der Hierarchie.
+        // Die Kundennummer ist Schlüssel.
+        mKundenNrListIndex := EinzelEmailVersandListe.IndexOf(fVersandData.mtVersandMst.FieldByName('KundeNr').AsString);
+        if(mKundenNrListIndex < 0)
+        then begin
+          // Die Kunden-Nr. ist noch nicht in der Liste
+          // Dann ist auch noch keine PB-PDF-Liste für den Kunden vorhanden
+          // Liste für die PB-PDF erzeugen
+          mPB_PDF_Liste := TStringlistEx.Create();
+          mPB_PDF_Liste.Sorted := true;
+          mKundenNrListIndex := EinzelEmailVersandListe.AddObject(fVersandData.mtVersandMst.FieldByName('KundeNr').AsString,
+                                                                  // Leere PB-PDF-Liste anhängen
+                                                                  mPB_PDF_Liste
+                                                                  );
+        end
+        // Die Kunden-Nr. ist schon in der Liste
+        // Die Liste mit den PB-PDF für die Kunden-Nr holen.
+        // Die Liste muss vorhanden.
+        else mPB_PDF_Liste := TStringlistEx(EinzelEmailVersandListe.Objects[mKundenNrListIndex]);
+
+        mDateiname := LokalOut + TPath.GetFileName(fVersandData.mtVersandMst.FieldByName('Datei').AsString);
+
+        mPB_PDF_ListIndex := mPB_PDF_Liste.IndexOf(mDateiname);
+        if(mPB_PDF_ListIndex = -1)
+        then begin
+          mZusatzDateiListe := TStringlist.Create;
+          mZusatzDateiListe.Sorted := true;
+          mZusatzDateiListe.Duplicates := TDuplicates.dupIgnore;
+          mPB_PDF_Liste.AddObject(mDateiname,mZusatzDateiListe);
+        end
+        else mZusatzDateiListe := TStringList(mPB_PDF_Liste.Objects[mPB_PDF_ListIndex]);
+
+        mDateiExtractList.Clear;
+        // Sucht nach allen Einträgen mit dem Dateiname "mDateiname"
+        VersandListe.FindDatei(mDateiname, mDateiExtractList);
+
+        if(mDateiExtractList.Count = 0)
+        then continue;
+
+        VersandListe.SortPB_MitVersion;
+        for I := 0 to mDateiExtractList.Count - 1
+        do begin
+          mPbDateiVersandPtr:= IPbVersand(mDateiExtractList[i]);
+
+          mPB_PDF_ListIndex := mPB_PDF_Liste.IndexOf(mDateiname);
+          if(mPB_PDF_ListIndex < 0)
+          // Das PB-PDF ist nicht in der Liste
+          then mPB_PDF_ListIndex := mPB_PDF_Liste.Add(mDateiname);
+
+          mPbMitVersionListe.Clear;
+          VersandListe.FindPB(mPbDateiVersandPtr.PbMitVersion,
+                              mPbMitVersionListe,
+                              true //sortiert
+                              );
+
+          for j := 0 to mPbMitVersionListe.Count-1
+          do begin
+            mPbMitVersionPtr := IPbVersand(mPbMitVersionListe[j]);
+
+            if(mPbMitVersionPtr.FormularTyp = TFormularTyp.ftPruefberichtPDF)
+            then continue;
+
+            mZusatzDateiListe.Add(mPbMitVersionPtr.Datei);
+          end;//for
+        end;//for
+
         fKundenListe.Add(fVersandData.mtVersandMst.FieldByName('KundeNr').AsString);
       finally
         fVersandData.mtVersandMst.Next;
       end;
     end; // while
   finally
+    mPbMitVersionListe.Free;
+    mDateiExtractList.Free;
     fVersandData.mtVersandMst.GotoBookmark(mBm);
     fVersandData.mtVersandMst.EnableControls;
   end;
@@ -2059,6 +2212,10 @@ begin
   end; // while
 end;
 
+{{
+Fuellt "aListe" mit den PB-Nummern aus "aVersandListe".
+"aListe" darf keine Duplicate aufnehmen!
+}
 procedure TPbVersandManager.ErstellePbNummernListe(aListe: TStringList; aVersandListe: TPbVersandListe; aClearList : Boolean = true);
 var
   I: Integer;
@@ -2073,6 +2230,18 @@ begin
   do aListe.Add(aVersandListe[i].PbMitVersion);
 end;
 
+{{
+Fuellt fSammelListe mit den Kunden und deren Versand-Daten, die in einer Email gesendet werden.
+Der Client-Dataset VersandData.mtVersandMst wird durchlaufen.
+Jeder darin befindliche Datensatz wird zunaechst geprueft, ob er generell versendet werden soll.
+Wenn ja, wird geprueft, ob er als Sammel-Email versendet werden soll.
+Falls auch das zutrifft, wird f�r jeden darin befindlichen Kunden ein Eintrag in fSammelListe erzeugt.
+An diesem Eintrag wird ein TPbVersandListe-Objekt gehaengt, in dem sich alle Versand-Daten befinden, die den obigen Bedingungen entsprechen.
+fSammelListe ignoriert doppelte Eintraege.
+Das heisst, jeder Kunde ist nur einmal in der Liste vorhanden.
+Desweiteren wird die Kunden-Nr. in fKundenListe eingetragen.
+fKundenListe ignoriert doppelte Eintraege.
+}
 procedure TPbVersandManager.ErstelleSammelVersandListe;
 var
   mBm: TBookmark;
@@ -2139,6 +2308,11 @@ begin
   end;
 end;
 
+{{
+Prueft, ob es in der Versandliste A-Versionen gibt.
+Wenn, ja werden alle anderen Eintraege mit der gleichen PB-Nr. ebenfalls auf diese Version gesetzt.
+Das ist notwendig, da in den Namen der AI- bzw. Wirkstoffdateien kein Versions-Kennzeichen vorkommt.
+}
 procedure TPbVersandManager.EvalVersion;
 var
   mPbListe: TStringListEx;
@@ -2182,7 +2356,6 @@ end;
 
 function TPbVersandManager.ExcelDatenCheck(const aDatei: string; aPbListe: TStringList): Boolean;
 begin
-  // result := not IsDateiInListe(aDatei)and IsPbInListe(aPbListe);
   result := not IsDateiInListe(aDatei) and IsPbInListe(aPbListe);
 end;
 
@@ -2282,6 +2455,14 @@ begin
   end;
 end;
 
+{{
+Ruft fuer jede Datei in "aDateiListe" die Procedure "ExtractDateiData" auf.
+"ExtractDateiData" gibt jeweils eine Liste mit den Nummern der PI und PB zurueck.
+Diese Listen werden geprueft.
+Wenn alles ok ist, wird "fProbeData.ImportPruef" aufgerufen.
+Dort werden Datensaetze fuer Client-Tabellen erzeugt.
+Wenn "aInfoListe" zugewiesen ist, werden Probleme dort protokolliert.
+}
 procedure TPbVersandManager.ExtractDateien(const aOrdner: string; aDateiListe: TStringList; aExtractFn: TExtractFn; aInfoListe: TStringList; aFormularTyp: TFormularTyp; aZusatzDatenCheckFn: TZusatzDatenCheckFn = nil);
 var
   I, j, k: Integer;
@@ -2359,6 +2540,10 @@ begin
   end;
 end;
 
+{{
+Delegate-Methode, die in "DateiExtractPB" aufgerufen wird.
+PI und PB werden aus dem Dateinamen extrahiert
+}
 procedure TPbVersandManager.ExtractPBausWirkstoff(const aDatei: string; aPbListe: TStringListEx; aDateiIndex, aDateiAnz: Integer; out aKundeNr: Integer; out aAbgebrochen: Boolean);
 var
   mDummy: TStringListEx;
@@ -2385,6 +2570,10 @@ begin
   end;
 end;
 
+{{
+Delegate-Methode, die in "DateiExtractPB" aufgerufen wird.
+PB und PI werden aus dem Dateinamen extrahiert
+}
 procedure TPbVersandManager.ExtractPBundPIausAI(const aDatei: string; aPbListe, aPiListe : TStringListEx; aDateiIndex, aDateiAnz: Integer; out aKundeNr: Integer; out aAbgebrochen: Boolean);
 var
   s, s1, mNurDatei, mPI, mPB: string;
@@ -2414,6 +2603,10 @@ begin
   end;
 end;
 
+{{
+Delegate-Methode, die in "DateiExtractPB" aufgerufen wird.
+PB wird aus dem Dateinamen extrahiert
+}
 procedure TPbVersandManager.ExtractPBundPIausBruker(const aDatei: string; aPbListe, aPiListe: TStringListEx; aDateiIndex, aDateiAnz: Integer; out oKundeNr: Integer; out aAbgebrochen: Boolean);
 
 var
@@ -2540,6 +2733,10 @@ begin
   end;
 end;
 
+{{
+Delegate-Methode, die in "DateiExtractPB" aufgerufen wird.
+PB wird aus dem Dateinamen extrahiert
+}
 procedure TPbVersandManager.ExtractPBundPIausWirkstoff(const aDatei: string; aPbListe, aPiListe: TStringListEx; aDateiIndex, aDateiAnz: Integer; out oKundeNr: Integer; out aAbgebrochen: Boolean);
 
 var
@@ -2624,6 +2821,10 @@ begin
   end;
 end;
 
+{{
+Sucht in den Dateinamen im Bruker-Ordner "aBrukerOrdner" nach der PI.
+Wenn der Dateiname gefunden wurde, wird er in "aKomplettDateiname" zurückgegeben und das Resultat der Routine ist true.
+}
 function TPbVersandManager.FindBrukerPDF(aPI: Int64; const aBrukerOrdner: string; out aKomplettDateiname: string): Boolean;
 var
   i : integer;
@@ -2715,6 +2916,10 @@ begin
   end;
 end;
 
+{{
+Fuellt �fKundenListe� mit den Kunden aus �fVersandData.PbVersandListe� .
+Jeder Kunde wird nur einmal in die Liste aufgenommen.
+}
 procedure TPbVersandManager.FuelleKundenListe;
 var
   I: Integer;
@@ -2738,6 +2943,12 @@ begin
   end; // while
 end;
 
+{{
+Fuellt �fBackupVersandList� mit den Versand-Daten aus der DB.
+Wenn die Datensaetze im Client-Dataset fuer die Formular-Ansicht vorhanden sind, werden einige
+Properties fuer den Eintrag in �fBackupVersandList� mit den entsprechenden Werten aus dem
+Client-Dataset vorbelegt, sonst werden Standard-Werte verwendet.
+}
 procedure TPbVersandManager.FuelleVersandListe(aStatus: array of TPbVersandStatus; aMitarbeiterNr: Array of Integer; aVersandListe: TPbVersandListe);
 var
   mDataRowID: Integer;
@@ -2839,6 +3050,9 @@ begin
   result := IncludeTrailingPathDelimiter(fOutOrdner);
 end;
 
+{{
+GetVersandDtl is the read access method of the VersandDtl property.
+}
 function TPbVersandManager.GetVersandDtl: TDataSet;
 begin
   result := fVersandData.mtVersandDtl;
@@ -2849,6 +3063,9 @@ begin
   result := fVersandData.PbVersandListe;
 end;
 
+{{
+GetVersandMst is the read access method of the VersandMst property.
+}
 function TPbVersandManager.GetVersandMst: TDataSet;
 begin
   result := fVersandData.mtVersandMst;
@@ -2859,6 +3076,10 @@ begin
   result := not IsAI(aDateiname);
 end;
 
+{{
+Delegate-Methode, die bei der Suche nach PB-PDF verwendet wird.
+Wirkstofflisten und AI (Zusatz-Informationen) sind auch PDF-Dateien, die aber hier ignoriert werden m�ssen.
+}
 function TPbVersandManager.IgnorBeiSuchePbPDF(const aDateiname: string): Boolean;
 begin
   result := IsWirkstoffliste(aDateiname) or IsAI(aDateiname);
@@ -2914,8 +3135,8 @@ begin
     for I := 0 to aPbListe.Count - 1 do
     begin
       if fVersandData.PbVersandListe.FindPB(aPbListe[I], mFindList)
-      or fBackupVersandList.FindPB(aPbListe[I], mFindList) then
-      begin
+      or fBackupVersandList.FindPB(aPbListe[I], mFindList)
+      then begin
         result := true;
         exit;
       end; // if
@@ -2974,9 +3195,7 @@ begin
         mLadisKunde := mKunde.LadisKunde;
         GetStlFromBuffer(mLadisKunde.BerichtPdfEmail,Sizeof(mLadisKunde.BerichtPdfEmail), mTmpListe);
         if not TEmail.StaticExtractEmailAdressen(mTmpListe.Text, aEmailAdressen)
-        then
-          TEmail.StaticExtractEmailAdressen(Strip(mLadisKunde.eMail),
-            aEmailAdressen);
+        then TEmail.StaticExtractEmailAdressen(Strip(mLadisKunde.eMail),aEmailAdressen);
       end;
     finally
       mTmpListe.Free;
@@ -3056,6 +3275,11 @@ begin
   end; // iif
 end;
 
+{{
+�XML-, EXCEL-, AI-Dateien usw. sind Dateien, die zu einem PB-PDF geh�ren.
+Waisen sind Dateien, deren PB-PDF nicht gefunden wird.
+Diese Routine sucht in den DB-Daten nach solchen Waisen und l�scht sie.
+}
 procedure TPbVersandManager.LoescheWaisen;
 var
   I: Integer;
@@ -3215,6 +3439,10 @@ begin
   SendMessage(Application.MainFormHandle, cOnPbVersandInfo, Integer(PChar(KomplettTimeInfo)), 0);
 end;
 
+{{
+procedure OnMailClose.
+Sender, Cancel.
+}
 procedure TPbVersandManager.OnMailClose(Sender: TObject; var Cancel: WordBool);
 var
   mPtrMailItem: TMailItem;
@@ -3242,6 +3470,19 @@ begin
     end;
 end;
 
+{{
+Es gibt zwei Situationen, in denen die Mail gespeichert wird.
+
+1.
+Der Anwender will die Mail speichern, um sie spaeter zu versenden.
+Das wird nicht zugelassen.
+Er muss sich entscheiden, ob er versenden oder abbrechen will.
+
+2.
+Der Anwender hat sich fuer den Versand entschieden.
+In dem Fall speichert Outlook automatisch und das Speichern ist in Ordnung.
+Dieser Handler wird abgeschaltet. Siehe �OnMailSend�.
+}
 procedure TPbVersandManager.OnMailWrite(Sender: TObject; var Cancel: WordBool);
 begin
     Cancel := true;
@@ -3259,6 +3500,24 @@ begin
   ShowDoc(fFehlerForm, LokalOut, fFehlerForm.srcFehler.DataSet.FieldByName('NurDateinamePB_PDF').AsString);
 end;
 
+{{
+Zusammenstellen der Versand-Dateien.
+Zunaechst im Verzeichnis �aOrdner� nach PB-PDF suchen.
+Normalerweise sollte das der OUT-Ordner des aktuellen Ladis-Benutzers sein.
+Aus den gefundenen Dateien werden Daten wie PB, PI, Analyse und Kunde extrahiert.
+Jetzt werden zusaetzliche Dateien ermittelt.
+Als erstes sind das Wirkstoff-Dateien, nach denen im gleichen Ordner gesucht wird.
+Die PB und PI werden aus dem Dateinamen ermittelt.
+Ebenfalls im gleichen Ordner erfolgt die Suche nach AI-Dateien.
+Auch hier muessen PB und PI im Dateinamen zu finden sein.
+Dann wird nach XML- und Excel-Dateien in den entsprechenden Kunden-Ordnern gesucht.
+Diese befinden sich im Ladis-Verzeichnis �..\XMLS\NACH_KUNDEN\KXXXXX�.
+Da dies zusaetzliche Dateien zu PB-PDF sind, werden nur die beruecksichtigt, die einen PB-Eintrag besitzen, der vorher in einer der PB-PDF-Dateien gefunden wurde.
+Abschlie�end werden die Daten fuer die Ansicht im Versand-Formular in Client-Datasets uebertragen.
+Zentrale Routinen sind �ErstelleDateiListe�, �ExtractDateien� und �DateiExtractPB�, die jeweils mit
+verschiedenen Delegate-Methoden aufgerufen werden. �ExtractDateien� ruft diese allerdings nicht auf,
+sondern gibt sie nur weiter.
+}
 procedure TPbVersandManager.OrdnerDurchsuchen(const aOrdner: string; aMitInfo: Boolean = false);
 var
   s,mSuchOrdner: string;
@@ -3483,6 +3742,9 @@ begin
     end;
 end;
 
+{{
+Prueft, ob der OUT-Ordner gesetzt ist und, wenn ja, ob er existiert.
+}
 function TPbVersandManager.PrepOrdner(const aOrdner: string): string;
 begin
     result := Trim(aOrdner);
@@ -3500,6 +3762,10 @@ begin
       result := '';
 end;
 
+{{
+procedure ProcessScanPI.
+aOrdner, aPI, aSofortScan, aInfoListe.
+}
 procedure TPbVersandManager.ProcessScanPI(const aOrdner: string; aPI: LongWord; aInfoListe: TStringList = nil);
   var
     mDateiListe: TStringList;
@@ -3866,6 +4132,15 @@ begin
   result := mAlleOk;
 end;
 
+{{
+Es kommt vor, dass die Anwender den PB drucken und spaeter
+die Ladis-Funktion "PB auf anderen Kundne drucken" ausfuehren.
+Dann muessen die DB-Eintreage und die Dateien in den OUT- und
+Kunden-Ordnern geloescht werden.
+
+Die Routine prueft Kunden-Nummern.
+Wenn sie nicht gleich sind, wird ein Eintrag die Liste "aDeleteData" erzeugt.
+}
 procedure TPbVersandManager.PruefeKundenAenderung(aDeleteData: TPbVersandListe; aNeuKundeNr, aAltKundeNr: Integer; const aPbNr: string; out oKundeNr: Integer; aVersandListe: TPbVersandListe);
 var
   mFindListe : TPbVersandListe;
@@ -3921,6 +4196,11 @@ begin
   end;//if
 end;
 
+{{
+Es gibt in der DB die View �PbVersand_V�, in der die Daten mit einem Versand-Status gespeichert
+werden. Diese Routine hier laedt die Daten mit dem VS-Status �aVersandStatus� und gibt sie an die
+Client-Datasets weiter, die fuer die Ansicht im Versand-Formular verwendet werden.
+}
 procedure TPbVersandManager.PruefeStatus(aVersandStatus: array of TPbVersandStatus);
   var
     mBm: TBookmark;
@@ -3958,10 +4238,14 @@ begin
       then fVersandData.mtVersandMst.GotoBookmark(mBm);
     finally
       fVersandData.mtVersandMst.FreeBookmark(mBm);
-      VersandDatasetDB.Close;
+//      VersandDatasetDB.Close;
     end;
 end;
 
+{{
+procedure SendeDatenFuerKunde.
+aVersandListe.
+}
 procedure TPbVersandManager.SendeDatenFuerKunde(aKundeNr: Integer; aKundenNrListe: TStringList; var aMailNr: Integer; aAnzMails: Integer);
 var
   I,j,k: Integer;
@@ -4084,12 +4368,20 @@ begin
         begin
           VersandDatasetDB.Filtered := false;
           // AbschlussDataset.Filter := 'Dateiname = ' + QuotedStr(TPath.GetFileName(fVersendeteDateien[i]));
+          //VersandDatasetDB.Locate('NurDatei',TPath.GetFileName(aVersendeteDateien[I]);
           VersandDatasetDB.Filter := 'NurDatei = ' + QuotedStr(TPath.GetFileName(aVersendeteDateien[I]));
           VersandDatasetDB.Filtered := true;
           VersandDatasetDB.First;
           while not VersandDatasetDB.Eof do
           begin
             fPbVersandDB.UpdateVersandStatus(VersandDatasetDB.FieldByName('ID').AsInteger, TPbVersandStatus.pbvsVersendet);
+            if fVersandData.mtVersandMst.Locate('NurDateiname',VersandDatasetDB.FieldByName('NurDatei').AsString, [])
+            then begin
+              // Der Datensatz ist im Client-Dataset gefunden worden.
+              fVersandData.mtVersandMst.Edit;
+              fVersandData.mtVersandMst.FieldByName('VersandStatus').AsInteger := Integer(TPbVersandStatus.pbvsVersendet);
+              fVersandData.mtVersandMst.Post;
+            end; // if
             VersandDatasetDB.Next;
           end;
         end; // for
@@ -4099,7 +4391,7 @@ begin
         VersandDatasetDB.Filtered := mOrgFiltered;
         VersandDatasetDB.EnableControls;
       end;
-      PruefeStatus([TPbVersandStatus.pbvsVersendet]);
+//      PruefeStatus([TPbVersandStatus.pbvsVersendet]);
     end; // if
 end;
 
@@ -4108,32 +4400,49 @@ procedure TPbVersandManager.SetzeVersandStatus(aDateien: TStringList; aVersandSt
     mZeitpunkt: TDatetime;
     mPbDateiListe: TPbVersandListe;
     I, j, mAnalyseNr: Integer;
+    mControlList: TStringlist;
+    s :string;
 begin
     fVersandData.PbVersandListe.SortDatei;
     mZeitpunkt := now;
+    mControlList:= TStringlist.Create;
+    mControlList.Sorted := true;
+    mControlList.Duplicates := TDuplicates.dupIgnore;
     mPbDateiListe := TPbVersandListe.Create;
+    fVersandData.PbVersandListe.SortDatei;
     try
       for I := 0 to aDateien.Count - 1 do
       begin
-        if not fVersandData.PbVersandListe.FindDatei(aDateien[I], mPbDateiListe)
-        then
-          continue;
+        if not fVersandData.PbVersandListe.FindDatei(aDateien[I],
+                                                     mPbDateiListe,
+                                                     true //sortiert
+                                                     )
+        then continue;
 
         for j := 0 to mPbDateiListe.Count - 1 do
         begin
-          if not TryStrToInt(mPbDateiListe[j].Analyse, mAnalyseNr) then
-            raise EPbVersandManager.CreateFmt('SetzeVersandStatus -> Datei "%s" --- Analysen-Nr. "%s" ist ungültig!',[aDateien[I], mPbDateiListe[j].Analyse]);
+          s := IntToStr(mPbDateiListe[j].PI) + IntToStr(mAnalyseNr) + IntToStr(mPbDateiListe[j].ULfd) ;
+
+          if(mControlList.IndexOf(s) > -1)
+          then continue;
+
+          mControlList.Add(s);
+
+          if not TryStrToInt(mPbDateiListe[j].Analyse, mAnalyseNr)
+          then raise EPbVersandManager.CreateFmt('SetzeVersandStatus -> Datei "%s" --- Analysen-Nr. "%s" ist ungültig!',[aDateien[I], mPbDateiListe[j].Analyse]);
 
           case aVersandStatus of
             TPbVersandStatus.pbvsVersendet:
               TPerformanceInfoData.StaticErstelleZeitpunktVersand(mPbDateiListe[j].PI,
-                                                                  mAnalyseNr, mPbDateiListe[j].ULfd,
+                                                                  mAnalyseNr,
+                                                                  mPbDateiListe[j].ULfd,
                                                                   mZeitpunkt,
                                                                   fConnection);
 
             TPbVersandStatus.pbvsFertigFuerVersand:
               TPerformanceInfoData.StaticErstelleZeitpunktFertigfuerVersand(mPbDateiListe[j].PI,
-                                                                            mAnalyseNr,mPbDateiListe[j].ULfd,
+                                                                            mAnalyseNr,
+                                                                            mPbDateiListe[j].ULfd,
                                                                             mZeitpunkt,
                                                                             fConnection);
           end; // case
@@ -4144,6 +4453,10 @@ begin
     end;
 end;
 
+{{
+procedure ShowDoc.
+aOwner, aOrdner, aDatei.
+}
 procedure TPbVersandManager.ShowDoc(aOwner: TComponent; const aOrdner, aDatei: string);
   const
     cDateiLoeschen = true;
@@ -4285,12 +4598,7 @@ begin
   end;
 end;
 
-class function TPbVersandManager.StaticCheckBruker(aConnection: TAdoConnection;
-                                                   aPruefsatz: PruefType;
-                                                   aAnSatz: AnalyseType;
-                                                   aMitInfo: Boolean;
-                                                   aBrukerFehlerFn: TBrukerFehlerFn;
-                                                   aBrukerOkFn: TBrukerOkFn = nil): Boolean;
+class function TPbVersandManager.StaticCheckBruker(aConnection: TAdoConnection; aPruefsatz: PruefType; aAnSatz: AnalyseType; aMitInfo: Boolean; aBrukerFehlerFn: TBrukerFehlerFn; aBrukerOkFn: TBrukerOkFn = nil): Boolean;
 var
   mPbVersandManager : TPbVersandManager;
 begin
@@ -4360,6 +4668,10 @@ begin
     ForceDirectories(result);
 end;
 
+{{
+procedure StaticOrdnerDurchsuchen.
+aOrdner, aInfoListe.
+}
 class procedure TPbVersandManager.StaticOrdnerDurchsuchen(aConnection: TAdoConnection; const aOrdner: string);
   var
     mPbVersandManager: TPbVersandManager;
@@ -4419,6 +4731,10 @@ begin
                        TFormularTyp.ftPruefberichtExcel);
 end;
 
+{{
+procedure SuchePiDateien.
+aOrdner, aPI, aDateiListe, aInfoListe.
+}
 procedure TPbVersandManager.SuchePiDateien(const aOrdner: string; aPI: LongWord; aDateiListe, aInfoListe: TStringList; aIgnorieren: TArray<String>);
   var
     mSuchRec: TSearchRec;
@@ -4550,6 +4866,24 @@ begin
                        TFormularTyp.ftPruefberichtXML);
 end;
 
+{{
+<summary>TPbVersandManager.SucheZusatzDateien
+</summary>
+<param name="aDateiTyp"> (string)
+Dateityp, nach de mgesucht werden soll.
+</param>
+<param name="aExtractFn"> (TExtractFn)
+Delegate zur Suche nach den Zusatzdaten.
+</param>
+<param name="aInfoListe"> (TStringList) </param>
+<param name="aZusatzDatenCheckFn"> (TZusatzDatenCheckFn)
+Delegate zum Pr�fen der Zusatzdaten.
+</param>
+Zusatzdaten, wie XML oder Excel suchen.
+Erstellt eine Dateiliste entsprechend "aDateiTyp".
+Wenn etwas gefunden wurde, wird die Routine "ExtractDateien" aufgerufen.
+Die Delegaten werden als Parameter durchgereicht.
+}
 procedure TPbVersandManager.SucheZusatzDateien(const aDateiTyp: string; aExtractFn: TExtractFn; aInfoListe: TStringList; const aSuchPrefix: string; aZusatzDatenCheckFn: TZusatzDatenCheckFn; aFormularTyp: TFormularTyp; aIgnorFn: TIgnorFn = nil);
   var
     mKundenOrdner: string;
@@ -4604,6 +4938,10 @@ begin
     end;
 end;
 
+{{
+Prueft, ob die Dateien in �aDateiListe� an zusaetzliche E-Mail-Adressen versendet werden und
+haengt diese ggfs. im Key-Value-Format an die Dateiliste.
+}
 function TPbVersandManager.SucheZusatzEmailAdressen(aDateiListe: TStringList): Boolean;
   var
     mZusatzEmail: TStringList;
@@ -4926,6 +5264,10 @@ begin
   end;
 end;
 
+{{
+"aDateiListe" enthaelt die Namen der abgeschlossenen Dateien,
+die hier ins Archiv "aArchivOrdner" verschoben werden.
+}
 procedure TPbVersandManager.VerschiebeInArchiv(aDateiListe: TStringList; const aArchivOrdner: string);
   var
     I: Integer;
@@ -4941,29 +5283,36 @@ begin
     end; // for
 end;
 
+{{
+procedure Versenden.
+}
 procedure TPbVersandManager.Versenden;
 var
-  I, mMailNr: Integer;
+  I,j,k, mMailNr: Integer;
   mKundeNr: Int64;
   mIndex: Integer;
   mSentItem: OleVariant;
   mWaitHandle: THandle;
   mOutFolder, mSentFolder: outlook2000.MAPIFolder;
   mMustLogOff: Boolean;
+  mPB_PDF_Liste: TStringListEx;
+  //mPbListIndex: integer;
+  //mPbDateiListPtr: TStringList;
+  mHilfsDateiListe: TStringList;
+  mHilfsKundenListe: TStringListEx;
+  mZusatzDateiListPtr: TStringList;
 begin
   fPbVersandFehler.Clear;
   mMustLogOff := false;
   fVersendeteDateien.Clear;
   fVersandZeitPunkte.Clear;
   fKundenListe.Clear;
-  //
   // Setzt fBrukerOrdner, wenn der Pfad in der DB abgelegt ist.
   CheckBrukerOrdner;
   // Problemliste leeren.
   // Wird ggfs. in "ErstelleEinzelEmailVersandListe" bzw. "ErstelleSammelVersandListe" gefuellt;
   ErstelleEinzelEmailVersandListe;
   ErstelleSammelVersandListe;
-
   // Gibt es Versanddaten?
   if (EinzelEmailVersandListe.Count <= 0) and (fSammelListe.Count <= 0)
   then begin
@@ -4971,13 +5320,11 @@ begin
     LadisMessage('Es gibt nichts zum Versenden!');
     exit;
   end;
-
   // Es gibt Versanddaten.
   for I := 0 to fSammelListe.Count - 1
   do SucheZusatzEmailAdressen(TStringList(fSammelListe.Objects[I]));
 
   SucheZusatzEmailAdressen(EinzelEmailVersandListe);
-
   // Nach Kunden-Nr. sortieren
   EinzelEmailVersandListe.Sort;
   // Nach Kunden-Nr. sortieren
@@ -4986,6 +5333,7 @@ begin
   fAnzMails := EinzelEmailVersandListe.Count + fSammelListe.Count;
   mMailNr := 0;
   fOutlook := TOutlookApplication.Create(Application);
+
   if (fOutlook.ActiveWindow = nil) then
   begin
     mMustLogOff := true;
@@ -5018,14 +5366,36 @@ begin
                                       end
                                       );
 
+  mHilfsKundenListe := TStringListEx.Create;
   try
     for I := 0 to fKundenListe.Count - 1 do
     begin
       TryStrToInt64(fKundenListe[I], mKundeNr);
-      SendeDatenFuerKunde(mKundeNr, EinzelEmailVersandListe, mMailNr, fAnzMails);
       SendeDatenFuerKunde(mKundeNr, fSammelListe, mMailNr, fAnzMails);
     end; // for
+
+    //
+    for I := 0 to EinzelEmailVersandListe.Count - 1 do
+    begin
+      TryStrToInt64(EinzelEmailVersandListe[I], mKundeNr);
+      mPB_PDF_Liste := TStringlistEx(EinzelEmailVersandListe.Objects[i]);
+      for j := 0 to mPB_PDF_Liste.Count - 1
+      do begin
+        mHilfsDateiListe:= TStringList.Create;
+        mHilfsDateiListe.Add(mPB_PDF_Liste[j]);
+
+        mZusatzDateiListPtr := TStringlist(mPB_PDF_Liste.Objects[j]);
+        for k := 0 to mZusatzDateiListPtr.Count - 1
+        do mHilfsDateiListe.Add(mZusatzDateiListPtr[k]);
+
+        mHilfsKundenListe.AddObject(IntToStr(mKundeNr),mHilfsDateiListe);
+        SendeDatenFuerKunde(mKundeNr, mHilfsKundenListe, mMailNr, fAnzMails);
+        mHilfsKundenListe.Clear;
+      end;//for
+    end; // for
   finally
+    mHilfsKundenListe.Free;
+
     if mMustLogOff then
     begin
       fMapiNamespace.Logoff;
