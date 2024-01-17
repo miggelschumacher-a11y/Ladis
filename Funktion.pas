@@ -19485,7 +19485,7 @@ begin
             mPI_Key := GetPiKey(PiSatz.PiDat,PiSatz.PiLfd);
             { TODO : TdUniLabSql.Static_SendProbe2DB(PiSatz) -> Nicht Static implementieren }
             mUniLabSql.SendProbe2DB(PiSatz);
-            trace(Format('LaDIS SENDTAGPINACHDB - Laufende PI: %s - TdUniLabSql.Static_SendProbe2DB -> OK',[mPI_Key]));
+            trace(Format('LaDIS SENDTAGPINACHDB - Laufende PI: %s - mUniLabSql.SendProbe2DB -> OK',[mPI_Key]));
             sentPIs := sentPIs + 1;
             //
             for i := 1 to MaxPruefauftrag do
@@ -19498,7 +19498,7 @@ begin
                   GetPruefung(PIDat, PILfd, i, PSatz);
                   { TODO : { TODO : TdUniLabSql.Static_SendPruef2DB(PiSatz) -> Nicht Static implementieren }
                   mUniLabSql.SendPruef2DB(PSatz);
-                  trace(Format('LaDIS SENDTAGPINACHDB - Laufende PI: %s - uLfd: %d - TdUniLabSql.Static_SendPruef2DB -> OK',[mPI_Key,i]));
+                  trace(Format('LaDIS SENDTAGPINACHDB - Laufende PI: %s - uLfd: %d - mUniLabSql.SendPruef2DB -> OK',[mPI_Key,i]));
                 end;
               end;
             end; // ---> FOR i...
