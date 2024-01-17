@@ -356,7 +356,7 @@ begin
   result := Find(TProbenAnalyse.Create(TProbenAnalyse.StaticGetPB(aPB),
                                        TProbenAnalyse.StaticGetVersion(aPB),
                                        0,'','',0,'',0,0, 0, false,''),
-                                       aFindList, TSortPB_OhneVersion.Create, false, aStartIndex);
+                                       aFindList, TSortPB_MitVersion.Create, false, aStartIndex);
 end;
 
 function TProbenAnalysenListe.FindPI(aPI: int64; aFindList: TProbenAnalysenListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;

@@ -322,7 +322,6 @@ begin
                                    ''), // <-- TPbVersand.Create
                                    aFindList,
                                    TComparer<IProbenAnalyse>(TSortPB_MitVersion.Create),
-                                   //TComparer<IProbenAnalyse>(TSortPbKundeFormularTypDatei.Create),
                                    false,
                                    aStartIndex);
 end;
