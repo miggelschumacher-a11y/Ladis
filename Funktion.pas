@@ -3466,6 +3466,7 @@ begin
     TPruefEinzel.StaticLaborManagerDoOhneBefund(self.CurrentConString,
                                                 TPruefEinzel.StaticDoOhneBefund // Reference-Procedure
                                                 );
+    Close;
     Application.Terminate;
     exit;
   end;  //if

@@ -82,7 +82,10 @@ TPbPruefResult = (pfrKeineSuche,
     fSatzNr: Integer;
     fDatei: string;
     fAnalyseDB: TAnalyseDB;
+    fLaufend: Boolean;
     fGenehmigungen: TGenehmigungsListe;
+    fNetJobNr: Integer;
+    fProbenVzPtr: TMVerz;
     procedure DateiSpeicherReservieren;
     function GetProbePruefauftraege(Index: Integer): TPruefAuftrag;
     procedure SetProbePruefauftraege(Index: Integer; Value: TPruefAuftrag);
@@ -104,9 +107,9 @@ TPbPruefResult = (pfrKeineSuche,
     procedure SetKunden(aQuelle: TKundenListe);
     class function Static_GetPI(aProbe: ProbenType): string; overload;
     class function Static_GetPI(aPiDat: TTag; aPiLfd: integer): string; overload;
-    function ProbeExists(const aPI: string): Boolean;
+    function ProbeExists(const aPI: string; aMsgReceiver: THandle = 0): Boolean;
     class function StaticProbeExists(const aPI: string): Boolean; static;
-    //1 Vorbereiten zum Probenbegleitschein-Druck
+    //1 Vorbereiten zum Probenbegleitschein-Druck 
     procedure SortTermin;
     procedure SetProbePruefauftraegeByTermin;
     {{
@@ -115,6 +118,7 @@ TPbPruefResult = (pfrKeineSuche,
     }
     procedure CopyProbePruefauftraege(var aLadisProbe: ProbenType); overload;
     procedure FuelleProbePruefauftraege(const aLadisProbe: ProbenType);
+    procedure UnLockRecord;
     {{
     Prüft zunächst, ob die Probe abgeschlossen ist.
     Wenn nicht, wird der Status aller Prüfaufträge, die eine Analyse-Nummer haben, geprüft.
@@ -122,10 +126,14 @@ TPbPruefResult = (pfrKeineSuche,
     Der Parameter "aAbschlussWennKeineAnalysenVorhanden" entscheidet, ob die Probe abgeschlossen wird wenn sie keine Analysen enthält
     }
     function EvalAbschluss(aAbschlussWennKeineAnalysenVorhanden: Boolean; aLadisProgressForm: TLadisProgressForm = nil): Boolean;
+    function LockRecord(aProbe: ProbenType; aMsgReceiver: THandle = 0): Boolean; overload;
     class function StaticExtractPiDat(const aPI: string): Integer; static;
     class function StaticGenehmigt(aLadisProbe: ProbenType; aUlfd: Integer): Boolean; static;
     class function StaticExtractPiJahr(const aPI: string): Integer; static;
+    function SucheProbeArchiv(const aPI: string; aMsgReceiver: THandle = 0): Integer;
     class function StaticExtractPiLfd(const aPI: string): Integer; static;
+    function SucheProbeLaufend(const aPI: string; aMsgReceiver: THandle = 0): Integer;
+    function AddJob(const aName: string): Integer;
     class function StaticExtractPiMonat(const aPI: string): Integer; static;
     class function StaticExtractPiTag(const aPI: string): Integer; static;
     function HolePruefauftragKundeNr(aIndex: Integer): Integer;
@@ -161,6 +169,7 @@ TPbPruefResult = (pfrKeineSuche,
     property SatzNr: Integer read fSatzNr write fSatzNr;
     property Status: TProbeConst.TStatus read fAktion write fAktion;
     property KundenListe: TKundenListe read fKundenListe write fKundenListe;
+    property Laufend: Boolean read fLaufend write fLaufend;
     property ProbePruefauftraege[Index: Integer]: TPruefAuftrag read GetProbePruefauftraege write SetProbePruefauftraege;
     property Datei: string read fDatei write fDatei;
     property Genehmigungen: TGenehmigungsListe read fGenehmigungen write fGenehmigungen;
@@ -290,6 +299,22 @@ end;
 procedure TProbe.AddAnalyse(aPruefSatz: TPruefsatz);
 begin
   PruefsatzListe.Add(aPruefSatz);
+end;
+
+function TProbe.AddJob(const aName: string): Integer;
+var i : integer;
+begin
+  Result:=0;
+  for i:=1 to 100 do
+  begin
+    if (Sonstig.JobList[i].Active = 0) then
+    begin
+      Sonstig.JobList[i].Active := 1;
+      Sonstig.JobList[i].Name := aName;
+      result := i;
+      exit;
+    end; //if
+  end;//for
 end;
 
 function TProbe.Copy: TProbe;
@@ -597,9 +622,53 @@ begin
   end;
 end;
 
-function TProbe.ProbeExists(const aPI: string): Boolean;
+function TProbe.LockRecord(aProbe: ProbenType; aMsgReceiver: THandle = 0): Boolean;
 begin
-  result := SuchPiEintrag(aPI, fSatzNr, fMonatJahr);
+  result := false;
+  fLadisProbe := aProbe;
+
+  if ProbeExists(GetPI,aMsgReceiver)
+  then begin
+    fNetJobNr := AddJob('TProbe.LockRecord');
+    if self.Laufend
+    then result := NetLock(fProben, fSatznr , fNetJobNr, aMsgReceiver)
+    else result := NetLock(fArProben, fSatznr , fNetJobNr, aMsgReceiver);
+  end;
+end;
+
+function TProbe.ProbeExists(const aPI: string; aMsgReceiver: THandle = 0): Boolean;
+begin
+  result := false;
+  try
+    Laufend := true;
+    MonatJahr := GetMJ(TProbe.StaticExtractPiMonat(aPI),
+                       TProbe.StaticExtractPiJahr(aPI));
+
+    fSatzNr := SucheProbeLaufend(aPI, aMsgReceiver);
+    if (fSatzNr > 0)
+    and (fSatzNr < fFilesize(fPruef))
+    then begin
+      result := true;
+      fProbenVzPtr := ProbenVZ;
+      exit;
+    end;
+
+    fSatzNr := SucheProbeArchiv(aPI, aMsgReceiver);
+    if (fSatzNr > 0)
+    and (fSatzNr < fFilesize(fArPruef))
+    then begin
+      Laufend := false;
+      result := true;
+      fProbenVzPtr := ArProbenVZ;
+      exit;
+    end;
+  except
+    on E : Exception do
+    begin
+      LadisMessage(E.Message);
+      exit;
+    end;
+  end;
 end;
 
 procedure TProbe.PruefauftragWiederOeffnen(const aPruefberichtsNr: string; aUlfd: integer);
@@ -1122,7 +1191,7 @@ begin
   end; //for
 end;
 
-//1 Vorbereiten zum Probenbegleitschein-Druck
+//1 Vorbereiten zum Probenbegleitschein-Druck 
 procedure TProbe.SortTermin;
 begin
   PruefsatzListe.Sort(TPruefsatzListe.TSortTermin.Create);
@@ -1332,6 +1401,41 @@ begin
   result := Static_GetPI(mLadisProbe);
 end;
 
+function TProbe.SucheProbeArchiv(const aPI: string; aMsgReceiver: THandle = 0): Integer;
+var
+  mLadisDatum: TTag;
+begin
+  mLadisDatum := TProbe.StaticExtractPiDat(aPI);
+  fMonatJahr := GetMJausDat(mLadisDatum);
+  OpenArchiv(fMonatJahr);
+  ArProbenVZ.MsgReceiver := aMsgReceiver;
+  SuchPiEintrag(aPI, FSatzNr, FMonatJahr);
+  result := FSatzNr;
+//  result := ArProbenVZ.ReadStr(aPI);
+end;
+
+function TProbe.SucheProbeLaufend(const aPI: string; aMsgReceiver: THandle = 0): Integer;
+begin
+  // Wird in Unit Mvz durchgereicht und verhindert, dass das Pop-Up-Fenster bei Lock-TimeOut aufgeht.
+  ProbenVZ.MsgReceiver:= aMsgReceiver;
+  SuchPiEintrag(aPI, FSatzNr, FMonatJahr);
+  result := FSatzNr;
+//  result := ProbenVZ.ReadStr(aPI);
+end;
+
+procedure TProbe.UnLockRecord;
+begin
+//  if Laufend then
+//    NetUnLock(fPruef, fSatzNr,  fNetJobNr)
+//  else
+//    NetUnLock(fArPruef, fSatzNr,  fNetJobNr);
+
+  DelJob (fNetJobNr);
+end;
+
+//1 Vorbereiten zum Probenbegleitschein-Druck
+//1 Vorbereiten zum Probenbegleitschein-Druck
+//1 Vorbereiten zum Probenbegleitschein-Druck
 //1 Vorbereiten zum Probenbegleitschein-Druck
 {
 *************************************************************************************************************************************************************************************************************************************************** TProbenListe ***************************************************************************************************************************************************************************************************************************************************

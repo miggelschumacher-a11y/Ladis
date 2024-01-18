@@ -445,16 +445,18 @@ begin
                        TProbe.StaticExtractPiJahr(s));
 
     fSatzNr := SuchePruefSatzLaufend(aPruefKey, aMsgReceiver);
-    if (fSatzNr > 0) and (fSatzNr < fFilesize(fPruef)) then
-    begin
+    if (fSatzNr > 0)
+    and (fSatzNr < fFilesize(fPruef))
+    then begin
       result := true;
       fPruefVzPtr := PruefVZ;
       exit;
     end;
 
     fSatzNr := SuchePruefSatzArchiv(aPruefKey, aMsgReceiver);
-    if (fSatzNr > 0) and (fSatzNr < fFilesize(fArPruef)) then
-    begin
+    if (fSatzNr > 0)
+    and (fSatzNr < fFilesize(fArPruef))
+    then begin
       Laufend := false;
       result := true;
       fPruefVzPtr := ArPruefVZ;

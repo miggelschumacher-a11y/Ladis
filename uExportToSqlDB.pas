@@ -114,7 +114,8 @@ begin
     Conn.BeginTrans;
     ProbeToDB();
 
-    if(FUlfdNr > 0)and(FUlfdNr <= MaxPruefAuftrag)and(FProbe.PruefAuftrag[FUlfdNr].Art > 0)
+    if(FUlfdNr > 0)
+    and(FUlfdNr <= MaxPruefAuftrag)and(FProbe.PruefAuftrag[FUlfdNr].Art > 0)
     then ProbePruefsatzToDB(FUlfdNr)
     else exit;
 

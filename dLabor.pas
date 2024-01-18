@@ -17,18 +17,31 @@ type
     fWhereSql: TStringList;
     procedure PrepInOutWhereSql;
     procedure PrepOhneBefundWhereSql;
+    procedure PrepSetOutAsNd1WhereSql(aMitTransacZeit: Boolean = true);
     {{
     Stored-Procedure-Parameter müssen vorher gesetzt werden
     }
     function IU_PruefInOutPrim: Integer;
   public
     type
-      TBefundStatus = ( Mit, Ohne, Erledigt);
+      TSetOutND1_Status = ( Mit, Ohne );
+      TOhneBefundStatus = ( Unbearbeitet,
+                            Erledigt,
+                            // Ab hier Fehler
+                            Allgemeiner_Fehler,
+                            Probe_Existiert_Nicht,
+                            Probe_Konnte_Nicht_Gesperrt_Werden,
+                            Pruef_Existiert_Nicht,
+                            Pruef_Konnte_Nicht_Gesperrt_Werden,
+                            Probe_Ist_Schon_Abgeschlossen,
+                            Wirkstoff_Fehler,
+                            Bruker_Fehler );
+
     function MakeSql: string;
-    function LadeDaten(aQuery: TADOQuery; aID: Integer; aBefundStatus: TBefundStatus; aOutIn: Integer): Boolean;
+    function LadeDaten(aQuery: TADOQuery; aID: Integer; aBefundStatus: TOhneBefundStatus; aOutIn: Integer; aSetOutAsNd1: TSetOutND1_Status): Boolean;
     function LadeOhneBefund: Boolean;
-    procedure SetzeBefund(aID: Integer; aBefund: TBefundStatus);
-    function IU_PruefInOut(const aPI: string; aOutIn: Integer; aTransacZeit: TDatetime; const aTransacGuid, aUserIP: string; aUserID: Integer; const aUserKz: string; NewParam: Integer; const aStatus: string; aAnzahlEtiketten: Integer; const AppVersion, aAppVersion: string; aSetOutAsNd1: Integer; aID: integer = 0): Integer;
+    procedure SetzeBefund(aID: Integer; aBefund: TOhneBefundStatus);
+    function IU_PruefInOut(const aPI: string; aOutIn: Integer; aTransacZeit: TDatetime; const aTransacGuid, aUserIP: string; aUserID: Integer; const aUserKz: string; NewParam: Integer; const aStatus: string; aAnzahlEtiketten: Integer; const AppVersion, aAppVersion: string; aSetOutAsNd1, aOhneBefundStatus: Integer; aID: integer = 0): Integer;
   end;
 
 implementation
@@ -54,7 +67,7 @@ begin
   fWhereSql.Free;
 end;
 
-function TLaborDaten.IU_PruefInOut(const aPI: string; aOutIn: Integer; aTransacZeit: TDatetime; const aTransacGuid, aUserIP: string; aUserID: Integer; const aUserKz: string; NewParam: Integer; const aStatus: string; aAnzahlEtiketten: Integer; const AppVersion, aAppVersion: string; aSetOutAsNd1: Integer; aID: integer = 0): Integer;
+function TLaborDaten.IU_PruefInOut(const aPI: string; aOutIn: Integer; aTransacZeit: TDatetime; const aTransacGuid, aUserIP: string; aUserID: Integer; const aUserKz: string; NewParam: Integer; const aStatus: string; aAnzahlEtiketten: Integer; const AppVersion, aAppVersion: string; aSetOutAsNd1, aOhneBefundStatus: Integer; aID: integer = 0): Integer;
 begin
   try
     prcIU_wpruef_inout.Parameters.ParamByName('@ID').Value := aID;
@@ -69,6 +82,7 @@ begin
     prcIU_wpruef_inout.Parameters.ParamByName('@AnzahlEtiketten').Value := aAnzahlEtiketten;
     prcIU_wpruef_inout.Parameters.ParamByName('@AppVersion').Value := aAppVersion;
     prcIU_wpruef_inout.Parameters.ParamByName('@SetOutAsNd1').Value := aSetOutAsNd1;
+    prcIU_wpruef_inout.Parameters.ParamByName('@OhneBefundStatus').Value := aOhneBefundStatus;
     result := IU_PruefInOutPrim();
   except
     on E:Exception
@@ -90,7 +104,7 @@ begin
   end;
 end;
 
-function TLaborDaten.LadeDaten(aQuery: TADOQuery; aID: Integer; aBefundStatus: TBefundStatus; aOutIn: Integer): Boolean;
+function TLaborDaten.LadeDaten(aQuery: TADOQuery; aID: Integer; aBefundStatus: TOhneBefundStatus; aOutIn: Integer; aSetOutAsNd1: TSetOutND1_Status): Boolean;
 var
   mPara : TParameter;
 begin
@@ -100,30 +114,38 @@ begin
     aQuery.Sql.AddStrings(fWhereSql);
 
     mPara := aQuery.Parameters.FindParam('ID');
-    if (mPara <> nil) then
-    begin
+    if (mPara <> nil)
+    then begin
       mPara.Direction := TParameterDirection.pdInput;
       mPara.DataType := TFieldType.ftInteger;
       mPara.Value := aID;
     end;
 
-    mPara := aQuery.Parameters.FindParam('BefundStatus');
-    if (mPara <> nil) then
-    begin
+    mPara := aQuery.Parameters.FindParam('OhneBefundStatus');
+    if (mPara <> nil)
+    then begin
       mPara.Direction := TParameterDirection.pdInput;
       mPara.DataType := TFieldType.ftInteger;
       mPara.Value := Integer(aBefundStatus);
     end;
 
     mPara := aQuery.Parameters.FindParam('OutIn');
-    if (mPara <> nil) then
-    begin
+    if (mPara <> nil)
+    then begin
       mPara.Direction := TParameterDirection.pdInput;
       mPara.DataType := TFieldType.ftInteger;
       mPara.Value := aOutIn;
     end;
 
-//    aQuery.Sql.SaveToFile('Sql.txt');
+    mPara := aQuery.Parameters.FindParam('SetOutAsNd1');
+    if (mPara <> nil)
+    then begin
+      mPara.Direction := TParameterDirection.pdInput;
+      mPara.DataType := TFieldType.ftInteger;
+      mPara.Value := Integer(aSetOutAsNd1);
+    end;
+
+  //  aQuery.Sql.SaveToFile('c:\Temp\Sql.txt');
     aQuery.Open;
     result := not aQuery.IsEmpty;
   except
@@ -136,11 +158,13 @@ function TLaborDaten.LadeOhneBefund: Boolean;
 begin
   fWhereSql.Clear;
   PrepInOutWhereSql;
+  PrepSetOutAsNd1WhereSql;
   PrepOhneBefundWhereSql;
   result := LadeDaten(qrPruefInOut,
                       0, // ID
-                      TBefundStatus.Ohne, // Ohne Befund
-                      1 // aOutIn
+                      TOhneBefundStatus.Unbearbeitet,
+                      1, // aOutIn
+                      TSetOutND1_Status.Ohne // Ohne Befund
                      );
 end;
 
@@ -165,6 +189,7 @@ begin
     mText.Add(',p.AnzahlEtiketten');
     mText.Add(',p.AppVersion');
     mText.Add(',p.SetOutAsNd1');
+    mText.Add(',p.OhneBefundStatus');
     mText.Add('from wpruef_inout_V p');
     mText.Add('where 1=1');
     result := mText.Text;
@@ -180,18 +205,27 @@ end;
 
 procedure TLaborDaten.PrepOhneBefundWhereSql;
 begin
-  fWhereSql.Add('and p.SetOutAsNd1 = :BefundStatus');
-  fWhereSql.Add('and p.TransacZeit = (select max(m.TransacZeit)');
-  fWhereSql.Add('                       from wpruef_inout_V m');
-  fWhereSql.Add('                      where m.PiNr = p.PiNr');
-  fWhereSql.Add('                        and m.OutIn = p.OutIn)');
+  fWhereSql.Add('and p.OhneBefundStatus = :OhneBefundStatus');
 end;
 
-procedure TLaborDaten.SetzeBefund(aID: Integer; aBefund: TBefundStatus);
+procedure TLaborDaten.PrepSetOutAsNd1WhereSql(aMitTransacZeit: Boolean = true);
+begin
+  fWhereSql.Add('and p.SetOutAsNd1 = :SetOutAsNd1');
+
+  if(aMitTransacZeit)
+  then begin
+    fWhereSql.Add('and p.TransacZeit = (select max(m.TransacZeit)');
+    fWhereSql.Add('                       from wpruef_inout_V m');
+    fWhereSql.Add('                      where m.PiNr = p.PiNr');
+    fWhereSql.Add('                        and m.OutIn = p.OutIn)');
+  end; //if
+end;
+
+procedure TLaborDaten.SetzeBefund(aID: Integer; aBefund: TOhneBefundStatus);
 begin
   try
     prcIU_wpruef_inout.Parameters.ParamByName('@ID').Value := aID;
-    prcIU_wpruef_inout.Parameters.ParamByName('@SetOutAsNd1').Value := Integer(aBefund);
+    prcIU_wpruef_inout.Parameters.ParamByName('@OhneBefundStatus').Value := Integer(aBefund);
     IU_PruefInOutPrim();
   except
     on E:Exception
@@ -203,6 +237,9 @@ end;
 {$R *.dfm}
 
 end.
+
+
+
 
 
 
