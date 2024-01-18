@@ -156,7 +156,7 @@ begin
       mPara.Value := Integer(aCheckOhneBefund);
     end;
 
-    aQuery.Sql.SaveToFile('Sql.txt');
+//    aQuery.Sql.SaveToFile('Sql.txt');
     aQuery.Open;
     result := not aQuery.IsEmpty;
   except
@@ -172,6 +172,29 @@ begin
   PrepInOutWhereSql;
   PrepSetOutAsNd1WhereSql;
   PrepOhneBefundWhereSql;
+
+//Bedeutung der Parameter:
+
+//aQuery: TADOQuery
+//Selbsterklärend
+
+//aID
+//Primary Key des Datensatzes
+
+//TOhneBefundStatus.Unbearbeitet
+//Nur Datensätze laden, die noch nicht auf ohne Befund geprüft worden sind.
+
+//aOutIn
+//Nur Datensätze laden, die nicht mehr im Labor sind.
+
+//TSetOutND1_Status.Ohne
+//Nur Datensätze laden, die von den Kollegen im Labor, als „Ohne Befund“ gekennzeichnet worden sind.
+
+//TQueryArt.BefundCheck
+//Information für die Erzeugung der SQL-Abfrage.
+
+//aCheckOhneBefund
+//Die zu der Probenanalyse gehörende Analyse muss in den Stammdaten das Kennzeichen „Check ohne Befund“ aktiviert haben.
   result := LadeDaten(qrPruefInOut,
                       0, // ID
                       TOhneBefundStatus.Unbearbeitet,
@@ -264,6 +287,8 @@ end;
 {$R *.dfm}
 
 end.
+
+
 
 
 

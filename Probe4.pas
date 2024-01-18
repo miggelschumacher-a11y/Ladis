@@ -1480,17 +1480,15 @@ begin
       //Püfsatz-Daten eintragen
 
       try
-        GetAnalyseart(PSatz.Analyseart, AnSatz);
-//        if not mAnalyse.LoadAnalyse(PSatz.Analyseart)
-//        then begin
-//          //Analyse konnte nicht geladen werden
-//          aFehlerListe.Add(Format('PI: %s ULfd %d Analyse-Nr %d  -> Konnte Analyse nicht finden!',[aPI,aUlfdNr,PSatz.Analyseart]));
-//          exit;
-//        end; //if
-        mAnalyse.LadisAnalyse := Ansatz;
-        mLadisAnalyse := mAnalyse.LadisAnalyse;
-//        SetzeLadeLaborzeiten;
-
+        if not mAnalyse.LoadAnalyse(PSatz.Analyseart,
+                                    false // Keine partielle Analysen-Nr suchen
+                                    )
+        then begin
+          //Analyse konnte nicht geladen werden
+          aFehlerListe.Add(Format('PI: %s ULfd %d Analyse-Nr %d  -> Konnte Analyse nicht finden!',[aPI,aUlfdNr,PSatz.Analyseart]));
+          exit;
+        end; //if
+        Ansatz := mAnalyse.LadisAnalyse;
         // Daten laden.
         // Query muss geöffnet sein -> Siehe Procedure "ZusatzTextSetzen"
         fZusatzInfo.LadeZusatzInfoUlfd(ValI(aPI), aULfdNr);
