@@ -4,7 +4,7 @@ object AnalyseDef: TAnalyseDef
   BorderIcons = [biSystemMenu, biMinimize, biHelp]
   BorderStyle = bsSingle
   Caption = 'Eingabe/Korrektur einer Analyse / eines Pr'#252'fauftrags'
-  ClientHeight = 630
+  ClientHeight = 664
   ClientWidth = 998
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
@@ -47,7 +47,7 @@ object AnalyseDef: TAnalyseDef
   end
   object StatusZeile: TStatusBar
     Left = 0
-    Top = 611
+    Top = 645
     Width = 998
     Height = 19
     Panels = <
@@ -61,7 +61,7 @@ object AnalyseDef: TAnalyseDef
         Width = 236
       end>
     SizeGrip = False
-    ExplicitTop = 603
+    ExplicitTop = 611
   end
   object JvPanel2: TJvPanel
     Left = 0
@@ -227,25 +227,25 @@ object AnalyseDef: TAnalyseDef
     Left = 0
     Top = 75
     Width = 998
-    Height = 536
+    Height = 570
     ActivePage = TabSheet1
     Align = alClient
     TabOrder = 2
-    ExplicitHeight = 528
+    ExplicitHeight = 536
     object TabSheet1: TTabSheet
       Caption = 'Standard'
-      ExplicitHeight = 500
+      ExplicitHeight = 508
       object JvPanel1: TJvPanel
         Left = 0
         Top = 0
         Width = 990
-        Height = 508
+        Height = 542
         Align = alClient
         TabOrder = 0
-        ExplicitHeight = 500
+        ExplicitTop = -2
         object ImportButton: TSpeedButton
           Left = 417
-          Top = 476
+          Top = 505
           Width = 41
           Height = 25
           Caption = 'Import'
@@ -253,7 +253,7 @@ object AnalyseDef: TAnalyseDef
         end
         object Label10: TLabel
           Left = 5
-          Top = 430
+          Top = 459
           Width = 141
           Height = 13
           Caption = 'Standardunterauftragnehmer :'
@@ -328,7 +328,7 @@ object AnalyseDef: TAnalyseDef
         end
         object Label26: TLabel
           Left = 49
-          Top = 408
+          Top = 437
           Width = 137
           Height = 13
           Caption = 'Anzahl Probenbegleitscheine'
@@ -385,7 +385,7 @@ object AnalyseDef: TAnalyseDef
         end
         object btnWirkstoff: TJvBitBtn
           Left = 557
-          Top = 425
+          Top = 454
           Width = 69
           Height = 21
           Caption = 'Wirkstoff'
@@ -394,7 +394,7 @@ object AnalyseDef: TAnalyseDef
         end
         object Button1: TButton
           Left = 473
-          Top = 476
+          Top = 505
           Width = 161
           Height = 25
           Caption = 'Neue Version anlegen'
@@ -426,7 +426,7 @@ object AnalyseDef: TAnalyseDef
         end
         object chbPflichtWS: TCheckBox
           Left = 753
-          Top = 428
+          Top = 457
           Width = 108
           Height = 17
           Hint = 
@@ -479,7 +479,7 @@ object AnalyseDef: TAnalyseDef
         end
         object DBComboBox1: TDBComboBox
           Left = 5
-          Top = 403
+          Top = 432
           Width = 38
           Height = 21
           Style = csDropDownList
@@ -504,7 +504,7 @@ object AnalyseDef: TAnalyseDef
         end
         object edWirkstoff: TJvEdit
           Left = 628
-          Top = 425
+          Top = 454
           Width = 121
           Height = 21
           EmptyValue = 'Wirkstoff'
@@ -513,7 +513,7 @@ object AnalyseDef: TAnalyseDef
         end
         object EinwaageButton: TButton
           Left = 25
-          Top = 476
+          Top = 505
           Width = 65
           Height = 25
           Hint = '|zur Eingabe der Einwaage-Textvorgabe'
@@ -536,7 +536,7 @@ object AnalyseDef: TAnalyseDef
         end
         object ErrButton: TButton
           Left = 737
-          Top = 476
+          Top = 505
           Width = 75
           Height = 25
           Hint = 'nicht speichern|Datensatz nicht speichern, '#196'nderungen verwerfen'
@@ -594,7 +594,7 @@ object AnalyseDef: TAnalyseDef
         end
         object NotizenButton: TButton
           Left = 257
-          Top = 476
+          Top = 505
           Width = 65
           Height = 25
           Hint = '|zur Eingabe von Notizen zu dieser Analysendefinition'
@@ -615,7 +615,7 @@ object AnalyseDef: TAnalyseDef
         end
         object OkButton: TButton
           Left = 649
-          Top = 476
+          Top = 505
           Width = 75
           Height = 25
           Hint = 
@@ -780,7 +780,7 @@ object AnalyseDef: TAnalyseDef
         end
         object SaveButton: TButton
           Left = 825
-          Top = 476
+          Top = 505
           Width = 75
           Height = 25
           Hint = 'zwischenspeichern|Datensatz zwischendurch abspeichern'
@@ -793,7 +793,7 @@ object AnalyseDef: TAnalyseDef
         end
         object StdUAuftragnehmer: TComboBox
           Left = 5
-          Top = 445
+          Top = 474
           Width = 145
           Height = 21
           TabOrder = 30
@@ -841,7 +841,7 @@ object AnalyseDef: TAnalyseDef
         end
         object UnterauftragnehmerButton: TButton
           Left = 105
-          Top = 476
+          Top = 505
           Width = 137
           Height = 25
           Hint = 
@@ -876,36 +876,45 @@ object AnalyseDef: TAnalyseDef
           ValueChecked = '1'
           ValueUnchecked = '0'
         end
+        object JvDBCheckBox3: TJvDBCheckBox
+          Left = 4
+          Top = 398
+          Width = 238
+          Height = 19
+          Caption = 'Check ohne Befund'
+          DataField = 'CheckOhneBefund'
+          DataSource = srcAnalyse
+          TabOrder = 36
+          ValueChecked = '1'
+          ValueUnchecked = '0'
+        end
       end
     end
     object TabSheet2: TTabSheet
       Caption = 'Probenbegleitschein Vorblatt'
       ImageIndex = 1
-      ExplicitHeight = 500
       object JvPanel4: TJvPanel
         Left = 0
         Top = 0
         Width = 990
-        Height = 508
+        Height = 542
         Align = alClient
         BevelOuter = bvNone
         TabOrder = 0
-        ExplicitHeight = 500
         object JvPanel5: TJvPanel
           Left = 0
           Top = 0
           Width = 990
-          Height = 508
+          Height = 542
           Align = alClient
           BevelOuter = bvNone
           TabOrder = 0
-          ExplicitHeight = 500
           object pnLeft: TJvPanel
             AlignWithMargins = True
             Left = 0
             Top = 0
             Width = 990
-            Height = 508
+            Height = 542
             Margins.Left = 0
             Margins.Top = 0
             Margins.Right = 0
@@ -925,13 +934,12 @@ object AnalyseDef: TAnalyseDef
             Font.Style = [fsBold]
             ParentFont = False
             TabOrder = 0
-            ExplicitHeight = 500
             object imgVorblatt: TJvDBImage
               AlignWithMargins = True
               Left = 5
               Top = 35
               Width = 980
-              Height = 468
+              Height = 502
               Margins.Left = 5
               Margins.Top = 5
               Margins.Right = 5
@@ -942,7 +950,6 @@ object AnalyseDef: TAnalyseDef
               DataSource = srcVorblatt
               TabOrder = 0
               OnGetGraphicClass = imgVorblattGetGraphicClass
-              ExplicitHeight = 460
             end
             object pnProbe: TJvPanel
               AlignWithMargins = True

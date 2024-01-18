@@ -10,12 +10,14 @@ type
     qrPruefInOut: TADOQuery;
     Connection: TADOConnection;
     prcIU_wpruef_inout: TADOStoredProc;
+    qrPruefInOut_CheckOhneBefund_V: TADOQuery;
     procedure DataModuleCreate(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
     procedure ConnectionAfterConnect(Sender: TObject);
   private
     fWhereSql: TStringList;
     procedure PrepInOutWhereSql;
+    procedure PrepCheckBefundWhereSql;
     procedure PrepOhneBefundWhereSql;
     procedure PrepSetOutAsNd1WhereSql(aMitTransacZeit: Boolean = true);
     {{
@@ -24,6 +26,7 @@ type
     function IU_PruefInOutPrim: Integer;
   public
     type
+      TQueryArt = ( BefundCheck, KeinBefundCheck);
       TSetOutND1_Status = ( Mit, Ohne );
       TOhneBefundStatus = ( Unbearbeitet,
                             Erledigt,
@@ -34,11 +37,11 @@ type
                             Pruef_Existiert_Nicht,
                             Pruef_Konnte_Nicht_Gesperrt_Werden,
                             Probe_Ist_Schon_Abgeschlossen,
+                            Analyse_Existiert_Nicht,
                             Wirkstoff_Fehler,
-                            Bruker_Fehler );
-
-    function MakeSql: string;
-    function LadeDaten(aQuery: TADOQuery; aID: Integer; aBefundStatus: TOhneBefundStatus; aOutIn: Integer; aSetOutAsNd1: TSetOutND1_Status): Boolean;
+                            Bruker_Fehler);
+    function MakeSql(aQueryArt: TQueryArt): string;
+    function LadeDaten(aQuery: TADOQuery; aID: Integer; aBefundStatus: TOhneBefundStatus; aOutIn: Integer; aSetOutAsNd1: TSetOutND1_Status; aQueryArt: TQueryArt; aCheckOhneBefund: Boolean): Boolean;
     function LadeOhneBefund: Boolean;
     procedure SetzeBefund(aID: Integer; aBefund: TOhneBefundStatus);
     function IU_PruefInOut(const aPI: string; aOutIn: Integer; aTransacZeit: TDatetime; const aTransacGuid, aUserIP: string; aUserID: Integer; const aUserKz: string; NewParam: Integer; const aStatus: string; aAnzahlEtiketten: Integer; const AppVersion, aAppVersion: string; aSetOutAsNd1, aOhneBefundStatus: Integer; aID: integer = 0): Integer;
@@ -104,13 +107,13 @@ begin
   end;
 end;
 
-function TLaborDaten.LadeDaten(aQuery: TADOQuery; aID: Integer; aBefundStatus: TOhneBefundStatus; aOutIn: Integer; aSetOutAsNd1: TSetOutND1_Status): Boolean;
+function TLaborDaten.LadeDaten(aQuery: TADOQuery; aID: Integer; aBefundStatus: TOhneBefundStatus; aOutIn: Integer; aSetOutAsNd1: TSetOutND1_Status; aQueryArt: TQueryArt; aCheckOhneBefund: Boolean): Boolean;
 var
   mPara : TParameter;
 begin
   try
     aQuery.Close;
-    aQuery.Sql.Text := MakeSql();
+    aQuery.Sql.Text := MakeSql(aQueryArt);
     aQuery.Sql.AddStrings(fWhereSql);
 
     mPara := aQuery.Parameters.FindParam('ID');
@@ -145,7 +148,15 @@ begin
       mPara.Value := Integer(aSetOutAsNd1);
     end;
 
-  //  aQuery.Sql.SaveToFile('c:\Temp\Sql.txt');
+    mPara := aQuery.Parameters.FindParam('CheckOhneBefund');
+    if (mPara <> nil)
+    then begin
+      mPara.Direction := TParameterDirection.pdInput;
+      mPara.DataType := TFieldType.ftInteger;
+      mPara.Value := Integer(aCheckOhneBefund);
+    end;
+
+    aQuery.Sql.SaveToFile('Sql.txt');
     aQuery.Open;
     result := not aQuery.IsEmpty;
   except
@@ -157,6 +168,7 @@ end;
 function TLaborDaten.LadeOhneBefund: Boolean;
 begin
   fWhereSql.Clear;
+  PrepCheckBefundWhereSql;
   PrepInOutWhereSql;
   PrepSetOutAsNd1WhereSql;
   PrepOhneBefundWhereSql;
@@ -164,11 +176,13 @@ begin
                       0, // ID
                       TOhneBefundStatus.Unbearbeitet,
                       1, // aOutIn
-                      TSetOutND1_Status.Ohne // Ohne Befund
+                      TSetOutND1_Status.Ohne, // Ohne Befund
+                      TQueryArt.BefundCheck,
+                      true // aCheckOhneBefund
                      );
 end;
 
-function TLaborDaten.MakeSql: string;
+function TLaborDaten.MakeSql(aQueryArt: TQueryArt): string;
 var
   mText: TStringList;
 begin
@@ -176,9 +190,9 @@ begin
   try
     mText.Add('SELECT');
     mText.Add('p.ID');
-    mText.Add(',p.PiNr as PiMitUlfd');
-    mText.Add(',left(p.PiNr,10) as PINr');
-    mText.Add(',cast(right(p.PiNr,2) as integer)as ULfdNr');
+    mText.Add(',p.PiNr');
+    mText.Add(',p.NurPINr');
+    mText.Add(',p.ULfd');
     mText.Add(',p.OutIn');
     mText.Add(',p.TransacZeit');
     mText.Add(',p.TransacGuid');
@@ -190,12 +204,25 @@ begin
     mText.Add(',p.AppVersion');
     mText.Add(',p.SetOutAsNd1');
     mText.Add(',p.OhneBefundStatus');
-    mText.Add('from wpruef_inout_V p');
+
+    if(aQueryArt =  TQueryArt.KeinBefundCheck)
+    then mText.Add('from wpruef_inout_V p')
+    else begin
+      mText.Add(',p.AnalyseArt');
+      mText.Add(',p.CheckOhneBefund');
+      mText.Add('from wPruefInOut_CheckOhneBefund_V p');
+    end;//if
+
     mText.Add('where 1=1');
     result := mText.Text;
   finally
     mText.Free;
   end;
+end;
+
+procedure TLaborDaten.PrepCheckBefundWhereSql;
+begin
+  fWhereSql.Add('and p.CheckOhneBefund = :CheckOhneBefund');
 end;
 
 procedure TLaborDaten.PrepInOutWhereSql;
@@ -237,6 +264,12 @@ end;
 {$R *.dfm}
 
 end.
+
+
+
+
+
+
 
 
 

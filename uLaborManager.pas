@@ -95,8 +95,8 @@ begin
           //Das Prüfen auf „Ohne Befund“ findet im Ergebnisfenster statt. (Probe4.pas)
           //Damit Probe4.pas nicht Bestandteil des Labor-Packages wird, habe ich einen Reference-Typ eingeführt.
           OnDoOhneBefund(fLaborDaten.Connection,
-                         fLaborDaten.qrPruefInOut.FieldByName('PiNr').AsString,
-                         fLaborDaten.qrPruefInOut.FieldByName('ULfdNr').AsInteger,
+                         fLaborDaten.qrPruefInOut.FieldByName('NurPiNr').AsString,
+                         fLaborDaten.qrPruefInOut.FieldByName('ULfd').AsInteger,
                          mRohFehlerListe,
                          mOkListe);
 
