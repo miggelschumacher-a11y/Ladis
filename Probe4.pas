@@ -748,8 +748,7 @@ begin
     glucVal := 0;
     for jj := 1 to (pRow - 1) do
     begin
-      tmpStr := StringReplace(Strip(PruefGrid.Cells[cPruefGrid_Istwert, jj]),
-        '.', ',', [rfReplaceAll, rfIgnoreCase]);
+      tmpStr := StringReplace(Strip(PruefGrid.Cells[cPruefGrid_Istwert, jj]), '.', ',', [rfReplaceAll, rfIgnoreCase]);
       try
         actVal := strtofloat(tmpStr);
       except
@@ -1477,8 +1476,6 @@ begin
         exit;
       end; //if
       //Prüfsatz konnte gesperrt werden
-      //Püfsatz-Daten eintragen
-
       try
         if not mAnalyse.LoadAnalyse(PSatz.Analyseart,
                                     false // Keine partielle Analysen-Nr suchen
@@ -2615,15 +2612,13 @@ begin
         PruefGrid.Cells[cPruefGrid_Gelb, j] := st;
         st := Strr(PSatz.BestGrenzen[j].MinWertGruen); // MD 20.03.2012
 
-        if PSatz.BestGrenzen[j].MaxWertGruen <> PSatz.BestGrenzen[j]
-          .MinWertGruen // MD 20.03.2012
+        if PSatz.BestGrenzen[j].MaxWertGruen <> PSatz.BestGrenzen[j].MinWertGruen // MD 20.03.2012
         then
           st := st + '-' + Strr(PSatz.BestGrenzen[j].MaxWertGruen);
         // MD 20.03.2012
 
         PruefGrid.Cells[cPruefGrid_Gruen, j] := st;
-        PruefGrid.Cells[cPruefGrid_Einheit, j] :=
-          Strip(PSatz.BestGrenzen[j].Einheit); // MD 20.03.2012
+        PruefGrid.Cells[cPruefGrid_Einheit, j] := Strip(PSatz.BestGrenzen[j].Einheit); // MD 20.03.2012
 
         if AnSatz.Teil[j].WerListeNr > 0 then
         begin
@@ -2653,12 +2648,10 @@ begin
             st := stri(PSatz.Messwert[j].WerListItem) + '=' + Strip(Strip(sth));
             // MD 12.10.2012
 
-            if ParaWer.ZusWert = 1 then
-              st := stri(PSatz.Messwert[j].WerListItem) + '=' +
-                Strr(PSatz.Messwert[j].Wert);
+            if ParaWer.ZusWert = 1
+            then st := stri(PSatz.Messwert[j].WerListItem) + '=' + Strr(PSatz.Messwert[j].Wert);
           end
-          else
-            st := '';
+          else st := '';
         end
         else
           case PSatz.Messwert[j].Eingetragen of
@@ -3827,8 +3820,7 @@ begin
         end
         else if AnSatz.Teil[j].WerListeNr = 0
         then begin
-          PSatz.Messwert[j].Wert :=
-            valr(PruefGrid.Cells[cPruefGrid_Istwert, j]);
+          PSatz.Messwert[j].Wert := valr(PruefGrid.Cells[cPruefGrid_Istwert, j]);
 
           if ErfassBox.Checked
           or (Length(Strip(PruefGrid.Cells[cPruefGrid_Istwert, j])) > 0)
