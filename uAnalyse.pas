@@ -94,8 +94,8 @@ end;
 function TAnalyse.LoadAnalyse(aAnalyseNr: Integer; aPartial: Boolean = true): Boolean;
 begin
   result := false;
-  if not AnalyseExists(aAnalyseNr, aPartial) then
-    exit;
+  if not AnalyseExists(aAnalyseNr, aPartial)
+  then exit;
 
   Calls.LoadAnalyseart(fSatzNr,fLadisAnalyse);
   result := (fLadisAnalyse.Nummer > 0);

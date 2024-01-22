@@ -23,4 +23,10 @@ object LaborDaten: TLaborDaten
     Left = 72
     Top = 160
   end
+  object qrPruefInOut_CheckOhneBefund_V: TADOQuery
+    Connection = Connection
+    Parameters = <>
+    Left = 224
+    Top = 96
+  end
 end

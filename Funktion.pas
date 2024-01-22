@@ -3466,6 +3466,7 @@ begin
     TPruefEinzel.StaticLaborManagerDoOhneBefund(self.CurrentConString,
                                                 TPruefEinzel.StaticDoOhneBefund // Reference-Procedure
                                                 );
+    Close;
     Application.Terminate;
     exit;
   end;  //if
@@ -19437,6 +19438,7 @@ var
     found   : boolean;
     s,st : AnsiString;
     mDatumPara : TStringList;
+    mUniLabSql: TdUniLabSql;
 begin
 	//
   mDatumPara := TStringList.Create;
@@ -19468,41 +19470,48 @@ begin
 	//nun die Aktuellen Daten exportiern
   OpenArchiv(0);
 	ProbPiVz.FirstStr(st,sn,found);
-	while found do
-  begin
-    LoadProbe(sn,PiSatz);
-    With PiSatz do
+  mUniLabSql:= TdUniLabSql.Create(nil);
+  try
+    while found do
     begin
-      if PiDat > 0 then
+      LoadProbe(sn,PiSatz);
+      With PiSatz do
       begin
-        ldfPIs := ldfPIs + 1;
-        currStrDat := DatumStri(PiDat);
-        if (currStrDat = heuteStrDat) then
+        if PiDat > 0 then
         begin
-          mPI_Key := GetPiKey(PiSatz.PiDat,PiSatz.PiLfd);
-          TdUniLabSql.Static_SendProbe2DB(PiSatz);
-          trace(Format('LaDIS SENDTAGPINACHDB - Laufende PI: %s - TdUniLabSql.Static_SendProbe2DB -> OK',[mPI_Key]));
-          sentPIs := sentPIs + 1;
-          //
-          for i := 1 to MaxPruefauftrag do
+          ldfPIs := ldfPIs + 1;
+          currStrDat := DatumStri(PiDat);
+          if (currStrDat = heuteStrDat) then
           begin
-            if (Pruefauftrag[i].Art > 0)
-            then begin
-              snPrf := PruefVZ.ReadStr(GetPruefKey(PiDat, PILfd, i));
-              if (snPrf > 0) then
-              begin
-                GetPruefung(PIDat, PILfd, i, PSatz);
-                TdUniLabSql.Static_SendPruef2DB(PSatz);
-                trace(Format('LaDIS SENDTAGPINACHDB - Laufende PI: %s - uLfd: %d - TdUniLabSql.Static_SendPruef2DB -> OK',[mPI_Key,i]));
+            mPI_Key := GetPiKey(PiSatz.PiDat,PiSatz.PiLfd);
+            { TODO : TdUniLabSql.Static_SendProbe2DB(PiSatz) -> Nicht Static implementieren }
+            mUniLabSql.SendProbe2DB(PiSatz);
+            trace(Format('LaDIS SENDTAGPINACHDB - Laufende PI: %s - mUniLabSql.SendProbe2DB -> OK',[mPI_Key]));
+            sentPIs := sentPIs + 1;
+            //
+            for i := 1 to MaxPruefauftrag do
+            begin
+              if (Pruefauftrag[i].Art > 0)
+              then begin
+                snPrf := PruefVZ.ReadStr(GetPruefKey(PiDat, PILfd, i));
+                if (snPrf > 0) then
+                begin
+                  GetPruefung(PIDat, PILfd, i, PSatz);
+                  { TODO : { TODO : TdUniLabSql.Static_SendPruef2DB(PiSatz) -> Nicht Static implementieren }
+                  mUniLabSql.SendPruef2DB(PSatz);
+                  trace(Format('LaDIS SENDTAGPINACHDB - Laufende PI: %s - uLfd: %d - mUniLabSql.SendPruef2DB -> OK',[mPI_Key,i]));
+                end;
               end;
-            end;
-          end; // ---> FOR i...
-          //
+            end; // ---> FOR i...
+            //
+          end;
         end;
       end;
-    end;
-    //
-    ProbPiVz.NextStr(st,sn,found);
+      //
+      ProbPiVz.NextStr(st,sn,found);
+    END;//while
+  finally
+    mUniLabSql.Free;
   end;
   //
   trace('LaDIS SENDTAGPINACHDB - Laufende PI:' + stri(ldfPIs) + ' - Sent to DB:' + stri(sentPIs));

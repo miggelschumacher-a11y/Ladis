@@ -297,7 +297,7 @@ object VersandData: TVersandData
         DataType = ftSmallint
       end>
     IndexDefs = <>
-    IndexFieldNames = 'Datei'
+    IndexFieldNames = 'KundeNr'
     Params = <>
     StoreDefs = True
     AfterPost = mtVersandMstAfterPost

@@ -9343,8 +9343,9 @@ begin
   mOk := false;
   mPruefEinzel := TPruefEinzel(Sender);
   // Falls Korrekturen vorhanden sind, noch mal fragen, ob gespeichert werden soll.
-  if fKorrekturVermerkt and (MessageDlg('Vermerkte Korrekturen speichern?',mtConfirmation,[mbYes,mbNo],0) = mrYes) then
-  begin
+  if fKorrekturVermerkt
+  and (MessageDlg('Vermerkte Korrekturen speichern?',mtConfirmation,[mbYes,mbNo],0) = mrYes)
+  then begin
     // Die Korrekturen sollen gespeichert werden.
     // ACHTUNG!
     // Es werden nicht alle Prüfungen, die sonst standardmäßig gemacht werden, durchgeführt!

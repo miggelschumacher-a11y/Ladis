@@ -127,6 +127,7 @@ type
     btnVorblattEntfernen: TButton;
     srcGridVorblatt: TJvDataSource;
     JvDBCheckBox2: TJvDBCheckBox;
+    JvDBCheckBox3: TJvDBCheckBox;
     procedure Load(Nr:integer);
     procedure Save(Nr:integer);
     procedure Decode(var Data:AnalyseType);
@@ -1969,7 +1970,9 @@ begin
                           fAnalyseDB.SelectQuery.FieldByName('Bruker').AsInteger,
                           fAnalyseDB.SelectQuery.FieldByName('VorblattRef').AsInteger,
                           fAnalyseDB.SelectQuery.FieldByName('Pollenzaehlung').AsInteger,
-                          fAnalyseDB.SelectQuery.FieldByName('ID').AsInteger);
+                          Boolean(fAnalyseDB.SelectQuery.FieldByName('CheckOhneBefund').AsInteger),
+                          fAnalyseDB.SelectQuery.FieldByName('ID').AsInteger,
+                          );
 
 //  (aNummer,
 //   aDruckeProbenBegleitschein,

@@ -24,13 +24,12 @@ type
     fProtokollPtr: IProtokoll;
   public
     type
-      TFehlerKategorie = (Unspezifiziert,
-                          Wirkstoff,
-                          Bruker );
+      TOhneBefundStatus = TLaborDaten.TOhneBefundStatus;
     constructor Create(const aConnectionString: string; aDoOhneBefund: TDoOhneBefund; aProtokoll: IProtokoll);
     destructor Destroy; override;
     procedure DoOhneBefund;
-    class function StaticFehlerKategorieText(aFehlerKategorie: TLaborManager.TFehlerKategorie): string; static;
+    class function StaticEvalFehlerKategorie(const aFehler: string; var aOhneBefundStatus: TOhneBefundStatus): Boolean; static;
+    class function StaticFehlerKategorieText(aFehlerKategorie: TOhneBefundStatus): string; static;
   published
     {{
     Das Prüfen auf „Ohne Befund“ findet im Ergebnisfenster statt. (Probe4.pas)
@@ -71,7 +70,9 @@ var
   mFehlerListe: TStringList;
   mOkListe: TStringList;
   mSplit: TStringList;
-  i: Integer;
+  i : Integer;
+  mFehlerCode: TOhneBefundStatus;
+  mFehlerHandled: Boolean;
 begin
   mSplit := TStringList.Create();
   mRohFehlerListe := TStringList.Create();
@@ -94,8 +95,8 @@ begin
           //Das Prüfen auf „Ohne Befund“ findet im Ergebnisfenster statt. (Probe4.pas)
           //Damit Probe4.pas nicht Bestandteil des Labor-Packages wird, habe ich einen Reference-Typ eingeführt.
           OnDoOhneBefund(fLaborDaten.Connection,
-                         fLaborDaten.qrPruefInOut.FieldByName('PiNr').AsString,
-                         fLaborDaten.qrPruefInOut.FieldByName('ULfdNr').AsInteger,
+                         fLaborDaten.qrPruefInOut.FieldByName('NurPiNr').AsString,
+                         fLaborDaten.qrPruefInOut.FieldByName('ULfd').AsInteger,
                          mRohFehlerListe,
                          mOkListe);
 
@@ -104,7 +105,7 @@ begin
           then begin
             //Ohne-Befund-Status des Datensatzes als erledigt markieren.
             fLaborDaten.SetzeBefund(fLaborDaten.qrPruefInOut.FieldByName('ID').AsInteger,
-                                    TLaborDaten.TBefundStatus.Erledigt);
+                                    TLaborDaten.TOhneBefundStatus.Erledigt);
 
 
             for I := 0 to mOkListe.Count - 1
@@ -116,17 +117,36 @@ begin
             continue;
           end; //if
 
+          mFehlerHandled := false;
           for I := 0 to mRohFehlerListe.Count - 1
           do begin
             mSplit.DelimitedText := mRohFehlerListe[i];
-
             mFehlerListe.Add('Fehler: ' + mSplit[0]);
+
+            if not mFehlerHandled
+            and TLaborManager.StaticEvalFehlerKategorie(mSplit[1], mFehlerCode)
+            then begin
+            // Stand 18.01.2024
+            // In TLaborDaten definiert
+//              TOhneBefundStatus = (
+//                      Unbearbeitet,
+//                      Erledigt,
+//                      // Ab hier Fehler
+//                      Allgemeiner_Fehler,
+//                      Probe_Existiert_Nicht,
+//                      Probe_Konnte_Nicht_Gesperrt_Werden,
+//                      Pruef_Existiert_Nicht,
+//                      Pruef_Konnte_Nicht_Gesperrt_Werden,
+//                      Probe_Ist_Schon_Abgeschlossen,
+//                      Wirkstoff_Fehler,
+//                      Bruker_Fehler );
+
+              mFehlerHandled := true;
+              fLaborDaten.SetzeBefund(fLaborDaten.qrPruefInOut.FieldByName('ID').AsInteger,
+                                      TLaborDaten.TOhneBefundStatus(mFehlerCode));
+            end;//if
           end;//for
           fProtokollPtr.AddFehlerEintraege(mFehlerListe);
-
-          //Prüfsatz sperren
-          //Püfsatz-Daten eintragen
-          //"Ohne Befund"-Kennzeichen zurücksetzen
         finally
           // Nächsten Datensatz holen
           fLaborDaten.qrPruefInOut.Next;
@@ -142,9 +162,40 @@ begin
   end;
 end;
 
-class function TLaborManager.StaticFehlerKategorieText(aFehlerKategorie: TLaborManager.TFehlerKategorie): string;
+class function TLaborManager.StaticEvalFehlerKategorie(const aFehler: string; var aOhneBefundStatus: TOhneBefundStatus): Boolean;
+var
+  I: TOhneBefundStatus;
 begin
-  result := GetEnumName(TypeInfo(TLaborManager.TFehlerKategorie),Ord(aFehlerKategorie));
+            // Stand 18.01.2024
+            // In TLaborDaten definiert
+//              TOhneBefundStatus = (
+//                      Unbearbeitet,
+//                      Erledigt,
+//                      // Ab hier Fehler
+//                      Allgemeiner_Fehler,
+//                      Probe_Existiert_Nicht,
+//                      Probe_Konnte_Nicht_Gesperrt_Werden,
+//                      Pruef_Existiert_Nicht,
+//                      Pruef_Konnte_Nicht_Gesperrt_Werden,
+//                      Probe_Ist_Schon_Abgeschlossen,
+//                      Wirkstoff_Fehler,
+//                      Bruker_Fehler );
+
+  result := false;
+  for I := Allgemeiner_Fehler to Bruker_Fehler
+  do begin
+    if (GetEnumName(TypeInfo(TLaborDaten.TOhneBefundStatus),Ord(i)) = Trim(aFehler))
+    then begin
+      aOhneBefundStatus := i;
+      result := true;
+      exit;
+    end;//if
+  end;//for
+end;
+
+class function TLaborManager.StaticFehlerKategorieText(aFehlerKategorie: TOhneBefundStatus): string;
+begin
+  result := GetEnumName(TypeInfo(TLaborDaten.TOhneBefundStatus),Ord(aFehlerKategorie));
 end;
 
 

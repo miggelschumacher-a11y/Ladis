@@ -52,7 +52,7 @@ type
     fOk: Boolean;
     fBemerkung: string;
     fBemerkungPbWesen: string;
-    fEmailAdressen: TStringlist;
+    fEmailAdressen: TStringList;
     fUnformatedFileTimeStamp: string;
     fDbID: Integer;
     fFormularTyp: TFormularTyp;
@@ -89,7 +89,7 @@ type
     property NurDateiname: string read GetNurDateiname;
     property Bemerkung: string read GetBemerkung write SetBemerkung;
     property BemerkungPbWesen: string read GetBemerkungPbWesen write SetBemerkungPbWesen;
-    property EmailAdressen: TStringlist read fEmailAdressen write fEmailAdressen;
+    property EmailAdressen: TStringList read fEmailAdressen write fEmailAdressen;
     property UnformatedFileTimeStamp: string read fUnformatedFileTimeStamp write fUnformatedFileTimeStamp;
     property DbID: Integer read fDbID write fDbID;
     property FormatedFileTimestamp: string read GetFormatedFileTimestamp;
@@ -118,7 +118,6 @@ type
 
     function FindPB(const aPbMitVersion: string; aFindList: TPbVersandListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
     function FindDatei(const aDatei: string; aFindList: TPbVersandListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
-    function FindKundeEineMail(aKundeNr: LongWord; aEigeneMail: Boolean; aFindList: TPbVersandListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
     function FindPbKundeFormularTypDatei(const aDatei: string; aKundeNr: LongWord; aFormularTyp: TFormularTyp; const aPBmitVersion: string; aFindList: TPbVersandListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
     procedure SortDatei;
   end;
@@ -293,11 +292,6 @@ begin
   result := Find(TPbVersand.Create(aDatei,'',0,'','',0,0, '', false, TPbVersandStatus.pbvsUnbestimmt, false, 0, '', '',0, '', TFormularTyp.ftUnbestimmt, false, 0, ''), aFindList, TComparer<IProbenAnalyse>(TSortDatei.Create), false, aStartIndex);
 end;
 
-function TPbVersandListe.FindKundeEineMail(aKundeNr: LongWord; aEigeneMail: Boolean; aFindList: TPbVersandListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
-begin
-  result := Find(TPbVersand.Create('','',0,'','',0,0, '', aEigeneMail, TPbVersandStatus.pbvsUnbestimmt, false, 0, '', '',0, '', TFormularTyp.ftUnbestimmt, false, 0, ''), aFindList, TComparer<IProbenAnalyse>(TSortDatei.Create), false, aStartIndex);
-end;
-
 function TPbVersandListe.FindPB(const aPbMitVersion: string; aFindList: TPbVersandListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
 begin
   result := Find(TPbVersand.Create('', // aDatei,
@@ -322,7 +316,6 @@ begin
                                    ''), // <-- TPbVersand.Create
                                    aFindList,
                                    TComparer<IProbenAnalyse>(TSortPB_MitVersion.Create),
-                                   //TComparer<IProbenAnalyse>(TSortPbKundeFormularTypDatei.Create),
                                    false,
                                    aStartIndex);
 end;
