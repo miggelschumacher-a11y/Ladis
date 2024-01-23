@@ -6,12 +6,13 @@ uses
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs, uPruefSatz, uStringlistEx;
 
 type
-  TExport = class(TInterfacedObject)
+
+  TExportDatei = class(TInterfacedObject)
+  private
+    fFehlerListe: TStringList;
   protected
     fDateiname: string;
     fDatenListe: TStringList;
-    fFehlerListe: TStringList;
-    fFehlerListe1: TStringList;
     fHeaderLines: Integer;
     fKundeNr: Integer;
     fDatenZeilen: TStringListEx;
@@ -43,7 +44,7 @@ type
     procedure CloseFile; virtual; abstract;
     procedure DoFehler; virtual;
     procedure PrepExport; virtual; abstract;
-    property FehlerListe: TStringList read fFehlerListe1;
+    property FehlerListe: TStringList read fFehlerListe;
   end;
 
 
@@ -53,16 +54,18 @@ uses
   Math, Calls;
 
 {
-***************************************************************************************************************************************************************************************************************************************************** TExport ******************************************************************************************************************************************************************************************************************************************************
+*************************************************************************************************************************************************************************************************************************************************** TExportDatei ***************************************************************************************************************************************************************************************************************************************************
 }
-constructor TExport.Create;
+constructor TExportDatei.Create;
 begin
   inherited Create;
   fDatenZeilen := TStringListEx.Create();
+  fFehlerListe := TStringList.Create();
 end;
 
-destructor TExport.Destroy;
+destructor TExportDatei.Destroy;
 begin
+  FreeAndNil(fFehlerListe);
   FreeAndNil(fDatenZeilen);
   inherited Destroy;
 end;
@@ -70,20 +73,20 @@ end;
 {{
 Excel-Datei komplett erstellen.
 }
-procedure TExport.DoExport(const aDateiname: string = '');
+procedure TExportDatei.DoExport(const aDateiname: string = '');
 begin
   MakeFilename(aDateiname);
   MakeFile();
   DoFehler();
 end;
 
-procedure TExport.DoFehler;
+procedure TExportDatei.DoFehler;
 begin
   if(FehlerListe.Count > 0)
   then LadisMessage(FehlerListe.Text);
 end;
 
-function TExport.GetFirstEmptyRow: Integer;
+function TExportDatei.GetFirstEmptyRow: Integer;
 begin
   result := 1;
 end;

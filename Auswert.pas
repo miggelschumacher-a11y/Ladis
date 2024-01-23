@@ -88,7 +88,7 @@ interface
 
 uses Forms,Classes,StdCtrls,ComCtrls, Windows, Graphics, Controls, StrUtils,System.TypInfo,
      Typen, Sonstig, Druck1, Calls, MVz, XMLDoc, XMLIntf, RegularExpressionsCore, Inifiles, uPDF,
-     dFTP, uHeristo, dHeristo, uAnHeristo, uPruefParaConst;
+     dFTP, uHeristo, dHeristo, uAnHeristo, uPruefParaConst, uExportParameter;
 
 //uses Forms,Classes,StdCtrls,ComCtrls, Graphics, Sonstig, Druck1, Calls, MVz;
 
@@ -214,7 +214,7 @@ const
 
 type
   // MS 01.07.2020
-  // Das Array wurde bisher redundant! lokal in verschiedenen Procedures deklariert.
+  // Der Record wurde bisher redundant! lokal in verschiedenen Procedures deklariert.
   TWarr = record
     aktiv: Byte;
     Para1: string;
@@ -279,7 +279,7 @@ begin
 end;
 
 //KAF 18.06.2015
-procedure ClearResultsParameters();
+function ClearResultsParameters(aExportParameterList: TExportParameterList):IExportParameter;
 begin
   xmlResultsParameterParam:='';
   xmlResultsParameterDescription:='';
@@ -290,11 +290,14 @@ begin
   xmlFixListeNr:=0;
   xmlWerListeNr:=0;
   xmlFixListItem:=0;
+
+  aExportParameterList.Add(TExportParameter.Create());
+  result := aExportParameterList.Last;
 end;
 
 //KAF 18.06.2015
 procedure CreateResultsParameters(xmlResultsParameterParam,xmlResultsParameterDescription,xmlResultsParameterMethod,xmlResultsParameterValue,xmlResultsParameterUnits : string; xmlFixListeNr,xmlWerListeNr,xmlFixListItem,xmlItemNr : integer;
-                                  aXmlResultParamterEx : TStringlist);
+                                  aXmlResultParamterEx : TStringlist; aExportParameter: IExportParameter);
   var
     paramIdStr,xmlAnalysisIdStr : string;
     mPara : TStringlist;
@@ -303,15 +306,13 @@ begin
   xmlAnalysisIdStr:='';
   if length(xmlAnalysisId)>0 then xmlAnalysisIdStr:=Copy(xmlAnalysisId, 2, length(xmlAnalysisId)-2);
 
-  if xmlFixListeNr=0 then //KAF 23.06.2015
-  begin
-    if xmlWerListeNr<>0 then
-      paramIdStr:=xmlAnalysisIdStr+'_W'+IntToStr(xmlWerListeNr)
-    else
-      paramIdStr:=xmlAnalysisIdStr+'_#'+IntToStr(xmlItemNr);
-  end
-  else
-    paramIdStr:=xmlAnalysisIdStr+'_F'+IntToStr(xmlFixListeNr)+'_P'+IntToStr(xmlFixListItem);
+  //KAF 23.06.2015
+  if xmlFixListeNr=0
+  then begin
+    if xmlWerListeNr<>0
+    then paramIdStr:=xmlAnalysisIdStr+'_W'+IntToStr(xmlWerListeNr)
+    else paramIdStr:=xmlAnalysisIdStr+'_#'+IntToStr(xmlItemNr);
+  end else paramIdStr:=xmlAnalysisIdStr+'_F'+IntToStr(xmlFixListeNr)+'_P'+IntToStr(xmlFixListItem);
 
   //
   xmlResultsParameterMethod := StringReplace(xmlResultsParameterMethod, '(a)', '', [rfReplaceAll, rfIgnoreCase]);
@@ -336,6 +337,10 @@ begin
   mPara.Values['RESULT_UNITS'] := xmlResultsParameterUnits;
   mPara.Values['PARAM_METHOD'] := xmlResultsParameterMethod;
   aXmlResultParamterEx.AddObject(mPara.Values['PARAMETER'],mPara);
+
+  aExportParameter.Description := xmlResultsParameterDescription;
+  aExportParameter.Wert := xmlResultsParameterValue;
+  aExportParameter.Para := xmlResultsParameterParam;
 end;
 
 procedure BestimmeFormularNr(FormularArt,Sprache:integer; PiDat:TTag; var Formular1,Formular2:integer);
@@ -3193,22 +3198,22 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
     result := KuSatz.ExportToExcel and Drucker.PDF_Erstellen;
   end;
 
-function EvalParaBezeichnung(aWarr: TWarr) :string;
+function EvalParaBezeichnung(aWarr: TWarr; aExportParameter: IExportParameter) :string;
   var
     mResult : string;
     mParameterListe: TStringList;
     mParameter : TStringlistEx;
     mDummyInfo: TStringList;
     mPruefSatzPara:TPruefsatzPara;
-    aPatchParaType: TPatchParaType;
+    mPatchParaType: TPatchParaType;
   begin
     mResult := aWarr.Para1;
     if (KuSatz.EigeneParameterName or KuSatz.EigeneParameter)
     and Drucker.PDF_Erstellen
     then begin
       if (KuSatz.EigeneParameterName)
-      then aPatchParaType := TPatchParaType.pptName
-      else aPatchParaType := TPatchParaType.pptNummer;
+      then mPatchParaType := TPatchParaType.pptName
+      else mPatchParaType := TPatchParaType.pptNummer;
 
       mPruefSatzPara:= TPruefsatzPara.Create(TPruefSatz.CreateSimple);
       mDummyInfo:= TStringList.Create;
@@ -3234,9 +3239,18 @@ function EvalParaBezeichnung(aWarr: TWarr) :string;
                                           mPruefSatzPara,
                                           mDummyInfo,
                                           KuSatz.Nummer,
-                                          aPatchParaType)
+                                          mPatchParaType)
         // Das Ergebnis der Datenbanksuche wird in mPruefSatzPara.PatchedParameter.Values abgelegt
         then mResult := mPruefSatzPara.PatchedParameter.Values[aWarr.BezeichnungD];
+
+        aExportParameter.BezeichnungD := mPruefSatzPara.PatchedParameter.Values[aWarr.BezeichnungD];
+        aExportParameter.Einheit := aWarr.Einheit;
+        aExportParameter.Hochzahl := aWarr.Hochzahl;
+        aExportParameter.MaxWertGelbV := aWarr.MaxWertGelbV;
+        aExportParameter.MaxWertGruenV := aWarr.MaxWertGruenV;
+        aExportParameter.MaxWertNnV := aWarr.MaxWertNnV;
+        aExportParameter.MaxWertNbV := aWarr.MaxWertNbV;
+        aExportParameter.Meth := aWarr.Meth;
       finally
         mDummyInfo.Free;
         mPruefSatzPara.Free;
@@ -3309,6 +3323,9 @@ var
   // MS 17.03.2020
   mOkNevis:Boolean;
   mPI64 : Int64;
+  // MS 23.01.2024
+  mExportParameterList: TExportParameterList;
+  mExportParameter: IExportParameter;
 begin
   mOkNevis := false;
   mPBproPI_XML_Sammeln := false;
@@ -3335,6 +3352,7 @@ begin
   mMesswertFindListe := TMesswertExListe.Create();
   mMaxwertExists := false;
   mKundeEx:= TKundeEx.Create(Main.CurrentConString);
+  mExportParameterList:= TExportParameterList.Create;
 
   try
     if(TryStrToInt64(GetPiKey(Data.PIDat,Data.PILfd),mPi64))
@@ -4027,7 +4045,7 @@ begin
                   if Warr[i].aktiv=1   // wurde oben abgeprüft, ob gedruckt werden soll
                   then
                    begin
-                     ClearResultsParameters();
+                     mExportParameter := ClearResultsParameters(mExportParameterList);
                      hx:=hx+1;
                      bn:=false;   // keine neue Seite anfangen
                      if ry+mx-hx+1+LegendeYAnz>=AnalyseEndY                       //MD 22.03.2012
@@ -4120,7 +4138,7 @@ begin
                      DruckeTextfeldMehrzeilig(62,1.55,Warr[i].Meth);
                      Hochzahl:=Warr[i].Hochzahl;
 
-                     xmlResultsParameterParam:= EvalParaBezeichnung(Warr[i]);
+                     xmlResultsParameterParam:= EvalParaBezeichnung(Warr[i],mExportParameter);
                      xmlResultsParameterDescription:=Warr[i].Para2;
                      xmlResultsParameterMethod:=Warr[i].Meth;
                      xmlResultsParameterValue:=Trim(Warr[i].Wert2);
@@ -4132,7 +4150,7 @@ begin
 
                      CreateResultsParameters(xmlResultsParameterParam,xmlResultsParameterDescription,xmlResultsParameterMethod,
                                              xmlResultsParameterValue, xmlResultsParameterUnits,xmlFixListeNr,
-                                             xmlWerListeNr,xmlFixListItem,i, mXmlParameterEx);
+                                             xmlWerListeNr,xmlFixListItem,i, mXmlParameterEx, mExportParameter);
                      if MitHeristo then
                      begin
                        THeristoData.PruefeHeristoParameter(PSatz.ULfd,AnSatz.Nummer,Trim(Strip(AnSatz.Teil[i].BezeichnungD)),mHeristoFehlerListe);
@@ -4185,7 +4203,7 @@ begin
                  for i:=1 to AnSatz.AnzahlWerte do
                    if Warr[i].aktiv=1   // wurde oben abgeprüft, ob gedruckt werden soll
                    then begin
-                     ClearResultsParameters();
+                     mExportParameter := ClearResultsParameters(mExportParameterList);
                      hx:=hx+1;
                      bn:=false;   // keine neue Seite anfangen
                      if ry+mx-hx+1+LegendeYAnz>=AnalyseEndY                       //MD 22.03.2012
@@ -4256,7 +4274,7 @@ begin
 
                      Hochzahl:=Warr[i].Hochzahl;
 
-                     xmlResultsParameterParam:= EvalParaBezeichnung(Warr[i]);
+                     xmlResultsParameterParam:= EvalParaBezeichnung(Warr[i],mExportParameter);
                      xmlResultsParameterDescription:=Warr[i].Para2;
                      xmlResultsParameterMethod:=Warr[i].Meth;
                      xmlResultsParameterValue:=Trim(Warr[i].Wert2);
@@ -4266,7 +4284,7 @@ begin
                      xmlWerListeNr:=AnSatz.Teil[i].WerListeNr;
                      xmlFixListItem:=PSatz.Messwert[i].FixListItem;
 
-                     CreateResultsParameters(xmlResultsParameterParam,xmlResultsParameterDescription,xmlResultsParameterMethod,xmlResultsParameterValue,xmlResultsParameterUnits,xmlFixListeNr,xmlWerListeNr,xmlFixListItem,i, mXmlParameterEx);
+                     CreateResultsParameters(xmlResultsParameterParam,xmlResultsParameterDescription,xmlResultsParameterMethod,xmlResultsParameterValue,xmlResultsParameterUnits,xmlFixListeNr,xmlWerListeNr,xmlFixListItem,i, mXmlParameterEx, mExportParameter);
                      if MitHeristo then
                      begin
                        THeristoData.PruefeHeristoParameter(PSatz.ULfd,AnSatz.Nummer,Trim(Strip(AnSatz.Teil[i].BezeichnungD)),mHeristoFehlerListe);
@@ -4320,7 +4338,7 @@ begin
                   if Warr[i].aktiv=1
                   then        // Posten muss gedruckt werden
                    begin
-                     ClearResultsParameters();
+                     mExportParameter := ClearResultsParameters(mExportParameterList);
                      hx:=hx+1;
                      bn:=false;   // keine neue Seite anfangen
                      if ry+mx-hx+1+LegendeYAnz>=AnalyseEndY                       //MD 22.03.2012
@@ -4401,7 +4419,7 @@ begin
                      DruckeTextfeldMehrzeilig(62,1.55,Warr[i].Meth);
 
                      Hochzahl:=Warr[i].Hochzahl;
-                     xmlResultsParameterParam:= EvalParaBezeichnung(Warr[i]);
+                     xmlResultsParameterParam:= EvalParaBezeichnung(Warr[i],mExportParameter);
                      xmlResultsParameterDescription:=Warr[i].Para2;
                      xmlResultsParameterMethod:=Warr[i].Meth;
                      xmlResultsParameterValue:=Trim(Warr[i].Wert2);
@@ -4411,7 +4429,7 @@ begin
                      xmlWerListeNr:=AnSatz.Teil[i].WerListeNr;
                      xmlFixListItem:=PSatz.Messwert[i].FixListItem;
 
-                     CreateResultsParameters(xmlResultsParameterParam,xmlResultsParameterDescription,xmlResultsParameterMethod,xmlResultsParameterValue,xmlResultsParameterUnits,xmlFixListeNr,xmlWerListeNr,xmlFixListItem,i,mXmlParameterEx);
+                     CreateResultsParameters(xmlResultsParameterParam,xmlResultsParameterDescription,xmlResultsParameterMethod,xmlResultsParameterValue,xmlResultsParameterUnits,xmlFixListeNr,xmlWerListeNr,xmlFixListItem,i,mXmlParameterEx, mExportParameter);
                      if MitHeristo then
                      begin
                        THeristoData.PruefeHeristoParameter(PSatz.ULfd,AnSatz.Nummer,Trim(Strip(AnSatz.Teil[i].BezeichnungD)),mHeristoFehlerListe);
@@ -4464,7 +4482,7 @@ begin
                   if Warr[i].aktiv=1
                   then        // Posten muss gedruckt werden
                    begin
-                     ClearResultsParameters();
+                     mExportParameter := ClearResultsParameters(mExportParameterList);
                      hx:=hx+1;
                      bn:=false;   // keine neue Seite anfangen
                      if ry+mx-hx+1+LegendeYAnz>=AnalyseEndY                       //MD 22.03.2012
@@ -4505,7 +4523,7 @@ begin
                      DruckeTextfeldMehrzeilig(64,1.35,Warr[i].Meth);
                      Hochzahl:=Warr[i].Hochzahl;
 
-                     xmlResultsParameterParam:= EvalParaBezeichnung(Warr[i]);
+                     xmlResultsParameterParam:= EvalParaBezeichnung(Warr[i],mExportParameter);
                      xmlResultsParameterDescription:=Warr[i].Para2;
                      xmlResultsParameterMethod:=Warr[i].Meth;
                      xmlResultsParameterValue:=Trim(Warr[i].Wert2);
@@ -4515,7 +4533,7 @@ begin
                      xmlWerListeNr:=AnSatz.Teil[i].WerListeNr;
                      xmlFixListItem:=PSatz.Messwert[i].FixListItem;
 
-                     CreateResultsParameters(xmlResultsParameterParam,xmlResultsParameterDescription,xmlResultsParameterMethod,xmlResultsParameterValue,xmlResultsParameterUnits,xmlFixListeNr,xmlWerListeNr,xmlFixListItem,i,mXmlParameterEx);
+                     CreateResultsParameters(xmlResultsParameterParam,xmlResultsParameterDescription,xmlResultsParameterMethod,xmlResultsParameterValue,xmlResultsParameterUnits,xmlFixListeNr,xmlWerListeNr,xmlFixListItem,i,mXmlParameterEx, mExportParameter);
                      if MitHeristo then
                      begin
                        THeristoData.PruefeHeristoParameter(PSatz.ULfd,AnSatz.Nummer,Trim(Strip(AnSatz.Teil[i].BezeichnungD)),mHeristoFehlerListe);
@@ -4570,7 +4588,7 @@ begin
                           end
                         else
                          begin
-                           ClearResultsParameters();
+                           mExportParameter := ClearResultsParameters(mExportParameterList);
                            hx:=hx+1;
                            bn:=false;   // keine neue Seite anfangen
                            if ry+mx-hx+1+LegendeYAnz>=AnalyseEndY                       //MD 22.03.2012
@@ -4640,7 +4658,7 @@ begin
                                     else PrintXYreal(76,ry,'i. O.');
     //MD 31.01.2012 Ende
 
-                           xmlResultsParameterParam:= EvalParaBezeichnung(Warr[i]);
+                           xmlResultsParameterParam:= EvalParaBezeichnung(Warr[i],mExportParameter);
                            xmlResultsParameterDescription:=Warr[i].Para2;
                            xmlResultsParameterMethod:=Warr[i].Meth;
                            xmlResultsParameterValue:=Trim(Warr[i].Wert2);
@@ -4650,7 +4668,7 @@ begin
                            xmlWerListeNr:=AnSatz.Teil[i].WerListeNr;
                            xmlFixListItem:=PSatz.Messwert[i].FixListItem;
 
-                           CreateResultsParameters(xmlResultsParameterParam,xmlResultsParameterDescription,xmlResultsParameterMethod,xmlResultsParameterValue,xmlResultsParameterUnits,xmlFixListeNr,xmlWerListeNr,xmlFixListItem,i,mXmlParameterEx);
+                           CreateResultsParameters(xmlResultsParameterParam,xmlResultsParameterDescription,xmlResultsParameterMethod,xmlResultsParameterValue,xmlResultsParameterUnits,xmlFixListeNr,xmlWerListeNr,xmlFixListItem,i,mXmlParameterEx, mExportParameter);
                            if MitHeristo then
                            begin
                              THeristoData.PruefeHeristoParameter(PSatz.ULfd,AnSatz.Nummer,Trim(Strip(AnSatz.Teil[i].BezeichnungD)),mHeristoFehlerListe);
@@ -4683,7 +4701,7 @@ begin
                   if Warr[i].aktiv=1   // wurde oben abgeprüft, ob gedruckt werden soll
                   then
                    begin
-                     ClearResultsParameters();
+                     mExportParameter := ClearResultsParameters(mExportParameterList);
                      hx:=hx+1;
                      bn:=false;   // keine neue Seite anfangen
                      if ry+mx-hx+LegendeYAnz>=AnalyseEndY                         //MD 22.03.2012
@@ -4745,7 +4763,7 @@ begin
                      DruckeTextfeldMehrzeilig(64,1.55,Warr[i].Meth);                //MD 17.10.2012
                      Hochzahl:=Warr[i].Hochzahl;
 
-                     xmlResultsParameterParam:= EvalParaBezeichnung(Warr[i]);
+                     xmlResultsParameterParam:= EvalParaBezeichnung(Warr[i],mExportParameter);
                      xmlResultsParameterDescription:=Warr[i].Para2;
                      xmlResultsParameterMethod:=Warr[i].Meth;
                      xmlResultsParameterValue:=Trim(Warr[i].Wert2);
@@ -4755,7 +4773,7 @@ begin
                      xmlWerListeNr:=AnSatz.Teil[i].WerListeNr;
                      xmlFixListItem:=PSatz.Messwert[i].FixListItem;
 
-                     CreateResultsParameters(xmlResultsParameterParam,xmlResultsParameterDescription,xmlResultsParameterMethod,xmlResultsParameterValue,xmlResultsParameterUnits,xmlFixListeNr,xmlWerListeNr,xmlFixListItem,i,mXmlParameterEx);
+                     CreateResultsParameters(xmlResultsParameterParam,xmlResultsParameterDescription,xmlResultsParameterMethod,xmlResultsParameterValue,xmlResultsParameterUnits,xmlFixListeNr,xmlWerListeNr,xmlFixListItem,i,mXmlParameterEx, mExportParameter);
                      if MitHeristo then
                      begin
                        THeristoData.PruefeHeristoParameter(PSatz.ULfd,AnSatz.Nummer,Trim(Strip(AnSatz.Teil[i].BezeichnungD)),mHeristoFehlerListe);
@@ -5225,6 +5243,9 @@ begin
 
     if Assigned(mNevisPara) then
       mNevisPara.Free;
+
+    if Assigned(mExportParameterList) then
+      mExportParameterList.Free;
 
     if Assigned(mSammelPB) then
     begin
