@@ -71,7 +71,8 @@ begin
   aVersandManager.AbschlussMitarbeiterNr.Add(IntToStr(Zugriff.Nummer));
   aVersandManager.PrepAbschlussDaten(aStatus);
 
-  if aVersandManager.VersandDatasetDB.IsEmpty then begin
+  if aVersandManager.VersandDatasetDB.IsEmpty
+  then begin
     // Keine Daten
     LadisMessage(['Keine Daten vorhanden!' ], mtInformation);
     exit;
