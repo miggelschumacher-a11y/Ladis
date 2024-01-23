@@ -103,7 +103,7 @@ begin
     result :=  prcIU_wpruef_inout.Parameters.ParamByName('@ReturnID').Value;
   except
     on E:Exception
-    do raise ELadisException.Create('TLaborDaten.IU_PruefInOutPrim');
+    do raise ELadisException.Create('TLaborDaten.IU_PruefInOutPrim '+ E.Message);
   end;
 end;
 
@@ -279,7 +279,7 @@ begin
     IU_PruefInOutPrim();
   except
     on E:Exception
-    do raise ELadisException.Create('TLaborDaten.SetzeBefund');
+    do raise ELadisException.Create('TLaborDaten.SetzeBefund ' + E.Message);
   end;
 end;
 

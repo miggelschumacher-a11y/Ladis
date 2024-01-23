@@ -79,6 +79,7 @@ begin
   mFehlerListe:= TStringList.Create();
   mOkListe := TStringList.Create();
   try
+    fLaborDaten.Connection.Connected := true;
     if fLaborDaten.LadeOhneBefund
     then begin
       // Es wurden Daten gefunden
@@ -93,7 +94,7 @@ begin
           mRohFehlerListe.Clear;
           mOkListe.Clear;
           //Das Prüfen auf „Ohne Befund“ findet im Ergebnisfenster statt. (Probe4.pas)
-          //Damit Probe4.pas nicht Bestandteil des Labor-Packages wird, habe ich einen Reference-Typ eingeführt.
+          //Damit Probe4.pas nicht Bestandteil des Labor-Packages w----ird, habe ich einen Reference-Typ eingeführt.
           OnDoOhneBefund(fLaborDaten.Connection,
                          fLaborDaten.qrPruefInOut.FieldByName('NurPiNr').AsString,
                          fLaborDaten.qrPruefInOut.FieldByName('ULfd').AsInteger,
