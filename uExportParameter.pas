@@ -329,7 +329,7 @@ end;
 
 procedure TExportParameter.SetAnalysisDescripton(const Value: string);
 begin
-  AnalysisDescripton := Value;
+  fAnalysisDescripton := Value;
 end;
 
 procedure TExportParameter.SetAnalysisEnd(const Value: string);

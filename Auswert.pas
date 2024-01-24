@@ -4881,6 +4881,8 @@ begin
             mExportParameterList[i].AnalysisEnd := DatumStri(PSatz.PiInLabor.DatAus);
             mExportParameterList[i].ClientOrder := Strip(PSatz.KundenAuftrag);
             mExportParameterList[i].KundeNr := IntToStr(KuSatz.Nummer);
+            mExportParameterList[i].AnalysisNo := IntToStr(AnSatz.Nummer);
+            mExportParameterList[i].AnalysisDescripton := Strip(AnSatz.Oberbegriff);
           end;//for
 
           for x := 0 to Screen.FormCount-1

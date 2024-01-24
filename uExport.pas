@@ -36,9 +36,6 @@ type
     fExportParameterList: TExportParameterList;
     {{
     Erstellt aus der PI den Excel-Dateinamen.
-    Falls es schon eine Datei mit dem Namen gibt,
-    wird der Name mit "_" und einer laufenden Nummer
-    beginnend mit 1 erweitert.
     }
     function MakeFilename(const aDateiname: string): string; virtual;
     function GetFirstEmptyRow: Integer; virtual;
@@ -155,9 +152,6 @@ end;
 
 {{
 Erstellt aus der PI den Excel-Dateinamen.
-Falls es schon eine Datei mit dem Namen gibt,
-wird der Name mit "_" und einer laufenden Nummer
-beginnend mit 1 erweitert.
 }
 function TExportDatei.MakeFilename(const aDateiname: string): string;
 var

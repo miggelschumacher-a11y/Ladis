@@ -12,13 +12,6 @@ type
     fCsvData: TStringList;
   protected
     function MakeFile: string; override;
-    {{
-    Erstellt aus der PI den Excel-Dateinamen.
-    Falls es schon eine Datei mit dem Namen gibt,
-    wird der Name mit "_" und einer laufenden Nummer
-    beginnend mit 1 erweitert.
-    }
-    function MakeFilename(const aDateiname: string): string; override;
   public
     constructor Create;
     destructor Destroy; override;
@@ -65,7 +58,7 @@ begin
   then exit;
 
   fCsvData.Clear;
-
+  // Kopfzeile
   s := GetEnumName(TypeInfo(TSpaltenTitel),Ord(TSpaltenTitel.SampleID));
   s := s + cDelimiter + GetEnumName(TypeInfo(TSpaltenTitel),Ord(TSpaltenTitel.PaNo));
   s := s + cDelimiter + GetEnumName(TypeInfo(TSpaltenTitel),Ord(TSpaltenTitel.ReportID));
@@ -82,6 +75,7 @@ begin
   s := s + cDelimiter + GetEnumName(TypeInfo(TSpaltenTitel),Ord(TSpaltenTitel.Method));
   fCsvData.Add(s);
 
+  // Datenzeilen
   for I := 0 to fExportParameterList.Count - 1
   do begin
     mExportParameterPtr := fExportParameterList[i];
@@ -105,26 +99,6 @@ begin
   end;//for
 
   fCsvData.SaveToFile(fDateiname);
-end;
-
-{{
-Erstellt aus der PI den Excel-Dateinamen.
-Falls es schon eine Datei mit dem Namen gibt,
-wird der Name mit "_" und einer laufenden Nummer
-beginnend mit 1 erweitert.
-}
-function TExportCSV.MakeFilename(const aDateiname: string): string;
-var
-  mExt: string;
-  mFilename: string;
-begin
-  Result := inherited MakeFilename(aDateiname);
-  mFilename := ExtractFileName(result);
-  mExt := ExtractFileExt(result);
-  StrReplace(mExt,'.','',[rfReplaceAll]);
-
-  if(not SameText(mExt, FileExtension))
-  then Result := mFilename + '.' + FileExtension;
 end;
 
 class procedure TExportCSV.StaticDoExport(aExportParameterList: TExportParameterList; const aDateiname: string);
