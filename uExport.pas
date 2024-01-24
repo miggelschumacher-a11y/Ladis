@@ -3,26 +3,44 @@ unit uExport;
 interface
 
 uses
-  SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs, uPruefSatz, uStringlistEx;
+  SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs, uPruefSatz, uStringlistEx
+  ,uExportParameter;
 
 type
 
-  TExportDatei = class(TInterfacedObject)
+  IExport = interface(IInterface)
+    {{
+    Excel-Datei komplett erstellen.
+    }
+    procedure DoExport(aExportParameterList: TExportParameterList; const aDateiname: string = '');
+    procedure CloseFile;
+    procedure DoFehler;
+    procedure PrepExport;
+    function GetFehlerListe: TStringList; stdcall;
+    function GetFileExtension: string;
+    property FehlerListe: TStringList read GetFehlerListe;
+    property FileExtension: string read GetFileExtension;
+  end;
+
+  TExportDatei = class(TInterfacedObject, IExport)
   private
     fFehlerListe: TStringList;
+    function GetFehlerListe: TStringList; stdcall;
   protected
+    fFileExtension: string;
     fDateiname: string;
     fDatenListe: TStringList;
     fHeaderLines: Integer;
     fKundeNr: Integer;
     fDatenZeilen: TStringListEx;
+    fExportParameterList: TExportParameterList;
     {{
     Erstellt aus der PI den Excel-Dateinamen.
     Falls es schon eine Datei mit dem Namen gibt,
     wird der Name mit "_" und einer laufenden Nummer
     beginnend mit 1 erweitert.
     }
-    procedure MakeFilename(const aDateiname: string); virtual; abstract;
+    function MakeFilename(const aDateiname: string): string; virtual;
     function GetFirstEmptyRow: Integer; virtual;
     function MakeFile: string; virtual; abstract;
     {{
@@ -33,25 +51,45 @@ type
     Eine Excel-Zeile erstellen
     }
     procedure MakeRow(aZeile: Integer); virtual; abstract;
+    procedure PrepExport; virtual; abstract;
   public
+    type
+      TSpaltenTitel = ( SampleID,
+                        ReportID,
+                        ReportDate,
+                        ReportNo,
+                        PaNo,
+                        ClientOrderNo,
+                        AnalysisNo,
+                        AnalysisDescripton,
+                        AnalysisStart,
+                        AnalysisEnd,
+                        ParameterNo,
+                        ParameterName,
+                        ParameterDescripton,
+                        ParameterValue,
+                        ParameterUnits,
+                        Method
+                        );
     constructor Create;
     destructor Destroy; override;
-    procedure AddPruefsatzExportZeile(aPruefsatz: TPruefsatz; aZeilenData: TObject); virtual; abstract;
     {{
     Excel-Datei komplett erstellen.
     }
-    procedure DoExport(const aDateiname: string = ''); virtual;
+    procedure DoExport(aExportParameterList: TExportParameterList; const aDateiname: string = ''); virtual;
     procedure CloseFile; virtual; abstract;
     procedure DoFehler; virtual;
-    procedure PrepExport; virtual; abstract;
-    property FehlerListe: TStringList read fFehlerListe;
+    class procedure StaticDoExport(aExportParameterList: TExportParameterList; const aDateiname: string); virtual; abstract;
+    function GetFileExtension: string;
+    property FehlerListe: TStringList read GetFehlerListe;
+    property FileExtension: string read GetFileExtension;
   end;
 
 
 implementation
 
 uses
-  Math, Calls;
+  Math, Calls, uPB_XML, System.IOUtils;
 
 {
 *************************************************************************************************************************************************************************************************************************************************** TExportDatei ***************************************************************************************************************************************************************************************************************************************************
@@ -61,10 +99,12 @@ begin
   inherited Create;
   fDatenZeilen := TStringListEx.Create();
   fFehlerListe := TStringList.Create();
+  fExportParameterList := TExportParameterList.Create();
 end;
 
 destructor TExportDatei.Destroy;
 begin
+  FreeAndNil(fExportParameterList);
   FreeAndNil(fFehlerListe);
   FreeAndNil(fDatenZeilen);
   inherited Destroy;
@@ -73,9 +113,21 @@ end;
 {{
 Excel-Datei komplett erstellen.
 }
-procedure TExportDatei.DoExport(const aDateiname: string = '');
+procedure TExportDatei.DoExport(aExportParameterList: TExportParameterList; const aDateiname: string = '');
+var
+  I: Integer;
+  mKundeNr: integer;
 begin
-  MakeFilename(aDateiname);
+  if(aExportParameterList.Count <= 0)
+  then exit;
+
+  fExportParameterList.clear;
+
+  for I := 0 to aExportParameterList.Count-1
+  do fExportParameterList.Add(aExportParameterList[i]);
+
+  TryStrToInt(fExportParameterList.First.KundeNr, fKundeNr);
+  fDateiname := MakeFilename(aDateiname);
   MakeFile();
   DoFehler();
 end;
@@ -86,9 +138,44 @@ begin
   then LadisMessage(FehlerListe.Text);
 end;
 
+function TExportDatei.GetFehlerListe: TStringList;
+begin
+  result := fFehlerListe;
+end;
+
+function TExportDatei.GetFileExtension: string;
+begin
+  result := fFileExtension;
+end;
+
 function TExportDatei.GetFirstEmptyRow: Integer;
 begin
   result := 1;
+end;
+
+{{
+Erstellt aus der PI den Excel-Dateinamen.
+Falls es schon eine Datei mit dem Namen gibt,
+wird der Name mit "_" und einer laufenden Nummer
+beginnend mit 1 erweitert.
+}
+function TExportDatei.MakeFilename(const aDateiname: string): string;
+var
+  mKundeVerzeichnis: string;
+begin
+  fDateiname := Trim(aDateiname);
+  mKundeVerzeichnis := IncludeTrailingPathDelimiter(TPI_XML_Data.StaticKundeXmlOrdner(fKundeNr));
+
+  if not ForceDirectories(mKundeVerzeichnis)
+  then begin
+    FehlerListe.Add('Fehler in TExportDatei.MakeFilename');
+    FehlerListe.Add(Format('Konnte Verzeichnis "%s" nicht erstellen!',[mKundeVerzeichnis]));
+    Abort;
+  end;
+
+  fDateiname := TPath.GetFileNameWithoutExtension(fDateiname);
+  fDateiname := Format(mKundeVerzeichnis + '%s.' + FileExtension,[fDateiname]);
+  result := fDateiname;
 end;
 
 

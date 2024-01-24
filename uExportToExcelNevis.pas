@@ -215,6 +215,12 @@ begin
   result := 0;
 end;
 
+{{
+Erstellt aus der PI den Excel-Dateinamen.
+Falls es schon eine Datei mit dem Namen gibt,
+wird der Name mit "_" und einer laufenden Nummer
+beginnend mit 1 erweitert.
+}
 procedure TExportToExcelNevis.MakeFilename;
 var
   mDatenZeile : TStringlist;
@@ -261,18 +267,73 @@ begin
 //  until false;
 end;
 
+{{
+Erstellt Spalten-Überschriften gemäß der Vorlage, die der Kunde
+Apisol zur Verfügung gestellt hat.
+}
 procedure TExportToExcelNevis.MakeHeaderLine(aZeile: Integer = 1);
 var
   mNevisSpalte: TNevisConst.TSpalten;
+  mEigeneFeldnamen: Boolean;
 begin
-  for mNevisSpalte := Low(TNevisConst.TSpalten) to High(TNevisConst.TSpalten) do
-  begin
+  if fKundeEx.LadeKundeNr(fKundeNr)
+  then mEigeneFeldnamen := true
+  else mEigeneFeldnamen := false;
+
+  for mNevisSpalte := Low(TNevisConst.TSpalten) to High(TNevisConst.TSpalten)
     // Apisol moechte das Excel-Feld "A1" leer haben.
-    // Daher die erste Zeile im Excel-Shett freilassen.
-    fWorksheet.Cells.Item[Max(aZeile + 1,1), Integer(mNevisSpalte) + 1].Value := TNevisConst.NevisSpalten[mNevisSpalte];
-  end;
+    // Daher die erste Zeile im Excel-Sheet freilassen.
+  do begin
+    if(mEigeneFeldnamen)
+    then fWorksheet.Cells.Item[Max(aZeile + 1,1), Integer(mNevisSpalte) + 1].Value := TNevisConst.NevisSpalten[mNevisSpalte]
+    else begin
+      case mNevisSpalte of
+        TNevisConst.TSpalten.SampleIntertek: fWorksheet.Cells.Item[Max(aZeile + 1,1), Integer(mNevisSpalte) + 1].Value := 'Intertek-Sample--D';
+        TNevisConst.TSpalten.Columna1: fWorksheet.Cells.Item[Max(aZeile + 1,1), Integer(mNevisSpalte) + 1].Value := 'Report#';
+        TNevisConst.TSpalten.SampleApisolNevis: fWorksheet.Cells.Item[Max(aZeile + 1,1), Integer(mNevisSpalte) + 1].Value := '1. Customer-Sample-ID';
+        TNevisConst.TSpalten.SampleApisol2: fWorksheet.Cells.Item[Max(aZeile + 1,1), Integer(mNevisSpalte) + 1].Value := '2. Customer-Sample-ID';
+
+
+      end;//case
+    end;//if
+  end;//for
+
+
+//    for mNevisSpalte := Low(TNevisConst.TSpalten) to High(TNevisConst.TSpalten)
+//                 mNevisZeile.SetNevis(IntToStr(aPI),TNevisConst.TSpalten.SampleIntertek);
+//        // MS 19.03.2021
+//        mNevisZeile.SetNevis(aPara.Values[TNevisConst.PB],TNevisConst.TSpalten.Columna1);
+//        // MS 20.01.2021
+//        mNevisZeile.SetNevis(aBezeichnung1,TNevisConst.TSpalten.SampleApisolNevis);
+//        mNevisZeile.SetNevis(aBezeichnung2,TNevisConst.TSpalten.SampleApisol2);
+//        //
+//
+//        // Der Kunde Apisol möchte den Analysen-Code 6-Stellig.
+//        s := IntToStr(aPruefSatz.Analyseart);
+//        if Length(s) > 6 then
+//        begin
+//          s := Copy(s,2,6);
+//        end;
+//        mNevisZeile.SetNevis(s,TNevisConst.TSpalten.TestCode);
+//        mNevisZeile.SetNevis(mBez ,TNevisConst.TSpalten.Parameter);
+//        mNevisZeile.SetNevis(mAnalyseParaWerte.Values[TNevisConst.MaxWertGruen],TNevisConst.TSpalten.MaxWertGruen);
+//        mNevisZeile.SetNevis(mAnalyseParaWerte.Values[TNevisConst.MaxWertGelb],TNevisConst.TSpalten.MaxWertGelb);
+//        mNevisZeile.SetNevis(mAnalyseParaWerte.Values[TNevisConst.MaxWertNn],TNevisConst.TSpalten.MaxWertNn);
+//        mNevisZeile.SetNevis(mAnalyseParaWerte.Values[TNevisConst.MaxWertNb],TNevisConst.TSpalten.MaxWertNb);
+//        // Beim Messwert ist darauf zu achten, dass der Index mit "+ 1" verwendet wird,
+//        // da das Array "fPruefSatz.Messwert" mit 1 beginnt, während "mParaBez" 0-Basiert ist.
+//
+//        mNevisZeile.SetNevis(FormatFloat('#####0.00', aPruefSatz.Messwert[i+1].Wert),TNevisConst.TSpalten.Result);
+//
+//        mNevisZeile.SetNevis(Trim(aPara.Values[TNevisConst.Interpretation]),TNevisConst.TSpalten.Columna11);
+//        mExportToExcel.AddExcelExportZeile(mParaPruefsatz, mNevisZeile);
+
+
 end;
 
+{{
+Erstellt eine Excel-Zeile. (Für den Export in Nevis-Software)
+}
 procedure TExportToExcelNevis.MakeRow(aZeile: Integer);
 const
   cNurTextID = true;
@@ -408,6 +469,16 @@ begin
   end; //for
 end;
 
+{{
+Die Analysen-Parameter sollen geprüft werden.
+Diese Methode bereitet die Daten so vor, dass die Prüf-Routine sie interpretieren kann.
+Sie braucht die Daten als Typ TStringlist, deren Einträge Objekte
+ebenfalls vom Typ TStringlist sind.
+Diese müssen einen Objekt-Eintrag vonm Typ TPruefsatz haben.
+Alle anderen Einträge sind einfache Strings mit dem Parameternamen.
+Diese Klasse ist ähnlich aufgebaut, allerdings sind in den Sub-Objekten
+nicht einfache Strings der Parameternamen, sonder Objekte vom Typ TNeviszeile.
+}
 procedure TExportToExcelNevis.Pruefen;
 var
  i,j, mIndex : integer;
@@ -486,8 +557,9 @@ begin
   // Sind die mPara-Werte für die PI und den "fPruefSatz"?
   i := aPara.IndexOf(TNevisConst.Pruefsatz);
   mParaPruefsatz := TPruefsatz(aPara.Objects[i]);
-  if((ValI(aPara.Values[TNevisConst.PI]) = aPI)and(aPruefSatz.ULfd = mParaPruefsatz.LadisPruefsatz.ULfd))then
-  begin
+  if((ValI(aPara.Values[TNevisConst.PI]) = aPI)
+  and(aPruefSatz.ULfd = mParaPruefsatz.LadisPruefsatz.ULfd))
+  then begin
     // Die mPara-Werte sind für die PI und den "fPruefSatz".
     mAnalyseParaListe := aPara.Objects[aPara.IndexOf(TNevisConst.ParameterBez)] as TStringlistEx;
     if not Assigned(mAnalyseParaListe) then
@@ -507,17 +579,13 @@ begin
       // ausser bei einer Exeption. (Siehe unten.)
       mKundenIndex := aExportListe.IndexOf(aPara.Values[TNevisConst.KundeNr]);
       // Gibt es für den Kunden schon eine Liste?
-      if(mKundenIndex > -1)then
-      begin
-        // Es gibt für den Kunden schon eine Liste.
-        mExportToExcel := TExportToExcelNevis(aExportListe.Objects[mKundenIndex]);
-      end
-      else
-      begin
-        // Es gibt für den Kunden noch keine Liste.
+      if(mKundenIndex > -1)
+      // Es gibt für den Kunden schon eine Liste.
+      then mExportToExcel := TExportToExcelNevis(aExportListe.Objects[mKundenIndex])
+      // Es gibt für den Kunden noch keine Liste.
+      else begin
         aExportListe.AddObject(aPara.Values[TNevisConst.KundeNr],
                                TExportToExcelNevis.Create(mParaPruefsatz));
-
         mExportToExcel := TExportToExcelNevis(aExportListe.Objects[aExportListe.Count-1]);
       end;
 

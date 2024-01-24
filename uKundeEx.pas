@@ -13,7 +13,9 @@ type
   }
   TKundeEx = class(TBasisKunde)
   private
-    function getAnalyseNameInPBDateiname:Boolean;
+    function GetAnalyseNameInPBDateiname: Boolean;
+    function GetExportEigeneFeldnamen: Boolean;
+    function GetCsvExport: Boolean;
   protected
     procedure Init; override;
   public
@@ -26,9 +28,10 @@ type
     class function StaticKompletterAuftragInPB(aKundeNr: Integer): Boolean; overload;
     class function StaticZusatzInfoWeglassen(aKundeNr: Integer): Boolean; overload;
     class procedure StaticSucheKunde(aKundeNr: Integer); overload;
-    class function StaticAnalyseNameInPBDateiname(aKundeNr: Integer):Boolean;
-  property
-    AnalyseNameInPBDateiname: Boolean read getAnalyseNameInPBDateiname;
+    class function StaticAnalyseNameInPBDateiname(aKundeNr: Integer): Boolean;
+    property AnalyseNameInPBDateiname: Boolean read GetAnalyseNameInPBDateiname;
+    property ExportEigeneFeldnamen: Boolean read GetExportEigeneFeldnamen;
+    property CsvExport: Boolean read GetCsvExport;
   end;
 
 
@@ -40,6 +43,21 @@ uses
 {
 ***************************************************************************************************************************************************************************************************************************************************** TKundeEx *****************************************************************************************************************************************************************************************************************************************************
 }
+function TKundeEx.GetAnalyseNameInPBDateiname: Boolean;
+begin
+  result := (fKundeSelectQuery.FieldByName('AnalyseNameInPbDateiname').AsInteger = 1);
+end;
+
+function TKundeEx.GetCsvExport: Boolean;
+begin
+  result := (fKundeSelectQuery.FieldByName('CsvExport').AsInteger = 1);
+end;
+
+function TKundeEx.GetExportEigeneFeldnamen: Boolean;
+begin
+   result := (fKundeSelectQuery.FieldByName('ExportEigeneFeldnamen').AsInteger = 1);
+end;
+
 procedure TKundeEx.Init;
 begin
   fKundeSelectSql.Add('SELECT');
@@ -56,6 +74,10 @@ begin
   fKundeSelectSql.Add(',KompletterAuftragInPB');
   // MS 19.09.2023
   fKundeSelectSql.Add(',AnalyseNameInPbDateiname');
+  // MS 24.01.2024
+  fKundeSelectSql.Add(',ExportEigeneFeldnamen');
+  // MS 24.01.2024
+  fKundeSelectSql.Add(',CsvExport');
 
   fKundeSelectSql.Add('FROM Kunde_V');
   fKundeSelectSql.Add('where 1=1');
@@ -73,6 +95,20 @@ begin
   result := false;
   if LadeKunde(aKundeNr, TADOLockType.ltOptimistic, false) then
     result := (Self.fKundeSelectQuery.FieldByName('AutoUnterschriftPB').AsInteger > 0);
+end;
+
+class function TKundeEx.StaticAnalyseNameInPBDateiname(aKundeNr: Integer): Boolean;
+var
+  mKundeEx : TKundeEx;
+begin
+  mKundeEx := TKundeEx.Create(Main.CurrentConString);
+  try
+    result := false;
+    if mKundeEx.SucheKunde(aKundeNr)
+    then result := mKundeEx.AnalyseNameInPBDateiname;
+  finally
+    mKundeEx.Free;
+  end;
 end;
 
 class function TKundeEx.StaticKompletterAuftragInPB(aKundeNr: Integer): Boolean;
@@ -149,25 +185,6 @@ begin
   then result := (Self.fKundeSelectQuery.FieldByName('ZusatzInfoWeglassen').AsInteger > 0);
 end;
 
-function TKundeEx.getAnalyseNameInPBDateiname:Boolean;
-begin
-  result := (fKundeSelectQuery.FieldByName('AnalyseNameInPbDateiname').AsInteger = 1);
-end;
-
-
-class function TKundeEx.StaticAnalyseNameInPBDateiname(aKundeNr: Integer):Boolean;
-var
-  mKundeEx : TKundeEx;
-begin
-  mKundeEx := TKundeEx.Create(Main.CurrentConString);
-  try
-    result := false;
-    if mKundeEx.SucheKunde(aKundeNr)
-    then result := mKundeEx.AnalyseNameInPBDateiname;
-  finally
-    mKundeEx.Free;
-  end;
-end;
 
 
 

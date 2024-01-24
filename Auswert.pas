@@ -339,8 +339,12 @@ begin
   aXmlResultParamterEx.AddObject(mPara.Values['PARAMETER'],mPara);
 
   aExportParameter.Description := xmlResultsParameterDescription;
+  aExportParameter.ParameterName := xmlResultsParameterDescription;
   aExportParameter.Wert := xmlResultsParameterValue;
-  aExportParameter.Para := xmlResultsParameterParam;
+  aExportParameter.ParameterNo := paramIdStr;
+  aExportParameter.BezeichnungD := xmlResultsParameterParam;
+  aExportParameter.Methode := xmlResultsParameterMethod;
+  aExportParameter.Einheit := xmlResultsParameterUnits;
 end;
 
 procedure BestimmeFormularNr(FormularArt,Sprache:integer; PiDat:TTag; var Formular1,Formular2:integer);
@@ -3250,7 +3254,7 @@ function EvalParaBezeichnung(aWarr: TWarr; aExportParameter: IExportParameter) :
         aExportParameter.MaxWertGruenV := aWarr.MaxWertGruenV;
         aExportParameter.MaxWertNnV := aWarr.MaxWertNnV;
         aExportParameter.MaxWertNbV := aWarr.MaxWertNbV;
-        aExportParameter.Meth := aWarr.Meth;
+        aExportParameter.Methode := aWarr.Meth;
       finally
         mDummyInfo.Free;
         mPruefSatzPara.Free;
@@ -3272,8 +3276,8 @@ function EvalParaBezeichnung(aWarr: TWarr; aExportParameter: IExportParameter) :
       if ((Warr[i].aktiv < 1)
       or (    (Trim(Warr[i].BezeichnungD) = '')
           and (Trim(Warr[i].Para1) = '')
-          and (Trim(Warr[i].Para2) = '')))then
-        continue;
+          and (Trim(Warr[i].Para2) = '')))
+      then continue;
 
       // Speicher-Freigabe erfolgt automatisch beim Aufruf des Destruktors von "aParaList";
       mParaZeile := TStringlistEx.Create;
@@ -3289,12 +3293,11 @@ function EvalParaBezeichnung(aWarr: TWarr; aExportParameter: IExportParameter) :
       mParaZeile.Values[TPruefParaConst.MaxWertNn] := Warr[i].MaxWertNnV;
       mParaZeile.Values[TPruefParaConst.MaxWertNb] := Warr[i].MaxWertNbV;
 
-      if (Trim(Warr[i].Para2) <> '') then
-        aParaList.AddObject(Warr[i].Para2D, mParaZeile)
-      else if (Trim(Warr[i].BezeichnungD) <> '') then
-        aParaList.AddObject(Warr[i].BezeichnungD, mParaZeile)
-      else
-        aParaList.AddObject(Warr[i].Para1, mParaZeile)
+      if (Trim(Warr[i].Para2) <> '')
+      then aParaList.AddObject(Warr[i].Para2D, mParaZeile)
+      else if (Trim(Warr[i].BezeichnungD) <> '')
+      then aParaList.AddObject(Warr[i].BezeichnungD, mParaZeile)
+      else aParaList.AddObject(Warr[i].Para1, mParaZeile)
     end; //for
   end;
 
@@ -3326,6 +3329,8 @@ var
   // MS 23.01.2024
   mExportParameterList: TExportParameterList;
   mExportParameter: IExportParameter;
+  mExportEigeneFeldnamen: Boolean;
+  mCsvExport: Boolean;
 begin
   mOkNevis := false;
   mPBproPI_XML_Sammeln := false;
@@ -3465,10 +3470,11 @@ begin
       begin
         // Falls für einen anderen Kunden gedruckt werden soll,
         // wird die Sprache aus dessen Einstellung im Kundenstamm verwendet.
-        if istSpracheGesetzt(KuSatz.PBSprache, TSprache.Deutsch) then
-          mSprachenListePB.Add(GetEnumName(TypeInfo(TSprache), ord(TSprache.Deutsch)));
-        if istSpracheGesetzt(KuSatz.PBSprache, TSprache.Englisch) then
-          mSprachenListePB.Add(GetEnumName(TypeInfo(TSprache), ord(TSprache.Englisch)));
+        if istSpracheGesetzt(KuSatz.PBSprache, TSprache.Deutsch)
+        then mSprachenListePB.Add(GetEnumName(TypeInfo(TSprache), ord(TSprache.Deutsch)));
+
+        if istSpracheGesetzt(KuSatz.PBSprache, TSprache.Englisch)
+        then mSprachenListePB.Add(GetEnumName(TypeInfo(TSprache), ord(TSprache.Englisch)));
       end;
     end;
 
@@ -3505,6 +3511,9 @@ begin
         if Drucker.EinzelDruckPB
         and mKundeEx.AnalyseNameInPBDateiname
         then Drucker.TitelZusatz := Drucker.TitelZusatz + ' ' + Trim(Strip(Ansatz.Oberbegriff));
+
+        mExportEigeneFeldnamen := mKundeEx.ExportEigeneFeldnamen;
+        mCsvExport := mKundeEx.CsvExport;
 
         VerfahrenStl.Clear;
         PollenStl.Clear;
@@ -4860,12 +4869,38 @@ begin
           end;
         end; // if -> Heristo
 
-        if MitNevis then
-        begin
+        if mCsvExport
+        and (mExportParameterList.Count > 0)
+        then begin
+          for I := 0 to mExportParameterList.Count - 1
+          do begin
+            mExportParameterList[i].PI := GetPiKey(Data.PIDat,Data.PiLfd);
+            mExportParameterList[i].PB := GetPiKey(PSatz.PbDat,PSatz.PbLfd);
+            mExportParameterList[i].PA := IntToStr(PSatz.PaNr);
+            mExportParameterList[i].AnalysisStart := DatumStri(PSatz.PiInLabor.DatIn);
+            mExportParameterList[i].AnalysisEnd := DatumStri(PSatz.PiInLabor.DatAus);
+            mExportParameterList[i].ClientOrder := Strip(PSatz.KundenAuftrag);
+            mExportParameterList[i].KundeNr := IntToStr(KuSatz.Nummer);
+          end;//for
+
+          for x := 0 to Screen.FormCount-1
+          do begin
+            // Es muss gewartet werden, bis die Nachricht verarbeitet worden ist.
+            // Daher SendMessage verwenden!
+            // MS 10.03.2020
+            // Das Ziel von SendMessage ist "probe2.pas", denn dort läuft die Schleife,
+            // die die Routine, in der wir uns hier befinden, aufruft.
+            // Die Empfangs-Methode in "probe2.pas" sammelt die Daten.
+            SendMessage(Screen.Forms[x].Handle, cCsvExport,Integer(mExportParameterList),0);
+          end;
+        end;//if
+
+        if MitNevis
+        then begin
           mNevisPara.Values[TNevisConst.Interpretation] := Trim(ErgebnisStl.Text);
           CopyWarrParaToParaList(mNevisPara.Objects[mNevisPara.IndexOf(TNevisConst.ParameterBez)] as TStringlistEx);
-          for x := 0 to Screen.FormCount-1 do
-          begin
+          for x := 0 to Screen.FormCount-1
+          do begin
             // Es muss gewartet werden, bis die Nachricht verarbeitet worden ist.
             // Daher SendMessage verwenden!
             // MS 10.03.2020

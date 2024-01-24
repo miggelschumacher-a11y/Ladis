@@ -274,6 +274,8 @@ type
     JvDBCheckBox3: TJvDBCheckBox;
     chbAnalysenameInPbDateiname: TJvDBCheckBox;
     chbProbenbezeichnungInPbName: TCheckBox;
+    JvDBCheckBox4: TJvDBCheckBox;
+    JvDBCheckBox5: TJvDBCheckBox;
 //MD 16.08.2012 Ende
 //MD 18.10.2011 Ende
     procedure ZeigeAnsprech(lnr:integer);

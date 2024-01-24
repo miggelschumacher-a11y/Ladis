@@ -320,7 +320,7 @@ end;
 
 function TPruefsatz.GetAnalyse: TAnalyse;
 begin
-  // TODO -cMM : Interface wizard: Implement interface method
+  result := fAnalyse;
 end;
 
 function TPruefsatz.GetBestGrenzen(Index: Integer): TLadisBestGrenzen;
@@ -330,27 +330,27 @@ end;
 
 function TPruefsatz.GetDatei: string;
 begin
-  // TODO -cMM : Interface wizard: Implement interface method
+  result := Datei;
 end;
 
 function TPruefsatz.GetKunde: TKunde;
 begin
-  // TODO -cMM : Interface wizard: Implement interface method
+  result := fKunde;
 end;
 
 function TPruefsatz.GetLadisPruefsatz: PruefType;
 begin
-  // TODO -cMM : Interface wizard: Implement interface method
+  result := fLadisPruefsatz;
 end;
 
 function TPruefsatz.GetLadisTermin: Integer;
 begin
-  // TODO -cMM : Interface wizard: Implement interface method
+  result := fLadisTermin;
 end;
 
 function TPruefsatz.GetLaufend: Boolean;
 begin
-  // TODO -cMM : Interface wizard: Implement interface method
+  result := Laufend;
 end;
 
 function TPruefsatz.GetMesswerte(Index: Integer): TLadisMesswerte;
@@ -360,17 +360,17 @@ end;
 
 function TPruefsatz.GetMonatJahr: Integer;
 begin
-  // TODO -cMM : Interface wizard: Implement interface method
+  result := MonatJahr;
 end;
 
 function TPruefsatz.GetMsgReceiverHandle: THandle;
 begin
-  // TODO -cMM : Interface wizard: Implement interface method
+  result := MsgReceiverHandle;
 end;
 
 function TPruefsatz.GetNachuntersuchNr: Integer;
 begin
-  // TODO -cMM : Interface wizard: Implement interface method
+  result := fNachuntersuchNr;
 end;
 
 function TPruefsatz.GetPI: string;
@@ -395,17 +395,17 @@ end;
 
 function TPruefsatz.GetSatzNr: Integer;
 begin
-  // TODO -cMM : Interface wizard: Implement interface method
+  result := fSatzNr;
 end;
 
 function TPruefsatz.GetWennDannNr: Integer;
 begin
-  // TODO -cMM : Interface wizard: Implement interface method
+  result := fWennDannNr;
 end;
 
 function TPruefsatz.GetWurdeGeloescht: Boolean;
 begin
-  // TODO -cMM : Interface wizard: Implement interface method
+  result := fWurdeGeloescht;
 end;
 
 function TPruefsatz.LoadPruefsatz(const aPruefKey: string; aMsgReceiver: THandle = 0): Boolean;
@@ -671,22 +671,22 @@ end;
 
 procedure TPruefsatz.SetDatei(Value: string);
 begin
-  // TODO -cMM : Interface wizard: Implement interface method
+  fDatei := Value;
 end;
 
 procedure TPruefsatz.SetLadisPruefsatz(Value: PruefType);
 begin
-  // TODO -cMM : Interface wizard: Implement interface method
+  fLadisPruefsatz := Value;
 end;
 
 procedure TPruefsatz.SetLadisTermin(Value: Integer);
 begin
-  // TODO -cMM : Interface wizard: Implement interface method
+  fLadisTermin := Value;
 end;
 
 procedure TPruefsatz.SetLaufend(Value: Boolean);
 begin
-  // TODO -cMM : Interface wizard: Implement interface method
+  fLaufend := Value;
 end;
 
 procedure TPruefsatz.SetMesswerte(Index: Integer; Value: TLadisMesswerte);
@@ -696,32 +696,32 @@ end;
 
 procedure TPruefsatz.SetMonatJahr(Value: Integer);
 begin
-  // TODO -cMM : Interface wizard: Implement interface method
+  fMonatJahr := Value;
 end;
 
 procedure TPruefsatz.SetMsgReceiverHandle(Value: THandle);
 begin
-  // TODO -cMM : Interface wizard: Implement interface method
+  fMsgReceiverHandle := Value;
 end;
 
 procedure TPruefsatz.SetNachuntersuchNr(Value: Integer);
 begin
-  // TODO -cMM : Interface wizard: Implement interface method
+  fNachuntersuchNr := Value;
 end;
 
 procedure TPruefsatz.SetSatzNr(Value: Integer);
 begin
-  // TODO -cMM : Interface wizard: Implement interface method
+  fSatzNr := Value;
 end;
 
 procedure TPruefsatz.SetWennDannNr(Value: Integer);
 begin
-  // TODO -cMM : Interface wizard: Implement interface method
+  fWennDannNr := Value;
 end;
 
 procedure TPruefsatz.SetWurdeGeloescht(Value: Boolean);
 begin
-  // TODO -cMM : Interface wizard: Implement interface method
+  fWurdeGeloescht := Value;
 end;
 
 class function TPruefsatz.StaticEvalAkkreditierung(const aAkkText: string): TAkkreditierStatus;

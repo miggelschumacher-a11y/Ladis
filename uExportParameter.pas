@@ -14,8 +14,7 @@ type
     function GetMaxWertGruenV: string; stdcall;
     function GetMaxWertNbV: string; stdcall;
     function GetMaxWertNnV: string; stdcall;
-    function GetMeth: string; stdcall;
-    function GetPara: string; stdcall;
+    function GetMethode: string; stdcall;
     function GetSpec: string; stdcall;
     function GetWert: string; stdcall;
     procedure SetBezeichnungD(const Value: string); stdcall;
@@ -25,14 +24,39 @@ type
     procedure SetMaxWertGruenV(const Value: string); stdcall;
     procedure SetMaxWertNbV(const Value: string); stdcall;
     procedure SetMaxWertNnV(const Value: string); stdcall;
-    procedure SetMeth(const Value: string); stdcall;
-    procedure SetPara(const Value: string); stdcall;
+    procedure SetMethode(const Value: string); stdcall;
     procedure SetSpec(const Value: string); stdcall;
     procedure SetWert(const Value: string); stdcall;
     function GetDescription: string; stdcall;
     function GetIdStr: string; stdcall;
     procedure SetDescription(const Value: string); stdcall;
     procedure SetIdStr(const Value: string); stdcall;
+    function GetAnalysisDescripton: string; stdcall;
+    function GetAnalysisEnd: string; stdcall;
+    function GetAnalysisNo: string; stdcall;
+    function GetAnalysisStart: string; stdcall;
+    function GetClientOrder: string; stdcall;
+    function GetPA: string; stdcall;
+    function GetPB: string; stdcall;
+    function GetPbDatum: string; stdcall;
+    function GetPbNummer: string; stdcall;
+    function GetPI: string; stdcall;
+    procedure SetAnalysisDescripton(const Value: string); stdcall;
+    procedure SetAnalysisEnd(const Value: string); stdcall;
+    procedure SetAnalysisNo(const Value: string); stdcall;
+    procedure SetAnalysisStart(const Value: string); stdcall;
+    procedure SetClientOrder(const Value: string); stdcall;
+    procedure SetPA(Value: string); stdcall;
+    procedure SetPB(Value: string); stdcall;
+    procedure SetPbDatum(Value: string); stdcall;
+    procedure SetPbNummer(Value: string); stdcall;
+    procedure SetPI(Value: string); stdcall;
+    function GetParameterName: string; stdcall;
+    function GetParameterNo: string; stdcall;
+    procedure SetParameterName(const Value: string); stdcall;
+    procedure SetParameterNo(const Value: string); stdcall;
+    function GetKundeNr: string; stdcall;
+    procedure SetKundeNr(const Value: string); stdcall;
     property BezeichnungD: string read GetBezeichnungD write SetBezeichnungD;
     property Einheit: string read GetEinheit write SetEinheit;
     property Hochzahl: string read GetHochzahl write SetHochzahl;
@@ -40,12 +64,24 @@ type
     property MaxWertGruenV: string read GetMaxWertGruenV write SetMaxWertGruenV;
     property MaxWertNbV: string read GetMaxWertNbV write SetMaxWertNbV;
     property MaxWertNnV: string read GetMaxWertNnV write SetMaxWertNnV;
-    property Meth: string read GetMeth write SetMeth;
-    property Para: string read GetPara write SetPara;
+    property Methode: string read GetMethode write SetMethode;
     property Spec: string read GetSpec write SetSpec;
     property Wert: string read GetWert write SetWert;
     property Description: string read GetDescription write SetDescription;
     property IdStr: string read GetIdStr write SetIdStr;
+    property AnalysisDescripton: string read GetAnalysisDescripton write SetAnalysisDescripton;
+    property AnalysisEnd: string read GetAnalysisEnd write SetAnalysisEnd;
+    property AnalysisNo: string read GetAnalysisNo write SetAnalysisNo;
+    property AnalysisStart: string read GetAnalysisStart write SetAnalysisStart;
+    property ClientOrder: string read GetClientOrder write SetClientOrder;
+    property PA: string read GetPA write SetPA;
+    property PB: string read GetPB write SetPB;
+    property PbDatum: string read GetPbDatum write SetPbDatum;
+    property PbNummer: string read GetPbNummer write SetPbNummer;
+    property PI: string read GetPI write SetPI;
+    property ParameterName: string read GetParameterName write SetParameterName;
+    property ParameterNo: string read GetParameterNo write SetParameterNo;
+    property KundeNr: string read GetKundeNr write SetKundeNr;
   end;
 
   TExportParameter = class(TInterfacedObject, IExportParameter)
@@ -57,13 +93,24 @@ type
     fMaxWertGruenV: string;
     fMaxWertNbV: string;
     fMaxWertNnV: string;
-    fMeth: string;
-    fPara: string;
+    fMethode: string;
     fSpec: string;
     fWert: string;
     fDescription: string;
     fIdStr: string;
-  protected
+    fAnalysisDescripton: string;
+    fAnalysisEnd: string;
+    fAnalysisNo: string;
+    fAnalysisStart: string;
+    fClientOrder: string;
+    fPA: string;
+    fPB: string;
+    fPbDatum: string;
+    fPbNummer: string;
+    fPI: string;
+    fParameterName: string;
+    fParameterNo: string;
+    fKundeNr: string;
     function GetBezeichnungD: string; stdcall;
     function GetEinheit: string; stdcall;
     function GetHochzahl: string; stdcall;
@@ -71,10 +118,36 @@ type
     function GetMaxWertGruenV: string; stdcall;
     function GetMaxWertNbV: string; stdcall;
     function GetMaxWertNnV: string; stdcall;
-    function GetMeth: string; stdcall;
-    function GetPara: string; stdcall;
+    function GetMethode: string; stdcall;
     function GetSpec: string; stdcall;
     function GetWert: string; stdcall;
+    function GetDescription: string; stdcall;
+    function GetIdStr: string; stdcall;
+    function GetAnalysisDescripton: string; stdcall;
+    function GetAnalysisEnd: string; stdcall;
+    function GetAnalysisNo: string; stdcall;
+    function GetAnalysisStart: string; stdcall;
+    function GetClientOrder: string; stdcall;
+    function GetPA: string; stdcall;
+    function GetPB: string; stdcall;
+    function GetPbDatum: string; stdcall;
+    function GetPbNummer: string; stdcall;
+    function GetPI: string; stdcall;
+    procedure SetAnalysisDescripton(const Value: string); stdcall;
+    procedure SetAnalysisEnd(const Value: string); stdcall;
+    procedure SetAnalysisNo(const Value: string); stdcall;
+    procedure SetAnalysisStart(const Value: string); stdcall;
+    procedure SetClientOrder(const Value: string); stdcall;
+    procedure SetPA(Value: string); stdcall;
+    procedure SetPB(Value: string); stdcall;
+    procedure SetPbDatum(Value: string); stdcall;
+    procedure SetPbNummer(Value: string); stdcall;
+    procedure SetPI(Value: string); stdcall;
+    function GetParameterName: string; stdcall;
+    function GetParameterNo: string; stdcall;
+    procedure SetParameterName(const Value: string); stdcall;
+    procedure SetParameterNo(const Value: string); stdcall;
+  protected
     procedure SetBezeichnungD(const Value: string); stdcall;
     procedure SetEinheit(const Value: string); stdcall;
     procedure SetHochzahl(const Value: string); stdcall;
@@ -82,15 +155,14 @@ type
     procedure SetMaxWertGruenV(const Value: string); stdcall;
     procedure SetMaxWertNbV(const Value: string); stdcall;
     procedure SetMaxWertNnV(const Value: string); stdcall;
-    procedure SetMeth(const Value: string); stdcall;
-    procedure SetPara(const Value: string); stdcall;
+    procedure SetMethode(const Value: string); stdcall;
     procedure SetSpec(const Value: string); stdcall;
     procedure SetWert(const Value: string); stdcall;
-    function GetDescription: string; stdcall;
-    function GetIdStr: string; stdcall;
     procedure SetDescription(const Value: string); stdcall;
     procedure SetIdStr(const Value: string); stdcall;
   public
+    function GetKundeNr: string; stdcall;
+    procedure SetKundeNr(const Value: string); stdcall;
     property BezeichnungD: string read GetBezeichnungD write SetBezeichnungD;
     property Einheit: string read GetEinheit write SetEinheit;
     property Hochzahl: string read GetHochzahl write SetHochzahl;
@@ -98,12 +170,24 @@ type
     property MaxWertGruenV: string read GetMaxWertGruenV write SetMaxWertGruenV;
     property MaxWertNbV: string read GetMaxWertNbV write SetMaxWertNbV;
     property MaxWertNnV: string read GetMaxWertNnV write SetMaxWertNnV;
-    property Meth: string read GetMeth write SetMeth;
-    property Para: string read GetPara write SetPara;
+    property Methode: string read GetMethode write SetMethode;
     property Spec: string read GetSpec write SetSpec;
     property Wert: string read GetWert write SetWert;
     property Description: string read GetDescription write SetDescription;
     property IdStr: string read GetIdStr write SetIdStr;
+    property AnalysisDescripton: string read GetAnalysisDescripton write SetAnalysisDescripton;
+    property AnalysisEnd: string read GetAnalysisEnd write SetAnalysisEnd;
+    property AnalysisNo: string read GetAnalysisNo write SetAnalysisNo;
+    property AnalysisStart: string read GetAnalysisStart write SetAnalysisStart;
+    property ClientOrder: string read GetClientOrder write SetClientOrder;
+    property PA: string read GetPA write SetPA;
+    property PB: string read GetPB write SetPB;
+    property PbDatum: string read GetPbDatum write SetPbDatum;
+    property PbNummer: string read GetPbNummer write SetPbNummer;
+    property PI: string read GetPI write SetPI;
+    property ParameterName: string read GetParameterName write SetParameterName;
+    property ParameterNo: string read GetParameterNo write SetParameterNo;
+    property KundeNr: string read GetKundeNr write SetKundeNr;
   end;
 
   IExportParaList = interface(IInterface)
@@ -118,9 +202,34 @@ implementation
 {
 ************************************************************************************************************************************************************************************************************************************************* TExportParameter *************************************************************************************************************************************************************************************************************************************************
 }
+function TExportParameter.GetAnalysisDescripton: string;
+begin
+  result := fAnalysisDescripton;
+end;
+
+function TExportParameter.GetAnalysisEnd: string;
+begin
+  result := fAnalysisEnd;
+end;
+
+function TExportParameter.GetAnalysisNo: string;
+begin
+  result := fAnalysisNo;
+end;
+
+function TExportParameter.GetAnalysisStart: string;
+begin
+  result := fAnalysisStart;
+end;
+
 function TExportParameter.GetBezeichnungD: string;
 begin
   result := fBezeichnungD;
+end;
+
+function TExportParameter.GetClientOrder: string;
+begin
+  result := fClientOrder;
 end;
 
 function TExportParameter.GetDescription: string;
@@ -143,6 +252,11 @@ begin
   result := fIdStr;
 end;
 
+function TExportParameter.GetKundeNr: string;
+begin
+  result := fKundeNr;
+end;
+
 function TExportParameter.GetMaxWertGelbV: string;
 begin
   result := fMaxWertGelbV;
@@ -163,14 +277,44 @@ begin
   result := fMaxWertNnV;
 end;
 
-function TExportParameter.GetMeth: string;
+function TExportParameter.GetMethode: string;
 begin
-  result := fMeth;
+  result := fMethode;
 end;
 
-function TExportParameter.GetPara: string;
+function TExportParameter.GetPA: string;
 begin
-  result := fPara;
+  result := fPA;
+end;
+
+function TExportParameter.GetParameterName: string;
+begin
+  result := fParameterName;
+end;
+
+function TExportParameter.GetParameterNo: string;
+begin
+  result := fParameterNo;
+end;
+
+function TExportParameter.GetPB: string;
+begin
+  result := fPB;
+end;
+
+function TExportParameter.GetPbDatum: string;
+begin
+  result := fPbDatum;
+end;
+
+function TExportParameter.GetPbNummer: string;
+begin
+  result := fPbNummer;
+end;
+
+function TExportParameter.GetPI: string;
+begin
+  result := fPI;
 end;
 
 function TExportParameter.GetSpec: string;
@@ -183,9 +327,34 @@ begin
   result := fWert;
 end;
 
+procedure TExportParameter.SetAnalysisDescripton(const Value: string);
+begin
+  AnalysisDescripton := Value;
+end;
+
+procedure TExportParameter.SetAnalysisEnd(const Value: string);
+begin
+   fAnalysisEnd := Value;
+end;
+
+procedure TExportParameter.SetAnalysisNo(const Value: string);
+begin
+  fAnalysisNo := Value;
+end;
+
+procedure TExportParameter.SetAnalysisStart(const Value: string);
+begin
+  fAnalysisStart := Value;
+end;
+
 procedure TExportParameter.SetBezeichnungD(const Value: string);
 begin
   fBezeichnungD:= Value;
+end;
+
+procedure TExportParameter.SetClientOrder(const Value: string);
+begin
+  fClientOrder := Value;
 end;
 
 procedure TExportParameter.SetDescription(const Value: string);
@@ -208,6 +377,11 @@ begin
   fIdStr := Value;
 end;
 
+procedure TExportParameter.SetKundeNr(const Value: string);
+begin
+  fKundeNr := Value;
+end;
+
 procedure TExportParameter.SetMaxWertGelbV(const Value: string);
 begin
   fMaxWertGelbV := Value;
@@ -228,14 +402,44 @@ begin
   fMaxWertNnV := Value;
 end;
 
-procedure TExportParameter.SetMeth(const Value: string);
+procedure TExportParameter.SetMethode(const Value: string);
 begin
-  fMeth := Value;
+  fMethode := Value;
 end;
 
-procedure TExportParameter.SetPara(const Value: string);
+procedure TExportParameter.SetPA(Value: string);
 begin
-  fPara := Value;
+  fPA := Value;
+end;
+
+procedure TExportParameter.SetParameterName(const Value: string);
+begin
+  fParameterName := Value;
+end;
+
+procedure TExportParameter.SetParameterNo(const Value: string);
+begin
+  fParameterNo := Value;
+end;
+
+procedure TExportParameter.SetPB(Value: string);
+begin
+  fPB := Value;
+end;
+
+procedure TExportParameter.SetPbDatum(Value: string);
+begin
+  fPbDatum := Value;
+end;
+
+procedure TExportParameter.SetPbNummer(Value: string);
+begin
+  fPbNummer := Value;
+end;
+
+procedure TExportParameter.SetPI(Value: string);
+begin
+  fPI := Value;
 end;
 
 procedure TExportParameter.SetSpec(const Value: string);

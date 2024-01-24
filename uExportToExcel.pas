@@ -5,13 +5,13 @@ interface
 uses
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs,
   Excel_TLB, System.Win.ComObj, uPruefSatz, Typen, uParameterDB,  ActiveX,
-  uStringlistEx;
+  uStringlistEx, uKundeEx;
 
 type
   IExportToExcel = interface(IInterface)
     procedure AddExcelExportZeile(aPruefsatz: TPruefsatz; aZeilenData: TObject);
     procedure DoFehler;
-    function MakeExcel(const aDateiname: string): string;
+    function MakeExcel(const aConnectionString, aDateiname: string): string;
   end;
 
   {{
@@ -19,6 +19,7 @@ type
   }
   TExportToExcel = class(TInterfacedObject, IExportToExcel)
   protected
+    fKundeEx: TKundeEx;
     fDateiname: string;
     fDatenListe: TStringList;
     fExcel: TExcelApplication;
@@ -47,15 +48,15 @@ type
     procedure MakeRow(aZeile: Integer); virtual; abstract;
     procedure PrepExcelZeilen; virtual;
   public
-    constructor Create(); reintroduce;
+    constructor Create; reintroduce;
     destructor Destroy; override;
     procedure AddExcelExportZeile(aPruefsatz: TPruefsatz; aZeilenData: TObject); virtual; abstract;
     procedure DoFehler; virtual;
     {{
     Excel-Datei komplett erstellen.
     }
-    function MakeExcel(const aDateiname: string = ''): string;
-    class function StaticMakeExcel(aDateiname: string): string; static;
+    function MakeExcel(const aConnectionString, aDateiname: string): string;
+    class function StaticMakeExcel(aDateiname: string; const aConnectionString: string): string; static;
     class procedure StaticTestExcel(aInfo: TStringlistEx); static;
     property FehlerListe: TStringList read fFehlerListe;
   end;
@@ -70,7 +71,7 @@ uses
 {
 ************************************************************************************************************************************************************************************************************************************************** TExportToExcel **************************************************************************************************************************************************************************************************************************************************
 }
-constructor TExportToExcel.Create();
+constructor TExportToExcel.Create;
 begin
   inherited Create;
   fFehlerListe := TStringList.Create;
@@ -83,6 +84,7 @@ begin
   fHeaderLines := 1;
   fExcelZeilen := TStringList.Create;
   fParameterDB := TParameterDB.Create();
+  fKundeEx := TKundeEx.Create('');
 end;
 
 destructor TExportToExcel.Destroy;
@@ -90,6 +92,7 @@ var
   I: Integer;
   j: Integer;
 begin
+FreeAndNil(fKundeEx);
   fParameterDB.Free;
 
   for I := 0 to fDatenListe.Count - 1 do
@@ -100,8 +103,8 @@ begin
       begin
         for j := 0 to TStringlist(fDatenListe.Objects[I]).Count-1 do
         begin
-          if Assigned(TStringlist(fDatenListe.Objects[I]).Objects[j])then
-            TStringlist(fDatenListe.Objects[I]).Objects[j].Free;
+          if Assigned(TStringlist(fDatenListe.Objects[I]).Objects[j])
+          then TStringlist(fDatenListe.Objects[I]).Objects[j].Free;
         end;
       end;
 
@@ -137,23 +140,31 @@ begin
     LadisMessage(FehlerListe.Text);
 end;
 
-function TExportToExcel.MakeExcel(const aDateiname: string = ''): string;
+{{
+Excel-Datei komplett erstellen.
+}
+function TExportToExcel.MakeExcel(const aConnectionString, aDateiname: string): string;
 begin
   result := '';
   fDateiname := aDateiname;
   try
-    if not Assigned(fExcel) then
-      fExcel := TExcelApplication.Create(Application);
+    if not Assigned(fExcel)
+    then fExcel := TExcelApplication.Create(Application);
   except
-    on E : Exception do
-    begin
+    on E : Exception
+    do begin
       LadisMessage('TExportToExcel.MakeExcel'+ #13#10 + E.Message);
       exit;
     end;
   end;
 
-  result := MakeExcel02();
-  DoFehler();
+  fKundeEx := TKundeEx.Create(aConnectionString);
+  try
+    result := MakeExcel02();
+    DoFehler();
+  finally
+    fKundeEx.Free;
+  end;
 end;
 
 function TExportToExcel.MakeExcel02: string;
@@ -163,8 +174,8 @@ var
   mNeu: Boolean;
   mErsteDatenZeile : Integer;
 begin
-  if (fDatenListe.Count = 0) then
-    exit;
+  if (fDatenListe.Count = 0)
+  then exit;
 
   mDaten := TStringList.Create;
   try
@@ -192,20 +203,15 @@ begin
     // Aktives Arbeitsblatt aus Excel
     fWorksheet := fExcel.ActiveSheet as _Worksheet;
     // Neue Datei?
-    if mNeu then
-    begin
+    if mNeu
       // Es ist eine neue Datei.
       // Spalten-‹berschriften erstellen
       // MakeHeaderLine ist abstrakt.
-      MakeHeaderLine();
-    end
-    else
-    begin
+    then  MakeHeaderLine()
       // Es ist bereits eine Datei vorhanden.
       // Das heiﬂt, die n‰chsten Daten-Zeilen werden unter die evt. bestehenden gesetzt.
       // GetFirstEmptyRow ist abstrakt.
-      mErsteDatenZeile := GetFirstEmptyRow();
-    end;
+    else mErsteDatenZeile := GetFirstEmptyRow();
 
     PrepExcelZeilen;
 
@@ -220,10 +226,9 @@ begin
     // Etwa so: fDatenListe.Objects[mZeile mod fDatenListe.Count]
     // mZeile muss mindestens 0 sein.
 
-    for mZeile := Math.Max(mErsteDatenZeile - 1,0) to fExcelZeilen.Count + mErsteDatenZeile - 2 do
-    begin
-      MakeRow(mZeile);
-    end;
+    for mZeile := Math.Max(mErsteDatenZeile - 1,0) to fExcelZeilen.Count + mErsteDatenZeile - 2
+    do MakeRow(mZeile);
+
     CloseExcel;
   finally
     mDaten.Free;
@@ -236,13 +241,13 @@ begin
   fExcelZeilen.Assign(fDatenListe);
 end;
 
-class function TExportToExcel.StaticMakeExcel(aDateiname: string): string;
+class function TExportToExcel.StaticMakeExcel(aDateiname: string; const aConnectionString: string): string;
 var
   mExportToExcelData: TExportToExcel;
 begin
   mExportToExcelData := TExportToExcel.Create();
   try
-    result := mExportToExcelData.MakeExcel(aDateiname);
+    result := mExportToExcelData.MakeExcel(aConnectionString,aDateiname);
   finally
     mExportToExcelData.Free;
   end;

@@ -380,7 +380,7 @@ object KundenStamm: TKundenStamm
       end
       object chbExportExcel: TCheckBox
         Left = 655
-        Top = 116
+        Top = 131
         Width = 198
         Height = 17
         Caption = 'Export - Analysen-Ergebnisse in Excel'
@@ -388,7 +388,7 @@ object KundenStamm: TKundenStamm
       end
       object chbEigeneParameter: TCheckBox
         Left = 655
-        Top = 137
+        Top = 150
         Width = 198
         Height = 17
         Caption = 'Export - Eigene Parameter'
@@ -396,7 +396,7 @@ object KundenStamm: TKundenStamm
       end
       object chbKeineGedruckteRg: TCheckBox
         Left = 656
-        Top = 158
+        Top = 192
         Width = 198
         Height = 17
         Caption = 'Gedruckte Rechnung NICHT n'#246'tig'
@@ -404,7 +404,7 @@ object KundenStamm: TKundenStamm
       end
       object chbAutoUnterschriftPB: TJvDBCheckBox
         Left = 656
-        Top = 179
+        Top = 213
         Width = 198
         Height = 17
         Caption = 'Auto-Unterschrift bei Druck-PB'
@@ -416,7 +416,7 @@ object KundenStamm: TKundenStamm
       end
       object JvDBCheckBox1: TJvDBCheckBox
         Left = 656
-        Top = 200
+        Top = 234
         Width = 198
         Height = 17
         Caption = 'Wirkstoffe in PB-PDF einbinden'
@@ -428,7 +428,7 @@ object KundenStamm: TKundenStamm
       end
       object JvDBCheckBox3: TJvDBCheckBox
         Left = 656
-        Top = 222
+        Top = 256
         Width = 198
         Height = 17
         Hint = 
@@ -443,7 +443,7 @@ object KundenStamm: TKundenStamm
       end
       object chbAnalysenameInPbDateiname: TJvDBCheckBox
         Left = 656
-        Top = 245
+        Top = 279
         Width = 198
         Height = 17
         Hint = 'Nur bei PB-Einzeldruck'
@@ -455,12 +455,42 @@ object KundenStamm: TKundenStamm
         ValueUnchecked = '0'
       end
       object chbProbenbezeichnungInPbName: TCheckBox
-        Left = 655
-        Top = 268
+        Left = 656
+        Top = 302
         Width = 198
         Height = 17
         Caption = 'Probenbezeichnung #1 PB-Name'
         TabOrder = 29
+      end
+      object JvDBCheckBox4: TJvDBCheckBox
+        Left = 655
+        Top = 170
+        Width = 250
+        Height = 17
+        Hint = 
+          'Wenn angehakt, werden beim Export die Feldnamen des Kunden als S' +
+          'paltentitel verwendet '
+        Caption = 'Export eigene Feldnamen'
+        DataField = 'ExportEigeneFeldnamen'
+        DataSource = srcKunde
+        TabOrder = 30
+        ValueChecked = '1'
+        ValueUnchecked = '0'
+      end
+      object JvDBCheckBox5: TJvDBCheckBox
+        Left = 655
+        Top = 112
+        Width = 250
+        Height = 17
+        Hint = 
+          'Wenn angehakt, werden beim Excel-Export die Feldnamen des Kunden' +
+          ' als Spaltentitel verwendet '
+        Caption = 'Export - Analysen-Ergebnisse in CSV'
+        DataField = 'CsvExport'
+        DataSource = srcKunde
+        TabOrder = 31
+        ValueChecked = '1'
+        ValueUnchecked = '0'
       end
     end
     object TabAnsprech: TTabSheet
@@ -704,10 +734,6 @@ object KundenStamm: TKundenStamm
     object TabAbsender: TTabSheet
       Caption = 'Bank'
       ImageIndex = 3
-      ExplicitLeft = 0
-      ExplicitTop = 0
-      ExplicitWidth = 0
-      ExplicitHeight = 0
       object Label9: TLabel
         Left = 8
         Top = 18
@@ -1144,10 +1170,6 @@ object KundenStamm: TKundenStamm
     object TabLieferadresse: TTabSheet
       Caption = 'Liefer+Rechnungsanschrift'
       ImageIndex = 5
-      ExplicitLeft = 0
-      ExplicitTop = 0
-      ExplicitWidth = 0
-      ExplicitHeight = 0
       object LieferBox: TGroupBox
         Left = 16
         Top = 24
@@ -1372,10 +1394,6 @@ object KundenStamm: TKundenStamm
     object TabBerichtsadresse: TTabSheet
       Caption = 'Berichtsanschrift'
       ImageIndex = 5
-      ExplicitLeft = 0
-      ExplicitTop = 0
-      ExplicitWidth = 0
-      ExplicitHeight = 0
       object Label61: TLabel
         Left = 344
         Top = 8
@@ -1533,10 +1551,6 @@ object KundenStamm: TKundenStamm
     object TabNotiz: TTabSheet
       Caption = 'Vereinbarungen'
       ImageIndex = 6
-      ExplicitLeft = 0
-      ExplicitTop = 0
-      ExplicitWidth = 0
-      ExplicitHeight = 0
       object Label62: TLabel
         Left = 8
         Top = 8

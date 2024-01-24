@@ -84,7 +84,7 @@ uses
   fUniLabAuftrag,uUniLabCSV, dSyncDB, InfoText, uShowPDF, Druck1, uPDF, uPoaPara, uPB_XML,
   uKorrektur, dFTP, dHeristo, uAnHeristo, dNMR, frxClass, frxBarcode, Data.DB, Datasnap.DBClient, frxDBSet,
   uExportToExcel,uExportToExcelNevis, uEvalDB, uKundeEx, uPruefSatz, uProbe,uPollenanalyse,
-  uProbenAnalyse, uProbenAnalysePDF,dC13;
+  uProbenAnalyse, uProbenAnalysePDF,dC13, uExportCSV, uExportParameter;
 
 
 type
@@ -369,6 +369,7 @@ type
       F_PB_PruefenInXML: TStringList;
       F_Heristo: THeristoData;
       fKundenToExcelPB: TStringList;
+      fExportParameterList: TExportParameterList;
       fOrgProbenSatz: ProbenType;
       fPruefSatzNr: Integer;
       fPruefSatz: PruefType;
@@ -457,6 +458,7 @@ type
     procedure OnPB_Fehler(var Msg : TMessage); message cOnPB_Fehler;
     procedure OnHeristo_DataReceived(var Msg : TMessage); message cOnHeristo_DataSent;
     procedure OnExportForNevisExcel(var Msg : TMessage); message cOnExportForNevisExcel;
+    procedure OnCsvExport(var Msg : TMessage); message cCsvExport;
     procedure PruefeProbenbezeichnungen;
     function PollenanalysePruefen(aPI: Int64; aVon, aBis: integer; aMeldungPOA: array of TPollenanalyseSuchResult; aFertigePruefen: Boolean; aSprachen: array of TSprache;var aProbeGeaendert: Boolean): Boolean;
     procedure PruefApisolParameter(aProbe : ProbenType);
@@ -6797,6 +6799,11 @@ begin
   PruefeProbenbezeichnungen();
 end;
 
+procedure TProbeEin.OnCsvExport(var Msg: TMessage);
+begin
+  fExportParameterList.AddRange(TExportParameterList(Pointer(Msg.WParam)).ToArray);
+end;
+
 procedure TProbeEin.OnExportForNevisExcel(var Msg : TMessage);
 var
   mPara : TStringlist;
@@ -6808,9 +6815,8 @@ begin
       // In mPara wird die Stringliste aus Message-WParam kopiert.
       // Die Werte der Liste betreffen den Export der PB-Daten nach Excel.
       mPara.AddStrings(TStringlistEx(Pointer(Msg.WParam)));
-      if InSendMessage then
-        ReplyMessage(1);
-
+      if InSendMessage
+      then ReplyMessage(1);
     except
       raise Exception.Create('Fehler in "TProbeEin.OnExportForNevisExcel"'+
                               #13#10 + 'Msg.WParam scheint nicht vom Typ TStringlist zu sein!'+
@@ -7468,12 +7474,14 @@ var
   mProbe : TProbe;
   mExportToExcelNevis : TExportToExcelNevis;
   mExcelDateiname : string;
+  mCsvDateiname : string;
   mPI64: Int64;
   mWirkstoff_PDF_List: TDatenProbenAnalysePDF_List;
   mPruefSatzListe: TStringListEx;
 begin
       {TProbeEin.PBaufanderenKundendrucken1Click}
   mExcelDateiname := '';
+  mCsvDateiname := '';
   DrNr:=2;
   von:=ErgebnisGrid.Selection.Top;
   bis:=ErgebnisGrid.Selection.Bottom;
@@ -7604,6 +7612,7 @@ begin
             if mPDF_Drucker <> nil
             then begin
               fKundenToExcelPB := TStringlist.Create;
+              fExportParameterList := TExportParameterList.Create;
               // MS 28.03.2018
               //Die Routine "DruckePruefBericht" wird mit einem zusätzlichen Parameter für Sprachen aufgerufen.
               // MS 24.01.2019
@@ -7739,10 +7748,19 @@ begin
       for i := 0 to fKundenToExcelPB.Count-1 do
       begin
         mExportToExcelNevis := (fKundenToExcelPB.Objects[i] as TExportToExcelNevis);
-        mExportToExcelNevis.MakeExcel(mExcelDateiname);
+        mExportToExcelNevis.MakeExcel(Main.CurrentConString, mExcelDateiname);
       end;
     finally
       FreeAndNil(fKundenToExcelPB);
+    end;
+  end;
+
+  if Assigned(fExportParameterList)
+  then begin
+    try
+      TExportCSV.StaticDoExport(fExportParameterList,mCsvDateiname);
+    finally
+      FreeAndNil(fExportParameterList);
     end;
   end;
 end;
@@ -7807,13 +7825,15 @@ var
   // MS 05.01.2021
   mHatStandardZusatzInfo : array[1..MaxPruefAuftrag]of boolean;
   // MS 04.02.2021
-  mExcelDateiname : string;
+  mExcelDateiname: string;
   // MS 27.07.2021
+  mCsvDateiname: string;
   mEvalData: TEvalData;
   mCheckedKomplettPDF: TStringlist;
   mWirkStoff_PDF_List: TDatenProbenAnalysePDF_List;
 begin
   mExcelDateiname := '';
+  mCsvDateiname := '';
   FillChar(mHatZusatzInfoC13, Length(mHatZusatzInfoC13), false);
   FillChar(mHatStandardZusatzInfo, Length(mHatStandardZusatzInfo), false);
   F_PB_PruefenInXML := TStringlist.Create;
@@ -7837,6 +7857,7 @@ begin
 
         F_Heristo := THeristoData.Create(nil);
         fKundenToExcelPB := TStringlist.Create;
+        fExportParameterList := TExportParameterList.Create;
       end;
 
       if (Sender=PbPdfDruckButton) then
@@ -7982,6 +8003,7 @@ begin
                 begin
                   // MS 04.02.2021
                   mExcelDateiname := '';
+                  mCsvDateiname := '';
 
                   GetAnalyseart(Data.PruefAuftrag[i].Art,AnSatz);
                   if ArchivMj=0 then
@@ -8230,6 +8252,7 @@ begin
 
                             MessageAllForms(cOnRefreshMesswertInfo,[]);
                             mExcelDateiname := Drucker4.Titel;
+                            mCsvDateiname := Drucker4.Titel;
                           end;
                       5 : begin    // neu ab 6.4.05
                             mSeite := 0;
@@ -8237,6 +8260,7 @@ begin
                             Drucker4:=TDru.Create();      // PB-PDF
                             Drucker4.EinzelDruckPB := true;
                             fKundenToExcelPB := TStringlist.Create;
+                            fExportParameterList := TExportParameterList.Create;
                             try
                               Drucker4.Reset(4);
                               Drucker4.Titel:=cxPI+GetPiKey(PSatz.PiDat,PSatz.PiLfd)+
@@ -8322,11 +8346,14 @@ begin
                               for j := 0 to fKundenToExcelPB.Count-1 do
                               begin
                                 mExportToExcelNevis := (fKundenToExcelPB.Objects[j] as TExportToExcelNevis);
-                                mExportToExcelNevis.MakeExcel(Drucker4.Titel);
+                                mExportToExcelNevis.MakeExcel(Main.CurrentConString, Drucker4.Titel);
                               end;
 
+                              if (fExportParameterList.Count > 0)
+                              then TExportCSV.StaticDoExport(fExportParameterList,Drucker4.Titel);
                             finally
                               FreeAndNil(fKundenToExcelPB);
+                              FreeAndNil(fExportParameterList);
                               Drucker4.Free;
                               Drucker4 := nil;
                             end;
@@ -8567,10 +8594,19 @@ begin
     if Assigned(fKundenToExcelPB) then
     begin
       // Excel-Dateien fuer die Kunden in "fKundenToExcelPB" erstellen.
-      for i := 0 to fKundenToExcelPB.Count-1 do
-      begin
+      for i := 0 to fKundenToExcelPB.Count-1
+      do begin
         mExportToExcelNevis := (fKundenToExcelPB.Objects[i] as TExportToExcelNevis);
-        mExportToExcelNevis.MakeExcel(mExcelDateiname);
+        mExportToExcelNevis.MakeExcel(Main.CurrentConString, mExcelDateiname);
+      end;
+    end;
+
+    if Assigned(fExportParameterList)
+    then begin
+      try
+        TExportCSV.StaticDoExport(fExportParameterList,mCsvDateiName);
+      finally
+        FreeAndNil(fExportParameterList);
       end;
     end;
   finally
@@ -8582,6 +8618,9 @@ begin
 
     if Assigned(fKundenToExcelPB) then
       FreeAndNil(fKundenToExcelPB);
+
+    if Assigned(fExportParameterList)
+    then FreeAndNil(fExportParameterList);
 
     F_PB_PruefenInXML.Free;
     FreeAndNil(FPI_XML_Data);
