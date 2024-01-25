@@ -146,8 +146,7 @@ begin
   for I := 0 to aExportParameterList.Count-1
   do fExportParameterList.Add(aExportParameterList[i]);
 
-  { TODO : TryStrToInt(fExportParameterList.First.KundeNr, fKundeNr); }
-//  TryStrToInt(fExportParameterList.First.KundeNr, fKundeNr);
+  TryStrToInt(fExportParameterList.First.KundeNr, fKundeNr);
   fDateiname := MakeFilename(aDateiname);
   MakeFile();
   DoFehler();
@@ -207,11 +206,11 @@ begin
   if (Trim(fDateiname) =  '')
   then begin
     if(ExportKategorie = TExportKategorie.EineDateiProPB)
-    then fDateiname := Format(mKundeVerzeichnis + '%s_PI%s_PB%s.' + FileExtension,
+    then fDateiname := Format(mKundeVerzeichnis + 'K%s_PI%s_PB%s.' + FileExtension,
                                  [fExportParameterList.First.KundeNr,
                                   fExportParameterList.First.PI,
                                   fExportParameterList.First.PB])
-    else fDateiname := Format(mKundeVerzeichnis + '%s_PI%s.' + FileExtension,
+    else fDateiname := Format(mKundeVerzeichnis + 'K%s_PI%s.' + FileExtension,
                                  [fExportParameterList.First.KundeNr,
                                   fExportParameterList.First.PI]);
   end

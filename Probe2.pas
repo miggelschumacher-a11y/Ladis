@@ -3883,6 +3883,9 @@ var
   mFreeMem: Boolean;
   mKundeNr,I: Integer;
 begin
+  if(fKundenToCsvPB.Count <= 0)
+  then exit;
+
   mFreeMem := false;
 
   if not Assigned(aKundeEx)

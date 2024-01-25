@@ -4902,27 +4902,27 @@ begin
         if (mCsvExport in [TExportKategorie.EineDateiProPB,TExportKategorie.AllePBinEineDatei])
         and (mExportParameterList.Count > 0)
         then begin
+          for I := 0 to mExportParameterList.Count - 1
+          do begin
+            mExportParameterList[i].PI := GetPiKey(Data.PIDat,Data.PiLfd);
+            mExportParameterList[i].PB := GetPiKey(PSatz.PbDat,PSatz.PbLfd);
+            mExportParameterList[i].PA := IntToStr(PSatz.PaNr);
+            mExportParameterList[i].PbDatum := TConvertDatum.StaticIntDateToDateTimeStr(PSatz.PbDat, TConvertDatum.TFormatLand.USA);
+            mExportParameterList[i].AnalysisStart := DatumStri(PSatz.PiInLabor.DatIn);
+            mExportParameterList[i].AnalysisEnd := DatumStri(PSatz.PiInLabor.DatAus);
+            mExportParameterList[i].ClientOrder := Strip(PSatz.KundenAuftrag);
+            mExportParameterList[i].KundeNr := IntToStr(KuSatz.Nummer);
+            mExportParameterList[i].AnalysisNo := IntToStr(AnSatz.Nummer);
+            mExportParameterList[i].AnalysisDescripton := Strip(AnSatz.Oberbegriff);
+          end;//for
+
           if (mCsvExport = TExportKategorie.EineDateiProPB)
           then begin
             TExportPbCSV.StaticDoExport(mExportParameterList,
                                         TExportKategorie.EineDateiProPB);
             mExportParameterList.Clear;
-          end else
-          begin
-            for I := 0 to mExportParameterList.Count - 1
-            do begin
-              mExportParameterList[i].PI := GetPiKey(Data.PIDat,Data.PiLfd);
-              mExportParameterList[i].PB := GetPiKey(PSatz.PbDat,PSatz.PbLfd);
-              mExportParameterList[i].PA := IntToStr(PSatz.PaNr);
-              mExportParameterList[i].PbDatum := TConvertDatum.StaticIntDateToDateTimeStr(PSatz.PbDat, TConvertDatum.TFormatLand.USA);
-              mExportParameterList[i].AnalysisStart := DatumStri(PSatz.PiInLabor.DatIn);
-              mExportParameterList[i].AnalysisEnd := DatumStri(PSatz.PiInLabor.DatAus);
-              mExportParameterList[i].ClientOrder := Strip(PSatz.KundenAuftrag);
-              mExportParameterList[i].KundeNr := IntToStr(KuSatz.Nummer);
-              mExportParameterList[i].AnalysisNo := IntToStr(AnSatz.Nummer);
-              mExportParameterList[i].AnalysisDescripton := Strip(AnSatz.Oberbegriff);
-            end;//for
-
+          end
+          else begin
             for x := 0 to Screen.FormCount-1
             do begin
               // Es muss gewartet werden, bis die Nachricht verarbeitet worden ist.
