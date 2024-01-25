@@ -4,8 +4,8 @@ object KundenStamm: TKundenStamm
   BorderIcons = [biSystemMenu, biMinimize, biHelp]
   BorderStyle = bsSingle
   Caption = 'Eingabe/Korrektur eines Kunden'
-  ClientHeight = 520
-  ClientWidth = 929
+  ClientHeight = 485
+  ClientWidth = 927
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText
@@ -23,38 +23,27 @@ object KundenStamm: TKundenStamm
   OnKeyPress = LInput
   PixelsPerInch = 96
   TextHeight = 13
-  object StatusZeile: TStatusBar
-    Left = 0
-    Top = 501
-    Width = 929
-    Height = 19
-    Panels = <
-      item
-        Width = 80
-      end
-      item
-        Width = 550
-      end
-      item
-        Width = 236
-      end>
-    SizeGrip = False
-  end
   object TabPage: TPageControl
     AlignWithMargins = True
     Left = 10
     Top = 73
-    Width = 909
-    Height = 359
+    Width = 907
+    Height = 324
     Margins.Left = 10
     Margins.Top = 0
     Margins.Right = 10
     Margins.Bottom = 0
     ActivePage = TabAdresse
     Align = alClient
-    TabOrder = 1
+    TabOrder = 0
+    ExplicitLeft = 15
+    ExplicitTop = 70
+    ExplicitWidth = 966
+    ExplicitHeight = 359
     object TabAdresse: TTabSheet
       Caption = 'Adresse'
+      ExplicitWidth = 901
+      ExplicitHeight = 331
       object Label1: TLabel
         Left = 8
         Top = 68
@@ -159,6 +148,13 @@ object KundenStamm: TKundenStamm
         Width = 48
         Height = 13
         Caption = 'AB-eMail::'
+      end
+      object Label78: TLabel
+        Left = 656
+        Top = 278
+        Width = 82
+        Height = 13
+        Caption = 'PB-Export in CSV'
       end
       object Strasse: TEdit
         Left = 88
@@ -346,7 +342,7 @@ object KundenStamm: TKundenStamm
       end
       object chbEinXML: TCheckBox
         Left = 655
-        Top = 31
+        Top = 30
         Width = 149
         Height = 17
         Caption = 'Ein XML f'#252'r alle PB einer PI '
@@ -354,7 +350,7 @@ object KundenStamm: TKundenStamm
       end
       object chbPB_perFTP: TCheckBox
         Left = 655
-        Top = 52
+        Top = 50
         Width = 134
         Height = 17
         Caption = 'PB per FTP versenden'
@@ -362,7 +358,7 @@ object KundenStamm: TKundenStamm
       end
       object chbAutoXML: TCheckBox
         Left = 655
-        Top = 94
+        Top = 90
         Width = 97
         Height = 17
         Hint = 'XML automatisch im Auftrag setzen'
@@ -371,7 +367,7 @@ object KundenStamm: TKundenStamm
       end
       object chbHeristo: TCheckBox
         Left = 655
-        Top = 73
+        Top = 70
         Width = 159
         Height = 17
         Caption = 'PB f'#252'r Heristo erstellen'
@@ -380,15 +376,15 @@ object KundenStamm: TKundenStamm
       end
       object chbExportExcel: TCheckBox
         Left = 655
-        Top = 131
+        Top = 110
         Width = 198
         Height = 17
-        Caption = 'Export - Analysen-Ergebnisse in Excel'
+        Caption = 'PB-Export in Excel'
         TabOrder = 22
       end
       object chbEigeneParameter: TCheckBox
         Left = 655
-        Top = 150
+        Top = 131
         Width = 198
         Height = 17
         Caption = 'Export - Eigene Parameter'
@@ -396,7 +392,7 @@ object KundenStamm: TKundenStamm
       end
       object chbKeineGedruckteRg: TCheckBox
         Left = 656
-        Top = 192
+        Top = 151
         Width = 198
         Height = 17
         Caption = 'Gedruckte Rechnung NICHT n'#246'tig'
@@ -404,7 +400,7 @@ object KundenStamm: TKundenStamm
       end
       object chbAutoUnterschriftPB: TJvDBCheckBox
         Left = 656
-        Top = 213
+        Top = 171
         Width = 198
         Height = 17
         Caption = 'Auto-Unterschrift bei Druck-PB'
@@ -416,7 +412,7 @@ object KundenStamm: TKundenStamm
       end
       object JvDBCheckBox1: TJvDBCheckBox
         Left = 656
-        Top = 234
+        Top = 191
         Width = 198
         Height = 17
         Caption = 'Wirkstoffe in PB-PDF einbinden'
@@ -428,7 +424,7 @@ object KundenStamm: TKundenStamm
       end
       object JvDBCheckBox3: TJvDBCheckBox
         Left = 656
-        Top = 256
+        Top = 211
         Width = 198
         Height = 17
         Hint = 
@@ -443,7 +439,7 @@ object KundenStamm: TKundenStamm
       end
       object chbAnalysenameInPbDateiname: TJvDBCheckBox
         Left = 656
-        Top = 279
+        Top = 231
         Width = 198
         Height = 17
         Hint = 'Nur bei PB-Einzeldruck'
@@ -456,46 +452,32 @@ object KundenStamm: TKundenStamm
       end
       object chbProbenbezeichnungInPbName: TCheckBox
         Left = 656
-        Top = 302
+        Top = 252
         Width = 198
         Height = 17
         Caption = 'Probenbezeichnung #1 PB-Name'
         TabOrder = 29
       end
-      object JvDBCheckBox4: TJvDBCheckBox
-        Left = 655
-        Top = 170
-        Width = 250
-        Height = 17
-        Hint = 
-          'Wenn angehakt, werden beim Export die Feldnamen des Kunden als S' +
-          'paltentitel verwendet '
-        Caption = 'Export eigene Feldnamen'
-        DataField = 'ExportEigeneFeldnamen'
-        DataSource = srcKunde
-        TabOrder = 30
-        ValueChecked = '1'
-        ValueUnchecked = '0'
-      end
-      object JvDBCheckBox5: TJvDBCheckBox
-        Left = 655
-        Top = 112
-        Width = 250
-        Height = 17
-        Hint = 
-          'Wenn angehakt, werden beim Excel-Export die Feldnamen des Kunden' +
-          ' als Spaltentitel verwendet '
-        Caption = 'Export - Analysen-Ergebnisse in CSV'
+      object cmbCsvExport: TJvDBComboBox
+        Left = 747
+        Top = 272
+        Width = 145
+        Height = 21
         DataField = 'CsvExport'
         DataSource = srcKunde
-        TabOrder = 31
-        ValueChecked = '1'
-        ValueUnchecked = '0'
+        TabOrder = 30
+        ListSettings.OutfilteredValueFont.Charset = DEFAULT_CHARSET
+        ListSettings.OutfilteredValueFont.Color = clRed
+        ListSettings.OutfilteredValueFont.Height = -11
+        ListSettings.OutfilteredValueFont.Name = 'Tahoma'
+        ListSettings.OutfilteredValueFont.Style = []
       end
     end
     object TabAnsprech: TTabSheet
       Caption = 'Ansprechpartner'
       ImageIndex = 1
+      ExplicitWidth = 901
+      ExplicitHeight = 331
       object Label12: TLabel
         Left = 8
         Top = 6
@@ -734,6 +716,8 @@ object KundenStamm: TKundenStamm
     object TabAbsender: TTabSheet
       Caption = 'Bank'
       ImageIndex = 3
+      ExplicitWidth = 901
+      ExplicitHeight = 331
       object Label9: TLabel
         Left = 8
         Top = 18
@@ -824,6 +808,8 @@ object KundenStamm: TKundenStamm
     object TabSonstiges: TTabSheet
       Caption = 'Sonstiges'
       ImageIndex = 4
+      ExplicitWidth = 901
+      ExplicitHeight = 331
       object Label24: TLabel
         Left = 580
         Top = 53
@@ -1170,6 +1156,8 @@ object KundenStamm: TKundenStamm
     object TabLieferadresse: TTabSheet
       Caption = 'Liefer+Rechnungsanschrift'
       ImageIndex = 5
+      ExplicitWidth = 901
+      ExplicitHeight = 331
       object LieferBox: TGroupBox
         Left = 16
         Top = 24
@@ -1394,6 +1382,8 @@ object KundenStamm: TKundenStamm
     object TabBerichtsadresse: TTabSheet
       Caption = 'Berichtsanschrift'
       ImageIndex = 5
+      ExplicitWidth = 901
+      ExplicitHeight = 331
       object Label61: TLabel
         Left = 344
         Top = 8
@@ -1551,6 +1541,8 @@ object KundenStamm: TKundenStamm
     object TabNotiz: TTabSheet
       Caption = 'Vereinbarungen'
       ImageIndex = 6
+      ExplicitWidth = 901
+      ExplicitHeight = 331
       object Label62: TLabel
         Left = 8
         Top = 8
@@ -1591,6 +1583,8 @@ object KundenStamm: TKundenStamm
     object TabFaktu: TTabSheet
       Caption = 'Faktu-Daten'
       ImageIndex = 6
+      ExplicitWidth = 901
+      ExplicitHeight = 331
       object Label54: TLabel
         Left = 11
         Top = 34
@@ -1884,6 +1878,8 @@ object KundenStamm: TKundenStamm
     object TabUAuf: TTabSheet
       Caption = 'UAuftNehmer'
       ImageIndex = 8
+      ExplicitWidth = 901
+      ExplicitHeight = 331
       object Label72: TLabel
         Left = 44
         Top = 15
@@ -2116,12 +2112,14 @@ object KundenStamm: TKundenStamm
   end
   object JvPanel1: TJvPanel
     Left = 0
-    Top = 432
-    Width = 929
+    Top = 416
+    Width = 927
     Height = 69
     Align = alBottom
     BevelOuter = bvNone
-    TabOrder = 2
+    TabOrder = 1
+    ExplicitTop = 432
+    ExplicitWidth = 929
     object gbBenutzerDatum: TGroupBox
       Left = 10
       Top = 7
@@ -2206,11 +2204,12 @@ object KundenStamm: TKundenStamm
   object JvPanel2: TJvPanel
     Left = 0
     Top = 0
-    Width = 929
+    Width = 927
     Height = 73
     Align = alTop
     BevelOuter = bvNone
-    TabOrder = 3
+    TabOrder = 2
+    ExplicitWidth = 929
     object DrButton: TSpeedButton
       Left = 687
       Top = 8
@@ -2297,6 +2296,25 @@ object KundenStamm: TKundenStamm
       OnKeyDown = MerkeKeyDown
       OnKeyPress = LInput
     end
+  end
+  object StatusZeile: TStatusBar
+    Left = 0
+    Top = 397
+    Width = 927
+    Height = 19
+    Panels = <
+      item
+        Width = 80
+      end
+      item
+        Width = 550
+      end
+      item
+        Width = 236
+      end>
+    SizeGrip = False
+    ExplicitTop = 331
+    ExplicitWidth = 1031
   end
   object srcKunde: TJvDataSource
     Left = 608

@@ -3,12 +3,12 @@ unit uExport;
 interface
 
 uses
-  SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs, uPruefSatz, uStringlistEx
+  SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs, uStringlistEx
   ,uExportParameter;
 
 type
 
-  IExport = interface(IPruefsatz)
+  IExport = interface(IInterface)
     {{
     Excel-Datei komplett erstellen.
     }
@@ -17,27 +17,26 @@ type
     procedure DoFehler;
     procedure PrepExport;
     function GetFehlerListe: TStringList; stdcall;
-    function GetFileExtension: string;
     property FehlerListe: TStringList read GetFehlerListe;
-    property FileExtension: string read GetFileExtension;
   end;
 
-  TExportDatei = class(TPruefsatz, IExport)
+  TExportDatei = class(TInterfacedObject, IExport)
   private
-    fFehlerListe: TStringList;
+      fFehlerListe: TStringList;
     function GetFehlerListe: TStringList; stdcall;
   protected
-    fFileExtension: string;
-    fDateiname: string;
-    fDatenListe: TStringList;
-    fHeaderLines: Integer;
-    fKundeNr: Integer;
-    fDatenZeilen: TStringListEx;
-    fExportParameterList: TExportParameterList;
+      fDateiname: string;
+      fDatenListe: TStringList;
+      fHeaderLines: Integer;
+      fKundeNr: Integer;
+      fDatenZeilen: TStringListEx;
+      fExportParameterList: TExportParameterList;
+    class var
+      fFileExtension: string;
     {{
     Erstellt aus der PI den Excel-Dateinamen.
     }
-    function MakeFilename(const aDateiname: string): string; virtual;
+    function MakeFilename(const aDateiname: string): string; virtual; abstract;
     function GetFirstEmptyRow: Integer; virtual;
     function MakeFile: string; virtual; abstract;
     {{
@@ -76,10 +75,28 @@ type
     procedure DoExport(aExportParameterList: TExportParameterList; const aDateiname: string = ''); virtual;
     procedure CloseFile; virtual; abstract;
     procedure DoFehler; virtual;
-    class procedure StaticDoExport(aExportParameterList: TExportParameterList; const aDateiname: string); virtual; abstract;
-    function GetFileExtension: string;
+    class procedure StaticDoExport(aExportParameterList: TExportParameterList; const aDateiname: string = ''); virtual; abstract;
+    class function GetFileExtension: string; static;
     property FehlerListe: TStringList read GetFehlerListe;
-    property FileExtension: string read GetFileExtension;
+    class property FileExtension: string read GetFileExtension;
+  end;
+
+  TExportPB = class(TExportDatei)
+  protected
+    {{
+    Erstellt aus der PI den Dateinamen.
+    }
+    function MakeFilename(const aDateiname: string): string; override;
+  public
+    type
+      TExportKategorie = (Kein,
+                          EineDateiProPB,
+                          AllePBinEineDatei
+                          );
+  public
+    const
+      cExportKategorie: array[TExportKategorie] of string[25] = ('Kein', 'Eine Datei pro PB', 'Alle PB in eine Datei');
+    class procedure StaticExportKatgorieToStringlist(aList, aValues: TStrings); static;
   end;
 
 
@@ -140,7 +157,7 @@ begin
   result := fFehlerListe;
 end;
 
-function TExportDatei.GetFileExtension: string;
+class function TExportDatei.GetFileExtension: string;
 begin
   result := fFileExtension;
 end;
@@ -150,10 +167,13 @@ begin
   result := 1;
 end;
 
-{{
-Erstellt aus der PI den Excel-Dateinamen.
+{
+**************************************************************************************************************************************************************************************************************************************************** TExportPB *****************************************************************************************************************************************************************************************************************************************************
 }
-function TExportDatei.MakeFilename(const aDateiname: string): string;
+{{
+Erstellt aus der PI den Dateinamen.
+}
+function TExportPB.MakeFilename(const aDateiname: string): string;
 var
   mKundeVerzeichnis: string;
 begin
@@ -162,14 +182,33 @@ begin
 
   if not ForceDirectories(mKundeVerzeichnis)
   then begin
-    FehlerListe.Add('Fehler in TExportDatei.MakeFilename');
+    FehlerListe.Add('Fehler in TExportPB.MakeFilename');
     FehlerListe.Add(Format('Konnte Verzeichnis "%s" nicht erstellen!',[mKundeVerzeichnis]));
     Abort;
   end;
 
-  fDateiname := TPath.GetFileNameWithoutExtension(fDateiname);
-  fDateiname := Format(mKundeVerzeichnis + '%s.' + FileExtension,[fDateiname]);
+  if (Trim(fDateiname) =  '')
+  then fDateiname := Format(mKundeVerzeichnis + 'PI%s.' + FileExtension,[fExportParameterList.First.PI])
+  else begin
+    fDateiname := TPath.GetFileNameWithoutExtension(fDateiname);
+    fDateiname := Format(mKundeVerzeichnis + '%s.' + FileExtension,[fDateiname]);
+  end;
+
   result := fDateiname;
+end;
+
+class procedure TExportPB.StaticExportKatgorieToStringlist(aList, aValues: TStrings);
+var
+  I: TExportKategorie;
+begin
+  aList.Clear;
+  aValues.Clear;
+
+  for I := Low(TExportKategorie) to High(TExportKategorie)
+  do begin
+    aList.Add(cExportKategorie[i]);
+    aValues.Add(IntToStr(Integer(i)));
+  end;//for
 end;
 
 

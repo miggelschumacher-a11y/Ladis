@@ -3,7 +3,8 @@ unit uExportParameter;
 interface
 
 uses
-  SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs, uBasisList;
+  SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs, uBasisList,
+  uPruefSatz;
 
 type
   IExportParameter = interface(IInterface)
@@ -84,7 +85,7 @@ type
     property KundeNr: string read GetKundeNr write SetKundeNr;
   end;
 
-  TExportParameter = class(TInterfacedObject, IExportParameter)
+  TExportParameter = class(TPruefsatz, IExportParameter)
   private
     fBezeichnungD: string;
     fEinheit: string;

@@ -7758,7 +7758,7 @@ begin
   if Assigned(fExportParameterList)
   then begin
     try
-      TExportCSV.StaticDoExport(fExportParameterList,mCsvDateiname);
+      TExportPbCSV.StaticDoExport(fExportParameterList,mCsvDateiname);
     finally
       FreeAndNil(fExportParameterList);
     end;
@@ -8350,7 +8350,7 @@ begin
                               end;
 
                               if (fExportParameterList.Count > 0)
-                              then TExportCSV.StaticDoExport(fExportParameterList,Drucker4.Titel);
+                              then TExportPbCSV.StaticDoExport(fExportParameterList,Drucker4.Titel);
                             finally
                               FreeAndNil(fKundenToExcelPB);
                               FreeAndNil(fExportParameterList);
@@ -8604,7 +8604,7 @@ begin
     if Assigned(fExportParameterList)
     then begin
       try
-        TExportCSV.StaticDoExport(fExportParameterList,mCsvDateiName);
+        TExportPbCSV.StaticDoExport(fExportParameterList,mCsvDateiName);
       finally
         FreeAndNil(fExportParameterList);
       end;

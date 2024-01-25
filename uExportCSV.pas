@@ -7,15 +7,19 @@ uses
   uExport, uExportParameter;
 
 type
-  TExportCSV = class(TExportDatei)
+  TExportCSV = class(TExportPB)
   private
     fCsvData: TStringList;
-  protected
-    function MakeFile: string; override;
   public
     constructor Create;
     destructor Destroy; override;
-    class procedure StaticDoExport(aExportParameterList: TExportParameterList; const aDateiname: string); override;
+  end;
+
+  TExportPbCSV = class(TExportCSV)
+  protected
+    function MakeFile: string; override;
+  public
+    class procedure StaticDoExport(aExportParameterList: TExportParameterList; const aDateiname: string = ''); override;
   end;
 
 
@@ -40,7 +44,10 @@ begin
   inherited Destroy;
 end;
 
-function TExportCSV.MakeFile: string;
+{
+*************************************************************************************************************************************************************************************************************************************************** TExportPbCSV ***************************************************************************************************************************************************************************************************************************************************
+}
+function TExportPbCSV.MakeFile: string;
 const cDelimiter = ';';
 var
   I: Integer;
@@ -101,15 +108,15 @@ begin
   fCsvData.SaveToFile(fDateiname);
 end;
 
-class procedure TExportCSV.StaticDoExport(aExportParameterList: TExportParameterList; const aDateiname: string);
+class procedure TExportPbCSV.StaticDoExport(aExportParameterList: TExportParameterList; const aDateiname: string = '');
 var
-  mExportCSV: TExportCSV;
+  mExportPbCSV: TExportPbCSV;
 begin
-  mExportCSV := TExportCSV.Create();
+  mExportPbCSV := TExportPbCSV.Create();
   try
-    mExportCSV.DoExport(aExportParameterList,aDateiname);
+    mExportPbCSV.DoExport(aExportParameterList,aDateiname);
   finally
-    mExportCSV.Free;
+    mExportPbCSV.Free;
   end;
 end;
 

@@ -22,7 +22,7 @@ interface
 uses
   Windows, Messages, SysUtils, Classes, Graphics, Controls, Forms, Dialogs,
   ComCtrls, StdCtrls, ExtCtrls, Buttons, ImgList, Grids, DirOutln,Menus,
-  Typen, Calls,Sonstig, NetzIO, DateUtils, Vcl.CheckLst, JvExExtCtrls, JvRadioGroup, uKundeEx, Data.DB, JvDataSource, Vcl.DBCtrls, JvDBCheckBox, JvExtComponent, JvPanel;
+  Typen, Calls,Sonstig, NetzIO, DateUtils, Vcl.CheckLst, JvExExtCtrls, JvRadioGroup, uKundeEx, Data.DB, JvDataSource, Vcl.DBCtrls, JvDBCheckBox, JvExtComponent, JvPanel, JvExStdCtrls, JvCombobox, JvDBCombobox;
 
 type
   TKundenStamm = class(TForm)
@@ -274,8 +274,8 @@ type
     JvDBCheckBox3: TJvDBCheckBox;
     chbAnalysenameInPbDateiname: TJvDBCheckBox;
     chbProbenbezeichnungInPbName: TCheckBox;
-    JvDBCheckBox4: TJvDBCheckBox;
-    JvDBCheckBox5: TJvDBCheckBox;
+    cmbCsvExport: TJvDBComboBox;
+    Label78: TLabel;
 //MD 16.08.2012 Ende
 //MD 18.10.2011 Ende
     procedure ZeigeAnsprech(lnr:integer);
@@ -348,7 +348,7 @@ type
 
 implementation
 
-uses Druck1, Funktion, Data.Win.ADODB, uException;
+uses Druck1, Funktion, Data.Win.ADODB, uException, uExport;
 
 {$R *.DFM}
 
@@ -1481,6 +1481,7 @@ begin
 
   Load(snr);
   Merk:=Data;
+  TExportPB.StaticExportKatgorieToStringlist(cmbCsvExport.Items, cmbCsvExport.Values);
   // MS 21.01.2021
   fKundeEx.LadeBrowKunde(Data.Nummer, TAdoLockType.ltBatchOptimistic, srcKunde);
   srcKunde.Dataset.OnNewRecord := OnNewRecord;

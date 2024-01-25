@@ -4,7 +4,7 @@ interface
 
 uses
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs,
-  uBasisKunde;
+  uBasisKunde, uExport;
 
 type
   {{
@@ -15,7 +15,7 @@ type
   private
     function GetAnalyseNameInPBDateiname: Boolean;
     function GetExportEigeneFeldnamen: Boolean;
-    function GetCsvExport: Boolean;
+    function GetCsvExport: TExportPB.TExportKategorie;
   protected
     procedure Init; override;
   public
@@ -31,7 +31,7 @@ type
     class function StaticAnalyseNameInPBDateiname(aKundeNr: Integer): Boolean;
     property AnalyseNameInPBDateiname: Boolean read GetAnalyseNameInPBDateiname;
     property ExportEigeneFeldnamen: Boolean read GetExportEigeneFeldnamen;
-    property CsvExport: Boolean read GetCsvExport;
+    property CsvExport: TExportPB.TExportKategorie read GetCsvExport;
   end;
 
 
@@ -48,9 +48,9 @@ begin
   result := (fKundeSelectQuery.FieldByName('AnalyseNameInPbDateiname').AsInteger = 1);
 end;
 
-function TKundeEx.GetCsvExport: Boolean;
+function TKundeEx.GetCsvExport: TExportPB.TExportKategorie;
 begin
-  result := (fKundeSelectQuery.FieldByName('CsvExport').AsInteger = 1);
+  result := TExportPB.TExportKategorie(fKundeSelectQuery.FieldByName('CsvExport').AsInteger);
 end;
 
 function TKundeEx.GetExportEigeneFeldnamen: Boolean;
@@ -74,8 +74,6 @@ begin
   fKundeSelectSql.Add(',KompletterAuftragInPB');
   // MS 19.09.2023
   fKundeSelectSql.Add(',AnalyseNameInPbDateiname');
-  // MS 24.01.2024
-  fKundeSelectSql.Add(',ExportEigeneFeldnamen');
   // MS 24.01.2024
   fKundeSelectSql.Add(',CsvExport');
 

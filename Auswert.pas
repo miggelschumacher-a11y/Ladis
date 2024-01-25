@@ -207,7 +207,7 @@ uses  Messages, SysUtils, FileCtrl, Dialogs,Math,dC13,System.Generics.Collection
       uPruefPara, uPruefsatz, uAnalyse, uKunde, uDocuwareTyp, uDocuware, uDocuwarePara, uZusatzInfo, uNummernliste, uKundeEx, uAnalysenManager,
   uProbe, uException, uMesswertExDB, uMesswertEx, uAnalyseDB, JclStrings, dKonfig,
   dMethode, uMethode, uMethodenManager, uPbVersandManager, uPbVersandDB,uPruefsatzPara,uParameterDB,
-  PDFCreator_TLB, dDB, uConvertDatum;
+  PDFCreator_TLB, dDB, uConvertDatum, uExport;
 
 const
   cMaxWertFloatFormat = '0.#####';
@@ -279,7 +279,11 @@ begin
 end;
 
 //KAF 18.06.2015
-function ClearResultsParameters(aExportParameterList: TExportParameterList):IExportParameter;
+function ClearResultsParameters(aExportParameterList: TExportParameterList;
+                                aLadisPruefSatz: PruefType;
+                                aLadisAnalyse: AnalyseType;
+                                aLadisKunde: KundenType
+                                ):IExportParameter;
 begin
   xmlResultsParameterParam:='';
   xmlResultsParameterDescription:='';
@@ -291,7 +295,9 @@ begin
   xmlWerListeNr:=0;
   xmlFixListItem:=0;
 
-  aExportParameterList.Add(TExportParameter.Create());
+  aExportParameterList.Add(TExportParameter.Create(aLadisPruefSatz,
+                                                   TAnalyse.Create(aLadisAnalyse),
+                                                   TKunde.Create(aLadisKunde)));
   result := aExportParameterList.Last;
 end;
 
@@ -3329,8 +3335,11 @@ var
   // MS 23.01.2024
   mExportParameterList: TExportParameterList;
   mExportParameter: IExportParameter;
+  { TODO :
+   Wird erstmal nicht gebraucht
   mExportEigeneFeldnamen: Boolean;
-  mCsvExport: Boolean;
+}
+  mCsvExport: TExportPB.TExportKategorie;
 begin
   mOkNevis := false;
   mPBproPI_XML_Sammeln := false;
@@ -3512,7 +3521,10 @@ begin
         and mKundeEx.AnalyseNameInPBDateiname
         then Drucker.TitelZusatz := Drucker.TitelZusatz + ' ' + Trim(Strip(Ansatz.Oberbegriff));
 
-        mExportEigeneFeldnamen := mKundeEx.ExportEigeneFeldnamen;
+        { TODO :
+          Wird erstmal nicht gebraucht
+          mExportEigeneFeldnamen := mKundeEx.ExportEigeneFeldnamen
+          }
         mCsvExport := mKundeEx.CsvExport;
 
         VerfahrenStl.Clear;
@@ -4054,7 +4066,10 @@ begin
                   if Warr[i].aktiv=1   // wurde oben abgeprüft, ob gedruckt werden soll
                   then
                    begin
-                     mExportParameter := ClearResultsParameters(mExportParameterList);
+                     mExportParameter := ClearResultsParameters(mExportParameterList,
+                                                                PSatz,
+                                                                AnSatz,
+                                                                KuSatz);
                      hx:=hx+1;
                      bn:=false;   // keine neue Seite anfangen
                      if ry+mx-hx+1+LegendeYAnz>=AnalyseEndY                       //MD 22.03.2012
@@ -4212,7 +4227,10 @@ begin
                  for i:=1 to AnSatz.AnzahlWerte do
                    if Warr[i].aktiv=1   // wurde oben abgeprüft, ob gedruckt werden soll
                    then begin
-                     mExportParameter := ClearResultsParameters(mExportParameterList);
+                     mExportParameter := ClearResultsParameters(mExportParameterList,
+                                                                PSatz,
+                                                                AnSatz,
+                                                                KuSatz);
                      hx:=hx+1;
                      bn:=false;   // keine neue Seite anfangen
                      if ry+mx-hx+1+LegendeYAnz>=AnalyseEndY                       //MD 22.03.2012
@@ -4347,7 +4365,10 @@ begin
                   if Warr[i].aktiv=1
                   then        // Posten muss gedruckt werden
                    begin
-                     mExportParameter := ClearResultsParameters(mExportParameterList);
+                     mExportParameter := ClearResultsParameters(mExportParameterList,
+                                                                PSatz,
+                                                                AnSatz,
+                                                                KuSatz);
                      hx:=hx+1;
                      bn:=false;   // keine neue Seite anfangen
                      if ry+mx-hx+1+LegendeYAnz>=AnalyseEndY                       //MD 22.03.2012
@@ -4491,7 +4512,10 @@ begin
                   if Warr[i].aktiv=1
                   then        // Posten muss gedruckt werden
                    begin
-                     mExportParameter := ClearResultsParameters(mExportParameterList);
+                     mExportParameter := ClearResultsParameters(mExportParameterList,
+                                                                PSatz,
+                                                                AnSatz,
+                                                                KuSatz);
                      hx:=hx+1;
                      bn:=false;   // keine neue Seite anfangen
                      if ry+mx-hx+1+LegendeYAnz>=AnalyseEndY                       //MD 22.03.2012
@@ -4597,7 +4621,10 @@ begin
                           end
                         else
                          begin
-                           mExportParameter := ClearResultsParameters(mExportParameterList);
+                           mExportParameter := ClearResultsParameters(mExportParameterList,
+                                                                      PSatz,
+                                                                      AnSatz,
+                                                                      KuSatz);
                            hx:=hx+1;
                            bn:=false;   // keine neue Seite anfangen
                            if ry+mx-hx+1+LegendeYAnz>=AnalyseEndY                       //MD 22.03.2012
@@ -4710,7 +4737,10 @@ begin
                   if Warr[i].aktiv=1   // wurde oben abgeprüft, ob gedruckt werden soll
                   then
                    begin
-                     mExportParameter := ClearResultsParameters(mExportParameterList);
+                     mExportParameter := ClearResultsParameters(mExportParameterList,
+                                                                PSatz,
+                                                                AnSatz,
+                                                                KuSatz);
                      hx:=hx+1;
                      bn:=false;   // keine neue Seite anfangen
                      if ry+mx-hx+LegendeYAnz>=AnalyseEndY                         //MD 22.03.2012
@@ -4869,7 +4899,7 @@ begin
           end;
         end; // if -> Heristo
 
-        if mCsvExport
+        if (mCsvExport in [TExportPB.TExportKategorie.EineDateiProPB,TExportPB.TExportKategorie.AllePBinEineDatei])
         and (mExportParameterList.Count > 0)
         then begin
           for I := 0 to mExportParameterList.Count - 1

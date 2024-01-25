@@ -330,7 +330,7 @@ end;
 
 function TPruefsatz.GetDatei: string;
 begin
-  result := Datei;
+  result := fDatei;
 end;
 
 function TPruefsatz.GetKunde: TKunde;
@@ -350,7 +350,7 @@ end;
 
 function TPruefsatz.GetLaufend: Boolean;
 begin
-  result := Laufend;
+  result := fLaufend;
 end;
 
 function TPruefsatz.GetMesswerte(Index: Integer): TLadisMesswerte;
@@ -360,12 +360,12 @@ end;
 
 function TPruefsatz.GetMonatJahr: Integer;
 begin
-  result := MonatJahr;
+  result := fMonatJahr;
 end;
 
 function TPruefsatz.GetMsgReceiverHandle: THandle;
 begin
-  result := MsgReceiverHandle;
+  result := fMsgReceiverHandle;
 end;
 
 function TPruefsatz.GetNachuntersuchNr: Integer;
