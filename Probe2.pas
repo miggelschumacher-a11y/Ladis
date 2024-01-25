@@ -3743,11 +3743,10 @@ var
   mIndex: integer;
 begin
   s := IntToStr(aKundeNr);
-
   mIndex := fKundenToCsvPB.IndexOf(s);
 
   if(mIndex = -1)
-  then fKundenToCsvPB.AddObject(s,TExportParameterList.Create);
+  then mIndex := fKundenToCsvPB.AddObject(s,TExportParameterList.Create);
 
   result := TExportParameterList(fKundenToCsvPB.Objects[mIndex]);
 end;
