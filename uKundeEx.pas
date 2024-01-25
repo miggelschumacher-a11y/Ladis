@@ -15,7 +15,7 @@ type
   private
     function GetAnalyseNameInPBDateiname: Boolean;
     function GetExportEigeneFeldnamen: Boolean;
-    function GetCsvExport: TExportPB.TExportKategorie;
+    function GetCsvExport: TExportKategorie;
   protected
     procedure Init; override;
   public
@@ -31,7 +31,7 @@ type
     class function StaticAnalyseNameInPBDateiname(aKundeNr: Integer): Boolean;
     property AnalyseNameInPBDateiname: Boolean read GetAnalyseNameInPBDateiname;
     property ExportEigeneFeldnamen: Boolean read GetExportEigeneFeldnamen;
-    property CsvExport: TExportPB.TExportKategorie read GetCsvExport;
+    property CsvExport: TExportKategorie read GetCsvExport;
   end;
 
 
@@ -48,9 +48,9 @@ begin
   result := (fKundeSelectQuery.FieldByName('AnalyseNameInPbDateiname').AsInteger = 1);
 end;
 
-function TKundeEx.GetCsvExport: TExportPB.TExportKategorie;
+function TKundeEx.GetCsvExport: TExportKategorie;
 begin
-  result := TExportPB.TExportKategorie(fKundeSelectQuery.FieldByName('CsvExport').AsInteger);
+  result := TExportKategorie(fKundeSelectQuery.FieldByName('CsvExport').AsInteger);
 end;
 
 function TKundeEx.GetExportEigeneFeldnamen: Boolean;

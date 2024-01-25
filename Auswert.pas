@@ -207,7 +207,7 @@ uses  Messages, SysUtils, FileCtrl, Dialogs,Math,dC13,System.Generics.Collection
       uPruefPara, uPruefsatz, uAnalyse, uKunde, uDocuwareTyp, uDocuware, uDocuwarePara, uZusatzInfo, uNummernliste, uKundeEx, uAnalysenManager,
   uProbe, uException, uMesswertExDB, uMesswertEx, uAnalyseDB, JclStrings, dKonfig,
   dMethode, uMethode, uMethodenManager, uPbVersandManager, uPbVersandDB,uPruefsatzPara,uParameterDB,
-  PDFCreator_TLB, dDB, uConvertDatum, uExport;
+  PDFCreator_TLB, dDB, uConvertDatum, uExport, uExportCSV;
 
 const
   cMaxWertFloatFormat = '0.#####';
@@ -298,7 +298,7 @@ begin
   aExportParameterList.Add(TExportParameter.Create(aLadisPruefSatz,
                                                    TAnalyse.Create(aLadisAnalyse),
                                                    TKunde.Create(aLadisKunde)));
-  result := aExportParameterList.Last;
+  result := IExportParameter(aExportParameterList.Last);
 end;
 
 //KAF 18.06.2015
@@ -3339,7 +3339,7 @@ var
    Wird erstmal nicht gebraucht
   mExportEigeneFeldnamen: Boolean;
 }
-  mCsvExport: TExportPB.TExportKategorie;
+  mCsvExport: TExportKategorie;
 begin
   mOkNevis := false;
   mPBproPI_XML_Sammeln := false;
@@ -4899,33 +4899,41 @@ begin
           end;
         end; // if -> Heristo
 
-        if (mCsvExport in [TExportPB.TExportKategorie.EineDateiProPB,TExportPB.TExportKategorie.AllePBinEineDatei])
+        if (mCsvExport in [TExportKategorie.EineDateiProPB,TExportKategorie.AllePBinEineDatei])
         and (mExportParameterList.Count > 0)
         then begin
-          for I := 0 to mExportParameterList.Count - 1
-          do begin
-            mExportParameterList[i].PI := GetPiKey(Data.PIDat,Data.PiLfd);
-            mExportParameterList[i].PB := GetPiKey(PSatz.PbDat,PSatz.PbLfd);
-            mExportParameterList[i].PA := IntToStr(PSatz.PaNr);
-            mExportParameterList[i].PbDatum := TConvertDatum.StaticIntDateToDateTimeStr(PSatz.PbDat, TConvertDatum.TFormatLand.USA);
-            mExportParameterList[i].AnalysisStart := DatumStri(PSatz.PiInLabor.DatIn);
-            mExportParameterList[i].AnalysisEnd := DatumStri(PSatz.PiInLabor.DatAus);
-            mExportParameterList[i].ClientOrder := Strip(PSatz.KundenAuftrag);
-            mExportParameterList[i].KundeNr := IntToStr(KuSatz.Nummer);
-            mExportParameterList[i].AnalysisNo := IntToStr(AnSatz.Nummer);
-            mExportParameterList[i].AnalysisDescripton := Strip(AnSatz.Oberbegriff);
-          end;//for
+          if (mCsvExport = TExportKategorie.EineDateiProPB)
+          then begin
+            TExportPbCSV.StaticDoExport(mExportParameterList,
+                                        TExportKategorie.EineDateiProPB);
+            mExportParameterList.Clear;
+          end else
+          begin
+            for I := 0 to mExportParameterList.Count - 1
+            do begin
+              mExportParameterList[i].PI := GetPiKey(Data.PIDat,Data.PiLfd);
+              mExportParameterList[i].PB := GetPiKey(PSatz.PbDat,PSatz.PbLfd);
+              mExportParameterList[i].PA := IntToStr(PSatz.PaNr);
+              mExportParameterList[i].PbDatum := TConvertDatum.StaticIntDateToDateTimeStr(PSatz.PbDat, TConvertDatum.TFormatLand.USA);
+              mExportParameterList[i].AnalysisStart := DatumStri(PSatz.PiInLabor.DatIn);
+              mExportParameterList[i].AnalysisEnd := DatumStri(PSatz.PiInLabor.DatAus);
+              mExportParameterList[i].ClientOrder := Strip(PSatz.KundenAuftrag);
+              mExportParameterList[i].KundeNr := IntToStr(KuSatz.Nummer);
+              mExportParameterList[i].AnalysisNo := IntToStr(AnSatz.Nummer);
+              mExportParameterList[i].AnalysisDescripton := Strip(AnSatz.Oberbegriff);
+            end;//for
 
-          for x := 0 to Screen.FormCount-1
-          do begin
-            // Es muss gewartet werden, bis die Nachricht verarbeitet worden ist.
-            // Daher SendMessage verwenden!
-            // MS 10.03.2020
-            // Das Ziel von SendMessage ist "probe2.pas", denn dort läuft die Schleife,
-            // die die Routine, in der wir uns hier befinden, aufruft.
-            // Die Empfangs-Methode in "probe2.pas" sammelt die Daten.
-            SendMessage(Screen.Forms[x].Handle, cCsvExport,Integer(mExportParameterList),0);
-          end;
+            for x := 0 to Screen.FormCount-1
+            do begin
+              // Es muss gewartet werden, bis die Nachricht verarbeitet worden ist.
+              // Daher SendMessage verwenden!
+              // MS 10.03.2020
+              // Das Ziel von SendMessage ist "probe2.pas", denn dort läuft die Schleife,
+              // die die Routine, in der wir uns hier befinden, aufruft.
+              // Die Empfangs-Methode in "probe2.pas" sammelt die Daten.
+              SendMessage(Screen.Forms[x].Handle, cCsvExport,Integer(mExportParameterList), Kusatz.Nummer);
+            end;
+          end;//if
         end;//if
 
         if MitNevis

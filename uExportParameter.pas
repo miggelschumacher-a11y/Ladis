@@ -4,7 +4,7 @@ interface
 
 uses
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs, uBasisList,
-  uPruefSatz;
+  uPruefSatz ;
 
 type
   IExportParameter = interface(IInterface)

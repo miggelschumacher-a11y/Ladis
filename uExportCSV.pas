@@ -19,7 +19,7 @@ type
   protected
     function MakeFile: string; override;
   public
-    class procedure StaticDoExport(aExportParameterList: TExportParameterList; const aDateiname: string = ''); override;
+    class procedure StaticDoExport(aExportParameterList: TExportParameterList; aExportKategorie: TExportKategorie; const aDateiname: string = ''); override;
   end;
 
 
@@ -85,7 +85,7 @@ begin
   // Datenzeilen
   for I := 0 to fExportParameterList.Count - 1
   do begin
-    mExportParameterPtr := fExportParameterList[i];
+    mExportParameterPtr := IExportParameter(fExportParameterList[i]);
     s := mExportParameterPtr.PI;
     s := s + cDelimiter + RemoveDelimiter(mExportParameterPtr.PA);
     s := s + cDelimiter + RemoveDelimiter(mExportParameterPtr.PB);
@@ -108,12 +108,13 @@ begin
   fCsvData.SaveToFile(fDateiname);
 end;
 
-class procedure TExportPbCSV.StaticDoExport(aExportParameterList: TExportParameterList; const aDateiname: string = '');
+class procedure TExportPbCSV.StaticDoExport(aExportParameterList: TExportParameterList; aExportKategorie: TExportKategorie; const aDateiname: string = '');
 var
   mExportPbCSV: TExportPbCSV;
 begin
   mExportPbCSV := TExportPbCSV.Create();
   try
+    mExportPbCSV.ExportKategorie := aExportKategorie;
     mExportPbCSV.DoExport(aExportParameterList,aDateiname);
   finally
     mExportPbCSV.Free;

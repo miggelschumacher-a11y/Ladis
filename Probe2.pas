@@ -84,7 +84,7 @@ uses
   fUniLabAuftrag,uUniLabCSV, dSyncDB, InfoText, uShowPDF, Druck1, uPDF, uPoaPara, uPB_XML,
   uKorrektur, dFTP, dHeristo, uAnHeristo, dNMR, frxClass, frxBarcode, Data.DB, Datasnap.DBClient, frxDBSet,
   uExportToExcel,uExportToExcelNevis, uEvalDB, uKundeEx, uPruefSatz, uProbe,uPollenanalyse,
-  uProbenAnalyse, uProbenAnalysePDF,dC13, uExportCSV, uExportParameter;
+  uProbenAnalyse, uProbenAnalysePDF,dC13, uExportCSV, uExportParameter, uStringlistEx;
 
 
 type
@@ -360,6 +360,7 @@ type
     procedure EtikettDruckenButtonClick(Sender: TObject);
     procedure btnEtikettLokalClick(Sender: TObject);
     function FindPoaMeldeTyp(aMeldungTyp: TPollenanalyseSuchResult; aMeldungenPOA: array of TPollenanalyseSuchResult): Boolean;
+    procedure FormDestroy(Sender: TObject);
   private
       FHeute: TTag;
       FOhneFrageLoeschen: Boolean;
@@ -369,7 +370,8 @@ type
       F_PB_PruefenInXML: TStringList;
       F_Heristo: THeristoData;
       fKundenToExcelPB: TStringList;
-      fExportParameterList: TExportParameterList;
+      fKundenToCsvPB: TStringListEx;
+//      fExportParameterList: TExportParameterList;
       fOrgProbenSatz: ProbenType;
       fPruefSatzNr: Integer;
       fPruefSatz: PruefType;
@@ -428,6 +430,7 @@ type
       fProbenAnalysenListe: TProbenAnalysenListe;
       fCmpProbenAnalysenListe: TProbenAnalysenListe;
       fSyncData: TSyncData;
+    function CheckKundeToCsvList(aKundeNr: Integer):TExportParameterList;
     procedure EvalKundenXML;
     function CheckWirkstoff(aEvalData: TEvalData; aPruefsatz: PruefType; aWirkstoffListPDF: TDatenProbenAnalysePDF_List; aKunde: KundenType; aAnSatz: AnalyseType; aWirkstoffeEinbindeninPB: Boolean): Boolean;
     procedure CheckBruker(aEvalData : TEvalData; aPruefsatz: PruefType; aDrucker: TDru; aKunde: KundenType; aAnSatz: AnalyseType; aMitInfo: Boolean = false);
@@ -466,6 +469,7 @@ type
     function SucheFreienPruefauftrag(var aProbe: ProbenType): PPruefAuftrag;
     function SucheFreiePruefauftragZeile(aProbe: ProbenType): Integer;
     procedure CheckFormulare(aPruefsatz: PruefType; aKundeNr: integer);
+    procedure DoCsvDatei(aKundeEx: TKundeEx = nil);
   public
       MerkVereinbarungHwnd: Hwnd;
       ParentHandle: Hwnd;
@@ -499,13 +503,13 @@ implementation
 uses
      Funktion, Kunden2, Auswert, Combo, Match, Probe4, MemoText, GridEin, GridAusw,
      SelEin, TextEin, ProbeNU, scktcomp, InText, System.UITypes, uStapelVerarbeitung,
-     dKalender, uPollenanalyse01, Math, uNevis ,uNevisDB,
-     uCheckDateiParameter, uPruefsatzListeEx, uPruefsatzPara, uStringlistEx,
+     dKalender, uPollenanalyse01, Math, uNevis ,uNevisDB,uException,
+     uCheckDateiParameter, uPruefsatzListeEx, uPruefsatzPara,
      uAnalyse, uKunde, dPerformanceInfo, uDocuwareTyp, uPrognose, System.Generics.Collections,
      uMesswertInfoDB, uZusatzInfo, uWirkstoffProbenAnalyse, uWirkstoffDocManager,
   uProbenTermin, uMesswertExDB, uAnalyseDB,System.IOUtils,
   uBrukerProbenAnalyse, uPbVersandManager, uEMail, uPbVersand, uPbVersandDB,
-  uBasisList, uLaborDatum, dDB;
+  uBasisList, uLaborDatum, dDB, uExport;
 
 
 {$R *.DFM}
@@ -3733,6 +3737,21 @@ begin
   end;
 end;
 
+function TProbeEin.CheckKundeToCsvList(aKundeNr: Integer):TExportParameterList;
+var
+  s:string;
+  mIndex: integer;
+begin
+  s := IntToStr(aKundeNr);
+
+  mIndex := fKundenToCsvPB.IndexOf(s);
+
+  if(mIndex = -1)
+  then fKundenToCsvPB.AddObject(s,TExportParameterList.Create);
+
+  result := TExportParameterList(fKundenToCsvPB.Objects[mIndex]);
+end;
+
 function TProbeEin.CheckProbenbezeichnung(aZeile : TEdit; aHg : TColor): Boolean;
 var
   mLaenge : integer;
@@ -3856,6 +3875,44 @@ begin
                 ErgebnisGrid.Cells[cGridErgebnis_FuerKunde,i]:=st;                                  //MD 30.08.2012
  //             end;                                                            //MD 15.11.2012
         end;
+end;
+
+procedure TProbeEin.DoCsvDatei(aKundeEx: TKundeEx = nil);
+var
+  mKundeEx: TKundeEx;
+  mFreeMem: Boolean;
+  mKundeNr,I: Integer;
+begin
+  mFreeMem := false;
+
+  if not Assigned(aKundeEx)
+  then begin
+    mKundeEx:= TKundeEx.Create(Main.CurrentConString);
+    mFreeMem := true;
+  end
+  else mKundeEx := aKundeEx;
+
+  try
+    for I := 0 to fKundenToCsvPB.Count - 1
+    do begin
+      TryStrToInt(fKundenToCsvPB[i],mKundeNr);
+      if (mKundeNr = 0)
+      then raise ELadisException.Create('TProbeEin.DoCsvDatei'+#13#10+'Kunde-Nr ist 0!');
+
+      if not mKundeEx.LadeKundeNr(mKundeNr)
+      then raise ELadisException.CreateFmt('TProbeEin.DoCsvDatei'+#13#10+'Kunde mit Nr: "%d" nicht gefunden!',[mKundeNr]);
+
+      if(TExportKategorie(mKundeEx.CsvExport) = TExportKategorie.Kein)
+      then Continue;
+
+      TExportPbCSV.StaticDoExport(TExportParameterList(fKundenToCsvPB.Objects[i]),
+                                  TExportKategorie(mKundeEx.CsvExport));
+    end;//for
+    fKundenToCsvPB.Clear;
+  finally
+    if mFreeMem
+    then mKundeEx.Free;
+  end;
 end;
 
 procedure TProbeEin.DoShowHint(Sender: TObject);
@@ -5228,6 +5285,11 @@ begin
   ShowHint:=false;
 end;
 
+procedure TProbeEin.FormDestroy(Sender: TObject);
+begin
+ fKundenToCsvPB.Free;
+end;
+
 procedure TProbeEin.FormShow(Sender: TObject);
 begin
   PostMessage(Handle,cOnAfterShow,0,0);
@@ -5528,6 +5590,7 @@ begin
   dsEtikett.CreateDataSet;
   dsEtikett.Open;
   }
+  fKundenToCsvPB:= TStringListEx.Create;
   fSyncData:= TSyncData.Create(self);
   fProbenAnalysenListe := TProbenAnalysenListe.Create;
   fCmpProbenAnalysenListe := TProbenAnalysenListe.Create;
@@ -6801,7 +6864,7 @@ end;
 
 procedure TProbeEin.OnCsvExport(var Msg: TMessage);
 begin
-  fExportParameterList.AddRange(TExportParameterList(Pointer(Msg.WParam)).ToArray);
+  CheckKundeToCsvList(Msg.LParam).AddRange(TExportParameterList(Pointer(Msg.WParam)).ToArray);
 end;
 
 procedure TProbeEin.OnExportForNevisExcel(var Msg : TMessage);
@@ -7478,8 +7541,11 @@ var
   mPI64: Int64;
   mWirkstoff_PDF_List: TDatenProbenAnalysePDF_List;
   mPruefSatzListe: TStringListEx;
+  mExportParameterList: TExportParameterList;
+  mKundeEx: TKundeEx;
 begin
       {TProbeEin.PBaufanderenKundendrucken1Click}
+  fKundenToCsvPB.clear;
   mExcelDateiname := '';
   mCsvDateiname := '';
   DrNr:=2;
@@ -7612,7 +7678,7 @@ begin
             if mPDF_Drucker <> nil
             then begin
               fKundenToExcelPB := TStringlist.Create;
-              fExportParameterList := TExportParameterList.Create;
+              mExportParameterList := CheckKundeToCsvList(mAndererKunde.Nummer);
               // MS 28.03.2018
               //Die Routine "DruckePruefBericht" wird mit einem zusätzlichen Parameter für Sprachen aufgerufen.
               // MS 24.01.2019
@@ -7755,14 +7821,7 @@ begin
     end;
   end;
 
-  if Assigned(fExportParameterList)
-  then begin
-    try
-      TExportPbCSV.StaticDoExport(fExportParameterList,mCsvDateiname);
-    finally
-      FreeAndNil(fExportParameterList);
-    end;
-  end;
+  DoCsvDatei();
 end;
 
 procedure TProbeEin.PbDruckButtonClick(Sender: TObject);
@@ -7857,7 +7916,6 @@ begin
 
         F_Heristo := THeristoData.Create(nil);
         fKundenToExcelPB := TStringlist.Create;
-        fExportParameterList := TExportParameterList.Create;
       end;
 
       if (Sender=PbPdfDruckButton) then
@@ -8260,16 +8318,16 @@ begin
                             Drucker4:=TDru.Create();      // PB-PDF
                             Drucker4.EinzelDruckPB := true;
                             fKundenToExcelPB := TStringlist.Create;
-                            fExportParameterList := TExportParameterList.Create;
                             try
+                              CheckKundeToCsvList(mKundeInZeile.Nummer);
                               Drucker4.Reset(4);
                               Drucker4.Titel:=cxPI+GetPiKey(PSatz.PiDat,PSatz.PiLfd)+
                                                  '-'+cxPB+GetPiKey(PSatz.PbDat,PSatz.PbLfd); // zunächst PI 30.06.2009
                               Drucker4.TitelSpracheKuerzel := '';
-                              if mSprachenListePB.Count > 1 then
-                              begin
-                                Drucker4.TitelSpracheKuerzel := cSpracheKurzText[TSprache(GetEnumValue(TypeInfo(TSprache),mSprachenListePB[sp]))];
-                              end;
+
+                              if (mSprachenListePB.Count > 1)
+                              then Drucker4.TitelSpracheKuerzel := cSpracheKurzText[TSprache(GetEnumValue(TypeInfo(TSprache),mSprachenListePB[sp]))];
+
                               Drucker4.Sprachen := mSprachenListePB;
 
                               if not EvalPoa(i,
@@ -8349,11 +8407,10 @@ begin
                                 mExportToExcelNevis.MakeExcel(Main.CurrentConString, Drucker4.Titel);
                               end;
 
-                              if (fExportParameterList.Count > 0)
-                              then TExportPbCSV.StaticDoExport(fExportParameterList,Drucker4.Titel);
+                              DoCsvDatei();
                             finally
+                              fKundenToCsvPB.Clear;
                               FreeAndNil(fKundenToExcelPB);
-                              FreeAndNil(fExportParameterList);
                               Drucker4.Free;
                               Drucker4 := nil;
                             end;
@@ -8601,26 +8658,16 @@ begin
       end;
     end;
 
-    if Assigned(fExportParameterList)
-    then begin
-      try
-        TExportPbCSV.StaticDoExport(fExportParameterList,mCsvDateiName);
-      finally
-        FreeAndNil(fExportParameterList);
-      end;
-    end;
+    DoCsvDatei();
   finally
     mCheckedKomplettPDF.Free;
     mWirkStoff_PDF_List.Free;
 
-    if Assigned(F_Heristo)then
-      FreeAndNil(F_Heristo);
+    if Assigned(F_Heristo)
+    then FreeAndNil(F_Heristo);
 
-    if Assigned(fKundenToExcelPB) then
-      FreeAndNil(fKundenToExcelPB);
-
-    if Assigned(fExportParameterList)
-    then FreeAndNil(fExportParameterList);
+    if Assigned(fKundenToExcelPB)
+    then FreeAndNil(fKundenToExcelPB);
 
     F_PB_PruefenInXML.Free;
     FreeAndNil(FPI_XML_Data);

@@ -7,7 +7,14 @@ uses
   ,uExportParameter;
 
 type
+  TExportKategorie = (Kein,
+                      EineDateiProPB,
+                      AllePBinEineDatei
+                      );
+  const
+    cExportKategorie: array[TExportKategorie] of string[25] = ('Kein', 'Eine Datei pro PB', 'Alle PB in eine Datei');
 
+type
   IExport = interface(IInterface)
     {{
     Excel-Datei komplett erstellen.
@@ -17,12 +24,16 @@ type
     procedure DoFehler;
     procedure PrepExport;
     function GetFehlerListe: TStringList; stdcall;
+    function GetExportKategorie: TExportKategorie; stdcall;
+    procedure SetExportKategorie(Value: TExportKategorie); stdcall;
     property FehlerListe: TStringList read GetFehlerListe;
+    property ExportKategorie: TExportKategorie read GetExportKategorie write SetExportKategorie;
   end;
 
   TExportDatei = class(TInterfacedObject, IExport)
   private
       fFehlerListe: TStringList;
+      fExportKategorie: TExportKategorie;
     function GetFehlerListe: TStringList; stdcall;
   protected
       fDateiname: string;
@@ -75,10 +86,13 @@ type
     procedure DoExport(aExportParameterList: TExportParameterList; const aDateiname: string = ''); virtual;
     procedure CloseFile; virtual; abstract;
     procedure DoFehler; virtual;
-    class procedure StaticDoExport(aExportParameterList: TExportParameterList; const aDateiname: string = ''); virtual; abstract;
+    class procedure StaticDoExport(aExportParameterList: TExportParameterList; aExportKategorie: TExportKategorie; const aDateiname: string = ''); virtual; abstract;
     class function GetFileExtension: string; static;
+    function GetExportKategorie: TExportKategorie; stdcall;
+    procedure SetExportKategorie(Value: TExportKategorie); stdcall;
     property FehlerListe: TStringList read GetFehlerListe;
     class property FileExtension: string read GetFileExtension;
+    property ExportKategorie: TExportKategorie read GetExportKategorie write SetExportKategorie;
   end;
 
   TExportPB = class(TExportDatei)
@@ -88,14 +102,6 @@ type
     }
     function MakeFilename(const aDateiname: string): string; override;
   public
-    type
-      TExportKategorie = (Kein,
-                          EineDateiProPB,
-                          AllePBinEineDatei
-                          );
-  public
-    const
-      cExportKategorie: array[TExportKategorie] of string[25] = ('Kein', 'Eine Datei pro PB', 'Alle PB in eine Datei');
     class procedure StaticExportKatgorieToStringlist(aList, aValues: TStrings); static;
   end;
 
@@ -140,7 +146,8 @@ begin
   for I := 0 to aExportParameterList.Count-1
   do fExportParameterList.Add(aExportParameterList[i]);
 
-  TryStrToInt(fExportParameterList.First.KundeNr, fKundeNr);
+  { TODO : TryStrToInt(fExportParameterList.First.KundeNr, fKundeNr); }
+//  TryStrToInt(fExportParameterList.First.KundeNr, fKundeNr);
   fDateiname := MakeFilename(aDateiname);
   MakeFile();
   DoFehler();
@@ -150,6 +157,11 @@ procedure TExportDatei.DoFehler;
 begin
   if(FehlerListe.Count > 0)
   then LadisMessage(FehlerListe.Text);
+end;
+
+function TExportDatei.GetExportKategorie: TExportKategorie;
+begin
+  result := fExportKategorie;
 end;
 
 function TExportDatei.GetFehlerListe: TStringList;
@@ -165,6 +177,11 @@ end;
 function TExportDatei.GetFirstEmptyRow: Integer;
 begin
   result := 1;
+end;
+
+procedure TExportDatei.SetExportKategorie(Value: TExportKategorie);
+begin
+  fExportKategorie := Value;
 end;
 
 {
@@ -188,11 +205,20 @@ begin
   end;
 
   if (Trim(fDateiname) =  '')
-  then fDateiname := Format(mKundeVerzeichnis + 'PI%s.' + FileExtension,[fExportParameterList.First.PI])
+  then begin
+    if(ExportKategorie = TExportKategorie.EineDateiProPB)
+    then fDateiname := Format(mKundeVerzeichnis + '%s_PI%s_PB%s.' + FileExtension,
+                                 [fExportParameterList.First.KundeNr,
+                                  fExportParameterList.First.PI,
+                                  fExportParameterList.First.PB])
+    else fDateiname := Format(mKundeVerzeichnis + '%s_PI%s.' + FileExtension,
+                                 [fExportParameterList.First.KundeNr,
+                                  fExportParameterList.First.PI]);
+  end
   else begin
     fDateiname := TPath.GetFileNameWithoutExtension(fDateiname);
     fDateiname := Format(mKundeVerzeichnis + '%s.' + FileExtension,[fDateiname]);
-  end;
+  end;//if
 
   result := fDateiname;
 end;
