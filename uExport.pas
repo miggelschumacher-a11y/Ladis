@@ -8,7 +8,7 @@ uses
 
 type
 
-  IExport = interface(IInterface)
+  IExport = interface(IPruefsatz)
     {{
     Excel-Datei komplett erstellen.
     }
@@ -22,7 +22,7 @@ type
     property FileExtension: string read GetFileExtension;
   end;
 
-  TExportDatei = class(TInterfacedObject, IExport)
+  TExportDatei = class(TPruefsatz, IExport)
   private
     fFehlerListe: TStringList;
     function GetFehlerListe: TStringList; stdcall;

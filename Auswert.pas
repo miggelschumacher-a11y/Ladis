@@ -207,7 +207,7 @@ uses  Messages, SysUtils, FileCtrl, Dialogs,Math,dC13,System.Generics.Collection
       uPruefPara, uPruefsatz, uAnalyse, uKunde, uDocuwareTyp, uDocuware, uDocuwarePara, uZusatzInfo, uNummernliste, uKundeEx, uAnalysenManager,
   uProbe, uException, uMesswertExDB, uMesswertEx, uAnalyseDB, JclStrings, dKonfig,
   dMethode, uMethode, uMethodenManager, uPbVersandManager, uPbVersandDB,uPruefsatzPara,uParameterDB,
-  PDFCreator_TLB, dDB;
+  PDFCreator_TLB, dDB, uConvertDatum;
 
 const
   cMaxWertFloatFormat = '0.#####';
@@ -4877,6 +4877,7 @@ begin
             mExportParameterList[i].PI := GetPiKey(Data.PIDat,Data.PiLfd);
             mExportParameterList[i].PB := GetPiKey(PSatz.PbDat,PSatz.PbLfd);
             mExportParameterList[i].PA := IntToStr(PSatz.PaNr);
+            mExportParameterList[i].PbDatum := TConvertDatum.StaticIntDateToDateTimeStr(PSatz.PbDat, TConvertDatum.TFormatLand.USA);
             mExportParameterList[i].AnalysisStart := DatumStri(PSatz.PiInLabor.DatIn);
             mExportParameterList[i].AnalysisEnd := DatumStri(PSatz.PiInLabor.DatAus);
             mExportParameterList[i].ClientOrder := Strip(PSatz.KundenAuftrag);
