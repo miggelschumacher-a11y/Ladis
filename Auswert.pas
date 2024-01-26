@@ -290,15 +290,15 @@ begin
   xmlResultsParameterValue:='';
   xmlResultsParameterUnits:='';
   xmlResultsParameterMethod:='';
-
   xmlFixListeNr:=0;
   xmlWerListeNr:=0;
   xmlFixListItem:=0;
 
-  aExportParameterList.Add(TExportParameter.Create(aLadisPruefSatz,
-                                                   TAnalyse.Create(aLadisAnalyse),
-                                                   TKunde.Create(aLadisKunde)));
-  result := IExportParameter(aExportParameterList.Last);
+  aExportParameterList.Add(TExportParameter.Create());
+//  aExportParameterList.Add(TExportParameter.Create(aLadisPruefSatz,
+//                                                   TAnalyse.Create(aLadisAnalyse),
+//                                                   TKunde.Create(aLadisKunde)));
+  result := TExportParameter(aExportParameterList.Last);
 end;
 
 //KAF 18.06.2015
@@ -3253,7 +3253,6 @@ function EvalParaBezeichnung(aWarr: TWarr; aExportParameter: IExportParameter) :
         // Das Ergebnis der Datenbanksuche wird in mPruefSatzPara.PatchedParameter.Values abgelegt
         then mResult := mPruefSatzPara.PatchedParameter.Values[aWarr.BezeichnungD];
 
-        aExportParameter.BezeichnungD := mPruefSatzPara.PatchedParameter.Values[aWarr.BezeichnungD];
         aExportParameter.Einheit := aWarr.Einheit;
         aExportParameter.Hochzahl := aWarr.Hochzahl;
         aExportParameter.MaxWertGelbV := aWarr.MaxWertGelbV;
@@ -3261,6 +3260,7 @@ function EvalParaBezeichnung(aWarr: TWarr; aExportParameter: IExportParameter) :
         aExportParameter.MaxWertNnV := aWarr.MaxWertNnV;
         aExportParameter.MaxWertNbV := aWarr.MaxWertNbV;
         aExportParameter.Methode := aWarr.Meth;
+        aExportParameter.BezeichnungD := mPruefSatzPara.PatchedParameter.Values[aWarr.BezeichnungD];
       finally
         mDummyInfo.Free;
         mPruefSatzPara.Free;
@@ -3332,6 +3332,7 @@ var
   // MS 17.03.2020
   mOkNevis:Boolean;
   mPI64 : Int64;
+  mPB64 : Int64;
   // MS 23.01.2024
   mExportParameterList: TExportParameterList;
   mExportParameter: IExportParameter;
@@ -3369,6 +3370,8 @@ begin
   mExportParameterList:= TExportParameterList.Create;
 
   try
+    TryStrToInt64(GetPiKey(PSatz.PbDat,PSatz.PbLfd),mPB64);
+
     if(TryStrToInt64(GetPiKey(Data.PIDat,Data.PILfd),mPi64))
     then begin
       mMesswertExDB.FuelleMesswertListe(mPI64, PSatz.ULfd, mMesswertListe);
@@ -4899,22 +4902,24 @@ begin
           end;
         end; // if -> Heristo
 
+        for I := 0 to mExportParameterList.Count - 1
+        do begin
+          mExportParameter := TExportParameter(mExportParameterList[i]);
+          mExportParameter.PI := mPi64;
+          mExportParameter.PB := mPB64;
+          mExportParameter.PA := PSatz.PaNr;
+          mExportParameter.PbDatum := TConvertDatum.StaticIntDateToDateTimeStr(PSatz.PbDat, TConvertDatum.TFormatLand.USA);
+          mExportParameter.AnalysisStart := DatumStri(PSatz.PiInLabor.DatIn);
+          mExportParameter.AnalysisEnd := DatumStri(PSatz.PiInLabor.DatAus);
+          mExportParameter.ClientOrder := Strip(PSatz.KundenAuftrag);
+          mExportParameter.KundeNr := KuSatz.Nummer;
+          mExportParameter.Analyse := IntToStr(AnSatz.Nummer);
+          mExportParameter.AnalysisDescripton := Strip(AnSatz.Oberbegriff);
+        end;//for
+
         if (mCsvExport in [TExportKategorie.EineDateiProPB,TExportKategorie.AllePBinEineDatei])
         and (mExportParameterList.Count > 0)
         then begin
-          for I := 0 to mExportParameterList.Count - 1
-          do begin
-            mExportParameterList[i].PI := GetPiKey(Data.PIDat,Data.PiLfd);
-            mExportParameterList[i].PB := GetPiKey(PSatz.PbDat,PSatz.PbLfd);
-            mExportParameterList[i].PA := IntToStr(PSatz.PaNr);
-            mExportParameterList[i].PbDatum := TConvertDatum.StaticIntDateToDateTimeStr(PSatz.PbDat, TConvertDatum.TFormatLand.USA);
-            mExportParameterList[i].AnalysisStart := DatumStri(PSatz.PiInLabor.DatIn);
-            mExportParameterList[i].AnalysisEnd := DatumStri(PSatz.PiInLabor.DatAus);
-            mExportParameterList[i].ClientOrder := Strip(PSatz.KundenAuftrag);
-            mExportParameterList[i].KundeNr := IntToStr(KuSatz.Nummer);
-            mExportParameterList[i].AnalysisNo := IntToStr(AnSatz.Nummer);
-            mExportParameterList[i].AnalysisDescripton := Strip(AnSatz.Oberbegriff);
-          end;//for
 
           if (mCsvExport = TExportKategorie.EineDateiProPB)
           then begin

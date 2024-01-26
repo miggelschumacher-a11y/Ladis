@@ -95,7 +95,8 @@ type
     function GetPA: Integer; stdcall;
     procedure SetPA(Value: Integer); stdcall;
   public
-    constructor Create(const aPB: int64; const aPbVersion: string; aPI: int64; const aAnalyse, aAnalyseName: string; aKundeNr: Integer; const aKundeName: string; ADataRowID, aULfd, aPA: Integer; aGenehmigt: Boolean; aPortalNotizen: string); overload;
+    constructor Create(const aPB: int64; const aPbVersion: string; aPI: int64; const aAnalyse, aAnalyseName: string; aKundeNr: Integer; const aKundeName: string; ADataRowID, aULfd, aPA: Integer; aGenehmigt: Boolean; aPortalNotizen: string); reintroduce; overload;
+    constructor Create; reintroduce; overload;
     function Copy: IProbenAnalyse;
     class function StaticGetPB(const aPB: string): Int64; static;
     class function StaticGetVersion(const aPB: string): string; static;
@@ -165,6 +166,23 @@ uses
 {
 ************************************************************************************************************************************************************************************************************************************************** TProbenAnalyse **************************************************************************************************************************************************************************************************************************************************
 }
+constructor TProbenAnalyse.Create;
+begin
+  Create(0,  //aPB
+         '', //aPbVersion,
+         0, //aPI,
+         '', //aAnalyse,
+         '',//, //aAnalyseName,
+         0, //aKundeNr,
+         '', //aKundeName,
+         0, //ADataRowID,
+         0, //aULfd,
+         0, //aPA,
+         false, //aGenehmigt,
+         '' //aPortalNotizen
+         );
+end;
+
 constructor TProbenAnalyse.Create(const aPB: int64; const aPbVersion: string; aPI: int64; const aAnalyse, aAnalyseName: string; aKundeNr: Integer; const aKundeName: string; ADataRowID, aULfd, aPA: Integer; aGenehmigt: Boolean; aPortalNotizen: string);
 begin
   inherited Create;

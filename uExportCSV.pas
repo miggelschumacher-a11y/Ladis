@@ -85,13 +85,13 @@ begin
   // Datenzeilen
   for I := 0 to fExportParameterList.Count - 1
   do begin
-    mExportParameterPtr := IExportParameter(fExportParameterList[i]);
-    s := mExportParameterPtr.PI;
-    s := s + cDelimiter + RemoveDelimiter(mExportParameterPtr.PA);
-    s := s + cDelimiter + RemoveDelimiter(mExportParameterPtr.PB);
+    mExportParameterPtr := TExportParameter(fExportParameterList[i]);
+    s := IntToStr(mExportParameterPtr.PI);
+    s := s + cDelimiter + IntToStr(mExportParameterPtr.PA);
+    s := s + cDelimiter + IntToStr(mExportParameterPtr.PB);
     s := s + cDelimiter + RemoveDelimiter(mExportParameterPtr.PbDatum);
     s := s + cDelimiter + RemoveDelimiter(mExportParameterPtr.ClientOrder);
-    s := s + cDelimiter + RemoveDelimiter(mExportParameterPtr.AnalysisNo);
+    s := s + cDelimiter + RemoveDelimiter(mExportParameterPtr.Analyse);
     s := s + cDelimiter + RemoveDelimiter(mExportParameterPtr.AnalysisDescripton);
     s := s + cDelimiter + RemoveDelimiter(mExportParameterPtr.AnalysisStart);
     s := s + cDelimiter + RemoveDelimiter(mExportParameterPtr.AnalysisEnd);
