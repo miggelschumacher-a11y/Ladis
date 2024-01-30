@@ -313,10 +313,9 @@ var
   mOk : Boolean;
 begin
   OpenLog(0,'');
-  if aID > 0 then
-    mOk := qrLog.Locate('ID',aID,[])
-  else
-    mOk := qrLog.Locate('ID',FID,[]);
+  if aID > 0
+  then mOk := qrLog.Locate('ID',aID,[])
+  else mOk := qrLog.Locate('ID',FID,[]);
 
   if not mOk then
   begin

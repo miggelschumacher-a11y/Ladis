@@ -3518,7 +3518,7 @@ begin
   try
     if(Trim(SysInfo.Computername) <> '')
     then begin
-      fLogUserData.LoeschePcName(SysInfo.Computername);
+//      fLogUserData.LoeschePcName(SysInfo.Computername);
       fLogUserData.LogUser(Zugriff.Nummer,
                            HoleLadisPcNr(),
                            SysInfo.Computername,
@@ -3844,7 +3844,8 @@ begin  // beim Abschluss dieser Hauptmaske sind bereits alle anderen Komponenten
        // freigegeben und zerstört
        // nur noch "lokale" Funktionen stehen zur Verfügung, um Update zu erkennen
 
-  fLogUserData.LoeschePcName(SysInfo.Computername);
+//  fLogUserData.LoeschePcName(SysInfo.Computername);
+  fLogUserData.UnlogUser();
 
   if Assigned(fEvalDB)
   then ThreadBeenden(fEvalDB);
