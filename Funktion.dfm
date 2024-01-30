@@ -366,6 +366,10 @@ object Main: TMain
         Caption = 'Pr'#252'fe Probenabschluss'
         OnClick = mnProbenabschlussClick
       end
+      object Prognose2: TMenuItem
+        Caption = 'Prognose'
+        OnClick = Prognose2Click
+      end
     end
     object Datenerfassung1: TMenuItem
       Caption = 'D&atenerfassung'

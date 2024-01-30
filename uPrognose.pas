@@ -5,7 +5,7 @@ interface
 uses
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs,
   Data.DB, Data.Win.ADODB, Typen, uStringlistEx, System.Generics.Collections,
-  Generics.Defaults, uObjectList, uProbe, uPerformanceInfo;
+  Generics.Defaults, uObjectList, uProbe, uPerformanceInfo, uProtokoll;
 
 type
   TPrognose = class;
@@ -67,6 +67,7 @@ type
       fInfo: TStringlistEx;
       fPaketListe: TPrognose.TPaketList;
       fLadisMitarbeiterNr: Integer;
+      fProtokoll: TProtokoll;
     procedure AddInfo(const aText: string);
     procedure BestimmePaketeFuerAuftragszeilen(aPaNr: Integer);
     function HoleAnalyseAuftragIndex(aAnalyseNr: Integer; aAuftragAnalysenListe, aIgnorelist: TStringlistEx): Integer;
@@ -95,12 +96,14 @@ type
     destructor Destroy; reintroduce; override;
     procedure CancelPrognoseZeitraum(Sender: TObject);
     procedure DoPrognose(aProbe: TProbe; aPrognoseSaveFn: TPrognoseSaveFn = nil);
-    procedure DoPrognoseZeitraum(aVonDatum: TDateTime; aBisDatum: TDateTime = 0);
+    procedure DoPrognoseZeitraum(aVonDatum, aBisDatum: TDateTime; aShowProgressBar: Boolean = true);
     procedure PreiseErmitteln(aProbe: ProbenType; aKunde: KundenType; var AnzahlPAs, AnzahlPos: Integer; var Endbetrag: real; var PaNrStl, BuchStl: TStringlistEx);
     class procedure StaticDoPrognose(aProbe: TProbe; aLadisMitarbeiterNr: Integer; aPrognoseSaveFn: TPrognoseSaveFn = nil); overload; static;
     class procedure StaticDoPrognose(aAnalysen: TStringlistEx; aInfo: TStringlistEx = nil); overload; static;
+    class procedure StaticDoPrognoseAktuellerMonat; static;
     class procedure StaticDoPrognoseZeitraum(aVonDatum: TDateTime; aBisDatum: TDateTime = 0); static;
     property LadisMitarbeiterNr: Integer read fLadisMitarbeiterNr write fLadisMitarbeiterNr;
+    property Protokoll: TProtokoll read fProtokoll;
   end;
 
 implementation
@@ -121,10 +124,12 @@ begin
   fPaketListe := TPaketList.Create;
   fAuftragAnalysenListe := TAuftragAnalysenListe.Create;
   fInfo := aInfo;
+  fProtokoll := TProtokoll.Create(aOrdner, aDateiname, aProtExt, aTageZurueck, aMaxZeilen, aUniqueFileTyp, aHeaderSuffix, aFooterSuffix, aEmailTyp, aEmailBetreff);
 end;
 
 destructor TPrognose.Destroy;
 begin
+  FreeAndNil(fProtokoll);
   fAuftragAnalysenListe.Free;
   fPaketListe.Free;
   inherited Destroy;
@@ -157,7 +162,7 @@ begin
   mGefundeneAnalysenListe := TAuftragAnalysenListe.Create;
   try
     // Alle in Frage kommenden Pakete sind in "fPaketListe".
-    // Sie ind aber nocht nicht den einzelnen Auftrags-Analysen zugeordnet.
+    // Sie sind aber nocht nicht den einzelnen Auftrags-Analysen zugeordnet.
     for j := 0 to fPaketListe.Count-1 do
     begin
       // Bei Start der Paket-Pruefung ist mPaketSubNr 1
@@ -183,20 +188,20 @@ begin
             // oder ist die PaNr ungleich Parameter-PaNr... (Pakete werden nur bei gleicher PaNr zugeordnet!)
             or(mAuftragAnalyse.fPaNr <> aPaNr)
             // ...oder ist die Analysen-Nr schon in "mGefundeneAnalysenListe"?
-            or(mGefundeneAnalysenListe.FindAnalysenNr(mAuftragAnalyse.fAnalyseNr))then
-              continue;
+            or(mGefundeneAnalysenListe.FindAnalysenNr(mAuftragAnalyse.fAnalyseNr))
+            then continue;
 
             // Die aktuelle Auftragszeile "mAuftragAnalyse" mit den Paketspalten vergleichen
-            for m := 0 to mPaketZeile.fPaketSpaltenListe.count-1 do
-            begin
+            for m := 0 to mPaketZeile.fPaketSpaltenListe.count-1
+            do begin
               mPaketSpalte := mPaketZeile.fPaketSpaltenListe[m];
               // Ist die Paketspalte gueltig...
-              if(mPaketSpalte.fAnalyseNummer <= 0)then
-                continue;
+              if(mPaketSpalte.fAnalyseNummer <= 0)
+              then continue;
 
               // Ist ihre Analysen-Nr gleich der Auftrags-Analyse?
-              if((mPaketSpalte.fAnalyseNummer div 10) = (mAuftragAnalyse.fAnalyseNr div 10))then
-              begin
+              if((mPaketSpalte.fAnalyseNummer div 10) = (mAuftragAnalyse.fAnalyseNr div 10))
+              then begin
               //if (PrSatz.PruefAuftrag[ze].Art div 10) = (PaketSatz.AnalyseArr15[j].e[l] div 10) then
 
                 // Die Auftrag-Analysen-Nummer entspricht der Paket-Spalten-Analyse-Nummer
@@ -205,12 +210,12 @@ begin
                 // Die Auftrags-Analyse in die Liste der fuer das aktuelle Paket gefundenen Auftrags-Analysen kopieren.
                 mGefundeneAnalysenListe.Add(mAuftragAnalyse.Copy);
                 // Ist das Paket vollstaendig vorhanden?
-                if mPaket.PaketGefunden(mGefundeneAnalysenListe) then
-                begin
+                if mPaket.PaketGefunden(mGefundeneAnalysenListe)
+                then begin
                   // Das Paket ist vollstaendig vorhanden.
                   // Jetzt alle fuer das aktuelle Paket gefundenen Auftrags-Analysen durchlaufen.
-                  for n := 0 to mGefundeneAnalysenListe.Count -1 do
-                  begin
+                  for n := 0 to mGefundeneAnalysenListe.Count -1
+                  do begin
                     // Anhand der Auftragszeile "mGefundeneAnalysenListe[n].fZeile" die originale AuftragAnalyse suchen.
                     // (Die muss zu finden sein, da die Auftragszeile aus "mGefundeneAnalysenListe[n]" ja eine Kopie davon ist.)
                     mAuftragAnalyse := fAuftragAnalysenListe.FindAnalysePerZeilenNr(mGefundeneAnalysenListe[n].fZeile);
@@ -230,24 +235,24 @@ begin
               end;
 
               // Ist das Paket gefunden worden?
-              if mPaketGefunden then
+              if mPaketGefunden
                 // Das Paket ist gefunden worden.
                 // Die Paket-Spalten muessen nicht mehr weiter geprueft werden.
-                break;
+               then break;
             end; //for
 
             // Ist das Paket gefunden worden?
-            if mPaketGefunden then
+            if mPaketGefunden
               // Das Paket ist gefunden worden
               // Die Auftrags-Analysen muessen nicht mehr weiter geprueft werden.
-              break;
+            then break;
           end; // for
 
           // Ist das Paket gefunden worden?
-          if mPaketGefunden then
+          if mPaketGefunden
             // Das Paket ist gefunden worden
             // Die Paket-Zeilen muessen nicht mehr weiter geprueft werden.
-            break;
+          then break;
         end; //for
 
         // Wenn das Paket gefunden worden ist, pruefen, ob es nochmal vorhanden ist.
@@ -278,7 +283,9 @@ begin
   try
     for i := 0 to aProbe.KundenListe.Count-1 do
     begin
-      fInfo.Clear;
+      if Assigned(fInfo)
+      then fInfo.Clear;
+
       mPaNrStl.Clear;
       mBuchStl.Clear;
       mAnzahlPAs := 0;
@@ -293,7 +300,8 @@ begin
                       mBuchStl);
 
       ResultsToDB(mBuchStl,aPrognoseSaveFn);
-      if Assigned(fInfo) and (fInfo.Count > 0)
+      if Assigned(fInfo)
+      and (fInfo.Count > 0)
       then SendeMail;
     end;
   finally
@@ -302,7 +310,7 @@ begin
   end;
 end;
 
-procedure TPrognose.DoPrognoseZeitraum(aVonDatum: TDateTime; aBisDatum: TDateTime = 0);
+procedure TPrognose.DoPrognoseZeitraum(aVonDatum, aBisDatum: TDateTime; aShowProgressBar: Boolean = true);
 var
   mProbe : TProbe;
   mDatum : TDateTime;
@@ -316,42 +324,55 @@ var
   mTagNr : integer;
   mTagMaxTage : integer;
   mEvalData : TEvalData;
+  mMaxLfdNr: integer;
 begin
-  if (aBisDatum = 0) then
-    mBisDatum := Trunc(now)
-  else
-    mBisDatum := Trunc(aBisDatum);
+  if (aBisDatum = 0)
+  then mBisDatum := Trunc(now)
+  else mBisDatum := Trunc(aBisDatum);
 
-  mInfoWin:= TJvProgressDialog.Create(nil);
+  if(aShowProgressBar)
+  then mInfoWin:= TJvProgressDialog.Create(nil)
+  else mInfoWin:= nil;
+
   try
     fCancelPrognoseZeitraum := false;
     mDatum := Trunc(aVonDatum);
     mTagMaxTage := DaysBetween(mBisDatum, mDatum) + 1;
+    mMaxLfdNr := 9999;
 
-    mInfoWin.ScreenPosition := poScreenCenter;
-    mInfoWin.Max := 9999;
-    mInfoWin.Caption := 'Prognosen-Check';
-    mInfoWin.Show;
-    mInfoWin.OnCancel := CancelPrognoseZeitraum;
+    if Assigned(mInfoWin)
+    then begin
+      mInfoWin.ScreenPosition := poScreenCenter;
+      mInfoWin.Max := mMaxLfdNr;
+      mInfoWin.Caption := 'Prognosen-Check';
+      mInfoWin.Show;
+      mInfoWin.OnCancel := CancelPrognoseZeitraum;
+    end;//if
 
     mTagNr := 1;
     Application.ProcessMessages;
-    while(mDatum <= mBisDatum) do
-    begin
-      mInfoWin.Caption := Format('Prognosen-Check Tag %d/%d',[mTagNr,mTagMaxTage]);
-      Inc(mTagNr);
+    while(mDatum <= mBisDatum)
+    do begin
       s := FormatDatetime('dd.mm.yyyy', mDatum);
-      mInfoWin.Text := 'Prüfe Proben am ' + s;
       mLadisDatum := DatumVali(s);
-      mInfoWin.Position := 0;
-      for mPiLfdNr := 1 to mInfoWin.Max do
-      begin
+
+      if Assigned(mInfoWin)
+      then begin
+        mInfoWin.Caption := Format('Prognosen-Check Tag %d/%d',[mTagNr,mTagMaxTage]);
+        mInfoWin.Text := 'Prüfe Proben am ' + s;
+        mInfoWin.Position := 0;
+      end;//if
+
+      Inc(mTagNr);
+
+      for mPiLfdNr := 1 to mMaxLfdNr
+      do begin
         mPiStr := GetPiKey(mLadisDatum, mPiLfdNr);
         mProbe := TProbe.Create;
         try
 //          mPiStr := '2006020175';
-          if mProbe.LoadProbe(mPiStr) then
-          begin
+          if mProbe.LoadProbe(mPiStr)
+          then begin
             mEvalData := TEvalData.Create;
             try
               GetKunde(mProbe.LadisProbe.KundenNummer0, mKusatz);
@@ -368,20 +389,23 @@ begin
             end;
           end;
 
-          mInfoWin.Position := mInfoWin.Position + 1;
-          Application.ProcessMessages;
+          if Assigned(mInfoWin)
+          then begin
+            mInfoWin.Position := mInfoWin.Position + 1;
+            Application.ProcessMessages;
+           end;//if
         finally
           mProbe.Free;
         end;
 
-        if fCancelPrognoseZeitraum then
-          exit;
+        if fCancelPrognoseZeitraum
+        then exit;
       end; //for
       mDatum := IncDay(mDatum);
-      Application.ProcessMessages;
     end; //while
   finally
-    mInfoWin.Free;
+    if Assigned(mInfoWin)
+    then mInfoWin.Free;
   end;
 end;
 
@@ -1176,13 +1200,15 @@ begin
   mEmailPara := TStringlistEx.Create;
   try
     mEmailPara.Values[TEmail.cParaEmailTyp] := TEmail.cEmailTyp[TEmail.TEmailTyp.Prognose];
-    if TEmail.LadeEmailAdressen(mEmailPara, mAdressen) then
-    begin
+    if TEmail.LadeEmailAdressen(mEmailPara, mAdressen)
+    then begin
       mEmailPara.Values['From'] := 'Ladis@intertek.com';
       mEmailPara.Values['Subject'] := 'Prognose -- Intertek Bremen';
       mEmailPara.Values['Body'] := fInfo.Text;
-      for I := 0 to mAdressen.Count-1 do
-        mEmailPara.Values['to'+ StrPadLeft(IntToStr(i+1),2,'0')] := mAdressen[i];
+
+      for I := 0 to mAdressen.Count-1
+      do mEmailPara.Values['to'+ StrPadLeft(IntToStr(i+1),2,'0')] := mAdressen[i];
+
       TEmail.StaticSendeEmailSMTP(mEmailPara);
     end;
   finally
@@ -1220,6 +1246,29 @@ begin
       mEinePrognose := TStringlistEx(aAnalysen.Objects[I]);
       mPrognose.ResultsToDB(mEinePrognose);
     end;
+  finally
+    mPrognose.Free;
+  end;
+end;
+
+class procedure TPrognose.StaticDoPrognoseAktuellerMonat;
+var
+  mPrognose: TPrognose;
+  mVonDatum, mBisDatum: TDateTime;
+  mYear, mMonth, mDay, mHour, mMinute, mSecond, mMilliSecond: Word;
+begin
+  mPrognose := TPrognose.Create();
+  try
+    mBisDatum := now;
+    DecodeDateTime(now, mYear, mMonth, mDay, mHour, mMinute, mSecond, mMilliSecond);
+
+    mBisDatum := EncodeDateTime(mYear, mMonth, mDay, mHour, 59, 59, 999);
+    //mVonDatum := EncodeDateTime(mYear, mMonth, 1, 0, 0, 0, 0);
+    mVonDatum := IncDay(mBisDatum, -38);
+    mPrognose.DoPrognoseZeitraum(mVonDatum,
+                                 mBisDatum,
+                                 false // aShowProgressBar
+                                 );
   finally
     mPrognose.Free;
   end;

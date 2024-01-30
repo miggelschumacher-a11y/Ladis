@@ -281,6 +281,7 @@ type
     mnVorblaetter: TMenuItem;
     mnProbenabschluss: TMenuItem;
     ErzeugeXMLTestImportDaten1: TMenuItem;
+    Prognose2: TMenuItem;
     procedure Merke;
     procedure MerkeKeyDown(Sender: TObject; var Key: Word;
                            Shift: TShiftState);
@@ -436,6 +437,7 @@ type
     procedure mnVorblaetterClick(Sender: TObject);
     procedure mnProbenabschlussClick(Sender: TObject);
     procedure ErzeugeXMLTestImportDaten1Click(Sender: TObject);
+    procedure Prognose2Click(Sender: TObject);
   private
     { Private-Deklarationen }
     FprpConnectionString01 : string;
@@ -3644,21 +3646,37 @@ begin
       end;
 
 
+  fLogUserData.UnlogUser();
   // Timer, in dem der Thread "fPbVersandOrdner" gestartet wird, auf jeden Fall abschalten.
   tmPbVersandOrdner.Enabled := false;
   // Bei Beenden des Threads in "OnDestroy" haengt sich das Programm auf!?
   // Abbruch -> PB-Ordner-Durchsuchen
   fPbVersandManager.DurchsuchenAbbrechen(nil);
+
   if Assigned(fPbVersandOrdner)
   then ThreadBeenden(fPbVersandOrdner);
 
   if Assigned(fPbEmailVersand)
   then ThreadBeenden(fPbEmailVersand);
+
+  if Assigned(fEvalDB)
+  then ThreadBeenden(fEvalDB);
+
+  if Assigned(fPrognoseDB)
+  then ThreadBeenden(fPrognoseDB);
+
+  if Assigned(fPbVersandManager)
+  then FreeAndNil(fPbVersandManager);
+
+  if Assigned(fAutoActionThread)
+  then ThreadBeenden(fAutoActionThread);
+
 end;
 
 procedure TMain.FormCloseQuery(Sender: TObject; var CanClose: Boolean);
 begin
   CanClose := true;
+
   if Assigned(fPbEmailVersand)
   and (fPbEmailVersand.MailList.Count > 0)
   then begin
@@ -3845,19 +3863,6 @@ begin  // beim Abschluss dieser Hauptmaske sind bereits alle anderen Komponenten
        // nur noch "lokale" Funktionen stehen zur Verfügung, um Update zu erkennen
 
 //  fLogUserData.LoeschePcName(SysInfo.Computername);
-  fLogUserData.UnlogUser();
-
-  if Assigned(fEvalDB)
-  then ThreadBeenden(fEvalDB);
-
-  if Assigned(fPrognoseDB)
-  then ThreadBeenden(fPrognoseDB);
-
-  if Assigned(fPbVersandManager)
-  then FreeAndNil(fPbVersandManager);
-
-  if Assigned(fAutoActionThread)
-  then ThreadBeenden(fAutoActionThread);
 
   sh:=ExcludeTrailingBackslash(ExtractFilePath(ParamStr(0)));
   ChDir(sh);
@@ -4228,23 +4233,23 @@ begin
     exit;
   end;
 
-  if not CheckUniqueUser then
-    exit;
+  if not CheckUniqueUser
+  then exit;
 
   repeat
-    if not InputQuery('Wieviel Monate zurück?', 'Monate', mMonateStr) then
-      exit;
+    if not InputQuery('Wieviel Monate zurück?', 'Monate', mMonateStr)
+    then exit;
 
     mAnzahlMonate := ValI(mMonateStr);
 
-    if ((mAnzahlMonate > 12)or(mAnzahlMonate < 0)) then
-    begin
+    if ((mAnzahlMonate > 12)or(mAnzahlMonate < 0))
+    then begin
       LadisMessage('Anzahl der Monate muss zwischen 0 und 12 sein!');
       continue;
     end;
 
-    if not StrIsDigit(mMonateStr) then
-    begin
+    if not StrIsDigit(mMonateStr)
+    then begin
       LadisMessage('Eingabe ist keine Zahl!');
       continue;
     end;
@@ -4256,6 +4261,11 @@ begin
   DecodeDate(mVonDatum, mJahr, mMonat, mTag);
   mVonDatum := EncodeDate(mJahr, mMonat, 1);
   TPrognose.StaticDoPrognoseZeitraum(mVondatum);
+end;
+
+procedure TMain.Prognose2Click(Sender: TObject);
+begin
+  TPrognose.StaticDoPrognoseAktuellerMonat;
 end;
 
 procedure TMain.Programmtest1Click(Sender: TObject);
