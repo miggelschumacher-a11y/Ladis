@@ -15,6 +15,7 @@ type
   TBasisThread = class(TThread)
   private
     fEvent: THandle;
+    fSendInfo: Boolean;
   protected
     fStatus: TThreadStatus;
     procedure ExecutePrim; virtual; abstract;
@@ -26,6 +27,7 @@ type
     procedure Execute; override;
     procedure SuspendWork;
     property Status: TThreadStatus read fStatus;
+    property SendInfo: Boolean read fSendInfo write fSendInfo;
   end;
 
 
@@ -63,18 +65,16 @@ end;
 
 procedure TBasisThread.DoTerminate;
 begin
-  ContinueWork;
+  SuspendWork;
 end;
 
 procedure TBasisThread.Execute;
 begin
-  while not Terminated do
-  begin
+  while not Terminated
+  do begin
     if ( WaitForSingleObject( fEvent, INFINITE) = WAIT_OBJECT_0)
-    and not Terminated then
-    begin
-      ExecutePrim;
-    end;
+    and not Terminated
+    then ExecutePrim;
   end;
 end;
 

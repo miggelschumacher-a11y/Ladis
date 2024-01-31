@@ -476,6 +476,7 @@ type
     procedure OnSyncOutOrdner (var Msg : TMessage);message cOnSyncOutOrdner;
     procedure OnAfterShow (var Msg : TMessage);message cOnAfterShow;
     procedure OnPbVersandInfo (var Msg : TMessage);message cOnPbVersandInfo;
+    procedure OnWaitForThreadEnd(var Msg : TMessage);message cWaitForThreadEnd;
     procedure OnShowProbe (var Msg : TMessage);message cOnShowProbe;
     procedure ShowProbe (const aPI: string;
                                aUlfd: integer;
@@ -976,9 +977,18 @@ begin
   then StatusBar1.SimpleText := PChar(Msg.WParam)
   else StatusBar1.SimpleText := 'Durchsuche OUT-Ordner - ' + PChar(Msg.WParam);
 
-  if InSendMessage then
-    ReplyMessage(1);
+  if InSendMessage
+  then ReplyMessage(1);
 end;
+
+procedure TMain.OnWaitForThreadEnd(var Msg : TMessage);
+begin
+  StatusBar1.SimpleText := PChar(Msg.WParam);
+
+  if InSendMessage
+  then ReplyMessage(1);
+end;
+
 
 procedure TMain.OnShowKunde(var Msg : TMessage);
 var
@@ -3602,80 +3612,82 @@ begin
       end;
   //XF 08.05.2015
   //if z=0
-  if (z=0) or (STOP_BEFEHL)
-    then
-      begin                     // Beenden des Programms mit komplettem Abschluß
-        try        //XF
-          Cursor:=crHourGlass;
-          Application.CreateForm(TStartAnzeige,StartInfo);
-          StartInfo.Label2.Caption:=gx('77:Datenbank wird geschlossen...');
-          StartInfo.Show;
-          Application.ProcessMessages;
-          NetUnlock(-1,-1,-1);
-          JobList[0].Active:=0;
-          Application.OnHint:=nil;
-          Fix.Load;
-          for i:=1 to 10 do
-            Fix.Fixdata.Statistik[i]:=Fix.Fixdata.Statistik[i]+FStatistik[i];
-          Fix.Save;
-          //if Assigned(Hintergrund) then Hintergrund.Close;
-          //FreeAndNil(Hintergrund);
-          PrintFilesLoeschen;  // neu ab 2.9.04
-          CloseFiles;     // Gegenstück zu openfiles
-          fUnAssignAll;   // alle restlichen Dateien schließen
-          StopPCnr;       // auf jeden Fall den aktuellen PC aus der Liste austragen
+  try
+    if (z=0) or (STOP_BEFEHL)
+      then
+        begin                     // Beenden des Programms mit komplettem Abschluß
+          try        //XF
+            Cursor:=crHourGlass;
+            Application.CreateForm(TStartAnzeige,StartInfo);
+            StartInfo.Label2.Caption:=gx('77:Datenbank wird geschlossen...');
+            StartInfo.Show;
+            Application.ProcessMessages;
+            NetUnlock(-1,-1,-1);
+            JobList[0].Active:=0;
+            Application.OnHint:=nil;
+            Fix.Load;
+            for i:=1 to 10 do
+              Fix.Fixdata.Statistik[i]:=Fix.Fixdata.Statistik[i]+FStatistik[i];
+            Fix.Save;
+            //if Assigned(Hintergrund) then Hintergrund.Close;
+            //FreeAndNil(Hintergrund);
+            PrintFilesLoeschen;  // neu ab 2.9.04
+            CloseFiles;     // Gegenstück zu openfiles
+            fUnAssignAll;   // alle restlichen Dateien schließen
+            StopPCnr;       // auf jeden Fall den aktuellen PC aus der Liste austragen
 
-          {if Assigned(KommProt)
-            then
-              begin
-                KommProt.SaveToFile(NetDirVz+'Komm'+Stri(PcNr)+'.txt');  //## merken
-                KommProt.Free;
-              end;}
-          StartInfo.Free;
-          Cursor:=crDefault;
-          Action:=caFree;
-        except      //XF
-          exit;     //XF
-        end;        //XF
-      end
-    else
-      begin
-        Action:=caNone;
-        for i:=1 to 100 do
-          if JobList[i].Active>0 then JobList[i].Focus;
-      end;
+            {if Assigned(KommProt)
+              then
+                begin
+                  KommProt.SaveToFile(NetDirVz+'Komm'+Stri(PcNr)+'.txt');  //## merken
+                  KommProt.Free;
+                end;}
+            StartInfo.Free;
+            Cursor:=crDefault;
+            Action:=caFree;
+          except      //XF
+            exit;     //XF
+          end;        //XF
+        end
+      else
+        begin
+          Action:=caNone;
+          for i:=1 to 100 do
+            if JobList[i].Active>0 then JobList[i].Focus;
+        end;
+  finally
+    fPbVersandManager.DurchsuchenAbbrechen(nil);
+    fLogUserData.UnlogUser();
 
+    if Assigned(fPbVersandOrdner)
+    then ThreadBeenden(fPbVersandOrdner);
 
-  fLogUserData.UnlogUser();
+    if Assigned(fPbEmailVersand)
+    then ThreadBeenden(fPbEmailVersand);
+
+    if Assigned(fEvalDB)
+    then ThreadBeenden(fEvalDB);
+
+    if Assigned(fPrognoseDB)
+    then ThreadBeenden(fPrognoseDB);
+
+    if Assigned(fPbVersandManager)
+    then FreeAndNil(fPbVersandManager);
+
+    if Assigned(fAutoActionThread)
+    then ThreadBeenden(fAutoActionThread);
+  end;//finally
+
   // Timer, in dem der Thread "fPbVersandOrdner" gestartet wird, auf jeden Fall abschalten.
   tmPbVersandOrdner.Enabled := false;
   // Bei Beenden des Threads in "OnDestroy" haengt sich das Programm auf!?
   // Abbruch -> PB-Ordner-Durchsuchen
-  fPbVersandManager.DurchsuchenAbbrechen(nil);
-
-  if Assigned(fPbVersandOrdner)
-  then ThreadBeenden(fPbVersandOrdner);
-
-  if Assigned(fPbEmailVersand)
-  then ThreadBeenden(fPbEmailVersand);
-
-  if Assigned(fEvalDB)
-  then ThreadBeenden(fEvalDB);
-
-  if Assigned(fPrognoseDB)
-  then ThreadBeenden(fPrognoseDB);
-
-  if Assigned(fPbVersandManager)
-  then FreeAndNil(fPbVersandManager);
-
-  if Assigned(fAutoActionThread)
-  then ThreadBeenden(fAutoActionThread);
-
 end;
 
 procedure TMain.FormCloseQuery(Sender: TObject; var CanClose: Boolean);
 begin
   CanClose := true;
+
 
   if Assigned(fPbEmailVersand)
   and (fPbEmailVersand.MailList.Count > 0)
@@ -3699,12 +3711,14 @@ begin
 //  then aThread.Priority := TThreadPriority.tpTimeCritical;
   // Thread terminieren
   aThread.Terminate;
+  aThread.SendInfo := true;
   // Der Thread kann im Wartezustand sein.
   // Dann bewirkt das Terminieren nichts.
   // Daher Wartezustand auf jedenfall beenden
   aThread.ContinueWork;
   // Jetzt warten, bis endgueltig terminiert ist.
   aThread.WaitFor;
+  aThread.SendInfo := false;
   FreeAndNil(aThread);
 end;
 
@@ -4265,7 +4279,12 @@ end;
 
 procedure TMain.Prognose2Click(Sender: TObject);
 begin
-  TPrognose.StaticDoPrognoseAktuellerMonat;
+  Enabled := false;
+  try
+    TPrognose.StaticDoPrognoseAktuellerMonat;
+  finally
+    Enabled := true;
+  end;
 end;
 
 procedure TMain.Programmtest1Click(Sender: TObject);

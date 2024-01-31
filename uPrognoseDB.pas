@@ -87,12 +87,13 @@ var
 begin
   mPerformanceInfo := nil;
   try
-    while (fPerformanceInfoZeilen.Count > 0) do
-    begin
+    while (fPerformanceInfoZeilen.Count > 0)
+    and not Terminated
+    do begin
       fLock.Acquire;
       try
-        if (fPerformanceInfoZeilen.Count > 0)then
-        begin
+        if (fPerformanceInfoZeilen.Count > 0)
+        then begin
           mPerformanceInfo := fPerformanceInfoZeilen[0].Copy;
           fPerformanceInfoZeilen.Delete(0);
         end;
@@ -100,8 +101,21 @@ begin
         fLock.Leave;
       end;
 
-      if Assigned(mPerformanceInfo) then
-      begin
+      if Assigned(mPerformanceInfo)
+      then begin
+        if SendInfo
+        then begin
+          if(fPerformanceInfoZeilen.Count = 0)
+          then SendMessage(Application.MainFormHandle,
+                           cWaitForThreadEnd,
+                           Integer(PChar('Eine Prognose muss noch berechnet werden!')),
+                           0)
+          else SendMessage(Application.MainFormHandle,
+                           cWaitForThreadEnd,
+                           Integer(PChar(Format('%d Prognosen müssen noch berechnet werden!',[fPerformanceInfoZeilen.Count+1]))),
+                           0);
+        end;//if
+
         SavePrognose(mPerformanceInfo.PI,
                      mPerformanceInfo.AnalyseNr,
                      mPerformanceInfo.Bezeichnung,
@@ -125,7 +139,15 @@ begin
   finally
     // Thread anhalten.
     SuspendWork;
-  end;
+
+    if SendInfo
+    then begin
+      SendMessage(Application.MainFormHandle,
+                  cWaitForThreadEnd,
+                  Integer(PChar('')),
+                  1);
+    end;//if
+  end;//finally
 end;
 
 function TPrognoseDB.SavePrognose(const aPI: Int64; aAnalyseNr: Integer; const aBezeichnung: string; aEinzelpreis, aGesamtBrutto, aGesamtNetto, aMenge, aMwstKz, aRabattPreis, aRabattProzentNeu: Double; aULfd, aPaketNr, aPaketSubNr, aKundeNr, aMitarbeiterNr: Integer): Integer;

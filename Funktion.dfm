@@ -6,7 +6,7 @@ object Main: TMain
   ActiveControl = EndButton
   BorderIcons = [biMinimize]
   BorderStyle = bsSingle
-  ClientHeight = 91
+  ClientHeight = 93
   ClientWidth = 516
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
@@ -54,7 +54,7 @@ object Main: TMain
   end
   object StatusZeile: TStatusBar
     Left = 0
-    Top = 34
+    Top = 36
     Width = 516
     Height = 19
     Panels = <
@@ -68,6 +68,7 @@ object Main: TMain
         Width = 80
       end>
     SizeGrip = False
+    ExplicitTop = 34
   end
   object EndButton: TBitBtn
     Left = 404
@@ -102,15 +103,16 @@ object Main: TMain
   end
   object StatusBar1: TStatusBar
     Left = 0
-    Top = 72
+    Top = 74
     Width = 516
     Height = 19
     Panels = <>
     SimplePanel = True
+    ExplicitTop = 72
   end
   object StatusBar2: TStatusBar
     Left = 0
-    Top = 53
+    Top = 55
     Width = 516
     Height = 19
     Panels = <
@@ -120,6 +122,7 @@ object Main: TMain
       item
         Width = 50
       end>
+    ExplicitTop = 53
   end
   object Menu: TMainMenu
     Left = 96

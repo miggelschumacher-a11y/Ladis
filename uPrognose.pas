@@ -294,6 +294,10 @@ begin
       mAnzahlPAs := 0;
       mAnzahlPos := 0;
       mEndbetrag := 0;
+
+      if Application.Terminated
+      then exit;
+
       PreiseErmitteln(aProbe.LadisProbe,
                       aProbe.KundenListe[i].LadisKunde ,
                       mAnzahlPAs,
@@ -301,6 +305,9 @@ begin
                       mEndbetrag,
                       mPaNrStl,
                       mBuchStl);
+
+      if Application.Terminated
+      then exit;
 
       ResultsToDB(mBuchStl,
                   aDoProtokoll,
@@ -370,10 +377,16 @@ begin
 
       for mPiLfdNr := 1 to mMaxLfdNr
       do begin
+        if Application.Terminated
+        then exit;
+
         mPiStr := GetPiKey(mLadisDatum, mPiLfdNr);
         mProbe := TProbe.Create;
         try
 //          mPiStr := '2006020175';
+          if Application.Terminated
+          then exit;
+
           if mProbe.LoadProbe(mPiStr)
           then begin
             mEvalData := TEvalData.Create;
@@ -384,6 +397,10 @@ begin
               mEvalData.Probe.LadisProbe := mProbe.LadisProbe;
               mEvalData.Probe.KundenListe.Add(TKunde.Create(mKuSatz));
               SendMessage(Application.MainFormHandle, cOnEvalDB_Call, Integer(mEvalData), 0);
+
+              if Application.Terminated
+              then exit;
+
               Application.ProcessMessages;
               // Jetzt die Prognose durchfuehren.
               DoPrognose(mProbe,
@@ -393,6 +410,9 @@ begin
               mEvalData.Free;
             end;
           end;
+
+          if Application.Terminated
+          then exit;
 
           if Assigned(mInfoWin)
           then begin

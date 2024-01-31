@@ -100,11 +100,13 @@ begin
     mInfoListe := TStringList.Create();
     try
       try
-        OrdnerDurchsuchen;
+        while not Terminated
+        do OrdnerDurchsuchen;
       except
-        on E : EPbVersandAbbruch do;
-        on E : Exception do
-          raise
+        on E : EPbVersandAbbruch
+        do exit;
+        on E : Exception
+        do raise
       end;
     finally
       mInfoListe.Free;

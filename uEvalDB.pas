@@ -113,6 +113,7 @@ type
     fqWD: TADOQuery;
     fPbVersandDB: TPbVersandDB;
     fPbVersandManager: TPbVersandManager;
+    //1 Enthaelt Object von Typ TPruefsatz
     fPruefsatzListeEx: TPruefsatzListe;
     fEvalDataList: TEvalDataList;
     fArbeitsEvalData: TEvalData;
@@ -1757,12 +1758,27 @@ begin
   try
     try
       // Den Thread laufen lassen, bis keine neuen Daten mehr reinkommen.
-      while (fEvalDataList.Count > 0)
-      or (fPruefsatzliste.Count > 0)
+      while ((fEvalDataList.Count > 0)
+      or (fPruefsatzliste.Count > 0))
+      and not Terminated
       do begin
         fInfo.Clear;
         mProbeGefunden := false;
         mPruefsatzGefunden := false;
+
+        if SendInfo
+        then begin
+          if(fEvalDataList.Count = 1)
+          then SendMessage(Application.MainFormHandle,
+                           cWaitForThreadEnd,
+                           Integer(PChar('Eine Analyse muss noch geprüft werden!')),
+                           0)
+          else SendMessage(Application.MainFormHandle,
+                           cWaitForThreadEnd,
+                           Integer(PChar(Format('%d Analysen müssen noch geprüft werden!',[fEvalDataList.Count]))),
+                           0);
+        end;//if
+
         try
           // Damit keine Probleme auftreten, unbedingt sperren!
           // Siehe Methode "SyncDB"
@@ -1841,7 +1857,15 @@ begin
     finally
       // Thread anhalten.
       SuspendWork;
-    end;
+
+      if SendInfo
+      then begin
+        SendMessage(Application.MainFormHandle,
+                         cWaitForThreadEnd,
+                         Integer(PChar('')),
+                         1);
+      end;//if
+    end;//finally
   except
     on E : Exception
     do SendMessage(Application.MainFormHandle,cOnErrorFromEvalDB,Integer(PChar('Fehler in Thread - TEvalDB -> '+E.Message)),0);
