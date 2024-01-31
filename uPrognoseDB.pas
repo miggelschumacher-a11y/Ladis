@@ -88,7 +88,7 @@ begin
   mPerformanceInfo := nil;
   try
     while (fPerformanceInfoZeilen.Count > 0)
-    and not Terminated
+//    and not Terminated
     do begin
       fLock.Acquire;
       try
@@ -108,11 +108,11 @@ begin
           if(fPerformanceInfoZeilen.Count = 0)
           then SendMessage(Application.MainFormHandle,
                            cWaitForThreadEnd,
-                           Integer(PChar('Eine Prognose muss noch berechnet werden!')),
+                           Integer(PChar(cHintergrundProzess +' -> Eine Prognose muss noch berechnet werden!')),
                            0)
           else SendMessage(Application.MainFormHandle,
                            cWaitForThreadEnd,
-                           Integer(PChar(Format('%d Prognosen müssen noch berechnet werden!',[fPerformanceInfoZeilen.Count+1]))),
+                           Integer(PChar(Format(cHintergrundProzess +' -> %d Prognosen müssen noch berechnet werden!',[fPerformanceInfoZeilen.Count+1]))),
                            0);
         end;//if
 

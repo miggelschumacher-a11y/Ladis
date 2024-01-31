@@ -113,7 +113,7 @@ uses
   uPbEmailVersand,
   uPbEmailVersandData,uProbe,Probe2,
   uPbVersandManager, uProbenBrow,
-  uAutoAction, uAutoActionThreads
+  uAutoAction, uAutoActionThreads, JvExStdCtrls, JvBehaviorLabel, JvExComCtrls, JvStatusBar
   ;
 
 type
@@ -266,7 +266,6 @@ type
     estExcel1: TMenuItem;
     mnPreise: TMenuItem;
     tmPbVersandOrdner: TJvThreadTimer;
-    StatusBar1: TStatusBar;
     StatusBar2: TStatusBar;
     EvalPerformanceInfo1: TMenuItem;
     mnPruefAuftragsliste: TMenuItem;
@@ -282,6 +281,8 @@ type
     mnProbenabschluss: TMenuItem;
     ErzeugeXMLTestImportDaten1: TMenuItem;
     Prognose2: TMenuItem;
+    StatusBar1: TJvStatusBar;
+    StatusbarLabel: TJvBehaviorLabel;
     procedure Merke;
     procedure MerkeKeyDown(Sender: TObject; var Key: Word;
                            Shift: TShiftState);
@@ -974,8 +975,12 @@ procedure TMain.OnPbVersandInfo (var Msg : TMessage);
 begin
   // Durchsuchen fertig?
   if(Msg.LParam = 1)
-  then StatusBar1.SimpleText := PChar(Msg.WParam)
-  else StatusBar1.SimpleText := 'Durchsuche OUT-Ordner - ' + PChar(Msg.WParam);
+  then StatusbarLabel.Caption := PChar(Msg.WParam)
+  else StatusbarLabel.Caption := 'Durchsuche OUT-Ordner - ' + PChar(Msg.WParam);
+
+  if fPbVersandOrdner.SendInfo
+  then StatusbarLabel.Font.Color := clRed
+  else StatusbarLabel.Font.Color := clBlack;
 
   if InSendMessage
   then ReplyMessage(1);
@@ -983,10 +988,16 @@ end;
 
 procedure TMain.OnWaitForThreadEnd(var Msg : TMessage);
 begin
-  StatusBar1.SimpleText := PChar(Msg.WParam);
+  if(Msg.LParam = 0)
+  then StatusbarLabel.Font.Color := clRed
+  else StatusbarLabel.Font.Color := clBlack;
+
+  StatusbarLabel.Caption := PChar(Msg.WParam);
+  Application.ProcessMessages;
 
   if InSendMessage
   then ReplyMessage(1);
+
 end;
 
 
@@ -3087,8 +3098,8 @@ begin
      or (AUTO_ACTION)
      or (PAKET_INIT)
      or (CLEAN_RESULTS)
-     or (SENDTAGPINACHDB) then
-    begin
+     or (SENDTAGPINACHDB)
+  then begin
       Legitimation:=998;                                                        // Meine Benutzernummer für den Anfang
       found:= False;
       if FileExists(NormDirVz+'PERSON.DES')
@@ -3111,8 +3122,7 @@ begin
         end;
       if not found then Clear(Zugriff,Sizeof(Zugriff));
     end
-  else
-    begin
+  else begin
 //MD 07.05.2012 Ende
       Application.CreateForm(TPasswort,Passwort);
       try
@@ -3204,8 +3214,7 @@ begin
       exit;
     end;
   end;
-
-
+  
   //XF 07.04.2015 Ende
   Menu.Items.Enabled:=false;
   ProgrammiererHilfsroutinen1.Visible:= CheckZugriff(199);   //MD 27.09.2011

@@ -1760,7 +1760,7 @@ begin
       // Den Thread laufen lassen, bis keine neuen Daten mehr reinkommen.
       while ((fEvalDataList.Count > 0)
       or (fPruefsatzliste.Count > 0))
-      and not Terminated
+//      and not Terminated
       do begin
         fInfo.Clear;
         mProbeGefunden := false;
@@ -1771,11 +1771,11 @@ begin
           if(fEvalDataList.Count = 1)
           then SendMessage(Application.MainFormHandle,
                            cWaitForThreadEnd,
-                           Integer(PChar('Eine Analyse muss noch geprüft werden!')),
+                           Integer(PChar(cHintergrundProzess +' -> Eine Analyse muss noch geprüft werden!')),
                            0)
           else SendMessage(Application.MainFormHandle,
                            cWaitForThreadEnd,
-                           Integer(PChar(Format('%d Analysen müssen noch geprüft werden!',[fEvalDataList.Count]))),
+                           Integer(PChar(Format(cHintergrundProzess +' -> %d Analysen müssen noch geprüft werden!',[fEvalDataList.Count]))),
                            0);
         end;//if
 

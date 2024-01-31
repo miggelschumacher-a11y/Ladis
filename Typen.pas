@@ -135,6 +135,7 @@ const MaxPruefAuftrag = 30;
       cErlaubteLager : array[0..2] of string[20] = ('gekühlt','gefroren','Raum-Temperatur');
       cStandardTerminTage     = 5;
       cMeldenBeiIT = 'Bitte melden Sie dieses der IT!';
+      cHintergrundProzess = 'Hintergrund-Prozess läuft noch';
       cGlimsImportProtokolle = 'GLIMS-Import-Protokolle';
       // MS 24.02.2021
       // Maximal-Index, des Wertes im Array fuer die Preise. Siehe uPrognose
