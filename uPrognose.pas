@@ -64,7 +64,6 @@ type
   private
       fAuftragAnalysenListe: TPrognose.TAuftragAnalysenListe;
       fCancelPrognoseZeitraum: Boolean;
-      fInfo: TStringlistEx;
       fPaketListe: TPrognose.TPaketList;
       fLadisMitarbeiterNr: Integer;
       fProtokoll: TProtokoll;
@@ -72,8 +71,7 @@ type
     procedure BestimmePaketeFuerAuftragszeilen(aPaNr: Integer);
     function HoleAnalyseAuftragIndex(aAnalyseNr: Integer; aAuftragAnalysenListe, aIgnorelist: TStringlistEx): Integer;
     function IsPaketZeile(aZeile, aAnalyseNr, aPaNr: Integer; out aAuftragAnalyse: TAuftragAnalyse): Boolean;
-    procedure ResultsToDB(aErgebnisse: TStringlistEx; aPrognoseSaveFn: TPrognoseSaveFn = nil);
-    procedure SendeMail;
+    procedure ResultsToDB(aErgebnisse: TStringlistEx; aDoProtokoll: Boolean; aPrognoseSaveFn: TPrognoseSaveFn = nil);
   public
     const
       cAnalyseNr = 'AnalyseNr';
@@ -92,10 +90,10 @@ type
       cLadisMitarbeiterNr = 'LadisMitarbeiterNr';
       cHinweisPI = 'HinweisPI';
       cHinweisPA = 'HinweisPA';
-    constructor Create(aInfo: TStringlistEx = nil); reintroduce;
+    constructor Create; reintroduce;
     destructor Destroy; reintroduce; override;
     procedure CancelPrognoseZeitraum(Sender: TObject);
-    procedure DoPrognose(aProbe: TProbe; aPrognoseSaveFn: TPrognoseSaveFn = nil);
+    procedure DoPrognose(aProbe: TProbe; aDoProtokoll: Boolean; aPrognoseSaveFn: TPrognoseSaveFn = nil);
     procedure DoPrognoseZeitraum(aVonDatum, aBisDatum: TDateTime; aShowProgressBar: Boolean = true);
     procedure PreiseErmitteln(aProbe: ProbenType; aKunde: KundenType; var AnzahlPAs, AnzahlPos: Integer; var Endbetrag: real; var PaNrStl, BuchStl: TStringlistEx);
     class procedure StaticDoPrognose(aProbe: TProbe; aLadisMitarbeiterNr: Integer; aPrognoseSaveFn: TPrognoseSaveFn = nil); overload; static;
@@ -110,7 +108,7 @@ implementation
 
 uses
   Calls, Sonstig, NetzIO, dPerformanceInfo, uEmail, JclAnsiStrings, DateUtils, uKunde,
-  JvProgressDialog, uEvalDB, uPruefsatz, Bemerkung;
+  JvProgressDialog, uEvalDB, uPruefsatz, Bemerkung, uDatei, Inifiles;
 
 {
   **************************************************************************************************************************************************************************************************************************************************** TPrognose *****************************************************************************************************************************************************************************************************************************************************
@@ -118,13 +116,21 @@ uses
 {
 **************************************************************************************************************************************************************************************************************************************************** TPrognose *****************************************************************************************************************************************************************************************************************************************************
 }
-constructor TPrognose.Create(aInfo: TStringlistEx = nil);
+constructor TPrognose.Create;
 begin
   inherited Create;
   fPaketListe := TPaketList.Create;
   fAuftragAnalysenListe := TAuftragAnalysenListe.Create;
-  fInfo := aInfo;
-  fProtokoll := TProtokoll.Create(aOrdner, aDateiname, aProtExt, aTageZurueck, aMaxZeilen, aUniqueFileTyp, aHeaderSuffix, aFooterSuffix, aEmailTyp, aEmailBetreff);
+  fProtokoll :=  TProtokoll.Create( ExtractFilePath(ParamStr(0)) +'Prognose-Check'
+                                   ,'Prognose-Check'
+                                   ,'.prot' // Prot-Datei-Extension
+                                   ,30 // TageZurueck
+                                   , 10000 // MaxProtZeilen
+                                   ,uqfTag
+                                   ,' --- Import-Start' // HeaderSuffix,
+                                   ,' --- Import-Ende' // FooterSuffix
+                                   ,TEmail.TEmailTyp.Prognose
+                                   ,'Fehler bei Prognose-Check');
 end;
 
 destructor TPrognose.Destroy;
@@ -271,7 +277,7 @@ begin
   fCancelPrognoseZeitraum := true;
 end;
 
-procedure TPrognose.DoPrognose(aProbe: TProbe; aPrognoseSaveFn: TPrognoseSaveFn = nil);
+procedure TPrognose.DoPrognose(aProbe: TProbe; aDoProtokoll: Boolean; aPrognoseSaveFn: TPrognoseSaveFn = nil);
 var
   I: Integer;
   mAnzahlPAs, mAnzahlPos: Integer;
@@ -283,9 +289,6 @@ begin
   try
     for i := 0 to aProbe.KundenListe.Count-1 do
     begin
-      if Assigned(fInfo)
-      then fInfo.Clear;
-
       mPaNrStl.Clear;
       mBuchStl.Clear;
       mAnzahlPAs := 0;
@@ -299,10 +302,9 @@ begin
                       mPaNrStl,
                       mBuchStl);
 
-      ResultsToDB(mBuchStl,aPrognoseSaveFn);
-      if Assigned(fInfo)
-      and (fInfo.Count > 0)
-      then SendeMail;
+      ResultsToDB(mBuchStl,
+                  aDoProtokoll,
+                  aPrognoseSaveFn);
     end;
   finally
     mPaNrStl.Free;
@@ -351,6 +353,7 @@ begin
 
     mTagNr := 1;
     Application.ProcessMessages;
+    Protokoll.ProtokollStart();
     while(mDatum <= mBisDatum)
     do begin
       s := FormatDatetime('dd.mm.yyyy', mDatum);
@@ -383,7 +386,9 @@ begin
               SendMessage(Application.MainFormHandle, cOnEvalDB_Call, Integer(mEvalData), 0);
               Application.ProcessMessages;
               // Jetzt die Prognose durchfuehren.
-              DoPrognose(mProbe);
+              DoPrognose(mProbe,
+                         true // aDoProtokoll
+                        );
             finally
               mEvalData.Free;
             end;
@@ -393,7 +398,7 @@ begin
           then begin
             mInfoWin.Position := mInfoWin.Position + 1;
             Application.ProcessMessages;
-           end;//if
+          end;//if
         finally
           mProbe.Free;
         end;
@@ -406,6 +411,8 @@ begin
   finally
     if Assigned(mInfoWin)
     then mInfoWin.Free;
+
+    Protokoll.ProtokollEnde();
   end;
 end;
 
@@ -1142,17 +1149,12 @@ begin
                                                             );
     end;//for
   except
-    on e: Exception do
-    begin
-      if Assigned(fInfo) then
-        fInfo.Add(e.Message)
-      else
-        raise;
-    end;
+    on e: Exception
+    do Protokoll.AddFehlerEintrag('PI' + TProbe.Static_GetPI(aProbe) + ' -> ' + E.Message);
   end; // except
 end;
 
-procedure TPrognose.ResultsToDB(aErgebnisse: TStringlistEx; aPrognoseSaveFn: TPrognoseSaveFn = nil);
+procedure TPrognose.ResultsToDB(aErgebnisse: TStringlistEx; aDoProtokoll: Boolean; aPrognoseSaveFn: TPrognoseSaveFn = nil);
 var
   mBuchungsZeile: TStringlistEx;
   mPerformanceInfo : TPerformanceInfo;
@@ -1163,72 +1165,54 @@ begin
   try
     for I := 0 to aErgebnisse.Count - 1
     do begin
-      mBuchungsZeile := TStringlistEx(aErgebnisse.Objects[I]);
-      TryStrToInt64(aErgebnisse[i],mPI64);
-      mPerformanceInfo.PI := mPI64;
-      mPerformanceInfo.AnalyseNr := ValI(mBuchungsZeile.Values[cAnalyseNr]);
-      mPerformanceInfo.Bezeichnung := mBuchungsZeile.Values[cBezeichnung];
-      mPerformanceInfo.Einzelpreis := Valr(mBuchungsZeile.Values[cEinzelpreis]);
-      mPerformanceInfo.GesamtBrutto := Valr(mBuchungsZeile.Values[cGesamtBrutto]);
-      mPerformanceInfo.GesamtNetto := Valr(mBuchungsZeile.Values[cGesamtNetto]);
-      mPerformanceInfo.Menge := Valr(mBuchungsZeile.Values[cMenge]);
-      mPerformanceInfo.MwstKz := Valr(mBuchungsZeile.Values[cMwstKz]);
-      mPerformanceInfo.PaketNr := ValI(mBuchungsZeile.Values[cPaketNr]);
-      mPerformanceInfo.PaketSubNr := ValI(mBuchungsZeile.Values[cPaketSubNr]);
-      mPerformanceInfo.RabattPreis := Valr(mBuchungsZeile.Values[cRabattPreis]);
-      mPerformanceInfo.RabattPrz := Valr(mBuchungsZeile.Values[cRabattProzentNeu]);
-      mPerformanceInfo.ULfdnr := ValI(mBuchungsZeile.Values[cULfd]);
-      mPerformanceInfo.KundeNr := ValI(mBuchungsZeile.Values[cKundeNr]);
-      mPerformanceInfo.MitarbeiterNr := ValI(mBuchungsZeile.Values[cLadisMitarbeiterNr]);
+      try
+        mBuchungsZeile := TStringlistEx(aErgebnisse.Objects[I]);
+        TryStrToInt64(aErgebnisse[i],mPI64);
+        mPerformanceInfo.PI := mPI64;
+        mPerformanceInfo.AnalyseNr := ValI(mBuchungsZeile.Values[cAnalyseNr]);
+        mPerformanceInfo.Bezeichnung := mBuchungsZeile.Values[cBezeichnung];
+        mPerformanceInfo.Einzelpreis := Valr(mBuchungsZeile.Values[cEinzelpreis]);
+        mPerformanceInfo.GesamtBrutto := Valr(mBuchungsZeile.Values[cGesamtBrutto]);
+        mPerformanceInfo.GesamtNetto := Valr(mBuchungsZeile.Values[cGesamtNetto]);
+        mPerformanceInfo.Menge := Valr(mBuchungsZeile.Values[cMenge]);
+        mPerformanceInfo.MwstKz := Valr(mBuchungsZeile.Values[cMwstKz]);
+        mPerformanceInfo.PaketNr := ValI(mBuchungsZeile.Values[cPaketNr]);
+        mPerformanceInfo.PaketSubNr := ValI(mBuchungsZeile.Values[cPaketSubNr]);
+        mPerformanceInfo.RabattPreis := Valr(mBuchungsZeile.Values[cRabattPreis]);
+        mPerformanceInfo.RabattPrz := Valr(mBuchungsZeile.Values[cRabattProzentNeu]);
+        mPerformanceInfo.ULfdnr := ValI(mBuchungsZeile.Values[cULfd]);
+        mPerformanceInfo.KundeNr := ValI(mBuchungsZeile.Values[cKundeNr]);
+        mPerformanceInfo.MitarbeiterNr := ValI(mBuchungsZeile.Values[cLadisMitarbeiterNr]);
 
-      if Assigned(aPrognoseSaveFn)
-      then aPrognoseSaveFn(mPerformanceInfo)
-      else SendMessage(Application.MainFormHandle, cOnPrognoseToDB,Integer(mPerformanceInfo), 0);
+        if Assigned(aPrognoseSaveFn)
+        then aPrognoseSaveFn(mPerformanceInfo)
+        else SendMessage(Application.MainFormHandle, cOnPrognoseToDB,Integer(mPerformanceInfo), 0);
+
+        if aDoProtokoll
+        then Protokoll.AddProtokollEintrag(Format('PI%s -- Analyse: "%s" -> OK',[aErgebnisse[i],mBuchungsZeile.Values[cBezeichnung]]));
+      except
+        on E: Exception
+        do Protokoll.AddFehlerEintrag(Format('PI%s -- Analyse: "%s" -> %s',[aErgebnisse[i],mBuchungsZeile.Values[cBezeichnung],E.Message]));
+      end;
     end;
   finally
     mPerformanceInfo.Free;
   end;
 end;
 
-procedure TPrognose.SendeMail;
-var
-  i: Integer;
-  mAdressen : TStringlistEx;
-  mEmailPara : TStringlistEx;
-begin
-  mAdressen := TStringlistEx.Create;
-  mEmailPara := TStringlistEx.Create;
-  try
-    mEmailPara.Values[TEmail.cParaEmailTyp] := TEmail.cEmailTyp[TEmail.TEmailTyp.Prognose];
-    if TEmail.LadeEmailAdressen(mEmailPara, mAdressen)
-    then begin
-      mEmailPara.Values['From'] := 'Ladis@intertek.com';
-      mEmailPara.Values['Subject'] := 'Prognose -- Intertek Bremen';
-      mEmailPara.Values['Body'] := fInfo.Text;
-
-      for I := 0 to mAdressen.Count-1
-      do mEmailPara.Values['to'+ StrPadLeft(IntToStr(i+1),2,'0')] := mAdressen[i];
-
-      TEmail.StaticSendeEmailSMTP(mEmailPara);
-    end;
-  finally
-    mAdressen.Free;
-    mEmailPara.Free;
-  end;
-end;
-
 class procedure TPrognose.StaticDoPrognose(aProbe: TProbe; aLadisMitarbeiterNr: Integer; aPrognoseSaveFn: TPrognoseSaveFn = nil);
 var
   mPrognose: TPrognose;
-  mInfo : TStringlistEx;
 begin
-  mInfo := TStringlistEx.Create;
-  mPrognose := TPrognose.Create(mInfo);
+  mPrognose := TPrognose.Create();
   try
+    mPrognose.Protokoll.ProtokollStart;
     mPrognose.LadisMitarbeiterNr := aLadisMitarbeiterNr;
-    mPrognose.DoPrognose(aProbe, aPrognoseSaveFn);
+    mPrognose.DoPrognose(aProbe,
+                         true, // aDoProtokoll
+                         aPrognoseSaveFn);
   finally
-    mInfo.Free;
+    mPrognose.Protokoll.ProtokollEnde;
     mPrognose.Free;
   end;
 end;
@@ -1241,11 +1225,15 @@ var
 begin
   mPrognose := TPrognose.Create();
   try
+    mPrognose.Protokoll.ProtokollStart();
     for I := 0 to aAnalysen.Count - 1 do
     begin
       mEinePrognose := TStringlistEx(aAnalysen.Objects[I]);
-      mPrognose.ResultsToDB(mEinePrognose);
+      mPrognose.ResultsToDB(mEinePrognose,
+                            true, // aDoProtokoll
+                            );
     end;
+    mPrognose.Protokoll.ProtokollEnde();
   finally
     mPrognose.Free;
   end;
@@ -1256,20 +1244,23 @@ var
   mPrognose: TPrognose;
   mVonDatum, mBisDatum: TDateTime;
   mYear, mMonth, mDay, mHour, mMinute, mSecond, mMilliSecond: Word;
+  mInifile: TIniFile;
+  mTage: integer;
 begin
   mPrognose := TPrognose.Create();
+  mInifile := TIniFile.Create(ExtractFilePath(ParamStr(0)) + 'Ladis.ini');
   try
     mBisDatum := now;
     DecodeDateTime(now, mYear, mMonth, mDay, mHour, mMinute, mSecond, mMilliSecond);
-
     mBisDatum := EncodeDateTime(mYear, mMonth, mDay, mHour, 59, 59, 999);
-    //mVonDatum := EncodeDateTime(mYear, mMonth, 1, 0, 0, 0, 0);
-    mVonDatum := IncDay(mBisDatum, -38);
+    mTage := Abs(mInifile.ReadInteger('Prognose','TageZurueckPrognoseCheck',38));
+    mVonDatum := IncDay(mBisDatum, -mTage);
     mPrognose.DoPrognoseZeitraum(mVonDatum,
                                  mBisDatum,
-                                 false // aShowProgressBar
+                                 false// aShowProgressBar
                                  );
   finally
+    mInifile.Free;
     mPrognose.Free;
   end;
 end;
