@@ -955,8 +955,10 @@ end;
 
 procedure TMain.OnSyncOutOrdner (var Msg : TMessage);
 begin
-  if Assigned(PbVersandOrdner)
-  and (WaitForSingleObject(fPbVersandManager.DurchsuchenLaeuftEvent, 0) = WAIT_OBJECT_0)
+  if not Assigned(PbVersandOrdner)
+  then exit;
+
+  if (WaitForSingleObject(fPbVersandManager.DurchsuchenLaeuftEvent, 0) = WAIT_OBJECT_0)
     // Keine Ordner durchsuchen, wenn das Versand-Formular geoeffnet ist.
   and not TPbVersandForm.StaticInstanceIsActive
   then PbVersandOrdner.ContinueWork;
@@ -973,6 +975,9 @@ end;
 
 procedure TMain.OnPbVersandInfo (var Msg : TMessage);
 begin
+  if not Assigned(fPbVersandOrdner)
+  then exit;
+
   // Durchsuchen fertig?
   if(Msg.LParam = 1)
   then StatusbarLabel.Caption := PChar(Msg.WParam)
@@ -997,7 +1002,6 @@ begin
 
   if InSendMessage
   then ReplyMessage(1);
-
 end;
 
 

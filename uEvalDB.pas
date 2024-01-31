@@ -257,7 +257,7 @@ type
 implementation
 
 uses
-  uConvertDatum, Calls, uZusatzInfo, uProbeConst, dSyncDB, dDB, JclStrings;
+  uConvertDatum, Calls, uZusatzInfo, uProbeConst, dSyncDB, dDB, JclStrings, Math;
 
 { TEvalDB }
 
@@ -1752,6 +1752,7 @@ var
   // Zum evt. Erfassen des DruckZeitpunktes des PBS
   mAktion: TAktion;
   mProbe : TProbe;
+  mAnzahl: integer;
 begin
   mProbe := nil;
   mAktion := TAktion.akKeine;
@@ -1768,14 +1769,16 @@ begin
 
         if SendInfo
         then begin
-          if(fEvalDataList.Count = 1)
+          mAnzahl := Math.Max(fEvalDataList.Count,fPruefsatzliste.Count);
+
+          if(mAnzahl = 0)
           then SendMessage(Application.MainFormHandle,
                            cWaitForThreadEnd,
                            Integer(PChar(cHintergrundProzess +' -> Eine Analyse muss noch geprüft werden!')),
                            0)
           else SendMessage(Application.MainFormHandle,
                            cWaitForThreadEnd,
-                           Integer(PChar(Format(cHintergrundProzess +' -> %d Analysen müssen noch geprüft werden!',[fEvalDataList.Count]))),
+                           Integer(PChar(Format(cHintergrundProzess +' -> %d Analysen müssen noch geprüft werden!',[mAnzahl]))),
                            0);
         end;//if
 
