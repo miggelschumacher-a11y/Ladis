@@ -4279,7 +4279,7 @@ end;
 
 procedure TMain.Prognose2Click(Sender: TObject);
 begin
-  Enabled := false;
+//  Enabled := false;
   try
     TPrognose.StaticDoPrognoseAktuellerMonat;
   finally

@@ -371,6 +371,7 @@ object Main: TMain
       end
       object Prognose2: TMenuItem
         Caption = 'Prognose'
+        Visible = False
         OnClick = Prognose2Click
       end
     end
