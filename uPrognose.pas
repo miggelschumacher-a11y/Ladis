@@ -67,6 +67,7 @@ type
       fPaketListe: TPrognose.TPaketList;
       fLadisMitarbeiterNr: Integer;
       fProtokoll: TProtokoll;
+      fLaeuftAlsServerTask: Boolean;
     procedure AddInfo(const aText: string);
     procedure BestimmePaketeFuerAuftragszeilen(aPaNr: Integer);
     function HoleAnalyseAuftragIndex(aAnalyseNr: Integer; aAuftragAnalysenListe, aIgnorelist: TStringlistEx): Integer;
@@ -98,10 +99,11 @@ type
     procedure PreiseErmitteln(aProbe: ProbenType; aKunde: KundenType; var AnzahlPAs, AnzahlPos: Integer; var Endbetrag: real; var PaNrStl, BuchStl: TStringlistEx);
     class procedure StaticDoPrognose(aProbe: TProbe; aLadisMitarbeiterNr: Integer; aPrognoseSaveFn: TPrognoseSaveFn = nil); overload; static;
     class procedure StaticDoPrognose(aAnalysen: TStringlistEx; aInfo: TStringlistEx = nil); overload; static;
-    class procedure StaticDoPrognoseAktuellerMonat; static;
+    class procedure StaticDoPrognoseAktuellerMonat(aServerTask: Boolean = true); static;
     class procedure StaticDoPrognoseZeitraum(aVonDatum: TDateTime; aBisDatum: TDateTime = 0); static;
     property LadisMitarbeiterNr: Integer read fLadisMitarbeiterNr write fLadisMitarbeiterNr;
     property Protokoll: TProtokoll read fProtokoll;
+    property LaeuftAlsServerTask: Boolean read fLaeuftAlsServerTask write fLaeuftAlsServerTask;
   end;
 
 implementation
@@ -334,6 +336,7 @@ var
   mTagMaxTage : integer;
   mEvalData : TEvalData;
   mMaxLfdNr: integer;
+  mEvalDB: TEvalDB;
 begin
   if (aBisDatum = 0)
   then mBisDatum := Trunc(now)
@@ -343,6 +346,14 @@ begin
   then mInfoWin:= TJvProgressDialog.Create(nil)
   else mInfoWin:= nil;
 
+  mEvalDB := nil;
+//  if LaeuftAlsServerTask
+//  then mEvalDB := TEvalDB.CreateEvalDB( cOnEvalDB_Info,
+//                                        Application.MainFormHandle,
+//                                        Main.prpDevMode,
+//                                        'Server',
+//                                        Zugriff.Nummer,
+//                                        Main.PbVersandManager.OutOrdner);
   try
     fCancelPrognoseZeitraum := false;
     mDatum := Trunc(aVonDatum);
@@ -396,7 +407,9 @@ begin
               // Vor der Prognose die Daten synchronisieren
               mEvalData.Probe.LadisProbe := mProbe.LadisProbe;
               mEvalData.Probe.KundenListe.Add(TKunde.Create(mKuSatz));
-              SendMessage(Application.MainFormHandle, cOnEvalDB_Call, Integer(mEvalData), 0);
+
+              if not LaeuftAlsServerTask
+              then SendMessage(Application.MainFormHandle, cOnEvalDB_Call, Integer(mEvalData), 0);
 
               if Application.Terminated
               then exit;
@@ -431,6 +444,9 @@ begin
   finally
     if Assigned(mInfoWin)
     then mInfoWin.Free;
+
+    if Assigned(mEvalDB)
+    then mEvalDB.Free;
 
     Protokoll.ProtokollEnde();
   end;
@@ -1259,7 +1275,7 @@ begin
   end;
 end;
 
-class procedure TPrognose.StaticDoPrognoseAktuellerMonat;
+class procedure TPrognose.StaticDoPrognoseAktuellerMonat(aServerTask: Boolean = true);
 var
   mPrognose: TPrognose;
   mVonDatum, mBisDatum: TDateTime;
@@ -1275,6 +1291,7 @@ begin
     mBisDatum := EncodeDateTime(mYear, mMonth, mDay, mHour, 59, 59, 999);
     mTage := Abs(mInifile.ReadInteger('Prognose','TageZurueckPrognoseCheck',38));
     mVonDatum := IncDay(mBisDatum, -mTage);
+    mPrognose.LaeuftAlsServerTask := aServerTask;
     mPrognose.DoPrognoseZeitraum(mVonDatum,
                                  mBisDatum,
                                  false// aShowProgressBar

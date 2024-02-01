@@ -128,9 +128,6 @@ object Main: TMain
         Width = 50
         Control = StatusbarLabel
       end>
-    ExplicitLeft = 280
-    ExplicitTop = 80
-    ExplicitWidth = 0
     object StatusbarLabel: TJvBehaviorLabel
       Left = 3
       Top = 3
