@@ -61,7 +61,6 @@ object AnalyseDef: TAnalyseDef
         Width = 236
       end>
     SizeGrip = False
-    ExplicitTop = 611
   end
   object JvPanel2: TJvPanel
     Left = 0
@@ -231,10 +230,8 @@ object AnalyseDef: TAnalyseDef
     ActivePage = TabSheet1
     Align = alClient
     TabOrder = 2
-    ExplicitHeight = 536
     object TabSheet1: TTabSheet
       Caption = 'Standard'
-      ExplicitHeight = 508
       object JvPanel1: TJvPanel
         Left = 0
         Top = 0
@@ -242,7 +239,6 @@ object AnalyseDef: TAnalyseDef
         Height = 542
         Align = alClient
         TabOrder = 0
-        ExplicitTop = -2
         object ImportButton: TSpeedButton
           Left = 417
           Top = 505

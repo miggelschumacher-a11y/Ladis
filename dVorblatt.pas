@@ -28,10 +28,10 @@ const
                             'Sensorik',
                             'Gefrierschrank',
                             'Handelsanalytik',
-                            'Handel-Peroxid',
-                            'Handel-Wasseraktivität',
-                            'Handel-Partikelgröße',
-                            'Handel-Sulfit'
+                            'Handel_Peroxid',
+                            'Handel_Wasseraktivität',
+                            'Handel_Partikelgröße',
+                            'Handel_Sulfit'
                         );
 
 type
