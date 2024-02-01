@@ -172,7 +172,8 @@ type
                ftWirkstoff,
                ftBruker,
                ftArfd,
-               ftZusatzInfo);
+               ftZusatzInfo,
+               ftPruefberichtCSV);
 
   TDateiTyp = ( PDF, XML);
   TInfoTyp = (Ok, Fehler);
