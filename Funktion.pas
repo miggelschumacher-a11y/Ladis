@@ -985,10 +985,6 @@ begin
   then StatusbarLabel.Caption := PChar(Msg.WParam)
   else StatusbarLabel.Caption := 'Durchsuche OUT-Ordner - ' + PChar(Msg.WParam);
 
-  if fPbVersandOrdner.SendInfo
-  then StatusbarLabel.Font.Color := clRed
-  else StatusbarLabel.Font.Color := clBlack;
-
   if InSendMessage
   then ReplyMessage(1);
 end;
@@ -3739,14 +3735,12 @@ begin
 //  then aThread.Priority := TThreadPriority.tpTimeCritical;
   // Thread terminieren
   aThread.Terminate;
-  aThread.SendInfo := true;
   // Der Thread kann im Wartezustand sein.
   // Dann bewirkt das Terminieren nichts.
   // Daher Wartezustand auf jedenfall beenden
   aThread.ContinueWork;
   // Jetzt warten, bis endgueltig terminiert ist.
   aThread.WaitFor;
-  aThread.SendInfo := false;
   FreeAndNil(aThread);
 end;
 
@@ -4307,7 +4301,7 @@ end;
 
 procedure TMain.Prognose2Click(Sender: TObject);
 begin
-  TPrognose.StaticDoPrognoseAktuellerMonat(false); // false -> Kein aServerTask);
+  TPrognose.StaticDoPrognoseAktuellerMonat();
 end;
 
 procedure TMain.Programmtest1Click(Sender: TObject);

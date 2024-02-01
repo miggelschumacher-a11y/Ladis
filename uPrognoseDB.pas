@@ -88,7 +88,6 @@ begin
   mPerformanceInfo := nil;
   try
     while (fPerformanceInfoZeilen.Count > 0)
-//    and not Terminated
     do begin
       fLock.Acquire;
       try
@@ -103,7 +102,7 @@ begin
 
       if Assigned(mPerformanceInfo)
       then begin
-        if SendInfo
+        if Terminated
         then begin
           if(fPerformanceInfoZeilen.Count = 0)
           then SendMessage(Application.MainFormHandle,
@@ -140,7 +139,7 @@ begin
     // Thread anhalten.
     SuspendWork;
 
-    if SendInfo
+    if Terminated
     then begin
       SendMessage(Application.MainFormHandle,
                   cWaitForThreadEnd,

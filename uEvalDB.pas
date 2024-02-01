@@ -1767,7 +1767,7 @@ begin
         mProbeGefunden := false;
         mPruefsatzGefunden := false;
 
-        if SendInfo
+        if Terminated
         then begin
           mAnzahl := Math.Max(fEvalDataList.Count,fPruefsatzliste.Count);
 
@@ -1861,7 +1861,7 @@ begin
       // Thread anhalten.
       SuspendWork;
 
-      if SendInfo
+      if Terminated
       then begin
         SendMessage(Application.MainFormHandle,
                          cWaitForThreadEnd,

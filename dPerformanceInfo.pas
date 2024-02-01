@@ -110,7 +110,8 @@ implementation
 
 uses
   Funktion, Calls, Sonstig, TypInfo, uStringlistEx, uProbe, Variants, uProbeConst, JclStrings,
-  DateUtils, uPruefsatz, uMitarbeiterOrdner, uException, uConvertDatum, Bemerkung, Inifiles, dDB;
+  DateUtils, uPruefsatz, uMitarbeiterOrdner, uException, uConvertDatum, Bemerkung, Inifiles,
+  dDB;
 
   {$R *.dfm}
 
@@ -1438,42 +1439,47 @@ function TPerformanceInfoData.SpeicherPerfAnalyse(aID: Integer; aDatum: TDateTim
 var
   mQuery : TAdoQuery;
 begin
-  prcIU.Parameters.ParamByName('@ID').Value := aID;
-  prcIU.Parameters.ParamByName('@Datum').Value := TConvertDatum.StaticPrepDateTimeForDB(aDatum);
-  prcIU.Parameters.ParamByName('@PI').Value := aPI;
-  prcIU.Parameters.ParamByName('@AnalyseNr').Value := aAnalyseNr;
-  prcIU.Parameters.ParamByName('@ULfdnr').Value := aULfdNr;
-  prcIU.Parameters.ParamByName('@Status').Value := Trim(aStatus);
-  prcIU.Parameters.ParamByName('@AbschlussDatum').Value := TConvertDatum.StaticPrepDateTimeForDB(aAbschlussDatum);
-  prcIU.Parameters.ParamByName('@AbschlussZeitpunkt').Value := TConvertDatum.StaticPrepDateTimeForDB(aAbschlussZeitpunkt);
-  prcIU.Parameters.ParamByName('@ErstellZeitpunktPB').Value := TConvertDatum.StaticPrepDateTimeForDB(aErstellZeitpunktPB);
-  prcIU.Parameters.ParamByName('@DruckZeitpunktPBS').Value := TConvertDatum.StaticPrepDateTimeForDB(aDruckZeitpunktPBS);
-  prcIU.Parameters.ParamByName('@Bezeichnung').Value := StrLeft(aBezeichnung,40);
-  prcIU.Parameters.ParamByName('@Geloescht').Value := aGeloescht;
-  prcIU.Parameters.ParamByName('@PaketNr').Value := aPaketNr;
-  prcIU.Parameters.ParamByName('@PaketSubNr').Value := aPaketSubNr;
-  prcIU.Parameters.ParamByName('@KundeNr').Value := aKundeNr;
-  prcIU.Parameters.ParamByName('@VersandZeitpunkt').Value := TConvertDatum.StaticPrepDateTimeForDB(aVersandZeitpunkt);
-  prcIU.Parameters.ParamByName('@FertigFuerVersandZeitpunkt').Value := TConvertDatum.StaticPrepDateTimeForDB(aFertigFuerVersandZeitpunkt);
-  prcIU.Parameters.ParamByName('@VersandZeitpunktWer').Value := aVersandZeitpunktWer;
-  prcIU.Parameters.ParamByName('@AbschlussZeitpunktWer').Value := aAbschlussZeitpunktWer;
-  prcIU.Parameters.ParamByName('@PA').Value := aPA;
-  prcIU.Parameters.ParamByName('@GLIMS_SiteID').Value := aGLIMS_SiteID;
-  prcIU.Parameters.ParamByName('@GLIMS_Schema').Value := aGLIMS_Schema;
-  prcIU.Parameters.ParamByName('@GLIMS_SampleNumber').Value := aGLIMS_SampleNumber;
-  prcIU.Parameters.ParamByName('@GLIMS_ImportiertWann').Value := TConvertDatum.StaticPrepDateTimeForDB(aGLIMS_ImportiertWann);
-  prcIU.Parameters.ParamByName('@MitarbeiterNr').Value := aMitarbeiterNr;
-  prcIU.Parameters.ParamByName('@GLIMS_MitarbeiterNr').Value := aGLIMS_MitarbeiterNr;
-  prcIU.Parameters.ParamByName('@Menge').Value := aMenge;
-  prcIU.Parameters.ParamByName('@Einzelpreis').Value := aEinzelpreis;
-  prcIU.Parameters.ParamByName('@RabattPreis').Value := aRabattPreis;
-  prcIU.Parameters.ParamByName('@GesamtNetto').Value := aGesamtNetto;
-  prcIU.Parameters.ParamByName('@GesamtBrutto').Value := aGesamtBrutto;
-  prcIU.Parameters.ParamByName('@RabattProzentNeu').Value := aRabattProzentNeu;
-  prcIU.Parameters.ParamByName('@MwstPrz').Value := aMwstPrz;
+  try
+    prcIU.Parameters.ParamByName('@ID').Value := aID;
+    prcIU.Parameters.ParamByName('@Datum').Value := TConvertDatum.StaticPrepDateTimeForDB(aDatum);
+    prcIU.Parameters.ParamByName('@PI').Value := aPI;
+    prcIU.Parameters.ParamByName('@AnalyseNr').Value := aAnalyseNr;
+    prcIU.Parameters.ParamByName('@ULfdnr').Value := aULfdNr;
+    prcIU.Parameters.ParamByName('@Status').Value := Trim(aStatus);
+    prcIU.Parameters.ParamByName('@AbschlussDatum').Value := TConvertDatum.StaticPrepDateTimeForDB(aAbschlussDatum);
+    prcIU.Parameters.ParamByName('@AbschlussZeitpunkt').Value := TConvertDatum.StaticPrepDateTimeForDB(aAbschlussZeitpunkt);
+    prcIU.Parameters.ParamByName('@ErstellZeitpunktPB').Value := TConvertDatum.StaticPrepDateTimeForDB(aErstellZeitpunktPB);
+    prcIU.Parameters.ParamByName('@DruckZeitpunktPBS').Value := TConvertDatum.StaticPrepDateTimeForDB(aDruckZeitpunktPBS);
+    prcIU.Parameters.ParamByName('@Bezeichnung').Value := StrLeft(aBezeichnung,40);
+    prcIU.Parameters.ParamByName('@Geloescht').Value := aGeloescht;
+    prcIU.Parameters.ParamByName('@PaketNr').Value := aPaketNr;
+    prcIU.Parameters.ParamByName('@PaketSubNr').Value := aPaketSubNr;
+    prcIU.Parameters.ParamByName('@KundeNr').Value := aKundeNr;
+    prcIU.Parameters.ParamByName('@VersandZeitpunkt').Value := TConvertDatum.StaticPrepDateTimeForDB(aVersandZeitpunkt);
+    prcIU.Parameters.ParamByName('@FertigFuerVersandZeitpunkt').Value := TConvertDatum.StaticPrepDateTimeForDB(aFertigFuerVersandZeitpunkt);
+    prcIU.Parameters.ParamByName('@VersandZeitpunktWer').Value := aVersandZeitpunktWer;
+    prcIU.Parameters.ParamByName('@AbschlussZeitpunktWer').Value := aAbschlussZeitpunktWer;
+    prcIU.Parameters.ParamByName('@PA').Value := aPA;
+    prcIU.Parameters.ParamByName('@GLIMS_SiteID').Value := aGLIMS_SiteID;
+    prcIU.Parameters.ParamByName('@GLIMS_Schema').Value := aGLIMS_Schema;
+    prcIU.Parameters.ParamByName('@GLIMS_SampleNumber').Value := aGLIMS_SampleNumber;
+    prcIU.Parameters.ParamByName('@GLIMS_ImportiertWann').Value := TConvertDatum.StaticPrepDateTimeForDB(aGLIMS_ImportiertWann);
+    prcIU.Parameters.ParamByName('@MitarbeiterNr').Value := aMitarbeiterNr;
+    prcIU.Parameters.ParamByName('@GLIMS_MitarbeiterNr').Value := aGLIMS_MitarbeiterNr;
+    prcIU.Parameters.ParamByName('@Menge').Value := aMenge;
+    prcIU.Parameters.ParamByName('@Einzelpreis').Value := aEinzelpreis;
+    prcIU.Parameters.ParamByName('@RabattPreis').Value := aRabattPreis;
+    prcIU.Parameters.ParamByName('@GesamtNetto').Value := aGesamtNetto;
+    prcIU.Parameters.ParamByName('@GesamtBrutto').Value := aGesamtBrutto;
+    prcIU.Parameters.ParamByName('@RabattProzentNeu').Value := aRabattProzentNeu;
+    prcIU.Parameters.ParamByName('@MwstPrz').Value := aMwstPrz;
 
-  prcIU.ExecProc;
-  result := prcIU.Parameters.ParamByName('@ReturnID').Value;
+    prcIU.ExecProc;
+    result := prcIU.Parameters.ParamByName('@ReturnID').Value;
+  except
+    on E: Exception
+     do raise ELadisException.CreateFmt('TPerformanceInfoData.SpeicherPerfAnalyse'+#13#10+'%s',[E.Message]);
+  end;
 end;
 
 class function TPerformanceInfoData.StaticAlleLoeschen(aConnection: TAdoConnection; aPI: Int64; const aBenutzer: string): Boolean;
@@ -1735,6 +1741,8 @@ end;
 
 
 end.
+
+
 
 
 

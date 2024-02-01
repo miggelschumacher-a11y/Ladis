@@ -67,7 +67,6 @@ type
       fPaketListe: TPrognose.TPaketList;
       fLadisMitarbeiterNr: Integer;
       fProtokoll: TProtokoll;
-      fLaeuftAlsServerTask: Boolean;
     procedure AddInfo(const aText: string);
     procedure BestimmePaketeFuerAuftragszeilen(aPaNr: Integer);
     function HoleAnalyseAuftragIndex(aAnalyseNr: Integer; aAuftragAnalysenListe, aIgnorelist: TStringlistEx): Integer;
@@ -99,11 +98,10 @@ type
     procedure PreiseErmitteln(aProbe: ProbenType; aKunde: KundenType; var AnzahlPAs, AnzahlPos: Integer; var Endbetrag: real; var PaNrStl, BuchStl: TStringlistEx);
     class procedure StaticDoPrognose(aProbe: TProbe; aLadisMitarbeiterNr: Integer; aPrognoseSaveFn: TPrognoseSaveFn = nil); overload; static;
     class procedure StaticDoPrognose(aAnalysen: TStringlistEx; aInfo: TStringlistEx = nil); overload; static;
-    class procedure StaticDoPrognoseAktuellerMonat(aServerTask: Boolean = true); static;
+    class procedure StaticDoPrognoseAktuellerMonat; static;
     class procedure StaticDoPrognoseZeitraum(aVonDatum: TDateTime; aBisDatum: TDateTime = 0); static;
     property LadisMitarbeiterNr: Integer read fLadisMitarbeiterNr write fLadisMitarbeiterNr;
     property Protokoll: TProtokoll read fProtokoll;
-    property LaeuftAlsServerTask: Boolean read fLaeuftAlsServerTask write fLaeuftAlsServerTask;
   end;
 
 implementation
@@ -129,8 +127,8 @@ begin
                                    ,30 // TageZurueck
                                    , 10000 // MaxProtZeilen
                                    ,uqfTag
-                                   ,' --- Import-Start' // HeaderSuffix,
-                                   ,' --- Import-Ende' // FooterSuffix
+                                   ,' --- Start-Prognose-Check' // HeaderSuffix,
+                                   ,' --- End-Prognose-Check' // FooterSuffix
                                    ,TEmail.TEmailTyp.Prognose
                                    ,'Fehler bei Prognose-Check');
 end;
@@ -400,27 +398,27 @@ begin
 
           if mProbe.LoadProbe(mPiStr)
           then begin
-            mEvalData := TEvalData.Create;
+//            mEvalData := TEvalData.Create;
             try
               GetKunde(mProbe.LadisProbe.KundenNummer0, mKusatz);
               mProbe.KundenListe.Add(TKunde.Create(mKusatz));
               // Vor der Prognose die Daten synchronisieren
-              mEvalData.Probe.LadisProbe := mProbe.LadisProbe;
-              mEvalData.Probe.KundenListe.Add(TKunde.Create(mKuSatz));
+//              mEvalData.Probe.LadisProbe := mProbe.LadisProbe;
+//              mEvalData.Probe.KundenListe.Add(TKunde.Create(mKuSatz));
 
-              if not LaeuftAlsServerTask
-              then SendMessage(Application.MainFormHandle, cOnEvalDB_Call, Integer(mEvalData), 0);
+  //            if not LaeuftAlsServerTask
+    //          then SendMessage(Application.MainFormHandle, cOnEvalDB_Call, Integer(mEvalData), 0);
 
               if Application.Terminated
               then exit;
 
-              Application.ProcessMessages;
+      //        Application.ProcessMessages;
               // Jetzt die Prognose durchfuehren.
               DoPrognose(mProbe,
                          true // aDoProtokoll
                         );
             finally
-              mEvalData.Free;
+        //      mEvalData.Free;
             end;
           end;
 
@@ -1275,7 +1273,7 @@ begin
   end;
 end;
 
-class procedure TPrognose.StaticDoPrognoseAktuellerMonat(aServerTask: Boolean = true);
+class procedure TPrognose.StaticDoPrognoseAktuellerMonat;
 var
   mPrognose: TPrognose;
   mVonDatum, mBisDatum: TDateTime;
@@ -1291,7 +1289,6 @@ begin
     mBisDatum := EncodeDateTime(mYear, mMonth, mDay, mHour, 59, 59, 999);
     mTage := Abs(mInifile.ReadInteger('Prognose','TageZurueckPrognoseCheck',38));
     mVonDatum := IncDay(mBisDatum, -mTage);
-    mPrognose.LaeuftAlsServerTask := aServerTask;
     mPrognose.DoPrognoseZeitraum(mVonDatum,
                                  mBisDatum,
                                  false// aShowProgressBar

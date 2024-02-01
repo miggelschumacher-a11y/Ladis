@@ -15,7 +15,6 @@ type
   TBasisThread = class(TThread)
   private
     fEvent: THandle;
-    fSendInfo: Boolean;
   protected
     fStatus: TThreadStatus;
     procedure ExecutePrim; virtual; abstract;
@@ -27,7 +26,6 @@ type
     procedure Execute; override;
     procedure SuspendWork;
     property Status: TThreadStatus read fStatus;
-    property SendInfo: Boolean read fSendInfo write fSendInfo;
   end;
 
 
