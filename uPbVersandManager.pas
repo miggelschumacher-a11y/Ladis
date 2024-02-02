@@ -26,6 +26,7 @@ type
   private
     fVersandCheckListe: TBasisList<TFehlerType>;
   public
+    //1 Es wird nur die Prüfberichts-Nummer gebraucht.
     constructor Create(const aPbMitVersion: string); overload;
     destructor Destroy; override;
     property VersandCheckListe: TBasisList<TFehlerType> read fVersandCheckListe write fVersandCheckListe;
@@ -93,6 +94,7 @@ type
       fPbVersandDB: TPbVersandDB;
       fVersandDatasetDB: TDataSet;
       fArbeitDataset: TDataSet;
+      //1 Die Eintraege sind die Dateinamen der versendete Dateien
       fAbschlussMitarbeiterNr: TStringList;
       fArchivOrdner: string;
       fEmailTemplateDE: string;
@@ -108,6 +110,7 @@ type
       fBackupVersandList: TPbVersandListe;
       fVersandZeitPunkte: TStringList;
       fMsgWin: THandle;
+      //1 Die Eintraege sind die Dateinamen der versendete Dateien
       fVersendeteDateien: TStringList;
       fAnzMails: Integer;
       fAfterSentChecked: Boolean;
@@ -166,6 +169,7 @@ type
     Dateien, deren Namen einen Wert aus �aIgnorieren� enthalten, werden nicht in die Liste aufgenommen.
     }
     procedure ErstelleDateiListe(const aOrdner, aSuchPrefix, aDateiTyp: string; aDateiListe: TStringList; aIgnorFn: TIgnorFn = nil);
+    //1 Sucht im Ordner nach Dateien, in deren Namen die PI auftaucht
     {{
     procedure SuchePiDateien.
     aOrdner, aPI, aDateiListe, aInfoListe.
@@ -225,6 +229,7 @@ type
     procedure ExtractDateien(const aOrdner: string; aDateiListe: TStringList; aExtractFn: TExtractFn; aInfoListe: TStringList; aFormularTyp: TFormularTyp; aZusatzDatenCheckFn: TZusatzDatenCheckFn = nil);
     procedure ExtractPBausExcel(const aDatei: string; aPbListe: TStringListEx; aDateiIndex, aDateiAnz: Integer; out aKundeNr: Integer; out aAbgebrochen: Boolean); overload;
     procedure ExtractPBundPIausExcel(const aDatei: string; aPbListe, aPiListe: TStringListEx; aDateiIndex, aDateiAnz: Integer; out aKundeNr: Integer; out aAbgebrochen: Boolean); overload;
+    //1 Delegate-Methode, die in "DateiExtractPB" aufgerufen wird.
     procedure ExtractPBundPIausPDF(const aDatei: string; aPbListe, aPiListe: TStringListEx; aDateiIndex, aDateiAnz: Integer; out aKundeNr: Integer; out aAbgebrochen: Boolean);
     {{
     Delegate-Methode, die in "DateiExtractPB" aufgerufen wird.
@@ -246,7 +251,11 @@ type
     PB wird aus dem Dateinamen extrahiert
     }
     procedure ExtractPBundPIausWirkstoff(const aDatei: string; aPbListe, aPiListe: TStringListEx; aDateiIndex, aDateiAnz: Integer; out oKundeNr: Integer; out aAbgebrochen: Boolean);
+    //1 Delegate-Methode, die in "DateiExtractPB" aufgerufen wird.
     procedure ExtractPBausXml(const aDatei: string; aPbListe: TStringListEx; aDateiIndex, aDateiAnz: Integer; out aKundeNr: Integer; out aAbgebrochen: Boolean);
+    //1 Delegate-Methode, die in "DateiExtractPB" aufgerufen wird.
+    procedure ExtractPBundPIausCsv(const aDatei: string; aPbListe, aPiListe: TStringListEx; aDateiIndex, aDateiAnz: Integer; out oKundeNr: Integer; out aAbgebrochen: Boolean);
+    //1 Delegate-Methode, die in "DateiExtractPB" aufgerufen wird.
     procedure ExtractPBundPIausXml(const aDatei: string; aPbListe, aPiListe: TStringListEx; aDateiIndex, aDateiAnz: Integer; out oKundeNr: Integer; out aAbgebrochen: Boolean);
     {{
     <summary>TPbVersandManager.SucheZusatzDateien
@@ -277,12 +286,18 @@ type
     die hier ins Archiv "aArchivOrdner" verschoben werden.
     }
     procedure VerschiebeInArchiv(aDateiListe: TStringList; const aArchivOrdner: string);
+    //1 Pr�ft, ob der Archiv-Ordner vorhanden bzw. gesetzt ist
     function PruefeArchivOrdner(out aArchivOrdner: string): Boolean; overload;
+    //1 Laden des E-Mail-Templates je nach Sprache.
     function LadeEmailTemplate(aRemoveTags: array of string; aSprache: TSprache): string;
     function GetVersandListe: TPbVersandListe;
+    //1 Laden des E-Mail-Templates je nach Sprache.
     function IsWirkstoffliste(const aDateiname: string): Boolean;
+    //1 Prueft, ob der Dateiname bei der Suche nach Wirkstoff-Listen ignoriert wird.
     function IgnorBeiSucheWirkstofflisten(const aDateiname: string): Boolean;
+    //1 Prueft, ob es ich bei dem Dateinamen um eine Wirkstoff-Liste handelt.
     function IsAI(const aDateiname: string): Boolean;
+    //1 Prueft, ob der Dateiname bei der Suche nach AI-Listen ignoriert wird.
     function IgnorBeiSucheAI(const aDateiname: string): Boolean;
     {{
     Delegate-Methode, die bei der Suche nach PB-PDF verwendet wird.
@@ -318,6 +333,7 @@ type
     }
     procedure PruefeKundenAenderung(aDeleteData: TPbVersandListe; aNeuKundeNr, aAltKundeNr: Integer; const aPbNr: string; out oKundeNr: Integer; aVersandListe: TPbVersandListe);
     function GetKomplettTimeInfo: string;
+    //1 Sammelt alles Dateien aus dem Ordner in die Liste
     procedure ErstelleOrdnerDateiliste(const aOrdner: string; aDateiliste: TStringList);
     {{
     Prueft, ob es in der Versandliste A-Versionen gibt.
@@ -394,7 +410,9 @@ type
     Client-Dataset vorbelegt, sonst werden Standard-Werte verwendet.
     }
     procedure FuelleVersandListe(aStatus: array of TPbVersandStatus; aMitarbeiterNr: Array of Integer; aVersandListe: TPbVersandListe);
+    //1 Pr�ft, ob der Archiv-Ordner vorhanden bzw. gesetzt ist
     function PruefeArchivOrdner: Boolean; overload;
+    //1 Laedt die Versand-Daten aus der DB und kopiert sie in das Client-Dataset fuer die Formular-Ansicht.
     function LadeVersandDaten(aPbVersandStatus: array of TPbVersandStatus; aLockType: TADOLockType; aMitarbeiterNr: Array of Integer): Boolean; overload;
     procedure DbDataToDataset(aStatus: array of TPbVersandStatus; aDateiListe: TStringList);
     {{
@@ -416,6 +434,7 @@ type
     sondern gibt sie nur weiter.
     }
     procedure OrdnerDurchsuchen(const aOrdner: string; aMitInfo: Boolean = false);
+    //1 Siehe "OrdnerDurchsuchen"
     {{
     procedure StaticOrdnerDurchsuchen.
     aOrdner, aInfoListe.
@@ -442,11 +461,13 @@ type
     procedure SucheAI_Dateien(const aOrdner: string; aInfoListe: TStringList);
     procedure DoBrukerDateien;
     procedure SucheWirkstoffDateien(const aOrdner: string; aInfoListe: TStringList);
+    procedure SucheCsvDateien(aInfoListe: TStringList);
     procedure SucheXmlDateien(aInfoListe: TStringList);
     function ExcelDatenCheck(const aDatei: string; aPbListe: TStringList): Boolean;
     function AI_DatenCheck(const aDatei: string; aPbListe: TStringList): Boolean;
     function BrukerDatenCheck(const aDatei: string; aPbListe: TStringList): Boolean;
     function WirkstoffDatenCheck(const aDatei: string; aPbListe: TStringList): Boolean;
+    function CsvDatenCheck(const aDatei: string; aPbListe: TStringList): Boolean;
     function XmlDatenCheck(const aDatei: string; aPbListe: TStringList): Boolean;
     function IsDateiInListe(const aDatei: string): Boolean;
     procedure DurchsuchenAbbrechen(Sender: TObject);
@@ -464,10 +485,12 @@ type
     function IsPbInListe(aPbListe: TStringList): Boolean;
     class function StaticGetLocalOUT: string; static;
     procedure SetzeStatusAfterSent(aVersendeteDateien: TStringList);
+    //1 Achtung! Nicht Thread-Safe!
     procedure CheckFormDatasets(aDateiListe: TStringList);
     function IsPbPDF(const aDatei: string): Boolean;
     class procedure StaticFuelleVersandListe(aConnection: TAdoConnection; aStatus: array of TPbVersandStatus; aMitarbeiterNr: Array of Integer; aVersandListe: TPbVersandListe); static;
     function GetDuration: string;
+    //1 Loescht  die Dateien aus dem Lokal-Out-Ordner, wenn sie nicht in der DB vorhanden sind.
     procedure CleanLokalOut;
     procedure ShowFehler(aOwner: TComponent);
     procedure onDestroyFehlerForm(aSender: TObject);
@@ -481,6 +504,7 @@ type
     }
     function FindBrukerPDF(aPI: Int64; const aBrukerOrdner: string; out aKomplettDateiname: string): Boolean; overload;
     function FindBrukerPDF(const aBrukerOrdner: string; aDateiListe: TStringList; aWdhLevel: array of string): Boolean; overload;
+    //1 Gibt den Dateinamen des Bruker-PDFs zurück.
     class function StaticFindBrukerPDF(aConnection: TAdoConnection; aPI: Int64; out aKomplettDateiname: string): Boolean; static;
     function CheckAI(aPruefsatz: PruefType; aKundeNr, aMitarbeiterNr: Integer): Boolean;
     class function StaticCheckAI(aConnection: TAdoConnection; aPruefsatz: PruefType; aKundeNr, aMitarbeiterNr: Integer): Boolean;
@@ -499,12 +523,14 @@ type
     }
     property VersandDtl: TDataSet read GetVersandDtl;
     property VersandMst: TDataSet read GetVersandMst;
+    //1 Versandliste der PB, die jeweils in einewr eigenen Mail versendet werden
     {{
     Property EinzelEmailVersandListe is read / write, at run time only.
     }
     property EinzelEmailVersandListe: TStringListEx read fEinzelEmailVersandListe write fEinzelEmailVersandListe;
     property VersandDatasetDB: TDataSet read fVersandDatasetDB;
     property ArbeitDataset: TDataSet read fArbeitDataset;
+    //1 Liste mit den Zugriffs-Nr. der Kollegen deren versendete PB-PDF abgeschlossen werden sollen.
     property AbschlussMitarbeiterNr: TStringList read fAbschlussMitarbeiterNr write fAbschlussMitarbeiterNr;
     property ArchivOrdner: string read fArchivOrdner write fArchivOrdner;
     property EmailTemplateDE: string read fEmailTemplateDE write fEmailTemplateDE;
@@ -538,8 +564,8 @@ implementation
 uses uPDF, uPruefsatz, Calls, uShowPDF, System.IOUtils, Sonstig, Excel_TLB,
   JclStrings, Druck1, dPerformanceInfo, uKonfig, Vcl.Menus,
   JclFileUtils, System.DateUtils, uEmailDB, Funktion, uDatei, uKunde, uString,
-  uEMail, uMitarbeiterOrdner, uConvertDatum, JvDataSource, uAnalyseDB,
-  uBrukerPDF, uKundeEx, dSyncDB, uZusatzInfoPDF, bemerkung;
+  uEMail, uMitarbeiterOrdner, uConvertDatum, JvDataSource, uAnalyseDB, TypInfo,
+  uBrukerPDF, uKundeEx, dSyncDB, uZusatzInfoPDF, bemerkung, CsvReader, uExportCSV;
 
 const
   cDummyKundeNr = -1;
@@ -549,6 +575,7 @@ const
 {
 ************************************************************************************************************************************************************************************************************************************************** TVersandCheck ***************************************************************************************************************************************************************************************************************************************************
 }
+//1 Es wird nur die Prüfberichts-Nummer gebraucht.
 constructor TVersandCheck.Create(const aPbMitVersion: string);
 begin
 //  inherited Create(TProbenAnalyse.StaticGetPB(aPbMitVersion),
@@ -1152,6 +1179,7 @@ begin
   end;
 end;
 
+//1 Achtung! Nicht Thread-Safe!
 procedure TPbVersandManager.CheckFormDatasets(aDateiListe: TStringList);
 var
   mOrgMstFiltered: Boolean;
@@ -1413,6 +1441,7 @@ begin
 //  end;
 end;
 
+//1 Loescht  die Dateien aus dem Lokal-Out-Ordner, wenn sie nicht in der DB vorhanden sind.
 procedure TPbVersandManager.CleanLokalOut;
 var
   mDateiListe: TStringList;
@@ -1453,6 +1482,11 @@ begin
   finally
     mDateiListe.Free;
   end;
+end;
+
+function TPbVersandManager.CsvDatenCheck(const aDatei: string; aPbListe: TStringList): Boolean;
+begin
+  result := not IsDateiInListe(aDatei) and IsPbInListe(aPbListe);
 end;
 
 procedure TPbVersandManager.DbDataToDataset(aStatus: array of TPbVersandStatus; aDateiListe: TStringList);
@@ -1994,7 +2028,8 @@ Dateien, deren Namen einen Wert aus �aIgnorieren� enthalten, werden nicht in
 procedure TPbVersandManager.ErstelleDateiListe(const aOrdner, aSuchPrefix, aDateiTyp: string; aDateiListe: TStringList; aIgnorFn: TIgnorFn = nil);
 var
   mSuchRec : TSearchRec;
-  s1, s2, mSuchOrdner: string;
+  s1, s2: string;
+  mSuchOrdner: string;
   mDateiHandle: THandle;
   mPbVersand: TPbVersand;
   mCheckLastWriteTimeResult: TEqualResult;
@@ -2195,6 +2230,7 @@ begin
   end;
 end;
 
+//1 Sammelt alles Dateien aus dem Ordner in die Liste
 procedure TPbVersandManager.ErstelleOrdnerDateiliste(const aOrdner: string; aDateiliste: TStringList);
 var
   mSuchRec: TSearchRec;
@@ -2557,6 +2593,7 @@ begin
   end;
 end;
 
+//1 Delegate-Methode, die in "DateiExtractPB" aufgerufen wird.
 procedure TPbVersandManager.ExtractPBausXml(const aDatei: string; aPbListe: TStringListEx; aDateiIndex, aDateiAnz: Integer; out aKundeNr: Integer; out aAbgebrochen: Boolean);
 var
   mDummy: TStringListEx;
@@ -2620,6 +2657,45 @@ begin
            fProgressbarData.Info := Format('Prüfe Datei "%s" --- %d/%d',[mNurDatei, aDateiIndex + 1, aDateiAnz]);
            SendMessage(Application.MainFormHandle, cOnProgressbar, Integer(TProgressbarAction.pbaProgress), Integer(fProgressbarData));
          end);
+end;
+
+//1 Delegate-Methode, die in "DateiExtractPB" aufgerufen wird.
+procedure TPbVersandManager.ExtractPBundPIausCsv(const aDatei: string; aPbListe, aPiListe: TStringListEx; aDateiIndex, aDateiAnz: Integer; out oKundeNr: Integer; out aAbgebrochen: Boolean);
+var
+  I, k: Integer;
+  mPiNummer: Int64;
+  mPruefSatzIndex: Integer;
+  s, mNurDatei: string;
+  mAbgebrochen: Boolean;
+  mPiListe: TStringList;
+  mPbListe: TStringList;
+  mCsvReader: TCsvReader;
+begin
+  oKundeNr := cDummyKundeNr;
+  mNurDatei := TPath.GetFileName(aDatei);
+
+  DoInfo(procedure
+         begin
+           fProgressbarData.Info := Format('Prüfe Datei "%s" --- %d/%d',[mNurDatei, aDateiIndex + 1, aDateiAnz]);
+           SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaProgress), Integer(fProgressbarData));
+         end);
+
+  mCsvReader := TCsvReader.Create(nil);
+  fLockFile.Acquire;
+  try
+    mCsvReader.CommaSeparator := ';';
+    mCsvReader.QuoteDelimiter := ' ';
+    mCsvReader.LoadFromFilename(aDatei);
+    // Kopfzeile überspringen
+    for I := 1 to mCsvReader.Linescount - 1
+    do begin
+      aPiListe.Add(mCsvReader.GetValue(GetEnumName(TypeInfo(TExportPbCSV.TSpaltenTitel),Ord(TExportPbCSV.TSpaltenTitel.SampleID)),i));
+      aPbListe.add(mCsvReader.GetValue(GetEnumName(TypeInfo(TExportPbCSV.TSpaltenTitel),Ord(TExportPbCSV.TSpaltenTitel.ReportID)),i));
+    end;//for
+  finally
+    fLockFile.Release;
+    mCsvReader.Free;
+  end;
 end;
 
 procedure TPbVersandManager.ExtractPBundPIausExcel(const aDatei: string; aPbListe, aPiListe: TStringListEx; aDateiIndex, aDateiAnz: Integer; out aKundeNr: Integer; out aAbgebrochen: Boolean);
@@ -2698,6 +2774,7 @@ begin
   end;
 end;
 
+//1 Delegate-Methode, die in "DateiExtractPB" aufgerufen wird.
 procedure TPbVersandManager.ExtractPBundPIausPDF(const aDatei: string; aPbListe, aPiListe: TStringListEx; aDateiIndex, aDateiAnz: Integer; out aKundeNr: Integer; out aAbgebrochen: Boolean);
 const
   cErrorPrefix = 'TPbVersandManager.ExtractPBausPDF' + #13#10;
@@ -2769,6 +2846,7 @@ begin
   end;
 end;
 
+//1 Delegate-Methode, die in "DateiExtractPB" aufgerufen wird.
 procedure TPbVersandManager.ExtractPBundPIausXml(const aDatei: string; aPbListe, aPiListe: TStringListEx; aDateiIndex, aDateiAnz: Integer; out oKundeNr: Integer; out aAbgebrochen: Boolean);
 var
   I, k: Integer;
@@ -3071,6 +3149,7 @@ begin
   result := fVersandData.mtVersandMst;
 end;
 
+//1 Prueft, ob der Dateiname bei der Suche nach AI-Listen ignoriert wird.
 function TPbVersandManager.IgnorBeiSucheAI(const aDateiname: string): Boolean;
 begin
   result := not IsAI(aDateiname);
@@ -3085,11 +3164,13 @@ begin
   result := IsWirkstoffliste(aDateiname) or IsAI(aDateiname);
 end;
 
+//1 Prueft, ob der Dateiname bei der Suche nach Wirkstoff-Listen ignoriert wird.
 function TPbVersandManager.IgnorBeiSucheWirkstofflisten(const aDateiname: string): Boolean;
 begin
   result := not IsWirkstoffliste(aDateiname);
 end;
 
+//1 Prueft, ob es ich bei dem Dateinamen um eine Wirkstoff-Liste handelt.
 function TPbVersandManager.IsAI(const aDateiname: string): Boolean;
 var
   mDummy, mAI, mNurDatei: string;
@@ -3154,6 +3235,7 @@ begin
             and not (SameText(TPath.GetExtension(aDatei),'.XMLS'));
 end;
 
+//1 Laden des E-Mail-Templates je nach Sprache.
 function TPbVersandManager.IsWirkstoffliste(const aDateiname: string): Boolean;
 var
   s: string;
@@ -3203,6 +3285,7 @@ begin
     end;
 end;
 
+//1 Laden des E-Mail-Templates je nach Sprache.
 function TPbVersandManager.LadeEmailTemplate(aRemoveTags: array of string; aSprache: TSprache): string;
   var
     mEmailDB: TEmailDB;
@@ -3243,6 +3326,7 @@ begin
     aDatasource.Dataset := fPbVersandDB.MitarbeitQuery;
 end;
 
+//1 Laedt die Versand-Daten aus der DB und kopiert sie in das Client-Dataset fuer die Formular-Ansicht.
 function TPbVersandManager.LadeVersandDaten(aPbVersandStatus: array of TPbVersandStatus; aLockType: TADOLockType; aMitarbeiterNr: Array of Integer): Boolean;
 begin
   fVersandData.mtAbschluss.EmptyDataSet;
@@ -3594,6 +3678,8 @@ begin
           SucheXmlDateien(mInfoListe);
           // Excel-Dateien suchen
           SucheExcelDateien(mInfoListe);
+          // CSV-Dateien suchen
+          SucheCsvDateien(mInfoListe);
           //DB-Einträge für die Brucker-Dateien werden beim Erzeugen des PDFs erstellt.
           //Siehe Probe2.pas -> CheckBruker
           EvalVersion;
@@ -3823,6 +3909,7 @@ begin
     end;
 end;
 
+//1 Pr�ft, ob der Archiv-Ordner vorhanden bzw. gesetzt ist
 function TPbVersandManager.PruefeArchivOrdner: Boolean;
   var
     mDummy: string;
@@ -3839,6 +3926,7 @@ begin
     end;
 end;
 
+//1 Pr�ft, ob der Archiv-Ordner vorhanden bzw. gesetzt ist
 function TPbVersandManager.PruefeArchivOrdner(out aArchivOrdner: string): Boolean;
 begin
     result := false;
@@ -4632,6 +4720,7 @@ begin
   end;
 end;
 
+//1 Gibt den Dateinamen des Bruker-PDFs zurück.
 class function TPbVersandManager.StaticFindBrukerPDF(aConnection: TAdoConnection; aPI: Int64; out aKomplettDateiname: string): Boolean;
 var
   mPbVersandManager: TPbVersandManager;
@@ -4668,6 +4757,7 @@ begin
     ForceDirectories(result);
 end;
 
+//1 Siehe "OrdnerDurchsuchen"
 {{
 procedure StaticOrdnerDurchsuchen.
 aOrdner, aInfoListe.
@@ -4719,6 +4809,18 @@ begin
     end;
 end;
 
+procedure TPbVersandManager.SucheCsvDateien(aInfoListe: TStringList);
+begin
+    // "ExtractPBausCsv" und "CsvDatenCheck" sind Delegate-Proceduren
+    // fuer das Durchsuchen und Pruefen von XMl-Dateien.
+    SucheZusatzDateien('CSV',
+                       ExtractPBundPIausCsv,
+                       aInfoListe,
+                       '*',
+                       CsvDatenCheck,
+                       TFormularTyp.ftPruefberichtCSV);
+end;
+
 procedure TPbVersandManager.SucheExcelDateien(aInfoListe: TStringList);
 begin
     // "ExtractPBausExcel" und "ExcelDatenCheck" sind Delegate-Proceduren
@@ -4731,6 +4833,7 @@ begin
                        TFormularTyp.ftPruefberichtExcel);
 end;
 
+//1 Sucht im Ordner nach Dateien, in deren Namen die PI auftaucht
 {{
 procedure SuchePiDateien.
 aOrdner, aPI, aDateiListe, aInfoListe.
@@ -4896,16 +4999,16 @@ begin
       mDateiListe.Sorted := true;
       mDateiListe.Duplicates := TDuplicates.dupIgnore;
 
-      for I := 0 to fKundenListe.Count - 1 do
-      begin
-        if fAbbruch then
-          raise EPbVersandAbbruch.Create();
+      for I := 0 to fKundenListe.Count - 1
+      do begin
+        if fAbbruch
+        then raise EPbVersandAbbruch.Create();
 
         mDateiListe.Clear;
         TryStrToInt64(fKundenListe[I], mKundeNr);
-        if (mKundeNr <= 0) then
-          continue;
-        // Excel-Daten werden auch im XML-Ordner abgelegt.
+        if (mKundeNr <= 0)
+        then continue;
+        // Excel- und CSV-Daten werden auch im XML-Ordner abgelegt.
         // Sucht fuer alle Kunden in �fKundenListe� nach Zusatz-Daten
         // im entsprechenden Kunden-Ordner im Ladis -Verzeichnis �..\XMLS\NACH_KUNDEN\KXXXXX�.
         // Zurzeit (15.04.2021) sind das XML- und Excel-Dateien
@@ -4913,25 +5016,23 @@ begin
 
         // Gibt es einen Ordner fuer den Kunden?
         if not DirectoryExists(mKundenOrdner)
-        then
           // Es gibt keinen Ordner fuer den Kunden.
-          continue;
+        then continue;
 
         // Es gibt einen Ordner fuer den Kunden.
         // Alle Dateien des Typs "aDateiTyp" suchen und in "mDateiListe" zurueckgeben
         ErstelleDateiListe(mKundenOrdner, aSuchPrefix, aDateiTyp, mDateiListe, aIgnorFn);
         // Sind Dateien gefunden geworden?
         if (mDateiListe.Count > 0)
-        then
           // Es sind Dateien gefunden geworden
           // Mit der Delegate-Methode �aExtractFn� die Daten aus Dateien extrahieren und
           // mit der Delegate-Methode �aZusatzDatenCheckFn� die Daten pruefen.
-          ExtractDateien(mKundenOrdner,
-                         mDateiListe,
-                         aExtractFn,
-                         aInfoListe,
-                         aFormularTyp,
-                         aZusatzDatenCheckFn);
+        then ExtractDateien(mKundenOrdner,
+                            mDateiListe,
+                            aExtractFn,
+                            aInfoListe,
+                            aFormularTyp,
+                            aZusatzDatenCheckFn);
       end; // for
     finally
       mDateiListe.Free;

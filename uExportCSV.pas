@@ -19,6 +19,25 @@ type
   protected
     function MakeFile: string; override;
   public
+    type
+      TSpaltenTitel = ( SampleID,
+                        ReportID,
+                        ReportDate,
+                        ReportNo,
+                        PaNo,
+                        ClientOrderNo,
+                        AnalysisNo,
+                        AnalysisDescripton,
+                        AnalysisStart,
+                        AnalysisEnd,
+                        ParameterNo,
+                        ParameterName,
+                        ParameterDescripton,
+                        ParameterValue,
+                        ParameterUnits,
+                        Method
+                        );
+
     class procedure StaticDoExport(aExportParameterList: TExportParameterList; aExportKategorie: TExportKategorie; const aDateiname: string = ''); override;
   end;
 

@@ -60,24 +60,6 @@ type
     procedure MakeRow(aZeile: Integer); virtual; abstract;
     procedure PrepExport; virtual; abstract;
   public
-    type
-      TSpaltenTitel = ( SampleID,
-                        ReportID,
-                        ReportDate,
-                        ReportNo,
-                        PaNo,
-                        ClientOrderNo,
-                        AnalysisNo,
-                        AnalysisDescripton,
-                        AnalysisStart,
-                        AnalysisEnd,
-                        ParameterNo,
-                        ParameterName,
-                        ParameterDescripton,
-                        ParameterValue,
-                        ParameterUnits,
-                        Method
-                        );
     constructor Create;
     destructor Destroy; override;
     {{

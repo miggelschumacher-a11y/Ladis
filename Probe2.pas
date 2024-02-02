@@ -3598,7 +3598,10 @@ var
   mCheckFileDelete: TPbVersandDB.TCheckFileDelete;
   // Checkliste für das Löschen der Dateien von der Festplatte
   mCheckFileDeleteListe: TPbVersandDB.TCheckFileDeleteListe;
+  mPbVersandManager : TPbVersandManager;
 begin
+  mPbVersandManager := TPbVersandManager.Create(DataDB.MainCon,
+                                                Main.PbVersandManager.OutOrdner);
   mCheckFileDeleteListe:= TPbVersandDB.TCheckFileDeleteListe.Create;
   try
     // Bruker-Dateien werden nicht von der Festplatte gelöscht, da sie an keinen Kunden gebunden sind.
@@ -3606,6 +3609,7 @@ begin
     mCheckFileDelete := TPbVersandDB.TCheckFileDelete.Create;
     mCheckFileDelete.FormularTyp := TFormularTyp.ftBruker;
     mCheckFileDeleteListe.Add(mCheckFileDelete);
+
     // XML-Dateien werden evtl. nicht gelöscht, weil sie an Kunden gebunden sind.
     mCheckFileDelete := TPbVersandDB.TCheckFileDelete.Create;
     // Die Kundennummer wird auf die Kundennummer aus den Parametern gesetzt.
@@ -3613,14 +3617,28 @@ begin
     mCheckFileDelete.FormularTyp := TFormularTyp.ftPruefberichtXML;
     mCheckFileDeleteListe.Add(mCheckFileDelete);
 
+    // CSV-Dateien werden evtl. nicht gelöscht, weil sie an Kunden gebunden sind.
+    mCheckFileDelete := TPbVersandDB.TCheckFileDelete.Create;
+    // Die Kundennummer wird auf die Kundennummer aus den Parametern gesetzt.
+    mCheckFileDelete.KundePruefNr := aKundeNr;
+    mCheckFileDelete.FormularTyp := TFormularTyp.ftPruefberichtCSV;
+    mCheckFileDeleteListe.Add(mCheckFileDelete);
+
+    // Excel-Dateien werden evtl. nicht gelöscht, weil sie an Kunden gebunden sind.
+    mCheckFileDelete := TPbVersandDB.TCheckFileDelete.Create;
+    // Die Kundennummer wird auf die Kundennummer aus den Parametern gesetzt.
+    mCheckFileDelete.KundePruefNr := aKundeNr;
+    mCheckFileDelete.FormularTyp := TFormularTyp.ftPruefberichtExcel;
+    mCheckFileDeleteListe.Add(mCheckFileDelete);
+
     TryStrToInt64(TPruefsatz.StaticGetPI(aPruefsatz), mPi64);
-    TPbVersandManager.StaticDeleteMitarbeiterDateien( DataDB.MainCon,
-                                                      mPI64,
-                                                      aPruefsatz.ULfd,
-                                                      Zugriff.Nummer,
-                                                      mCheckFileDeleteListe
-                                                      );
+    mPbVersandManager.DeleteMitarbeiterDateieen( mPI64
+                                                ,aPruefsatz.ULfd
+                                                ,Zugriff.Nummer
+                                                ,mCheckFileDeleteListe
+                                                );
   finally
+    mPbVersandManager.Free;
     mCheckFileDeleteListe.Free;
   end;
 end;
