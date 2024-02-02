@@ -3726,24 +3726,24 @@ begin
         // if Ups(Copy(st,j+1,4))=Ups(Strip(BeginnPersonKuerzelBox.Text))
         if Ups(Copy(st, 1, j - 1)) = Ups(Strip(BeginnPersonKuerzelBox.Text))
         then
-          PSatz.Beginn.Wer := ValNr(Copy(st, j + 1, 3));
+          PSatz.Beginn.Wer := ValNr(Copy(st, j + 1, 4));
         // Nummer aus Kürzel rückentwickeln
         // if Ups(Copy(st,j+1,4))=Ups(Strip(EndePersonKuerzelBox.Text))
         if Ups(Copy(st, 1, j - 1)) = Ups(Strip(EndePersonKuerzelBox.Text)) then
-          PSatz.Ende.Wer := ValNr(Copy(st, j + 1, 3));
+          PSatz.Ende.Wer := ValNr(Copy(st, j + 1, 4));
         // Nummer aus Kürzel rückentwickeln
         // MD 05.11.2013 Ende
         // XF 16.06.2014 Beginn
         if Ups(Copy(st, 1, j - 1))
           = Ups(Strip(BeginnPersonImLaborKuerzelBox.Text)) then
-          PSatz.PiInLabor.WerIn := ValNr(Copy(st, j + 1, 3));
+          PSatz.PiInLabor.WerIn := ValNr(Copy(st, j + 1, 4));
         // Nummer aus Kürzel rückentwickeln
         if Ups(Copy(st, 1, j - 1)) = Ups(Strip(EndePersonImLaborKuerzelBox.Text))
         then
-          PSatz.PiInLabor.WerAus := ValNr(Copy(st, j + 1, 3));
+          PSatz.PiInLabor.WerAus := ValNr(Copy(st, j + 1, 4));
         // Nummer aus Kürzel rückentwickeln
         if Ups(Copy(st, 1, j - 1)) = Ups(Strip(PBGenehmKuerzelBox.Text)) then
-          PSatz.PBGenehmigung.Wer := ValNr(Copy(st, j + 1, 3));
+          PSatz.PBGenehmigung.Wer := ValNr(Copy(st, j + 1, 4));
         // Nummer aus Kürzel rückentwickeln
         // XF 16.06.2014 Ende
       end;
