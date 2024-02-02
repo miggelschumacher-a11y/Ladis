@@ -68,8 +68,6 @@ object Main: TMain
         Width = 80
       end>
     SizeGrip = False
-    ExplicitTop = 34
-    ExplicitWidth = 516
   end
   object EndButton: TBitBtn
     Left = 425
@@ -114,8 +112,6 @@ object Main: TMain
       item
         Width = 50
       end>
-    ExplicitTop = 53
-    ExplicitWidth = 516
   end
   object StatusBar1: TJvStatusBar
     Left = 0

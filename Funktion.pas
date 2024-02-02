@@ -572,10 +572,9 @@ uses
 
 function TMain.getCurrentConString:string;
 begin
-  if prpDevMode then
-    result := prpConnectionString02
-  else
-    result := prpConnectionString01;
+  if prpDevMode
+  then result := prpConnectionString02
+  else result := prpConnectionString01;
 end;
 
 procedure TMain.AppException(sender:TObject; E : Sysutils.Exception);
@@ -1424,8 +1423,10 @@ var
   mStartPrognose: Boolean;
   mStartVersandOrdner: Boolean;
   mStartAutoActionThread : Boolean;
+  mEntwicklungsIni: Boolean;
   I: Integer;
 begin
+  mEntwicklungsIni := false;
   mStartEvalDB:= false;
   mStartPrognose:= false;
   mStartVersandOrdner:= false;
@@ -1471,7 +1472,9 @@ begin
       end;//if
 
       if (mnTestDB.Checked)
-      then mCurrEnvironment := 'TestDB'
+      then begin
+        mCurrEnvironment := 'TestDB';
+      end
       else mCurrEnvironment := 'Release';
     end//if
     else begin
@@ -1489,58 +1492,86 @@ begin
       prpDevMode := false;
     end
     else begin
-      // sonst mit Test-DB.
       //currEnvironment := 'TestDB';
-      // Ladis
+      mEntwicklungsIni := Boolean(mIniFile.ReadInteger('TestDB','Entwicklungs-Ini', 0));
+
+      if mEntwicklungsIni
+      then FprpConnectionString02 := mIniFile.ReadString('TestDB','ConnectionString', '')
+      else begin
+        // Test_Ladis
+        FprpConnectionString02 := 'Provider=SQLOLEDB.1;Password=Winter2015!;Persist Security Info=True;User ID=ladis;Initial';
+        FprpConnectionString02 := FprpConnectionString02 + ' Catalog=Test_Ladis;Data Source=EDEUBREAPP003\SQLBRE03;Use Procedure for Prepare=1;Auto Translate=True;Packet Size=4096;Workstation ID=ESEBREPC041;Use Encryption for Data=False;Tag with column collation when possible=False';
+      end;
+
       FprpConnectionString01 := 'Provider=SQLOLEDB.1;Password=Winter2015!;Persist Security Info=True;User ID=ladis;Initial';
       FprpConnectionString01 := FprpConnectionString01 + ' Catalog=Ladis;Data Source=EDEUBREAPP003\SQLBRE03;Use Procedure for Prepare=1;Auto Translate=True;Packet Size=4096;Workstation ID=ESEBREPC041;Use Encryption for Data=False;Tag with column collation when possible=False';
-      // Test_Ladis
-      FprpConnectionString02 := 'Provider=SQLOLEDB.1;Password=Winter2015!;Persist Security Info=True;User ID=ladis;Initial';
-      FprpConnectionString02 := FprpConnectionString02 + ' Catalog=Test_Ladis;Data Source=EDEUBREAPP003\SQLBRE03;Use Procedure for Prepare=1;Auto Translate=True;Packet Size=4096;Workstation ID=ESEBREPC041;Use Encryption for Data=False;Tag with column collation when possible=False';
+
       prpDevMode := true;
     end;
     //
   	// XF, 24.09.2018 Beginn
     // Falls andere Schlüssel in Ladis.ini...
     FprpConnectionString01 := 'Provider=SQLOLEDB.1;Persist Security Info=True';
-    FprpConnectionString02 := 'Provider=SQLOLEDB.1;Persist Security Info=True';
+    if not mEntwicklungsIni
+    then FprpConnectionString02 := 'Provider=SQLOLEDB.1;Persist Security Info=True';
 
     tmpIniKey := Trim(mIniFile.ReadString(mCurrEnvironment,'Password', ''));
     FprpConnectionString01 := FprpConnectionString01 + ';Password='+tmpIniKey;
-    FprpConnectionString02 := FprpConnectionString02 + ';Password='+tmpIniKey;
+
+    if not mEntwicklungsIni
+    then FprpConnectionString02 := FprpConnectionString02 + ';Password='+tmpIniKey;
 
     tmpIniKey := Trim(mIniFile.ReadString(mCurrEnvironment,'User', ''));
     FprpConnectionString01 := FprpConnectionString01 + ';User ID='+tmpIniKey;
-    FprpConnectionString02 := FprpConnectionString02 + ';User ID='+tmpIniKey;
+
+    if not mEntwicklungsIni
+    then FprpConnectionString02 := FprpConnectionString02 + ';User ID='+tmpIniKey;
 
     tmpIniKey := Trim(mIniFile.ReadString(mCurrEnvironment,'InitialCatalog', ''));
-    FprpConnectionString01 := FprpConnectionString01 + ';Initial Catalog='+tmpIniKey;
+
+    if not mEntwicklungsIni
+    then FprpConnectionString01 := FprpConnectionString01 + ';Initial Catalog='+tmpIniKey;
+
     Statusbar2.Panels[1].Text := 'DB: ' + tmpIniKey;
 
     tmpIniKey := Trim(mIniFile.ReadString(mCurrEnvironment,'SecondCatalog', ''));
-    FprpConnectionString02 := FprpConnectionString02 + ';Initial Catalog='+tmpIniKey;
+
+    if not mEntwicklungsIni
+    then FprpConnectionString02 := FprpConnectionString02 + ';Initial Catalog='+tmpIniKey;
 
     tmpIniKey := Trim(mIniFile.ReadString(mCurrEnvironment,'DataSource', ''));
     FprpConnectionString01 := FprpConnectionString01 + ';Data Source='+tmpIniKey;
-    FprpConnectionString02 := FprpConnectionString02 + ';Data Source='+tmpIniKey;
+
+    if not mEntwicklungsIni
+    then FprpConnectionString02 := FprpConnectionString02 + ';Data Source='+tmpIniKey;
 
     FprpConnectionString01 := FprpConnectionString01 + ';Use Procedure for Prepare=1';
-    FprpConnectionString02 := FprpConnectionString02 + ';Use Procedure for Prepare=1';
+
+    if not mEntwicklungsIni
+    then FprpConnectionString02 := FprpConnectionString02 + ';Use Procedure for Prepare=1';
 
     FprpConnectionString01 := FprpConnectionString01 + ';Auto Translate=True';
-    FprpConnectionString02 := FprpConnectionString02 + ';Auto Translate=True';
+    if not mEntwicklungsIni
+    then FprpConnectionString02 := FprpConnectionString02 + ';Auto Translate=True';
 
     FprpConnectionString01 := FprpConnectionString01 + ';Packet Size=4096';
-    FprpConnectionString02 := FprpConnectionString02 + ';Packet Size=4096';
+
+    if not mEntwicklungsIni
+    then FprpConnectionString02 := FprpConnectionString02 + ';Packet Size=4096';
 
     FprpConnectionString01 := FprpConnectionString01 + ';Workstation ID=ESEBREPC041';
-    FprpConnectionString02 := FprpConnectionString02 + ';Workstation ID=ESEBREPC041';
+    if not mEntwicklungsIni
+    then FprpConnectionString02 := FprpConnectionString02 + ';Workstation ID=ESEBREPC041';
 
     FprpConnectionString01 := FprpConnectionString01 + ';Use Encryption for Data=False';
-    FprpConnectionString02 := FprpConnectionString02 + ';Use Encryption for Data=False';
+
+    if not mEntwicklungsIni
+    then FprpConnectionString02 := FprpConnectionString02 + ';Use Encryption for Data=False';
 
     FprpConnectionString01 := FprpConnectionString01 + ';Tag with column collation when possible=False';
-    FprpConnectionString02 := FprpConnectionString02 + ';Tag with column collation when possible=False';
+
+    if not mEntwicklungsIni
+    then FprpConnectionString02 := FprpConnectionString02 + ';Tag with column collation when possible=False';
 
     tmpIniKey := Trim(mIniFile.ReadString(mCurrEnvironment,'DevelopingMode', ''));
     prpDevMode := tmpIniKey = 'true';
