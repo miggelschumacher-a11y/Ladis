@@ -282,7 +282,6 @@ type
     ErzeugeXMLTestImportDaten1: TMenuItem;
     Prognose2: TMenuItem;
     StatusBar1: TJvStatusBar;
-    StatusbarLabel: TJvBehaviorLabel;
     procedure Merke;
     procedure MerkeKeyDown(Sender: TObject; var Key: Word;
                            Shift: TShiftState);
@@ -981,8 +980,8 @@ begin
 
   // Durchsuchen fertig?
   if(Msg.LParam = 1)
-  then StatusbarLabel.Caption := PChar(Msg.WParam)
-  else StatusbarLabel.Caption := 'Durchsuche OUT-Ordner - ' + PChar(Msg.WParam);
+  then Statusbar1.SimpleText := PChar(Msg.WParam)
+  else Statusbar1.SimpleText := 'Durchsuche OUT-Ordner - ' + PChar(Msg.WParam);
 
   if InSendMessage
   then ReplyMessage(1);
@@ -990,12 +989,7 @@ end;
 
 procedure TMain.OnWaitForThreadEnd(var Msg : TMessage);
 begin
-  if(Msg.LParam = 0)
-  then StatusbarLabel.Font.Color := clRed
-  else StatusbarLabel.Font.Color := clBlack;
-
-  StatusbarLabel.Caption := PChar(Msg.WParam);
-  Application.ProcessMessages;
+  Statusbar1.SimpleText := PChar(Msg.WParam);
 
   if InSendMessage
   then ReplyMessage(1);

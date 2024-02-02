@@ -123,6 +123,7 @@ object Main: TMain
         Style = psOwnerDraw
         Width = 50
       end>
+    SimplePanel = True
   end
   object Menu: TMainMenu
     Left = 112
