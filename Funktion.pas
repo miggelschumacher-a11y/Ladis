@@ -113,7 +113,7 @@ uses
   uPbEmailVersand,
   uPbEmailVersandData,uProbe,Probe2,
   uPbVersandManager, uProbenBrow,
-  uAutoAction, uAutoActionThreads
+  uAutoAction, uAutoActionThreads, JvExStdCtrls, JvBehaviorLabel, JvExComCtrls, JvStatusBar
   ;
 
 type
@@ -266,7 +266,6 @@ type
     estExcel1: TMenuItem;
     mnPreise: TMenuItem;
     tmPbVersandOrdner: TJvThreadTimer;
-    StatusBar1: TStatusBar;
     StatusBar2: TStatusBar;
     EvalPerformanceInfo1: TMenuItem;
     mnPruefAuftragsliste: TMenuItem;
@@ -281,6 +280,9 @@ type
     mnVorblaetter: TMenuItem;
     mnProbenabschluss: TMenuItem;
     ErzeugeXMLTestImportDaten1: TMenuItem;
+    Prognose2: TMenuItem;
+    StatusBar1: TJvStatusBar;
+    StatusbarLabel: TJvBehaviorLabel;
     procedure Merke;
     procedure MerkeKeyDown(Sender: TObject; var Key: Word;
                            Shift: TShiftState);
@@ -436,6 +438,7 @@ type
     procedure mnVorblaetterClick(Sender: TObject);
     procedure mnProbenabschlussClick(Sender: TObject);
     procedure ErzeugeXMLTestImportDaten1Click(Sender: TObject);
+    procedure Prognose2Click(Sender: TObject);
   private
     { Private-Deklarationen }
     FprpConnectionString01 : string;
@@ -474,6 +477,7 @@ type
     procedure OnSyncOutOrdner (var Msg : TMessage);message cOnSyncOutOrdner;
     procedure OnAfterShow (var Msg : TMessage);message cOnAfterShow;
     procedure OnPbVersandInfo (var Msg : TMessage);message cOnPbVersandInfo;
+    procedure OnWaitForThreadEnd(var Msg : TMessage);message cWaitForThreadEnd;
     procedure OnShowProbe (var Msg : TMessage);message cOnShowProbe;
     procedure ShowProbe (const aPI: string;
                                aUlfd: integer;
@@ -521,6 +525,7 @@ type
     fRepair            : boolean;                                               //MS 01.06.2023
     fVisioImport       : boolean;                                               //MS 05.07.2023
     fOhneBefund        : boolean;                                               //MS 03.01.2024
+    fPrognose          : boolean;                                               //MS 01.02.2024
     procedure ThreadBeenden(aThread : TBasisThread);
     class procedure LogEvent(const aLog : string);
     function CheckUniqueUser:Boolean;
@@ -567,10 +572,9 @@ uses
 
 function TMain.getCurrentConString:string;
 begin
-  if prpDevMode then
-    result := prpConnectionString02
-  else
-    result := prpConnectionString01;
+  if prpDevMode
+  then result := prpConnectionString02
+  else result := prpConnectionString01;
 end;
 
 procedure TMain.AppException(sender:TObject; E : Sysutils.Exception);
@@ -700,10 +704,11 @@ procedure TMain.OnEvalDB_Call(var Msg : TMessage);
 var
   mEvalData : TEvalData;
 begin
-  // Wenn Ladis mit dem Parameter "/OHNE_BEFUND" gestartet wurde,
-  // läuft es in einem Server-Task, in dem die Procedure "DoOhneBefund" aus Probe4.pas aufgerufen wird.
+  // Wenn Ladis mit dem Parameter "/OHNE_BEFUND" order "/PROGNOSE" gestartet wurde,
+  // läuft es in einem Server-Task, in dem die Procedure "DoOhneBefund" aus Probe4.pas
+  // oder "StaticDoPrognoseAktuellerMonat" aus Funktion.pas aufgerufen wird.
   // Der Thread "fEvalDB" ist dort nicht initialisert.
-  if fOhneBefund
+  if ( fOhneBefund or fPrognose)
   and not Assigned(fEvalDB)
   then exit;
 
@@ -951,8 +956,10 @@ end;
 
 procedure TMain.OnSyncOutOrdner (var Msg : TMessage);
 begin
-  if Assigned(PbVersandOrdner)
-  and (WaitForSingleObject(fPbVersandManager.DurchsuchenLaeuftEvent, 0) = WAIT_OBJECT_0)
+  if not Assigned(PbVersandOrdner)
+  then exit;
+
+  if (WaitForSingleObject(fPbVersandManager.DurchsuchenLaeuftEvent, 0) = WAIT_OBJECT_0)
     // Keine Ordner durchsuchen, wenn das Versand-Formular geoeffnet ist.
   and not TPbVersandForm.StaticInstanceIsActive
   then PbVersandOrdner.ContinueWork;
@@ -969,14 +976,31 @@ end;
 
 procedure TMain.OnPbVersandInfo (var Msg : TMessage);
 begin
+  if not Assigned(fPbVersandOrdner)
+  then exit;
+
   // Durchsuchen fertig?
   if(Msg.LParam = 1)
-  then StatusBar1.SimpleText := PChar(Msg.WParam)
-  else StatusBar1.SimpleText := 'Durchsuche OUT-Ordner - ' + PChar(Msg.WParam);
+  then StatusbarLabel.Caption := PChar(Msg.WParam)
+  else StatusbarLabel.Caption := 'Durchsuche OUT-Ordner - ' + PChar(Msg.WParam);
 
-  if InSendMessage then
-    ReplyMessage(1);
+  if InSendMessage
+  then ReplyMessage(1);
 end;
+
+procedure TMain.OnWaitForThreadEnd(var Msg : TMessage);
+begin
+  if(Msg.LParam = 0)
+  then StatusbarLabel.Font.Color := clRed
+  else StatusbarLabel.Font.Color := clBlack;
+
+  StatusbarLabel.Caption := PChar(Msg.WParam);
+  Application.ProcessMessages;
+
+  if InSendMessage
+  then ReplyMessage(1);
+end;
+
 
 procedure TMain.OnShowKunde(var Msg : TMessage);
 var
@@ -1391,7 +1415,7 @@ var
   mFilePath : string;
   mIniFile : TIniFile;
   //
-  mCurrEnvironment : string;
+  mServer,mDB,mCurrEnvironment : string;
   tmpIniKey : string;
   mOrgHandlerSelecTestDB: TNotifyEvent;
   mOrgHandlerSelecProduktionDB: TNotifyEvent;
@@ -1399,8 +1423,11 @@ var
   mStartPrognose: Boolean;
   mStartVersandOrdner: Boolean;
   mStartAutoActionThread : Boolean;
+  mEntwicklungsIni: Boolean;
   I: Integer;
 begin
+  mServer := '';
+  mEntwicklungsIni := false;
   mStartEvalDB:= false;
   mStartPrognose:= false;
   mStartVersandOrdner:= false;
@@ -1413,6 +1440,7 @@ begin
   mIniFile := TIniFile.Create(mFilePath);
   mCurrEnvironment := 'TestDB';
   try
+
     if not aInit
     then begin
       for I := 0 to Screen.FormCount - 1
@@ -1446,7 +1474,9 @@ begin
       end;//if
 
       if (mnTestDB.Checked)
-      then mCurrEnvironment := 'TestDB'
+      then begin
+        mCurrEnvironment := 'TestDB';
+      end
       else mCurrEnvironment := 'Release';
     end//if
     else begin
@@ -1464,58 +1494,96 @@ begin
       prpDevMode := false;
     end
     else begin
-      // sonst mit Test-DB.
       //currEnvironment := 'TestDB';
-      // Ladis
+      mEntwicklungsIni := Boolean(mIniFile.ReadInteger('TestDB','Entwicklungs-Ini', 0));
+
+      if mEntwicklungsIni
+      then begin
+        FprpConnectionString02 := mIniFile.ReadString('TestDB','ConnectionString', '');
+        mServer := JclStrings.StrAfter('Data Source=',FprpConnectionString02);
+        mServer := JclStrings.StrBefore(';',mServer);
+        mDB := JclStrings.StrAfter('Initial Catalog=',FprpConnectionString02);
+        mDB := JclStrings.StrBefore(';',mDB);
+      end
+      else begin
+        // Test_Ladis
+        FprpConnectionString02 := 'Provider=SQLOLEDB.1;Password=Winter2015!;Persist Security Info=True;User ID=ladis;Initial';
+        FprpConnectionString02 := FprpConnectionString02 + ' Catalog=Test_Ladis;Data Source=EDEUBREAPP003\SQLBRE03;Use Procedure for Prepare=1;Auto Translate=True;Packet Size=4096;Workstation ID=ESEBREPC041;Use Encryption for Data=False;Tag with column collation when possible=False';
+      end;
+
       FprpConnectionString01 := 'Provider=SQLOLEDB.1;Password=Winter2015!;Persist Security Info=True;User ID=ladis;Initial';
       FprpConnectionString01 := FprpConnectionString01 + ' Catalog=Ladis;Data Source=EDEUBREAPP003\SQLBRE03;Use Procedure for Prepare=1;Auto Translate=True;Packet Size=4096;Workstation ID=ESEBREPC041;Use Encryption for Data=False;Tag with column collation when possible=False';
-      // Test_Ladis
-      FprpConnectionString02 := 'Provider=SQLOLEDB.1;Password=Winter2015!;Persist Security Info=True;User ID=ladis;Initial';
-      FprpConnectionString02 := FprpConnectionString02 + ' Catalog=Test_Ladis;Data Source=EDEUBREAPP003\SQLBRE03;Use Procedure for Prepare=1;Auto Translate=True;Packet Size=4096;Workstation ID=ESEBREPC041;Use Encryption for Data=False;Tag with column collation when possible=False';
+
       prpDevMode := true;
     end;
     //
   	// XF, 24.09.2018 Beginn
     // Falls andere Schlüssel in Ladis.ini...
     FprpConnectionString01 := 'Provider=SQLOLEDB.1;Persist Security Info=True';
-    FprpConnectionString02 := 'Provider=SQLOLEDB.1;Persist Security Info=True';
+    if not mEntwicklungsIni
+    then FprpConnectionString02 := 'Provider=SQLOLEDB.1;Persist Security Info=True';
 
     tmpIniKey := Trim(mIniFile.ReadString(mCurrEnvironment,'Password', ''));
     FprpConnectionString01 := FprpConnectionString01 + ';Password='+tmpIniKey;
-    FprpConnectionString02 := FprpConnectionString02 + ';Password='+tmpIniKey;
+
+    if not mEntwicklungsIni
+    then FprpConnectionString02 := FprpConnectionString02 + ';Password='+tmpIniKey;
 
     tmpIniKey := Trim(mIniFile.ReadString(mCurrEnvironment,'User', ''));
     FprpConnectionString01 := FprpConnectionString01 + ';User ID='+tmpIniKey;
-    FprpConnectionString02 := FprpConnectionString02 + ';User ID='+tmpIniKey;
+
+    if not mEntwicklungsIni
+    then FprpConnectionString02 := FprpConnectionString02 + ';User ID='+tmpIniKey;
 
     tmpIniKey := Trim(mIniFile.ReadString(mCurrEnvironment,'InitialCatalog', ''));
-    FprpConnectionString01 := FprpConnectionString01 + ';Initial Catalog='+tmpIniKey;
-    Statusbar2.Panels[1].Text := 'DB: ' + tmpIniKey;
+
+    if not mEntwicklungsIni
+    then begin
+      FprpConnectionString01 := FprpConnectionString01 + ';Initial Catalog='+tmpIniKey;
+      mDB := tmpIniKey;
+    end;
 
     tmpIniKey := Trim(mIniFile.ReadString(mCurrEnvironment,'SecondCatalog', ''));
-    FprpConnectionString02 := FprpConnectionString02 + ';Initial Catalog='+tmpIniKey;
+
+    if not mEntwicklungsIni
+    then FprpConnectionString02 := FprpConnectionString02 + ';Initial Catalog='+tmpIniKey;
 
     tmpIniKey := Trim(mIniFile.ReadString(mCurrEnvironment,'DataSource', ''));
     FprpConnectionString01 := FprpConnectionString01 + ';Data Source='+tmpIniKey;
-    FprpConnectionString02 := FprpConnectionString02 + ';Data Source='+tmpIniKey;
+
+    if not mEntwicklungsIni
+    then begin
+      FprpConnectionString02 := FprpConnectionString02 + ';Data Source='+tmpIniKey;
+      mServer := tmpIniKey;
+    end;//ifhen
 
     FprpConnectionString01 := FprpConnectionString01 + ';Use Procedure for Prepare=1';
-    FprpConnectionString02 := FprpConnectionString02 + ';Use Procedure for Prepare=1';
+
+    if not mEntwicklungsIni
+    then FprpConnectionString02 := FprpConnectionString02 + ';Use Procedure for Prepare=1';
 
     FprpConnectionString01 := FprpConnectionString01 + ';Auto Translate=True';
-    FprpConnectionString02 := FprpConnectionString02 + ';Auto Translate=True';
+    if not mEntwicklungsIni
+    then FprpConnectionString02 := FprpConnectionString02 + ';Auto Translate=True';
 
     FprpConnectionString01 := FprpConnectionString01 + ';Packet Size=4096';
-    FprpConnectionString02 := FprpConnectionString02 + ';Packet Size=4096';
+
+    if not mEntwicklungsIni
+    then FprpConnectionString02 := FprpConnectionString02 + ';Packet Size=4096';
 
     FprpConnectionString01 := FprpConnectionString01 + ';Workstation ID=ESEBREPC041';
-    FprpConnectionString02 := FprpConnectionString02 + ';Workstation ID=ESEBREPC041';
+    if not mEntwicklungsIni
+    then FprpConnectionString02 := FprpConnectionString02 + ';Workstation ID=ESEBREPC041';
 
     FprpConnectionString01 := FprpConnectionString01 + ';Use Encryption for Data=False';
-    FprpConnectionString02 := FprpConnectionString02 + ';Use Encryption for Data=False';
+
+    if not mEntwicklungsIni
+    then FprpConnectionString02 := FprpConnectionString02 + ';Use Encryption for Data=False';
 
     FprpConnectionString01 := FprpConnectionString01 + ';Tag with column collation when possible=False';
-    FprpConnectionString02 := FprpConnectionString02 + ';Tag with column collation when possible=False';
+
+    if not mEntwicklungsIni
+    then FprpConnectionString02 := FprpConnectionString02 + ';Tag with column collation when possible=False';
 
     tmpIniKey := Trim(mIniFile.ReadString(mCurrEnvironment,'DevelopingMode', ''));
     prpDevMode := tmpIniKey = 'true';
@@ -1559,7 +1627,7 @@ begin
 
 //    if (mStartAutoActionThread = true)
 //    then fAutoActionThread := TAutoActionThread.Create(Zugriff.Nummer);
-
+     Statusbar2.Panels[1].Text := 'DB: ' + mServer + '\' + mDB;
   finally
     mIniFile.Free;
   end;
@@ -1868,7 +1936,7 @@ var i,j : integer;
           if (PCListe[j].Belegt=1) and
               (not (Exp_Daten or FTP_Daten or FTP_Transfer or IMPORT_GLIMS
                     or INAUS_Dateien or XML_PBEXPORT or XML_PBEXPALL or LAFAKTU_BUCHUNG or fLafaktuExport or fEvalPA
-                    or XML_PDFBATCH or SENDTAGPINACHDB or fTagesstatistikInDB or fRepair or fVisioImport or fOhneBefund )) //XF 30.09.2016
+                    or XML_PDFBATCH or SENDTAGPINACHDB or fTagesstatistikInDB or fRepair or fVisioImport or fOhneBefund or fPrognose )) //XF 30.09.2016
           then
             begin
               FileClose(fh); fh:=0;
@@ -2094,6 +2162,7 @@ begin
         fEvalPA := false;
         fRepair := false;
         fVisioImport := false;
+        fPrognose := false;
         fOhneBefund := false;
         FIXPARA_PREIS_KUNDE := false;
         AUTO_ACTION := false;
@@ -2127,7 +2196,7 @@ begin
             if st='/REPARATUR' then fRepair:= True;                             //MS 01.06.2023
             if st='/VISIO_IMPORT' then fVisioImport:= True;                     //MS 05.07.2023
             if st='/OHNE_BEFUND' then fOhneBefund := True;                      //MS 03.01.2024
-
+            if st='/PROGNOSE' then fPrognose := True;                           //MS 01.02.2024
 
 //XF 17.12.2014 Beginn
             if st='/UPLOAD-IO-LAB' then INAUS_Dateien := True;
@@ -2181,6 +2250,7 @@ begin
                   and not fRepair
                   and not fVisioImport
                   and not fOhneBefund
+                  and not fPrognose
                   and not FIXPARA_PREIS_KUNDE
                   and not CLEAN_RESULTS
                   and not AUTO_ACTION
@@ -2278,6 +2348,7 @@ begin
      not fRepair and
      not fVisioImport and
      not fOhneBefund and
+     not fPrognose and
      (not AUTO_ACTION) and
      (not PAKET_INIT) and
      (not SENDTAGPINACHDB) then
@@ -3068,6 +3139,7 @@ begin
      or fRepair // MS 01.06.2023
      or fVisioImport // MS 05.07.2023
      or fOhneBefund // MS 03.01.2024
+     or fPrognose // MS 01.02.2024
      or (INAUS_Dateien)
      or (XML_PBEXPORT)
      or (XML_PDFBATCH)
@@ -3075,8 +3147,8 @@ begin
      or (AUTO_ACTION)
      or (PAKET_INIT)
      or (CLEAN_RESULTS)
-     or (SENDTAGPINACHDB) then
-    begin
+     or (SENDTAGPINACHDB)
+  then begin
       Legitimation:=998;                                                        // Meine Benutzernummer für den Anfang
       found:= False;
       if FileExists(NormDirVz+'PERSON.DES')
@@ -3099,8 +3171,7 @@ begin
         end;
       if not found then Clear(Zugriff,Sizeof(Zugriff));
     end
-  else
-    begin
+  else begin
 //MD 07.05.2012 Ende
       Application.CreateForm(TPasswort,Passwort);
       try
@@ -3174,7 +3245,7 @@ begin
   if (not Exp_Daten) and (not FTP_Daten) and (not FTP_Transfer) and (not INAUS_Dateien) and
      (not XML_PBEXPORT) and (not XML_PDFBATCH) and (not SENDTAGPINACHDB)
      and (not IMPORT_GLIMS) and (not LAFAKTU_BUCHUNG) and not fTagesstatistikInDB and not fLafaktuExport
-     and not fEvalPA and not fRepair and not fVisioImport and not fOhneBefund then
+     and not fEvalPA and not fRepair and not fVisioImport and not fOhneBefund and not fPrognose then
   begin
     if (Legitimation=-1) and (Passwort.Zugriff.Nummer=0) then
     begin
@@ -3192,8 +3263,7 @@ begin
       exit;
     end;
   end;
-
-
+  
   //XF 07.04.2015 Ende
   Menu.Items.Enabled:=false;
   ProgrammiererHilfsroutinen1.Visible:= CheckZugriff(199);   //MD 27.09.2011
@@ -3471,6 +3541,15 @@ begin
     exit;
   end;  //if
 
+  if fPrognose
+  then begin
+    TPrognose.StaticDoPrognoseAktuellerMonat();
+    Close;
+    Application.Terminate;
+    exit;
+  end;  //if
+
+
   if LAFAKTU_BUCHUNG then
   begin
     TLafaktuManager.StaticAuswertWirtschaftsprueferDB(true, // AUTO-RUN
@@ -3600,65 +3679,83 @@ begin
       end;
   //XF 08.05.2015
   //if z=0
-  if (z=0) or (STOP_BEFEHL)
-    then
-      begin                     // Beenden des Programms mit komplettem Abschluß
-        try        //XF
-          Cursor:=crHourGlass;
-          Application.CreateForm(TStartAnzeige,StartInfo);
-          StartInfo.Label2.Caption:=gx('77:Datenbank wird geschlossen...');
-          StartInfo.Show;
-          Application.ProcessMessages;
-          NetUnlock(-1,-1,-1);
-          JobList[0].Active:=0;
-          Application.OnHint:=nil;
-          Fix.Load;
-          for i:=1 to 10 do
-            Fix.Fixdata.Statistik[i]:=Fix.Fixdata.Statistik[i]+FStatistik[i];
-          Fix.Save;
-          //if Assigned(Hintergrund) then Hintergrund.Close;
-          //FreeAndNil(Hintergrund);
-          PrintFilesLoeschen;  // neu ab 2.9.04
-          CloseFiles;     // Gegenstück zu openfiles
-          fUnAssignAll;   // alle restlichen Dateien schließen
-          StopPCnr;       // auf jeden Fall den aktuellen PC aus der Liste austragen
+  try
+    if (z=0) or (STOP_BEFEHL)
+      then
+        begin                     // Beenden des Programms mit komplettem Abschluß
+          try        //XF
+            Cursor:=crHourGlass;
+            Application.CreateForm(TStartAnzeige,StartInfo);
+            StartInfo.Label2.Caption:=gx('77:Datenbank wird geschlossen...');
+            StartInfo.Show;
+            Application.ProcessMessages;
+            NetUnlock(-1,-1,-1);
+            JobList[0].Active:=0;
+            Application.OnHint:=nil;
+            Fix.Load;
+            for i:=1 to 10 do
+              Fix.Fixdata.Statistik[i]:=Fix.Fixdata.Statistik[i]+FStatistik[i];
+            Fix.Save;
+            //if Assigned(Hintergrund) then Hintergrund.Close;
+            //FreeAndNil(Hintergrund);
+            PrintFilesLoeschen;  // neu ab 2.9.04
+            CloseFiles;     // Gegenstück zu openfiles
+            fUnAssignAll;   // alle restlichen Dateien schließen
+            StopPCnr;       // auf jeden Fall den aktuellen PC aus der Liste austragen
 
-          {if Assigned(KommProt)
-            then
-              begin
-                KommProt.SaveToFile(NetDirVz+'Komm'+Stri(PcNr)+'.txt');  //## merken
-                KommProt.Free;
-              end;}
-          StartInfo.Free;
-          Cursor:=crDefault;
-          Action:=caFree;
-        except      //XF
-          exit;     //XF
-        end;        //XF
-      end
-    else
-      begin
-        Action:=caNone;
-        for i:=1 to 100 do
-          if JobList[i].Active>0 then JobList[i].Focus;
-      end;
+            {if Assigned(KommProt)
+              then
+                begin
+                  KommProt.SaveToFile(NetDirVz+'Komm'+Stri(PcNr)+'.txt');  //## merken
+                  KommProt.Free;
+                end;}
+            StartInfo.Free;
+            Cursor:=crDefault;
+            Action:=caFree;
+          except      //XF
+            exit;     //XF
+          end;        //XF
+        end
+      else
+        begin
+          Action:=caNone;
+          for i:=1 to 100 do
+            if JobList[i].Active>0 then JobList[i].Focus;
+        end;
+  finally
+    fPbVersandManager.DurchsuchenAbbrechen(nil);
+    fLogUserData.UnlogUser();
 
+    if Assigned(fPbVersandOrdner)
+    then ThreadBeenden(fPbVersandOrdner);
+
+    if Assigned(fPbEmailVersand)
+    then ThreadBeenden(fPbEmailVersand);
+
+    if Assigned(fEvalDB)
+    then ThreadBeenden(fEvalDB);
+
+    if Assigned(fPrognoseDB)
+    then ThreadBeenden(fPrognoseDB);
+
+    if Assigned(fPbVersandManager)
+    then FreeAndNil(fPbVersandManager);
+
+    if Assigned(fAutoActionThread)
+    then ThreadBeenden(fAutoActionThread);
+  end;//finally
 
   // Timer, in dem der Thread "fPbVersandOrdner" gestartet wird, auf jeden Fall abschalten.
   tmPbVersandOrdner.Enabled := false;
   // Bei Beenden des Threads in "OnDestroy" haengt sich das Programm auf!?
   // Abbruch -> PB-Ordner-Durchsuchen
-  fPbVersandManager.DurchsuchenAbbrechen(nil);
-  if Assigned(fPbVersandOrdner)
-  then ThreadBeenden(fPbVersandOrdner);
-
-  if Assigned(fPbEmailVersand)
-  then ThreadBeenden(fPbEmailVersand);
 end;
 
 procedure TMain.FormCloseQuery(Sender: TObject; var CanClose: Boolean);
 begin
   CanClose := true;
+
+
   if Assigned(fPbEmailVersand)
   and (fPbEmailVersand.MailList.Count > 0)
   then begin
@@ -3845,19 +3942,6 @@ begin  // beim Abschluss dieser Hauptmaske sind bereits alle anderen Komponenten
        // nur noch "lokale" Funktionen stehen zur Verfügung, um Update zu erkennen
 
 //  fLogUserData.LoeschePcName(SysInfo.Computername);
-  fLogUserData.UnlogUser();
-
-  if Assigned(fEvalDB)
-  then ThreadBeenden(fEvalDB);
-
-  if Assigned(fPrognoseDB)
-  then ThreadBeenden(fPrognoseDB);
-
-  if Assigned(fPbVersandManager)
-  then FreeAndNil(fPbVersandManager);
-
-  if Assigned(fAutoActionThread)
-  then ThreadBeenden(fAutoActionThread);
 
   sh:=ExcludeTrailingBackslash(ExtractFilePath(ParamStr(0)));
   ChDir(sh);
@@ -4228,23 +4312,23 @@ begin
     exit;
   end;
 
-  if not CheckUniqueUser then
-    exit;
+  if not CheckUniqueUser
+  then exit;
 
   repeat
-    if not InputQuery('Wieviel Monate zurück?', 'Monate', mMonateStr) then
-      exit;
+    if not InputQuery('Wieviel Monate zurück?', 'Monate', mMonateStr)
+    then exit;
 
     mAnzahlMonate := ValI(mMonateStr);
 
-    if ((mAnzahlMonate > 12)or(mAnzahlMonate < 0)) then
-    begin
+    if ((mAnzahlMonate > 12)or(mAnzahlMonate < 0))
+    then begin
       LadisMessage('Anzahl der Monate muss zwischen 0 und 12 sein!');
       continue;
     end;
 
-    if not StrIsDigit(mMonateStr) then
-    begin
+    if not StrIsDigit(mMonateStr)
+    then begin
       LadisMessage('Eingabe ist keine Zahl!');
       continue;
     end;
@@ -4256,6 +4340,11 @@ begin
   DecodeDate(mVonDatum, mJahr, mMonat, mTag);
   mVonDatum := EncodeDate(mJahr, mMonat, 1);
   TPrognose.StaticDoPrognoseZeitraum(mVondatum);
+end;
+
+procedure TMain.Prognose2Click(Sender: TObject);
+begin
+  TPrognose.StaticDoPrognoseAktuellerMonat();
 end;
 
 procedure TMain.Programmtest1Click(Sender: TObject);
@@ -19906,6 +19995,7 @@ initialization
 //  TMain.StaticLaborLib :=  LoadPackage('LaborPackage.bpl');
 //  if(TMain.StaticLaborLib <= 0)
 //  then raise ELadisException.Create('Package "LaborPackage.bpl" konnte nicht geladen werden!');
+
 //  RegisterClass(TLaborManager);
 
 

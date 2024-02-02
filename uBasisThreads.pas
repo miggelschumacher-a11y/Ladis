@@ -63,18 +63,16 @@ end;
 
 procedure TBasisThread.DoTerminate;
 begin
-  ContinueWork;
+  SuspendWork;
 end;
 
 procedure TBasisThread.Execute;
 begin
-  while not Terminated do
-  begin
+  while not Terminated
+  do begin
     if ( WaitForSingleObject( fEvent, INFINITE) = WAIT_OBJECT_0)
-    and not Terminated then
-    begin
-      ExecutePrim;
-    end;
+    and not Terminated
+    then ExecutePrim;
   end;
 end;
 

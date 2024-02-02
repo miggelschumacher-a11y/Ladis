@@ -16,8 +16,8 @@ type
                         vbkGefrierschrank,
                         vbkHandelsanalytik,
                         vbkHandel_Peroxid,
-                        vbkHandel_Wasseraktivität,
-                        vbkHandel_Partikelgröße,
+                        vbkHandel_Wasseraktivitaet,
+                        vbkHandel_Partikelgroeße,
                         vbkHandel_Sulfit
                         );
 const
@@ -28,12 +28,11 @@ const
                             'Sensorik',
                             'Gefrierschrank',
                             'Handelsanalytik',
-                            'Handel-Peroxid',
-                            'Handel-Wasseraktivität',
-                            'Handel-Partikelgröße',
-                            'Handel-Sulfit'
+                            'Handel_Peroxid',
+                            'Handel_Wasseraktivität',
+                            'Handel_Partikelgröße',
+                            'Handel_Sulfit'
                         );
-
 type
 
   {{
