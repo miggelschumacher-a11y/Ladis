@@ -150,10 +150,10 @@ begin
   qrProbe.Close;
   qrProbe.Parameters.ParamByName('PINr').Value := FPiStr;
   qrProbe.Open;
-  if(qrProbe.IsEmpty)then
-    qrProbe.Insert()
-  else
-    qrProbe.Edit();
+
+  if(qrProbe.IsEmpty)
+  then qrProbe.Insert()
+  else qrProbe.Edit();
 
   qrProbe['PiNr'] := FPiStr;
   qrProbe['PIDat'] := StaticFormatDatum(FProbe.PIDat);

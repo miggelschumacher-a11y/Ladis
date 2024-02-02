@@ -1415,7 +1415,7 @@ var
   mFilePath : string;
   mIniFile : TIniFile;
   //
-  mCurrEnvironment : string;
+  mServer,mDB,mCurrEnvironment : string;
   tmpIniKey : string;
   mOrgHandlerSelecTestDB: TNotifyEvent;
   mOrgHandlerSelecProduktionDB: TNotifyEvent;
@@ -1426,6 +1426,7 @@ var
   mEntwicklungsIni: Boolean;
   I: Integer;
 begin
+  mServer := '';
   mEntwicklungsIni := false;
   mStartEvalDB:= false;
   mStartPrognose:= false;
@@ -1439,6 +1440,7 @@ begin
   mIniFile := TIniFile.Create(mFilePath);
   mCurrEnvironment := 'TestDB';
   try
+
     if not aInit
     then begin
       for I := 0 to Screen.FormCount - 1
@@ -1496,7 +1498,13 @@ begin
       mEntwicklungsIni := Boolean(mIniFile.ReadInteger('TestDB','Entwicklungs-Ini', 0));
 
       if mEntwicklungsIni
-      then FprpConnectionString02 := mIniFile.ReadString('TestDB','ConnectionString', '')
+      then begin
+        FprpConnectionString02 := mIniFile.ReadString('TestDB','ConnectionString', '');
+        mServer := JclStrings.StrAfter('Data Source=',FprpConnectionString02);
+        mServer := JclStrings.StrBefore(';',mServer);
+        mDB := JclStrings.StrAfter('Initial Catalog=',FprpConnectionString02);
+        mDB := JclStrings.StrBefore(';',mDB);
+      end
       else begin
         // Test_Ladis
         FprpConnectionString02 := 'Provider=SQLOLEDB.1;Password=Winter2015!;Persist Security Info=True;User ID=ladis;Initial';
@@ -1530,9 +1538,10 @@ begin
     tmpIniKey := Trim(mIniFile.ReadString(mCurrEnvironment,'InitialCatalog', ''));
 
     if not mEntwicklungsIni
-    then FprpConnectionString01 := FprpConnectionString01 + ';Initial Catalog='+tmpIniKey;
-
-    Statusbar2.Panels[1].Text := 'DB: ' + tmpIniKey;
+    then begin
+      FprpConnectionString01 := FprpConnectionString01 + ';Initial Catalog='+tmpIniKey;
+      mDB := tmpIniKey;
+    end;
 
     tmpIniKey := Trim(mIniFile.ReadString(mCurrEnvironment,'SecondCatalog', ''));
 
@@ -1543,7 +1552,10 @@ begin
     FprpConnectionString01 := FprpConnectionString01 + ';Data Source='+tmpIniKey;
 
     if not mEntwicklungsIni
-    then FprpConnectionString02 := FprpConnectionString02 + ';Data Source='+tmpIniKey;
+    then begin
+      FprpConnectionString02 := FprpConnectionString02 + ';Data Source='+tmpIniKey;
+      mServer := tmpIniKey;
+    end;//ifhen
 
     FprpConnectionString01 := FprpConnectionString01 + ';Use Procedure for Prepare=1';
 
@@ -1615,7 +1627,7 @@ begin
 
 //    if (mStartAutoActionThread = true)
 //    then fAutoActionThread := TAutoActionThread.Create(Zugriff.Nummer);
-
+     Statusbar2.Panels[1].Text := 'DB: ' + mServer + '\' + mDB;
   finally
     mIniFile.Free;
   end;
