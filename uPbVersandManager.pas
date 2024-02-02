@@ -1502,6 +1502,7 @@ begin
   VersandDatasetDB.Filtered := false;
   fPbVersandDB.LadeVersandDaten(aStatus, TADOLockType.ltOptimistic,Zugriff.Nummer);
 
+  fVersandData.PbVersandListe.Clear;
   mVersion := TVersion.Create;
   mSuchListe := TPbVersandListe.Create;
   mOrgFiltered := VersandMst.Filtered;
@@ -1531,29 +1532,33 @@ begin
         aDateiListe.Add(VersandDatasetDB.FieldByName('NurDatei').AsString);
         mVersion.PbVersion := TPbVersand.StaticGetVersion(VersandDatasetDB.FieldByName('PB').AsString);
 
-        fVersandData.FuelleDatasets(
-          VersandDatasetDB.FieldByName('KomplettDatei').AsString,
-          VersandDatasetDB.FieldByName('KundeNr').AsInteger,
-          VersandDatasetDB.FieldByName('KundeName').AsString,
-          TPbVersandStatus(VersandDatasetDB.FieldByName('Status').AsInteger),
-          Integer(mEigeneMail),
-          VersandDatasetDB.FieldByName('PI').AsLargeInt,
-          TPbVersand.StaticGetPB(VersandDatasetDB.FieldByName('PB').AsString),
-          VersandDatasetDB.FieldByName('PB').AsString,
-          VersandDatasetDB.FieldByName('AnalyseNr').AsInteger,
-          VersandDatasetDB.FieldByName('AnalyseName').AsString,
-           '', // Bemerkung PB-Wesen
-          Integer(mOk),
-          '', // Bemerkung
-          VersandDatasetDB.FieldByName('Ulfd').AsInteger,
-          fPbVersandDB.Genehmigt(TPbVersand.StaticGetPB(VersandDatasetDB.FieldByName('PB').AsString),
-                                 mVersion.PbVersionInt),
-          TFormularTyp(VersandDatasetDB.FieldByName('FormularTyp').AsInteger)
-          );
+        fVersandData.PbVersandListe.Add(TPbVersand.Create(
+                                            VersandDatasetDB.FieldByName('KomplettDatei').AsString,
+                                            IntToStr(TPbVersand.StaticGetPB(VersandDatasetDB.FieldByName('PB').AsString)),//IntToStr(mPruefSatz.PruefberichtNr) + Trim(aPbVersion),
+                                            VersandDatasetDB.FieldByName('PI').AsLargeInt,
+                                            VersandDatasetDB.FieldByName('AnalyseNr').AsString,
+                                            VersandDatasetDB.FieldByName('AnalyseName').AsString,
+                                            0, // DatasetRowID
+                                            VersandDatasetDB.FieldByName('KundeNr').AsInteger,
+                                            VersandDatasetDB.FieldByName('KundeName').AsString,
+                                            mEigeneMail,
+                                            TPbVersandStatus(VersandDatasetDB.FieldByName('Status').AsInteger),
+                                            mOk,
+                                            VersandDatasetDB.FieldByName('Ulfd').AsInteger,
+                                            '', // mBemerkungPI.Text,
+                                            '', // BemerkungPbWesen
+                                            0,// DbID
+                                            '', // TimeStamp
+                                            TFormularTyp(VersandDatasetDB.FieldByName('FormularTyp').AsInteger),
+                                            false, // Dummy-Version
+                                            0, // PaNr,
+                                            '' //Portal-Notizen
+                                             ));
         mSuchListe.Clear;
       end; // if
       VersandDatasetDB.Next;
     end; // while
+    fVersandData.VersandlisteToDataset;
   finally
     mVersion.Free;
     mSuchListe.Free;

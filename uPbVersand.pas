@@ -116,10 +116,17 @@ type
         function Compare(const aPbVersand1, aPbVersand2: IPbVersand): Integer; override;
       end;
 
+      TSortPbFormularTypDatei = class(TComparer<IPbVersand>)
+        function Compare(const aPbVersand1, aPbVersand2: IPbVersand): Integer; override;
+      end;
+
+
     function FindPB(const aPbMitVersion: string; aFindList: TPbVersandListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
     function FindDatei(const aDatei: string; aFindList: TPbVersandListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
     function FindPbKundeFormularTypDatei(const aDatei: string; aKundeNr: LongWord; aFormularTyp: TFormularTyp; const aPBmitVersion: string; aFindList: TPbVersandListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
     procedure SortDatei;
+    procedure SortPbKundeFormularTypDatei;
+    procedure SortPbFormularTypDatei;
   end;
 
 
@@ -353,6 +360,16 @@ begin
   Sort((TComparer<IProbenAnalyse>(TPbVersandListe.TSortDatei.Create)));
 end;
 
+procedure TPbVersandListe.SortPbFormularTypDatei;
+begin
+  Sort((TComparer<IProbenAnalyse>(TPbVersandListe.TSortPbFormularTypDatei.Create)));
+end;
+
+procedure TPbVersandListe.SortPbKundeFormularTypDatei;
+begin
+  Sort((TComparer<IProbenAnalyse>(TPbVersandListe.TSortPbKundeFormularTypDatei.Create)));
+end;
+
 {
 ***************************************************************************************************************************************************************************************************************************************** TPbVersandListe.TSortBrukerFehlt *****************************************************************************************************************************************************************************************************************************************
 }
@@ -375,8 +392,8 @@ end;
 function TPbVersandListe.TSortKundeNrEineMail.Compare(const aPbVersand1, aPbVersand2: IPbVersand): Integer;
 begin
   result := aPbVersand1.KundeNr - aPbVersand1.KundeNr;
-  if (result = 0) then
-    result := Integer(aPbVersand1.EigeneMail) - Integer(aPbVersand2.EigeneMail);
+  if (result = 0)
+  then result := Integer(aPbVersand1.EigeneMail) - Integer(aPbVersand2.EigeneMail);
 end;
 
 {
@@ -397,5 +414,18 @@ begin
   end; //if
 end;
 
+
+{ TPbVersandListe.TSortPbFormularTypDatei }
+
+function TPbVersandListe.TSortPbFormularTypDatei.Compare(const aPbVersand1, aPbVersand2: IPbVersand): Integer;
+begin
+  result := CompareStr(aPbVersand1.PbMitVersion, aPbVersand2.PbMitVersion);
+  if(result = 0)
+  then begin
+    result := Integer(aPbVersand1.FormularTyp) - Integer(aPbVersand2.FormularTyp);
+    if(result = 0)
+    then  result := CompareStr(aPbVersand1.NurDateiname,aPbVersand2.NurDateiname);
+  end; //if
+end;
 
 end.
