@@ -19903,11 +19903,10 @@ initialization
   CoInitializeEx(nil,COINIT_MULTITHREADED);
   gProgrammStartZeitpunkt := now;
 
-  TMain.StaticLaborLib :=  LoadPackage('LaborPackage.bpl');
-  if(TMain.StaticLaborLib <= 0)
-  then raise ELadisException.Create('Package "LaborPackage.bpl" konnte nicht geladen werden!');
-
-  RegisterClass(TLaborManager);
+//  TMain.StaticLaborLib :=  LoadPackage('LaborPackage.bpl');
+//  if(TMain.StaticLaborLib <= 0)
+//  then raise ELadisException.Create('Package "LaborPackage.bpl" konnte nicht geladen werden!');
+//  RegisterClass(TLaborManager);
 
 
 //  gPrintPDF := TPrintPDF.Create;
@@ -19916,8 +19915,8 @@ initialization
 finalization
   // Uninitialize Exception tracking
 //  gPrintPDF.Free;
-  UnregisterClass(TLaborManager);
-  UnloadPackage(TMain.StaticLaborLib);
+//  UnregisterClass(TLaborManager);
+//  UnloadPackage(TMain.StaticLaborLib);
   JclStopExceptionTracking;
   CoUnInitialize();
 
