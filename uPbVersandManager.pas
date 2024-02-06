@@ -543,6 +543,11 @@ type
     property MailList: TList<TMailItem> read fMailList;
     property BrukerOrdner: string read fBrukerOrdner;
     property PbVersandFehler: IFehler read fPbVersandFehler;
+    property SyncData: TSyncData read fSyncData;
+    {{
+    Field fProbeData.
+    }
+    property VersandData: TVersandData read fVersandData;
   end;
 
   TVersion = class(TObject)
@@ -4078,7 +4083,6 @@ var
   mFehlerInfo: TStringList;
   mPbNrText: string;
   mProbe: TProbe;
-//  mAktuellerGenehmigt: Boolean;
   mAlleOk: Boolean;
   mPtrVersandCheck: TVersandCheck;
   mPtrPruefSatz: TPruefSatz;
@@ -4095,19 +4099,18 @@ begin
   mAlleOk := true;
   mID := aDataset.FieldByName('ID').AsInteger;
   aDataset.DisableControls;
+  mFehlerInfo:= TStringList.Create;
   try
     mProbe:= TProbe.Create;
-    mFehlerInfo:= TStringList.Create;
     try
       aDataset.First;
       while not aDataset.Eof
       do begin
         try
           mFehlerInfo.Clear;
+          fSyncData.LadeProbe(aDataset.FieldByname('PI').AsLargeInt, []);
           mPtrVersandCheck := aSucheVersandCheckFn(aDataset,aVersandCheckList);
           // Wurde schon geprüft, ob die Probe per PB-Nr geladen werden konnte?
-          // Wenn das der Fall ist, wurde auch die Genehmigung schon geprüft.
-          // Daher gibt es nichts weiter zu tun.
           if (mPtrVersandCheck.VersandCheckListe.IndexOf(fhlPIperPBladen) < 0)
           then begin
             // Es wurde noch nicht geprüft, ob die Probe per PB-Nr geladen werden kann.
@@ -4118,7 +4121,13 @@ begin
               // Die Probe konnte per PB-Nr geladen werden.
               // Vermerk für das Prüfen des Ladens per PB-Nr in Versand-Check eintragen.
               mPtrVersandCheck.VersandCheckListe.add(fhlPIperPBladen);
+            end;//if
+          end;//if
 
+          // Wenn die PI per PB geladen werden konnte, gibt es dafür einen Eintrag in "fhlPIperPBladen"
+          // und die Genehmigung kann geprüft werden.
+          if (mPtrVersandCheck.VersandCheckListe.IndexOf(fhlPIperPBladen) > -1)
+          then begin
               // Jetzt die Genehmigung prüfen.
               if(aPruefeEineGenehmigungFn(mProbe))
               then mPtrVersandCheck.Genehmigt := true
@@ -4137,11 +4146,9 @@ begin
 //              TSyncData.StaticLadeNotizenProbenAnalyse();
               if (Assigned(aSucheVersandNotizenFn))
               then aSucheVersandNotizenFn(aDataset.FieldByname('PI').AsLargeInt,
-                                          aDataset.FieldByname('Ulfd').AsLargeInt);
-            end;//if
+                                          aDataset.FieldByname('Ulfd').AsInteger);
 
-          end;//if
-
+          end; //if
 //          aProbe: TProbe;
 //                                             aVersandCheck: TVersandCheck;
 //                                             const aPbNrText: string
