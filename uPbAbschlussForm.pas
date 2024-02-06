@@ -5,7 +5,7 @@ interface
 uses
   Winapi.Windows, Winapi.Messages, System.SysUtils, System.Variants, System.Classes, Vcl.Graphics, uPbVersandManager,Typen,
   Vcl.Controls, Vcl.Forms, Vcl.Dialogs, uVersandData, Vcl.DBCtrls, JvDBControls, Vcl.Grids, Vcl.DBGrids, JvExDBGrids, JvDBGrid, JvDBUltimGrid, Vcl.StdCtrls, Vcl.Buttons, JvExButtons, JvBitBtn, Vcl.ExtCtrls, JvExExtCtrls, JvExtComponent, JvPanel, Data.DB, JvDataSource,
-  uPbVersand;
+  dSyncDB,uPbVersand;
 
 type
   TPbAbschlussForm = class(TForm)
@@ -35,7 +35,7 @@ implementation
 
 uses
   Funktion, Sonstig, Calls, uProbe, uFehler, uFehlerMemData, uProbenAnalyse,
-  dSyncDB;
+  uPruefsatz, uException;
 
 {
 ************************************************************************************************************************************************************************************************************************************************* TPbAbschlussForm *************************************************************************************************************************************************************************************************************************************************
@@ -87,20 +87,19 @@ begin
        function(aProbe: TProbe; aVersandCheck: TVersandCheck; const aPbNrText:string):Boolean
        begin
          result := aVersandManager.CheckEinenVersand(
-                        aVersandManager.VersandDatasetDB.FieldByname('PI').AsLargeInt,
-                        aPbNrText,
-                        aVersandManager.VersandDatasetDB.FieldByname('PB').AsString,
-                        aVersandManager.VersandDatasetDB.FieldByname('AnalyseNr').AsInteger,
-                        aVersandManager.VersandDatasetDB.FieldByname('AnalyseName').AsString,
-                        aVersandManager.VersandDatasetDB.FieldByname('KundeNr').AsInteger,
-                        aVersandManager.VersandDatasetDB.FieldByname('KundeName').AsString,
-                        aVersandManager.VersandDatasetDB.FieldByname('NurDatei').AsString,
-                        aVersandManager.VersandDatasetDB.FieldByname('ID').AsInteger,
-                        aVersandManager.VersandDatasetDB.FieldByname('Ulfd').AsInteger,
-                        false, //BrukerFehlt
-                        aProbe,
-                        aVersandCheck
-                        );
+                   aVersandManager.VersandDatasetDB.FieldByname('PI').AsLargeInt,
+                   aPbNrText,
+                   aVersandManager.VersandDatasetDB.FieldByname('PB').AsString,
+                   aVersandManager.VersandDatasetDB.FieldByname('AnalyseNr').AsInteger,
+                   aVersandManager.VersandDatasetDB.FieldByname('AnalyseName').AsString,
+                   aVersandManager.VersandDatasetDB.FieldByname('KundeNr').AsInteger,
+                   aVersandManager.VersandDatasetDB.FieldByname('KundeName').AsString,
+                   aVersandManager.VersandDatasetDB.FieldByname('NurDatei').AsString,
+                   aVersandManager.VersandDatasetDB.FieldByname('ID').AsInteger,
+                   aVersandManager.VersandDatasetDB.FieldByname('Ulfd').AsInteger,
+                   false, //BrukerFehlt
+                   aProbe,
+                   aVersandCheck);
        end,
        // TAddFehlerFn
        procedure(aVersandFehler: IFehler; aFehlerInfo: TStringlist)
@@ -124,10 +123,35 @@ begin
        function(aProbe: TProbe):Boolean
        var
          mLadisProbe: ProbenType;
+         mPruefsatz: TPruefSatz;
        begin
-         // Prüfen, ob die Genehmigung im Portal geändert wurde.
+         // Prüfen, ob die Genehmigungen im Portal geändert wurden.
          mLadisProbe := aProbe.LadisProbe;
-//         TSyncData.StaticSyncGenehmigungPruefAuftraege(mLadisProbe,aVersandManager.VersandDatasetDB.FieldByname('Ulfd').AsInteger);
+//         Es ist möglich, dass die Routine "StaticGenehmigungPruefAuftraege" mehrfach mit den gleichen Parametern aufgerufen wird.
+//         Das bedeutet, dass die gleichen Datensätze aus der Datenbank mehrfach geladen geladen werden müssen.
+//         Daher muss der Parameter "aResetChangeStatus" auf false gesetzt werden.
+//         Damit wird sichergestellt, dass die Daten aus der Datenbank auch mehr als einmal geladen werden können.
+//         Sonst funktioniert das Prüfen der Genehmigungen mit den gleichen Parametern nur beim ersten Aufruf.
+         mPruefsatz:= TPruefSatz.Create;
+         try
+           if not (mPruefsatz.LoadPruefsatz(TPruefsatz.StaticGetPruefKey(mLadisProbe.PIDat,
+                                                                         mLadisProbe.PILfd,
+                                                                         aVersandManager.VersandDatasetDB.FieldByname('Ulfd').AsInteger)))
+           then raise ELadisException.CreateFmt('TPbVersandManager.PruefeDateiGenehmigungen'+#13#10+'PI%s - Ulfd: %d'+#13#10+'Analyse-Nr: %d - Analysename: %s'+#13#10+'Konnte Proben-Analyse nicht aus Ladis-Daten laden!',
+                                                [aVersandManager.VersandDatasetDB.FieldByname('PI').AsString,
+                                                 aVersandManager.VersandDatasetDB.FieldByname('Ulfd').AsInteger,
+                                                 aVersandManager.VersandDatasetDB.FieldByname('AnalyseNr').AsInteger,
+                                                 aVersandManager.VersandDatasetDB.FieldByname('AnalyseName').AsString]);
+
+           aVersandManager.SyncData.GenehmigungPruefauftrag(mLadisProbe,
+                                                            mPruefsatz,
+                                                            false,// aResetChangeStatus -> Die Daten kommen aus der DB. Daher ist ein Update nicht nötig.
+                                                            true // Probe speichern
+                                                            );
+         finally
+           mPruefsatz.Free;
+         end;
+
          aProbe.LadisProbe := mLadisProbe;
          result := aProbe.Genehmigt(aVersandManager.VersandDatasetDB.FieldByname('Ulfd').AsInteger);
        end,
@@ -198,6 +222,7 @@ begin
         end; // if
       end;//for
     end;
+
     mPbAbschlussForm.ShowModal;
   finally
     mIgnorList.Free;
@@ -210,6 +235,9 @@ end;
 {$R *.dfm}
 
 end.
+
+
+
 
 
 

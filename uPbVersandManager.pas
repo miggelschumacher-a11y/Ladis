@@ -6,7 +6,7 @@ uses
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs,
   uProbe, Typen, uVersandData, SyncObjs,
   Data.DB, uInfoTextManager,
-  outlook2000,
+  outlook2000,    dSyncDB,
   // Outlook_TLB,
   ComObj, ActiveX, variants, uProbenAnalyse,
   uPbVersand, uStringlistEx, JvThreadTimer,
@@ -134,6 +134,7 @@ type
       fRedFlag: TMemoryStream;
       fArchivEmailAdressen: TStringList;
       fConnection: TAdoConnection;
+      fSyncData: TSyncData;
     {{
     GetVersandDtl is the read access method of the VersandDtl property.
     }
@@ -546,6 +547,11 @@ type
     property MailList: TList<TMailItem> read fMailList;
     property BrukerOrdner: string read fBrukerOrdner;
     property PbVersandFehler: IFehler read fPbVersandFehler;
+    property SyncData: TSyncData read fSyncData;
+    {{
+    Field fProbeData.
+    }
+    property VersandData: TVersandData read fVersandData;
   end;
 
   TVersion = class(TObject)
@@ -565,7 +571,7 @@ uses uPDF, uPruefsatz, Calls, uShowPDF, System.IOUtils, Sonstig, Excel_TLB,
   JclStrings, Druck1, dPerformanceInfo, uKonfig, Vcl.Menus,
   JclFileUtils, System.DateUtils, uEmailDB, Funktion, uDatei, uKunde, uString,
   uEMail, uMitarbeiterOrdner, uConvertDatum, JvDataSource, uAnalyseDB, TypInfo,
-  uBrukerPDF, uKundeEx, dSyncDB, uZusatzInfoPDF, bemerkung, CsvReader, uExportCSV;
+  uBrukerPDF, uKundeEx, uZusatzInfoPDF, bemerkung, CsvReader, uExportCSV;
 
 const
   cDummyKundeNr = -1;
@@ -643,6 +649,7 @@ begin
   fConnection := aConnection;
   fProbe := TProbe.Create();
   fVersandData := TVersandData.Create(nil);
+  fSyncData := TSyncData.Create(nil);
   fProgressbarData := TProgressbarHelper.Create(Integer(Self),DurchsuchenAbbrechen);
   fSammelListe := TStringListEx.Create();
   fKundenListe := TStringListEx.Create();
@@ -685,6 +692,7 @@ First all owned fields are free'd, finally inherited Destroy is called.
 }
 destructor TPbVersandManager.Destroy;
 begin
+  FreeAndNil(fSyncData);
   FreeAndNil(fArchivEmailAdressen);
   FreeAndNil(fLockFile);
   FreeAndNil(fLockDurchsuchen);
@@ -3955,7 +3963,6 @@ var
   mVersandCheckList: TVersandCheckList;
   mOk: Boolean;
   mVersion: TVersion;
-  mSyncData: TSyncData;
   mNotizVorhanden: Boolean;
 begin
   mOk := True;
@@ -3963,8 +3970,14 @@ begin
   mProbe := TProbe.Create();
   mVersion:= TVersion.Create;
   mVersandCheckList:= TVersandCheckList.Create;
-  mSyncData:= TSyncData.Create(nil);
   try
+    if not fSyncData.LadeProbe(aAnalyseDataset.FieldByname('PI').AsLargeInt,[])
+    then raise ELadisException.CreateFmt('TPbVersandManager.PruefeDateiGenehmigungen'+#13#10+'PI%s - Ulfd: %d'+#13#10+'Analyse-Nr: %d - Analysename: %s'+#13#10+'Konnte Proben-Analyse nicht aus DB laden!',
+                                          [aAnalyseDataset.FieldByname('PI').AsString,
+                                           aAnalyseDataset.FieldByname('Ulfd').AsInteger,
+                                           aAnalyseDataset.FieldByname('AnalyseNr').AsInteger,
+                                           aAnalyseDataset.FieldByname('AnalyseName').AsString]);
+
     mAlleGenehmigtInDatei := false;
     aAnalyseDataset.First;
     if not PruefeGenehmigungen(aAnalyseDataset,
@@ -4008,6 +4021,7 @@ begin
                                function(aProbe: TProbe):Boolean
                                var
                                  mLadisProbe: ProbenType;
+                                 mPruefsatz: TPruefSatz;
                                begin
                                  // Prüfen, ob die Genehmigungen im Portal geändert wurden.
                                  mLadisProbe := aProbe.LadisProbe;
@@ -4017,13 +4031,26 @@ begin
 //                                 Damit wird sichergestellt, dass die Daten aus der Datenbank auch mehr als einmal geladen werden können.
 //                                 Sonst funktioniert das Prüfen der Genehmigungen mit den gleichen Parametern nur beim ersten Aufruf.
                                    { TODO -cVersand : Code so ändern, dass die Routine nur noch einmal aufgerufen wird }
-                                 TSyncData.StaticGenehmigungPruefAuftraege(aProbe.SatzNr,
-                                                                           aProbe.MonatJahr,
-                                                                           mLadisProbe,
-                                                                           [TGenehmigungAenderStatus.genNichtGenehmigt,TGenehmigungAenderStatus.genGenehmigt],
-                                                                           true, // aResetChangeStatus
-                                                                           aAnalyseDataset.FieldByname('Ulfd').AsInteger
-                                                                           );
+                                 mPruefsatz:= TPruefSatz.Create;
+                                 try
+                                   if not (mPruefsatz.LoadPruefsatz(TPruefsatz.StaticGetPruefKey(mLadisProbe.PIDat,
+                                                                                                 mLadisProbe.PILfd,
+                                                                                                 aAnalyseDataset.FieldByname('Ulfd').AsInteger)))
+                                   then raise ELadisException.CreateFmt('TPbVersandManager.PruefeDateiGenehmigungen'+#13#10+'PI%s - Ulfd: %d'+#13#10+'Analyse-Nr: %d - Analysename: %s'+#13#10+'Konnte Proben-Analyse nicht aus Ladis-Daten laden!',
+                                                                        [aAnalyseDataset.FieldByname('PI').AsString,
+                                                                         aAnalyseDataset.FieldByname('Ulfd').AsInteger,
+                                                                         aAnalyseDataset.FieldByname('AnalyseNr').AsInteger,
+                                                                         aAnalyseDataset.FieldByname('AnalyseName').AsString]);
+
+                                   fSyncData.GenehmigungPruefauftrag(mLadisProbe,
+                                                                     mPruefsatz,
+                                                                     false,// aResetChangeStatus -> Die Daten kommen aus der DB. Daher ist ein Update nicht nötig.
+                                                                     true // Probe speichern
+                                                                     );
+                                 finally
+                                   mPruefsatz.Free;
+                                 end;
+
                                  aProbe.LadisProbe := mLadisProbe;
                                  result := aProbe.Genehmigt(aAnalyseDataset.FieldByname('Ulfd').AsInteger);
                                end,
@@ -4064,8 +4091,8 @@ begin
       aAnalyseDataset.Edit;
       mVersion.PbVersion := aAnalyseDataset.FieldByName('PbVersion').AsString;
 
-      if mSyncData.LadePerPruefberichtNr(aAnalyseDataset.FieldByName('PB').AsLargeint,mVersion.PbVersionInt)
-      then aAnalyseDataset.FieldByName('PortalBemerkung').AsString := mSyncData.qrAuftraege.FieldByName('KommentareVSTool').AsString
+      if fSyncData.LadePerPruefberichtNr(aAnalyseDataset.FieldByName('PB').AsLargeint,mVersion.PbVersionInt)
+      then aAnalyseDataset.FieldByName('PortalBemerkung').AsString := fSyncData.qrAuftraege.FieldByName('KommentareVSTool').AsString
       else aAnalyseDataset.FieldByName('PortalBemerkung').AsString := '';
 
       if not mNotizVorhanden
@@ -4088,7 +4115,6 @@ begin
       aAnalyseDataset.Next;
     end;//while
   finally
-    mSyncData.Free;
     mVersion.Free;
     mVersandCheckList.Free;
     mProbe.Free;
@@ -4108,7 +4134,6 @@ var
   mFehlerInfo: TStringList;
   mPbNrText: string;
   mProbe: TProbe;
-//  mAktuellerGenehmigt: Boolean;
   mAlleOk: Boolean;
   mPtrVersandCheck: TVersandCheck;
   mPtrPruefSatz: TPruefSatz;
@@ -4125,19 +4150,18 @@ begin
   mAlleOk := true;
   mID := aDataset.FieldByName('ID').AsInteger;
   aDataset.DisableControls;
+  mFehlerInfo:= TStringList.Create;
   try
     mProbe:= TProbe.Create;
-    mFehlerInfo:= TStringList.Create;
     try
       aDataset.First;
       while not aDataset.Eof
       do begin
         try
           mFehlerInfo.Clear;
+          fSyncData.LadeProbe(aDataset.FieldByname('PI').AsLargeInt, []);
           mPtrVersandCheck := aSucheVersandCheckFn(aDataset,aVersandCheckList);
           // Wurde schon geprüft, ob die Probe per PB-Nr geladen werden konnte?
-          // Wenn das der Fall ist, wurde auch die Genehmigung schon geprüft.
-          // Daher gibt es nichts weiter zu tun.
           if (mPtrVersandCheck.VersandCheckListe.IndexOf(fhlPIperPBladen) < 0)
           then begin
             // Es wurde noch nicht geprüft, ob die Probe per PB-Nr geladen werden kann.
@@ -4148,7 +4172,13 @@ begin
               // Die Probe konnte per PB-Nr geladen werden.
               // Vermerk für das Prüfen des Ladens per PB-Nr in Versand-Check eintragen.
               mPtrVersandCheck.VersandCheckListe.add(fhlPIperPBladen);
+            end;//if
+          end;//if
 
+          // Wenn die PI per PB geladen werden konnte, gibt es dafür einen Eintrag in "fhlPIperPBladen"
+          // und die Genehmigung kann geprüft werden.
+          if (mPtrVersandCheck.VersandCheckListe.IndexOf(fhlPIperPBladen) > -1)
+          then begin
               // Jetzt die Genehmigung prüfen.
               if(aPruefeEineGenehmigungFn(mProbe))
               then mPtrVersandCheck.Genehmigt := true
@@ -4167,11 +4197,9 @@ begin
 //              TSyncData.StaticLadeNotizenProbenAnalyse();
               if (Assigned(aSucheVersandNotizenFn))
               then aSucheVersandNotizenFn(aDataset.FieldByname('PI').AsLargeInt,
-                                          aDataset.FieldByname('Ulfd').AsLargeInt);
-            end;//if
+                                          aDataset.FieldByname('Ulfd').AsInteger);
 
-          end;//if
-
+          end; //if
 //          aProbe: TProbe;
 //                                             aVersandCheck: TVersandCheck;
 //                                             const aPbNrText: string

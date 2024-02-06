@@ -19989,10 +19989,7 @@ initialization
 //  TMain.StaticLaborLib :=  LoadPackage('LaborPackage.bpl');
 //  if(TMain.StaticLaborLib <= 0)
 //  then raise ELadisException.Create('Package "LaborPackage.bpl" konnte nicht geladen werden!');
-
 //  RegisterClass(TLaborManager);
-
-
 //  gPrintPDF := TPrintPDF.Create;
 
 
