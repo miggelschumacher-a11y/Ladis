@@ -1490,6 +1490,7 @@ begin
 
     tmpIniKey := Trim(mIniFile.ReadString(mCurrEnvironment,'InitialCatalog', ''));
     FprpConnectionString01 := FprpConnectionString01 + ';Initial Catalog='+tmpIniKey;
+
     Statusbar2.Panels[1].Text := 'DB: ' + tmpIniKey;
 
     tmpIniKey := Trim(mIniFile.ReadString(mCurrEnvironment,'SecondCatalog', ''));

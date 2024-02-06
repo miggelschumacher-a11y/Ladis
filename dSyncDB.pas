@@ -188,9 +188,8 @@ begin
 //      aData.PruefAuftrag[i].PruefErgebnis := 0;
 //    end;
 
-//    aData.PruefAuftrag[i].Genehmigt := 0;
 //    aData.PruefAuftrag[i].PruefErgebnis := 0;
-
+    aData.PruefAuftrag[aPruefSatz.LadisPruefsatz.ULfd].Genehmigt := qrAuftraege.FieldByName('Status').AsInteger;
     if(aSaveProbe = true )
     then fProbe.SaveProbe();
 
