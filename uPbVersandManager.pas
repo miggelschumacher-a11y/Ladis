@@ -1871,7 +1871,7 @@ begin
                  SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaEnd), Integer(fProgressbarData));
                end);
       end;
-
+      Application.ProcessMessages;
     //  MailList.Add(mMail);
 //      mObjectInspector.Close(olSave);
 //      if(MailList.Count = 1)then
