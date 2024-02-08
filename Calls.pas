@@ -6614,11 +6614,11 @@ begin
             if PSatz.Unterauftrag>0 then PrintXY(27,y,gx('5482:(abhängig vom Versandtermin der Probe)'));
 //MD 18.10.2011 Ende
             y:=y+1;
-            if (keinGedrPB) then                                                //XF 27.01.2017
+            if (not keinGedrPB) then                                                //XF 27.01.2017
             begin
               SetSchrift(38,0,0,'');
               SetStyle(-1,0,1);
-              PrintXY(2,y,'> Der Kunde benötigt keinen gedruckten PB');
+              PrintXY(2,y,'> Der Kunde benötigt einen gedruckten PB');
               SetSchrift(42,0,0,'');
               SetStyle(1,0,-1);
               //y:=y+1;
