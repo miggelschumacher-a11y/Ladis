@@ -36,6 +36,7 @@ type
     procedure AddFooter(aListe: TStringList; var aCountFooterLines: Integer; aAuchWennLeer: Boolean = false);
     procedure AddHeader(aListe: TStringList; var aCountHeaderLines: Integer; aAuchWennLeer: Boolean = false);
     procedure BereinigeListe(aListe: TStrings);
+    function GetOrdner: string;
   public
     constructor Create(const aOrdner, aDateiname, aProtExt: string; aTageZurueck, aMaxZeilen: Integer; aUniqueFileTyp: TUniqueFileTyp; const aHeaderSuffix, aFooterSuffix: string; aEmailTyp: TEmail.TEmailTyp; const aEmailBetreff: string); overload;
     destructor Destroy; override;
@@ -53,7 +54,7 @@ type
     procedure InsertHeader(aListe: TStringList; aIndex: Integer; aAuchWennLeer: Boolean = false);
     procedure ProtokollEnde;
     procedure ProtokollStart;
-    property Ordner: string read fOrdner write fOrdner;
+    property Ordner: string read GetOrdner write fOrdner;
     property FehlerListe: TStringList read fFehlerListe write fFehlerListe;
     property Protokoll: TStringList read fProtokoll write fProtokoll;
     property TageZurueck: Integer read fTageZurueck write fTageZurueck;
@@ -233,9 +234,6 @@ begin
   Inc(fProtokollNettoLines,aEintraege.Count);
 end;
 
-{{
-
-}
 procedure TProtokoll.AddProtokollEintrag(const aText: string; aEintragFormat: TProtokollEintrag = preKeinDatum);
 begin
   AddEintragPrim(Protokoll,
@@ -301,6 +299,11 @@ begin
   finally
     FreeAndNil(mDateiListe);
   end;
+end;
+
+function TProtokoll.GetOrdner: string;
+begin
+  Result := IncludeTrailingPathDelimiter(fOrdner);
 end;
 
 function TProtokoll.GetProtDateTimeStr: string;
