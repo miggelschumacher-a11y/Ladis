@@ -1036,7 +1036,9 @@ begin
     fAuftragAnalysenListe.Clear;
     for ze := 1 to MaxPruefAuftrag do
     begin
-      if PrSatz.PruefAuftrag[ze].Art > 0 then
+      if (PrSatz.PruefAuftrag[ze].Art > 0)
+      and (GetKuNrFuerAuftrag(ze, aProbe) = Kusatz.Nummer)
+      then
       begin
         mAuftragAnalyse := TAuftragAnalyse.Create;
         mAuftragAnalyse.fAnalyseNr := PrSatz.PruefAuftrag[ze].Art;
@@ -1071,8 +1073,10 @@ begin
       BestimmePaketeFuerAuftragszeilen(PaNr);
 
       mPiStr := GetPiKey(aProbe.PIDat, aProbe.PILfd);
-      for ze := 1 to MaxPruefAuftrag do
-        if PrSatz.PruefAuftrag[ze].Art > 0
+      for ze := 1 to MaxPruefAuftrag
+      do begin
+        if (PrSatz.PruefAuftrag[ze].Art > 0)
+        and (GetKuNrFuerAuftrag(ze, aProbe) = Kusatz.Nummer)
         then begin
           if (PrSatz.PruefAuftrag[ze].Status in [0, 1, 2])
           // 1=erfaßt, 2=fertig, 3=deaktiviert
@@ -1168,6 +1172,7 @@ begin
             end; //if
           end; //if
         end;//if
+      end;// for
       PaNrStl[PaSn] := PaNrStl[PaSn] + '|' + Stri(z);
     end;//for
     Endbetrag := n64 / 100; // der Gesamt-Nettobetrag wird zurückgeliefert
