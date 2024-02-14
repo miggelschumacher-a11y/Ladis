@@ -1540,32 +1540,44 @@ begin
         aDateiListe.Add(VersandDatasetDB.FieldByName('NurDatei').AsString);
         mVersion.PbVersion := TPbVersand.StaticGetVersion(VersandDatasetDB.FieldByName('PB').AsString);
 
-        fVersandData.PbVersandListe.Add(TPbVersand.Create(
-                                            VersandDatasetDB.FieldByName('KomplettDatei').AsString,
-                                            IntToStr(TPbVersand.StaticGetPB(VersandDatasetDB.FieldByName('PB').AsString)),//IntToStr(mPruefSatz.PruefberichtNr) + Trim(aPbVersion),
-                                            VersandDatasetDB.FieldByName('PI').AsLargeInt,
-                                            VersandDatasetDB.FieldByName('AnalyseNr').AsString,
-                                            VersandDatasetDB.FieldByName('AnalyseName').AsString,
-                                            0, // DatasetRowID
-                                            VersandDatasetDB.FieldByName('KundeNr').AsInteger,
-                                            VersandDatasetDB.FieldByName('KundeName').AsString,
-                                            mEigeneMail,
-                                            TPbVersandStatus(VersandDatasetDB.FieldByName('Status').AsInteger),
-                                            mOk,
-                                            VersandDatasetDB.FieldByName('Ulfd').AsInteger,
-                                            '', // mBemerkungPI.Text,
-                                            '', // BemerkungPbWesen
-                                            0,// DbID
-                                            '', // TimeStamp
-                                            TFormularTyp(VersandDatasetDB.FieldByName('FormularTyp').AsInteger),
-                                            false, // Dummy-Version
-                                            0, // PaNr,
-                                            '' //Portal-Notizen
-                                             ));
+        mPbVersand := TPbVersand.Create(VersandDatasetDB.FieldByName('KomplettDatei').AsString,
+                                        IntToStr(TPbVersand.StaticGetPB(VersandDatasetDB.FieldByName('PB').AsString)),//IntToStr(mPruefSatz.PruefberichtNr) + Trim(aPbVersion),
+                                        VersandDatasetDB.FieldByName('PI').AsLargeInt,
+                                        VersandDatasetDB.FieldByName('AnalyseNr').AsString,
+                                        VersandDatasetDB.FieldByName('AnalyseName').AsString,
+                                        0, // DatasetRowID
+                                        VersandDatasetDB.FieldByName('KundeNr').AsInteger,
+                                        VersandDatasetDB.FieldByName('KundeName').AsString,
+                                        mEigeneMail,
+                                        TPbVersandStatus(VersandDatasetDB.FieldByName('Status').AsInteger),
+                                        mOk,
+                                        VersandDatasetDB.FieldByName('Ulfd').AsInteger,
+                                        '', // mBemerkungPI.Text,
+                                        '', // BemerkungPbWesen
+                                        0,// DbID
+                                        '', // TimeStamp
+                                        TFormularTyp(VersandDatasetDB.FieldByName('FormularTyp').AsInteger),
+                                        false, // Dummy-Version
+                                        0, // PaNr,
+                                        '' //Portal-Notizen
+                                        );
+
+        if(fVersandData.mtVersandDtl.Locate('PbMitVersion',mPbVersand.PbMitVersion ,[]))
+        then begin
+          mPbVersand.bemerkung := fVersandData.mtVersandDtl.FieldByName('Bemerkung').AsString;
+          mPbVersand.BemerkungPbWesen := fVersandData.mtVersandDtl.FieldByName('BemerkungPbWesen').AsString;
+          mPbVersand.Genehmigt := Boolean(fVersandData.mtVersandDtl.FieldByName('Genehmigt').AsInteger);
+        end;
+
+        if fVersandData.mtVersandMst.Locate('Datei',VersandDatasetDB.FieldByName('KomplettDatei').AsString,[])
+        then mPbVersand.PortalNotizen := fVersandData.mtVersandMst.FieldByName('AlleNotizen').AsString;
+
+        fVersandData.PbVersandListe.Add(mPbVersand);
         mSuchListe.Clear;
       end; // if
       VersandDatasetDB.Next;
     end; // while
+
     fVersandData.VersandlisteToDataset;
   finally
     mVersion.Free;

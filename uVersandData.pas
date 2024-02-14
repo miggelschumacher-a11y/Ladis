@@ -229,25 +229,31 @@ procedure TVersandData.FuelleDatasets(const aKomplettDatei: string; aKundeNr: In
 var
   mPng : TPngImage;
   mImageStream : TMemoryStream;
+  mMustCount: Boolean;
 begin
+  mMustCount := false;
+
   if not mtVersandMst.Locate('Datei',aKomplettDatei,[])
-  then begin
-    mtVersandMst.Insert;
-    mtVersandMst['Datei'] := aKomplettDatei;
-    mtVersandMst['NurDateiname'] := TPath.GetFileName(aKomplettDatei);
-    mtVersandMst['KundeNr'] := aKundeNr;
-    mtVersandMst['KundeName'] := aKundeName;
-    mtVersandMst['VersandStatus'] := Integer(aStatus);
-    mtVersandMst['Ok'] := aOk;
-    mtVersandMst['EigeneEmail'] := aEigeneMail;
-    mtVersandMst['FormularTyp'] := aFormularTyp;
-    mtVersandMst.Post;
-  end;
+  then mtVersandMst.Insert
+  else mtVersandMst.Edit;
+
+  mtVersandMst['Datei'] := aKomplettDatei;
+  mtVersandMst['NurDateiname'] := TPath.GetFileName(aKomplettDatei);
+  mtVersandMst['KundeNr'] := aKundeNr;
+  mtVersandMst['KundeName'] := aKundeName;
+  mtVersandMst['VersandStatus'] := Integer(aStatus);
+  mtVersandMst['Ok'] := aOk;
+  mtVersandMst['EigeneEmail'] := aEigeneMail;
+  mtVersandMst['FormularTyp'] := aFormularTyp;
+  mtVersandMst.Post;
 
   if(mtVersandDtl.Locate('PbMitVersion',aPbMitVersion,[]))
-  then exit;
+  then mtVersandDtl.edit
+  else begin
+    mtVersandDtl.insert;
+    mMustCount := true;
+  end;
 
-  mtVersandDtl.Insert();
   mtVersandDtl['MasterRef'] := mtVersandMstID.AsInteger;
   mtVersandDtl['PI'] := aPI;
   mtVersandDtl['PB'] := aPbNr;
@@ -275,9 +281,13 @@ begin
 //  end;
 
   mtVersandDtl.Post;
-  mtVersandMst.Edit;
-  mtVersandMst['AnzPB'] := mtVersandMstAnzPB.AsInteger + 1;
-  mtVersandMst.Post;
+
+  if mMustCount
+  then begin
+    mtVersandMst.Edit;
+    mtVersandMst['AnzPB'] := mtVersandMstAnzPB.AsInteger + 1;
+    mtVersandMst.Post;
+  end;//if
 end;
 
 procedure TVersandData.mtVersandDtlCalcFields(DataSet: TDataSet);
@@ -410,8 +420,8 @@ var
   mPbListe: TStringList;
   mFindList: TPbVersandListe;
 begin
-  mtVersandMst.EmptyDataSet;
-  mtVersandDtl.EmptyDataSet;
+//  mtVersandMst.EmptyDataSet;
+//  mtVersandDtl.EmptyDataSet;
   mFindList:= TPbVersandListe.Create;
   mPbListe:= TStringList.Create;
   try
