@@ -1528,7 +1528,7 @@ begin
           mEvalDB.DoEvalProbe;
           mEvalDB.DoEvalPruefSatz;
           mEvalDB.DoVersand;
-          aOkListe.Add(Format('PI: %s ULfd %d Analyse %s -> Prüfsatz auf "%s" gesetzt!',[aPI,aUlfdNr,Strip(mAnalyse.LadisAnalyse.Oberbegriff),IntToStr(PSatz.Status)]));
+          aOkListe.Add(Format('PI: %s ULfd %d Analyse "%s" -> Prüfsatz auf "%s" gesetzt!',[aPI,aUlfdNr,Strip(mAnalyse.LadisAnalyse.Oberbegriff),IntToStr(PSatz.Status)]));
         finally
           mEvalDB.Free;
         end;

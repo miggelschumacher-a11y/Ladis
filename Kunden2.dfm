@@ -172,7 +172,7 @@ object KundenStamm: TKundenStamm
       end
       object Telefon: TEdit
         Left = 88
-        Top = 133
+        Top = 136
         Width = 153
         Height = 21
         Hint = 
