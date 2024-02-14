@@ -568,7 +568,7 @@ type
 implementation
 
 uses uPDF, uPruefsatz, Calls, uShowPDF, System.IOUtils, Sonstig, Excel_TLB,
-  JclStrings, Druck1, dPerformanceInfo, uKonfig, Vcl.Menus,
+  JclStrings, Druck1, dPerformanceInfo, uKonfig, Vcl.Menus,uLadisProgressForm,
   JclFileUtils, System.DateUtils, uEmailDB, Funktion, uDatei, uKunde, uString,
   uEMail, uMitarbeiterOrdner, uConvertDatum, JvDataSource, uAnalyseDB, TypInfo,
   uBrukerPDF, uKundeEx, uZusatzInfoPDF, bemerkung, CsvReader, uExportCSV;
@@ -1811,78 +1811,74 @@ begin
       mMail.ConnectTo(mMailItem);
 
       mMail.Tag := Integer(aDateien);
-//      SetzeVersandStatus(aDateien, TPbVersandStatus.pbvsFertigFuerVersand);
-
       // Anhaenge
-      DoInfo(procedure
-             begin
-               fProgressbarData.Info := 'Erstelle Dateianhänge';
-               fProgressbarData.UntenText := '';
-               fProgressbarData.Max := aDateien.Count;
-               SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaStart), Integer(fProgressbarData));
-             end);
+      TLadisProgressForm.StaticShowProgressSingleNoList('Erstelle Dateianhänge',
+                                                        mDateiAnhaenge.Count, // Max
+                                                        '', // aCaptionTop
+                                                        '', // aCaptionBottom1
+                                                        false, // aShowButton
+                                                        true, // aAutoClose
+                                                        false, // aResizeable
+                                                        true, // aFreeOnClose
+                                                        '', // aButtonCaption
+                                                        nil,// TLadisProgressOnCloseClick
+                                                        // TLadisProgressAction
+                                                        procedure(aLadisProgressForm: TLadisProgressForm)
+                                                        var
+                                                          i: integer;
+                                                        begin
+                                                          for I := 0 to aDateien.Count - 1 do
+                                                          begin
+                                                            // Ist der Listen-Eintrag eine Email?
+                                                            if (StrFind(cZusatzEmails, aDateien[I]) > 0)
+                                                            // Der Listen-Eintrag eine Email.
+                                                            then continue;
 
-      try
-        for I := 0 to aDateien.Count - 1 do
-        begin
-          // Ist der Listen-Eintrag eine Email?
-          if (StrFind(cZusatzEmails, aDateien[I]) > 0)
-          // Der Listen-Eintrag eine Email.
-          then continue;
+                                                            // Datei in Dateianhang-Liste kopieren, die keine doppelten Eintraege zulaesst.
+                                                            mDateiAnhaenge.Add(aDateien[I]);
+                                                          end; // for
 
-          // Datei in Dateianhang-Liste kopieren, die keine doppelten Eintraege zulaesst.
-          mDateiAnhaenge.Add(aDateien[I]);
-        end; // for
+                                                          aLadisProgressForm.ProgressBar1.Max := mDateiAnhaenge.Count;
+                                                          aLadisProgressForm.ProgressBar1.Position := 0;
 
-        mFehlendeDateien.Clear;
-        for I := 0 to mDateiAnhaenge.Count - 1 do
-        begin
-          // Ist die Datei im LokalkOut-Ordner?
-          s := IncludeTrailingPathDelimiter(LokalOut) + TPath.GetFileName(mDateiAnhaenge[I]);
-          if not FileExists(s)
-          then s := Self.OutOrdner + TPath.GetFileName(mDateiAnhaenge[I]);
+                                                          mFehlendeDateien.Clear;
+                                                          for I := 0 to mDateiAnhaenge.Count - 1 do
+                                                          begin
 
-          if not FileExists(s)
-          then begin
-            // Nein, sie ist nicht im LokalOut-Ordner
-            // Ist die Datei im OutOrdner?
-            s1 := IncludeTrailingPathDelimiter(OutOrdner) + TPath.GetFileName(mDateiAnhaenge[I]);
-            if not FileExists(s1)
-            then begin
-              // Nein, sie ist auch nicht im OutOrdner
-              // Ist die Datei im Bruker-Ordner?
-              s2 := IncludeTrailingPathDelimiter(fBrukerOrdner) + TPath.GetFileName(mDateiAnhaenge[I]);
-              if not FileExists(s2)
-              then begin
-                // Nein, sie ist auch nicht im Bruker-Ordner?
-                // Fehlermeldung für die verschiedenen Pfade erzeugen.
-                mFehlendeDateien.add(Format('Anhang-Datei "%s" nicht gefunden!', [s]));
-                mFehlendeDateien.add(Format('Anhang-Datei "%s" nicht gefunden!', [s1]));
-                mFehlendeDateien.add(Format('Anhang-Datei "%s" nicht gefunden!', [s2]));
-                LadisMessage(mFehlendeDateien.Text);
-                continue;
-              end
-              else s := s2;
-            end
-            else s := s1;
-          end;//if
+                                                            // Ist die Datei im LokalkOut-Ordner?
+                                                            s := IncludeTrailingPathDelimiter(LokalOut) + TPath.GetFileName(mDateiAnhaenge[I]);
+                                                            if not FileExists(s)
+                                                            then s := Self.OutOrdner + TPath.GetFileName(mDateiAnhaenge[I]);
 
-          mMailItem.Attachments.Add(s, olByValue, I + 1, TPath.GetFileName(mDateiAnhaenge[I]));
-          // Info fuer den Anwender
-          DoInfo(procedure
-                 begin
-                   fProgressbarData.UntenText := Format('Datei "%s" angehängt!',[TPath.GetFileName(aDateien[I])]);
-                   SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaProgress), Integer(fProgressbarData));
-                 end);
-        end;
-      finally
-        DoInfo(procedure
-               begin
-                 fProgressbarData.Info := '';
-                 fProgressbarData.UntenText := '';
-                 SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaEnd), Integer(fProgressbarData));
-               end);
-      end;
+                                                            if not FileExists(s)
+                                                            then begin
+                                                              // Nein, sie ist nicht im LokalOut-Ordner
+                                                              // Ist die Datei im OutOrdner?
+                                                              s1 := IncludeTrailingPathDelimiter(OutOrdner) + TPath.GetFileName(mDateiAnhaenge[I]);
+                                                              if not FileExists(s1)
+                                                              then begin
+                                                                // Nein, sie ist auch nicht im OutOrdner
+                                                                // Ist die Datei im Bruker-Ordner?
+                                                                s2 := IncludeTrailingPathDelimiter(fBrukerOrdner) + TPath.GetFileName(mDateiAnhaenge[I]);
+                                                                if not FileExists(s2)
+                                                                then begin
+                                                                  // Nein, sie ist auch nicht im Bruker-Ordner?
+                                                                  // Fehlermeldung für die verschiedenen Pfade erzeugen.
+                                                                  mFehlendeDateien.add(Format('Anhang-Datei "%s" nicht gefunden!', [s]));
+                                                                  mFehlendeDateien.add(Format('Anhang-Datei "%s" nicht gefunden!', [s1]));
+                                                                  mFehlendeDateien.add(Format('Anhang-Datei "%s" nicht gefunden!', [s2]));
+                                                                  LadisMessage(mFehlendeDateien.Text);
+                                                                  continue;
+                                                                end
+                                                                else s := s2;
+                                                              end else s := s1;
+                                                            end;//if
+
+                                                            mMailItem.Attachments.Add(s, olByValue, I + 1, TPath.GetFileName(mDateiAnhaenge[I]));
+                                                          end; //for
+                                                        end // <<< // TLadisProgressAction
+                                                        );
+
       Application.ProcessMessages;
     //  MailList.Add(mMail);
 //      mObjectInspector.Close(olSave);
