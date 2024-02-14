@@ -1974,14 +1974,6 @@ begin
                           fAnalyseDB.SelectQuery.FieldByName('ID').AsInteger,
                           );
 
-//  (aNummer,
-//   aDruckeProbenBegleitschein,
-//   aLetzterTermin: Integer;
-//   const aMaxLevelTitelDE,
-//   aMaxLevelTitelEN: string;
-//   aBruker: Integer;
-//   aID: Integer = 0);
-
     if (fAnalyseDB.SelectQuery.State in [dsInsert,dsEdit])
     then fAnalyseDB.SelectQuery.Cancel;
 

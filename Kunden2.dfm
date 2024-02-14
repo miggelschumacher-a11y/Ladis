@@ -149,6 +149,7 @@ object KundenStamm: TKundenStamm
         Width = 82
         Height = 13
         Caption = 'PB-Export in CSV'
+        Visible = False
       end
       object Strasse: TEdit
         Left = 88
@@ -460,6 +461,7 @@ object KundenStamm: TKundenStamm
         DataField = 'CsvExport'
         DataSource = srcKunde
         TabOrder = 30
+        Visible = False
         ListSettings.OutfilteredValueFont.Charset = DEFAULT_CHARSET
         ListSettings.OutfilteredValueFont.Color = clRed
         ListSettings.OutfilteredValueFont.Height = -11

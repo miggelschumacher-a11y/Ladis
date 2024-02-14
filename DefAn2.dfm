@@ -889,6 +889,10 @@ object AnalyseDef: TAnalyseDef
     object TabSheet2: TTabSheet
       Caption = 'Probenbegleitschein Vorblatt'
       ImageIndex = 1
+      ExplicitLeft = 0
+      ExplicitTop = 0
+      ExplicitWidth = 0
+      ExplicitHeight = 0
       object JvPanel4: TJvPanel
         Left = 0
         Top = 0
