@@ -1608,7 +1608,9 @@ begin
                                          prpDevMode,
                                          Trim(Trim(Zugriff.Vorname) + ' ' + Trim(Zugriff.Nachname)),
                                          Zugriff.Nummer,
-                                         PbVersandManager.OutOrdner);
+                                         PbVersandManager.OutOrdner,
+                                         false // false -> Ohne PrognoseProtokoll
+                                         );
 
     if (mStartPrognose = true)
     then fPrognoseDB := TPrognoseDB.Create(DataDB.MainCon);
@@ -3207,7 +3209,9 @@ begin
                                              prpDevMode,
                                              Trim(Trim(Zugriff.Vorname) + ' ' + Trim(Zugriff.Nachname)),
                                              Zugriff.Nummer,
-                                             mPbOutOrdner);
+                                             mPbOutOrdner,
+                                             false // false -> Ohne PrognoseProtokoll
+                                             );
 
 
       end;//if

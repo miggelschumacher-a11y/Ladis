@@ -67,6 +67,7 @@ type
       fPaketListe: TPrognose.TPaketList;
       fLadisMitarbeiterNr: Integer;
       fProtokoll: TProtokoll;
+      fMitProtokoll: Boolean;
     procedure AddInfo(const aText: string);
     procedure BestimmePaketeFuerAuftragszeilen(aPaNr: Integer);
     function HoleAnalyseAuftragIndex(aAnalyseNr: Integer; aAuftragAnalysenListe, aIgnorelist: TStringlistEx): Integer;
@@ -96,12 +97,13 @@ type
     procedure DoPrognose(aProbe: TProbe; aDoProtokoll: Boolean; aPrognoseSaveFn: TPrognoseSaveFn = nil);
     procedure DoPrognoseZeitraum(aVonDatum, aBisDatum: TDateTime; aShowProgressBar: Boolean = true);
     procedure PreiseErmitteln(aProbe: ProbenType; aKunde: KundenType; var AnzahlPAs, AnzahlPos: Integer; var Endbetrag: real; var PaNrStl, BuchStl: TStringlistEx);
-    class procedure StaticDoPrognose(aProbe: TProbe; aLadisMitarbeiterNr: Integer; aPrognoseSaveFn: TPrognoseSaveFn = nil); overload; static;
-    class procedure StaticDoPrognose(aAnalysen: TStringlistEx; aInfo: TStringlistEx = nil); overload; static;
-    class procedure StaticDoPrognoseAktuellerMonat; static;
-    class procedure StaticDoPrognoseZeitraum(aVonDatum: TDateTime; aBisDatum: TDateTime = 0); static;
+    class procedure StaticDoPrognose(aProbe: TProbe; aLadisMitarbeiterNr: Integer; aMitProtokoll: Boolean; aPrognoseSaveFn: TPrognoseSaveFn = nil); overload; static;
+    class procedure StaticDoPrognose(aAnalysen: TStringlistEx; aMitProtokoll: Boolean; aInfo: TStringlistEx = nil); overload; static;
+    class procedure StaticDoPrognoseAktuellerMonat(aMitProtokoll: Boolean); static;
+    class procedure StaticDoPrognoseZeitraum(aVonDatum: TDateTime; aMitProtokoll: Boolean; aBisDatum: TDateTime = 0); static;
     property LadisMitarbeiterNr: Integer read fLadisMitarbeiterNr write fLadisMitarbeiterNr;
     property Protokoll: TProtokoll read fProtokoll;
+    property MitProtokoll: Boolean read fMitProtokoll write fMitProtokoll;
   end;
 
 implementation
@@ -1239,7 +1241,7 @@ begin
   end;
 end;
 
-class procedure TPrognose.StaticDoPrognose(aProbe: TProbe; aLadisMitarbeiterNr: Integer; aPrognoseSaveFn: TPrognoseSaveFn = nil);
+class procedure TPrognose.StaticDoPrognose(aProbe: TProbe; aLadisMitarbeiterNr: Integer; aMitProtokoll: Boolean; aPrognoseSaveFn: TPrognoseSaveFn = nil);
 var
   mPrognose: TPrognose;
 begin
@@ -1256,7 +1258,7 @@ begin
   end;
 end;
 
-class procedure TPrognose.StaticDoPrognose(aAnalysen: TStringlistEx; aInfo: TStringlistEx = nil);
+class procedure TPrognose.StaticDoPrognose(aAnalysen: TStringlistEx; aMitProtokoll: Boolean; aInfo: TStringlistEx = nil);
 var
   mPrognose: TPrognose;
   mEinePrognose: TStringlistEx;
@@ -1278,7 +1280,7 @@ begin
   end;
 end;
 
-class procedure TPrognose.StaticDoPrognoseAktuellerMonat;
+class procedure TPrognose.StaticDoPrognoseAktuellerMonat(aMitProtokoll: Boolean);
 var
   mPrognose: TPrognose;
   mVonDatum, mBisDatum: TDateTime;
@@ -1304,7 +1306,7 @@ begin
   end;
 end;
 
-class procedure TPrognose.StaticDoPrognoseZeitraum(aVonDatum: TDateTime; aBisDatum: TDateTime = 0);
+class procedure TPrognose.StaticDoPrognoseZeitraum(aVonDatum: TDateTime; aMitProtokoll: Boolean; aBisDatum: TDateTime = 0);
 var
   mPrognose: TPrognose;
 begin

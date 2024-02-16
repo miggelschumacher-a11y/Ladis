@@ -1510,7 +1510,8 @@ begin
                                          Main.prpDevMode,
                                          'Server',
                                          Zugriff.Nummer,
-                                         Main.PbVersandManager.OutOrdner);
+                                         Main.PbVersandManager.OutOrdner
+                                         );
 
         try
           fProbeSatzNr := mProbe.SatzNr;

@@ -3972,6 +3972,7 @@ var
   mOk: Boolean;
   mVersion: TVersion;
   mNotizVorhanden: Boolean;
+  s: string;
 begin
   mOk := True;
   mNotizVorhanden := false;
@@ -4041,6 +4042,9 @@ begin
                                    { TODO -cVersand : Code so ändern, dass die Routine nur noch einmal aufgerufen wird }
                                  mPruefsatz:= TPruefSatz.Create;
                                  try
+                                   s := TPruefsatz.StaticGetPruefKey(mLadisProbe.PIDat,
+                                                                                                 mLadisProbe.PILfd,
+                                                                                                 aAnalyseDataset.FieldByname('Ulfd').AsInteger);
                                    if not (mPruefsatz.LoadPruefsatz(TPruefsatz.StaticGetPruefKey(mLadisProbe.PIDat,
                                                                                                  mLadisProbe.PILfd,
                                                                                                  aAnalyseDataset.FieldByname('Ulfd').AsInteger)))

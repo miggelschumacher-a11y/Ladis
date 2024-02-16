@@ -1060,7 +1060,10 @@ begin
 
             mProbe.LadisProbe := Data;
             if (mProbe.KundenListe.Count > 0)
-            then TPrognose.StaticDoPrognose(mProbe,Zugriff.Nummer);
+            then TPrognose.StaticDoPrognose(mProbe,
+                                            Zugriff.Nummer,
+                                            false // false ->  // Ohne Prognose-Protokoll
+                                            );
 
             mx:=0;
             Clear(arr,Sizeof(arr));
@@ -7755,7 +7758,10 @@ begin
       // Prognose
       mProbe.LadisProbe := Data;
       if (mProbe.KundenListe.Count > 0)
-      then TPrognose.StaticDoPrognose(mProbe, Zugriff.Nummer);
+      then TPrognose.StaticDoPrognose(mProbe,
+                                      Zugriff.Nummer,
+                                      false // false ->  // Ohne Prognose-Protokoll
+                                      );
     end;//if
 
     if Assigned(mPDF_Drucker)
@@ -10403,8 +10409,12 @@ begin
     // Sie unten (mEvalData.Free)
     SendMessage(Application.MainFormHandle, cOnEvalDB_Call, Integer(mEvalData), 0);
     mProbe.LadisProbe := Data;
+
     if (mProbe.KundenListe.Count > 0)
-    then TPrognose.StaticDoPrognose(mProbe,Zugriff.Nummer);
+    then TPrognose.StaticDoPrognose(mProbe,
+                                    Zugriff.Nummer,
+                                    false // false ->  // Ohne Prognose-Protokoll
+                                    );
   finally
     mEvalData.Free;
     mProbe.Free;

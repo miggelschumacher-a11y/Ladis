@@ -454,7 +454,8 @@ begin
                                                                aPerformanceInfo.PaketSubNr,
                                                                aPerformanceInfo.KundeNr,
                                                                aPerformanceInfo.MitarbeiterNr);
-                                   end
+                                   end,
+                                   false // Kein Prognose-Protokoll
                                    );
       except
         on E : Exception
