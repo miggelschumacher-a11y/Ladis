@@ -1608,8 +1608,7 @@ begin
                                          prpDevMode,
                                          Trim(Trim(Zugriff.Vorname) + ' ' + Trim(Zugriff.Nachname)),
                                          Zugriff.Nummer,
-                                         PbVersandManager.OutOrdner,
-                                         false // false -> Ohne PrognoseProtokoll
+                                         PbVersandManager.OutOrdner
                                          );
 
     if (mStartPrognose = true)
@@ -3209,8 +3208,7 @@ begin
                                              prpDevMode,
                                              Trim(Trim(Zugriff.Vorname) + ' ' + Trim(Zugriff.Nachname)),
                                              Zugriff.Nummer,
-                                             mPbOutOrdner,
-                                             false // false -> Ohne PrognoseProtokoll
+                                             mPbOutOrdner
                                              );
 
 
@@ -3541,7 +3539,7 @@ begin
 
   if fPrognose
   then begin
-    TPrognose.StaticDoPrognoseAktuellerMonat();
+    TPrognose.StaticDoPrognoseAktuellerMonat(true);// true ->  Mit Prognose-Protokoll
     Close;
     Application.Terminate;
     exit;
@@ -4337,12 +4335,14 @@ begin
   mVondatum := IncMonth(now,-mAnzahlMonate);
   DecodeDate(mVonDatum, mJahr, mMonat, mTag);
   mVonDatum := EncodeDate(mJahr, mMonat, 1);
-  TPrognose.StaticDoPrognoseZeitraum(mVondatum);
+  TPrognose.StaticDoPrognoseZeitraum(mVondatum,
+                                     true // true ->  // Mit Prognose-Protokoll
+                                     );
 end;
 
 procedure TMain.Prognose2Click(Sender: TObject);
 begin
-  TPrognose.StaticDoPrognoseAktuellerMonat();
+  TPrognose.StaticDoPrognoseAktuellerMonat(true); // true ->  // Mit Prognose-Protokoll
 end;
 
 procedure TMain.Programmtest1Click(Sender: TObject);

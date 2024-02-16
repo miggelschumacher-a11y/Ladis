@@ -371,7 +371,10 @@ begin
 
     mTagNr := 1;
     Application.ProcessMessages;
-    Protokoll.ProtokollStart();
+
+    if MitProtokoll
+    then Protokoll.ProtokollStart();
+
     while(mDatum <= mBisDatum)
     do begin
       s := FormatDatetime('dd.mm.yyyy', mDatum);
@@ -448,7 +451,8 @@ begin
     if Assigned(mEvalDB)
     then mEvalDB.Free;
 
-    Protokoll.ProtokollEnde();
+    if MitProtokoll
+    then Protokoll.ProtokollEnde();
   end;
 end;
 
@@ -1247,13 +1251,19 @@ var
 begin
   mPrognose := TPrognose.Create();
   try
-    mPrognose.Protokoll.ProtokollStart;
+    mPrognose.MitProtokoll := aMitProtokoll;
+
+    if aMitProtokoll
+    then mPrognose.Protokoll.ProtokollStart;
+
     mPrognose.LadisMitarbeiterNr := aLadisMitarbeiterNr;
     mPrognose.DoPrognose(aProbe,
                          true, // aDoProtokoll
                          aPrognoseSaveFn);
   finally
-    mPrognose.Protokoll.ProtokollEnde;
+    if aMitProtokoll
+    then mPrognose.Protokoll.ProtokollEnde;
+
     mPrognose.Free;
   end;
 end;
@@ -1266,7 +1276,11 @@ var
 begin
   mPrognose := TPrognose.Create();
   try
-    mPrognose.Protokoll.ProtokollStart();
+    mPrognose.MitProtokoll := aMitProtokoll;
+
+    if aMitProtokoll
+    then mPrognose.Protokoll.ProtokollStart();
+
     for I := 0 to aAnalysen.Count - 1 do
     begin
       mEinePrognose := TStringlistEx(aAnalysen.Objects[I]);
@@ -1274,7 +1288,9 @@ begin
                             true, // aDoProtokoll
                             );
     end;
-    mPrognose.Protokoll.ProtokollEnde();
+
+    if aMitProtokoll
+    then mPrognose.Protokoll.ProtokollEnde();
   finally
     mPrognose.Free;
   end;
@@ -1291,6 +1307,7 @@ begin
   mPrognose := TPrognose.Create();
   mInifile := TIniFile.Create(ExtractFilePath(ParamStr(0)) + 'Ladis.ini');
   try
+    mPrognose.MitProtokoll := aMitProtokoll;
     mBisDatum := now;
     DecodeDateTime(now, mYear, mMonth, mDay, mHour, mMinute, mSecond, mMilliSecond);
     mBisDatum := EncodeDateTime(mYear, mMonth, mDay, mHour, 59, 59, 999);
@@ -1312,6 +1329,7 @@ var
 begin
   mPrognose := TPrognose.Create();
   try
+    mPrognose.MitProtokoll := aMitProtokoll;
     mPrognose.DoPrognoseZeitraum(aVonDatum, aBisDatum);
   finally
     mPrognose.Free;

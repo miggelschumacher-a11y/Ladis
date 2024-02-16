@@ -432,6 +432,8 @@ begin
         // Prognose berechnen
         TPrognose.StaticDoPrognose(mPtrProbe,
                                    mLadisMitarbeiter,
+                                   // Kein Prognose-Protokoll
+                                   false,
                                    // Im normalen Gebrauch von Ladis werden nach der Berechnung der Prognose
                                    // die Daten per Message an einem Thread vom Typ TPrognoseDB übergeben, der diese dann in die Datenbank einträgt.
                                    // Hier wird eine anonyme Methode verwendet, um die Datenbankeinträge auszuführen.
@@ -454,8 +456,7 @@ begin
                                                                aPerformanceInfo.PaketSubNr,
                                                                aPerformanceInfo.KundeNr,
                                                                aPerformanceInfo.MitarbeiterNr);
-                                   end,
-                                   false // Kein Prognose-Protokoll
+                                   end
                                    );
       except
         on E : Exception
