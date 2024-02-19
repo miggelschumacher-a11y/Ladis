@@ -1520,10 +1520,10 @@ begin
     fBackupVersandList.SortDatei;
     VersandMst.Filtered := false;
     VersandDatasetDB.First;
-    while not VersandDatasetDB.Eof do
-    begin
-      if (TPbVersandStatus(VersandDatasetDB.FieldByName('Status').AsInteger) in [pbvsNeu, pbvsVersendet, pbvsFertigFuerVersand] ) then
-      begin
+    while not VersandDatasetDB.Eof
+    do begin
+      if (TPbVersandStatus(VersandDatasetDB.FieldByName('Status').AsInteger) in [pbvsNeu, pbvsVersendet, pbvsFertigFuerVersand] )
+      then begin
         // Bevor das Master-Dataset des Formulars geleert wird, werden dessen Daten in die "fBackupVersandList" gespeichert.
         // Hier werden jetzt die Datens�tze aus der Datenbank geladen und in das Master-Dataset des Formulars zur�ckgeschrieben.
         // Wenn der Anwender vorher �nderungen im Formular gemacht hat, sind diese in "fBackupVersandList" enthalten und werden entsprechend zur�ckgesetzt.
@@ -3925,8 +3925,9 @@ begin
       // Afterpost wieder anschalten.
       fVersandData.mtVersandMst.AfterPost := mOrgAfterPost;
       // PruefeStatus(TPbVersandStatus.pbvsAbgeschlossen);
-      PruefeStatus([TPbVersandStatus.pbvsNeu, TPbVersandStatus.pbvsVersendet,
-        TPbVersandStatus.pbvsAbgeschlossen]);
+      PruefeStatus([TPbVersandStatus.pbvsNeu,
+                    TPbVersandStatus.pbvsVersendet,
+                    TPbVersandStatus.pbvsAbgeschlossen]);
     end;
 end;
 
@@ -4042,9 +4043,9 @@ begin
                                    { TODO -cVersand : Code so ändern, dass die Routine nur noch einmal aufgerufen wird }
                                  mPruefsatz:= TPruefSatz.Create;
                                  try
-                                   s := TPruefsatz.StaticGetPruefKey(mLadisProbe.PIDat,
-                                                                                                 mLadisProbe.PILfd,
-                                                                                                 aAnalyseDataset.FieldByname('Ulfd').AsInteger);
+//                                   s := TPruefsatz.StaticGetPruefKey(mLadisProbe.PIDat,
+//                                                                                                 mLadisProbe.PILfd,
+//                                                                                                 aAnalyseDataset.FieldByname('Ulfd').AsInteger);
                                    if not (mPruefsatz.LoadPruefsatz(TPruefsatz.StaticGetPruefKey(mLadisProbe.PIDat,
                                                                                                  mLadisProbe.PILfd,
                                                                                                  aAnalyseDataset.FieldByname('Ulfd').AsInteger)))

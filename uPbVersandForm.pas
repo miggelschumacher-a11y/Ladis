@@ -315,7 +315,7 @@ procedure TPbVersandForm.btnVersendenClick(Sender: TObject);
 begin
   fPbVersandManager.EmailTemplateDE := edTemplateDE.Text;
   fPbVersandManager.EmailTemplateEN := edTemplateEN.Text;
-  PruefeGenehmigungen(true (*ShowFehlerForm*) );
+//  PruefeGenehmigungen(true (*ShowFehlerForm*) );
   TPbAbschlussForm.StaticShow(self,fPbVersandManager, TPbVersandStatus.pbvsNeu);
 //  fFrageOrdnerDurchsuchen := false;
 //  btnOrdnerDurchSuchen.Click;

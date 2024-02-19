@@ -282,6 +282,7 @@ type
     ErzeugeXMLTestImportDaten1: TMenuItem;
     Prognose2: TMenuItem;
     StatusBar1: TJvStatusBar;
+    Proben1: TMenuItem;
     procedure Merke;
     procedure MerkeKeyDown(Sender: TObject; var Key: Word;
                            Shift: TShiftState);
@@ -438,6 +439,7 @@ type
     procedure mnProbenabschlussClick(Sender: TObject);
     procedure ErzeugeXMLTestImportDaten1Click(Sender: TObject);
     procedure Prognose2Click(Sender: TObject);
+    procedure Proben1Click(Sender: TObject);
   private
     { Private-Deklarationen }
     FprpConnectionString01 : string;
@@ -1502,11 +1504,11 @@ begin
       else begin
         // Test_Ladis
         FprpConnectionString02 := 'Provider=SQLOLEDB.1;Password=Winter2015!;Persist Security Info=True;User ID=ladis;Initial';
-        FprpConnectionString02 := FprpConnectionString02 + ' Catalog=Test_Ladis;Data Source=EDEUBREAPP003\SQLBRE03;Use Procedure for Prepare=1;Auto Translate=True;Packet Size=4096;Workstation ID=ESEBREPC041;Use Encryption for Data=False;Tag with column collation when possible=False';
+        FprpConnectionString02 := FprpConnectionString02 + ' Catalog=Test_Ladis;Data Source=10.135.50.43;Use Procedure for Prepare=1;Auto Translate=True;Packet Size=4096;Workstation ID=ESEBREPC041;Use Encryption for Data=False;Tag with column collation when possible=False';
       end;
 
       FprpConnectionString01 := 'Provider=SQLOLEDB.1;Password=Winter2015!;Persist Security Info=True;User ID=ladis;Initial';
-      FprpConnectionString01 := FprpConnectionString01 + ' Catalog=Ladis;Data Source=EDEUBREAPP003\SQLBRE03;Use Procedure for Prepare=1;Auto Translate=True;Packet Size=4096;Workstation ID=ESEBREPC041;Use Encryption for Data=False;Tag with column collation when possible=False';
+      FprpConnectionString01 := FprpConnectionString01 + ' Catalog=Ladis;Data Source=10.135.50.43;Use Procedure for Prepare=1;Auto Translate=True;Packet Size=4096;Workstation ID=ESEBREPC041;Use Encryption for Data=False;Tag with column collation when possible=False';
 
       prpDevMode := true;
     end;
@@ -6697,6 +6699,14 @@ begin
 end;
 
 //XF 16.06.2014 Beginn
+procedure TMain.Proben1Click(Sender: TObject);
+begin
+  if (CheckZugriffT(84)=false)
+  then exit;
+
+  TPruefBrow.StaticShow;
+end;
+
 procedure TMain.ProbenbegleitscheinInLabor1Click(Sender: TObject);
 var Prg : TAuswertFrage;
 begin

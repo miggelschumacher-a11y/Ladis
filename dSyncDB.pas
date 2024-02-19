@@ -311,7 +311,7 @@ begin
         mPara.Value := aPbVersionInt;
       end;
 
-//      LadisSaveToFile(aQuery.SQL);
+   //   LadisSaveToFile(aQuery.SQL);
       aQuery.Open;
       result := not aQuery.IsEmpty;
     except
@@ -507,10 +507,16 @@ begin
     then prcU_wpbverlauf_Genehmigung.Parameters.ParamByName('@Genehmigt_Wer').Value := null
     else prcU_wpbverlauf_Genehmigung.Parameters.ParamByName('@Genehmigt_Wer').Value := aMitarbeiterNr;
 
+//    if(aDatum <= 0)
+//    then prcU_wpbverlauf_Genehmigung.Parameters.ParamByName('@Genehmigt_Dat').Value := null
+//    else TDataDB.StaticSetStringProcPara(prcU_wpbverlauf_Genehmigung.Parameters.ParamByName('@Genehmigt_Dat'),
+//                                         TConvertDatum.Static_DbDateToStr(aDatum) + ' ' + TConvertDatum.Static_DbTimeToStr(aDatum));
+
     if(aDatum <= 0)
     then prcU_wpbverlauf_Genehmigung.Parameters.ParamByName('@Genehmigt_Dat').Value := null
-    else TDataDB.StaticSetStringProcPara(prcU_wpbverlauf_Genehmigung.Parameters.ParamByName('@Genehmigt_Dat'),
-                                         TConvertDatum.Static_DbDateToStr(aDatum) + ' ' + TConvertDatum.Static_DbTimeToStr(aDatum));
+    else prcU_wpbverlauf_Genehmigung.Parameters.ParamByName('@Genehmigt_Dat').Value := aDatum;
+    //TConvertDatum.StaticCheckDateTimeString(const aValue: string)
+                                         //TConvertDatum.Static_DbDateToStr(aDatum) + ' ' + TConvertDatum.Static_DbTimeToStr(aDatum));
 
 
     prcU_wpbverlauf_Genehmigung.Parameters.ParamByName('@AenderStatus').Value := Integer(aStatus);
@@ -608,6 +614,7 @@ begin
     mSyncData.prcD_wpbverlauf_Genehmigung.Connection := aConnection;
     mSyncData.prcIU_wpbverlauf.Connection := aConnection;
     mSyncData.prcU_wpbverlauf_Genehmigung.Connection := aConnection;
+    mSyncData.prcU_wpbverlauf_Genehmigung.Parameters.Refresh;
     mSyncData.prc_D_ProbenExtraFields.Connection := aConnection;
     result := mSyncData.SetExtraFields(aPI,aDruckKz, aOnHold, aNachMuster, aSPBVers, aSPB_PAs, aSPB_Dat, aSPB_Beurteilung, aRecID);
   finally

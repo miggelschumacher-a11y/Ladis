@@ -692,6 +692,10 @@ object Main: TMain
         Caption = 'Erzeuge XML-Test-Import-Daten'
         OnClick = ErzeugeXMLTestImportDaten1Click
       end
+      object Proben1: TMenuItem
+        Caption = 'Proben'
+        OnClick = Proben1Click
+      end
     end
     object Hilfe: TMenuItem
       Caption = '&Hilfe'
