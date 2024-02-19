@@ -198,7 +198,7 @@ begin
   result := LadeDaten(qrPruefInOut,
                       0, // ID
                       TOhneBefundStatus.Unbearbeitet,
-                      1, // aOutIn
+                      0, // aOutIn
                       TSetOutND1_Status.Ohne, // Ohne Befund
                       TQueryArt.BefundCheck,
                       true // aCheckOhneBefund
