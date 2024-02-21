@@ -3981,12 +3981,13 @@ begin
   mVersion:= TVersion.Create;
   mVersandCheckList:= TVersandCheckList.Create;
   try
-    if not fSyncData.LadeProbe(aAnalyseDataset.FieldByname('PI').AsLargeInt,[])
-    then raise ELadisException.CreateFmt('TPbVersandManager.PruefeDateiGenehmigungen'+#13#10+'PI%s - Ulfd: %d'+#13#10+'Analyse-Nr: %d - Analysename: %s'+#13#10+'Konnte Proben-Analyse nicht aus DB laden!',
-                                          [aAnalyseDataset.FieldByname('PI').AsString,
-                                           aAnalyseDataset.FieldByname('Ulfd').AsInteger,
-                                           aAnalyseDataset.FieldByname('AnalyseNr').AsInteger,
-                                           aAnalyseDataset.FieldByname('AnalyseName').AsString]);
+  // Funktioniert nicht immer, weil der Datensatz evetl. (noch) nicht in der DB-Tabelle vorhanden ist
+//    if not fSyncData.LadeProbe(aAnalyseDataset.FieldByname('PI').AsLargeInt,[])
+//    then raise ELadisException.CreateFmt('TPbVersandManager.PruefeDateiGenehmigungen'+#13#10+'PI%s - Ulfd: %d'+#13#10+'Analyse-Nr: %d - Analysename: %s'+#13#10+'Konnte Proben-Analyse nicht aus DB laden!',
+//                                          [aAnalyseDataset.FieldByname('PI').AsString,
+//                                           aAnalyseDataset.FieldByname('Ulfd').AsInteger,
+//                                           aAnalyseDataset.FieldByname('AnalyseNr').AsInteger,
+//                                           aAnalyseDataset.FieldByname('AnalyseName').AsString]);
 
     mAlleGenehmigtInDatei := false;
     aAnalyseDataset.First;
