@@ -95,8 +95,12 @@ begin
           mFehlerListe.Clear;
           mRohFehlerListe.Clear;
           mOkListe.Clear;
+          fProtokollPtr.AddProtokollEintrag(Format('PI: %s - Ulfd: %d - Analyse: "%s"',
+                                                [fLaborDaten.qrPruefInOut.FieldByName('NurPiNr').AsString,
+                                                 fLaborDaten.qrPruefInOut.FieldByName('ULfd').AsInteger,
+                                                 fLaborDaten.qrPruefInOut.FieldByName('AnalyseName').AsString]
+                                           ));
           //Das Prüfen auf „Ohne Befund“ findet im Ergebnisfenster statt. (Probe4.pas)
-          //Damit Probe4.pas nicht Bestandteil des Labor-Packages w----ird, habe ich einen Reference-Typ eingeführt.
           OnDoOhneBefund(fLaborDaten.Connection,
                          fLaborDaten.qrPruefInOut.FieldByName('NurPiNr').AsString,
                          fLaborDaten.qrPruefInOut.FieldByName('ULfd').AsInteger,

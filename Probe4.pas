@@ -1394,7 +1394,7 @@ var
   mPruefsatz : TPruefsatz;
   mPiDat: Integer;
   mPiLfdNr: Integer;
-  mPruefKey: string;
+  s,mPruefKey: string;
   mPruefsatzLocked: Boolean;
   mProbeLocked: Boolean;
   mMessageReveiver: TMessageReceiver;
@@ -1404,10 +1404,11 @@ var
   mLadisAnalyse: AnalyseType;
   mErfassBoxClickHandler: TNotifyEvent;
   mEvalDB: TEvalDB;
-  I: Integer;
+  I,j: Integer;
   mFilestream: TFilestream;
   mSatzNr: integer;
   mFound: Boolean;
+  mStl: TStringList;
 begin
   result := false;
   fOhneBefundFehlerListePtr := aFehlerListe;
@@ -1426,7 +1427,6 @@ begin
   try
     mPiDat := TProbe.StaticExtractPiDat(aPI);
     mPiLfdNr := TProbe.StaticExtractPiLfd(aPI);
-
 
     if not mProbe.LoadProbe(aPI)
     then begin
@@ -1486,10 +1486,11 @@ begin
                                     )
         then begin
           //Analyse konnte nicht geladen werden
-          aFehlerListe.Add(Format('PI: %s ULfd %d Analyse-Nr %d  -> Konnte Analyse nicht finden!',[aPI,aUlfdNr,PSatz.Analyseart]));
+          DoOhneBefundFehler(aFehlerListe,
+                             Format('PI: %s ULfd %d Analyse-Nr %d  -> Konnte Analyse nicht finden!',[aPI,aUlfdNr,PSatz.Analyseart]),
+                             TLaborManager.TOhneBefundStatus.Analyse_Nicht_In_Ladis_Gefunden);
           exit;
         end; //if
-
 
         mFound := false;
         if FileExists(NormDirVz+'PERSON.DES')
@@ -1515,7 +1516,9 @@ begin
 
         if not mFound
         then begin
-          aFehlerListe.Add(Format('PI: %s ULfd %d Analyse-Nr %d -> Konnte keinen Anwender mit der Nummer %d finden!',[aPI,aUlfdNr,PSatz.Analyseart,aUserID]));
+          DoOhneBefundFehler(aFehlerListe,
+                             Format('PI: %s ULfd %d Analyse-Nr %d -> Konnte keinen Anwender mit der Nummer %d finden!',[aPI,aUlfdNr,PSatz.Analyseart,aUserID]),
+                             TLaborManager.TOhneBefundStatus.Benutzer_Nicht_In_Ladis_Gefunden);
           exit;
         end;//if
 
@@ -1529,11 +1532,52 @@ begin
           PSatz.Messwert[i].Eingetragen := 1;
         end;//for
 
+        mStl := TStringlist.Create;
+        try
+          Calls.GetZugriffKuerzelStl(mStl, true); // MD 18.01.2012
+          mStl.Sort;
+
+          for I := 0 to mStl.Count - 1
+          do mStl[I] := StrRemoveChars(mStl[I], cZiffern);
+
+          BeginnPersonKuerzelBox.Items.Clear;
+          BeginnPersonKuerzelBox.Items.Add('');
+          BeginnPersonKuerzelBox.Items.AddStrings(mStl);
+          EndePersonKuerzelBox.Items.Clear;
+          EndePersonKuerzelBox.Items.Add('');
+          EndePersonKuerzelBox.Items.AddStrings(mStl);
+          // XF 16.06.2014 Beginn
+          BeginnPersonImLaborKuerzelBox.Items.Clear;
+          BeginnPersonImLaborKuerzelBox.Items.Add('');
+          BeginnPersonImLaborKuerzelBox.Items.AddStrings(mStl);
+          EndePersonImLaborKuerzelBox.Items.Clear;
+          EndePersonImLaborKuerzelBox.Items.Add('');
+          EndePersonImLaborKuerzelBox.Items.AddStrings(mStl);
+          //
+          mStl.Clear;
+          Calls.GetZugriffKuerzelStl(mStl, false);
+          mStl.Sort;
+
+          for I := 0 to mStl.Count - 1 do
+          begin
+            s := mStl[I];
+            j := Pos(' ', s);
+            if j > 0 then
+              // Delete(st,j+1,3);
+              mStl[I] := Copy(s, j + 1, 4);
+          end;
+          PBGenehmKuerzelBox.Items.Clear;
+          PBGenehmKuerzelBox.Items.Add('');
+          PBGenehmKuerzelBox.Items.AddStrings(mStl);
+        finally
+          mStl.Free;
+        end;
+
         PruefdatenAktualisieren(nil);
         mErfassBoxClickHandler := ErfassBox.OnClick;
         ErfassBox.OnClick := nil;
-        PSatz.ErfassKz := Zugriff.Nummer;
-        ErfassKuerzel.Text := Zugriff.Kuerzel;
+        //PSatz.ErfassKz := Zugriff.Nummer;
+        //ErfassKuerzel.Text := Zugriff.Kuerzel;
         ErfassBox.Checked := true;
         ErfassBoxClick(nil);
         ErfassBox.OnClick := mErfassBoxClickHandler;
@@ -1548,6 +1592,8 @@ begin
         try
           fProbeSatzNr := mProbe.SatzNr;
           Ulfd := aULfdNr;
+          // -1 -> Darf alle Aktionen ausführen
+          Zugriff.Nummer := -1;
           SaveButton.Click;
           // Gab es bis hier einen Fehlereintrag?
           if(aFehlerListe.Count > 0)
@@ -1561,7 +1607,7 @@ begin
           mEvalDB.DoEvalProbe;
           mEvalDB.DoEvalPruefSatz;
           mEvalDB.DoVersand;
-          aOkListe.Add(Format('PI: %s ULfd %d Analyse "%s" -> Prüfsatz auf "%s" gesetzt!',[aPI,aUlfdNr,Strip(mAnalyse.LadisAnalyse.Oberbegriff),IntToStr(PSatz.Status)]));
+          aOkListe.Add(Format('Prüfsatz auf "%d" gesetzt!',[PSatz.Status]));
         finally
           mEvalDB.Free;
         end;
@@ -3033,7 +3079,7 @@ begin
       j := Pos(' ', st);
       if j > 0 then
         // Delete(st,j+1,3);
-        Stl[I] := Copy(st, j + 1, 3);
+        Stl[I] := Copy(st, j + 1, 4);
     end;
     PBGenehmKuerzelBox.Items.Clear;
     PBGenehmKuerzelBox.Items.Add('');
