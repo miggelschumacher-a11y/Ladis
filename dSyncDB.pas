@@ -171,6 +171,7 @@ begin
   Probe.LadisProbe := aData;
   mPbNr := GetPiKey(aData.PruefAuftrag[aPruefSatz.LadisPruefsatz.ULfd].PbDat,aData.PruefAuftrag[aPruefSatz.LadisPruefsatz.ULfd].PbLfd);
   mPiNr := GetPiKey(aData.PiDat,aData.PILfd);
+
   if (aData.PruefAuftrag[aPruefSatz.LadisPruefsatz.ULfd].Art>0)
   and (qrAuftraege.Locate('PiNr;PbNr;PbKorrNr;P_Ulfd',VarArrayOf([mPiNr,mPbNr,aPruefSatz.LadisPruefsatz.PbKorrNr,aPruefSatz.LadisPruefsatz.ULfd]),[]))
 //  and (qrAuftraege.Locate('PiNr;P_ULfd',VarArrayOf([mPiNr,aPruefSatz.LadisPruefsatz.ULfd]),[]))

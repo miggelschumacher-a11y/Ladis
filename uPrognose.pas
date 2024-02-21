@@ -127,7 +127,7 @@ begin
                                    ,'Prognose-Check'
                                    ,'.prot' // Prot-Datei-Extension
                                    ,30 // TageZurueck
-                                   , 10000 // MaxProtZeilen
+                                   , 100000 // MaxProtZeilen
                                    ,uqfTag
                                    ,' --- Start-Prognose-Check' // HeaderSuffix,
                                    ,' --- End-Prognose-Check' // FooterSuffix

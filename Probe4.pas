@@ -291,8 +291,8 @@ type
     {{
     Die Routine wird als Reference-Procedure im Labor-Package von TLaborManager verwendet.
     }
-    function DoOhneBefund(aConnection: TAdoConnection; const aPI: string; aULfdNr: integer; aFehlerListe, aOkListe: TStringlist): Boolean;
-    class function StaticDoOhneBefund(aConnection: TAdoConnection; const aPruefKey: string; aULfdNr: integer; aFehlerListe, aOkListe: TStringlist): Boolean; static;
+    function DoOhneBefund(aConnection: TAdoConnection; const aPI: string; aULfdNr: integer; aFehlerListe, aOkListe: TStringlist;aUserID: integer; const aUserKz: string): Boolean;
+    class function StaticDoOhneBefund(aConnection: TAdoConnection; const aPruefKey: string; aULfdNr: integer; aFehlerListe, aOkListe: TStringlist;aUserID: integer; const aUserKz: string): Boolean; static;
     {{
     Für die Ausgabe von Nachrichten, wenn "DoOhneBefund" aufgerufen wurde.
     }
@@ -1389,7 +1389,7 @@ end;
 {{
 Die Routine wird als Reference-Procedure im Labor-Package von TLaborManager verwendet.
 }
-function TPruefEinzel.DoOhneBefund(aConnection: TAdoConnection; const aPI: string; aULfdNr: integer; aFehlerListe, aOkListe: TStringlist): Boolean;
+function TPruefEinzel.DoOhneBefund(aConnection: TAdoConnection; const aPI: string; aULfdNr: integer; aFehlerListe, aOkListe: TStringlist; aUserID: integer; const aUserKz: string): Boolean;
 var
   mPruefsatz : TPruefsatz;
   mPiDat: Integer;
@@ -1405,6 +1405,9 @@ var
   mErfassBoxClickHandler: TNotifyEvent;
   mEvalDB: TEvalDB;
   I: Integer;
+  mFilestream: TFilestream;
+  mSatzNr: integer;
+  mFound: Boolean;
 begin
   result := false;
   fOhneBefundFehlerListePtr := aFehlerListe;
@@ -1423,6 +1426,7 @@ begin
   try
     mPiDat := TProbe.StaticExtractPiDat(aPI);
     mPiLfdNr := TProbe.StaticExtractPiLfd(aPI);
+
 
     if not mProbe.LoadProbe(aPI)
     then begin
@@ -1485,6 +1489,36 @@ begin
           aFehlerListe.Add(Format('PI: %s ULfd %d Analyse-Nr %d  -> Konnte Analyse nicht finden!',[aPI,aUlfdNr,PSatz.Analyseart]));
           exit;
         end; //if
+
+
+        mFound := false;
+        if FileExists(NormDirVz+'PERSON.DES')
+        then begin
+          mFilestream := TFilestream.Create(NormDirVz+'PERSON.DES',fmOpenRead or fmShareDenyNone);
+          try
+            for mSatzNr:=1 to (mFilestream.Size div Sizeof(Zugriff))-1
+            do begin
+              mFilestream.Position := mSatzNr*Sizeof(Zugriff);
+              mFilestream.Read(Zugriff,Sizeof(Zugriff));
+              EntschluesselnBuf(Zugriff,Sizeof(Zugriff));
+
+              if(Zugriff.Nummer = aUserID)
+              then begin
+                mFound:= True;
+                break;
+              end;//if
+            end; //
+          finally
+            mFilestream.Free;
+          end;
+        end;//if
+
+        if not mFound
+        then begin
+          aFehlerListe.Add(Format('PI: %s ULfd %d Analyse-Nr %d -> Konnte keinen Anwender mit der Nummer %d finden!',[aPI,aUlfdNr,PSatz.Analyseart,aUserID]));
+          exit;
+        end;//if
+
         Ansatz := mAnalyse.LadisAnalyse;
         // Daten laden.
         // Query muss geöffnet sein -> Siehe Procedure "ZusatzTextSetzen"
@@ -1498,17 +1532,15 @@ begin
         PruefdatenAktualisieren(nil);
         mErfassBoxClickHandler := ErfassBox.OnClick;
         ErfassBox.OnClick := nil;
-        PSatz.ErfassKz := 1;
-        ErfassKuerzel.Text := '1 Server';
+        PSatz.ErfassKz := Zugriff.Nummer;
+        ErfassKuerzel.Text := Zugriff.Kuerzel;
         ErfassBox.Checked := true;
-        // -1 hat alle Berechtigungen
-        Zugriff.Nummer := -1;
         ErfassBoxClick(nil);
         ErfassBox.OnClick := mErfassBoxClickHandler;
         mEvalDB := TEvalDB.CreateEvalDB( cOnEvalDB_Info,
                                          Application.MainFormHandle,
                                          Main.prpDevMode,
-                                         'Server',
+                                         ZugriffKomplettName,
                                          Zugriff.Nummer,
                                          Main.PbVersandManager.OutOrdner
                                          );
@@ -4024,7 +4056,7 @@ begin
   then EndeDatum.Text := '';
 end;
 
-class function TPruefEinzel.StaticDoOhneBefund(aConnection: TAdoConnection; const aPruefKey: string; aULfdNr: integer; aFehlerListe, aOkListe: TStringlist): Boolean;
+class function TPruefEinzel.StaticDoOhneBefund(aConnection: TAdoConnection; const aPruefKey: string; aULfdNr: integer; aFehlerListe, aOkListe: TStringlist; aUserID: integer; const aUserKz: string): Boolean;
 var
   mPruefEinzel: TPruefEinzel;
 begin
@@ -4034,7 +4066,9 @@ begin
                                         aPruefKey,
                                         aULfdNr,
                                         aFehlerListe,
-                                        aOkListe);
+                                        aOkListe,
+                                        aUserID,
+                                        aUserKz);
   finally
     mPruefEinzel.Close;
   end;

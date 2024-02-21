@@ -15,7 +15,9 @@ type
                                          const aPI: string;
                                                aULfdNr: integer;
                                                aFehlerListe: TStringlist;
-                                               aOkListe: TStringlist): Boolean;
+                                               aOkListe: TStringlist;
+                                               aUserID: integer;
+                                         const aUserKz: string): Boolean;
 
   TLaborManager = class(TPersistent)
   private
@@ -99,7 +101,9 @@ begin
                          fLaborDaten.qrPruefInOut.FieldByName('NurPiNr').AsString,
                          fLaborDaten.qrPruefInOut.FieldByName('ULfd').AsInteger,
                          mRohFehlerListe,
-                         mOkListe);
+                         mOkListe,
+                         fLaborDaten.qrPruefInOut.FieldByName('UserID').AsInteger,
+                         fLaborDaten.qrPruefInOut.FieldByName('UserKz').AsString);
 
           //Falls es keine Probleme gab.
           if (mRohFehlerListe.Count = 0)
