@@ -40,7 +40,6 @@ type
                             Analyse_Existiert_Nicht,
                             Wirkstoff_Fehler,
                             Bruker_Fehler,
-                            Analyse_Nicht_In_Ladis_Gefunden,
                             Benutzer_Nicht_In_Ladis_Gefunden);
     function MakeSql(aQueryArt: TQueryArt): string;
     function LadeDaten(aQuery: TADOQuery; aID: Integer; aBefundStatus: TOhneBefundStatus; aOutIn: Integer; aSetOutAsNd1: TSetOutND1_Status; aQueryArt: TQueryArt; aCheckOhneBefund: Boolean): Boolean;

@@ -1488,7 +1488,7 @@ begin
           //Analyse konnte nicht geladen werden
           DoOhneBefundFehler(aFehlerListe,
                              Format('PI: %s ULfd %d Analyse-Nr %d  -> Konnte Analyse nicht finden!',[aPI,aUlfdNr,PSatz.Analyseart]),
-                             TLaborManager.TOhneBefundStatus.Analyse_Nicht_In_Ladis_Gefunden);
+                             TLaborManager.TOhneBefundStatus.Analyse_Existiert_Nicht);
           exit;
         end; //if
 

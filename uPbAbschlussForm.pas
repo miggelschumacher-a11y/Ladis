@@ -174,11 +174,6 @@ begin
              try
                result := TVersandCheck.Create(aDataset.FieldByname('PB').AsString);
                aVersandCheckList.Add(result);
-
-//               if not aVersandCheckList.FindPB(aDataset.FieldByname('PB').AsString, mFindVersandCheckLeist)
-//               then begin
-//               end
-//               else result := TVersandCheck(mFindVersandCheckList[0]);
              finally
                mFindVersandCheckList.Free;
              end;
