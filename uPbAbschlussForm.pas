@@ -83,6 +83,8 @@ begin
   mIgnorList:= TVersandCheckList.Create;
   mPbAbschlussForm := TPbAbschlussForm.Create(aOwner, aVersandManager);
   try
+    // Vorherige Fehler aus Mem-Table löschen
+    aVersandManager.PbVersandFehler.Clear;
     aVersandManager.VersandDatasetDB.First;
     while not aVersandManager.VersandDatasetDB.Eof
     do begin
@@ -92,20 +94,21 @@ begin
            // TCheckEinenVersandFn
            function(aProbe: TProbe; aVersandCheck: TVersandCheck; const aPbNrText:string):Boolean
            begin
+             // Es wird geprüft, ob die Probe mit PB-Nr geladen werden kann.
              result := aVersandManager.CheckEinenVersand(
-                       aVersandManager.VersandDatasetDB.FieldByname('PI').AsLargeInt,
-                       aPbNrText,
-                       aVersandManager.VersandDatasetDB.FieldByname('PB').AsString,
-                       aVersandManager.VersandDatasetDB.FieldByname('AnalyseNr').AsInteger,
-                       aVersandManager.VersandDatasetDB.FieldByname('AnalyseName').AsString,
-                       aVersandManager.VersandDatasetDB.FieldByname('KundeNr').AsInteger,
-                       aVersandManager.VersandDatasetDB.FieldByname('KundeName').AsString,
-                       aVersandManager.VersandDatasetDB.FieldByname('NurDatei').AsString,
-                       aVersandManager.VersandDatasetDB.FieldByname('ID').AsInteger,
-                       aVersandManager.VersandDatasetDB.FieldByname('Ulfd').AsInteger,
-                       false, //BrukerFehlt
-                       aProbe,
-                       aVersandCheck);
+                                           aVersandManager.VersandDatasetDB.FieldByname('PI').AsLargeInt,
+                                           aPbNrText,
+                                           aVersandManager.VersandDatasetDB.FieldByname('PB').AsString,
+                                           aVersandManager.VersandDatasetDB.FieldByname('AnalyseNr').AsInteger,
+                                           aVersandManager.VersandDatasetDB.FieldByname('AnalyseName').AsString,
+                                           aVersandManager.VersandDatasetDB.FieldByname('KundeNr').AsInteger,
+                                           aVersandManager.VersandDatasetDB.FieldByname('KundeName').AsString,
+                                           aVersandManager.VersandDatasetDB.FieldByname('NurDatei').AsString,
+                                           aVersandManager.VersandDatasetDB.FieldByname('ID').AsInteger,
+                                           aVersandManager.VersandDatasetDB.FieldByname('Ulfd').AsInteger,
+                                           false, //BrukerFehlt
+                                           aProbe,
+                                           aVersandCheck);
            end,
            // TAddFehlerFn
            procedure(aVersandFehler: IFehler; aFehlerInfo: TStringlist)
@@ -121,7 +124,7 @@ begin
                                        false, // Ok
                                        aVersandManager.VersandDatasetDB.FieldByname('ID').AsInteger,
                                        aVersandManager.VersandDatasetDB.FieldByname('Ulfd').AsInteger,
-                                       aVersandFehler.FehlerMemData.LocatePB(aVersandManager.VersandDatasetDB.FieldByname('PB').AsString),
+                                       aVersandFehler.FehlerMemData.LocateDB_ID(aVersandManager.VersandDatasetDB.FieldByname('ID').AsInteger),
                                        fhlProbeManager
                                        );
            end,
@@ -169,12 +172,13 @@ begin
            begin
              mFindVersandCheckList:= TVersandCheckList.Create;
              try
-               if not aVersandCheckList.FindPB(aDataset.FieldByname('PB').AsString, mFindVersandCheckList)
-               then begin
-                 result := TVersandCheck.Create(aDataset.FieldByname('PB').AsString);
-                 aVersandCheckList.Add(result);
-               end
-               else result := TVersandCheck(mFindVersandCheckList[0]);
+               result := TVersandCheck.Create(aDataset.FieldByname('PB').AsString);
+               aVersandCheckList.Add(result);
+
+//               if not aVersandCheckList.FindPB(aDataset.FieldByname('PB').AsString, mFindVersandCheckLeist)
+//               then begin
+//               end
+//               else result := TVersandCheck(mFindVersandCheckList[0]);
              finally
                mFindVersandCheckList.Free;
              end;
@@ -190,7 +194,7 @@ begin
                aVersandManager.VersandData.mtVersandMst.Post;
              end;//if
            end, // TAfterCheckAllVersandFn
-           true // Alle Fehler aus Dataset löschen
+           false // Fehler sind schon am Anfang der Schleife aus Dataset gelöscht worden. NICHT nochmal löschen!
            )
         then mOk := false;
       finally
