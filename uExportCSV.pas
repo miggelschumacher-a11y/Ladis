@@ -35,7 +35,9 @@ type
                         ParameterDescripton,
                         ParameterValue,
                         ParameterUnits,
-                        Method
+                        Method,
+                        ClientID,
+                        ClientName
                         );
 
     class procedure StaticDoExport(aExportParameterList: TExportParameterList; aExportKategorie: TExportKategorie; const aDateiname: string = ''); override;
@@ -99,6 +101,8 @@ begin
   s := s + cDelimiter + GetEnumName(TypeInfo(TSpaltenTitel),Ord(TSpaltenTitel.ParameterValue));
   s := s + cDelimiter + GetEnumName(TypeInfo(TSpaltenTitel),Ord(TSpaltenTitel.ParameterUnits));
   s := s + cDelimiter + GetEnumName(TypeInfo(TSpaltenTitel),Ord(TSpaltenTitel.Method));
+  s := s + cDelimiter + GetEnumName(TypeInfo(TSpaltenTitel),Ord(TSpaltenTitel.ClientID));
+  s := s + cDelimiter + GetEnumName(TypeInfo(TSpaltenTitel),Ord(TSpaltenTitel.ClientName));
   fCsvData.Add(s);
 
   // Datenzeilen
@@ -119,7 +123,8 @@ begin
     s := s + cDelimiter + RemoveDelimiter(mExportParameterPtr.Wert);
     s := s + cDelimiter + RemoveDelimiter(mExportParameterPtr.Einheit);
     s := s + cDelimiter + RemoveDelimiter(mExportParameterPtr.Methode);
-
+    s := s + cDelimiter + RemoveDelimiter(IntToStr(mExportParameterPtr.KundeNr));
+    s := s + cDelimiter + RemoveDelimiter(mExportParameterPtr.KundeName);
     if(fCsvData.IndexOf(s) = -1)
     then fCsvData.Add(s);
   end;//for

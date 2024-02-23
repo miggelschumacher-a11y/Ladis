@@ -4909,10 +4909,11 @@ begin
           mExportParameter.PB := mPB64;
           mExportParameter.PA := PSatz.PaNr;
           mExportParameter.PbDatum := TConvertDatum.StaticIntDateToDateTimeStr(PSatz.PbDat, TConvertDatum.TFormatLand.USA);
-          mExportParameter.AnalysisStart := DatumStri(PSatz.PiInLabor.DatIn);
-          mExportParameter.AnalysisEnd := DatumStri(PSatz.PiInLabor.DatAus);
+          mExportParameter.AnalysisStart := DatumStri(PSatz.Beginn.Dat)+' '+ZeitStri(PSatz.Beginn.Zeit);
+          mExportParameter.AnalysisEnd := DatumStri(PSatz.Ende.Dat)+' '+ZeitStri(PSatz.Ende.Zeit);
           mExportParameter.ClientOrder := Strip(PSatz.KundenAuftrag);
           mExportParameter.KundeNr := KuSatz.Nummer;
+          mExportParameter.KundeName := Strip(KuSatz.Firma);
           mExportParameter.Analyse := IntToStr(AnSatz.Nummer);
           mExportParameter.AnalysisDescripton := Strip(AnSatz.Oberbegriff);
         end;//for
