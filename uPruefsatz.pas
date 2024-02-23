@@ -111,6 +111,7 @@ type
     function GetPI: string; overload;
     class function StaticGetPI(aPruefsatz: TPruefsatz): string; overload; static;
     function LoadPruefsatz(const aPruefKey: string; aMsgReceiver: THandle = 0): Boolean;
+    function LoadPruefsatzPerPbNr(const aPbNr: string): Boolean;
     function PruefSatzExists(aMsgReceiver: THandle = 0): Boolean; overload;
     function PruefSatzExists(const aPruefKey: string; aMsgReceiver: THandle = 0): Boolean; overload;
     function SavePruefSatz(aMsgReceiver: THandle = 0): TSaveAction; overload;
@@ -411,7 +412,9 @@ end;
 function TPruefsatz.LoadPruefsatz(const aPruefKey: string; aMsgReceiver: THandle = 0): Boolean;
 begin
   result := false;
-  if PruefSatzExists(aPruefKey, aMsgReceiver) then
+
+  if (fSatzNr > 0)
+  or PruefSatzExists(aPruefKey, aMsgReceiver) then
   begin
     if Laufend then
     begin
@@ -425,6 +428,39 @@ begin
 
       if (fSatzNr < fFilesize(fArPruef)) then
       begin
+        fSeek(fArPruef,fSatzNr);
+        fRead(fArPruef, fLadisPruefsatz);
+        result := true;
+      end;
+    end;
+  end;
+end;
+
+function TPruefsatz.LoadPruefsatzPerPbNr(const aPbNr: string): Boolean;
+begin
+  result := false;
+  fSatzNr :=ProbPbVz.ReadStr(aPbNr);
+
+  if (fSatzNr > 0)
+  then Laufend := true
+  else begin
+    fSatzNr := ArProbPbVz.ReadStr(aPbNr);
+    Laufend := false;
+  end;
+
+  if (fSatzNr > 0)
+  then begin
+    if Laufend
+    then begin
+      ReadDatenSatz(fPruef, fSatzNr, fLadisPruefsatz);
+      result := true;
+    end
+    else begin
+      if (fSatzNr <= 0)
+      then exit;
+
+      if (fSatzNr < fFilesize(fArPruef))
+      then begin
         fSeek(fArPruef,fSatzNr);
         fRead(fArPruef, fLadisPruefsatz);
         result := true;

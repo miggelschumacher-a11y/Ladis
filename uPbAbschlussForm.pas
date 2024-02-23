@@ -66,7 +66,9 @@ var
   d: TDateTime;
   mVersandCheck: TVersandCheck;
   mIgnorList: TVersandCheckList;
+  mOk: Boolean;
 begin
+  mOk := true;
   aVersandManager.AbschlussMitarbeiterNr.Clear;
   aVersandManager.AbschlussMitarbeiterNr.Add(IntToStr(Zugriff.Nummer));
   aVersandManager.PrepAbschlussDaten(aStatus);
@@ -81,101 +83,122 @@ begin
   mIgnorList:= TVersandCheckList.Create;
   mPbAbschlussForm := TPbAbschlussForm.Create(aOwner, aVersandManager);
   try
-    if not aVersandManager.PruefeGenehmigungen(
-       aVersandManager.VersandDatasetDB,
-       // TCheckEinenVersandFn
-       function(aProbe: TProbe; aVersandCheck: TVersandCheck; const aPbNrText:string):Boolean
-       begin
-         result := aVersandManager.CheckEinenVersand(
-                   aVersandManager.VersandDatasetDB.FieldByname('PI').AsLargeInt,
-                   aPbNrText,
-                   aVersandManager.VersandDatasetDB.FieldByname('PB').AsString,
-                   aVersandManager.VersandDatasetDB.FieldByname('AnalyseNr').AsInteger,
-                   aVersandManager.VersandDatasetDB.FieldByname('AnalyseName').AsString,
-                   aVersandManager.VersandDatasetDB.FieldByname('KundeNr').AsInteger,
-                   aVersandManager.VersandDatasetDB.FieldByname('KundeName').AsString,
-                   aVersandManager.VersandDatasetDB.FieldByname('NurDatei').AsString,
-                   aVersandManager.VersandDatasetDB.FieldByname('ID').AsInteger,
-                   aVersandManager.VersandDatasetDB.FieldByname('Ulfd').AsInteger,
-                   false, //BrukerFehlt
-                   aProbe,
-                   aVersandCheck);
-       end,
-       // TAddFehlerFn
-       procedure(aVersandFehler: IFehler; aFehlerInfo: TStringlist)
-       begin
-          aVersandFehler.AddFehler(aVersandManager.VersandDatasetDB.FieldByname('PI').AsLargeInt,
-                                   aVersandManager.VersandDatasetDB.FieldByname('PB').AsString,
-                                   aVersandManager.VersandDatasetDB.FieldByname('AnalyseNr').AsInteger,
-                                   aVersandManager.VersandDatasetDB.FieldByname('AnalyseName').AsString,
-                                   aVersandManager.VersandDatasetDB.FieldByname('KundeNr').AsInteger,
-                                   aVersandManager.VersandDatasetDB.FieldByname('KundeName').AsString,
-                                   aFehlerInfo.Text,
-                                   aVersandManager.VersandDatasetDB.FieldByname('NurDatei').AsString,
-                                   false, // Ok
-                                   aVersandManager.VersandDatasetDB.FieldByname('ID').AsInteger,
-                                   aVersandManager.VersandDatasetDB.FieldByname('Ulfd').AsInteger,
-                                   aVersandFehler.FehlerMemData.LocatePB(aVersandManager.VersandDatasetDB.FieldByname('PB').AsString),
-                                   fhlProbeManager
-                                   );
-       end,
-       // TPruefeEineGenehmigungFn
-       function(aProbe: TProbe):Boolean
-       var
-         mLadisProbe: ProbenType;
-         mPruefsatz: TPruefSatz;
-       begin
-         // Prüfen, ob die Genehmigungen im Portal geändert wurden.
-         mLadisProbe := aProbe.LadisProbe;
-//         Es ist möglich, dass die Routine "StaticGenehmigungPruefAuftraege" mehrfach mit den gleichen Parametern aufgerufen wird.
-//         Das bedeutet, dass die gleichen Datensätze aus der Datenbank mehrfach geladen geladen werden müssen.
-//         Daher muss der Parameter "aResetChangeStatus" auf false gesetzt werden.
-//         Damit wird sichergestellt, dass die Daten aus der Datenbank auch mehr als einmal geladen werden können.
-//         Sonst funktioniert das Prüfen der Genehmigungen mit den gleichen Parametern nur beim ersten Aufruf.
-         mPruefsatz:= TPruefSatz.Create;
-         try
-           if not (mPruefsatz.LoadPruefsatz(TPruefsatz.StaticGetPruefKey(mLadisProbe.PIDat,
-                                                                         mLadisProbe.PILfd,
-                                                                         aVersandManager.VersandDatasetDB.FieldByname('Ulfd').AsInteger)))
-           then raise ELadisException.CreateFmt('TPbVersandManager.PruefeDateiGenehmigungen'+#13#10+'PI%s - Ulfd: %d'+#13#10+'Analyse-Nr: %d - Analysename: %s'+#13#10+'Konnte Proben-Analyse nicht aus Ladis-Daten laden!',
-                                                [aVersandManager.VersandDatasetDB.FieldByname('PI').AsString,
-                                                 aVersandManager.VersandDatasetDB.FieldByname('Ulfd').AsInteger,
-                                                 aVersandManager.VersandDatasetDB.FieldByname('AnalyseNr').AsInteger,
-                                                 aVersandManager.VersandDatasetDB.FieldByname('AnalyseName').AsString]);
+    aVersandManager.VersandDatasetDB.First;
+    while not aVersandManager.VersandDatasetDB.Eof
+    do begin
+      try
+        if not aVersandManager.PruefeGenehmigungen(
+           aVersandManager.VersandData.mtVersandDtl,
+           // TCheckEinenVersandFn
+           function(aProbe: TProbe; aVersandCheck: TVersandCheck; const aPbNrText:string):Boolean
+           begin
+             result := aVersandManager.CheckEinenVersand(
+                       aVersandManager.VersandDatasetDB.FieldByname('PI').AsLargeInt,
+                       aPbNrText,
+                       aVersandManager.VersandDatasetDB.FieldByname('PB').AsString,
+                       aVersandManager.VersandDatasetDB.FieldByname('AnalyseNr').AsInteger,
+                       aVersandManager.VersandDatasetDB.FieldByname('AnalyseName').AsString,
+                       aVersandManager.VersandDatasetDB.FieldByname('KundeNr').AsInteger,
+                       aVersandManager.VersandDatasetDB.FieldByname('KundeName').AsString,
+                       aVersandManager.VersandDatasetDB.FieldByname('NurDatei').AsString,
+                       aVersandManager.VersandDatasetDB.FieldByname('ID').AsInteger,
+                       aVersandManager.VersandDatasetDB.FieldByname('Ulfd').AsInteger,
+                       false, //BrukerFehlt
+                       aProbe,
+                       aVersandCheck);
+           end,
+           // TAddFehlerFn
+           procedure(aVersandFehler: IFehler; aFehlerInfo: TStringlist)
+           begin
+              aVersandFehler.AddFehler(aVersandManager.VersandDatasetDB.FieldByname('PI').AsLargeInt,
+                                       aVersandManager.VersandDatasetDB.FieldByname('PB').AsString,
+                                       aVersandManager.VersandDatasetDB.FieldByname('AnalyseNr').AsInteger,
+                                       aVersandManager.VersandDatasetDB.FieldByname('AnalyseName').AsString,
+                                       aVersandManager.VersandDatasetDB.FieldByname('KundeNr').AsInteger,
+                                       aVersandManager.VersandDatasetDB.FieldByname('KundeName').AsString,
+                                       aFehlerInfo.Text,
+                                       aVersandManager.VersandDatasetDB.FieldByname('NurDatei').AsString,
+                                       false, // Ok
+                                       aVersandManager.VersandDatasetDB.FieldByname('ID').AsInteger,
+                                       aVersandManager.VersandDatasetDB.FieldByname('Ulfd').AsInteger,
+                                       aVersandFehler.FehlerMemData.LocatePB(aVersandManager.VersandDatasetDB.FieldByname('PB').AsString),
+                                       fhlProbeManager
+                                       );
+           end,
+           // TPruefeEineGenehmigungFn
+           function(aProbe: TProbe):Boolean
+           var
+             mLadisProbe: ProbenType;
+             mPruefsatz: TPruefSatz;
+           begin
+             // Prüfen, ob die Genehmigungen im Portal geändert wurden.
+             mLadisProbe := aProbe.LadisProbe;
+    //         Es ist möglich, dass die Routine "StaticGenehmigungPruefAuftraege" mehrfach mit den gleichen Parametern aufgerufen wird.
+    //         Das bedeutet, dass die gleichen Datensätze aus der Datenbank mehrfach geladen geladen werden müssen.
+    //         Daher muss der Parameter "aResetChangeStatus" auf false gesetzt werden.
+    //         Damit wird sichergestellt, dass die Daten aus der Datenbank auch mehr als einmal geladen werden können.
+    //         Sonst funktioniert das Prüfen der Genehmigungen mit den gleichen Parametern nur beim ersten Aufruf.
+             mPruefsatz:= TPruefSatz.Create;
+             try
+               if not (mPruefsatz.LoadPruefsatz(TPruefsatz.StaticGetPruefKey(mLadisProbe.PIDat,
+                                                                             mLadisProbe.PILfd,
+                                                                             aVersandManager.VersandDatasetDB.FieldByname('Ulfd').AsInteger)))
+               then raise ELadisException.CreateFmt('TPbVersandManager.PruefeDateiGenehmigungen'+#13#10+'PI%s - Ulfd: %d'+#13#10+'Analyse-Nr: %d - Analysename: %s'+#13#10+'Konnte Proben-Analyse nicht aus Ladis-Daten laden!',
+                                                    [aVersandManager.VersandDatasetDB.FieldByname('PI').AsString,
+                                                     aVersandManager.VersandDatasetDB.FieldByname('Ulfd').AsInteger,
+                                                     aVersandManager.VersandDatasetDB.FieldByname('AnalyseNr').AsInteger,
+                                                     aVersandManager.VersandDatasetDB.FieldByname('AnalyseName').AsString]);
 
-           aVersandManager.SyncData.GenehmigungPruefauftrag(mLadisProbe,
-                                                            mPruefsatz,
-                                                            false,// aResetChangeStatus -> Die Daten kommen aus der DB. Daher ist ein Update nicht nötig.
-                                                            true // Probe speichern
-                                                            );
-         finally
-           mPruefsatz.Free;
-         end;
+               aVersandManager.SyncData.GenehmigungPruefauftrag(mLadisProbe,
+                                                                mPruefsatz,
+                                                                false,// aResetChangeStatus -> Die Daten kommen aus der DB. Daher ist ein Update nicht nötig.
+                                                                true // Probe speichern
+                                                                );
+             finally
+               mPruefsatz.Free;
+             end;
 
-         aProbe.LadisProbe := mLadisProbe;
-         result := aProbe.Genehmigt(aVersandManager.VersandDatasetDB.FieldByname('Ulfd').AsInteger);
-       end,
-       mIgnorList,
-       // TSucheVersandCheckFn
-       function (aDataset: TDataset; aVersandCheckList: TVersandCheckList):TVersandCheck
-       var
-         mFindVersandCheckList: TVersandCheckList;
-       begin
-         mFindVersandCheckList:= TVersandCheckList.Create;
-         try
-           if not aVersandCheckList.FindPB(aDataset.FieldByname('PB').AsString, mFindVersandCheckList)
-           then begin
-             result := TVersandCheck.Create(aDataset.FieldByname('PB').AsString);
-             aVersandCheckList.Add(result);
-           end
-           else result := TVersandCheck(mFindVersandCheckList[0]);
-         finally
-           mFindVersandCheckList.Free;
-         end;
-       end,
-       nil, // TSucheVersandNotizenFn -> wird hier nicht gebraucht
-       true // Alle Fehler aus Dataset löschen
-       )
+             aProbe.LadisProbe := mLadisProbe;
+             result := aProbe.Genehmigt(aVersandManager.VersandDatasetDB.FieldByname('Ulfd').AsInteger);
+           end,
+           mIgnorList,
+           // TSucheVersandCheckFn
+           function (aDataset: TDataset; aVersandCheckList: TVersandCheckList):TVersandCheck
+           var
+             mFindVersandCheckList: TVersandCheckList;
+           begin
+             mFindVersandCheckList:= TVersandCheckList.Create;
+             try
+               if not aVersandCheckList.FindPB(aDataset.FieldByname('PB').AsString, mFindVersandCheckList)
+               then begin
+                 result := TVersandCheck.Create(aDataset.FieldByname('PB').AsString);
+                 aVersandCheckList.Add(result);
+               end
+               else result := TVersandCheck(mFindVersandCheckList[0]);
+             finally
+               mFindVersandCheckList.Free;
+             end;
+           end,
+           nil, // TSucheVersandNotizenFn -> wird hier nicht gebraucht
+           procedure(aGenehmigt: Boolean)
+           begin
+             if aVersandManager.VersandData.mtVersandMst.Locate('NurDateiname',
+                                                                 aVersandManager.VersandDatasetDB.FieldByname('NurDatei').AsString, [])
+             then begin
+               aVersandManager.VersandData.mtVersandMst.Edit;
+               aVersandManager.VersandData.mtVersandMst['Genehmigt'] := Integer(aGenehmigt);
+               aVersandManager.VersandData.mtVersandMst.Post;
+             end;//if
+           end, // TAfterCheckAllVersandFn
+           true // Alle Fehler aus Dataset löschen
+           )
+        then mOk := false;
+      finally
+        aVersandManager.VersandDatasetDB.Next;
+      end;
+    end;//while
+
+    if (mOk = false)
     then begin
       // Die Daten sind gerade geprüft worden.
       // Wenn die Checkliste leer ist, wird kein Prüfen ausgelöst.
