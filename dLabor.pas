@@ -41,7 +41,9 @@ type
                             Wirkstoff_Fehler,
                             Bruker_Fehler,
                             Benutzer_Nicht_In_Ladis_Gefunden,
-                            PruefAuftrag_Ist_Schon_Fertig);
+                            PruefAuftrag_Ist_Schon_Fertig,
+                            Check_Ohne_Befund_Ist_nicht_Gesetzt
+                            );
     function MakeSql(aQueryArt: TQueryArt): string;
     function LadeDaten(aQuery: TADOQuery; aID: Integer; aBefundStatus: TOhneBefundStatus; aOutIn: Integer; aSetOutAsNd1: TSetOutND1_Status; aQueryArt: TQueryArt; aCheckOhneBefund: Boolean): Boolean;
     function LadeOhneBefund: Boolean;
@@ -170,7 +172,7 @@ end;
 function TLaborDaten.LadeOhneBefund: Boolean;
 begin
   fWhereSql.Clear;
-  PrepCheckBefundWhereSql;
+ // PrepCheckBefundWhereSql;
   PrepInOutWhereSql;
   PrepSetOutAsNd1WhereSql;
   PrepOhneBefundWhereSql;
@@ -203,7 +205,7 @@ begin
                       0, // aOutIn
                       TSetOutND1_Status.Ohne, // Ohne Befund
                       TQueryArt.BefundCheck,
-                      true // aCheckOhneBefund
+                      true // aCheckOhneBefund -> Spielt hier keine Rolle, da Check-Ohne-Befund nicht in die Where-Condition eingebaut ist.
                      );
 end;
 

@@ -34,6 +34,7 @@ type
     procedure DoOhneBefund;
     class function StaticEvalFehlerKategorie(const aFehler: string; var aOhneBefundStatus: TOhneBefundStatus): Boolean; static;
     class function StaticFehlerKategorieText(aFehlerKategorie: TOhneBefundStatus): string; static;
+    class procedure StaticDoOhneBefundFehler(aFehlerListe: TStringList; const aText: string; aFehlerKategorie: TOhneBefundStatus); static;
     class property ProtDelimiter: Char read fProtDelimiter;
   published
     {{
@@ -104,14 +105,20 @@ begin
                                                  fLaborDaten.qrPruefInOut.FieldByName('ULfd').AsInteger,
                                                  fLaborDaten.qrPruefInOut.FieldByName('AnalyseName').AsString]
                                            ));
-          //Das Prüfen auf „Ohne Befund“ findet im Ergebnisfenster statt. (Probe4.pas)
-          OnDoOhneBefund(fLaborDaten.Connection,
-                         fLaborDaten.qrPruefInOut.FieldByName('NurPiNr').AsString,
-                         fLaborDaten.qrPruefInOut.FieldByName('ULfd').AsInteger,
-                         mRohFehlerListe,
-                         mOkListe,
-                         fLaborDaten.qrPruefInOut.FieldByName('UserID').AsInteger,
-                         fLaborDaten.qrPruefInOut.FieldByName('UserKz').AsString);
+
+          if(fLaborDaten.qrPruefInOut.FieldByName('CheckOhneBefund').AsInteger = 0)
+          then TLaborManager.StaticDoOhneBefundFehler( mRohFehlerListe
+                                                      ,Format('Analyse: %s - Check-Ohne-Befund ist nicht gesetzt!',[fLaborDaten.qrPruefInOut.FieldByName('AnalyseName').AsString])
+                                                      ,TOhneBefundStatus.Check_Ohne_Befund_Ist_nicht_Gesetzt)
+          else
+            //Das Prüfen auf „Ohne Befund“ findet im Ergebnisfenster statt. (Probe4.pas)
+            OnDoOhneBefund(fLaborDaten.Connection,
+                           fLaborDaten.qrPruefInOut.FieldByName('NurPiNr').AsString,
+                           fLaborDaten.qrPruefInOut.FieldByName('ULfd').AsInteger,
+                           mRohFehlerListe,
+                           mOkListe,
+                           fLaborDaten.qrPruefInOut.FieldByName('UserID').AsInteger,
+                           fLaborDaten.qrPruefInOut.FieldByName('UserKz').AsString);
 
           //Falls es keine Probleme gab.
           if (mRohFehlerListe.Count = 0)
@@ -141,18 +148,21 @@ begin
             then begin
             // Stand 18.01.2024
             // In TLaborDaten definiert
-//              TOhneBefundStatus = (
-//                      Unbearbeitet,
-//                      Erledigt,
-//                      // Ab hier Fehler
-//                      Allgemeiner_Fehler,
-//                      Probe_Existiert_Nicht,
-//                      Probe_Konnte_Nicht_Gesperrt_Werden,
-//                      Pruef_Existiert_Nicht,
-//                      Pruef_Konnte_Nicht_Gesperrt_Werden,
-//                      Probe_Ist_Schon_Abgeschlossen,
-//                      Wirkstoff_Fehler,
-//                      Bruker_Fehler );
+//      TOhneBefundStatus = ( Unbearbeitet,
+//                            Erledigt,
+//                            // Ab hier Fehler
+//                            Allgemeiner_Fehler,
+//                            Probe_Existiert_Nicht,
+//                            Probe_Konnte_Nicht_Gesperrt_Werden,
+//                            Pruef_Existiert_Nicht,
+//                            Pruef_Konnte_Nicht_Gesperrt_Werden,
+//                            Probe_Ist_Schon_Abgeschlossen,
+//                            Analyse_Existiert_Nicht,
+//                            Wirkstoff_Fehler,
+//                            Bruker_Fehler,
+//                            Benutzer_Nicht_In_Ladis_Gefunden,
+//                            PruefAuftrag_Ist_Schon_Fertig,
+//                            Check_Ohne_Befund_Ist_nicht_Gesetzt
 
               mFehlerHandled := true;
               fLaborDaten.SetzeBefund(fLaborDaten.qrPruefInOut.FieldByName('ID').AsInteger,
@@ -173,6 +183,11 @@ begin
     mFehlerListe.Free;
     mRohFehlerListe.Free;
   end;
+end;
+
+class procedure TLaborManager.StaticDoOhneBefundFehler(aFehlerListe: TStringList; const aText: string; aFehlerKategorie: TOhneBefundStatus);
+begin
+  aFehlerListe.Add(Format('"%s"'+TLaborManager.ProtDelimiter+'"%s"',[aText,TLaborManager.StaticFehlerKategorieText(aFehlerKategorie)]));
 end;
 
 class function TLaborManager.StaticEvalFehlerKategorie(const aFehler: string; var aOhneBefundStatus: TOhneBefundStatus): Boolean;
