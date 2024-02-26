@@ -101,6 +101,7 @@ TPbPruefResult = (pfrKeineSuche,
     function GetPI: string;
     procedure IndexDateiSchluesselErzeugen;
     function LoadProbe(const aPI: string; aMitPruefsaetze: Boolean = true): Boolean;
+    function LoadProbePerPIundKunde(const aPI: string; aKundeNr: Integer; aMitPruefsaetze: Boolean = true): Boolean;
     procedure RemoveAnalyse(aPruefSatz: TPruefsatz);
     function SaveProbe: TSaveAction;
     procedure SaveProbeInDatei;
@@ -621,6 +622,37 @@ begin
     mFehlerText.Free;
   end;
 end;
+
+function TProbe.LoadProbePerPIundKunde(const aPI: string; aKundeNr: Integer; aMitPruefsaetze: Boolean = true): Boolean;
+var
+  mProbenKey: string;
+begin
+  result := false;
+  Clear(FLadisProbe,Sizeof(FLadisProbe));
+
+  mProbenKey := GetProbenKey(aKundeNr,
+                             TProbe.StaticExtractPiDat(aPI),
+                             TProbe.StaticExtractPiLfd(aPI));
+
+  fMonatJahr := Tprobe.StaticGetMonatJahr(aPI);
+
+  if (fMonatJahr = 0)
+  then begin
+    fSatzNr :=ProbenVz.ReadStr(mProbenKey);
+    Calls.LoadProbe(fSatzNr ,FLadisProbe);
+    result := true;
+  end else
+  begin
+    fSatzNr:= ArProbenVz.ReadStr(mProbenKey);
+    OpenArchiv(fMonatJahr);
+    Calls.LoadArProbe(fSatzNr ,FLadisProbe);
+    result := true;
+  end;//if
+
+  if result
+  and aMitPruefSaetze
+  then FuellePruefauftragsListe();
+ end;
 
 function TProbe.LockRecord(aProbe: ProbenType; aMsgReceiver: THandle = 0): Boolean;
 begin
@@ -1417,7 +1449,7 @@ end;
 function TProbe.SucheProbeLaufend(const aPI: string; aMsgReceiver: THandle = 0): Integer;
 begin
   // Wird in Unit Mvz durchgereicht und verhindert, dass das Pop-Up-Fenster bei Lock-TimeOut aufgeht.
-  ProbenVZ.MsgReceiver:= aMsgReceiver;
+  ProbPiVz.MsgReceiver:= aMsgReceiver;
   SuchPiEintrag(aPI, FSatzNr, FMonatJahr);
   result := FSatzNr;
 //  result := ProbenVZ.ReadStr(aPI);
@@ -1433,6 +1465,8 @@ begin
   DelJob (fNetJobNr);
 end;
 
+//1 Vorbereiten zum Probenbegleitschein-Druck
+//1 Vorbereiten zum Probenbegleitschein-Druck
 //1 Vorbereiten zum Probenbegleitschein-Druck
 //1 Vorbereiten zum Probenbegleitschein-Druck
 //1 Vorbereiten zum Probenbegleitschein-Druck
@@ -1501,10 +1535,9 @@ begin
   for i := 0 to aMonatJahrListe.Count -1 do
   begin
     OpenArchiv(aMonatJahrListe[i]);
-    if(aMonatJahrListe[i] = 0)then
-      FuelleAusArchivPrim(ProbenVz, @LoadProbe, aMitPruefsaetze)
-    else
-      FuelleAusArchivPrim(ArProbenVz, @LoadArProbe, aMitPruefsaetze);
+    if(aMonatJahrListe[i] = 0)
+    then FuelleAusArchivPrim(ProbenVz, @LoadProbe, aMitPruefsaetze)
+    else FuelleAusArchivPrim(ArProbenVz, @LoadArProbe, aMitPruefsaetze);
   end;//for
 end;
 

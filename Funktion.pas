@@ -3633,20 +3633,24 @@ begin
   Merke;
   Action:=caHide;
   z:=0;
-  for i:=1 to 100 do
-    if (JobList[i].Active>0) and
-       (JobList[i].ReadWriteMode=0)   // reine Anzeige-Fenster schließen
-      then JobList[i].Close;
+  for i:=1 to 100
+  do begin
+    if (JobList[i].Active>0)
+    and (JobList[i].ReadWriteMode=0)   // reine Anzeige-Fenster schließen
+    and (Assigned(JobList[i].Close))
+    then JobList[i].Close;
+  end; //for
+
   WinClr(gx('70:Anwendung schließen'));
   WinSet(gx('71:Folgende Programmzweige sind noch aktiv:'));
   for i:=1 to 100 do                         // nur dann verlassen, wenn alle
-    if JobList[i].Active>0                      // Unterprogramme beendet sind
-      then
-        begin
-          z:=z+1;
-          WinSet(' - '+JobList[i].Name);
-          //trace('Schließen nicht möglich: Job '+stri(i)+' ist noch aktiv');
-        end;
+    if (JobList[i].Active>0)                      // Unterprogramme beendet sind
+    and (Assigned(JobList[i].Close))
+    then begin
+      z:=z+1;
+      WinSet(' - '+JobList[i].Name);
+      //trace('Schließen nicht möglich: Job '+stri(i)+' ist noch aktiv');
+    end;
 
   //XF 08.05.2015
   //if z>0

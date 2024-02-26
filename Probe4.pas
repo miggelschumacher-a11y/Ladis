@@ -1428,7 +1428,9 @@ begin
     mPiDat := TProbe.StaticExtractPiDat(aPI);
     mPiLfdNr := TProbe.StaticExtractPiLfd(aPI);
 
+//     snr:=ProbenVz.ReadStr(GetProbenKey(AktPnr,AktDat,AktLfd))
     if not mProbe.LoadProbe(aPI)
+   // if mProbe.LoadProbePerPIundKunde(aPI,aKundeNr)
     then begin
       //Probe ist nicht in Ladis vorhanden
       DoOhneBefundFehler(aFehlerListe,
@@ -1449,6 +1451,14 @@ begin
       end;
       Data := mProbe.LadisProbe;
 
+      if (Data.Abgeschlossen > 0)
+      then begin
+        DoOhneBefundFehler(aFehlerListe,
+                           Format('PI: %s -> Ist schon abgeschlossen!',[aPI,aUlfdNr]),
+                           TLaborManager.TOhneBefundStatus.Probe_Ist_Schon_Abgeschlossen);
+        exit;
+      end;//if
+
       mPruefKey := TPruefsatz.StaticGetPruefKey(mPiDat,mPiLfdNr,aUlfdNr);
       if not mPruefsatz.LoadPruefsatz(mPruefKey)
       then begin
@@ -1460,15 +1470,6 @@ begin
       end;//if
       PSatz := mPruefsatz.LadisPruefsatz;
       fPruefSatzNr := mPruefsatz.SatzNr;
-
-      if (Data.Abgeschlossen > 0)
-      and (PSatz.GesamtErgebnis > 0)
-      then begin
-        DoOhneBefundFehler(aFehlerListe,
-                           Format('PI: %s ULfd %d -> Ist schon abgeschlossen!',[aPI,aUlfdNr]),
-                           TLaborManager.TOhneBefundStatus.Probe_Ist_Schon_Abgeschlossen);
-        exit;
-      end;//if
 
       mPruefsatzLocked := mPruefsatz.LockRecord(mMessageReveiver.MsgReceiver);
       if not mPruefsatzLocked
@@ -1487,10 +1488,19 @@ begin
         then begin
           //Analyse konnte nicht geladen werden
           DoOhneBefundFehler(aFehlerListe,
-                             Format('PI: %s ULfd %d Analyse-Nr %d  -> Konnte Analyse nicht finden!',[aPI,aUlfdNr,PSatz.Analyseart]),
+                             Format('PI: %s ULfd %d Analyse-Nr: %d  -> Konnte Analyse nicht finden!',[aPI,aUlfdNr,PSatz.Analyseart]),
                              TLaborManager.TOhneBefundStatus.Analyse_Existiert_Nicht);
           exit;
         end; //if
+
+        // TPruefStatus = ( psOffen, psFertig, psZu, psKorr, psAll);
+        if (PSatz.Status <> Integer(TPruefStatus.psOffen))
+        then begin
+          DoOhneBefundFehler(aFehlerListe,
+                             Format('PI: %s ULfd %d Analyse: %s -> Ist schon fertig!',[aPI,aUlfdNr,Strip(mAnalyse.LadisAnalyse.Oberbegriff)]),
+                             TLaborManager.TOhneBefundStatus.PruefAuftrag_Ist_Schon_Fertig);
+          exit;
+        end;//if
 
         mFound := false;
         if FileExists(NormDirVz+'PERSON.DES')
@@ -1643,7 +1653,7 @@ end;
 
 procedure TPruefEinzel.DoOhneBefundFehler(aFehlerListe: TStringlist; const aText: string; aFehlerKategorie: TLaborManager.TOhneBefundStatus);
 begin
-  aFehlerListe.Add(Format('"%s";"%s"',[aText,TLaborManager.StaticFehlerKategorieText(aFehlerKategorie)]));
+  aFehlerListe.Add(Format('"%s"'+TLaborManager.ProtDelimiter+'"%s"',[aText,TLaborManager.StaticFehlerKategorieText(aFehlerKategorie)]));
 end;
 
 procedure TPruefEinzel.DoShowHint(Sender: TObject);
@@ -3278,10 +3288,14 @@ begin
                                [] // Alle -> TGenehmigungAenderStatus
                                );
 
-  if (fGenehmigungSyncDB.qrAuftraege.Locate('P_ULfd', Ulfd, []))
+  if fGenehmigungSyncDB.qrAuftraege.Locate('PiNr;PbNr;PbKorrNr;P_Ulfd',
+                                           VarArrayOf([ self.getPI_Nr
+                                                       ,TPruefSatz.StaticGetPB(Data.PruefAuftrag[Ulfd].PbDat,
+                                                                               Data.PruefAuftrag[Ulfd].PbLfd)
+                                                       ,PSatz.PbKorrNr
+                                                       ,Data.PruefAuftrag[Ulfd].ULfd]),[])
   then begin
     PSatz.PBGenehmigung.Genehmigt := fGenehmigungSyncDB.qrAuftraege.FieldByName('Status').AsInteger;
-//    PSatz.Status := fGenehmigungSyncDB.qrAuftraege.FieldByName('Status').AsInteger;
 
     if (fGenehmigungSyncDB.qrAuftraege.FieldByName('Status').AsInteger = 1)
     then begin

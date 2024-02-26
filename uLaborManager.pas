@@ -21,9 +21,11 @@ type
 
   TLaborManager = class(TPersistent)
   private
-    fLaborDaten: TLaborDaten;
-    fOnDoOhneBefund: TDoOhneBefund;
-    fProtokollPtr: IProtokoll;
+      fLaborDaten: TLaborDaten;
+      fOnDoOhneBefund: TDoOhneBefund;
+      fProtokollPtr: IProtokoll;
+    class var
+      fProtDelimiter: Char;
   public
     type
       TOhneBefundStatus = TLaborDaten.TOhneBefundStatus;
@@ -32,6 +34,7 @@ type
     procedure DoOhneBefund;
     class function StaticEvalFehlerKategorie(const aFehler: string; var aOhneBefundStatus: TOhneBefundStatus): Boolean; static;
     class function StaticFehlerKategorieText(aFehlerKategorie: TOhneBefundStatus): string; static;
+    class property ProtDelimiter: Char read fProtDelimiter;
   published
     {{
     Das Prüfen auf „Ohne Befund“ findet im Ergebnisfenster statt. (Probe4.pas)
@@ -58,6 +61,7 @@ begin
   fLaborDaten.Connection.ConnectionString := aConnectionString;
   //Nur mit Prokoll-Pointer arbeiten, damit die Unit "uProtokoll" nicht Bestandteil des Labor-Packages wird.
   fProtokollPtr := aProtokoll;
+  fProtDelimiter := 'Ã';
 end;
 
 destructor TLaborManager.Destroy;
@@ -85,7 +89,7 @@ begin
     if fLaborDaten.LadeOhneBefund
     then begin
       // Es wurden Daten gefunden
-      mSplit.Delimiter := ';';
+      mSplit.Delimiter := TLaborManager.ProtDelimiter;
       // Protokoll vorbereiten
       fProtokollPtr.ProtokollStart;
       fLaborDaten.qrPruefInOut.First;
@@ -95,7 +99,7 @@ begin
           mFehlerListe.Clear;
           mRohFehlerListe.Clear;
           mOkListe.Clear;
-          fProtokollPtr.AddProtokollEintrag(Format('PI: %s - Ulfd: %d - Analyse: "%s"',
+          fProtokollPtr.AddProtokollEintrag(Format('PI: %s - Ulfd: %d - Analyse: %s',
                                                 [fLaborDaten.qrPruefInOut.FieldByName('NurPiNr').AsString,
                                                  fLaborDaten.qrPruefInOut.FieldByName('ULfd').AsInteger,
                                                  fLaborDaten.qrPruefInOut.FieldByName('AnalyseName').AsString]
@@ -175,7 +179,7 @@ class function TLaborManager.StaticEvalFehlerKategorie(const aFehler: string; va
 var
   I: TOhneBefundStatus;
 begin
-            // Stand 18.01.2024
+            // Stand 26.02.2024
             // In TLaborDaten definiert
 //              TOhneBefundStatus = (
 //                      Unbearbeitet,
@@ -188,10 +192,12 @@ begin
 //                      Pruef_Konnte_Nicht_Gesperrt_Werden,
 //                      Probe_Ist_Schon_Abgeschlossen,
 //                      Wirkstoff_Fehler,
-//                      Bruker_Fehler );
+//                      Bruker_Fehler
+//                      Benutzer_Nicht_In_Ladis_Gefunden,
+//                      PruefAuftrag_Ist_Schon_Fertig );
 
   result := false;
-  for I := Allgemeiner_Fehler to Bruker_Fehler
+  for I := Allgemeiner_Fehler to High(TOhneBefundStatus)
   do begin
     if (GetEnumName(TypeInfo(TLaborDaten.TOhneBefundStatus),Ord(i)) = Trim(aFehler))
     then begin
