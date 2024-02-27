@@ -257,6 +257,7 @@ begin
   if CheckZugriffT(21)=false then exit;
   //trace('Mem='+Stri(AllocMemSize)+' belegt');
   try
+    Prg := nil;
     Application.CreateForm(TKundenStamm,Prg);
 
     if aNeu
@@ -268,7 +269,12 @@ begin
     Prg.Run(Nr);
   except
     on E:Exception
-    do LadisMessage(E.Message);
+    do begin
+      LadisMessage(E.Message);
+
+      if(Assigned(Prg))
+      then Prg.Close;
+    end;
 ////MD  05.08.2011 Beginn
 //  GetMemoryManagerState(MMState);
 //  MSize:= MMState.TotalAllocatedMediumBlockSize + mmstate.TotalAllocatedLargeBlockSize;
