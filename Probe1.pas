@@ -197,6 +197,7 @@ type
     procedure btnAbschliessenClick(Sender: TObject);
     procedure mnCSMClick(Sender: TObject);
     procedure SpeedButton1Click(Sender: TObject);
+    procedure FormShortCut(var Msg: TWMKey; var Handled: Boolean);
   private
     { Private-Deklarationen }
     snr   : integer;  // als Such- und Blätter-Merker
@@ -1667,6 +1668,12 @@ begin
   TreeView.Height:=ClientHeight-TreeView.Top-1;
   HelpButton.Left:=Panel1.Width-62;
   EndButton.Left:=Panel1.Width-30;
+end;
+
+procedure TProbeAuswahl.FormShortCut(var Msg: TWMKey; var Handled: Boolean);
+begin
+  if(Msg.Msg = VK_F2)
+  then PIperScannersuchen1.Click;
 end;
 
 procedure TProbeAuswahl.InfoZeigenClick(Sender: TObject);
@@ -4972,35 +4979,36 @@ var st : string;
     end;
 
 begin
-  if CheckZugriffT(61)=false then
-    exit;
+  if CheckZugriffT(61)=false
+  then exit;
 
   ErneutAnzeigen:=false;
   repeat
     AutoScan:=false;
     // hier eine LED auf grün schalten, z.B. über COM1
-    if Visible then
-      Panel1.Color:=clLime;
-    if sender is TfAuftragOhnePi then
-      st:= (TfAuftragOhnePi(sender)).srcMaster.DataSet.FieldByName('LadisPI').AsString
-    else
-      st:=Strip(InputBox(sx1(gx('2689:%1 per Scanner aufrufen'),cxPI),sx1(gx('2690:Bitte die %1-Nummer abscannen:'),cxPI),''));
+    if Visible
+    then Panel1.Color:=clLime;
+
+    if sender is TfAuftragOhnePi
+    then st:= (TfAuftragOhnePi(sender)).srcMaster.DataSet.FieldByName('LadisPI').AsString
+    // InputBoxE -> Schließt automatisch
+    else st:=Strip(InputBoxE(sx1(gx('2689:%1 per Scanner aufrufen'),cxPI),sx1(gx('2690:Bitte die %1-Nummer abscannen:'),cxPI),''));
+
     ULfd :=Vali(Copy(st,10,2));
     Panel1.Color:=clBtnFace;
     // jetzt die LED auf rot schalten, z.B. über COM1
     if Length(st)>0
-     then
-     begin
+    then begin
       if Length(st)=13
-        then Delete(st,1,1);
+      then Delete(st,1,1);
+
       if Length(st)=11
-        then st:=st+'0'; // manuelle Eingabe (11 Zeichen, ohne Prüfziffer)
+      then st:=st+'0'; // manuelle Eingabe (11 Zeichen, ohne Prüfziffer)
+
       if Length(st)=12
-       then
-        begin
+      then begin
           if Lefts(st,1)='2'  // Kennzeichen für PB
-            then
-              begin
+          then begin
                 st:=Copy(st,2,10);
                 StartPbeingabe(st);
                 st:='';

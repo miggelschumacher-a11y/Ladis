@@ -18,6 +18,7 @@ object ProbeAuswahl: TProbeAuswahl
   OnCreate = JobEintragen
   OnKeyDown = MerkeKeyDown
   OnResize = FormResize
+  OnShortCut = FormShortCut
   PixelsPerInch = 96
   TextHeight = 13
   object TreeView: TTreeView

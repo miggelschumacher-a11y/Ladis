@@ -267,13 +267,15 @@ begin
 
     Prg.Run(Nr);
   except
-//MD  05.08.2011 Beginn
-  GetMemoryManagerState(MMState);
-  MSize:= MMState.TotalAllocatedMediumBlockSize + mmstate.TotalAllocatedLargeBlockSize;
-//MD 05.08.2011 Ende
-    trace('Mem='+Stri(MSize)+' belegt (Kunden1-#4)');  //MD 05.08.2011
-    ZurInfo(sx1(gx('1564:Der Kunde Nr. %1 kann jetzt nicht eingegeben werden.'),Stri(Nr))+#13+
-            gx('1565:Nicht genügend Speicher vorhanden. Bitte später erneut versuchen.'));
+    on E:Exception
+    do LadisMessage(E.Message);
+////MD  05.08.2011 Beginn
+//  GetMemoryManagerState(MMState);
+//  MSize:= MMState.TotalAllocatedMediumBlockSize + mmstate.TotalAllocatedLargeBlockSize;
+////MD 05.08.2011 Ende
+//    trace('Mem='+Stri(MSize)+' belegt (Kunden1-#4)');  //MD 05.08.2011
+//    ZurInfo(sx1(gx('1564:Der Kunde Nr. %1 kann jetzt nicht eingegeben werden.'),Stri(Nr))+#13+
+//            gx('1565:Nicht genügend Speicher vorhanden. Bitte später erneut versuchen.'));
   end;
 end;
 
