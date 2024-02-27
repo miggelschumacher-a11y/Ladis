@@ -155,6 +155,7 @@ begin
                aVersandManager.SyncData.GenehmigungPruefauftrag(mLadisProbe,
                                                                 mPruefsatz,
                                                                 false,// aResetChangeStatus -> Die Daten kommen aus der DB. Daher ist ein Update nicht nötig.
+                                                                aVersandManager.VersandDatasetDB.FieldByname('PB').AsString,
                                                                 true // Probe speichern
                                                                 );
              finally

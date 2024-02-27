@@ -4049,6 +4049,13 @@ begin
                                  mPruefsatz:= TPruefSatz.Create;
                                  try
                                    // Prüfsatz laden mit PB-Nr oder mit PruefKey
+//                                     if fGenehmigungSyncDB.qrAuftraege.Locate('PiNr;PbNr;PbKorrNr;P_Ulfd',
+//                                           VarArrayOf([ self.getPI_Nr
+//                                                       ,TPruefSatz.StaticGetPB(Data.PruefAuftrag[Ulfd].PbDat,
+//                                                                               Data.PruefAuftrag[Ulfd].PbLfd)
+//                                                       ,PSatz.PbKorrNr
+//                                                       ,Data.PruefAuftrag[Ulfd].ULfd]),[])
+
                                    if not(    mPruefsatz.LoadPruefsatzPerPbNr(aAnalyseDataset.FieldByname('PB').AsString)
                                           or (mPruefsatz.LoadPruefsatz(TPruefsatz.StaticGetPruefKey(mLadisProbe.PIDat,
                                                                                                     mLadisProbe.PILfd,
@@ -4061,10 +4068,10 @@ begin
                                                                          aAnalyseDataset.FieldByname('Ulfd').AsInteger,
                                                                          aAnalyseDataset.FieldByname('AnalyseNr').AsInteger,
                                                                          aAnalyseDataset.FieldByname('AnalyseName').AsString]);
-
                                    fSyncData.GenehmigungPruefauftrag(mLadisProbe,
                                                                      mPruefsatz,
                                                                      false,// aResetChangeStatus -> Die Daten kommen aus der DB. Daher ist ein Update nicht nötig.
+                                                                     aAnalyseDataset.FieldByname('PB').AsString,
                                                                      true // Probe speichern
                                                                      );
                                  finally

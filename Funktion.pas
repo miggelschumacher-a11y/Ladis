@@ -3635,10 +3635,14 @@ begin
   z:=0;
   for i:=1 to 100
   do begin
-    if (JobList[i].Active>0)
-    and (JobList[i].ReadWriteMode=0)   // reine Anzeige-Fenster schließen
-    and (Assigned(JobList[i].Close))
-    then JobList[i].Close;
+    try
+      if (JobList[i].Active>0)
+      and (JobList[i].ReadWriteMode=0)   // reine Anzeige-Fenster schließen
+      and (Assigned(JobList[i].Close))
+      then JobList[i].Close;
+    except
+      Continue;
+    end;
   end; //for
 
   WinClr(gx('70:Anwendung schließen'));

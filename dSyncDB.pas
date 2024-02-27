@@ -47,7 +47,8 @@ type
     class function StaticLadeNotizenProbenAnalyse(aPI: Int64; aUlfd: Integer; var aNotizen: string): Boolean; static;
     class procedure StaticSetGenehmigt(const aPI: string; aUlfd: Integer; aPbNr: int64; aPbKorrNr, aGenehmigt, aMitarbeiterNr: Integer; aDatum: TDatetime; aStatus: TGenehmigungAenderStatus = genKeineAenderung); static;
     procedure SetGenehmigt(const aPI: string; aUlfd: Integer; aPbNr: int64; aPbKorrNr, aGenehmigt, aMitarbeiterNr: Integer; aDatum: TDatetime; aStatus: TGenehmigungAenderStatus = genKeineAenderung);
-    procedure GenehmigungPruefauftrag(var aData: ProbenType; aPruefSatz: TPruefsatz; aResetChangeStatus: Boolean; aSaveProbe: Boolean = false);
+    procedure GenehmigungPruefauftrag(var aData: ProbenType; aPruefSatz: TPruefsatz; aResetChangeStatus: Boolean; const aPbNr: string; aSaveProbe: Boolean = false);
+    procedure GenehmigungPruefauftrag1(var aData: ProbenType; aPruefSatz: TPruefsatz; aResetChangeStatus: Boolean; const aPbNr: string; aSaveProbe: Boolean = false);
     function LadePerPruefberichtNr(aPB: Int64; aPbVersionInt: integer): Boolean;
     function LadePerUlfd(aPI: Int64; aULfd: integer): Boolean;
     procedure Delete(const aPI: string; aUlfd: Integer);
@@ -121,6 +122,7 @@ var
   i : Integer;
   mPI64: int64;
   mPiStr: string;
+  mPbStr: string;
   mPruefsatz: TPruefsatz;
   mLadisPruefsatz: PruefType;
 begin
@@ -144,9 +146,13 @@ begin
                                                +#13#10+'PI: %s'
                                                +#13#10+'Prüfsatz mit Lfd-Nr: %d konnte nicht geladen werden!',[mPiStr,i]);
 
+          mLadisPruefsatz := mPruefsatz.LadisPruefsatz;
+          mPbStr := TPruefsatz.StaticGetPB(mLadisPruefsatz.PbDat,
+                                           mLadisPruefsatz.PbLfd);
           GenehmigungPruefauftrag(aData,
                                   mPruefsatz,
-                                  aResetChangeStatus
+                                  aResetChangeStatus,
+                                  mPbStr
                                   );
         finally
           mPruefsatz.Free;
@@ -161,25 +167,45 @@ begin
   end;
 end;
 
-procedure TSyncData.GenehmigungPruefauftrag(var aData: ProbenType; aPruefSatz: TPruefsatz; aResetChangeStatus: Boolean; aSaveProbe: Boolean = false);
+procedure TSyncData.GenehmigungPruefauftrag(var aData: ProbenType; aPruefSatz: TPruefsatz; aResetChangeStatus: Boolean; const aPbNr: string; aSaveProbe: Boolean = false);
 var
   mLadisPruefsatz: PruefType;
   mPbNr: string;
   mPiNr: string;
+  mPI64,
   mPbNr64: int64;
 begin
   Probe.LadisProbe := aData;
-  mPbNr := GetPiKey(aData.PruefAuftrag[aPruefSatz.LadisPruefsatz.ULfd].PbDat,aData.PruefAuftrag[aPruefSatz.LadisPruefsatz.ULfd].PbLfd);
-  mPiNr := GetPiKey(aData.PiDat,aData.PILfd);
+  mLadisPruefsatz := aPruefSatz.LadisPruefsatz;
+  // PB-Nummer bilden
+  mPbNr := Trim(aPbNr);
+  if((mPbNr = '')or(mPbNr = '0000000000'))
+  then mPbNr := GetPiKey(aData.PruefAuftrag[mLadisPruefsatz.ULfd].PbDat,
+                         aData.PruefAuftrag[mLadisPruefsatz.ULfd].PbLfd);
+  // PI-Nummer bilden
+  mPiNr := GetPiKey(aData.PiDat,
+                    aData.PILfd);
 
-  if (aData.PruefAuftrag[aPruefSatz.LadisPruefsatz.ULfd].Art>0)
-  and (qrAuftraege.Locate('PiNr;PbNr;PbKorrNr;P_Ulfd',VarArrayOf([mPiNr,mPbNr,aPruefSatz.LadisPruefsatz.PbKorrNr,aPruefSatz.LadisPruefsatz.ULfd]),[]))
+  if not qrAuftraege.Active
+  or (qrAuftraege.FieldByName('PiNr').AsString <> mPiNr)
+  then begin
+    TryStrToInt64(mPiNr,mPI64);
+    LadeProbe(mPI64,[]);
+  end;//if
+
+  if (aData.PruefAuftrag[mLadisPruefsatz.ULfd].Art>0)
+  and (qrAuftraege.Locate('PiNr;PbNr;PbKorrNr;P_Ulfd',
+                          VarArrayOf([mPiNr,
+                                      mPbNr,
+                                      mLadisPruefsatz.PbKorrNr,
+                                      mLadisPruefsatz.ULfd
+                                      ]),[]))
 //  and (qrAuftraege.Locate('PiNr;P_ULfd',VarArrayOf([mPiNr,aPruefSatz.LadisPruefsatz.ULfd]),[]))
   // Gibt es Änderungen aus dem Portal?
 //  and (TGenehmigungAenderStatus(qrAuftraege.FieldByName('AenderStatus').AsInteger) <> TGenehmigungAenderStatus.genKeineAenderung)
   then begin
     // Im Feld "Status" ist der Wert für "Genehmigt"
-    aData.PruefAuftrag[aPruefSatz.LadisPruefsatz.ULfd].Genehmigt := qrAuftraege.FieldByName('Status').AsInteger;
+    aData.PruefAuftrag[mLadisPruefsatz.ULfd].Genehmigt := qrAuftraege.FieldByName('Status').AsInteger;
 //    if(qrAuftraege.FieldByName('Status').AsInteger = 0)
 //    then begin
      // TPruefStatus = ( psOffen, psFertig, psZu, psKorr, psAll);
@@ -190,12 +216,108 @@ begin
 //    end;
 
 //    aData.PruefAuftrag[i].PruefErgebnis := 0;
-    aData.PruefAuftrag[aPruefSatz.LadisPruefsatz.ULfd].Genehmigt := qrAuftraege.FieldByName('Status').AsInteger;
+    aData.PruefAuftrag[mLadisPruefsatz.ULfd].Genehmigt := qrAuftraege.FieldByName('Status').AsInteger;
     if(aSaveProbe = true )
     then fProbe.SaveProbe();
 
 //    trace(Format('TSyncData.GenehmigungPruefauftrag -> DB %s',[qrAuftraege.Connection.ConnectionString]));
-    mLadisPruefsatz := aPruefsatz.LadisPruefsatz;
+    mLadisPruefsatz.PBGenehmigung.Genehmigt := qrAuftraege.FieldByName('Status').AsInteger;
+//    mLadisPruefsatz.Status := aData.PruefAuftrag[i].Status;
+
+    if(qrAuftraege.FieldByName('Status').AsInteger = 1)
+    then begin
+      mLadisPruefsatz.PBGenehmigung.Wer := qrAuftraege.FieldByName('LaborLeiter').AsInteger;
+      mLadisPruefsatz.PBGenehmigung.Dat := Sonstig.DatumVali(FormatDateTime('dd.mm.yyyy',qrAuftraege.FieldByName('Genehmigt_Dat').AsDateTime));
+      mLadisPruefsatz.PBGenehmigung.Zeit := Sonstig.ZeitVali(FormatDateTime('hh:nn',qrAuftraege.FieldByName('Genehmigt_Dat').AsDateTime));
+    end
+    else begin
+      mLadisPruefsatz.PBGenehmigung.Wer := 0;
+      mLadisPruefsatz.PBGenehmigung.Dat := 0;
+      mLadisPruefsatz.PBGenehmigung.Zeit := 0;
+    end; // if
+
+//    trace(#13#10);
+//    trace(Format('TSyncData.GenehmigungPruefauftrag'
+//                 +#13#10+'PI: %s ULfd-Nr: %d'
+//                 +#13#10+'mLadisPruefsatz.PBGenehmigung.Wer = %d'
+//                 +#13#10+'mLadisPruefsatz.PBGenehmigung.Dat = %d'
+//                 +#13#10+'mLadisPruefsatz.PBGenehmigung.Zeit = %d',
+//                 [TProbe.Static_GetPI(aData),i,
+//                  mLadisPruefsatz.PBGenehmigung.Wer,
+//                  mLadisPruefsatz.PBGenehmigung.Dat,
+//                  mLadisPruefsatz.PBGenehmigung.Zeit]));
+
+    aPruefsatz.LadisPruefsatz := mLadisPruefsatz;
+
+    if (aPruefsatz.SavePruefSatz = TSaveAction.svaNone)
+    then raise ELadisException.CreateFmt('Kann Genehmigung aus Portal nicht übernehmen!'
+                                         +#13#10+'PI: %s'
+                                         +#13#10+'Konnte Prüfsatz mit Lfd-Nr: %d nicht speichern!',[TProbe.Static_GetPI(aData),aPruefSatz.LadisPruefsatz.ULfd]);
+
+//    trace(Format('TSyncData.GenehmigungPruefauftrag'
+//                 +#13#10+'PI: %s ULfd-Nr: %d'
+//                 +#13#10+'qrAuftraege.FieldByName("Status").AsInteger = %d'
+//                 +#13#10+'Prüfsatz gespeichert.',
+//                 [TProbe.Static_GetPI(aData),i,qrAuftraege.FieldByName('Status').AsInteger]));
+
+    if(aResetChangeStatus)
+    then begin
+      TryStrToInt64(mPbNr,mPbNr64);
+      SetGenehmigt( GetPiKey(aData.PiDat,aData.PILfd),
+                    aPruefSatz.LadisPruefsatz.ULfd,
+                    mPbNr64,
+                    aPruefSatz.LadisPruefsatz.PbKorrNr,
+                    qrAuftraege.FieldByName('Status').AsInteger,
+                    qrAuftraege.FieldByName('Genehmigt_Wer').AsInteger,
+                    qrAuftraege.FieldByName('Genehmigt_Dat').AsDatetime);
+    end;//if
+  end;//if
+end;
+
+procedure TSyncData.GenehmigungPruefauftrag1(var aData: ProbenType; aPruefSatz: TPruefsatz; aResetChangeStatus: Boolean; const aPbNr: string; aSaveProbe: Boolean = false);
+var
+  mLadisPruefsatz: PruefType;
+  mPbNr: string;
+  mPiNr: string;
+  mPbNr64: int64;
+begin
+  Probe.LadisProbe := aData;
+  mLadisPruefsatz := aPruefSatz.LadisPruefsatz;
+  // PB-Nummer bilden
+  mPbNr := GetPiKey(aData.PruefAuftrag[mLadisPruefsatz.ULfd].PbDat,
+                    aData.PruefAuftrag[mLadisPruefsatz.ULfd].PbLfd);
+  // PI-Nummer bilden
+  mPiNr := GetPiKey(aData.PiDat,
+                    aData.PILfd);
+
+  if (aData.PruefAuftrag[mLadisPruefsatz.ULfd].Art>0)
+  and (qrAuftraege.Locate('PiNr;PbNr;PbKorrNr;P_Ulfd',
+                          VarArrayOf([mPiNr,
+                                      mPbNr,
+                                      mLadisPruefsatz.PbKorrNr,
+                                      mLadisPruefsatz.ULfd
+                                      ]),[]))
+//  and (qrAuftraege.Locate('PiNr;P_ULfd',VarArrayOf([mPiNr,aPruefSatz.LadisPruefsatz.ULfd]),[]))
+  // Gibt es Änderungen aus dem Portal?
+//  and (TGenehmigungAenderStatus(qrAuftraege.FieldByName('AenderStatus').AsInteger) <> TGenehmigungAenderStatus.genKeineAenderung)
+  then begin
+    // Im Feld "Status" ist der Wert für "Genehmigt"
+    aData.PruefAuftrag[mLadisPruefsatz.ULfd].Genehmigt := qrAuftraege.FieldByName('Status').AsInteger;
+//    if(qrAuftraege.FieldByName('Status').AsInteger = 0)
+//    then begin
+     // TPruefStatus = ( psOffen, psFertig, psZu, psKorr, psAll);
+//     if(TPruefStatus(aData.PruefAuftrag[i].Status) in [psZu, psKorr, psAll])
+//     then aData.PruefAuftrag[i].Status := Integer(psFertig);
+     // Im Prüfauftrag der Probe das Ergebnis auf 0 (offen) setzen
+//      aData.PruefAuftrag[i].PruefErgebnis := 0;
+//    end;
+
+//    aData.PruefAuftrag[i].PruefErgebnis := 0;
+    aData.PruefAuftrag[mLadisPruefsatz.ULfd].Genehmigt := qrAuftraege.FieldByName('Status').AsInteger;
+    if(aSaveProbe = true )
+    then fProbe.SaveProbe();
+
+//    trace(Format('TSyncData.GenehmigungPruefauftrag -> DB %s',[qrAuftraege.Connection.ConnectionString]));
     mLadisPruefsatz.PBGenehmigung.Genehmigt := qrAuftraege.FieldByName('Status').AsInteger;
 //    mLadisPruefsatz.Status := aData.PruefAuftrag[i].Status;
 
@@ -561,14 +683,21 @@ end;
 class procedure TSyncData.StaticGenehmigungPruefAuftrag(var aData: ProbenType; aPruefSatz: TPruefsatz; aResetChangeStatus: Boolean);
 var
   mSyncData : TSyncData;
+  mLadisPruefSatz: PruefType;
+  mPbStr: string;
 begin
   // Pr�fen, ob es �nderungen im Portal gab.
   mSyncData := TSyncData.Create(nil);
   try
     try
+      mLadisPruefSatz := aPruefSatz.LadisPruefsatz;
+      mPbStr := TPruefsatz.StaticGetPB(mLadisPruefsatz.PbDat,
+                                       mLadisPruefsatz.PbLfd);
+
       mSyncData.GenehmigungPruefauftrag(aData,
                                         aPruefSatz,
                                         aResetChangeStatus,
+                                        mPbStr,
                                         false // aSaveProbe
                                         );
     except
@@ -715,6 +844,7 @@ end;
 
 
 end.
+
 
 
 

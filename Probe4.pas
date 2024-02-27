@@ -3287,7 +3287,7 @@ begin
                                                        ,TPruefSatz.StaticGetPB(Data.PruefAuftrag[Ulfd].PbDat,
                                                                                Data.PruefAuftrag[Ulfd].PbLfd)
                                                        ,PSatz.PbKorrNr
-                                                       ,Data.PruefAuftrag[Ulfd].ULfd]),[])
+                                                       ,Ulfd]),[])
   then begin
     PSatz.PBGenehmigung.Genehmigt := fGenehmigungSyncDB.qrAuftraege.FieldByName('Status').AsInteger;
 
