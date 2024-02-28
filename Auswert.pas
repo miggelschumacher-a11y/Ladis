@@ -979,6 +979,7 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
     mXLinksbuendig: integer;
     mXRechtsbuendig: integer;
     mKundeEx: TKundeEx;
+    mPbNrMitVersion: string;
 
     procedure KopiereDB_AI_In_ErgebnisTextNrArr(aNummernListe : TNummernListe);
     var
@@ -3368,7 +3369,7 @@ begin
   mMaxwertExists := false;
   mKundeEx:= TKundeEx.Create(Main.CurrentConString);
   mExportParameterList:= TExportParameterList.Create;
-
+  mPbNrMitVersion := TPruefSatz.StaticGetPB(PSatz.PbDat,PSatz.PbLfd,PSatz.PbKorrNr);
   try
     TryStrToInt64(GetPiKey(PSatz.PbDat,PSatz.PbLfd),mPB64);
 
@@ -5089,7 +5090,7 @@ begin
             mSammelPB.Values['Email'] := xmlClientEmail;
             mSammelPB.Values['Fax'] := xmlClientFax;
             mSammelPB.Values['FTP_Versand'] :=  BoolToStr(mPB_perFTP, true);
-            mSammelPB.Values['PB_ID'] := xmlPbId;
+            mSammelPB.Values['PB_ID'] := mPbNrMitVersion;// xmlPbId;
             mSammelPB.Values['KorrNr'] := IntToStr(mPbKorrNr);
             mSammelPB.Values['PB_Datum'] := DateFormat(xmlDate);
             mSammelPB.Values['Nummer'] := Copy(xmlPbId, Length(xmlPbId)-4+1, 4);
@@ -5139,7 +5140,7 @@ begin
               with AddChild ('INTERTEKBREMEN_PB')
                 do
                 begin
-                  Attributes['ID']:= xmlPbId;
+                  Attributes['ID']:= mPbNrMitVersion; //xmlPbId;
                   ChildValues ['DATE']:=DateFormat(xmlDate);
                   ChildValues ['NUMBER']:=Copy(xmlPbId, Length(xmlPbId)-4+1, 4);
                   ChildValues ['PANUMBER']:=xmlPaNumber;

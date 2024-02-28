@@ -1544,7 +1544,7 @@ begin
         mVersion.PbVersion := TPbVersand.StaticGetVersion(VersandDatasetDB.FieldByName('PB').AsString);
 
         mPbVersand := TPbVersand.Create(VersandDatasetDB.FieldByName('KomplettDatei').AsString,
-                                        IntToStr(TPbVersand.StaticGetPB(VersandDatasetDB.FieldByName('PB').AsString)),//IntToStr(mPruefSatz.PruefberichtNr) + Trim(aPbVersion),
+                                        IntToStr(TPbVersand.StaticGetPB(VersandDatasetDB.FieldByName('PB').AsString)) + mVersion.PbVersion ,//IntToStr(mPruefSatz.PruefberichtNr) + Trim(aPbVersion),
                                         VersandDatasetDB.FieldByName('PI').AsLargeInt,
                                         VersandDatasetDB.FieldByName('AnalyseNr').AsString,
                                         VersandDatasetDB.FieldByName('AnalyseName').AsString,
@@ -1575,7 +1575,7 @@ begin
         if fVersandData.mtVersandMst.Locate('Datei',VersandDatasetDB.FieldByName('KomplettDatei').AsString,[])
         then mPbVersand.PortalNotizen := fVersandData.mtVersandMst.FieldByName('AlleNotizen').AsString;
 
-        fVersandData.PbVersandListe.Add(mPbVersand);
+        fVersandData.PbVersandListe.Add(TPbVersand(mPbVersand));
         mSuchListe.Clear;
       end; // if
       VersandDatasetDB.Next;
@@ -2874,7 +2874,6 @@ end;
 procedure TPbVersandManager.ExtractPBundPIausXml(const aDatei: string; aPbListe, aPiListe: TStringListEx; aDateiIndex, aDateiAnz: Integer; out oKundeNr: Integer; out aAbgebrochen: Boolean);
 var
   I, k: Integer;
-  mPiNummer: Int64;
   mPruefSatzIndex: Integer;
   s, mNurDatei: string;
   mAbgebrochen: Boolean;
@@ -2883,6 +2882,7 @@ var
   mXML: IXMLDocument;
   mPI_Node: IXMLNode;
   mPB_Node: IXMLNode;
+  mIntertekBremenNodePB: IXMLNode;
 begin
   oKundeNr := cDummyKundeNr;
   mNurDatei := TPath.GetFileName(aDatei);
@@ -2901,21 +2901,23 @@ begin
 
     for I := 0 to mXML.ChildNodes.Count - 1 do
     begin
-      if mXML.ChildNodes[I].NodeName = 'INTERTEKBREMEN_PB' then
-      begin
+      if mXML.ChildNodes[I].NodeName = 'INTERTEKBREMEN_PB'
+      then begin
+        mIntertekBremenNodePB := mXML.ChildNodes[I];
         // PB-Nummer extrahieren
-        mPB_Node := mXML.ChildNodes[I];
+        mPB_Node := mIntertekBremenNodePB;
         aPbListe.Add(Trim(mPB_Node.Attributes['ID']));
 
         mPI_Node := mPB_Node.ChildNodes.FindNode('PINUMBER');
-        if not Assigned(mPI_Node) then
-          exit;
+//        if not Assigned(mPI_Node)
+//        then mPI_Node := mIntertekBremenNodePB.ChildNodes.FindNode('PINUMBER');
+//
+        if not Assigned(mPI_Node)
+        then exit;
+
         // PI-Nummer extrahieren
         s := Trim(mPI_Node.Attributes['ID']);
         aPiListe.Add(s);
-        s := Copy(s, 1, 10);
-        TryStrToInt64(s, mPiNummer);
-
       end; // if
     end; // for
   finally
