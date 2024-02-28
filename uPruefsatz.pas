@@ -493,7 +493,8 @@ begin
   // "fSatzNr", "MonatJahr", "fPruefVzAktuell" und "Laufend" werden in "PruefSatzExists" gesetzt.
   if PruefSatzExists(aMsgReceiver)
   then begin
-    fNetJobNr := AddJob('TPruefsatz.LockRecord');
+//    fNetJobNr := AddJob('TPruefsatz.LockRecord');
+    fNetJobNr := AddJob('Erfassung von Prüfergebnissen');
     if self.Laufend
     then result := NetLock(fPruef, fSatznr , fNetJobNr, aMsgReceiver)
     else result := NetLock(fArPruef, fSatznr , fNetJobNr, aMsgReceiver);

@@ -1672,8 +1672,19 @@ end;
 
 procedure TProbeAuswahl.FormShortCut(var Msg: TWMKey; var Handled: Boolean);
 begin
-  if(Msg.Msg = VK_F2)
-  then PIperScannersuchen1.Click;
+  case Msg.CharCode of
+    VK_F2:
+    begin
+      Handled := true;
+      PIperScannersuchen1.Click;
+    end;
+
+    VK_F3:
+    begin
+      Handled := true;
+      PBsperScannerabschliessen1.Click;
+    end;
+  end;//case
 end;
 
 procedure TProbeAuswahl.InfoZeigenClick(Sender: TObject);
@@ -4738,8 +4749,8 @@ begin
     AutoScan:=false;
     // hier eine LED auf grün schalten, z.B. über COM1
     Panel1.Color:=clLime;
-    st:=Strip(InputBox(gx('2671:Proben per Scanner abschließen'),
-                       sx1(gx('2672:Bitte die %1-Nummer abscannen:'),cxPB),''));
+    st:=Strip(InputBoxE(gx('2671:Proben per Scanner abschließen'),
+                        sx1(gx('2672:Bitte die %1-Nummer abscannen:'),cxPB),''));
     Panel1.Color:=clBtnFace;
     // jetzt die LED auf rot schalten, z.B. über COM1
     if Length(st)>0

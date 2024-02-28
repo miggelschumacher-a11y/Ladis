@@ -1471,14 +1471,14 @@ begin
       fPruefSatzNr := mPruefsatz.SatzNr;
 
       mPruefsatzLocked := mPruefsatz.LockRecord(mMessageReveiver.MsgReceiver);
-      if not mPruefsatzLocked
+      if (not mPruefsatzLocked)
       then begin
-        //Prüfsatz konnte nicht gesperrt werden
         TLaborManager.StaticDoOhneBefundFehler(aFehlerListe,
                                                Format('PI: %s ULfd %d -> Prüfsatz konnte nicht gesperrt werden!',[aPI,aUlfdNr]),
                                                TLaborManager.TOhneBefundStatus.Pruef_Konnte_Nicht_Gesperrt_Werden);
         exit;
       end; //if
+
       //Prüfsatz konnte gesperrt werden
       try
         if not mAnalyse.LoadAnalyse(PSatz.Analyseart,
