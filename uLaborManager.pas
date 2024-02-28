@@ -141,10 +141,10 @@ begin
           for I := 0 to mRohFehlerListe.Count - 1
           do begin
             mSplit.DelimitedText := mRohFehlerListe[i];
-            mFehlerListe.Add('Fehler: ' + mSplit[0]);
+            mFehlerListe.Add(mSplit[1]+ ' - '  + mSplit[0]);
 
             if not mFehlerHandled
-            and TLaborManager.StaticEvalFehlerKategorie(mSplit[1], mFehlerCode)
+            and TLaborManager.StaticEvalFehlerKategorie(mSplit[2], mFehlerCode)
             then begin
             // Stand 18.01.2024
             // In TLaborDaten definiert
@@ -187,7 +187,10 @@ end;
 
 class procedure TLaborManager.StaticDoOhneBefundFehler(aFehlerListe: TStringList; const aText: string; aFehlerKategorie: TOhneBefundStatus);
 begin
-  aFehlerListe.Add(Format('"%s"'+TLaborManager.ProtDelimiter+'"%s"',[aText,TLaborManager.StaticFehlerKategorieText(aFehlerKategorie)]));
+  aFehlerListe.Add(Format('"%s"'+TLaborManager.ProtDelimiter+'"Fehler-Code %d"'+TLaborManager.ProtDelimiter+'"%s"',
+                          [aText,
+                           Integer(aFehlerKategorie),
+                           TLaborManager.StaticFehlerKategorieText(aFehlerKategorie)]));
 end;
 
 class function TLaborManager.StaticEvalFehlerKategorie(const aFehler: string; var aOhneBefundStatus: TOhneBefundStatus): Boolean;
