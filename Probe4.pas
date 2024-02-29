@@ -3278,6 +3278,9 @@ begin
   fNMR_Data.FindAnalyseInMessung(prpPI_Nr,PSatz.Analyseart);
   fC13data.LadePI(mPI64);
   fC13data.FindAnalyseInPI(prpPI_Nr,PSatz.Analyseart);
+
+  PSatz.PBGenehmigung.Genehmigt := 0;
+  Data.PruefAuftrag[Ulfd].Genehmigt := 0;
   fGenehmigungSyncDB.LadeProbe(mPI64,
                                [] // Alle -> TGenehmigungAenderStatus
                                );
