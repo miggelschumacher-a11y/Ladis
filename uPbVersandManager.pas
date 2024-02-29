@@ -2883,6 +2883,7 @@ var
   mPI_Node: IXMLNode;
   mPB_Node: IXMLNode;
   mIntertekBremenNodePB: IXMLNode;
+  j: Integer;
 begin
   oKundeNr := cDummyKundeNr;
   mNurDatei := TPath.GetFileName(aDatei);
@@ -2901,23 +2902,42 @@ begin
 
     for I := 0 to mXML.ChildNodes.Count - 1 do
     begin
-      if mXML.ChildNodes[I].NodeName = 'INTERTEKBREMEN_PB'
+      //In den Stammdaten des Kunden kann hinterlegt werden, ob die XML-Dateien einzeln für jeden Prüfbericht
+      // oder eine XML-Datei für alle Prüfberichte, die beim Drucken ausgewählt sind, erzeugt wird.
+      // Das Ausgabeformat ist nicht gleich. Deswegen muss hier an dieser Stelle unterschieden werden.
+
+      // Handelt es sich um eine Sammel-PB-XML-Datei?
+      if (mXML.ChildNodes[I].NodeName = 'INTERTEKBREMEN_PI')
+      then begin
+        mPI_Node := mXML.ChildNodes[I];
+        // PI-Nummer in Liste aufnehmen
+        aPiListe.Add(Trim(mPI_Node.Attributes['ID']));
+        // Jetzt ausgehend vom PI-Node alle Brust berichtsnummern suchen.
+        for j := 0 to mPI_Node.ChildNodes.Count - 1
+        do begin
+          if mPI_Node.ChildNodes[j].NodeName = 'INTERTEKBREMEN_PB'
+          then begin
+            mIntertekBremenNodePB := mPI_Node.ChildNodes[j];
+            // PB-Nummer in Liste aufnehmen
+            aPbListe.Add(Trim(mIntertekBremenNodePB.Attributes['ID']));
+          end;//if
+        end;//for
+      end
+      // oder handelt es sich um eine Einzel-PB-XML-Datei?
+      else if (mXML.ChildNodes[I].NodeName = 'INTERTEKBREMEN_PB')
       then begin
         mIntertekBremenNodePB := mXML.ChildNodes[I];
-        // PB-Nummer extrahieren
         mPB_Node := mIntertekBremenNodePB;
+        // PB-Nummer in Liste aufnehmen
         aPbListe.Add(Trim(mPB_Node.Attributes['ID']));
 
         mPI_Node := mPB_Node.ChildNodes.FindNode('PINUMBER');
-//        if not Assigned(mPI_Node)
-//        then mPI_Node := mIntertekBremenNodePB.ChildNodes.FindNode('PINUMBER');
-//
+
         if not Assigned(mPI_Node)
         then exit;
 
-        // PI-Nummer extrahieren
-        s := Trim(mPI_Node.Attributes['ID']);
-        aPiListe.Add(s);
+        // PI-Nummer in Liste aufnehmen
+        aPiListe.Add(Trim(mPI_Node.Attributes['ID']));
       end; // if
     end; // for
   finally
