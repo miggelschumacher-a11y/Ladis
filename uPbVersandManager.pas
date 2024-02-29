@@ -4077,11 +4077,12 @@ begin
 //                                                                               Data.PruefAuftrag[Ulfd].PbLfd)
 //                                                       ,PSatz.PbKorrNr
 //                                                       ,Data.PruefAuftrag[Ulfd].ULfd]),[])
+                                   //
+                                   //if not(    mPruefsatz.LoadPruefsatzPerPbNr(aAnalyseDataset.FieldByname('PB').AsString)
 
-                                   if not(    mPruefsatz.LoadPruefsatzPerPbNr(aAnalyseDataset.FieldByname('PB').AsString)
-                                          or (mPruefsatz.LoadPruefsatz(TPruefsatz.StaticGetPruefKey(mLadisProbe.PIDat,
-                                                                                                    mLadisProbe.PILfd,
-                                                                                                    aAnalyseDataset.FieldByname('Ulfd').AsInteger))))
+                                   if not((mPruefsatz.LoadPruefsatz(TPruefsatz.StaticGetPruefKey(mLadisProbe.PIDat,
+                                                                                                 mLadisProbe.PILfd,
+                                                                                                 aAnalyseDataset.FieldByname('Ulfd').AsInteger))))
                                    then raise ELadisException.CreateFmt('TPbVersandManager.PruefeDateiGenehmigungen'+#13#10+'PI%s - Ulfd: %d'+#13#10+
                                                                         'Analyse-Nr: %d - Analysename: %s'+#13#10+#13#10+
                                                                         'Konnte Genehmigung nicht prüfen,'+#13#10+

@@ -193,6 +193,9 @@ begin
     LadeProbe(mPI64,[]);
   end;//if
 
+  mLadisPruefsatz.PBGenehmigung.Genehmigt := 0;
+  aData.PruefAuftrag[mLadisPruefsatz.ULfd].Genehmigt := 0;
+
   if (aData.PruefAuftrag[mLadisPruefsatz.ULfd].Art>0)
   and (qrAuftraege.Locate('PiNr;PbNr;PbKorrNr;P_Ulfd',
                           VarArrayOf([mPiNr,
@@ -434,7 +437,7 @@ begin
         mPara.Value := aPbVersionInt;
       end;
 
-   //   LadisSaveToFile(aQuery.SQL);
+//      LadisSaveToFile(aQuery.SQL);
       aQuery.Open;
       result := not aQuery.IsEmpty;
     except
