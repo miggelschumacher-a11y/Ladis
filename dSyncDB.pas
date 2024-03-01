@@ -193,9 +193,6 @@ begin
     LadeProbe(mPI64,[]);
   end;//if
 
-  mLadisPruefsatz.PBGenehmigung.Genehmigt := 0;
-  aData.PruefAuftrag[mLadisPruefsatz.ULfd].Genehmigt := 0;
-
   if (aData.PruefAuftrag[mLadisPruefsatz.ULfd].Art>0)
   and (qrAuftraege.Locate('PiNr;PbNr;PbKorrNr;P_Ulfd',
                           VarArrayOf([mPiNr,
@@ -209,6 +206,8 @@ begin
   then begin
     // Im Feld "Status" ist der Wert für "Genehmigt"
     aData.PruefAuftrag[mLadisPruefsatz.ULfd].Genehmigt := qrAuftraege.FieldByName('Status').AsInteger;
+    mLadisPruefsatz.PBGenehmigung.Genehmigt := qrAuftraege.FieldByName('Status').AsInteger;
+
 //    if(qrAuftraege.FieldByName('Status').AsInteger = 0)
 //    then begin
      // TPruefStatus = ( psOffen, psFertig, psZu, psKorr, psAll);
