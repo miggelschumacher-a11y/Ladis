@@ -322,7 +322,7 @@ uses Druck1, Funktion, Kunden2, Auswert, Combo, InFeld, MemoText, Match,
   uNummernliste, uWirkstoffForm, uWirkstoffDocManager,
   uWirkstoffProbenAnalyse, uWirkstoffAnalyse, uConvertDatum,
   uLaborDatum, uKundeEx, uAnalyse, JclStrings, uProtokollSharedTypes,
-  uAnalyseDB, dDB, uProbe, uException, uProtokoll, uDatei, uEMail;
+  uAnalyseDB, dDB, uProbe, uException, uProtokoll, uDatei, uEMail, uBefund;
 
 {$R *.DFM}
 
@@ -1434,7 +1434,7 @@ begin
       //Probe ist nicht in Ladis vorhanden
       TLaborManager.StaticDoOhneBefundFehler(aFehlerListe,
                                              Format('PI: %s -> Probe ist nicht in Ladis vorhanden!',[aPI]),
-                                             TLaborManager.TOhneBefundStatus.Probe_Existiert_Nicht);
+                                             TOhneBefundStatus.Probe_Existiert_Nicht);
       exit;
     end;//if
 
@@ -1445,7 +1445,7 @@ begin
         //Probe konnte nicht gesperrt werden
         TLaborManager.StaticDoOhneBefundFehler(aFehlerListe,
                                                Format('PI: %s -> Probe konnte nicht gesperrt werden!',[aPI]),
-                                               TLaborManager.TOhneBefundStatus.Probe_Konnte_Nicht_Gesperrt_Werden);
+                                               TOhneBefundStatus.Probe_Konnte_Nicht_Gesperrt_Werden);
         exit;
       end;
       Data := mProbe.LadisProbe;
@@ -1454,7 +1454,7 @@ begin
       then begin
         TLaborManager.StaticDoOhneBefundFehler(aFehlerListe,
                                                Format('PI: %s -> Ist schon abgeschlossen!',[aPI,aUlfdNr]),
-                                               TLaborManager.TOhneBefundStatus.Probe_Ist_Schon_Abgeschlossen);
+                                               TOhneBefundStatus.Probe_Ist_Schon_Abgeschlossen);
         exit;
       end;//if
 
@@ -1464,7 +1464,7 @@ begin
         //Prüfsatz ist nicht in Ladis vorhanden
         TLaborManager.StaticDoOhneBefundFehler(aFehlerListe,
                                                Format('PI: %s ULfd %d -> Prüfsatz ist nicht in Ladis vorhanden!',[aPI,aUlfdNr]),
-                                               TLaborManager.TOhneBefundStatus.Pruef_Existiert_Nicht);
+                                               TOhneBefundStatus.Pruef_Existiert_Nicht);
         exit;
       end;//if
       PSatz := mPruefsatz.LadisPruefsatz;
@@ -1475,7 +1475,7 @@ begin
       then begin
         TLaborManager.StaticDoOhneBefundFehler(aFehlerListe,
                                                Format('PI: %s ULfd %d -> Prüfsatz konnte nicht gesperrt werden!',[aPI,aUlfdNr]),
-                                               TLaborManager.TOhneBefundStatus.Pruef_Konnte_Nicht_Gesperrt_Werden);
+                                               TOhneBefundStatus.Pruef_Konnte_Nicht_Gesperrt_Werden);
         exit;
       end; //if
 
@@ -1488,7 +1488,7 @@ begin
           //Analyse konnte nicht geladen werden
           TLaborManager.StaticDoOhneBefundFehler(aFehlerListe,
                                                  Format('PI: %s ULfd %d Analyse-Nr: %d  -> Konnte Analyse nicht finden!',[aPI,aUlfdNr,PSatz.Analyseart]),
-                                                 TLaborManager.TOhneBefundStatus.Analyse_Existiert_Nicht);
+                                                 TOhneBefundStatus.Analyse_Existiert_Nicht);
           exit;
         end; //if
 
@@ -1497,7 +1497,7 @@ begin
         then begin
           TLaborManager.StaticDoOhneBefundFehler(aFehlerListe,
                                                  Format('PI: %s ULfd %d Analyse: %s -> Ist schon fertig!',[aPI,aUlfdNr,Strip(mAnalyse.LadisAnalyse.Oberbegriff)]),
-                                                 TLaborManager.TOhneBefundStatus.PruefAuftrag_Ist_Schon_Fertig);
+                                                 TOhneBefundStatus.PruefAuftrag_Ist_Schon_Fertig);
           exit;
         end;//if
 
@@ -1527,7 +1527,7 @@ begin
         then begin
           TLaborManager.StaticDoOhneBefundFehler(aFehlerListe,
                                                  Format('PI: %s ULfd %d Analyse-Nr %d -> Konnte keinen Anwender mit der Nummer %d finden!',[aPI,aUlfdNr,PSatz.Analyseart,aUserID]),
-                                                 TLaborManager.TOhneBefundStatus.Benutzer_Nicht_In_Ladis_Gefunden);
+                                                 TOhneBefundStatus.Benutzer_Nicht_In_Ladis_Gefunden);
           exit;
         end;//if
 
@@ -1624,17 +1624,17 @@ begin
         on E:EBrukerOhneBefund
         do TLaborManager.StaticDoOhneBefundFehler(aFehlerListe,
                                                   Format('PI: %s ULfd %d -> %s',[aPI,aUlfdNr,E.Message]),
-                                                  TLaborManager.TOhneBefundStatus.Bruker_Fehler);
+                                                  TOhneBefundStatus.Bruker_Fehler);
 
         on E:EWirkstoffOhneBefund
         do TLaborManager.StaticDoOhneBefundFehler(aFehlerListe,
                                                   Format('PI: %s ULfd %d -> %s',[aPI,aUlfdNr,E.Message]),
-                                                  TLaborManager.TOhneBefundStatus.Wirkstoff_Fehler);
+                                                  TOhneBefundStatus.Wirkstoff_Fehler);
 
         on E:Exception
         do TLaborManager.StaticDoOhneBefundFehler(aFehlerListe,
                                                   Format('PI: %s ULfd %d -> %s',[aPI,aUlfdNr,E.Message]),
-                                                  TLaborManager.TOhneBefundStatus.Allgemeiner_Fehler);
+                                                  TOhneBefundStatus.Allgemeiner_Fehler);
       end;
     finally
       if mProbeLocked
@@ -2058,7 +2058,7 @@ procedure TPruefEinzel.MessageDoOhneBefund(aFehlerListe: TStringList);
 begin
   TLaborManager.StaticDoOhneBefundFehler(fOhneBefundFehlerListePtr,
                                          aFehlerListe.Text,
-                                         TLaborManager.TOhneBefundStatus.Allgemeiner_Fehler);
+                                         TOhneBefundStatus.Allgemeiner_Fehler);
 end;
 
 {{
@@ -3279,8 +3279,6 @@ begin
   fC13data.LadePI(mPI64);
   fC13data.FindAnalyseInPI(prpPI_Nr,PSatz.Analyseart);
 
-  PSatz.PBGenehmigung.Genehmigt := 0;
-  Data.PruefAuftrag[Ulfd].Genehmigt := 0;
   fGenehmigungSyncDB.LadeProbe(mPI64,
                                [] // Alle -> TGenehmigungAenderStatus
                                );
@@ -3293,6 +3291,7 @@ begin
                                                        ,Ulfd]),[])
   then begin
     PSatz.PBGenehmigung.Genehmigt := fGenehmigungSyncDB.qrAuftraege.FieldByName('Status').AsInteger;
+    Data.PruefAuftrag[Ulfd].Genehmigt := fGenehmigungSyncDB.qrAuftraege.FieldByName('Status').AsInteger;
 
     if (fGenehmigungSyncDB.qrAuftraege.FieldByName('Status').AsInteger = 1)
     then begin
@@ -3308,7 +3307,6 @@ begin
   end; // if
 
   TryStrToDateTime(DatumStri(PSatz.PBGenehmigung.Dat)+' '+ZeitStri(PSatz.PBGenehmigung.Zeit),fOrgGenehmigungsDat);
-  Data.PruefAuftrag[Ulfd].Genehmigt := PSatz.PBGenehmigung.Genehmigt;
 
   // Die Checkbox "chkGenehmigt" wird gesetzt
   // Dabei ist zu beachten, dass der OnClick-Handler abgeschaltet wird.
