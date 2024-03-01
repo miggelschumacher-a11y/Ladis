@@ -31,9 +31,9 @@ type
       TOhneBefundStatus = TLaborDaten.TOhneBefundStatus;
     constructor Create(const aConnectionString: string; aDoOhneBefund: TDoOhneBefund; aProtokoll: IProtokoll);
     destructor Destroy; override;
+    class function StaticBefundStatusToText(aBefundStatus: TOhneBefundStatus): string; static;
     procedure DoOhneBefund;
     class function StaticEvalFehlerKategorie(const aFehler: string; var aOhneBefundStatus: TOhneBefundStatus): Boolean; static;
-    class function StaticFehlerKategorieText(aFehlerKategorie: TOhneBefundStatus): string; static;
     class procedure StaticDoOhneBefundFehler(aFehlerListe: TStringList; const aText: string; aFehlerKategorie: TOhneBefundStatus); static;
     class property ProtDelimiter: Char read fProtDelimiter;
   published
@@ -47,10 +47,11 @@ type
 
 implementation
 
-uses TypInfo;
+uses
+  uException,TypInfo;
 
 {
-************************************************************************************************************************************************************************************************************************************************** TLaborManager ***************************************************************************************************************************************************************************************************************************************************
+************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************ TLaborManager *************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
 constructor TLaborManager.Create(const aConnectionString: string; aDoOhneBefund: TDoOhneBefund; aProtokoll: IProtokoll);
 begin
@@ -87,7 +88,12 @@ begin
   mOkListe := TStringList.Create();
   try
     fLaborDaten.Connection.Connected := true;
-    if fLaborDaten.LadeOhneBefund
+    // Beim "LadeOhneBefund" wird der Datensatz einer PI und der laufenden Nummer mit der höchsten „TransacZeit“
+    // und den angegebenen TOhneBefundStatus gesucht.
+    if fLaborDaten.LadeOhneBefund([TOhneBefundStatus.Unbearbeitet,
+                                   TOhneBefundStatus.Probe_Konnte_Nicht_Gesperrt_Werden,
+                                   TOhneBefundStatus.Pruef_Konnte_Nicht_Gesperrt_Werden
+                                  ])
     then begin
       // Es wurden Daten gefunden
       mSplit.Delimiter := TLaborManager.ProtDelimiter;
@@ -97,6 +103,11 @@ begin
       while not fLaborDaten.qrPruefInOut.Eof
       do begin
         try
+         // Alle Datensätze, die der PI und der laufenden Nummer entsprechen mit dem Befundstatus TOhneBefundStatus.Unbearbeitet,
+         // aber eine kleinere „TransacZeit“ haben, werden auf TOhneBefundStatus.Veraltet gesetzt.
+          fLaborDaten.SetzeVeraltet(fLaborDaten.qrPruefInOut.FieldByName('PiNr').AsString,
+                                    fLaborDaten.qrPruefInOut.FieldByName('TransacZeit').AsDateTime);
+
           mFehlerListe.Clear;
           mRohFehlerListe.Clear;
           mOkListe.Clear;
@@ -146,27 +157,25 @@ begin
             if not mFehlerHandled
             and TLaborManager.StaticEvalFehlerKategorie(mSplit[2], mFehlerCode)
             then begin
-            // Stand 18.01.2024
-            // In TLaborDaten definiert
-//      TOhneBefundStatus = ( Unbearbeitet,
-//                            Erledigt,
-//                            // Ab hier Fehler
-//                            Allgemeiner_Fehler,
-//                            Probe_Existiert_Nicht,
-//                            Probe_Konnte_Nicht_Gesperrt_Werden,
-//                            Pruef_Existiert_Nicht,
-//                            Pruef_Konnte_Nicht_Gesperrt_Werden,
-//                            Probe_Ist_Schon_Abgeschlossen,
-//                            Analyse_Existiert_Nicht,
-//                            Wirkstoff_Fehler,
-//                            Bruker_Fehler,
-//                            Benutzer_Nicht_In_Ladis_Gefunden,
-//                            PruefAuftrag_Ist_Schon_Fertig,
-//                            Check_Ohne_Befund_Ist_nicht_Gesetzt
-
               mFehlerHandled := true;
-              fLaborDaten.SetzeBefund(fLaborDaten.qrPruefInOut.FieldByName('ID').AsInteger,
-                                      TLaborDaten.TOhneBefundStatus(mFehlerCode));
+              //Wenn die Probe in dem vorherigen Lauf schon gesperrt war und jetzt immer noch gesperrt ist,
+              //wird der „Probe_Konnte_Nicht_Gesperrt_Werden_2“ gesetzt.
+              //Dadurch wird im nächsten Lauf dieser Datensatz nicht mehr geladen.
+              if(    (mFehlerCode = TOhneBefundStatus.Probe_Konnte_Nicht_Gesperrt_Werden)
+                 and (fLaborDaten.qrPruefInOut.FieldByName('OhneBefundStatus').AsInteger = Integer(TOhneBefundStatus.Probe_Konnte_Nicht_Gesperrt_Werden)))
+              then fLaborDaten.SetzeBefund(fLaborDaten.qrPruefInOut.FieldByName('ID').AsInteger,
+                                           TOhneBefundStatus.Probe_Konnte_Nicht_Gesperrt_Werden_2)
+              //Wenn die Proben-Analyse in dem vorherigen Lauf schon gesperrt war und jetzt immer noch gesperrt ist,
+              //wird der „Pruef_Konnte_Nicht_Gesperrt_Werden_2“ gesetzt.
+              //Dadurch wird im nächsten Lauf dieser Datensatz nicht mehr geladen.
+              else if(    (mFehlerCode = TOhneBefundStatus.Pruef_Konnte_Nicht_Gesperrt_Werden)
+                      and (fLaborDaten.qrPruefInOut.FieldByName('OhneBefundStatus').AsInteger = Integer(TOhneBefundStatus.Pruef_Konnte_Nicht_Gesperrt_Werden)))
+              then fLaborDaten.SetzeBefund(fLaborDaten.qrPruefInOut.FieldByName('ID').AsInteger,
+                                           TOhneBefundStatus.Pruef_Konnte_Nicht_Gesperrt_Werden_2)
+              // Der Befundstatus ist bisher noch nicht gesetzt worden.
+              // Also wird das jetzt gemacht
+              else fLaborDaten.SetzeBefund(fLaborDaten.qrPruefInOut.FieldByName('ID').AsInteger,
+                                           TOhneBefundStatus(mFehlerCode));
             end;//if
           end;//for
           fProtokollPtr.AddFehlerEintraege(mFehlerListe);
@@ -185,12 +194,37 @@ begin
   end;
 end;
 
+class function TLaborManager.StaticBefundStatusToText(aBefundStatus: TOhneBefundStatus): string;
+begin
+  case aBefundStatus of
+    Unbearbeitet:result := 'Unbearbeitet';
+    Erledigt:result := 'Erledigt';
+    Allgemeiner_Fehler:result := 'Allgemeiner Fehler';
+    Probe_Existiert_Nicht:result := 'Probe existiert nicht';
+    Probe_Konnte_Nicht_Gesperrt_Werden:result := 'Probe konnte nicht gesperrt werden';
+    Pruef_Existiert_Nicht:result := 'Proben-Analyse existiert nicht';
+    Pruef_Konnte_Nicht_Gesperrt_Werden:result := 'Proben-Analyse konnte nicht gesperrt werden';
+    Probe_Ist_Schon_Abgeschlossen:result := 'Probe ist schon abgeschlossen';
+    Analyse_Existiert_Nicht:result := 'Analyse existiert nicht in Stammdaten';
+    Wirkstoff_Fehler: result := 'Wirkstoff-Fehler';
+    Bruker_Fehler: result := 'Bruker-Fehler';
+    Benutzer_Nicht_In_Ladis_Gefunden: result := 'Benutzer nicht in Ladis gefunden';
+    PruefAuftrag_Ist_Schon_Fertig: result := 'Proben-Analyse ist schon fertig';
+    Check_Ohne_Befund_Ist_nicht_Gesetzt: result := 'Check-Ohne-Befund ist nicht gesetzt';
+    Probe_Konnte_Nicht_Gesperrt_Werden_2: result := 'Probe konnte auch beim zweiten Versuch nicht gesperrt werden';
+    Pruef_Konnte_Nicht_Gesperrt_Werden_2: result := 'Proben-Analyse konnte auch beim zweiten Versuch nicht gesperrt werden';
+    Veraltet: result := 'Veraltet';
+  else
+    raise ELadisException.Create('TLaborManager.StaticBefundStatusToText'+#13+#10+'Unbekannter Befundstatus!');
+  end; // case
+end;
+
 class procedure TLaborManager.StaticDoOhneBefundFehler(aFehlerListe: TStringList; const aText: string; aFehlerKategorie: TOhneBefundStatus);
 begin
   aFehlerListe.Add(Format('"%s"'+TLaborManager.ProtDelimiter+'"Fehler-Code %d"'+TLaborManager.ProtDelimiter+'"%s"',
                           [aText,
                            Integer(aFehlerKategorie),
-                           TLaborManager.StaticFehlerKategorieText(aFehlerKategorie)]));
+                           TLaborManager.StaticBefundStatusToText(aFehlerKategorie)]));
 end;
 
 class function TLaborManager.StaticEvalFehlerKategorie(const aFehler: string; var aOhneBefundStatus: TOhneBefundStatus): Boolean;
@@ -217,18 +251,13 @@ begin
   result := false;
   for I := Allgemeiner_Fehler to High(TOhneBefundStatus)
   do begin
-    if (GetEnumName(TypeInfo(TLaborDaten.TOhneBefundStatus),Ord(i)) = Trim(aFehler))
+    if(TLaborManager.StaticBefundStatusToText(i) = Trim(aFehler))
     then begin
       aOhneBefundStatus := i;
       result := true;
       exit;
     end;//if
   end;//for
-end;
-
-class function TLaborManager.StaticFehlerKategorieText(aFehlerKategorie: TOhneBefundStatus): string;
-begin
-  result := GetEnumName(TypeInfo(TLaborDaten.TOhneBefundStatus),Ord(aFehlerKategorie));
 end;
 
 

@@ -3,7 +3,7 @@ unit dLabor;
 interface
 
 uses
-  System.SysUtils, System.Classes, Data.DB, Data.Win.ADODB;
+  System.SysUtils, System.Classes, Data.DB, Data.Win.ADODB, uBasisList;
 
 type
   TLaborDaten = class(TDataModule)
@@ -11,45 +11,50 @@ type
     Connection: TADOConnection;
     prcIU_wpruef_inout: TADOStoredProc;
     qrPruefInOut_CheckOhneBefund_V: TADOQuery;
+    prcU_wpruef_inout_OhneBefundStatus: TADOStoredProc;
     procedure DataModuleCreate(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
     procedure ConnectionAfterConnect(Sender: TObject);
   private
+    type
+      TOhneBefundStatusPrivate = (
+        Unbearbeitet = 0,
+        Erledigt = 1,
+        // Ab hier Fehler
+        Allgemeiner_Fehler = 2, Probe_Existiert_Nicht = 3,
+        Probe_Konnte_Nicht_Gesperrt_Werden = 4, Pruef_Existiert_Nicht = 5,
+        Pruef_Konnte_Nicht_Gesperrt_Werden = 6, Probe_Ist_Schon_Abgeschlossen = 7,
+        Analyse_Existiert_Nicht = 8, Wirkstoff_Fehler = 9, Bruker_Fehler = 10,
+        Benutzer_Nicht_In_Ladis_Gefunden = 11, PruefAuftrag_Ist_Schon_Fertig = 12,
+        Check_Ohne_Befund_Ist_nicht_Gesetzt = 13,
+        Probe_Konnte_Nicht_Gesperrt_Werden_2 = Probe_Konnte_Nicht_Gesperrt_Werden + 100,
+        Pruef_Konnte_Nicht_Gesperrt_Werden_2 = Pruef_Konnte_Nicht_Gesperrt_Werden + 100,
+        Veraltet = 99);
+  private
     fWhereSql: TStringList;
     procedure PrepInOutWhereSql;
     procedure PrepCheckBefundWhereSql;
-    procedure PrepOhneBefundWhereSql;
-    procedure PrepSetOutAsNd1WhereSql(aMitTransacZeit: Boolean = true);
+    procedure PrepOhneBefundWhereSql(aBefundStatus: Array of TOhneBefundStatusPrivate);
+    procedure PrepSetOutAsNd1WhereSql;
+    procedure PrepTransacZeitWhereSql;
     {{
     Stored-Procedure-Parameter müssen vorher gesetzt werden
     }
     function IU_PruefInOutPrim: Integer;
   public
     type
+      TOhneBefundStatus = TOhneBefundStatusPrivate;
       TQueryArt = ( BefundCheck, KeinBefundCheck);
       TSetOutND1_Status = ( Mit, Ohne );
-      TOhneBefundStatus = ( Unbearbeitet,
-                            Erledigt,
-                            // Ab hier Fehler
-                            Allgemeiner_Fehler,
-                            Probe_Existiert_Nicht,
-                            Probe_Konnte_Nicht_Gesperrt_Werden,
-                            Pruef_Existiert_Nicht,
-                            Pruef_Konnte_Nicht_Gesperrt_Werden,
-                            Probe_Ist_Schon_Abgeschlossen,
-                            Analyse_Existiert_Nicht,
-                            Wirkstoff_Fehler,
-                            Bruker_Fehler,
-                            Benutzer_Nicht_In_Ladis_Gefunden,
-                            PruefAuftrag_Ist_Schon_Fertig,
-                            Check_Ohne_Befund_Ist_nicht_Gesetzt
-                            );
     function MakeSql(aQueryArt: TQueryArt): string;
-    function LadeDaten(aQuery: TADOQuery; aID: Integer; aBefundStatus: TOhneBefundStatus; aOutIn: Integer; aSetOutAsNd1: TSetOutND1_Status; aQueryArt: TQueryArt; aCheckOhneBefund: Boolean): Boolean;
-    function LadeOhneBefund: Boolean;
+    function LadeDaten(aQuery: TADOQuery; aID: Integer; aBefundStatus: Array of TLaborDaten.TOhneBefundStatus; aOutIn: Integer; aSetOutAsNd1: TSetOutND1_Status; aQueryArt: TQueryArt; aCheckOhneBefund: Boolean): Boolean;
+    function LadeOhneBefund(aBefundStatus: Array of TLaborDaten.TOhneBefundStatus): Boolean;
     procedure SetzeBefund(aID: Integer; aBefund: TOhneBefundStatus);
     function IU_PruefInOut(const aPI: string; aOutIn: Integer; aTransacZeit: TDatetime; const aTransacGuid, aUserIP: string; aUserID: Integer; const aUserKz: string; NewParam: Integer; const aStatus: string; aAnzahlEtiketten: Integer; const AppVersion, aAppVersion: string; aSetOutAsNd1, aOhneBefundStatus: Integer; aID: integer = 0): Integer;
+    procedure SetzeVeraltet(const aPImitLfdNr: string; aTransacZeit: TDateTime);
   end;
+
+
 
 implementation
 
@@ -57,11 +62,12 @@ uses
   Variants,uException;
 
 {
-*************************************************************************************************************************************************************************************************************************************************** TLaborDaten ****************************************************************************************************************************************************************************************************************************************************
+************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************* TLaborDaten **************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
 procedure TLaborDaten.ConnectionAfterConnect(Sender: TObject);
 begin
   prcIU_wpruef_inout.Parameters.Refresh;
+  prcU_wpruef_inout_OhneBefundStatus.Parameters.Refresh;
 end;
 
 procedure TLaborDaten.DataModuleCreate(Sender: TObject);
@@ -111,9 +117,10 @@ begin
   end;
 end;
 
-function TLaborDaten.LadeDaten(aQuery: TADOQuery; aID: Integer; aBefundStatus: TOhneBefundStatus; aOutIn: Integer; aSetOutAsNd1: TSetOutND1_Status; aQueryArt: TQueryArt; aCheckOhneBefund: Boolean): Boolean;
+function TLaborDaten.LadeDaten(aQuery: TADOQuery; aID: Integer; aBefundStatus: Array of TLaborDaten.TOhneBefundStatus; aOutIn: Integer; aSetOutAsNd1: TSetOutND1_Status; aQueryArt: TQueryArt; aCheckOhneBefund: Boolean): Boolean;
 var
   mPara : TParameter;
+  i:integer;
 begin
   try
     aQuery.Close;
@@ -128,13 +135,16 @@ begin
       mPara.Value := aID;
     end;
 
-    mPara := aQuery.Parameters.FindParam('OhneBefundStatus');
-    if (mPara <> nil)
-    then begin
-      mPara.Direction := TParameterDirection.pdInput;
-      mPara.DataType := TFieldType.ftInteger;
-      mPara.Value := Integer(aBefundStatus);
-    end;
+    for i := 0 to Length(aBefundStatus)-1
+    do begin
+      mPara := aQuery.Parameters.FindParam('OhneBefundStatus' + IntToStr(i));
+      if (mPara <> nil)
+      then begin
+        mPara.Direction := TParameterDirection.pdInput;
+        mPara.DataType := TFieldType.ftInteger;
+        mPara.Value := Integer(aBefundStatus[i]);
+      end;
+    end;//for
 
     mPara := aQuery.Parameters.FindParam('OutIn');
     if (mPara <> nil)
@@ -160,7 +170,7 @@ begin
       mPara.Value := Integer(aCheckOhneBefund);
     end;
 
-//    aQuery.Sql.SaveToFile('Sql.txt');
+   // aQuery.Sql.SaveToFile('Sql.txt');
     aQuery.Open;
     result := not aQuery.IsEmpty;
   except
@@ -169,13 +179,33 @@ begin
   end;
 end;
 
-function TLaborDaten.LadeOhneBefund: Boolean;
+function TLaborDaten.LadeOhneBefund(aBefundStatus: Array of TLaborDaten.TOhneBefundStatus): Boolean;
 begin
   fWhereSql.Clear;
  // PrepCheckBefundWhereSql;
-  PrepInOutWhereSql;
   PrepSetOutAsNd1WhereSql;
-  PrepOhneBefundWhereSql;
+  PrepInOutWhereSql;
+  PrepTransacZeitWhereSql;
+  PrepOhneBefundWhereSql(aBefundStatus);
+
+//      TOhneBefundStatus = ( Unbearbeitet = 0,
+//                            Erledigt = 1,
+//                            // Ab hier Fehler
+//                            Allgemeiner_Fehler = 2,
+//                            Probe_Existiert_Nicht = 3,
+//                            Probe_Konnte_Nicht_Gesperrt_Werden = 4,
+//                            Pruef_Existiert_Nicht = 5,
+//                            Pruef_Konnte_Nicht_Gesperrt_Werden = 6,
+//                            Probe_Ist_Schon_Abgeschlossen = 7,
+//                            Analyse_Existiert_Nicht = 8,
+//                            Wirkstoff_Fehler = 9,
+//                            Bruker_Fehler = 10,
+//                            Benutzer_Nicht_In_Ladis_Gefunden = 11,
+//                            PruefAuftrag_Ist_Schon_Fertig = 12,
+//                            Check_Ohne_Befund_Ist_nicht_Gesetzt = 13,
+//                            Probe_Konnte_Nicht_Gesperrt_Werden_2 = Probe_Konnte_Nicht_Gesperrt_Werden + 100,
+//                            Pruef_Konnte_Nicht_Gesperrt_Werden_2 = Pruef_Konnte_Nicht_Gesperrt_Werden + 100,
+//                            Veraltet = 99
 
 //Bedeutung der Parameter:
 
@@ -201,7 +231,7 @@ begin
 //Die zu der Probenanalyse gehörende Analyse muss in den Stammdaten das Kennzeichen „Check ohne Befund“ aktiviert haben.
   result := LadeDaten(qrPruefInOut,
                       0, // ID
-                      TOhneBefundStatus.Unbearbeitet,
+                      aBefundStatus,
                       0, // aOutIn
                       TSetOutND1_Status.Ohne, // Ohne Befund
                       TQueryArt.BefundCheck,
@@ -258,22 +288,33 @@ begin
   fWhereSql.Add('and p.OutIn = :OutIn');
 end;
 
-procedure TLaborDaten.PrepOhneBefundWhereSql;
+procedure TLaborDaten.PrepOhneBefundWhereSql(aBefundStatus: Array of TOhneBefundStatusPrivate);
+var
+  I: Integer;
+  s : string;
 begin
-  fWhereSql.Add('and p.OhneBefundStatus = :OhneBefundStatus');
+  s := '';
+  for I := 0 to Length(aBefundStatus)-1
+  do begin
+    s := s + ':OhneBefundStatus' + IntToStr(i);
+
+    if(i < Length(aBefundStatus)-1)
+    then s := s + ',';
+  end;//for
+  fWhereSql.Add('and p.OhneBefundStatus in ('+s+')');
 end;
 
-procedure TLaborDaten.PrepSetOutAsNd1WhereSql(aMitTransacZeit: Boolean = true);
+procedure TLaborDaten.PrepSetOutAsNd1WhereSql;
 begin
   fWhereSql.Add('and p.SetOutAsNd1 = :SetOutAsNd1');
+end;
 
-  if(aMitTransacZeit)
-  then begin
-    fWhereSql.Add('and p.TransacZeit = (select max(m.TransacZeit)');
-    fWhereSql.Add('                       from wpruef_inout_V m');
-    fWhereSql.Add('                      where m.PiNr = p.PiNr');
-    fWhereSql.Add('                        and m.OutIn = p.OutIn)');
-  end; //if
+procedure TLaborDaten.PrepTransacZeitWhereSql;
+begin
+  fWhereSql.Add('and p.TransacZeit = (select max(m.TransacZeit)');
+  fWhereSql.Add('                       from wpruef_inout_V m');
+  fWhereSql.Add('                      where m.PiNr = p.PiNr');
+  fWhereSql.Add('                        and m.OutIn = p.OutIn)');
 end;
 
 procedure TLaborDaten.SetzeBefund(aID: Integer; aBefund: TOhneBefundStatus);
@@ -288,10 +329,45 @@ begin
   end;
 end;
 
+procedure TLaborDaten.SetzeVeraltet(const aPImitLfdNr: string; aTransacZeit: TDateTime);
+begin
+  try
+    prcU_wpruef_inout_OhneBefundStatus.Parameters.ParamByName('@PImitLfd').Value := aPImitLfdNr;
+    prcU_wpruef_inout_OhneBefundStatus.Parameters.ParamByName('@OhneBefundStatus').Value := Integer(TOhneBefundStatus.Veraltet);
+    prcU_wpruef_inout_OhneBefundStatus.Parameters.ParamByName('@TransacZeit').Value := aTransacZeit;
+    prcU_wpruef_inout_OhneBefundStatus.ExecProc;
+  except
+    on E: Exception
+    do raise ELadisException('TLaborDaten.SetzteVeraltet'+#13+#10+E.Message);
+  end;
+end;
+
+
 
 {$R *.dfm}
 
 end.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

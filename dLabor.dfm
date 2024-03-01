@@ -20,7 +20,8 @@ object LaborDaten: TLaborDaten
     Connection = Connection
     ProcedureName = 'IU_wpruef_inout'
     Parameters = <>
-    Left = 72
+    Prepared = True
+    Left = 120
     Top = 160
   end
   object qrPruefInOut_CheckOhneBefund_V: TADOQuery
@@ -28,5 +29,13 @@ object LaborDaten: TLaborDaten
     Parameters = <>
     Left = 224
     Top = 96
+  end
+  object prcU_wpruef_inout_OhneBefundStatus: TADOStoredProc
+    Connection = Connection
+    ProcedureName = 'U_wpruef_inout_OhneBefundStatus'
+    Parameters = <>
+    Prepared = True
+    Left = 128
+    Top = 224
   end
 end

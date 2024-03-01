@@ -147,6 +147,11 @@ type
         function Compare(const aProbenAnalyse1, aProbenAnalyse2: IProbenAnalyse): Integer; override;
       end;
 
+      TSortPIundULfd = class(TComparer<IProbenAnalyse>)
+        function Compare(const aProbenAnalyse1, aProbenAnalyse2: IProbenAnalyse): Integer; override;
+      end;
+
+
     function FindAnalyseInPI(aPI: LongWord; aAnalyse: Integer; aFindList: TProbenAnalysenListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
     function FindPB(const aPB: string; aFindList: TProbenAnalysenListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
     function FindKundeNr(aKundeNr: LongWord; aFindList: TProbenAnalysenListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
@@ -333,7 +338,7 @@ end;
 
 procedure TProbenAnalyse.SetULfd(Value: Integer);
 begin
-  // TODO -cMM : Interface wizard: Implement interface method
+  fUlfd := Value;
 end;
 
 class function TProbenAnalyse.StaticGetPB(const aPB: string): Int64;
@@ -458,5 +463,17 @@ begin
 end;
 
 
+
+{ TProbenAnalysenListe.TSortPIundULfd }
+
+function TProbenAnalysenListe.TSortPIundULfd.Compare(const aProbenAnalyse1, aProbenAnalyse2: IProbenAnalyse): Integer;
+begin
+  result := aProbenAnalyse1.PI - aProbenAnalyse2.PI;
+
+  if(result <> 0)
+  then exit;
+
+  result := aProbenAnalyse1.Ulfd - aProbenAnalyse2.Ulfd;
+end;
 
 end.
