@@ -218,12 +218,11 @@ begin
 //    end;
 
 //    aData.PruefAuftrag[i].PruefErgebnis := 0;
-    aData.PruefAuftrag[mLadisPruefsatz.ULfd].Genehmigt := qrAuftraege.FieldByName('Status').AsInteger;
+
     if(aSaveProbe = true )
     then fProbe.SaveProbe();
 
 //    trace(Format('TSyncData.GenehmigungPruefauftrag -> DB %s',[qrAuftraege.Connection.ConnectionString]));
-    mLadisPruefsatz.PBGenehmigung.Genehmigt := qrAuftraege.FieldByName('Status').AsInteger;
 //    mLadisPruefsatz.Status := aData.PruefAuftrag[i].Status;
 
     if(qrAuftraege.FieldByName('Status').AsInteger = 1)
