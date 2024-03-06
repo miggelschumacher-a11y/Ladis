@@ -330,7 +330,7 @@ uses Druck1, Funktion, Kunden2, Auswert, Combo, InFeld, MemoText, Match,
   *************************************************************************************************************************************************************************************************************************************************** TPruefEinzel ***************************************************************************************************************************************************************************************************************************************************
 }
 {
-*************************************************************************************************************************************************************************************************************************************************** TPruefEinzel ***************************************************************************************************************************************************************************************************************************************************
+************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************* TPruefEinzel *************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
 procedure TPruefEinzel.Abbruch(Sender: TObject);
 var
@@ -1388,9 +1388,10 @@ end;
 {{
 Die Routine wird als Reference-Procedure im Labor-Package von TLaborManager verwendet.
 }
-function TPruefEinzel.DoOhneBefund(aConnection: TAdoConnection; const aPI: string; aULfdNr: integer; aFehlerListe, aOkListe: TStringlist; aUserID: integer; const aUserKz: string): Boolean;
+function TPruefEinzel.DoOhneBefund(aConnection: TAdoConnection; const aPI: string; aULfdNr: integer; aFehlerListe, aOkListe: TStringlist;aUserID: integer; const aUserKz: string): Boolean;
 var
   mPruefsatz : TPruefsatz;
+  mLadisPruefSatz: PruefType;
   mPiDat: Integer;
   mPiLfdNr: Integer;
   s,mPruefKey: string;
@@ -1426,6 +1427,22 @@ begin
   try
     mPiDat := TProbe.StaticExtractPiDat(aPI);
     mPiLfdNr := TProbe.StaticExtractPiLfd(aPI);
+
+    FillChar(mLadisPruefSatz,SizeOf(mLadisPruefSatz),0);
+    mLadisPruefsatz.PIDat := mPiDat;
+    mLadisPruefsatz.PILfd := mPiLfdNr;
+    mLadisPruefsatz.Ulfd := aULfdNr;
+    mPruefsatz.LadisPruefsatz := mLadisPruefSatz;
+
+    mPruefsatzLocked := mPruefsatz.LockRecord(mMessageReveiver.MsgReceiver);
+    if (not mPruefsatzLocked)
+    then begin
+      TLaborManager.StaticDoOhneBefundFehler(aFehlerListe,
+                                             Format('PI: %s ULfd %d -> Prüfsatz konnte nicht gesperrt werden!',[aPI,aUlfdNr]),
+                                             TLaborManager.TOhneBefundStatus.Pruef_Konnte_Nicht_Gesperrt_Werden);
+      exit;
+    end; //if
+
 
 //     snr:=ProbenVz.ReadStr(GetProbenKey(AktPnr,AktDat,AktLfd))
     if not mProbe.LoadProbe(aPI)
@@ -1523,14 +1540,6 @@ begin
           exit;
         end;
 
-        mPruefsatzLocked := mPruefsatz.LockRecord(mMessageReveiver.MsgReceiver);
-        if (not mPruefsatzLocked)
-        then begin
-          TLaborManager.StaticDoOhneBefundFehler(aFehlerListe,
-                                                 Format('PI: %s ULfd %d -> Prüfsatz konnte nicht gesperrt werden!',[aPI,aUlfdNr]),
-                                                 TLaborManager.TOhneBefundStatus.Pruef_Konnte_Nicht_Gesperrt_Werden);
-          exit;
-        end; //if
 
         Ansatz := mAnalyse.LadisAnalyse;
         // Daten laden.
@@ -3484,8 +3493,8 @@ begin
   AuditTracePSatz(PSatz);
   //
 
-  if Assigned(FdUniLabSql) then
-  begin
+  if Assigned(FdUniLabSql)
+  then begin
     if not FdUniLabSql.qrDetail.Active
     or (FdUniLabSql.qrMaster.FieldByName('ID').AsInteger <> FAuftragSqlID)
     then FdUniLabSql.LoadAuftrag(FAuftragSqlID);
@@ -3493,8 +3502,8 @@ begin
     FdUniLabSql.setDataCSM(Data, [], FAuftragSqlID);
   end;
 
-  if not CheckZugriff(276) then
-    exit;
+  if not CheckZugriff(276)
+  then exit;
 
   if (Trim(edWirkstoff.Text) = '') and (fProbenAnalyseWirkstoffID > 0)
   then TWirkstoffProbenAnalyse.StaticDeleteByID(fProbenAnalyseWirkstoffID,
@@ -4112,7 +4121,7 @@ begin
   then EndeDatum.Text := '';
 end;
 
-class function TPruefEinzel.StaticDoOhneBefund(aConnection: TAdoConnection; const aPruefKey: string; aULfdNr: integer; aFehlerListe, aOkListe: TStringlist; aUserID: integer; const aUserKz: string): Boolean;
+class function TPruefEinzel.StaticDoOhneBefund(aConnection: TAdoConnection; const aPruefKey: string; aULfdNr: integer; aFehlerListe, aOkListe: TStringlist;aUserID: integer; const aUserKz: string): Boolean;
 var
   mPruefEinzel: TPruefEinzel;
 begin
@@ -4363,6 +4372,7 @@ begin
 end;
 
 end.
+
 
 
 
