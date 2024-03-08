@@ -3861,10 +3861,12 @@ begin
       PSatz.PiInLabor.Status := 1
     else
       PSatz.PiInLabor.Status := 0;
-    if PSatz.PBGenehmigung.Wer > 0 then
-      PSatz.PBGenehmigung.Genehmigt := 1
-    else
-      PSatz.PBGenehmigung.Genehmigt := 0;
+
+//    if PSatz.PBGenehmigung.Wer > 0 then
+//      PSatz.PBGenehmigung.Genehmigt := 1
+//    else
+//      PSatz.PBGenehmigung.Genehmigt := 0;
+
     // XF 16.06.2014 Ende
     if Unterschrift.ItemIndex >= 0 then
       PSatz.UnterschriftNr := ValNr(Unterschrift.Items[Unterschrift.ItemIndex]);
