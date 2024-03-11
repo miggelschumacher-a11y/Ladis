@@ -3947,6 +3947,7 @@ var
   mVersandCheckList: TVersandCheckList;
   mOk: Boolean;
   mVersion: TVersion;
+  mSyncData: TSyncData;
   mNotizVorhanden: Boolean;
 begin
   mOk := True;
@@ -3954,14 +3955,8 @@ begin
   mProbe := TProbe.Create();
   mVersion:= TVersion.Create;
   mVersandCheckList:= TVersandCheckList.Create;
+  mSyncData:= TSyncData.Create(nil);
   try
-//    if not fSyncData.LadeProbe(aAnalyseDataset.FieldByname('PI').AsLargeInt,[])
-//    then raise ELadisException.CreateFmt('TPbVersandManager.PruefeDateiGenehmigungen'+#13#10+'PI%s - Ulfd: %d'+#13#10+'Analyse-Nr: %d - Analysename: %s'+#13#10+'Konnte Proben-Analyse nicht aus DB laden!',
-//                                          [aAnalyseDataset.FieldByname('PI').AsString,
-//                                           aAnalyseDataset.FieldByname('Ulfd').AsInteger,
-//                                           aAnalyseDataset.FieldByname('AnalyseNr').AsInteger,
-//                                           aAnalyseDataset.FieldByname('AnalyseName').AsString]);
-
     mAlleGenehmigtInDatei := false;
     aAnalyseDataset.First;
     if not PruefeGenehmigungen(aAnalyseDataset,
@@ -4005,37 +4000,22 @@ begin
                                function(aProbe: TProbe):Boolean
                                var
                                  mLadisProbe: ProbenType;
-                                 mPruefsatz: TPruefSatz;
                                begin
-                                 // PrÃ¼fen, ob die Genehmigungen im Portal geÃ¤ndert wurden.
+                                 // Prüfen, ob die Genehmigungen im Portal geündert wurden.
                                  mLadisProbe := aProbe.LadisProbe;
-//                                 Es ist mÃ¶glich, dass die Routine "StaticGenehmigungPruefAuftraege" mehrfach mit den gleichen Parametern aufgerufen wird.
-//                                 Das bedeutet, dass die gleichen DatensÃ¤tze aus der Datenbank mehrfach geladen geladen werden mÃ¼ssen.
+//                                 Es ist möglich, dass die Routine "StaticGenehmigungPruefAuftraege" mehrfach mit den gleichen Parametern aufgerufen wird.
+//                                 Das bedeutet, dass die gleichen Datensütze aus der Datenbank mehrfach geladen geladen werden mÃ¼ssen.
 //                                 Daher muss der Parameter "aResetChangeStatus" auf false gesetzt werden.
-//                                 Damit wird sichergestellt, dass die Daten aus der Datenbank auch mehr als einmal geladen werden kÃ¶nnen.
-//                                 Sonst funktioniert das PrÃ¼fen der Genehmigungen mit den gleichen Parametern nur beim ersten Aufruf.
-                                   { TODO -cVersand : Code so Ã¤ndern, dass die Routine nur noch einmal aufgerufen wird }
-                                 mPruefsatz:= TPruefSatz.Create;
-                                 try
-                                   if not (mPruefsatz.LoadPruefsatz(TPruefsatz.StaticGetPruefKey(mLadisProbe.PIDat,
-                                                                                                 mLadisProbe.PILfd,
-                                                                                                 aAnalyseDataset.FieldByname('Ulfd').AsInteger)))
-                                   then raise ELadisException.CreateFmt('TPbVersandManager.PruefeDateiGenehmigungen'+#13#10+'PI%s - Ulfd: %d'+#13#10+'Analyse-Nr: %d - Analysename: %s'+#13#10+'Konnte Proben-Analyse nicht aus Ladis-Daten laden!',
-                                                                        [aAnalyseDataset.FieldByname('PI').AsString,
-                                                                         aAnalyseDataset.FieldByname('Ulfd').AsInteger,
-                                                                         aAnalyseDataset.FieldByname('AnalyseNr').AsInteger,
-                                                                         aAnalyseDataset.FieldByname('AnalyseName').AsString]);
-
-                                   fSyncData.GenehmigungPruefauftrag(mLadisProbe,
-                                                                     mPruefsatz,
-                                                                     false,// aResetChangeStatus -> Die Daten kommen aus der DB. Daher ist ein Update nicht nÃ¶tig.
-                                                                     aAnalyseDataset.FieldByname('PB').AsString,
-                                                                     true // Probe speichern
-                                                                     );
-                                 finally
-                                   mPruefsatz.Free;
-                                 end;
-
+//                                 Damit wird sichergestellt, dass die Daten aus der Datenbank auch mehr als einmal geladen werden können.
+//                                 Sonst funktioniert das Prüfen der Genehmigungen mit den gleichen Parametern nur beim ersten Aufruf.
+                                   { TODO -cVersand : Code so ündern, dass die Routine nur noch einmal aufgerufen wird }
+                                 TSyncData.StaticGenehmigungPruefAuftraege(aProbe.SatzNr,
+                                                                           aProbe.MonatJahr,
+                                                                           mLadisProbe,
+                                                                           [TGenehmigungAenderStatus.genNichtGenehmigt,TGenehmigungAenderStatus.genGenehmigt],
+                                                                           true, // aResetChangeStatus
+                                                                           aAnalyseDataset.FieldByname('Ulfd').AsInteger
+                                                                           );
                                  aProbe.LadisProbe := mLadisProbe;
                                  result := aProbe.Genehmigt(aAnalyseDataset.FieldByname('Ulfd').AsInteger);
                                end,
@@ -4058,7 +4038,7 @@ begin
                                  end;
                                end,
                                nil, // TSucheVersandNotizenFn
-                               nil  // TAfterCheckAllVersandFn
+                               nil // TAfterCheckAllVersandFn
 //                               procedure(aPI: Int64; aUlfd: integer)
 //                               var
 //                                 mNotizen: string;
@@ -4077,8 +4057,8 @@ begin
       aAnalyseDataset.Edit;
       mVersion.PbVersion := aAnalyseDataset.FieldByName('PbVersion').AsString;
 
-      if fSyncData.LadePerPruefberichtNr(aAnalyseDataset.FieldByName('PB').AsLargeint,mVersion.PbVersionInt)
-      then aAnalyseDataset.FieldByName('PortalBemerkung').AsString := fSyncData.qrAuftraege.FieldByName('KommentareVSTool').AsString
+      if mSyncData.LadePerPruefberichtNr(aAnalyseDataset.FieldByName('PB').AsLargeint,mVersion.PbVersionInt)
+      then aAnalyseDataset.FieldByName('PortalBemerkung').AsString := mSyncData.qrAuftraege.FieldByName('KommentareVSTool').AsString
       else aAnalyseDataset.FieldByName('PortalBemerkung').AsString := '';
 
       if not mNotizVorhanden
@@ -4101,6 +4081,7 @@ begin
       aAnalyseDataset.Next;
     end;//while
   finally
+    mSyncData.Free;
     mVersion.Free;
     mVersandCheckList.Free;
     mProbe.Free;
@@ -4120,6 +4101,7 @@ var
   mFehlerInfo: TStringList;
   mPbNrText: string;
   mProbe: TProbe;
+//  mAktuellerGenehmigt: Boolean;
   mAlleOk: Boolean;
   mPtrVersandCheck: TVersandCheck;
   mPtrPruefSatz: TPruefSatz;
@@ -4136,56 +4118,53 @@ begin
   mAlleOk := true;
   mID := aDataset.FieldByName('ID').AsInteger;
   aDataset.DisableControls;
-  mFehlerInfo:= TStringList.Create;
   try
     mProbe:= TProbe.Create;
+    mFehlerInfo:= TStringList.Create;
     try
       aDataset.First;
       while not aDataset.Eof
       do begin
         try
           mFehlerInfo.Clear;
-          fSyncData.LadeProbe(aDataset.FieldByname('PI').AsLargeInt, []);
           mPtrVersandCheck := aSucheVersandCheckFn(aDataset,aVersandCheckList);
-          // Wurde schon geprÃ¼ft, ob die Probe per PB-Nr geladen werden konnte?
+          // Wurde schon geprüft, ob die Probe per PB-Nr geladen werden konnte?
+          // Wenn das der Fall ist, wurde auch die Genehmigung schon geprüft.
+          // Daher gibt es nichts weiter zu tun.
           if (mPtrVersandCheck.VersandCheckListe.IndexOf(fhlPIperPBladen) < 0)
           then begin
-            // Es wurde noch nicht geprÃ¼ft, ob die Probe per PB-Nr geladen werden kann.
+            // Es wurde noch nicht geprüft, ob die Probe per PB-Nr geladen werden kann.
             mPbNrText := IntToStr(TProbenAnalyse.StaticGetPB(aDataset.FieldByname('PB').AsString));
             // Kann die Probe per PB-Nr geladen werden?
             if aCheckEinenVersandFn(mProbe, mPtrVersandCheck, mPbNrText)
             then begin
               // Die Probe konnte per PB-Nr geladen werden.
-              // Vermerk fÃ¼r das PrÃ¼fen des Ladens per PB-Nr in Versand-Check eintragen.
+              // Vermerk fÃ¼r das Prüfen des Ladens per PB-Nr in Versand-Check eintragen.
               mPtrVersandCheck.VersandCheckListe.add(fhlPIperPBladen);
-            end;//if
-          end;//if
 
-          // Wenn die PI per PB geladen werden konnte, gibt es dafÃ¼r einen Eintrag in "fhlPIperPBladen"
-          // und die Genehmigung kann geprÃ¼ft werden.
-          if (mPtrVersandCheck.VersandCheckListe.IndexOf(fhlPIperPBladen) > -1)
-          then begin
-              // Jetzt die Genehmigung prÃ¼fen.
+              // Jetzt die Genehmigung prüfen.
               if(aPruefeEineGenehmigungFn(mProbe))
               then mPtrVersandCheck.Genehmigt := true
               else begin
                // Der PB ist nicht genehmigt.
                 mFehlerInfo.Add(Format('Der PB mit Nummer "%s" aus der Probe "PI%s" ist nicht genehmigt!',[mPbNrText,aDataset.FieldByname('PI').AsString]));
-                mFehlerInfo.Add('Melden Sie sich deswegen beim zuständigen Prüfleiter!');
+                mFehlerInfo.Add('Melden Sie sich deswegen beim zuständigen Prüleiter!');
                 aAddFehlerFn(fPbVersandFehler,mFehlerInfo);
               end;//if
-              // Vermerk fÃ¼r das PrÃ¼fen der Genehmigung in Versand-Check eintragen.
-              // Das ist zwar nicht nÃ¶tig, aber es vervollstÃ¤ndigt die Information fÃ¼r den PB
+              // Vermerk fÃ¼r das Prüfen der Genehmigung in Versand-Check eintragen.
+              // Das ist zwar nicht nötig, aber es vervollstündigt die Information fÃ¼r den PB
               mPtrVersandCheck.VersandCheckListe.Add(fhlGenehmigung);
 
-              // Jetzt prÃ¼fen, ob Notizen vorhanden sind
+              // Jetzt prüfen, ob Notizen vorhanden sind
               // FÃ¼r mPtrVersandCheck.VersandCheckListe ist kein Eintrag erforderlich.
 //              TSyncData.StaticLadeNotizenProbenAnalyse();
               if (Assigned(aSucheVersandNotizenFn))
               then aSucheVersandNotizenFn(aDataset.FieldByname('PI').AsLargeInt,
-                                          aDataset.FieldByname('Ulfd').AsInteger);
+                                          aDataset.FieldByname('Ulfd').AsLargeInt);
+            end;//if
 
-          end; //if
+          end;//if
+
 //          aProbe: TProbe;
 //                                             aVersandCheck: TVersandCheck;
 //                                             const aPbNrText: string
@@ -4196,13 +4175,13 @@ begin
 //                                                           mProbe.LadisProbe.PruefAuftrag[i+1].PbLfd);
 //            if (mPbNrAusPruefAuftrag = mPbNrText)
 //            then begin
-//            // Jetzt prÃ¼fen, ob der PB genehmigt ist.
+//            // Jetzt prüfen, ob der PB genehmigt ist.
 //              if (mProbe.LadisProbe.PruefAuftrag[i+1].Genehmigt <> 1)
 //              then begin
 //               // Der PB ist nicht genehmigt.
 //                mPtrVersandCheck.VersandCheckListe.Add(fhlGenehmigung);
 //                mFehlerInfo.Add(Format('Der PB mit Nummer "%s" aus der Probe "PI%s" ist nicht genehmigt!',[mPbNrText,aDataset.FieldByname('PI').AsString]));
-//                mFehlerInfo.Add('Melden Sie sich deswegen beim zustÃ¤ndigen PrÃ¼fleiter!');
+//                mFehlerInfo.Add('Melden Sie sich deswegen beim zustündigen Prüfleiter!');
 //                aAddFehlerFn(fPbVersandFehler,mFehlerInfo);
 //              end
 //              // Der PB ist genehmigt.
