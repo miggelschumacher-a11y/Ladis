@@ -116,4 +116,18 @@ object ProbeData: TProbeData
     Left = 56
     Top = 16
   end
+  object prcIU_SafePA: TADOStoredProc
+    Connection = Connection
+    ProcedureName = 'IU_SafePA'
+    Parameters = <>
+    Left = 304
+    Top = 232
+  end
+  object prcD_SafePA: TADOStoredProc
+    Connection = Connection
+    ProcedureName = 'D_SafePA'
+    Parameters = <>
+    Left = 304
+    Top = 288
+  end
 end

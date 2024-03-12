@@ -60,6 +60,9 @@ type
   public
     constructor Create;
     destructor Destroy; override;
+    procedure LoeschePA_ID(aID: Integer);
+    procedure LoeschePA_Nr(aPA_Nr: Integer);
+    function SpeicherPA(aPA_Nr, aPA_Version, aKundennummer: Integer; aCreatedOn: TDateTime; aIsActive, aRechnungsnummer, aCreatedByID: Integer; const aPA_Bemerkung: string; aSafePA_ID: Integer = 0): Integer;
     procedure DoRepair(aAbDatum: TDateTime; aTraceAction, aNurInfo: Boolean);
     class procedure StaticDoRepair(aAbDatum: TDateTime = 0); static;
     procedure LadeProben(aJahr: Integer; aDatasource: TJvDataSource);
@@ -1058,6 +1061,16 @@ begin
   end;
 end;
 
+procedure TProbeManager.LoeschePA_ID(aID: Integer);
+begin
+  fProbeData.LoeschePA_ID(aID);
+end;
+
+procedure TProbeManager.LoeschePA_Nr(aPA_Nr: Integer);
+begin
+  fProbeData.LoeschePA_Nr(aPA_Nr);
+end;
+
 procedure TProbeManager.onDestroyFehlerForm(aSender: TObject);
 begin
   fInfoForm := nil;
@@ -1286,6 +1299,19 @@ end;
 procedure TProbeManager.SortPruefDataset(const aIndexFieldName: string);
 begin
   LadisDB.mtPruef.IndexFieldNames := aIndexFieldName;
+end;
+
+function TProbeManager.SpeicherPA(aPA_Nr, aPA_Version, aKundennummer: Integer; aCreatedOn: TDateTime; aIsActive, aRechnungsnummer, aCreatedByID: Integer; const aPA_Bemerkung: string; aSafePA_ID: Integer = 0): Integer;
+begin
+  result := fProbeData.SpeicherPA(aPA_Nr,
+                                  aPA_Version,
+                                  aKundennummer,
+                                  aCreatedOn,
+                                  aIsActive,
+                                  aRechnungsnummer,
+                                  aCreatedByID,
+                                  aPA_Bemerkung,
+                                  aSafePA_ID);
 end;
 
 class procedure TProbeManager.StaticDoRepair(aAbDatum: TDateTime = 0);
