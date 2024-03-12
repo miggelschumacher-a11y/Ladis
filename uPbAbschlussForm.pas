@@ -135,6 +135,7 @@ begin
          // Prüfen, ob die Genehmigung im Portal geändert wurde.
          try
            mVersion.PbVersion := TProbenAnalyse.StaticGetVersion(aVersandManager.VersandDatasetDB.FieldByname('PB').AsString);
+           // Portal-Daten mit der PB-Nummer und Versions-Nummer laden
            if aVersandManager.SyncData.LadePerPruefberichtNr(TProbenAnalyse.StaticGetPB(aVersandManager.VersandDatasetDB.FieldByname('PB').AsString),
                                                              mVersion.PbVersionInt)
            // Die Daten aus dem Portal konnten geladen werden.
