@@ -110,7 +110,7 @@ TPbPruefResult = (pfrKeineSuche,
     class function Static_GetPI(aPiDat: TTag; aPiLfd: integer): string; overload;
     function ProbeExists(const aPI: string; aMsgReceiver: THandle = 0): Boolean;
     class function StaticProbeExists(const aPI: string): Boolean; static;
-    //1 Vorbereiten zum Probenbegleitschein-Druck 
+    //1 Vorbereiten zum Probenbegleitschein-Druck
     procedure SortTermin;
     procedure SetProbePruefauftraegeByTermin;
     {{
@@ -652,7 +652,7 @@ begin
   if result
   and aMitPruefSaetze
   then FuellePruefauftragsListe();
- end;
+end;
 
 function TProbe.LockRecord(aProbe: ProbenType; aMsgReceiver: THandle = 0): Boolean;
 begin
@@ -1223,7 +1223,7 @@ begin
   end; //for
 end;
 
-//1 Vorbereiten zum Probenbegleitschein-Druck 
+//1 Vorbereiten zum Probenbegleitschein-Druck
 procedure TProbe.SortTermin;
 begin
   PruefsatzListe.Sort(TPruefsatzListe.TSortTermin.Create);

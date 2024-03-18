@@ -96,6 +96,7 @@ type
     fDatei: string;
     fWennDannNr: Integer;
     fNachuntersuchNr: Integer;
+    fOriginalPA: Integer;
     function GetMesswerte(Index: Integer): TLadisMesswerte;
     procedure SetMesswerte(Index: Integer; Value: TLadisMesswerte);
     function GetBestGrenzen(Index: Integer): TLadisBestGrenzen;
@@ -177,6 +178,11 @@ type
     property NachuntersuchNr: Integer read GetNachuntersuchNr write SetNachuntersuchNr;
     property Datei: string read GetDatei write SetDatei;
     property WurdeGeloescht: Boolean read GetWurdeGeloescht write SetWurdeGeloescht;
+    {{
+    Die originale PA-Nr, die beim Laden des Datensatz vorliegt.
+    Sie wird beim Prüfen des PAs gebraucht.  
+    }
+    property OriginalPA: Integer read fOriginalPA write fOriginalPA;
   end;
 
   TPruefsatzListe = class(TBasisList<TPruefSatz>)

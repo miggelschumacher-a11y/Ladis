@@ -4,12 +4,12 @@ interface
 
 uses
   System.SysUtils, System.Classes, Data.DB, Data.Win.ADODB, uUniLabCsv, TypInfo,
-  Typen, Sonstig, NetzIO, Windows, Forms, Controls, IdBaseComponent,
+  Typen, Sonstig, NetzIO, Windows, Forms, Controls, IdBaseComponent,  uProbeManager,
   IdComponent, IdTCPConnection, IdTCPClient, IdExplicitTLSClientServerBase,uProbe,
   IdMessageClient, IdSMTPBase, Datasnap.DBClient, IniFiles, uLkJSON, Variants,uKunde,
   uBasisThreads, SyncObjs, uStringlistEx, uObjectList, System.Generics.Collections, uWirkstoffProbenAnalyse,
   uPbVersandDB, uPbVersandManager, uPruefsatz, uBasisList,  uPbVersand,dPerformanceInfo,
-  System.Generics.Defaults;
+  System.Generics.Defaults, uProbenAnalyse;
 
 type
   EEvalDB = class(Exception)
@@ -29,6 +29,8 @@ type
     fMessageWin: THandle;
     fPbVersandListe: TPbVersandListe;
     fLoeschPruefsatzListe: TPruefsatzListe;
+    fPA_CmpProbenAnalyseListe: TProbenAnalysenListe;
+    fPA_ProbenAnalyseListe: TProbenAnalysenListe;
   public
     constructor Create; reintroduce;
     destructor Destroy; override;
@@ -41,6 +43,8 @@ type
     property MessageWin: THandle read fMessageWin write fMessageWin;
     property PbVersandListe: TPbVersandListe read fPbVersandListe write fPbVersandListe;
     property LoeschPruefsatzListe: TPruefsatzListe read fLoeschPruefsatzListe write fLoeschPruefsatzListe;
+    property PA_CmpProbenAnalyseListe: TProbenAnalysenListe read fPA_CmpProbenAnalyseListe write fPA_CmpProbenAnalyseListe;
+    property PA_ProbenAnalyseListe: TProbenAnalysenListe read fPA_ProbenAnalyseListe write fPA_ProbenAnalyseListe;
   end;
 
   TEvalDataList = class(TBasisList<TEvalData>)
@@ -120,6 +124,13 @@ type
     fPbVersandListe: TPbVersandListe;
     fConnection: TAdoConnection;
     fPerformanceInfoData: TPerformanceInfoData;
+    fProbeManager: TProbeManager;
+    fPA_CmpProbenAnalyseListe: TProbenAnalysenListe;
+    fPA_ProbenAnalyseListe: TProbenAnalysenListe;
+    {{
+    Zur Aufnahme der Datensätze, die beim Prüfen der PA nicht abgearbeitet werden konnten, weil zum Beispiel ein Lock vorlag.
+    }
+    fPA_RueckstellListe: TProbenAnalysenListe;
     procedure AddProbe(aEvalData: TEvalData);
     procedure AddProbeZuBearbeitungsListe(aEvalData: TEvalData);
     procedure AddPruefsatzZuBearbeitungsListe(aPruefsatz: PruefType; aAktion: TAktion; const aAnwender: string);
@@ -252,6 +263,7 @@ type
     property PbVersandManager: TPbVersandManager read fPbVersandManager;
     property ArbeitPruefSatz: PruefType read fArbeitPruefSatz write fArbeitPruefSatz;
     property ArbeitsProbe: ProbenType read fArbeitsProbe write fArbeitsProbe;
+    property ProbeManager: TProbeManager read fProbeManager;
   end;
 
 implementation
@@ -272,12 +284,16 @@ begin
   fPruefsatz := TPruefsatzListe.Create();
   fPbVersandListe := TPbVersandListe.Create();
   fLoeschPruefsatzListe := TPruefsatzListe.Create();
+  fPA_ProbenAnalyseListe := TProbenAnalysenListe.Create();
+  fPA_CmpProbenAnalyseListe := TProbenAnalysenListe.Create();
 end;
 
 destructor TEvalData.Destroy;
 var
   I: Integer;
 begin
+  FreeAndNil(fPA_CmpProbenAnalyseListe);
+  FreeAndNil(fPA_ProbenAnalyseListe);
   FreeAndNil(fLoeschPruefsatzListe);
   FreeAndNil(fPbVersandListe);
   FreeAndNil(fPruefsatz);
@@ -765,10 +781,18 @@ begin
   fPruefsatzListeEx := TPruefsatzListe.Create();
   fEvalDataList := TEvalDataList.Create();
   fPbVersandListe := TPbVersandListe.Create();
+  fProbeManager := TProbeManager.Create();
+  fPA_ProbenAnalyseListe := TProbenAnalysenListe.Create();
+  fPA_CmpProbenAnalyseListe := TProbenAnalysenListe.Create();
+  fPA_RueckstellListe := TProbenAnalysenListe.Create();
 end;
 
 destructor TEvalDB.Destroy;
 begin
+  FreeAndNil(fPA_RueckstellListe);
+  FreeAndNil(fPA_CmpProbenAnalyseListe);
+  FreeAndNil(fPA_ProbenAnalyseListe);
+  FreeAndNil(fProbeManager);
   fPerformanceInfoData.Free;
   FreeAndNil(fprcD_Pruef);
   FreeAndNil(fprcD_Probe);
@@ -1804,7 +1828,7 @@ begin
             fLock.Release;
           end;
 
-          // Lade alle ProbePruefauftraege, die bereits für die aktuelle fPI in der DB sind.
+          // Lade alle ProbePruefauftraege, die bereits für die aktuelle PI in der DB sind.
           LadeProbePruefauftraege(GetPI(fArbeitsProbe));
           DoPruefGeloeschte(fArbeitsEvalData.LoeschPruefsatzListe);
 
@@ -1814,6 +1838,9 @@ begin
             // Die Methode "EvalEinenDatensatz" bekommt "ExecuteProbe" als Delegate übergeben.
             // ExecuteProbe arbeitet mit dem Feld "fArbeitsProbe", das weiter oben gesetzt wurde.
             EvalEinenDatensatz(ExecuteProbe);
+
+//             if (fArbeitsEvalData.Probe.PA_Pruefen = true)
+//            then ProbeManager.DoProbePA(fArbeitsEvalData.Probe);
           end;
 
           // Damit keine Probleme auftreten, unbedingt sperren!
@@ -1833,7 +1860,7 @@ begin
               // weshalb der Pruefsatz aus der Liste entfernt werden kann.
               // Speicher fuer ersten Pruefsatz freigeben
               fPruefsatzliste.Objects[0].Free;
-              // Ersten Pruefsatz aus "fPruefsatzliste" l�schen.
+              // Ersten Pruefsatz aus "fPruefsatzliste" löschen.
               fPruefsatzliste.Delete(0);
             end; // if
           finally
@@ -1857,6 +1884,23 @@ begin
       end; // while (fEvalDataList.Count > 0) or (fPruefsatzliste.Count > 0) do
       // fEvalDataList und fPruefsatzliste sind leer.
       DoVersand();
+
+      if not Terminated
+      then begin
+        fLock.Acquire;
+        try
+          fPA_ProbenAnalyseListe.AddRange(fPA_RueckstellListe.toArray);
+          fPA_CmpProbenAnalyseListe.AddRange(fPA_RueckstellListe.toArray);
+          fPA_RueckstellListe.Clear;
+          ProbeManager.DoProbenAnalysenPA(fPA_ProbenAnalyseListe,
+                                          fPA_CmpProbenAnalyseListe,
+                                          fPA_RueckstellListe);
+          fPA_ProbenAnalyseListe.Clear;
+          fPA_CmpProbenAnalyseListe.Clear;
+        finally
+          fLock.Release;
+        end;
+      end;
     finally
       // Thread anhalten.
       SuspendWork;
@@ -1864,9 +1908,9 @@ begin
       if Terminated
       then begin
         SendMessage(Application.MainFormHandle,
-                         cWaitForThreadEnd,
-                         Integer(PChar('')),
-                         1);
+                    cWaitForThreadEnd,
+                    Integer(PChar('')),
+                    1);
       end;//if
     end;//finally
   except
@@ -2513,6 +2557,8 @@ begin
     FuellePruefsatzliste(aEvalData.PruefListe);
     FuellePruefsatzlisteEx(aEvalData.PruefsatzListe);
     fPbVersandListe.AddRange(aEvalData.PbVersandListe);
+    fPA_ProbenAnalyseListe.AddRange(aEvalData.PA_ProbenAnalyseListe.ToArray);
+    fPA_CmpProbenAnalyseListe.AddRange(aEvalData.PA_CmpProbenAnalyseListe.ToArray);
   finally
     fLock.Release;
   end;

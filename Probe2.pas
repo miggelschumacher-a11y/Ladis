@@ -371,7 +371,7 @@ type
       F_Heristo: THeristoData;
       fKundenToExcelPB: TStringList;
       fKundenToCsvPB: TStringListEx;
-//      fExportParameterList: TExportParameterList;
+      // Wir zum Merken der originalen PA-Nummer gebraucht
       fOrgProbenSatz: ProbenType;
       fPruefSatzNr: Integer;
       fPruefSatz: PruefType;
@@ -379,6 +379,8 @@ type
       fKorrektur: TKorrektur;
       fC13data: TC13data;
       fNMRdata: TNMR_Data;
+      fPA_CmpProbenAnalysenListe: TProbenAnalysenListe;
+      fPA_ProbenAnalysenListe: TProbenAnalysenListe;
     const
       cGridErgebnis_LfdNr = 0;
       cGridErgebnis_AnalyseArt = cGridErgebnis_LfdNr + 1;
@@ -462,6 +464,7 @@ type
     procedure OnHeristo_DataReceived(var Msg : TMessage); message cOnHeristo_DataSent;
     procedure OnExportForNevisExcel(var Msg : TMessage); message cOnExportForNevisExcel;
     procedure OnCsvExport(var Msg : TMessage); message cCsvExport;
+    procedure InitPA_ProbenAnalysen();
     procedure PruefeProbenbezeichnungen;
     function PollenanalysePruefen(aPI: Int64; aVon, aBis: integer; aMeldungPOA: array of TPollenanalyseSuchResult; aFertigePruefen: Boolean; aSprachen: array of TSprache;var aProbeGeaendert: Boolean): Boolean;
     procedure PruefApisolParameter(aProbe : ProbenType);
@@ -493,6 +496,10 @@ type
     property prpSchwermetalleVorbelegen: Boolean read getSchwermetalleVorbelegen;
     property ProbenAnalysenListe: TProbenAnalysenListe read fProbenAnalysenListe write fProbenAnalysenListe;
     property DruckAnalysenListe: TProbenAnalysenListe read fCmpProbenAnalysenListe write fCmpProbenAnalysenListe;
+    // Wird zum Prüfen der PAs gebraucht
+    property PA_CmpProbenAnalysenListe: TProbenAnalysenListe read fPA_CmpProbenAnalysenListe write fPA_CmpProbenAnalysenListe;
+    // Wird zum Prüfen der PAs gebraucht
+    property PA_ProbenAnalysenListe: TProbenAnalysenListe read fPA_ProbenAnalysenListe write fPA_ProbenAnalysenListe;
   end;
 
   //procedure logXFEmail(pWho:string);  // Das ist zum testen                   //XF 04.06.2014
@@ -3262,6 +3269,8 @@ begin
           end;
 //MD 30.08.2012 Ende
         Drucker.Free;
+
+        // Wird an den Thread TEvalDB übergeben, in dem der PA geprüft wird
         saveButtonClick(Self);
       end;
   ms.Free;
@@ -5558,6 +5567,9 @@ var
 begin
   fProbenAnalysenListe.Free;
   fCmpProbenAnalysenListe.Free;
+  fPA_CmpProbenAnalysenListe.Free;
+  fPA_ProbenAnalysenListe.Free;
+
   if MerkVereinbarungHwnd<>0
     then PostMessage(MerkVereinbarungHwnd,WM_USER+1,11,0);
   if MerkListboxNummern<>nil then MerkListboxNummern.Free;
@@ -5617,6 +5629,8 @@ begin
   fSyncData:= TSyncData.Create(self);
   fProbenAnalysenListe := TProbenAnalysenListe.Create;
   fCmpProbenAnalysenListe := TProbenAnalysenListe.Create;
+  fPA_CmpProbenAnalysenListe := TProbenAnalysenListe.Create;
+  fPA_ProbenAnalysenListe := TProbenAnalysenListe.Create;
   CheckOnActivate := true;
   MerkHint:=Application.OnHint;
   MerkListboxNummern:=nil;
@@ -6927,6 +6941,33 @@ begin
   begin
     F_Heristo.AddtoImpListe(TAnHeristo(Pointer(Msg.WParam)))
   end;
+end;
+
+procedure TProbeEin.InitPA_ProbenAnalysen();
+var
+  i: integer;
+  mKundeInZeile : KundenType;
+begin
+  PA_ProbenAnalysenListe.Clear;
+  PA_CmpProbenAnalysenListe.Clear;
+
+  for i:=1 to Length(Data.PruefAuftrag)
+  do begin
+    GetKunde(GetKuNrFuerAuftrag(i, Data), mKundeInZeile);
+    if (Data.PruefAuftrag[i].Art>0)
+    then begin
+      // Daten in Kontroll-Liste.
+      AddProbenAnalyse( mKundeInZeile,
+                        Data.PruefAuftrag[i],
+                        i,
+                        PA_ProbenAnalysenListe);
+      // Daten in Vergleichs-Kontroll-Liste.
+      AddProbenAnalyse(mKundeInZeile,
+                       Data.PruefAuftrag[i],
+                       i,
+                       PA_CmpProbenAnalysenListe);
+    end; //if
+  end; //for
 end;
 
 procedure TProbeEin.OnPB_DataReceived(var Msg : TMessage);
@@ -10188,6 +10229,8 @@ begin
     end
     else btnCSM.Visible := false;
 
+    InitPA_ProbenAnalysen();
+
     if not aProbenBegleitscheinScanned
     then Show;
   finally
@@ -10373,6 +10416,9 @@ begin
         GetKunde(GetKuNrFuerAuftrag(j, Data), mKuSatz);
         // MS 28.06.2021
         // Fuer den PB-Versand
+
+//      fOrgProbenSatz: ProbenType;
+
         mEvalData.PruefsatzListe.Add(TPruefSatz.Create(PSatz,TAnalyse.Create(Ansatz), TKunde.Create(mKusatz)));
 
         // Fuer die Prognose
@@ -10402,12 +10448,16 @@ begin
       FUniLabSql.UpdatePA(FUniLabSql.sucheAuftrag(mPiKey,PSatz.ULfd) ,PSatz.PaNr);
     end;
 
+    mEvalData.PA_ProbenAnalyseListe.AddRange(PA_ProbenAnalysenListe.ToArray);
+    mEvalData.PA_CmpProbenAnalyseListe.AddRange(PA_CmpProbenAnalysenListe.ToArray);
     mEvalData.Probe.LadisProbe := Data;
     // SendMessage sendet die Daten "mEvalData" für die Synchronisation der DB
     // und wartet auf die vollständige Abarbeitung der Nachricht.
     // Wichtig, da der Speicher für die Daten sonst evt. zu früh freigegeben wird.
     // Sie unten (mEvalData.Free)
     SendMessage(Application.MainFormHandle, cOnEvalDB_Call, Integer(mEvalData), 0);
+    InitPA_ProbenAnalysen();
+
     mProbe.LadisProbe := Data;
 
     if (mProbe.KundenListe.Count > 0)

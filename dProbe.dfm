@@ -1,8 +1,9 @@
 object ProbeData: TProbeData
   OldCreateOrder = False
   OnCreate = DataModuleCreate
+  OnDestroy = DataModuleDestroy
   Height = 400
-  Width = 657
+  Width = 1104
   object qrArbeit: TADOQuery
     Connection = Connection
     Parameters = <>
@@ -129,5 +130,45 @@ object ProbeData: TProbeData
     Parameters = <>
     Left = 304
     Top = 288
+  end
+  object qrPA_Master: TADOQuery
+    Connection = Connection
+    Parameters = <>
+    Left = 56
+    Top = 288
+  end
+  object prcIU_SafePAPIAnalyse: TADOStoredProc
+    Connection = Connection
+    ProcedureName = 'IU_SafePAPIAnalyse'
+    Parameters = <>
+    Left = 600
+    Top = 224
+  end
+  object prcD_SafePAPIAnalyse: TADOStoredProc
+    Connection = Connection
+    ProcedureName = 'D_SafePAPIAnalyse_V'
+    Parameters = <>
+    Left = 600
+    Top = 280
+  end
+  object prcD_Safe_PA_KundeNr: TADOStoredProc
+    Connection = Connection
+    ProcedureName = 'D_Safe_PA_KundeNr'
+    Parameters = <>
+    Left = 408
+    Top = 232
+  end
+  object prcD_SafePAPIAnalyse_PI_KundeNr_PA_AnalyseNr_Ulfd: TADOStoredProc
+    Connection = Connection
+    ProcedureName = 'D_SafePAPIAnalyse_PI_KundeNr_PA_AnalyseNr_Ulfd'
+    Parameters = <>
+    Left = 816
+    Top = 280
+  end
+  object qrPA_Detail: TADOQuery
+    Connection = Connection
+    Parameters = <>
+    Left = 56
+    Top = 344
   end
 end
