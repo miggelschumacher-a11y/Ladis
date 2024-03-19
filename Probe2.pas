@@ -10325,6 +10325,7 @@ var i,j,k,sn,fl : integer;
     mKuSatz : KundenType;
     mProbe : TProbe;
     mPI64: int64;
+    mSuchProbenAnalysenList: TProbenAnalysenListe;
 begin
   if (ArchivMj>0) then exit; // hier nichts mehr speichern
   //
@@ -10362,7 +10363,10 @@ begin
   TryStrToInt64(GetPiKey(Data.PIDat,Data.PILfd),mPI64);
   mProbe := TProbe.Create;
   mEvalData := TEvalData.Create;
+  mSuchProbenAnalysenList:= TProbenAnalysenListe.Create;
   try
+    PA_ProbenAnalysenListe.Sort_PA_PI_KundeNr_AnalyseNr_Ulfd;
+    PA_CmpProbenAnalysenListe.Sort_PA_PI_KundeNr_AnalyseNr_Ulfd;
     SaveProbe(snr,Data);
     Merk:=Data;       // gespeicherten Zustand merken
       //
@@ -10491,16 +10495,21 @@ begin
         GetKunde(GetKuNrFuerAuftrag(j, Data), mKuSatz);
         // MS 28.06.2021
         // Fuer den PB-Versand
-
-//      fOrgProbenSatz: ProbenType;
-
         mEvalData.PruefsatzListe.Add(TPruefSatz.Create(PSatz,TAnalyse.Create(Ansatz), TKunde.Create(mKusatz)));
 
-
-        AddProbenAnalyse(mKuSatz,
-                         Data.PruefAuftrag[j],
-                         j,
-                         PA_ProbenAnalysenListe);
+        mSuchProbenAnalysenList.Clear;
+        if not PA_ProbenAnalysenListe.Find_PPKAU(mPI64,
+                                                 Data.PruefAuftrag[j].PaNr,
+                                                 mKuSatz.Nummer,
+                                                 Data.PruefAuftrag[j].Art,
+                                                 j,
+                                                 mSuchProbenAnalysenList,
+                                                 true // --> ist schon sortiert
+                                                )
+        then AddProbenAnalyse(mKuSatz,
+                              Data.PruefAuftrag[j],
+                              j,
+                              PA_ProbenAnalysenListe);
 
         // Fuer die Prognose
         if not Assigned(mProbe.KundenListe.FindByKundeNr(mKusatz.Nummer))
@@ -10547,6 +10556,7 @@ begin
                                     false // false ->  // Ohne Prognose-Protokoll
                                     );
   finally
+    mSuchProbenAnalysenList.Free;
     mEvalData.Free;
     mProbe.Free;
   end;
