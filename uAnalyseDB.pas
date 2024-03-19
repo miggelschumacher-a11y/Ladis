@@ -31,6 +31,7 @@ type
     class function StaticIsBruker(aAnalyseNr: Integer): Boolean; static;
     class function StaticVorblattPBG(aAnalyseNr: Integer): Integer; static;
     class function StaticProbenPBG(aAnalyseNr: Integer): Integer; static;
+    //1 Gibt die Nummer des Vorblatts für den Druck des Proben-Begleitscheins zurück.
     function VorblattPBG(aAnalyseNr: Integer): Integer;
     property SelectQuery: TAdoQuery read fSelectQuery;
   end;
@@ -285,6 +286,7 @@ begin
   end;
 end;
 
+//1 Gibt die Nummer des Vorblatts für den Druck des Proben-Begleitscheins zurück.
 function TAnalyseDB.VorblattPBG(aAnalyseNr: Integer): Integer;
 begin
   LadeAnalyseNummer(aAnalyseNr);

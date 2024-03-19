@@ -158,9 +158,9 @@ object ProbeData: TProbeData
     Left = 408
     Top = 232
   end
-  object prcD_SafePAPIAnalyse_PI_KundeNr_PA_AnalyseNr_Ulfd: TADOStoredProc
+  object prcD_SafePAPIAnalyse_PKPAU: TADOStoredProc
     Connection = Connection
-    ProcedureName = 'D_SafePAPIAnalyse_PI_KundeNr_PA_AnalyseNr_Ulfd'
+    ProcedureName = 'D_SafePAPIAnalyse_PKPAU'
     Parameters = <>
     Left = 816
     Top = 280

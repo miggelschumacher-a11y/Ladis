@@ -180,7 +180,7 @@ type
     property WurdeGeloescht: Boolean read GetWurdeGeloescht write SetWurdeGeloescht;
     {{
     Die originale PA-Nr, die beim Laden des Datensatz vorliegt.
-    Sie wird beim Prüfen des PAs gebraucht.  
+    Sie wird beim Prüfen des PAs gebraucht.
     }
     property OriginalPA: Integer read fOriginalPA write fOriginalPA;
   end;

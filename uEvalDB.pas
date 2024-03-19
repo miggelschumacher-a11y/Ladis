@@ -30,6 +30,7 @@ type
     fPbVersandListe: TPbVersandListe;
     fLoeschPruefsatzListe: TPruefsatzListe;
     fPA_CmpProbenAnalyseListe: TProbenAnalysenListe;
+    fPA_DelProbenAnalyseListe: TProbenAnalysenListe;
     fPA_ProbenAnalyseListe: TProbenAnalysenListe;
   public
     constructor Create; reintroduce;
@@ -44,6 +45,7 @@ type
     property PbVersandListe: TPbVersandListe read fPbVersandListe write fPbVersandListe;
     property LoeschPruefsatzListe: TPruefsatzListe read fLoeschPruefsatzListe write fLoeschPruefsatzListe;
     property PA_CmpProbenAnalyseListe: TProbenAnalysenListe read fPA_CmpProbenAnalyseListe write fPA_CmpProbenAnalyseListe;
+    property PA_DelProbenAnalyseListe: TProbenAnalysenListe read fPA_DelProbenAnalyseListe write fPA_DelProbenAnalyseListe;
     property PA_ProbenAnalyseListe: TProbenAnalysenListe read fPA_ProbenAnalyseListe write fPA_ProbenAnalyseListe;
   end;
 
@@ -126,6 +128,7 @@ type
     fPerformanceInfoData: TPerformanceInfoData;
     fProbeManager: TProbeManager;
     fPA_CmpProbenAnalyseListe: TProbenAnalysenListe;
+    fPA_DelProbenAnalyseListe: TProbenAnalysenListe;
     fPA_ProbenAnalyseListe: TProbenAnalysenListe;
     {{
     Zur Aufnahme der Datensätze, die beim Prüfen der PA nicht abgearbeitet werden konnten, weil zum Beispiel ein Lock vorlag.
@@ -226,6 +229,7 @@ type
   public
     constructor CreateEvalDB(aMessageType: LongWord; aMessageWin: THandle; aDevMode: Boolean; const aBenutzer: string; aBenutzerNr: integer; const aOutOrdner: string);
     destructor Destroy; override;
+    procedure DoProbenAnalysenPA;
     procedure DoVersand;
     class procedure AddPruefsatz(aPruefsatz: PruefType; aPruefsatzListe: TStringList; aAktion: TAktion; const aAnwender: string); static;
     class procedure AddPruefsatzEx(aPruefsatz: TPruefsatz); static;
@@ -286,12 +290,14 @@ begin
   fLoeschPruefsatzListe := TPruefsatzListe.Create();
   fPA_ProbenAnalyseListe := TProbenAnalysenListe.Create();
   fPA_CmpProbenAnalyseListe := TProbenAnalysenListe.Create();
+  fPA_DelProbenAnalyseListe := TProbenAnalysenListe.Create();
 end;
 
 destructor TEvalData.Destroy;
 var
   I: Integer;
 begin
+  FreeAndNil(fPA_DelProbenAnalyseListe);
   FreeAndNil(fPA_CmpProbenAnalyseListe);
   FreeAndNil(fPA_ProbenAnalyseListe);
   FreeAndNil(fLoeschPruefsatzListe);
@@ -785,10 +791,12 @@ begin
   fPA_ProbenAnalyseListe := TProbenAnalysenListe.Create();
   fPA_CmpProbenAnalyseListe := TProbenAnalysenListe.Create();
   fPA_RueckstellListe := TProbenAnalysenListe.Create();
+  fPA_DelProbenAnalyseListe := TProbenAnalysenListe.Create();
 end;
 
 destructor TEvalDB.Destroy;
 begin
+  FreeAndNil(fPA_DelProbenAnalyseListe);
   FreeAndNil(fPA_RueckstellListe);
   FreeAndNil(fPA_CmpProbenAnalyseListe);
   FreeAndNil(fPA_ProbenAnalyseListe);
@@ -1397,6 +1405,44 @@ begin
   end;
 end;
 
+procedure TEvalDB.DoProbenAnalysenPA;
+var
+  mPA_ProbenanalyseListe,
+  mPA_CmpProbenanalyseListe,
+  mPA_DelProbenanalysenListe: TProbenAnalysenListe;
+begin
+  mPA_ProbenanalyseListe:= TProbenAnalysenListe.Create;
+  mPA_CmpProbenanalyseListe:= TProbenAnalysenListe.Create;
+  mPA_DelProbenanalysenListe:= TProbenAnalysenListe.Create;
+  try
+    fLock.Acquire;
+    try
+      mPA_ProbenAnalyseListe.AddRange(fPA_ProbenanalyseListe.toArray);
+      mPA_ProbenAnalyseListe.AddRange(fPA_RueckstellListe.toArray);
+      mPA_CmpProbenAnalyseListe.AddRange(fPA_CmpProbenanalyseListe.toArray);
+      mPA_CmpProbenAnalyseListe.AddRange(fPA_RueckstellListe.toArray);
+      mPA_DelProbenanalysenListe.AddRange(fPA_DelProbenAnalyseListe.toArray);
+      fPA_RueckstellListe.Clear;
+      fPA_ProbenAnalyseListe.Clear;
+      fPA_CmpProbenAnalyseListe.Clear;
+      fPA_DelProbenanalyseListe.Clear;
+    finally
+      fLock.Release;
+    end;
+
+    ProbeManager.DoProbenAnalysenPA(mPA_ProbenAnalyseListe,
+                                    mPA_CmpProbenAnalyseListe,
+                                    mPA_DelProbenanalysenListe,
+                                    // fPA_RueckstellListe wird in der Routine evtl. neu gefüllt
+                                    fPA_RueckstellListe,
+                                    fBenutzernr);
+  finally
+    mPA_DelProbenanalysenListe.Clear;
+    mPA_ProbenanalyseListe.Free;
+    mPA_CmpProbenanalyseListe.Free;
+  end;
+end;
+
 procedure TEvalDB.DoProbenPruefauftragGeloeschte(aEvalData: TEvalData);
 var
   I: Integer;
@@ -1886,21 +1932,7 @@ begin
       DoVersand();
 
       if not Terminated
-      then begin
-        fLock.Acquire;
-        try
-          fPA_ProbenAnalyseListe.AddRange(fPA_RueckstellListe.toArray);
-          fPA_CmpProbenAnalyseListe.AddRange(fPA_RueckstellListe.toArray);
-          fPA_RueckstellListe.Clear;
-          ProbeManager.DoProbenAnalysenPA(fPA_ProbenAnalyseListe,
-                                          fPA_CmpProbenAnalyseListe,
-                                          fPA_RueckstellListe);
-          fPA_ProbenAnalyseListe.Clear;
-          fPA_CmpProbenAnalyseListe.Clear;
-        finally
-          fLock.Release;
-        end;
-      end;
+      then DoProbenAnalysenPA();
     finally
       // Thread anhalten.
       SuspendWork;
@@ -2559,6 +2591,7 @@ begin
     fPbVersandListe.AddRange(aEvalData.PbVersandListe);
     fPA_ProbenAnalyseListe.AddRange(aEvalData.PA_ProbenAnalyseListe.ToArray);
     fPA_CmpProbenAnalyseListe.AddRange(aEvalData.PA_CmpProbenAnalyseListe.ToArray);
+    fPA_DelProbenAnalyseListe.AddRange(aEvalData.PA_DelProbenAnalyseListe.ToArray);
   finally
     fLock.Release;
   end;

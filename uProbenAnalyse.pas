@@ -26,6 +26,10 @@ type
     procedure SetID(Value: Integer); stdcall;
     function GetPA: Integer; stdcall;
     procedure SetPA(Value: Integer); stdcall;
+    function GetPA_Bemerkung: string; stdcall;
+    procedure SetPA_Bemerkung(Value: string); stdcall;
+    function GetPA_Version: Integer; stdcall;
+    procedure SetPA_Version(Value: Integer); stdcall;
     property Analyse: string read GetAnalyse write SetAnalyse;
     property PB: Int64 read GetPB write SetPB;
     property PI: Int64 read GetPI write SetPI;
@@ -35,6 +39,8 @@ type
     property ULfd: Integer read GetULfd write SetULfd;
     property ID: Integer read GetID write SetID;
     property PA: Integer read GetPA write SetPA;
+    property PA_Bemerkung: string read GetPA_Bemerkung write SetPA_Bemerkung;
+    property PA_Version: Integer read GetPA_Version write SetPA_Version;
   end;
 
   IProbenAnalyse = interface(IBasisProbenAnalyse)
@@ -70,6 +76,7 @@ type
     fPA: Integer;
     fPortalNotizen: string;
     fPA_Bemerkung: string;
+    fPA_Version: Integer;
     function GetPbMitVersion: string;
     function GetAnalyse: string; stdcall;
     function GetAnalyseName: string; stdcall;
@@ -95,13 +102,17 @@ type
     function GetAnalyseAsInt: Integer;
     function GetPA: Integer; stdcall;
     procedure SetPA(Value: Integer); stdcall;
+    function GetPA_Bemerkung: string; stdcall;
+    procedure SetPA_Bemerkung(Value: string); stdcall;
+    procedure SetULfd(Value: Integer); stdcall;
+    function GetPA_Version: Integer; stdcall;
+    procedure SetPA_Version(Value: Integer); stdcall;
   public
     constructor Create(const aPB: int64; const aPbVersion: string; aPI: int64; const aAnalyse, aAnalyseName: string; aKundeNr: Integer; const aKundeName: string; ADataRowID, aULfd, aPA: Integer; aGenehmigt: Boolean; aPortalNotizen: string); reintroduce; overload;
     constructor Create; reintroduce; overload;
     function Copy: IProbenAnalyse;
     class function StaticGetPB(const aPB: string): Int64; static;
     class function StaticGetVersion(const aPB: string): string; static;
-    procedure SetULfd(Value: Integer); stdcall;
     //1 Die ID eines Clientdatasets
     property DataRowID: Integer read GetDataRowID write SetDataRowID;
     property Analyse: string read GetAnalyse write SetAnalyse;
@@ -120,6 +131,7 @@ type
     property PA: Integer read GetPA write SetPA;
     property PortalNotizen: string read fPortalNotizen write fPortalNotizen;
     property PA_Bemerkung: string read fPA_Bemerkung write fPA_Bemerkung;
+    property PA_Version: Integer read fPA_Version write SetPA_Version;
   end;
 
   TProbenAnalysenListe = class(TBasisList<IProbenAnalyse>)
@@ -165,8 +177,8 @@ type
     function FindPB(const aPB: string; aFindList: TProbenAnalysenListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
     function FindKundeNr(aKundeNr: LongWord; aFindList: TProbenAnalysenListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
     function FindPA(aPA: LongWord; aFindList: TProbenAnalysenListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
-    function Find_PA_KundeNr(aPA: LongWord; aKundeNr: Integer; aFindList: TProbenAnalysenListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
-    function Find_PA_PI_KundeNr_AnalyseNr_Ulfd(const aPI: int64; aPA: LongWord; aKundeNr, aAnalyseart, aUlfd: Integer; aFindList: TProbenAnalysenListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
+    function FindPK(aPA: LongWord; aKundeNr: Integer; aFindList: TProbenAnalysenListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
+    function Find_PPKAU(const aPI: int64; aPA: LongWord; aKundeNr, aAnalyseart, aUlfd: Integer; aFindList: TProbenAnalysenListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
     function FindPI(aPI: int64; aFindList: TProbenAnalysenListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
     procedure SortPB_MitVersion;
     procedure Sort_PA_KundeNr;
@@ -269,6 +281,16 @@ begin
   result := fPA
 end;
 
+function TProbenAnalyse.GetPA_Bemerkung: string;
+begin
+  result := fPA_Bemerkung;
+end;
+
+function TProbenAnalyse.GetPA_Version: Integer;
+begin
+  result := fPA_Version;
+end;
+
 function TProbenAnalyse.GetPB: Int64;
 begin
   result := fPB;
@@ -332,6 +354,16 @@ end;
 procedure TProbenAnalyse.SetPA(Value: Integer);
 begin
   fPA := Value;
+end;
+
+procedure TProbenAnalyse.SetPA_Bemerkung(Value: string);
+begin
+  fPA_Bemerkung := Value;
+end;
+
+procedure TProbenAnalyse.SetPA_Version(Value: Integer);
+begin
+  fPA_Version := Value;
 end;
 
 procedure TProbenAnalyse.SetPB(Value: Int64);
@@ -400,7 +432,7 @@ begin
   result := Find(TProbenAnalyse.Create(0,'',aPI,'','',0,'',0, 0, 0, false,''), aFindList, TSortPI.Create, aSorted, aStartIndex);
 end;
 
-function TProbenAnalysenListe.Find_PA_KundeNr(aPA: LongWord; aKundeNr: Integer; aFindList: TProbenAnalysenListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
+function TProbenAnalysenListe.FindPK(aPA: LongWord; aKundeNr: Integer; aFindList: TProbenAnalysenListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
 begin
   result := Find(TProbenAnalyse.Create(0, // aPB
                                        '', // aPbVersion
@@ -421,7 +453,7 @@ begin
                                        aStartIndex);
 end;
 
-function TProbenAnalysenListe.Find_PA_PI_KundeNr_AnalyseNr_Ulfd(const aPI: int64; aPA: LongWord; aKundeNr, aAnalyseart, aUlfd: Integer; aFindList: TProbenAnalysenListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
+function TProbenAnalysenListe.Find_PPKAU(const aPI: int64; aPA: LongWord; aKundeNr, aAnalyseart, aUlfd: Integer; aFindList: TProbenAnalysenListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
 begin
   result := Find(TProbenAnalyse.Create(0, // aPB
                                        '', // aPbVersion
@@ -431,7 +463,7 @@ begin
                                        aKundeNr,
                                        '', // aKundeName
                                        0, //ADataRowID
-                                       0, // aUlfd
+                                       aUlfd,
                                        aPA,
                                        false,// Genehmigt
                                        '' // aPortalNotizen

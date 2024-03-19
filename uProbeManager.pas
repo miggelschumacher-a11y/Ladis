@@ -61,7 +61,7 @@ type
     constructor Create;
     destructor Destroy; override;
     procedure LoeschePA_PI_Analyse(aSafePAPIAnalyse_ID: Integer);
-    function SpeicherPA_PI_Analyse(aSafePA_ID: integer; const aPI: string; const aPI_PA_Bemerkung: Integer; aUlfd, aAnalyseart: Integer; aSafePAPIAnalyse_ID: Integer = 0): Integer;
+    function SpeicherPA_PI_Analyse(aSafePA_ID: integer; const aPI, aPI_PA_Bemerkung: string; aUlfd, aAnalyseart: Integer; aSafePAPIAnalyse_ID: Integer = 0): Integer;
     procedure LoeschePA_ID(aID: Integer);
     procedure LoeschePA_Nr(aPA_Nr: Integer);
     function SpeicherPA(aPA_Nr, aPA_Version, aKundennummer: Integer; aCreatedOn: TDateTime; aIsActive, aRechnungsnummer, aCreatedByID: Integer; const aPA_Bemerkung: string; aSafePA_ID: Integer = 0): Integer;
@@ -90,8 +90,8 @@ type
     procedure DelPruefsatz(aPruefsatz: TPruefsatz; aLadisActionContext: TLadisActionContext);
     procedure SaveProtokoll;
     procedure RepairProben(aNurPruefen: Boolean);
-    procedure DoProbenAnalysenPA(aPA_ProbenanalysenListe, aPA_CmpProbenanalysenListe, aPA_RueckstellListe: TProbenAnalysenListe);
-    procedure DoEineProbenAnalysePA(aProbenAnalyse: TProbenAnalyse);
+    procedure DoProbenAnalysenPA(aPA_ProbenanalysenListe, aPA_CmpProbenanalysenListe, aPA_DelProbenanalysenListe, aPA_RueckstellListe: TProbenAnalysenListe; aAnwenderNr: Integer);
+    procedure DoKundePA(aKundeNr, aPaNr: Integer; aPA_ProbenanalysenListe, aPA_CmpProbenanalysenListe: TProbenAnalysenListe; aAnwenderNr: Integer; aSorted: Boolean = true);
     property LadisDB: TLadisDB read fLadisDB;
     property ProbenListe: TProbenListe read fProbenListe;
     property PruefsatzListe: TPruefsatzListe read fPruefsatzListe;
@@ -429,14 +429,91 @@ begin
   then Abbruch := true;
 end;
 
-procedure TProbeManager.DoEineProbenAnalysePA(aProbenAnalyse: TProbenAnalyse);
+procedure TProbeManager.DoKundePA(aKundeNr, aPaNr: Integer; aPA_ProbenanalysenListe, aPA_CmpProbenanalysenListe: TProbenAnalysenListe; aAnwenderNr: Integer; aSorted: Boolean = true);
+var
+  i,mSafePA_ID,mAnalyseNr : integer;
+  mSuchListe: TProbenAnalysenListe;
+  mCmpSuchListe: TProbenAnalysenListe;
+  mProbenAnalysePtr : IProbenAnalyse;
 begin
-  // Lade Daten mit PA-Nr
-  if (not fProbeData.LadePA_PaNr(aProbenAnalyse.PA))
-  then begin
-    // Es gibt keinen Eintrag mit der PaNr
-//    aProbe.KundenListe
-  end;//if
+  mSuchListe:= TProbenAnalysenListe.Create;
+  mCmpSuchListe:= TProbenAnalysenListe.Create;
+  try
+    if not aSorted
+    then begin
+      aPA_ProbenanalysenListe.Sort_PA_KundeNr;
+      aPA_CmpProbenanalysenListe.Sort_PA_KundeNr;
+    end;
+
+    aPA_ProbenanalysenListe.FindPK(aPaNr,
+                                   aKundeNr,
+                                   mSuchListe,
+                                   true // ist schon sortiert -> Sort_PA_PI_KundeNr_AnalyseNr
+                                   ) ;
+    aPA_CmpProbenanalysenListe.FindPK(aPaNr,
+                                      aKundeNr,
+                                      mCmpSuchListe,
+                                      true // ist schon sortiert -> Sort_PA_PI_KundeNr_AnalyseNr
+                                      );
+
+    // Lade Daten mit der PA-Nr und der Kunden-Nr
+    if (fProbeData.LadePA_PK(aPaNr,aKundeNr))
+    then begin
+      // Es gibt schon einen Eintrag mit der PaNr und der KundenNr
+      if((mSuchListe.Count > 0)
+      and(mCmpSuchListe.Count > 0)
+      and(mSuchListe.First.PA_Version <> mCmpSuchListe.First.PA_Version))
+      // PA-Versions-Nr im Master setzen
+      then fProbeData.SetVersionsNrPA(fProbeData.qrPA_Master.FieldByName('SafePA_ID').AsInteger,
+                                      fProbeData.qrPA_Master.FieldByName('PAVersion').AsInteger + 1);
+
+      // Jetzt die Details laden
+      fProbeData.LadePA_Detail_SafePA_ID(fProbeData.qrPA_Master.FieldByName('SafePA_ID').AsInteger);
+      //Prüfen, ob die Elemente aus aPA_ProbenanalysenListe in den Detail-Daten aus der DB vorhanden sind
+      for I := 0 to aPA_ProbenanalysenListe.Count - 1
+      do begin
+        mProbenAnalysePtr := aPA_ProbenanalysenListe[i];
+        TryStrToInt(mProbenAnalysePtr.Analyse, mAnalyseNr);
+        // Prüfen, ob es einen Eintrag mit der PI, der Ulfd und der Analysen-Nr gibt.
+        if (not fProbeData.qrPA_Detail.Locate('PINr;Ulfd;Analyseart',
+                                              VarArrayOf([IntToStr(mProbenAnalysePtr.PI),
+                                                          mProbenAnalysePtr.ULfd,
+                                                          mAnalyseNr]), []))
+        // Es gibt keinen Eintrag mit der PI, der Ulfd und der Analysen-Nr.
+        then fProbeData.SpeicherPA_PI_Analyse(fProbeData.qrPA_Master.FieldByName('SafePA_ID').AsInteger,
+                                              IntToStr(mProbenAnalysePtr.PI),
+                                              mProbenAnalysePtr.PA_Bemerkung,
+                                              mProbenAnalysePtr.ULfd,
+                                              mAnalyseNr);
+      end;//for
+    end else
+    begin
+      // Es gibt keinen Eintrag mit der PaNr
+      mProbenAnalysePtr := aPA_ProbenanalysenListe.First;
+      mSafePA_ID := fProbeData.SpeicherPA(aPaNr,
+                                          0, //aPA_Version,
+                                          aKundeNr,
+                                          Now, // aCreatedOn
+                                          1, // aIsActive
+                                          0, // aRechnungsnummer
+                                          aAnwenderNr, // aCreatedByID: Integer;
+                                          mProbenAnalysePtr.PA_Bemerkung);
+
+      for I := 0 to aPA_ProbenanalysenListe.Count - 1
+      do begin
+        mProbenAnalysePtr := aPA_ProbenanalysenListe[i];
+        TryStrToInt(mProbenAnalysePtr.Analyse, mAnalyseNr);
+        fProbeData.SpeicherPA_PI_Analyse(mSafePA_ID,
+                                         IntToStr(mProbenAnalysePtr.PI),
+                                         mProbenAnalysePtr.PA_Bemerkung,
+                                         mProbenAnalysePtr.ULfd,
+                                         mAnalyseNr);
+      end;//for
+    end;//if
+  finally
+    mSuchListe.Free;
+    mCmpSuchListe.Free;
+  end;
 end;
 
 procedure TProbeManager.DoLadisProbenDuplikate(aAbDatum: TDateTime; aDoLadisProbenDuplikateFn: TLadisProbeDuplikateFn; aDoLadisProbenNullPiFn: TLadisProbeNullPiFn; aTraceAction, aNurInfo: Boolean);
@@ -680,107 +757,97 @@ begin
   end;//while
 end;
 
-procedure TProbeManager.DoProbenAnalysenPA(aPA_ProbenanalysenListe, aPA_CmpProbenanalysenListe, aPA_RueckstellListe: TProbenAnalysenListe);
+procedure TProbeManager.DoProbenAnalysenPA(aPA_ProbenanalysenListe, aPA_CmpProbenanalysenListe, aPA_DelProbenanalysenListe, aPA_RueckstellListe: TProbenAnalysenListe; aAnwenderNr: Integer);
 var
   I: Integer;
   mSuchListe: TProbenAnalysenListe;
   mPaKundeListe: TProbenAnalysenListe;
   mProbenAnalysePtr : IProbenAnalyse;
   mAnalyseNr: integer;
+  mKundeNr: integer;
+  mPaNr: integer;
+  mPaKundeUniqueListe: TStringlist;
+  //----
+  procedure ExtractKundeNr(const aPaKundeNrStr: string ; var aPaNr, aKundeNr: integer);
+  var
+    mSplit: TStringlist;
+  begin
+    mSplit:= TStringlist.Create;
+    try
+      mSplit.Delimiter := ';';
+      mSplit.DelimitedText := aPaKundeNrStr;
+      aPaNr := StrToInt(mSplit[0]);
+      aKundeNr := StrToInt(mSplit[1]);
+    finally
+      mSplit.Free;
+    end;
+  end;
+  //----
 begin
-  //Im Hauptfenster der Probenanalyse (Probe2.pas) werden 2 Listen für die Probenanalysen geführt.
-  //Eine ist die Arbeitsliste die andere die Vergleichsliste.
-  //Zu Anfang beim Öffnen des Formulars werden beide gleich gefüllt.
+  //Im Hauptfenster der Probenanalyse (Probe2.pas) werden 3 Listen für die Probenanalysen geführt.
+  //Eine ist die Arbeitsliste und eine die Vergleichsliste.
+  //Die dritte Liste ist für die Datensätze, die gelöscht wurden
+  //Zu Anfang beim Öffnen des Formulars werden die Arbeitsliste und die Vergleichslistebeide mit de ngelichen Daten gefüllt.
   //Bei Änderungen der Analysen wird die Arbeitsliste entsprechend geändert.
   //Die Vergleichsliste bleibt zunächst unverändert.
-  //Nach dem Speichern des Proben-Auftrages werden beide Listen an den Thread (TEvalDB) übergeben.
+  //Nach dem Speichern des Proben-Auftrages werden alle Listen an den Thread (TEvalDB) übergeben.
   //Danach wird die Vergleichsliste mit der Arbeitsliste abgeglichen, sodass beide gleich sind.
+  //Die Löschliste wid fellert.
   //Über den Thread (TEvalDB) gelangen die Listen schließlich in die Routine DoProbenAnalysenPA der Klasse TProbeManager.
   //Der Parameter aPA_CmpProbenanalysenListe ist die Vergleichsliste.
   //Der Parameter aPA_ProbenanalysenListe enthält die Daten der Arbeitsliste aus dem Probenanalysen- Formular.
-  //Die Einträge aus aPA_CmpProbenanalysenListe, die nicht in aPA_ProbenanalysenListe  zu finden sind, können aus der DB gelöscht werden.
+  //Der Parameter aPA_DelProbenanalysenListe enthält die Lösch-Daten aus dem Probenanalysen- Formular.
   mSuchListe:= TProbenAnalysenListe.Create;
   mPaKundeListe:= TProbenAnalysenListe.Create;
+  mPaKundeUniqueListe:= TStringlist.Create;
   try
-    // Die eine ist die Master-Tabelle, in der die PA und die Kundennummer stehen.
-    // Die andere ist die Detail- Tabelle, in der die PI und die Analysenummer zu finden sind
-    // Zuerst prüfen, ob Einträge aus der Master-Tabelle gelöscht werden müssen.
+    mPaKundeUniqueListe.Sorted := true;
+    mPaKundeUniqueListe.Duplicates := TDuplicates.dupIgnore;
+    // Alle Datensätze aus aPA_DelProbenanalysenListe in der DB löschen.
     aPA_ProbenanalysenListe.Sort_PA_KundeNr;
-    for i := 0 to aPA_CmpProbenanalysenListe.Count-1
+    for i := 0 to aPA_DelProbenanalysenListe.Count-1
     do begin
-      mProbenAnalysePtr := aPA_CmpProbenanalysenListe[i];
-      mSuchListe.Clear;
-      // Einträge für die PA-Nr und dem Kunden in der Arbeitsliste suchen
-      if not aPA_ProbenanalysenListe.Find_PA_KundeNr(mProbenAnalysePtr.PA,
-                                                     mProbenAnalysePtr.KundeNr,
-                                                     mSuchListe,
-                                                     true // ist schon sortiert -> Sort_PA_PI_KundeNr_AnalyseNr
-                                                     )
-      // Es wurden keine Einträge für die PA-Nr und dem Kunden gefunden
-      // Einträge mit der PA und der Kundennummer aus Master-Tabelle in DB löschen
-      then fProbeData.LoeschePaNr_KundeNr(mProbenAnalysePtr.PA,
-                                          mProbenAnalysePtr.KundeNr)
-      else mPaKundeListe.Add(mProbenAnalysePtr);
-    end;//for
-
-    // Jetzt prüfen, ob Einträge aus der Detail-Tabelle gelöscht werden müssen
-    // Neu sortieren
-    aPA_ProbenanalysenListe.Sort_PA_PI_KundeNr_AnalyseNr_Ulfd;
-    // Mit der mPaKundeListe weitermachen.
-    // In ihr sind die Datensätze enthalten, die nicht aus der DB gelöscht wurden.
-    for I := 0 to mPaKundeListe.Count - 1
-    do begin
-      mProbenAnalysePtr := aPA_CmpProbenanalysenListe[i];
-      mSuchListe.Clear;
+      mProbenAnalysePtr := aPA_DelProbenanalysenListe[i];
       TryStrToInt(mProbenAnalysePtr.Analyse,mAnalyseNr);
-      // Einträge für die PI, PA-Nr, Kunden, Analyse-Nr und der Ulfd in der Arbeitsliste suchen
-      if not aPA_ProbenanalysenListe.Find_PA_PI_KundeNr_AnalyseNr_Ulfd(mProbenAnalysePtr.PI,
-                                                                       mProbenAnalysePtr.PA,
-                                                                       mProbenAnalysePtr.KundeNr,
-                                                                       mAnalyseNr,
-                                                                       mProbenAnalysePtr.Ulfd,
-                                                                       mSuchListe,
-                                                                       true // ist schon sortiert -> Sort_PA_PI_KundeNr_AnalyseNr
-                                                                       )
-      // Es wurden keine Einträge für die PI, PA-Nr, Kunden und der Analyse-Nr in der Arbeitsliste gefunden
-      then begin
-        // Einträge mit der PI, PA-Nr, Kundennummer, Analyse-Nr und der Ulfd aus Detail-Tabelle in DB löschen
-        fProbeData.Loesche_PI_KundeNr_PA_AnalyseNr_Ulfd(mProbenAnalysePtr.PA,
-                                                        mProbenAnalysePtr.KundeNr,
-                                                        mAnalyseNr,
-                                                        mProbenAnalysePtr.ULfd,
-                                                        IntToStr(mProbenAnalysePtr.PI));
-      end;//if
+      // Einträge mit der PA und der Kundennummer aus DB-Detail-Tabelle löschen
+      fProbeData.Loesche_PKPAU(mProbenAnalysePtr.PA,
+                               mProbenAnalysePtr.KundeNr,
+                               mAnalyseNr,
+                               mProbenAnalysePtr.ULfd,
+                               IntToStr(mProbenAnalysePtr.PI));
+      // Den Datensatz, der gerade gelöscht wurde, auch aus aPA_ProbenanalysenListe löschen.
+      aPA_ProbenanalysenListe.Remove(mProbenAnalysePtr);
+//
+//      fProbeData.LoeschePaNr_KundeNr(mProbenAnalysePtr.PA,
+//                                     mProbenAnalysePtr.KundeNr)
     end;//for
 
-    // Jetzt alle Einträge aus der aktuellen Probenanalysen-Liste (aPA_ProbenanalysenListe) abarbeiten.
-    aPA_ProbenanalysenListe.Sort_PA_KundeNr;
+    // Alle Kunden und PA in die Stringliste mPaKundeUniqueListe kopieren.
+    // Doppelte Einträge werden nicht zugelassen.
     for I := 0 to aPA_ProbenanalysenListe.Count - 1
+    do mPaKundeUniqueListe.Add(Format('%d;%d',[aPA_ProbenanalysenListe[i].PA,
+                                               aPA_ProbenanalysenListe[i].KundeNr]));
+
+
+    aPA_ProbenanalysenListe.Sort_PA_KundeNr;
+    // Jetzt alle Einträge aus mPaKundeUniqueListe abarbeiten.
+    for I := 0 to mPaKundeUniqueListe.Count - 1
     do begin
-      mProbenAnalysePtr := aPA_ProbenanalysenListe[i];
-
-//      if not fProbeData.qrPA_Master.Active
-//      or fProbeData.qrPA_Master.FieldByName('')
-      // Mit der PI, der Analysen-Nr und der Ulfd als Schlüssel alle Einträge in der Detail-Tabelle der Datenbank suchen
-      fProbeData.LadeDatenPA_Detail(mProbenAnalysePtr.PA,
-                                    mProbenAnalysePtr.KundeNr);
-      fProbeData.qrPA_Detail.First;
-      while not fProbeData.qrPA_Detail.Eof
-      do begin
-        try
-
-        finally
-          fProbeData.qrPA_Detail.Next;
-        end;
-      end;//while
+      ExtractKundeNr(mPaKundeUniqueListe[i],mPaNr, mKundeNr);
+      DoKundePA(mKundeNr,
+                mPaNr,
+                aPA_ProbenanalysenListe,
+                aPA_CmpProbenanalysenListe,
+                aAnwenderNr);
     end;//for
   finally
+    mPaKundeUniqueListe.Free;
     mPaKundeListe.Free;
     mSuchListe.Free;
   end;
 
 
-  aPA_CmpProbenanalysenListe.Clear;
+//  aPA_CmpProbenanalysenListe.Clear;
   //       DoProbenAnalysePA(TProbenAnalyse(aPA_CmpProbenanalysenListe[i]));
 end;
 
@@ -1437,7 +1504,7 @@ begin
                                   aSafePA_ID);
 end;
 
-function TProbeManager.SpeicherPA_PI_Analyse(aSafePA_ID: integer; const aPI: string; const aPI_PA_Bemerkung: Integer; aUlfd, aAnalyseart: Integer; aSafePAPIAnalyse_ID: Integer = 0): Integer;
+function TProbeManager.SpeicherPA_PI_Analyse(aSafePA_ID: integer; const aPI, aPI_PA_Bemerkung: string; aUlfd, aAnalyseart: Integer; aSafePAPIAnalyse_ID: Integer = 0): Integer;
 begin
   result := fProbeData.SpeicherPA_PI_Analyse(aSafePA_ID,
                                              aPI,

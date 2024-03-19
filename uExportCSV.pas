@@ -39,7 +39,6 @@ type
                         ClientID,
                         ClientName
                         );
-
     class procedure StaticDoExport(aExportParameterList: TExportParameterList; aExportKategorie: TExportKategorie; const aDateiname: string = ''); override;
   end;
 
