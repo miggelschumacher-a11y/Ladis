@@ -53,14 +53,16 @@ type
     function Loesche_PKPAU(aPaNr, aKundeNr, aAnalyseart, aUlfd: Integer; const aPI: string): Boolean;
     procedure LoeschePA_ID(aID: Integer);
     function LoeschePA_Nr(aPA_Nr: Integer): Boolean;
+    function SetPA_Nr(aPA_Nr, aSafePA_ID: Integer): Integer;
     function SpeicherPA(aPA_Nr, aPA_Version, aKundennummer: Integer; aCreatedOn: TDateTime; aIsActive, aRechnungsnummer, aCreatedByID: Integer; const aPA_Bemerkung: string; aSafePA_ID: Integer = 0): Integer;
     procedure LoeschePA_PI_Analyse(aSafePAPIAnalyse_ID: Integer);
     function SpeicherPA_PI_Analyse(aSafePA_ID: integer; const aPI, aPI_PA_Bemerkung: string; aUlfd, aAnalyseart: Integer; aSafePAPIAnalyse_ID: Integer = 0): Integer;
     function LadePA_PaNr(aPaNr: integer): Boolean;
     function LadePA_Detail_SafePA_ID(aSafePA_ID: integer): Boolean;
     function LadePA_PAU(const aPI: string; aAnalyseNr, aUlfd: Integer): Boolean;
+    function LadePA_MasterID(aSafePA_ID: Integer): Boolean;
     function LadePA_PK(aPaNr, aKundenNummer: integer): Boolean;
-    procedure SetVersionsNrPA(aSafePA_ID, aVersionsNr: integer);
+    procedure SetVersionsNrPA(aSafePA_ID, aVersionsNr, aPA_Nr: integer);
   end;
 
 implementation
@@ -229,6 +231,17 @@ begin
                                 0, // aAnalyseNr - wird hier nicht verwendet
                                 0, // aUlfd - wird hier nicht verwendet
                                 aSafePA_ID
+                                );
+end;
+
+function TProbeData.LadePA_MasterID(aSafePA_ID: Integer): Boolean;
+begin
+  fSafePA_Master_Where.Clear;
+  PrepSafePA_ID_Where;
+  result := LadeDatenPA_Master( aSafePA_ID,
+                                0, // aPaNr - wird hier nicht verwendet
+                                0, // aPAVersion - wird hier nicht verwendet
+                                0  // aKundenNummer - wird hier nicht verwendet
                                 );
 end;
 
@@ -509,11 +522,26 @@ begin
   fSafePA_Master_Where.Add('and P.PANr = :PANr');
 end;
 
-procedure TProbeData.SetVersionsNrPA(aSafePA_ID, aVersionsNr: integer);
+function TProbeData.SetPA_Nr(aPA_Nr, aSafePA_ID: Integer): Integer;
+begin
+  try
+    prcIU_SafePA.Parameters.ParamByName('@SafePA_ID').Value := aSafePA_ID;
+    prcIU_SafePA.Parameters.ParamByName('@PANr').Value := aPA_Nr;
+    prcIU_SafePA.ExecProc;
+
+    result := prcIU_SafePA.Parameters.ParamByName('@ReturnID').Value;
+  except
+    on E: Exception
+    do raise ELadisException.Create('TProbeData.SetPA_Nr'+#13#10+E.Message);
+  end;
+end;
+
+procedure TProbeData.SetVersionsNrPA(aSafePA_ID, aVersionsNr, aPA_Nr: integer);
 begin
   try
     prcIU_SafePA.Parameters.ParamByName('@SafePA_ID').Value := aSafePA_ID;
     prcIU_SafePA.Parameters.ParamByName('@PAVersion').Value := aVersionsNr;
+    prcIU_SafePA.Parameters.ParamByName('@PANr').Value := aPA_Nr;
     prcIU_SafePA.ExecProc;
   except
     on E: Exception
@@ -561,6 +589,8 @@ begin
 end;
 
 end.
+
+
 
 
 

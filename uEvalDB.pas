@@ -32,6 +32,7 @@ type
     fPA_CmpProbenAnalyseListe: TProbenAnalysenListe;
     fPA_DelProbenAnalyseListe: TProbenAnalysenListe;
     fPA_ProbenAnalyseListe: TProbenAnalysenListe;
+    fMessageWinPA: THandle;
   public
     constructor Create; reintroduce;
     destructor Destroy; override;
@@ -47,6 +48,7 @@ type
     property PA_CmpProbenAnalyseListe: TProbenAnalysenListe read fPA_CmpProbenAnalyseListe write fPA_CmpProbenAnalyseListe;
     property PA_DelProbenAnalyseListe: TProbenAnalysenListe read fPA_DelProbenAnalyseListe write fPA_DelProbenAnalyseListe;
     property PA_ProbenAnalyseListe: TProbenAnalysenListe read fPA_ProbenAnalyseListe write fPA_ProbenAnalyseListe;
+    property MessageWinPA: THandle read fMessageWinPA write fMessageWinPA;
   end;
 
   TEvalDataList = class(TBasisList<TEvalData>)
@@ -323,6 +325,7 @@ begin
   result.Anwender := self.Anwender;
   result.MessageType:= self.MessageType;
   result.MessageWin:= self.MessageWin;
+  result.MessageWinPA:= self.MessageWinPA;
   result.fPruefListe.Assign(self.fPruefListe);
 
   for I := 0 to self.PruefsatzListe.Count - 1
@@ -1436,6 +1439,10 @@ begin
                                     // fPA_RueckstellListe wird in der Routine evtl. neu gefüllt
                                     fPA_RueckstellListe,
                                     fBenutzernr);
+    SendMessage(fArbeitsEvalData.MessageWinPA,
+                cPA_ProbenAnalysen,
+                Integer(mPA_ProbenAnalyseListe),
+                0);
   finally
     mPA_DelProbenanalysenListe.Clear;
     mPA_ProbenanalyseListe.Free;
@@ -2590,7 +2597,6 @@ begin
     FuellePruefsatzlisteEx(aEvalData.PruefsatzListe);
     fPbVersandListe.AddRange(aEvalData.PbVersandListe);
     fPA_ProbenAnalyseListe.AddRange(aEvalData.PA_ProbenAnalyseListe.ToArray);
-    fPA_CmpProbenAnalyseListe.AddRange(aEvalData.PA_CmpProbenAnalyseListe.ToArray);
     fPA_DelProbenAnalyseListe.AddRange(aEvalData.PA_DelProbenAnalyseListe.ToArray);
   finally
     fLock.Release;

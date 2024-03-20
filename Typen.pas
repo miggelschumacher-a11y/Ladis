@@ -133,6 +133,7 @@ const MaxPruefAuftrag = 30;
       cWaitForThreadEnd               = cCsvExport                        + 1;                            // MS 31.01.2024
       cPA_ProbenAnalysen              = cWaitForThreadEnd                 + 1;                            // MS 13.03.2024
 
+
       cErlaubteLager : array[0..2] of string[20] = ('gekühlt','gefroren','Raum-Temperatur');
       cStandardTerminTage     = 5;
       cMeldenBeiIT = 'Bitte melden Sie dieses der IT!';
