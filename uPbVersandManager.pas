@@ -5,7 +5,7 @@ interface
 uses
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs,
   uProbe, Typen, uVersandData, SyncObjs,
-  Data.DB, uInfoTextManager,
+  Data.DB, uInfoTextManager,dPerformanceInfo,
   outlook2000,    dSyncDB, dProbe,
   // Outlook_TLB,
   ComObj, ActiveX, variants, uProbenAnalyse,
@@ -137,6 +137,7 @@ type
       fConnection: TAdoConnection;
       fSyncData: TSyncData;
       fProbeData: TProbeData;
+      fPerformanceInfoData: TPerformanceInfoData;
     {{
     GetVersandDtl is the read access method of the VersandDtl property.
     }
@@ -572,7 +573,7 @@ type
 implementation
 
 uses uPDF, uPruefsatz, Calls, uShowPDF, System.IOUtils, Sonstig, Excel_TLB,
-  JclStrings, Druck1, dPerformanceInfo, uKonfig, Vcl.Menus,uLadisProgressForm,
+  JclStrings, Druck1, uKonfig, Vcl.Menus,uLadisProgressForm,
   JclFileUtils, System.DateUtils, uEmailDB, Funktion, uDatei, uKunde, uString,
   uEMail, uMitarbeiterOrdner, uConvertDatum, JvDataSource, uAnalyseDB, TypInfo,
   uBrukerPDF, uKundeEx, uZusatzInfoPDF, bemerkung, CsvReader, uExportCSV;
@@ -691,6 +692,7 @@ begin
   fArchivEmailAdressen.Sorted := true;
   fArchivEmailAdressen.Duplicates := TDuplicates.dupIgnore;
   fProbeData := TProbeData.Create(nil);
+  fPerformanceInfoData := TPerformanceInfoData.Create(AConnection);
 end;
 
 {{
@@ -699,6 +701,7 @@ First all owned fields are free'd, finally inherited Destroy is called.
 }
 destructor TPbVersandManager.Destroy;
 begin
+  FreeAndNil(fPerformanceInfoData);
   FreeAndNil(fProbeData);
   FreeAndNil(fSyncData);
   FreeAndNil(fArchivEmailAdressen);
@@ -2425,6 +2428,8 @@ var
   mPiListe: TStringListEx;
   mKundeNr: Integer;
   mVersion : TVersion;
+  mAnalyseNrStr: string;
+  mUlfd: integer;
 begin
   mVersion := TVersion.Create;
   mPiListe := TStringListEx.Create();
@@ -2465,18 +2470,37 @@ begin
 
       mVersion.PbVersion := Copy(mPbListe[j], 11, Length(mPbListe[j]));
 
-      if (mKundeNr = 0)
-      then raise EPbVersandManager.CreateFmt('Datei "%s" --- Keine Kunden-Nummer!',[aDatei]);
-
+      mUlfd := 0;
       mPiNummer := 0;
+      mAnalyseNrStr := '';
+
       if SyncData.LadePerPruefberichtNr(mPbNummer)
-      then mPiNummer := SyncData.qrAuftraege.FieldByName('PiNr').AsLargeInt
-      else
-      if fProbeData.LadePruef_PBmitVersion(mPbListe[j])
-      then mPiNummer := fProbeData.qrPruef.FieldByName('PiNr').AsLargeInt;
+      then begin
+        mPiNummer := SyncData.qrAuftraege.FieldByName('PiNr').AsLargeInt;
+        mAnalyseNrStr := SyncData.qrAuftraege.FieldByName('Art').AsString;
+        mKundeNr := SyncData.qrAuftraege.FieldByName('KundenNummer').AsInteger;
+        mUlfd := SyncData.qrAuftraege.FieldByName('P_ULfd').AsInteger;
+      end
+      else if fProbeData.LadePruef_PBmitVersion(mPbListe[j])
+      then begin
+        mPiNummer := fProbeData.qrPruef.FieldByName('PiNr').AsLargeInt;
+        mAnalyseNrStr := fProbeData.qrPruef.FieldByName('Analyseart').AsString;
+        mUlfd := fProbeData.qrPruef.FieldByName('Ulfd').AsInteger;
+        // In fProbeData.qrPruef ist keine Kunden-Nr.
+        // Daher in PerformanceInfo danach suchen, wenn noch keine vorhanden ist.
+        if (mKundeNr <= 0)
+        and fPerformanceInfoData.LadeInfoSatz(fProbeData.qrPruef.FieldByName('PiNr').AsLargeInt,
+                                              fProbeData.qrPruef.FieldByName('Analyseart').AsInteger,
+                                              fProbeData.qrPruef.FieldByName('Ulfd').AsInteger,
+                                              TAutoCloseQuery.acqDoNotAutoCloseQuery)
+        then mKundeNr := fPerformanceInfoData.qrInfoSatz.FieldByName('KundeNr').AsInteger;
+      end;//if
 
       if (mPiNummer = 0)
       then raise EPbVersandManager.CreateFmt('Datei "%s" --- Konnte keine PI-Nummern für PB%s finden!', [aDatei,IntToStr(mPbNummer)]);
+
+      if (mKundeNr = 0)
+      then raise EPbVersandManager.CreateFmt('Datei "%s" --- Keine Kunden-Nummer für PB%s finden!!',[aDatei,IntToStr(mPbNummer)]);
 
       KopiereInOutOrdner(aDatei);
       mVersion.PbVersion := Copy(mPbListe[j], 11, Length(mPbListe[j]));
@@ -2486,14 +2510,14 @@ begin
             aDatei,
             mPbListe[j],
             mPiNummer,
-            '', // mAnalyse.LadisAnalyse.Nummer,
+            mAnalyseNrStr,
             '', // Strip(mAnalyse.LadisAnalyse.Oberbegriff),
             0, // DatasetRowID
             mKundeNr, // mKunde.LadisKunde.Nummer,
             '', // Strip(mKunde.LadisKunde.Firma),
             false, // EigeneMail
             TPbVersandStatus.pbvsNeu, true, // aOk,
-            0, // mPruefSatz.LadisPruefsatz.ULfd,
+            mUlfd, // mPruefSatz.LadisPruefsatz.ULfd,
             '', // mBemerkungPI.Text,
             '', // BemerkungFileOpen(mLadisProbe, false)
             0, // DbID
