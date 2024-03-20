@@ -49,7 +49,7 @@ type
     procedure SetGenehmigt(const aPI: string; aUlfd: Integer; aPbNr: int64; aPbKorrNr, aGenehmigt, aMitarbeiterNr: Integer; aDatum: TDatetime; aStatus: TGenehmigungAenderStatus = genKeineAenderung);
     procedure GenehmigungPruefauftrag(var aData: ProbenType; aPruefSatz: TPruefsatz; aResetChangeStatus: Boolean; const aPbNr: string; aSaveProbe: Boolean = false);
     procedure GenehmigungPruefauftrag1(var aData: ProbenType; aPruefSatz: TPruefsatz; aResetChangeStatus: Boolean; const aPbNr: string; aSaveProbe: Boolean = false);
-    function LadePerPruefberichtNr(aPB: Int64; aPbVersionInt: integer): Boolean;
+    function LadePerPruefberichtNr(aPB: Int64; aPbVersionInt: integer = -1): Boolean;
     function LadePerUlfd(aPI: Int64; aULfd: integer): Boolean;
     procedure Delete(const aPI: string; aUlfd: Integer);
     function LadeNotizenPI(const aData: ProbenType): Boolean;
@@ -475,11 +475,14 @@ begin
   end;//if
 end;
 
-function TSyncData.LadePerPruefberichtNr(aPB: Int64; aPbVersionInt: integer): Boolean;
+function TSyncData.LadePerPruefberichtNr(aPB: Int64; aPbVersionInt: integer = -1): Boolean;
 begin
   fWhereSql.Clear;
   PrepPB_WhereSql;
-  PrepVersionWhereSql;
+
+  if(aPbVersionInt > -1)
+  then PrepVersionWhereSql;
+
   result := LadeDaten(qrAuftraege,
                       '', // PI
                       [], // Status
@@ -547,7 +550,7 @@ begin
   aSql.Add(',pb.TerminDatum');
   aSql.Add(',pb.AenderStatus');
   aSql.Add(',pb.KommentareVSTool');
-  aSql.Add('from wpbverlauf pb');
+  aSql.Add('from wpbverlauf_v pb');
 end;
 
 procedure TSyncData.PrepPB_WhereSql;
@@ -845,6 +848,7 @@ end;
 
 
 end.
+
 
 
 
