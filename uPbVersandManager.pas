@@ -6,7 +6,7 @@ uses
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs,
   uProbe, Typen, uVersandData, SyncObjs,
   Data.DB, uInfoTextManager,
-  outlook2000,    dSyncDB,
+  outlook2000,    dSyncDB, dProbe,
   // Outlook_TLB,
   ComObj, ActiveX, variants, uProbenAnalyse,
   uPbVersand, uStringlistEx, JvThreadTimer,
@@ -136,6 +136,7 @@ type
       fArchivEmailAdressen: TStringList;
       fConnection: TAdoConnection;
       fSyncData: TSyncData;
+      fProbeData: TProbeData;
     {{
     GetVersandDtl is the read access method of the VersandDtl property.
     }
@@ -689,6 +690,7 @@ begin
   fArchivEmailAdressen := TStringList.Create();
   fArchivEmailAdressen.Sorted := true;
   fArchivEmailAdressen.Duplicates := TDuplicates.dupIgnore;
+  fProbeData := TProbeData.Create(nil);
 end;
 
 {{
@@ -697,6 +699,7 @@ First all owned fields are free'd, finally inherited Destroy is called.
 }
 destructor TPbVersandManager.Destroy;
 begin
+  FreeAndNil(fProbeData);
   FreeAndNil(fSyncData);
   FreeAndNil(fArchivEmailAdressen);
   FreeAndNil(fLockFile);
@@ -2465,10 +2468,16 @@ begin
       if (mKundeNr = 0)
       then raise EPbVersandManager.CreateFmt('Datei "%s" --- Keine Kunden-Nummer!',[aDatei]);
 
-      if not SyncData.LadePerPruefberichtNr(mPbNummer)
+      mPiNummer := 0;
+      if SyncData.LadePerPruefberichtNr(mPbNummer)
+      then mPiNummer := SyncData.qrAuftraege.FieldByName('PiNr').AsLargeInt
+      else
+      if fProbeData.LadePruef_PBmitVersion(mPbListe[j])
+      then mPiNummer := fProbeData.qrPruef.FieldByName('PiNr').AsLargeInt;
+
+      if (mPiNummer = 0)
       then raise EPbVersandManager.CreateFmt('Datei "%s" --- Konnte keine PI-Nummern für PB%s finden!', [aDatei,IntToStr(mPbNummer)]);
 
-      mPiNummer := SyncData.qrAuftraege.FieldByName('PiNr').AsLargeInt;
       KopiereInOutOrdner(aDatei);
       mVersion.PbVersion := Copy(mPbListe[j], 11, Length(mPbListe[j]));
       try

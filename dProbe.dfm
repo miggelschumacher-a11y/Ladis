@@ -1,6 +1,7 @@
 object ProbeData: TProbeData
   OldCreateOrder = False
   OnCreate = DataModuleCreate
+  OnDestroy = DataModuleDestroy
   Height = 400
   Width = 657
   object qrArbeit: TADOQuery
@@ -13,22 +14,22 @@ object ProbeData: TProbeData
     Connection = Connection
     ProcedureName = 'D_ProbePruefauftragDuplikate'
     Parameters = <>
-    Left = 304
-    Top = 120
+    Left = 456
+    Top = 96
   end
   object prcD_PruefDuplikate: TADOStoredProc
     Connection = Connection
     ProcedureName = 'D_PruefDuplikate'
     Parameters = <>
-    Left = 304
-    Top = 176
+    Left = 456
+    Top = 152
   end
   object prcD_ProbenDuplikate: TADOStoredProc
     Connection = Connection
     ProcedureName = 'D_ProbenDuplikate'
     Parameters = <>
-    Left = 304
-    Top = 64
+    Left = 456
+    Top = 40
   end
   object qrProbeDup: TADOQuery
     Connection = Connection
@@ -120,14 +121,20 @@ object ProbeData: TProbeData
     Connection = Connection
     ProcedureName = 'IU_SafePA'
     Parameters = <>
-    Left = 304
-    Top = 232
+    Left = 456
+    Top = 208
   end
   object prcD_SafePA: TADOStoredProc
     Connection = Connection
     ProcedureName = 'D_SafePA'
     Parameters = <>
-    Left = 304
-    Top = 288
+    Left = 456
+    Top = 264
+  end
+  object qrPruef: TADOQuery
+    Connection = Connection
+    Parameters = <>
+    Left = 152
+    Top = 16
   end
 end
