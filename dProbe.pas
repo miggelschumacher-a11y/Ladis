@@ -60,6 +60,7 @@ type
     function LadePA_PaNr(aPaNr: integer): Boolean;
     function LadePA_Detail_SafePA_ID(aSafePA_ID: integer): Boolean;
     function LadePA_PAU(const aPI: string; aAnalyseNr, aUlfd: Integer): Boolean;
+    function LadePA_PI(const aPI: string): Boolean;
     function LadePA_MasterID(aSafePA_ID: Integer): Boolean;
     function LadePA_PK(aPaNr, aKundenNummer: integer): Boolean;
     procedure SetVersionsNrPA(aSafePA_ID, aVersionsNr, aPA_Nr: integer);
@@ -266,6 +267,18 @@ begin
                                 aPI,
                                 aAnalyseNr,
                                 aUlfd,
+                                0 //aSafePA_MasterID - wird hier nicht verwendet
+                                );
+end;
+
+function TProbeData.LadePA_PI(const aPI: string): Boolean;
+begin
+  fSafePA_Detail_Where.Clear;
+  PrepSafePA_Detail_PI;
+  result := LadeDatenPA_Detail( 0, // SafePAPIAnalyse_ID - wird hier nicht verwendet
+                                aPI,
+                                0, // aAnalyseNr - wird hier nicht verwendet
+                                0, // aUlfd - wird hier nicht verwendet
                                 0 //aSafePA_MasterID - wird hier nicht verwendet
                                 );
 end;
@@ -494,7 +507,7 @@ end;
 
 procedure TProbeData.PrepSafePA_Detail_PI;
 begin
-  fSafePA_Detail_Where.Add('and P.ID = :ID');
+  fSafePA_Detail_Where.Add('and P.PiNr = :PI');
 end;
 
 procedure TProbeData.PrepSafePA_Detail_SafePA_ID;
@@ -589,6 +602,8 @@ begin
 end;
 
 end.
+
+
 
 
 

@@ -84,7 +84,8 @@ uses
   fUniLabAuftrag,uUniLabCSV, dSyncDB, InfoText, uShowPDF, Druck1, uPDF, uPoaPara, uPB_XML,
   uKorrektur, dFTP, dHeristo, uAnHeristo, dNMR, frxClass, frxBarcode, Data.DB, Datasnap.DBClient, frxDBSet,
   uExportToExcel,uExportToExcelNevis, uEvalDB, uKundeEx, uPruefSatz, uProbe,uPollenanalyse,
-  uProbenAnalyse, uProbenAnalysePDF,dC13, uExportCSV, uExportParameter, uStringlistEx, uProbeManager;
+  uProbenAnalyse, uProbenAnalysePDF,dC13, uExportCSV, uExportParameter, uStringlistEx, uProbenAnalysePA,
+  uProbeManager;
 
 
 type
@@ -378,8 +379,8 @@ type
       fKorrektur: TKorrektur;
       fC13data: TC13data;
       fNMRdata: TNMR_Data;
-      fPA_CmpProbenAnalysenListe: TProbenAnalysenListe;
-      fPA_ProbenAnalysenListe: TProbenAnalysenListe;
+      fPA_CmpProbenAnalysenListe: TProbenAnalysePA_Liste;
+      fPA_ProbenAnalysenListe: TProbenAnalysePA_Liste;
     const
       cGridErgebnis_LfdNr = 0;
       cGridErgebnis_AnalyseArt = cGridErgebnis_LfdNr + 1;
@@ -489,6 +490,7 @@ type
     }
     function PruefeKomplettPB(aKunde: KundenType; aProbenAnalysenListe, aDruckListe: TProbenAnalysenListe): Boolean;
     procedure AddProbenAnalyse(aKunde: KundenType; aProbePruefauftrag: TPruefAuftrag; aULfd: Integer; aProbenAnalysenListe: TProbenAnalysenListe);
+    procedure AddPA_ProbenAnalyse(aKunde: KundenType; aProbePruefauftrag: TPruefAuftrag; aULfd: Integer; aProbenAnalysenListe: TProbenAnalysePA_Liste);
     procedure DelProbenAnalyse(aKunde: KundenType; aProbePruefauftrag: TPruefAuftrag; aULfd: Integer; aProbenAnalysenListe: TProbenAnalysenListe);
     procedure DruckeAI(aKusatz: KundenType; aAnsatz: AnalyseType; aDrucker: TDru; aPSatz: PruefType; aEinBerichtWennMehrsprachig : Boolean);
     property prpPI_Nr: string read getPI_Nr;
@@ -498,8 +500,8 @@ type
     property prpSchwermetalleVorbelegen: Boolean read getSchwermetalleVorbelegen;
     property ProbenAnalysenListe: TProbenAnalysenListe read fProbenAnalysenListe write fProbenAnalysenListe;
     property DruckAnalysenListe: TProbenAnalysenListe read fCmpProbenAnalysenListe write fCmpProbenAnalysenListe;
-    property PA_CmpProbenAnalysenListe: TProbenAnalysenListe read fPA_CmpProbenAnalysenListe write fPA_CmpProbenAnalysenListe;
-    property PA_ProbenAnalysenListe: TProbenAnalysenListe read fPA_ProbenAnalysenListe write fPA_ProbenAnalysenListe;
+    property PA_CmpProbenAnalysenListe: TProbenAnalysePA_Liste read fPA_CmpProbenAnalysenListe write fPA_CmpProbenAnalysenListe;
+    property PA_ProbenAnalysenListe: TProbenAnalysePA_Liste read fPA_ProbenAnalysenListe write fPA_ProbenAnalysenListe;
   end;
 
   //procedure logXFEmail(pWho:string);  // Das ist zum testen                   //XF 04.06.2014
@@ -714,6 +716,30 @@ begin
         LadisMessage(e.Message, mtWarning);
     end;
   end;
+end;
+
+procedure TProbeEin.AddPA_ProbenAnalyse(aKunde: KundenType; aProbePruefauftrag: TPruefAuftrag; aULfd: Integer; aProbenAnalysenListe: TProbenAnalysePA_Liste);
+var
+  mPB64: Int64;
+  mPI64: Int64;
+begin
+  TryStrToInt64(getPI_Nr,mPI64);
+  TryStrToInt64(TPruefsatz.StaticGetPB(aProbePruefauftrag.PBDat,aProbePruefauftrag.PBLfd),mPB64);
+
+  aProbenAnalysenListe.Add(TProbenAnalysePA.Create( mPB64,
+                                               '', // aPbVersion
+                                               mPI64,
+                                               IntToStr(aProbePruefauftrag.Art),
+                                               '', // aAnalyseName
+                                               aKunde.Nummer,
+                                               '', // aKundeName
+                                               0, //  ADataRowID,
+                                               aULfd,
+                                               aProbePruefauftrag.PaNr,
+                                               Boolean(aProbePruefauftrag.Genehmigt),
+                                               '' // Portal-Notizen
+                                               ));
+
 end;
 
 procedure TProbeEin.AddProbenAnalyse(aKunde: KundenType; aProbePruefauftrag: TPruefAuftrag; aULfd: Integer; aProbenAnalysenListe: TProbenAnalysenListe);
@@ -1101,12 +1127,12 @@ begin
             // Sie hängt an die Stringlist im Parameter ein Object, das den Record "PSatz" beinhaltet.
             TEvalDB.AddPruefsatz(PrSatz, mEvalData.PruefListe, TAktion.akKeine, Trim(Strip(Zugriff.Vorname)+' '+Strip(Zugriff.Nachname)));
 
-            AddProbenAnalyse(mKusatz,
+            AddPA_ProbenAnalyse(mKusatz,
                              Data.PruefAuftrag[j],
                              j,
                              PA_ProbenAnalysenListe);
             // Daten in Vergleichs-Kontroll-Liste.
-            AddProbenAnalyse(mKusatz,
+            AddPA_ProbenAnalyse(mKusatz,
                              Data.PruefAuftrag[j],
                              j,
                              PA_CmpProbenAnalysenListe);
@@ -1271,7 +1297,8 @@ begin
             mPruefSatz.NachuntersuchNr := Data.PruefAuftrag[i].NachuntersuchNr;
             PruefVZ.DeleteStr(mPruefKey,sn);  // Schlüssel wegnehmen
             mEvalData.LoeschPruefsatzListe.Add(mPruefSatz);
-            AddProbenAnalyse(mKuSatz,
+
+            AddPA_ProbenAnalyse(mKuSatz,
                              Merk.PruefAuftrag[i],
                              i,
                              mEvalData.PA_DelProbenAnalyseListe);
@@ -5728,8 +5755,8 @@ begin
   fProbeManager:= TProbeManager.Create;
   fProbenAnalysenListe := TProbenAnalysenListe.Create;
   fCmpProbenAnalysenListe := TProbenAnalysenListe.Create;
-  fPA_CmpProbenAnalysenListe := TProbenAnalysenListe.Create;
-  fPA_ProbenAnalysenListe := TProbenAnalysenListe.Create;
+  fPA_CmpProbenAnalysenListe := TProbenAnalysePA_Liste.Create;
+  fPA_ProbenAnalysenListe := TProbenAnalysePA_Liste.Create;
   CheckOnActivate := true;
   MerkHint:=Application.OnHint;
   MerkListboxNummern:=nil;
@@ -7043,11 +7070,11 @@ end;
 
 procedure TProbeEin.OnPA_ProbenAnalysen(var Msg: TMessage);
 var
-  mPA_ProbenAnalyseListe: TProbenAnalysenListe;
+  mPA_ProbenAnalyseListe: TProbenAnalysePA_Liste;
 begin
-  mPA_ProbenAnalyseListe:= TProbenAnalysenListe.Create;
+  mPA_ProbenAnalyseListe:= TProbenAnalysePA_Liste.Create;
   try
-    mPA_ProbenAnalyseListe.AddRange(TProbenAnalysenListe(Msg.WParam).toArray);
+    mPA_ProbenAnalyseListe.AddRange(TProbenAnalysePA_Liste(Msg.WParam).toArray);
 
     if(InSendMessage)
     then ReplyMessage(1);
@@ -7540,7 +7567,7 @@ var i,nr,k,von,bis,sn,KuNr,control : integer;
     FaSatz : FaktuType;
     JaNein : string;
     mEvalData: TEvalData;
-    mSuchListe: TProbenAnalysenListe;
+    mSuchListe: TProbenAnalysePA_Liste;
     mSuchIndex, j: Integer;
 begin
   if (Data.Abgeschlossen=1)
@@ -7612,7 +7639,7 @@ begin
         then FaktuAnlegen(nr,KuNr,Data.PiDat);
 
   TryStrToInt64(getPI_Nr,mPI64);
-  mSuchListe:= TProbenAnalysenListe.Create;
+  mSuchListe:= TProbenAnalysePA_Liste.Create;
   mEvalData:= TEvalData.Create;
   try
     PA_ProbenAnalysenListe.SortPI_Ulfd;
@@ -10346,6 +10373,8 @@ begin
     else btnCSM.Visible := false;
 
     InitPA_ProbenAnalysen();
+    fProbeManager.SetPA_DB_ID(PA_ProbenAnalysenListe, mPI64);
+    fProbeManager.CopyPA_DB_ID(PA_ProbenAnalysenListe,PA_CmpProbenAnalysenListe);
 
     if not aProbenBegleitscheinScanned
     then Show;
@@ -10366,7 +10395,7 @@ var i,j,k,sn,fl : integer;
     mKuSatz : KundenType;
     mProbe : TProbe;
     mPI64: int64;
-    mSuchProbenAnalysenList: TProbenAnalysenListe;
+    mSuchProbenAnalysenList: TProbenAnalysePA_Liste;
 begin
   if (ArchivMj>0) then exit; // hier nichts mehr speichern
   //
@@ -10404,7 +10433,7 @@ begin
   TryStrToInt64(GetPiKey(Data.PIDat,Data.PILfd),mPI64);
   mProbe := TProbe.Create;
   mEvalData := TEvalData.Create;
-  mSuchProbenAnalysenList:= TProbenAnalysenListe.Create;
+  mSuchProbenAnalysenList:= TProbenAnalysePA_Liste.Create;
   try
     PA_ProbenAnalysenListe.Sort_PA_PI_KundeNr_AnalyseNr_Ulfd;
     PA_CmpProbenAnalysenListe.Sort_PA_PI_KundeNr_AnalyseNr_Ulfd;
@@ -10830,6 +10859,7 @@ begin
   InArr[MaxIn].InputArt:=InpArt;
   InArr[0].InputArt:=MaxIn;
 end;
+
 
 procedure TProbeEin.ShowCSM;
 begin

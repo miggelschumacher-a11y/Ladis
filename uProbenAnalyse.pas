@@ -30,8 +30,6 @@ type
     procedure SetPA_Bemerkung(Value: string); stdcall;
     function GetPA_Version: Integer; stdcall;
     procedure SetPA_Version(Value: Integer); stdcall;
-    function GetCmpPA: Integer; stdcall;
-    procedure SetCmpPA(Value: Integer); stdcall;
     property Analyse: string read GetAnalyse write SetAnalyse;
     property PB: Int64 read GetPB write SetPB;
     property PI: Int64 read GetPI write SetPI;
@@ -43,7 +41,6 @@ type
     property PA: Integer read GetPA write SetPA;
     property PA_Bemerkung: string read GetPA_Bemerkung write SetPA_Bemerkung;
     property PA_Version: Integer read GetPA_Version write SetPA_Version;
-    property CmpPA: Integer read GetCmpPA write SetCmpPA;
   end;
 
   IProbenAnalyse = interface(IBasisProbenAnalyse)
@@ -80,7 +77,6 @@ type
     fPortalNotizen: string;
     fPA_Bemerkung: string;
     fPA_Version: Integer;
-    fCmpPA: Integer;
     function GetPbMitVersion: string;
     function GetAnalyse: string; stdcall;
     function GetAnalyseName: string; stdcall;
@@ -111,8 +107,6 @@ type
     procedure SetULfd(Value: Integer); stdcall;
     function GetPA_Version: Integer; stdcall;
     procedure SetPA_Version(Value: Integer); stdcall;
-    function GetCmpPA: Integer; stdcall;
-    procedure SetCmpPA(Value: Integer); stdcall;
   public
     constructor Create(const aPB: int64; const aPbVersion: string; aPI: int64; const aAnalyse, aAnalyseName: string; aKundeNr: Integer; const aKundeName: string; ADataRowID, aULfd, aPA: Integer; aGenehmigt: Boolean; aPortalNotizen: string); reintroduce; overload;
     constructor Create; reintroduce; overload;
@@ -138,7 +132,6 @@ type
     property PortalNotizen: string read fPortalNotizen write fPortalNotizen;
     property PA_Bemerkung: string read fPA_Bemerkung write fPA_Bemerkung;
     property PA_Version: Integer read fPA_Version write SetPA_Version;
-    property CmpPA: Integer read GetCmpPA write SetCmpPA;
   end;
 
   TProbenAnalysenListe = class(TBasisList<IProbenAnalyse>)
@@ -228,7 +221,6 @@ begin
   fPB := aPB;
   fPI := aPI;
   fPA := aPA;
-  fCmpPA := aPA;
   fAnalyse := aAnalyse;
   fAnalyseName := aAnalyseName;
   fKundeNr := aKundeNr;
@@ -260,11 +252,6 @@ end;
 function TProbenAnalyse.GetAnalyseName: string;
 begin
   result := fAnalyseName;
-end;
-
-function TProbenAnalyse.GetCmpPA: Integer;
-begin
-  result := fCmpPA;
 end;
 
 function TProbenAnalyse.GetDataRowID: Integer;
@@ -340,11 +327,6 @@ end;
 procedure TProbenAnalyse.SetAnalyseName(Value: string);
 begin
   fAnalyseName := Value;
-end;
-
-procedure TProbenAnalyse.SetCmpPA(Value: Integer);
-begin
-  fCmpPA := Value;
 end;
 
 procedure TProbenAnalyse.SetDataRowID(Value: Integer);

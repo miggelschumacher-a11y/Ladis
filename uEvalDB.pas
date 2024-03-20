@@ -9,7 +9,7 @@ uses
   IdMessageClient, IdSMTPBase, Datasnap.DBClient, IniFiles, uLkJSON, Variants,uKunde,
   uBasisThreads, SyncObjs, uStringlistEx, uObjectList, System.Generics.Collections, uWirkstoffProbenAnalyse,
   uPbVersandDB, uPbVersandManager, uPruefsatz, uBasisList,  uPbVersand,dPerformanceInfo,
-  System.Generics.Defaults, uProbenAnalyse;
+  System.Generics.Defaults, uProbenAnalysePA;
 
 type
   EEvalDB = class(Exception)
@@ -29,9 +29,9 @@ type
     fMessageWin: THandle;
     fPbVersandListe: TPbVersandListe;
     fLoeschPruefsatzListe: TPruefsatzListe;
-    fPA_CmpProbenAnalyseListe: TProbenAnalysenListe;
-    fPA_DelProbenAnalyseListe: TProbenAnalysenListe;
-    fPA_ProbenAnalyseListe: TProbenAnalysenListe;
+    fPA_CmpProbenAnalyseListe: TProbenAnalysePA_Liste;
+    fPA_DelProbenAnalyseListe: TProbenAnalysePA_Liste;
+    fPA_ProbenAnalyseListe: TProbenAnalysePA_Liste;
     fMessageWinPA: THandle;
   public
     constructor Create; reintroduce;
@@ -45,9 +45,9 @@ type
     property MessageWin: THandle read fMessageWin write fMessageWin;
     property PbVersandListe: TPbVersandListe read fPbVersandListe write fPbVersandListe;
     property LoeschPruefsatzListe: TPruefsatzListe read fLoeschPruefsatzListe write fLoeschPruefsatzListe;
-    property PA_CmpProbenAnalyseListe: TProbenAnalysenListe read fPA_CmpProbenAnalyseListe write fPA_CmpProbenAnalyseListe;
-    property PA_DelProbenAnalyseListe: TProbenAnalysenListe read fPA_DelProbenAnalyseListe write fPA_DelProbenAnalyseListe;
-    property PA_ProbenAnalyseListe: TProbenAnalysenListe read fPA_ProbenAnalyseListe write fPA_ProbenAnalyseListe;
+    property PA_CmpProbenAnalyseListe: TProbenAnalysePA_Liste read fPA_CmpProbenAnalyseListe write fPA_CmpProbenAnalyseListe;
+    property PA_DelProbenAnalyseListe: TProbenAnalysePA_Liste read fPA_DelProbenAnalyseListe write fPA_DelProbenAnalyseListe;
+    property PA_ProbenAnalyseListe: TProbenAnalysePA_Liste read fPA_ProbenAnalyseListe write fPA_ProbenAnalyseListe;
     property MessageWinPA: THandle read fMessageWinPA write fMessageWinPA;
   end;
 
@@ -129,13 +129,13 @@ type
     fConnection: TAdoConnection;
     fPerformanceInfoData: TPerformanceInfoData;
     fProbeManager: TProbeManager;
-    fPA_CmpProbenAnalyseListe: TProbenAnalysenListe;
-    fPA_DelProbenAnalyseListe: TProbenAnalysenListe;
-    fPA_ProbenAnalyseListe: TProbenAnalysenListe;
+    fPA_CmpProbenAnalyseListe: TProbenAnalysePA_Liste;
+    fPA_DelProbenAnalyseListe: TProbenAnalysePA_Liste;
+    fPA_ProbenAnalyseListe: TProbenAnalysePA_Liste;
     {{
     Zur Aufnahme der Datensätze, die beim Prüfen der PA nicht abgearbeitet werden konnten, weil zum Beispiel ein Lock vorlag.
     }
-    fPA_RueckstellListe: TProbenAnalysenListe;
+    fPA_RueckstellListe: TProbenAnalysePA_Liste;
     procedure AddProbe(aEvalData: TEvalData);
     procedure AddProbeZuBearbeitungsListe(aEvalData: TEvalData);
     procedure AddPruefsatzZuBearbeitungsListe(aPruefsatz: PruefType; aAktion: TAktion; const aAnwender: string);
@@ -290,9 +290,9 @@ begin
   fPruefsatz := TPruefsatzListe.Create();
   fPbVersandListe := TPbVersandListe.Create();
   fLoeschPruefsatzListe := TPruefsatzListe.Create();
-  fPA_ProbenAnalyseListe := TProbenAnalysenListe.Create();
-  fPA_CmpProbenAnalyseListe := TProbenAnalysenListe.Create();
-  fPA_DelProbenAnalyseListe := TProbenAnalysenListe.Create();
+  fPA_ProbenAnalyseListe := TProbenAnalysePA_Liste.Create();
+  fPA_CmpProbenAnalyseListe := TProbenAnalysePA_Liste.Create();
+  fPA_DelProbenAnalyseListe := TProbenAnalysePA_Liste.Create();
 end;
 
 destructor TEvalData.Destroy;
@@ -791,10 +791,10 @@ begin
   fEvalDataList := TEvalDataList.Create();
   fPbVersandListe := TPbVersandListe.Create();
   fProbeManager := TProbeManager.Create();
-  fPA_ProbenAnalyseListe := TProbenAnalysenListe.Create();
-  fPA_CmpProbenAnalyseListe := TProbenAnalysenListe.Create();
-  fPA_RueckstellListe := TProbenAnalysenListe.Create();
-  fPA_DelProbenAnalyseListe := TProbenAnalysenListe.Create();
+  fPA_ProbenAnalyseListe := TProbenAnalysePA_Liste.Create();
+  fPA_CmpProbenAnalyseListe := TProbenAnalysePA_Liste.Create();
+  fPA_RueckstellListe := TProbenAnalysePA_Liste.Create();
+  fPA_DelProbenAnalyseListe := TProbenAnalysePA_Liste.Create();
 end;
 
 destructor TEvalDB.Destroy;
@@ -1412,11 +1412,11 @@ procedure TEvalDB.DoProbenAnalysenPA;
 var
   mPA_ProbenanalyseListe,
   mPA_CmpProbenanalyseListe,
-  mPA_DelProbenanalysenListe: TProbenAnalysenListe;
+  mPA_DelProbenanalysenListe: TProbenAnalysePA_Liste;
 begin
-  mPA_ProbenanalyseListe:= TProbenAnalysenListe.Create;
-  mPA_CmpProbenanalyseListe:= TProbenAnalysenListe.Create;
-  mPA_DelProbenanalysenListe:= TProbenAnalysenListe.Create;
+  mPA_ProbenanalyseListe:= TProbenAnalysePA_Liste.Create;
+  mPA_CmpProbenanalyseListe:= TProbenAnalysePA_Liste.Create;
+  mPA_DelProbenanalysenListe:= TProbenAnalysePA_Liste.Create;
   try
     fLock.Acquire;
     try
