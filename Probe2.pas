@@ -5660,15 +5660,15 @@ begin
     if (Data.PruefAuftrag[i].Art>0)
     then begin
       // Daten in Kontroll-Liste.
-      AddProbenAnalyse( mKundeInZeile,
-                        Data.PruefAuftrag[i],
-                        i,
-                        PA_ProbenAnalysenListe);
+      AddPA_ProbenAnalyse( mKundeInZeile,
+                           Data.PruefAuftrag[i],
+                           i,
+                           PA_ProbenAnalysenListe);
       // Daten in Vergleichs-Kontroll-Liste.
-      AddProbenAnalyse(mKundeInZeile,
-                       Data.PruefAuftrag[i],
-                       i,
-                       PA_CmpProbenAnalysenListe);
+      AddPA_ProbenAnalyse(mKundeInZeile,
+                          Data.PruefAuftrag[i],
+                          i,
+                          PA_CmpProbenAnalysenListe);
     end; //if
   end; //for
 end;
