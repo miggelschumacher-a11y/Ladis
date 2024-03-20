@@ -136,11 +136,16 @@ begin
          try
            mVersion.PbVersion := TProbenAnalyse.StaticGetVersion(aVersandManager.VersandDatasetDB.FieldByname('PB').AsString);
            // Portal-Daten mit der PB-Nummer und Versions-Nummer laden
-           if aVersandManager.SyncData.LadePerPruefberichtNr(TProbenAnalyse.StaticGetPB(aVersandManager.VersandDatasetDB.FieldByname('PB').AsString),
-                                                             mVersion.PbVersionInt)
+//           if(aVersandManager.SyncData.LadePerPruefberichtNr(TProbenAnalyse.StaticGetPB(aVersandManager.VersandDatasetDB.FieldByname('PB').AsString),
+//                                                             mVersion.PbVersionInt)
+//           or aVersandManager.SyncData.LadePerUlfd(aVersandManager.VersandDatasetDB.FieldByname('PI').AsLargeInt,
+//                                                   aVersandManager.VersandDatasetDB.FieldByname('Ulfd').AsInteger))
+
+           if(aVersandManager.SyncData.LadePerUlfd(aVersandManager.VersandDatasetDB.FieldByname('PI').AsLargeInt,
+                                                   aVersandManager.VersandDatasetDB.FieldByname('Ulfd').AsInteger))
            // Die Daten aus dem Portal konnten geladen werden.
            // Den Genehmigungs-Status aus dem Portal zurückgeben.
-           then result := (aVersandManager.VersandDatasetDB.FieldByname('Status').AsInteger = 1)
+           then result := (aVersandManager.SyncData.qrAuftraege.FieldByname('Status').AsInteger = 1)
            // Die Daten aus dem Portal konnten nicht geladen werden.
            // Den Genehmigungs-Status aus den Prüfaufträgen der Ladis-Probe zurückgeben.
            else result := aProbe.Genehmigt(aVersandManager.VersandDatasetDB.FieldByname('Ulfd').AsInteger);
