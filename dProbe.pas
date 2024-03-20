@@ -25,10 +25,12 @@ type
     prcD_Safe_PA_KundeNr: TADOStoredProc;
     prcD_SafePAPIAnalyse_PKPAU: TADOStoredProc;
     qrPA_Detail: TADOQuery;
+    qrPruef: TADOQuery;
     procedure DataModuleCreate(Sender: TObject);
     procedure ConnectionBeforeConnect(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
   private
+    fPruefWhere: TStringList;
     fSafePA_Detail_Where: TStringList;
     fSafePA_Master_Where: TStringList;
     function LadeDatenPA_Detail(aSafePAPIAnalyse_ID: integer; const aPI: string; aAnalyseNr, aUlfd, aSafePA_MasterID: Integer): Boolean;
@@ -42,6 +44,11 @@ type
     procedure PrepSafePA_ID_Where;
     procedure PrepSafePA_KundeNr_Where;
     procedure PrepSafePA_PaNr_Where;
+    function MakePruefSql: string;
+    procedure PrepPruefWherePbMitVersion;
+    procedure PrepPruefWherePI;
+    procedure PrepPruefWhereUlfd;
+    function LadePruef(const aPI: string; aUlfd: Integer; const aPbMitVersion: string): Boolean;
   public
     procedure LoescheProbenDuplikate(aAbDatum: TDateTime; aAfterDelDup: TAfterDelDup = nil);
     procedure LoescheProbePruefauftragDuplikate(aAbDatum: TDateTime; aAfterDelDup: TAfterDelDup = nil);
@@ -64,6 +71,8 @@ type
     function LadePA_MasterID(aSafePA_ID: Integer): Boolean;
     function LadePA_PK(aPaNr, aKundenNummer: integer): Boolean;
     procedure SetVersionsNrPA(aSafePA_ID, aVersionsNr, aPA_Nr: integer);
+    function LadePruef_PBmitVersion(const aPbMitVersion: string): Boolean;
+    function LadePruef_PU(const aPI: string; aUlfd: Integer): Boolean;
   end;
 
 implementation
@@ -333,6 +342,72 @@ begin
   end;
 end;
 
+function TProbeData.LadePruef(const aPI: string; aUlfd: Integer; const aPbMitVersion: string): Boolean;
+var
+  mPara : TParameter;
+  I: Integer;
+begin
+  result := false;
+  try
+    qrPruef.Close;
+    qrPruef.Parameters.Clear;
+    qrPruef.Sql.Text := MakePruefSql;
+    qrPruef.Sql.Add('where 1=1');
+    qrPruef.Sql.AddStrings(fPruefWhere);
+
+    mPara := qrPruef.Parameters.FindParam('PI');
+    if (mPara <> nil)
+    then begin
+      mPara.Direction := TParameterDirection.pdInput;
+      mPara.DataType := TFieldType.ftString;
+      mPara.Size := Length(aPI);
+      mPara.Value := aPI;
+    end;
+
+    mPara := qrPruef.Parameters.FindParam('ULfd');
+    if (mPara <> nil)
+    then begin
+      mPara.Direction := TParameterDirection.pdInput;
+      mPara.DataType := TFieldType.ftInteger;
+      mPara.Value := aUlfd;
+    end;
+
+//    for I := 0 to Length(aStatus)-1
+//    do begin
+//      mPara := qrPruef.Parameters.FindParam('Status' + IntToStr(i));
+//      if (mPara <> nil)
+//      then begin
+//        mPara.Direction := TParameterDirection.pdInput;
+//        mPara.DataType := TFieldType.ftInteger;
+//        mPara.Value := Integer(aStatus[i]);
+//      end;
+//    end;//for
+
+//    mPara := qrPruef.Parameters.FindParam('PbNr');
+//    if (mPara <> nil)
+//    then begin
+//      mPara.Direction := TParameterDirection.pdInput;
+//      mPara.DataType := TFieldType.ftLargeInt;
+//      mPara.Value := aPB;
+//    end;
+
+      mPara := qrPruef.Parameters.FindParam('PbMitVersion');
+      if (mPara <> nil)
+      then begin
+        mPara.Direction := TParameterDirection.pdInput;
+        mPara.DataType := TFieldType.ftString;
+        mPara.Size := Length(aPbMitVersion);
+        mPara.Value := aPbMitVersion;
+      end;
+
+    qrPruef.Open;
+    result := not qrPruef.IsEmpty;
+  except
+    on E : Exception do
+    raise Exception.CreateFmt('TProdeData.LadePruef'+#13#10+'%s',[E.Message]);
+  end;
+end;
+
 function TProbeData.LadePruefDupAllRows(aAbDatum: TDateTime; aQuery: TAdOQuery = nil): Boolean;
 var
   mQueryPtr: TADOQuery;
@@ -350,6 +425,39 @@ begin
     on E:Exception
     do raise ELadisException.Create('TProbeData.LadePruefDupAllRows'+#13#10+E.Message);
   end;
+end;
+
+function TProbeData.LadePruef_PBmitVersion(const aPbMitVersion: string): Boolean;
+begin
+  if(Trim(aPbMitVersion) = '')
+  then begin
+    result := false;
+    exit;
+  end;
+
+  fPruefWhere.clear;
+  PrepPruefWherePbMitVersion;
+  result := LadePruef('', // PI
+                      0, // aUlfd
+                      aPbMitVersion
+                      );
+end;
+
+function TProbeData.LadePruef_PU(const aPI: string; aUlfd: Integer): Boolean;
+begin
+  if(Trim(aPI) = '')
+  then begin
+    result := false;
+    exit;
+  end;
+
+  fPruefWhere.clear;
+  PrepPruefWherePI;
+  PrepPruefWhereUlfd;
+  result := LadePruef(aPI,
+                      aUlfd,
+                      '' // aPBmitVersion
+                      );
 end;
 
 function TProbeData.LoeschePaNr_KundeNr(aPaNr, aKundeNr: Integer): Boolean;
@@ -457,6 +565,69 @@ begin
   end;
 end;
 
+function TProbeData.MakePruefSql: string;
+var
+  mSql: TStringList;
+begin
+  mSql := TStringList.Create();
+  try
+    mSql.Add('SELECT');
+    mSql.Add('REC_ID');
+    mSql.Add(',PiNr');
+    mSql.Add(',PiDat');
+    mSql.Add(',PiLfd');
+    mSql.Add(',ULfd');
+    mSql.Add(',PbDat');
+    mSql.Add(',PbLfd');
+    mSql.Add(',PbKorrNr');
+    mSql.Add(',PaNr');
+    mSql.Add(',Analyseart');
+    mSql.Add(',UnterschriftNr');
+    mSql.Add(',Status');
+    mSql.Add(',GesamtErgebnis');
+    mSql.Add(',Akkreditiert');
+    mSql.Add(',Unterauftrag');
+    mSql.Add(',UnterauftragWer');
+    mSql.Add(',Beginn_Wer');
+    mSql.Add(',Beginn_Dat');
+    mSql.Add(',Beginn_Zeit');
+    mSql.Add(',Ende_Wer');
+    mSql.Add(',Ende_Dat');
+    mSql.Add(',Ende_Zeit');
+    mSql.Add(',Beurteilung');
+    mSql.Add(',AbschlussDat');
+    mSql.Add(',ErfassKz');
+    mSql.Add(',KundenAuftrag');
+    mSql.Add(',VersDatum');
+    mSql.Add(',ErgebnisTextNrArr1');
+    mSql.Add(',ErgebnisTextNrArr2');
+    mSql.Add(',ErgebnisTextNrArr3');
+    mSql.Add(',ErgebnisTextNrArr4');
+    mSql.Add(',ErgebnisTextNrArr5');
+    mSql.Add(',Historie');
+    mSql.Add(',PBNr');
+    mSql.Add(',Monat');
+    mSql.Add(',Satz_Nr');
+    mSql.Add(',PBGenehm_Genehmigt');
+    mSql.Add(',PBGenehm_Wer');
+    mSql.Add(',PBGenehm_Dat');
+    mSql.Add(',PBGenehm_Zeit');
+    mSql.Add(',PiInLabor_Status');
+    mSql.Add(',PiInLabor_WerIn');
+    mSql.Add(',PiInLabor_DatIn');
+    mSql.Add(',PiInLabor_ZeitIn');
+    mSql.Add(',PiInLabor_WerAus');
+    mSql.Add(',PiInLabor_DatAus');
+    mSql.Add(',PiInLabor_ZeitAus');
+    mSql.Add(',POA');
+    mSql.Add(',PbMitVersion');
+    mSql.Add('FROM pruef');
+    result := mSql.Text;
+  finally
+    mSql.Free;
+  end;
+end;
+
 function TProbeData.MakeSqlPA_Detail: string;
 var
   mSql: TStringList;
@@ -498,6 +669,21 @@ begin
   finally
     mSql.Free;
   end;
+end;
+
+procedure TProbeData.PrepPruefWherePbMitVersion;
+begin
+  fPruefWhere.Add('and PbMitVersion = :PbMitVersion');
+end;
+
+procedure TProbeData.PrepPruefWherePI;
+begin
+  fPruefWhere.Add('and PiNr = :PI');
+end;
+
+procedure TProbeData.PrepPruefWhereUlfd;
+begin
+  fPruefWhere.Add('and ULfd = :ULfd');
 end;
 
 procedure TProbeData.PrepSafePA_Detail_AnalyseNr;
@@ -601,7 +787,12 @@ begin
   end;
 end;
 
+
+
+
+
 end.
+
 
 
 

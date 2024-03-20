@@ -171,4 +171,10 @@ object ProbeData: TProbeData
     Left = 56
     Top = 344
   end
+  object qrPruef: TADOQuery
+    Connection = Connection
+    Parameters = <>
+    Left = 184
+    Top = 16
+  end
 end
