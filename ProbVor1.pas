@@ -1769,7 +1769,10 @@ begin
         // Sie unten "FreeAndNil(mEvalData)"
         // Hier werden jetzt nur noch die Proben versendet.
         SendMessage(Application.MainFormHandle, cOnEvalDB_Call, Integer(mEvalData), 0);
-        TPrognose.StaticDoPrognose(mProbenListe[i], Zugriff.Nummer);
+        TPrognose.StaticDoPrognose(mProbenListe[i],
+                                   Zugriff.Nummer,
+                                   false // false ->  // Ohne Prognose-Protokoll
+                                   );
         // Prüfsätze nicht nochmal versenden
         mEvalData.PruefListe.Clear;
       end;

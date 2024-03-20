@@ -6,8 +6,8 @@ object Main: TMain
   ActiveControl = EndButton
   BorderIcons = [biMinimize]
   BorderStyle = bsSingle
-  ClientHeight = 91
-  ClientWidth = 516
+  ClientHeight = 104
+  ClientWidth = 534
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clBlack
@@ -54,8 +54,8 @@ object Main: TMain
   end
   object StatusZeile: TStatusBar
     Left = 0
-    Top = 34
-    Width = 516
+    Top = 47
+    Width = 534
     Height = 19
     Panels = <
       item
@@ -70,7 +70,7 @@ object Main: TMain
     SizeGrip = False
   end
   object EndButton: TBitBtn
-    Left = 404
+    Left = 425
     Top = 4
     Width = 105
     Height = 29
@@ -100,18 +100,10 @@ object Main: TMain
     OnClick = PrgBeenden
     OnKeyDown = MerkeKeyDown
   end
-  object StatusBar1: TStatusBar
-    Left = 0
-    Top = 72
-    Width = 516
-    Height = 19
-    Panels = <>
-    SimplePanel = True
-  end
   object StatusBar2: TStatusBar
     Left = 0
-    Top = 53
-    Width = 516
+    Top = 66
+    Width = 534
     Height = 19
     Panels = <
       item
@@ -121,8 +113,20 @@ object Main: TMain
         Width = 50
       end>
   end
+  object StatusBar1: TJvStatusBar
+    Left = 0
+    Top = 85
+    Width = 534
+    Height = 19
+    Panels = <
+      item
+        Style = psOwnerDraw
+        Width = 50
+      end>
+    SimplePanel = True
+  end
   object Menu: TMainMenu
-    Left = 96
+    Left = 112
     Top = 24
     object Dateimenue: TMenuItem
       Caption = '&Datei'
@@ -365,6 +369,10 @@ object Main: TMain
       object mnProbenabschluss: TMenuItem
         Caption = 'Pr'#252'fe Probenabschluss'
         OnClick = mnProbenabschlussClick
+      end
+      object Prognose2: TMenuItem
+        Caption = 'Prognose'
+        Visible = False
       end
     end
     object Datenerfassung1: TMenuItem
@@ -684,10 +692,9 @@ object Main: TMain
         Caption = 'Erzeuge XML-Test-Import-Daten'
         OnClick = ErzeugeXMLTestImportDaten1Click
       end
-      object mnProbenPruefen: TMenuItem
-        Caption = 'Proben pr'#252'fen'
-        Visible = False
-        OnClick = mnProbenPruefenClick
+      object Proben1: TMenuItem
+        Caption = 'Proben'
+        OnClick = Proben1Click
       end
     end
     object Hilfe: TMenuItem
@@ -726,28 +733,29 @@ object Main: TMain
     end
   end
   object PrinterSetupDialog1: TPrinterSetupDialog
-    Left = 320
+    Left = 368
+    Top = 48
   end
   object OpenDialog: TOpenDialog
     Options = [ofHideReadOnly, ofPathMustExist, ofFileMustExist, ofEnableSizing]
-    Left = 272
-    Top = 16
+    Left = 304
+    Top = 56
   end
   object TimerHauptMenu: TTimer
     Enabled = False
     Interval = 300000
     OnTimer = TimerHauptMenuTimer
-    Left = 184
-    Top = 16
+    Left = 216
+    Top = 32
   end
   object ApplicationEvents1: TApplicationEvents
-    Left = 96
-    Top = 65520
+    Left = 448
+    Top = 56
   end
   object tmPbVersandOrdner: TJvThreadTimer
     Interval = 10000
     OnTimer = tmPbVersandOrdnerTimer
-    Left = 168
-    Top = 65520
+    Left = 160
+    Top = 24
   end
 end

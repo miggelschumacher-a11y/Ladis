@@ -315,6 +315,7 @@ procedure TPbVersandForm.btnVersendenClick(Sender: TObject);
 begin
   fPbVersandManager.EmailTemplateDE := edTemplateDE.Text;
   fPbVersandManager.EmailTemplateEN := edTemplateEN.Text;
+//  PruefeGenehmigungen(true (*ShowFehlerForm*) );
   TPbAbschlussForm.StaticShow(self,fPbVersandManager, TPbVersandStatus.pbvsNeu);
 //  fFrageOrdnerDurchsuchen := false;
 //  btnOrdnerDurchSuchen.Click;
@@ -1094,12 +1095,12 @@ begin
                                                  grdAnalyse.DataSource.DataSet);
       grdDatei.DataSource.DataSet.Next;
     end;//while
-    SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaEnd), Integer(fProgressbarData));
     grdDatei.DataSource.DataSet.Locate('ID',mOrgMstID,[]);
     Application.ProcessMessages;
 
     fPbVersandManager.ErmittleNotizenPerPB;
   finally
+    SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaEnd), Integer(fProgressbarData));
     Enabled := true;
   end;
   Refresh;

@@ -303,7 +303,7 @@ object SyncData: TSyncData
       item
         Name = '@Genehmigt_Dat'
         Attributes = [paNullable]
-        DataType = ftWideString
+        DataType = ftDateTime
         Size = 30
         Value = Null
       end

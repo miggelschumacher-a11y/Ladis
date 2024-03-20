@@ -31,6 +31,7 @@ type
     procedure mtFehlerCalcFields(DataSet: TDataSet);
     procedure mtFehlerOkGetText(Sender: TField; var Text: string; DisplayText: Boolean);
   public
+    function LocateDB_ID(aDB_ID: Integer): Integer;
     function LocatePB(const aPB: string): Integer;
   end;
 
@@ -53,6 +54,13 @@ begin
   then mtFehler.CreateDataSet;
 end;
 
+function TFehlerMemData.LocateDB_ID(aDB_ID: Integer): Integer;
+begin
+  if(mtFehler.Locate('DB_ID',aDB_ID,[]))
+  then result := mtFehler.FieldByName('ID').AsInteger
+  else result := 0;
+end;
+
 function TFehlerMemData.LocatePB(const aPB: string): Integer;
 begin
   if(mtFehler.Locate('PB',aPB,[]))
@@ -71,5 +79,6 @@ begin
 end;
 
 end.
+
 
 

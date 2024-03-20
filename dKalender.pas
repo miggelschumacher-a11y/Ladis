@@ -47,7 +47,7 @@ end;
 
 procedure TKalenderData.DBBeforeConnect(Sender: TObject);
 begin
-    DB.ConnectionString := Main.prpConnectionString01;
+    DB.ConnectionString := Main.CurrentConString;
 //  TMain.LogEvent('procedure TKalenderData.DBBeforeConnect -> Conn-String: ' +DB.ConnectionString);
 end;
 

@@ -114,7 +114,8 @@ begin
     Conn.BeginTrans;
     ProbeToDB();
 
-    if(FUlfdNr > 0)and(FUlfdNr <= MaxPruefAuftrag)and(FProbe.PruefAuftrag[FUlfdNr].Art > 0)
+    if(FUlfdNr > 0)
+    and(FUlfdNr <= MaxPruefAuftrag)and(FProbe.PruefAuftrag[FUlfdNr].Art > 0)
     then ProbePruefsatzToDB(FUlfdNr)
     else exit;
 
@@ -149,10 +150,10 @@ begin
   qrProbe.Close;
   qrProbe.Parameters.ParamByName('PINr').Value := FPiStr;
   qrProbe.Open;
-  if(qrProbe.IsEmpty)then
-    qrProbe.Insert()
-  else
-    qrProbe.Edit();
+
+  if(qrProbe.IsEmpty)
+  then qrProbe.Insert()
+  else qrProbe.Edit();
 
   qrProbe['PiNr'] := FPiStr;
   qrProbe['PIDat'] := StaticFormatDatum(FProbe.PIDat);

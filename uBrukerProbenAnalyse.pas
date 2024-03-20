@@ -9,6 +9,9 @@ type
   TBrukerProbenAnalyse = class(TInterfacedObject)
   end;
 
+  TBrukerFehlerFn = reference to procedure(aFehlerListe: TStringlist);
+  TBrukerOkFn = reference to procedure;
+
   {{
   22.11.2021
   PBA -> Proben-Analyse

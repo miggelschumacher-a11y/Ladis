@@ -8,6 +8,8 @@ uses
 type
   TConvertDatum = class(TObject)
   public
+    type
+      TFormatLand = ( USA, Deutschland);
     function DbDateStrToInt(const aDatumText: string; aDelimiter: Char = '-'): Integer;
     function DbTimeStrToInt(const aDatumtext: string; aDelimiter: Char = ':'): Integer;
     function IntDateToDateTime(const aIntDatum: Integer): TDateTime;
@@ -18,6 +20,7 @@ type
     class function StaticGetFileLastModified(const aDateiname: string): TDatetime;
     class function StaticGetFileLastModifiedUnix(const aDateiname: string): Int64;
     class function StaticIntDateToDateTime(const aIntDatum: Integer): TDateTime; static;
+    class function StaticIntDateToDateTimeStr(const aIntDatum: Integer; const aFormatLand: TFormatLand = Deutschland): string; static;
     class function Static_DbDateStrToInt(const aDatumText: string; aDelimiter: Char = '-'): Integer; static;
     class function Static_DbTimeStrToInt(const aZeittext: string; aDelimiter: Char = ':'): Integer; static;
     class function Static_DbDateToStr(aDatum : TDatetime; const aFormat : string = 'yyyy-MM-dd'): string; static;
@@ -30,6 +33,7 @@ type
     class function StaticDateStringToDate(const aDateString: string; aNullDateOnNoDate: Boolean = false): Variant; static;
     class function StaticPrepDateForDB(aValue: TDateTime): Variant; static;
     class function StaticPrepDateTimeForDB(aValue: TDateTime): Variant; static;
+    function FormatDateTimeStr(const aDateTimeStr: string): string;
   end;
 
 implementation
@@ -127,6 +131,11 @@ begin
   result := FormatDateTime(aFormat, aTime);
 end;
 
+function TConvertDatum.FormatDateTimeStr(const aDateTimeStr: string): string;
+begin
+
+end;
+
 function TConvertDatum.GetFileLastModified(const aDateiname: string): TDatetime;
 var
   SR: TSearchRec;
@@ -216,6 +225,31 @@ begin
   mConvertDatum:= TConvertDatum.Create;
   try
     result := mConvertDatum.IntDateToDateTime(aIntDatum);
+  finally
+    mConvertDatum.Free
+  end;
+end;
+
+class function TConvertDatum.StaticIntDateToDateTimeStr(const aIntDatum: Integer; const aFormatLand: TFormatLand = Deutschland): string;
+var
+  mConvertDatum: TConvertDatum;
+  mDate: TDateTime;
+  s: string;
+  mDay,mMonth,mYear: word;
+begin
+  mConvertDatum:= TConvertDatum.Create;
+  try
+    mDate := mConvertDatum.IntDateToDateTime(aIntDatum);
+//    s := FormatDateTime('dd.mm.yyyy', mDate);
+    mDay := DayOfTheMonth(mDate);
+    mMonth := MonthOf(mDate);
+    mYear := YearOf(mDate);
+
+    case aFormatLand of
+      USA: result := Format('%.2d-%.2d-%d',[mMonth,mDay,mYear]);
+      Deutschland: result := Format('%.2d-%.2d-%d',[mDay,mMonth,mYear]);
+      else result := '';
+    end;//case
   finally
     mConvertDatum.Free
   end;

@@ -35,7 +35,7 @@ implementation
 
 uses
   Funktion, Sonstig, Calls, uProbe, uFehler, uFehlerMemData, uProbenAnalyse,
-  dSyncDB;
+  dSyncDB, uPruefsatz;
 
 {
 ************************************************************************************************************************************************************************************************************************************************* TPbAbschlussForm *************************************************************************************************************************************************************************************************************************************************
@@ -71,7 +71,8 @@ begin
   aVersandManager.AbschlussMitarbeiterNr.Add(IntToStr(Zugriff.Nummer));
   aVersandManager.PrepAbschlussDaten(aStatus);
 
-  if aVersandManager.VersandDatasetDB.IsEmpty then begin
+  if aVersandManager.VersandDatasetDB.IsEmpty
+  then begin
     // Keine Daten
     LadisMessage(['Keine Daten vorhanden!' ], mtInformation);
     exit;
@@ -122,13 +123,42 @@ begin
        // TPruefeEineGenehmigungFn
        function(aProbe: TProbe):Boolean
        var
-         mLadisProbe: ProbenType;
+         mVersion: TVersion;
        begin
+         result := true;
+
+         // Die Prüfung nur bei unversendenten Daten vornehmen
+         if(aStatus <> TPbVersandStatus.pbvsNeu)
+         then exit;
+
+         mVersion:= TVersion.Create;
          // Prüfen, ob die Genehmigung im Portal geändert wurde.
-         mLadisProbe := aProbe.LadisProbe;
-//         TSyncData.StaticSyncGenehmigungPruefAuftraege(mLadisProbe,aVersandManager.VersandDatasetDB.FieldByname('Ulfd').AsInteger);
-         aProbe.LadisProbe := mLadisProbe;
-         result := aProbe.Genehmigt(aVersandManager.VersandDatasetDB.FieldByname('Ulfd').AsInteger);
+         try
+           mVersion.PbVersion := TProbenAnalyse.StaticGetVersion(aVersandManager.VersandDatasetDB.FieldByname('PB').AsString);
+           // Portal-Daten mit der PB-Nummer und Versions-Nummer laden
+           if aVersandManager.SyncData.LadePerPruefberichtNr(TProbenAnalyse.StaticGetPB(aVersandManager.VersandDatasetDB.FieldByname('PB').AsString),
+                                                             mVersion.PbVersionInt)
+           // Die Daten aus dem Portal konnten geladen werden.
+           // Den Genehmigungs-Status aus dem Portal zurückgeben.
+           then result := (aVersandManager.VersandDatasetDB.FieldByname('Status').AsInteger = 1)
+           // Die Daten aus dem Portal konnten nicht geladen werden.
+           // Den Genehmigungs-Status aus den Prüfaufträgen der Ladis-Probe zurückgeben.
+           else result := aProbe.Genehmigt(aVersandManager.VersandDatasetDB.FieldByname('Ulfd').AsInteger);
+
+           if aVersandManager.VersandData.mtVersandMst.Locate('NurDateiName',aVersandManager.VersandDatasetDB.FieldByname('NurDatei').AsString, [])
+           then begin
+             aVersandManager.VersandData.mtVersandMst.Edit;
+             aVersandManager.VersandData.mtVersandMst['Genehmigt'] := integer(result);
+             aVersandManager.VersandData.mtVersandMst.Post;
+
+             if aVersandManager.VersandData.mtVersandDtl.Locate('MasterRef;Ulfd',
+                                                                VarArrayOf([aVersandManager.VersandData.mtVersandMst.FieldByName('ID').AsInteger,
+                                                                            aVersandManager.VersandDatasetDB.FieldByname('Ulfd').AsInteger]), [])
+             then aVersandManager.SetGenehmigtAnalyseDatasetPrim(integer(result));
+           end;//if
+         finally
+           mVersion.Free;
+         end;
        end,
        mIgnorList,
        // TSucheVersandCheckFn
@@ -149,6 +179,7 @@ begin
          end;
        end,
        nil, // TSucheVersandNotizenFn -> wird hier nicht gebraucht
+       nil, // TAfterCheckAllVersandFn -> wird hier nicht gebraucht
        true // Alle Fehler aus Dataset löschen
        )
     then begin

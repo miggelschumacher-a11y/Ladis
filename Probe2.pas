@@ -84,7 +84,7 @@ uses
   fUniLabAuftrag,uUniLabCSV, dSyncDB, InfoText, uShowPDF, Druck1, uPDF, uPoaPara, uPB_XML,
   uKorrektur, dFTP, dHeristo, uAnHeristo, dNMR, frxClass, frxBarcode, Data.DB, Datasnap.DBClient, frxDBSet,
   uExportToExcel,uExportToExcelNevis, uEvalDB, uKundeEx, uPruefSatz, uProbe,uPollenanalyse,
-  uProbenAnalyse, uProbenAnalysePDF,dC13;
+  uProbenAnalyse, uProbenAnalysePDF,dC13, uExportCSV, uExportParameter, uStringlistEx;
 
 
 type
@@ -360,6 +360,7 @@ type
     procedure EtikettDruckenButtonClick(Sender: TObject);
     procedure btnEtikettLokalClick(Sender: TObject);
     function FindPoaMeldeTyp(aMeldungTyp: TPollenanalyseSuchResult; aMeldungenPOA: array of TPollenanalyseSuchResult): Boolean;
+    procedure FormDestroy(Sender: TObject);
   private
       FHeute: TTag;
       FOhneFrageLoeschen: Boolean;
@@ -369,6 +370,8 @@ type
       F_PB_PruefenInXML: TStringList;
       F_Heristo: THeristoData;
       fKundenToExcelPB: TStringList;
+      fKundenToCsvPB: TStringListEx;
+//      fExportParameterList: TExportParameterList;
       fOrgProbenSatz: ProbenType;
       fPruefSatzNr: Integer;
       fPruefSatz: PruefType;
@@ -427,6 +430,7 @@ type
       fProbenAnalysenListe: TProbenAnalysenListe;
       fCmpProbenAnalysenListe: TProbenAnalysenListe;
       fSyncData: TSyncData;
+    function CheckKundeToCsvList(aKundeNr: Integer):TExportParameterList;
     procedure EvalKundenXML;
     function CheckWirkstoff(aEvalData: TEvalData; aPruefsatz: PruefType; aWirkstoffListPDF: TDatenProbenAnalysePDF_List; aKunde: KundenType; aAnSatz: AnalyseType; aWirkstoffeEinbindeninPB: Boolean): Boolean;
     procedure CheckBruker(aEvalData : TEvalData; aPruefsatz: PruefType; aDrucker: TDru; aKunde: KundenType; aAnSatz: AnalyseType; aMitInfo: Boolean = false);
@@ -457,6 +461,7 @@ type
     procedure OnPB_Fehler(var Msg : TMessage); message cOnPB_Fehler;
     procedure OnHeristo_DataReceived(var Msg : TMessage); message cOnHeristo_DataSent;
     procedure OnExportForNevisExcel(var Msg : TMessage); message cOnExportForNevisExcel;
+    procedure OnCsvExport(var Msg : TMessage); message cCsvExport;
     procedure PruefeProbenbezeichnungen;
     function PollenanalysePruefen(aPI: Int64; aVon, aBis: integer; aMeldungPOA: array of TPollenanalyseSuchResult; aFertigePruefen: Boolean; aSprachen: array of TSprache;var aProbeGeaendert: Boolean): Boolean;
     procedure PruefApisolParameter(aProbe : ProbenType);
@@ -464,6 +469,7 @@ type
     function SucheFreienPruefauftrag(var aProbe: ProbenType): PPruefAuftrag;
     function SucheFreiePruefauftragZeile(aProbe: ProbenType): Integer;
     procedure CheckFormulare(aPruefsatz: PruefType; aKundeNr: integer);
+    procedure DoCsvDatei(aKundeEx: TKundeEx = nil);
   public
       MerkVereinbarungHwnd: Hwnd;
       ParentHandle: Hwnd;
@@ -497,13 +503,13 @@ implementation
 uses
      Funktion, Kunden2, Auswert, Combo, Match, Probe4, MemoText, GridEin, GridAusw,
      SelEin, TextEin, ProbeNU, scktcomp, InText, System.UITypes, uStapelVerarbeitung,
-     dKalender, uPollenanalyse01, Math, uNevis ,uNevisDB,
-     uCheckDateiParameter, uPruefsatzListeEx, uPruefsatzPara, uStringlistEx,
+     dKalender, uPollenanalyse01, Math, uNevis ,uNevisDB,uException,
+     uCheckDateiParameter, uPruefsatzListeEx, uPruefsatzPara,
      uAnalyse, uKunde, dPerformanceInfo, uDocuwareTyp, uPrognose, System.Generics.Collections,
      uMesswertInfoDB, uZusatzInfo, uWirkstoffProbenAnalyse, uWirkstoffDocManager,
   uProbenTermin, uMesswertExDB, uAnalyseDB,System.IOUtils,
   uBrukerProbenAnalyse, uPbVersandManager, uEMail, uPbVersand, uPbVersandDB,
-  uBasisList, uLaborDatum, dDB;
+  uBasisList, uLaborDatum, dDB, uExport;
 
 
 {$R *.DFM}
@@ -1054,7 +1060,10 @@ begin
 
             mProbe.LadisProbe := Data;
             if (mProbe.KundenListe.Count > 0)
-            then TPrognose.StaticDoPrognose(mProbe,Zugriff.Nummer);
+            then TPrognose.StaticDoPrognose(mProbe,
+                                            Zugriff.Nummer,
+                                            false // false ->  // Ohne Prognose-Protokoll
+                                            );
 
             mx:=0;
             Clear(arr,Sizeof(arr));
@@ -3508,14 +3517,14 @@ end;
 
 procedure TProbeEin.CheckBruker(aEvalData : TEvalData; aPruefsatz: PruefType; aDrucker: TDru; aKunde: KundenType; aAnSatz: AnalyseType; aMitInfo: Boolean = false);
 var
-  mPB: Int64;
-  mPI: Int64;
-  mBrukerDateiname : string;
-  mEmailPara: TStringlist;
-  mMailBody: TStringlist;
-  mInfo: TStringlist;
-  mEmail : TEmail;
-  I: Integer;
+//  mPB: Int64;
+//  mPI: Int64;
+//  mBrukerDateiname : string;
+//  mEmailPara: TStringlist;
+//  mMailBody: TStringlist;
+//  mInfoFehler: TStringlist;
+//  mEmail : TEmail;
+//  I: Integer;
   mPbVersand: TPbVersand;
   mVersion: TVersion;
 begin
@@ -3524,6 +3533,7 @@ begin
           aPruefsatz,
           aAnSatz,
           aMitInfo,
+          TPbVersandManager.StaticBrukerFehlerEmail,
           // TBrukerOkFn
           procedure
           var
@@ -3591,7 +3601,10 @@ var
   mCheckFileDelete: TPbVersandDB.TCheckFileDelete;
   // Checkliste für das Löschen der Dateien von der Festplatte
   mCheckFileDeleteListe: TPbVersandDB.TCheckFileDeleteListe;
+  mPbVersandManager : TPbVersandManager;
 begin
+  mPbVersandManager := TPbVersandManager.Create(DataDB.MainCon,
+                                                Main.PbVersandManager.OutOrdner);
   mCheckFileDeleteListe:= TPbVersandDB.TCheckFileDeleteListe.Create;
   try
     // Bruker-Dateien werden nicht von der Festplatte gelöscht, da sie an keinen Kunden gebunden sind.
@@ -3599,6 +3612,7 @@ begin
     mCheckFileDelete := TPbVersandDB.TCheckFileDelete.Create;
     mCheckFileDelete.FormularTyp := TFormularTyp.ftBruker;
     mCheckFileDeleteListe.Add(mCheckFileDelete);
+
     // XML-Dateien werden evtl. nicht gelöscht, weil sie an Kunden gebunden sind.
     mCheckFileDelete := TPbVersandDB.TCheckFileDelete.Create;
     // Die Kundennummer wird auf die Kundennummer aus den Parametern gesetzt.
@@ -3606,14 +3620,28 @@ begin
     mCheckFileDelete.FormularTyp := TFormularTyp.ftPruefberichtXML;
     mCheckFileDeleteListe.Add(mCheckFileDelete);
 
+    // CSV-Dateien werden evtl. nicht gelöscht, weil sie an Kunden gebunden sind.
+    mCheckFileDelete := TPbVersandDB.TCheckFileDelete.Create;
+    // Die Kundennummer wird auf die Kundennummer aus den Parametern gesetzt.
+    mCheckFileDelete.KundePruefNr := aKundeNr;
+    mCheckFileDelete.FormularTyp := TFormularTyp.ftPruefberichtCSV;
+    mCheckFileDeleteListe.Add(mCheckFileDelete);
+
+    // Excel-Dateien werden evtl. nicht gelöscht, weil sie an Kunden gebunden sind.
+    mCheckFileDelete := TPbVersandDB.TCheckFileDelete.Create;
+    // Die Kundennummer wird auf die Kundennummer aus den Parametern gesetzt.
+    mCheckFileDelete.KundePruefNr := aKundeNr;
+    mCheckFileDelete.FormularTyp := TFormularTyp.ftPruefberichtExcel;
+    mCheckFileDeleteListe.Add(mCheckFileDelete);
+
     TryStrToInt64(TPruefsatz.StaticGetPI(aPruefsatz), mPi64);
-    TPbVersandManager.StaticDeleteMitarbeiterDateien( DataDB.MainCon,
-                                                      mPI64,
-                                                      aPruefsatz.ULfd,
-                                                      Zugriff.Nummer,
-                                                      mCheckFileDeleteListe
-                                                      );
+    mPbVersandManager.DeleteMitarbeiterDateieen( mPI64
+                                                ,aPruefsatz.ULfd
+                                                ,Zugriff.Nummer
+                                                ,mCheckFileDeleteListe
+                                                );
   finally
+    mPbVersandManager.Free;
     mCheckFileDeleteListe.Free;
   end;
 end;
@@ -3728,6 +3756,20 @@ begin
     ActiveControl:=InArr[AktIn].Sender;
   except
   end;
+end;
+
+function TProbeEin.CheckKundeToCsvList(aKundeNr: Integer):TExportParameterList;
+var
+  s:string;
+  mIndex: integer;
+begin
+  s := IntToStr(aKundeNr);
+  mIndex := fKundenToCsvPB.IndexOf(s);
+
+  if(mIndex = -1)
+  then mIndex := fKundenToCsvPB.AddObject(s,TExportParameterList.Create);
+
+  result := TExportParameterList(fKundenToCsvPB.Objects[mIndex]);
 end;
 
 function TProbeEin.CheckProbenbezeichnung(aZeile : TEdit; aHg : TColor): Boolean;
@@ -3853,6 +3895,47 @@ begin
                 ErgebnisGrid.Cells[cGridErgebnis_FuerKunde,i]:=st;                                  //MD 30.08.2012
  //             end;                                                            //MD 15.11.2012
         end;
+end;
+
+procedure TProbeEin.DoCsvDatei(aKundeEx: TKundeEx = nil);
+var
+  mKundeEx: TKundeEx;
+  mFreeMem: Boolean;
+  mKundeNr,I: Integer;
+begin
+  if(fKundenToCsvPB.Count <= 0)
+  then exit;
+
+  mFreeMem := false;
+
+  if not Assigned(aKundeEx)
+  then begin
+    mKundeEx:= TKundeEx.Create(Main.CurrentConString);
+    mFreeMem := true;
+  end
+  else mKundeEx := aKundeEx;
+
+  try
+    for I := 0 to fKundenToCsvPB.Count - 1
+    do begin
+      TryStrToInt(fKundenToCsvPB[i],mKundeNr);
+      if (mKundeNr = 0)
+      then raise ELadisException.Create('TProbeEin.DoCsvDatei'+#13#10+'Kunde-Nr ist 0!');
+
+      if not mKundeEx.LadeKundeNr(mKundeNr)
+      then raise ELadisException.CreateFmt('TProbeEin.DoCsvDatei'+#13#10+'Kunde mit Nr: "%d" nicht gefunden!',[mKundeNr]);
+
+      if(TExportKategorie(mKundeEx.CsvExport) = TExportKategorie.Kein)
+      then Continue;
+
+      TExportPbCSV.StaticDoExport(TExportParameterList(fKundenToCsvPB.Objects[i]),
+                                  TExportKategorie(mKundeEx.CsvExport));
+    end;//for
+    fKundenToCsvPB.Clear;
+  finally
+    if mFreeMem
+    then mKundeEx.Free;
+  end;
 end;
 
 procedure TProbeEin.DoShowHint(Sender: TObject);
@@ -5225,6 +5308,11 @@ begin
   ShowHint:=false;
 end;
 
+procedure TProbeEin.FormDestroy(Sender: TObject);
+begin
+ fKundenToCsvPB.Free;
+end;
+
 procedure TProbeEin.FormShow(Sender: TObject);
 begin
   PostMessage(Handle,cOnAfterShow,0,0);
@@ -5525,6 +5613,7 @@ begin
   dsEtikett.CreateDataSet;
   dsEtikett.Open;
   }
+  fKundenToCsvPB:= TStringListEx.Create;
   fSyncData:= TSyncData.Create(self);
   fProbenAnalysenListe := TProbenAnalysenListe.Create;
   fCmpProbenAnalysenListe := TProbenAnalysenListe.Create;
@@ -6796,6 +6885,11 @@ begin
   PruefeProbenbezeichnungen();
 end;
 
+procedure TProbeEin.OnCsvExport(var Msg: TMessage);
+begin
+  CheckKundeToCsvList(Msg.LParam).AddRange(TExportParameterList(Pointer(Msg.WParam)).ToArray);
+end;
+
 procedure TProbeEin.OnExportForNevisExcel(var Msg : TMessage);
 var
   mPara : TStringlist;
@@ -6807,9 +6901,8 @@ begin
       // In mPara wird die Stringliste aus Message-WParam kopiert.
       // Die Werte der Liste betreffen den Export der PB-Daten nach Excel.
       mPara.AddStrings(TStringlistEx(Pointer(Msg.WParam)));
-      if InSendMessage then
-        ReplyMessage(1);
-
+      if InSendMessage
+      then ReplyMessage(1);
     except
       raise Exception.Create('Fehler in "TProbeEin.OnExportForNevisExcel"'+
                               #13#10 + 'Msg.WParam scheint nicht vom Typ TStringlist zu sein!'+
@@ -7467,12 +7560,17 @@ var
   mProbe : TProbe;
   mExportToExcelNevis : TExportToExcelNevis;
   mExcelDateiname : string;
+  mCsvDateiname : string;
   mPI64: Int64;
   mWirkstoff_PDF_List: TDatenProbenAnalysePDF_List;
   mPruefSatzListe: TStringListEx;
+  mExportParameterList: TExportParameterList;
+  mKundeEx: TKundeEx;
 begin
       {TProbeEin.PBaufanderenKundendrucken1Click}
+  fKundenToCsvPB.clear;
   mExcelDateiname := '';
+  mCsvDateiname := '';
   DrNr:=2;
   von:=ErgebnisGrid.Selection.Top;
   bis:=ErgebnisGrid.Selection.Bottom;
@@ -7603,6 +7701,7 @@ begin
             if mPDF_Drucker <> nil
             then begin
               fKundenToExcelPB := TStringlist.Create;
+              mExportParameterList := CheckKundeToCsvList(mAndererKunde.Nummer);
               // MS 28.03.2018
               //Die Routine "DruckePruefBericht" wird mit einem zusätzlichen Parameter für Sprachen aufgerufen.
               // MS 24.01.2019
@@ -7659,7 +7758,10 @@ begin
       // Prognose
       mProbe.LadisProbe := Data;
       if (mProbe.KundenListe.Count > 0)
-      then TPrognose.StaticDoPrognose(mProbe, Zugriff.Nummer);
+      then TPrognose.StaticDoPrognose(mProbe,
+                                      Zugriff.Nummer,
+                                      false // false ->  // Ohne Prognose-Protokoll
+                                      );
     end;//if
 
     if Assigned(mPDF_Drucker)
@@ -7738,12 +7840,14 @@ begin
       for i := 0 to fKundenToExcelPB.Count-1 do
       begin
         mExportToExcelNevis := (fKundenToExcelPB.Objects[i] as TExportToExcelNevis);
-        mExportToExcelNevis.MakeExcel(mExcelDateiname);
+        mExportToExcelNevis.MakeExcel(Main.CurrentConString, mExcelDateiname);
       end;
     finally
       FreeAndNil(fKundenToExcelPB);
     end;
   end;
+
+  DoCsvDatei();
 end;
 
 procedure TProbeEin.PbDruckButtonClick(Sender: TObject);
@@ -7806,13 +7910,15 @@ var
   // MS 05.01.2021
   mHatStandardZusatzInfo : array[1..MaxPruefAuftrag]of boolean;
   // MS 04.02.2021
-  mExcelDateiname : string;
+  mExcelDateiname: string;
   // MS 27.07.2021
+  mCsvDateiname: string;
   mEvalData: TEvalData;
   mCheckedKomplettPDF: TStringlist;
   mWirkStoff_PDF_List: TDatenProbenAnalysePDF_List;
 begin
   mExcelDateiname := '';
+  mCsvDateiname := '';
   FillChar(mHatZusatzInfoC13, Length(mHatZusatzInfoC13), false);
   FillChar(mHatStandardZusatzInfo, Length(mHatStandardZusatzInfo), false);
   F_PB_PruefenInXML := TStringlist.Create;
@@ -7981,6 +8087,7 @@ begin
                 begin
                   // MS 04.02.2021
                   mExcelDateiname := '';
+                  mCsvDateiname := '';
 
                   GetAnalyseart(Data.PruefAuftrag[i].Art,AnSatz);
                   if ArchivMj=0 then
@@ -8229,6 +8336,7 @@ begin
 
                             MessageAllForms(cOnRefreshMesswertInfo,[]);
                             mExcelDateiname := Drucker4.Titel;
+                            mCsvDateiname := Drucker4.Titel;
                           end;
                       5 : begin    // neu ab 6.4.05
                             mSeite := 0;
@@ -8237,14 +8345,15 @@ begin
                             Drucker4.EinzelDruckPB := true;
                             fKundenToExcelPB := TStringlist.Create;
                             try
+                              CheckKundeToCsvList(mKundeInZeile.Nummer);
                               Drucker4.Reset(4);
                               Drucker4.Titel:=cxPI+GetPiKey(PSatz.PiDat,PSatz.PiLfd)+
                                                  '-'+cxPB+GetPiKey(PSatz.PbDat,PSatz.PbLfd); // zunächst PI 30.06.2009
                               Drucker4.TitelSpracheKuerzel := '';
-                              if mSprachenListePB.Count > 1 then
-                              begin
-                                Drucker4.TitelSpracheKuerzel := cSpracheKurzText[TSprache(GetEnumValue(TypeInfo(TSprache),mSprachenListePB[sp]))];
-                              end;
+
+                              if (mSprachenListePB.Count > 1)
+                              then Drucker4.TitelSpracheKuerzel := cSpracheKurzText[TSprache(GetEnumValue(TypeInfo(TSprache),mSprachenListePB[sp]))];
+
                               Drucker4.Sprachen := mSprachenListePB;
 
                               if not EvalPoa(i,
@@ -8321,10 +8430,12 @@ begin
                               for j := 0 to fKundenToExcelPB.Count-1 do
                               begin
                                 mExportToExcelNevis := (fKundenToExcelPB.Objects[j] as TExportToExcelNevis);
-                                mExportToExcelNevis.MakeExcel(Drucker4.Titel);
+                                mExportToExcelNevis.MakeExcel(Main.CurrentConString, Drucker4.Titel);
                               end;
 
+                              DoCsvDatei();
                             finally
+                              fKundenToCsvPB.Clear;
                               FreeAndNil(fKundenToExcelPB);
                               Drucker4.Free;
                               Drucker4 := nil;
@@ -8566,21 +8677,23 @@ begin
     if Assigned(fKundenToExcelPB) then
     begin
       // Excel-Dateien fuer die Kunden in "fKundenToExcelPB" erstellen.
-      for i := 0 to fKundenToExcelPB.Count-1 do
-      begin
+      for i := 0 to fKundenToExcelPB.Count-1
+      do begin
         mExportToExcelNevis := (fKundenToExcelPB.Objects[i] as TExportToExcelNevis);
-        mExportToExcelNevis.MakeExcel(mExcelDateiname);
+        mExportToExcelNevis.MakeExcel(Main.CurrentConString, mExcelDateiname);
       end;
     end;
+
+    DoCsvDatei();
   finally
     mCheckedKomplettPDF.Free;
     mWirkStoff_PDF_List.Free;
 
-    if Assigned(F_Heristo)then
-      FreeAndNil(F_Heristo);
+    if Assigned(F_Heristo)
+    then FreeAndNil(F_Heristo);
 
-    if Assigned(fKundenToExcelPB) then
-      FreeAndNil(fKundenToExcelPB);
+    if Assigned(fKundenToExcelPB)
+    then FreeAndNil(fKundenToExcelPB);
 
     F_PB_PruefenInXML.Free;
     FreeAndNil(FPI_XML_Data);
@@ -9342,8 +9455,9 @@ begin
   mOk := false;
   mPruefEinzel := TPruefEinzel(Sender);
   // Falls Korrekturen vorhanden sind, noch mal fragen, ob gespeichert werden soll.
-  if fKorrekturVermerkt and (MessageDlg('Vermerkte Korrekturen speichern?',mtConfirmation,[mbYes,mbNo],0) = mrYes) then
-  begin
+  if fKorrekturVermerkt
+  and (MessageDlg('Vermerkte Korrekturen speichern?',mtConfirmation,[mbYes,mbNo],0) = mrYes)
+  then begin
     // Die Korrekturen sollen gespeichert werden.
     // ACHTUNG!
     // Es werden nicht alle Prüfungen, die sonst standardmäßig gemacht werden, durchgeführt!
@@ -10295,8 +10409,12 @@ begin
     // Sie unten (mEvalData.Free)
     SendMessage(Application.MainFormHandle, cOnEvalDB_Call, Integer(mEvalData), 0);
     mProbe.LadisProbe := Data;
+
     if (mProbe.KundenListe.Count > 0)
-    then TPrognose.StaticDoPrognose(mProbe,Zugriff.Nummer);
+    then TPrognose.StaticDoPrognose(mProbe,
+                                    Zugriff.Nummer,
+                                    false // false ->  // Ohne Prognose-Protokoll
+                                    );
   finally
     mEvalData.Free;
     mProbe.Free;

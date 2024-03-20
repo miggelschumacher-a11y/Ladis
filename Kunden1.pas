@@ -66,7 +66,7 @@ type
     procedure HardcopyClick(Sender: TObject);
     procedure HelpButtonClick(Sender: TObject);
     procedure FormActivate(Sender: TObject);
-    procedure SatzEingabe(Nr:integer);
+    procedure SatzEingabe(Nr:integer; aNeu: Boolean);
     procedure Hierarchie(Sender: TObject);
     procedure TreeViewClick(Sender: TObject);
     procedure NumSortClick(Sender: TObject);
@@ -244,12 +244,12 @@ begin
 
   //trace('Neukunde korrigieren');
     //MD 07.09.2011
-  SatzEingabe(NeuNr);
+  SatzEingabe(NeuNr, true); // true -> Neu
   //AnzeigeRefresh(Sender);
   ErneutAnzeigen:=true;
 end;
 
-procedure TKundenAuswahl.SatzEingabe(Nr:integer);
+procedure TKundenAuswahl.SatzEingabe(Nr:integer; aNeu: Boolean);
 var Prg : TKundenStamm;
     MMState: TMemoryManagerState;   //MD 05.08.2011
     MSize: Cardinal;                //MD 05.08.2011
@@ -257,16 +257,31 @@ begin
   if CheckZugriffT(21)=false then exit;
   //trace('Mem='+Stri(AllocMemSize)+' belegt');
   try
+    Prg := nil;
     Application.CreateForm(TKundenStamm,Prg);
+
+    if aNeu
+    then begin
+      Prg.chkGedruckPBNotig.Checked := true;
+      Prg.chbKeineGedruckteRg.Checked := true;
+    end;//if
+
     Prg.Run(Nr);
   except
-//MD  05.08.2011 Beginn
-  GetMemoryManagerState(MMState);
-  MSize:= MMState.TotalAllocatedMediumBlockSize + mmstate.TotalAllocatedLargeBlockSize;
-//MD 05.08.2011 Ende
-    trace('Mem='+Stri(MSize)+' belegt (Kunden1-#4)');  //MD 05.08.2011
-    ZurInfo(sx1(gx('1564:Der Kunde Nr. %1 kann jetzt nicht eingegeben werden.'),Stri(Nr))+#13+
-            gx('1565:Nicht genügend Speicher vorhanden. Bitte später erneut versuchen.'));
+    on E:Exception
+    do begin
+      LadisMessage(E.Message);
+
+      if(Assigned(Prg))
+      then Prg.Close;
+    end;
+////MD  05.08.2011 Beginn
+//  GetMemoryManagerState(MMState);
+//  MSize:= MMState.TotalAllocatedMediumBlockSize + mmstate.TotalAllocatedLargeBlockSize;
+////MD 05.08.2011 Ende
+//    trace('Mem='+Stri(MSize)+' belegt (Kunden1-#4)');  //MD 05.08.2011
+//    ZurInfo(sx1(gx('1564:Der Kunde Nr. %1 kann jetzt nicht eingegeben werden.'),Stri(Nr))+#13+
+//            gx('1565:Nicht genügend Speicher vorhanden. Bitte später erneut versuchen.'));
   end;
 end;
 
@@ -1108,7 +1123,7 @@ begin
     else j:=SuchSelected;
   MerkSelected:=0;
   if j>0
-    then SatzEingabe(j)
+    then SatzEingabe(j, false) // false -> Nicht neu
     else
       if j=-1 then NeuButtonClick(Sender);  // "Neuen Datensatz" ausgewählt
 end;

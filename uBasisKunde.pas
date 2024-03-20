@@ -25,9 +25,10 @@ type
     constructor Create(const aConnectionString: string); reintroduce;
     destructor Destroy; override;
     function LadeKunde(aKundeNr: Integer; aLockType: TADOLockType; aSendMessage: Boolean = true): Boolean; overload;
+    function LadeKundeNr(aKundeNr: Integer): Boolean; overload;
     function LadeBrowKunde(aKundeNr: Integer; aLockType: TADOLockType; aDatasource: TDataSource): Boolean; overload;
     function SucheKunde(aKundeNr: Integer): Boolean;
-    class function StaticSucheKunde(aKundeNr: Integer):Boolean;
+    class function StaticSucheKunde(aKundeNr: Integer): Boolean;
     property MsgWin: THandle read fMsgWin write fMsgWin;
   end;
 
@@ -35,7 +36,7 @@ type
 implementation
 
 uses
-  Typen, uException, Funktion;
+  Typen, uException, Funktion, Calls;
 
 {
 *************************************************************************************************************************************************************************************************************************************************** TBasisKunde ****************************************************************************************************************************************************************************************************************************************************
@@ -87,6 +88,7 @@ begin
     end;
 
     fKundeSelectQuery.Open;
+//    LadisSaveToFile(fKundeSelectQuery.Sql);
     result := not fKundeSelectQuery.IsEmpty;
   except
     on E:Exception
@@ -97,10 +99,28 @@ begin
     end;
   end;
 
+
   if aSendMessage then
   begin
     PostMessage(MsgWin, cOnKundeSelected,Integer(fKundeSelectQuery),0);
     Application.ProcessMessages;
+  end;
+end;
+
+function TBasisKunde.LadeKundeNr(aKundeNr: Integer): Boolean;
+begin
+  try
+    result := LadeKunde(aKundeNr,
+                        TAdoLockType.ltOptimistic,
+                        false // aSendMessage
+                        )
+  except
+    on E:Exception
+    do begin
+      if Assigned(fKundeSelectQuery.Connection)
+      then raise ELadisException.Create('TBasisKunde.LadeKundeNr'+#13#10+fKundeSelectQuery.Connection.ConnectionString+#13#10+E.Message)
+      else raise ELadisException.Create('TBasisKunde.LadeKundeNr'+#13#10+fKundeSelectQuery.ConnectionString+#13#10+E.Message);
+    end;
   end;
 end;
 
@@ -112,13 +132,7 @@ begin
   aQuery.Parameters.ParamByName('KundeNummer').Value := aKundeNr;
 end;
 
-function TBasisKunde.SucheKunde(aKundeNr: Integer): Boolean;
-begin
-  LadeKunde(aKundeNr, TADOLockType.ltOptimistic, false);
-  result := not fKundeSelectQuery.IsEmpty;
-end;
-
-class function TBasisKunde.StaticSucheKunde(aKundeNr: Integer):Boolean;
+class function TBasisKunde.StaticSucheKunde(aKundeNr: Integer): Boolean;
 var
   mKundeDB : TBasisKunde;
 begin
@@ -128,6 +142,12 @@ begin
   finally
     mKundeDB.Free;
   end;
+end;
+
+function TBasisKunde.SucheKunde(aKundeNr: Integer): Boolean;
+begin
+  LadeKunde(aKundeNr, TADOLockType.ltOptimistic, false);
+  result := not fKundeSelectQuery.IsEmpty;
 end;
 
 

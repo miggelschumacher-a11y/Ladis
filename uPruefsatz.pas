@@ -29,7 +29,58 @@ const
   cAkkStatusText : array[TAkkreditierStatus] of string[25]  = ('Nicht Akkreditiert', 'siehe Analyse-Art', 'Ungueltig');
 
 type
-  TPruefsatz = class(TInterfacedObject)
+  IPruefsatz = interface(IInterface)
+    function GetMesswerte(Index: Integer): TLadisMesswerte;
+    procedure SetMesswerte(Index: Integer; Value: TLadisMesswerte);
+    function GetBestGrenzen(Index: Integer): TLadisBestGrenzen;
+    procedure SetBestGrenzen(Index: Integer; Value: TLadisBestGrenzen);
+    function GetPruefKey: string;
+    function GetPruefberichtNr: Int64;
+    procedure UnLockExclusiv;
+    procedure UnLockRecord;
+    function SuchePruefSatzArchiv(const aPruefKey: string; aMsgReceiver: THandle = 0): Integer;
+    function SuchePruefSatzLaufend(const aPruefKey: string; aMsgReceiver: THandle = 0): Integer;
+    function GetAnalyse: TAnalyse; stdcall;
+    function GetDatei: string; stdcall;
+    function GetKunde: TKunde; stdcall;
+    function GetLadisPruefsatz: PruefType; stdcall;
+    function GetLadisTermin: Integer; stdcall;
+    function GetLaufend: Boolean; stdcall;
+    function GetMonatJahr: Integer; stdcall;
+    function GetMsgReceiverHandle: THandle; stdcall;
+    function GetNachuntersuchNr: Integer; stdcall;
+    function GetSatzNr: Integer; stdcall;
+    function GetWennDannNr: Integer; stdcall;
+    function GetWurdeGeloescht: Boolean; stdcall;
+    procedure SetDatei(Value: string); stdcall;
+    procedure SetLadisPruefsatz(Value: PruefType); stdcall;
+    procedure SetLadisTermin(Value: Integer); stdcall;
+    procedure SetLaufend(Value: Boolean); stdcall;
+    procedure SetMonatJahr(Value: Integer); stdcall;
+    procedure SetMsgReceiverHandle(Value: THandle); stdcall;
+    procedure SetNachuntersuchNr(Value: Integer); stdcall;
+    procedure SetSatzNr(Value: Integer); stdcall;
+    procedure SetWennDannNr(Value: Integer); stdcall;
+    procedure SetWurdeGeloescht(Value: Boolean); stdcall;
+    property Analyse: TAnalyse read GetAnalyse;
+    property BestGrenzen[Index: Integer]: TLadisBestGrenzen read GetBestGrenzen write SetBestGrenzen;
+    property Kunde: TKunde read GetKunde;
+    property SatzNr: Integer read GetSatzNr write SetSatzNr;
+    property LadisPruefsatz: PruefType read GetLadisPruefsatz write SetLadisPruefsatz;
+    property Messwerte[Index: Integer]: TLadisMesswerte read GetMesswerte write SetMesswerte;
+    property LadisTermin: Integer read GetLadisTermin write SetLadisTermin;
+    property MsgReceiverHandle: THandle read GetMsgReceiverHandle write SetMsgReceiverHandle;
+    property PruefKey: string read GetPruefKey;
+    property PruefberichtNr: Int64 read GetPruefberichtNr;
+    property Laufend: Boolean read GetLaufend write SetLaufend;
+    property MonatJahr: Integer read GetMonatJahr write SetMonatJahr;
+    property WennDannNr: Integer read GetWennDannNr write SetWennDannNr;
+    property NachuntersuchNr: Integer read GetNachuntersuchNr write SetNachuntersuchNr;
+    property Datei: string read GetDatei write SetDatei;
+    property WurdeGeloescht: Boolean read GetWurdeGeloescht write SetWurdeGeloescht;
+  end;
+
+  TPruefsatz = class(TInterfacedObject, IPruefsatz)
   private
     fAnalyse: TAnalyse;
     fKunde: TKunde;
@@ -60,6 +111,7 @@ type
     function GetPI: string; overload;
     class function StaticGetPI(aPruefsatz: TPruefsatz): string; overload; static;
     function LoadPruefsatz(const aPruefKey: string; aMsgReceiver: THandle = 0): Boolean;
+    function LoadPruefsatzPerPbNr(const aPbNr: string): Boolean;
     function PruefSatzExists(aMsgReceiver: THandle = 0): Boolean; overload;
     function PruefSatzExists(const aPruefKey: string; aMsgReceiver: THandle = 0): Boolean; overload;
     function SavePruefSatz(aMsgReceiver: THandle = 0): TSaveAction; overload;
@@ -87,22 +139,44 @@ type
     class function StaticGetStatusEnum(const aStatusText: string; var aPruefStatus: TPruefStatus): Boolean; static;
     procedure LoeschePruefsatz;
     function Repair(aProtokoll: TStringlist = nil): Boolean;
-    property Analyse: TAnalyse read fAnalyse;
+    function GetAnalyse: TAnalyse; stdcall;
+    function GetDatei: string; stdcall;
+    function GetKunde: TKunde; stdcall;
+    function GetLadisPruefsatz: PruefType; stdcall;
+    function GetLadisTermin: Integer; stdcall;
+    function GetLaufend: Boolean; stdcall;
+    function GetMonatJahr: Integer; stdcall;
+    function GetMsgReceiverHandle: THandle; stdcall;
+    function GetNachuntersuchNr: Integer; stdcall;
+    function GetSatzNr: Integer; stdcall;
+    function GetWennDannNr: Integer; stdcall;
+    function GetWurdeGeloescht: Boolean; stdcall;
+    procedure SetDatei(Value: string); stdcall;
+    procedure SetLadisPruefsatz(Value: PruefType); stdcall;
+    procedure SetLadisTermin(Value: Integer); stdcall;
+    procedure SetLaufend(Value: Boolean); stdcall;
+    procedure SetMonatJahr(Value: Integer); stdcall;
+    procedure SetMsgReceiverHandle(Value: THandle); stdcall;
+    procedure SetNachuntersuchNr(Value: Integer); stdcall;
+    procedure SetSatzNr(Value: Integer); stdcall;
+    procedure SetWennDannNr(Value: Integer); stdcall;
+    procedure SetWurdeGeloescht(Value: Boolean); stdcall;
+    property Analyse: TAnalyse read GetAnalyse;
     property BestGrenzen[Index: Integer]: TLadisBestGrenzen read GetBestGrenzen write SetBestGrenzen;
-    property Kunde: TKunde read fKunde;
-    property SatzNr: Integer read fSatzNr write fSatzNr;
-    property LadisPruefsatz: PruefType read fLadisPruefsatz write fLadisPruefsatz;
+    property Kunde: TKunde read GetKunde;
+    property SatzNr: Integer read GetSatzNr write SetSatzNr;
+    property LadisPruefsatz: PruefType read GetLadisPruefsatz write SetLadisPruefsatz;
     property Messwerte[Index: Integer]: TLadisMesswerte read GetMesswerte write SetMesswerte;
-    property LadisTermin: Integer read fLadisTermin write fLadisTermin;
-    property MsgReceiverHandle: THandle read fMsgReceiverHandle write fMsgReceiverHandle;
+    property LadisTermin: Integer read GetLadisTermin write SetLadisTermin;
+    property MsgReceiverHandle: THandle read GetMsgReceiverHandle write SetMsgReceiverHandle;
     property PruefKey: string read GetPruefKey;
     property PruefberichtNr: Int64 read GetPruefberichtNr;
-    property Laufend: Boolean read fLaufend write fLaufend;
-    property MonatJahr: Integer read fMonatJahr write fMonatJahr;
-    property WennDannNr : Integer read fWennDannNr write fWennDannNr;
-    property NachuntersuchNr: Integer read fNachuntersuchNr write fNachuntersuchNr;
-    property Datei: string read fDatei write fDatei;
-    property WurdeGeloescht: Boolean read fWurdeGeloescht write fWurdeGeloescht;
+    property Laufend: Boolean read GetLaufend write SetLaufend;
+    property MonatJahr: Integer read GetMonatJahr write SetMonatJahr;
+    property WennDannNr: Integer read GetWennDannNr write SetWennDannNr;
+    property NachuntersuchNr: Integer read GetNachuntersuchNr write SetNachuntersuchNr;
+    property Datei: string read GetDatei write SetDatei;
+    property WurdeGeloescht: Boolean read GetWurdeGeloescht write SetWurdeGeloescht;
   end;
 
   TPruefsatzListe = class(TBasisList<TPruefSatz>)
@@ -245,14 +319,59 @@ begin
     result := TPruefsatz.Create(self.fLadisPruefsatz, TAnalyse(self.fAnalyse));
 end;
 
+function TPruefsatz.GetAnalyse: TAnalyse;
+begin
+  result := fAnalyse;
+end;
+
 function TPruefsatz.GetBestGrenzen(Index: Integer): TLadisBestGrenzen;
 begin
   result := fLadisPruefsatz.BestGrenzen[Index];
 end;
 
+function TPruefsatz.GetDatei: string;
+begin
+  result := fDatei;
+end;
+
+function TPruefsatz.GetKunde: TKunde;
+begin
+  result := fKunde;
+end;
+
+function TPruefsatz.GetLadisPruefsatz: PruefType;
+begin
+  result := fLadisPruefsatz;
+end;
+
+function TPruefsatz.GetLadisTermin: Integer;
+begin
+  result := fLadisTermin;
+end;
+
+function TPruefsatz.GetLaufend: Boolean;
+begin
+  result := fLaufend;
+end;
+
 function TPruefsatz.GetMesswerte(Index: Integer): TLadisMesswerte;
 begin
   result := fLadisPruefsatz.Messwert[Index];
+end;
+
+function TPruefsatz.GetMonatJahr: Integer;
+begin
+  result := fMonatJahr;
+end;
+
+function TPruefsatz.GetMsgReceiverHandle: THandle;
+begin
+  result := fMsgReceiverHandle;
+end;
+
+function TPruefsatz.GetNachuntersuchNr: Integer;
+begin
+  result := fNachuntersuchNr;
 end;
 
 function TPruefsatz.GetPI: string;
@@ -275,10 +394,27 @@ begin
                               fLadisPruefsatz.Ulfd);
 end;
 
+function TPruefsatz.GetSatzNr: Integer;
+begin
+  result := fSatzNr;
+end;
+
+function TPruefsatz.GetWennDannNr: Integer;
+begin
+  result := fWennDannNr;
+end;
+
+function TPruefsatz.GetWurdeGeloescht: Boolean;
+begin
+  result := fWurdeGeloescht;
+end;
+
 function TPruefsatz.LoadPruefsatz(const aPruefKey: string; aMsgReceiver: THandle = 0): Boolean;
 begin
   result := false;
-  if PruefSatzExists(aPruefKey, aMsgReceiver) then
+
+  if (fSatzNr > 0)
+  or PruefSatzExists(aPruefKey, aMsgReceiver) then
   begin
     if Laufend then
     begin
@@ -292,6 +428,39 @@ begin
 
       if (fSatzNr < fFilesize(fArPruef)) then
       begin
+        fSeek(fArPruef,fSatzNr);
+        fRead(fArPruef, fLadisPruefsatz);
+        result := true;
+      end;
+    end;
+  end;
+end;
+
+function TPruefsatz.LoadPruefsatzPerPbNr(const aPbNr: string): Boolean;
+begin
+  result := false;
+  fSatzNr :=ProbPbVz.ReadStr(aPbNr);
+
+  if (fSatzNr > 0)
+  then Laufend := true
+  else begin
+    fSatzNr := ArProbPbVz.ReadStr(aPbNr);
+    Laufend := false;
+  end;
+
+  if (fSatzNr > 0)
+  then begin
+    if Laufend
+    then begin
+      ReadDatenSatz(fPruef, fSatzNr, fLadisPruefsatz);
+      result := true;
+    end
+    else begin
+      if (fSatzNr <= 0)
+      then exit;
+
+      if (fSatzNr < fFilesize(fArPruef))
+      then begin
         fSeek(fArPruef,fSatzNr);
         fRead(fArPruef, fLadisPruefsatz);
         result := true;
@@ -324,7 +493,8 @@ begin
   // "fSatzNr", "MonatJahr", "fPruefVzAktuell" und "Laufend" werden in "PruefSatzExists" gesetzt.
   if PruefSatzExists(aMsgReceiver)
   then begin
-    fNetJobNr := AddJob('TPruefsatz.LockRecord');
+//    fNetJobNr := AddJob('TPruefsatz.LockRecord');
+    fNetJobNr := AddJob('Erfassung von Prüfergebnissen');
     if self.Laufend
     then result := NetLock(fPruef, fSatznr , fNetJobNr, aMsgReceiver)
     else result := NetLock(fArPruef, fSatznr , fNetJobNr, aMsgReceiver);
@@ -445,16 +615,18 @@ begin
                        TProbe.StaticExtractPiJahr(s));
 
     fSatzNr := SuchePruefSatzLaufend(aPruefKey, aMsgReceiver);
-    if (fSatzNr > 0) and (fSatzNr < fFilesize(fPruef)) then
-    begin
+    if (fSatzNr > 0)
+    and (fSatzNr < fFilesize(fPruef))
+    then begin
       result := true;
       fPruefVzPtr := PruefVZ;
       exit;
     end;
 
     fSatzNr := SuchePruefSatzArchiv(aPruefKey, aMsgReceiver);
-    if (fSatzNr > 0) and (fSatzNr < fFilesize(fArPruef)) then
-    begin
+    if (fSatzNr > 0)
+    and (fSatzNr < fFilesize(fArPruef))
+    then begin
       Laufend := false;
       result := true;
       fPruefVzPtr := ArPruefVZ;
@@ -534,9 +706,59 @@ begin
   fLadisPruefsatz.BestGrenzen[Index] := Value;
 end;
 
+procedure TPruefsatz.SetDatei(Value: string);
+begin
+  fDatei := Value;
+end;
+
+procedure TPruefsatz.SetLadisPruefsatz(Value: PruefType);
+begin
+  fLadisPruefsatz := Value;
+end;
+
+procedure TPruefsatz.SetLadisTermin(Value: Integer);
+begin
+  fLadisTermin := Value;
+end;
+
+procedure TPruefsatz.SetLaufend(Value: Boolean);
+begin
+  fLaufend := Value;
+end;
+
 procedure TPruefsatz.SetMesswerte(Index: Integer; Value: TLadisMesswerte);
 begin
   fLadisPruefsatz.Messwert[Index] := Value;
+end;
+
+procedure TPruefsatz.SetMonatJahr(Value: Integer);
+begin
+  fMonatJahr := Value;
+end;
+
+procedure TPruefsatz.SetMsgReceiverHandle(Value: THandle);
+begin
+  fMsgReceiverHandle := Value;
+end;
+
+procedure TPruefsatz.SetNachuntersuchNr(Value: Integer);
+begin
+  fNachuntersuchNr := Value;
+end;
+
+procedure TPruefsatz.SetSatzNr(Value: Integer);
+begin
+  fSatzNr := Value;
+end;
+
+procedure TPruefsatz.SetWennDannNr(Value: Integer);
+begin
+  fWennDannNr := Value;
+end;
+
+procedure TPruefsatz.SetWurdeGeloescht(Value: Boolean);
+begin
+  fWurdeGeloescht := Value;
 end;
 
 class function TPruefsatz.StaticEvalAkkreditierung(const aAkkText: string): TAkkreditierStatus;

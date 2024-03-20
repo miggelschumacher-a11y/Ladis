@@ -209,13 +209,13 @@ type
     }
     procedure PruefeNeueWD(aProbe: ProbenType);
     function WertGeaendert(const aWert1, aWert2: variant): Boolean;
-    procedure DoVersand;
     procedure FuellePruefsatzlisteEx(aPruefSatzListe: TPruefsatzListe);
   protected
     procedure ExecutePrim; override;
   public
     constructor CreateEvalDB(aMessageType: LongWord; aMessageWin: THandle; aDevMode: Boolean; const aBenutzer: string; aBenutzerNr: integer; const aOutOrdner: string);
     destructor Destroy; override;
+    procedure DoVersand;
     class procedure AddPruefsatz(aPruefsatz: PruefType; aPruefsatzListe: TStringList; aAktion: TAktion; const aAnwender: string); static;
     class procedure AddPruefsatzEx(aPruefsatz: TPruefsatz); static;
     procedure FuellePruefsatzliste(aQuellListe: TStringList);
@@ -245,15 +245,19 @@ type
     delete from MesswertEx_V where Pi = @PI;
     }
     procedure DelProbe(const aPiNr, aLoeschWer: string);
+    procedure DoEvalProbe;
+    procedure DoEvalPruefSatz;
     property EvalDataList: TEvalDataList read fEvalDataList;
     property PbVersandListe: TPbVersandListe read fPbVersandListe write fPbVersandListe;
     property PbVersandManager: TPbVersandManager read fPbVersandManager;
+    property ArbeitPruefSatz: PruefType read fArbeitPruefSatz write fArbeitPruefSatz;
+    property ArbeitsProbe: ProbenType read fArbeitsProbe write fArbeitsProbe;
   end;
 
 implementation
 
 uses
-  uConvertDatum, Calls, uZusatzInfo, uProbeConst, dSyncDB, dDB, JclStrings;
+  uConvertDatum, Calls, uZusatzInfo, uProbeConst, dSyncDB, dDB, JclStrings, Math;
 
 { TEvalDB }
 
@@ -1077,6 +1081,15 @@ begin
                                                fConnection);
 end;
 
+procedure TEvalDB.DoEvalProbe;
+begin
+end;
+
+procedure TEvalDB.DoEvalPruefSatz;
+begin
+  EvalEinenDatensatz(ExecutePruefsatz);
+end;
+
 procedure TEvalDB.DoLoescheProbenPruefauftrag(aRecID: Integer);
 begin
   try
@@ -1739,18 +1752,36 @@ var
   // Zum evt. Erfassen des DruckZeitpunktes des PBS
   mAktion: TAktion;
   mProbe : TProbe;
+  mAnzahl: integer;
 begin
   mProbe := nil;
   mAktion := TAktion.akKeine;
   try
     try
       // Den Thread laufen lassen, bis keine neuen Daten mehr reinkommen.
-      while (fEvalDataList.Count > 0)
-      or (fPruefsatzliste.Count > 0)
+      while ((fEvalDataList.Count > 0)
+      or (fPruefsatzliste.Count > 0))
+//      and not Terminated
       do begin
         fInfo.Clear;
         mProbeGefunden := false;
         mPruefsatzGefunden := false;
+
+        if Terminated
+        then begin
+          mAnzahl := Math.Max(fEvalDataList.Count,fPruefsatzliste.Count);
+
+          if(mAnzahl = 0)
+          then SendMessage(Application.MainFormHandle,
+                           cWaitForThreadEnd,
+                           Integer(PChar(cHintergrundProzess +' -> Eine Analyse muss noch geprüft werden!')),
+                           0)
+          else SendMessage(Application.MainFormHandle,
+                           cWaitForThreadEnd,
+                           Integer(PChar(Format(cHintergrundProzess +' -> %d Analysen müssen noch geprüft werden!',[mAnzahl]))),
+                           0);
+        end;//if
+
         try
           // Damit keine Probleme auftreten, unbedingt sperren!
           // Siehe Methode "SyncDB"
@@ -1829,7 +1860,15 @@ begin
     finally
       // Thread anhalten.
       SuspendWork;
-    end;
+
+      if Terminated
+      then begin
+        SendMessage(Application.MainFormHandle,
+                         cWaitForThreadEnd,
+                         Integer(PChar('')),
+                         1);
+      end;//if
+    end;//finally
   except
     on E : Exception
     do SendMessage(Application.MainFormHandle,cOnErrorFromEvalDB,Integer(PChar('Fehler in Thread - TEvalDB -> '+E.Message)),0);
@@ -2473,7 +2512,6 @@ begin
     // Die Pruefsaetze aus dem Uebergabe-Parameter in die Pruefsatz-Liste des Threads kopieren.
     FuellePruefsatzliste(aEvalData.PruefListe);
     FuellePruefsatzlisteEx(aEvalData.PruefsatzListe);
-
     fPbVersandListe.AddRange(aEvalData.PbVersandListe);
   finally
     fLock.Release;

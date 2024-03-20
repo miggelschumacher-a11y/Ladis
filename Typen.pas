@@ -129,10 +129,13 @@ const MaxPruefAuftrag = 30;
       cRefreshWerPara                 = cOnVorblattAnalysenAuffrischen    + 1;                            // MS 15.12.2023
       cRefreshFixPara                 = cRefreshWerPara                   + 1;                            // MS 15.12.2023
       cRefreshVarPara                 = cRefreshFixPara                   + 1;                            // MS 18.12.2023
+      cCsvExport                      = cRefreshVarPara                   + 1;                            // MS 24.01.2024
+      cWaitForThreadEnd               = cCsvExport                        + 1;                            // MS 31.01.2024
 
       cErlaubteLager : array[0..2] of string[20] = ('gekühlt','gefroren','Raum-Temperatur');
       cStandardTerminTage     = 5;
       cMeldenBeiIT = 'Bitte melden Sie dieses der IT!';
+      cHintergrundProzess = 'Hintergrund-Prozess läuft noch';
       cGlimsImportProtokolle = 'GLIMS-Import-Protokolle';
       // MS 24.02.2021
       // Maximal-Index, des Wertes im Array fuer die Preise. Siehe uPrognose
@@ -144,6 +147,12 @@ const MaxPruefAuftrag = 30;
 type
   // MS 18.11.2022
   TDeleteFilePrc = reference to procedure(const aFilename: string);
+  // MS 05.01.2022
+  //Normalerweise werden die Meldungen auf dem Bildschirm ausgegeben.
+  //Wenn Ladis allerdings in einem Servertask läuft, darf dies nicht geschehen.
+  //Für verschiedene Betriebsmodi werden daher unterschiedliche Routinen verwendet.
+  //Siehe Probe4.pas
+  TMeldungFn = reference to procedure(aMeldung: TStringlist);
   // MS 24.02.2021
   // Bestimmt, ob ein SQL-Where-Parameter partial ("like"), oder die ersten X-Zeichen ,oder genau ("=") passen muss.
   TSqlWhereTyp = ( swtGenau, // "= 'abc'"
@@ -165,7 +174,8 @@ type
                ftWirkstoff,
                ftBruker,
                ftArfd,
-               ftZusatzInfo);
+               ftZusatzInfo,
+               ftPruefberichtCSV);
 
   TDateiTyp = ( PDF, XML);
   TInfoTyp = (Ok, Fehler);

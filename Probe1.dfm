@@ -11,6 +11,7 @@ object ProbeAuswahl: TProbeAuswahl
   Font.Height = -11
   Font.Name = 'MS Sans Serif'
   Font.Style = []
+  KeyPreview = True
   OldCreateOrder = True
   ShowHint = True
   OnActivate = FormActivate
@@ -18,6 +19,7 @@ object ProbeAuswahl: TProbeAuswahl
   OnCreate = JobEintragen
   OnKeyDown = MerkeKeyDown
   OnResize = FormResize
+  OnShortCut = FormShortCut
   PixelsPerInch = 96
   TextHeight = 13
   object TreeView: TTreeView
@@ -47,6 +49,7 @@ object ProbeAuswahl: TProbeAuswahl
     Width = 687
     Height = 33
     Align = alTop
+    BevelOuter = bvNone
     TabOrder = 1
     object HelpButton: TSpeedButton
       Left = 308
@@ -171,7 +174,7 @@ object ProbeAuswahl: TProbeAuswahl
       Top = 4
       Width = 49
       Height = 25
-      Hint = 'Proben per Scanner aufsuchen'
+      Hint = 'F2 --- Proben per Scanner aufsuchen'
       Caption = '&PI-Scan'
       TabOrder = 2
       OnClick = PIperScannersuchen1Click
@@ -201,7 +204,7 @@ object ProbeAuswahl: TProbeAuswahl
       Top = 4
       Width = 39
       Height = 25
-      Hint = 'PBs per Scanner abschlie'#223'en'
+      Hint = 'F3 --- PBs per Scanner abschlie'#223'en'
       Caption = '&Scan'
       TabOrder = 5
       OnClick = PBsperScannerabschliessen1Click

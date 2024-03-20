@@ -116,16 +116,16 @@ object ProbeData: TProbeData
     Left = 56
     Top = 16
   end
-  object prcD_Probe: TADOStoredProc
+  object prcIU_SafePA: TADOStoredProc
     Connection = Connection
-    ProcedureName = 'D_Probe'
+    ProcedureName = 'IU_SafePA'
     Parameters = <>
     Left = 304
     Top = 232
   end
-  object prcD_Pruef: TADOStoredProc
+  object prcD_SafePA: TADOStoredProc
     Connection = Connection
-    ProcedureName = 'D_Pruef'
+    ProcedureName = 'D_SafePA'
     Parameters = <>
     Left = 304
     Top = 288

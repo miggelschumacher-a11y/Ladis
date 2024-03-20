@@ -14,18 +14,25 @@ type
                         vbkHandel,
                         vbkSensorik,
                         vbkGefrierschrank,
-                        vbkHandelsanalytik
+                        vbkHandelsanalytik,
+                        vbkHandel_Peroxid,
+                        vbkHandel_Wasseraktivitaet,
+                        vbkHandel_Partikelgroeße,
+                        vbkHandel_Sulfit
                         );
 const
-  cVorblattKategorie: array[TVorblattKategorie] of string[15] =
+  cVorblattKategorie: array[TVorblattKategorie] of string[25] =
                            ('Ohne',
                             'Bio',
                             'Handel',
                             'Sensorik',
                             'Gefrierschrank',
-                            'Handelsanalytik'
+                            'Handelsanalytik',
+                            'Handel_Peroxid',
+                            'Handel_Wasseraktivität',
+                            'Handel_Partikelgröße',
+                            'Handel_Sulfit'
                         );
-
 type
 
   {{

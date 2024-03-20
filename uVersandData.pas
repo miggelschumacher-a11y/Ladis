@@ -64,6 +64,7 @@ type
     mtVersandMstNotizVorhanden: TSmallintField;
     mtVersandMstAlleNotizen: TBlobField;
     mtVersandMstVereinbarungen: TMemoField;
+    mtVersandMstFormularTyp: TSmallintField;
     procedure DataModuleCreate(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
     procedure mtVersandMstNewRecord(DataSet: TDataSet);
@@ -83,7 +84,7 @@ type
   private
     fPbVersandListe: TPbVersandListe;
   public
-    procedure FuelleDatasets(const aKomplettDatei: string; aKundeNr: Integer; const aKundeName: string; aStatus: TPbVersandStatus; aEigeneMail: Integer; aPI, aPbNr: LongWord; const aPbMitVersion: string; aAnalyse: Integer; const aAnalyseName, aBemerkungPbWesen: string; aOk: Integer; const aBemerkung: string; aUlfd: Integer; aGenehmigt: Boolean);
+    procedure FuelleDatasets(const aKomplettDatei: string; aKundeNr: Integer; const aKundeName: string; aStatus: TPbVersandStatus; aEigeneMail: Integer; aPI, aPbNr: LongWord; const aPbMitVersion: string; aAnalyse: Integer; const aAnalyseName, aBemerkungPbWesen: string; aOk: Integer; const aBemerkung: string; aUlfd: Integer; aGenehmigt: Boolean; aFormularTyp: TFormularTyp);
     procedure AddInVersandliste(aProbe: TProbe; aPruefsatzIndex: Integer; const aDatei, aPbVersion: string; aOk: Boolean; aFormularTyp: TFormularTyp);
     procedure SetAlleEigeneEmail(aStatus: Boolean);
     procedure SetAlleOk(aStatus: Boolean);
@@ -224,27 +225,35 @@ begin
   end;
 end;
 
-procedure TVersandData.FuelleDatasets(const aKomplettDatei: string; aKundeNr: Integer; const aKundeName: string; aStatus: TPbVersandStatus; aEigeneMail: Integer; aPI, aPbNr: LongWord; const aPbMitVersion: string; aAnalyse: Integer; const aAnalyseName, aBemerkungPbWesen: string; aOk: Integer; const aBemerkung: string; aUlfd: Integer; aGenehmigt: Boolean);
+procedure TVersandData.FuelleDatasets(const aKomplettDatei: string; aKundeNr: Integer; const aKundeName: string; aStatus: TPbVersandStatus; aEigeneMail: Integer; aPI, aPbNr: LongWord; const aPbMitVersion: string; aAnalyse: Integer; const aAnalyseName, aBemerkungPbWesen: string; aOk: Integer; const aBemerkung: string; aUlfd: Integer; aGenehmigt: Boolean; aFormularTyp: TFormularTyp);
 var
   mPng : TPngImage;
   mImageStream : TMemoryStream;
+  mMustCount: Boolean;
 begin
-  if not mtVersandMst.Locate('Datei',aKomplettDatei,[]) then begin
-    mtVersandMst.Insert;
-    mtVersandMst['Datei'] := aKomplettDatei;
-    mtVersandMst['NurDateiname'] := TPath.GetFileName(aKomplettDatei);
-    mtVersandMst['KundeNr'] := aKundeNr;
-    mtVersandMst['KundeName'] := aKundeName;
-    mtVersandMst['VersandStatus'] := Integer(aStatus);
-    mtVersandMst['Ok'] := aOk;
-    mtVersandMst['EigeneEmail'] := aEigeneMail;
-    mtVersandMst.Post;
-  end;
+  mMustCount := false;
+
+  if not mtVersandMst.Locate('Datei',aKomplettDatei,[])
+  then mtVersandMst.Insert
+  else mtVersandMst.Edit;
+
+  mtVersandMst['Datei'] := aKomplettDatei;
+  mtVersandMst['NurDateiname'] := TPath.GetFileName(aKomplettDatei);
+  mtVersandMst['KundeNr'] := aKundeNr;
+  mtVersandMst['KundeName'] := aKundeName;
+  mtVersandMst['VersandStatus'] := Integer(aStatus);
+  mtVersandMst['Ok'] := aOk;
+  mtVersandMst['EigeneEmail'] := aEigeneMail;
+  mtVersandMst['FormularTyp'] := aFormularTyp;
+  mtVersandMst.Post;
 
   if(mtVersandDtl.Locate('PbMitVersion',aPbMitVersion,[]))
-  then exit;
+  then mtVersandDtl.edit
+  else begin
+    mtVersandDtl.insert;
+    mMustCount := true;
+  end;
 
-  mtVersandDtl.Insert();
   mtVersandDtl['MasterRef'] := mtVersandMstID.AsInteger;
   mtVersandDtl['PI'] := aPI;
   mtVersandDtl['PB'] := aPbNr;
@@ -272,9 +281,13 @@ begin
 //  end;
 
   mtVersandDtl.Post;
-  mtVersandMst.Edit;
-  mtVersandMst['AnzPB'] := mtVersandMstAnzPB.AsInteger + 1;
-  mtVersandMst.Post;
+
+  if mMustCount
+  then begin
+    mtVersandMst.Edit;
+    mtVersandMst['AnzPB'] := mtVersandMstAnzPB.AsInteger + 1;
+    mtVersandMst.Post;
+  end;//if
 end;
 
 procedure TVersandData.mtVersandDtlCalcFields(DataSet: TDataSet);
@@ -401,38 +414,65 @@ end;
 
 procedure TVersandData.VersandlisteToDataset;
 var
-  I: Integer;
+  I,j: Integer;
   mPbVersand : TPbVersand;
   mAnalyseNr: integer;
+  mPbListe: TStringList;
+  mFindList: TPbVersandListe;
 begin
-  mtVersandMst.EmptyDataSet;
-  mtVersandDtl.EmptyDataSet;
-  fPbVersandListe.SortDatei;
-  for I := 0 to fPbVersandListe.Count-1
-  do begin
-    mPbVersand := TPbVersand(fPbVersandListe[i]);
+//  mtVersandMst.EmptyDataSet;
+//  mtVersandDtl.EmptyDataSet;
+  mFindList:= TPbVersandListe.Create;
+  mPbListe:= TStringList.Create;
+  try
+    mPbListe.Sorted := true;
+    mPbListe.Duplicates := TDuplicates.dupIgnore;
 
-    if not TryStrToInt(mPbVersand.Analyse, mAnalyseNr)
-    then raise EVersandData.CreateFmt('TVersandData.VersandlisteToDataset-> Datei "%s" --- Analysen-Nr. "%s" ist ungültig!',[mPbVersand.Datei,mPbVersand.Analyse]);
+    for i := 0 to fPbVersandListe.Count-1
+    do begin
+      mPbVersand := TPbVersand(fPbVersandListe[i]);
+      mPbListe.Add(mPbVersand.PbMitVersion);
+    end; //for
 
-    FuelleDatasets(mPbVersand.Datei,
-                   mPbVersand.KundeNr,
-                   mPbVersand.KundeName,
-                   mPbVersand.Status,
-                   Integer(mPbVersand.EigeneMail),
-                   mPbVersand.PI,
-                   mPbVersand.PB,
-                   mPbVersand.PbMitVersion,
-                   mAnalyseNr,
-                   mPbVersand.AnalyseName,
-                   mPbVersand.BemerkungPbWesen,
-                   Integer(mPbVersand.Ok),
-                   mPbVersand.Bemerkung,
-                   mPbVersand.ULfd,
-                   mPbVersand.Genehmigt
-                   );
-    mPbVersand.DataRowID := mtVersandMstID.AsInteger;
-  end; //for
+    for i := 0 to mPbListe.Count-1
+    do begin
+      mFindList.Clear;
+
+      if not fPbVersandListe.FindPB(mPbListe[i], mFindList)
+      then Continue;
+
+      mFindList.SortPbFormularTypDatei;
+      for j := mFindList.Count-1 downto 0
+      do begin
+        mPbVersand := TPbVersand(mFindList[j]);
+
+        if not TryStrToInt(mPbVersand.Analyse, mAnalyseNr)
+        then raise EVersandData.CreateFmt('TVersandData.VersandlisteToDataset-> Datei "%s" --- Analysen-Nr. "%s" ist ungültig!',[mPbVersand.Datei,mPbVersand.Analyse]);
+
+        FuelleDatasets(mPbVersand.Datei,
+                       mPbVersand.KundeNr,
+                       mPbVersand.KundeName,
+                       mPbVersand.Status,
+                       Integer(mPbVersand.EigeneMail),
+                       mPbVersand.PI,
+                       mPbVersand.PB,
+                       mPbVersand.PbMitVersion,
+                       mAnalyseNr,
+                       mPbVersand.AnalyseName,
+                       mPbVersand.BemerkungPbWesen,
+                       Integer(mPbVersand.Ok),
+                       mPbVersand.Bemerkung,
+                       mPbVersand.ULfd,
+                       mPbVersand.Genehmigt,
+                       mPbVersand.FormularTyp
+                       );
+        mPbVersand.DataRowID := mtVersandMstID.AsInteger;
+      end; //for
+    end; //for
+  finally
+    mPbListe.Free;
+    mFindList.Free;
+  end;
 end;
 
 
@@ -442,6 +482,8 @@ end;
 {$R *.dfm}
 
 end.
+
+
 
 
 

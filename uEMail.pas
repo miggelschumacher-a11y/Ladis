@@ -46,11 +46,25 @@ type
                        // Sollte nur intern versendet werden!
                 VersandBCC, // Blind-Copy für den Versand.
                 LafaktuImport,
-                VisioImport
+                VisioImport,
+                OhneBefund
               );
   public
     const
-      cEmailTyp: array[TEmailTyp] of string[30] = ('Versand an Kunde', 'Versand-Intern', 'FTP an Kunde', 'PB-Versand', 'AnHeristoKunde', 'ParaCheckFehler', 'Prognose', 'ImportVonGLIMS', 'Bruker', 'Versand-BCC', 'Lafaktu-Import', 'Visio-Import' );
+      cEmailTyp: array[TEmailTyp] of string[30] = (
+        'Versand an Kunde',
+        'Versand-Intern',
+        'FTP an Kunde',
+        'PB-Versand',
+        'AnHeristoKunde',
+        'ParaCheckFehler',
+        'Prognose',
+        'ImportVonGLIMS',
+        'Bruker',
+        'Versand-BCC',
+        'Lafaktu-Import',
+        'Visio-Import',
+        'OhneBefund' );
       cOrderBy = 'orderby';
       cParaAktiv = 'AKTIV';
       cParaEmailAdresse = 'EMAIL_ADRESSE';

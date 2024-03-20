@@ -331,6 +331,7 @@ end;
 function TLadisDB.IU_Pruef(aPruefsatz: TPruefsatz; aProbeID, aKundeNummer: Integer; const aFirma, aAnalysenName: string): Integer;
 var
   mPI64 : int64;
+  mLadisPruefSatz: PruefType;
 begin
   mPi64 := StrToInt64(TProbe.Static_GetPI(aPruefsatz.LadisPruefsatz.PIDat,aPruefsatz.LadisPruefsatz.PILfd));
   if(mtPruef.Locate('PI;Ulfd', VarArrayOf([mPI64,aPruefsatz.LadisPruefsatz.ULfd]),[]))
@@ -373,7 +374,9 @@ begin
   mtPruef['ErgebnisTextNrArr3'] := aPruefsatz.LadisPruefsatz.ErgebnisTextNrArr[3];
   mtPruef['ErgebnisTextNrArr4'] := aPruefsatz.LadisPruefsatz.ErgebnisTextNrArr[4];
   mtPruef['ErgebnisTextNrArr5'] := aPruefsatz.LadisPruefsatz.ErgebnisTextNrArr[5];
-  TExportToSqlDB_Data.SetTextField(mtPruef.FieldByName('Historie'),aPruefsatz.LadisPruefsatz.Historie);
+  mLadisPruefSatz := aPruefsatz.LadisPruefsatz;
+  TExportToSqlDB_Data.SetTextField(mtPruef.FieldByName('Historie'),mLadisPruefSatz.Historie);
+  aPruefsatz.LadisPruefsatz := mLadisPruefSatz;
   mtPruef['PBGenehmigungGenehmigt'] := aPruefsatz.LadisPruefsatz.PBGenehmigung.Genehmigt;
   mtPruef['PBGenehmigungWer'] := aPruefsatz.LadisPruefsatz.PBGenehmigung.Wer;
   mtPruef['PBGenehmigungDat'] := aPruefsatz.LadisPruefsatz.PBGenehmigung.Dat;
