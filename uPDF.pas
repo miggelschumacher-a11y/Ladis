@@ -409,33 +409,34 @@ begin
       SendMessage(Application.MainFormHandle,cOnProgressbar,Integer(TProgressbarAction.pbaStart),Integer(mProgressbarData));
     end;
 
-    if aListeLeeren then
-      aPiListe.Clear;
+    if aListeLeeren
+    then aPiListe.Clear;
 
-    if Abgebrochen then
-      exit;
+    if Abgebrochen
+    then exit;
 
     mSearch := gtPDFDoc.SearchFirst('PI', [stCaseSensitive]);
-    if MitInfo then
-      mProgressbarData.UntenText := 'Suche PI';
+    if MitInfo
+    then mProgressbarData.UntenText := 'Suche PI';
+
     repeat
-      if MitInfo then
-        SendMessage(Application.MainFormHandle,cOnProgressbar,Integer(TProgressbarAction.pbaProgress),Integer(mProgressbarData));
+      if MitInfo
+      then SendMessage(Application.MainFormHandle,cOnProgressbar,Integer(TProgressbarAction.pbaProgress),Integer(mProgressbarData));
       // Wurde der Suchbegriff gefunden?
-      if not Assigned(mSearch) then
+      if not Assigned(mSearch)
         // Der Suchbegriff wurde nicht gefunden.
         // Abbruch
-        break;
+      then break;
       // Der Suchbegriff wurde gefunden.
-      if Abgebrochen then
-        exit;
+      if Abgebrochen
+      then exit;
 
       // Die PI in den Pruefberichten (egal in welcher Sprache) hat dieses Format: PIXXXXXXXXXX
        s := JclStrings.StrRemoveChars(StrAfter('PI', mSearch.Line), [' ']);
-       if StrIsDigit(s) and (Length(s) = 10) then begin
-         aPiListe.Add(s);
-//         break;
-       end;
+       if StrIsDigit(s)
+       and (Length(s) = 10)
+       then aPiListe.Add(s);
+
        mSearch := gtPDFDoc.SearchNext(mSearch);
     until not Assigned(mSearch);
   finally

@@ -2447,10 +2447,10 @@ begin
     if (mPbListe.Count = 0)
     then raise EPbVersandManager.CreateFmt('Konnte in Datei "%s" keine PB-Nummern finden!', [aDatei]);
 
-    if(mPiListe.Count <= 0)
-    or not(TryStrToInt64(mPiListe[0], mPiNummer))
-    or (mPiNummer = 0)
-    then raise EPbVersandManager.CreateFmt('Konnte in Datei "%s" keine PI-Nummern finden!', [aDatei]);
+//    if(mPiListe.Count <= 0)
+//    or not(TryStrToInt64(mPiListe[0], mPiNummer))
+//    or (mPiNummer = 0)
+//    then raise EPbVersandManager.CreateFmt('Konnte in Datei "%s" keine PI-Nummern finden!', [aDatei]);
 
     for j := 0 to mPbListe.Count - 1
     do begin
@@ -2465,8 +2465,11 @@ begin
       if (mKundeNr = 0)
       then raise EPbVersandManager.CreateFmt('Datei "%s" --- Keine Kunden-Nummer!',[aDatei]);
 
-      KopiereInOutOrdner(aDatei);
+      if not SyncData.LadePerPruefberichtNr(mPbNummer)
+      then raise EPbVersandManager.CreateFmt('Datei "%s" --- Konnte keine PI-Nummern für PB%s finden!', [aDatei,IntToStr(mPbNummer)]);
 
+      mPiNummer := SyncData.qrAuftraege.FieldByName('PiNr').AsLargeInt;
+      KopiereInOutOrdner(aDatei);
       mVersion.PbVersion := Copy(mPbListe[j], 11, Length(mPbListe[j]));
       try
         fVersandData.PbVersandListe.Add(
@@ -2811,9 +2814,9 @@ begin
     if (aPbListe.Count = 0)
     then raise EPbVersandManager.CreateFmt(cErrorPrefix + 'Datei "%s" --- Keine PB-Nummer gefunden!',[TPath.GetFileName(aDatei)]);
     // PI
-    mPDFdm.ExtractPI(aPiListe, aDateiIndex, aDateiAnz);
-    if (aPiListe.Count = 0)
-    then raise EPbVersandManager.CreateFmt(cErrorPrefix + 'Datei "%s" --- Keine PI-Nummer gefunden!',[TPath.GetFileName(aDatei)]);
+//    mPDFdm.ExtractPI(aPiListe, aDateiIndex, aDateiAnz);
+//    if (aPiListe.Count = 0)
+//    then raise EPbVersandManager.CreateFmt(cErrorPrefix + 'Datei "%s" --- Keine PI-Nummer gefunden!',[TPath.GetFileName(aDatei)]);
     // Kunde
     mPDFdm.ExtractKundeNr(aDateiIndex, aDateiAnz, mKundeNr);
     if not(TryStrToInt(mKundeNr, aKundeNr))
@@ -3987,7 +3990,6 @@ var
   mVersandCheckList: TVersandCheckList;
   mOk: Boolean;
   mVersion: TVersion;
-  mSyncData: TSyncData;
   mNotizVorhanden: Boolean;
 begin
   mOk := True;
@@ -3995,7 +3997,6 @@ begin
   mProbe := TProbe.Create();
   mVersion:= TVersion.Create;
   mVersandCheckList:= TVersandCheckList.Create;
-  mSyncData:= TSyncData.Create(nil);
   try
     mAlleGenehmigtInDatei := false;
     aAnalyseDataset.First;
@@ -4044,18 +4045,25 @@ begin
                                  // Prüfen, ob die Genehmigungen im Portal geündert wurden.
                                  mLadisProbe := aProbe.LadisProbe;
 //                                 Es ist möglich, dass die Routine "StaticGenehmigungPruefAuftraege" mehrfach mit den gleichen Parametern aufgerufen wird.
-//                                 Das bedeutet, dass die gleichen Datensütze aus der Datenbank mehrfach geladen geladen werden mÃ¼ssen.
+//                                 Das bedeutet, dass die gleichen Datensütze aus der Datenbank mehrfach geladen geladen werden müssen.
 //                                 Daher muss der Parameter "aResetChangeStatus" auf false gesetzt werden.
 //                                 Damit wird sichergestellt, dass die Daten aus der Datenbank auch mehr als einmal geladen werden können.
 //                                 Sonst funktioniert das Prüfen der Genehmigungen mit den gleichen Parametern nur beim ersten Aufruf.
-                                   { TODO -cVersand : Code so ündern, dass die Routine nur noch einmal aufgerufen wird }
-                                 TSyncData.StaticGenehmigungPruefAuftraege(aProbe.SatzNr,
-                                                                           aProbe.MonatJahr,
-                                                                           mLadisProbe,
-                                                                           [TGenehmigungAenderStatus.genNichtGenehmigt,TGenehmigungAenderStatus.genGenehmigt],
-                                                                           true, // aResetChangeStatus
-                                                                           aAnalyseDataset.FieldByname('Ulfd').AsInteger
-                                                                           );
+                                   { TODO -cVersand : Code so ändern, dass die Routine nur noch einmal aufgerufen wird }
+                                 SyncData.ProbenSatzNr := aProbe.SatzNr;
+                                 SyncData.ProbeMonatJahr:= aProbe.MonatJahr;
+                                 SyncData.GenehmigungPruefAuftraege(mLadisProbe,
+                                                                    [TGenehmigungAenderStatus.genNichtGenehmigt,TGenehmigungAenderStatus.genGenehmigt],
+                                                                    true, // aResetChangeStatus
+                                                                    aAnalyseDataset.FieldByname('Ulfd').AsInteger);
+//                                 TSyncData.StaticGenehmigungPruefAuftraege(aProbe.SatzNr,
+//                                                                           aProbe.MonatJahr,
+//                                                                           mLadisProbe,
+//                                                                           ,
+//
+//                                                                           aAnalyseDataset.FieldByname('Ulfd').AsInteger
+//                                                                           );
+
                                  aProbe.LadisProbe := mLadisProbe;
                                  result := aProbe.Genehmigt(aAnalyseDataset.FieldByname('Ulfd').AsInteger);
                                end,
@@ -4097,8 +4105,8 @@ begin
       aAnalyseDataset.Edit;
       mVersion.PbVersion := aAnalyseDataset.FieldByName('PbVersion').AsString;
 
-      if mSyncData.LadePerPruefberichtNr(aAnalyseDataset.FieldByName('PB').AsLargeint,mVersion.PbVersionInt)
-      then aAnalyseDataset.FieldByName('PortalBemerkung').AsString := mSyncData.qrAuftraege.FieldByName('KommentareVSTool').AsString
+      if SyncData.LadePerPruefberichtNr(aAnalyseDataset.FieldByName('PB').AsLargeint,mVersion.PbVersionInt)
+      then aAnalyseDataset.FieldByName('PortalBemerkung').AsString := SyncData.qrAuftraege.FieldByName('KommentareVSTool').AsString
       else aAnalyseDataset.FieldByName('PortalBemerkung').AsString := '';
 
       if not mNotizVorhanden
@@ -4121,7 +4129,6 @@ begin
       aAnalyseDataset.Next;
     end;//while
   finally
-    mSyncData.Free;
     mVersion.Free;
     mVersandCheckList.Free;
     mProbe.Free;
@@ -4179,7 +4186,7 @@ begin
             if aCheckEinenVersandFn(mProbe, mPtrVersandCheck, mPbNrText)
             then begin
               // Die Probe konnte per PB-Nr geladen werden.
-              // Vermerk fÃ¼r das Prüfen des Ladens per PB-Nr in Versand-Check eintragen.
+              // Vermerk für das Prüfen des Ladens per PB-Nr in Versand-Check eintragen.
               mPtrVersandCheck.VersandCheckListe.add(fhlPIperPBladen);
 
               // Jetzt die Genehmigung prüfen.
