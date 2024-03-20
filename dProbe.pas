@@ -29,6 +29,7 @@ type
     procedure PrepPruefWherePbMitVersion;
     procedure PrepPruefWherePI;
     procedure PrepPruefWhereUlfd;
+
   public
     aAfterDelDup: TAfterDelDup;
     aAbDatum: TDateTime;
