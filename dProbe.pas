@@ -48,11 +48,7 @@ type
     procedure PrepPruefWherePbMitVersion;
     procedure PrepPruefWherePI;
     procedure PrepPruefWhereUlfd;
-<<<<<<< HEAD
     function LadePruef(const aPI: string; aUlfd: Integer; const aPbMitVersion: string): Boolean;
-=======
-
->>>>>>> Arbeit
   public
     procedure LoescheProbenDuplikate(aAbDatum: TDateTime; aAfterDelDup: TAfterDelDup = nil);
     procedure LoescheProbePruefauftragDuplikate(aAbDatum: TDateTime; aAfterDelDup: TAfterDelDup = nil);
