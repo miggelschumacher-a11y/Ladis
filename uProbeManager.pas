@@ -540,7 +540,7 @@ begin
 
     // Lade Daten mit der PA-Nr und der Kunden-Nr
     if ((mPaKundeListe.Count > 0)
-    and fProbeData.LadePA_PK(IProbenAnalysePA(mPaKundeListe.First).CmpPA,aKundeNr))
+    and fProbeData.LadePA_PK(TProbenAnalysePA(mPaKundeListe.First).CmpPA,aKundeNr))
     then begin
       // Es gibt schon einen Eintrag mit der PaNr und der KundenNr
       if((mPaKundeListe.Count > 0)
