@@ -2,7 +2,7 @@ unit uProbeManager;
 
 interface
 
-uses uLadisDB, uProbe, JvDataSource, uPruefsatz, uKunde, uAnalyse, Classes,dProbe,
+uses uLadisDB, uProbe, JvDataSource, uPruefsatz, uKunde, uAnalyse, Classes,dProbe, dSyncDB,
      uFehlerForm, uFehler, JvDBUltimGrid, Vcl.DBGrids, uException, uLadisProgressForm, uProbenAnalysePA ;
 
 type
@@ -49,6 +49,7 @@ type
       der in Ladis gelöscht wurden.
       }
       fGeloeschtePruefsaetze: TStringList;
+      fSyncData: TSyncData;
     procedure SetAbbruch(Value: Boolean);
     procedure PruefsatzToMemTable(aPruefsatz: TPruefsatz; aRefToProbe: Integer = 0);
     procedure LadeEinenPruefauftragPrim(const aPI: string; aUlfd: Integer);
@@ -95,6 +96,7 @@ type
     procedure CopyPA_DB_ID(aQuellPA_ProbenanalysenListe, aZielPA_ProbenanalysenListe: TProbenAnalysePA_Liste);
     procedure SetPA_DB_ID(aPA_ProbenanalysenListe: TProbenAnalysePA_Liste); overload;
     procedure SetPA_DB_ID(aPA_ProbenanalysenListe: TProbenAnalysePA_Liste; aPI: int64; aSorted: Boolean = true); overload;
+    function IstGenehmigt(aPI: int64; aUlfd: Integer; const aPB: string): Boolean;
     property LadisDB: TLadisDB read fLadisDB;
     property ProbenListe: TProbenListe read fProbenListe;
     property PruefsatzListe: TPruefsatzListe read fPruefsatzListe;
@@ -105,6 +107,7 @@ type
     property FehlerForm: TFehlerForm read fInfoForm;
     property ProbeManagerFehler: IFehler read fProbeManagerInfo;
     property ProtokollOrdner: string read GetProtokollOrdner;
+    property SyncData: TSyncData read fSyncData write fSyncData;
   end;
 
 implementation
@@ -152,6 +155,8 @@ constructor TProbeManager.Create;
 begin
   inherited Create;
   fLadisDB := TLadisDB.Create(nil);
+  fSyncData := TSyncData.Create(nil);
+
   fProbenListe := TProbenListe.Create();
   fPruefsatzListe := TPruefsatzListe.Create();
   fKundenListe := TKundenListe.Create();
@@ -173,6 +178,7 @@ end;
 
 destructor TProbeManager.Destroy;
 begin
+  FreeAndNil(fSyncData);
   FreeAndNil(fGeloeschtePruefsaetze);
   FreeAndNil(fGeloeschteProben);
   FreeAndNil(fCmpProtokoll);
@@ -1138,6 +1144,75 @@ end;
 function TProbeManager.GetProtokollOrdner: string;
 begin
   result := IncludeTrailingPathDelimiter(IncludeTrailingPathDelimiter(NormDirVz) + 'Repair-Protokolle');
+end;
+
+function TProbeManager.IstGenehmigt(aPI: int64; aUlfd: Integer; const aPB: string): Boolean;
+var
+  mVersion: TVersion;
+  mCmpPB: Int64;
+  mGefunden: Boolean;
+  mFehler: TStringlist;
+begin
+  result := false;
+  mGefunden := false;
+  mFehler:= TStringlist.Create;
+  mVersion:= TVersion.Create;
+  try
+    mVersion.PbVersion := TProbenAnalyse.StaticGetVersion(aPB);
+    if SyncData.LadePerPruefberichtNr(TProbenAnalyse.StaticGetPB(aPB),mVersion.PbVersionInt)
+    then begin
+      mGefunden := true;
+      if(SyncData.qrAuftraege.FieldByName('PiNr').AsLargeInt = aPI)
+      and(SyncData.qrAuftraege.FieldByName('P_ULfd').AsInteger = aUlfd)
+      then begin
+        result := (SyncData.qrAuftraege.FieldByname('Status').AsInteger = 1);
+      //  exit;
+      end;//if
+      mFehler.Add('');
+      mFehler.Add(Format('Beim Laden mit PB-Nr "%s" wurde PI%s mit Ulfd %d in der DB gefunden.',
+                         [aPB,
+                          SyncData.qrAuftraege.FieldByName('PiNr').AsString,
+                          SyncData.qrAuftraege.FieldByName('P_ULfd').AsInteger
+                         ]));
+      mFehler.Add(Format('PI%s und Ulfd %d wären korrekt.', [IntToStr(aPI), aUlfd]));
+      mFehler.Add('');
+    end;//if
+
+    if SyncData.LadePerUlfd(aPI,aUlfd)
+    then begin
+      mGefunden := true;
+      mCmpPB := TProbenAnalyse.StaticGetPB(aPB);
+      if(   (mCmpPB = SyncData.qrAuftraege.FieldByname('PbNr').AsLargeInt)
+         and(mVersion.PbVersionInt = SyncData.qrAuftraege.FieldByname('PbKorrNr').AsInteger))
+      then begin
+        result := (SyncData.qrAuftraege.FieldByname('Status').AsInteger = 1);
+        exit;
+      end;//if
+      mFehler.Add(Format('Beim Laden mit PI "%s" und Ulfd %d wurde PB "%s" in der DB gefunden',
+                        [IntToStr(aPI),
+                         aUlfd,
+                         SyncData.qrAuftraege.FieldByName('PbNr').AsString]));
+      mFehler.Add(Format('PB "%S" wäre korrekt.', [aPB]));
+      mFehler.Add('');
+    end;
+
+
+    if not mGefunden
+    then begin
+      mFehler.Add('');
+      mFehler.Add('Der Datensatz zum Prüfen der Genehmigung existiert nicht in der DB-View "wpbverlauf_v"');
+      mFehler.Add(Format('Weder mit den Parametern PI = %s Ulfd = %d noch mit dem Parameter PB = %s konnte ein Datensatz gefunden werden!',[IntToStr(aPI),aUlfd,aPB]));
+      mFehler.Add('');
+    end;//if
+
+    mFehler.Insert(0,'Fehler beim Prüfen der Genehmigung!');
+    mFehler.Add(cMeldenBeiIT);
+    mFehler.Add('TProbeManager.IstGenehmigt');
+    raise EGenehmigung.Create(mFehler.Text);
+  finally
+    mFehler.Free;
+    mVersion.Free;
+  end;
 end;
 
 procedure TProbeManager.LadeEinenPruefauftrag(const aPI: string; aUlfd: Integer);

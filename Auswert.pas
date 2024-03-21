@@ -207,7 +207,7 @@ uses  Messages, SysUtils, FileCtrl, Dialogs,Math,dC13,System.Generics.Collection
       uPruefPara, uPruefsatz, uAnalyse, uKunde, uDocuwareTyp, uDocuware, uDocuwarePara, uZusatzInfo, uNummernliste, uKundeEx, uAnalysenManager,
   uProbe, uException, uMesswertExDB, uMesswertEx, uAnalyseDB, JclStrings, dKonfig,
   dMethode, uMethode, uMethodenManager, uPbVersandManager, uPbVersandDB,uPruefsatzPara,uParameterDB,
-  PDFCreator_TLB, dDB, uConvertDatum, uExport, uExportCSV;
+  PDFCreator_TLB, dDB, uConvertDatum, uExport, uExportCSV, dSyncDB;
 
 const
   cMaxWertFloatFormat = '0.#####';

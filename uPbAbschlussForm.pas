@@ -141,14 +141,19 @@ begin
 //           or aVersandManager.SyncData.LadePerUlfd(aVersandManager.VersandDatasetDB.FieldByname('PI').AsLargeInt,
 //                                                   aVersandManager.VersandDatasetDB.FieldByname('Ulfd').AsInteger))
 
-           if(aVersandManager.SyncData.LadePerUlfd(aVersandManager.VersandDatasetDB.FieldByname('PI').AsLargeInt,
-                                                   aVersandManager.VersandDatasetDB.FieldByname('Ulfd').AsInteger))
-           // Die Daten aus dem Portal konnten geladen werden.
-           // Den Genehmigungs-Status aus dem Portal zurückgeben.
-           then result := (aVersandManager.SyncData.qrAuftraege.FieldByname('Status').AsInteger = 1)
-           // Die Daten aus dem Portal konnten nicht geladen werden.
-           // Den Genehmigungs-Status aus den Prüfaufträgen der Ladis-Probe zurückgeben.
-           else result := aProbe.Genehmigt(aVersandManager.VersandDatasetDB.FieldByname('Ulfd').AsInteger);
+             result := aVersandManager.ProbeManager.IstGenehmigt(aVersandManager.VersandDatasetDB.FieldByname('PI').AsLargeInt,
+                                                                 aVersandManager.VersandDatasetDB.FieldByname('Ulfd').AsInteger,
+                                                                 aVersandManager.VersandDatasetDB.FieldByname('PB').AsString);
+
+
+//           if(aVersandManager.SyncData.LadePerUlfd(aVersandManager.VersandDatasetDB.FieldByname('PI').AsLargeInt,
+//                                                   aVersandManager.VersandDatasetDB.FieldByname('Ulfd').AsInteger))
+//           // Die Daten aus dem Portal konnten geladen werden.
+//           // Den Genehmigungs-Status aus dem Portal zurückgeben.
+//           then result := (aVersandManager.SyncData.qrAuftraege.FieldByname('Status').AsInteger = 1)
+//           // Die Daten aus dem Portal konnten nicht geladen werden.
+//           // Den Genehmigungs-Status aus den Prüfaufträgen der Ladis-Probe zurückgeben.
+//           else result := aProbe.Genehmigt(aVersandManager.VersandDatasetDB.FieldByname('Ulfd').AsInteger);
 
            if aVersandManager.VersandData.mtVersandMst.Locate('NurDateiName',aVersandManager.VersandDatasetDB.FieldByname('NurDatei').AsString, [])
            then begin

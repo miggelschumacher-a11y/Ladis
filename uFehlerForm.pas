@@ -6,7 +6,7 @@ uses
   Winapi.Windows, Winapi.Messages, System.SysUtils, System.Variants, System.Classes, Vcl.Graphics,
   Vcl.Controls, Vcl.Forms, Vcl.Dialogs, Vcl.ExtCtrls, JvExExtCtrls, JvExtComponent,
   JvPanel, Vcl.Grids, Vcl.DBGrids, JvExDBGrids, JvDBGrid, JvDBUltimGrid, Data.DB, JvDataSource,
-  Vcl.DBCtrls, JvDBControls, Vcl.StdCtrls, uFehler, Vcl.Menus, Typen;
+  Vcl.DBCtrls, JvDBControls, Vcl.StdCtrls, uFehler, Vcl.Menus, Typen, JvSplitter;
 
 type
   TFehlerForm = class(TForm)
@@ -28,6 +28,7 @@ type
       mnExtra01: TMenuItem;
       mnOeffneAnalyse: TMenuItem;
       mnOeffneKunde: TMenuItem;
+    JvSplitter1: TJvSplitter;
     procedure grdFehlerDrawColumnCell(Sender: TObject; const Rect: TRect; DataCol: Integer; Column: TColumn; State: TGridDrawState);
     function grdFehlerCheckIfBooleanField(Grid: TJvDBGrid; Field: TField; var StringForTrue, StringForFalse: string): Boolean;
     procedure srcFehlerActiveChanged(Sender: TObject);

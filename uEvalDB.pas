@@ -1433,16 +1433,16 @@ begin
       fLock.Release;
     end;
 
-    ProbeManager.DoProbenAnalysenPA(mPA_ProbenAnalyseListe,
-                                    mPA_CmpProbenAnalyseListe,
-                                    mPA_DelProbenanalysenListe,
-                                    // fPA_RueckstellListe wird in der Routine evtl. neu gefüllt
-                                    fPA_RueckstellListe,
-                                    fBenutzernr);
-    SendMessage(fArbeitsEvalData.MessageWinPA,
-                cPA_ProbenAnalysen,
-                Integer(mPA_ProbenAnalyseListe),
-                0);
+//    ProbeManager.DoProbenAnalysenPA(mPA_ProbenAnalyseListe,
+//                                    mPA_CmpProbenAnalyseListe,
+//                                    mPA_DelProbenanalysenListe,
+//                                    // fPA_RueckstellListe wird in der Routine evtl. neu gefüllt
+//                                    fPA_RueckstellListe,
+//                                    fBenutzernr);
+//    SendMessage(fArbeitsEvalData.MessageWinPA,
+//                cPA_ProbenAnalysen,
+//                Integer(mPA_ProbenAnalyseListe),
+//                0);
   finally
     mPA_DelProbenanalysenListe.Clear;
     mPA_ProbenanalyseListe.Free;

@@ -29,19 +29,29 @@ object FehlerForm: TFehlerForm
     Align = alClient
     BevelOuter = bvNone
     TabOrder = 0
+    object JvSplitter1: TJvSplitter
+      Left = 0
+      Top = 393
+      Width = 1317
+      Height = 5
+      Cursor = crVSplit
+      Align = alBottom
+      ExplicitTop = 395
+    end
     object JvPanel2: TJvPanel
       Left = 0
       Top = 0
       Width = 1317
-      Height = 398
+      Height = 393
       Align = alClient
       BevelOuter = bvNone
       TabOrder = 0
+      ExplicitHeight = 398
       object grdFehler: TJvDBUltimGrid
         Left = 0
         Top = 0
         Width = 1317
-        Height = 373
+        Height = 368
         Align = alClient
         BorderStyle = bsNone
         DataSource = srcFehler
@@ -158,7 +168,7 @@ object FehlerForm: TFehlerForm
       end
       object JvDBNavigator1: TJvDBNavigator
         Left = 0
-        Top = 373
+        Top = 368
         Width = 1317
         Height = 25
         DataSource = srcFehler
@@ -166,6 +176,7 @@ object FehlerForm: TFehlerForm
         Align = alBottom
         Kind = dbnHorizontal
         TabOrder = 1
+        ExplicitTop = 373
       end
     end
     object JvPanel3: TJvPanel
@@ -189,6 +200,7 @@ object FehlerForm: TFehlerForm
         DataField = 'FehlerText'
         DataSource = srcFehler
         ReadOnly = True
+        ScrollBars = ssBoth
         TabOrder = 0
       end
     end

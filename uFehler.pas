@@ -50,25 +50,44 @@ begin
 end;
 
 procedure TFehler.AddFehler(aPI: int64; const aPB: string; aAnalyseNr: Integer; const aAnalyseBez: string; aKundeNr: Integer; const aKundeName, aFehlerText, aDateinamePB: string; aOk: Boolean; aDB_ID, aUlfd, aID: Integer; aFehlerTyp: TFehlerType);
+var
+  mTextCheck: TStringlist;
+  mParaTextCheck: TStringlist;
 begin
-  if(aID > 0)
-  then FehlerMemData.mtFehler.Edit()
-  else FehlerMemData.mtFehler.Append();
+  mTextCheck:= TStringlist.Create;
+  mParaTextCheck:= TStringlist.Create;
+  try
+    if(aID > 0)
+    then FehlerMemData.mtFehler.Edit()
+    else FehlerMemData.mtFehler.Append();
 
-  FehlerMemData.mtFehler['PI'] := aPI;
-  FehlerMemData.mtFehler['PB'] := aPB;
-  FehlerMemData.mtFehler['AnalyseNr'] := aAnalyseNr;
-  FehlerMemData.mtFehler['AnalyseBez'] := aAnalyseBez;
-  FehlerMemData.mtFehler['KundeNr'] := aKundeNr;
-  FehlerMemData.mtFehler['KundeName'] := aKundeName;
-  FehlerMemData.mtFehler['FehlerText'] := FehlerMemData.mtFehlerFehlerText.AsString + aFehlerText;
-  FehlerMemData.mtFehler['DateinameLangePB_PDF'] := aDateinamePB;
-  FehlerMemData.mtFehler['Ok'] := Integer(aOk);
-  FehlerMemData.mtFehler['DB_ID'] := aDB_ID;
-  FehlerMemData.mtFehler['Ulfd'] := aUlfd;
-  FehlerMemData.mtFehler['FehlerTyp'] := Integer(aFehlerTyp);
-//  TVersandCheckType
-  FehlerMemData.mtFehler.Post;
+    mParaTextCheck.Text := aFehlerText;
+    mTextCheck.Text := FehlerMemData.mtFehlerFehlerText.AsString;
+
+    if ((mTextCheck.Count > 0)
+    and (Trim(mTextCheck[0]) <> '')
+    and (mParaTextCheck.count > 0)
+    and (Trim(mParaTextCheck[0]) <> ''))
+    then mParaTextCheck.Insert(0,'');
+
+    FehlerMemData.mtFehler['PI'] := aPI;
+    FehlerMemData.mtFehler['PB'] := aPB;
+    FehlerMemData.mtFehler['AnalyseNr'] := aAnalyseNr;
+    FehlerMemData.mtFehler['AnalyseBez'] := aAnalyseBez;
+    FehlerMemData.mtFehler['KundeNr'] := aKundeNr;
+    FehlerMemData.mtFehler['KundeName'] := aKundeName;
+    FehlerMemData.mtFehler['FehlerText'] := FehlerMemData.mtFehlerFehlerText.AsString + mParaTextCheck.Text;
+    FehlerMemData.mtFehler['DateinameLangePB_PDF'] := aDateinamePB;
+    FehlerMemData.mtFehler['Ok'] := Integer(aOk);
+    FehlerMemData.mtFehler['DB_ID'] := aDB_ID;
+    FehlerMemData.mtFehler['Ulfd'] := aUlfd;
+    FehlerMemData.mtFehler['FehlerTyp'] := Integer(aFehlerTyp);
+  //  TVersandCheckType
+    FehlerMemData.mtFehler.Post;
+  finally
+    mParaTextCheck.Free;
+    mTextCheck.Free;
+  end;
 end;
 
 procedure TFehler.Clear;

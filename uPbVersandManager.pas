@@ -12,7 +12,7 @@ uses
   uPbVersand, uStringlistEx, JvThreadTimer,
   System.Generics.Collections, System.Generics.Defaults,
   uPB_XML, XMLDoc, XMLIntf, uPbVersandDB, Data.Win.ADODB, uException, uPbVersandFehler, uFehlerForm, uFehler,
-  uBasisList, uFehlerMemData, uBrukerProbenAnalyse;
+  uBasisList, uFehlerMemData, uBrukerProbenAnalyse, uProbeManager;
 
 type
   IVersandCheck = interface(IPbVersand)
@@ -138,6 +138,7 @@ type
       fSyncData: TSyncData;
       fProbeData: TProbeData;
       fPerformanceInfoData: TPerformanceInfoData;
+      fProbeManager: TProbeManager;
     {{
     GetVersandDtl is the read access method of the VersandDtl property.
     }
@@ -557,18 +558,11 @@ type
     Field fProbeData.
     }
     property VersandData: TVersandData read fVersandData;
+    property ProbeData: TProbeData read fProbeData;
+    property ProbeManager: TProbeManager read fProbeManager write fProbeManager;
   end;
 
-  TVersion = class(TObject)
-  private
-    fPbVersion: string;
-    fPbVersionInt: Integer;
-    procedure SetPbVersion(const Value: string);
-    procedure SetPbVersionInt(const Value: Integer);
-  public
-    property PbVersion: string read fPbVersion write SetPbVersion;
-    property PbVersionInt: Integer read fPbVersionInt write SetPbVersionInt;
-  end;
+
 
 implementation
 
@@ -693,6 +687,7 @@ begin
   fArchivEmailAdressen.Duplicates := TDuplicates.dupIgnore;
   fProbeData := TProbeData.Create(nil);
   fPerformanceInfoData := TPerformanceInfoData.Create(AConnection);
+  fProbeManager := TProbeManager.Create();
 end;
 
 {{
@@ -701,6 +696,7 @@ First all owned fields are free'd, finally inherited Destroy is called.
 }
 destructor TPbVersandManager.Destroy;
 begin
+  FreeAndNil(fProbeManager);
   FreeAndNil(fPerformanceInfoData);
   FreeAndNil(fProbeData);
   FreeAndNil(fSyncData);
@@ -1161,7 +1157,7 @@ begin
       aVersandCheck.VersandCheckListe.Add(fhlPIperPBladen);
       result := false;
       mFehlerInfo.Clear;
-      mFehlerInfo.Add(Format('Konnte die Probe "PI%s" nicht mit der PB-Nr. "%s" finden!',[IntToStr(aPI),aPB]));
+      mFehlerInfo.Add(Format('Konnte die Probe "PI%s" mit der PB-Nr. "%s" nicht finden!',[IntToStr(aPI),aPB]));
       mFehlerInfo.Add('Mögliche Ursache');
       mFehlerInfo.Add(Format('-> Die PB-Nr. "%s" ist ungültig!',[aPB]));
       mFehlerInfo.Add(Format('-> Die Probe "PI%s" ist nicht mehr vorhanden!',[IntToStr(aPI)]));
@@ -4073,22 +4069,29 @@ begin
                                      // TPruefeEineGenehmigungFn
                                function(aProbe: TProbe):Boolean
                                var
-                                 mLadisProbe: ProbenType;
+                                 // mLadisProbe: ProbenType;
+                                 mPI64: int64;
                                begin
-                                 // Prüfen, ob die Genehmigungen im Portal geündert wurden.
-                                 mLadisProbe := aProbe.LadisProbe;
+                                 // Prüfen, ob die Genehmigungen im Portal geändert wurden.
+                                 //mLadisProbe := aProbe.LadisProbe;
 //                                 Es ist möglich, dass die Routine "StaticGenehmigungPruefAuftraege" mehrfach mit den gleichen Parametern aufgerufen wird.
 //                                 Das bedeutet, dass die gleichen Datensütze aus der Datenbank mehrfach geladen geladen werden müssen.
 //                                 Daher muss der Parameter "aResetChangeStatus" auf false gesetzt werden.
 //                                 Damit wird sichergestellt, dass die Daten aus der Datenbank auch mehr als einmal geladen werden können.
 //                                 Sonst funktioniert das Prüfen der Genehmigungen mit den gleichen Parametern nur beim ersten Aufruf.
                                    { TODO -cVersand : Code so ändern, dass die Routine nur noch einmal aufgerufen wird }
-                                 SyncData.ProbenSatzNr := aProbe.SatzNr;
-                                 SyncData.ProbeMonatJahr:= aProbe.MonatJahr;
-                                 SyncData.GenehmigungPruefAuftraege(mLadisProbe,
-                                                                    [TGenehmigungAenderStatus.genNichtGenehmigt,TGenehmigungAenderStatus.genGenehmigt],
-                                                                    true, // aResetChangeStatus
-                                                                    aAnalyseDataset.FieldByname('Ulfd').AsInteger);
+                                 //SyncData.ProbenSatzNr := aProbe.SatzNr;
+                                 //SyncData.ProbeMonatJahr:= aProbe.MonatJahr;
+//                                 TPruefsatz.StaticGetPI();
+                                 TryStrToInt64(TProbe.Static_GetPI(aProbe.LadisProbe), mPI64);
+                                 result :=  ProbeManager.IstGenehmigt(mPI64,
+                                                                      aAnalyseDataset.FieldByname('Ulfd').AsInteger,
+                                                                      aAnalyseDataset.FieldByname('PB').AsString);
+                                 //aPI: int64; aUlfd: Integer; const aPB: string): Boolean;
+//                                 SyncData.GenehmigungPruefAuftraege(mLadisProbe,
+//                                                                    [TGenehmigungAenderStatus.genNichtGenehmigt,TGenehmigungAenderStatus.genGenehmigt],
+//                                                                    true, // aResetChangeStatus
+//                                                                    aAnalyseDataset.FieldByname('Ulfd').AsInteger);
 //                                 TSyncData.StaticGenehmigungPruefAuftraege(aProbe.SatzNr,
 //                                                                           aProbe.MonatJahr,
 //                                                                           mLadisProbe,
@@ -4097,8 +4100,8 @@ begin
 //                                                                           aAnalyseDataset.FieldByname('Ulfd').AsInteger
 //                                                                           );
 
-                                 aProbe.LadisProbe := mLadisProbe;
-                                 result := aProbe.Genehmigt(aAnalyseDataset.FieldByname('Ulfd').AsInteger);
+                                 //aProbe.LadisProbe := mLadisProbe;
+                                 //result := // aProbe.Genehmigt(aAnalyseDataset.FieldByname('Ulfd').AsInteger);
                                end,
                                mVersandCheckList,
                                      // TSucheVersandCheckFn
@@ -4161,6 +4164,12 @@ begin
 
       aAnalyseDataset.Next;
     end;//while
+
+    if not mOk
+    then PostMessage(MsgWin,
+                     cOnShowPbVersandFehler,
+                     0,
+                     0);
   finally
     mVersion.Free;
     mVersandCheckList.Free;
@@ -4186,7 +4195,7 @@ var
   mPtrVersandCheck: TVersandCheck;
   mPtrPruefSatz: TPruefSatz;
   I: Integer;
-  mPbNrAusPruefAuftrag: string;
+  s,mPbNrAusPruefAuftrag: string;
   mLadisProbe: ProbenType;
 begin
   if(aClearFehler)
@@ -4223,14 +4232,23 @@ begin
               mPtrVersandCheck.VersandCheckListe.add(fhlPIperPBladen);
 
               // Jetzt die Genehmigung prüfen.
-              if(aPruefeEineGenehmigungFn(mProbe))
-              then mPtrVersandCheck.Genehmigt := true
-              else begin
-               // Der PB ist nicht genehmigt.
-                mFehlerInfo.Add(Format('Der PB mit Nummer "%s" aus der Probe "PI%s" ist nicht genehmigt!',[mPbNrText,aDataset.FieldByname('PI').AsString]));
-                mFehlerInfo.Add('Melden Sie sich deswegen beim zuständigen Prüfleiter!');
-                aAddFehlerFn(fPbVersandFehler,mFehlerInfo);
-              end;//if
+              try
+                mPtrVersandCheck.Genehmigt := false;
+                if(aPruefeEineGenehmigungFn(mProbe))
+                then mPtrVersandCheck.Genehmigt := true
+                else begin
+                 // Der PB ist nicht genehmigt.
+                  mFehlerInfo.Add(Format('Der PB mit Nummer "%s" aus der Probe "PI%s" ist nicht genehmigt!',[mPbNrText,aDataset.FieldByname('PI').AsString]));
+                  mFehlerInfo.Add('Melden Sie sich deswegen beim zuständigen Prüfleiter!');
+                  aAddFehlerFn(fPbVersandFehler,mFehlerInfo);
+                end;//if
+              except
+                on E:EGenehmigung
+                do begin
+                  mFehlerInfo.Add(E.Message);
+                  aAddFehlerFn(fPbVersandFehler,mFehlerInfo)
+                end;
+              end;//except
               // Vermerk für das Prüfen der Genehmigung in Versand-Check eintragen.
               // Das ist zwar nicht nötig, aber es vervollstündigt die Information fÃ¼r den PB
               mPtrVersandCheck.VersandCheckListe.Add(fhlGenehmigung);
@@ -5620,43 +5638,6 @@ end;
 function TPbVersandManager.XmlDatenCheck(const aDatei: string; aPbListe: TStringList): Boolean;
 begin
   result := not IsDateiInListe(aDatei) and IsPbInListe(aPbListe);
-end;
-
-//1 Achtung! Nicht Thread-Safe!
-//1 Loescht  die Dateien aus dem Lokal-Out-Ordner, wenn sie nicht in der DB vorhanden sind.
-//1 Sammelt alles Dateien aus dem Ordner in die Liste
-//1 Delegate-Methode, die in "DateiExtractPB" aufgerufen wird.
-//1 Delegate-Methode, die in "DateiExtractPB" aufgerufen wird.
-//1 Delegate-Methode, die in "DateiExtractPB" aufgerufen wird.
-//1 Delegate-Methode, die in "DateiExtractPB" aufgerufen wird.
-//1 Prueft, ob der Dateiname bei der Suche nach AI-Listen ignoriert wird.
-//1 Prueft, ob der Dateiname bei der Suche nach Wirkstoff-Listen ignoriert wird.
-//1 Prueft, ob es ich bei dem Dateinamen um eine Wirkstoff-Liste handelt.
-//1 Laden des E-Mail-Templates je nach Sprache.
-//1 Laden des E-Mail-Templates je nach Sprache.
-//1 Laedt die Versand-Daten aus der DB und kopiert sie in das Client-Dataset fuer die Formular-Ansicht.
-//1 Pr�ft, ob der Archiv-Ordner vorhanden bzw. gesetzt ist
-//1 Pr�ft, ob der Archiv-Ordner vorhanden bzw. gesetzt ist
-//1 Gibt den Dateinamen des Bruker-PDFs zurück.
-//1 Siehe "OrdnerDurchsuchen"
-//1 Sucht im Ordner nach Dateien, in deren Namen die PI auftaucht
-{
-***************************************************************************************************************************************************************************************************************************************************** TVersion *****************************************************************************************************************************************************************************************************************************************************
-}
-procedure TVersion.SetPbVersion(const Value: string);
-begin
-  fPbVersion := Value;
-  if(length(Value) > 0)
-  then fPbVersionInt := Ord(Value[1]) - 64
-  else fPbVersionInt := 0;
-end;
-
-procedure TVersion.SetPbVersionInt(const Value: Integer);
-begin
-  fPbVersionInt := Value;
-  if(Value > 0)
-  then fPbVersion := Chr(Value + 64)
-  else fPbVersion := '';
 end;
 
 
