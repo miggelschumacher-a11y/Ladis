@@ -927,7 +927,7 @@ begin
       if(mProbenAnalysePA_Ptr.PA <= 0)
       then Continue;
 
-      // Gibt es schon einen Einträge in der Master-Tabelle?
+      // Gibt es schon Einträge in der Master-Tabelle?
       if not fProbeData.LadePA_MD_PK(mProbenAnalysePA_Ptr.PA,
                                      mProbenAnalysePA_Ptr.KundeNr)
       then begin
