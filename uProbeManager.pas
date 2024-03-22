@@ -967,64 +967,13 @@ begin
                                                                                   mSuchListPtr.PIPABemerkung,
                                                                                   mSuchListPtr.ULfd,
                                                                                   mAnalyseNr);
-            end;
+            end;//if
           end;//for
         end;//if
-      end;
+      end;//if
     end;//for
-//      else begin
-//        // Es gibt schon einen Eintrag in der Master-Tabelle
-//        // Haben sich die PA-Nr, Kunden-Nr oder Rechnungs-Nr geändert?
-//        if(  (fProbeData.qrPA_MD.FieldByName('PaNr').AsInteger <> mProbenAnalysePA_Ptr.PA)
-//           or(fProbeData.qrPA_MD.FieldByName('KundenNummer').AsInteger <> mProbenAnalysePA_Ptr.KundeNr)
-//           or(fProbeData.qrPA_MD.FieldByName('Rechnungsnummer').AsInteger <> mProbenAnalysePA_Ptr.RechnungNr)
-//           )
-//        then begin
-//          // Hat sich die PA-Nr geändert?
-//          if(fProbeData.qrPA_MD.FieldByName('PaNr').AsInteger <> mProbenAnalysePA_Ptr.PA)
-//          then begin
-//            mSuchListe.Clear;
-//            if (aPA_ProbenanalysenListe.FindPA(mProbenAnalysePA_Ptr.PA,
-//                                               mSuchListe,
-//                                               true // ist sortiert
-//                                               )
-//            and (mSuchListe.Count = 1))
-//            then begin
-////              fProbeData
-//              mProbenAnalysePA_Ptr.SafePA_ID := fProbeData.SpeicherPA( mProbenAnalysePA_Ptr.PA,
-//                                                                       0, //aPA_Version,
-//                                                                       mProbenAnalysePA_Ptr.KundeNr,
-//                                                                       Now, // aCreatedOn
-//                                                                       1, // aIsActive
-//                                                                       mProbenAnalysePA_Ptr.RechnungNr,
-//                                                                       aAnwenderNr, // aCreatedByID: Integer;
-//                                                                       mProbenAnalysePA_Ptr.PA_Bemerkung);
-//            end;//if
-//
-//
-//          end;//if
-//
-//
-//          fProbeData.SetPA_Nr(mProbenAnalysePA_Ptr.PA, mProbenAnalysePA_Ptr.SafePA_ID);
-//
-//        end;//if
-//
-//        // Hat sich die Kunden-Nr geändert?
-//        if(fProbeData.qrPA_MD.FieldByName('KundenNummer').AsInteger <> mProbenAnalysePA_Ptr.KundeNr)
-//        then fProbeData.SetPA_KundenNr(mProbenAnalysePA_Ptr.KundeNr, mProbenAnalysePA_Ptr.SafePA_ID);
-//
-//        // Hat sich die Rechnungs-Nr geändert?
-//        if(fProbeData.qrPA_MD.FieldByName('Rechnungsnummer').AsInteger <> mProbenAnalysePA_Ptr.RechnungNr)
-//        then fProbeData.SetPA_RechnungsNr(mProbenAnalysePA_Ptr.RechnungNr, mProbenAnalysePA_Ptr.SafePA_ID);
-//
-//        // Hat sich die PA-Bemerkung geändert?
-//        if(fProbeData.qrPA_MD.FieldByName('PABemerkung').AsString <> mProbenAnalysePA_Ptr.PA_Bemerkung)
-//        then fProbeData.SetPA_Bemerkung(mProbenAnalysePA_Ptr.PA_Bemerkung, mProbenAnalysePA_Ptr.SafePA_ID);
-//      end;//if
 
-
-      //mProbenAnalysePA_Ptr.SafePA_ID := fProbeData.qrPA_MD.FieldByName('SafePA_ID').AsInteger;
-      // Jetzt weiter mit den Details
+    // Jetzt weiter mit den Details
     for I := 0 to aPA_ProbenanalysenListe.Count - 1
     do begin
       mProbenAnalysePA_Ptr := TProbenAnalysePA(aPA_ProbenanalysenListe[i]);
