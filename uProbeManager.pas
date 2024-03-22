@@ -953,6 +953,10 @@ begin
             end;//if
           end;//for
         end;//if
+      end
+      else begin
+        fProbeData.SetPA_Bemerkung(mProbenAnalysePA_Ptr.PA_Bemerkung,
+                                   mProbenAnalysePA_Ptr.SafePA_ID);
       end;//if
     end;//for
 

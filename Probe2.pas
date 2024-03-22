@@ -433,6 +433,7 @@ type
       fCmpProbenAnalysenListe: TProbenAnalysenListe;
       fSyncData: TSyncData;
       fProbeManager: TProbeManager;
+    procedure SetPA_Bemerkung(aProbenAnalysenPA_Liste: TProbenAnalysePA_Liste);
     function CheckKundeToCsvList(aKundeNr: Integer): TExportParameterList;
     procedure EvalKundenXML;
     function CheckWirkstoff(aEvalData: TEvalData; aPruefsatz: PruefType; aWirkstoffListPDF: TDatenProbenAnalysePDF_List; aKunde: KundenType; aAnSatz: AnalyseType; aWirkstoffeEinbindeninPB: Boolean): Boolean;
@@ -10381,6 +10382,22 @@ begin
   end;
 end;
 
+procedure TProbeEin.SetPA_Bemerkung(aProbenAnalysenPA_Liste: TProbenAnalysePA_Liste);
+var
+  I: Integer;
+  mStrList: TStringlist;
+begin
+  mStrList:= TStringlist.Create;
+  try
+    GetStlFromBuffer(Data.PaBemerkung,Sizeof(Data.PaBemerkung),mStrList);
+
+    for I := 0 to aProbenAnalysenPA_Liste.Count - 1
+    do aProbenAnalysenPA_Liste[i].PA_Bemerkung := mStrList.Text;
+  finally
+    mStrList.Free;
+  end;
+end;
+
 procedure TProbeEin.SaveButtonClick(Sender: TObject);
 var i,j,k,sn,fl : integer;
     b : boolean;
@@ -10578,6 +10595,8 @@ begin
                               Data.PruefAuftrag[j],
                               j,
                               PA_ProbenAnalysenListe);
+
+        SetPA_Bemerkung(PA_ProbenAnalysenListe);
 
         // Fuer die Prognose
         if not Assigned(mProbe.KundenListe.FindByKundeNr(mKusatz.Nummer))
