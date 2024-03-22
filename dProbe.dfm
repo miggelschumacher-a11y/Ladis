@@ -2,7 +2,7 @@ object ProbeData: TProbeData
   OldCreateOrder = False
   OnCreate = DataModuleCreate
   OnDestroy = DataModuleDestroy
-  Height = 400
+  Height = 474
   Width = 1104
   object qrArbeit: TADOQuery
     Connection = Connection
@@ -176,5 +176,11 @@ object ProbeData: TProbeData
     Parameters = <>
     Left = 184
     Top = 16
+  end
+  object qrPA_MD: TADOQuery
+    Connection = Connection
+    Parameters = <>
+    Left = 56
+    Top = 400
   end
 end

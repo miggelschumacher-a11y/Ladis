@@ -544,12 +544,9 @@ begin
 
   mSuchListe:= TProbenAnalysenListe.Create;
   try
-  if aProbenAnalysenListe.Find_PPKAU(mPI64,
-                                     aProbePruefauftrag.PaNr,
-                                     aKunde.Nummer,
-                                     aProbePruefauftrag.Art,
-                                     aUlfd,
-                                     mSuchListe)
+  if aProbenAnalysenListe.FindAnalysePI_Ulfd(mPI64,
+                                             aUlfd,
+                                             mSuchListe)
     then begin
       for I := 0 to mSuchListe.Count - 1
       do aProbenAnalysenListe.Remove(mSuchListe[i]);
@@ -1308,13 +1305,6 @@ begin
                              i,
                              PA_ProbenAnalysenListe);
 
-            DelProbenAnalyse(mKuSatz,
-                             Data.PruefAuftrag[i],
-                             i,
-                             PA_CmpProbenAnalysenListe);
-
-
-
             // Prüfen, ob die Ergebnis-Fenster geöffnet sind
             for f := 0 to Screen.FormCount-1
             do begin
@@ -1365,10 +1355,11 @@ begin
     SaveProbe(snr,Data);
     Load;
 
+    mEvalData.PA_ProbenAnalyseListe.AddRange(PA_ProbenAnalysenListe.toArray);
     mEvalData.Probe.LadisProbe := Data;
     mEvalData.Probe.KundenListe.Add(TKunde.Create(mKuSatz));
     SendMessage(Application.MainFormHandle, cOnEvalDB_Call, Integer(mEvalData), 0);
-    InitPA_ProbenAnalysen();
+//    InitPA_ProbenAnalysen();
   finally
     mEvalData.Free;
   end;
@@ -5665,10 +5656,10 @@ begin
                            i,
                            PA_ProbenAnalysenListe);
       // Daten in Vergleichs-Kontroll-Liste.
-      AddPA_ProbenAnalyse(mKundeInZeile,
-                          Data.PruefAuftrag[i],
-                          i,
-                          PA_CmpProbenAnalysenListe);
+//      AddPA_ProbenAnalyse(mKundeInZeile,
+//                          Data.PruefAuftrag[i],
+//                          i,
+//                          PA_CmpProbenAnalysenListe);
     end; //if
   end; //for
 end;
@@ -6528,6 +6519,11 @@ begin
           GetAnalyseart(mPruefAuftrag^.Art,hAnSatz);
           mAnalysartenList.AddObject(IntToStr(mPruefAuftrag^.Ulfd),NeueAnalyseZeile(mPruefAuftrag^.Art));
 
+          AddPA_ProbenAnalyse(KuSatz,
+                              Data.PruefAuftrag[i],
+                              i,
+                              PA_ProbenAnalysenListe);
+
           // Vorläufiger Wert
           // Wird weiter unten nochmal geprüft und evtl. geändert.
           // Siehe "TProbenTermin.StaticEvalLetztenTermin"
@@ -7074,13 +7070,17 @@ var
 begin
   mPA_ProbenAnalyseListe:= TProbenAnalysePA_Liste.Create;
   try
-    mPA_ProbenAnalyseListe.AddRange(TProbenAnalysePA_Liste(Msg.WParam).toArray);
+    PA_ProbenAnalysenListe.Clear;
+    PA_ProbenAnalysenListe.AddRange(TProbenAnalysePA_Liste(Msg.WParam).toArray);
+
+    PA_CmpProbenAnalysenListe.Clear;
+    PA_CmpProbenAnalysenListe.AddRange(TProbenAnalysePA_Liste(Msg.WParam).toArray);
 
     if(InSendMessage)
     then ReplyMessage(1);
 
-    fProbeManager.CopyPA_DB_ID(mPA_ProbenAnalyseListe,PA_ProbenAnalysenListe);
-    fProbeManager.CopyPA_DB_ID(mPA_ProbenAnalyseListe,PA_CmpProbenAnalysenListe);
+   // fProbeManager.CopyPA_DB_ID(mPA_ProbenAnalyseListe,PA_ProbenAnalysenListe);
+   // fProbeManager.CopyPA_DB_ID(mPA_ProbenAnalyseListe,PA_CmpProbenAnalysenListe);
   finally
     mPA_ProbenAnalyseListe.Free;
   end;
@@ -7693,9 +7693,7 @@ begin
                 mSuchIndex := PA_ProbenAnalysenListe.IndexOf(mSuchListe[j]);
 
                 if(mSuchIndex > -1)
-                then begin
-                  PA_ProbenAnalysenListe[mSuchIndex].PA := nr;
-                end;
+                then PA_ProbenAnalysenListe[mSuchIndex].PA := nr;
               end;//for
             end;
           end;
@@ -7711,7 +7709,7 @@ begin
       // Wichtig, da der Speicher für die Daten sonst evt. zu früh freigegeben wird.
       // Sie unten (mEvalData.Free)
       SendMessage(Application.MainFormHandle, cOnEvalDB_Call, Integer(mEvalData), 0);
-      InitPA_ProbenAnalysen();
+//      InitPA_ProbenAnalysen();
     end;//if
   finally
     mEvalData.Free;
@@ -10619,7 +10617,7 @@ begin
     // Wichtig, da der Speicher für die Daten sonst evt. zu früh freigegeben wird.
     // Sie unten (mEvalData.Free)
     SendMessage(Application.MainFormHandle, cOnEvalDB_Call, Integer(mEvalData), 0);
-    InitPA_ProbenAnalysen();
+//    InitPA_ProbenAnalysen();
 
     mProbe.LadisProbe := Data;
 
