@@ -868,23 +868,6 @@ var
   mDB_ID: integer;
   mKundeNr: integer;
   mPaNr: integer;
-  //----
-  procedure ExtractKeyData(const aPaKundeNrStr: string ; var aDB_ID, aPaNr, aKundeNr: integer);
-  var
-    mSplit: TStringlist;
-  begin
-    mSplit:= TStringlist.Create;
-    try
-      mSplit.Delimiter := ';';
-      mSplit.DelimitedText := aPaKundeNrStr;
-      aDB_ID := StrToInt(mSplit[0]);
-      aPaNr := StrToInt(mSplit[1]);
-      aKundeNr := StrToInt(mSplit[2]);
-    finally
-      mSplit.Free;
-    end;
-  end;
-  //----
 begin
   //Im Hauptfenster der Probenanalyse (Probe2.pas) werden 3 Listen für die Probenanalysen geführt.
   //Eine ist die Arbeitsliste (aPA_ProbenanalysenListe) und eine die Vergleichsliste (aPA_CmpProbenanalysenListe).
