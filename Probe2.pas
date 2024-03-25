@@ -434,6 +434,7 @@ type
       fSyncData: TSyncData;
       fProbeManager: TProbeManager;
     procedure SetPA_Bemerkung(aProbenAnalysenPA_Liste: TProbenAnalysePA_Liste);
+    procedure SetPA_KundeNr(aProbenAnalysenPA_Liste: TProbenAnalysePA_Liste; aKundeNr: integer);
     function CheckKundeToCsvList(aKundeNr: Integer): TExportParameterList;
     procedure EvalKundenXML;
     function CheckWirkstoff(aEvalData: TEvalData; aPruefsatz: PruefType; aWirkstoffListPDF: TDatenProbenAnalysePDF_List; aKunde: KundenType; aAnSatz: AnalyseType; aWirkstoffeEinbindeninPB: Boolean): Boolean;
@@ -725,18 +726,18 @@ begin
   TryStrToInt64(TPruefsatz.StaticGetPB(aProbePruefauftrag.PBDat,aProbePruefauftrag.PBLfd),mPB64);
 
   aProbenAnalysenListe.Add(TProbenAnalysePA.Create( mPB64,
-                                               '', // aPbVersion
-                                               mPI64,
-                                               IntToStr(aProbePruefauftrag.Art),
-                                               '', // aAnalyseName
-                                               aKunde.Nummer,
-                                               '', // aKundeName
-                                               0, //  ADataRowID,
-                                               aULfd,
-                                               aProbePruefauftrag.PaNr,
-                                               Boolean(aProbePruefauftrag.Genehmigt),
-                                               '' // Portal-Notizen
-                                               ));
+                                                   '', // aPbVersion
+                                                   mPI64,
+                                                   IntToStr(aProbePruefauftrag.Art),
+                                                   '', // aAnalyseName
+                                                   aKunde.Nummer,
+                                                   '', // aKundeName
+                                                   0, //  ADataRowID,
+                                                   aULfd,
+                                                   aProbePruefauftrag.PaNr,
+                                                   Boolean(aProbePruefauftrag.Genehmigt),
+                                                   '' // Portal-Notizen
+                                                   ));
 
 end;
 
@@ -1360,7 +1361,6 @@ begin
     mEvalData.Probe.LadisProbe := Data;
     mEvalData.Probe.KundenListe.Add(TKunde.Create(mKuSatz));
     SendMessage(Application.MainFormHandle, cOnEvalDB_Call, Integer(mEvalData), 0);
-//    InitPA_ProbenAnalysen();
   finally
     mEvalData.Free;
   end;
@@ -7710,7 +7710,6 @@ begin
       // Wichtig, da der Speicher für die Daten sonst evt. zu früh freigegeben wird.
       // Sie unten (mEvalData.Free)
       SendMessage(Application.MainFormHandle, cOnEvalDB_Call, Integer(mEvalData), 0);
-//      InitPA_ProbenAnalysen();
     end;//if
   finally
     mEvalData.Free;
@@ -10371,9 +10370,10 @@ begin
     end
     else btnCSM.Visible := false;
 
-    InitPA_ProbenAnalysen();
-    fProbeManager.SetPA_DB_ID(PA_ProbenAnalysenListe, mPI64);
-    fProbeManager.CopyPA_DB_ID(PA_ProbenAnalysenListe,PA_CmpProbenAnalysenListe);
+    if not fProbeManager.FuellePA(PA_ProbenanalysenListe, getPI_Nr)
+    then InitPA_ProbenAnalysen();
+//    fProbeManager.SetPA_DB_ID(PA_ProbenAnalysenListe, mPI64);
+//    fProbeManager.CopyPA_DB_ID(PA_ProbenAnalysenListe,PA_CmpProbenAnalysenListe);
 
     if not aProbenBegleitscheinScanned
     then Show;
@@ -10396,6 +10396,14 @@ begin
   finally
     mStrList.Free;
   end;
+end;
+
+procedure TProbeEin.SetPA_KundeNr(aProbenAnalysenPA_Liste: TProbenAnalysePA_Liste; aKundeNr: integer);
+var
+  I: Integer;
+begin
+  for I := 0 to aProbenAnalysenPA_Liste.Count - 1
+  do aProbenAnalysenPA_Liste[i].KundeNr := aKundeNr;
 end;
 
 procedure TProbeEin.SaveButtonClick(Sender: TObject);
@@ -10583,20 +10591,17 @@ begin
         mEvalData.PruefsatzListe.Add(TPruefSatz.Create(PSatz,TAnalyse.Create(Ansatz), TKunde.Create(mKusatz)));
 
         mSuchProbenAnalysenList.Clear;
-        if not PA_ProbenAnalysenListe.Find_PPKAU(mPI64,
-                                                 Data.PruefAuftrag[j].PaNr,
-                                                 mKuSatz.Nummer,
-                                                 Data.PruefAuftrag[j].Art,
-                                                 j,
-                                                 mSuchProbenAnalysenList,
-                                                 true // --> ist schon sortiert
+        if not PA_ProbenAnalysenListe.FindAnalysePI_Ulfd(mPI64,
+                                                         j,
+                                                         mSuchProbenAnalysenList,
+                                                         true // --> ist schon sortiert
                                                 )
-        then AddProbenAnalyse(mKuSatz,
-                              Data.PruefAuftrag[j],
-                              j,
-                              PA_ProbenAnalysenListe);
+        then AddPA_ProbenAnalyse(mKuSatz,
+                                 Data.PruefAuftrag[j],
+                                 j,
+                                 PA_ProbenAnalysenListe);
 
-        SetPA_Bemerkung(PA_ProbenAnalysenListe);
+//        SetPA_KundeNr(PA_ProbenAnalysenListe,mKuSatz.Nummer);
 
         // Fuer die Prognose
         if not Assigned(mProbe.KundenListe.FindByKundeNr(mKusatz.Nummer))
@@ -10627,6 +10632,7 @@ begin
 
 //    fProbeManager.SetPA_DB_ID(PA_ProbenAnalysenListe);
 //    fProbeManager.CopyPA_DB_ID(PA_ProbenAnalysenListe,PA_CmpProbenAnalysenListe);
+    SetPA_Bemerkung(PA_ProbenAnalysenListe);
     mEvalData.MessageWinPA := Handle;
     mEvalData.PA_ProbenAnalyseListe.AddRange(PA_ProbenAnalysenListe.ToArray);
     mEvalData.PA_CmpProbenAnalyseListe.AddRange(PA_CmpProbenAnalysenListe.ToArray);
@@ -10636,8 +10642,7 @@ begin
     // Wichtig, da der Speicher für die Daten sonst evt. zu früh freigegeben wird.
     // Sie unten (mEvalData.Free)
     SendMessage(Application.MainFormHandle, cOnEvalDB_Call, Integer(mEvalData), 0);
-//    InitPA_ProbenAnalysen();
-
+    PA_ProbenAnalysenListe.Clear;
     mProbe.LadisProbe := Data;
 
     if (mProbe.KundenListe.Count > 0)

@@ -98,6 +98,8 @@ type
     procedure SetPA_DB_ID(aPA_ProbenanalysenListe: TProbenAnalysePA_Liste; aPI: int64; aSorted: Boolean = true); overload;
     function IstGenehmigt(aPI: int64; aUlfd: Integer; const aPB: string): Boolean;
     procedure LoescheUngueltigePA(aPA_ProbenanalysenListe: TProbenAnalysePA_Liste);
+    //1 PA-Liste aus DB füllen
+    function FuellePA(aPA_ProbenanalysenListe: TProbenAnalysePA_Liste; const aPI: string): Boolean;
     property LadisDB: TLadisDB read fLadisDB;
     property ProbenListe: TProbenListe read fProbenListe;
     property PruefsatzListe: TPruefsatzListe read fPruefsatzListe;
@@ -868,6 +870,7 @@ var
   mDB_ID: integer;
   mKundeNr: integer;
   mPaNr: integer;
+  mPiNr: string;
 begin
   //Im Hauptfenster der Probenanalyse (Probe2.pas) werden 3 Listen für die Probenanalysen geführt.
   //Eine ist die Arbeitsliste (aPA_ProbenanalysenListe) und eine die Vergleichsliste (aPA_CmpProbenanalysenListe).
@@ -902,6 +905,10 @@ begin
     end;//for
 
     LoescheUngueltigePA(aPA_ProbenanalysenListe);
+
+    if(aPA_ProbenanalysenListe.Count > 0)
+    then mPiNr := IntToStr(aPA_ProbenanalysenListe.First.PI);
+
     // Jetzt alle (übriggebliebenen) Einträge aus aPA_ProbenanalysenListe abarbeiten.
     for I := 0 to aPA_ProbenanalysenListe.Count - 1
     do begin
@@ -911,8 +918,8 @@ begin
       then Continue;
 
       // Gibt es schon Einträge in der Master-Tabelle?
-      if not fProbeData.LadePA_MD_PK(mProbenAnalysePA_Ptr.PA,
-                                     mProbenAnalysePA_Ptr.KundeNr)
+      if not fProbeData.LadePA_PK(mProbenAnalysePA_Ptr.PA,
+                                  mProbenAnalysePA_Ptr.KundeNr)
       then begin
         // Es gibt noch keinen Eintrag mit der PA-Nr und der Kunden-Nr in der Master-Tabelle
         // Neuen Eintrag in der Master-Tabelle erzeugen
@@ -925,38 +932,39 @@ begin
                                                                  aAnwenderNr, // aCreatedByID: Integer;
                                                                  mProbenAnalysePA_Ptr.PA_Bemerkung);
 
-        mSuchListe.Clear;
-        if aPA_ProbenanalysenListe.FindPK(mProbenAnalysePA_Ptr.PA,
-                                          mProbenAnalysePA_Ptr.KundeNr,
-                                          mSuchListe,
-                                          true // ist sortiert
-                                          )
-        then begin
-          for j := 0 to mSuchListe.Count - 1
-          do begin
-            mSuchIndex := aPA_ProbenanalysenListe.IndexOf(mSuchListe[j]);
-            if(mSuchIndex > -1)
-            then begin
-              mSuchListPtr := TProbenAnalysePA(aPA_ProbenanalysenListe[mSuchIndex]);
-              TryStrToInt(mSuchListPtr.Analyse, mAnalyseNr);
-              // Prüfen, ob es einen alten Eintrag gibt.
-              // Dieser muss gelöscht werden
-              if(mSuchListPtr.SafePAPIAnalyse_ID > 0)
-              then fProbeData.LoeschePA_PAPI_AnalyseID(mSuchListPtr.SafePAPIAnalyse_ID);
-
-              mSuchListPtr.SafePA_ID := mProbenAnalysePA_Ptr.SafePA_ID;
-              mSuchListPtr.SafePAPIAnalyse_ID := fProbeData.SpeicherPA_PI_Analyse(mSuchListPtr.SafePA_ID,
-                                                                                  IntToStr(mSuchListPtr.PI),
-                                                                                  mSuchListPtr.PIPABemerkung,
-                                                                                  mSuchListPtr.ULfd,
-                                                                                  mAnalyseNr);
-            end;//if
-          end;//for
-        end;//if
+//        mSuchListe.Clear;
+//        if aPA_ProbenanalysenListe.FindPK(mProbenAnalysePA_Ptr.PA,
+//                                          mProbenAnalysePA_Ptr.KundeNr,
+//                                          mSuchListe,
+//                                          true // ist sortiert
+//                                          )
+//        then begin
+//          for j := 0 to mSuchListe.Count - 1
+//          do begin
+//            mSuchIndex := aPA_ProbenanalysenListe.IndexOf(mSuchListe[j]);
+//            if(mSuchIndex > -1)
+//            then begin
+//              mSuchListPtr := TProbenAnalysePA(aPA_ProbenanalysenListe[mSuchIndex]);
+//              TryStrToInt(mSuchListPtr.Analyse, mAnalyseNr);
+//              // Prüfen, ob es einen alten Eintrag gibt.
+//              // Dieser muss gelöscht werden
+//              if(mSuchListPtr.SafePAPIAnalyse_ID > 0)
+//              then fProbeData.LoeschePA_PAPI_AnalyseID(mSuchListPtr.SafePAPIAnalyse_ID);
+//
+//              mSuchListPtr.SafePA_ID := mProbenAnalysePA_Ptr.SafePA_ID;
+//              mSuchListPtr.SafePAPIAnalyse_ID := fProbeData.SpeicherPA_PI_Analyse(mSuchListPtr.SafePA_ID,
+//                                                                                  IntToStr(mSuchListPtr.PI),
+//                                                                                  mSuchListPtr.PIPABemerkung,
+//                                                                                  mSuchListPtr.ULfd,
+//                                                                                  mAnalyseNr);
+//            end;//if
+//          end;//for
+//        end;//if
       end
       else begin
+        mProbenAnalysePA_Ptr.SafePA_ID := fProbeData.qrPA_Master.FieldByName('SafePA_ID').AsInteger;
         fProbeData.SetPA_Bemerkung(mProbenAnalysePA_Ptr.PA_Bemerkung,
-                                   mProbenAnalysePA_Ptr.SafePA_ID);
+                                    mProbenAnalysePA_Ptr.SafePA_ID);
       end;//if
     end;//for
 
@@ -968,17 +976,11 @@ begin
       if(mProbenAnalysePA_Ptr.PA <= 0)
       then Continue;
 
-      fProbeData.LadePA_MD_PK(mProbenAnalysePA_Ptr.PA,
-                              mProbenAnalysePA_Ptr.KundeNr);
-
-      mProbenAnalysePA_Ptr.SafePA_ID := fProbeData.qrPA_MD.FieldByName('SafePA_ID').AsInteger;
+      fProbeData.LadePA_Detail_PI(IntToStr(mProbenAnalysePA_Ptr.PI));
       TryStrToInt(mProbenAnalysePA_Ptr.Analyse, mAnalyseNr);
-      // Gibt es schon einen Detail-Eintrag?
-      if(not fProbeData.qrPA_MD.Locate('SafePAPIAnalyse_ID',mProbenAnalysePA_Ptr.SafePAPIAnalyse_ID,[]))
+
+      if(not fProbeData.qrPA_Detail.Locate('Ulfd',mProbenAnalysePA_Ptr.ULfd,[]))
       then begin
-        // Entweder gibt es noch keinen Eintrag in der Detail-Tabelle oder die PA-Nr und/oder die Kunden-Nr ist/sind unterschiedlich
-        // Prüfen, ob es einen alten Eintrag gibt.
-        // Dieser muss gelöscht werden
         if(mProbenAnalysePA_Ptr.SafePAPIAnalyse_ID > 0)
         then fProbeData.LoeschePA_PAPI_AnalyseID(mProbenAnalysePA_Ptr.SafePAPIAnalyse_ID);
 
@@ -989,24 +991,29 @@ begin
                                                                                     mAnalyseNr);
       end
       else begin
+        mProbenAnalysePA_Ptr.SafePA_ID := fProbeData.qrPA_Detail.FieldByName('SafePA_ID').AsInteger;
         // Es gibt schon einen Eintrag in der Detail-Tabelle
         // Hat sich die PI-Nr geändert?
-        if(fProbeData.qrPA_MD.FieldByName('PiNr').AsLargeInt <> mProbenAnalysePA_Ptr.PI)
+        if(fProbeData.qrPA_Detail.FieldByName('PiNr').AsLargeInt <> mProbenAnalysePA_Ptr.PI)
         then fProbeData.SetPA_PI(IntToStr(mProbenAnalysePA_Ptr.PI), mProbenAnalysePA_Ptr.SafePAPIAnalyse_ID);
 
         // Hat sich die PIPA_Bemerkung geändert?
-        if(fProbeData.qrPA_MD.FieldByName('PIPABemerkung').AsString <> mProbenAnalysePA_Ptr.PIPABemerkung)
+        if(fProbeData.qrPA_Detail.FieldByName('PIPABemerkung').AsString <> mProbenAnalysePA_Ptr.PIPABemerkung)
         then fProbeData.SetPA_PIPABemerkung(mProbenAnalysePA_Ptr.PIPABemerkung, mProbenAnalysePA_Ptr.SafePAPIAnalyse_ID);
 
         // Hat sich die Ulfd geändert?
-        if(fProbeData.qrPA_MD.FieldByName('Ulfd').AsInteger <> mProbenAnalysePA_Ptr.ULfd)
+        if(fProbeData.qrPA_Detail.FieldByName('Ulfd').AsInteger <> mProbenAnalysePA_Ptr.ULfd)
         then fProbeData.SetPA_Ulfd(mProbenAnalysePA_Ptr.ULfd, mProbenAnalysePA_Ptr.SafePAPIAnalyse_ID);
 
         // Hat sich die Analysen geändert?
-        if(fProbeData.qrPA_MD.FieldByName('AnalyseArt').AsInteger <> mAnalyseNr)
+        if(fProbeData.qrPA_Detail.FieldByName('AnalyseArt').AsInteger <> mAnalyseNr)
         then fProbeData.SetPA_AnalyseArt(mAnalyseNr, mProbenAnalysePA_Ptr.SafePAPIAnalyse_ID);
       end;//if
     end;//for
+
+    if(Trim(mPiNr) <> '')
+    then FuellePA(aPA_ProbenanalysenListe,mPiNr);
+
     SendMessage(MsgWin, cPA_ProbenAnalysen, Integer(aPA_ProbenanalysenListe),0);
   finally
     mSuchListe.Free;
@@ -1209,6 +1216,42 @@ begin
                             aPruefsatz.LadisPruefsatz.Ulfd,
                             aPruefsatz.SatzNr
                            ]));
+end;
+
+//1 PA-Liste aus DB füllen
+function TProbeManager.FuellePA(aPA_ProbenanalysenListe: TProbenAnalysePA_Liste; const aPI: string): Boolean;
+var
+  mPI64: int64;
+  i: Integer;
+begin
+  aPA_ProbenanalysenListe.Clear;
+  fProbeData.LadePA_MD_PI(aPI);
+
+  fProbeData.qrPA_MD.First;
+  while not fProbeData.qrPA_MD.Eof
+  do begin
+    i := aPA_ProbenanalysenListe.Add(TProbenAnalysePA.Create( 0, // mPB64,
+                                                             '', // aPbVersion
+                                                             fProbeData.qrPA_MD.FieldByName('PINr').AsLargeInt,
+                                                             fProbeData.qrPA_MD.FieldByName('Analyseart').AsString,
+                                                             '', // aAnalyseName
+                                                             fProbeData.qrPA_MD.FieldByName('Kundennummer').AsInteger,
+                                                             '', // aKundeName
+                                                             0, //  ADataRowID,
+                                                             fProbeData.qrPA_MD.FieldByName('Ulfd').AsInteger,
+                                                             fProbeData.qrPA_MD.FieldByName('PaNr').AsInteger,
+                                                             false, // Genehmigt
+                                                             '' // Portal-Notizen
+                                                             ));
+
+    TProbenAnalysePA(aPA_ProbenanalysenListe[i]).SafePA_ID := fProbeData.qrPA_MD.FieldByName('SafePA_ID').AsInteger;
+    TProbenAnalysePA(aPA_ProbenanalysenListe[i]).SafePAPIAnalyse_ID := fProbeData.qrPA_MD.FieldByName('SafePAPIAnalyse_ID').AsInteger;
+    TProbenAnalysePA(aPA_ProbenanalysenListe[i]).PIPABemerkung := fProbeData.qrPA_MD.FieldByName('PIPABemerkung').AsString;
+    aPA_ProbenanalysenListe[i].PA_Bemerkung := fProbeData.qrPA_MD.FieldByName('PABemerkung').AsString;
+    fProbeData.qrPA_MD.Next;
+  end;//while
+
+  result := (aPA_ProbenanalysenListe.Count > 0);
 end;
 
 function TProbeManager.GetProtokollOrdner: string;
@@ -1843,7 +1886,7 @@ begin
     if not aSorted
     then aPA_ProbenanalysenListe.SortPI;
 
-    if (fProbeData.LadePA_PI(IntToStr(aPI)))
+    if (fProbeData.LadePA_Detail_PI(IntToStr(aPI)))
     then begin
       mSuchListe.Clear;
       if aPA_ProbenanalysenListe.FindPI(aPI,

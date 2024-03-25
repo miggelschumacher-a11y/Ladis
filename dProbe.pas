@@ -94,7 +94,7 @@ type
     function LadePA_MD_PK(aPANr, aKundenNr: integer): Boolean;
     function LadePA_MD_SafePA_ID(aSafePA_ID: integer): Boolean;
     function LadePA_PAU(const aPI: string; aAnalyseNr, aUlfd: Integer): Boolean;
-    function LadePA_PI(const aPI: string): Boolean;
+    function LadePA_Detail_PI(const aPI: string): Boolean;
     function LadePA_MasterID(aSafePA_ID: Integer): Boolean;
     function LadePA_PK(aPaNr, aKundenNummer: integer): Boolean;
     procedure SetVersionsNrPA(aSafePA_ID, aVersionsNr, aPA_Nr: integer);
@@ -106,7 +106,7 @@ implementation
 
 {%CLASSGROUP 'System.Classes.TPersistent'}
 
-uses Funktion, uException, uProbe, dDB;
+uses Funktion, uException, uProbe, dDB, Calls;
 
 {$R *.dfm}
 
@@ -284,20 +284,20 @@ begin
       mPara.Value := aSafePA_ID;
     end;
 
-    mPara := qrPA_MD.Parameters.FindParam('KundenNummer');
-    if (mPara <> nil) then
-    begin
-      mPara.Direction := TParameterDirection.pdInput;
-      mPara.DataType := TFieldType.ftInteger;
-      mPara.Value := aKundenNummer;
-    end;
-
     mPara := qrPA_MD.Parameters.FindParam('PANr');
     if (mPara <> nil) then
     begin
       mPara.Direction := TParameterDirection.pdInput;
       mPara.DataType := TFieldType.ftInteger;
       mPara.Value := aPANr;
+    end;
+
+    mPara := qrPA_MD.Parameters.FindParam('KundenNummer');
+    if (mPara <> nil) then
+    begin
+      mPara.Direction := TParameterDirection.pdInput;
+      mPara.DataType := TFieldType.ftInteger;
+      mPara.Value := aKundenNummer;
     end;
 
     mPara := qrPA_MD.Parameters.FindParam('PAVersion');
@@ -340,13 +340,25 @@ begin
       mPara.Value := aUlfd;
     end;
 
-//      LadisSaveToFile(qrPA.SQL);
+//      LadisSaveToFile(qrPA_MD.SQL);
     qrPA_MD.Open;
     result := not qrPA_MD.IsEmpty;
   except
     on E : Exception
     do raise Exception.CreateFmt('TPobeDaten.LadeDatenPA_MD'+#13#10+'%s',[E.Message]);
   end;
+end;
+
+function TProbeData.LadePA_Detail_PI(const aPI: string): Boolean;
+begin
+  fSafePA_Detail_Where.Clear;
+  PrepSafePA_Detail_PI;
+  result := LadeDatenPA_Detail( 0, // SafePAPIAnalyse_ID - wird hier nicht verwendet
+                                aPI,
+                                0, // aAnalyseNr - wird hier nicht verwendet
+                                0, // aUlfd - wird hier nicht verwendet
+                                0 //aSafePA_MasterID - wird hier nicht verwendet
+                                );
 end;
 
 function TProbeData.LadePA_Detail_SafePAPIAnalyse_ID(aSafePAPIAnalyse_ID: integer): Boolean;
@@ -498,18 +510,6 @@ begin
                                 aPI,
                                 aAnalyseNr,
                                 aUlfd,
-                                0 //aSafePA_MasterID - wird hier nicht verwendet
-                                );
-end;
-
-function TProbeData.LadePA_PI(const aPI: string): Boolean;
-begin
-  fSafePA_Detail_Where.Clear;
-  PrepSafePA_Detail_PI;
-  result := LadeDatenPA_Detail( 0, // SafePAPIAnalyse_ID - wird hier nicht verwendet
-                                aPI,
-                                0, // aAnalyseNr - wird hier nicht verwendet
-                                0, // aUlfd - wird hier nicht verwendet
                                 0 //aSafePA_MasterID - wird hier nicht verwendet
                                 );
 end;
@@ -775,6 +775,7 @@ end;
 function TProbeData.Loesche_PKPAU(aPaNr, aKundeNr, aAnalyseart, aUlfd: Integer; const aPI: string): Boolean;
 begin
   try
+    prcD_SafePAPIAnalyse_PKPAU.Parameters.Refresh;
     prcD_SafePAPIAnalyse_PKPAU.Parameters.ParamByName('@PA').Value := aPaNr;
     prcD_SafePAPIAnalyse_PKPAU.Parameters.ParamByName('@KundeNr').Value := aKundeNr;
     prcD_SafePAPIAnalyse_PKPAU.Parameters.ParamByName('@AnalyseArt').Value := aAnalyseArt;
@@ -1019,6 +1020,7 @@ end;
 function TProbeData.SetPA_AnalyseArt(aAnalyseart, aSafePAPIAnalyse_ID: Integer): Integer;
 begin
   try
+    prcIU_SafePAPIAnalyse.Parameters.Refresh;
     prcIU_SafePAPIAnalyse.Parameters.ParamByName('@SafePAPIAnalyse_ID').Value := aSafePAPIAnalyse_ID;
     prcIU_SafePAPIAnalyse.Parameters.ParamByName('@AnalyseArt').Value := aAnalyseart;
     prcIU_SafePAPIAnalyse.ExecProc;
@@ -1033,6 +1035,7 @@ end;
 function TProbeData.SetPA_Bemerkung(const aPA_Bemerkung: string; aSafePA_ID: Integer): Integer;
 begin
   try
+    prcIU_SafePA.Parameters.Refresh;
     prcIU_SafePA.Parameters.ParamByName('@SafePA_ID').Value := aSafePA_ID;
     prcIU_SafePA.Parameters.ParamByName('@PABemerkung').Value := aPA_Bemerkung;
     prcIU_SafePA.ExecProc;
@@ -1047,6 +1050,7 @@ end;
 function TProbeData.SetPA_KundenNr(aKundenNr, aSafePA_ID: integer): Integer;
 begin
   try
+    prcIU_SafePA.Parameters.Refresh;
     prcIU_SafePA.Parameters.ParamByName('@SafePA_ID').Value := aSafePA_ID;
     prcIU_SafePA.Parameters.ParamByName('@Kundennummer').Value := aKundenNr;
     prcIU_SafePA.ExecProc;
@@ -1061,6 +1065,7 @@ end;
 function TProbeData.SetPA_Nr(aPA_Nr, aSafePA_ID: Integer): Integer;
 begin
   try
+    prcIU_SafePA.Parameters.Refresh;
     prcIU_SafePA.Parameters.ParamByName('@SafePA_ID').Value := aSafePA_ID;
     prcIU_SafePA.Parameters.ParamByName('@PANr').Value := aPA_Nr;
     prcIU_SafePA.ExecProc;
@@ -1075,6 +1080,7 @@ end;
 function TProbeData.SetPA_PI(const aPI: string; aSafePAPIAnalyse_ID: Integer): Integer;
 begin
   try
+    prcIU_SafePAPIAnalyse.Parameters.Refresh;
     prcIU_SafePAPIAnalyse.Parameters.ParamByName('@SafePAPIAnalyse_ID').Value := aSafePAPIAnalyse_ID;
     prcIU_SafePAPIAnalyse.Parameters.ParamByName('@PINr').Value := aPI;
     prcIU_SafePAPIAnalyse.ExecProc;
@@ -1089,6 +1095,7 @@ end;
 function TProbeData.SetPA_PIPABemerkung(const aPIPABemerkung: string; aSafePAPIAnalyse_ID: Integer): Integer;
 begin
   try
+    prcIU_SafePAPIAnalyse.Parameters.Refresh;
     prcIU_SafePAPIAnalyse.Parameters.ParamByName('@SafePAPIAnalyse_ID').Value := aSafePAPIAnalyse_ID;
     prcIU_SafePAPIAnalyse.Parameters.ParamByName('@PIPABemerkung').Value := aPIPABemerkung;
     prcIU_SafePAPIAnalyse.ExecProc;
@@ -1103,6 +1110,7 @@ end;
 function TProbeData.SetPA_RechnungsNr(aRechnungsnummer, aSafePA_ID: Integer): Integer;
 begin
   try
+    prcIU_SafePA.Parameters.Refresh;
     prcIU_SafePA.Parameters.ParamByName('@SafePA_ID').Value := aSafePA_ID;
     prcIU_SafePA.Parameters.ParamByName('@Rechnungsnummer').Value := aRechnungsnummer;
     prcIU_SafePA.ExecProc;
@@ -1117,6 +1125,7 @@ end;
 function TProbeData.SetPA_Ulfd(aUlfd, aSafePAPIAnalyse_ID: Integer): Integer;
 begin
   try
+    prcIU_SafePAPIAnalyse.Parameters.Refresh;
     prcIU_SafePAPIAnalyse.Parameters.ParamByName('@SafePAPIAnalyse_ID').Value := aSafePAPIAnalyse_ID;
     prcIU_SafePAPIAnalyse.Parameters.ParamByName('@Ulfd').Value := aUlfd;
     prcIU_SafePAPIAnalyse.ExecProc;
@@ -1131,6 +1140,7 @@ end;
 procedure TProbeData.SetVersionsNrPA(aSafePA_ID, aVersionsNr, aPA_Nr: integer);
 begin
   try
+    prcIU_SafePA.Parameters.Refresh;
     prcIU_SafePA.Parameters.ParamByName('@SafePA_ID').Value := aSafePA_ID;
     prcIU_SafePA.Parameters.ParamByName('@PAVersion').Value := aVersionsNr;
     prcIU_SafePA.Parameters.ParamByName('@PANr').Value := aPA_Nr;
@@ -1144,6 +1154,7 @@ end;
 function TProbeData.SpeicherPA(aPA_Nr, aPA_Version, aKundennummer: Integer; aCreatedOn: TDateTime; aIsActive, aRechnungsnummer, aCreatedByID: Integer; const aPA_Bemerkung: string; aSafePA_ID: Integer = 0): Integer;
 begin
   try
+    prcIU_SafePA.Parameters.Refresh;
     prcIU_SafePA.Parameters.ParamByName('@SafePA_ID').Value := aSafePA_ID;
     prcIU_SafePA.Parameters.ParamByName('@PANr').Value := aPA_Nr;
     prcIU_SafePA.Parameters.ParamByName('@PAVersion').Value := aPA_Version;
@@ -1165,6 +1176,7 @@ end;
 function TProbeData.SpeicherPA_PI_Analyse(aSafePA_ID: integer; const aPI, aPI_PA_Bemerkung: string; aUlfd, aAnalyseart: Integer; aSafePAPIAnalyse_ID: Integer = 0): Integer;
 begin
   try
+    prcIU_SafePAPIAnalyse.Parameters.Refresh;
     prcIU_SafePAPIAnalyse.Parameters.ParamByName('@SafePAPIAnalyse_ID').Value := aSafePAPIAnalyse_ID;
     prcIU_SafePAPIAnalyse.Parameters.ParamByName('@SafePA_ID').Value := aSafePA_ID;
     prcIU_SafePAPIAnalyse.Parameters.ParamByName('@PINr').Value := aPI;
@@ -1186,6 +1198,7 @@ end;
 
 
 end.
+
 
 
 
