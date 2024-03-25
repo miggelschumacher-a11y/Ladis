@@ -7715,66 +7715,67 @@ begin
       if (Data.PruefAuftrag[i].Art>0) and (i>=von) and (i<=bis)
       then begin
             //sn:=PruefVZ.ReadStr(GetPruefKey(Data.PiDat,Data.PiLfd,i));
-          if (Data.Abgeschlossen=1)
-          then sn:=ArPruefVZ.ReadStr(GetPruefKey(Data.PiDat,Data.PiLfd,i))
-          else sn:=PruefVZ.ReadStr(GetPruefKey(Data.PiDat,Data.PiLfd,i));
+        if (Data.Abgeschlossen=1)
+        then sn:=ArPruefVZ.ReadStr(GetPruefKey(Data.PiDat,Data.PiLfd,i))
+        else sn:=PruefVZ.ReadStr(GetPruefKey(Data.PiDat,Data.PiLfd,i));
 
-          if sn>0
+        if sn>0
+        then begin
+          mSuchListe.Clear;
+          if PA_ProbenAnalysenListe.FindAnalysePI_Ulfd(mPI64,
+                                                       i,
+                                                       mSuchListe,
+                                                       true // --> ist schon sortiert
+                                                       )
           then begin
-            mSuchListe.Clear;
-            if PA_ProbenAnalysenListe.FindAnalysePI_Ulfd(mPI64,
-                                                         i,
-                                                         mSuchListe,
-                                                         true // --> ist schon sortiert
-                                                         )
-            then begin
-              for j := 0 to mSuchListe.Count - 1
-              do begin
-                mSuchIndex := PA_ProbenAnalysenListe.IndexOf(mSuchListe[j]);
+            for j := 0 to mSuchListe.Count - 1
+            do begin
+              mSuchIndex := PA_ProbenAnalysenListe.IndexOf(mSuchListe[j]);
 
-                if(mSuchIndex > -1)
-                then begin
-                  fPA_DelProbenAnalysenListe.Add(mSuchListe[j]);
-                  PA_ProbenAnalysenListe.Remove(mSuchListe[j]);
-                end;
-              end;//for
-            end;
+              if(mSuchIndex > -1)
+              then begin
+                fPA_DelProbenAnalysenListe.Add(mSuchListe[j]);
+                PA_ProbenAnalysenListe.Remove(mSuchListe[j]);
+              end;
+            end;//for
+          end;
 
-            if (Data.Abgeschlossen=1) then
+          if (Data.Abgeschlossen=1) then
+          begin
+            fSeek(fArPruef,sn);
+            fRead(fArPruef,PSatz);
+            PSatz.PaNr:=nr;
+            fSeek(fArPruef,sn);
+            fWrite(fArPruef,PSatz);
+            Data.PruefAuftrag[i].PaNr:=nr;
+            if Assigned(FUniLabSql) then
             begin
-              fSeek(fArPruef,sn);
-              fRead(fArPruef,PSatz);
-              PSatz.PaNr:=nr;
-              fSeek(fArPruef,sn);
-              fWrite(fArPruef,PSatz);
-              Data.PruefAuftrag[i].PaNr:=nr;
-              if Assigned(FUniLabSql) then
-              begin
-                mPiKey := GetPiKey(PSatz.PIDat,PSatz.PiLfd);
-                FUniLabSql.UpdatePA(FUniLabSql.sucheAuftrag(mPiKey,PSatz.ULfd) ,PSatz.PaNr);
-              end;
-            end
-            else begin
-              fSeek(fPruef,sn);
-              fRead(fPruef,PSatz);
-              PSatz.PaNr:=nr;
-              fSeek(fPruef,sn);
-              fWrite(fPruef,PSatz);
-              Data.PruefAuftrag[i].PaNr:=nr;
-              if Assigned(FUniLabSql) then
-              begin
-                mPiKey := GetPiKey(PSatz.PIDat,PSatz.PiLfd);
-                FUniLabSql.UpdatePA(FUniLabSql.sucheAuftrag(mPiKey,PSatz.ULfd) ,PSatz.PaNr);
-              end;
+              mPiKey := GetPiKey(PSatz.PIDat,PSatz.PiLfd);
+              FUniLabSql.UpdatePA(FUniLabSql.sucheAuftrag(mPiKey,PSatz.ULfd) ,PSatz.PaNr);
             end;
-            TEvalDB.AddPruefsatz(PSatz, mEvalData.PruefListe, TAktion.akKeine, Trim(Strip(Zugriff.Vorname)+' '+Strip(Zugriff.Nachname)));
+          end
+          else begin
+            fSeek(fPruef,sn);
+            fRead(fPruef,PSatz);
+            PSatz.PaNr:=nr;
+            fSeek(fPruef,sn);
+            fWrite(fPruef,PSatz);
+            Data.PruefAuftrag[i].PaNr:=nr;
+            if Assigned(FUniLabSql) then
+            begin
+              mPiKey := GetPiKey(PSatz.PIDat,PSatz.PiLfd);
+              FUniLabSql.UpdatePA(FUniLabSql.sucheAuftrag(mPiKey,PSatz.ULfd) ,PSatz.PaNr);
+            end;
+          end;
 
-            FillChar(mKunde,SizeOf(mKunde),0);
-            GetKunde(KuNr,mKunde);
-            AddPA_ProbenAnalyse(mKunde,
-                                Data.PruefAuftrag[i],
-                                i,
-                                PA_ProbenAnalysenListe);
+          TEvalDB.AddPruefsatz(PSatz, mEvalData.PruefListe, TAktion.akKeine, Trim(Strip(Zugriff.Vorname)+' '+Strip(Zugriff.Nachname)));
+
+          FillChar(mKunde,SizeOf(mKunde),0);
+          GetKunde(KuNr,mKunde);
+          AddPA_ProbenAnalyse(mKunde,
+                              Data.PruefAuftrag[i],
+                              i,
+                              PA_ProbenAnalysenListe);
 
 //              mSuchListe.Clear;
 //              PA_ProbenAnalysenListe.FindAnalysePI_Ulfd(mPI64,
@@ -7787,9 +7788,7 @@ begin
 //                mSuchIndex := PA_ProbenAnalysenListe.IndexOf(mSuchListe[j]);
 //
 //                if(mSuchIndex > -1)
-            end;//for
-          end;
-        end;
+        end;//for
       end;
     end;
 
@@ -7797,7 +7796,7 @@ begin
     then begin
       mEvalData.MessageWinPA := Handle;
       mEvalData.PA_ProbenAnalyseListe.AddRange(PA_ProbenAnalysenListe.ToArray);
-      mEvalData.PA_ProbenAnalyseListe.AddRange(fPA_DelProbenAnalysenListe.ToArray);
+      mEvalData.PA_DelProbenAnalyseListe.AddRange(fPA_DelProbenAnalysenListe.ToArray);
 //      mEvalData.PA_CmpProbenAnalyseListe.AddRange(PA_CmpProbenAnalysenListe.ToArray);
       mEvalData.Probe.LadisProbe := Data;
       // SendMessage sendet die Daten "mEvalData" für die Synchronisation der DB
