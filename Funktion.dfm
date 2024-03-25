@@ -374,6 +374,10 @@ object Main: TMain
         Caption = 'Prognose'
         Visible = False
       end
+      object est3: TMenuItem
+        Caption = 'Test'
+        OnClick = est1Click
+      end
     end
     object Datenerfassung1: TMenuItem
       Caption = 'D&atenerfassung'

@@ -283,6 +283,7 @@ type
     Prognose2: TMenuItem;
     StatusBar1: TJvStatusBar;
     Proben1: TMenuItem;
+    est3: TMenuItem;
     procedure Merke;
     procedure MerkeKeyDown(Sender: TObject; var Key: Word;
                            Shift: TShiftState);
@@ -10588,7 +10589,7 @@ begin
 //                                   2020,yearof(now),
 //                                   true // Mit Info
 //                                   );
-//    TLafaktuManager.StaticShowBelege(CurrentConString);
+//    TLafaktuManager.StaticShowBelege();
 
 
 end;

@@ -1545,6 +1545,7 @@ var
   mSuchListe: TProbenAnalysePA_Liste;
   mProbenAnalysePA_Ptr: TProbenAnalysePA;
   j, mSuchIndex: Integer;
+  s: string;
   //----
   procedure ExtractKeyData(const aPaKundeNrStr: string ; var aPaNr, aKundeNr: integer);
   var
@@ -1578,6 +1579,7 @@ begin
     for I := 0 to mID_Liste.Count - 1
     do begin
       TryStrToInt(mID_Liste[i],mMasterID);
+
       if(mMasterID = 0)
       then Continue;
       // Alle Datensätze mit der Master-ID laden
@@ -1585,10 +1587,31 @@ begin
 
       while not fProbeData.qrPA_MD.Eof
       do begin
-        mPAKU_Liste.Add(fProbeData.qrPA_MD.FieldByName('PaNr').AsString+';'+fProbeData.qrPA_MD.FieldByName('KundenNummer').AsString);
-        fProbeData.qrPA_MD.Next;
+        try
+          s := fProbeData.qrPA_MD.FieldByName('PaNr').AsString+';'+fProbeData.qrPA_MD.FieldByName('KundenNummer').AsString;
+
+          if(fProbeData.qrPA_MD.FieldByName('KundenNummer').AsInteger <= 0)
+          then begin
+            fProbeData.LoeschePA_ID(fProbeData.qrPA_MD.FieldByName('SafePA_ID').AsInteger);
+            Continue;
+          end;//if
+
+
+          if(mPAKU_Liste.IndexOf(s) > -1)
+          then begin
+            fProbeData.LoeschePaNr_KundeNr(fProbeData.qrPA_MD.FieldByName('PaNr').AsInteger,
+                                           fProbeData.qrPA_MD.FieldByName('KundenNummer').AsInteger);
+            Continue;
+          end;//if
+
+          mPAKU_Liste.Add(s);
+        finally
+          fProbeData.qrPA_MD.Next;
+        end;
       end;//while
     end;//for
+
+    exit;
 
     for I := 0 to mPAKU_Liste.Count - 1
     do begin

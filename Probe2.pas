@@ -381,6 +381,7 @@ type
       fNMRdata: TNMR_Data;
       fPA_CmpProbenAnalysenListe: TProbenAnalysePA_Liste;
       fPA_ProbenAnalysenListe: TProbenAnalysePA_Liste;
+      fPA_DelProbenAnalysenListe: TProbenAnalysePA_Liste;
     const
       cGridErgebnis_LfdNr = 0;
       cGridErgebnis_AnalyseArt = cGridErgebnis_LfdNr + 1;
@@ -5685,6 +5686,7 @@ begin
   fCmpProbenAnalysenListe.Free;
   fPA_CmpProbenAnalysenListe.Free;
   fPA_ProbenAnalysenListe.Free;
+  fPA_DelProbenAnalysenListe.Free;
   fProbeManager.Free;
 
   if MerkVereinbarungHwnd<>0
@@ -5749,6 +5751,8 @@ begin
   fCmpProbenAnalysenListe := TProbenAnalysenListe.Create;
   fPA_CmpProbenAnalysenListe := TProbenAnalysePA_Liste.Create;
   fPA_ProbenAnalysenListe := TProbenAnalysePA_Liste.Create;
+  fPA_DelProbenAnalysenListe := TProbenAnalysePA_Liste.Create;
+
   CheckOnActivate := true;
   MerkHint:=Application.OnHint;
   MerkListboxNummern:=nil;
@@ -6015,10 +6019,13 @@ begin
 end;
 
 procedure TProbeEin.Kundezuordnen1Click(Sender: TObject);
-var i,von,bis,Kubis : integer;
+var i,j,mSuchIndex, von,bis,Kubis : integer;
     st : string;
     mTmpProbe : ProbenType;
     mKunde : KundenType;
+    mAltKunde : KundenType;
+    mSuchProbenAnalysenList: TProbenAnalysePA_Liste;
+    mPI64: int64;
 begin
   if calls.CheckZugriffT(62)=false then exit;
   Kubis:=0;
@@ -6052,10 +6059,10 @@ begin
     bis:=MaxPruefAuftrag;
 
 
-  if KuBis = 1 then
-    GetKunde(Data.KundenNummer1,mKunde)
-  else if KuBis = 1 then
-    GetKunde(Data.KundenNummer2,mKunde);
+  if KuBis = 1
+  then GetKunde(Data.KundenNummer1,mKunde)
+  else if KuBis = 2
+  then GetKunde(Data.KundenNummer2,mKunde);
 
   // MS: 25.06.2019
   // Benötigt der aktuelle Kunde die Date nim Heristo-Format?
@@ -6084,15 +6091,68 @@ begin
   end;
 
 
-  for i:=von to bis do
-  begin
-    if Data.PruefAuftrag[i].Art>0 then
+  mSuchProbenAnalysenList:= TProbenAnalysePA_Liste.Create;
+  try
+    TryStrToInt64(getPI_Nr, mPI64);
+    PA_ProbenAnalysenListe.SortPI_Ulfd;
+    fPA_DelProbenAnalysenListe.SortPI_Ulfd;
+
+    for i:=von to bis do
     begin
-      //if Data.PruefAuftrag[i].FuerKunde<>Kubis
-      //  then Data.PruefAuftrag[i].PaNr:=0; // dringend geboten, diese PANr auf Null zu setzen!!!!
-      Data.PruefAuftrag[i].FuerKunde:=Kubis;
-      ErgebnisGrid.Cells[cGridErgebnis_FuerKunde,i]:='<'+Stri(Data.PruefAuftrag[i].FuerKunde+1)+'>';       //MD 18.10.2012
+      if Data.PruefAuftrag[i].Art>0
+      then begin
+        //if Data.PruefAuftrag[i].FuerKunde<>Kubis
+        //  then Data.PruefAuftrag[i].PaNr:=0; // dringend geboten, diese PANr auf Null zu setzen!!!!
+
+        if(Data.PruefAuftrag[i].FuerKunde <> Kubis)
+        then begin
+//          GetKunde(Data.PruefAuftrag[i].FuerKunde,mAltKunde);
+//          mSuchProbenAnalysenList.Clear;
+//          if not fPA_DelProbenAnalysenListe.FindAnalysePI_Ulfd(mPI64,
+//                                                               i,
+//                                                               mSuchProbenAnalysenList,
+//                                                               true // --> ist schon sortiert
+//                                                               )
+//          then begin
+//            fPA_DelProbenAnalysenListe.Add();
+//            AddPA_ProbenAnalyse(mAltKunde,
+//                                Data.PruefAuftrag[i],
+//                                i,
+//                                fPA_DelProbenAnalysenListe);
+//          end;
+
+          mSuchProbenAnalysenList.Clear;
+          if PA_ProbenAnalysenListe.FindAnalysePI_Ulfd(mPI64,
+                                                       i,
+                                                       mSuchProbenAnalysenList,
+                                                       true // --> ist schon sortiert
+                                                       )
+          then begin
+            for j := 0 to mSuchProbenAnalysenList.Count - 1
+            do begin
+              mSuchIndex := PA_ProbenAnalysenListe.IndexOf(mSuchProbenAnalysenList[j]);
+
+              if(mSuchIndex > -1)
+              then begin
+                fPA_DelProbenAnalysenListe.Add(mSuchProbenAnalysenList[j]);
+                PA_ProbenAnalysenListe.Remove(mSuchProbenAnalysenList[j]);
+              end;
+            end;//for
+          end;
+
+          AddPA_ProbenAnalyse(mKunde,
+                              Data.PruefAuftrag[i],
+                              i,
+                              fPA_ProbenAnalysenListe);
+        end;//if
+
+        Data.PruefAuftrag[i].FuerKunde:=Kubis;
+        ErgebnisGrid.Cells[cGridErgebnis_FuerKunde,i]:='<'+Stri(Data.PruefAuftrag[i].FuerKunde+1)+'>';       //MD 18.10.2012
+
+      end; //if
     end;
+  finally
+    mSuchProbenAnalysenList.Free;
   end;
 end;
 
@@ -7570,6 +7630,7 @@ var i,nr,k,von,bis,sn,KuNr,control : integer;
     mEvalData: TEvalData;
     mSuchListe: TProbenAnalysePA_Liste;
     mSuchIndex, j: Integer;
+    mKunde: KundenType;
 begin
   if (Data.Abgeschlossen=1)
       and (Zugriff.Nummer<>995)   //XF 03.03.2015
@@ -7589,8 +7650,13 @@ begin
   von:=ErgebnisGrid.Selection.Top;
   bis:=ErgebnisGrid.Selection.Bottom;
   if von<1 then von:=1;
-  if bis>MaxPruefAuftrag then bis:=MaxPruefAuftrag;
-  KuNr:=0; b:=false;
+
+  if bis>MaxPruefAuftrag
+  then bis:=MaxPruefAuftrag;
+
+  KuNr:=0;
+  b:=false;
+
   for i:=von to bis do
     if Data.PruefAuftrag[i].Art>0
       then
@@ -7644,65 +7710,94 @@ begin
   mEvalData:= TEvalData.Create;
   try
     PA_ProbenAnalysenListe.SortPI_Ulfd;
-    for i:=1 to MaxPruefAuftrag do
+    for i:=1 to MaxPruefAuftrag
+    do begin
       if (Data.PruefAuftrag[i].Art>0) and (i>=von) and (i<=bis)
-        then
-          begin
+      then begin
             //sn:=PruefVZ.ReadStr(GetPruefKey(Data.PiDat,Data.PiLfd,i));
-            if (Data.Abgeschlossen=1)
-              then sn:=ArPruefVZ.ReadStr(GetPruefKey(Data.PiDat,Data.PiLfd,i))
-              else sn:=PruefVZ.ReadStr(GetPruefKey(Data.PiDat,Data.PiLfd,i));
-            if sn>0 then
-            begin
-              mSuchListe.Clear;
-              PA_ProbenAnalysenListe.FindAnalysePI_Ulfd(mPI64,
-                                                        i,
-                                                        mSuchListe,
-                                                        true // ist sortiert
-                                                        );
-              if (Data.Abgeschlossen=1) then
-              begin
-                fSeek(fArPruef,sn);
-                fRead(fArPruef,PSatz);
-                PSatz.PaNr:=nr;
-                fSeek(fArPruef,sn);
-                fWrite(fArPruef,PSatz);
-                Data.PruefAuftrag[i].PaNr:=nr;
-                if Assigned(FUniLabSql) then
-                begin
-                  mPiKey := GetPiKey(PSatz.PIDat,PSatz.PiLfd);
-                  FUniLabSql.UpdatePA(FUniLabSql.sucheAuftrag(mPiKey,PSatz.ULfd) ,PSatz.PaNr);
-                end;
-              end
-              else begin
-                fSeek(fPruef,sn);
-                fRead(fPruef,PSatz);
-                PSatz.PaNr:=nr;
-                fSeek(fPruef,sn);
-                fWrite(fPruef,PSatz);
-                Data.PruefAuftrag[i].PaNr:=nr;
-                if Assigned(FUniLabSql) then
-                begin
-                  mPiKey := GetPiKey(PSatz.PIDat,PSatz.PiLfd);
-                  FUniLabSql.UpdatePA(FUniLabSql.sucheAuftrag(mPiKey,PSatz.ULfd) ,PSatz.PaNr);
-                end;
-              end;
-              TEvalDB.AddPruefsatz(PSatz, mEvalData.PruefListe, TAktion.akKeine, Trim(Strip(Zugriff.Vorname)+' '+Strip(Zugriff.Nachname)));
+          if (Data.Abgeschlossen=1)
+          then sn:=ArPruefVZ.ReadStr(GetPruefKey(Data.PiDat,Data.PiLfd,i))
+          else sn:=PruefVZ.ReadStr(GetPruefKey(Data.PiDat,Data.PiLfd,i));
 
+          if sn>0
+          then begin
+            mSuchListe.Clear;
+            if PA_ProbenAnalysenListe.FindAnalysePI_Ulfd(mPI64,
+                                                         i,
+                                                         mSuchListe,
+                                                         true // --> ist schon sortiert
+                                                         )
+            then begin
               for j := 0 to mSuchListe.Count - 1
               do begin
                 mSuchIndex := PA_ProbenAnalysenListe.IndexOf(mSuchListe[j]);
 
                 if(mSuchIndex > -1)
-                then PA_ProbenAnalysenListe[mSuchIndex].PA := nr;
+                then begin
+                  fPA_DelProbenAnalysenListe.Add(mSuchListe[j]);
+                  PA_ProbenAnalysenListe.Remove(mSuchListe[j]);
+                end;
               end;//for
             end;
+
+            if (Data.Abgeschlossen=1) then
+            begin
+              fSeek(fArPruef,sn);
+              fRead(fArPruef,PSatz);
+              PSatz.PaNr:=nr;
+              fSeek(fArPruef,sn);
+              fWrite(fArPruef,PSatz);
+              Data.PruefAuftrag[i].PaNr:=nr;
+              if Assigned(FUniLabSql) then
+              begin
+                mPiKey := GetPiKey(PSatz.PIDat,PSatz.PiLfd);
+                FUniLabSql.UpdatePA(FUniLabSql.sucheAuftrag(mPiKey,PSatz.ULfd) ,PSatz.PaNr);
+              end;
+            end
+            else begin
+              fSeek(fPruef,sn);
+              fRead(fPruef,PSatz);
+              PSatz.PaNr:=nr;
+              fSeek(fPruef,sn);
+              fWrite(fPruef,PSatz);
+              Data.PruefAuftrag[i].PaNr:=nr;
+              if Assigned(FUniLabSql) then
+              begin
+                mPiKey := GetPiKey(PSatz.PIDat,PSatz.PiLfd);
+                FUniLabSql.UpdatePA(FUniLabSql.sucheAuftrag(mPiKey,PSatz.ULfd) ,PSatz.PaNr);
+              end;
+            end;
+            TEvalDB.AddPruefsatz(PSatz, mEvalData.PruefListe, TAktion.akKeine, Trim(Strip(Zugriff.Vorname)+' '+Strip(Zugriff.Nachname)));
+
+            FillChar(mKunde,SizeOf(mKunde),0);
+            GetKunde(KuNr,mKunde);
+            AddPA_ProbenAnalyse(mKunde,
+                                Data.PruefAuftrag[i],
+                                i,
+                                PA_ProbenAnalysenListe);
+
+//              mSuchListe.Clear;
+//              PA_ProbenAnalysenListe.FindAnalysePI_Ulfd(mPI64,
+//                                                        i,
+//                                                        mSuchListe,
+//                                                        true // ist sortiert
+//                                                        );
+//              for j := 0 to mSuchListe.Count - 1
+//              do begin
+//                mSuchIndex := PA_ProbenAnalysenListe.IndexOf(mSuchListe[j]);
+//
+//                if(mSuchIndex > -1)
+            end;//for
           end;
+        end;
+      end;
+    end;
 
     if (mEvalData.PruefListe.Count > 0)
     then begin
       mEvalData.MessageWinPA := Handle;
       mEvalData.PA_ProbenAnalyseListe.AddRange(PA_ProbenAnalysenListe.ToArray);
+      mEvalData.PA_ProbenAnalyseListe.AddRange(fPA_DelProbenAnalysenListe.ToArray);
 //      mEvalData.PA_CmpProbenAnalyseListe.AddRange(PA_CmpProbenAnalysenListe.ToArray);
       mEvalData.Probe.LadisProbe := Data;
       // SendMessage sendet die Daten "mEvalData" für die Synchronisation der DB
@@ -7710,6 +7805,7 @@ begin
       // Wichtig, da der Speicher für die Daten sonst evt. zu früh freigegeben wird.
       // Sie unten (mEvalData.Free)
       SendMessage(Application.MainFormHandle, cOnEvalDB_Call, Integer(mEvalData), 0);
+      fPA_DelProbenAnalysenListe.Clear;
     end;//if
   finally
     mEvalData.Free;
@@ -10407,7 +10503,7 @@ begin
 end;
 
 procedure TProbeEin.SaveButtonClick(Sender: TObject);
-var i,j,k,sn,fl : integer;
+var i,j,k,m,sn,fl : integer;
     b : boolean;
     mPiKey,st: string;
     mSatzListe,
@@ -10419,6 +10515,7 @@ var i,j,k,sn,fl : integer;
     mProbe : TProbe;
     mPI64: int64;
     mSuchProbenAnalysenList: TProbenAnalysePA_Liste;
+    mSuchIndex: integer;
 begin
   if (ArchivMj>0) then exit; // hier nichts mehr speichern
   //
@@ -10458,8 +10555,7 @@ begin
   mEvalData := TEvalData.Create;
   mSuchProbenAnalysenList:= TProbenAnalysePA_Liste.Create;
   try
-    PA_ProbenAnalysenListe.Sort_PA_PI_KundeNr_AnalyseNr_Ulfd;
-    PA_CmpProbenAnalysenListe.Sort_PA_PI_KundeNr_AnalyseNr_Ulfd;
+    PA_ProbenAnalysenListe.SortPI_Ulfd;
     SaveProbe(snr,Data);
     Merk:=Data;       // gespeicherten Zustand merken
       //
@@ -10599,9 +10695,17 @@ begin
         then AddPA_ProbenAnalyse(mKuSatz,
                                  Data.PruefAuftrag[j],
                                  j,
-                                 PA_ProbenAnalysenListe);
+                                 PA_ProbenAnalysenListe)
+        else begin
+          for m := 0 to mSuchProbenAnalysenList.Count - 1
+          do begin
+            mSuchIndex := PA_ProbenAnalysenListe.IndexOf(mSuchProbenAnalysenList[m]);
 
-//        SetPA_KundeNr(PA_ProbenAnalysenListe,mKuSatz.Nummer);
+            if(mSuchIndex > -1)
+            then PA_ProbenAnalysenListe[mSuchIndex].KundeNr := mKuSatz.Nummer;
+          end;//for
+        end;
+
 
         // Fuer die Prognose
         if not Assigned(mProbe.KundenListe.FindByKundeNr(mKusatz.Nummer))
@@ -10636,6 +10740,7 @@ begin
     mEvalData.MessageWinPA := Handle;
     mEvalData.PA_ProbenAnalyseListe.AddRange(PA_ProbenAnalysenListe.ToArray);
     mEvalData.PA_CmpProbenAnalyseListe.AddRange(PA_CmpProbenAnalysenListe.ToArray);
+    mEvalData.PA_DelProbenAnalyseListe.AddRange(fPA_DelProbenAnalysenListe);
     mEvalData.Probe.LadisProbe := Data;
     // SendMessage sendet die Daten "mEvalData" für die Synchronisation der DB
     // und wartet auf die vollständige Abarbeitung der Nachricht.
@@ -10643,6 +10748,7 @@ begin
     // Sie unten (mEvalData.Free)
     SendMessage(Application.MainFormHandle, cOnEvalDB_Call, Integer(mEvalData), 0);
     PA_ProbenAnalysenListe.Clear;
+    fPA_DelProbenAnalysenListe.Clear;
     mProbe.LadisProbe := Data;
 
     if (mProbe.KundenListe.Count > 0)
