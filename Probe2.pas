@@ -7786,7 +7786,6 @@ begin
       mEvalData.MessageWinPA := Handle;
       mEvalData.PA_ProbenAnalyseListe.AddRange(PA_ProbenAnalysenListe.ToArray);
       mEvalData.PA_DelProbenAnalyseListe.AddRange(fPA_DelProbenAnalysenListe.ToArray);
-//      mEvalData.PA_CmpProbenAnalyseListe.AddRange(PA_CmpProbenAnalysenListe.ToArray);
       mEvalData.Probe.LadisProbe := Data;
       // SendMessage sendet die Daten "mEvalData" für die Synchronisation der DB
       // und wartet auf die vollständige Abarbeitung der Nachricht.
@@ -10727,7 +10726,6 @@ begin
     SetPA_Bemerkung(PA_ProbenAnalysenListe);
     mEvalData.MessageWinPA := Handle;
     mEvalData.PA_ProbenAnalyseListe.AddRange(PA_ProbenAnalysenListe.ToArray);
-    mEvalData.PA_CmpProbenAnalyseListe.AddRange(PA_CmpProbenAnalysenListe.ToArray);
     mEvalData.PA_DelProbenAnalyseListe.AddRange(fPA_DelProbenAnalysenListe);
     mEvalData.Probe.LadisProbe := Data;
     // SendMessage sendet die Daten "mEvalData" für die Synchronisation der DB

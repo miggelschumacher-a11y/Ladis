@@ -29,7 +29,6 @@ type
     fMessageWin: THandle;
     fPbVersandListe: TPbVersandListe;
     fLoeschPruefsatzListe: TPruefsatzListe;
-    fPA_CmpProbenAnalyseListe: TProbenAnalysePA_Liste;
     fPA_DelProbenAnalyseListe: TProbenAnalysePA_Liste;
     fPA_ProbenAnalyseListe: TProbenAnalysePA_Liste;
     fMessageWinPA: THandle;
@@ -45,7 +44,6 @@ type
     property MessageWin: THandle read fMessageWin write fMessageWin;
     property PbVersandListe: TPbVersandListe read fPbVersandListe write fPbVersandListe;
     property LoeschPruefsatzListe: TPruefsatzListe read fLoeschPruefsatzListe write fLoeschPruefsatzListe;
-    property PA_CmpProbenAnalyseListe: TProbenAnalysePA_Liste read fPA_CmpProbenAnalyseListe write fPA_CmpProbenAnalyseListe;
     property PA_DelProbenAnalyseListe: TProbenAnalysePA_Liste read fPA_DelProbenAnalyseListe write fPA_DelProbenAnalyseListe;
     property PA_ProbenAnalyseListe: TProbenAnalysePA_Liste read fPA_ProbenAnalyseListe write fPA_ProbenAnalyseListe;
     property MessageWinPA: THandle read fMessageWinPA write fMessageWinPA;
@@ -291,7 +289,6 @@ begin
   fPbVersandListe := TPbVersandListe.Create();
   fLoeschPruefsatzListe := TPruefsatzListe.Create();
   fPA_ProbenAnalyseListe := TProbenAnalysePA_Liste.Create();
-  fPA_CmpProbenAnalyseListe := TProbenAnalysePA_Liste.Create();
   fPA_DelProbenAnalyseListe := TProbenAnalysePA_Liste.Create();
 end;
 
@@ -300,7 +297,6 @@ var
   I: Integer;
 begin
   FreeAndNil(fPA_DelProbenAnalyseListe);
-  FreeAndNil(fPA_CmpProbenAnalyseListe);
   FreeAndNil(fPA_ProbenAnalyseListe);
   FreeAndNil(fLoeschPruefsatzListe);
   FreeAndNil(fPbVersandListe);
@@ -1411,30 +1407,24 @@ end;
 procedure TEvalDB.DoProbenAnalysenPA;
 var
   mPA_ProbenanalyseListe,
-  mPA_CmpProbenanalyseListe,
   mPA_DelProbenanalysenListe: TProbenAnalysePA_Liste;
 begin
   mPA_ProbenanalyseListe:= TProbenAnalysePA_Liste.Create;
-  mPA_CmpProbenanalyseListe:= TProbenAnalysePA_Liste.Create;
   mPA_DelProbenanalysenListe:= TProbenAnalysePA_Liste.Create;
   try
     fLock.Acquire;
     try
       mPA_ProbenAnalyseListe.AddRange(fPA_ProbenanalyseListe.toArray);
       mPA_ProbenAnalyseListe.AddRange(fPA_RueckstellListe.toArray);
-      mPA_CmpProbenAnalyseListe.AddRange(fPA_CmpProbenanalyseListe.toArray);
-      mPA_CmpProbenAnalyseListe.AddRange(fPA_RueckstellListe.toArray);
       mPA_DelProbenanalysenListe.AddRange(fPA_DelProbenAnalyseListe.toArray);
       fPA_RueckstellListe.Clear;
       fPA_ProbenAnalyseListe.Clear;
-      fPA_CmpProbenAnalyseListe.Clear;
       fPA_DelProbenanalyseListe.Clear;
     finally
       fLock.Release;
     end;
 
     ProbeManager.DoProbenAnalysenPA(mPA_ProbenAnalyseListe,
-                                    mPA_CmpProbenAnalyseListe,
                                     mPA_DelProbenanalysenListe,
                                     // fPA_RueckstellListe wird in der Routine evtl. neu gefüllt
                                     fPA_RueckstellListe,
@@ -1446,7 +1436,6 @@ begin
   finally
     mPA_DelProbenanalysenListe.Clear;
     mPA_ProbenanalyseListe.Free;
-    mPA_CmpProbenanalyseListe.Free;
   end;
 end;
 
