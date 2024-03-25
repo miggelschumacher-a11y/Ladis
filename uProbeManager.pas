@@ -1486,30 +1486,12 @@ procedure TProbeManager.LoescheUngueltigePA(aPA_ProbenanalysenListe: TProbenAnal
 var
   mID_Liste: TStringList;
   mPAKU_Liste: TStringList;
-  mPaNr, mKundeNr: integer;
   I: Integer;
   mMasterID: integer;
   mSuchListe: TProbenAnalysePA_Liste;
   mProbenAnalysePA_Ptr: TProbenAnalysePA;
   j, mSuchIndex: Integer;
   s: string;
-  //----
-  procedure ExtractKeyData(const aPaKundeNrStr: string ; var aPaNr, aKundeNr: integer);
-  var
-    mSplit: TStringlist;
-  begin
-    mSplit:= TStringlist.Create;
-    try
-      mSplit.Delimiter := ';';
-      mSplit.DelimitedText := aPaKundeNrStr;
-      aPaNr := StrToInt(mSplit[0]);
-      aKundeNr := StrToInt(mSplit[1]);
-    finally
-      mSplit.Free;
-    end;
-  end;
-  //----
-
 begin
   mID_Liste := TStringList.Create();
   mPAKU_Liste:= TStringList.Create();
@@ -1543,7 +1525,6 @@ begin
             Continue;
           end;//if
 
-
           if(mPAKU_Liste.IndexOf(s) > -1)
           then begin
             fProbeData.LoeschePaNr_KundeNr(fProbeData.qrPA_MD.FieldByName('PaNr').AsInteger,
@@ -1557,66 +1538,6 @@ begin
         end;
       end;//while
     end;//for
-
-    exit;
-
-    for I := 0 to mPAKU_Liste.Count - 1
-    do begin
-      ExtractKeyData(mPAKU_Liste[i], mPaNr, mKundeNr);
-
-      mSuchListe.Clear;
-      if not aPA_ProbenanalysenListe.FindPK(mPaNr,
-                                            mKundeNr,
-                                            mSuchListe,
-                                            true // ist sortiert
-                                            )
-      then fProbeData.LoeschePaNr_KundeNr(mPaNr, mKundeNr);
-    end;//for
-    exit;
-
-    aPA_ProbenanalysenListe.Sort_PA_KundeNr;
-    for I := 0 to mID_Liste.Count - 1
-    do begin
-      TryStrToInt(mID_Liste[i],mMasterID);
-      if(mMasterID = 0)
-      then Continue;
-      // Alle Datensätze mit der Master-ID laden
-      fProbeData.LadePA_MD_SafePA_ID(mMasterID);
-      fProbeData.qrPA_MD.First;
-      while not fProbeData.qrPA_MD.Eof
-      do begin
-        try
-          mSuchListe.Clear;
-          if not aPA_ProbenanalysenListe.FindPK(fProbeData.qrPA_MD.FieldByName('PaNr').AsInteger,
-                                                fProbeData.qrPA_MD.FieldByName('KundenNummer').AsInteger,
-                                                mSuchListe,
-                                                true // ist sortiert
-                                                )
-          // Wenn es keine Daten mit der PA-Nr und der Kunde-Nr in aPA_ProbenanalysenListe gibt, sind sie in Ladis gelöscht worden
-          then fProbeData.LoeschePA_ID(fProbeData.qrPA_MD.FieldByName('SafePAPI_ID').AsInteger)
-//          then fProbeData.LoeschePA_PAPI_AnalyseID(fProbeData.qrPA_MD.FieldByName('SafePAPIAnalyse_ID').AsInteger)
-          else begin
-            for j := 0 to mSuchListe.Count - 1
-            do begin
-              mProbenAnalysePA_Ptr := TProbenAnalysePA(mSuchListe[j]);
-
-              if(mProbenAnalysePA_Ptr.SafePAPIAnalyse_ID = 0)
-              then Continue;
-
-              if(  (mProbenAnalysePA_Ptr.PA <> fProbeData.qrPA_MD.FieldByName('PaNr').AsInteger)
-                 or(mProbenAnalysePA_Ptr.KundeNr <> fProbeData.qrPA_MD.FieldByName('KundenNummer').AsInteger))
-              then begin
-                fProbeData.LoeschePA_PAPI_AnalyseID(fProbeData.qrPA_MD.FieldByName('SafePAPIAnalyse_ID').AsInteger);
-                aPA_ProbenanalysenListe.Remove(mProbenAnalysePA_Ptr);
-              end;
-            end;//for
-          end;//if
-        finally
-          fProbeData.qrPA_MD.Next;
-        end;
-      end;//while
-    end;//for
-    fProbeData.qrPA_MD.Close;
   finally
     mSuchListe.Free;
     mID_Liste.Free;

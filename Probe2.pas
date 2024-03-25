@@ -7709,7 +7709,6 @@ begin
   mSuchListe:= TProbenAnalysePA_Liste.Create;
   mEvalData:= TEvalData.Create;
   try
-    PA_ProbenAnalysenListe.SortPI_Ulfd;
     for i:=1 to MaxPruefAuftrag
     do begin
       if (Data.PruefAuftrag[i].Art>0) and (i>=von) and (i<=bis)
@@ -7722,10 +7721,12 @@ begin
         if sn>0
         then begin
           mSuchListe.Clear;
+          // Damit die Suche funktioniert, darf PA_ProbenAnalysenListe nicht vorher sortiert werden,
+          // da innerhalb der Schleife Elemente gelöscht und zugefügt werden!
           if PA_ProbenAnalysenListe.FindAnalysePI_Ulfd(mPI64,
                                                        i,
                                                        mSuchListe,
-                                                       true // --> ist schon sortiert
+                                                       false // --> nicht sortiert
                                                        )
           then begin
             for j := 0 to mSuchListe.Count - 1
@@ -7776,18 +7777,6 @@ begin
                               Data.PruefAuftrag[i],
                               i,
                               PA_ProbenAnalysenListe);
-
-//              mSuchListe.Clear;
-//              PA_ProbenAnalysenListe.FindAnalysePI_Ulfd(mPI64,
-//                                                        i,
-//                                                        mSuchListe,
-//                                                        true // ist sortiert
-//                                                        );
-//              for j := 0 to mSuchListe.Count - 1
-//              do begin
-//                mSuchIndex := PA_ProbenAnalysenListe.IndexOf(mSuchListe[j]);
-//
-//                if(mSuchIndex > -1)
         end;//for
       end;
     end;
