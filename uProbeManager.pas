@@ -97,7 +97,6 @@ type
     procedure SetPA_DB_ID(aPA_ProbenanalysenListe: TProbenAnalysePA_Liste); overload;
     procedure SetPA_DB_ID(aPA_ProbenanalysenListe: TProbenAnalysePA_Liste; aPI: int64; aSorted: Boolean = true); overload;
     function IstGenehmigt(aPI: int64; aUlfd: Integer; const aPB: string): Boolean;
-    procedure LoescheUngueltigePA(aPA_ProbenanalysenListe: TProbenAnalysePA_Liste);
     //1 PA-Liste aus DB füllen
     function FuellePA(aPA_ProbenanalysenListe: TProbenAnalysePA_Liste; const aPI: string): Boolean;
     procedure DoPA_Nachtragen;
@@ -895,8 +894,6 @@ begin
     aPA_ProbenanalysenListe.Remove(IProbenAnalyse(mProbenAnalysePA_Ptr));
   end;//for
 
-  LoescheUngueltigePA(aPA_ProbenanalysenListe);
-
   if(aPA_ProbenanalysenListe.Count > 0)
   then mPiNr := IntToStr(aPA_ProbenanalysenListe.First.PI);
 
@@ -1492,49 +1489,6 @@ end;
 procedure TProbeManager.LoeschePA_PAPI_AnalyseID(aSafePAPIAnalyse_ID: Integer);
 begin
   fProbeData.LoeschePA_PAPI_AnalyseID(aSafePAPIAnalyse_ID);
-end;
-
-procedure TProbeManager.LoescheUngueltigePA(aPA_ProbenanalysenListe: TProbenAnalysePA_Liste);
-var
-  mID_Liste: TStringList;
-  I: Integer;
-  mMasterID: integer;
-begin
-  mID_Liste := TStringList.Create();
-  try
-    mID_Liste.Sorted := true;
-    mID_Liste.Duplicates := TDuplicates.dupIgnore;
-
-    for I := 0 to aPA_ProbenanalysenListe.Count - 1
-    do mID_Liste.Add(IntToStr(TProbenAnalysePA(aPA_ProbenanalysenListe[i]).SafePA_ID));
-
-    for I := 0 to mID_Liste.Count - 1
-    do begin
-      TryStrToInt(mID_Liste[i],mMasterID);
-
-      if(mMasterID = 0)
-      then Continue;
-      // Alle Datensätze mit der Master-ID laden
-      fProbeData.LadePA_MD_SafePA_ID(mMasterID);
-
-      while not fProbeData.qrPA_MD.Eof
-      do begin
-        try
-          if(  (fProbeData.qrPA_MD.FieldByName('KundenNummer').AsInteger <= 0)
-             or(fProbeData.qrPA_MD.FieldByName('PaNr').AsInteger <= 0)
-             )
-          then begin
-            fProbeData.LoeschePA_ID(fProbeData.qrPA_MD.FieldByName('SafePA_ID').AsInteger);
-            Continue;
-          end;//if
-        finally
-          fProbeData.qrPA_MD.Next;
-        end;
-      end;//while
-    end;//for
-  finally
-    mID_Liste.Free;
-  end;
 end;
 
 procedure TProbeManager.onDestroyFehlerForm(aSender: TObject);
