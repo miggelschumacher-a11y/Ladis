@@ -596,6 +596,10 @@ object Main: TMain
           Caption = 'PA-Nummer nachtragen'
           OnClick = PANummernnachtragen1Click
         end
+        object MehrerePANummerndern1: TMenuItem
+          Caption = 'Mehrere PA Nummer '#228'ndern'
+          OnClick = MehrerePANummerndern1Click
+        end
         object PBNummernachtragen1: TMenuItem
           Caption = 'PB- Nummer nachtragen'
           OnClick = PBNummernachtragen1Click
@@ -660,6 +664,10 @@ object Main: TMain
         object DatenCheck1: TMenuItem
           Caption = 'Daten-Check'
           OnClick = DatenCheck1Click
+        end
+        object RGAnlagesimulieren1: TMenuItem
+          Caption = 'RG-Anlage simulieren'
+          OnClick = RGAnlagesimulieren1Click
         end
       end
       object PIInAusLabImport1: TMenuItem

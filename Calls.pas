@@ -251,7 +251,9 @@ procedure LoadPruefArr(var Satz : ProbenType; var PruefArr:PPruefArrayType);
 procedure PbAnlegen(PiDat:TTag; PiLfd:integer);
 procedure FaktuAnlegen(PaNr,KuNr:integer; PIDat:TTag);
 procedure GetProbeUndPruefArr(PiNr,PiLfd:integer; var Satz : ProbenType; var PruefArr:PPruefArrayType);
+function GetPaNrAusPaList(aIndex: integer;aAuftragType_LaFaktu: AuftragType_LaFaktu):integer;
 procedure LoadProbeUndPruefArr(sn:integer; var Satz : ProbenType; var PruefArr:PPruefArrayType);
+procedure LoadArProbeUndPruefArr(sn:integer; var Satz : ProbenType; var PruefArr:PPruefArrayType);
 procedure LoadKopfText(var Stl:TStringlist; KopfNr:integer);
 function  GetUnterschrift(UnterschriftNr:integer) : string;
 function  GetLaborgruppe(LaborgruppeNr:integer) : string;
@@ -3873,6 +3875,14 @@ begin
         end;
 end;
 
+function GetPaNrAusPaList(aIndex: integer;aAuftragType_LaFaktu: AuftragType_LaFaktu):integer;
+begin
+  if(aIndex > 0)
+  and(aIndex <= Length(aAuftragType_LaFaktu.PaList1))
+  then result := aAuftragType_LaFaktu.PaList1[aIndex]
+  else result := 0;
+end;
+
 procedure GetProbeUndPruefArr(PiNr,PiLfd:integer; var Satz : ProbenType; var PruefArr:PPruefArrayType);
 var sn : integer;
 begin
@@ -3884,6 +3894,12 @@ end;
 procedure LoadProbeUndPruefArr(sn:integer; var Satz : ProbenType; var PruefArr:PPruefArrayType);
 begin
   LoadProbe(sn,Satz);
+  LoadPruefArr(Satz,PruefArr);
+end;
+
+procedure LoadArProbeUndPruefArr(sn:integer; var Satz : ProbenType; var PruefArr:PPruefArrayType);
+begin
+  LoadArProbe(sn,Satz);
   LoadPruefArr(Satz,PruefArr);
 end;
 
@@ -4415,6 +4431,9 @@ var sn : integer;
     FaSatz : FaktuType;
 begin
   sn:=FaktuVz.ReadInt(PaNr);
+  DeleteDatenSatz(fFaktu,310788);
+  DeleteDatenSatz(fFaktu,311867);
+
   if sn=0
     then        // neuen Faktusatz anlegen
       begin

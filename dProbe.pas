@@ -3,7 +3,7 @@ unit dProbe;
 interface
 
 uses
-  System.SysUtils, System.Classes, Data.DB, Data.Win.ADODB;
+  System.SysUtils, System.Classes, Data.DB, Data.Win.ADODB, Datasnap.DBClient;
 
 type
   TAfterDelDup = reference to procedure(aDelProc: TADOStoredProc);
@@ -27,9 +27,18 @@ type
     qrPA_Detail: TADOQuery;
     qrPruef: TADOQuery;
     qrPA_MD: TADOQuery;
+    mtPA_Nachtragen: TClientDataSet;
+    mtPA_NachtragenLfdNr: TSmallintField;
+    mtPA_NachtragenFaktuPA: TIntegerField;
+    mtPA_NachtragenFaktuPI: TStringField;
+    mtPA_NachtragenPruefauftragPA: TIntegerField;
+    mtPA_NachtragenPruefPA: TIntegerField;
+    mtPA_NachtragenRechNr: TIntegerField;
+    mtPA_NachtragenFaktuKundeNr: TIntegerField;
     procedure DataModuleCreate(Sender: TObject);
     procedure ConnectionBeforeConnect(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
+    procedure mtPA_NachtragenNewRecord(DataSet: TDataSet);
   private
     fPruefWhere: TStringList;
     fSafePA_Detail_Where: TStringList;
@@ -132,6 +141,7 @@ begin
   prcD_SafePAPIAnalyse.Parameters.Refresh;
   prcD_Safe_PA_KundeNr.Parameters.Refresh;
   prcD_SafePAPIAnalyse_PKPAU.Parameters.Refresh;
+  mtPA_Nachtragen.CreateDataSet;
 end;
 
 procedure TProbeData.DataModuleDestroy(Sender: TObject);
@@ -920,6 +930,15 @@ begin
   finally
     mSql.Free;
   end;
+end;
+
+procedure TProbeData.mtPA_NachtragenNewRecord(DataSet: TDataSet);
+begin
+  Dataset['FaktuPA'] := 0;
+  Dataset['PruefauftragPA'] := 0;
+  Dataset['PruefPA'] := 0;
+  Dataset['RechNr'] := 0;
+  Dataset['FaktuKundeNr'] := 0;
 end;
 
 procedure TProbeData.PrepPruefWherePbMitVersion;

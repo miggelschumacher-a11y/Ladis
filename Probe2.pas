@@ -1392,7 +1392,7 @@ var i,j,k,l,pn,nr,sn,NeuNr,PaNr,PaAnz,ArtNr,ze,control,PaketNr,PaketLfd : intege
     n64,br64 : int64;
     Stl : TStringlist;
     hStl : TStringlist;
-    Data : AuftragType_Ladis;
+    mAuftragType_Ladis : AuftragType_Ladis;
     FaSatz : FaktuType;
     AuSatz : AuftragPostenType;
     KuSatz : KundenType;
@@ -1677,47 +1677,47 @@ begin
   Show;
   ActJob(NetJobNr,self);
 
-  Clear(Data,Sizeof(Data));
-  Data.Nummer:=0;   // noch, erst vorm Speichern festlegen!
-  Data.Aenderungsdat:=Now;
-  Data.BestellDat:=DatumVali(Datum);
-  Data.FibuFertig:=1;
-  Data.Erledigt:=0;
-  Data.RechDat:=DatumVali(Datum);
-  Data.KuNummer:=Pn;
+  Clear(mAuftragType_Ladis,Sizeof(mAuftragType_Ladis));
+  mAuftragType_Ladis.Nummer:=0;   // noch, erst vorm Speichern festlegen!
+  mAuftragType_Ladis.Aenderungsdat:=Now;
+  mAuftragType_Ladis.BestellDat:=DatumVali(Datum);
+  mAuftragType_Ladis.FibuFertig:=1;
+  mAuftragType_Ladis.Erledigt:=0;
+  mAuftragType_Ladis.RechDat:=DatumVali(Datum);
+  mAuftragType_Ladis.KuNummer:=Pn;
   GetKunde(Pn,KuSatz);
   st:=Strip(Copy(KuSatz.KKuerzel,1,13))+' '+cxPA+Stri(PaNr);
-  SetStr(st,Data.Kuerzel,Sizeof(Data.Kuerzel));
-  Data.KuName1:=KuSatz.Firma;
-  SetStr(KuSatz.Zusatz1,Data.KuName2,Sizeof(Data.KuName2));
-  Data.KuName3:=KuSatz.Zusatz2;  // zusätzlich ab 06.09.06
-  SetStr(KuSatz.KStrasse,Data.KuStrasse,Sizeof(Data.KuStrasse));
-  SetStr(Strip(Strip(KuSatz.Plz)+' '+Strip(KuSatz.Ort)),Data.KuOrt,Sizeof(Data.KuOrt));
-  SetStr(KuSatz.Telefon,Data.KuTelefon,Sizeof(Data.KuTelefon));
-  SetStr(KuSatz.Telefax,Data.KuTelefax,Sizeof(Data.KuTelefax));
+  SetStr(st,mAuftragType_Ladis.Kuerzel,Sizeof(mAuftragType_Ladis.Kuerzel));
+  mAuftragType_Ladis.KuName1:=KuSatz.Firma;
+  SetStr(KuSatz.Zusatz1,mAuftragType_Ladis.KuName2,Sizeof(mAuftragType_Ladis.KuName2));
+  mAuftragType_Ladis.KuName3:=KuSatz.Zusatz2;  // zusätzlich ab 06.09.06
+  SetStr(KuSatz.KStrasse,mAuftragType_Ladis.KuStrasse,Sizeof(mAuftragType_Ladis.KuStrasse));
+  SetStr(Strip(Strip(KuSatz.Plz)+' '+Strip(KuSatz.Ort)),mAuftragType_Ladis.KuOrt,Sizeof(mAuftragType_Ladis.KuOrt));
+  SetStr(KuSatz.Telefon,mAuftragType_Ladis.KuTelefon,Sizeof(mAuftragType_Ladis.KuTelefon));
+  SetStr(KuSatz.Telefax,mAuftragType_Ladis.KuTelefax,Sizeof(mAuftragType_Ladis.KuTelefax));
   Land:= landausLandkz(KuSatz.Landkz, True);                                          //MD 03.12.2013
-  Setstr(Data.KuLand, Land, SizeOf(Data.Kuland));                               //MD 03.12.2013
+  Setstr(mAuftragType_Ladis.KuLand, Land, SizeOf(mAuftragType_Ladis.Kuland));                               //MD 03.12.2013
   if Length(Strip(KuSatz.Rechnungadresse.Firma))>0
     then
       begin
-        Data.KuName1:=KuSatz.Rechnungadresse.Firma;
-        SetStr(KuSatz.Rechnungadresse.Zusatz,Data.KuName2,Sizeof(Data.KuName2));
-        SetStr('',Data.KuName3,Sizeof(Data.KuName3));
-        SetStr(KuSatz.Rechnungadresse.Strasse,Data.KuStrasse,Sizeof(Data.KuStrasse));
-        SetStr(Strip(Strip(KuSatz.Rechnungadresse.Plz)+' '+Strip(KuSatz.Rechnungadresse.Ort)),Data.KuOrt,Sizeof(Data.KuOrt));
-        Data.KuLand:=KuSatz.RgLand;
+        mAuftragType_Ladis.KuName1:=KuSatz.Rechnungadresse.Firma;
+        SetStr(KuSatz.Rechnungadresse.Zusatz,mAuftragType_Ladis.KuName2,Sizeof(mAuftragType_Ladis.KuName2));
+        SetStr('',mAuftragType_Ladis.KuName3,Sizeof(mAuftragType_Ladis.KuName3));
+        SetStr(KuSatz.Rechnungadresse.Strasse,mAuftragType_Ladis.KuStrasse,Sizeof(mAuftragType_Ladis.KuStrasse));
+        SetStr(Strip(Strip(KuSatz.Rechnungadresse.Plz)+' '+Strip(KuSatz.Rechnungadresse.Ort)),mAuftragType_Ladis.KuOrt,Sizeof(mAuftragType_Ladis.KuOrt));
+        mAuftragType_Ladis.KuLand:=KuSatz.RgLand;
       end;
 
-  Data.UmstId:=KuSatz.UmstId;
-  Data.MwstKz:=KuSatz.MwstKz;
-  Data.Sprache:=KuSatz.Sprache;
-  Data.SkontoTage:=KuSatz.SkontoTage;
-  Data.SkontoProzent:=KuSatz.SkontoProzent;
-  Data.NettoTage:=KuSatz.NettoTage;
-  Blank(Data.RechnungNummer,Sizeof(Data.RechnungNummer));
+  mAuftragType_Ladis.UmstId:=KuSatz.UmstId;
+  mAuftragType_Ladis.MwstKz:=KuSatz.MwstKz;
+  mAuftragType_Ladis.Sprache:=KuSatz.Sprache;
+  mAuftragType_Ladis.SkontoTage:=KuSatz.SkontoTage;
+  mAuftragType_Ladis.SkontoProzent:=KuSatz.SkontoProzent;
+  mAuftragType_Ladis.NettoTage:=KuSatz.NettoTage;
+  Blank(mAuftragType_Ladis.RechnungNummer,Sizeof(mAuftragType_Ladis.RechnungNummer));
   Stl:=TStringlist.Create;
   Stl.Add(gx('2965:<Z> <R>'));
-  SetStlToBuffer(Data.Fusstext,Sizeof(Data.Fusstext),Stl);
+  SetStlToBuffer(mAuftragType_Ladis.Fusstext,Sizeof(mAuftragType_Ladis.Fusstext),Stl);
   Stl.Free;
   ms:=TMemorystream.Create;
   ms.Position:=0;
@@ -1730,7 +1730,7 @@ begin
   NichtOk:=false;
   amj:=GetMjAusDat(PaDat);
   OpenArchiv(amj);
-  ky:=GetProbenKey(Data.KuNummer,PaDat,0);
+  ky:=GetProbenKey(mAuftragType_Ladis.KuNummer,PaDat,0);
   ArProbenVz.GetTeilSatznrListe(ky,8+6,MerkMs);
   for i:=0 to (MerkMs.Size div 4)-1 do
     begin
@@ -1784,7 +1784,7 @@ begin
       if PaUsed=false
         then
           begin
-            if Data.Sprache=1
+            if mAuftragType_Ladis.Sprache=1
               then Addzeile(0,gx('2970:Intertek-Order-No. ')+Stri(PaNr),'',0,0)
               else Addzeile(0,gx('2971:Intertek-Auftrag-Nr. ')+Stri(PaNr),'',0,0);
             PaUsed:=true;
@@ -1797,7 +1797,7 @@ begin
               then st:=gx('2972:<L>')
               else st:='';
             Addzeile(0,st,'',0,0);
-            if Data.Sprache=1
+            if mAuftragType_Ladis.Sprache=1
               then st:=gx('2973:Your Reference: ')
               else st:=gx('2974:Ihre Probe: ');
             Addzeile(0,st,'',0,1);      // 23.08.2011 ES neue Zeile und Folgezeilen auf Länge 60 Zeichen begrenzen
@@ -1828,7 +1828,7 @@ begin
                   else begin Addzeile(0,st,0); st:=sh; end;
             Addzeile(0,st,0);}    // Ende 23.08.2011 ES auf Länge begrenzen
 
-            if Data.Sprache=1
+            if mAuftragType_Ladis.Sprache=1
               then st:=gx('2975:Our Reference: ')+cxPI+GetPiKey(PrSatz.PiDat,PrSatz.PiLfd)+gx('2976: dated ')
               else st:=gx('2977:Unsere Nr: ')+cxPI+GetPiKey(PrSatz.PiDat,PrSatz.PiLfd)+gx('2978: vom ');
             Addzeile(0,st+Datumstri(PrSatz.PIDat),'',0,0);
@@ -1847,7 +1847,7 @@ begin
             GetPaket(PaketNr,PaketSatz);
             Termin:=0;
             Addzeile(0,'','',0,0);  // 1 Leerzeile einfügen
-            if Data.Sprache=1 then
+            if mAuftragType_Ladis.Sprache=1 then
               Addzeile(0,gx('5479:The following tests are part of the package P')+Stri(PaketNr)+':','',0,0)
             else
               Addzeile(0,gx('5480:Folgende Analysen sind Bestandteile des Pakets Nr. P')+Stri(PaketNr)+':','',0,0);
@@ -2058,7 +2058,7 @@ begin
           Addzeile(0,gx('2987:<L>'),'',0,0);
           PaAnz:=PaAnz+1;
           if PaAnz<=20
-            then Data.PaList[PaAnz]:=PaNr;
+            then mAuftragType_Ladis.PaList[PaAnz]:=PaNr;
       end;
   ms.Position:=0;
 
@@ -2068,22 +2068,22 @@ begin
     else
       begin
         NeuNr:=PcNr;
-        Data.Nummer:=0;     // zunächst auf Null stehen lassen
-        Data.RechGut:='A';
+        mAuftragType_Ladis.Nummer:=0;     // zunächst auf Null stehen lassen
+        mAuftragType_Ladis.RechGut:='A';
         st:='';
-        for i:=1 to PaAnz do st:=st+Stri(Data.PaList[i])+' ';
-        SetStr(st,Data.RechnungNummer,Sizeof(Data.RechnungNummer));
-        Data.RechDat:=DatumVali(Datum);
-        Data.Aenderungsdat:=Now;
+        for i:=1 to PaAnz do st:=st+Stri(mAuftragType_Ladis.PaList[i])+' ';
+        SetStr(st,mAuftragType_Ladis.RechnungNummer,Sizeof(mAuftragType_Ladis.RechnungNummer));
+        mAuftragType_Ladis.RechDat:=DatumVali(Datum);
+        mAuftragType_Ladis.Aenderungsdat:=Now;
         // nun ausdrucken
         Drucker:=TDru.Create();
         if PdfFlag then i:=4 else i:=2;
         Drucker.Reset(i);
-        Drucker.Titel:=gx('2989:AUF')+Stri(Data.PaList[1]);
+        Drucker.Titel:=gx('2989:AUF')+Stri(mAuftragType_Ladis.PaList[1]);
 //MD 16.08.2012 Beginn
 //        AuftragDrucken(i,1,Data,ms,Drucker,False);  // 2=Brief, 4=PDF,
 
-        AuftragDrucken(i,1,Data,ms,Drucker,True,PSatz.PiDat, TatManuell, cxPI+GetPiKey(AktDat,AktLfd));  // 2=Brief, 4=PDF, bei PDFDruck den PDFMailer verwenden
+        AuftragDrucken(i,1,mAuftragType_Ladis,ms,Drucker,True,PSatz.PiDat, TatManuell, cxPI+GetPiKey(AktDat,AktLfd));  // 2=Brief, 4=PDF, bei PDFDruck den PDFMailer verwenden
 //MD 16.08.2012
         Drucker.Preview;
         Drucker.Free;
@@ -2136,7 +2136,7 @@ var i,j,k,pn,nr,sn,NeuNr,PaNr,PaAnz,ArtNr,ze,control : integer;
     ms : TMemorystream;
     //PPruefArr : PPruefArrayType;
     AnSatz : AnalyseType;
-    FaktuSatz : FaktuType;
+//    FaktuSatz : FaktuType;
     //AuftragNrVz : TMVerz;
     fAuftrag : integer;
     PaZuordnung : array [1..MaxPruefAuftrag] of integer;
@@ -2627,7 +2627,7 @@ var i,j,k,l,pn,nr,sn,NeuNr,PaNr,PaAnz,ArtNr,ze,control,PaketNr,PaketLfd : intege
     MerkStl : TStringlist;
     //PPruefArr : PPruefArrayType;
     AnSatz : AnalyseType;
-    FaktuSatz : FaktuType;
+//    FaktuSatz : FaktuType;
     PaketSatz : PaketType;
     //AuftragNrVz : TMVerz;
     fAuftrag : integer;

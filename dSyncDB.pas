@@ -348,7 +348,7 @@ begin
         mPara.Value := aPbVersionInt;
       end;
 
-//      LadisSaveToFile(aQuery.SQL);
+    //  LadisSaveToFile(aQuery.SQL);
       aQuery.Open;
       result := not aQuery.IsEmpty;
     except

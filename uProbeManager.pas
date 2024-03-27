@@ -100,6 +100,8 @@ type
     procedure LoescheUngueltigePA(aPA_ProbenanalysenListe: TProbenAnalysePA_Liste);
     //1 PA-Liste aus DB füllen
     function FuellePA(aPA_ProbenanalysenListe: TProbenAnalysePA_Liste; const aPI: string): Boolean;
+    procedure DoPA_Nachtragen;
+    class procedure StaticDoPA_Nachtragen; static;
     property LadisDB: TLadisDB read fLadisDB;
     property ProbenListe: TProbenListe read fProbenListe;
     property PruefsatzListe: TPruefsatzListe read fPruefsatzListe;
@@ -111,13 +113,15 @@ type
     property ProbeManagerFehler: IFehler read fProbeManagerInfo;
     property ProtokollOrdner: string read GetProtokollOrdner;
     property SyncData: TSyncData read fSyncData write fSyncData;
+    property ProbeData: TProbeData read fProbeData;
+
   end;
 
 implementation
 
 uses Forms, Windows, SysUtils, JclStrings, Typen, uNummernliste, Sonstig, Calls,Inifiles,
   uConvertDatum, DateUtils, uInfoTextManager, Math, Menus, System.IOUtils, NetzIO ,
-  Variants, uFehlerMemData, Dialogs, Data.Win.ADODB, uDatei, uProbenAnalyse;
+  Variants, uFehlerMemData, Dialogs, Data.Win.ADODB, uDatei, uProbenAnalyse, uPA_Nachtragen;
 
 {
   ************************************************************************************************************************************************************************************************************************************************** TProbeManager ***************************************************************************************************************************************************************************************************************************************************
@@ -858,6 +862,15 @@ begin
 
     aPruefsatzListe.Delete(0);
   end;//while
+end;
+
+procedure TProbeManager.DoPA_Nachtragen;
+var
+  mPA_NachtragenForm: TPA_NachtragenForm;
+begin
+  mPA_NachtragenForm := TPA_NachtragenForm.Create(Application);
+  mPA_NachtragenForm.ProbeManager := self;
+  mPA_NachtragenForm.ShowModal;
 end;
 
 procedure TProbeManager.DoProbenAnalysenPA(aPA_ProbenanalysenListe, aPA_DelProbenanalysenListe, aPA_RueckstellListe: TProbenAnalysePA_Liste; aAnwenderNr: Integer);
@@ -1852,6 +1865,18 @@ begin
                                              aUlfd,
                                              aAnalyseart,
                                              aSafePAPIAnalyse_ID);
+end;
+
+class procedure TProbeManager.StaticDoPA_Nachtragen;
+var
+  mProbeManager: TProbeManager;
+begin
+  mProbeManager := TProbeManager.Create();
+  try
+    mProbeManager.DoPA_Nachtragen;
+  finally
+    mProbeManager.Free;
+  end;
 end;
 
 class procedure TProbeManager.StaticDoRepair(aAbDatum: TDateTime = 0);

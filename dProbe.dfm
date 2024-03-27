@@ -183,4 +183,34 @@ object ProbeData: TProbeData
     Left = 56
     Top = 400
   end
+  object mtPA_Nachtragen: TClientDataSet
+    Aggregates = <>
+    IndexFieldNames = 'LfdNr'
+    Params = <>
+    OnNewRecord = mtPA_NachtragenNewRecord
+    Left = 792
+    Top = 48
+    object mtPA_NachtragenLfdNr: TSmallintField
+      FieldName = 'LfdNr'
+    end
+    object mtPA_NachtragenFaktuPA: TIntegerField
+      FieldName = 'FaktuPA'
+    end
+    object mtPA_NachtragenFaktuPI: TStringField
+      FieldName = 'FaktuPI'
+      Size = 10
+    end
+    object mtPA_NachtragenPruefauftragPA: TIntegerField
+      FieldName = 'PruefauftragPA'
+    end
+    object mtPA_NachtragenPruefPA: TIntegerField
+      FieldName = 'PruefPA'
+    end
+    object mtPA_NachtragenRechNr: TIntegerField
+      FieldName = 'RechNr'
+    end
+    object mtPA_NachtragenFaktuKundeNr: TIntegerField
+      FieldName = 'FaktuKundeNr'
+    end
+  end
 end

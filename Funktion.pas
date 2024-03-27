@@ -284,6 +284,8 @@ type
     StatusBar1: TJvStatusBar;
     Proben1: TMenuItem;
     est3: TMenuItem;
+    MehrerePANummerndern1: TMenuItem;
+    RGAnlagesimulieren1: TMenuItem;
     procedure Merke;
     procedure MerkeKeyDown(Sender: TObject; var Key: Word;
                            Shift: TShiftState);
@@ -441,6 +443,8 @@ type
     procedure ErzeugeXMLTestImportDaten1Click(Sender: TObject);
     procedure Prognose2Click(Sender: TObject);
     procedure Proben1Click(Sender: TObject);
+    procedure MehrerePANummerndern1Click(Sender: TObject);
+    procedure RGAnlagesimulieren1Click(Sender: TObject);
   private
     { Private-Deklarationen }
     FprpConnectionString01 : string;
@@ -2351,6 +2355,11 @@ begin
      (not PAKET_INIT) and
      (not SENDTAGPINACHDB) then
     CheckReorganisierung;
+end;
+
+procedure TMain.RGAnlagesimulieren1Click(Sender: TObject);
+begin
+  TLafaktuManager.StaticDoRechnungPA;
 end;
 
 procedure TMain.Run;
@@ -12122,6 +12131,11 @@ begin
   i:=(Sender as TMenuItem).Tag;
   Application.CreateForm(TWertParameterAuswahl,Prg);
   Prg.Run(i);
+end;
+
+procedure TMain.MehrerePANummerndern1Click(Sender: TObject);
+begin
+  TProbeManager.StaticDoPA_Nachtragen;
 end;
 
 procedure TMain.MehrerePB_NummerNachtragen();
