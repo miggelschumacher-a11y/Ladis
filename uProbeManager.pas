@@ -114,7 +114,6 @@ type
     property ProtokollOrdner: string read GetProtokollOrdner;
     property SyncData: TSyncData read fSyncData write fSyncData;
     property ProbeData: TProbeData read fProbeData;
-
   end;
 
 implementation
@@ -1498,22 +1497,13 @@ end;
 procedure TProbeManager.LoescheUngueltigePA(aPA_ProbenanalysenListe: TProbenAnalysePA_Liste);
 var
   mID_Liste: TStringList;
-  mPAKU_Liste: TStringList;
   I: Integer;
   mMasterID: integer;
-  mSuchListe: TProbenAnalysePA_Liste;
-  mProbenAnalysePA_Ptr: TProbenAnalysePA;
-  j, mSuchIndex: Integer;
-  s: string;
 begin
   mID_Liste := TStringList.Create();
-  mPAKU_Liste:= TStringList.Create();
-  mSuchListe:= TProbenAnalysePA_Liste.Create;
   try
     mID_Liste.Sorted := true;
     mID_Liste.Duplicates := TDuplicates.dupIgnore;
-    mPAKU_Liste.Sorted := true;
-    mPAKU_Liste.Duplicates := TDuplicates.dupIgnore;
 
     for I := 0 to aPA_ProbenanalysenListe.Count - 1
     do mID_Liste.Add(IntToStr(TProbenAnalysePA(aPA_ProbenanalysenListe[i]).SafePA_ID));
@@ -1530,29 +1520,19 @@ begin
       while not fProbeData.qrPA_MD.Eof
       do begin
         try
-          s := fProbeData.qrPA_MD.FieldByName('PaNr').AsString+';'+fProbeData.qrPA_MD.FieldByName('KundenNummer').AsString;
-
-          if(fProbeData.qrPA_MD.FieldByName('KundenNummer').AsInteger <= 0)
+          if(  (fProbeData.qrPA_MD.FieldByName('KundenNummer').AsInteger <= 0)
+             or(fProbeData.qrPA_MD.FieldByName('PaNr').AsInteger <= 0)
+             )
           then begin
             fProbeData.LoeschePA_ID(fProbeData.qrPA_MD.FieldByName('SafePA_ID').AsInteger);
             Continue;
           end;//if
-
-          if(mPAKU_Liste.IndexOf(s) > -1)
-          then begin
-            fProbeData.LoeschePaNr_KundeNr(fProbeData.qrPA_MD.FieldByName('PaNr').AsInteger,
-                                           fProbeData.qrPA_MD.FieldByName('KundenNummer').AsInteger);
-            Continue;
-          end;//if
-
-          mPAKU_Liste.Add(s);
         finally
           fProbeData.qrPA_MD.Next;
         end;
       end;//while
     end;//for
   finally
-    mSuchListe.Free;
     mID_Liste.Free;
   end;
 end;
