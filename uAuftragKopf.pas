@@ -16,13 +16,15 @@ type
     fLadisKopfData: TLadisKopfData;
     fLadisKopfFnData: TLafaktuKopfLoadData;
     fMsgWin: THandle;
+    fPaListe: TIntegerList;
     function GetJahr: Integer;
     procedure SetJahr(Value: Integer);
+    function GetPaListe: TIntegerList; stdcall;
+    procedure SetPaListe(Value: TIntegerList); stdcall;
   protected
     fAuftragKopfMvz: TMVerz;
     fCommFileNr: Integer;
     function CreateFileStream(aJahr: Integer): TFileStream;
-    procedure InitIndexDatei(aJahr: Integer; aBelegArt: Char);
   public
     constructor Create(aJahr : integer); reintroduce;
     destructor Destroy; override;
@@ -48,8 +50,8 @@ type
     property LadisAuftrag: AuftragType read GetLadisAuftrag write SetLadisAuftrag;
     property LadisKopfData: TLadisKopfData read fLadisKopfData write fLadisKopfData;
     property MsgWin: THandle read fMsgWin write fMsgWin;
+    property PaListe: TIntegerList read GetPaListe write SetPaListe;
   end;
-
 
 implementation
 
@@ -70,10 +72,12 @@ begin
   fAuftragKopfMvz := TLafaktu.StaticGetAuftragsKopfIndexDatei(mJahr);
   fLadisKopfFnData := TLafaktuKopfLoadData.Create();
   fLadisKopfData := TLadisKopfData.Create();
+  fPaListe := TIntegerList.Create();
 end;
 
 destructor TAuftragKopf.Destroy;
 begin
+  FreeAndNil(fPaListe);
   FreeAndNil(fLadisKopfData);
   FreeAndNil(fLadisKopfFnData);
   fAuftragKopfMvz.Free;
@@ -120,11 +124,14 @@ begin
   result := Abs(self.LadisKopfData.LadisFakturAuftragType.Nummer);
 end;
 
-procedure TAuftragKopf.InitIndexDatei(aJahr: Integer; aBelegArt: Char);
+function TAuftragKopf.GetPaListe: TIntegerList;
 begin
+  Result := fPaListe;
 end;
 
 function TAuftragKopf.LadisLoad(aSatzNr, aJahr: Integer; aFileStream: TFileStream; var aLadisFakturAuftrag: AuftragType): Boolean;
+var
+  I: Integer;
 begin
   result := false;
   if not Assigned(aFileStream)
@@ -137,6 +144,15 @@ begin
   aFileStream.Read(aLadisFakturAuftrag,Sizeof(aLadisFakturAuftrag));
   EntschluesselnBuf(aLadisFakturAuftrag,sizeOf(aLadisFakturAuftrag));
   LadisKopfData.LadisFakturAuftragType := aLadisFakturAuftrag;
+
+  fPaListe.Clear;
+
+  for I := 1 to Length(fLadisKopfData.LadisFakturAuftragType.PaList)
+  do fPaListe.Add(fLadisKopfData.LadisFakturAuftragType.PaList[i]);
+
+  for I := 21 to Length(fLadisKopfData.LadisFakturAuftragType.PaList2)
+  do fPaListe.Add(fLadisKopfData.LadisFakturAuftragType.PaList[i]);
+
   result := (Abs(aLadisFakturAuftrag.Nummer) > 0);
 end;
 
@@ -258,6 +274,11 @@ end;
 procedure TAuftragKopf.SetLadisAuftrag(Value: AuftragType);
 begin
   LadisKopfData.LadisFakturAuftragType := Value;
+end;
+
+procedure TAuftragKopf.SetPaListe(Value: TIntegerList);
+begin
+  fPaListe := Value;
 end;
 
 class function TAuftragKopf.StaticGetAnzRecords(aFileStream: TFileStream): Integer;

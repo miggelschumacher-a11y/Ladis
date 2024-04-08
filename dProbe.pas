@@ -35,6 +35,7 @@ type
     mtPA_NachtragenPruefPA: TIntegerField;
     mtPA_NachtragenRechNr: TIntegerField;
     mtPA_NachtragenFaktuKundeNr: TIntegerField;
+    prcU_SafePA_RgNr: TADOStoredProc;
     procedure DataModuleCreate(Sender: TObject);
     procedure ConnectionBeforeConnect(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
@@ -88,7 +89,12 @@ type
     function SetPA_Nr(aPA_Nr, aSafePA_ID: Integer): Integer;
     function SetPA_PI(const aPI: string; aSafePAPIAnalyse_ID: Integer): Integer;
     function SetPA_PIPABemerkung(const aPIPABemerkung: string; aSafePAPIAnalyse_ID: Integer): Integer;
-    function SetPA_RechnungsNr(aRechnungsnummer, aSafePA_ID: Integer): Integer;
+    {{
+    Es wird in der Datenbank die Routine „U_SafePA_RgNr“  aufgerufen,
+    in der nach der Rechnungsnummer gesucht wird, die dann gegebenenfalls eingetragen wird.
+    }
+    procedure SetPA_RechnungsNr(aPA_Nr: Integer); overload;
+    function SetPA_RechnungsNr(aRechnungsnummer, aSafePA_ID: Integer): Integer; overload;
     function SetPA_Ulfd(aUlfd, aSafePAPIAnalyse_ID: Integer): Integer;
     function SpeicherPA(aPA_Nr, aPA_Version, aKundennummer: Integer; aCreatedOn: TDateTime; aIsActive, aRechnungsnummer, aCreatedByID: Integer; const aPA_Bemerkung: string; aSafePA_ID: Integer = 0): Integer;
     procedure LoeschePA_PAPI_AnalyseID(aSafePAPIAnalyse_ID: Integer);
@@ -1126,6 +1132,22 @@ begin
   end;
 end;
 
+{{
+Es wird in der Datenbank die Routine „U_SafePA_RgNr“  aufgerufen,
+in der nach der Rechnungsnummer gesucht wird, die dann gegebenenfalls eingetragen wird.
+}
+procedure TProbeData.SetPA_RechnungsNr(aPA_Nr: Integer);
+begin
+  try
+    prcU_SafePA_RgNr.Parameters.Refresh;
+    prcU_SafePA_RgNr.Parameters.ParamByName('@PaNr').Value := aPA_Nr;
+    prcU_SafePA_RgNr.ExecProc;
+  except
+    on E: Exception
+    do raise ELadisException.Create('TProbeData.SetPA_RechnungsNr(aPA_Nr: Integer)'+#13#10+E.Message);
+  end;
+end;
+
 function TProbeData.SetPA_RechnungsNr(aRechnungsnummer, aSafePA_ID: Integer): Integer;
 begin
   try
@@ -1137,7 +1159,7 @@ begin
     result := prcIU_SafePA.Parameters.ParamByName('@ReturnID').Value;
   except
     on E: Exception
-    do raise ELadisException.Create('TProbeData.SetPA_RechnungsNr'+#13#10+E.Message);
+    do raise ELadisException.Create('TProbeData.SetPA_RechnungsNr(aRechnungsnummer, aSafePA_ID: Integer)'+#13#10+E.Message);
   end;
 end;
 
@@ -1217,6 +1239,10 @@ end;
 
 
 end.
+
+
+
+
 
 
 

@@ -213,4 +213,11 @@ object ProbeData: TProbeData
       FieldName = 'FaktuKundeNr'
     end
   end
+  object prcU_SafePA_RgNr: TADOStoredProc
+    Connection = Connection
+    ProcedureName = 'U_SafePA_RgNr'
+    Parameters = <>
+    Left = 600
+    Top = 344
+  end
 end

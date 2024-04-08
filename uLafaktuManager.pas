@@ -6,7 +6,7 @@ uses
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs,Typen,Data.Win.ADODB,
   uGutschrift, uRechnung, uLafaktuDB, uLafaktu, uAuftragKopf, uAuftragPos, uRechnungPos, uGutschriftPos,
   System.Generics.Collections, System.Generics.Defaults, uException, uInfoTextManager,
-  Data.DB,SyncObjs,uLafaktuMemData, uArtikelManager, uProtokoll;
+  Data.DB,SyncObjs,uLafaktuMemData, uArtikelManager, uProtokoll, dProbe;
 
 type
   TFakturKopfDB_Fn = procedure (aBelegKopf: IFakturBelegKopf) of object;
@@ -62,6 +62,7 @@ type
     fRechnungList: TRechnungList;
     fAutoExport: Boolean;
     fProtokoll: TProtokoll;
+    fProbeData: TProbeData;
     function CreateFakturPos(aBelegArt: Char; aJahr, aNummer: Integer): IFakturBelegPos;
     procedure DoCopyBelegKopfToMemTable(aFakturBelegKopf: IFakturBelegKopf);
     procedure DoExportBelegKopfDB(aFakturBelegKopf: IFakturBelegKopf);
@@ -112,6 +113,9 @@ type
     class procedure StaticDoAutoExport;
     class procedure StaticDoExport(aVonDatum, aBisDatum: TDateTime; aMitInfo: Boolean); static;
     class procedure StaticShowBelege; static;
+    {{
+    Dieser Code dieser Routine simuliert die Rechnungserstellung, wie sie in LaFaktu durchgeführt wird. Simulieren heißt, es wird nicht gespeichert.
+    }
     procedure DoRechnungPA;
     class procedure StaticDoRechnungPA; static;
     property EqualCheck: Boolean read fEqualCheck write fEqualCheck;
@@ -138,6 +142,7 @@ var
   s: string;
 begin
   inherited Create;
+  fProbeData:= TProbeData.Create(nil);
   fLafaktuMemData := TLafaktuMemData.Create(nil);
   fMemDataIsLoadingEvent := CreateEvent(nil, true, true, '');
   fGutschriftList := TGutschriftList.Create();
@@ -175,6 +180,7 @@ end;
 
 destructor TLafaktuManager.Destroy;
 begin
+  FreeAndNil(fProbeData);
   FreeAndNil(fProtokoll);
   FreeAndNil(fArtikelManager);
   FreeAndNil(fQR_Keyword);
@@ -2879,8 +2885,32 @@ begin
 end;
 
 procedure TLafaktuManager.DoExportBelegKopfDB(aFakturBelegKopf: IFakturBelegKopf);
+var
+  mUniquePaList: TStringList;
+  mPa: integer;
+  i: integer;
 begin
   SaveAuftragKopf(aFakturBelegKopf, fLafaktuDB.SaveAuftragKopf);
+  mUniquePaList:= TStringList.Create;
+  try
+    mUniquePaList.Sorted := true;
+    mUniquePaList.Duplicates := TDuplicates.dupIgnore;
+
+    for I := 0 to aFakturBelegKopf.PaListe.Count - 1
+    do mUniquePaList.Add(IntToStr(aFakturBelegKopf.PaListe[i]));
+
+    for I := 0 to mUniquePaList.Count - 1
+    do begin
+      mPa := StrToInt(mUniquePaList[i]);
+
+      if (mPA > 0)
+      then ;
+    end;
+
+
+  finally
+    mUniquePaList.Free;
+  end;
 end;
 
 procedure TLafaktuManager.DoExportGutPos(aBelegKopf: IFakturBelegKopf; aJahr, aNummer: Integer; aNotEqualList: TList<IFakturBelegPos>);
@@ -3252,6 +3282,9 @@ begin
   end;//while
 end;
 
+{{
+Dieser Code dieser Routine simuliert die Rechnungserstellung, wie sie in LaFaktu durchgeführt wird. Simulieren heißt, es wird nicht gespeichert.
+}
 procedure TLafaktuManager.DoRechnungPA;
 var i,j,k,pn,nr,sn,hn,pk,NeuNr,PaNr,PaAnz,ArtNr,ze,control,RgArt : integer;
     st,sh,fn,PaDats : string;
@@ -4705,6 +4738,8 @@ var
   mNettoZiel : TDateTime;
   mLeistVonDat : TDateTime;
   mLeistBisDat: TDateTime;
+  mPaListe: TStringlist;
+  i, mPaNr: integer;
 begin
   TryStrToDate(DatumStri(aFakturBelegKopf.LadisAuftrag.BestellDat),mBestellDatum);
   TryStrToDate(DatumStri(aFakturBelegKopf.LadisAuftrag.RechDat),mBelegDatum);
@@ -4806,6 +4841,26 @@ begin
                           aFakturBelegKopf.LadisAuftrag.SammelKz,
                           aFakturBelegKopf.LadisAuftrag.SammelRgNr,
                           aFakturBelegKopf.DbID);
+
+
+  mPaListe:= TStringlist.Create;
+  try
+    mPaListe.Sorted := true;
+    mPaListe.Duplicates := TDuplicates.dupIgnore;
+
+    for I := 0 to aFakturBelegKopf.PaListe.Count - 1
+    do mPaListe.Add(IntToStr(aFakturBelegKopf.PaListe[i]));
+
+    for I := 0 to mPaListe.Count - 1
+    do begin
+      mPaNr := StrToInt(mPaListe[i]);
+
+      if(mPaNr > 0)
+      then fProbeData.SetPA_RechnungsNr(mPaNr);
+    end;
+  finally
+    mPaListe.Free;
+  end;
 end;
 
 function TLafaktuManager.SaveAuftragPos(aBelegKopf: IFakturBelegKopf; aAuftragPos: TAuftragPos; aID: Integer): Integer;
