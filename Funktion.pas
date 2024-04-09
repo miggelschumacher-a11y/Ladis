@@ -1490,7 +1490,7 @@ begin
     then begin
       // Bei 'Release' mit der Echt-DB arbeiten
       FprpConnectionString01 := 'Provider=SQLOLEDB.1;Password=Winter2015!;Persist Security Info=True;User ID=ladis;Initial';
-      FprpConnectionString01 := FprpConnectionString01 + ' Catalog=LadisInSQL;Data Source=EDEUBREAPP003\SQLBRE03;Use Procedure for Prepare=1;Auto Translate=True;Packet Size=4096;Workstation ID=ESEBREPC041;Use Encryption for Data=False;Tag with column collation when possible=False';
+      FprpConnectionString01 := FprpConnectionString01 + ' Catalog=LadisInSQL;Data Source=10.135.50.43;Use Procedure for Prepare=1;Auto Translate=True;Packet Size=4096;Workstation ID=ESEBREPC041;Use Encryption for Data=False;Tag with column collation when possible=False';
       FprpConnectionString02 := FprpConnectionString01;
       prpDevMode := false;
     end

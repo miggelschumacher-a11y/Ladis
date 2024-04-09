@@ -929,6 +929,9 @@ begin
                                                                  mProbenAnalysePA_Ptr.RechnungNr,
                                                                  aAnwenderNr, // aCreatedByID: Integer;
                                                                  mProbenAnalysePA_Ptr.PA_Bemerkung);
+
+//        if(mProbenAnalysePA_Ptr.SafePA_ID <= 0)
+//        then raise ELadisException.Create('mProbenAnalysePA_Ptr.SafePA_ID <= 0');
       end
       else begin
         mProbenAnalysePA_Ptr.SafePA_ID := fProbeData.qrPA_Master.FieldByName('SafePA_ID').AsInteger;
@@ -942,7 +945,9 @@ begin
     do begin
       mProbenAnalysePA_Ptr := TProbenAnalysePA(aPA_ProbenanalysenListe[i]);
 
-      if(mProbenAnalysePA_Ptr.PA <= 0)
+      if((mProbenAnalysePA_Ptr.PA <= 0)
+      // Ist evtl nicht gesetzt. Siehe weiter oben
+      or (mProbenAnalysePA_Ptr.SafePA_ID <= 0))
       then Continue;
 
       fProbeData.LadePA_Detail_PI(IntToStr(mProbenAnalysePA_Ptr.PI));
