@@ -4149,6 +4149,7 @@ begin
       then mNotizVorhanden := Trim(aAnalyseDataset.FieldByName('PortalBemerkung').AsString) <> '';
 
       if mProbe.LoadProbePerPB(aAnalyseDataset.FieldByName('PB').AsString)
+      or mProbe.LoadProbe(aAnalyseDataset.FieldByName('PI').AsString)
       then begin
         mLadisProbe := mProbe.LadisProbe;
         aAnalyseDataset.FieldByName('Bemerkung').AsString :=  BemerkungFileOpen(mLadisProbe, false);

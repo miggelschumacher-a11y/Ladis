@@ -678,7 +678,6 @@
 				<Form>LadisDB</Form>
 				<DesignClass>TDataModule</DesignClass>
 			</DCCReference>
-			<DCCReference Include="uProbeManager.pas"/>
 			<DCCReference Include="uPruefBrow.pas">
 				<Form>PruefBrow</Form>
 			</DCCReference>
@@ -722,7 +721,6 @@
 			</DCCReference>
 			<DCCReference Include="uPA_Nachtragen.pas">
 				<Form>PA_NachtragenForm</Form>
-				<FormType>dfm</FormType>
 			</DCCReference>
 			<None Include="ModelSupport_Ladis\default.txvpck"/>
 			<None Include="ModelSupport_Ladis\LaDis\default.txvpck"/>
@@ -1025,9 +1023,9 @@
 							<Operation>1</Operation>
 						</Platform>
 					</DeployClass>
+					<ProjectRoot Name="$(PROJECTNAME)" Platform="Win32"/>
 					<ProjectRoot Name="$(PROJECTNAME)" Platform="OSX32"/>
 					<ProjectRoot Name="$(PROJECTNAME)" Platform="Win64"/>
-					<ProjectRoot Name="$(PROJECTNAME)" Platform="Win32"/>
 				</Deployment>
 				<UnitTesting>
 					<TestProjectName>C:\Projekte\LaDIS_Test\Test\LadisTests.dproj</TestProjectName>
