@@ -259,6 +259,7 @@ end;
 
 procedure TAuftragKopf.LadisSave(aSatzNr: Integer; aFileStream: TFileStream = nil);
 begin
+  { TODO : LadisSave }
 end;
 
 procedure TAuftragKopf.SetDbID(Value: Integer);
