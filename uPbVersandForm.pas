@@ -1092,7 +1092,8 @@ begin
     do begin
       SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaProgress), Integer(fProgressbarData));
       fPbVersandManager.PruefeDateiGenehmigungen(grdDatei.DataSource.DataSet,
-                                                 grdAnalyse.DataSource.DataSet);
+                                                 grdAnalyse.DataSource.DataSet,
+                                                 aShowFehlerForm);
       grdDatei.DataSource.DataSet.Next;
     end;//while
     grdDatei.DataSource.DataSet.Locate('ID',mOrgMstID,[]);

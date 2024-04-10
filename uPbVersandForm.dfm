@@ -567,7 +567,7 @@ object PbVersandForm: TPbVersandForm
           AlignWithMargins = True
           Left = 0
           Top = 103
-          Width = 4
+          Width = 477
           Height = 16
           Margins.Left = 0
           Margins.Top = 0
@@ -579,12 +579,13 @@ object PbVersandForm: TPbVersandForm
           Font.Name = 'Tahoma'
           Font.Style = [fsBold]
           ParentFont = False
+          ExplicitWidth = 4
         end
         object grdAnalyse: TDBCtrlGrid
           Left = 0
           Top = 122
           Width = 477
-          Height = 226
+          Height = 227
           Hint = 'Doppelklick '#246'ffnet Probe'
           Align = alClient
           AllowDelete = False
@@ -600,7 +601,6 @@ object PbVersandForm: TPbVersandForm
           ShowHint = True
           OnDblClick = grdAnalyseDblClick
           OnPaintPanel = grdAnalysePaintPanel
-          ExplicitHeight = 227
           object Panel1: TPanel
             Left = 0
             Top = 0
@@ -792,12 +792,13 @@ object PbVersandForm: TPbVersandForm
             AlignWithMargins = True
             Left = 3
             Top = 3
-            Width = 41
+            Width = 471
             Height = 13
             Align = alTop
             AutoSize = True
             DataField = 'BemerkungTitel'
             DataSource = srcVersandDtl
+            ExplicitWidth = 41
           end
           object DBMemo1: TDBMemo
             AlignWithMargins = True
@@ -823,12 +824,13 @@ object PbVersandForm: TPbVersandForm
               AlignWithMargins = True
               Left = 3
               Top = 3
-              Width = 41
+              Width = 471
               Height = 13
               Align = alTop
               AutoSize = True
               DataField = 'BemerkungPbWesenTitel'
               DataSource = srcVersandDtl
+              ExplicitWidth = 41
             end
             object DBMemo2: TDBMemo
               AlignWithMargins = True
@@ -854,10 +856,11 @@ object PbVersandForm: TPbVersandForm
             object Label12: TLabel
               Left = 0
               Top = 0
-              Width = 87
+              Width = 477
               Height = 13
               Align = alTop
               Caption = 'Notizen aus Portal'
+              ExplicitWidth = 87
             end
             object DBMemo3: TDBMemo
               Left = 0
@@ -885,10 +888,11 @@ object PbVersandForm: TPbVersandForm
             AlignWithMargins = True
             Left = 3
             Top = 3
-            Width = 76
+            Width = 471
             Height = 13
             Align = alTop
             Caption = 'Vereinbarungen'
+            ExplicitWidth = 76
           end
           object DBMemo4: TDBMemo
             AlignWithMargins = True

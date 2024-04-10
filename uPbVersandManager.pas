@@ -521,7 +521,7 @@ type
     procedure MoveFileWithLock(const aQuellDateiname, aZielDateiName: string; aReplace: Boolean = true);
     procedure DeleteMitarbeiterDateieen(aPI: Int64; aUlfd, aMitarbeiterNr: Integer; aCheckFileDeletes: TPbVersandDB.TCheckFileDeleteListe);
     class procedure StaticDeleteMitarbeiterDateien(aConnection: TAdoConnection; aPI: Int64; aUlfd, aMitarbeiterNr: Integer; aCheckFileDeletes: TPbVersandDB.TCheckFileDeleteListe); static;
-    procedure PruefeDateiGenehmigungen(aDateiDataset, aAnalyseDataset: TDataset);
+    procedure PruefeDateiGenehmigungen(aDateiDataset, aAnalyseDataset: TDataset; aShowFehlerForm: Boolean);
     procedure ErmittleNotizenPerPB;
     procedure SetGenehmigtAnalyseDataset(const aPbNr: string; aGenehmigt: Boolean);
     procedure SetGenehmigtAnalyseDatasetPrim(aGenehmigt: Integer);
@@ -4011,7 +4011,7 @@ begin
     result := true;
 end;
 
-procedure TPbVersandManager.PruefeDateiGenehmigungen(aDateiDataset, aAnalyseDataset: TDataset);
+procedure TPbVersandManager.PruefeDateiGenehmigungen(aDateiDataset, aAnalyseDataset: TDataset; aShowFehlerForm: Boolean);
 var
   mAlleGenehmigtInDatei: Boolean;
   mProbe: TProbe;
@@ -4167,6 +4167,7 @@ begin
     end;//while
 
     if not mOk
+    and aShowFehlerForm
     then PostMessage(MsgWin,
                      cOnShowPbVersandFehler,
                      0,
