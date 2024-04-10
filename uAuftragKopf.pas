@@ -150,7 +150,7 @@ begin
   for I := 1 to Length(fLadisKopfData.LadisFakturAuftragType.PaList)
   do fPaListe.Add(fLadisKopfData.LadisFakturAuftragType.PaList[i]);
 
-  for I := 21 to Length(fLadisKopfData.LadisFakturAuftragType.PaList2)
+  for I := 21 to 30
   do fPaListe.Add(fLadisKopfData.LadisFakturAuftragType.PaList[i]);
 
   result := (Abs(aLadisFakturAuftrag.Nummer) > 0);
