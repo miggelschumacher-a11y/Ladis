@@ -4022,7 +4022,7 @@ begin
       then raise ELadisException.Create('TProbeEin.DoCsvDatei'+#13#10+'Kunde-Nr ist 0!');
 
       if not mKundeEx.LadeKundeNr(mKundeNr)
-      then raise ELadisException.CreateFmt('TProbeEin.DoCsvDatei'+#13#10+'Kunde mit Nr: "%d" nicht gefunden!',[mKundeNr]);
+      then raise ELadisException.CreateFmt('TProbeEin.DoCsvDatei'+#13#10+'Kunde mit Nr: "%d" nicht in Ladis-Daten-Datei gefunden!',[mKundeNr]);
 
       if(TExportKategorie(mKundeEx.CsvExport) = TExportKategorie.Kein)
       then Continue;
