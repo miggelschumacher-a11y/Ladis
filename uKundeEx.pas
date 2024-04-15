@@ -13,14 +13,25 @@ type
   }
   TKundeEx = class(TBasisKunde)
   private
+    type
+      TReportErstellungPriv = ( ZumTermin,
+                                Komplett,
+                                Sofort );
+    const
+      cReportErstellung: array[TReportErstellungPriv] of string[10]= ( 'Zum Termin'
+                                                                      ,'Komplett'
+                                                                      ,'Sofort');
     function GetAnalyseNameInPBDateiname: Boolean;
     function GetExportEigeneFeldnamen: Boolean;
     function GetCsvExport: TExportKategorie;
   protected
     procedure Init; override;
   public
+    type
+      TReportErstellung = TReportErstellungPriv;
     function KundeAutoUnterschriftPB(aKundeNr: Integer): Boolean; overload;
     function KompletterAuftragInPB(aKundeNr: Integer): Boolean; overload;
+    function SofortAuftragInPB(aKundeNr: Integer): Boolean; overload;
     function WirkstoffeInPB(aKundeNr: Integer): Boolean; overload;
     function ZusatzInfoWeglassen(aKundeNr: Integer): Boolean; overload;
     class function StaticKundeAutoUnterschriftPB(aKundeNr: Integer): Boolean; overload;
@@ -29,6 +40,8 @@ type
     class function StaticZusatzInfoWeglassen(aKundeNr: Integer): Boolean; overload;
     class procedure StaticSucheKunde(aKundeNr: Integer); overload;
     class function StaticAnalyseNameInPBDateiname(aKundeNr: Integer): Boolean;
+    class procedure StaticFuellReportRequestList(aNameList: TStrings); overload; static;
+    class procedure StaticFuellReportRequestList(aNameList, aValueList: TStrings); overload; static;
     property AnalyseNameInPBDateiname: Boolean read GetAnalyseNameInPBDateiname;
     property ExportEigeneFeldnamen: Boolean read GetExportEigeneFeldnamen;
     property CsvExport: TExportKategorie read GetCsvExport;
@@ -38,7 +51,7 @@ type
 implementation
 
 uses
-  Data.Win.ADODB, Funktion;
+  Data.Win.ADODB, Funktion, TypInfo;
 
 {
 ***************************************************************************************************************************************************************************************************************************************************** TKundeEx *****************************************************************************************************************************************************************************************************************************************************
@@ -85,7 +98,7 @@ function TKundeEx.KompletterAuftragInPB(aKundeNr: Integer): Boolean;
 begin
   result := false;
   if LadeKunde(aKundeNr, TADOLockType.ltOptimistic, false)
-  then result := (Self.fKundeSelectQuery.FieldByName('KompletterAuftragInPB').AsInteger > 0);
+  then result := (Self.fKundeSelectQuery.FieldByName('KompletterAuftragInPB').AsInteger = Integer(TReportErstellung.Komplett));
 end;
 
 function TKundeEx.KundeAutoUnterschriftPB(aKundeNr: Integer): Boolean;
@@ -93,6 +106,13 @@ begin
   result := false;
   if LadeKunde(aKundeNr, TADOLockType.ltOptimistic, false) then
     result := (Self.fKundeSelectQuery.FieldByName('AutoUnterschriftPB').AsInteger > 0);
+end;
+
+function TKundeEx.SofortAuftragInPB(aKundeNr: Integer): Boolean;
+begin
+  result := false;
+  if LadeKunde(aKundeNr, TADOLockType.ltOptimistic, false)
+  then result := (Self.fKundeSelectQuery.FieldByName('KompletterAuftragInPB').AsInteger = Integer(TReportErstellung.Sofort));
 end;
 
 class function TKundeEx.StaticAnalyseNameInPBDateiname(aKundeNr: Integer): Boolean;
@@ -107,6 +127,26 @@ begin
   finally
     mKundeEx.Free;
   end;
+end;
+
+class procedure TKundeEx.StaticFuellReportRequestList(aNameList: TStrings);
+var
+  I: TReportErstellung;
+begin
+  aNameList.Clear;
+  for I := Low(TReportErstellung) to High(TReportErstellung)
+  do aNameList.Add(cReportErstellung[i]);
+end;
+
+class procedure TKundeEx.StaticFuellReportRequestList(aNameList, aValueList: TStrings);
+var
+  I: TReportErstellung;
+begin
+  TKundeEx.StaticFuellReportRequestList(aNameList);
+
+  aValueList.Clear;
+  for I := Low(TReportErstellung) to High(TReportErstellung)
+  do aValueList.Add(IntToStr(Integer(i)));
 end;
 
 class function TKundeEx.StaticKompletterAuftragInPB(aKundeNr: Integer): Boolean;

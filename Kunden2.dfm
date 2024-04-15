@@ -145,10 +145,17 @@ object KundenStamm: TKundenStamm
       end
       object Label78: TLabel
         Left = 656
-        Top = 278
+        Top = 280
         Width = 82
         Height = 13
         Caption = 'PB-Export in CSV'
+      end
+      object Label81: TLabel
+        Left = 656
+        Top = 257
+        Width = 63
+        Height = 13
+        Caption = 'PB-Erstellung'
       end
       object Strasse: TEdit
         Left = 88
@@ -416,48 +423,47 @@ object KundenStamm: TKundenStamm
         ValueChecked = '1'
         ValueUnchecked = '0'
       end
-      object JvDBCheckBox3: TJvDBCheckBox
-        Left = 656
-        Top = 211
-        Width = 198
-        Height = 17
-        Hint = 
-          'Der Kunde m'#246'chte sein PB-PDF erst, wenn alle Auftr'#228'ge fertig sin' +
-          'd.'
-        Caption = 'Auftrag komplett in ein PB-PDF'
-        DataField = 'KompletterAuftragInPB'
-        DataSource = srcKunde
-        TabOrder = 27
-        ValueChecked = '1'
-        ValueUnchecked = '0'
-      end
       object chbAnalysenameInPbDateiname: TJvDBCheckBox
         Left = 656
-        Top = 231
+        Top = 211
         Width = 198
         Height = 17
         Hint = 'Nur bei PB-Einzeldruck'
         Caption = 'Analysename in PB-Dateiname'
         DataField = 'AnalyseNameInPbDateiname'
         DataSource = srcKunde
-        TabOrder = 28
+        TabOrder = 27
         ValueChecked = '1'
         ValueUnchecked = '0'
       end
       object chbProbenbezeichnungInPbName: TCheckBox
         Left = 656
-        Top = 252
+        Top = 232
         Width = 198
         Height = 17
         Caption = 'Probenbezeichnung #1 PB-Name'
-        TabOrder = 29
+        TabOrder = 28
       end
       object cmbCsvExport: TJvDBComboBox
         Left = 747
-        Top = 272
+        Top = 274
         Width = 145
         Height = 21
         DataField = 'CsvExport'
+        DataSource = srcKunde
+        TabOrder = 29
+        ListSettings.OutfilteredValueFont.Charset = DEFAULT_CHARSET
+        ListSettings.OutfilteredValueFont.Color = clRed
+        ListSettings.OutfilteredValueFont.Height = -11
+        ListSettings.OutfilteredValueFont.Name = 'Tahoma'
+        ListSettings.OutfilteredValueFont.Style = []
+      end
+      object cmbReportRequest: TJvDBComboBox
+        Left = 747
+        Top = 251
+        Width = 145
+        Height = 21
+        DataField = 'KompletterAuftragInPB'
         DataSource = srcKunde
         TabOrder = 30
         ListSettings.OutfilteredValueFont.Charset = DEFAULT_CHARSET
@@ -470,10 +476,6 @@ object KundenStamm: TKundenStamm
     object TabAnsprech: TTabSheet
       Caption = 'Ansprechpartner'
       ImageIndex = 1
-      ExplicitLeft = 0
-      ExplicitTop = 0
-      ExplicitWidth = 0
-      ExplicitHeight = 0
       object Label12: TLabel
         Left = 8
         Top = 6
@@ -806,10 +808,6 @@ object KundenStamm: TKundenStamm
     object TabSonstiges: TTabSheet
       Caption = 'Sonstiges'
       ImageIndex = 4
-      ExplicitLeft = 0
-      ExplicitTop = 0
-      ExplicitWidth = 0
-      ExplicitHeight = 0
       object Label24: TLabel
         Left = 580
         Top = 53
@@ -1589,10 +1587,6 @@ object KundenStamm: TKundenStamm
     object TabFaktu: TTabSheet
       Caption = 'Faktu-Daten'
       ImageIndex = 6
-      ExplicitLeft = 0
-      ExplicitTop = 0
-      ExplicitWidth = 0
-      ExplicitHeight = 0
       object Label54: TLabel
         Left = 11
         Top = 34
@@ -1886,10 +1880,6 @@ object KundenStamm: TKundenStamm
     object TabUAuf: TTabSheet
       Caption = 'UAuftNehmer'
       ImageIndex = 8
-      ExplicitLeft = 0
-      ExplicitTop = 0
-      ExplicitWidth = 0
-      ExplicitHeight = 0
       object Label72: TLabel
         Left = 44
         Top = 15
@@ -2324,5 +2314,9 @@ object KundenStamm: TKundenStamm
   object srcKunde: TJvDataSource
     Left = 608
     Top = 192
+  end
+  object JvContextProvider1: TJvContextProvider
+    Left = 904
+    Top = 40
   end
 end

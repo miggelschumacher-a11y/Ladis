@@ -38,7 +38,7 @@ uses
   Windows, Messages, SysUtils, Classes, Graphics, Controls, Forms, Dialogs,
   uUniLabSql, uPbVersandManager, uLaborManager,
   ComCtrls, StdCtrls, ExtCtrls, Buttons, Grids, DirOutln, Menus,
-  uStapelAbschlussPB,uWirkstoff,
+  uStapelAbschlussPB,uWirkstoff,uKundeEx,
   Typen, Sonstig, Calls, NeuFrage, NetzIO, DruFrage, CheckLst, Bemerkung,
   BemerkungText, uPruefSatz,Data.Win.ADODB,
   uUniLabCSV, ShellApi, uPDF, uPoaPara, dC13, JvExStdCtrls, JvEdit, uZusatzInfo,
@@ -219,6 +219,7 @@ type
       cPruefGrid_Meth = cPruefGrid_MaxWert + 1;
       cPruefGrid_ColCount = cPruefGrid_Meth + 1;
     var
+      fKundeEx: TKundeEx;
       fUniLabSql: TdUniLabSql;
       fC13data: TC13data;
       fNMR_Data: TNMR_Data;
@@ -321,7 +322,7 @@ uses Druck1, Funktion, Kunden2, Auswert, Combo, InFeld, MemoText, Match,
   uStapelVerarbeitung, uExportToSqlDB, probe2, uEvalDB, uKunde, Math,
   uNummernliste, uWirkstoffForm, uWirkstoffDocManager,
   uWirkstoffProbenAnalyse, uWirkstoffAnalyse, uConvertDatum,
-  uLaborDatum, uKundeEx, uAnalyse, JclStrings, uProtokollSharedTypes,
+  uLaborDatum, uAnalyse, JclStrings, uProtokollSharedTypes,
   uAnalyseDB, dDB, uProbe, uException, uProtokoll, uDatei, uEMail;
 
 {$R *.DFM}
@@ -1809,6 +1810,7 @@ end;
 
 procedure TPruefEinzel.FormDestroy(Sender: TObject);
 begin
+  fKundeEx.Free;
   fUniLabSql.Free;
   fZusatzInfo.Free;
   fMesswertExDB.Free;
@@ -1902,6 +1904,7 @@ begin
   // Wird in "DoOhneBefund" geändert
   fMeldungFn := ScreenMessage;
 
+  fKundeEx := TKundeEx.Create(Main.CurrentConString);
   fUniLabSql:= TdUniLabSql.Create(Application);
   fMesswertExListe := TMesswertExListe.create;
   fMesswertExDB := TMesswertExDB.create();
@@ -2315,8 +2318,7 @@ begin
           end;
           // XF 30.06.2017 Ende
           //
-          Data.PruefAuftrag[Ulfd].Abgesendet := Data.PruefAuftrag[Ulfd]
-            .Abgesendet or 1; // 1=gedruckt
+          Data.PruefAuftrag[Ulfd].Abgesendet := Data.PruefAuftrag[Ulfd].Abgesendet or 1; // 1=gedruckt
           // Abgeschlossen:=true;
           if ArchivMj = 0 then
             SaveProbe(fProbeSatzNr, Data);
@@ -2336,14 +2338,28 @@ begin
           else
             Drucker.NoPrint;
         finally
-          if Assigned(mSprachenListePB) then
-            mSprachenListePB.Free;
-          if Assigned(Drucker) then
-            Drucker.Free;
+          if Assigned(mSprachenListePB)
+          then mSprachenListePB.Free;
+
+          if Assigned(Drucker)
+          then Drucker.Free;
         end;
         CheckLetzterPruefbericht();
       end; // if
       //
+//      if(fKundeEx.SofortAuftragInPB(mKuSatz.Nummer))
+//      then begin
+//        TryStrToInt64(getPI_Nr,mPI);
+//        if(mPI > 0)
+//        then begin
+////          LadisMessage(Format('Kunde "%s" möchte seine PB sofort bekommen.',[Strip(mKusatz.Firma)]), mtInformation);
+//          PostMessage(Application.MainFormHandle,
+//                      cPBfuerEineAnalyseDrucken,
+//                      mPI,
+//                      Ulfd);
+//        end;
+//      end;//if
+      { TODO : fKundeEx.SofortAuftragInPB(mKuSatz.Nummer); }
 
       Delay(0);
     end;

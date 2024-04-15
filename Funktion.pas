@@ -485,6 +485,8 @@ type
     procedure OnPbVersandInfo (var Msg : TMessage);message cOnPbVersandInfo;
     procedure OnWaitForThreadEnd(var Msg : TMessage);message cWaitForThreadEnd;
     procedure OnShowProbe (var Msg : TMessage);message cOnShowProbe;
+    procedure OnPBfuerEineAnalyseDrucken(var Msg : TMessage);message cPBfuerEineAnalyseDrucken;
+
     procedure ShowProbe (const aPI: string;
                                aUlfd: integer;
                                aShowProbePrc: TShowProbePrc);
@@ -1165,62 +1167,30 @@ begin
                end;//if
              end // <<< TShowProbePrc
              );
-
-//  mProbeEin := nil;
-//  mProbe := TProbe.Create;
-//  try
-//    if not mProbe.LoadProbe(IntToStr(Msg.WParam),false)
-//    then begin
-//      LadisMessage(Format('Konnte PI "%s" nicht finden!',[IntToStr(Msg.WParam)]));
-//      exit;
-//    end;
-//
-//    for I := 0 to Screen.FormCount-1
-//    do begin
-//      if(Screen.Forms[i] is TProbeEin)
-//      and(TProbeEin(Screen.Forms[i]).prpPI_Nr = mProbe.GetPI)
-//      then begin
-//        mProbeEin := TProbeEin(Screen.Forms[i]);
-//        Screen.Forms[i].BringToFront;
-//      end; //if
-//    end;//for
-//
-//    if not Assigned(mProbeEin)
-//    then begin
-//      Application.CreateForm(TProbeEin,mProbeEin);
-//      mProbeEin.prpAuftragOhnePi := nil;
-//      mProbeEin.prpMsgWin := Handle;
-//      mProbeEin.Visible := false;
-//      mProbeEin.ParentHandle:= Handle;
-//      mProbeEin.Run(mProbe.LadisProbe.KundenNummer0,
-//                    mProbe.LadisProbe.PIDat,
-//                    mProbe.LadisProbe.PILfd,
-//                    mProbe.MonatJahr,
-//                    false // FProbenBegleitscheinScanModus
-//                    );
-//    end;//if
-//
-//    if (Msg.LParam > 0)
-//    and (Msg.LParam <= MaxPruefAuftrag)
-//    then begin
-//      for I := 0 to Screen.FormCount-1
-//      do begin
-//        if(Screen.Forms[i] is TPruefEinzel)
-//        and(TPruefEinzel(Screen.Forms[i]).prpPI_Nr = mProbe.GetPI)
-//        and(TPruefEinzel(Screen.Forms[i]).Ulfd = Msg.LParam)
-//        then begin
-//          Screen.Forms[i].BringToFront;
-//          exit;
-//        end; //if
-//      end;//for
-//
-//      mProbeEin.ErgebnisGrid.Row := Msg.LParam;
-//      mProbeEin.ErgebnisEingabeButton.Click;
-//    end;//if
-//  finally
-//    mProbe.Free;
-//  end;
 end;
+
+procedure TMain.OnPBfuerEineAnalyseDrucken(var Msg : TMessage);
+begin
+  if CheckZugriffT(61)=false
+  then exit;
+
+  ShowProbe (IntToStr(Msg.WParam),
+             Msg.LParam,
+             // TShowProbePrc
+             procedure(aProbe: TProbe; aProbeEin : TProbeEin; aUlfd: Integer)
+             var
+               i : integer;
+             begin
+               if (aUlfd > 0)
+               and (aUlfd <= MaxPruefAuftrag)
+               then begin
+                 aProbeEin.ErgebnisGrid.Row := aUlfd;
+                 aProbeEin.PbDruckButtonClick(aProbeEin.PbPdfDruckButton);
+               end;//if
+             end // <<< TShowProbePrc
+             );
+end;
+
 
 procedure TMain.DoCloseLadis(var Msg : TMessage);
 begin
