@@ -998,6 +998,7 @@ begin
   aDataset['ZusatzInfoWeglassen'] := Integer(False);
   aDataset['KompletterAuftragInPB'] := Integer(TKundeEx.TReportErstellung.ZumTermin);
   aDataset['AnalyseNameInPbDateiname'] := Integer(False);
+  aDataset['CsvExport'] := Integer(TExportKategorie.Kein);
 end;
 
 procedure TKundenStamm.JobEintragen(Sender: TObject);

@@ -338,7 +338,7 @@ object KundenStamm: TKundenStamm
         Top = 10
         Width = 198
         Height = 17
-        Caption = 'Gedruckten Pr'#252'fbericht NICHT n'#246'tig'
+        Caption = 'Gedruckter Pr'#252'fbericht NICHT n'#246'tig'
         TabOrder = 17
       end
       object chbEinXML: TCheckBox

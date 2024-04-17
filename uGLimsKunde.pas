@@ -4,7 +4,7 @@ interface
 
 uses
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs,
-  uGLims, Data.DB, Data.Win.ADODB, uStringlistEx, uGlimsAnsprechpartner, uKunde;
+  uGLims, Data.DB, Data.Win.ADODB, uStringlistEx, uGlimsAnsprechpartner, uKunde, uKundeEx;
 
 type
   TGLimsKunde = class(TGlims, IGLimsImport)
@@ -15,6 +15,7 @@ type
     fqFindUpload: TADOQuery;
     fqKunde: TADOQuery;
     fAnsprechpartner: TGlimsAnsprechPartner;
+    fKundeEx: TKundeEx;
     procedure OpenImportKunden;
     procedure LockFailPrc(Sender: TObject; const aInfo: string); override;
     procedure PrepWhereKundeNr(aSql: TStringlistEx);
@@ -104,6 +105,20 @@ begin
   fSelectKundeSql.Add(', KundeInformiert');
   fSelectKundeSql.Add(', InterCompanyKz');
   fSelectKundeSql.Add(', Sonderkz1');
+  fSelectKundeSql.Add(', DruckPBNichtNotig');
+  fSelectKundeSql.Add(', Rechnungszeit');
+  fSelectKundeSql.Add(', FixParaPreisNr');
+  fSelectKundeSql.Add(', KeineGedruckteRg');
+  fSelectKundeSql.Add(', AutoUnterschriftPB');
+  fSelectKundeSql.Add(', WirkstoffeInPB');
+  fSelectKundeSql.Add(', ZusatzInfoWeglassen');
+  fSelectKundeSql.Add(', KompletterAuftragInPB');
+  fSelectKundeSql.Add(', AnalyseNameInPbDateiname');
+  fSelectKundeSql.Add(', CsvExport');
+  fSelectKundeSql.Add(', PBstempeln');
+  fSelectKundeSql.Add(', BerichtPdfEmail');
+  fSelectKundeSql.Add(', sonderkz2');
+  fSelectKundeSql.Add(', Vermittler');
   fSelectKundeSql.Add('FROM TOLaDIS_Kunden_V');
   fSelectKundeSql.Add('where SiteID = :SiteID');
 
@@ -123,7 +138,6 @@ begin
   IU_KundeToMatch := TADOStoredProc.Create(nil);
   IU_KundeToMatch.Connection :=  fConnectionPtr;
   IU_KundeToMatch.ProcedureName := 'IU_Kunden2Match_V';
-  IU_KundeToMatch.Parameters.Refresh;
 
   fqFindUpload := TADOQuery.Create(nil);
   fqFindUpload.Connection := fConnectionPtr;
@@ -131,10 +145,13 @@ begin
   fqFindUpload.Sql.Add('FROM Kunden2Match_V');
   fqFindUpload.Sql.Add('where SiteID = :SiteID');
   fqFindUpload.Sql.Add('and GFL_CLientId = :GLIMS_ClientId');
+
+  fKundeEx := TKundeEx.Create(aConnection.ConnectionString);
 end;
 
 destructor TGLimsKunde.Destroy;
 begin
+  FreeAndNil(fKundeEx);
   FreeAndNil(IU_KundeToMatch);
   FreeAndNil(fqFindUpload);
   FreeAndNil(fD_Proc);
@@ -156,7 +173,9 @@ procedure TGLimsKunde.Execute;
 var
   mKunde : TKunde;
   mLadisKunde : KundenType;
-  mZeitpunkt: TDateTime;
+  mZeitpunkt,
+  mAngelegtAm: TDateTime;
+  mAngelegtVon: string;
 begin
   OpenImportKunden;
   mKunde := TKunde.CreateSimple;
@@ -337,6 +356,49 @@ begin
 
           mLadisKunde.InterCompanyKz := fqKunde.FieldByName('InterCompanyKz').AsInteger;
           mLadisKunde.Sonderkz1 := fqKunde.FieldByName('Sonderkz1').AsInteger;
+
+          mLadisKunde.RechZeit_u_koPBn := fqKunde.FieldByName('Rechnungszeit').AsInteger;
+          mLadisKunde.FixParaPreisNr := fqKunde.FieldByName('FixParaPreisNr').AsInteger;
+          mLadisKunde.KeineGedruckteRg := Boolean(fqKunde.FieldByName('KeineGedruckteRg').AsInteger);
+          mLadisKunde.PBstempeln := fqKunde.FieldByName('PBstempeln').AsInteger;
+
+          Sonstig.SetStr(fqKunde.FieldByName('BerichtPdfEmail').AsString,
+                         mLadisKunde.BerichtPdfEmail,
+                         Length(mLadisKunde.BerichtPdfEmail));
+
+          mLadisKunde.sonderkz2 := fqKunde.FieldByName('sonderkz2').AsInteger;
+          mLadisKunde.Vermittler := fqKunde.FieldByName('Vermittler').AsInteger;
+          mLadisKunde.KeineGedruckteRg := Boolean(fqKunde.FieldByName('KeineGedruckteRg').AsInteger);
+
+          // Daten aus Kunden-Zusatz-Tabelle laden
+          fKundeEx.LadeKundeNr(fqKunde.FieldByName('Nummer').AsInteger);
+          // Im Query fKundeEx.fqKunde sind die aus Kunden-Zusatz-Tabelle
+          if(fKundeEx.KundenZusatzTabelle.FieldByName('ID').AsInteger <= 0)
+          then begin
+            mAngelegtAm:= now;
+            mAngelegtVon:= 'server';
+          end else
+          begin
+            mAngelegtAm:= fKundeEx.KundenZusatzTabelle.FieldByName('AngelegtAm').AsDateTime;
+            mAngelegtVon:= fKundeEx.KundenZusatzTabelle.FieldByName('AngelegtVon').AsString;
+          end;//if
+
+          fKundeEx.IU_Kunde_V(fqKunde.FieldByName('Nummer').AsInteger,
+                              mAngelegtVon,
+                              mAngelegtAm,
+                              fqKunde.FieldByName('AutoUnterschriftPB').AsInteger,
+                              fqKunde.FieldByName('WirkstoffeInPB').AsInteger,
+                              fqKunde.FieldByName('ZusatzInfoWeglassen').AsInteger,
+                              fqKunde.FieldByName('KompletterAuftragInPB').AsInteger,
+                              fqKunde.FieldByName('AnalyseNameInPbDateiname').AsInteger,
+                              fqKunde.FieldByName('CsvExport').AsInteger,
+                              fKundeEx.KundenZusatzTabelle.FieldByName('ID').AsInteger);
+          // AutoUnterschriftPB
+          // WirkstoffeInPB
+          // ZusatzInfoWeglassen
+          // KompletterAuftragInPB
+          // AnalyseNameInPbDateiname
+          // CsvExport
 
 //          GlimsAnsprechPartner.LadeKundeAnsprechpartner(fqKunde.FieldByName('GLIMS_ClientId').AsInteger,mLadisKunde);
           mKunde.LadisKunde := mLadisKunde;
