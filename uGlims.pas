@@ -35,7 +35,6 @@ type
       fGlimsErrorLogDB: TGlimsErrorLogDB;
     procedure CheckFieldIntDataType(const aFieldname: string; aDataset: TDataSet);
   protected
-      //1 Es wird keine Instanz erzeugt
       fConnectionPtr: TAdoConnection;
       fImportProtHeader: string;
       fInfo: TStringlistEx;

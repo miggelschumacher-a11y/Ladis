@@ -800,7 +800,7 @@ begin
     prcD_SafePAPIAnalyse_PKPAU.ExecProc;
   except
     on E: Exception
-    do raise ELadisException.Create('TProbeData.Loesche_PI_KundeNr_PA_AnalyseNr_Ulfd'+#13#10+E.Message);
+    do raise ELadisException.Create('TProbeData.Loesche_PKPAU'+#13#10+E.Message);
   end;
 end;
 
