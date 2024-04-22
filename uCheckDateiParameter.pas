@@ -63,7 +63,7 @@ begin
       // Hat der Kunde eigene Parameter?
       if not mPruefSatz.Kunde.LadisKunde.EigeneParameter then
         // Der Kunde hat keine eigenen Parameter.
-        // Also muus auch nichts geprüft werden.
+        // Also muss auch nichts geprüft werden.
         continue;
 
       mKundeNr := IntToStr(mPruefSatz.Kunde.LadisKunde.Nummer);

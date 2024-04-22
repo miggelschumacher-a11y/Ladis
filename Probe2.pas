@@ -7129,22 +7129,22 @@ procedure TProbeEin.OnPA_ProbenAnalysen(var Msg: TMessage);
 var
   mPA_ProbenAnalyseListe: TProbenAnalysePA_Liste;
 begin
-  mPA_ProbenAnalyseListe:= TProbenAnalysePA_Liste.Create;
-  try
-    PA_ProbenAnalysenListe.Clear;
-    PA_ProbenAnalysenListe.AddRange(TProbenAnalysePA_Liste(Msg.WParam).toArray);
-
-    PA_CmpProbenAnalysenListe.Clear;
-    PA_CmpProbenAnalysenListe.AddRange(TProbenAnalysePA_Liste(Msg.WParam).toArray);
-
-    if(InSendMessage)
-    then ReplyMessage(1);
-
-   // fProbeManager.CopyPA_DB_ID(mPA_ProbenAnalyseListe,PA_ProbenAnalysenListe);
-   // fProbeManager.CopyPA_DB_ID(mPA_ProbenAnalyseListe,PA_CmpProbenAnalysenListe);
-  finally
-    mPA_ProbenAnalyseListe.Free;
-  end;
+//  mPA_ProbenAnalyseListe:= TProbenAnalysePA_Liste.Create;
+//  try
+//    PA_ProbenAnalysenListe.Clear;
+//    PA_ProbenAnalysenListe.AddRange(TProbenAnalysePA_Liste(Msg.WParam).toArray);
+//
+//    PA_CmpProbenAnalysenListe.Clear;
+//    PA_CmpProbenAnalysenListe.AddRange(TProbenAnalysePA_Liste(Msg.WParam).toArray);
+//
+//    if(InSendMessage)
+//    then ReplyMessage(1);
+//
+//   // fProbeManager.CopyPA_DB_ID(mPA_ProbenAnalyseListe,PA_ProbenAnalysenListe);
+//   // fProbeManager.CopyPA_DB_ID(mPA_ProbenAnalyseListe,PA_CmpProbenAnalysenListe);
+//  finally
+//    mPA_ProbenAnalyseListe.Free;
+//  end;
 end;
 
 procedure TProbeEin.OnPB_DataReceived(var Msg : TMessage);
