@@ -85,7 +85,7 @@ uses
   uKorrektur, dFTP, dHeristo, uAnHeristo, dNMR, frxClass, frxBarcode, Data.DB, Datasnap.DBClient, frxDBSet,
   uExportToExcel,uExportToExcelNevis, uEvalDB, uKundeEx, uPruefSatz, uProbe,uPollenanalyse,
   uProbenAnalyse, uProbenAnalysePDF,dC13, uExportCSV, uExportParameter, uStringlistEx, uProbenAnalysePA,
-  uProbeManager;
+  uProbeManager,SyncObjs;
 
 
 type
@@ -363,6 +363,7 @@ type
     function FindPoaMeldeTyp(aMeldungTyp: TPollenanalyseSuchResult; aMeldungenPOA: array of TPollenanalyseSuchResult): Boolean;
     procedure FormDestroy(Sender: TObject);
   private
+      fPA_Lock: TCriticalSection;
       FHeute: TTag;
       FOhneFrageLoeschen: Boolean;
       FShowPDF: TShowPDF;
@@ -379,7 +380,6 @@ type
       fKorrektur: TKorrektur;
       fC13data: TC13data;
       fNMRdata: TNMR_Data;
-      fPA_CmpProbenAnalysenListe: TProbenAnalysePA_Liste;
       fPA_ProbenAnalysenListe: TProbenAnalysePA_Liste;
       fPA_DelProbenAnalysenListe: TProbenAnalysePA_Liste;
     const
@@ -503,7 +503,6 @@ type
     property prpSchwermetalleVorbelegen: Boolean read getSchwermetalleVorbelegen;
     property ProbenAnalysenListe: TProbenAnalysenListe read fProbenAnalysenListe write fProbenAnalysenListe;
     property DruckAnalysenListe: TProbenAnalysenListe read fCmpProbenAnalysenListe write fCmpProbenAnalysenListe;
-    property PA_CmpProbenAnalysenListe: TProbenAnalysePA_Liste read fPA_CmpProbenAnalysenListe write fPA_CmpProbenAnalysenListe;
     property PA_ProbenAnalysenListe: TProbenAnalysePA_Liste read fPA_ProbenAnalysenListe write fPA_ProbenAnalysenListe;
   end;
 
@@ -720,26 +719,14 @@ end;
 
 procedure TProbeEin.AddPA_ProbenAnalyse(aKunde: KundenType; aProbePruefauftrag: TPruefAuftrag; aULfd: Integer; aProbenAnalysenListe: TProbenAnalysePA_Liste);
 var
-  mPB64: Int64;
   mPI64: Int64;
 begin
   TryStrToInt64(getPI_Nr,mPI64);
-  TryStrToInt64(TPruefsatz.StaticGetPB(aProbePruefauftrag.PBDat,aProbePruefauftrag.PBLfd),mPB64);
-
-  aProbenAnalysenListe.Add(TProbenAnalysePA.Create( mPB64,
-                                                   '', // aPbVersion
+  aProbenAnalysenListe.Add(TProbenAnalysePA.Create(aProbePruefauftrag.PaNr,
                                                    mPI64,
-                                                   IntToStr(aProbePruefauftrag.Art),
-                                                   '', // aAnalyseName
-                                                   aKunde.Nummer,
-                                                   '', // aKundeName
-                                                   0, //  ADataRowID,
                                                    aULfd,
-                                                   aProbePruefauftrag.PaNr,
-                                                   Boolean(aProbePruefauftrag.Genehmigt),
-                                                   '' // Portal-Notizen
-                                                   ));
-
+                                                   aProbePruefauftrag.Art,
+                                                   aKunde.Nummer));
 end;
 
 procedure TProbeEin.AddProbenAnalyse(aKunde: KundenType; aProbePruefauftrag: TPruefAuftrag; aULfd: Integer; aProbenAnalysenListe: TProbenAnalysenListe);
@@ -1131,11 +1118,6 @@ begin
                              Data.PruefAuftrag[j],
                              j,
                              PA_ProbenAnalysenListe);
-            // Daten in Vergleichs-Kontroll-Liste.
-            AddPA_ProbenAnalyse(mKusatz,
-                             Data.PruefAuftrag[j],
-                             j,
-                             PA_CmpProbenAnalysenListe);
 
             mEvalData.Probe.LadisProbe := Data;
             // SendMessage sendet die Daten "mEvalData" für die Synchronisation der DB
@@ -5409,6 +5391,7 @@ end;
 
 procedure TProbeEin.FormDestroy(Sender: TObject);
 begin
+ fPA_Lock.Free;
  fKundenToCsvPB.Free;
 end;
 
@@ -5645,7 +5628,6 @@ var
   mKundeInZeile : KundenType;
 begin
   PA_ProbenAnalysenListe.Clear;
-  PA_CmpProbenAnalysenListe.Clear;
 
   for i:=1 to Length(Data.PruefAuftrag)
   do begin
@@ -5684,7 +5666,6 @@ var
 begin
   fProbenAnalysenListe.Free;
   fCmpProbenAnalysenListe.Free;
-  fPA_CmpProbenAnalysenListe.Free;
   fPA_ProbenAnalysenListe.Free;
   fPA_DelProbenAnalysenListe.Free;
   fProbeManager.Free;
@@ -5749,7 +5730,6 @@ begin
   fProbeManager:= TProbeManager.Create;
   fProbenAnalysenListe := TProbenAnalysenListe.Create;
   fCmpProbenAnalysenListe := TProbenAnalysenListe.Create;
-  fPA_CmpProbenAnalysenListe := TProbenAnalysePA_Liste.Create;
   fPA_ProbenAnalysenListe := TProbenAnalysePA_Liste.Create;
   fPA_DelProbenAnalysenListe := TProbenAnalysePA_Liste.Create;
 
@@ -7127,8 +7107,17 @@ end;
 
 procedure TProbeEin.OnPA_ProbenAnalysen(var Msg: TMessage);
 var
-  mPA_ProbenAnalyseListe: TProbenAnalysePA_Liste;
+//  mPA_ProbenAnalyseListe: TProbenAnalysePA_Liste;
+  i: integer;
 begin
+  fPA_Lock.Acquire;
+  try
+    for i := 0 to PA_ProbenAnalysenListe.Count - 1
+    do TProbenAnalysePA(PA_ProbenAnalysenListe[i]).AltPA := TProbenAnalysePA(PA_ProbenAnalysenListe[i]).PA;
+  finally
+    fPA_Lock.Release;
+  end;
+
 //  mPA_ProbenAnalyseListe:= TProbenAnalysePA_Liste.Create;
 //  try
 //    PA_ProbenAnalysenListe.Clear;
@@ -7379,205 +7368,212 @@ var i,j,k,m,z,nr,mx,sn,knr,VerbrauchbarePaNr : integer;
     parr : array [1..MaxPruefAuftrag] of integer;  // Array von Nummern
     ms : TMemorystream;
 begin
-  if PaStl<>nil then PaStl.Clear;
-  // hier die aktuelle PA-Nummer dieses Kunden für "heute" suchen.
-  // eine PA-Nr wird für max. 1 Tag, dann aber für alle PBs dieses Kunden vergeben.
-  // eine PA-Nr für Nachuntersuchungen (z.B. nä.Tag) wird extra vergeben
-  if Data.Abgeschlossen=0
-    then PbAnlegen(Data.PiDat,Data.PiLfd);  // autom. vervollständigen
-  for k:=0 to 2 do
-  begin
-    case k of
-     1 : knr:=Data.KundenNummer1;
-     2 : knr:=Data.KundenNummer2;
-     else knr:=Data.KundenNummer0;
-    end;
-    if knr>0
-      then
-        begin
-          Clear(Parr,Sizeof(Parr));
-          for i:=1 to MaxPruefAuftrag do Parr[i]:=-1;  // alle auf ungültig setzen
-          m:=0; NeuFlag:=false;
-          for i:=1 to MaxPruefAuftrag do
+  fPA_Lock.Acquire;
+  try
+    if PaStl<>nil then PaStl.Clear;
+    // hier die aktuelle PA-Nummer dieses Kunden für "heute" suchen.
+    // eine PA-Nr wird für max. 1 Tag, dann aber für alle PBs dieses Kunden vergeben.
+    // eine PA-Nr für Nachuntersuchungen (z.B. nä.Tag) wird extra vergeben
+    if Data.Abgeschlossen=0
+      then PbAnlegen(Data.PiDat,Data.PiLfd);  // autom. vervollständigen
+    for k:=0 to 2 do
+    begin
+      case k of
+       1 : knr:=Data.KundenNummer1;
+       2 : knr:=Data.KundenNummer2;
+       else knr:=Data.KundenNummer0;
+      end;
+      if knr>0
+        then
           begin
-            if (Data.PruefAuftrag[i].Art>0) and
-               (Data.PruefAuftrag[i].FuerKunde=k) then
+            Clear(Parr,Sizeof(Parr));
+            for i:=1 to MaxPruefAuftrag do Parr[i]:=-1;  // alle auf ungültig setzen
+            m:=0; NeuFlag:=false;
+            for i:=1 to MaxPruefAuftrag do
             begin
-              PrSatz.PaNr:=Data.PruefAuftrag[i].PaNr;
-              //
-              if (PrSatz.PaNr<0) or (PrSatz.Status=3)
-              then        // außen vor lassen
-              else
+              if (Data.PruefAuftrag[i].Art>0) and
+                 (Data.PruefAuftrag[i].FuerKunde=k) then
               begin
-                if PrSatz.PaNr>0 then
-                begin  // Pa-Nr schon eingetragen, muss gedruckt werden
-                  Parr[i]:=PrSatz.PaNr;
-                  ok:=false;
-                  for j:=1 to m do
-                  begin
-                    if MerkArr[j]=PrSatz.PaNr then ok:=true;
-                  end;
-                  if ok=false then
-                  begin
-                    m:=m+1; MerkArr[m]:=PrSatz.PaNr;
-                  end;
-                end
+                PrSatz.PaNr:=Data.PruefAuftrag[i].PaNr;
+                //
+                if (PrSatz.PaNr<0) or (PrSatz.Status=3)
+                then        // außen vor lassen
                 else
                 begin
-                  Parr[i]:=0;    // muss belegt werden
-                  if Data.Abgeschlossen=0 then NeuFlag:=true;  // nur bei lfd.Proben neu belegen
-                end;
-              end;
-              //
-              // XF...15.11.2019
-              //AuditTracePSatz(PrSatz);
-              // Ende XF...15.11.2019
-              //
-            end;
-          end;
-          //
-          if NeuFlag
-            then         // eine PA-Nr muss eingetragen werden
-              begin
-                VerbrauchbarePaNr:=0;
-                for i:=1 to m do
-                  begin
-                    sn:=FaktuVz.ReadInt(MerkArr[i]);   // ist eine von den bekannten Pa noch frei?
-                    if sn>0
-                      then
-                        begin
-                          fSeek(fFaktu,sn);
-                          fRead(fFaktu,FaSatz);
-                          if (FaSatz.KuNr=knr) and          // Eintrag für diesen Kunden
-                             (FaSatz.PiDat=Data.PIDat) and  // nur am selben Tag möglich
-                             (FaSatz.FaktuDat=0) and        // noch erweiterbar, kann hier hinzufügen
-                             (FaSatz.Erweiterbar=0)         //ES 22.11.11 noch erweiterbar
-                            then
-                              begin
-                                VerbrauchbarePaNr:=FaSatz.PaNr;
-                              end;
-                        end;
-                  end;
-                if VerbrauchbarePaNr=0
-                  then
+                  if PrSatz.PaNr>0 then
+                  begin  // Pa-Nr schon eingetragen, muss gedruckt werden
+                    Parr[i]:=PrSatz.PaNr;
+                    ok:=false;
+                    for j:=1 to m do
                     begin
-                      ms:=TMemoryStream.Create;
-                      FaktuVz.GetSatznrListe(ms);
-                      z:=0;
-                      mx:=ms.Size div 4;
-                      for i:=mx-1 downto 0 do
-                        begin
-                          ms.Position:=i*4;
-                          ms.Read(sn,4);
-                          fSeek(fFaktu,sn);
-                          fRead(fFaktu,FaSatz);
-                          if (FaSatz.KuNr=knr) and          // Eintrag für diesen Kunden
-                             (FaSatz.PiDat=Data.PIDat) and  // nur am selben Tag möglich
-                             (FaSatz.FaktuDat=0) and        // noch erweiterbar, kann hier hinzufügen
-                             (FaSatz.Erweiterbar=0)         //ES 22.11.11 noch erweiterbar
-                            then
-                              begin
-                                VerbrauchbarePaNr:=FaSatz.PaNr;
-                                m:=m+1; MerkArr[m]:=VerbrauchbarePaNr; // muss auch gedruckt werden
-                                z:=0;
-                              end
-                            else
-                              if FaSatz.PiDat<Data.PiDat
-                                then
-                                  begin
-                                    if FaSatz.PaDat>=Data.PiDat  // erstellt am... vergleichen
-                                      then z:=0;
-                                    z:=z+1;   // ergänzt 20.12.2006, WDs und NUs können alte PAs erzeugen
-                                    if z>40   // min. 40 alte PAs gefunden= alle Nachberechnungen erl.
-                                      then break;   // es gibt keine verbrauchbare PaNr von heute
-                                  end
-                                else z:=0;   // Zähler wieder auf 0
-                        end;
-                      ms.Free;
+                      if MerkArr[j]=PrSatz.PaNr then ok:=true;
                     end;
-                  // falls bereits etwas für diesen Tag gedruckt wurde und erweiterbar ist,
-                  // dann steht die PaNr in nr und läßt sich bei allen offenen Punkten eintragen.
-                if VerbrauchbarePaNr=0
-                  then                  // keine Nummer gefunden, jetzt neue anlegen
+                    if ok=false then
                     begin
-                      nr:=VerbrauchePaNr;   // holt eindeutige PAnr
-                      if nr=0
+                      m:=m+1; MerkArr[m]:=PrSatz.PaNr;
+                    end;
+                  end
+                  else
+                  begin
+                    Parr[i]:=0;    // muss belegt werden
+                    if Data.Abgeschlossen=0 then NeuFlag:=true;  // nur bei lfd.Proben neu belegen
+                  end;
+                end;
+                //
+                // XF...15.11.2019
+                //AuditTracePSatz(PrSatz);
+                // Ende XF...15.11.2019
+                //
+              end;
+            end;
+            //
+            if NeuFlag
+              then         // eine PA-Nr muss eingetragen werden
+                begin
+                  VerbrauchbarePaNr:=0;
+                  for i:=1 to m do
+                    begin
+                      sn:=FaktuVz.ReadInt(MerkArr[i]);   // ist eine von den bekannten Pa noch frei?
+                      if sn>0
                         then
                           begin
-                            WinClr(sx1(gx('2753:kein Zugriff auf %1-Nummer'),cxPA));
-                            WinSet(sx1(gx('2754:Es kann z.Zt. keine %1-Nummer ermittelt werden.'),cxPA));
-                            WinSet(gx('2755:Wahrscheinlich befindet sich ein anderer PC in den Systemstammdaten.'));
-                            WinShowIcon(0,2,i);
-                          end
-                        else
-                          begin
-                            FaktuAnlegen(nr,knr,Data.PiDat);   // neuen Datensatz anlegen für Kunde/Datum/PaNr
-                            m:=m+1; MerkArr[m]:=nr;  // muss auch gedruckt werden
-                            VerbrauchbarePaNr:=nr;
+                            fSeek(fFaktu,sn);
+                            fRead(fFaktu,FaSatz);
+                            if (FaSatz.KuNr=knr) and          // Eintrag für diesen Kunden
+                               (FaSatz.PiDat=Data.PIDat) and  // nur am selben Tag möglich
+                               (FaSatz.FaktuDat=0) and        // noch erweiterbar, kann hier hinzufügen
+                               (FaSatz.Erweiterbar=0)         //ES 22.11.11 noch erweiterbar
+                              then
+                                begin
+                                  VerbrauchbarePaNr:=FaSatz.PaNr;
+                                end;
                           end;
                     end;
-                if VerbrauchbarePaNr>0
-                  then
-                    begin
-                      MerkFlag:=false;
-                      for i:=1 to MaxPruefAuftrag do
-                        if (Data.PruefAuftrag[i].Art>0) and (Parr[i]=0)
-                          then   // bei allen neuen Posten jetzt die neue Panr eintragen
-                            begin
-                              if Data.Abgeschlossen=1
-                                then sn:=ArPruefVZ.ReadStr(GetPruefKey(Data.PiDat,Data.PiLfd,i))
-                                else sn:=PruefVZ.ReadStr(GetPruefKey(Data.PiDat,Data.PiLfd,i));
-                              if sn>0
-                                then
-                                  begin
-                                    if ArchivMj>0
-                                      then
-                                        begin
-                                          fSeek(fArPruef,sn);
-                                          fRead(fArPruef,PrSatz);
-                                        end
-                                      else
-                                        begin
-                                          fSeek(fPruef,sn);
-                                          fRead(fPruef,PrSatz);
-                                        end;
-                                    if PrSatz.PaNr=0
-                                      then
-                                        begin
-                                          PrSatz.PaNr:=VerbrauchbarePaNr; // Nummer nun fest einschreiben
-                                          if ArchivMj>0
-                                            then
-                                              begin
-                                                fSeek(fArPruef,sn);
-                                                fWrite(fArPruef,PrSatz);
-                                              end
-                                            else
-                                              begin
-                                                fSeek(fPruef,sn);
-                                                fWrite(fPruef,PrSatz);
-                                                //
-                                                // XF...15.11.2019
-                                                AuditTracePSatz(PrSatz);
-                                                // Ende XF...15.11.2019
-                                                //
-                                              end;
-                                        end;
-                                  end;
-                              Data.PruefAuftrag[i].PaNr:=VerbrauchbarePaNr; // 2011 auch hier eintragen
-                              MerkFlag:=true;
-                            end;
-                      //trace('Die PaNr='+Stri(VerbrauchbarePaNr)+' wurde eingetragen.');
-                      if MerkFlag then
+                  if VerbrauchbarePaNr=0
+                    then
                       begin
-                        if ArchivMj=0 then SaveProbe(snr,Data);
+                        ms:=TMemoryStream.Create;
+                        FaktuVz.GetSatznrListe(ms);
+                        z:=0;
+                        mx:=ms.Size div 4;
+                        for i:=mx-1 downto 0 do
+                          begin
+                            ms.Position:=i*4;
+                            ms.Read(sn,4);
+                            fSeek(fFaktu,sn);
+                            fRead(fFaktu,FaSatz);
+                            if (FaSatz.KuNr=knr) and          // Eintrag für diesen Kunden
+                               (FaSatz.PiDat=Data.PIDat) and  // nur am selben Tag möglich
+                               (FaSatz.FaktuDat=0) and        // noch erweiterbar, kann hier hinzufügen
+                               (FaSatz.Erweiterbar=0)         //ES 22.11.11 noch erweiterbar
+                              then
+                                begin
+                                  VerbrauchbarePaNr:=FaSatz.PaNr;
+                                  m:=m+1; MerkArr[m]:=VerbrauchbarePaNr; // muss auch gedruckt werden
+                                  z:=0;
+                                end
+                              else
+                                if FaSatz.PiDat<Data.PiDat
+                                  then
+                                    begin
+                                      if FaSatz.PaDat>=Data.PiDat  // erstellt am... vergleichen
+                                        then z:=0;
+                                      z:=z+1;   // ergänzt 20.12.2006, WDs und NUs können alte PAs erzeugen
+                                      if z>40   // min. 40 alte PAs gefunden= alle Nachberechnungen erl.
+                                        then break;   // es gibt keine verbrauchbare PaNr von heute
+                                    end
+                                  else z:=0;   // Zähler wieder auf 0
+                          end;
+                        ms.Free;
                       end;
-                    end;
-              end;
-          if PaStl<>nil
-            then          // falls Rückgabe der PaNummern gewünscht
-              for i:=1 to m do
-                PaStl.Add(Stri(MerkArr[i]));
-        end;
+                    // falls bereits etwas für diesen Tag gedruckt wurde und erweiterbar ist,
+                    // dann steht die PaNr in nr und läßt sich bei allen offenen Punkten eintragen.
+                  if VerbrauchbarePaNr=0
+                    then                  // keine Nummer gefunden, jetzt neue anlegen
+                      begin
+                        nr:=VerbrauchePaNr;   // holt eindeutige PAnr
+                        if nr=0
+                          then
+                            begin
+                              WinClr(sx1(gx('2753:kein Zugriff auf %1-Nummer'),cxPA));
+                              WinSet(sx1(gx('2754:Es kann z.Zt. keine %1-Nummer ermittelt werden.'),cxPA));
+                              WinSet(gx('2755:Wahrscheinlich befindet sich ein anderer PC in den Systemstammdaten.'));
+                              WinShowIcon(0,2,i);
+                            end
+                          else
+                            begin
+                              FaktuAnlegen(nr,knr,Data.PiDat);   // neuen Datensatz anlegen für Kunde/Datum/PaNr
+                              m:=m+1; MerkArr[m]:=nr;  // muss auch gedruckt werden
+                              VerbrauchbarePaNr:=nr;
+                            end;
+                      end;
+                  if VerbrauchbarePaNr>0
+                    then
+                      begin
+                        MerkFlag:=false;
+                        for i:=1 to MaxPruefAuftrag do
+                          if (Data.PruefAuftrag[i].Art>0) and (Parr[i]=0)
+                            then   // bei allen neuen Posten jetzt die neue Panr eintragen
+                              begin
+                                if Data.Abgeschlossen=1
+                                  then sn:=ArPruefVZ.ReadStr(GetPruefKey(Data.PiDat,Data.PiLfd,i))
+                                  else sn:=PruefVZ.ReadStr(GetPruefKey(Data.PiDat,Data.PiLfd,i));
+                                if sn>0
+                                  then
+                                    begin
+                                      if ArchivMj>0
+                                        then
+                                          begin
+                                            fSeek(fArPruef,sn);
+                                            fRead(fArPruef,PrSatz);
+                                          end
+                                        else
+                                          begin
+                                            fSeek(fPruef,sn);
+                                            fRead(fPruef,PrSatz);
+                                          end;
+                                      if PrSatz.PaNr=0
+                                        then
+                                          begin
+                                            PrSatz.PaNr:=VerbrauchbarePaNr; // Nummer nun fest einschreiben
+                                            if ArchivMj>0
+                                              then
+                                                begin
+                                                  fSeek(fArPruef,sn);
+                                                  fWrite(fArPruef,PrSatz);
+                                                end
+                                              else
+                                                begin
+                                                  fSeek(fPruef,sn);
+                                                  fWrite(fPruef,PrSatz);
+                                                  //
+                                                  // XF...15.11.2019
+                                                  AuditTracePSatz(PrSatz);
+                                                  // Ende XF...15.11.2019
+                                                  //
+                                                end;
+                                          end;
+                                    end;
+                                Data.PruefAuftrag[i].PaNr:=VerbrauchbarePaNr; // 2011 auch hier eintragen
+                                MerkFlag:=true;
+                              end;
+                        //trace('Die PaNr='+Stri(VerbrauchbarePaNr)+' wurde eingetragen.');
+                        if MerkFlag then
+                        begin
+                          if ArchivMj=0 then SaveProbe(snr,Data);
+                        end;
+                      end;
+                end;
+            if PaStl<>nil
+              then          // falls Rückgabe der PaNummern gewünscht
+                for i:=1 to m do
+                  PaStl.Add(Stri(MerkArr[i]));
+          end;
+    end;
+
+    InitPA_ProbenAnalysen;
+  finally
+    fPA_Lock.Release;
   end;
 end;
 
@@ -7680,131 +7676,150 @@ begin
   st:=Strip(InputBox(gx('2855:PA-Nummer ändern'),gx('2856:Welche PA-Nummer soll eingetragen werden ?'),''));
   if Length(st)=0 then exit;
   nr:=ValNr(st);
-  if nr=0
-    then sn:=0
-    else sn:=FaktuVz.ReadInt(nr);
-  if sn>0
-    then
-      begin
-        fSeek(fFaktu,sn);
-        fRead(fFaktu,FaSatz);
-        if FaSatz.KuNr<>KuNr
-          then
-            begin
-              ZurInfo(sx2(gx('2857:Die PA-Nr. %1 ist dem Kunden mit der Nr. %2 zugeordnet.'),Stri(nr),Stri(FaSatz.KuNr)));
-              exit;
-            end;
-        if FaSatz.PiDat<>Data.PIDat
-          then
-            begin
-              ZurInfo(gx('2858:Achtung! Das Datum zur PA-Nr. ')+Stri(nr)+gx('2859: ist ')+
-                      DatumStri(FaSatz.PiDat)+gx('2860:, nicht ')+DatumStri(Data.PiDat)+' !');
-            end;
-      end
-    else
-      if nr>0
-        then FaktuAnlegen(nr,KuNr,Data.PiDat);
 
-  TryStrToInt64(getPI_Nr,mPI64);
-  mSuchListe:= TProbenAnalysePA_Liste.Create;
-  mEvalData:= TEvalData.Create;
+  fPA_Lock.Acquire;
   try
-    for i:=1 to MaxPruefAuftrag
-    do begin
-      if (Data.PruefAuftrag[i].Art>0) and (i>=von) and (i<=bis)
-      then begin
-            //sn:=PruefVZ.ReadStr(GetPruefKey(Data.PiDat,Data.PiLfd,i));
-        if (Data.Abgeschlossen=1)
-        then sn:=ArPruefVZ.ReadStr(GetPruefKey(Data.PiDat,Data.PiLfd,i))
-        else sn:=PruefVZ.ReadStr(GetPruefKey(Data.PiDat,Data.PiLfd,i));
-
-        if sn>0
-        then begin
-          mSuchListe.Clear;
-          // Damit die Suche funktioniert, darf PA_ProbenAnalysenListe nicht vorher sortiert werden,
-          // da innerhalb der Schleife Elemente gelöscht und zugefügt werden!
-          if PA_ProbenAnalysenListe.FindAnalysePI_Ulfd(mPI64,
-                                                       i,
-                                                       mSuchListe,
-                                                       false // --> nicht sortiert
-                                                       )
-          then begin
-            for j := 0 to mSuchListe.Count - 1
-            do begin
-              mSuchIndex := PA_ProbenAnalysenListe.IndexOf(mSuchListe[j]);
-
-              if(mSuchIndex > -1)
-              then begin
-                fPA_DelProbenAnalysenListe.Add(mSuchListe[j]);
-                PA_ProbenAnalysenListe.Remove(mSuchListe[j]);
+    if nr=0
+      then sn:=0
+      else sn:=FaktuVz.ReadInt(nr);
+    if sn>0
+      then
+        begin
+          fSeek(fFaktu,sn);
+          fRead(fFaktu,FaSatz);
+          if FaSatz.KuNr<>KuNr
+            then
+              begin
+                ZurInfo(sx2(gx('2857:Die PA-Nr. %1 ist dem Kunden mit der Nr. %2 zugeordnet.'),Stri(nr),Stri(FaSatz.KuNr)));
+                exit;
               end;
-            end;//for
-          end;
+          if FaSatz.PiDat<>Data.PIDat
+            then
+              begin
+                ZurInfo(gx('2858:Achtung! Das Datum zur PA-Nr. ')+Stri(nr)+gx('2859: ist ')+
+                        DatumStri(FaSatz.PiDat)+gx('2860:, nicht ')+DatumStri(Data.PiDat)+' !');
+              end;
+        end
+      else
+        if nr>0
+          then FaktuAnlegen(nr,KuNr,Data.PiDat);
 
-          if (Data.Abgeschlossen=1) then
-          begin
-            fSeek(fArPruef,sn);
-            fRead(fArPruef,PSatz);
-            PSatz.PaNr:=nr;
-            fSeek(fArPruef,sn);
-            fWrite(fArPruef,PSatz);
-            Data.PruefAuftrag[i].PaNr:=nr;
-            if Assigned(FUniLabSql) then
+    TryStrToInt64(getPI_Nr,mPI64);
+    mSuchListe:= TProbenAnalysePA_Liste.Create;
+    mEvalData:= TEvalData.Create;
+    try
+      for i:=1 to MaxPruefAuftrag
+      do begin
+        if (Data.PruefAuftrag[i].Art>0) and (i>=von) and (i<=bis)
+        then begin
+              //sn:=PruefVZ.ReadStr(GetPruefKey(Data.PiDat,Data.PiLfd,i));
+          if (Data.Abgeschlossen=1)
+          then sn:=ArPruefVZ.ReadStr(GetPruefKey(Data.PiDat,Data.PiLfd,i))
+          else sn:=PruefVZ.ReadStr(GetPruefKey(Data.PiDat,Data.PiLfd,i));
+
+          if sn>0
+          then begin
+            mSuchListe.Clear;
+            // Damit die Suche funktioniert, darf PA_ProbenAnalysenListe nicht vorher sortiert werden,
+            // da innerhalb der Schleife Elemente gelöscht und zugefügt werden!
+            if (Data.Abgeschlossen=1) then
             begin
-              mPiKey := GetPiKey(PSatz.PIDat,PSatz.PiLfd);
-              FUniLabSql.UpdatePA(FUniLabSql.sucheAuftrag(mPiKey,PSatz.ULfd) ,PSatz.PaNr);
+              fSeek(fArPruef,sn);
+              fRead(fArPruef,PSatz);
+              PSatz.PaNr:=nr;
+              fSeek(fArPruef,sn);
+              fWrite(fArPruef,PSatz);
+              Data.PruefAuftrag[i].PaNr:=nr;
+              if Assigned(FUniLabSql) then
+              begin
+                mPiKey := GetPiKey(PSatz.PIDat,PSatz.PiLfd);
+                FUniLabSql.UpdatePA(FUniLabSql.sucheAuftrag(mPiKey,PSatz.ULfd) ,PSatz.PaNr);
+              end;
+            end
+            else begin
+              fSeek(fPruef,sn);
+              fRead(fPruef,PSatz);
+              PSatz.PaNr:=nr;
+              fSeek(fPruef,sn);
+              fWrite(fPruef,PSatz);
+              Data.PruefAuftrag[i].PaNr:=nr;
+              if Assigned(FUniLabSql) then
+              begin
+                mPiKey := GetPiKey(PSatz.PIDat,PSatz.PiLfd);
+                FUniLabSql.UpdatePA(FUniLabSql.sucheAuftrag(mPiKey,PSatz.ULfd) ,PSatz.PaNr);
+              end;
             end;
-          end
-          else begin
-            fSeek(fPruef,sn);
-            fRead(fPruef,PSatz);
-            PSatz.PaNr:=nr;
-            fSeek(fPruef,sn);
-            fWrite(fPruef,PSatz);
-            Data.PruefAuftrag[i].PaNr:=nr;
-            if Assigned(FUniLabSql) then
-            begin
-              mPiKey := GetPiKey(PSatz.PIDat,PSatz.PiLfd);
-              FUniLabSql.UpdatePA(FUniLabSql.sucheAuftrag(mPiKey,PSatz.ULfd) ,PSatz.PaNr);
+
+            TEvalDB.AddPruefsatz(PSatz, mEvalData.PruefListe, TAktion.akKeine, Trim(Strip(Zugriff.Vorname)+' '+Strip(Zugriff.Nachname)));
+
+            FillChar(mKunde,SizeOf(mKunde),0);
+            GetKunde(KuNr,mKunde);
+
+            if PA_ProbenAnalysenListe.FindAnalysePI_Ulfd(mPI64,
+                                                         i,
+                                                         mSuchListe,
+                                                         false // --> nicht sortiert
+                                                         )
+            then begin
+              for j := 0 to mSuchListe.Count - 1
+              do begin
+                mSuchIndex := PA_ProbenAnalysenListe.IndexOf(mSuchListe[j]);
+
+                if(mSuchIndex > -1)
+                then TProbenAnalysePA(mSuchListe[j]).PA := Nr;
+              end;//for
             end;
-          end;
-
-          TEvalDB.AddPruefsatz(PSatz, mEvalData.PruefListe, TAktion.akKeine, Trim(Strip(Zugriff.Vorname)+' '+Strip(Zugriff.Nachname)));
-
-          FillChar(mKunde,SizeOf(mKunde),0);
-          GetKunde(KuNr,mKunde);
-          AddPA_ProbenAnalyse(mKunde,
-                              Data.PruefAuftrag[i],
-                              i,
-                              PA_ProbenAnalysenListe);
-        end;//for
+  //          AddPA_ProbenAnalyse(mKunde,
+  //                              Data.PruefAuftrag[i],
+  //                              i,
+  //                              PA_ProbenAnalysenListe);
+          end;//for
+        end;
       end;
+
+      if (mEvalData.PruefListe.Count > 0)
+      then begin
+        mEvalData.MessageWinPA := Handle;
+        mEvalData.PA_ProbenAnalyseListe.AddRange(PA_ProbenAnalysenListe.ToArray);
+        mEvalData.PA_DelProbenAnalyseListe.AddRange(fPA_DelProbenAnalysenListe.ToArray);
+        mEvalData.Probe.LadisProbe := Data;
+        // SendMessage sendet die Daten "mEvalData" für die Synchronisation der DB
+        // und wartet auf die vollständige Abarbeitung der Nachricht.
+        // Wichtig, da der Speicher für die Daten sonst evt. zu früh freigegeben wird.
+        // Sie unten (mEvalData.Free)
+        SendMessage(Application.MainFormHandle, cOnEvalDB_Call, Integer(mEvalData), 0);
+
+  //      if PA_ProbenAnalysenListe.FindAnalysePI_Ulfd(mPI64,
+  //                                                   i,
+  //                                                   mSuchListe,
+  //                                                   false // --> nicht sortiert
+  //                                                   )
+  //      then begin
+  //        Application.ProcessMessages;
+  //        for j := 0 to mSuchListe.Count - 1
+  //        do begin
+  //          mSuchIndex := PA_ProbenAnalysenListe.IndexOf(mSuchListe[j]);
+  //          if(mSuchIndex > -1)
+  //          then TProbenAnalysePA(mSuchListe[j]).AltPA := TProbenAnalysePA(mSuchListe[j]).PA;
+  //        end;//for
+  //      end;
+
+        fPA_DelProbenAnalysenListe.Clear;
+      end;//if
+    finally
+      mEvalData.Free;
+      mSuchListe.Free;
     end;
 
-    if (mEvalData.PruefListe.Count > 0)
-    then begin
-      mEvalData.MessageWinPA := Handle;
-      mEvalData.PA_ProbenAnalyseListe.AddRange(PA_ProbenAnalysenListe.ToArray);
-      mEvalData.PA_DelProbenAnalyseListe.AddRange(fPA_DelProbenAnalysenListe.ToArray);
-      mEvalData.Probe.LadisProbe := Data;
-      // SendMessage sendet die Daten "mEvalData" für die Synchronisation der DB
-      // und wartet auf die vollständige Abarbeitung der Nachricht.
-      // Wichtig, da der Speicher für die Daten sonst evt. zu früh freigegeben wird.
-      // Sie unten (mEvalData.Free)
-      SendMessage(Application.MainFormHandle, cOnEvalDB_Call, Integer(mEvalData), 0);
-      fPA_DelProbenAnalysenListe.Clear;
-    end;//if
+    //SaveProbe(snr,Data);
+    if (Data.Abgeschlossen=1)
+      then SaveArProbe(snr,Data)
+      else SaveProbe(snr,Data);
+    Merk:=Data;
+    Load;
   finally
-    mEvalData.Free;
-    mSuchListe.Free;
+    fPA_Lock.Release;
   end;
-
-  //SaveProbe(snr,Data);
-  if (Data.Abgeschlossen=1)
-    then SaveArProbe(snr,Data)
-    else SaveProbe(snr,Data);
-  Merk:=Data;
-  Load;
 end;
 
 procedure TProbeEin.PBaufanderenKundendrucken1Click(Sender: TObject);
@@ -9983,6 +9998,7 @@ var i,j : integer;
     mPI64: Int64;
     mPruefsatz: TPruefsatz;
 begin
+  fPA_Lock:= TCriticalSection.Create;
   fC13data:= TC13data.Create(self);
   fNMRdata:= TNMR_Data.Create(self);
   AktPnr:=Pnr;
@@ -10733,7 +10749,7 @@ begin
     // Wichtig, da der Speicher für die Daten sonst evt. zu früh freigegeben wird.
     // Sie unten (mEvalData.Free)
     SendMessage(Application.MainFormHandle, cOnEvalDB_Call, Integer(mEvalData), 0);
-    PA_ProbenAnalysenListe.Clear;
+//    PA_ProbenAnalysenListe.Clear;
     fPA_DelProbenAnalysenListe.Clear;
     mProbe.LadisProbe := Data;
 

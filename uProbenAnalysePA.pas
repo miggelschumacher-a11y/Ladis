@@ -8,10 +8,6 @@ uses
 
 type
   IProbenAnalysePA = interface(IBasisProbenAnalyse)
-    function GetCmpKunde: Integer; stdcall;
-    function GetCmpPA: Integer; stdcall;
-    procedure SetCmpKunde(Value: Integer); stdcall;
-    procedure SetCmpPA(Value: Integer); stdcall;
     function GetSafePAPIAnalyse_ID: Integer; stdcall;
     function GetSafePA_ID: Integer; stdcall;
     procedure SetSafePAPIAnalyse_ID(Value: Integer); stdcall;
@@ -20,26 +16,22 @@ type
     function GetRechnungNr: Integer; stdcall;
     procedure SetPIPABemerkung(const Value: string); stdcall;
     procedure SetRechnungNr(Value: Integer); stdcall;
-    property CmpKunde: Integer read GetCmpKunde write SetCmpKunde;
-    property CmpPA: Integer read GetCmpPA write SetCmpPA;
+    function GetAltPA: Integer; stdcall;
+    procedure SetAltPA(Value: Integer); stdcall;
     property SafePAPIAnalyse_ID: Integer read GetSafePAPIAnalyse_ID write SetSafePAPIAnalyse_ID;
     property SafePA_ID: Integer read GetSafePA_ID write SetSafePA_ID;
     property PIPABemerkung: string read GetPIPABemerkung write SetPIPABemerkung;
     property RechnungNr: Integer read GetRechnungNr write SetRechnungNr;
+    property AltPA: Integer read GetAltPA write SetAltPA;
   end;
 
   TProbenAnalysePA = class(TProbenAnalyse, IProbenAnalysePA)
   private
-    fCmpPA: Integer;
-    fCmpKunde: Integer;
     fSafePAPIAnalyse_ID: Integer;
     fSafePA_ID: Integer;
     fPIPABemerkung: string;
     fRechnungNr: Integer;
-    function GetCmpPA: Integer; stdcall;
-    procedure SetCmpPA(Value: Integer); stdcall;
-    function GetCmpKunde: Integer; stdcall;
-    procedure SetCmpKunde(Value: Integer); stdcall;
+    fAltPA: Integer;
     function GetSafePAPIAnalyse_ID: Integer; stdcall;
     function GetSafePA_ID: Integer; stdcall;
     procedure SetSafePAPIAnalyse_ID(Value: Integer); stdcall;
@@ -48,13 +40,15 @@ type
     function GetRechnungNr: Integer; stdcall;
     procedure SetPIPABemerkung(const Value: string); stdcall;
     procedure SetRechnungNr(Value: Integer); stdcall;
+    function GetAltPA: Integer; stdcall;
+    procedure SetAltPA(Value: Integer); stdcall;
   public
-    property CmpPA: Integer read GetCmpPA write SetCmpPA;
-    property CmpKunde: Integer read GetCmpKunde write SetCmpKunde;
+    constructor Create(aPaNr: Integer; aPI: int64; aUlfd, aAnalyseNr, aKundeNr: Integer);
     property SafePAPIAnalyse_ID: Integer read GetSafePAPIAnalyse_ID write SetSafePAPIAnalyse_ID;
     property SafePA_ID: Integer read GetSafePA_ID write SetSafePA_ID;
     property PIPABemerkung: string read GetPIPABemerkung write SetPIPABemerkung;
     property RechnungNr: Integer read GetRechnungNr write SetRechnungNr;
+    property AltPA: Integer read GetAltPA write SetAltPA;
   end;
 
   TProbenAnalysePA_Liste = class(TProbenAnalysenListe)
@@ -65,14 +59,27 @@ implementation
 {
 ************************************************************************************************************************************************************************************************************************************************* TProbenAnalysePA *************************************************************************************************************************************************************************************************************************************************
 }
-function TProbenAnalysePA.GetCmpKunde: Integer;
+constructor TProbenAnalysePA.Create(aPaNr: Integer; aPI: int64; aUlfd, aAnalyseNr, aKundeNr: Integer);
 begin
-  result := fCmpKunde;
+  inherited Create( 0, // PB,
+                    '', // aPbVersion
+                    aPI,
+                    IntToStr(aAnalyseNr),
+                    '', // aAnalyseName
+                    aKundeNr,
+                    '', // aKundeName
+                    0, //  ADataRowID,
+                    aULfd,
+                    aPaNr,
+                    false, //Genehmigt,
+                    '' // Portal-Notizen
+                    );
+  AltPA := aPaNr;
 end;
 
-function TProbenAnalysePA.GetCmpPA: Integer;
+function TProbenAnalysePA.GetAltPA: Integer;
 begin
-  result := fCmpPA;
+  result := fAltPA;
 end;
 
 function TProbenAnalysePA.GetPIPABemerkung: string;
@@ -95,14 +102,9 @@ begin
   result := fSafePA_ID;
 end;
 
-procedure TProbenAnalysePA.SetCmpKunde(Value: Integer);
+procedure TProbenAnalysePA.SetAltPA(Value: Integer);
 begin
-  fCmpKunde := Value;
-end;
-
-procedure TProbenAnalysePA.SetCmpPA(Value: Integer);
-begin
-  fCmpPA := Value;
+  fAltPA := Value;
 end;
 
 procedure TProbenAnalysePA.SetPIPABemerkung(const Value: string);

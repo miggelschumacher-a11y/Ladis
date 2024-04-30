@@ -1412,7 +1412,7 @@ begin
 { TODO : DoProbenAnalysenPA
   Funktioniert noch nicht
 }
-exit;
+//exit;
 
   mPA_ProbenanalyseListe:= TProbenAnalysePA_Liste.Create;
   mPA_DelProbenanalysenListe:= TProbenAnalysePA_Liste.Create;

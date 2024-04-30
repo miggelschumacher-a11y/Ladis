@@ -4843,24 +4843,24 @@ begin
                           aFakturBelegKopf.DbID);
 
 
-  mPaListe:= TStringlist.Create;
-  try
-    mPaListe.Sorted := true;
-    mPaListe.Duplicates := TDuplicates.dupIgnore;
-
-    for I := 0 to aFakturBelegKopf.PaListe.Count - 1
-    do mPaListe.Add(IntToStr(aFakturBelegKopf.PaListe[i]));
-
-    for I := 0 to mPaListe.Count - 1
-    do begin
-      mPaNr := StrToInt(mPaListe[i]);
-
-      if(mPaNr > 0)
-      then fProbeData.SetPA_RechnungsNr(mPaNr);
-    end;
-  finally
-    mPaListe.Free;
-  end;
+//  mPaListe:= TStringlist.Create;
+//  try
+//    mPaListe.Sorted := true;
+//    mPaListe.Duplicates := TDuplicates.dupIgnore;
+//
+//    for I := 0 to aFakturBelegKopf.PaListe.Count - 1
+//    do mPaListe.Add(IntToStr(aFakturBelegKopf.PaListe[i]));
+//
+//    for I := 0 to mPaListe.Count - 1
+//    do begin
+//      mPaNr := StrToInt(mPaListe[i]);
+//
+//      if(mPaNr > 0)
+//      then fProbeData.SetPA_RechnungsNr(mPaNr);
+//    end;
+//  finally
+//    mPaListe.Free;
+//  end;
 end;
 
 function TLafaktuManager.SaveAuftragPos(aBelegKopf: IFakturBelegKopf; aAuftragPos: TAuftragPos; aID: Integer): Integer;
