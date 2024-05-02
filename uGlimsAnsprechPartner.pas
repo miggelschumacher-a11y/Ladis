@@ -478,6 +478,11 @@ begin
   SetStr(Trim(aQuery.FieldByName('Anrede').AsString),
          aLadisAnsprechPartner.Anrede,
          SizeOf(aLadisAnsprechPartner.Anrede));
+  // Fax
+  SetStr(Trim(aQuery.FieldByName('Telefax').AsString),
+         aLadisAnsprechPartner.Telefax,
+         SizeOf(aLadisAnsprechPartner.Telefax));
+
 end;
 
 //1 Laedt die Ansprechpartner eines Kunden
