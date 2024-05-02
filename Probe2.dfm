@@ -835,6 +835,10 @@
     object TabErgebnis: TTabSheet
       Caption = 'Ergebnisse'
       ImageIndex = 4
+      ExplicitLeft = 0
+      ExplicitTop = 0
+      ExplicitWidth = 0
+      ExplicitHeight = 0
       object ErgLabel: TLabel
         Left = 661
         Top = 255

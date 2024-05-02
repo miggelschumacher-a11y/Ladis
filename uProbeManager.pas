@@ -887,6 +887,8 @@ var
   mPiNr: string;
   mPaListe: TStringlist;
 begin
+{ TODO : TProbeManager.DoProbenAnalysenPA }
+exit;
   mPaListe:= TStringlist.Create;
   try
     mPaListe.Sorted := true;
@@ -1013,6 +1015,7 @@ begin
     do mPaListe.Add(IntToStr(aPA_ProbenanalysenListe[i].PA));
 
     SendMessage(MsgWin, cPA_ProbenAnalysen, Integer(aPA_ProbenanalysenListe),0);
+    Application.ProcessMessages;
 
 //    for I := 0 to mPaListe.Count - 1
 //    do begin

@@ -40,7 +40,7 @@ begin
   inherited Create(true);
   Priority := tpIdle;
   // Zum Anhalten (SuspendWork) bzw. zum Fortführen (ContinueWork)
-  fEvent := CreateEvent(nil,true,true,'');
+  fEvent := CreateEvent(nil,true,true,nil);
   SuspendWork;
   // Wird NUR hier verwendet. (Laut Delphi-Hersteller deprecated!)
   Resume;

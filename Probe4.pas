@@ -2415,6 +2415,7 @@ begin
       st := GetStringAbschnitt(st, 1);
       PSatz.UnterschriftNr := ValNr(st); // 1. Eintrag in Unterschriftenliste
     end;
+
     try
       SuchIndexOfBoxInt(Unterschrift, PSatz.UnterschriftNr);
       // Unterschrift.ItemIndex:=PSatz.UnterschriftNr;
@@ -3190,8 +3191,9 @@ begin
         Unterschrift.Items.Add(GetStringAbschnitt(Stl[I], 0));
       end;
     end;
-    GetStlFromBuffer(KuSatz.PruefberichtNotizen,
-      Sizeof(KuSatz.PruefberichtNotizen), Stl);
+
+    GetStlFromBuffer(KuSatz.PruefberichtNotizen,Sizeof(KuSatz.PruefberichtNotizen), Stl);
+
     if Stl.Count = 0 then
       PruefberichtNotizButton.Enabled := false
     else
@@ -3886,6 +3888,7 @@ begin
     // XF 16.06.2014 Ende
     if Unterschrift.ItemIndex >= 0 then
       PSatz.UnterschriftNr := ValNr(Unterschrift.Items[Unterschrift.ItemIndex]);
+
     PSatz.ErgebnisTextNrArr[1] := ValNr(ErgebnistextNr.Text);
     // eingestelltes Ergebnis
     // MD 08.12.2011 Beginn
