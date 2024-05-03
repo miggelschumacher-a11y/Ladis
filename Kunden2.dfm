@@ -33,7 +33,7 @@ object KundenStamm: TKundenStamm
     Margins.Top = 0
     Margins.Right = 10
     Margins.Bottom = 0
-    ActivePage = TabAnsprech
+    ActivePage = TabFaktu
     Align = alClient
     TabOrder = 0
     object TabAdresse: TTabSheet
