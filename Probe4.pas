@@ -1614,8 +1614,6 @@ begin
           Ulfd := aULfdNr;
           // -1 -> Darf alle Aktionen ausführen
           Zugriff.Nummer := -1;
-          // Die Unterschrift wird erst beim regulären Aufruf des Ergebnisfensters in Ladis gesetzt.
-          PSatz.UnterschriftNr := 0;
           SaveButton.Click;
           // Gab es bis hier einen Fehlereintrag?
           if(aFehlerListe.Count > 0)
