@@ -188,8 +188,8 @@ object ProbeData: TProbeData
     IndexFieldNames = 'LfdNr'
     Params = <>
     OnNewRecord = mtPA_NachtragenNewRecord
-    Left = 792
-    Top = 48
+    Left = 448
+    Top = 24
     object mtPA_NachtragenLfdNr: TSmallintField
       FieldName = 'LfdNr'
     end
@@ -219,5 +219,65 @@ object ProbeData: TProbeData
     Parameters = <>
     Left = 600
     Top = 344
+  end
+  object mtPA: TClientDataSet
+    Active = True
+    Aggregates = <>
+    IndexFieldNames = 'PA'
+    Params = <>
+    Left = 544
+    Top = 24
+    Data = {
+      250000009619E0BD010000001800000001000000000003000000250002504104
+      000100000000000000}
+    object mtPAPA: TIntegerField
+      FieldName = 'PA'
+    end
+  end
+  object mtProbenAnalyse: TClientDataSet
+    Active = True
+    Aggregates = <>
+    IndexFieldNames = 'PI'
+    Params = <>
+    Left = 640
+    Top = 24
+    Data = {
+      7F0000009619E0BD0100000018000000060000000000030000007F0002504908
+      0001000000000009416E616C7973654E72040001000000000002504208000100
+      000000000B416E616C7973656E616D6501004900000001000557494454480200
+      0200320002504104000100000000000956657273696F6E4E7202000100000000
+      000000}
+    object mtProbenAnalysePI: TLargeintField
+      FieldName = 'PI'
+    end
+    object mtProbenAnalyseAnalyseNr: TIntegerField
+      FieldName = 'AnalyseNr'
+    end
+    object mtProbenAnalysePB: TLargeintField
+      FieldName = 'PB'
+    end
+    object mtProbenAnalyseAnalysename: TStringField
+      FieldName = 'Analysename'
+      Size = 50
+    end
+    object mtProbenAnalysePA: TIntegerField
+      FieldName = 'PA'
+    end
+    object mtProbenAnalyseVersionNr: TSmallintField
+      FieldName = 'VersionNr'
+    end
+    object mtProbenAnalysePBmitVersionsNr: TStringField
+      FieldKind = fkCalculated
+      FieldName = 'PBmitVersionsNr'
+      Size = 12
+      Calculated = True
+    end
+  end
+  object qrPA: TADOQuery
+    Parameters = <>
+    SQL.Strings = (
+      '// Wird zur Laufzeit gesetzt')
+    Left = 736
+    Top = 24
   end
 end

@@ -36,6 +36,17 @@ type
     mtPA_NachtragenRechNr: TIntegerField;
     mtPA_NachtragenFaktuKundeNr: TIntegerField;
     prcU_SafePA_RgNr: TADOStoredProc;
+    mtPA: TClientDataSet;
+    mtProbenAnalyse: TClientDataSet;
+    mtPAPA: TIntegerField;
+    mtProbenAnalysePI: TLargeintField;
+    mtProbenAnalyseAnalyseNr: TIntegerField;
+    mtProbenAnalysePB: TLargeintField;
+    mtProbenAnalyseAnalysename: TStringField;
+    mtProbenAnalysePA: TIntegerField;
+    mtProbenAnalyseVersionNr: TSmallintField;
+    mtProbenAnalysePBmitVersionsNr: TStringField;
+    qrPA: TADOQuery;
     procedure DataModuleCreate(Sender: TObject);
     procedure ConnectionBeforeConnect(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
@@ -70,9 +81,10 @@ type
     procedure PrepSafePA_PaNr_Where;
     function MakePruefSql: string;
     procedure PrepPruefWherePbMitVersion;
+    procedure PrepPruefWherePA;
     procedure PrepPruefWherePI;
     procedure PrepPruefWhereUlfd;
-    function LadePruef(const aPI: string; aUlfd: Integer; const aPbMitVersion: string): Boolean;
+    function LadePruef(const aPI: string; aUlfd: Integer; const aPbMitVersion: string; aPA_Nr: Integer): Boolean;
   public
     procedure LoescheProbenDuplikate(aAbDatum: TDateTime; aAfterDelDup: TAfterDelDup = nil);
     procedure LoescheProbePruefauftragDuplikate(aAbDatum: TDateTime; aAfterDelDup: TAfterDelDup = nil);
@@ -117,7 +129,20 @@ type
     function LadePA_PK(aPaNr, aKundenNummer: integer): Boolean;
     procedure SetVersionsNrPA(aSafePA_ID, aVersionsNr, aPA_Nr: integer);
     function LadePruef_PBmitVersion(const aPbMitVersion: string): Boolean;
+    function LadePruef_PA(aPA_Nr: Integer): Boolean;
     function LadePruef_PU(const aPI: string; aUlfd: Integer): Boolean;
+    {{
+    Lade alle PA von PI bis PI aus PerformanceInfo-Tabelle
+    }
+    function FuellePA_MT(aVonPI: int64; aBisPI: int64 = 0): Boolean;
+    {{
+    Lade alle PA von PI bis PI aus PerformanceInfo-Tabelle
+    }
+    function FuelleProbenAnalyse_MT(aPI, aPB: int64; aAnalyseNr, aPA, aVersionsNr: integer): Boolean;
+    {{
+    Lade alle PA von PI bis PI aus PerformanceInfo-Tabelle
+    }
+    function LadePA(aVonPI: int64; aBisPI: int64 = 0): Boolean;
   end;
 
 implementation
@@ -151,6 +176,8 @@ begin
   prcD_Safe_PA_KundeNr.Parameters.Refresh;
   prcD_SafePAPIAnalyse_PKPAU.Parameters.Refresh;
   mtPA_Nachtragen.CreateDataSet;
+  mtProbenAnalyse.CreateDataset;
+  mtPA.CreateDataSet;
 end;
 
 procedure TProbeData.DataModuleDestroy(Sender: TObject);
@@ -158,6 +185,58 @@ begin
   fSafePA_Master_Where.Free;
   fSafePA_Detail_Where.Free;
   fSafePA_MD_Where.Free;
+end;
+
+{{
+Lade alle PA von PI bis PI aus PerformanceInfo-Tabelle
+}
+function TProbeData.FuellePA_MT(aVonPI: int64; aBisPI: int64 = 0): Boolean;
+begin
+  mtPA.EmptyDataSet;
+  result := false;
+  try
+    if(LadePA(aVonPI,aBisPI))
+    then begin
+      qrPA.First;
+      while not qrPA.Eof
+      do begin
+        mtPA.Insert();
+        mtPA['PA'] := qrPA.FieldByName('PA').AsInteger;
+        mtPA.Post;
+        qrPA.Next;
+      end;//while
+      result := true;
+    end; //if
+  except
+    on E: Exception
+    do raise ELadisException.Create('TProbeData.FuelleMemtablePA'+#13+#10+E.Message);
+  end;
+end;
+
+{{
+Lade alle PA von PI bis PI aus PerformanceInfo-Tabelle
+}
+function TProbeData.FuelleProbenAnalyse_MT(aPI, aPB: int64; aAnalyseNr, aPA, aVersionsNr: integer): Boolean;
+begin
+  mtPA.EmptyDataSet;
+  result := false;
+  try
+//    if(LadePA(aVonPI,aBisPI))
+//    then begin
+//      qrPA.First;
+//      while not qrPA.Eof
+//      do begin
+//        mtPA.Insert();
+//        mtPA['PA'] := qrPA.FieldByName('PA').AsInteger;
+//        mtPA.Post;
+//        qrPA.Next;
+//      end;//while
+//      result := true;
+//    end; //if
+  except
+    on E: Exception
+    do raise ELadisException.Create('TProbeData.FuelleMemtablePA'+#13+#10+E.Message);
+  end;
 end;
 
 function TProbeData.LadeDatenPA_Detail(aSafePAPIAnalyse_ID: integer; const aPI: string; aAnalyseNr, aUlfd, aSafePA_MasterID: Integer): Boolean;
@@ -373,6 +452,33 @@ begin
   except
     on E : Exception
     do raise Exception.CreateFmt('TPobeDaten.LadeDatenPA_MD'+#13#10+'%s',[E.Message]);
+  end;
+end;
+
+{{
+Lade alle PA von PI bis PI aus PerformanceInfo-Tabelle
+}
+function TProbeData.LadePA(aVonPI: int64; aBisPI: int64 = 0): Boolean;
+begin
+  try
+    qrPA.close;
+    qrPA.Sql.Clear;
+    qrPA.Sql.Add('select distinct PA from PerformanceInfo_V');
+    qrPA.Sql.Add('where 1=1');
+    qrPA.Sql.Add('and PI >= :VonPI');
+    qrPA.Parameters.ParamByName('VonPI').Value := aVonPI;
+
+    if(aBisPI > 0)
+    then begin
+      qrPA.Sql.Add('and PI >= :BisPI');
+      qrPA.Parameters.ParamByName('BisPI').Value := aBisPI;
+    end;//if
+
+    qrPA.Open;
+    result := not qrPA.IsEmpty;
+  except
+    on E: Exception
+    do raise ELadisException.Create('TProbeData.LadePA'+#13+#10+E.Message);
   end;
 end;
 
@@ -614,7 +720,7 @@ begin
   end;
 end;
 
-function TProbeData.LadePruef(const aPI: string; aUlfd: Integer; const aPbMitVersion: string): Boolean;
+function TProbeData.LadePruef(const aPI: string; aUlfd: Integer; const aPbMitVersion: string; aPA_Nr: Integer): Boolean;
 var
   mPara : TParameter;
   I: Integer;
@@ -643,6 +749,15 @@ begin
       mPara.DataType := TFieldType.ftInteger;
       mPara.Value := aUlfd;
     end;
+
+    mPara := qrPruef.Parameters.FindParam('PaNr');
+    if (mPara <> nil)
+    then begin
+      mPara.Direction := TParameterDirection.pdInput;
+      mPara.DataType := TFieldType.ftInteger;
+      mPara.Value := aPA_Nr;
+    end;
+
 
 //    for I := 0 to Length(aStatus)-1
 //    do begin
@@ -699,6 +814,17 @@ begin
   end;
 end;
 
+function TProbeData.LadePruef_PA(aPA_Nr: Integer): Boolean;
+begin
+  fPruefWhere.clear;
+  PrepPruefWherePA;
+  result := LadePruef('', // PI,
+                      0, // Ulfd,
+                      '', // PBmitVersion
+                      aPA_Nr
+                      );
+end;
+
 function TProbeData.LadePruef_PBmitVersion(const aPbMitVersion: string): Boolean;
 begin
   if(Trim(aPbMitVersion) = '')
@@ -711,7 +837,8 @@ begin
   PrepPruefWherePbMitVersion;
   result := LadePruef('', // PI
                       0, // aUlfd
-                      aPbMitVersion
+                      aPbMitVersion,
+                      0 //PA
                       );
 end;
 
@@ -728,7 +855,8 @@ begin
   PrepPruefWhereUlfd;
   result := LadePruef(aPI,
                       aUlfd,
-                      '' // aPBmitVersion
+                      '', // aPBmitVersion
+                      0 // PA
                       );
 end;
 
@@ -979,6 +1107,11 @@ begin
   Dataset['PruefPA'] := 0;
   Dataset['RechNr'] := 0;
   Dataset['FaktuKundeNr'] := 0;
+end;
+
+procedure TProbeData.PrepPruefWherePA;
+begin
+  fPruefWhere.Add('and PaNr = :PaNr');
 end;
 
 procedure TProbeData.PrepPruefWherePbMitVersion;
@@ -1306,6 +1439,13 @@ end;
 
 
 end.
+
+
+
+
+
+
+
 
 
 
