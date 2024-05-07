@@ -1599,7 +1599,7 @@ begin
   SetStr(KuSatz.Telefon,Data.KuTelefon,Sizeof(Data.KuTelefon));
   SetStr(KuSatz.Telefax,Data.KuTelefax,Sizeof(Data.KuTelefax));
   Land:= landausLandkz(KuSatz.Landkz, True);                                          //MD 03.12.2013
-  Setstr(Data.KuLand, Land, SizeOf(Data.Kuland));                               //MD 03.12.2013
+  Setstr(Land, Data.KuLand, SizeOf(Data.Kuland));
   if Length(Strip(KuSatz.Rechnungadresse.Firma))>0
     then
       begin
@@ -1892,6 +1892,12 @@ begin
             end;
         end;                                                                    //MD 15.08.2012
 
+      if(PSatz.Unterauftrag = 1)
+      then begin
+        if (KuSatz.Sprache = 1)
+        then st := st + ' (subcontracted)'
+        else st := st + ' (Unterauftrag)';
+      end;
       Addzeile(ArtNr,Strip(st),BestGrSt,r1,0);  // Rest einfügen vom Text, evtl. Preis
 
       ParaEintrag := false;
@@ -3126,7 +3132,15 @@ begin
             begin
               if AnSatz.Teil[1].MaxWertNbV > 0 then BestGrSt:= Strr(AnSatz.Teil[1].MaxWertNbV) + ' ' + AnSatz.Teil[1].EinheitV;
             end;
-        end;                                                                    //MD 15.08.2012
+        end;
+
+      if(PSatz.Unterauftrag = 1)
+      then begin
+        if (KuSatz.Sprache = 1)
+        then st := st + ' (subcontracted)'
+        else st := st + ' (Unterauftrag)';
+      end;//if
+      //MD 15.08.2012
       Addzeile(ArtNr,Strip(st),BestGrSt,r1,0);  // Rest einfügen vom Text, evtl. Preis
       ArtNr:=AnSatz.Nummer; //KAF 04.09.2015
 //MD 03.08.2012 Beginn

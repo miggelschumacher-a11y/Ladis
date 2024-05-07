@@ -221,32 +221,21 @@ object ProbeData: TProbeData
     Top = 344
   end
   object mtPA: TClientDataSet
-    Active = True
     Aggregates = <>
     IndexFieldNames = 'PA'
     Params = <>
     Left = 544
     Top = 24
-    Data = {
-      250000009619E0BD010000001800000001000000000003000000250002504104
-      000100000000000000}
     object mtPAPA: TIntegerField
       FieldName = 'PA'
     end
   end
   object mtProbenAnalyse: TClientDataSet
-    Active = True
     Aggregates = <>
     IndexFieldNames = 'PI'
     Params = <>
     Left = 640
     Top = 24
-    Data = {
-      7F0000009619E0BD0100000018000000060000000000030000007F0002504908
-      0001000000000009416E616C7973654E72040001000000000002504208000100
-      000000000B416E616C7973656E616D6501004900000001000557494454480200
-      0200320002504104000100000000000956657273696F6E4E7202000100000000
-      000000}
     object mtProbenAnalysePI: TLargeintField
       FieldName = 'PI'
     end
