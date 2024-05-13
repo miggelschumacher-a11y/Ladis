@@ -286,6 +286,7 @@ type
     est3: TMenuItem;
     MehrerePANummerndern1: TMenuItem;
     RGAnlagesimulieren1: TMenuItem;
+    PApruefen: TMenuItem;
     procedure Merke;
     procedure MerkeKeyDown(Sender: TObject; var Key: Word;
                            Shift: TShiftState);
@@ -445,6 +446,7 @@ type
     procedure Proben1Click(Sender: TObject);
     procedure MehrerePANummerndern1Click(Sender: TObject);
     procedure RGAnlagesimulieren1Click(Sender: TObject);
+    procedure PApruefenClick(Sender: TObject);
   private
     { Private-Deklarationen }
     FprpConnectionString01 : string;
@@ -11985,6 +11987,149 @@ begin
   if ArchivMJ <> 0 then CloseArchiv;
 
 end;
+procedure TMain.PApruefenClick(Sender: TObject);
+var mAktuellePaNr,i,j,h,mVonPaNr,mBisPaNr,sn,control : integer;
+    b : boolean;
+    mj : TMonatJahr;
+    st : string;
+    Stl : TStringlist;
+    ms : TMemorystream;
+    PiSatz : ProbenType;
+    KuSatz : KundenType;
+    FaktuSatz : FaktuType;
+    mResult: TStringlist;
+    //PruefArr : PPruefArrayType;
+begin
+  Stl:=TStringlist.Create;
+  mResult:= TStringlist.Create;
+  try
+    st:= InputBox('PA-Nummern prüfen','Geben Sie die Nummer ein, ab der geprüft werden soll:','390000');
+
+    if Lefts(st,cxPAl)=cxPA
+    then Delete(st,1,cxPAl);
+
+    mVonPaNr:=Vali(st);
+    if mVonPaNr<=0
+    then exit;
+
+    st:= InputBox('PA-Nummern prüfen','Geben Sie die Nummer ein, bis zu der geprüft werden soll:','396000');
+
+    if Lefts(st,cxPAl)=cxPA
+    then Delete(st,1,cxPAl);
+
+    mBisPaNr:=Vali(st);
+    if mBisPaNr<=0
+    then exit;
+
+
+    for mAktuellePaNr := mVonPaNr to mBisPaNr
+    do begin
+      stl.Clear;
+
+      j:=FaktuVz.ReadInt(mAktuellePaNr);
+      if j=0
+      then begin
+        mResult.Add(Format('Die Nr. %d existiert nicht.',[mAktuellePaNr]));
+        continue;
+      end;
+
+      fSeek(fFaktu,j);
+      fRead(fFaktu,FaktuSatz);
+      GetKunde(FaktuSatz.KuNr,KuSatz);
+      mResult.Add(Format('Die Nr. %d gehört zum Kunden %d %s und wurde am %s erstellt',[mAktuellePaNr, FaktuSatz.KuNr, Strip(KuSatz.KKuerzel), DatumStri(FaktuSatz.PiDat)]));
+      Cursor:=crHourglass;
+      Application.ProcessMessages;
+    //New(PruefArr);
+    //Clear(PruefArr^,Sizeof(PruefArr^));
+      ms:=TMemoryStream.Create;
+      try
+        st:=GetProbenKey(FaktuSatz.KuNr,FaktuSatz.PiDat,0);    // 8+6+4
+        ProbenVz.GetTeilSatznrListe(st,8+6,ms);
+        for h:=0 to (ms.Size div 4)-1 do
+          begin
+            ms.Position:=h*4;
+            ms.Read(sn,4);
+            LoadProbe(sn,PiSatz);
+            b:=false;
+            for i:=1 to MaxPruefAuftrag do
+              if PiSatz.PruefAuftrag[i].PaNr=mAktuellePaNr then b:=true;
+            if b
+              then Stl.Add('000:'+Stri(sn));    // ist dabei, lfd. Daten
+          end;
+        mj:=GetMjAusDat(FaktuSatz.PiDat);
+        OpenArchiv(mj);
+        ArProbenVz.GetTeilSatznrListe(st,8+6,ms);
+        for h:=0 to (ms.Size div 4)-1 do
+          begin
+            ms.Position:=h*4;
+            ms.Read(sn,4);
+            LoadArProbe(sn,PiSatz);
+            b:=false;
+            for i:=1 to MaxPruefAuftrag do
+              if PiSatz.PruefAuftrag[i].PaNr=mAktuellePaNr then b:=true;
+            if b
+              then Stl.Add(Rights('000'+Stri(mj),3)+':'+Stri(sn));    // ist dabei, Archiv
+          end;
+      finally
+        ms.Free;
+        Cursor:=crDefault;
+      end;
+
+//      mResult.AddStrings(stl);
+//      mResult.Add(Format('Nummer %d gefunden',[mAktuellePaNr]));
+      mResult.Add(Format('Es wurden %d %s-Datensätze gefunden.',[Stl.Count,cxPI]));
+      for i:=0 to Min(10,Stl.Count-1) do
+        begin
+          st:=Stl[i];
+          mj:=Vali(Copy(st,1,3));
+          sn:=Vali(Copy(st,5,6));
+          if mj=0
+            then LoadProbe(sn,PiSatz)
+            else
+              begin
+                OpenArchiv(mj);
+                LoadArProbe(sn,PiSatz);
+              end;
+          mResult.Add('  '+cxPI+GetPiKey(PiSatz.PiDat,PiSatz.PiLfd)+'  '+Strip(PiSatz.Produkt)+' '+Strip(PiSatz.Charge1));
+        end;
+        mResult.Add('');
+//      WinSet(gx('2667:Sollen sie geöffnet werden ?'));
+//      if Stl.Count=0
+//        then begin ZurInfo(gx('2668:Es ist kein Datensatz zu finden.')); control:=1; end
+//        else
+
+//      if Stl.Count=1
+//        then control:=0                 // nicht fragen, öffnen
+//        else WinShowIcon(3,3,control);  // bei mehr als 1 abfragen
+//
+//      if control=0
+//        then
+//          for i:=0 to Min(20,Stl.Count-1) do
+//            begin
+//              st:=Stl[i];
+//              mj:=Vali(Copy(st,1,3));
+//              sn:=Vali(Copy(st,5,6));
+//              if mj=0
+//                then LoadProbe(sn,PiSatz)
+//                else
+//                  begin
+//                    OpenArchiv(mj);
+//                    LoadArProbe(sn,PiSatz);
+//                  end;
+//  //            SatzEingabe(PiSatz.Kundennummer0,PiSatz.PiDat,PiSatz.PiLfd,mj); // je nach Abschluss lfd oder Archiv
+//            end;
+    end;//for
+
+    if (mResult.Count > 0)
+    then mResult.SaveToFile('PA-Pruefen.txt');
+  finally
+    Stl.Free;
+    mResult.Free;
+
+    LadisMessage(['PA-prüfen beendet','Ergebnis ist in "PA-Pruefen.txt"']);
+  end;
+end;
+
 //MD 12.03.2013 Ende
 
 
