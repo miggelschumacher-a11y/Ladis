@@ -3,7 +3,7 @@ unit dProbe;
 interface
 
 uses
-  System.SysUtils, System.Classes, Data.DB, Data.Win.ADODB, Datasnap.DBClient;
+  System.SysUtils, System.Classes, Data.DB, Data.Win.ADODB, Datasnap.DBClient, JvDataSource;
 
 type
   TAfterDelDup = reference to procedure(aDelProc: TADOStoredProc);
@@ -47,10 +47,20 @@ type
     mtProbenAnalyseVersionNr: TSmallintField;
     mtProbenAnalysePBmitVersionsNr: TStringField;
     qrPA: TADOQuery;
+    mtPAExists: TSmallintField;
+    mtProbenAnalyseInfo: TMemoField;
+    srcPA: TJvDataSource;
+    mtProbenAnalyseUlfd: TIntegerField;
+    mtPI: TClientDataSet;
+    mtPIPI: TLargeintField;
+    mtPIPA: TIntegerField;
+    srcPI: TJvDataSource;
+    mtPASelect: TSmallintField;
     procedure DataModuleCreate(Sender: TObject);
     procedure ConnectionBeforeConnect(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
     procedure mtPA_NachtragenNewRecord(DataSet: TDataSet);
+    procedure mtPANewRecord(DataSet: TDataSet);
   private
     fPruefWhere: TStringList;
     fSafePA_Detail_Where: TStringList;
@@ -134,7 +144,7 @@ type
     {{
     Lade alle PA von PI bis PI aus PerformanceInfo-Tabelle
     }
-    function FuellePA_MT(aVonPI: int64; aBisPI: int64 = 0): Boolean;
+    function FuellePA_MTausPerformanceInfo(aVonPI: int64; aBisPI: int64 = 0): Boolean;
     {{
     Lade alle PA von PI bis PI aus PerformanceInfo-Tabelle
     }
@@ -178,6 +188,7 @@ begin
   mtPA_Nachtragen.CreateDataSet;
   mtProbenAnalyse.CreateDataset;
   mtPA.CreateDataSet;
+  mtPI.CreateDataSet;
 end;
 
 procedure TProbeData.DataModuleDestroy(Sender: TObject);
@@ -190,7 +201,7 @@ end;
 {{
 Lade alle PA von PI bis PI aus PerformanceInfo-Tabelle
 }
-function TProbeData.FuellePA_MT(aVonPI: int64; aBisPI: int64 = 0): Boolean;
+function TProbeData.FuellePA_MTausPerformanceInfo(aVonPI: int64; aBisPI: int64 = 0): Boolean;
 begin
   mtPA.EmptyDataSet;
   result := false;
@@ -209,7 +220,7 @@ begin
     end; //if
   except
     on E: Exception
-    do raise ELadisException.Create('TProbeData.FuelleMemtablePA'+#13+#10+E.Message);
+    do raise ELadisException.Create('TProbeData.FuellePA_MTausPerformanceInfo'+#13+#10+E.Message);
   end;
 end;
 
@@ -1100,6 +1111,12 @@ begin
   end;
 end;
 
+procedure TProbeData.mtPANewRecord(DataSet: TDataSet);
+begin
+  Dataset['Exists'] := 1;
+  Dataset['Select'] := 0;
+end;
+
 procedure TProbeData.mtPA_NachtragenNewRecord(DataSet: TDataSet);
 begin
   Dataset['FaktuPA'] := 0;
@@ -1439,6 +1456,7 @@ end;
 
 
 end.
+
 
 
 

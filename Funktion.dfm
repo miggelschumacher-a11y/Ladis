@@ -673,6 +673,10 @@ object Main: TMain
           Caption = 'PA pr'#252'fen'
           OnClick = PApruefenClick
         end
+        object PIpruefen: TMenuItem
+          Caption = 'PI pr'#252'fen'
+          OnClick = PIpruefenClick
+        end
       end
       object PIInAusLabImport1: TMenuItem
         Caption = 'PI In/Aus Lab Import'

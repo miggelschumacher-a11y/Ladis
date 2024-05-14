@@ -224,33 +224,48 @@ object ProbeData: TProbeData
     Aggregates = <>
     IndexFieldNames = 'PA'
     Params = <>
+    OnNewRecord = mtPANewRecord
     Left = 544
     Top = 24
     object mtPAPA: TIntegerField
       FieldName = 'PA'
     end
+    object mtPAExists: TSmallintField
+      FieldName = 'Exists'
+    end
+    object mtPASelect: TSmallintField
+      FieldName = 'Select'
+    end
   end
   object mtProbenAnalyse: TClientDataSet
     Aggregates = <>
     IndexFieldNames = 'PI'
+    MasterFields = 'PI'
+    MasterSource = srcPI
+    PacketRecords = 0
     Params = <>
-    Left = 640
+    Left = 856
     Top = 24
     object mtProbenAnalysePI: TLargeintField
       FieldName = 'PI'
+      Visible = False
     end
     object mtProbenAnalyseAnalyseNr: TIntegerField
       FieldName = 'AnalyseNr'
-    end
-    object mtProbenAnalysePB: TLargeintField
-      FieldName = 'PB'
     end
     object mtProbenAnalyseAnalysename: TStringField
       FieldName = 'Analysename'
       Size = 50
     end
+    object mtProbenAnalyseUlfd: TIntegerField
+      FieldName = 'Ulfd'
+    end
+    object mtProbenAnalysePB: TLargeintField
+      FieldName = 'PB'
+    end
     object mtProbenAnalysePA: TIntegerField
       FieldName = 'PA'
+      Visible = False
     end
     object mtProbenAnalyseVersionNr: TSmallintField
       FieldName = 'VersionNr'
@@ -258,15 +273,48 @@ object ProbeData: TProbeData
     object mtProbenAnalysePBmitVersionsNr: TStringField
       FieldKind = fkCalculated
       FieldName = 'PBmitVersionsNr'
+      Visible = False
       Size = 12
       Calculated = True
+    end
+    object mtProbenAnalyseInfo: TMemoField
+      FieldName = 'Info'
+      Visible = False
+      BlobType = ftMemo
     end
   end
   object qrPA: TADOQuery
     Parameters = <>
     SQL.Strings = (
       '// Wird zur Laufzeit gesetzt')
-    Left = 736
+    Left = 952
+    Top = 24
+  end
+  object srcPA: TJvDataSource
+    DataSet = mtPA
+    Left = 616
+    Top = 24
+  end
+  object mtPI: TClientDataSet
+    Aggregates = <>
+    IndexFieldNames = 'PA'
+    MasterFields = 'PA'
+    MasterSource = srcPA
+    PacketRecords = 0
+    Params = <>
+    Left = 688
+    Top = 24
+    object mtPIPI: TLargeintField
+      FieldName = 'PI'
+    end
+    object mtPIPA: TIntegerField
+      FieldName = 'PA'
+      Visible = False
+    end
+  end
+  object srcPI: TJvDataSource
+    DataSet = mtPI
+    Left = 768
     Top = 24
   end
 end

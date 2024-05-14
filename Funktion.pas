@@ -287,6 +287,7 @@ type
     MehrerePANummerndern1: TMenuItem;
     RGAnlagesimulieren1: TMenuItem;
     PApruefen: TMenuItem;
+    PIpruefen: TMenuItem;
     procedure Merke;
     procedure MerkeKeyDown(Sender: TObject; var Key: Word;
                            Shift: TShiftState);
@@ -447,6 +448,7 @@ type
     procedure MehrerePANummerndern1Click(Sender: TObject);
     procedure RGAnlagesimulieren1Click(Sender: TObject);
     procedure PApruefenClick(Sender: TObject);
+    procedure PIpruefenClick(Sender: TObject);
   private
     { Private-Deklarationen }
     FprpConnectionString01 : string;
@@ -573,7 +575,7 @@ uses
  ShellApi, uWirkstoffForm,   System.IOUtils, uMitarbeiterOrdner, uKonfig, uPbVersandForm, uException, uLafaktuManager,
   Probe4, JclSysInfo, uPbVersand, uPruefsatz, Math, uLafaktuExportForm,
   uPruefBrow, Kunden2, uGlimsImportForm, uMailManager, uAutoActionDB, uProbeManager, uLadisProgressForm, uVorblattManager,
-  dDB, uMethodenManager, uVisioManager, uXmlImport, uLaborManager;
+  dDB, uMethodenManager, uVisioManager, uXmlImport, uLaborManager, uPA_Info;
 
 
 {$R *.DFM}
@@ -12849,6 +12851,11 @@ begin
 
   until false;
 end;
+procedure TMain.PIpruefenClick(Sender: TObject);
+begin
+  TPA_InfoForm.Create(Application).Show;
+end;
+
 //XF 22.09.2016 -- Ende
 //
 
