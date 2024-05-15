@@ -2,7 +2,7 @@ unit uProbeManager;
 
 interface
 
-uses uLadisDB, uProbe, JvDataSource, uPruefsatz, uKunde, uAnalyse, Classes,dProbe, dSyncDB,
+uses uLadisDB, uProbe, JvDataSource, uPruefsatz, uKunde, uAnalyse, Classes,dProbe, dSyncDB,Typen,
      uFehlerForm, uFehler, JvDBUltimGrid, Vcl.DBGrids, uException, uLadisProgressForm, uProbenAnalysePA ;
 
 type
@@ -106,6 +106,15 @@ type
     in der nach der Rechnungsnummer gesucht wird, die dann gegebenenfalls eingetragen wird.
     }
     procedure SetPA_RechnungsNr(aPA_Nr: Integer); overload;
+    {{
+    Lädt alle PI aus den Ladestrukturen, die im Bereich der Parameter aVonPI bis aBisPi liegen.
+    }
+    procedure LadePIausLadis(aVonPI, aBisPI: int64; aEmptyDatasets: Boolean);
+    {{
+    Lädt alle PI aus den Ladestrukturen, die im Bereich der Parameter aVonPI bis aBisPi liegen.
+    }
+    class procedure StaticLadePIausLadis(aVonPI, aBisPI: int64; aEmptyDatasets: Boolean); static;
+    function PAaendern(aNeuPA: Integer; aInfo: TStringList; aPI: int64; aULfd: TStringList): Boolean;
     property LadisDB: TLadisDB read fLadisDB;
     property ProbenListe: TProbenListe read fProbenListe;
     property PruefsatzListe: TPruefsatzListe read fPruefsatzListe;
@@ -122,8 +131,8 @@ type
 
 implementation
 
-uses Forms, Windows, SysUtils, JclStrings, Typen, uNummernliste, Sonstig, Calls,Inifiles,
-  uConvertDatum, DateUtils, uInfoTextManager, Math, Menus, System.IOUtils, NetzIO ,
+uses Forms, Windows, SysUtils, JclStrings, uNummernliste, Sonstig, Calls,Inifiles,
+  uConvertDatum, DateUtils, uInfoTextManager, Math, Menus, System.IOUtils, NetzIO ,uEvalDB,
   Variants, uFehlerMemData, Dialogs, Data.Win.ADODB, uDatei, uProbenAnalyse, uPA_Nachtragen;
 
 {
@@ -1393,6 +1402,199 @@ begin
   else SendMessage(MsgWin, cOnProbeNichtGefunden, Integer(PChar(aPI)), 0);
 end;
 
+{{
+Lädt alle PI aus den Ladestrukturen, die im Bereich der Parameter aVonPI bis aBisPi liegen.
+}
+procedure TProbeManager.LadePIausLadis(aVonPI, aBisPI: int64; aEmptyDatasets: Boolean);
+const
+  cMaxProben = 1000;
+var
+  mAktuellePI,
+  mPb64, mBisPI: int64;
+  mProbe: TProbe;
+  mLadisProbe: ProbenType;
+  mPiStr,mPbStr,mPruefKey: string;
+  mPruefsatz: TPruefsatz;
+  mLadisPruefSatz: PruefType;
+  mPaSatzNr,I,j, mAnzahl:Integer;
+  mAnzahlTage: Double;
+  mVersion: TVersion;
+  mAnalyse: TAnalyse;
+  mLadisAnalyse: AnalyseType;
+  mPiDat: integer;
+  mHeute,
+  mPiDatum,
+  mPiVonDatum,
+  mPiBisDatum: TDateTime;
+  mLetzteLfd : integer;
+begin
+  ProbeData.mtPA.DisableControls;
+  ProbeData.mtPI.DisableControls;
+  ProbeData.mtPI.MasterFields := '';
+  ProbeData.mtPI.MasterSource := nil;
+  ProbeData.mtPI.IndexFieldNames := '';
+  ProbeData.mtProbenAnalyse.DisableControls;
+  ProbeData.mtProbenAnalyse.MasterFields := '';
+  ProbeData.mtProbenAnalyse.MasterSource := nil;
+  ProbeData.mtProbenAnalyse.IndexFieldNames := '';
+
+  if (aEmptyDatasets)
+  then begin
+    ProbeData.mtPA.EmptyDataSet;
+    ProbeData.mtPI.EmptyDataSet;
+    ProbeData.mtProbenAnalyse.EmptyDataSet;
+  end; //if
+
+  mHeute := now();
+  mVersion:= TVersion.Create;
+  FillChar(mLadisAnalyse,SizeOf(mLadisAnalyse),0);
+  mAnalyse:= TAnalyse.Create(mLadisAnalyse);
+  mProbe:= TProbe.Create;
+  mPruefsatz:= TPruefsatz.CreateSimple;
+
+  mPiStr := IntToStr(aVonPI);
+  mPiDat := TProbe.StaticExtractPiDat(mPiStr);
+  mPiVonDatum := TConvertDatum.StaticIntDateToDateTime(mPiDat);
+
+  mPiStr := IntToStr(aBisPI);
+  mPiDat := TProbe.StaticExtractPiDat(mPiStr);
+  mPiBisDatum := TConvertDatum.StaticIntDateToDateTime(mPiDat);
+  // Im Moment ist die maximale pro Mann Zahl, die täglich anfällt, weit unter 1000.
+  //mLetzteLfd := Min(TProbe.StaticExtractPiLfd(mPiStr),1000);
+  mLetzteLfd := 1000;
+  mPiStr := GetPiKey(mPiDat,mLetzteLfd);
+  TryStrToInt64(mPiStr,mBisPI);
+
+  mAnzahlTage := DaySpan(mPiVonDatum,mPiBisDatum) + 1;
+  mAnzahl := cMaxProben;
+  try
+    mAktuellePI := aVonPI;
+    for j := 0 to 1
+    do begin
+      while(mAktuellePI <= mBisPI)
+      do begin
+        try
+          mPiStr := IntToStr(mAktuellePI);
+          mPiDat := TProbe.StaticExtractPiDat(mPiStr);
+          mPiDatum := TConvertDatum.StaticIntDateToDateTime(mPiDat);
+
+          if(mPiDatum > mHeute)
+          then exit;
+
+          if not mProbe.LoadProbe(mPiStr)
+          then continue;
+
+          mLadisProbe := mProbe.LadisProbe;
+          for I := 1 to Length(mLadisProbe.PruefAuftrag)
+          do begin
+            if((mLadisProbe.PruefAuftrag[i].Art > 0)
+            and(mLadisProbe.PruefAuftrag[i].PaNr > 0))
+            then begin
+              mPruefKey := GetPruefKey(mLadisProbe.PIDat,
+                                       mLadisProbe.PILfd,
+                                       i);
+
+              if not mPruefsatz.LoadPruefsatz(mPruefKey)
+              then Continue;
+
+              if not mAnalyse.LoadAnalyse(mLadisProbe.PruefAuftrag[i].Art,
+                                          false // Ganze Analysen-Nr zum laden verwenden
+                                         )
+              then Continue;
+
+              mLadisPruefSatz := mPruefsatz.LadisPruefsatz;
+              mLadisAnalyse := mAnalyse.LadisAnalyse;
+
+              if not ProbeData.mtPA.Locate('PA',mLadisProbe.PruefAuftrag[i].PaNr,[])
+              then begin
+                ProbeData.mtPA.Append();
+                ProbeData.mtPA['NeuPA'] := mLadisProbe.PruefAuftrag[i].PaNr;
+              end
+              else ProbeData.mtPA.Edit();
+
+              ProbeData.mtPA['PA'] := mLadisProbe.PruefAuftrag[i].PaNr;
+              mPaSatzNr := FaktuVz.ReadInt(mLadisProbe.PruefAuftrag[i].PaNr);
+
+              if (mPaSatzNr = 0)
+              then ProbeData.mtPA['Exists'] := 0
+              else ProbeData.mtPA['Exists'] := 1;
+
+              ProbeData.mtPA.Post;
+
+              if(not ProbeData.mtPI.Locate('PI;PA',VarArrayOf([mAktuellePI,mLadisProbe.PruefAuftrag[i].PaNr]),[]))
+              then begin
+                ProbeData.mtPI.Append();
+                ProbeData.mtPI['PI'] := mAktuellePI;
+                ProbeData.mtPI['PA'] := mLadisProbe.PruefAuftrag[i].PaNr;
+                ProbeData.mtPI.Post;
+              end;//if
+
+              if(not ProbeData.mtProbenAnalyse.Locate('PI;Ulfd',VarArrayOf([mAktuellePI,i]),[]))
+              then ProbeData.mtProbenAnalyse.Append()
+              else ProbeData.mtProbenAnalyse.Edit();
+
+              ProbeData.mtProbenAnalyse['PI'] := mAktuellePI;
+              ProbeData.mtProbenAnalyse['AnalyseNr'] := mLadisProbe.PruefAuftrag[i].Art;
+              ProbeData.mtProbenAnalyse['Ulfd'] := i;
+              ProbeData.mtProbenAnalyse['Analysename'] := Strip(mLadisAnalyse.Oberbegriff);
+              ProbeData.mtProbenAnalyse['PA'] := mLadisProbe.PruefAuftrag[i].PaNr;
+              ProbeData.mtProbenAnalyse['VersionNr'] := mLadisPruefSatz.PbKorrNr;
+              mPbStr := TPruefsatz.StaticGetPB(mLadisPruefSatz,
+                                              false // Ohne Versions-Nr
+                                              );
+              TryStrToInt64(mPbStr,mPb64);
+              ProbeData.mtProbenAnalyse['PB'] := mPb64;
+              ProbeData.mtProbenAnalyse['PBmitVersionsNr']:= TPruefsatz.StaticGetPB(mLadisPruefSatz);
+              ProbeData.mtProbenAnalyse.Post;
+            end;//if
+          end;//for
+        finally
+          if(TProbe.StaticExtractPiLfd(mPiStr) >= mLetzteLfd)
+          then begin
+            mPiDat := TProbe.StaticExtractPiDat(mPiStr);
+            mPiDatum := TConvertDatum.StaticIntDateToDateTime(mPiDat);
+            mPiDatum := IncDay(mPiDatum);
+            mPiDat := DatumVali(FormatDateTime('dd.mm.yyyy', mPiDatum));
+            mPiStr := GetPiKey(mPiDat, 1);
+            TryStrToInt64(mPiStr,mAktuellePi);
+          end
+          else Inc(mAktuellePI);
+        end;
+      end;//while
+
+      mPiStr := IntToStr(aVonPI);
+      mPiDat := TProbe.StaticExtractPiDat(mPiStr);
+      // GLIMS-Proben fangen mit der LfdNr 5001 an
+      mPiStr := GetPiKey(mPiDat,5001);
+      mPiVonDatum := TConvertDatum.StaticIntDateToDateTime(mPiDat);
+      TryStrToInt64(mPiStr,mAktuellePI);
+
+      mPiStr := IntToStr(aBisPI);
+      mPiDat := TProbe.StaticExtractPiDat(mPiStr);
+      // Im Moment ist die maximale pro Mann Zahl, die täglich anfällt, weit unter 1000.
+      // Daher ist der Bereich von 5000 bis 6000 ausreichend.
+      mLetzteLfd := Min(5000 + TProbe.StaticExtractPiLfd(mPiStr),6000);
+      mPiStr := GetPiKey(mPiDat,mLetzteLfd);
+      mPiBisDatum := TConvertDatum.StaticIntDateToDateTime(mPiDat);
+      TryStrToInt64(mPiStr,mBisPI);
+    end;//for
+  finally
+    mAnalyse.Free;
+    mVersion.Free;
+    mPruefsatz.Free;
+    mProbe.Free;
+    ProbeData.mtPI.IndexFieldNames := 'PA;PI';
+    ProbeData.mtPI.MasterFields := 'PA';
+    ProbeData.mtPI.MasterSource := ProbeData.srcPA;
+    ProbeData.mtProbenAnalyse.IndexFieldNames := 'PI;PA;Ulfd';
+    ProbeData.mtProbenAnalyse.MasterFields := 'PI;PA';
+    ProbeData.mtProbenAnalyse.MasterSource := ProbeData.srcPI;
+    ProbeData.mtPA.EnableControls;
+    ProbeData.mtPI.EnableControls;
+    ProbeData.mtProbenAnalyse.EnableControls;
+  end;
+end;
+
 procedure TProbeManager.LadeProben(aJahr: Integer; aDatasource: TJvDataSource);
 var
   mPIStr: string;
@@ -1541,6 +1743,158 @@ end;
 procedure TProbeManager.onDestroyFehlerForm(aSender: TObject);
 begin
   fInfoForm := nil;
+end;
+
+function TProbeManager.PAaendern(aNeuPA: Integer; aInfo: TStringList; aPI: int64; aULfd: TStringList): Boolean;
+var
+  i,k,mKundeNr,mUlfd:integer;
+  mNr, mSatzNrFaktuVz: integer;
+  mFaktuSatz : FaktuType;
+  mEvalData: TEvalData;
+  mPruefSatz: PruefType;
+  mProbe: TProbe;
+  mPiStr: string;
+  mLadisProbe: ProbenType;
+begin
+  result := false;
+  if(aULfd.Count <= 0)
+  then begin
+    aInfo.Add('Keine Proben-Analysen zum Setzen einer PA vorhanden!');
+    exit;
+  end;//if
+
+  mProbe:= TProbe.Create;
+  try
+    try
+      mPiStr := IntToStr(aPI);
+      if not mProbe.LoadProbe(mPiStr)
+      then begin
+        aInfo.Add(Format('Konnte PI%s nicht finden!',[mPiStr]));
+        exit;
+      end;//if
+
+      mLadisProbe := mProbe.LadisProbe;
+      mNr := aNeuPA;
+      mKundeNr:=0;
+
+      for I := 0 to aUlfd.Count-1
+      do begin
+        TryStrToInt(aUlfd[i],mUlfd);
+        if not Math.InRange(mUlfd, 1, Length(mLadisProbe.PruefAuftrag))
+        then Continue;
+
+        if(mLadisProbe.PruefAuftrag[mUlfd].Art>0)
+        then begin
+          k := GetKuNrFuerAuftrag(mUlfd,mLadisProbe);
+          if mKundeNr = 0
+          then mKundeNr := k;     // 1. Kundeneintrag suchen
+
+          if(mKundeNr <> k)
+          then begin
+            aInfo.Add('Fehler bei mehrfachen Kunden');
+            aInfo.Add('Das Setzen einer PA-Nummer funktioniert bei gesplitteten Aufträgen');
+            aInfo.Add('nur innerhalb eines Kunden. Einen Bereich für einen Kunden auswählen');
+            aInfo.Add('und dann diese Funktion erneut anwählen!');
+            exit;
+          end;//if
+        end;//if
+      end;//for
+
+      if (mNr=0)
+      then mSatzNrFaktuVz:=0
+      else mSatzNrFaktuVz:=FaktuVz.ReadInt(mNr);
+
+      if (mSatzNrFaktuVz>0)
+      then begin
+        fSeek(fFaktu,mSatzNrFaktuVz);
+        fRead(fFaktu,mFaktuSatz);
+
+        if (mFaktuSatz.KuNr <> mKundeNr)
+        then begin
+          aInfo.Add(Format('Die PA-Nr. %s ist dem Kunden mit der Nr. %s zugeordnet.', [Stri(mNr),Stri(mFaktuSatz.KuNr)]));
+          exit;
+        end;
+
+        if (mFaktuSatz.PiDat <> mLadisProbe.PIDat)
+        then aInfo.Add(Format('Achtung! Das Datum zur PA-Nr. %s ist %s nicht %s !',[Stri(mNr),DatumStri(mFaktuSatz.PiDat),DatumStri(mLadisProbe.PiDat)]));
+      end
+      else if (mNr>0)
+      then FaktuAnlegen(mNr,mKundeNr,mLadisProbe.PiDat);
+
+      mEvalData := TEvalData.Create;
+      try
+        for i:=0 to aULfd.Count-1
+        do begin
+          TryStrToInt(aUlfd[i],mUlfd);
+          if not Math.InRange(mUlfd, 1, Length(mLadisProbe.PruefAuftrag))
+          then Continue;
+
+          if (mLadisProbe.PruefAuftrag[mUlfd].Art>0)
+          then begin
+            //sn:=PruefVZ.ReadStr(GetPruefKey(aLadisProbe.PiDat,aLadisProbe.PiLfd,i));
+            if (mLadisProbe.Abgeschlossen=1)
+            then mSatzNrFaktuVz:=ArPruefVZ.ReadStr(GetPruefKey(mLadisProbe.PiDat,mLadisProbe.PiLfd,mUlfd))
+            else mSatzNrFaktuVz:=PruefVZ.ReadStr(GetPruefKey(mLadisProbe.PiDat,mLadisProbe.PiLfd,mUlfd));
+
+            if mSatzNrFaktuVz>0
+            then begin
+              if (mLadisProbe.Abgeschlossen=1)
+              then begin
+                fSeek(fArPruef,mSatzNrFaktuVz);
+                fRead(fArPruef,mPruefSatz);
+                mPruefSatz.PaNr:=mNr;
+                fSeek(fArPruef,mSatzNrFaktuVz);
+                fWrite(fArPruef,mPruefSatz);
+                mLadisProbe.PruefAuftrag[mUlfd].PaNr:=mNr;
+    //            if Assigned(FUniLabSql) then
+    //            begin
+    //              mPiKey := GetPiKey(PSatz.PIDat,PSatz.PiLfd);
+    //              FUniLabSql.UpdatePA(FUniLabSql.sucheAuftrag(mPiKey,PSatz.ULfd) ,PSatz.PaNr);
+    //            end;
+              end
+              else begin
+                fSeek(fPruef,mSatzNrFaktuVz);
+                fRead(fPruef,mPruefSatz);
+                mPruefSatz.PaNr:=mNr;
+                fSeek(fPruef,mSatzNrFaktuVz);
+                fWrite(fPruef,mPruefSatz);
+                mLadisProbe.PruefAuftrag[mUlfd].PaNr:=mNr;
+    //            if Assigned(FUniLabSql) then
+    //            begin
+    //              mPiKey := GetPiKey(PSatz.PIDat,PSatz.PiLfd);
+    //              FUniLabSql.UpdatePA(FUniLabSql.sucheAuftrag(mPiKey,PSatz.ULfd) ,PSatz.PaNr);
+    //            end;
+              end;//if
+              TEvalDB.AddPruefsatz(mPruefSatz, mEvalData.PruefListe, TAktion.akKeine, Trim(Strip(Zugriff.Vorname)+' '+Strip(Zugriff.Nachname)));
+            end;//if
+          end;//if
+        end;//for
+
+        if (mEvalData.PruefListe.Count > 0)
+        then begin
+          mEvalData.Probe.LadisProbe := mLadisProbe;
+          // SendMessage sendet die Daten "mEvalaLadisProbe" für die Synchronisation der DB
+          // und wartet auf die vollständige Abarbeitung der Nachricht.
+          // Wichtig, da der Speicher für die Daten sonst evt. zu früh freigegeben wird.
+          // Sie unten (mEvalaLadisProbe.Free)
+          SendMessage(Application.MainFormHandle, cOnEvalDB_Call, Integer(mEvalData), 0);
+        end;//if
+      finally
+        mEvalData.Free;
+      end;
+
+      if (mLadisProbe.Abgeschlossen=1)
+      then SaveArProbe(mProbe.SatzNr,mLadisProbe)
+      else SaveProbe(mProbe.SatzNr,mLadisProbe);
+
+      result := true;
+    except
+      on E:Exception
+      do raise ELadisException.Create('TProbeManager.PAaendern'+#13#10+E.Message);
+    end;
+  finally
+    mProbe.Free;
+  end;
 end;
 
 procedure TProbeManager.PBtoPortal;
@@ -2119,6 +2473,21 @@ begin
                                                 end;//if
                                               end
                                               );
+end;
+
+{{
+Lädt alle PI aus den Ladestrukturen, die im Bereich der Parameter aVonPI bis aBisPi liegen.
+}
+class procedure TProbeManager.StaticLadePIausLadis(aVonPI, aBisPI: int64; aEmptyDatasets: Boolean);
+var
+  mProbeManager: TProbeManager;
+begin
+  mProbeManager:= TProbeManager.Create;
+  try
+    mProbeManager.LadePIausLadis(aVonPI,aBisPI,aEmptyDatasets);
+  finally
+    mProbeManager.Free;
+  end;
 end;
 
 procedure TProbeManager.StaticPruefeMehrfachPI;
