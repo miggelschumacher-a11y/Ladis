@@ -1511,40 +1511,7 @@ begin
             mLadisPruefSatz := mPruefsatz.LadisPruefsatz;
             mLadisAnalyse := mAnalyse.LadisAnalyse;
 
-            if not ProbeData.mtPA.Locate('PA',mLadisProbe.PruefAuftrag[i].PaNr,[])
-            and not aUpdateMode
-            then ProbeData.mtPA.Append()
-            else ProbeData.mtPA.Edit();
-
-            ProbeData.mtPA['PA'] := mLadisProbe.PruefAuftrag[i].PaNr;
-            ProbeData.mtPA['NeuPA'] := mLadisProbe.PruefAuftrag[i].PaNr;
-
-            mPaSatzNr := FaktuVz.ReadInt(mLadisProbe.PruefAuftrag[i].PaNr);
-
-            if (mPaSatzNr = 0)
-            then ProbeData.mtPA['Exists'] := 0
-            else ProbeData.mtPA['Exists'] := 1;
-
-            ProbeData.mtPA.Post;
-//            ProbeData.mtPI.Filtered := false;
-//            ProbeData.mtPI.Filter := Format('(PI = %s) and (PA = %d)',[IntToStr(mAktuellePI),mLadisProbe.PruefAuftrag[i].PaNr]);
-//            ProbeData.mtPI.Filtered := true;
-
-            if not ProbeData.mtPI.Locate('PI;PA',VarArrayOf([mAktuellePI,mLadisProbe.PruefAuftrag[i].PaNr]),[])
-            and not aUpdateMode
-            then begin
-              ProbeData.mtPI.Append();
-              ProbeData.mtPI['PI'] := mAktuellePI;
-            end
-            else ProbeData.mtPI.Edit;
-
-            ProbeData.mtPI['PA'] := mLadisProbe.PruefAuftrag[i].PaNr;
-            ProbeData.mtPI.Post;
-
-//            ProbeData.mtProbenAnalyse.Filtered := false;
-//            ProbeData.mtProbenAnalyse.Filter := Format('(PI = %s) and (Ulfd = %d)',[IntToStr(mAktuellePI),i]);
-//            ProbeData.mtProbenAnalyse.Filtered := true;
-
+            // mtProbenAnalyse
             if (not ProbeData.mtProbenAnalyse.Locate('PI;Ulfd',VarArrayOf([mAktuellePI,i]),[]))
             and not aUpdateMode
             then ProbeData.mtProbenAnalyse.Append()
@@ -1567,6 +1534,35 @@ begin
 
             ProbeData.mtProbenAnalyse['PBmitVersionsNr']:= TPruefsatz.StaticGetPB(mLadisPruefSatz);
             ProbeData.mtProbenAnalyse.Post;
+
+            // mtPI
+            if not ProbeData.mtPI.Locate('PI;PA',VarArrayOf([mAktuellePI,mLadisProbe.PruefAuftrag[i].PaNr]),[])
+            and not aUpdateMode
+            then begin
+              ProbeData.mtPI.Append();
+              ProbeData.mtPI['PI'] := mAktuellePI;
+            end
+            else ProbeData.mtPI.Edit;
+
+            ProbeData.mtPI['PA'] := mLadisProbe.PruefAuftrag[i].PaNr;
+            ProbeData.mtPI.Post;
+
+            // mtPA
+            if not ProbeData.mtPA.Locate('PA',mLadisProbe.PruefAuftrag[i].PaNr,[])
+            and not aUpdateMode
+            then ProbeData.mtPA.Append()
+            else ProbeData.mtPA.Edit();
+
+            ProbeData.mtPA['PA'] := mLadisProbe.PruefAuftrag[i].PaNr;
+            ProbeData.mtPA['NeuPA'] := mLadisProbe.PruefAuftrag[i].PaNr;
+
+            mPaSatzNr := FaktuVz.ReadInt(mLadisProbe.PruefAuftrag[i].PaNr);
+
+            if (mPaSatzNr = 0)
+            then ProbeData.mtPA['Exists'] := 0
+            else ProbeData.mtPA['Exists'] := 1;
+
+            ProbeData.mtPA.Post;
           end;//if
         end;//for
       finally

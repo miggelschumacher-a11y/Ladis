@@ -17,7 +17,7 @@ type
     grdPI: TJvDBUltimGrid;
     srcProbenAnalyse: TJvDataSource;
     srcPA: TJvDataSource;
-    cmbExist: TJvComboBox;
+    cmbPaFilter: TJvComboBox;
     Label1: TLabel;
     edVonPI: TJvEdit;
     edBisPI: TJvEdit;
@@ -44,19 +44,19 @@ type
     Allenichtauswhlen1: TMenuItem;
     DBMemo1: TDBMemo;
     chbClearGrid: TCheckBox;
-    BeiallneselektiertendieneuePANummereintragen1: TMenuItem;
+    mnAlleSelektierteNeuePANummer: TMenuItem;
     rloMemo: TJvRollOut;
     JvSplitter1: TJvSplitter;
     JvDBNavigator1: TJvDBNavigator;
     JvDBNavigator2: TJvDBNavigator;
     JvDBNavigator3: TJvDBNavigator;
     JvDBNavigator4: TJvDBNavigator;
-    PAndern1: TMenuItem;
+    mnPAaendern: TMenuItem;
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure FormShow(Sender: TObject);
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
-    procedure cmbExistChange(Sender: TObject);
+    procedure cmbPaFilterChange(Sender: TObject);
     procedure btnStartClick(Sender: TObject);
     procedure mnShowProbeClick(Sender: TObject);
     procedure OeffnePIClick(Sender: TObject);
@@ -69,13 +69,18 @@ type
     procedure srcPIDataSetScrolled(Sender: TObject);
     procedure Alleauswhlen1Click(Sender: TObject);
     procedure Allenichtauswhlen1Click(Sender: TObject);
-    procedure BeiallneselektiertendieneuePANummereintragen1Click(Sender: TObject);
-    procedure PAndern1Click(Sender: TObject);
+    procedure mnAlleSelektierteNeuePANummerClick(Sender: TObject);
+    procedure mnPAaendernClick(Sender: TObject);
     procedure grdAnalyseShowTitleHint(Sender: TObject; Field: TField; var AHint: string; var ATimeOut: Integer);
     procedure grdPAShowTitleHint(Sender: TObject; Field: TField; var AHint: string; var ATimeOut: Integer);
   private
     type
       TDoPAfn = reference to procedure;
+      TPaFilter = (Kein_Filter,
+                   PA_existiert,
+                   PA_existiert_nicht,
+                   Nur_Auswahl,
+                   Nur_nicht_Auswählte);
   private
     fProbeManager: TProbeManager;
   protected
@@ -126,7 +131,7 @@ begin
   PApruefen;
 end;
 
-procedure TPA_InfoForm.BeiallneselektiertendieneuePANummereintragen1Click(Sender: TObject);
+procedure TPA_InfoForm.mnAlleSelektierteNeuePANummerClick(Sender: TObject);
 var
   mInfo: TStringList;
 begin
@@ -185,8 +190,9 @@ procedure TPA_InfoForm.btnStartClick(Sender: TObject);
 var
   mVon,mBis: Int64;
 begin
-  btnStart.Enabled := False;
+  Enabled := False;
   try
+    cmbPaFilter.ItemIndex := Integer(TPaFilter.Kein_Filter);
     srcPA.DataSet := nil;
     srcProbenAnalyse.DataSet := nil;
     srcPI.DataSet := nil;
@@ -205,16 +211,18 @@ begin
     srcPA.First;
     DoStatusBar;
   finally
-    btnStart.Enabled := true;
+    Enabled := true;
   end;
 end;
 
-procedure TPA_InfoForm.cmbExistChange(Sender: TObject);
+procedure TPA_InfoForm.cmbPaFilterChange(Sender: TObject);
 begin
-  case (cmbExist.ItemIndex) of
-    0: srcPA.DataSet.Filter := '';
-    1: srcPA.DataSet.Filter := 'Exists = 1';
-    else srcPA.DataSet.Filter := 'Exists = 0';
+  case TPaFilter(cmbPaFilter.ItemIndex) of
+    PA_existiert: srcPA.DataSet.Filter := 'Exists = 1';
+    PA_existiert_nicht: srcPA.DataSet.Filter := 'Exists = 0';
+    Nur_Auswahl: srcPA.DataSet.Filter := 'Select = 1';
+    Nur_nicht_Auswählte:  srcPA.DataSet.Filter := 'Select = 0';
+    else srcPA.DataSet.Filter := '';
   end;//if
 
   srcPA.DataSet.Filtered := Trim(srcPA.DataSet.Filter) <> '';
@@ -258,11 +266,42 @@ begin
 end;
 
 procedure TPA_InfoForm.FormCreate(Sender: TObject);
+var
+  mCol: TColumn;
+  I: Integer;
 begin
   fProbeManager:= TProbeManager.Create;
   grdPA.AlternateRowColor := cAlternateRowColor;
   grdPI.AlternateRowColor := cAlternateRowColor;
   grdAnalyse.AlternateRowColor := cAlternateRowColor;
+
+  mCol := nil;
+  for I := 0 to grdPA.Columns.Count - 1
+  do begin
+    if(SameText(grdPA.Columns[i].FieldName,'NeuPA'))
+    then begin
+      mCol := grdPA.Columns[i];
+      break;
+    end;//if
+  end;//for
+
+  if (CheckZugriffT(69)=false)
+  then begin
+    if Assigned(mCol)
+    then mCol.Visible := false;
+
+    rloMemo.Visible := false;
+    mnPAaendern.Visible := false;
+    mnAlleSelektierteNeuePANummer.Visible := false;
+  end else
+  begin
+    if Assigned(mCol)
+    then mCol.Visible := true;
+
+    rloMemo.Visible := true;
+    mnPAaendern.Visible := true;
+    mnAlleSelektierteNeuePANummer.Visible := true;
+  end;
 end;
 
 procedure TPA_InfoForm.FormDestroy(Sender: TObject);
@@ -336,7 +375,7 @@ begin
 end;
 
 
-procedure TPA_InfoForm.PAndern1Click(Sender: TObject);
+procedure TPA_InfoForm.mnPAaendernClick(Sender: TObject);
 var
   mPiListe: TStringList;
   mUlfdNummern: TStringList;
@@ -354,9 +393,6 @@ begin
   try
     mPiListe.Sorted := true;
     mPiListe.Duplicates := TDuplicates.dupIgnore;
-    srcPI.DataSet.Filtered := false;
-    srcPI.DataSet.Filter := Format('(PA = %d)',[srcPA.DataSet.FieldByName('PA').AsInteger]);
-    srcPI.DataSet.Filtered := true;
     srcPI.DataSet.First;
     while not srcPI.DataSet.Eof
     do begin
@@ -397,7 +433,6 @@ begin
   finally
     mUlfdNummern.Free;
     mInfo.Free;
-    srcPI.DataSet.Filtered := false;
   end;
 end;
 

@@ -124,8 +124,8 @@ object PA_InfoForm: TPA_InfoForm
                 FieldName = 'NeuPA'
                 PopupMenu = PopupMenu3
                 Title.Caption = 'Neuer PA'
-                Width = -1
-                Visible = False
+                Width = 50
+                Visible = True
               end
               item
                 Expanded = False
@@ -171,7 +171,6 @@ object PA_InfoForm: TPA_InfoForm
             Align = alBottom
             Caption = 'Info'
             TabOrder = 2
-            Visible = False
             FAWidth = 145
             FAHeight = 200
             FCWidth = 22
@@ -425,18 +424,21 @@ object PA_InfoForm: TPA_InfoForm
         Height = 13
         Caption = 'Bis-PI'
       end
-      object cmbExist: TJvComboBox
+      object cmbPaFilter: TJvComboBox
         Left = 65
         Top = 6
         Width = 148
         Height = 21
+        Style = csDropDownList
         TabOrder = 0
-        Text = 'Alle'
-        OnChange = cmbExistChange
+        Text = 'Kein Filter'
+        OnChange = cmbPaFilterChange
         Items.Strings = (
-          'Alle'
-          'Existiert'
-          'Existiert nicht')
+          'Kein Filter'
+          'PA existiert'
+          'PA existiert nicht'
+          'Nur Auswahl'
+          'Nur nicht Ausw'#228'hlte')
         ItemIndex = 0
       end
       object edVonPI: TJvEdit
@@ -534,15 +536,13 @@ object PA_InfoForm: TPA_InfoForm
       Caption = 'F'#252'r Ausgew'#228'hlte PA pr'#252'fen'
       OnClick = AlleselektiertenPAprfen1Click
     end
-    object PAndern1: TMenuItem
+    object mnPAaendern: TMenuItem
       Caption = 'F'#252'r alle PI dieses PA die neue PA eintragen '
-      Visible = False
-      OnClick = PAndern1Click
+      OnClick = mnPAaendernClick
     end
-    object BeiallneselektiertendieneuePANummereintragen1: TMenuItem
+    object mnAlleSelektierteNeuePANummer: TMenuItem
       Caption = 'F'#252'r Ausgew'#228'hlte die neue PA-Nummer  eintragen'
-      Visible = False
-      OnClick = BeiallneselektiertendieneuePANummereintragen1Click
+      OnClick = mnAlleSelektierteNeuePANummerClick
     end
   end
 end
