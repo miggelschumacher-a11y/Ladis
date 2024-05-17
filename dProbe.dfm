@@ -230,17 +230,28 @@ object ProbeData: TProbeData
     object mtPAPA: TIntegerField
       FieldName = 'PA'
     end
+    object mtPANeuPA: TIntegerField
+      FieldName = 'NeuPA'
+    end
     object mtPAExists: TSmallintField
       FieldName = 'Exists'
     end
     object mtPASelect: TSmallintField
       FieldName = 'Select'
+      OnGetText = mtPASelectGetText
+    end
+    object mtPAInfo: TMemoField
+      FieldName = 'Info'
+      BlobType = ftMemo
+    end
+    object mtPAInfoStatus: TSmallintField
+      FieldName = 'InfoStatus'
     end
   end
   object mtProbenAnalyse: TClientDataSet
     Aggregates = <>
-    IndexFieldNames = 'PI'
-    MasterFields = 'PI'
+    IndexFieldNames = 'PA;PI;Ulfd'
+    MasterFields = 'PA;PI'
     MasterSource = srcPI
     PacketRecords = 0
     Params = <>
@@ -262,6 +273,7 @@ object ProbeData: TProbeData
     end
     object mtProbenAnalysePB: TLargeintField
       FieldName = 'PB'
+      OnGetText = mtProbenAnalysePBmitVersionsNrGetText
     end
     object mtProbenAnalysePA: TIntegerField
       FieldName = 'PA'
@@ -271,16 +283,17 @@ object ProbeData: TProbeData
       FieldName = 'VersionNr'
     end
     object mtProbenAnalysePBmitVersionsNr: TStringField
-      FieldKind = fkCalculated
       FieldName = 'PBmitVersionsNr'
-      Visible = False
+      OnGetText = mtProbenAnalysePBmitVersionsNrGetText
       Size = 12
-      Calculated = True
     end
     object mtProbenAnalyseInfo: TMemoField
       FieldName = 'Info'
       Visible = False
       BlobType = ftMemo
+    end
+    object mtProbenAnalysePAausPruef: TIntegerField
+      FieldName = 'PAausPruef'
     end
   end
   object qrPA: TADOQuery

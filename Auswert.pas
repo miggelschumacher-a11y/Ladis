@@ -1723,6 +1723,10 @@ var i,i1,y,yy,Len,j,j1,k,mk,Sprache,mx,hx, mSprachIndex : integer;
         if UnterschriftY>=0
           then
             begin
+//              if PSatz.UnterschriftNr > 0
+//              then GetZugriff(PSatz.UnterschriftNr,hZugriff)
+//              else LoadZugriff(0,hZugriff);
+
               i:=PSatz.UnterschriftNr;
               if i>0 then i:=ZugriffNrVz.ReadInt(i) else i:=0;
               LoadZugriff(i,hZugriff);

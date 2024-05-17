@@ -383,6 +383,10 @@
     object TabEingang: TTabSheet
       Caption = 'Eingangsdaten'
       ImageIndex = 1
+      ExplicitLeft = 0
+      ExplicitTop = 0
+      ExplicitWidth = 0
+      ExplicitHeight = 0
       object Label5: TLabel
         Left = 8
         Top = 11
@@ -691,6 +695,10 @@
     object TabNachuntersuchung: TTabSheet
       Caption = 'Nachuntersuchung'
       ImageIndex = 3
+      ExplicitLeft = 0
+      ExplicitTop = 0
+      ExplicitWidth = 0
+      ExplicitHeight = 0
       object Label4: TLabel
         Left = 11
         Top = 10
@@ -728,6 +736,10 @@
     object TabWennDann: TTabSheet
       Caption = 'Wenn-Dann'
       ImageIndex = 6
+      ExplicitLeft = 0
+      ExplicitTop = 0
+      ExplicitWidth = 0
+      ExplicitHeight = 0
       object Label21: TLabel
         Left = 11
         Top = 2
@@ -763,6 +775,10 @@
     object TabBemerkung: TTabSheet
       Caption = 'Bemerkung'
       ImageIndex = 2
+      ExplicitLeft = 0
+      ExplicitTop = 0
+      ExplicitWidth = 0
+      ExplicitHeight = 0
       object Label14: TLabel
         Left = 8
         Top = 8
@@ -819,6 +835,10 @@
     object TabErgebnis: TTabSheet
       Caption = 'Ergebnisse'
       ImageIndex = 4
+      ExplicitLeft = 0
+      ExplicitTop = 0
+      ExplicitWidth = 0
+      ExplicitHeight = 0
       object ErgLabel: TLabel
         Left = 661
         Top = 255

@@ -286,7 +286,6 @@ type
     est3: TMenuItem;
     MehrerePANummerndern1: TMenuItem;
     RGAnlagesimulieren1: TMenuItem;
-    PApruefen: TMenuItem;
     PIpruefen: TMenuItem;
     procedure Merke;
     procedure MerkeKeyDown(Sender: TObject; var Key: Word;

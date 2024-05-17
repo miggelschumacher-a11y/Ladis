@@ -56,11 +56,17 @@ type
     mtPIPA: TIntegerField;
     srcPI: TJvDataSource;
     mtPASelect: TSmallintField;
+    mtPAInfo: TMemoField;
+    mtPAInfoStatus: TSmallintField;
+    mtPANeuPA: TIntegerField;
+    mtProbenAnalysePAausPruef: TIntegerField;
     procedure DataModuleCreate(Sender: TObject);
     procedure ConnectionBeforeConnect(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
     procedure mtPA_NachtragenNewRecord(DataSet: TDataSet);
     procedure mtPANewRecord(DataSet: TDataSet);
+    procedure mtPASelectGetText(Sender: TField; var Text: string; DisplayText: Boolean);
+    procedure mtProbenAnalysePBmitVersionsNrGetText(Sender: TField; var Text: string; DisplayText: Boolean);
   private
     fPruefWhere: TStringList;
     fSafePA_Detail_Where: TStringList;
@@ -159,7 +165,7 @@ implementation
 
 {%CLASSGROUP 'System.Classes.TPersistent'}
 
-uses Funktion, uException, uProbe, dDB, Calls;
+uses Funktion, uException, uProbe, dDB, Calls, JclStrings, Typen;
 
 {$R *.dfm}
 
@@ -1115,6 +1121,12 @@ procedure TProbeData.mtPANewRecord(DataSet: TDataSet);
 begin
   Dataset['Exists'] := 1;
   Dataset['Select'] := 0;
+  Dataset['InfoStatus'] := 0;
+end;
+
+procedure TProbeData.mtPASelectGetText(Sender: TField; var Text: string; DisplayText: Boolean);
+begin
+  Text := '';
 end;
 
 procedure TProbeData.mtPA_NachtragenNewRecord(DataSet: TDataSet);
@@ -1124,6 +1136,17 @@ begin
   Dataset['PruefPA'] := 0;
   Dataset['RechNr'] := 0;
   Dataset['FaktuKundeNr'] := 0;
+end;
+
+procedure TProbeData.mtProbenAnalysePBmitVersionsNrGetText(Sender: TField; var Text: string; DisplayText: Boolean);
+var
+  mPB64: int64;
+  s: string;
+begin
+  s := StrKeepChars(Sender.AsString, cZiffern);
+  TryStrToInt64(s,mPB64);
+  if (mPB64 = 0)  
+  then Text := ''
 end;
 
 procedure TProbeData.PrepPruefWherePA;

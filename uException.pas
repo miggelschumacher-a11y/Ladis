@@ -41,6 +41,10 @@ type
   EGenehmigung = class(Exception)
   end;
 
+  ENetLock = class(Exception)
+  end;
+
+
 implementation
 
 {

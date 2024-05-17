@@ -669,12 +669,8 @@ object Main: TMain
           Caption = 'RG-Anlage simulieren'
           OnClick = RGAnlagesimulieren1Click
         end
-        object PApruefen: TMenuItem
-          Caption = 'PA pr'#252'fen'
-          OnClick = PApruefenClick
-        end
         object PIpruefen: TMenuItem
-          Caption = 'PI pr'#252'fen'
+          Caption = 'PA pr'#252'fen'
           OnClick = PIpruefenClick
         end
       end

@@ -4429,30 +4429,66 @@ end;
 procedure FaktuAnlegen(PaNr,KuNr:integer; PIDat:TTag);
 var sn : integer;
     FaSatz : FaktuType;
-begin
-  sn:=FaktuVz.ReadInt(PaNr);
-  DeleteDatenSatz(fFaktu,310788);
-  DeleteDatenSatz(fFaktu,311867);
-
-  if sn=0
-    then        // neuen Faktusatz anlegen
-      begin
-        InsertIntegerSatz(fFaktu,PaNr,sn);
-        FaktuVz.InsertInt(PaNr,sn);
-        Clear(FaSatz,Sizeof(FaSatz));
-      end
-    else
-      begin
-        fSeek(fFaktu,sn);
-        fRead(fFaktu,FaSatz);
+    mNetLocked: Boolean;
+    //-----------
+    procedure FaktuRecordLock();
+    begin
+      if (sn> 0)
+      then begin
+        if not NetzIO.NetLock(fFaktu,sn,0) // 0 -> Keine Job-Nr
+        then raise ENetLock.Create('Konnte kein Lock für "fFaktu" bekommen!');
+        mNetLocked := true;
       end;
-  FaSatz.PaNr:=PaNr;
-  FaSatz.KuNr:=KuNr;
-  FaSatz.PiDat:=PiDat;
-  if FaSatz.PaDat=0
-    then FaSatz.PaDat:=DatumVali(Datum);  // neu ab 28.11.2005, Tagesdatum bei älteren PI-Nachuntersuch.
-  fSeek(fFaktu,sn);
-  fWrite(fFaktu,FaSatz);
+    end;
+    //-----------
+begin
+  mNetLocked := false;
+  try
+    try
+      sn:=FaktuVz.ReadInt(PaNr);
+      DeleteDatenSatz(fFaktu,310788);
+      DeleteDatenSatz(fFaktu,311867);
+
+      FaktuRecordLock();
+
+      if sn=0
+        then        // neuen Faktusatz anlegen
+          begin
+            FaktuVz.Lock;
+            try
+              InsertIntegerSatz(fFaktu,PaNr,sn);
+              FaktuVz.InsertInt(PaNr,sn);
+              FaktuRecordLock();
+            finally
+              FaktuVz.UnLock;
+            end;
+            Clear(FaSatz,Sizeof(FaSatz));
+          end
+        else
+          begin
+            fSeek(fFaktu,sn);
+            fRead(fFaktu,FaSatz);
+          end;
+
+      FaSatz.PaNr:=PaNr;
+      FaSatz.KuNr:=KuNr;
+      FaSatz.PiDat:=PiDat;
+      if FaSatz.PaDat=0
+        then FaSatz.PaDat:=DatumVali(Datum);  // neu ab 28.11.2005, Tagesdatum bei älteren PI-Nachuntersuch.
+
+      fSeek(fFaktu,sn);
+      fWrite(fFaktu,FaSatz);
+    finally
+      if mNetLocked
+      then NetzIO.NetUnLock(fFaktu,sn,0); // 0 -> Keine Job-Nr
+    end;
+  except
+    on E:ENetLock
+    do LadisMessage('Fehler in "FaktuAnlegen"'+#13#10+E.Message);
+
+    on E:Exception
+    do raise Exception.Create('Fehler in "FaktuAnlegen"'+#13#10+E.Message);
+  end;
 end;
 
 procedure SchwermetalleFragen(WerteDatei:integer; var AnSatz:AnalyseType; var PSatz:PruefType; aSatzInit : TStringlist; aDirektUebernahme : Boolean = false);

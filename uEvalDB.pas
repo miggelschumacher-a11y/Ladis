@@ -1412,7 +1412,7 @@ begin
 { TODO : DoProbenAnalysenPA
   Funktioniert noch nicht
 }
-//exit;
+exit;
 
   mPA_ProbenanalyseListe:= TProbenAnalysePA_Liste.Create;
   mPA_DelProbenanalysenListe:= TProbenAnalysePA_Liste.Create;
@@ -2590,8 +2590,8 @@ begin
     FuellePruefsatzliste(aEvalData.PruefListe);
     FuellePruefsatzlisteEx(aEvalData.PruefsatzListe);
     fPbVersandListe.AddRange(aEvalData.PbVersandListe);
-    fPA_ProbenAnalyseListe.AddRange(aEvalData.PA_ProbenAnalyseListe.ToArray);
-    fPA_DelProbenAnalyseListe.AddRange(aEvalData.PA_DelProbenAnalyseListe.ToArray);
+//    fPA_ProbenAnalyseListe.AddRange(aEvalData.PA_ProbenAnalyseListe.ToArray);
+//    fPA_DelProbenAnalyseListe.AddRange(aEvalData.PA_DelProbenAnalyseListe.ToArray);
   finally
     fLock.Release;
   end;
