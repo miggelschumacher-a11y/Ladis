@@ -111,8 +111,8 @@ object PA_InfoForm: TPA_InfoForm
                 PopupMenu = PopupMenu3
                 Title.Alignment = taCenter
                 Title.Caption = 'Select'
-                Width = 40
-                Visible = True
+                Width = -1
+                Visible = False
               end
               item
                 Expanded = False
@@ -573,11 +573,6 @@ object PA_InfoForm: TPA_InfoForm
     object mnPAaendern: TMenuItem
       Caption = 'F'#252'r alle PI dieses PA die neue PA eintragen '
       OnClick = mnPAaendernClick
-    end
-    object mnAlleSelektierteNeuePANummer: TMenuItem
-      Caption = 'F'#252'r Ausgew'#228'hlte die neue PA-Nummer  eintragen'
-      Visible = False
-      OnClick = mnAlleSelektierteNeuePANummerClick
     end
   end
 end

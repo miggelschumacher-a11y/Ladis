@@ -1459,10 +1459,6 @@ begin
     ProbeData.mtProbenAnalyse.Close;
     ProbeData.mtPI.Close;
     ProbeData.mtPA.Close;
-//    ProbeData.mtPI.MasterFields := '';
-//    ProbeData.mtPI.IndexFieldNames := '';
-//    ProbeData.mtProbenAnalyse.MasterFields := '';
-//    ProbeData.mtProbenAnalyse.IndexFieldNames := '';
     ProbeData.mtPI.CreateDataSet;
     ProbeData.mtPA.CreateDataSet;
     ProbeData.mtProbenAnalyse.CreateDataSet;
@@ -1622,11 +1618,7 @@ begin
     mProbe.Free;
     ProbeData.mtPI.Filtered := false;
     ProbeData.mtProbenAnalyse.Filtered := false;
-//    ProbeData.mtPI.IndexFieldNames := 'PA;PI';
-//    ProbeData.mtPI.MasterFields := 'PA';
     ProbeData.mtPI.MasterSource := ProbeData.srcPA;
-//    ProbeData.mtProbenAnalyse.IndexFieldNames := 'PI;PA;Ulfd';
-//    ProbeData.mtProbenAnalyse.MasterFields := 'PI;PA';
     ProbeData.mtProbenAnalyse.MasterSource := ProbeData.srcPA;
     ProbeData.mtProbenAnalyse.EnableControls;
     ProbeData.mtPI.EnableControls;

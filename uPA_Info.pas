@@ -43,7 +43,6 @@ type
     Allenichtauswhlen1: TMenuItem;
     DBMemo1: TDBMemo;
     chbClearGrid: TCheckBox;
-    mnAlleSelektierteNeuePANummer: TMenuItem;
     rloMemo: TJvRollOut;
     JvDBNavigator1: TJvDBNavigator;
     JvDBNavigator2: TJvDBNavigator;
@@ -353,7 +352,6 @@ begin
 
     rloMemo.Visible := false;
     mnPAaendern.Visible := false;
-    mnAlleSelektierteNeuePANummer.Visible := false;
   end else
   begin
     if Assigned(mCol)
@@ -361,7 +359,6 @@ begin
 
     rloMemo.Visible := true;
     mnPAaendern.Visible := true;
-    mnAlleSelektierteNeuePANummer.Visible := true;
   end;
 end;
 
