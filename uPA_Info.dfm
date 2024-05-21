@@ -60,15 +60,6 @@ object PA_InfoForm: TPA_InfoForm
         BevelOuter = bvNone
         TabOrder = 0
         ExplicitWidth = 1224
-        object JvSplitter1: TJvSplitter
-          Left = 453
-          Top = 0
-          Height = 475
-          Align = alRight
-          ExplicitLeft = 72
-          ExplicitTop = 328
-          ExplicitHeight = 100
-        end
         object pnPA: TJvPanel
           AlignWithMargins = True
           Left = 0
@@ -214,11 +205,11 @@ object PA_InfoForm: TPA_InfoForm
             TabOrder = 3
           end
         end
-        object pnPI: TJvPanel
+        object pnProbe: TJvPanel
           AlignWithMargins = True
-          Left = 273
+          Left = 385
           Top = 0
-          Width = 180
+          Width = 975
           Height = 475
           Margins.Left = 0
           Margins.Top = 0
@@ -226,86 +217,14 @@ object PA_InfoForm: TPA_InfoForm
           Margins.Bottom = 0
           Align = alClient
           BevelOuter = bvNone
-          TabOrder = 1
-          ExplicitWidth = 221
-          object grdPI: TJvDBUltimGrid
-            Left = 0
-            Top = 0
-            Width = 180
-            Height = 431
-            Align = alClient
-            BorderStyle = bsNone
-            DataSource = srcPI
-            PopupMenu = PopupMenu2
-            TabOrder = 0
-            TitleFont.Charset = DEFAULT_CHARSET
-            TitleFont.Color = clWindowText
-            TitleFont.Height = -11
-            TitleFont.Name = 'Tahoma'
-            TitleFont.Style = []
-            OnDrawColumnCell = grdPADrawColumnCell
-            BevelInner = bvNone
-            SelectColumnsDialogStrings.Caption = 'Select columns'
-            SelectColumnsDialogStrings.OK = '&OK'
-            SelectColumnsDialogStrings.NoSelectionWarning = 'At least one column must be visible!'
-            EditControls = <>
-            RowsHeight = 17
-            TitleRowHeight = 17
-            OnCheckIfBooleanField = grdPACheckIfBooleanField
-            Columns = <
-              item
-                Expanded = False
-                FieldName = 'Select'
-                Width = 40
-                Visible = True
-              end
-              item
-                Expanded = False
-                FieldName = 'PI'
-                ReadOnly = True
-                Visible = True
-              end>
-          end
-          object JvStatusBar2: TJvStatusBar
-            Left = 0
-            Top = 456
-            Width = 180
-            Height = 19
-            Panels = <>
-            SimplePanel = True
-            ExplicitWidth = 221
-          end
-          object JvDBNavigator3: TJvDBNavigator
-            Left = 0
-            Top = 431
-            Width = 180
-            Height = 25
-            DataSource = srcPI
-            VisibleButtons = [nbFirst, nbPrior, nbNext, nbLast]
-            Align = alBottom
-            Kind = dbnHorizontal
-            TabOrder = 2
-            ExplicitWidth = 221
-          end
-        end
-        object pnProbe: TJvPanel
-          AlignWithMargins = True
-          Left = 456
-          Top = 0
-          Width = 904
-          Height = 475
-          Margins.Left = 0
-          Margins.Top = 0
-          Margins.Right = 0
-          Margins.Bottom = 0
-          Align = alRight
-          BevelOuter = bvNone
           Padding.Left = 3
-          TabOrder = 2
+          TabOrder = 1
+          ExplicitLeft = 456
+          ExplicitWidth = 904
           object JvStatusBar3: TJvStatusBar
             Left = 3
             Top = 456
-            Width = 901
+            Width = 972
             Height = 19
             Panels = <>
             SimplePanel = True
@@ -313,9 +232,9 @@ object PA_InfoForm: TPA_InfoForm
           end
           object grdAnalyse: TJvDBUltimGrid
             Left = 3
-            Top = 25
-            Width = 901
-            Height = 406
+            Top = 0
+            Width = 972
+            Height = 431
             Hint = 'Doppelklick '#246'ffnet Analyse'
             Align = alClient
             BorderStyle = bsNone
@@ -405,7 +324,7 @@ object PA_InfoForm: TPA_InfoForm
           object JvDBNavigator4: TJvDBNavigator
             Left = 3
             Top = 431
-            Width = 901
+            Width = 972
             Height = 25
             DataSource = srcProbenAnalyse
             VisibleButtons = [nbFirst, nbPrior, nbNext, nbLast]
@@ -414,37 +333,82 @@ object PA_InfoForm: TPA_InfoForm
             TabOrder = 2
             ExplicitWidth = 724
           end
-          object JvPanel3: TJvPanel
-            AlignWithMargins = True
-            Left = 3
-            Top = 0
-            Width = 901
-            Height = 25
-            Margins.Left = 0
-            Margins.Top = 0
-            Margins.Right = 0
-            Margins.Bottom = 0
-            Align = alTop
-            BevelOuter = bvNone
-            TabOrder = 3
-            ExplicitLeft = -3
-            object Label4: TLabel
-              Left = 5
-              Top = 4
-              Width = 38
-              Height = 13
-              Caption = 'PI-Filter'
-            end
-          end
         end
-        object cmbPiFilter: TJvComboBox
-          Left = 504
+        object rolPI: TJvRollOut
+          Left = 273
           Top = 0
-          Width = 145
-          Height = 21
-          Style = csDropDownList
-          TabOrder = 3
-          OnChange = cmbPiFilterChange
+          Width = 112
+          Height = 475
+          Align = alLeft
+          Caption = 'PI'
+          TabOrder = 2
+          OnExpand = rolPIExpand
+          OnCollapse = rolPICollapse
+          FAWidth = 145
+          FAHeight = 475
+          FCWidth = 22
+          FCHeight = 22
+          object JvStatusBar2: TJvStatusBar
+            Left = 1
+            Top = 455
+            Width = 110
+            Height = 19
+            Panels = <>
+            SimplePanel = True
+            ExplicitLeft = -1
+            ExplicitTop = 458
+          end
+          object JvDBNavigator3: TJvDBNavigator
+            Left = 1
+            Top = 430
+            Width = 110
+            Height = 25
+            DataSource = srcPI
+            VisibleButtons = [nbFirst, nbPrior, nbNext, nbLast]
+            Align = alBottom
+            Kind = dbnHorizontal
+            TabOrder = 1
+            ExplicitLeft = 2
+            ExplicitTop = 425
+          end
+          object grdPI: TJvDBUltimGrid
+            Left = 1
+            Top = 21
+            Width = 110
+            Height = 409
+            Align = alClient
+            BorderStyle = bsNone
+            DataSource = srcPI
+            PopupMenu = PopupMenu2
+            TabOrder = 2
+            TitleFont.Charset = DEFAULT_CHARSET
+            TitleFont.Color = clWindowText
+            TitleFont.Height = -11
+            TitleFont.Name = 'Tahoma'
+            TitleFont.Style = []
+            OnDrawColumnCell = grdPADrawColumnCell
+            BevelInner = bvNone
+            SelectColumnsDialogStrings.Caption = 'Select columns'
+            SelectColumnsDialogStrings.OK = '&OK'
+            SelectColumnsDialogStrings.NoSelectionWarning = 'At least one column must be visible!'
+            EditControls = <>
+            RowsHeight = 17
+            TitleRowHeight = 17
+            OnCheckIfBooleanField = grdPACheckIfBooleanField
+            Columns = <
+              item
+                Expanded = False
+                FieldName = 'Select'
+                Width = -1
+                Visible = False
+              end
+              item
+                Expanded = False
+                FieldName = 'PI'
+                ReadOnly = True
+                Visible = True
+              end>
+          end
         end
       end
     end
@@ -528,7 +492,7 @@ object PA_InfoForm: TPA_InfoForm
         OnClick = btnStartClick
       end
       object chbClearGrid: TCheckBox
-        Left = 680
+        Left = 670
         Top = 10
         Width = 121
         Height = 17
@@ -612,6 +576,7 @@ object PA_InfoForm: TPA_InfoForm
     end
     object mnAlleSelektierteNeuePANummer: TMenuItem
       Caption = 'F'#252'r Ausgew'#228'hlte die neue PA-Nummer  eintragen'
+      Visible = False
       OnClick = mnAlleSelektierteNeuePANummerClick
     end
   end
