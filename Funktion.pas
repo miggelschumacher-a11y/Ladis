@@ -287,6 +287,7 @@ type
     MehrerePANummerndern1: TMenuItem;
     RGAnlagesimulieren1: TMenuItem;
     PIpruefen: TMenuItem;
+    FaktuDaten1: TMenuItem;
     procedure Merke;
     procedure MerkeKeyDown(Sender: TObject; var Key: Word;
                            Shift: TShiftState);
@@ -448,6 +449,7 @@ type
     procedure RGAnlagesimulieren1Click(Sender: TObject);
     procedure PApruefenClick(Sender: TObject);
     procedure PIpruefenClick(Sender: TObject);
+    procedure FaktuDaten1Click(Sender: TObject);
   private
     { Private-Deklarationen }
     FprpConnectionString01 : string;
@@ -8372,6 +8374,11 @@ end;
 
 //
 //XF 20.04.2016 - Beginn
+procedure TMain.FaktuDaten1Click(Sender: TObject);
+begin
+  TLafaktuManager.StaticDoFaktuSaetze;
+end;
+
 procedure TMain.FaktuDatenBerichtigenClick(Sender: TObject);
 var paNr, KuNr : integer;
     st, paDatum : string;

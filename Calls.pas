@@ -4430,6 +4430,7 @@ procedure FaktuAnlegen(PaNr,KuNr:integer; PIDat:TTag);
 var sn : integer;
     FaSatz : FaktuType;
     mNetLocked: Boolean;
+    mNetJobNr: integer;
     //-----------
     procedure FaktuRecordLock();
     begin

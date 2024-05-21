@@ -6,7 +6,7 @@ uses
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs,Typen,Data.Win.ADODB,
   uGutschrift, uRechnung, uLafaktuDB, uLafaktu, uAuftragKopf, uAuftragPos, uRechnungPos, uGutschriftPos,
   System.Generics.Collections, System.Generics.Defaults, uException, uInfoTextManager,
-  Data.DB,SyncObjs,uLafaktuMemData, uArtikelManager, uProtokoll, dProbe;
+  Data.DB,SyncObjs,uLafaktuMemData, uArtikelManager, uProtokoll, dProbe, uLafaktuTyp;
 
 type
   TFakturKopfDB_Fn = procedure (aBelegKopf: IFakturBelegKopf) of object;
@@ -63,6 +63,7 @@ type
     fAutoExport: Boolean;
     fProtokoll: TProtokoll;
     fProbeData: TProbeData;
+    fFaktuSatzList: TFaktusatzList;
     function CreateFakturPos(aBelegArt: Char; aJahr, aNummer: Integer): IFakturBelegPos;
     procedure DoCopyBelegKopfToMemTable(aFakturBelegKopf: IFakturBelegKopf);
     procedure DoExportBelegKopfDB(aFakturBelegKopf: IFakturBelegKopf);
@@ -118,6 +119,8 @@ type
     }
     procedure DoRechnungPA;
     class procedure StaticDoRechnungPA; static;
+    procedure LadeAlleLafaktusaetze;
+    class procedure StaticDoFaktuSaetze; static;
     property EqualCheck: Boolean read fEqualCheck write fEqualCheck;
     property GutschriftList: TGutschriftList read fGutschriftList write fGutschriftList;
     property LafaktuMemData: TLafaktuMemData read fLafaktuMemData write fLafaktuMemData;
@@ -126,6 +129,7 @@ type
     property MemDataPos: TDataset read GetMemDataPos;
     property MsgWin: THandle read fMsgWin write fMsgWin;
     property RechnungList: TRechnungList read fRechnungList write fRechnungList;
+    property FaktuSatzList: TFaktusatzList read fFaktuSatzList;
   end;
 
 
@@ -176,10 +180,12 @@ begin
                                    ,' --- Import-Ende' // FooterSuffix
                                    ,TEmail.TEmailTyp.LafaktuImport
                                    ,'Fehler bei Lafaktu-Import');
+  fFaktuSatzList := TFaktuSatzList.Create();
 end;
 
 destructor TLafaktuManager.Destroy;
 begin
+  FreeAndNil(fFaktuSatzList);
   FreeAndNil(fProbeData);
   FreeAndNil(fProtokoll);
   FreeAndNil(fArtikelManager);
@@ -4592,6 +4598,25 @@ begin
   result := fLafaktuMemData.mtFakturPos;
 end;
 
+procedure TLafaktuManager.LadeAlleLafaktusaetze;
+var
+  mFaktTypSatzNr: Integer;
+  mFileSize: Integer;
+  mLadisFaktuSatz: FaktuType;
+  mFaktuSatz: TFaktuTyp;
+begin
+  fFaktuSatzList.Clear;
+  mFileSize := fFilesize(fFaktu);
+  for mFaktTypSatzNr := 1 to mFileSize-1
+  do begin
+    fSeek(fFaktu,mFaktTypSatzNr);
+    fRead(fFaktu,mLadisFaktuSatz);
+    mFaktuSatz:= TFaktuTyp.Create;
+    mFaktuSatz.LadisLafaktuSatz := mLadisFaktuSatz;
+    fFaktuSatzList.Add(mFaktuSatz);
+  end;//for
+end;
+
 function TLafaktuManager.LadeEinenBeleg(aBelegNr: Integer; aLafakturBelegTyp: TLafaktuBelegTyp; aLafaktuDoFakturRecordisLocked: TLafaktuDoFakturRecordisLocked; aLafaktuDoEFakturFileNotExists: TLafaktuDoEFakturFileNotExists; aDoAfterLoadBeleg: TDoAfterLoadBeleg = nil): Boolean;
 var
   mFakturBelegKopf : IFakturBelegKopf;
@@ -4939,6 +4964,20 @@ begin
   mLafaktuManager := TLafaktuManager.Create(aMitInfo, 0);
   try
     mLafaktuManager.DoExport(aVonDatum, aBisDatum);
+  finally
+    mLafaktuManager.Free;
+  end;
+end;
+
+class procedure TLafaktuManager.StaticDoFaktuSaetze;
+var
+  mLafaktuManager: TLafaktuManager;
+begin
+  mLafaktuManager := TLafaktuManager.Create(false,// aMitInfo,
+                                            0 //aMsgWin
+                                            );
+  try
+    mLafaktuManager.LadeAlleLafaktusaetze;
   finally
     mLafaktuManager.Free;
   end;

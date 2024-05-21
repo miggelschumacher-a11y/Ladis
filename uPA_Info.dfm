@@ -3,7 +3,7 @@ object PA_InfoForm: TPA_InfoForm
   Top = 0
   Caption = 'PA-Info'
   ClientHeight = 518
-  ClientWidth = 1199
+  ClientWidth = 1244
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText
@@ -22,7 +22,7 @@ object PA_InfoForm: TPA_InfoForm
     AlignWithMargins = True
     Left = 10
     Top = 0
-    Width = 1179
+    Width = 1224
     Height = 508
     Margins.Left = 10
     Margins.Top = 0
@@ -31,11 +31,12 @@ object PA_InfoForm: TPA_InfoForm
     Align = alClient
     BevelOuter = bvNone
     TabOrder = 0
+    ExplicitWidth = 1179
     object pnTop: TJvPanel
       AlignWithMargins = True
       Left = 0
       Top = 33
-      Width = 1179
+      Width = 1224
       Height = 475
       Margins.Left = 0
       Margins.Top = 0
@@ -44,11 +45,12 @@ object PA_InfoForm: TPA_InfoForm
       Align = alClient
       BevelOuter = bvNone
       TabOrder = 0
+      ExplicitWidth = 1179
       object JvPanel2: TJvPanel
         AlignWithMargins = True
         Left = 0
         Top = 0
-        Width = 1179
+        Width = 1224
         Height = 475
         Margins.Left = 0
         Margins.Top = 0
@@ -57,8 +59,9 @@ object PA_InfoForm: TPA_InfoForm
         Align = alClient
         BevelOuter = bvNone
         TabOrder = 0
+        ExplicitWidth = 1179
         object JvSplitter1: TJvSplitter
-          Left = 449
+          Left = 494
           Top = 0
           Height = 475
           Align = alRight
@@ -215,7 +218,7 @@ object PA_InfoForm: TPA_InfoForm
           AlignWithMargins = True
           Left = 273
           Top = 0
-          Width = 176
+          Width = 221
           Height = 475
           Margins.Left = 0
           Margins.Top = 0
@@ -224,10 +227,11 @@ object PA_InfoForm: TPA_InfoForm
           Align = alClient
           BevelOuter = bvNone
           TabOrder = 1
+          ExplicitWidth = 176
           object grdPI: TJvDBUltimGrid
             Left = 0
             Top = 0
-            Width = 176
+            Width = 221
             Height = 431
             Align = alClient
             BorderStyle = bsNone
@@ -258,26 +262,28 @@ object PA_InfoForm: TPA_InfoForm
           object JvStatusBar2: TJvStatusBar
             Left = 0
             Top = 456
-            Width = 176
+            Width = 221
             Height = 19
             Panels = <>
             SimplePanel = True
+            ExplicitWidth = 176
           end
           object JvDBNavigator3: TJvDBNavigator
             Left = 0
             Top = 431
-            Width = 176
+            Width = 221
             Height = 25
             DataSource = srcPI
             VisibleButtons = [nbFirst, nbPrior, nbNext, nbLast]
             Align = alBottom
             Kind = dbnHorizontal
             TabOrder = 2
+            ExplicitWidth = 176
           end
         end
         object pnProbe: TJvPanel
           AlignWithMargins = True
-          Left = 452
+          Left = 497
           Top = 0
           Width = 727
           Height = 475
@@ -289,6 +295,7 @@ object PA_InfoForm: TPA_InfoForm
           BevelOuter = bvNone
           Padding.Left = 3
           TabOrder = 2
+          ExplicitLeft = 452
           object JvStatusBar3: TJvStatusBar
             Left = 3
             Top = 456
@@ -394,7 +401,7 @@ object PA_InfoForm: TPA_InfoForm
       AlignWithMargins = True
       Left = 0
       Top = 0
-      Width = 1179
+      Width = 1224
       Height = 33
       Margins.Left = 0
       Margins.Top = 0
@@ -403,6 +410,7 @@ object PA_InfoForm: TPA_InfoForm
       Align = alTop
       BevelOuter = bvNone
       TabOrder = 1
+      ExplicitWidth = 1179
       object Label1: TLabel
         Left = 0
         Top = 12

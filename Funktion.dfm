@@ -357,6 +357,10 @@ object Main: TMain
           Caption = 'Export in DB '
           OnClick = est1Click
         end
+        object FaktuDaten1: TMenuItem
+          Caption = 'Faktu-Daten'
+          OnClick = FaktuDaten1Click
+        end
       end
       object mnVorblaetter: TMenuItem
         Caption = 'Vorbl'#228'tter'
