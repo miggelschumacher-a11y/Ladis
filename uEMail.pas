@@ -48,11 +48,11 @@ type
                 LafaktuImport,
                 VisioImport,
                 OhneBefund,
-                FaktuCheck
+                FaktuPaCheck
               );
   public
     const
-      cEmailTyp: array[TEmailTyp] of string[30] = ( 'Versand an Kunde', 'Versand-Intern', 'FTP an Kunde', 'PB-Versand', 'AnHeristoKunde', 'ParaCheckFehler', 'Prognose', 'ImportVonGLIMS', 'Bruker', 'Versand-BCC', 'Lafaktu-Import', 'Visio-Import', 'OhneBefund', 'FaktuCheck' );
+      cEmailTyp: array[TEmailTyp] of string[30] = ( 'Versand an Kunde', 'Versand-Intern', 'FTP an Kunde', 'PB-Versand', 'AnHeristoKunde', 'ParaCheckFehler', 'Prognose', 'ImportVonGLIMS', 'Bruker', 'Versand-BCC', 'Lafaktu-Import', 'Visio-Import', 'OhneBefund', 'FaktuPaCheck' );
       cOrderBy = 'orderby';
       cParaAktiv = 'AKTIV';
       cParaEmailAdresse = 'EMAIL_ADRESSE';

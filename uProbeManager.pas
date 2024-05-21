@@ -197,19 +197,19 @@ begin
   fGeloeschtePruefsaetze.Sorted := true;
   fGeloeschtePruefsaetze.Duplicates := TDuplicates.dupIgnore;
 
-  s := ExtractFilePath(ParamStr(0)) +'Faktu-Check';
+  s := ExtractFilePath(ParamStr(0)) +'Faktu-PA-Check';
   ForceDirectories(s);
 
   fFaktuProtokoll := TProtokoll.Create( s
-                                       ,'Faktu-Check'
+                                       ,'Faktu-PA-Check'
                                        ,'.prot' // Prot-Datei-Extension
                                        ,360 // TageZurueck
                                        , 100000 // MaxProtZeilen
                                        ,uqfTag
-                                       ,' --- Start-Faktu-Check' // HeaderSuffix,
-                                       ,' --- End-Faktu-Check' // FooterSuffix
-                                       ,TEmail.TEmailTyp.FaktuCheck
-                                       ,'Fehler bei Faktu-Check');
+                                       ,' --- Start-Faktu-PA-Check' // HeaderSuffix,
+                                       ,' --- End-Faktu-PA-Check' // FooterSuffix
+                                       ,TEmail.TEmailTyp.FaktuPaCheck
+                                       ,'Fehler bei Faktu-PA-Check');
 end;
 
 destructor TProbeManager.Destroy;
@@ -1431,7 +1431,7 @@ var
   mPb64, mBisPI: int64;
   mProbe: TProbe;
   mLadisProbe: ProbenType;
-  mPiStr,mBisPiStr, mPbStr,mPruefKey: string;
+  mPiStr,mVonPiStr,mBisPiStr, mPbStr,mPruefKey: string;
   mPruefsatz: TPruefsatz;
   mLadisPruefSatz: PruefType;
   mPaSatzNr,I,j, mAnzahl:Integer;
@@ -1476,6 +1476,7 @@ begin
   mPruefsatz:= TPruefsatz.CreateSimple;
 
   mPiStr := IntToStr(aVonPI);
+  mVonPiStr := mPiStr;
   mPiDat := TProbe.StaticExtractPiDat(mPiStr);
   mPiVonDatum := TConvertDatum.StaticIntDateToDateTime(mPiDat);
 
@@ -1494,7 +1495,7 @@ begin
   if aMitProtokoll
   then begin
     fFaktuProtokoll.ProtokollStart;
-    fFaktuProtokoll.AddProtokollEintrag(Format('PA von PI% bis PI% werden geprüft',[mPiStr,mBisPiStr]));
+    fFaktuProtokoll.AddProtokollEintrag(Format('PA von PI%s bis PI%s werden geprüft',[mVonPiStr,mBisPiStr]));
   end;//if
 
   try
@@ -1633,10 +1634,9 @@ begin
 
     if aMitProtokoll
     then begin
-      if (fFaktuProtokoll.FehlerListe.Count = 0)
+      if (fFaktuProtokoll.FehlerListe.Count <= 1)
       then fFaktuProtokoll.AddProtokollEintrag('Alle PA sind vorhanden!');
 
-      fFaktuProtokoll.AddProtokollEintrag(''); //Leerzeile
       fFaktuProtokoll.ProtokollEnde;
     end;//if
   end;
