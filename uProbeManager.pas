@@ -1450,7 +1450,6 @@ begin
   ProbeData.mtPA.DisableControls;
   ProbeData.mtPI.DisableControls;
   ProbeData.mtProbenAnalyse.DisableControls;
-
   ProbeData.mtPI.MasterSource := nil;
   ProbeData.mtProbenAnalyse.MasterSource := nil;
 
@@ -1470,12 +1469,12 @@ begin
   mAnalyse:= TAnalyse.Create(mLadisAnalyse);
   mProbe:= TProbe.Create;
   mPruefsatz:= TPruefsatz.CreateSimple;
-
+  // Von PI
   mPiStr := IntToStr(aVonPI);
   mVonPiStr := mPiStr;
   mPiDat := TProbe.StaticExtractPiDat(mPiStr);
   mPiVonDatum := TConvertDatum.StaticIntDateToDateTime(mPiDat);
-
+  // Bis PI
   mPiStr := IntToStr(aBisPI);
   mBisPiStr := mPiStr;
   mPiDat := TProbe.StaticExtractPiDat(mPiStr);
