@@ -2,7 +2,7 @@ unit uProbeManager;
 
 interface
 
-uses uLadisDB, uProbe, JvDataSource, uPruefsatz, uKunde, uAnalyse, Classes,dProbe, dSyncDB,Typen,
+uses uLadisDB, uProbe, JvDataSource, uPruefsatz, uKunde, uAnalyse, Classes,dProbe, dSyncDB,Typen, uProtokoll,
      uFehlerForm, uFehler, JvDBUltimGrid, Vcl.DBGrids, uException, uLadisProgressForm, uProbenAnalysePA ;
 
 type
@@ -50,6 +50,7 @@ type
       }
       fGeloeschtePruefsaetze: TStringList;
       fSyncData: TSyncData;
+      fFaktuProtokoll: TProtokoll;
     procedure SetAbbruch(Value: Boolean);
     procedure PruefsatzToMemTable(aPruefsatz: TPruefsatz; aRefToProbe: Integer = 0);
     procedure LadeEinenPruefauftragPrim(const aPI: string; aUlfd: Integer);
@@ -109,11 +110,11 @@ type
     {{
     Lädt alle PI aus den Ladestrukturen, die im Bereich der Parameter aVonPI bis aBisPi liegen.
     }
-    procedure LadePIausLadis(aVonPI, aBisPI: int64; aEmptyDatasets, aUpdateMode: Boolean);
+    procedure LadePIausLadis(aVonPI, aBisPI: int64; aEmptyDatasets, aUpdateMode, aMitProtokoll: Boolean);
     {{
     Lädt alle PI aus den Ladestrukturen, die im Bereich der Parameter aVonPI bis aBisPi liegen.
     }
-    class procedure StaticLadePIausLadis(aVonPI, aBisPI: int64; aEmptyDatasets: Boolean); static;
+    class procedure StaticLadePIausLadis(aVonPI, aBisPI: int64; aEmptyDatasets, aUpdateMode, aMitProtokoll: Boolean); static;
     function PAaendern(aNeuPA: Integer; aInfo: TStringList; aPI: int64; aULfd: TStringList): Boolean;
     property LadisDB: TLadisDB read fLadisDB;
     property ProbenListe: TProbenListe read fProbenListe;
@@ -131,7 +132,7 @@ type
 
 implementation
 
-uses Forms, Windows, SysUtils, JclStrings, uNummernliste, Sonstig, Calls,Inifiles,
+uses Forms, Windows, SysUtils, JclStrings, uNummernliste, Sonstig, Calls,Inifiles,uEmail,
   uConvertDatum, DateUtils, uInfoTextManager, Math, Menus, System.IOUtils, NetzIO ,uEvalDB,
   Variants, uFehlerMemData, Dialogs, Data.Win.ADODB, uDatei, uProbenAnalyse, uPA_Nachtragen;
 
@@ -171,6 +172,8 @@ end;
 ************************************************************************************************************************************************************************************************************************************************** TProbeManager ***************************************************************************************************************************************************************************************************************************************************
 }
 constructor TProbeManager.Create;
+var
+  s: string;
 begin
   inherited Create;
   fLadisDB := TLadisDB.Create(nil);
@@ -193,10 +196,25 @@ begin
   fGeloeschtePruefsaetze := TStringList.Create();
   fGeloeschtePruefsaetze.Sorted := true;
   fGeloeschtePruefsaetze.Duplicates := TDuplicates.dupIgnore;
+
+  s := ExtractFilePath(ParamStr(0)) +'Faktu-Check';
+  ForceDirectories(s);
+
+  fFaktuProtokoll := TProtokoll.Create( s
+                                       ,'Faktu-Check'
+                                       ,'.prot' // Prot-Datei-Extension
+                                       ,360 // TageZurueck
+                                       , 100000 // MaxProtZeilen
+                                       ,uqfTag
+                                       ,' --- Start-Faktu-Check' // HeaderSuffix,
+                                       ,' --- End-Faktu-Check' // FooterSuffix
+                                       ,TEmail.TEmailTyp.FaktuCheck
+                                       ,'Fehler bei Faktu-Check');
 end;
 
 destructor TProbeManager.Destroy;
 begin
+  FreeAndNil(fFaktuProtokoll);
   FreeAndNil(fSyncData);
   FreeAndNil(fGeloeschtePruefsaetze);
   FreeAndNil(fGeloeschteProben);
@@ -1405,7 +1423,7 @@ end;
 {{
 Lädt alle PI aus den Ladestrukturen, die im Bereich der Parameter aVonPI bis aBisPi liegen.
 }
-procedure TProbeManager.LadePIausLadis(aVonPI, aBisPI: int64; aEmptyDatasets, aUpdateMode: Boolean);
+procedure TProbeManager.LadePIausLadis(aVonPI, aBisPI: int64; aEmptyDatasets, aUpdateMode, aMitProtokoll: Boolean);
 const
   cMaxProben = 1000;
 var
@@ -1413,7 +1431,7 @@ var
   mPb64, mBisPI: int64;
   mProbe: TProbe;
   mLadisProbe: ProbenType;
-  mPiStr,mPbStr,mPruefKey: string;
+  mPiStr,mBisPiStr, mPbStr,mPruefKey: string;
   mPruefsatz: TPruefsatz;
   mLadisPruefSatz: PruefType;
   mPaSatzNr,I,j, mAnzahl:Integer;
@@ -1462,6 +1480,7 @@ begin
   mPiVonDatum := TConvertDatum.StaticIntDateToDateTime(mPiDat);
 
   mPiStr := IntToStr(aBisPI);
+  mBisPiStr := mPiStr;
   mPiDat := TProbe.StaticExtractPiDat(mPiStr);
   mPiBisDatum := TConvertDatum.StaticIntDateToDateTime(mPiDat);
   // Im Moment ist die maximale pro Mann Zahl, die täglich anfällt, weit unter 1000.
@@ -1471,6 +1490,13 @@ begin
 
   mAnzahlTage := DaySpan(mPiVonDatum,mPiBisDatum) + 1;
   mAnzahl := cMaxProben;
+
+  if aMitProtokoll
+  then begin
+    fFaktuProtokoll.ProtokollStart;
+    fFaktuProtokoll.AddProtokollEintrag(Format('PA von PI% bis PI% werden geprüft',[mPiStr,mBisPiStr]));
+  end;//if
+
   try
     mAktuellePI := aVonPI;
     while(mAktuellePI <= mBisPI)
@@ -1559,7 +1585,17 @@ begin
             mPaSatzNr := FaktuVz.ReadInt(mLadisProbe.PruefAuftrag[i].PaNr);
 
             if (mPaSatzNr = 0)
-            then ProbeData.mtPA['Exists'] := 0
+            then begin
+              ProbeData.mtPA['Exists'] := 0;
+
+              if aMitProtokoll
+              then fFaktuProtokoll.AddFehlerEintrag(Format('PI%s Analyse-Name %s Analyse-Nr. %d Ulfd %d -> PA %d existiert nicht ',
+                                                            [mPiStr,
+                                                             ProbeData.mtProbenAnalyse.FieldByName('Analysename').AsString,
+                                                             ProbeData.mtProbenAnalyse.FieldByName('AnalyseNr').AsInteger,
+                                                             ProbeData.mtProbenAnalyse.FieldByName('Ulfd').AsInteger,
+                                                             mLadisProbe.PruefAuftrag[i].PaNr]));
+            end
             else ProbeData.mtPA['Exists'] := 1;
 
             ProbeData.mtPA.Post;
@@ -1594,6 +1630,15 @@ begin
     ProbeData.mtProbenAnalyse.EnableControls;
     ProbeData.mtPI.EnableControls;
     ProbeData.mtPA.EnableControls;
+
+    if aMitProtokoll
+    then begin
+      if (fFaktuProtokoll.FehlerListe.Count = 0)
+      then fFaktuProtokoll.AddProtokollEintrag('Alle PA sind vorhanden!');
+
+      fFaktuProtokoll.AddProtokollEintrag(''); //Leerzeile
+      fFaktuProtokoll.ProtokollEnde;
+    end;//if
   end;
 end;
 
@@ -2480,7 +2525,7 @@ end;
 {{
 Lädt alle PI aus den Ladestrukturen, die im Bereich der Parameter aVonPI bis aBisPi liegen.
 }
-class procedure TProbeManager.StaticLadePIausLadis(aVonPI, aBisPI: int64; aEmptyDatasets: Boolean);
+class procedure TProbeManager.StaticLadePIausLadis(aVonPI, aBisPI: int64; aEmptyDatasets, aUpdateMode, aMitProtokoll: Boolean);
 var
   mProbeManager: TProbeManager;
 begin
@@ -2489,7 +2534,8 @@ begin
     mProbeManager.LadePIausLadis(aVonPI,
                                  aBisPI,
                                  aEmptyDatasets,
-                                 false // Kein UpdateMode
+                                 aUpdateMode,
+                                 aMitProtokoll
                                  );
   finally
     mProbeManager.Free;

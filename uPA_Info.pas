@@ -202,7 +202,8 @@ begin
     fProbeManager.LadePIausLadis(mVon,
                                  mBis,
                                  chbClearGrid.Checked,
-                                 false // Kein UpdateMode
+                                 false, // Kein UpdateMode
+                                 true // Mit Protokoll
                                  );
 
     srcPA.DataSet := fProbeManager.ProbeData.mtPa;
@@ -426,7 +427,8 @@ begin
       then fProbeManager.LadePIausLadis(mPI64,
                                         mPI64,
                                         false, // Grid-Daten nicht entfernen
-                                        true // UpdateMode
+                                        true, // UpdateMode
+                                        false // Kein Protokoll
                                         );
 
     end;//for
