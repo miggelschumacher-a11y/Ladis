@@ -3,7 +3,7 @@ object PA_InfoForm: TPA_InfoForm
   Top = 0
   Caption = 'PA-Info'
   ClientHeight = 518
-  ClientWidth = 1244
+  ClientWidth = 1380
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText
@@ -22,7 +22,7 @@ object PA_InfoForm: TPA_InfoForm
     AlignWithMargins = True
     Left = 10
     Top = 0
-    Width = 1224
+    Width = 1360
     Height = 508
     Margins.Left = 10
     Margins.Top = 0
@@ -31,12 +31,12 @@ object PA_InfoForm: TPA_InfoForm
     Align = alClient
     BevelOuter = bvNone
     TabOrder = 0
-    ExplicitWidth = 1179
+    ExplicitWidth = 1224
     object pnTop: TJvPanel
       AlignWithMargins = True
       Left = 0
       Top = 33
-      Width = 1224
+      Width = 1360
       Height = 475
       Margins.Left = 0
       Margins.Top = 0
@@ -45,12 +45,12 @@ object PA_InfoForm: TPA_InfoForm
       Align = alClient
       BevelOuter = bvNone
       TabOrder = 0
-      ExplicitWidth = 1179
+      ExplicitWidth = 1224
       object JvPanel2: TJvPanel
         AlignWithMargins = True
         Left = 0
         Top = 0
-        Width = 1224
+        Width = 1360
         Height = 475
         Margins.Left = 0
         Margins.Top = 0
@@ -59,9 +59,9 @@ object PA_InfoForm: TPA_InfoForm
         Align = alClient
         BevelOuter = bvNone
         TabOrder = 0
-        ExplicitWidth = 1179
+        ExplicitWidth = 1224
         object JvSplitter1: TJvSplitter
-          Left = 494
+          Left = 453
           Top = 0
           Height = 475
           Align = alRight
@@ -116,6 +116,15 @@ object PA_InfoForm: TPA_InfoForm
             Columns = <
               item
                 Expanded = False
+                FieldName = 'select'
+                PopupMenu = PopupMenu3
+                Title.Alignment = taCenter
+                Title.Caption = 'Select'
+                Width = 40
+                Visible = True
+              end
+              item
+                Expanded = False
                 FieldName = 'PA'
                 PopupMenu = PopupMenu3
                 ReadOnly = True
@@ -137,15 +146,6 @@ object PA_InfoForm: TPA_InfoForm
                 ReadOnly = True
                 Title.Alignment = taCenter
                 Width = 36
-                Visible = True
-              end
-              item
-                Expanded = False
-                FieldName = 'select'
-                PopupMenu = PopupMenu3
-                Title.Alignment = taCenter
-                Title.Caption = 'Select'
-                Width = 40
                 Visible = True
               end
               item
@@ -218,7 +218,7 @@ object PA_InfoForm: TPA_InfoForm
           AlignWithMargins = True
           Left = 273
           Top = 0
-          Width = 221
+          Width = 180
           Height = 475
           Margins.Left = 0
           Margins.Top = 0
@@ -227,16 +227,15 @@ object PA_InfoForm: TPA_InfoForm
           Align = alClient
           BevelOuter = bvNone
           TabOrder = 1
-          ExplicitWidth = 176
+          ExplicitWidth = 221
           object grdPI: TJvDBUltimGrid
             Left = 0
             Top = 0
-            Width = 221
+            Width = 180
             Height = 431
             Align = alClient
             BorderStyle = bsNone
             DataSource = srcPI
-            Options = [dgTitles, dgIndicator, dgColumnResize, dgColLines, dgRowLines, dgTabs, dgRowSelect, dgConfirmDelete, dgCancelOnExit, dgTitleClick, dgTitleHotTrack]
             PopupMenu = PopupMenu2
             TabOrder = 0
             TitleFont.Charset = DEFAULT_CHARSET
@@ -252,40 +251,48 @@ object PA_InfoForm: TPA_InfoForm
             EditControls = <>
             RowsHeight = 17
             TitleRowHeight = 17
+            OnCheckIfBooleanField = grdPACheckIfBooleanField
             Columns = <
               item
                 Expanded = False
+                FieldName = 'Select'
+                Width = 40
+                Visible = True
+              end
+              item
+                Expanded = False
                 FieldName = 'PI'
+                ReadOnly = True
                 Visible = True
               end>
           end
           object JvStatusBar2: TJvStatusBar
             Left = 0
             Top = 456
-            Width = 221
+            Width = 180
             Height = 19
             Panels = <>
             SimplePanel = True
-            ExplicitWidth = 176
+            ExplicitWidth = 221
           end
           object JvDBNavigator3: TJvDBNavigator
             Left = 0
             Top = 431
-            Width = 221
+            Width = 180
             Height = 25
             DataSource = srcPI
             VisibleButtons = [nbFirst, nbPrior, nbNext, nbLast]
             Align = alBottom
             Kind = dbnHorizontal
             TabOrder = 2
-            ExplicitWidth = 176
+            ExplicitWidth = 221
           end
         end
         object pnProbe: TJvPanel
           AlignWithMargins = True
-          Left = 497
+          Left = 456
           Top = 0
-          Width = 727
+          Width = 904
           Height = 475
           Margins.Left = 0
           Margins.Top = 0
@@ -295,25 +302,24 @@ object PA_InfoForm: TPA_InfoForm
           BevelOuter = bvNone
           Padding.Left = 3
           TabOrder = 2
-          ExplicitLeft = 452
           object JvStatusBar3: TJvStatusBar
             Left = 3
             Top = 456
-            Width = 724
+            Width = 901
             Height = 19
             Panels = <>
             SimplePanel = True
+            ExplicitWidth = 724
           end
           object grdAnalyse: TJvDBUltimGrid
             Left = 3
-            Top = 0
-            Width = 724
-            Height = 431
+            Top = 25
+            Width = 901
+            Height = 406
             Hint = 'Doppelklick '#246'ffnet Analyse'
             Align = alClient
             BorderStyle = bsNone
             DataSource = srcProbenAnalyse
-            Options = [dgTitles, dgIndicator, dgColumnResize, dgColLines, dgRowLines, dgTabs, dgRowSelect, dgConfirmDelete, dgCancelOnExit, dgTitleClick, dgTitleHotTrack]
             ParentShowHint = False
             PopupMenu = PopupMenu1
             ShowHint = True
@@ -334,7 +340,20 @@ object PA_InfoForm: TPA_InfoForm
             EditControls = <>
             RowsHeight = 17
             TitleRowHeight = 17
+            OnCheckIfBooleanField = grdPACheckIfBooleanField
             Columns = <
+              item
+                Expanded = False
+                FieldName = 'Select'
+                Width = 40
+                Visible = True
+              end
+              item
+                Expanded = False
+                FieldName = 'PI'
+                ReadOnly = True
+                Visible = True
+              end
               item
                 Expanded = False
                 FieldName = 'AnalyseNr'
@@ -386,14 +405,46 @@ object PA_InfoForm: TPA_InfoForm
           object JvDBNavigator4: TJvDBNavigator
             Left = 3
             Top = 431
-            Width = 724
+            Width = 901
             Height = 25
             DataSource = srcProbenAnalyse
             VisibleButtons = [nbFirst, nbPrior, nbNext, nbLast]
             Align = alBottom
             Kind = dbnHorizontal
             TabOrder = 2
+            ExplicitWidth = 724
           end
+          object JvPanel3: TJvPanel
+            AlignWithMargins = True
+            Left = 3
+            Top = 0
+            Width = 901
+            Height = 25
+            Margins.Left = 0
+            Margins.Top = 0
+            Margins.Right = 0
+            Margins.Bottom = 0
+            Align = alTop
+            BevelOuter = bvNone
+            TabOrder = 3
+            ExplicitLeft = -3
+            object Label4: TLabel
+              Left = 5
+              Top = 4
+              Width = 38
+              Height = 13
+              Caption = 'PI-Filter'
+            end
+          end
+        end
+        object cmbPiFilter: TJvComboBox
+          Left = 504
+          Top = 0
+          Width = 145
+          Height = 21
+          Style = csDropDownList
+          TabOrder = 3
+          OnChange = cmbPiFilterChange
         end
       end
     end
@@ -401,7 +452,7 @@ object PA_InfoForm: TPA_InfoForm
       AlignWithMargins = True
       Left = 0
       Top = 0
-      Width = 1224
+      Width = 1360
       Height = 33
       Margins.Left = 0
       Margins.Top = 0
@@ -410,7 +461,7 @@ object PA_InfoForm: TPA_InfoForm
       Align = alTop
       BevelOuter = bvNone
       TabOrder = 1
-      ExplicitWidth = 1179
+      ExplicitWidth = 1224
       object Label1: TLabel
         Left = 0
         Top = 12
@@ -493,7 +544,7 @@ object PA_InfoForm: TPA_InfoForm
     Top = 136
   end
   object srcPA: TJvDataSource
-    OnRecordChanged = srcPARecordChanged
+    OnDataSetScrolled = srcPADataSetScrolled
     Left = 272
     Top = 136
   end
@@ -505,6 +556,17 @@ object PA_InfoForm: TPA_InfoForm
   object PopupMenu1: TPopupMenu
     Left = 544
     Top = 152
+    object Alleauswhlen2: TMenuItem
+      Caption = 'Alle ausw'#228'hlen'
+      OnClick = Alleauswhlen2Click
+    end
+    object Allenichtauswhlen2: TMenuItem
+      Caption = 'Alle nicht ausw'#228'hlen'
+      OnClick = Allenichtauswhlen2Click
+    end
+    object N2: TMenuItem
+      Caption = '-'
+    end
     object mnShowProbe: TMenuItem
       Caption = #214'ffne Probenanalyse'
       OnClick = mnShowProbeClick

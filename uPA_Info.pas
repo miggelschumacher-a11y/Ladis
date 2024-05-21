@@ -52,6 +52,12 @@ type
     JvDBNavigator3: TJvDBNavigator;
     JvDBNavigator4: TJvDBNavigator;
     mnPAaendern: TMenuItem;
+    JvPanel3: TJvPanel;
+    Label4: TLabel;
+    cmbPiFilter: TJvComboBox;
+    Alleauswhlen2: TMenuItem;
+    Allenichtauswhlen2: TMenuItem;
+    N2: TMenuItem;
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure FormShow(Sender: TObject);
@@ -65,7 +71,6 @@ type
     function grdPACheckIfBooleanField(Grid: TJvDBGrid; Field: TField; var StringForTrue, StringForFalse: string): Boolean;
     procedure grdPADrawColumnCell(Sender: TObject; const Rect: TRect; DataCol: Integer; Column: TColumn; State: TGridDrawState);
     procedure AlleselektiertenPAprfen1Click(Sender: TObject);
-    procedure srcPARecordChanged(Sender: TObject);
     procedure srcPIDataSetScrolled(Sender: TObject);
     procedure Alleauswhlen1Click(Sender: TObject);
     procedure Allenichtauswhlen1Click(Sender: TObject);
@@ -73,9 +78,14 @@ type
     procedure mnPAaendernClick(Sender: TObject);
     procedure grdAnalyseShowTitleHint(Sender: TObject; Field: TField; var AHint: string; var ATimeOut: Integer);
     procedure grdPAShowTitleHint(Sender: TObject; Field: TField; var AHint: string; var ATimeOut: Integer);
+    procedure cmbPiFilterChange(Sender: TObject);
+    procedure srcPADataSetScrolled(Sender: TObject);
+    procedure Alleauswhlen2Click(Sender: TObject);
+    procedure Allenichtauswhlen2Click(Sender: TObject);
   private
     type
       TDoPAfn = reference to procedure;
+      TDoAnalyseFn = reference to procedure;
       TPaFilter = (Kein_Filter,
                    PA_existiert,
                    PA_existiert_nicht,
@@ -89,6 +99,7 @@ type
     procedure DoStatusBar;
     procedure EinenPApruefen;
     procedure PApruefen;
+    procedure DoAlleAnalysen(aDoAnalyse: TDoAnalyseFn);
     procedure DoAllePA(aDoPAfn: TDoPAfn);
   end;
 
@@ -114,6 +125,20 @@ begin
     );
 end;
 
+procedure TPA_InfoForm.Alleauswhlen2Click(Sender: TObject);
+var
+  mBookmark: TBookmark;
+begin
+  DoAlleAnalysen(
+    procedure
+    begin
+      grdAnalyse.DataSource.DataSet.Edit;
+      grdAnalyse.DataSource.DataSet['Select'] := 1;
+      grdAnalyse.DataSource.DataSet.Post;
+    end
+  );
+end;
+
 procedure TPA_InfoForm.Allenichtauswhlen1Click(Sender: TObject);
 begin
   DoAllePA(
@@ -126,64 +151,21 @@ begin
     );
 end;
 
+procedure TPA_InfoForm.Allenichtauswhlen2Click(Sender: TObject);
+begin
+ DoAlleAnalysen(
+    procedure
+    begin
+      grdAnalyse.DataSource.DataSet.Edit;
+      grdAnalyse.DataSource.DataSet['Select'] := 0;
+      grdAnalyse.DataSource.DataSet.Post;
+    end
+  );
+end;
+
 procedure TPA_InfoForm.AlleselektiertenPAprfen1Click(Sender: TObject);
 begin
   PApruefen;
-end;
-
-procedure TPA_InfoForm.mnAlleSelektierteNeuePANummerClick(Sender: TObject);
-var
-  mInfo: TStringList;
-begin
-  mInfo := TStringList.Create;
-  try
-    DoAllePA(
-      procedure
-      var
-        mUlfdNummern : TStringList;
-      begin
-        mUlfdNummern := TStringList.Create;
-        try
-          if (srcPA.DataSet.FieldByName('Select').AsInteger = 1)
-          then begin
-            mInfo.Clear;
-            srcPI.DataSet.First;
-            while not srcPI.DataSet.eof
-            do begin
-              mUlfdNummern.Clear;
-              srcProbenAnalyse.DataSet.First;
-              while not srcProbenAnalyse.DataSet.eof
-              do begin
-                mUlfdNummern.Add(srcProbenAnalyse.DataSet.FieldByName('Ulfd').AsString);
-                srcProbenAnalyse.DataSet.Next;
-              end;
-
-              fProbeManager.PAaendern( srcPA.DataSet.FieldByName('NeuPA').AsInteger,
-                                       mInfo,
-                                       srcPI.DataSet.FieldByName('PI').AsLargeInt,
-                                       mUlfdNummern);
-
-
-//              srcPA.DataSet.Edit;
-//
-//              if(mInfo.Count > 0)
-//              then srcPA.DataSet.FieldByName('Info').AsString := mInfo.Text
-//              else srcPA.DataSet['PA'] := srcPA.DataSet.FieldByName('NeuPA').AsInteger;
-//
-//              srcPA.DataSet.Post;
-              srcPI.DataSet.Next;
-            end;//while
-          end;//if
-        finally
-          mUlfdNummern.Free;
-        end;
-      end
-    );
-  finally
-    mInfo.Free;
-  end;
-
-  PApruefen();
 end;
 
 procedure TPA_InfoForm.btnStartClick(Sender: TObject);
@@ -228,6 +210,38 @@ begin
 
   srcPA.DataSet.Filtered := Trim(srcPA.DataSet.Filter) <> '';
   DoStatusBar;
+end;
+
+procedure TPA_InfoForm.cmbPiFilterChange(Sender: TObject);
+begin
+  grdAnalyse.DataSource.DataSet.Filtered := false;
+
+  if(cmbPiFilter.ItemIndex > 0)
+  then grdAnalyse.DataSource.DataSet.Filter := 'PI = ' + cmbPiFilter.Text;
+
+  grdAnalyse.DataSource.DataSet.Filtered := (cmbPiFilter.ItemIndex > 0);
+end;
+
+procedure TPA_InfoForm.DoAlleAnalysen(aDoAnalyse: TDoAnalyseFn);
+var
+  mBookmark: TBookmark;
+begin
+  mBookmark := grdAnalyse.DataSource.DataSet.GetBookmark;
+  grdAnalyse.DataSource.DataSet.DisableControls;
+  try
+    grdAnalyse.DataSource.DataSet.First;
+    while not grdAnalyse.DataSource.DataSet.Eof
+    do begin
+      aDoAnalyse;
+      grdAnalyse.DataSource.DataSet.Next;
+    end;//while
+
+    if grdAnalyse.DataSource.DataSet.BookmarkValid(mBookmark)
+    then grdAnalyse.DataSource.DataSet.GotoBookmark(mBookmark);
+  finally
+    grdAnalyse.DataSource.DataSet.FreeBookmark(mBookmark);
+    grdAnalyse.DataSource.DataSet.EnableControls;
+  end;
 end;
 
 procedure TPA_InfoForm.DoAllePA(aDoPAfn: TDoPAfn);
@@ -348,6 +362,122 @@ begin
   then aHint := 'PA-Nr. aus Proben-Prüfauftrag';
 end;
 
+procedure TPA_InfoForm.mnAlleSelektierteNeuePANummerClick(Sender: TObject);
+var
+  mInfo: TStringList;
+begin
+  mInfo := TStringList.Create;
+  try
+    DoAllePA(
+      procedure
+      var
+        mUlfdNummern : TStringList;
+      begin
+        mUlfdNummern := TStringList.Create;
+        try
+          if (srcPA.DataSet.FieldByName('Select').AsInteger = 1)
+          then begin
+            mInfo.Clear;
+            srcPI.DataSet.First;
+            while not srcPI.DataSet.eof
+            do begin
+              if (srcPI.DataSet.FieldByName('Select').AsInteger = 1)
+              then begin
+                mUlfdNummern.Clear;
+                srcProbenAnalyse.DataSet.First;
+                while not srcProbenAnalyse.DataSet.eof
+                do begin
+                  if (srcProbenAnalyse.DataSet.FieldByName('Select').AsInteger = 1)
+                  then mUlfdNummern.Add(srcProbenAnalyse.DataSet.FieldByName('Ulfd').AsString);
+
+                  srcProbenAnalyse.DataSet.Next;
+                end;
+
+                fProbeManager.PAaendern( srcPA.DataSet.FieldByName('NeuPA').AsInteger,
+                                         mInfo,
+                                         srcPI.DataSet.FieldByName('PI').AsLargeInt,
+                                         mUlfdNummern);
+              end;//if
+              srcPI.DataSet.Next;
+            end;//while
+          end;//if
+        finally
+          mUlfdNummern.Free;
+        end;
+      end
+    );
+  finally
+    mInfo.Free;
+  end;
+
+  PApruefen();
+end;
+
+procedure TPA_InfoForm.mnPAaendernClick(Sender: TObject);
+var
+  mPiListe: TStringList;
+  mUlfdNummern: TStringList;
+  mInfo: TStringList;
+  I: Integer;
+  mPI64: Int64;
+begin
+  if not LadisJaNein(Format('PA %d mit PA %d ersetzen?',[srcPA.DataSet.FieldByName('PA').AsInteger,
+                                                         srcPA.DataSet.FieldByName('NeuPA').AsInteger]))
+  then exit;
+
+  mPiListe:= TStringList.Create;
+  mInfo := TStringList.Create();
+  mUlfdNummern := TStringList.Create();
+  try
+    mPiListe.Sorted := true;
+    mPiListe.Duplicates := TDuplicates.dupIgnore;
+    srcPI.DataSet.First;
+    while not srcPI.DataSet.Eof
+    do begin
+      if (srcPI.DataSet.FieldByName('Select').AsInteger = 1)
+      then begin
+        mInfo.Clear;
+        mUlfdNummern.Clear;
+        srcProbenAnalyse.DataSet.First;
+        while not srcProbenAnalyse.DataSet.eof
+        do begin
+          if (srcProbenAnalyse.DataSet.FieldByName('Select').AsInteger = 1)
+          then mUlfdNummern.Add(srcProbenAnalyse.DataSet.FieldByName('Ulfd').AsString);
+          srcProbenAnalyse.DataSet.Next;
+        end;
+
+        if fProbeManager.PAaendern( srcPA.DataSet.FieldByName('NeuPA').AsInteger,
+                                    mInfo,
+                                    srcPI.DataSet.FieldByName('PI').AsLargeInt,
+                                    mUlfdNummern)
+        then mPiListe.Add(srcPI.DataSet.FieldByName('PI').AsString)
+        else begin
+          srcPA.DataSet.Edit;
+          srcPA.DataSet['Info'] := mInfo.Text;
+          srcPA.DataSet.Post;
+        end;
+      end;//if
+      srcPI.DataSet.Next;
+    end;//while
+
+    for I := 0 to mPiListe.Count - 1
+    do begin
+      TryStrToInt64(mPiListe[i],mPI64);
+      if(mPI64 > 0)
+      then fProbeManager.LadePIausLadis(mPI64,
+                                        mPI64,
+                                        false, // Grid-Daten nicht entfernen
+                                        true, // UpdateMode
+                                        false // Kein Protokoll
+                                        );
+
+    end;//for
+  finally
+    mUlfdNummern.Free;
+    mInfo.Free;
+  end;
+end;
+
 procedure TPA_InfoForm.mnPAkopierenClick(Sender: TObject);
 begin
   Clipboard.AsText := srcPA.DataSet.FieldByName('PA').AsString;
@@ -375,69 +505,6 @@ begin
   srcProbenAnalyse.DataSet := fProbeManager.ProbeData.mtProbenAnalyse;
 end;
 
-
-procedure TPA_InfoForm.mnPAaendernClick(Sender: TObject);
-var
-  mPiListe: TStringList;
-  mUlfdNummern: TStringList;
-  mInfo: TStringList;
-  I: Integer;
-  mPI64: Int64;
-begin
-  if not LadisJaNein(Format('PA %d mit PA %d ersetzen?',[srcPA.DataSet.FieldByName('PA').AsInteger,
-                                                         srcPA.DataSet.FieldByName('NeuPA').AsInteger]))
-  then exit;
-
-  mPiListe:= TStringList.Create;
-  mInfo := TStringList.Create();
-  mUlfdNummern := TStringList.Create();
-  try
-    mPiListe.Sorted := true;
-    mPiListe.Duplicates := TDuplicates.dupIgnore;
-    srcPI.DataSet.First;
-    while not srcPI.DataSet.Eof
-    do begin
-      mInfo.Clear;
-      mUlfdNummern.Clear;
-      srcProbenAnalyse.DataSet.First;
-      while not srcProbenAnalyse.DataSet.eof
-      do begin
-        mUlfdNummern.Add(srcProbenAnalyse.DataSet.FieldByName('Ulfd').AsString);
-        srcProbenAnalyse.DataSet.Next;
-      end;
-
-      if fProbeManager.PAaendern( srcPA.DataSet.FieldByName('NeuPA').AsInteger,
-                                  mInfo,
-                                  srcPI.DataSet.FieldByName('PI').AsLargeInt,
-                                  mUlfdNummern)
-      then mPiListe.Add(srcPI.DataSet.FieldByName('PI').AsString)
-      else begin
-        srcPA.DataSet.Edit;
-        srcPA.DataSet['Info'] := mInfo.Text;
-        srcPA.DataSet.Post;
-      end;
-
-      srcPI.DataSet.Next;
-    end;//while
-
-    for I := 0 to mPiListe.Count - 1
-    do begin
-      TryStrToInt64(mPiListe[i],mPI64);
-      if(mPI64 > 0)
-      then fProbeManager.LadePIausLadis(mPI64,
-                                        mPI64,
-                                        false, // Grid-Daten nicht entfernen
-                                        true, // UpdateMode
-                                        false // Kein Protokoll
-                                        );
-
-    end;//for
-  finally
-    mUlfdNummern.Free;
-    mInfo.Free;
-  end;
-end;
-
 procedure TPA_InfoForm.PAprfen1Click(Sender: TObject);
 begin
   srcPA.DataSet.Edit;
@@ -460,9 +527,37 @@ begin
     );
 end;
 
-procedure TPA_InfoForm.srcPARecordChanged(Sender: TObject);
+procedure TPA_InfoForm.srcPADataSetScrolled(Sender: TObject);
+var
+  mPiListe: TStringList;
 begin
-  DoStatusBar;
+  if not Assigned(grdPI.DataSource.DataSet)
+  then exit;
+
+  cmbPiFilter.Enabled := False;
+  mPiListe:= TStringList.Create;
+  try
+    DoStatusBar;
+    mPiListe.Sorted := true;
+    mPiListe.Duplicates := TDuplicates.dupIgnore;
+    mPiListe.Add('');
+    cmbPiFilter.OnChange := nil;
+    cmbPiFilter.Clear;
+    grdPI.DataSource.DataSet.DisableControls;
+    grdPI.DataSource.DataSet.First;
+    while not grdPI.DataSource.DataSet.Eof
+    do begin
+      mPiListe.Add(grdPI.DataSource.DataSet.FieldByName('PI').AsString);
+      grdPI.DataSource.DataSet.Next;
+    end;//while
+    grdPI.DataSource.DataSet.First;
+    grdPI.DataSource.DataSet.EnableControls;
+    cmbPiFilter.Items.AddStrings(mPiListe);
+    cmbPiFilter.OnChange := cmbPiFilterChange;
+  finally
+    cmbPiFilter.Enabled := true;
+    mPiListe.Free;
+  end;
 end;
 
 procedure TPA_InfoForm.srcPIDataSetScrolled(Sender: TObject);
@@ -471,7 +566,10 @@ begin
 end;
 
 
+
 end.
+
+
 
 
 

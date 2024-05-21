@@ -60,6 +60,8 @@ type
     mtPAInfoStatus: TSmallintField;
     mtPANeuPA: TIntegerField;
     mtProbenAnalysePAausPruef: TIntegerField;
+    mtPISelect: TSmallintField;
+    mtProbenAnalyseSelect: TSmallintField;
     procedure DataModuleCreate(Sender: TObject);
     procedure ConnectionBeforeConnect(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);

@@ -251,8 +251,8 @@ object ProbeData: TProbeData
   object mtProbenAnalyse: TClientDataSet
     Aggregates = <>
     IndexFieldNames = 'PA;PI;Ulfd'
-    MasterFields = 'PA;PI'
-    MasterSource = srcPI
+    MasterFields = 'PA'
+    MasterSource = srcPA
     PacketRecords = 0
     Params = <>
     Left = 856
@@ -295,6 +295,10 @@ object ProbeData: TProbeData
     object mtProbenAnalysePAausPruef: TIntegerField
       FieldName = 'PAausPruef'
     end
+    object mtProbenAnalyseSelect: TSmallintField
+      FieldName = 'Select'
+      OnGetText = mtPASelectGetText
+    end
   end
   object qrPA: TADOQuery
     Parameters = <>
@@ -323,6 +327,10 @@ object ProbeData: TProbeData
     object mtPIPA: TIntegerField
       FieldName = 'PA'
       Visible = False
+    end
+    object mtPISelect: TSmallintField
+      FieldName = 'Select'
+      OnGetText = mtPASelectGetText
     end
   end
   object srcPI: TJvDataSource

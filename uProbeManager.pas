@@ -1627,7 +1627,7 @@ begin
     ProbeData.mtPI.MasterSource := ProbeData.srcPA;
 //    ProbeData.mtProbenAnalyse.IndexFieldNames := 'PI;PA;Ulfd';
 //    ProbeData.mtProbenAnalyse.MasterFields := 'PI;PA';
-    ProbeData.mtProbenAnalyse.MasterSource := ProbeData.srcPI;
+    ProbeData.mtProbenAnalyse.MasterSource := ProbeData.srcPA;
     ProbeData.mtProbenAnalyse.EnableControls;
     ProbeData.mtPI.EnableControls;
     ProbeData.mtPA.EnableControls;
