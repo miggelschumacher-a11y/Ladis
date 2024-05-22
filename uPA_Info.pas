@@ -334,6 +334,7 @@ begin
   grdPI.AlternateRowColor := cAlternateRowColor;
   grdAnalyse.AlternateRowColor := cAlternateRowColor;
   rolPI.Placement := TJvPlacement.plLeft;
+  mnPAaendern.Visible := CheckZugriff(285);
 
   mCol := nil;
   for I := 0 to grdPA.Columns.Count - 1

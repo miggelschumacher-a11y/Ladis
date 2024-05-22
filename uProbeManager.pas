@@ -22,7 +22,13 @@ type
 
   TProbeManager = class(TInterfacedObject)
   private
+    type
+      TPaPruefStatusPrim = ( Existiert,
+                             ExistiertNicht
+                             );
     const
+      cPaPruefStatusm: array[TPaPruefstatusPrim] of string[15]= ('Existiert',
+                                                                 'Existiert nicht');
       cProtokollDatei = 'Repair-Protokoll';
       cProtokollDateiExt = 'txt';
     var
@@ -60,6 +66,8 @@ type
     procedure AddProtokoll(const aText: string; aAllowDups: Boolean = false);
     procedure DoLadisPruefsatzDuplikatePrim(aPruefsatzListe: TPruefsatzListe; aDoLadisPruefsatzDuplikateFn: TLadisPruefsatzDuplikateFn; aTraceAction: Boolean; aSuchListeMin: Integer);
   public
+    type
+      TPaPruefStatus = TPaPruefStatusPrim;
     constructor Create;
     destructor Destroy; override;
     procedure LoeschePA_PAPI_AnalyseID(aSafePAPIAnalyse_ID: Integer);
@@ -1582,7 +1590,7 @@ begin
 
             if (mPaSatzNr = 0)
             then begin
-              ProbeData.mtPA['Exists'] := 0;
+              ProbeData.mtPA['Exists'] := Integer(TPaPruefStatus.ExistiertNicht);
 
               if aMitProtokoll
               then fFaktuProtokoll.AddFehlerEintrag(Format('PI%s Analyse-Name %s Analyse-Nr. %d Ulfd %d -> PA %d existiert nicht ',
@@ -1592,7 +1600,7 @@ begin
                                                              ProbeData.mtProbenAnalyse.FieldByName('Ulfd').AsInteger,
                                                              mLadisProbe.PruefAuftrag[i].PaNr]));
             end
-            else ProbeData.mtPA['Exists'] := 1;
+            else ProbeData.mtPA['Exists'] := Integer(TPaPruefStatus.Existiert);
 
             ProbeData.mtPA.Post;
           end;//if

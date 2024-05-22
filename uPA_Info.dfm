@@ -31,7 +31,6 @@ object PA_InfoForm: TPA_InfoForm
     Align = alClient
     BevelOuter = bvNone
     TabOrder = 0
-    ExplicitWidth = 1224
     object pnTop: TJvPanel
       AlignWithMargins = True
       Left = 0
@@ -45,7 +44,6 @@ object PA_InfoForm: TPA_InfoForm
       Align = alClient
       BevelOuter = bvNone
       TabOrder = 0
-      ExplicitWidth = 1224
       object JvPanel2: TJvPanel
         AlignWithMargins = True
         Left = 0
@@ -59,12 +57,11 @@ object PA_InfoForm: TPA_InfoForm
         Align = alClient
         BevelOuter = bvNone
         TabOrder = 0
-        ExplicitWidth = 1224
         object pnPA: TJvPanel
           AlignWithMargins = True
           Left = 0
           Top = 0
-          Width = 273
+          Width = 345
           Height = 475
           Margins.Left = 0
           Margins.Top = 0
@@ -77,7 +74,7 @@ object PA_InfoForm: TPA_InfoForm
             AlignWithMargins = True
             Left = 0
             Top = 0
-            Width = 270
+            Width = 342
             Height = 231
             Margins.Left = 0
             Margins.Top = 0
@@ -111,8 +108,8 @@ object PA_InfoForm: TPA_InfoForm
                 PopupMenu = PopupMenu3
                 Title.Alignment = taCenter
                 Title.Caption = 'Select'
-                Width = -1
-                Visible = False
+                Width = 40
+                Visible = True
               end
               item
                 Expanded = False
@@ -136,7 +133,7 @@ object PA_InfoForm: TPA_InfoForm
                 PopupMenu = PopupMenu3
                 ReadOnly = True
                 Title.Alignment = taCenter
-                Width = 36
+                Width = 40
                 Visible = True
               end
               item
@@ -152,19 +149,21 @@ object PA_InfoForm: TPA_InfoForm
           object JvStatusBar4: TJvStatusBar
             Left = 0
             Top = 456
-            Width = 273
+            Width = 345
             Height = 19
             Panels = <>
             SimplePanel = True
+            ExplicitWidth = 273
           end
           object rloMemo: TJvRollOut
             Left = 0
             Top = 256
-            Width = 273
+            Width = 345
             Height = 200
             Align = alBottom
             Caption = 'Info'
             TabOrder = 2
+            ExplicitWidth = 273
             FAWidth = 145
             FAHeight = 200
             FCWidth = 22
@@ -173,7 +172,7 @@ object PA_InfoForm: TPA_InfoForm
               AlignWithMargins = True
               Left = 1
               Top = 24
-              Width = 268
+              Width = 340
               Height = 172
               Margins.Left = 0
               Align = alClient
@@ -183,6 +182,7 @@ object PA_InfoForm: TPA_InfoForm
               DataField = 'Info'
               DataSource = srcPA
               TabOrder = 0
+              ExplicitWidth = 268
             end
             object JvDBNavigator1: TJvDBNavigator
               Left = 56
@@ -196,20 +196,21 @@ object PA_InfoForm: TPA_InfoForm
           object JvDBNavigator2: TJvDBNavigator
             Left = 0
             Top = 231
-            Width = 273
+            Width = 345
             Height = 25
             DataSource = srcPA
             VisibleButtons = [nbFirst, nbPrior, nbNext, nbLast]
             Align = alBottom
             Kind = dbnHorizontal
             TabOrder = 3
+            ExplicitWidth = 273
           end
         end
         object pnProbe: TJvPanel
           AlignWithMargins = True
-          Left = 385
+          Left = 457
           Top = 0
-          Width = 975
+          Width = 903
           Height = 475
           Margins.Left = 0
           Margins.Top = 0
@@ -219,21 +220,21 @@ object PA_InfoForm: TPA_InfoForm
           BevelOuter = bvNone
           Padding.Left = 3
           TabOrder = 1
-          ExplicitLeft = 456
-          ExplicitWidth = 904
+          ExplicitLeft = 385
+          ExplicitWidth = 975
           object JvStatusBar3: TJvStatusBar
             Left = 3
             Top = 456
-            Width = 972
+            Width = 900
             Height = 19
             Panels = <>
             SimplePanel = True
-            ExplicitWidth = 724
+            ExplicitWidth = 972
           end
           object grdAnalyse: TJvDBUltimGrid
             Left = 3
             Top = 0
-            Width = 972
+            Width = 900
             Height = 431
             Hint = 'Doppelklick '#246'ffnet Analyse'
             Align = alClient
@@ -324,18 +325,18 @@ object PA_InfoForm: TPA_InfoForm
           object JvDBNavigator4: TJvDBNavigator
             Left = 3
             Top = 431
-            Width = 972
+            Width = 900
             Height = 25
             DataSource = srcProbenAnalyse
             VisibleButtons = [nbFirst, nbPrior, nbNext, nbLast]
             Align = alBottom
             Kind = dbnHorizontal
             TabOrder = 2
-            ExplicitWidth = 724
+            ExplicitWidth = 972
           end
         end
         object rolPI: TJvRollOut
-          Left = 273
+          Left = 345
           Top = 0
           Width = 112
           Height = 475
@@ -344,6 +345,7 @@ object PA_InfoForm: TPA_InfoForm
           TabOrder = 2
           OnExpand = rolPIExpand
           OnCollapse = rolPICollapse
+          ExplicitLeft = 273
           FAWidth = 145
           FAHeight = 475
           FCWidth = 22
@@ -355,8 +357,6 @@ object PA_InfoForm: TPA_InfoForm
             Height = 19
             Panels = <>
             SimplePanel = True
-            ExplicitLeft = -1
-            ExplicitTop = 458
           end
           object JvDBNavigator3: TJvDBNavigator
             Left = 1
@@ -368,8 +368,6 @@ object PA_InfoForm: TPA_InfoForm
             Align = alBottom
             Kind = dbnHorizontal
             TabOrder = 1
-            ExplicitLeft = 2
-            ExplicitTop = 425
           end
           object grdPI: TJvDBUltimGrid
             Left = 1
@@ -399,7 +397,6 @@ object PA_InfoForm: TPA_InfoForm
               item
                 Expanded = False
                 FieldName = 'Select'
-                Width = -1
                 Visible = False
               end
               item
@@ -425,7 +422,6 @@ object PA_InfoForm: TPA_InfoForm
       Align = alTop
       BevelOuter = bvNone
       TabOrder = 1
-      ExplicitWidth = 1224
       object Label1: TLabel
         Left = 0
         Top = 12
@@ -514,8 +510,8 @@ object PA_InfoForm: TPA_InfoForm
   end
   object srcPI: TJvDataSource
     OnDataSetScrolled = srcPIDataSetScrolled
-    Left = 272
-    Top = 208
+    Left = 120
+    Top = 144
   end
   object PopupMenu1: TPopupMenu
     Left = 544
@@ -571,7 +567,7 @@ object PA_InfoForm: TPA_InfoForm
       OnClick = AlleselektiertenPAprfen1Click
     end
     object mnPAaendern: TMenuItem
-      Caption = 'F'#252'r alle PI dieses PA die neue PA eintragen '
+      Caption = 'F'#252'r jede ausgew'#228'hlte Analyse die neue PA eintragen '
       OnClick = mnPAaendernClick
     end
   end
