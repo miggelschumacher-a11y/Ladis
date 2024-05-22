@@ -443,6 +443,12 @@ object PA_InfoForm: TPA_InfoForm
         Height = 13
         Caption = 'Bis-PI'
       end
+      object lbEinleseZeitpunkt: TLabel
+        Left = 807
+        Top = 12
+        Width = 3
+        Height = 13
+      end
       object cmbPaFilter: TJvComboBox
         Left = 65
         Top = 6

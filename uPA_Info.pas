@@ -53,6 +53,7 @@ type
     Allenichtauswhlen2: TMenuItem;
     N2: TMenuItem;
     rolPI: TJvRollOut;
+    lbEinleseZeitpunkt: TLabel;
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure FormShow(Sender: TObject);
@@ -87,8 +88,9 @@ type
                    PA_existiert_nicht,
                    Nur_Auswahl,
                    Nur_nicht_Auswählte);
-  private
-    fProbeManager: TProbeManager;
+    var
+      fProbeManager: TProbeManager;
+      fEinleseStartZeit: TDateTime;
   protected
     procedure OnAftershow(var Msg : TMessage); message cOnAfterShow;
   public
@@ -235,6 +237,9 @@ begin
     TryStrToInt64(edVonPI.Text,mVon);
     TryStrToInt64(edBisPI.Text,mBis);
 
+    fEinleseStartZeit := now;
+    lbEinleseZeitpunkt.Caption := Format('Einlesen gestartet %s',[FormatDateTime('dd.mm.yyyy hh:nn:ss',fEinleseStartZeit)]);
+    Application.ProcessMessages;
     fProbeManager.LadePIausLadis(mVon,
                                  mBis,
                                  chbClearGrid.Checked,
@@ -242,6 +247,10 @@ begin
                                  true // Mit Protokoll
                                  );
 
+    lbEinleseZeitpunkt.Caption := Format('Einlesen gestartet %s -- Einlesen beendet %s',
+                                          [FormatDateTime('dd.mm.yyyy hh:nn:ss',fEinleseStartZeit),
+                                           FormatDateTime('dd.mm.yyyy hh:nn:ss',now)
+                                          ]);
     srcPA.DataSet := fProbeManager.ProbeData.mtPa;
     srcPI.DataSet := fProbeManager.ProbeData.mtPI;
     srcProbenAnalyse.DataSet := fProbeManager.ProbeData.mtProbenAnalyse;
