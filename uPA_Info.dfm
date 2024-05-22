@@ -208,9 +208,9 @@ object PA_InfoForm: TPA_InfoForm
         end
         object pnProbe: TJvPanel
           AlignWithMargins = True
-          Left = 457
+          Left = 481
           Top = 0
-          Width = 903
+          Width = 879
           Height = 475
           Margins.Left = 0
           Margins.Top = 0
@@ -225,7 +225,7 @@ object PA_InfoForm: TPA_InfoForm
           object JvStatusBar3: TJvStatusBar
             Left = 3
             Top = 456
-            Width = 900
+            Width = 876
             Height = 19
             Panels = <>
             SimplePanel = True
@@ -234,7 +234,7 @@ object PA_InfoForm: TPA_InfoForm
           object grdAnalyse: TJvDBUltimGrid
             Left = 3
             Top = 0
-            Width = 900
+            Width = 876
             Height = 431
             Hint = 'Doppelklick '#246'ffnet Analyse'
             Align = alClient
@@ -325,7 +325,7 @@ object PA_InfoForm: TPA_InfoForm
           object JvDBNavigator4: TJvDBNavigator
             Left = 3
             Top = 431
-            Width = 900
+            Width = 876
             Height = 25
             DataSource = srcProbenAnalyse
             VisibleButtons = [nbFirst, nbPrior, nbNext, nbLast]
@@ -338,14 +338,13 @@ object PA_InfoForm: TPA_InfoForm
         object rolPI: TJvRollOut
           Left = 345
           Top = 0
-          Width = 112
+          Width = 136
           Height = 475
           Align = alLeft
           Caption = 'PI'
           TabOrder = 2
           OnExpand = rolPIExpand
           OnCollapse = rolPICollapse
-          ExplicitLeft = 273
           FAWidth = 145
           FAHeight = 475
           FCWidth = 22
@@ -353,58 +352,80 @@ object PA_InfoForm: TPA_InfoForm
           object JvStatusBar2: TJvStatusBar
             Left = 1
             Top = 455
-            Width = 110
+            Width = 134
             Height = 19
             Panels = <>
             SimplePanel = True
+            ExplicitWidth = 110
           end
-          object JvDBNavigator3: TJvDBNavigator
-            Left = 1
-            Top = 430
-            Width = 110
-            Height = 25
-            DataSource = srcPI
-            VisibleButtons = [nbFirst, nbPrior, nbNext, nbLast]
-            Align = alBottom
-            Kind = dbnHorizontal
-            TabOrder = 1
-          end
-          object grdPI: TJvDBUltimGrid
+          object JvPanel3: TJvPanel
+            AlignWithMargins = True
             Left = 1
             Top = 21
-            Width = 110
-            Height = 409
+            Width = 134
+            Height = 434
+            Margins.Left = 0
+            Margins.Top = 0
+            Margins.Right = 0
+            Margins.Bottom = 0
             Align = alClient
-            BorderStyle = bsNone
-            DataSource = srcPI
-            PopupMenu = PopupMenu2
-            TabOrder = 2
-            TitleFont.Charset = DEFAULT_CHARSET
-            TitleFont.Color = clWindowText
-            TitleFont.Height = -11
-            TitleFont.Name = 'Tahoma'
-            TitleFont.Style = []
-            OnDrawColumnCell = grdPADrawColumnCell
-            BevelInner = bvNone
-            SelectColumnsDialogStrings.Caption = 'Select columns'
-            SelectColumnsDialogStrings.OK = '&OK'
-            SelectColumnsDialogStrings.NoSelectionWarning = 'At least one column must be visible!'
-            EditControls = <>
-            RowsHeight = 17
-            TitleRowHeight = 17
-            OnCheckIfBooleanField = grdPACheckIfBooleanField
-            Columns = <
-              item
-                Expanded = False
-                FieldName = 'Select'
-                Visible = False
-              end
-              item
-                Expanded = False
-                FieldName = 'PI'
-                ReadOnly = True
-                Visible = True
-              end>
+            BevelOuter = bvNone
+            TabOrder = 1
+            ExplicitLeft = 457
+            ExplicitTop = 0
+            ExplicitWidth = 903
+            ExplicitHeight = 475
+            object JvDBNavigator3: TJvDBNavigator
+              Left = 0
+              Top = 409
+              Width = 134
+              Height = 25
+              DataSource = srcPI
+              VisibleButtons = [nbFirst, nbPrior, nbNext, nbLast]
+              Align = alBottom
+              Kind = dbnHorizontal
+              TabOrder = 0
+              ExplicitLeft = 1
+              ExplicitTop = 430
+              ExplicitWidth = 110
+            end
+            object grdPI: TJvDBUltimGrid
+              Left = 0
+              Top = 0
+              Width = 134
+              Height = 409
+              Align = alClient
+              BorderStyle = bsNone
+              DataSource = srcPI
+              PopupMenu = PopupMenu2
+              TabOrder = 1
+              TitleFont.Charset = DEFAULT_CHARSET
+              TitleFont.Color = clWindowText
+              TitleFont.Height = -11
+              TitleFont.Name = 'Tahoma'
+              TitleFont.Style = []
+              OnDrawColumnCell = grdPADrawColumnCell
+              BevelInner = bvNone
+              SelectColumnsDialogStrings.Caption = 'Select columns'
+              SelectColumnsDialogStrings.OK = '&OK'
+              SelectColumnsDialogStrings.NoSelectionWarning = 'At least one column must be visible!'
+              EditControls = <>
+              RowsHeight = 17
+              TitleRowHeight = 17
+              OnCheckIfBooleanField = grdPACheckIfBooleanField
+              Columns = <
+                item
+                  Expanded = False
+                  FieldName = 'Select'
+                  Visible = False
+                end
+                item
+                  Expanded = False
+                  FieldName = 'PI'
+                  ReadOnly = True
+                  Visible = True
+                end>
+            end
           end
         end
       end
@@ -446,8 +467,14 @@ object PA_InfoForm: TPA_InfoForm
       object lbEinleseZeitpunkt: TLabel
         Left = 807
         Top = 12
-        Width = 3
-        Height = 13
+        Width = 4
+        Height = 16
+        Font.Charset = DEFAULT_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -13
+        Font.Name = 'Tahoma'
+        Font.Style = []
+        ParentFont = False
       end
       object cmbPaFilter: TJvComboBox
         Left = 65

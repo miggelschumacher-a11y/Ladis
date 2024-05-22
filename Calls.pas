@@ -4450,18 +4450,19 @@ begin
       DeleteDatenSatz(fFaktu,310788);
       DeleteDatenSatz(fFaktu,311867);
 
-      FaktuRecordLock();
+//      FaktuRecordLock();
 
       if sn=0
         then        // neuen Faktusatz anlegen
           begin
-            FaktuVz.Lock;
+  //          FaktuVz.Lock;
             try
               InsertIntegerSatz(fFaktu,PaNr,sn);
               FaktuVz.InsertInt(PaNr,sn);
               FaktuRecordLock();
             finally
-              FaktuVz.UnLock;
+
+    //          FaktuVz.UnLock;
             end;
             Clear(FaSatz,Sizeof(FaSatz));
           end
@@ -4480,8 +4481,8 @@ begin
       fSeek(fFaktu,sn);
       fWrite(fFaktu,FaSatz);
     finally
-      if mNetLocked
-      then NetzIO.NetUnLock(fFaktu,sn,0); // 0 -> Keine Job-Nr
+//      if mNetLocked
+//      then NetzIO.NetUnLock(fFaktu,sn,0); // 0 -> Keine Job-Nr
     end;
   except
     on E:ENetLock

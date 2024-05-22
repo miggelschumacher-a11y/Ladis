@@ -54,6 +54,7 @@ type
     N2: TMenuItem;
     rolPI: TJvRollOut;
     lbEinleseZeitpunkt: TLabel;
+    JvPanel3: TJvPanel;
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure FormShow(Sender: TObject);
@@ -264,8 +265,8 @@ end;
 procedure TPA_InfoForm.cmbPaFilterChange(Sender: TObject);
 begin
   case TPaFilter(cmbPaFilter.ItemIndex) of
-    PA_existiert: srcPA.DataSet.Filter := 'Exists = 1';
-    PA_existiert_nicht: srcPA.DataSet.Filter := 'Exists = 0';
+    PA_existiert: srcPA.DataSet.Filter := 'Exists = ' + IntToStr(Integer(TProbeManager.TPaPruefStatus.Existiert));
+    PA_existiert_nicht: srcPA.DataSet.Filter := 'Exists = ' + IntToStr(Integer(TProbeManager.TPaPruefStatus.ExistiertNicht));
     Nur_Auswahl: srcPA.DataSet.Filter := 'Select = 1';
     Nur_nicht_Auswählte:  srcPA.DataSet.Filter := 'Select = 0';
     else srcPA.DataSet.Filter := '';
