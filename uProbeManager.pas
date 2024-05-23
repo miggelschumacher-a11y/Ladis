@@ -1453,19 +1453,11 @@ var
   mLetzteLfd,
   mBisPI_LetzteLfd : integer;
 begin
-  ProbeData.mtPA.DisableControls;
-  ProbeData.mtPI.DisableControls;
   ProbeData.mtProbenAnalyse.DisableControls;
-  ProbeData.mtPI.MasterSource := nil;
-  ProbeData.mtProbenAnalyse.MasterSource := nil;
 
   if (aEmptyDatasets)
   then begin
     ProbeData.mtProbenAnalyse.Close;
-    ProbeData.mtPI.Close;
-    ProbeData.mtPA.Close;
-    ProbeData.mtPI.CreateDataSet;
-    ProbeData.mtPA.CreateDataSet;
     ProbeData.mtProbenAnalyse.CreateDataSet;
   end; //if
 
@@ -1550,8 +1542,10 @@ begin
             ProbeData.mtProbenAnalyse['Ulfd'] := i;
             ProbeData.mtProbenAnalyse['Analysename'] := Strip(mLadisAnalyse.Oberbegriff);
             ProbeData.mtProbenAnalyse['PA'] := mLadisProbe.PruefAuftrag[i].PaNr;
+            ProbeData.mtProbenAnalyse['NeuePA'] := mLadisProbe.PruefAuftrag[i].PaNr;
             ProbeData.mtProbenAnalyse['PAausPruef'] := mLadisPruefSatz.PaNr;
             ProbeData.mtProbenAnalyse['VersionNr'] := mLadisPruefSatz.PbKorrNr;
+            ProbeData.mtProbenAnalyse['Select'] := 0;
 
             mPbStr := TPruefsatz.StaticGetPB(mLadisProbe.PruefAuftrag[i].PBDat,
                                              mLadisProbe.PruefAuftrag[i].PBLfd,
@@ -1559,36 +1553,12 @@ begin
                                             );
             TryStrToInt64(mPbStr,mPb64);
             ProbeData.mtProbenAnalyse['PB'] := mPb64;
-
             ProbeData.mtProbenAnalyse['PBmitVersionsNr']:= TPruefsatz.StaticGetPB(mLadisPruefSatz);
-            ProbeData.mtProbenAnalyse.Post;
-
-            // mtPI
-            if not ProbeData.mtPI.Locate('PI;PA',VarArrayOf([mAktuellePI,mLadisProbe.PruefAuftrag[i].PaNr]),[])
-            and not aUpdateMode
-            then begin
-              ProbeData.mtPI.Append();
-              ProbeData.mtPI['PI'] := mAktuellePI;
-            end
-            else ProbeData.mtPI.Edit;
-
-            ProbeData.mtPI['PA'] := mLadisProbe.PruefAuftrag[i].PaNr;
-            ProbeData.mtPI.Post;
-
-            // mtPA
-            if not ProbeData.mtPA.Locate('PA',mLadisProbe.PruefAuftrag[i].PaNr,[])
-            and not aUpdateMode
-            then ProbeData.mtPA.Append()
-            else ProbeData.mtPA.Edit();
-
-            ProbeData.mtPA['PA'] := mLadisProbe.PruefAuftrag[i].PaNr;
-            ProbeData.mtPA['NeuPA'] := mLadisProbe.PruefAuftrag[i].PaNr;
 
             mPaSatzNr := FaktuVz.ReadInt(mLadisProbe.PruefAuftrag[i].PaNr);
-
             if (mPaSatzNr = 0)
             then begin
-              ProbeData.mtPA['Exists'] := Integer(TPaPruefStatus.ExistiertNicht);
+              ProbeData.mtProbenAnalyse['Exists'] := Integer(TPaPruefStatus.ExistiertNicht);
 
               if aMitProtokoll
               then fFaktuProtokoll.AddFehlerEintrag(Format('PI%s Analyse-Name %s Analyse-Nr. %d Ulfd %d -> PA %d existiert nicht ',
@@ -1598,9 +1568,9 @@ begin
                                                              ProbeData.mtProbenAnalyse.FieldByName('Ulfd').AsInteger,
                                                              mLadisProbe.PruefAuftrag[i].PaNr]));
             end
-            else ProbeData.mtPA['Exists'] := Integer(TPaPruefStatus.Existiert);
+            else ProbeData.mtProbenAnalyse['Exists'] := Integer(TPaPruefStatus.Existiert);
 
-            ProbeData.mtPA.Post;
+            ProbeData.mtProbenAnalyse.Post;
           end;//if
         end;//for
       finally
@@ -1621,13 +1591,8 @@ begin
     mVersion.Free;
     mPruefsatz.Free;
     mProbe.Free;
-    ProbeData.mtPI.Filtered := false;
     ProbeData.mtProbenAnalyse.Filtered := false;
-    ProbeData.mtPI.MasterSource := ProbeData.srcPA;
-    ProbeData.mtProbenAnalyse.MasterSource := ProbeData.srcPA;
     ProbeData.mtProbenAnalyse.EnableControls;
-    ProbeData.mtPI.EnableControls;
-    ProbeData.mtPA.EnableControls;
 
     if aMitProtokoll
     then begin

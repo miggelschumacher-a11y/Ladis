@@ -36,10 +36,7 @@ type
     mtPA_NachtragenRechNr: TIntegerField;
     mtPA_NachtragenFaktuKundeNr: TIntegerField;
     prcU_SafePA_RgNr: TADOStoredProc;
-    mtPA: TClientDataSet;
     mtProbenAnalyse: TClientDataSet;
-    mtPAPA: TIntegerField;
-    mtProbenAnalysePI: TLargeintField;
     mtProbenAnalyseAnalyseNr: TIntegerField;
     mtProbenAnalysePB: TLargeintField;
     mtProbenAnalyseAnalysename: TStringField;
@@ -47,21 +44,13 @@ type
     mtProbenAnalyseVersionNr: TSmallintField;
     mtProbenAnalysePBmitVersionsNr: TStringField;
     qrPA: TADOQuery;
-    mtPAExists: TSmallintField;
     mtProbenAnalyseInfo: TMemoField;
-    srcPA: TJvDataSource;
     mtProbenAnalyseUlfd: TIntegerField;
-    mtPI: TClientDataSet;
-    mtPIPI: TLargeintField;
-    mtPIPA: TIntegerField;
-    srcPI: TJvDataSource;
-    mtPASelect: TSmallintField;
-    mtPAInfo: TMemoField;
-    mtPAInfoStatus: TSmallintField;
-    mtPANeuPA: TIntegerField;
     mtProbenAnalysePAausPruef: TIntegerField;
-    mtPISelect: TSmallintField;
     mtProbenAnalyseSelect: TSmallintField;
+    mtProbenAnalyseNeuePA: TIntegerField;
+    mtProbenAnalyseExists: TSmallintField;
+    mtProbenAnalysePI: TStringField;
     procedure DataModuleCreate(Sender: TObject);
     procedure ConnectionBeforeConnect(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
@@ -195,8 +184,6 @@ begin
   prcD_SafePAPIAnalyse_PKPAU.Parameters.Refresh;
   mtPA_Nachtragen.CreateDataSet;
   mtProbenAnalyse.CreateDataset;
-  mtPA.CreateDataSet;
-  mtPI.CreateDataSet;
 end;
 
 procedure TProbeData.DataModuleDestroy(Sender: TObject);
@@ -211,25 +198,25 @@ Lade alle PA von PI bis PI aus PerformanceInfo-Tabelle
 }
 function TProbeData.FuellePA_MTausPerformanceInfo(aVonPI: int64; aBisPI: int64 = 0): Boolean;
 begin
-  mtPA.EmptyDataSet;
-  result := false;
-  try
-    if(LadePA(aVonPI,aBisPI))
-    then begin
-      qrPA.First;
-      while not qrPA.Eof
-      do begin
-        mtPA.Insert();
-        mtPA['PA'] := qrPA.FieldByName('PA').AsInteger;
-        mtPA.Post;
-        qrPA.Next;
-      end;//while
-      result := true;
-    end; //if
-  except
-    on E: Exception
-    do raise ELadisException.Create('TProbeData.FuellePA_MTausPerformanceInfo'+#13+#10+E.Message);
-  end;
+//  mtPA.EmptyDataSet;
+//  result := false;
+//  try
+//    if(LadePA(aVonPI,aBisPI))
+//    then begin
+//      qrPA.First;
+//      while not qrPA.Eof
+//      do begin
+//        mtPA.Insert();
+//        mtPA['PA'] := qrPA.FieldByName('PA').AsInteger;
+//        mtPA.Post;
+//        qrPA.Next;
+//      end;//while
+//      result := true;
+//    end; //if
+//  except
+//    on E: Exception
+//    do raise ELadisException.Create('TProbeData.FuellePA_MTausPerformanceInfo'+#13+#10+E.Message);
+//  end;
 end;
 
 {{
@@ -237,7 +224,7 @@ Lade alle PA von PI bis PI aus PerformanceInfo-Tabelle
 }
 function TProbeData.FuelleProbenAnalyse_MT(aPI, aPB: int64; aAnalyseNr, aPA, aVersionsNr: integer): Boolean;
 begin
-  mtPA.EmptyDataSet;
+//  mtPA.EmptyDataSet;
   result := false;
   try
 //    if(LadePA(aVonPI,aBisPI))

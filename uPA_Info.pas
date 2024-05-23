@@ -11,12 +11,8 @@ type
     JvPanel1: TJvPanel;
     pnTop: TJvPanel;
     pnMitte: TJvPanel;
-    pnPA: TJvPanel;
-    grdPA: TJvDBUltimGrid;
     JvPanel2: TJvPanel;
-    grdPI: TJvDBUltimGrid;
     srcProbenAnalyse: TJvDataSource;
-    srcPA: TJvDataSource;
     cmbPaFilter: TJvComboBox;
     Label1: TLabel;
     edVonPI: TJvEdit;
@@ -24,16 +20,9 @@ type
     Label2: TLabel;
     Label3: TLabel;
     btnStart: TButton;
-    JvStatusBar2: TJvStatusBar;
-    srcPI: TJvDataSource;
     pnProbe: TJvPanel;
     JvStatusBar3: TJvStatusBar;
     grdAnalyse: TJvDBUltimGrid;
-    PopupMenu1: TPopupMenu;
-    mnShowProbe: TMenuItem;
-    JvStatusBar4: TJvStatusBar;
-    PopupMenu2: TPopupMenu;
-    OeffnePI: TMenuItem;
     PopupMenu3: TPopupMenu;
     mnPAkopieren: TMenuItem;
     PAprfen1: TMenuItem;
@@ -41,61 +30,48 @@ type
     Alleauswhlen1: TMenuItem;
     N1: TMenuItem;
     Allenichtauswhlen1: TMenuItem;
-    DBMemo1: TDBMemo;
     chbClearGrid: TCheckBox;
-    rloMemo: TJvRollOut;
-    JvDBNavigator1: TJvDBNavigator;
-    JvDBNavigator2: TJvDBNavigator;
-    JvDBNavigator3: TJvDBNavigator;
     JvDBNavigator4: TJvDBNavigator;
     mnPAaendern: TMenuItem;
-    Alleauswhlen2: TMenuItem;
-    Allenichtauswhlen2: TMenuItem;
-    N2: TMenuItem;
-    rolPI: TJvRollOut;
     lbEinleseZeitpunkt: TLabel;
-    JvPanel3: TJvPanel;
-    JvPanel4: TJvPanel;
-    Label4: TLabel;
     edPaSuche: TJvEdit;
+    Label4: TLabel;
+    N3: TMenuItem;
+    ffnePI1: TMenuItem;
+    ffnePIundAnalyse1: TMenuItem;
+    edPiFilter: TJvEdit;
+    Label5: TLabel;
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure FormShow(Sender: TObject);
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
     procedure cmbPaFilterChange(Sender: TObject);
     procedure btnStartClick(Sender: TObject);
-    procedure mnShowProbeClick(Sender: TObject);
+    procedure mnShowProbenAnalyseClick(Sender: TObject);
     procedure OeffnePIClick(Sender: TObject);
     procedure mnPAkopierenClick(Sender: TObject);
-    procedure PAprfen1Click(Sender: TObject);
     function grdPACheckIfBooleanField(Grid: TJvDBGrid; Field: TField; var StringForTrue, StringForFalse: string): Boolean;
     procedure grdPADrawColumnCell(Sender: TObject; const Rect: TRect; DataCol: Integer; Column: TColumn; State: TGridDrawState);
     procedure AlleselektiertenPAprfen1Click(Sender: TObject);
-    procedure srcPIDataSetScrolled(Sender: TObject);
-    procedure Alleauswhlen1Click(Sender: TObject);
-    procedure Allenichtauswhlen1Click(Sender: TObject);
-    procedure mnAlleSelektierteNeuePANummerClick(Sender: TObject);
     procedure mnPAaendernClick(Sender: TObject);
     procedure grdAnalyseShowTitleHint(Sender: TObject; Field: TField; var AHint: string; var ATimeOut: Integer);
     procedure grdPAShowTitleHint(Sender: TObject; Field: TField; var AHint: string; var ATimeOut: Integer);
-    procedure srcPADataSetScrolled(Sender: TObject);
     procedure Alleauswhlen2Click(Sender: TObject);
     procedure Allenichtauswhlen2Click(Sender: TObject);
-    procedure rolPIExpand(Sender: TObject);
-    procedure rolPICollapse(Sender: TObject);
     procedure edPaSucheChange(Sender: TObject);
+    procedure edPiFilterChange(Sender: TObject);
+    procedure PAprfen1Click(Sender: TObject);
   private
     type
-      TDoPAfn = reference to procedure;
       TDoAnalyseFn = reference to procedure;
       TPaFilter = (Kein_Filter,
                    PA_existiert,
                    PA_existiert_nicht,
                    Nur_Auswahl,
                    Nur_nicht_Auswählte);
-    var
-      fProbeManager: TProbeManager;
-      fEinleseStartZeit: TDateTime;
+  private
+    fProbeManager: TProbeManager;
+    fEinleseStartZeit: TDateTime;
   protected
     procedure OnAftershow(var Msg : TMessage); message cOnAfterShow;
   public
@@ -103,7 +79,6 @@ type
     procedure EinenPApruefen;
     procedure PApruefen;
     procedure DoAlleAnalysen(aDoAnalyse: TDoAnalyseFn);
-    procedure DoAllePA(aDoPAfn: TDoPAfn);
     procedure AuswahlAendern;
   end;
 
@@ -117,18 +92,6 @@ uses
 {
 *************************************************************************************************************************************************************************************************************************************************** TPA_InfoForm ***************************************************************************************************************************************************************************************************************************************************
 }
-procedure TPA_InfoForm.Alleauswhlen1Click(Sender: TObject);
-begin
-  DoAllePA(
-    procedure
-    begin
-      srcPA.DataSet.Edit;
-      srcPA.DataSet.FieldByName('Select').AsInteger := 1;
-      srcPA.DataSet.Post;
-    end
-    );
-end;
-
 procedure TPA_InfoForm.Alleauswhlen2Click(Sender: TObject);
 var
   mBookmark: TBookmark;
@@ -141,18 +104,6 @@ begin
       grdAnalyse.DataSource.DataSet.Post;
     end
   );
-end;
-
-procedure TPA_InfoForm.Allenichtauswhlen1Click(Sender: TObject);
-begin
-  DoAllePA(
-    procedure
-    begin
-      srcPA.DataSet.Edit;
-      srcPA.DataSet.FieldByName('Select').AsInteger := 0;
-      srcPA.DataSet.Post;
-    end
-    );
 end;
 
 procedure TPA_InfoForm.Allenichtauswhlen2Click(Sender: TObject);
@@ -169,7 +120,7 @@ end;
 
 procedure TPA_InfoForm.AlleselektiertenPAprfen1Click(Sender: TObject);
 begin
-  PApruefen;
+  DoA
 end;
 
 procedure TPA_InfoForm.AuswahlAendern;
@@ -189,27 +140,23 @@ begin
     mInfo.Clear;
 
     srcProbenAnalyse.DataSet.First;
-    while not srcProbenAnalyse.DataSet.eof
-    do begin
-      mUlfdNummern.Clear;
-      if (srcProbenAnalyse.DataSet.FieldByName('Select').AsInteger = 1)
-      then begin
-        mUlfdNummern.Add(srcProbenAnalyse.DataSet.FieldByName('Ulfd').AsString);
+    DoAlleAnalysen(
+      procedure
+      begin
+        mUlfdNummern.Clear;
+        if (srcProbenAnalyse.DataSet.FieldByName('Select').AsInteger = 1)
+        then begin
+          mUlfdNummern.Add(srcProbenAnalyse.DataSet.FieldByName('Ulfd').AsString);
 
-        if fProbeManager.PAaendern( srcPA.DataSet.FieldByName('NeuPA').AsInteger,
-                                    mInfo,
-                                    srcProbenAnalyse.DataSet.FieldByName('PI').AsLargeInt,
-                                    mUlfdNummern)
+          fProbeManager.PAaendern( srcProbenAnalyse.DataSet.FieldByName('NeuePA').AsInteger,
+                                   mInfo,
+                                   srcProbenAnalyse.DataSet.FieldByName('PI').AsLargeInt,
+                                   mUlfdNummern);
 
-        then mPiListe.Add(srcProbenAnalyse.DataSet.FieldByName('PI').AsString)
-        else begin
-          srcPA.DataSet.Edit;
-          srcPA.DataSet['Info'] := mInfo.Text;
-          srcPA.DataSet.Post;
-        end;
-      end;
-      srcProbenAnalyse.DataSet.Next;
-    end;
+          mPiListe.Add(srcProbenAnalyse.DataSet.FieldByName('PI').AsString);
+        end;//if
+      end
+    );
 
     for I := 0 to mPiListe.Count - 1
     do begin
@@ -237,9 +184,7 @@ begin
   Enabled := False;
   try
     cmbPaFilter.ItemIndex := Integer(TPaFilter.Kein_Filter);
-    srcPA.DataSet := nil;
     srcProbenAnalyse.DataSet := nil;
-    srcPI.DataSet := nil;
 
     if(Length(edVonPI.Text) < 10)
     then begin
@@ -283,10 +228,7 @@ begin
                                           [FormatDateTime('dd.mm.yyyy hh:nn:ss',fEinleseStartZeit),
                                            FormatDateTime('dd.mm.yyyy hh:nn:ss',now)
                                           ]);
-    srcPA.DataSet := fProbeManager.ProbeData.mtPa;
-    srcPI.DataSet := fProbeManager.ProbeData.mtPI;
     srcProbenAnalyse.DataSet := fProbeManager.ProbeData.mtProbenAnalyse;
-    srcPA.First;
     DoStatusBar;
   finally
     Enabled := true;
@@ -296,14 +238,14 @@ end;
 procedure TPA_InfoForm.cmbPaFilterChange(Sender: TObject);
 begin
   case TPaFilter(cmbPaFilter.ItemIndex) of
-    PA_existiert: srcPA.DataSet.Filter := 'Exists = ' + IntToStr(Integer(TProbeManager.TPaPruefStatus.Existiert));
-    PA_existiert_nicht: srcPA.DataSet.Filter := 'Exists = ' + IntToStr(Integer(TProbeManager.TPaPruefStatus.ExistiertNicht));
-    Nur_Auswahl: srcPA.DataSet.Filter := 'Select = 1';
-    Nur_nicht_Auswählte:  srcPA.DataSet.Filter := 'Select = 0';
-    else srcPA.DataSet.Filter := '';
+    PA_existiert: srcProbenAnalyse.DataSet.Filter := 'Exists = ' + IntToStr(Integer(TProbeManager.TPaPruefStatus.Existiert));
+    PA_existiert_nicht: srcProbenAnalyse.DataSet.Filter := 'Exists = ' + IntToStr(Integer(TProbeManager.TPaPruefStatus.ExistiertNicht));
+    Nur_Auswahl: srcProbenAnalyse.DataSet.Filter := 'Select = 1';
+    Nur_nicht_Auswählte: srcProbenAnalyse.DataSet.Filter := 'Select = 0';
+    else srcProbenAnalyse.DataSet.Filter := '';
   end;//if
 
-  srcPA.DataSet.Filtered := Trim(srcPA.DataSet.Filter) <> '';
+  srcProbenAnalyse.DataSet.Filtered := Trim(srcProbenAnalyse.DataSet.Filter) <> '';
   DoStatusBar;
 end;
 
@@ -326,45 +268,29 @@ begin
   finally
     grdAnalyse.DataSource.DataSet.FreeBookmark(mBookmark);
     grdAnalyse.DataSource.DataSet.EnableControls;
+    grdAnalyse.Refresh;
   end;
-end;
-
-procedure TPA_InfoForm.DoAllePA(aDoPAfn: TDoPAfn);
-var
-  mMerkPA: integer;
-begin
-  mMerkPA := srcPA.DataSet.FieldByName('PA').AsInteger;
-  srcPA.DataSet.DisableControls;
-  srcPA.DataSet.First;
-  while not srcPA.DataSet.Eof
-  do begin
-    aDoPAfn;
-    srcPA.DataSet.Next;
-  end;//while
-  srcPA.DataSet.Locate('PA',mMerkPA,[]);
-  srcPA.DataSet.EnableControls;
 end;
 
 procedure TPA_InfoForm.DoStatusBar;
 begin
-  JvStatusBar2.SimpleText := Format('%d PI',[fProbeManager.ProbeData.mtPI.RecordCount]);
   JvStatusBar3.SimpleText := Format('%d Analysen',[fProbeManager.ProbeData.mtProbenAnalyse.RecordCount]);
-  JvStatusBar4.SimpleText := Format('%d PA',[fProbeManager.ProbeData.mtPA.RecordCount]);
-  rloMemo.Caption := 'Info für PA ' + srcPA.DataSet.FieldByName('PA').AsString;
+//  rloMemo.Caption := 'Info für PA ' + srcPA.DataSet.FieldByName('PA').AsString;
 end;
 
 procedure TPA_InfoForm.edPaSucheChange(Sender: TObject);
 begin
-  srcPA.DataSet.Filtered := false;
-  srcPA.DataSet.Filter := 'PA = ' + edPaSuche.Text;
-  srcPA.DataSet.Filtered := (Trim(srcPA.DataSet.Filter) <> '');
+  srcProbenAnalyse.DataSet.Filtered := false;
+  srcProbenAnalyse.DataSet.Filter := 'PA = ' + edPaSuche.Text;
+  srcProbenAnalyse.DataSet.Filtered := (Trim(  srcProbenAnalyse.DataSet.Filter) <> '');
+  DoStatusBar;
 end;
 
 procedure TPA_InfoForm.EinenPApruefen;
 begin
-  if(FaktuVz.ReadInt(srcPA.DataSet.FieldByName('PA').AsInteger) > 0)
-  then srcPA.DataSet.FieldByName('Exists').AsInteger := 1
-  else srcPA.DataSet.FieldByName('Exists').AsInteger := 0;
+  if(FaktuVz.ReadInt(srcProbenAnalyse.DataSet.FieldByName('PA').AsInteger) > 0)
+  then srcProbenAnalyse.DataSet.FieldByName('Exists').AsInteger := 1
+  else srcProbenAnalyse.DataSet.FieldByName('Exists').AsInteger := 0;
 end;
 
 procedure TPA_InfoForm.FormClose(Sender: TObject; var Action: TCloseAction);
@@ -378,18 +304,14 @@ var
   I: Integer;
 begin
   fProbeManager:= TProbeManager.Create;
-  grdPA.AlternateRowColor := cAlternateRowColor;
-  grdPI.AlternateRowColor := cAlternateRowColor;
-  grdAnalyse.AlternateRowColor := cAlternateRowColor;
-  rolPI.Placement := TJvPlacement.plLeft;
   mnPAaendern.Visible := CheckZugriff(285);
 
   mCol := nil;
-  for I := 0 to grdPA.Columns.Count - 1
+  for I := 0 to grdAnalyse.Columns.Count - 1
   do begin
-    if(SameText(grdPA.Columns[i].FieldName,'NeuPA'))
+    if(SameText(grdAnalyse.Columns[i].FieldName,'NeuePA'))
     then begin
-      mCol := grdPA.Columns[i];
+      mCol := grdAnalyse.Columns[i];
       break;
     end;//if
   end;//for
@@ -399,14 +321,14 @@ begin
     if Assigned(mCol)
     then mCol.Visible := false;
 
-    rloMemo.Visible := false;
+//    rloMemo.Visible := false;
     mnPAaendern.Visible := false;
   end else
   begin
     if Assigned(mCol)
     then mCol.Visible := true;
 
-    rloMemo.Visible := true;
+//    rloMemo.Visible := true;
     mnPAaendern.Visible := true;
   end;
 end;
@@ -435,7 +357,8 @@ end;
 
 function TPA_InfoForm.grdPACheckIfBooleanField(Grid: TJvDBGrid; Field: TField; var StringForTrue, StringForFalse: string): Boolean;
 begin
-  if(Field.FieldName = 'Select')
+  if(  (Field.FieldName = 'Select')
+     or(Field.FieldName = 'Exists'))
   then begin
     result := true;
     StringForTrue := '1';
@@ -445,7 +368,7 @@ end;
 
 procedure TPA_InfoForm.grdPADrawColumnCell(Sender: TObject; const Rect: TRect; DataCol: Integer; Column: TColumn; State: TGridDrawState);
 begin
-  TDBGridExtras.StaticDrawRow(TJvDBGrid(Sender),Rect,Column.Field, Typen.cActiveRowBk,State,['Select']);
+  TDBGridExtras.StaticDrawRow(TJvDBGrid(Sender),Rect,Column.Field, Typen.cActiveRowBk,State,['Select','Exists']);
 end;
 
 procedure TPA_InfoForm.grdPAShowTitleHint(Sender: TObject; Field: TField; var AHint: string; var ATimeOut: Integer);
@@ -454,29 +377,17 @@ begin
   then aHint := 'PA-Nr. aus Proben-Prüfauftrag';
 end;
 
-procedure TPA_InfoForm.mnAlleSelektierteNeuePANummerClick(Sender: TObject);
-var
-  mInfo: TStringList;
+procedure TPA_InfoForm.edPiFilterChange(Sender: TObject);
 begin
-  mInfo := TStringList.Create;
-  try
-    DoAllePA(
-      procedure
-      begin
-        AuswahlAendern;
-      end
-    );
-  finally
-    mInfo.Free;
-  end;
-
-  PApruefen();
+  srcProbenAnalyse.DataSet.Filtered := false;
+  srcProbenAnalyse.DataSet.Filter := 'PI like ' + QuotedStr(edPiFilter.Text + '*');
+  srcProbenAnalyse.DataSet.Filtered := (Trim(edPiFilter.Text) <> '');
+  DoStatusBar;
 end;
 
 procedure TPA_InfoForm.mnPAaendernClick(Sender: TObject);
 begin
-  if not LadisJaNein(Format('PA %d mit PA %d ersetzen?',[srcPA.DataSet.FieldByName('PA').AsInteger,
-                                                         srcPA.DataSet.FieldByName('NeuPA').AsInteger]))
+  if not LadisJaNein('Die neue PA für die Auswahl eintragen?')
   then exit;
 
   AuswahlAendern;
@@ -484,15 +395,14 @@ end;
 
 procedure TPA_InfoForm.mnPAkopierenClick(Sender: TObject);
 begin
-  Clipboard.AsText := srcPA.DataSet.FieldByName('PA').AsString;
+  Clipboard.AsText := srcProbenAnalyse.DataSet.FieldByName('PA').AsString;
 end;
 
-procedure TPA_InfoForm.mnShowProbeClick(Sender: TObject);
+procedure TPA_InfoForm.mnShowProbenAnalyseClick(Sender: TObject);
 begin
   PostMessage(Application.MainFormHandle, cOnShowProbe,
-    srcProbenAnalyse.DataSet.FieldByName('PI').AsInteger,
-    srcProbenAnalyse.DataSet.FieldByName('ULfd').AsInteger);
-
+              srcProbenAnalyse.DataSet.FieldByName('PI').AsInteger,
+              srcProbenAnalyse.DataSet.FieldByName('ULfd').AsInteger);
 end;
 
 procedure TPA_InfoForm.OeffnePIClick(Sender: TObject);
@@ -505,57 +415,17 @@ end;
 
 procedure TPA_InfoForm.OnAftershow(var Msg : TMessage);
 begin
-  srcPA.DataSet := fProbeManager.ProbeData.mtPa;
   srcProbenAnalyse.DataSet := fProbeManager.ProbeData.mtProbenAnalyse;
 end;
 
 procedure TPA_InfoForm.PAprfen1Click(Sender: TObject);
 begin
-  srcPA.DataSet.Edit;
-  EinenPApruefen();
-  srcPA.DataSet.Post;
+  EinenPApruefen;
 end;
 
 procedure TPA_InfoForm.PApruefen;
 begin
-  DoAllePA(
-    procedure
-    begin
-      if(srcPA.DataSet.FieldByName('Select').AsInteger = 1)
-      then begin
-        srcPA.DataSet.Edit;
-        EinenPApruefen();
-        srcPA.DataSet.Post;
-      end;
-    end
-    );
 end;
-
-procedure TPA_InfoForm.rolPICollapse(Sender: TObject);
-begin
-  fProbeManager.ProbeData.mtProbenAnalyse.MasterFields := 'PA';
-  fProbeManager.ProbeData.mtProbenAnalyse.MasterSource := srcPA;
-  DoStatusBar;
-end;
-
-procedure TPA_InfoForm.rolPIExpand(Sender: TObject);
-begin
-  fProbeManager.ProbeData.mtProbenAnalyse.MasterSource := srcPI;
-  fProbeManager.ProbeData.mtProbenAnalyse.MasterFields := 'PA;PI';
-  DoStatusBar;
-end;
-
-procedure TPA_InfoForm.srcPADataSetScrolled(Sender: TObject);
-begin
-  DoStatusBar;
-end;
-
-procedure TPA_InfoForm.srcPIDataSetScrolled(Sender: TObject);
-begin
-  DoStatusBar;
-end;
-
-
 
 end.
 

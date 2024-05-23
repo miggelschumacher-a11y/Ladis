@@ -220,47 +220,14 @@ object ProbeData: TProbeData
     Left = 600
     Top = 344
   end
-  object mtPA: TClientDataSet
-    Aggregates = <>
-    IndexFieldNames = 'PA'
-    Params = <>
-    OnNewRecord = mtPANewRecord
-    Left = 544
-    Top = 24
-    object mtPAPA: TIntegerField
-      FieldName = 'PA'
-    end
-    object mtPANeuPA: TIntegerField
-      FieldName = 'NeuPA'
-    end
-    object mtPAExists: TSmallintField
-      FieldName = 'Exists'
-    end
-    object mtPASelect: TSmallintField
-      FieldName = 'Select'
-      OnGetText = mtPASelectGetText
-    end
-    object mtPAInfo: TMemoField
-      FieldName = 'Info'
-      BlobType = ftMemo
-    end
-    object mtPAInfoStatus: TSmallintField
-      FieldName = 'InfoStatus'
-    end
-  end
   object mtProbenAnalyse: TClientDataSet
     Aggregates = <>
     IndexFieldNames = 'PA;PI;Ulfd'
     MasterFields = 'PA'
-    MasterSource = srcPA
     PacketRecords = 0
     Params = <>
-    Left = 856
+    Left = 560
     Top = 24
-    object mtProbenAnalysePI: TLargeintField
-      FieldName = 'PI'
-      Visible = False
-    end
     object mtProbenAnalyseAnalyseNr: TIntegerField
       FieldName = 'AnalyseNr'
     end
@@ -299,43 +266,23 @@ object ProbeData: TProbeData
       FieldName = 'Select'
       OnGetText = mtPASelectGetText
     end
+    object mtProbenAnalyseNeuePA: TIntegerField
+      FieldName = 'NeuePA'
+    end
+    object mtProbenAnalyseExists: TSmallintField
+      FieldName = 'Exists'
+      OnGetText = mtPASelectGetText
+    end
+    object mtProbenAnalysePI: TStringField
+      FieldName = 'PI'
+      Size = 10
+    end
   end
   object qrPA: TADOQuery
     Parameters = <>
     SQL.Strings = (
       '// Wird zur Laufzeit gesetzt')
-    Left = 952
-    Top = 24
-  end
-  object srcPA: TJvDataSource
-    DataSet = mtPA
-    Left = 616
-    Top = 24
-  end
-  object mtPI: TClientDataSet
-    Aggregates = <>
-    IndexFieldNames = 'PA'
-    MasterFields = 'PA'
-    MasterSource = srcPA
-    PacketRecords = 0
-    Params = <>
-    Left = 688
-    Top = 24
-    object mtPIPI: TLargeintField
-      FieldName = 'PI'
-    end
-    object mtPIPA: TIntegerField
-      FieldName = 'PA'
-      Visible = False
-    end
-    object mtPISelect: TSmallintField
-      FieldName = 'Select'
-      OnGetText = mtPASelectGetText
-    end
-  end
-  object srcPI: TJvDataSource
-    DataSet = mtPI
-    Left = 768
+    Left = 656
     Top = 24
   end
 end
