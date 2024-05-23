@@ -84,7 +84,7 @@ uses
   fUniLabAuftrag,uUniLabCSV, dSyncDB, InfoText, uShowPDF, Druck1, uPDF, uPoaPara, uPB_XML,
   uKorrektur, dFTP, dHeristo, uAnHeristo, dNMR, frxClass, frxBarcode, Data.DB, Datasnap.DBClient, frxDBSet,
   uExportToExcel,uExportToExcelNevis, uEvalDB, uKundeEx, uPruefSatz, uProbe,uPollenanalyse,
-  uProbenAnalyse, uProbenAnalysePDF,dC13, uExportCSV, uExportParameter, uStringlistEx;
+  uProbenAnalyse, uProbenAnalysePDF,dC13, uExportCSV, uExportParameter, uStringlistEx, JvExStdCtrls, JvCombobox, JvDBCombobox;
 
 
 type
@@ -256,6 +256,7 @@ type
       chbAutoXML1: TCheckBox;
       chbAutoXML2: TCheckBox;
       chbAutoXML3: TCheckBox;
+    cmbBarCode: TJvDBComboBox;
     procedure ErgebnisAnzeigeZeile(i:integer);
     procedure UnterauftragTerminBelegen(j:integer; AnSatz:AnalyseType);
     procedure Load;
@@ -5613,6 +5614,9 @@ begin
 end;
 
 procedure TProbeEin.JobEintragen(Sender: TObject);
+var
+  i : integer;
+//  j: TfrxCodeBarType;
 begin
   //{$I *.txt}
   {
@@ -5627,6 +5631,19 @@ begin
   dsEtikett.CreateDataSet;
   dsEtikett.Open;
   }
+
+//  cmbBarCode.Items.Clear;
+//  for I := 0 to frxReport1.ComponentCount - 1
+//  do begin
+//    //TfrxBarCodeView(frxReport1.Components[i]).BarCode
+//    if (frxReport1.Components[i] is TfrxBarCodeView)
+//    then begin
+//       TfrxBarCodeView(frxReport1.Components[i]).BarType ;
+//    end;//if
+//    cSpracheKurzText[TSprache(GetEnumValue(TypeInfo(TSprache),mSprachenListePB[sp]))];
+//
+//  end;//for
+
   fKundenToCsvPB:= TStringListEx.Create;
   fSyncData:= TSyncData.Create(self);
   fProbenAnalysenListe := TProbenAnalysenListe.Create;

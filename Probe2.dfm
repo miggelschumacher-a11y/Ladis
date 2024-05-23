@@ -5,7 +5,7 @@
   BorderStyle = bsSingle
   Caption = 'Probeneingang PI-Nummer / Kunde'
   ClientHeight = 619
-  ClientWidth = 1235
+  ClientWidth = 1261
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText
@@ -202,7 +202,7 @@
   object StatusZeile: TStatusBar
     Left = 0
     Top = 600
-    Width = 1235
+    Width = 1261
     Height = 19
     Panels = <
       item
@@ -279,7 +279,7 @@
   end
   object WeitereProbeButton: TButton
     Left = 1116
-    Top = 267
+    Top = 319
     Width = 90
     Height = 25
     Hint = 
@@ -292,7 +292,7 @@
   end
   object PruefDatenButton: TButton
     Left = 1116
-    Top = 445
+    Top = 497
     Width = 90
     Height = 25
     Hint = 
@@ -341,7 +341,7 @@
   end
   object WeitereSerieButton: TButton
     Left = 1116
-    Top = 296
+    Top = 348
     Width = 90
     Height = 27
     Hint = 
@@ -363,7 +363,7 @@
   end
   object PAabschlAB: TButton
     Left = 1116
-    Top = 328
+    Top = 380
     Width = 90
     Height = 27
     Hint = 'PA Abschlie'#223'en und Auftragsbest'#228'tigung versenden'
@@ -691,10 +691,6 @@
     object TabNachuntersuchung: TTabSheet
       Caption = 'Nachuntersuchung'
       ImageIndex = 3
-      ExplicitLeft = 0
-      ExplicitTop = 0
-      ExplicitWidth = 0
-      ExplicitHeight = 0
       object Label4: TLabel
         Left = 11
         Top = 10
@@ -732,10 +728,6 @@
     object TabWennDann: TTabSheet
       Caption = 'Wenn-Dann'
       ImageIndex = 6
-      ExplicitLeft = 0
-      ExplicitTop = 0
-      ExplicitWidth = 0
-      ExplicitHeight = 0
       object Label21: TLabel
         Left = 11
         Top = 2
@@ -771,10 +763,6 @@
     object TabBemerkung: TTabSheet
       Caption = 'Bemerkung'
       ImageIndex = 2
-      ExplicitLeft = 0
-      ExplicitTop = 0
-      ExplicitWidth = 0
-      ExplicitHeight = 0
       object Label14: TLabel
         Left = 8
         Top = 8
@@ -1073,7 +1061,7 @@
   end
   object btnMibiProbenbegl: TButton
     Left = 1116
-    Top = 375
+    Top = 427
     Width = 90
     Height = 25
     Caption = 'Mibi Probenbegl'
@@ -1083,7 +1071,7 @@
   end
   object cbTatManuell: TCheckBox
     Left = 1124
-    Top = 356
+    Top = 408
     Width = 100
     Height = 17
     Caption = 'TAT manuell'
@@ -1092,7 +1080,7 @@
   end
   object MibiRefDatum: TEdit
     Left = 1116
-    Top = 399
+    Top = 451
     Width = 90
     Height = 21
     Hint = 'Ref.Datum f'#252'r Analyseanfang'
@@ -1124,8 +1112,8 @@
   object GroupBox2: TGroupBox
     Left = 1116
     Top = 160
-    Width = 111
-    Height = 105
+    Width = 137
+    Height = 137
     Caption = 'Label drucken'
     TabOrder = 27
     object EtikettDruckenButton: TButton
@@ -1169,6 +1157,18 @@
       Caption = '&Mein Drucker'
       TabOrder = 3
       OnClick = btnEtikettLokalClick
+    end
+    object cmbBarCode: TJvDBComboBox
+      Left = 11
+      Top = 104
+      Width = 145
+      Height = 21
+      TabOrder = 4
+      ListSettings.OutfilteredValueFont.Charset = DEFAULT_CHARSET
+      ListSettings.OutfilteredValueFont.Color = clRed
+      ListSettings.OutfilteredValueFont.Height = -11
+      ListSettings.OutfilteredValueFont.Name = 'Tahoma'
+      ListSettings.OutfilteredValueFont.Style = []
     end
   end
   object Charge3: TEdit

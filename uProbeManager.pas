@@ -23,12 +23,10 @@ type
   TProbeManager = class(TInterfacedObject)
   private
     type
-      TPaPruefStatusPrim = ( Existiert,
-                             ExistiertNicht
+      TPaPruefStatusPrim = ( ExistiertNicht,
+                             Existiert
                              );
     const
-      cPaPruefStatusm: array[TPaPruefstatusPrim] of string[15]= ('Existiert',
-                                                                 'Existiert nicht');
       cProtokollDatei = 'Repair-Protokoll';
       cProtokollDateiExt = 'txt';
     var

@@ -55,6 +55,9 @@ type
     rolPI: TJvRollOut;
     lbEinleseZeitpunkt: TLabel;
     JvPanel3: TJvPanel;
+    JvPanel4: TJvPanel;
+    Label4: TLabel;
+    edPaSuche: TJvEdit;
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure FormShow(Sender: TObject);
@@ -80,6 +83,7 @@ type
     procedure Allenichtauswhlen2Click(Sender: TObject);
     procedure rolPIExpand(Sender: TObject);
     procedure rolPICollapse(Sender: TObject);
+    procedure edPaSucheChange(Sender: TObject);
   private
     type
       TDoPAfn = reference to procedure;
@@ -320,6 +324,13 @@ begin
   JvStatusBar3.SimpleText := Format('%d Analysen',[fProbeManager.ProbeData.mtProbenAnalyse.RecordCount]);
   JvStatusBar4.SimpleText := Format('%d PA',[fProbeManager.ProbeData.mtPA.RecordCount]);
   rloMemo.Caption := 'Info für PA ' + srcPA.DataSet.FieldByName('PA').AsString;
+end;
+
+procedure TPA_InfoForm.edPaSucheChange(Sender: TObject);
+begin
+  srcPA.DataSet.Filtered := false;
+  srcPA.DataSet.Filter := 'PA = ' + edPaSuche.Text;
+  srcPA.DataSet.Filtered := (Trim(srcPA.DataSet.Filter) <> '');
 end;
 
 procedure TPA_InfoForm.EinenPApruefen;

@@ -61,7 +61,7 @@ object PA_InfoForm: TPA_InfoForm
           AlignWithMargins = True
           Left = 0
           Top = 0
-          Width = 345
+          Width = 270
           Height = 475
           Margins.Left = 0
           Margins.Top = 0
@@ -73,9 +73,9 @@ object PA_InfoForm: TPA_InfoForm
           object grdPA: TJvDBUltimGrid
             AlignWithMargins = True
             Left = 0
-            Top = 0
-            Width = 342
-            Height = 231
+            Top = 28
+            Width = 267
+            Height = 203
             Margins.Left = 0
             Margins.Top = 0
             Margins.Bottom = 0
@@ -149,21 +149,21 @@ object PA_InfoForm: TPA_InfoForm
           object JvStatusBar4: TJvStatusBar
             Left = 0
             Top = 456
-            Width = 345
+            Width = 270
             Height = 19
             Panels = <>
             SimplePanel = True
-            ExplicitWidth = 273
+            ExplicitWidth = 345
           end
           object rloMemo: TJvRollOut
             Left = 0
             Top = 256
-            Width = 345
+            Width = 270
             Height = 200
             Align = alBottom
             Caption = 'Info'
             TabOrder = 2
-            ExplicitWidth = 273
+            ExplicitWidth = 345
             FAWidth = 145
             FAHeight = 200
             FCWidth = 22
@@ -172,7 +172,7 @@ object PA_InfoForm: TPA_InfoForm
               AlignWithMargins = True
               Left = 1
               Top = 24
-              Width = 340
+              Width = 265
               Height = 172
               Margins.Left = 0
               Align = alClient
@@ -182,7 +182,7 @@ object PA_InfoForm: TPA_InfoForm
               DataField = 'Info'
               DataSource = srcPA
               TabOrder = 0
-              ExplicitWidth = 268
+              ExplicitWidth = 340
             end
             object JvDBNavigator1: TJvDBNavigator
               Left = 56
@@ -196,21 +196,53 @@ object PA_InfoForm: TPA_InfoForm
           object JvDBNavigator2: TJvDBNavigator
             Left = 0
             Top = 231
-            Width = 345
+            Width = 270
             Height = 25
             DataSource = srcPA
             VisibleButtons = [nbFirst, nbPrior, nbNext, nbLast]
             Align = alBottom
             Kind = dbnHorizontal
             TabOrder = 3
-            ExplicitWidth = 273
+            ExplicitWidth = 345
+          end
+          object JvPanel4: TJvPanel
+            AlignWithMargins = True
+            Left = 0
+            Top = 0
+            Width = 270
+            Height = 28
+            Margins.Left = 0
+            Margins.Top = 0
+            Margins.Right = 0
+            Margins.Bottom = 0
+            Align = alTop
+            BevelOuter = bvNone
+            TabOrder = 4
+            object Label4: TLabel
+              Left = 1
+              Top = 6
+              Width = 50
+              Height = 13
+              Caption = 'PA suchen'
+            end
+          end
+          object edPaSuche: TJvEdit
+            Left = 57
+            Top = 3
+            Width = 72
+            Height = 21
+            MaxLength = 7
+            TabOrder = 5
+            Text = 'edPaSuche'
+            OnChange = edPaSucheChange
+            NumbersOnly = True
           end
         end
         object pnProbe: TJvPanel
           AlignWithMargins = True
-          Left = 481
+          Left = 406
           Top = 0
-          Width = 879
+          Width = 954
           Height = 475
           Margins.Left = 0
           Margins.Top = 0
@@ -220,21 +252,21 @@ object PA_InfoForm: TPA_InfoForm
           BevelOuter = bvNone
           Padding.Left = 3
           TabOrder = 1
-          ExplicitLeft = 385
-          ExplicitWidth = 975
+          ExplicitLeft = 481
+          ExplicitWidth = 879
           object JvStatusBar3: TJvStatusBar
             Left = 3
             Top = 456
-            Width = 876
+            Width = 951
             Height = 19
             Panels = <>
             SimplePanel = True
-            ExplicitWidth = 972
+            ExplicitWidth = 876
           end
           object grdAnalyse: TJvDBUltimGrid
             Left = 3
             Top = 0
-            Width = 876
+            Width = 951
             Height = 431
             Hint = 'Doppelklick '#246'ffnet Analyse'
             Align = alClient
@@ -325,18 +357,18 @@ object PA_InfoForm: TPA_InfoForm
           object JvDBNavigator4: TJvDBNavigator
             Left = 3
             Top = 431
-            Width = 876
+            Width = 951
             Height = 25
             DataSource = srcProbenAnalyse
             VisibleButtons = [nbFirst, nbPrior, nbNext, nbLast]
             Align = alBottom
             Kind = dbnHorizontal
             TabOrder = 2
-            ExplicitWidth = 972
+            ExplicitWidth = 876
           end
         end
         object rolPI: TJvRollOut
-          Left = 345
+          Left = 270
           Top = 0
           Width = 136
           Height = 475
@@ -345,6 +377,7 @@ object PA_InfoForm: TPA_InfoForm
           TabOrder = 2
           OnExpand = rolPIExpand
           OnCollapse = rolPICollapse
+          ExplicitLeft = 345
           FAWidth = 145
           FAHeight = 475
           FCWidth = 22
@@ -356,7 +389,6 @@ object PA_InfoForm: TPA_InfoForm
             Height = 19
             Panels = <>
             SimplePanel = True
-            ExplicitWidth = 110
           end
           object JvPanel3: TJvPanel
             AlignWithMargins = True
@@ -371,10 +403,6 @@ object PA_InfoForm: TPA_InfoForm
             Align = alClient
             BevelOuter = bvNone
             TabOrder = 1
-            ExplicitLeft = 457
-            ExplicitTop = 0
-            ExplicitWidth = 903
-            ExplicitHeight = 475
             object JvDBNavigator3: TJvDBNavigator
               Left = 0
               Top = 409
@@ -385,9 +413,6 @@ object PA_InfoForm: TPA_InfoForm
               Align = alBottom
               Kind = dbnHorizontal
               TabOrder = 0
-              ExplicitLeft = 1
-              ExplicitTop = 430
-              ExplicitWidth = 110
             end
             object grdPI: TJvDBUltimGrid
               Left = 0
