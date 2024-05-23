@@ -2048,7 +2048,7 @@ begin
           // MS: 23.05.2024
           // Nur Datensätze ab 2022 in der Datei belassen.
           // Sonst wird sie zu groß.
-          mCmpDatum := StrToDateTime('31.12.2022 00:00:00:0000');
+          mCmpDatum := StrToDateTime('01.01.2022 00:00:00:0000');
           FaktuVz.Init;
           FaktuVz.Lock;
           z:=0;
