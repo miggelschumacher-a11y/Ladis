@@ -153,7 +153,6 @@ object PA_InfoForm: TPA_InfoForm
             Height = 19
             Panels = <>
             SimplePanel = True
-            ExplicitWidth = 345
           end
           object rloMemo: TJvRollOut
             Left = 0
@@ -163,7 +162,6 @@ object PA_InfoForm: TPA_InfoForm
             Align = alBottom
             Caption = 'Info'
             TabOrder = 2
-            ExplicitWidth = 345
             FAWidth = 145
             FAHeight = 200
             FCWidth = 22
@@ -182,7 +180,6 @@ object PA_InfoForm: TPA_InfoForm
               DataField = 'Info'
               DataSource = srcPA
               TabOrder = 0
-              ExplicitWidth = 340
             end
             object JvDBNavigator1: TJvDBNavigator
               Left = 56
@@ -203,7 +200,6 @@ object PA_InfoForm: TPA_InfoForm
             Align = alBottom
             Kind = dbnHorizontal
             TabOrder = 3
-            ExplicitWidth = 345
           end
           object JvPanel4: TJvPanel
             AlignWithMargins = True
@@ -252,8 +248,6 @@ object PA_InfoForm: TPA_InfoForm
           BevelOuter = bvNone
           Padding.Left = 3
           TabOrder = 1
-          ExplicitLeft = 481
-          ExplicitWidth = 879
           object JvStatusBar3: TJvStatusBar
             Left = 3
             Top = 456
@@ -261,7 +255,6 @@ object PA_InfoForm: TPA_InfoForm
             Height = 19
             Panels = <>
             SimplePanel = True
-            ExplicitWidth = 876
           end
           object grdAnalyse: TJvDBUltimGrid
             Left = 3
@@ -364,7 +357,6 @@ object PA_InfoForm: TPA_InfoForm
             Align = alBottom
             Kind = dbnHorizontal
             TabOrder = 2
-            ExplicitWidth = 876
           end
         end
         object rolPI: TJvRollOut
@@ -377,7 +369,6 @@ object PA_InfoForm: TPA_InfoForm
           TabOrder = 2
           OnExpand = rolPIExpand
           OnCollapse = rolPICollapse
-          ExplicitLeft = 345
           FAWidth = 145
           FAHeight = 475
           FCWidth = 22

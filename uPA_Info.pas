@@ -110,7 +110,7 @@ type
 implementation
 
 uses
-  uDBGridExtras,Vcl.Clipbrd,sonstig, Calls;
+  uDBGridExtras,Vcl.Clipbrd,sonstig, Calls, uProbe;
 
 {$R *.dfm}
 
@@ -232,6 +232,7 @@ end;
 procedure TPA_InfoForm.btnStartClick(Sender: TObject);
 var
   mVon,mBis: Int64;
+  mLaenge: integer;
 begin
   Enabled := False;
   try
@@ -239,8 +240,34 @@ begin
     srcPA.DataSet := nil;
     srcProbenAnalyse.DataSet := nil;
     srcPI.DataSet := nil;
+
+    if(Length(edVonPI.Text) < 10)
+    then begin
+      LadisMessage('Von-PI muss 10-stellig sein!');
+      exit;
+    end;//if
+
     TryStrToInt64(edVonPI.Text,mVon);
+    try
+      TProbe.StaticExtractPiDat(edVonPI.Text);
+    except
+      on E:Exception
+      do raise Exception.Create('Von-PI -> ' + E.Message);
+    end;
+
+    if(Length(edBisPI.Text) < 10)
+    then begin
+      LadisMessage('Bis-PI muss 10-stellig sein!');
+      exit;
+    end;//if
+
     TryStrToInt64(edBisPI.Text,mBis);
+    try
+      TProbe.StaticExtractPiDat(edBisPI.Text);
+    except
+      on E:Exception
+      do raise Exception.Create('Bis-PI -> ' + E.Message);
+    end;
 
     fEinleseStartZeit := now;
     lbEinleseZeitpunkt.Caption := Format('Einlesen gestartet %s',[FormatDateTime('dd.mm.yyyy hh:nn:ss',fEinleseStartZeit)]);

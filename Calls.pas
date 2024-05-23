@@ -417,7 +417,7 @@ uses LZExpand, dPerformanceInfo,
   Funktion, MVz, Film, InfoText, Combo, LegFrage, SelEin, System.IOUtils,
   uDocuware, uDocuwarePruefauftrag, uDocuwarePara, uDocuwareTyp, uPrognose, uVorblattManager,
   ActiveX, ShlObj, uReorgLog, Winsock, uProbeDruckPBG, uAnalyseDB, uDatei, dVorblatt,
-  uErgebnisEx, uAnalyse, uAnalysenManager, JclStrings, dSyncDB, uException, dDB;
+  uErgebnisEx, uAnalyse, uAnalysenManager, JclStrings, dSyncDB, uException, dDB, uConvertDatum;
 
 Procedure ReadFileMibiTxt; //KAF 11.06.2015 Read data from FIXPRM_MIBI.TXT and save them to array.
 var
@@ -1416,6 +1416,7 @@ var i,j,k,h,m,z,sn,MaxUnterschrift,LastLeer,control : integer;
     PathR   : String;                                                           //XF
     SR      : TSearchRec;                                                       //XF
     mProtokoll : TStringlist;
+    mDatum, mCmpDatum: TDatetime;
 begin
   mProtokoll := TStringlist.Create;
   try
@@ -2044,6 +2045,10 @@ begin
     if Netlock(fFaktu,-1,0)
       then
         begin
+          // MS: 23.05.2024
+          // Nur Datensätze ab 2022 in der Datei belassen.
+          // Sonst wird sie zu groß.
+          mCmpDatum := StrToDateTime('31.12.2022 00:00:00:0000');
           FaktuVz.Init;
           FaktuVz.Lock;
           z:=0;
@@ -2053,19 +2058,20 @@ begin
               if not quiet then if (i and $7f)=$7f then Info.Up;
               fSeek(fFaktu,i);
               fRead(fFaktu,FaSatz);
-              if FaSatz.PaNr>0
-                then
-                      begin
-                        z:=z+1;
-                        if z<i
-                          then
-                            begin
-                              fSeek(fFaktu,z);
-                              fWrite(fFaktu,FaSatz);
-                            end;
-                        FaktuVz.InsertIntTemp(FaSatz.PaNr,z);
-                        anz[8]:=anz[8]+1;
-                      end;
+              s := DatumStri(FaSatz.PiDat);
+              TryStrToDateTime(s,mDatum);
+              if( (FaSatz.PaNr>0)
+              and (mDatum >= mCmpDatum) )
+              then begin
+                z:=z+1;
+                if (z<i)
+                then begin
+                  fSeek(fFaktu,z);
+                  fWrite(fFaktu,FaSatz);
+                end;//if
+                FaktuVz.InsertIntTemp(FaSatz.PaNr,z);
+                anz[8]:=anz[8]+1;
+              end;//if
             end;
           if z<j-1 then ftruncate(fFaktu,z+1);  // Rest der Datei abschneiden
           FaktuVz.Save;

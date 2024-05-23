@@ -119,8 +119,9 @@ type
     }
     procedure DoRechnungPA;
     class procedure StaticDoRechnungPA; static;
-    procedure LadeAlleLafaktusaetze;
+    procedure LadeAlleLafaktusaetze(aFaktsatzListe: TFaktusatzList = nil);
     class procedure StaticDoFaktuSaetze; static;
+    procedure TeileFaktuDaten(const aNeuDateiname: string; aProzent: Integer = 50);
     property EqualCheck: Boolean read fEqualCheck write fEqualCheck;
     property GutschriftList: TGutschriftList read fGutschriftList write fGutschriftList;
     property LafaktuMemData: TLafaktuMemData read fLafaktuMemData write fLafaktuMemData;
@@ -4598,22 +4599,25 @@ begin
   result := fLafaktuMemData.mtFakturPos;
 end;
 
-procedure TLafaktuManager.LadeAlleLafaktusaetze;
+procedure TLafaktuManager.LadeAlleLafaktusaetze(aFaktsatzListe: TFaktusatzList = nil);
 var
   mFaktTypSatzNr: Integer;
   mFileSize: Integer;
   mLadisFaktuSatz: FaktuType;
   mFaktuSatz: TFaktuTyp;
+  mFaktsatzListPtr: TFaktusatzList;
 begin
-  fFaktuSatzList.Clear;
+  if Assigned(aFaktsatzListe)
+  then mFaktsatzListPtr := aFaktsatzListe
+  else mFaktsatzListPtr := fFaktuSatzList;
+
+  mFaktsatzListPtr.Clear;
   mFileSize := fFilesize(fFaktu);
   for mFaktTypSatzNr := 1 to mFileSize-1
   do begin
-    fSeek(fFaktu,mFaktTypSatzNr);
-    fRead(fFaktu,mLadisFaktuSatz);
     mFaktuSatz:= TFaktuTyp.Create;
-    mFaktuSatz.LadisLafaktuSatz := mLadisFaktuSatz;
-    fFaktuSatzList.Add(mFaktuSatz);
+    mFaktuSatz.LadeFaktuSatz(mFaktTypSatzNr);
+    mFaktsatzListPtr.Add(mFaktuSatz);
   end;//for
 end;
 
@@ -5010,6 +5014,11 @@ begin
   end;//for
 
   TLafaktuBelegForm.Create(Application).Show;
+end;
+
+procedure TLafaktuManager.TeileFaktuDaten(const aNeuDateiname: string; aProzent: Integer = 50);
+begin
+  LadeAlleLafaktusaetze();
 end;
 
 {{

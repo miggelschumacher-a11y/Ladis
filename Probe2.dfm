@@ -5,7 +5,7 @@
   BorderStyle = bsSingle
   Caption = 'Probeneingang PI-Nummer / Kunde'
   ClientHeight = 619
-  ClientWidth = 1261
+  ClientWidth = 1237
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText
@@ -202,7 +202,7 @@
   object StatusZeile: TStatusBar
     Left = 0
     Top = 600
-    Width = 1261
+    Width = 1237
     Height = 19
     Panels = <
       item
@@ -215,6 +215,7 @@
         Width = 50
       end>
     SizeGrip = False
+    ExplicitWidth = 1261
   end
   object OkButton: TButton
     Left = 989
@@ -1112,8 +1113,8 @@
   object GroupBox2: TGroupBox
     Left = 1116
     Top = 160
-    Width = 137
-    Height = 137
+    Width = 108
+    Height = 113
     Caption = 'Label drucken'
     TabOrder = 27
     object EtikettDruckenButton: TButton
@@ -1157,18 +1158,6 @@
       Caption = '&Mein Drucker'
       TabOrder = 3
       OnClick = btnEtikettLokalClick
-    end
-    object cmbBarCode: TJvDBComboBox
-      Left = 11
-      Top = 104
-      Width = 145
-      Height = 21
-      TabOrder = 4
-      ListSettings.OutfilteredValueFont.Charset = DEFAULT_CHARSET
-      ListSettings.OutfilteredValueFont.Color = clRed
-      ListSettings.OutfilteredValueFont.Height = -11
-      ListSettings.OutfilteredValueFont.Name = 'Tahoma'
-      ListSettings.OutfilteredValueFont.Style = []
     end
   end
   object Charge3: TEdit

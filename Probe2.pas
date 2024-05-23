@@ -256,7 +256,6 @@ type
       chbAutoXML1: TCheckBox;
       chbAutoXML2: TCheckBox;
       chbAutoXML3: TCheckBox;
-    cmbBarCode: TJvDBComboBox;
     procedure ErgebnisAnzeigeZeile(i:integer);
     procedure UnterauftragTerminBelegen(j:integer; AnSatz:AnalyseType);
     procedure Load;
