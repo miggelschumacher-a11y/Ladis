@@ -79,7 +79,7 @@ type
     procedure DoStatusBar;
     procedure EinenPApruefen;
     procedure PApruefen;
-    procedure DoAlleAnalysenProgress(aDoAnalyse: TDoAnalyseFn; const aProgressCaption: string; aStepBy: Integer = 500);
+    procedure DoAlleAnalysenProgress(aDoAnalyse: TDoAnalyseFn; const aProgressCaption: string);
     procedure DoAlleAnalysen(aDoAnalyse: TDoAnalyseFn; aDoAnalyseExtraFn: TDoAnalyseExtraFn = nil);
     procedure AuswahlAendern;
     procedure FuelleFilterCombos;
@@ -299,8 +299,11 @@ begin
   end;
 end;
 
-procedure TPA_InfoForm.DoAlleAnalysenProgress(aDoAnalyse: TDoAnalyseFn; const aProgressCaption: string; aStepBy: Integer = 500);
+procedure TPA_InfoForm.DoAlleAnalysenProgress(aDoAnalyse: TDoAnalyseFn; const aProgressCaption: string);
+var
+  mStepBy: integer;
 begin
+  mStepBy := grdAnalyse.DataSource.DataSet.RecordCount div 10;
   TLadisProgressForm.StaticShowProgressSingleNoList(aProgressCaption,
                                                     grdAnalyse.DataSource.DataSet.RecordCount,
                                                     '',
@@ -315,16 +318,15 @@ begin
                                                     procedure(aLadisProgressForm: TLadisProgressForm)
                                                     begin
                                                       aLadisProgressForm.ProgressBar1.Position := 0;
-                                                      //aLadisProgressForm.ProgressBar1.Max := grdAnalyse.DataSource.DataSet.RecordCount;
 
                                                       DoAlleAnalysen(
                                                         procedure
                                                         begin
                                                           aDoAnalyse();
 
-                                                          if(grdAnalyse.DataSource.DataSet.RecNo mod aStepBy = 0 )
+                                                          if(grdAnalyse.DataSource.DataSet.RecNo mod Max(1,mStepBy) = 0 )
                                                           then begin
-                                                            aLadisProgressForm.ProgressBar1.StepBy(aStepBy);
+                                                            aLadisProgressForm.ProgressBar1.StepBy(mStepBy);
                                                             aLadisProgressForm.lbBottomPanel1.Caption := Format('PA %d - PI%s - Ulfd %d - Analyse %s',
                                                                                                                [grdAnalyse.DataSource.DataSet.FieldByName('PA').AsInteger,
                                                                                                                 grdAnalyse.DataSource.DataSet.FieldByName('PI').AsString,
@@ -561,6 +563,7 @@ begin
 end;
 
 end.
+
 
 
 
