@@ -215,8 +215,11 @@ begin
 //  and (TGenehmigungAenderStatus(qrAuftraege.FieldByName('AenderStatus').AsInteger) <> TGenehmigungAenderStatus.genKeineAenderung)
   then begin
     // Im Feld "Status" ist der Wert für "Genehmigt"
-    aData.PruefAuftrag[mLadisPruefsatz.ULfd].Genehmigt := qrAuftraege.FieldByName('Status').AsInteger;
-    mLadisPruefsatz.PBGenehmigung.Genehmigt := qrAuftraege.FieldByName('Status').AsInteger;
+    if (qrAuftraege.FieldByName('Status').AsInteger = 1)
+    then aData.PruefAuftrag[mLadisPruefsatz.ULfd].Genehmigt := 1
+    else aData.PruefAuftrag[mLadisPruefsatz.ULfd].Genehmigt := 0;
+
+    mLadisPruefsatz.PBGenehmigung.Genehmigt := aData.PruefAuftrag[mLadisPruefsatz.ULfd].Genehmigt;
 
 //    if(qrAuftraege.FieldByName('Status').AsInteger = 0)
 //    then begin
