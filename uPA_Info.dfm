@@ -213,9 +213,9 @@ object PA_InfoForm: TPA_InfoForm
       object Label1: TLabel
         Left = 3
         Top = 42
-        Width = 41
+        Width = 83
         Height = 13
-        Caption = 'PA-Filter'
+        Caption = 'Allgemeiner-Filter'
       end
       object Label2: TLabel
         Left = 2
@@ -244,35 +244,33 @@ object PA_InfoForm: TPA_InfoForm
         ParentFont = False
       end
       object Label4: TLabel
-        Left = 205
+        Left = 246
         Top = 42
         Width = 87
         Height = 13
         Caption = 'PA-Nummer filtern'
       end
       object Label5: TLabel
-        Left = 382
+        Left = 423
         Top = 42
         Width = 84
         Height = 13
         Caption = 'PI-Nummer filtern'
       end
-      object cmbPaFilter: TJvComboBox
-        Left = 48
+      object cmbAllgemeinFilter: TJvComboBox
+        Left = 89
         Top = 37
         Width = 147
         Height = 21
         Style = csDropDownList
         TabOrder = 0
-        Text = 'Kein Filter'
-        OnChange = cmbPaFilterChange
+        OnChange = cmbAllgemeinFilterChange
         Items.Strings = (
-          'Kein Filter'
+          ''
           'PA existiert'
           'PA existiert nicht'
           'Nur Auswahl'
           'Nur nicht Ausw'#228'hlte')
-        ItemIndex = 0
       end
       object edVonPI: TJvEdit
         Left = 39
@@ -312,7 +310,7 @@ object PA_InfoForm: TPA_InfoForm
         TabOrder = 4
       end
       object cmbPI_Filter: TJvComboBox
-        Left = 471
+        Left = 512
         Top = 37
         Width = 145
         Height = 21
@@ -321,7 +319,7 @@ object PA_InfoForm: TPA_InfoForm
         OnChange = cmbPI_FilterChange
       end
       object cmbPA_Filter: TJvComboBox
-        Left = 298
+        Left = 339
         Top = 37
         Width = 79
         Height = 21

@@ -13,7 +13,7 @@ type
     pnMitte: TJvPanel;
     JvPanel2: TJvPanel;
     srcProbenAnalyse: TJvDataSource;
-    cmbPaFilter: TJvComboBox;
+    cmbAllgemeinFilter: TJvComboBox;
     Label1: TLabel;
     edVonPI: TJvEdit;
     edBisPI: TJvEdit;
@@ -45,7 +45,7 @@ type
     procedure FormDestroy(Sender: TObject);
     procedure FormShow(Sender: TObject);
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
-    procedure cmbPaFilterChange(Sender: TObject);
+    procedure cmbAllgemeinFilterChange(Sender: TObject);
     procedure btnStartClick(Sender: TObject);
     procedure mnShowProbenAnalyseClick(Sender: TObject);
     procedure OeffnePIClick(Sender: TObject);
@@ -203,7 +203,7 @@ var
 begin
   Enabled := False;
   try
-    cmbPaFilter.ItemIndex := Integer(TPaFilter.Kein_Filter);
+    cmbAllgemeinFilter.ItemIndex := Integer(TPaFilter.Kein_Filter);
     srcProbenAnalyse.DataSet := nil;
 
     if(Length(edVonPI.Text) < 10)
@@ -256,12 +256,12 @@ begin
   end;
 end;
 
-procedure TPA_InfoForm.cmbPaFilterChange(Sender: TObject);
+procedure TPA_InfoForm.cmbAllgemeinFilterChange(Sender: TObject);
 begin
   srcProbenAnalyse.DataSet.DisableControls;
   srcProbenAnalyse.DataSet.Filtered := false;
 
-  case TPaFilter(cmbPaFilter.ItemIndex) of
+  case TPaFilter(cmbAllgemeinFilter.ItemIndex) of
     PA_existiert: srcProbenAnalyse.DataSet.Filter := 'Exists = ' + IntToStr(Integer(TProbeManager.TPaPruefStatus.Existiert));
     PA_existiert_nicht: srcProbenAnalyse.DataSet.Filter := 'Exists = ' + IntToStr(Integer(TProbeManager.TPaPruefStatus.ExistiertNicht));
     Nur_Auswahl: srcProbenAnalyse.DataSet.Filter := 'Select = 1';
