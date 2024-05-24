@@ -50,7 +50,7 @@ type
     mtProbenAnalyseSelect: TSmallintField;
     mtProbenAnalyseNeuePA: TIntegerField;
     mtProbenAnalyseExists: TSmallintField;
-    mtProbenAnalysePI: TStringField;
+    mtProbenAnalysePI: TLargeintField;
     procedure DataModuleCreate(Sender: TObject);
     procedure ConnectionBeforeConnect(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);

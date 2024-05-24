@@ -4,7 +4,7 @@ interface
 
 uses
   Winapi.Windows, Winapi.Messages, System.SysUtils, System.Variants, System.Classes, Vcl.Graphics,uProbeManager,Typen,
-  Vcl.Controls, Vcl.Forms, Vcl.Dialogs, Vcl.ExtCtrls, JvExExtCtrls, JvExtComponent, JvPanel, Vcl.Grids, Vcl.DBGrids, JvExDBGrids, JvDBGrid, JvDBUltimGrid, Data.DB, JvDataSource, Vcl.StdCtrls, JvExStdCtrls, JvCombobox, JvEdit, Vcl.ComCtrls, JvExComCtrls, JvStatusBar, Vcl.Menus, Vcl.DBCtrls, JvRollOut, JvSplitter, JvDBControls;
+  Vcl.Controls, Vcl.Forms, Vcl.Dialogs, Vcl.ExtCtrls, JvExExtCtrls, JvExtComponent, JvPanel, Vcl.Grids, Vcl.DBGrids, JvExDBGrids, JvDBGrid, JvDBUltimGrid, Data.DB, JvDataSource, Vcl.StdCtrls, JvExStdCtrls, JvCombobox, JvEdit, Vcl.ComCtrls, JvExComCtrls, JvStatusBar, Vcl.Menus, Vcl.DBCtrls, JvRollOut, JvSplitter, JvDBControls, Data.Bind.EngExt, Vcl.Bind.DBEngExt, System.Rtti, System.Bindings.Outputs, Vcl.Bind.Editors, Data.Bind.Components;
 
 type
   TPA_InfoForm = class(TForm)
@@ -34,13 +34,13 @@ type
     JvDBNavigator4: TJvDBNavigator;
     mnPAaendern: TMenuItem;
     lbEinleseZeitpunkt: TLabel;
-    edPaSuche: TJvEdit;
     Label4: TLabel;
     N3: TMenuItem;
     ffnePI1: TMenuItem;
     ffnePIundAnalyse1: TMenuItem;
-    edPiFilter: TJvEdit;
     Label5: TLabel;
+    cmbPI_Filter: TJvComboBox;
+    cmbPA_Filter: TJvComboBox;
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure FormShow(Sender: TObject);
@@ -58,12 +58,13 @@ type
     procedure grdPAShowTitleHint(Sender: TObject; Field: TField; var AHint: string; var ATimeOut: Integer);
     procedure Alleauswhlen2Click(Sender: TObject);
     procedure Allenichtauswhlen2Click(Sender: TObject);
-    procedure edPaSucheChange(Sender: TObject);
-    procedure edPiFilterChange(Sender: TObject);
     procedure PAprfen1Click(Sender: TObject);
+    procedure cmbPI_FilterChange(Sender: TObject);
+    procedure cmbPA_FilterChange(Sender: TObject);
   private
     type
       TDoAnalyseFn = reference to procedure;
+      TDoAnalyseExtraFn = reference to procedure;
       TPaFilter = (Kein_Filter,
                    PA_existiert,
                    PA_existiert_nicht,
@@ -78,14 +79,16 @@ type
     procedure DoStatusBar;
     procedure EinenPApruefen;
     procedure PApruefen;
-    procedure DoAlleAnalysen(aDoAnalyse: TDoAnalyseFn);
+    procedure DoAlleAnalysenProgress(aDoAnalyse: TDoAnalyseFn; const aProgressCaption: string; aDoAnalyseExtraFn: TDoAnalyseExtraFn = nil);
+    procedure DoAlleAnalysen(aDoAnalyse: TDoAnalyseFn; aDoAnalyseExtraFn: TDoAnalyseExtraFn = nil);
     procedure AuswahlAendern;
+    procedure FuelleFilterCombos;
   end;
 
 implementation
 
 uses
-  uDBGridExtras,Vcl.Clipbrd,sonstig, Calls, uProbe;
+  uDBGridExtras,Vcl.Clipbrd,sonstig, Calls, uProbe, uLadisProgressForm;
 
 {$R *.dfm}
 
@@ -96,51 +99,65 @@ procedure TPA_InfoForm.Alleauswhlen2Click(Sender: TObject);
 var
   mBookmark: TBookmark;
 begin
-  DoAlleAnalysen(
+  DoAlleAnalysenProgress(
     procedure
     begin
       grdAnalyse.DataSource.DataSet.Edit;
       grdAnalyse.DataSource.DataSet['Select'] := 1;
       grdAnalyse.DataSource.DataSet.Post;
-    end
+    end,
+    'Alles auswählen'
   );
 end;
 
 procedure TPA_InfoForm.Allenichtauswhlen2Click(Sender: TObject);
+var
+  mFiltered: Boolean;
 begin
- DoAlleAnalysen(
+ mFiltered := grdAnalyse.DataSource.DataSet.Filtered;
+ grdAnalyse.DataSource.DataSet.Filtered := false;
+
+ DoAlleAnalysenProgress(
     procedure
     begin
       grdAnalyse.DataSource.DataSet.Edit;
       grdAnalyse.DataSource.DataSet['Select'] := 0;
       grdAnalyse.DataSource.DataSet.Post;
-    end
+    end,
+    'Alle abwählen'
   );
+  grdAnalyse.DataSource.DataSet.Filtered := mFiltered;
 end;
 
 procedure TPA_InfoForm.AlleselektiertenPAprfen1Click(Sender: TObject);
 begin
-  DoA
+  DoAlleAnalysenProgress(
+    procedure
+    begin
+      EinenPApruefen;
+    end,
+    'Alle ausgewählten prüfen',
+    FuelleFilterCombos // TDoAnalyseExtraFn
+  )
 end;
 
 procedure TPA_InfoForm.AuswahlAendern;
 var
   mPiListe: TStringList;
-  mUlfdNummern: TStringList;
+  mUlfdNummern,
   mInfo: TStringList;
   I: Integer;
   mPI64: Int64;
 begin
   mPiListe:= TStringList.Create;
-  mInfo := TStringList.Create();
-  mUlfdNummern := TStringList.Create();
+  mUlfdNummern:= TStringList.Create;
+  mInfo:= TStringList.Create;
   try
     mPiListe.Sorted := true;
     mPiListe.Duplicates := TDuplicates.dupIgnore;
     mInfo.Clear;
 
-    srcProbenAnalyse.DataSet.First;
-    DoAlleAnalysen(
+    DoAlleAnalysenProgress(
       procedure
       begin
         mUlfdNummern.Clear;
@@ -155,7 +172,9 @@ begin
 
           mPiListe.Add(srcProbenAnalyse.DataSet.FieldByName('PI').AsString);
         end;//if
-      end
+      end,
+      'PA für Ausgewählte ändern',
+      FuelleFilterCombos // TDoAnalyseExtraFn
     );
 
     for I := 0 to mPiListe.Count - 1
@@ -171,6 +190,7 @@ begin
 
     end;//for
   finally
+    mPiListe.Free;
     mUlfdNummern.Free;
     mInfo.Free;
   end;
@@ -229,6 +249,7 @@ begin
                                            FormatDateTime('dd.mm.yyyy hh:nn:ss',now)
                                           ]);
     srcProbenAnalyse.DataSet := fProbeManager.ProbeData.mtProbenAnalyse;
+    FuelleFilterCombos;
     DoStatusBar;
   finally
     Enabled := true;
@@ -237,6 +258,9 @@ end;
 
 procedure TPA_InfoForm.cmbPaFilterChange(Sender: TObject);
 begin
+  srcProbenAnalyse.DataSet.DisableControls;
+  srcProbenAnalyse.DataSet.Filtered := false;
+
   case TPaFilter(cmbPaFilter.ItemIndex) of
     PA_existiert: srcProbenAnalyse.DataSet.Filter := 'Exists = ' + IntToStr(Integer(TProbeManager.TPaPruefStatus.Existiert));
     PA_existiert_nicht: srcProbenAnalyse.DataSet.Filter := 'Exists = ' + IntToStr(Integer(TProbeManager.TPaPruefStatus.ExistiertNicht));
@@ -246,12 +270,30 @@ begin
   end;//if
 
   srcProbenAnalyse.DataSet.Filtered := Trim(srcProbenAnalyse.DataSet.Filter) <> '';
+  srcProbenAnalyse.DataSet.EnableControls;
   DoStatusBar;
 end;
 
-procedure TPA_InfoForm.DoAlleAnalysen(aDoAnalyse: TDoAnalyseFn);
+procedure TPA_InfoForm.cmbPA_FilterChange(Sender: TObject);
+begin
+  srcProbenAnalyse.DataSet.Filtered := false;
+  srcProbenAnalyse.DataSet.Filter := 'PA = ' + cmbPA_Filter.Text;
+  srcProbenAnalyse.DataSet.Filtered := (Trim(cmbPA_Filter.Text) <> '');
+  DoStatusBar;
+end;
+
+procedure TPA_InfoForm.cmbPI_FilterChange(Sender: TObject);
+begin
+  srcProbenAnalyse.DataSet.Filtered := false;
+  srcProbenAnalyse.DataSet.Filter := 'PI = ' + cmbPI_Filter.Text;
+  srcProbenAnalyse.DataSet.Filtered := (Trim(cmbPI_Filter.Text) <> '');
+  DoStatusBar;
+end;
+
+procedure TPA_InfoForm.DoAlleAnalysen(aDoAnalyse: TDoAnalyseFn; aDoAnalyseExtraFn: TDoAnalyseExtraFn = nil);
 var
   mBookmark: TBookmark;
+  i: integer;
 begin
   mBookmark := grdAnalyse.DataSource.DataSet.GetBookmark;
   grdAnalyse.DataSource.DataSet.DisableControls;
@@ -260,6 +302,11 @@ begin
     while not grdAnalyse.DataSource.DataSet.Eof
     do begin
       aDoAnalyse;
+
+      if Assigned(aDoAnalyseExtraFn)
+      then aDoAnalyseExtraFn;
+
+      Application.ProcessMessages;
       grdAnalyse.DataSource.DataSet.Next;
     end;//while
 
@@ -268,8 +315,43 @@ begin
   finally
     grdAnalyse.DataSource.DataSet.FreeBookmark(mBookmark);
     grdAnalyse.DataSource.DataSet.EnableControls;
-    grdAnalyse.Refresh;
   end;
+end;
+
+procedure TPA_InfoForm.DoAlleAnalysenProgress(aDoAnalyse: TDoAnalyseFn; const aProgressCaption: string; aDoAnalyseExtraFn: TDoAnalyseExtraFn = nil);
+begin
+  TLadisProgressForm.StaticShowProgressSingleNoList(aProgressCaption,
+                                                    grdAnalyse.DataSource.DataSet.RecordCount,
+                                                    '',
+                                                    '', // aCaptionBottom1
+                                                    false, // aShowButton
+                                                    true, // aAutoClose
+                                                    false, // aResizeable
+                                                    true, // aFreeOnClose
+                                                    '', // aButtonCaption
+                                                    nil,// TLadisProgressOnCloseClick
+                                                    // TLadisProgressAction
+                                                    procedure(aLadisProgressForm: TLadisProgressForm)
+                                                    begin
+                                                      aLadisProgressForm.ProgressBar1.Position := 0;
+                                                      //aLadisProgressForm.ProgressBar1.Max := grdAnalyse.DataSource.DataSet.RecordCount;
+
+                                                      DoAlleAnalysen(
+                                                        procedure
+                                                        begin
+                                                          aDoAnalyse();
+                                                          aLadisProgressForm.ProgressBar1.StepBy(1);
+                                                          aLadisProgressForm.lbBottomPanel1.Caption := Format('PA %d - PI%s - Ulfd %d - Analyse %s',
+                                                                                                               [grdAnalyse.DataSource.DataSet.FieldByName('PA').AsInteger,
+                                                                                                                grdAnalyse.DataSource.DataSet.FieldByName('PI').AsString,
+                                                                                                                grdAnalyse.DataSource.DataSet.FieldByName('Ulfd').AsInteger,
+                                                                                                                grdAnalyse.DataSource.DataSet.FieldByName('Analysename').AsString
+                                                                                                                ]);
+
+                                                        end
+                                                      )
+                                                    end // <<< // TLadisProgressAction
+                                                   );
 end;
 
 procedure TPA_InfoForm.DoStatusBar;
@@ -278,19 +360,15 @@ begin
 //  rloMemo.Caption := 'Info für PA ' + srcPA.DataSet.FieldByName('PA').AsString;
 end;
 
-procedure TPA_InfoForm.edPaSucheChange(Sender: TObject);
-begin
-  srcProbenAnalyse.DataSet.Filtered := false;
-  srcProbenAnalyse.DataSet.Filter := 'PA = ' + edPaSuche.Text;
-  srcProbenAnalyse.DataSet.Filtered := (Trim(  srcProbenAnalyse.DataSet.Filter) <> '');
-  DoStatusBar;
-end;
-
 procedure TPA_InfoForm.EinenPApruefen;
 begin
+  srcProbenAnalyse.DataSet.Edit;
+
   if(FaktuVz.ReadInt(srcProbenAnalyse.DataSet.FieldByName('PA').AsInteger) > 0)
   then srcProbenAnalyse.DataSet.FieldByName('Exists').AsInteger := 1
   else srcProbenAnalyse.DataSet.FieldByName('Exists').AsInteger := 0;
+
+  srcProbenAnalyse.DataSet.Post;
 end;
 
 procedure TPA_InfoForm.FormClose(Sender: TObject; var Action: TCloseAction);
@@ -343,6 +421,46 @@ begin
   PostMessage(Handle,cOnAfterShow,0,0);
 end;
 
+procedure TPA_InfoForm.FuelleFilterCombos;
+var
+  mPI_Liste: TStringlist;
+  mPA_Liste: TStringlist;
+begin
+  cmbPA_Filter.Enabled := false;
+  cmbPI_Filter.Enabled := false;
+  mPI_Liste:= TStringlist.Create;
+  mPA_Liste:= TStringlist.Create;
+  try
+    mPI_Liste.Sorted := true;
+    mPI_Liste.Duplicates := TDuplicates.dupIgnore;
+    mPA_Liste.Sorted := true;
+    mPA_Liste.Duplicates := TDuplicates.dupIgnore;
+
+    DoAlleAnalysen(
+      procedure
+      begin
+        mPI_Liste.Add(grdAnalyse.DataSource.DataSet.FieldByName('PI').AsString);
+        mPA_Liste.Add(grdAnalyse.DataSource.DataSet.FieldByName('PA').AsString);
+      end
+    );
+
+    cmbPI_Filter.Items.Clear;
+    cmbPI_Filter.Items.AddStrings(mPI_Liste);
+    cmbPI_Filter.Items.Insert(0,'');
+    cmbPI_Filter.ItemIndex := 0;
+
+    cmbPA_Filter.Items.Clear;
+    cmbPA_Filter.Items.AddStrings(mPA_Liste);
+    cmbPA_Filter.Items.Insert(0,'');
+    cmbPA_Filter.ItemIndex := 0;
+  finally
+    mPI_Liste.Free;
+    mPA_Liste.Free;
+    cmbPI_Filter.Enabled := true;
+    cmbPA_Filter.Enabled := true;
+  end;
+end;
+
 procedure TPA_InfoForm.grdAnalyseShowTitleHint(Sender: TObject; Field: TField; var AHint: string; var ATimeOut: Integer);
 begin
   if(SameText(Field.FieldName,'PB'))
@@ -375,14 +493,6 @@ procedure TPA_InfoForm.grdPAShowTitleHint(Sender: TObject; Field: TField; var AH
 begin
   if(SameText(Field.FieldName,'PA'))
   then aHint := 'PA-Nr. aus Proben-Prüfauftrag';
-end;
-
-procedure TPA_InfoForm.edPiFilterChange(Sender: TObject);
-begin
-  srcProbenAnalyse.DataSet.Filtered := false;
-  srcProbenAnalyse.DataSet.Filter := 'PI like ' + QuotedStr(edPiFilter.Text + '*');
-  srcProbenAnalyse.DataSet.Filtered := (Trim(edPiFilter.Text) <> '');
-  DoStatusBar;
 end;
 
 procedure TPA_InfoForm.mnPAaendernClick(Sender: TObject);
@@ -428,6 +538,19 @@ begin
 end;
 
 end.
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

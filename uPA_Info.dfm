@@ -44,8 +44,6 @@ object PA_InfoForm: TPA_InfoForm
       Align = alClient
       BevelOuter = bvNone
       TabOrder = 0
-      ExplicitTop = 33
-      ExplicitHeight = 475
       object JvPanel2: TJvPanel
         AlignWithMargins = True
         Left = 0
@@ -59,7 +57,6 @@ object PA_InfoForm: TPA_InfoForm
         Align = alClient
         BevelOuter = bvNone
         TabOrder = 0
-        ExplicitHeight = 475
         object pnProbe: TJvPanel
           AlignWithMargins = True
           Left = 0
@@ -74,9 +71,6 @@ object PA_InfoForm: TPA_InfoForm
           BevelOuter = bvNone
           Padding.Left = 3
           TabOrder = 0
-          ExplicitLeft = 406
-          ExplicitWidth = 954
-          ExplicitHeight = 475
           object JvStatusBar3: TJvStatusBar
             Left = 3
             Top = 424
@@ -84,8 +78,6 @@ object PA_InfoForm: TPA_InfoForm
             Height = 19
             Panels = <>
             SimplePanel = True
-            ExplicitTop = 456
-            ExplicitWidth = 951
           end
           object grdAnalyse: TJvDBUltimGrid
             Left = 3
@@ -201,8 +193,6 @@ object PA_InfoForm: TPA_InfoForm
             Align = alBottom
             Kind = dbnHorizontal
             TabOrder = 2
-            ExplicitTop = 431
-            ExplicitWidth = 951
           end
         end
       end
@@ -220,8 +210,6 @@ object PA_InfoForm: TPA_InfoForm
       Align = alTop
       BevelOuter = bvNone
       TabOrder = 1
-      ExplicitLeft = 40
-      ExplicitTop = -3
       object Label1: TLabel
         Left = 3
         Top = 42
@@ -244,8 +232,8 @@ object PA_InfoForm: TPA_InfoForm
         Caption = 'Bis-PI'
       end
       object lbEinleseZeitpunkt: TLabel
-        Left = 807
-        Top = 12
+        Left = 603
+        Top = 10
         Width = 4
         Height = 16
         Font.Charset = DEFAULT_CHARSET
@@ -263,7 +251,7 @@ object PA_InfoForm: TPA_InfoForm
         Caption = 'PA-Nummer filtern'
       end
       object Label5: TLabel
-        Left = 430
+        Left = 382
         Top = 42
         Width = 84
         Height = 13
@@ -323,25 +311,23 @@ object PA_InfoForm: TPA_InfoForm
         State = cbChecked
         TabOrder = 4
       end
-      object edPaSuche: TJvEdit
-        Left = 297
+      object cmbPI_Filter: TJvComboBox
+        Left = 471
         Top = 37
-        Width = 121
+        Width = 145
         Height = 21
-        MaxLength = 7
+        Style = csDropDownList
         TabOrder = 5
-        OnChange = edPaSucheChange
-        NumbersOnly = True
+        OnChange = cmbPI_FilterChange
       end
-      object edPiFilter: TJvEdit
-        Left = 519
+      object cmbPA_Filter: TJvComboBox
+        Left = 298
         Top = 37
-        Width = 121
+        Width = 79
         Height = 21
-        MaxLength = 10
+        Style = csDropDownList
         TabOrder = 6
-        OnChange = edPiFilterChange
-        NumbersOnly = True
+        OnChange = cmbPA_FilterChange
       end
     end
   end

@@ -273,9 +273,8 @@ object ProbeData: TProbeData
       FieldName = 'Exists'
       OnGetText = mtPASelectGetText
     end
-    object mtProbenAnalysePI: TStringField
+    object mtProbenAnalysePI: TLargeintField
       FieldName = 'PI'
-      Size = 10
     end
   end
   object qrPA: TADOQuery
