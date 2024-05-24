@@ -1545,7 +1545,9 @@ begin
             ProbeData.mtProbenAnalyse['NeuePA'] := mLadisProbe.PruefAuftrag[i].PaNr;
             ProbeData.mtProbenAnalyse['PAausPruef'] := mLadisPruefSatz.PaNr;
             ProbeData.mtProbenAnalyse['VersionNr'] := mLadisPruefSatz.PbKorrNr;
-            ProbeData.mtProbenAnalyse['Select'] := 0;
+
+            if(not aUpdateMode)
+            then ProbeData.mtProbenAnalyse['Select'] := 0;
 
             mPbStr := TPruefsatz.StaticGetPB(mLadisProbe.PruefAuftrag[i].PBDat,
                                              mLadisProbe.PruefAuftrag[i].PBLfd,

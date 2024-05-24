@@ -83,6 +83,7 @@ type
     procedure DoAlleAnalysen(aDoAnalyse: TDoAnalyseFn; aDoAnalyseExtraFn: TDoAnalyseExtraFn = nil);
     procedure AuswahlAendern;
     procedure FuelleFilterCombos;
+    procedure DoFilter;
   end;
 
 implementation
@@ -189,6 +190,7 @@ begin
                                         );
 
     end;//for
+    DoFilter;
   finally
     mPiListe.Free;
     mUlfdNummern.Free;
@@ -258,36 +260,17 @@ end;
 
 procedure TPA_InfoForm.cmbAllgemeinFilterChange(Sender: TObject);
 begin
-  srcProbenAnalyse.DataSet.DisableControls;
-  srcProbenAnalyse.DataSet.Filtered := false;
-
-  case TPaFilter(cmbAllgemeinFilter.ItemIndex) of
-    PA_existiert: srcProbenAnalyse.DataSet.Filter := 'Exists = ' + IntToStr(Integer(TProbeManager.TPaPruefStatus.Existiert));
-    PA_existiert_nicht: srcProbenAnalyse.DataSet.Filter := 'Exists = ' + IntToStr(Integer(TProbeManager.TPaPruefStatus.ExistiertNicht));
-    Nur_Auswahl: srcProbenAnalyse.DataSet.Filter := 'Select = 1';
-    Nur_nicht_Auswählte: srcProbenAnalyse.DataSet.Filter := 'Select = 0';
-    else srcProbenAnalyse.DataSet.Filter := '';
-  end;//if
-
-  srcProbenAnalyse.DataSet.Filtered := Trim(srcProbenAnalyse.DataSet.Filter) <> '';
-  srcProbenAnalyse.DataSet.EnableControls;
-  DoStatusBar;
+  DoFilter;
 end;
 
 procedure TPA_InfoForm.cmbPA_FilterChange(Sender: TObject);
 begin
-  srcProbenAnalyse.DataSet.Filtered := false;
-  srcProbenAnalyse.DataSet.Filter := 'PA = ' + cmbPA_Filter.Text;
-  srcProbenAnalyse.DataSet.Filtered := (Trim(cmbPA_Filter.Text) <> '');
-  DoStatusBar;
+  DoFilter;
 end;
 
 procedure TPA_InfoForm.cmbPI_FilterChange(Sender: TObject);
 begin
-  srcProbenAnalyse.DataSet.Filtered := false;
-  srcProbenAnalyse.DataSet.Filter := 'PI = ' + cmbPI_Filter.Text;
-  srcProbenAnalyse.DataSet.Filtered := (Trim(cmbPI_Filter.Text) <> '');
-  DoStatusBar;
+  DoFilter;
 end;
 
 procedure TPA_InfoForm.DoAlleAnalysen(aDoAnalyse: TDoAnalyseFn; aDoAnalyseExtraFn: TDoAnalyseExtraFn = nil);
@@ -352,6 +335,45 @@ begin
                                                       )
                                                     end // <<< // TLadisProgressAction
                                                    );
+end;
+
+procedure TPA_InfoForm.DoFilter;
+var
+  s,s1: string;
+begin
+  s := '';
+  srcProbenAnalyse.DataSet.DisableControls;
+  srcProbenAnalyse.DataSet.Filtered := false;
+
+  if(Trim(cmbPA_Filter.Text) <> '')
+  then s := Format('(PA = %s)',[cmbPA_Filter.Text]);
+
+  if(Trim(cmbPI_Filter.Text) <> '')
+  then begin
+    if(Trim(s) = '')
+    then s := Format('(PI = %s)',[cmbPI_Filter.Text])
+    else s := s + Format(' and (PI = %s)',[cmbPI_Filter.Text]);
+  end;//if
+
+  case TPaFilter(cmbAllgemeinFilter.ItemIndex) of
+    PA_existiert: s1 := Format('(Exists = %d)',[Integer(TProbeManager.TPaPruefStatus.Existiert)]);
+    PA_existiert_nicht: s1 := Format('(Exists = %d)',[Integer(TProbeManager.TPaPruefStatus.ExistiertNicht)]);
+    Nur_Auswahl: s1 := '(Select = 1)';
+    Nur_nicht_Auswählte: s1 := '(Select = 0)';
+    else s1 := '';
+  end;//if
+
+  if(Trim(s1) <> '')
+  then begin
+    if(Trim(s) = '')
+    then s := s1
+    else s := s + ' and ' + s1;
+  end;//if
+
+  srcProbenAnalyse.DataSet.Filter := s;
+  srcProbenAnalyse.DataSet.Filtered := (Trim(s) <> '');
+  srcProbenAnalyse.DataSet.EnableControls;
+  DoStatusBar;
 end;
 
 procedure TPA_InfoForm.DoStatusBar;
@@ -538,6 +560,7 @@ begin
 end;
 
 end.
+
 
 
 
