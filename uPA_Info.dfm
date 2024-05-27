@@ -330,6 +330,7 @@ object PA_InfoForm: TPA_InfoForm
     end
   end
   object srcProbenAnalyse: TJvDataSource
+    OnDataSetScrolled = srcProbenAnalyseDataSetScrolled
     Left = 344
     Top = 136
   end

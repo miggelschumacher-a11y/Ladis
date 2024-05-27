@@ -61,6 +61,7 @@ type
     procedure PAprfen1Click(Sender: TObject);
     procedure cmbPI_FilterChange(Sender: TObject);
     procedure cmbPA_FilterChange(Sender: TObject);
+    procedure srcProbenAnalyseDataSetScrolled(Sender: TObject);
   private
     type
       TDoAnalyseFn = reference to procedure;
@@ -333,6 +334,8 @@ begin
                                                                                                                 grdAnalyse.DataSource.DataSet.FieldByName('Ulfd').AsInteger,
                                                                                                                 grdAnalyse.DataSource.DataSet.FieldByName('Analysename').AsString
                                                                                                                 ]);
+                                                            DoStatusBar;
+                                                            Application.ProcessMessages;
                                                           end
                                                         end
                                                       )
@@ -381,7 +384,7 @@ end;
 
 procedure TPA_InfoForm.DoStatusBar;
 begin
-  JvStatusBar3.SimpleText := Format('%d Analysen',[fProbeManager.ProbeData.mtProbenAnalyse.RecordCount]);
+  JvStatusBar3.SimpleText := Format('%d/%d',[fProbeManager.ProbeData.mtProbenAnalyse.RecNo,fProbeManager.ProbeData.mtProbenAnalyse.RecordCount]);
 //  rloMemo.Caption := 'Info für PA ' + srcPA.DataSet.FieldByName('PA').AsString;
 end;
 
@@ -560,6 +563,11 @@ end;
 
 procedure TPA_InfoForm.PApruefen;
 begin
+end;
+
+procedure TPA_InfoForm.srcProbenAnalyseDataSetScrolled(Sender: TObject);
+begin
+  DoStatusBar;
 end;
 
 end.
