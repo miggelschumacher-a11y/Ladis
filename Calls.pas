@@ -2048,7 +2048,7 @@ begin
           // MS: 23.05.2024
           // Nur Datensätze ab 2022 in der Datei belassen.
           // Sonst wird sie zu groß.
-          mCmpDatum := StrToDateTime('01.01.2022 00:00:00:0000');
+          //mCmpDatum := StrToDateTime('01.01.2022 00:00:00:0000');
           FaktuVz.Init;
           FaktuVz.Lock;
           z:=0;
@@ -2060,8 +2060,8 @@ begin
               fRead(fFaktu,FaSatz);
               s := DatumStri(FaSatz.PiDat);
               TryStrToDateTime(s,mDatum);
-              if( (FaSatz.PaNr>0)
-              and (mDatum >= mCmpDatum) )
+              if (FaSatz.PaNr>0)
+              //and (mDatum >= mCmpDatum) )
               then begin
                 z:=z+1;
                 if (z<i)
