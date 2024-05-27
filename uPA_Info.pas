@@ -324,7 +324,8 @@ begin
                                                         begin
                                                           aDoAnalyse();
 
-                                                          if(grdAnalyse.DataSource.DataSet.RecNo mod Max(1,mStepBy) = 0 )
+                                                          if((grdAnalyse.DataSource.DataSet.RecNo mod Max(1,mStepBy) = 0 )
+                                                          or(grdAnalyse.DataSource.DataSet.RecNo = grdAnalyse.DataSource.DataSet.RecordCount))
                                                           then begin
                                                             aLadisProgressForm.ProgressBar1.StepBy(mStepBy);
                                                             aLadisProgressForm.lbBottomPanel1.Caption := Format('PA %d - PI%s - Ulfd %d - Analyse %s',
