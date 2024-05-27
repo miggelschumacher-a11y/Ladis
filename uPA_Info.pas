@@ -80,7 +80,7 @@ type
     procedure EinenPApruefen;
     procedure PApruefen;
     procedure DoAlleAnalysenProgress(aDoAnalyse: TDoAnalyseFn; const aProgressCaption: string);
-    procedure DoAlleAnalysen(aDoAnalyse: TDoAnalyseFn; aDoAnalyseExtraFn: TDoAnalyseExtraFn = nil);
+    procedure DoAlleAnalysen(aDoAnalyse: TDoAnalyseFn; aProcessMessages: boolean = false);
     procedure AuswahlAendern;
     procedure FuelleFilterCombos;
     procedure DoFilter;
@@ -271,7 +271,7 @@ begin
   DoFilter;
 end;
 
-procedure TPA_InfoForm.DoAlleAnalysen(aDoAnalyse: TDoAnalyseFn; aDoAnalyseExtraFn: TDoAnalyseExtraFn = nil);
+procedure TPA_InfoForm.DoAlleAnalysen(aDoAnalyse: TDoAnalyseFn; aProcessMessages: boolean = false);
 var
   mBookmark: TBookmark;
   i: integer;
@@ -284,10 +284,9 @@ begin
     do begin
       aDoAnalyse;
 
-      if Assigned(aDoAnalyseExtraFn)
-      then aDoAnalyseExtraFn;
+      if aProcessMessages
+      then Application.ProcessMessages;
 
-      Application.ProcessMessages;
       grdAnalyse.DataSource.DataSet.Next;
     end;//while
 
@@ -564,6 +563,8 @@ begin
 end;
 
 end.
+
+
 
 
 
