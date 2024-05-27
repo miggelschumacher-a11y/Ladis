@@ -303,7 +303,7 @@ procedure TPA_InfoForm.DoAlleAnalysenProgress(aDoAnalyse: TDoAnalyseFn; const aP
 var
   mStepBy: integer;
 begin
-  mStepBy := grdAnalyse.DataSource.DataSet.RecordCount div 10;
+  mStepBy := grdAnalyse.DataSource.DataSet.RecordCount div 20;
   TLadisProgressForm.StaticShowProgressSingleNoList(aProgressCaption,
                                                     grdAnalyse.DataSource.DataSet.RecordCount,
                                                     '',
@@ -563,6 +563,7 @@ begin
 end;
 
 end.
+
 
 
 
