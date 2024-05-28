@@ -1970,7 +1970,11 @@ begin
     if(mPiListe.Count < 0)
     then exit;
 
+    // In mPiListe sind über das Feld mFaktuSatz.LadisLafaktuSatz.PiDat die in Frage kommenden PI sortiert eingetragen.
+    // In mPiListe[0] ist also die kleinste und in mPiListe[mPiListe.Count-1] die größte PI.
+    // VonPI
     TryStrToInt64(mPiListe[0],mVonPI);
+    // BisPI
     s := GetPiKey(TProbe.StaticExtractPiDat(mPiListe[mPiListe.Count-1]),9999);
     TryStrToInt64(s,mBisPI);
 
