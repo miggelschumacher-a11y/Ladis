@@ -369,6 +369,7 @@ object PA_InfoForm: TPA_InfoForm
             Height = 21
             MaxLength = 7
             TabOrder = 0
+            NumbersOnly = True
           end
           object edBisPA: TJvEdit
             Left = 166
@@ -377,6 +378,7 @@ object PA_InfoForm: TPA_InfoForm
             Height = 21
             MaxLength = 7
             TabOrder = 1
+            NumbersOnly = True
           end
         end
       end

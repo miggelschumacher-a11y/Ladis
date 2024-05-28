@@ -1971,7 +1971,7 @@ begin
     then exit;
 
     TryStrToInt64(mPiListe[0],mVonPI);
-    s := GetPiKey(TProbe.StaticExtractPiTag(mPiListe[mPiListe.Count-1]),9999);
+    s := GetPiKey(TProbe.StaticExtractPiDat(mPiListe[mPiListe.Count-1]),9999);
     TryStrToInt64(s,mBisPI);
 
     LadePIausLadis(mVonPI,
