@@ -103,6 +103,7 @@
 			<DCC_GenerateStackFrames>true</DCC_GenerateStackFrames>
 		</PropertyGroup>
 		<PropertyGroup Condition="'$(Cfg_2_Win32)'!=''">
+			<BRCC_IncludePath>C:\Program Files (x86)\FastReports\LibD16;C:\Program Files (x86)\FastReports\LibD16x64;$(BRCC_IncludePath)</BRCC_IncludePath>
 			<Debugger_RunParams>/ISEB  </Debugger_RunParams>
 			<DCC_AssertionsAtRuntime>true</DCC_AssertionsAtRuntime>
 			<DCC_UnitSearchPath>C:\Projekte\LaDIS_Test\Packages\Analyse;$(DCC_UnitSearchPath)</DCC_UnitSearchPath>

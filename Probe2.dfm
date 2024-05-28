@@ -5,7 +5,7 @@
   BorderStyle = bsSingle
   Caption = 'Probeneingang PI-Nummer / Kunde'
   ClientHeight = 619
-  ClientWidth = 1237
+  ClientWidth = 1285
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText
@@ -202,7 +202,7 @@
   object StatusZeile: TStatusBar
     Left = 0
     Top = 600
-    Width = 1237
+    Width = 1285
     Height = 19
     Panels = <
       item
@@ -215,7 +215,6 @@
         Width = 50
       end>
     SizeGrip = False
-    ExplicitWidth = 1261
   end
   object OkButton: TButton
     Left = 989
@@ -1113,10 +1112,17 @@
   object GroupBox2: TGroupBox
     Left = 1116
     Top = 160
-    Width = 108
-    Height = 113
+    Width = 161
+    Height = 145
     Caption = 'Label drucken'
     TabOrder = 27
+    object Label20: TLabel
+      Left = 13
+      Top = 104
+      Width = 40
+      Height = 13
+      Caption = 'Barcode'
+    end
     object EtikettDruckenButton: TButton
       Left = 12
       Top = 73
@@ -1193,6 +1199,14 @@
     Height = 17
     Caption = 'XML'
     TabOrder = 30
+  end
+  object cmbBarCode: TJvComboBox
+    Left = 1129
+    Top = 277
+    Width = 143
+    Height = 21
+    TabOrder = 31
+    OnExit = cmbBarCodeExit
   end
   object ErgebnisPopup: TPopupMenu
     OnPopup = ErgebnisPopupPopup
@@ -1486,6 +1500,13 @@
   object frxDBDataset1: TfrxDBDataset
     UserName = 'frxDBDataset1'
     CloseDataSource = False
+    FieldAliases.Strings = (
+      'Barcode=Barcode'
+      'BelegNrKurz=BelegNrKurz'
+      'Typ=Typ'
+      'Jahr=Jahr'
+      'Monat=Monat'
+      'Kunde=Kunde')
     OpenDataSource = False
     DataSet = dsEtikett
     BCDToCurrency = False

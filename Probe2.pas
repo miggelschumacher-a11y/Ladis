@@ -82,7 +82,7 @@ uses
   ComCtrls, StdCtrls, ExtCtrls, Buttons, Grids, DirOutln, Menus,uStapelAbschlussPB,uUniLabSql,
   Typen, NetzIO,Sonstig,Calls,NeuFrage,DruFrage, CheckLst, Bemerkung, BemerkungText, System.TypInfo,
   fUniLabAuftrag,uUniLabCSV, dSyncDB, InfoText, uShowPDF, Druck1, uPDF, uPoaPara, uPB_XML,
-  uKorrektur, dFTP, dHeristo, uAnHeristo, dNMR, frxClass, frxBarcode, Data.DB, Datasnap.DBClient, frxDBSet,
+  uKorrektur, dFTP, dHeristo, uAnHeristo, dNMR, frxClass, frxBarcode,frxbarcod,  Data.DB, Datasnap.DBClient, frxDBSet,
   uExportToExcel,uExportToExcelNevis, uEvalDB, uKundeEx, uPruefSatz, uProbe,uPollenanalyse,
   uProbenAnalyse, uProbenAnalysePDF,dC13, uExportCSV, uExportParameter, uStringlistEx, JvExStdCtrls, JvCombobox, JvDBCombobox;
 
@@ -256,6 +256,8 @@ type
       chbAutoXML1: TCheckBox;
       chbAutoXML2: TCheckBox;
       chbAutoXML3: TCheckBox;
+    cmbBarCode: TJvComboBox;
+    Label20: TLabel;
     procedure ErgebnisAnzeigeZeile(i:integer);
     procedure UnterauftragTerminBelegen(j:integer; AnSatz:AnalyseType);
     procedure Load;
@@ -361,6 +363,7 @@ type
     procedure btnEtikettLokalClick(Sender: TObject);
     function FindPoaMeldeTyp(aMeldungTyp: TPollenanalyseSuchResult; aMeldungenPOA: array of TPollenanalyseSuchResult): Boolean;
     procedure FormDestroy(Sender: TObject);
+    procedure cmbBarCodeExit(Sender: TObject);
   private
       FHeute: TTag;
       FOhneFrageLoeschen: Boolean;
@@ -470,6 +473,7 @@ type
     function SucheFreiePruefauftragZeile(aProbe: ProbenType): Integer;
     procedure CheckFormulare(aPruefsatz: PruefType; aKundeNr: integer);
     procedure DoCsvDatei(aKundeEx: TKundeEx = nil);
+    procedure SetBarcode(aBarCode: TfrxBarcodeType);
   public
       MerkVereinbarungHwnd: Hwnd;
       ParentHandle: Hwnd;
@@ -3882,6 +3886,11 @@ begin
   end;//if
 end;
 
+procedure TProbeEin.cmbBarCodeExit(Sender: TObject);
+begin
+  SetBarcode(TfrxBarcodeType(cmbBarCode.ItemIndex));
+end;
+
 procedure TProbeEin.dieseKuAuftrNrkopieren1Click(Sender: TObject);
 var i,j,sn : integer;
     st : string;
@@ -3950,6 +3959,20 @@ begin
     if mFreeMem
     then mKundeEx.Free;
   end;
+end;
+
+procedure TProbeEin.SetBarcode(aBarCode: TfrxBarcodeType);
+var
+  I: Integer;
+begin
+  for I := 0 to frxReport1.ComponentCount - 1
+  do begin
+    if (frxReport1.Components[i] is TfrxBarCodeView)
+    then begin
+       TfrxBarCodeView(frxReport1.Components[i]).BarType := aBarCode;
+       break;
+    end;//if
+  end;//for
 end;
 
 procedure TProbeEin.DoShowHint(Sender: TObject);
@@ -5614,8 +5637,9 @@ end;
 
 procedure TProbeEin.JobEintragen(Sender: TObject);
 var
-  i : integer;
-//  j: TfrxCodeBarType;
+  i,k : integer;
+  j: TfrxBarcodeType;
+  mFrxBarCodeView: TfrxBarCodeView;
 begin
   //{$I *.txt}
   {
@@ -5631,17 +5655,22 @@ begin
   dsEtikett.Open;
   }
 
-//  cmbBarCode.Items.Clear;
-//  for I := 0 to frxReport1.ComponentCount - 1
-//  do begin
-//    //TfrxBarCodeView(frxReport1.Components[i]).BarCode
-//    if (frxReport1.Components[i] is TfrxBarCodeView)
-//    then begin
-//       TfrxBarCodeView(frxReport1.Components[i]).BarType ;
-//    end;//if
-//    cSpracheKurzText[TSprache(GetEnumValue(TypeInfo(TSprache),mSprachenListePB[sp]))];
-//
-//  end;//for
+  cmbBarCode.Items.Clear;
+  for j := Low(TfrxBarcodeType) to High(TfrxBarcodeType)
+  do cmbBarCode.Items.Add(GetEnumName(TypeInfo(TfrxBarcodeType), ord(j)));
+
+  for I := 0 to frxReport1.ComponentCount - 1
+  do begin
+    if (frxReport1.Components[i] is TfrxBarCodeView)
+    then begin
+       k := cmbBarCode.Items.IndexOf(GetEnumName(TypeInfo(TfrxBarcodeType),ord(TfrxBarCodeView(frxReport1.Components[i]).BarType)));
+
+       if(k >-1)
+       then cmbBarCode.ItemIndex := k;
+
+       break;
+    end;//for
+  end;//if
 
   fKundenToCsvPB:= TStringListEx.Create;
   fSyncData:= TSyncData.Create(self);
