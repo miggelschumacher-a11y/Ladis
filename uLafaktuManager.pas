@@ -121,7 +121,6 @@ type
     class procedure StaticDoRechnungPA; static;
     procedure LadeAlleLafaktusaetze(aFaktsatzListe: TFaktusatzList = nil);
     class procedure StaticDoFaktuSaetze; static;
-    procedure TeileFaktuDaten(const aNeuDateiname: string; aProzent: Integer = 50);
     property EqualCheck: Boolean read fEqualCheck write fEqualCheck;
     property GutschriftList: TGutschriftList read fGutschriftList write fGutschriftList;
     property LafaktuMemData: TLafaktuMemData read fLafaktuMemData write fLafaktuMemData;
@@ -137,7 +136,7 @@ type
 implementation
 
 uses uDatei, Funktion, IOUtils, Sonstig, FmtBCD, uLafaktuBelegForm, DateUtils,Variants,inifiles, dDB,
-  Calls, uConvertDatum, Druck1, Mvz, InfoText, NetzIO, uLafaktuFixDaten, uEMail, JclStrings, uNummernliste, uStringlistEx, uBuchung;
+  Calls, uConvertDatum, Druck1, Mvz, InfoText, NetzIO, uLafaktuFixDaten, uEMail, JclStrings, uNummernliste, uStringlistEx, uBuchung, uProbe;
 
 {
 ************************************************************************************************************************************************************************************************************************************************* TLafaktuManager **************************************************************************************************************************************************************************************************************************************************
@@ -5014,11 +5013,6 @@ begin
   end;//for
 
   TLafaktuBelegForm.Create(Application).Show;
-end;
-
-procedure TLafaktuManager.TeileFaktuDaten(const aNeuDateiname: string; aProzent: Integer = 50);
-begin
-  LadeAlleLafaktusaetze();
 end;
 
 {{

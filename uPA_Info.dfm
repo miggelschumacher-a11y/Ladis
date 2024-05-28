@@ -34,9 +34,9 @@ object PA_InfoForm: TPA_InfoForm
     object pnTop: TJvPanel
       AlignWithMargins = True
       Left = 0
-      Top = 65
+      Top = 97
       Width = 1360
-      Height = 443
+      Height = 411
       Margins.Left = 0
       Margins.Top = 0
       Margins.Right = 0
@@ -49,7 +49,7 @@ object PA_InfoForm: TPA_InfoForm
         Left = 0
         Top = 0
         Width = 1360
-        Height = 443
+        Height = 411
         Margins.Left = 0
         Margins.Top = 0
         Margins.Right = 0
@@ -62,7 +62,7 @@ object PA_InfoForm: TPA_InfoForm
           Left = 0
           Top = 0
           Width = 1360
-          Height = 443
+          Height = 411
           Margins.Left = 0
           Margins.Top = 0
           Margins.Right = 0
@@ -73,7 +73,7 @@ object PA_InfoForm: TPA_InfoForm
           TabOrder = 0
           object JvStatusBar3: TJvStatusBar
             Left = 3
-            Top = 424
+            Top = 392
             Width = 1357
             Height = 19
             Panels = <>
@@ -83,7 +83,7 @@ object PA_InfoForm: TPA_InfoForm
             Left = 3
             Top = 0
             Width = 1357
-            Height = 399
+            Height = 367
             Hint = 'Doppelklick '#246'ffnet Analyse'
             Align = alClient
             BorderStyle = bsNone
@@ -185,7 +185,7 @@ object PA_InfoForm: TPA_InfoForm
           end
           object JvDBNavigator4: TJvDBNavigator
             Left = 3
-            Top = 399
+            Top = 367
             Width = 1357
             Height = 25
             DataSource = srcProbenAnalyse
@@ -193,6 +193,14 @@ object PA_InfoForm: TPA_InfoForm
             Align = alBottom
             Kind = dbnHorizontal
             TabOrder = 2
+          end
+          object JvEdit1: TJvEdit
+            Left = 752
+            Top = -56
+            Width = 121
+            Height = 21
+            TabOrder = 3
+            Text = 'JvEdit1'
           end
         end
       end
@@ -202,7 +210,7 @@ object PA_InfoForm: TPA_InfoForm
       Left = 0
       Top = 0
       Width = 1360
-      Height = 65
+      Height = 97
       Margins.Left = 0
       Margins.Top = 0
       Margins.Right = 0
@@ -212,28 +220,14 @@ object PA_InfoForm: TPA_InfoForm
       TabOrder = 1
       object Label1: TLabel
         Left = 3
-        Top = 42
-        Width = 83
+        Top = 72
+        Width = 82
         Height = 13
-        Caption = 'Allgemeiner-Filter'
-      end
-      object Label2: TLabel
-        Left = 2
-        Top = 12
-        Width = 32
-        Height = 13
-        Caption = 'Von-PI'
-      end
-      object Label3: TLabel
-        Left = 168
-        Top = 12
-        Width = 27
-        Height = 13
-        Caption = 'Bis-PI'
+        Caption = 'Allgemeiner Filter'
       end
       object lbEinleseZeitpunkt: TLabel
-        Left = 603
-        Top = 10
+        Left = 407
+        Top = 34
         Width = 4
         Height = 16
         Font.Charset = DEFAULT_CHARSET
@@ -245,21 +239,21 @@ object PA_InfoForm: TPA_InfoForm
       end
       object Label4: TLabel
         Left = 246
-        Top = 42
+        Top = 72
         Width = 87
         Height = 13
         Caption = 'PA-Nummer filtern'
       end
       object Label5: TLabel
         Left = 423
-        Top = 42
+        Top = 72
         Width = 84
         Height = 13
         Caption = 'PI-Nummer filtern'
       end
       object cmbAllgemeinFilter: TJvComboBox
         Left = 89
-        Top = 37
+        Top = 67
         Width = 147
         Height = 21
         Style = csDropDownList
@@ -272,60 +266,119 @@ object PA_InfoForm: TPA_InfoForm
           'Nur Auswahl'
           'Nur nicht Ausw'#228'hlte')
       end
-      object edVonPI: TJvEdit
-        Left = 39
-        Top = 6
-        Width = 121
-        Height = 21
-        MaxLength = 10
-        TabOrder = 1
-        NumbersOnly = True
-      end
-      object edBisPI: TJvEdit
-        Left = 200
-        Top = 6
-        Width = 121
-        Height = 21
-        MaxLength = 10
-        TabOrder = 2
-        NumbersOnly = True
-      end
       object btnStart: TButton
-        Left = 327
-        Top = 3
+        Left = 264
+        Top = 29
         Width = 121
         Height = 25
         Caption = 'Hole Daten aus Ladis'
-        TabOrder = 3
+        TabOrder = 1
         OnClick = btnStartClick
       end
       object chbClearGrid: TCheckBox
-        Left = 453
-        Top = 10
+        Left = 264
+        Top = 8
         Width = 121
         Height = 17
         Caption = 'Grid-Daten entfernen'
         Checked = True
         State = cbChecked
-        TabOrder = 4
+        TabOrder = 2
       end
       object cmbPI_Filter: TJvComboBox
         Left = 512
-        Top = 37
+        Top = 67
         Width = 145
         Height = 21
         Style = csDropDownList
-        TabOrder = 5
+        TabOrder = 3
         OnChange = cmbPI_FilterChange
       end
       object cmbPA_Filter: TJvComboBox
         Left = 339
-        Top = 37
+        Top = 67
         Width = 79
         Height = 21
         Style = csDropDownList
-        TabOrder = 6
+        TabOrder = 4
         OnChange = cmbPA_FilterChange
+      end
+      object pgcPIoderPA: TJvPageControl
+        Left = 0
+        Top = 2
+        Width = 262
+        Height = 58
+        ActivePage = TabSheet1
+        TabOrder = 5
+        object TabSheet1: TTabSheet
+          Caption = 'PI'
+          object Label2: TLabel
+            Left = 5
+            Top = 9
+            Width = 31
+            Height = 13
+            Caption = 'Von PI'
+          end
+          object Label3: TLabel
+            Left = 134
+            Top = 9
+            Width = 26
+            Height = 13
+            Caption = 'Bis PI'
+          end
+          object edVonPI: TJvEdit
+            Left = 43
+            Top = 6
+            Width = 86
+            Height = 21
+            MaxLength = 10
+            TabOrder = 0
+            NumbersOnly = True
+          end
+          object edBisPI: TJvEdit
+            Left = 164
+            Top = 6
+            Width = 86
+            Height = 21
+            MaxLength = 10
+            TabOrder = 1
+            NumbersOnly = True
+          end
+        end
+        object TabSheet2: TTabSheet
+          Caption = 'PA'
+          ImageIndex = 1
+          object Label6: TLabel
+            Left = 3
+            Top = 11
+            Width = 34
+            Height = 13
+            Caption = 'Von PA'
+          end
+          object Label7: TLabel
+            Left = 135
+            Top = 11
+            Width = 29
+            Height = 13
+            Caption = 'Bis PA'
+          end
+          object edVonPA: TJvEdit
+            Left = 42
+            Top = 6
+            Width = 86
+            Height = 21
+            MaxLength = 7
+            TabOrder = 0
+          end
+          object edBisPA: TJvEdit
+            Left = 166
+            Top = 6
+            Width = 86
+            Height = 21
+            MaxLength = 7
+            TabOrder = 1
+          end
+        end
       end
     end
   end

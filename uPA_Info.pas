@@ -4,7 +4,7 @@ interface
 
 uses
   Winapi.Windows, Winapi.Messages, System.SysUtils, System.Variants, System.Classes, Vcl.Graphics,uProbeManager,Typen,
-  Vcl.Controls, Vcl.Forms, Vcl.Dialogs, Vcl.ExtCtrls, JvExExtCtrls, JvExtComponent, JvPanel, Vcl.Grids, Vcl.DBGrids, JvExDBGrids, JvDBGrid, JvDBUltimGrid, Data.DB, JvDataSource, Vcl.StdCtrls, JvExStdCtrls, JvCombobox, JvEdit, Vcl.ComCtrls, JvExComCtrls, JvStatusBar, Vcl.Menus, Vcl.DBCtrls, JvRollOut, JvSplitter, JvDBControls, Data.Bind.EngExt, Vcl.Bind.DBEngExt, System.Rtti, System.Bindings.Outputs, Vcl.Bind.Editors, Data.Bind.Components;
+  Vcl.Controls, Vcl.Forms, Vcl.Dialogs, Vcl.ExtCtrls, JvExExtCtrls, JvExtComponent, JvPanel, Vcl.Grids, Vcl.DBGrids, JvExDBGrids, JvDBGrid, JvDBUltimGrid, Data.DB, JvDataSource, Vcl.StdCtrls, JvExStdCtrls, JvCombobox, JvEdit, Vcl.ComCtrls, JvExComCtrls, JvStatusBar, Vcl.Menus, Vcl.DBCtrls, JvRollOut, JvSplitter, JvDBControls, Data.Bind.EngExt, Vcl.Bind.DBEngExt, System.Rtti, System.Bindings.Outputs, Vcl.Bind.Editors, Data.Bind.Components, JvComCtrls;
 
 type
   TPA_InfoForm = class(TForm)
@@ -15,10 +15,6 @@ type
     srcProbenAnalyse: TJvDataSource;
     cmbAllgemeinFilter: TJvComboBox;
     Label1: TLabel;
-    edVonPI: TJvEdit;
-    edBisPI: TJvEdit;
-    Label2: TLabel;
-    Label3: TLabel;
     btnStart: TButton;
     pnProbe: TJvPanel;
     JvStatusBar3: TJvStatusBar;
@@ -41,6 +37,18 @@ type
     Label5: TLabel;
     cmbPI_Filter: TJvComboBox;
     cmbPA_Filter: TJvComboBox;
+    pgcPIoderPA: TJvPageControl;
+    TabSheet1: TTabSheet;
+    TabSheet2: TTabSheet;
+    Label2: TLabel;
+    Label3: TLabel;
+    edVonPI: TJvEdit;
+    edBisPI: TJvEdit;
+    JvEdit1: TJvEdit;
+    Label6: TLabel;
+    edVonPA: TJvEdit;
+    Label7: TLabel;
+    edBisPA: TJvEdit;
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure FormShow(Sender: TObject);
@@ -65,12 +73,12 @@ type
   private
     type
       TDoAnalyseFn = reference to procedure;
-      TDoAnalyseExtraFn = reference to procedure;
       TPaFilter = (Kein_Filter,
                    PA_existiert,
                    PA_existiert_nicht,
                    Nur_Auswahl,
                    Nur_nicht_Auswählte);
+      TPIoderPA = ( PI,PA);
   private
     fProbeManager: TProbeManager;
     fEinleseStartZeit: TDateTime;
@@ -183,6 +191,8 @@ begin
       if(mPI64 > 0)
       then fProbeManager.LadePIausLadis(mPI64,
                                         mPI64,
+                                        0, // VonPA
+                                        0, // BisPA
                                         false, // Grid-Daten nicht entfernen
                                         true, // UpdateMode
                                         false // Kein Protokoll
@@ -200,55 +210,74 @@ end;
 procedure TPA_InfoForm.btnStartClick(Sender: TObject);
 var
   mVon,mBis: Int64;
-  mLaenge: integer;
+  mLaenge, mVonPA, mBisPA: integer;
 begin
   Enabled := False;
   try
     cmbAllgemeinFilter.ItemIndex := Integer(TPaFilter.Kein_Filter);
     srcProbenAnalyse.DataSet := nil;
 
-    if(Length(edVonPI.Text) < 10)
+    if(TPIoderPA(pgcPIoderPA.ActivePageIndex) = TPIoderPA.PI)
     then begin
-      LadisMessage('Von-PI muss 10-stellig sein!');
-      exit;
+      if(Length(edVonPI.Text) < 10)
+      then begin
+        LadisMessage('Von-PI muss 10-stellig sein!');
+        exit;
+      end;//if
+
+      TryStrToInt64(edVonPI.Text,mVon);
+      try
+        TProbe.StaticExtractPiDat(edVonPI.Text);
+      except
+        on E:Exception
+        do raise Exception.Create('Von-PI -> ' + E.Message);
+      end;
+
+      if(Length(edBisPI.Text) < 10)
+      then begin
+        LadisMessage('Bis-PI muss 10-stellig sein!');
+        exit;
+      end;//if
+
+      TryStrToInt64(edBisPI.Text,mBis);
+      try
+        TProbe.StaticExtractPiDat(edBisPI.Text);
+      except
+        on E:Exception
+        do raise Exception.Create('Bis-PI -> ' + E.Message);
+      end;
+
+      fEinleseStartZeit := now;
+      lbEinleseZeitpunkt.Caption := Format('Einlesen von PI %s bis PI %s gestartet %s',
+                                           [edVonPI.Text,
+                                            edBisPI.Text,
+                                            FormatDateTime('dd.mm.yyyy hh:nn:ss',fEinleseStartZeit)]);
+      Application.ProcessMessages;
+      fProbeManager.LadePIausLadis(mVon,
+                                   mBis,
+                                   0, // VonPA
+                                   0, // BisPA
+                                   chbClearGrid.Checked,
+                                   false, // Kein UpdateMode
+                                   true // Mit Protokoll
+                                   );
+    end else
+    begin
+      fEinleseStartZeit := now;
+      lbEinleseZeitpunkt.Caption := Format('Einlesen von PA %s bis PA %s gestartet %s',
+                                           [edVonPA.Text,
+                                            edBisPA.Text,
+                                            FormatDateTime('dd.mm.yyyy hh:nn:ss',fEinleseStartZeit)]);
+      Application.ProcessMessages;
+      TryStrToInt(edVonPA.Text,mVonPA);
+      TryStrToInt(edBisPA.Text,mBisPA);
+      fProbeManager.PaInfo(mVonPA,
+                           mBisPA,
+                           chbClearGrid.Checked
+                           );
     end;//if
 
-    TryStrToInt64(edVonPI.Text,mVon);
-    try
-      TProbe.StaticExtractPiDat(edVonPI.Text);
-    except
-      on E:Exception
-      do raise Exception.Create('Von-PI -> ' + E.Message);
-    end;
-
-    if(Length(edBisPI.Text) < 10)
-    then begin
-      LadisMessage('Bis-PI muss 10-stellig sein!');
-      exit;
-    end;//if
-
-    TryStrToInt64(edBisPI.Text,mBis);
-    try
-      TProbe.StaticExtractPiDat(edBisPI.Text);
-    except
-      on E:Exception
-      do raise Exception.Create('Bis-PI -> ' + E.Message);
-    end;
-
-    fEinleseStartZeit := now;
-    lbEinleseZeitpunkt.Caption := Format('Einlesen gestartet %s',[FormatDateTime('dd.mm.yyyy hh:nn:ss',fEinleseStartZeit)]);
-    Application.ProcessMessages;
-    fProbeManager.LadePIausLadis(mVon,
-                                 mBis,
-                                 chbClearGrid.Checked,
-                                 false, // Kein UpdateMode
-                                 true // Mit Protokoll
-                                 );
-
-    lbEinleseZeitpunkt.Caption := Format('Einlesen gestartet %s -- Einlesen beendet %s',
-                                          [FormatDateTime('dd.mm.yyyy hh:nn:ss',fEinleseStartZeit),
-                                           FormatDateTime('dd.mm.yyyy hh:nn:ss',now)
-                                          ]);
+    lbEinleseZeitpunkt.Caption := lbEinleseZeitpunkt.Caption + Format(' beendet %s',[FormatDateTime('dd.mm.yyyy hh:nn:ss',now)]);
     srcProbenAnalyse.DataSet := fProbeManager.ProbeData.mtProbenAnalyse;
     FuelleFilterCombos;
     DoStatusBar;
@@ -277,6 +306,9 @@ var
   mBookmark: TBookmark;
   i: integer;
 begin
+  if(grdAnalyse.DataSource.DataSet.RecordCount = 0)
+  then exit;
+
   mBookmark := grdAnalyse.DataSource.DataSet.GetBookmark;
   grdAnalyse.DataSource.DataSet.DisableControls;
   try

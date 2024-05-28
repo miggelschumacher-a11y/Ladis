@@ -26,6 +26,7 @@ type
       TPaPruefStatusPrim = ( ExistiertNicht,
                              Existiert
                              );
+  private
     const
       cProtokollDatei = 'Repair-Protokoll';
       cProtokollDateiExt = 'txt';
@@ -116,7 +117,12 @@ type
     {{
     Lädt alle PI aus den Ladestrukturen, die im Bereich der Parameter aVonPI bis aBisPi liegen.
     }
-    procedure LadePIausLadis(aVonPI, aBisPI: int64; aEmptyDatasets, aUpdateMode, aMitProtokoll: Boolean);
+    procedure LadeEinePIausLadis(aPI: int64; aVonPA, aBisPA: integer; aUpdateMode, aMitProtokoll: Boolean);
+    {{
+    Lädt alle PI aus den Ladestrukturen, die im Bereich der Parameter aVonPI bis aBisPi liegen.
+    }
+    procedure LadePIausLadis(aVonPI, aBisPI: int64; aVonPA, aBisPA: integer; aEmptyDatasets, aUpdateMode, aMitProtokoll: Boolean);
+    procedure PaInfo(aVonPA, aBisPA: integer; aEmptyDataset: Boolean = true);
     {{
     Lädt alle PI aus den Ladestrukturen, die im Bereich der Parameter aVonPI bis aBisPi liegen.
     }
@@ -140,7 +146,7 @@ implementation
 
 uses Forms, Windows, SysUtils, JclStrings, uNummernliste, Sonstig, Calls,Inifiles,uEmail,
   uConvertDatum, DateUtils, uInfoTextManager, Math, Menus, System.IOUtils, NetzIO ,uEvalDB,
-  Variants, uFehlerMemData, Dialogs, Data.Win.ADODB, uDatei, uProbenAnalyse, uPA_Nachtragen;
+  Variants, uFehlerMemData, Dialogs, Data.Win.ADODB, uDatei, uProbenAnalyse, uPA_Nachtragen, uLafaktuTyp;
 
 {
   ************************************************************************************************************************************************************************************************************************************************** TProbeManager ***************************************************************************************************************************************************************************************************************************************************
@@ -1417,6 +1423,119 @@ begin
   else PruefsatzToMemTable(mPruefSatz);
 end;
 
+{{
+Lädt alle PI aus den Ladestrukturen, die im Bereich der Parameter aVonPI bis aBisPi liegen.
+}
+procedure TProbeManager.LadeEinePIausLadis(aPI: int64; aVonPA, aBisPA: integer; aUpdateMode, aMitProtokoll: Boolean);
+var
+  mPb64 : int64;
+  mProbe: TProbe;
+  mLadisProbe: ProbenType;
+  mPiStr,mPbStr,mPruefKey: string;
+  mPruefsatz: TPruefsatz;
+  mLadisPruefSatz: PruefType;
+  mPaSatzNr,I:Integer;
+  mVersion: TVersion;
+  mAnalyse: TAnalyse;
+  mLadisAnalyse: AnalyseType;
+  mPiDat: integer;
+  mPiDatum: TDateTime;
+begin
+  mVersion:= TVersion.Create;
+  FillChar(mLadisAnalyse,SizeOf(mLadisAnalyse),0);
+  mAnalyse:= TAnalyse.Create(mLadisAnalyse);
+  mProbe:= TProbe.Create;
+
+  try
+    mPiStr := IntToStr(aPI);
+    mPiDat := TProbe.StaticExtractPiDat(mPiStr);
+    mPiDatum := TConvertDatum.StaticIntDateToDateTime(mPiDat);
+
+    if not mProbe.LoadProbe(mPiStr)
+    then exit;
+
+    mLadisProbe := mProbe.LadisProbe;
+    for I := 1 to Length(mLadisProbe.PruefAuftrag)
+    do begin
+      if((mLadisProbe.PruefAuftrag[i].Art > 0)
+      and(mLadisProbe.PruefAuftrag[i].PaNr > 0))
+      then begin
+        mPruefsatz:= TPruefsatz.CreateSimple;
+        try
+          mPruefKey := GetPruefKey(mLadisProbe.PIDat,
+                                   mLadisProbe.PILfd,
+                                   i);
+
+          if not mPruefsatz.LoadPruefsatz(mPruefKey)
+          then Continue;
+
+          if not mAnalyse.LoadAnalyse(mLadisProbe.PruefAuftrag[i].Art,
+                                      false // Ganze Analysen-Nr zum laden verwenden
+                                     )
+          then Continue;
+
+          if(        (aVonPA > 0)and(aBisPA > 0)
+             and not (InRange(mLadisProbe.PruefAuftrag[i].PaNr,aVonPA,aBisPA))
+             )
+          then Continue;
+
+          mLadisPruefSatz := mPruefsatz.LadisPruefsatz;
+          mLadisAnalyse := mAnalyse.LadisAnalyse;
+
+          // mtProbenAnalyse
+          if (not ProbeData.mtProbenAnalyse.Locate('PI;Ulfd',VarArrayOf([aPI,i]),[]))
+          and not aUpdateMode
+          then ProbeData.mtProbenAnalyse.Append()
+          else ProbeData.mtProbenAnalyse.Edit();
+
+          ProbeData.mtProbenAnalyse['PI'] := aPI;
+          ProbeData.mtProbenAnalyse['AnalyseNr'] := mLadisProbe.PruefAuftrag[i].Art;
+          ProbeData.mtProbenAnalyse['Ulfd'] := i;
+          ProbeData.mtProbenAnalyse['Analysename'] := Strip(mLadisAnalyse.Oberbegriff);
+          ProbeData.mtProbenAnalyse['PA'] := mLadisProbe.PruefAuftrag[i].PaNr;
+          ProbeData.mtProbenAnalyse['NeuePA'] := mLadisProbe.PruefAuftrag[i].PaNr;
+          ProbeData.mtProbenAnalyse['PAausPruef'] := mLadisPruefSatz.PaNr;
+          ProbeData.mtProbenAnalyse['VersionNr'] := mLadisPruefSatz.PbKorrNr;
+
+          if(not aUpdateMode)
+          then ProbeData.mtProbenAnalyse['Select'] := 0;
+
+          mPbStr := TPruefsatz.StaticGetPB(mLadisProbe.PruefAuftrag[i].PBDat,
+                                           mLadisProbe.PruefAuftrag[i].PBLfd,
+                                           0 // Versions-Nr
+                                          );
+          TryStrToInt64(mPbStr,mPb64);
+          ProbeData.mtProbenAnalyse['PB'] := mPb64;
+          ProbeData.mtProbenAnalyse['PBmitVersionsNr']:= TPruefsatz.StaticGetPB(mLadisPruefSatz);
+
+          mPaSatzNr := FaktuVz.ReadInt(mLadisProbe.PruefAuftrag[i].PaNr);
+          if (mPaSatzNr = 0)
+          then begin
+            ProbeData.mtProbenAnalyse['Exists'] := Integer(TPaPruefStatus.ExistiertNicht);
+
+            if aMitProtokoll
+            then fFaktuProtokoll.AddFehlerEintrag(Format('PI%s Analyse-Name %s Analyse-Nr. %d Ulfd %d -> PA %d existiert nicht ',
+                                                          [mPiStr,
+                                                           ProbeData.mtProbenAnalyse.FieldByName('Analysename').AsString,
+                                                           ProbeData.mtProbenAnalyse.FieldByName('AnalyseNr').AsInteger,
+                                                           ProbeData.mtProbenAnalyse.FieldByName('Ulfd').AsInteger,
+                                                           mLadisProbe.PruefAuftrag[i].PaNr]));
+          end
+          else ProbeData.mtProbenAnalyse['Exists'] := Integer(TPaPruefStatus.Existiert);
+
+          ProbeData.mtProbenAnalyse.Post;
+        finally
+          mPruefsatz.Free;
+        end;
+      end;//if
+    end;//for
+  finally
+    mAnalyse.Free;
+    mVersion.Free;
+    mProbe.Free;
+  end;
+end;
+
 procedure TProbeManager.LadeEineProbe(const aPI: string);
 begin
   if ProbenListe.AddEineProbe(aPI)
@@ -1429,29 +1548,21 @@ end;
 {{
 Lädt alle PI aus den Ladestrukturen, die im Bereich der Parameter aVonPI bis aBisPi liegen.
 }
-procedure TProbeManager.LadePIausLadis(aVonPI, aBisPI: int64; aEmptyDatasets, aUpdateMode, aMitProtokoll: Boolean);
+procedure TProbeManager.LadePIausLadis(aVonPI, aBisPI: int64; aVonPA, aBisPA: integer; aEmptyDatasets, aUpdateMode, aMitProtokoll: Boolean);
 const
   cMaxProben = 1000;
 var
   mAktuellePI,
   mPb64, mBisPI: int64;
-  mProbe: TProbe;
-  mLadisProbe: ProbenType;
-  mPiStr,mVonPiStr,mBisPiStr, mPbStr,mPruefKey: string;
-  mPruefsatz: TPruefsatz;
-  mLadisPruefSatz: PruefType;
-  mPaSatzNr,I,j, mAnzahl:Integer;
   mAnzahlTage: Double;
-  mVersion: TVersion;
-  mAnalyse: TAnalyse;
-  mLadisAnalyse: AnalyseType;
   mPiDat: integer;
   mHeute,
   mPiDatum,
   mPiVonDatum,
   mPiBisDatum: TDateTime;
   mLetzteLfd,
-  mBisPI_LetzteLfd : integer;
+  mBisPI_LetzteLfd,mAnzahl : integer;
+  mPiStr,mVonPiStr,mBisPiStr:string;
 begin
   ProbeData.mtProbenAnalyse.DisableControls;
 
@@ -1462,10 +1573,6 @@ begin
   end; //if
 
   mHeute := now();
-  mVersion:= TVersion.Create;
-  FillChar(mLadisAnalyse,SizeOf(mLadisAnalyse),0);
-  mAnalyse:= TAnalyse.Create(mLadisAnalyse);
-  mProbe:= TProbe.Create;
   // Von PI
   mPiStr := IntToStr(aVonPI);
   mVonPiStr := mPiStr;
@@ -1495,91 +1602,13 @@ begin
     while(mAktuellePI <= mBisPI)
     do begin
       try
-        mPiStr := IntToStr(mAktuellePI);
-        mPiDat := TProbe.StaticExtractPiDat(mPiStr);
-        mPiDatum := TConvertDatum.StaticIntDateToDateTime(mPiDat);
-
-        if(mPiDatum > mHeute)
-        then exit;
-
-        if((mPiDatum = mPiBisDatum)
-        and(mLetzteLfd <> mBisPI_LetzteLfd))
-        then mLetzteLfd := mBisPI_LetzteLfd;
-
-        if not mProbe.LoadProbe(mPiStr)
-        then continue;
-
-        mLadisProbe := mProbe.LadisProbe;
-        for I := 1 to Length(mLadisProbe.PruefAuftrag)
-        do begin
-          if((mLadisProbe.PruefAuftrag[i].Art > 0)
-          and(mLadisProbe.PruefAuftrag[i].PaNr > 0))
-          then begin
-            mPruefsatz:= TPruefsatz.CreateSimple;
-            try
-              mPruefKey := GetPruefKey(mLadisProbe.PIDat,
-                                       mLadisProbe.PILfd,
-                                       i);
-
-              if not mPruefsatz.LoadPruefsatz(mPruefKey)
-              then Continue;
-
-              if not mAnalyse.LoadAnalyse(mLadisProbe.PruefAuftrag[i].Art,
-                                          false // Ganze Analysen-Nr zum laden verwenden
-                                         )
-              then Continue;
-
-              mLadisPruefSatz := mPruefsatz.LadisPruefsatz;
-              mLadisAnalyse := mAnalyse.LadisAnalyse;
-
-              // mtProbenAnalyse
-              if (not ProbeData.mtProbenAnalyse.Locate('PI;Ulfd',VarArrayOf([mAktuellePI,i]),[]))
-              and not aUpdateMode
-              then ProbeData.mtProbenAnalyse.Append()
-              else ProbeData.mtProbenAnalyse.Edit();
-
-              ProbeData.mtProbenAnalyse['PI'] := mAktuellePI;
-              ProbeData.mtProbenAnalyse['AnalyseNr'] := mLadisProbe.PruefAuftrag[i].Art;
-              ProbeData.mtProbenAnalyse['Ulfd'] := i;
-              ProbeData.mtProbenAnalyse['Analysename'] := Strip(mLadisAnalyse.Oberbegriff);
-              ProbeData.mtProbenAnalyse['PA'] := mLadisProbe.PruefAuftrag[i].PaNr;
-              ProbeData.mtProbenAnalyse['NeuePA'] := mLadisProbe.PruefAuftrag[i].PaNr;
-              ProbeData.mtProbenAnalyse['PAausPruef'] := mLadisPruefSatz.PaNr;
-              ProbeData.mtProbenAnalyse['VersionNr'] := mLadisPruefSatz.PbKorrNr;
-
-              if(not aUpdateMode)
-              then ProbeData.mtProbenAnalyse['Select'] := 0;
-
-              mPbStr := TPruefsatz.StaticGetPB(mLadisProbe.PruefAuftrag[i].PBDat,
-                                               mLadisProbe.PruefAuftrag[i].PBLfd,
-                                               0 // Versions-Nr
-                                              );
-              TryStrToInt64(mPbStr,mPb64);
-              ProbeData.mtProbenAnalyse['PB'] := mPb64;
-              ProbeData.mtProbenAnalyse['PBmitVersionsNr']:= TPruefsatz.StaticGetPB(mLadisPruefSatz);
-
-              mPaSatzNr := FaktuVz.ReadInt(mLadisProbe.PruefAuftrag[i].PaNr);
-              if (mPaSatzNr = 0)
-              then begin
-                ProbeData.mtProbenAnalyse['Exists'] := Integer(TPaPruefStatus.ExistiertNicht);
-
-                if aMitProtokoll
-                then fFaktuProtokoll.AddFehlerEintrag(Format('PI%s Analyse-Name %s Analyse-Nr. %d Ulfd %d -> PA %d existiert nicht ',
-                                                              [mPiStr,
-                                                               ProbeData.mtProbenAnalyse.FieldByName('Analysename').AsString,
-                                                               ProbeData.mtProbenAnalyse.FieldByName('AnalyseNr').AsInteger,
-                                                               ProbeData.mtProbenAnalyse.FieldByName('Ulfd').AsInteger,
-                                                               mLadisProbe.PruefAuftrag[i].PaNr]));
-              end
-              else ProbeData.mtProbenAnalyse['Exists'] := Integer(TPaPruefStatus.Existiert);
-
-              ProbeData.mtProbenAnalyse.Post;
-            finally
-              mPruefsatz.Free;
-            end;
-          end;//if
-        end;//for
+        LadeEinePIausLadis(mAktuellePI,
+                           aVonPA,
+                           aBisPA,
+                           aUpdateMode,
+                           aMitProtokoll);
       finally
+        mPiStr := IntToStr(mAktuellePI);
         if(TProbe.StaticExtractPiLfd(mPiStr) >= mLetzteLfd)
         then begin
           mPiDat := TProbe.StaticExtractPiDat(mPiStr);
@@ -1593,9 +1622,6 @@ begin
       end;
     end;//while
   finally
-    mAnalyse.Free;
-    mVersion.Free;
-    mProbe.Free;
     ProbeData.mtProbenAnalyse.Filtered := false;
     ProbeData.mtProbenAnalyse.EnableControls;
 
@@ -1908,6 +1934,59 @@ begin
     end;
   finally
     mProbe.Free;
+  end;
+end;
+
+procedure TProbeManager.PaInfo(aVonPA, aBisPA: integer; aEmptyDataset: Boolean = true);
+var
+  mFaktuSatz: TFaktuTyp;
+  s: string;
+  mVonPI, mBisPI: Int64;
+  mPiListe: TStringList;
+  I: Integer;
+  mProbe: TProbe;
+begin
+  if(aVonPA < 1)or(aBisPA < 1)
+  then exit;
+
+  mPiListe:= TStringList.Create;
+  mFaktuSatz := TFaktuTyp.Create();
+  mProbe:= TProbe.Create;
+  try
+    mPiListe.Sorted := true;
+    mPiListe.Duplicates := TDuplicates.dupIgnore;
+
+    if(aBisPA < aVonPA)
+    then raise Exception.Create('Bis PA ist größer als Von PA');
+
+    for I := aVonPA to aBisPA
+    do begin
+      if not mFaktuSatz.LadeFaktuSatzPA(i)
+      then Continue;
+
+      mPiListe.Add(GetPiKey(mFaktuSatz.LadisLafaktuSatz.PiDat,1));
+    end;//for
+
+    if(mPiListe.Count < 0)
+    then exit;
+
+    TryStrToInt64(mPiListe[0],mVonPI);
+    s := GetPiKey(TProbe.StaticExtractPiTag(mPiListe[mPiListe.Count-1]),9999);
+    TryStrToInt64(s,mBisPI);
+
+    LadePIausLadis(mVonPI,
+                   mBisPI,
+                   aVonPA,
+                   aBisPA,
+                   aEmptyDataset,
+                   false, // Kein UpdateMode
+                   false // Mit Protokoll
+                   );
+
+  finally
+    mProbe.Free;
+    mPiListe.Free;
+    mFaktuSatz.Free;
   end;
 end;
 
@@ -2500,6 +2579,8 @@ begin
   try
     mProbeManager.LadePIausLadis(aVonPI,
                                  aBisPI,
+                                 0, // VonPA
+                                 0, // BisPA
                                  aEmptyDatasets,
                                  aUpdateMode,
                                  aMitProtokoll

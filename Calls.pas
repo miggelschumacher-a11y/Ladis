@@ -2058,8 +2058,8 @@ begin
               if not quiet then if (i and $7f)=$7f then Info.Up;
               fSeek(fFaktu,i);
               fRead(fFaktu,FaSatz);
-              s := DatumStri(FaSatz.PiDat);
-              TryStrToDateTime(s,mDatum);
+//              s := DatumStri(FaSatz.PiDat);
+//              TryStrToDateTime(s,mDatum);
               if (FaSatz.PaNr>0)
               //and (mDatum >= mCmpDatum) )
               then begin

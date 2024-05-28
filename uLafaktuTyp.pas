@@ -8,7 +8,7 @@ uses
 type
   IFaktu = interface(IInterface)
     function GetSatzNr: Integer; stdcall;
-    procedure LadeFaktuSatz(aSatzNr: Integer); stdcall;
+    function LadeFaktuSatz(aSatzNr: Integer): Boolean; stdcall;
     procedure SetSatzNr(Value: Integer); stdcall;
     property SatzNr: Integer read GetSatzNr write SetSatzNr;
   end;
@@ -20,7 +20,8 @@ type
     function GetSatzNr: Integer; stdcall;
     procedure SetSatzNr(Value: Integer); stdcall;
   public
-    procedure LadeFaktuSatz(aSatzNr: Integer); stdcall;
+    function LadeFaktuSatz(aSatzNr: Integer): Boolean; stdcall;
+    function LadeFaktuSatzPA(aPaNr: integer): Boolean; stdcall;
     property LadisLafaktuSatz: FaktuType read fLadisLafaktuSatz write fLadisLafaktuSatz;
     property SatzNr: Integer read GetSatzNr write SetSatzNr;
   end;
@@ -42,10 +43,17 @@ begin
   result := fSatzNr;
 end;
 
-procedure TFaktuTyp.LadeFaktuSatz(aSatzNr: Integer);
+function TFaktuTyp.LadeFaktuSatz(aSatzNr: Integer): Boolean;
 begin
+  FillChar(fLadisLafaktuSatz,SizeOf(fLadisLafaktuSatz),0);
   fSeek(fFaktu,aSatzNr);
   fRead(fFaktu,fLadisLafaktuSatz);
+  result := (fLadisLafaktuSatz.PaNr > 0);
+end;
+
+function TFaktuTyp.LadeFaktuSatzPA(aPaNr: integer): Boolean;
+begin
+  result := LadeFaktuSatz(FaktuVz.ReadInt(aPaNr));
 end;
 
 procedure TFaktuTyp.SetSatzNr(Value: Integer);
