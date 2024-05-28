@@ -443,6 +443,7 @@ var
 begin
   fProbeManager:= TProbeManager.Create;
   mnPAaendern.Visible := CheckZugriff(285);
+  pgcPIoderPA.TabIndex := Integer(TPIoderPA.PI);
 
   mCol := nil;
   for I := 0 to grdAnalyse.Columns.Count - 1
