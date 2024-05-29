@@ -81,9 +81,9 @@ uses
   Windows, Messages, SysUtils, Classes, Graphics, Controls, Forms, Dialogs,uAuftragOhnePI,
   ComCtrls, StdCtrls, ExtCtrls, Buttons, Grids, DirOutln, Menus,uStapelAbschlussPB,uUniLabSql,
   Typen, NetzIO,Sonstig,Calls,NeuFrage,DruFrage, CheckLst, Bemerkung, BemerkungText, System.TypInfo,
-  fUniLabAuftrag,uUniLabCSV, dSyncDB, InfoText, uShowPDF, Druck1, uPDF, uPoaPara, uPB_XML,
+  fUniLabAuftrag,uUniLabCSV, dSyncDB, InfoText, uShowPDF, Druck1, uPDF, uPoaPara, uPB_XML,dKonfig,
   uKorrektur, dFTP, dHeristo, uAnHeristo, dNMR, frxClass, frxBarcode,frxbarcod,  Data.DB, Datasnap.DBClient, frxDBSet,
-  uExportToExcel,uExportToExcelNevis, uEvalDB, uKundeEx, uPruefSatz, uProbe,uPollenanalyse,
+  uExportToExcel,uExportToExcelNevis, uEvalDB, uKundeEx, uPruefSatz, uProbe,uPollenanalyse,uBarcode,uProbenAnalysePA,
   uProbenAnalyse, uProbenAnalysePDF,dC13, uExportCSV, uExportParameter, uStringlistEx, JvExStdCtrls, JvCombobox, JvDBCombobox;
 
 
@@ -256,7 +256,7 @@ type
       chbAutoXML1: TCheckBox;
       chbAutoXML2: TCheckBox;
       chbAutoXML3: TCheckBox;
-    cmbBarCode: TJvComboBox;
+      cmbBarCode: TJvComboBox;
     Label20: TLabel;
     procedure ErgebnisAnzeigeZeile(i:integer);
     procedure UnterauftragTerminBelegen(j:integer; AnSatz:AnalyseType);
@@ -382,6 +382,9 @@ type
       fKorrektur: TKorrektur;
       fC13data: TC13data;
       fNMRdata: TNMR_Data;
+      fBarCodeID: integer;
+      fBarcodeList: TBarcodeList;
+      fProbenAnalysePA_Liste: TProbenAnalysePA_Liste;
     const
       cGridErgebnis_LfdNr = 0;
       cGridErgebnis_AnalyseArt = cGridErgebnis_LfdNr + 1;
@@ -479,6 +482,7 @@ type
       ParentHandle: Hwnd;
       TatManuell: string;
     constructor CreateProbeEin;
+    procedure AddPA_ProbenAnalyse(aKunde: KundenType; aProbePruefauftrag: TPruefAuftrag; aULfd: Integer; aProbenAnalysenListe: TProbenAnalysePA_Liste);
     procedure C13_Import(var aPrSatz : PruefType; aSnr, aFileNr : integer);
     procedure SelectAnalyseZeile(aZeile : integer);
     class procedure HoleSprachen(mSprachenListePB: TStringList;aSucheIn : Byte);
@@ -525,6 +529,23 @@ constructor TProbeEin.CreateProbeEin;
 begin
   inherited Create(Application);
   Visible := False;
+end;
+
+
+procedure TProbeEin.AddPA_ProbenAnalyse(aKunde: KundenType; aProbePruefauftrag: TPruefAuftrag; aULfd: Integer; aProbenAnalysenListe: TProbenAnalysePA_Liste);
+var
+  mPB64: Int64;
+  mPI64: Int64;
+begin
+  TryStrToInt64(getPI_Nr,mPI64);
+  TryStrToInt64(TPruefsatz.StaticGetPB(aProbePruefauftrag.PBDat,aProbePruefauftrag.PBLfd),mPB64);
+
+  aProbenAnalysenListe.Add(TProbenAnalysePA.Create( aProbePruefauftrag.PaNr,
+                                                    mPI64,
+                                                    aULfd,
+                                                    aProbePruefauftrag.Art,
+                                                    aKunde.Nummer
+                                                   ));
 end;
 
 procedure TProbeEin.Abbruch(Sender: TObject);
@@ -730,6 +751,7 @@ var i,j,h,PaNr,sn : integer;
     mLadisAnalyse : AnalyseType;
     mProbenListe : TProbenListe;
     mPaNrVorgabe : string;
+    mEvalData: TEvalData;
 begin
   mProbenListe := TProbenListe.Create;
   try
@@ -764,6 +786,8 @@ begin
     st:=GetProbenKey(FaktuSatz.KuNr,FaktuSatz.PiDat,0);    // 8+6+4
     ProbenVz.GetTeilSatznrListe(st,8+6,ms);
 
+    mEvalData:= TEvalData.Create;
+    fProbenAnalysePA_Liste.Clear;
     new(mPruefArr);
     try
       for h:=0 to (ms.Size div 4)-1 do
@@ -792,6 +816,11 @@ begin
               mPruefSatz.LadisPruefsatz := mPruefArr^[i];
               mPruefSatz.LadisTermin := PiSatz.PruefAuftrag[i].TerminDat;
               mProbe.PruefsatzListe.Add(mPruefSatz);
+              AddPA_ProbenAnalyse( KuSatz,
+                                   Data.PruefAuftrag[mPruefSatz.LadisPruefsatz.ULfd],
+                                   mPruefSatz.LadisPruefsatz.ULfd,
+                                   mEvalData.PA_ProbenAnalyseListe);
+
               b:=true;
             end;
           end; //for
@@ -834,6 +863,10 @@ begin
               mPruefSatz.LadisPruefsatz := mPruefArr^[i];
               mPruefSatz.LadisTermin := PiSatz.PruefAuftrag[i].TerminDat;
               mProbe.PruefsatzListe.Add(mPruefSatz);
+              AddPA_ProbenAnalyse( KuSatz,
+                                   Data.PruefAuftrag[mPruefSatz.LadisPruefsatz.ULfd],
+                                   mPruefSatz.LadisPruefsatz.ULfd,
+                                   mEvalData.PA_ProbenAnalyseListe);
               b:=true;
             end;
           end; //for
@@ -852,6 +885,9 @@ begin
       Dispose(mPruefArr);
     end;
     ms.Free;
+
+    if(mEvalData.PA_ProbenAnalyseListe.Count > 0)
+    then SendMessage(Application.MainFormHandle, cOnEvalDB_Call, Integer(mEvalData), 0);
 
     if mProbenListe.Count = 0 then
     begin
@@ -877,6 +913,7 @@ begin
 
       Drucker.Print;
     finally
+      mEvalData.Free;
       Drucker.Free;
     end;
 
@@ -3887,8 +3924,26 @@ begin
 end;
 
 procedure TProbeEin.cmbBarCodeExit(Sender: TObject);
+var
+  mEvalData: TEvalData;
+  mBarCode: TBarcode;
 begin
   SetBarcode(TfrxBarcodeType(cmbBarCode.ItemIndex));
+  mBarCode:= TBarcode.Create;
+  mEvalData := TEvalData.Create;
+  try
+    fBarcodeList.Clear;
+    mBarCode.DruckTyp := TBarcodeDruckTyp.Etikett;
+    mBarCode.Name := cmbBarCode.Text;
+    mBarCode.PcName := SysInfo.Computername;
+    mBarCode.ID := fBarCodeID;
+    fBarcodeList.Add(mBarCode);
+    mEvalData.BarcodeList.AddRange(fBarcodeList.ToArray);
+    SendMessage(Application.MainFormHandle, cOnEvalDB_Call, Integer(mEvalData), 0);
+  finally
+    mBarCode.Free;
+    mEvalData.Free;
+  end;
 end;
 
 procedure TProbeEin.dieseKuAuftrNrkopieren1Click(Sender: TObject);
@@ -5347,7 +5402,9 @@ end;
 
 procedure TProbeEin.FormDestroy(Sender: TObject);
 begin
- fKundenToCsvPB.Free;
+  fProbenAnalysePA_Liste.Free;
+  fBarcodeList.Free;
+  fKundenToCsvPB.Free;
 end;
 
 procedure TProbeEin.FormShow(Sender: TObject);
@@ -5636,10 +5693,6 @@ begin
 end;
 
 procedure TProbeEin.JobEintragen(Sender: TObject);
-var
-  i,k : integer;
-  j: TfrxBarcodeType;
-  mFrxBarCodeView: TfrxBarCodeView;
 begin
   //{$I *.txt}
   {
@@ -5654,23 +5707,6 @@ begin
   dsEtikett.CreateDataSet;
   dsEtikett.Open;
   }
-
-  cmbBarCode.Items.Clear;
-  for j := Low(TfrxBarcodeType) to High(TfrxBarcodeType)
-  do cmbBarCode.Items.Add(GetEnumName(TypeInfo(TfrxBarcodeType), ord(j)));
-
-  for I := 0 to frxReport1.ComponentCount - 1
-  do begin
-    if (frxReport1.Components[i] is TfrxBarCodeView)
-    then begin
-       k := cmbBarCode.Items.IndexOf(GetEnumName(TypeInfo(TfrxBarcodeType),ord(TfrxBarCodeView(frxReport1.Components[i]).BarType)));
-
-       if(k >-1)
-       then cmbBarCode.ItemIndex := k;
-
-       break;
-    end;//for
-  end;//if
 
   fKundenToCsvPB:= TStringListEx.Create;
   fSyncData:= TSyncData.Create(self);
@@ -6940,7 +6976,39 @@ begin
 end;
 
 procedure TProbeEin.OnAftershow(var Msg : TMessage);
+var
+  j: TfrxBarcodeType;
+  i,k: integer;
+  mBarCodeName:string;
 begin
+  cmbBarCode.Items.Clear;
+  for j := Low(TfrxBarcodeType) to High(TfrxBarcodeType)
+  do cmbBarCode.Items.Add(GetEnumName(TypeInfo(TfrxBarcodeType), ord(j)));
+
+  for I := 0 to frxReport1.ComponentCount - 1
+  do begin
+    if (frxReport1.Components[i] is TfrxBarCodeView)
+    then begin
+       k := -1;
+
+       fBarCodeID := TKonfigData.StaticLadeBarCodePC(SysInfo.Computername,
+                                                     TBarcodeDruckTyp.Etikett,
+                                                     mBarCodeName);
+
+       if(fBarCodeID > 0)
+       then k := cmbBarCode.Items.IndexOf(Trim(mBarCodeName));
+
+       if(k < 0)
+       then k := cmbBarCode.Items.IndexOf(GetEnumName(TypeInfo(TfrxBarcodeType),ord(TfrxBarCodeView(frxReport1.Components[i]).BarType)));
+
+       if(k > -1)
+       then cmbBarCode.ItemIndex := k;
+
+       break;
+    end;//for
+  end;//if
+
+
   PruefeProbenbezeichnungen();
 end;
 
@@ -9776,14 +9844,21 @@ var i,j : integer;
     mPiKey : string;
     mPI64: Int64;
     mPruefsatz: TPruefsatz;
+    k : integer;
 begin
   fC13data:= TC13data.Create(self);
   fNMRdata:= TNMR_Data.Create(self);
+  fBarcodeList:= TBarcodeList.Create;
+  fProbenAnalysePA_Liste := TProbenAnalysePA_Liste.Create;
+
   AktPnr:=Pnr;
   AktDat:=Dat;
   AktLfd:=LfdNr;
   ArchivMj:=am;
   PopupKunr:=0;
+
+  cmbBarCode.Enabled := CheckZugriff(286);
+
   TraceEx('TProbeEin.Run --- Start',gTraceNummern);
   try
     //15.07.2011 Fehlerhafter Aufruf der Inputbox beim Blättern verhindern

@@ -284,7 +284,7 @@ end;
 procedure TPbVersandForm.btnOrdnerDurchSuchenClick(Sender: TObject);
 begin
   OrdnerDurchSuchen;
-  PruefeGenehmigungen(true (*ShowFehlerForm*) );
+  PruefeGenehmigungen(false(*ShowFehlerForm*) );
 end;
 
 procedure TPbVersandForm.btnOutOrdnerClick(Sender: TObject);
@@ -1007,7 +1007,7 @@ end;
 
 procedure TPbVersandForm.OnPruefePB(var Message: TMessage);
 begin
-  PruefeGenehmigungen( true (*ShowFehlerForm*) );
+  PruefeGenehmigungen( false(*ShowFehlerForm*) );
 end;
 
 procedure TPbVersandForm.OnShowPbVersandFehler(var Msg : TMessage);

@@ -38,7 +38,7 @@ type
 
 implementation
 
-uses dDB;
+uses dDB, Calls;
 
 {
 **************************************************************************************************************************************************************************************************************************************************** TAnalyseDB ****************************************************************************************************************************************************************************************************************************************************
@@ -193,11 +193,11 @@ begin
       if (mPara <> nil) then
       begin
         mPara.Direction := TParameterDirection.pdInput;
-        mPara.DataType := TFieldType.ftString;
+        mPara.DataType := TFieldType.ftInteger;
         mPara.Value := aNummer;
       end;
 
-   //   LadisSaveToFile(aQuery.SQL);
+    //  LadisSaveToFile(aQuery.SQL);
       aQuery.Open;
     except
       on E : Exception

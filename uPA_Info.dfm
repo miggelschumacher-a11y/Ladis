@@ -36,7 +36,7 @@ object PA_InfoForm: TPA_InfoForm
       Left = 0
       Top = 97
       Width = 1360
-      Height = 411
+      Height = 392
       Margins.Left = 0
       Margins.Top = 0
       Margins.Right = 0
@@ -44,12 +44,13 @@ object PA_InfoForm: TPA_InfoForm
       Align = alClient
       BevelOuter = bvNone
       TabOrder = 0
+      ExplicitHeight = 411
       object JvPanel2: TJvPanel
         AlignWithMargins = True
         Left = 0
         Top = 0
         Width = 1360
-        Height = 411
+        Height = 392
         Margins.Left = 0
         Margins.Top = 0
         Margins.Right = 0
@@ -57,12 +58,13 @@ object PA_InfoForm: TPA_InfoForm
         Align = alClient
         BevelOuter = bvNone
         TabOrder = 0
+        ExplicitHeight = 411
         object pnProbe: TJvPanel
           AlignWithMargins = True
           Left = 0
           Top = 0
           Width = 1360
-          Height = 411
+          Height = 392
           Margins.Left = 0
           Margins.Top = 0
           Margins.Right = 0
@@ -71,19 +73,21 @@ object PA_InfoForm: TPA_InfoForm
           BevelOuter = bvNone
           Padding.Left = 3
           TabOrder = 0
+          ExplicitHeight = 411
           object JvStatusBar3: TJvStatusBar
             Left = 3
-            Top = 392
+            Top = 373
             Width = 1357
             Height = 19
             Panels = <>
             SimplePanel = True
+            ExplicitTop = 392
           end
           object grdAnalyse: TJvDBUltimGrid
             Left = 3
             Top = 0
             Width = 1357
-            Height = 367
+            Height = 348
             Hint = 'Doppelklick '#246'ffnet Analyse'
             Align = alClient
             BorderStyle = bsNone
@@ -185,7 +189,7 @@ object PA_InfoForm: TPA_InfoForm
           end
           object JvDBNavigator4: TJvDBNavigator
             Left = 3
-            Top = 367
+            Top = 348
             Width = 1357
             Height = 25
             DataSource = srcProbenAnalyse
@@ -193,6 +197,7 @@ object PA_InfoForm: TPA_InfoForm
             Align = alBottom
             Kind = dbnHorizontal
             TabOrder = 2
+            ExplicitTop = 367
           end
           object JvEdit1: TJvEdit
             Left = 752
@@ -224,18 +229,6 @@ object PA_InfoForm: TPA_InfoForm
         Width = 82
         Height = 13
         Caption = 'Allgemeiner Filter'
-      end
-      object lbEinleseZeitpunkt: TLabel
-        Left = 407
-        Top = 34
-        Width = 4
-        Height = 16
-        Font.Charset = DEFAULT_CHARSET
-        Font.Color = clWindowText
-        Font.Height = -13
-        Font.Name = 'Tahoma'
-        Font.Style = []
-        ParentFont = False
       end
       object Label4: TLabel
         Left = 246
@@ -382,6 +375,17 @@ object PA_InfoForm: TPA_InfoForm
           end
         end
       end
+    end
+    object JvStatusBar1: TJvStatusBar
+      Left = 0
+      Top = 489
+      Width = 1360
+      Height = 19
+      Panels = <>
+      SimplePanel = True
+      ExplicitLeft = 3
+      ExplicitTop = 348
+      ExplicitWidth = 1357
     end
   end
   object srcProbenAnalyse: TJvDataSource

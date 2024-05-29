@@ -76,7 +76,7 @@ type
   public
     constructor Create(const aDatei, aPB: string; aPI: Int64; const aAnalyse, aAnalyseName: string; aDataRowID, aKundeNr: Integer; const aKundeName: string; aEigeneMail: Boolean; aStatus: TPbVersandStatus; AOk: Boolean; aULfd: integer; const aBemerkung, aBemerkungPbWesen: string; aDbID: Integer; const aFileTimeStamp: string; aFormularTyp: TFormularTyp; aGenehmigt: Boolean; aPA: Integer; aPortalNotizen: string);
     destructor Destroy; override;
-    function Copy: IProbenAnalyse;
+    function Copy: IProbenAnalyse; virtual;
     class procedure StaticFuelleVersandStatusListe(aListe: TStrings); overload; static;
     class procedure StaticFuelleVersandStatusListe(aListe: TStrings; aWeglassen: TArray<TPbVersandStatus>); overload; static;
     property Datei: string read GetDatei write SetDatei;

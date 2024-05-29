@@ -29,7 +29,6 @@ type
     chbClearGrid: TCheckBox;
     JvDBNavigator4: TJvDBNavigator;
     mnPAaendern: TMenuItem;
-    lbEinleseZeitpunkt: TLabel;
     Label4: TLabel;
     N3: TMenuItem;
     ffnePI1: TMenuItem;
@@ -49,6 +48,7 @@ type
     edVonPA: TJvEdit;
     Label7: TLabel;
     edBisPA: TJvEdit;
+    JvStatusBar1: TJvStatusBar;
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure FormShow(Sender: TObject);
@@ -248,7 +248,7 @@ begin
       end;
 
       fEinleseStartZeit := now;
-      lbEinleseZeitpunkt.Caption := Format('Einlesen von PI %s bis PI %s gestartet %s',
+      JvStatusBar1.SimpleText := Format('Einlesen von PI %s bis PI %s gestartet %s',
                                            [edVonPI.Text,
                                             edBisPI.Text,
                                             FormatDateTime('dd.mm.yyyy hh:nn:ss',fEinleseStartZeit)]);
@@ -264,10 +264,10 @@ begin
     end else
     begin
       fEinleseStartZeit := now;
-      lbEinleseZeitpunkt.Caption := Format('Einlesen von PA %s bis PA %s gestartet %s',
-                                           [edVonPA.Text,
-                                            edBisPA.Text,
-                                            FormatDateTime('dd.mm.yyyy hh:nn:ss',fEinleseStartZeit)]);
+      JvStatusBar1.SimpleText := Format('Einlesen von PA %s bis PA %s gestartet %s',
+                                        [edVonPA.Text,
+                                         edBisPA.Text,
+                                         FormatDateTime('dd.mm.yyyy hh:nn:ss',fEinleseStartZeit)]);
       Application.ProcessMessages;
       TryStrToInt(edVonPA.Text,mVonPA);
       TryStrToInt(edBisPA.Text,mBisPA);
@@ -277,7 +277,7 @@ begin
                            );
     end;//if
 
-    lbEinleseZeitpunkt.Caption := lbEinleseZeitpunkt.Caption + Format(' beendet %s',[FormatDateTime('dd.mm.yyyy hh:nn:ss',now)]);
+    JvStatusBar1.SimpleText :=  JvStatusBar1.SimpleText + Format(' beendet %s',[FormatDateTime('dd.mm.yyyy hh:nn:ss',now)]);
     srcProbenAnalyse.DataSet := fProbeManager.ProbeData.mtProbenAnalyse;
     FuelleFilterCombos;
     DoStatusBar;

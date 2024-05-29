@@ -44,6 +44,7 @@ type
     procedure SetAltPA(Value: Integer); stdcall;
   public
     constructor Create(aPaNr: Integer; aPI: int64; aUlfd, aAnalyseNr, aKundeNr: Integer);
+    function Copy: TProbenAnalysePA;
     property SafePAPIAnalyse_ID: Integer read GetSafePAPIAnalyse_ID write SetSafePAPIAnalyse_ID;
     property SafePA_ID: Integer read GetSafePA_ID write SetSafePA_ID;
     property PIPABemerkung: string read GetPIPABemerkung write SetPIPABemerkung;
@@ -75,6 +76,16 @@ begin
                     '' // Portal-Notizen
                     );
   AltPA := aPaNr;
+end;
+
+function TProbenAnalysePA.Copy: TProbenAnalysePA;
+begin
+  result := TProbenAnalysePA(inherited Copy);
+  result.SafePAPIAnalyse_ID := SafePAPIAnalyse_ID;
+  result.SafePA_ID := SafePA_ID;
+  result.PIPABemerkung := PIPABemerkung;
+  result.RechnungNr := RechnungNr;
+  result.AltPA := AltPA;
 end;
 
 function TProbenAnalysePA.GetAltPA: Integer;

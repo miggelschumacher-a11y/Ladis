@@ -674,7 +674,7 @@ object Main: TMain
           OnClick = RGAnlagesimulieren1Click
         end
         object PIpruefen: TMenuItem
-          Caption = 'PA pr'#252'fen'
+          Caption = 'PI-Info '
           OnClick = PIpruefenClick
         end
       end
