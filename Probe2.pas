@@ -84,7 +84,7 @@ uses
   fUniLabAuftrag,uUniLabCSV, dSyncDB, InfoText, uShowPDF, Druck1, uPDF, uPoaPara, uPB_XML,dKonfig,
   uKorrektur, dFTP, dHeristo, uAnHeristo, dNMR, frxClass, frxBarcode,frxbarcod,  Data.DB, Datasnap.DBClient, frxDBSet,
   uExportToExcel,uExportToExcelNevis, uEvalDB, uKundeEx, uPruefSatz, uProbe,uPollenanalyse,uBarcode,uProbenAnalysePA,
-  uProbenAnalyse, uProbenAnalysePDF,dC13, uExportCSV, uExportParameter, uStringlistEx, JvExStdCtrls, JvCombobox, JvDBCombobox;
+  uProbenAnalyse, uProbenAnalysePDF,dC13, uExportCSV, uExportParameter, uStringlistEx, JvExStdCtrls, JvCombobox, JvDBCombobox, uProbeManager;
 
 
 type
@@ -384,6 +384,7 @@ type
       fNMRdata: TNMR_Data;
       fBarCodeID: integer;
       fProbenAnalysePA_Liste: TProbenAnalysePA_Liste;
+      fProbenAnalyseDelPA_Liste: TProbenAnalysePA_Liste;
     const
       cGridErgebnis_LfdNr = 0;
       cGridErgebnis_AnalyseArt = cGridErgebnis_LfdNr + 1;
@@ -435,6 +436,7 @@ type
       fProbenAnalysenListe: TProbenAnalysenListe;
       fCmpProbenAnalysenListe: TProbenAnalysenListe;
       fSyncData: TSyncData;
+      fProbeManager: TProbeManager;
     function CheckKundeToCsvList(aKundeNr: Integer):TExportParameterList;
     procedure EvalKundenXML;
     function CheckWirkstoff(aEvalData: TEvalData; aPruefsatz: PruefType; aWirkstoffListPDF: TDatenProbenAnalysePDF_List; aKunde: KundenType; aAnSatz: AnalyseType; aWirkstoffeEinbindeninPB: Boolean): Boolean;
@@ -482,6 +484,7 @@ type
       TatManuell: string;
     constructor CreateProbeEin;
     procedure AddPA_ProbenAnalyse(aKunde: KundenType; aProbePruefauftrag: TPruefAuftrag; aULfd: Integer; aProbenAnalysenListe: TProbenAnalysePA_Liste);
+    procedure AddDelPA_ProbenAnalyse(aProbePruefauftrag: TPruefAuftrag; aULfd: Integer; aProbenAnalysenListe, aProbenAnalysenDelListe: TProbenAnalysePA_Liste);
     procedure C13_Import(var aPrSatz : PruefType; aSnr, aFileNr : integer);
     procedure SelectAnalyseZeile(aZeile : integer);
     class procedure HoleSprachen(mSprachenListePB: TStringList;aSucheIn : Byte);
@@ -535,16 +538,73 @@ procedure TProbeEin.AddPA_ProbenAnalyse(aKunde: KundenType; aProbePruefauftrag: 
 var
   mPB64: Int64;
   mPI64: Int64;
+  mSuchliste: TProbenAnalysePA_Liste;
+  mProbenAnalysePA_Ptr: TProbenAnalysePA;
+  I, mIndex: Integer;
 begin
   TryStrToInt64(getPI_Nr,mPI64);
   TryStrToInt64(TPruefsatz.StaticGetPB(aProbePruefauftrag.PBDat,aProbePruefauftrag.PBLfd),mPB64);
 
-  aProbenAnalysenListe.Add(TProbenAnalysePA.Create( aProbePruefauftrag.PaNr,
-                                                    mPI64,
-                                                    aULfd,
-                                                    aProbePruefauftrag.Art,
-                                                    aKunde.Nummer
-                                                   ));
+  mSuchListe := TProbenAnalysePA_Liste.Create();
+  try
+    if aProbenAnalysenListe.FindAnalysePI_Ulfd(mPI64,aUlfd,mSuchListe)
+    then begin
+      for I := 0 to mSuchliste.Count - 1
+      do begin
+        mIndex := aProbenAnalysenListe.IndexOf(mSuchliste[i]);
+        if(mIndex > -1)
+        then begin
+          mProbenAnalysePA_Ptr := TProbenAnalysePA(aProbenAnalysenListe[mIndex]);
+          mProbenAnalysePA_Ptr.PA := aProbePruefauftrag.PaNr;
+        end;//if
+      end;//for
+    end
+    else aProbenAnalysenListe.Add(TProbenAnalysePA.Create( aProbePruefauftrag.PaNr,
+                                                           mPI64,
+                                                           aULfd,
+                                                           aProbePruefauftrag.Art,
+                                                           aKunde.Nummer
+                                                          ));
+  finally
+    mSuchListe.Free;
+  end;
+end;
+
+procedure TProbeEin.AddDelPA_ProbenAnalyse(aProbePruefauftrag: TPruefAuftrag; aULfd: Integer; aProbenAnalysenListe, aProbenAnalysenDelListe: TProbenAnalysePA_Liste);
+var
+  mPI64: Int64;
+  mSuchliste: TProbenAnalysePA_Liste;
+  mProbenAnalysePA_Ptr: TProbenAnalysePA;
+  I,mIndex: Integer;
+begin
+  TryStrToInt64(getPI_Nr,mPI64);
+
+  mSuchListe := TProbenAnalysePA_Liste.Create();
+  try
+    if aProbenAnalysenListe.FindAnalysePI_Ulfd(mPI64,aUlfd,mSuchListe)
+    then begin
+      for I := 0 to mSuchliste.Count - 1
+      do begin
+        mProbenAnalysePA_Ptr := TProbenAnalysePA(mSuchliste[i]);
+        aProbenAnalysenDelListe.Add(mProbenAnalysePA_Ptr);
+
+        mIndex := aProbenAnalysenListe.IndexOf(mProbenAnalysePA_Ptr);
+        if(mIndex > -1)
+        then aProbenAnalysenListe.Remove(mProbenAnalysePA_Ptr);
+
+
+//        aProbenAnalysenDelListe.Add(TProbenAnalysePA.Create( aProbePruefauftrag.PaNr,
+//                                                          mPI64,
+//                                                          aULfd,
+//                                                          mProbenAnalysePA_Ptr.AnalyseAsInt,
+//                                                          mProbenAnalysePA_Ptr.KundeNr
+//                                                         ));
+
+      end;//for
+    end;
+  finally
+    mSuchListe.Free;
+  end;
 end;
 
 procedure TProbeEin.Abbruch(Sender: TObject);
@@ -786,7 +846,6 @@ begin
     ProbenVz.GetTeilSatznrListe(st,8+6,ms);
 
     mEvalData:= TEvalData.Create;
-    fProbenAnalysePA_Liste.Clear;
     new(mPruefArr);
     try
       for h:=0 to (ms.Size div 4)-1 do
@@ -818,7 +877,7 @@ begin
               AddPA_ProbenAnalyse( KuSatz,
                                    Data.PruefAuftrag[mPruefSatz.LadisPruefsatz.ULfd],
                                    mPruefSatz.LadisPruefsatz.ULfd,
-                                   mEvalData.PA_ProbenAnalyseListe);
+                                   fProbenAnalysePA_Liste);
 
               b:=true;
             end;
@@ -865,7 +924,7 @@ begin
               AddPA_ProbenAnalyse( KuSatz,
                                    Data.PruefAuftrag[mPruefSatz.LadisPruefsatz.ULfd],
                                    mPruefSatz.LadisPruefsatz.ULfd,
-                                   mEvalData.PA_ProbenAnalyseListe);
+                                   fProbenAnalysePA_Liste);
               b:=true;
             end;
           end; //for
@@ -885,8 +944,11 @@ begin
     end;
     ms.Free;
 
-    if(mEvalData.PA_ProbenAnalyseListe.Count > 0)
-    then SendMessage(Application.MainFormHandle, cOnEvalDB_Call, Integer(mEvalData), 0);
+    if(fProbenAnalysePA_Liste.Count > 0)
+    then begin
+      mEvalData.PA_ProbenAnalyseListe.AddRange(fProbenAnalysePA_Liste.ToArray);
+      SendMessage(Application.MainFormHandle, cOnEvalDB_Call, Integer(mEvalData), 0);
+    end;
 
     if mProbenListe.Count = 0 then
     begin
@@ -1221,6 +1283,7 @@ begin
       then exit;
     end;
 
+  fProbenAnalyseDelPA_Liste.Clear;
   mEvalData := TEvalData.Create;
   try
     for j := mVon to mBis do
@@ -1250,7 +1313,10 @@ begin
             mPruefSatz.NachuntersuchNr := Data.PruefAuftrag[i].NachuntersuchNr;
             PruefVZ.DeleteStr(mPruefKey,sn);  // Schlüssel wegnehmen
             mEvalData.LoeschPruefsatzListe.Add(mPruefSatz);
-
+            AddDelPA_ProbenAnalyse(Data.PruefAuftrag[i],
+                                   i,
+                                   fProbenAnalysePA_Liste,
+                                   fProbenAnalyseDelPA_Liste);
             // Prüfen, ob die Ergebnis-Fenster geöffnet sind
             for f := 0 to Screen.FormCount-1
             do begin
@@ -1302,10 +1368,12 @@ begin
     Load;
 
     GetKunde(Data.KundenNummer0, mKuSatz);
+    mEvalData.PA_DelProbenAnalyseListe := fProbenAnalyseDelPA_Liste;
     mEvalData.Probe.LadisProbe := Data;
     mEvalData.Probe.KundenListe.Add(TKunde.Create(mKuSatz));
     SendMessage(Application.MainFormHandle, cOnEvalDB_Call, Integer(mEvalData), 0);
   finally
+    fProbenAnalyseDelPA_Liste.Clear;
     mEvalData.Free;
   end;
 
@@ -5399,7 +5467,9 @@ end;
 
 procedure TProbeEin.FormDestroy(Sender: TObject);
 begin
+  fProbeManager.Free;
   fProbenAnalysePA_Liste.Free;
+  fProbenAnalyseDelPA_Liste.Free;
   fKundenToCsvPB.Free;
 end;
 
@@ -5706,6 +5776,7 @@ begin
 
   fKundenToCsvPB:= TStringListEx.Create;
   fSyncData:= TSyncData.Create(self);
+  fProbeManager:= TProbeManager.Create;
   fProbenAnalysenListe := TProbenAnalysenListe.Create;
   fCmpProbenAnalysenListe := TProbenAnalysenListe.Create;
   CheckOnActivate := true;
@@ -9845,6 +9916,7 @@ begin
   fC13data:= TC13data.Create(self);
   fNMRdata:= TNMR_Data.Create(self);
   fProbenAnalysePA_Liste := TProbenAnalysePA_Liste.Create;
+  fProbenAnalyseDelPA_Liste := TProbenAnalysePA_Liste.Create;
 
   AktPnr:=Pnr;
   AktDat:=Dat;
@@ -10231,6 +10303,8 @@ begin
                                         true, // aResetChangeStatus
                                         0   //aUlfd
                                         );
+
+    fProbeManager.FuellePA(fProbenAnalysePA_Liste, prpPI_Nr);
 
 //    fSyncData.GenehmigungPruefAuftraege(snr,
 //                                        ArchivMj,

@@ -268,7 +268,7 @@ type
     procedure DoEvalProbe;
     procedure DoEvalPruefSatz;
     procedure FuelleBarcode(aBarCode: TBarcode);
-    procedure FuellePA_ProbenAnalyseListe(aProbenAnalysenListePA: TProbenAnalysePA_Liste);
+    procedure FuellePA_ProbenAnalyseListe(aQuelle, aZiel: TProbenAnalysePA_Liste);
     property EvalDataList: TEvalDataList read fEvalDataList;
     property PbVersandListe: TPbVersandListe read fPbVersandListe write fPbVersandListe;
     property PbVersandManager: TPbVersandManager read fPbVersandManager;
@@ -1453,7 +1453,7 @@ begin
 { TODO : DoProbenAnalysenPA
   Funktioniert noch nicht
 }
-exit;
+//exit;
 
   mPA_ProbenanalyseListe:= TProbenAnalysePA_Liste.Create;
   mPA_DelProbenanalysenListe:= TProbenAnalysePA_Liste.Create;
@@ -1475,10 +1475,11 @@ exit;
                                     // fPA_RueckstellListe wird in der Routine evtl. neu gefüllt
                                     fPA_RueckstellListe,
                                     fBenutzernr);
-    SendMessage(fArbeitsEvalData.MessageWinPA,
-                cPA_ProbenAnalysen,
-                Integer(mPA_ProbenAnalyseListe),
-                0);
+{ TODO : SendMessage(fArbeitsEvalData.MessageWinPA, }
+//    SendMessage(fArbeitsEvalData.MessageWinPA,
+//                cPA_ProbenAnalysen,
+//                Integer(mPA_ProbenAnalyseListe),
+//                0);
   finally
     mPA_DelProbenanalysenListe.Clear;
     mPA_ProbenanalyseListe.Free;
@@ -2099,16 +2100,17 @@ begin
   fBarCode := aBarCode.Copy;
 end;
 
-procedure TEvalDB.FuellePA_ProbenAnalyseListe(aProbenAnalysenListePA: TProbenAnalysePA_Liste);
+procedure TEvalDB.FuellePA_ProbenAnalyseListe(aQuelle, aZiel: TProbenAnalysePA_Liste);
 var
   i : Integer;
 begin
-  if not Assigned(aProbenAnalysenListePA)
+  if not Assigned(aQuelle)
+  or not Assigned(aZiel)
   then exit;
 
-  for I := 0 to aProbenAnalysenListePA.count-1 do
-  begin
-  end;//for
+  aZiel.AddRange(aQuelle.ToArray);
+//  for I := 0 to aProbenAnalysenListePA.count-1
+//  do aProbenAnalysenListePA.Add(aProbenAnalysenListePA[i].Copy);
 end;
 
 procedure TEvalDB.FuellePruefsatzliste(aQuellListe: TStringList);
@@ -2129,30 +2131,33 @@ begin
 end;
 
 procedure TEvalDB.FuellePruefsatzlisteEx(aPruefSatzListe: TPruefsatzListe);
-var
-  i : integer;
+//var
+//  i : integer;
 begin
   if not Assigned(aPruefSatzListe)
   then exit;
 
   fLock.Acquire;
   try
-    for i := 0 to aPruefSatzListe.Count-1
-    do fPruefsatzListeEx.Add(aPruefSatzListe[i].Copy);
+    fPruefsatzListeEx.AddRange(aPruefSatzListe.ToArray);
+//    for i := 0 to aPruefSatzListe.Count-1
+//    do fPruefsatzListeEx.Add(aPruefSatzListe[i].Copy);
   finally
     fLock.Release;
   end;
 end;
 
 procedure TEvalDB.FuelleVersandListe(aVersandList: TPbVersandListe);
-var
-  i: integer;
+//var
+//  i: integer;
 begin
   if not Assigned(aVersandList)
   then exit;
 
-  for I := 0 to aVersandList.Count - 1
-  do PbVersandListe.Add(aVersandList[i].Copy);
+  PbVersandListe.AddRange(aVersandList.toArray);
+
+//  for I := 0 to aVersandList.Count - 1
+//  do PbVersandListe.Add(aVersandList[i].Copy);
 end;
 
 class function TEvalDB.GetPI(aProbe: ProbenType): string;
@@ -2669,8 +2674,8 @@ begin
     FuellePruefsatzliste(aEvalData.PruefListe);
     FuellePruefsatzlisteEx(aEvalData.PruefsatzListe);
     FuelleVersandListe(aEvalData.PbVersandListe);
-//    fPA_ProbenAnalyseListe.AddRange(aEvalData.PA_ProbenAnalyseListe.ToArray);
-//    fPA_DelProbenAnalyseListe.AddRange(aEvalData.PA_DelProbenAnalyseListe.ToArray);
+    FuellePA_ProbenAnalyseListe(aEvalData.PA_ProbenAnalyseListe, fPA_ProbenAnalyseListe);
+    FuellePA_ProbenAnalyseListe(aEvalData.PA_DelProbenAnalyseListe, fPA_DelProbenAnalyseListe);
     FuelleBarcode(aEvalData.Barcode);
   finally
     fLock.Release;

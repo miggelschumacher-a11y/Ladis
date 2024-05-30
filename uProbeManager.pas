@@ -927,7 +927,6 @@ var
   mPaListe: TStringlist;
 begin
 { TODO : TProbeManager.DoProbenAnalysenPA }
-exit;
   mPaListe:= TStringlist.Create;
   try
     mPaListe.Sorted := true;
