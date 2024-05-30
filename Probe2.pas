@@ -383,7 +383,6 @@ type
       fC13data: TC13data;
       fNMRdata: TNMR_Data;
       fBarCodeID: integer;
-      fBarcodeList: TBarcodeList;
       fProbenAnalysePA_Liste: TProbenAnalysePA_Liste;
     const
       cGridErgebnis_LfdNr = 0;
@@ -3929,16 +3928,14 @@ var
   mBarCode: TBarcode;
 begin
   SetBarcode(TfrxBarcodeType(cmbBarCode.ItemIndex));
+  mEvalData:= TEvalData.Create;
   mBarCode:= TBarcode.Create;
-  mEvalData := TEvalData.Create;
   try
-    fBarcodeList.Clear;
     mBarCode.DruckTyp := TBarcodeDruckTyp.Etikett;
     mBarCode.Name := cmbBarCode.Text;
     mBarCode.PcName := SysInfo.Computername;
     mBarCode.ID := fBarCodeID;
-    fBarcodeList.Add(mBarCode);
-    mEvalData.BarcodeList.AddRange(fBarcodeList.ToArray);
+    mEvalData.Barcode := mBarCode.Copy;
     SendMessage(Application.MainFormHandle, cOnEvalDB_Call, Integer(mEvalData), 0);
   finally
     mBarCode.Free;
@@ -5403,7 +5400,6 @@ end;
 procedure TProbeEin.FormDestroy(Sender: TObject);
 begin
   fProbenAnalysePA_Liste.Free;
-  fBarcodeList.Free;
   fKundenToCsvPB.Free;
 end;
 
@@ -9848,7 +9844,6 @@ var i,j : integer;
 begin
   fC13data:= TC13data.Create(self);
   fNMRdata:= TNMR_Data.Create(self);
-  fBarcodeList:= TBarcodeList.Create;
   fProbenAnalysePA_Liste := TProbenAnalysePA_Liste.Create;
 
   AktPnr:=Pnr;
@@ -11461,6 +11456,7 @@ end;
 {s.d.g.}
 
 end.
+
 
 
 

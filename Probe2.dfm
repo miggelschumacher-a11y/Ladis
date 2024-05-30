@@ -5,7 +5,7 @@
   BorderStyle = bsSingle
   Caption = 'Probeneingang PI-Nummer / Kunde'
   ClientHeight = 619
-  ClientWidth = 1235
+  ClientWidth = 1283
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText
@@ -202,7 +202,7 @@
   object StatusZeile: TStatusBar
     Left = 0
     Top = 600
-    Width = 1235
+    Width = 1283
     Height = 19
     Panels = <
       item
@@ -215,7 +215,7 @@
         Width = 50
       end>
     SizeGrip = False
-    ExplicitWidth = 1285
+    ExplicitWidth = 1235
   end
   object OkButton: TButton
     Left = 989
@@ -1113,20 +1113,19 @@
   object GroupBox2: TGroupBox
     Left = 1116
     Top = 160
-    Width = 112
+    Width = 159
     Height = 145
     Caption = 'Label drucken'
     TabOrder = 27
     object Label20: TLabel
-      Left = 13
+      Left = 7
       Top = 104
       Width = 40
       Height = 13
       Caption = 'Barcode'
-      Visible = False
     end
     object EtikettDruckenButton: TButton
-      Left = 12
+      Left = 6
       Top = 73
       Width = 90
       Height = 25
@@ -1136,7 +1135,7 @@
       OnClick = EtikettDruckenButtonClick
     end
     object pnlLabel: TPanel
-      Left = 50
+      Left = 44
       Top = 26
       Width = 12
       Height = 9
@@ -1145,7 +1144,7 @@
       TabOrder = 1
     end
     object TxtNrLabelDruck: TEdit
-      Left = 13
+      Left = 7
       Top = 20
       Width = 22
       Height = 21
@@ -1158,7 +1157,7 @@
       TextHint = 'Anzahl Label'
     end
     object btnEtikettLokal: TButton
-      Left = 12
+      Left = 6
       Top = 47
       Width = 90
       Height = 25
@@ -1203,12 +1202,11 @@
     TabOrder = 30
   end
   object cmbBarCode: TJvComboBox
-    Left = 1129
+    Left = 1123
     Top = 277
     Width = 143
     Height = 21
     TabOrder = 31
-    Visible = False
     OnExit = cmbBarCodeExit
   end
   object ErgebnisPopup: TPopupMenu
