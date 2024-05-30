@@ -6784,14 +6784,10 @@ begin
                   if Data.PruefAuftrag[nr].TerminZeit > 0
                     then st:=st+'  '+ZeitStri(Data.PruefAuftrag[nr].TerminZeit);
                 end;
+
             i:=42;
-            while GetArialTextLen(i,1,0,0,st)>6.2 do i:=i-1;
-            if i<42 then SetSchrift(i,0,0,'');
-            // MS 24.04.2020
-            // Das Ergebnis auf dem Probenbegleitschein kann nicht mehrzeilig gedruckt werden,
-            // weil auf dem Formular Daten für Docuware an bestimmten Stellen hinterlegt sind.
- //           PrintErgebnis(st, y, i);
-            PrintXY(2,y,st);
+            PrintErgebnis(st, y, i);
+ //           PrintXY(2,y,st);
             if i<42 then SetSchrift(42,0,0,'');
             y:=y+1;
            end;
