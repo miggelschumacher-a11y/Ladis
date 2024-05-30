@@ -4440,6 +4440,7 @@ var sn : integer;
     //-----------
     procedure FaktuRecordLock();
     begin
+      exit;
       if (sn> 0)
       then begin
         if not NetzIO.NetLock(fFaktu,sn,0) // 0 -> Keine Job-Nr
@@ -4465,7 +4466,7 @@ begin
             try
               InsertIntegerSatz(fFaktu,PaNr,sn);
               FaktuVz.InsertInt(PaNr,sn);
-              FaktuRecordLock();
+//              FaktuRecordLock();
             finally
 
     //          FaktuVz.UnLock;
