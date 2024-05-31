@@ -476,7 +476,7 @@ type
     function XmlDatenCheck(const aDatei: string; aPbListe: TStringList): Boolean;
     function IsDateiInListe(const aDatei: string): Boolean;
     procedure DurchsuchenAbbrechen(Sender: TObject);
-    procedure VersandSpeichern;
+    procedure VersandSpeichern(aMsgWin: THandle);
     procedure PrepAbschlussDaten(aStatus: TPbVersandStatus; aCheckGenehmigt: Boolean = false);
     {{
     Es gibt in der DB die View �PbVersand_V�, in der die Daten mit einem Versand-Status gespeichert
@@ -5199,7 +5199,7 @@ begin
     end;
 end;
 
-procedure TPbVersandManager.VersandSpeichern;
+procedure TPbVersandManager.VersandSpeichern(aMsgWin: THandle);
 var
   mDummy: TDru;
   mArchivList: TStringList;
@@ -5365,7 +5365,10 @@ begin
           // In Ladis abschliessen
           if mPruefsatzGefunden
           then begin
-            Calls.PbAbschliessen(cxPB + mPB, mDummy);
+            Calls.PbAbschliessen(cxPB + mPB,
+                                 mDummy, // Drucker
+                                 aMsgWin
+                                 );
             mPruefsatzGefunden := TPruefSatz.StaticLoadPruefsatz(mPruefKey, mPruefSatz);
           end
           else begin

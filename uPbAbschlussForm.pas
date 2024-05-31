@@ -22,6 +22,7 @@ type
   private
     fVersandManager: TPbVersandManager;
     fVersandStatus: TPbVersandStatus;
+    procedure onProbenAnalyseAbschluss(var Msg : TMessage); message cProbenAnalyseAbschluss;
   public
     constructor Create(aOwner: TComponent; aVersandManager: TPbVersandManager);
     class procedure StaticShow(aOwner: TComponent; aVersandManager: TPbVersandManager; aStatus: TPbVersandStatus); static;
@@ -46,6 +47,11 @@ begin
   fVersandManager:= aVersandManager;
 end;
 
+procedure TPbAbschlussForm.onProbenAnalyseAbschluss(var Msg: TMessage);
+begin
+  LadisMessage(PChar(Msg.WParam));
+end;
+
 procedure TPbAbschlussForm.btnAbschlussClick(Sender: TObject);
 begin
   Enabled := false;
@@ -53,7 +59,7 @@ begin
     if (VersandStatus = TPbVersandStatus.pbvsNeu)
     then fVersandManager.Versenden
     else if (VersandStatus = TPbVersandStatus.pbvsVersendet)
-    then fVersandManager.VersandSpeichern;
+    then fVersandManager.VersandSpeichern(Handle);
   finally
     Enabled := true;
   end;
