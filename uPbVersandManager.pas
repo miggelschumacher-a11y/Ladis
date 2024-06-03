@@ -1549,7 +1549,8 @@ begin
 
         fVersandData.PbVersandListe.Add(TPbVersand.Create(
                                             VersandDatasetDB.FieldByName('KomplettDatei').AsString,
-                                            IntToStr(TPbVersand.StaticGetPB(VersandDatasetDB.FieldByName('PB').AsString)),//IntToStr(mPruefSatz.PruefberichtNr) + Trim(aPbVersion),
+                                            VersandDatasetDB.FieldByName('PB').AsString,
+                                            //IntToStr(TPbVersand.StaticGetPB(VersandDatasetDB.FieldByName('PB').AsString)),//IntToStr(mPruefSatz.PruefberichtNr) + Trim(aPbVersion),
                                             VersandDatasetDB.FieldByName('PI').AsLargeInt,
                                             VersandDatasetDB.FieldByName('AnalyseNr').AsString,
                                             VersandDatasetDB.FieldByName('AnalyseName').AsString,
@@ -2491,6 +2492,8 @@ begin
                                               TAutoCloseQuery.acqDoNotAutoCloseQuery)
         then mKundeNr := fPerformanceInfoData.qrInfoSatz.FieldByName('KundeNr').AsInteger;
       end;//if
+      SyncData.qrAuftraege.Close;
+      fProbeData.qrPruef.Close;
 
       if (mPiNummer = 0)
       then raise EPbVersandManager.CreateFmt('Datei "%s" --- Konnte keine PI-Nummern für PB%s finden!', [aDatei,IntToStr(mPbNummer)]);
@@ -4086,7 +4089,7 @@ begin
                                  TryStrToInt64(TProbe.Static_GetPI(aProbe.LadisProbe), mPI64);
                                  result :=  ProbeManager.IstGenehmigt(mPI64,
                                                                       aAnalyseDataset.FieldByname('Ulfd').AsInteger,
-                                                                      aAnalyseDataset.FieldByname('PB').AsString);
+                                                                      aAnalyseDataset.FieldByname('PBmitVersion').AsString);
                                  //aPI: int64; aUlfd: Integer; const aPB: string): Boolean;
 //                                 SyncData.GenehmigungPruefAuftraege(mLadisProbe,
 //                                                                    [TGenehmigungAenderStatus.genNichtGenehmigt,TGenehmigungAenderStatus.genGenehmigt],
