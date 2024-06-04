@@ -437,6 +437,7 @@ type
       fCmpProbenAnalysenListe: TProbenAnalysenListe;
       fSyncData: TSyncData;
       fProbeManager: TProbeManager;
+    procedure SelectRow(aRow: Integer);
     function CheckKundeToCsvList(aKundeNr: Integer):TExportParameterList;
     procedure EvalKundenXML;
     function CheckWirkstoff(aEvalData: TEvalData; aPruefsatz: PruefType; aWirkstoffListPDF: TDatenProbenAnalysePDF_List; aKunde: KundenType; aAnSatz: AnalyseType; aWirkstoffeEinbindeninPB: Boolean): Boolean;
@@ -777,6 +778,22 @@ procedure TProbeEin.Aktualisieren1Click(Sender: TObject);
 begin
   Load;
   Merk:=Data;
+end;
+
+procedure TProbeEin.SelectRow(aRow: Integer);
+var i : integer;
+    rect : TGridRect;
+begin
+  rect.Top:=1;
+  rect.Left:=1;
+  rect.Bottom:=0;
+  for i:=1 to MaxPruefAuftrag
+  do begin
+    if Data.PruefAuftrag[i].Art>0
+    then rect.Bottom:= i;
+  end;
+  rect.Right:= ErgebnisGrid.ColCount-1;
+  ErgebnisGrid.Selection := Rect;
 end;
 
 procedure TProbeEin.AlleButtonClick(Sender: TObject);
@@ -6813,8 +6830,12 @@ begin
       end;
 
   KuNr:=Data.KundenNummer0;
-  if Data.PruefAuftrag[von].FuerKunde=1 then KuNr:=Data.KundenNummer1;
-  if Data.PruefAuftrag[von].FuerKunde=2 then KuNr:=Data.KundenNummer2;
+
+  if Data.PruefAuftrag[von].FuerKunde=1
+  then KuNr:=Data.KundenNummer1;
+
+  if Data.PruefAuftrag[von].FuerKunde=2
+  then KuNr:=Data.KundenNummer2;
 
   FaktuAnlegen(nr,KuNr,Data.PIDat);  // bei Mehrfachkunden nur für den 1.Kunden anlegen
   PbAnlegen(Data.PiDat,Data.PiLfd);  // als ex. Datensatz garantieren
@@ -7354,7 +7375,11 @@ var i,j,k,m,z,nr,mx,sn,knr,VerbrauchbarePaNr : integer;
     PrSatz : PruefType;
     parr : array [1..MaxPruefAuftrag] of integer;  // Array von Nummern
     ms : TMemorystream;
+    // Der Index des ersten Prüfauftrages ohne PA
+    mKeinPA_Index: integer;
 begin
+  mKeinPA_Index := -1;
+
   if PaStl<>nil then PaStl.Clear;
   // hier die aktuelle PA-Nummer dieses Kunden für "heute" suchen.
   // eine PA-Nr wird für max. 1 Tag, dann aber für alle PBs dieses Kunden vergeben.
@@ -7372,13 +7397,21 @@ begin
       then
         begin
           Clear(Parr,Sizeof(Parr));
-          for i:=1 to MaxPruefAuftrag do Parr[i]:=-1;  // alle auf ungültig setzen
-          m:=0; NeuFlag:=false;
+
+          for i:=1 to MaxPruefAuftrag
+          do Parr[i]:=-1;  // alle auf ungültig setzen
+
+          m:=0;
+          NeuFlag:=false;
           for i:=1 to MaxPruefAuftrag do
           begin
             if (Data.PruefAuftrag[i].Art>0) and
                (Data.PruefAuftrag[i].FuerKunde=k) then
             begin
+              if((mKeinPA_Index = -1)
+              and(Data.PruefAuftrag[i].PaNr <= 0))
+              then mKeinPA_Index := i;
+
               PrSatz.PaNr:=Data.PruefAuftrag[i].PaNr;
               //
               if (PrSatz.PaNr<0) or (PrSatz.Status=3)
@@ -7391,17 +7424,20 @@ begin
                   ok:=false;
                   for j:=1 to m do
                   begin
-                    if MerkArr[j]=PrSatz.PaNr then ok:=true;
+                    if MerkArr[j]=PrSatz.PaNr
+                    then ok:=true;
                   end;
                   if ok=false then
                   begin
-                    m:=m+1; MerkArr[m]:=PrSatz.PaNr;
+                    m:=m+1;
+                    MerkArr[m]:=PrSatz.PaNr;
                   end;
                 end
                 else
                 begin
                   Parr[i]:=0;    // muss belegt werden
-                  if Data.Abgeschlossen=0 then NeuFlag:=true;  // nur bei lfd.Proben neu belegen
+                  if Data.Abgeschlossen=0
+                  then NeuFlag:=true;  // nur bei lfd.Proben neu belegen
                 end;
               end;
               //
@@ -7416,60 +7452,63 @@ begin
             then         // eine PA-Nr muss eingetragen werden
               begin
                 VerbrauchbarePaNr:=0;
-                for i:=1 to m do
-                  begin
-                    sn:=FaktuVz.ReadInt(MerkArr[i]);   // ist eine von den bekannten Pa noch frei?
-                    if sn>0
-                      then
-                        begin
-                          fSeek(fFaktu,sn);
-                          fRead(fFaktu,FaSatz);
-                          if (FaSatz.KuNr=knr) and          // Eintrag für diesen Kunden
-                             (FaSatz.PiDat=Data.PIDat) and  // nur am selben Tag möglich
-                             (FaSatz.FaktuDat=0) and        // noch erweiterbar, kann hier hinzufügen
-                             (FaSatz.Erweiterbar=0)         //ES 22.11.11 noch erweiterbar
-                            then
-                              begin
-                                VerbrauchbarePaNr:=FaSatz.PaNr;
-                              end;
-                        end;
-                  end;
+                for i:=1 to m
+                do begin
+                  sn:=FaktuVz.ReadInt(MerkArr[i]);   // ist eine von den bekannten Pa noch frei?
+                  if sn>0
+                  then begin
+                    fSeek(fFaktu,sn);
+                    fRead(fFaktu,FaSatz);
+                    if (FaSatz.KuNr=knr) and          // Eintrag für diesen Kunden
+                       (FaSatz.PiDat=Data.PIDat) and  // nur am selben Tag möglich
+                       (FaSatz.FaktuDat=0) and        // noch erweiterbar, kann hier hinzufügen
+                       (FaSatz.Erweiterbar=0)         //ES 22.11.11 noch erweiterbar
+                    then begin
+                      VerbrauchbarePaNr:=FaSatz.PaNr;
+                    end; //if
+                  end;//if
+                end; //for
+
                 if VerbrauchbarePaNr=0
                   then
                     begin
-                      ms:=TMemoryStream.Create;
-                      FaktuVz.GetSatznrListe(ms);
-                      z:=0;
-                      mx:=ms.Size div 4;
-                      for i:=mx-1 downto 0 do
-                        begin
-                          ms.Position:=i*4;
-                          ms.Read(sn,4);
-                          fSeek(fFaktu,sn);
-                          fRead(fFaktu,FaSatz);
-                          if (FaSatz.KuNr=knr) and          // Eintrag für diesen Kunden
-                             (FaSatz.PiDat=Data.PIDat) and  // nur am selben Tag möglich
-                             (FaSatz.FaktuDat=0) and        // noch erweiterbar, kann hier hinzufügen
-                             (FaSatz.Erweiterbar=0)         //ES 22.11.11 noch erweiterbar
-                            then
-                              begin
-                                VerbrauchbarePaNr:=FaSatz.PaNr;
-                                m:=m+1; MerkArr[m]:=VerbrauchbarePaNr; // muss auch gedruckt werden
-                                z:=0;
-                              end
-                            else
-                              if FaSatz.PiDat<Data.PiDat
-                                then
-                                  begin
-                                    if FaSatz.PaDat>=Data.PiDat  // erstellt am... vergleichen
-                                      then z:=0;
-                                    z:=z+1;   // ergänzt 20.12.2006, WDs und NUs können alte PAs erzeugen
-                                    if z>40   // min. 40 alte PAs gefunden= alle Nachberechnungen erl.
-                                      then break;   // es gibt keine verbrauchbare PaNr von heute
-                                  end
-                                else z:=0;   // Zähler wieder auf 0
-                        end;
-                      ms.Free;
+                      if(mKeinPA_Index = -1)
+                      then begin
+                        ms:=TMemoryStream.Create;
+                        FaktuVz.GetSatznrListe(ms);
+                        z:=0;
+                        mx:=ms.Size div 4;
+                        for i:=mx-1 downto 0 do
+                          begin
+                            ms.Position:=i*4;
+                            ms.Read(sn,4);
+                            fSeek(fFaktu,sn);
+                            fRead(fFaktu,FaSatz);
+                            if (FaSatz.KuNr=knr) and          // Eintrag für diesen Kunden
+                               (FaSatz.PiDat=Data.PIDat) and  // nur am selben Tag möglich
+                               (FaSatz.FaktuDat=0) and        // noch erweiterbar, kann hier hinzufügen
+                               (FaSatz.Erweiterbar=0)         //ES 22.11.11 noch erweiterbar
+                              then
+                                begin
+                                  VerbrauchbarePaNr:=FaSatz.PaNr;
+                                  m:=m+1;
+                                  MerkArr[m]:=VerbrauchbarePaNr; // muss auch gedruckt werden
+                                  z:=0;
+                                end
+                              else
+                                if FaSatz.PiDat<Data.PiDat
+                                  then
+                                    begin
+                                      if FaSatz.PaDat>=Data.PiDat  // erstellt am... vergleichen
+                                        then z:=0;
+                                      z:=z+1;   // ergänzt 20.12.2006, WDs und NUs können alte PAs erzeugen
+                                      if z>40   // min. 40 alte PAs gefunden= alle Nachberechnungen erl.
+                                        then break;   // es gibt keine verbrauchbare PaNr von heute
+                                    end
+                                  else z:=0;   // Zähler wieder auf 0
+                          end;
+                        ms.Free;
+                      end;//for
                     end;
                   // falls bereits etwas für diesen Tag gedruckt wurde und erweiterbar ist,
                   // dann steht die PaNr in nr und läßt sich bei allen offenen Punkten eintragen.

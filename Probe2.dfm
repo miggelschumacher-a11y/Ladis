@@ -5,7 +5,7 @@
   BorderStyle = bsSingle
   Caption = 'Probeneingang PI-Nummer / Kunde'
   ClientHeight = 619
-  ClientWidth = 1232
+  ClientWidth = 1275
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText
@@ -202,7 +202,7 @@
   object StatusZeile: TStatusBar
     Left = 0
     Top = 600
-    Width = 1232
+    Width = 1275
     Height = 19
     Panels = <
       item
@@ -215,7 +215,7 @@
         Width = 50
       end>
     SizeGrip = False
-    ExplicitWidth = 1235
+    ExplicitWidth = 1232
   end
   object OkButton: TButton
     Left = 989
@@ -1113,7 +1113,7 @@
   object GroupBox2: TGroupBox
     Left = 1116
     Top = 160
-    Width = 108
+    Width = 156
     Height = 145
     Caption = 'Label drucken'
     TabOrder = 27
@@ -1123,7 +1123,6 @@
       Width = 40
       Height = 13
       Caption = 'Barcode'
-      Visible = False
     end
     object EtikettDruckenButton: TButton
       Left = 6
@@ -1208,7 +1207,6 @@
     Width = 143
     Height = 21
     TabOrder = 31
-    Visible = False
     OnExit = cmbBarCodeExit
   end
   object ErgebnisPopup: TPopupMenu

@@ -725,12 +725,10 @@
 			</DCCReference>
 			<DCCReference Include="uPA_Info.pas">
 				<Form>PA_InfoForm</Form>
-				<FormType>dfm</FormType>
 			</DCCReference>
 			<DCCReference Include="uLafaktuTyp.pas"/>
 			<DCCReference Include="uFaktuTypeDB.pas">
 				<Form>FaktuTypeData</Form>
-				<FormType>dfm</FormType>
 				<DesignClass>TDataModule</DesignClass>
 			</DCCReference>
 			<DCCReference Include="uProbeManager.pas"/>
