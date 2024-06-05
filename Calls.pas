@@ -9524,7 +9524,7 @@ begin
         mFehlerList.Add(Format('Konnte keinen Datensatz mit der PB-Nr: %s finden.',[Pbtxt]));
         mFehlerList.Add('');
         mFehlerList.Add('Hinweis für die IT!');
-        mFehlerList.Add('Diese Meldung kommt aus der procdure PbAbschliessen');
+        mFehlerList.Add('Diese Meldung kommt aus der procedure PbAbschliessen');
         SendMessage(aMsgWin,
                     cProbenAnalyseAbschluss,
                     Integer(PChar(mFehlerList.Text)),
@@ -9550,7 +9550,7 @@ begin
       mFehlerList.Add(Format('Konnte keine Proben-Analyse mit der PB-Nr: %s finden.',[Pbtxt]));
       mFehlerList.Add('');
       mFehlerList.Add('Hinweis für die IT!');
-      mFehlerList.Add('Diese Meldung kommt aus der procdure PbAbschliessen');
+      mFehlerList.Add('Diese Meldung kommt aus der procedure PbAbschliessen');
       SendMessage(aMsgWin,
                   cProbenAnalyseAbschluss,
                   Integer(PChar(mFehlerList.Text)),
