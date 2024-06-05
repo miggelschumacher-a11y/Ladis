@@ -26,6 +26,7 @@ type
     function GetExportEigeneFeldnamen: Boolean;
     function GetCsvExport: TExportKategorie;
     function GetKundenZusatzTabelle: TDataset;
+    function GetHoneytraceExport: TExportKategorie;
   protected
     procedure Init; override;
   public
@@ -51,6 +52,7 @@ type
     property ExportEigeneFeldnamen: Boolean read GetExportEigeneFeldnamen;
     property CsvExport: TExportKategorie read GetCsvExport;
     property KundenZusatzTabelle: TDataset read GetKundenZusatzTabelle;
+    property HoneytraceExport: TExportKategorie read GetHoneytraceExport;
   end;
 
 
@@ -91,6 +93,11 @@ begin
    result := (fKundeSelectQuery.FieldByName('ExportEigeneFeldnamen').AsInteger = 1);
 end;
 
+function TKundeEx.GetHoneytraceExport: TExportKategorie;
+begin
+  result := TExportKategorie(fKundeSelectQuery.FieldByName('Honeytrace').AsInteger);
+end;
+
 function TKundeEx.GetKundenZusatzTabelle: TDataset;
 begin
   result := fKundeSelectQuery;
@@ -114,7 +121,8 @@ begin
   fKundeSelectSql.Add(',AnalyseNameInPbDateiname');
   // MS 24.01.2024
   fKundeSelectSql.Add(',CsvExport');
-
+  // MS 05.06.2024
+  fKundeSelectSql.Add(',Honeytrace');
   fKundeSelectSql.Add('FROM Kunde_V');
   fKundeSelectSql.Add('where 1=1');
 end;

@@ -48,6 +48,8 @@ type
     function GetParameterNo: string; stdcall;
     procedure SetParameterName(const Value: string); stdcall;
     procedure SetParameterNo(const Value: string); stdcall;
+    function GetGesamtErgebnis: Integer; stdcall;
+    procedure SetGesamtErgebnis(Value: Integer); stdcall;
     property BezeichnungD: string read GetBezeichnungD write SetBezeichnungD;
     property Einheit: string read GetEinheit write SetEinheit;
     property Hochzahl: string read GetHochzahl write SetHochzahl;
@@ -68,6 +70,7 @@ type
     property PbNummer: string read GetPbNummer write SetPbNummer;
     property ParameterName: string read GetParameterName write SetParameterName;
     property ParameterNo: string read GetParameterNo write SetParameterNo;
+    property GesamtErgebnis: Integer read GetGesamtErgebnis write SetGesamtErgebnis;
   end;
 
   TExportParameter = class(TProbenAnalyse, IExportParameter)
@@ -93,6 +96,7 @@ type
     fParameterName: string;
     fParameterNo: string;
     fKundeNr: string;
+    fGesamtErgebnis: Integer;
     function GetBezeichnungD: string; stdcall;
     function GetEinheit: string; stdcall;
     function GetHochzahl: string; stdcall;
@@ -123,6 +127,9 @@ type
     procedure SetParameterNo(const Value: string); stdcall;
     procedure SetBezeichnungD(const Value: string); stdcall;
     procedure SetDescription(const Value: string); stdcall;
+    function GetKundeNr: string; stdcall;
+    function GetGesamtErgebnis: Integer; stdcall;
+    procedure SetGesamtErgebnis(Value: Integer); stdcall;
   protected
     procedure SetEinheit(const Value: string); stdcall;
     procedure SetHochzahl(const Value: string); stdcall;
@@ -135,7 +142,6 @@ type
     procedure SetWert(const Value: string); stdcall;
     procedure SetIdStr(const Value: string); stdcall;
   public
-    function GetKundeNr: string; stdcall;
     procedure SetKundeNr(const Value: string); stdcall;
     property BezeichnungD: string read GetBezeichnungD write SetBezeichnungD;
     property Einheit: string read GetEinheit write SetEinheit;
@@ -158,6 +164,7 @@ type
     property ParameterName: string read GetParameterName write SetParameterName;
     property ParameterNo: string read GetParameterNo write SetParameterNo;
     property KundeNr: string read GetKundeNr write SetKundeNr;
+    property GesamtErgebnis: Integer read GetGesamtErgebnis write SetGesamtErgebnis;
   end;
 
   IExportParaList = interface(IInterface)
@@ -205,6 +212,11 @@ end;
 function TExportParameter.GetEinheit: string;
 begin
   result := fEinheit;
+end;
+
+function TExportParameter.GetGesamtErgebnis: Integer;
+begin
+  result := fGesamtErgebnis;
 end;
 
 function TExportParameter.GetHochzahl: string;
@@ -310,6 +322,11 @@ end;
 procedure TExportParameter.SetEinheit(const Value: string);
 begin
   fEinheit := Value;
+end;
+
+procedure TExportParameter.SetGesamtErgebnis(Value: Integer);
+begin
+  fGesamtErgebnis := Value;
 end;
 
 procedure TExportParameter.SetHochzahl(const Value: string);

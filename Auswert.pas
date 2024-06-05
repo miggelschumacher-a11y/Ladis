@@ -3340,12 +3340,18 @@ var
   mPB64 : Int64;
   // MS 23.01.2024
   mExportParameterList: TExportParameterList;
+  // MS 05.06.2024
+  mCsvExportParameterList: TExportParameterList;
+  // MS 05.06.2024
+  mHoneytraceExportParameterList: TExportParameterList;
   mExportParameter: IExportParameter;
   { TODO :
    Wird erstmal nicht gebraucht
   mExportEigeneFeldnamen: Boolean;
 }
+  mHoneytraceExport,
   mCsvExport: TExportKategorie;
+
 begin
   mOkNevis := false;
   mPBproPI_XML_Sammeln := false;
@@ -3373,6 +3379,9 @@ begin
   mMaxwertExists := false;
   mKundeEx:= TKundeEx.Create(Main.CurrentConString);
   mExportParameterList:= TExportParameterList.Create;
+  mCsvExportParameterList:=  TExportParameterList.Create;;
+  mHoneytraceExportParameterList:=  TExportParameterList.Create;
+
   mPbNrMitVersion := TPruefSatz.StaticGetPB(PSatz.PbDat,PSatz.PbLfd,PSatz.PbKorrNr);
   try
     TryStrToInt64(GetPiKey(PSatz.PbDat,PSatz.PbLfd),mPB64);
@@ -3534,6 +3543,7 @@ begin
           mExportEigeneFeldnamen := mKundeEx.ExportEigeneFeldnamen
           }
         mCsvExport := mKundeEx.CsvExport;
+        mHoneytraceExport := mKundeEx.HoneytraceExport;
 
         VerfahrenStl.Clear;
         PollenStl.Clear;
@@ -4917,21 +4927,52 @@ begin
           mExportParameter.AnalysisStart := DatumStri(PSatz.Beginn.Dat)+' '+ZeitStri(PSatz.Beginn.Zeit);
           mExportParameter.AnalysisEnd := DatumStri(PSatz.Ende.Dat)+' '+ZeitStri(PSatz.Ende.Zeit);
           mExportParameter.ClientOrder := Strip(PSatz.KundenAuftrag);
+          //PSatz.GesamtErgebnis
           mExportParameter.KundeNr := KuSatz.Nummer;
           mExportParameter.KundeName := Strip(KuSatz.Firma);
           mExportParameter.Analyse := IntToStr(AnSatz.Nummer);
           mExportParameter.AnalysisDescripton := Strip(AnSatz.Oberbegriff);
         end;//for
 
+        mHoneytraceExportParameterList.AddRange(mExportParameterList);
+        mCsvExportParameterList.AddRange(mExportParameterList);
+        mExportParameterList.Clear;
+
+        if (mHoneytraceExport in [TExportKategorie.EineDateiProPB,TExportKategorie.AllePBinEineDatei])
+        and (mHoneytraceExportParameterList.Count > 0)
+        then begin
+
+          if (mHoneytraceExport = TExportKategorie.EineDateiProPB)
+          then begin
+
+//            TExportPbCSV.StaticDoExport(mExportParameterList,
+//                                        TExportKategorie.EineDateiProPB);
+            mHoneytraceExportParameterList.Clear;
+          end
+          else begin
+            for x := 0 to Screen.FormCount-1
+            do begin
+              // Es muss gewartet werden, bis die Nachricht verarbeitet worden ist.
+              // Daher SendMessage verwenden!
+              // MS 05.06.2024
+              // Das Ziel von SendMessage ist "probe2.pas", denn dort läuft die Schleife,
+              // die die Routine, in der wir uns hier befinden, aufruft.
+              // Die Empfangs-Methode in "probe2.pas" sammelt die Daten.
+              SendMessage(Screen.Forms[x].Handle, cHoneytraceExport,Integer(mHoneytraceExportParameterList), Kusatz.Nummer);
+            end;
+          end;//if
+        end;//if
+
+
         if (mCsvExport in [TExportKategorie.EineDateiProPB,TExportKategorie.AllePBinEineDatei])
-        and (mExportParameterList.Count > 0)
+        and (mCsvExportParameterList.Count > 0)
         then begin
 
           if (mCsvExport = TExportKategorie.EineDateiProPB)
           then begin
-            TExportPbCSV.StaticDoExport(mExportParameterList,
+            TExportPbCSV.StaticDoExport(mCsvExportParameterList,
                                         TExportKategorie.EineDateiProPB);
-            mExportParameterList.Clear;
+            mCsvExportParameterList.Clear;
           end
           else begin
             for x := 0 to Screen.FormCount-1
@@ -4942,7 +4983,7 @@ begin
               // Das Ziel von SendMessage ist "probe2.pas", denn dort läuft die Schleife,
               // die die Routine, in der wir uns hier befinden, aufruft.
               // Die Empfangs-Methode in "probe2.pas" sammelt die Daten.
-              SendMessage(Screen.Forms[x].Handle, cCsvExport,Integer(mExportParameterList), Kusatz.Nummer);
+              SendMessage(Screen.Forms[x].Handle, cCsvExport,Integer(mCsvExportParameterList), Kusatz.Nummer);
             end;
           end;//if
         end;//if
@@ -5333,6 +5374,12 @@ begin
 
     if Assigned(mExportParameterList) then
       mExportParameterList.Free;
+
+    if Assigned(mCsvExportParameterList)
+    then mCsvExportParameterList.Free;
+
+    if Assigned(mHoneytraceExportParameterList)
+    then mHoneytraceExportParameterList.Free;
 
     if Assigned(mSammelPB) then
     begin
