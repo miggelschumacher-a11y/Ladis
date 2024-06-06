@@ -215,7 +215,6 @@
         Width = 50
       end>
     SizeGrip = False
-    ExplicitWidth = 1232
   end
   object OkButton: TButton
     Left = 989
@@ -280,7 +279,7 @@
   end
   object WeitereProbeButton: TButton
     Left = 1116
-    Top = 319
+    Top = 339
     Width = 90
     Height = 25
     Hint = 
@@ -293,7 +292,7 @@
   end
   object PruefDatenButton: TButton
     Left = 1116
-    Top = 497
+    Top = 503
     Width = 90
     Height = 25
     Hint = 
@@ -342,7 +341,7 @@
   end
   object WeitereSerieButton: TButton
     Left = 1116
-    Top = 348
+    Top = 368
     Width = 90
     Height = 27
     Hint = 
@@ -364,7 +363,7 @@
   end
   object PAabschlAB: TButton
     Left = 1116
-    Top = 380
+    Top = 400
     Width = 90
     Height = 27
     Hint = 'PA Abschlie'#223'en und Auftragsbest'#228'tigung versenden'
@@ -1062,7 +1061,7 @@
   end
   object btnMibiProbenbegl: TButton
     Left = 1116
-    Top = 427
+    Top = 447
     Width = 90
     Height = 25
     Caption = 'Mibi Probenbegl'
@@ -1072,7 +1071,7 @@
   end
   object cbTatManuell: TCheckBox
     Left = 1124
-    Top = 408
+    Top = 428
     Width = 100
     Height = 17
     Caption = 'TAT manuell'
@@ -1081,7 +1080,7 @@
   end
   object MibiRefDatum: TEdit
     Left = 1116
-    Top = 451
+    Top = 471
     Width = 90
     Height = 21
     Hint = 'Ref.Datum f'#252'r Analyseanfang'
@@ -1114,7 +1113,7 @@
     Left = 1116
     Top = 160
     Width = 156
-    Height = 145
+    Height = 169
     Caption = 'Label drucken'
     TabOrder = 27
     object Label20: TLabel
@@ -1123,6 +1122,14 @@
       Width = 40
       Height = 13
       Caption = 'Barcode'
+    end
+    object Label22: TLabel
+      Left = 8
+      Top = 145
+      Width = 72
+      Height = 13
+      Caption = 'Barcode-Gr'#246#223'e'
+      Visible = False
     end
     object EtikettDruckenButton: TButton
       Left = 6
@@ -1165,6 +1172,18 @@
       Caption = '&Mein Drucker'
       TabOrder = 3
       OnClick = btnEtikettLokalClick
+    end
+    object edEtikettZoom: TJvMaskEdit
+      Left = 85
+      Top = 140
+      Width = 65
+      Height = 21
+      EditMask = '9,9;1;_'
+      MaxLength = 3
+      TabOrder = 4
+      Text = ' , '
+      Visible = False
+      OnExit = edEtikettBreiteExit
     end
   end
   object Charge3: TEdit
@@ -1378,7 +1397,7 @@
     PrintOptions.PrintOnSheet = 0
     PrintOptions.ShowDialog = False
     ReportOptions.CreateDate = 43789.418143321800000000
-    ReportOptions.LastChange = 43790.535772986110000000
+    ReportOptions.LastChange = 45448.600108923610000000
     ScriptLanguage = 'PascalScript'
     ScriptText.Strings = (
       'begin'
@@ -1398,14 +1417,14 @@
       Width = 1000.000000000000000000
     end
     object Page1: TfrxReportPage
-      PaperWidth = 24.000000000000000000
+      PaperWidth = 36.000000000000000000
       PaperHeight = 18.000000000000000000
       PaperSize = 256
       object BarCode4: TfrxBarCodeView
         Align = baCenter
-        Left = 3.034359999999999000
-        Top = 3.559060000000000000
-        Width = 84.640000000000000000
+        Left = 3.631540000000001000
+        Top = -0.220470000000000000
+        Width = 128.800000000000000000
         Height = 26.456666060000000000
         ShowHint = False
         BarType = bcCode_2_5_interleaved
@@ -1417,7 +1436,7 @@
         ShowText = False
         Text = '119111901590'
         WideBarRatio = 1.000000000000000000
-        Zoom = 0.920000000000000000
+        Zoom = 1.400000000000000000
         Font.Charset = DEFAULT_CHARSET
         Font.Color = clBlack
         Font.Height = -12

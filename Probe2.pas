@@ -84,7 +84,7 @@ uses
   fUniLabAuftrag,uUniLabCSV, dSyncDB, InfoText, uShowPDF, Druck1, uPDF, uPoaPara, uPB_XML,dKonfig,
   uKorrektur, dFTP, dHeristo, uAnHeristo, dNMR, frxClass, frxBarcode,frxbarcod,  Data.DB, Datasnap.DBClient, frxDBSet,
   uExportToExcel,uExportToExcelNevis, uEvalDB, uKundeEx, uPruefSatz, uProbe,uPollenanalyse,uBarcode,uProbenAnalysePA,
-  uProbenAnalyse, uProbenAnalysePDF,dC13, uExportCSV, uExportParameter, uStringlistEx, JvExStdCtrls, JvCombobox, JvDBCombobox, uProbeManager;
+  uProbenAnalyse, uProbenAnalysePDF,dC13, uExportCSV, uExportParameter, uStringlistEx, JvExStdCtrls, JvCombobox, JvDBCombobox, uProbeManager, JvEdit, Vcl.Mask, JvExMask, JvToolEdit, JvMaskEdit;
 
 
 type
@@ -258,6 +258,8 @@ type
       chbAutoXML3: TCheckBox;
       cmbBarCode: TJvComboBox;
     Label20: TLabel;
+    Label22: TLabel;
+    edEtikettZoom: TJvMaskEdit;
     procedure ErgebnisAnzeigeZeile(i:integer);
     procedure UnterauftragTerminBelegen(j:integer; AnSatz:AnalyseType);
     procedure Load;
@@ -364,6 +366,7 @@ type
     function FindPoaMeldeTyp(aMeldungTyp: TPollenanalyseSuchResult; aMeldungenPOA: array of TPollenanalyseSuchResult): Boolean;
     procedure FormDestroy(Sender: TObject);
     procedure cmbBarCodeExit(Sender: TObject);
+    procedure edEtikettBreiteExit(Sender: TObject);
   private
       FHeute: TTag;
       FOhneFrageLoeschen: Boolean;
@@ -437,6 +440,7 @@ type
       fCmpProbenAnalysenListe: TProbenAnalysenListe;
       fSyncData: TSyncData;
       fProbeManager: TProbeManager;
+      fBarcodeDesignWidth: Extended;
     procedure SelectRow(aRow: Integer);
     function CheckKundeToCsvList(aKundeNr: Integer):TExportParameterList;
     procedure EvalKundenXML;
@@ -479,6 +483,7 @@ type
     procedure CheckFormulare(aPruefsatz: PruefType; aKundeNr: integer);
     procedure DoCsvDatei(aKundeEx: TKundeEx = nil);
     procedure SetBarcode(aBarCode: TfrxBarcodeType);
+    procedure SetEtikettBreite(aZoom: Double);
   public
       MerkVereinbarungHwnd: Hwnd;
       ParentHandle: Hwnd;
@@ -4112,6 +4117,48 @@ begin
   end;//for
 end;
 
+procedure TProbeEin.SetEtikettBreite(aZoom: Double);
+var
+  I: Integer;
+  mReportPage: TfrxReportPage;
+  mBarcodeView: TfrxBarcodeView;
+  mBarcodeViewBreite: Extended;
+begin
+  mBarcodeViewBreite := 0;
+  for I := 0 to frxReport1.ComponentCount - 1
+  do begin
+    if (frxReport1.Components[i] is TfrxBarcodeView)
+    then begin
+      mBarcodeView := TfrxBarcodeView(frxReport1.Components[i]);
+      mBarcodeView.Zoom := aZoom;
+      mBarcodeView.Width := fBarcodeDesignWidth * aZoom;
+      mBarcodeViewBreite := mBarcodeView.Width;
+      break;
+    end;//if
+  end;//for
+
+  for I := 0 to frxReport1.ComponentCount - 1
+  do begin
+    if (frxReport1.Components[i] is TfrxReportPage)
+    then begin
+      mReportPage := TfrxReportPage(frxReport1.Components[i]);
+
+      if(mReportPage.Width - 0.2 < mBarcodeViewBreite)
+      then begin
+        while (mReportPage.Width - 0.2 < mBarcodeViewBreite)
+        do mReportPage.Width := mReportPage.Width + 0.1;
+      end
+      else if(mReportPage.Width > mBarcodeViewBreite + 0.2)
+      then begin
+        while (mReportPage.Width + 0.2 > mBarcodeViewBreite)
+        do mReportPage.Width := mReportPage.Width - 0.1;
+      end;
+
+      break;
+    end;
+  end;
+end;
+
 procedure TProbeEin.DoShowHint(Sender: TObject);
 begin
   StatusZeile.Panels[1].Text:=Application.Hint;
@@ -4273,6 +4320,11 @@ begin
     frxReport1.Print;
     Data.DruckKz:= data.DruckKz or $4;
     SaveButtonClick(Sender);
+end;
+
+procedure TProbeEin.edEtikettBreiteExit(Sender: TObject);
+begin
+  SetEtikettBreite(Valr(edEtikettZoom.Text));
 end;
 
 procedure TProbeEin.EingangAmExit(Sender: TObject);
@@ -7065,36 +7117,51 @@ end;
 
 procedure TProbeEin.OnAftershow(var Msg : TMessage);
 var
+  mReportCompCount: integer;
   j: TfrxBarcodeType;
+  p: TfrxReportPage;
   i,k: integer;
   mBarCodeName:string;
 begin
+
   cmbBarCode.Items.Clear;
   for j := Low(TfrxBarcodeType) to High(TfrxBarcodeType)
   do cmbBarCode.Items.Add(GetEnumName(TypeInfo(TfrxBarcodeType), ord(j)));
 
+  mReportCompCount := 0;
   for I := 0 to frxReport1.ComponentCount - 1
   do begin
-    if (frxReport1.Components[i] is TfrxBarCodeView)
+    if (frxReport1.Components[i] is TfrxReportPage)
     then begin
-       k := -1;
+      p := TfrxReportPage(frxReport1.Components[i]);
+      Inc(mReportCompCount);
+    end
+    else if (frxReport1.Components[i] is TfrxBarCodeView)
+    then begin
+      edEtikettZoom.Text := FormatFloat('#,0', TfrxBarCodeView(frxReport1.Components[i]).Zoom);
+      fBarcodeDesignWidth := TfrxBarCodeView(frxReport1.Components[i]).Width;
 
-       fBarCodeID := TKonfigData.StaticLadeBarCodePC(SysInfo.Computername,
-                                                     TBarcodeDruckTyp.Etikett,
-                                                     mBarCodeName);
+      k := -1;
 
-       if(fBarCodeID > 0)
-       then k := cmbBarCode.Items.IndexOf(Trim(mBarCodeName));
+      fBarCodeID := TKonfigData.StaticLadeBarCodePC(SysInfo.Computername,
+                                                    TBarcodeDruckTyp.Etikett,
+                                                    mBarCodeName);
 
-       if(k < 0)
-       then k := cmbBarCode.Items.IndexOf(GetEnumName(TypeInfo(TfrxBarcodeType),ord(TfrxBarCodeView(frxReport1.Components[i]).BarType)));
+      if(fBarCodeID > 0)
+      then k := cmbBarCode.Items.IndexOf(Trim(mBarCodeName));
 
-       if(k > -1)
-       then cmbBarCode.ItemIndex := k;
+      if(k < 0)
+      then k := cmbBarCode.Items.IndexOf(GetEnumName(TypeInfo(TfrxBarcodeType),ord(TfrxBarCodeView(frxReport1.Components[i]).BarType)));
 
-       break;
-    end;//for
-  end;//if
+      if(k > -1)
+      then cmbBarCode.ItemIndex := k;
+
+      Inc(mReportCompCount);
+    end;//if
+
+     if(mReportCompCount >= 2)
+     then break;
+  end;//for
 
 
   PruefeProbenbezeichnungen();
