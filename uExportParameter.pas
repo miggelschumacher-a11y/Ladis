@@ -50,6 +50,10 @@ type
     procedure SetParameterNo(const Value: string); stdcall;
     function GetGesamtErgebnis: Integer; stdcall;
     procedure SetGesamtErgebnis(Value: Integer); stdcall;
+    function GetProdukt: string; stdcall;
+    procedure SetProdukt(const Value: string); stdcall;
+    function GetLotNumber: string; stdcall;
+    procedure SetLotNumber(const Value: string); stdcall;
     property BezeichnungD: string read GetBezeichnungD write SetBezeichnungD;
     property Einheit: string read GetEinheit write SetEinheit;
     property Hochzahl: string read GetHochzahl write SetHochzahl;
@@ -71,6 +75,8 @@ type
     property ParameterName: string read GetParameterName write SetParameterName;
     property ParameterNo: string read GetParameterNo write SetParameterNo;
     property GesamtErgebnis: Integer read GetGesamtErgebnis write SetGesamtErgebnis;
+    property Produkt: string read GetProdukt write SetProdukt;
+    property LotNumber: string read GetLotNumber write SetLotNumber;
   end;
 
   TExportParameter = class(TProbenAnalyse, IExportParameter)
@@ -97,6 +103,8 @@ type
     fParameterNo: string;
     fKundeNr: string;
     fGesamtErgebnis: Integer;
+    fProdukt: string;
+    fLotNumber: string;
     function GetBezeichnungD: string; stdcall;
     function GetEinheit: string; stdcall;
     function GetHochzahl: string; stdcall;
@@ -130,6 +138,11 @@ type
     function GetKundeNr: string; stdcall;
     function GetGesamtErgebnis: Integer; stdcall;
     procedure SetGesamtErgebnis(Value: Integer); stdcall;
+    procedure SetKundeNr(const Value: string); stdcall;
+    function GetProdukt: string; stdcall;
+    procedure SetProdukt(const Value: string); stdcall;
+    function GetLotNumber: string; stdcall;
+    procedure SetLotNumber(const Value: string); stdcall;
   protected
     procedure SetEinheit(const Value: string); stdcall;
     procedure SetHochzahl(const Value: string); stdcall;
@@ -142,7 +155,6 @@ type
     procedure SetWert(const Value: string); stdcall;
     procedure SetIdStr(const Value: string); stdcall;
   public
-    procedure SetKundeNr(const Value: string); stdcall;
     property BezeichnungD: string read GetBezeichnungD write SetBezeichnungD;
     property Einheit: string read GetEinheit write SetEinheit;
     property Hochzahl: string read GetHochzahl write SetHochzahl;
@@ -165,6 +177,8 @@ type
     property ParameterNo: string read GetParameterNo write SetParameterNo;
     property KundeNr: string read GetKundeNr write SetKundeNr;
     property GesamtErgebnis: Integer read GetGesamtErgebnis write SetGesamtErgebnis;
+    property Produkt: string read GetProdukt write SetProdukt;
+    property LotNumber: string read GetLotNumber write SetLotNumber;
   end;
 
   IExportParaList = interface(IInterface)
@@ -234,6 +248,11 @@ begin
   result := fKundeNr;
 end;
 
+function TExportParameter.GetLotNumber: string;
+begin
+  result := fLotNumber;
+end;
+
 function TExportParameter.GetMaxWertGelbV: string;
 begin
   result := fMaxWertGelbV;
@@ -277,6 +296,11 @@ end;
 function TExportParameter.GetPbNummer: string;
 begin
   result := fPbNummer;
+end;
+
+function TExportParameter.GetProdukt: string;
+begin
+  result := fProdukt;
 end;
 
 function TExportParameter.GetSpec: string;
@@ -344,6 +368,11 @@ begin
   fKundeNr := Value;
 end;
 
+procedure TExportParameter.SetLotNumber(const Value: string);
+begin
+  fLotNumber := Value;
+end;
+
 procedure TExportParameter.SetMaxWertGelbV(const Value: string);
 begin
   fMaxWertGelbV := Value;
@@ -387,6 +416,11 @@ end;
 procedure TExportParameter.SetPbNummer(Value: string);
 begin
   fPbNummer := Value;
+end;
+
+procedure TExportParameter.SetProdukt(const Value: string);
+begin
+  fProdukt := Value;
 end;
 
 procedure TExportParameter.SetSpec(const Value: string);

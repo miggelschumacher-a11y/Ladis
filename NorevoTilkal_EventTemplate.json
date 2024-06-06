@@ -1,0 +1,68 @@
+[
+  {
+    "attributes": {
+      "urn:tilkal:platform:mda#acceptance": "###ANALYSIS_EVALUATION###",
+      "urn:tilkal:platform:mda#attachment": [
+        {
+          "hash": "###DOCUMENT_HASH###",
+          "id": "###DOCUMENT_ID###",
+          "name": "###LADIS_PINUMBER###-###PBNUMMER###.pdf",
+          "type": "application/pdf"
+        }
+      ]
+    },
+    "destinationList": [
+      {
+        "destination": "urn:tilkal:platform:id:sgln:loc:NOREVOGmbH.000.0"
+      }
+    ],
+    "eventTime": "###PBDATE###",
+    "eventTimeZoneOffset": "+02:00",
+    "id": "urn:tilkal:platform:TESTING:###LADIS_PINUMBER###-###PBNUMMER###",
+    "kind": "Biztransaction",
+    "quantityList": [
+      {
+        "epcClass": "urn:tilkal:platform:id:lgtin:class:no.###PRODUKT###.###LOTNUMBER###"
+      }
+    ],
+    "sourceList": [
+      {
+        "source": "urn:tilkal:platform:id:sgln:loc:intertek.0001"
+      }
+    ],
+    "type": "TESTING"
+  },
+  {
+    "action": "ADD",
+    "bizLocation": "urn:tilkal:platform:id:sgln:loc:intertek.0001",
+    "bizStep": "urn:epcglobal:cbv:bizstep:transforming",
+    "bizTransactionList": [
+      {
+        "bizTransaction": "urn:tilkal:platform:TESTING:###LADIS_PINUMBER###-###PBNUMMER###",
+        "type": "TESTING"
+      }
+    ],
+    "disposition": "urn:epcglobal:cbv:disp:active",
+    "eventTime": "###PBDATE###",
+    "eventTimeZoneOffset": "+02:00",
+    "eventType": "TransformationEvent",
+    "extensions": {
+      "comments": "Intertek-sample-test"
+    },
+    "inputQuantityList": [
+      {
+        "epcClass": "urn:tilkal:platform:id:lgtin:class:no.###PRODUKT###.###LOTNUMBER###",
+        "quantity": "###ANZAHL###",
+        "uom": "###EINHEIT###"
+      }
+    ],
+    "kind": "Event",
+    "outputQuantityList": [
+      {
+        "epcClass": "urn:tilkal:platform:id:lgtin:class:no.###PRODUKT###.###LOTNUMBER###",
+        "quantity": "###ANZAHL###",
+        "uom": "###EINHEIT###"
+      }
+    ]
+  }
+]

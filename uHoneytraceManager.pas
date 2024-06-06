@@ -25,7 +25,7 @@ type
 implementation
 
 uses
-    uExportParameter;
+  Sonstig,uExportParameter,uException, JclStrings,  IdHash, uConvertDatum;
 
 {
 ************************************************************************************************************************************************************************************************************************************************ TExportHoneytrace *************************************************************************************************************************************************************************************************************************************************
@@ -44,56 +44,64 @@ begin
 end;
 
 function TExportHoneytrace.MakeFile: string;
-const cDelimiter = ';';
 var
   I: Integer;
   mExportParameterPtr: IExportParameter;
   s: string;
-  mJsEintrag,
-  mHauptObject,
-  mJsAttributeObject,
-  mMDA_AttachmentObject: TlkJSONobject;
-  mHauptJsArray,
-  mMDA_AttachmentJsArray,
-  mDestinationJsArray,
-  mQuantityJsArray,
-  mSourceJsArray,
-  mBizTransactionJsArray,
-  mInputQuantityJsArray,
-  mOutputQuantitJsArray
-  : TlkJSONlist;
+  mIdHash32: TIdHash32;
+  //--------------
+  function AnalyseErgebnisOk(aErgebnis: integer):string;
+  begin
+    if(aErgebnis in [1,2])
+    then result := 'true'
+    else result := 'false';
+  end;
+  //--------------
+  function DoPbDatum(aPbDatum: string):string;
+  var
+    mDatum: TDateTime;
+  begin
+    if not TryStrToDateTime(aPbDatum,mDatum)
+    then ELadisException.Create('TExportHoneytrace.MakeFile'+#13#10+Format('PB-Datum %s ist ungültig!',[aPBDatum])+#13#10+'Bitte der IT melden!');
+
+    result := TConvertDatum.Static_DbDateToStr(mDatum);
+  end;
+  //--------------
 begin
   if (fExportParameterList.Count <= 0)
   then exit;
 
-  mHauptObject := TlkJSONobject.Create;
-  mHauptJsArray := TlkJSONlist.Create;
-  mMDA_AttachmentJsArray:= TlkJSONlist.Create;
-  mDestinationJsArray:= TlkJSONlist.Create;
+  s := IncludeTrailingPathDelimiter(NormDirVz) + 'NorevoTilkal_EventTemplate.json';
+  // Template vorhanden?
+  if(not FileExists(s))
+  then raise ELadisException.Create('TExportHoneytrace.MakeFile'+#13#10+Format('Datei %s existiert nicht!',[s])+#13#10+'Bitte der IT melden!');
+
+  // Datenzeilen
+  //   TReplaceFlags = set of (rfReplaceAll, rfIgnoreCase);
+  mIdHash32:= TIdHash32.Create;
   try
-    mHauptJsArray.Add(mHauptObject);
-    // Datenzeilen
     for I := 0 to fExportParameterList.Count - 1
     do begin
       mExportParameterPtr := TExportParameter(fExportParameterList[i]);
-      // Attributes
-      mJsAttributeObject := TlkJSONobject.Create;
-      mHauptObject.Add('attributes',mJsAttributeObject);
-      mJsAttributeObject.Add('urn:tilkal:platform:mda#acceptance',mExportParameterPtr.GesamtErgebnis = 3);
-      mJsAttributeObject.Add('urn:tilkal:platform:mda#attachment',mMDA_AttachmentJsArray);
-      mMDA_AttachmentObject := TlkJSONobject.Create;
-      mMDA_AttachmentObject.Add('hash','hash');
-      mMDA_AttachmentObject.Add('id','id');
-      mMDA_AttachmentObject.Add('name','name');
-      mMDA_AttachmentObject.Add('type','application/pdf');
-      mMDA_AttachmentJsArray.Add(mMDA_AttachmentObject);
-      // destinationList
-      mDestinationJsArray.Add();
-    end;//for
 
-  //  fCsvData.SaveToFile(fDateiname);
+      // Lade JSON-Template
+      fJsonData.LoadFromFile(s);
+      s := fJsonData.Text;
+      s := StringReplace(s,'###ANALYSIS_EVALUATION###',AnalyseErgebnisOk(mExportParameterPtr.GesamtErgebnis),[rfReplaceAll]);
+      s := StringReplace(s,'###DOCUMENT_HASH###',IntToStr(mIdHash32.HashValue(IntToStr(mExportParameterPtr.PI)+IntToStr(mExportParameterPtr.PB))),[rfReplaceAll]);
+      s := StringReplace(s,'###DOCUMENT_ID###',ExtractFileName(fDateiname),[rfReplaceAll]);
+      s := StringReplace(s,'###LADIS_PINUMBER###',IntToStr(mExportParameterPtr.PI),[rfReplaceAll]);
+      s := StringReplace(s,'###PBNUMMER###',IntToStr(mExportParameterPtr.PB),[rfReplaceAll]);
+      s := StringReplace(s,'###PBDATE###',mExportParameterPtr.PbDatum,[rfReplaceAll]);
+      s := StringReplace(s,'###PRODUKT###',mExportParameterPtr.Produkt,[rfReplaceAll]);
+      s := StringReplace(s,'###LOTNUMBER###',mExportParameterPtr.LotNumber,[rfReplaceAll]);
+      s := StringReplace(s,'###ANZAHL###','',[rfReplaceAll]);
+      s := StringReplace(s,'###EINHEIT###','',[rfReplaceAll]);
+      fJsonData.Text := s;
+      fJsonData.SaveToFile(fDateiname);
+    end;//for
   finally
-    mHauptJsArray.Free;
+    mIdHash32.Free;
   end;
 end;
 

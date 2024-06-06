@@ -4927,7 +4927,8 @@ begin
           mExportParameter.AnalysisStart := DatumStri(PSatz.Beginn.Dat)+' '+ZeitStri(PSatz.Beginn.Zeit);
           mExportParameter.AnalysisEnd := DatumStri(PSatz.Ende.Dat)+' '+ZeitStri(PSatz.Ende.Zeit);
           mExportParameter.ClientOrder := Strip(PSatz.KundenAuftrag);
-          //PSatz.GesamtErgebnis
+          mExportParameter.GesamtErgebnis := PSatz.GesamtErgebnis;
+          mExportParameter.Produkt := Strip(Data.Produkt);
           mExportParameter.KundeNr := KuSatz.Nummer;
           mExportParameter.KundeName := Strip(KuSatz.Firma);
           mExportParameter.Analyse := IntToStr(AnSatz.Nummer);
