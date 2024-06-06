@@ -1397,7 +1397,7 @@
     PrintOptions.PrintOnSheet = 0
     PrintOptions.ShowDialog = False
     ReportOptions.CreateDate = 43789.418143321800000000
-    ReportOptions.LastChange = 45448.600108923610000000
+    ReportOptions.LastChange = 45449.392521932880000000
     ScriptLanguage = 'PascalScript'
     ScriptText.Strings = (
       'begin'
@@ -1417,14 +1417,14 @@
       Width = 1000.000000000000000000
     end
     object Page1: TfrxReportPage
-      PaperWidth = 36.000000000000000000
+      PaperWidth = 26.000000000000000000
       PaperHeight = 18.000000000000000000
       PaperSize = 256
       object BarCode4: TfrxBarCodeView
         Align = baCenter
-        Left = 3.631540000000001000
+        Left = 3.133890000000001000
         Top = -0.220470000000000000
-        Width = 128.800000000000000000
+        Width = 92.000000000000000000
         Height = 26.456666060000000000
         ShowHint = False
         BarType = bcCode_2_5_interleaved
@@ -1436,7 +1436,7 @@
         ShowText = False
         Text = '119111901590'
         WideBarRatio = 1.000000000000000000
-        Zoom = 1.400000000000000000
+        Zoom = 1.000000000000000000
         Font.Charset = DEFAULT_CHARSET
         Font.Color = clBlack
         Font.Height = -12
