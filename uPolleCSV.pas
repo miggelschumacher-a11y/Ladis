@@ -92,6 +92,7 @@ begin
       TryStrToInt64(mPI_List[j], mPI);
       fPollenanalyseData.LadePolleCSV(mPI);
       // Datenzeilen
+      fPollenanalyseData.qrPolleCSV.First;
       while not fPollenanalyseData.qrPolleCSV.Eof
       do begin
         try
