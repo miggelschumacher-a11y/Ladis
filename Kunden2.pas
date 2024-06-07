@@ -278,6 +278,8 @@ type
     JvContextProvider1: TJvContextProvider;
     cmbReportRequest: TJvDBComboBox;
     Label81: TLabel;
+    JvDBCheckBox3: TJvDBCheckBox;
+    JvDBCheckBox4: TJvDBCheckBox;
 //MD 16.08.2012 Ende
 //MD 18.10.2011 Ende
     procedure ZeigeAnsprech(lnr:integer);

@@ -30,7 +30,7 @@ type
     function LadeCEO(aBisDatum: TDateTime = 0): string;
     function LadeBarCodeDaten(const aPcName: string; aDruckTyp: TBarcodeDruckTyp; aQuery: TADOQuery = nil): Boolean;
     function LadeBarCodePC(const aPcName: string; aDruckTyp: TBarcodeDruckTyp): Boolean;
-    class function StaticLadeBarCodePC(const aPcName: string; aDruckTyp: TBarcodeDruckTyp; var aBarcodeName: string): Integer; static;
+    class function StaticLadeBarCodePC(const aPcName: string; aDruckTyp: TBarcodeDruckTyp; var aBarcodeName: string; var aID: Integer): Boolean; static;
     function LadeDaten(aBisDatum: TDateTime; aKlassifikation01: TKlassifikation01; aLadeAktuellenCEO: Boolean; aQuery: TADOQuery = nil): Boolean;
     function LadeOrdner(aQuery: TADOQuery = nil): Boolean;
     class function StaticLadeCEO(aBisDatum: TDateTime = 0): string;
@@ -264,15 +264,23 @@ begin
   end;
 end;
 
-class function TKonfigData.StaticLadeBarCodePC(const aPcName: string; aDruckTyp: TBarcodeDruckTyp; var aBarcodeName: string): Integer;
+class function TKonfigData.StaticLadeBarCodePC(const aPcName: string; aDruckTyp: TBarcodeDruckTyp; var aBarcodeName: string; var aID: Integer): Boolean;
 var
   mKonfigData : TKonfigData;
 begin
   mKonfigData := TKonfigData.Create(nil);
   try
-    mKonfigData.LadeBarCodeDaten(aPcName,aDruckTyp);
-    result := mKonfigData.qrBarCode.FieldByName('ID').AsInteger;
-    aBarcodeName := mKonfigData.qrBarCode.FieldByName('BarCodeName').AsString;
+    if(mKonfigData.LadeBarCodePC(aPcName,aDruckTyp))
+    then begin
+      result := true;
+      aID :=  mKonfigData.qrBarCode.FieldByName('ID').AsInteger;
+      aBarcodeName := mKonfigData.qrBarCode.FieldByName('BarCodeName').AsString;
+    end
+    else begin
+      result := false;
+      aID :=  0;
+      aBarcodeName := '';
+    end;//if
   finally
     mKonfigData.Free;
   end;
@@ -315,6 +323,9 @@ begin
 end;
 
 end.
+
+
+
 
 
 

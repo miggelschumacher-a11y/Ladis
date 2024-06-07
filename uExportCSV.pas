@@ -8,7 +8,7 @@ uses
 
 type
   TExportCSV = class(TExportPB)
-  private
+  protected
     fCsvData: TStringList;
   public
     constructor Create;

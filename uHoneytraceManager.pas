@@ -4,7 +4,7 @@ interface
 
 uses
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs,
-  uLkJSON, uExport;
+  uLkJSON,uExportParameter, uExport;
 
 
 type
@@ -16,6 +16,7 @@ type
   public
     constructor Create;
     destructor Destroy; override;
+    class procedure StaticDoExport(aExportParameterList: TExportParameterList; aExportKategorie: TExportKategorie; const aDateiname: string = ''); override;
   end;
 
   THoneytraceManager = class(TInterfacedObject)
@@ -25,7 +26,7 @@ type
 implementation
 
 uses
-  Sonstig,uExportParameter,uException, JclStrings,  IdHash, uConvertDatum;
+  Sonstig,uException, JclStrings,  IdHash, uConvertDatum;
 
 {
 ************************************************************************************************************************************************************************************************************************************************ TExportHoneytrace *************************************************************************************************************************************************************************************************************************************************
@@ -88,20 +89,34 @@ begin
       fJsonData.LoadFromFile(s);
       s := fJsonData.Text;
       s := StringReplace(s,'###ANALYSIS_EVALUATION###',AnalyseErgebnisOk(mExportParameterPtr.GesamtErgebnis),[rfReplaceAll]);
-      s := StringReplace(s,'###DOCUMENT_HASH###',IntToStr(mIdHash32.HashValue(IntToStr(mExportParameterPtr.PI)+IntToStr(mExportParameterPtr.PB))),[rfReplaceAll]);
-      s := StringReplace(s,'###DOCUMENT_ID###',ExtractFileName(fDateiname),[rfReplaceAll]);
-      s := StringReplace(s,'###LADIS_PINUMBER###',IntToStr(mExportParameterPtr.PI),[rfReplaceAll]);
-      s := StringReplace(s,'###PBNUMMER###',IntToStr(mExportParameterPtr.PB),[rfReplaceAll]);
+//      s := StringReplace(s,'###DOCUMENT_HASH###',IntToStr(mIdHash32.HashValue(IntToStr(mExportParameterPtr.PI)+IntToStr(mExportParameterPtr.PB))),[rfReplaceAll]);
+      s := StringReplace(s,'###DOCUMENT_HASH###',IntToStr(mExportParameterPtr.PI)+IntToStr(mExportParameterPtr.PB),[rfReplaceAll]);
+      s := StringReplace(s,'###DOCUMENT_ID###',ExtractFileName(fDateiname) + '.'+ fFileExtension ,[rfReplaceAll]);
+      s := StringReplace(s,'###LADIS_PINUMBER###','PI'+IntToStr(mExportParameterPtr.PI),[rfReplaceAll]);
+      s := StringReplace(s,'###PBNUMMER###','PB'+IntToStr(mExportParameterPtr.PB),[rfReplaceAll]);
       s := StringReplace(s,'###PBDATE###',mExportParameterPtr.PbDatum,[rfReplaceAll]);
       s := StringReplace(s,'###PRODUKT###',mExportParameterPtr.Produkt,[rfReplaceAll]);
       s := StringReplace(s,'###LOTNUMBER###',mExportParameterPtr.LotNumber,[rfReplaceAll]);
-      s := StringReplace(s,'###ANZAHL###','',[rfReplaceAll]);
+      s := StringReplace(s,'###ANZAHL###',mExportParameterPtr.Anzahl,[rfReplaceAll]);
       s := StringReplace(s,'###EINHEIT###','',[rfReplaceAll]);
       fJsonData.Text := s;
       fJsonData.SaveToFile(fDateiname);
     end;//for
   finally
     mIdHash32.Free;
+  end;
+end;
+
+class procedure TExportHoneytrace.StaticDoExport(aExportParameterList: TExportParameterList; aExportKategorie: TExportKategorie; const aDateiname: string = '');
+var
+  mExportHoneytrace: TExportHoneytrace;
+begin
+  mExportHoneytrace := TExportHoneytrace.Create();
+  try
+    mExportHoneytrace.ExportKategorie := aExportKategorie;
+    mExportHoneytrace.DoExport(aExportParameterList,aDateiname);
+  finally
+    mExportHoneytrace.Free;
   end;
 end;
 

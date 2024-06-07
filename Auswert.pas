@@ -207,7 +207,7 @@ uses  Messages, SysUtils, FileCtrl, Dialogs,Math,dC13,System.Generics.Collection
       uPruefPara, uPruefsatz, uAnalyse, uKunde, uDocuwareTyp, uDocuware, uDocuwarePara, uZusatzInfo, uNummernliste, uKundeEx, uAnalysenManager,
   uProbe, uException, uMesswertExDB, uMesswertEx, uAnalyseDB, JclStrings, dKonfig,
   dMethode, uMethode, uMethodenManager, uPbVersandManager, uPbVersandDB,uPruefsatzPara,uParameterDB,
-  PDFCreator_TLB, dDB, uConvertDatum, uExport, uExportCSV, dSyncDB;
+  PDFCreator_TLB, dDB, uConvertDatum, uExport, uExportCSV, dSyncDB, uHoneytraceManager;
 
 const
   cMaxWertFloatFormat = '0.#####';
@@ -3344,6 +3344,9 @@ var
   mCsvExportParameterList: TExportParameterList;
   // MS 05.06.2024
   mHoneytraceExportParameterList: TExportParameterList;
+  // MS 07.06.2024
+  mPolleCsvExportParameterList: TExportParameterList;
+
   mExportParameter: IExportParameter;
   { TODO :
    Wird erstmal nicht gebraucht
@@ -3351,7 +3354,7 @@ var
 }
   mHoneytraceExport,
   mCsvExport: TExportKategorie;
-
+  mPolleCSV:Boolean;
 begin
   mOkNevis := false;
   mPBproPI_XML_Sammeln := false;
@@ -3381,6 +3384,7 @@ begin
   mExportParameterList:= TExportParameterList.Create;
   mCsvExportParameterList:=  TExportParameterList.Create;;
   mHoneytraceExportParameterList:=  TExportParameterList.Create;
+  mPolleCsvExportParameterList:=  TExportParameterList.Create;
 
   mPbNrMitVersion := TPruefSatz.StaticGetPB(PSatz.PbDat,PSatz.PbLfd,PSatz.PbKorrNr);
   try
@@ -3543,6 +3547,7 @@ begin
           mExportEigeneFeldnamen := mKundeEx.ExportEigeneFeldnamen
           }
         mCsvExport := mKundeEx.CsvExport;
+        mPolleCSV := mKundeEx.PolleCSV;
         mHoneytraceExport := mKundeEx.HoneytraceExport;
 
         VerfahrenStl.Clear;
@@ -4929,6 +4934,8 @@ begin
           mExportParameter.ClientOrder := Strip(PSatz.KundenAuftrag);
           mExportParameter.GesamtErgebnis := PSatz.GesamtErgebnis;
           mExportParameter.Produkt := Strip(Data.Produkt);
+          mExportParameter.Anzahl := Strip(Data.Anzahl);
+          mExportParameter.LotNumber := Trim(Strip(Data.Charge1)+' '+Strip(Data.Charge2)+' '+Strip(Data.Charge3));
           mExportParameter.KundeNr := KuSatz.Nummer;
           mExportParameter.KundeName := Strip(KuSatz.Firma);
           mExportParameter.Analyse := IntToStr(AnSatz.Nummer);
@@ -4937,17 +4944,20 @@ begin
 
         mHoneytraceExportParameterList.AddRange(mExportParameterList);
         mCsvExportParameterList.AddRange(mExportParameterList);
+        mPolleCsvExportParameterList.AddRange(mExportParameterList);
         mExportParameterList.Clear;
+
+        if((mPolleCSV)
+        and(mPolleCsvExportParameterList.Count > 0))
+        then SendMessage(Screen.Forms[x].Handle, cPolleCsvExport,Integer(mPolleCsvExportParameterList), Kusatz.Nummer);
 
         if (mHoneytraceExport in [TExportKategorie.EineDateiProPB,TExportKategorie.AllePBinEineDatei])
         and (mHoneytraceExportParameterList.Count > 0)
         then begin
-
           if (mHoneytraceExport = TExportKategorie.EineDateiProPB)
           then begin
-
-//            TExportPbCSV.StaticDoExport(mExportParameterList,
-//                                        TExportKategorie.EineDateiProPB);
+            TExportHoneytrace.StaticDoExport(mHoneytraceExportParameterList,
+                                             TExportKategorie.EineDateiProPB);
             mHoneytraceExportParameterList.Clear;
           end
           else begin
@@ -5381,6 +5391,9 @@ begin
 
     if Assigned(mHoneytraceExportParameterList)
     then mHoneytraceExportParameterList.Free;
+
+    if Assigned(mPolleCsvExportParameterList)
+    then mPolleCsvExportParameterList.Free;
 
     if Assigned(mSammelPB) then
     begin

@@ -135,6 +135,7 @@ const MaxPruefAuftrag = 30;
       cPBfuerEineAnalyseDrucken       = cPA_ProbenAnalysen                + 1;                            // MS 12.04.2024
       cProbenAnalyseAbschluss         = cPBfuerEineAnalyseDrucken         + 1;                            // MS 31.05.2024
       cHoneytraceExport               = cProbenAnalyseAbschluss           + 1;                            // MS 05.06.2024
+      cPolleCsvExport                 = cHoneytraceExport                 + 1;                            // MS 07.06.2024
 
 
       cErlaubteLager : array[0..2] of string[20] = ('gekühlt','gefroren','Raum-Temperatur');

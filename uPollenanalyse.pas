@@ -50,15 +50,22 @@ type
     qrMaxID: TADOQuery;
     DB: TADOConnection;
     ADOQuery1: TADOQuery;
+    qrPolleCSV: TADOQuery;
     procedure DataModuleDestroy(Sender: TObject);
     procedure DBBeforeConnect(Sender: TObject);
+    procedure DataModuleCreate(Sender: TObject);
   private
     FFilenames: TStringList;
     fConnectionPtr: TAdoConnection;
+    fPolleCSV_Where: TStringList;
     function ladePI(aPara : TStringlist): Int64; overload;
     procedure SavePDFtoFile01(const aOrdner, aFeld, aSprachKuezrel : string; aAnalyseNr : Integer);
     procedure SavePDFtoFile02(const aOrdner : string; aAnalyseNr : Integer; aSprache : TSprache);
     function ExecuteQuery(aQuery : TADOQuery; aPara: TStringlist): Int64;
+    function MakePolleCsvSql: string;
+    procedure PrepPolleCsvWhereID;
+    procedure PrepPolleCsvWherePI;
+    function LadePollenDatenCSV(aID: Integer; aPI: int64): Boolean;
   public
     type
       TStatus = ( Ohne, Bearbeitbar, Abgeschlossen);
@@ -80,6 +87,7 @@ type
     procedure SavePDFtoFile(const aOrdner : string; aPara : TStringlist; aAnalyseNr : Integer; aSprache : TSprache); overload;
     procedure SavePDFtoFile(const aOrdner : string; aPara : TStringlist; aAnalyseNr : Integer; aSprachen : array of TSprache); overload;
     function LadePerPIundAnalyse(const aPI: string; aAnalyseNr: Integer): Integer;
+    function LadePolleCSV(aPI: int64): Boolean;
     property prpFilenames: TStringList read FFilenames;
   end;
 
@@ -119,8 +127,14 @@ begin
   qrMaxID.Connection := fConnectionPtr;
 end;
 
+procedure TPollenanalyseData.DataModuleCreate(Sender: TObject);
+begin
+  fPolleCSV_Where := TStringList.Create;
+end;
+
 procedure TPollenanalyseData.DataModuleDestroy(Sender: TObject);
 begin
+  fPolleCSV_Where.Free;
   FFilenames.Free;
 end;
 
@@ -265,6 +279,94 @@ end;
 function TPollenanalyseData.ladePI(aPara : TStringlist): Int64;
 begin
   result := ExecuteQuery(qrPDF01,aPara);
+end;
+
+function TPollenanalyseData.LadePolleCSV(aPI: int64): Boolean;
+begin
+  fPolleCSV_Where.Clear;
+  PrepPolleCsvWherePI;
+  Result := LadePollenDatenCSV(0,//ID
+                               aPI);
+end;
+
+function TPollenanalyseData.LadePollenDatenCSV(aID: Integer; aPI: int64): Boolean;
+var
+  mPara : TParameter;
+begin
+  result := false;
+  qrPolleCSV.Close;
+  try
+    qrPolleCSV.Sql.Clear;
+    qrPolleCSV.Sql.Text := MakePolleCsvSql();
+    qrPolleCSV.Sql.AddStrings(fPolleCSV_Where);
+
+    mPara := qrPolleCSV.Parameters.FindParam('ID');
+    if (mPara <> nil)
+    then begin
+      mPara.Direction := TParameterDirection.pdInput;
+      mPara.DataType := TFieldType.ftInteger;
+      mPara.Value := aID;
+    end;
+
+    mPara := qrPolleCSV.Parameters.FindParam('PI');
+    if (mPara <> nil)
+    then begin
+      mPara.Direction := TParameterDirection.pdInput;
+      mPara.DataType := TFieldType.ftLargeint;
+      mPara.Value := aPI;
+    end;
+//     LadisSaveToFile(aQuery.SQL);
+    qrPolleCSV.Prepared := true;
+    qrPolleCSV.Open;
+    result := not qrPolleCSV.IsEmpty;
+  except
+    on E : Exception
+    do raise Exception.CreateFmt('TMethodeData.LadePollenDatenCSV'+#13#10+'%s',[E.Message]);
+  end;
+end;
+
+function TPollenanalyseData.MakePolleCsvSql: string;
+var
+  mSql: TStringList;
+begin
+  mSql := TStringList.Create();
+  try
+    mSql.Add('SELECT ID');
+    mSql.Add(',PI');
+    mSql.Add(',AnalyseNr');
+    mSql.Add(',Referenz');
+    mSql.Add(',Familie');
+    mSql.Add(',GenusSpeciesDE');
+    mSql.Add(',GenusSpeciesEN');
+    mSql.Add(',PollenartDE');
+    mSql.Add(',PollenartEN');
+    mSql.Add(',Nectar');
+    mSql.Add(',Kategorie_01');
+    mSql.Add(',Kategorie_02');
+    mSql.Add(',Anzahl');
+    mSql.Add(',Prozent');
+    mSql.Add(',PbNr');
+    mSql.Add(',PbKorrNr');
+    mSql.Add(',KundenNummer');
+    mSql.Add(',Firma');
+    mSql.Add(',Oberbegriff');
+    mSql.Add(',Sprache');
+    mSql.Add('FROM PollenCSV_V');
+    mSql.Add('where 1=1');
+    Result := mSql.Text;
+  finally
+    mSql.Free;
+  end; //finally
+end;
+
+procedure TPollenanalyseData.PrepPolleCsvWhereID;
+begin
+  fPolleCSV_Where.Add(' and ID = :ID');
+end;
+
+procedure TPollenanalyseData.PrepPolleCsvWherePI;
+begin
+  fPolleCSV_Where.Add(' and PI = :PI');
 end;
 
 procedure TPollenanalyseData.SavePDFtoFile(const aOrdner : string; aPara : TStringlist; aAnalyseNr : Integer; aSprachen : array of TSprache);
@@ -651,5 +753,11 @@ end.
 
 =======
 >>>>>>> master
+
+
+
+
+
+
 
 

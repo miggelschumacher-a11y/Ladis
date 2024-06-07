@@ -1,5 +1,6 @@
 object PollenanalyseData: TPollenanalyseData
   OldCreateOrder = False
+  OnCreate = DataModuleCreate
   OnDestroy = DataModuleDestroy
   Height = 386
   Width = 394
@@ -98,5 +99,48 @@ object PollenanalyseData: TPollenanalyseData
       'and a.Referenz = '#39'1'#39)
     Left = 184
     Top = 32
+  end
+  object qrPolleCSV: TADOQuery
+    Connection = DB
+    CursorType = ctStatic
+    Parameters = <
+      item
+        Name = 'Status'
+        Size = -1
+        Value = Null
+      end
+      item
+        Name = 'PI'
+        Attributes = [paSigned]
+        DataType = ftLargeint
+        Precision = 19
+        Size = 8
+        Value = Null
+      end>
+    Prepared = True
+    SQL.Strings = (
+      '// Wird zur Laufzeit ge'#228'ndert'
+      'SELECT ID'
+      '      ,PI'
+      '      ,AnalyseNr'
+      '      ,Referenz'
+      '      ,Familie'
+      '      ,GenusSpeciesDE'
+      '      ,GenusSpeciesEN'
+      '      ,PollenartDE'
+      '      ,PollenartEN'
+      '      ,Nectar'
+      '      ,Kategorie_01'
+      '      ,Kategorie_02'
+      '      ,Anzahl'
+      '      ,Prozent'
+      '      ,PbNr'
+      '      ,PbKorrNr'
+      '      ,KundenNummer'
+      '      ,Firma'
+      '      ,Oberbegriff'
+      '  FROM PollenCSV_V')
+    Left = 80
+    Top = 224
   end
 end

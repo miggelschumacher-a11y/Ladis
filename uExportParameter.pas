@@ -54,6 +54,8 @@ type
     procedure SetProdukt(const Value: string); stdcall;
     function GetLotNumber: string; stdcall;
     procedure SetLotNumber(const Value: string); stdcall;
+    function GetAnzahl: string; stdcall;
+    procedure SetAnzahl(const Value: string); stdcall;
     property BezeichnungD: string read GetBezeichnungD write SetBezeichnungD;
     property Einheit: string read GetEinheit write SetEinheit;
     property Hochzahl: string read GetHochzahl write SetHochzahl;
@@ -77,6 +79,7 @@ type
     property GesamtErgebnis: Integer read GetGesamtErgebnis write SetGesamtErgebnis;
     property Produkt: string read GetProdukt write SetProdukt;
     property LotNumber: string read GetLotNumber write SetLotNumber;
+    property Anzahl: string read GetAnzahl write SetAnzahl;
   end;
 
   TExportParameter = class(TProbenAnalyse, IExportParameter)
@@ -105,6 +108,7 @@ type
     fGesamtErgebnis: Integer;
     fProdukt: string;
     fLotNumber: string;
+    fAnzahl: string;
     function GetBezeichnungD: string; stdcall;
     function GetEinheit: string; stdcall;
     function GetHochzahl: string; stdcall;
@@ -143,6 +147,8 @@ type
     procedure SetProdukt(const Value: string); stdcall;
     function GetLotNumber: string; stdcall;
     procedure SetLotNumber(const Value: string); stdcall;
+    function GetAnzahl: string; stdcall;
+    procedure SetAnzahl(const Value: string); stdcall;
   protected
     procedure SetEinheit(const Value: string); stdcall;
     procedure SetHochzahl(const Value: string); stdcall;
@@ -179,6 +185,7 @@ type
     property GesamtErgebnis: Integer read GetGesamtErgebnis write SetGesamtErgebnis;
     property Produkt: string read GetProdukt write SetProdukt;
     property LotNumber: string read GetLotNumber write SetLotNumber;
+    property Anzahl: string read GetAnzahl write SetAnzahl;
   end;
 
   IExportParaList = interface(IInterface)
@@ -206,6 +213,11 @@ end;
 function TExportParameter.GetAnalysisStart: string;
 begin
   result := fAnalysisStart;
+end;
+
+function TExportParameter.GetAnzahl: string;
+begin
+  result := fAnzahl;
 end;
 
 function TExportParameter.GetBezeichnungD: string;
@@ -326,6 +338,11 @@ end;
 procedure TExportParameter.SetAnalysisStart(const Value: string);
 begin
   fAnalysisStart := Value;
+end;
+
+procedure TExportParameter.SetAnzahl(const Value: string);
+begin
+  fAnzahl := Value;
 end;
 
 procedure TExportParameter.SetBezeichnungD(const Value: string);

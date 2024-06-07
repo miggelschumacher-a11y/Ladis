@@ -27,6 +27,7 @@ type
     function GetCsvExport: TExportKategorie;
     function GetKundenZusatzTabelle: TDataset;
     function GetHoneytraceExport: TExportKategorie;
+    function GetPolleCSV: Boolean;
   protected
     procedure Init; override;
   public
@@ -53,6 +54,7 @@ type
     property CsvExport: TExportKategorie read GetCsvExport;
     property KundenZusatzTabelle: TDataset read GetKundenZusatzTabelle;
     property HoneytraceExport: TExportKategorie read GetHoneytraceExport;
+    property PolleCSV: Boolean read GetPolleCSV;
   end;
 
 
@@ -103,6 +105,11 @@ begin
   result := fKundeSelectQuery;
 end;
 
+function TKundeEx.GetPolleCSV: Boolean;
+begin
+  result := (fKundeSelectQuery.FieldByName('PolleCSV').AsInteger = 1);
+end;
+
 procedure TKundeEx.Init;
 begin
   fKundeSelectSql.Add('SELECT');
@@ -123,6 +130,8 @@ begin
   fKundeSelectSql.Add(',CsvExport');
   // MS 05.06.2024
   fKundeSelectSql.Add(',Honeytrace');
+  // MS 07.06.2024
+  fKundeSelectSql.Add(',PolleCSV');
   fKundeSelectSql.Add('FROM Kunde_V');
   fKundeSelectSql.Add('where 1=1');
 end;

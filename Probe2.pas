@@ -377,6 +377,7 @@ type
       F_Heristo: THeristoData;
       fKundenToExcelPB: TStringList;
       fKundenToCsvPB: TStringListEx;
+      fKundenToPolleCsv: TStringListEx;
 //      fExportParameterList: TExportParameterList;
       fOrgProbenSatz: ProbenType;
       fPruefSatzNr: Integer;
@@ -440,9 +441,9 @@ type
       fCmpProbenAnalysenListe: TProbenAnalysenListe;
       fSyncData: TSyncData;
       fProbeManager: TProbeManager;
-      fBarcodeDesignWidth: Extended;
     procedure SelectRow(aRow: Integer);
     function CheckKundeToCsvList(aKundeNr: Integer):TExportParameterList;
+    function CheckKundeToPollenCsvList(aKundeNr: Integer):TExportParameterList;
     procedure EvalKundenXML;
     function CheckWirkstoff(aEvalData: TEvalData; aPruefsatz: PruefType; aWirkstoffListPDF: TDatenProbenAnalysePDF_List; aKunde: KundenType; aAnSatz: AnalyseType; aWirkstoffeEinbindeninPB: Boolean): Boolean;
     procedure CheckBruker(aEvalData : TEvalData; aPruefsatz: PruefType; aDrucker: TDru; aKunde: KundenType; aAnSatz: AnalyseType; aMitInfo: Boolean = false);
@@ -474,6 +475,7 @@ type
     procedure OnHeristo_DataReceived(var Msg : TMessage); message cOnHeristo_DataSent;
     procedure OnExportForNevisExcel(var Msg : TMessage); message cOnExportForNevisExcel;
     procedure OnCsvExport(var Msg : TMessage); message cCsvExport;
+    procedure OnPollenCsvExport(var Msg : TMessage); message cPolleCsvExport;
     procedure PruefeProbenbezeichnungen;
     function PollenanalysePruefen(aPI: Int64; aVon, aBis: integer; aMeldungPOA: array of TPollenanalyseSuchResult; aFertigePruefen: Boolean; aSprachen: array of TSprache;var aProbeGeaendert: Boolean): Boolean;
     procedure PruefApisolParameter(aProbe : ProbenType);
@@ -482,6 +484,7 @@ type
     function SucheFreiePruefauftragZeile(aProbe: ProbenType): Integer;
     procedure CheckFormulare(aPruefsatz: PruefType; aKundeNr: integer);
     procedure DoCsvDatei(aKundeEx: TKundeEx = nil);
+    procedure DoPollenCsvDatei(aKundeEx: TKundeEx = nil);
     procedure SetBarcode(aBarCode: TfrxBarcodeType);
     procedure SetEtikettBreite(aZoom: Double);
   public
@@ -525,7 +528,7 @@ uses
      uMesswertInfoDB, uZusatzInfo, uWirkstoffProbenAnalyse, uWirkstoffDocManager,
   uProbenTermin, uMesswertExDB, uAnalyseDB,System.IOUtils,
   uBrukerProbenAnalyse, uPbVersandManager, uEMail, uPbVersand, uPbVersandDB,
-  uBasisList, uLaborDatum, dDB, uExport;
+  uBasisList, uLaborDatum, dDB, uExport, uPolleCSV;
 
 
 {$R *.DFM}
@@ -3916,6 +3919,21 @@ begin
   result := TExportParameterList(fKundenToCsvPB.Objects[mIndex]);
 end;
 
+function TProbeEin.CheckKundeToPollenCsvList(aKundeNr: Integer):TExportParameterList;
+var
+  s:string;
+  mIndex: integer;
+begin
+  s := IntToStr(aKundeNr);
+  mIndex := fKundenToPolleCsv.IndexOf(s);
+
+  if(mIndex = -1)
+  then mIndex := fKundenToPolleCsv.AddObject(s,TExportParameterList.Create);
+
+  result := TExportParameterList(fKundenToPolleCsv.Objects[mIndex]);
+end;
+
+
 function TProbeEin.CheckProbenbezeichnung(aZeile : TEdit; aHg : TColor): Boolean;
 var
   mLaenge : integer;
@@ -4103,6 +4121,46 @@ begin
   end;
 end;
 
+procedure TProbeEin.DoPollenCsvDatei(aKundeEx: TKundeEx = nil);
+var
+  mKundeEx: TKundeEx;
+  mFreeMem: Boolean;
+  mKundeNr,I: Integer;
+begin
+  if(fKundenToPolleCsv.Count <= 0)
+  then exit;
+
+  mFreeMem := false;
+
+  if not Assigned(aKundeEx)
+  then begin
+    mKundeEx:= TKundeEx.Create(Main.CurrentConString);
+    mFreeMem := true;
+  end
+  else mKundeEx := aKundeEx;
+
+  try
+    for I := 0 to fKundenToPolleCsv.Count - 1
+    do begin
+      TryStrToInt(fKundenToPolleCsv[i],mKundeNr);
+      if (mKundeNr = 0)
+      then raise ELadisException.Create('TProbeEin.DoPollenCsvDatei'+#13#10+'Kunde-Nr ist 0!');
+
+      if not mKundeEx.LadeKundeNr(mKundeNr)
+      then raise ELadisException.CreateFmt('TProbeEin.DoPollenCsvDatei'+#13#10+'Kunde mit Nr: "%d" nicht gefunden!',[mKundeNr]);
+
+      if(mKundeEx.PolleCSV = false)
+      then Continue;
+
+      TPolleCSV.StaticDoExport(TExportParameterList(fKundenToPolleCsv.Objects[i]));
+    end;//for
+    fKundenToCsvPB.Clear;
+  finally
+    if mFreeMem
+    then mKundeEx.Free;
+  end;
+end;
+
 procedure TProbeEin.SetBarcode(aBarCode: TfrxBarcodeType);
 var
   I: Integer;
@@ -4125,17 +4183,17 @@ var
   mBarcodeViewBreite: Extended;
 begin
   mBarcodeViewBreite := 0;
-  for I := 0 to frxReport1.ComponentCount - 1
-  do begin
-    if (frxReport1.Components[i] is TfrxBarcodeView)
-    then begin
-      mBarcodeView := TfrxBarcodeView(frxReport1.Components[i]);
-      mBarcodeView.Zoom := aZoom;
-      mBarcodeView.Width := fBarcodeDesignWidth * aZoom;
-      mBarcodeViewBreite := mBarcodeView.Width;
-      break;
-    end;//if
-  end;//for
+//  for I := 0 to frxReport1.ComponentCount - 1
+//  do begin
+//    if (frxReport1.Components[i] is TfrxBarcodeView)
+//    then begin
+//      mBarcodeView := TfrxBarcodeView(frxReport1.Components[i]);
+//      mBarcodeView.Zoom := aZoom;
+//      mBarcodeView.Width := fBarcodeDesignWidth * aZoom;
+//      mBarcodeViewBreite := mBarcodeView.Width;
+//      break;
+//    end;//if
+//  end;//for
 
   for I := 0 to frxReport1.ComponentCount - 1
   do begin
@@ -5540,6 +5598,7 @@ begin
   fProbenAnalysePA_Liste.Free;
   fProbenAnalyseDelPA_Liste.Free;
   fKundenToCsvPB.Free;
+  fKundenToPolleCsv.Free;
 end;
 
 procedure TProbeEin.FormShow(Sender: TObject);
@@ -5844,6 +5903,7 @@ begin
   }
 
   fKundenToCsvPB:= TStringListEx.Create;
+  fKundenToPolleCsv:= TStringListEx.Create;
   fSyncData:= TSyncData.Create(self);
   fProbeManager:= TProbeManager.Create;
   fProbenAnalysenListe := TProbenAnalysenListe.Create;
@@ -7117,9 +7177,7 @@ end;
 
 procedure TProbeEin.OnAftershow(var Msg : TMessage);
 var
-  mReportCompCount: integer;
   j: TfrxBarcodeType;
-  p: TfrxReportPage;
   i,k: integer;
   mBarCodeName:string;
 begin
@@ -7128,24 +7186,16 @@ begin
   for j := Low(TfrxBarcodeType) to High(TfrxBarcodeType)
   do cmbBarCode.Items.Add(GetEnumName(TypeInfo(TfrxBarcodeType), ord(j)));
 
-  mReportCompCount := 0;
   for I := 0 to frxReport1.ComponentCount - 1
   do begin
-    if (frxReport1.Components[i] is TfrxReportPage)
+    if (frxReport1.Components[i] is TfrxBarCodeView)
     then begin
-      p := TfrxReportPage(frxReport1.Components[i]);
-      Inc(mReportCompCount);
-    end
-    else if (frxReport1.Components[i] is TfrxBarCodeView)
-    then begin
-      edEtikettZoom.Text := FormatFloat('#,0', TfrxBarCodeView(frxReport1.Components[i]).Zoom);
-      fBarcodeDesignWidth := TfrxBarCodeView(frxReport1.Components[i]).Width;
-
       k := -1;
 
-      fBarCodeID := TKonfigData.StaticLadeBarCodePC(SysInfo.Computername,
-                                                    TBarcodeDruckTyp.Etikett,
-                                                    mBarCodeName);
+      TKonfigData.StaticLadeBarCodePC(SysInfo.Computername,
+                                      TBarcodeDruckTyp.Etikett,
+                                      mBarCodeName,
+                                      fBarCodeID);
 
       if(fBarCodeID > 0)
       then k := cmbBarCode.Items.IndexOf(Trim(mBarCodeName));
@@ -7156,20 +7206,22 @@ begin
       if(k > -1)
       then cmbBarCode.ItemIndex := k;
 
-      Inc(mReportCompCount);
+      break;
     end;//if
-
-     if(mReportCompCount >= 2)
-     then break;
   end;//for
 
-
+  cmbBarCodeExit(nil);
   PruefeProbenbezeichnungen();
 end;
 
 procedure TProbeEin.OnCsvExport(var Msg: TMessage);
 begin
   CheckKundeToCsvList(Msg.LParam).AddRange(TExportParameterList(Pointer(Msg.WParam)).ToArray);
+end;
+
+procedure TProbeEin.OnPollenCsvExport(var Msg : TMessage);
+begin
+  CheckKundeToPollenCsvList(Msg.LParam).AddRange(TExportParameterList(Pointer(Msg.WParam)).ToArray);
 end;
 
 procedure TProbeEin.OnExportForNevisExcel(var Msg : TMessage);
@@ -8148,6 +8200,7 @@ begin
   end;
 
   DoCsvDatei();
+  DoPollenCsvDatei();
 end;
 
 procedure TProbeEin.PbDruckButtonClick(Sender: TObject);
@@ -8734,6 +8787,7 @@ begin
                               end;
 
                               DoCsvDatei();
+                              DoPollenCsvDatei();
                             finally
                               fKundenToCsvPB.Clear;
                               FreeAndNil(fKundenToExcelPB);
@@ -8985,6 +9039,7 @@ begin
     end;
 
     DoCsvDatei();
+    DoPollenCsvDatei();
   finally
     mCheckedKomplettPDF.Free;
     mWirkStoff_PDF_List.Free;
