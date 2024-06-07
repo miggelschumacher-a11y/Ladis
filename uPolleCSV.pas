@@ -126,7 +126,7 @@ begin
           fPollenanalyseData.qrPolleCSV.Next;
         end;
       end;//while
-
+      fPollenanalyseData.qrPolleCSV.Close
     end;//for
 
     s := ExtractFilePath(fDateiname);
