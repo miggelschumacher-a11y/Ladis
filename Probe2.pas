@@ -4031,24 +4031,12 @@ begin
 end;
 
 procedure TProbeEin.cmbBarCodeExit(Sender: TObject);
-var
-  mEvalData: TEvalData;
-  mBarCode: TBarcode;
 begin
   SetBarcode(TfrxBarcodeType(cmbBarCode.ItemIndex));
-  mEvalData:= TEvalData.Create;
-  mBarCode:= TBarcode.Create;
-  try
-    mBarCode.DruckTyp := TBarcodeDruckTyp.Etikett;
-    mBarCode.Name := cmbBarCode.Text;
-    mBarCode.PcName := SysInfo.Computername;
-    mBarCode.ID := fBarCodeID;
-    mEvalData.Barcode := mBarCode.Copy;
-    SendMessage(Application.MainFormHandle, cOnEvalDB_Call, Integer(mEvalData), 0);
-  finally
-    mBarCode.Free;
-    mEvalData.Free;
-  end;
+  fBarCodeID := TKonfigData.StaticSaveBarcode(cmbBarCode.Text,
+                                              SysInfo.Computername,
+                                              TBarcodeDruckTyp.Etikett,
+                                              fBarCodeID);
 end;
 
 procedure TProbeEin.dieseKuAuftrNrkopieren1Click(Sender: TObject);
@@ -7215,13 +7203,30 @@ begin
 end;
 
 procedure TProbeEin.OnCsvExport(var Msg: TMessage);
+var
+  mKundeNr: integer;
+  mKundePI: TStringList;
 begin
-  CheckKundeToCsvList(Msg.LParam).AddRange(TExportParameterList(Pointer(Msg.WParam)).ToArray);
+ mKundePI := TStringList(Pointer(Msg.LParam));
+ if (mKundePI.Values['PI'] = getPI_Nr)
+ then begin
+    TryStrToInt(mKundePI.Values['KundeNr'], mKundeNr);
+    CheckKundeToCsvList(mKundeNr).AddRange(TExportParameterList(Pointer(Msg.WParam)).ToArray);
+  end;
 end;
 
+
 procedure TProbeEin.OnPollenCsvExport(var Msg : TMessage);
+var
+  mKundeNr: integer;
+  mKundePI: TStringList;
 begin
-  CheckKundeToPollenCsvList(Msg.LParam).AddRange(TExportParameterList(Pointer(Msg.WParam)).ToArray);
+ mKundePI := TStringList(Pointer(Msg.LParam));
+ if (mKundePI.Values['PI'] = getPI_Nr)
+ then begin
+    TryStrToInt(mKundePI.Values['KundeNr'], mKundeNr);
+    CheckKundeToPollenCsvList(mKundeNr).AddRange(TExportParameterList(Pointer(Msg.WParam)).ToArray);
+  end;
 end;
 
 procedure TProbeEin.OnExportForNevisExcel(var Msg : TMessage);

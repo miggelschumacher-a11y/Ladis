@@ -50,6 +50,7 @@ var
   mPI_List: TStringList;
   mPI: int64;
   mVersion: TVersion;
+  mOk: Boolean;
   //---------------
   function RemoveDelimiter(const aText: string):string;
   begin
@@ -61,27 +62,13 @@ begin
   if (fExportParameterList.Count <= 0)
   then exit;
 
+  fCsvData.Clear;
+  mOk := false;
   mPI_List:= TStringList.Create;
   mVersion:= TVersion.Create;
   try
     mPI_List.Sorted := true;
     mPI_List.Duplicates := TDuplicates.dupIgnore;
-
-    fCsvData.Clear;
-    // Kopfzeile
-    s := 'PI';
-    s := s + cDelimiter + 'Report #';
-    s := s + cDelimiter + 'Analysis #';
-    s := s + cDelimiter + 'Analysis name';
-    s := s + cDelimiter + 'Family';
-    s := s + cDelimiter + 'GenusSpecies';
-    s := s + cDelimiter + 'Pollen name';
-    s := s + cDelimiter + 'Nectar';
-    s := s + cDelimiter + 'Count';
-    s := s + cDelimiter + '%';
-    s := s + cDelimiter + 'Client #';
-    s := s + cDelimiter + 'Client name';
-    fCsvData.Add(s);
 
     // Jede PI einmal in Liste eintragen
     for I := 0 to fExportParameterList.Count - 1
@@ -91,6 +78,7 @@ begin
     do begin
       TryStrToInt64(mPI_List[j], mPI);
       fPollenanalyseData.LadePolleCSV(mPI);
+      mOk := mOk or not fPollenanalyseData.qrPolleCSV.IsEmpty;
       // Datenzeilen
       fPollenanalyseData.qrPolleCSV.First;
       while not fPollenanalyseData.qrPolleCSV.Eof
@@ -127,13 +115,32 @@ begin
           fPollenanalyseData.qrPolleCSV.Next;
         end;
       end;//while
-      fPollenanalyseData.qrPolleCSV.Close
     end;//for
 
-    s := ExtractFilePath(fDateiname);
-    fDateiname := TPath.GetFileNameWithoutExtension(fDateiname);
-    fDateiname := fDateiname + '-Pollen.' + FileExtension;
-    fCsvData.SaveToFile(s + fDateiname);
+    if mOk
+    then begin
+      // Kopfzeile
+      s := 'PI';
+      s := s + cDelimiter + 'Report #';
+      s := s + cDelimiter + 'Analysis #';
+      s := s + cDelimiter + 'Analysis name';
+      s := s + cDelimiter + 'Family';
+      s := s + cDelimiter + 'GenusSpecies';
+      s := s + cDelimiter + 'Pollen name';
+      s := s + cDelimiter + 'Nectar';
+      s := s + cDelimiter + 'Count';
+      s := s + cDelimiter + '%';
+      s := s + cDelimiter + 'Client #';
+      s := s + cDelimiter + 'Client name';
+      fCsvData.Insert(0,s);
+
+      s := ExtractFilePath(fDateiname);
+      fDateiname := TPath.GetFileNameWithoutExtension(fDateiname);
+      fDateiname := fDateiname + '-Pollen.' + FileExtension;
+      fCsvData.SaveToFile(s + fDateiname);
+    end;
+
+    fPollenanalyseData.qrPolleCSV.Close
   finally
     mVersion.Free;
     mPI_List.Free;

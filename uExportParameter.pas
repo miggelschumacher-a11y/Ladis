@@ -56,6 +56,8 @@ type
     procedure SetLotNumber(const Value: string); stdcall;
     function GetAnzahl: string; stdcall;
     procedure SetAnzahl(const Value: string); stdcall;
+    function GetPOA_Referenz: Integer; stdcall;
+    procedure SetPOA_Referenz(Value: Integer); stdcall;
     property BezeichnungD: string read GetBezeichnungD write SetBezeichnungD;
     property Einheit: string read GetEinheit write SetEinheit;
     property Hochzahl: string read GetHochzahl write SetHochzahl;
@@ -80,6 +82,7 @@ type
     property Produkt: string read GetProdukt write SetProdukt;
     property LotNumber: string read GetLotNumber write SetLotNumber;
     property Anzahl: string read GetAnzahl write SetAnzahl;
+    property POA_Referenz: Integer read GetPOA_Referenz write SetPOA_Referenz;
   end;
 
   TExportParameter = class(TProbenAnalyse, IExportParameter)
@@ -109,6 +112,7 @@ type
     fProdukt: string;
     fLotNumber: string;
     fAnzahl: string;
+    fPOA_Referenz: Integer;
     function GetBezeichnungD: string; stdcall;
     function GetEinheit: string; stdcall;
     function GetHochzahl: string; stdcall;
@@ -149,6 +153,8 @@ type
     procedure SetLotNumber(const Value: string); stdcall;
     function GetAnzahl: string; stdcall;
     procedure SetAnzahl(const Value: string); stdcall;
+    function GetPOA_Referenz: Integer; stdcall;
+    procedure SetPOA_Referenz(Value: Integer); stdcall;
   protected
     procedure SetEinheit(const Value: string); stdcall;
     procedure SetHochzahl(const Value: string); stdcall;
@@ -186,6 +192,7 @@ type
     property Produkt: string read GetProdukt write SetProdukt;
     property LotNumber: string read GetLotNumber write SetLotNumber;
     property Anzahl: string read GetAnzahl write SetAnzahl;
+    property POA_Referenz: Integer read GetPOA_Referenz write SetPOA_Referenz;
   end;
 
   IExportParaList = interface(IInterface)
@@ -308,6 +315,11 @@ end;
 function TExportParameter.GetPbNummer: string;
 begin
   result := fPbNummer;
+end;
+
+function TExportParameter.GetPOA_Referenz: Integer;
+begin
+  result := fPOA_Referenz;
 end;
 
 function TExportParameter.GetProdukt: string;
@@ -433,6 +445,11 @@ end;
 procedure TExportParameter.SetPbNummer(Value: string);
 begin
   fPbNummer := Value;
+end;
+
+procedure TExportParameter.SetPOA_Referenz(Value: Integer);
+begin
+  fPOA_Referenz := Value;
 end;
 
 procedure TExportParameter.SetProdukt(const Value: string);

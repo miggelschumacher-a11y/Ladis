@@ -96,7 +96,7 @@ begin
   end;
 
 
-//  LadisSaveToFile(mQuery.Sql.Text);
+ // LadisSaveToFile(mQuery.Sql.Text);
   mQuery.Open;
   result := not mQuery.IsEmpty;
 end;
