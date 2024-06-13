@@ -487,6 +487,7 @@ object KundenStamm: TKundenStamm
         TabOrder = 31
         ValueChecked = '1'
         ValueUnchecked = '0'
+        Visible = False
       end
       object JvDBCheckBox4: TJvDBCheckBox
         Left = 912
@@ -502,6 +503,7 @@ object KundenStamm: TKundenStamm
         TabOrder = 32
         ValueChecked = '1'
         ValueUnchecked = '0'
+        Visible = False
       end
     end
     object TabAnsprech: TTabSheet
