@@ -18,6 +18,7 @@ type
     function QuantityList(const aPB: string): TlkJSONlist;
   protected
     function MakeFile: string; override;
+    function MakeFilePB(const aPB: string): string;
   public
     constructor Create;
     destructor Destroy; override;
@@ -72,6 +73,33 @@ function TExportHoneytrace.MakeFile: string;
 const cDelimiter = ';';
 var
   I: Integer;
+  mSuchListe: TExportParameterList;
+  mPB_Liste: TStringlist;
+begin
+  if (fExportParameterList.Count <= 0)
+  then exit;
+
+  mPB_Liste := TStringlist.Create();
+  try
+    mPB_Liste.Sorted := true;
+    mPB_Liste.Duplicates := TDuplicates.dupIgnore;
+
+    for I := 0 to fExportParameterList.Count - 1
+    do mPB_Liste.Add(fExportParameterList[i].PbMitVersion);
+
+    fExportParameterList.SortPB_MitVersion;
+    for I := 0 to mPB_Liste.Count - 1
+    do MakeFilePB(mPB_Liste[i]);
+  //  fCsvData.SaveToFile(fDateiname);
+  finally
+    mPB_Liste.Free;
+  end;
+end;
+
+function TExportHoneytrace.MakeFilePB(const aPB: string): string;
+const cDelimiter = ';';
+var
+  I: Integer;
   mExportParameterPtr: IExportParameter;
   s: string;
   mJsEintrag,
@@ -88,6 +116,8 @@ var
   mBizTransactionJsArray,
   mInputQuantityJsArray,
   mOutputQuantitJsArray: TlkJSONlist;
+  mPB_Liste: TStringlist;
+  mSuchListe: TExportParameterList;
    //--------------
   function AnalyseErgebnisOk(aErgebnis: integer):string;
   begin
@@ -104,11 +134,15 @@ begin
   mDestinationJsArray:= TlkJSONlist.Create;
   mQuantityJsArray:= TlkJSONlist.Create;
   mSourceJsArray:= TlkJSONlist.Create;
+  mSuchListe:= TExportParameterList.Create;
   try
+    if not fExportParameterList.FindPB(mPB_Liste[i],mSuchListe)
+    then ELadisException.Create('TExportHoneytrace.MakeFile'+#13#10+Format('Konnte PB % nicht finden!',[mPB_Liste[i]]));
+
     // Datenzeilen
-    for I := 0 to fExportParameterList.Count - 1
+    for I := 0 to mSuchListe.Count - 1
     do begin
-      mExportParameterPtr := TExportParameter(fExportParameterList[i]);
+      mExportParameterPtr := TExportParameter(mSuchListe[i]);
       // Document-Object füllen
       mDocumentObject:= TlkJSONobject.Create;
       mHauptJsArray.Add(mDocumentObject);
@@ -166,6 +200,7 @@ begin
 
   //  fCsvData.SaveToFile(fDateiname);
   finally
+    mSuchListe.Free;
     mTransformationObject.Free;
     mHauptJsArray.Free;
   end;
