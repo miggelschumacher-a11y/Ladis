@@ -5687,19 +5687,14 @@ begin
           mExportParameter.PI := mPI64;
           mExportParameter.PB := mPB64;
           mExportParameter.PA := PSatz.PaNr;
-          mExportParameter.PbDatum := TConvertDatum.StaticIntDateToDateTimeStr
-            (PSatz.PbDat, TConvertDatum.TFormatLand.USA);
-          mExportParameter.AnalysisStart := DatumStri(PSatz.Beginn.Dat) + ' ' +
-            ZeitStri(PSatz.Beginn.Zeit);
-          mExportParameter.AnalysisEnd := DatumStri(PSatz.Ende.Dat) + ' ' +
-            ZeitStri(PSatz.Ende.Zeit);
+          mExportParameter.PbDatum := TConvertDatum.StaticIntDateToDateTimeStr(PSatz.PbDat, TConvertDatum.TFormatLand.USA);
+          mExportParameter.AnalysisStart := DatumStri(PSatz.Beginn.Dat) + ' ' + ZeitStri(PSatz.Beginn.Zeit);
+          mExportParameter.AnalysisEnd := DatumStri(PSatz.Ende.Dat) + ' ' + ZeitStri(PSatz.Ende.Zeit);
           mExportParameter.ClientOrder := Strip(PSatz.KundenAuftrag);
           mExportParameter.GesamtErgebnis := PSatz.GesamtErgebnis;
           mExportParameter.Produkt := Strip(Data.Produkt);
           mExportParameter.Anzahl := Strip(Data.Anzahl);
-          mExportParameter.LotNumber :=
-            Trim(Strip(Data.Charge1) + ' ' + Strip(Data.Charge2) + ' ' +
-            Strip(Data.Charge3));
+          mExportParameter.LotNumber := Trim(Strip(Data.Charge1) + ' ' + Strip(Data.Charge2) + ' ' + Strip(Data.Charge3));
           mExportParameter.KundeNr := KuSatz.Nummer;
           mExportParameter.KundeName := Strip(KuSatz.Firma);
           mExportParameter.Analyse := IntToStr(AnSatz.Nummer);
