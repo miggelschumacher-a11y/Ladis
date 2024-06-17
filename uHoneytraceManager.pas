@@ -79,7 +79,6 @@ begin
   then raise ELadisException.Create('TExportHoneytrace.MakeFile'+#13#10+Format('Datei %s existiert nicht!',[s])+#13#10+'Bitte der IT melden!');
 
   // Datenzeilen
-  //   TReplaceFlags = set of (rfReplaceAll, rfIgnoreCase);
   mSuchListe:= TExportParameterList.Create;
   mPbListe:= TStringList.Create;
   try
@@ -90,6 +89,7 @@ begin
     for I := 0 to fExportParameterList.Count - 1
     do mPbListe.Add(fExportParameterList[i].PbMitVersion);
 
+    // Alle PB-Nummer der Liste abarbeiten
     for I := 0 to mPbListe.Count - 1
     do begin
       mSuchListe.Clear;
@@ -100,6 +100,7 @@ begin
         mExportParameterPtr := TExportParameter(mSuchListe.First);
         // Lade JSON-Template
         fJsonData.LoadFromFile(s);
+        //   TReplaceFlags = set of (rfReplaceAll, rfIgnoreCase);
         s := fJsonData.Text;
         s := StringReplace(s,'###ANALYSIS_EVALUATION###',AnalyseErgebnisOk(mExportParameterPtr.GesamtErgebnis),[rfReplaceAll]);
         s := StringReplace(s,'###DOCUMENT_HASH###',IntToStr(mExportParameterPtr.PI)+IntToStr(mExportParameterPtr.PB),[rfReplaceAll]);

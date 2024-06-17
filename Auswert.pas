@@ -5699,6 +5699,7 @@ begin
           mExportParameter.KundeName := Strip(KuSatz.Firma);
           mExportParameter.Analyse := IntToStr(AnSatz.Nummer);
           mExportParameter.AnalysisDescripton := Strip(AnSatz.Oberbegriff);
+          mExportParameter.POA_Referenz := PSatz.POA;
         end; // for
 
         if (mExportParameterList.Count > 0)

@@ -261,6 +261,10 @@ type
     //1 Delegate-Methode, die in "DateiExtractPB" aufgerufen wird.
     procedure ExtractPBundPIausCsv(const aDatei: string; aPbListe, aPiListe: TStringListEx; aDateiIndex, aDateiAnz: Integer; out oKundeNr: Integer; out aAbgebrochen: Boolean);
     //1 Delegate-Methode, die in "DateiExtractPB" aufgerufen wird.
+    procedure ExtractPBundPIausHoneytraceJson(const aDatei: string; aPbListe, aPiListe: TStringListEx; aDateiIndex, aDateiAnz: Integer; out oKundeNr: Integer; out aAbgebrochen: Boolean);
+    //1 Delegate-Methode, die in "DateiExtractPB" aufgerufen wird.
+    procedure ExtractPBundPIausPolleCsv(const aDatei: string; aPbListe, aPiListe: TStringListEx; aDateiIndex, aDateiAnz: Integer; out oKundeNr: Integer; out aAbgebrochen: Boolean);
+    //1 Delegate-Methode, die in "DateiExtractPB" aufgerufen wird.
     procedure ExtractPBundPIausXml(const aDatei: string; aPbListe, aPiListe: TStringListEx; aDateiIndex, aDateiAnz: Integer; out oKundeNr: Integer; out aAbgebrochen: Boolean);
     {{
     <summary>TPbVersandManager.SucheZusatzDateien
@@ -467,6 +471,8 @@ type
     procedure DoBrukerDateien;
     procedure SucheWirkstoffDateien(const aOrdner: string; aInfoListe: TStringList);
     procedure SucheCsvDateien(aInfoListe: TStringList);
+    procedure SucheHoneytraceDateien(aInfoListe: TStringList);
+    procedure SuchePolleCsvDateien(aInfoListe: TStringList);
     procedure SucheXmlDateien(aInfoListe: TStringList);
     function ExcelDatenCheck(const aDatei: string; aPbListe: TStringList): Boolean;
     function AI_DatenCheck(const aDatei: string; aPbListe: TStringList): Boolean;
@@ -570,7 +576,7 @@ uses uPDF, uPruefsatz, Calls, uShowPDF, System.IOUtils, Sonstig, Excel_TLB,
   JclStrings, Druck1, uKonfig, Vcl.Menus,uLadisProgressForm,
   JclFileUtils, System.DateUtils, uEmailDB, Funktion, uDatei, uKunde, uString,
   uEMail, uMitarbeiterOrdner, uConvertDatum, JvDataSource, uAnalyseDB, TypInfo,
-  uBrukerPDF, uKundeEx, uZusatzInfoPDF, bemerkung, CsvReader, uExportCSV;
+  uBrukerPDF, uKundeEx, uZusatzInfoPDF, bemerkung, CsvReader, uExportCSV, uLkJSON;
 
 const
   cDummyKundeNr = -1;
@@ -2515,7 +2521,8 @@ begin
             mKundeNr, // mKunde.LadisKunde.Nummer,
             '', // Strip(mKunde.LadisKunde.Firma),
             false, // EigeneMail
-            TPbVersandStatus.pbvsNeu, true, // aOk,
+            TPbVersandStatus.pbvsNeu,
+            true, // aOk,
             mUlfd, // mPruefSatz.LadisPruefsatz.ULfd,
             '', // mBemerkungPI.Text,
             '', // BemerkungFileOpen(mLadisProbe, false)
@@ -2824,6 +2831,79 @@ begin
 end;
 
 //1 Delegate-Methode, die in "DateiExtractPB" aufgerufen wird.
+procedure TPbVersandManager.ExtractPBundPIausHoneytraceJson(const aDatei: string; aPbListe, aPiListe: TStringListEx; aDateiIndex, aDateiAnz: Integer; out oKundeNr: Integer; out aAbgebrochen: Boolean);
+var
+  I: Integer;
+  mJson, mSplit: TStringList;
+  mChild,
+  mDocumentBase: TlkJSONbase;
+  mFirstAttribute,
+  mAttributes,
+  mAttachment,
+  mDocumentOben: TlkJSONobject;
+  mID: TlkJSONstring;
+  s,mNurDatei: string;
+begin
+  oKundeNr := cDummyKundeNr;
+  mNurDatei := TPath.GetFileName(aDatei);
+
+  DoInfo(procedure
+         begin
+           fProgressbarData.Info := Format('Prüfe Datei "%s" --- %d/%d',[mNurDatei, aDateiIndex + 1, aDateiAnz]);
+           SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaProgress), Integer(fProgressbarData));
+         end);
+
+  mJson:= TStringList.Create;
+  mSplit:= TStringList.Create;
+  try
+    mSplit.Delimiter := '_';
+    mJson.LoadFromFile(aDatei);
+    mDocumentBase:= TlkJSON.ParseText(mJson.Text);
+
+    if(mDocumentBase.Count = 0)
+    then exit;
+
+    mDocumentOben := TlkJSONobject(mDocumentBase.Child[0]);
+    mAttributes := TlkJSONobject(mDocumentOben.Field['attributes']);
+
+    if not Assigned(mAttributes)
+    then exit;
+
+    mAttachment := TlkJSONobject(mAttributes.Field['urn:tilkal:platform:mda#attachment']);
+
+    if (not Assigned(mAttachment)
+    or(mAttachment.Count < 1))
+    then exit;
+
+    mFirstAttribute := TlkJSONobject(mAttachment.Child[0]);
+    mID := TlkJSONstring(mFirstAttribute.Field['id']);
+
+    if not Assigned(mID)
+    then exit;
+
+    // Beispiel: 'K30011_PI2402090256_PB2402160913.json'
+    mSplit.DelimitedText := TPath.GetFileNameWithoutExtension(mID.Value);
+
+    if(mSplit.Count >= 2)
+    then begin
+      s := mSplit[1];
+      StrReplace(s, 'PI','', [rfReplaceAll, rfIgnoreCase]);
+      aPiListe.Add(s);
+    end;//if
+
+    if(mSplit.Count >= 3)
+    then begin
+      s := mSplit[2];
+      StrReplace(s, 'PB','', [rfReplaceAll, rfIgnoreCase]);
+      aPbListe.Add(s);
+    end;//if
+  finally
+    mSplit.Free;
+    mJson.Free;
+  end;
+end;
+
+//1 Delegate-Methode, die in "DateiExtractPB" aufgerufen wird.
 procedure TPbVersandManager.ExtractPBundPIausPDF(const aDatei: string; aPbListe, aPiListe: TStringListEx; aDateiIndex, aDateiAnz: Integer; out aKundeNr: Integer; out aAbgebrochen: Boolean);
 const
   cErrorPrefix = 'TPbVersandManager.ExtractPBausPDF' + #13#10;
@@ -2856,6 +2936,45 @@ begin
   finally
     fLockFile.Release;
     mPDFdm.Free;
+  end;
+end;
+
+//1 Delegate-Methode, die in "DateiExtractPB" aufgerufen wird.
+procedure TPbVersandManager.ExtractPBundPIausPolleCsv(const aDatei: string; aPbListe, aPiListe: TStringListEx; aDateiIndex, aDateiAnz: Integer; out oKundeNr: Integer; out aAbgebrochen: Boolean);
+var
+  I, k: Integer;
+  mPiNummer: Int64;
+  mPruefSatzIndex: Integer;
+  s, mNurDatei: string;
+  mAbgebrochen: Boolean;
+  mPiListe: TStringList;
+  mPbListe: TStringList;
+  mCsvReader: TCsvReader;
+begin
+  oKundeNr := cDummyKundeNr;
+  mNurDatei := TPath.GetFileName(aDatei);
+
+  DoInfo(procedure
+         begin
+           fProgressbarData.Info := Format('Prüfe Datei "%s" --- %d/%d',[mNurDatei, aDateiIndex + 1, aDateiAnz]);
+           SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaProgress), Integer(fProgressbarData));
+         end);
+
+  mCsvReader := TCsvReader.Create(nil);
+  fLockFile.Acquire;
+  try
+    mCsvReader.CommaSeparator := ';';
+    mCsvReader.QuoteDelimiter := ' ';
+    mCsvReader.LoadFromFilename(aDatei);
+    // Kopfzeile überspringen
+    for I := 1 to mCsvReader.Linescount - 1
+    do begin
+      aPiListe.Add(mCsvReader.GetValue('PI',i));
+      aPbListe.add(mCsvReader.GetValue('Report #',i));
+    end;//for
+  finally
+    fLockFile.Release;
+    mCsvReader.Free;
   end;
 end;
 
@@ -3751,6 +3870,10 @@ begin
           SucheExcelDateien(mInfoListe);
           // CSV-Dateien suchen
           SucheCsvDateien(mInfoListe);
+          // Pollen-CSV-Dateien suchen
+          SuchePolleCsvDateien(mInfoListe);
+          // Pollen-CSV-Dateien suchen
+          SucheHoneytraceDateien(mInfoListe);
           //DB-Einträge für die Brucker-Dateien werden beim Erzeugen des PDFs erstellt.
           //Siehe Probe2.pas -> CheckBruker
           EvalVersion;
@@ -4934,13 +5057,14 @@ end;
 procedure TPbVersandManager.SucheCsvDateien(aInfoListe: TStringList);
 begin
     // "ExtractPBausCsv" und "CsvDatenCheck" sind Delegate-Proceduren
-    // fuer das Durchsuchen und Pruefen von XMl-Dateien.
+    // fuer das Durchsuchen und Pruefen von CSV-Dateien.
     SucheZusatzDateien('CSV',
                        ExtractPBundPIausCsv,
                        aInfoListe,
                        '*',
                        CsvDatenCheck,
-                       TFormularTyp.ftPruefberichtCSV);
+                       TFormularTyp.ftPruefberichtCSV
+                       );
 end;
 
 procedure TPbVersandManager.SucheExcelDateien(aInfoListe: TStringList);
@@ -4953,6 +5077,18 @@ begin
                        '*',
                        ExcelDatenCheck,
                        TFormularTyp.ftPruefberichtExcel);
+end;
+
+procedure TPbVersandManager.SucheHoneytraceDateien(aInfoListe: TStringList);
+begin
+    // "ExtractPBundPIausHoneytraceJson" und "CsvDatenCheck" sind Delegate-Proceduren
+    // fuer das Durchsuchen und Pruefen von Honeytrace-Dateien.
+    SucheZusatzDateien('JSON',
+                       ExtractPBundPIausHoneytraceJson,
+                       aInfoListe,
+                       '*',
+                       CsvDatenCheck,
+                       TFormularTyp.ftHoneytraceJson);
 end;
 
 //1 Sucht im Ordner nach Dateien, in deren Namen die PI auftaucht
@@ -5045,6 +5181,18 @@ begin
 
     if (aInfoListe.Count = 0) and (aDateiListe.Count = 0) then
       aInfoListe.Add(Format('Konnte für PI "%d" keine Prüfberichte finden!', [aPI]));
+end;
+
+procedure TPbVersandManager.SuchePolleCsvDateien(aInfoListe: TStringList);
+begin
+    // "ExtractPBausCsv" und "CsvDatenCheck" sind Delegate-Proceduren
+    // fuer das Durchsuchen und Pruefen von CSV-Dateien.
+    SucheZusatzDateien('CSV',
+                       ExtractPBundPIausPolleCsv,
+                       aInfoListe,
+                       '*-Pollen',
+                       CsvDatenCheck,
+                       TFormularTyp.ftPruefberichtPolleCSV);
 end;
 
 procedure TPbVersandManager.SucheWirkstoffDateien(const aOrdner: string; aInfoListe: TStringList);

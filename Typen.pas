@@ -181,7 +181,10 @@ type
                ftBruker,
                ftArfd,
                ftZusatzInfo,
-               ftPruefberichtCSV);
+               ftPruefberichtCSV,
+               ftPruefberichtPolleCSV,
+               ftHoneytraceJson
+               );
 
   TDateiTyp = ( PDF, XML);
   TInfoTyp = (Ok, Fehler);
