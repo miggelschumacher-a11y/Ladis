@@ -5,7 +5,7 @@
   BorderStyle = bsSingle
   Caption = 'Probeneingang PI-Nummer / Kunde'
   ClientHeight = 619
-  ClientWidth = 1275
+  ClientWidth = 1295
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText
@@ -202,7 +202,7 @@
   object StatusZeile: TStatusBar
     Left = 0
     Top = 600
-    Width = 1275
+    Width = 1295
     Height = 19
     Panels = <
       item
@@ -278,7 +278,7 @@
     OnKeyPress = LInput
   end
   object WeitereProbeButton: TButton
-    Left = 1116
+    Left = 1136
     Top = 339
     Width = 90
     Height = 25
@@ -291,7 +291,7 @@
     OnKeyDown = MerkeKeyDown
   end
   object PruefDatenButton: TButton
-    Left = 1116
+    Left = 1136
     Top = 503
     Width = 90
     Height = 25
@@ -340,7 +340,7 @@
     OnKeyDown = MerkeKeyDown
   end
   object WeitereSerieButton: TButton
-    Left = 1116
+    Left = 1136
     Top = 368
     Width = 90
     Height = 27
@@ -362,7 +362,7 @@
     TabOrder = 8
   end
   object PAabschlAB: TButton
-    Left = 1116
+    Left = 1136
     Top = 400
     Width = 90
     Height = 27
@@ -375,7 +375,7 @@
   object PageControl1: TPageControl
     Left = 9
     Top = 159
-    Width = 1101
+    Width = 1121
     Height = 388
     ActivePage = TabErgebnis
     TabOrder = 15
@@ -691,10 +691,6 @@
     object TabNachuntersuchung: TTabSheet
       Caption = 'Nachuntersuchung'
       ImageIndex = 3
-      ExplicitLeft = 0
-      ExplicitTop = 0
-      ExplicitWidth = 0
-      ExplicitHeight = 0
       object Label4: TLabel
         Left = 11
         Top = 10
@@ -732,10 +728,6 @@
     object TabWennDann: TTabSheet
       Caption = 'Wenn-Dann'
       ImageIndex = 6
-      ExplicitLeft = 0
-      ExplicitTop = 0
-      ExplicitWidth = 0
-      ExplicitHeight = 0
       object Label21: TLabel
         Left = 11
         Top = 2
@@ -771,10 +763,6 @@
     object TabBemerkung: TTabSheet
       Caption = 'Bemerkung'
       ImageIndex = 2
-      ExplicitLeft = 0
-      ExplicitTop = 0
-      ExplicitWidth = 0
-      ExplicitHeight = 0
       object Label14: TLabel
         Left = 8
         Top = 8
@@ -989,7 +977,7 @@
       object ErgebnisGrid: TStringGrid
         Left = 0
         Top = 0
-        Width = 1093
+        Width = 1113
         Height = 255
         Align = alTop
         ColCount = 6
@@ -1072,7 +1060,7 @@
     OnClick = btnBemerkungClick
   end
   object btnMibiProbenbegl: TButton
-    Left = 1116
+    Left = 1136
     Top = 447
     Width = 90
     Height = 25
@@ -1082,7 +1070,7 @@
     OnClick = btnMibiProbenbeglClick
   end
   object cbTatManuell: TCheckBox
-    Left = 1124
+    Left = 1144
     Top = 428
     Width = 100
     Height = 17
@@ -1091,7 +1079,7 @@
     OnClick = cbTatManuellClick
   end
   object MibiRefDatum: TEdit
-    Left = 1116
+    Left = 1136
     Top = 471
     Width = 90
     Height = 21
@@ -1122,7 +1110,7 @@
     OnClick = SaveButtonClick
   end
   object GroupBox2: TGroupBox
-    Left = 1116
+    Left = 1136
     Top = 160
     Width = 156
     Height = 169
@@ -1233,7 +1221,7 @@
     TabOrder = 30
   end
   object cmbBarCode: TJvComboBox
-    Left = 1123
+    Left = 1143
     Top = 277
     Width = 143
     Height = 21
@@ -1583,5 +1571,17 @@
   object frxBarCodeObject1: TfrxBarCodeObject
     Left = 624
     Top = 336
+  end
+  object popHoneytrace: TPopupMenu
+    Left = 480
+    Top = 552
+    object HoneytraceDatenerzeugen1: TMenuItem
+      Caption = 'Honeytrace-Daten erzeugen '
+      OnClick = HoneytraceDatenerzeugen1Click
+    end
+    object KeineHoneytraceDatenerzeugen1: TMenuItem
+      Caption = 'Keine Honeytrace-Daten erzeugen '
+      OnClick = KeineHoneytraceDatenerzeugen1Click
+    end
   end
 end

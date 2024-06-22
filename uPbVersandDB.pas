@@ -140,7 +140,7 @@ type
 implementation
 
 uses
-  System.IOUtils, Calls, System.Generics.Collections, Variants, JclStrings, dDB;
+  System.IOUtils, Calls, System.Generics.Collections, Variants, JclStrings, dDB, uException;
 
 {
 *************************************************************************************************************************************************************************************************************************************************** TPbVersandDB ***************************************************************************************************************************************************************************************************************************************************
@@ -360,22 +360,27 @@ den Default-Wert -1 haben, werden sie nicht berücksichtigt.
 }
 procedure TPbVersandDB.DeleteDbEntryPrim(const aPbNr, aAllePB: string; aStatus: TPbVersandStatus; aMitarbeiterNr: Integer; aPI: Int64; aUlfd, aAnalyseNr: Integer; const aNurDatei: string; aID: int64);
 begin
-  fD_Proc01.Parameters.ParamByName('@ID').Value := IntToStr(aID);
-  fD_Proc01.Parameters.ParamByName('@PB').Value := aPbNr;
-  fD_Proc01.Parameters.ParamByName('@AllePB').Value := aAllePB;
+  try
+    fD_Proc01.Parameters.ParamByName('@ID').Value := IntToStr(aID);
+    fD_Proc01.Parameters.ParamByName('@PB').Value := aPbNr;
+    fD_Proc01.Parameters.ParamByName('@AllePB').Value := aAllePB;
 
-  if(aStatus = TPbVersandStatus.pbvsUnbestimmt)
-  then fD_Proc01.Parameters.ParamByName('@Status').Value := -1
-  else fD_Proc01.Parameters.ParamByName('@Status').Value := Integer(aStatus);
+    if(aStatus = TPbVersandStatus.pbvsUnbestimmt)
+    then fD_Proc01.Parameters.ParamByName('@Status').Value := -1
+    else fD_Proc01.Parameters.ParamByName('@Status').Value := Integer(aStatus);
 
-  fD_Proc01.Parameters.ParamByName('@MitarbeiterNr').Value := aMitarbeiterNr;
-  fD_Proc01.Parameters.ParamByName('@PI').Value := IntToStr(aPI);
-  fD_Proc01.Parameters.ParamByName('@Ulfd').Value := aUlfd;
-  fD_Proc01.Parameters.ParamByName('@AnalyseNr').Value := aAnalyseNr;
+    fD_Proc01.Parameters.ParamByName('@MitarbeiterNr').Value := aMitarbeiterNr;
+    fD_Proc01.Parameters.ParamByName('@PI').Value := IntToStr(aPI);
+    fD_Proc01.Parameters.ParamByName('@Ulfd').Value := aUlfd;
+    fD_Proc01.Parameters.ParamByName('@AnalyseNr').Value := aAnalyseNr;
 
-  TDataDB.StaticSetStringProcPara(fD_Proc01.Parameters.ParamByName('@NurDatei'),aNurDatei);
-  //fD_Proc01.Parameters.ParamByName('@NurDatei').Value := aNurDatei;
-  fD_Proc01.ExecProc;
+    TDataDB.StaticSetStringProcPara(fD_Proc01.Parameters.ParamByName('@NurDatei'),aNurDatei);
+    //fD_Proc01.Parameters.ParamByName('@NurDatei').Value := aNurDatei;
+    fD_Proc01.ExecProc;
+  except
+    on E: Exception
+    do LadisMessage(['DeleteDbEntryPrim',E.Message]);
+  end;
 end;
 
 procedure TPbVersandDB.DeleteFormularTyp(aPI: Int64; aUlfd: Integer; aFormularTyp: TFormularTyp; aMitarbeiterNr: Integer; aDateiListe: TStringList; aNotReturnFiles: array of TFormularTyp);
@@ -415,6 +420,7 @@ procedure TPbVersandDB.DeleteFormularTyp(const aPbNr: string; aFormularTyp: TFor
 begin
   try
     fProcCleanup03.Close;
+    fProcCleanup03.Parameters.Refresh;
     fProcCleanup03.Parameters.ParamByName('@MitarbeiterNr').Value := aMitarbeiterNr;
     fProcCleanup03.Parameters.ParamByName('@FormularTyp').Value := aFormularTyp;
     fProcCleanup03.Parameters.ParamByName('@PB').Value := aPbNr;

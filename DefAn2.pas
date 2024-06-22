@@ -128,6 +128,7 @@ type
     srcGridVorblatt: TJvDataSource;
     JvDBCheckBox2: TJvDBCheckBox;
     JvDBCheckBox3: TJvDBCheckBox;
+    JvDBCheckBox4: TJvDBCheckBox;
     procedure Load(Nr:integer);
     procedure Save(Nr:integer);
     procedure Decode(var Data:AnalyseType);
@@ -1971,7 +1972,8 @@ begin
                           fAnalyseDB.SelectQuery.FieldByName('VorblattRef').AsInteger,
                           fAnalyseDB.SelectQuery.FieldByName('Pollenzaehlung').AsInteger,
                           Boolean(fAnalyseDB.SelectQuery.FieldByName('CheckOhneBefund').AsInteger),
-                          fAnalyseDB.SelectQuery.FieldByName('ID').AsInteger,
+                          Boolean(fAnalyseDB.SelectQuery.FieldByName('Honeytrace').AsInteger),
+                          fAnalyseDB.SelectQuery.FieldByName('ID').AsInteger
                           );
 
     if (fAnalyseDB.SelectQuery.State in [dsInsert,dsEdit])

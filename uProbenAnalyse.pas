@@ -30,6 +30,8 @@ type
     procedure SetPA_Bemerkung(Value: string); stdcall;
     function GetPA_Version: Integer; stdcall;
     procedure SetPA_Version(Value: Integer); stdcall;
+    function GetHoneytrace: Boolean; stdcall;
+    procedure SetHoneytrace(Value: Boolean); stdcall;
     property Analyse: string read GetAnalyse write SetAnalyse;
     property PB: Int64 read GetPB write SetPB;
     property PI: Int64 read GetPI write SetPI;
@@ -41,6 +43,7 @@ type
     property PA: Integer read GetPA write SetPA;
     property PA_Bemerkung: string read GetPA_Bemerkung write SetPA_Bemerkung;
     property PA_Version: Integer read GetPA_Version write SetPA_Version;
+    property Honeytrace: Boolean read GetHoneytrace write SetHoneytrace;
   end;
 
   IProbenAnalyse = interface(IBasisProbenAnalyse)
@@ -77,6 +80,7 @@ type
     fPortalNotizen: string;
     fPA_Bemerkung: string;
     fPA_Version: Integer;
+    fHoneytrace: Boolean;
     function GetPbMitVersion: string;
     function GetAnalyse: string; stdcall;
     function GetAnalyseName: string; stdcall;
@@ -107,6 +111,8 @@ type
     procedure SetULfd(Value: Integer); stdcall;
     function GetPA_Version: Integer; stdcall;
     procedure SetPA_Version(Value: Integer); stdcall;
+    function GetHoneytrace: Boolean; stdcall;
+    procedure SetHoneytrace(Value: Boolean); stdcall;
   public
     constructor Create(const aPB: int64; const aPbVersion: string; aPI: int64; const aAnalyse, aAnalyseName: string; aKundeNr: Integer; const aKundeName: string; ADataRowID, aULfd, aPA: Integer; aGenehmigt: Boolean; aPortalNotizen: string); reintroduce; overload;
     constructor Create; reintroduce; overload;
@@ -130,8 +136,9 @@ type
     property AnalyseAsInt: Integer read GetAnalyseAsInt;
     property PA: Integer read GetPA write SetPA;
     property PortalNotizen: string read fPortalNotizen write fPortalNotizen;
-    property PA_Bemerkung: string read fPA_Bemerkung write fPA_Bemerkung;
-    property PA_Version: Integer read fPA_Version write SetPA_Version;
+    property PA_Bemerkung: string read GetPA_Bemerkung write SetPA_Bemerkung;
+    property PA_Version: Integer read GetPA_Version write SetPA_Version;
+    property Honeytrace: Boolean read GetHoneytrace write SetHoneytrace;
   end;
 
   TProbenAnalysenListe = class(TBasisList<IProbenAnalyse>)
@@ -187,6 +194,7 @@ type
     procedure Sort_PA_PI_KundeNr_AnalyseNr_Ulfd;
     procedure SortPB_OhneVersion;
     procedure SortPI;
+    procedure Loesche(aPI: int64; aUlfd: Integer);
   end;
 
 
@@ -264,6 +272,11 @@ begin
   result := fFehlerInfo;
 end;
 
+function TProbenAnalyse.GetHoneytrace: Boolean;
+begin
+  result := fHoneytrace;
+end;
+
 function TProbenAnalyse.GetID: Integer;
 begin
   result := fID;
@@ -337,6 +350,11 @@ end;
 procedure TProbenAnalyse.SetFehlerInfo(const Value: string);
 begin
   fFehlerInfo := Value;
+end;
+
+procedure TProbenAnalyse.SetHoneytrace(Value: Boolean);
+begin
+  fHoneytrace := Value;
 end;
 
 procedure TProbenAnalyse.SetID(Value: Integer);
@@ -496,6 +514,23 @@ begin
                                        TSort_PA_PI_KundeNr_AnalyseNr_Ulfd.Create,
                                        aSorted,
                                        aStartIndex);
+end;
+
+procedure TProbenAnalysenListe.Loesche(aPI: int64; aUlfd: Integer);
+var
+  mSuchListe: TProbenAnalysenListe;
+  I: Integer;
+begin
+  mSuchListe:= TProbenAnalysenListe.Create;
+  try
+    if FindAnalysePI_Ulfd(aPI,aUlfd,mSuchliste)
+    then begin
+      for I := 0 to mSuchliste.Count - 1
+      do Remove(mSuchliste[i]);
+    end;//if
+  finally
+    mSuchListe.Free;
+  end;
 end;
 
 procedure TProbenAnalysenListe.SortPB_MitVersion;
