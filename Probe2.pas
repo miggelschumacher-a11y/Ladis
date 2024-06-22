@@ -1393,7 +1393,7 @@ begin
     Load;
 
     GetKunde(Data.KundenNummer0, mKuSatz);
-    mEvalData.PA_DelProbenAnalyseListe := fProbenAnalyseDelPA_Liste;
+    mEvalData.PA_DelProbenAnalyseListe.AddRange(fProbenAnalyseDelPA_Liste);
     mEvalData.Probe.LadisProbe := Data;
     mEvalData.Probe.KundenListe.Add(TKunde.Create(mKuSatz));
     SendMessage(Application.MainFormHandle, cOnEvalDB_Call, Integer(mEvalData), 0);
