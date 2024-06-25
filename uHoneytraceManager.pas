@@ -4,7 +4,7 @@ interface
 
 uses
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs,
-  uExportParameter, uExport;
+  uProbenAnalyse,uExportParameter, uExport;
 
 
 type
@@ -20,14 +20,19 @@ type
   end;
 
   THoneytraceManager = class(TInterfacedObject)
+  public
+    class procedure StaticDoHoneytraceExport(aHoneytraceExportParameterList: TExportParameterList; aPI: Int64; aUlfd: Integer; aKundePI: TStringList; aProbenAnalysenListe: TProbenAnalysenListe); static;
   end;
 
 
 implementation
 
 uses
-  Sonstig,uException, JclStrings,  uConvertDatum;
+  Sonstig,uException, JclStrings,  uConvertDatum, Typen;
 
+{
+***, Typen********************************************************************************************************************************************************************************************************************************************* TExportHoneytrace *************************************************************************************************************************************************************************************************************************************************
+}
 {
 ************************************************************************************************************************************************************************************************************************************************ TExportHoneytrace *************************************************************************************************************************************************************************************************************************************************
 }
@@ -122,9 +127,7 @@ begin
   end;
 end;
 
-
-
-class procedure TExportHoneytrace.StaticDoExport(aExportParameterList: TExportParameterList; aExportKategorie: TExportKategorie; const aDateiname: string);
+class procedure TExportHoneytrace.StaticDoExport(aExportParameterList: TExportParameterList; aExportKategorie: TExportKategorie; const aDateiname: string = '');
 var
   mExportHoneytrace: TExportHoneytrace;
 begin
@@ -136,5 +139,45 @@ begin
     mExportHoneytrace.Free;
   end;
 end;
+
+{
+************************************************************************************************************************************************************************************************************************************************ THoneytraceManager ************************************************************************************************************************************************************************************************************************************************
+}
+class procedure THoneytraceManager.StaticDoHoneytraceExport(aHoneytraceExportParameterList: TExportParameterList; aPI: Int64; aUlfd: Integer; aKundePI: TStringList; aProbenAnalysenListe: TProbenAnalysenListe);
+ var
+    i: Integer;
+    mSuchListe: TProbenAnalysenListe;
+begin
+  mSuchListe:= TProbenAnalysenListe.Create;
+  try
+    aProbenAnalysenListe.SortPI_Ulfd;
+
+    if not aProbenAnalysenListe.FindAnalysePI_Ulfd(aPI,aULfd,mSuchListe)
+    then exit;
+
+    if (TExportKategorie(mSuchListe.First.Honeytrace) in [TExportKategorie.EineDateiProPB,TExportKategorie.AllePBinEineDatei])
+    and (aHoneytraceExportParameterList.Count > 0) then
+    begin
+      if (TExportKategorie(mSuchListe.First.Honeytrace) = TExportKategorie.EineDateiProPB)
+      then TExportHoneytrace.StaticDoExport(aHoneytraceExportParameterList,TExportKategorie.EineDateiProPB)
+      else begin
+        for i := 0 to Screen.FormCount - 1
+        do begin
+          // Es muss gewartet werden, bis die Nachricht verarbeitet worden ist.
+          // Daher SendMessage verwenden!
+          // MS 05.06.2024
+          // Das Ziel von SendMessage ist "probe2.pas", denn dort läuft die Schleife,
+          // die die Routine, in der wir uns hier befinden, aufruft.
+          // Die Empfangs-Methode in "probe2.pas" sammelt die Daten.
+          SendMessage(Screen.Forms[i].Handle, cHoneytraceExport, Integer(aHoneytraceExportParameterList), Integer(aKundePI));
+        end;
+      end; // if
+    end; // if
+  finally
+    mSuchListe.Free;
+  end;
+end;
+
+
 
 end.

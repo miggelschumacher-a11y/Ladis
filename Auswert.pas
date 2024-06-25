@@ -3722,40 +3722,40 @@ var
     end; // for
   end;
   // ----------
-  procedure DoHoneytraceExport(aHoneytraceExportParameterList: TExportParameterList; aPI: int64; aKundePI: TStringlist);
-  var
-    i: Integer;
-    mSuchListe: TProbenAnalysenListe;
-  begin
-    mSuchListe:= TProbenAnalysenListe.Create;
-    try
-      Drucker.ProbenAnalysenListePtr.SortPI_Ulfd;
-
-      if not Drucker.ProbenAnalysenListePtr.FindAnalysePI_Ulfd(aPI,PSatz.ULfd,mSuchListe)
-      then exit;
-
-      if (TExportKategorie(mSuchListe.First.Honeytrace) in [TExportKategorie.EineDateiProPB,TExportKategorie.AllePBinEineDatei])
-      and (aHoneytraceExportParameterList.Count > 0) then
-      begin
-        if (TExportKategorie(mSuchListe.First.Honeytrace) = TExportKategorie.EineDateiProPB)
-        then TExportHoneytrace.StaticDoExport(aHoneytraceExportParameterList,TExportKategorie.EineDateiProPB)
-        else begin
-          for i := 0 to Screen.FormCount - 1
-          do begin
-            // Es muss gewartet werden, bis die Nachricht verarbeitet worden ist.
-            // Daher SendMessage verwenden!
-            // MS 05.06.2024
-            // Das Ziel von SendMessage ist "probe2.pas", denn dort läuft die Schleife,
-            // die die Routine, in der wir uns hier befinden, aufruft.
-            // Die Empfangs-Methode in "probe2.pas" sammelt die Daten.
-            SendMessage(Screen.Forms[i].Handle, cHoneytraceExport, Integer(aHoneytraceExportParameterList), Integer(aKundePI));
-          end;
-        end; // if
-      end; // if
-    finally
-      mSuchListe.Free;
-    end;
-  end;
+//  procedure DoHoneytraceExport(aHoneytraceExportParameterList: TExportParameterList; aPI: int64; aKundePI: TStringlist);
+//  var
+//    i: Integer;
+//    mSuchListe: TProbenAnalysenListe;
+//  begin
+//    mSuchListe:= TProbenAnalysenListe.Create;
+//    try
+//      Drucker.ProbenAnalysenListePtr.SortPI_Ulfd;
+//
+//      if not Drucker.ProbenAnalysenListePtr.FindAnalysePI_Ulfd(aPI,PSatz.ULfd,mSuchListe)
+//      then exit;
+//
+//      if (TExportKategorie(mSuchListe.First.Honeytrace) in [TExportKategorie.EineDateiProPB,TExportKategorie.AllePBinEineDatei])
+//      and (aHoneytraceExportParameterList.Count > 0) then
+//      begin
+//        if (TExportKategorie(mSuchListe.First.Honeytrace) = TExportKategorie.EineDateiProPB)
+//        then TExportHoneytrace.StaticDoExport(aHoneytraceExportParameterList,TExportKategorie.EineDateiProPB)
+//        else begin
+//          for i := 0 to Screen.FormCount - 1
+//          do begin
+//            // Es muss gewartet werden, bis die Nachricht verarbeitet worden ist.
+//            // Daher SendMessage verwenden!
+//            // MS 05.06.2024
+//            // Das Ziel von SendMessage ist "probe2.pas", denn dort läuft die Schleife,
+//            // die die Routine, in der wir uns hier befinden, aufruft.
+//            // Die Empfangs-Methode in "probe2.pas" sammelt die Daten.
+//            SendMessage(Screen.Forms[i].Handle, cHoneytraceExport, Integer(aHoneytraceExportParameterList), Integer(aKundePI));
+//          end;
+//        end; // if
+//      end; // if
+//    finally
+//      mSuchListe.Free;
+//    end;
+//  end;
 // ----------
   procedure DoPolleCSV(aQuelle: TExportParameterList;
                        aKundePI: TStringList);
@@ -5711,9 +5711,11 @@ begin
         //Drucker.ProbenAnalysenListe
         if (mExportParameterList.Count > 0)
         then begin
-          DoHoneytraceExport(mExportParameterList,
-                             mPI64,
-                             mKundePI);
+          THoneytraceManager.StaticDoHoneytraceExport(mExportParameterList,
+                                                      mPI64,
+                                                      PSatz.ULfd,
+                                                      mKundePI,
+                                                      Drucker.ProbenAnalysenListePtr);
 
           if (mPolleCSV)
           then DoPolleCSV(mExportParameterList,
