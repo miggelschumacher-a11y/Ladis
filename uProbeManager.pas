@@ -132,8 +132,8 @@ type
     class procedure StaticLadePIausLadis(aVonPI, aBisPI: int64; aEmptyDatasets, aUpdateMode, aMitProtokoll: Boolean); static;
     function PAaendern(aNeuPA: Integer; aInfo: TStringList; aPI: int64; aULfd: TStringList): Boolean;
     procedure InitHoneytrace(aProbenAnalyseListe: TProbenAnalysenListe; aKundeNr: Integer; aPI: int64); overload;
-    procedure InitHoneytrace(aProbenAnalyseListe: TProbenAnalysenListe; aKundeNr: Integer; aPI: int64; aUlfd: Integer); overload;
-    procedure InitHoneytrace(aProbenAnalyseListe, aQuellProbenAnalyseListe: TProbenAnalysenListe; aPI: int64); overload;
+    procedure InitHoneytraceFromDB(aProbenAnalyseListe: TProbenAnalysenListe; aKundeNr: Integer; aPI: int64);
+    procedure InitHoneytraceFromListe(aProbenAnalyseListe, aQuellProbenAnalyseListe: TProbenAnalysenListe; aPI: int64);
     function isHoneytrace(aPI: int64; aUlfd, aKundeNr, aAnalyseNr: Integer; out aNeuerSatz: Boolean): Boolean;
     function CheckHoneytrace(aPI: int64; aUlfd, aKundeNr, aAnalyseNr: Integer): Boolean;
     procedure SpeicherHoneytrace(aProbenAnalyseListe: TProbenAnalysenListe);
@@ -1367,7 +1367,7 @@ begin
   then LadeProbenAnalysen(aPI);
 end;
 
-procedure TProbeManager.InitHoneytrace(aProbenAnalyseListe: TProbenAnalysenListe; aKundeNr: Integer; aPI: int64; aUlfd: Integer);
+procedure TProbeManager.InitHoneytraceFromDB(aProbenAnalyseListe: TProbenAnalysenListe; aKundeNr: Integer; aPI: int64);
 var
   i: integer;
   mProbenAnalysPtr: TProbenAnalyse;
@@ -1407,7 +1407,7 @@ begin
   then LadeProbenAnalysen(aPI);
 end;
 
-procedure TProbeManager.InitHoneytrace(aProbenAnalyseListe, aQuellProbenAnalyseListe: TProbenAnalysenListe; aPI: int64);
+procedure TProbeManager.InitHoneytraceFromListe(aProbenAnalyseListe, aQuellProbenAnalyseListe: TProbenAnalysenListe; aPI: int64);
 var
   i,mIndex: integer;
   mProbenAnalysPtr: TProbenAnalyse;

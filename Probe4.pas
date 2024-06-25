@@ -40,9 +40,9 @@ uses
   ComCtrls, StdCtrls, ExtCtrls, Buttons, Grids, DirOutln, Menus,
   uStapelAbschlussPB,uWirkstoff,uKundeEx,
   Typen, Sonstig, Calls, NeuFrage, NetzIO, DruFrage, CheckLst, Bemerkung,
-  BemerkungText, uPruefSatz,Data.Win.ADODB,
+  BemerkungText, uPruefSatz,Data.Win.ADODB, uPollenanalyse,
   uUniLabCSV, ShellApi, uPDF, uPoaPara, dC13, JvExStdCtrls, JvEdit, uZusatzInfo,
-  JvExButtons, JvBitBtn, Vcl.DBCtrls, JvMenus, JvCombobox,dNMR,
+  JvExButtons, JvBitBtn, Vcl.DBCtrls, JvMenus, JvCombobox,dNMR,uProbenAnalyse,
   System.Generics.Collections, System.Generics.Defaults, uMesswertExDB, dSyncDB,
   uMesswertEx, Vcl.Mask, JvExMask, JvToolEdit, JvMaskEdit, JvCheckBox, uMessageReceiver, uBrukerProbenAnalyse;
 
@@ -251,7 +251,7 @@ type
       fBrukerFehlerFn: TBrukerFehlerFn;
       fWirkstoffFehlerFn: TWirkstoffFehlerFn;
       fMeldungFn: TMeldungFn;
-      NewField1: Integer;
+      fProbenAnalysenListe: TProbenAnalysenListe;
     procedure FuellUnterschriftCombo;
     procedure DoBefundMessageReceiverPrc(var aMsg: TMessage);
     procedure SetzeLadeLaborzeiten;
@@ -314,6 +314,7 @@ type
     property prpStapelAbschlussPB: TStapelAbschlussPB read fprpStapelAbschlussPB write fprpStapelAbschlussPB;
     property GenehmigungSyncDB: TSyncData read fGenehmigungSyncDB write fGenehmigungSyncDB;
     property onPollenanalysePruefen: TPollenanalysePruefen read fonPollenanalysePruefen write fonPollenanalysePruefen;
+    property ProbenAnalysenListe: TProbenAnalysenListe read fProbenAnalysenListe write fProbenAnalysenListe;
   end;
 
 implementation
@@ -1896,6 +1897,7 @@ end;
 
 procedure TPruefEinzel.FormDestroy(Sender: TObject);
 begin
+  fProbenAnalysenListe.Free;
   fKundeEx.Free;
   fUniLabSql.Free;
   fZusatzInfo.Free;
@@ -1990,6 +1992,7 @@ begin
   // Wird in "DoOhneBefund" geändert
   fMeldungFn := ScreenMessage;
 
+  fProbenAnalysenListe := TProbenAnalysenListe.Create;
   fKundeEx := TKundeEx.Create(Main.CurrentConString);
   fUniLabSql:= TdUniLabSql.Create(Application);
   fMesswertExListe := TMesswertExListe.create;
@@ -2365,6 +2368,7 @@ begin
         Drucker := TDru.create();
         mSprachenListePB := TStringlist.create;
         try
+          Drucker.ProbenAnalysenListePtr := ProbenAnalysenListe;
           PSatz.POA := Data.PruefAuftrag[Ulfd].POA;
           Drucker.Reset(2); // auf Firmenpapier
           Drucker.Titel := gx('3038:Prüfbericht');

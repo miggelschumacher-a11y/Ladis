@@ -986,6 +986,7 @@ begin
 
     Drucker:=TDru.Create();
     try
+      Drucker.ProbenAnalysenListePtr := ProbenAnalysenListe;
       Drucker.Reset($10);  // geä. wg. Druck mit Archivierung
       Drucker.Titel:=gx('2806:PI-Begleitschein');
       { DONE -cDruckeProbenBegleitscheine : DruckeProbenBegleitscheine }
@@ -2125,6 +2126,7 @@ begin
         Data.Aenderungsdat:=Now;
         // nun ausdrucken
         Drucker:=TDru.Create();
+        Drucker.ProbenAnalysenListePtr := ProbenAnalysenListe;
         if PdfFlag then i:=4 else i:=2;
         Drucker.Reset(i);
         Drucker.Titel:=gx('2989:AUF')+Stri(Data.PaList[1]);
@@ -2641,6 +2643,7 @@ begin
         Data.Aenderungsdat:=Now;
         // nun ausdrucken
         Drucker:=TDru.Create();
+        Drucker.ProbenAnalysenListePtr := ProbenAnalysenListe;
         if PdfFlag then i:=4 else i:=2;
         Drucker.Reset(i);
         Drucker.Titel:=gx('2989:AUF')+Stri(Data.PaList[1]);
@@ -3393,6 +3396,7 @@ begin
         Data.Aenderungsdat:=Now;
         // nun ausdrucken
         Drucker:=TDru.Create();
+        Drucker.ProbenAnalysenListePtr := ProbenAnalysenListe;
         if PdfFlag then i:=4 else i:=2;
         Drucker.Reset(i);
         Drucker.Titel:=gx('2989:AUF')+Stri(Data.PaList[1]);
@@ -3510,6 +3514,7 @@ begin
   Stl:=nil;
   PaNrVergeben(Stl);   // ohne Rückgabe der Liste
   Drucker:=TDru.Create();
+  Drucker.ProbenAnalysenListePtr := ProbenAnalysenListe;
   Drucker.Reset($10);  // geä. wg. Druck mit Archivierung
   Drucker.Titel:=gx('2806:PI-Begleitschein');
 
@@ -5029,6 +5034,7 @@ begin
                     Prg.Data:=Data;
                     Prg.PSatz:=PSatz;
                     Prg.ParentHandle:=Self.Handle;
+                    Prg.ProbenAnalysenListe.AddRange(ProbenAnalysenListe);
                     Prg.Run(false);
                   end;
             end;
@@ -5686,6 +5692,7 @@ var j,sn, Pz : integer;
     step : integer;
 begin
   Drucker:=TDru.Create();
+  Drucker.ProbenAnalysenListePtr := ProbenAnalysenListe;
   Drucker.Titel:=gx('2865:Info zu einer Probe');
   mj:= 0;
   pz:= 0;
@@ -8045,6 +8052,7 @@ begin
   mPapierDrucker:=TDru.Create();
   mPruefSatzListe := TStringListEx.Create();
   try
+    mPapierDrucker.ProbenAnalysenListePtr := ProbenAnalysenListe;
     mPapierDrucker.Reset(DrNr);
 
     mPapierDrucker.Titel:=gx('2526:Prüfberichte');
@@ -8056,6 +8064,7 @@ begin
       and (Strip(WFix.DruckerAnschluss[4])<>Strip(WFix.DruckerAnschluss[2]))
       then begin
         mPDF_Drucker:=TDru.Create();
+        mPDF_Drucker.ProbenAnalysenListePtr := ProbenAnalysenListe;
         mPDF_Drucker.Reset(cPDF_DruckerNr);
       end;
 
@@ -8228,6 +8237,7 @@ begin
 
         mDruckeAI := TDru.Create();
         try
+          mDruckeAI.ProbenAnalysenListePtr := ProbenAnalysenListe;
           mDruckeAI.Reset(cPDF_DruckerNr);
           mDruckeAI.Sprachen := mSprachenListePB;
           mDruckeAI.ZielTyp := TZielTyp.ztPDF;
@@ -8457,9 +8467,9 @@ begin
         end; //for
         //
         ProbenAnalysenListe.SortPI_Ulfd;
-        fProbeManager.InitHoneytrace(ProbenAnalysenListe,
-                                     mMerkProbenAnalysenListe,
-                                     fPI64);
+        fProbeManager.InitHoneytraceFromListe(ProbenAnalysenListe,
+                                              mMerkProbenAnalysenListe,
+                                              fPI64);
       finally
         mMerkProbenAnalysenListe.Free;
       end;
@@ -8472,6 +8482,7 @@ begin
       if PrNr=2 then
       begin
         Drucker:=TDru.Create();
+        Drucker.ProbenAnalysenListePtr := ProbenAnalysenListe;
         Drucker.Reset($12); // mit PB und evtl. archiviert
         Drucker.Titel:=gx('2823:Prüfberichte')
       end;
@@ -8505,6 +8516,7 @@ begin
             case PrNr of
               4 : begin
                     Drucker4:=TDru.Create();      // Fax und PDF
+                    Drucker4.ProbenAnalysenListePtr := ProbenAnalysenListe;
                     if MultiKunde then
                       st:=Stri(k+1)
                     else
@@ -8805,6 +8817,7 @@ begin
                             mSeite := 0;
                             mPOA_ZielTyp := TZielTyp.ztPDF;
                             Drucker4:=TDru.Create();      // PB-PDF
+                            Drucker4.ProbenAnalysenListePtr := ProbenAnalysenListe;
                             Drucker4.EinzelDruckPB := true;
                             fKundenToExcelPB := TStringlist.Create;
                             try
@@ -9057,6 +9070,7 @@ begin
             begin
               mPOA_ZielTyp := TZielTyp.ztPDF;
               Drucker4:=TDru.Create();      // AI-PDF
+              Drucker4.ProbenAnalysenListePtr := ProbenAnalysenListe;
               Drucker4.Reset(4);
               Drucker4.KundenIndex := 0;
               Drucker4.Titel:=cxPI+GetPiKey(PSatz.PiDat,PSatz.PiLfd)+
@@ -9234,6 +9248,7 @@ begin
   Stl:=nil;
   PaNrVergeben(Stl);   // ohne Rückgabe der Liste
   Drucker:=TDru.Create();
+  Drucker.ProbenAnalysenListePtr := ProbenAnalysenListe;
   Drucker.Reset($10);  // geä. wg. Druck mit Archivierung
   Drucker.Titel:=gx('2806:PI-Begleitschein');
 //  Drucker.Titel:= Format('PBG-%s-%s',[GetPiKey(Data.PIDat,Data.PILfd),Strip(KuSatz.KKuerzel)]);
@@ -9294,6 +9309,7 @@ begin
 
     Drucker:=TDru.Create();
     try
+      Drucker.ProbenAnalysenListePtr := ProbenAnalysenListe;
       Drucker.Titel:=gx('2808:Prüfauftrag ')+Strip(Data.Charge1);
       Drucker.Reset($10); // mit Archivierung $10
 
@@ -9918,11 +9934,12 @@ begin
   mProbenAnalysenMerkListe:= TProbenAnalysenListe.Create;
   try
     // DB-Proben-Analyse-Daten neu laden
-Hier weiter in Modelmaker
     fProbeManager.LadeProbenAnalysen(fPI64);
+    // Proben-Analysen merken
     mProbenAnalysenMerkListe.AddRange(ProbenAnalysenListe);
+    //Proben-Analysen-Liste leeren
     ProbenAnalysenListe.Clear;
-
+    //Proben-Analysen-Liste mit Ladis-Daten erneut füllen
     for i := 1 to MaxPruefAuftrag do
     begin
       if (Data.PruefAuftrag[i].Art = 0)
@@ -9933,14 +9950,14 @@ Hier weiter in Modelmaker
                         i,
                         ProbenAnalysenListe);
     end;//for
-
-    fProbeManager.InitHoneytrace(ProbenAnalysenListe,
-                                 aKuSatz.Nummer,
-                                 fPI64);
-
-    fProbeManager.InitHoneytrace(ProbenAnalysenListe,
-                                 mProbenAnalysenMerkListe,
-                                 fPI64);
+    // Honeytrace-Flag aus DB in Proben-Analysen-Liste setzen
+    fProbeManager.InitHoneytraceFromDB(ProbenAnalysenListe,
+                                       aKuSatz.Nummer,
+                                       fPI64);
+    //Honeytrace-Flag aus Merkliste setzen
+    fProbeManager.InitHoneytraceFromListe(ProbenAnalysenListe,
+                                          mProbenAnalysenMerkListe,
+                                          fPI64);
   finally
     mProbenAnalysenMerkListe.Free;
   end;
@@ -11045,6 +11062,7 @@ begin
     then
       begin
         Drucker:=TDru.Create();
+        Drucker.ProbenAnalysenListePtr := ProbenAnalysenListe;
         Drucker.Reset($12); // mit PB und evtl. archiviert
         Drucker.Titel:=gx('2823:Prüfberichte')
       end;
@@ -11053,6 +11071,7 @@ begin
     case PrNr of
       4 : begin
            Drucker4:=TDru.Create();      // Fax und PDF
+           Drucker4.ProbenAnalysenListePtr := ProbenAnalysenListe;
            if MultiKunde then st:=Stri(k+1) else st:='';
            Drucker4.Reset(4);
            Drucker4.Titel:=cxPI+GetPiKey(Data.PiDat,Data.PiLfd)+st;
@@ -11950,6 +11969,7 @@ end;
 {s.d.g.}
 
 end.
+
 
 
 
