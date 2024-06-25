@@ -691,10 +691,6 @@
     object TabNachuntersuchung: TTabSheet
       Caption = 'Nachuntersuchung'
       ImageIndex = 3
-      ExplicitLeft = 0
-      ExplicitTop = 0
-      ExplicitWidth = 0
-      ExplicitHeight = 0
       object Label4: TLabel
         Left = 11
         Top = 10
@@ -732,10 +728,6 @@
     object TabWennDann: TTabSheet
       Caption = 'Wenn-Dann'
       ImageIndex = 6
-      ExplicitLeft = 0
-      ExplicitTop = 0
-      ExplicitWidth = 0
-      ExplicitHeight = 0
       object Label21: TLabel
         Left = 11
         Top = 2
@@ -771,10 +763,6 @@
     object TabBemerkung: TTabSheet
       Caption = 'Bemerkung'
       ImageIndex = 2
-      ExplicitLeft = 0
-      ExplicitTop = 0
-      ExplicitWidth = 0
-      ExplicitHeight = 0
       object Label14: TLabel
         Left = 8
         Top = 8
@@ -1136,8 +1124,8 @@
       Caption = 'Barcode'
     end
     object Label22: TLabel
-      Left = 8
-      Top = 145
+      Left = 7
+      Top = 144
       Width = 72
       Height = 13
       Caption = 'Barcode-Gr'#246#223'e'
@@ -1194,7 +1182,6 @@
       MaxLength = 3
       TabOrder = 4
       Text = ' , '
-      Visible = False
       OnExit = edEtikettBreiteExit
     end
   end
@@ -1409,7 +1396,7 @@
     PrintOptions.PrintOnSheet = 0
     PrintOptions.ShowDialog = False
     ReportOptions.CreateDate = 43789.418143321800000000
-    ReportOptions.LastChange = 45449.392521932880000000
+    ReportOptions.LastChange = 45468.581074270840000000
     ScriptLanguage = 'PascalScript'
     ScriptText.Strings = (
       'begin'
@@ -1429,14 +1416,14 @@
       Width = 1000.000000000000000000
     end
     object Page1: TfrxReportPage
-      PaperWidth = 26.000000000000000000
+      PaperWidth = 42.000000000000000000
       PaperHeight = 18.000000000000000000
       PaperSize = 256
       object BarCode4: TfrxBarCodeView
         Align = baCenter
-        Left = 3.133890000000001000
-        Top = -0.220470000000000000
-        Width = 92.000000000000000000
+        Left = 10.370130000000000000
+        Top = 1.779530000000000000
+        Width = 138.000000000000000000
         Height = 26.456666060000000000
         ShowHint = False
         BarType = bcCode_2_5_interleaved
@@ -1448,7 +1435,7 @@
         ShowText = False
         Text = '119111901590'
         WideBarRatio = 1.000000000000000000
-        Zoom = 1.000000000000000000
+        Zoom = 1.500000000000000000
         Font.Charset = DEFAULT_CHARSET
         Font.Color = clBlack
         Font.Height = -12
@@ -1456,8 +1443,8 @@
         Font.Style = []
       end
       object lblTyp: TfrxMemoView
-        Left = 4.000000000000000000
-        Top = 29.787415000000000000
+        Left = 2.267716540000000000
+        Top = 34.787415000000000000
         Width = 11.338590000000000000
         Height = 9.448825000000000000
         ShowHint = False
@@ -1474,8 +1461,8 @@
         ParentFont = False
       end
       object txtJahr: TfrxMemoView
-        Left = 3.338590000000000000
-        Top = 40.015770000000010000
+        Left = 2.338590000000000000
+        Top = 43.236240000000000000
         Width = 12.094488190000000000
         Height = 7.559060000000000000
         ShowHint = False
@@ -1493,10 +1480,11 @@
       end
       object txtNr: TfrxMemoView
         Left = 13.566945000000000000
-        Top = 28.677180000000000000
-        Width = 77.480365000000000000
+        Top = 34.677180000000000000
+        Width = 139.842566060000000000
         Height = 18.897650000000000000
         ShowHint = False
+        AutoWidth = True
         DataField = 'BelegNrKurz'
         DataSet = frxDBDataset1
         DataSetName = 'frxDBDataset1'
@@ -1507,24 +1495,6 @@
         Font.Style = []
         Memo.UTF8W = (
           '[frxDBDataset1."BelegNrKurz"]')
-        ParentFont = False
-      end
-      object Memo1: TfrxMemoView
-        Left = 3.889765000000000000
-        Top = 48.803185000000000000
-        Width = 73.700835000000000000
-        Height = 11.338590000000000000
-        ShowHint = False
-        DataField = 'Kunde'
-        DataSet = frxDBDataset1
-        DataSetName = 'frxDBDataset1'
-        Font.Charset = DEFAULT_CHARSET
-        Font.Color = clBlack
-        Font.Height = -11
-        Font.Name = 'Arial'
-        Font.Style = []
-        Memo.UTF8W = (
-          '[frxDBDataset1."Kunde"]')
         ParentFont = False
       end
     end
@@ -1546,25 +1516,17 @@
     Top = 288
   end
   object dsEtikett: TClientDataSet
-    Active = True
     Aggregates = <>
     Params = <>
     Left = 624
     Top = 240
-    Data = {
-      A30000009619E0BD010000001800000006000000000003000000A30007426172
-      636F64650100490000000100055749445448020002000C000B42656C65674E72
-      4B75727A01004900000001000557494454480200020008000354797001004900
-      00000100055749445448020002000200044A6168720400010000000000054D6F
-      6E61740400010000000000054B756E6465010049000000010005574944544802
-      00020014000000}
     object dsEtikettBarcode: TStringField
       FieldName = 'Barcode'
       Size = 12
     end
     object dsEtikettBelegNrKurz: TStringField
       FieldName = 'BelegNrKurz'
-      Size = 8
+      Size = 30
     end
     object dsEtikettTyp: TStringField
       FieldName = 'Typ'
