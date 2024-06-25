@@ -4340,6 +4340,8 @@ begin
     if not dsEtikett.Active
     then dsEtikett.CreateDataSet;
 
+    dsEtikett.Open;
+
     dsEtikett.EmptyDataSet;
     dsEtikett.Insert;
     dsEtikett['Barcode'] := '1'+ s +'0';
@@ -5424,8 +5426,8 @@ end;
 
 procedure TProbeEin.EtikettDruckenButtonClick(Sender: TObject);
 begin
-//  DruckeEtikettNetzwerk(Sender);
-  DruckeEtikett(true(*Netzwerrk*));
+  DruckeEtikettNetzwerk(Sender);
+//  DruckeEtikett(true(*Netzwerrk*));
 end;
 
 procedure TProbeEin.EvalKundenXML;
