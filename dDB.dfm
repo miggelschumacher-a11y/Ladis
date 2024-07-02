@@ -3,6 +3,11 @@ object DataDB: TDataDB
   Height = 373
   Width = 438
   object MainCon: TADOConnection
+    ConnectionString = 
+      'Provider=SQLOLEDB.1;Integrated Security=SSPI;Persist Security In' +
+      'fo=False;User ID="";Initial Catalog=LadisInSQL;Data Source=EDEUB' +
+      'REL0040\SQLEXPRESS;Initial File Name="";Server SPN="";Authentica' +
+      'tion="";Access Token="";'
     IsolationLevel = ilReadCommitted
     LoginPrompt = False
     Provider = 'SQLOLEDB.1'
