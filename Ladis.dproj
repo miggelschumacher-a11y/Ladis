@@ -103,6 +103,7 @@
 			<DCC_GenerateStackFrames>true</DCC_GenerateStackFrames>
 		</PropertyGroup>
 		<PropertyGroup Condition="'$(Cfg_2_Win32)'!=''">
+			<Debugger_RunParams>/ISEB /OHNE_BEFUND</Debugger_RunParams>
 			<VerInfo_Build>1</VerInfo_Build>
 			<BRCC_IncludePath>C:\Program Files (x86)\FastReports\LibD16;C:\Program Files (x86)\FastReports\LibD16x64;$(BRCC_IncludePath)</BRCC_IncludePath>
 			<DCC_AssertionsAtRuntime>true</DCC_AssertionsAtRuntime>
@@ -733,7 +734,24 @@
 				<DesignClass>TDataModule</DesignClass>
 			</DCCReference>
 			<DCCReference Include="uProbeManager.pas"/>
-			<DCCReference Include="uHoneytraceManager.pas"/>
+			<DCCReference Include="uHoneytraceManager.pas">
+				<Form>/  dVorblatt in &apos;dVorblatt.pas&apos; {VorblattDB</Form>
+				<DesignClass>TDataModule},</DesignClass>
+			</DCCReference>
+			<DCCReference Include="dVorblatt.pas">
+				<Form>VorblattDB</Form>
+				<DesignClass>TDataModule</DesignClass>
+			</DCCReference>
+			<DCCReference Include="dVisio.pas">
+				<Form>VisioDB</Form>
+				<DesignClass>TDataModule</DesignClass>
+			</DCCReference>
+			<DCCReference Include="uVisioManager.pas"/>
+			<DCCReference Include="uVisio.pas"/>
+			<DCCReference Include="dProbe.pas">
+				<Form>ProbeData</Form>
+				<DesignClass>TDataModule</DesignClass>
+			</DCCReference>
 			<None Include="ModelSupport_Ladis\default.txvpck"/>
 			<None Include="ModelSupport_Ladis\LaDis\default.txvpck"/>
 			<None Include="ModelSupport_Ladis\BemerkungText\default.txvpck"/>

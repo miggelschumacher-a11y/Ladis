@@ -14,7 +14,6 @@ type
     prcU_wpruef_inout_OhneBefundStatus: TADOStoredProc;
     procedure DataModuleCreate(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
-    procedure ConnectionAfterConnect(Sender: TObject);
   private
     type
       TOhneBefundStatusPrivate = (
@@ -38,6 +37,7 @@ type
         Veraltet = 99);
   private
     fWhereSql: TStringList;
+    fMaxRecord: Integer;
     procedure PrepInOutWhereSql;
     procedure PrepCheckBefundWhereSql;
     procedure PrepOhneBefundWhereSql(aBefundStatus: Array of TOhneBefundStatusPrivate);
@@ -47,6 +47,7 @@ type
     Stored-Procedure-Parameter müssen vorher gesetzt werden
     }
     function IU_PruefInOutPrim: Integer;
+    procedure SetMaxRecords;
   public
     type
       TOhneBefundStatus = TOhneBefundStatusPrivate;
@@ -65,21 +66,15 @@ type
 implementation
 
 uses
-
-  Variants,uException;
+  Inifiles,Variants,uException, IOUtils, Math;
 
 {
 ************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************* TLaborDaten **************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
-procedure TLaborDaten.ConnectionAfterConnect(Sender: TObject);
-begin
-  prcIU_wpruef_inout.Parameters.Refresh;
-  prcU_wpruef_inout_OhneBefundStatus.Parameters.Refresh;
-end;
-
 procedure TLaborDaten.DataModuleCreate(Sender: TObject);
 begin
   fWhereSql := TStringList.Create;
+  SetMaxRecords();
 end;
 
 procedure TLaborDaten.DataModuleDestroy(Sender: TObject);
@@ -90,6 +85,7 @@ end;
 function TLaborDaten.IU_PruefInOut(const aPI: string; aOutIn: Integer; aTransacZeit: TDatetime; const aTransacGuid, aUserIP: string; aUserID: Integer; const aUserKz: string; NewParam: Integer; const aStatus: string; aAnzahlEtiketten: Integer; const AppVersion, aAppVersion: string; aSetOutAsNd1, aOhneBefundStatus: Integer; aID: integer = 0): Integer;
 begin
   try
+    prcIU_wpruef_inout.Parameters.Refresh;
     prcIU_wpruef_inout.Parameters.ParamByName('@ID').Value := aID;
     prcIU_wpruef_inout.Parameters.ParamByName('@PINr').Value := aPI;
     prcIU_wpruef_inout.Parameters.ParamByName('@OutIn').Value := aOutIn;
@@ -252,7 +248,7 @@ var
 begin
   mText := TStringList.Create();
   try
-    mText.Add('SELECT');
+    mText.Add('SELECT top '+IntToStr(fMaxRecord));
     mText.Add('p.ID');
     mText.Add(',p.PiNr');
     mText.Add(',p.NurPINr');
@@ -324,9 +320,26 @@ begin
   fWhereSql.Add('                        and m.OutIn = p.OutIn)');
 end;
 
+procedure TLaborDaten.SetMaxRecords;
+var
+  mInifile: TIniFile;
+  s,s1: string;
+begin
+  s := ExtractFilePath(ParamStr(0));
+  s1 := TPath.GetFileNameWithoutExtension(ParamStr(0));
+  mInifile:= TIniFile.Create(s + s1 + '.ini');
+  try
+    fMaxRecord := mInifile.ReadInteger('Ohne-Befund','MaxRecords',100000);
+    fMaxRecord := Max(fMaxRecord,10);
+  finally
+    mInifile.Free;
+  end;
+end;
+
 procedure TLaborDaten.SetzeBefund(aID: Integer; aBefund: TOhneBefundStatus);
 begin
   try
+    prcIU_wpruef_inout.Parameters.Refresh;
     prcIU_wpruef_inout.Parameters.ParamByName('@ID').Value := aID;
     prcIU_wpruef_inout.Parameters.ParamByName('@OhneBefundStatus').Value := Integer(aBefund);
     IU_PruefInOutPrim();
@@ -339,6 +352,7 @@ end;
 procedure TLaborDaten.SetzeVeraltet(const aPImitLfdNr: string; aTransacZeit: TDateTime);
 begin
   try
+    prcU_wpruef_inout_OhneBefundStatus.Parameters.Refresh;
     prcU_wpruef_inout_OhneBefundStatus.Parameters.ParamByName('@PImitLfd').Value := aPImitLfdNr;
     prcU_wpruef_inout_OhneBefundStatus.Parameters.ParamByName('@OhneBefundStatus').Value := Integer(TOhneBefundStatus.Veraltet);
     prcU_wpruef_inout_OhneBefundStatus.Parameters.ParamByName('@TransacZeit').Value := aTransacZeit;
@@ -354,6 +368,8 @@ end;
 {$R *.dfm}
 
 end.
+
+
 
 
 
