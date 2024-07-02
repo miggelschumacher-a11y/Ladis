@@ -6130,6 +6130,9 @@ begin
     if Assigned(mExportParameterList) then
       mExportParameterList.Free;
 
+    if mFreeProbenAnalysenListe
+    then Drucker.ProbenAnalysenListePtr.Free;
+
     if Assigned(mSammelPB) then
     begin
       for i := 0 to mSammelPB.Count - 1 do
