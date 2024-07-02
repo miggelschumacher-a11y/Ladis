@@ -65,6 +65,7 @@ type
 implementation
 
 uses
+
   Variants,uException;
 
 {
@@ -176,7 +177,7 @@ begin
       mPara.Value := Integer(aCheckOhneBefund);
     end;
 
-// aQuery.Sql.SaveToFile('Sql.txt');
+   // aQuery.Sql.SaveToFile('Sql.txt');
     aQuery.Open;
     result := not aQuery.IsEmpty;
   except
