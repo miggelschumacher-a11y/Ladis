@@ -357,6 +357,10 @@ object Main: TMain
           Caption = 'Export in DB '
           OnClick = est1Click
         end
+        object FaktuDaten1: TMenuItem
+          Caption = 'Faktu-Daten'
+          OnClick = FaktuDaten1Click
+        end
       end
       object mnVorblaetter: TMenuItem
         Caption = 'Vorbl'#228'tter'
@@ -373,6 +377,10 @@ object Main: TMain
       object Prognose2: TMenuItem
         Caption = 'Prognose'
         Visible = False
+      end
+      object est3: TMenuItem
+        Caption = 'Test'
+        OnClick = est1Click
       end
     end
     object Datenerfassung1: TMenuItem
@@ -592,6 +600,10 @@ object Main: TMain
           Caption = 'PA-Nummer nachtragen'
           OnClick = PANummernnachtragen1Click
         end
+        object MehrerePANummerndern1: TMenuItem
+          Caption = 'Mehrere PA Nummer '#228'ndern'
+          OnClick = MehrerePANummerndern1Click
+        end
         object PBNummernachtragen1: TMenuItem
           Caption = 'PB- Nummer nachtragen'
           OnClick = PBNummernachtragen1Click
@@ -656,6 +668,14 @@ object Main: TMain
         object DatenCheck1: TMenuItem
           Caption = 'Daten-Check'
           OnClick = DatenCheck1Click
+        end
+        object RGAnlagesimulieren1: TMenuItem
+          Caption = 'RG-Anlage simulieren'
+          OnClick = RGAnlagesimulieren1Click
+        end
+        object PIpruefen: TMenuItem
+          Caption = 'PI-Info '
+          OnClick = PIpruefenClick
         end
       end
       object PIInAusLabImport1: TMenuItem

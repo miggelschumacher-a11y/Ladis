@@ -477,6 +477,7 @@ begin
                 mWerteZeile := TStringlist(MerkPbStl.Objects[k]);
                 PbAbschliessen(cxPB+mWerteZeile.Values['PRUEF_PI'],
                                Drucker,
+                               Handle, // MsgWin
                                TExtraPara.createExtraPara2(mWerteZeile,aStapelAbschlussPB.Handle));
               end;//for
             finally
@@ -4345,7 +4346,10 @@ begin
     then
       begin
         Drucker:=nil;
-        if PbAbschliessen(MerkNode.Text,Drucker)=false
+        if PbAbschliessen(MerkNode.Text,
+                          Drucker,
+                          0 // MsgWin
+                          )=false
           then ZurInfo(gx('2647:Dieser Prüfbericht kann so nicht abgeschlossen werden.'))
           else
             begin
@@ -4818,7 +4822,10 @@ begin
                       end;
                 Info.Up;
                 st:=MerkPbStl[k];
-                PbAbschliessen(cxPB+st,Drucker);
+                PbAbschliessen(cxPB+st,
+                               Drucker,
+                               Handle // MsgWin
+                               );
               end;
             Info.Free;
             if PrintNr>0 then PrintNewpage;

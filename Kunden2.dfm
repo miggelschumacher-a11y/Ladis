@@ -5,7 +5,7 @@ object KundenStamm: TKundenStamm
   BorderStyle = bsSingle
   Caption = 'Eingabe/Korrektur eines Kunden'
   ClientHeight = 485
-  ClientWidth = 927
+  ClientWidth = 1029
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText
@@ -27,7 +27,7 @@ object KundenStamm: TKundenStamm
     AlignWithMargins = True
     Left = 10
     Top = 73
-    Width = 907
+    Width = 1009
     Height = 324
     Margins.Left = 10
     Margins.Top = 0
@@ -149,6 +149,13 @@ object KundenStamm: TKundenStamm
         Width = 82
         Height = 13
         Caption = 'PB-Export in CSV'
+      end
+      object Label81: TLabel
+        Left = 656
+        Top = 255
+        Width = 63
+        Height = 13
+        Caption = 'PB-Erstellung'
       end
       object Strasse: TEdit
         Left = 88
@@ -331,7 +338,7 @@ object KundenStamm: TKundenStamm
         Top = 10
         Width = 198
         Height = 17
-        Caption = 'Gedruckten Pr'#252'fbericht NICHT n'#246'tig'
+        Caption = 'Gedruckter Pr'#252'fbericht NICHT n'#246'tig'
         TabOrder = 17
       end
       object chbEinXML: TCheckBox
@@ -416,41 +423,26 @@ object KundenStamm: TKundenStamm
         ValueChecked = '1'
         ValueUnchecked = '0'
       end
-      object JvDBCheckBox3: TJvDBCheckBox
-        Left = 656
-        Top = 211
-        Width = 198
-        Height = 17
-        Hint = 
-          'Der Kunde m'#246'chte sein PB-PDF erst, wenn alle Auftr'#228'ge fertig sin' +
-          'd.'
-        Caption = 'Auftrag komplett in ein PB-PDF'
-        DataField = 'KompletterAuftragInPB'
-        DataSource = srcKunde
-        TabOrder = 27
-        ValueChecked = '1'
-        ValueUnchecked = '0'
-      end
       object chbAnalysenameInPbDateiname: TJvDBCheckBox
         Left = 656
-        Top = 231
+        Top = 211
         Width = 198
         Height = 17
         Hint = 'Nur bei PB-Einzeldruck'
         Caption = 'Analysename in PB-Dateiname'
         DataField = 'AnalyseNameInPbDateiname'
         DataSource = srcKunde
-        TabOrder = 28
+        TabOrder = 27
         ValueChecked = '1'
         ValueUnchecked = '0'
       end
       object chbProbenbezeichnungInPbName: TCheckBox
         Left = 656
-        Top = 252
+        Top = 232
         Width = 198
         Height = 17
         Caption = 'Probenbezeichnung #1 PB-Name'
-        TabOrder = 29
+        TabOrder = 28
       end
       object cmbCsvExport: TJvDBComboBox
         Left = 747
@@ -459,6 +451,20 @@ object KundenStamm: TKundenStamm
         Height = 21
         DataField = 'CsvExport'
         DataSource = srcKunde
+        TabOrder = 29
+        ListSettings.OutfilteredValueFont.Charset = DEFAULT_CHARSET
+        ListSettings.OutfilteredValueFont.Color = clRed
+        ListSettings.OutfilteredValueFont.Height = -11
+        ListSettings.OutfilteredValueFont.Name = 'Tahoma'
+        ListSettings.OutfilteredValueFont.Style = []
+      end
+      object cmbReportRequest: TJvDBComboBox
+        Left = 747
+        Top = 249
+        Width = 145
+        Height = 21
+        DataField = 'KompletterAuftragInPB'
+        DataSource = srcKunde
         TabOrder = 30
         ListSettings.OutfilteredValueFont.Charset = DEFAULT_CHARSET
         ListSettings.OutfilteredValueFont.Color = clRed
@@ -466,14 +472,40 @@ object KundenStamm: TKundenStamm
         ListSettings.OutfilteredValueFont.Name = 'Tahoma'
         ListSettings.OutfilteredValueFont.Style = []
       end
+      object JvDBCheckBox3: TJvDBCheckBox
+        Left = 912
+        Top = 10
+        Width = 75
+        Height = 17
+        Caption = 'Honeytrace'
+        DataField = 'Honeytrace'
+        DataSource = srcKunde
+        ParentShowHint = False
+        ShowHint = False
+        TabOrder = 31
+        ValueChecked = '1'
+        ValueUnchecked = '0'
+      end
+      object JvDBCheckBox4: TJvDBCheckBox
+        Left = 912
+        Top = 30
+        Width = 70
+        Height = 17
+        Hint = 'CSV-Daten f'#252'r Pollen-Analysen erzeugen'
+        Caption = 'Polle-CSV'
+        DataField = 'PolleCSV'
+        DataSource = srcKunde
+        ParentShowHint = False
+        ShowHint = True
+        TabOrder = 32
+        ValueChecked = '1'
+        ValueUnchecked = '0'
+        Visible = False
+      end
     end
     object TabAnsprech: TTabSheet
       Caption = 'Ansprechpartner'
       ImageIndex = 1
-      ExplicitLeft = 0
-      ExplicitTop = 0
-      ExplicitWidth = 0
-      ExplicitHeight = 0
       object Label12: TLabel
         Left = 8
         Top = 6
@@ -712,10 +744,6 @@ object KundenStamm: TKundenStamm
     object TabAbsender: TTabSheet
       Caption = 'Bank'
       ImageIndex = 3
-      ExplicitLeft = 0
-      ExplicitTop = 0
-      ExplicitWidth = 0
-      ExplicitHeight = 0
       object Label9: TLabel
         Left = 8
         Top = 18
@@ -806,10 +834,6 @@ object KundenStamm: TKundenStamm
     object TabSonstiges: TTabSheet
       Caption = 'Sonstiges'
       ImageIndex = 4
-      ExplicitLeft = 0
-      ExplicitTop = 0
-      ExplicitWidth = 0
-      ExplicitHeight = 0
       object Label24: TLabel
         Left = 580
         Top = 53
@@ -1156,10 +1180,6 @@ object KundenStamm: TKundenStamm
     object TabLieferadresse: TTabSheet
       Caption = 'Liefer+Rechnungsanschrift'
       ImageIndex = 5
-      ExplicitLeft = 0
-      ExplicitTop = 0
-      ExplicitWidth = 0
-      ExplicitHeight = 0
       object LieferBox: TGroupBox
         Left = 16
         Top = 24
@@ -1384,10 +1404,6 @@ object KundenStamm: TKundenStamm
     object TabBerichtsadresse: TTabSheet
       Caption = 'Berichtsanschrift'
       ImageIndex = 5
-      ExplicitLeft = 0
-      ExplicitTop = 0
-      ExplicitWidth = 0
-      ExplicitHeight = 0
       object Label61: TLabel
         Left = 344
         Top = 8
@@ -1545,10 +1561,6 @@ object KundenStamm: TKundenStamm
     object TabNotiz: TTabSheet
       Caption = 'Vereinbarungen'
       ImageIndex = 6
-      ExplicitLeft = 0
-      ExplicitTop = 0
-      ExplicitWidth = 0
-      ExplicitHeight = 0
       object Label62: TLabel
         Left = 8
         Top = 8
@@ -1589,10 +1601,6 @@ object KundenStamm: TKundenStamm
     object TabFaktu: TTabSheet
       Caption = 'Faktu-Daten'
       ImageIndex = 6
-      ExplicitLeft = 0
-      ExplicitTop = 0
-      ExplicitWidth = 0
-      ExplicitHeight = 0
       object Label54: TLabel
         Left = 11
         Top = 34
@@ -1886,10 +1894,6 @@ object KundenStamm: TKundenStamm
     object TabUAuf: TTabSheet
       Caption = 'UAuftNehmer'
       ImageIndex = 8
-      ExplicitLeft = 0
-      ExplicitTop = 0
-      ExplicitWidth = 0
-      ExplicitHeight = 0
       object Label72: TLabel
         Left = 44
         Top = 15
@@ -2123,7 +2127,7 @@ object KundenStamm: TKundenStamm
   object JvPanel1: TJvPanel
     Left = 0
     Top = 416
-    Width = 927
+    Width = 1029
     Height = 69
     Align = alBottom
     BevelOuter = bvNone
@@ -2212,7 +2216,7 @@ object KundenStamm: TKundenStamm
   object JvPanel2: TJvPanel
     Left = 0
     Top = 0
-    Width = 927
+    Width = 1029
     Height = 73
     Align = alTop
     BevelOuter = bvNone
@@ -2307,7 +2311,7 @@ object KundenStamm: TKundenStamm
   object StatusZeile: TStatusBar
     Left = 0
     Top = 397
-    Width = 927
+    Width = 1029
     Height = 19
     Panels = <
       item
@@ -2322,7 +2326,11 @@ object KundenStamm: TKundenStamm
     SizeGrip = False
   end
   object srcKunde: TJvDataSource
-    Left = 608
-    Top = 192
+    Left = 480
+    Top = 8
+  end
+  object JvContextProvider1: TJvContextProvider
+    Left = 800
+    Top = 48
   end
 end

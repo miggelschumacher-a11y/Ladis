@@ -78,9 +78,12 @@ type
     function LadisLoadBelegNr(aBelegNr: Integer; aBelegTyp: TLafaktuBelegTyp): Boolean; overload; stdcall;
     procedure SetJahr(Value: Integer);
     procedure SetLadisAuftrag(Value: AuftragType); stdcall;
+    function GetPaListe: TIntegerList; stdcall;
+    procedure SetPaListe(Value: TIntegerList); stdcall;
     property BelegTyp: AnsiChar read GetBelegTyp;
     property Jahr: Integer read GetJahr write SetJahr;
     property LadisAuftrag: AuftragType read GetLadisAuftrag write SetLadisAuftrag;
+    property PaListe: TIntegerList read GetPaListe write SetPaListe;
   end;
 
   IFakturBelegPos = interface(IFakturBeleg)

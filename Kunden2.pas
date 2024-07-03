@@ -22,7 +22,7 @@ interface
 uses
   Windows, Messages, SysUtils, Classes, Graphics, Controls, Forms, Dialogs,
   ComCtrls, StdCtrls, ExtCtrls, Buttons, ImgList, Grids, DirOutln,Menus,
-  Typen, Calls,Sonstig, NetzIO, DateUtils, Vcl.CheckLst, JvExExtCtrls, JvRadioGroup, uKundeEx, Data.DB, JvDataSource, Vcl.DBCtrls, JvDBCheckBox, JvExtComponent, JvPanel, JvExStdCtrls, JvCombobox, JvDBCombobox;
+  Typen, Calls,Sonstig, NetzIO, DateUtils, Vcl.CheckLst, JvExExtCtrls, JvRadioGroup, uKundeEx, Data.DB, JvDataSource, Vcl.DBCtrls, JvDBCheckBox, JvExtComponent, JvPanel, JvExStdCtrls, JvCombobox, JvDBCombobox, JvComponentBase, JvDataProvider, JvContextProvider;
 
 type
   TKundenStamm = class(TForm)
@@ -271,11 +271,15 @@ type
     JvPanel2: TJvPanel;
     JvDBCheckBox1: TJvDBCheckBox;
     JvDBCheckBox2: TJvDBCheckBox;
-    JvDBCheckBox3: TJvDBCheckBox;
     chbAnalysenameInPbDateiname: TJvDBCheckBox;
     chbProbenbezeichnungInPbName: TCheckBox;
     cmbCsvExport: TJvDBComboBox;
     Label78: TLabel;
+    JvContextProvider1: TJvContextProvider;
+    cmbReportRequest: TJvDBComboBox;
+    Label81: TLabel;
+    JvDBCheckBox3: TJvDBCheckBox;
+    JvDBCheckBox4: TJvDBCheckBox;
 //MD 16.08.2012 Ende
 //MD 18.10.2011 Ende
     procedure ZeigeAnsprech(lnr:integer);
@@ -994,8 +998,9 @@ begin
   aDataset['Nummer'] := Data.Nummer;
   aDataset['AutoUnterschriftPB'] := Integer(False);
   aDataset['ZusatzInfoWeglassen'] := Integer(False);
-  aDataset['KompletterAuftragInPB'] := Integer(False);
+  aDataset['KompletterAuftragInPB'] := Integer(TKundeEx.TReportErstellung.ZumTermin);
   aDataset['AnalyseNameInPbDateiname'] := Integer(False);
+  aDataset['CsvExport'] := Integer(TExportKategorie.Kein);
 end;
 
 procedure TKundenStamm.JobEintragen(Sender: TObject);
@@ -1481,6 +1486,7 @@ begin
 
   Load(snr);
   Merk:=Data;
+  TKundeEx.StaticFuellReportRequestList(cmbReportRequest.Items,cmbReportRequest.Values);
   TExportPB.StaticExportKatgorieToStringlist(cmbCsvExport.Items, cmbCsvExport.Values);
   // MS 21.01.2021
   fKundeEx.LadeBrowKunde(Data.Nummer, TAdoLockType.ltBatchOptimistic, srcKunde);

@@ -2,8 +2,8 @@ object ProbeData: TProbeData
   OldCreateOrder = False
   OnCreate = DataModuleCreate
   OnDestroy = DataModuleDestroy
-  Height = 400
-  Width = 657
+  Height = 474
+  Width = 1104
   object qrArbeit: TADOQuery
     Connection = Connection
     Parameters = <>
@@ -14,22 +14,22 @@ object ProbeData: TProbeData
     Connection = Connection
     ProcedureName = 'D_ProbePruefauftragDuplikate'
     Parameters = <>
-    Left = 456
-    Top = 96
+    Left = 304
+    Top = 120
   end
   object prcD_PruefDuplikate: TADOStoredProc
     Connection = Connection
     ProcedureName = 'D_PruefDuplikate'
     Parameters = <>
-    Left = 456
-    Top = 152
+    Left = 304
+    Top = 176
   end
   object prcD_ProbenDuplikate: TADOStoredProc
     Connection = Connection
     ProcedureName = 'D_ProbenDuplikate'
     Parameters = <>
-    Left = 456
-    Top = 40
+    Left = 304
+    Top = 64
   end
   object qrProbeDup: TADOQuery
     Connection = Connection
@@ -121,20 +121,187 @@ object ProbeData: TProbeData
     Connection = Connection
     ProcedureName = 'IU_SafePA'
     Parameters = <>
-    Left = 456
-    Top = 208
+    Left = 304
+    Top = 232
   end
   object prcD_SafePA: TADOStoredProc
     Connection = Connection
     ProcedureName = 'D_SafePA'
     Parameters = <>
-    Left = 456
-    Top = 264
+    Left = 304
+    Top = 288
+  end
+  object qrPA_Master: TADOQuery
+    Connection = Connection
+    Parameters = <>
+    Left = 56
+    Top = 288
+  end
+  object prcIU_SafePAPIAnalyse: TADOStoredProc
+    Connection = Connection
+    ProcedureName = 'IU_SafePAPIAnalyse'
+    Parameters = <>
+    Left = 600
+    Top = 224
+  end
+  object prcD_SafePAPIAnalyse: TADOStoredProc
+    Connection = Connection
+    ProcedureName = 'D_SafePAPIAnalyse_V'
+    Parameters = <>
+    Left = 600
+    Top = 280
+  end
+  object prcD_Safe_PA_KundeNr: TADOStoredProc
+    Connection = Connection
+    ProcedureName = 'D_Safe_PA_KundeNr'
+    Parameters = <>
+    Left = 408
+    Top = 232
+  end
+  object prcD_SafePAPIAnalyse_PKPAU: TADOStoredProc
+    Connection = Connection
+    ProcedureName = 'D_SafePAPIAnalyse_PKPAU'
+    Parameters = <>
+    Left = 816
+    Top = 280
+  end
+  object qrPA_Detail: TADOQuery
+    Connection = Connection
+    Parameters = <>
+    Left = 56
+    Top = 344
   end
   object qrPruef: TADOQuery
     Connection = Connection
     Parameters = <>
-    Left = 152
+    Left = 184
     Top = 16
+  end
+  object qrPA_MD: TADOQuery
+    Connection = Connection
+    Parameters = <>
+    Left = 56
+    Top = 400
+  end
+  object mtPA_Nachtragen: TClientDataSet
+    Aggregates = <>
+    IndexFieldNames = 'LfdNr'
+    Params = <>
+    OnNewRecord = mtPA_NachtragenNewRecord
+    Left = 448
+    Top = 24
+    object mtPA_NachtragenLfdNr: TSmallintField
+      FieldName = 'LfdNr'
+    end
+    object mtPA_NachtragenFaktuPA: TIntegerField
+      FieldName = 'FaktuPA'
+    end
+    object mtPA_NachtragenFaktuPI: TStringField
+      FieldName = 'FaktuPI'
+      Size = 10
+    end
+    object mtPA_NachtragenPruefauftragPA: TIntegerField
+      FieldName = 'PruefauftragPA'
+    end
+    object mtPA_NachtragenPruefPA: TIntegerField
+      FieldName = 'PruefPA'
+    end
+    object mtPA_NachtragenRechNr: TIntegerField
+      FieldName = 'RechNr'
+    end
+    object mtPA_NachtragenFaktuKundeNr: TIntegerField
+      FieldName = 'FaktuKundeNr'
+    end
+  end
+  object prcU_SafePA_RgNr: TADOStoredProc
+    Connection = Connection
+    ProcedureName = 'U_SafePA_RgNr'
+    Parameters = <>
+    Left = 600
+    Top = 344
+  end
+  object mtProbenAnalyse: TClientDataSet
+    Aggregates = <>
+    IndexFieldNames = 'PA;PI;Ulfd'
+    MasterFields = 'PA'
+    PacketRecords = 0
+    Params = <>
+    Left = 560
+    Top = 24
+    object mtProbenAnalyseAnalyseNr: TIntegerField
+      FieldName = 'AnalyseNr'
+    end
+    object mtProbenAnalyseAnalysename: TStringField
+      FieldName = 'Analysename'
+      Size = 50
+    end
+    object mtProbenAnalyseUlfd: TIntegerField
+      FieldName = 'Ulfd'
+    end
+    object mtProbenAnalysePB: TLargeintField
+      FieldName = 'PB'
+      OnGetText = mtProbenAnalysePBmitVersionsNrGetText
+    end
+    object mtProbenAnalysePA: TIntegerField
+      FieldName = 'PA'
+      Visible = False
+    end
+    object mtProbenAnalyseVersionNr: TSmallintField
+      FieldName = 'VersionNr'
+    end
+    object mtProbenAnalysePBmitVersionsNr: TStringField
+      FieldName = 'PBmitVersionsNr'
+      OnGetText = mtProbenAnalysePBmitVersionsNrGetText
+      Size = 12
+    end
+    object mtProbenAnalyseInfo: TMemoField
+      FieldName = 'Info'
+      Visible = False
+      BlobType = ftMemo
+    end
+    object mtProbenAnalysePAausPruef: TIntegerField
+      FieldName = 'PAausPruef'
+    end
+    object mtProbenAnalyseSelect: TSmallintField
+      FieldName = 'Select'
+      OnGetText = mtPASelectGetText
+    end
+    object mtProbenAnalyseNeuePA: TIntegerField
+      FieldName = 'NeuePA'
+    end
+    object mtProbenAnalyseExists: TSmallintField
+      FieldName = 'Exists'
+      OnGetText = mtPASelectGetText
+    end
+    object mtProbenAnalysePI: TLargeintField
+      FieldName = 'PI'
+    end
+  end
+  object qrPA: TADOQuery
+    Parameters = <>
+    SQL.Strings = (
+      '// Wird zur Laufzeit gesetzt')
+    Left = 656
+    Top = 24
+  end
+  object prcIU_ProbenAnalyse: TADOStoredProc
+    Connection = Connection
+    ProcedureName = 'IU_ProbenAnalyse'
+    Parameters = <>
+    Left = 320
+    Top = 392
+  end
+  object qrProbenAnalyse: TADOQuery
+    Connection = Connection
+    Parameters = <>
+    Left = 216
+    Top = 392
+  end
+  object prcD_ProbenAnalyse: TADOStoredProc
+    Connection = Connection
+    ProcedureName = 'D_ProbenAnalyse'
+    Parameters = <>
+    Left = 432
+    Top = 392
   end
 end

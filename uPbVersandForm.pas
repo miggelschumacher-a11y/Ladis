@@ -284,7 +284,7 @@ end;
 procedure TPbVersandForm.btnOrdnerDurchSuchenClick(Sender: TObject);
 begin
   OrdnerDurchSuchen;
-  PruefeGenehmigungen(true (*ShowFehlerForm*) );
+  PruefeGenehmigungen(false(*ShowFehlerForm*) );
 end;
 
 procedure TPbVersandForm.btnOutOrdnerClick(Sender: TObject);
@@ -1007,7 +1007,7 @@ end;
 
 procedure TPbVersandForm.OnPruefePB(var Message: TMessage);
 begin
-  PruefeGenehmigungen( true (*ShowFehlerForm*) );
+  PruefeGenehmigungen( false(*ShowFehlerForm*) );
 end;
 
 procedure TPbVersandForm.OnShowPbVersandFehler(var Msg : TMessage);
@@ -1092,7 +1092,8 @@ begin
     do begin
       SendMessage(Application.MainFormHandle, cOnProgressbar,Integer(TProgressbarAction.pbaProgress), Integer(fProgressbarData));
       fPbVersandManager.PruefeDateiGenehmigungen(grdDatei.DataSource.DataSet,
-                                                 grdAnalyse.DataSource.DataSet);
+                                                 grdAnalyse.DataSource.DataSet,
+                                                 aShowFehlerForm);
       grdDatei.DataSource.DataSet.Next;
     end;//while
     grdDatei.DataSource.DataSet.Locate('ID',mOrgMstID,[]);
@@ -1263,6 +1264,7 @@ end;
 
 
 end.
+
 
 
 

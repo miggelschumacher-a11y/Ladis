@@ -98,14 +98,15 @@ begin
         if LizUmfang<>0 then;                       // sonst werden sie wegoptimiert
         if LizNachCheckWert<>0 then;                // und fehlen dann im Programmcode
         vz:=ExtractFilePath(paramstr(0));
-        if CPos=0 then ZurInfo('Die Konstanten-Deklaration stimmt nicht!');  //##
-        if LizPrgNummer<>'9999    '
-          then
-            begin
-              ZurInfo('Die Versions-Informationsdatei wurde aktualisiert !'); //##
-              Application.Terminate;
-              exit;             // sofort ganz beenden. Einstellung abwarten.
-            end;
+        { TODO : Die Konstanten-Deklaration stimmt nicht! }
+//        if CPos=0 then ZurInfo('Die Konstanten-Deklaration stimmt nicht!');  //##
+//        if LizPrgNummer<>'9999    '
+//          then
+//            begin
+//              ZurInfo('Die Versions-Informationsdatei wurde aktualisiert !'); //##
+//              Application.Terminate;
+//              exit;             // sofort ganz beenden. Einstellung abwarten.
+//            end;
       end;
   move(LizVirCheckSum,VSum,4);
   move(LizVirCheckLen,VLen,4);

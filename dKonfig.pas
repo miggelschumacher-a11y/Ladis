@@ -3,13 +3,24 @@ unit dKonfig;
 interface
 
 uses
-  System.SysUtils, System.Classes, Data.DB, Data.Win.ADODB;
+  System.SysUtils, System.Classes, Data.DB, Data.Win.ADODB, uBarcode;
 
 type
   TKonfigData = class(TDataModule)
       DB: TADOConnection;
       qrKonfig: TADOQuery;
+      qrBarCode: TADOQuery;
+      IU_Barcode: TADOStoredProc;
     procedure DBBeforeConnect(Sender: TObject);
+    procedure DataModuleCreate(Sender: TObject);
+    procedure DataModuleDestroy(Sender: TObject);
+  private
+      fBarCodeWhere: TStringList;
+    procedure MakeBarCodeSql(aQuery: TADOQuery);
+    procedure MakeOrdnerSql(aQuery: TADOQuery);
+    procedure MakeSql(aQuery: TADOQuery; aLadeAktuellenCEO: Boolean);
+    procedure PrepBarCodePC;
+    procedure PrepDruckTyp;
   public
     type
       TKlassifikation01 = (Keine, CEO);
@@ -17,13 +28,16 @@ type
     const
       cKlassifikation01: Array[TKlassifikation01] of string[20] = ('Keine','CEO');
     function LadeCEO(aBisDatum: TDateTime = 0): string;
+    function LadeBarCodeDaten(const aPcName: string; aDruckTyp: TBarcodeDruckTyp; aQuery: TADOQuery = nil): Boolean;
+    function LadeBarCodePC(const aPcName: string; aDruckTyp: TBarcodeDruckTyp): Boolean;
+    class function StaticLadeBarCodePC(const aPcName: string; aDruckTyp: TBarcodeDruckTyp; var aBarcodeName: string; var aID: Integer): Boolean; static;
     function LadeDaten(aBisDatum: TDateTime; aKlassifikation01: TKlassifikation01; aLadeAktuellenCEO: Boolean; aQuery: TADOQuery = nil): Boolean;
     function LadeOrdner(aQuery: TADOQuery = nil): Boolean;
     class function StaticLadeCEO(aBisDatum: TDateTime = 0): string;
     class function StaticLadeVisioOrdner: string;
-    procedure MakeOrdnerSql(aQuery: TADOQuery);
-    procedure MakeSql(aQuery: TADOQuery; aLadeAktuellenCEO: Boolean);
     function LadeVisioOrdner: string;
+    function SaveBarcode(const aBarcodeName, aPcName: string; aDruckTyp: TBarcodeDruckTyp; aID: Integer = 0): Integer;
+    class function StaticSaveBarcode(const aBarcodeName, aPcName: string; aDruckTyp: TBarcodeDruckTyp; aID: Integer = 0): Integer; static;
   end;
 
 implementation
@@ -33,17 +47,71 @@ implementation
 {$R *.dfm}
 
 uses
-  Funktion, Calls;
+  Funktion, Calls, uException;
 
 {
 *************************************************************************************************************************************************************************************************************************************************** TKonfigData ****************************************************************************************************************************************************************************************************************************************************
 }
+procedure TKonfigData.DataModuleCreate(Sender: TObject);
+begin
+  fBarCodeWhere := TStringList.Create;
+end;
+
+procedure TKonfigData.DataModuleDestroy(Sender: TObject);
+begin
+  fBarCodeWhere.Free;
+end;
+
 procedure TKonfigData.DBBeforeConnect(Sender: TObject);
 begin
-  if Main.prpDevMode then
-    DB.ConnectionString := Main.prpConnectionString02
-  else
-    DB.ConnectionString := Main.prpConnectionString01;
+  DB.ConnectionString := Main.CurrentConString;
+end;
+
+function TKonfigData.LadeBarCodeDaten(const aPcName: string; aDruckTyp: TBarcodeDruckTyp; aQuery: TADOQuery = nil): Boolean;
+var
+  mPara : TParameter;
+  mQuery: TADOQuery;
+begin
+  if Assigned(aQuery)
+  then mQuery := aQuery
+  else mQuery := qrBarCode;
+
+  MakeBarcodeSql(mQuery);
+  mQuery.SQL.AddStrings(fBarCodeWhere);
+
+  mPara := mQuery.Parameters.FindParam('PcName');
+  if (mPara <> nil)
+  then begin
+    mPara.Direction := TParameterDirection.pdInput;
+    mPara.DataType := TFieldType.ftString;
+    mPara.Value := aPcName;
+  end;
+
+  mPara := mQuery.Parameters.FindParam('DruckTyp');
+  if (mPara <> nil)
+  then begin
+    mPara.Direction := TParameterDirection.pdInput;
+    mPara.DataType := TFieldType.ftInteger;
+    mPara.Value := aDruckTyp;
+  end;
+
+
+ // LadisSaveToFile(mQuery.Sql.Text);
+  mQuery.Open;
+  result := not mQuery.IsEmpty;
+end;
+
+function TKonfigData.LadeBarCodePC(const aPcName: string; aDruckTyp: TBarcodeDruckTyp): Boolean;
+var
+  mPara : TParameter;
+  mQuery: TADOQuery;
+begin
+  fBarCodeWhere.Clear;
+  PrepBarCodePC;
+  PrepDruckTyp;
+  result := LadeBarCodeDaten(aPcName,
+                             aDruckTyp
+                            );
 end;
 
 function TKonfigData.LadeCEO(aBisDatum: TDateTime = 0): string;
@@ -112,6 +180,18 @@ begin
   result := qrKonfig.FieldByName('VisioOrdner').AsString;
 end;
 
+procedure TKonfigData.MakeBarCodeSql(aQuery: TADOQuery);
+begin
+  aQuery.Sql.Clear;
+  aQuery.Sql.Add('select');
+  aQuery.Sql.Add('ID');
+  aQuery.Sql.Add(',DruckTyp');
+  aQuery.Sql.Add(',PcName');
+  aQuery.Sql.Add(',BarcodeName');
+  aQuery.Sql.Add('from BarCode');
+  aQuery.Sql.Add('where 1=1');
+end;
+
 procedure TKonfigData.MakeOrdnerSql(aQuery: TADOQuery);
 begin
   aQuery.Sql.Clear;
@@ -158,6 +238,54 @@ begin
   end;//if
 end;
 
+procedure TKonfigData.PrepBarCodePC;
+begin
+  fBarCodeWhere.Add(' and PcName = :PcName');
+end;
+
+procedure TKonfigData.PrepDruckTyp;
+begin
+  fBarCodeWhere.Add(' and DruckTyp = :DruckTyp');
+end;
+
+function TKonfigData.SaveBarcode(const aBarcodeName, aPcName: string; aDruckTyp: TBarcodeDruckTyp; aID: Integer = 0): Integer;
+begin
+  try
+    IU_Barcode.Parameters.Refresh;
+    IU_Barcode.Parameters.ParamByName('@PcName').Value := aPcName;
+    IU_Barcode.Parameters.ParamByName('@BarCodeName').Value := aBarcodeName;
+    IU_Barcode.Parameters.ParamByName('@DruckTyp').Value := Integer(aDruckTyp);
+    IU_Barcode.Parameters.ParamByName('@ID').Value := aID;
+    IU_Barcode.ExecProc;
+    result := IU_Barcode.Parameters.ParamByName('@ReturnID').Value;
+  except
+    on E:Exception
+    do raise ELadisException.Create('TKonfigData.SaveBarcode'+#13#10+E.Message);
+  end;
+end;
+
+class function TKonfigData.StaticLadeBarCodePC(const aPcName: string; aDruckTyp: TBarcodeDruckTyp; var aBarcodeName: string; var aID: Integer): Boolean;
+var
+  mKonfigData : TKonfigData;
+begin
+  mKonfigData := TKonfigData.Create(nil);
+  try
+    if(mKonfigData.LadeBarCodePC(aPcName,aDruckTyp))
+    then begin
+      result := true;
+      aID :=  mKonfigData.qrBarCode.FieldByName('ID').AsInteger;
+      aBarcodeName := mKonfigData.qrBarCode.FieldByName('BarCodeName').AsString;
+    end
+    else begin
+      result := false;
+      aID :=  0;
+      aBarcodeName := '';
+    end;//if
+  finally
+    mKonfigData.Free;
+  end;
+end;
+
 class function TKonfigData.StaticLadeCEO(aBisDatum: TDateTime = 0): string;
 var
   mKonfigData : TKonfigData;
@@ -182,7 +310,32 @@ begin
   end;
 end;
 
+class function TKonfigData.StaticSaveBarcode(const aBarcodeName, aPcName: string; aDruckTyp: TBarcodeDruckTyp; aID: Integer = 0): Integer;
+var
+  mKonfigData : TKonfigData;
+begin
+  mKonfigData := TKonfigData.Create(nil);
+  try
+    result := mKonfigData.SaveBarcode(aBarcodeName, aPcName, aDruckTyp, aID);
+  finally
+    mKonfigData.Free;
+  end;
+end;
+
 end.
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

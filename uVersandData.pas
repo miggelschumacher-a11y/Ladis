@@ -65,6 +65,7 @@ type
     mtVersandMstAlleNotizen: TBlobField;
     mtVersandMstVereinbarungen: TMemoField;
     mtVersandMstFormularTyp: TSmallintField;
+    mtVersandMstPI: TLargeintField;
     procedure DataModuleCreate(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
     procedure mtVersandMstNewRecord(DataSet: TDataSet);
@@ -245,6 +246,7 @@ begin
   mtVersandMst['Ok'] := aOk;
   mtVersandMst['EigeneEmail'] := aEigeneMail;
   mtVersandMst['FormularTyp'] := aFormularTyp;
+  mtVersandMst['PI'] := aPI;
   mtVersandMst.Post;
 
   if(mtVersandDtl.Locate('PbMitVersion',aPbMitVersion,[]))
@@ -417,32 +419,35 @@ var
   I,j: Integer;
   mPbVersand : TPbVersand;
   mAnalyseNr: integer;
-  mPbListe: TStringList;
+  mPiListe: TStringList;
   mFindList: TPbVersandListe;
+  mPi64: int64;
 begin
 //  mtVersandMst.EmptyDataSet;
 //  mtVersandDtl.EmptyDataSet;
   mFindList:= TPbVersandListe.Create;
-  mPbListe:= TStringList.Create;
+  mPiListe:= TStringList.Create;
   try
-    mPbListe.Sorted := true;
-    mPbListe.Duplicates := TDuplicates.dupIgnore;
-
+    fPbVersandListe.SortPI;
     for i := 0 to fPbVersandListe.Count-1
     do begin
       mPbVersand := TPbVersand(fPbVersandListe[i]);
-      mPbListe.Add(mPbVersand.PbMitVersion);
+
+      if(mPiListe.IndexOf(IntToStr(mPbVersand.PI)) > -1 )
+      then Continue;
+
+      mPiListe.Add(IntToStr(mPbVersand.PI));
     end; //for
 
-    for i := 0 to mPbListe.Count-1
+    for i := 0 to mPiListe.Count-1
     do begin
       mFindList.Clear;
 
-      if not fPbVersandListe.FindPB(mPbListe[i], mFindList)
+      if(   not (TryStrToInt64(mPiListe[i],mPi64))
+         or not fPbVersandListe.FindPI(mPi64, mFindList))
       then Continue;
 
-      mFindList.SortPbFormularTypDatei;
-      for j := mFindList.Count-1 downto 0
+      for j := 0 to mFindList.Count-1
       do begin
         mPbVersand := TPbVersand(mFindList[j]);
 
@@ -470,7 +475,7 @@ begin
       end; //for
     end; //for
   finally
-    mPbListe.Free;
+    mPiListe.Free;
     mFindList.Free;
   end;
 end;

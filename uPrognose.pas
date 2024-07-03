@@ -21,12 +21,12 @@ type
         fPaketSubNr: Integer;
         fPaNr: Integer;
         fZeile: Integer;
-        function Copy: TPrognose.TAuftragAnalyse;
+        function Copy: TAuftragAnalyse;
       end;
 
       TAuftragAnalysenListe = class(TObjectList<TAuftragAnalyse>)
         function FindAnalysenNr(aAnalysenNr : integer): Boolean;
-        function FindAnalysePerZeilenNr(aZeilenNr: integer): TPrognose.TAuftragAnalyse;
+        function FindAnalysePerZeilenNr(aZeilenNr: integer): TAuftragAnalyse;
       end;
 
       TPaketSpalte = class(TObject)
@@ -52,19 +52,19 @@ type
         constructor create; reintroduce;
         destructor destroy; override;
         procedure AddLadisPaket(aLadisPaket: PaketType);
-        function Copy: TPrognose.TPaket;
+        function Copy: TPaket;
         property LadisPaket: PaketType read fLadisPaket;
       end;
 
       TPaketList = class(TObjectList<TPaket>)
-        function Find(aPaketNr : integer): TPrognose.TPaket;
+        function Find(aPaketNr : integer): TPaket;
         procedure SortiereAnalyseZeile(aAnalysenListe : TAuftragAnalysenListe);
       end;
 
   private
-      fAuftragAnalysenListe: TPrognose.TAuftragAnalysenListe;
+      fAuftragAnalysenListe: TAuftragAnalysenListe;
       fCancelPrognoseZeitraum: Boolean;
-      fPaketListe: TPrognose.TPaketList;
+      fPaketListe: TPaketList;
       fLadisMitarbeiterNr: Integer;
       fProtokoll: TProtokoll;
       fMitProtokoll: Boolean;
@@ -1339,7 +1339,7 @@ end;
 {
 ******************************************************************************************************************************************************************************************************************************************** TPrognose.TAuftragAnalyse *********************************************************************************************************************************************************************************************************************************************
 }
-function TPrognose.TAuftragAnalyse.Copy: TPrognose.TAuftragAnalyse;
+function TPrognose.TAuftragAnalyse.Copy: TAuftragAnalyse;
 begin
   result := TAuftragAnalyse.Create;
   result.fAnalyseNr := fAnalyseNr;
@@ -1368,7 +1368,7 @@ begin
   end;
 end;
 
-function TPrognose.TAuftragAnalysenListe.FindAnalysePerZeilenNr(aZeilenNr: integer): TPrognose.TAuftragAnalyse;
+function TPrognose.TAuftragAnalysenListe.FindAnalysePerZeilenNr(aZeilenNr: integer): TAuftragAnalyse;
 var
   I: Integer;
 begin
@@ -1429,7 +1429,7 @@ begin
   end;
 end;
 
-function TPrognose.TPaket.Copy: TPrognose.TPaket;
+function TPrognose.TPaket.Copy: TPaket;
 begin
   result := TPaket.Create;
   result.fLadisPaket := fLadisPaket;
@@ -1474,7 +1474,7 @@ end;
 {
 *********************************************************************************************************************************************************************************************************************************************** TPrognose.TPaketList ***********************************************************************************************************************************************************************************************************************************************
 }
-function TPrognose.TPaketList.Find(aPaketNr : integer): TPrognose.TPaket;
+function TPrognose.TPaketList.Find(aPaketNr : integer): TPaket;
 var
   I: Integer;
 begin

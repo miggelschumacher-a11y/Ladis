@@ -607,6 +607,10 @@ begin
   PrgZugriff.Items.Add('283=Proben abschliessen');
   // MS 12.12.2023
   PrgZugriff.Items.Add('284=AI-Felder im Kundenstamm ändern');
+  // MS 22.05.2024
+  PrgZugriff.Items.Add('285=Fehlende PA nachtragen');
+  // MS 29.05.2024
+  PrgZugriff.Items.Add('286=Barcode-Etikett ändern');
 
   MaxIn:=0;
   SetFeld(KurzName,-1,0);

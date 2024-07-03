@@ -4,12 +4,12 @@ interface
 
 uses
   System.SysUtils, System.Classes, Data.DB, Data.Win.ADODB, uUniLabCsv, TypInfo,
-  Typen, Sonstig, NetzIO, Windows, Forms, Controls, IdBaseComponent,
+  Typen, Sonstig, NetzIO, Windows, Forms, Controls, IdBaseComponent,  uProbeManager,
   IdComponent, IdTCPConnection, IdTCPClient, IdExplicitTLSClientServerBase,uProbe,
   IdMessageClient, IdSMTPBase, Datasnap.DBClient, IniFiles, uLkJSON, Variants,uKunde,
   uBasisThreads, SyncObjs, uStringlistEx, uObjectList, System.Generics.Collections, uWirkstoffProbenAnalyse,
   uPbVersandDB, uPbVersandManager, uPruefsatz, uBasisList,  uPbVersand,dPerformanceInfo,
-  System.Generics.Defaults;
+  System.Generics.Defaults, uProbenAnalysePA, uBarcode;
 
 type
   EEvalDB = class(Exception)
@@ -29,6 +29,10 @@ type
     fMessageWin: THandle;
     fPbVersandListe: TPbVersandListe;
     fLoeschPruefsatzListe: TPruefsatzListe;
+    fPA_DelProbenAnalyseListe: TProbenAnalysePA_Liste;
+    fPA_ProbenAnalyseListe: TProbenAnalysePA_Liste;
+    fMessageWinPA: THandle;
+    fBarcode: TBarcode;
   public
     constructor Create; reintroduce;
     destructor Destroy; override;
@@ -41,6 +45,10 @@ type
     property MessageWin: THandle read fMessageWin write fMessageWin;
     property PbVersandListe: TPbVersandListe read fPbVersandListe write fPbVersandListe;
     property LoeschPruefsatzListe: TPruefsatzListe read fLoeschPruefsatzListe write fLoeschPruefsatzListe;
+    property PA_DelProbenAnalyseListe: TProbenAnalysePA_Liste read fPA_DelProbenAnalyseListe write fPA_DelProbenAnalyseListe;
+    property PA_ProbenAnalyseListe: TProbenAnalysePA_Liste read fPA_ProbenAnalyseListe write fPA_ProbenAnalyseListe;
+    property MessageWinPA: THandle read fMessageWinPA write fMessageWinPA;
+    property Barcode: TBarcode read fBarcode write fBarcode;
   end;
 
   TEvalDataList = class(TBasisList<TEvalData>)
@@ -120,6 +128,15 @@ type
     fPbVersandListe: TPbVersandListe;
     fConnection: TAdoConnection;
     fPerformanceInfoData: TPerformanceInfoData;
+    fProbeManager: TProbeManager;
+    fPA_CmpProbenAnalyseListe: TProbenAnalysePA_Liste;
+    fPA_DelProbenAnalyseListe: TProbenAnalysePA_Liste;
+    fPA_ProbenAnalyseListe: TProbenAnalysePA_Liste;
+    {{
+    Zur Aufnahme der Datensätze, die beim Prüfen der PA nicht abgearbeitet werden konnten, weil zum Beispiel ein Lock vorlag.
+    }
+    fPA_RueckstellListe: TProbenAnalysePA_Liste;
+    fBarcode: TBarcode;
     procedure AddProbe(aEvalData: TEvalData);
     procedure AddProbeZuBearbeitungsListe(aEvalData: TEvalData);
     procedure AddPruefsatzZuBearbeitungsListe(aPruefsatz: PruefType; aAktion: TAktion; const aAnwender: string);
@@ -130,25 +147,6 @@ type
     procedure CopyProbenPruefauftraege(var aProbe: ProbenType);
     procedure DoErstellZeitpunktPBS;
     procedure DoLoescheProbenPruefauftrag(aRecID: Integer);
-    {{
-    Stand 31.05.2023
-    In der Stored-Procedure sind folgende Befehle gelistet.
-    delete from Probe_Pruefauftrag where PiNr = @PI and P_ulfd = @ulfd;
-    delete from Pruef where PiNr = @PI and ulfd = @ulfd;
-    delete from PruefEx where Pi = @PI and ulfd = @ulfd;
-    delete from NMR_Messung_V where PI = @PI and AnalyseNr = @AnalyseNr;
-    delete from PbVersand_V where PI = @PI and ulfd = @ulfd and AnalyseNr = @AnalyseNr;
-    exec I_DeletedPerformanceInfo @PI, @AnalyseNr, @ulfd, @LoeschWer;
-    delete from PerformanceInfo_V where PI = @PI and AnalyseNr = @AnalyseNr and ulfdNr = @ulfd;
-    delete from proben_nachuntersuch where PiNr = @PI and NachUntNr = @NachUntNr;
-    delete from proben_wenndann where PiNr = @PI and Art = @AnalyseNr and WdGrp = @WdGrp;
-    delete from WirkstoffProbenAnalyse_V where Pi = @PI and ulfd = @ulfd and AnalyseNr = @AnalyseNr;
-    delete from wpbverlauf where PiNr = @PI  and p_ulfd = @ulfd;
-    delete from ZusatzText_V where Pi = @PI  and ulfd = @ulfd;
-    delete from ImpMesswertInfo_V where Pi = @PI;
-    delete from Heristo_V where Pi = @PI and AnalyseNr = @AnalyseNr and lfdNr = @ulfd;
-    delete from MesswertEx_V where Pi = @PI and ulfd = @ulfd;
-    }
     procedure DoLoeschePruefsatz(const aPiNr: string; aAnalyseNr, aLfdNr, aWdGrp, aNachUntNr: Integer; const aLoeschWer: string);
     function DoMesswerte(const aPiNr: string; aPruefsatz: PruefType): Boolean;
     {{
@@ -210,11 +208,14 @@ type
     procedure PruefeNeueWD(aProbe: ProbenType);
     function WertGeaendert(const aWert1, aWert2: variant): Boolean;
     procedure FuellePruefsatzlisteEx(aPruefSatzListe: TPruefsatzListe);
+    procedure DoBarcode;
+    procedure FuelleVersandListe(aVersandList: TPbVersandListe);
   protected
     procedure ExecutePrim; override;
   public
     constructor CreateEvalDB(aMessageType: LongWord; aMessageWin: THandle; aDevMode: Boolean; const aBenutzer: string; aBenutzerNr: integer; const aOutOrdner: string);
     destructor Destroy; override;
+    procedure DoProbenAnalysenPA;
     procedure DoVersand;
     class procedure AddPruefsatz(aPruefsatz: PruefType; aPruefsatzListe: TStringList; aAktion: TAktion; const aAnwender: string); static;
     class procedure AddPruefsatzEx(aPruefsatz: TPruefsatz); static;
@@ -247,17 +248,21 @@ type
     procedure DelProbe(const aPiNr, aLoeschWer: string);
     procedure DoEvalProbe;
     procedure DoEvalPruefSatz;
+    procedure FuelleBarcode(aBarCode: TBarcode);
+    procedure FuellePA_ProbenAnalyseListe(aQuelle, aZiel: TProbenAnalysePA_Liste);
     property EvalDataList: TEvalDataList read fEvalDataList;
     property PbVersandListe: TPbVersandListe read fPbVersandListe write fPbVersandListe;
     property PbVersandManager: TPbVersandManager read fPbVersandManager;
     property ArbeitPruefSatz: PruefType read fArbeitPruefSatz write fArbeitPruefSatz;
     property ArbeitsProbe: ProbenType read fArbeitsProbe write fArbeitsProbe;
+    property ProbeManager: TProbeManager read fProbeManager;
+    property Barcode: TBarcode read fBarcode;
   end;
 
 implementation
 
 uses
-  uConvertDatum, Calls, uZusatzInfo, uProbeConst, dSyncDB, dDB, JclStrings, Math;
+  uConvertDatum, Calls, uZusatzInfo, uProbeConst, dSyncDB, dDB, JclStrings, Math, dKonfig;
 
 { TEvalDB }
 
@@ -272,12 +277,19 @@ begin
   fPruefsatz := TPruefsatzListe.Create();
   fPbVersandListe := TPbVersandListe.Create();
   fLoeschPruefsatzListe := TPruefsatzListe.Create();
+  fPA_ProbenAnalyseListe := TProbenAnalysePA_Liste.Create();
+  fPA_DelProbenAnalyseListe := TProbenAnalysePA_Liste.Create();
 end;
 
 destructor TEvalData.Destroy;
 var
   I: Integer;
 begin
+  if Assigned(fBarCode)
+  then FreeAndNil(fBarcode);
+
+  FreeAndNil(fPA_DelProbenAnalyseListe);
+  FreeAndNil(fPA_ProbenAnalyseListe);
   FreeAndNil(fLoeschPruefsatzListe);
   FreeAndNil(fPbVersandListe);
   FreeAndNil(fPruefsatz);
@@ -301,7 +313,11 @@ begin
   result.Anwender := self.Anwender;
   result.MessageType:= self.MessageType;
   result.MessageWin:= self.MessageWin;
+  result.MessageWinPA:= self.MessageWinPA;
   result.fPruefListe.Assign(self.fPruefListe);
+
+  if Assigned(fBarcode)
+  then result.fBarcode := fBarcode.Copy;
 
   for I := 0 to self.PruefsatzListe.Count - 1
   do result.PruefsatzListe.add(self.PruefsatzListe[i]);
@@ -765,10 +781,20 @@ begin
   fPruefsatzListeEx := TPruefsatzListe.Create();
   fEvalDataList := TEvalDataList.Create();
   fPbVersandListe := TPbVersandListe.Create();
+  fProbeManager := TProbeManager.Create();
+  fPA_ProbenAnalyseListe := TProbenAnalysePA_Liste.Create();
+  fPA_CmpProbenAnalyseListe := TProbenAnalysePA_Liste.Create();
+  fPA_RueckstellListe := TProbenAnalysePA_Liste.Create();
+  fPA_DelProbenAnalyseListe := TProbenAnalysePA_Liste.Create();
 end;
 
 destructor TEvalDB.Destroy;
 begin
+  FreeAndNil(fPA_DelProbenAnalyseListe);
+  FreeAndNil(fPA_RueckstellListe);
+  FreeAndNil(fPA_CmpProbenAnalyseListe);
+  FreeAndNil(fPA_ProbenAnalyseListe);
+  FreeAndNil(fProbeManager);
   fPerformanceInfoData.Free;
   FreeAndNil(fprcD_Pruef);
   FreeAndNil(fprcD_Probe);
@@ -802,7 +828,17 @@ begin
 end;
 
 procedure TEvalDB.AddProbeZuBearbeitungsListe(aEvalData: TEvalData);
+var
+  mPI: int64;
 begin
+  if not Assigned(aEvalData.Probe)
+  then exit;
+
+  TryStrToInt64(TProbe.Static_GetPI(aEvalData.Probe.LadisProbe), mPI);
+
+  if(mPI <= 0)
+  then exit;
+
   DoppelteProbenEntfernen(GetPI(aEvalData.Probe.LadisProbe));
   AddProbe(aEvalData);
 end;
@@ -1073,6 +1109,23 @@ begin
   end;
 end;
 
+procedure TEvalDB.DoBarcode;
+begin
+  fLock.Acquire;
+  try
+    if Assigned(BarCode)
+    then TKonfigData.StaticSaveBarcode( BarCode.Name,
+                                        BarCode.PcName,
+                                        BarCode.DruckTyp,
+                                        BarCode.ID);
+  finally
+    if Assigned(BarCode)
+    then FreeAndNil(fBarCode);
+
+    fLock.Release;
+  end;
+end;
+
 procedure TEvalDB.DoErstellZeitpunktPBS;
 begin
   TPerformanceInfoData.StaticDruckZeitpunktPBS(ValI(TEvalDB.GetPI(fArbeitPruefSatz)),
@@ -1105,25 +1158,6 @@ begin
   end;
 end;
 
-{{
-Stand 31.05.2023
-In der Stored-Procedure sind folgende Befehle gelistet.
-delete from Probe_Pruefauftrag where PiNr = @PI and P_ulfd = @ulfd;
-delete from Pruef where PiNr = @PI and ulfd = @ulfd;
-delete from PruefEx where Pi = @PI and ulfd = @ulfd;
-delete from NMR_Messung_V where PI = @PI and AnalyseNr = @AnalyseNr;
-delete from PbVersand_V where PI = @PI and ulfd = @ulfd and AnalyseNr = @AnalyseNr;
-exec I_DeletedPerformanceInfo @PI, @AnalyseNr, @ulfd, @LoeschWer;
-delete from PerformanceInfo_V where PI = @PI and AnalyseNr = @AnalyseNr and ulfdNr = @ulfd;
-delete from proben_nachuntersuch where PiNr = @PI and NachUntNr = @NachUntNr;
-delete from proben_wenndann where PiNr = @PI and Art = @AnalyseNr and WdGrp = @WdGrp;
-delete from WirkstoffProbenAnalyse_V where Pi = @PI and ulfd = @ulfd and AnalyseNr = @AnalyseNr;
-delete from wpbverlauf where PiNr = @PI  and p_ulfd = @ulfd;
-delete from ZusatzText_V where Pi = @PI  and ulfd = @ulfd;
-delete from ImpMesswertInfo_V where Pi = @PI;
-delete from Heristo_V where Pi = @PI and AnalyseNr = @AnalyseNr and lfdNr = @ulfd;
-delete from MesswertEx_V where Pi = @PI and ulfd = @ulfd;
-}
 procedure TEvalDB.DoLoeschePruefsatz(const aPiNr: string; aAnalyseNr, aLfdNr, aWdGrp, aNachUntNr: Integer; const aLoeschWer: string);
 begin
   try
@@ -1370,6 +1404,47 @@ begin
       fInfo.Add(E.Message);
       raise EEvalDB.Create(fInfo.Text);
     end;
+  end;
+end;
+
+procedure TEvalDB.DoProbenAnalysenPA;
+var
+  mPA_ProbenanalyseListe,
+  mPA_DelProbenanalysenListe: TProbenAnalysePA_Liste;
+begin
+{ TODO : DoProbenAnalysenPA
+  Funktioniert noch nicht
+}
+//exit;
+
+  mPA_ProbenanalyseListe:= TProbenAnalysePA_Liste.Create;
+  mPA_DelProbenanalysenListe:= TProbenAnalysePA_Liste.Create;
+  try
+    fLock.Acquire;
+    try
+      mPA_ProbenAnalyseListe.AddRange(fPA_ProbenanalyseListe.toArray);
+      mPA_ProbenAnalyseListe.AddRange(fPA_RueckstellListe.toArray);
+      mPA_DelProbenanalysenListe.AddRange(fPA_DelProbenAnalyseListe.toArray);
+      fPA_RueckstellListe.Clear;
+      fPA_ProbenAnalyseListe.Clear;
+      fPA_DelProbenanalyseListe.Clear;
+    finally
+      fLock.Release;
+    end;
+
+    ProbeManager.DoProbenAnalysenPA(mPA_ProbenAnalyseListe,
+                                    mPA_DelProbenanalysenListe,
+                                    // fPA_RueckstellListe wird in der Routine evtl. neu gefüllt
+                                    fPA_RueckstellListe,
+                                    fBenutzernr);
+{ TODO : SendMessage(fArbeitsEvalData.MessageWinPA, }
+//    SendMessage(fArbeitsEvalData.MessageWinPA,
+//                cPA_ProbenAnalysen,
+//                Integer(mPA_ProbenAnalyseListe),
+//                0);
+  finally
+    mPA_DelProbenanalysenListe.Clear;
+    mPA_ProbenanalyseListe.Free;
   end;
 end;
 
@@ -1804,7 +1879,7 @@ begin
             fLock.Release;
           end;
 
-          // Lade alle ProbePruefauftraege, die bereits für die aktuelle fPI in der DB sind.
+          // Lade alle ProbePruefauftraege, die bereits für die aktuelle PI in der DB sind.
           LadeProbePruefauftraege(GetPI(fArbeitsProbe));
           DoPruefGeloeschte(fArbeitsEvalData.LoeschPruefsatzListe);
 
@@ -1814,6 +1889,9 @@ begin
             // Die Methode "EvalEinenDatensatz" bekommt "ExecuteProbe" als Delegate übergeben.
             // ExecuteProbe arbeitet mit dem Feld "fArbeitsProbe", das weiter oben gesetzt wurde.
             EvalEinenDatensatz(ExecuteProbe);
+
+//             if (fArbeitsEvalData.Probe.PA_Pruefen = true)
+//            then ProbeManager.DoProbePA(fArbeitsEvalData.Probe);
           end;
 
           // Damit keine Probleme auftreten, unbedingt sperren!
@@ -1833,7 +1911,7 @@ begin
               // weshalb der Pruefsatz aus der Liste entfernt werden kann.
               // Speicher fuer ersten Pruefsatz freigeben
               fPruefsatzliste.Objects[0].Free;
-              // Ersten Pruefsatz aus "fPruefsatzliste" l�schen.
+              // Ersten Pruefsatz aus "fPruefsatzliste" löschen.
               fPruefsatzliste.Delete(0);
             end; // if
           finally
@@ -1857,6 +1935,12 @@ begin
       end; // while (fEvalDataList.Count > 0) or (fPruefsatzliste.Count > 0) do
       // fEvalDataList und fPruefsatzliste sind leer.
       DoVersand();
+
+      if not Terminated
+      then DoProbenAnalysenPA();
+
+      if not Terminated
+      then DoBarcode();
     finally
       // Thread anhalten.
       SuspendWork;
@@ -1864,9 +1948,9 @@ begin
       if Terminated
       then begin
         SendMessage(Application.MainFormHandle,
-                         cWaitForThreadEnd,
-                         Integer(PChar('')),
-                         1);
+                    cWaitForThreadEnd,
+                    Integer(PChar('')),
+                    1);
       end;//if
     end;//finally
   except
@@ -1970,10 +2054,34 @@ begin
   then DoMesswerte(GetPI(fArbeitPruefSatz), fArbeitPruefSatz);
 end;
 
+procedure TEvalDB.FuelleBarcode(aBarCode: TBarcode);
+begin
+  if not Assigned(aBarCode)
+  then exit;
+
+  fBarCode := aBarCode.Copy;
+end;
+
+procedure TEvalDB.FuellePA_ProbenAnalyseListe(aQuelle, aZiel: TProbenAnalysePA_Liste);
+var
+  i : Integer;
+begin
+  if not Assigned(aQuelle)
+  or not Assigned(aZiel)
+  then exit;
+
+  aZiel.AddRange(aQuelle.ToArray);
+//  for I := 0 to aProbenAnalysenListePA.count-1
+//  do aProbenAnalysenListePA.Add(aProbenAnalysenListePA[i].Copy);
+end;
+
 procedure TEvalDB.FuellePruefsatzliste(aQuellListe: TStringList);
 var
   i : Integer;
 begin
+  if not Assigned(aQuellListe)
+  then exit;
+
   for I := 0 to aQuellListe.count-1 do
   begin
     // Den Pr�fsatz aPruefsatzArray[i] aus dem Array an die Bearbeitungliste h�ngen.
@@ -1985,18 +2093,33 @@ begin
 end;
 
 procedure TEvalDB.FuellePruefsatzlisteEx(aPruefSatzListe: TPruefsatzListe);
-var
-  i : integer;
+//var
+//  i : integer;
 begin
+  if not Assigned(aPruefSatzListe)
+  then exit;
+
   fLock.Acquire;
   try
-    for i := 0 to aPruefSatzListe.Count-1
-    do begin
-      fPruefsatzListeEx.Add(aPruefSatzListe[i].Copy);
-    end;//for
+    fPruefsatzListeEx.AddRange(aPruefSatzListe.ToArray);
+//    for i := 0 to aPruefSatzListe.Count-1
+//    do fPruefsatzListeEx.Add(aPruefSatzListe[i].Copy);
   finally
     fLock.Release;
   end;
+end;
+
+procedure TEvalDB.FuelleVersandListe(aVersandList: TPbVersandListe);
+//var
+//  i: integer;
+begin
+  if not Assigned(aVersandList)
+  then exit;
+
+  PbVersandListe.AddRange(aVersandList.toArray);
+
+//  for I := 0 to aVersandList.Count - 1
+//  do PbVersandListe.Add(aVersandList[i].Copy);
 end;
 
 class function TEvalDB.GetPI(aProbe: ProbenType): string;
@@ -2512,7 +2635,10 @@ begin
     // Die Pruefsaetze aus dem Uebergabe-Parameter in die Pruefsatz-Liste des Threads kopieren.
     FuellePruefsatzliste(aEvalData.PruefListe);
     FuellePruefsatzlisteEx(aEvalData.PruefsatzListe);
-    fPbVersandListe.AddRange(aEvalData.PbVersandListe);
+    FuelleVersandListe(aEvalData.PbVersandListe);
+    FuellePA_ProbenAnalyseListe(aEvalData.PA_ProbenAnalyseListe, fPA_ProbenAnalyseListe);
+    FuellePA_ProbenAnalyseListe(aEvalData.PA_DelProbenAnalyseListe, fPA_DelProbenAnalyseListe);
+    FuelleBarcode(aEvalData.Barcode);
   finally
     fLock.Release;
   end;

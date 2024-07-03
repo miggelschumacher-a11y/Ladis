@@ -4,7 +4,7 @@ interface
 
 uses
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs,
-  uBasisKunde, uExport;
+  uBasisKunde, uExport, Data.DB, Data.Win.ADODB;
 
 type
   {{
@@ -13,14 +13,31 @@ type
   }
   TKundeEx = class(TBasisKunde)
   private
+    type
+      TReportErstellungPriv = ( ZumTermin,
+                                Komplett,
+                                Sofort );
+  private
+    const
+      cReportErstellung: array[TReportErstellungPriv] of string[10] = ( 'Zum Termin' ,'Komplett' ,'Sofort');
+    var
+      fIU_Kunde_V: TADOStoredProc;
     function GetAnalyseNameInPBDateiname: Boolean;
     function GetExportEigeneFeldnamen: Boolean;
     function GetCsvExport: TExportKategorie;
+    function GetKundenZusatzTabelle: TDataset;
+    function GetHoneytraceExport: TExportKategorie;
+    function GetPolleCSV: Boolean;
   protected
     procedure Init; override;
   public
+    type
+      TReportErstellung = TReportErstellungPriv;
+    constructor Create(const aConnectionString: string); reintroduce;
+    destructor Destroy; override;
     function KundeAutoUnterschriftPB(aKundeNr: Integer): Boolean; overload;
     function KompletterAuftragInPB(aKundeNr: Integer): Boolean; overload;
+    function SofortAuftragInPB(aKundeNr: Integer): Boolean; overload;
     function WirkstoffeInPB(aKundeNr: Integer): Boolean; overload;
     function ZusatzInfoWeglassen(aKundeNr: Integer): Boolean; overload;
     class function StaticKundeAutoUnterschriftPB(aKundeNr: Integer): Boolean; overload;
@@ -29,20 +46,41 @@ type
     class function StaticZusatzInfoWeglassen(aKundeNr: Integer): Boolean; overload;
     class procedure StaticSucheKunde(aKundeNr: Integer); overload;
     class function StaticAnalyseNameInPBDateiname(aKundeNr: Integer): Boolean;
+    class procedure StaticFuellReportRequestList(aNameList: TStrings); overload; static;
+    class procedure StaticFuellReportRequestList(aNameList, aValueList: TStrings); overload; static;
+    function IU_Kunde_V(aKundeNr: Integer; const aAngelegtVon: string; aAngelegtAm: TDateTime; aAutoUnterschriftPB, aWirkstoffeInPB, aZusatzInfoWeglassen, aKompletterAuftragInPB, aAnalyseNameInPbDateiname, aCsvExport: Integer; aID: Integer = 0): Integer;
+    function isHoneytrace(aNummer: Integer): Boolean;
     property AnalyseNameInPBDateiname: Boolean read GetAnalyseNameInPBDateiname;
     property ExportEigeneFeldnamen: Boolean read GetExportEigeneFeldnamen;
     property CsvExport: TExportKategorie read GetCsvExport;
+    property KundenZusatzTabelle: TDataset read GetKundenZusatzTabelle;
+    property HoneytraceExport: TExportKategorie read GetHoneytraceExport;
+    property PolleCSV: Boolean read GetPolleCSV;
   end;
 
 
 implementation
 
 uses
-  Data.Win.ADODB, Funktion;
+  Funktion, TypInfo, uException;
 
 {
 ***************************************************************************************************************************************************************************************************************************************************** TKundeEx *****************************************************************************************************************************************************************************************************************************************************
 }
+constructor TKundeEx.Create(const aConnectionString: string);
+begin
+  inherited Create(aConnectionString);
+  fIU_Kunde_V := TADOStoredProc.Create(nil);
+  fIU_Kunde_V.Connection := fDB;
+  fIU_Kunde_V.ProcedureName := 'IU_Kunde_V';
+end;
+
+destructor TKundeEx.Destroy;
+begin
+  FreeAndNil(fIU_Kunde_V);
+  inherited Destroy;
+end;
+
 function TKundeEx.GetAnalyseNameInPBDateiname: Boolean;
 begin
   result := (fKundeSelectQuery.FieldByName('AnalyseNameInPbDateiname').AsInteger = 1);
@@ -56,6 +94,21 @@ end;
 function TKundeEx.GetExportEigeneFeldnamen: Boolean;
 begin
    result := (fKundeSelectQuery.FieldByName('ExportEigeneFeldnamen').AsInteger = 1);
+end;
+
+function TKundeEx.GetHoneytraceExport: TExportKategorie;
+begin
+  result := TExportKategorie(fKundeSelectQuery.FieldByName('Honeytrace').AsInteger);
+end;
+
+function TKundeEx.GetKundenZusatzTabelle: TDataset;
+begin
+  result := fKundeSelectQuery;
+end;
+
+function TKundeEx.GetPolleCSV: Boolean;
+begin
+  result := (fKundeSelectQuery.FieldByName('PolleCSV').AsInteger = 1);
 end;
 
 procedure TKundeEx.Init;
@@ -76,16 +129,48 @@ begin
   fKundeSelectSql.Add(',AnalyseNameInPbDateiname');
   // MS 24.01.2024
   fKundeSelectSql.Add(',CsvExport');
-
+  // MS 05.06.2024
+  fKundeSelectSql.Add(',Honeytrace');
+  // MS 07.06.2024
+  fKundeSelectSql.Add(',PolleCSV');
   fKundeSelectSql.Add('FROM Kunde_V');
   fKundeSelectSql.Add('where 1=1');
+end;
+
+function TKundeEx.isHoneytrace(aNummer: Integer): Boolean;
+begin
+  if LadeKundeNr(aNummer)
+  then result := (fKundeSelectQuery.FieldByName('Honeytrace').AsInteger = 1)
+  else result := false;
+end;
+
+function TKundeEx.IU_Kunde_V(aKundeNr: Integer; const aAngelegtVon: string; aAngelegtAm: TDateTime; aAutoUnterschriftPB, aWirkstoffeInPB, aZusatzInfoWeglassen, aKompletterAuftragInPB, aAnalyseNameInPbDateiname, aCsvExport: Integer; aID: Integer = 0): Integer;
+begin
+  try
+    fIU_Kunde_V.Parameters.Refresh;
+    fIU_Kunde_V.Parameters.ParamByName('@Nummer').Value := aKundeNr;
+    fIU_Kunde_V.Parameters.ParamByName('@AngelegtAm').Value := aAngelegtAm;
+    fIU_Kunde_V.Parameters.ParamByName('@AngelegtVon').Value := aAngelegtVon;
+    fIU_Kunde_V.Parameters.ParamByName('@AutoUnterschriftPB').Value := aAutoUnterschriftPB;
+    fIU_Kunde_V.Parameters.ParamByName('@WirkstoffeInPB').Value := aWirkstoffeInPB;
+    fIU_Kunde_V.Parameters.ParamByName('@ZusatzInfoWeglassen').Value := aZusatzInfoWeglassen;
+    fIU_Kunde_V.Parameters.ParamByName('@KompletterAuftragInPB').Value := aKompletterAuftragInPB;
+    fIU_Kunde_V.Parameters.ParamByName('@AnalyseNameInPbDateiname').Value := aAnalyseNameInPbDateiname;
+    fIU_Kunde_V.Parameters.ParamByName('@CsvExport').Value := aCsvExport;
+    fIU_Kunde_V.Parameters.ParamByName('@ID').Value := aID;
+    fIU_Kunde_V.ExecProc;
+    result := fIU_Kunde_V.Parameters.ParamByName('@ReturnID').Value;
+  except
+    on E: Exception
+    do ELadisException.Create('TKundeEx.IU_Kunde_V'+#13#10+E.Message);
+  end;
 end;
 
 function TKundeEx.KompletterAuftragInPB(aKundeNr: Integer): Boolean;
 begin
   result := false;
   if LadeKunde(aKundeNr, TADOLockType.ltOptimistic, false)
-  then result := (Self.fKundeSelectQuery.FieldByName('KompletterAuftragInPB').AsInteger > 0);
+  then result := (Self.fKundeSelectQuery.FieldByName('KompletterAuftragInPB').AsInteger = Integer(TReportErstellung.Komplett));
 end;
 
 function TKundeEx.KundeAutoUnterschriftPB(aKundeNr: Integer): Boolean;
@@ -93,6 +178,13 @@ begin
   result := false;
   if LadeKunde(aKundeNr, TADOLockType.ltOptimistic, false) then
     result := (Self.fKundeSelectQuery.FieldByName('AutoUnterschriftPB').AsInteger > 0);
+end;
+
+function TKundeEx.SofortAuftragInPB(aKundeNr: Integer): Boolean;
+begin
+  result := false;
+  if LadeKunde(aKundeNr, TADOLockType.ltOptimistic, false)
+  then result := (Self.fKundeSelectQuery.FieldByName('KompletterAuftragInPB').AsInteger = Integer(TReportErstellung.Sofort));
 end;
 
 class function TKundeEx.StaticAnalyseNameInPBDateiname(aKundeNr: Integer): Boolean;
@@ -107,6 +199,26 @@ begin
   finally
     mKundeEx.Free;
   end;
+end;
+
+class procedure TKundeEx.StaticFuellReportRequestList(aNameList: TStrings);
+var
+  I: TReportErstellung;
+begin
+  aNameList.Clear;
+  for I := Low(TReportErstellung) to High(TReportErstellung)
+  do aNameList.Add(cReportErstellung[i]);
+end;
+
+class procedure TKundeEx.StaticFuellReportRequestList(aNameList, aValueList: TStrings);
+var
+  I: TReportErstellung;
+begin
+  TKundeEx.StaticFuellReportRequestList(aNameList);
+
+  aValueList.Clear;
+  for I := Low(TReportErstellung) to High(TReportErstellung)
+  do aValueList.Add(IntToStr(Integer(i)));
 end;
 
 class function TKundeEx.StaticKompletterAuftragInPB(aKundeNr: Integer): Boolean;

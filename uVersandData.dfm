@@ -295,8 +295,13 @@ object VersandData: TVersandData
       item
         Name = 'FormularTyp'
         DataType = ftSmallint
+      end
+      item
+        Name = 'PI'
+        DataType = ftLargeint
       end>
     IndexDefs = <>
+    IndexFieldNames = 'PI'
     Params = <>
     StoreDefs = True
     AfterPost = mtVersandMstAfterPost
@@ -362,6 +367,10 @@ object VersandData: TVersandData
     end
     object mtVersandMstFormularTyp: TSmallintField
       FieldName = 'FormularTyp'
+    end
+    object mtVersandMstPI: TLargeintField
+      FieldName = 'PI'
+      Visible = False
     end
   end
   object srcVersandDtl: TJvDataSource

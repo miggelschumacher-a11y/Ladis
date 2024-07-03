@@ -214,8 +214,7 @@ begin
     Probe_Konnte_Nicht_Gesperrt_Werden_2: result := 'Probe konnte auch beim zweiten Versuch nicht gesperrt werden';
     Pruef_Konnte_Nicht_Gesperrt_Werden_2: result := 'Proben-Analyse konnte auch beim zweiten Versuch nicht gesperrt werden';
     Veraltet: result := 'Veraltet';
-  else
-    raise ELadisException.Create('TLaborManager.StaticBefundStatusToText'+#13+#10+'Unbekannter Befundstatus!');
+    else result := 'TLaborManager.StaticBefundStatusToText --> Unbekannter Befundstatus!';
   end; // case
 end;
 

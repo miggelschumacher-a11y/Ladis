@@ -3,7 +3,7 @@ unit dProbe;
 interface
 
 uses
-  System.SysUtils, System.Classes, Data.DB, Data.Win.ADODB;
+  System.SysUtils, System.Classes, Data.DB, Data.Win.ADODB, Datasnap.DBClient, JvDataSource;
 
 type
   TAfterDelDup = reference to procedure(aDelProc: TADOStoredProc);
@@ -15,43 +15,170 @@ type
     prcD_ProbenDuplikate: TADOStoredProc;
     qrProbeDup: TADOQuery;
     qrProbepruefAuftragDup: TADOQuery;
-    qrPruef: TADOQuery;
+    qrPruefDup: TADOQuery;
     Connection: TADOConnection;
     prcIU_SafePA: TADOStoredProc;
     prcD_SafePA: TADOStoredProc;
+    qrPA_Master: TADOQuery;
+    prcIU_SafePAPIAnalyse: TADOStoredProc;
+    prcD_SafePAPIAnalyse: TADOStoredProc;
+    prcD_Safe_PA_KundeNr: TADOStoredProc;
+    prcD_SafePAPIAnalyse_PKPAU: TADOStoredProc;
+    qrPA_Detail: TADOQuery;
+    qrPruef: TADOQuery;
+    qrPA_MD: TADOQuery;
+    mtPA_Nachtragen: TClientDataSet;
+    mtPA_NachtragenLfdNr: TSmallintField;
+    mtPA_NachtragenFaktuPA: TIntegerField;
+    mtPA_NachtragenFaktuPI: TStringField;
+    mtPA_NachtragenPruefauftragPA: TIntegerField;
+    mtPA_NachtragenPruefPA: TIntegerField;
+    mtPA_NachtragenRechNr: TIntegerField;
+    mtPA_NachtragenFaktuKundeNr: TIntegerField;
+    prcU_SafePA_RgNr: TADOStoredProc;
+    mtProbenAnalyse: TClientDataSet;
+    mtProbenAnalyseAnalyseNr: TIntegerField;
+    mtProbenAnalysePB: TLargeintField;
+    mtProbenAnalyseAnalysename: TStringField;
+    mtProbenAnalysePA: TIntegerField;
+    mtProbenAnalyseVersionNr: TSmallintField;
+    mtProbenAnalysePBmitVersionsNr: TStringField;
+    qrPA: TADOQuery;
+    mtProbenAnalyseInfo: TMemoField;
+    mtProbenAnalyseUlfd: TIntegerField;
+    mtProbenAnalysePAausPruef: TIntegerField;
+    mtProbenAnalyseSelect: TSmallintField;
+    mtProbenAnalyseNeuePA: TIntegerField;
+    mtProbenAnalyseExists: TSmallintField;
+    mtProbenAnalysePI: TLargeintField;
+    prcIU_ProbenAnalyse: TADOStoredProc;
+    qrProbenAnalyse: TADOQuery;
+    prcD_ProbenAnalyse: TADOStoredProc;
     procedure DataModuleCreate(Sender: TObject);
     procedure ConnectionBeforeConnect(Sender: TObject);
-    procedure LoescheProbePruefauftragDuplikate(aAbDatum: TDateTime; aAfterDelDup: TAfterDelDup = nil);
     procedure DataModuleDestroy(Sender: TObject);
+    procedure mtPA_NachtragenNewRecord(DataSet: TDataSet);
+    procedure mtPANewRecord(DataSet: TDataSet);
+    procedure mtPASelectGetText(Sender: TField; var Text: string; DisplayText: Boolean);
+    procedure mtProbenAnalysePBmitVersionsNrGetText(Sender: TField; var Text: string; DisplayText: Boolean);
   private
     fPruefWhere: TStringList;
+    fSafePA_Detail_Where: TStringList;
+    fSafePA_Master_Where: TStringList;
+    fSafePA_MD_Where: TStringList;
+    fProbenAnalyseWhere: TStringList;
+    function LadeDatenPA_Detail(aSafePAPIAnalyse_ID: integer; const aPI: string; aAnalyseNr, aUlfd, aSafePA_MasterID: Integer): Boolean;
+    function LadeDatenPA_Master(aSafePA_ID, aPANr, aPAVersion, aKundenNummer: integer): Boolean;
+    function LadeDatenPA_MD(aSafePA_ID, aPANr, aPAVersion, aKundenNummer, aSafePAPIAnalyse_ID: integer; const aPI: string; aAnalyseNr, aUlfd, aIsActive: Integer): Boolean;
+    function LadeProbenAnalyse(aID: Integer; aPI: int64; aUlfd: Integer): Boolean;
+    function MakeSqlPA_Detail: string;
+    function MakeSqlPA_Master: string;
+    function MakeSqlPA_MD: string;
+    procedure PrepSafePA_Detail_AnalyseNr;
+    procedure PrepSafePA_MD_AnalyseNr;
+    procedure PrepSafePA_Detail_SafePA_ID;
+    procedure PrepSafePA_MD_SafePA_ID;
+    procedure PrepSafePA_Detail_PI;
+    procedure PrepSafePA_MD_PI;
+    procedure PrepSafePA_Detail_Ulfd;
+    procedure PrepSafePA_MD_IsActive;
+    procedure PrepSafePA_MD_Ulfd;
+    procedure PrepSafePA_ID_Where;
+    procedure PrepSafeSafePA_Detail_PAPIAnalyse_ID;
+    procedure PrepSafeSafePA_Detail_PAPIAnalyse_ID1;
+    procedure PrepSafeSafePA_MD_PAPIAnalyse_ID;
+    procedure PrepSafePA_KundeNr_Where;
+    procedure PrepSafePA_MD_KundeNr_Where;
+    procedure PrepSafePA_MD_PaNr_Where;
+    procedure PrepSafePA_PaNr_Where;
     function MakePruefSql: string;
     procedure PrepPruefWherePbMitVersion;
+    procedure PrepProbenAnalyseWhereID;
+    procedure PrepProbenAnalyseWherePI;
+    procedure PrepProbenAnalyseWhereUlfd;
+    procedure PrepPruefWherePA;
     procedure PrepPruefWherePI;
     procedure PrepPruefWhereUlfd;
-
+    function LadePruef(const aPI: string; aUlfd: Integer; const aPbMitVersion: string; aPA_Nr: Integer): Boolean;
+    function MakeSqlProbenAnalyse: string;
   public
-    aAfterDelDup: TAfterDelDup;
-    aAbDatum: TDateTime;
     procedure LoescheProbenDuplikate(aAbDatum: TDateTime; aAfterDelDup: TAfterDelDup = nil);
-    procedure LoeschePro;
+    procedure LoescheProbePruefauftragDuplikate(aAbDatum: TDateTime; aAfterDelDup: TAfterDelDup = nil);
     procedure LoeschePruefDuplikate(aAbDatum: TDateTime; aAfterDelDup: TAfterDelDup = nil);
     function LadeProbenDupAllRows(aAbDatum: TDateTime; aQuery: TAdOQuery = nil): Boolean;
     function LadeProbenPruefauftrgaDupAllRows(aAbDatum: TDateTime; aQuery: TAdOQuery = nil): Boolean;
     function LadePruefDupAllRows(aAbDatum: TDateTime; aQuery: TAdOQuery = nil): Boolean;
+    function LoeschePaNr_KundeNr(aPaNr, aKundeNr: Integer): Boolean;
+    function Loesche_PKPAU(aPaNr, aKundeNr, aAnalyseart, aUlfd: Integer; const aPI: string): Boolean;
     procedure LoeschePA_ID(aID: Integer);
-    procedure LoeschePA_Nr(aPA_Nr: Integer);
+    procedure LoescheProbenAnalyse(aID: Integer); overload;
+    procedure LoescheProbenAnalyse(aPI: int64); overload;
+    procedure LoescheProbenAnalyse(aPI: int64; aUlfd: Integer); overload;
+    function LoeschePA_Nr(aPA_Nr: Integer): Boolean;
+    function SetPA_AnalyseArt(aAnalyseart, aSafePAPIAnalyse_ID: Integer): Integer;
+    function SetPA_Active(aIsActive, aSafePA_ID: Integer): Integer;
+    function SetPA_Bemerkung(const aPA_Bemerkung: string; aSafePA_ID: Integer): Integer;
+    function SetPA_KundenNr(aKundenNr, aSafePA_ID: integer): Integer;
+    function SetPA_Nr(aPA_Nr, aSafePA_ID: Integer): Integer;
+    function SetPA_PI(const aPI: string; aSafePAPIAnalyse_ID: Integer): Integer;
+    function SetPA_PIPABemerkung(const aPIPABemerkung: string; aSafePAPIAnalyse_ID: Integer): Integer;
+    {{
+    Es wird in der Datenbank die Routine „U_SafePA_RgNr“  aufgerufen,
+    in der nach der Rechnungsnummer gesucht wird, die dann gegebenenfalls eingetragen wird.
+    }
+    procedure SetPA_RechnungsNr(aPA_Nr: Integer); overload;
+    function SetPA_RechnungsNr(aRechnungsnummer, aSafePA_ID: Integer): Integer; overload;
+    function SetPA_Ulfd(aUlfd, aSafePAPIAnalyse_ID: Integer): Integer;
     function SpeicherPA(aPA_Nr, aPA_Version, aKundennummer: Integer; aCreatedOn: TDateTime; aIsActive, aRechnungsnummer, aCreatedByID: Integer; const aPA_Bemerkung: string; aSafePA_ID: Integer = 0): Integer;
-    function LadePruef(const aPI: string; aUlfd: Integer; const aPbMitVersion: string): Boolean;
+    procedure LoeschePA_PAPI_AnalyseID(aSafePAPIAnalyse_ID: Integer);
+    function SpeicherPA_PI_Analyse(aSafePA_ID: integer; const aPI, aPI_PA_Bemerkung: string; aUlfd, aAnalyseart: Integer; aSafePAPIAnalyse_ID: Integer = 0): Integer;
+    function LadePA_PaNr(aPaNr: integer): Boolean;
+    function LadePA_Detail_SafePAPIAnalyse_ID(aSafePAPIAnalyse_ID: integer): Boolean;
+    function LadePA_MD_SafePAPIAnalyse_ID(aSafePAPIAnalyse_ID: integer): Boolean;
+    function LadePA_Detail_SafePA_ID(aSafePA_ID: integer): Boolean;
+    function LadePA_MD_PaNr(aPANr: integer): Boolean;
+    function LadePA_MD_PAU(const aPI: string; aAnalyseNr, aUlfd: Integer): Boolean;
+    function LadePA_MD_PI(const aPI: string): Boolean;
+    function LadePA_MD_PI_IsActive(const aPI: string; aIsActive: Integer): Boolean;
+    function LadePA_MD_PK(aPANr, aKundenNr: integer): Boolean;
+    function LadePA_MD_SafePA_ID(aSafePA_ID: integer): Boolean;
+    function LadePA_PAU(const aPI: string; aAnalyseNr, aUlfd: Integer): Boolean;
+    function LadePA_Detail_PI(const aPI: string): Boolean;
+    function LadePA_MasterID(aSafePA_ID: Integer): Boolean;
+    function LadePA_PK(aPaNr, aKundenNummer: integer): Boolean;
+    procedure SetVersionsNrPA(aSafePA_ID, aVersionsNr, aPA_Nr: integer);
     function LadePruef_PBmitVersion(const aPbMitVersion: string): Boolean;
+    function LadePruef_PA(aPA_Nr: Integer): Boolean;
     function LadePruef_PU(const aPI: string; aUlfd: Integer): Boolean;
+    {{
+    Lade alle PA von PI bis PI aus PerformanceInfo-Tabelle
+    }
+    function FuellePA_MTausPerformanceInfo(aVonPI: int64; aBisPI: int64 = 0): Boolean;
+    {{
+    Lade alle PA von PI bis PI aus PerformanceInfo-Tabelle
+    }
+    function FuelleProbenAnalyse_MT(aPI, aPB: int64; aAnalyseNr, aPA, aVersionsNr: integer): Boolean;
+    {{
+    Lade alle PA von PI bis PI aus PerformanceInfo-Tabelle
+    }
+    function LadePA(aVonPI: int64; aBisPI: int64 = 0): Boolean;
+    {{
+    Lade alle PA von PI bis PI aus PerformanceInfo-Tabelle
+    }
+    function LadeProbenAnalysePI(aPI: int64): Boolean;
+    {{
+    Lade alle PA von PI bis PI aus PerformanceInfo-Tabelle
+    }
+    function LadeProbenAnalysePI_Ulfd(aPI: int64; aUlfd: Integer): Boolean;
+    function IU_ProbenAnalyse(aPI: int64; aUlfd: Integer; aHoneytrace: Boolean; aID: Integer = 0): Integer;
+    procedure SetProbenAnalyseHoneytrace(aID: Integer; aHoneytrace: Boolean);
   end;
 
 implementation
 
 {%CLASSGROUP 'System.Classes.TPersistent'}
 
-uses Funktion, uException, uProbe, dDB;
+uses Funktion, uException, uProbe, dDB, Calls, JclStrings, Typen;
 
 {$R *.dfm}
 
@@ -65,17 +192,615 @@ end;
 
 procedure TProbeData.DataModuleCreate(Sender: TObject);
 begin
-  fPruefWhere:= TStringList.Create;
+  fPruefWhere := TStringList.Create();
+  fProbenAnalyseWhere := TStringList.Create();
+  fSafePA_MD_Where := TStringlist.Create;
+  fSafePA_Master_Where := TStringlist.Create;
+  fSafePA_Detail_Where := TStringlist.Create;
   prcD_ProbenDuplikate.Parameters.Refresh;
   prcD_ProbePruefauftragDuplikate.Parameters.Refresh;
   prcD_PruefDuplikate.Parameters.Refresh;
   prcIU_SafePA.Parameters.Refresh;
   prcD_SafePA.Parameters.Refresh;
+  prcIU_SafePAPIAnalyse.Parameters.Refresh;
+  prcD_SafePAPIAnalyse.Parameters.Refresh;
+  prcD_Safe_PA_KundeNr.Parameters.Refresh;
+  prcD_SafePAPIAnalyse_PKPAU.Parameters.Refresh;
+  prcD_ProbenAnalyse.Parameters.Refresh;
+  mtPA_Nachtragen.CreateDataSet;
+  mtProbenAnalyse.CreateDataset;
 end;
 
 procedure TProbeData.DataModuleDestroy(Sender: TObject);
 begin
   fPruefWhere.Free;
+  fProbenAnalyseWhere.Free;
+  fSafePA_Master_Where.Free;
+  fSafePA_Detail_Where.Free;
+  fSafePA_MD_Where.Free;
+end;
+
+{{
+Lade alle PA von PI bis PI aus PerformanceInfo-Tabelle
+}
+function TProbeData.FuellePA_MTausPerformanceInfo(aVonPI: int64; aBisPI: int64 = 0): Boolean;
+begin
+//  mtPA.EmptyDataSet;
+//  result := false;
+//  try
+//    if(LadePA(aVonPI,aBisPI))
+//    then begin
+//      qrPA.First;
+//      while not qrPA.Eof
+//      do begin
+//        mtPA.Insert();
+//        mtPA['PA'] := qrPA.FieldByName('PA').AsInteger;
+//        mtPA.Post;
+//        qrPA.Next;
+//      end;//while
+//      result := true;
+//    end; //if
+//  except
+//    on E: Exception
+//    do raise ELadisException.Create('TProbeData.FuellePA_MTausPerformanceInfo'+#13+#10+E.Message);
+//  end;
+end;
+
+{{
+Lade alle PA von PI bis PI aus PerformanceInfo-Tabelle
+}
+function TProbeData.FuelleProbenAnalyse_MT(aPI, aPB: int64; aAnalyseNr, aPA, aVersionsNr: integer): Boolean;
+begin
+//  mtPA.EmptyDataSet;
+  result := false;
+  try
+//    if(LadePA(aVonPI,aBisPI))
+//    then begin
+//      qrPA.First;
+//      while not qrPA.Eof
+//      do begin
+//        mtPA.Insert();
+//        mtPA['PA'] := qrPA.FieldByName('PA').AsInteger;
+//        mtPA.Post;
+//        qrPA.Next;
+//      end;//while
+//      result := true;
+//    end; //if
+  except
+    on E: Exception
+    do raise ELadisException.Create('TProbeData.FuelleMemtablePA'+#13+#10+E.Message);
+  end;
+end;
+
+function TProbeData.IU_ProbenAnalyse(aPI: int64; aUlfd: Integer; aHoneytrace: Boolean; aID: Integer = 0): Integer;
+begin
+  try
+    prcIU_ProbenAnalyse.Parameters.Refresh;
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@ID').Value := aID;
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@PI').Value := IntToStr(aPI);
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@Ulfd').Value := aUlfd;
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@Honeytrace').Value := Integer(aHoneytrace);
+    prcIU_ProbenAnalyse.ExecProc;
+    result := prcIU_ProbenAnalyse.Parameters.ParamByName('@ReturnID').Value;
+  except
+    on E: Exception
+    do raise ELadisException.Create('TProbeData.IU_ProbenAnalyse'+#13#10+E.Message);
+  end;
+end;
+
+function TProbeData.LadeDatenPA_Detail(aSafePAPIAnalyse_ID: integer; const aPI: string; aAnalyseNr, aUlfd, aSafePA_MasterID: Integer): Boolean;
+var
+  mPara : TParameter;
+  I: Integer;
+  s : string;
+begin
+  result := false;
+  try
+    qrPA_Detail.Close;
+    qrPA_Detail.Sql.Clear;
+    qrPA_Detail.Sql.Text := MakeSqlPA_Detail;
+    qrPA_Detail.Sql.Add('where 1=1');
+    qrPA_Detail.Sql.AddStrings(fSafePA_Detail_Where);
+    qrPA_Detail.Prepared := true;
+
+    mPara := qrPA_Detail.Parameters.FindParam('SafePAPIAnalyse_ID');
+    if (mPara <> nil) then
+    begin
+      mPara.Direction := TParameterDirection.pdInput;
+      mPara.DataType := TFieldType.ftInteger;
+      mPara.Value := aSafePAPIAnalyse_ID;
+    end;
+
+    mPara := qrPA_Detail.Parameters.FindParam('SafePA_ID');
+    if (mPara <> nil) then
+    begin
+      mPara.Direction := TParameterDirection.pdInput;
+      mPara.DataType := TFieldType.ftInteger;
+      mPara.Value := aSafePA_MasterID;
+    end;
+
+    mPara := qrPA_Detail.Parameters.FindParam('PI');
+    if (mPara <> nil) then
+    begin
+      mPara.Direction := TParameterDirection.pdInput;
+      mPara.DataType := TFieldType.ftString;
+      mPara.Value := aPI;
+    end;
+
+    mPara := qrPA_Detail.Parameters.FindParam('AnalyseArt');
+    if (mPara <> nil) then
+    begin
+      mPara.Direction := TParameterDirection.pdInput;
+      mPara.DataType := TFieldType.ftInteger;
+      mPara.Value := aAnalyseNr;
+    end;
+
+    mPara := qrPA_Detail.Parameters.FindParam('Ulfd');
+    if (mPara <> nil) then
+    begin
+      mPara.Direction := TParameterDirection.pdInput;
+      mPara.DataType := TFieldType.ftInteger;
+      mPara.Value := aUlfd;
+    end;
+
+//      LadisSaveToFile(qrPA.SQL);
+    qrPA_Detail.Open;
+    result := not qrPA_Detail.IsEmpty;
+  except
+    on E : Exception
+    do raise Exception.CreateFmt('TPobeDaten.LadeDatenPA_Detail'+#13#10+'%s',[E.Message]);
+  end;
+end;
+
+function TProbeData.LadeDatenPA_Master(aSafePA_ID, aPANr, aPAVersion, aKundenNummer: integer): Boolean;
+var
+  mPara : TParameter;
+  I: Integer;
+  s : string;
+begin
+  result := false;
+  try
+    qrPA_Master.Close;
+    qrPA_Master.Sql.Clear;
+    qrPA_Master.Sql.Text := MakeSqlPA_Master;
+    qrPA_Master.Sql.Add('where 1=1');
+    qrPA_Master.Sql.AddStrings(fSafePA_Master_Where);
+    qrPA_Master.Prepared := true;
+
+    mPara := qrPA_Master.Parameters.FindParam('SafePA_ID');
+    if (mPara <> nil) then
+    begin
+      mPara.Direction := TParameterDirection.pdInput;
+      mPara.DataType := TFieldType.ftInteger;
+      mPara.Value := aSafePA_ID;
+    end;
+
+    mPara := qrPA_Master.Parameters.FindParam('KundenNummer');
+    if (mPara <> nil) then
+    begin
+      mPara.Direction := TParameterDirection.pdInput;
+      mPara.DataType := TFieldType.ftInteger;
+      mPara.Value := aKundenNummer;
+    end;
+
+    mPara := qrPA_Master.Parameters.FindParam('PANr');
+    if (mPara <> nil) then
+    begin
+      mPara.Direction := TParameterDirection.pdInput;
+      mPara.DataType := TFieldType.ftInteger;
+      mPara.Value := aPANr;
+    end;
+
+    mPara := qrPA_Master.Parameters.FindParam('PAVersion');
+    if (mPara <> nil) then
+    begin
+      mPara.Direction := TParameterDirection.pdInput;
+      mPara.DataType := TFieldType.ftInteger;
+      mPara.Value := aPAVersion;
+    end;
+
+//      LadisSaveToFile(qrPA.SQL);
+    qrPA_Master.Open;
+    result := not qrPA_Master.IsEmpty;
+  except
+    on E : Exception
+    do raise Exception.CreateFmt('TPobeDaten.LadeDatenPA_Master'+#13#10+'%s',[E.Message]);
+  end;
+end;
+
+function TProbeData.LadeDatenPA_MD(aSafePA_ID, aPANr, aPAVersion, aKundenNummer, aSafePAPIAnalyse_ID: integer; const aPI: string; aAnalyseNr, aUlfd, aIsActive: Integer): Boolean;
+var
+  mPara : TParameter;
+  I: Integer;
+  s : string;
+begin
+  result := false;
+  try
+    qrPA_MD.Close;
+    qrPA_MD.Sql.Clear;
+    qrPA_MD.Sql.Text := MakeSqlPA_MD;
+    qrPA_MD.Sql.Add('where 1=1');
+    qrPA_MD.Sql.AddStrings(fSafePA_MD_Where);
+    qrPA_MD.Prepared := true;
+
+    mPara := qrPA_MD.Parameters.FindParam('SafePA_ID');
+    if (mPara <> nil) then
+    begin
+      mPara.Direction := TParameterDirection.pdInput;
+      mPara.DataType := TFieldType.ftInteger;
+      mPara.Value := aSafePA_ID;
+    end;
+
+    mPara := qrPA_MD.Parameters.FindParam('PANr');
+    if (mPara <> nil) then
+    begin
+      mPara.Direction := TParameterDirection.pdInput;
+      mPara.DataType := TFieldType.ftInteger;
+      mPara.Value := aPANr;
+    end;
+
+    mPara := qrPA_MD.Parameters.FindParam('isActive');
+    if (mPara <> nil) then
+    begin
+      mPara.Direction := TParameterDirection.pdInput;
+      mPara.DataType := TFieldType.ftInteger;
+      mPara.Value := aIsActive;
+    end;
+
+    mPara := qrPA_MD.Parameters.FindParam('KundenNummer');
+    if (mPara <> nil) then
+    begin
+      mPara.Direction := TParameterDirection.pdInput;
+      mPara.DataType := TFieldType.ftInteger;
+      mPara.Value := aKundenNummer;
+    end;
+
+    mPara := qrPA_MD.Parameters.FindParam('PAVersion');
+    if (mPara <> nil) then
+    begin
+      mPara.Direction := TParameterDirection.pdInput;
+      mPara.DataType := TFieldType.ftInteger;
+      mPara.Value := aPAVersion;
+    end;
+
+    mPara := qrPA_MD.Parameters.FindParam('SafePAPIAnalyse_ID');
+    if (mPara <> nil) then
+    begin
+      mPara.Direction := TParameterDirection.pdInput;
+      mPara.DataType := TFieldType.ftInteger;
+      mPara.Value := aSafePAPIAnalyse_ID;
+    end;
+
+    mPara := qrPA_MD.Parameters.FindParam('PI');
+    if (mPara <> nil) then
+    begin
+      mPara.Direction := TParameterDirection.pdInput;
+      mPara.DataType := TFieldType.ftString;
+      mPara.Value := aPI;
+    end;
+
+    mPara := qrPA_MD.Parameters.FindParam('AnalyseArt');
+    if (mPara <> nil) then
+    begin
+      mPara.Direction := TParameterDirection.pdInput;
+      mPara.DataType := TFieldType.ftInteger;
+      mPara.Value := aAnalyseNr;
+    end;
+
+    mPara := qrPA_MD.Parameters.FindParam('Ulfd');
+    if (mPara <> nil) then
+    begin
+      mPara.Direction := TParameterDirection.pdInput;
+      mPara.DataType := TFieldType.ftInteger;
+      mPara.Value := aUlfd;
+    end;
+
+//      LadisSaveToFile(qrPA_MD.SQL);
+    qrPA_MD.Open;
+    result := not qrPA_MD.IsEmpty;
+  except
+    on E : Exception
+    do raise Exception.CreateFmt('TPobeDaten.LadeDatenPA_MD'+#13#10+'%s',[E.Message]);
+  end;
+end;
+
+{{
+Lade alle PA von PI bis PI aus PerformanceInfo-Tabelle
+}
+function TProbeData.LadePA(aVonPI: int64; aBisPI: int64 = 0): Boolean;
+begin
+  try
+    qrPA.close;
+    qrPA.Sql.Clear;
+    qrPA.Sql.Add('select distinct PA from PerformanceInfo_V');
+    qrPA.Sql.Add('where 1=1');
+    qrPA.Sql.Add('and PI >= :VonPI');
+    qrPA.Parameters.ParamByName('VonPI').Value := aVonPI;
+
+    if(aBisPI > 0)
+    then begin
+      qrPA.Sql.Add('and PI >= :BisPI');
+      qrPA.Parameters.ParamByName('BisPI').Value := aBisPI;
+    end;//if
+
+    qrPA.Open;
+    result := not qrPA.IsEmpty;
+  except
+    on E: Exception
+    do raise ELadisException.Create('TProbeData.LadePA'+#13+#10+E.Message);
+  end;
+end;
+
+function TProbeData.LadePA_Detail_PI(const aPI: string): Boolean;
+begin
+  fSafePA_Detail_Where.Clear;
+  PrepSafePA_Detail_PI;
+  result := LadeDatenPA_Detail( 0, // SafePAPIAnalyse_ID - wird hier nicht verwendet
+                                aPI,
+                                0, // aAnalyseNr - wird hier nicht verwendet
+                                0, // aUlfd - wird hier nicht verwendet
+                                0 //aSafePA_MasterID - wird hier nicht verwendet
+                                );
+end;
+
+function TProbeData.LadePA_Detail_SafePAPIAnalyse_ID(aSafePAPIAnalyse_ID: integer): Boolean;
+begin
+  fSafePA_Detail_Where.Clear;
+  PrepSafeSafePA_Detail_PAPIAnalyse_ID;
+  result := LadeDatenPA_Detail( aSafePAPIAnalyse_ID,
+                                '', // aPI - wird hier nicht verwendet
+                                0, // aAnalyseNr - wird hier nicht verwendet
+                                0, // aUlfd - wird hier nicht verwendet
+                                0 // aSafePA_ID - wird hier nicht verwendet
+                                );
+end;
+
+function TProbeData.LadePA_Detail_SafePA_ID(aSafePA_ID: integer): Boolean;
+begin
+  fSafePA_Detail_Where.Clear;
+  PrepSafePA_Detail_SafePA_ID;
+  result := LadeDatenPA_Detail( 0, // SafePAPIAnalyse_ID - wird hier nicht verwendet
+                                '', // aPI - wird hier nicht verwendet
+                                0, // aAnalyseNr - wird hier nicht verwendet
+                                0, // aUlfd - wird hier nicht verwendet
+                                aSafePA_ID
+                                );
+end;
+
+function TProbeData.LadePA_MasterID(aSafePA_ID: Integer): Boolean;
+begin
+  fSafePA_Master_Where.Clear;
+  PrepSafePA_ID_Where;
+  result := LadeDatenPA_Master( aSafePA_ID,
+                                0, // aPaNr - wird hier nicht verwendet
+                                0, // aPAVersion - wird hier nicht verwendet
+                                0  // aKundenNummer - wird hier nicht verwendet
+                                );
+end;
+
+function TProbeData.LadePA_MD_PaNr(aPANr: integer): Boolean;
+begin
+  fSafePA_MD_Where.Clear;
+  PrepSafePA_MD_PaNr_Where;
+  result := LadeDatenPA_MD(0, //aSafePA_ID,
+                           aPANr,
+                           0, // aPAVersion
+                           0, // aKundenNummer
+                           0, // aSafePAPIAnalyse_ID
+                           '', // PI
+                           0, // aAnalyseNr
+                           0,  // aUlfd
+                           0 // IsActive
+                           );
+end;
+
+function TProbeData.LadePA_MD_PAU(const aPI: string; aAnalyseNr, aUlfd: Integer): Boolean;
+begin
+  fSafePA_MD_Where.Clear;
+  PrepSafePA_MD_PI;
+  PrepSafePA_MD_AnalyseNr;
+  PrepSafePA_MD_Ulfd;
+  result := LadeDatenPA_MD(0, // aSafePA_ID
+                           0, // aPANr
+                           0, // aPAVersion
+                           0, // aKundenNummer
+                           0, // aSafePAPIAnalyse_ID
+                           aPI,
+                           aAnalyseNr,
+                           aUlfd,
+                           0 // IsActive
+                           );
+end;
+
+function TProbeData.LadePA_MD_PI(const aPI: string): Boolean;
+begin
+  fSafePA_MD_Where.Clear;
+  PrepSafePA_MD_PI;
+  result := LadeDatenPA_MD(0, //aSafePA_ID,
+                           0, // aPANr
+                           0, // aPAVersion
+                           0, // aKundenNummer
+                           0, // aSafePAPIAnalyse_ID
+                           aPI,
+                           0, // aAnalyseNr
+                           0,  // aUlfd
+                           0 // IsActive
+                           );
+end;
+
+function TProbeData.LadePA_MD_PI_IsActive(const aPI: string; aIsActive: Integer): Boolean;
+begin
+  fSafePA_MD_Where.Clear;
+  PrepSafePA_MD_PI;
+  PrepSafePA_MD_IsActive;
+  result := LadeDatenPA_MD(0, //aSafePA_ID,
+                           0, // aPANr
+                           0, // aPAVersion
+                           0, // aKundenNummer
+                           0, // aSafePAPIAnalyse_ID
+                           aPI,
+                           0, // aAnalyseNr
+                           0,  // aUlfd
+                           aIsActive
+                           );
+end;
+
+function TProbeData.LadePA_MD_PK(aPANr, aKundenNr: integer): Boolean;
+begin
+  fSafePA_MD_Where.Clear;
+  PrepSafePA_MD_PaNr_Where;
+  PrepSafePA_MD_KundeNr_Where;
+  result := LadeDatenPA_MD(0, //aSafePA_ID,
+                           aPANr,
+                           0, // aPAVersion
+                           aKundenNr,
+                           0, // aSafePAPIAnalyse_ID
+                           '', //aPI
+                           0, // aAnalyseNr
+                           0,  // aUlfd
+                           0 // IsActive
+                           );
+end;
+
+function TProbeData.LadePA_MD_SafePAPIAnalyse_ID(aSafePAPIAnalyse_ID: integer): Boolean;
+begin
+  fSafePA_MD_Where.Clear;
+  PrepSafeSafePA_MD_PAPIAnalyse_ID;
+  result := LadeDatenPA_MD(0, // aSafePA_ID,
+                           0, // aPANr
+                           0, // aPAVersion
+                           0, // aKundenNummer
+                           aSafePAPIAnalyse_ID,
+                           '', // PI
+                           0, // aAnalyseNr
+                           0,  // aUlfd
+                           0 // IsActive
+                           );
+end;
+
+function TProbeData.LadePA_MD_SafePA_ID(aSafePA_ID: integer): Boolean;
+begin
+  fSafePA_MD_Where.Clear;
+  PrepSafePA_MD_SafePA_ID;
+  result := LadeDatenPA_MD(aSafePA_ID,
+                           0, // aPANr
+                           0, // aPAVersion
+                           0, // aKundenNummer
+                           0, // aSafePAPIAnalyse_ID
+                           '', // PI
+                           0, // aAnalyseNr
+                           0,  // aUlfd
+                           0 // IsActive
+                           );
+end;
+
+function TProbeData.LadePA_PaNr(aPaNr: integer): Boolean;
+begin
+  fSafePA_Master_Where.Clear;
+  PrepSafePA_PaNr_Where();
+  result := LadeDatenPA_Master( 0, // aSafePA_ID - wird hier nicht verwendet
+                                aPaNr,
+                                0, // aPAVersion - wird hier nicht verwendet
+                                0 // aKundenNummer - wird hier nicht verwendet
+                                );
+end;
+
+function TProbeData.LadePA_PAU(const aPI: string; aAnalyseNr, aUlfd: Integer): Boolean;
+begin
+  fSafePA_Detail_Where.Clear;
+  PrepSafePA_Detail_PI;
+  PrepSafePA_Detail_AnalyseNr;
+  PrepSafePA_Detail_Ulfd;
+  result := LadeDatenPA_Detail( 0, // SafePAPIAnalyse_ID - wird hier nicht verwendet
+                                aPI,
+                                aAnalyseNr,
+                                aUlfd,
+                                0 //aSafePA_MasterID - wird hier nicht verwendet
+                                );
+end;
+
+function TProbeData.LadePA_PK(aPaNr, aKundenNummer: integer): Boolean;
+begin
+  fSafePA_Master_Where.Clear;
+  PrepSafePA_PaNr_Where();
+  PrepSafePA_KundeNr_Where();
+  result := LadeDatenPA_Master( 0, // aSafePA_ID - wird hier nicht verwendet
+                                aPaNr,
+                                0, // aPAVersion - wird hier nicht verwendet
+                                aKundenNummer
+                                );
+end;
+
+function TProbeData.LadeProbenAnalyse(aID: Integer; aPI: int64; aUlfd: Integer): Boolean;
+var
+  mPara : TParameter;
+begin
+  result := false;
+  try
+    qrProbenAnalyse.Close;
+    qrProbenAnalyse.Sql.Clear;
+    qrProbenAnalyse.Sql.Text := MakeSqlProbenAnalyse;
+    qrProbenAnalyse.Sql.Add('where 1=1');
+    qrProbenAnalyse.Sql.AddStrings(fProbenAnalyseWhere);
+    qrProbenAnalyse.Prepared := true;
+
+    mPara := qrProbenAnalyse.Parameters.FindParam('ID');
+    if (mPara <> nil) then
+    begin
+      mPara.Direction := TParameterDirection.pdInput;
+      mPara.DataType := TFieldType.ftInteger;
+      mPara.Value := aID;
+    end;
+
+    mPara := qrProbenAnalyse.Parameters.FindParam('PI');
+    if (mPara <> nil) then
+    begin
+      mPara.Direction := TParameterDirection.pdInput;
+      mPara.DataType := TFieldType.ftLargeint;
+      mPara.Value := aPI;
+    end;
+
+    mPara := qrProbenAnalyse.Parameters.FindParam('Ulfd');
+    if (mPara <> nil) then
+    begin
+      mPara.Direction := TParameterDirection.pdInput;
+      mPara.DataType := TFieldType.ftInteger;
+      mPara.Value := aUlfd;
+    end;
+
+//      LadisSaveToFile(qrPA_MD.SQL);
+    qrProbenAnalyse.Open;
+    result := not qrProbenAnalyse.IsEmpty;
+  except
+    on E : Exception
+    do raise Exception.CreateFmt('TPobeDaten.LadeDatenProbenAnalyse'+#13#10+'%s',[E.Message]);
+  end;
+end;
+
+{{
+Lade alle PA von PI bis PI aus PerformanceInfo-Tabelle
+}
+function TProbeData.LadeProbenAnalysePI(aPI: int64): Boolean;
+begin
+  fProbenAnalyseWhere.Clear;
+  PrepProbenAnalyseWherePI;
+  result := LadeProbenAnalyse( 0, // ID - wird hier nicht verwendet
+                               aPI,
+                               0 // Ulfd - wird hier nicht verwendet
+                               );
+end;
+
+{{
+Lade alle PA von PI bis PI aus PerformanceInfo-Tabelle
+}
+function TProbeData.LadeProbenAnalysePI_Ulfd(aPI: int64; aUlfd: Integer): Boolean;
+begin
+  fProbenAnalyseWhere.Clear;
+  PrepProbenAnalyseWherePI;
+  PrepProbenAnalyseWhereUlfd;
+  result := LadeProbenAnalyse( 0, // ID - wird hier nicht verwendet
+                               aPI,
+                               aUlfd);
 end;
 
 function TProbeData.LadeProbenDupAllRows(aAbDatum: TDateTime; aQuery: TAdOQuery = nil): Boolean;
@@ -116,7 +841,7 @@ begin
   end;
 end;
 
-function TProbeData.LadePruef(const aPI: string; aUlfd: Integer; const aPbMitVersion: string): Boolean;
+function TProbeData.LadePruef(const aPI: string; aUlfd: Integer; const aPbMitVersion: string; aPA_Nr: Integer): Boolean;
 var
   mPara : TParameter;
   I: Integer;
@@ -145,6 +870,15 @@ begin
       mPara.DataType := TFieldType.ftInteger;
       mPara.Value := aUlfd;
     end;
+
+    mPara := qrPruef.Parameters.FindParam('PaNr');
+    if (mPara <> nil)
+    then begin
+      mPara.Direction := TParameterDirection.pdInput;
+      mPara.DataType := TFieldType.ftInteger;
+      mPara.Value := aPA_Nr;
+    end;
+
 
 //    for I := 0 to Length(aStatus)-1
 //    do begin
@@ -186,19 +920,30 @@ function TProbeData.LadePruefDupAllRows(aAbDatum: TDateTime; aQuery: TAdOQuery =
 var
   mQueryPtr: TADOQuery;
 begin
-//  try
-//    if Assigned(aQuery)
-//    then mQueryPtr := aQuery
-//    else mQueryPtr := qrPruefDup;
-//
-//    mQueryPtr.Close;
-//    mQueryPtr.Parameters.ParamByName('AbPI').Value := TProbe.StaticDateToPI(aAbDatum);
-//    mQueryPtr.Open;
-//    result := mQueryPtr.Active;
-//  except
-//    on E:Exception
-//    do raise ELadisException.Create('TProbeData.LadePruefDupAllRows'+#13#10+E.Message);
-//  end;
+  try
+    if Assigned(aQuery)
+    then mQueryPtr := aQuery
+    else mQueryPtr := qrPruefDup;
+
+    mQueryPtr.Close;
+    mQueryPtr.Parameters.ParamByName('AbPI').Value := TProbe.StaticDateToPI(aAbDatum);
+    mQueryPtr.Open;
+    result := mQueryPtr.Active;
+  except
+    on E:Exception
+    do raise ELadisException.Create('TProbeData.LadePruefDupAllRows'+#13#10+E.Message);
+  end;
+end;
+
+function TProbeData.LadePruef_PA(aPA_Nr: Integer): Boolean;
+begin
+  fPruefWhere.clear;
+  PrepPruefWherePA;
+  result := LadePruef('', // PI,
+                      0, // Ulfd,
+                      '', // PBmitVersion
+                      aPA_Nr
+                      );
 end;
 
 function TProbeData.LadePruef_PBmitVersion(const aPbMitVersion: string): Boolean;
@@ -213,7 +958,8 @@ begin
   PrepPruefWherePbMitVersion;
   result := LadePruef('', // PI
                       0, // aUlfd
-                      aPbMitVersion
+                      aPbMitVersion,
+                      0 //PA
                       );
 end;
 
@@ -230,8 +976,21 @@ begin
   PrepPruefWhereUlfd;
   result := LadePruef(aPI,
                       aUlfd,
-                      '' // aPBmitVersion
+                      '', // aPBmitVersion
+                      0 // PA
                       );
+end;
+
+function TProbeData.LoeschePaNr_KundeNr(aPaNr, aKundeNr: Integer): Boolean;
+begin
+  try
+    prcD_Safe_PA_KundeNr.Parameters.ParamByName('@PaNr').Value := aPaNr;
+    prcD_Safe_PA_KundeNr.Parameters.ParamByName('@KundenNr').Value := aKundeNr;
+    prcD_Safe_PA_KundeNr.ExecProc;
+  except
+    on E: Exception
+    do raise ELadisException.Create('TProbeData.LoeschePaNr_KundeNr'+#13#10+E.Message);
+  end;
 end;
 
 procedure TProbeData.LoeschePA_ID(aID: Integer);
@@ -245,7 +1004,7 @@ begin
   end;
 end;
 
-procedure TProbeData.LoeschePA_Nr(aPA_Nr: Integer);
+function TProbeData.LoeschePA_Nr(aPA_Nr: Integer): Boolean;
 begin
   try
     prcD_SafePA.Parameters.ParamByName('@PANr').Value := aPA_Nr;
@@ -256,8 +1015,52 @@ begin
   end;
 end;
 
-procedure TProbeData.LoeschePro;
+procedure TProbeData.LoeschePA_PAPI_AnalyseID(aSafePAPIAnalyse_ID: Integer);
 begin
+  try
+    prcD_SafePAPIAnalyse.Parameters.ParamByName('@SafePAPIAnalyse_ID').Value := aSafePAPIAnalyse_ID;
+    prcD_SafePAPIAnalyse.ExecProc;
+  except
+    on E: Exception
+    do raise ELadisException.Create('TProbeData.LoeschePA_PI_Analyse'+#13#10+E.Message);
+  end;
+end;
+
+procedure TProbeData.LoescheProbenAnalyse(aID: Integer);
+begin
+  try
+    prcD_ProbenAnalyse.Parameters.Refresh;
+    prcD_ProbenAnalyse.Parameters.ParamByName('@ID').Value := aID;
+    prcD_ProbenAnalyse.ExecProc;
+  except
+    on E: Exception
+    do raise ELadisException.Create('TProbeData.LoescheProbenAnalyse(aID: Integer)'+#13#10+E.Message);
+  end;
+end;
+
+procedure TProbeData.LoescheProbenAnalyse(aPI: int64);
+begin
+  try
+    prcD_ProbenAnalyse.Parameters.Refresh;
+    prcD_ProbenAnalyse.Parameters.ParamByName('@PI').Value := IntToStr(aPI);
+    prcD_ProbenAnalyse.ExecProc;
+  except
+    on E: Exception
+    do raise ELadisException.Create('TProbeData.LoescheProbenAnalyse(aPI: int64)'+#13#10+E.Message);
+  end;
+end;
+
+procedure TProbeData.LoescheProbenAnalyse(aPI: int64; aUlfd: Integer);
+begin
+  try
+    prcD_ProbenAnalyse.Parameters.Refresh;
+    prcD_ProbenAnalyse.Parameters.ParamByName('@PI').Value := IntToStr(aPI);
+    prcD_ProbenAnalyse.Parameters.ParamByName('@Ulfd').Value := aUlfd;
+    prcD_ProbenAnalyse.ExecProc;
+  except
+    on E: Exception
+    do raise ELadisException.Create('TProbeData.LoescheProbenAnalyse(aPI: int64; aUlfd: Integer)'+#13#10+E.Message);
+  end;
 end;
 
 procedure TProbeData.LoescheProbenDuplikate(aAbDatum: TDateTime; aAfterDelDup: TAfterDelDup = nil);
@@ -302,6 +1105,22 @@ begin
   except
     on E: Exception
     do raise ELadisException.Create('TProbeData.LoeschePruefDuplikate'+#13#10+E.Message);
+  end;
+end;
+
+function TProbeData.Loesche_PKPAU(aPaNr, aKundeNr, aAnalyseart, aUlfd: Integer; const aPI: string): Boolean;
+begin
+  try
+    prcD_SafePAPIAnalyse_PKPAU.Parameters.Refresh;
+    prcD_SafePAPIAnalyse_PKPAU.Parameters.ParamByName('@PA').Value := aPaNr;
+    prcD_SafePAPIAnalyse_PKPAU.Parameters.ParamByName('@KundeNr').Value := aKundeNr;
+    prcD_SafePAPIAnalyse_PKPAU.Parameters.ParamByName('@AnalyseArt').Value := aAnalyseArt;
+    prcD_SafePAPIAnalyse_PKPAU.Parameters.ParamByName('@Ulfd').Value := aUlfd;
+    prcD_SafePAPIAnalyse_PKPAU.Parameters.ParamByName('@PI').Value := aPI;
+    prcD_SafePAPIAnalyse_PKPAU.ExecProc;
+  except
+    on E: Exception
+    do raise ELadisException.Create('TProbeData.Loesche_PKPAU'+#13#10+E.Message);
   end;
 end;
 
@@ -368,25 +1187,436 @@ begin
   end;
 end;
 
+function TProbeData.MakeSqlPA_Detail: string;
+var
+  mSql: TStringList;
+begin
+  mSql := TStringList.Create();
+  try
+    mSql.Add('SELECT');
+    mSql.Add(' P.SafePAPIAnalyse_ID');
+    mSql.Add(',P.SafePA_ID');
+    mSql.Add(',P.PINr');
+    mSql.Add(',P.PIPABemerkung');
+    mSql.Add(',P.Ulfd');
+    mSql.Add(',P.Analyseart');
+    mSql.Add('  FROM SafePAPIAnalyse_V P');
+    result := mSql.Text;
+  finally
+    mSql.Free;
+  end;
+end;
+
+function TProbeData.MakeSqlPA_Master: string;
+var
+  mSql: TStringList;
+begin
+  mSql := TStringList.Create();
+  try
+    mSql.Add('SELECT');
+    mSql.Add(' P.SafePA_ID');
+    mSql.Add(',P.PANr');
+    mSql.Add(',P.PAVersion');
+    mSql.Add(',P.Kundennummer');
+    mSql.Add(',P.PABemerkung');
+    mSql.Add(',P.CreatedOn');
+    mSql.Add(',P.isActive');
+    mSql.Add(',P.Rechnungsnummer');
+    mSql.Add(',P.CreatedByID');
+    mSql.Add('  FROM SafePA_V P');
+    result := mSql.Text;
+  finally
+    mSql.Free;
+  end;
+end;
+
+function TProbeData.MakeSqlPA_MD: string;
+var
+  mSql: TStringList;
+begin
+  mSql := TStringList.Create();
+  try
+    mSql.Add('SELECT');
+    mSql.Add(' SafePA_ID');
+    mSql.Add(',PANr');
+    mSql.Add(',PAVersion');
+    mSql.Add(',Kundennummer');
+    mSql.Add(',PABemerkung');
+    mSql.Add(',CreatedOn');
+    mSql.Add(',isActive');
+    mSql.Add(',Rechnungsnummer');
+    mSql.Add(',CreatedByID');
+    mSql.Add(',PINr');
+    mSql.Add(',Ulfd');
+    mSql.Add(',Analyseart');
+    mSql.Add(',PIPABemerkung');
+    mSql.Add(',SafePAPIAnalyse_ID');
+    mSql.Add('FROM SafePA_MasterDetail_V');
+    result := mSql.Text;
+  finally
+    mSql.Free;
+  end;
+end;
+
+function TProbeData.MakeSqlProbenAnalyse: string;
+var
+  mSql: TStringList;
+begin
+  mSql := TStringList.Create();
+  try
+    mSql.Add('SELECT');
+    mSql.Add(' ID');
+    mSql.Add(',PI');
+    mSql.Add(',Ulfd');
+    mSql.Add(',Honeytrace');
+    mSql.Add('FROM ProbenAnalyse');
+    result := mSql.Text;
+  finally
+    mSql.Free;
+  end;
+end;
+
+procedure TProbeData.mtPANewRecord(DataSet: TDataSet);
+begin
+  Dataset['Exists'] := 1;
+  Dataset['Select'] := 0;
+  Dataset['InfoStatus'] := 0;
+end;
+
+procedure TProbeData.mtPASelectGetText(Sender: TField; var Text: string; DisplayText: Boolean);
+begin
+  Text := '';
+end;
+
+procedure TProbeData.mtPA_NachtragenNewRecord(DataSet: TDataSet);
+begin
+  Dataset['FaktuPA'] := 0;
+  Dataset['PruefauftragPA'] := 0;
+  Dataset['PruefPA'] := 0;
+  Dataset['RechNr'] := 0;
+  Dataset['FaktuKundeNr'] := 0;
+end;
+
+procedure TProbeData.mtProbenAnalysePBmitVersionsNrGetText(Sender: TField; var Text: string; DisplayText: Boolean);
+var
+  mPB64: int64;
+  s: string;
+begin
+  s := StrKeepChars(Sender.AsString, cZiffern);
+  TryStrToInt64(s,mPB64);
+  if (mPB64 = 0)
+  then Text := ''
+end;
+
+procedure TProbeData.PrepProbenAnalyseWhereID;
+begin
+  fProbenAnalyseWhere.Add('and ID = :ID');
+end;
+
+procedure TProbeData.PrepProbenAnalyseWherePI;
+begin
+  fProbenAnalyseWhere.Add('and PI = :PI');
+end;
+
+procedure TProbeData.PrepProbenAnalyseWhereUlfd;
+begin
+  fProbenAnalyseWhere.Add('and Ulfd = :Ulfd');
+end;
+
+procedure TProbeData.PrepPruefWherePA;
+begin
+  fPruefWhere.Add('and PaNr = :PaNr');
+end;
+
 procedure TProbeData.PrepPruefWherePbMitVersion;
 begin
-   fPruefWhere.Add('and PbMitVersion = :PbMitVersion');
+  fPruefWhere.Add('and PbMitVersion = :PbMitVersion');
 end;
 
 procedure TProbeData.PrepPruefWherePI;
 begin
-   fPruefWhere.Add('and PiNr = :PI');
+  fPruefWhere.Add('and PiNr = :PI');
 end;
 
 procedure TProbeData.PrepPruefWhereUlfd;
 begin
-   fPruefWhere.Add('and ULfd = :ULfd');
+  fPruefWhere.Add('and ULfd = :ULfd');
+end;
+
+procedure TProbeData.PrepSafePA_Detail_AnalyseNr;
+begin
+  fSafePA_Detail_Where.Add('and P.AnalyseArt = :AnalyseArt');
+end;
+
+procedure TProbeData.PrepSafePA_Detail_PI;
+begin
+  fSafePA_Detail_Where.Add('and P.PiNr = :PI');
+end;
+
+procedure TProbeData.PrepSafePA_Detail_SafePA_ID;
+begin
+  fSafePA_Detail_Where.Add('and P.SafePA_ID = :SafePA_ID');
+end;
+
+procedure TProbeData.PrepSafePA_Detail_Ulfd;
+begin
+  fSafePA_Detail_Where.Add('and P.Ulfd = :Ulfd');
+end;
+
+procedure TProbeData.PrepSafePA_ID_Where;
+begin
+  fSafePA_Master_Where.Add('and P.SafePA_ID = :SafePA_ID');
+end;
+
+procedure TProbeData.PrepSafePA_KundeNr_Where;
+begin
+  fSafePA_Master_Where.Add('and P.KundenNummer = :KundenNummer');
+end;
+
+procedure TProbeData.PrepSafePA_MD_AnalyseNr;
+begin
+  fSafePA_MD_Where.Add('and AnalyseArt = :AnalyseArt');
+end;
+
+procedure TProbeData.PrepSafePA_MD_IsActive;
+begin
+  fSafePA_MD_Where.Add('and IsActive = :IsActive');
+end;
+
+procedure TProbeData.PrepSafePA_MD_KundeNr_Where;
+begin
+  fSafePA_MD_Where.Add('and KundenNummer = :KundenNummer');
+end;
+
+procedure TProbeData.PrepSafePA_MD_PaNr_Where;
+begin
+  fSafePA_MD_Where.Add('and PANr = :PANr');
+end;
+
+procedure TProbeData.PrepSafePA_MD_PI;
+begin
+  fSafePA_MD_Where.Add('and PiNr = :PI');
+end;
+
+procedure TProbeData.PrepSafePA_MD_SafePA_ID;
+begin
+  fSafePA_MD_Where.Add('and SafePA_ID = :SafePA_ID');
+end;
+
+procedure TProbeData.PrepSafePA_MD_Ulfd;
+begin
+  fSafePA_MD_Where.Add('and Ulfd = :Ulfd');
+end;
+
+procedure TProbeData.PrepSafePA_PaNr_Where;
+begin
+  fSafePA_Master_Where.Add('and P.PANr = :PANr');
+end;
+
+procedure TProbeData.PrepSafeSafePA_Detail_PAPIAnalyse_ID;
+begin
+  fSafePA_Detail_Where.Add('and P.SafePAPIAnalyse_ID = :SafePAPIAnalyse_ID');
+end;
+
+procedure TProbeData.PrepSafeSafePA_Detail_PAPIAnalyse_ID1;
+begin
+  fSafePA_Detail_Where.Add('and P.SafePAPIAnalyse_ID = :SafePAPIAnalyse_ID');
+end;
+
+procedure TProbeData.PrepSafeSafePA_MD_PAPIAnalyse_ID;
+begin
+  fSafePA_Detail_Where.Add('and D.SafePAPIAnalyse_ID = :SafePAPIAnalyse_ID');
+end;
+
+function TProbeData.SetPA_Active(aIsActive, aSafePA_ID: Integer): Integer;
+begin
+  try
+    prcIU_SafePA.Parameters.Refresh;
+    prcIU_SafePA.Parameters.ParamByName('@SafePA_ID').Value := aSafePA_ID;
+    prcIU_SafePA.Parameters.ParamByName('@IsActive').Value := aIsActive;
+    prcIU_SafePA.ExecProc;
+
+    result := prcIU_SafePA.Parameters.ParamByName('@ReturnID').Value;
+  except
+    on E: Exception
+    do raise ELadisException.Create('TProbeData.SetPA_IsActive'+#13#10+E.Message);
+  end;
+end;
+
+function TProbeData.SetPA_AnalyseArt(aAnalyseart, aSafePAPIAnalyse_ID: Integer): Integer;
+begin
+  try
+    prcIU_SafePAPIAnalyse.Parameters.Refresh;
+    prcIU_SafePAPIAnalyse.Parameters.ParamByName('@SafePAPIAnalyse_ID').Value := aSafePAPIAnalyse_ID;
+    prcIU_SafePAPIAnalyse.Parameters.ParamByName('@AnalyseArt').Value := aAnalyseart;
+    prcIU_SafePAPIAnalyse.ExecProc;
+
+    result := prcIU_SafePA.Parameters.ParamByName('@ReturnID').Value;
+  except
+    on E: Exception
+    do raise ELadisException.Create('TProbeData.SetPA_AnalyseArt'+#13#10+E.Message);
+  end;
+end;
+
+function TProbeData.SetPA_Bemerkung(const aPA_Bemerkung: string; aSafePA_ID: Integer): Integer;
+begin
+  try
+    prcIU_SafePA.Parameters.Refresh;
+    prcIU_SafePA.Parameters.ParamByName('@SafePA_ID').Value := aSafePA_ID;
+    prcIU_SafePA.Parameters.ParamByName('@PABemerkung').Value := aPA_Bemerkung;
+    prcIU_SafePA.ExecProc;
+
+    result := prcIU_SafePA.Parameters.ParamByName('@ReturnID').Value;
+  except
+    on E: Exception
+    do raise ELadisException.Create('TProbeData.SetPA_Bemerkung'+#13#10+E.Message);
+  end;
+end;
+
+function TProbeData.SetPA_KundenNr(aKundenNr, aSafePA_ID: integer): Integer;
+begin
+  try
+    prcIU_SafePA.Parameters.Refresh;
+    prcIU_SafePA.Parameters.ParamByName('@SafePA_ID').Value := aSafePA_ID;
+    prcIU_SafePA.Parameters.ParamByName('@Kundennummer').Value := aKundenNr;
+    prcIU_SafePA.ExecProc;
+
+    result := prcIU_SafePA.Parameters.ParamByName('@ReturnID').Value;
+  except
+    on E: Exception
+    do raise ELadisException.Create('TProbeData.SetPA_KundenNr'+#13#10+E.Message);
+  end;
+end;
+
+function TProbeData.SetPA_Nr(aPA_Nr, aSafePA_ID: Integer): Integer;
+begin
+  try
+    prcIU_SafePA.Parameters.Refresh;
+    prcIU_SafePA.Parameters.ParamByName('@SafePA_ID').Value := aSafePA_ID;
+    prcIU_SafePA.Parameters.ParamByName('@PANr').Value := aPA_Nr;
+    prcIU_SafePA.ExecProc;
+
+    result := prcIU_SafePA.Parameters.ParamByName('@ReturnID').Value;
+  except
+    on E: Exception
+    do raise ELadisException.Create('TProbeData.SetPA_Nr'+#13#10+E.Message);
+  end;
+end;
+
+function TProbeData.SetPA_PI(const aPI: string; aSafePAPIAnalyse_ID: Integer): Integer;
+begin
+  try
+    prcIU_SafePAPIAnalyse.Parameters.Refresh;
+    prcIU_SafePAPIAnalyse.Parameters.ParamByName('@SafePAPIAnalyse_ID').Value := aSafePAPIAnalyse_ID;
+    prcIU_SafePAPIAnalyse.Parameters.ParamByName('@PINr').Value := aPI;
+    prcIU_SafePAPIAnalyse.ExecProc;
+
+    result := prcIU_SafePA.Parameters.ParamByName('@ReturnID').Value;
+  except
+    on E: Exception
+    do raise ELadisException.Create('TProbeData.SetPA_PI'+#13#10
+                                    +'PI'+aPI+#13#10
+                                    +'aSafePAPIAnalyse_ID: '+IntToStr(aSafePAPIAnalyse_ID)+#13#10
+                                    +E.Message);
+  end;
+end;
+
+function TProbeData.SetPA_PIPABemerkung(const aPIPABemerkung: string; aSafePAPIAnalyse_ID: Integer): Integer;
+begin
+  try
+    prcIU_SafePAPIAnalyse.Parameters.Refresh;
+    prcIU_SafePAPIAnalyse.Parameters.ParamByName('@SafePAPIAnalyse_ID').Value := aSafePAPIAnalyse_ID;
+    prcIU_SafePAPIAnalyse.Parameters.ParamByName('@PIPABemerkung').Value := aPIPABemerkung;
+    prcIU_SafePAPIAnalyse.ExecProc;
+
+    result := prcIU_SafePA.Parameters.ParamByName('@ReturnID').Value;
+  except
+    on E: Exception
+    do raise ELadisException.Create('TProbeData.SetPA_PIPABemerkung'+#13#10
+                                    +'aSafePAPIAnalyse_ID: '+IntToStr(aSafePAPIAnalyse_ID)+#13#10
+                                    +E.Message);
+  end;
+end;
+
+{{
+Es wird in der Datenbank die Routine „U_SafePA_RgNr“  aufgerufen,
+in der nach der Rechnungsnummer gesucht wird, die dann gegebenenfalls eingetragen wird.
+}
+procedure TProbeData.SetPA_RechnungsNr(aPA_Nr: Integer);
+begin
+  try
+    prcU_SafePA_RgNr.Parameters.Refresh;
+    prcU_SafePA_RgNr.Parameters.ParamByName('@PaNr').Value := aPA_Nr;
+    prcU_SafePA_RgNr.ExecProc;
+  except
+    on E: Exception
+    do raise ELadisException.Create('TProbeData.SetPA_RechnungsNr(aPA_Nr: Integer)'+#13#10+E.Message);
+  end;
+end;
+
+function TProbeData.SetPA_RechnungsNr(aRechnungsnummer, aSafePA_ID: Integer): Integer;
+begin
+  try
+    prcIU_SafePA.Parameters.Refresh;
+    prcIU_SafePA.Parameters.ParamByName('@SafePA_ID').Value := aSafePA_ID;
+    prcIU_SafePA.Parameters.ParamByName('@Rechnungsnummer').Value := aRechnungsnummer;
+    prcIU_SafePA.ExecProc;
+
+    result := prcIU_SafePA.Parameters.ParamByName('@ReturnID').Value;
+  except
+    on E: Exception
+    do raise ELadisException.Create('TProbeData.SetPA_RechnungsNr(aRechnungsnummer, aSafePA_ID: Integer)'+#13#10+E.Message);
+  end;
+end;
+
+function TProbeData.SetPA_Ulfd(aUlfd, aSafePAPIAnalyse_ID: Integer): Integer;
+begin
+  try
+    prcIU_SafePAPIAnalyse.Parameters.Refresh;
+    prcIU_SafePAPIAnalyse.Parameters.ParamByName('@SafePAPIAnalyse_ID').Value := aSafePAPIAnalyse_ID;
+    prcIU_SafePAPIAnalyse.Parameters.ParamByName('@Ulfd').Value := aUlfd;
+    prcIU_SafePAPIAnalyse.ExecProc;
+
+    result := prcIU_SafePA.Parameters.ParamByName('@ReturnID').Value;
+  except
+    on E: Exception
+    do raise ELadisException.Create('TProbeData.SetPA_Ulfd'+#13#10
+                                    +'aSafePAPIAnalyse_ID: '+IntToStr(aSafePAPIAnalyse_ID)+#13#10
+                                    +E.Message);
+  end;
+end;
+
+procedure TProbeData.SetProbenAnalyseHoneytrace(aID: Integer; aHoneytrace: Boolean);
+begin
+  try
+    prcIU_ProbenAnalyse.Parameters.Refresh;
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@ID').Value := aID;
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@Honeytrace').Value := aHoneytrace;
+    prcIU_ProbenAnalyse.ExecProc;
+  except
+    on E: Exception
+    do raise ELadisException.Create('TProbeData.SetVersionsNrPA'+#13#10+E.Message);
+  end;
+end;
+
+procedure TProbeData.SetVersionsNrPA(aSafePA_ID, aVersionsNr, aPA_Nr: integer);
+begin
+  try
+    prcIU_SafePA.Parameters.Refresh;
+    prcIU_SafePA.Parameters.ParamByName('@SafePA_ID').Value := aSafePA_ID;
+    prcIU_SafePA.Parameters.ParamByName('@PAVersion').Value := aVersionsNr;
+    prcIU_SafePA.Parameters.ParamByName('@PANr').Value := aPA_Nr;
+    prcIU_SafePA.ExecProc;
+  except
+    on E: Exception
+    do raise ELadisException.Create('TProbeData.SetVersionsNrPA'+#13#10+E.Message);
+  end;
 end;
 
 function TProbeData.SpeicherPA(aPA_Nr, aPA_Version, aKundennummer: Integer; aCreatedOn: TDateTime; aIsActive, aRechnungsnummer, aCreatedByID: Integer; const aPA_Bemerkung: string; aSafePA_ID: Integer = 0): Integer;
 begin
   try
-    prcIU_SafePA.Close;
+    prcIU_SafePA.Parameters.Refresh;
     prcIU_SafePA.Parameters.ParamByName('@SafePA_ID').Value := aSafePA_ID;
     prcIU_SafePA.Parameters.ParamByName('@PANr').Value := aPA_Nr;
     prcIU_SafePA.Parameters.ParamByName('@PAVersion').Value := aPA_Version;
@@ -396,7 +1626,7 @@ begin
     prcIU_SafePA.Parameters.ParamByName('@CreatedByID').Value := aCreatedByID;
     prcIU_SafePA.Parameters.ParamByName('@isActive').Value := aIsActive;
     prcIU_SafePA.Parameters.ParamByName('@Rechnungsnummer').Value := aRechnungsnummer;
-    prcIU_SafePA.Open;
+    prcIU_SafePA.ExecProc;
 
     result := prcIU_SafePA.Parameters.ParamByName('@ReturnID').Value;
   except
@@ -405,7 +1635,93 @@ begin
   end;
 end;
 
+function TProbeData.SpeicherPA_PI_Analyse(aSafePA_ID: integer; const aPI, aPI_PA_Bemerkung: string; aUlfd, aAnalyseart: Integer; aSafePAPIAnalyse_ID: Integer = 0): Integer;
+begin
+  try
+    prcIU_SafePAPIAnalyse.Parameters.Refresh;
+    prcIU_SafePAPIAnalyse.Parameters.ParamByName('@SafePAPIAnalyse_ID').Value := aSafePAPIAnalyse_ID;
+    prcIU_SafePAPIAnalyse.Parameters.ParamByName('@SafePA_ID').Value := aSafePA_ID;
+    prcIU_SafePAPIAnalyse.Parameters.ParamByName('@PINr').Value := aPI;
+    prcIU_SafePAPIAnalyse.Parameters.ParamByName('@PIPABemerkung').Value := aPI_PA_Bemerkung;
+    prcIU_SafePAPIAnalyse.Parameters.ParamByName('@Ulfd').Value := aUlfd;
+    prcIU_SafePAPIAnalyse.Parameters.ParamByName('@Analyseart').Value := aAnalyseart;
+    prcIU_SafePAPIAnalyse.ExecProc;
+
+    result := prcIU_SafePAPIAnalyse.Parameters.ParamByName('@ReturnID').Value;
+  except
+    on E: Exception
+    do raise ELadisException.Create('TProbeData.SpeicherPA_PI_Analyse'+#13#10
+                                    +'PI'+aPI+#13#10
+                                    +'aUlfd'+IntToStr(aUlfd)+#13#10
+                                    +'aAnalyseArt'+IntToStr(aAnalyseArt)+#13#10
+                                    +'aSafePAPIAnalyse_ID: '+IntToStr(aSafePAPIAnalyse_ID)+#13#10
+                                    +E.Message);
+
+  end;
+end;
+
+
+
+
+
+
 end.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

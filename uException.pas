@@ -38,6 +38,12 @@ type
   EBrukerOhneBefund = class(Exception)
   end;
 
+  EGenehmigung = class(Exception)
+  end;
+
+  ENetLock = class(Exception)
+  end;
+
 
 implementation
 

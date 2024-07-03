@@ -13,7 +13,7 @@ type
     fqGlimsAnsprechPartner: TADOQuery;
     fIU_ContactToMatch: TADOStoredProc;
     fSelectSql: TStringlistEx;
-    fWhereSql: TStringlist;
+    fWhereSql: TStringList;
     {{
     Wenn keine eigene DB-Connection verwendet wird, erfolgt auch keine Speicherfreigabe.
     }
@@ -38,10 +38,9 @@ type
     //1 Laedt die Ansprechpartner eines Kunden
     procedure LadeKundeAnsprechpartner(aGLIMS_SiteID, aGLIMS_ClientId: integer; var aLadisKunde: KundenType); overload;
     //1 Laedt die Ansprechpartner eines Kunden
-    function LadeKundeAnsprechpartner(aQuery: TADOQuery): Boolean; overload;
+    function LadeAnsprechpartner(aQuery: TADOQuery): Boolean;
     procedure LogContactToMatch(aGLIMS_SiteID, aKundeNr, aGFL_ContactID, aAnsPos: integer; aDatum: TDateTime);
     procedure Delete(aGLIMS_SiteID: integer; const aGLIMS_ClientId: Integer; aGLIMS_ContactId: Integer);
-    //1 Laedt die Ansprechpartner eines Kunden
     procedure LadeKundeAnsprechpartner(aGLIMS_SiteID, aGLIMS_ClientId: integer; aAnsprechpartnerListe: TAnsprechpartnerListe; aKundeNr: Integer); overload;
   end;
 
@@ -49,7 +48,7 @@ type
 implementation
 
 uses
-  Sonstig, Math, uGLimsKunde, uKunde, dDB;
+  Sonstig, Math, uGLimsKunde, uKunde, dDB, Calls, uException;
 
 {
 ********************************************************************************************************************************************************************************************************************************************** TGlimsAnsprechPartner ***********************************************************************************************************************************************************************************************************************************************
@@ -116,7 +115,7 @@ begin
     mInfo:= TStringList.Create;
     mKunde:= TKunde.CreateSimple;
     // Lädt alle Datensätze, die zum Import bereitstehen
-    LadeKundeAnsprechpartner(fqGlimsAnsprechPartner);
+    LadeAnsprechpartner(fqGlimsAnsprechPartner);
     while not fqGlimsAnsprechPartner.Eof
     do begin
       try
@@ -180,7 +179,6 @@ begin
         Delete(fqGlimsAnsprechPartner.FieldByName('SiteID').AsInteger,
                fqGlimsAnsprechPartner.FieldByName('GLIMS_ClientId').AsInteger,
                fqGlimsAnsprechPartner.FieldByName('GLIMS_ContactId').AsInteger);
-
         fqGlimsAnsprechPartner.Next;
       end;
     end; // while
@@ -223,9 +221,17 @@ begin
   fSelectSql.Add(',Handy');
   fSelectSql.Add(',eMail');
   fSelectSql.Add(',Notiz');
+  fSelectSql.Add(',Briefanrede');
+  fSelectSql.Add(',Anrede');
   fSelectSql.Add('FROM TOLaDIS_Ansprechpartner_V');
   fSelectSql.Add('where 1=1');
-  fImportTabelle := 'TOLaDIS_Ansprechpartner_V';
+  // ADO-Query
+// TODO:
+  fqGlimsAnsprechPartner := TADOQuery.Create(nil);
+  fqGlimsAnsprechPartner.Connection := aConnection;
+//fqGlimsAnsprechPartner.SQL.Assign(fSelectSql);
+//fqGlimsAnsprechPartner.Parameters.ParamByName('GLIMS_ClientId').DataType := TFieldType.ftInteger;
+//fqGlimsAnsprechPartner.Parameters.ParamByName('GLIMS_ClientId').Direction := TParameterDirection.pdInput;
 
   fWhereSql := TStringlistEx.Create();
   // ADO-Query
@@ -242,7 +248,18 @@ begin
   fIU_ContactToMatch:= TADOStoredProc.Create(nil);
   fIU_ContactToMatch.Connection := aConnection;
   fIU_ContactToMatch.ProcedureName := 'IU_Contact2Match_V';
-  fIU_ContactToMatch.Parameters.Refresh;
+end;
+
+function TGlimsAnsprechPartner.LadeAnsprechpartner(aQuery: TADOQuery): Boolean;
+begin
+  fWhereSql.Clear;
+  PrepGLIMS_SiteID;
+  PrepChangedOn;
+  result := LadeDaten( fqGlimsAnsprechPartner,
+                       SiteID,
+                       0, // GLIMS_ClientId,
+                       0,  // GLIMS_ContactId
+                       Startzeit);
 end;
 
 function TGlimsAnsprechPartner.LadeDaten(aQuery: TADOQuery; aGLIMS_SiteID, aGLIMS_ClientId, aGLIMS_ContactId: integer; aChangedOn: TDateTime): Boolean;
@@ -293,19 +310,18 @@ begin
         mPara.Value := aChangedOn;
       end;
 
-   //   LadisSaveToFile(aQuery.SQL);
+//      LadisSaveToFile(aQuery.SQL);
       aQuery.Open;
       result := not aQuery.IsEmpty;
     except
-      on E : Exception do
-        raise Exception.CreateFmt('LadeAnsprechpartner.LadeDaten'+#13#10+'%s',[E.Message]);
+      on E : Exception
+      do raise Exception.CreateFmt('LadeAnsprechpartner.LadeDaten'+#13#10+'%s',[E.Message]);
     end;
   finally
     aQuery.EnableControls;
   end;
 end;
 
-//1 Laedt die Ansprechpartner eines Kunden
 procedure TGlimsAnsprechPartner.LadeKundeAnsprechpartner(aGLIMS_SiteID, aGLIMS_ClientId: integer; var aLadisKunde: KundenType);
 var
   mAnsprechpartnerListe: TAnsprechpartnerListe;
@@ -321,11 +337,9 @@ begin
   end;
 end;
 
-//1 Laedt die Ansprechpartner eines Kunden
 procedure TGlimsAnsprechPartner.LadeKundeAnsprechpartner(aGLIMS_SiteID, aGLIMS_ClientId: integer; aAnsprechpartnerListe: TAnsprechpartnerListe; aKundeNr: Integer);
 var
   mLadisAnsprechPartner: TLadisAnsprechPartner;
-  s : string;
 begin
   aAnsprechpartnerListe.Clear;
   fWhereSql.Clear;
@@ -342,28 +356,31 @@ begin
     while (not fqGlimsAnsprechPartner.eof
     and (aAnsprechpartnerListe.Count < cMaxLadisAnsprechPartner))
     do begin
-      FillChar(mLadisAnsprechPartner,SizeOf(mLadisAnsprechPartner),0);
-      // Anrede
-      s := Trim(fqGlimsAnsprechPartner.FieldByName('Titel').AsString);
-      SetStr(s,mLadisAnsprechPartner.Anrede,Math.Min(Length(s),SizeOf(mLadisAnsprechPartner.Anrede)));
-      // Vorname
-      s := Trim(fqGlimsAnsprechPartner.FieldByName('Vorname').AsString);
-      SetStr(s,mLadisAnsprechPartner.Vorname,Math.Min(Length(s),SizeOf(mLadisAnsprechPartner.Vorname)));
-      // Name
-      s := Trim(fqGlimsAnsprechPartner.FieldByName('Name').AsString);
-      SetStr(s,mLadisAnsprechPartner.Name,Math.Min(Length(s),SizeOf(mLadisAnsprechPartner.Name)));
-      // Notiz
-      s := Trim(fqGlimsAnsprechPartner.FieldByName('Notiz').AsString);
-      SetStr(s,mLadisAnsprechPartner.Notiz,Math.Min(Length(s),SizeOf(mLadisAnsprechPartner.Notiz)));
-      // Email
-      s := Trim(fqGlimsAnsprechPartner.FieldByName('Email').AsString);
-      SetStr(s,mLadisAnsprechPartner.eMail,Math.Min(Length(s),SizeOf(mLadisAnsprechPartner.eMail)));
-      // Telefon
-      s := Trim(fqGlimsAnsprechPartner.FieldByName('Telefon').AsString);
-      SetStr(s,mLadisAnsprechPartner.Telefon,Math.Min(Length(s),SizeOf(mLadisAnsprechPartner.Telefon)));
-      // Handy
-      s := Trim(fqGlimsAnsprechPartner.FieldByName('Handy').AsString);
-      SetStr(s,mLadisAnsprechPartner.Handy,Math.Min(Length(s),SizeOf(mLadisAnsprechPartner.Handy)));
+//      FillChar(mLadisAnsprechPartner,SizeOf(mLadisAnsprechPartner),0);
+//      // Anrede
+//      s := Trim(fqGlimsAnsprechPartner.FieldByName('Titel').AsString);
+//      SetStr(s,mLadisAnsprechPartner.Anrede,Math.Min(Length(s),SizeOf(mLadisAnsprechPartner.Anrede)));
+//      // Vorname
+//      s := Trim(fqGlimsAnsprechPartner.FieldByName('Vorname').AsString);
+//      SetStr(s,mLadisAnsprechPartner.Vorname,Math.Min(Length(s),SizeOf(mLadisAnsprechPartner.Vorname)));
+//      // Name
+//      s := Trim(fqGlimsAnsprechPartner.FieldByName('Name').AsString);
+//      SetStr(s,mLadisAnsprechPartner.Name,Math.Min(Length(s),SizeOf(mLadisAnsprechPartner.Name)));
+//      // Notiz
+//      s := Trim(fqGlimsAnsprechPartner.FieldByName('Notiz').AsString);
+//      SetStr(s,mLadisAnsprechPartner.Notiz,Math.Min(Length(s),SizeOf(mLadisAnsprechPartner.Notiz)));
+//      // Email
+//      s := Trim(fqGlimsAnsprechPartner.FieldByName('Email').AsString);
+//      SetStr(s,mLadisAnsprechPartner.eMail,Math.Min(Length(s),SizeOf(mLadisAnsprechPartner.eMail)));
+//      // Telefon
+//      s := Trim(fqGlimsAnsprechPartner.FieldByName('Telefon').AsString);
+//      SetStr(s,mLadisAnsprechPartner.Telefon,Math.Min(Length(s),SizeOf(mLadisAnsprechPartner.Telefon)));
+//      // Handy
+//      s := Trim(fqGlimsAnsprechPartner.FieldByName('Handy').AsString);
+//      SetStr(s,mLadisAnsprechPartner.Handy,Math.Min(Length(s),SizeOf(mLadisAnsprechPartner.Handy)));
+//
+      SetzeAnsprechpartner(mLadisAnsprechPartner,
+                           fqGlimsAnsprechPartner);
 
       aAnsprechpartnerListe.Add(TAnsprechpartner.Create(mLadisAnsprechPartner, aKundeNr));
 
@@ -376,27 +393,20 @@ begin
   end; //if
 end;
 
-//1 Laedt die Ansprechpartner eines Kunden
-function TGlimsAnsprechPartner.LadeKundeAnsprechpartner(aQuery: TADOQuery): Boolean;
-begin
-  fWhereSql.Clear;
-  PrepGLIMS_SiteID;
-  PrepChangedOn;
-  result := LadeDaten( fqGlimsAnsprechPartner,
-                       SiteID,
-                       0, // GLIMS_ClientId,
-                       0,  // GLIMS_ContactId
-                       Startzeit);
-end;
-
 procedure TGlimsAnsprechPartner.LogContactToMatch(aGLIMS_SiteID, aKundeNr, aGFL_ContactID, aAnsPos: integer; aDatum: TDateTime);
 begin
-  fIU_ContactToMatch.Parameters.ParamByName('@SiteId').Value := aGLIMS_SiteID;
-  fIU_ContactToMatch.Parameters.ParamByName('@Nummer').Value := aKundeNr;
-  fIU_ContactToMatch.Parameters.ParamByName('@GFL_ContactID').Value := aGFL_ContactID;
-  fIU_ContactToMatch.Parameters.ParamByName('@AnspPos').Value := aAnsPos;
-  fIU_ContactToMatch.Parameters.ParamByName('@UploadOn').Value := aDatum;
-  fIU_ContactToMatch.ExecProc;
+  try
+    fIU_ContactToMatch.Parameters.Refresh;
+    fIU_ContactToMatch.Parameters.ParamByName('@SiteId').Value := aGLIMS_SiteID;
+    fIU_ContactToMatch.Parameters.ParamByName('@Nummer').Value := aKundeNr;
+    fIU_ContactToMatch.Parameters.ParamByName('@GFL_ContactID').Value := aGFL_ContactID;
+    fIU_ContactToMatch.Parameters.ParamByName('@AnspPos').Value := aAnsPos;
+    fIU_ContactToMatch.Parameters.ParamByName('@UploadOn').Value := aDatum;
+    fIU_ContactToMatch.ExecProc;
+  except
+    on E:Exception
+    do raise ELadisException.Create('TGlimsAnsprechPartner.LogContactToMatch'+#13#10+E.Message);
+  end;
 end;
 
 procedure TGlimsAnsprechPartner.PrepChangedOn;
@@ -430,33 +440,54 @@ begin
 end;
 
 procedure TGlimsAnsprechPartner.SetzeAnsprechpartner(var aLadisAnsprechpartner: TLadisAnsprechpartner; aQuery: TADOQuery);
-var
-  s : string;
 begin
   FillChar(aLadisAnsprechpartner,SizeOf(aLadisAnsprechpartner),0);
   // Anrede
-  s := Trim(aQuery.FieldByName('Titel').AsString);
-  SetStr(s,aLadisAnsprechPartner.Titel,Math.Min(Length(s),SizeOf(aLadisAnsprechPartner.Titel)));
+  SetStr(Trim(aQuery.FieldByName('Titel').AsString),
+         aLadisAnsprechPartner.Titel,
+         SizeOf(aLadisAnsprechPartner.Titel));
   // Vorname
-  s := Trim(aQuery.FieldByName('Vorname').AsString);
-  SetStr(s,aLadisAnsprechPartner.Vorname,Math.Min(Length(s),SizeOf(aLadisAnsprechPartner.Vorname)));
+  SetStr(Trim(aQuery.FieldByName('Vorname').AsString),
+         aLadisAnsprechPartner.Vorname,
+         SizeOf(aLadisAnsprechPartner.Vorname));
   // Name
-  s := Trim(aQuery.FieldByName('Name').AsString);
-  SetStr(s,aLadisAnsprechPartner.Name,Math.Min(Length(s),SizeOf(aLadisAnsprechPartner.Name)));
+  SetStr(Trim(aQuery.FieldByName('Name').AsString),
+         aLadisAnsprechPartner.Name,
+         SizeOf(aLadisAnsprechPartner.Name));
   // Notiz
-  s := Trim(aQuery.FieldByName('Notiz').AsString);
-  SetStr(s,aLadisAnsprechPartner.Notiz,Math.Min(Length(s),SizeOf(aLadisAnsprechPartner.Notiz)));
+  SetStr(Trim(aQuery.FieldByName('Notiz').AsString),
+         aLadisAnsprechPartner.Notiz,
+         SizeOf(aLadisAnsprechPartner.Notiz));
   // Email
-  s := Trim(aQuery.FieldByName('Email').AsString);
-  SetStr(s,aLadisAnsprechPartner.eMail,Math.Min(Length(s),SizeOf(aLadisAnsprechPartner.eMail)));
+  SetStr(Trim(aQuery.FieldByName('Email').AsString),
+         aLadisAnsprechPartner.eMail,
+         SizeOf(aLadisAnsprechPartner.eMail));
   // Telefon
-  s := Trim(aQuery.FieldByName('Telefon').AsString);
-  SetStr(s,aLadisAnsprechPartner.Telefon,Math.Min(Length(s),SizeOf(aLadisAnsprechPartner.Telefon)));
+  SetStr(Trim(aQuery.FieldByName('Telefon').AsString),
+         aLadisAnsprechPartner.Telefon,
+         SizeOf(aLadisAnsprechPartner.Telefon));
   // Handy
-  s := Trim(aQuery.FieldByName('Handy').AsString);
-  SetStr(s,aLadisAnsprechPartner.Handy,Math.Min(Length(s),SizeOf(aLadisAnsprechPartner.Handy)));
+  SetStr(Trim(aQuery.FieldByName('Handy').AsString),
+         aLadisAnsprechPartner.Handy,
+         SizeOf(aLadisAnsprechPartner.Handy));
+  // Briefanrede
+  SetStr(Trim(aQuery.FieldByName('Briefanrede').AsString),
+         aLadisAnsprechPartner.Briefanrede,
+         SizeOf(aLadisAnsprechPartner.Briefanrede));
+  // Anrede
+  SetStr(Trim(aQuery.FieldByName('Anrede').AsString),
+         aLadisAnsprechPartner.Anrede,
+         SizeOf(aLadisAnsprechPartner.Anrede));
+  // Fax
+  SetStr(Trim(aQuery.FieldByName('Telefax').AsString),
+         aLadisAnsprechPartner.Telefax,
+         SizeOf(aLadisAnsprechPartner.Telefax));
+
 end;
 
+//1 Laedt die Ansprechpartner eines Kunden
+//1 Laedt die Ansprechpartner eines Kunden
+//1 Laedt die Ansprechpartner eines Kunden
 
 
 end.

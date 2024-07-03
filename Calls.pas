@@ -251,7 +251,9 @@ procedure LoadPruefArr(var Satz : ProbenType; var PruefArr:PPruefArrayType);
 procedure PbAnlegen(PiDat:TTag; PiLfd:integer);
 procedure FaktuAnlegen(PaNr,KuNr:integer; PIDat:TTag);
 procedure GetProbeUndPruefArr(PiNr,PiLfd:integer; var Satz : ProbenType; var PruefArr:PPruefArrayType);
+function GetPaNrAusPaList(aIndex: integer;aAuftragType_LaFaktu: AuftragType_LaFaktu):integer;
 procedure LoadProbeUndPruefArr(sn:integer; var Satz : ProbenType; var PruefArr:PPruefArrayType);
+procedure LoadArProbeUndPruefArr(sn:integer; var Satz : ProbenType; var PruefArr:PPruefArrayType);
 procedure LoadKopfText(var Stl:TStringlist; KopfNr:integer);
 function  GetUnterschrift(UnterschriftNr:integer) : string;
 function  GetLaborgruppe(LaborgruppeNr:integer) : string;
@@ -300,7 +302,7 @@ procedure LfdKonsistenzpruefung;
 procedure MOKonsistenzpruefung;
 function  PbAbschlussSub(PiSnr,PbSnr,ULfd:integer; var PiSatz:ProbenType) : boolean;
 procedure PbWDMeldung(Pisnr,PBsnr,i: integer);                                  //MD 23.02.2012
-function  PbAbschliessen(pbtxt:string; var Drucker:TDru; aExtraPara  : TExtraPara = nil) : boolean;
+function  PbAbschliessen(pbtxt:string; var Drucker:TDru; aMsgWin: THandle; aExtraPara  : TExtraPara = nil) : boolean;
 function  MakeBarcode(Art,BarSt:string) : TBitmapw;
 function MakeBarcodeEx(Art,BarSt:string) : TBitmapw;
 function MakeBarcodeAlpha(BarSt:string) : TBitmapw;
@@ -415,7 +417,7 @@ uses LZExpand, dPerformanceInfo,
   Funktion, MVz, Film, InfoText, Combo, LegFrage, SelEin, System.IOUtils,
   uDocuware, uDocuwarePruefauftrag, uDocuwarePara, uDocuwareTyp, uPrognose, uVorblattManager,
   ActiveX, ShlObj, uReorgLog, Winsock, uProbeDruckPBG, uAnalyseDB, uDatei, dVorblatt,
-  uErgebnisEx, uAnalyse, uAnalysenManager, JclStrings, dSyncDB, uException, dDB;
+  uErgebnisEx, uAnalyse, uAnalysenManager, JclStrings, dSyncDB, uException, dDB, uConvertDatum;
 
 Procedure ReadFileMibiTxt; //KAF 11.06.2015 Read data from FIXPRM_MIBI.TXT and save them to array.
 var
@@ -1414,6 +1416,7 @@ var i,j,k,h,m,z,sn,MaxUnterschrift,LastLeer,control : integer;
     PathR   : String;                                                           //XF
     SR      : TSearchRec;                                                       //XF
     mProtokoll : TStringlist;
+    mDatum, mCmpDatum: TDatetime;
 begin
   mProtokoll := TStringlist.Create;
   try
@@ -2042,6 +2045,10 @@ begin
     if Netlock(fFaktu,-1,0)
       then
         begin
+          // MS: 23.05.2024
+          // Nur Datensätze ab 2022 in der Datei belassen.
+          // Sonst wird sie zu groß.
+          //mCmpDatum := StrToDateTime('01.01.2022 00:00:00:0000');
           FaktuVz.Init;
           FaktuVz.Lock;
           z:=0;
@@ -2051,19 +2058,20 @@ begin
               if not quiet then if (i and $7f)=$7f then Info.Up;
               fSeek(fFaktu,i);
               fRead(fFaktu,FaSatz);
-              if FaSatz.PaNr>0
-                then
-                      begin
-                        z:=z+1;
-                        if z<i
-                          then
-                            begin
-                              fSeek(fFaktu,z);
-                              fWrite(fFaktu,FaSatz);
-                            end;
-                        FaktuVz.InsertIntTemp(FaSatz.PaNr,z);
-                        anz[8]:=anz[8]+1;
-                      end;
+//              s := DatumStri(FaSatz.PiDat);
+//              TryStrToDateTime(s,mDatum);
+              if (FaSatz.PaNr>0)
+              //and (mDatum >= mCmpDatum) )
+              then begin
+                z:=z+1;
+                if (z<i)
+                then begin
+                  fSeek(fFaktu,z);
+                  fWrite(fFaktu,FaSatz);
+                end;//if
+                FaktuVz.InsertIntTemp(FaSatz.PaNr,z);
+                anz[8]:=anz[8]+1;
+              end;//if
             end;
           if z<j-1 then ftruncate(fFaktu,z+1);  // Rest der Datei abschneiden
           FaktuVz.Save;
@@ -3873,6 +3881,14 @@ begin
         end;
 end;
 
+function GetPaNrAusPaList(aIndex: integer;aAuftragType_LaFaktu: AuftragType_LaFaktu):integer;
+begin
+  if(aIndex > 0)
+  and(aIndex <= Length(aAuftragType_LaFaktu.PaList1))
+  then result := aAuftragType_LaFaktu.PaList1[aIndex]
+  else result := 0;
+end;
+
 procedure GetProbeUndPruefArr(PiNr,PiLfd:integer; var Satz : ProbenType; var PruefArr:PPruefArrayType);
 var sn : integer;
 begin
@@ -3884,6 +3900,12 @@ end;
 procedure LoadProbeUndPruefArr(sn:integer; var Satz : ProbenType; var PruefArr:PPruefArrayType);
 begin
   LoadProbe(sn,Satz);
+  LoadPruefArr(Satz,PruefArr);
+end;
+
+procedure LoadArProbeUndPruefArr(sn:integer; var Satz : ProbenType; var PruefArr:PPruefArrayType);
+begin
+  LoadArProbe(sn,Satz);
   LoadPruefArr(Satz,PruefArr);
 end;
 
@@ -4414,26 +4436,36 @@ procedure FaktuAnlegen(PaNr,KuNr:integer; PIDat:TTag);
 var sn : integer;
     FaSatz : FaktuType;
 begin
-  sn:=FaktuVz.ReadInt(PaNr);
-  if sn=0
-    then        // neuen Faktusatz anlegen
-      begin
-        InsertIntegerSatz(fFaktu,PaNr,sn);
-        FaktuVz.InsertInt(PaNr,sn);
-        Clear(FaSatz,Sizeof(FaSatz));
-      end
-    else
-      begin
-        fSeek(fFaktu,sn);
-        fRead(fFaktu,FaSatz);
-      end;
-  FaSatz.PaNr:=PaNr;
-  FaSatz.KuNr:=KuNr;
-  FaSatz.PiDat:=PiDat;
-  if FaSatz.PaDat=0
-    then FaSatz.PaDat:=DatumVali(Datum);  // neu ab 28.11.2005, Tagesdatum bei älteren PI-Nachuntersuch.
-  fSeek(fFaktu,sn);
-  fWrite(fFaktu,FaSatz);
+  try
+    sn:=FaktuVz.ReadInt(PaNr);
+    DeleteDatenSatz(fFaktu,310788);
+    DeleteDatenSatz(fFaktu,311867);
+
+    if sn=0
+      then        // neuen Faktusatz anlegen
+        begin
+          InsertIntegerSatz(fFaktu,PaNr,sn);
+          FaktuVz.InsertInt(PaNr,sn);
+          Clear(FaSatz,Sizeof(FaSatz));
+        end
+      else
+        begin
+          fSeek(fFaktu,sn);
+          fRead(fFaktu,FaSatz);
+        end;
+
+    FaSatz.PaNr:=PaNr;
+    FaSatz.KuNr:=KuNr;
+    FaSatz.PiDat:=PiDat;
+    if FaSatz.PaDat=0
+      then FaSatz.PaDat:=DatumVali(Datum);  // neu ab 28.11.2005, Tagesdatum bei älteren PI-Nachuntersuch.
+
+    fSeek(fFaktu,sn);
+    fWrite(fFaktu,FaSatz);
+  except
+    on E:Exception
+    do raise Exception.Create('Fehler in "FaktuAnlegen"'+#13#10+E.Message);
+  end;
 end;
 
 procedure SchwermetalleFragen(WerteDatei:integer; var AnSatz:AnalyseType; var PSatz:PruefType; aSatzInit : TStringlist; aDirektUebernahme : Boolean = false);
@@ -6720,14 +6752,10 @@ begin
                   if Data.PruefAuftrag[nr].TerminZeit > 0
                     then st:=st+'  '+ZeitStri(Data.PruefAuftrag[nr].TerminZeit);
                 end;
+
             i:=42;
-            while GetArialTextLen(i,1,0,0,st)>6.2 do i:=i-1;
-            if i<42 then SetSchrift(i,0,0,'');
-            // MS 24.04.2020
-            // Das Ergebnis auf dem Probenbegleitschein kann nicht mehrzeilig gedruckt werden,
-            // weil auf dem Formular Daten für Docuware an bestimmten Stellen hinterlegt sind.
- //           PrintErgebnis(st, y, i);
-            PrintXY(2,y,st);
+            PrintErgebnis(st, y, i);
+ //           PrintXY(2,y,st);
             if i<42 then SetSchrift(42,0,0,'');
             y:=y+1;
            end;
@@ -9451,7 +9479,7 @@ begin                        // Bedingung: vorher muss PiSnr per Netlock gesperr
   end;
 end;
 
-function PbAbschliessen(pbtxt:string; var Drucker:TDru; aExtraPara  : TExtraPara = nil) : boolean;
+function PbAbschliessen(pbtxt:string; var Drucker:TDru; aMsgWin: THandle; aExtraPara  : TExtraPara = nil) : boolean;
 var i,j,k,sn,snr,kn : integer;
     b : boolean;
     PiSatz : ProbenType;
@@ -9459,6 +9487,7 @@ var i,j,k,sn,snr,kn : integer;
     PrArr : PruefArraySatznrType;
     mMsgWin: THandle;
     mMsgTextList : TStringList;
+    mFehlerList : TStringList;
 begin
   Result:=false;
   if Lefts(Pbtxt,cxPBl)<>cxPB then exit;
@@ -9467,102 +9496,141 @@ begin
   if Length(Pbtxt)<>10 then exit;
   if Valr(Pbtxt)=0 then exit;   // ohne PB-Nummer kein Abschluss
   Clear(PrArr,Sizeof(PrArr));
-  if Assigned(aExtraPara) then
-  begin
-    try
-      snr := StrToInt(Trim(aExtraPara.prpParaList.Values['SNR']));
-      if Boolean(StrToInt(Trim(aExtraPara.prpParaList.Values['AUS_ARCHIV']))) then
-        LoadArProbe(snr,PiSatz)
-      else
-        LoadProbe(snr,PiSatz);
-    except
-      on E : Exception do
-        raise Exception.Create('PbAbschliessen -> Fehler beim Auswerten von aExtraPara.prpParaList.Values[''SNR'']'+#13#10+e.Message);
+  mFehlerList := TStringList.Create;
+  try
+    if Assigned(aExtraPara) then
+    begin
+      try
+        snr := StrToInt(Trim(aExtraPara.prpParaList.Values['SNR']));
+        if Boolean(StrToInt(Trim(aExtraPara.prpParaList.Values['AUS_ARCHIV']))) then
+          LoadArProbe(snr,PiSatz)
+        else
+          LoadProbe(snr,PiSatz);
+      except
+        on E : Exception do
+          raise Exception.Create('PbAbschliessen -> Fehler beim Auswerten von aExtraPara.prpParaList.Values[''SNR'']'+#13#10+e.Message);
+      end;
+      mMsgWin := aExtraPara.prpMsgWin;
+    end
+    else
+    begin
+      mMsgWin := 0;
+      snr:=ProbPbVz.ReadStr(Pbtxt); // über 6+4 stellige PB-Nr suchen
+      if((snr <= 0)
+      and(aMsgWin > 0))
+      then begin
+        mFehlerList.Clear;
+        mFehlerList.Add('Abschluss abgebrochen!');
+        mFehlerList.Add(Format('Konnte keinen Datensatz mit der PB-Nr: %s finden.',[Pbtxt]));
+        mFehlerList.Add('');
+        mFehlerList.Add('Hinweis für die IT!');
+        mFehlerList.Add('Diese Meldung kommt aus der procedure PbAbschliessen');
+        SendMessage(aMsgWin,
+                    cProbenAnalyseAbschluss,
+                    Integer(PChar(mFehlerList.Text)),
+                    0);
+        exit;
+      end;//if
+
+      LoadProbe(snr,PiSatz);
     end;
-    mMsgWin := aExtraPara.prpMsgWin;
-  end
-  else
-  begin
-    mMsgWin := 0;
-    snr:=ProbPbVz.ReadStr(Pbtxt); // über 6+4 stellige PB-Nr suchen
-    LoadProbe(snr,PiSatz);
-  end;
-  k:=0;
-  for i:=1 to MaxPruefAuftrag do
-    if (PiSatz.PruefAuftrag[i].Art>0) and
-       (GetPiKey(PiSatz.PruefAuftrag[i].PbDat,PiSatz.PruefAuftrag[i].PbLfd)=Pbtxt)
-      then begin k:=i; break; end; // gewünschten PB gefunden
-  i:=k;
-  if i>0
-    then
-      begin
-        sn:=PruefVz.ReadStr(GetPruefKey(PiSatz.PiDat,PiSatz.PiLfd,i));
-        PrArr[i]:=sn;  // merken für spätere Zugriffe
-        if sn>0
-         then
-          if NetLock(fProben,snr,0, mMsgWin)
+    k:=0;
+    for i:=1 to MaxPruefAuftrag do
+      if (PiSatz.PruefAuftrag[i].Art>0) and
+         (GetPiKey(PiSatz.PruefAuftrag[i].PbDat,PiSatz.PruefAuftrag[i].PbLfd)=Pbtxt)
+        then begin k:=i; break; end; // gewünschten PB gefunden
+    i:=k;
+
+    if((i <= 0)
+    and(aMsgWin > 0))
+    then begin
+      mFehlerList.Clear;
+      mFehlerList.Add('Abschluss abgebrochen!');
+      mFehlerList.Add(Format('PI%s',[GetPiKey(PiSatz.PIDat,PiSatz.PILfd)]));
+      mFehlerList.Add(Format('Konnte keine Proben-Analyse mit der PB-Nr: %s finden.',[Pbtxt]));
+      mFehlerList.Add('');
+      mFehlerList.Add('Hinweis für die IT!');
+      mFehlerList.Add('Diese Meldung kommt aus der procedure PbAbschliessen');
+      SendMessage(aMsgWin,
+                  cProbenAnalyseAbschluss,
+                  Integer(PChar(mFehlerList.Text)),
+                  0);
+      exit;
+    end;//if
+
+    if i>0
+      then
+        begin
+          sn:=PruefVz.ReadStr(GetPruefKey(PiSatz.PiDat,PiSatz.PiLfd,i));
+          PrArr[i]:=sn;  // merken für spätere Zugriffe
+          if sn>0
            then
-            begin
-              b:=false;
-              if NetLock(fPruef,sn,0, mMsgWin)
-               then
-                begin
-//MD 23.02.2012 Beginn
-                 PbWDMeldung(snr,sn,i);
-//MD 23.02.2012 Ende
-                 b:=PbAbschlussSub(snr,sn,i,PiSatz);
+            if NetLock(fProben,snr,0, mMsgWin)
+             then
+              begin
+                b:=false;
+                if NetLock(fPruef,sn,0, mMsgWin)
+                 then
+                  begin
+  //MD 23.02.2012 Beginn
+                   PbWDMeldung(snr,sn,i);
+  //MD 23.02.2012 Ende
+                   b:=PbAbschlussSub(snr,sn,i,PiSatz);
 
-                 // MS 07.12.2017
-                 // Laut Frau Küstner bei Scanner-Abschluss (dann sind die aExtraPara gesetzt!) kein Ausdruck.
-                 if not Assigned(aExtraPara) then
-                 begin
-                   if Drucker<>nil
-                    then   // falls Routine mit Protokollfunktion
-                      with Drucker do
-                        begin
-                          kn:=PiSatz.KundenNummer0;
-                          case PiSatz.PruefAuftrag[i].FuerKunde of
-                           1 : kn:=PiSatz.KundenNummer1;
-                           2 : kn:=PiSatz.KundenNummer2;
+                   // MS 07.12.2017
+                   // Laut Frau Küstner bei Scanner-Abschluss (dann sind die aExtraPara gesetzt!) kein Ausdruck.
+                   if not Assigned(aExtraPara) then
+                   begin
+                     if Drucker<>nil
+                      then   // falls Routine mit Protokollfunktion
+                        with Drucker do
+                          begin
+                            kn:=PiSatz.KundenNummer0;
+                            case PiSatz.PruefAuftrag[i].FuerKunde of
+                             1 : kn:=PiSatz.KundenNummer1;
+                             2 : kn:=PiSatz.KundenNummer2;
+                            end;
+                            GetKunde(kn,KuSatz);
+                            PrintXY(1,PrintNr,cxPI+GetPiKey(PiSatz.PiDat,PiSatz.PiLfd));
+                            PrintXY(14,PrintNr,Lefts(Strip(KuSatz.KKuerzel),20));
+                            PrintXY(34,PrintNr,Lefts(Strip(PiSatz.Charge1)+' '+Strip(PiSatz.Charge2),25));
+                            PrintXY(60,PrintNr,'PB'+GetPiKey(PiSatz.PruefAuftrag[i].PBDat,PiSatz.PruefAuftrag[i].PbLfd));
+                            if b then PrintXY(73,PrintNr,'*'); // gesamt abgeschlossen
+                            PrintXY(75,PrintNr,'PA'+Stri(PiSatz.PruefAuftrag[i].PaNr));
+                            PrintNewline;
                           end;
-                          GetKunde(kn,KuSatz);
-                          PrintXY(1,PrintNr,cxPI+GetPiKey(PiSatz.PiDat,PiSatz.PiLfd));
-                          PrintXY(14,PrintNr,Lefts(Strip(KuSatz.KKuerzel),20));
-                          PrintXY(34,PrintNr,Lefts(Strip(PiSatz.Charge1)+' '+Strip(PiSatz.Charge2),25));
-                          PrintXY(60,PrintNr,'PB'+GetPiKey(PiSatz.PruefAuftrag[i].PBDat,PiSatz.PruefAuftrag[i].PbLfd));
-                          if b then PrintXY(73,PrintNr,'*'); // gesamt abgeschlossen
-                          PrintXY(75,PrintNr,'PA'+Stri(PiSatz.PruefAuftrag[i].PaNr));
-                          PrintNewline;
-                        end;
-                 end;//if
+                   end;//if
 
-                 Result:=true;
-                 if Assigned(aExtraPara) then
-                 begin
-                   mMsgTextList := TStringList.Create;
-                   try
-                     mMsgTextList.Add(Format('PI: "%s" abgeschlossen!',[aExtraPara.prpParaList.Values['PROBE_PI']]));
-                     PostMessage(aExtraPara.prpMsgWin, cMsgInfo, Integer(mMsgTextList) ,Integer(TInfoTyp.Ok));
-                     Application.ProcessMessages;
-                   finally
-                     mMsgTextList.Free;
+                   Result:=true;
+                   if Assigned(aExtraPara) then
+                   begin
+                     mMsgTextList := TStringList.Create;
+                     try
+                       mMsgTextList.Add(Format('PI: "%s" abgeschlossen!',[aExtraPara.prpParaList.Values['PROBE_PI']]));
+                       PostMessage(aExtraPara.prpMsgWin, cMsgInfo, Integer(mMsgTextList) ,Integer(TInfoTyp.Ok));
+                       Application.ProcessMessages;
+                     finally
+                       mMsgTextList.Free;
+                     end;
                    end;
-                 end;
-                 NetUnlock(fPruef,sn,0);
-                end;
-              NetUnlock(fProben,snr,0);  // freigeben
-              if b
-                then     // der endgültige Abschluss führt zum Verschieben ins Archiv
-                  begin  // diese Funktion könnte auch etwas später über Merkfunktion ausgeführt werden
-                    for j:=1 to MaxPruefAuftrag do
-                      if (j<>i) and (PiSatz.PruefAuftrag[j].Art>0)
-                        then PrArr[j]:=PruefVz.ReadStr(GetPruefKey(PiSatz.PiDat,PiSatz.PiLfd,j));
-                    OpenArchiv(GetMjAusDat(PiSatz.PiDat));
-                    AddArchiv(PiSatz,PrArr);
-                    DelOffen(snr,PiSatz,PrArr);
+                   NetUnlock(fPruef,sn,0);
                   end;
-            end;
-        end;
+                NetUnlock(fProben,snr,0);  // freigeben
+                if b
+                  then     // der endgültige Abschluss führt zum Verschieben ins Archiv
+                    begin  // diese Funktion könnte auch etwas später über Merkfunktion ausgeführt werden
+                      for j:=1 to MaxPruefAuftrag do
+                        if (j<>i) and (PiSatz.PruefAuftrag[j].Art>0)
+                          then PrArr[j]:=PruefVz.ReadStr(GetPruefKey(PiSatz.PiDat,PiSatz.PiLfd,j));
+                      OpenArchiv(GetMjAusDat(PiSatz.PiDat));
+                      AddArchiv(PiSatz,PrArr);
+                      DelOffen(snr,PiSatz,PrArr);
+                    end;
+              end;
+          end;
+  finally
+    mFehlerList.Free;
+  end;
 end;
 
 function MakeBarcode(Art,BarSt:string) : TBitmapw;

@@ -4,7 +4,7 @@ interface
 
 uses
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs,
-  uGLims, Data.DB, Data.Win.ADODB, uStringlistEx, uGlimsAnsprechpartner, uKunde;
+  uGLims, Data.DB, Data.Win.ADODB, uStringlistEx, uGlimsAnsprechpartner, uKunde, uKundeEx;
 
 type
   TGLimsKunde = class(TGlims, IGLimsImport)
@@ -15,6 +15,7 @@ type
     fqFindUpload: TADOQuery;
     fqKunde: TADOQuery;
     fAnsprechpartner: TGlimsAnsprechPartner;
+    fKundeEx: TKundeEx;
     procedure OpenImportKunden;
     procedure LockFailPrc(Sender: TObject; const aInfo: string); override;
     procedure PrepWhereKundeNr(aSql: TStringlistEx);
@@ -104,6 +105,20 @@ begin
   fSelectKundeSql.Add(', KundeInformiert');
   fSelectKundeSql.Add(', InterCompanyKz');
   fSelectKundeSql.Add(', Sonderkz1');
+  fSelectKundeSql.Add(', DruckPBNichtNotig');
+  fSelectKundeSql.Add(', Rechnungszeit');
+  fSelectKundeSql.Add(', FixParaPreisNr');
+  fSelectKundeSql.Add(', KeineGedruckteRg');
+  fSelectKundeSql.Add(', AutoUnterschriftPB');
+  fSelectKundeSql.Add(', WirkstoffeInPB');
+  fSelectKundeSql.Add(', ZusatzInfoWeglassen');
+  fSelectKundeSql.Add(', KompletterAuftragInPB');
+  fSelectKundeSql.Add(', AnalyseNameInPbDateiname');
+  fSelectKundeSql.Add(', CsvExport');
+  fSelectKundeSql.Add(', PBstempeln');
+  fSelectKundeSql.Add(', BerichtPdfEmail');
+  fSelectKundeSql.Add(', sonderkz2');
+  fSelectKundeSql.Add(', Vermittler');
   fSelectKundeSql.Add('FROM TOLaDIS_Kunden_V');
   fSelectKundeSql.Add('where SiteID = :SiteID');
 
@@ -123,7 +138,6 @@ begin
   IU_KundeToMatch := TADOStoredProc.Create(nil);
   IU_KundeToMatch.Connection :=  fConnectionPtr;
   IU_KundeToMatch.ProcedureName := 'IU_Kunden2Match_V';
-  IU_KundeToMatch.Parameters.Refresh;
 
   fqFindUpload := TADOQuery.Create(nil);
   fqFindUpload.Connection := fConnectionPtr;
@@ -131,10 +145,13 @@ begin
   fqFindUpload.Sql.Add('FROM Kunden2Match_V');
   fqFindUpload.Sql.Add('where SiteID = :SiteID');
   fqFindUpload.Sql.Add('and GFL_CLientId = :GLIMS_ClientId');
+
+  fKundeEx := TKundeEx.Create(aConnection.ConnectionString);
 end;
 
 destructor TGLimsKunde.Destroy;
 begin
+  FreeAndNil(fKundeEx);
   FreeAndNil(IU_KundeToMatch);
   FreeAndNil(fqFindUpload);
   FreeAndNil(fD_Proc);
@@ -156,7 +173,9 @@ procedure TGLimsKunde.Execute;
 var
   mKunde : TKunde;
   mLadisKunde : KundenType;
-  mZeitpunkt: TDateTime;
+  mZeitpunkt,
+  mAngelegtAm: TDateTime;
+  mAngelegtVon: string;
 begin
   OpenImportKunden;
   mKunde := TKunde.CreateSimple;
@@ -184,11 +203,11 @@ begin
 
           Sonstig.SetStr(fqKunde.FieldByName('Firma').AsString,
                          mLadisKunde.Firma,
-                         Length(fqKunde.FieldByName('Firma').AsString));
+                         Length(mLadisKunde.Firma));
 
           Sonstig.SetStr(fqKunde.FieldByName('KKuerzel').AsString,
                          mLadisKunde.KKuerzel,
-                         Length(fqKunde.FieldByName('KKuerzel').AsString));
+                         Length(mLadisKunde.KKuerzel));
 
           mLadisKunde.Sprache := fqKunde.FieldByName('Sprache').AsInteger;
           mLadisKunde.Mwstkz := fqKunde.FieldByName('Mwstkz').AsInteger;
@@ -196,99 +215,99 @@ begin
 
           Sonstig.SetStr(fqKunde.FieldByName('Zusatz1').AsString,
                          mLadisKunde.Zusatz1,
-                         Length(fqKunde.FieldByName('Zusatz1').AsString));
+                         Length(mLadisKunde.Zusatz1));
 
           Sonstig.SetStr(fqKunde.FieldByName('Zusatz2').AsString,
                          mLadisKunde.Zusatz2,
-                         Length(fqKunde.FieldByName('Zusatz2').AsString));
+                         Length(mLadisKunde.Zusatz2));
 
           Sonstig.SetStr(fqKunde.FieldByName('KStrasse').AsString,
                          mLadisKunde.KStrasse,
-                         Length(fqKunde.FieldByName('KStrasse').AsString));
+                         Length(mLadisKunde.KStrasse));
 
           Sonstig.SetStr(fqKunde.FieldByName('Ort').AsString,
                          mLadisKunde.Ort,
-                         Length(fqKunde.FieldByName('Ort').AsString));
+                         Length(mLadisKunde.Ort));
 
           Sonstig.SetStr(fqKunde.FieldByName('Plz').AsString,
                          mLadisKunde.Plz,
-                         Length(fqKunde.FieldByName('Plz').AsString));
+                         Length(mLadisKunde.Plz));
 
           Sonstig.SetStr(fqKunde.FieldByName('Postfach').AsString,
                          mLadisKunde.Postfach,
-                         Length(fqKunde.FieldByName('Postfach').AsString));
+                         Length(mLadisKunde.Postfach));
 
           Sonstig.SetStr(fqKunde.FieldByName('PostfachPlz').AsString,
                          mLadisKunde.PostfachPlz,
-                         Length(fqKunde.FieldByName('PostfachPlz').AsString));
+                         Length(mLadisKunde.PostfachPlz));
 
           Sonstig.SetStr(fqKunde.FieldByName('LandKz').AsString,
                          mLadisKunde.LandKz,
-                         Length(fqKunde.FieldByName('LandKz').AsString));
+                         Length(mLadisKunde.LandKz));
 
           Sonstig.SetStr(fqKunde.FieldByName('Rechnungadresse_Firma').AsString,
                          mLadisKunde.Rechnungadresse.Firma,
-                         Length(fqKunde.FieldByName('Rechnungadresse_Firma').AsString));
+                         Length(mLadisKunde.Rechnungadresse.Firma));
 
           Sonstig.SetStr(fqKunde.FieldByName('Rechnungadresse_Zusatz').AsString,
                          mLadisKunde.Rechnungadresse.Zusatz,
-                         Length(fqKunde.FieldByName('Rechnungadresse_Zusatz').AsString));
+                         Length(mLadisKunde.Rechnungadresse.Zusatz));
 
           Sonstig.SetStr(fqKunde.FieldByName('Rechnungadresse_Strasse').AsString,
                          mLadisKunde.Rechnungadresse.Strasse,
-                         Length(fqKunde.FieldByName('Rechnungadresse_Strasse').AsString));
+                         Length(mLadisKunde.Rechnungadresse.Strasse));
 
           Sonstig.SetStr(fqKunde.FieldByName('Rechnungadresse_LandKz').AsString,
                          mLadisKunde.Rechnungadresse.LandKz,
-                         Length(fqKunde.FieldByName('Rechnungadresse_LandKz').AsString));
+                         Length(mLadisKunde.Rechnungadresse.LandKz));
 
           Sonstig.SetStr(fqKunde.FieldByName('Rechnungadresse_Plz').AsString,
                          mLadisKunde.Rechnungadresse.Plz,
-                         Length(fqKunde.FieldByName('Rechnungadresse_Plz').AsString));
+                         Length(mLadisKunde.Rechnungadresse.Plz));
 
           Sonstig.SetStr(fqKunde.FieldByName('Rechnungadresse_Ort').AsString,
                          mLadisKunde.Rechnungadresse.Ort,
-                         Length(fqKunde.FieldByName('Rechnungadresse_Ort').AsString));
+                         Length(mLadisKunde.Rechnungadresse.Ort));
 
           Sonstig.SetStr(fqKunde.FieldByName('Berichtadresse_Firma').AsString,
                           mLadisKunde.Berichtadresse.Firma,
-                          Length(fqKunde.FieldByName('Berichtadresse_Firma').AsString));
+                          Length(mLadisKunde.Berichtadresse.Firma));
 
           Sonstig.SetStr(fqKunde.FieldByName('Berichtadresse_Zusatz').AsString,
                          mLadisKunde.Berichtadresse.Zusatz,
-                         Length(fqKunde.FieldByName('Berichtadresse_Zusatz').AsString));
+                         Length(mLadisKunde.Berichtadresse.Zusatz));
 
           Sonstig.SetStr(fqKunde.FieldByName('Berichtadresse_Strasse').AsString,
                          mLadisKunde.Berichtadresse.Strasse,
-                         Length(fqKunde.FieldByName('Berichtadresse_Strasse').AsString));
+                         Length(mLadisKunde.Berichtadresse.Strasse));
 
           Sonstig.SetStr(fqKunde.FieldByName('Berichtadresse_LandKz').AsString,
                          mLadisKunde.BeLand, // .Berichtadresse.LandKz,
-                         Length(fqKunde.FieldByName('Berichtadresse_LandKz').AsString));
+                         Length(mLadisKunde.BeLand));
 
           Sonstig.SetStr(fqKunde.FieldByName('Berichtadresse_Plz').AsString,
                          mLadisKunde.Berichtadresse.Plz,
-                         Length(fqKunde.FieldByName('Berichtadresse_Plz').AsString));
+                         Length(mLadisKunde.Berichtadresse.Plz));
 
           Sonstig.SetStr(fqKunde.FieldByName('Berichtadresse_Ort').AsString,
                          mLadisKunde.Berichtadresse.Ort,
-                         Length(fqKunde.FieldByName('Berichtadresse_Ort').AsString));
+                         Length(mLadisKunde.Berichtadresse.Ort));
 
           Sonstig.SetStr(fqKunde.FieldByName('Telefon').AsString,
                          mLadisKunde.Telefon,
-                         Length(fqKunde.FieldByName('Telefon').AsString));
+                         Length(mLadisKunde.Telefon));
 
           Sonstig.SetStr(fqKunde.FieldByName('eMail').AsString,
                          mLadisKunde.eMail,
-                         Length(fqKunde.FieldByName('eMail').AsString));
+                         Length(mLadisKunde.eMail));
 
           Sonstig.SetStr(fqKunde.FieldByName('Notizen').AsString,
                          mLadisKunde.Notizen,
-                         Length(fqKunde.FieldByName('Notizen').AsString));
+                         Length(mLadisKunde.Notizen));
 
           Sonstig.SetStr(fqKunde.FieldByName('Internet').AsString,
                          mLadisKunde.Internet,
-                         Length(fqKunde.FieldByName('Internet').AsString));
+                         Length(mLadisKunde.Internet));
 
           mLadisKunde.Sperrflag := fqKunde.FieldByName('Sperrflag').AsInteger;
 //          mLadisKunde.RabattProzent_Alt := fqKunde.FieldByName('RabattProzent_Alt').AsInteger;
@@ -298,45 +317,88 @@ begin
 
           Sonstig.SetStr(fqKunde.FieldByName('RgLand').AsString,
                          mLadisKunde.RgLand,
-                         Length(fqKunde.FieldByName('RgLand').AsString));
+                         Length(mLadisKunde.RgLand));
 
           Sonstig.SetStr(fqKunde.FieldByName('UmstId').AsString,
                          mLadisKunde.UmstId,
-                         Length(fqKunde.FieldByName('UmstId').AsString));
+                         Length(mLadisKunde.UmstId));
 
           Sonstig.SetStr(fqKunde.FieldByName('FaktuNotizen').AsString,
                          mLadisKunde.FaktuNotizen,
-                         Length(fqKunde.FieldByName('FaktuNotizen').AsString));
+                         Length(mLadisKunde.FaktuNotizen));
 
           Sonstig.SetStr(fqKunde.FieldByName('PruefberichtNotizen').AsString,
                          mLadisKunde.PruefberichtNotizen,
-                         Length(fqKunde.FieldByName('PruefberichtNotizen').AsString));
+                         Length(mLadisKunde.PruefberichtNotizen));
 
           Sonstig.SetStr(fqKunde.FieldByName('ProbeneingangNotizen').AsString,
                          mLadisKunde.ProbeneingangNotizen,
-                         Length(fqKunde.FieldByName('ProbeneingangNotizen').AsString));
+                         Length(mLadisKunde.ProbeneingangNotizen));
 
           Sonstig.SetStr(fqKunde.FieldByName('UmstIdAltern').AsString,
                          mLadisKunde.UmstIdAltern,
-                         Length(fqKunde.FieldByName('UmstIdAltern').AsString));
+                         Length(mLadisKunde.UmstIdAltern));
 
           Sonstig.SetStr(fqKunde.FieldByName('FaktuNotizen2').AsString,
                          mLadisKunde.FaktuNotizen2,
-                         Length(fqKunde.FieldByName('FaktuNotizen2').AsString));
+                         Length(mLadisKunde.FaktuNotizen2));
 
           Sonstig.SetStr(fqKunde.FieldByName('PaNotizen').AsString,
                          mLadisKunde.PaNotizen,
-                         Length(fqKunde.FieldByName('PaNotizen').AsString));
+                         Length(mLadisKunde.PaNotizen));
 
           mLadisKunde.ProbLagerZeit := fqKunde.FieldByName('ProbLagerZeit').AsInteger;
           mLadisKunde.RabattProzent_Neu := fqKunde.FieldByName('RabattProzent_Neu').AsFloat;
 
           Sonstig.SetStr(fqKunde.FieldByName('KundeInformiert').AsString,
                          mLadisKunde.KundeInformiert,
-                         Length(fqKunde.FieldByName('KundeInformiert').AsString));
+                         Length(mLadisKunde.KundeInformiert));
 
           mLadisKunde.InterCompanyKz := fqKunde.FieldByName('InterCompanyKz').AsInteger;
           mLadisKunde.Sonderkz1 := fqKunde.FieldByName('Sonderkz1').AsInteger;
+
+          mLadisKunde.RechZeit_u_koPBn := fqKunde.FieldByName('Rechnungszeit').AsInteger;
+          mLadisKunde.FixParaPreisNr := fqKunde.FieldByName('FixParaPreisNr').AsInteger;
+          mLadisKunde.KeineGedruckteRg := Boolean(fqKunde.FieldByName('KeineGedruckteRg').AsInteger);
+          mLadisKunde.PBstempeln := fqKunde.FieldByName('PBstempeln').AsInteger;
+
+          Sonstig.SetStr(fqKunde.FieldByName('BerichtPdfEmail').AsString,
+                         mLadisKunde.BerichtPdfEmail,
+                         Length(mLadisKunde.BerichtPdfEmail));
+
+          mLadisKunde.sonderkz2 := fqKunde.FieldByName('sonderkz2').AsInteger;
+          mLadisKunde.Vermittler := fqKunde.FieldByName('Vermittler').AsInteger;
+          mLadisKunde.KeineGedruckteRg := Boolean(fqKunde.FieldByName('KeineGedruckteRg').AsInteger);
+
+          // Daten aus Kunden-Zusatz-Tabelle laden
+          fKundeEx.LadeKundeNr(fqKunde.FieldByName('Nummer').AsInteger);
+          // Im Query fKundeEx.fqKunde sind die aus Kunden-Zusatz-Tabelle
+          if(fKundeEx.KundenZusatzTabelle.FieldByName('ID').AsInteger <= 0)
+          then begin
+            mAngelegtAm:= now;
+            mAngelegtVon:= 'server';
+          end else
+          begin
+            mAngelegtAm:= fKundeEx.KundenZusatzTabelle.FieldByName('AngelegtAm').AsDateTime;
+            mAngelegtVon:= fKundeEx.KundenZusatzTabelle.FieldByName('AngelegtVon').AsString;
+          end;//if
+
+          fKundeEx.IU_Kunde_V(fqKunde.FieldByName('Nummer').AsInteger,
+                              mAngelegtVon,
+                              mAngelegtAm,
+                              fqKunde.FieldByName('AutoUnterschriftPB').AsInteger,
+                              fqKunde.FieldByName('WirkstoffeInPB').AsInteger,
+                              fqKunde.FieldByName('ZusatzInfoWeglassen').AsInteger,
+                              fqKunde.FieldByName('KompletterAuftragInPB').AsInteger,
+                              fqKunde.FieldByName('AnalyseNameInPbDateiname').AsInteger,
+                              fqKunde.FieldByName('CsvExport').AsInteger,
+                              fKundeEx.KundenZusatzTabelle.FieldByName('ID').AsInteger);
+          // AutoUnterschriftPB
+          // WirkstoffeInPB
+          // ZusatzInfoWeglassen
+          // KompletterAuftragInPB
+          // AnalyseNameInPbDateiname
+          // CsvExport
 
 //          GlimsAnsprechPartner.LadeKundeAnsprechpartner(fqKunde.FieldByName('GLIMS_ClientId').AsInteger,mLadisKunde);
           mKunde.LadisKunde := mLadisKunde;
@@ -425,6 +487,7 @@ end;
 
 procedure TGLimsKunde.LogKundeToMatch(aGLIMS_SiteID, aGLIMS_ClientId, aKundeNr: integer; aDatum: TDateTime);
 begin
+  IU_KundeToMatch.Parameters.Refresh;
   IU_KundeToMatch.Parameters.ParamByName('@SiteID').Value := aGLIMS_SiteID;
   IU_KundeToMatch.Parameters.ParamByName('@GFL_CLientId').Value := aGLIMS_ClientId;
   IU_KundeToMatch.Parameters.ParamByName('@Nummer').Value := aKundeNr;

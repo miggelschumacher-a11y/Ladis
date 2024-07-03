@@ -22,6 +22,7 @@ type
   private
     fVersandManager: TPbVersandManager;
     fVersandStatus: TPbVersandStatus;
+    procedure onProbenAnalyseAbschluss(var Msg : TMessage); message cProbenAnalyseAbschluss;
   public
     constructor Create(aOwner: TComponent; aVersandManager: TPbVersandManager);
     class procedure StaticShow(aOwner: TComponent; aVersandManager: TPbVersandManager; aStatus: TPbVersandStatus); static;
@@ -46,6 +47,11 @@ begin
   fVersandManager:= aVersandManager;
 end;
 
+procedure TPbAbschlussForm.onProbenAnalyseAbschluss(var Msg: TMessage);
+begin
+  LadisMessage(PChar(Msg.WParam));
+end;
+
 procedure TPbAbschlussForm.btnAbschlussClick(Sender: TObject);
 begin
   Enabled := false;
@@ -53,7 +59,7 @@ begin
     if (VersandStatus = TPbVersandStatus.pbvsNeu)
     then fVersandManager.Versenden
     else if (VersandStatus = TPbVersandStatus.pbvsVersendet)
-    then fVersandManager.VersandSpeichern;
+    then fVersandManager.VersandSpeichern(Handle);
   finally
     Enabled := true;
   end;
@@ -141,14 +147,19 @@ begin
 //           or aVersandManager.SyncData.LadePerUlfd(aVersandManager.VersandDatasetDB.FieldByname('PI').AsLargeInt,
 //                                                   aVersandManager.VersandDatasetDB.FieldByname('Ulfd').AsInteger))
 
-           if(aVersandManager.SyncData.LadePerUlfd(aVersandManager.VersandDatasetDB.FieldByname('PI').AsLargeInt,
-                                                   aVersandManager.VersandDatasetDB.FieldByname('Ulfd').AsInteger))
-           // Die Daten aus dem Portal konnten geladen werden.
-           // Den Genehmigungs-Status aus dem Portal zurückgeben.
-           then result := (aVersandManager.SyncData.qrAuftraege.FieldByname('Status').AsInteger = 1)
-           // Die Daten aus dem Portal konnten nicht geladen werden.
-           // Den Genehmigungs-Status aus den Prüfaufträgen der Ladis-Probe zurückgeben.
-           else result := aProbe.Genehmigt(aVersandManager.VersandDatasetDB.FieldByname('Ulfd').AsInteger);
+             result := aVersandManager.ProbeManager.IstGenehmigt(aVersandManager.VersandDatasetDB.FieldByname('PI').AsLargeInt,
+                                                                 aVersandManager.VersandDatasetDB.FieldByname('Ulfd').AsInteger,
+                                                                 aVersandManager.VersandDatasetDB.FieldByname('PB').AsString);
+
+
+//           if(aVersandManager.SyncData.LadePerUlfd(aVersandManager.VersandDatasetDB.FieldByname('PI').AsLargeInt,
+//                                                   aVersandManager.VersandDatasetDB.FieldByname('Ulfd').AsInteger))
+//           // Die Daten aus dem Portal konnten geladen werden.
+//           // Den Genehmigungs-Status aus dem Portal zurückgeben.
+//           then result := (aVersandManager.SyncData.qrAuftraege.FieldByname('Status').AsInteger = 1)
+//           // Die Daten aus dem Portal konnten nicht geladen werden.
+//           // Den Genehmigungs-Status aus den Prüfaufträgen der Ladis-Probe zurückgeben.
+//           else result := aProbe.Genehmigt(aVersandManager.VersandDatasetDB.FieldByname('Ulfd').AsInteger);
 
            if aVersandManager.VersandData.mtVersandMst.Locate('NurDateiName',aVersandManager.VersandDatasetDB.FieldByname('NurDatei').AsString, [])
            then begin
@@ -245,6 +256,7 @@ end;
 {$R *.dfm}
 
 end.
+
 
 
 

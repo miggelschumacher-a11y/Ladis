@@ -38,11 +38,11 @@ uses
   Windows, Messages, SysUtils, Classes, Graphics, Controls, Forms, Dialogs,
   uUniLabSql, uPbVersandManager, uLaborManager,
   ComCtrls, StdCtrls, ExtCtrls, Buttons, Grids, DirOutln, Menus,
-  uStapelAbschlussPB,uWirkstoff,
+  uStapelAbschlussPB,uWirkstoff,uKundeEx,
   Typen, Sonstig, Calls, NeuFrage, NetzIO, DruFrage, CheckLst, Bemerkung,
-  BemerkungText, uPruefSatz,Data.Win.ADODB,
+  BemerkungText, uPruefSatz,Data.Win.ADODB, uPollenanalyse,
   uUniLabCSV, ShellApi, uPDF, uPoaPara, dC13, JvExStdCtrls, JvEdit, uZusatzInfo,
-  JvExButtons, JvBitBtn, Vcl.DBCtrls, JvMenus, JvCombobox,dNMR,
+  JvExButtons, JvBitBtn, Vcl.DBCtrls, JvMenus, JvCombobox,dNMR,uProbenAnalyse,
   System.Generics.Collections, System.Generics.Defaults, uMesswertExDB, dSyncDB,
   uMesswertEx, Vcl.Mask, JvExMask, JvToolEdit, JvMaskEdit, JvCheckBox, uMessageReceiver, uBrukerProbenAnalyse;
 
@@ -219,6 +219,7 @@ type
       cPruefGrid_Meth = cPruefGrid_MaxWert + 1;
       cPruefGrid_ColCount = cPruefGrid_Meth + 1;
     var
+      fKundeEx: TKundeEx;
       fUniLabSql: TdUniLabSql;
       fC13data: TC13data;
       fNMR_Data: TNMR_Data;
@@ -250,7 +251,8 @@ type
       fBrukerFehlerFn: TBrukerFehlerFn;
       fWirkstoffFehlerFn: TWirkstoffFehlerFn;
       fMeldungFn: TMeldungFn;
-      NewField1: Integer;
+      fProbenAnalysenListe: TProbenAnalysenListe;
+    procedure FuellUnterschriftCombo;
     procedure DoBefundMessageReceiverPrc(var aMsg: TMessage);
     procedure SetzeLadeLaborzeiten;
     procedure C13_AendereStatus(aMail: TStrings);
@@ -312,6 +314,7 @@ type
     property prpStapelAbschlussPB: TStapelAbschlussPB read fprpStapelAbschlussPB write fprpStapelAbschlussPB;
     property GenehmigungSyncDB: TSyncData read fGenehmigungSyncDB write fGenehmigungSyncDB;
     property onPollenanalysePruefen: TPollenanalysePruefen read fonPollenanalysePruefen write fonPollenanalysePruefen;
+    property ProbenAnalysenListe: TProbenAnalysenListe read fProbenAnalysenListe write fProbenAnalysenListe;
   end;
 
 implementation
@@ -321,7 +324,7 @@ uses Druck1, Funktion, Kunden2, Auswert, Combo, InFeld, MemoText, Match,
   uStapelVerarbeitung, uExportToSqlDB, probe2, uEvalDB, uKunde, Math,
   uNummernliste, uWirkstoffForm, uWirkstoffDocManager,
   uWirkstoffProbenAnalyse, uWirkstoffAnalyse, uConvertDatum,
-  uLaborDatum, uKundeEx, uAnalyse, JclStrings, uProtokollSharedTypes,
+  uLaborDatum, uAnalyse, JclStrings, uProtokollSharedTypes,
   uAnalyseDB, dDB, uProbe, uException, uProtokoll, uDatei, uEMail;
 
 {$R *.DFM}
@@ -330,7 +333,7 @@ uses Druck1, Funktion, Kunden2, Auswert, Combo, InFeld, MemoText, Match,
   *************************************************************************************************************************************************************************************************************************************************** TPruefEinzel ***************************************************************************************************************************************************************************************************************************************************
 }
 {
-************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************* TPruefEinzel *************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
+*************************************************************************************************************************************************************************************************************************************************** TPruefEinzel ***************************************************************************************************************************************************************************************************************************************************
 }
 procedure TPruefEinzel.Abbruch(Sender: TObject);
 var
@@ -1357,6 +1360,91 @@ begin
   // Nur Dummy - Nichts tun
 end;
 
+procedure TPruefEinzel.FuellUnterschriftCombo;
+var
+  st: string;
+  i,k,j:integer;
+  Stl: TStringList;
+  hZugriff: ZugriffType;
+begin
+  Stl:= TStringList.Create;
+  try
+    for I := 1 to fFilesize(fZugriff) - 1
+    do begin
+      fSeek(fZugriff, I);
+      fRead(fZugriff, hZugriff);
+
+      if (hZugriff.Nummer > 0)
+      and (hZugriff.Laborleiter = 1)
+      then Stl.Add(stri(hZugriff.Nummer) + '=' + Strip(hZugriff.Vorname) + ' ' +  Strip(hZugriff.Nachname) + '|' + Strip(hZugriff.Funktion));
+    end;
+
+    if Stl.Count = 0
+    then Stl.Add('');
+
+    Unterschrift.Items.Clear;
+    st := GetLaborgruppe(AnSatz.Laborgruppe);
+    // liefert Laborname|UnterschriftNr,UnterschriftNr,...
+    st := GetStringAbschnitt(st, 1);
+
+    if Length(st) > 0
+    then begin
+      while Length(st) > 0
+      do begin
+        j := ValNr(st);
+        k := -1;
+
+        if j > 0
+        then begin
+          for I := 1 to 30 do
+          begin
+            if Fix.FixData.PruefleiterAnwesenheit_[I] = j
+            then begin
+              k := j;
+              break;
+            end; // Eintrag gefunden
+          end;
+        end;
+
+        if k > 0
+        then begin
+          j := -1;
+          for I := 0 to Stl.Count - 1
+          do begin
+            if ValNr(Stl[I]) = k
+            then begin
+              j := I;
+              break;
+            end;//if
+          end;//for
+
+          if (j >= 0)
+          and (Rights(Stl[j], 1) <> '*')
+          // keine ausgeschiedenen, 14.06.2010
+          then Unterschrift.Items.Add(GetStringAbschnitt(Stl[j], 0));
+        end;
+
+        while (Length(st) > 0) and (Pos(st[1], '0123456789') > 0)
+        do Delete(st, 1, 1);
+
+        while (Length(st) > 0) and (Pos(st[1], '0123456789') = 0)
+        and (Length(st) > 1)
+        do Delete(st, 1, 1);
+
+        if ((Length(st) = 1) and (st = ','))
+        then Delete(st, 1, 1);
+      end;//while
+    end
+     // ohne Definition alle zulassen
+    else begin
+      for I := 0 to Stl.Count - 1
+      do Unterschrift.Items.Add(GetStringAbschnitt(Stl[I], 0));
+    end;
+  finally
+    Stl.Free;
+  end;
+end;
+
 procedure TPruefEinzel.DoMessage(const aText: string);
 var
   mTextList: TStringList;
@@ -1540,7 +1628,6 @@ begin
           exit;
         end;
 
-
         Ansatz := mAnalyse.LadisAnalyse;
         // Daten laden.
         // Query muss geöffnet sein -> Siehe Procedure "ZusatzTextSetzen"
@@ -1592,6 +1679,7 @@ begin
           mStl.Free;
         end;
 
+        FuellUnterschriftCombo;
         PruefdatenAktualisieren(nil);
         mErfassBoxClickHandler := ErfassBox.OnClick;
         ErfassBox.OnClick := nil;
@@ -1809,6 +1897,8 @@ end;
 
 procedure TPruefEinzel.FormDestroy(Sender: TObject);
 begin
+  fProbenAnalysenListe.Free;
+  fKundeEx.Free;
   fUniLabSql.Free;
   fZusatzInfo.Free;
   fMesswertExDB.Free;
@@ -1902,6 +1992,8 @@ begin
   // Wird in "DoOhneBefund" geändert
   fMeldungFn := ScreenMessage;
 
+  fProbenAnalysenListe := TProbenAnalysenListe.Create;
+  fKundeEx := TKundeEx.Create(Main.CurrentConString);
   fUniLabSql:= TdUniLabSql.Create(Application);
   fMesswertExListe := TMesswertExListe.create;
   fMesswertExDB := TMesswertExDB.create();
@@ -2276,6 +2368,7 @@ begin
         Drucker := TDru.create();
         mSprachenListePB := TStringlist.create;
         try
+          Drucker.ProbenAnalysenListePtr := ProbenAnalysenListe;
           PSatz.POA := Data.PruefAuftrag[Ulfd].POA;
           Drucker.Reset(2); // auf Firmenpapier
           Drucker.Titel := gx('3038:Prüfbericht');
@@ -2315,8 +2408,7 @@ begin
           end;
           // XF 30.06.2017 Ende
           //
-          Data.PruefAuftrag[Ulfd].Abgesendet := Data.PruefAuftrag[Ulfd]
-            .Abgesendet or 1; // 1=gedruckt
+          Data.PruefAuftrag[Ulfd].Abgesendet := Data.PruefAuftrag[Ulfd].Abgesendet or 1; // 1=gedruckt
           // Abgeschlossen:=true;
           if ArchivMj = 0 then
             SaveProbe(fProbeSatzNr, Data);
@@ -2336,14 +2428,28 @@ begin
           else
             Drucker.NoPrint;
         finally
-          if Assigned(mSprachenListePB) then
-            mSprachenListePB.Free;
-          if Assigned(Drucker) then
-            Drucker.Free;
+          if Assigned(mSprachenListePB)
+          then mSprachenListePB.Free;
+
+          if Assigned(Drucker)
+          then Drucker.Free;
         end;
         CheckLetzterPruefbericht();
       end; // if
       //
+//      if(fKundeEx.SofortAuftragInPB(mKuSatz.Nummer))
+//      then begin
+//        TryStrToInt64(getPI_Nr,mPI);
+//        if(mPI > 0)
+//        then begin
+////          LadisMessage(Format('Kunde "%s" möchte seine PB sofort bekommen.',[Strip(mKusatz.Firma)]), mtInformation);
+//          PostMessage(Application.MainFormHandle,
+//                      cPBfuerEineAnalyseDrucken,
+//                      mPI,
+//                      Ulfd);
+//        end;
+//      end;//if
+      { TODO : fKundeEx.SofortAuftragInPB(mKuSatz.Nummer); }
 
       Delay(0);
     end;
@@ -2399,6 +2505,7 @@ begin
       st := GetStringAbschnitt(st, 1);
       PSatz.UnterschriftNr := ValNr(st); // 1. Eintrag in Unterschriftenliste
     end;
+
     try
       SuchIndexOfBoxInt(Unterschrift, PSatz.UnterschriftNr);
       // Unterschrift.ItemIndex:=PSatz.UnterschriftNr;
@@ -2415,8 +2522,9 @@ begin
     GetZugriff(PSatz.Beginn.Wer, MitSatz);
     SuchIndexOfBoxStrEindeutig(BeginnPersonKuerzelBox, Strip(MitSatz.Kuerzel));
     // MD 10.10.2011
-    if PSatz.Beginn.Wer = 0 then
-      BeginnPersonKuerzelBox.ItemIndex := 0;
+    if PSatz.Beginn.Wer = 0
+    then BeginnPersonKuerzelBox.ItemIndex := 0;
+
     GetZugriff(PSatz.Ende.Wer, MitSatz);
     SuchIndexOfBoxStrEindeutig(EndePersonKuerzelBox, Strip(MitSatz.Kuerzel));
     // MD 10.10.2011
@@ -3112,8 +3220,8 @@ begin
     // GetStlFromBuffer(Fix.FixData.UnterschriftPruef_,Sizeof(Fix.FixData.UnterschriftPruef_),Stl);
     if Stl.Count = 0 then
       Stl.Add('');
-    Unterschrift.Items.Clear;
 
+    Unterschrift.Items.Clear;
     st := GetLaborgruppe(AnSatz.Laborgruppe);
     // liefert Laborname|UnterschriftNr,UnterschriftNr,...
     st := GetStringAbschnitt(st, 1);
@@ -3174,8 +3282,9 @@ begin
         Unterschrift.Items.Add(GetStringAbschnitt(Stl[I], 0));
       end;
     end;
-    GetStlFromBuffer(KuSatz.PruefberichtNotizen,
-      Sizeof(KuSatz.PruefberichtNotizen), Stl);
+
+    GetStlFromBuffer(KuSatz.PruefberichtNotizen,Sizeof(KuSatz.PruefberichtNotizen), Stl);
+
     if Stl.Count = 0 then
       PruefberichtNotizButton.Enabled := false
     else
@@ -3870,6 +3979,7 @@ begin
     // XF 16.06.2014 Ende
     if Unterschrift.ItemIndex >= 0 then
       PSatz.UnterschriftNr := ValNr(Unterschrift.Items[Unterschrift.ItemIndex]);
+
     PSatz.ErgebnisTextNrArr[1] := ValNr(ErgebnistextNr.Text);
     // eingestelltes Ergebnis
     // MD 08.12.2011 Beginn

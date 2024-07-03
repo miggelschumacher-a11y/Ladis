@@ -29,12 +29,10 @@ type
       ParaTypes = (Analyse, Fix, Variabel);
   private
     fMsgWin: THandle;
-    fParameterData : TParameterData;
-    { Private-Deklarationen }
-    procedure OnAftershow(var Msg : TMessage);message cOnAfterShow;
+    fParameterData: TParameterData;
+    procedure OnAftershow(var Msg : TMessage); message cOnAfterShow;
   public
-    { Public-Deklarationen }
-    property MsgWin : THandle read fMsgWin write fMsgWin;
+    property MsgWin: THandle read fMsgWin write fMsgWin;
   end;
 
 
@@ -44,6 +42,9 @@ implementation
 
 { TParameter }
 
+{
+**************************************************************************************************************************************************************************************************************************************************** TParameter ****************************************************************************************************************************************************************************************************************************************************
+}
 procedure TParameter.edSucheChange(Sender: TObject);
 begin
   if grdPara.DataSource.DataSet.Active then
@@ -85,7 +86,7 @@ begin
   PostMessage(Handle,cOnAfterShow,0,0);
 end;
 
-procedure TParameter.OnAftershow(var Msg: TMessage);
+procedure TParameter.OnAftershow(var Msg : TMessage);
 begin
   Application.ProcessMessages;
   Enabled := false;

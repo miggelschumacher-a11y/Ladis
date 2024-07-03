@@ -21,7 +21,7 @@ type
     destructor Destroy; override;
     function CheckAnalyse(aNummer: Integer; aCreate: Boolean = true): Boolean;
     function LadeAnalyseNummer(aNummer: Integer): Boolean;
-    procedure IU_Analyse(aNummer, aDruckeProbenBegleitschein, aLetzterTermin: Integer; const aMaxLevelTitelDE, aMaxLevelTitelEN: string; aBruker, aVorblattRef, aPollenzaehlung: Integer; aCheckOhneBefund: Boolean; aID: Integer = 0);
+    procedure IU_Analyse(aNummer, aDruckeProbenBegleitschein, aLetzterTermin: Integer; const aMaxLevelTitelDE, aMaxLevelTitelEN: string; aBruker, aVorblattRef, aPollenzaehlung: Integer; aCheckOhneBefund, aHoneytrace: Boolean; aID: Integer = 0);
     function ProbenPBG(aAnalyseNr: Integer): Integer;
     function HoleMaxLevelTitel(aAnalyseNr: Integer; aSprache: TSprache): string;
     function HolePollenZaehlung(aAnalyseNr: Integer; var aZaehlung: Boolean): Boolean;
@@ -31,13 +31,15 @@ type
     class function StaticIsBruker(aAnalyseNr: Integer): Boolean; static;
     class function StaticVorblattPBG(aAnalyseNr: Integer): Integer; static;
     class function StaticProbenPBG(aAnalyseNr: Integer): Integer; static;
+    //1 Gibt die Nummer des Vorblatts für den Druck des Proben-Begleitscheins zurück.
     function VorblattPBG(aAnalyseNr: Integer): Integer;
+    function isHoneytrace(aNummer: Integer): Boolean;
     property SelectQuery: TAdoQuery read fSelectQuery;
   end;
 
 implementation
 
-uses dDB;
+uses dDB, Calls;
 
 {
 **************************************************************************************************************************************************************************************************************************************************** TAnalyseDB ****************************************************************************************************************************************************************************************************************************************************
@@ -56,6 +58,7 @@ begin
   fSelectSql.Add(',VorblattRef');
   fSelectSql.Add(',Pollenzaehlung');
   fSelectSql.Add(',CheckOhneBefund');
+  fSelectSql.Add(',Honeytrace');
   fSelectSql.Add('from Analyse_V');
   fSelectSql.Add('where 1= 1');
 
@@ -67,7 +70,6 @@ begin
   fUpdateAnalyse := TADOStoredProc.Create(nil);
   fUpdateAnalyse.ProcedureName := 'prcIU_Analyse';
   fUpdateAnalyse.Connection:= DataDB.AnalyseCon;
-  fUpdateAnalyse.Parameters.Refresh;
 
   fWhereSql := TStringList.Create();
 end;
@@ -107,7 +109,8 @@ begin
                  0, // Bruker
                  0, // VorblattRef
                  0, // aPollenzaehlung
-                 false // aCheckOhneBefund
+                 false, // aCheckOhneBefund
+                 false // Honeytrace
                  );
     end; //if
   until result;
@@ -140,8 +143,16 @@ begin
   result := (fSelectQuery.FieldByName('Bruker').AsInteger = 1);
 end;
 
-procedure TAnalyseDB.IU_Analyse(aNummer, aDruckeProbenBegleitschein, aLetzterTermin: Integer; const aMaxLevelTitelDE, aMaxLevelTitelEN: string; aBruker, aVorblattRef, aPollenzaehlung: Integer; aCheckOhneBefund: Boolean; aID: Integer = 0);
+function TAnalyseDB.isHoneytrace(aNummer: Integer): Boolean;
 begin
+  if LadeAnalyseNummer(aNummer)
+  then result := (fSelectQuery.FieldByName('Honeytrace').AsInteger = 1)
+  else result := false;
+end;
+
+procedure TAnalyseDB.IU_Analyse(aNummer, aDruckeProbenBegleitschein, aLetzterTermin: Integer; const aMaxLevelTitelDE, aMaxLevelTitelEN: string; aBruker, aVorblattRef, aPollenzaehlung: Integer; aCheckOhneBefund, aHoneytrace: Boolean; aID: Integer = 0);
+begin
+  fUpdateAnalyse.Parameters.Refresh;
   fUpdateAnalyse.Parameters.ParamByName('@ID').Value := aID;
   fUpdateAnalyse.Parameters.ParamByName('@Nummer').Value := aNummer;
   fUpdateAnalyse.Parameters.ParamByName('@DruckeProbenBegleitschein').Value := aDruckeProbenBegleitschein;
@@ -152,6 +163,7 @@ begin
   fUpdateAnalyse.Parameters.ParamByName('@VorblattRef').Value := aVorblattRef;
   fUpdateAnalyse.Parameters.ParamByName('@Pollenzaehlung').Value := aPollenzaehlung;
   fUpdateAnalyse.Parameters.ParamByName('@CheckOhneBefund').Value := Integer(aCheckOhneBefund);
+  fUpdateAnalyse.Parameters.ParamByName('@Honeytrace').Value := Integer(aHoneytrace);
   fUpdateAnalyse.ExecProc;
 end;
 
@@ -192,11 +204,11 @@ begin
       if (mPara <> nil) then
       begin
         mPara.Direction := TParameterDirection.pdInput;
-        mPara.DataType := TFieldType.ftString;
+        mPara.DataType := TFieldType.ftInteger;
         mPara.Value := aNummer;
       end;
 
-   //   LadisSaveToFile(aQuery.SQL);
+    //  LadisSaveToFile(aQuery.SQL);
       aQuery.Open;
     except
       on E : Exception
@@ -285,6 +297,7 @@ begin
   end;
 end;
 
+//1 Gibt die Nummer des Vorblatts für den Druck des Proben-Begleitscheins zurück.
 function TAnalyseDB.VorblattPBG(aAnalyseNr: Integer): Integer;
 begin
   LadeAnalyseNummer(aAnalyseNr);

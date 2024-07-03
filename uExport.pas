@@ -117,16 +117,15 @@ Excel-Datei komplett erstellen.
 }
 procedure TExportDatei.DoExport(aExportParameterList: TExportParameterList; const aDateiname: string = '');
 var
-  I: Integer;
   mKundeNr: integer;
 begin
   if(aExportParameterList.Count <= 0)
   then exit;
 
+  // Parameter-Liste dieser Objekt-Instanz leeren
   fExportParameterList.clear;
-
-  for I := 0 to aExportParameterList.Count-1
-  do fExportParameterList.Add(aExportParameterList[i]);
+  // Parameter-Liste dieser Objekt-Instanz mit Werte aus Parameter-Liste füllen
+  fExportParameterList.AddRange(aExportParameterList);
 
   fKundeNr := fExportParameterList.First.KundeNr;
   fDateiname := MakeFilename(aDateiname);

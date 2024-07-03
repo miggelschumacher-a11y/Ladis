@@ -126,16 +126,9 @@ begin
   else fConnectionPtr := Connection;
 
   prcIU.Connection := fConnectionPtr;
-  prcIU.Parameters.Refresh;
-
   prcD_PerformanceInfo_PI.Connection := fConnectionPtr;
-  prcD_PerformanceInfo_PI.Parameters.Refresh;
-
   prcU_PA_PerformanceInfo.Connection := fConnectionPtr;
-  prcU_PA_PerformanceInfo.Parameters.Refresh;
-
   prcI_DeletedPerformanceInfo.Connection := fConnectionPtr;
-  prcI_DeletedPerformanceInfo.Parameters.Refresh;
 
   qrBrow.Connection := fConnectionPtr;
   qrArbeit.Connection := fConnectionPtr;
@@ -300,6 +293,7 @@ end;
 procedure TPerformanceInfoData.AlleLoeschen(aPI: Int64; const aBenutzer: string);
 begin
   try
+    prcD_PerformanceInfo_PI.Parameters.Refresh;
     prcD_PerformanceInfo_PI.Parameters.ParamByName('@PI').Value := aPI;
     prcD_PerformanceInfo_PI.Parameters.ParamByName('@Benutzer').Value := aBenutzer;
     prcD_PerformanceInfo_PI.ExecProc;
@@ -363,6 +357,7 @@ begin
             // Ladis-Prüfsatz konnte NICHT geladen werden oder PA ist nicht gesetzt
             then continue;
 
+            prcU_PA_PerformanceInfo.Parameters.Refresh;
             // Ladis-Prüfsatz konnte geladen werden und PA ist gesetzt
             // PA aus Ladis-Prüfsatz in PerformanceInfo eintragen
             prcU_PA_PerformanceInfo.Parameters.ParamByName('@PA').Value := mLadisPruefSatz.PaNr;
@@ -787,6 +782,7 @@ end;
 procedure TPerformanceInfoData.InsertIntoDeletedPerformanceInfo(const aPI: string; aAnalyseNr, aULfdNr: integer; const aBenutzer: string);
 begin
   try
+    prcI_DeletedPerformanceInfo.Parameters.Refresh;
     TDataDB.StaticSetStringProcPara(prcI_DeletedPerformanceInfo.Parameters.ParamByName('@PI'),aPI);
     prcI_DeletedPerformanceInfo.Parameters.ParamByName('@AnalyseNr').value := aAnalyseNr;
     prcI_DeletedPerformanceInfo.Parameters.ParamByName('@ulfd').value := aULfdNr;
@@ -1440,6 +1436,7 @@ var
   mQuery : TAdoQuery;
 begin
   try
+    prcIU.Parameters.Refresh;
     prcIU.Parameters.ParamByName('@ID').Value := aID;
     prcIU.Parameters.ParamByName('@Datum').Value := TConvertDatum.StaticPrepDateTimeForDB(aDatum);
     prcIU.Parameters.ParamByName('@PI').Value := aPI;

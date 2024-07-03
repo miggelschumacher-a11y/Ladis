@@ -283,6 +283,11 @@ type
     Prognose2: TMenuItem;
     StatusBar1: TJvStatusBar;
     Proben1: TMenuItem;
+    est3: TMenuItem;
+    MehrerePANummerndern1: TMenuItem;
+    RGAnlagesimulieren1: TMenuItem;
+    PIpruefen: TMenuItem;
+    FaktuDaten1: TMenuItem;
     procedure Merke;
     procedure MerkeKeyDown(Sender: TObject; var Key: Word;
                            Shift: TShiftState);
@@ -440,6 +445,11 @@ type
     procedure ErzeugeXMLTestImportDaten1Click(Sender: TObject);
     procedure Prognose2Click(Sender: TObject);
     procedure Proben1Click(Sender: TObject);
+    procedure MehrerePANummerndern1Click(Sender: TObject);
+    procedure RGAnlagesimulieren1Click(Sender: TObject);
+    procedure PApruefenClick(Sender: TObject);
+    procedure PIpruefenClick(Sender: TObject);
+    procedure FaktuDaten1Click(Sender: TObject);
   private
     { Private-Deklarationen }
     FprpConnectionString01 : string;
@@ -480,6 +490,8 @@ type
     procedure OnPbVersandInfo (var Msg : TMessage);message cOnPbVersandInfo;
     procedure OnWaitForThreadEnd(var Msg : TMessage);message cWaitForThreadEnd;
     procedure OnShowProbe (var Msg : TMessage);message cOnShowProbe;
+    procedure OnPBfuerEineAnalyseDrucken(var Msg : TMessage);message cPBfuerEineAnalyseDrucken;
+
     procedure ShowProbe (const aPI: string;
                                aUlfd: integer;
                                aShowProbePrc: TShowProbePrc);
@@ -564,7 +576,7 @@ uses
  ShellApi, uWirkstoffForm,   System.IOUtils, uMitarbeiterOrdner, uKonfig, uPbVersandForm, uException, uLafaktuManager,
   Probe4, JclSysInfo, uPbVersand, uPruefsatz, Math, uLafaktuExportForm,
   uPruefBrow, Kunden2, uGlimsImportForm, uMailManager, uAutoActionDB, uProbeManager, uLadisProgressForm, uVorblattManager,
-  dDB, uMethodenManager, uVisioManager, uXmlImport, uLaborManager;
+  dDB, uMethodenManager, uVisioManager, uXmlImport, uLaborManager, uPA_Info;
 
 
 {$R *.DFM}
@@ -1160,62 +1172,30 @@ begin
                end;//if
              end // <<< TShowProbePrc
              );
-
-//  mProbeEin := nil;
-//  mProbe := TProbe.Create;
-//  try
-//    if not mProbe.LoadProbe(IntToStr(Msg.WParam),false)
-//    then begin
-//      LadisMessage(Format('Konnte PI "%s" nicht finden!',[IntToStr(Msg.WParam)]));
-//      exit;
-//    end;
-//
-//    for I := 0 to Screen.FormCount-1
-//    do begin
-//      if(Screen.Forms[i] is TProbeEin)
-//      and(TProbeEin(Screen.Forms[i]).prpPI_Nr = mProbe.GetPI)
-//      then begin
-//        mProbeEin := TProbeEin(Screen.Forms[i]);
-//        Screen.Forms[i].BringToFront;
-//      end; //if
-//    end;//for
-//
-//    if not Assigned(mProbeEin)
-//    then begin
-//      Application.CreateForm(TProbeEin,mProbeEin);
-//      mProbeEin.prpAuftragOhnePi := nil;
-//      mProbeEin.prpMsgWin := Handle;
-//      mProbeEin.Visible := false;
-//      mProbeEin.ParentHandle:= Handle;
-//      mProbeEin.Run(mProbe.LadisProbe.KundenNummer0,
-//                    mProbe.LadisProbe.PIDat,
-//                    mProbe.LadisProbe.PILfd,
-//                    mProbe.MonatJahr,
-//                    false // FProbenBegleitscheinScanModus
-//                    );
-//    end;//if
-//
-//    if (Msg.LParam > 0)
-//    and (Msg.LParam <= MaxPruefAuftrag)
-//    then begin
-//      for I := 0 to Screen.FormCount-1
-//      do begin
-//        if(Screen.Forms[i] is TPruefEinzel)
-//        and(TPruefEinzel(Screen.Forms[i]).prpPI_Nr = mProbe.GetPI)
-//        and(TPruefEinzel(Screen.Forms[i]).Ulfd = Msg.LParam)
-//        then begin
-//          Screen.Forms[i].BringToFront;
-//          exit;
-//        end; //if
-//      end;//for
-//
-//      mProbeEin.ErgebnisGrid.Row := Msg.LParam;
-//      mProbeEin.ErgebnisEingabeButton.Click;
-//    end;//if
-//  finally
-//    mProbe.Free;
-//  end;
 end;
+
+procedure TMain.OnPBfuerEineAnalyseDrucken(var Msg : TMessage);
+begin
+  if CheckZugriffT(61)=false
+  then exit;
+
+  ShowProbe (IntToStr(Msg.WParam),
+             Msg.LParam,
+             // TShowProbePrc
+             procedure(aProbe: TProbe; aProbeEin : TProbeEin; aUlfd: Integer)
+             var
+               i : integer;
+             begin
+               if (aUlfd > 0)
+               and (aUlfd <= MaxPruefAuftrag)
+               then begin
+                 aProbeEin.ErgebnisGrid.Row := aUlfd;
+                 aProbeEin.PbDruckButtonClick(aProbeEin.PbPdfDruckButton);
+               end;//if
+             end // <<< TShowProbePrc
+             );
+end;
+
 
 procedure TMain.DoCloseLadis(var Msg : TMessage);
 begin
@@ -1436,6 +1416,7 @@ begin
   mIniFile := TIniFile.Create(mFilePath);
   mCurrEnvironment := 'TestDB';
   try
+    prpDevMode := false;
 
     if not aInit
     then begin
@@ -1485,7 +1466,7 @@ begin
     then begin
       // Bei 'Release' mit der Echt-DB arbeiten
       FprpConnectionString01 := 'Provider=SQLOLEDB.1;Password=Winter2015!;Persist Security Info=True;User ID=ladis;Initial';
-      FprpConnectionString01 := FprpConnectionString01 + ' Catalog=LadisInSQL;Data Source=EDEUBREAPP003\SQLBRE03;Use Procedure for Prepare=1;Auto Translate=True;Packet Size=4096;Workstation ID=ESEBREPC041;Use Encryption for Data=False;Tag with column collation when possible=False';
+      FprpConnectionString01 := FprpConnectionString01 + ' Catalog=LadisInSQL;Data Source=10.135.50.43;Use Procedure for Prepare=1;Auto Translate=True;Packet Size=4096;Workstation ID=ESEBREPC041;Use Encryption for Data=False;Tag with column collation when possible=False';
       FprpConnectionString02 := FprpConnectionString01;
       prpDevMode := false;
     end
@@ -1496,6 +1477,7 @@ begin
       if mEntwicklungsIni
       then begin
         FprpConnectionString02 := mIniFile.ReadString('TestDB','ConnectionString', '');
+        FprpConnectionString02 := 'Provider=SQLOLEDB.1;Integrated Security=SSPI;Persist Security Info=False;User ID="";Initial Catalog=LadisInSQL;Data Source=EDEUBREL0040\SQLEXPRESS;Initial File Name="";Server SPN="";Authentication="";Access Token="";';
         mServer := JclStrings.StrAfter('Data Source=',FprpConnectionString02);
         mServer := JclStrings.StrBefore(';',mServer);
         mDB := JclStrings.StrAfter('Initial Catalog=',FprpConnectionString02);
@@ -1581,12 +1563,11 @@ begin
     if not mEntwicklungsIni
     then FprpConnectionString02 := FprpConnectionString02 + ';Tag with column collation when possible=False';
 
-    tmpIniKey := Trim(mIniFile.ReadString(mCurrEnvironment,'DevelopingMode', ''));
-    prpDevMode := tmpIniKey = 'true';
+//    tmpIniKey := Trim(mIniFile.ReadString(mCurrEnvironment,'DevelopingMode', ''));
+//    prpDevMode := tmpIniKey = 'true';
 
 
     if not Assigned(DataDB)
-    // then Application.CreateForm(TDataDB,DataDB);
     then DataDB :=  TDataDB.Create(self);
 
     if not Assigned(gMethodenManager)
@@ -2350,6 +2331,11 @@ begin
      (not PAKET_INIT) and
      (not SENDTAGPINACHDB) then
     CheckReorganisierung;
+end;
+
+procedure TMain.RGAnlagesimulieren1Click(Sender: TObject);
+begin
+  TLafaktuManager.StaticDoRechnungPA;
 end;
 
 procedure TMain.Run;
@@ -8389,6 +8375,11 @@ end;
 
 //
 //XF 20.04.2016 - Beginn
+procedure TMain.FaktuDaten1Click(Sender: TObject);
+begin
+  TLafaktuManager.StaticDoFaktuSaetze;
+end;
+
 procedure TMain.FaktuDatenBerichtigenClick(Sender: TObject);
 var paNr, KuNr : integer;
     st, paDatum : string;
@@ -10588,7 +10579,7 @@ begin
 //                                   2020,yearof(now),
 //                                   true // Mit Info
 //                                   );
-//    TLafaktuManager.StaticShowBelege(CurrentConString);
+//    TLafaktuManager.StaticShowBelege();
 
 
 end;
@@ -12005,6 +11996,149 @@ begin
   if ArchivMJ <> 0 then CloseArchiv;
 
 end;
+procedure TMain.PApruefenClick(Sender: TObject);
+var mAktuellePaNr,i,j,h,mVonPaNr,mBisPaNr,sn,control : integer;
+    b : boolean;
+    mj : TMonatJahr;
+    st : string;
+    Stl : TStringlist;
+    ms : TMemorystream;
+    PiSatz : ProbenType;
+    KuSatz : KundenType;
+    FaktuSatz : FaktuType;
+    mResult: TStringlist;
+    //PruefArr : PPruefArrayType;
+begin
+  Stl:=TStringlist.Create;
+  mResult:= TStringlist.Create;
+  try
+    st:= InputBox('PA-Nummern prüfen','Geben Sie die Nummer ein, ab der geprüft werden soll:','390000');
+
+    if Lefts(st,cxPAl)=cxPA
+    then Delete(st,1,cxPAl);
+
+    mVonPaNr:=Vali(st);
+    if mVonPaNr<=0
+    then exit;
+
+    st:= InputBox('PA-Nummern prüfen','Geben Sie die Nummer ein, bis zu der geprüft werden soll:','396000');
+
+    if Lefts(st,cxPAl)=cxPA
+    then Delete(st,1,cxPAl);
+
+    mBisPaNr:=Vali(st);
+    if mBisPaNr<=0
+    then exit;
+
+
+    for mAktuellePaNr := mVonPaNr to mBisPaNr
+    do begin
+      stl.Clear;
+
+      j:=FaktuVz.ReadInt(mAktuellePaNr);
+      if j=0
+      then begin
+        mResult.Add(Format('Die Nr. %d existiert nicht.',[mAktuellePaNr]));
+        continue;
+      end;
+
+      fSeek(fFaktu,j);
+      fRead(fFaktu,FaktuSatz);
+      GetKunde(FaktuSatz.KuNr,KuSatz);
+      mResult.Add(Format('Die Nr. %d gehört zum Kunden %d %s und wurde am %s erstellt',[mAktuellePaNr, FaktuSatz.KuNr, Strip(KuSatz.KKuerzel), DatumStri(FaktuSatz.PiDat)]));
+      Cursor:=crHourglass;
+      Application.ProcessMessages;
+    //New(PruefArr);
+    //Clear(PruefArr^,Sizeof(PruefArr^));
+      ms:=TMemoryStream.Create;
+      try
+        st:=GetProbenKey(FaktuSatz.KuNr,FaktuSatz.PiDat,0);    // 8+6+4
+        ProbenVz.GetTeilSatznrListe(st,8+6,ms);
+        for h:=0 to (ms.Size div 4)-1 do
+          begin
+            ms.Position:=h*4;
+            ms.Read(sn,4);
+            LoadProbe(sn,PiSatz);
+            b:=false;
+            for i:=1 to MaxPruefAuftrag do
+              if PiSatz.PruefAuftrag[i].PaNr=mAktuellePaNr then b:=true;
+            if b
+              then Stl.Add('000:'+Stri(sn));    // ist dabei, lfd. Daten
+          end;
+        mj:=GetMjAusDat(FaktuSatz.PiDat);
+        OpenArchiv(mj);
+        ArProbenVz.GetTeilSatznrListe(st,8+6,ms);
+        for h:=0 to (ms.Size div 4)-1 do
+          begin
+            ms.Position:=h*4;
+            ms.Read(sn,4);
+            LoadArProbe(sn,PiSatz);
+            b:=false;
+            for i:=1 to MaxPruefAuftrag do
+              if PiSatz.PruefAuftrag[i].PaNr=mAktuellePaNr then b:=true;
+            if b
+              then Stl.Add(Rights('000'+Stri(mj),3)+':'+Stri(sn));    // ist dabei, Archiv
+          end;
+      finally
+        ms.Free;
+        Cursor:=crDefault;
+      end;
+
+//      mResult.AddStrings(stl);
+//      mResult.Add(Format('Nummer %d gefunden',[mAktuellePaNr]));
+      mResult.Add(Format('Es wurden %d %s-Datensätze gefunden.',[Stl.Count,cxPI]));
+      for i:=0 to Min(10,Stl.Count-1) do
+        begin
+          st:=Stl[i];
+          mj:=Vali(Copy(st,1,3));
+          sn:=Vali(Copy(st,5,6));
+          if mj=0
+            then LoadProbe(sn,PiSatz)
+            else
+              begin
+                OpenArchiv(mj);
+                LoadArProbe(sn,PiSatz);
+              end;
+          mResult.Add('  '+cxPI+GetPiKey(PiSatz.PiDat,PiSatz.PiLfd)+'  '+Strip(PiSatz.Produkt)+' '+Strip(PiSatz.Charge1));
+        end;
+        mResult.Add('');
+//      WinSet(gx('2667:Sollen sie geöffnet werden ?'));
+//      if Stl.Count=0
+//        then begin ZurInfo(gx('2668:Es ist kein Datensatz zu finden.')); control:=1; end
+//        else
+
+//      if Stl.Count=1
+//        then control:=0                 // nicht fragen, öffnen
+//        else WinShowIcon(3,3,control);  // bei mehr als 1 abfragen
+//
+//      if control=0
+//        then
+//          for i:=0 to Min(20,Stl.Count-1) do
+//            begin
+//              st:=Stl[i];
+//              mj:=Vali(Copy(st,1,3));
+//              sn:=Vali(Copy(st,5,6));
+//              if mj=0
+//                then LoadProbe(sn,PiSatz)
+//                else
+//                  begin
+//                    OpenArchiv(mj);
+//                    LoadArProbe(sn,PiSatz);
+//                  end;
+//  //            SatzEingabe(PiSatz.Kundennummer0,PiSatz.PiDat,PiSatz.PiLfd,mj); // je nach Abschluss lfd oder Archiv
+//            end;
+    end;//for
+
+    if (mResult.Count > 0)
+    then mResult.SaveToFile('PA-Pruefen.txt');
+  finally
+    Stl.Free;
+    mResult.Free;
+
+    LadisMessage(['PA-prüfen beendet','Ergebnis ist in "PA-Pruefen.txt"']);
+  end;
+end;
+
 //MD 12.03.2013 Ende
 
 
@@ -12121,6 +12255,11 @@ begin
   i:=(Sender as TMenuItem).Tag;
   Application.CreateForm(TWertParameterAuswahl,Prg);
   Prg.Run(i);
+end;
+
+procedure TMain.MehrerePANummerndern1Click(Sender: TObject);
+begin
+  TProbeManager.StaticDoPA_Nachtragen;
 end;
 
 procedure TMain.MehrerePB_NummerNachtragen();
@@ -12719,6 +12858,11 @@ begin
 
   until false;
 end;
+procedure TMain.PIpruefenClick(Sender: TObject);
+begin
+  TPA_InfoForm.Create(Application).Show;
+end;
+
 //XF 22.09.2016 -- Ende
 //
 
