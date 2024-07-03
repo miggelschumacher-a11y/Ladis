@@ -85,9 +85,8 @@ unit Auswert;
 interface
 
 uses Forms, Classes, StdCtrls, ComCtrls, Windows, Graphics, Controls, StrUtils,
-  System.TypInfo,
-  Typen, Sonstig, Druck1, Calls, MVz, XMLDoc, XMLIntf, RegularExpressionsCore,
-  Inifiles, uPDF,
+  System.TypInfo, Typen, Sonstig, Druck1, Calls, MVz, XMLDoc, XMLIntf, RegularExpressionsCore,
+  Inifiles, uPDF, uProbenAnalyse,
   dFTP, uHeristo, dHeristo, uAnHeristo, uPruefParaConst, uExportParameter;
 
 // uses Forms,Classes,StdCtrls,ComCtrls, Graphics, Sonstig, Druck1, Calls, MVz;
@@ -173,8 +172,7 @@ uses Messages, SysUtils, FileCtrl, Dialogs, Math, dC13,
   uPruefPara, uPruefsatz, uAnalyse, uKunde, uDocuwareTyp, uDocuware,
   uDocuwarePara, uZusatzInfo, uNummernliste, uKundeEx, uAnalysenManager,
   uProbe, uException, uMesswertExDB, uMesswertEx, uAnalyseDB, JclStrings,
-  dKonfig,
-  dMethode, uMethode, uMethodenManager, uPbVersandManager, uPbVersandDB,
+  dKonfig,dMethode, uMethode, uMethodenManager, uPbVersandManager, uPbVersandDB,
   uPruefsatzPara, uParameterDB,
   PDFCreator_TLB, dDB, uConvertDatum, uExport, uExportCSV, dSyncDB,
   uHoneytraceManager;
@@ -3723,33 +3721,7 @@ var
         aParaList.AddObject(Warr[i].Para1, mParaZeile)
     end; // for
   end;
-// ----------
-  procedure DoHoneytraceExport(aHoneytraceExportParameterList: TExportParameterList;
-                               aHoneytraceExport: TExportKategorie;
-                               aKundePI: TStringList);
-  var
-    i: Integer;
-  begin
-    if (aHoneytraceExport in [TExportKategorie.EineDateiProPB,TExportKategorie.AllePBinEineDatei])
-    and (aHoneytraceExportParameterList.Count > 0) then
-    begin
-      if (aHoneytraceExport = TExportKategorie.EineDateiProPB)
-      then TExportHoneytrace.StaticDoExport(aHoneytraceExportParameterList,TExportKategorie.EineDateiProPB)
-      else begin
-        for i := 0 to Screen.FormCount - 1
-        do begin
-          // Es muss gewartet werden, bis die Nachricht verarbeitet worden ist.
-          // Daher SendMessage verwenden!
-          // MS 05.06.2024
-          // Das Ziel von SendMessage ist "probe2.pas", denn dort läuft die Schleife,
-          // die die Routine, in der wir uns hier befinden, aufruft.
-          // Die Empfangs-Methode in "probe2.pas" sammelt die Daten.
-          SendMessage(Screen.Forms[i].Handle, cHoneytraceExport, Integer(aHoneytraceExportParameterList), Integer(aKundePI));
-        end;
-      end; // if
-    end; // if
-  end;
-// ----------
+  // ----------
   procedure DoPolleCSV(aQuelle: TExportParameterList;
                        aKundePI: TStringList);
   var
@@ -3838,7 +3810,15 @@ var
   mHoneytraceExport, mCsvExport: TExportKategorie;
   mPolleCSV: Boolean;
   mKundePI: TStringlist;
+  mFreeProbenAnalysenListe: Boolean;
 begin
+  if not Assigned(Drucker.ProbenAnalysenListePtr)
+  then begin
+    mFreeProbenAnalysenListe := true;
+    Drucker.ProbenAnalysenListePtr := TProbenAnalysenListe.Create;
+  end
+  else mFreeProbenAnalysenListe := false;
+
   mOkNevis := false;
   mPBproPI_XML_Sammeln := false;
   mMerkSeite := aAktuelleSeite;
@@ -4049,7 +4029,6 @@ begin
         }
         mCsvExport := mKundeEx.CsvExport;
         mPolleCSV := mKundeEx.PolleCSV;
-        mHoneytraceExport := mKundeEx.HoneytraceExport;
 
         VerfahrenStl.Clear;
         PollenStl.Clear;
@@ -5687,30 +5666,29 @@ begin
           mExportParameter.PI := mPI64;
           mExportParameter.PB := mPB64;
           mExportParameter.PA := PSatz.PaNr;
-          mExportParameter.PbDatum := TConvertDatum.StaticIntDateToDateTimeStr
-            (PSatz.PbDat, TConvertDatum.TFormatLand.USA);
-          mExportParameter.AnalysisStart := DatumStri(PSatz.Beginn.Dat) + ' ' +
-            ZeitStri(PSatz.Beginn.Zeit);
-          mExportParameter.AnalysisEnd := DatumStri(PSatz.Ende.Dat) + ' ' +
-            ZeitStri(PSatz.Ende.Zeit);
+          mExportParameter.PbDatum := TConvertDatum.StaticIntDateToDateTimeStr(PSatz.PbDat, TConvertDatum.TFormatLand.USA);
+          mExportParameter.AnalysisStart := DatumStri(PSatz.Beginn.Dat) + ' ' + ZeitStri(PSatz.Beginn.Zeit);
+          mExportParameter.AnalysisEnd := DatumStri(PSatz.Ende.Dat) + ' ' + ZeitStri(PSatz.Ende.Zeit);
           mExportParameter.ClientOrder := Strip(PSatz.KundenAuftrag);
           mExportParameter.GesamtErgebnis := PSatz.GesamtErgebnis;
           mExportParameter.Produkt := Strip(Data.Produkt);
           mExportParameter.Anzahl := Strip(Data.Anzahl);
-          mExportParameter.LotNumber :=
-            Trim(Strip(Data.Charge1) + ' ' + Strip(Data.Charge2) + ' ' +
-            Strip(Data.Charge3));
+          mExportParameter.LotNumber := Trim(Strip(Data.Charge1) + ' ' + Strip(Data.Charge2) + ' ' + Strip(Data.Charge3));
           mExportParameter.KundeNr := KuSatz.Nummer;
           mExportParameter.KundeName := Strip(KuSatz.Firma);
           mExportParameter.Analyse := IntToStr(AnSatz.Nummer);
           mExportParameter.AnalysisDescripton := Strip(AnSatz.Oberbegriff);
+          mExportParameter.POA_Referenz := PSatz.POA;
         end; // for
 
+        //Drucker.ProbenAnalysenListe
         if (mExportParameterList.Count > 0)
         then begin
-          DoHoneytraceExport(mExportParameterList,
-                             mHoneytraceExport,
-                             mKundePI);
+          THoneytraceManager.StaticDoHoneytraceExport(mExportParameterList,
+                                                      mPI64,
+                                                      PSatz.ULfd,
+                                                      mKundePI,
+                                                      Drucker.ProbenAnalysenListePtr);
 
           if (mPolleCSV)
           then DoPolleCSV(mExportParameterList,
@@ -6152,6 +6130,9 @@ begin
     if Assigned(mExportParameterList) then
       mExportParameterList.Free;
 
+    if mFreeProbenAnalysenListe
+    then Drucker.ProbenAnalysenListePtr.Free;
+
     if Assigned(mSammelPB) then
     begin
       for i := 0 to mSammelPB.Count - 1 do
@@ -6249,6 +6230,7 @@ begin
   if AnSatz.WerteDarstellung = 5 then
   begin
     hDrucker := TDru.Create();
+    hDrucker.ProbenAnalysenListePtr := Drucker.ProbenAnalysenListePtr;
     hDrucker.POA_Liste.Assign(Drucker.POA_Liste);
     hDrucker.Reset(1);
     hDrucker.KundenIndex := Drucker.KundenIndex;
@@ -6296,6 +6278,7 @@ begin
   hDrucker := TDru.Create();
   if Assigned(Drucker) then
   begin
+    hDrucker.ProbenAnalysenListePtr := Drucker.ProbenAnalysenListePtr;
     hDrucker.POA_Liste.Assign(Drucker.POA_Liste);
     hDrucker.KundeNr := Drucker.KundeNr;
     hDrucker.KundenIndex := Drucker.KundenIndex;

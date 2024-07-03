@@ -19,7 +19,7 @@ interface
 uses
   Windows, Messages, SysUtils, Classes, Graphics, Controls, Forms, Dialogs,
   StdCtrls, ExtCtrls, Buttons, Typen, uPDF, uPoaPara, uDocuwareTyp, uWirkstoffProbenAnalyse,
-  uProbenAnalysePDF;
+  uProbenAnalysePDF, uProbenAnalyse;
 
 type
   TDru = class(TObject)
@@ -71,6 +71,7 @@ type
       fDocuwareTyp : TDocuwareTyp;
       fTitelAnalyse: string;
       fEinzelDruckPB: Boolean;
+      fProbenAnalysenListe: TProbenAnalysenListe;
   public
     { Public-Deklarationen }
     PrintPageNr : integer;
@@ -112,6 +113,8 @@ type
     // Bruker-Liste
     property EinzelDruckPB: Boolean read fEinzelDruckPB write fEinzelDruckPB;
     //
+    property ProbenAnalysenListePtr: TProbenAnalysenListe read fProbenAnalysenListe write fProbenAnalysenListe;
+
   end;
 
 

@@ -51,6 +51,9 @@ type
     mtProbenAnalyseNeuePA: TIntegerField;
     mtProbenAnalyseExists: TSmallintField;
     mtProbenAnalysePI: TLargeintField;
+    prcIU_ProbenAnalyse: TADOStoredProc;
+    qrProbenAnalyse: TADOQuery;
+    prcD_ProbenAnalyse: TADOStoredProc;
     procedure DataModuleCreate(Sender: TObject);
     procedure ConnectionBeforeConnect(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
@@ -63,9 +66,11 @@ type
     fSafePA_Detail_Where: TStringList;
     fSafePA_Master_Where: TStringList;
     fSafePA_MD_Where: TStringList;
+    fProbenAnalyseWhere: TStringList;
     function LadeDatenPA_Detail(aSafePAPIAnalyse_ID: integer; const aPI: string; aAnalyseNr, aUlfd, aSafePA_MasterID: Integer): Boolean;
     function LadeDatenPA_Master(aSafePA_ID, aPANr, aPAVersion, aKundenNummer: integer): Boolean;
     function LadeDatenPA_MD(aSafePA_ID, aPANr, aPAVersion, aKundenNummer, aSafePAPIAnalyse_ID: integer; const aPI: string; aAnalyseNr, aUlfd, aIsActive: Integer): Boolean;
+    function LadeProbenAnalyse(aID: Integer; aPI: int64; aUlfd: Integer): Boolean;
     function MakeSqlPA_Detail: string;
     function MakeSqlPA_Master: string;
     function MakeSqlPA_MD: string;
@@ -88,10 +93,14 @@ type
     procedure PrepSafePA_PaNr_Where;
     function MakePruefSql: string;
     procedure PrepPruefWherePbMitVersion;
+    procedure PrepProbenAnalyseWhereID;
+    procedure PrepProbenAnalyseWherePI;
+    procedure PrepProbenAnalyseWhereUlfd;
     procedure PrepPruefWherePA;
     procedure PrepPruefWherePI;
     procedure PrepPruefWhereUlfd;
     function LadePruef(const aPI: string; aUlfd: Integer; const aPbMitVersion: string; aPA_Nr: Integer): Boolean;
+    function MakeSqlProbenAnalyse: string;
   public
     procedure LoescheProbenDuplikate(aAbDatum: TDateTime; aAfterDelDup: TAfterDelDup = nil);
     procedure LoescheProbePruefauftragDuplikate(aAbDatum: TDateTime; aAfterDelDup: TAfterDelDup = nil);
@@ -102,6 +111,9 @@ type
     function LoeschePaNr_KundeNr(aPaNr, aKundeNr: Integer): Boolean;
     function Loesche_PKPAU(aPaNr, aKundeNr, aAnalyseart, aUlfd: Integer; const aPI: string): Boolean;
     procedure LoeschePA_ID(aID: Integer);
+    procedure LoescheProbenAnalyse(aID: Integer); overload;
+    procedure LoescheProbenAnalyse(aPI: int64); overload;
+    procedure LoescheProbenAnalyse(aPI: int64; aUlfd: Integer); overload;
     function LoeschePA_Nr(aPA_Nr: Integer): Boolean;
     function SetPA_AnalyseArt(aAnalyseart, aSafePAPIAnalyse_ID: Integer): Integer;
     function SetPA_Active(aIsActive, aSafePA_ID: Integer): Integer;
@@ -150,6 +162,16 @@ type
     Lade alle PA von PI bis PI aus PerformanceInfo-Tabelle
     }
     function LadePA(aVonPI: int64; aBisPI: int64 = 0): Boolean;
+    {{
+    Lade alle PA von PI bis PI aus PerformanceInfo-Tabelle
+    }
+    function LadeProbenAnalysePI(aPI: int64): Boolean;
+    {{
+    Lade alle PA von PI bis PI aus PerformanceInfo-Tabelle
+    }
+    function LadeProbenAnalysePI_Ulfd(aPI: int64; aUlfd: Integer): Boolean;
+    function IU_ProbenAnalyse(aPI: int64; aUlfd: Integer; aHoneytrace: Boolean; aID: Integer = 0): Integer;
+    procedure SetProbenAnalyseHoneytrace(aID: Integer; aHoneytrace: Boolean);
   end;
 
 implementation
@@ -170,6 +192,8 @@ end;
 
 procedure TProbeData.DataModuleCreate(Sender: TObject);
 begin
+  fPruefWhere := TStringList.Create();
+  fProbenAnalyseWhere := TStringList.Create();
   fSafePA_MD_Where := TStringlist.Create;
   fSafePA_Master_Where := TStringlist.Create;
   fSafePA_Detail_Where := TStringlist.Create;
@@ -182,12 +206,15 @@ begin
   prcD_SafePAPIAnalyse.Parameters.Refresh;
   prcD_Safe_PA_KundeNr.Parameters.Refresh;
   prcD_SafePAPIAnalyse_PKPAU.Parameters.Refresh;
+  prcD_ProbenAnalyse.Parameters.Refresh;
   mtPA_Nachtragen.CreateDataSet;
   mtProbenAnalyse.CreateDataset;
 end;
 
 procedure TProbeData.DataModuleDestroy(Sender: TObject);
 begin
+  fPruefWhere.Free;
+  fProbenAnalyseWhere.Free;
   fSafePA_Master_Where.Free;
   fSafePA_Detail_Where.Free;
   fSafePA_MD_Where.Free;
@@ -242,6 +269,22 @@ begin
   except
     on E: Exception
     do raise ELadisException.Create('TProbeData.FuelleMemtablePA'+#13+#10+E.Message);
+  end;
+end;
+
+function TProbeData.IU_ProbenAnalyse(aPI: int64; aUlfd: Integer; aHoneytrace: Boolean; aID: Integer = 0): Integer;
+begin
+  try
+    prcIU_ProbenAnalyse.Parameters.Refresh;
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@ID').Value := aID;
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@PI').Value := IntToStr(aPI);
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@Ulfd').Value := aUlfd;
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@Honeytrace').Value := Integer(aHoneytrace);
+    prcIU_ProbenAnalyse.ExecProc;
+    result := prcIU_ProbenAnalyse.Parameters.ParamByName('@ReturnID').Value;
+  except
+    on E: Exception
+    do raise ELadisException.Create('TProbeData.IU_ProbenAnalyse'+#13#10+E.Message);
   end;
 end;
 
@@ -688,6 +731,78 @@ begin
                                 );
 end;
 
+function TProbeData.LadeProbenAnalyse(aID: Integer; aPI: int64; aUlfd: Integer): Boolean;
+var
+  mPara : TParameter;
+begin
+  result := false;
+  try
+    qrProbenAnalyse.Close;
+    qrProbenAnalyse.Sql.Clear;
+    qrProbenAnalyse.Sql.Text := MakeSqlProbenAnalyse;
+    qrProbenAnalyse.Sql.Add('where 1=1');
+    qrProbenAnalyse.Sql.AddStrings(fProbenAnalyseWhere);
+    qrProbenAnalyse.Prepared := true;
+
+    mPara := qrProbenAnalyse.Parameters.FindParam('ID');
+    if (mPara <> nil) then
+    begin
+      mPara.Direction := TParameterDirection.pdInput;
+      mPara.DataType := TFieldType.ftInteger;
+      mPara.Value := aID;
+    end;
+
+    mPara := qrProbenAnalyse.Parameters.FindParam('PI');
+    if (mPara <> nil) then
+    begin
+      mPara.Direction := TParameterDirection.pdInput;
+      mPara.DataType := TFieldType.ftLargeint;
+      mPara.Value := aPI;
+    end;
+
+    mPara := qrProbenAnalyse.Parameters.FindParam('Ulfd');
+    if (mPara <> nil) then
+    begin
+      mPara.Direction := TParameterDirection.pdInput;
+      mPara.DataType := TFieldType.ftInteger;
+      mPara.Value := aUlfd;
+    end;
+
+//      LadisSaveToFile(qrPA_MD.SQL);
+    qrProbenAnalyse.Open;
+    result := not qrProbenAnalyse.IsEmpty;
+  except
+    on E : Exception
+    do raise Exception.CreateFmt('TPobeDaten.LadeDatenProbenAnalyse'+#13#10+'%s',[E.Message]);
+  end;
+end;
+
+{{
+Lade alle PA von PI bis PI aus PerformanceInfo-Tabelle
+}
+function TProbeData.LadeProbenAnalysePI(aPI: int64): Boolean;
+begin
+  fProbenAnalyseWhere.Clear;
+  PrepProbenAnalyseWherePI;
+  result := LadeProbenAnalyse( 0, // ID - wird hier nicht verwendet
+                               aPI,
+                               0 // Ulfd - wird hier nicht verwendet
+                               );
+end;
+
+{{
+Lade alle PA von PI bis PI aus PerformanceInfo-Tabelle
+}
+function TProbeData.LadeProbenAnalysePI_Ulfd(aPI: int64; aUlfd: Integer): Boolean;
+begin
+  fProbenAnalyseWhere.Clear;
+  PrepProbenAnalyseWherePI;
+  PrepProbenAnalyseWhereUlfd;
+  result := LadeProbenAnalyse( 0, // ID - wird hier nicht verwendet
+                               aPI,
+                               aUlfd);
+end;
+
 function TProbeData.LadeProbenDupAllRows(aAbDatum: TDateTime; aQuery: TAdOQuery = nil): Boolean;
 var
   mQueryPtr: TADOQuery;
@@ -911,6 +1026,43 @@ begin
   end;
 end;
 
+procedure TProbeData.LoescheProbenAnalyse(aID: Integer);
+begin
+  try
+    prcD_ProbenAnalyse.Parameters.Refresh;
+    prcD_ProbenAnalyse.Parameters.ParamByName('@ID').Value := aID;
+    prcD_ProbenAnalyse.ExecProc;
+  except
+    on E: Exception
+    do raise ELadisException.Create('TProbeData.LoescheProbenAnalyse(aID: Integer)'+#13#10+E.Message);
+  end;
+end;
+
+procedure TProbeData.LoescheProbenAnalyse(aPI: int64);
+begin
+  try
+    prcD_ProbenAnalyse.Parameters.Refresh;
+    prcD_ProbenAnalyse.Parameters.ParamByName('@PI').Value := IntToStr(aPI);
+    prcD_ProbenAnalyse.ExecProc;
+  except
+    on E: Exception
+    do raise ELadisException.Create('TProbeData.LoescheProbenAnalyse(aPI: int64)'+#13#10+E.Message);
+  end;
+end;
+
+procedure TProbeData.LoescheProbenAnalyse(aPI: int64; aUlfd: Integer);
+begin
+  try
+    prcD_ProbenAnalyse.Parameters.Refresh;
+    prcD_ProbenAnalyse.Parameters.ParamByName('@PI').Value := IntToStr(aPI);
+    prcD_ProbenAnalyse.Parameters.ParamByName('@Ulfd').Value := aUlfd;
+    prcD_ProbenAnalyse.ExecProc;
+  except
+    on E: Exception
+    do raise ELadisException.Create('TProbeData.LoescheProbenAnalyse(aPI: int64; aUlfd: Integer)'+#13#10+E.Message);
+  end;
+end;
+
 procedure TProbeData.LoescheProbenDuplikate(aAbDatum: TDateTime; aAfterDelDup: TAfterDelDup = nil);
 begin
   try
@@ -1106,6 +1258,24 @@ begin
   end;
 end;
 
+function TProbeData.MakeSqlProbenAnalyse: string;
+var
+  mSql: TStringList;
+begin
+  mSql := TStringList.Create();
+  try
+    mSql.Add('SELECT');
+    mSql.Add(' ID');
+    mSql.Add(',PI');
+    mSql.Add(',Ulfd');
+    mSql.Add(',Honeytrace');
+    mSql.Add('FROM ProbenAnalyse');
+    result := mSql.Text;
+  finally
+    mSql.Free;
+  end;
+end;
+
 procedure TProbeData.mtPANewRecord(DataSet: TDataSet);
 begin
   Dataset['Exists'] := 1;
@@ -1134,8 +1304,23 @@ var
 begin
   s := StrKeepChars(Sender.AsString, cZiffern);
   TryStrToInt64(s,mPB64);
-  if (mPB64 = 0)  
+  if (mPB64 = 0)
   then Text := ''
+end;
+
+procedure TProbeData.PrepProbenAnalyseWhereID;
+begin
+  fProbenAnalyseWhere.Add('and ID = :ID');
+end;
+
+procedure TProbeData.PrepProbenAnalyseWherePI;
+begin
+  fProbenAnalyseWhere.Add('and PI = :PI');
+end;
+
+procedure TProbeData.PrepProbenAnalyseWhereUlfd;
+begin
+  fProbenAnalyseWhere.Add('and Ulfd = :Ulfd');
 end;
 
 procedure TProbeData.PrepPruefWherePA;
@@ -1401,6 +1586,19 @@ begin
   end;
 end;
 
+procedure TProbeData.SetProbenAnalyseHoneytrace(aID: Integer; aHoneytrace: Boolean);
+begin
+  try
+    prcIU_ProbenAnalyse.Parameters.Refresh;
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@ID').Value := aID;
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@Honeytrace').Value := aHoneytrace;
+    prcIU_ProbenAnalyse.ExecProc;
+  except
+    on E: Exception
+    do raise ELadisException.Create('TProbeData.SetVersionsNrPA'+#13#10+E.Message);
+  end;
+end;
+
 procedure TProbeData.SetVersionsNrPA(aSafePA_ID, aVersionsNr, aPA_Nr: integer);
 begin
   try
@@ -1468,6 +1666,18 @@ end;
 
 
 end.
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

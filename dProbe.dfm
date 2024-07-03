@@ -284,4 +284,24 @@ object ProbeData: TProbeData
     Left = 656
     Top = 24
   end
+  object prcIU_ProbenAnalyse: TADOStoredProc
+    Connection = Connection
+    ProcedureName = 'IU_ProbenAnalyse'
+    Parameters = <>
+    Left = 320
+    Top = 392
+  end
+  object qrProbenAnalyse: TADOQuery
+    Connection = Connection
+    Parameters = <>
+    Left = 216
+    Top = 392
+  end
+  object prcD_ProbenAnalyse: TADOStoredProc
+    Connection = Connection
+    ProcedureName = 'D_ProbenAnalyse'
+    Parameters = <>
+    Left = 432
+    Top = 392
+  end
 end

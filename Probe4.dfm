@@ -705,7 +705,7 @@ object PruefEinzel: TPruefEinzel
     TabOrder = 6
   end
   object UAuftragNehmer: TComboBox
-    Left = 137
+    Left = 141
     Top = 405
     Width = 136
     Height = 21

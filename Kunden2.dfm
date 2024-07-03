@@ -38,8 +38,6 @@ object KundenStamm: TKundenStamm
     TabOrder = 0
     object TabAdresse: TTabSheet
       Caption = 'Adresse'
-      ExplicitLeft = 28
-      ExplicitTop = 53
       object Label1: TLabel
         Left = 8
         Top = 68
@@ -487,7 +485,6 @@ object KundenStamm: TKundenStamm
         TabOrder = 31
         ValueChecked = '1'
         ValueUnchecked = '0'
-        Visible = False
       end
       object JvDBCheckBox4: TJvDBCheckBox
         Left = 912

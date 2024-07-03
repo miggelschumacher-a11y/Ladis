@@ -49,6 +49,7 @@ type
     class procedure StaticFuellReportRequestList(aNameList: TStrings); overload; static;
     class procedure StaticFuellReportRequestList(aNameList, aValueList: TStrings); overload; static;
     function IU_Kunde_V(aKundeNr: Integer; const aAngelegtVon: string; aAngelegtAm: TDateTime; aAutoUnterschriftPB, aWirkstoffeInPB, aZusatzInfoWeglassen, aKompletterAuftragInPB, aAnalyseNameInPbDateiname, aCsvExport: Integer; aID: Integer = 0): Integer;
+    function isHoneytrace(aNummer: Integer): Boolean;
     property AnalyseNameInPBDateiname: Boolean read GetAnalyseNameInPBDateiname;
     property ExportEigeneFeldnamen: Boolean read GetExportEigeneFeldnamen;
     property CsvExport: TExportKategorie read GetCsvExport;
@@ -134,6 +135,13 @@ begin
   fKundeSelectSql.Add(',PolleCSV');
   fKundeSelectSql.Add('FROM Kunde_V');
   fKundeSelectSql.Add('where 1=1');
+end;
+
+function TKundeEx.isHoneytrace(aNummer: Integer): Boolean;
+begin
+  if LadeKundeNr(aNummer)
+  then result := (fKundeSelectQuery.FieldByName('Honeytrace').AsInteger = 1)
+  else result := false;
 end;
 
 function TKundeEx.IU_Kunde_V(aKundeNr: Integer; const aAngelegtVon: string; aAngelegtAm: TDateTime; aAutoUnterschriftPB, aWirkstoffeInPB, aZusatzInfoWeglassen, aKompletterAuftragInPB, aAnalyseNameInPbDateiname, aCsvExport: Integer; aID: Integer = 0): Integer;

@@ -1416,6 +1416,7 @@ begin
   mIniFile := TIniFile.Create(mFilePath);
   mCurrEnvironment := 'TestDB';
   try
+    prpDevMode := false;
 
     if not aInit
     then begin
@@ -1476,6 +1477,7 @@ begin
       if mEntwicklungsIni
       then begin
         FprpConnectionString02 := mIniFile.ReadString('TestDB','ConnectionString', '');
+        FprpConnectionString02 := 'Provider=SQLOLEDB.1;Integrated Security=SSPI;Persist Security Info=False;User ID="";Initial Catalog=LadisInSQL;Data Source=EDEUBREL0040\SQLEXPRESS;Initial File Name="";Server SPN="";Authentication="";Access Token="";';
         mServer := JclStrings.StrAfter('Data Source=',FprpConnectionString02);
         mServer := JclStrings.StrBefore(';',mServer);
         mDB := JclStrings.StrAfter('Initial Catalog=',FprpConnectionString02);
@@ -1561,12 +1563,11 @@ begin
     if not mEntwicklungsIni
     then FprpConnectionString02 := FprpConnectionString02 + ';Tag with column collation when possible=False';
 
-    tmpIniKey := Trim(mIniFile.ReadString(mCurrEnvironment,'DevelopingMode', ''));
-    prpDevMode := tmpIniKey = 'true';
+//    tmpIniKey := Trim(mIniFile.ReadString(mCurrEnvironment,'DevelopingMode', ''));
+//    prpDevMode := tmpIniKey = 'true';
 
 
     if not Assigned(DataDB)
-    // then Application.CreateForm(TDataDB,DataDB);
     then DataDB :=  TDataDB.Create(self);
 
     if not Assigned(gMethodenManager)
