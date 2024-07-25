@@ -3810,7 +3810,15 @@ var
   mHoneytraceExport, mCsvExport: TExportKategorie;
   mPolleCSV: Boolean;
   mKundePI: TStringlist;
+  mFreeProbenAnalysenListe: Boolean;
 begin
+  if not Assigned(Drucker.ProbenAnalysenListePtr)
+  then begin
+    mFreeProbenAnalysenListe := true;
+    Drucker.ProbenAnalysenListePtr := TProbenAnalysenListe.Create;
+  end
+  else mFreeProbenAnalysenListe := false;
+
   mOkNevis := false;
   mPBproPI_XML_Sammeln := false;
   mMerkSeite := aAktuelleSeite;
@@ -6121,6 +6129,9 @@ begin
 
     if Assigned(mExportParameterList) then
       mExportParameterList.Free;
+
+    if mFreeProbenAnalysenListe
+    then Drucker.ProbenAnalysenListePtr.Free;
 
     if Assigned(mSammelPB) then
     begin
