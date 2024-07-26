@@ -617,7 +617,7 @@ begin
     aPA_ProbenanalysenListe.FindPK(aPaNr,
                                    aKundeNr,
                                    mPaKundeListe,
-                                   true // ist schon sortiert -> Sort_PA_PI_KundeNr_AnalyseNr
+                                   true // ist schon sortiert
                                    );
 
     // Lade Daten mit der PA-Nr und der Kunden-Nr
@@ -659,9 +659,11 @@ begin
                                                                    mProbenAnalysePtr.PA_Bemerkung,
                                                                    mProbenAnalysePtr.ULfd,
                                                                    mAnalyseNr);
-          SetDB_ID(IProbenAnalysePA(mPaKundeListe[i]), mSafePAPIAnalyse_ID);
+          SetDB_ID(IProbenAnalysePA(mPaKundeListe[i]),
+                   mSafePAPIAnalyse_ID);
         end
-        else SetDB_ID(IProbenAnalysePA(mPaKundeListe[i]), fProbeData.qrPA_Detail.FieldByName('SafePAPIAnalyse_ID').AsInteger);
+        else SetDB_ID(IProbenAnalysePA(mPaKundeListe[i]),
+                      fProbeData.qrPA_Detail.FieldByName('SafePAPIAnalyse_ID').AsInteger);
       end;//for
     end else if(aPaNr > 0)
     then begin
@@ -953,7 +955,6 @@ var
   mPiNr: string;
   mPaListe: TStringlist;
 begin
-{ TODO : TProbeManager.DoProbenAnalysenPA }
   mPaListe:= TStringlist.Create;
   try
     mPaListe.Sorted := true;
@@ -1031,7 +1032,7 @@ begin
       mProbenAnalysePA_Ptr := TProbenAnalysePA(aPA_ProbenanalysenListe[i]);
 
       if((mProbenAnalysePA_Ptr.PA <= 0)
-      // Ist evtl nicht gesetzt. Siehe weiter oben
+      // Ist evtl. nicht gesetzt.
       or (mProbenAnalysePA_Ptr.SafePA_ID <= 0))
       then Continue;
 
@@ -1045,6 +1046,7 @@ begin
                                                    cAktiv]),
                                        []))
       then begin
+        // Detail neu anlegen
         mProbenAnalysePA_Ptr.SafePAPIAnalyse_ID := fProbeData.SpeicherPA_PI_Analyse(mProbenAnalysePA_Ptr.SafePA_ID,
                                                                                     IntToStr(mProbenAnalysePA_Ptr.PI),
                                                                                     mProbenAnalysePA_Ptr.PIPABemerkung,

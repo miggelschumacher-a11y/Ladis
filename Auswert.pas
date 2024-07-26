@@ -2315,7 +2315,9 @@ var
     LSatz: KundenType; // MD 01.11.2011
     mPB_KundeNr: Integer;
     mSprache: TSprache;
+    mAdresse2: string;
   begin
+    mAdresse2 := '';
     if (Sprache = 1) then
       mSprache := TSprache.Englisch
     else
@@ -2397,9 +2399,9 @@ var
             mFirma := Strip(KuSatz.Berichtadresse.Firma);
             mKundeZusatz := Strip(KuSatz.Berichtadresse.ZuSatz);
             pss := Strip(KuSatz.Berichtadresse.Strasse);
+            mAdresse2 := Strip(KuSatz.Berichtadresse.Zusatz);
             psl := Strip(KuSatz.BeLand);
-            pso := Strip(Strip(KuSatz.Berichtadresse.Plz) + ' ' +
-              Strip(KuSatz.Berichtadresse.Ort));
+            pso := Strip(Strip(KuSatz.Berichtadresse.Plz) + ' ' + Strip(KuSatz.Berichtadresse.Ort));
           end;
 
           if Length(mKundeZusatz) = 0 then
@@ -2482,7 +2484,7 @@ var
           xmlClientId := IntToStr(KuSatz.Nummer);
           xmlClientName := mFirma;
           xmlClientAddress1 := mKundeZusatz;
-          xmlClientAddress2 := pss;
+          xmlClientAddress2 := mAdresse2;
           xmlClientStreet := pss;
           position := AnsiPos(' ', pso);
           xmlClientPostalCode := Copy(pso, 1, position - 1);
@@ -12357,8 +12359,10 @@ var
     r: real;
     Stl: TStringList;
     ZuSatz: ZusatzTextType;
-    LSatz: KundenType; // MD 01.11.2011
-  begin { Anfangsteil }
+    LSatz: KundenType;
+    mAdresse2: string;
+  begin
+    mAdresse2 := ''; { Anfangsteil }
     with Drucker do
     begin
       StartPage(2, WFix.DruckerOffset[DruckerNummer].x,
@@ -12405,9 +12409,9 @@ var
         psf := Strip(KuSatz.Berichtadresse.Firma);
         psz := Strip(KuSatz.Berichtadresse.ZuSatz);
         pss := Strip(KuSatz.Berichtadresse.Strasse);
+        mAdresse2 := Strip(KuSatz.Berichtadresse.Zusatz);
         psl := Strip(KuSatz.BeLand);
-        pso := Strip(Strip(KuSatz.Berichtadresse.Plz) + ' ' +
-          Strip(KuSatz.Berichtadresse.Ort));
+        pso := Strip(Strip(KuSatz.Berichtadresse.Plz) + ' ' + Strip(KuSatz.Berichtadresse.Ort));
       end;
       if Length(psz) = 0 then
       begin
