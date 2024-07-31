@@ -69,7 +69,7 @@ type
     fSafePA_MD_Where: TStringList;
     fProbenAnalyseWhere: TStringList;
     function LadeDatenPA_Detail(aSafePAPIAnalyse_ID: integer; const aPI: string; aAnalyseNr, aUlfd, aSafePA_MasterID: Integer): Boolean;
-    function LadeDatenPA_Master(aSafePA_ID, aPANr, aPAVersion, aKundenNummer: integer): Boolean;
+    function LadeDatenPA_Master(aSafePA_ID, aPANr, aPAVersion, aKundenNummer, aIsActive: integer): Boolean;
     function LadeDatenPA_MD(aSafePA_ID, aPANr, aPAVersion, aKundenNummer, aSafePAPIAnalyse_ID: integer; const aPI: string; aAnalyseNr, aUlfd, aIsActive: Integer): Boolean;
     function LadeProbenAnalyse(aID: Integer; aPI: int64; aUlfd: Integer): Boolean;
     function MakeSqlPA_Detail: string;
@@ -82,6 +82,7 @@ type
     procedure PrepSafePA_Detail_PI;
     procedure PrepSafePA_MD_PI;
     procedure PrepSafePA_Detail_Ulfd;
+    procedure PrepSafePA_IsActive;
     procedure PrepSafePA_MD_IsActive;
     procedure PrepSafePA_MD_Ulfd;
     procedure PrepSafePA_ID_Where;
@@ -134,7 +135,7 @@ type
     procedure LoeschePA_PAPI_AnalyseID(aSafePAPIAnalyse_ID: Integer);
     procedure LoeschePA_PAPI_SafePA_ID(aSafePA_ID: integer);
     function SpeicherPA_PI_Analyse(aSafePA_ID: integer; const aPI, aPI_PA_Bemerkung: string; aUlfd, aAnalyseart: Integer; aSafePAPIAnalyse_ID: Integer = 0): Integer;
-    function LadePA_PaNr(aPaNr: integer): Boolean;
+    function LadePA_PaNr_isActive(aPaNr, aIsActive: integer): Boolean;
     function LadePA_Detail_SafePAPIAnalyse_ID(aSafePAPIAnalyse_ID: integer): Boolean;
     function LadePA_MD_SafePAPIAnalyse_ID(aSafePAPIAnalyse_ID: integer): Boolean;
     function LadePA_Detail_SafePA_ID(aSafePA_ID: integer): Boolean;
@@ -369,7 +370,7 @@ begin
   end;
 end;
 
-function TProbeData.LadeDatenPA_Master(aSafePA_ID, aPANr, aPAVersion, aKundenNummer: integer): Boolean;
+function TProbeData.LadeDatenPA_Master(aSafePA_ID, aPANr, aPAVersion, aKundenNummer, aIsActive: integer): Boolean;
 var
   mPara : TParameter;
   I: Integer;
@@ -414,6 +415,14 @@ begin
       mPara.Direction := TParameterDirection.pdInput;
       mPara.DataType := TFieldType.ftInteger;
       mPara.Value := aPAVersion;
+    end;
+
+    mPara := qrPA_Master.Parameters.FindParam('isActive');
+    if (mPara <> nil) then
+    begin
+      mPara.Direction := TParameterDirection.pdInput;
+      mPara.DataType := TFieldType.ftInteger;
+      mPara.Value := aIsActive;
     end;
 
 //      LadisSaveToFile(qrPA.SQL);
@@ -591,7 +600,8 @@ begin
   result := LadeDatenPA_Master( aSafePA_ID,
                                 0, // aPaNr - wird hier nicht verwendet
                                 0, // aPAVersion - wird hier nicht verwendet
-                                0  // aKundenNummer - wird hier nicht verwendet
+                                0, // aKundenNummer - wird hier nicht verwendet
+                                0  // aIsActive - wird hier nicht verwendet
                                 );
 end;
 
@@ -711,15 +721,29 @@ begin
                            );
 end;
 
-function TProbeData.LadePA_PaNr(aPaNr: integer): Boolean;
+function TProbeData.LadePA_PaNr_isActive(aPaNr, aIsActive: integer): Boolean;
 begin
   fSafePA_Master_Where.Clear;
   PrepSafePA_PaNr_Where();
+  PrepSafePA_IsActive();
   result := LadeDatenPA_Master( 0, // aSafePA_ID - wird hier nicht verwendet
                                 aPaNr,
                                 0, // aPAVersion - wird hier nicht verwendet
-                                0 // aKundenNummer - wird hier nicht verwendet
+                                0, // aKundenNummer - wird hier nicht verwendet
+                                aIsActive
                                 );
+
+//PrepSafePA_MD_IsActive;
+//result := LadeDatenPA_MD(0, //aSafePA_ID,
+//                         0, // aPANr
+//                         0, // aPAVersion
+//                         0, // aKundenNummer
+//                         0, // aSafePAPIAnalyse_ID
+//                         aPI,
+//                         0, // aAnalyseNr
+//                         0,  // aUlfd
+//                         aIsActive
+//                         );
 end;
 
 function TProbeData.LadePA_PAU(const aPI: string; aAnalyseNr, aUlfd: Integer): Boolean;
@@ -744,7 +768,8 @@ begin
   result := LadeDatenPA_Master( 0, // aSafePA_ID - wird hier nicht verwendet
                                 aPaNr,
                                 0, // aPAVersion - wird hier nicht verwendet
-                                aKundenNummer
+                                aKundenNummer,
+                                0  // aIsActive - wird hier nicht verwendet
                                 );
 end;
 
@@ -1398,6 +1423,11 @@ begin
   fSafePA_Master_Where.Add('and P.SafePA_ID = :SafePA_ID');
 end;
 
+procedure TProbeData.PrepSafePA_IsActive;
+begin
+  fSafePA_Master_Where.Add('and IsActive = :IsActive');
+end;
+
 procedure TProbeData.PrepSafePA_KundeNr_Where;
 begin
   fSafePA_Master_Where.Add('and P.KundenNummer = :KundenNummer');
@@ -1709,6 +1739,9 @@ end;
 
 
 end.
+
+
+
 
 
 

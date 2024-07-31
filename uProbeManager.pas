@@ -1038,12 +1038,14 @@ begin
      // Sind alte PA-Nummern gefunden worden?
     for I := 0 to aPA_ProbenanalysenListe.Count-1
     do begin
+      mProbenAnalysePA_Ptr := TProbenAnalysePA(aPA_ProbenanalysenListe[i]);
+
       if (mProbenAnalysePA_Ptr.PA = mProbenAnalysePA_Ptr.AltPA)
       then continue;
 
       mPA_FindList.Clear;
       // Gibt es Datensätze mit der PA-Nr in der Master-Tabelle?
-      if ProbeData.LadePA_PaNr(mProbenAnalysePA_Ptr.AltPA)
+      if ProbeData.LadePA_PaNr_isActive(mProbenAnalysePA_Ptr.AltPA,cAktiv)
       then begin
         // Es gibt Datensätze mit der PA-Nr in der Master-Tabelle
         // Ist die PA-Nr des Datensatzes in der PA-Liste?

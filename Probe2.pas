@@ -7369,6 +7369,7 @@ end;
 
 procedure TProbeEin.OnPA_ProbenAnalysen(var Msg: TMessage);
 begin
+{ TODO : OnPA_ProbenAnalysen(var Msg: TMessage); }
 //  fProbeManager.FuellePA(fProbenAnalysePA_Liste, prpPI_Nr);
 end;
 
@@ -7959,6 +7960,9 @@ begin
 
   mEvalData:= TEvalData.Create;
   try
+//    fProbeManager.FuellePA(fProbenAnalysePA_Liste, prpPI_Nr);
+//    fProbenAnalysePA_Liste.SortPI_Ulfd;
+
     for i:=1 to MaxPruefAuftrag do
       if (Data.PruefAuftrag[i].Art>0) and (i>=von) and (i<=bis)
         then
