@@ -10657,8 +10657,8 @@ begin
 
     StatusZeile.Panels.Items[1].Text:='';
 
-
-
+    fProbeManager.FuellePA(fProbenAnalysePA_Liste, prpPI_Nr);
+    fProbenAnalysePA_Liste.SortPI_Ulfd;
 
     TraceEx('TProbeEin.Run --- Load --- Start',gTraceNummern);
     Load;
