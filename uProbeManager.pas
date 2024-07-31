@@ -1090,11 +1090,6 @@ begin
       if(not mProbenAnalysePA_Ptr.PruefeDaten)
       then continue;
 
-//      if((not mProbenAnalysePA_Ptr.PruefeDaten)
-//      or (mProbenAnalysePA_Ptr.ProbenAnalyseStatusPA = papDeleted))
-//      then continue;
-
-
       fProbeData.LadePA_MD_PaNr_Status(mProbenAnalysePA_Ptr.PA,
                                        TProbenAnalyseStatusPA.papExists);
 
