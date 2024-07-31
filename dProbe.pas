@@ -54,6 +54,7 @@ type
     prcIU_ProbenAnalyse: TADOStoredProc;
     qrProbenAnalyse: TADOQuery;
     prcD_ProbenAnalyse: TADOStoredProc;
+    prcInc_SafePA_Version: TADOStoredProc;
     procedure DataModuleCreate(Sender: TObject);
     procedure ConnectionBeforeConnect(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
@@ -131,6 +132,7 @@ type
     function SetPA_Ulfd(aUlfd, aSafePAPIAnalyse_ID: Integer): Integer;
     function SpeicherPA(aPA_Nr, aPA_Version, aKundennummer: Integer; aCreatedOn: TDateTime; aIsActive, aRechnungsnummer, aCreatedByID: Integer; const aPA_Bemerkung: string; aSafePA_ID: Integer = 0): Integer;
     procedure LoeschePA_PAPI_AnalyseID(aSafePAPIAnalyse_ID: Integer);
+    procedure LoeschePA_PAPI_SafePA_ID(aSafePA_ID: integer);
     function SpeicherPA_PI_Analyse(aSafePA_ID: integer; const aPI, aPI_PA_Bemerkung: string; aUlfd, aAnalyseart: Integer; aSafePAPIAnalyse_ID: Integer = 0): Integer;
     function LadePA_PaNr(aPaNr: integer): Boolean;
     function LadePA_Detail_SafePAPIAnalyse_ID(aSafePAPIAnalyse_ID: integer): Boolean;
@@ -146,6 +148,8 @@ type
     function LadePA_Detail_PI(const aPI: string): Boolean;
     function LadePA_MasterID(aSafePA_ID: Integer): Boolean;
     function LadePA_PK(aPaNr, aKundenNummer: integer): Boolean;
+    procedure IncVersionsNr(aSafePA_ID: integer; aIncBy: integer = 1);
+    procedure SetVersionsNr(aSafePA_ID, aVersionsNr: integer);
     procedure SetVersionsNrPA(aSafePA_ID, aVersionsNr, aPA_Nr: integer);
     function LadePruef_PBmitVersion(const aPbMitVersion: string): Boolean;
     function LadePruef_PA(aPA_Nr: Integer): Boolean;
@@ -269,6 +273,19 @@ begin
   except
     on E: Exception
     do raise ELadisException.Create('TProbeData.FuelleMemtablePA'+#13+#10+E.Message);
+  end;
+end;
+
+procedure TProbeData.IncVersionsNr(aSafePA_ID: integer; aIncBy: integer = 1);
+begin
+  try
+    prcInc_SafePA_Version.Parameters.Refresh;
+    prcInc_SafePA_Version.Parameters.ParamByName('@SafePA_ID').Value := aSafePA_ID;
+    prcInc_SafePA_Version.Parameters.ParamByName('@Inc').Value := aIncBy;
+    prcInc_SafePA_Version.ExecProc;
+  except
+    on E: Exception
+    do raise ELadisException.Create('TProbeData.IncVersionsNr'+#13#10+E.Message);
   end;
 end;
 
@@ -1018,11 +1035,24 @@ end;
 procedure TProbeData.LoeschePA_PAPI_AnalyseID(aSafePAPIAnalyse_ID: Integer);
 begin
   try
+    prcD_SafePAPIAnalyse.Parameters.Refresh;
     prcD_SafePAPIAnalyse.Parameters.ParamByName('@SafePAPIAnalyse_ID').Value := aSafePAPIAnalyse_ID;
     prcD_SafePAPIAnalyse.ExecProc;
   except
     on E: Exception
     do raise ELadisException.Create('TProbeData.LoeschePA_PI_Analyse'+#13#10+E.Message);
+  end;
+end;
+
+procedure TProbeData.LoeschePA_PAPI_SafePA_ID(aSafePA_ID: integer);
+begin
+  try
+    prcD_SafePAPIAnalyse.Parameters.Refresh;
+    prcD_SafePAPIAnalyse.Parameters.ParamByName('@SafePA_ID').Value := aSafePA_ID;
+    prcD_SafePAPIAnalyse.ExecProc;
+  except
+    on E: Exception
+    do raise ELadisException.Create('TProbeData.LoeschePA_PAPI_SafePA_ID'+#13#10+E.Message);
   end;
 end;
 
@@ -1599,6 +1629,19 @@ begin
   end;
 end;
 
+procedure TProbeData.SetVersionsNr(aSafePA_ID, aVersionsNr: integer);
+begin
+  try
+    prcIU_SafePA.Parameters.Refresh;
+    prcIU_SafePA.Parameters.ParamByName('@SafePA_ID').Value := aSafePA_ID;
+    prcIU_SafePA.Parameters.ParamByName('@PAVersion').Value := aVersionsNr;
+    prcIU_SafePA.ExecProc;
+  except
+    on E: Exception
+    do raise ELadisException.Create('TProbeData.SetVersionsNr'+#13#10+E.Message);
+  end;
+end;
+
 procedure TProbeData.SetVersionsNrPA(aSafePA_ID, aVersionsNr, aPA_Nr: integer);
 begin
   try
@@ -1666,6 +1709,10 @@ end;
 
 
 end.
+
+
+
+
 
 
 

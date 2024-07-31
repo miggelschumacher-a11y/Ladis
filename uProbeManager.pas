@@ -953,55 +953,55 @@ var
   mProbenAnalysePA_Ptr: TProbenAnalysePA;
   mPaNr,mAnalyseNr: integer;
   mPiNr: string;
-  mPaListe: TStringlist;
+  mMasterID: Integer;
+  mPA_FindList: TProbenAnalysenListe;
+  mIncMasterList: TStringlist;
 begin
-  mPaListe:= TStringlist.Create;
+  mIncMasterList := TStringlist.Create();
+  mPA_FindList := TProbenAnalysenListe.Create();
   try
-    mPaListe.Sorted := true;
-    mPaListe.Duplicates := TDuplicates.dupIgnore;
-    // Alle Datensätze aus aPA_DelProbenanalysenListe in der DB löschen.
+    mIncMasterList.Sorted := true;
+    mIncMasterList.Duplicates := TDuplicates.dupIgnore;
+    // Alle Datensätze aus aPA_DelProbenanalysenListe in der DB auf "inaktiv" setzen"
     aPA_ProbenanalysenListe.Sort_PA_KundeNr;
     for i := 0 to aPA_DelProbenanalysenListe.Count-1
     do begin
       mProbenAnalysePA_Ptr := TProbenAnalysePA(aPA_DelProbenanalysenListe[i]);
       TryStrToInt(mProbenAnalysePA_Ptr.Analyse,mAnalyseNr);
-      // Einträge mit der PA und der Kundennummer aus DB-Detail-Tabelle löschen
-      fProbeData.Loesche_PKPAU(mProbenAnalysePA_Ptr.PA,
-                               mProbenAnalysePA_Ptr.KundeNr,
-                               mAnalyseNr,
-                               mProbenAnalysePA_Ptr.ULfd,
-                               IntToStr(mProbenAnalysePA_Ptr.PI));
-      // Den Datensatz, der gerade gelöscht wurde, auch aus aPA_ProbenanalysenListe löschen.
+      // PA-Eintrag in DB auf "inaktiv" setzen
+      fProbeData.SetPA_Active(cNichtAktiv, mProbenAnalysePA_Ptr.ID);
+      // Den Datensatz, aus aPA_ProbenanalysenListe löschen.
       aPA_ProbenanalysenListe.Remove(IProbenAnalyse(mProbenAnalysePA_Ptr));
     end;//for
 
     if(aPA_ProbenanalysenListe.Count > 0)
     then mPiNr := IntToStr(aPA_ProbenanalysenListe.First.PI);
 
-    // Jetzt alle (übriggebliebenen) Einträge aus aPA_ProbenanalysenListe abarbeiten.
+    // Alle (übriggebliebenen) Einträge aus aPA_ProbenanalysenListe abarbeiten.
+    // Daten der Master-Tabelle prüfen
     for I := 0 to aPA_ProbenanalysenListe.Count - 1
     do begin
       mProbenAnalysePA_Ptr := TProbenAnalysePA(aPA_ProbenanalysenListe[i]);
 
-      // Die PA-Nr ist in Ladis geändert worden
-      if((mProbenAnalysePA_Ptr.PA <> mProbenAnalysePA_Ptr.AltPA)
-      and(mProbenAnalysePA_Ptr.SafePA_ID > 0))
-      then fProbeData.SetPA_Active(cNichtAktiv, mProbenAnalysePA_Ptr.SafePA_ID);
+      if(not mProbenAnalysePA_Ptr.PruefeDaten)
+      then continue;
 
-//      and(mProbenAnalysePA_Ptr.PA <> mProbenAnalysePA_Ptr.AltPA))
-//      then
-//      if not fProbeData.LadePA_PK(mProbenAnalysePA_Ptr.PA,
-//                                  mProbenAnalysePA_Ptr.KundeNr)
+      if fProbeData.LadePA_PK(mProbenAnalysePA_Ptr.PA,
+                              mProbenAnalysePA_Ptr.KundeNr)
+// TODO:
+//    or fProbeData.LadePA_PK(mProbenAnalysePA_Ptr.PA,
+//                            mProbenAnalysePA_Ptr.AltKundeNr)
+//    or fProbeData.LadePA_PK(mProbenAnalysePA_Ptr.AltPA,
+//                            mProbenAnalysePA_Ptr.AltKundeNr)
+//    or fProbeData.LadePA_PK(mProbenAnalysePA_Ptr.AltPA,
+//                            mProbenAnalysePA_Ptr.KundeNr))
+      then mProbenAnalysePA_Ptr.SafePA_ID := fProbeData.qrPA_Master.FieldByName('SafePA_ID').AsInteger
+      else mProbenAnalysePA_Ptr.SafePA_ID := 0;
 
-
-      if(mProbenAnalysePA_Ptr.PA <= 0)
-      then Continue;
-
-      // Gibt es schon Einträge in der Master-Tabelle?
-      if not fProbeData.LadePA_PK(mProbenAnalysePA_Ptr.PA,
-                                  mProbenAnalysePA_Ptr.KundeNr)
+      // Gibt es schon einen Eintrag in der Master-Tabelle?
+      if (mProbenAnalysePA_Ptr.SafePA_ID <= 0)
       then begin
-        // Es gibt noch keinen Eintrag mit der PA-Nr und der Kunden-Nr in der Master-Tabelle
+        // Es gibt noch keinen Eintrag in der Master-Tabelle
         // Neuen Eintrag in der Master-Tabelle erzeugen
         mProbenAnalysePA_Ptr.SafePA_ID := fProbeData.SpeicherPA( mProbenAnalysePA_Ptr.PA,
                                                                  0, //aPA_Version,
@@ -1011,30 +1011,72 @@ begin
                                                                  mProbenAnalysePA_Ptr.RechnungNr,
                                                                  aAnwenderNr, // aCreatedByID: Integer;
                                                                  mProbenAnalysePA_Ptr.PA_Bemerkung);
-
-//        if(mProbenAnalysePA_Ptr.SafePA_ID <= 0)
-//        then raise ELadisException.Create('mProbenAnalysePA_Ptr.SafePA_ID <= 0');
       end
       else begin
-        mProbenAnalysePA_Ptr.SafePA_ID := fProbeData.qrPA_Master.FieldByName('SafePA_ID').AsInteger;
-
-        if(mProbenAnalysePA_Ptr.SafePA_ID > 0)
-        then fProbeData.SetPA_Active(cAktiv, mProbenAnalysePA_Ptr.SafePA_ID);
-
+        // Es gibt schon einen Datenbankeintrag für den PA
+        mIncMasterList.Add(IntToStr(mProbenAnalysePA_Ptr.SafePA_ID));
+        // Den Datensatz auf den Status "aktiv" setzen
+        fProbeData.SetPA_Active(cAktiv,
+                                mProbenAnalysePA_Ptr.SafePA_ID);
         fProbeData.SetPA_Bemerkung(mProbenAnalysePA_Ptr.PA_Bemerkung,
-                                    mProbenAnalysePA_Ptr.SafePA_ID);
+                                   mProbenAnalysePA_Ptr.SafePA_ID);
       end;//if
+
+//      // Ist die PA-Nr geändert worden?
+//      if(mProbenAnalysePA_Ptr.PA <> mProbenAnalysePA_Ptr.AltPA)
+//      // Trage alte PA-Nr in Liste ein
+//      then mAltPA_Liste.Add(IntToStr(mProbenAnalysePA_Ptr.AltPA));
+
+      // Ist die Kunden-Nr in Ladis geändert worden?
+      if(mProbenAnalysePA_Ptr.KundeNr <> mProbenAnalysePA_Ptr.AltKundeNr)
+      // Trage alte Kunde-Nr in Liste ein
+      then fProbeData.SetPA_KundenNr(mProbenAnalysePA_Ptr.KundeNr,
+                                     mProbenAnalysePA_Ptr.SafePA_ID);
     end;//for
 
-    // Jetzt weiter mit den Details
+    aPA_ProbenanalysenListe.Sort_PA_KundeNr;
+     // Sind alte PA-Nummern gefunden worden?
+    for I := 0 to aPA_ProbenanalysenListe.Count-1
+    do begin
+      if (mProbenAnalysePA_Ptr.PA = mProbenAnalysePA_Ptr.AltPA)
+      then continue;
+
+      mPA_FindList.Clear;
+      // Gibt es Datensätze mit der PA-Nr in der Master-Tabelle?
+      if ProbeData.LadePA_PaNr(mProbenAnalysePA_Ptr.AltPA)
+      then begin
+        // Es gibt Datensätze mit der PA-Nr in der Master-Tabelle
+        // Ist die PA-Nr des Datensatzes in der PA-Liste?
+        if not aPA_ProbenanalysenListe.FindPA(mProbenAnalysePA_Ptr.AltPA,
+                                              mPA_FindList,
+                                              true // aSorted
+                                              )
+        then begin
+          // Die PA-Nr des Datansatzes ist NICHT in der PA-Liste
+          fProbeData.qrPA_Master.First;
+          while not fProbeData.qrPA_Master.Eof
+          do begin
+            fProbeData.SetPA_Active(cNichtAktiv,
+                                    fProbeData.qrPA_Master.FieldByName('SafePA_ID').AsInteger);
+            fProbeData.qrPA_Master.Next;
+          end; //while
+        end;//if
+
+        fProbeData.LoeschePA_PAPI_AnalyseID(mProbenAnalysePA_Ptr.SafePAPIAnalyse_ID);
+      end; //if
+    end; //for
+
+    // Weiter mit den Details
     for I := 0 to aPA_ProbenanalysenListe.Count - 1
     do begin
       mProbenAnalysePA_Ptr := TProbenAnalysePA(aPA_ProbenanalysenListe[i]);
 
-      if((mProbenAnalysePA_Ptr.PA <= 0)
+      if(not mProbenAnalysePA_Ptr.PruefeDaten)
+      then continue;
+   //   if((mProbenAnalysePA_Ptr.PA <= 0)
       // Ist evtl. nicht gesetzt.
-      or (mProbenAnalysePA_Ptr.SafePA_ID <= 0))
-      then Continue;
+     // or (mProbenAnalysePA_Ptr.SafePA_ID <= 0))
+   //   then Continue;
 
 //      fProbeData.LadePA_Detail_PI(IntToStr(mProbenAnalysePA_Ptr.PI));
       fProbeData.LadePA_MD_PaNr(mProbenAnalysePA_Ptr.PA);
@@ -1075,14 +1117,18 @@ begin
       end;//if
     end;//for
 
-    if(Trim(mPiNr) <> '')
-    then FuellePA(aPA_ProbenanalysenListe,mPiNr);
+    for I := 0 to mIncMasterList.Count - 1
+    do fProbeData.IncVersionsNr(StrToInt(mIncMasterList[i]));
 
-    for I := 0 to aPA_ProbenanalysenListe.Count - 1
-    do mPaListe.Add(IntToStr(aPA_ProbenanalysenListe[i].PA));
 
-    SendMessage(MsgWin, cPA_ProbenAnalysen, Integer(aPA_ProbenanalysenListe),0);
-    Application.ProcessMessages;
+//    if(Trim(mPiNr) <> '')
+//    then FuellePA(aPA_ProbenanalysenListe,mPiNr);
+
+//    for I := 0 to aPA_ProbenanalysenListe.Count - 1
+//    do mPaListe.Add(IntToStr(aPA_ProbenanalysenListe[i].PA));
+
+//    PostMessage(MsgWin, cPA_ProbenAnalysen, 0,0);
+//    Application.ProcessMessages;
 
 //    for I := 0 to mPaListe.Count - 1
 //    do begin
@@ -1092,7 +1138,8 @@ begin
 //      then SetPA_RechnungsNr(mPaNr);
 //    end;//for
   finally
-    mPaListe.Free;
+    mPA_FindList.Free;
+    mIncMasterList.Free;
   end;
 end;
 

@@ -1443,7 +1443,7 @@ begin
 //                Integer(mPA_ProbenAnalyseListe),
 //                0);
   finally
-    mPA_DelProbenanalysenListe.Clear;
+    mPA_DelProbenanalysenListe.Free;
     mPA_ProbenanalyseListe.Free;
   end;
 end;
@@ -2639,6 +2639,7 @@ begin
     FuellePA_ProbenAnalyseListe(aEvalData.PA_ProbenAnalyseListe, fPA_ProbenAnalyseListe);
     FuellePA_ProbenAnalyseListe(aEvalData.PA_DelProbenAnalyseListe, fPA_DelProbenAnalyseListe);
     FuelleBarcode(aEvalData.Barcode);
+    fProbeManager.MsgWin := aEvalData.MessageWin;
   finally
     fLock.Release;
   end;

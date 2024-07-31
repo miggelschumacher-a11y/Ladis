@@ -490,6 +490,7 @@ type
     procedure OnExportForNevisExcel(var Msg : TMessage); message cOnExportForNevisExcel;
     procedure OnCsvExport(var Msg : TMessage); message cCsvExport;
     procedure OnPollenCsvExport(var Msg : TMessage); message cPolleCsvExport;
+    procedure OnPA_ProbenAnalysen(var Msg : TMessage); message cPA_ProbenAnalysen;
     procedure PruefeProbenbezeichnungen;
     function PollenanalysePruefen(aPI: Int64; aVon, aBis: integer; aMeldungPOA: array of TPollenanalyseSuchResult; aFertigePruefen: Boolean; aSprachen: array of TSprache;var aProbeGeaendert: Boolean): Boolean;
     procedure PruefApisolParameter(aProbe : ProbenType);
@@ -523,6 +524,7 @@ type
     function PruefeKomplettPB(aKunde: KundenType; aProbenAnalysenListe, aDruckListe: TProbenAnalysenListe): Boolean;
     procedure AddProbenAnalyse(aKunde: KundenType; aProbePruefauftrag: TPruefAuftrag; aULfd: Integer; aProbenAnalysenListe: TProbenAnalysenListe);
     procedure DruckeAI(aKusatz: KundenType; aAnsatz: AnalyseType; aDrucker: TDru; aPSatz: PruefType; aEinBerichtWennMehrsprachig : Boolean);
+    procedure PruefePA(aPaNr: Integer; aProbenAnalysenListe: TProbenAnalysePA_Liste);
     property prpPI_Nr: string read getPI_Nr;
     property prpMsgWin: THandle read fprpMsgWin write fprpMsgWin;
     property prpStapelAbschlussPB: TStapelAbschlussPB read fprpStapelAbschlussPB write fprpStapelAbschlussPB;
@@ -873,6 +875,9 @@ begin
     st:=GetProbenKey(FaktuSatz.KuNr,FaktuSatz.PiDat,0);    // 8+6+4
     ProbenVz.GetTeilSatznrListe(st,8+6,ms);
 
+    fProbeManager.FuellePA(fProbenAnalysePA_Liste, prpPI_Nr);
+    fProbenAnalysePA_Liste.SortPI_Ulfd;
+
     mEvalData:= TEvalData.Create;
     new(mPruefArr);
     try
@@ -974,7 +979,9 @@ begin
 
     if(fProbenAnalysePA_Liste.Count > 0)
     then begin
+      PruefePA(PaNr,fProbenAnalysePA_Liste);
       mEvalData.PA_ProbenAnalyseListe.AddRange(fProbenAnalysePA_Liste.ToArray);
+      mEvalData.MessageWin := Handle;
       SendMessage(Application.MainFormHandle, cOnEvalDB_Call, Integer(mEvalData), 0);
     end;
 
@@ -7360,6 +7367,11 @@ begin
   end;
 end;
 
+procedure TProbeEin.OnPA_ProbenAnalysen(var Msg: TMessage);
+begin
+//  fProbeManager.FuellePA(fProbenAnalysePA_Liste, prpPI_Nr);
+end;
+
 procedure TProbeEin.OnPB_DataReceived(var Msg : TMessage);
 var
   mData : TStrings;
@@ -10076,6 +10088,18 @@ begin
   end;
 end;
 
+procedure TProbeEin.PruefePA(aPaNr: Integer; aProbenAnalysenListe: TProbenAnalysePA_Liste);
+var
+  mProbenAnalysePA_Ptr: TProbenAnalysePA;
+  I: Integer;
+begin
+  for I := 0 to aProbenAnalysenListe.Count - 1
+  do begin
+    mProbenAnalysePA_Ptr := TProbenAnalysePA(aProbenAnalysenListe[I]);
+    mProbenAnalysePA_Ptr.PruefeDaten := (mProbenAnalysePA_Ptr.PA = aPaNr);
+  end;//for
+end;
+
 function TProbeEin.PruefePollenAnalyseReferenz(var aPollenAnalyseReferenz: Cardinal; aPI: int64): Boolean;
 var
   mTmpRef : Cardinal;
@@ -10647,9 +10671,6 @@ begin
                                         );
 
     TryStrToInt64(getPI_Nr,fPI64);
-    fProbeManager.FuellePA(fProbenAnalysePA_Liste, prpPI_Nr);
-    fProbenAnalysePA_Liste.SortPI_Ulfd;
-
     ProbenAnalysenListe.Clear;
     DruckAnalysenListe.Clear;
     for i:=1 to MaxPruefAuftrag
@@ -11979,6 +12000,9 @@ end;
 {s.d.g.}
 
 end.
+
+
+
 
 
 
