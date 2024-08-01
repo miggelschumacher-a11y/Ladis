@@ -7,7 +7,7 @@ uses
   uProbenAnalyse;
 
 type
-  TProbenAnalyseStatusPA = ( papExists, papDeleted);
+  TProbenAnalyseStatusPA = ( papDeleted, papExists );
 
   IProbenAnalysePA = interface(IBasisProbenAnalyse)
     function GetSafePAPIAnalyse_ID: Integer; stdcall;
