@@ -1064,7 +1064,6 @@ begin
       mProbenAnalysePA_Ptr := TProbenAnalysePA(aPA_ProbenanalysenListe[i]);
       // Ist im aktuelle Listeneintrag die PA geändert?
       if (mProbenAnalysePA_Ptr.PA = mProbenAnalysePA_Ptr.AltPA)
-//      or(mAltPA_Liste.IndexOf(IntToStr(mProbenAnalysePA_Ptr.AltPA))> -1)
       then continue;
 
       mAltPA_Liste.Add(IntToStr(mProbenAnalysePA_Ptr.AltPA));
@@ -1088,10 +1087,10 @@ begin
                                       fProbeData.qrPA_MD.FieldByName('SafePA_ID').AsInteger);
               mSafePA_ID_Liste.Add(fProbeData.qrPA_MD.FieldByName('SafePA_ID').AsString)
             end;
-//            fProbeData.LoeschePA_PAPI_AnalyseID(fProbeData.qrPA_MD.FieldByName('SafePAPIAnalyse_ID').AsInteger);
             fProbeData.qrPA_MD.Next;
           end; //while
         end;//if
+
         fProbeData.LoeschePA_PAPI_AnalyseID(mProbenAnalysePA_Ptr.SafePAPIAnalyse_ID);
       end; //if
     end; //for
