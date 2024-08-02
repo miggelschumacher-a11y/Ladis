@@ -1093,8 +1093,9 @@ begin
 
   //       fProbeData.LoeschePA_PAPI_AnalyseID(mProbenAnalysePA_Ptr.SafePAPIAnalyse_ID);
         //Setze DB-Satz in Detail-Tabelle auf "nicht aktiv"
-        fProbeData.SetPA_PI_Status(TProbenAnalyseStatusPA.papNotActive,
-                                   mProbenAnalysePA_Ptr.SafePAPIAnalyse_ID);
+        if(mProbenAnalysePA_Ptr.SafePAPIAnalyse_ID > 0)
+        then fProbeData.SetPA_PI_Status(TProbenAnalyseStatusPA.papNotActive,
+                                        mProbenAnalysePA_Ptr.SafePAPIAnalyse_ID);
       end; //if
     end; //for
 

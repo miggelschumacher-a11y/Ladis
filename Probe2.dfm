@@ -1111,9 +1111,9 @@
   end
   object GroupBox2: TGroupBox
     Left = 1136
-    Top = 160
+    Top = 159
     Width = 156
-    Height = 169
+    Height = 150
     Caption = 'Label drucken'
     TabOrder = 27
     object Label20: TLabel
@@ -1122,14 +1122,6 @@
       Width = 40
       Height = 13
       Caption = 'Barcode'
-    end
-    object Label22: TLabel
-      Left = 7
-      Top = 144
-      Width = 72
-      Height = 13
-      Caption = 'Barcode-Gr'#246#223'e'
-      Visible = False
     end
     object EtikettDruckenButton: TButton
       Left = 6
@@ -1172,17 +1164,6 @@
       Caption = '&Mein Drucker'
       TabOrder = 3
       OnClick = btnEtikettLokalClick
-    end
-    object edEtikettZoom: TJvMaskEdit
-      Left = 85
-      Top = 140
-      Width = 65
-      Height = 21
-      EditMask = '9,9;1;_'
-      MaxLength = 3
-      TabOrder = 4
-      Text = ' , '
-      OnExit = edEtikettBreiteExit
     end
   end
   object Charge3: TEdit
