@@ -393,6 +393,7 @@ type
       fC13data: TC13data;
       fNMRdata: TNMR_Data;
       fBarCodeID: Integer;
+      fAllowPA: Boolean;
       fProbenAnalysePA_Liste: TProbenAnalysePA_Liste;
       fProbenAnalyseDelPA_Liste: TProbenAnalysePA_Liste;
       fGreenFlag: TPngImage;
@@ -506,12 +507,14 @@ type
     Honeytrace prüfen
     }
     procedure PruefeHoneytrace(aKuSatz: KundenType);
+    function DoCheckPA: Boolean;
+    procedure DoAfterChangePA(aPI: Int64; aULfd, aPA: Integer; aProbenAnalysenListe: TProbenAnalysePA_Liste);
   public
       MerkVereinbarungHwnd: Hwnd;
       ParentHandle: Hwnd;
       TatManuell: string;
     constructor CreateProbeEin;
-    procedure AddPA_ProbenAnalyse(aKunde: KundenType; aProbePruefauftrag: TPruefAuftrag; aULfd: Integer; aProbenAnalysenListe: TProbenAnalysePA_Liste);
+    procedure AddPA_ProbenAnalyse(const aPI: string; aKunde: KundenType; aProbePruefauftrag: TPruefAuftrag; aULfd: Integer; aProbenAnalysenListe: TProbenAnalysePA_Liste);
     procedure AddDelPA_ProbenAnalyse(aProbePruefauftrag: TPruefAuftrag; aULfd: Integer; aProbenAnalysenListe, aProbenAnalysenDelListe: TProbenAnalysePA_Liste);
     procedure C13_Import(var aPrSatz : PruefType; aSnr, aFileNr : integer);
     procedure SelectAnalyseZeile(aZeile : integer);
@@ -525,6 +528,8 @@ type
     procedure AddProbenAnalyse(aKunde: KundenType; aProbePruefauftrag: TPruefAuftrag; aULfd: Integer; aProbenAnalysenListe: TProbenAnalysenListe);
     procedure DruckeAI(aKusatz: KundenType; aAnsatz: AnalyseType; aDrucker: TDru; aPSatz: PruefType; aEinBerichtWennMehrsprachig : Boolean);
     procedure PruefePA(aPaNr: Integer; aProbenAnalysenListe: TProbenAnalysePA_Liste);
+    procedure InitPA_Liste(aProbenAnalysenListe: TProbenAnalysePA_Liste);
+    procedure SyncPA_Listen(aQuelle, aZiel: TProbenAnalysePA_Liste);
     property prpPI_Nr: string read getPI_Nr;
     property prpMsgWin: THandle read fprpMsgWin write fprpMsgWin;
     property prpStapelAbschlussPB: TStapelAbschlussPB read fprpStapelAbschlussPB write fprpStapelAbschlussPB;
@@ -740,16 +745,14 @@ begin
   end;
 end;
 
-procedure TProbeEin.AddPA_ProbenAnalyse(aKunde: KundenType; aProbePruefauftrag: TPruefAuftrag; aULfd: Integer; aProbenAnalysenListe: TProbenAnalysePA_Liste);
+procedure TProbeEin.AddPA_ProbenAnalyse(const aPI: string; aKunde: KundenType; aProbePruefauftrag: TPruefAuftrag; aULfd: Integer; aProbenAnalysenListe: TProbenAnalysePA_Liste);
 var
-  mPB64: Int64;
   mPI64: Int64;
   mSuchliste: TProbenAnalysePA_Liste;
   mProbenAnalysePA_Ptr: TProbenAnalysePA;
   I, mIndex: Integer;
 begin
-  TryStrToInt64(getPI_Nr,mPI64);
-  TryStrToInt64(TPruefsatz.StaticGetPB(aProbePruefauftrag.PBDat,aProbePruefauftrag.PBLfd),mPB64);
+  TryStrToInt64(aPI,mPI64);
 
   mSuchListe := TProbenAnalysePA_Liste.Create();
   try
@@ -842,6 +845,9 @@ var i,j,h,PaNr,sn : integer;
     mPaNrVorgabe : string;
     mEvalData: TEvalData;
 begin
+  if not DoCheckPA()
+  then exit;
+
   mProbenListe := TProbenListe.Create;
   try
     mPaNrVorgabe := ErgebnisGrid.Cells[cGridErgebnis_PaNr,ErgebnisGrid.Selection.Top];
@@ -874,10 +880,7 @@ begin
     ms:=TMemoryStream.Create;
     st:=GetProbenKey(FaktuSatz.KuNr,FaktuSatz.PiDat,0);    // 8+6+4
     ProbenVz.GetTeilSatznrListe(st,8+6,ms);
-
-    fProbeManager.FuellePA(fProbenAnalysePA_Liste, prpPI_Nr);
     fProbenAnalysePA_Liste.SortPI_Ulfd;
-
     mEvalData:= TEvalData.Create;
     new(mPruefArr);
     try
@@ -907,7 +910,8 @@ begin
               mPruefSatz.LadisPruefsatz := mPruefArr^[i];
               mPruefSatz.LadisTermin := PiSatz.PruefAuftrag[i].TerminDat;
               mProbe.PruefsatzListe.Add(mPruefSatz);
-              AddPA_ProbenAnalyse( KuSatz,
+              AddPA_ProbenAnalyse( mProbe.GetPI,
+                                   KuSatz,
                                    Data.PruefAuftrag[mPruefSatz.LadisPruefsatz.ULfd],
                                    mPruefSatz.LadisPruefsatz.ULfd,
                                    fProbenAnalysePA_Liste);
@@ -954,7 +958,8 @@ begin
               mPruefSatz.LadisPruefsatz := mPruefArr^[i];
               mPruefSatz.LadisTermin := PiSatz.PruefAuftrag[i].TerminDat;
               mProbe.PruefsatzListe.Add(mPruefSatz);
-              AddPA_ProbenAnalyse( KuSatz,
+              AddPA_ProbenAnalyse( mProbe.GetPI,
+                                   KuSatz,
                                    Data.PruefAuftrag[mPruefSatz.LadisPruefsatz.ULfd],
                                    mPruefSatz.LadisPruefsatz.ULfd,
                                    fProbenAnalysePA_Liste);
@@ -980,8 +985,10 @@ begin
     if(fProbenAnalysePA_Liste.Count > 0)
     then begin
       PruefePA(PaNr,fProbenAnalysePA_Liste);
+//      SyncPA_Listen(mTmpProbenAnalysenListe,fProbenAnalysePA_Liste);
       mEvalData.PA_ProbenAnalyseListe.AddRange(fProbenAnalysePA_Liste.ToArray);
       mEvalData.MessageWin := Handle;
+      fAllowPA := false;
       SendMessage(Application.MainFormHandle, cOnEvalDB_Call, Integer(mEvalData), 0);
     end;
 
@@ -4085,6 +4092,44 @@ begin
         end;
 end;
 
+procedure TProbeEin.DoAfterChangePA(aPI: Int64; aULfd, aPA: Integer; aProbenAnalysenListe: TProbenAnalysePA_Liste);
+var
+  mSuchListePA: TProbenAnalysePA_Liste;
+  i: Integer;
+  mIndex: Integer;
+begin
+  mSuchListePA:= TProbenAnalysePA_Liste.Create;
+  try
+    mSuchListePA.Clear;
+    if fProbenAnalysePA_Liste.FindAnalysePI_Ulfd(fPI64,
+                                                 aULfd,
+                                                 mSuchListePA,
+                                                 true //sortiert
+                                                 )
+    then begin
+      for i := 0 to mSuchListePA.Count - 1
+      do begin
+        mIndex := fProbenAnalysePA_Liste.IndexOf(mSuchListePA[i]);
+        if (mIndex > -1)
+        then fProbenAnalysePA_Liste[mIndex].PA := aPA;
+      end;//for
+    end;//if
+  finally
+    mSuchListePA.Free;
+  end;
+end;
+
+function TProbeEin.DoCheckPA: Boolean;
+begin
+  if not fAllowPA
+  then begin
+    LadisMessage(['Ein Hintergrund-Prozess muss zuerst abgeschlossen werden!',
+                  'Bitte versuchen Sie es in ein paar Sekunden nochmal.']);
+    result := false;
+  end
+  else result := true;
+end;
+
 procedure TProbeEin.DoCsvDatei(aKundeEx: TKundeEx = nil);
 var
   mKundeEx: TKundeEx;
@@ -5856,6 +5901,31 @@ begin
   Drucker.Free;
 end;
 
+procedure TProbeEin.InitPA_Liste(aProbenAnalysenListe: TProbenAnalysePA_Liste);
+var
+  mTmpListe: TProbenAnalysePA_Liste;
+  I: Integer;
+  mPA_CmpListe: TStringList;
+begin
+  mPA_CmpListe:= TStringList.Create;
+  mTmpListe:= TProbenAnalysePA_Liste.Create();
+  try
+    for i:=1 to Length(Data.PruefAuftrag)
+    do begin
+      if((Data.PruefAuftrag[i].Art <= 0)
+      or (mPA_CmpListe.IndexOf(IntToStr(Data.PruefAuftrag[i].PaNr)) > -1))
+      then continue;
+
+      mPA_CmpListe.add(IntToStr(Data.PruefAuftrag[i].PaNr));
+      fProbeManager.FuellePA(mTmpListe, Data.PruefAuftrag[i].PaNr);
+      aProbenAnalysenListe.AddRange(mTmpListe);
+    end;
+  finally
+    mPA_CmpListe.Free;
+    mTmpListe.Free;
+  end;
+end;
+
 procedure TProbeEin.IntTerminDatumExit(Sender: TObject);
 begin
   if (DatumVali(FormDatum(IntTerminDatum.Text)) = 0)then
@@ -7367,10 +7437,11 @@ begin
   end;
 end;
 
-procedure TProbeEin.OnPA_ProbenAnalysen(var Msg: TMessage);
+procedure TProbeEin.OnPA_ProbenAnalysen(var Msg : TMessage);
 begin
-{ TODO : OnPA_ProbenAnalysen(var Msg: TMessage); }
-//  fProbeManager.FuellePA(fProbenAnalysePA_Liste, prpPI_Nr);
+  fProbenAnalysePA_Liste.Clear;
+  InitPA_Liste(fProbenAnalysePA_Liste);
+  fAllowPA := true;
 end;
 
 procedure TProbeEin.OnPB_DataReceived(var Msg : TMessage);
@@ -7905,6 +7976,10 @@ begin
   end;
   //XF 03.03.2015 Ende
   if calls.CheckZugriffT(105)=false then exit;
+
+  if not DoCheckPA()
+  then exit;
+
   von:=ErgebnisGrid.Selection.Top;
   bis:=ErgebnisGrid.Selection.Bottom;
   if von<1 then von:=1;
@@ -7961,8 +8036,7 @@ begin
   mEvalData:= TEvalData.Create;
   try
 //    fProbeManager.FuellePA(fProbenAnalysePA_Liste, prpPI_Nr);
-//    fProbenAnalysePA_Liste.SortPI_Ulfd;
-
+    fProbenAnalysePA_Liste.SortPI_Ulfd;
     for i:=1 to MaxPruefAuftrag do
       if (Data.PruefAuftrag[i].Art>0) and (i>=von) and (i<=bis)
         then
@@ -8000,6 +8074,10 @@ begin
                   FUniLabSql.UpdatePA(FUniLabSql.sucheAuftrag(mPiKey,PSatz.ULfd) ,PSatz.PaNr);
                 end;
               end;
+              DoAfterChangePA(fPI64,
+                              PSatz.ULfd,
+                              nr,
+                              fProbenAnalysePA_Liste);
               TEvalDB.AddPruefsatz(PSatz, mEvalData.PruefListe, TAktion.akKeine, Trim(Strip(Zugriff.Vorname)+' '+Strip(Zugriff.Nachname)));
             end;
           end;
@@ -10657,8 +10735,10 @@ begin
 
     StatusZeile.Panels.Items[1].Text:='';
 
-    fProbeManager.FuellePA(fProbenAnalysePA_Liste, prpPI_Nr);
-    fProbenAnalysePA_Liste.SortPI_Ulfd;
+    fAllowPA := true;
+    InitPA_Liste(fProbenAnalysePA_Liste);
+//    fProbeManager.FuellePA(fProbenAnalysePA_Liste, prpPI_Nr);
+//    fProbenAnalysePA_Liste.SortPI_Ulfd;
 
     TraceEx('TProbeEin.Run --- Load --- Start',gTraceNummern);
     Load;
@@ -11397,6 +11477,42 @@ begin
   end; //for
 end;
 
+procedure TProbeEin.SyncPA_Listen(aQuelle, aZiel: TProbenAnalysePA_Liste);
+var
+  I,mIndex: Integer;
+  mSuchListe: TProbenAnalysePA_Liste;
+  mQuell_Ptr: TProbenAnalysePA;
+  mZielPtr: TProbenAnalysePA;
+begin
+  mSuchListe:= TProbenAnalysePA_Liste.Create;
+  try
+    aZiel.SortPI_Ulfd;
+    for I := 0 to aQuelle.Count - 1
+    do begin
+      mQuell_Ptr := TProbenAnalysePA(aQuelle[i]);
+
+      mSuchListe.Clear;
+      if aZiel.FindAnalysePI_Ulfd(mQuell_Ptr.PI,
+                                  mQuell_Ptr.ULfd,
+                                  mSuchListe,
+                                  true // Sortiert
+                                  )
+      then begin
+        mIndex := aZiel.IndexOf(mSuchListe[0]);
+        if(mIndex > -1)
+        then begin
+          mZielPtr := TProbenAnalysePA(aZiel[mIndex]);
+          mZielPtr.AltPA := mQuell_Ptr.PA;
+          mZielPtr.SafePA_ID := mQuell_Ptr.SafePA_ID;
+          mZielPtr.SafePAPIAnalyse_ID := mQuell_Ptr.SafePAPIAnalyse_ID;
+        end;//if
+      end;//if
+    end;//for
+  finally
+    mSuchListe.Free;
+  end;
+end;
+
 procedure TProbeEin.Termindatumsetzen1Click(Sender: TObject);
 var sDatum : astring;
     dDatum : TTag;
@@ -12004,6 +12120,22 @@ end;
 {s.d.g.}
 
 end.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

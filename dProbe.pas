@@ -70,7 +70,7 @@ type
     fProbenAnalyseWhere: TStringList;
     function LadeDatenPA_Detail(aSafePAPIAnalyse_ID: integer; const aPI: string; aAnalyseNr, aUlfd, aSafePA_MasterID: Integer): Boolean;
     function LadeDatenPA_Master(aSafePA_ID, aPANr, aPAVersion, aKundenNummer, aIsActive: integer): Boolean;
-    function LadeDatenPA_MD(aSafePA_ID, aPANr, aPAVersion, aKundenNummer, aSafePAPIAnalyse_ID: integer; const aPI: string; aAnalyseNr, aUlfd, aIsActive: Integer; aStatus: TProbenAnalyseStatusPA): Boolean;
+    function LadeDatenPA_MD(aSafePA_ID, aPANr, aPAVersion, aKundenNummer, aSafePAPIAnalyse_ID: integer; const aPI: string; aAnalyseNr, aUlfd, aIsActive: Integer; aStatus: Array of TProbenAnalyseStatusPA): Boolean;
     function LadeProbenAnalyse(aID: Integer; aPI: int64; aUlfd: Integer): Boolean;
     function MakeSqlPA_Detail: string;
     function MakeSqlPA_Master: string;
@@ -92,7 +92,7 @@ type
     procedure PrepSafePA_KundeNr_Where;
     procedure PrepSafePA_MD_KundeNr_Where;
     procedure PrepSafePA_MD_PaNr_Where;
-    procedure PrepSafePA_MD_Status_Where;
+    procedure PrepSafePA_MD_Status_Where(aStatus: Array of TProbenAnalyseStatusPA);
     procedure PrepSafePA_PaNr_Where;
     function MakePruefSql: string;
     procedure PrepPruefWherePbMitVersion;
@@ -142,7 +142,8 @@ type
     function LadePA_MD_SafePAPIAnalyse_ID(aSafePAPIAnalyse_ID: integer): Boolean;
     function LadePA_Detail_SafePA_ID(aSafePA_ID: integer): Boolean;
     function LadePA_MD_PaNr(aPANr: integer): Boolean;
-    function LadePA_MD_PaNr_Status(aPANr: integer; aStatus: TProbenAnalyseStatusPA): Boolean;
+    function LadePA_MD_PaNr_Status(aPANr: integer; aStatus: Array of TProbenAnalyseStatusPA): Boolean;
+    function LadePA_MD_PI_PaNr_Status_Ulfd(const aPI: string; aPANr, aUlfd: integer; aStatus: Array of TProbenAnalyseStatusPA): Boolean;
     function LadePA_MD_PAU(const aPI: string; aAnalyseNr, aUlfd: Integer): Boolean;
     function LadePA_MD_PI(const aPI: string): Boolean;
     function LadePA_MD_PI_IsActive(const aPI: string; aIsActive: Integer): Boolean;
@@ -437,7 +438,7 @@ begin
   end;
 end;
 
-function TProbeData.LadeDatenPA_MD(aSafePA_ID, aPANr, aPAVersion, aKundenNummer, aSafePAPIAnalyse_ID: integer; const aPI: string; aAnalyseNr, aUlfd, aIsActive: Integer; aStatus: TProbenAnalyseStatusPA): Boolean;
+function TProbeData.LadeDatenPA_MD(aSafePA_ID, aPANr, aPAVersion, aKundenNummer, aSafePAPIAnalyse_ID: integer; const aPI: string; aAnalyseNr, aUlfd, aIsActive: Integer; aStatus: Array of TProbenAnalyseStatusPA): Boolean;
 var
   mPara : TParameter;
   I: Integer;
@@ -524,13 +525,24 @@ begin
       mPara.Value := aUlfd;
     end;
 
-    mPara := qrPA_MD.Parameters.FindParam('Status');
-    if (mPara <> nil) then
-    begin
-      mPara.Direction := TParameterDirection.pdInput;
-      mPara.DataType := TFieldType.ftInteger;
-      mPara.Value := aStatus;
-    end;
+//    mPara := qrPA_MD.Parameters.FindParam('Status');
+//    if (mPara <> nil) then
+//    begin
+//      mPara.Direction := TParameterDirection.pdInput;
+//      mPara.DataType := TFieldType.ftInteger;
+//      mPara.Value := aStatus;
+//    end;
+
+     for I := 0 to Length(aStatus)-1
+     do begin
+       mPara := qrPA_MD.Parameters.FindParam('Status' + IntToStr(i));
+       if (mPara <> nil)
+       then begin
+         mPara.Direction := TParameterDirection.pdInput;
+         mPara.DataType := TFieldType.ftInteger;
+         mPara.Value := Integer(aStatus[i]);
+       end;
+     end;//for
 
 //      LadisSaveToFile(qrPA_MD.SQL);
     qrPA_MD.Open;
@@ -629,15 +641,15 @@ begin
                            0, // aAnalyseNr
                            0,  // aUlfd
                            0, // IsActive
-                           TProbenAnalyseStatusPA.papExists
+                           [] // Array of TProbenAnalyseStatusPA
                            );
 end;
 
-function TProbeData.LadePA_MD_PaNr_Status(aPANr: integer; aStatus: TProbenAnalyseStatusPA): Boolean;
+function TProbeData.LadePA_MD_PaNr_Status(aPANr: integer; aStatus: Array of TProbenAnalyseStatusPA): Boolean;
 begin
   fSafePA_MD_Where.Clear;
   PrepSafePA_MD_PaNr_Where;
-  PrepSafePA_MD_Status_Where;
+  PrepSafePA_MD_Status_Where(aStatus);
   result := LadeDatenPA_MD(0, //aSafePA_ID,
                            aPANr,
                            0, // aPAVersion
@@ -666,7 +678,7 @@ begin
                            aAnalyseNr,
                            aUlfd,
                            0, // IsActive
-                           TProbenAnalyseStatusPA.papExists
+                           [] // Array of TProbenAnalyseStatusPA
                            );
 end;
 
@@ -683,7 +695,7 @@ begin
                            0, // aAnalyseNr
                            0,  // aUlfd
                            0, // IsActive
-                           TProbenAnalyseStatusPA.papExists
+                           [] // Array of TProbenAnalyseStatusPA
                            );
 end;
 
@@ -701,7 +713,27 @@ begin
                            0, // aAnalyseNr
                            0,  // aUlfd
                            aIsActive,
-                           TProbenAnalyseStatusPA.papExists
+                           [] // Array of TProbenAnalyseStatusPA
+                           );
+end;
+
+function TProbeData.LadePA_MD_PI_PaNr_Status_Ulfd(const aPI: string; aPANr, aUlfd: integer; aStatus: Array of TProbenAnalyseStatusPA): Boolean;
+begin
+  fSafePA_MD_Where.Clear;
+  PrepSafePA_MD_PI;
+  PrepSafePA_MD_PaNr_Where;
+  PrepSafePA_MD_Ulfd;
+  PrepSafePA_MD_Status_Where(aStatus);
+  result := LadeDatenPA_MD(0, //aSafePA_ID,
+                           aPANr,
+                           0, // aPAVersion
+                           0, // aKundenNummer
+                           0, // aSafePAPIAnalyse_ID
+                           aPI, // PI
+                           0, // aAnalyseNr
+                           aUlfd,
+                           0, // IsActive
+                           aStatus
                            );
 end;
 
@@ -719,7 +751,7 @@ begin
                            0, // aAnalyseNr
                            0,  // aUlfd
                            0, // IsActive
-                           TProbenAnalyseStatusPA.papExists
+                           [] // Array of TProbenAnalyseStatusPA
                            );
 end;
 
@@ -736,7 +768,7 @@ begin
                            0, // aAnalyseNr
                            0,  // aUlfd
                            0, // IsActive
-                           TProbenAnalyseStatusPA.papExists
+                           [] // Array of TProbenAnalyseStatusPA
                            );
 end;
 
@@ -753,7 +785,7 @@ begin
                            0, // aAnalyseNr
                            0,  // aUlfd
                            0, // IsActive
-                           TProbenAnalyseStatusPA.papExists
+                           [] // Array of TProbenAnalyseStatusPA
                            );
 end;
 
@@ -1500,9 +1532,22 @@ begin
   fSafePA_MD_Where.Add('and SafePA_ID = :SafePA_ID');
 end;
 
-procedure TProbeData.PrepSafePA_MD_Status_Where;
+procedure TProbeData.PrepSafePA_MD_Status_Where(aStatus: Array of TProbenAnalyseStatusPA);
+ var
+  I: Integer;
+  s : string;
 begin
-  fSafePA_MD_Where.Add('and Status = :Status');
+  s := '';
+  for I := 0 to Length(aStatus)-1
+  do begin
+    s := s + ':Status' + IntToStr(i);
+
+    if(i < Length(aStatus)-1)
+    then s := s + ',';
+  end;
+
+  if(Trim(s) <> '')
+  then fSafePA_MD_Where.Add('and Status in ('+s+')');
 end;
 
 procedure TProbeData.PrepSafePA_MD_Ulfd;
@@ -1799,6 +1844,11 @@ end;
 
 
 end.
+
+
+
+
+
 
 
 

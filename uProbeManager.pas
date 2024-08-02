@@ -109,7 +109,7 @@ type
     procedure SetPA_DB_ID(aPA_ProbenanalysenListe: TProbenAnalysePA_Liste; aPI: int64; aSorted: Boolean = true); overload;
     function IstGenehmigt(aPI: int64; aUlfd: Integer; const aPB: string): Boolean;
     //1 PA-Liste aus DB füllen
-    function FuellePA(aPA_ProbenanalysenListe: TProbenAnalysePA_Liste; const aPI: string): Boolean;
+    function FuellePA(aPA_ProbenanalysenListe: TProbenAnalysePA_Liste; aPANr: integer): Boolean;
     procedure DoPA_Nachtragen;
     class procedure StaticDoPA_Nachtragen; static;
     {{
@@ -1058,13 +1058,13 @@ begin
 
     mSafePA_ID_Liste.Clear;
     aPA_ProbenanalysenListe.Sort_PA_KundeNr;
-     // Sind geänderte PA-Nummern vorhanden?
+     // Geänderte PA-Nummern
     for I := 0 to aPA_ProbenanalysenListe.Count-1
     do begin
       mProbenAnalysePA_Ptr := TProbenAnalysePA(aPA_ProbenanalysenListe[i]);
-      // Ist im aktuelle Listeneintrag die PA geändert?
-      if (mProbenAnalysePA_Ptr.PA = mProbenAnalysePA_Ptr.AltPA)
-      then continue;
+      // Ist im aktuellen Listeneintrag die PA geändert?
+      if(mProbenAnalysePA_Ptr.PA = mProbenAnalysePA_Ptr.AltPA)
+      then Continue;
 
       mAltPA_Liste.Add(IntToStr(mProbenAnalysePA_Ptr.AltPA));
       mPA_FindList.Clear;
@@ -1091,11 +1091,14 @@ begin
           end; //while
         end;//if
 
-        fProbeData.LoeschePA_PAPI_AnalyseID(mProbenAnalysePA_Ptr.SafePAPIAnalyse_ID);
+  //       fProbeData.LoeschePA_PAPI_AnalyseID(mProbenAnalysePA_Ptr.SafePAPIAnalyse_ID);
+        //Setze DB-Satz in Detail-Tabelle auf "nicht aktiv"
+        fProbeData.SetPA_PI_Status(TProbenAnalyseStatusPA.papNotActive,
+                                   mProbenAnalysePA_Ptr.SafePAPIAnalyse_ID);
       end; //if
     end; //for
 
-    // Weiter mit den Details
+    // PA-Details
     for I := 0 to aPA_ProbenanalysenListe.Count - 1
     do begin
       mProbenAnalysePA_Ptr := TProbenAnalysePA(aPA_ProbenanalysenListe[i]);
@@ -1103,17 +1106,15 @@ begin
       if(not mProbenAnalysePA_Ptr.PruefeDaten)
       then continue;
 
-      fProbeData.LadePA_MD_PaNr_Status(mProbenAnalysePA_Ptr.PA,
-                                       TProbenAnalyseStatusPA.papExists);
-
       TryStrToInt(mProbenAnalysePA_Ptr.Analyse, mAnalyseNr);
+      fProbeData.LadePA_MD_PI_PaNr_Status_Ulfd(IntToStr(mProbenAnalysePA_Ptr.PI),
+                                               mProbenAnalysePA_Ptr.PA,
+                                               mProbenAnalysePA_Ptr.ULfd,
+                                               [TProbenAnalyseStatusPA.papExists,
+                                                TProbenAnalyseStatusPA.papNotActive,
+                                                TProbenAnalyseStatusPA.papDeleted]);
 
-      if (not fProbeData.qrPA_MD.Locate('PiNr;Ulfd;AnalyseArt;PaNr;isActive',
-                                       VarArrayOf([mProbenAnalysePA_Ptr.PI,
-                                                   mProbenAnalysePA_Ptr.ULfd,
-                                                   mAnalyseNr,
-                                                   mProbenAnalysePA_Ptr.PA,
-                                                   cAktiv]),[]))
+      if(fProbeData.qrPA_MD.IsEmpty)
       then begin
         // Detail neu anlegen
         mProbenAnalysePA_Ptr.SafePAPIAnalyse_ID := fProbeData.SpeicherPA_PI_Analyse(mProbenAnalysePA_Ptr.SafePA_ID,
@@ -1122,49 +1123,48 @@ begin
                                                                                     mProbenAnalysePA_Ptr.ULfd,
                                                                                     mAnalyseNr,
                                                                                     TProbenAnalyseStatusPA.papExists);
-      end
-      else begin
-        // Es gibt schon einen Eintrag in der Detail-Tabelle
-        mProbenAnalysePA_Ptr.SafePA_ID := fProbeData.qrPA_MD.FieldByName('SafePA_ID').AsInteger;
+      end else
+      begin
+//        fProbeData.SetPA_PI_Status(TProbenAnalyseStatusPA.papExists,
+//                                   mProbenAnalysePA_Ptr.SafePAPIAnalyse_ID);
 
-        fProbeData.SetPA_PI_Status(TProbenAnalyseStatusPA.papExists,
-                                   mProbenAnalysePA_Ptr.SafePAPIAnalyse_ID);
 
-        // Hat sich die PI-Nr geändert?
-        if(fProbeData.qrPA_MD.FieldByName('PiNr').AsLargeInt <> mProbenAnalysePA_Ptr.PI)
-        then fProbeData.SetPA_PI(IntToStr(mProbenAnalysePA_Ptr.PI), mProbenAnalysePA_Ptr.SafePAPIAnalyse_ID);
 
-        // Hat sich die PIPA_Bemerkung geändert?
-        if(fProbeData.qrPA_MD.FieldByName('PIPABemerkung').AsString <> mProbenAnalysePA_Ptr.PIPABemerkung)
-        then fProbeData.SetPA_PIPABemerkung(mProbenAnalysePA_Ptr.PIPABemerkung, mProbenAnalysePA_Ptr.SafePAPIAnalyse_ID);
+        fProbeData.qrPA_MD.First;
+        while not fProbeData.qrPA_MD.Eof
+        do begin
+          fProbeData.SetPA_PI_Status(TProbenAnalyseStatusPA.papExists,
+                                     fProbeData.qrPA_MD.FieldByName('SafePAPIAnalyse_ID').AsInteger);
 
-        // Hat sich die Ulfd geändert?
-        if(fProbeData.qrPA_MD.FieldByName('Ulfd').AsInteger <> mProbenAnalysePA_Ptr.ULfd)
-        then fProbeData.SetPA_Ulfd(mProbenAnalysePA_Ptr.ULfd, mProbenAnalysePA_Ptr.SafePAPIAnalyse_ID);
+          // Hat sich die PI-Nr geändert?
+          if(fProbeData.qrPA_MD.FieldByName('PiNr').AsLargeInt <> mProbenAnalysePA_Ptr.PI)
+          then fProbeData.SetPA_PI(IntToStr(mProbenAnalysePA_Ptr.PI),
+                                            fProbeData.qrPA_MD.FieldByName('SafePAPIAnalyse_ID').AsInteger);
 
-        // Hat sich die Analysen geändert?
-        if(fProbeData.qrPA_MD.FieldByName('AnalyseArt').AsInteger <> mAnalyseNr)
-        then fProbeData.SetPA_AnalyseArt(mAnalyseNr, mProbenAnalysePA_Ptr.SafePAPIAnalyse_ID);
+          // Hat sich die PIPA_Bemerkung geändert?
+          if(fProbeData.qrPA_MD.FieldByName('PIPABemerkung').AsString <> mProbenAnalysePA_Ptr.PIPABemerkung)
+          then fProbeData.SetPA_PIPABemerkung(mProbenAnalysePA_Ptr.PIPABemerkung,
+                                              fProbeData.qrPA_MD.FieldByName('SafePAPIAnalyse_ID').AsInteger);
+
+          // Hat sich die Ulfd geändert?
+          if(fProbeData.qrPA_MD.FieldByName('Ulfd').AsInteger <> mProbenAnalysePA_Ptr.ULfd)
+          then fProbeData.SetPA_Ulfd(mProbenAnalysePA_Ptr.ULfd,
+                                     fProbeData.qrPA_MD.FieldByName('SafePAPIAnalyse_ID').AsInteger);
+
+          // Hat sich die Analysen geändert?
+          if(fProbeData.qrPA_MD.FieldByName('AnalyseArt').AsInteger <> mAnalyseNr)
+          then fProbeData.SetPA_AnalyseArt(mAnalyseNr,
+                                           fProbeData.qrPA_MD.FieldByName('SafePAPIAnalyse_ID').AsInteger);
+          fProbeData.qrPA_MD.Next;
+        end;//while
       end;//if
     end;//for
 
     for I := 0 to mIncMasterList.Count - 1
     do fProbeData.IncVersionsNr(StrToInt(mIncMasterList[i]));
 
-
-//    for I := 0 to aPA_ProbenanalysenListe.Count - 1
-//    do mPaListe.Add(IntToStr(aPA_ProbenanalysenListe[i].PA));
-
-//    PostMessage(MsgWin, cPA_ProbenAnalysen, 0,0);
-//    Application.ProcessMessages;
-
-//    for I := 0 to mPaListe.Count - 1
-//    do begin
-//      TryStrToInt(mPaListe[i],mPaNr);
-//
-//      if(mPaNr > 0)
-//      then SetPA_RechnungsNr(mPaNr);
-//    end;//for
+    if (MsgWin > 0)
+    then PostMessage(MsgWin,cPA_ProbenAnalysen,0,0);
   finally
     mSafePA_ID_Liste.Free;
     mPA_FindList.Free;
@@ -1372,15 +1372,19 @@ begin
 end;
 
 //1 PA-Liste aus DB füllen
-function TProbeManager.FuellePA(aPA_ProbenanalysenListe: TProbenAnalysePA_Liste; const aPI: string): Boolean;
+function TProbeManager.FuellePA(aPA_ProbenanalysenListe: TProbenAnalysePA_Liste; aPANr: integer): Boolean;
 var
   mPI64: int64;
   i: Integer;
 begin
   aPA_ProbenanalysenListe.Clear;
-  fProbeData.LadePA_MD_PI_IsActive(aPI,
-                                   1 // isActive
-                                   );
+// TODO:
+//fProbeData.LadePA_MD_PI_IsActive(aPI,
+//                                 1 // isActive
+//                                 );
+
+
+  fProbeData.LadePA_MD_PaNr_Status(aPANr,[TProbenAnalyseStatusPA.papExists]);
 
   fProbeData.qrPA_MD.First;
   while not fProbeData.qrPA_MD.Eof
