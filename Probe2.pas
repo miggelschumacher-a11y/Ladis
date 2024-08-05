@@ -526,7 +526,6 @@ type
     procedure DruckeAI(aKusatz: KundenType; aAnsatz: AnalyseType; aDrucker: TDru; aPSatz: PruefType; aEinBerichtWennMehrsprachig : Boolean);
     procedure PruefePA(aPaNr: Integer; aProbenAnalysenListe: TProbenAnalysePA_Liste);
     procedure InitPA_Liste(aProbenAnalysenListe: TProbenAnalysePA_Liste);
-    procedure SyncPA_Listen(aQuelle, aZiel: TProbenAnalysePA_Liste);
     property prpPI_Nr: string read getPI_Nr;
     property prpMsgWin: THandle read fprpMsgWin write fprpMsgWin;
     property prpStapelAbschlussPB: TStapelAbschlussPB read fprpStapelAbschlussPB write fprpStapelAbschlussPB;
@@ -985,7 +984,6 @@ begin
     if(fProbenAnalysePA_Liste.Count > 0)
     then begin
       PruefePA(PaNr,fProbenAnalysePA_Liste);
-//      SyncPA_Listen(mTmpProbenAnalysenListe,fProbenAnalysePA_Liste);
       mEvalData.PA_ProbenAnalyseListe.AddRange(fProbenAnalysePA_Liste.ToArray);
       mEvalData.MessageWin := Handle;
       fCheckCounterPA := 1;
@@ -11474,42 +11472,6 @@ begin
       exit;
     end; //if
   end; //for
-end;
-
-procedure TProbeEin.SyncPA_Listen(aQuelle, aZiel: TProbenAnalysePA_Liste);
-var
-  I,mIndex: Integer;
-  mSuchListe: TProbenAnalysePA_Liste;
-  mQuell_Ptr: TProbenAnalysePA;
-  mZielPtr: TProbenAnalysePA;
-begin
-  mSuchListe:= TProbenAnalysePA_Liste.Create;
-  try
-    aZiel.SortPI_Ulfd;
-    for I := 0 to aQuelle.Count - 1
-    do begin
-      mQuell_Ptr := TProbenAnalysePA(aQuelle[i]);
-
-      mSuchListe.Clear;
-      if aZiel.FindAnalysePI_Ulfd(mQuell_Ptr.PI,
-                                  mQuell_Ptr.ULfd,
-                                  mSuchListe,
-                                  true // Sortiert
-                                  )
-      then begin
-        mIndex := aZiel.IndexOf(mSuchListe[0]);
-        if(mIndex > -1)
-        then begin
-          mZielPtr := TProbenAnalysePA(aZiel[mIndex]);
-          mZielPtr.AltPA := mQuell_Ptr.PA;
-          mZielPtr.SafePA_ID := mQuell_Ptr.SafePA_ID;
-          mZielPtr.SafePAPIAnalyse_ID := mQuell_Ptr.SafePAPIAnalyse_ID;
-        end;//if
-      end;//if
-    end;//for
-  finally
-    mSuchListe.Free;
-  end;
 end;
 
 procedure TProbeEin.Termindatumsetzen1Click(Sender: TObject);
