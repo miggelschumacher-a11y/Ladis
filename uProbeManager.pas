@@ -1091,7 +1091,6 @@ begin
           end; //while
         end;//if
 
-  //       fProbeData.LoeschePA_PAPI_AnalyseID(mProbenAnalysePA_Ptr.SafePAPIAnalyse_ID);
         //Setze DB-Satz in Detail-Tabelle auf "nicht aktiv"
         if(mProbenAnalysePA_Ptr.SafePAPIAnalyse_ID > 0)
         then fProbeData.SetPA_PI_Status(TProbenAnalyseStatusPA.papNotActive,
@@ -1126,31 +1125,16 @@ begin
                                                                                     TProbenAnalyseStatusPA.papExists);
       end else
       begin
-//        fProbeData.SetPA_PI_Status(TProbenAnalyseStatusPA.papExists,
-//                                   mProbenAnalysePA_Ptr.SafePAPIAnalyse_ID);
-
-
-
         fProbeData.qrPA_MD.First;
         while not fProbeData.qrPA_MD.Eof
         do begin
           fProbeData.SetPA_PI_Status(TProbenAnalyseStatusPA.papExists,
                                      fProbeData.qrPA_MD.FieldByName('SafePAPIAnalyse_ID').AsInteger);
 
-          // Hat sich die PI-Nr geändert?
-          if(fProbeData.qrPA_MD.FieldByName('PiNr').AsLargeInt <> mProbenAnalysePA_Ptr.PI)
-          then fProbeData.SetPA_PI(IntToStr(mProbenAnalysePA_Ptr.PI),
-                                            fProbeData.qrPA_MD.FieldByName('SafePAPIAnalyse_ID').AsInteger);
-
           // Hat sich die PIPA_Bemerkung geändert?
           if(fProbeData.qrPA_MD.FieldByName('PIPABemerkung').AsString <> mProbenAnalysePA_Ptr.PIPABemerkung)
           then fProbeData.SetPA_PIPABemerkung(mProbenAnalysePA_Ptr.PIPABemerkung,
                                               fProbeData.qrPA_MD.FieldByName('SafePAPIAnalyse_ID').AsInteger);
-
-          // Hat sich die Ulfd geändert?
-          if(fProbeData.qrPA_MD.FieldByName('Ulfd').AsInteger <> mProbenAnalysePA_Ptr.ULfd)
-          then fProbeData.SetPA_Ulfd(mProbenAnalysePA_Ptr.ULfd,
-                                     fProbeData.qrPA_MD.FieldByName('SafePAPIAnalyse_ID').AsInteger);
 
           // Hat sich die Analysen geändert?
           if(fProbeData.qrPA_MD.FieldByName('AnalyseArt').AsInteger <> mAnalyseNr)
