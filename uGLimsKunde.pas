@@ -391,6 +391,8 @@ begin
                               fqKunde.FieldByName('ZusatzInfoWeglassen').AsInteger,
                               fqKunde.FieldByName('KompletterAuftragInPB').AsInteger,
                               fqKunde.FieldByName('AnalyseNameInPbDateiname').AsInteger,
+                              Integer(mLadisKunde.EinXML),
+                              Integer(mLadisKunde.AutoXML),
                               fqKunde.FieldByName('CsvExport').AsInteger,
                               fKundeEx.KundenZusatzTabelle.FieldByName('ID').AsInteger);
           // AutoUnterschriftPB

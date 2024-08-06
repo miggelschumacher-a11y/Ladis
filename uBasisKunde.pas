@@ -14,22 +14,25 @@ type
   Basis-Struktur "TKundeDB" und "TKundeEx"
   }
   TBasisKunde = class(TInterfacedObject)
+  private
+    fKundeSelectQuery: TADOQuery;
   protected
     fDB: TADOConnection;
     fMsgWin: THandle;
-    fKundeSelectQuery: TADOQuery;
     fKundeSelectSql: TStringlist;
     procedure SetQueryKundeNummer(aQuery: TADOQuery; aKundeNr: Integer);
     procedure Init; virtual; abstract;
   public
     constructor Create(const aConnectionString: string); reintroduce;
     destructor Destroy; override;
+    function LadeAlleKunden: Boolean; overload;
     function LadeKunde(aKundeNr: Integer; aLockType: TADOLockType; aSendMessage: Boolean = true): Boolean; overload;
     function LadeKundeNr(aKundeNr: Integer): Boolean; overload;
     function LadeBrowKunde(aKundeNr: Integer; aLockType: TADOLockType; aDatasource: TDataSource): Boolean; overload;
     function SucheKunde(aKundeNr: Integer): Boolean;
     class function StaticSucheKunde(aKundeNr: Integer): Boolean;
     property MsgWin: THandle read fMsgWin write fMsgWin;
+    property KundeSelectQuery: TADOQuery read fKundeSelectQuery;
   end;
 
 
@@ -62,6 +65,15 @@ begin
   fKundeSelectQuery.Free;
   fDB.Free;
   inherited Destroy;
+end;
+
+function TBasisKunde.LadeAlleKunden: Boolean;
+begin
+  KundeSelectQuery.SQL.Clear;
+  KundeSelectQuery.SQL.AddStrings(fKundeSelectSql);
+
+  KundeSelectQuery.Open;
+  result := not KundeSelectQuery.IsEmpty;
 end;
 
 function TBasisKunde.LadeBrowKunde(aKundeNr: Integer; aLockType: TADOLockType; aDatasource: TDataSource): Boolean;

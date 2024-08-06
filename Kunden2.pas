@@ -478,6 +478,10 @@ begin
   Encode(Data);
   SaveKunde(nr,Data);
   Benutzer(Data); //KAF 27.05.2015
+
+  srcKunde.DataSetEdit;
+  srcKunde.Dataset.FieldByName('PB_XML').AsInteger := integer(Data.EinXML);
+  srcKunde.Dataset.FieldByName('PB_AUTO_XML').AsInteger := integer(Data.AutoXML);
   TAdoDataset(srcKunde.Dataset).UpdateBatch();
 end;
 

@@ -288,6 +288,7 @@ type
     RGAnlagesimulieren1: TMenuItem;
     PIpruefen: TMenuItem;
     FaktuDaten1: TMenuItem;
+    InitKundenXML1: TMenuItem;
     procedure Merke;
     procedure MerkeKeyDown(Sender: TObject; var Key: Word;
                            Shift: TShiftState);
@@ -450,6 +451,7 @@ type
     procedure PApruefenClick(Sender: TObject);
     procedure PIpruefenClick(Sender: TObject);
     procedure FaktuDaten1Click(Sender: TObject);
+    procedure InitKundenXML1Click(Sender: TObject);
   private
     { Private-Deklarationen }
     FprpConnectionString01 : string;
@@ -576,7 +578,7 @@ uses
  ShellApi, uWirkstoffForm,   System.IOUtils, uMitarbeiterOrdner, uKonfig, uPbVersandForm, uException, uLafaktuManager,
   Probe4, JclSysInfo, uPbVersand, uPruefsatz, Math, uLafaktuExportForm,
   uPruefBrow, Kunden2, uGlimsImportForm, uMailManager, uAutoActionDB, uProbeManager, uLadisProgressForm, uVorblattManager,
-  dDB, uMethodenManager, uVisioManager, uXmlImport, uLaborManager, uPA_Info;
+  dDB, uMethodenManager, uVisioManager, uXmlImport, uLaborManager, uPA_Info, uKundeManager;
 
 
 {$R *.DFM}
@@ -14364,6 +14366,11 @@ begin
     end;
   Drucker.Preview;
   Drucker.Free;
+end;
+
+procedure TMain.InitKundenXML1Click(Sender: TObject);
+begin
+  TKundeManager.StaticInitXML(self.CurrentConString);
 end;
 
 //MD 27.09.2011 Beginn
