@@ -4768,6 +4768,7 @@ var i,j,m,k,mx,my,myMerk,zx,snr,sn,snf,z1,z2,zz,MinPrintNr,lfdsnr : integer;
         st,sh : ansistring;
         Stl : TStringlist;
         StlWD : TStringlist;
+        mDataInfo : TStringlist;
         AnSatz : AnalyseType;
         ParaFix : ParaFixType;
         fs : TFilestream;
@@ -4800,22 +4801,31 @@ var i,j,m,k,mx,my,myMerk,zx,snr,sn,snf,z1,z2,zz,MinPrintNr,lfdsnr : integer;
     begin
       with Drucker do
         begin
-          j:=0; b:=false;
-          for i:=1 to MaxPruefAuftrag do
-            if (PiSatz.PruefAuftrag[i].Art>0) and
-               (PiSatz.PruefAuftrag[i].PaNr=PaNr)
-              then begin
-                j:=j+1;
-                if(Assigned(aProbenAnalysePA_Liste))
-                then aProbenAnalysePA_Liste.AddPA_ProbenAnalyse(GetPiKey(PiSatz.PIDat,PiSatz.PILfd),
-                                                                i, //aULfd
-                                                                KuSatz,
-                                                                PaNr,
-                                                                PiSatz.PruefAuftrag[i].Art
-                                                                );
-                if PiSatz.Pruefauftrag[i].NachuntersuchNr=0 // ein Auftrag, der keine NU ist
-                then b:=true;                             // Kennzeichen: WennDann anzeigen
-              end;
+          mDataInfo := TStringlist.Create;
+          try
+            GetStlFromBuffer(PiSatz.Infos,Sizeof(PiSatz.Infos),mDataInfo);
+            j:=0;
+            b:=false;
+            for i:=1 to MaxPruefAuftrag do
+              if (PiSatz.PruefAuftrag[i].Art>0) and
+                 (PiSatz.PruefAuftrag[i].PaNr=PaNr)
+                then begin
+                  j:=j+1;
+                  if(Assigned(aProbenAnalysePA_Liste))
+                  then aProbenAnalysePA_Liste.AddPA_ProbenAnalyse( GetPiKey(PiSatz.PIDat,PiSatz.PILfd),
+                                                                   i, //aULfd
+                                                                   KuSatz,
+                                                                   PaNr,
+                                                                   PiSatz.PruefAuftrag[i].Art,
+                                                                   mDataInfo.Text
+                                                                   );
+
+                  if PiSatz.Pruefauftrag[i].NachuntersuchNr=0 // ein Auftrag, der keine NU ist
+                  then b:=true;                             // Kennzeichen: WennDann anzeigen
+                end;
+          finally
+            mDataInfo.Free;
+          end;
           StlWD:=TStringlist.Create;
           if b
            then

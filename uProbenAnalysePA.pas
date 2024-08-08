@@ -77,7 +77,7 @@ type
 
   TProbenAnalysePA_Liste = class(TProbenAnalysenListe)
   public
-    procedure AddPA_ProbenAnalyse(const aPI: string; aULfd: Integer; aKunde: KundenType; aPA, aAnalyseNr: Integer);
+    procedure AddPA_ProbenAnalyse(const aPI: string; aULfd: Integer; aKunde: KundenType; aPA, aAnalyseNr: Integer; const aBemerkung: string);
   end;
 
 implementation
@@ -197,7 +197,10 @@ end;
 
 { TProbenAnalysePA_Liste }
 
-procedure TProbenAnalysePA_Liste.AddPA_ProbenAnalyse(const aPI: string; aULfd: Integer; aKunde: KundenType; aPA, aAnalyseNr: Integer);
+{
+********************************************************************************************************************************************************************************************************************************************** TProbenAnalysePA_Liste **********************************************************************************************************************************************************************************************************************************************
+}
+procedure TProbenAnalysePA_Liste.AddPA_ProbenAnalyse(const aPI: string; aULfd: Integer; aKunde: KundenType; aPA, aAnalyseNr: Integer; const aBemerkung: string);
 var
   mPI64: Int64;
   mSuchliste: TProbenAnalysePA_Liste;
@@ -220,12 +223,14 @@ begin
         end;//if
       end;//for
     end
-    else Add(TProbenAnalysePA.Create( aPA,
-             mPI64,
-             aULfd,
-             aAnalyseNr,
-             aKunde.Nummer
-             ));
+    else mIndex := Add(TProbenAnalysePA.Create(aPA,
+                                               mPI64,
+                                               aULfd,
+                                               aAnalyseNr,
+                                               aKunde.Nummer
+                                               ));
+
+    TProbenAnalysePA(Items[mIndex]).PA_Bemerkung := aBemerkung;
   finally
     mSuchListe.Free;
   end;
