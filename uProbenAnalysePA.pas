@@ -7,8 +7,6 @@ uses
   uProbenAnalyse, Typen;
 
 type
-  TProbenAnalyseStatusPA = ( papUnbestimmt, papExists, papNotActive, papDeleted );
-
   IProbenAnalysePA = interface(IBasisProbenAnalyse)
     function GetSafePAPIAnalyse_ID: Integer; stdcall;
     function GetSafePA_ID: Integer; stdcall;
@@ -24,8 +22,6 @@ type
     function GetPruefeDaten: Boolean; stdcall;
     procedure SetAltKundeNr(Value: Integer); stdcall;
     procedure SetPruefeDaten(Value: Boolean); stdcall;
-    function GetProbenAnalyseStatusPA: TProbenAnalyseStatusPA; stdcall;
-    procedure SetProbenAnalyseStatusPA(Value: TProbenAnalyseStatusPA); stdcall;
     property SafePAPIAnalyse_ID: Integer read GetSafePAPIAnalyse_ID write SetSafePAPIAnalyse_ID;
     property SafePA_ID: Integer read GetSafePA_ID write SetSafePA_ID;
     property PIPABemerkung: string read GetPIPABemerkung write SetPIPABemerkung;
@@ -33,7 +29,6 @@ type
     property AltPA: Integer read GetAltPA write SetAltPA;
     property AltKundeNr: Integer read GetAltKundeNr write SetAltKundeNr;
     property PruefeDaten: Boolean read GetPruefeDaten write SetPruefeDaten;
-    property ProbenAnalyseStatusPA: TProbenAnalyseStatusPA read GetProbenAnalyseStatusPA write SetProbenAnalyseStatusPA;
   end;
 
   TProbenAnalysePA = class(TProbenAnalyse, IProbenAnalysePA)
@@ -45,7 +40,6 @@ type
     fAltPA: Integer;
     fAltKundeNr: Integer;
     fPruefeDaten: Boolean;
-    fProbenAnalyseStatusPA: TProbenAnalyseStatusPA;
     function GetSafePAPIAnalyse_ID: Integer; stdcall;
     function GetSafePA_ID: Integer; stdcall;
     procedure SetSafePAPIAnalyse_ID(Value: Integer); stdcall;
@@ -60,8 +54,6 @@ type
     function GetPruefeDaten: Boolean; stdcall;
     procedure SetAltKundeNr(Value: Integer); stdcall;
     procedure SetPruefeDaten(Value: Boolean); stdcall;
-    function GetProbenAnalyseStatusPA: TProbenAnalyseStatusPA; stdcall;
-    procedure SetProbenAnalyseStatusPA(Value: TProbenAnalyseStatusPA); stdcall;
   public
     constructor Create(aPaNr: Integer; aPI: int64; aUlfd, aAnalyseNr, aKundeNr: Integer);
     function Copy: TProbenAnalysePA;
@@ -72,7 +64,6 @@ type
     property AltPA: Integer read GetAltPA write SetAltPA;
     property AltKundeNr: Integer read GetAltKundeNr write SetAltKundeNr;
     property PruefeDaten: Boolean read GetPruefeDaten write SetPruefeDaten;
-    property ProbenAnalyseStatusPA: TProbenAnalyseStatusPA read GetProbenAnalyseStatusPA write SetProbenAnalyseStatusPA;
   end;
 
   TProbenAnalysePA_Liste = class(TProbenAnalysenListe)
@@ -128,11 +119,6 @@ begin
   result := fPIPABemerkung;
 end;
 
-function TProbenAnalysePA.GetProbenAnalyseStatusPA: TProbenAnalyseStatusPA;
-begin
-  result := fProbenAnalyseStatusPA ;
-end;
-
 function TProbenAnalysePA.GetPruefeDaten: Boolean;
 begin
   result := fPruefeDaten;
@@ -166,11 +152,6 @@ end;
 procedure TProbenAnalysePA.SetPIPABemerkung(const Value: string);
 begin
   fPIPABemerkung := Value;
-end;
-
-procedure TProbenAnalysePA.SetProbenAnalyseStatusPA(Value: TProbenAnalyseStatusPA);
-begin
-  fProbenAnalyseStatusPA := Value;
 end;
 
 procedure TProbenAnalysePA.SetPruefeDaten(Value: Boolean);
