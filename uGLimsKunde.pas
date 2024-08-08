@@ -372,7 +372,7 @@ begin
 
           // Daten aus Kunden-Zusatz-Tabelle laden
           fKundeEx.LadeKundeNr(fqKunde.FieldByName('Nummer').AsInteger);
-          // Im Query fKundeEx.fqKunde sind die aus Kunden-Zusatz-Tabelle
+          // Im Query fKundeEx.fqKunde sind die Daten aus Kunden-Zusatz-Tabelle
           if(fKundeEx.KundenZusatzTabelle.FieldByName('ID').AsInteger <= 0)
           then begin
             mAngelegtAm:= now;

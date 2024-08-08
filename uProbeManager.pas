@@ -103,6 +103,7 @@ type
     procedure SaveProtokoll;
     procedure RepairProben(aNurPruefen: Boolean);
     procedure DoProbenAnalysenPA(aPA_ProbenanalysenListe, aPA_DelProbenanalysenListe, aPA_RueckstellListe: TProbenAnalysePA_Liste; aAnwenderNr: Integer);
+    procedure DoProbenAnalysenPA_Alt(aPA_ProbenanalysenListe, aPA_DelProbenanalysenListe, aPA_RueckstellListe: TProbenAnalysePA_Liste; aAnwenderNr: Integer);
     procedure DoKundePA(aSafePA_ID, aKundeNr, aPaNr: Integer; aPA_ProbenanalysenListe: TProbenAnalysePA_Liste; aAnwenderNr: Integer; aSorted: Boolean = true);
     procedure CopyPA_DB_ID(aQuellPA_ProbenanalysenListe, aZielPA_ProbenanalysenListe: TProbenAnalysePA_Liste);
     procedure SetPA_DB_ID(aPA_ProbenanalysenListe: TProbenAnalysePA_Liste); overload;
@@ -947,6 +948,94 @@ begin
 end;
 
 procedure TProbeManager.DoProbenAnalysenPA(aPA_ProbenanalysenListe, aPA_DelProbenanalysenListe, aPA_RueckstellListe: TProbenAnalysePA_Liste; aAnwenderNr: Integer);
+const
+  cNichtAktiv = 0;
+  cAktiv = 1;
+var
+  mMasterID,I: Integer;
+  mProbenAnalysePA_Ptr: TProbenAnalysePA;
+  mPaNr,mAnalyseNr: integer;
+  mPiNr: string;
+  mPA_FindList: TProbenAnalysenListe;
+  mPA_Liste: TStringList;
+  mPA_Version: integer;
+  j: Integer;
+begin
+  if(aPA_ProbenanalysenListe.Count <= 0)
+  then exit;
+
+  mPA_Version := 0;
+  mPA_Liste:= TStringList.Create;
+  mPA_FindList := TProbenAnalysenListe.Create();
+  try
+    mPA_Liste.Sorted := true;
+    mPA_Liste.Duplicates := TDuplicates.dupIgnore;
+    // Alle PA-Nummern sammeln einmla in die Liste aufnehmen.
+    for I := 0 to aPA_ProbenanalysenListe.Count - 1
+    do mPA_Liste.Add(IntToStr(aPA_ProbenanalysenListe[i].PA));
+
+    aPA_ProbenanalysenListe.Sort_PA_KundeNr;
+    // Liste mit den PA-Nummern abarbeiten
+    for I := 0 to mPA_Liste.Count - 1
+    do begin
+      mPaNr := StrToInt(mPA_Liste[i]);
+      mPA_Version := 0;
+      mPA_FindList.Clear;
+      if aPA_ProbenanalysenListe.FindPA(mPaNr,
+                                        mPA_FindList,
+                                        true // aSorted
+                                        )
+      then begin
+        for j := 0 to mPA_FindList.Count - 1
+        do begin
+          mProbenAnalysePA_Ptr := TProbenAnalysePA(mPA_FindList[j]);
+
+          // Erster?
+          if(j = 0)
+          then begin
+            // Alle aktiven Datensätze des PAs laden
+            if fProbeData.LadePA_PaNr_isActive(mProbenAnalysePA_Ptr.PA,cAktiv)
+            then begin
+              fProbeData.qrPA_Master.First;
+              while not fProbeData.qrPA_Master.Eof
+              do begin
+                // Höhere PA merken
+                mPA_Version := Math.Max(fProbeData.qrPA_Master.FieldByName('PAVersion').AsInteger,mPA_Version);
+                // Datensatz auf "nicht aktiv" setzen
+                fProbeData.SetPA_Active(cNichtAktiv,fProbeData.qrPA_Master.FieldByName('SafePA_ID').AsInteger);
+                fProbeData.qrPA_Master.Next;
+              end;//while
+            end;//if
+
+            // Neuen Master-Datensatz für den PA anlegen
+            mMasterID := fProbeData.SpeicherPA( mProbenAnalysePA_Ptr.PA,
+                                                mPA_Version + 1,
+                                                mProbenAnalysePA_Ptr.KundeNr,
+                                                Now, // aCreatedOn
+                                                1, // aIsActive
+                                                mProbenAnalysePA_Ptr.RechnungNr,
+                                                aAnwenderNr, // aCreatedByID: Integer;
+                                                mProbenAnalysePA_Ptr.PA_Bemerkung);
+          end;//if
+
+          TryStrToInt(mProbenAnalysePA_Ptr.Analyse, mAnalyseNr);
+          // Detail anlegen
+          fProbeData.SpeicherPA_PI_Analyse(mMasterID,
+                                           IntToStr(mProbenAnalysePA_Ptr.PI),
+                                           mProbenAnalysePA_Ptr.PIPABemerkung,
+                                           mProbenAnalysePA_Ptr.ULfd,
+                                           mAnalyseNr,
+                                           TProbenAnalyseStatusPA.papExists);
+        end;//for
+      end;//if
+    end;//for
+  finally
+    mPA_Liste.Free;
+    mPA_FindList.Free;
+  end;
+end;
+
+procedure TProbeManager.DoProbenAnalysenPA_Alt(aPA_ProbenanalysenListe, aPA_DelProbenanalysenListe, aPA_RueckstellListe: TProbenAnalysePA_Liste; aAnwenderNr: Integer);
 const
   cNichtAktiv = 0;
   cAktiv = 1;

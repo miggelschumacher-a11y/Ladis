@@ -134,7 +134,7 @@ type
 implementation
 
 uses Druck1, Funktion, Film, Combo, InfoText, Probe2a, ProbVor1,
-     Kunden2, Kunden3, Auswert, LegFrage,
+     Kunden2, Kunden3, Auswert, LegFrage,uEvalDB,
      Match, AusFrage, GridAusw, GridEin, MVz;
 
 {$R *.DFM}
@@ -1083,6 +1083,7 @@ var i,j,sn,KuNr : integer;
     Stl : TStringlist;
     FaSatz : FaktuType;
     Drucker : TDru;
+    mEvalData : TEvalData;
     procedure CheckEintrag(alles:boolean);
     var i,LastPaNr,KuNrTemp : integer;
         ok : boolean;
@@ -1208,29 +1209,37 @@ begin
   Dispose(PrArr);
 
   Stl.Sort;
-  for i:=0 to Stl.Count-1 do
-   if ValNr(Stl[i])>0
-   then
-    begin
-      sn:=FaktuVz.ReadInt(ValNr(Stl[i]));
-      if sn>0
-        then
-          begin
-            fSeek(fFaktu,sn);
-            fRead(fFaktu,FaSatz);
-            if (FaSatz.FaktuDat=0) or (KuNr=0) // direkte oder allgemeine Anwahl
-              then
-                begin
-                  if KuNr=0 then KuNr:=FaSatz.KuNr;
-                  Data.PIDat:=FaSatz.PiDat;
-                  Data.KundenNummer0:=KuNr;
-                  sn:=Drucker.PrintPagenr;
-                  if FaSatz.FaktuDat>0
-                    then DruckeProbenPruefauftrag(FaSatz.PaNr,KuNr,2,Data.PiDat,Drucker)   // nur alte
-                    else DruckeProbenPruefauftrag(FaSatz.PaNr,KuNr,3,Data.PiDat,Drucker);  // auch neue hinzufügen
-                end;
-          end;
-    end;
+  mEvalData:= TEvalData.Create;
+  try
+    for i:=0 to Stl.Count-1 do
+     if ValNr(Stl[i])>0
+     then
+      begin
+        sn:=FaktuVz.ReadInt(ValNr(Stl[i]));
+        if sn>0
+          then
+            begin
+              fSeek(fFaktu,sn);
+              fRead(fFaktu,FaSatz);
+              if (FaSatz.FaktuDat=0) or (KuNr=0) // direkte oder allgemeine Anwahl
+                then
+                  begin
+                    if KuNr=0 then KuNr:=FaSatz.KuNr;
+                    Data.PIDat:=FaSatz.PiDat;
+                    Data.KundenNummer0:=KuNr;
+                    sn:=Drucker.PrintPagenr;
+                    if FaSatz.FaktuDat>0
+                      then DruckeProbenPruefauftrag(FaSatz.PaNr,KuNr,2,Data.PiDat,Drucker,mEvalData.PA_ProbenAnalyseListe)   // nur alte
+                      else DruckeProbenPruefauftrag(FaSatz.PaNr,KuNr,3,Data.PiDat,Drucker,mEvalData.PA_ProbenAnalyseListe);  // auch neue hinzufügen
+                  end;
+            end;
+      end;
+    if (mEvalData.PA_ProbenAnalyseListe.Count > 0)
+    then SendMessage(Application.MainFormHandle, cOnEvalDB_Call, Integer(mEvalData), 0);
+  finally
+    mEvalData.Free;
+  end;
+
   if Drucker.PrintPageNr>0
     then Drucker.Preview;
   Drucker.Free;

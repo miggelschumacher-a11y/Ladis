@@ -105,7 +105,7 @@ uses Forms,Classes,StdCtrls,ComCtrls,Windows, Messages, Controls,Dialogs,
      //WinInet;
      //XF 19.12.2014 ---> Noch nicht!
      // GR32, GR32_Transforms -> Bibliothekspfad setzen: C:\Projekte\LaDIS_Test\graphics32\graphics32-master\Source
-     GR32, GR32_Transforms,
+     GR32, GR32_Transforms,uProbenAnalysePA,
      DateUtils, NetzIO, Mapi, ComObj,Math,
      Barcode, dHeristo, uPruefSatz, uProbe;
 
@@ -269,7 +269,7 @@ procedure UnpackCprFile(fVon,fNach:string);
 procedure TestNet;
 function  VerbrauchePaNr : integer;
 procedure SchwermetalleFragen(WerteDatei:integer; var AnSatz:AnalyseType; var PSatz:PruefType; aSatzInit : TStringlist; aDirektUebernahme : Boolean = false);
-procedure DruckeProbenPruefauftrag(PaNr,KuNr,Art:integer; PiDat:TTag; var Drucker:TDru);
+procedure DruckeProbenPruefauftrag(PaNr,KuNr,Art:integer; PiDat:TTag; var Drucker:TDru;aProbenAnalysePA_Liste: TProbenAnalysePA_Liste);
 // MS 01.09.2020
 // Neuer Parameter „aPruefSatzListe“ fuer sortierten Druck.
 procedure DruckeProbenBegleitscheine(var Data:ProbenType; var Drucker:TDru; Normal:boolean; PaNr:Integer;
@@ -417,7 +417,7 @@ uses LZExpand, dPerformanceInfo,
   Funktion, MVz, Film, InfoText, Combo, LegFrage, SelEin, System.IOUtils,
   uDocuware, uDocuwarePruefauftrag, uDocuwarePara, uDocuwareTyp, uPrognose, uVorblattManager,
   ActiveX, ShlObj, uReorgLog, Winsock, uProbeDruckPBG, uAnalyseDB, uDatei, dVorblatt,
-  uErgebnisEx, uAnalyse, uAnalysenManager, JclStrings, dSyncDB, uException, dDB, uConvertDatum;
+  uErgebnisEx, uAnalyse, uAnalysenManager, JclStrings, dSyncDB, uException, dDB, uConvertDatum, uGLimsKunde;
 
 Procedure ReadFileMibiTxt; //KAF 11.06.2015 Read data from FIXPRM_MIBI.TXT and save them to array.
 var
@@ -4583,7 +4583,7 @@ begin
   SelEin.Free;
 end;
 
-procedure DruckeProbenPruefauftrag(PaNr,KuNr,Art:integer; PiDat:TTag; var Drucker:TDru);
+procedure DruckeProbenPruefauftrag(PaNr,KuNr,Art:integer; PiDat:TTag; var Drucker:TDru;aProbenAnalysePA_Liste: TProbenAnalysePA_Liste);
 var i,j,m,k,mx,my,myMerk,zx,snr,sn,snf,z1,z2,zz,MinPrintNr,lfdsnr : integer;
     found,ok,b : boolean;
     st,sh,SuchStr : astring;
@@ -4597,6 +4597,40 @@ var i,j,m,k,mx,my,myMerk,zx,snr,sn,snf,z1,z2,zz,MinPrintNr,lfdsnr : integer;
     FaSatz : FaktuType;
     ZaehlArray : array [1..100] of record Pruefart : integer; Count:word; end;
     DrKuAuftrNr: Boolean;
+
+//    procedure AddPA_ProbenAnalyse(const aPI: string; aULfd: Integer; aKunde: KundenType; aPA, aAnalyseNr: Integer; aProbenAnalysenListe: TProbenAnalysePA_Liste);
+//    var
+//      mPI64: Int64;
+//      mSuchliste: TProbenAnalysePA_Liste;
+//      mProbenAnalysePA_Ptr: TProbenAnalysePA;
+//      I, mIndex: Integer;
+//    begin
+//      TryStrToInt64(aPI,mPI64);
+//
+//      mSuchListe := TProbenAnalysePA_Liste.Create();
+//      try
+//        if aProbenAnalysenListe.FindAnalysePI_Ulfd(mPI64,aUlfd,mSuchListe)
+//        then begin
+//          for I := 0 to mSuchliste.Count - 1
+//          do begin
+//            mIndex := aProbenAnalysenListe.IndexOf(mSuchliste[i]);
+//            if(mIndex > -1)
+//            then begin
+//              mProbenAnalysePA_Ptr := TProbenAnalysePA(aProbenAnalysenListe[mIndex]);
+//              mProbenAnalysePA_Ptr.PA := aPA;
+//            end;//if
+//          end;//for
+//        end
+//        else aProbenAnalysenListe.Add(TProbenAnalysePA.Create( aPA,
+//                                                               mPI64,
+//                                                               aULfd,
+//                                                               aAnalyseNr,
+//                                                               aKunde.Nummer
+//                                                              ));
+//      finally
+//        mSuchListe.Free;
+//      end;
+//    end;
 
     procedure Kopf;
     var my : integer;
@@ -4727,6 +4761,7 @@ var i,j,m,k,mx,my,myMerk,zx,snr,sn,snf,z1,z2,zz,MinPrintNr,lfdsnr : integer;
           PrintNr:=PrintNr+2;
         end;
     end;
+
     procedure ShowBlock(Nr:integer);
     var i,j,k,m,h,my,myy,MerkSchrift : integer;
         b : boolean;
@@ -4769,12 +4804,18 @@ var i,j,m,k,mx,my,myMerk,zx,snr,sn,snf,z1,z2,zz,MinPrintNr,lfdsnr : integer;
           for i:=1 to MaxPruefAuftrag do
             if (PiSatz.PruefAuftrag[i].Art>0) and
                (PiSatz.PruefAuftrag[i].PaNr=PaNr)
-              then
-                begin
-                  j:=j+1;
-                  if PiSatz.Pruefauftrag[i].NachuntersuchNr=0 // ein Auftrag, der keine NU ist
-                    then b:=true;                             // Kennzeichen: WennDann anzeigen
-                end;
+              then begin
+                j:=j+1;
+                if(Assigned(aProbenAnalysePA_Liste))
+                then aProbenAnalysePA_Liste.AddPA_ProbenAnalyse(GetPiKey(PiSatz.PIDat,PiSatz.PILfd),
+                                                                i, //aULfd
+                                                                KuSatz,
+                                                                PaNr,
+                                                                PiSatz.PruefAuftrag[i].Art
+                                                                );
+                if PiSatz.Pruefauftrag[i].NachuntersuchNr=0 // ein Auftrag, der keine NU ist
+                then b:=true;                             // Kennzeichen: WennDann anzeigen
+              end;
           StlWD:=TStringlist.Create;
           if b
            then
@@ -5368,11 +5409,13 @@ begin
       PrintNr:=PrintNr+1;
       BlockUeberschrift;
       ms.Position:=0;
-      for i:=1 to mx do
-        begin
-          ms.Read(PiSatz,Sizeof(PiSatz));
-          ShowBlock(i);  // die eigentliche Darstellung der Prüfaufträge für diese PI
-        end;
+
+      for i:=1 to mx
+      do begin
+        ms.Read(PiSatz,Sizeof(PiSatz));
+        ShowBlock(i);  // die eigentliche Darstellung der Prüfaufträge für diese PI
+      end;
+
       PrintNr:=PrintNr+1;
       if (zx>1) or ((zx=1) and (ZaehlArray[zx].Count>=1))
         then

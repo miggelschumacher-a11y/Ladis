@@ -4,7 +4,7 @@ interface
 
 uses
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs,
-  uProbenAnalyse;
+  uProbenAnalyse, Typen;
 
 type
   TProbenAnalyseStatusPA = ( papUnbestimmt, papExists, papNotActive, papDeleted );
@@ -76,6 +76,8 @@ type
   end;
 
   TProbenAnalysePA_Liste = class(TProbenAnalysenListe)
+  public
+    procedure AddPA_ProbenAnalyse(const aPI: string; aULfd: Integer; aKunde: KundenType; aPA, aAnalyseNr: Integer);
   end;
 
 implementation
@@ -192,5 +194,41 @@ begin
 end;
 
 
+
+{ TProbenAnalysePA_Liste }
+
+procedure TProbenAnalysePA_Liste.AddPA_ProbenAnalyse(const aPI: string; aULfd: Integer; aKunde: KundenType; aPA, aAnalyseNr: Integer);
+var
+  mPI64: Int64;
+  mSuchliste: TProbenAnalysePA_Liste;
+  mProbenAnalysePA_Ptr: TProbenAnalysePA;
+  I, mIndex: Integer;
+begin
+  TryStrToInt64(aPI,mPI64);
+
+  mSuchListe := TProbenAnalysePA_Liste.Create();
+  try
+    if FindAnalysePI_Ulfd(mPI64,aUlfd,mSuchListe)
+    then begin
+      for I := 0 to mSuchliste.Count - 1
+      do begin
+        mIndex := IndexOf(mSuchliste[i]);
+        if(mIndex > -1)
+        then begin
+          mProbenAnalysePA_Ptr := TProbenAnalysePA(Items[mIndex]);
+          mProbenAnalysePA_Ptr.PA := aPA;
+        end;//if
+      end;//for
+    end
+    else Add(TProbenAnalysePA.Create( aPA,
+             mPI64,
+             aULfd,
+             aAnalyseNr,
+             aKunde.Nummer
+             ));
+  finally
+    mSuchListe.Free;
+  end;
+end;
 
 end.
