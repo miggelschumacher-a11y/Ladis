@@ -129,13 +129,7 @@ type
     fConnection: TAdoConnection;
     fPerformanceInfoData: TPerformanceInfoData;
     fProbeManager: TProbeManager;
-    fPA_CmpProbenAnalyseListe: TProbenAnalysePA_Liste;
-    fPA_DelProbenAnalyseListe: TProbenAnalysePA_Liste;
     fPA_ProbenAnalyseListe: TProbenAnalysePA_Liste;
-    {{
-    Zur Aufnahme der Datensätze, die beim Prüfen der PA nicht abgearbeitet werden konnten, weil zum Beispiel ein Lock vorlag.
-    }
-    fPA_RueckstellListe: TProbenAnalysePA_Liste;
     fBarcode: TBarcode;
     procedure AddProbe(aEvalData: TEvalData);
     procedure AddProbeZuBearbeitungsListe(aEvalData: TEvalData);
@@ -147,6 +141,25 @@ type
     procedure CopyProbenPruefauftraege(var aProbe: ProbenType);
     procedure DoErstellZeitpunktPBS;
     procedure DoLoescheProbenPruefauftrag(aRecID: Integer);
+    {{
+    Stand 31.05.2023
+    In der Stored-Procedure sind folgende Befehle gelistet.
+    delete from Probe_Pruefauftrag where PiNr = @PI and P_ulfd = @ulfd;
+    delete from Pruef where PiNr = @PI and ulfd = @ulfd;
+    delete from PruefEx where Pi = @PI and ulfd = @ulfd;
+    delete from NMR_Messung_V where PI = @PI and AnalyseNr = @AnalyseNr;
+    delete from PbVersand_V where PI = @PI and ulfd = @ulfd and AnalyseNr = @AnalyseNr;
+    exec I_DeletedPerformanceInfo @PI, @AnalyseNr, @ulfd, @LoeschWer;
+    delete from PerformanceInfo_V where PI = @PI and AnalyseNr = @AnalyseNr and ulfdNr = @ulfd;
+    delete from proben_nachuntersuch where PiNr = @PI and NachUntNr = @NachUntNr;
+    delete from proben_wenndann where PiNr = @PI and Art = @AnalyseNr and WdGrp = @WdGrp;
+    delete from WirkstoffProbenAnalyse_V where Pi = @PI and ulfd = @ulfd and AnalyseNr = @AnalyseNr;
+    delete from wpbverlauf where PiNr = @PI  and p_ulfd = @ulfd;
+    delete from ZusatzText_V where Pi = @PI  and ulfd = @ulfd;
+    delete from ImpMesswertInfo_V where Pi = @PI;
+    delete from Heristo_V where Pi = @PI and AnalyseNr = @AnalyseNr and lfdNr = @ulfd;
+    delete from MesswertEx_V where Pi = @PI and ulfd = @ulfd;
+    }
     procedure DoLoeschePruefsatz(const aPiNr: string; aAnalyseNr, aLfdNr, aWdGrp, aNachUntNr: Integer; const aLoeschWer: string);
     function DoMesswerte(const aPiNr: string; aPruefsatz: PruefType): Boolean;
     {{
@@ -783,16 +796,10 @@ begin
   fPbVersandListe := TPbVersandListe.Create();
   fProbeManager := TProbeManager.Create();
   fPA_ProbenAnalyseListe := TProbenAnalysePA_Liste.Create();
-  fPA_CmpProbenAnalyseListe := TProbenAnalysePA_Liste.Create();
-  fPA_RueckstellListe := TProbenAnalysePA_Liste.Create();
-  fPA_DelProbenAnalyseListe := TProbenAnalysePA_Liste.Create();
 end;
 
 destructor TEvalDB.Destroy;
 begin
-  FreeAndNil(fPA_DelProbenAnalyseListe);
-  FreeAndNil(fPA_RueckstellListe);
-  FreeAndNil(fPA_CmpProbenAnalyseListe);
   FreeAndNil(fPA_ProbenAnalyseListe);
   FreeAndNil(fProbeManager);
   fPerformanceInfoData.Free;
@@ -1158,6 +1165,25 @@ begin
   end;
 end;
 
+{{
+Stand 31.05.2023
+In der Stored-Procedure sind folgende Befehle gelistet.
+delete from Probe_Pruefauftrag where PiNr = @PI and P_ulfd = @ulfd;
+delete from Pruef where PiNr = @PI and ulfd = @ulfd;
+delete from PruefEx where Pi = @PI and ulfd = @ulfd;
+delete from NMR_Messung_V where PI = @PI and AnalyseNr = @AnalyseNr;
+delete from PbVersand_V where PI = @PI and ulfd = @ulfd and AnalyseNr = @AnalyseNr;
+exec I_DeletedPerformanceInfo @PI, @AnalyseNr, @ulfd, @LoeschWer;
+delete from PerformanceInfo_V where PI = @PI and AnalyseNr = @AnalyseNr and ulfdNr = @ulfd;
+delete from proben_nachuntersuch where PiNr = @PI and NachUntNr = @NachUntNr;
+delete from proben_wenndann where PiNr = @PI and Art = @AnalyseNr and WdGrp = @WdGrp;
+delete from WirkstoffProbenAnalyse_V where Pi = @PI and ulfd = @ulfd and AnalyseNr = @AnalyseNr;
+delete from wpbverlauf where PiNr = @PI  and p_ulfd = @ulfd;
+delete from ZusatzText_V where Pi = @PI  and ulfd = @ulfd;
+delete from ImpMesswertInfo_V where Pi = @PI;
+delete from Heristo_V where Pi = @PI and AnalyseNr = @AnalyseNr and lfdNr = @ulfd;
+delete from MesswertEx_V where Pi = @PI and ulfd = @ulfd;
+}
 procedure TEvalDB.DoLoeschePruefsatz(const aPiNr: string; aAnalyseNr, aLfdNr, aWdGrp, aNachUntNr: Integer; const aLoeschWer: string);
 begin
   try
@@ -1409,41 +1435,21 @@ end;
 
 procedure TEvalDB.DoProbenAnalysenPA;
 var
-  mPA_ProbenanalyseListe,
-  mPA_DelProbenanalysenListe: TProbenAnalysePA_Liste;
+  mPA_ProbenanalyseListe : TProbenAnalysePA_Liste;
 begin
-{ TODO : DoProbenAnalysenPA
-  Funktioniert noch nicht
-}
-//exit;
-
   mPA_ProbenanalyseListe:= TProbenAnalysePA_Liste.Create;
-  mPA_DelProbenanalysenListe:= TProbenAnalysePA_Liste.Create;
   try
     fLock.Acquire;
     try
       mPA_ProbenAnalyseListe.AddRange(fPA_ProbenanalyseListe.toArray);
-      mPA_ProbenAnalyseListe.AddRange(fPA_RueckstellListe.toArray);
-      mPA_DelProbenanalysenListe.AddRange(fPA_DelProbenAnalyseListe.toArray);
-      fPA_RueckstellListe.Clear;
       fPA_ProbenAnalyseListe.Clear;
-      fPA_DelProbenanalyseListe.Clear;
     finally
       fLock.Release;
     end;
 
     ProbeManager.DoProbenAnalysenPA(mPA_ProbenAnalyseListe,
-                                    mPA_DelProbenanalysenListe,
-                                    // fPA_RueckstellListe wird in der Routine evtl. neu gefüllt
-                                    fPA_RueckstellListe,
                                     fBenutzernr);
-{ TODO : SendMessage(fArbeitsEvalData.MessageWinPA, }
-//    SendMessage(fArbeitsEvalData.MessageWinPA,
-//                cPA_ProbenAnalysen,
-//                Integer(mPA_ProbenAnalyseListe),
-//                0);
   finally
-    mPA_DelProbenanalysenListe.Free;
     mPA_ProbenanalyseListe.Free;
   end;
 end;
@@ -2637,7 +2643,6 @@ begin
     FuellePruefsatzlisteEx(aEvalData.PruefsatzListe);
     FuelleVersandListe(aEvalData.PbVersandListe);
     FuellePA_ProbenAnalyseListe(aEvalData.PA_ProbenAnalyseListe, fPA_ProbenAnalyseListe);
-    FuellePA_ProbenAnalyseListe(aEvalData.PA_DelProbenAnalyseListe, fPA_DelProbenAnalyseListe);
     FuelleBarcode(aEvalData.Barcode);
     fProbeManager.MsgWin := aEvalData.MessageWin;
   finally

@@ -391,7 +391,6 @@ type
       fNMRdata: TNMR_Data;
       fBarCodeID: Integer;
       fCheckCounterPA: Integer;
-      fProbenAnalysePA_Liste: TProbenAnalysePA_Liste;
       fGreenFlag: TPngImage;
     const
       cGridErgebnis_LfdNr = 0;
@@ -504,7 +503,6 @@ type
     }
     procedure PruefeHoneytrace(aKuSatz: KundenType);
     function DoCheckPA: Boolean;
-    procedure DoAfterChangePA(aPI: Int64; aULfd, aPA: Integer; aProbenAnalysenListe: TProbenAnalysePA_Liste);
   public
       MerkVereinbarungHwnd: Hwnd;
       ParentHandle: Hwnd;
@@ -870,7 +868,6 @@ begin
     ms:=TMemoryStream.Create;
     st:=GetProbenKey(FaktuSatz.KuNr,FaktuSatz.PiDat,0);    // 8+6+4
     ProbenVz.GetTeilSatznrListe(st,8+6,ms);
-//    fProbenAnalysePA_Liste.SortPI_Ulfd;
     mEvalData:= TEvalData.Create;
     new(mPruefArr);
     try
@@ -960,13 +957,6 @@ begin
       Dispose(mPruefArr);
     end;
     ms.Free;
-
-    if(fProbenAnalysePA_Liste.Count > 0)
-    then begin
-      mEvalData.MessageWin := Handle;
-      fCheckCounterPA := 1;
-      SendMessage(Application.MainFormHandle, cOnEvalDB_Call, Integer(mEvalData), 0);
-    end;
 
     if mProbenListe.Count = 0 then
     begin
@@ -4061,33 +4051,6 @@ begin
         end;
 end;
 
-procedure TProbeEin.DoAfterChangePA(aPI: Int64; aULfd, aPA: Integer; aProbenAnalysenListe: TProbenAnalysePA_Liste);
-var
-  mSuchListePA: TProbenAnalysePA_Liste;
-  i: Integer;
-  mIndex: Integer;
-begin
-  mSuchListePA:= TProbenAnalysePA_Liste.Create;
-  try
-    mSuchListePA.Clear;
-    if fProbenAnalysePA_Liste.FindAnalysePI_Ulfd(fPI64,
-                                                 aULfd,
-                                                 mSuchListePA,
-                                                 true //sortiert
-                                                 )
-    then begin
-      for i := 0 to mSuchListePA.Count - 1
-      do begin
-        mIndex := fProbenAnalysePA_Liste.IndexOf(mSuchListePA[i]);
-        if (mIndex > -1)
-        then fProbenAnalysePA_Liste[mIndex].PA := aPA;
-      end;//for
-    end;//if
-  finally
-    mSuchListePA.Free;
-  end;
-end;
-
 function TProbeEin.DoCheckPA: Boolean;
 begin
   if Math.InRange(fCheckCounterPA,1,3)
@@ -5629,7 +5592,6 @@ begin
   fKundeEx.Free;
   fAnalysDB.Free;
   fProbeManager.Free;
-  fProbenAnalysePA_Liste.Free;
   fGreenFlag.Free;
   fKundenToCsvPB.Free;
   fKundenToPolleCsv.Free;
@@ -7975,7 +7937,6 @@ begin
 
   mEvalData:= TEvalData.Create;
   try
-    fProbenAnalysePA_Liste.SortPI_Ulfd;
     for i:=1 to MaxPruefAuftrag do
       if (Data.PruefAuftrag[i].Art>0) and (i>=von) and (i<=bis)
         then
@@ -8013,10 +7974,6 @@ begin
                   FUniLabSql.UpdatePA(FUniLabSql.sucheAuftrag(mPiKey,PSatz.ULfd) ,PSatz.PaNr);
                 end;
               end;
-              DoAfterChangePA(fPI64,
-                              PSatz.ULfd,
-                              nr,
-                              fProbenAnalysePA_Liste);
               TEvalDB.AddPruefsatz(PSatz, mEvalData.PruefListe, TAktion.akKeine, Trim(Strip(Zugriff.Vorname)+' '+Strip(Zugriff.Nachname)));
             end;
           end;
@@ -9343,8 +9300,8 @@ begin
         exit;
       end;
 
-//  if not DoCheckPA()
-//  then exit;
+  if not DoCheckPA()
+  then exit;
 
   SaveButtonClick(Sender);
   // hier die aktuelle PA-Nummer dieses Kunden für "heute" suchen.
@@ -9379,8 +9336,13 @@ begin
                 LadisMessage(Format('PA: %d nicht gefunden!',[Vali(Stl[i])]));
             end;
 
-        if (mEvalData.PA_ProbenAnalyseListe.Count > 0)
-        then SendMessage(Application.MainFormHandle, cOnEvalDB_Call, Integer(mEvalData), 0);
+
+        if(mEvalData.PA_ProbenAnalyseListe.Count > 0)
+        then begin
+          mEvalData.MessageWin := Handle;
+          fCheckCounterPA := 1;
+          SendMessage(Application.MainFormHandle, cOnEvalDB_Call, Integer(mEvalData), 0);
+        end;
       finally
         mEvalData.Free;
       end;
@@ -10188,7 +10150,6 @@ var i,j : integer;
 begin
   fC13data:= TC13data.Create(self);
   fNMRdata:= TNMR_Data.Create(self);
-  fProbenAnalysePA_Liste := TProbenAnalysePA_Liste.Create;
   fGreenFlag:= TPngImage.Create;
   fGreenFlag.LoadFromFile(NormDirVz + 'icons\flag_green.png');
 
@@ -11909,6 +11870,7 @@ end;
 {s.d.g.}
 
 end.
+
 
 
 
