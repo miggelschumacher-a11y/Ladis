@@ -4768,7 +4768,7 @@ var i,j,m,k,mx,my,myMerk,zx,snr,sn,snf,z1,z2,zz,MinPrintNr,lfdsnr : integer;
         st,sh : ansistring;
         Stl : TStringlist;
         StlWD : TStringlist;
-        mDataInfo : TStringlist;
+        mPaBemerkung : TStringlist;
         AnSatz : AnalyseType;
         ParaFix : ParaFixType;
         fs : TFilestream;
@@ -4801,9 +4801,9 @@ var i,j,m,k,mx,my,myMerk,zx,snr,sn,snf,z1,z2,zz,MinPrintNr,lfdsnr : integer;
     begin
       with Drucker do
         begin
-          mDataInfo := TStringlist.Create;
+          mPaBemerkung := TStringlist.Create;
           try
-            GetStlFromBuffer(PiSatz.Infos,Sizeof(PiSatz.Infos),mDataInfo);
+            GetStlFromBuffer(PiSatz.PaBemerkung,Sizeof(PiSatz.PaBemerkung),mPaBemerkung);
             j:=0;
             b:=false;
             for i:=1 to MaxPruefAuftrag do
@@ -4817,14 +4817,14 @@ var i,j,m,k,mx,my,myMerk,zx,snr,sn,snf,z1,z2,zz,MinPrintNr,lfdsnr : integer;
                                                                    KuSatz,
                                                                    PaNr,
                                                                    PiSatz.PruefAuftrag[i].Art,
-                                                                   mDataInfo.Text
+                                                                   mPaBemerkung.Text
                                                                    );
 
                   if PiSatz.Pruefauftrag[i].NachuntersuchNr=0 // ein Auftrag, der keine NU ist
                   then b:=true;                             // Kennzeichen: WennDann anzeigen
                 end;
           finally
-            mDataInfo.Free;
+            mPaBemerkung.Free;
           end;
           StlWD:=TStringlist.Create;
           if b

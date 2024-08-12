@@ -158,7 +158,7 @@ begin
                                                aKunde.Nummer
                                                ));
 
-    TProbenAnalysePA(Items[mIndex]).PA_Bemerkung := aBemerkung;
+    TProbenAnalysePA(Items[mIndex]).PIPABemerkung := aBemerkung;
   finally
     mSuchListe.Free;
   end;
