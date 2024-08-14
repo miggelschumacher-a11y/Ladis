@@ -7,6 +7,8 @@ uses
   System.Generics.Collections, System.Generics.Defaults, uBasisList;
 
 type
+  TBemerkungPA_Action = (bpaKeine, bpaSetzen, bpaNichtAendern);
+
   IBasisProbenAnalyse = interface(IInterface)
     function GetAnalyse: string; stdcall;
     function GetAnalyseName: string; stdcall;
@@ -32,6 +34,8 @@ type
     procedure SetPA_Version(Value: Integer); stdcall;
     function GetHoneytrace: Boolean; stdcall;
     procedure SetHoneytrace(Value: Boolean); stdcall;
+    function GetPA_BemerkungAction: TBemerkungPA_Action; stdcall;
+    procedure SetPA_BemerkungAction(Value: TBemerkungPA_Action); stdcall;
     property Analyse: string read GetAnalyse write SetAnalyse;
     property PB: Int64 read GetPB write SetPB;
     property PI: Int64 read GetPI write SetPI;
@@ -44,6 +48,7 @@ type
     property PA_Bemerkung: string read GetPA_Bemerkung write SetPA_Bemerkung;
     property PA_Version: Integer read GetPA_Version write SetPA_Version;
     property Honeytrace: Boolean read GetHoneytrace write SetHoneytrace;
+    property PA_BemerkungAction: TBemerkungPA_Action read GetPA_BemerkungAction write SetPA_BemerkungAction;
   end;
 
   IProbenAnalyse = interface(IBasisProbenAnalyse)
@@ -81,6 +86,7 @@ type
     fPA_Bemerkung: string;
     fPA_Version: Integer;
     fHoneytrace: Boolean;
+    fPA_BemerkungAction: TBemerkungPA_Action;
     function GetPbMitVersion: string;
     function GetAnalyse: string; stdcall;
     function GetAnalyseName: string; stdcall;
@@ -113,12 +119,16 @@ type
     procedure SetPA_Version(Value: Integer); stdcall;
     function GetHoneytrace: Boolean; stdcall;
     procedure SetHoneytrace(Value: Boolean); stdcall;
+    function GetPA_BemerkungAction: TBemerkungPA_Action; stdcall;
+    procedure SetPA_BemerkungAction(Value: TBemerkungPA_Action); stdcall;
   public
     constructor Create(const aPB: int64; const aPbVersion: string; aPI: int64; const aAnalyse, aAnalyseName: string; aKundeNr: Integer; const aKundeName: string; ADataRowID, aULfd, aPA: Integer; aGenehmigt: Boolean; aPortalNotizen: string); reintroduce; overload;
     constructor Create; reintroduce; overload;
     function Copy: IProbenAnalyse;
     class function StaticGetPB(const aPB: string): Int64; static;
     class function StaticGetVersion(const aPB: string): string; static;
+    function _AddRef: Integer; stdcall;
+    function _Release: Integer; stdcall;
     //1 Die ID eines Clientdatasets
     property DataRowID: Integer read GetDataRowID write SetDataRowID;
     property Analyse: string read GetAnalyse write SetAnalyse;
@@ -139,6 +149,7 @@ type
     property PA_Bemerkung: string read GetPA_Bemerkung write SetPA_Bemerkung;
     property PA_Version: Integer read GetPA_Version write SetPA_Version;
     property Honeytrace: Boolean read GetHoneytrace write SetHoneytrace;
+    property PA_BemerkungAction: TBemerkungPA_Action read GetPA_BemerkungAction write SetPA_BemerkungAction;
   end;
 
   TProbenAnalysenListe = class(TBasisList<IProbenAnalyse>)
@@ -302,6 +313,11 @@ begin
   result := fPA_Bemerkung;
 end;
 
+function TProbenAnalyse.GetPA_BemerkungAction: TBemerkungPA_Action;
+begin
+  result := fPA_BemerkungAction;
+end;
+
 function TProbenAnalyse.GetPA_Version: Integer;
 begin
   result := fPA_Version;
@@ -382,6 +398,11 @@ begin
   fPA_Bemerkung := Value;
 end;
 
+procedure TProbenAnalyse.SetPA_BemerkungAction(Value: TBemerkungPA_Action);
+begin
+  fPA_BemerkungAction := Value;
+end;
+
 procedure TProbenAnalyse.SetPA_Version(Value: Integer);
 begin
   fPA_Version := Value;
@@ -420,6 +441,16 @@ end;
 class function TProbenAnalyse.StaticGetVersion(const aPB: string): string;
 begin
   result := StrAfter(StrLeft(aPB,10),aPB);
+end;
+
+function TProbenAnalyse._AddRef: Integer;
+begin
+  // TODO -cMM : Interface wizard: Implement interface method
+end;
+
+function TProbenAnalyse._Release: Integer;
+begin
+  // TODO -cMM : Interface wizard: Implement interface method
 end;
 
 {

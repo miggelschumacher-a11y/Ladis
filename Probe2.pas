@@ -85,7 +85,7 @@ uses
   uKorrektur, dFTP, dHeristo, uAnHeristo, dNMR, frxClass, frxBarcode,frxbarcod,  Data.DB, Datasnap.DBClient, frxDBSet,
   uExportToExcel,uExportToExcelNevis, uEvalDB, uKundeEx, uPruefSatz, uProbe,uPollenanalyse,uBarcode,uProbenAnalysePA,
   uProbenAnalyse, uProbenAnalysePDF,dC13, uExportCSV, uExportParameter, uStringlistEx, JvExStdCtrls, JvCombobox,
-  JvDBCombobox, uProbeManager, JvEdit, Vcl.Mask, JvExMask, JvToolEdit, JvMaskEdit, Vcl.Imaging.pngimage;
+  JvDBCombobox, uProbeManager, JvEdit, Vcl.Mask, JvExMask, JvToolEdit, JvMaskEdit, Vcl.Imaging.pngimage, JvExCheckLst, JvCheckListBox, JvDataSource, Vcl.DBGrids, JvExDBGrids, JvDBGrid, JvDBUltimGrid;
 
 
 type
@@ -262,6 +262,12 @@ type
       popHoneytrace: TPopupMenu;
       HoneytraceDatenerzeugen1: TMenuItem;
       KeineHoneytraceDatenerzeugen1: TMenuItem;
+      Label22: TLabel;
+    mtPA: TClientDataSet;
+    srcPA: TJvDataSource;
+    mtPAPA: TIntegerField;
+    mtPAAction: TSmallintField;
+    JvDBUltimGrid1: TJvDBUltimGrid;
     procedure ErgebnisAnzeigeZeile(i:integer);
     procedure UnterauftragTerminBelegen(j:integer; AnSatz:AnalyseType);
     procedure Load;
@@ -370,6 +376,12 @@ type
     procedure cmbBarCodeExit(Sender: TObject);
     procedure KeineHoneytraceDatenerzeugen1Click(Sender: TObject);
     procedure HoneytraceDatenerzeugen1Click(Sender: TObject);
+    procedure chlbHinweisPAExit(Sender: TObject);
+    procedure JvDBUltimGrid1Exit(Sender: TObject);
+    procedure mtPABeforeInsert(DataSet: TDataSet);
+    procedure mtPAActionChange(Sender: TField);
+    procedure mtPAActionGetText(Sender: TField; var Text: string; DisplayText: Boolean);
+    procedure mtPAActionSetText(Sender: TField; const Text: string);
   private
       fPI64: Int64;
       FHeute: TTag;
@@ -501,7 +513,7 @@ type
     {{
     Honeytrace prüfen
     }
-    procedure PruefeHoneytrace(aKuSatz: KundenType);
+    procedure InitProbenAnalysen(aKuSatz: KundenType);
     function DoCheckPA: Boolean;
   public
       MerkVereinbarungHwnd: Hwnd;
@@ -775,26 +787,28 @@ var
   mPB64: Int64;
   mPI64: Int64;
   mAnalyse: AnalyseType;
+  mProbenAnalyse: TProbenAnalyse;
 begin
   TryStrToInt64(getPI_Nr,mPI64);
   TryStrToInt64(TPruefsatz.StaticGetPB(aProbePruefauftrag.PBDat,aProbePruefauftrag.PBLfd),mPB64);
   GetAnalyseart(aProbePruefauftrag.Art,mAnalyse);
 
-  aProbenAnalysenListe.Add(
-    TProbenAnalyse.Create(
-       mPB64,
-       '', // aPbVersion
-       mPI64,
-       IntToStr(aProbePruefauftrag.Art),
-       Strip(mAnalyse.Oberbegriff),
-       aKunde.Nummer,
-       '', // aKundeName
-       0, //  ADataRowID,
-       aULfd,
-       aProbePruefauftrag.PaNr,
-       Boolean(aProbePruefauftrag.Genehmigt),
-       '' // Portal-Notizen
-       ));
+  mProbenAnalyse:= TProbenAnalyse.Create(mPB64,
+                                         '', // aPbVersion
+                                         mPI64,
+                                         IntToStr(aProbePruefauftrag.Art),
+                                         Strip(mAnalyse.Oberbegriff),
+                                         aKunde.Nummer,
+                                         '', // aKundeName
+                                         0, //  ADataRowID,
+                                         aULfd,
+                                         aProbePruefauftrag.PaNr,
+                                         Boolean(aProbePruefauftrag.Genehmigt),
+                                         '' // Portal-Notizen
+                                         );
+
+  mProbenAnalyse.PA_BemerkungAction := TBemerkungPA_Action.bpaSetzen;
+  aProbenAnalysenListe.Add(mProbenAnalyse);
 end;
 
 procedure TProbeEin.Aktualisieren1Click(Sender: TObject);
@@ -1169,10 +1183,9 @@ begin
             // Sie unten (mEvalData.Free)
             SendMessage(Application.MainFormHandle, cOnEvalDB_Call, Integer(mEvalData), 0);
 
-            // Honeytrace prüfen
-            PruefeHoneytrace(mKuSatz);
-
+            InitProbenAnalysen(mKuSatz);
             mProbe.LadisProbe := Data;
+
             if (mProbe.KundenListe.Count > 0)
             then TPrognose.StaticDoPrognose(mProbe,
                                             Zugriff.Nummer,
@@ -4013,6 +4026,36 @@ begin
   end;//if
 end;
 
+procedure TProbeEin.chlbHinweisPAExit(Sender: TObject);
+//var
+//  i, mIndex, mPA: integer;
+//  mSuchListe: TProbenAnalysenListe;
+//  mProbenAnalysePtr: TProbenAnalyse;
+begin
+//  if(chlbHinweisPA.Items.Count < 0)
+//  or (chlbHinweisPA.ItemIndex < 0)
+//  then exit;
+////
+//  mPA := StrToInt(chlbHinweisPA.Items[chlbHinweisPA.ItemIndex]);
+//  mSuchListe:= TProbenAnalysenListe.Create;
+//  try
+//    if ProbenAnalysenListe.FindPA(mPA,mSuchListe)
+//    then begin
+//      for I := 0 to mSuchListe.Count - 1
+//      do begin
+//        mIndex := ProbenAnalysenListe.IndexOf(mSuchListe[i]);
+//        if (mIndex < 0)
+//        then Continue;
+//
+//        mProbenAnalysePtr := TProbenAnalyse(ProbenAnalysenListe[mIndex]);
+//        mProbenAnalysePtr.PA_BemerkungAction := chlbHinweisPA.Checked[chlbHinweisPA.ItemIndex];
+//      end;//for
+//    end;//if
+//  finally
+//    mSuchListe.Free;
+//  end;
+end;
+
 procedure TProbeEin.cmbBarCodeExit(Sender: TObject);
 begin
   SetBarcode(TfrxBarcodeType(cmbBarCode.ItemIndex));
@@ -4053,6 +4096,9 @@ end;
 
 function TProbeEin.DoCheckPA: Boolean;
 begin
+    fCheckCounterPA := 0;
+
+result := true;
   if Math.InRange(fCheckCounterPA,1,3)
   then begin
     LadisMessage(['Ein Hintergrund-Prozess muss zuerst abgeschlossen werden!',
@@ -5830,6 +5876,46 @@ begin
   Drucker.Free;
 end;
 
+{{
+Honeytrace prüfen
+}
+procedure TProbeEin.InitProbenAnalysen(aKuSatz: KundenType);
+var
+  mProbenAnalysenMerkListe: TProbenAnalysenListe;
+  i: Integer;
+begin
+  mProbenAnalysenMerkListe:= TProbenAnalysenListe.Create;
+  try
+    // DB-Proben-Analyse-Daten neu laden
+//    fProbeManager.LadeProbenAnalysen(fPI64);
+    // Proben-Analysen merken
+    mProbenAnalysenMerkListe.AddRange(ProbenAnalysenListe);
+    //Proben-Analysen-Liste leeren
+    ProbenAnalysenListe.Clear;
+    //Proben-Analysen-Liste mit Ladis-Daten füllen
+    for i := 1 to MaxPruefAuftrag do
+    begin
+      if (Data.PruefAuftrag[i].Art = 0)
+      then continue;
+
+      AddProbenAnalyse( aKuSatz,
+                        Data.PruefAuftrag[i],
+                        i,
+                        ProbenAnalysenListe);
+    end;//for
+    // Init aus DB in Proben-Analysen-Liste setzen
+    fProbeManager.InitFromDB(ProbenAnalysenListe,
+                             aKuSatz.Nummer,
+                             fPI64);
+    // Merkliste setzen
+    fProbeManager.InitFromListe(ProbenAnalysenListe,
+                                mProbenAnalysenMerkListe,
+                                fPI64);
+  finally
+    mProbenAnalysenMerkListe.Free;
+  end;
+end;
+
 procedure TProbeEin.IntTerminDatumExit(Sender: TObject);
 begin
   if (DatumVali(FormDatum(IntTerminDatum.Text)) = 0)then
@@ -5928,6 +6014,12 @@ begin
   if Fix.FixData.Technisch
     then StatusZeile.Panels[2].Text:=gx('2757:Job ')+stri(NetJobNr);
   FHeute := DatumVali(DateToStr(now));
+end;
+
+procedure TProbeEin.JvDBUltimGrid1Exit(Sender: TObject);
+begin
+  if (mtPA.State in [dsInsert, dsEdit])
+  then mtPA.Post;
 end;
 
 procedure TProbeEin.KeineHoneytraceDatenerzeugen1Click(Sender: TObject);
@@ -6699,8 +6791,7 @@ begin
           mPruefAuftrag^.TerminZeit := ZeitVali(IntTerminZeit.Text);
         end;//for
 
-        // Honeytrace prüfen
-        PruefeHoneytrace(KuSatz);
+        InitProbenAnalysen(KuSatz);
         TProbenTermin.StaticEvalLetztenTermin(Data);
         SaveButtonClick(Sender);   // speichert und legt Prüfdatensätze an
         AddAuftraege(mAnalysartenList);
@@ -6825,6 +6916,60 @@ begin
     fKorrektur.Free;
   end;
   Load;
+end;
+
+procedure TProbeEin.mtPAActionChange(Sender: TField);
+var
+  i, mIndex: integer;
+  mSuchListe: TProbenAnalysenListe;
+  mProbenAnalysePtr: TProbenAnalyse;
+begin
+  if mtPA.IsEmpty
+  then exit;
+
+  mSuchListe:= TProbenAnalysenListe.Create;
+  try
+    if ProbenAnalysenListe.FindPA(mtPA.FieldByName('PA').AsInteger,mSuchListe)
+    then begin
+      for I := 0 to mSuchListe.Count - 1
+      do begin
+        mIndex := ProbenAnalysenListe.IndexOf(mSuchListe[i]);
+        if (mIndex < 0)
+        then Continue;
+
+        mProbenAnalysePtr := TProbenAnalyse(ProbenAnalysenListe[mIndex]);
+        mProbenAnalysePtr.PA_BemerkungAction := TBemerkungPA_Action(mtPA.FieldByName('Action').AsInteger);
+      end;//for
+    end;//if
+  finally
+    mSuchListe.Free;
+  end;
+end;
+
+procedure TProbeEin.mtPAActionGetText(Sender: TField; var Text: string; DisplayText: Boolean);
+begin
+  case TBemerkungPA_Action(mtPA.FieldByName('Action').AsInteger) of
+    TBemerkungPA_Action.bpaKeine: Text := 'Keine';
+    TBemerkungPA_Action.bpaSetzen: Text := 'Setzen';
+    else Text := 'Nicht ändern';
+  end;//case
+end;
+
+procedure TProbeEin.mtPAActionSetText(Sender: TField; const Text: string);
+begin
+  if(Text = 'Keine')
+  then mtPA.FieldByName('Action').AsInteger := Integer(TBemerkungPA_Action.bpaKeine)
+  else
+  if(Text = 'Setzen')
+  then mtPA.FieldByName('Action').AsInteger := Integer(TBemerkungPA_Action.bpaSetzen)
+  else
+  if(Text = 'Nicht ändern')
+  then mtPA.FieldByName('Action').AsInteger := Integer(TBemerkungPA_Action.bpaNichtAendern)
+end;
+
+procedure TProbeEin.mtPABeforeInsert(DataSet: TDataSet);
+begin
+  raise EStill.Create;
 end;
 
 procedure TProbeEin.Nachuntersuchungzuordnen1Click(Sender: TObject);
@@ -7555,7 +7700,10 @@ begin
 end;
 
 procedure TProbeEin.PageControl1Change(Sender: TObject);
-var i: integer;                                                                 //MD 23.01.2012
+var i, mIndex: integer;
+   s: string;
+   mSuchListe:TProbenAnalysePA_Liste;
+   //MD 23.01.2012
 begin
   if PageControl1.ActivePage=TabErgebnis
     then
@@ -7585,6 +7733,38 @@ begin
         if (MerkVereinbarungHwnd=0) and MitNebenfenster and Vereinbarungen1.Enabled
           then Vereinbarungen1Click(nil);    // neu ab 06.06.06
       end;
+
+  if PageControl1.ActivePage=TabBemerkung
+  then begin
+    mSuchListe:= TProbenAnalysePA_Liste.Create;
+    try
+      mtPA.BeforeInsert := nil;
+      for I := 1 to Length(Data.PruefAuftrag)
+      do begin
+        if (Data.PruefAuftrag[i].Art <= 0)
+        or (Data.PruefAuftrag[i].PaNr <= 0)
+        then Continue;
+
+        if not mtPA.Locate('PA',Data.PruefAuftrag[i].PaNr, [])
+        then begin
+          mtPA.Insert;
+          mtPA['PA'] := Data.PruefAuftrag[i].PaNr;
+
+          mSuchListe.Clear;
+          if ProbenAnalysenListe.FindAnalysePI_Ulfd(fPI64,
+                                                    i, //uLfd
+                                                    mSuchListe)
+          then mtPA['Action'] := mSuchListe[0].PA_BemerkungAction
+          else mtPA['Action'] := Integer(TBemerkungPA_Action.bpaSetzen);
+
+          mtPA.Post;
+        end;//if
+      end;//for
+      mtPA.BeforeInsert := mtPABeforeInsert;
+    finally
+      mSuchListe.Free;
+    end;
+  end;//if
 end;
 
 procedure TProbeEin.PaNrVergeben(var PaStl:TStringlist);
@@ -8467,9 +8647,9 @@ begin
         end; //for
         //
         ProbenAnalysenListe.SortPI_Ulfd;
-        fProbeManager.InitHoneytraceFromListe(ProbenAnalysenListe,
-                                              mMerkProbenAnalysenListe,
-                                              fPI64);
+        fProbeManager.InitFromListe(ProbenAnalysenListe,
+                                    mMerkProbenAnalysenListe,
+                                    fPI64);
       finally
         mMerkProbenAnalysenListe.Free;
       end;
@@ -9830,46 +10010,6 @@ begin
   WinShowIcon(0,1,control);
 end;
 
-{{
-Honeytrace prüfen
-}
-procedure TProbeEin.PruefeHoneytrace(aKuSatz: KundenType);
-var
-  mProbenAnalysenMerkListe: TProbenAnalysenListe;
-  i: Integer;
-begin
-  mProbenAnalysenMerkListe:= TProbenAnalysenListe.Create;
-  try
-    // DB-Proben-Analyse-Daten neu laden
-    fProbeManager.LadeProbenAnalysen(fPI64);
-    // Proben-Analysen merken
-    mProbenAnalysenMerkListe.AddRange(ProbenAnalysenListe);
-    //Proben-Analysen-Liste leeren
-    ProbenAnalysenListe.Clear;
-    //Proben-Analysen-Liste mit Ladis-Daten erneut füllen
-    for i := 1 to MaxPruefAuftrag do
-    begin
-      if (Data.PruefAuftrag[i].Art = 0)
-      then continue;
-
-      AddProbenAnalyse( aKuSatz,
-                        Data.PruefAuftrag[i],
-                        i,
-                        ProbenAnalysenListe);
-    end;//for
-    // Honeytrace-Flag aus DB in Proben-Analysen-Liste setzen
-    fProbeManager.InitHoneytraceFromDB(ProbenAnalysenListe,
-                                       aKuSatz.Nummer,
-                                       fPI64);
-    //Honeytrace-Flag aus Merkliste setzen
-    fProbeManager.InitHoneytraceFromListe(ProbenAnalysenListe,
-                                          mProbenAnalysenMerkListe,
-                                          fPI64);
-  finally
-    mProbenAnalysenMerkListe.Free;
-  end;
-end;
-
 procedure TProbeEin.PruefEinzelAbbruchButtonClick(Sender: TObject);
 begin
   TPruefEinzel(TButton(Sender).Owner).Close;
@@ -10148,8 +10288,12 @@ var i,j : integer;
     k : integer;
     mKundeInZeile : KundenType;
 begin
+  mtPA.CreateDataSet;
+  mtPA.Open;
+
   fC13data:= TC13data.Create(self);
   fNMRdata:= TNMR_Data.Create(self);
+
   fGreenFlag:= TPngImage.Create;
   fGreenFlag.LoadFromFile(NormDirVz + 'icons\flag_green.png');
 
@@ -10555,9 +10699,9 @@ begin
     end; //for
 
     fProbenAnalysenListe.SortPI_Ulfd;
-    fProbeManager.InitHoneytrace(ProbenAnalysenListe,
-                                 KuSatz.Nummer,
-                                 fPI64);
+    fProbeManager.InitFromDB(ProbenAnalysenListe,
+                             KuSatz.Nummer,
+                             fPI64);
 //    fSyncData.GenehmigungPruefAuftraege(snr,
 //                                        ArchivMj,
 //                                        Data,
@@ -10873,10 +11017,10 @@ begin
                                     false // false ->  // Ohne Prognose-Protokoll
                                     );
 
-     fProbeManager.SpeicherHoneytrace(ProbenAnalysenListe);
-     fProbeManager.InitHoneytrace(ProbenAnalysenListe,
-                                   KuSatz.Nummer,
-                                   fPI64);
+    fProbeManager.SpeicherProbenAnalyse(ProbenAnalysenListe);
+    fProbeManager.InitProbenAnalyse(ProbenAnalysenListe,
+                                    KuSatz.Nummer,
+                                    fPI64);
   finally
     mEvalData.Free;
     mProbe.Free;
@@ -11870,6 +12014,8 @@ end;
 {s.d.g.}
 
 end.
+
+
 
 
 

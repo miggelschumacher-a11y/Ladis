@@ -4803,26 +4803,28 @@ var i,j,m,k,mx,my,myMerk,zx,snr,sn,snf,z1,z2,zz,MinPrintNr,lfdsnr : integer;
         begin
           mPaBemerkung := TStringlist.Create;
           try
-            GetStlFromBuffer(PiSatz.PaBemerkung,Sizeof(PiSatz.PaBemerkung),mPaBemerkung);
             j:=0;
             b:=false;
             for i:=1 to MaxPruefAuftrag do
-              if (PiSatz.PruefAuftrag[i].Art>0) and
-                 (PiSatz.PruefAuftrag[i].PaNr=PaNr)
-                then begin
+              if ((PiSatz.PruefAuftrag[i].Art>0)
+              and (PiSatz.PruefAuftrag[i].PaNr=PaNr))
+              then begin
                   j:=j+1;
-                  if(Assigned(aProbenAnalysePA_Liste))
-                  then aProbenAnalysePA_Liste.AddPA_ProbenAnalyse( GetPiKey(PiSatz.PIDat,PiSatz.PILfd),
-                                                                   i, //aULfd
-                                                                   KuSatz,
-                                                                   PaNr,
-                                                                   PiSatz.PruefAuftrag[i].Art,
-                                                                   mPaBemerkung.Text
-                                                                   );
+                  if Assigned(aProbenAnalysePA_Liste)
+                  then begin
+                    GetStlFromBuffer(PiSatz.PaBemerkung,Sizeof(PiSatz.PaBemerkung),mPaBemerkung);
+                    aProbenAnalysePA_Liste.AddPA_ProbenAnalyse(GetPiKey(PiSatz.PIDat,PiSatz.PILfd),
+                                                               i, //aULfd
+                                                               KuSatz,
+                                                               PaNr,
+                                                               PiSatz.PruefAuftrag[i].Art,
+                                                               mPaBemerkung.Text
+                                                               );
+                  end;//if
 
                   if PiSatz.Pruefauftrag[i].NachuntersuchNr=0 // ein Auftrag, der keine NU ist
                   then b:=true;                             // Kennzeichen: WennDann anzeigen
-                end;
+              end;//if
           finally
             mPaBemerkung.Free;
           end;

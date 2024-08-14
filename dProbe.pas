@@ -3,7 +3,7 @@ unit dProbe;
 interface
 
 uses
-  System.SysUtils, System.Classes, Data.DB, Data.Win.ADODB, Datasnap.DBClient, JvDataSource, uProbenAnalysePA;
+  System.SysUtils, System.Classes, Data.DB, Data.Win.ADODB, Datasnap.DBClient, JvDataSource, uProbenAnalyse, uProbenAnalysePA;
 
 type
   TAfterDelDup = reference to procedure(aDelProc: TADOStoredProc);
@@ -71,7 +71,7 @@ type
     function LadeDatenPA_Detail(aSafePAPIAnalyse_ID: integer; const aPI: string; aAnalyseNr, aUlfd, aSafePA_MasterID: Integer): Boolean;
     function LadeDatenPA_Master(aSafePA_ID, aPANr, aPAVersion, aKundenNummer, aIsActive: integer): Boolean;
     function LadeDatenPA_MD(aSafePA_ID, aPANr, aPAVersion, aKundenNummer, aSafePAPIAnalyse_ID: integer; const aPI: string; aAnalyseNr, aUlfd, aIsActive: Integer): Boolean;
-    function LadeProbenAnalyse(aID: Integer; aPI: int64; aUlfd: Integer): Boolean;
+    function LadeProbenAnalyse(aID: Integer; aPI: int64; aUlfd, aPA: Integer): Boolean;
     function MakeSqlPA_Detail: string;
     function MakeSqlPA_Master: string;
     function MakeSqlPA_MD: string;
@@ -96,6 +96,7 @@ type
     function MakePruefSql: string;
     procedure PrepPruefWherePbMitVersion;
     procedure PrepProbenAnalyseWhereID;
+    procedure PrepProbenAnalyseWherePA;
     procedure PrepProbenAnalyseWherePI;
     procedure PrepProbenAnalyseWhereUlfd;
     procedure PrepPruefWherePA;
@@ -171,12 +172,16 @@ type
     {{
     Lade alle PA von PI bis PI aus PerformanceInfo-Tabelle
     }
+    function LadeProbenAnalysePA(aPA: Integer): Boolean;
+    {{
+    Lade alle PA von PI bis PI aus PerformanceInfo-Tabelle
+    }
     function LadeProbenAnalysePI(aPI: int64): Boolean;
     {{
     Lade alle PA von PI bis PI aus PerformanceInfo-Tabelle
     }
     function LadeProbenAnalysePI_Ulfd(aPI: int64; aUlfd: Integer): Boolean;
-    function IU_ProbenAnalyse(aPI: int64; aUlfd: Integer; aHoneytrace: Boolean; aID: Integer = 0): Integer;
+    function IU_ProbenAnalyse(aPI: int64; aUlfd, aPA: Integer; aHoneytrace: Boolean; aBemerkungPA_Action: TBemerkungPA_Action; aID: Integer = 0): Integer;
     procedure SetProbenAnalyseHoneytrace(aID: Integer; aHoneytrace: Boolean);
   end;
 
@@ -291,14 +296,16 @@ begin
   end;
 end;
 
-function TProbeData.IU_ProbenAnalyse(aPI: int64; aUlfd: Integer; aHoneytrace: Boolean; aID: Integer = 0): Integer;
+function TProbeData.IU_ProbenAnalyse(aPI: int64; aUlfd, aPA: Integer; aHoneytrace: Boolean; aBemerkungPA_Action: TBemerkungPA_Action; aID: Integer = 0): Integer;
 begin
   try
     prcIU_ProbenAnalyse.Parameters.Refresh;
     prcIU_ProbenAnalyse.Parameters.ParamByName('@ID').Value := aID;
     prcIU_ProbenAnalyse.Parameters.ParamByName('@PI').Value := IntToStr(aPI);
     prcIU_ProbenAnalyse.Parameters.ParamByName('@Ulfd').Value := aUlfd;
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@PA').Value := aPA;
     prcIU_ProbenAnalyse.Parameters.ParamByName('@Honeytrace').Value := Integer(aHoneytrace);
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@PA_BemerkungAction').Value := Integer(aBemerkungPA_Action);
     prcIU_ProbenAnalyse.ExecProc;
     result := prcIU_ProbenAnalyse.Parameters.ParamByName('@ReturnID').Value;
   except
@@ -792,7 +799,7 @@ begin
                                 );
 end;
 
-function TProbeData.LadeProbenAnalyse(aID: Integer; aPI: int64; aUlfd: Integer): Boolean;
+function TProbeData.LadeProbenAnalyse(aID: Integer; aPI: int64; aUlfd, aPA: Integer): Boolean;
 var
   mPara : TParameter;
 begin
@@ -829,6 +836,14 @@ begin
       mPara.Value := aUlfd;
     end;
 
+    mPara := qrProbenAnalyse.Parameters.FindParam('PA');
+    if (mPara <> nil) then
+    begin
+      mPara.Direction := TParameterDirection.pdInput;
+      mPara.DataType := TFieldType.ftInteger;
+      mPara.Value := aPA;
+    end;
+
 //      LadisSaveToFile(qrPA_MD.SQL);
     qrProbenAnalyse.Open;
     result := not qrProbenAnalyse.IsEmpty;
@@ -841,13 +856,28 @@ end;
 {{
 Lade alle PA von PI bis PI aus PerformanceInfo-Tabelle
 }
+function TProbeData.LadeProbenAnalysePA(aPA: Integer): Boolean;
+begin
+  fProbenAnalyseWhere.Clear;
+  PrepProbenAnalyseWherePA;
+  result := LadeProbenAnalyse( 0, // ID - wird hier nicht verwendet
+                               0, // PI - wird hier nicht verwendet
+                               0, // Ulfd - wird hier nicht verwendet
+                               aPA
+                               );
+end;
+
+{{
+Lade alle PA von PI bis PI aus PerformanceInfo-Tabelle
+}
 function TProbeData.LadeProbenAnalysePI(aPI: int64): Boolean;
 begin
   fProbenAnalyseWhere.Clear;
   PrepProbenAnalyseWherePI;
   result := LadeProbenAnalyse( 0, // ID - wird hier nicht verwendet
                                aPI,
-                               0 // Ulfd - wird hier nicht verwendet
+                               0, // Ulfd - wird hier nicht verwendet
+                               0 // PA - wird hier nicht verwendet
                                );
 end;
 
@@ -861,7 +891,9 @@ begin
   PrepProbenAnalyseWhereUlfd;
   result := LadeProbenAnalyse( 0, // ID - wird hier nicht verwendet
                                aPI,
-                               aUlfd);
+                               aUlfd,
+                               0 // PA - wird hier nicht verwendet
+                               );
 end;
 
 function TProbeData.LadeProbenDupAllRows(aAbDatum: TDateTime; aQuery: TAdOQuery = nil): Boolean;
@@ -1343,6 +1375,8 @@ begin
     mSql.Add(',PI');
     mSql.Add(',Ulfd');
     mSql.Add(',Honeytrace');
+    mSql.Add(',PA');
+    mSql.Add(',PA_BemerkungAction');
     mSql.Add('FROM ProbenAnalyse');
     result := mSql.Text;
   finally
@@ -1385,6 +1419,11 @@ end;
 procedure TProbeData.PrepProbenAnalyseWhereID;
 begin
   fProbenAnalyseWhere.Add('and ID = :ID');
+end;
+
+procedure TProbeData.PrepProbenAnalyseWherePA;
+begin
+  fProbenAnalyseWhere.Add('and PA = :PA');
 end;
 
 procedure TProbeData.PrepProbenAnalyseWherePI;
@@ -1758,6 +1797,11 @@ end;
 
 
 end.
+
+
+
+
+
 
 
 

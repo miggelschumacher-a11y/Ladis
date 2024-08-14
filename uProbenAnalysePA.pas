@@ -83,7 +83,7 @@ end;
 
 function TProbenAnalysePA.GetPIPABemerkung: string;
 begin
-  result := fPIPABemerkung;
+  result := fPIPABemerkung
 end;
 
 function TProbenAnalysePA.GetRechnungNr: Integer;

@@ -383,6 +383,10 @@
     object TabEingang: TTabSheet
       Caption = 'Eingangsdaten'
       ImageIndex = 1
+      ExplicitLeft = 0
+      ExplicitTop = 0
+      ExplicitWidth = 0
+      ExplicitHeight = 0
       object Label5: TLabel
         Left = 8
         Top = 11
@@ -691,6 +695,10 @@
     object TabNachuntersuchung: TTabSheet
       Caption = 'Nachuntersuchung'
       ImageIndex = 3
+      ExplicitLeft = 0
+      ExplicitTop = 0
+      ExplicitWidth = 0
+      ExplicitHeight = 0
       object Label4: TLabel
         Left = 11
         Top = 10
@@ -728,6 +736,10 @@
     object TabWennDann: TTabSheet
       Caption = 'Wenn-Dann'
       ImageIndex = 6
+      ExplicitLeft = 0
+      ExplicitTop = 0
+      ExplicitWidth = 0
+      ExplicitHeight = 0
       object Label21: TLabel
         Left = 11
         Top = 2
@@ -763,6 +775,10 @@
     object TabBemerkung: TTabSheet
       Caption = 'Bemerkung'
       ImageIndex = 2
+      ExplicitLeft = 0
+      ExplicitTop = 0
+      ExplicitWidth = 0
+      ExplicitHeight = 0
       object Label14: TLabel
         Left = 8
         Top = 8
@@ -772,7 +788,7 @@
       end
       object Label29: TLabel
         Left = 8
-        Top = 222
+        Top = 262
         Width = 471
         Height = 13
         Caption = 
@@ -786,6 +802,13 @@
         Height = 13
         Caption = 'Hinweis auf dem Pr'#252'fauftrag:'
       end
+      object Label22: TLabel
+        Left = 486
+        Top = 112
+        Width = 102
+        Height = 13
+        Caption = 'Hinweis-Aktion f'#252'r PA'
+      end
       object InfoMemo: TMemo
         Left = 8
         Top = 24
@@ -797,7 +820,7 @@
       end
       object IntAenderGrund: TEdit
         Left = 8
-        Top = 236
+        Top = 276
         Width = 529
         Height = 21
         Hint = '|Grund der '#196'nderung angeben: weshalb hat PB ein "A" als Zusatz ?'
@@ -810,15 +833,58 @@
         Left = 8
         Top = 128
         Width = 465
-        Height = 81
+        Height = 121
         MaxLength = 200
         TabOrder = 2
         OnKeyDown = MerkeKeyDown
+      end
+      object JvDBUltimGrid1: TJvDBUltimGrid
+        Left = 486
+        Top = 128
+        Width = 203
+        Height = 121
+        DataSource = srcPA
+        TabOrder = 3
+        TitleFont.Charset = DEFAULT_CHARSET
+        TitleFont.Color = clWindowText
+        TitleFont.Height = -11
+        TitleFont.Name = 'MS Sans Serif'
+        TitleFont.Style = []
+        OnExit = JvDBUltimGrid1Exit
+        BevelInner = bvNone
+        SelectColumnsDialogStrings.Caption = 'Select columns'
+        SelectColumnsDialogStrings.OK = '&OK'
+        SelectColumnsDialogStrings.NoSelectionWarning = 'At least one column must be visible!'
+        CanDelete = False
+        EditControls = <>
+        RowsHeight = 17
+        TitleRowHeight = 17
+        Columns = <
+          item
+            Expanded = False
+            FieldName = 'PA'
+            ReadOnly = True
+            Visible = True
+          end
+          item
+            Expanded = False
+            FieldName = 'Action'
+            PickList.Strings = (
+              'Keine'
+              'Setzen'
+              'Nicht '#228'ndern')
+            Width = 90
+            Visible = True
+          end>
       end
     end
     object TabErgebnis: TTabSheet
       Caption = 'Ergebnisse'
       ImageIndex = 4
+      ExplicitLeft = 0
+      ExplicitTop = 0
+      ExplicitWidth = 0
+      ExplicitHeight = 0
       object ErgLabel: TLabel
         Left = 661
         Top = 255
@@ -1383,7 +1449,7 @@
       'begin'
       ''
       'end.')
-    Left = 624
+    Left = 959
     Top = 384
     Datasets = <
       item
@@ -1493,13 +1559,13 @@
     OpenDataSource = False
     DataSet = dsEtikett
     BCDToCurrency = False
-    Left = 624
+    Left = 959
     Top = 288
   end
   object dsEtikett: TClientDataSet
     Aggregates = <>
     Params = <>
-    Left = 624
+    Left = 959
     Top = 240
     object dsEtikettBarcode: TStringField
       FieldName = 'Barcode'
@@ -1524,7 +1590,7 @@
     end
   end
   object frxBarCodeObject1: TfrxBarCodeObject
-    Left = 624
+    Left = 959
     Top = 336
   end
   object popHoneytrace: TPopupMenu
@@ -1538,5 +1604,26 @@
       Caption = 'Keine Honeytrace-Daten erzeugen '
       OnClick = KeineHoneytraceDatenerzeugen1Click
     end
+  end
+  object mtPA: TClientDataSet
+    Aggregates = <>
+    Params = <>
+    BeforeInsert = mtPABeforeInsert
+    Left = 696
+    Top = 232
+    object mtPAPA: TIntegerField
+      FieldName = 'PA'
+    end
+    object mtPAAction: TSmallintField
+      FieldName = 'Action'
+      OnChange = mtPAActionChange
+      OnGetText = mtPAActionGetText
+      OnSetText = mtPAActionSetText
+    end
+  end
+  object srcPA: TJvDataSource
+    DataSet = mtPA
+    Left = 736
+    Top = 231
   end
 end
