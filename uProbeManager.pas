@@ -916,7 +916,6 @@ begin
             end;//case
           end;//if
 
-
           // Erster?
           if(j = 0)
           then begin
@@ -924,7 +923,7 @@ begin
             mMasterID := 0;
             if fProbeData.LadePA_PaNr_isActive(mProbenAnalysePA_Ptr.PA,cAktiv)
             then begin
-              if (TBemerkungPA_Action(fProbeData.qrProbenAnalyse.FieldByName('PA_BemerkungAction').AsInteger) in [TBemerkungPA_Action.bpaEntfernen,TBemerkungPA_Action.bpaSetzen])
+               if (TBemerkungPA_Action(fProbeData.qrProbenAnalyse.FieldByName('PA_BemerkungAction').AsInteger) in [TBemerkungPA_Action.bpaEntfernen,TBemerkungPA_Action.bpaSetzen])
               then begin
                 fProbeData.qrPA_Master.First;
                 while not fProbeData.qrPA_Master.Eof
