@@ -267,7 +267,7 @@ type
     srcPA: TJvDataSource;
     mtPAPA: TIntegerField;
     mtPAAction: TSmallintField;
-    JvDBUltimGrid1: TJvDBUltimGrid;
+    grdPA: TJvDBUltimGrid;
     procedure ErgebnisAnzeigeZeile(i:integer);
     procedure UnterauftragTerminBelegen(j:integer; AnSatz:AnalyseType);
     procedure Load;
@@ -377,7 +377,7 @@ type
     procedure KeineHoneytraceDatenerzeugen1Click(Sender: TObject);
     procedure HoneytraceDatenerzeugen1Click(Sender: TObject);
     procedure chlbHinweisPAExit(Sender: TObject);
-    procedure JvDBUltimGrid1Exit(Sender: TObject);
+    procedure grdPAExit(Sender: TObject);
     procedure mtPABeforeInsert(DataSet: TDataSet);
     procedure mtPAActionChange(Sender: TField);
     procedure mtPAActionGetText(Sender: TField; var Text: string; DisplayText: Boolean);
@@ -1177,6 +1177,7 @@ begin
             TEvalDB.AddPruefsatz(PrSatz, mEvalData.PruefListe, TAktion.akKeine, Trim(Strip(Zugriff.Vorname)+' '+Strip(Zugriff.Nachname)));
 
             mEvalData.Probe.LadisProbe := Data;
+            mEvalData.MessageWin := Handle;
             // SendMessage sendet die Daten "mEvalData" für die Synchronisation der DB
             // und wartet auf die vollständige Abarbeitung der Nachricht.
             // Wichtig, da der Speicher für die Daten sonst evt. zu früh freigegeben wird.
@@ -1390,6 +1391,7 @@ begin
     GetKunde(Data.KundenNummer0, mKuSatz);
     mEvalData.Probe.LadisProbe := Data;
     mEvalData.Probe.KundenListe.Add(TKunde.Create(mKuSatz));
+    mEvalData.MessageWin := Handle;
     SendMessage(Application.MainFormHandle, cOnEvalDB_Call, Integer(mEvalData), 0);
   finally
     mEvalData.Free;
@@ -4096,9 +4098,6 @@ end;
 
 function TProbeEin.DoCheckPA: Boolean;
 begin
-    fCheckCounterPA := 0;
-
-result := true;
   if Math.InRange(fCheckCounterPA,1,3)
   then begin
     LadisMessage(['Ein Hintergrund-Prozess muss zuerst abgeschlossen werden!',
@@ -6016,7 +6015,7 @@ begin
   FHeute := DatumVali(DateToStr(now));
 end;
 
-procedure TProbeEin.JvDBUltimGrid1Exit(Sender: TObject);
+procedure TProbeEin.grdPAExit(Sender: TObject);
 begin
   if (mtPA.State in [dsInsert, dsEdit])
   then mtPA.Post;
@@ -6949,21 +6948,21 @@ end;
 procedure TProbeEin.mtPAActionGetText(Sender: TField; var Text: string; DisplayText: Boolean);
 begin
   case TBemerkungPA_Action(mtPA.FieldByName('Action').AsInteger) of
-    TBemerkungPA_Action.bpaKeine: Text := 'Keine';
-    TBemerkungPA_Action.bpaSetzen: Text := 'Setzen';
-    else Text := 'Nicht ändern';
+    TBemerkungPA_Action.bpaEntfernen: Text := cBemerkungPA_Action[TBemerkungPA_Action.bpaEntfernen];
+    TBemerkungPA_Action.bpaSetzen: Text := cBemerkungPA_Action[TBemerkungPA_Action.bpaSetzen];
+    else Text := cBemerkungPA_Action[TBemerkungPA_Action.bpaNichtAendern];
   end;//case
 end;
 
 procedure TProbeEin.mtPAActionSetText(Sender: TField; const Text: string);
 begin
-  if(Text = 'Keine')
-  then mtPA.FieldByName('Action').AsInteger := Integer(TBemerkungPA_Action.bpaKeine)
+  if(Text = cBemerkungPA_Action[TBemerkungPA_Action.bpaEntfernen])
+  then mtPA.FieldByName('Action').AsInteger := Integer(TBemerkungPA_Action.bpaEntfernen)
   else
-  if(Text = 'Setzen')
+  if(Text = cBemerkungPA_Action[TBemerkungPA_Action.bpaSetzen])
   then mtPA.FieldByName('Action').AsInteger := Integer(TBemerkungPA_Action.bpaSetzen)
   else
-  if(Text = 'Nicht ändern')
+  if(Text = cBemerkungPA_Action[TBemerkungPA_Action.bpaNichtAendern])
   then mtPA.FieldByName('Action').AsInteger := Integer(TBemerkungPA_Action.bpaNichtAendern)
 end;
 
@@ -8161,6 +8160,7 @@ begin
     if (mEvalData.PruefListe.Count > 0)
     then begin
       mEvalData.Probe.LadisProbe := Data;
+      mEvalData.MessageWin := Handle;
       // SendMessage sendet die Daten "mEvalData" für die Synchronisation der DB
       // und wartet auf die vollständige Abarbeitung der Nachricht.
       // Wichtig, da der Speicher für die Daten sonst evt. zu früh freigegeben wird.
@@ -8388,6 +8388,7 @@ begin
       end;// for
 
       mEvalData.Probe.LadisProbe := Data;
+      mEvalData.MessageWin := Handle;
       // SendMessage sendet die Daten "mEvalData" für die Synchronisation der DB
       // und wartet auf die vollständige Abarbeitung der Nachricht.
       // Wichtig, da der Speicher für die Daten sonst evt. zu früh freigegeben wird.
@@ -9286,6 +9287,7 @@ begin
       if(PrNr in [4,5])
       then begin
         mEvalData.Probe.LadisProbe := Data;
+        mEvalData.MessageWin := Handle;
         // SendMessage sendet die Daten "mEvalData" für die Synchronisation der DB
         // und wartet auf die vollständige Abarbeitung der Nachricht.
         // Wichtig, da der Speicher für die Daten sonst evt. zu früh freigegeben wird.
@@ -10294,6 +10296,16 @@ begin
   fC13data:= TC13data.Create(self);
   fNMRdata:= TNMR_Data.Create(self);
 
+  for I := 0 to grdPA.Columns.Count - 1
+  do begin
+    if(grdPA.Columns[i].FieldName = 'Action')
+    then begin
+      TProbenAnalyse.StaticFuellePA_ActionList(grdPA.Columns[i].PickList);
+      break;
+    end;
+  end;//for
+
+
   fGreenFlag:= TPngImage.Create;
   fGreenFlag.LoadFromFile(NormDirVz + 'icons\flag_green.png');
 
@@ -11004,6 +11016,7 @@ begin
 
 
     mEvalData.Probe.LadisProbe := Data;
+    mEvalData.MessageWin := Handle;
     // SendMessage sendet die Daten "mEvalData" für die Synchronisation der DB
     // und wartet auf die vollständige Abarbeitung der Nachricht.
     // Wichtig, da der Speicher für die Daten sonst evt. zu früh freigegeben wird.

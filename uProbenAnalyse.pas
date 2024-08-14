@@ -7,8 +7,11 @@ uses
   System.Generics.Collections, System.Generics.Defaults, uBasisList;
 
 type
-  TBemerkungPA_Action = (bpaKeine, bpaSetzen, bpaNichtAendern);
+  TBemerkungPA_Action = (bpaEntfernen, bpaSetzen, bpaNichtAendern);
+const
+  cBemerkungPA_Action: array[TBemerkungPA_Action] of string[12] = ('Löschen','Setzen','Nicht ändern' );
 
+type
   IBasisProbenAnalyse = interface(IInterface)
     function GetAnalyse: string; stdcall;
     function GetAnalyseName: string; stdcall;
@@ -127,8 +130,7 @@ type
     function Copy: IProbenAnalyse;
     class function StaticGetPB(const aPB: string): Int64; static;
     class function StaticGetVersion(const aPB: string): string; static;
-    function _AddRef: Integer; stdcall;
-    function _Release: Integer; stdcall;
+    class procedure StaticFuellePA_ActionList(aList: TStrings); static;
     //1 Die ID eines Clientdatasets
     property DataRowID: Integer read GetDataRowID write SetDataRowID;
     property Analyse: string read GetAnalyse write SetAnalyse;
@@ -428,6 +430,16 @@ begin
   fUlfd := Value;
 end;
 
+class procedure TProbenAnalyse.StaticFuellePA_ActionList(aList: TStrings);
+var
+  i: TBemerkungPA_Action;
+begin
+  aList.Clear;
+  for I := Low(TBemerkungPA_Action) to High(TBemerkungPA_Action)
+  do aList.Add(cBemerkungPA_Action[i]);
+
+end;
+
 class function TProbenAnalyse.StaticGetPB(const aPB: string): Int64;
 var
   mPB : int64;
@@ -441,16 +453,6 @@ end;
 class function TProbenAnalyse.StaticGetVersion(const aPB: string): string;
 begin
   result := StrAfter(StrLeft(aPB,10),aPB);
-end;
-
-function TProbenAnalyse._AddRef: Integer;
-begin
-  // TODO -cMM : Interface wizard: Implement interface method
-end;
-
-function TProbenAnalyse._Release: Integer;
-begin
-  // TODO -cMM : Interface wizard: Implement interface method
 end;
 
 {

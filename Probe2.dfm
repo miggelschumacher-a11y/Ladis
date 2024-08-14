@@ -822,7 +822,7 @@
         TabOrder = 2
         OnKeyDown = MerkeKeyDown
       end
-      object JvDBUltimGrid1: TJvDBUltimGrid
+      object grdPA: TJvDBUltimGrid
         Left = 486
         Top = 128
         Width = 203
@@ -834,7 +834,7 @@
         TitleFont.Height = -11
         TitleFont.Name = 'MS Sans Serif'
         TitleFont.Style = []
-        OnExit = JvDBUltimGrid1Exit
+        OnExit = grdPAExit
         BevelInner = bvNone
         SelectColumnsDialogStrings.Caption = 'Select columns'
         SelectColumnsDialogStrings.OK = '&OK'

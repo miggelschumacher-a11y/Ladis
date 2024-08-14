@@ -845,6 +845,7 @@ const
   cAktiv = 1;
 var
   mMasterID,I: Integer;
+  mCmpPI: int64;
   mProbenAnalysePA_Ptr: TProbenAnalysePA;
   mPaNr,mAnalyseNr: integer;
   mPiNr, mPA_Bemerkung: string;
@@ -853,6 +854,7 @@ var
   mPA_Liste: TStringList;
   mPA_Version: integer;
   j: Integer;
+  mNeu: Boolean;
 begin
   if(aPA_ProbenanalysenListe.Count <= 0)
   then begin
@@ -860,7 +862,8 @@ begin
     exit;
   end;
 
-  mPA_Version := 0;
+  mNeu := false;
+  mCmpPI := -1;
   mPA_Liste:= TStringList.Create;
   mPA_FindList := TProbenAnalysenListe.Create();
   try
@@ -877,7 +880,7 @@ begin
       mPaNr := StrToInt(mPA_Liste[i]);
 //      fProbeData.LadePA_MD_PaNr(mPaNr);
   //    fProbeData.LadeProbenAnalysePA(mPaNr);
-      mPA_Version := 0;
+      mPA_Version := 1;
       mPA_FindList.Clear;
       if aPA_ProbenanalysenListe.FindPA(mPaNr,
                                         mPA_FindList,
@@ -888,44 +891,19 @@ begin
         for j := 0 to mPA_FindList.Count - 1
         do begin
           mProbenAnalysePA_Ptr := TProbenAnalysePA(mPA_FindList[j]);
-          // Lade alle Daten aus der Tabelle ProbenAnalyse mit der PI -> mProbenAnalysePA_Ptr.PI
-          fProbeData.LadeProbenAnalysePI(mProbenAnalysePA_Ptr.PI);
-          fProbeData.LadePA_MD_PI(IntToStr(mProbenAnalysePA_Ptr.PI));
-          // Erster?
-          if(j = 0)
+          if(mCmpPI <> mProbenAnalysePA_Ptr.PI)
           then begin
-            // Alle aktiven Datensätze des PAs laden
-            if fProbeData.LadePA_PaNr_isActive(mProbenAnalysePA_Ptr.PA,cAktiv)
-            then begin
-              fProbeData.qrPA_Master.First;
-              while not fProbeData.qrPA_Master.Eof
-              do begin
-                // Höhere PA merken
-                mPA_Version := Math.Max(fProbeData.qrPA_Master.FieldByName('PAVersion').AsInteger,mPA_Version);
-                // Datensatz auf "nicht aktiv" setzen
-                fProbeData.SetPA_Active(cNichtAktiv,fProbeData.qrPA_Master.FieldByName('SafePA_ID').AsInteger);
-                fProbeData.qrPA_Master.Next;
-              end;//while
-            end;//if
-
-            // Neuen Master-Datensatz für den PA anlegen
-            mMasterID := fProbeData.SpeicherPA( mProbenAnalysePA_Ptr.PA,
-                                                mPA_Version + 1,
-                                                mProbenAnalysePA_Ptr.KundeNr,
-                                                Now, // aCreatedOn
-                                                1, // aIsActive
-                                                mProbenAnalysePA_Ptr.RechnungNr,
-                                                aAnwenderNr, // aCreatedByID: Integer;
-                                                mProbenAnalysePA_Ptr.PA_Bemerkung);
+            // Lade alle Daten aus der Tabelle ProbenAnalyse mit der PI -> mProbenAnalysePA_Ptr.PI
+            fProbeData.LadeProbenAnalysePI(mProbenAnalysePA_Ptr.PI);
+            fProbeData.LadePA_MD_PI(IntToStr(mProbenAnalysePA_Ptr.PI));
+            mCmpPI  := mProbenAnalysePA_Ptr.PI
           end;//if
 
           mPA_Bemerkung :='';
-          TryStrToInt(mProbenAnalysePA_Ptr.Analyse, mAnalyseNr);
-
           if fProbeData.qrProbenAnalyse.Locate('PA;Ulfd',VarArrayOf([mPaNr,mProbenAnalysePA_Ptr.ULfd]),[])
           then begin
             case TBemerkungPA_Action(fProbeData.qrProbenAnalyse.FieldByName('PA_BemerkungAction').AsInteger) of
-              TBemerkungPA_Action.bpaKeine: mPA_Bemerkung := '';
+              TBemerkungPA_Action.bpaEntfernen: mPA_Bemerkung := '';
               TBemerkungPA_Action.bpaSetzen: mPA_Bemerkung := mProbenAnalysePA_Ptr.PIPABemerkung;
               TBemerkungPA_Action.bpaNichtAendern:
               begin
@@ -938,12 +916,55 @@ begin
             end;//case
           end;//if
 
-          // Detail anlegen
-          fProbeData.SpeicherPA_PI_Analyse(mMasterID,
-                                           IntToStr(mProbenAnalysePA_Ptr.PI),
-                                           mPA_Bemerkung,
-                                           mProbenAnalysePA_Ptr.ULfd,
-                                           mAnalyseNr);
+
+          // Erster?
+          if(j = 0)
+          then begin
+            // Alle aktiven Datensätze des PAs laden
+            mMasterID := 0;
+            if fProbeData.LadePA_PaNr_isActive(mProbenAnalysePA_Ptr.PA,cAktiv)
+            then begin
+              if (TBemerkungPA_Action(fProbeData.qrProbenAnalyse.FieldByName('PA_BemerkungAction').AsInteger) in [TBemerkungPA_Action.bpaEntfernen,TBemerkungPA_Action.bpaSetzen])
+              then begin
+                fProbeData.qrPA_Master.First;
+                while not fProbeData.qrPA_Master.Eof
+                do begin
+                  mPA_Version := Math.Max(fProbeData.qrPA_Master.FieldByName('PAVersion').AsInteger,mPA_Version) + 1;
+                  // Datensatz auf "nicht aktiv" setzen
+                  fProbeData.SetPA_Active(cNichtAktiv,fProbeData.qrPA_Master.FieldByName('SafePA_ID').AsInteger);
+                  fProbeData.qrPA_Master.Next;
+                end;//while
+              end
+              else mMasterID := fProbeData.qrPA_Master.FieldByName('SafePA_ID').AsInteger;
+            end;//if
+
+            mNeu := (mMasterID = 0);
+          end;//if
+
+          // Master-Daten für den PA speichern
+          if(mMasterID = 0)
+          or(    (fProbeData.qrPA_Master.FieldByName('PAVersion').AsInteger > 0)
+             and (mPA_Version > fProbeData.qrPA_Master.FieldByName('PAVersion').AsInteger))
+          then mMasterID := fProbeData.SpeicherPA(mProbenAnalysePA_Ptr.PA,
+                                                  mPA_Version,
+                                                  mProbenAnalysePA_Ptr.KundeNr,
+                                                  Now, // aCreatedOn
+                                                  1, // aIsActive
+                                                  mProbenAnalysePA_Ptr.RechnungNr,
+                                                  aAnwenderNr, // aCreatedByID: Integer;
+                                                  mProbenAnalysePA_Ptr.PA_Bemerkung,
+                                                  mMasterID);
+
+          if mNeu
+          then begin
+            TryStrToInt(mProbenAnalysePA_Ptr.Analyse, mAnalyseNr);
+            // Detail anlegen
+            fProbeData.SpeicherPA_PI_Analyse(mMasterID,
+                                             IntToStr(mProbenAnalysePA_Ptr.PI),
+                                             mPA_Bemerkung,
+                                             mProbenAnalysePA_Ptr.ULfd,
+                                             mAnalyseNr);
+          end;//if
         end;//for
       end;//if
     end;//for
