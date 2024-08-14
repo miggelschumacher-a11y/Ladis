@@ -891,9 +891,6 @@ begin
           // Lade alle Daten aus der Tabelle ProbenAnalyse mit der PI -> mProbenAnalysePA_Ptr.PI
           fProbeData.LadeProbenAnalysePI(mProbenAnalysePA_Ptr.PI);
           fProbeData.LadePA_MD_PI(IntToStr(mProbenAnalysePA_Ptr.PI));
-          // TBemerkungPA_Action = (bpaKeine, bpaSetzen, bpaNichtAendern);
-          { TODO -cmProbenAnalysPtr.PA_BemerkungAktiv : mProbenAnalysPtr.PA_BemerkungAktiv }
-          //fProbeData.qrProbenAnalyse.Locate('PA;HinweisAktiv',VarArrayOf([mPaNr , 1]),[]);
           // Erster?
           if(j = 0)
           then begin
@@ -924,8 +921,7 @@ begin
 
           mPA_Bemerkung :='';
           TryStrToInt(mProbenAnalysePA_Ptr.Analyse, mAnalyseNr);
-          { TODO -cmProbenAnalysPtr.PA_BemerkungAktiv : mProbenAnalysPtr.PA_BemerkungAktiv }
-          // fProbeData.qrProbenAnalyse.Locate('PA;PA_BemerkungAction',VarArrayOf([mPaNr , 1]),[]);
+
           if fProbeData.qrProbenAnalyse.Locate('PA;Ulfd',VarArrayOf([mPaNr,mProbenAnalysePA_Ptr.ULfd]),[])
           then begin
             case TBemerkungPA_Action(fProbeData.qrProbenAnalyse.FieldByName('PA_BemerkungAction').AsInteger) of
@@ -942,7 +938,6 @@ begin
             end;//case
           end;//if
 
-//          mProbenAnalysePA_Ptr.PA_BemerkungAction := mPA_HinweisAktiv;
           // Detail anlegen
           fProbeData.SpeicherPA_PI_Analyse(mMasterID,
                                            IntToStr(mProbenAnalysePA_Ptr.PI),
