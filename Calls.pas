@@ -4587,7 +4587,7 @@ begin
 end;
 
 procedure DruckeProbenPruefauftrag(PaNr,KuNr,Art:integer; PiDat:TTag; var Drucker:TDru;aDoPA_BemerkungPrc: TDoPA_BemerkungPrc);
-var i,j,m,k,mx,my,myMerk,zx,snr,sn,snf,z1,z2,zz,MinPrintNr,lfdsnr : integer;
+var i,j,m,p,k,mx,my,myMerk,zx,snr,sn,snf,z1,z2,zz,MinPrintNr,lfdsnr : integer;
     found,ok,b : boolean;
     st,sh,SuchStr : astring;
     ms,hs : TMemorystream;
@@ -4813,11 +4813,11 @@ var i,j,m,k,mx,my,myMerk,zx,snr,sn,snf,z1,z2,zz,MinPrintNr,lfdsnr : integer;
             and (PiSatz.PruefAuftrag[i].PaNr=PaNr))
             then begin
                 j:=j+1;
-                if Assigned(aDoPA_BemerkungPrc)
-                then aDoPA_BemerkungPrc(GetPiKey(PiSatz.PIDat,PiSatz.PILfd),
-                                        i, // aUlfd
-                                        PaNr,
-                                        PiSatz.PruefAuftrag[i].Art);
+//                if Assigned(aDoPA_BemerkungPrc)
+//                then aDoPA_BemerkungPrc(GetPiKey(PiSatz.PIDat,PiSatz.PILfd),
+//                                        i, // aUlfd
+//                                        PaNr,
+//                                        PiSatz.PruefAuftrag[i].Art);
 
                 if PiSatz.Pruefauftrag[i].NachuntersuchNr=0 // ein Auftrag, der keine NU ist
                 then b:=true;                             // Kennzeichen: WennDann anzeigen
@@ -5421,6 +5421,22 @@ begin
       do begin
         ms.Read(PiSatz,Sizeof(PiSatz));
         ShowBlock(i);  // die eigentliche Darstellung der Prüfaufträge für diese PI
+
+        if Assigned(aDoPA_BemerkungPrc)
+        then begin
+          for p:=1 to MaxPruefAuftrag
+          do begin
+            if ((PiSatz.PruefAuftrag[p].Art>0)
+            and (PiSatz.PruefAuftrag[p].PaNr=PaNr))
+            then begin
+              if Assigned(aDoPA_BemerkungPrc)
+              then aDoPA_BemerkungPrc(GetPiKey(PiSatz.PIDat,PiSatz.PILfd),
+                                      p, // aUlfd
+                                      PaNr,
+                                      PiSatz.PruefAuftrag[p].Art);
+            end;//if
+          end;//for
+        end;//if
       end;
 
       PrintNr:=PrintNr+1;

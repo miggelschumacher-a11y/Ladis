@@ -273,6 +273,8 @@ type
       mtPAText: TMemoField;
       GroupBox3: TGroupBox;
       mtPAPI: TLargeintField;
+      pnPA_Bottom: TJvPanel;
+      btnBemerkungUebernehmen: TButton;
     procedure ErgebnisAnzeigeZeile(i:integer);
     procedure UnterauftragTerminBelegen(j:integer; AnSatz:AnalyseType);
     procedure Load;
@@ -388,6 +390,8 @@ type
     procedure mtPAActionGetText(Sender: TField; var Text: string; DisplayText: Boolean);
     procedure mtPAActionSetText(Sender: TField; const Text: string);
     procedure mtPANewRecord(DataSet: TDataSet);
+    procedure mtPAAfterScroll(DataSet: TDataSet);
+    procedure btnBemerkungUebernehmenClick(Sender: TObject);
   private
       fPI64: Int64;
       FHeute: TTag;
@@ -522,6 +526,7 @@ type
     }
     procedure InitProbenAnalysen(aKuSatz: KundenType);
     function DoCheckPA: Boolean;
+    procedure DoMemTablePA;
   public
       MerkVereinbarungHwnd: Hwnd;
       ParentHandle: Hwnd;
@@ -3453,6 +3458,16 @@ begin
 
 end;
 
+procedure TProbeEin.btnBemerkungUebernehmenClick(Sender: TObject);
+begin
+  if(mtPA.IsEmpty)
+  then exit;
+
+  mtPA.Edit;
+  mtPA['Text'] := PaBemerkung.Lines.Text;
+  mtPA.Post;
+end;
+
 procedure TProbeEin.btnCSMClick(Sender: TObject);
 begin
 //  if Assigned(FUniLabAuftrag) then
@@ -4186,6 +4201,49 @@ begin
   finally
     if mFreeMem
     then mKundeEx.Free;
+  end;
+end;
+
+procedure TProbeEin.DoMemTablePA;
+var
+  mSuchListe: TProbenAnalysePA_Liste;
+  I, mMerkPA: Integer;
+begin
+  mSuchListe:= TProbenAnalysePA_Liste.Create;
+  try
+    mMerkPA := mtPA.FieldByName('PA').AsInteger;
+    mtPA.EmptyDataSet;
+    mtPA.BeforeInsert := nil;
+    fProbeManager.ProbeData.LadePA_MD_PI_IsActive(IntToStr(fPI64), 1 (* Nur aktive*));
+
+    for I := 1 to Length(Data.PruefAuftrag)
+    do begin
+      if (Data.PruefAuftrag[i].Art <= 0)
+      or (Data.PruefAuftrag[i].PaNr <= 0)
+      then Continue;
+
+      if not mtPA.Locate('PA',Data.PruefAuftrag[i].PaNr, [])
+      then begin
+        mtPA.Insert;
+        mtPA['PA'] := Data.PruefAuftrag[i].PaNr;
+      end
+      else mtPA.Edit;
+
+      if fProbeManager.ProbeData.qrPA_MD.Locate('PaNr',Data.PruefAuftrag[i].PaNr,[])
+      then mtPA['Text'] := fProbeManager.ProbeData.qrPA_MD.FieldByName('PIPABemerkung').AsString;
+
+      mSuchListe.Clear;
+      mtPA['Action'] := Integer(TBemerkungPA_Action.bpaSetzen);
+      mtPA.Post;
+    end;//for
+
+    if(mMerkPA > 0)
+    then mtPA.Locate('PA',mMerkPA, []);
+
+    mtPA.BeforeInsert := mtPABeforeInsert;
+    pnPA_Bottom.Visible := not mtPA.IsEmpty;
+  finally
+    mSuchListe.Free;
   end;
 end;
 
@@ -7005,6 +7063,12 @@ begin
   then mtPA.FieldByName('Action').AsInteger := Integer(TBemerkungPA_Action.bpaNichtAendern)
 end;
 
+procedure TProbeEin.mtPAAfterScroll(DataSet: TDataSet);
+begin
+  btnBemerkungUebernehmen.Caption := Format('"Hinweis auf dem Prüfauftrag" in "PA-Bemerkung" für PA "%d" kopieren',[mtPA.FieldByName('PA').AsInteger]);
+  pnPA_Bottom.Visible := not DataSet.IsEmpty;
+end;
+
 procedure TProbeEin.mtPABeforeInsert(DataSet: TDataSet);
 begin
   raise EStill.Create;
@@ -7532,6 +7596,7 @@ end;
 procedure TProbeEin.OnPA_ProbenAnalysen(var Msg : TMessage);
 begin
   fCheckCounterPA := 0;
+  DoMemTablePA;
 end;
 
 procedure TProbeEin.OnPB_DataReceived(var Msg : TMessage);
@@ -7743,9 +7808,8 @@ begin
 end;
 
 procedure TProbeEin.PageControl1Change(Sender: TObject);
-var i, mIndex: integer;
-   s: string;
-   mSuchListe:TProbenAnalysePA_Liste;
+var i: integer;
+//   s: string;
    //MD 23.01.2012
 begin
   if PageControl1.ActivePage=TabErgebnis
@@ -7778,43 +7842,7 @@ begin
       end;
 
   if PageControl1.ActivePage=TabBemerkung
-  then begin
-    mSuchListe:= TProbenAnalysePA_Liste.Create;
-    try
-      mtPA.BeforeInsert := nil;
-      fProbeManager.ProbeData.LadePA_MD_PI_IsActive(IntToStr(fPI64), 1 (* Nur aktive*));
-
-      for I := 1 to Length(Data.PruefAuftrag)
-      do begin
-        if (Data.PruefAuftrag[i].Art <= 0)
-        or (Data.PruefAuftrag[i].PaNr <= 0)
-        then Continue;
-
-        if not mtPA.Locate('PA',Data.PruefAuftrag[i].PaNr, [])
-        then begin
-          mtPA.Insert;
-          mtPA['PA'] := Data.PruefAuftrag[i].PaNr;
-        end
-        else mtPA.Edit;
-
-        if fProbeManager.ProbeData.qrPA_MD.Locate('PaNr',Data.PruefAuftrag[i].PaNr,[])
-        then mtPA['Text'] := fProbeManager.ProbeData.qrPA_MD.FieldByName('PIPABemerkung').AsString;
-
-        mSuchListe.Clear;
-//        if ProbenAnalysenListe.FindAnalysePI_Ulfd(fPI64,
-//                                                  i, //uLfd
-//                                                  mSuchListe)
-//        then mtPA['Action'] := mSuchListe[0].PA_BemerkungAction
-//        else mtPA['Action'] := Integer(TBemerkungPA_Action.bpaSetzen);
-        mtPA['Action'] := Integer(TBemerkungPA_Action.bpaSetzen);
-
-        mtPA.Post;
-      end;//for
-      mtPA.BeforeInsert := mtPABeforeInsert;
-    finally
-      mSuchListe.Free;
-    end;
-  end;//if
+  then DoMemTablePA;
 end;
 
 procedure TProbeEin.PaNrVergeben(var PaStl:TStringlist);
@@ -9576,6 +9604,7 @@ begin
           end
           else LadisMessage(Format('PA: %d nicht gefunden!',[Vali(Stl[i])]));
       end;//for
+      DoMemTablePA;
 
 //        for i:=1 to Length(Data.PruefAuftrag)
 //        do begin
@@ -12106,6 +12135,8 @@ end;
 {s.d.g.}
 
 end.
+
+
 
 
 

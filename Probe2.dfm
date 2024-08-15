@@ -834,14 +834,14 @@
           Width = 617
           Height = 360
           Align = alClient
-          Caption = 'Hinweis-Aktion f'#252'r PA'
+          Caption = 'PA-Bemerkung'
           TabOrder = 0
           object pnPA_Laft: TJvPanel
             AlignWithMargins = True
             Left = 12
             Top = 25
             Width = 106
-            Height = 323
+            Height = 293
             Margins.Left = 10
             Margins.Top = 10
             Margins.Right = 0
@@ -849,14 +849,12 @@
             Align = alLeft
             BevelOuter = bvNone
             TabOrder = 0
-            ExplicitLeft = 7
-            ExplicitTop = 18
-            ExplicitHeight = 340
+            ExplicitHeight = 323
             object grdPA: TJvDBUltimGrid
               Left = 0
               Top = 0
               Width = 106
-              Height = 323
+              Height = 293
               Align = alClient
               BorderStyle = bsNone
               DataSource = srcPA
@@ -894,7 +892,7 @@
             Left = 128
             Top = 25
             Width = 477
-            Height = 323
+            Height = 293
             Margins.Left = 10
             Margins.Top = 10
             Margins.Right = 10
@@ -907,10 +905,37 @@
             DataSource = srcPA
             TabOrder = 1
             OnExit = grdPAExit
-            ExplicitLeft = 177
-            ExplicitTop = 15
-            ExplicitWidth = 438
-            ExplicitHeight = 343
+            ExplicitHeight = 323
+          end
+          object pnPA_Bottom: TJvPanel
+            AlignWithMargins = True
+            Left = 2
+            Top = 328
+            Width = 613
+            Height = 30
+            Margins.Left = 0
+            Margins.Top = 0
+            Margins.Right = 0
+            Margins.Bottom = 0
+            Align = alBottom
+            BevelOuter = bvNone
+            TabOrder = 2
+            Visible = False
+            object btnBemerkungUebernehmen: TButton
+              AlignWithMargins = True
+              Left = 3
+              Top = 3
+              Width = 607
+              Height = 24
+              Align = alClient
+              Caption = 'btnBemerkungUebernehmen'
+              TabOrder = 0
+              OnClick = btnBemerkungUebernehmenClick
+              ExplicitLeft = 10
+              ExplicitTop = 1
+              ExplicitWidth = 303
+              ExplicitHeight = 25
+            end
           end
         end
       end
@@ -1642,6 +1667,7 @@
     Aggregates = <>
     Params = <>
     BeforeInsert = mtPABeforeInsert
+    AfterScroll = mtPAAfterScroll
     OnNewRecord = mtPANewRecord
     Left = 696
     Top = 232
