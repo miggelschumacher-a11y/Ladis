@@ -786,17 +786,10 @@
         Height = 13
         Caption = 'Hinweis auf dem Pr'#252'fauftrag:'
       end
-      object Label22: TLabel
-        Left = 486
-        Top = 112
-        Width = 102
-        Height = 13
-        Caption = 'Hinweis-Aktion f'#252'r PA'
-      end
       object InfoMemo: TMemo
         Left = 8
         Top = 24
-        Width = 465
+        Width = 468
         Height = 81
         MaxLength = 200
         TabOrder = 0
@@ -805,7 +798,7 @@
       object IntAenderGrund: TEdit
         Left = 8
         Top = 276
-        Width = 529
+        Width = 468
         Height = 21
         Hint = '|Grund der '#196'nderung angeben: weshalb hat PB ein "A" als Zusatz ?'
         MaxLength = 100
@@ -816,49 +809,105 @@
       object PaBemerkung: TMemo
         Left = 8
         Top = 128
-        Width = 465
+        Width = 468
         Height = 121
         MaxLength = 200
         TabOrder = 2
         OnKeyDown = MerkeKeyDown
       end
-      object grdPA: TJvDBUltimGrid
-        Left = 486
-        Top = 128
-        Width = 203
-        Height = 121
-        DataSource = srcPA
+      object pnPA: TJvPanel
+        AlignWithMargins = True
+        Left = 496
+        Top = 0
+        Width = 617
+        Height = 360
+        Margins.Left = 0
+        Margins.Top = 0
+        Margins.Right = 0
+        Margins.Bottom = 0
+        Align = alRight
+        BevelOuter = bvNone
         TabOrder = 3
-        TitleFont.Charset = DEFAULT_CHARSET
-        TitleFont.Color = clWindowText
-        TitleFont.Height = -11
-        TitleFont.Name = 'MS Sans Serif'
-        TitleFont.Style = []
-        OnExit = grdPAExit
-        BevelInner = bvNone
-        SelectColumnsDialogStrings.Caption = 'Select columns'
-        SelectColumnsDialogStrings.OK = '&OK'
-        SelectColumnsDialogStrings.NoSelectionWarning = 'At least one column must be visible!'
-        CanDelete = False
-        EditControls = <>
-        RowsHeight = 17
-        TitleRowHeight = 17
-        Columns = <
-          item
-            Expanded = False
-            FieldName = 'PA'
-            ReadOnly = True
-            Visible = True
+        object GroupBox3: TGroupBox
+          Left = 0
+          Top = 0
+          Width = 617
+          Height = 360
+          Align = alClient
+          Caption = 'Hinweis-Aktion f'#252'r PA'
+          TabOrder = 0
+          object pnPA_Laft: TJvPanel
+            AlignWithMargins = True
+            Left = 7
+            Top = 18
+            Width = 106
+            Height = 340
+            Margins.Left = 5
+            Margins.Right = 0
+            Margins.Bottom = 0
+            Align = alLeft
+            BevelOuter = bvNone
+            TabOrder = 0
+            object grdPA: TJvDBUltimGrid
+              Left = 0
+              Top = 0
+              Width = 106
+              Height = 340
+              Align = alClient
+              BorderStyle = bsNone
+              DataSource = srcPA
+              TabOrder = 0
+              TitleFont.Charset = DEFAULT_CHARSET
+              TitleFont.Color = clWindowText
+              TitleFont.Height = -11
+              TitleFont.Name = 'MS Sans Serif'
+              TitleFont.Style = []
+              OnExit = grdPAExit
+              BevelInner = bvNone
+              SelectColumnsDialogStrings.Caption = 'Select columns'
+              SelectColumnsDialogStrings.OK = '&OK'
+              SelectColumnsDialogStrings.NoSelectionWarning = 'At least one column must be visible!'
+              CanDelete = False
+              EditControls = <>
+              RowsHeight = 17
+              TitleRowHeight = 17
+              Columns = <
+                item
+                  Expanded = False
+                  FieldName = 'PA'
+                  ReadOnly = True
+                  Visible = True
+                end
+                item
+                  Expanded = False
+                  FieldName = 'Action'
+                  Visible = False
+                end>
+            end
           end
-          item
-            Expanded = False
-            FieldName = 'Action'
-            PickList.Strings = (
-              'Setzen'
-              'Nicht '#228'ndern')
-            Width = 90
-            Visible = True
-          end>
+          object DBMemo1: TDBMemo
+            AlignWithMargins = True
+            Left = 116
+            Top = 25
+            Width = 484
+            Height = 323
+            Margins.Top = 10
+            Margins.Right = 15
+            Margins.Bottom = 10
+            Align = alClient
+            BevelInner = bvNone
+            BorderStyle = bsNone
+            Color = clInfoBk
+            DataField = 'Text'
+            DataSource = srcPA
+            TabOrder = 1
+            OnExit = grdPAExit
+            ExplicitLeft = 177
+            ExplicitTop = 15
+            ExplicitWidth = 438
+            ExplicitHeight = 343
+          end
+        end
       end
     end
     object TabErgebnis: TTabSheet
@@ -1588,6 +1637,7 @@
     Aggregates = <>
     Params = <>
     BeforeInsert = mtPABeforeInsert
+    OnNewRecord = mtPANewRecord
     Left = 696
     Top = 232
     object mtPAPA: TIntegerField
@@ -1598,6 +1648,13 @@
       OnChange = mtPAActionChange
       OnGetText = mtPAActionGetText
       OnSetText = mtPAActionSetText
+    end
+    object mtPAText: TMemoField
+      FieldName = 'Text'
+      BlobType = ftMemo
+    end
+    object mtPAPI: TLargeintField
+      FieldName = 'PI'
     end
   end
   object srcPA: TJvDataSource

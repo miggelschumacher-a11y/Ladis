@@ -85,7 +85,7 @@ uses
   uKorrektur, dFTP, dHeristo, uAnHeristo, dNMR, frxClass, frxBarcode,frxbarcod,  Data.DB, Datasnap.DBClient, frxDBSet,
   uExportToExcel,uExportToExcelNevis, uEvalDB, uKundeEx, uPruefSatz, uProbe,uPollenanalyse,uBarcode,uProbenAnalysePA,
   uProbenAnalyse, uProbenAnalysePDF,dC13, uExportCSV, uExportParameter, uStringlistEx, JvExStdCtrls, JvCombobox,
-  JvDBCombobox, uProbeManager, JvEdit, Vcl.Mask, JvExMask, JvToolEdit, JvMaskEdit, Vcl.Imaging.pngimage, JvExCheckLst, JvCheckListBox, JvDataSource, Vcl.DBGrids, JvExDBGrids, JvDBGrid, JvDBUltimGrid;
+  JvDBCombobox, uProbeManager, JvEdit, Vcl.Mask, JvExMask, JvToolEdit, JvMaskEdit, Vcl.Imaging.pngimage, JvExCheckLst, JvCheckListBox, JvDataSource, Vcl.DBGrids, JvExDBGrids, JvDBGrid, JvDBUltimGrid, Vcl.DBCtrls, JvExExtCtrls, JvExtComponent, JvPanel;
 
 
 type
@@ -262,12 +262,17 @@ type
       popHoneytrace: TPopupMenu;
       HoneytraceDatenerzeugen1: TMenuItem;
       KeineHoneytraceDatenerzeugen1: TMenuItem;
-      Label22: TLabel;
     mtPA: TClientDataSet;
     srcPA: TJvDataSource;
     mtPAPA: TIntegerField;
     mtPAAction: TSmallintField;
     grdPA: TJvDBUltimGrid;
+    pnPA: TJvPanel;
+    pnPA_Laft: TJvPanel;
+    DBMemo1: TDBMemo;
+    mtPAText: TMemoField;
+    GroupBox3: TGroupBox;
+    mtPAPI: TLargeintField;
     procedure ErgebnisAnzeigeZeile(i:integer);
     procedure UnterauftragTerminBelegen(j:integer; AnSatz:AnalyseType);
     procedure Load;
@@ -382,6 +387,7 @@ type
     procedure mtPAActionChange(Sender: TField);
     procedure mtPAActionGetText(Sender: TField; var Text: string; DisplayText: Boolean);
     procedure mtPAActionSetText(Sender: TField; const Text: string);
+    procedure mtPANewRecord(DataSet: TDataSet);
   private
       fPI64: Int64;
       FHeute: TTag;
@@ -1358,6 +1364,7 @@ begin
             ProbenAnalysenListe.Loesche(fPI64,mLadisPruefSatz.ULfd);
             fProbeManager.ProbeData.LoescheProbenAnalyse(fPI64,mLadisPruefSatz.ULfd);
             fProbeManager.LadeProbenAnalysen(fPI64);
+
             // Genehmigung in Array "PruefAuftrag" zurücksetzen
             Data.PruefAuftrag[i].Genehmigt := 0;
             // Datensatz aus der DB-Tabelle "wpruef_inout" löschen
@@ -6971,6 +6978,11 @@ begin
   raise EStill.Create;
 end;
 
+procedure TProbeEin.mtPANewRecord(DataSet: TDataSet);
+begin
+  Dataset['PI'] := fPI64;
+end;
+
 procedure TProbeEin.Nachuntersuchungzuordnen1Click(Sender: TObject);
 var i,von,bis,Kubis : integer;
     st : string;
@@ -7738,6 +7750,8 @@ begin
     mSuchListe:= TProbenAnalysePA_Liste.Create;
     try
       mtPA.BeforeInsert := nil;
+      fProbeManager.ProbeData.LadePA_MD_PI_IsActive(IntToStr(fPI64), 1 (* Nur aktive*));
+
       for I := 1 to Length(Data.PruefAuftrag)
       do begin
         if (Data.PruefAuftrag[i].Art <= 0)
@@ -7748,16 +7762,21 @@ begin
         then begin
           mtPA.Insert;
           mtPA['PA'] := Data.PruefAuftrag[i].PaNr;
+        end
+        else mtPA.Edit;
 
-          mSuchListe.Clear;
-          if ProbenAnalysenListe.FindAnalysePI_Ulfd(fPI64,
-                                                    i, //uLfd
-                                                    mSuchListe)
-          then mtPA['Action'] := mSuchListe[0].PA_BemerkungAction
-          else mtPA['Action'] := Integer(TBemerkungPA_Action.bpaSetzen);
+        if fProbeManager.ProbeData.qrPA_MD.Locate('PaNr',Data.PruefAuftrag[i].PaNr,[])
+        then mtPA['Text'] := fProbeManager.ProbeData.qrPA_MD.FieldByName('PIPABemerkung').AsString;
 
-          mtPA.Post;
-        end;//if
+        mSuchListe.Clear;
+//        if ProbenAnalysenListe.FindAnalysePI_Ulfd(fPI64,
+//                                                  i, //uLfd
+//                                                  mSuchListe)
+//        then mtPA['Action'] := mSuchListe[0].PA_BemerkungAction
+//        else mtPA['Action'] := Integer(TBemerkungPA_Action.bpaSetzen);
+        mtPA['Action'] := Integer(TBemerkungPA_Action.bpaSetzen);
+
+        mtPA.Post;
       end;//for
       mtPA.BeforeInsert := mtPABeforeInsert;
     finally
@@ -9511,8 +9530,8 @@ begin
                fRead(fFaktu,FaSatz);
 
                if FaSatz.FaktuDat>0
-                then DruckeProbenPruefauftrag(FaSatz.PaNr,FaSatz.KuNr,2,Data.PiDat,Drucker,mEvalData.PA_ProbenAnalyseListe)   // nur alte
-                else DruckeProbenPruefauftrag(FaSatz.PaNr,FaSatz.KuNr,3,Data.PiDat,Drucker,mEvalData.PA_ProbenAnalyseListe);  // auch neue hinzufügen
+                then DruckeProbenPruefauftrag(FaSatz.PaNr,FaSatz.KuNr,2,Data.PiDat,Drucker,mEvalData.PA_ProbenAnalyseListe, mtPA)   // nur alte
+                else DruckeProbenPruefauftrag(FaSatz.PaNr,FaSatz.KuNr,3,Data.PiDat,Drucker,mEvalData.PA_ProbenAnalyseListe, mtPA);  // auch neue hinzufügen
               end
               else
                 LadisMessage(Format('PA: %d nicht gefunden!',[Vali(Stl[i])]));

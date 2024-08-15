@@ -3003,8 +3003,8 @@ begin
                     Data.KundenNummer0:=KuNr;
                     sn:=Drucker.PrintPagenr;
                     if FaSatz.FaktuDat>0
-                      then DruckeProbenPruefauftrag(FaSatz.PaNr,KuNr,2,Data.PiDat,Drucker,mEvalData.PA_ProbenAnalyseListe)   // nur alte
-                      else DruckeProbenPruefauftrag(FaSatz.PaNr,KuNr,3,Data.PiDat,Drucker,mEvalData.PA_ProbenAnalyseListe);  // auch neue hinzufügen
+                      then DruckeProbenPruefauftrag(FaSatz.PaNr,KuNr,2,Data.PiDat,Drucker,mEvalData.PA_ProbenAnalyseListe, nil)   // nur alte
+                      else DruckeProbenPruefauftrag(FaSatz.PaNr,KuNr,3,Data.PiDat,Drucker,mEvalData.PA_ProbenAnalyseListe, nil);  // auch neue hinzufügen
                     if sn<>Drucker.PrintPagenr
                       then j:=j+1;   // nur zählen, falls gedruckt
                   end;
