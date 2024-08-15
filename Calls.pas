@@ -111,7 +111,10 @@ uses Forms,Classes,StdCtrls,ComCtrls,Windows, Messages, Controls,Dialogs,
 
 type
   TPruefleiterResult = ( plresName, plresKuerzel);
-
+  TDoPA_BemerkungPrc = reference to procedure(const aPI: string;
+                                                    aUlfd: integer;
+                                                    aPaNr: integer;
+                                                    aAnalyseNr: integer);
 
 function GetMibiTxtStr(ParamNummer, ItemNummer:Integer):MyRec;
 function GetGoodLen(str:string; len:Integer) : Integer;
@@ -269,7 +272,7 @@ procedure UnpackCprFile(fVon,fNach:string);
 procedure TestNet;
 function  VerbrauchePaNr : integer;
 procedure SchwermetalleFragen(WerteDatei:integer; var AnSatz:AnalyseType; var PSatz:PruefType; aSatzInit : TStringlist; aDirektUebernahme : Boolean = false);
-procedure DruckeProbenPruefauftrag(PaNr,KuNr,Art:integer; PiDat:TTag; var Drucker:TDru;aProbenAnalysePA_Liste: TProbenAnalysePA_Liste; aPA_BemerkungTable: TDataset);
+procedure DruckeProbenPruefauftrag(PaNr,KuNr,Art:integer; PiDat:TTag; var Drucker:TDru;aDoPA_BemerkungPrc: TDoPA_BemerkungPrc);
 // MS 01.09.2020
 // Neuer Parameter „aPruefSatzListe“ fuer sortierten Druck.
 procedure DruckeProbenBegleitscheine(var Data:ProbenType; var Drucker:TDru; Normal:boolean; PaNr:Integer;
@@ -4583,7 +4586,7 @@ begin
   SelEin.Free;
 end;
 
-procedure DruckeProbenPruefauftrag(PaNr,KuNr,Art:integer; PiDat:TTag; var Drucker:TDru;aProbenAnalysePA_Liste: TProbenAnalysePA_Liste; aPA_BemerkungTable: TDataset);
+procedure DruckeProbenPruefauftrag(PaNr,KuNr,Art:integer; PiDat:TTag; var Drucker:TDru;aDoPA_BemerkungPrc: TDoPA_BemerkungPrc);
 var i,j,m,k,mx,my,myMerk,zx,snr,sn,snf,z1,z2,zz,MinPrintNr,lfdsnr : integer;
     found,ok,b : boolean;
     st,sh,SuchStr : astring;
@@ -4765,7 +4768,6 @@ var i,j,m,k,mx,my,myMerk,zx,snr,sn,snf,z1,z2,zz,MinPrintNr,lfdsnr : integer;
     procedure ShowBlock(Nr:integer);
     var i,j,k,m,h,my,myy,MerkSchrift : integer;
         b : boolean;
-        mPA_Bemerkung,
         st,sh : ansistring;
         Stl : TStringlist;
         StlWD : TStringlist;
@@ -4805,26 +4807,17 @@ var i,j,m,k,mx,my,myMerk,zx,snr,sn,snf,z1,z2,zz,MinPrintNr,lfdsnr : integer;
           j:=0;
           b:=false;
           TryStrToInt64(GetPiKey(PiSatz.PIDat,PiSatz.PILfd), mPI);
+
           for i:=1 to MaxPruefAuftrag do
             if ((PiSatz.PruefAuftrag[i].Art>0)
             and (PiSatz.PruefAuftrag[i].PaNr=PaNr))
             then begin
                 j:=j+1;
-                mPA_Bemerkung := '';
-                if Assigned(aProbenAnalysePA_Liste)
-                then begin
-                  if Assigned(aPA_BemerkungTable)
-                  and aPA_BemerkungTable.Locate('PI;PA', VarArrayOf([mPI,PaNr]), [])
-                  then mPA_Bemerkung := aPA_BemerkungTable.FieldByName('Text').AsString;
-
-                  aProbenAnalysePA_Liste.AddPA_ProbenAnalyse(GetPiKey(PiSatz.PIDat,PiSatz.PILfd),
-                                                             i, //aULfd
-                                                             KuSatz,
-                                                             PaNr,
-                                                             PiSatz.PruefAuftrag[i].Art,
-                                                             mPA_Bemerkung
-                                                             );
-                end;//if
+                if Assigned(aDoPA_BemerkungPrc)
+                then aDoPA_BemerkungPrc(GetPiKey(PiSatz.PIDat,PiSatz.PILfd),
+                                        i, // aUlfd
+                                        PaNr,
+                                        PiSatz.PruefAuftrag[i].Art);
 
                 if PiSatz.Pruefauftrag[i].NachuntersuchNr=0 // ein Auftrag, der keine NU ist
                 then b:=true;                             // Kennzeichen: WennDann anzeigen

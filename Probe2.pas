@@ -262,17 +262,17 @@ type
       popHoneytrace: TPopupMenu;
       HoneytraceDatenerzeugen1: TMenuItem;
       KeineHoneytraceDatenerzeugen1: TMenuItem;
-    mtPA: TClientDataSet;
-    srcPA: TJvDataSource;
-    mtPAPA: TIntegerField;
-    mtPAAction: TSmallintField;
-    grdPA: TJvDBUltimGrid;
-    pnPA: TJvPanel;
-    pnPA_Laft: TJvPanel;
-    DBMemo1: TDBMemo;
-    mtPAText: TMemoField;
-    GroupBox3: TGroupBox;
-    mtPAPI: TLargeintField;
+      mtPA: TClientDataSet;
+      srcPA: TJvDataSource;
+      mtPAPA: TIntegerField;
+      mtPAAction: TSmallintField;
+      grdPA: TJvDBUltimGrid;
+      pnPA: TJvPanel;
+      pnPA_Laft: TJvPanel;
+      DBMemo1: TDBMemo;
+      mtPAText: TMemoField;
+      GroupBox3: TGroupBox;
+      mtPAPI: TLargeintField;
     procedure ErgebnisAnzeigeZeile(i:integer);
     procedure UnterauftragTerminBelegen(j:integer; AnSatz:AnalyseType);
     procedure Load;
@@ -461,6 +461,7 @@ type
       FUniLabSql: TdUniLabSql;
       fProbenAnalysenListe: TProbenAnalysenListe;
       fCmpProbenAnalysenListe: TProbenAnalysenListe;
+      fPA_ProbenAnalyseListe: TProbenAnalysePA_Liste;
       fSyncData: TSyncData;
       fProbeManager: TProbeManager;
       fKundeEx: TKundeEx;
@@ -539,6 +540,7 @@ type
     function PruefeKomplettPB(aKunde: KundenType; aProbenAnalysenListe, aDruckListe: TProbenAnalysenListe): Boolean;
     procedure AddProbenAnalyse(aKunde: KundenType; aProbePruefauftrag: TPruefAuftrag; aULfd: Integer; aProbenAnalysenListe: TProbenAnalysenListe);
     procedure DruckeAI(aKusatz: KundenType; aAnsatz: AnalyseType; aDrucker: TDru; aPSatz: PruefType; aEinBerichtWennMehrsprachig : Boolean);
+    procedure DoBemerkungPA(const aPI: string; aUlfd, aPA, aAnalyseNr: Integer);
     property prpPI_Nr: string read getPI_Nr;
     property prpMsgWin: THandle read fprpMsgWin write fprpMsgWin;
     property prpStapelAbschlussPB: TStapelAbschlussPB read fprpStapelAbschlussPB write fprpStapelAbschlussPB;
@@ -562,7 +564,7 @@ uses
      uMesswertInfoDB, uZusatzInfo, uWirkstoffProbenAnalyse, uWirkstoffDocManager,
   uProbenTermin, uMesswertExDB, System.IOUtils,
   uBrukerProbenAnalyse, uPbVersandManager, uEMail, uPbVersand, uPbVersandDB,
-  uBasisList, uLaborDatum, dDB, uExport, uPolleCSV;
+  uBasisList, uLaborDatum, dDB, uExport, uPolleCSV, Variants;
 
 
 {$R *.DFM}
@@ -4103,6 +4105,34 @@ begin
         end;
 end;
 
+procedure TProbeEin.DoBemerkungPA(const aPI: string; aUlfd, aPA, aAnalyseNr: Integer);
+var
+  mPA_Bemerkung: string;
+  mPI64: Int64;
+begin
+  mPA_Bemerkung := '';
+  TryStrToInt64(aPI,mPI64);
+
+  if mtPA.Locate('PI;PA', VarArrayOf([mPI64,aPA]), [])
+  then mPA_Bemerkung := mtPA.FieldByName('Text').AsString
+  else begin
+    if(not fProbeManager.ProbeData.qrPA_MD.Active)
+    or(not fProbeManager.ProbeData.qrPA_MD.Locate('PI', mPI64 ,[]))
+    then fProbeManager.ProbeData.LadePA_MD_PI_IsActive(IntToStr(mPI64), 1 (* Nur aktive*));
+
+    if fProbeManager.ProbeData.qrPA_MD.Locate('PaNr', aPA, [])
+    then mPA_Bemerkung := fProbeManager.ProbeData.qrPA_MD.FieldByName('PIPABemerkung').AsString;
+  end;
+
+  fPA_ProbenAnalyseListe.AddPA_ProbenAnalyse(aPI,
+                                             aULfd,
+                                             KuSatz,
+                                             aPA,
+                                             aAnalyseNr,
+                                             mPA_Bemerkung
+                                             );
+end;
+
 function TProbeEin.DoCheckPA: Boolean;
 begin
   if Math.InRange(fCheckCounterPA,1,3)
@@ -5677,6 +5707,12 @@ begin
   end;
 end;
 
+procedure TProbeEin.grdPAExit(Sender: TObject);
+begin
+  if (mtPA.State in [dsInsert, dsEdit])
+  then mtPA.Post;
+end;
+
 procedure TProbeEin.GroupBox1Exit(Sender: TObject);
 begin
   PostMessage(Handle,cOnAfterExit,0,0);
@@ -5938,6 +5974,7 @@ var
   mPruefKey: string;
   mLadisPruefsatz: PruefType;
 begin
+  fPA_ProbenAnalyseListe.Free;
   fProbenAnalysenListe.Free;
   fCmpProbenAnalysenListe.Free;
   if MerkVereinbarungHwnd<>0
@@ -6004,6 +6041,7 @@ begin
   fAnalysDB:= TAnalyseDB.Create;
   fProbenAnalysenListe := TProbenAnalysenListe.Create;
   fCmpProbenAnalysenListe := TProbenAnalysenListe.Create;
+  fPA_ProbenAnalyseListe:= TProbenAnalysePA_Liste.Create;
   CheckOnActivate := true;
   MerkHint:=Application.OnHint;
   MerkListboxNummern:=nil;
@@ -6020,12 +6058,6 @@ begin
   if Fix.FixData.Technisch
     then StatusZeile.Panels[2].Text:=gx('2757:Job ')+stri(NetJobNr);
   FHeute := DatumVali(DateToStr(now));
-end;
-
-procedure TProbeEin.grdPAExit(Sender: TObject);
-begin
-  if (mtPA.State in [dsInsert, dsEdit])
-  then mtPA.Post;
 end;
 
 procedure TProbeEin.KeineHoneytraceDatenerzeugen1Click(Sender: TObject);
@@ -9492,6 +9524,7 @@ var Drucker : TDru;
     FaSatz : FaktuType;
     Stl : TStringlist;
     mEvalData: TEvalData;
+    mPA_Bemerkung: string;
 begin
   if CheckZugriffT(110)=false
     then
@@ -9518,34 +9551,61 @@ begin
       Drucker.Titel:=gx('2808:Prüfauftrag ')+Strip(Data.Charge1);
       Drucker.Reset($10); // mit Archivierung $10
 
-      mEvalData:= TEvalData.Create;
-      try
-        for i:=0 to Stl.Count-1 do
-          begin
-            sn:=FaktuVz.ReadInt(Vali(Stl[i]));
-            if sn>0
-             then
-              begin
-               fSeek(fFaktu,sn);
-               fRead(fFaktu,FaSatz);
-
-               if FaSatz.FaktuDat>0
-                then DruckeProbenPruefauftrag(FaSatz.PaNr,FaSatz.KuNr,2,Data.PiDat,Drucker,mEvalData.PA_ProbenAnalyseListe, mtPA)   // nur alte
-                else DruckeProbenPruefauftrag(FaSatz.PaNr,FaSatz.KuNr,3,Data.PiDat,Drucker,mEvalData.PA_ProbenAnalyseListe, mtPA);  // auch neue hinzufügen
-              end
-              else
-                LadisMessage(Format('PA: %d nicht gefunden!',[Vali(Stl[i])]));
-            end;
-
-
-        if(mEvalData.PA_ProbenAnalyseListe.Count > 0)
+      fPA_ProbenAnalyseListe.Clear;
+      for i:=0 to Stl.Count-1
+      do begin
+        sn:=FaktuVz.ReadInt(Vali(Stl[i]));
+        if sn>0
         then begin
+          fSeek(fFaktu,sn);
+          fRead(fFaktu,FaSatz);
+
+          if FaSatz.FaktuDat>0
+          then DruckeProbenPruefauftrag(FaSatz.PaNr,
+                                        FaSatz.KuNr,
+                                        2,
+                                        Data.PiDat,
+                                        Drucker,
+                                        DoBemerkungPA)   // nur alte
+          else DruckeProbenPruefauftrag(FaSatz.PaNr,
+                                        FaSatz.KuNr,
+                                        3,
+                                        Data.PiDat,
+                                        Drucker,
+                                        DoBemerkungPA);  // auch neue hinzufügen
+          end
+          else LadisMessage(Format('PA: %d nicht gefunden!',[Vali(Stl[i])]));
+      end;//for
+
+//        for i:=1 to Length(Data.PruefAuftrag)
+//        do begin
+//          if (Data.PruefAuftrag[i].Art <= 0)
+//          or (Data.PruefAuftrag[i].PaNr <= 0)
+//          then Continue;
+//
+//          if mtPA.Locate('PA', Data.PruefAuftrag[i].PaNr, [])
+//          then mPA_Bemerkung := mtPA.FieldByName('Text').AsString;
+//
+//          mEvalData.PA_ProbenAnalyseListe.AddPA_ProbenAnalyse( IntToStr(fPI64),
+//                                                               i, //aULfd
+//                                                               KuSatz,
+//                                                               Data.PruefAuftrag[i].PaNr,
+//                                                               Data.PruefAuftrag[i].Art,
+//                                                               mPA_Bemerkung
+//                                                               );
+//        end;//for
+
+      if(fPA_ProbenAnalyseListe.Count > 0)
+      then begin
+        mEvalData:= TEvalData.Create;
+        try
+          mEvalData.PA_ProbenAnalyseListe.AddRange(fPA_ProbenAnalyseListe);
           mEvalData.MessageWin := Handle;
           fCheckCounterPA := 1;
           SendMessage(Application.MainFormHandle, cOnEvalDB_Call, Integer(mEvalData), 0);
+        finally
+          mEvalData.Free;
         end;
-      finally
-        mEvalData.Free;
       end;
       Drucker.Preview;
     finally
@@ -12046,6 +12106,7 @@ end;
 {s.d.g.}
 
 end.
+
 
 
 

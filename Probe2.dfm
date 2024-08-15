@@ -838,21 +838,25 @@
           TabOrder = 0
           object pnPA_Laft: TJvPanel
             AlignWithMargins = True
-            Left = 7
-            Top = 18
+            Left = 12
+            Top = 25
             Width = 106
-            Height = 340
-            Margins.Left = 5
+            Height = 323
+            Margins.Left = 10
+            Margins.Top = 10
             Margins.Right = 0
-            Margins.Bottom = 0
+            Margins.Bottom = 10
             Align = alLeft
             BevelOuter = bvNone
             TabOrder = 0
+            ExplicitLeft = 7
+            ExplicitTop = 18
+            ExplicitHeight = 340
             object grdPA: TJvDBUltimGrid
               Left = 0
               Top = 0
               Width = 106
-              Height = 340
+              Height = 323
               Align = alClient
               BorderStyle = bsNone
               DataSource = srcPA
@@ -887,17 +891,18 @@
           end
           object DBMemo1: TDBMemo
             AlignWithMargins = True
-            Left = 116
+            Left = 128
             Top = 25
-            Width = 484
+            Width = 477
             Height = 323
+            Margins.Left = 10
             Margins.Top = 10
-            Margins.Right = 15
+            Margins.Right = 10
             Margins.Bottom = 10
             Align = alClient
             BevelInner = bvNone
             BorderStyle = bsNone
-            Color = clInfoBk
+            Color = clCream
             DataField = 'Text'
             DataSource = srcPA
             TabOrder = 1

@@ -165,8 +165,8 @@ begin
                fSeek(fFaktu,sn);
                fRead(fFaktu,FaSatz);
                if FaSatz.FaktuDat>0
-                then DruckeProbenPruefauftrag(FaSatz.PaNr,FaSatz.KuNr,2,FaSatz.PADat,Drucker,nil, nil)   // nur alte
-                else DruckeProbenPruefauftrag(FaSatz.PaNr,FaSatz.KuNr,3,FaSatz.PADat,Drucker,nil, nil);  // auch neue hinzufügen
+                then DruckeProbenPruefauftrag(FaSatz.PaNr,FaSatz.KuNr,2,FaSatz.PADat,Drucker,nil)   // nur alte
+                else DruckeProbenPruefauftrag(FaSatz.PaNr,FaSatz.KuNr,3,FaSatz.PADat,Drucker,nil);  // auch neue hinzufügen
                Drucker.Print;
               end;
             Drucker.Free;
