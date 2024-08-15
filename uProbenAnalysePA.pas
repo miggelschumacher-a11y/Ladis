@@ -159,6 +159,7 @@ begin
                                                ));
 
     TProbenAnalysePA(Items[mIndex]).PIPABemerkung := aBemerkung;
+    TProbenAnalysePA(Items[mIndex]).PA_BemerkungAction := TBemerkungPA_Action.bpaSetzen;
   finally
     mSuchListe.Free;
   end;

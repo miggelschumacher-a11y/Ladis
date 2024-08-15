@@ -848,7 +848,7 @@ var
   mCmpPI: int64;
   mProbenAnalysePA_Ptr: TProbenAnalysePA;
   mPaNr,mAnalyseNr: integer;
-  mPiNr, mPA_Bemerkung: string;
+  mPiNr: string;
   mPA_HinweisAction: TBemerkungPA_Action;
   mPA_FindList: TProbenAnalysenListe;
   mPA_Liste: TStringList;
@@ -899,23 +899,6 @@ begin
             mCmpPI  := mProbenAnalysePA_Ptr.PI
           end;//if
 
-          mPA_Bemerkung :='';
-          if fProbeData.qrProbenAnalyse.Locate('PA;Ulfd',VarArrayOf([mPaNr,mProbenAnalysePA_Ptr.ULfd]),[])
-          then begin
-            case TBemerkungPA_Action(fProbeData.qrProbenAnalyse.FieldByName('PA_BemerkungAction').AsInteger) of
-              TBemerkungPA_Action.bpaEntfernen: mPA_Bemerkung := '';
-              TBemerkungPA_Action.bpaSetzen: mPA_Bemerkung := mProbenAnalysePA_Ptr.PIPABemerkung;
-              TBemerkungPA_Action.bpaNichtAendern:
-              begin
-                if fProbeData.qrPA_MD.Locate('PANr;Ulfd',
-                                              VarArrayOf([mProbenAnalysePA_Ptr.PA,
-                                                          mProbenAnalysePA_Ptr.Ulfd
-                                                         ]),[])
-                then mPA_Bemerkung := fProbeData.qrPA_MD.FieldByName('PIPABemerkung').AsString;
-              end;
-            end;//case
-          end;//if
-
           // Erster?
           if(j = 0)
           then begin
@@ -960,7 +943,7 @@ begin
             // Detail anlegen
             fProbeData.SpeicherPA_PI_Analyse(mMasterID,
                                              IntToStr(mProbenAnalysePA_Ptr.PI),
-                                             mPA_Bemerkung,
+                                             mProbenAnalysePA_Ptr.PIPABemerkung,
                                              mProbenAnalysePA_Ptr.ULfd,
                                              mAnalyseNr);
           end;//if
@@ -1299,7 +1282,7 @@ begin
                                aULfd,
                                ProbeData.qrProbenAnalyse.FieldByName('PA').AsInteger,
                                result, //Honeytrace laut der vorherigen Prüfung
-                               TBemerkungPA_Action(ProbeData.qrProbenAnalyse.FieldByName('PA_BemerkungAction').AsInteger)
+                               TBemerkungPA_Action.bpaSetzen
                                );
     aNeuerSatz := true;
   end

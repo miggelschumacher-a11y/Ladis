@@ -470,6 +470,7 @@ type
       fProbeManager: TProbeManager;
       fKundeEx: TKundeEx;
       fAnalysDB: TAnalyseDB;
+      fMerkPA: Integer;
     procedure SelectRow(aRow: Integer);
     function CheckKundeToCsvList(aKundeNr: Integer): TExportParameterList;
     function CheckKundeToPollenCsvList(aKundeNr: Integer): TExportParameterList;
@@ -4207,11 +4208,11 @@ end;
 procedure TProbeEin.DoMemTablePA;
 var
   mSuchListe: TProbenAnalysePA_Liste;
-  I, mMerkPA: Integer;
+  I: Integer;
 begin
   mSuchListe:= TProbenAnalysePA_Liste.Create;
   try
-    mMerkPA := mtPA.FieldByName('PA').AsInteger;
+    mtPA.DisableControls;
     mtPA.EmptyDataSet;
     mtPA.BeforeInsert := nil;
     fProbeManager.ProbeData.LadePA_MD_PI_IsActive(IntToStr(fPI64), 1 (* Nur aktive*));
@@ -4237,11 +4238,12 @@ begin
       mtPA.Post;
     end;//for
 
-    if(mMerkPA > 0)
-    then mtPA.Locate('PA',mMerkPA, []);
+    if(fMerkPA > 0)
+    then mtPA.Locate('PA',fMerkPA, []);
 
     mtPA.BeforeInsert := mtPABeforeInsert;
     pnPA_Bottom.Visible := not mtPA.IsEmpty;
+    mtPA.EnableControls;
   finally
     mSuchListe.Free;
   end;
@@ -8232,6 +8234,9 @@ begin
                   FUniLabSql.UpdatePA(FUniLabSql.sucheAuftrag(mPiKey,PSatz.ULfd) ,PSatz.PaNr);
                 end;
               end;
+              ProbenAnalysenListe.SetzePA(fPI64,
+                                          PSatz.ULfd,
+                                          Nr);
               TEvalDB.AddPruefsatz(PSatz, mEvalData.PruefListe, TAktion.akKeine, Trim(Strip(Zugriff.Vorname)+' '+Strip(Zugriff.Nachname)));
             end;
           end;
@@ -9580,6 +9585,8 @@ begin
       Drucker.Reset($10); // mit Archivierung $10
 
       fPA_ProbenAnalyseListe.Clear;
+      mtPA.DisableControls;
+      fMerkPA := mtPA.FieldByName('PA').AsInteger;
       for i:=0 to Stl.Count-1
       do begin
         sn:=FaktuVz.ReadInt(Vali(Stl[i]));
@@ -9605,24 +9612,7 @@ begin
           else LadisMessage(Format('PA: %d nicht gefunden!',[Vali(Stl[i])]));
       end;//for
       DoMemTablePA;
-
-//        for i:=1 to Length(Data.PruefAuftrag)
-//        do begin
-//          if (Data.PruefAuftrag[i].Art <= 0)
-//          or (Data.PruefAuftrag[i].PaNr <= 0)
-//          then Continue;
-//
-//          if mtPA.Locate('PA', Data.PruefAuftrag[i].PaNr, [])
-//          then mPA_Bemerkung := mtPA.FieldByName('Text').AsString;
-//
-//          mEvalData.PA_ProbenAnalyseListe.AddPA_ProbenAnalyse( IntToStr(fPI64),
-//                                                               i, //aULfd
-//                                                               KuSatz,
-//                                                               Data.PruefAuftrag[i].PaNr,
-//                                                               Data.PruefAuftrag[i].Art,
-//                                                               mPA_Bemerkung
-//                                                               );
-//        end;//for
+      mtPA.EnableControls;
 
       if(fPA_ProbenAnalyseListe.Count > 0)
       then begin
