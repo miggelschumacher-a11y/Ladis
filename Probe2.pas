@@ -9613,7 +9613,6 @@ begin
       end;//for
       DoMemTablePA;
       mtPA.EnableControls;
-
       if(fPA_ProbenAnalyseListe.Count > 0)
       then begin
         mEvalData:= TEvalData.Create;

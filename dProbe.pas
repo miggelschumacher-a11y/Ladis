@@ -55,6 +55,7 @@ type
     qrProbenAnalyse: TADOQuery;
     prcD_ProbenAnalyse: TADOStoredProc;
     prcInc_SafePA_Version: TADOStoredProc;
+    qrMaxPA: TADOQuery;
     procedure DataModuleCreate(Sender: TObject);
     procedure ConnectionBeforeConnect(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);

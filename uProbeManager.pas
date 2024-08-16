@@ -848,7 +848,7 @@ var
   mCmpPI: int64;
   mProbenAnalysePA_Ptr: TProbenAnalysePA;
   mPaNr,mAnalyseNr: integer;
-  mPiNr: string;
+  mPA_Bemerkung,mPiNr: string;
   mPA_HinweisAction: TBemerkungPA_Action;
   mPA_FindList: TProbenAnalysenListe;
   mPA_Liste: TStringList;
@@ -869,7 +869,7 @@ begin
   try
     mPA_Liste.Sorted := true;
     mPA_Liste.Duplicates := TDuplicates.dupIgnore;
-    // Alle PA-Nummern sammeln einmla in die Liste aufnehmen.
+    // Alle PA-Nummern sammeln einmal in die Liste aufnehmen.
     for I := 0 to aPA_ProbenanalysenListe.Count - 1
     do mPA_Liste.Add(IntToStr(aPA_ProbenanalysenListe[i].PA));
 
@@ -899,6 +899,24 @@ begin
             mCmpPI  := mProbenAnalysePA_Ptr.PI
           end;//if
 
+//          mPA_Bemerkung :='';
+//          if fProbeData.qrProbenAnalyse.Locate('PA;Ulfd',VarArrayOf([mPaNr,mProbenAnalysePA_Ptr.ULfd]),[])
+//          then begin
+//            case TBemerkungPA_Action(fProbeData.qrProbenAnalyse.FieldByName('PA_BemerkungAction').AsInteger) of
+//              TBemerkungPA_Action.bpaEntfernen: mPA_Bemerkung := '';
+//              TBemerkungPA_Action.bpaSetzen: mPA_Bemerkung := mProbenAnalysePA_Ptr.PIPABemerkung;
+//              TBemerkungPA_Action.bpaNichtAendern:
+//              begin
+//                if fProbeData.qrPA_MD.Locate('PANr;Ulfd',
+//                                              VarArrayOf([mProbenAnalysePA_Ptr.PA,
+//                                                          mProbenAnalysePA_Ptr.Ulfd
+//                                                         ]),[])
+//                then mPA_Bemerkung := fProbeData.qrPA_MD.FieldByName('PIPABemerkung').AsString;
+//              end;
+//            end;//case
+//          end;//if
+
+          mPA_Bemerkung := mProbenAnalysePA_Ptr.PIPABemerkung;
           // Erster?
           if(j = 0)
           then begin
@@ -906,7 +924,7 @@ begin
             mMasterID := 0;
             if fProbeData.LadePA_PaNr_isActive(mProbenAnalysePA_Ptr.PA,cAktiv)
             then begin
-               if (TBemerkungPA_Action(fProbeData.qrProbenAnalyse.FieldByName('PA_BemerkungAction').AsInteger) in [TBemerkungPA_Action.bpaEntfernen,TBemerkungPA_Action.bpaSetzen])
+              if (TBemerkungPA_Action(fProbeData.qrProbenAnalyse.FieldByName('PA_BemerkungAction').AsInteger) in [TBemerkungPA_Action.bpaEntfernen,TBemerkungPA_Action.bpaSetzen])
               then begin
                 fProbeData.qrPA_Master.First;
                 while not fProbeData.qrPA_Master.Eof
@@ -943,7 +961,7 @@ begin
             // Detail anlegen
             fProbeData.SpeicherPA_PI_Analyse(mMasterID,
                                              IntToStr(mProbenAnalysePA_Ptr.PI),
-                                             mProbenAnalysePA_Ptr.PIPABemerkung,
+                                             mPA_Bemerkung,
                                              mProbenAnalysePA_Ptr.ULfd,
                                              mAnalyseNr);
           end;//if

@@ -311,4 +311,17 @@ object ProbeData: TProbeData
     Left = 816
     Top = 328
   end
+  object qrMaxPA: TADOQuery
+    Connection = Connection
+    Parameters = <
+      item
+        Name = 'PA'
+        Size = -1
+        Value = Null
+      end>
+    SQL.Strings = (
+      'select Max(PA) MaxPA from SafePA_V where PA = :PA;')
+    Left = 712
+    Top = 24
+  end
 end
