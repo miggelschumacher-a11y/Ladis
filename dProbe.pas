@@ -55,7 +55,7 @@ type
     qrProbenAnalyse: TADOQuery;
     prcD_ProbenAnalyse: TADOStoredProc;
     prcInc_SafePA_Version: TADOStoredProc;
-    qrMaxPA: TADOQuery;
+    qrMaxVersion: TADOQuery;
     procedure DataModuleCreate(Sender: TObject);
     procedure ConnectionBeforeConnect(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
@@ -184,6 +184,7 @@ type
     function LadeProbenAnalysePI_Ulfd(aPI: int64; aUlfd: Integer): Boolean;
     function IU_ProbenAnalyse(aPI: int64; aUlfd, aPA: Integer; aHoneytrace: Boolean; aBemerkungPA_Action: TBemerkungPA_Action; aID: Integer = 0): Integer;
     procedure SetProbenAnalyseHoneytrace(aID: Integer; aHoneytrace: Boolean);
+    function GetMaxVersion(aPA: Integer): Integer;
   end;
 
 implementation
@@ -282,6 +283,15 @@ begin
     on E: Exception
     do raise ELadisException.Create('TProbeData.FuelleMemtablePA'+#13+#10+E.Message);
   end;
+end;
+
+function TProbeData.GetMaxVersion(aPA: Integer): Integer;
+begin
+  qrMaxVersion.Close;
+  qrMaxVersion.Parameters.ParamByName('PA').Value := aPA;
+  qrMaxVersion.Open;
+  Result := qrMaxVersion.FieldByName('MaxVersion').AsInteger;
+  qrMaxVersion.Close;
 end;
 
 procedure TProbeData.IncVersionsNr(aSafePA_ID: integer; aIncBy: integer = 1);
@@ -1798,6 +1808,9 @@ end;
 
 
 end.
+
+
+
 
 
 

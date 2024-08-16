@@ -849,7 +849,6 @@
             Align = alLeft
             BevelOuter = bvNone
             TabOrder = 0
-            ExplicitHeight = 323
             object grdPA: TJvDBUltimGrid
               Left = 0
               Top = 0
@@ -905,7 +904,6 @@
             DataSource = srcPA
             TabOrder = 1
             OnExit = grdPAExit
-            ExplicitHeight = 323
           end
           object pnPA_Bottom: TJvPanel
             AlignWithMargins = True
@@ -931,10 +929,6 @@
               Caption = 'btnBemerkungUebernehmen'
               TabOrder = 0
               OnClick = btnBemerkungUebernehmenClick
-              ExplicitLeft = 10
-              ExplicitTop = 1
-              ExplicitWidth = 303
-              ExplicitHeight = 25
             end
           end
         end

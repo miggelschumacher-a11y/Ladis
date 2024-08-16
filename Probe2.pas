@@ -11110,8 +11110,6 @@ begin
       FUniLabSql.UpdatePA(FUniLabSql.sucheAuftrag(mPiKey,PSatz.ULfd) ,PSatz.PaNr);
     end;
 
-
-
     mEvalData.Probe.LadisProbe := Data;
     mEvalData.MessageWin := Handle;
     // SendMessage sendet die Daten "mEvalData" für die Synchronisation der DB
