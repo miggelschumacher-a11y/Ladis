@@ -115,6 +115,7 @@ type
                                                     aUlfd: integer;
                                                     aPaNr: integer;
                                                     aAnalyseNr: integer);
+  TGetPA_BemerkungFn = reference to function(const aPI: string):string;
 
 function GetMibiTxtStr(ParamNummer, ItemNummer:Integer):MyRec;
 function GetGoodLen(str:string; len:Integer) : Integer;
@@ -272,7 +273,7 @@ procedure UnpackCprFile(fVon,fNach:string);
 procedure TestNet;
 function  VerbrauchePaNr : integer;
 procedure SchwermetalleFragen(WerteDatei:integer; var AnSatz:AnalyseType; var PSatz:PruefType; aSatzInit : TStringlist; aDirektUebernahme : Boolean = false);
-procedure DruckeProbenPruefauftrag(PaNr,KuNr,Art:integer; PiDat:TTag; var Drucker:TDru;aDoPA_BemerkungPrc: TDoPA_BemerkungPrc);
+procedure DruckeProbenPruefauftrag(PaNr,KuNr,Art:integer; PiDat:TTag; var Drucker:TDru;aDoPA_BemerkungPrc: TDoPA_BemerkungPrc;aGetPA_BemerkungFn: TGetPA_BemerkungFn);
 // MS 01.09.2020
 // Neuer Parameter „aPruefSatzListe“ fuer sortierten Druck.
 procedure DruckeProbenBegleitscheine(var Data:ProbenType; var Drucker:TDru; Normal:boolean; PaNr:Integer;
@@ -4586,7 +4587,7 @@ begin
   SelEin.Free;
 end;
 
-procedure DruckeProbenPruefauftrag(PaNr,KuNr,Art:integer; PiDat:TTag; var Drucker:TDru;aDoPA_BemerkungPrc: TDoPA_BemerkungPrc);
+procedure DruckeProbenPruefauftrag(PaNr,KuNr,Art:integer; PiDat:TTag; var Drucker:TDru;aDoPA_BemerkungPrc: TDoPA_BemerkungPrc;aGetPA_BemerkungFn: TGetPA_BemerkungFn);
 var i,j,m,p,k,mx,my,myMerk,zx,snr,sn,snf,z1,z2,zz,MinPrintNr,lfdsnr : integer;
     found,ok,b : boolean;
     st,sh,SuchStr : astring;
@@ -4704,11 +4705,6 @@ var i,j,m,p,k,mx,my,myMerk,zx,snr,sn,snf,z1,z2,zz,MinPrintNr,lfdsnr : integer;
           PrintXY(66,my+3,gx('893:Kd-Nr. ')+Stri(KuSatz.Nummer));
           //
           //XF 16.04.2015 Beginn --> Datum & Sachb. 1 Zeile nach oben und Kd-Auftr unten Sachb.
-          //--> Vorher war:
-          //PrintXY(66,my+5,gx('894:Datum ')+DatumStri(FaSatz.PaDat {PIDat}));    // geä. 28.11.05 Antje
-          //PrintXY(66,my+6,gx('5698:Sachb. ')+ Zugriff.Kuerzel);                 //MD 18.04.2013
-          //myMerk:=my + 4;
-          //--> und das ist der neuer Kode...
           PrintXY(66,my+4,gx('894:Datum ')+DatumStri(FaSatz.PaDat));
           PrintXY(66,my+5,gx('5698:Sachb. ')+Zugriff.Kuerzel);
           myMerk:=my + 6;
@@ -4813,12 +4809,6 @@ var i,j,m,p,k,mx,my,myMerk,zx,snr,sn,snf,z1,z2,zz,MinPrintNr,lfdsnr : integer;
             and (PiSatz.PruefAuftrag[i].PaNr=PaNr))
             then begin
                 j:=j+1;
-//                if Assigned(aDoPA_BemerkungPrc)
-//                then aDoPA_BemerkungPrc(GetPiKey(PiSatz.PIDat,PiSatz.PILfd),
-//                                        i, // aUlfd
-//                                        PaNr,
-//                                        PiSatz.PruefAuftrag[i].Art);
-
                 if PiSatz.Pruefauftrag[i].NachuntersuchNr=0 // ein Auftrag, der keine NU ist
                 then b:=true;                             // Kennzeichen: WennDann anzeigen
             end;//if
@@ -5348,7 +5338,8 @@ begin
               begin
                 ms.Read(PiSatz,Sizeof(PiSatz));
                 hStl:=TStringlist.Create;
-                GetStlFromBuffer(PiSatz.PaBemerkung,Sizeof(PiSatz.PaBemerkung),hStl);
+                hStl.Text := aGetPA_BemerkungFn(GetPiKey(PiSatz.PiDat,PiSatz.PiLfd));
+            //    GetStlFromBuffer(PiSatz.PaBemerkung,Sizeof(PiSatz.PaBemerkung),hStl);
                 if hStl.Count>0
                   then
                     begin

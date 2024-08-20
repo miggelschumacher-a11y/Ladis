@@ -429,7 +429,6 @@ type
     fBarCodeID: integer;
     fCheckCounterPA: integer;
     fGreenFlag: TPngImage;
-
   const
     cGridErgebnis_LfdNr = 0;
     cGridErgebnis_AnalyseArt = cGridErgebnis_LfdNr + 1;
@@ -4570,8 +4569,8 @@ begin
   mPA_Bemerkung := '';
   TryStrToInt64(aPI, mPI64);
 
-  if mtPA.Locate('PI;PA', VarArrayOf([mPI64, aPA]), []) then
-    mPA_Bemerkung := mtPA.FieldByName('Text').AsString
+  if mtPA.Locate('PI;PA', VarArrayOf([mPI64, aPA]), [])
+  then mPA_Bemerkung := mtPA.FieldByName('Text').AsString
   else
   begin
     if (not fProbeManager.ProbeData.qrPA_MD.Active)
@@ -10270,8 +10269,22 @@ begin
           fRead(fFaktu, FaSatz);
 
           if FaSatz.FaktuDat > 0
-          then DruckeProbenPruefauftrag(FaSatz.PaNr, FaSatz.KuNr, 2, Data.PiDat,Drucker, DoBemerkungPA) // nur alte
-          else DruckeProbenPruefauftrag(FaSatz.PaNr, FaSatz.KuNr, 3, Data.PiDat,Drucker, DoBemerkungPA); // auch neue hinzufügen
+          then DruckeProbenPruefauftrag(FaSatz.PaNr,
+                                       FaSatz.KuNr,
+                                       2,
+                                       Data.PiDat,
+                                       Drucker,
+                                       DoBemerkungPA,
+                                       fProbeManager.GetPIPA_Bemerkung
+                                       ) // nur alte
+          else DruckeProbenPruefauftrag(FaSatz.PaNr,
+                                        FaSatz.KuNr,
+                                        3,
+                                        Data.PiDat,
+                                        Drucker,
+                                        DoBemerkungPA,
+                                        fProbeManager.GetPIPA_Bemerkung
+                                        ); // auch neue hinzufügen
         end
         else LadisMessage(Format('PA: %d nicht gefunden!', [Vali(Stl[i])]));
       end; // for

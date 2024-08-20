@@ -228,7 +228,7 @@ implementation
 
 uses Druck1, Funktion, Film, Combo, InfoText, Probe6, Probe2a,dPerformanceInfo,
      Kunden2, Kunden3, ProbVor1, Auswert, LegFrage,uStapelVerarbeitung,uProbe,
-     Match, AusFrage, GridAusw, GridEin, MVz, uEvalDB, uKunde, uProbeConst, JclStrings, uPbVersandForm, uException, uLaborDatum;
+     Match, AusFrage, GridAusw, GridEin, MVz, uEvalDB, uKunde, uProbeConst, JclStrings, uPbVersandForm, uException, uLaborDatum, uProbeManager;
 
 {$R *.DFM}
 
@@ -3003,8 +3003,28 @@ begin
                     Data.KundenNummer0:=KuNr;
                     sn:=Drucker.PrintPagenr;
                     if FaSatz.FaktuDat>0
-                      then DruckeProbenPruefauftrag(FaSatz.PaNr,KuNr,2,Data.PiDat,Drucker,nil)   // nur alte
-                      else DruckeProbenPruefauftrag(FaSatz.PaNr,KuNr,3,Data.PiDat,Drucker,nil);  // auch neue hinzufügen
+                      then DruckeProbenPruefauftrag(FaSatz.PaNr,
+                                                    KuNr,
+                                                    2,
+                                                    Data.PiDat,
+                                                    Drucker,
+                                                    nil,
+                                                    function(const aPI: string): string
+                                                    begin
+                                                      result := TProbeManager.StaticGetPIPA_Bemerkung(aPI);
+                                                    end
+                                                    )   // nur alte
+                      else DruckeProbenPruefauftrag(FaSatz.PaNr,
+                                                    KuNr,
+                                                    3,
+                                                    Data.PiDat,
+                                                    Drucker,
+                                                    nil,
+                                                    function(const aPI: string): string
+                                                    begin
+                                                      result := TProbeManager.StaticGetPIPA_Bemerkung(aPI);
+                                                    end
+                                                    );  // auch neue hinzufügen
                     if sn<>Drucker.PrintPagenr
                       then j:=j+1;   // nur zählen, falls gedruckt
                   end;

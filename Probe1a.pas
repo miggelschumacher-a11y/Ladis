@@ -135,7 +135,7 @@ implementation
 
 uses Druck1, Funktion, Film, Combo, InfoText, Probe2a, ProbVor1,
      Kunden2, Kunden3, Auswert, LegFrage,uEvalDB,
-     Match, AusFrage, GridAusw, GridEin, MVz;
+     Match, AusFrage, GridAusw, GridEin, MVz, uProbeManager;
 
 {$R *.DFM}
 
@@ -1229,8 +1229,27 @@ begin
                     Data.KundenNummer0:=KuNr;
                     sn:=Drucker.PrintPagenr;
                     if FaSatz.FaktuDat>0
-                      then DruckeProbenPruefauftrag(FaSatz.PaNr,KuNr,2,Data.PiDat,Drucker, nil)   // nur alte
-                      else DruckeProbenPruefauftrag(FaSatz.PaNr,KuNr,3,Data.PiDat,Drucker, nil);  // auch neue hinzufügen
+                      then DruckeProbenPruefauftrag(FaSatz.PaNr,
+                                                    KuNr,
+                                                    2,
+                                                    Data.
+                                                    PiDat,Drucker,
+                                                    nil,
+                                                    function(const aPI: string): string
+                                                    begin
+                                                      result := TProbeManager.StaticGetPIPA_Bemerkung(aPI);
+                                                    end)   // nur alte
+                      else DruckeProbenPruefauftrag(FaSatz.PaNr,
+                                                    KuNr,
+                                                    3,
+                                                    Data.PiDat,
+                                                    Drucker,
+                                                    nil,
+                                                    function(const aPI: string): string
+                                                    begin
+                                                      result := TProbeManager.StaticGetPIPA_Bemerkung(aPI);
+                                                    end
+                                                    );  // auch neue hinzufügen
                   end;
             end;
       end;

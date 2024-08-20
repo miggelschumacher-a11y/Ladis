@@ -135,6 +135,14 @@ type
     function isHoneytrace(aPI: int64; aUlfd, aKundeNr, aAnalyseNr: Integer; out aNeuerSatz: Boolean): Boolean;
     function CheckHoneytrace(aPI: int64; aUlfd, aKundeNr, aAnalyseNr: Integer): Boolean;
     procedure SpeicherProbenAnalyse(aProbenAnalyseListe: TProbenAnalysenListe);
+    {{
+    Hole PI_PA_Bemerkung aus Tabelle ProbenAnalyse
+    }
+    function GetPIPA_Bemerkung(const aPI: string): string;
+    {{
+    Hole PI_PA_Bemerkung aus Tabelle ProbenAnalyse
+    }
+    class function StaticGetPIPA_Bemerkung(const aPI: string): string; static;
     property LadisDB: TLadisDB read fLadisDB;
     property ProbenListe: TProbenListe read fProbenListe;
     property PruefsatzListe: TPruefsatzListe read fPruefsatzListe;
@@ -1213,6 +1221,92 @@ begin
                             aPruefsatz.LadisPruefsatz.Ulfd,
                             aPruefsatz.SatzNr
                            ]));
+end;
+
+{{
+Hole PI_PA_Bemerkung aus Tabelle ProbenAnalyse
+}
+function TProbeManager.GetPIPA_Bemerkung(const aPI: string): string;
+var
+  mPI64: int64;
+  mText: TStringlist;
+  mPAText: TStringlist;
+  mPA_Liste: TStringlist;
+  mProbenAnalyseListe: TProbenAnalysenListe;
+  mFindListe: TProbenAnalysenListe;
+  mProbenAnalyse: TProbenAnalyse;
+  i,j: integer;
+  mPaNr: integer;
+begin
+  mFindListe:= TProbenAnalysenListe.Create;
+  mPA_Liste:= TStringlist.Create;
+  mPA_Liste.Sorted := true;
+  mPA_Liste.Duplicates := TDuplicates.dupIgnore;
+  mProbenAnalyseListe:= TProbenAnalysenListe.Create;
+  mText:= TStringlist.Create;
+  mPAText:= TStringlist.Create;
+  try
+    TryStrToInt64(aPI,mPI64);
+
+    ProbeData.LadeProbenAnalysePI(mPI64);
+    ProbeData.qrProbenAnalyse.First;
+    while not ProbeData.qrProbenAnalyse.Eof
+    do begin
+      mPA_Liste.Add(ProbeData.qrProbenAnalyse.FieldByName('PA').AsString);
+      mProbenAnalyse := TProbenAnalyse.create( 0 //PB,
+                                               ,'' // aPbVersion
+                                               ,ProbeData.qrProbenAnalyse.FieldByName('PI').AsLargeInt
+                                               ,'' // Analyse-Nr
+                                               ,'' // Analyse-Name,
+                                               ,0 // Kunde-Nummer,
+                                               ,'' // aKundeName
+                                               ,0 // ADataRowID,
+                                               ,ProbeData.qrProbenAnalyse.FieldByName('Ulfd').AsInteger
+                                               ,ProbeData.qrProbenAnalyse.FieldByName('PA').AsInteger
+                                               ,false // Genehmigt
+                                               ,''  // Portal-Notizen
+                                             );
+      mProbenAnalyse.PIPABemerkung := ProbeData.qrProbenAnalyse.FieldByName('PI_PA_Bemerkung').AsString;
+      mProbenAnalyseListe.Add(mProbenAnalyse);
+      ProbeData.qrProbenAnalyse.Next;
+    end;//while
+
+    mProbenAnalyseListe.Sort_PA;
+    for I := 0 to mPA_Liste.Count - 1
+    do begin
+      mPaNr := StrToInt(mPA_Liste[i]);
+      mFindListe.Clear;
+      if mProbenAnalyseListe.FindPA(mPaNr,
+                                    mFindListe,
+                                    true // sorted
+                                    )
+      then begin
+        mPAText.Clear;
+        for j := 0 to mFindListe.Count - 1
+        do begin
+          mProbenAnalyse := TProbenAnalyse(mFindListe[j]);
+
+          if (Trim(mProbenAnalyse.PIPABemerkung) = '')
+          then Continue;
+
+          if(mPAText.Count = 0)
+          then mPAText.Add('PA '+ IntToStr(mProbenAnalyse.PA));
+
+          mPAText.Add(mProbenAnalyse.PIPABemerkung);
+        end;//for
+
+        mText.AddStrings(mPAText);
+      end;//if
+    end;//for
+
+    result := mText.Text;
+  finally
+    mPAText.Free;
+    mText.Free;
+    mProbenAnalyseListe.Free;
+    mPA_Liste.Free;
+    mFindListe.Free;
+  end;
 end;
 
 function TProbeManager.GetProtokollOrdner: string;
@@ -2688,6 +2782,86 @@ begin
                                                 end;//if
                                               end
                                               );
+end;
+
+{{
+Hole PI_PA_Bemerkung aus Tabelle ProbenAnalyse
+}
+class function TProbeManager.StaticGetPIPA_Bemerkung(const aPI: string): string;
+var
+  mProbeData: TProbeData;
+  mPI64: int64;
+  mText: TStringlist;
+  mPA_Liste: TStringlist;
+  mProbenAnalyseListe: TProbenAnalysenListe;
+  mFindListe: TProbenAnalysenListe;
+  mProbenAnalyse: TProbenAnalyse;
+  i,j: integer;
+  mPaNr: integer;
+begin
+  mFindListe:= TProbenAnalysenListe.Create;
+  mPA_Liste:= TStringlist.Create;
+  mPA_Liste.Sorted := true;
+  mPA_Liste.Duplicates := TDuplicates.dupIgnore;
+  mProbenAnalyseListe:= TProbenAnalysenListe.Create;
+  mText:= TStringlist.Create;
+  mProbeData := TProbeData.Create(nil);
+  try
+    TryStrToInt64(aPI,mPI64);
+
+    mProbeData.LadeProbenAnalysePI(mPI64);
+    mProbeData.qrProbenAnalyse.First;
+    while not mProbeData.qrProbenAnalyse.Eof
+    do begin
+      mPA_Liste.Add(mProbeData.qrProbenAnalyse.FieldByName('PA').AsString);
+      mProbenAnalyse := TProbenAnalyse.create( 0 //PB,
+                                               ,'' // aPbVersion
+                                               ,mProbeData.qrProbenAnalyse.FieldByName('PI').AsLargeInt
+                                               ,'' // Analyse-Nr
+                                               ,'' // Analyse-Name,
+                                               ,0 // Kunde-Nummer,
+                                               ,'' // aKundeName
+                                               ,0 // ADataRowID,
+                                               ,mProbeData.qrProbenAnalyse.FieldByName('Ulfd').AsInteger
+                                               ,mProbeData.qrProbenAnalyse.FieldByName('PA').AsInteger
+                                               ,false // Genehmigt
+                                               ,''  // Portal-Notizen
+                                             );
+      mProbenAnalyse.PIPABemerkung := mProbeData.qrProbenAnalyse.FieldByName('PI_PA_Bemerkung').AsString;
+      mProbenAnalyseListe.Add(mProbenAnalyse);
+      mProbeData.qrProbenAnalyse.Next;
+    end;//while
+
+    mProbenAnalyseListe.Sort_PA;
+    for I := 0 to mPA_Liste.Count - 1
+    do begin
+      mPaNr := StrToInt(mPA_Liste[i]);
+      mFindListe.Clear;
+      if mProbenAnalyseListe.FindPA(mPaNr,
+                                    mFindListe,
+                                    true // sorted
+                                    )
+      then begin
+        for j := 0 to mFindListe.Count - 1
+        do begin
+          mProbenAnalyse := TProbenAnalyse(mFindListe[j]);
+
+          if(j = 0)
+          then mText.Add('PA '+ IntToStr(mProbenAnalyse.PA));
+
+          mText.Add(mProbeData.qrProbenAnalyse.FieldByName('PI_PA_Bemerkung').AsString);
+        end;//for
+      end;//if
+    end;//for
+
+    result := mText.Text;
+  finally
+    mProbeData.Free;
+    mText.Free;
+    mProbenAnalyseListe.Free;
+    mPA_Liste.Free;
+    mFindListe.Free;
+  end;
 end;
 
 {{

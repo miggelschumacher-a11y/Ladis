@@ -32,7 +32,7 @@ var
 implementation
 
 uses
-  uProbe, Mvz, Funktion;
+  uProbe, Mvz, Funktion, uProbeManager;
 
 {$R *.dfm}
 procedure TBelegNachdruck.Init;
@@ -165,8 +165,28 @@ begin
                fSeek(fFaktu,sn);
                fRead(fFaktu,FaSatz);
                if FaSatz.FaktuDat>0
-                then DruckeProbenPruefauftrag(FaSatz.PaNr,FaSatz.KuNr,2,FaSatz.PADat,Drucker,nil)   // nur alte
-                else DruckeProbenPruefauftrag(FaSatz.PaNr,FaSatz.KuNr,3,FaSatz.PADat,Drucker,nil);  // auch neue hinzufügen
+                then DruckeProbenPruefauftrag(FaSatz.
+                                              PaNr,
+                                              FaSatz.KuNr,
+                                              2,
+                                              FaSatz.
+                                              PADat,
+                                              Drucker,
+                                              nil,
+                                              function(const aPI: string): string
+                                              begin
+                                                result := TProbeManager.StaticGetPIPA_Bemerkung(aPI);
+                                              end
+                                              )   // nur alte
+                else DruckeProbenPruefauftrag(FaSatz.PaNr,
+                                              FaSatz.KuNr,3,
+                                              FaSatz.PADat,
+                                              Drucker,
+                                              nil,
+                                              function(const aPI: string): string
+                                              begin
+                                                result := TProbeManager.StaticGetPIPA_Bemerkung(aPI);
+                                              end);  // auch neue hinzufügen
                Drucker.Print;
               end;
             Drucker.Free;
