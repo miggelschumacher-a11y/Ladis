@@ -142,7 +142,8 @@ type
     function LadePA_MD_SafePAPIAnalyse_ID(aSafePAPIAnalyse_ID: integer): Boolean;
     function LadePA_Detail_SafePA_ID(aSafePA_ID: integer): Boolean;
     function LadePA_MD_PaNr(aPANr: integer): Boolean;
-    function LadePA_MD_PI_PaNr_Status_Ulfd(const aPI: string; aPANr, aUlfd: integer): Boolean;
+    function LadePA_MD_PA_Status(aPANr, aAktiv: integer): Boolean;
+    function LadePA_MD_PI_PaNr_Ulfd(const aPI: string; aPANr, aUlfd: integer): Boolean;
     function LadePA_MD_PAU(const aPI: string; aAnalyseNr, aUlfd: Integer): Boolean;
     function LadePA_MD_PI(const aPI: string): Boolean;
     function LadePA_MD_PI_IsActive(const aPI: string; aIsActive: Integer): Boolean;
@@ -658,6 +659,23 @@ begin
                            );
 end;
 
+function TProbeData.LadePA_MD_PA_Status(aPANr, aAktiv: integer): Boolean;
+begin
+  fSafePA_MD_Where.Clear;
+  PrepSafePA_MD_PaNr_Where;
+  PrepSafePA_MD_IsActive;
+  result := LadeDatenPA_MD(0, //aSafePA_ID,
+                           aPANr,
+                           0, // aPAVersion
+                           0, // aKundenNummer
+                           0, // aSafePAPIAnalyse_ID
+                           '', // PI
+                           0, // aAnalyseNr
+                           0,  // aUlfd
+                           aAktiv
+                           );
+end;
+
 function TProbeData.LadePA_MD_PI(const aPI: string): Boolean;
 begin
   fSafePA_MD_Where.Clear;
@@ -691,7 +709,7 @@ begin
                            );
 end;
 
-function TProbeData.LadePA_MD_PI_PaNr_Status_Ulfd(const aPI: string; aPANr, aUlfd: integer): Boolean;
+function TProbeData.LadePA_MD_PI_PaNr_Ulfd(const aPI: string; aPANr, aUlfd: integer): Boolean;
 begin
   fSafePA_MD_Where.Clear;
   PrepSafePA_MD_PI;
@@ -1808,6 +1826,7 @@ end;
 
 
 end.
+
 
 
 

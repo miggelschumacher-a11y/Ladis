@@ -782,6 +782,7 @@ begin
         then begin
           mProbenAnalysePA_Ptr := TProbenAnalysePA(aProbenAnalysenListe[mIndex]);
           mProbenAnalysePA_Ptr.PA := aPA;
+          mProbenAnalysePA_Ptr.AltPA := aPA;
         end;//if
       end;//for
     end
@@ -7067,7 +7068,7 @@ end;
 
 procedure TProbeEin.mtPAAfterScroll(DataSet: TDataSet);
 begin
-  btnBemerkungUebernehmen.Caption := Format('"Hinweis auf dem Prüfauftrag" in "PA-Bemerkung" für PA "%d" kopieren',[mtPA.FieldByName('PA').AsInteger]);
+  btnBemerkungUebernehmen.Caption := Format('"Hinweis auf dem Prüfauftrag" aus "PA-Bemerkung" in PA "%d" kopieren',[mtPA.FieldByName('PA').AsInteger]);
   pnPA_Bottom.Visible := not DataSet.IsEmpty;
 end;
 
@@ -9558,6 +9559,9 @@ var Drucker : TDru;
     Stl : TStringlist;
     mEvalData: TEvalData;
     mPA_Bemerkung: string;
+    mMerkListe : TProbenAnalysenListe;
+    mSuchListe : TProbenAnalysenListe;
+    mProbenAnalysePtr: TProbenAnalyse;
 begin
   if CheckZugriffT(110)=false
     then
@@ -9570,12 +9574,15 @@ begin
   if not DoCheckPA()
   then exit;
 
-  SaveButtonClick(Sender);
-  // hier die aktuelle PA-Nummer dieses Kunden für "heute" suchen.
-  // eine PA-Nr wird für max. 1 Tag, dann aber für alle PBs dieses Kunden vergeben.
-  // eine PA-Nr für Nachuntersuchungen (z.B. nä.Tag) wird extra vergeben
+
   Stl:=TStringlist.Create;
+  mMerkListe:= TProbenAnalysenListe.Create;
   try
+    mMerkListe.AddRange(ProbenAnalysenListe);
+    SaveButtonClick(Sender);
+    // hier die aktuelle PA-Nummer dieses Kunden für "heute" suchen.
+    // eine PA-Nr wird für max. 1 Tag, dann aber für alle PBs dieses Kunden vergeben.
+    // eine PA-Nr für Nachuntersuchungen (z.B. nä.Tag) wird extra vergeben
     PaNrVergeben(Stl);   // Rückgabe der Liste der verwendeten PaNummern
 
     Drucker:=TDru.Create();
@@ -9618,9 +9625,28 @@ begin
         mEvalData:= TEvalData.Create;
         try
           mEvalData.PA_ProbenAnalyseListe.AddRange(fPA_ProbenAnalyseListe);
+          mEvalData.PruefAuftragDruckPI := getPI_Nr;
+
+          mSuchListe := TProbenAnalysenListe.Create;
+          try
+            for I := 0 to mMerkListe.Count - 1
+            do begin
+              mProbenAnalysePtr := TProbenAnalyse(mMerkListe[i]);
+
+              if (mProbenAnalysePtr.PA <> mProbenAnalysePtr.AltPA)
+              then mEvalData.PA_ProbenAnalyseListe.SetzeAltPA(mProbenAnalysePtr.PI,
+                                                              mProbenAnalysePtr.ULfd,
+                                                              mProbenAnalysePtr.AltPA);
+            end;//for
+          finally
+            mSuchListe.Free;
+          end;
+
           mEvalData.MessageWin := Handle;
+          //mEvalData.P
           fCheckCounterPA := 1;
           SendMessage(Application.MainFormHandle, cOnEvalDB_Call, Integer(mEvalData), 0);
+          ProbenAnalysenListe.SyncAltPAzuPA;
         finally
           mEvalData.Free;
         end;
@@ -9630,6 +9656,7 @@ begin
       Drucker.Free;
     end;
   finally
+    mMerkListe.Free;
     Stl.Free;
   end;
   Data.DruckKz:= (data.DruckKz or 2) and $7;

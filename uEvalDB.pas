@@ -33,6 +33,7 @@ type
     fPA_ProbenAnalyseListe: TProbenAnalysePA_Liste;
     fMessageWinPA: THandle;
     fBarcode: TBarcode;
+    fPruefAuftragDruckPI: string;
   public
     constructor Create; reintroduce;
     destructor Destroy; override;
@@ -49,6 +50,7 @@ type
     property PA_ProbenAnalyseListe: TProbenAnalysePA_Liste read fPA_ProbenAnalyseListe write fPA_ProbenAnalyseListe;
     property MessageWinPA: THandle read fMessageWinPA write fMessageWinPA;
     property Barcode: TBarcode read fBarcode write fBarcode;
+    property PruefAuftragDruckPI: string read fPruefAuftragDruckPI write fPruefAuftragDruckPI;
   end;
 
   TEvalDataList = class(TBasisList<TEvalData>)
@@ -2645,6 +2647,7 @@ begin
     FuellePA_ProbenAnalyseListe(aEvalData.PA_ProbenAnalyseListe, fPA_ProbenAnalyseListe);
     FuelleBarcode(aEvalData.Barcode);
     fProbeManager.MsgWin := aEvalData.MessageWin;
+    fProbeManager.PruefAuftragDruckPI := aEvalData.PruefAuftragDruckPI;
   finally
     fLock.Release;
   end;
