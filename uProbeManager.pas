@@ -974,7 +974,13 @@ begin
             mCmpPI  := mProbenAnalysePA_Ptr.PI
           end;//if
 
-          mPA_Bemerkung := mProbenAnalysePA_Ptr.PIPABemerkung;
+          if fProbeData.qrProbenAnalyse.Locate('PI;PA',
+                                               VarArrayOf([mProbenAnalysePA_Ptr.PI,
+                                                           mProbenAnalysePA_Ptr.PA
+                                                          ]),[])
+          then mPA_Bemerkung := fProbeData.qrProbenAnalyse.FieldByName('PI_PA_Bemerkung').AsString
+          else mPA_Bemerkung := mProbenAnalysePA_Ptr.PIPABemerkung;
+
           // Erster?
           if(j = 0)
           then begin
@@ -1015,6 +1021,9 @@ begin
         end;//for
       end;//if
     end;//for
+    fProbeData.qrProbenAnalyse.Close;
+    fProbeData.qrPA_Master.Close;
+    fProbeData.qrPA_MD.Close;
   finally
     mExtraPA_List.Free;
     mMasterID_Liste.Free;

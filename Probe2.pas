@@ -10295,15 +10295,6 @@ begin
       begin
         mEvalData := TEvalData.create;
         try
-          for I := 0 to fPA_ProbenAnalyseListe.Count - 1
-          do begin
-            mProbenAnalysePtr := TProbenAnalyse(fPA_ProbenAnalyseListe[i]);
-
-            if (mProbenAnalysePtr.PI = fPI64)
-            and mtPA.Locate('PA',mProbenAnalysePtr.PA,[])
-            then mProbenAnalysePtr.PIPABemerkung := mtPA.FieldByName('Text').AsString;
-          end;//for
-
           mEvalData.PA_ProbenAnalyseListe.AddRange(fPA_ProbenAnalyseListe);
           mEvalData.PruefAuftragDruckPI := getPI_Nr;
 
