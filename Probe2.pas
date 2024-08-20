@@ -10269,22 +10269,28 @@ begin
           fSeek(fFaktu, sn);
           fRead(fFaktu, FaSatz);
 
-          if FaSatz.FaktuDat > 0 then
-            DruckeProbenPruefauftrag(FaSatz.PaNr, FaSatz.KuNr, 2, Data.PiDat,
-              Drucker, DoBemerkungPA) // nur alte
-          else
-            DruckeProbenPruefauftrag(FaSatz.PaNr, FaSatz.KuNr, 3, Data.PiDat,
-              Drucker, DoBemerkungPA); // auch neue hinzufügen
+          if FaSatz.FaktuDat > 0
+          then DruckeProbenPruefauftrag(FaSatz.PaNr, FaSatz.KuNr, 2, Data.PiDat,Drucker, DoBemerkungPA) // nur alte
+          else DruckeProbenPruefauftrag(FaSatz.PaNr, FaSatz.KuNr, 3, Data.PiDat,Drucker, DoBemerkungPA); // auch neue hinzufügen
         end
-        else
-          LadisMessage(Format('PA: %d nicht gefunden!', [Vali(Stl[i])]));
+        else LadisMessage(Format('PA: %d nicht gefunden!', [Vali(Stl[i])]));
       end; // for
+
       DoMemTablePA;
       mtPA.EnableControls;
       if (fPA_ProbenAnalyseListe.Count > 0) then
       begin
         mEvalData := TEvalData.create;
         try
+          for I := 0 to fPA_ProbenAnalyseListe.Count - 1
+          do begin
+            mProbenAnalysePtr := TProbenAnalyse(fPA_ProbenAnalyseListe[i]);
+
+            if (mProbenAnalysePtr.PI = fPI64)
+            and mtPA.Locate('PA',mProbenAnalysePtr.PA,[])
+            then mProbenAnalysePtr.PIPABemerkung := mtPA.FieldByName('Text').AsString;
+          end;//for
+
           mEvalData.PA_ProbenAnalyseListe.AddRange(fPA_ProbenAnalyseListe);
           mEvalData.PruefAuftragDruckPI := getPI_Nr;
 
@@ -10296,14 +10302,14 @@ begin
 
               if (mProbenAnalysePtr.PA <> mProbenAnalysePtr.AltPA)
               then mEvalData.PA_ProbenAnalyseListe.SetzeAltPA(mProbenAnalysePtr.PI,
-                                                              mProbenAnalysePtr.ULfd, mProbenAnalysePtr.AltPA);
+                                                              mProbenAnalysePtr.ULfd,
+                                                              mProbenAnalysePtr.AltPA);
             end; // for
           finally
             mSuchliste.Free;
           end;
 
           mEvalData.MessageWin := Handle;
-          // mEvalData.P
           fCheckCounterPA := 1;
           SendMessage(Application.MainFormHandle,
                       cOnEvalDB_Call,
