@@ -718,6 +718,7 @@ object Main: TMain
       end
       object InitKundenXML1: TMenuItem
         Caption = 'Init Kunden-XML'
+        Visible = False
         OnClick = InitKundenXML1Click
       end
     end
