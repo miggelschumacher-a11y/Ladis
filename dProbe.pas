@@ -183,7 +183,7 @@ type
     Lade alle PA von PI bis PI aus PerformanceInfo-Tabelle
     }
     function LadeProbenAnalysePI_Ulfd(aPI: int64; aUlfd: Integer): Boolean;
-    function IU_ProbenAnalyse(aPI: int64; aUlfd, aPA: Integer; aHoneytrace: Boolean; aBemerkungPA_Action: TBemerkungPA_Action; aID: Integer = 0): Integer;
+    function IU_ProbenAnalyse(aPI: int64; aUlfd, aPA: Integer; aHoneytrace: Boolean; const aPI_PA_Bemerkung: string; aID: Integer = 0): Integer;
     procedure SetProbenAnalyseHoneytrace(aID: Integer; aHoneytrace: Boolean);
     function GetMaxVersion(aPA: Integer): Integer;
   end;
@@ -308,7 +308,7 @@ begin
   end;
 end;
 
-function TProbeData.IU_ProbenAnalyse(aPI: int64; aUlfd, aPA: Integer; aHoneytrace: Boolean; aBemerkungPA_Action: TBemerkungPA_Action; aID: Integer = 0): Integer;
+function TProbeData.IU_ProbenAnalyse(aPI: int64; aUlfd, aPA: Integer; aHoneytrace: Boolean; const aPI_PA_Bemerkung: string; aID: Integer = 0): Integer;
 begin
   try
     prcIU_ProbenAnalyse.Parameters.Refresh;
@@ -317,7 +317,7 @@ begin
     prcIU_ProbenAnalyse.Parameters.ParamByName('@Ulfd').Value := aUlfd;
     prcIU_ProbenAnalyse.Parameters.ParamByName('@PA').Value := aPA;
     prcIU_ProbenAnalyse.Parameters.ParamByName('@Honeytrace').Value := Integer(aHoneytrace);
-    prcIU_ProbenAnalyse.Parameters.ParamByName('@PA_BemerkungAction').Value := Integer(aBemerkungPA_Action);
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@PI_PA_Bemerkung').Value := aPI_PA_Bemerkung;
     prcIU_ProbenAnalyse.ExecProc;
     result := prcIU_ProbenAnalyse.Parameters.ParamByName('@ReturnID').Value;
   except
@@ -1405,7 +1405,7 @@ begin
     mSql.Add(',Ulfd');
     mSql.Add(',Honeytrace');
     mSql.Add(',PA');
-    mSql.Add(',PA_BemerkungAction');
+    mSql.Add(',PI_PA_Bemerkung');
     mSql.Add('FROM ProbenAnalyse');
     result := mSql.Text;
   finally
@@ -1826,6 +1826,8 @@ end;
 
 
 end.
+
+
 
 
 

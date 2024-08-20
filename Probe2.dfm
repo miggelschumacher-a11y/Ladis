@@ -829,19 +829,26 @@
         BevelOuter = bvNone
         TabOrder = 3
         object GroupBox3: TGroupBox
-          Left = 0
-          Top = 0
-          Width = 617
-          Height = 360
+          AlignWithMargins = True
+          Left = 3
+          Top = 3
+          Width = 604
+          Height = 347
+          Margins.Right = 10
+          Margins.Bottom = 10
           Align = alClient
           Caption = 'PA-Bemerkung'
           TabOrder = 0
+          ExplicitLeft = 0
+          ExplicitTop = 0
+          ExplicitWidth = 617
+          ExplicitHeight = 360
           object pnPA_Laft: TJvPanel
             AlignWithMargins = True
             Left = 12
             Top = 25
             Width = 106
-            Height = 293
+            Height = 280
             Margins.Left = 10
             Margins.Top = 10
             Margins.Right = 0
@@ -849,11 +856,12 @@
             Align = alLeft
             BevelOuter = bvNone
             TabOrder = 0
+            ExplicitHeight = 293
             object grdPA: TJvDBUltimGrid
               Left = 0
               Top = 0
               Width = 106
-              Height = 293
+              Height = 280
               Align = alClient
               BorderStyle = bsNone
               DataSource = srcPA
@@ -878,11 +886,6 @@
                   FieldName = 'PA'
                   ReadOnly = True
                   Visible = True
-                end
-                item
-                  Expanded = False
-                  FieldName = 'Action'
-                  Visible = False
                 end>
             end
           end
@@ -890,8 +893,8 @@
             AlignWithMargins = True
             Left = 128
             Top = 25
-            Width = 477
-            Height = 293
+            Width = 464
+            Height = 280
             Margins.Left = 10
             Margins.Top = 10
             Margins.Right = 10
@@ -904,12 +907,14 @@
             DataSource = srcPA
             TabOrder = 1
             OnExit = grdPAExit
+            ExplicitWidth = 477
+            ExplicitHeight = 293
           end
           object pnPA_Bottom: TJvPanel
             AlignWithMargins = True
             Left = 2
-            Top = 328
-            Width = 613
+            Top = 315
+            Width = 600
             Height = 30
             Margins.Left = 0
             Margins.Top = 0
@@ -919,16 +924,19 @@
             BevelOuter = bvNone
             TabOrder = 2
             Visible = False
+            ExplicitTop = 328
+            ExplicitWidth = 613
             object btnBemerkungUebernehmen: TButton
               AlignWithMargins = True
               Left = 3
               Top = 3
-              Width = 607
+              Width = 594
               Height = 24
               Align = alClient
               Caption = 'btnBemerkungUebernehmen'
               TabOrder = 0
               OnClick = btnBemerkungUebernehmenClick
+              ExplicitWidth = 607
             end
           end
         end
@@ -1670,9 +1678,6 @@
     end
     object mtPAAction: TSmallintField
       FieldName = 'Action'
-      OnChange = mtPAActionChange
-      OnGetText = mtPAActionGetText
-      OnSetText = mtPAActionSetText
     end
     object mtPAText: TMemoField
       FieldName = 'Text'

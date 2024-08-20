@@ -269,7 +269,7 @@ type
     srcKunde: TJvDataSource;
     JvPanel1: TJvPanel;
     JvPanel2: TJvPanel;
-    JvDBCheckBox1: TJvDBCheckBox;
+    chbWirkstoff: TJvDBCheckBox;
     JvDBCheckBox2: TJvDBCheckBox;
     chbAnalysenameInPbDateiname: TJvDBCheckBox;
     chbProbenbezeichnungInPbName: TCheckBox;
