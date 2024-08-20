@@ -69,13 +69,13 @@ begin
                           mAngelegtVon,
                           mAngelegtAm,
                           integer(mKunde.RechZeit_u_koPBn > 4),
-                          0, // WirkstoffeInPB
-                          0, // ZusatzInfoWeglassen
-                          0, // KompletterAuftragInPB
-                          0, // AnalyseNameInPbDateiname
+                          mKundeDB.KundeSelectQuery.FieldByName('WirkstoffeInPB').AsInteger,
+                          mKundeDB.KundeSelectQuery.FieldByName('ZusatzInfoWeglassen').AsInteger,
+                          mKundeDB.KundeSelectQuery.FieldByName('KompletterAuftragInPB').AsInteger,
+                          mKundeDB.KundeSelectQuery.FieldByName('AnalyseNameInPbDateiname').AsInteger,
                           Integer(mKunde.EinXML),
                           Integer(mKunde.AutoXML),
-                          Integer(TExportKategorie.Kein), // CsvExport
+                          mKundeDB.KundeSelectQuery.FieldByName('CsvExport').AsInteger,
                           mID);
     end;
   finally
