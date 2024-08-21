@@ -226,6 +226,7 @@ type
     procedure Loesche(aPI: int64; aUlfd: Integer);
     procedure SetzeAltPA(aPI: int64; aUlfd, aPA: Integer; aIsSorted: Boolean = false);
     procedure SetzePA(aPI: int64; aUlfd, aPA: Integer; aIsSorted: Boolean = false);
+    procedure SetzePIPA_Bemerkung(aPI: int64; aUlfd: Integer; const aBemerkung: string; aIsSorted: Boolean = false);
   end;
 
 
@@ -690,6 +691,28 @@ begin
 
      if (mIndex > -1)
      then Items[mIndex].PA := aPA;
+   end;//if
+  finally
+    mFindList.Free;
+  end;
+end;
+
+procedure TProbenAnalysenListe.SetzePIPA_Bemerkung(aPI: int64; aUlfd: Integer; const aBemerkung: string; aIsSorted: Boolean = false);
+var
+  mFindList: TProbenAnalysenListe;
+  mIndex: integer;
+begin
+  mFindList:= TProbenAnalysenListe.Create;
+  try
+    if FindPI_Ulfd(aPI,
+                   aUlfd,
+                   mFindList,
+                   aIsSorted)
+   then begin
+     mIndex := IndexOf(mFindList[0]);
+
+     if (mIndex > -1)
+     then Items[mIndex].PIPABemerkung := aBemerkung;
    end;//if
   finally
     mFindList.Free;

@@ -294,8 +294,7 @@ type
     procedure FixListeAbfrage(WerteDatei: integer; var AnSatz: AnalyseType;
       var PSatz: ProbenType; ULfd: integer);
     procedure PaNrVergeben(var PaStl: TStringlist);
-    procedure Run(Pnr: integer; Dat: TTag; LfdNr: integer; am: TMonatJahr;
-      aProbenBegleitscheinScanned: boolean);
+    procedure Run(Pnr: integer; Dat: TTag; LfdNr: integer; am: TMonatJahr;aProbenBegleitscheinScanned: boolean);
     procedure Fertig(Sender: TObject);
     procedure Abbruch(Sender: TObject);
     procedure SetFeld(Sender: TWinControl; PageInd: integer; InpArt: byte);
@@ -588,8 +587,7 @@ type
     property prpStapelAbschlussPB: TStapelAbschlussPB read fprpStapelAbschlussPB write fprpStapelAbschlussPB;
     property prpAuftragOhnePi: TfAuftragOhnePi read fprpAuftragOhnePi write fprpAuftragOhnePi;
     property prpSchwermetalleVorbelegen: boolean read getSchwermetalleVorbelegen;
-    property ProbenAnalysenListe: TProbenAnalysenListe read fProbenAnalysenListe
-      write fProbenAnalysenListe;
+    property ProbenAnalysenListe: TProbenAnalysenListe read fProbenAnalysenListe write fProbenAnalysenListe;
     property DruckAnalysenListe: TProbenAnalysenListe
       read fCmpProbenAnalysenListe write fCmpProbenAnalysenListe;
   end;
@@ -1471,8 +1469,7 @@ begin
 
           DeleteDatenSatz(fPruef, sn);
           ProbenAnalysenListe.Loesche(fPI64, mLadisPruefSatz.ULfd);
-          fProbeManager.ProbeData.LoescheProbenAnalyse(fPI64,
-            mLadisPruefSatz.ULfd);
+          fProbeManager.ProbeData.LoescheProbenAnalyse(fPI64,mLadisPruefSatz.ULfd);
           fProbeManager.LadeProbenAnalysen(fPI64);
 
           // Genehmigung in Array "PruefAuftrag" zurücksetzen
@@ -4580,7 +4577,9 @@ begin
     then fProbeManager.ProbeData.LadePA_MD_PI_IsActive(IntToStr(mPI64), 1 (* Nur aktive *) );
 
     if fProbeManager.ProbeData.qrPA_MD.Locate('PaNr', aPA, [])
-    then mPA_Bemerkung := fProbeManager.ProbeData.qrPA_MD.FieldByName('PIPABemerkung').AsString;
+    then begin
+      mPA_Bemerkung := fProbeManager.ProbeData.qrPA_MD.FieldByName('PIPABemerkung').AsString;
+    end;//if
   end;
 
   fPA_ProbenAnalyseListe.AddPA_ProbenAnalyse(aPI,
@@ -4589,6 +4588,19 @@ begin
                                              aPA,
                                              aAnalyseNr,
                                              mPA_Bemerkung);
+
+  ProbenAnalysenListe.SetzePIPA_Bemerkung(mPI64,
+                                          aULfd,
+                                          mPA_Bemerkung);
+
+  ProbenAnalysenListe.SetzePA(mPI64,
+                              aULfd,
+                              aPA
+                              );
+  ProbenAnalysenListe.SetzeAltPA(mPI64,
+                                 aULfd,
+                                 aPA
+                                 );
 end;
 
 function TProbeEin.DoCheckPA: boolean;
@@ -10234,18 +10246,18 @@ var
   mEvalData: TEvalData;
   mPA_Bemerkung: string;
   mMerkListe: TProbenAnalysenListe;
-  mSuchliste: TProbenAnalysenListe;
   mProbenAnalysePtr: TProbenAnalyse;
+  j, mIndex: Integer;
 begin
-  if CheckZugriffT(110) = false then
-  begin
+  if CheckZugriffT(110) = false
+  then begin
     Load;
     Merk := Data;
     exit;
   end;
 
-  if not DoCheckPA() then
-    exit;
+  if not DoCheckPA()
+  then exit;
 
   Stl := TStringlist.create;
   mMerkListe := TProbenAnalysenListe.create;
@@ -10295,51 +10307,49 @@ begin
         else LadisMessage(Format('PA: %d nicht gefunden!', [Vali(Stl[i])]));
       end; // for
 
-      DoMemTablePA;
-      mtPA.EnableControls;
-      if (fPA_ProbenAnalyseListe.Count > 0) then
-      begin
-        mEvalData := TEvalData.create;
-        try
-          mEvalData.PA_ProbenAnalyseListe.AddRange(fPA_ProbenAnalyseListe);
-          mEvalData.PruefAuftragDruckPI := getPI_Nr;
 
-          mSuchliste := TProbenAnalysenListe.create;
-          try
-            for i := 0 to mMerkListe.Count - 1 do
-            begin
-              mProbenAnalysePtr := TProbenAnalyse(mMerkListe[i]);
-
-              if (mProbenAnalysePtr.PA <> mProbenAnalysePtr.AltPA)
-              then mEvalData.PA_ProbenAnalyseListe.SetzeAltPA(mProbenAnalysePtr.PI,
-                                                              mProbenAnalysePtr.ULfd,
-                                                              mProbenAnalysePtr.AltPA);
-            end; // for
-          finally
-            mSuchliste.Free;
-          end;
-
-          mEvalData.MessageWin := Handle;
-          fCheckCounterPA := 1;
-          SendMessage(Application.MainFormHandle,
-                      cOnEvalDB_Call,
-                      integer(mEvalData), 0);
-          ProbenAnalysenListe.SyncAltPAzuPA;
-        finally
-          mEvalData.Free;
-        end;
-      end;
       Drucker.Preview;
     finally
       Drucker.Free;
+    end;
+
+    Data.DruckKz := (Data.DruckKz or 2) and $7;
+    SaveButtonClick(Sender);
+    Load;
+
+    DoMemTablePA;
+    mtPA.EnableControls;
+    if (fPA_ProbenAnalyseListe.Count > 0) then
+    begin
+      mEvalData := TEvalData.create;
+      try
+        mEvalData.PA_ProbenAnalyseListe.AddRange(fPA_ProbenAnalyseListe);
+        mEvalData.PruefAuftragDruckPI := getPI_Nr;
+
+        for i := 0 to mMerkListe.Count - 1 do
+        begin
+          mProbenAnalysePtr := TProbenAnalyse(mMerkListe[i]);
+
+          if (mProbenAnalysePtr.PA <> mProbenAnalysePtr.AltPA)
+          then mEvalData.PA_ProbenAnalyseListe.SetzeAltPA(mProbenAnalysePtr.PI,
+                                                          mProbenAnalysePtr.ULfd,
+                                                          mProbenAnalysePtr.AltPA);
+        end; // for
+
+        mEvalData.MessageWin := Handle;
+        fCheckCounterPA := 1;
+        SendMessage(Application.MainFormHandle,
+                    cOnEvalDB_Call,
+                    integer(mEvalData), 0);
+        ProbenAnalysenListe.SyncAltPAzuPA;
+      finally
+        mEvalData.Free;
+      end;
     end;
   finally
     mMerkListe.Free;
     Stl.Free;
   end;
-  Data.DruckKz := (Data.DruckKz or 2) and $7;
-  SaveButtonClick(Sender);
-  Load;
 end;
 
 procedure TProbeEin.Pollenanalyseansehen1Click(Sender: TObject);
@@ -11193,10 +11203,8 @@ begin
         SaveKunde(i, KuSatz);
       end;
     end;
-    Caption := cxPI + GetPiKey(AktDat, AktLfd) + gx('2775: von ') +
-      Strip(KuSatz.KKuerzel);
-    NameLabel0.Caption := gx('2776:Kunde: ') + Stri(AktPnr) + '  ' +
-      Strip(KuSatz.Firma) + ' ' + Strip(KuSatz.Zusatz1);
+    Caption := cxPI + GetPiKey(AktDat, AktLfd) + gx('2775: von ') + Strip(KuSatz.KKuerzel);
+    NameLabel0.Caption := gx('2776:Kunde: ') + Stri(AktPnr) + '  ' + Strip(KuSatz.Firma) + ' ' + Strip(KuSatz.Zusatz1);
     if (KuSatz.RechZeit_u_koPBn > 4) then
     begin
       lblKeinPBDruck.Visible := true;
@@ -11373,19 +11381,15 @@ begin
     Verpackung.Items.Clear;
     Verpackung.Items.Add('');
     Verpackung.Items.AddStrings(Stl);
-    TraceEx('TProbeEin.Run --- GetZusatzStl (izuSicherun) --- Start',
-      gTraceNummern);
+    TraceEx('TProbeEin.Run --- GetZusatzStl (izuSicherun) --- Start',gTraceNummern);
     GetZusatzStl(izuSicherung, Stl, true); // VerschlussSicherung
-    TraceEx('TProbeEin.Run --- GetZusatzStl (izuSicherun) --- Ende',
-      gTraceNummern);
+    TraceEx('TProbeEin.Run --- GetZusatzStl (izuSicherun) --- Ende', gTraceNummern);
     Sicherung.Items.Clear;
     Sicherung.Items.Add('');
     Sicherung.Items.AddStrings(Stl);
-    TraceEx('TProbeEin.Run --- GetZusatzStl (izuTransporteur) --- Start',
-      gTraceNummern);
+    TraceEx('TProbeEin.Run --- GetZusatzStl (izuTransporteur) --- Start', gTraceNummern);
     GetZusatzStl(izuTransporteur, Stl, true); // Transporteure
-    TraceEx('TProbeEin.Run --- GetZusatzStl (izuTransporteur) --- Ende',
-      gTraceNummern);
+    TraceEx('TProbeEin.Run --- GetZusatzStl (izuTransporteur) --- Ende', gTraceNummern);
     EingangPer.Items.Clear;
     EingangPer.Items.Add('');
     EingangPer.Items.AddStrings(Stl);
@@ -11465,15 +11469,13 @@ begin
     // MD 30.08.2012
     ErgebnisGrid.Cells[cGridErgebnis_PaNr, 0] := gx('2798:PA-Nr.');
     ErgebnisGrid.Cells[cGridErgebnis_FuerKunde, 0] := gx('2799:Ku');
-    ErgebnisGrid.Cells[cGridErgebnis_KundenAuftrag, 0] :=
-      gx('2800:Ku-Auftr.-Nr');
+    ErgebnisGrid.Cells[cGridErgebnis_KundenAuftrag, 0] := gx('2800:Ku-Auftr.-Nr');
     ErgebnisGrid.Cells[cGridErgebnis_StandardText, 0] := 'PB-ST';
     ErgebnisGrid.Cells[cGridErgebnis_PbKorrNr, 0] := gx('2801:Korr.');
     ErgebnisGrid.Cells[cGridErgebnis_NachuntersuchNr, 0] := gx('2802:NU');
     ErgebnisGrid.Cells[cGridErgebnis_WennDannTabNr, 0] := gx('2803:WD');
     ErgebnisGrid.Cells[cGridErgebnis_POA, 0] := 'POA';
-    ErgebnisGrid.Cells[cGridErgebnis_ZusatzPB4KundNr, 0] :=
-      gx('5820:K-Nr.(PB)'); // XF 27.09.2017
+    ErgebnisGrid.Cells[cGridErgebnis_ZusatzPB4KundNr, 0] := gx('5820:K-Nr.(PB)'); // XF 27.09.2017
     ErgebnisGrid.Cells[cGridErgebnis_KuSatzZusatz1, 0] := gx('5821:Kundenname')
       + ' (PB-Xml)'; // XF 27.09.2017
     ErgebnisGrid.Cells[cGridErgebnis_Wirkstoffe, 0] := 'Wirkstoffe';
@@ -11569,16 +11571,17 @@ begin
     TraceEx('TProbeEin.Run --- Load --- Ende', gTraceNummern);
     // Prüfen, ob es Änderungen im Portal gab.
     { DONE : TSyncData.StaticGenehmigungPruefAuftraege }
-    TraceEx('TProbeEin.Run --- TSyncData.StaticGenehmigungPruefAuftraege --- Start',
-      gTraceNummern);
+    TraceEx('TProbeEin.Run --- TSyncData.StaticGenehmigungPruefAuftraege --- Start',gTraceNummern);
     fSyncData.ProbenSatzNr := snr;
     fSyncData.ProbeMonatJahr := ArchivMj;
-    fSyncData.GenehmigungPruefAuftraege(Data, [],
-    // Alle -> TGenehmigungAenderStatus
-    true, // aResetChangeStatus
-    0 // aUlfd
-      );
+    fSyncData.GenehmigungPruefAuftraege(Data,
+                                        [],// Alle -> TGenehmigungAenderStatus
+                                        true, // aResetChangeStatus
+                                        0 // aUlfd
+                                          );
+    TraceEx('TProbeEin.Run --- TSyncData.StaticGenehmigungPruefAuftraege --- End',gTraceNummern);
 
+    TraceEx('TProbeEin.Run --- AddProbenAnalyse --- Start',gTraceNummern);
     TryStrToInt64(getPI_Nr, fPI64);
     ProbenAnalysenListe.Clear;
     DruckAnalysenListe.Clear;
@@ -11586,13 +11589,15 @@ begin
     begin
       GetKunde(GetKuNrFuerAuftrag(i, Data), mKundeInZeile);
       // Daten in Kontroll-Liste.
-      if (Data.PruefAuftrag[i].Art > 0) then
-        AddProbenAnalyse(mKundeInZeile, Data.PruefAuftrag[i], i,
-          ProbenAnalysenListe);
+      if (Data.PruefAuftrag[i].Art > 0)
+      then AddProbenAnalyse(mKundeInZeile, Data.PruefAuftrag[i], i, ProbenAnalysenListe);
     end; // for
+    TraceEx('TProbeEin.Run --- AddProbenAnalyse --- End',gTraceNummern);
 
     fProbenAnalysenListe.SortPI_Ulfd;
+    TraceEx('TProbeEin.Run --- fProbeManager.InitFromDB --- Start',gTraceNummern);
     fProbeManager.InitFromDB(ProbenAnalysenListe, KuSatz.Nummer, fPI64);
+    TraceEx('TProbeEin.Run --- fProbeManager.InitFromDB --- End',gTraceNummern);
     // fSyncData.GenehmigungPruefAuftraege(snr,
     // ArchivMj,
     // Data,
@@ -11600,8 +11605,6 @@ begin
     // true, // aResetChangeStatus
     // 0  // Ulfd
     // );
-    TraceEx('TProbeEin.Run --- TSyncData.StaticGenehmigungPruefAuftraege --- End',
-      gTraceNummern);
 
     Merk := Data;
     TraceEx('TProbeEin.Run --- KundeAendern1Click --- Start', gTraceNummern);
@@ -11765,9 +11768,7 @@ begin
           PSatz.ULfd := j;
           PSatz.StandardTextVerwenden := byte(true);
           PSatz.Analyseart := Data.PruefAuftrag[j].Art;
-          SetStr(Main.gKundenAuftrag, PSatz.KundenAuftrag,
-            Sizeof(PSatz.KundenAuftrag));
-
+          SetStr(Main.gKundenAuftrag, PSatz.KundenAuftrag,Sizeof(PSatz.KundenAuftrag));
           PSatz.Akkreditiert := integer(TAkkreditierStatus.akkAusAnalyse);
           // AnSatz.Akkreditiert;
           PSatz.Unterauftrag := AnSatz.Unterauftrag;
@@ -11933,14 +11934,14 @@ begin
     // und wartet auf die vollständige Abarbeitung der Nachricht.
     // Wichtig, da der Speicher für die Daten sonst evt. zu früh freigegeben wird.
     // Sie unten (mEvalData.Free)
-    SendMessage(Application.MainFormHandle, cOnEvalDB_Call,
-      integer(mEvalData), 0);
+    SendMessage(Application.MainFormHandle, cOnEvalDB_Call,  integer(mEvalData), 0);
     mProbe.LadisProbe := Data;
 
     if (mProbe.KundenListe.Count > 0) then
-      TPrognose.StaticDoPrognose(mProbe, Zugriff.Nummer, false
-      // false ->  // Ohne Prognose-Protokoll
-        );
+      TPrognose.StaticDoPrognose(mProbe,
+                                 Zugriff.Nummer,
+                                 false // false ->  // Ohne Prognose-Protokoll
+                                 );
 
     for I := 0 to ProbenAnalysenListe.Count - 1
     do begin

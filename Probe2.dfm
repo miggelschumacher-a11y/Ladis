@@ -963,6 +963,7 @@
               Color = clCream
               DataField = 'Text'
               DataSource = srcPA
+              MaxLength = 200
               TabOrder = 0
               OnExit = grdPAExit
               ExplicitLeft = 128

@@ -1246,6 +1246,7 @@ var
   mProbenAnalyse: TProbenAnalyse;
   i,j: integer;
   mPaNr: integer;
+  s: string;
 begin
   mFindListe:= TProbenAnalysenListe.Create;
   mPA_Liste:= TStringlist.Create;
@@ -1301,7 +1302,8 @@ begin
           if(mPAText.Count = 0)
           then mPAText.Add('PA '+ IntToStr(mProbenAnalyse.PA));
 
-          mPAText.Add(mProbenAnalyse.PIPABemerkung);
+          mPAText.Add(Trim(mProbenAnalyse.PIPABemerkung));
+          break;
         end;//for
 
         mText.AddStrings(mPAText);
@@ -1329,30 +1331,37 @@ var
   mProbenAnalysPtr: TProbenAnalyse;
   mRefresh,
   mNeuerSatz: Boolean;
+  mPI64: int64;
 begin
   mRefresh := false;
   LadeProbenAnalysen(aPI);
 
   //ProbeData.LadeProbenAnalysePA();
-  for I := 0 to aProbenAnalyseListe.Count - 1
-  do begin
-    mProbenAnalysPtr := TProbenAnalyse(aProbenAnalyseListe[i]);
-    mProbenAnalysPtr.Honeytrace := isHoneytrace(aPI,
-                                                mProbenAnalysPtr.ULfd,
-                                                aKundeNr,
-                                                mProbenAnalysPtr.AnalyseAsInt,
-                                                mNeuerSatz
-                                                );
-    if(ProbeData.qrProbenAnalyse.Locate('PI;PA;Ulfd',
-                                        VarArrayOf([ProbeData.qrProbenAnalyse.FieldByName('PI').AsLargeInt,
-                                                    ProbeData.qrProbenAnalyse.FieldByName('PA').AsInteger,
-                                                    ProbeData.qrProbenAnalyse.FieldByName('Ulfd').AsInteger
-                                                   ]), []))
-    then mProbenAnalysPtr.PIPABemerkung := ProbeData.qrProbenAnalyse.FieldByName('PI_PA_Bemerkung').AsString
-    else mProbenAnalysPtr.PIPABemerkung := '';
+  try
+    for I := 0 to aProbenAnalyseListe.Count - 1
+    do begin
+      mProbenAnalysPtr := TProbenAnalyse(aProbenAnalyseListe[i]);
+      mProbenAnalysPtr.Honeytrace := isHoneytrace(aPI,
+                                                  mProbenAnalysPtr.ULfd,
+                                                  aKundeNr,
+                                                  mProbenAnalysPtr.AnalyseAsInt,
+                                                  mNeuerSatz
+                                                  );
+      TryStrToInt64(ProbeData.qrProbenAnalyse.FieldByName('PI').AsString, mPI64);
+      if(ProbeData.qrProbenAnalyse.Locate('PI;PA;Ulfd',
+                                          VarArrayOf([mPI64,
+                                                      ProbeData.qrProbenAnalyse.FieldByName('PA').AsInteger,
+                                                      ProbeData.qrProbenAnalyse.FieldByName('Ulfd').AsInteger
+                                                     ]), []))
+      then mProbenAnalysPtr.PIPABemerkung := ProbeData.qrProbenAnalyse.FieldByName('PI_PA_Bemerkung').AsString
+      else mProbenAnalysPtr.PIPABemerkung := '';
 
-    mRefresh := mRefresh or mNeuerSatz;
-  end;//for
+      mRefresh := mRefresh or mNeuerSatz;
+    end;//for
+  except
+    on E: Exception
+    do raise ELadisException.Create('TProbeManager.InitFromDB'+#10#13+E.Message);
+  end;
 
   if mRefresh
   then LadeProbenAnalysen(aPI);
