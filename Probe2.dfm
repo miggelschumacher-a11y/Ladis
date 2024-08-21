@@ -839,10 +839,6 @@
           Align = alClient
           Caption = 'PA-Bemerkung'
           TabOrder = 0
-          ExplicitLeft = 0
-          ExplicitTop = 0
-          ExplicitWidth = 617
-          ExplicitHeight = 360
           object pnPA_Laft: TJvPanel
             AlignWithMargins = True
             Left = 12
@@ -856,7 +852,6 @@
             Align = alLeft
             BevelOuter = bvNone
             TabOrder = 0
-            ExplicitHeight = 293
             object grdPA: TJvDBUltimGrid
               Left = 0
               Top = 0
@@ -865,6 +860,7 @@
               Align = alClient
               BorderStyle = bsNone
               DataSource = srcPA
+              Options = [dgTitles, dgIndicator, dgColumnResize, dgColLines, dgRowLines, dgTabs, dgRowSelect, dgAlwaysShowSelection, dgConfirmDelete, dgCancelOnExit, dgTitleClick, dgTitleHotTrack]
               TabOrder = 0
               TitleFont.Charset = DEFAULT_CHARSET
               TitleFont.Color = clWindowText
@@ -889,27 +885,6 @@
                 end>
             end
           end
-          object DBMemo1: TDBMemo
-            AlignWithMargins = True
-            Left = 128
-            Top = 25
-            Width = 464
-            Height = 280
-            Margins.Left = 10
-            Margins.Top = 10
-            Margins.Right = 10
-            Margins.Bottom = 10
-            Align = alClient
-            BevelInner = bvNone
-            BorderStyle = bsNone
-            Color = clCream
-            DataField = 'Text'
-            DataSource = srcPA
-            TabOrder = 1
-            OnExit = grdPAExit
-            ExplicitWidth = 477
-            ExplicitHeight = 293
-          end
           object pnPA_Bottom: TJvPanel
             AlignWithMargins = True
             Left = 2
@@ -922,10 +897,8 @@
             Margins.Bottom = 0
             Align = alBottom
             BevelOuter = bvNone
-            TabOrder = 2
+            TabOrder = 1
             Visible = False
-            ExplicitTop = 328
-            ExplicitWidth = 613
             object btnBemerkungUebernehmen: TButton
               AlignWithMargins = True
               Left = 3
@@ -936,7 +909,65 @@
               Caption = 'btnBemerkungUebernehmen'
               TabOrder = 0
               OnClick = btnBemerkungUebernehmenClick
-              ExplicitWidth = 607
+            end
+          end
+          object pnPA_AllClient: TJvPanel
+            AlignWithMargins = True
+            Left = 118
+            Top = 15
+            Width = 484
+            Height = 300
+            Margins.Left = 0
+            Margins.Top = 0
+            Margins.Right = 0
+            Margins.Bottom = 0
+            Align = alClient
+            BevelOuter = bvNone
+            TabOrder = 2
+            ExplicitLeft = 394
+            ExplicitTop = 223
+            ExplicitWidth = 600
+            ExplicitHeight = 185
+            object lblPA_Text: TLabel
+              AlignWithMargins = True
+              Left = 10
+              Top = 0
+              Width = 474
+              Height = 20
+              Margins.Left = 10
+              Margins.Top = 0
+              Margins.Right = 0
+              Margins.Bottom = 0
+              Align = alTop
+              Font.Charset = DEFAULT_CHARSET
+              Font.Color = clWindowText
+              Font.Height = -16
+              Font.Name = 'MS Sans Serif'
+              Font.Style = [fsBold]
+              ParentFont = False
+              ExplicitWidth = 6
+            end
+            object DBMemo1: TDBMemo
+              AlignWithMargins = True
+              Left = 10
+              Top = 30
+              Width = 464
+              Height = 260
+              Margins.Left = 10
+              Margins.Top = 10
+              Margins.Right = 10
+              Margins.Bottom = 10
+              Align = alClient
+              BevelInner = bvNone
+              BorderStyle = bsNone
+              Color = clCream
+              DataField = 'Text'
+              DataSource = srcPA
+              TabOrder = 0
+              OnExit = grdPAExit
+              ExplicitLeft = 128
+              ExplicitTop = 25
+              ExplicitHeight = 280
             end
           end
         end

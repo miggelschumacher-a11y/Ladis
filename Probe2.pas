@@ -284,6 +284,8 @@ type
     mtPAPI: TLargeintField;
     pnPA_Bottom: TJvPanel;
     btnBemerkungUebernehmen: TButton;
+    pnPA_AllClient: TJvPanel;
+    lblPA_Text: TLabel;
     procedure ErgebnisAnzeigeZeile(i: integer);
     procedure UnterauftragTerminBelegen(j: integer; AnSatz: AnalyseType);
     procedure Load;
@@ -7670,10 +7672,12 @@ end;
 
 procedure TProbeEin.mtPAAfterScroll(DataSet: TDataSet);
 begin
-  btnBemerkungUebernehmen.Caption :=
-    Format('"Hinweis auf dem Prüfauftrag" aus "PA-Bemerkung" in PA "%d" kopieren',
-    [mtPA.FieldByName('PA').AsInteger]);
+  btnBemerkungUebernehmen.Caption := Format('"Hinweis auf dem Prüfauftrag" aus "PA-Bemerkung" in PA "%d" kopieren',
+                                            [mtPA.FieldByName('PA').AsInteger]);
   pnPA_Bottom.Visible := not DataSet.IsEmpty;
+
+  lblPA_Text.Visible := not DataSet.IsEmpty;
+  lblPA_Text.Caption := 'PA ' + mtPA.FieldByName('PA').AsString;
 end;
 
 procedure TProbeEin.mtPABeforeInsert(DataSet: TDataSet);
@@ -8455,8 +8459,7 @@ begin
   begin
     // MD 23.01.2012 Beginn
     if KuSatz.Sperrflag = 1 // 1=gesperrter Kunde -> Keine Nachuntersuchung
-    then
-    begin
+    then begin
       WinClr(gx('5376:Probe für gesperrten Kunden'));
       WinSet(sx1(gx('5377:Der Kunde %1 ist z.Zt. gesperrt.'),
         Strip(KuSatz.KKuerzel)));
@@ -8467,15 +8470,18 @@ begin
         Close;
         exit;
       end;
-    end;
+    end;//if
     // MD 23.01.2012 Ende
     if (MerkVereinbarungHwnd = 0) and MitNebenfenster and Vereinbarungen1.Enabled
     then
       Vereinbarungen1Click(nil); // neu ab 06.06.06
   end;
 
-  if PageControl1.ActivePage = TabBemerkung then
+  if PageControl1.ActivePage = TabBemerkung
+  then begin
     DoMemTablePA;
+    mtPAAfterScroll(mtPA);
+  end;//if
 end;
 
 procedure TProbeEin.PaNrVergeben(var PaStl: TStringlist);
