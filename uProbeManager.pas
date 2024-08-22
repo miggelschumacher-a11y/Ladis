@@ -870,7 +870,10 @@ var
   mNeu: Boolean;
 begin
   if(aPA_ProbenanalysenListe.Count <= 0)
-  then exit;
+  then begin
+    PostMessage(MsgWin,cPA_ProbenAnalysen,0,0);
+    exit;
+  end;
 
   TryStrToInt64(PruefAuftragDruckPI, mDruckPI);
   mNeu := false;
