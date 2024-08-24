@@ -115,7 +115,7 @@ type
                                                     aUlfd: integer;
                                                     aPaNr: integer;
                                                     aAnalyseNr: integer);
-  TGetPA_BemerkungFn = reference to function(const aPI: string):string;
+  TGetPA_BemerkungFn = reference to function(const aPI: string; aPA: integer):string;
 
 function GetMibiTxtStr(ParamNummer, ItemNummer:Integer):MyRec;
 function GetGoodLen(str:string; len:Integer) : Integer;
@@ -5338,7 +5338,8 @@ begin
               begin
                 ms.Read(PiSatz,Sizeof(PiSatz));
                 hStl:=TStringlist.Create;
-                hStl.Text := aGetPA_BemerkungFn(GetPiKey(PiSatz.PiDat,PiSatz.PiLfd));
+                hStl.Text := aGetPA_BemerkungFn(GetPiKey(PiSatz.PIDat,PiSatz.PILfd),
+                                                PaNr);
             //    GetStlFromBuffer(PiSatz.PaBemerkung,Sizeof(PiSatz.PaBemerkung),hStl);
                 if hStl.Count>0
                   then

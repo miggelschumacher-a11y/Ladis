@@ -4560,7 +4560,7 @@ begin
 end;
 
 procedure TProbeEin.DoBemerkungPA(const aPI: string;
-aULfd, aPA, aAnalyseNr: integer);
+                                        aULfd, aPA, aAnalyseNr: integer);
 var
   mPA_Bemerkung: string;
   mPI64: Int64;
@@ -4568,7 +4568,7 @@ begin
   mPA_Bemerkung := '';
   TryStrToInt64(aPI, mPI64);
 
-  if mtPA.Locate('PI;PA', VarArrayOf([mPI64, aPA]), [])
+  if mtPA.Locate  ('PI;PA', VarArrayOf([mPI64, aPA]), [])
   then mPA_Bemerkung := mtPA.FieldByName('Text').AsString
   else
   begin
@@ -4635,26 +4635,23 @@ begin
     mKundeEx := TKundeEx.create(Main.CurrentConString);
     mFreeMem := true;
   end
-  else
-    mKundeEx := aKundeEx;
+  else mKundeEx := aKundeEx;
 
   try
     for i := 0 to fKundenToCsvPB.Count - 1 do
     begin
       TryStrToInt(fKundenToCsvPB[i], mKundeNr);
       if (mKundeNr = 0) then
-        raise ELadisException.create('TProbeEin.DoCsvDatei' + #13#10 +
-          'Kunde-Nr ist 0!');
+        raise ELadisException.create('TProbeEin.DoCsvDatei' + #13#10 +'Kunde-Nr ist 0!');
 
       if not mKundeEx.LadeKundeNr(mKundeNr) then
         raise ELadisException.CreateFmt('TProbeEin.DoCsvDatei' + #13#10 +
-          'Kunde mit Nr: "%d" nicht gefunden!', [mKundeNr]);
+                                        'Kunde mit Nr: "%d" nicht gefunden!', [mKundeNr]);
 
       if (TExportKategorie(mKundeEx.CsvExport) = TExportKategorie.Kein) then
         continue;
 
-      TExportPbCSV.StaticDoExport(TExportParameterList(fKundenToCsvPB.Objects[i]
-        ), TExportKategorie(mKundeEx.CsvExport));
+      TExportPbCSV.StaticDoExport(TExportParameterList(fKundenToCsvPB.Objects[i]), TExportKategorie(mKundeEx.CsvExport));
     end; // for
     fKundenToCsvPB.Clear;
   finally
@@ -4673,14 +4670,12 @@ begin
     mtPA.DisableControls;
     mtPA.EmptyDataSet;
     mtPA.BeforeInsert := nil;
-    fProbeManager.ProbeData.LadePA_MD_PI_IsActive(IntToStr(fPI64),
-      1 (* Nur aktive *) );
+    fProbeManager.ProbeData.LadeProbenAnalysePI(fPI64);
 
     for i := 1 to Length(Data.PruefAuftrag) do
     begin
       if (Data.PruefAuftrag[i].Art <= 0) or (Data.PruefAuftrag[i].PaNr <= 0)
-      then
-        continue;
+      then continue;
 
       if not mtPA.Locate('PA', Data.PruefAuftrag[i].PaNr, []) then
       begin
@@ -4697,8 +4692,8 @@ begin
       mtPA.Post;
     end; // for
 
-    if (fMerkPA > 0) then
-      mtPA.Locate('PA', fMerkPA, []);
+    if (fMerkPA > 0)
+    then mtPA.Locate('PA', fMerkPA, []);
 
     mtPA.BeforeInsert := mtPABeforeInsert;
     pnPA_Bottom.Visible := not mtPA.IsEmpty;

@@ -218,6 +218,8 @@ type
     // MS 16.11.2017 Beginn (PB-Abschluss per Scanner)
     procedure StartPbeingabe(var st: string; aStapelAbschlussPB: TStapelAbschlussPB = nil);
     procedure PB_Abschluss(aPI_Liste : TStrings; aStapelAbschlussPB: TStapelAbschlussPB);
+  private
+    function GetPIPA_Bemerkung(const aPI: string; aPA: integer):string;
   public
     { Public-Deklarationen }
     NetJobNr : byte;  // eine Unique-Variable zur internen Unterscheidung
@@ -2810,6 +2812,12 @@ begin
   Prg.Init(2);
 end;
 
+
+function TProbeAuswahl.GetPIPA_Bemerkung(const aPI: string; aPA: integer):string;
+begin
+  result := TProbeManager.StaticGetPIPA_Bemerkung(aPI,aPA);
+end;
+
 procedure TProbeAuswahl.Pruefauftragdrucken1Click(Sender: TObject);
 var i,j,sn,KuNr : integer;
     st : string;
@@ -3009,10 +3017,7 @@ begin
                                                     Data.PiDat,
                                                     Drucker,
                                                     nil,
-                                                    function(const aPI: string): string
-                                                    begin
-                                                      result := TProbeManager.StaticGetPIPA_Bemerkung(aPI);
-                                                    end
+                                                    GetPIPA_Bemerkung
                                                     )   // nur alte
                       else DruckeProbenPruefauftrag(FaSatz.PaNr,
                                                     KuNr,
@@ -3020,10 +3025,7 @@ begin
                                                     Data.PiDat,
                                                     Drucker,
                                                     nil,
-                                                    function(const aPI: string): string
-                                                    begin
-                                                      result := TProbeManager.StaticGetPIPA_Bemerkung(aPI);
-                                                    end
+                                                    GetPIPA_Bemerkung
                                                     );  // auch neue hinzufügen
                     if sn<>Drucker.PrintPagenr
                       then j:=j+1;   // nur zählen, falls gedruckt

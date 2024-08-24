@@ -22,6 +22,7 @@ type
     procedure btnNachdruckenClick(Sender: TObject);
   private
     { Private-Deklarationen }
+    function GetPIPA_Bemerkung(const aPI: string; aPA: integer):string;
   public
     { Public-Deklarationen }
   end;
@@ -45,6 +46,12 @@ procedure TBelegNachdruck.btnAbbrechenClick(Sender: TObject);
 begin
   close();
 end;
+
+function TBelegNachdruck.GetPIPA_Bemerkung(const aPI: string; aPA: integer):string;
+begin
+  result := TProbeManager.StaticGetPIPA_Bemerkung(aPI,aPA);
+end;
+
 
 procedure TBelegNachdruck.btnNachdruckenClick(Sender: TObject);
 var i, sn, mj, lfd:Integer;
@@ -173,20 +180,15 @@ begin
                                               PADat,
                                               Drucker,
                                               nil,
-                                              function(const aPI: string): string
-                                              begin
-                                                result := TProbeManager.StaticGetPIPA_Bemerkung(aPI);
-                                              end
+                                              GetPIPA_Bemerkung
                                               )   // nur alte
                 else DruckeProbenPruefauftrag(FaSatz.PaNr,
                                               FaSatz.KuNr,3,
                                               FaSatz.PADat,
                                               Drucker,
                                               nil,
-                                              function(const aPI: string): string
-                                              begin
-                                                result := TProbeManager.StaticGetPIPA_Bemerkung(aPI);
-                                              end);  // auch neue hinzufügen
+                                              GetPIPA_Bemerkung
+                                              );  // auch neue hinzufügen
                Drucker.Print;
               end;
             Drucker.Free;

@@ -1235,9 +1235,9 @@ begin
                                                     Data.
                                                     PiDat,Drucker,
                                                     nil,
-                                                    function(const aPI: string): string
+                                                    function(const aPI: string; aPA: integer): string
                                                     begin
-                                                      result := TProbeManager.StaticGetPIPA_Bemerkung(aPI);
+                                                      result := TProbeManager.StaticGetPIPA_Bemerkung(aPI,aPA);
                                                     end)   // nur alte
                       else DruckeProbenPruefauftrag(FaSatz.PaNr,
                                                     KuNr,
@@ -1245,11 +1245,10 @@ begin
                                                     Data.PiDat,
                                                     Drucker,
                                                     nil,
-                                                    function(const aPI: string): string
+                                                    function(const aPI: string; aPA: integer): string
                                                     begin
-                                                      result := TProbeManager.StaticGetPIPA_Bemerkung(aPI);
-                                                    end
-                                                    );  // auch neue hinzufügen
+                                                      result := TProbeManager.StaticGetPIPA_Bemerkung(aPI,aPA);
+                                                    end);  // auch neue hinzufügen
                   end;
             end;
       end;

@@ -924,10 +924,6 @@
             Align = alClient
             BevelOuter = bvNone
             TabOrder = 2
-            ExplicitLeft = 394
-            ExplicitTop = 223
-            ExplicitWidth = 600
-            ExplicitHeight = 185
             object lblPA_Text: TLabel
               AlignWithMargins = True
               Left = 10
@@ -966,9 +962,6 @@
               MaxLength = 200
               TabOrder = 0
               OnExit = grdPAExit
-              ExplicitLeft = 128
-              ExplicitTop = 25
-              ExplicitHeight = 280
             end
           end
         end
