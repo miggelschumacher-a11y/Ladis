@@ -839,129 +839,113 @@
           Align = alClient
           Caption = 'PA-Bemerkung'
           TabOrder = 0
-          object pnPA_Laft: TJvPanel
-            AlignWithMargins = True
-            Left = 12
-            Top = 25
-            Width = 106
-            Height = 280
-            Margins.Left = 10
-            Margins.Top = 10
-            Margins.Right = 0
-            Margins.Bottom = 10
-            Align = alLeft
-            BevelOuter = bvNone
-            TabOrder = 0
-            object grdPA: TJvDBUltimGrid
-              Left = 0
-              Top = 0
-              Width = 106
-              Height = 280
-              Align = alClient
-              BorderStyle = bsNone
-              DataSource = srcPA
-              Options = [dgTitles, dgIndicator, dgColumnResize, dgColLines, dgRowLines, dgTabs, dgRowSelect, dgAlwaysShowSelection, dgConfirmDelete, dgCancelOnExit, dgTitleClick, dgTitleHotTrack]
-              TabOrder = 0
-              TitleFont.Charset = DEFAULT_CHARSET
-              TitleFont.Color = clWindowText
-              TitleFont.Height = -11
-              TitleFont.Name = 'MS Sans Serif'
-              TitleFont.Style = []
-              OnExit = grdPAExit
-              BevelInner = bvNone
-              SelectColumnsDialogStrings.Caption = 'Select columns'
-              SelectColumnsDialogStrings.OK = '&OK'
-              SelectColumnsDialogStrings.NoSelectionWarning = 'At least one column must be visible!'
-              CanDelete = False
-              EditControls = <>
-              RowsHeight = 17
-              TitleRowHeight = 17
-              Columns = <
-                item
-                  Expanded = False
-                  FieldName = 'PA'
-                  ReadOnly = True
-                  Visible = True
-                end>
-            end
-          end
           object pnPA_Bottom: TJvPanel
             AlignWithMargins = True
-            Left = 2
-            Top = 315
-            Width = 600
+            Left = 12
+            Top = 305
+            Width = 580
             Height = 30
-            Margins.Left = 0
-            Margins.Top = 0
-            Margins.Right = 0
-            Margins.Bottom = 0
+            Margins.Left = 10
+            Margins.Right = 10
+            Margins.Bottom = 10
             Align = alBottom
             BevelOuter = bvNone
-            TabOrder = 1
+            TabOrder = 0
             Visible = False
+            ExplicitLeft = 2
+            ExplicitTop = 315
+            ExplicitWidth = 600
             object btnBemerkungUebernehmen: TButton
               AlignWithMargins = True
               Left = 3
               Top = 3
-              Width = 594
+              Width = 574
               Height = 24
               Align = alClient
               Caption = 'btnBemerkungUebernehmen'
               TabOrder = 0
               OnClick = btnBemerkungUebernehmenClick
+              ExplicitWidth = 594
             end
           end
           object pnPA_AllClient: TJvPanel
             AlignWithMargins = True
-            Left = 118
+            Left = 2
             Top = 15
-            Width = 484
-            Height = 300
+            Width = 600
+            Height = 287
             Margins.Left = 0
             Margins.Top = 0
             Margins.Right = 0
             Margins.Bottom = 0
             Align = alClient
             BevelOuter = bvNone
-            TabOrder = 2
-            object lblPA_Text: TLabel
+            TabOrder = 1
+            ExplicitLeft = 118
+            ExplicitWidth = 484
+            ExplicitHeight = 300
+            object DBCtrlGrid1: TDBCtrlGrid
               AlignWithMargins = True
-              Left = 10
-              Top = 0
-              Width = 474
-              Height = 20
-              Margins.Left = 10
-              Margins.Top = 0
-              Margins.Right = 0
-              Margins.Bottom = 0
-              Align = alTop
-              Font.Charset = DEFAULT_CHARSET
-              Font.Color = clWindowText
-              Font.Height = -16
-              Font.Name = 'MS Sans Serif'
-              Font.Style = [fsBold]
-              ParentFont = False
-              ExplicitWidth = 6
-            end
-            object DBMemo1: TDBMemo
-              AlignWithMargins = True
-              Left = 10
-              Top = 30
-              Width = 464
-              Height = 260
-              Margins.Left = 10
+              Left = 15
+              Top = 10
+              Width = 570
+              Height = 277
+              Margins.Left = 15
               Margins.Top = 10
-              Margins.Right = 10
-              Margins.Bottom = 10
+              Margins.Right = 15
+              Margins.Bottom = 0
               Align = alClient
-              BevelInner = bvNone
-              BorderStyle = bsNone
-              Color = clCream
-              DataField = 'Text'
               DataSource = srcPA
-              MaxLength = 200
+              PanelBorder = gbNone
+              PanelHeight = 92
+              PanelWidth = 553
               TabOrder = 0
-              OnExit = grdPAExit
+              ExplicitLeft = 0
+              ExplicitTop = 0
+              ExplicitWidth = 484
+              ExplicitHeight = 450
+              object DBMemo2: TDBMemo
+                AlignWithMargins = True
+                Left = 3
+                Top = 30
+                Width = 547
+                Height = 59
+                Align = alClient
+                BorderStyle = bsNone
+                Color = 16383999
+                DataField = 'Text'
+                DataSource = srcPA
+                TabOrder = 0
+                ExplicitLeft = 0
+                ExplicitTop = 21
+                ExplicitWidth = 467
+                ExplicitHeight = 119
+              end
+              object DBEdit1: TDBEdit
+                AlignWithMargins = True
+                Left = 3
+                Top = 3
+                Width = 547
+                Height = 21
+                Align = alTop
+                AutoSelect = False
+                BevelInner = bvLowered
+                BorderStyle = bsNone
+                DataField = 'PA_Label'
+                DataSource = srcPA
+                Font.Charset = DEFAULT_CHARSET
+                Font.Color = clWindowText
+                Font.Height = -19
+                Font.Name = 'MS Sans Serif'
+                Font.Style = [fsBold]
+                ParentColor = True
+                ParentFont = False
+                ReadOnly = True
+                TabOrder = 1
+                ExplicitLeft = 0
+                ExplicitTop = 0
+                ExplicitWidth = 467
+              end
             end
           end
         end
@@ -1695,6 +1679,7 @@
     Params = <>
     BeforeInsert = mtPABeforeInsert
     AfterScroll = mtPAAfterScroll
+    OnCalcFields = mtPACalcFields
     OnNewRecord = mtPANewRecord
     Left = 696
     Top = 232
@@ -1710,6 +1695,12 @@
     end
     object mtPAPI: TLargeintField
       FieldName = 'PI'
+    end
+    object mtPAPA_Label: TStringField
+      FieldKind = fkCalculated
+      FieldName = 'PA_Label'
+      Size = 15
+      Calculated = True
     end
   end
   object srcPA: TJvDataSource

@@ -95,7 +95,7 @@ uses
   JvDBCombobox, uProbeManager, JvEdit, Vcl.Mask, JvExMask, JvToolEdit,
   JvMaskEdit, Vcl.Imaging.pngimage, JvExCheckLst, JvCheckListBox, JvDataSource,
   Vcl.DBGrids, JvExDBGrids, JvDBGrid, JvDBUltimGrid, Vcl.DBCtrls, JvExExtCtrls,
-  JvExtComponent, JvPanel;
+  JvExtComponent, JvPanel, Vcl.DBCGrids;
 
 type
   TProbeEin = class(TForm)
@@ -275,17 +275,17 @@ type
     srcPA: TJvDataSource;
     mtPAPA: TIntegerField;
     mtPAAction: TSmallintField;
-    grdPA: TJvDBUltimGrid;
     pnPA: TJvPanel;
-    pnPA_Laft: TJvPanel;
-    DBMemo1: TDBMemo;
     mtPAText: TMemoField;
     GroupBox3: TGroupBox;
     mtPAPI: TLargeintField;
     pnPA_Bottom: TJvPanel;
     btnBemerkungUebernehmen: TButton;
     pnPA_AllClient: TJvPanel;
-    lblPA_Text: TLabel;
+    DBCtrlGrid1: TDBCtrlGrid;
+    DBMemo2: TDBMemo;
+    DBEdit1: TDBEdit;
+    mtPAPA_Label: TStringField;
     procedure ErgebnisAnzeigeZeile(i: integer);
     procedure UnterauftragTerminBelegen(j: integer; AnSatz: AnalyseType);
     procedure Load;
@@ -408,6 +408,7 @@ type
     procedure mtPANewRecord(DataSet: TDataSet);
     procedure mtPAAfterScroll(DataSet: TDataSet);
     procedure btnBemerkungUebernehmenClick(Sender: TObject);
+    procedure mtPACalcFields(DataSet: TDataSet);
   private
     fPI64: Int64;
     FHeute: TTag;
@@ -7682,14 +7683,16 @@ begin
   btnBemerkungUebernehmen.Caption := Format('"Hinweis auf dem Prüfauftrag" aus "PA-Bemerkung" in PA "%d" kopieren',
                                             [mtPA.FieldByName('PA').AsInteger]);
   pnPA_Bottom.Visible := not DataSet.IsEmpty;
-
-  lblPA_Text.Visible := not DataSet.IsEmpty;
-  lblPA_Text.Caption := 'PA ' + mtPA.FieldByName('PA').AsString;
 end;
 
 procedure TProbeEin.mtPABeforeInsert(DataSet: TDataSet);
 begin
   raise EStill.create;
+end;
+
+procedure TProbeEin.mtPACalcFields(DataSet: TDataSet);
+begin
+  DataSet['PA_Label'] := 'PA ' + DataSet.FieldByName('PA').AsString;
 end;
 
 procedure TProbeEin.mtPANewRecord(DataSet: TDataSet);
@@ -11593,6 +11596,11 @@ begin
     TraceEx('TProbeEin.Run --- fProbeManager.InitFromDB --- Start',gTraceNummern);
     fProbeManager.InitFromDB(ProbenAnalysenListe, KuSatz.Nummer, fPI64);
     TraceEx('TProbeEin.Run --- fProbeManager.InitFromDB --- End',gTraceNummern);
+
+//    TraceEx('TProbeEin.Run --- fProbeManager.ProbeData.LadeProbenAnalysePI --- Start',gTraceNummern);
+//    fProbeManager.ProbeData.LadeProbenAnalysePI(fPI64);
+//    TraceEx('TProbeEin.Run --- fProbeManager.ProbeData.LadeProbenAnalysePI --- End',gTraceNummern);
+
     // fSyncData.GenehmigungPruefAuftraege(snr,
     // ArchivMj,
     // Data,
