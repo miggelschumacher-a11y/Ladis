@@ -1240,9 +1240,12 @@ Hole PI_PA_Bemerkung aus Tabelle ProbenAnalyse
 }
 function TProbeManager.GetPIPA_Bemerkung(const aPI: string; aPA: Integer): string;
 var
+  mUniqueCheck: TStringlist;
+  s: string;
   mText: TStringlist;
   mPI64: Int64;
 begin
+  mUniqueCheck:= TStringlist.Create;
   mText:= TStringlist.Create;
   try
     TryStrToInt64(aPI,mPI64);
@@ -1251,12 +1254,20 @@ begin
     while not ProbeData.qrProbenAnalyse.Eof
     do begin
       if (ProbeData.qrProbenAnalyse.FieldByName('PI').AsLargeInt = mPI64)
-      then mText.Add(ProbeData.qrProbenAnalyse.FieldByName('PI_PA_Bemerkung').AsString);
+      then begin
+        s := ProbeData.qrProbenAnalyse.FieldByName('PI').AsString + ProbeData.qrProbenAnalyse.FieldByName('PA').AsString;
+        if (mUniqueCheck.IndexOf(s) < 0)
+        then begin
+          mUniqueCheck.Add(s);
+          mText.Add(ProbeData.qrProbenAnalyse.FieldByName('PI_PA_Bemerkung').AsString);
+        end;//if
+      end;//if
 
       ProbeData.qrProbenAnalyse.Next;
     end;//while
     result := mText.Text;
   finally
+    mUniqueCheck.Free;
     mText.Free;
   end;
 end;

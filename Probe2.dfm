@@ -828,125 +828,95 @@
         Align = alRight
         BevelOuter = bvNone
         TabOrder = 3
-        object GroupBox3: TGroupBox
+        object DBCtrlGrid1: TDBCtrlGrid
           AlignWithMargins = True
-          Left = 3
-          Top = 3
-          Width = 604
-          Height = 347
+          Left = 0
+          Top = 10
+          Width = 607
+          Height = 312
+          Margins.Left = 0
+          Margins.Top = 10
           Margins.Right = 10
-          Margins.Bottom = 10
+          Margins.Bottom = 0
           Align = alClient
-          Caption = 'PA-Bemerkung'
+          DataSource = srcPA
+          PanelBorder = gbNone
+          PanelHeight = 104
+          PanelWidth = 590
           TabOrder = 0
-          object pnPA_Bottom: TJvPanel
+          SelectedColor = clGradientInactiveCaption
+          ExplicitLeft = 15
+          ExplicitWidth = 570
+          ExplicitHeight = 277
+          object DBMemo2: TDBMemo
             AlignWithMargins = True
-            Left = 12
-            Top = 305
-            Width = 580
-            Height = 30
-            Margins.Left = 10
-            Margins.Right = 10
-            Margins.Bottom = 10
-            Align = alBottom
-            BevelOuter = bvNone
-            TabOrder = 0
-            Visible = False
-            ExplicitLeft = 2
-            ExplicitTop = 315
-            ExplicitWidth = 600
-            object btnBemerkungUebernehmen: TButton
-              AlignWithMargins = True
-              Left = 3
-              Top = 3
-              Width = 574
-              Height = 24
-              Align = alClient
-              Caption = 'btnBemerkungUebernehmen'
-              TabOrder = 0
-              OnClick = btnBemerkungUebernehmenClick
-              ExplicitWidth = 594
-            end
-          end
-          object pnPA_AllClient: TJvPanel
-            AlignWithMargins = True
-            Left = 2
-            Top = 15
-            Width = 600
-            Height = 287
-            Margins.Left = 0
-            Margins.Top = 0
-            Margins.Right = 0
-            Margins.Bottom = 0
+            Left = 3
+            Top = 30
+            Width = 584
+            Height = 71
             Align = alClient
-            BevelOuter = bvNone
+            BorderStyle = bsNone
+            Color = 16383999
+            DataField = 'Text'
+            DataSource = srcPA
+            TabOrder = 0
+            ExplicitWidth = 547
+            ExplicitHeight = 59
+          end
+          object lblPaBemerkung: TDBEdit
+            AlignWithMargins = True
+            Left = 3
+            Top = 3
+            Width = 584
+            Height = 21
+            Align = alTop
+            AutoSelect = False
+            BevelInner = bvLowered
+            BorderStyle = bsNone
+            DataField = 'PA_Label'
+            DataSource = srcPA
+            Font.Charset = DEFAULT_CHARSET
+            Font.Color = clWindowText
+            Font.Height = -16
+            Font.Name = 'MS Sans Serif'
+            Font.Style = [fsBold]
+            ParentColor = True
+            ParentFont = False
+            ReadOnly = True
             TabOrder = 1
-            ExplicitLeft = 118
-            ExplicitWidth = 484
-            ExplicitHeight = 300
-            object DBCtrlGrid1: TDBCtrlGrid
-              AlignWithMargins = True
-              Left = 15
-              Top = 10
-              Width = 570
-              Height = 277
-              Margins.Left = 15
-              Margins.Top = 10
-              Margins.Right = 15
-              Margins.Bottom = 0
-              Align = alClient
-              DataSource = srcPA
-              PanelBorder = gbNone
-              PanelHeight = 92
-              PanelWidth = 553
-              TabOrder = 0
-              ExplicitLeft = 0
-              ExplicitTop = 0
-              ExplicitWidth = 484
-              ExplicitHeight = 450
-              object DBMemo2: TDBMemo
-                AlignWithMargins = True
-                Left = 3
-                Top = 30
-                Width = 547
-                Height = 59
-                Align = alClient
-                BorderStyle = bsNone
-                Color = 16383999
-                DataField = 'Text'
-                DataSource = srcPA
-                TabOrder = 0
-                ExplicitLeft = 0
-                ExplicitTop = 21
-                ExplicitWidth = 467
-                ExplicitHeight = 119
-              end
-              object DBEdit1: TDBEdit
-                AlignWithMargins = True
-                Left = 3
-                Top = 3
-                Width = 547
-                Height = 21
-                Align = alTop
-                AutoSelect = False
-                BevelInner = bvLowered
-                BorderStyle = bsNone
-                DataField = 'PA_Label'
-                DataSource = srcPA
-                Font.Charset = DEFAULT_CHARSET
-                Font.Color = clWindowText
-                Font.Height = -19
-                Font.Name = 'MS Sans Serif'
-                Font.Style = [fsBold]
-                ParentColor = True
-                ParentFont = False
-                ReadOnly = True
-                TabOrder = 1
-                ExplicitLeft = 0
-                ExplicitTop = 0
-                ExplicitWidth = 467
-              end
-            end
+            ExplicitWidth = 547
+          end
+        end
+        object pnPA_Bottom: TJvPanel
+          AlignWithMargins = True
+          Left = 0
+          Top = 325
+          Width = 607
+          Height = 30
+          Margins.Left = 0
+          Margins.Right = 10
+          Margins.Bottom = 5
+          Align = alBottom
+          BevelOuter = bvNone
+          TabOrder = 1
+          Visible = False
+          ExplicitLeft = 10
+          ExplicitTop = 290
+          ExplicitWidth = 580
+          object btnBemerkungUebernehmen: TButton
+            AlignWithMargins = True
+            Left = 0
+            Top = 3
+            Width = 607
+            Height = 24
+            Margins.Left = 0
+            Margins.Right = 0
+            Align = alClient
+            Caption = 'btnBemerkungUebernehmen'
+            TabOrder = 0
+            OnClick = btnBemerkungUebernehmenClick
+            ExplicitLeft = 3
+            ExplicitWidth = 574
           end
         end
       end

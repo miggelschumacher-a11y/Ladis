@@ -277,14 +277,12 @@ type
     mtPAAction: TSmallintField;
     pnPA: TJvPanel;
     mtPAText: TMemoField;
-    GroupBox3: TGroupBox;
     mtPAPI: TLargeintField;
     pnPA_Bottom: TJvPanel;
     btnBemerkungUebernehmen: TButton;
-    pnPA_AllClient: TJvPanel;
     DBCtrlGrid1: TDBCtrlGrid;
     DBMemo2: TDBMemo;
-    DBEdit1: TDBEdit;
+    lblPaBemerkung: TDBEdit;
     mtPAPA_Label: TStringField;
     procedure ErgebnisAnzeigeZeile(i: integer);
     procedure UnterauftragTerminBelegen(j: integer; AnSatz: AnalyseType);
