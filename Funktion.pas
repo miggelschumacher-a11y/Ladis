@@ -3768,8 +3768,9 @@ end;
 
 procedure TMain.ThreadBeenden(aThread : TBasisThread);
 begin
-//  if(aThread.Status = TThreadStatus.thrAngehalten)
-//  then aThread.Priority := TThreadPriority.tpTimeCritical;
+//  if(aThread.Status = TThreadStatus.thrAngehalten) then
+  // Auf höchste Priorität setzen
+  aThread.Priority := TThreadPriority.tpTimeCritical;
   // Thread terminieren
   aThread.Terminate;
   // Der Thread kann im Wartezustand sein.
