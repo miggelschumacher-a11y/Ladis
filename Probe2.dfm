@@ -845,9 +845,6 @@
           PanelWidth = 590
           TabOrder = 0
           SelectedColor = clGradientInactiveCaption
-          ExplicitLeft = 15
-          ExplicitWidth = 570
-          ExplicitHeight = 277
           object DBMemo2: TDBMemo
             AlignWithMargins = True
             Left = 3
@@ -860,8 +857,6 @@
             DataField = 'Text'
             DataSource = srcPA
             TabOrder = 0
-            ExplicitWidth = 547
-            ExplicitHeight = 59
           end
           object lblPaBemerkung: TDBEdit
             AlignWithMargins = True
@@ -884,7 +879,6 @@
             ParentFont = False
             ReadOnly = True
             TabOrder = 1
-            ExplicitWidth = 547
           end
         end
         object pnPA_Bottom: TJvPanel
@@ -900,9 +894,6 @@
           BevelOuter = bvNone
           TabOrder = 1
           Visible = False
-          ExplicitLeft = 10
-          ExplicitTop = 290
-          ExplicitWidth = 580
           object btnBemerkungUebernehmen: TButton
             AlignWithMargins = True
             Left = 0
@@ -915,8 +906,6 @@
             Caption = 'btnBemerkungUebernehmen'
             TabOrder = 0
             OnClick = btnBemerkungUebernehmenClick
-            ExplicitLeft = 3
-            ExplicitWidth = 574
           end
         end
       end

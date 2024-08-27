@@ -8255,7 +8255,7 @@ end;
 procedure TProbeEin.OnPA_ProbenAnalysen(var Msg: TMessage);
 begin
   fCheckCounterPA := 0;
-  DoMemTablePA;
+//  DoMemTablePA;
 end;
 
 procedure TProbeEin.OnPB_DataReceived(var Msg: TMessage);
@@ -8487,7 +8487,7 @@ begin
 
   if PageControl1.ActivePage = TabBemerkung
   then begin
-    DoMemTablePA;
+//    DoMemTablePA;
     mtPAAfterScroll(mtPA);
   end;//if
 end;
@@ -8862,8 +8862,8 @@ begin
         Datumstri(Data.PiDat) + ' !');
     end;
   end
-  else if nr > 0 then
-    FaktuAnlegen(nr, KuNr, Data.PiDat);
+  else if nr > 0
+  then FaktuAnlegen(nr, KuNr, Data.PiDat);
 
   mEvalData := TEvalData.create;
   try
@@ -8888,8 +8888,7 @@ begin
             if Assigned(FUniLabSql) then
             begin
               mPiKey := GetPiKey(PSatz.PiDat, PSatz.PiLfd);
-              FUniLabSql.UpdatePA(FUniLabSql.sucheAuftrag(mPiKey, PSatz.ULfd),
-                PSatz.PaNr);
+              FUniLabSql.UpdatePA(FUniLabSql.sucheAuftrag(mPiKey, PSatz.ULfd),PSatz.PaNr);
             end;
           end
           else
@@ -8903,15 +8902,18 @@ begin
             if Assigned(FUniLabSql) then
             begin
               mPiKey := GetPiKey(PSatz.PiDat, PSatz.PiLfd);
-              FUniLabSql.UpdatePA(FUniLabSql.sucheAuftrag(mPiKey, PSatz.ULfd),
-                PSatz.PaNr);
+              FUniLabSql.UpdatePA(FUniLabSql.sucheAuftrag(mPiKey, PSatz.ULfd),PSatz.PaNr);
             end;
           end;
           ProbenAnalysenListe.SetzePA(fPI64, PSatz.ULfd, nr);
-          TEvalDB.AddPruefsatz(PSatz, mEvalData.PruefListe, TAktion.akKeine,
-            Trim(Strip(Zugriff.Vorname) + ' ' + Strip(Zugriff.Nachname)));
+          TEvalDB.AddPruefsatz(PSatz,
+                               mEvalData.PruefListe,
+                               TAktion.akKeine,
+                               Trim(Strip(Zugriff.Vorname) + ' ' + Strip(Zugriff.Nachname)));
         end;
       end;
+
+    fProbeManager.SpeicherProbenAnalyse(ProbenAnalysenListe);
 
     if (mEvalData.PruefListe.Count > 0) then
     begin
@@ -8921,18 +8923,20 @@ begin
       // und wartet auf die vollständige Abarbeitung der Nachricht.
       // Wichtig, da der Speicher für die Daten sonst evt. zu früh freigegeben wird.
       // Sie unten (mEvalData.Free)
-      SendMessage(Application.MainFormHandle, cOnEvalDB_Call,
-        integer(mEvalData), 0);
+      SendMessage(Application.MainFormHandle,
+                  cOnEvalDB_Call,
+                  integer(mEvalData),
+                  0);
     end; // if
   finally
     mEvalData.Free;
   end;
 
   // SaveProbe(snr,Data);
-  if (Data.Abgeschlossen = 1) then
-    SaveArProbe(snr, Data)
-  else
-    SaveProbe(snr, Data);
+  if (Data.Abgeschlossen = 1)
+  then SaveArProbe(snr, Data)
+  else SaveProbe(snr, Data);
+
   Merk := Data;
   Load;
 end;
@@ -10313,7 +10317,7 @@ begin
     SaveButtonClick(Sender);
     Load;
 
-    DoMemTablePA;
+//    DoMemTablePA;
     mtPA.EnableControls;
     if (fPA_ProbenAnalyseListe.Count > 0) then
     begin
@@ -11595,9 +11599,10 @@ begin
     fProbeManager.InitFromDB(ProbenAnalysenListe, KuSatz.Nummer, fPI64);
     TraceEx('TProbeEin.Run --- fProbeManager.InitFromDB --- End',gTraceNummern);
 
-//    TraceEx('TProbeEin.Run --- fProbeManager.ProbeData.LadeProbenAnalysePI --- Start',gTraceNummern);
+    TraceEx('TProbeEin.Run --- DoMemTablePA --- Start',gTraceNummern);
+    DoMemTablePA;
 //    fProbeManager.ProbeData.LadeProbenAnalysePI(fPI64);
-//    TraceEx('TProbeEin.Run --- fProbeManager.ProbeData.LadeProbenAnalysePI --- End',gTraceNummern);
+    TraceEx('TProbeEin.Run --- DoMemTablePA --- End',gTraceNummern);
 
     // fSyncData.GenehmigungPruefAuftraege(snr,
     // ArchivMj,
@@ -11925,8 +11930,7 @@ begin
     mPiKey := GetPiKey(PSatz.PiDat, PSatz.PiLfd);
     if Assigned(FUniLabSql) then
     begin
-      FUniLabSql.UpdatePA(FUniLabSql.sucheAuftrag(mPiKey, PSatz.ULfd),
-        PSatz.PaNr);
+      FUniLabSql.UpdatePA(FUniLabSql.sucheAuftrag(mPiKey, PSatz.ULfd),PSatz.PaNr);
     end;
 
     mEvalData.Probe.LadisProbe := Data;
