@@ -4,7 +4,7 @@ interface
 
 uses
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs,
-  System.Generics.Collections, System.Generics.Defaults, uBasisList;
+  System.Generics.Collections, System.Generics.Defaults, uBasisList, Typen;
 
 type
   IBasisProbenAnalyse = interface(IInterface)
@@ -227,13 +227,14 @@ type
     procedure SetzeAltPA(aPI: int64; aUlfd, aPA: Integer; aIsSorted: Boolean = false);
     procedure SetzePA(aPI: int64; aUlfd, aPA: Integer; aIsSorted: Boolean = false);
     procedure SetzePIPA_Bemerkung(aPI: int64; aUlfd: Integer; const aBemerkung: string; aIsSorted: Boolean = false);
+    procedure AddProbenAnalyse(const aPI: string; aULfd, aKundeNr: integer; aProbePruefauftrag: TPruefAuftrag);
   end;
 
 
 implementation
 
 uses
-  JclStrings, uAnalyse, Typen, uProbe;
+  JclStrings, uAnalyse, uProbe, uPruefSatz, Calls, Sonstig;
 
 {
 ************************************************************************************************************************************************************************************************************************************************** TProbenAnalyse **************************************************************************************************************************************************************************************************************************************************
@@ -478,6 +479,36 @@ end;
 {
 *********************************************************************************************************************************************************************************************************************************************** TProbenAnalysenListe ***********************************************************************************************************************************************************************************************************************************************
 }
+procedure TProbenAnalysenListe.AddProbenAnalyse(const aPI: string; aULfd, aKundeNr: integer; aProbePruefauftrag: TPruefAuftrag);
+var
+  mPB64: Int64;
+  mPI64: Int64;
+  mAnalyse: AnalyseType;
+  mProbenAnalyse: TProbenAnalyse;
+begin
+  TryStrToInt64(aPI, mPI64);
+  TryStrToInt64(TPruefsatz.StaticGetPB(aProbePruefauftrag.PBDat,
+                                       aProbePruefauftrag.PBLfd),
+                                       mPB64);
+  GetAnalyseart(aProbePruefauftrag.Art,mAnalyse);
+
+  mProbenAnalyse := TProbenAnalyse.create( mPB64,
+                                           '', // aPbVersion
+                                           mPI64,
+                                           IntToStr(aProbePruefauftrag.Art),
+                                           Strip(mAnalyse.Oberbegriff),
+                                           aKundeNr,
+                                           '', // aKundeName
+                                           0, // ADataRowID,
+                                           aULfd,
+                                           aProbePruefauftrag.PaNr,
+                                           boolean(aProbePruefauftrag.Genehmigt),
+                                           ''  // Portal-Notizen
+                                         );
+
+  Add(mProbenAnalyse);
+end;
+
 function TProbenAnalysenListe.FindAltPA(aAltPA: LongWord; aFindList: TProbenAnalysenListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
 var
   mSuch : TProbenAnalyse;
