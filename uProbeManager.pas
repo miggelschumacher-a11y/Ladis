@@ -132,8 +132,8 @@ type
     procedure InitProbenAnalyse(aProbenAnalyseListe: TProbenAnalysenListe; aKundeNr: Integer; aPI: int64); overload;
     procedure InitFromDB(aProbenAnalyseListe: TProbenAnalysenListe; aKundeNr: Integer; aPI: int64);
     procedure InitFromListe(aProbenAnalyseListe, aQuellProbenAnalyseListe: TProbenAnalysenListe; aPI: int64);
-    function isHoneytrace(aPI: int64; aUlfd, aKundeNr, aAnalyseNr: Integer; out aNeuerSatz: Boolean): Boolean;
-    function CheckHoneytrace(aPI: int64; aUlfd, aKundeNr, aAnalyseNr: Integer): Boolean;
+    function isHoneytrace(aPI: int64; aUlfd, aKundeNr, aAnalyseNr, aPA: Integer; const aPA_Bemerkung: string; out aNeuerSatz: Boolean): Boolean;
+    function CheckHoneytrace(aPI: int64; aUlfd, aKundeNr, aAnalyseNr, aPA: Integer; const aPA_Bemerkung: string): Boolean;
     procedure SpeicherProbenAnalyse(aProbenAnalyseListe: TProbenAnalysenListe);
     {{
     Hole PI_PA_Bemerkung aus Tabelle ProbenAnalyse
@@ -435,7 +435,7 @@ begin
   end;
 end;
 
-function TProbeManager.CheckHoneytrace(aPI: int64; aUlfd, aKundeNr, aAnalyseNr: Integer): Boolean;
+function TProbeManager.CheckHoneytrace(aPI: int64; aUlfd, aKundeNr, aAnalyseNr, aPA: Integer; const aPA_Bemerkung: string): Boolean;
 var
   mNeuerSatzDummy: Boolean;
 begin
@@ -443,6 +443,8 @@ begin
                          aUlfd,
                          aKundeNr,
                          aAnalyseNr,
+                         aPA,
+                         aPA_Bemerkung,
                          mNeuerSatzDummy
                          );
 end;
@@ -1297,6 +1299,8 @@ begin
                                                   mProbenAnalysPtr.ULfd,
                                                   aKundeNr,
                                                   mProbenAnalysPtr.AnalyseAsInt,
+                                                  mProbenAnalysPtr.PA,
+                                                  mProbenAnalysPtr.PIPABemerkung,
                                                   mNeuerSatz
                                                   );
       TryStrToInt64(ProbeData.qrProbenAnalyse.FieldByName('PI').AsString, mPI64);
@@ -1368,6 +1372,8 @@ begin
                                                 mProbenAnalysPtr.ULfd,
                                                 aKundeNr,
                                                 mProbenAnalysPtr.AnalyseAsInt,
+                                                mProbenAnalysPtr.PA,
+                                                mProbenAnalysPtr.PIPABemerkung,
                                                 mNeuerSatz
                                                 );
     mRefresh := mRefresh or mNeuerSatz;
@@ -1392,7 +1398,7 @@ begin
   then LadeProbenAnalysen(aPI);
 end;
 
-function TProbeManager.isHoneytrace(aPI: int64; aUlfd, aKundeNr, aAnalyseNr: Integer; out aNeuerSatz: Boolean): Boolean;
+function TProbeManager.isHoneytrace(aPI: int64; aUlfd, aKundeNr, aAnalyseNr, aPA: Integer; const aPA_Bemerkung: string; out aNeuerSatz: Boolean): Boolean;
 begin
   aNeuerSatz := false;
   // Prüfen, ob für den Kunden und der Analyse „Honeytrace“ vorgesehen ist.
@@ -1404,9 +1410,9 @@ begin
   then begin
     ProbeData.IU_ProbenAnalyse(aPI,
                                aULfd,
-                               ProbeData.qrProbenAnalyse.FieldByName('PA').AsInteger,
+                               aPA,
                                result, //Honeytrace laut der vorherigen Prüfung
-                               ProbeData.qrProbenAnalyse.FieldByName('PI_PA_Bemerkung').AsString
+                               aPA_Bemerkung
                                );
     aNeuerSatz := true;
   end
@@ -2434,24 +2440,60 @@ var
   I: Integer;
   mProbenAnalysePtr: TProbenAnalyse;
   mPI_Liste: TStringlist;
+  mBemerkung_Liste: TProbenAnalysenListe;
   mSuchListe: TProbenAnalysenListe;
   mPI64: Int64;
-  j: Integer;
+  j,mIndex: Integer;
 begin
   if (aProbenAnalyseListe.Count <= 0)
   then exit;
 
   mSuchListe:= TProbenAnalysenListe.Create;
   mPI_Liste:= TStringlist.Create;
+  mBemerkung_Liste := TProbenAnalysenListe.Create;
   try
     mPI_Liste.Sorted := true;
     mPI_Liste.Duplicates := TDuplicates.dupIgnore;
 
+    aProbenAnalyseListe.Sort_PA();
     for I := 0 to aProbenAnalyseListe.Count - 1
-    do mPI_Liste.Add(IntToStr(aProbenAnalyseListe[i].PI));
+    do begin
+      mProbenAnalysePtr := TProbenAnalyse(aProbenAnalyseListe[i]);
+
+      if (Trim(mProbenAnalysePtr.PIPABemerkung) <> '')
+      then begin
+        mBemerkung_Liste.Sort_PI_PA;
+        if not mBemerkung_Liste.FindPI_PA(mProbenAnalysePtr.PI,
+                                          mProbenAnalysePtr.PA,
+                                          mSuchListe,
+                                          true (* sorted*) )
+        then mBemerkung_Liste.Add(mProbenAnalysePtr);
+      end;//if
+
+      mPI_Liste.Add(IntToStr(mProbenAnalysePtr.PI));
+    end;//for
+
+    aProbenAnalyseListe.Sort_PI_PA();
+    for I := 0 to mBemerkung_Liste.Count - 1
+    do begin
+      mProbenAnalysePtr := TProbenAnalyse(mBemerkung_Liste[i]);
+      mSuchListe.Clear;
+      if aProbenAnalyseListe.FindPI_PA(mProbenAnalysePtr.PI,
+                                       mProbenAnalysePtr.PA,
+                                       mSuchListe,
+                                       true (* sorted*) )
+      then begin
+        for j := 0 to mSuchListe.Count - 1
+        do begin
+          mIndex := aProbenAnalyseListe.IndexOf(mSuchListe[j]);
+
+          if (mIndex > -1)
+          then aProbenAnalyseListe[mIndex].PIPABemerkung := mProbenAnalysePtr.PIPABemerkung;
+        end;//for
+      end;//if
+    end;//for
 
     aProbenAnalyseListe.SortPI_Ulfd();
-
     for I := 0 to mPI_Liste.Count - 1
     do begin
       TryStrToInt64(mPI_Liste[i],mPI64);
@@ -2485,6 +2527,7 @@ begin
       end;//if
     end;//for
   finally
+    mBemerkung_Liste.Free;
     mPI_Liste.Free;
     mSuchListe.Free;
    end;

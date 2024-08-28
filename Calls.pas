@@ -5204,6 +5204,7 @@ begin
                 for i:=1 to MaxPruefAuftrag
                 do begin
                   if (PiSatz.PruefAuftrag[i].Art>0)
+                  and(PiSatz.PruefAuftrag[i].PaNr = PaNr)
                   then begin
                     aProbenAnlysenListe.SetzePA(mPI64,
                                                 i,

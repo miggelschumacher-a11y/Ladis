@@ -1101,8 +1101,7 @@ begin
 
       if not mOk then
       begin
-        LadisMessage([Format('Es können maximal %d Analysen', [MaxPruefAuftrag]
-          ), 'in die Probe aufgenommen werden!']);
+        LadisMessage([Format('Es können maximal %d Analysen', [MaxPruefAuftrag]), 'in die Probe aufgenommen werden!']);
         exit;
       end; // if
 
@@ -1163,12 +1162,11 @@ begin
       if Match.SuchNummer > 0 then
       begin
         if Assigned(FUniLabSql) and not checkAnalyseCSM(mPI64, Match.SuchNummer)
-        then
-          exit;
+        then exit;
 
         // Benötigt der aktuelle Kunde die Daten im Heristo-Format?
-        if KuSatz.Heristo then
-        begin
+        if KuSatz.Heristo
+        then begin
           // Der aktuelle Kunde benötigt die Daten im Heristo-Format.
           FillChar(mTmpProbe, Sizeof(mTmpProbe), 0);
           // Die aktuellen Analyse-Nummer in die Analyse-Nummer des ersten Prüfauftrages des temporären Probensatzes kopieren
@@ -1200,9 +1198,10 @@ begin
         // Vorläufiger Wert
         // Wird weiter unten nochmal geprüft und evtl. geändert.
         // Siehe "TProbe.StaticEvalLetztenTermin"
-        Data.PruefAuftrag[j].TerminDat := TKalenderData.KalkTermin
-          (AnSatz.Nummer, FHeute, Data.TerminDat,
-          TProbenTermin.StaticErmittleTerminTage(self.getStandardTerminTage));
+        Data.PruefAuftrag[j].TerminDat := TKalenderData.KalkTermin(AnSatz.Nummer,
+                                                                   FHeute,
+                                                                   Data.TerminDat,
+                                                                   TProbenTermin.StaticErmittleTerminTage(self.getStandardTerminTage));
         TProbenTermin.StaticEvalLetztenTermin(Data);
         Data.PruefAuftrag[j].TerminZeit := ZeitVali(IntTerminZeit.Text);
 
@@ -1226,20 +1225,21 @@ begin
         end;
 
         if ArchivMj > 0 then
-        else
-          SaveProbe(snr, Data);
+        else SaveProbe(snr, Data);
+
 
         GetKunde(GetKuNrFuerAuftrag(j, Data), mKuSatz);
         // Fuer den PB-Versand
-        mEvalData.PruefsatzListe.Add(TPruefsatz.create(PrSatz,
-          TAnalyse.create(AnSatz), TKunde.create(mKuSatz)));
+        mEvalData.PruefsatzListe.Add(TPruefsatz.create(PrSatz, TAnalyse.create(AnSatz), TKunde.create(mKuSatz)));
         // Fuer die Prognose
-        if not Assigned(mProbe.KundenListe.FindByKundeNr(mKuSatz.Nummer)) then
-          mProbe.KundenListe.Add(TKunde.create(mKuSatz));
+        if not Assigned(mProbe.KundenListe.FindByKundeNr(mKuSatz.Nummer))
+        then mProbe.KundenListe.Add(TKunde.create(mKuSatz));
         // Methode TEvalDB.AddPruefsatz ist statisch.
         // Sie hängt an die Stringlist im Parameter ein Object, das den Record "PSatz" beinhaltet.
-        TEvalDB.AddPruefsatz(PrSatz, mEvalData.PruefListe, TAktion.akKeine,
-          Trim(Strip(Zugriff.Vorname) + ' ' + Strip(Zugriff.Nachname)));
+        TEvalDB.AddPruefsatz(PrSatz,
+                             mEvalData.PruefListe,
+                             TAktion.akKeine,
+                             Trim(Strip(Zugriff.Vorname) + ' ' + Strip(Zugriff.Nachname)));
 
         mEvalData.Probe.LadisProbe := Data;
         mEvalData.MessageWin := Handle;
@@ -1247,16 +1247,14 @@ begin
         // und wartet auf die vollständige Abarbeitung der Nachricht.
         // Wichtig, da der Speicher für die Daten sonst evt. zu früh freigegeben wird.
         // Sie unten (mEvalData.Free)
-        SendMessage(Application.MainFormHandle, cOnEvalDB_Call,
-          integer(mEvalData), 0);
+        SendMessage(Application.MainFormHandle, cOnEvalDB_Call, integer(mEvalData), 0);
 
         InitProbenAnalysen(mKuSatz);
+//        DoMemTablePA;
         mProbe.LadisProbe := Data;
 
-        if (mProbe.KundenListe.Count > 0) then
-          TPrognose.StaticDoPrognose(mProbe, Zugriff.Nummer, false
-            // false ->  // Ohne Prognose-Protokoll
-            );
+        if (mProbe.KundenListe.Count > 0)
+        then TPrognose.StaticDoPrognose(mProbe, Zugriff.Nummer, false (* false ->  // Ohne Prognose-Protokoll *) );
 
         mx := 0;
         Clear(arr, Sizeof(arr));
@@ -6499,16 +6497,15 @@ begin
     // Proben-Analysen-Liste mit Ladis-Daten füllen
     for i := 1 to MaxPruefAuftrag do
     begin
-      if (Data.PruefAuftrag[i].Art = 0) then
-        continue;
+      if (Data.PruefAuftrag[i].Art = 0)
+      then continue;
 
       AddProbenAnalyse(aKusatz, Data.PruefAuftrag[i], i, ProbenAnalysenListe);
     end; // for
     // Init aus DB in Proben-Analysen-Liste setzen
     fProbeManager.InitFromDB(ProbenAnalysenListe, aKusatz.Nummer, fPI64);
     // Merkliste setzen
-    fProbeManager.InitFromListe(ProbenAnalysenListe,
-      mProbenAnalysenMerkListe, fPI64);
+    fProbeManager.InitFromListe(ProbenAnalysenListe,mProbenAnalysenMerkListe, fPI64);
   finally
     mProbenAnalysenMerkListe.Free;
   end;
@@ -7487,8 +7484,7 @@ begin
         WinSet(gx(
           '5459:Der Abschluss der Probe wird gleichzeitig wieder aufgehoben.'));
 
-      WinSet(gx(
-        '5460:Sollen die neuen Prüfaufträge jetzt eingetragen werden?'));
+      WinSet(gx('5460:Sollen die neuen Prüfaufträge jetzt eingetragen werden?'));
       WinShowIcon(1, 3, Control);
 
       if (Control = 0) then
@@ -7512,8 +7508,7 @@ begin
           mPruefAuftrag := SucheFreienPruefauftrag(Data);
           if not Assigned(mPruefAuftrag) then
           begin
-            LadisMessage([Format('Es können maximal %d Analysen',
-              [MaxPruefAuftrag]), 'in die Probe aufgenommen werden!']);
+            LadisMessage([Format('Es können maximal %d Analysen',[MaxPruefAuftrag]), 'in die Probe aufgenommen werden!']);
             break;
           end;
           //
@@ -7521,22 +7516,22 @@ begin
           mPruefAuftrag^.Art := hProbe.PruefAuftrag[i].Art;
 
           GetAnalyseart(mPruefAuftrag^.Art, hAnSatz);
-          mAnalysartenList.AddObject(IntToStr(mPruefAuftrag^.ULfd),
-            NeueAnalyseZeile(mPruefAuftrag^.Art));
+          mAnalysartenList.AddObject(IntToStr(mPruefAuftrag^.ULfd),NeueAnalyseZeile(mPruefAuftrag^.Art));
 
           // Vorläufiger Wert
           // Wird weiter unten nochmal geprüft und evtl. geändert.
           // Siehe "TProbenTermin.StaticEvalLetztenTermin"
           mPruefAuftrag^.TerminDat := TKalenderData.KalkTermin(hAnSatz.Nummer,
-            FHeute, Data.TerminDat, TProbenTermin.StaticErmittleTerminTage
-            (self.getStandardTerminTage));
+                                                               FHeute,
+                                                               Data.TerminDat,
+                                                               TProbenTermin.StaticErmittleTerminTage(self.getStandardTerminTage));
 
           mPruefAuftrag^.TerminZeit := ZeitVali(IntTerminZeit.Text);
         end; // for
 
-        InitProbenAnalysen(KuSatz);
         TProbenTermin.StaticEvalLetztenTermin(Data);
         SaveButtonClick(Sender); // speichert und legt Prüfdatensätze an
+        InitProbenAnalysen(KuSatz);
         AddAuftraege(mAnalysartenList);
         exit;
       end; // if
@@ -8815,12 +8810,8 @@ begin
   if b then
   begin
     WinClr(gx('2851:Fehler bei mehrfachen Kunden'));
-    WinSet(gx(
-      '2852:Das Setzen einer PA-Nummer funktioniert bei gesplitteten Aufträgen')
-      );
-    WinSet(gx(
-      '2853:nur innerhalb eines Kunden. Einen Bereich für einen Kunden auswählen')
-      );
+    WinSet(gx('2852:Das Setzen einer PA-Nummer funktioniert bei gesplitteten Aufträgen'));
+    WinSet(gx('2853:nur innerhalb eines Kunden. Einen Bereich für einen Kunden auswählen'));
     WinSet(gx('2854:und dann diese Funktion erneut anwählen!'));
     WinShowIcon(0, 2, Control);
     exit;
@@ -8897,6 +8888,7 @@ begin
             end;
           end;
           ProbenAnalysenListe.SetzePA(fPI64, PSatz.ULfd, nr);
+          ProbenAnalysenListe.SetzePIPA_Bemerkung(fPI64, PSatz.ULfd, '');
           TEvalDB.AddPruefsatz(PSatz,
                                mEvalData.PruefListe,
                                TAktion.akKeine,
@@ -8905,6 +8897,7 @@ begin
       end;
 
     fProbeManager.SpeicherProbenAnalyse(ProbenAnalysenListe);
+    DoMemTablePA;
 
     if (mEvalData.PruefListe.Count > 0) then
     begin
