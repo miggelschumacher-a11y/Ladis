@@ -278,7 +278,7 @@ type
       pnPA: TJvPanel;
       mtPAText: TMemoField;
       mtPAPI: TLargeintField;
-      DBCtrlGrid1: TDBCtrlGrid;
+    grdPA: TDBCtrlGrid;
       DBMemo2: TDBMemo;
       lblPaBemerkung: TDBEdit;
       mtPAPA_Label: TStringField;
@@ -8406,6 +8406,11 @@ var
   // s: string;
   // MD 23.01.2012
 begin
+  if PageControl1.ActivePage = TabBemerkung then
+  begin
+    grdPA.Enabled := not mtPA.IsEmpty;
+  end;
+
   if PageControl1.ActivePage = TabErgebnis then
   begin
     SaveButtonClick(nil);
@@ -11116,6 +11121,8 @@ var
   k: integer;
   mKundeInZeile: KundenType;
 begin
+  grdPA.AllowInsert := false;
+  grdPA.AllowDelete := false;
   mtPA.Close;
   mtPA.CreateDataSet;
   mtPA.Open;

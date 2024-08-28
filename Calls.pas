@@ -5405,7 +5405,8 @@ begin
                   s := GetPiKey(PiSatz.PIDat,PiSatz.PILfd);
                   hStl.Text := aGetPA_BemerkungFn(s,PaNr);
               //    GetStlFromBuffer(PiSatz.PaBemerkung,Sizeof(PiSatz.PaBemerkung),hStl);
-                  if hStl.Count>0
+//                  if hStl.Count>0
+                  if (Trim(hStl.Text) <> '')
                     then
                       begin
                         if PrintNr+hStl.Count>68

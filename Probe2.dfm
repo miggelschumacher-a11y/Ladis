@@ -829,7 +829,7 @@
         Align = alRight
         BevelOuter = bvNone
         TabOrder = 3
-        object DBCtrlGrid1: TDBCtrlGrid
+        object grdPA: TDBCtrlGrid
           AlignWithMargins = True
           Left = 0
           Top = 10

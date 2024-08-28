@@ -183,7 +183,7 @@ begin
                                               GetPIPA_Bemerkung,
                                               nil, // TSaveProbenAnalysenListe
                                               nil, // TProbenAnalysenListe
-                                              nil // TFuelleProbenAnalyseByDB
+                                              nil // THoleProbenAnalysePA_BemerkungDB
                                               )   // nur alte
                 else DruckeProbenPruefauftrag(FaSatz.PaNr,
                                               FaSatz.KuNr,3,
@@ -193,7 +193,7 @@ begin
                                               GetPIPA_Bemerkung,
                                               nil, // TSaveProbenAnalysenListe
                                               nil, // TProbenAnalysenListe
-                                              nil // TFuelleProbenAnalyseByDB
+                                              nil // THoleProbenAnalysePA_BemerkungDB
                                               );  // auch neue hinzufügen
                Drucker.Print;
               end;
