@@ -10288,7 +10288,6 @@ begin
                                         fProbeManager.GetPIPA_Bemerkung,
                                         fProbeManager.SpeicherProbenAnalyse, // TSaveProbenAnalysenListe
                                         ProbenAnalysenListe
-
                                         ) // nur alte
           else DruckeProbenPruefauftrag(FaSatz.PaNr,
                                         FaSatz.KuNr,
