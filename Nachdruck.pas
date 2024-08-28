@@ -179,7 +179,7 @@ begin
                                               FaSatz.
                                               PADat,
                                               Drucker,
-                                              nil,
+                                              nil, // TDoPA_BemerkungPrc
                                               GetPIPA_Bemerkung,
                                               nil, // TSaveProbenAnalysenListe
                                               nil // TProbenAnalysenListe
@@ -188,7 +188,7 @@ begin
                                               FaSatz.KuNr,3,
                                               FaSatz.PADat,
                                               Drucker,
-                                              nil,
+                                              nil, // TDoPA_BemerkungPrc
                                               GetPIPA_Bemerkung,
                                               nil, // TSaveProbenAnalysenListe
                                               nil // TProbenAnalysenListe

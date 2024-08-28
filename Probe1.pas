@@ -3016,7 +3016,7 @@ begin
                                                     2,
                                                     Data.PiDat,
                                                     Drucker,
-                                                    nil,
+                                                    nil,// TDoPA_BemerkungPrc
                                                     GetPIPA_Bemerkung,
                                                     nil, // TSaveProbenAnalysenListe
                                                     nil // TProbenAnalysenListe
@@ -3026,7 +3026,7 @@ begin
                                                     3,
                                                     Data.PiDat,
                                                     Drucker,
-                                                    nil,
+                                                    nil,// TDoPA_BemerkungPrc
                                                     GetPIPA_Bemerkung,
                                                     nil, // TSaveProbenAnalysenListe
                                                     nil // TProbenAnalysenListe

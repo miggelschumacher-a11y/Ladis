@@ -1234,7 +1234,7 @@ begin
                                                     2,
                                                     Data.
                                                     PiDat,Drucker,
-                                                    nil,
+                                                    nil, // TDoPA_BemerkungPrc
                                                     function(const aPI: string; aPA: integer): string
                                                     begin
                                                       result := TProbeManager.StaticGetPIPA_Bemerkung(aPI,aPA);
@@ -1247,7 +1247,7 @@ begin
                                                     3,
                                                     Data.PiDat,
                                                     Drucker,
-                                                    nil,
+                                                    nil,  // TDoPA_BemerkungPrc
                                                     function(const aPI: string; aPA: integer): string
                                                     begin
                                                       result := TProbeManager.StaticGetPIPA_Bemerkung(aPI,aPA);
