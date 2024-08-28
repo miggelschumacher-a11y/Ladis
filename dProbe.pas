@@ -1406,6 +1406,7 @@ begin
     mSql.Add(',Honeytrace');
     mSql.Add(',PA');
     mSql.Add(',PI_PA_Bemerkung');
+    mSql.Add(',AngelegtAm');
     mSql.Add('FROM ProbenAnalyse');
     result := mSql.Text;
   finally
@@ -1826,6 +1827,9 @@ end;
 
 
 end.
+
+
+
 
 
 

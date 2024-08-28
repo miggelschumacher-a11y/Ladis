@@ -3017,7 +3017,9 @@ begin
                                                     Data.PiDat,
                                                     Drucker,
                                                     nil,
-                                                    GetPIPA_Bemerkung
+                                                    GetPIPA_Bemerkung,
+                                                    nil, // TSaveProbenAnalysenListe
+                                                    nil // TProbenAnalysenListe
                                                     )   // nur alte
                       else DruckeProbenPruefauftrag(FaSatz.PaNr,
                                                     KuNr,
@@ -3025,7 +3027,9 @@ begin
                                                     Data.PiDat,
                                                     Drucker,
                                                     nil,
-                                                    GetPIPA_Bemerkung
+                                                    GetPIPA_Bemerkung,
+                                                    nil, // TSaveProbenAnalysenListe
+                                                    nil // TProbenAnalysenListe
                                                     );  // auch neue hinzufügen
                     if sn<>Drucker.PrintPagenr
                       then j:=j+1;   // nur zählen, falls gedruckt

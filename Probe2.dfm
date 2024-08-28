@@ -811,6 +811,7 @@
         Top = 128
         Width = 468
         Height = 121
+        Enabled = False
         MaxLength = 200
         TabOrder = 2
         OnKeyDown = MerkeKeyDown
@@ -1635,10 +1636,10 @@
   end
   object mtPA: TClientDataSet
     Aggregates = <>
+    IndexFieldNames = 'PA'
     Params = <>
     BeforeInsert = mtPABeforeInsert
     AfterScroll = mtPAAfterScroll
-    OnCalcFields = mtPACalcFields
     OnNewRecord = mtPANewRecord
     Left = 696
     Top = 232
@@ -1656,10 +1657,9 @@
       FieldName = 'PI'
     end
     object mtPAPA_Label: TStringField
-      FieldKind = fkCalculated
+      DisplayWidth = 200
       FieldName = 'PA_Label'
-      Size = 15
-      Calculated = True
+      Size = 200
     end
   end
   object srcPA: TJvDataSource

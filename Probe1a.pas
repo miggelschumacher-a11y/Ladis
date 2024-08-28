@@ -1238,7 +1238,10 @@ begin
                                                     function(const aPI: string; aPA: integer): string
                                                     begin
                                                       result := TProbeManager.StaticGetPIPA_Bemerkung(aPI,aPA);
-                                                    end)   // nur alte
+                                                    end,
+                                                    nil, // TSaveProbenAnalysenListe
+                                                    nil // TProbenAnalysenListe
+                                                    )   // nur alte
                       else DruckeProbenPruefauftrag(FaSatz.PaNr,
                                                     KuNr,
                                                     3,
@@ -1248,7 +1251,10 @@ begin
                                                     function(const aPI: string; aPA: integer): string
                                                     begin
                                                       result := TProbeManager.StaticGetPIPA_Bemerkung(aPI,aPA);
-                                                    end);  // auch neue hinzufügen
+                                                    end,
+                                                    nil, // TSaveProbenAnalysenListe
+                                                    nil // TProbenAnalysenListe
+                                                    );  // auch neue hinzufügen
                   end;
             end;
       end;

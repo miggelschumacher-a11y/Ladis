@@ -180,14 +180,18 @@ begin
                                               PADat,
                                               Drucker,
                                               nil,
-                                              GetPIPA_Bemerkung
+                                              GetPIPA_Bemerkung,
+                                              nil, // TSaveProbenAnalysenListe
+                                              nil // TProbenAnalysenListe
                                               )   // nur alte
                 else DruckeProbenPruefauftrag(FaSatz.PaNr,
                                               FaSatz.KuNr,3,
                                               FaSatz.PADat,
                                               Drucker,
                                               nil,
-                                              GetPIPA_Bemerkung
+                                              GetPIPA_Bemerkung,
+                                              nil, // TSaveProbenAnalysenListe
+                                              nil // TProbenAnalysenListe
                                               );  // auch neue hinzufügen
                Drucker.Print;
               end;

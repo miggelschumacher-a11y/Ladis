@@ -99,198 +99,197 @@ uses
 
 type
   TProbeEin = class(TForm)
-    StatusZeile: TStatusBar;
-    OkButton: TButton;
-    ErrButton: TButton;
-    SaveButton: TButton;
-    NameLabel0: TLabel;
-    DatumLabel: TLabel;
-    Label2: TLabel;
-    Label3: TLabel;
-    Produkt: TEdit;
-    Charge1: TEdit;
-    WeitereProbeButton: TButton;
-    PruefDatenButton: TButton;
-    PiProbenbegleitschein1: TButton;
-    Label15: TLabel;
-    Label16: TLabel;
-    Charge2: TEdit;
-    PiPruefauftragButton: TButton;
-    AbschlussLabel: TLabel;
-    ErgebnisPopup: TPopupMenu;
-    Ergebniseingeben1: TMenuItem;
-    Korrekturseiteanlegen1: TMenuItem;
-    PANummerndern1: TMenuItem;
-    PBdrucken1: TMenuItem;
-    AnalyseHinzu1: TMenuItem;
-    AnalyseWeg1: TMenuItem;
-    Infoanzeigen1: TMenuItem;
-    Aktualisieren1: TMenuItem;
-    Abschliessen1: TMenuItem;
-    NameLabel1: TLabel;
-    NameLabel2: TLabel;
-    Kundezuordnen1: TMenuItem;
-    KuAuftragNrndern1: TMenuItem;
-    KundePopup: TPopupMenu;
-    KundeAendern1: TMenuItem;
-    Kundenstammdaten1: TMenuItem;
-    KundenAuftragNummer1: TMenuItem;
-    dieseKuAuftrNrkopieren1: TMenuItem;
-    KundenAuftragsnummer1: TMenuItem;
-    Nachuntersuchungzuordnen1: TMenuItem;
-    WennDannEintragNr1: TMenuItem;
-    EtikettDruckenButton: TButton;
-    WeitereSerieButton: TButton;
-    weitereAenderungen1: TMenuItem;
-    SchwermetalleEintragen1: TMenuItem;
-    Auftragsbestaetigung: TMenuItem;
-    AuftragsbestaetigungPDF: TMenuItem;
-    LeftButton: TSpeedButton;
-    RightButton: TSpeedButton;
-    StrukturLabel: TLabel;
-    ErfassKuerzel: TEdit;
-    mehrereAnalysenhinzufgen1: TMenuItem;
-    PBNummeraufNullsetzen1: TMenuItem;
-    Auftragbesttigungaltdrucken1: TMenuItem;
-    AuftragsbesttigungaltalsPDF1: TMenuItem;
-    PANummerabschlieen1: TMenuItem;
-    Termindatumsetzen1: TMenuItem;
-    PAabschlAB: TButton;
-    PBaufanderenKundendrucken1: TMenuItem;
-    PageControl1: TPageControl;
-    TabEingang: TTabSheet;
-    Label5: TLabel;
-    Label6: TLabel;
-    Label7: TLabel;
-    Label8: TLabel;
-    Label9: TLabel;
-    Label1: TLabel;
-    LagerInfo1: TLabel;
-    Label13: TLabel;
-    Label11: TLabel;
-    Label30: TLabel;
-    Label28: TLabel;
-    Label24: TLabel;
-    Label25: TLabel;
-    Label26: TLabel;
-    Label19: TLabel;
-    Label10: TLabel;
-    LagerInfo2: TLabel;
-    Label12: TLabel;
-    Label17: TLabel;
-    EingangAm: TEdit;
-    EingangPer: TComboBox;
-    Verpackung: TComboBox;
-    Anzahl: TEdit;
-    Sichtpruefung: TEdit;
-    Probenentnahme: TEdit;
-    Vereinbarungen1: TButton;
-    Sicherung: TComboBox;
-    Herkunftsland: TComboBox;
-    Lagerraum: TComboBox;
-    Temperatur: TEdit;
-    IntFirma: TEdit;
-    IntLand: TComboBox;
-    IntTerminDatum: TEdit;
-    IntTerminZeit: TEdit;
-    Siegelnummer: TEdit;
-    ProbLagerZeit: TEdit;
-    TabNachuntersuchung: TTabSheet;
-    Label4: TLabel;
-    Vereinbarungen2: TButton;
-    NuGrid: TStringGrid;
-    TabWennDann: TTabSheet;
-    Label21: TLabel;
-    WdAktivierenButton: TButton;
-    WdGrid: TStringGrid;
-    TabBemerkung: TTabSheet;
-    Label14: TLabel;
-    Label29: TLabel;
-    Label27: TLabel;
-    InfoMemo: TMemo;
-    IntAenderGrund: TEdit;
-    PaBemerkung: TMemo;
-    TabErgebnis: TTabSheet;
-    ErgLabel: TLabel;
-    ErgebnisGrid: TStringGrid;
-    PbDruckButton: TButton;
-    PdfDruckButton: TButton;
-    ErgebnisEingabeButton: TButton;
-    NeuPanrButton: TButton;
-    AlleButton: TButton;
-    PbPdfDruckButton: TButton;
-    btneMail: TButton;
-    SBErzeugenButton: TButton;
-    SBDruckenButton: TButton;
-    SBPDFButton: TButton;
-    SBBeurteilungButton: TButton;
-    pnlPGS: TPanel;
-    pnlPA: TPanel;
-    pnlLabel: TPanel;
-    AlleProbenbegleitscheineeinesPA1: TMenuItem;
-    btnPGSfPA: TButton;
-    cbOnHold: TCheckBox;
-    cbNachmuster: TCheckBox;
-    TxtNrLabelDruck: TEdit;
-    btnBemerkung: TButton;
-    btnMibiProbenbegl: TButton;
-    cbTatManuell: TCheckBox;
-    lblTatManuell: TLabel;
-    lblKeinPBDruck: TLabel;
-    MibiRefDatum: TEdit;
-    Zusatz1XMLKunde: TMenuItem;
-    btnCSM: TButton;
-    chbSprachePB: TCheckListBox;
-    btnWieKunde: TButton;
-    GroupBox1: TGroupBox;
-    mnPollenanalyse: TMenuItem;
-    mnPollenanalysesetzen: TMenuItem;
-    Pollenanalyseansehen2: TMenuItem;
-    Button1: TButton;
-    PollenanalysenPruefen: TMenuItem;
-    Label18: TLabel;
-    mnKorrektur: TMenuItem;
-    frxReport1: TfrxReport;
-    frxDBDataset1: TfrxDBDataset;
-    dsEtikett: TClientDataSet;
-    frxBarCodeObject1: TfrxBarCodeObject;
-    dsEtikettBarcode: TStringField;
-    dsEtikettBelegNrKurz: TStringField;
-    dsEtikettTyp: TStringField;
-    dsEtikettJahr: TIntegerField;
-    dsEtikettMonat: TIntegerField;
-    dsEtikettKunde: TStringField;
-    GroupBox2: TGroupBox;
-    Charge3: TEdit;
-    btnEtikettLokal: TButton;
-    chbAutoXML1: TCheckBox;
-    chbAutoXML2: TCheckBox;
-    chbAutoXML3: TCheckBox;
-    cmbBarCode: TJvComboBox;
-    Label20: TLabel;
-    popHoneytrace: TPopupMenu;
-    HoneytraceDatenerzeugen1: TMenuItem;
-    KeineHoneytraceDatenerzeugen1: TMenuItem;
-    mtPA: TClientDataSet;
-    srcPA: TJvDataSource;
-    mtPAPA: TIntegerField;
-    mtPAAction: TSmallintField;
-    pnPA: TJvPanel;
-    mtPAText: TMemoField;
-    mtPAPI: TLargeintField;
-    pnPA_Bottom: TJvPanel;
-    btnBemerkungUebernehmen: TButton;
-    DBCtrlGrid1: TDBCtrlGrid;
-    DBMemo2: TDBMemo;
-    lblPaBemerkung: TDBEdit;
-    mtPAPA_Label: TStringField;
+      StatusZeile: TStatusBar;
+      OkButton: TButton;
+      ErrButton: TButton;
+      SaveButton: TButton;
+      NameLabel0: TLabel;
+      DatumLabel: TLabel;
+      Label2: TLabel;
+      Label3: TLabel;
+      Produkt: TEdit;
+      Charge1: TEdit;
+      WeitereProbeButton: TButton;
+      PruefDatenButton: TButton;
+      PiProbenbegleitschein1: TButton;
+      Label15: TLabel;
+      Label16: TLabel;
+      Charge2: TEdit;
+      PiPruefauftragButton: TButton;
+      AbschlussLabel: TLabel;
+      ErgebnisPopup: TPopupMenu;
+      Ergebniseingeben1: TMenuItem;
+      Korrekturseiteanlegen1: TMenuItem;
+      PANummerndern1: TMenuItem;
+      PBdrucken1: TMenuItem;
+      AnalyseHinzu1: TMenuItem;
+      AnalyseWeg1: TMenuItem;
+      Infoanzeigen1: TMenuItem;
+      Aktualisieren1: TMenuItem;
+      Abschliessen1: TMenuItem;
+      NameLabel1: TLabel;
+      NameLabel2: TLabel;
+      Kundezuordnen1: TMenuItem;
+      KuAuftragNrndern1: TMenuItem;
+      KundePopup: TPopupMenu;
+      KundeAendern1: TMenuItem;
+      Kundenstammdaten1: TMenuItem;
+      KundenAuftragNummer1: TMenuItem;
+      dieseKuAuftrNrkopieren1: TMenuItem;
+      KundenAuftragsnummer1: TMenuItem;
+      Nachuntersuchungzuordnen1: TMenuItem;
+      WennDannEintragNr1: TMenuItem;
+      EtikettDruckenButton: TButton;
+      WeitereSerieButton: TButton;
+      weitereAenderungen1: TMenuItem;
+      SchwermetalleEintragen1: TMenuItem;
+      Auftragsbestaetigung: TMenuItem;
+      AuftragsbestaetigungPDF: TMenuItem;
+      LeftButton: TSpeedButton;
+      RightButton: TSpeedButton;
+      StrukturLabel: TLabel;
+      ErfassKuerzel: TEdit;
+      mehrereAnalysenhinzufgen1: TMenuItem;
+      PBNummeraufNullsetzen1: TMenuItem;
+      Auftragbesttigungaltdrucken1: TMenuItem;
+      AuftragsbesttigungaltalsPDF1: TMenuItem;
+      PANummerabschlieen1: TMenuItem;
+      Termindatumsetzen1: TMenuItem;
+      PAabschlAB: TButton;
+      PBaufanderenKundendrucken1: TMenuItem;
+      PageControl1: TPageControl;
+      TabEingang: TTabSheet;
+      Label5: TLabel;
+      Label6: TLabel;
+      Label7: TLabel;
+      Label8: TLabel;
+      Label9: TLabel;
+      Label1: TLabel;
+      LagerInfo1: TLabel;
+      Label13: TLabel;
+      Label11: TLabel;
+      Label30: TLabel;
+      Label28: TLabel;
+      Label24: TLabel;
+      Label25: TLabel;
+      Label26: TLabel;
+      Label19: TLabel;
+      Label10: TLabel;
+      LagerInfo2: TLabel;
+      Label12: TLabel;
+      Label17: TLabel;
+      EingangAm: TEdit;
+      EingangPer: TComboBox;
+      Verpackung: TComboBox;
+      Anzahl: TEdit;
+      Sichtpruefung: TEdit;
+      Probenentnahme: TEdit;
+      Vereinbarungen1: TButton;
+      Sicherung: TComboBox;
+      Herkunftsland: TComboBox;
+      Lagerraum: TComboBox;
+      Temperatur: TEdit;
+      IntFirma: TEdit;
+      IntLand: TComboBox;
+      IntTerminDatum: TEdit;
+      IntTerminZeit: TEdit;
+      Siegelnummer: TEdit;
+      ProbLagerZeit: TEdit;
+      TabNachuntersuchung: TTabSheet;
+      Label4: TLabel;
+      Vereinbarungen2: TButton;
+      NuGrid: TStringGrid;
+      TabWennDann: TTabSheet;
+      Label21: TLabel;
+      WdAktivierenButton: TButton;
+      WdGrid: TStringGrid;
+      TabBemerkung: TTabSheet;
+      Label14: TLabel;
+      Label29: TLabel;
+      Label27: TLabel;
+      InfoMemo: TMemo;
+      IntAenderGrund: TEdit;
+      PaBemerkung: TMemo;
+      TabErgebnis: TTabSheet;
+      ErgLabel: TLabel;
+      ErgebnisGrid: TStringGrid;
+      PbDruckButton: TButton;
+      PdfDruckButton: TButton;
+      ErgebnisEingabeButton: TButton;
+      NeuPanrButton: TButton;
+      AlleButton: TButton;
+      PbPdfDruckButton: TButton;
+      btneMail: TButton;
+      SBErzeugenButton: TButton;
+      SBDruckenButton: TButton;
+      SBPDFButton: TButton;
+      SBBeurteilungButton: TButton;
+      pnlPGS: TPanel;
+      pnlPA: TPanel;
+      pnlLabel: TPanel;
+      AlleProbenbegleitscheineeinesPA1: TMenuItem;
+      btnPGSfPA: TButton;
+      cbOnHold: TCheckBox;
+      cbNachmuster: TCheckBox;
+      TxtNrLabelDruck: TEdit;
+      btnBemerkung: TButton;
+      btnMibiProbenbegl: TButton;
+      cbTatManuell: TCheckBox;
+      lblTatManuell: TLabel;
+      lblKeinPBDruck: TLabel;
+      MibiRefDatum: TEdit;
+      Zusatz1XMLKunde: TMenuItem;
+      btnCSM: TButton;
+      chbSprachePB: TCheckListBox;
+      btnWieKunde: TButton;
+      GroupBox1: TGroupBox;
+      mnPollenanalyse: TMenuItem;
+      mnPollenanalysesetzen: TMenuItem;
+      Pollenanalyseansehen2: TMenuItem;
+      Button1: TButton;
+      PollenanalysenPruefen: TMenuItem;
+      Label18: TLabel;
+      mnKorrektur: TMenuItem;
+      frxReport1: TfrxReport;
+      frxDBDataset1: TfrxDBDataset;
+      dsEtikett: TClientDataSet;
+      frxBarCodeObject1: TfrxBarCodeObject;
+      dsEtikettBarcode: TStringField;
+      dsEtikettBelegNrKurz: TStringField;
+      dsEtikettTyp: TStringField;
+      dsEtikettJahr: TIntegerField;
+      dsEtikettMonat: TIntegerField;
+      dsEtikettKunde: TStringField;
+      GroupBox2: TGroupBox;
+      Charge3: TEdit;
+      btnEtikettLokal: TButton;
+      chbAutoXML1: TCheckBox;
+      chbAutoXML2: TCheckBox;
+      chbAutoXML3: TCheckBox;
+      cmbBarCode: TJvComboBox;
+      Label20: TLabel;
+      popHoneytrace: TPopupMenu;
+      HoneytraceDatenerzeugen1: TMenuItem;
+      KeineHoneytraceDatenerzeugen1: TMenuItem;
+      mtPA: TClientDataSet;
+      srcPA: TJvDataSource;
+      mtPAPA: TIntegerField;
+      mtPAAction: TSmallintField;
+      pnPA: TJvPanel;
+      mtPAText: TMemoField;
+      mtPAPI: TLargeintField;
+      pnPA_Bottom: TJvPanel;
+      btnBemerkungUebernehmen: TButton;
+      DBCtrlGrid1: TDBCtrlGrid;
+      DBMemo2: TDBMemo;
+      lblPaBemerkung: TDBEdit;
+      mtPAPA_Label: TStringField;
     procedure ErgebnisAnzeigeZeile(i: integer);
     procedure UnterauftragTerminBelegen(j: integer; AnSatz: AnalyseType);
     procedure Load;
     procedure Einpacken(MitAnlegen: boolean);
-    function StrukturAuswahl: integer;
-    procedure FixListeAbfrage(WerteDatei: integer; var AnSatz: AnalyseType;
-      var PSatz: ProbenType; ULfd: integer);
+    function StrukturAuswahl: Integer;
+    procedure FixListeAbfrage(WerteDatei: integer; var AnSatz: AnalyseType; var PSatz: ProbenType; ULfd: integer);
     procedure PaNrVergeben(var PaStl: TStringlist);
     procedure Run(Pnr: integer; Dat: TTag; LfdNr: integer; am: TMonatJahr;aProbenBegleitscheinScanned: boolean);
     procedure Fertig(Sender: TObject);
@@ -332,8 +331,7 @@ type
     procedure KuAuftragNrndern1Click(Sender: TObject);
     procedure KundeAendern1Click(Sender: TObject);
     procedure Kundenstammdaten1Click(Sender: TObject);
-    procedure NameLabel0ContextPopup(Sender: TObject; MousePos: TPoint;
-      var Handled: boolean);
+    procedure NameLabel0ContextPopup(Sender: TObject; MousePos: TPoint; var Handled: boolean);
     procedure dieseKuAuftrNrkopieren1Click(Sender: TObject);
     procedure KundenAuftragsnummer1Click(Sender: TObject);
     procedure NuAm1DblClick(Sender: TObject);
@@ -345,17 +343,14 @@ type
     procedure LagerraumChange(Sender: TObject);
     procedure IntTerminDatumExit(Sender: TObject);
     procedure weitereAenderungen1Click(Sender: TObject);
-    procedure ErgebnisGridDrawCell(Sender: TObject; ACol, ARow: integer;
-      Rect: TRect; State: TGridDrawState);
+    procedure ErgebnisGridDrawCell(Sender: TObject; ACol, ARow: integer; Rect: TRect; State: TGridDrawState);
     procedure SchwermetalleEintragen1Click(Sender: TObject);
-    procedure WdGridSelectCell(Sender: TObject; ACol, ARow: integer;
-      var CanSelect: boolean);
+    procedure WdGridSelectCell(Sender: TObject; ACol, ARow: integer; var CanSelect: boolean);
     procedure AuftragsbestaetigungClick_Alt(Sender: TObject);
     procedure AuftragsbestaetigungClick(Sender: TObject);
     procedure AuftragsbestaetigungPDFStill(Sender: TObject);
     procedure SorteDblClick(Sender: TObject);
-    procedure ErgebnisGridContextPopup(Sender: TObject; MousePos: TPoint;
-      var Handled: boolean);
+    procedure ErgebnisGridContextPopup(Sender: TObject; MousePos: TPoint; var Handled: boolean);
     procedure RightButtonClick(Sender: TObject);
     procedure StrukturLabelDblClick(Sender: TObject);
     procedure NuGridDblClick(Sender: TObject);
@@ -367,8 +362,7 @@ type
     procedure btneMailClick(Sender: TObject);
     procedure SBErzeugenButtonClick(Sender: TObject);
     procedure SBDruckenButtonClick(Sender: TObject);
-    procedure ErgebnisGridSelectCell(Sender: TObject; ACol, ARow: integer;
-      var CanSelect: boolean);
+    procedure ErgebnisGridSelectCell(Sender: TObject; ACol, ARow: integer; var CanSelect: boolean);
     procedure ErgebnisGridClick(Sender: TObject);
     procedure SBBeurteilungButtonClick(Sender: TObject);
     procedure AlleProbenbegleitscheineeinesPA1Click(Sender: TObject);
@@ -382,8 +376,7 @@ type
     procedure btnWieKundeClick(Sender: TObject);
     procedure chbSprachePBClick(Sender: TObject);
     procedure GroupBox1Exit(Sender: TObject);
-    procedure ErgebnisGridMouseMove(Sender: TObject; Shift: TShiftState;
-      X, Y: integer);
+    procedure ErgebnisGridMouseMove(Sender: TObject; Shift: TShiftState; X, Y: integer);
     procedure Pollenanalysesetzen1Click(Sender: TObject);
     procedure Pollenanalyseansehen1Click(Sender: TObject);
     procedure PollenanalysenPruefenClick(Sender: TObject);
@@ -394,8 +387,7 @@ type
     procedure PBaufanderenKundendrucken1Click(Sender: TObject);
     procedure EtikettDruckenButtonClick(Sender: TObject);
     procedure btnEtikettLokalClick(Sender: TObject);
-    function FindPoaMeldeTyp(aMeldungTyp: TPollenanalyseSuchResult;
-      aMeldungenPOA: array of TPollenanalyseSuchResult): boolean;
+    function FindPoaMeldeTyp(aMeldungTyp: TPollenanalyseSuchResult; aMeldungenPOA: array of TPollenanalyseSuchResult): Boolean;
     procedure FormDestroy(Sender: TObject);
     procedure cmbBarCodeExit(Sender: TObject);
     procedure KeineHoneytraceDatenerzeugen1Click(Sender: TObject);
@@ -406,111 +398,102 @@ type
     procedure mtPANewRecord(DataSet: TDataSet);
     procedure mtPAAfterScroll(DataSet: TDataSet);
     procedure btnBemerkungUebernehmenClick(Sender: TObject);
-    procedure mtPACalcFields(DataSet: TDataSet);
   private
-    fPI64: Int64;
-    FHeute: TTag;
-    FOhneFrageLoeschen: boolean;
-    FShowPDF: TShowPDF;
-    FOrgText: string;
-    FPI_XML_Data: TPI_XML_Data;
-    F_PB_PruefenInXML: TStringlist;
-    F_Heristo: THeristoData;
-    fKundenToExcelPB: TStringlist;
-    fKundenToCsvPB: TStringListEx;
-    fKundenToPolleCsv: TStringListEx;
-    fOrgProbenSatz: ProbenType;
-    fPruefSatzNr: integer;
-    fPruefSatz: PruefType;
-    fKorrekturVermerkt: boolean;
-    fKorrektur: TKorrektur;
-    fC13data: TC13data;
-    fNMRdata: TNMR_Data;
-    fBarCodeID: integer;
-    fCheckCounterPA: integer;
-    fGreenFlag: TPngImage;
-  const
-    cGridErgebnis_LfdNr = 0;
-    cGridErgebnis_AnalyseArt = cGridErgebnis_LfdNr + 1;
-    cGridErgebnis_Oberbegriff = cGridErgebnis_AnalyseArt + 1;
-    cGridErgebnis_Status = cGridErgebnis_Oberbegriff + 1;
-    cGridErgebnis_PruefErgebnis = cGridErgebnis_Status + 1;
-    cGridErgebnis_Genehmigt = cGridErgebnis_PruefErgebnis + 1;
-    cGridErgebnis_Termin = cGridErgebnis_Genehmigt + 1;
-    cGridErgebnis_ABSent = cGridErgebnis_Termin + 1;
-    cGridErgebnis_PaNr = cGridErgebnis_ABSent + 1;
-    cGridErgebnis_FuerKunde = cGridErgebnis_PaNr + 1;
-    cGridErgebnis_KundenAuftrag = cGridErgebnis_FuerKunde + 1;
-    cGridErgebnis_StandardText = cGridErgebnis_KundenAuftrag + 1;
-    cGridErgebnis_PbKorrNr = cGridErgebnis_StandardText + 1;
-    cGridErgebnis_NachuntersuchNr = cGridErgebnis_PbKorrNr + 1;
-    cGridErgebnis_WennDannTabNr = cGridErgebnis_NachuntersuchNr + 1;
-    cGridErgebnis_POA = cGridErgebnis_WennDannTabNr + 1;
-    cGridErgebnis_ZusatzPB4KundNr = cGridErgebnis_POA + 1;
-    cGridErgebnis_KuSatzZusatz1 = cGridErgebnis_ZusatzPB4KundNr + 1;
-    cGridErgebnis_Wirkstoffe = cGridErgebnis_KuSatzZusatz1 + 1;
-    cGridErgebnis_Honeytrace = cGridErgebnis_Wirkstoffe + 1;
-    cGridErgebnis_MaxSpalten = cGridErgebnis_Honeytrace + 1;
-
-  var
-    NetJobNr: byte;
-    MaxIn: integer;
-    InArr: InArrType;
-    snr: integer;
-    MerkHint: TNotifyEvent;
-    CheckOnActivate: boolean;
-    AktPnr: integer;
-    AktDat: TTag;
-    AktLfd: integer;
-    ArchivMj: TMonatJahr;
-    MerkListboxNummern: TStringlist;
-    MerkListboxUnterauftrag: TStringlist;
-    LagerraumStl: TStringlist;
-    Merk: ProbenType;
-    Data: ProbenType;
-    KuSatz: KundenType;
-    MitNebenfenster: boolean;
-    PopUpKunr: integer;
-    BelegeSorteNeu: boolean;
-    MarkedPAs: array [1 .. MaxPruefAuftrag] of byte;
-    MerkUnterauftrag: array [1 .. MaxPruefAuftrag] of byte;
-    ErgebnisGridCl: boolean;
-    fprpMsgWin: THandle;
-    fprpStapelAbschlussPB: TStapelAbschlussPB;
-    fprpAuftragOhnePi: TfAuftragOhnePi;
-    FUniLabSql: TdUniLabSql;
-    fProbenAnalysenListe: TProbenAnalysenListe;
-    fCmpProbenAnalysenListe: TProbenAnalysenListe;
-    fPA_ProbenAnalyseListe: TProbenAnalysePA_Liste;
-    fSyncData: TSyncData;
-    fProbeManager: TProbeManager;
-    fKundeEx: TKundeEx;
-    fAnalysDB: TAnalyseDB;
-    fMerkPA: integer;
+      fPI64: Int64;
+      FHeute: TTag;
+      FOhneFrageLoeschen: Boolean;
+      FShowPDF: TShowPDF;
+      FOrgText: string;
+      FPI_XML_Data: TPI_XML_Data;
+      F_PB_PruefenInXML: TStringlist;
+      F_Heristo: THeristoData;
+      fKundenToExcelPB: TStringlist;
+      fKundenToCsvPB: TStringListEx;
+      fKundenToPolleCsv: TStringListEx;
+      fOrgProbenSatz: ProbenType;
+      fPruefSatzNr: Integer;
+      fPruefSatz: PruefType;
+      fKorrekturVermerkt: Boolean;
+      fKorrektur: TKorrektur;
+      fC13data: TC13data;
+      fNMRdata: TNMR_Data;
+      fBarCodeID: Integer;
+      fCheckCounterPA: Integer;
+      fGreenFlag: TPngImage;
+    const
+      cGridErgebnis_LfdNr = 0;
+      cGridErgebnis_AnalyseArt = cGridErgebnis_LfdNr + 1;
+      cGridErgebnis_Oberbegriff = cGridErgebnis_AnalyseArt + 1;
+      cGridErgebnis_Status = cGridErgebnis_Oberbegriff + 1;
+      cGridErgebnis_PruefErgebnis = cGridErgebnis_Status + 1;
+      cGridErgebnis_Genehmigt = cGridErgebnis_PruefErgebnis + 1;
+      cGridErgebnis_Termin = cGridErgebnis_Genehmigt + 1;
+      cGridErgebnis_ABSent = cGridErgebnis_Termin + 1;
+      cGridErgebnis_PaNr = cGridErgebnis_ABSent + 1;
+      cGridErgebnis_FuerKunde = cGridErgebnis_PaNr + 1;
+      cGridErgebnis_KundenAuftrag = cGridErgebnis_FuerKunde + 1;
+      cGridErgebnis_StandardText = cGridErgebnis_KundenAuftrag + 1;
+      cGridErgebnis_PbKorrNr = cGridErgebnis_StandardText + 1;
+      cGridErgebnis_NachuntersuchNr = cGridErgebnis_PbKorrNr + 1;
+      cGridErgebnis_WennDannTabNr = cGridErgebnis_NachuntersuchNr + 1;
+      cGridErgebnis_POA = cGridErgebnis_WennDannTabNr + 1;
+      cGridErgebnis_ZusatzPB4KundNr = cGridErgebnis_POA + 1;
+      cGridErgebnis_KuSatzZusatz1 = cGridErgebnis_ZusatzPB4KundNr + 1;
+      cGridErgebnis_Wirkstoffe = cGridErgebnis_KuSatzZusatz1 + 1;
+      cGridErgebnis_Honeytrace = cGridErgebnis_Wirkstoffe + 1;
+      cGridErgebnis_MaxSpalten = cGridErgebnis_Honeytrace + 1;
+    var
+      NetJobNr: Byte;
+      MaxIn: Integer;
+      InArr: InArrType;
+      snr: Integer;
+      MerkHint: TNotifyEvent;
+      CheckOnActivate: Boolean;
+      AktPnr: Integer;
+      AktDat: TTag;
+      AktLfd: Integer;
+      ArchivMj: TMonatJahr;
+      MerkListboxNummern: TStringlist;
+      MerkListboxUnterauftrag: TStringlist;
+      LagerraumStl: TStringlist;
+      Merk: ProbenType;
+      Data: ProbenType;
+      KuSatz: KundenType;
+      MitNebenfenster: Boolean;
+      PopUpKunr: Integer;
+      BelegeSorteNeu: Boolean;
+      MarkedPAs: array [1 .. MaxPruefAuftrag] of byte;
+      MerkUnterauftrag: array [1 .. MaxPruefAuftrag] of byte;
+      ErgebnisGridCl: Boolean;
+      fprpMsgWin: THandle;
+      fprpStapelAbschlussPB: TStapelAbschlussPB;
+      fprpAuftragOhnePi: TfAuftragOhnePi;
+      FUniLabSql: TdUniLabSql;
+      fProbenAnalysenListe: TProbenAnalysenListe;
+      fCmpProbenAnalysenListe: TProbenAnalysenListe;
+      fPA_ProbenAnalyseListe: TProbenAnalysePA_Liste;
+      fSyncData: TSyncData;
+      fProbeManager: TProbeManager;
+      fKundeEx: TKundeEx;
+      fAnalysDB: TAnalyseDB;
+      fMerkPA: Integer;
     procedure SelectRow(ARow: integer);
     function CheckKundeToCsvList(aKundeNr: integer): TExportParameterList;
     function CheckKundeToPollenCsvList(aKundeNr: integer): TExportParameterList;
     procedure EvalKundenXML;
-    function CheckWirkstoff(aEvalData: TEvalData; aPruefsatz: PruefType;
-      aWirkstoffListPDF: TDatenProbenAnalysePDF_List; aKunde: KundenType;
-      aAnSatz: AnalyseType; aWirkstoffeEinbindeninPB: boolean): boolean;
-    procedure CheckBruker(aEvalData: TEvalData; aPruefsatz: PruefType;
-      aDrucker: TDru; aKunde: KundenType; aAnSatz: AnalyseType;
-      aMitInfo: boolean = false);
-    function CheckProbenbezeichnung(aZeile: TEdit; aHg: TColor): boolean;
-    function getStandardTerminTage(out aVorgabeTage: integer): boolean;
+    function CheckWirkstoff(aEvalData: TEvalData; aPruefsatz: PruefType; aWirkstoffListPDF: TDatenProbenAnalysePDF_List; aKunde: KundenType; aAnSatz: AnalyseType; aWirkstoffeEinbindeninPB: boolean): Boolean;
+    procedure CheckBruker(aEvalData: TEvalData; aPruefsatz: PruefType; aDrucker: TDru; aKunde: KundenType; aAnSatz: AnalyseType; aMitInfo: boolean = false);
+    function CheckProbenbezeichnung(aZeile: TEdit; aHg: TColor): Boolean;
+    function getStandardTerminTage(out aVorgabeTage: integer): Boolean;
     function NeueAnalyseZeile(aArt: integer): TStringlist;
-    function getSchwermetalleVorbelegen: boolean;
-    function checkAuftragCSM(aProbenData: ProbenType; aLfdNr: integer): boolean;
-    function checkAnalyseCSM(aPI: Int64; aAnalyse: integer): boolean;
+    function getSchwermetalleVorbelegen: Boolean;
+    function checkAuftragCSM(aProbenData: ProbenType; aLfdNr: integer): Boolean;
+    function checkAnalyseCSM(aPI: Int64; aAnalyse: integer): Boolean;
     procedure AddAuftraege(aAnalysartenList: TStringlist);
     procedure AddAuftrag(aProbenData: ProbenType; aLfdNr: integer);
     procedure OnAftershow(var Msg: TMessage); message cOnAfterShow;
-    function EvalPoa(aPruefAuftragIndex: integer; aAktuelleSprache: TStringlist;
-      aDrucker: TDru; var aPSatz: PruefType; aSeite: integer;
-      aMeldungPOA: array of TPollenanalyseSuchResult): boolean;
-    function PruefePollenAnalyseReferenz(var aPollenAnalyseReferenz: Cardinal;
-      aPI: Int64): boolean;
+    function EvalPoa(aPruefAuftragIndex: integer; aAktuelleSprache: TStringlist; aDrucker: TDru; var aPSatz: PruefType; aSeite: integer; aMeldungPOA: array of TPollenanalyseSuchResult): Boolean;
+    function PruefePollenAnalyseReferenz(var aPollenAnalyseReferenz: Cardinal; aPI: Int64): Boolean;
     procedure EntfernePIausVersandDaten;
     procedure NMR_Import(var aPrSatz: PruefType; aSnr, aFileNr: integer);
     procedure VermerkeKorrekturPruefsatzClick(Sender: TObject);
@@ -524,60 +507,50 @@ type
     procedure NetSubErrInfoFn(aNetSub: TNetSub);
     procedure ShowCSM;
     procedure OnProbeGridRefresh(var Msg: TMessage); message cProbeGridRefresh;
-    procedure OnHoneytraceErzeugen(var Msg: TMessage);
-      message cHoneytraceErzeugen;
-    procedure OnHoneytraceNichtErzeugen(var Msg: TMessage);
-      message cHoneytraceNichtErzeugen;
+    procedure OnHoneytraceErzeugen(var Msg: TMessage); message cHoneytraceErzeugen;
+    procedure OnHoneytraceNichtErzeugen(var Msg: TMessage); message cHoneytraceNichtErzeugen;
     procedure OnAfterExit(var Msg: TMessage); message cOnAfterExit;
     procedure OnPB_DataReceived(var Msg: TMessage); message cOnPB_DataSent;
-    procedure OnPA_ProbenAnalysen(var Msg: TMessage);
-      message cPA_ProbenAnalysen;
+    procedure OnPA_ProbenAnalysen(var Msg: TMessage); message cPA_ProbenAnalysen;
     procedure OnPB_Fehler(var Msg: TMessage); message cOnPB_Fehler;
-    procedure OnHeristo_DataReceived(var Msg: TMessage);
-      message cOnHeristo_DataSent;
-    procedure OnExportForNevisExcel(var Msg: TMessage);
-      message cOnExportForNevisExcel;
+    procedure OnHeristo_DataReceived(var Msg: TMessage); message cOnHeristo_DataSent;
+    procedure OnExportForNevisExcel(var Msg: TMessage); message cOnExportForNevisExcel;
     procedure OnCsvExport(var Msg: TMessage); message cCsvExport;
     procedure OnPollenCsvExport(var Msg: TMessage); message cPolleCsvExport;
     procedure PruefeProbenbezeichnungen;
-    function PollenanalysePruefen(aPI: Int64; aVon, aBis: integer;
-      aMeldungPOA: array of TPollenanalyseSuchResult; aFertigePruefen: boolean;
-      aSprachen: array of TSprache; var aProbeGeaendert: boolean): boolean;
+    function PollenanalysePruefen(aPI: Int64; aVon, aBis: integer; aMeldungPOA: array of TPollenanalyseSuchResult; aFertigePruefen: boolean; aSprachen: array of TSprache; var aProbeGeaendert: boolean): Boolean;
     procedure PruefApisolParameter(aProbe: ProbenType);
-    function BestimmeAutoXML(aKusatz: KundenType): boolean;
+    function BestimmeAutoXML(aKusatz: KundenType): Boolean;
     function SucheFreienPruefauftrag(var aProbe: ProbenType): PPruefAuftrag;
-    function SucheFreiePruefauftragZeile(aProbe: ProbenType): integer;
+    function SucheFreiePruefauftragZeile(aProbe: ProbenType): Integer;
     procedure CheckFormulare(aPruefsatz: PruefType; aKundeNr: integer);
     procedure DoCsvDatei(aKundeEx: TKundeEx = nil);
     procedure DoPollenCsvDatei(aKundeEx: TKundeEx = nil);
     procedure SetBarcode(aBarCode: TfrxBarcodeType);
     procedure SetEtikettBreite(aZoom: Double);
-    { {
-      Honeytrace prüfen
+    {{
+    Honeytrace prüfen
     }
     procedure InitProbenAnalysen(aKusatz: KundenType);
-    function DoCheckPA: boolean;
+    function DoCheckPA: Boolean;
     procedure DoMemTablePA;
+    function MakePA_Label(aPA: Integer): string;
   public
-    MerkVereinbarungHwnd: Hwnd;
-    ParentHandle: Hwnd;
-    TatManuell: string;
+      MerkVereinbarungHwnd: Hwnd;
+      ParentHandle: Hwnd;
+      TatManuell: string;
     constructor CreateProbeEin;
-    procedure AddPA_ProbenAnalyse(const aPI: string; aULfd: integer;
-      aKunde: KundenType; aPA, aAnalyseNr: integer;
-      aProbenAnalysenListe: TProbenAnalysePA_Liste);
-    procedure AddDelPA_ProbenAnalyse(aProbePruefauftrag: TPruefAuftrag;
-      aULfd: integer; aProbenAnalysenListe, aProbenAnalysenDelListe
-      : TProbenAnalysePA_Liste);
+    procedure AddPA_ProbenAnalyse(const aPI: string; aULfd: integer; aKunde: KundenType; aPA, aAnalyseNr: integer; aProbenAnalysenListe: TProbenAnalysePA_Liste);
+    procedure AddDelPA_ProbenAnalyse(aProbePruefauftrag: TPruefAuftrag; aULfd: integer; aProbenAnalysenListe, aProbenAnalysenDelListe : TProbenAnalysePA_Liste);
     procedure C13_Import(var aPrSatz: PruefType; aSnr, aFileNr: integer);
     procedure SelectAnalyseZeile(aZeile: integer);
     class procedure HoleSprachen(mSprachenListePB: TStringlist; aSucheIn: byte);
-    { {
-      Prüft, ob der Kunde einen Prüfbericht möchte.
-      In "aProbenAnalysenListe" sind alle Analysen der Probe.
-      In "aDruckListe" sind alle Analysen, die in den Prüfbericht einfließen sollen.
+    {{
+    Prüft, ob der Kunde einen Prüfbericht möchte.
+    In "aProbenAnalysenListe" sind alle Analysen der Probe.
+    In "aDruckListe" sind alle Analysen, die in den Prüfbericht einfließen sollen.
     }
-    function PruefeKomplettPB(aKunde: KundenType;aProbenAnalysenListe, aDruckListe: TProbenAnalysenListe): boolean;
+    function PruefeKomplettPB(aKunde: KundenType;aProbenAnalysenListe, aDruckListe: TProbenAnalysenListe): Boolean;
     procedure AddProbenAnalyse(aKunde: KundenType;aProbePruefauftrag: TPruefAuftrag; aULfd: integer;aProbenAnalysenListe: TProbenAnalysenListe);
     procedure DruckeAI(aKusatz: KundenType; aAnSatz: AnalyseType;aDrucker: TDru; aPSatz: PruefType; aEinBerichtWennMehrsprachig: boolean);
     procedure DoBemerkungPA(const aPI: string; aULfd, aPA, aAnalyseNr: integer);
@@ -585,10 +558,9 @@ type
     property prpMsgWin: THandle read fprpMsgWin write fprpMsgWin;
     property prpStapelAbschlussPB: TStapelAbschlussPB read fprpStapelAbschlussPB write fprpStapelAbschlussPB;
     property prpAuftragOhnePi: TfAuftragOhnePi read fprpAuftragOhnePi write fprpAuftragOhnePi;
-    property prpSchwermetalleVorbelegen: boolean read getSchwermetalleVorbelegen;
+    property prpSchwermetalleVorbelegen: Boolean read getSchwermetalleVorbelegen;
     property ProbenAnalysenListe: TProbenAnalysenListe read fProbenAnalysenListe write fProbenAnalysenListe;
-    property DruckAnalysenListe: TProbenAnalysenListe
-      read fCmpProbenAnalysenListe write fCmpProbenAnalysenListe;
+    property DruckAnalysenListe: TProbenAnalysenListe read fCmpProbenAnalysenListe write fCmpProbenAnalysenListe;
   end;
 
   // procedure logXFEmail(pWho:string);  // Das ist zum testen                   //XF 04.06.2014
@@ -612,6 +584,9 @@ uses
 
 {
   **************************************************************************************************************************************************************************************************************************************************** TProbeEin *****************************************************************************************************************************************************************************************************************************************************
+}
+{
+**************************************************************************************************************************************************************************************************************************************************** TProbeEin *****************************************************************************************************************************************************************************************************************************************************
 }
 constructor TProbeEin.CreateProbeEin;
 begin
@@ -779,9 +754,7 @@ begin
   end;
 end;
 
-procedure TProbeEin.AddDelPA_ProbenAnalyse(aProbePruefauftrag: TPruefAuftrag;
-  aULfd: integer; aProbenAnalysenListe, aProbenAnalysenDelListe
-  : TProbenAnalysePA_Liste);
+procedure TProbeEin.AddDelPA_ProbenAnalyse(aProbePruefauftrag: TPruefAuftrag; aULfd: integer; aProbenAnalysenListe, aProbenAnalysenDelListe : TProbenAnalysePA_Liste);
 var
   mPI64: Int64;
   mSuchliste: TProbenAnalysePA_Liste;
@@ -818,9 +791,7 @@ begin
   end;
 end;
 
-procedure TProbeEin.AddPA_ProbenAnalyse(const aPI: string; aULfd: integer;
-  aKunde: KundenType; aPA, aAnalyseNr: integer;
-  aProbenAnalysenListe: TProbenAnalysePA_Liste);
+procedure TProbeEin.AddPA_ProbenAnalyse(const aPI: string; aULfd: integer; aKunde: KundenType; aPA, aAnalyseNr: integer; aProbenAnalysenListe: TProbenAnalysePA_Liste);
 var
   mPI64: Int64;
   mSuchliste: TProbenAnalysePA_Liste;
@@ -851,10 +822,7 @@ begin
   end;
 end;
 
-procedure TProbeEin.AddProbenAnalyse(aKunde: KundenType;
-                                     aProbePruefauftrag: TPruefAuftrag;
-                                     aULfd: integer;
-                                     aProbenAnalysenListe: TProbenAnalysenListe);
+procedure TProbeEin.AddProbenAnalyse(aKunde: KundenType;aProbePruefauftrag: TPruefAuftrag; aULfd: integer;aProbenAnalysenListe: TProbenAnalysenListe);
 var
   mPB64: Int64;
   mPI64: Int64;
@@ -3822,7 +3790,7 @@ begin
   end;
 end;
 
-function TProbeEin.BestimmeAutoXML(aKusatz: KundenType): boolean;
+function TProbeEin.BestimmeAutoXML(aKusatz: KundenType): Boolean;
 begin
   result :=
   // 1. Kunde
@@ -4039,7 +4007,7 @@ begin
   PruefeProbenbezeichnungen();
 end;
 
-function TProbeEin.checkAnalyseCSM(aPI: Int64; aAnalyse: integer): boolean;
+function TProbeEin.checkAnalyseCSM(aPI: Int64; aAnalyse: integer): Boolean;
 var
   mFehlerListe: TStringlist;
 begin
@@ -4059,8 +4027,7 @@ begin
   end;
 end;
 
-function TProbeEin.checkAuftragCSM(aProbenData: ProbenType;
-  aLfdNr: integer): boolean;
+function TProbeEin.checkAuftragCSM(aProbenData: ProbenType; aLfdNr: integer): Boolean;
 var
   mFehlerListe: TStringlist;
 begin
@@ -4084,9 +4051,7 @@ begin
   end;
 end;
 
-procedure TProbeEin.CheckBruker(aEvalData: TEvalData; aPruefsatz: PruefType;
-  aDrucker: TDru; aKunde: KundenType; aAnSatz: AnalyseType;
-  aMitInfo: boolean = false);
+procedure TProbeEin.CheckBruker(aEvalData: TEvalData; aPruefsatz: PruefType; aDrucker: TDru; aKunde: KundenType; aAnSatz: AnalyseType; aMitInfo: boolean = false);
 var
   // mPB: Int64;
   // mPI: Int64;
@@ -4385,8 +4350,7 @@ begin
   result := TExportParameterList(fKundenToCsvPB.Objects[mIndex]);
 end;
 
-function TProbeEin.CheckKundeToPollenCsvList(aKundeNr: integer)
-  : TExportParameterList;
+function TProbeEin.CheckKundeToPollenCsvList(aKundeNr: integer): TExportParameterList;
 var
   s: string;
   mIndex: integer;
@@ -4400,7 +4364,7 @@ begin
   result := TExportParameterList(fKundenToPolleCsv.Objects[mIndex]);
 end;
 
-function TProbeEin.CheckProbenbezeichnung(aZeile: TEdit; aHg: TColor): boolean;
+function TProbeEin.CheckProbenbezeichnung(aZeile: TEdit; aHg: TColor): Boolean;
 var
   mLaenge: integer;
   mText, mRest: string;
@@ -4425,9 +4389,7 @@ begin
   end;
 end;
 
-function TProbeEin.CheckWirkstoff(aEvalData: TEvalData; aPruefsatz: PruefType;
-aWirkstoffListPDF: TDatenProbenAnalysePDF_List; aKunde: KundenType;
-aAnSatz: AnalyseType; aWirkstoffeEinbindeninPB: boolean): boolean;
+function TProbeEin.CheckWirkstoff(aEvalData: TEvalData; aPruefsatz: PruefType; aWirkstoffListPDF: TDatenProbenAnalysePDF_List; aKunde: KundenType; aAnSatz: AnalyseType; aWirkstoffeEinbindeninPB: boolean): Boolean;
 var
   mDummyID: integer;
   mFkWirkStoffID: integer;
@@ -4558,8 +4520,7 @@ begin
       end;
 end;
 
-procedure TProbeEin.DoBemerkungPA(const aPI: string;
-                                        aULfd, aPA, aAnalyseNr: integer);
+procedure TProbeEin.DoBemerkungPA(const aPI: string; aULfd, aPA, aAnalyseNr: integer);
 var
   mPA_Bemerkung: string;
   mPI64: Int64;
@@ -4602,7 +4563,7 @@ begin
                                  );
 end;
 
-function TProbeEin.DoCheckPA: boolean;
+function TProbeEin.DoCheckPA: Boolean;
 begin
   if Math.InRange(fCheckCounterPA, 1, 3) then
   begin
@@ -4681,14 +4642,14 @@ begin
         mtPA.Insert;
         mtPA['PA'] := Data.PruefAuftrag[i].PaNr;
       end
-      else
-        mtPA.Edit;
+      else mtPA.Edit;
 
       if fProbeManager.ProbeData.qrProbenAnalyse.Locate('PA',Data.PruefAuftrag[i].PaNr, [])
       then mtPA['Text'] := fProbeManager.ProbeData.qrProbenAnalyse.FieldByName('PI_PA_Bemerkung').AsString;
 
-      mSuchliste.Clear;
+      mtPA['PA_Label'] := MakePA_Label(mtPA.FieldByName('PA').AsInteger);
       mtPA.Post;
+      mSuchliste.Clear;
     end; // for
 
     if (fMerkPA > 0)
@@ -4751,8 +4712,7 @@ begin
   StatusZeile.Panels[1].Text := Application.Hint;
 end;
 
-procedure TProbeEin.DruckeAI(aKusatz: KundenType; aAnSatz: AnalyseType;
-aDrucker: TDru; aPSatz: PruefType; aEinBerichtWennMehrsprachig: boolean);
+procedure TProbeEin.DruckeAI(aKusatz: KundenType; aAnSatz: AnalyseType;aDrucker: TDru; aPSatz: PruefType; aEinBerichtWennMehrsprachig: boolean);
 var
   aDummySeitenZaehler: integer;
   mPI64: Int64;
@@ -5503,20 +5463,16 @@ begin
     ErgebnisGrid.Cells[cGridErgebnis_PaNr, i] := Stri(PrSatz.PaNr);
     Data.PruefAuftrag[i].PaNr := PrSatz.PaNr; // immer als Kopie anlegen
     //
-    ErgebnisGrid.Cells[cGridErgebnis_FuerKunde, i] :=
-      Stri(Data.PruefAuftrag[i].FuerKunde + 1);
-    ErgebnisGrid.Cells[cGridErgebnis_KundenAuftrag, i] :=
-      Strip(PrSatz.KundenAuftrag);
+    ErgebnisGrid.Cells[cGridErgebnis_FuerKunde, i] := Stri(Data.PruefAuftrag[i].FuerKunde + 1);
+    ErgebnisGrid.Cells[cGridErgebnis_KundenAuftrag, i] := Strip(PrSatz.KundenAuftrag);
     if (boolean(PrSatz.StandardTextVerwenden)) then
       ErgebnisGrid.Cells[cGridErgebnis_StandardText, i] := 'Ja'
     else
       ErgebnisGrid.Cells[cGridErgebnis_StandardText, i] := 'Nein';
 
     ErgebnisGrid.Cells[cGridErgebnis_PbKorrNr, i] := Stri(PrSatz.PbKorrNr);
-    ErgebnisGrid.Cells[cGridErgebnis_NachuntersuchNr, i] :=
-      Stri(Data.PruefAuftrag[i].NachuntersuchNr);
-    ErgebnisGrid.Cells[cGridErgebnis_WennDannTabNr, i] :=
-      Stri(Data.PruefAuftrag[i].WennDannTabNr);
+    ErgebnisGrid.Cells[cGridErgebnis_NachuntersuchNr, i] := Stri(Data.PruefAuftrag[i].NachuntersuchNr);
+    ErgebnisGrid.Cells[cGridErgebnis_WennDannTabNr, i] := Stri(Data.PruefAuftrag[i].WennDannTabNr);
     // -- XF 27.09.2017 Beginn
     if (Data.PruefAuftrag[i].ZusatzPB4KundNr = 0) then
     begin
@@ -5525,11 +5481,9 @@ begin
     end
     else
     begin
-      ErgebnisGrid.Cells[cGridErgebnis_ZusatzPB4KundNr, i] :=
-        Stri(Data.PruefAuftrag[i].ZusatzPB4KundNr);
+      ErgebnisGrid.Cells[cGridErgebnis_ZusatzPB4KundNr, i] := Stri(Data.PruefAuftrag[i].ZusatzPB4KundNr);
       GetKunde(Data.PruefAuftrag[i].ZusatzPB4KundNr, TmpKuSatz);
-      ErgebnisGrid.Cells[cGridErgebnis_KuSatzZusatz1, i] :=
-        Strip(TmpKuSatz.Firma) + ' ' + Strip(TmpKuSatz.Zusatz1);
+      ErgebnisGrid.Cells[cGridErgebnis_KuSatzZusatz1, i] := Strip(TmpKuSatz.Firma) + ' ' + Strip(TmpKuSatz.Zusatz1);
     end;
     // -- XF 27.09.27 Ende
 
@@ -5765,8 +5719,7 @@ begin
   ErgebnisGridCl := true;
 end;
 
-procedure TProbeEin.ErgebnisGridContextPopup(Sender: TObject; MousePos: TPoint;
-var Handled: boolean);
+procedure TProbeEin.ErgebnisGridContextPopup(Sender: TObject; MousePos: TPoint; var Handled: boolean);
 var
   ACol, ARow: integer;
 begin
@@ -5776,8 +5729,7 @@ begin
     exit;
 end;
 
-procedure TProbeEin.ErgebnisGridDrawCell(Sender: TObject; ACol, ARow: integer;
-Rect: TRect; State: TGridDrawState);
+procedure TProbeEin.ErgebnisGridDrawCell(Sender: TObject; ACol, ARow: integer; Rect: TRect; State: TGridDrawState);
 var
   tx, ty: integer;
   d: TTag;
@@ -6034,8 +5986,7 @@ begin
   end; // if
 end;
 
-procedure TProbeEin.ErgebnisGridMouseMove(Sender: TObject; Shift: TShiftState;
-X, Y: integer);
+procedure TProbeEin.ErgebnisGridMouseMove(Sender: TObject; Shift: TShiftState; X, Y: integer);
 var
   mCol, mRow: integer;
 begin
@@ -6052,8 +6003,7 @@ begin
   Application.ProcessMessages;
 end;
 
-procedure TProbeEin.ErgebnisGridSelectCell(Sender: TObject; ACol, ARow: integer;
-var CanSelect: boolean);
+procedure TProbeEin.ErgebnisGridSelectCell(Sender: TObject; ACol, ARow: integer; var CanSelect: boolean);
 
 begin
   if (ARow > 0) and (ARow <= MaxPruefAuftrag) then
@@ -6104,9 +6054,7 @@ begin
   chbAutoXML3.Checked := mKuSatz.AutoXML;
 end;
 
-function TProbeEin.EvalPoa(aPruefAuftragIndex: integer;
-aAktuelleSprache: TStringlist; aDrucker: TDru; var aPSatz: PruefType;
-aSeite: integer; aMeldungPOA: array of TPollenanalyseSuchResult): boolean;
+function TProbeEin.EvalPoa(aPruefAuftragIndex: integer; aAktuelleSprache: TStringlist; aDrucker: TDru; var aPSatz: PruefType; aSeite: integer; aMeldungPOA: array of TPollenanalyseSuchResult): Boolean;
 var
   mPi: Int64;
   i: integer;
@@ -6199,8 +6147,7 @@ begin
   Main.gKundenAuftrag := ''; // MD 24.11.2011
 end;
 
-function TProbeEin.FindPoaMeldeTyp(aMeldungTyp: TPollenanalyseSuchResult;
-aMeldungenPOA: array of TPollenanalyseSuchResult): boolean;
+function TProbeEin.FindPoaMeldeTyp(aMeldungTyp: TPollenanalyseSuchResult; aMeldungenPOA: array of TPollenanalyseSuchResult): Boolean;
 var
   i: integer;
 begin
@@ -6215,8 +6162,7 @@ begin
   end; // for
 end;
 
-procedure TProbeEin.FixListeAbfrage(WerteDatei: integer;
-var AnSatz: AnalyseType; var PSatz: ProbenType; ULfd: integer);
+procedure TProbeEin.FixListeAbfrage(WerteDatei: integer; var AnSatz: AnalyseType; var PSatz: ProbenType; ULfd: integer);
 var
   sn: integer;
   mPiKey, st: string;
@@ -6288,12 +6234,12 @@ begin
   result := GetPiKey(Data.PiDat, Data.PiLfd);
 end;
 
-function TProbeEin.getSchwermetalleVorbelegen: boolean;
+function TProbeEin.getSchwermetalleVorbelegen: Boolean;
 begin
   result := not Visible and Assigned(FUniLabSql);
 end;
 
-function TProbeEin.getStandardTerminTage(out aVorgabeTage: integer): boolean;
+function TProbeEin.getStandardTerminTage(out aVorgabeTage: integer): Boolean;
 begin
   aVorgabeTage := 0;
   result := false;
@@ -6351,8 +6297,7 @@ begin
   end;
 end;
 
-class procedure TProbeEin.HoleSprachen(mSprachenListePB: TStringlist;
-aSucheIn: byte);
+class procedure TProbeEin.HoleSprachen(mSprachenListePB: TStringlist; aSucheIn: byte);
 var
   mSprache: TSprache;
 begin
@@ -6535,8 +6480,8 @@ begin
   Drucker.Free;
 end;
 
-{ {
-  Honeytrace prüfen
+{{
+Honeytrace prüfen
 }
 procedure TProbeEin.InitProbenAnalysen(aKusatz: KundenType);
 var
@@ -7415,6 +7360,59 @@ begin
   end;
 end;
 
+function TProbeEin.MakePA_Label(aPA: Integer): string;
+var
+  s: string;
+  mSuchListe: TProbenAnalysenListe;
+  mProbenAnalysePtr: TProbenAnalyse;
+  I: Integer;
+  mKuSatz: KundenType;
+  mKundNrListe: TStringList;
+begin
+  result := '';
+  s := 'PA ' + IntToStr(aPA);
+
+  // GetKunde(FaktuSatz.KuNr, KuSatz)
+ // GetKunde(GetKuNrFuerAuftrag(PSatz.ULfd, Data), OrgKuSatz)
+  mKundNrListe:= TStringList.Create;
+  mSuchListe:= TProbenAnalysenListe.Create;
+  try
+    mKundNrListe.Sorted := true;
+    mKundNrListe.Duplicates := TDuplicates.dupIgnore;
+    ProbenAnalysenListe.Sort_PA;
+    if(ProbenAnalysenListe.FindPA(aPA,
+                                  mSuchListe,
+                                  true // sorted
+                                  ))
+    then begin
+      for I := 0 to mSuchListe.Count - 1
+      do mKundNrListe.Add(IntToStr(mSuchListe[i].KundeNr));
+
+      if (mKundNrListe.Count > 1)
+      then s := s + ' - Mehrere Kunden!'
+      else
+      begin
+        mProbenAnalysePtr := TProbenAnalyse(mSuchListe[0]);
+        GetKunde(GetKuNrFuerAuftrag(mProbenAnalysePtr.ULfd, Data), mKuSatz);
+        s := s + ' - "' + Strip(mKuSatz.Firma) + '"';
+      end;//if
+    end;//if
+
+    if fProbeManager.ProbeData.qrProbenAnalyse.Locate('PA',aPA, [])
+    then begin
+      if(fProbeManager.ProbeData.qrProbenAnalyse.FieldByName('AngelegtAm').IsNull)
+      then s := s + ' - Kein Datum gefunden!'
+      else s := s + ' - ' + FormatDateTime('dd.mm.yyyy',fProbeManager.ProbeData.qrProbenAnalyse.FieldByName('AngelegtAm').AsDateTime);
+    end
+    else s := s + ' - ' + FormatDateTime('dd.mm.yyyy',now);
+
+    result := s;
+  finally
+    mSuchListe.Free;
+    mKundNrListe.Free;
+  end;
+end;
+
 procedure TProbeEin.mehrereAnalysenhinzufgen1Click(Sender: TObject);
 var
   i, Control: integer;
@@ -7555,8 +7553,7 @@ begin
   PostMessage(Handle, cProbeGridRefresh, 0, 0);
 end;
 
-procedure TProbeEin.MerkeKeyDown(Sender: TObject; var Key: Word;
-Shift: TShiftState);
+procedure TProbeEin.MerkeKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
 var
   Control: integer;
 begin
@@ -7680,17 +7677,12 @@ procedure TProbeEin.mtPAAfterScroll(DataSet: TDataSet);
 begin
   btnBemerkungUebernehmen.Caption := Format('"Hinweis auf dem Prüfauftrag" aus "PA-Bemerkung" in PA "%d" kopieren',
                                             [mtPA.FieldByName('PA').AsInteger]);
-  pnPA_Bottom.Visible := not DataSet.IsEmpty;
+  pnPA_Bottom.Visible := false; //not DataSet.IsEmpty;
 end;
 
 procedure TProbeEin.mtPABeforeInsert(DataSet: TDataSet);
 begin
   raise EStill.create;
-end;
-
-procedure TProbeEin.mtPACalcFields(DataSet: TDataSet);
-begin
-  DataSet['PA_Label'] := 'PA ' + DataSet.FieldByName('PA').AsString;
 end;
 
 procedure TProbeEin.mtPANewRecord(DataSet: TDataSet);
@@ -7754,8 +7746,7 @@ begin
     end;
 end;
 
-procedure TProbeEin.NameLabel0ContextPopup(Sender: TObject; MousePos: TPoint;
-var Handled: boolean);
+procedure TProbeEin.NameLabel0ContextPopup(Sender: TObject; MousePos: TPoint; var Handled: boolean);
 begin
   PopUpKunr := 0;
   if Sender = NameLabel0 then
@@ -10264,6 +10255,7 @@ begin
   try
     mMerkListe.AddRange(ProbenAnalysenListe);
     SaveButtonClick(Sender);
+
     // hier die aktuelle PA-Nummer dieses Kunden für "heute" suchen.
     // eine PA-Nr wird für max. 1 Tag, dann aber für alle PBs dieses Kunden vergeben.
     // eine PA-Nr für Nachuntersuchungen (z.B. nä.Tag) wird extra vergeben
@@ -10288,20 +10280,25 @@ begin
 
           if FaSatz.FaktuDat > 0
           then DruckeProbenPruefauftrag(FaSatz.PaNr,
-                                       FaSatz.KuNr,
-                                       2,
-                                       Data.PiDat,
-                                       Drucker,
-                                       DoBemerkungPA,
-                                       fProbeManager.GetPIPA_Bemerkung
-                                       ) // nur alte
+                                        FaSatz.KuNr,
+                                        2,
+                                        Data.PiDat,
+                                        Drucker,
+                                        DoBemerkungPA,
+                                        fProbeManager.GetPIPA_Bemerkung,
+                                        fProbeManager.SpeicherProbenAnalyse, // TSaveProbenAnalysenListe
+                                        ProbenAnalysenListe
+
+                                        ) // nur alte
           else DruckeProbenPruefauftrag(FaSatz.PaNr,
                                         FaSatz.KuNr,
                                         3,
                                         Data.PiDat,
                                         Drucker,
                                         DoBemerkungPA,
-                                        fProbeManager.GetPIPA_Bemerkung
+                                        fProbeManager.GetPIPA_Bemerkung,
+                                        fProbeManager.SpeicherProbenAnalyse,
+                                        ProbenAnalysenListe
                                         ); // auch neue hinzufügen
         end
         else LadisMessage(Format('PA: %d nicht gefunden!', [Vali(Stl[i])]));
@@ -10314,10 +10311,11 @@ begin
     end;
 
     Data.DruckKz := (Data.DruckKz or 2) and $7;
+    DoMemTablePA;
     SaveButtonClick(Sender);
     Load;
 
-//    DoMemTablePA;
+
     mtPA.EnableControls;
     if (fPA_ProbenAnalyseListe.Count > 0) then
     begin
@@ -10439,9 +10437,7 @@ begin
     );
 end;
 
-function TProbeEin.PollenanalysePruefen(aPI: Int64; aVon, aBis: integer;
-aMeldungPOA: array of TPollenanalyseSuchResult; aFertigePruefen: boolean;
-aSprachen: array of TSprache; var aProbeGeaendert: boolean): boolean;
+function TProbeEin.PollenanalysePruefen(aPI: Int64; aVon, aBis: integer; aMeldungPOA: array of TPollenanalyseSuchResult; aFertigePruefen: boolean; aSprachen: array of TSprache; var aProbeGeaendert: boolean): Boolean;
 var
   i: integer;
   mPoaSollteVorhandenSein: boolean;
@@ -10866,8 +10862,7 @@ begin
   TPruefEinzel(TButton(Sender).Owner).Close;
 end;
 
-procedure TProbeEin.PruefEinzelFormCloseQuery(Sender: TObject;
-var CanClose: boolean);
+procedure TProbeEin.PruefEinzelFormCloseQuery(Sender: TObject; var CanClose: boolean);
 var
   mPruefEinzel: TPruefEinzel;
   mOk: boolean;
@@ -10929,13 +10924,12 @@ begin
   end;
 end;
 
-{ {
-  Prüft, ob der Kunde einen Prüfbericht möchte.
-  In "aProbenAnalysenListe" sind alle Analysen der Probe.
-  In "aDruckListe" sind alle Analysen, die in den Prüfbericht einfließen sollen.
+{{
+Prüft, ob der Kunde einen Prüfbericht möchte.
+In "aProbenAnalysenListe" sind alle Analysen der Probe.
+In "aDruckListe" sind alle Analysen, die in den Prüfbericht einfließen sollen.
 }
-function TProbeEin.PruefeKomplettPB(aKunde: KundenType;
-aProbenAnalysenListe, aDruckListe: TProbenAnalysenListe): boolean;
+function TProbeEin.PruefeKomplettPB(aKunde: KundenType;aProbenAnalysenListe, aDruckListe: TProbenAnalysenListe): Boolean;
 var
   mPtrPruefSatz: TPruefsatz;
   mFindKundenAnalysenListe: TProbenAnalysenListe;
@@ -10970,8 +10964,7 @@ begin
   end;
 end;
 
-function TProbeEin.PruefePollenAnalyseReferenz(var aPollenAnalyseReferenz
-  : Cardinal; aPI: Int64): boolean;
+function TProbeEin.PruefePollenAnalyseReferenz(var aPollenAnalyseReferenz: Cardinal; aPI: Int64): Boolean;
 var
   mTmpRef: Cardinal;
 begin
@@ -11152,8 +11145,7 @@ begin
   end;
 end;
 
-procedure TProbeEin.Run(Pnr: integer; Dat: TTag; LfdNr: integer; am: TMonatJahr;
-aProbenBegleitscheinScanned: boolean);
+procedure TProbeEin.Run(Pnr: integer; Dat: TTag; LfdNr: integer; am: TMonatJahr;aProbenBegleitscheinScanned: boolean);
 var
   i, j: integer;
   st: string;
@@ -12272,8 +12264,7 @@ begin
   end;
 end;
 
-procedure TProbeEin.SetFeld(Sender: TWinControl; PageInd: integer;
-InpArt: byte);
+procedure TProbeEin.SetFeld(Sender: TWinControl; PageInd: integer; InpArt: byte);
 begin
   MaxIn := MaxIn + 1;
   InArr[MaxIn].Sender := Sender;
@@ -12303,7 +12294,7 @@ begin
   BelegeSorteNeu := true;
 end;
 
-function TProbeEin.StrukturAuswahl: integer;
+function TProbeEin.StrukturAuswahl: Integer;
 var
   Match: TMatchAuswahl;
 begin
@@ -12338,8 +12329,7 @@ begin
   StrukturLabel.Caption := gx('2993:Bereich: ') + st;
 end;
 
-function TProbeEin.SucheFreienPruefauftrag(var aProbe: ProbenType)
-  : PPruefAuftrag;
+function TProbeEin.SucheFreienPruefauftrag(var aProbe: ProbenType): PPruefAuftrag;
 var
   i: integer;
 begin
@@ -12353,7 +12343,7 @@ begin
   end;
 end;
 
-function TProbeEin.SucheFreiePruefauftragZeile(aProbe: ProbenType): integer;
+function TProbeEin.SucheFreiePruefauftragZeile(aProbe: ProbenType): Integer;
 var
   i: integer;
 begin
@@ -12601,8 +12591,7 @@ begin
   end;
 end;
 
-procedure TProbeEin.WdGridSelectCell(Sender: TObject; ACol, ARow: integer;
-var CanSelect: boolean);
+procedure TProbeEin.WdGridSelectCell(Sender: TObject; ACol, ARow: integer; var CanSelect: boolean);
 var
   X, Y, d, k, mTage: integer;
 
@@ -12911,6 +12900,14 @@ begin
   end;
 end;
 
+{ {
+  Honeytrace prüfen
+}
+{ {
+  Prüft, ob der Kunde einen Prüfbericht möchte.
+  In "aProbenAnalysenListe" sind alle Analysen der Probe.
+  In "aDruckListe" sind alle Analysen, die in den Prüfbericht einfließen sollen.
+}
 
 
 
@@ -13027,3 +13024,4 @@ end;
 { s.d.g. }
 
 end.
+

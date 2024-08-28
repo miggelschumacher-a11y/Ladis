@@ -105,7 +105,7 @@ uses Forms,Classes,StdCtrls,ComCtrls,Windows, Messages, Controls,Dialogs,
      //WinInet;
      //XF 19.12.2014 ---> Noch nicht!
      // GR32, GR32_Transforms -> Bibliothekspfad setzen: C:\Projekte\LaDIS_Test\graphics32\graphics32-master\Source
-     GR32, GR32_Transforms,uProbenAnalysePA, Data.DB,
+     GR32, GR32_Transforms,uProbenAnalyse,Data.DB,
      DateUtils, NetzIO, Mapi, ComObj,Math,
      Barcode, dHeristo, uPruefSatz, uProbe;
 
@@ -116,6 +116,7 @@ type
                                                     aPaNr: integer;
                                                     aAnalyseNr: integer);
   TGetPA_BemerkungFn = reference to function(const aPI: string; aPA: integer):string;
+  TSaveProbenAnalysenListe = reference to procedure (uProbenAnalysenListe: TProbenAnalysenListe);
 
 function GetMibiTxtStr(ParamNummer, ItemNummer:Integer):MyRec;
 function GetGoodLen(str:string; len:Integer) : Integer;
@@ -273,7 +274,15 @@ procedure UnpackCprFile(fVon,fNach:string);
 procedure TestNet;
 function  VerbrauchePaNr : integer;
 procedure SchwermetalleFragen(WerteDatei:integer; var AnSatz:AnalyseType; var PSatz:PruefType; aSatzInit : TStringlist; aDirektUebernahme : Boolean = false);
-procedure DruckeProbenPruefauftrag(PaNr,KuNr,Art:integer; PiDat:TTag; var Drucker:TDru;aDoPA_BemerkungPrc: TDoPA_BemerkungPrc;aGetPA_BemerkungFn: TGetPA_BemerkungFn);
+procedure DruckeProbenPruefauftrag(PaNr,
+                                   KuNr,
+                                   Art:integer;
+                                   PiDat:TTag;
+                                   var Drucker:TDru;
+                                   aDoPA_BemerkungPrc: TDoPA_BemerkungPrc;
+                                   aGetPA_BemerkungFn: TGetPA_BemerkungFn;
+                                   aSaveProbenListe: TSaveProbenAnalysenListe;
+                                   aProbenAnlysenListe: TProbenAnalysenListe);
 // MS 01.09.2020
 // Neuer Parameter „aPruefSatzListe“ fuer sortierten Druck.
 procedure DruckeProbenBegleitscheine(var Data:ProbenType; var Drucker:TDru; Normal:boolean; PaNr:Integer;
@@ -4587,7 +4596,15 @@ begin
   SelEin.Free;
 end;
 
-procedure DruckeProbenPruefauftrag(PaNr,KuNr,Art:integer; PiDat:TTag; var Drucker:TDru;aDoPA_BemerkungPrc: TDoPA_BemerkungPrc;aGetPA_BemerkungFn: TGetPA_BemerkungFn);
+procedure DruckeProbenPruefauftrag(PaNr,
+                                   KuNr,
+                                   Art:integer;
+                                   PiDat:TTag;
+                                   var Drucker:TDru;
+                                   aDoPA_BemerkungPrc: TDoPA_BemerkungPrc;
+                                   aGetPA_BemerkungFn: TGetPA_BemerkungFn;
+                                   aSaveProbenListe: TSaveProbenAnalysenListe;
+                                   aProbenAnlysenListe: TProbenAnalysenListe);
 var i,j,m,p,k,mx,my,myMerk,zx,snr,sn,snf,z1,z2,zz,MinPrintNr,lfdsnr : integer;
     found,ok,b : boolean;
     s,st,sh,SuchStr : astring;
@@ -5025,6 +5042,8 @@ var i,j,m,p,k,mx,my,myMerk,zx,snr,sn,snf,z1,z2,zz,MinPrintNr,lfdsnr : integer;
           RahmenXY(44,my,69,PrintNr-1,2,0,0);  // Innenrahmen                   //MD 13.01.2012 war 51
         end;
     end; {ShowBlock}
+var
+  mPI64: int64;
 begin
   if KuNr=0 then exit;
   if PiDat=0 then exit;
@@ -5179,11 +5198,32 @@ begin
             begin
               PbAnlegen(PiSatz.PIDat,PiSatz.PILfd);  // evtl. vervollständigen, aber nur in PB-Datei
               b:=false;
-              for i:=1 to MaxPruefAuftrag do
+              if Assigned(aProbenAnlysenListe)
+              then begin
+                TryStrToInt64(GetPiKey(PiSatz.PIDat,PiSatz.PILfd), mPI64);
+                for i:=1 to MaxPruefAuftrag
+                do begin
+                  if (PiSatz.PruefAuftrag[i].Art>0)
+                  then begin
+                    aProbenAnlysenListe.SetzePA(mPI64,
+                                                i,
+                                                PaNr);
+                    aProbenAnlysenListe.SetzeAltPA(mPI64,
+                                                   i,
+                                                   PaNr);
+                  end;//if
+                end;//for
+              end;//if
+
+              for i:=1 to MaxPruefAuftrag
+              do begin
                 if (PiSatz.PruefAuftrag[i].Art>0) and
                    (PiSatz.PruefAuftrag[i].PaNr=0) and
                    (GetKuNrFuerAuftrag(i,PiSatz)=KuNr)
-                  then b:=true; // die PA-Nr muss eingesetzt werden
+                then b:=true; // die PA-Nr muss eingesetzt werden
+              end;//for
+
+
               if b
                then  // Auftrag muss um PA-Nr ergänzt werden
                 begin
@@ -5192,6 +5232,7 @@ begin
                    then
                      begin
                        LoadProbe(lfdsnr,PiSatz); // aktuell laden (wie oben, nur neuer)
+                       TryStrToInt64(GetPiKey(PiSatz.PIDat,PiSatz.PILfd), mPI64);
                        for i:=1 to MaxPruefAuftrag do
                         if (PiSatz.PruefAuftrag[i].Art>0) and
                            (GetKuNrFuerAuftrag(i,PiSatz)=KuNr) and
@@ -5216,6 +5257,15 @@ begin
                                              fWrite(fPruef,PrSatz);
                                              NetUnlock(fPruef,sn,0);
                                              PiSatz.PruefAuftrag[i].PaNr:=PaNr;   // hier auch setzen und temp.speichern
+                                             if Assigned(aProbenAnlysenListe)
+                                             then begin
+                                               aProbenAnlysenListe.SetzePA(mPI64,
+                                                                           i,
+                                                                           PaNr);
+                                               aProbenAnlysenListe.SetzeAltPA(mPI64,
+                                                                              i,
+                                                                              PaNr);
+                                             end;
                                             //
                                             // XF...15.11.2019
                                             if PrSatz.PaNr>0 then AuditTracePSatz(PrSatz);
@@ -5235,6 +5285,10 @@ begin
                 end;
             end;
          end;
+
+  if Assigned(aSaveProbenListe)
+  and Assigned(aProbenAnlysenListe)
+  then aSaveProbenListe(aProbenAnlysenListe);
 
   Drucker.Titel := 'PA-' + Stri(PaNr) + '-' + Strip(KuSatz.KKuerzel);
   zz:=0;   // Zeilenzahl im Ausdruck vorweg emitteln
