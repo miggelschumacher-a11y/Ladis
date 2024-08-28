@@ -227,7 +227,7 @@ type
     procedure SetzeAltPA(aPI: int64; aUlfd, aPA: Integer; aIsSorted: Boolean = false);
     procedure SetzePA(aPI: int64; aUlfd, aPA: Integer; aIsSorted: Boolean = false);
     procedure SetzePIPA_Bemerkung(aPI: int64; aUlfd: Integer; const aBemerkung: string; aIsSorted: Boolean = false);
-    procedure AddProbenAnalyse(const aPI: string; aULfd, aKundeNr: integer; aProbePruefauftrag: TPruefAuftrag);
+    function AddProbenAnalyse(const aPI: string; aULfd, aKundeNr: integer; aProbePruefauftrag: TPruefAuftrag): Integer;
   end;
 
 
@@ -479,7 +479,7 @@ end;
 {
 *********************************************************************************************************************************************************************************************************************************************** TProbenAnalysenListe ***********************************************************************************************************************************************************************************************************************************************
 }
-procedure TProbenAnalysenListe.AddProbenAnalyse(const aPI: string; aULfd, aKundeNr: integer; aProbePruefauftrag: TPruefAuftrag);
+function TProbenAnalysenListe.AddProbenAnalyse(const aPI: string; aULfd, aKundeNr: integer; aProbePruefauftrag: TPruefAuftrag): Integer;
 var
   mPB64: Int64;
   mPI64: Int64;
@@ -506,7 +506,7 @@ begin
                                            ''  // Portal-Notizen
                                          );
 
-  Add(mProbenAnalyse);
+  result := Add(mProbenAnalyse);
 end;
 
 function TProbenAnalysenListe.FindAltPA(aAltPA: LongWord; aFindList: TProbenAnalysenListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;

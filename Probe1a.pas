@@ -1240,7 +1240,8 @@ begin
                                                       result := TProbeManager.StaticGetPIPA_Bemerkung(aPI,aPA);
                                                     end,
                                                     nil, // TSaveProbenAnalysenListe
-                                                    nil // TProbenAnalysenListe
+                                                    nil, // TProbenAnalysenListe
+                                                    nil // TFuelleProbenAnalyseByDB
                                                     )   // nur alte
                       else DruckeProbenPruefauftrag(FaSatz.PaNr,
                                                     KuNr,
@@ -1253,7 +1254,8 @@ begin
                                                       result := TProbeManager.StaticGetPIPA_Bemerkung(aPI,aPA);
                                                     end,
                                                     nil, // TSaveProbenAnalysenListe
-                                                    nil // TProbenAnalysenListe
+                                                    nil, // TProbenAnalysenListe
+                                                    nil // TFuelleProbenAnalyseByDB
                                                     );  // auch neue hinzufügen
                   end;
             end;

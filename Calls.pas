@@ -117,6 +117,7 @@ type
                                                     aAnalyseNr: integer);
   TGetPA_BemerkungFn = reference to function(const aPI: string; aPA: integer):string;
   TSaveProbenAnalysenListe = reference to procedure (uProbenAnalysenListe: TProbenAnalysenListe);
+  THoleProbenAnalysePA_BemerkungDB = reference to function(aPI: int64; aULfd: integer):string;
 
 function GetMibiTxtStr(ParamNummer, ItemNummer:Integer):MyRec;
 function GetGoodLen(str:string; len:Integer) : Integer;
@@ -282,7 +283,8 @@ procedure DruckeProbenPruefauftrag(PaNr,
                                    aDoPA_BemerkungPrc: TDoPA_BemerkungPrc;
                                    aGetPA_BemerkungFn: TGetPA_BemerkungFn;
                                    aSaveProbenListe: TSaveProbenAnalysenListe;
-                                   aProbenAnlysenListe: TProbenAnalysenListe);
+                                   aProbenAnlysenListe: TProbenAnalysenListe;
+                                   aHoleProbenAnalysePA_BemerkungDB: THoleProbenAnalysePA_BemerkungDB);
 // MS 01.09.2020
 // Neuer Parameter „aPruefSatzListe“ fuer sortierten Druck.
 procedure DruckeProbenBegleitscheine(var Data:ProbenType; var Drucker:TDru; Normal:boolean; PaNr:Integer;
@@ -4604,7 +4606,8 @@ procedure DruckeProbenPruefauftrag(PaNr,
                                    aDoPA_BemerkungPrc: TDoPA_BemerkungPrc;
                                    aGetPA_BemerkungFn: TGetPA_BemerkungFn;
                                    aSaveProbenListe: TSaveProbenAnalysenListe;
-                                   aProbenAnlysenListe: TProbenAnalysenListe);
+                                   aProbenAnlysenListe: TProbenAnalysenListe;
+                                   aHoleProbenAnalysePA_BemerkungDB: THoleProbenAnalysePA_BemerkungDB);
 var i,j,m,p,k,mx,my,myMerk,zx,snr,sn,snf,z1,z2,zz,MinPrintNr,lfdsnr : integer;
     found,ok,b : boolean;
     s,st,sh,SuchStr : astring;
@@ -5048,6 +5051,7 @@ var
   mProbe: TProbe;
   mSuchListe: TProbenAnalysenListe;
   mLadisProbe : ProbenType;
+  mIndex: integer;
 begin
   if KuNr=0 then exit;
   if PiDat=0 then exit;
@@ -5547,6 +5551,7 @@ begin
 
     if Assigned(aSaveProbenListe)
     and Assigned(aProbenAnlysenListe)
+    and Assigned(aHoleProbenAnalysePA_BemerkungDB)
     then begin
       for I := 0 to mPI_Liste.Count - 1
       do begin
@@ -5569,16 +5574,20 @@ begin
                                                  ))
               then begin
                 aProbenAnlysenListe.SetzePA(mPI64,
-                                            j,
+                                            j, // ulfd
                                             PaNr);
                 aProbenAnlysenListe.SetzeAltPA(mPI64,
-                                               j,
+                                               j, // ulfd
                                                PaNr);
-              end else aProbenAnlysenListe.AddProbenAnalyse(mPI_Liste[i],
-                                                            j, //ulfd
-                                                            KuSatz.Nummer,
-                                                            mLadisProbe.PruefAuftrag[j]
-                                                            );
+              end
+              else begin
+                mIndex := aProbenAnlysenListe.AddProbenAnalyse(mPI_Liste[i],
+                                                               j, //ulfd
+                                                               KuSatz.Nummer,
+                                                               mLadisProbe.PruefAuftrag[j]
+                                                               );
+                TProbenAnalyse(aProbenAnlysenListe[mIndex]).PIPABemerkung := aHoleProbenAnalysePA_BemerkungDB(mPI64,j);
+              end;//if
             end;//if
          end;//for
         finally

@@ -10242,7 +10242,8 @@ begin
                                         DoBemerkungPA,
                                         fProbeManager.GetPIPA_Bemerkung,
                                         fProbeManager.SpeicherProbenAnalyse, // TSaveProbenAnalysenListe
-                                        ProbenAnalysenListe
+                                        ProbenAnalysenListe,
+                                        fProbeManager.HoleProbenAnalysePA_BemerkungDB
                                         ) // nur alte
           else DruckeProbenPruefauftrag(FaSatz.PaNr,
                                         FaSatz.KuNr,
@@ -10252,7 +10253,8 @@ begin
                                         DoBemerkungPA,
                                         fProbeManager.GetPIPA_Bemerkung,
                                         fProbeManager.SpeicherProbenAnalyse,
-                                        ProbenAnalysenListe
+                                        ProbenAnalysenListe,
+                                        fProbeManager.HoleProbenAnalysePA_BemerkungDB
                                         ); // auch neue hinzufügen
         end
         else LadisMessage(Format('PA: %d nicht gefunden!', [Vali(Stl[i])]));

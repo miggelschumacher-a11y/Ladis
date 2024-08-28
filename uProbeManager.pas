@@ -80,6 +80,8 @@ type
     procedure DoRepair(aAbDatum: TDateTime; aTraceAction, aNurInfo: Boolean);
     class procedure StaticDoRepair(aAbDatum: TDateTime = 0); static;
     procedure LadeProben(aJahr: Integer; aDatasource: TJvDataSource);
+    procedure FuelleProbenAnalyseByDB(aPI: int64; aULfd: integer; aProbenAnalyse: TProbenAnalyse);
+    function HoleProbenAnalysePA_BemerkungDB(aPI: int64; aULfd: integer): string;
     procedure LadeProbenAnalysen(aPI: int64);
     procedure LadePruef(aVonDatum, aBisDatum: TDateTime; aNurLaufende: Boolean; aAbbruchFn: TNotifyEvent);
     procedure SortPruefDataset(const aIndexFieldName: string);
@@ -1237,6 +1239,18 @@ begin
                            ]));
 end;
 
+procedure TProbeManager.FuelleProbenAnalyseByDB(aPI: int64; aULfd: integer; aProbenAnalyse: TProbenAnalyse);
+begin
+  if (fProbeData.LadeProbenAnalysePI_Ulfd(aPI, aUlfd))
+  then begin
+    aProbenAnalyse.PI := aPI;
+    aProbenAnalyse.ULfd := aUlfd;
+    aProbenAnalyse.PA := fProbeData.qrProbenAnalyse.FieldByName('PA').AsInteger;
+    aProbenAnalyse.Honeytrace := Boolean(fProbeData.qrProbenAnalyse.FieldByName('Honeytrace').AsInteger);
+    aProbenAnalyse.PIPABemerkung := fProbeData.qrProbenAnalyse.FieldByName('PI_PA_Bemerkung').AsString;
+  end;//if
+end;
+
 {{
 Hole PI_PA_Bemerkung aus Tabelle ProbenAnalyse
 }
@@ -1277,6 +1291,13 @@ end;
 function TProbeManager.GetProtokollOrdner: string;
 begin
   result := IncludeTrailingPathDelimiter(IncludeTrailingPathDelimiter(NormDirVz) + 'Repair-Protokolle');
+end;
+
+function TProbeManager.HoleProbenAnalysePA_BemerkungDB(aPI: int64; aULfd: integer): string;
+begin
+  if (fProbeData.LadeProbenAnalysePI_Ulfd(aPI, aUlfd))
+  then result := fProbeData.qrProbenAnalyse.FieldByName('PI_PA_Bemerkung').AsString
+  else result := '';
 end;
 
 procedure TProbeManager.InitFromDB(aProbenAnalyseListe: TProbenAnalysenListe; aKundeNr: Integer; aPI: int64);
