@@ -377,7 +377,7 @@
     Top = 159
     Width = 1121
     Height = 388
-    ActivePage = TabErgebnis
+    ActivePage = TabBemerkung
     TabOrder = 15
     OnChange = PageControl1Change
     object TabEingang: TTabSheet
@@ -834,30 +834,32 @@
           Left = 0
           Top = 10
           Width = 607
-          Height = 312
+          Height = 340
           Margins.Left = 0
           Margins.Top = 10
           Margins.Right = 10
-          Margins.Bottom = 0
+          Margins.Bottom = 10
           Align = alClient
           DataSource = srcPA
           PanelBorder = gbNone
-          PanelHeight = 104
+          PanelHeight = 113
           PanelWidth = 590
           TabOrder = 0
           SelectedColor = clGradientInactiveCaption
+          ExplicitHeight = 312
           object DBMemo2: TDBMemo
             AlignWithMargins = True
             Left = 3
             Top = 30
             Width = 584
-            Height = 71
+            Height = 80
             Align = alClient
             BorderStyle = bsNone
             Color = 16383999
             DataField = 'Text'
             DataSource = srcPA
             TabOrder = 0
+            ExplicitHeight = 71
           end
           object lblPaBemerkung: TDBEdit
             AlignWithMargins = True
@@ -880,33 +882,6 @@
             ParentFont = False
             ReadOnly = True
             TabOrder = 1
-          end
-        end
-        object pnPA_Bottom: TJvPanel
-          AlignWithMargins = True
-          Left = 0
-          Top = 325
-          Width = 607
-          Height = 30
-          Margins.Left = 0
-          Margins.Right = 10
-          Margins.Bottom = 5
-          Align = alBottom
-          BevelOuter = bvNone
-          TabOrder = 1
-          Visible = False
-          object btnBemerkungUebernehmen: TButton
-            AlignWithMargins = True
-            Left = 0
-            Top = 3
-            Width = 607
-            Height = 24
-            Margins.Left = 0
-            Margins.Right = 0
-            Align = alClient
-            Caption = 'btnBemerkungUebernehmen'
-            TabOrder = 0
-            OnClick = btnBemerkungUebernehmenClick
           end
         end
       end
@@ -1639,7 +1614,6 @@
     IndexFieldNames = 'PA'
     Params = <>
     BeforeInsert = mtPABeforeInsert
-    AfterScroll = mtPAAfterScroll
     OnNewRecord = mtPANewRecord
     Left = 696
     Top = 232

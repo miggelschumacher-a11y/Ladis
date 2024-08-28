@@ -278,8 +278,6 @@ type
       pnPA: TJvPanel;
       mtPAText: TMemoField;
       mtPAPI: TLargeintField;
-      pnPA_Bottom: TJvPanel;
-      btnBemerkungUebernehmen: TButton;
       DBCtrlGrid1: TDBCtrlGrid;
       DBMemo2: TDBMemo;
       lblPaBemerkung: TDBEdit;
@@ -396,7 +394,6 @@ type
     procedure grdPAExit(Sender: TObject);
     procedure mtPABeforeInsert(DataSet: TDataSet);
     procedure mtPANewRecord(DataSet: TDataSet);
-    procedure mtPAAfterScroll(DataSet: TDataSet);
     procedure btnBemerkungUebernehmenClick(Sender: TObject);
   private
       fPI64: Int64;
@@ -551,7 +548,6 @@ type
     In "aDruckListe" sind alle Analysen, die in den Prüfbericht einfließen sollen.
     }
     function PruefeKomplettPB(aKunde: KundenType;aProbenAnalysenListe, aDruckListe: TProbenAnalysenListe): Boolean;
-    procedure AddProbenAnalyse(aKunde: KundenType;aProbePruefauftrag: TPruefAuftrag; aULfd: integer;aProbenAnalysenListe: TProbenAnalysenListe);
     procedure DruckeAI(aKusatz: KundenType; aAnSatz: AnalyseType;aDrucker: TDru; aPSatz: PruefType; aEinBerichtWennMehrsprachig: boolean);
     procedure DoBemerkungPA(const aPI: string; aULfd, aPA, aAnalyseNr: integer);
     property prpPI_Nr: string read getPI_Nr;
@@ -820,36 +816,6 @@ begin
   finally
     mSuchliste.Free;
   end;
-end;
-
-procedure TProbeEin.AddProbenAnalyse(aKunde: KundenType;aProbePruefauftrag: TPruefAuftrag; aULfd: integer;aProbenAnalysenListe: TProbenAnalysenListe);
-var
-  mPB64: Int64;
-  mPI64: Int64;
-  mAnalyse: AnalyseType;
-  mProbenAnalyse: TProbenAnalyse;
-begin
-  TryStrToInt64(getPI_Nr, mPI64);
-  TryStrToInt64(TPruefsatz.StaticGetPB(aProbePruefauftrag.PBDat,
-                                       aProbePruefauftrag.PBLfd),
-                                       mPB64);
-  GetAnalyseart(aProbePruefauftrag.Art,mAnalyse);
-
-  mProbenAnalyse := TProbenAnalyse.create( mPB64,
-                                           '', // aPbVersion
-                                           mPI64,
-                                           IntToStr(aProbePruefauftrag.Art),
-                                           Strip(mAnalyse.Oberbegriff),
-                                           aKunde.Nummer,
-                                           '', // aKundeName
-                                           0, // ADataRowID,
-                                           aULfd,
-                                           aProbePruefauftrag.PaNr,
-                                           boolean(aProbePruefauftrag.Genehmigt),
-                                           ''  // Portal-Notizen
-                                         );
-
-  aProbenAnalysenListe.Add(mProbenAnalyse);
 end;
 
 procedure TProbeEin.Aktualisieren1Click(Sender: TObject);
@@ -4654,7 +4620,6 @@ begin
     then mtPA.Locate('PA', fMerkPA, []);
 
     mtPA.BeforeInsert := mtPABeforeInsert;
-    pnPA_Bottom.Visible := not mtPA.IsEmpty;
     mtPA.EnableControls;
   finally
     mSuchliste.Free;
@@ -6500,7 +6465,11 @@ begin
       if (Data.PruefAuftrag[i].Art = 0)
       then continue;
 
-      AddProbenAnalyse(aKusatz, Data.PruefAuftrag[i], i, ProbenAnalysenListe);
+      ProbenAnalysenListe.AddProbenAnalyse(getPI_Nr,
+                                           i, //ulfd
+                                           aKusatz.Nummer,
+                                           Data.PruefAuftrag[i]
+                                          );
     end; // for
     // Init aus DB in Proben-Analysen-Liste setzen
     fProbeManager.InitFromDB(ProbenAnalysenListe, aKusatz.Nummer, fPI64);
@@ -7668,13 +7637,6 @@ begin
   Load;
 end;
 
-procedure TProbeEin.mtPAAfterScroll(DataSet: TDataSet);
-begin
-  btnBemerkungUebernehmen.Caption := Format('"Hinweis auf dem Prüfauftrag" aus "PA-Bemerkung" in PA "%d" kopieren',
-                                            [mtPA.FieldByName('PA').AsInteger]);
-  pnPA_Bottom.Visible := false; //not DataSet.IsEmpty;
-end;
-
 procedure TProbeEin.mtPABeforeInsert(DataSet: TDataSet);
 begin
   raise EStill.create;
@@ -8470,12 +8432,6 @@ begin
     then
       Vereinbarungen1Click(nil); // neu ab 06.06.06
   end;
-
-  if PageControl1.ActivePage = TabBemerkung
-  then begin
-//    DoMemTablePA;
-    mtPAAfterScroll(mtPA);
-  end;//if
 end;
 
 procedure TProbeEin.PaNrVergeben(var PaStl: TStringlist);
@@ -9356,9 +9312,12 @@ begin
         begin
           GetKunde(GetKuNrFuerAuftrag(i, Data), mKundeInZeile);
           // Daten in Kontroll-Liste.
-          if (Data.PruefAuftrag[i].Art > 0) then
-            AddProbenAnalyse(mKundeInZeile, Data.PruefAuftrag[i], i,
-              ProbenAnalysenListe);
+          if (Data.PruefAuftrag[i].Art > 0)
+          then ProbenAnalysenListe.AddProbenAnalyse( getPI_Nr,
+                                                     i, //ulfd
+                                                     mKundeInZeile.Nummer,
+                                                     Data.PruefAuftrag[i]
+                                                    );
 
           if (Data.PruefAuftrag[i].Art > 0) and // belegter Auftrag
             (Data.PruefAuftrag[i].PruefErgebnis in [1 .. 3]) and
@@ -9367,8 +9326,11 @@ begin
             (i <= ErgebnisGrid.Selection.Bottom) then
           begin
             // Daten in Vergleichs-Kontroll-Liste.
-            AddProbenAnalyse(mKundeInZeile, Data.PruefAuftrag[i], i,
-              DruckAnalysenListe);
+            DruckAnalysenListe.AddProbenAnalyse(getPI_Nr,
+                                                i, //ulfd
+                                                mKundeInZeile.Nummer,
+                                                Data.PruefAuftrag[i]
+                                                );
             k := k + 1;
             fk[i] := 1;
           end; // if
@@ -11574,7 +11536,11 @@ begin
       GetKunde(GetKuNrFuerAuftrag(i, Data), mKundeInZeile);
       // Daten in Kontroll-Liste.
       if (Data.PruefAuftrag[i].Art > 0)
-      then AddProbenAnalyse(mKundeInZeile, Data.PruefAuftrag[i], i, ProbenAnalysenListe);
+      then ProbenAnalysenListe.AddProbenAnalyse(getPI_Nr,
+                                                i, //ulfd
+                                                mKundeInZeile.Nummer,
+                                                Data.PruefAuftrag[i]
+                                                );
     end; // for
     TraceEx('TProbeEin.Run --- AddProbenAnalyse --- End',gTraceNummern);
 
@@ -11936,7 +11902,8 @@ begin
     do begin
       mProbenAnalysePtr := TProbenAnalyse(ProbenAnalysenListe[i]);
 
-      if(mtPA.Locate('PA', mProbenAnalysePtr.PA, []))
+      if (mProbenAnalysePtr.PI = fPI64)
+      and (mtPA.Locate('PA', mProbenAnalysePtr.PA, []))
       then mProbenAnalysePtr.PIPABemerkung := mtPA.FieldByName('Text').AsString;
     end;//for
     fProbeManager.SpeicherProbenAnalyse(ProbenAnalysenListe);
@@ -13016,4 +12983,6 @@ end;
 { s.d.g. }
 
 end.
+
+
 

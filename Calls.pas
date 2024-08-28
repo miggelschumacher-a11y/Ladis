@@ -5044,6 +5044,10 @@ var i,j,m,p,k,mx,my,myMerk,zx,snr,sn,snf,z1,z2,zz,MinPrintNr,lfdsnr : integer;
     end; {ShowBlock}
 var
   mPI64: int64;
+  mPI_Liste: TStringlist;
+  mProbe: TProbe;
+  mSuchListe: TProbenAnalysenListe;
+  mLadisProbe : ProbenType;
 begin
   if KuNr=0 then exit;
   if PiDat=0 then exit;
@@ -5061,484 +5065,533 @@ begin
   SuchStr:=Copy(st,1,6);
   snr:=0;
   DrKuAuftrNr:= False;
-
-  ProbPiVz.SearchStr(st,snr,found);
-  while found do
-    begin
-      if Lefts(st,6)=SuchStr
-        then
-          begin
-            LoadProbe(snr,PiSatz);
-            if (PiSatz.KundenNummer0=KuNr) or
-               (PiSatz.KundenNummer1=KuNr) or
-               (PiSatz.KundenNummer2=KuNr)
-              then
-                begin
-                  ok:=false;
-                  for i:=1 to MaxPruefAuftrag do
-                    if (PiSatz.PruefAuftrag[i].Art>0) and
-                       (GetKuNrFuerAuftrag(i,PiSatz)=KuNr)
-                      then
-                        begin
-                          //GetPruefung(PiSatz.PiDat,PiSatz.PiLfd,i,PrSatz);
-                          case Art of
-                           1 : if PiSatz.PruefAuftrag[i].PaNr=0 then ok:=true;     // neue
-                           2 : if PiSatz.PruefAuftrag[i].PaNr=PaNr then ok:=true;  // alte
-                           3 : if (PiSatz.PruefAuftrag[i].PaNr=0) or
-                                  (PiSatz.PruefAuftrag[i].PaNr=PaNr) then ok:=true;   // neue+alte
-                           //1 : if PrSatz.PaNr=0 then ok:=true;   // neue
-                           //2 : if PrSatz.PaNr=PaNr then ok:=true;  // alte
-                           //3 : if (PrSatz.PaNr=0) or
-                           //       (PrSatz.PaNr=PaNr) then ok:=true;   // neue+alte
-                          end;
-                        end;
-                  if ok
-                    then ms.Write(PiSatz,Sizeof(PiSatz));  // merke alle betroffenen PIs
-                end;
-            ProbPiVz.NextStr(st,snr,found);
-          end
-        else found:=false;
-    end;
-
-  OpenArchiv(GetMjAusDat(PiDat));
-  st:=GetPiKey(PiDat,1);
-  SuchStr:=Copy(st,1,6);
-  snr:=0;
-  ArProbPiVz.SearchStr(st,snr,found);
-  while found do
-    begin
-      if Lefts(st,6)=SuchStr
-        then
-          begin
-            LoadArProbe(snr,PiSatz);
-            if (PiSatz.KundenNummer0=KuNr) or
-               (PiSatz.KundenNummer1=KuNr) or
-               (PiSatz.KundenNummer2=KuNr)
-              then
-                begin
-                  ok:=false;
-                  for i:=1 to MaxPruefAuftrag do
-                    if (PiSatz.PruefAuftrag[i].Art>0) and
-                       (GetKuNrFuerAuftrag(i,PiSatz)=KuNr)
-                      then
-                        begin
-                          case Art of
-                           //1 : if PiSatz.PruefAuftrag[i].PaNr=0 then ok:=true;     // neue nicht im Archiv
-                           2 : if PiSatz.PruefAuftrag[i].PaNr=PaNr then ok:=true;  // alte
-                           3 : if //(PiSatz.PruefAuftrag[i].PaNr=0) or
-                                  (PiSatz.PruefAuftrag[i].PaNr=PaNr) then ok:=true;   // neue+alte
-                          end;
-                        end;
-                  if ok
-                    then ms.Write(PiSatz,Sizeof(PiSatz));  // merke alle betroffenen PIs
-                end;
-            ArProbPiVz.NextStr(st,snr,found);
-          end
-        else found:=false;
-    end;
-
-  mx:=ms.Size div Sizeof(PiSatz);
-  if mx=0 then begin ms.Free; exit; end;
-
-  // 24.06.2011 sortieren nach PI-Nummern
-  Stl:=TStringlist.Create;
-  hs:=TMemorystream.Create;
-  for i:=0 to mx-1 do
-    begin
-      ms.Position:=i*Sizeof(PiSatz);
-      ms.Read(PiSatz,Sizeof(PiSatz));
-      Stl.Add(GetPiKey(PiSatz.PiDat,PiSatz.PiLfd)+Stri(i));   // PI 10stellig + lokale Satznr
-    end;
-  Stl.Sort;
-  for i:=0 to Stl.Count-1 do
-    begin
-      j:=Vali(Copy(Stl[i],11,6));  // direkt nach der PI die Satznummer lesen
-      ms.Position:=j*Sizeof(PiSatz);
-      ms.Read(PiSatz,Sizeof(PiSatz));
-      hs.Write(PiSatz,Sizeof(PiSatz));
-    end;
-  hs.Position:=0;
-  ms.Size:=0;
-  ms.LoadFromStream(hs);
-  hs.Free;
-  Stl.Free;
-  // ms enthält die PI-Datensätze in aufsteigend sortierter Reihenfolge
-
-  if PaNr=0
-    then                 // es existiert noch keine PaNr für diesen Kunden+heute
+  mPI_Liste:= TStringlist.Create;
+  mSuchListe:= TProbenAnalysenListe.Create;
+  try
+    mPI_Liste.Sorted := true;
+    mPI_Liste.Duplicates := TDuplicates.dupIgnore;
+    ProbPiVz.SearchStr(st,snr,found);
+    while found do
       begin
-        PaNr:=VerbrauchePaNr;
-        if PaNr=0
+        if Lefts(st,6)=SuchStr
           then
             begin
-              ms.Free;
-              ZurInfo(gx('903:Die Prüfauftrag-Nr. für die Fakturierung kann z.Zt. nicht ermittelt werden.'));
-              exit;
-            end;
-      end;
-  FaktuAnlegen(PaNr,KuNr,PiDat);
-  snf:=FaktuVz.ReadInt(PaNr);
-  if snf>0
-    then
-      begin
-        fSeek(fFaktu,snf);
-        fRead(fFaktu,FaSatz);       // Status lesen: schon abgeschlossen ?
-      end
-    else Clear(FaSatz,Sizeof(FaSatz));  // Fehler: dieses darf nicht auftreten!
-  if Art in [1,3]         // NurNeue oder UndNeue
-   then
-    if FaSatz.FaktuDat=0  // falls noch nicht in Faktu abgeschlossen
-      then                // dann prüfen, ob weitere Panr=0 Analysen vorhanden sind und hinzugefügt werden können
-       for j:=0 to mx-1 do
-         begin
-           ms.Position:=j*Sizeof(PiSatz);
-           ms.Read(PiSatz,Sizeof(PiSatz));
-           if PiSatz.Abgeschlossen=0     // nicht im Archiv, nur lfd
-           then
-            begin
-              PbAnlegen(PiSatz.PIDat,PiSatz.PILfd);  // evtl. vervollständigen, aber nur in PB-Datei
-              b:=false;
-              if Assigned(aProbenAnlysenListe)
-              then begin
-                TryStrToInt64(GetPiKey(PiSatz.PIDat,PiSatz.PILfd), mPI64);
-                for i:=1 to MaxPruefAuftrag
-                do begin
-                  if (PiSatz.PruefAuftrag[i].Art>0)
-                  and(PiSatz.PruefAuftrag[i].PaNr = PaNr)
-                  then begin
-                    aProbenAnlysenListe.SetzePA(mPI64,
-                                                i,
-                                                PaNr);
-                    aProbenAnlysenListe.SetzeAltPA(mPI64,
-                                                   i,
-                                                   PaNr);
-                  end;//if
-                end;//for
-              end;//if
-
-              for i:=1 to MaxPruefAuftrag
-              do begin
-                if (PiSatz.PruefAuftrag[i].Art>0) and
-                   (PiSatz.PruefAuftrag[i].PaNr=0) and
-                   (GetKuNrFuerAuftrag(i,PiSatz)=KuNr)
-                then b:=true; // die PA-Nr muss eingesetzt werden
-              end;//for
-
-
-              if b
-               then  // Auftrag muss um PA-Nr ergänzt werden
-                begin
-                  lfdsnr:=ProbPiVz.ReadStr(GetPiKey(PiSatz.PIDat,PiSatz.PILfd));
-                  if NetLock(fProben,lfdsnr,0)
-                   then
-                     begin
-                       LoadProbe(lfdsnr,PiSatz); // aktuell laden (wie oben, nur neuer)
-                       TryStrToInt64(GetPiKey(PiSatz.PIDat,PiSatz.PILfd), mPI64);
-                       for i:=1 to MaxPruefAuftrag do
-                        if (PiSatz.PruefAuftrag[i].Art>0) and
-                           (GetKuNrFuerAuftrag(i,PiSatz)=KuNr) and
-                           (PiSatz.PruefAuftrag[i].PaNr=0)
-                         then  // die PA-Nr muss eingesetzt werden
-                           begin
-                             sn:=PruefVZ.ReadStr(GetPruefKey(PiSatz.PiDat,PiSatz.PiLfd,i));
-                             if sn>0
-                               then
-                                 begin
-                                   fSeek(fPruef,sn);
-                                   fRead(fPruef,PrSatz);
-                                   if PrSatz.PaNr=0   // falls noch keine PaNr, dann jetzt belegen
-                                     then
-                                       if NetLock(fPruef,sn,0)
-                                         then
-                                           begin
-                                             fSeek(fPruef,sn);
-                                             fRead(fPruef,PrSatz);
-                                             PrSatz.PaNr:=PaNr;
-                                             fSeek(fPruef,sn);
-                                             fWrite(fPruef,PrSatz);
-                                             NetUnlock(fPruef,sn,0);
-                                             PiSatz.PruefAuftrag[i].PaNr:=PaNr;   // hier auch setzen und temp.speichern
-                                             if Assigned(aProbenAnlysenListe)
-                                             then begin
-                                               aProbenAnlysenListe.SetzePA(mPI64,
-                                                                           i,
-                                                                           PaNr);
-                                               aProbenAnlysenListe.SetzeAltPA(mPI64,
-                                                                              i,
-                                                                              PaNr);
-                                             end;
-                                            //
-                                            // XF...15.11.2019
-                                            if PrSatz.PaNr>0 then AuditTracePSatz(PrSatz);
-                                            // Ende XF...15.11.2019
-                                            //
-                                           end
-                                         else
-                                           ZurInfo(sx2(gx('904:Der %1. Prüfauftrag von PI%2 wird wegen Netzwerkzugriff nicht mit einbezogen.'),
-                                             Stri(i),GetPiKey(PiSatz.PiDat,PiSatz.PILfd)));
-                                 end;
-                           end;
-                       SaveProbe(lfdsnr,PiSatz);       // ergänzten PI-Satz in Datei speichern
-                       ms.Position:=j*Sizeof(PiSatz);  // und auch temporär merken
-                       ms.Write(PiSatz,Sizeof(PiSatz));
-                       NetUnlock(fProben,lfdsnr,0);
-                     end;
-                end;
-            end;
-         end;
-
-  if Assigned(aSaveProbenListe)
-  and Assigned(aProbenAnlysenListe)
-  then aSaveProbenListe(aProbenAnlysenListe);
-
-  Drucker.Titel := 'PA-' + Stri(PaNr) + '-' + Strip(KuSatz.KKuerzel);
-  zz:=0;   // Zeilenzahl im Ausdruck vorweg emitteln
-  zx:=0;   // Anzahl Sätze im Array
-  Clear(ZaehlArray,Sizeof(ZaehlArray));
-  ms.Position:=0;
-  for i:=1 to mx do
-    begin
-      ms.Read(PiSatz,Sizeof(PiSatz));
-      z1:=1;                        // Zahl der Bezeichnung-Zeilen
-      if Length(Strip(PiSatz.Charge2))>0 then z1:=z1+1;
-      z2:=0;
-      for j:=1 to MaxPruefAuftrag do
-        if PiSatz.PruefAuftrag[j].Art>0
-          then
-            begin
-              if PiSatz.Abgeschlossen=1
-                then GetArPruefung(PiSatz.PiDat,PiSatz.PiLfd,j,PrSatz)
-                else GetPruefung(PiSatz.PiDat,PiSatz.PiLfd,j,PrSatz);
-              if PrSatz.PaNr=PaNr
+              LoadProbe(snr,PiSatz);
+              if (PiSatz.KundenNummer0=KuNr) or
+                 (PiSatz.KundenNummer1=KuNr) or
+                 (PiSatz.KundenNummer2=KuNr)
                 then
                   begin
-                    z2:=z2+1;    // Zahl der Prüfaufträge berechnen
-                    m:=0;
-                    for k:=1 to zx do
-                      if PiSatz.PruefAuftrag[j].Art=ZaehlArray[k].Pruefart then
-                      begin
-                        m:=k;
-                        break;
-                      end;
-
-                    if m=0 then
-                    begin
-                      zx:=zx+1;
-                      m:=zx;
-                      ZaehlArray[m].Pruefart := PiSatz.PruefAuftrag[j].Art;
-                    end;
-                    ZaehlArray[m].Count:=ZaehlArray[m].Count+1;
-                  end;
-            end;
-      if z1>=z2 then zz:=zz+z1 else zz:=zz+z2;
-    end;
-
-  fSeek(fFaktu,snf);        // Endpreis für die Faktu ermitteln
-  fRead(fFaktu,FaSatz);
-  FaSatz.AnzahlPBs:=0;      // wird jetzt neu ermittelt
-  //FaSatz.Endpreis:=0;     // nicht löschen, 24.06.2011, wird ja nicht neu aufgebaut
-  //j:=KuSatz.PreisKategorie;
-  //if (j<1) or (j>10) then j:=1;
-  for m:=1 to zx do
-    begin
-      GetAnalyseart(ZaehlArray[m].Pruefart,AnSatz);
-      FaSatz.AnzahlPBs:=FaSatz.AnzahlPBs+ZaehlArray[m].Count;
-      //FaSatz.Endpreis:=FaSatz.Endpreis+Round(FaSatz.AnzahlPBs*AnSatz.VkPreis[j]);
-    end;
-  FaSatz.Endpreis:=Round(FaSatz.Endpreis);
-  fSeek(fFaktu,snf);
-  fWrite(fFaktu,FaSatz);
-
-  Stl:=TStringlist.Create;
-  with Drucker do
-    begin
-      PrintPageNr:=0;
-      Kopf;
-
-      MinPrintNr:=PrintNr;
-
-            b:=true;
-            hStl:=TStringlist.Create;
-            GetStlFromBuffer(KuSatz.PaNotizen,Sizeof(KuSatz.PaNotizen),hStl);
-            if hStl.Count>0
-                  then
-                    begin
-                      if PrintNr+hStl.Count>68
-                       then
-                         begin
-                           PrintXY(1,70,'Fortsetzung auf Seite '+Stri(PrintPageNr+1));
-                           PrintNewpage;
-                           Kopf;
-                           PrintNr:=20;
-                         end;
-                      b:=false;
-                      PrintNewline;
-                      PrintNewline;
-                      SetSchrift(44,0,0,'');
-                      SetStyle(1,0,0);
-                      PrintNewline;
-                      for i:=0 to hStl.Count-1 do
-                        begin
-                          PrintXY(2,PrintNr,hStl[i]);
-                          PrintNr:=PrintNr+1;
-                        end;
-                      SetStyle(-1,0,0);
-                      SetSchrift(40,0,0,'');
-                      MinPrintNr:=PrintNr+1;
-                    end;
-            hStl.Free;
-
-            ms.Position:=0;
-            for k:=1 to mx do
-              begin
-                ms.Read(PiSatz,Sizeof(PiSatz));
-                hStl:=TStringlist.Create;
-                s := GetPiKey(PiSatz.PIDat,PiSatz.PILfd);
-                hStl.Text := aGetPA_BemerkungFn(s,PaNr);
-            //    GetStlFromBuffer(PiSatz.PaBemerkung,Sizeof(PiSatz.PaBemerkung),hStl);
-                if hStl.Count>0
-                  then
-                    begin
-                      if PrintNr+hStl.Count>68
+                    ok:=false;
+                    for i:=1 to MaxPruefAuftrag do
+                      if (PiSatz.PruefAuftrag[i].Art>0) and
+                         (GetKuNrFuerAuftrag(i,PiSatz)=KuNr)
                         then
                           begin
-                            SetSchrift(38,0,0,'');
-                            PrintXY(1,70,'Fortsetzung auf Seite '+Stri(PrintPageNr+1));
-                            PrintNewpage;
-                            Kopf;
-                            PrintNr:=20;
-                            b:=false;
+                            //GetPruefung(PiSatz.PiDat,PiSatz.PiLfd,i,PrSatz);
+                            case Art of
+                             1 : if PiSatz.PruefAuftrag[i].PaNr=0 then ok:=true;     // neue
+                             2 : if PiSatz.PruefAuftrag[i].PaNr=PaNr then ok:=true;  // alte
+                             3 : if (PiSatz.PruefAuftrag[i].PaNr=0) or
+                                    (PiSatz.PruefAuftrag[i].PaNr=PaNr) then ok:=true;   // neue+alte
+                             //1 : if PrSatz.PaNr=0 then ok:=true;   // neue
+                             //2 : if PrSatz.PaNr=PaNr then ok:=true;  // alte
+                             //3 : if (PrSatz.PaNr=0) or
+                             //       (PrSatz.PaNr=PaNr) then ok:=true;   // neue+alte
+                            end;
                           end;
-                      if b then   // 2 Leerzeilen vor dem ersten Eintrag
-                        begin b:=false; PrintNewline; PrintNewline; end;
-                      SetSchrift(40,0,0,'');
-                      PrintXY(2,PrintNr,'PI'+GetPiKey(PiSatz.PiDat,PiSatz.PiLfd)+': ');
-                      SetStyle(1,0,0);
-                      for i:=0 to hStl.Count-1 do
-                        begin
-                          PrintXY(16,PrintNr,hStl[i]);
-                          PrintNr:=PrintNr+1;
-                        end;
-                      SetStyle(-1,0,0);
-                      MinPrintNr:=PrintNr+1;
-                    end;
-                hStl.Free;
-              end;
-      Stl.Clear;
-      ms.Position:=0;
-      i:=72-zz-PrintNr;
-      if i>0 then PrintNr:=PrintNr+(i div 2);
-      if PrintNr>25 then PrintNr:=25;   // sieht sonst affig aus
-      if PrintNr<MinPrintNr then PrintNr:=MinPrintNr;
-      PrintXY(2,PrintNr,gx('905:Prüfmuster :'));
-      PrintXY(55,PrintNr,gx('906:Eingangsdatum :'));
-      my:=PrintNr;
-      Stl.Clear;
-      ms.Position:=0;
-      for i:=1 to mx do
-        begin
-          ms.Read(PiSatz,Sizeof(PiSatz));
-          st:=PiSatz.Produkt+DatumStri(PiSatz.ProbenEingang);
-          if Stl.IndexOf(st)<0 then Stl.Add(st);
-        end;
-      if Stl.Count<=1
-        then
-          begin
-            PrintXY(15,PrintNr,Strip(Copy(Stl[0],1,Length(PiSatz.Produkt))));
-            PrintXY(70,PrintNr,Strip(Copy(Stl[0],Length(PiSatz.Produkt)+1,10)));
-            PrintNr:=PrintNr+2;
-          end
-        else
-          begin
-            for j:=0 to Stl.Count-1 do
-              begin
-                PrintXY(23,PrintNr,Strip(Copy(Stl[j],1,Length(PiSatz.Produkt))));
-                PrintXY(70,PrintNr,Strip(Copy(Stl[j],Length(PiSatz.Produkt)+1,10)));
-                PrintNr:=PrintNr+1;
-              end;
-          end;
-      RahmenXY(1,my,85,PrintNr-1,4,0,0);
-
-      PrintNr:=PrintNr+1;
-      BlockUeberschrift;
-      ms.Position:=0;
-
-      for i:=1 to mx
-      do begin
-        ms.Read(PiSatz,Sizeof(PiSatz));
-        ShowBlock(i);  // die eigentliche Darstellung der Prüfaufträge für diese PI
-
-        if Assigned(aDoPA_BemerkungPrc)
-        then begin
-          for p:=1 to MaxPruefAuftrag
-          do begin
-            if ((PiSatz.PruefAuftrag[p].Art>0)
-            and (PiSatz.PruefAuftrag[p].PaNr=PaNr))
-            then begin
-              if Assigned(aDoPA_BemerkungPrc)
-              then aDoPA_BemerkungPrc(GetPiKey(PiSatz.PIDat,PiSatz.PILfd),
-                                      p, // aUlfd
-                                      PaNr,
-                                      PiSatz.PruefAuftrag[p].Art);
-            end;//if
-          end;//for
-        end;//if
+                    if ok
+                      then ms.Write(PiSatz,Sizeof(PiSatz));  // merke alle betroffenen PIs
+                  end;
+              ProbPiVz.NextStr(st,snr,found);
+            end
+          else found:=false;
       end;
 
-      PrintNr:=PrintNr+1;
-      if (zx>1) or ((zx=1) and (ZaehlArray[zx].Count>=1))
-        then
-          begin
-            PrintXY(2,PrintNr,gx('907:Summen:'));
-            PrintNr:=PrintNr+1;
-            //j:=KuSatz.PreisKategorie; if (j<1) or (j>10) then j:=1;
-            st:='';
-            for k:=1 to zx do
-              begin
-                GetAnalyseart(ZaehlArray[k].Pruefart,AnSatz);
-                sh:=Stri(ZaehlArray[k].Count)+' x '+Strip(AnSatz.Oberbegriff);  //##
-                if GetTextZollX(38,st+sh)>5.5
-                  then
-                    begin
-                      if PrintNr>68
+    OpenArchiv(GetMjAusDat(PiDat));
+    st:=GetPiKey(PiDat,1);
+    SuchStr:=Copy(st,1,6);
+    snr:=0;
+    ArProbPiVz.SearchStr(st,snr,found);
+    while found do
+      begin
+        if Lefts(st,6)=SuchStr
+          then
+            begin
+              LoadArProbe(snr,PiSatz);
+              if (PiSatz.KundenNummer0=KuNr) or
+                 (PiSatz.KundenNummer1=KuNr) or
+                 (PiSatz.KundenNummer2=KuNr)
+                then
+                  begin
+                    ok:=false;
+                    for i:=1 to MaxPruefAuftrag do
+                      if (PiSatz.PruefAuftrag[i].Art>0) and
+                         (GetKuNrFuerAuftrag(i,PiSatz)=KuNr)
                         then
                           begin
-                            PrintXY(1,70,gx('908:Fortsetzung auf Seite ')+Stri(PrintPageNr+1));
-                            PrintNewpage;
-                            Kopf;
-                            BlockUeberschrift;
-                            PrintXY(2,PrintNr,gx('909:Fortsetzung Summen:'));
+                            case Art of
+                             //1 : if PiSatz.PruefAuftrag[i].PaNr=0 then ok:=true;     // neue nicht im Archiv
+                             2 : if PiSatz.PruefAuftrag[i].PaNr=PaNr then ok:=true;  // alte
+                             3 : if //(PiSatz.PruefAuftrag[i].PaNr=0) or
+                                    (PiSatz.PruefAuftrag[i].PaNr=PaNr) then ok:=true;   // neue+alte
+                            end;
+                          end;
+                    if ok
+                      then ms.Write(PiSatz,Sizeof(PiSatz));  // merke alle betroffenen PIs
+                  end;
+              ArProbPiVz.NextStr(st,snr,found);
+            end
+          else found:=false;
+      end;
+
+    mx:=ms.Size div Sizeof(PiSatz);
+    if mx=0 then begin ms.Free; exit; end;
+
+    // 24.06.2011 sortieren nach PI-Nummern
+    Stl:=TStringlist.Create;
+    hs:=TMemorystream.Create;
+    for i:=0 to mx-1 do
+      begin
+        ms.Position:=i*Sizeof(PiSatz);
+        ms.Read(PiSatz,Sizeof(PiSatz));
+        Stl.Add(GetPiKey(PiSatz.PiDat,PiSatz.PiLfd)+Stri(i));   // PI 10stellig + lokale Satznr
+      end;
+    Stl.Sort;
+    for i:=0 to Stl.Count-1 do
+      begin
+        j:=Vali(Copy(Stl[i],11,6));  // direkt nach der PI die Satznummer lesen
+        ms.Position:=j*Sizeof(PiSatz);
+        ms.Read(PiSatz,Sizeof(PiSatz));
+        hs.Write(PiSatz,Sizeof(PiSatz));
+      end;
+    hs.Position:=0;
+    ms.Size:=0;
+    ms.LoadFromStream(hs);
+    hs.Free;
+    Stl.Free;
+    // ms enthält die PI-Datensätze in aufsteigend sortierter Reihenfolge
+
+    if PaNr=0
+      then                 // es existiert noch keine PaNr für diesen Kunden+heute
+        begin
+          PaNr:=VerbrauchePaNr;
+          if PaNr=0
+            then
+              begin
+                ms.Free;
+                ZurInfo(gx('903:Die Prüfauftrag-Nr. für die Fakturierung kann z.Zt. nicht ermittelt werden.'));
+                exit;
+              end;
+        end;
+    FaktuAnlegen(PaNr,KuNr,PiDat);
+    snf:=FaktuVz.ReadInt(PaNr);
+    if snf>0
+      then
+        begin
+          fSeek(fFaktu,snf);
+          fRead(fFaktu,FaSatz);       // Status lesen: schon abgeschlossen ?
+        end
+      else Clear(FaSatz,Sizeof(FaSatz));  // Fehler: dieses darf nicht auftreten!
+    if Art in [1,3]         // NurNeue oder UndNeue
+     then
+      if FaSatz.FaktuDat=0  // falls noch nicht in Faktu abgeschlossen
+        then                // dann prüfen, ob weitere Panr=0 Analysen vorhanden sind und hinzugefügt werden können
+         for j:=0 to mx-1 do
+           begin
+             ms.Position:=j*Sizeof(PiSatz);
+             ms.Read(PiSatz,Sizeof(PiSatz));
+             if PiSatz.Abgeschlossen=0     // nicht im Archiv, nur lfd
+             then
+              begin
+                PbAnlegen(PiSatz.PIDat,PiSatz.PILfd);  // evtl. vervollständigen, aber nur in PB-Datei
+                b:=false;
+                if Assigned(aProbenAnlysenListe)
+                then begin
+                  mPI_Liste.Add(GetPiKey(PiSatz.PIDat,PiSatz.PILfd));
+                  TryStrToInt64(GetPiKey(PiSatz.PIDat,PiSatz.PILfd),mPI64);
+
+                  for i:=1 to MaxPruefAuftrag
+                  do begin
+                    if (PiSatz.PruefAuftrag[i].Art>0)
+                    and(PiSatz.PruefAuftrag[i].PaNr = PaNr)
+                    then begin
+                      aProbenAnlysenListe.SetzePA(mPI64,
+                                                  i,
+                                                  PaNr);
+                      aProbenAnlysenListe.SetzeAltPA(mPI64,
+                                                     i,
+                                                     PaNr);
+                    end;//if
+                  end;//for
+                end;//if
+
+                for i:=1 to MaxPruefAuftrag
+                do begin
+                  if (PiSatz.PruefAuftrag[i].Art>0) and
+                     (PiSatz.PruefAuftrag[i].PaNr=0) and
+                     (GetKuNrFuerAuftrag(i,PiSatz)=KuNr)
+                  then b:=true; // die PA-Nr muss eingesetzt werden
+                end;//for
+
+                if b
+                 then  // Auftrag muss um PA-Nr ergänzt werden
+                  begin
+                    lfdsnr:=ProbPiVz.ReadStr(GetPiKey(PiSatz.PIDat,PiSatz.PILfd));
+                    if NetLock(fProben,lfdsnr,0)
+                     then
+                       begin
+                         LoadProbe(lfdsnr,PiSatz); // aktuell laden (wie oben, nur neuer)
+                         TryStrToInt64(GetPiKey(PiSatz.PIDat,PiSatz.PILfd), mPI64);
+                         for i:=1 to MaxPruefAuftrag do
+                          if (PiSatz.PruefAuftrag[i].Art>0) and
+                             (GetKuNrFuerAuftrag(i,PiSatz)=KuNr) and
+                             (PiSatz.PruefAuftrag[i].PaNr=0)
+                           then  // die PA-Nr muss eingesetzt werden
+                             begin
+                               sn:=PruefVZ.ReadStr(GetPruefKey(PiSatz.PiDat,PiSatz.PiLfd,i));
+                               if sn>0
+                                 then
+                                   begin
+                                     fSeek(fPruef,sn);
+                                     fRead(fPruef,PrSatz);
+                                     if PrSatz.PaNr=0   // falls noch keine PaNr, dann jetzt belegen
+                                       then
+                                         if NetLock(fPruef,sn,0)
+                                           then
+                                             begin
+                                               fSeek(fPruef,sn);
+                                               fRead(fPruef,PrSatz);
+                                               PrSatz.PaNr:=PaNr;
+                                               fSeek(fPruef,sn);
+                                               fWrite(fPruef,PrSatz);
+                                               NetUnlock(fPruef,sn,0);
+                                               PiSatz.PruefAuftrag[i].PaNr:=PaNr;   // hier auch setzen und temp.speichern
+                                               if Assigned(aProbenAnlysenListe)
+                                               then begin
+                                                 aProbenAnlysenListe.SetzePA(mPI64,
+                                                                             i,
+                                                                             PaNr);
+                                                 aProbenAnlysenListe.SetzeAltPA(mPI64,
+                                                                                i,
+                                                                                PaNr);
+                                               end;
+                                              //
+                                              // XF...15.11.2019
+                                              if PrSatz.PaNr>0 then AuditTracePSatz(PrSatz);
+                                              // Ende XF...15.11.2019
+                                              //
+                                             end
+                                           else
+                                             ZurInfo(sx2(gx('904:Der %1. Prüfauftrag von PI%2 wird wegen Netzwerkzugriff nicht mit einbezogen.'),
+                                               Stri(i),GetPiKey(PiSatz.PiDat,PiSatz.PILfd)));
+                                   end;
+                             end;
+                         SaveProbe(lfdsnr,PiSatz);       // ergänzten PI-Satz in Datei speichern
+                         ms.Position:=j*Sizeof(PiSatz);  // und auch temporär merken
+                         ms.Write(PiSatz,Sizeof(PiSatz));
+                         NetUnlock(fProben,lfdsnr,0);
+                       end;
+                  end;
+              end;
+           end;
+
+    Drucker.Titel := 'PA-' + Stri(PaNr) + '-' + Strip(KuSatz.KKuerzel);
+    zz:=0;   // Zeilenzahl im Ausdruck vorweg emitteln
+    zx:=0;   // Anzahl Sätze im Array
+    Clear(ZaehlArray,Sizeof(ZaehlArray));
+    ms.Position:=0;
+    for i:=1 to mx do
+      begin
+        ms.Read(PiSatz,Sizeof(PiSatz));
+        z1:=1;                        // Zahl der Bezeichnung-Zeilen
+        if Length(Strip(PiSatz.Charge2))>0 then z1:=z1+1;
+        z2:=0;
+        for j:=1 to MaxPruefAuftrag do
+          if PiSatz.PruefAuftrag[j].Art>0
+            then
+              begin
+                if PiSatz.Abgeschlossen=1
+                  then GetArPruefung(PiSatz.PiDat,PiSatz.PiLfd,j,PrSatz)
+                  else GetPruefung(PiSatz.PiDat,PiSatz.PiLfd,j,PrSatz);
+                if PrSatz.PaNr=PaNr
+                  then
+                    begin
+                      z2:=z2+1;    // Zahl der Prüfaufträge berechnen
+                      m:=0;
+                      for k:=1 to zx do
+                        if PiSatz.PruefAuftrag[j].Art=ZaehlArray[k].Pruefart then
+                        begin
+                          m:=k;
+                          break;
+                        end;
+
+                      if m=0 then
+                      begin
+                        zx:=zx+1;
+                        m:=zx;
+                        ZaehlArray[m].Pruefart := PiSatz.PruefAuftrag[j].Art;
+                      end;
+                      ZaehlArray[m].Count:=ZaehlArray[m].Count+1;
+                    end;
+              end;
+        if z1>=z2 then zz:=zz+z1 else zz:=zz+z2;
+      end;
+
+    fSeek(fFaktu,snf);        // Endpreis für die Faktu ermitteln
+    fRead(fFaktu,FaSatz);
+    FaSatz.AnzahlPBs:=0;      // wird jetzt neu ermittelt
+    //FaSatz.Endpreis:=0;     // nicht löschen, 24.06.2011, wird ja nicht neu aufgebaut
+    //j:=KuSatz.PreisKategorie;
+    //if (j<1) or (j>10) then j:=1;
+    for m:=1 to zx do
+      begin
+        GetAnalyseart(ZaehlArray[m].Pruefart,AnSatz);
+        FaSatz.AnzahlPBs:=FaSatz.AnzahlPBs+ZaehlArray[m].Count;
+        //FaSatz.Endpreis:=FaSatz.Endpreis+Round(FaSatz.AnzahlPBs*AnSatz.VkPreis[j]);
+      end;
+    FaSatz.Endpreis:=Round(FaSatz.Endpreis);
+    fSeek(fFaktu,snf);
+    fWrite(fFaktu,FaSatz);
+
+    Stl:=TStringlist.Create;
+    with Drucker do
+      begin
+        PrintPageNr:=0;
+        Kopf;
+
+        MinPrintNr:=PrintNr;
+
+              b:=true;
+              hStl:=TStringlist.Create;
+              GetStlFromBuffer(KuSatz.PaNotizen,Sizeof(KuSatz.PaNotizen),hStl);
+              if hStl.Count>0
+                    then
+                      begin
+                        if PrintNr+hStl.Count>68
+                         then
+                           begin
+                             PrintXY(1,70,'Fortsetzung auf Seite '+Stri(PrintPageNr+1));
+                             PrintNewpage;
+                             Kopf;
+                             PrintNr:=20;
+                           end;
+                        b:=false;
+                        PrintNewline;
+                        PrintNewline;
+                        SetSchrift(44,0,0,'');
+                        SetStyle(1,0,0);
+                        PrintNewline;
+                        for i:=0 to hStl.Count-1 do
+                          begin
+                            PrintXY(2,PrintNr,hStl[i]);
                             PrintNr:=PrintNr+1;
                           end;
-                      PrintXY(6,PrintNr,st);
-                      st:=sh;
-                      PrintNr:=PrintNr+1;
-                    end
-                  else
-                    begin
-                      if Length(st)>0 then st:=st+', ';
-                      st:=st+sh;
-                    end;
-              end; //for
+                        SetStyle(-1,0,0);
+                        SetSchrift(40,0,0,'');
+                        MinPrintNr:=PrintNr+1;
+                      end;
+              hStl.Free;
 
-             // Summen?
-             if Length(st)>0 then
-             begin
-                PrintXY(6,PrintNr,st);
-                PrintNr:=PrintNr+1;
-             end;
-            //if FaSatz.Endpreis>0
-            //  then PrintXY(6,PrintNr,'Gesamtpreis : '+Rdms(FaSatz.Endpreis)+' EUR');
+              ms.Position:=0;
+              for k:=1 to mx do
+                begin
+                  ms.Read(PiSatz,Sizeof(PiSatz));
+                  hStl:=TStringlist.Create;
+                  s := GetPiKey(PiSatz.PIDat,PiSatz.PILfd);
+                  hStl.Text := aGetPA_BemerkungFn(s,PaNr);
+              //    GetStlFromBuffer(PiSatz.PaBemerkung,Sizeof(PiSatz.PaBemerkung),hStl);
+                  if hStl.Count>0
+                    then
+                      begin
+                        if PrintNr+hStl.Count>68
+                          then
+                            begin
+                              SetSchrift(38,0,0,'');
+                              PrintXY(1,70,'Fortsetzung auf Seite '+Stri(PrintPageNr+1));
+                              PrintNewpage;
+                              Kopf;
+                              PrintNr:=20;
+                              b:=false;
+                            end;
+                        if b then   // 2 Leerzeilen vor dem ersten Eintrag
+                          begin b:=false; PrintNewline; PrintNewline; end;
+                        SetSchrift(40,0,0,'');
+                        PrintXY(2,PrintNr,'PI'+GetPiKey(PiSatz.PiDat,PiSatz.PiLfd)+': ');
+                        SetStyle(1,0,0);
+                        for i:=0 to hStl.Count-1 do
+                          begin
+                            PrintXY(16,PrintNr,hStl[i]);
+                            PrintNr:=PrintNr+1;
+                          end;
+                        SetStyle(-1,0,0);
+                        MinPrintNr:=PrintNr+1;
+                      end;
+                  hStl.Free;
+                end;
+        Stl.Clear;
+        ms.Position:=0;
+        i:=72-zz-PrintNr;
+        if i>0 then PrintNr:=PrintNr+(i div 2);
+        if PrintNr>25 then PrintNr:=25;   // sieht sonst affig aus
+        if PrintNr<MinPrintNr then PrintNr:=MinPrintNr;
+        PrintXY(2,PrintNr,gx('905:Prüfmuster :'));
+        PrintXY(55,PrintNr,gx('906:Eingangsdatum :'));
+        my:=PrintNr;
+        Stl.Clear;
+        ms.Position:=0;
+        for i:=1 to mx do
+          begin
+            ms.Read(PiSatz,Sizeof(PiSatz));
+            st:=PiSatz.Produkt+DatumStri(PiSatz.ProbenEingang);
+            if Stl.IndexOf(st)<0 then Stl.Add(st);
           end;
-      //PrintXY(2,68,'Datum der EDV-Erfassung');
-      //PrintXY(23,68,DatumStri(PiDat));
-      //PrintXY(40,68,'Unterschrift:');
-      //RahmenXY(1,67,80,69,1,0,0);
-      //RahmenXY(1,2,80,69,1,0,0);  // Gesamtrahmen
-      PrintNewpage;
-    end;
-  Stl.Free;
-  ms.Free;
+        if Stl.Count<=1
+          then
+            begin
+              PrintXY(15,PrintNr,Strip(Copy(Stl[0],1,Length(PiSatz.Produkt))));
+              PrintXY(70,PrintNr,Strip(Copy(Stl[0],Length(PiSatz.Produkt)+1,10)));
+              PrintNr:=PrintNr+2;
+            end
+          else
+            begin
+              for j:=0 to Stl.Count-1 do
+                begin
+                  PrintXY(23,PrintNr,Strip(Copy(Stl[j],1,Length(PiSatz.Produkt))));
+                  PrintXY(70,PrintNr,Strip(Copy(Stl[j],Length(PiSatz.Produkt)+1,10)));
+                  PrintNr:=PrintNr+1;
+                end;
+            end;
+        RahmenXY(1,my,85,PrintNr-1,4,0,0);
+
+        PrintNr:=PrintNr+1;
+        BlockUeberschrift;
+        ms.Position:=0;
+
+        for i:=1 to mx
+        do begin
+          ms.Read(PiSatz,Sizeof(PiSatz));
+          ShowBlock(i);  // die eigentliche Darstellung der Prüfaufträge für diese PI
+
+          if Assigned(aDoPA_BemerkungPrc)
+          then begin
+            for p:=1 to MaxPruefAuftrag
+            do begin
+              if ((PiSatz.PruefAuftrag[p].Art>0)
+              and (PiSatz.PruefAuftrag[p].PaNr=PaNr))
+              then begin
+                if Assigned(aDoPA_BemerkungPrc)
+                then aDoPA_BemerkungPrc(GetPiKey(PiSatz.PIDat,PiSatz.PILfd),
+                                        p, // aUlfd
+                                        PaNr,
+                                        PiSatz.PruefAuftrag[p].Art);
+              end;//if
+            end;//for
+          end;//if
+        end;
+
+        PrintNr:=PrintNr+1;
+        if (zx>1) or ((zx=1) and (ZaehlArray[zx].Count>=1))
+          then
+            begin
+              PrintXY(2,PrintNr,gx('907:Summen:'));
+              PrintNr:=PrintNr+1;
+              //j:=KuSatz.PreisKategorie; if (j<1) or (j>10) then j:=1;
+              st:='';
+              for k:=1 to zx do
+                begin
+                  GetAnalyseart(ZaehlArray[k].Pruefart,AnSatz);
+                  sh:=Stri(ZaehlArray[k].Count)+' x '+Strip(AnSatz.Oberbegriff);  //##
+                  if GetTextZollX(38,st+sh)>5.5
+                    then
+                      begin
+                        if PrintNr>68
+                          then
+                            begin
+                              PrintXY(1,70,gx('908:Fortsetzung auf Seite ')+Stri(PrintPageNr+1));
+                              PrintNewpage;
+                              Kopf;
+                              BlockUeberschrift;
+                              PrintXY(2,PrintNr,gx('909:Fortsetzung Summen:'));
+                              PrintNr:=PrintNr+1;
+                            end;
+                        PrintXY(6,PrintNr,st);
+                        st:=sh;
+                        PrintNr:=PrintNr+1;
+                      end
+                    else
+                      begin
+                        if Length(st)>0 then st:=st+', ';
+                        st:=st+sh;
+                      end;
+                end; //for
+
+               // Summen?
+               if Length(st)>0 then
+               begin
+                  PrintXY(6,PrintNr,st);
+                  PrintNr:=PrintNr+1;
+               end;
+              //if FaSatz.Endpreis>0
+              //  then PrintXY(6,PrintNr,'Gesamtpreis : '+Rdms(FaSatz.Endpreis)+' EUR');
+            end;
+        //PrintXY(2,68,'Datum der EDV-Erfassung');
+        //PrintXY(23,68,DatumStri(PiDat));
+        //PrintXY(40,68,'Unterschrift:');
+        //RahmenXY(1,67,80,69,1,0,0);
+        //RahmenXY(1,2,80,69,1,0,0);  // Gesamtrahmen
+        PrintNewpage;
+      end;
+    Stl.Free;
+    ms.Free;
+
+    if Assigned(aSaveProbenListe)
+    and Assigned(aProbenAnlysenListe)
+    then begin
+      for I := 0 to mPI_Liste.Count - 1
+      do begin
+        mProbe:= TProbe.Create;
+        try
+          if not mProbe.LoadProbe(mPI_Liste[i])
+          then Continue;
+
+          mLadisProbe:= mProbe.LadisProbe;
+          TryStrToInt64(mPI_Liste[i], mPI64);
+          for j:=1 to MaxPruefAuftrag
+          do begin
+            if (mLadisProbe.PruefAuftrag[j].Art>0)
+            and(mLadisProbe.PruefAuftrag[j].PaNr = PaNr)
+            then begin
+              mSuchListe.Clear;
+              if(aProbenAnlysenListe.FindPI_Ulfd(mPI64,
+                                                 j, // ulfd
+                                                 mSuchListe
+                                                 ))
+              then begin
+                aProbenAnlysenListe.SetzePA(mPI64,
+                                            j,
+                                            PaNr);
+                aProbenAnlysenListe.SetzeAltPA(mPI64,
+                                               j,
+                                               PaNr);
+              end else aProbenAnlysenListe.AddProbenAnalyse(mPI_Liste[i],
+                                                            j, //ulfd
+                                                            KuSatz.Nummer,
+                                                            mLadisProbe.PruefAuftrag[j]
+                                                            );
+            end;//if
+         end;//for
+        finally
+          mProbe.Free;
+        end;
+      end;//for
+
+      aSaveProbenListe(aProbenAnlysenListe);
+    end;//if
+  finally
+    mSuchListe.Free;
+    mPI_Liste.Free;
+  end;
 end;
 
 
