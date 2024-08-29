@@ -137,8 +137,8 @@ const MaxPruefAuftrag = 30;
       cHoneytraceExport               = cProbenAnalyseAbschluss           + 1;                            // MS 05.06.2024
       cPolleCsvExport                 = cHoneytraceExport                 + 1;                            // MS 07.06.2024
       cHoneytraceStatusAll            = cPolleCsvExport                   + 1;                            // MS 21.06.2024
-      cHoneytraceStatusOne            = cHoneytraceStatusAll               + 1;                            // MS 21.06.2024
-      cProbeGridRefresh               = cHoneytraceStatusOne          + 1;                            // MS 21.06.2024
+      cHoneytraceStatusOne            = cHoneytraceStatusAll              + 1;                            // MS 21.06.2024
+      cProbeGridRefresh               = cHoneytraceStatusOne              + 1;                            // MS 21.06.2024
       cCheckHoneytrace                = cProbeGridRefresh                 + 1;                            // MS 29.08.2024
 
 

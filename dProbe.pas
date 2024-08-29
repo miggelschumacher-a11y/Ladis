@@ -162,14 +162,6 @@ type
     {{
     Lade alle PA von PI bis PI aus PerformanceInfo-Tabelle
     }
-    function FuellePA_MTausPerformanceInfo(aVonPI: int64; aBisPI: int64 = 0): Boolean;
-    {{
-    Lade alle PA von PI bis PI aus PerformanceInfo-Tabelle
-    }
-    function FuelleProbenAnalyse_MT(aPI, aPB: int64; aAnalyseNr, aPA, aVersionsNr: integer): Boolean;
-    {{
-    Lade alle PA von PI bis PI aus PerformanceInfo-Tabelle
-    }
     function LadePA(aVonPI: int64; aBisPI: int64 = 0): Boolean;
     {{
     Lade alle PA von PI bis PI aus PerformanceInfo-Tabelle
@@ -232,58 +224,6 @@ begin
   fSafePA_Master_Where.Free;
   fSafePA_Detail_Where.Free;
   fSafePA_MD_Where.Free;
-end;
-
-{{
-Lade alle PA von PI bis PI aus PerformanceInfo-Tabelle
-}
-function TProbeData.FuellePA_MTausPerformanceInfo(aVonPI: int64; aBisPI: int64 = 0): Boolean;
-begin
-//  mtPA.EmptyDataSet;
-//  result := false;
-//  try
-//    if(LadePA(aVonPI,aBisPI))
-//    then begin
-//      qrPA.First;
-//      while not qrPA.Eof
-//      do begin
-//        mtPA.Insert();
-//        mtPA['PA'] := qrPA.FieldByName('PA').AsInteger;
-//        mtPA.Post;
-//        qrPA.Next;
-//      end;//while
-//      result := true;
-//    end; //if
-//  except
-//    on E: Exception
-//    do raise ELadisException.Create('TProbeData.FuellePA_MTausPerformanceInfo'+#13+#10+E.Message);
-//  end;
-end;
-
-{{
-Lade alle PA von PI bis PI aus PerformanceInfo-Tabelle
-}
-function TProbeData.FuelleProbenAnalyse_MT(aPI, aPB: int64; aAnalyseNr, aPA, aVersionsNr: integer): Boolean;
-begin
-//  mtPA.EmptyDataSet;
-  result := false;
-  try
-//    if(LadePA(aVonPI,aBisPI))
-//    then begin
-//      qrPA.First;
-//      while not qrPA.Eof
-//      do begin
-//        mtPA.Insert();
-//        mtPA['PA'] := qrPA.FieldByName('PA').AsInteger;
-//        mtPA.Post;
-//        qrPA.Next;
-//      end;//while
-//      result := true;
-//    end; //if
-  except
-    on E: Exception
-    do raise ELadisException.Create('TProbeData.FuelleMemtablePA'+#13+#10+E.Message);
-  end;
 end;
 
 function TProbeData.GetMaxVersion(aPA: Integer): Integer;
@@ -1827,8 +1767,6 @@ end;
 
 
 end.
-
-
 
 
 

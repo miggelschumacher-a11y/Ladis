@@ -3830,8 +3830,7 @@ begin
       ('5677:Beiliegend erhalten Sie die Ergebnisse der durchgeführten Untersuchungen.')
       + '%0D%0A' + '%0D%0A'; // + crlf + crlf;
     Body := Body +
-      gx('5678:Im Falle von Rückständen unterhalb der Bestimmungsgrenzen sind dieser Mail separate PDFs beigefügt.')
-      + '%0D%0A' + '%0D%0A'; // + crlf + crlf;
+      gx('5678:Im Falle von Rückständen unterhalb der Bestimmungsgrenzen sind dieser Mail separate PDFs beigefügt.') + '%0D%0A' + '%0D%0A'; // + crlf + crlf;
     Body := Body +
       gx('5679:Bei den Anlagen handelt es sich um elektronisch erstellte und elektronisch unterschriebene Dokumente. Die unterschriebenen Originale folgen per Post.')
       + '%0D%0A' + '%0D%0A'; // + crlf + crlf;
@@ -3887,8 +3886,7 @@ begin
     mProbe.LadisProbe := Data;
     mProbe.FuellePruefauftragsListe(mPruefArr);
     mProbe.SortTermin;
-    DruckeProbenBegleitscheine1(Data, Drucker, true, 0, true,
-      DatumVali(MibiRefDatum.Text), mProbe);
+    DruckeProbenBegleitscheine1(Data, Drucker, true, 0, true, DatumVali(MibiRefDatum.Text), mProbe);
     // alle Scheine drucken, pro Laborgruppe ein Blatt
   finally
     Dispose(mPruefArr);
