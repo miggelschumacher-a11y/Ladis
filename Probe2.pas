@@ -278,10 +278,11 @@ type
       pnPA: TJvPanel;
       mtPAText: TMemoField;
       mtPAPI: TLargeintField;
-    grdPA: TDBCtrlGrid;
+      grdPA: TDBCtrlGrid;
       DBMemo2: TDBMemo;
       lblPaBemerkung: TDBEdit;
       mtPAPA_Label: TStringField;
+      btnHoneytrace: TButton;
     procedure ErgebnisAnzeigeZeile(i: integer);
     procedure UnterauftragTerminBelegen(j: integer; AnSatz: AnalyseType);
     procedure Load;
@@ -389,13 +390,17 @@ type
     procedure FormDestroy(Sender: TObject);
     procedure cmbBarCodeExit(Sender: TObject);
     procedure KeineHoneytraceDatenerzeugen1Click(Sender: TObject);
-    procedure HoneytraceDatenerzeugen1Click(Sender: TObject);
     procedure chlbHinweisPAExit(Sender: TObject);
     procedure grdPAExit(Sender: TObject);
     procedure mtPABeforeInsert(DataSet: TDataSet);
     procedure mtPANewRecord(DataSet: TDataSet);
     procedure btnBemerkungUebernehmenClick(Sender: TObject);
+    procedure btnHoneytraceClick(Sender: TObject);
+    procedure CheckOneHoneytraceRow(aStatus: TProbenAnalyse.THoneytraceKategorie);
+    procedure HoneytraceDatenerzeugen1Click(Sender: TObject);
+    procedure popHoneytracePopup(Sender: TObject);
   private
+      fHoneytraceAn: Boolean;
       fPI64: Int64;
       FHeute: TTag;
       FOhneFrageLoeschen: Boolean;
@@ -504,8 +509,9 @@ type
     procedure NetSubErrInfoFn(aNetSub: TNetSub);
     procedure ShowCSM;
     procedure OnProbeGridRefresh(var Msg: TMessage); message cProbeGridRefresh;
-    procedure OnHoneytraceErzeugen(var Msg: TMessage); message cHoneytraceErzeugen;
-    procedure OnHoneytraceNichtErzeugen(var Msg: TMessage); message cHoneytraceNichtErzeugen;
+    procedure OnHoneytraceErzeugen(var Msg: TMessage); message cHoneytraceStatusOne;
+    procedure OnHoneytraceStatusAll(var Msg: TMessage); message cHoneytraceStatusAll;
+    procedure OnCheckHoneytrace(var Msg: TMessage); message cCheckHoneytrace;
     procedure OnAfterExit(var Msg: TMessage); message cOnAfterExit;
     procedure OnPB_DataReceived(var Msg: TMessage); message cOnPB_DataSent;
     procedure OnPA_ProbenAnalysen(var Msg: TMessage); message cPA_ProbenAnalysen;
@@ -532,6 +538,7 @@ type
     function DoCheckPA: Boolean;
     procedure DoMemTablePA;
     function MakePA_Label(aPA: Integer): string;
+    procedure CheckAllHoneytrace(aStatus: TProbenAnalyse.THoneytraceKategorie);
   public
       MerkVereinbarungHwnd: Hwnd;
       ParentHandle: Hwnd;
@@ -3836,6 +3843,19 @@ begin
   DruckeEtikettCom(Sender);
 end;
 
+procedure TProbeEin.btnHoneytraceClick(Sender: TObject);
+begin
+  if fHoneytraceAn
+  then PostMessage(Handle,
+                   cHoneytraceStatusAll,
+                   Integer(TProbenAnalyse.THoneytraceKategorie.Erlauben),
+                   0)
+  else PostMessage(Handle,
+                   cHoneytraceStatusAll,
+                   Integer(TProbenAnalyse.THoneytraceKategorie.Verbieten),
+                   0);
+end;
+
 procedure TProbeEin.btnMibiProbenbeglClick(Sender: TObject);
 var
   Drucker: TDru;
@@ -3961,14 +3981,34 @@ procedure TProbeEin.chbSprachePBClick(Sender: TObject);
 begin
   chbSprachePB.ItemIndex := -1;
   Data.PBSpracheEx := 0;
-  if chbSprachePB.Checked[integer(TSprache.Deutsch)] then
-    Data.PBSpracheEx := (Data.PBSpracheEx or cSprachenBitMasks
-      [TSprache.Deutsch]);
-  if chbSprachePB.Checked[integer(TSprache.Englisch)] then
-    Data.PBSpracheEx := (Data.PBSpracheEx or cSprachenBitMasks
-      [TSprache.Englisch]);
+
+  if chbSprachePB.Checked[integer(TSprache.Deutsch)]
+  then Data.PBSpracheEx := (Data.PBSpracheEx or cSprachenBitMasks [TSprache.Deutsch]);
+
+  if chbSprachePB.Checked[integer(TSprache.Englisch)]
+  then Data.PBSpracheEx := (Data.PBSpracheEx or cSprachenBitMasks [TSprache.Englisch]);
 
   PruefeProbenbezeichnungen();
+end;
+
+procedure TProbeEin.CheckAllHoneytrace(aStatus: TProbenAnalyse.THoneytraceKategorie);
+var
+  I: Integer;
+begin
+  if not (aStatus in [Erlauben, Verbieten])
+  then raise ELadisException.Create('TProbeEin.CheckAllHoneytrace'+#13#10+'Honeytrace-Status ist ungültig!');
+
+  for I := 0 to ProbenAnalysenListe.Count - 1
+  do ProbenAnalysenListe.SetzeHoneytrace(fPI64,
+                                         ProbenAnalysenListe[i].ULfd,
+                                         aStatus);
+
+  if(aStatus = Verbieten)
+  then btnHoneytrace.Caption := 'Alle Honeytrace'
+  else btnHoneytrace.Caption := 'Alle kein Honeytrace';
+
+  fHoneytraceAn := not fHoneytraceAn;
+  ErgebnisGrid.Refresh;
 end;
 
 function TProbeEin.checkAnalyseCSM(aPI: Int64; aAnalyse: integer): Boolean;
@@ -4326,6 +4366,15 @@ begin
     mIndex := fKundenToPolleCsv.AddObject(s, TExportParameterList.create);
 
   result := TExportParameterList(fKundenToPolleCsv.Objects[mIndex]);
+end;
+
+procedure TProbeEin.CheckOneHoneytraceRow(aStatus: TProbenAnalyse.THoneytraceKategorie);
+begin
+  ProbenAnalysenListe.SetzeHoneytrace(fPI64,
+                                      popHoneytrace.Tag, // In popHoneytrace.Tag ist die aktive Zeilen-Nr.
+                                      aStatus
+                                      );
+  ErgebnisGrid.Refresh;
 end;
 
 function TProbeEin.CheckProbenbezeichnung(aZeile: TEdit; aHg: TColor): Boolean;
@@ -5688,8 +5737,9 @@ var
 begin
   Handled := false;
   ErgebnisGrid.MouseToCell(MousePos.X, MousePos.Y, ACol, ARow);
-  if (ARow < 1) or (ARow > MaxPruefAuftrag) then
-    exit;
+
+  if (ARow < 1) or (ARow > MaxPruefAuftrag)
+  then exit;
 end;
 
 procedure TProbeEin.ErgebnisGridDrawCell(Sender: TObject; ACol, ARow: integer; Rect: TRect; State: TGridDrawState);
@@ -5956,11 +6006,13 @@ begin
   ErgebnisGrid.MouseToCell(X, Y, mCol, mRow);
   ErgebnisGrid.Hint := '';
   case mCol of
-    cGridErgebnis_StandardText:
-      ErgebnisGrid.Hint := 'Prüfbericht mit Standardtext drucken';
-    cGridErgebnis_Honeytrace:
-      ErgebnisGrid.Hint := 'Honeytrace';
+    cGridErgebnis_StandardText: ErgebnisGrid.Hint := 'Prüfbericht mit Standardtext drucken';
+    cGridErgebnis_Honeytrace: ErgebnisGrid.Hint := 'Honeytrace';
   end; // case
+
+  if (mCol = cGridErgebnis_Honeytrace)
+  then ErgebnisGrid.PopupMenu := popHoneytrace
+  else ErgebnisGrid.PopupMenu := ErgebnisPopup;
 
   ErgebnisGrid.ShowHint := (ErgebnisGrid.Hint <> '');
   Application.ProcessMessages;
@@ -5972,20 +6024,16 @@ begin
   if (ARow > 0) and (ARow <= MaxPruefAuftrag) then
   begin
     if (Data.PruefAuftrag[ARow].Art > 0)
-    // and (Data.PruefAuftrag[ARow].Status > 0)
-      and (ACol = cGridErgebnis_Honeytrace) then
-    begin
-      popHoneytrace.Tag := ARow;
-      popHoneytrace.Popup(Mouse.CursorPos.X, Mouse.CursorPos.Y);
-    end; // if
+    and (ACol = cGridErgebnis_Honeytrace)
+    then popHoneytrace.Tag := ARow;
 
     if (Data.PruefAuftrag[ARow].Art > 0) and ErgebnisGridCl and
-      (Data.PruefAuftrag[ARow].Status > 0) then
-    begin
-      if MarkedPAs[ARow] = 1 then
-        MarkedPAs[ARow] := 0
-      else
-        MarkedPAs[ARow] := 1;
+      (Data.PruefAuftrag[ARow].Status > 0)
+    then begin
+      if MarkedPAs[ARow] = 1
+      then MarkedPAs[ARow] := 0
+      else MarkedPAs[ARow] := 1;
+
       ErgebnisGrid.Refresh;
     end;
   end;
@@ -6274,7 +6322,7 @@ end;
 
 procedure TProbeEin.HoneytraceDatenerzeugen1Click(Sender: TObject);
 begin
-  PostMessage(Handle, cHoneytraceErzeugen, 0, 0);
+  CheckOneHoneytraceRow(TProbenAnalyse.THoneytraceKategorie.Erlauben);
 end;
 
 procedure TProbeEin.Infoanzeigen1Click(Sender: TObject);
@@ -6591,7 +6639,7 @@ end;
 
 procedure TProbeEin.KeineHoneytraceDatenerzeugen1Click(Sender: TObject);
 begin
-  PostMessage(Handle, cHoneytraceNichtErzeugen, 0, 0);
+  CheckOneHoneytraceRow(TProbenAnalyse.THoneytraceKategorie.Verbieten);
 end;
 
 procedure TProbeEin.Korrekturseiteanlegen1Click(Sender: TObject);
@@ -8081,6 +8129,16 @@ begin
   PruefeProbenbezeichnungen();
 end;
 
+procedure TProbeEin.OnCheckHoneytrace(var Msg: TMessage);
+begin
+//  if not fKundeEx.isHoneytrace(KuSatz.Nummer)
+  if not (TProbenAnalyse.THoneytraceKategorie(Msg.WParam) in [Erlauben, Verbieten])
+  then raise ELadisException.Create('TProbeEin.OnCheckHoneytrace'+#13#10+'Honeytrace-Status ist ungültig!');
+
+  btnHoneytrace.Visible := (TProbenAnalyse.THoneytraceKategorie(Msg.WParam) = Erlauben);
+  CheckAllHoneytrace(TProbenAnalyse.THoneytraceKategorie(Msg.WParam))
+end;
+
 procedure TProbeEin.OnCsvExport(var Msg: TMessage);
 var
   mKundeNr: integer;
@@ -8090,8 +8148,7 @@ begin
   if (mKundePI.Values['PI'] = getPI_Nr) then
   begin
     TryStrToInt(mKundePI.Values['KundeNr'], mKundeNr);
-    CheckKundeToCsvList(mKundeNr)
-      .AddRange(TExportParameterList(Pointer(Msg.WParam)).ToArray);
+    CheckKundeToCsvList(mKundeNr).AddRange(TExportParameterList(Pointer(Msg.WParam)).ToArray);
   end;
 end;
 
@@ -8106,17 +8163,20 @@ begin
       // In mPara wird die Stringliste aus Message-WParam kopiert.
       // Die Werte der Liste betreffen den Export der PB-Daten nach Excel.
       mPara.AddStrings(TStringListEx(Pointer(Msg.WParam)));
-      if InSendMessage then
-        ReplyMessage(1);
+      if InSendMessage
+      then ReplyMessage(1);
     except
       raise Exception.create('Fehler in "TProbeEin.OnExportForNevisExcel"' +
-        #13#10 + 'Msg.WParam scheint nicht vom Typ TStringlist zu sein!' +
-        #13#10 + cMeldenBeiIT);
+                             #13#10 + 'Msg.WParam scheint nicht vom Typ TStringlist zu sein!' +
+                             #13#10 + cMeldenBeiIT);
     end;
 
     TExportToExcelNevis.StaticAddToNevisExcelExportListe(Vali(prpPI_Nr),
-      Strip(Data.Charge1), Strip(Data.Charge2), mPara, fKundenToExcelPB,
-      fPruefSatz, Handle);
+                                                         Strip(Data.Charge1),
+                                                         Strip(Data.Charge2),
+                                                         mPara,
+                                                         fKundenToExcelPB,
+                                                         fPruefSatz, Handle);
   finally
     mPara.Free;
   end;
@@ -8131,73 +8191,18 @@ begin
 end;
 
 procedure TProbeEin.OnHoneytraceErzeugen(var Msg: TMessage);
-var
-  mSuchliste: TProbenAnalysenListe;
-  mIndex: integer;
-  mAnalyse: AnalyseType;
 begin
-  // In popHoneytrace.Tag ist die Row-Number
-  mSuchliste := TProbenAnalysenListe.create;
-  try
-    if ProbenAnalysenListe.FindAnalysePI_Ulfd(fPI64, popHoneytrace.Tag,
-      mSuchliste) then
-    begin
-      if not fKundeEx.isHoneytrace(KuSatz.Nummer) then
-      begin
-        LadisMessage
-          (Format('Für Kunde "%s" sind keine Honeytrace-Daten vorgesehen!',
-          [Strip(KuSatz.Firma)]));
-        exit;
-      end; // if
-
-      GetAnalyseart(Data.PruefAuftrag[popHoneytrace.Tag].Art, mAnalyse);
-
-      if not fAnalysDB.isHoneytrace(TProbenAnalyse(mSuchliste.First)
-        .AnalyseAsInt) then
-      begin
-        LadisMessage
-          (Format('Für Analyse "%s" sind keine Honeytrace-Daten vorgesehen!',
-          [Strip(mAnalyse.Oberbegriff)]));
-        exit;
-      end; // if
-
-      if (mSuchliste.First.Honeytrace = false) then
-      begin
-        mIndex := ProbenAnalysenListe.IndexOf(mSuchliste.First);
-        if (mIndex < 0) then
-          exit;
-
-        ProbenAnalysenListe[mIndex].Honeytrace := true;
-      end;
-    end; // if
-  finally
-    mSuchliste.Free;
-  end;
+  ProbenAnalysenListe.SetzeHoneytrace(fPI64,
+                                      Msg.LParam, // Ulfd
+                                      TProbenAnalyse.THoneytraceKategorie(Msg.WParam) // Status
+                                      );
 end;
 
-procedure TProbeEin.OnHoneytraceNichtErzeugen(var Msg: TMessage);
-var
-  mSuchliste: TProbenAnalysenListe;
-  mIndex: integer;
+procedure TProbeEin.OnHoneytraceStatusAll(var Msg: TMessage);
 begin
-  // In popHoneytrace.Tag ist Ulfd (Zeilen-Nummer)
-  mSuchliste := TProbenAnalysenListe.create;
-  try
-    if ProbenAnalysenListe.FindAnalysePI_Ulfd(fPI64, popHoneytrace.Tag,
-      mSuchliste) then
-    begin
-      if (TProbenAnalyse(mSuchliste.First).Honeytrace = true) then
-      begin
-        mIndex := ProbenAnalysenListe.IndexOf(mSuchliste.First);
-        if (mIndex < 0) then
-          exit;
-
-        ProbenAnalysenListe[mIndex].Honeytrace := false;
-      end;
-    end; // if
-  finally
-    mSuchliste.Free;
-  end;
+  if fHoneytraceAn
+  then CheckAllHoneytrace(TProbenAnalyse.THoneytraceKategorie.Verbieten)
+  else CheckAllHoneytrace(TProbenAnalyse.THoneytraceKategorie.Erlauben)
 end;
 
 procedure TProbeEin.OnPA_ProbenAnalysen(var Msg: TMessage);
@@ -10699,6 +10704,17 @@ begin
   end;
 end;
 
+procedure TProbeEin.popHoneytracePopup(Sender: TObject);
+var
+  mCol, mRow: Integer;
+begin
+  ErgebnisGrid.MouseToCell(Mouse.CursorPos.X,
+                           Mouse.CursorPos.Y,
+                           mCol,
+                           mRow);
+  ErgebnisGrid.Tag := mRow;
+end;
+
 procedure TProbeEin.Prov(Sender: TObject);
 var
   mPi: Int64;
@@ -11657,6 +11673,20 @@ begin
   finally
     TraceEx('TProbeEin.Run --- Ende', gTraceNummern);
   end;
+
+  if(fKundeEx.isHoneytrace(KuSatz.Nummer))
+  then begin
+    PostMessage(Handle,
+               cCheckHoneytrace,
+               Integer(TProbenAnalyse.THoneytraceKategorie.Erlauben),
+               0);
+  end else
+  begin
+    PostMessage(Handle,
+               cCheckHoneytrace,
+               Integer(TProbenAnalyse.THoneytraceKategorie.Verbieten),
+               0);
+  end;//if
 end;
 
 procedure TProbeEin.SaveButtonClick(Sender: TObject);
@@ -12992,6 +13022,18 @@ end;
 { s.d.g. }
 
 end.
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

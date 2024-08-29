@@ -126,6 +126,8 @@ type
     function GetPIPABemerkung: string; stdcall;
     procedure SetPIPABemerkung(const Value: string); stdcall;
   public
+    type
+      THoneytraceKategorie = ( Verbieten, Erlauben);
     constructor Create(const aPB: int64; const aPbVersion: string; aPI: int64; const aAnalyse, aAnalyseName: string; aKundeNr: Integer; const aKundeName: string; ADataRowID, aULfd, aPA: Integer; aGenehmigt: Boolean; aPortalNotizen: string); reintroduce; overload;
     constructor Create; reintroduce; overload;
     function Copy: IProbenAnalyse;
@@ -225,6 +227,7 @@ type
     procedure SortPI;
     procedure Loesche(aPI: int64; aUlfd: Integer);
     procedure SetzeAltPA(aPI: int64; aUlfd, aPA: Integer; aIsSorted: Boolean = false);
+    procedure SetzeHoneytrace(aPI: int64; aUlfd: Integer; aStatus: TProbenAnalyse.THoneytraceKategorie; aIsSorted: Boolean = false);
     procedure SetzePA(aPI: int64; aUlfd, aPA: Integer; aIsSorted: Boolean = false);
     procedure SetzePIPA_Bemerkung(aPI: int64; aUlfd: Integer; const aBemerkung: string; aIsSorted: Boolean = false);
     function AddProbenAnalyse(const aPI: string; aULfd, aKundeNr: integer; aProbePruefauftrag: TPruefAuftrag): Integer;
@@ -234,7 +237,7 @@ type
 implementation
 
 uses
-  JclStrings, uAnalyse, uProbe, uPruefSatz, Calls, Sonstig;
+  JclStrings, uAnalyse, uProbe, uPruefSatz, Calls, Sonstig, uException;
 
 {
 ************************************************************************************************************************************************************************************************************************************************** TProbenAnalyse **************************************************************************************************************************************************************************************************************************************************
@@ -700,6 +703,35 @@ begin
 
      if (mIndex > -1)
      then Items[mIndex].AltPA := aPA;
+   end;//if
+  finally
+    mFindList.Free;
+  end;
+end;
+
+procedure TProbenAnalysenListe.SetzeHoneytrace(aPI: int64; aUlfd: Integer; aStatus: TProbenAnalyse.THoneytraceKategorie; aIsSorted: Boolean = false);
+var
+  mFindList: TProbenAnalysenListe;
+  mIndex: integer;
+  mHoneytraceStatus: Boolean;
+begin
+  case aStatus of
+    TProbenAnalyse.THoneytraceKategorie.Erlauben: mHoneytraceStatus := true;
+    TProbenAnalyse.THoneytraceKategorie.Verbieten : mHoneytraceStatus := false;
+    else raise ELadisException.Create('TProbenAnalysenListe.SetzeHoneytrace'+#13#10+'Honeytrace-Status ist ungültig!');
+  end;
+
+  mFindList:= TProbenAnalysenListe.Create;
+  try
+    if FindPI_Ulfd(aPI,
+                   aUlfd,
+                   mFindList,
+                   aIsSorted)
+   then begin
+     mIndex := IndexOf(mFindList[0]);
+
+     if (mIndex > -1)
+     then Items[mIndex].Honeytrace := mHoneytraceStatus;
    end;//if
   finally
     mFindList.Free;

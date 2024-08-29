@@ -471,6 +471,8 @@ begin
 end;
 
 procedure TKundenStamm.Save(nr:integer);
+var
+  mMessage: TMessage;
 begin
   if Data.Nummer=0 then exit;
   if nr=0 then exit;
@@ -483,6 +485,11 @@ begin
   srcKunde.Dataset.FieldByName('PB_XML').AsInteger := integer(Data.EinXML);
   srcKunde.Dataset.FieldByName('PB_AUTO_XML').AsInteger := integer(Data.AutoXML);
   TAdoDataset(srcKunde.Dataset).UpdateBatch();
+
+  FillChar(mMessage,SizeOf(mMessage),0);
+  mMessage.Msg := cCheckHoneytrace;
+  mMessage.WParam := srcKunde.Dataset.FieldByName('Honeytrace').AsInteger;
+  MessageAllForms(mMessage, [] (*aExcludeForms*) );
 end;
 
 procedure TKundenStamm.Decode(var Data:KundenType);

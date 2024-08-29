@@ -377,7 +377,7 @@
     Top = 159
     Width = 1121
     Height = 388
-    ActivePage = TabBemerkung
+    ActivePage = TabErgebnis
     TabOrder = 15
     OnChange = PageControl1Change
     object TabEingang: TTabSheet
@@ -846,7 +846,6 @@
           PanelWidth = 590
           TabOrder = 0
           SelectedColor = clGradientInactiveCaption
-          ExplicitHeight = 312
           object DBMemo2: TDBMemo
             AlignWithMargins = True
             Left = 3
@@ -859,7 +858,6 @@
             DataField = 'Text'
             DataSource = srcPA
             TabOrder = 0
-            ExplicitHeight = 71
           end
           object lblPaBemerkung: TDBEdit
             AlignWithMargins = True
@@ -1278,6 +1276,15 @@
     TabOrder = 31
     OnExit = cmbBarCodeExit
   end
+  object btnHoneytrace: TButton
+    Left = 1094
+    Top = 128
+    Width = 115
+    Height = 25
+    Caption = 'Honeytrace'
+    TabOrder = 32
+    OnClick = btnHoneytraceClick
+  end
   object ErgebnisPopup: TPopupMenu
     OnPopup = ErgebnisPopupPopup
     Left = 284
@@ -1598,14 +1605,15 @@
     Top = 336
   end
   object popHoneytrace: TPopupMenu
+    OnPopup = popHoneytracePopup
     Left = 480
     Top = 552
     object HoneytraceDatenerzeugen1: TMenuItem
-      Caption = 'Honeytrace-Daten erzeugen '
+      Caption = 'Honeytrace '
       OnClick = HoneytraceDatenerzeugen1Click
     end
     object KeineHoneytraceDatenerzeugen1: TMenuItem
-      Caption = 'Keine Honeytrace-Daten erzeugen '
+      Caption = 'Kein Honeytrace'
       OnClick = KeineHoneytraceDatenerzeugen1Click
     end
   end
