@@ -61,7 +61,6 @@ object AnalyseDef: TAnalyseDef
         Width = 236
       end>
     SizeGrip = False
-    ExplicitTop = 645
   end
   object JvPanel2: TJvPanel
     Left = 0
@@ -231,10 +230,8 @@ object AnalyseDef: TAnalyseDef
     ActivePage = TabSheet1
     Align = alClient
     TabOrder = 2
-    ExplicitHeight = 570
     object TabSheet1: TTabSheet
       Caption = 'Standard'
-      ExplicitHeight = 542
       object JvPanel1: TJvPanel
         Left = 0
         Top = 0
@@ -242,7 +239,6 @@ object AnalyseDef: TAnalyseDef
         Height = 549
         Align = alClient
         TabOrder = 0
-        ExplicitHeight = 542
         object ImportButton: TSpeedButton
           Left = 417
           Top = 513
@@ -888,24 +884,11 @@ object AnalyseDef: TAnalyseDef
           ValueChecked = '1'
           ValueUnchecked = '0'
         end
-        object JvDBCheckBox4: TJvDBCheckBox
-          Left = 4
-          Top = 415
-          Width = 126
-          Height = 19
-          Caption = 'Honeytrace'
-          DataField = 'Honeytrace'
-          DataSource = srcAnalyse
-          TabOrder = 37
-          ValueChecked = '1'
-          ValueUnchecked = '0'
-        end
       end
     end
     object TabSheet2: TTabSheet
       Caption = 'Probenbegleitschein Vorblatt'
       ImageIndex = 1
-      ExplicitHeight = 542
       object JvPanel4: TJvPanel
         Left = 0
         Top = 0
@@ -914,7 +897,6 @@ object AnalyseDef: TAnalyseDef
         Align = alClient
         BevelOuter = bvNone
         TabOrder = 0
-        ExplicitHeight = 542
         object JvPanel5: TJvPanel
           Left = 0
           Top = 0
@@ -923,7 +905,6 @@ object AnalyseDef: TAnalyseDef
           Align = alClient
           BevelOuter = bvNone
           TabOrder = 0
-          ExplicitHeight = 542
           object pnLeft: TJvPanel
             AlignWithMargins = True
             Left = 0
@@ -949,7 +930,6 @@ object AnalyseDef: TAnalyseDef
             Font.Style = [fsBold]
             ParentFont = False
             TabOrder = 0
-            ExplicitHeight = 542
             object imgVorblatt: TJvDBImage
               AlignWithMargins = True
               Left = 5
@@ -966,7 +946,6 @@ object AnalyseDef: TAnalyseDef
               DataSource = srcVorblatt
               TabOrder = 0
               OnGetGraphicClass = imgVorblattGetGraphicClass
-              ExplicitHeight = 502
             end
             object pnProbe: TJvPanel
               AlignWithMargins = True
