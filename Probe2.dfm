@@ -846,7 +846,6 @@
           PanelWidth = 590
           TabOrder = 0
           SelectedColor = clGradientInactiveCaption
-          ExplicitHeight = 312
           object DBMemo2: TDBMemo
             AlignWithMargins = True
             Left = 3
@@ -858,8 +857,8 @@
             Color = 16383999
             DataField = 'Text'
             DataSource = srcPA
+            PopupMenu = popPA_Bemerkung
             TabOrder = 0
-            ExplicitHeight = 71
           end
           object lblPaBemerkung: TDBEdit
             AlignWithMargins = True
@@ -1640,5 +1639,13 @@
     DataSet = mtPA
     Left = 736
     Top = 231
+  end
+  object popPA_Bemerkung: TPopupMenu
+    Left = 568
+    Top = 552
+    object SetzeTextaus1: TMenuItem
+      Caption = 'Setze Text aus "Hinweis auf dem Pr'#252'fauftrag:"'
+      OnClick = SetzeTextaus1Click
+    end
   end
 end
