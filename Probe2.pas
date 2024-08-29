@@ -283,6 +283,8 @@ type
       lblPaBemerkung: TDBEdit;
       mtPAPA_Label: TStringField;
       btnHoneytrace: TButton;
+      popPA_Bemerkung: TPopupMenu;
+      SetzeTextaus1: TMenuItem;
     procedure ErgebnisAnzeigeZeile(i: integer);
     procedure UnterauftragTerminBelegen(j: integer; AnSatz: AnalyseType);
     procedure Load;
@@ -399,6 +401,7 @@ type
     procedure CheckOneHoneytraceRow(aStatus: TProbenAnalyse.THoneytraceKategorie);
     procedure HoneytraceDatenerzeugen1Click(Sender: TObject);
     procedure popHoneytracePopup(Sender: TObject);
+    procedure SetzeTextaus1Click(Sender: TObject);
   private
       fHoneytraceAn: Boolean;
       fPI64: Int64;
@@ -12269,6 +12272,13 @@ begin
   InArr[MaxIn].PageIndex := PageInd;
   InArr[MaxIn].InputArt := InpArt;
   InArr[0].InputArt := MaxIn;
+end;
+
+procedure TProbeEin.SetzeTextaus1Click(Sender: TObject);
+begin
+  mtPA.Edit;
+  mtPA['Text'] := PaBemerkung.Lines.Text;
+  mtPA.Post;
 end;
 
 procedure TProbeEin.ShowCSM;
