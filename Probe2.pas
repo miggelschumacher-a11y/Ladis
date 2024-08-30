@@ -8247,6 +8247,7 @@ end;
 procedure TProbeEin.OnPA_ProbenAnalysen(var Msg: TMessage);
 begin
   fCheckCounterPA := 0;
+  PiPruefauftragButton.Enabled := true;
 end;
 
 procedure TProbeEin.OnPB_DataReceived(var Msg: TMessage);
@@ -10253,6 +10254,7 @@ begin
   if not DoCheckPA()
   then exit;
 
+  PiPruefauftragButton.Enabled := false;
   Stl := TStringlist.create;
   mMerkListe := TProbenAnalysenListe.create;
   try
