@@ -18,10 +18,6 @@ type
     mtFaktuTypPaDatum: TDateTimeField;
     mtFaktuTypRechnungArt: TSmallintField;
     mtFaktuTypErweiterbar: TSmallintField;
-  private
-    { Private-Deklarationen }
-  public
-    { Public-Deklarationen }
   end;
 
 

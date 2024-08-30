@@ -3,8 +3,9 @@ unit uProbenAnalyse;
 interface
 
 uses
-  SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs,
+  SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs, uHoneytrace,
   System.Generics.Collections, System.Generics.Defaults, uBasisList, Typen;
+
 
 type
   IBasisProbenAnalyse = interface(IInterface)
@@ -126,8 +127,6 @@ type
     function GetPIPABemerkung: string; stdcall;
     procedure SetPIPABemerkung(const Value: string); stdcall;
   public
-    type
-      THoneytraceKategorie = ( Verbieten, Erlauben);
     constructor Create(const aPB: int64; const aPbVersion: string; aPI: int64; const aAnalyse, aAnalyseName: string; aKundeNr: Integer; const aKundeName: string; ADataRowID, aULfd, aPA: Integer; aGenehmigt: Boolean; aPortalNotizen: string); reintroduce; overload;
     constructor Create; reintroduce; overload;
     function Copy: IProbenAnalyse;
@@ -227,7 +226,7 @@ type
     procedure SortPI;
     procedure Loesche(aPI: int64; aUlfd: Integer);
     procedure SetzeAltPA(aPI: int64; aUlfd, aPA: Integer; aIsSorted: Boolean = false);
-    procedure SetzeHoneytrace(aPI: int64; aUlfd: Integer; aStatus: TProbenAnalyse.THoneytraceKategorie; aIsSorted: Boolean = false);
+    procedure SetzeHoneytrace(aPI: int64; aUlfd: Integer; aStatus: THoneytraceKategorie; aIsSorted: Boolean = false);
     procedure SetzePA(aPI: int64; aUlfd, aPA: Integer; aIsSorted: Boolean = false);
     procedure SetzePIPA_Bemerkung(aPI: int64; aUlfd: Integer; const aBemerkung: string; aIsSorted: Boolean = false);
     function AddProbenAnalyse(const aPI: string; aULfd, aKundeNr: integer; aProbePruefauftrag: TPruefAuftrag): Integer;
@@ -709,15 +708,15 @@ begin
   end;
 end;
 
-procedure TProbenAnalysenListe.SetzeHoneytrace(aPI: int64; aUlfd: Integer; aStatus: TProbenAnalyse.THoneytraceKategorie; aIsSorted: Boolean = false);
+procedure TProbenAnalysenListe.SetzeHoneytrace(aPI: int64; aUlfd: Integer; aStatus: THoneytraceKategorie; aIsSorted: Boolean = false);
 var
   mFindList: TProbenAnalysenListe;
   mIndex: integer;
   mHoneytraceStatus: Boolean;
 begin
   case aStatus of
-    TProbenAnalyse.THoneytraceKategorie.Erlauben: mHoneytraceStatus := true;
-    TProbenAnalyse.THoneytraceKategorie.Verbieten : mHoneytraceStatus := false;
+    THoneytraceKategorie.htkCreate: mHoneytraceStatus := true;
+    THoneytraceKategorie.htkNoCreate: mHoneytraceStatus := false;
     else raise ELadisException.Create('TProbenAnalysenListe.SetzeHoneytrace'+#13#10+'Honeytrace-Status ist ungültig!');
   end;
 

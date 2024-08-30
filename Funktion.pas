@@ -3249,7 +3249,7 @@ begin
       exit;
     end;
   end;
-  
+
   //XF 07.04.2015 Ende
   Menu.Items.Enabled:=false;
   ProgrammiererHilfsroutinen1.Visible:= CheckZugriff(199);   //MD 27.09.2011
@@ -5682,7 +5682,7 @@ procedure UebernehmenHilf(Nr:integer; vz,fn,Name:string);
 var i,j,sn : integer;
     st : ansistring;
     Stl : TStringlist;
-    fs : TFilestream;                      
+    fs : TFilestream;
     Satz : ZusatzTextType;
 begin
   Stl:=TStringlist.Create;
@@ -9867,7 +9867,7 @@ var Prg : TDruckFrage;
       VonJahr:=Vali(Copy(DatumStri(VonPi),7,4));
       BisJahr:=Vali(Copy(DatumStri(BisPi),7,4));
       if VonJahr<2000 then VonJahr:=2000;
-      if BisJahr>2050 then BisJahr:=2050;    
+      if BisJahr>2050 then BisJahr:=2050;
 
       VonMon:=GetMjAusDat(VonPi);
       BisMon:=GetMjAusDat(BisPi);
@@ -20176,6 +20176,7 @@ finalization
   CoUnInitialize();
 
 end.
+
 
 
 

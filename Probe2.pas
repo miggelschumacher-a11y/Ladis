@@ -79,7 +79,7 @@ interface
 
 uses
   Windows, Messages, SysUtils, Classes, Graphics, Controls, Forms, Dialogs,
-  uAuftragOhnePI,
+  uAuftragOhnePI, uHoneytrace,
   ComCtrls, StdCtrls, ExtCtrls, Buttons, Grids, DirOutln, Menus,
   uStapelAbschlussPB, uUniLabSql,
   Typen, NetzIO, Sonstig, Calls, NeuFrage, DruFrage, CheckLst, Bemerkung,
@@ -398,7 +398,7 @@ type
     procedure mtPANewRecord(DataSet: TDataSet);
     procedure btnBemerkungUebernehmenClick(Sender: TObject);
     procedure btnHoneytraceClick(Sender: TObject);
-    procedure CheckOneHoneytraceRow(aStatus: TProbenAnalyse.THoneytraceKategorie);
+    procedure CheckOneHoneytraceRow(aStatus: THoneytraceKategorie);
     procedure HoneytraceDatenerzeugen1Click(Sender: TObject);
     procedure popHoneytracePopup(Sender: TObject);
     procedure SetzeTextaus1Click(Sender: TObject);
@@ -541,7 +541,8 @@ type
     function DoCheckPA: Boolean;
     procedure DoMemTablePA;
     function MakePA_Label(aPA: Integer): string;
-    procedure CheckAllHoneytrace(aStatus: TProbenAnalyse.THoneytraceKategorie);
+    procedure CheckAllHoneytrace(aStatus: THoneytraceKategorie; aForce: Boolean);
+    procedure CheckHoneytraceKunde(aKundeNr: integer);
   public
       MerkVereinbarungHwnd: Hwnd;
       ParentHandle: Hwnd;
@@ -3850,11 +3851,17 @@ begin
   if fHoneytraceAn
   then PostMessage(Handle,
                    cHoneytraceStatusAll,
-                   Integer(TProbenAnalyse.THoneytraceKategorie.Erlauben),
+                   Integer(THoneytraceMessage.Create(htkCreate,
+                                                     true, //force
+                                                     KuSatz.Nummer
+                                                     )),
                    0)
   else PostMessage(Handle,
                    cHoneytraceStatusAll,
-                   Integer(TProbenAnalyse.THoneytraceKategorie.Verbieten),
+                   Integer(THoneytraceMessage.Create(htkNoCreate,
+                                                     true, //force
+                                                     KuSatz.Nummer
+                                                     )),
                    0);
 end;
 
@@ -3992,11 +3999,11 @@ begin
   PruefeProbenbezeichnungen();
 end;
 
-procedure TProbeEin.CheckAllHoneytrace(aStatus: TProbenAnalyse.THoneytraceKategorie);
+procedure TProbeEin.CheckAllHoneytrace(aStatus: THoneytraceKategorie; aForce: Boolean);
 var
   I: Integer;
 begin
-  if not (aStatus in [Erlauben, Verbieten])
+  if not (aStatus in [htkCreate, htkNoCreate])
   then raise ELadisException.Create('TProbeEin.CheckAllHoneytrace'+#13#10+'Honeytrace-Status ist ungültig!');
 
   for I := 0 to ProbenAnalysenListe.Count - 1
@@ -4004,7 +4011,7 @@ begin
                                          ProbenAnalysenListe[i].ULfd,
                                          aStatus);
 
-  if(aStatus = Verbieten)
+  if(aStatus = htkNoCreate)
   then btnHoneytrace.Caption := 'Alle Honeytrace'
   else btnHoneytrace.Caption := 'Alle kein Honeytrace';
 
@@ -4164,6 +4171,27 @@ begin
   finally
     mPbVersandManager.Free;
     mCheckFileDeleteListe.Free;
+  end;
+end;
+
+procedure TProbeEin.CheckHoneytraceKunde(aKundeNr: integer);
+begin
+  if(fKundeEx.isHoneytrace(aKundeNr))
+  then begin
+    PostMessage(Handle,
+                cCheckHoneytrace,
+                Integer(THoneytraceMessage.Create(THoneytraceKategorie.htkCreate,
+                                                  true, // force
+                                                  aKundeNr)),
+                0);
+  end else
+  begin
+    PostMessage(Handle,
+                cCheckHoneytrace,
+                Integer(THoneytraceMessage.Create(THoneytraceKategorie.htkNoCreate,
+                                                  true, // force
+                                                  aKundeNr)),
+                0);
   end;
 end;
 
@@ -4369,7 +4397,7 @@ begin
   result := TExportParameterList(fKundenToPolleCsv.Objects[mIndex]);
 end;
 
-procedure TProbeEin.CheckOneHoneytraceRow(aStatus: TProbenAnalyse.THoneytraceKategorie);
+procedure TProbeEin.CheckOneHoneytraceRow(aStatus: THoneytraceKategorie);
 begin
   ProbenAnalysenListe.SetzeHoneytrace(fPI64,
                                       popHoneytrace.Tag, // In popHoneytrace.Tag ist die aktive Zeilen-Nr.
@@ -6323,7 +6351,7 @@ end;
 
 procedure TProbeEin.HoneytraceDatenerzeugen1Click(Sender: TObject);
 begin
-  CheckOneHoneytraceRow(TProbenAnalyse.THoneytraceKategorie.Erlauben);
+  CheckOneHoneytraceRow(THoneytraceKategorie.htkCreate);
 end;
 
 procedure TProbeEin.Infoanzeigen1Click(Sender: TObject);
@@ -6640,7 +6668,7 @@ end;
 
 procedure TProbeEin.KeineHoneytraceDatenerzeugen1Click(Sender: TObject);
 begin
-  CheckOneHoneytraceRow(TProbenAnalyse.THoneytraceKategorie.Verbieten);
+  CheckOneHoneytraceRow(THoneytraceKategorie.htkNoCreate);
 end;
 
 procedure TProbeEin.Korrekturseiteanlegen1Click(Sender: TObject);
@@ -6749,12 +6777,12 @@ var
     // if ProbPiVz.Anzahl<1000
     // then trace(gx('2915:Fehler in ProbPiVz #4: Anzahl=')+Stri(ProbPiVz.Anzahl)+gx('2916: am/um ')+DateTimeToStr(Now));
   end;
-
 begin
   if Sender <> nil then
   begin
-    if Calls.CheckZugriffT(62) = false then
-      exit;
+    if Calls.CheckZugriffT(62) = false
+    then exit;
+
     SaveButtonClick(nil);
   end;
   Ku0 := Data.KundenNummer0;
@@ -6762,14 +6790,11 @@ begin
   Ku2 := Data.KundenNummer2;
 
   if PopUpKunr = 1 then
-    Ku0 := Vali(InputBoxE(gx('2917:1. Kunde'),
-      gx('2918:1. Kunde im Split-Auftrag:'), Stri(Ku0)));
+    Ku0 := Vali(InputBoxE(gx('2917:1. Kunde'),gx('2918:1. Kunde im Split-Auftrag:'), Stri(Ku0)));
   if PopUpKunr = 2 then
-    Ku1 := Vali(InputBoxE(gx('2919:2. Kunde'),
-      gx('2920:2. Kunde im Split-Auftrag:'), Stri(Ku1)));
+    Ku1 := Vali(InputBoxE(gx('2919:2. Kunde'),gx('2920:2. Kunde im Split-Auftrag:'), Stri(Ku1)));
   if PopUpKunr = 3 then
-    Ku2 := Vali(InputBoxE(gx('2921:3. Kunde'),
-      gx('2922:3. Kunde im Split-Auftrag:'), Stri(Ku2)));
+    Ku2 := Vali(InputBoxE(gx('2921:3. Kunde'),gx('2922:3. Kunde im Split-Auftrag:'), Stri(Ku2)));
   if Ku0 = 0 then
   begin
     ZurInfo(gx('2923:Der 1. Kunde muss immer belegt sein!'));
@@ -6778,29 +6803,30 @@ begin
   if Ku0 > 0 then
   begin
     GetKunde(Ku0, KuSatz);
-    NameLabel0.Caption := gx('2924:1. Kunde: ') + Stri(Ku0) + '  ' +
-      Strip(KuSatz.Firma) + ' ' + Strip(KuSatz.Zusatz1);
+    NameLabel0.Caption := gx('2924:1. Kunde: ') + Stri(Ku0) + '  ' + Strip(KuSatz.Firma) + ' ' + Strip(KuSatz.Zusatz1);
+
     if (KuSatz.RechZeit_u_koPBn > 4) then
     begin
       lblKeinPBDruck.Visible := true;
       NameLabel0.Caption := NameLabel0.Caption + ' (**)';
     end;
+
+    CheckHoneytraceKunde(KuSatz.Nummer);
   end
   else
     NameLabel0.Caption := gx('2925:1. Kunde: -/-');
   if Ku1 > 0 then
   begin
     GetKunde(Ku1, KuSatz);
-    NameLabel1.Caption := gx('2926:2. Kunde: ') + Stri(Ku1) + '  ' +
-      Strip(KuSatz.Firma) + ' ' + Strip(KuSatz.Zusatz1);
+    NameLabel1.Caption := gx('2926:2. Kunde: ') + Stri(Ku1) + '  ' + Strip(KuSatz.Firma) + ' ' + Strip(KuSatz.Zusatz1);
     if (KuSatz.RechZeit_u_koPBn > 4) then
     begin
       lblKeinPBDruck.Visible := true;
       NameLabel1.Caption := NameLabel1.Caption + ' (**)';
     end;
   end
-  else
-    NameLabel1.Caption := gx('2927:2. Kunde: -/-');
+  else NameLabel1.Caption := gx('2927:2. Kunde: -/-');
+
   if Ku2 > 0 then
   begin
     GetKunde(Ku2, KuSatz);
@@ -6825,9 +6851,7 @@ begin
     Data.KundenNummer1 := Ku1;
     Data.KundenNummer2 := Ku2;
     SaveButtonClick(nil);
-    ZurInfo(gx
-      ('2930:Denken Sie daran, dass die PA-Nummernzuordnung nun nicht mehr richtig sein kann!')
-      );
+    ZurInfo(gx ('2930:Denken Sie daran, dass die PA-Nummernzuordnung nun nicht mehr richtig sein kann!'));
   end;
 end;
 
@@ -8131,13 +8155,21 @@ begin
 end;
 
 procedure TProbeEin.OnCheckHoneytrace(var Msg: TMessage);
+var
+  mHoneytraceMessagePtr: THoneytraceMessage;
 begin
-//  if not fKundeEx.isHoneytrace(KuSatz.Nummer)
-  if not (TProbenAnalyse.THoneytraceKategorie(Msg.WParam) in [Erlauben, Verbieten])
-  then raise ELadisException.Create('TProbeEin.OnCheckHoneytrace'+#13#10+'Honeytrace-Status ist ungültig!');
+  mHoneytraceMessagePtr := THoneytraceMessage(Msg.WParam);
+  try
+    if not (mHoneytraceMessagePtr.Kategorie in [htkCreate, htkNoCreate])
+    then raise ELadisException.Create('TProbeEin.OnCheckHoneytrace'+#13#10+'Honeytrace-Status ist ungültig!');
 
-  btnHoneytrace.Visible := (TProbenAnalyse.THoneytraceKategorie(Msg.WParam) = Erlauben);
-  CheckAllHoneytrace(TProbenAnalyse.THoneytraceKategorie(Msg.WParam))
+    btnHoneytrace.Visible := (mHoneytraceMessagePtr.Kategorie = htkCreate);
+
+    CheckAllHoneytrace(mHoneytraceMessagePtr.Kategorie,
+                       mHoneytraceMessagePtr.Force);
+  finally
+    mHoneytraceMessagePtr.Free;
+  end;
 end;
 
 procedure TProbeEin.OnCsvExport(var Msg: TMessage);
@@ -8195,21 +8227,26 @@ procedure TProbeEin.OnHoneytraceErzeugen(var Msg: TMessage);
 begin
   ProbenAnalysenListe.SetzeHoneytrace(fPI64,
                                       Msg.LParam, // Ulfd
-                                      TProbenAnalyse.THoneytraceKategorie(Msg.WParam) // Status
+                                      THoneytraceKategorie(Msg.WParam) // Status
                                       );
 end;
 
 procedure TProbeEin.OnHoneytraceStatusAll(var Msg: TMessage);
+var
+  mHoneytraceMessagePtr: THoneytraceMessage;
 begin
-  if fHoneytraceAn
-  then CheckAllHoneytrace(TProbenAnalyse.THoneytraceKategorie.Verbieten)
-  else CheckAllHoneytrace(TProbenAnalyse.THoneytraceKategorie.Erlauben)
+  mHoneytraceMessagePtr:= THoneytraceMessage(Msg.WParam);
+  try
+    CheckAllHoneytrace(mHoneytraceMessagePtr.Kategorie,
+                       mHoneytraceMessagePtr.Force);
+  finally
+    mHoneytraceMessagePtr.Free;
+  end;
 end;
 
 procedure TProbeEin.OnPA_ProbenAnalysen(var Msg: TMessage);
 begin
   fCheckCounterPA := 0;
-//  DoMemTablePA;
 end;
 
 procedure TProbeEin.OnPB_DataReceived(var Msg: TMessage);
@@ -11675,19 +11712,7 @@ begin
     TraceEx('TProbeEin.Run --- Ende', gTraceNummern);
   end;
 
-  if(fKundeEx.isHoneytrace(KuSatz.Nummer))
-  then begin
-    PostMessage(Handle,
-               cCheckHoneytrace,
-               Integer(TProbenAnalyse.THoneytraceKategorie.Erlauben),
-               0);
-  end else
-  begin
-    PostMessage(Handle,
-               cCheckHoneytrace,
-               Integer(TProbenAnalyse.THoneytraceKategorie.Verbieten),
-               0);
-  end;//if
+  CheckHoneytraceKunde(KuSatz.Nummer);
 end;
 
 procedure TProbeEin.SaveButtonClick(Sender: TObject);
@@ -12906,6 +12931,7 @@ begin
   end;
 end;
 
+
 { {
   Honeytrace prüfen
 }
@@ -13030,6 +13056,14 @@ end;
 { s.d.g. }
 
 end.
+
+
+
+
+
+
+
+
 
 
 

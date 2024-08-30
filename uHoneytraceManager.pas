@@ -8,6 +8,7 @@ uses
 
 
 type
+
   TExportHoneytrace = class(TExportPB)
   private
     fJsonData: TStringList;

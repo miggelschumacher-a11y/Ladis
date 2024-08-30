@@ -344,6 +344,7 @@ type
     // MS 21.01.2021
     procedure OnNewRecord(aDataset: TDataset);
     procedure DoRadioGroupPbDateiname(aInit:Boolean = true);
+    procedure SendHoneytraceMessage();
   public
     { Public-Deklarationen }
     Data  : KundenType;
@@ -352,9 +353,22 @@ type
 
 implementation
 
-uses Druck1, Funktion, Data.Win.ADODB, uException, uExport;
+uses Druck1, Funktion, Data.Win.ADODB, uException, uExport, uHoneytrace;
 
 {$R *.DFM}
+
+procedure TKundenStamm.SendHoneytraceMessage;
+var
+  mMessage: TMessage;
+begin
+  FillChar(mMessage,SizeOf(mMessage),0);
+  mMessage.Msg := cCheckHoneytrace;
+  mMessage.WParam := Integer(THoneytraceMessage.Create(THoneytraceKategorie(srcKunde.Dataset.FieldByName('Honeytrace').AsInteger),
+                                                       true, // Force
+                                                       Data.Nummer
+                                                      ));
+  MessageAllForms(mMessage, [] (*aExcludeForms*) );
+end;
 
 procedure TKundenStamm.SetFeld(Sender : TWinControl;
                            PageInd: integer;
@@ -471,8 +485,6 @@ begin
 end;
 
 procedure TKundenStamm.Save(nr:integer);
-var
-  mMessage: TMessage;
 begin
   if Data.Nummer=0 then exit;
   if nr=0 then exit;
@@ -486,10 +498,7 @@ begin
   srcKunde.Dataset.FieldByName('PB_AUTO_XML').AsInteger := integer(Data.AutoXML);
   TAdoDataset(srcKunde.Dataset).UpdateBatch();
 
-  FillChar(mMessage,SizeOf(mMessage),0);
-  mMessage.Msg := cCheckHoneytrace;
-  mMessage.WParam := srcKunde.Dataset.FieldByName('Honeytrace').AsInteger;
-  MessageAllForms(mMessage, [] (*aExcludeForms*) );
+  SendHoneytraceMessage();
 end;
 
 procedure TKundenStamm.Decode(var Data:KundenType);
@@ -1257,6 +1266,7 @@ begin
   end;//if
  //trace('fertig vor close');
   TAdoDataset(srcKunde.Dataset).UpdateBatch();
+  SendHoneytraceMessage();
   Close;
 end;
 
