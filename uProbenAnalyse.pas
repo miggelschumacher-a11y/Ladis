@@ -161,7 +161,7 @@ type
 
   TProbenAnalysenListe = class(TBasisList<IProbenAnalyse>)
   private
-    procedure SetzeProbenAnalyseWert(aPI: int64; aUlfd: Integer; aWert: Variant; aSetzeWertPrim: TSetzeWertProbenAnalyse; aIsSorted: Boolean = false);
+    procedure SetzeProbenAnalyseWert(aPI: int64; aUlfd: Integer; aWert: Variant; aSetzeWertPrim: TSetzeWertProbenAnalyse; aIsSorted: Boolean);
   public
     type
       TSortPB_MitVersion = class(TComparer<IProbenAnalyse>)
@@ -747,7 +747,7 @@ begin
                          aIsSorted);
 end;
 
-procedure TProbenAnalysenListe.SetzeProbenAnalyseWert(aPI: int64; aUlfd: Integer; aWert: Variant; aSetzeWertPrim: TSetzeWertProbenAnalyse; aIsSorted: Boolean = false);
+procedure TProbenAnalysenListe.SetzeProbenAnalyseWert(aPI: int64; aUlfd: Integer; aWert: Variant; aSetzeWertPrim: TSetzeWertProbenAnalyse; aIsSorted: Boolean);
 var
   mFindList: TProbenAnalysenListe;
   mIndex: integer;
