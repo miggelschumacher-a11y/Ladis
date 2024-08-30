@@ -8,6 +8,9 @@ uses
 
 
 type
+  IProbenAnalyse = interface;
+  TSetzeWertProbenAnalyse = reference to procedure(aProbenAnalyse: IProbenAnalyse; aWert: Variant);
+
   IBasisProbenAnalyse = interface(IInterface)
     function GetAnalyse: string; stdcall;
     function GetAnalyseName: string; stdcall;
@@ -157,6 +160,8 @@ type
   end;
 
   TProbenAnalysenListe = class(TBasisList<IProbenAnalyse>)
+  private
+    procedure SetzeProbenAnalyseWert(aPI: int64; aUlfd: Integer; aWert: Variant; aSetzeWertPrim: TSetzeWertProbenAnalyse; aIsSorted: Boolean = false);
   public
     type
       TSortPB_MitVersion = class(TComparer<IProbenAnalyse>)
@@ -687,31 +692,19 @@ begin
 end;
 
 procedure TProbenAnalysenListe.SetzeAltPA(aPI: int64; aUlfd, aPA: Integer; aIsSorted: Boolean = false);
-var
-  mFindList: TProbenAnalysenListe;
-  mIndex: integer;
 begin
-  mFindList:= TProbenAnalysenListe.Create;
-  try
-    if FindPI_Ulfd(aPI,
-                   aUlfd,
-                   mFindList,
-                   aIsSorted)
-   then begin
-     mIndex := IndexOf(mFindList[0]);
-
-     if (mIndex > -1)
-     then Items[mIndex].AltPA := aPA;
-   end;//if
-  finally
-    mFindList.Free;
-  end;
+  SetzeProbenAnalyseWert(aPI,
+                         aUlfd,
+                         aPA,
+                         procedure(aProbenAnalyse: IProbenAnalyse; aWert: Variant)
+                         begin
+                           aProbenAnalyse.AltPA := aWert;
+                         end,
+                         aIsSorted);
 end;
 
 procedure TProbenAnalysenListe.SetzeHoneytrace(aPI: int64; aUlfd: Integer; aStatus: THoneytraceKategorie; aIsSorted: Boolean = false);
 var
-  mFindList: TProbenAnalysenListe;
-  mIndex: integer;
   mHoneytraceStatus: Boolean;
 begin
   case aStatus of
@@ -720,46 +713,41 @@ begin
     else raise ELadisException.Create('TProbenAnalysenListe.SetzeHoneytrace'+#13#10+'Honeytrace-Status ist ungültig!');
   end;
 
-  mFindList:= TProbenAnalysenListe.Create;
-  try
-    if FindPI_Ulfd(aPI,
-                   aUlfd,
-                   mFindList,
-                   aIsSorted)
-   then begin
-     mIndex := IndexOf(mFindList[0]);
-
-     if (mIndex > -1)
-     then Items[mIndex].Honeytrace := mHoneytraceStatus;
-   end;//if
-  finally
-    mFindList.Free;
-  end;
+  SetzeProbenAnalyseWert(aPI,
+                         aUlfd,
+                         mHoneytraceStatus,
+                         procedure(aProbenAnalyse: IProbenAnalyse; aWert: Variant)
+                         begin
+                           aProbenAnalyse.Honeytrace := aWert;
+                         end,
+                         aIsSorted);
 end;
 
 procedure TProbenAnalysenListe.SetzePA(aPI: int64; aUlfd, aPA: Integer; aIsSorted: Boolean = false);
-var
-  mFindList: TProbenAnalysenListe;
-  mIndex: integer;
 begin
-  mFindList:= TProbenAnalysenListe.Create;
-  try
-    if FindPI_Ulfd(aPI,
-                   aUlfd,
-                   mFindList,
-                   aIsSorted)
-   then begin
-     mIndex := IndexOf(mFindList[0]);
-
-     if (mIndex > -1)
-     then Items[mIndex].PA := aPA;
-   end;//if
-  finally
-    mFindList.Free;
-  end;
+  SetzeProbenAnalyseWert(aPI,
+                         aUlfd,
+                         aPA,
+                         procedure(aProbenAnalyse: IProbenAnalyse; aWert: Variant)
+                         begin
+                           aProbenAnalyse.PA := aWert;
+                         end,
+                         aIsSorted);
 end;
 
 procedure TProbenAnalysenListe.SetzePIPA_Bemerkung(aPI: int64; aUlfd: Integer; const aBemerkung: string; aIsSorted: Boolean = false);
+begin
+  SetzeProbenAnalyseWert(aPI,
+                         aUlfd,
+                         aBemerkung,
+                         procedure(aProbenAnalyse: IProbenAnalyse; aWert: Variant)
+                         begin
+                           aProbenAnalyse.PIPABemerkung := aWert;
+                         end,
+                         aIsSorted);
+end;
+
+procedure TProbenAnalysenListe.SetzeProbenAnalyseWert(aPI: int64; aUlfd: Integer; aWert: Variant; aSetzeWertPrim: TSetzeWertProbenAnalyse; aIsSorted: Boolean = false);
 var
   mFindList: TProbenAnalysenListe;
   mIndex: integer;
@@ -774,7 +762,7 @@ begin
      mIndex := IndexOf(mFindList[0]);
 
      if (mIndex > -1)
-     then Items[mIndex].PIPABemerkung := aBemerkung;
+     then aSetzeWertPrim(Items[mIndex], aWert);
    end;//if
   finally
     mFindList.Free;
