@@ -116,14 +116,14 @@
 			<DCC_IOChecking>true</DCC_IOChecking>
 			<DCC_StrictVarStrings>true</DCC_StrictVarStrings>
 			<DCC_LongStrings>true</DCC_LongStrings>
-			<VerInfo_MinorVer>8</VerInfo_MinorVer>
+			<VerInfo_MinorVer>9</VerInfo_MinorVer>
 			<VerInfo_MajorVer>2024</VerInfo_MajorVer>
-			<VerInfo_Release>30</VerInfo_Release>
+			<VerInfo_Release>2</VerInfo_Release>
 			<Debugger_SymbolSourcePath>C:\Projekte\LaDIS_Test;$(Debugger_SymbolSourcePath)</Debugger_SymbolSourcePath>
 			<DCC_TypedAtParameter>false</DCC_TypedAtParameter>
 			<DCC_MapFile>3</DCC_MapFile>
 			<VerInfo_IncludeVerInfo>true</VerInfo_IncludeVerInfo>
-			<VerInfo_Keys>CompanyName=;FileDescription=;FileVersion=2024.8.30.0;InternalName=;LegalCopyright=;LegalTrademarks=;OriginalFilename=;ProductName=;ProductVersion=1.0.0.0;Comments=</VerInfo_Keys>
+			<VerInfo_Keys>CompanyName=;FileDescription=;FileVersion=2024.9.2.0;InternalName=;LegalCopyright=;LegalTrademarks=;OriginalFilename=;ProductName=;ProductVersion=1.0.0.0;Comments=</VerInfo_Keys>
 			<VerInfo_Locale>1033</VerInfo_Locale>
 		</PropertyGroup>
 		<ItemGroup>

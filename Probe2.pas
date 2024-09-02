@@ -874,8 +874,7 @@ var
 begin
   mProbenListe := TProbenListe.create;
   try
-    mPaNrVorgabe := ErgebnisGrid.Cells[cGridErgebnis_PaNr,
-      ErgebnisGrid.Selection.Top];
+    mPaNrVorgabe := ErgebnisGrid.Cells[cGridErgebnis_PaNr,ErgebnisGrid.Selection.Top];
     if (Trim(mPaNrVorgabe) = '') then
     begin
       for i := 1 to ErgebnisGrid.RowCount - 1 do
@@ -8164,6 +8163,9 @@ begin
     then raise ELadisException.Create('TProbeEin.OnCheckHoneytrace'+#13#10+'Honeytrace-Status ist ungültig!');
 
     btnHoneytrace.Visible := (mHoneytraceMessagePtr.Kategorie = htkCreate);
+    if not btnHoneytrace.Visible
+    then ErgebnisGrid.ColWidths[cGridErgebnis_Honeytrace] := -1
+    else ErgebnisGrid.ColWidths[cGridErgebnis_Honeytrace] := 20;
 
     CheckAllHoneytrace(mHoneytraceMessagePtr.Kategorie,
                        mHoneytraceMessagePtr.Force);
