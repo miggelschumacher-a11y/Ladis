@@ -8133,14 +8133,16 @@ begin
       k := -1;
 
       TKonfigData.StaticLadeBarCodePC(SysInfo.Computername,
-        TBarcodeDruckTyp.Etikett, mBarCodeName, fBarCodeID);
+                                      TBarcodeDruckTyp.Etikett,
+                                      mBarCodeName,
+                                      fBarCodeID);
 
       if (fBarCodeID > 0) then
         k := cmbBarCode.Items.IndexOf(Trim(mBarCodeName));
 
       if (k < 0) then
         k := cmbBarCode.Items.IndexOf(GetEnumName(TypeInfo(TfrxBarcodeType),
-          ord(TfrxBarCodeView(frxReport1.Components[i]).BarType)));
+                                      ord(TfrxBarCodeView(frxReport1.Components[i]).BarType)));
 
       if (k > -1) then
         cmbBarCode.ItemIndex := k;
