@@ -33,7 +33,6 @@ type
     class function StaticProbenPBG(aAnalyseNr: Integer): Integer; static;
     //1 Gibt die Nummer des Vorblatts für den Druck des Proben-Begleitscheins zurück.
     function VorblattPBG(aAnalyseNr: Integer): Integer;
-    function isHoneytrace(aNummer: Integer): Boolean;
     property SelectQuery: TAdoQuery read fSelectQuery;
   end;
 
@@ -141,13 +140,6 @@ begin
   PrepWhereNummer;
   LadeDaten(fSelectQuery, 0, aAnalyseNr);
   result := (fSelectQuery.FieldByName('Bruker').AsInteger = 1);
-end;
-
-function TAnalyseDB.isHoneytrace(aNummer: Integer): Boolean;
-begin
-  if LadeAnalyseNummer(aNummer)
-  then result := (fSelectQuery.FieldByName('Honeytrace').AsInteger = 1)
-  else result := false;
 end;
 
 procedure TAnalyseDB.IU_Analyse(aNummer, aDruckeProbenBegleitschein, aLetzterTermin: Integer; const aMaxLevelTitelDE, aMaxLevelTitelEN: string; aBruker, aVorblattRef, aPollenzaehlung: Integer; aCheckOhneBefund, aHoneytrace: Boolean; aID: Integer = 0);

@@ -1422,8 +1422,8 @@ end;
 function TProbeManager.isHoneytrace(aPI: int64; aUlfd, aKundeNr, aAnalyseNr, aPA: Integer; const aPA_Bemerkung: string; out aNeuerSatz: Boolean): Boolean;
 begin
   aNeuerSatz := false;
-  // Prüfen, ob für den Kunden und der Analyse „Honeytrace“ vorgesehen ist.
-  result := KundeEx.isHoneytrace(aKundeNr) and AnalyseDB.isHoneytrace(aAnalyseNr);
+  // Prüfen, ob für den Kunden „Honeytrace“ vorgesehen ist.
+  result := KundeEx.isHoneytrace(aKundeNr);
   // Jetzt prüfen, ob es einen Eintrag in der Datenmenge aus der DB gibt.
   if not ProbeData.qrProbenAnalyse.Locate('Ulfd',aULfd,[])
   // Es gibt noch keinen Eintrag.
