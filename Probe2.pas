@@ -11206,8 +11206,7 @@ begin
     then
     begin
       WinClr(gx('2771:Probe für deaktivierten Kunden'));
-      WinSet(gx('2772:Der Kunde ') + Strip(KuSatz.KKuerzel) +
-        gx('2773: ist z.Zt. deaktiviert.'));
+      WinSet(gx('2772:Der Kunde ') + Strip(KuSatz.KKuerzel) + gx('2773: ist z.Zt. deaktiviert.'));
       WinSet(gx('2774:Soll er wieder aktiviert werden?'));
       WinShowIcon(1, 3, i);
       if i = 0 then
@@ -11293,8 +11292,8 @@ begin
     end;
 
     TraceEx('TProbeEin.Run --- LoadProbe/LoadArProbe --- Start', gTraceNummern);
-    if ArchivMj = 0 then
-      LoadProbe(snr, Data)
+    if ArchivMj = 0
+    then LoadProbe(snr, Data)
     else
     begin
       OpenArchiv(ArchivMj);
@@ -11317,14 +11316,14 @@ begin
       if Valr(Data.StrukturKey) = 0 // ohne Struktur wird der Datensatz gelöscht
       then
       begin
-        ProbenVz.DeleteStr(GetProbenKey(Data.KundenNummer0, Data.PiDat,
-          Data.PiLfd), snr);
-        if Data.KundenNummer1 > 0 then
-          ProbenVz.DeleteStr(GetProbenKey(Data.KundenNummer1, Data.PiDat,
-            Data.PiLfd), snr);
-        if Data.KundenNummer2 > 0 then
-          ProbenVz.DeleteStr(GetProbenKey(Data.KundenNummer2, Data.PiDat,
-            Data.PiLfd), snr);
+        ProbenVz.DeleteStr(GetProbenKey(Data.KundenNummer0, Data.PiDat, Data.PiLfd), snr);
+
+        if Data.KundenNummer1 > 0
+        then ProbenVz.DeleteStr(GetProbenKey(Data.KundenNummer1, Data.PiDat, Data.PiLfd), snr);
+
+        if Data.KundenNummer2 > 0
+        then ProbenVz.DeleteStr(GetProbenKey(Data.KundenNummer2, Data.PiDat, Data.PiLfd), snr);
+
         ProbPiVz.DeleteStr(GetPiKey(Data.PiDat, Data.PiLfd), snr);
         DeleteDatenSatz(fProben, snr);
         StatusZeile.Panels.Items[0].Text := '';
