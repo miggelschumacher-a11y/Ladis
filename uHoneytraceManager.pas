@@ -31,12 +31,6 @@ implementation
 uses
   Sonstig,uException, JclStrings,  uConvertDatum, Typen;
 
-{
-***, Typen********************************************************************************************************************************************************************************************************************************************* TExportHoneytrace *************************************************************************************************************************************************************************************************************************************************
-}
-{
-************************************************************************************************************************************************************************************************************************************************ TExportHoneytrace *************************************************************************************************************************************************************************************************************************************************
-}
 constructor TExportHoneytrace.Create;
 begin
   inherited Create;
@@ -160,7 +154,8 @@ begin
     and (aHoneytraceExportParameterList.Count > 0) then
     begin
       if (TExportKategorie(mSuchListe.First.Honeytrace) = TExportKategorie.EineDateiProPB)
-      then TExportHoneytrace.StaticDoExport(aHoneytraceExportParameterList,TExportKategorie.EineDateiProPB)
+      then TExportHoneytrace.StaticDoExport(aHoneytraceExportParameterList,
+                                            TExportKategorie.EineDateiProPB)
       else begin
         for i := 0 to Screen.FormCount - 1
         do begin
@@ -170,7 +165,10 @@ begin
           // Das Ziel von SendMessage ist "probe2.pas", denn dort läuft die Schleife,
           // die die Routine, in der wir uns hier befinden, aufruft.
           // Die Empfangs-Methode in "probe2.pas" sammelt die Daten.
-          SendMessage(Screen.Forms[i].Handle, cHoneytraceExport, Integer(aHoneytraceExportParameterList), Integer(aKundePI));
+          SendMessage(Screen.Forms[i].Handle,
+                      cHoneytraceExport,
+                      Integer(aHoneytraceExportParameterList),
+                      Integer(aKundePI));
         end;
       end; // if
     end; // if

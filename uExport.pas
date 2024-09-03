@@ -173,16 +173,26 @@ Erstellt aus der PI den Dateinamen.
 function TExportPB.MakeFilename(const aDateiname: string): string;
 var
   mKundeVerzeichnis: string;
+  I: Integer;
 begin
   fDateiname := Trim(aDateiname);
   mKundeVerzeichnis := IncludeTrailingPathDelimiter(TPI_XML_Data.StaticKundeXmlOrdner(fKundeNr));
 
-  if not ForceDirectories(mKundeVerzeichnis)
-  then begin
-    FehlerListe.Add('Fehler in TExportPB.MakeFilename');
-    FehlerListe.Add(Format('Konnte Verzeichnis "%s" nicht erstellen!',[mKundeVerzeichnis]));
-    Abort;
-  end;
+  i := 0;
+  repeat
+    if not ForceDirectories(mKundeVerzeichnis)
+    then begin
+      FehlerListe.Add('Fehler in TExportPB.MakeFilename');
+      FehlerListe.Add(Format('Konnte Verzeichnis "%s" nicht erstellen!',[mKundeVerzeichnis]));
+      Abort;
+    end;//if
+
+    Inc(i);
+    if(i > 1)
+    then break;
+
+    mKundeVerzeichnis := mKundeVerzeichnis + 'Honeytrace\';
+  until false;
 
   if (Trim(fDateiname) =  '')
   then begin
