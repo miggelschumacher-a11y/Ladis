@@ -278,8 +278,8 @@ type
       pnPA: TJvPanel;
       mtPAText: TMemoField;
       mtPAPI: TLargeintField;
-    grdPA: TDBCtrlGrid;
-    mmPIPA_Bemerkung: TDBMemo;
+      grdPA: TDBCtrlGrid;
+      mmPIPA_Bemerkung: TDBMemo;
       lblPaBemerkung: TDBEdit;
       mtPAPA_Label: TStringField;
     popPA_Bemerkung: TPopupMenu;
@@ -7834,15 +7834,22 @@ begin
         fSeek(fPruef, sn);
         fWrite(fPruef, PSatz);
         Data.PruefAuftrag[i].PaNr := nr;
+
+        ProbenAnalysenListe.SetzePA(fPI64, PSatz.ULfd, nr);
+        ProbenAnalysenListe.SetzePIPA_Bemerkung(fPI64, PSatz.ULfd, '');
+
         if Assigned(FUniLabSql) then
         begin
           mPiKey := GetPiKey(PSatz.PiDat, PSatz.PiLfd);
-          FUniLabSql.UpdatePA(FUniLabSql.sucheAuftrag(mPiKey, PSatz.ULfd),
-            PSatz.PaNr);
+          FUniLabSql.UpdatePA(FUniLabSql.sucheAuftrag(mPiKey, PSatz.ULfd), PSatz.PaNr);
         end;
       end;
     end;
   SaveProbe(snr, Data);
+
+  fProbeManager.SpeicherProbenAnalyse(ProbenAnalysenListe);
+  DoMemTablePA;
+
   Merk := Data;
   Load;
 end;
