@@ -278,8 +278,13 @@ type
       pnPA: TJvPanel;
       mtPAText: TMemoField;
       mtPAPI: TLargeintField;
+<<<<<<< HEAD
       grdPA: TDBCtrlGrid;
       DBMemo2: TDBMemo;
+=======
+    grdPA: TDBCtrlGrid;
+    mmPIPA_Bemerkung: TDBMemo;
+>>>>>>> Arbeit
       lblPaBemerkung: TDBEdit;
       mtPAPA_Label: TStringField;
       btnHoneytrace: TButton;
@@ -402,6 +407,8 @@ type
     procedure HoneytraceDatenerzeugen1Click(Sender: TObject);
     procedure popHoneytracePopup(Sender: TObject);
     procedure SetzeTextaus1Click(Sender: TObject);
+    procedure mmPIPA_BemerkungMouseEnter(Sender: TObject);
+    procedure mmPIPA_BemerkungMouseLeave(Sender: TObject);
   private
       fHoneytraceAn: Boolean;
       fPI64: Int64;
@@ -599,6 +606,21 @@ constructor TProbeEin.CreateProbeEin;
 begin
   inherited create(Application);
   Visible := false;
+end;
+
+procedure TProbeEin.mmPIPA_BemerkungMouseEnter(Sender: TObject);
+begin
+  if not mtPA.IsEmpty
+  then begin
+    mtPA.Edit;
+    mmPIPA_Bemerkung.SetFocus;
+ end;//if
+end;
+
+procedure TProbeEin.mmPIPA_BemerkungMouseLeave(Sender: TObject);
+begin
+  if mtPA.State in [dsInsert,dsEdit]
+  then mtPA.Post;
 end;
 
 procedure TProbeEin.Abbruch(Sender: TObject);
