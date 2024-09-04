@@ -278,13 +278,8 @@ type
       pnPA: TJvPanel;
       mtPAText: TMemoField;
       mtPAPI: TLargeintField;
-<<<<<<< HEAD
       grdPA: TDBCtrlGrid;
-      DBMemo2: TDBMemo;
-=======
-    grdPA: TDBCtrlGrid;
-    mmPIPA_Bemerkung: TDBMemo;
->>>>>>> Arbeit
+      mmPIPA_Bemerkung: TDBMemo;
       lblPaBemerkung: TDBEdit;
       mtPAPA_Label: TStringField;
       btnHoneytrace: TButton;
@@ -7911,8 +7906,7 @@ begin
         if Assigned(FUniLabSql) then
         begin
           mPiKey := GetPiKey(PSatz.PiDat, PSatz.PiLfd);
-          FUniLabSql.UpdatePA(FUniLabSql.sucheAuftrag(mPiKey, PSatz.ULfd),
-            PSatz.PaNr);
+          FUniLabSql.UpdatePA(FUniLabSql.sucheAuftrag(mPiKey, PSatz.ULfd),PSatz.PaNr);
         end;
       end;
     end;
