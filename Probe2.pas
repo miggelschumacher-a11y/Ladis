@@ -279,7 +279,7 @@ type
       mtPAText: TMemoField;
       mtPAPI: TLargeintField;
     grdPA: TDBCtrlGrid;
-      DBMemo2: TDBMemo;
+    mmPIPA_Bemerkung: TDBMemo;
       lblPaBemerkung: TDBEdit;
       mtPAPA_Label: TStringField;
     popPA_Bemerkung: TPopupMenu;
@@ -398,6 +398,8 @@ type
     procedure mtPANewRecord(DataSet: TDataSet);
     procedure btnBemerkungUebernehmenClick(Sender: TObject);
     procedure SetzeTextaus1Click(Sender: TObject);
+    procedure mmPIPA_BemerkungMouseEnter(Sender: TObject);
+    procedure mmPIPA_BemerkungMouseLeave(Sender: TObject);
   private
       fPI64: Int64;
       FHeute: TTag;
@@ -591,6 +593,21 @@ constructor TProbeEin.CreateProbeEin;
 begin
   inherited create(Application);
   Visible := false;
+end;
+
+procedure TProbeEin.mmPIPA_BemerkungMouseEnter(Sender: TObject);
+begin
+  if not mtPA.IsEmpty
+  then begin
+    mtPA.Edit;
+    mmPIPA_Bemerkung.SetFocus;
+ end;//if
+end;
+
+procedure TProbeEin.mmPIPA_BemerkungMouseLeave(Sender: TObject);
+begin
+  if mtPA.State in [dsInsert,dsEdit]
+  then mtPA.Post;
 end;
 
 procedure TProbeEin.Abbruch(Sender: TObject);
