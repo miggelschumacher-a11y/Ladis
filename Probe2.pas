@@ -7903,6 +7903,10 @@ begin
         fSeek(fPruef, sn);
         fWrite(fPruef, PSatz);
         Data.PruefAuftrag[i].PaNr := nr;
+
+        ProbenAnalysenListe.SetzePA(fPI64, PSatz.ULfd, nr);
+        ProbenAnalysenListe.SetzePIPA_Bemerkung(fPI64, PSatz.ULfd, '');
+
         if Assigned(FUniLabSql) then
         begin
           mPiKey := GetPiKey(PSatz.PiDat, PSatz.PiLfd);
@@ -7911,6 +7915,10 @@ begin
       end;
     end;
   SaveProbe(snr, Data);
+
+  fProbeManager.SpeicherProbenAnalyse(ProbenAnalysenListe);
+  DoMemTablePA;
+
   Merk := Data;
   Load;
 end;
