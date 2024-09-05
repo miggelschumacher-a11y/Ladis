@@ -427,6 +427,7 @@ type
       fBarCodeID: Integer;
       fCheckCounterPA: Integer;
       fGreenFlag: TPngImage;
+      fAktuelleGridZeile: Integer;
     const
       cGridErgebnis_LfdNr = 0;
       cGridErgebnis_AnalyseArt = cGridErgebnis_LfdNr + 1;
@@ -545,6 +546,7 @@ type
     function MakePA_Label(aPA: Integer): string;
     procedure CheckAllHoneytrace(aStatus: THoneytraceKategorie; aForce: Boolean);
     procedure CheckHoneytraceKunde(aKundeNr: integer);
+    procedure DoHoneytraceButton(aStatus: THoneytraceKategorie);
   public
       MerkVereinbarungHwnd: Hwnd;
       ParentHandle: Hwnd;
@@ -595,27 +597,12 @@ uses
   **************************************************************************************************************************************************************************************************************************************************** TProbeEin *****************************************************************************************************************************************************************************************************************************************************
 }
 {
-**************************************************************************************************************************************************************************************************************************************************** TProbeEin *****************************************************************************************************************************************************************************************************************************************************
+************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TProbeEin ***************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
 constructor TProbeEin.CreateProbeEin;
 begin
   inherited create(Application);
   Visible := false;
-end;
-
-procedure TProbeEin.mmPIPA_BemerkungMouseEnter(Sender: TObject);
-begin
-  if not mtPA.IsEmpty
-  then begin
-    mtPA.Edit;
-    mmPIPA_Bemerkung.SetFocus;
- end;//if
-end;
-
-procedure TProbeEin.mmPIPA_BemerkungMouseLeave(Sender: TObject);
-begin
-  if mtPA.State in [dsInsert,dsEdit]
-  then mtPA.Post;
 end;
 
 procedure TProbeEin.Abbruch(Sender: TObject);
@@ -1428,7 +1415,10 @@ begin
           DeleteDatenSatz(fPruef, sn);
           ProbenAnalysenListe.Loesche(fPI64, mLadisPruefSatz.ULfd);
           fProbeManager.ProbeData.LoescheProbenAnalyse(fPI64,mLadisPruefSatz.ULfd);
-          fProbeManager.LadeProbenAnalysen(fPI64);
+          fProbeManager.LadeProbenAnalysen(fPI64,
+                                           [], // Keine PDF- oder Json-Datne laden
+                                           [THoneytraceActive.htaAktiv]
+                                           );
 
           // Genehmigung in Array "PruefAuftrag" zurücksetzen
           Data.PruefAuftrag[i].Genehmigt := 0;
@@ -4027,11 +4017,7 @@ begin
                                          ProbenAnalysenListe[i].ULfd,
                                          aStatus);
 
-  if(aStatus = htkNoCreate)
-  then btnHoneytrace.Caption := 'Alle Honeytrace'
-  else btnHoneytrace.Caption := 'Alle kein Honeytrace';
-
-  fHoneytraceAn := not fHoneytraceAn;
+  DoHoneytraceButton(aStatus);
   ErgebnisGrid.Refresh;
 end;
 
@@ -4416,9 +4402,16 @@ end;
 procedure TProbeEin.CheckOneHoneytraceRow(aStatus: THoneytraceKategorie);
 begin
   ProbenAnalysenListe.SetzeHoneytrace(fPI64,
-                                      popHoneytrace.Tag, // In popHoneytrace.Tag ist die aktive Zeilen-Nr.
-                                      aStatus
-                                      );
+                                      fAktuelleGridZeile,
+                                      aStatus);
+
+  // Ist in allen Zeilen das Honeytrace-Flag gesetzt?
+  if ProbenAnalysenListe.CheckAllHoneytrace(fPI64, true)
+  then DoHoneytraceButton( THoneytraceKategorie.htkCreate)
+  // oder ist in keiner Zeile das Honeytrace-Flag gesetzt?
+  else if ProbenAnalysenListe.CheckAllHoneytrace(fPI64, false)
+  then DoHoneytraceButton( THoneytraceKategorie.htkNoCreate);
+
   ErgebnisGrid.Refresh;
 end;
 
@@ -4678,6 +4671,19 @@ begin
   end;
 end;
 
+procedure TProbeEin.DoHoneytraceButton(aStatus: THoneytraceKategorie);
+begin
+  if(aStatus = htkNoCreate)
+  then begin
+    btnHoneytrace.Caption := 'Alle Honeytrace';
+    fHoneytraceAn := true;
+  end else
+  begin
+    btnHoneytrace.Caption := 'Alle kein Honeytrace';
+    fHoneytraceAn := false;
+  end;//if
+end;
+
 procedure TProbeEin.DoMemTablePA;
 var
   mSuchliste: TProbenAnalysePA_Liste;
@@ -4688,7 +4694,10 @@ begin
     mtPA.DisableControls;
     mtPA.EmptyDataSet;
     mtPA.BeforeInsert := nil;
-    fProbeManager.ProbeData.LadeProbenAnalysePI(fPI64);
+    fProbeManager.ProbeData.LadeProbenAnalysePI(fPI64,
+                                                [], // Keine PDF- oder Json-Daten laden
+                                                [THoneytraceActive.htaAktiv]
+                                                );
 
     for i := 1 to Length(Data.PruefAuftrag) do
     begin
@@ -6046,9 +6055,9 @@ end;
 
 procedure TProbeEin.ErgebnisGridMouseMove(Sender: TObject; Shift: TShiftState; X, Y: integer);
 var
-  mCol, mRow: integer;
+  mCol: integer;
 begin
-  ErgebnisGrid.MouseToCell(X, Y, mCol, mRow);
+  ErgebnisGrid.MouseToCell(X, Y, mCol, fAktuelleGridZeile);
   ErgebnisGrid.Hint := '';
   case mCol of
     cGridErgebnis_StandardText: ErgebnisGrid.Hint := 'Prüfbericht mit Standardtext drucken';
@@ -6068,10 +6077,6 @@ procedure TProbeEin.ErgebnisGridSelectCell(Sender: TObject; ACol, ARow: integer;
 begin
   if (ARow > 0) and (ARow <= MaxPruefAuftrag) then
   begin
-    if (Data.PruefAuftrag[ARow].Art > 0)
-    and (ACol = cGridErgebnis_Honeytrace)
-    then popHoneytrace.Tag := ARow;
-
     if (Data.PruefAuftrag[ARow].Art > 0) and ErgebnisGridCl and
       (Data.PruefAuftrag[ARow].Status > 0)
     then begin
@@ -7628,6 +7633,21 @@ begin
     MibiRefDatum.Text := Datum;
   if DatumTest(MibiRefDatum.Text) = 0 then
     MibiRefDatum.Text := Datum;
+end;
+
+procedure TProbeEin.mmPIPA_BemerkungMouseEnter(Sender: TObject);
+begin
+  if not mtPA.IsEmpty
+  then begin
+    mtPA.Edit;
+    mmPIPA_Bemerkung.SetFocus;
+ end;//if
+end;
+
+procedure TProbeEin.mmPIPA_BemerkungMouseLeave(Sender: TObject);
+begin
+  if mtPA.State in [dsInsert,dsEdit]
+  then mtPA.Post;
 end;
 
 procedure TProbeEin.mnKorrekturClick(Sender: TObject);
@@ -12015,8 +12035,7 @@ var
 begin
   Stl := TStringlist.create;
   Application.CreateForm(TInputTextfeld, InFeld);
-  InFeld.SetGroesse(500, 150, gx('5701:Beurteilung für Sammelprüfbericht'),
-    gx('5702:Tragen Sie hier die Beurteilung ein (max. 200 Zeichen):'));
+  InFeld.SetGroesse(500, 150, gx('5701:Beurteilung für Sammelprüfbericht'), gx('5702:Tragen Sie hier die Beurteilung ein (max. 200 Zeichen):'));
   GetStlFromBuffer(Data.SPB_Beurteilung, Sizeof(Data.SPB_Beurteilung), Stl);
   InFeld.Memo1.Lines.Clear;
   InFeld.Memo1.Lines.AddStrings(Stl);
@@ -13085,6 +13104,9 @@ end;
 { s.d.g. }
 
 end.
+
+
+
 
 
 

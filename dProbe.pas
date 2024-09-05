@@ -7,6 +7,7 @@ uses
 
 type
   TAfterDelDup = reference to procedure(aDelProc: TADOStoredProc);
+  TProbenAnalyseMakePara = (pampMitPB_PDF, pampMitJson);
 
   TProbeData = class(TDataModule)
     qrArbeit: TADOQuery;
@@ -69,10 +70,11 @@ type
     fSafePA_Master_Where: TStringList;
     fSafePA_MD_Where: TStringList;
     fProbenAnalyseWhere: TStringList;
+    procedure PrepProbenAnalyseActiveWhereSql(aHoneytraceStatus: array of THoneytraceActive); overload;
     function LadeDatenPA_Detail(aSafePAPIAnalyse_ID: integer; const aPI: string; aAnalyseNr, aUlfd, aSafePA_MasterID: Integer): Boolean;
     function LadeDatenPA_Master(aSafePA_ID, aPANr, aPAVersion, aKundenNummer, aIsActive: integer): Boolean;
     function LadeDatenPA_MD(aSafePA_ID, aPANr, aPAVersion, aKundenNummer, aSafePAPIAnalyse_ID: integer; const aPI: string; aAnalyseNr, aUlfd, aIsActive: Integer): Boolean;
-    function LadeProbenAnalyse(aID: Integer; aPI: int64; aUlfd, aPA: Integer): Boolean;
+    function LadeProbenAnalyse(aID: Integer; aPI: int64; aUlfd, aPA: Integer; aProbenAnalyseMakePara: array of TProbenAnalyseMakePara; aHoneytraceStatus: array of THoneytraceActive): Boolean;
     function MakeSqlPA_Detail: string;
     function MakeSqlPA_Master: string;
     function MakeSqlPA_MD: string;
@@ -88,7 +90,6 @@ type
     procedure PrepSafePA_MD_Ulfd;
     procedure PrepSafePA_ID_Where;
     procedure PrepSafeSafePA_Detail_PAPIAnalyse_ID;
-    procedure PrepSafeSafePA_Detail_PAPIAnalyse_ID1;
     procedure PrepSafeSafePA_MD_PAPIAnalyse_ID;
     procedure PrepSafePA_KundeNr_Where;
     procedure PrepSafePA_MD_KundeNr_Where;
@@ -104,7 +105,8 @@ type
     procedure PrepPruefWherePI;
     procedure PrepPruefWhereUlfd;
     function LadePruef(const aPI: string; aUlfd: Integer; const aPbMitVersion: string; aPA_Nr: Integer): Boolean;
-    function MakeSqlProbenAnalyse: string;
+    function MakeSqlProbenAnalyse(aProbenAnalyseMakePara: array of TProbenAnalyseMakePara; aHoneytraceStatus: array of THoneytraceActive): string;
+    function IU_ProbenAnalyse: Integer;
   public
     procedure LoescheProbenDuplikate(aAbDatum: TDateTime; aAfterDelDup: TAfterDelDup = nil);
     procedure LoescheProbePruefauftragDuplikate(aAbDatum: TDateTime; aAfterDelDup: TAfterDelDup = nil);
@@ -166,16 +168,17 @@ type
     {{
     Lade alle PA von PI bis PI aus PerformanceInfo-Tabelle
     }
-    function LadeProbenAnalysePA(aPA: Integer): Boolean;
+    function LadeProbenAnalysePA(aPA: Integer; aProbenAnalyseMakePara: array of TProbenAnalyseMakePara; aHoneytraceStatus: array of THoneytraceActive): Boolean;
     {{
     Lade alle PA von PI bis PI aus PerformanceInfo-Tabelle
     }
-    function LadeProbenAnalysePI(aPI: int64): Boolean;
+    function LadeProbenAnalysePI(aPI: int64; aProbenAnalyseMakePara: array of TProbenAnalyseMakePara; aHoneytraceStatus: array of THoneytraceActive): Boolean;
     {{
     Lade alle PA von PI bis PI aus PerformanceInfo-Tabelle
     }
-    function LadeProbenAnalysePI_Ulfd(aPI: int64; aUlfd: Integer): Boolean;
-    function IU_ProbenAnalyse(aPI: int64; aUlfd, aPA: Integer; aHoneytrace: Boolean; const aPI_PA_Bemerkung: string; aID: Integer = 0): Integer;
+    function LadeProbenAnalysePI_Ulfd(aPI: int64; aUlfd: Integer; aProbenAnalyseMakePara: array of TProbenAnalyseMakePara; aHoneytraceStatus: array of THoneytraceActive): Boolean;
+    function I_ProbenAnalyse(aPI: int64; aUlfd, aPA: Integer; aHoneytrace: Boolean; const aPI_PA_Bemerkung, aAngelegtVon, aPB_Nr, aPB_PDF_Name: string): Integer;
+    function U_ProbenAnalyse(aPI: int64; aUlfd, aPA: Integer; aHoneytrace: Boolean; const aPI_PA_Bemerkung, aPB_Nr, aPB_PDF_Name: string; aID: Integer): Integer;
     procedure SetProbenAnalyseHoneytrace(aID: Integer; aHoneytrace: Boolean);
     function GetMaxVersion(aPA: Integer): Integer;
   end;
@@ -189,7 +192,7 @@ uses Funktion, uException, uProbe, dDB, Calls, JclStrings, Typen;
 {$R *.dfm}
 
 {
-**************************************************************************************************************************************************************************************************************************************************** TProbeData ****************************************************************************************************************************************************************************************************************************************************
+************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TProbeData **************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
 procedure TProbeData.ConnectionBeforeConnect(Sender: TObject);
 begin
@@ -248,21 +251,44 @@ begin
   end;
 end;
 
-function TProbeData.IU_ProbenAnalyse(aPI: int64; aUlfd, aPA: Integer; aHoneytrace: Boolean; const aPI_PA_Bemerkung: string; aID: Integer = 0): Integer;
+function TProbeData.IU_ProbenAnalyse: Integer;
 begin
   try
-    prcIU_ProbenAnalyse.Parameters.Refresh;
-    prcIU_ProbenAnalyse.Parameters.ParamByName('@ID').Value := aID;
-    prcIU_ProbenAnalyse.Parameters.ParamByName('@PI').Value := IntToStr(aPI);
-    prcIU_ProbenAnalyse.Parameters.ParamByName('@Ulfd').Value := aUlfd;
-    prcIU_ProbenAnalyse.Parameters.ParamByName('@PA').Value := aPA;
-    prcIU_ProbenAnalyse.Parameters.ParamByName('@Honeytrace').Value := Integer(aHoneytrace);
-    prcIU_ProbenAnalyse.Parameters.ParamByName('@PI_PA_Bemerkung').Value := aPI_PA_Bemerkung;
     prcIU_ProbenAnalyse.ExecProc;
     result := prcIU_ProbenAnalyse.Parameters.ParamByName('@ReturnID').Value;
   except
     on E: Exception
     do raise ELadisException.Create('TProbeData.IU_ProbenAnalyse'+#13#10+E.Message);
+  end;
+end;
+
+function TProbeData.I_ProbenAnalyse(aPI: int64; aUlfd, aPA: Integer; aHoneytrace: Boolean; const aPI_PA_Bemerkung, aAngelegtVon, aPB_Nr, aPB_PDF_Name: string): Integer;
+begin
+  try
+    prcIU_ProbenAnalyse.Parameters.Refresh;
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@PI').Value := IntToStr(aPI);
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@Ulfd').Value := aUlfd;
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@PA').Value := aPA;
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@Honeytrace').Value := Integer(aHoneytrace);
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@PI_PA_Bemerkung').Value := aPI_PA_Bemerkung;
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@AngelegtVon').Value := aAngelegtVon;
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@PB_Nr').Value := aPB_Nr;
+
+// TODO:
+//@TilkalID nvarchar(20) = null,
+// @PB_PDF_Name nvarchar(40) = null,
+//@HoneytraceJsonName nvarchar(40) = null,
+//@PB_PDF varbinary(max) = null,
+//@HoneytraceJson text = null,
+//@AngelegtAm datetime = null,
+//@HoneytraceStatus tinyint = null,
+//@ProbenAnalyseID int = null output,
+
+//    prcIU_ProbenAnalyse.Parameters.ParamByName('@PB_PDF').LoadFromStream(aPB_PDF, ftBlob);
+    result := IU_ProbenAnalyse();
+  except
+    on E: Exception
+    do raise ELadisException.Create('TProbeData.NeuProbenAnalyse'+#13#10+E.Message);
   end;
 end;
 
@@ -768,15 +794,17 @@ begin
                                 );
 end;
 
-function TProbeData.LadeProbenAnalyse(aID: Integer; aPI: int64; aUlfd, aPA: Integer): Boolean;
+function TProbeData.LadeProbenAnalyse(aID: Integer; aPI: int64; aUlfd, aPA: Integer; aProbenAnalyseMakePara: array of TProbenAnalyseMakePara; aHoneytraceStatus: array of THoneytraceActive): Boolean;
 var
   mPara : TParameter;
+  I: Integer;
 begin
   result := false;
   try
     qrProbenAnalyse.Close;
     qrProbenAnalyse.Sql.Clear;
-    qrProbenAnalyse.Sql.Text := MakeSqlProbenAnalyse;
+    qrProbenAnalyse.Sql.Text := MakeSqlProbenAnalyse(aProbenAnalyseMakePara,
+                                                     aHoneytraceStatus);
     qrProbenAnalyse.Sql.Add('where 1=1');
     qrProbenAnalyse.Sql.AddStrings(fProbenAnalyseWhere);
     qrProbenAnalyse.Prepared := true;
@@ -813,47 +841,62 @@ begin
       mPara.Value := aPA;
     end;
 
-//      LadisSaveToFile(qrPA_MD.SQL);
+      for I := 0 to Length(aHoneytraceStatus)-1
+      do begin
+        mPara := qrProbenAnalyse.Parameters.FindParam('isActive' + IntToStr(i));
+        if (mPara <> nil)
+        then begin
+          mPara.Direction := TParameterDirection.pdInput;
+          mPara.DataType := TFieldType.ftInteger;
+          mPara.Value := Integer(aHoneytraceStatus[i]);
+        end;
+      end;//for
+
+//      LadisSaveToFile(qrProbenAnalyse.SQL);
     qrProbenAnalyse.Open;
     result := not qrProbenAnalyse.IsEmpty;
   except
     on E : Exception
-    do raise Exception.CreateFmt('TPobeDaten.LadeDatenProbenAnalyse'+#13#10+'%s',[E.Message]);
+    do raise Exception.CreateFmt('TPobeDaten.LadeProbenAnalyse'+#13#10+'%s',[E.Message]);
   end;
 end;
 
 {{
 Lade alle PA von PI bis PI aus PerformanceInfo-Tabelle
 }
-function TProbeData.LadeProbenAnalysePA(aPA: Integer): Boolean;
+function TProbeData.LadeProbenAnalysePA(aPA: Integer; aProbenAnalyseMakePara: array of TProbenAnalyseMakePara; aHoneytraceStatus: array of THoneytraceActive): Boolean;
 begin
   fProbenAnalyseWhere.Clear;
   PrepProbenAnalyseWherePA;
   result := LadeProbenAnalyse( 0, // ID - wird hier nicht verwendet
                                0, // PI - wird hier nicht verwendet
                                0, // Ulfd - wird hier nicht verwendet
-                               aPA
+                               aPA,
+                               aProbenAnalyseMakePara,
+                               aHoneytraceStatus
                                );
 end;
 
 {{
 Lade alle PA von PI bis PI aus PerformanceInfo-Tabelle
 }
-function TProbeData.LadeProbenAnalysePI(aPI: int64): Boolean;
+function TProbeData.LadeProbenAnalysePI(aPI: int64; aProbenAnalyseMakePara: array of TProbenAnalyseMakePara; aHoneytraceStatus: array of THoneytraceActive): Boolean;
 begin
   fProbenAnalyseWhere.Clear;
   PrepProbenAnalyseWherePI;
   result := LadeProbenAnalyse( 0, // ID - wird hier nicht verwendet
                                aPI,
                                0, // Ulfd - wird hier nicht verwendet
-                               0 // PA - wird hier nicht verwendet
+                               0, // PA - wird hier nicht verwendet
+                               aProbenAnalyseMakePara,
+                               aHoneytraceStatus
                                );
 end;
 
 {{
 Lade alle PA von PI bis PI aus PerformanceInfo-Tabelle
 }
-function TProbeData.LadeProbenAnalysePI_Ulfd(aPI: int64; aUlfd: Integer): Boolean;
+function TProbeData.LadeProbenAnalysePI_Ulfd(aPI: int64; aUlfd: Integer; aProbenAnalyseMakePara: array of TProbenAnalyseMakePara; aHoneytraceStatus: array of THoneytraceActive): Boolean;
 begin
   fProbenAnalyseWhere.Clear;
   PrepProbenAnalyseWherePI;
@@ -861,7 +904,9 @@ begin
   result := LadeProbenAnalyse( 0, // ID - wird hier nicht verwendet
                                aPI,
                                aUlfd,
-                               0 // PA - wird hier nicht verwendet
+                               0, // PA - wird hier nicht verwendet
+                               aProbenAnalyseMakePara,
+                               aHoneytraceStatus
                                );
 end;
 
@@ -1333,21 +1378,61 @@ begin
   end;
 end;
 
-function TProbeData.MakeSqlProbenAnalyse: string;
+function TProbeData.MakeSqlProbenAnalyse(aProbenAnalyseMakePara: array of TProbenAnalyseMakePara; aHoneytraceStatus: array of THoneytraceActive): string;
 var
   mSql: TStringList;
+  i: integer;
+  s: string;
 begin
   mSql := TStringList.Create();
   try
     mSql.Add('SELECT');
-    mSql.Add(' ID');
-    mSql.Add(',PI');
-    mSql.Add(',Ulfd');
-    mSql.Add(',Honeytrace');
-    mSql.Add(',PA');
-    mSql.Add(',PI_PA_Bemerkung');
-    mSql.Add(',AngelegtAm');
-    mSql.Add('FROM ProbenAnalyse');
+    mSql.Add(' P.ID');
+    mSql.Add(',P.PI');
+    mSql.Add(',P.Ulfd');
+    mSql.Add(',P.Honeytrace');
+    mSql.Add(',P.PA');
+    mSql.Add(',P.PI_PA_Bemerkung');
+    mSql.Add(',P.AngelegtAm');
+    mSql.Add(',P.PB_NR');
+    mSql.Add(',P.AngelegtVon');
+    mSql.Add(',P.PB_PDF_Name');
+    mSql.Add(',H.AngelegtAm as VersendetAm');
+    mSql.Add(',H.AngelegtVon VersendetVon');
+    mSql.Add(',H.PB_PDF TilkalVersandPDF');
+    mSql.Add(',H.JsonName HoneytraceJsonName');
+    mSql.Add(',H.PB_Json HoneytraceJson');
+    mSql.Add(',H.TilkalID');
+    mSql.Add(',H.Status HoneytraceStatus');
+    mSql.Add(',H.isActive');
+    mSql.Add('FROM ProbenAnalyse P');
+    mSql.Add('Left join Honeytrace H on H.FK_ProbenAnalyse = P.ID');
+
+    s := '';
+    for i := 0 to Length(aProbenAnalyseMakePara)-1
+    do begin
+      if(i > 0)
+      then s := ',' + s;
+
+      s := s + IntToStr(Integer(aProbenAnalyseMakePara[i]));
+    end;//for
+
+    if(Trim(s) <> '' )
+    then mSql.Add(Format('and H.Status in (%s)',[s]));
+
+    s := '';
+    for i := 0 to Length(aHoneytraceStatus)-1
+    do begin
+      if(i > 0)
+      then s := ',' + s;
+
+      s := s + IntToStr(Integer(aHoneytraceStatus[i]));
+    end;//for
+
+    if(Trim(s) <> '' )
+    then mSql.Add(Format('and H.isActive in (%s)',[s]));
+
+
     result := mSql.Text;
   finally
     mSql.Free;
@@ -1386,24 +1471,41 @@ begin
   then Text := ''
 end;
 
+procedure TProbeData.PrepProbenAnalyseActiveWhereSql(aHoneytraceStatus: array of THoneytraceActive);
+var
+  I: Integer;
+  s : string;
+begin
+  s := '';
+  for I := 0 to Length(aHoneytraceStatus)-1
+  do begin
+    s := s + ':isActive' + IntToStr(i);
+    if(i < Length(aHoneytraceStatus)-1)
+    then s := s + ',';
+  end;
+
+  if(Trim(s) <> '')
+  then fProbenAnalyseWhere.Add('and H.isActive in ('+s+')');
+end;
+
 procedure TProbeData.PrepProbenAnalyseWhereID;
 begin
-  fProbenAnalyseWhere.Add('and ID = :ID');
+  fProbenAnalyseWhere.Add('and P.ID = :ID');
 end;
 
 procedure TProbeData.PrepProbenAnalyseWherePA;
 begin
-  fProbenAnalyseWhere.Add('and PA = :PA');
+  fProbenAnalyseWhere.Add('and P.PA = :PA');
 end;
 
 procedure TProbeData.PrepProbenAnalyseWherePI;
 begin
-  fProbenAnalyseWhere.Add('and PI = :PI');
+  fProbenAnalyseWhere.Add('and P.PI = :PI');
 end;
 
 procedure TProbeData.PrepProbenAnalyseWhereUlfd;
 begin
-  fProbenAnalyseWhere.Add('and Ulfd = :Ulfd');
+  fProbenAnalyseWhere.Add('and P.Ulfd = :Ulfd');
 end;
 
 procedure TProbeData.PrepPruefWherePA;
@@ -1502,11 +1604,6 @@ begin
 end;
 
 procedure TProbeData.PrepSafeSafePA_Detail_PAPIAnalyse_ID;
-begin
-  fSafePA_Detail_Where.Add('and P.SafePAPIAnalyse_ID = :SafePAPIAnalyse_ID');
-end;
-
-procedure TProbeData.PrepSafeSafePA_Detail_PAPIAnalyse_ID1;
 begin
   fSafePA_Detail_Where.Add('and P.SafePAPIAnalyse_ID = :SafePAPIAnalyse_ID');
 end;
@@ -1761,12 +1858,80 @@ begin
   end;
 end;
 
+function TProbeData.U_ProbenAnalyse(aPI: int64; aUlfd, aPA: Integer; aHoneytrace: Boolean; const aPI_PA_Bemerkung, aPB_Nr, aPB_PDF_Name: string; aID: Integer): Integer;
+begin
+  try
+    prcIU_ProbenAnalyse.Parameters.Refresh;
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@ID').Value := aID;
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@PI').Value := IntToStr(aPI);
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@Ulfd').Value := aUlfd;
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@PA').Value := aPA;
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@Honeytrace').Value := Integer(aHoneytrace);
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@PI_PA_Bemerkung').Value := aPI_PA_Bemerkung;
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@PB_Nr').Value := aPB_Nr;
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@PB_PDF_Name').Value := aPB_PDF_Name;
+//    prcIU_ProbenAnalyse.Parameters.ParamByName('@PB_PDF').LoadFromStream(aPB_PDF, ftBlob);
+
+// TODO:
+//@TilkalID nvarchar(20) = null,
+// @PB_PDF_Name nvarchar(40) = null,
+//@HoneytraceJsonName nvarchar(40) = null,
+//@PB_PDF varbinary(max) = null,
+//@HoneytraceJson text = null,
+//@AngelegtAm datetime = null,
+//@HoneytraceStatus tinyint = null,
+//@ProbenAnalyseID int = null output,
+
+    result := IU_ProbenAnalyse();
+  except
+    on E: Exception
+    do raise ELadisException.Create('TProbeData.UpdateProbenAnalyse'+#13#10+E.Message);
+  end;
+end;
+
 
 
 
 
 
 end.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
