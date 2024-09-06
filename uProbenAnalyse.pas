@@ -11,7 +11,6 @@ type
   IProbenAnalyse = interface;
   TSetzeWertProbenAnalyse = reference to procedure(aProbenAnalyse: IProbenAnalyse; aWert: Variant);
   THoneytraceActive = (htaNichtAktiv, htaAktiv);
-  THoneytraceStatus = (htsNeu, htsPDF_Versendet, htsJSON_Versendet);
 
 
   IBasisProbenAnalyse = interface(IInterface)

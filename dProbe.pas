@@ -193,7 +193,7 @@ implementation
 
 {%CLASSGROUP 'System.Classes.TPersistent'}
 
-uses Funktion, uException, uProbe, dDB, Calls, JclStrings, Typen;
+uses Funktion, uException, uProbe, dDB, Calls, JclStrings, Typen, uHoneytrace;
 
 {$R *.dfm}
 

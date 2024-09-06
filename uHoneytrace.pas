@@ -7,6 +7,7 @@ uses
 
 type
   THoneytraceKategorie = ( htkNoCreate, htkCreate);
+  THoneytraceStatus = (htsNeu, htsPDF_Versendet, htsJSON_Versendet);
 
   THoneytraceMessage = class(TObject)
   private
