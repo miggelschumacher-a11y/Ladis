@@ -1912,7 +1912,6 @@ procedure TPbVersandManager.DoHoneytrace(aDateien: TStringList);
     mControlList: TStringlist;
     s :string;
     mPB_PDF: TFileStream;
-    mHoneytraceJson: string;
 begin
     fVersandData.PbVersandListe.SortDatei;
     mZeitpunkt := now;
@@ -1945,13 +1944,10 @@ begin
                                                 )
           and(ProbeData.qrProbenAnalyse.FieldByName('Honeytrace').AsInteger = 1)
           then begin
-
             mPB_PDF := TFileStream.Create(aDateien[I], fmOpenRead);
             try
-              THoneytraceManager.StaticHoneytraceJsonAusOrdner(mPbVersandPtr.KundeNr,
-                                                               ProbeData.qrProbenAnalyse.FieldByName('PI').AsLargeInt,
-                                                               ProbeData.qrProbenAnalyse.FieldByName('PB_Nr').AsString,
-                                                               mHoneytraceJson);
+              ProbeData.U_HoneytracePDF(ProbeData.qrProbenAnalyse.FieldByName('HoneytraceID').AsInteger,
+                                        mPB_PDF);
 
             
             finally

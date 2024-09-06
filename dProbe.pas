@@ -187,6 +187,7 @@ type
     function GetMaxVersion(aPA: Integer): Integer;
     procedure U_HoneytraceActiveByFK(aFK_ProbenAnalyse, aActive: Integer);
     procedure U_HoneytraceActiveByID(aID, aActive: Integer);
+    procedure U_HoneytracePDF(aID: Integer; aPDF_Data: TStream);
   end;
 
 implementation
@@ -1420,6 +1421,7 @@ begin
     mSql.Add(',P.PB_NR');
     mSql.Add(',P.AngelegtVon');
     mSql.Add(',P.PB_PDF_Name');
+    mSql.Add(',H.ID as HoneytraceID');
     mSql.Add(',H.AngelegtAm as VersendetAm');
     mSql.Add(',H.AngelegtVon VersendetVon');
     mSql.Add(',H.PB_PDF TilkalVersandPDF');
@@ -1455,7 +1457,6 @@ begin
 
     if(Trim(s) <> '' )
     then mSql.Add(Format('and H.isActive in (%s)',[s]));
-
 
     result := mSql.Text;
   finally
@@ -1908,6 +1909,19 @@ begin
   end;
 end;
 
+procedure TProbeData.U_HoneytracePDF(aID: Integer; aPDF_Data: TStream);
+begin
+  try
+    prcIU_Honeytrace.Parameters.Refresh;
+    prcIU_Honeytrace.Parameters.ParamByName('@ID').Value := aID;
+    prcIU_Honeytrace.Parameters.ParamByName('@PB_PDF').LoadFromStream(aPDF_Data,ftBlob);
+    prcIU_Honeytrace.ExecProc;
+  except
+    on E: Exception
+    do raise ELadisException.Create('TProbeData.U_HoneytraceActivePDF'+#13#10+E.Message);
+  end;
+end;
+
 function TProbeData.U_ProbenAnalyse(aPI: int64; aUlfd, aPA: Integer; aHoneytrace: Boolean; const aPI_PA_Bemerkung, aPB_Nr, aPB_PDF_Name: string; aID: Integer): Integer;
 begin
   try
@@ -1933,6 +1947,10 @@ end;
 
 
 end.
+
+
+
+
 
 
 
