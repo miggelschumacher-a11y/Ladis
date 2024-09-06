@@ -1915,6 +1915,7 @@ begin
     prcIU_Honeytrace.Parameters.Refresh;
     prcIU_Honeytrace.Parameters.ParamByName('@ID').Value := aID;
     prcIU_Honeytrace.Parameters.ParamByName('@PB_PDF').LoadFromStream(aPDF_Data,ftBlob);
+    prcIU_Honeytrace.Parameters.ParamByName('@Status').Value := Integer(htsPDF_Vorhanden);
     prcIU_Honeytrace.ExecProc;
   except
     on E: Exception
@@ -1947,6 +1948,8 @@ end;
 
 
 end.
+
+
 
 
 
