@@ -77,7 +77,7 @@ type
     function LadeDatenPA_Detail(aSafePAPIAnalyse_ID: integer; const aPI: string; aAnalyseNr, aUlfd, aSafePA_MasterID: Integer): Boolean;
     function LadeDatenPA_Master(aSafePA_ID, aPANr, aPAVersion, aKundenNummer, aIsActive: integer): Boolean;
     function LadeDatenPA_MD(aSafePA_ID, aPANr, aPAVersion, aKundenNummer, aSafePAPIAnalyse_ID: integer; const aPI: string; aAnalyseNr, aUlfd, aIsActive: Integer): Boolean;
-    function LadeProbenAnalyse(aID: Integer; aPI: int64; aUlfd, aPA: Integer; aHoneytraceFields: array of THoneytraceSqlFields; aHoneytraceActiveStatus: array of THoneytraceActive): Boolean;
+    function LadeProbenAnalyse(aID: Integer; aPI: int64; aUlfd, aPA: Integer; aHoneytraceFields: array of THoneytraceFields; aHoneytraceActiveStatus: array of THoneytraceActive): Boolean;
     function MakeSqlPA_Detail: string;
     function MakeSqlPA_Master: string;
     function MakeSqlPA_MD: string;
@@ -108,8 +108,8 @@ type
     procedure PrepPruefWherePI;
     procedure PrepPruefWhereUlfd;
     function LadePruef(const aPI: string; aUlfd: Integer; const aPbMitVersion: string; aPA_Nr: Integer): Boolean;
-    function MakeSqlHoneytrace(aHoneytraceFields: array of THoneytraceSqlFields; aHoneytraceStatus: array of THoneytraceActive): string;
-    function MakeSqlProbenAnalyse(aHoneytraceFields: array of THoneytraceSqlFields; aHoneytraceStatus: array of THoneytraceActive): string;
+    function MakeSqlHoneytrace(aHoneytraceFields: array of THoneytraceFields; aHoneytraceStatus: array of THoneytraceActive): string;
+    function MakeSqlProbenAnalyse(aHoneytraceFields: array of THoneytraceFields; aHoneytraceStatus: array of THoneytraceActive): string;
     function IU_Honeytrace: Integer;
     function IU_ProbenAnalyse: Integer;
   public
@@ -173,15 +173,15 @@ type
     {{
     Lade alle PA von PI bis PI aus PerformanceInfo-Tabelle
     }
-    function LadeProbenAnalysePA(aPA: Integer; aHoneytraceFields: array of THoneytraceSqlFields; aHoneytraceStatus: array of THoneytraceActive): Boolean;
+    function LadeProbenAnalysePA(aPA: Integer; aHoneytraceFields: array of THoneytraceFields; aHoneytraceStatus: array of THoneytraceActive): Boolean;
     {{
     Lade alle PA von PI bis PI aus PerformanceInfo-Tabelle
     }
-    function LadeProbenAnalysePI(aPI: int64; aHoneytraceFields: array of THoneytraceSqlFields; aHoneytraceStatus: array of THoneytraceActive): Boolean;
+    function LadeProbenAnalysePI(aPI: int64; aHoneytraceFields: array of THoneytraceFields; aHoneytraceStatus: array of THoneytraceActive): Boolean;
     {{
     Lade alle PA von PI bis PI aus PerformanceInfo-Tabelle
     }
-    function LadeProbenAnalysePI_Ulfd(aPI: int64; aUlfd: Integer; aHoneytraceFields: array of THoneytraceSqlFields; aHoneytraceActiveStatus: array of THoneytraceActive): Boolean;
+    function LadeProbenAnalysePI_Ulfd(aPI: int64; aUlfd: Integer; aHoneytraceFields: array of THoneytraceFields; aHoneytraceActiveStatus: array of THoneytraceActive): Boolean;
     function I_ProbenAnalyse(aPI: int64; aUlfd, aPA: Integer; aHoneytrace: Boolean; const aPI_PA_Bemerkung, aAngelegtVon, aPB_Nr, aPB_PDF_Name: string): Integer;
     function U_ProbenAnalyse(aPI: int64; aUlfd, aPA: Integer; aHoneytrace: Boolean; const aPI_PA_Bemerkung, aPB_Nr, aPB_PDF_Name: string; aID: Integer): Integer;
     function I_Honeytrace(aFK_ProbenAnalyse: Integer; const aJson, aDateiPfad, aJsonName, aAngelegtVon: string; aAngelegtAm: TDateTime): Integer;
@@ -190,7 +190,7 @@ type
     procedure U_HoneytraceActiveByFK(aFK_ProbenAnalyse, aActive: Integer);
     procedure U_HoneytraceActiveByID(aID, aActive: Integer);
     procedure U_HoneytracePDF(aID: Integer; aPDF_Data: TStream);
-    function LadeHoneytrace(aID, aFK_ProbenAnalyse: Integer; aHoneytraceActiveStatus: array of THoneytraceActive; aHoneytraceStatus: array of THoneytraceStatus; aHoneytraceFields: array of THoneytraceSqlFields): Boolean;
+    function LadeHoneytrace(aID, aFK_ProbenAnalyse: Integer; aHoneytraceActiveStatus: array of THoneytraceActive; aHoneytraceStatus: array of THoneytraceStatus; aHoneytraceFields: array of THoneytraceFields): Boolean;
   end;
 
 implementation
@@ -543,7 +543,7 @@ begin
   end;
 end;
 
-function TProbeData.LadeHoneytrace(aID, aFK_ProbenAnalyse: Integer; aHoneytraceActiveStatus: array of THoneytraceActive; aHoneytraceStatus: array of THoneytraceStatus; aHoneytraceFields: array of THoneytraceSqlFields): Boolean;
+function TProbeData.LadeHoneytrace(aID, aFK_ProbenAnalyse: Integer; aHoneytraceActiveStatus: array of THoneytraceActive; aHoneytraceStatus: array of THoneytraceStatus; aHoneytraceFields: array of THoneytraceFields): Boolean;
 var
   mPara : TParameter;
   I: Integer;
@@ -883,7 +883,7 @@ begin
                                 );
 end;
 
-function TProbeData.LadeProbenAnalyse(aID: Integer; aPI: int64; aUlfd, aPA: Integer; aHoneytraceFields: array of THoneytraceSqlFields; aHoneytraceActiveStatus: array of THoneytraceActive): Boolean;
+function TProbeData.LadeProbenAnalyse(aID: Integer; aPI: int64; aUlfd, aPA: Integer; aHoneytraceFields: array of THoneytraceFields; aHoneytraceActiveStatus: array of THoneytraceActive): Boolean;
 var
   mPara : TParameter;
   I: Integer;
@@ -953,7 +953,7 @@ end;
 {{
 Lade alle PA von PI bis PI aus PerformanceInfo-Tabelle
 }
-function TProbeData.LadeProbenAnalysePA(aPA: Integer; aHoneytraceFields: array of THoneytraceSqlFields; aHoneytraceStatus: array of THoneytraceActive): Boolean;
+function TProbeData.LadeProbenAnalysePA(aPA: Integer; aHoneytraceFields: array of THoneytraceFields; aHoneytraceStatus: array of THoneytraceActive): Boolean;
 begin
   fProbenAnalyseWhere.Clear;
   PrepProbenAnalyseWherePA;
@@ -969,7 +969,7 @@ end;
 {{
 Lade alle PA von PI bis PI aus PerformanceInfo-Tabelle
 }
-function TProbeData.LadeProbenAnalysePI(aPI: int64; aHoneytraceFields: array of THoneytraceSqlFields; aHoneytraceStatus: array of THoneytraceActive): Boolean;
+function TProbeData.LadeProbenAnalysePI(aPI: int64; aHoneytraceFields: array of THoneytraceFields; aHoneytraceStatus: array of THoneytraceActive): Boolean;
 begin
   fProbenAnalyseWhere.Clear;
   PrepProbenAnalyseWherePI;
@@ -985,7 +985,7 @@ end;
 {{
 Lade alle PA von PI bis PI aus PerformanceInfo-Tabelle
 }
-function TProbeData.LadeProbenAnalysePI_Ulfd(aPI: int64; aUlfd: Integer; aHoneytraceFields: array of THoneytraceSqlFields; aHoneytraceActiveStatus: array of THoneytraceActive): Boolean;
+function TProbeData.LadeProbenAnalysePI_Ulfd(aPI: int64; aUlfd: Integer; aHoneytraceFields: array of THoneytraceFields; aHoneytraceActiveStatus: array of THoneytraceActive): Boolean;
 begin
   fProbenAnalyseWhere.Clear;
   PrepProbenAnalyseWherePI;
@@ -1396,7 +1396,7 @@ begin
   end;
 end;
 
-function TProbeData.MakeSqlHoneytrace(aHoneytraceFields: array of THoneytraceSqlFields; aHoneytraceStatus: array of THoneytraceActive): string;
+function TProbeData.MakeSqlHoneytrace(aHoneytraceFields: array of THoneytraceFields; aHoneytraceStatus: array of THoneytraceActive): string;
 var
   mSql: TStringList;
   i: integer;
@@ -1520,7 +1520,7 @@ begin
   end;
 end;
 
-function TProbeData.MakeSqlProbenAnalyse(aHoneytraceFields: array of THoneytraceSqlFields; aHoneytraceStatus: array of THoneytraceActive): string;
+function TProbeData.MakeSqlProbenAnalyse(aHoneytraceFields: array of THoneytraceFields; aHoneytraceStatus: array of THoneytraceActive): string;
 var
   mSql: TStringList;
   i: integer;
@@ -2066,6 +2066,7 @@ end;
 
 
 end.
+
 
 
 

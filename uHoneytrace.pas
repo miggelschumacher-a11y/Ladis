@@ -9,7 +9,7 @@ type
   THoneytraceKategorie = ( htkNoCreate, htkCreate);
   THoneytraceStatus = (htsNeu, htsPDF_Vorhanden, htsDatenAnTilkalVersendet);
   THoneytraceActive = (htaNichtAktiv, htaAktiv);
-  THoneytraceSqlFields = (pampMitPB_PDF, pampMitJson);
+  THoneytraceFields = (pampMitPB_PDF, pampMitJson);
 
   THoneytraceMessage = class(TObject)
   private
