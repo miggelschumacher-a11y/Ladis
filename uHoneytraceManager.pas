@@ -23,14 +23,18 @@ type
   THoneytraceManager = class(TInterfacedObject)
   public
     class procedure StaticDoHoneytraceExport(aHoneytraceExportParameterList: TExportParameterList; aPI: Int64; aUlfd: Integer; aKundePI: TStringList; aProbenAnalysenListe: TProbenAnalysenListe); static;
+    class procedure StaticHoneytraceJsonAusOrdner(aKundeNr: Integer; aPI: int64; const aPB_Nr: string; out aJson: string; const aOrdner: string = ''); static;
   end;
 
 
 implementation
 
 uses
-  Sonstig,uException, JclStrings,  uConvertDatum, Typen;
+  Sonstig,uException, JclStrings,  uConvertDatum, Typen, uPB_XML;
 
+{
+********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TExportHoneytrace ***********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
+}
 constructor TExportHoneytrace.Create;
 begin
   inherited Create;
@@ -136,7 +140,7 @@ begin
 end;
 
 {
-************************************************************************************************************************************************************************************************************************************************ THoneytraceManager ************************************************************************************************************************************************************************************************************************************************
+********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** THoneytraceManager **********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
 class procedure THoneytraceManager.StaticDoHoneytraceExport(aHoneytraceExportParameterList: TExportParameterList; aPI: Int64; aUlfd: Integer; aKundePI: TStringList; aProbenAnalysenListe: TProbenAnalysenListe);
  var
@@ -174,6 +178,40 @@ begin
     end; // if
   finally
     mSuchListe.Free;
+  end;
+end;
+
+class procedure THoneytraceManager.StaticHoneytraceJsonAusOrdner(aKundeNr: Integer; aPI: int64; const aPB_Nr: string; out aJson: string; const aOrdner: string = '');
+var
+  s, mHoneytraceVerzeichnis: string;
+  mJsonData: TStringlist;
+begin
+  aJson := '';
+  mHoneytraceVerzeichnis := IncludeTrailingPathDelimiter(TPI_XML_Data.StaticKundeXmlOrdner(aKundeNr)) + 'Honeytrace\';
+
+  if not DirectoryExists(mHoneytraceVerzeichnis)
+  then raise ELadisException.CreateFmt('Fehler in THoneytraceManager.StaticHoneytraceJsonAusOrdner'+#13#10+'"%s" existiert nicht!',[mHoneytraceVerzeichnis]);
+
+  s := TProbenAnalyse.StaticMakeFilenamePB(aKundeNr,
+                                           aPI,
+                                           aPB_Nr,
+                                           'json');
+
+  s := mHoneytraceVerzeichnis + s;
+  if(not FileExists(s))
+  then raise ELadisException.CreateFmt('Fehler in THoneytraceManager.StaticHoneytraceJsonAusOrdner'+#13#10+'"%s" existiert nicht!',[s]);
+
+  try
+    mJsonData:= TStringlist.Create;
+    try
+      mJsonData.LoadFromfile(s);
+      aJson := mJsonData.Text;
+    finally
+      mJsonData.Free;
+    end;
+  except
+    on E:Exception
+    do raise ELadisException.Create('Fehler in THoneytraceManager.StaticHoneytraceJsonAusOrdner'+#13#10+E.Message);
   end;
 end;
 

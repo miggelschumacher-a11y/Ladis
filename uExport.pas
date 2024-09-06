@@ -91,7 +91,7 @@ type
 implementation
 
 uses
-  Math, Calls, uPB_XML, System.IOUtils;
+  Math, Calls, uPB_XML, System.IOUtils, uProbenAnalyse;
 
 {
 *************************************************************************************************************************************************************************************************************************************************** TExportDatei ***************************************************************************************************************************************************************************************************************************************************
@@ -197,19 +197,19 @@ begin
   if (Trim(fDateiname) =  '')
   then begin
     if(ExportKategorie = TExportKategorie.EineDateiProPB)
-    then fDateiname := Format(mKundeVerzeichnis + 'K%d_PI%s_PB%s.' + FileExtension,
-                                 [fExportParameterList.First.KundeNr,
-                                  IntToStr(fExportParameterList.First.PI),
-                                  IntToStr(fExportParameterList.First.PB)])
-    else fDateiname := Format(mKundeVerzeichnis + 'K%d_PI%s.' + FileExtension,
-                                 [fExportParameterList.First.KundeNr,
-                                  IntToStr(fExportParameterList.First.PI)]);
+    then fDateiname := TProbenAnalyse.StaticMakeFilenamePB(fExportParameterList.First.KundeNr,
+                                                           fExportParameterList.First.PI,
+                                                           IntToStr(fExportParameterList.First.PB),
+                                                           FileExtension)
+    else fDateiname := TProbenAnalyse.StaticMakeFilenamePB(fExportParameterList.First.KundeNr,
+                                                           fExportParameterList.First.PI,
+                                                           FileExtension);
+    fDateiname := mKundeVerzeichnis + fDateiname;
   end
   else begin
     fDateiname := TPath.GetFileNameWithoutExtension(fDateiname);
     fDateiname := Format(mKundeVerzeichnis + '%s.' + FileExtension,[fDateiname]);
   end;//if
-
   result := fDateiname;
 end;
 

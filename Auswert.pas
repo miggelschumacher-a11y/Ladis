@@ -5749,17 +5749,13 @@ begin
 
             if (ForcedKunde = 0) then
             begin
-              xmlPathEx := xmlPath + '\K' + xmlClientId + '_PI' +
-                xmlPiNumber + '.xml';
-              xmlPath := xmlPath + '\K' + xmlClientId + '_PB' + xmlPbId
-                + '.xml';
+              xmlPathEx := xmlPath + '\K' + xmlClientId + '_PI' + xmlPiNumber + '.xml';
+              xmlPath := xmlPath + '\K' + xmlClientId + '_PB' + xmlPbId + '.xml';
             end
             else
             begin
-              xmlPathEx := xmlPath + '\K' + Stri(ForcedKunde) + '_PI' +
-                xmlPiNumber + '.xml';
-              xmlPath := xmlPath + '\K' + Stri(ForcedKunde) + '_PB' + xmlPbId +
-                '.xml'; // XF 20.03.2017
+              xmlPathEx := xmlPath + '\K' + Stri(ForcedKunde) + '_PI' + xmlPiNumber + '.xml';
+              xmlPath := xmlPath + '\K' + Stri(ForcedKunde) + '_PB' + xmlPbId + '.xml'; // XF 20.03.2017
             end;
             //
             // Nach Kunde...
@@ -5796,24 +5792,19 @@ begin
                 else
                   xmlPathEx := xmlPathEx + '\K' + Stri(ForcedKunde);
                 SysUtils.forcedirectories(xmlPathEx);
-                xmlPathEx := xmlPathEx + '\PI' + xmlPiNumber + '_' +
-                  FormatDateTime('YYYDDMM_hhmmss', now) + '.xml'
+                xmlPathEx := xmlPathEx + '\PI' + xmlPiNumber + '_' + FormatDateTime('YYYDDMM_hhmmss', now) + '.xml'
               end;
             end;
 
             if (ForcedKunde = 0) then
             begin
-              xmlPathNachKundeEx := xmlPathNachKunde + '\K' + xmlClientId +
-                '_PI' + xmlPiNumber + '.xml';
-              xmlPathNachKunde := xmlPathNachKunde + '\K' + xmlClientId + '_PI'
-                + xmlPiNumber + '_PB' + xmlPbId + '.xml';
+              xmlPathNachKundeEx := xmlPathNachKunde + '\K' + xmlClientId +  '_PI' + xmlPiNumber + '.xml';
+              xmlPathNachKunde := xmlPathNachKunde + '\K' + xmlClientId + '_PI' + xmlPiNumber + '_PB' + xmlPbId + '.xml';
             end
             else
             begin
-              xmlPathNachKundeEx := xmlPathNachKunde + '\K' + Stri(ForcedKunde)
-                + '_PI' + xmlPiNumber + '.xml';
-              xmlPathNachKunde := xmlPathNachKunde + '\K' + Stri(ForcedKunde) +
-                '_PI' + xmlPiNumber + '_PB' + xmlPbId + '.xml';
+              xmlPathNachKundeEx := xmlPathNachKunde + '\K' + Stri(ForcedKunde) + '_PI' + xmlPiNumber + '.xml';
+              xmlPathNachKunde := xmlPathNachKunde + '\K' + Stri(ForcedKunde) + '_PI' + xmlPiNumber + '_PB' + xmlPbId + '.xml';
             end;
             //
           end;

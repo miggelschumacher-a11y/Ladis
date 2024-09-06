@@ -11,6 +11,7 @@ type
   IProbenAnalyse = interface;
   TSetzeWertProbenAnalyse = reference to procedure(aProbenAnalyse: IProbenAnalyse; aWert: Variant);
   THoneytraceActive = (htaNichtAktiv, htaAktiv);
+  THoneytraceStatus = (htsNeu, htsPDF_Versendet, htsJSON_Versendet);
 
 
   IBasisProbenAnalyse = interface(IInterface)
@@ -168,6 +169,8 @@ type
     function Copy: IProbenAnalyse;
     class function StaticGetPB(const aPB: string): Int64; static;
     class function StaticGetVersion(const aPB: string): string; static;
+    class function StaticMakeFilenamePB(aKundeNr: Integer; aPI: int64; aExtension: string): string; overload; static;
+    class function StaticMakeFilenamePB(aKundeNr: Integer; aPI: int64; const aPB_Nr: string; aExtension: string): string; overload; static;
     property AltPA: Integer read GetAltPA write SetAltPA;
     //1 Die ID eines Clientdatasets
     property DataRowID: Integer read GetDataRowID write SetDataRowID;
@@ -577,6 +580,28 @@ end;
 class function TProbenAnalyse.StaticGetVersion(const aPB: string): string;
 begin
   result := StrAfter(StrLeft(aPB,10),aPB);
+end;
+
+class function TProbenAnalyse.StaticMakeFilenamePB(aKundeNr: Integer; aPI: int64; aExtension: string): string;
+var
+  s: string;
+begin
+  result := Format('K%d_PI%s', [aKundeNr,IntToStr(aPI)]);
+
+  s := Trim(aExtension);
+  if(s <> '')
+  then result := result + s;
+end;
+
+class function TProbenAnalyse.StaticMakeFilenamePB(aKundeNr: Integer; aPI: int64; const aPB_Nr: string; aExtension: string): string;
+var
+  s: string;
+begin
+  result := Format('K%d_PI%s_PB%s', [aKundeNr,IntToStr(aPI),Trim(aPB_Nr)]);
+
+  s := Trim(aExtension);
+  if(s <> '')
+  then result := result + '.' + s;
 end;
 
 {

@@ -1416,7 +1416,7 @@ begin
           ProbenAnalysenListe.Loesche(fPI64, mLadisPruefSatz.ULfd);
           fProbeManager.ProbeData.LoescheProbenAnalyse(fPI64,mLadisPruefSatz.ULfd);
           fProbeManager.LadeProbenAnalysen(fPI64,
-                                           [], // Keine PDF- oder Json-Datne laden
+                                           [], // Keine PDF- oder Json-Daten laden
                                            [THoneytraceActive.htaAktiv]
                                            );
 
