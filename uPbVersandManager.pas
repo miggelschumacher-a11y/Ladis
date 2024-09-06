@@ -576,7 +576,7 @@ implementation
 uses uPDF, uPruefsatz, Calls, uShowPDF, System.IOUtils, Sonstig, Excel_TLB,
   JclStrings, Druck1, uKonfig, Vcl.Menus,uLadisProgressForm,
   JclFileUtils, System.DateUtils, uEmailDB, Funktion, uDatei, uKunde, uString,
-  uEMail, uMitarbeiterOrdner, uConvertDatum, JvDataSource, uAnalyseDB, TypInfo,
+  uEMail, uMitarbeiterOrdner, uConvertDatum, JvDataSource, uAnalyseDB, TypInfo,uHoneytrace,
   uBrukerPDF, uZusatzInfoPDF, bemerkung, CsvReader, uExportCSV, uLkJSON, uHoneytraceManager;
 
 const

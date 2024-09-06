@@ -340,4 +340,10 @@ object ProbeData: TProbeData
     Left = 432
     Top = 448
   end
+  object qrHoneytrace: TADOQuery
+    Connection = Connection
+    Parameters = <>
+    Left = 216
+    Top = 452
+  end
 end

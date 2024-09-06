@@ -10,7 +10,7 @@ uses
 type
   IProbenAnalyse = interface;
   TSetzeWertProbenAnalyse = reference to procedure(aProbenAnalyse: IProbenAnalyse; aWert: Variant);
-  THoneytraceActive = (htaNichtAktiv, htaAktiv);
+
 
 
   IBasisProbenAnalyse = interface(IInterface)

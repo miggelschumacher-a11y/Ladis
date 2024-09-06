@@ -10172,7 +10172,9 @@ begin
             fProbeManager.ProbeData.I_Honeytrace(fProbeManager.ProbeData.qrProbenAnalyse.FieldByName('ID').AsInteger,
                                                  mHoneytracePtr.HontraceJsonData,
                                                  ExtractFilePath(mHoneytracePtr.HoneytraceJsonName),
-                                                 ExtractFileName(mHoneytracePtr.HoneytraceJsonName));
+                                                 ExtractFileName(mHoneytracePtr.HoneytraceJsonName),
+                                                 Calls.ZugriffKomplettName,
+                                                 now);
           end;//if
         end;//for
         fHoneytraceSammelList.Clear;
