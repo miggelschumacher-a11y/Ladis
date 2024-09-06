@@ -57,6 +57,7 @@ type
     prcD_ProbenAnalyse: TADOStoredProc;
     prcInc_SafePA_Version: TADOStoredProc;
     qrMaxVersion: TADOQuery;
+    prcIU_Honeytrace: TADOStoredProc;
     procedure DataModuleCreate(Sender: TObject);
     procedure ConnectionBeforeConnect(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
@@ -106,6 +107,7 @@ type
     procedure PrepPruefWhereUlfd;
     function LadePruef(const aPI: string; aUlfd: Integer; const aPbMitVersion: string; aPA_Nr: Integer): Boolean;
     function MakeSqlProbenAnalyse(aProbenAnalyseMakePara: array of TProbenAnalyseMakePara; aHoneytraceStatus: array of THoneytraceActive): string;
+    function IU_Honeytrace: Integer;
     function IU_ProbenAnalyse: Integer;
   public
     procedure LoescheProbenDuplikate(aAbDatum: TDateTime; aAfterDelDup: TAfterDelDup = nil);
@@ -179,7 +181,7 @@ type
     function LadeProbenAnalysePI_Ulfd(aPI: int64; aUlfd: Integer; aProbenAnalyseMakePara: array of TProbenAnalyseMakePara; aHoneytraceStatus: array of THoneytraceActive): Boolean;
     function I_ProbenAnalyse(aPI: int64; aUlfd, aPA: Integer; aHoneytrace: Boolean; const aPI_PA_Bemerkung, aAngelegtVon, aPB_Nr, aPB_PDF_Name: string): Integer;
     function U_ProbenAnalyse(aPI: int64; aUlfd, aPA: Integer; aHoneytrace: Boolean; const aPI_PA_Bemerkung, aPB_Nr, aPB_PDF_Name: string; aID: Integer): Integer;
-    function I_Honeytrace(aID: Integer; aPB_PDF: TStream; const aHoneytraceJson: string): Integer;
+    function I_Honeytrace(aFK_ProbenAnalyse: Integer; const aJson, aDateiPfad, aJsonName: string): Integer;
     procedure SetProbenAnalyseHoneytrace(aID: Integer; aHoneytrace: Boolean);
     function GetMaxVersion(aPA: Integer): Integer;
   end;
@@ -252,47 +254,40 @@ begin
   end;
 end;
 
+function TProbeData.IU_Honeytrace: Integer;
+begin
+  try
+    prcIU_Honeytrace.ExecProc;
+    result := prcIU_Honeytrace.Parameters.ParamByName('@ReturnID').Value;
+  except
+    on E: Exception
+    do raise ELadisException.Create('TProbeData.IU_Honeytrace'+#13#10+E.Message);
+  end;
+end;
+
 function TProbeData.IU_ProbenAnalyse: Integer;
 begin
   try
     prcIU_ProbenAnalyse.ExecProc;
-    result := prcIU_ProbenAnalyse.Parameters.ParamByName('@ProbenAnalyseID').Value;
+    result := prcIU_ProbenAnalyse.Parameters.ParamByName('@ReturnID').Value;
   except
     on E: Exception
     do raise ELadisException.Create('TProbeData.IU_ProbenAnalyse'+#13#10+E.Message);
   end;
 end;
 
-function TProbeData.I_Honeytrace(aID: Integer; aPB_PDF: TStream; const aHoneytraceJson: string): Integer;
+function TProbeData.I_Honeytrace(aFK_ProbenAnalyse: Integer; const aJson, aDateiPfad, aJsonName: string): Integer;
 begin
   try
-    prcIU_ProbenAnalyse.Parameters.Refresh;
-    prcIU_ProbenAnalyse.Parameters.ParamByName('@ID').Value := aID;
-    prcIU_ProbenAnalyse.Parameters.ParamByName('@isActive').Value := Integer(THoneytraceActive.htaAktiv);
-    prcIU_ProbenAnalyse.Parameters.ParamByName('@HoneytraceStatus').Value := Integer(THoneytraceStatus.htsNeu);
-    prcIU_ProbenAnalyse.Parameters.ParamByName('@HoneytraceJson').Value := aHoneytraceJson;
-    prcIU_ProbenAnalyse.Parameters.ParamByName('@PB_PDF').LoadFromStream(aPB_PDF, ftBlob);
-
-//@ID int = 0,
-//@PI nvarchar(10) = null,
-//@Ulfd smallint = null,
-//@Honeytrace tinyint = null,
-//@PA int = null,
-//@PI_PA_Bemerkung text = null,
-//@PB_Nr nvarchar(13) = null,
-//@AngelegtVon  nvarchar(40) = null,
-//@TilkalID nvarchar(20) = null,
-//  @PB_PDF_Name nvarchar(40) = null,
-//@HoneytraceJsonName nvarchar(40) = null,
-//@PB_PDF varbinary(max) = null,
-//@HoneytraceJson text = null,
-//@AngelegtAm datetime = null,
-//@HoneytraceStatus tinyint = null,
-//@isActive tinyint = null,
-//@ProbenAnalyseID int = null output,
-//@HoneytraceID int = 0 output
-
-    result := IU_ProbenAnalyse();
+    prcIU_Honeytrace.Parameters.Refresh;
+    prcIU_Honeytrace.Parameters.ParamByName('@FK_ProbenAnalyse').Value := aFK_ProbenAnalyse;
+    prcIU_Honeytrace.Parameters.ParamByName('@isActive').Value := Integer(THoneytraceActive.htaAktiv);
+    prcIU_Honeytrace.Parameters.ParamByName('@Status').Value := Integer(THoneytraceStatus.htsNeu);
+    prcIU_Honeytrace.Parameters.ParamByName('@PB_Json').Value := aJson;
+    prcIU_Honeytrace.Parameters.ParamByName('@DateiPfad').Value := aDateiPfad;
+    prcIU_Honeytrace.Parameters.ParamByName('@JsonName').Value := aJsonName;
+//    prcIU_Honeytrace.Parameters.ParamByName('@PB_PDF').LoadFromStream(aPB_PDF, ftBlob);
+    result := IU_Honeytrace();
   except
     on E: Exception
     do raise ELadisException.Create('TProbeData.I_Honeytrace'+#13#10+E.Message);
@@ -310,28 +305,6 @@ begin
     prcIU_ProbenAnalyse.Parameters.ParamByName('@PI_PA_Bemerkung').Value := aPI_PA_Bemerkung;
     prcIU_ProbenAnalyse.Parameters.ParamByName('@AngelegtVon').Value := aAngelegtVon;
     prcIU_ProbenAnalyse.Parameters.ParamByName('@PB_Nr').Value := aPB_Nr;
-
-
-//@ID int = 0,
-//@PI nvarchar(10) = null,
-//@Ulfd smallint = null,
-//@Honeytrace tinyint = null,
-//@PA int = null,
-//@PI_PA_Bemerkung text = null,
-//@PB_Nr nvarchar(13) = null,
-//@AngelegtVon  nvarchar(40) = null,
-//@TilkalID nvarchar(20) = null,
-//  @PB_PDF_Name nvarchar(40) = null,
-//@HoneytraceJsonName nvarchar(40) = null,
-//@PB_PDF varbinary(max) = null,
-//@HoneytraceJson text = null,
-//@AngelegtAm datetime = null,
-//@HoneytraceStatus tinyint = null,
-//@isActive tinyint = null,
-//@ProbenAnalyseID int = null output,
-//@HoneytraceID int = 0 output
-
-//    prcIU_ProbenAnalyse.Parameters.ParamByName('@PB_PDF').LoadFromStream(aPB_PDF, ftBlob);
     result := IU_ProbenAnalyse();
   except
     on E: Exception
@@ -1452,6 +1425,7 @@ begin
     mSql.Add(',H.TilkalID');
     mSql.Add(',H.Status HoneytraceStatus');
     mSql.Add(',H.isActive');
+    mSql.Add(',H.DateiPfad HoneytraceDateiPfad');
     mSql.Add('FROM ProbenAnalyse P');
     mSql.Add('Left join Honeytrace H on H.FK_ProbenAnalyse = P.ID');
 
@@ -1930,6 +1904,14 @@ end;
 
 
 end.
+
+
+
+
+
+
+
+
 
 
 

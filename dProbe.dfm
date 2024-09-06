@@ -2,7 +2,7 @@ object ProbeData: TProbeData
   OldCreateOrder = False
   OnCreate = DataModuleCreate
   OnDestroy = DataModuleDestroy
-  Height = 474
+  Height = 546
   Width = 1104
   object qrArbeit: TADOQuery
     Connection = Connection
@@ -325,5 +325,12 @@ object ProbeData: TProbeData
         'here PaNr = :PA;')
     Left = 712
     Top = 24
+  end
+  object prcIU_Honeytrace: TADOStoredProc
+    Connection = Connection
+    ProcedureName = 'IU_Honeytrace'
+    Parameters = <>
+    Left = 320
+    Top = 448
   end
 end

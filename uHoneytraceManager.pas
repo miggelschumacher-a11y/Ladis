@@ -30,7 +30,7 @@ type
 implementation
 
 uses
-  Sonstig,uException, JclStrings,  uConvertDatum, Typen, uPB_XML;
+  Sonstig,uException, JclStrings,  uConvertDatum, Typen, uPB_XML, dProbe;
 
 {
 ********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TExportHoneytrace ***********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
@@ -54,6 +54,7 @@ var
   mExportParameterPtr: IExportParameter;
   mSuchListe: TExportParameterList;
   mPbListe: TStringList;
+  mProbeData: TProbeData;
   s: string;
   //--------------
   function AnalyseErgebnisOk(aErgebnis: integer):string;
@@ -85,6 +86,7 @@ begin
   // Datenzeilen
   mSuchListe:= TExportParameterList.Create;
   mPbListe:= TStringList.Create;
+  mProbeData:= TProbeData.Create(nil);
   try
     mPbListe.Sorted := true;
     mPbListe.Duplicates := TDuplicates.dupIgnore;
@@ -108,7 +110,7 @@ begin
         s := fJsonData.Text;
         s := StringReplace(s,'###ANALYSIS_EVALUATION###',AnalyseErgebnisOk(mExportParameterPtr.GesamtErgebnis),[rfReplaceAll]);
         s := StringReplace(s,'###DOCUMENT_HASH###',IntToStr(mExportParameterPtr.PI)+IntToStr(mExportParameterPtr.PB),[rfReplaceAll]);
-        s := StringReplace(s,'###DOCUMENT_ID###',ExtractFileName(fDateiname),[rfReplaceAll]);
+//        s := StringReplace(s,'###DOCUMENT_ID###',ExtractFileName(fDateiname),[rfReplaceAll]);
         s := StringReplace(s,'###LADIS_PINUMBER###',IntToStr(mExportParameterPtr.PI),[rfReplaceAll]);
         s := StringReplace(s,'###PBNUMMER###',IntToStr(mExportParameterPtr.PB),[rfReplaceAll]);
         s := StringReplace(s,'###PBDATE###',mExportParameterPtr.PbDatum,[rfReplaceAll]);
@@ -118,9 +120,24 @@ begin
         s := StringReplace(s,'###EINHEIT###',mExportParameterPtr.Einheit,[rfReplaceAll]);
         fJsonData.Text := s;
         fJsonData.SaveToFile(fDateiname);
+
+        PostMessage(MsgWin, cSammelHoneytrace, 0, 0);
+
+        if mProbeData.LadeProbenAnalysePI_Ulfd(mExportParameterPtr.PI,
+                                               mExportParameterPtr.Ulfd,
+                                               [], // Keine PDF- oder Json-Daten laden
+                                               [THoneytraceActive.htaAktiv]
+                                               )
+        then mProbeData.I_Honeytrace(mProbeData.qrProbenAnalyse.FieldByName('ID').AsInteger,
+                                     fJsonData.Text,
+                                     ExtractFilePath(fDateiname),
+                                     ExtractFileName(fDateiname)
+                                     );
+//        I_Honeytrace(aFK_ProbenAnalyse: Integer; const aHoneytraceJson, aDateiPfad, aJsonName: string): Integer;
       end;//if
     end;//for
   finally
+    mProbeData.Free;
     mPbListe.Free;
     mSuchListe.Free;
   end;

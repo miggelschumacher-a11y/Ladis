@@ -1953,9 +1953,7 @@ begin
                                                                ProbeData.qrProbenAnalyse.FieldByName('PB_Nr').AsString,
                                                                mHoneytraceJson);
 
-              ProbeData.I_Honeytrace(ProbeData.qrProbenAnalyse.FieldByName('ID').AsInteger,
-                                     mPB_PDF,
-                                     mHoneytraceJson);
+            
             finally
               mPB_PDF.Free;
             end;

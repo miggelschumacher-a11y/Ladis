@@ -72,6 +72,7 @@ type
       fTitelAnalyse: string;
       fEinzelDruckPB: Boolean;
       fProbenAnalysenListe: TProbenAnalysenListe;
+      fMsgWin: THandle;
   public
     { Public-Deklarationen }
     PrintPageNr : integer;
@@ -114,6 +115,7 @@ type
     property EinzelDruckPB: Boolean read fEinzelDruckPB write fEinzelDruckPB;
     //
     property ProbenAnalysenListePtr: TProbenAnalysenListe read fProbenAnalysenListe write fProbenAnalysenListe;
+    property MsgWin : THandle read fMsgWin write fMsgWin;
 
   end;
 

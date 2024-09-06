@@ -5668,6 +5668,7 @@ begin
           mExportParameter.PI := mPI64;
           mExportParameter.PB := mPB64;
           mExportParameter.PA := PSatz.PaNr;
+          mExportParameter.Ulfd := PSatz.ULfd;
           mExportParameter.PbDatum := TConvertDatum.StaticIntDateToDateTimeStr(PSatz.PbDat, TConvertDatum.TFormatLand.USA);
           mExportParameter.AnalysisStart := DatumStri(PSatz.Beginn.Dat) + ' ' + ZeitStri(PSatz.Beginn.Zeit);
           mExportParameter.AnalysisEnd := DatumStri(PSatz.Ende.Dat) + ' ' + ZeitStri(PSatz.Ende.Zeit);

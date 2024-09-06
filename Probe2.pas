@@ -1426,17 +1426,17 @@ begin
           TLaborDatum.StaticLoescheLaborzeit(fPI64, i);
           // Der Datensatz mit dem Schlüssel PI und Ulfd wird in der Tabelle „wpbVerlauf“ gelöscht.
           TSyncData.StaticLoescheGenehmigung(mPruefKey, i);
-          TSyncData.StaticSetGenehmigt(mPruefKey, i, // aUlfd
-            0, // aPbNr
-            0, // aPbKorrNr,
-            0, // -> Nicht genehmigt
-            Zugriff.Nummer, 0, // aDatum
+          TSyncData.StaticSetGenehmigt( mPruefKey,
+                                        i, // aUlfd
+                                        0, // aPbNr
+                                        0, // aPbKorrNr,
+                                        0, // -> Nicht genehmigt
+                                        Zugriff.Nummer, 0, // aDatum
             TGenehmigungAenderStatus.genKeineAenderung);
 
           if Assigned(FUniLabSql) then
           begin
-            FUniLabSql.deleteAnalyse
-              (FUniLabSql.sucheAuftrag(GetPiKey(Data.PiDat, Data.PiLfd), i));
+            FUniLabSql.deleteAnalyse(FUniLabSql.sucheAuftrag(GetPiKey(Data.PiDat, Data.PiLfd), i));
             mMsg.Msg := cUniLabRefresh;
             MessageAllForms(mMsg, []);
           end;
@@ -9491,14 +9491,12 @@ begin
                   else
                     st := '';
                   Drucker4.Reset(4);
-                  Drucker4.Titel := cxPI + GetPiKey(Data.PiDat,
-                    Data.PiLfd) + st;
+                  Drucker4.Titel := cxPI + GetPiKey(Data.PiDat,Data.PiLfd) + st;
                   Drucker4.TitelSpracheKuerzel := '';
+
                   if mSprachenListePB.Count > 1 then
                   begin
-                    Drucker4.TitelSpracheKuerzel := cSpracheKurzText
-                      [TSprache(GetEnumValue(TypeInfo(TSprache),
-                      mSprachenListePB[sp]))];
+                    Drucker4.TitelSpracheKuerzel := cSpracheKurzText[TSprache(GetEnumValue(TypeInfo(TSprache),mSprachenListePB[sp]))];
                   end;
                 end;
               2:
@@ -9519,15 +9517,13 @@ begin
               // Prüfsatz laden.
               if ArchivMj > 0 then
               begin
-                fPruefSatzNr :=
-                  ArPruefVz.ReadStr(GetPruefKey(Data.PiDat, Data.PiLfd, i));
+                fPruefSatzNr := ArPruefVz.ReadStr(GetPruefKey(Data.PiDat, Data.PiLfd, i));
                 fSeek(fArPruef, fPruefSatzNr);
                 fRead(fArPruef, fPruefSatz);
               end
               else
               begin
-                fPruefSatzNr :=
-                  PruefVZ.ReadStr(GetPruefKey(Data.PiDat, Data.PiLfd, i));
+                fPruefSatzNr := PruefVZ.ReadStr(GetPruefKey(Data.PiDat, Data.PiLfd, i));
                 fSeek(fPruef, fPruefSatzNr);
                 fRead(fPruef, fPruefSatz);
               end;
@@ -9562,10 +9558,8 @@ begin
                     if not PasstPruefsatzZuPruefauftrag(PSatz, Data, i,
                       mPSatzFehlerInfo) then
                     begin
-                      mPSatzFehlerInfo.Insert(0,
-                        'Der Prüfsatz scheint nicht in Ordnung zu sein!');
-                      mPSatzFehlerInfo.Insert(1,
-                        'Die Aktion wird abgebrochen.');
+                      mPSatzFehlerInfo.Insert(0,'Der Prüfsatz scheint nicht in Ordnung zu sein!');
+                      mPSatzFehlerInfo.Insert(1,'Die Aktion wird abgebrochen.');
                       mPSatzFehlerInfo.Insert(2, '');
                       LadisMessage(mPSatzFehlerInfo.Text, mtWarning);
                       exit;
@@ -9586,30 +9580,30 @@ begin
                         begin
                           mPOA_ZielTyp := TZielTyp.ztDrucker;
                           if (Drucker4 <> nil) and
-                            not EvalPoa(i, mSprachenListePB, Drucker4, PSatz,
-                            mSeite, [TPollenanalyseSuchResult.
-                            poaMussVorhandenSein,
-                            TPollenanalyseSuchResult.poaReferenzNichtGefunden,
-                            TPollenanalyseSuchResult.
-                            poaGroessereReferenzGefunden,
-                            TPollenanalyseSuchResult.
-                            poaDruckDataNichtGefundenPDF,
-                            TPollenanalyseSuchResult.
-                            poaDruckDataNichtGefundenPapier]) then
+                            not EvalPoa(i,
+                                        mSprachenListePB,
+                                        Drucker4,
+                                        PSatz,
+                                        mSeite,
+                                        [TPollenanalyseSuchResult.poaMussVorhandenSein,
+                                         TPollenanalyseSuchResult.poaReferenzNichtGefunden,
+                                         TPollenanalyseSuchResult.poaGroessereReferenzGefunden,
+                                         TPollenanalyseSuchResult.poaDruckDataNichtGefundenPDF,
+                                         TPollenanalyseSuchResult.poaDruckDataNichtGefundenPapier]) then
                             exit;
 
-                          if (Drucker <> nil) and
-                            not EvalPoa(i, mSprachenListePB, Drucker, PSatz,
-                            mSeite, [TPollenanalyseSuchResult.
-                            poaMussVorhandenSein,
-                            TPollenanalyseSuchResult.poaReferenzNichtGefunden,
-                            TPollenanalyseSuchResult.
-                            poaGroessereReferenzGefunden,
-                            TPollenanalyseSuchResult.
-                            poaDruckDataNichtGefundenPDF,
-                            TPollenanalyseSuchResult.
-                            poaDruckDataNichtGefundenPapier]) then
-                            exit;
+                          if (Drucker <> nil)
+                          and not EvalPoa(i,
+                                          mSprachenListePB,
+                                          Drucker,
+                                          PSatz,
+                                          mSeite,
+                                          [TPollenanalyseSuchResult.poaMussVorhandenSein,
+                                           TPollenanalyseSuchResult.poaReferenzNichtGefunden,
+                                           TPollenanalyseSuchResult.poaGroessereReferenzGefunden,
+                                           TPollenanalyseSuchResult.poaDruckDataNichtGefundenPDF,
+                                           TPollenanalyseSuchResult.poaDruckDataNichtGefundenPapier])
+                          then exit;
 
                           if PSatz.Status = 1 then
                             PSatz.AbschlussDat := DatumVali(Datum);
@@ -9621,9 +9615,16 @@ begin
                           begin
                             Drucker4.ZielTyp := mPOA_ZielTyp;
                             Drucker4.KundenIndex := mKundenIndex;
-                            DruckePruefBericht(true, false,
-                              mKundeInZeile.Nummer, Data, PSatz, AnSatz,
-                              Drucker4, (Sender = PbDruckButton), nil, mSeite);
+                            DruckePruefBericht(true,
+                                               false,
+                                               mKundeInZeile.Nummer,
+                                               Data,
+                                               PSatz,
+                                               AnSatz,
+                                               Drucker4,
+                                               (Sender = PbDruckButton),
+                                               nil,
+                                               mSeite);
                             // als PDF
                           end;
 
@@ -9633,15 +9634,21 @@ begin
                             Drucker.KundenIndex := mKundenIndex;
                             // MS 25.04.2018
                             // Laut Frau Küstner am 10.04.2018 kein XML erzeugen
-                            DruckePruefBericht2(false, false,
-                              mKundeInZeile.Nummer, Data, PSatz, AnSatz,
-                              Drucker, false, (Sender = PbDruckButton), nil,
-                              mSeite); // KAF 22.06.2015 //KAF 25.06.2015
+                            DruckePruefBericht2(false,
+                                                false,
+                                                mKundeInZeile.Nummer,
+                                                Data,
+                                                PSatz,
+                                                AnSatz,
+                                                Drucker,
+                                                false,
+                                                (Sender = PbDruckButton),
+                                                nil,
+                                                mSeite); // KAF 22.06.2015 //KAF 25.06.2015
                           end;
                           if ArchivMj = 0 then
                           begin
-                            Data.PruefAuftrag[i].Abgesendet :=
-                              Data.PruefAuftrag[i].Abgesendet or 1;
+                            Data.PruefAuftrag[i].Abgesendet := Data.PruefAuftrag[i].Abgesendet or 1;
                             // 1=gedruckt
                             if PSatz.Status = 1 then
                             begin
@@ -9671,10 +9678,13 @@ begin
                           // Die Wirkstoffe nur einmal drucken, also wenn "sp" = 0 ist, oder wenn die Wirkstoffe in die PB eingebunden werden sollen.
                           mWirkstoffeEinbindeninPB :=
                             TKundeEx.StaticWirkstoffeInPB(mKundeInZeile.Nummer);
-                          if (sp = 0) or mWirkstoffeEinbindeninPB then
-                            CheckWirkstoff(mEvalData, PSatz,
-                              Drucker4.WirkstoffListPDF, // mWirkStoff_PDF_List,
-                            mKundeInZeile, AnSatz, mWirkstoffeEinbindeninPB);
+                          if (sp = 0) or mWirkstoffeEinbindeninPB
+                          then CheckWirkstoff( mEvalData,
+                                               PSatz,
+                                               Drucker4.WirkstoffListPDF, // mWirkStoff_PDF_List,
+                                               mKundeInZeile,
+                                               AnSatz,
+                                               mWirkstoffeEinbindeninPB);
 
                           // MS 23.11.2021
                           // "sp" ist die Schleifenvariable der Sprachen
