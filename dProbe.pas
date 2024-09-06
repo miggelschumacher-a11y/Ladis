@@ -58,6 +58,7 @@ type
     prcInc_SafePA_Version: TADOStoredProc;
     qrMaxVersion: TADOQuery;
     prcIU_Honeytrace: TADOStoredProc;
+    prcU_HoneytraceAktiv: TADOStoredProc;
     procedure DataModuleCreate(Sender: TObject);
     procedure ConnectionBeforeConnect(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
@@ -184,6 +185,8 @@ type
     function I_Honeytrace(aFK_ProbenAnalyse: Integer; const aJson, aDateiPfad, aJsonName: string): Integer;
     procedure SetProbenAnalyseHoneytrace(aID: Integer; aHoneytrace: Boolean);
     function GetMaxVersion(aPA: Integer): Integer;
+    procedure U_HoneytraceActiveByFK(aFK_ProbenAnalyse, aActive: Integer);
+    procedure U_HoneytraceActiveByID(aID, aActive: Integer);
   end;
 
 implementation
@@ -1879,6 +1882,32 @@ begin
   end;
 end;
 
+procedure TProbeData.U_HoneytraceActiveByFK(aFK_ProbenAnalyse, aActive: Integer);
+begin
+  try
+    prcU_HoneytraceAktiv.Parameters.Refresh;
+    prcU_HoneytraceAktiv.Parameters.ParamByName('@FK_ProbenAnalyse').Value := aFK_ProbenAnalyse;
+    prcU_HoneytraceAktiv.Parameters.ParamByName('@ActiveStatus').Value := aActive;
+    prcU_HoneytraceAktiv.ExecProc;
+  except
+    on E: Exception
+    do raise ELadisException.Create('TProbeData.U_HoneytraceActiveByID'+#13#10+E.Message);
+  end;
+end;
+
+procedure TProbeData.U_HoneytraceActiveByID(aID, aActive: Integer);
+begin
+  try
+    prcU_HoneytraceAktiv.Parameters.Refresh;
+    prcU_HoneytraceAktiv.Parameters.ParamByName('@ID').Value := aID;
+    prcU_HoneytraceAktiv.Parameters.ParamByName('@ActiveStatus').Value := aActive;
+    prcU_HoneytraceAktiv.ExecProc;
+  except
+    on E: Exception
+    do raise ELadisException.Create('TProbeData.U_HoneytraceActiveByID'+#13#10+E.Message);
+  end;
+end;
+
 function TProbeData.U_ProbenAnalyse(aPI: int64; aUlfd, aPA: Integer; aHoneytrace: Boolean; const aPI_PA_Bemerkung, aPB_Nr, aPB_PDF_Name: string; aID: Integer): Integer;
 begin
   try
@@ -1904,6 +1933,9 @@ end;
 
 
 end.
+
+
+
 
 
 

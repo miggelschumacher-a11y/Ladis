@@ -3761,7 +3761,9 @@ var
     begin
       if (aCsvExport = TExportKategorie.EineDateiProPB)
       then TExportPbCSV.StaticDoExport(aExportParameterList,
-                                       TExportKategorie.EineDateiProPB)
+                                       TExportKategorie.EineDateiProPB,
+                                       Drucker.MsgWin
+                                       )
       else begin
         for i := 0 to Screen.FormCount - 1
         do begin
@@ -5691,7 +5693,8 @@ begin
                                                       mPI64,
                                                       PSatz.ULfd,
                                                       mKundePI,
-                                                      Drucker.ProbenAnalysenListePtr);
+                                                      Drucker.ProbenAnalysenListePtr,
+                                                      Drucker.MsgWin);
 
           if (mPolleCSV)
           then DoPolleCSV(mExportParameterList,
@@ -5868,12 +5871,9 @@ begin
             mXmlParameterSendEx := TStringList.Create;
             mXmlParameterSendEx.AddStrings(mXmlParameterEx);
             mSammelPB.AddObject('ResultsParameter', mXmlParameterSendEx);
-            xmlInterpretation := StringReplace(xmlInterpretation, '[[[', '<',
-              [rfReplaceAll, rfIgnoreCase]);
-            xmlInterpretation := StringReplace(xmlInterpretation, ']]]', '>',
-              [rfReplaceAll, rfIgnoreCase]);
-            xmlInterpretation := StringReplace(xmlInterpretation, #13#10, '',
-              [rfReplaceAll, rfIgnoreCase]);
+            xmlInterpretation := StringReplace(xmlInterpretation, '[[[', '<', [rfReplaceAll, rfIgnoreCase]);
+            xmlInterpretation := StringReplace(xmlInterpretation, ']]]', '>', [rfReplaceAll, rfIgnoreCase]);
+            xmlInterpretation := StringReplace(xmlInterpretation, #13#10, '', [rfReplaceAll, rfIgnoreCase]);
             mSammelPB.Values['Interpretation'] := Trim(xmlInterpretation);
             mSammelPB.Values['Scientist'] := '';
             if (UnterschriftStl <> nil) and (UnterschriftStl.Count > 0) then
@@ -6224,6 +6224,7 @@ begin
   if AnSatz.WerteDarstellung = 5 then
   begin
     hDrucker := TDru.Create();
+    hDrucker.MsgWin := Drucker.MsgWin;
     hDrucker.ProbenAnalysenListePtr := Drucker.ProbenAnalysenListePtr;
     hDrucker.POA_Liste.Assign(Drucker.POA_Liste);
     hDrucker.Reset(1);
@@ -6272,6 +6273,7 @@ begin
   hDrucker := TDru.Create();
   if Assigned(Drucker) then
   begin
+    hDrucker.MsgWin := Drucker.MsgWin;
     hDrucker.ProbenAnalysenListePtr := Drucker.ProbenAnalysenListePtr;
     hDrucker.POA_Liste.Assign(Drucker.POA_Liste);
     hDrucker.KundeNr := Drucker.KundeNr;
@@ -6286,12 +6288,33 @@ begin
   end;
   hDrucker.Reset(1);
   if (ForcedKunde = 0) then
-    DruckePruefBerichtSub2(FormularArt, aKundeNr, 0, Data, PSatz, AnSatz,
-      hDrucker, 0, true, xmlPrint, aSprachen, aAktuelleSeite)
+    DruckePruefBerichtSub2(FormularArt,
+                           aKundeNr,
+                           0,
+                           Data,
+                           PSatz,
+                           AnSatz,
+                           hDrucker,
+                           0,
+                           true,
+                           xmlPrint,
+                           aSprachen,
+                           aAktuelleSeite)
     // nur als Test      //MD 17.10.2012
   else
-    DruckePruefBerichtSub3(FormularArt, aKundeNr, 0, Data, PSatz, AnSatz,
-      hDrucker, 0, true, xmlPrint, ForcedKunde, aSprachen, aAktuelleSeite);
+    DruckePruefBerichtSub3(FormularArt,
+                          aKundeNr,
+                          0,
+                          Data,
+                          PSatz,
+                          AnSatz,
+                          hDrucker,
+                          0,
+                          true,
+                          xmlPrint,
+                          ForcedKunde,
+                          aSprachen,
+                          aAktuelleSeite);
   // XF 20.03.2017
 
   MaxSeitenzahl := hDrucker.PrintPageNr; // max.Seitenzahl dieses Berichtes

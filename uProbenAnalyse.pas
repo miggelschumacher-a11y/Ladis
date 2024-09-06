@@ -53,6 +53,10 @@ type
     procedure SetHoneytraceJsonName(const Value: string); stdcall;
     procedure SetPB_PDF(Value: TStream); stdcall;
     procedure SetPB_PDF_Name(const Value: string); stdcall;
+    function GetHontraceJsonData: string; stdcall;
+    function GetJsonPfad: string; stdcall;
+    procedure SetHontraceJsonData(const Value: string); stdcall;
+    procedure SetJsonPfad(const Value: string); stdcall;
     property PIPABemerkung: string read GetPIPABemerkung write SetPIPABemerkung;
     property AltPA: Integer read GetAltPA write SetAltPA;
     property Analyse: string read GetAnalyse write SetAnalyse;
@@ -72,6 +76,8 @@ type
     property HoneytraceJsonName: string read GetHoneytraceJsonName write SetHoneytraceJsonName;
     property PB_PDF: TStream read GetPB_PDF write SetPB_PDF;
     property PB_PDF_Name: string read GetPB_PDF_Name write SetPB_PDF_Name;
+    property HontraceJsonData: string read GetHontraceJsonData write SetHontraceJsonData;
+    property JsonPfad: string read GetJsonPfad write SetJsonPfad;
   end;
 
   IProbenAnalyse = interface(IBasisProbenAnalyse)
@@ -116,6 +122,8 @@ type
     fHoneytraceJsonName: string;
     fPB_PDF: TStream;
     fPB_PDF_Name: string;
+    fHontraceJsonData: string;
+    fJsonPfad: string;
     function GetAltPA: Integer; stdcall;
     procedure SetAltPA(Value: Integer); stdcall;
     function GetPbMitVersion: string;
@@ -162,6 +170,10 @@ type
     procedure SetHoneytraceJsonName(const Value: string); stdcall;
     procedure SetPB_PDF(Value: TStream); stdcall;
     procedure SetPB_PDF_Name(const Value: string); stdcall;
+    function GetHontraceJsonData: string; stdcall;
+    function GetJsonPfad: string; stdcall;
+    procedure SetHontraceJsonData(const Value: string); stdcall;
+    procedure SetJsonPfad(const Value: string); stdcall;
   public
     constructor Create(const aPB: int64; const aPbVersion: string; aPI: int64; const aAnalyse, aAnalyseName: string; aKundeNr: Integer; const aKundeName: string; ADataRowID, aULfd, aPA: Integer; aGenehmigt: Boolean; aPortalNotizen: string); reintroduce; overload;
     constructor Create; reintroduce; overload;
@@ -198,6 +210,8 @@ type
     property HoneytraceJsonName: string read GetHoneytraceJsonName write SetHoneytraceJsonName;
     property PB_PDF: TStream read GetPB_PDF write SetPB_PDF;
     property PB_PDF_Name: string read GetPB_PDF_Name write SetPB_PDF_Name;
+    property HontraceJsonData: string read GetHontraceJsonData write SetHontraceJsonData;
+    property JsonPfad: string read GetJsonPfad write SetJsonPfad;
   end;
 
   TProbenAnalysenListe = class(TBasisList<IProbenAnalyse>)
@@ -387,9 +401,19 @@ begin
   result := fHoneytraceJsonName;
 end;
 
+function TProbenAnalyse.GetHontraceJsonData: string;
+begin
+  result := fHontraceJsonData;
+end;
+
 function TProbenAnalyse.GetID: Integer;
 begin
   result := fID;
+end;
+
+function TProbenAnalyse.GetJsonPfad: string;
+begin
+  result := fJsonPfad;
 end;
 
 function TProbenAnalyse.GetKundeName: string;
@@ -502,9 +526,19 @@ begin
   fHoneytraceJsonName := Value;
 end;
 
+procedure TProbenAnalyse.SetHontraceJsonData(const Value: string);
+begin
+  fHontraceJsonData:= Value;
+end;
+
 procedure TProbenAnalyse.SetID(Value: Integer);
 begin
   fID := Value;
+end;
+
+procedure TProbenAnalyse.SetJsonPfad(const Value: string);
+begin
+  fJsonPfad := Value;
 end;
 
 procedure TProbenAnalyse.SetKundeName(Value: string);

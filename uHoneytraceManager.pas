@@ -8,7 +8,6 @@ uses
 
 
 type
-
   TExportHoneytrace = class(TExportPB)
   private
     fJsonData: TStringList;
@@ -17,12 +16,12 @@ type
   public
     constructor Create;
     destructor Destroy; override;
-    class procedure StaticDoExport(aExportParameterList: TExportParameterList; aExportKategorie: TExportKategorie; const aDateiname: string = ''); override;
+    class procedure StaticDoExport(aExportParameterList: TExportParameterList; aExportKategorie: TExportKategorie; aMsgWin: THandle; const aDateiname: string = ''); override;
   end;
 
   THoneytraceManager = class(TInterfacedObject)
   public
-    class procedure StaticDoHoneytraceExport(aHoneytraceExportParameterList: TExportParameterList; aPI: Int64; aUlfd: Integer; aKundePI: TStringList; aProbenAnalysenListe: TProbenAnalysenListe); static;
+    class procedure StaticDoHoneytraceExport(aHoneytraceExportParameterList: TExportParameterList; aPI: Int64; aUlfd: Integer; aKundePI: TStringList; aProbenAnalysenListe: TProbenAnalysenListe; aMsgWin: THandle); static;
     class procedure StaticHoneytraceJsonAusOrdner(aKundeNr: Integer; aPI: int64; const aPB_Nr: string; out aJson: string; const aOrdner: string = ''); static;
   end;
 
@@ -30,7 +29,7 @@ type
 implementation
 
 uses
-  Sonstig,uException, JclStrings,  uConvertDatum, Typen, uPB_XML, dProbe;
+  Sonstig,uException, JclStrings,  uConvertDatum, Typen, uPB_XML, dProbe, uHoneytrace;
 
 {
 ********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TExportHoneytrace ***********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
@@ -54,7 +53,7 @@ var
   mExportParameterPtr: IExportParameter;
   mSuchListe: TExportParameterList;
   mPbListe: TStringList;
-  mProbeData: TProbeData;
+  mHoneytraceMessage: THoneytraceMessage;
   s: string;
   //--------------
   function AnalyseErgebnisOk(aErgebnis: integer):string;
@@ -86,7 +85,6 @@ begin
   // Datenzeilen
   mSuchListe:= TExportParameterList.Create;
   mPbListe:= TStringList.Create;
-  mProbeData:= TProbeData.Create(nil);
   try
     mPbListe.Sorted := true;
     mPbListe.Duplicates := TDuplicates.dupIgnore;
@@ -121,34 +119,35 @@ begin
         fJsonData.Text := s;
         fJsonData.SaveToFile(fDateiname);
 
-        PostMessage(MsgWin, cSammelHoneytrace, 0, 0);
-
-        if mProbeData.LadeProbenAnalysePI_Ulfd(mExportParameterPtr.PI,
-                                               mExportParameterPtr.Ulfd,
-                                               [], // Keine PDF- oder Json-Daten laden
-                                               [THoneytraceActive.htaAktiv]
-                                               )
-        then mProbeData.I_Honeytrace(mProbeData.qrProbenAnalyse.FieldByName('ID').AsInteger,
-                                     fJsonData.Text,
-                                     ExtractFilePath(fDateiname),
-                                     ExtractFileName(fDateiname)
-                                     );
-//        I_Honeytrace(aFK_ProbenAnalyse: Integer; const aHoneytraceJson, aDateiPfad, aJsonName: string): Integer;
+        if(MsgWin > 0)
+        then begin
+          // Freigabe erfolgt in Probe2 (MsgWin)
+          mHoneytraceMessage:= THoneytraceMessage.CreateSimple;
+          mHoneytraceMessage.PI := mExportParameterPtr.PI;
+          mHoneytraceMessage.Ulfd := mExportParameterPtr.ULfd;
+          mHoneytraceMessage.KundeNr := mExportParameterPtr.KundeNr;
+          mHoneytraceMessage.JsonData := fJsonData.Text;
+          mHoneytraceMessage.JsonDateiname := fDateiname;
+          PostMessage(MsgWin,
+                      cSammelHoneytrace,
+                      Integer(mHoneytraceMessage),
+                      0);
+        end;//if
       end;//if
     end;//for
   finally
-    mProbeData.Free;
     mPbListe.Free;
     mSuchListe.Free;
   end;
 end;
 
-class procedure TExportHoneytrace.StaticDoExport(aExportParameterList: TExportParameterList; aExportKategorie: TExportKategorie; const aDateiname: string = '');
+class procedure TExportHoneytrace.StaticDoExport(aExportParameterList: TExportParameterList; aExportKategorie: TExportKategorie; aMsgWin: THandle; const aDateiname: string = '');
 var
   mExportHoneytrace: TExportHoneytrace;
 begin
   mExportHoneytrace := TExportHoneytrace.Create();
   try
+    mExportHoneytrace.MsgWin := aMsgWin;
     mExportHoneytrace.ExportKategorie := aExportKategorie;
     mExportHoneytrace.DoExport(aExportParameterList,aDateiname);
   finally
@@ -159,7 +158,7 @@ end;
 {
 ********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** THoneytraceManager **********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
-class procedure THoneytraceManager.StaticDoHoneytraceExport(aHoneytraceExportParameterList: TExportParameterList; aPI: Int64; aUlfd: Integer; aKundePI: TStringList; aProbenAnalysenListe: TProbenAnalysenListe);
+class procedure THoneytraceManager.StaticDoHoneytraceExport(aHoneytraceExportParameterList: TExportParameterList; aPI: Int64; aUlfd: Integer; aKundePI: TStringList; aProbenAnalysenListe: TProbenAnalysenListe; aMsgWin: THandle);
  var
     i: Integer;
     mSuchListe: TProbenAnalysenListe;
@@ -176,7 +175,8 @@ begin
     begin
       if (TExportKategorie(mSuchListe.First.Honeytrace) = TExportKategorie.EineDateiProPB)
       then TExportHoneytrace.StaticDoExport(aHoneytraceExportParameterList,
-                                            TExportKategorie.EineDateiProPB)
+                                            TExportKategorie.EineDateiProPB,
+                                            aMsgWin)
       else begin
         for i := 0 to Screen.FormCount - 1
         do begin

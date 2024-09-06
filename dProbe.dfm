@@ -333,4 +333,11 @@ object ProbeData: TProbeData
     Left = 320
     Top = 448
   end
+  object prcU_HoneytraceAktiv: TADOStoredProc
+    Connection = Connection
+    ProcedureName = 'U_HoneytraceAktiv'
+    Parameters = <>
+    Left = 432
+    Top = 448
+  end
 end

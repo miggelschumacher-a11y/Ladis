@@ -13,24 +13,37 @@ type
     fForce: Boolean;
     fKategorie: THoneytraceKategorie;
     fKundeNr: Integer;
+    fPI: Int64;
+    fUlfd: Integer;
+    fJsonData: string;
+    fJsonDateiname: string;
   public
     constructor Create(aKategorie: THoneytraceKategorie; aForce: Boolean; aKundeNr: integer); reintroduce;
+    constructor CreateSimple;
     property Force: Boolean read fForce write fForce;
     property Kategorie: THoneytraceKategorie read fKategorie write fKategorie;
     property KundeNr: Integer read fKundeNr write fKundeNr;
+    property PI: Int64 read fPI write fPI;
+    property Ulfd: Integer read fUlfd write fUlfd;
+    property JsonData: string read fJsonData write fJsonData;
+    property JsonDateiname: string read fJsonDateiname write fJsonDateiname;
   end;
 
 
 implementation
 
 {
-************************************************************************************************************************************************************************************************************************************************ THoneytraceMessage ************************************************************************************************************************************************************************************************************************************************
+********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** THoneytraceMessage **********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
 constructor THoneytraceMessage.Create(aKategorie: THoneytraceKategorie; aForce: Boolean; aKundeNr: integer);
 begin
   Kategorie := aKategorie;
   Force := aForce;
   KundeNr := aKundeNr;
+end;
+
+constructor THoneytraceMessage.CreateSimple;
+begin
 end;
 
 

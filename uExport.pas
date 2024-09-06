@@ -69,7 +69,7 @@ type
     procedure DoExport(aExportParameterList: TExportParameterList; const aDateiname: string = ''); virtual;
     procedure CloseFile; virtual; abstract;
     procedure DoFehler; virtual;
-    class procedure StaticDoExport(aExportParameterList: TExportParameterList; aExportKategorie: TExportKategorie; const aDateiname: string = ''); virtual; abstract;
+    class procedure StaticDoExport(aExportParameterList: TExportParameterList; aExportKategorie: TExportKategorie; aMsgWin: THandle; const aDateiname: string = ''); virtual; abstract;
     class function GetFileExtension: string; static;
     function GetExportKategorie: TExportKategorie; stdcall;
     procedure SetExportKategorie(Value: TExportKategorie); stdcall;

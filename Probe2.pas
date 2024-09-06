@@ -428,6 +428,7 @@ type
       fCheckCounterPA: Integer;
       fGreenFlag: TPngImage;
       fAktuelleGridZeile: Integer;
+      fHoneytraceSammelList: TProbenAnalysenListe;
     const
       cGridErgebnis_LfdNr = 0;
       cGridErgebnis_AnalyseArt = cGridErgebnis_LfdNr + 1;
@@ -515,6 +516,7 @@ type
     procedure NetSubErrInfoFn(aNetSub: TNetSub);
     procedure ShowCSM;
     procedure OnProbeGridRefresh(var Msg: TMessage); message cProbeGridRefresh;
+    procedure OnSammelHoneytrace(var Msg: TMessage); message cSammelHoneytrace;
     procedure OnHoneytraceErzeugen(var Msg: TMessage); message cHoneytraceStatusOne;
     procedure OnHoneytraceStatusAll(var Msg: TMessage); message cHoneytraceStatusAll;
     procedure OnCheckHoneytrace(var Msg: TMessage); message cCheckHoneytrace;
@@ -589,7 +591,7 @@ uses
   uMesswertInfoDB, uZusatzInfo, uWirkstoffProbenAnalyse, uWirkstoffDocManager,
   uProbenTermin, uMesswertExDB, System.IOUtils,
   uBrukerProbenAnalyse, uPbVersandManager, uEMail, uPbVersand, uPbVersandDB,
-  uBasisList, uLaborDatum, dDB, uExport, uPolleCSV, Variants;
+  uLaborDatum, dDB, uExport, uPolleCSV, Variants;
 
 {$R *.DFM}
 
@@ -4662,7 +4664,9 @@ begin
       if (TExportKategorie(mKundeEx.CsvExport) = TExportKategorie.Kein) then
         continue;
 
-      TExportPbCSV.StaticDoExport(TExportParameterList(fKundenToCsvPB.Objects[i]), TExportKategorie(mKundeEx.CsvExport));
+      TExportPbCSV.StaticDoExport(TExportParameterList(fKundenToCsvPB.Objects[i]),
+                                  TExportKategorie(mKundeEx.CsvExport),
+                                  Handle);
     end; // for
     fKundenToCsvPB.Clear;
   finally
@@ -6277,6 +6281,7 @@ end;
 
 procedure TProbeEin.FormDestroy(Sender: TObject);
 begin
+  fHoneytraceSammelList.Free;
   fKundeEx.Free;
   fAnalysDB.Free;
   fProbeManager.Free;
@@ -6308,8 +6313,7 @@ begin
     and (prpAuftragOhnePi.srcKonfig.DataSet.FieldByName('Fertig_Tage').AsInteger
     > 0) then
   begin
-    aVorgabeTage := prpAuftragOhnePi.srcKonfig.DataSet.FieldByName
-      ('Fertig_Tage').AsInteger;
+    aVorgabeTage := prpAuftragOhnePi.srcKonfig.DataSet.FieldByName('Fertig_Tage').AsInteger;
     result := true;
   end;
 end;
@@ -8359,6 +8363,42 @@ begin
   ErgebnisGrid.Refresh;
 end;
 
+procedure TProbeEin.OnSammelHoneytrace(var Msg: TMessage);
+var
+  mHoneytraceMessagePtr: THoneytraceMessage;
+  mSuchList: TProbenAnalysenListe;
+  mIndex: Integer;
+  mProbenAnalysePtr: TProbenAnalyse;
+begin
+  mSuchList:= TProbenAnalysenListe.Create;
+  try
+    mHoneytraceMessagePtr := THoneytraceMessage(Msg.WParam);
+    // Daten nur einmal in die Liste aufnehmen
+    if not fHoneytraceSammelList.FindAnalysePI_Ulfd(mHoneytraceMessagePtr.PI,
+                                                    mHoneytraceMessagePtr.Ulfd,
+                                                    mSuchList)
+    then begin
+      mIndex := fHoneytraceSammelList.AddProbenAnalyse(IntToStr(mHoneytraceMessagePtr.PI),
+                                                       mHoneytraceMessagePtr.Ulfd,
+                                                       mHoneytraceMessagePtr.KundeNr,
+                                                       Data.PruefAuftrag[mHoneytraceMessagePtr.Ulfd]);
+
+      mProbenAnalysePtr := TProbenAnalyse(fHoneytraceSammelList[mIndex]);
+      mProbenAnalysePtr.HoneytraceJsonName := mHoneytraceMessagePtr.JsonDateiname;
+      mProbenAnalysePtr.HontraceJsonData := mHoneytraceMessagePtr.JsonData;
+    end;//if
+//        then mProbeData.I_Honeytrace(mProbeData.qrProbenAnalyse.FieldByName('ID').AsInteger,
+//                                     fJsonData.Text,
+//                                     ExtractFilePath(fDateiname),
+//                                     ExtractFileName(fDateiname)
+//                                     );
+//        I_Honeytrace(aFK_ProbenAnalyse: Integer; const aHoneytraceJson, aDateiPfad, aJsonName: string): Integer;
+  finally
+    mSuchList.Free;
+    mHoneytraceMessagePtr.Free;
+  end;
+end;
+
 procedure TProbeEin.PaabschließenClick(Sender: TObject);
 var
   i, j, k, h, sn, LfdNr, NeuSnr: integer;
@@ -9340,7 +9380,9 @@ var
   mCheckedKomplettPDF: TStringlist;
   mWirkstoff_PDF_List: TDatenProbenAnalysePDF_List;
   mMerkProbenAnalysenListe: TProbenAnalysenListe;
+  mHoneytracePtr: TProbenAnalyse;
 begin
+  fHoneytraceSammelList.Clear;
   mExcelDateiname := '';
   mCsvDateiname := '';
   FillChar(mHatZusatzInfoC13, Length(mHatZusatzInfoC13), false);
@@ -9449,6 +9491,7 @@ begin
       if PrNr = 2 then
       begin
         Drucker := TDru.create();
+        Drucker.MsgWin := Handle;
         Drucker.ProbenAnalysenListePtr := ProbenAnalysenListe;
         Drucker.Reset($12); // mit PB und evtl. archiviert
         Drucker.Titel := gx('2823:Prüfberichte')
@@ -9485,6 +9528,7 @@ begin
               4:
                 begin
                   Drucker4 := TDru.create(); // Fax und PDF
+                  Drucker4.MsgWin := Handle;
                   Drucker4.ProbenAnalysenListePtr := ProbenAnalysenListe;
                   if MultiKunde then
                     st := Stri(k + 1)
@@ -9818,6 +9862,7 @@ begin
                           mSeite := 0;
                           mPOA_ZielTyp := TZielTyp.ztPDF;
                           Drucker4 := TDru.create(); // PB-PDF
+                          Drucker4.MsgWin := Handle;
                           Drucker4.ProbenAnalysenListePtr :=
                             ProbenAnalysenListe;
                           Drucker4.EinzelDruckPB := true;
@@ -10075,6 +10120,7 @@ begin
             begin
               mPOA_ZielTyp := TZielTyp.ztPDF;
               Drucker4 := TDru.create(); // AI-PDF
+              Drucker4.MsgWin := Handle;
               Drucker4.ProbenAnalysenListePtr := ProbenAnalysenListe;
               Drucker4.Reset(4);
               Drucker4.KundenIndex := 0;
@@ -10084,8 +10130,16 @@ begin
               Drucker4.Sprachen := mSprachenListePB;
               // MS 28.03.2018 Beginn
               // Die Routine "DruckePruefBericht" wird mit einem zusätzlichen Parameter für Sprachen aufgerufen.(Hier nil)
-              DruckePruefBericht(true, true, KuSatz.Nummer, Data, PSatz, AnSatz,
-                Drucker4, (Sender = PbDruckButton), nil, mSeite); // AI-pdf
+              DruckePruefBericht(true,
+                                 true,
+                                 KuSatz.Nummer,
+                                 Data,
+                                 PSatz,
+                                 AnSatz,
+                                 Drucker4,
+                                 (Sender = PbDruckButton),
+                                 nil,
+                                 mSeite); // AI-pdf
               // MS 28.03.2018 Ende
               Dr4;
               Drucker4.Free;
@@ -10101,6 +10155,29 @@ begin
         LadisMessage(mHeristoFehlerListe.Text);
       end;
 
+      if (fHoneytraceSammelList.Count > 0)
+      then begin
+        for I := 0 to fHoneytraceSammelList.Count - 1
+        do begin
+          mHoneytracePtr := TProbenAnalyse(fHoneytraceSammelList[i]);
+          if fProbeManager.ProbeData.LadeProbenAnalysePI_Ulfd(mHoneytracePtr.PI,
+                                                              mHoneytracePtr.Ulfd,
+                                                               [], // Keine PDF- ober Json-Daten laden
+                                                             [THoneytraceActive.htaAktiv])
+          then begin
+            // Alle Honeytrace-Datensaetze mit der ID des Probenanalysen-Datensatzes auf inaktiv setzen.
+            fProbeManager.ProbeData.U_HoneytraceActiveByFK(fProbeManager.ProbeData.qrProbenAnalyse.FieldByName('ID').AsInteger,
+                                                           Integer(THoneytraceActive.htaNichtAktiv));
+            // Neuen Honeytrace-Datensatz anlegen. Das Active-Flag wird gesetzt.
+            fProbeManager.ProbeData.I_Honeytrace(fProbeManager.ProbeData.qrProbenAnalyse.FieldByName('ID').AsInteger,
+                                                 mHoneytracePtr.HontraceJsonData,
+                                                 ExtractFilePath(mHoneytracePtr.HoneytraceJsonName),
+                                                 ExtractFileName(mHoneytracePtr.HoneytraceJsonName));
+          end;//if
+        end;//for
+        fHoneytraceSammelList.Clear;
+      end;//if
+
       if (PrNr in [4, 5]) then
       begin
         mEvalData.Probe.LadisProbe := Data;
@@ -10109,8 +10186,9 @@ begin
         // und wartet auf die vollständige Abarbeitung der Nachricht.
         // Wichtig, da der Speicher für die Daten sonst evt. zu früh freigegeben wird.
         // Sie unten (mEvalData.Free)
-        SendMessage(Application.MainFormHandle, cOnEvalDB_Call,
-          integer(mEvalData), 0);
+        SendMessage(Application.MainFormHandle,
+                    cOnEvalDB_Call,
+                    integer(mEvalData), 0);
       end; // if
     finally
       if Assigned(Drucker4) then
@@ -11249,7 +11327,7 @@ begin
   AktLfd := LfdNr;
   ArchivMj := am;
   PopUpKunr := 0;
-
+  fHoneytraceSammelList := TProbenAnalysenListe.Create;
   cmbBarCode.Enabled := CheckZugriff(286);
 
   TraceEx('TProbeEin.Run --- Start', gTraceNummern);
@@ -13114,6 +13192,7 @@ end;
 { s.d.g. }
 
 end.
+
 
 
 
