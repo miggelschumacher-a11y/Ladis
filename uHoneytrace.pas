@@ -6,7 +6,7 @@ uses
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs;
 
 type
-  THoneytraceKategorie = ( htkNoCreate, htkCreate);
+//  THoneytraceKategorie = ( htkNoCreate, htkCreate);
   THoneytraceStatus = (htsNeu, htsPDF_Vorhanden, htsDatenAnTilkalVersendet);
   THoneytraceActive = (htaNichtAktiv, htaAktiv);
   THoneytraceFields = (pampMitPB_PDF, pampMitJson);
@@ -14,17 +14,17 @@ type
   THoneytraceMessage = class(TObject)
   private
     fForce: Boolean;
-    fKategorie: THoneytraceKategorie;
+    fisActive: THoneytraceActive;
     fKundeNr: Integer;
     fPI: Int64;
     fUlfd: Integer;
     fJsonData: string;
     fJsonDateiname: string;
   public
-    constructor Create(aKategorie: THoneytraceKategorie; aForce: Boolean; aKundeNr: integer); reintroduce;
+    constructor Create(aIsActive: THoneytraceActive; aForce: Boolean; aKundeNr: integer); reintroduce;
     constructor CreateSimple;
     property Force: Boolean read fForce write fForce;
-    property Kategorie: THoneytraceKategorie read fKategorie write fKategorie;
+    property isActive: THoneytraceActive read fisActive write fisActive;
     property KundeNr: Integer read fKundeNr write fKundeNr;
     property PI: Int64 read fPI write fPI;
     property Ulfd: Integer read fUlfd write fUlfd;
@@ -35,12 +35,12 @@ type
 
 implementation
 
-{                       ß0
+{
 ********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** THoneytraceMessage **********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
-constructor THoneytraceMessage.Create(aKategorie: THoneytraceKategorie; aForce: Boolean; aKundeNr: integer);
+constructor THoneytraceMessage.Create(aIsActive: THoneytraceActive; aForce: Boolean; aKundeNr: integer);
 begin
-  Kategorie := aKategorie;
+  isActive := aIsActive;
   Force := aForce;
   KundeNr := aKundeNr;
 end;

@@ -361,12 +361,10 @@ procedure TKundenStamm.SendHoneytraceMessage;
 var
   mMessage: TMessage;
 begin
-  FillChar(mMessage,SizeOf(mMessage),0);
-  mMessage.Msg := cCheckHoneytrace;
-  mMessage.WParam := Integer(THoneytraceMessage.Create(THoneytraceKategorie(srcKunde.Dataset.FieldByName('Honeytrace').AsInteger),
+  FillChar(mMessage, Sizeof(mMessage),0);
+  mMessage.wParam := Integer(THoneytraceMessage.Create(htaAktiv,
                                                        true, // Force
-                                                       Data.Nummer
-                                                      ));
+                                                       Data.Nummer));
   MessageAllForms(mMessage, [] (*aExcludeForms*) );
 end;
 
@@ -783,12 +781,13 @@ begin
   //
   //XF 23.01.2017 Beginn
   cmbRechnungszeit.ItemIndex := 0;
-  if ((Data.RechZeit_u_koPBn = 1) or
-      (Data.RechZeit_u_koPBn = 6)) then
-      cmbRechnungszeit.ItemIndex := 1;
-  if ((Data.RechZeit_u_koPBn = 2) or
-      (Data.RechZeit_u_koPBn = 7)) then
-      cmbRechnungszeit.ItemIndex := 2;
+  if ((Data.RechZeit_u_koPBn = 1)
+  or (Data.RechZeit_u_koPBn = 6))
+  then cmbRechnungszeit.ItemIndex := 1;
+
+  if ((Data.RechZeit_u_koPBn = 2)
+  or (Data.RechZeit_u_koPBn = 7))
+  then cmbRechnungszeit.ItemIndex := 2;
   //
   chkGedruckPBNotig.Checked := (Data.RechZeit_u_koPBn > 4);
   //XF 23.01.2017 Ende

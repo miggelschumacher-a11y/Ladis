@@ -398,7 +398,7 @@ type
     procedure mtPANewRecord(DataSet: TDataSet);
     procedure btnBemerkungUebernehmenClick(Sender: TObject);
     procedure btnHoneytraceClick(Sender: TObject);
-    procedure CheckOneHoneytraceRow(aStatus: THoneytraceKategorie);
+    procedure CheckOneHoneytraceRow(aIsActive: THoneytraceActive);
     procedure HoneytraceDatenerzeugen1Click(Sender: TObject);
     procedure popHoneytracePopup(Sender: TObject);
     procedure SetzeTextaus1Click(Sender: TObject);
@@ -517,8 +517,8 @@ type
     procedure ShowCSM;
     procedure OnProbeGridRefresh(var Msg: TMessage); message cProbeGridRefresh;
     procedure OnSammelHoneytrace(var Msg: TMessage); message cSammelHoneytrace;
-    procedure OnHoneytraceErzeugen(var Msg: TMessage); message cHoneytraceStatusOne;
-    procedure OnHoneytraceStatusAll(var Msg: TMessage); message cHoneytraceStatusAll;
+    procedure OnHoneytraceErzeugen(var Msg: TMessage); message cHoneytraceActiveOne;
+    procedure OnHoneytraceStatusAll(var Msg: TMessage); message cHoneytraceActiveAll;
     procedure OnCheckHoneytrace(var Msg: TMessage); message cCheckHoneytrace;
     procedure OnAfterExit(var Msg: TMessage); message cOnAfterExit;
     procedure OnPB_DataReceived(var Msg: TMessage); message cOnPB_DataSent;
@@ -546,9 +546,9 @@ type
     function DoCheckPA: Boolean;
     procedure DoMemTablePA;
     function MakePA_Label(aPA: Integer): string;
-    procedure CheckAllHoneytrace(aStatus: THoneytraceKategorie; aForce: Boolean);
-    procedure CheckHoneytraceKunde(aKundeNr: integer);
-    procedure DoHoneytraceButton(aStatus: THoneytraceKategorie);
+    procedure CheckAllHoneytrace(aIsActive: THoneytraceActive; aForce: Boolean);
+    procedure CheckHoneytraceKunde(aKundeNr: integer; aForce: Boolean);
+    procedure DoHoneytraceButton(aIsActive: THoneytraceActive);
   public
       MerkVereinbarungHwnd: Hwnd;
       ParentHandle: Hwnd;
@@ -3858,19 +3858,17 @@ procedure TProbeEin.btnHoneytraceClick(Sender: TObject);
 begin
   if fHoneytraceAn
   then PostMessage(Handle,
-                   cHoneytraceStatusAll,
-                   Integer(THoneytraceMessage.Create(htkCreate,
+                   cHoneytraceActiveAll,
+                   Integer(THoneytraceMessage.Create(htaAktiv,
                                                      true, //force
                                                      KuSatz.Nummer
-                                                     )),
-                   0)
+                                                     )),0)
   else PostMessage(Handle,
-                   cHoneytraceStatusAll,
-                   Integer(THoneytraceMessage.Create(htkNoCreate,
+                   cHoneytraceActiveAll,
+                   Integer(THoneytraceMessage.Create(htaNichtAktiv,
                                                      true, //force
                                                      KuSatz.Nummer
-                                                     )),
-                   0);
+                                                     )),0);
 end;
 
 procedure TProbeEin.btnMibiProbenbeglClick(Sender: TObject);
@@ -4007,19 +4005,20 @@ begin
   PruefeProbenbezeichnungen();
 end;
 
-procedure TProbeEin.CheckAllHoneytrace(aStatus: THoneytraceKategorie; aForce: Boolean);
+procedure TProbeEin.CheckAllHoneytrace(aIsActive: THoneytraceActive; aForce: Boolean);
 var
   I: Integer;
 begin
-  if not (aStatus in [htkCreate, htkNoCreate])
+  if not (aIsActive in [htaAktiv, htaNichtAktiv])
   then raise ELadisException.Create('TProbeEin.CheckAllHoneytrace'+#13#10+'Honeytrace-Status ist ungültig!');
 
   for I := 0 to ProbenAnalysenListe.Count - 1
   do ProbenAnalysenListe.SetzeHoneytrace(fPI64,
                                          ProbenAnalysenListe[i].ULfd,
-                                         aStatus);
+                                         aIsActive,
+                                         aForce);
 
-  DoHoneytraceButton(aStatus);
+  DoHoneytraceButton(aIsActive);
   ErgebnisGrid.Refresh;
 end;
 
@@ -4178,21 +4177,21 @@ begin
   end;
 end;
 
-procedure TProbeEin.CheckHoneytraceKunde(aKundeNr: integer);
+procedure TProbeEin.CheckHoneytraceKunde(aKundeNr: integer; aForce: Boolean);
 begin
   if(fKundeEx.isHoneytrace(aKundeNr))
   then begin
-    PostMessage(Handle,
+    SendMessage(Handle,
                 cCheckHoneytrace,
-                Integer(THoneytraceMessage.Create(THoneytraceKategorie.htkCreate,
-                                                  true, // force
+                Integer(THoneytraceMessage.Create(THoneytraceActive.htaAktiv,
+                                                  aForce, // force
                                                   aKundeNr)),
                 0);
   end else
   begin
-    PostMessage(Handle,
+    SendMessage(Handle,
                 cCheckHoneytrace,
-                Integer(THoneytraceMessage.Create(THoneytraceKategorie.htkNoCreate,
+                Integer(THoneytraceMessage.Create(THoneytraceActive.htaNichtAktiv,
                                                   true, // force
                                                   aKundeNr)),
                 0);
@@ -4401,18 +4400,20 @@ begin
   result := TExportParameterList(fKundenToPolleCsv.Objects[mIndex]);
 end;
 
-procedure TProbeEin.CheckOneHoneytraceRow(aStatus: THoneytraceKategorie);
+procedure TProbeEin.CheckOneHoneytraceRow(aIsActive: THoneytraceActive);
 begin
   ProbenAnalysenListe.SetzeHoneytrace(fPI64,
                                       fAktuelleGridZeile,
-                                      aStatus);
+                                      aIsActive,
+                                      true //Force
+                                      );
 
   // Ist in allen Zeilen das Honeytrace-Flag gesetzt?
   if ProbenAnalysenListe.CheckAllHoneytrace(fPI64, true)
-  then DoHoneytraceButton( THoneytraceKategorie.htkCreate)
+  then DoHoneytraceButton(THoneytraceActive.htaAktiv)
   // oder ist in keiner Zeile das Honeytrace-Flag gesetzt?
   else if ProbenAnalysenListe.CheckAllHoneytrace(fPI64, false)
-  then DoHoneytraceButton( THoneytraceKategorie.htkNoCreate);
+  then DoHoneytraceButton(THoneytraceActive.htaNichtAktiv);
 
   ErgebnisGrid.Refresh;
 end;
@@ -4675,9 +4676,9 @@ begin
   end;
 end;
 
-procedure TProbeEin.DoHoneytraceButton(aStatus: THoneytraceKategorie);
+procedure TProbeEin.DoHoneytraceButton(aIsActive: THoneytraceActive);
 begin
-  if(aStatus = htkNoCreate)
+  if(aIsActive = htaNichtAktiv)
   then begin
     btnHoneytrace.Caption := 'Alle Honeytrace';
     fHoneytraceAn := true;
@@ -6376,7 +6377,7 @@ end;
 
 procedure TProbeEin.HoneytraceDatenerzeugen1Click(Sender: TObject);
 begin
-  CheckOneHoneytraceRow(THoneytraceKategorie.htkCreate);
+  CheckOneHoneytraceRow(THoneytraceActive.htaAktiv);
 end;
 
 procedure TProbeEin.Infoanzeigen1Click(Sender: TObject);
@@ -6693,7 +6694,7 @@ end;
 
 procedure TProbeEin.KeineHoneytraceDatenerzeugen1Click(Sender: TObject);
 begin
-  CheckOneHoneytraceRow(THoneytraceKategorie.htkNoCreate);
+  CheckOneHoneytraceRow(THoneytraceActive.htaNichtAktiv);
 end;
 
 procedure TProbeEin.Korrekturseiteanlegen1Click(Sender: TObject);
@@ -6788,6 +6789,7 @@ end;
 procedure TProbeEin.KundeAendern1Click(Sender: TObject);
 var
   KuSatz: KundenType;
+  mMerkKundeNr: integer;
   Ku0, Ku1, Ku2: integer;
   procedure CheckKuEintrag(AltKu, NeuKu: integer);
   begin
@@ -6810,6 +6812,7 @@ begin
 
     SaveButtonClick(nil);
   end;
+  mMerkKundeNr := Data.KundenNummer0;
   Ku0 := Data.KundenNummer0;
   Ku1 := Data.KundenNummer1;
   Ku2 := Data.KundenNummer2;
@@ -6836,7 +6839,9 @@ begin
       NameLabel0.Caption := NameLabel0.Caption + ' (**)';
     end;
 
-    CheckHoneytraceKunde(KuSatz.Nummer);
+    if(Sender <> nil)
+    and (mMerkKundeNr <> KuSatz.Nummer)
+    then CheckHoneytraceKunde(KuSatz.Nummer, true);
   end
   else
     NameLabel0.Caption := gx('2925:1. Kunde: -/-');
@@ -8209,15 +8214,15 @@ var
 begin
   mHoneytraceMessagePtr := THoneytraceMessage(Msg.WParam);
   try
-    if not (mHoneytraceMessagePtr.Kategorie in [htkCreate, htkNoCreate])
+    if not (mHoneytraceMessagePtr.isActive in [htaAktiv, htaNichtAktiv])
     then raise ELadisException.Create('TProbeEin.OnCheckHoneytrace'+#13#10+'Honeytrace-Status ist ungültig!');
 
-    btnHoneytrace.Visible := (mHoneytraceMessagePtr.Kategorie = htkCreate);
+    btnHoneytrace.Visible := (mHoneytraceMessagePtr.isActive = htaAktiv);
     if not btnHoneytrace.Visible
     then ErgebnisGrid.ColWidths[cGridErgebnis_Honeytrace] := -1
     else ErgebnisGrid.ColWidths[cGridErgebnis_Honeytrace] := 20;
 
-    CheckAllHoneytrace(mHoneytraceMessagePtr.Kategorie,
+    CheckAllHoneytrace(mHoneytraceMessagePtr.isActive,
                        mHoneytraceMessagePtr.Force);
   finally
     mHoneytraceMessagePtr.Free;
@@ -8276,11 +8281,20 @@ begin
 end;
 
 procedure TProbeEin.OnHoneytraceErzeugen(var Msg: TMessage);
+var
+  mHoneytraceMessagePtr: THoneytraceMessage;
 begin
+  mHoneytraceMessagePtr:= THoneytraceMessage(Msg.WParam);
+  try
   ProbenAnalysenListe.SetzeHoneytrace(fPI64,
-                                      Msg.LParam, // Ulfd
-                                      THoneytraceKategorie(Msg.WParam) // Status
+                                      mHoneytraceMessagePtr.Ulfd,
+                                      mHoneytraceMessagePtr.isActive,
+                                      mHoneytraceMessagePtr.Force
                                       );
+  finally
+    mHoneytraceMessagePtr.Free;
+  end;
+
 end;
 
 procedure TProbeEin.OnHoneytraceStatusAll(var Msg: TMessage);
@@ -8289,7 +8303,7 @@ var
 begin
   mHoneytraceMessagePtr:= THoneytraceMessage(Msg.WParam);
   try
-    CheckAllHoneytrace(mHoneytraceMessagePtr.Kategorie,
+    CheckAllHoneytrace(mHoneytraceMessagePtr.isActive,
                        mHoneytraceMessagePtr.Force);
   finally
     mHoneytraceMessagePtr.Free;
@@ -11851,7 +11865,9 @@ begin
     TraceEx('TProbeEin.Run --- Ende', gTraceNummern);
   end;
 
-  CheckHoneytraceKunde(KuSatz.Nummer);
+  CheckHoneytraceKunde(KuSatz.Nummer,
+                       false // Honeytrace
+                      );
 end;
 
 procedure TProbeEin.SaveButtonClick(Sender: TObject);
@@ -13194,6 +13210,10 @@ end;
 { s.d.g. }
 
 end.
+
+
+
+
 
 
 

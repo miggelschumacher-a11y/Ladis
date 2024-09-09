@@ -285,7 +285,7 @@ type
     procedure SortPI;
     procedure Loesche(aPI: int64; aUlfd: Integer);
     procedure SetzeAltPA(aPI: int64; aUlfd, aPA: Integer; aIsSorted: Boolean = false);
-    procedure SetzeHoneytrace(aPI: int64; aUlfd: Integer; aStatus: THoneytraceKategorie; aIsSorted: Boolean = false);
+    procedure SetzeHoneytrace(aPI: int64; aUlfd: Integer; aIsActive: THoneytraceActive; aForce: Boolean; aIsSorted: Boolean = false);
     procedure SetzePA(aPI: int64; aUlfd, aPA: Integer; aIsSorted: Boolean = false);
     procedure SetzePIPA_Bemerkung(aPI: int64; aUlfd: Integer; const aBemerkung: string; aIsSorted: Boolean = false);
     function AddProbenAnalyse(const aPI: string; aULfd, aKundeNr: integer; aProbePruefauftrag: TPruefAuftrag): Integer;
@@ -886,13 +886,13 @@ begin
                          aIsSorted);
 end;
 
-procedure TProbenAnalysenListe.SetzeHoneytrace(aPI: int64; aUlfd: Integer; aStatus: THoneytraceKategorie; aIsSorted: Boolean = false);
+procedure TProbenAnalysenListe.SetzeHoneytrace(aPI: int64; aUlfd: Integer; aIsActive: THoneytraceActive; aForce: Boolean; aIsSorted: Boolean = false);
 var
   mHoneytraceStatus: Boolean;
 begin
-  case aStatus of
-    THoneytraceKategorie.htkCreate: mHoneytraceStatus := true;
-    THoneytraceKategorie.htkNoCreate: mHoneytraceStatus := false;
+  case aIsActive of
+    THoneytraceActive.htaAktiv : mHoneytraceStatus := true;
+    THoneytraceActive.htaNichtAktiv : mHoneytraceStatus := false;
     else raise ELadisException.Create('TProbenAnalysenListe.SetzeHoneytrace'+#13#10+'Honeytrace-Status ist ungültig!');
   end;
 
@@ -901,7 +901,9 @@ begin
                          mHoneytraceStatus,
                          procedure(aProbenAnalyse: IProbenAnalyse; aWert: Variant)
                          begin
-                           aProbenAnalyse.Honeytrace := aWert;
+                           if  (aIsActive = THoneytraceActive.htaNichtAktiv)
+                           or ((aIsActive = THoneytraceActive.htaAktiv) and aForce)
+                           then aProbenAnalyse.Honeytrace := aWert
                          end,
                          aIsSorted);
 end;

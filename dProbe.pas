@@ -930,16 +930,16 @@ begin
       mPara.Value := aPA;
     end;
 
-      for I := 0 to Length(aHoneytraceActiveStatus)-1
-      do begin
-        mPara := qrProbenAnalyse.Parameters.FindParam('isActive' + IntToStr(i));
-        if (mPara <> nil)
-        then begin
-          mPara.Direction := TParameterDirection.pdInput;
-          mPara.DataType := TFieldType.ftInteger;
-          mPara.Value := Integer(aHoneytraceActiveStatus[i]);
-        end;
-      end;//for
+    for I := 0 to Length(aHoneytraceActiveStatus)-1
+    do begin
+      mPara := qrProbenAnalyse.Parameters.FindParam('isActive' + IntToStr(i));
+      if (mPara <> nil)
+      then begin
+        mPara.Direction := TParameterDirection.pdInput;
+        mPara.DataType := TFieldType.ftInteger;
+        mPara.Value := Integer(aHoneytraceActiveStatus[i]);
+      end;
+    end;//for
 
 //      LadisSaveToFile(qrProbenAnalyse.SQL);
     qrProbenAnalyse.Open;
