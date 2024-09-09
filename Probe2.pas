@@ -10179,7 +10179,7 @@ begin
                                                                [], // Keine PDF- ober Json-Daten laden
                                                              [THoneytraceActive.htaAktiv])
           then begin
-            // Alle Honeytrace-Datensaetze mit der ID des Probenanalysen-Datensatzes auf inaktiv setzen.
+            // Alle bisherigen Honeytrace-Datensaetze mit der ID des Probenanalysen-Datensatzes auf inaktiv setzen.
             fProbeManager.ProbeData.U_HoneytraceActiveByFK(fProbeManager.ProbeData.qrProbenAnalyse.FieldByName('ID').AsInteger,
                                                            Integer(THoneytraceActive.htaNichtAktiv));
             // Neuen Honeytrace-Datensatz anlegen. Das Active-Flag wird gesetzt.
