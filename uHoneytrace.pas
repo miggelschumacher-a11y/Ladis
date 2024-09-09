@@ -6,7 +6,6 @@ uses
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs;
 
 type
-//  THoneytraceKategorie = ( htkNoCreate, htkCreate);
   THoneytraceStatus = (htsNeu, htsPDF_Vorhanden, htsDatenAnTilkalVersendet);
   THoneytraceActive = (htaNichtAktiv, htaAktiv);
   THoneytraceFields = (pampMitPB_PDF, pampMitJson);
