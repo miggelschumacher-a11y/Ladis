@@ -191,6 +191,10 @@ type
     procedure U_HoneytraceActiveByID(aID, aActive: Integer);
     procedure U_HoneytracePDF(aID: Integer; aPDF_Data: TStream);
     function LadeHoneytrace(aID, aFK_ProbenAnalyse: Integer; aHoneytraceActiveStatus: array of THoneytraceActive; aHoneytraceStatus: array of THoneytraceStatus; aHoneytraceFields: array of THoneytraceFields): Boolean;
+    {{
+    Lade alle aktiven Honeytrace-Datansätze
+    }
+    function LadeHoneytraceForTilkal: Boolean;
   end;
 
 implementation
@@ -603,6 +607,23 @@ begin
     on E : Exception
     do raise Exception.CreateFmt('TPobeDaten.LadeHoneytrace'+#13#10+'%s',[E.Message]);
   end;
+end;
+
+{{
+Lade alle aktiven Honeytrace-Datansätze
+}
+function TProbeData.LadeHoneytraceForTilkal: Boolean;
+begin
+  result := LadeHoneytrace(0, // ID -> Wird hier nicht verwendet
+                           0, // aFK_ProbenAnalyse -> Wird hier nicht verwendet
+                           [THoneytraceActive.htaAktiv],
+                           [THoneytraceStatus.htsPDF_Vorhanden],
+                           [THoneytraceFields.pampMitPB_PDF]
+                          );
+
+//  THoneytraceStatus = (htsNeu, htsPDF_Vorhanden, htsDatenAnTilkalVersendet);
+//  THoneytraceActive = (htaNichtAktiv, htaAktiv);
+//  THoneytraceFields = (pampMitPB_PDF, pampMitJson);
 end;
 
 {{
@@ -2066,6 +2087,9 @@ end;
 
 
 end.
+
+
+
 
 
 
