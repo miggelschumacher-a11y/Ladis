@@ -4,161 +4,159 @@
   Diese Datei enthält vom Compiler erzeugte Ressourcen, die an die ausführbare Datei gebunden wurden. Wenn diese Datei leer ist, dann wurden keine vom Compiler generierten Ressourcen an die erzeugte ausführbare Datei gebunden.
 */
 
-#define IdResourceStringsProtocols_RSOSSLConnectError 65104
-#define IdResourceStringsProtocols_RSOSSLConnectFailed 65105
-#define IdResourceStringsProtocols_RSOSSLConnectExit 65106
-#define IdResourceStringsProtocols_RSOSSLHandshakeStart 65107
-#define IdResourceStringsProtocols_RSOSSLHandshakeDone 65108
-#define IdResourceStringsProtocols_RSMFDInvalidObjectType 65109
-#define IdResourceStringsProtocols_RSMFDInvalidTransfer 65110
-#define IdResourceStringsProtocols_RSURINoProto 65111
-#define IdResourceStringsProtocols_RSURINoHost 65112
-#define IdResourceStringsProtocols_RSUnsupportedOperation 65113
-#define IdResourceStringsProtocols_RSHeaderEncodeError 65114
-#define IdResourceStringsProtocols_RSSSLLoadingKeyError 65120
-#define IdResourceStringsProtocols_RSSSLGetMethodError 65121
-#define IdResourceStringsProtocols_RSSSLFDSetError 65122
-#define IdResourceStringsProtocols_RSSSLDataBindingError 65123
-#define IdResourceStringsProtocols_RSSSLEOFViolation 65124
-#define IdResourceStringsProtocols_RSOSSLModeNotSet 65125
-#define IdResourceStringsProtocols_RSOSSLCouldNotLoadSSLLibrary 65126
-#define IdResourceStringsProtocols_RSOSSLStatusString 65127
-#define IdResourceStringsProtocols_RSOSSLAlert 65128
-#define IdResourceStringsProtocols_RSOSSLReadAlert 65129
-#define IdResourceStringsProtocols_RSOSSLWriteAlert 65130
-#define IdResourceStringsProtocols_RSOSSLAcceptLoop 65131
-#define IdResourceStringsProtocols_RSOSSLAcceptError 65132
-#define IdResourceStringsProtocols_RSOSSLAcceptFailed 65133
-#define IdResourceStringsProtocols_RSOSSLAcceptExit 65134
-#define IdResourceStringsProtocols_RSOSSLConnectLoop 65135
-#define IdResourceStringsProtocols_RSHTTPSSPIUnknwonError 65136
-#define IdResourceStringsProtocols_RSHTTPSSPIErrorMsg 65137
-#define IdResourceStringsProtocols_RSHTTPSSPIInterfaceInitFailed 65138
-#define IdResourceStringsProtocols_RSHTTPSSPINoPkgInfoSpecified 65139
-#define IdResourceStringsProtocols_RSHTTPSSPINoCredentialHandle 65140
-#define IdResourceStringsProtocols_RSHTTPSSPICanNotChangeCredentials 65141
-#define IdResourceStringsProtocols_RSHTTPSSPIUnknwonCredentialUse 65142
-#define IdResourceStringsProtocols_RSHTTPSSPIDoAuquireCredentialHandle 65143
-#define IdResourceStringsProtocols_RSHTTPSSPICompleteTokenNotSupported 65144
-#define IdResourceStringsProtocols_RSSSLAcceptError 65145
-#define IdResourceStringsProtocols_RSSSLConnectError 65146
-#define IdResourceStringsProtocols_RSSSLSettingCipherError 65147
-#define IdResourceStringsProtocols_RSSSLCreatingSessionError 65148
-#define IdResourceStringsProtocols_RSSSLCreatingContextError 65149
-#define IdResourceStringsProtocols_RSSSLLoadingRootCertError 65150
-#define IdResourceStringsProtocols_RSSSLLoadingCertError 65151
-#define IdResourceStringsProtocols_RSHTTPSSPIPKInitClientFailure 65152
-#define IdResourceStringsProtocols_RSHTTPSSPISmartcardExpired 65153
-#define IdResourceStringsProtocols_RSHTTPSSPINoS4UProtSupport 65154
-#define IdResourceStringsProtocols_RSHTTPSSPICrossRealmDeligationFailure 65155
-#define IdResourceStringsProtocols_RSHTTPSSPIRevocationOfflineKDC 65156
-#define IdResourceStringsProtocols_RSHTTPSSPICAUntrustedKDC 65157
-#define IdResourceStringsProtocols_RSHTTPSSPIKDCCertExpired 65158
-#define IdResourceStringsProtocols_RSHTTPSSPIKDCCertRevoked 65159
-#define IdResourceStringsProtocols_RSHTTPSSPISignatureNeeded 65160
-#define IdResourceStringsProtocols_RSHTTPSSPIInvalidParameter 65161
-#define IdResourceStringsProtocols_RSHTTPSSPIDeligationPolicy 65162
-#define IdResourceStringsProtocols_RSHTTPSSPIPolicyNTLMOnly 65163
-#define IdResourceStringsProtocols_RSHTTPSSPINoRenegotiation 65164
-#define IdResourceStringsProtocols_RSHTTPSSPINoContext 65165
-#define IdResourceStringsProtocols_RSHTTPSSPIPKU2UCertFailure 65166
-#define IdResourceStringsProtocols_RSHTTPSSPIMutualAuthFailed 65167
-#define IdResourceStringsProtocols_RSHTTPSSPIPKInitNameMismatch 65168
-#define IdResourceStringsProtocols_RSHTTPSSPISmartcardLogonReq 65169
-#define IdResourceStringsProtocols_RSHTTPSSPISysShutdownInProg 65170
-#define IdResourceStringsProtocols_RSHTTPSSPIKDCInvalidRequest 65171
-#define IdResourceStringsProtocols_RSHTTPSSPIKDCUnableToRefer 65172
-#define IdResourceStringsProtocols_RSHTTPSSPIKDCETypeUnknown 65173
-#define IdResourceStringsProtocols_RSHTTPSSPIUnsupPreauth 65174
-#define IdResourceStringsProtocols_RSHTTPSSPIDeligationReq 65175
-#define IdResourceStringsProtocols_RSHTTPSSPIBadBindings 65176
-#define IdResourceStringsProtocols_RSHTTPSSPIMultipleAccounts 65177
-#define IdResourceStringsProtocols_RSHTTPSSPINoKerbKey 65178
-#define IdResourceStringsProtocols_RSHTTPSSPICertWrongUsage 65179
-#define IdResourceStringsProtocols_RSHTTPSSPIDowngradeDetected 65180
-#define IdResourceStringsProtocols_RSHTTPSSPISmartcardCertRevoked 65181
-#define IdResourceStringsProtocols_RSHTTPSSPIIssuingCAUntrusted 65182
-#define IdResourceStringsProtocols_RSHTTPSSPIRevocationOffline 65183
-#define IdResourceStringsProtocols_RSHTTPSSPICertUnknown 65184
-#define IdResourceStringsProtocols_RSHTTPSSPICertExpired 65185
-#define IdResourceStringsProtocols_RSHTTPSSPIEncryptionFailure 65186
-#define IdResourceStringsProtocols_RSHTTPSSPIDecryptionFailure 65187
-#define IdResourceStringsProtocols_RSHTTPSSPIAlgorithmMismatch 65188
-#define IdResourceStringsProtocols_RSHTTPSSPISecurityQOSFailure 65189
-#define IdResourceStringsProtocols_RSHTTPSSPISecCtxWasDelBeforeUpdated 65190
-#define IdResourceStringsProtocols_RSHTTPSSPIClientNoTGTReply 65191
-#define IdResourceStringsProtocols_RSHTTPSSPILocalNoIPAddr 65192
-#define IdResourceStringsProtocols_RSHTTPSSPIWrongCredHandle 65193
-#define IdResourceStringsProtocols_RSHTTPSSPICryptoSysInvalid 65194
-#define IdResourceStringsProtocols_RSHTTPSSPIMaxTicketRef 65195
-#define IdResourceStringsProtocols_RSHTTPSSPIMustBeKDC 65196
-#define IdResourceStringsProtocols_RSHTTPSSPIStrongCryptoNotSupported 65197
-#define IdResourceStringsProtocols_RSHTTPSSPIKDCReplyTooManyPrincipals 65198
-#define IdResourceStringsProtocols_RSHTTPSSPINoPAData 65199
-#define IdResourceStringsProtocols_RSHTTPSSPIContinueNeeded 65200
-#define IdResourceStringsProtocols_RSHTTPSSPICompleteNeeded 65201
-#define IdResourceStringsProtocols_RSHTTPSSPICompleteContinueNeeded 65202
-#define IdResourceStringsProtocols_RSHTTPSSPILocalLogin 65203
-#define IdResourceStringsProtocols_RSHTTPSSPIBadPackageID 65204
-#define IdResourceStringsProtocols_RSHTTPSSPIContextExpired 65205
-#define IdResourceStringsProtocols_RSHTTPSSPIIncompleteMessage 65206
-#define IdResourceStringsProtocols_RSHTTPSSPIIncompleteCredentialNotInit 65207
-#define IdResourceStringsProtocols_RSHTTPSSPIBufferTooSmall 65208
-#define IdResourceStringsProtocols_RSHTTPSSPIIncompleteCredentialsInit 65209
-#define IdResourceStringsProtocols_RSHTTPSSPIRengotiate 65210
-#define IdResourceStringsProtocols_RSHTTPSSPIWrongPrincipal 65211
-#define IdResourceStringsProtocols_RSHTTPSSPINoLSACode 65212
-#define IdResourceStringsProtocols_RSHTTPSSPITimeScew 65213
-#define IdResourceStringsProtocols_RSHTTPSSPIUntrustedRoot 65214
-#define IdResourceStringsProtocols_RSHTTPSSPIIllegalMessage 65215
-#define IdResourceStringsProtocols_RSHTTPSSPIFuncNotSupported 65216
-#define IdResourceStringsProtocols_RSHTTPSSPIUnknownTarget 65217
-#define IdResourceStringsProtocols_RSHTTPSSPIInternalError 65218
-#define IdResourceStringsProtocols_RSHTTPSSPISecPackageNotFound 65219
-#define IdResourceStringsProtocols_RSHTTPSSPINotOwner 65220
-#define IdResourceStringsProtocols_RSHTTPSSPIPackageCannotBeInstalled 65221
-#define IdResourceStringsProtocols_RSHTTPSSPIInvalidToken 65222
-#define IdResourceStringsProtocols_RSHTTPSSPICannotPack 65223
-#define IdResourceStringsProtocols_RSHTTPSSPIQOPNotSupported 65224
-#define IdResourceStringsProtocols_RSHTTPSSPINoImpersonation 65225
-#define IdResourceStringsProtocols_RSHTTPSSPILoginDenied 65226
-#define IdResourceStringsProtocols_RSHTTPSSPIUnknownCredentials 65227
-#define IdResourceStringsProtocols_RSHTTPSSPINoCredentials 65228
-#define IdResourceStringsProtocols_RSHTTPSSPIMessageAltered 65229
-#define IdResourceStringsProtocols_RSHTTPSSPIOutOfSequence 65230
-#define IdResourceStringsProtocols_RSHTTPSSPINoAuthAuthority 65231
-#define IdResourceStringsCore_RSReplyInvalidCode 65232
-#define IdResourceStringsCore_RSReplyCodeAlreadyExists 65233
-#define IdResourceStringsCore_RSCannotUseNonSocketIOHandler 65234
-#define IdResourceStringsProtocols_RSIOHandlerPropInvalid 65235
-#define IdResourceStringsProtocols_RSFIPSAlgorithmNotAllowed 65236
-#define IdResourceStringsProtocols_RSMIMEExtensionEmpty 65237
-#define IdResourceStringsProtocols_RSMIMEMIMETypeEmpty 65238
-#define IdResourceStringsProtocols_RSMIMEMIMEExtAlreadyExists 65239
-#define IdResourceStringsProtocols_RSHTTPChunkStarted 65240
-#define IdResourceStringsProtocols_RSHTTPNotAcceptable 65241
-#define IdResourceStringsProtocols_RSHTTPUnknownProtocol 65242
-#define IdResourceStringsProtocols_RSHTTPMethodRequiresVersion 65243
-#define IdResourceStringsProtocols_RSHTTPAuthInvalidHash 65244
-#define IdResourceStringsProtocols_RSHTTPSSPISuccess 65245
-#define IdResourceStringsProtocols_RSHTTPSSPINotEnoughMem 65246
-#define IdResourceStringsProtocols_RSHTTPSSPIInvalidHandle 65247
+#define IdResourceStringsProtocols_RSOSSLConnectExit 65104
+#define IdResourceStringsProtocols_RSOSSLHandshakeStart 65105
+#define IdResourceStringsProtocols_RSOSSLHandshakeDone 65106
+#define IdResourceStringsProtocols_RSMFDInvalidObjectType 65107
+#define IdResourceStringsProtocols_RSMFDInvalidTransfer 65108
+#define IdResourceStringsProtocols_RSURINoProto 65109
+#define IdResourceStringsProtocols_RSURINoHost 65110
+#define IdResourceStringsProtocols_RSUnsupportedOperation 65111
+#define IdResourceStringsProtocols_RSHeaderEncodeError 65112
+#define IdResourceStringsProtocols_RSSSLFDSetError 65120
+#define IdResourceStringsProtocols_RSSSLDataBindingError 65121
+#define IdResourceStringsProtocols_RSSSLEOFViolation 65122
+#define IdResourceStringsProtocols_RSOSSLModeNotSet 65123
+#define IdResourceStringsProtocols_RSOSSLCouldNotLoadSSLLibrary 65124
+#define IdResourceStringsProtocols_RSOSSLStatusString 65125
+#define IdResourceStringsProtocols_RSOSSLAlert 65126
+#define IdResourceStringsProtocols_RSOSSLReadAlert 65127
+#define IdResourceStringsProtocols_RSOSSLWriteAlert 65128
+#define IdResourceStringsProtocols_RSOSSLAcceptLoop 65129
+#define IdResourceStringsProtocols_RSOSSLAcceptError 65130
+#define IdResourceStringsProtocols_RSOSSLAcceptFailed 65131
+#define IdResourceStringsProtocols_RSOSSLAcceptExit 65132
+#define IdResourceStringsProtocols_RSOSSLConnectLoop 65133
+#define IdResourceStringsProtocols_RSOSSLConnectError 65134
+#define IdResourceStringsProtocols_RSOSSLConnectFailed 65135
+#define IdResourceStringsProtocols_RSHTTPSSPIInterfaceInitFailed 65136
+#define IdResourceStringsProtocols_RSHTTPSSPINoPkgInfoSpecified 65137
+#define IdResourceStringsProtocols_RSHTTPSSPINoCredentialHandle 65138
+#define IdResourceStringsProtocols_RSHTTPSSPICanNotChangeCredentials 65139
+#define IdResourceStringsProtocols_RSHTTPSSPIUnknwonCredentialUse 65140
+#define IdResourceStringsProtocols_RSHTTPSSPIDoAuquireCredentialHandle 65141
+#define IdResourceStringsProtocols_RSHTTPSSPICompleteTokenNotSupported 65142
+#define IdResourceStringsProtocols_RSSSLAcceptError 65143
+#define IdResourceStringsProtocols_RSSSLConnectError 65144
+#define IdResourceStringsProtocols_RSSSLSettingCipherError 65145
+#define IdResourceStringsProtocols_RSSSLCreatingSessionError 65146
+#define IdResourceStringsProtocols_RSSSLCreatingContextError 65147
+#define IdResourceStringsProtocols_RSSSLLoadingRootCertError 65148
+#define IdResourceStringsProtocols_RSSSLLoadingCertError 65149
+#define IdResourceStringsProtocols_RSSSLLoadingKeyError 65150
+#define IdResourceStringsProtocols_RSSSLGetMethodError 65151
+#define IdResourceStringsProtocols_RSHTTPSSPINoS4UProtSupport 65152
+#define IdResourceStringsProtocols_RSHTTPSSPICrossRealmDeligationFailure 65153
+#define IdResourceStringsProtocols_RSHTTPSSPIRevocationOfflineKDC 65154
+#define IdResourceStringsProtocols_RSHTTPSSPICAUntrustedKDC 65155
+#define IdResourceStringsProtocols_RSHTTPSSPIKDCCertExpired 65156
+#define IdResourceStringsProtocols_RSHTTPSSPIKDCCertRevoked 65157
+#define IdResourceStringsProtocols_RSHTTPSSPISignatureNeeded 65158
+#define IdResourceStringsProtocols_RSHTTPSSPIInvalidParameter 65159
+#define IdResourceStringsProtocols_RSHTTPSSPIDeligationPolicy 65160
+#define IdResourceStringsProtocols_RSHTTPSSPIPolicyNTLMOnly 65161
+#define IdResourceStringsProtocols_RSHTTPSSPINoRenegotiation 65162
+#define IdResourceStringsProtocols_RSHTTPSSPINoContext 65163
+#define IdResourceStringsProtocols_RSHTTPSSPIPKU2UCertFailure 65164
+#define IdResourceStringsProtocols_RSHTTPSSPIMutualAuthFailed 65165
+#define IdResourceStringsProtocols_RSHTTPSSPIUnknwonError 65166
+#define IdResourceStringsProtocols_RSHTTPSSPIErrorMsg 65167
+#define IdResourceStringsProtocols_RSHTTPSSPISysShutdownInProg 65168
+#define IdResourceStringsProtocols_RSHTTPSSPIKDCInvalidRequest 65169
+#define IdResourceStringsProtocols_RSHTTPSSPIKDCUnableToRefer 65170
+#define IdResourceStringsProtocols_RSHTTPSSPIKDCETypeUnknown 65171
+#define IdResourceStringsProtocols_RSHTTPSSPIUnsupPreauth 65172
+#define IdResourceStringsProtocols_RSHTTPSSPIDeligationReq 65173
+#define IdResourceStringsProtocols_RSHTTPSSPIBadBindings 65174
+#define IdResourceStringsProtocols_RSHTTPSSPIMultipleAccounts 65175
+#define IdResourceStringsProtocols_RSHTTPSSPINoKerbKey 65176
+#define IdResourceStringsProtocols_RSHTTPSSPICertWrongUsage 65177
+#define IdResourceStringsProtocols_RSHTTPSSPIDowngradeDetected 65178
+#define IdResourceStringsProtocols_RSHTTPSSPISmartcardCertRevoked 65179
+#define IdResourceStringsProtocols_RSHTTPSSPIIssuingCAUntrusted 65180
+#define IdResourceStringsProtocols_RSHTTPSSPIRevocationOffline 65181
+#define IdResourceStringsProtocols_RSHTTPSSPIPKInitClientFailure 65182
+#define IdResourceStringsProtocols_RSHTTPSSPISmartcardExpired 65183
+#define IdResourceStringsProtocols_RSHTTPSSPIEncryptionFailure 65184
+#define IdResourceStringsProtocols_RSHTTPSSPIDecryptionFailure 65185
+#define IdResourceStringsProtocols_RSHTTPSSPIAlgorithmMismatch 65186
+#define IdResourceStringsProtocols_RSHTTPSSPISecurityQOSFailure 65187
+#define IdResourceStringsProtocols_RSHTTPSSPISecCtxWasDelBeforeUpdated 65188
+#define IdResourceStringsProtocols_RSHTTPSSPIClientNoTGTReply 65189
+#define IdResourceStringsProtocols_RSHTTPSSPILocalNoIPAddr 65190
+#define IdResourceStringsProtocols_RSHTTPSSPIWrongCredHandle 65191
+#define IdResourceStringsProtocols_RSHTTPSSPICryptoSysInvalid 65192
+#define IdResourceStringsProtocols_RSHTTPSSPIMaxTicketRef 65193
+#define IdResourceStringsProtocols_RSHTTPSSPIMustBeKDC 65194
+#define IdResourceStringsProtocols_RSHTTPSSPIStrongCryptoNotSupported 65195
+#define IdResourceStringsProtocols_RSHTTPSSPIKDCReplyTooManyPrincipals 65196
+#define IdResourceStringsProtocols_RSHTTPSSPINoPAData 65197
+#define IdResourceStringsProtocols_RSHTTPSSPIPKInitNameMismatch 65198
+#define IdResourceStringsProtocols_RSHTTPSSPISmartcardLogonReq 65199
+#define IdResourceStringsProtocols_RSHTTPSSPICompleteContinueNeeded 65200
+#define IdResourceStringsProtocols_RSHTTPSSPILocalLogin 65201
+#define IdResourceStringsProtocols_RSHTTPSSPIBadPackageID 65202
+#define IdResourceStringsProtocols_RSHTTPSSPIContextExpired 65203
+#define IdResourceStringsProtocols_RSHTTPSSPIIncompleteMessage 65204
+#define IdResourceStringsProtocols_RSHTTPSSPIIncompleteCredentialNotInit 65205
+#define IdResourceStringsProtocols_RSHTTPSSPIBufferTooSmall 65206
+#define IdResourceStringsProtocols_RSHTTPSSPIIncompleteCredentialsInit 65207
+#define IdResourceStringsProtocols_RSHTTPSSPIRengotiate 65208
+#define IdResourceStringsProtocols_RSHTTPSSPIWrongPrincipal 65209
+#define IdResourceStringsProtocols_RSHTTPSSPINoLSACode 65210
+#define IdResourceStringsProtocols_RSHTTPSSPITimeScew 65211
+#define IdResourceStringsProtocols_RSHTTPSSPIUntrustedRoot 65212
+#define IdResourceStringsProtocols_RSHTTPSSPIIllegalMessage 65213
+#define IdResourceStringsProtocols_RSHTTPSSPICertUnknown 65214
+#define IdResourceStringsProtocols_RSHTTPSSPICertExpired 65215
+#define IdResourceStringsProtocols_RSHTTPSSPIInternalError 65216
+#define IdResourceStringsProtocols_RSHTTPSSPISecPackageNotFound 65217
+#define IdResourceStringsProtocols_RSHTTPSSPINotOwner 65218
+#define IdResourceStringsProtocols_RSHTTPSSPIPackageCannotBeInstalled 65219
+#define IdResourceStringsProtocols_RSHTTPSSPIInvalidToken 65220
+#define IdResourceStringsProtocols_RSHTTPSSPICannotPack 65221
+#define IdResourceStringsProtocols_RSHTTPSSPIQOPNotSupported 65222
+#define IdResourceStringsProtocols_RSHTTPSSPINoImpersonation 65223
+#define IdResourceStringsProtocols_RSHTTPSSPILoginDenied 65224
+#define IdResourceStringsProtocols_RSHTTPSSPIUnknownCredentials 65225
+#define IdResourceStringsProtocols_RSHTTPSSPINoCredentials 65226
+#define IdResourceStringsProtocols_RSHTTPSSPIMessageAltered 65227
+#define IdResourceStringsProtocols_RSHTTPSSPIOutOfSequence 65228
+#define IdResourceStringsProtocols_RSHTTPSSPINoAuthAuthority 65229
+#define IdResourceStringsProtocols_RSHTTPSSPIContinueNeeded 65230
+#define IdResourceStringsProtocols_RSHTTPSSPICompleteNeeded 65231
+#define IdResourceStringsCore_RSReplyCodeAlreadyExists 65232
+#define IdResourceStringsProtocols_RSIOHandlerPropInvalid 65233
+#define IdResourceStringsProtocols_RSFIPSAlgorithmNotAllowed 65234
+#define IdResourceStringsProtocols_RSMIMEExtensionEmpty 65235
+#define IdResourceStringsProtocols_RSMIMEMIMETypeEmpty 65236
+#define IdResourceStringsProtocols_RSMIMEMIMEExtAlreadyExists 65237
+#define IdResourceStringsProtocols_RSHTTPChunkStarted 65238
+#define IdResourceStringsProtocols_RSHTTPNotAcceptable 65239
+#define IdResourceStringsProtocols_RSHTTPUnknownProtocol 65240
+#define IdResourceStringsProtocols_RSHTTPMethodRequiresVersion 65241
+#define IdResourceStringsProtocols_RSHTTPAuthInvalidHash 65242
+#define IdResourceStringsProtocols_RSHTTPSSPISuccess 65243
+#define IdResourceStringsProtocols_RSHTTPSSPINotEnoughMem 65244
+#define IdResourceStringsProtocols_RSHTTPSSPIInvalidHandle 65245
+#define IdResourceStringsProtocols_RSHTTPSSPIFuncNotSupported 65246
+#define IdResourceStringsProtocols_RSHTTPSSPIUnknownTarget 65247
 #define IdResourceStringsCore_RSReadLnWaitMaxAttemptsExceeded 65248
-#define IdResourceStringsCore_RSAcceptTimeout 65249
-#define IdResourceStringsCore_RSReadLnMaxLineLengthExceeded 65250
-#define IdResourceStringsCore_RSRequiresLargeStream 65251
-#define IdResourceStringsCore_RSDataTooLarge 65252
-#define IdResourceStringsCore_RSConnectTimeout 65253
-#define IdResourceStringsCore_RSThreadTerminateAndWaitFor 65254
-#define IdResourceStringsCore_RSAlreadyConnected 65255
-#define IdResourceStringsCore_RSMaximumNumberOfCaptureLineExceeded 65256
-#define IdResourceStringsCore_RSInterceptIsDifferent 65257
-#define IdResourceStringsCore_RSTransparentProxyCannotBind 65258
-#define IdResourceStringsCore_RSTransparentProxyCanNotSupportUDP 65259
-#define IdResourceStringsCore_RSBufferMissingTerminator 65260
-#define IdResourceStringsCore_RSBufferInvalidStartPos 65261
-#define IdResourceStringsCore_RSIOHandlerCannotChange 65262
-#define IdResourceStringsCore_RSIOHandlerTypeNotInstalled 65263
+#define IdResourceStringsCore_RSReadLnMaxLineLengthExceeded 65249
+#define IdResourceStringsCore_RSRequiresLargeStream 65250
+#define IdResourceStringsCore_RSDataTooLarge 65251
+#define IdResourceStringsCore_RSConnectTimeout 65252
+#define IdResourceStringsCore_RSThreadTerminateAndWaitFor 65253
+#define IdResourceStringsCore_RSAlreadyConnected 65254
+#define IdResourceStringsCore_RSMaximumNumberOfCaptureLineExceeded 65255
+#define IdResourceStringsCore_RSInterceptIsDifferent 65256
+#define IdResourceStringsCore_RSTransparentProxyCannotBind 65257
+#define IdResourceStringsCore_RSTransparentProxyCanNotSupportUDP 65258
+#define IdResourceStringsCore_RSBufferMissingTerminator 65259
+#define IdResourceStringsCore_RSBufferInvalidStartPos 65260
+#define IdResourceStringsCore_RSIOHandlerCannotChange 65261
+#define IdResourceStringsCore_RSIOHandlerTypeNotInstalled 65262
+#define IdResourceStringsCore_RSReplyInvalidCode 65263
 #define IdResourceStringsCore_RSSocksServerGeneralError 65264
 #define IdResourceStringsCore_RSSocksServerPermissionError 65265
 #define IdResourceStringsCore_RSSocksServerNetUnreachableError 65266
@@ -433,8 +431,6 @@
 #define System_SysConst_SZeroDivide 65535
 STRINGTABLE
 BEGIN
-	IdResourceStringsProtocols_RSOSSLConnectError,	L"Fehler bei der Verbindung"
-	IdResourceStringsProtocols_RSOSSLConnectFailed,	L"Verbindung fehlgeschlagen"
 	IdResourceStringsProtocols_RSOSSLConnectExit,	L"Verbindungsende"
 	IdResourceStringsProtocols_RSOSSLHandshakeStart,	L"Handshake-Start"
 	IdResourceStringsProtocols_RSOSSLHandshakeDone,	L"Handshake ausgef\x00fchrt"
@@ -444,8 +440,6 @@ BEGIN
 	IdResourceStringsProtocols_RSURINoHost,	L"Host-Feld ist leer"
 	IdResourceStringsProtocols_RSUnsupportedOperation,	L"Nicht unterst\x00fctzte Operation."
 	IdResourceStringsProtocols_RSHeaderEncodeError,	L"Header-Daten konnten nicht mit Zeichensatz \"%s\" codiert werden"
-	IdResourceStringsProtocols_RSSSLLoadingKeyError,	L"Der Schl\x00fcssel konnte nicht geladen werden; \x00fcberpr\x00fcfen Sie das Passwort."
-	IdResourceStringsProtocols_RSSSLGetMethodError,	L"Fehler beim Abrufen einer SSL-Methode."
 	IdResourceStringsProtocols_RSSSLFDSetError,	L"Fehler beim Setzen des Dateideskriptors f\x00fcr SSL"
 	IdResourceStringsProtocols_RSSSLDataBindingError,	L"Fehler beim Binden der Daten an den SSL-Socket."
 	IdResourceStringsProtocols_RSSSLEOFViolation,	L"EOF festgestellt, das gegen das Protokoll verst\x00f6\x00dft"
@@ -460,8 +454,8 @@ BEGIN
 	IdResourceStringsProtocols_RSOSSLAcceptFailed,	L"Annahme fehlgeschlagen"
 	IdResourceStringsProtocols_RSOSSLAcceptExit,	L"Annahme-Ende"
 	IdResourceStringsProtocols_RSOSSLConnectLoop,	L"Verbindungsschleife"
-	IdResourceStringsProtocols_RSHTTPSSPIUnknwonError,	L"Unbekannter Fehler"
-	IdResourceStringsProtocols_RSHTTPSSPIErrorMsg,	L"SSPI %s gibt den Fehler #%d(0x%x) zur\x00fcck: %s"
+	IdResourceStringsProtocols_RSOSSLConnectError,	L"Fehler bei der Verbindung"
+	IdResourceStringsProtocols_RSOSSLConnectFailed,	L"Verbindung fehlgeschlagen"
 	IdResourceStringsProtocols_RSHTTPSSPIInterfaceInitFailed,	L"SSPI-Interface wurde nicht korrekt initialisiert"
 	IdResourceStringsProtocols_RSHTTPSSPINoPkgInfoSpecified,	L"Kein PSecPkgInfo angegeben"
 	IdResourceStringsProtocols_RSHTTPSSPINoCredentialHandle,	L"Kein Anmeldeinformations-Handle abgerufen"
@@ -476,8 +470,8 @@ BEGIN
 	IdResourceStringsProtocols_RSSSLCreatingContextError,	L"Fehler beim Anlegen eines SSL-Kontexts."
 	IdResourceStringsProtocols_RSSSLLoadingRootCertError,	L"Stammzertifikat konnte nicht geladen werden."
 	IdResourceStringsProtocols_RSSSLLoadingCertError,	L"Zertifikat konnte nicht geladen werden."
-	IdResourceStringsProtocols_RSHTTPSSPIPKInitClientFailure,	L"Das f\x00fcr die Authentifizierung verwendete Smartcard-Zertifikat ist nicht vertrauensw\x00fcrdig. Bitte wenden Sie sich an Ihren Systemadministrator."
-	IdResourceStringsProtocols_RSHTTPSSPISmartcardExpired,	L"Das f\x00fcr die Authentifizierung verwendete Smartcard-Zertifikat ist abgelaufen. Bitte wenden Sie sich an Ihren Systemadministrator."
+	IdResourceStringsProtocols_RSSSLLoadingKeyError,	L"Der Schl\x00fcssel konnte nicht geladen werden; \x00fcberpr\x00fcfen Sie das Passwort."
+	IdResourceStringsProtocols_RSSSLGetMethodError,	L"Fehler beim Abrufen einer SSL-Methode."
 	IdResourceStringsProtocols_RSHTTPSSPINoS4UProtSupport,	L"Das Kerberos-Subsystem hat einen Fehler festgestellt. Ein Dienst f\x00fcr eine Benutzerprotokollanforderung wurde f\x00fcr einen Dom\x00e4nenkontrolleur ausgef\x00fchrt, der keine Dienste f\x00fcr Benutzer unterst\x00fctzt."
 	IdResourceStringsProtocols_RSHTTPSSPICrossRealmDeligationFailure,	L"Dieser Server hat versucht, eine eingeschr\x00e4nkte Kerberos-Delegierung f\x00fcr ein Ziel au\x00dferhalb des Serverbereichs anzufordern. Dies wird nicht unterst\x00fctzt und gibt eine fehlerhafte Konfiguration dieses Servers bez\x00fcglich der Zul\x00e4ssigkeit von Delegierungen an Listen an. Bitte wenden Sie sich an Ihren Administrator."
 	IdResourceStringsProtocols_RSHTTPSSPIRevocationOfflineKDC,	L"The revocation status of the domain controller certificate used for smartcard authentication could not be determined. There is additional information in the system event log. Please contact your system administrator."
@@ -492,8 +486,8 @@ BEGIN
 	IdResourceStringsProtocols_RSHTTPSSPINoContext,	L"Der erforderliche Sicherheitskontext ist nicht vorhanden."
 	IdResourceStringsProtocols_RSHTTPSSPIPKU2UCertFailure,	L"Das PKU2U-Protokoll hat beim Versuch, die zugeordneten Zertifikate zu verwenden, einen Fehler festgestellt."
 	IdResourceStringsProtocols_RSHTTPSSPIMutualAuthFailed,	L"Die Identit\x00e4t des Server-Computers konnte nicht verifiziert werden."
-	IdResourceStringsProtocols_RSHTTPSSPIPKInitNameMismatch,	L"Das Client-Zertifikat enth\x00e4lt keinen g\x00fcltigen UPN oder stimmt nicht mit dem Clientnamen in der Anmeldeanforderung \x00fcberein. Bitte wenden Sie sich an Ihren Administrator."
-	IdResourceStringsProtocols_RSHTTPSSPISmartcardLogonReq,	L"Smartcard-Anmeldung ist erforderlich, wurde aber nicht verwendet."
+	IdResourceStringsProtocols_RSHTTPSSPIUnknwonError,	L"Unbekannter Fehler"
+	IdResourceStringsProtocols_RSHTTPSSPIErrorMsg,	L"SSPI %s gibt den Fehler #%d(0x%x) zur\x00fcck: %s"
 	IdResourceStringsProtocols_RSHTTPSSPISysShutdownInProg,	L"Das System wird gerade heruntergefahren."
 	IdResourceStringsProtocols_RSHTTPSSPIKDCInvalidRequest,	L"An den KDC wurde eine ung\x00fcltige Anforderung gesendet."
 	IdResourceStringsProtocols_RSHTTPSSPIKDCUnableToRefer,	L"Der KDC konnte f\x00fcr den angeforderten Dienst keine Empfehlung generieren."
@@ -508,8 +502,8 @@ BEGIN
 	IdResourceStringsProtocols_RSHTTPSSPISmartcardCertRevoked,	L"Das f\x00fcr die Authentifizierung verwendete Smartcard-Zertifikat wurde widerrufen. Bitte wenden Sie sich an Ihren Systemadministrator. Im Ereignisprotokoll finden Sie ggf. weitere Informationen."
 	IdResourceStringsProtocols_RSHTTPSSPIIssuingCAUntrusted,	L"Beim Verarbeiten des f\x00fcr die Authentifizierung verwendeten Smartcard-Zertifikats wurde eine nicht vertrauensw\x00fcrdige Zertifikatsautorit\x00e4t festgestellt. Bitte wenden Sie sich an Ihren Systemadministrator."
 	IdResourceStringsProtocols_RSHTTPSSPIRevocationOffline,	L"Der f\x00fcr die Authentifizierung verwendete Widerrufsstatus des Smartcard-Zertifikats konnte nicht festgestellt werden. Bitte wenden Sie sich an Ihren Systemadministrator."
-	IdResourceStringsProtocols_RSHTTPSSPICertUnknown,	L"Beim Bearbeiten des Zertifikats ist ein unbekannter Fehler aufgetreten."
-	IdResourceStringsProtocols_RSHTTPSSPICertExpired,	L"Das empfangene Zertifikat ist abgelaufen."
+	IdResourceStringsProtocols_RSHTTPSSPIPKInitClientFailure,	L"Das f\x00fcr die Authentifizierung verwendete Smartcard-Zertifikat ist nicht vertrauensw\x00fcrdig. Bitte wenden Sie sich an Ihren Systemadministrator."
+	IdResourceStringsProtocols_RSHTTPSSPISmartcardExpired,	L"Das f\x00fcr die Authentifizierung verwendete Smartcard-Zertifikat ist abgelaufen. Bitte wenden Sie sich an Ihren Systemadministrator."
 	IdResourceStringsProtocols_RSHTTPSSPIEncryptionFailure,	L"Die angegebenen Daten konnten nicht verschl\x00fcsselt werden."
 	IdResourceStringsProtocols_RSHTTPSSPIDecryptionFailure,	L"Die angegebenen Daten konnten nicht entschl\x00fcsselt werden."
 	IdResourceStringsProtocols_RSHTTPSSPIAlgorithmMismatch,	L"Client und Server k\x00f6nnen nicht kommunizieren, da sie keinen gemeinsamen Algorithmus besitzen."
@@ -524,8 +518,8 @@ BEGIN
 	IdResourceStringsProtocols_RSHTTPSSPIStrongCryptoNotSupported,	L"Das andere Ende der Sicherheitsaushandlung erfordert eine starke Verschl\x00fcsselung, was auf dem lokalen Computer aber nicht unterst\x00fctzt wird."
 	IdResourceStringsProtocols_RSHTTPSSPIKDCReplyTooManyPrincipals,	L"Die Antwort vom KDC enthielt mehr als einen Prinzipalnamen."
 	IdResourceStringsProtocols_RSHTTPSSPINoPAData,	L"Es wurde erwartet, PA-Daten f\x00fcr einen Hinweis darauf zu finden, welcher etype verwendet werden soll; solche Daten wurden aber nicht gefunden."
-	IdResourceStringsProtocols_RSHTTPSSPIContinueNeeded,	L"Die Funktion wurde erfolgreich ausgef\x00fchrt, muss aber zur Ausf\x00fchrung des Kontexts wieder aufgerufen werden"
-	IdResourceStringsProtocols_RSHTTPSSPICompleteNeeded,	L"Die Funktion wurde erfolgreich ausgef\x00fchrt, aber CompleteToken muss aufgerufen werden"
+	IdResourceStringsProtocols_RSHTTPSSPIPKInitNameMismatch,	L"Das Client-Zertifikat enth\x00e4lt keinen g\x00fcltigen UPN oder stimmt nicht mit dem Clientnamen in der Anmeldeanforderung \x00fcberein. Bitte wenden Sie sich an Ihren Administrator."
+	IdResourceStringsProtocols_RSHTTPSSPISmartcardLogonReq,	L"Smartcard-Anmeldung ist erforderlich, wurde aber nicht verwendet."
 	IdResourceStringsProtocols_RSHTTPSSPICompleteContinueNeeded,	L"Die Funktion wurde erfolgreich ausgef\x00fchrt, aber CompleteToken und diese Funktion m\x00fcssen aufgerufen werden, um den Kontext auszuf\x00fchren"
 	IdResourceStringsProtocols_RSHTTPSSPILocalLogin,	L"Die Anmeldung wurde durchgef\x00fchrt, aber es war keine Netzwerkautorit\x00e4t verf\x00fcgbar. Die Anmeldung wurde unter Verwendung lokal bekannter Informationen durchgef\x00fchrt"
 	IdResourceStringsProtocols_RSHTTPSSPIBadPackageID,	L"Das angeforderte Sicherheits-Package ist nicht vorhanden"
@@ -540,8 +534,8 @@ BEGIN
 	IdResourceStringsProtocols_RSHTTPSSPITimeScew,	L"Die Uhrzeit auf Client und Server ist unterschiedlich."
 	IdResourceStringsProtocols_RSHTTPSSPIUntrustedRoot,	L"Die Zertifikatskette wurde von einer nicht vertrauensw\x00fcrdigen Autorit\x00e4t ausgegeben."
 	IdResourceStringsProtocols_RSHTTPSSPIIllegalMessage,	L"Die empfangene Botschaft wurde nicht erwartet oder falsch formatiert."
-	IdResourceStringsProtocols_RSHTTPSSPIFuncNotSupported,	L"Die angeforderte Funktion wird nicht unterst\x00fctzt"
-	IdResourceStringsProtocols_RSHTTPSSPIUnknownTarget,	L"Das angegebene Ziel ist unbekannt oder nicht erreichbar"
+	IdResourceStringsProtocols_RSHTTPSSPICertUnknown,	L"Beim Bearbeiten des Zertifikats ist ein unbekannter Fehler aufgetreten."
+	IdResourceStringsProtocols_RSHTTPSSPICertExpired,	L"Das empfangene Zertifikat ist abgelaufen."
 	IdResourceStringsProtocols_RSHTTPSSPIInternalError,	L"Der Dienst \"Local Security Authority\" kann nicht kontaktiert werden"
 	IdResourceStringsProtocols_RSHTTPSSPISecPackageNotFound,	L"Das angeforderte Sicherheits-Package ist nicht vorhanden"
 	IdResourceStringsProtocols_RSHTTPSSPINotOwner,	L"Der Aufrufer ist nicht der Besitzer der gew\x00fcnschten Anmeldeinformationen"
@@ -556,9 +550,9 @@ BEGIN
 	IdResourceStringsProtocols_RSHTTPSSPIMessageAltered,	L"Die zur Verifizierung \x00fcbermittelte Botschaft oder Signatur wurde ver\x00e4ndert"
 	IdResourceStringsProtocols_RSHTTPSSPIOutOfSequence,	L"Die zur Verifizierung \x00fcbermittelte Botschaft liegt au\x00dferhalb der Sequenz"
 	IdResourceStringsProtocols_RSHTTPSSPINoAuthAuthority,	L"F\x00fcr die Authentifizierung konnte keine geeignete Autorit\x00e4t kontaktiert werden."
-	IdResourceStringsCore_RSReplyInvalidCode,	L"Antwortcode ist ung\x00fcltig: %s"
+	IdResourceStringsProtocols_RSHTTPSSPIContinueNeeded,	L"Die Funktion wurde erfolgreich ausgef\x00fchrt, muss aber zur Ausf\x00fchrung des Kontexts wieder aufgerufen werden"
+	IdResourceStringsProtocols_RSHTTPSSPICompleteNeeded,	L"Die Funktion wurde erfolgreich ausgef\x00fchrt, aber CompleteToken muss aufgerufen werden"
 	IdResourceStringsCore_RSReplyCodeAlreadyExists,	L"Antwortcode bereits vorhanden: %s"
-	IdResourceStringsCore_RSCannotUseNonSocketIOHandler,	L"Ein Nicht-Socket-IOHandler kann nicht verwendet werden"
 	IdResourceStringsProtocols_RSIOHandlerPropInvalid,	L"Wert f\x00fcr IOHandler ist ung\x00fcltig"
 	IdResourceStringsProtocols_RSFIPSAlgorithmNotAllowed,	L"Algorithmus %s im FIPS-Modus nicht zul\x00e4ssig"
 	IdResourceStringsProtocols_RSMIMEExtensionEmpty,	L"Erweiterung ist leer"
@@ -572,8 +566,9 @@ BEGIN
 	IdResourceStringsProtocols_RSHTTPSSPISuccess,	L"Erfolgreicher API-Aufruf"
 	IdResourceStringsProtocols_RSHTTPSSPINotEnoughMem,	L"F\x00fcr diese Anforderung steht nicht gen\x00fcgend Speicher zur Verf\x00fcgung"
 	IdResourceStringsProtocols_RSHTTPSSPIInvalidHandle,	L"Das angegebene Handle ist ung\x00fcltig"
+	IdResourceStringsProtocols_RSHTTPSSPIFuncNotSupported,	L"Die angeforderte Funktion wird nicht unterst\x00fctzt"
+	IdResourceStringsProtocols_RSHTTPSSPIUnknownTarget,	L"Das angegebene Ziel ist unbekannt oder nicht erreichbar"
 	IdResourceStringsCore_RSReadLnWaitMaxAttemptsExceeded,	L"Max. Zeilenleseversuche \x00fcberschritten."
-	IdResourceStringsCore_RSAcceptTimeout,	L"Zeit\x00fcberschreitung bei der Annahme."
 	IdResourceStringsCore_RSReadLnMaxLineLengthExceeded,	L"Max. Zeilenl\x00e4nge \x00fcberschritten."
 	IdResourceStringsCore_RSRequiresLargeStream,	L"Setzen Sie LargeStream auf True, um Streams, die gr\x00f6\x00dfer als 2 GB sind, zu senden"
 	IdResourceStringsCore_RSDataTooLarge,	L"Daten sind f\x00fcr den Stream zu gro\x00df"
@@ -588,6 +583,7 @@ BEGIN
 	IdResourceStringsCore_RSBufferInvalidStartPos,	L"Pufferstartposition ist ung\x00fcltig."
 	IdResourceStringsCore_RSIOHandlerCannotChange,	L"Verbundener IOHandler kann nicht ge\x00e4ndert werden."
 	IdResourceStringsCore_RSIOHandlerTypeNotInstalled,	L"Kein IOHandler des Typs %s installiert."
+	IdResourceStringsCore_RSReplyInvalidCode,	L"Antwortcode ist ung\x00fcltig: %s"
 	IdResourceStringsCore_RSSocksServerGeneralError,	L"Allgemeiner SOCKS-Server-Fehler."
 	IdResourceStringsCore_RSSocksServerPermissionError,	L"Verbindung von Regelmenge nicht zugelassen."
 	IdResourceStringsCore_RSSocksServerNetUnreachableError,	L"Netzwerk nicht erreichbar."

@@ -16,11 +16,10 @@ type
   end;
 
   TTilkatData = class(TDataModule)
-    cliTilkal: TIdTCPClient;
     HTTP: TIdHTTP;
-    IdSimpleServer1: TIdSimpleServer;
     IdSSLIOHandlerSocketOpenSSL1: TIdSSLIOHandlerSocketOpenSSL;
     procedure Post();
+    procedure TestPost();
     procedure srvTilkalExecute(AContext: TIdContext);
     procedure srvTilkalConnect(AContext: TIdContext);
     procedure srvTilkalStatus(ASender: TObject; const AStatus: TIdStatus; const AStatusText: string);
@@ -59,6 +58,36 @@ begin
   s := AStatusText;
 end;
 
+procedure TTilkatData.TestPost;
+var
+  RequestBody: TStringStream;
+  ResponseBody: string;
+begin
+  HTTP.Request.Accept := 'application/json';
+  HTTP.Request.ContentType := 'application/json';
+  RequestBody := TStringStream.Create('{"日本語":42}', TEncoding.UTF8);
+  try
+    try
+      ResponseBody := HTTP.Post('https://httpbin.org/post', RequestBody);
+      WriteLn(ResponseBody);
+      WriteLn(HTTP.ResponseText);
+    except
+      on E: EIdHTTPProtocolException do
+      begin
+        WriteLn(E.Message);
+        WriteLn(E.ErrorMessage);
+      end;
+      on E: Exception do
+      begin
+        WriteLn(E.Message);
+      end;
+    end;
+    ReadLn;
+  finally
+    RequestBody.Free;
+  end;
+end;
+
 procedure TTilkatData.cliTilkalStatus(ASender: TObject; const AStatus: TIdStatus; const AStatusText: string);
 var
   s: string;
@@ -77,20 +106,21 @@ var
   RequestBody: TStringStream;
   ResponseBody: string;
 begin
-//  PageProducer1.
-//http://localhost:55000/(S(vr4t42kcy4at1yofnstpnyvb))/default.aspx
   HTTP.Request.Accept := 'application/json';
   HTTP.Request.ContentType := 'application/json';
-  RequestBody := TStringStream.Create('{"日本語":42}', TEncoding.UTF8);
+//  RequestBody := TStringStream.Create('{"日本語":42}', TEncoding.UTF8);
+  RequestBody := TStringStream.Create('https://intertek.test.tilkal.net', TEncoding.UTF8);
   try
     try
-      ResponseBody := HTTP.Post('https://httpbin.org/post', RequestBody);
-      WriteLn(HTTP.ResponseText);
+      ResponseBody := HTTP.Post('https://intertek.test.tilkal.net/api/documents', RequestBody);
+      WriteLn(ResponseBody);
+      WriteLn('');
       WriteLn(HTTP.ResponseText);
     except
       on E: EIdHTTPProtocolException do
       begin
         WriteLn(E.Message);
+        WriteLn('');
         WriteLn(E.ErrorMessage);
       end;
       on E: Exception do
@@ -100,6 +130,7 @@ begin
     end;
   finally
     RequestBody.Free;
+    ReadLn;
   end;
 end;
 
@@ -140,9 +171,6 @@ begin
       end;
     end;
   finally
-    if cliTilkal.Connected
-    then cliTilkal.Disconnect;
-
 
   end;
 end;
