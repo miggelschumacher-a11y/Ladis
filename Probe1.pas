@@ -218,6 +218,8 @@ type
     // MS 16.11.2017 Beginn (PB-Abschluss per Scanner)
     procedure StartPbeingabe(var st: string; aStapelAbschlussPB: TStapelAbschlussPB = nil);
     procedure PB_Abschluss(aPI_Liste : TStrings; aStapelAbschlussPB: TStapelAbschlussPB);
+  private
+    function GetPIPA_Bemerkung(const aPI: string; aPA: integer):string;
   public
     { Public-Deklarationen }
     NetJobNr : byte;  // eine Unique-Variable zur internen Unterscheidung
@@ -228,7 +230,7 @@ implementation
 
 uses Druck1, Funktion, Film, Combo, InfoText, Probe6, Probe2a,dPerformanceInfo,
      Kunden2, Kunden3, ProbVor1, Auswert, LegFrage,uStapelVerarbeitung,uProbe,
-     Match, AusFrage, GridAusw, GridEin, MVz, uEvalDB, uKunde, uProbeConst, JclStrings, uPbVersandForm, uException, uLaborDatum;
+     Match, AusFrage, GridAusw, GridEin, MVz, uEvalDB, uKunde, uProbeConst, JclStrings, uPbVersandForm, uException, uLaborDatum, uProbeManager;
 
 {$R *.DFM}
 
@@ -2810,6 +2812,12 @@ begin
   Prg.Init(2);
 end;
 
+
+function TProbeAuswahl.GetPIPA_Bemerkung(const aPI: string; aPA: integer):string;
+begin
+  result := TProbeManager.StaticGetPIPA_Bemerkung(aPI,aPA);
+end;
+
 procedure TProbeAuswahl.Pruefauftragdrucken1Click(Sender: TObject);
 var i,j,sn,KuNr : integer;
     st : string;
@@ -2818,6 +2826,7 @@ var i,j,sn,KuNr : integer;
     Stl : TStringlist;
     FaSatz : FaktuType;
     Drucker : TDru;
+    mEvalData: TEvalData;
     procedure CheckEintrag(alles:boolean);
     var i,LastPaNr,KuNrTemp : integer;
         ok : boolean;
@@ -2982,31 +2991,60 @@ begin
 
   Stl.Sort;
   j:=0;
-  for i:=0 to Stl.Count-1 do
-   if ValNr(Stl[i])>0
-   then
-    begin
-      sn:=FaktuVz.ReadInt(ValNr(Stl[i]));
-      if sn>0
-        then
-          begin
-            fSeek(fFaktu,sn);
-            fRead(fFaktu,FaSatz);
-            if (FaSatz.FaktuDat=0) or (KuNr=0) // direkte oder allgemeine Anwahl
-              then
-                begin
-                  if KuNr=0 then KuNr:=FaSatz.KuNr;
-                  Data.PIDat:=FaSatz.PiDat;
-                  Data.KundenNummer0:=KuNr;
-                  sn:=Drucker.PrintPagenr;
-                  if FaSatz.FaktuDat>0
-                    then DruckeProbenPruefauftrag(FaSatz.PaNr,KuNr,2,Data.PiDat,Drucker)   // nur alte
-                    else DruckeProbenPruefauftrag(FaSatz.PaNr,KuNr,3,Data.PiDat,Drucker);  // auch neue hinzufügen
-                  if sn<>Drucker.PrintPagenr
-                    then j:=j+1;   // nur zählen, falls gedruckt
-                end;
-          end;
-    end;
+  mEvalData:= TEvalData.Create;
+  try
+    for i:=0 to Stl.Count-1 do
+     if ValNr(Stl[i])>0
+     then
+      begin
+        sn:=FaktuVz.ReadInt(ValNr(Stl[i]));
+        if sn>0
+          then
+            begin
+              fSeek(fFaktu,sn);
+              fRead(fFaktu,FaSatz);
+              if (FaSatz.FaktuDat=0) or (KuNr=0) // direkte oder allgemeine Anwahl
+                then
+                  begin
+                    if KuNr=0 then KuNr:=FaSatz.KuNr;
+                    Data.PIDat:=FaSatz.PiDat;
+                    Data.KundenNummer0:=KuNr;
+                    sn:=Drucker.PrintPagenr;
+                    if FaSatz.FaktuDat>0
+                      then DruckeProbenPruefauftrag(FaSatz.PaNr,
+                                                    KuNr,
+                                                    2,
+                                                    Data.PiDat,
+                                                    Drucker,
+                                                    nil,// TDoPA_BemerkungPrc
+                                                    GetPIPA_Bemerkung,
+                                                    nil, // TSaveProbenAnalysenListe
+                                                    nil, // TProbenAnalysenListe
+                                                    nil // THoleProbenAnalysePA_BemerkungDB
+                                                    )   // nur alte
+                      else DruckeProbenPruefauftrag(FaSatz.PaNr,
+                                                    KuNr,
+                                                    3,
+                                                    Data.PiDat,
+                                                    Drucker,
+                                                    nil,// TDoPA_BemerkungPrc
+                                                    GetPIPA_Bemerkung,
+                                                    nil, // TSaveProbenAnalysenListe
+                                                    nil, // TProbenAnalysenListe
+                                                    nil // THoleProbenAnalysePA_BemerkungDB
+                                                    );  // auch neue hinzufügen
+                    if sn<>Drucker.PrintPagenr
+                      then j:=j+1;   // nur zählen, falls gedruckt
+                  end;
+            end;
+      end;
+
+     if (mEvalData.PA_ProbenAnalyseListe.Count > 0)
+     then SendMessage(Application.MainFormHandle, cOnEvalDB_Call, Integer(mEvalData), 0);
+  finally
+    mEvalData.Free;
+  end;
+
   if (j>0) and (Sender=FaktuPruefauftraege1)
     then
       begin

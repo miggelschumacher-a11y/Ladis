@@ -2,7 +2,7 @@ unit uProbeManager;
 
 interface
 
-uses uLadisDB, uProbe, JvDataSource, uPruefsatz, uKunde, uAnalyse, Classes,dProbe, dSyncDB,Typen, uProtokoll,uAnalyseDB,
+uses uLadisDB, uProbe, JvDataSource, uPruefsatz, uKunde, uAnalyse, Classes,dProbe, dSyncDB,Typen, uProtokoll,uAnalyseDB, uHoneytrace,
      uFehlerForm, uFehler, JvDBUltimGrid, Vcl.DBGrids, uException, uLadisProgressForm, uProbenAnalysePA, uProbenAnalyse, uKundeEx ;
 
 type
@@ -58,6 +58,7 @@ type
       fFaktuProtokoll: TProtokoll;
       fKundeEx: TKundeEx;
       fAnalyseDB: TAnalyseDB;
+      fPruefAuftragDruckPI: string;
     procedure SetAbbruch(Value: Boolean);
     procedure PruefsatzToMemTable(aPruefsatz: TPruefsatz; aRefToProbe: Integer = 0);
     procedure LadeEinenPruefauftragPrim(const aPI: string; aUlfd: Integer);
@@ -66,6 +67,7 @@ type
     function GetProtokollOrdner: string;
     procedure AddProtokoll(const aText: string; aAllowDups: Boolean = false);
     procedure DoLadisPruefsatzDuplikatePrim(aPruefsatzListe: TPruefsatzListe; aDoLadisPruefsatzDuplikateFn: TLadisPruefsatzDuplikateFn; aTraceAction: Boolean; aSuchListeMin: Integer);
+    procedure FuellleProbenAnalysePrim(aPI: int64; aULfd, aPA: integer; aHoneytrace: Boolean; const aPI_PA_Bemerkung: string; const aPB_Nr: int64; const aPB_Version, aAngelegtVon, aHoneytraceID, aHoneytraceJsonName, aPB_PDF_Name: string; aProbenAnalyse: TProbenAnalyse);
   public
     type
       TPaPruefStatus = TPaPruefStatusPrim;
@@ -79,7 +81,9 @@ type
     procedure DoRepair(aAbDatum: TDateTime; aTraceAction, aNurInfo: Boolean);
     class procedure StaticDoRepair(aAbDatum: TDateTime = 0); static;
     procedure LadeProben(aJahr: Integer; aDatasource: TJvDataSource);
-    procedure LadeProbenAnalysen(aPI: int64);
+    procedure FuelleProbenAnalyseByDB(aPI: int64; aULfd: integer; aProbenAnalyse: TProbenAnalyse; aHoneytraceFields: array of THoneytraceFields);
+    function HoleProbenAnalysePA_BemerkungDB(aPI: int64; aULfd: integer): string;
+    procedure LadeProbenAnalysen(aPI: int64; aHoneytraceFields: array of THoneytraceFields; aHoneytraceStatus: array of THoneytraceActive);
     procedure LadePruef(aVonDatum, aBisDatum: TDateTime; aNurLaufende: Boolean; aAbbruchFn: TNotifyEvent);
     procedure SortPruefDataset(const aIndexFieldName: string);
     procedure DoAbbruch(aObject: TObject);
@@ -102,14 +106,11 @@ type
     procedure DelPruefsatz(aPruefsatz: TPruefsatz; aLadisActionContext: TLadisActionContext);
     procedure SaveProtokoll;
     procedure RepairProben(aNurPruefen: Boolean);
-    procedure DoProbenAnalysenPA(aPA_ProbenanalysenListe, aPA_DelProbenanalysenListe, aPA_RueckstellListe: TProbenAnalysePA_Liste; aAnwenderNr: Integer);
-    procedure DoKundePA(aSafePA_ID, aKundeNr, aPaNr: Integer; aPA_ProbenanalysenListe: TProbenAnalysePA_Liste; aAnwenderNr: Integer; aSorted: Boolean = true);
+    procedure DoProbenAnalysenPA(aPA_ProbenanalysenListe: TProbenAnalysePA_Liste; aAnwenderNr: Integer);
     procedure CopyPA_DB_ID(aQuellPA_ProbenanalysenListe, aZielPA_ProbenanalysenListe: TProbenAnalysePA_Liste);
     procedure SetPA_DB_ID(aPA_ProbenanalysenListe: TProbenAnalysePA_Liste); overload;
     procedure SetPA_DB_ID(aPA_ProbenanalysenListe: TProbenAnalysePA_Liste; aPI: int64; aSorted: Boolean = true); overload;
     function IstGenehmigt(aPI: int64; aUlfd: Integer; const aPB: string): Boolean;
-    //1 PA-Liste aus DB füllen
-    function FuellePA(aPA_ProbenanalysenListe: TProbenAnalysePA_Liste; const aPI: string): Boolean;
     procedure DoPA_Nachtragen;
     class procedure StaticDoPA_Nachtragen; static;
     {{
@@ -131,12 +132,20 @@ type
     }
     class procedure StaticLadePIausLadis(aVonPI, aBisPI: int64; aEmptyDatasets, aUpdateMode, aMitProtokoll: Boolean); static;
     function PAaendern(aNeuPA: Integer; aInfo: TStringList; aPI: int64; aULfd: TStringList): Boolean;
-    procedure InitHoneytrace(aProbenAnalyseListe: TProbenAnalysenListe; aKundeNr: Integer; aPI: int64); overload;
-    procedure InitHoneytraceFromDB(aProbenAnalyseListe: TProbenAnalysenListe; aKundeNr: Integer; aPI: int64);
-    procedure InitHoneytraceFromListe(aProbenAnalyseListe, aQuellProbenAnalyseListe: TProbenAnalysenListe; aPI: int64);
-    function isHoneytrace(aPI: int64; aUlfd, aKundeNr, aAnalyseNr: Integer; out aNeuerSatz: Boolean): Boolean;
-    function CheckHoneytrace(aPI: int64; aUlfd, aKundeNr, aAnalyseNr: Integer): Boolean;
-    procedure SpeicherHoneytrace(aProbenAnalyseListe: TProbenAnalysenListe);
+    procedure InitProbenAnalyse(aProbenAnalyseListe: TProbenAnalysenListe; aKundeNr: Integer; aPI: int64); overload;
+    procedure InitFromDB(aProbenAnalyseListe: TProbenAnalysenListe; aKundeNr: Integer; aPI: int64);
+    procedure InitFromListe(aProbenAnalyseListe, aQuellProbenAnalyseListe: TProbenAnalysenListe; aPI: int64);
+    function isHoneytrace(aPI: int64; aUlfd, aKundeNr, aAnalyseNr, aPA: Integer; const aPA_Bemerkung, aPB_Nr, aPB_PDF_Name, aHoneytraceJsonName, aHoneytraceID: string; out aNeuerSatz: Boolean): Boolean;
+    function CheckHoneytrace(aPI: int64; aUlfd, aKundeNr, aAnalyseNr, aPA: Integer; const aPA_Bemerkung, aPB_Nr, aPB_PDF_Name, aHoneytraceID, aHoneytraceJsonName: string): Boolean;
+    procedure SpeicherProbenAnalyse(aProbenAnalyseListe: TProbenAnalysenListe);
+    {{
+    Hole PI_PA_Bemerkung aus Tabelle ProbenAnalyse
+    }
+    function GetPIPA_Bemerkung(const aPI: string; aPA: Integer): string;
+    {{
+    Hole PI_PA_Bemerkung aus Tabelle ProbenAnalyse
+    }
+    class function StaticGetPIPA_Bemerkung(const aPI: string; aPA: Integer): string; static;
     property LadisDB: TLadisDB read fLadisDB;
     property ProbenListe: TProbenListe read fProbenListe;
     property PruefsatzListe: TPruefsatzListe read fPruefsatzListe;
@@ -151,6 +160,7 @@ type
     property ProbeData: TProbeData read fProbeData;
     property KundeEx: TKundeEx read fKundeEx write fKundeEx;
     property AnalyseDB: TAnalyseDB read fAnalyseDB write fAnalyseDB;
+    property PruefAuftragDruckPI: string read fPruefAuftragDruckPI write fPruefAuftragDruckPI;
   end;
 
 implementation
@@ -163,7 +173,7 @@ uses Forms, Windows, SysUtils, JclStrings, uNummernliste, Sonstig, Calls,Inifile
   ************************************************************************************************************************************************************************************************************************************************** TProbeManager ***************************************************************************************************************************************************************************************************************************************************
 }
 {
-************************************************************************************************************************************************************************************************************************************************ TProbeManagerInfo *************************************************************************************************************************************************************************************************************************************************
+********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TProbeManagerInfo ***********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
 procedure TProbeManagerInfo.Init(aGrid: TJvDBUltimGrid);
 var
@@ -192,7 +202,7 @@ begin
 end;
 
 {
-************************************************************************************************************************************************************************************************************************************************** TProbeManager ***************************************************************************************************************************************************************************************************************************************************
+************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************ TProbeManager *************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
 constructor TProbeManager.Create;
 var
@@ -428,7 +438,7 @@ begin
   end;
 end;
 
-function TProbeManager.CheckHoneytrace(aPI: int64; aUlfd, aKundeNr, aAnalyseNr: Integer): Boolean;
+function TProbeManager.CheckHoneytrace(aPI: int64; aUlfd, aKundeNr, aAnalyseNr, aPA: Integer; const aPA_Bemerkung, aPB_Nr, aPB_PDF_Name, aHoneytraceID, aHoneytraceJsonName: string): Boolean;
 var
   mNeuerSatzDummy: Boolean;
 begin
@@ -436,6 +446,12 @@ begin
                          aUlfd,
                          aKundeNr,
                          aAnalyseNr,
+                         aPA,
+                         aPA_Bemerkung,
+                         aPB_Nr,
+                         aPB_PDF_Name,
+                         aHoneytraceJsonName,
+                         aHoneytraceID,
                          mNeuerSatzDummy
                          );
 end;
@@ -590,106 +606,6 @@ procedure TProbeManager.DoAbbruch(aObject: TObject);
 begin
   if LadisJaNein('Abbrechen?')
   then Abbruch := true;
-end;
-
-procedure TProbeManager.DoKundePA(aSafePA_ID, aKundeNr, aPaNr: Integer; aPA_ProbenanalysenListe: TProbenAnalysePA_Liste; aAnwenderNr: Integer; aSorted: Boolean = true);
-var
-  i,mSafePA_ID,
-  mSafePAPIAnalyse_ID, mAnalyseNr : integer;
-  mPaKundeListe: TProbenAnalysePA_Liste;
-  mProbenAnalysePtr : IProbenAnalysePA;
-  //----
-  procedure SetDB_ID(aProbenAnalyse: IProbenAnalysePA; aDB_ID: integer);
-  var
-    mSuchIndex: integer;
-  begin
-    mSuchIndex := aPA_ProbenanalysenListe.IndexOf(mPaKundeListe[i]);
-    if(mSuchIndex > -1)
-    then aPA_ProbenanalysenListe[mSuchIndex].ID := aDB_ID;
-  end;
-  //----
-begin
-  mPaKundeListe:= TProbenAnalysePA_Liste.Create;
-  try
-    if not aSorted
-    then aPA_ProbenanalysenListe.Sort_PA_KundeNr;
-
-    aPA_ProbenanalysenListe.FindPK(aPaNr,
-                                   aKundeNr,
-                                   mPaKundeListe,
-                                   true // ist schon sortiert -> Sort_PA_PI_KundeNr_AnalyseNr
-                                   );
-
-    // Lade Daten mit der PA-Nr und der Kunden-Nr
-    if ((mPaKundeListe.Count > 0)
-    and fProbeData.LadePA_PK(TProbenAnalysePA(mPaKundeListe.First).AltPA,aKundeNr))
-    then begin
-      // Es gibt schon einen Eintrag mit der PaNr und der KundenNr
-      if((mPaKundeListe.Count > 0)
-      and(aPaNr <> IProbenAnalysePA(mPaKundeListe.First).AltPA))
-      then begin
-        if(aPaNr <= 0)
-        then begin
-          fProbeData.LoeschePA_ID(fProbeData.qrPA_Master.FieldByName('SafePA_ID').AsInteger);
-          exit;
-        end
-        else
-          // PA-Versions-Nr im Master setzen
-          fProbeData.SetVersionsNrPA(fProbeData.qrPA_Master.FieldByName('SafePA_ID').AsInteger,
-                                     fProbeData.qrPA_Master.FieldByName('PAVersion').AsInteger + 1,
-                                     aPaNr);
-      end;//if
-
-      // Jetzt die Details laden
-      fProbeData.LadePA_Detail_SafePA_ID(fProbeData.qrPA_Master.FieldByName('SafePA_ID').AsInteger);
-      //Prüfen, ob die Elemente aus aPA_ProbenanalysenListe in den Detail-Daten aus der DB vorhanden sind
-      for I := 0 to mPaKundeListe.Count - 1
-      do begin
-        mProbenAnalysePtr := IProbenAnalysePA(mPaKundeListe[i]);
-        TryStrToInt(mProbenAnalysePtr.Analyse, mAnalyseNr);
-        // Prüfen, ob es einen DB-Eintrag mit der PI, der Ulfd und der Analysen-Nr gibt.
-        if (not fProbeData.qrPA_Detail.Locate('PINr;Ulfd;Analyseart',
-                                              VarArrayOf([IntToStr(mProbenAnalysePtr.PI),
-                                                          mProbenAnalysePtr.ULfd,
-                                                          mAnalyseNr]), []))
-        then begin
-          // Es gibt keinen DB-Eintrag mit der PI, der Ulfd und der Analysen-Nr.
-          mSafePAPIAnalyse_ID := fProbeData.SpeicherPA_PI_Analyse( fProbeData.qrPA_Master.FieldByName('SafePA_ID').AsInteger,
-                                                                   IntToStr(mProbenAnalysePtr.PI),
-                                                                   mProbenAnalysePtr.PA_Bemerkung,
-                                                                   mProbenAnalysePtr.ULfd,
-                                                                   mAnalyseNr);
-          SetDB_ID(IProbenAnalysePA(mPaKundeListe[i]), mSafePAPIAnalyse_ID);
-        end
-        else SetDB_ID(IProbenAnalysePA(mPaKundeListe[i]), fProbeData.qrPA_Detail.FieldByName('SafePAPIAnalyse_ID').AsInteger);
-      end;//for
-    end else if(aPaNr > 0)
-    then begin
-      // Es gibt keinen Eintrag mit der PaNr
-      mProbenAnalysePtr := IProbenAnalysePA(mPaKundeListe.First);
-      mSafePA_ID := fProbeData.SpeicherPA(aPaNr,
-                                          0, //aPA_Version,
-                                          aKundeNr,
-                                          Now, // aCreatedOn
-                                          1, // aIsActive
-                                          0, // aRechnungsnummer
-                                          aAnwenderNr, // aCreatedByID: Integer;
-                                          mProbenAnalysePtr.PA_Bemerkung);
-      for I := 0 to mPaKundeListe.Count - 1
-      do begin
-        mProbenAnalysePtr := IProbenAnalysePA(mPaKundeListe[i]);
-        TryStrToInt(mProbenAnalysePtr.Analyse, mAnalyseNr);
-        mSafePAPIAnalyse_ID := fProbeData.SpeicherPA_PI_Analyse(mSafePA_ID,
-                                                                IntToStr(mProbenAnalysePtr.PI),
-                                                                mProbenAnalysePtr.PA_Bemerkung,
-                                                                mProbenAnalysePtr.ULfd,
-                                                                mAnalyseNr);
-        SetDB_ID(IProbenAnalysePA(mPaKundeListe[i]), mSafePAPIAnalyse_ID);
-      end;//for
-    end;//if
-  finally
-    mPaKundeListe.Free;
-  end;
 end;
 
 procedure TProbeManager.DoLadisProbenDuplikate(aAbDatum: TDateTime; aDoLadisProbenDuplikateFn: TLadisProbeDuplikateFn; aDoLadisProbenNullPiFn: TLadisProbeNullPiFn; aTraceAction, aNurInfo: Boolean);
@@ -942,156 +858,195 @@ begin
   mPA_NachtragenForm.ShowModal;
 end;
 
-procedure TProbeManager.DoProbenAnalysenPA(aPA_ProbenanalysenListe, aPA_DelProbenanalysenListe, aPA_RueckstellListe: TProbenAnalysePA_Liste; aAnwenderNr: Integer);
+procedure TProbeManager.DoProbenAnalysenPA(aPA_ProbenanalysenListe: TProbenAnalysePA_Liste; aAnwenderNr: Integer);
 const
   cNichtAktiv = 0;
   cAktiv = 1;
 var
-  I: Integer;
+  mMasterID,I: Integer;
+  mCmpPI: int64;
+  mDruckPI: int64;
+  mProbenAnalysePA: TProbenAnalysePA;
   mProbenAnalysePA_Ptr: TProbenAnalysePA;
   mPaNr,mAnalyseNr: integer;
-  mPiNr: string;
-  mPaListe: TStringlist;
+  mPA_Bemerkung,mPiNr: string;
+  mPA_FindList: TProbenAnalysenListe;
+  mExtraPA_List: TProbenAnalysenListe;
+  mPA_Liste: TStringList;
+  mMasterID_Liste: TStringList;
+  mPA_Version: integer;
+  j: Integer;
+  mNeu: Boolean;
 begin
-{ TODO : TProbeManager.DoProbenAnalysenPA }
-  mPaListe:= TStringlist.Create;
-  try
-    mPaListe.Sorted := true;
-    mPaListe.Duplicates := TDuplicates.dupIgnore;
-    // Alle Datensätze aus aPA_DelProbenanalysenListe in der DB löschen.
-    aPA_ProbenanalysenListe.Sort_PA_KundeNr;
-    for i := 0 to aPA_DelProbenanalysenListe.Count-1
-    do begin
-      mProbenAnalysePA_Ptr := TProbenAnalysePA(aPA_DelProbenanalysenListe[i]);
-      TryStrToInt(mProbenAnalysePA_Ptr.Analyse,mAnalyseNr);
-      // Einträge mit der PA und der Kundennummer aus DB-Detail-Tabelle löschen
-      fProbeData.Loesche_PKPAU(mProbenAnalysePA_Ptr.PA,
-                               mProbenAnalysePA_Ptr.KundeNr,
-                               mAnalyseNr,
-                               mProbenAnalysePA_Ptr.ULfd,
-                               IntToStr(mProbenAnalysePA_Ptr.PI));
-      // Den Datensatz, der gerade gelöscht wurde, auch aus aPA_ProbenanalysenListe löschen.
-      aPA_ProbenanalysenListe.Remove(IProbenAnalyse(mProbenAnalysePA_Ptr));
-    end;//for
-
-    if(aPA_ProbenanalysenListe.Count > 0)
-    then mPiNr := IntToStr(aPA_ProbenanalysenListe.First.PI);
-
-    // Jetzt alle (übriggebliebenen) Einträge aus aPA_ProbenanalysenListe abarbeiten.
-    for I := 0 to aPA_ProbenanalysenListe.Count - 1
-    do begin
-      mProbenAnalysePA_Ptr := TProbenAnalysePA(aPA_ProbenanalysenListe[i]);
-
-      // Die PA-Nr ist in Ladis geändert worden
-      if((mProbenAnalysePA_Ptr.PA <> mProbenAnalysePA_Ptr.AltPA)
-      and(mProbenAnalysePA_Ptr.SafePA_ID > 0))
-      then fProbeData.SetPA_Active(cNichtAktiv, mProbenAnalysePA_Ptr.SafePA_ID);
-
-//      and(mProbenAnalysePA_Ptr.PA <> mProbenAnalysePA_Ptr.AltPA))
-//      then
-//      if not fProbeData.LadePA_PK(mProbenAnalysePA_Ptr.PA,
-//                                  mProbenAnalysePA_Ptr.KundeNr)
-
-
-      if(mProbenAnalysePA_Ptr.PA <= 0)
-      then Continue;
-
-      // Gibt es schon Einträge in der Master-Tabelle?
-      if not fProbeData.LadePA_PK(mProbenAnalysePA_Ptr.PA,
-                                  mProbenAnalysePA_Ptr.KundeNr)
-      then begin
-        // Es gibt noch keinen Eintrag mit der PA-Nr und der Kunden-Nr in der Master-Tabelle
-        // Neuen Eintrag in der Master-Tabelle erzeugen
-        mProbenAnalysePA_Ptr.SafePA_ID := fProbeData.SpeicherPA( mProbenAnalysePA_Ptr.PA,
-                                                                 0, //aPA_Version,
-                                                                 mProbenAnalysePA_Ptr.KundeNr,
-                                                                 Now, // aCreatedOn
-                                                                 1, // aIsActive
-                                                                 mProbenAnalysePA_Ptr.RechnungNr,
-                                                                 aAnwenderNr, // aCreatedByID: Integer;
-                                                                 mProbenAnalysePA_Ptr.PA_Bemerkung);
-
-//        if(mProbenAnalysePA_Ptr.SafePA_ID <= 0)
-//        then raise ELadisException.Create('mProbenAnalysePA_Ptr.SafePA_ID <= 0');
-      end
-      else begin
-        mProbenAnalysePA_Ptr.SafePA_ID := fProbeData.qrPA_Master.FieldByName('SafePA_ID').AsInteger;
-
-        if(mProbenAnalysePA_Ptr.SafePA_ID > 0)
-        then fProbeData.SetPA_Active(cAktiv, mProbenAnalysePA_Ptr.SafePA_ID);
-
-        fProbeData.SetPA_Bemerkung(mProbenAnalysePA_Ptr.PA_Bemerkung,
-                                    mProbenAnalysePA_Ptr.SafePA_ID);
-      end;//if
-    end;//for
-
-    // Jetzt weiter mit den Details
-    for I := 0 to aPA_ProbenanalysenListe.Count - 1
-    do begin
-      mProbenAnalysePA_Ptr := TProbenAnalysePA(aPA_ProbenanalysenListe[i]);
-
-      if((mProbenAnalysePA_Ptr.PA <= 0)
-      // Ist evtl nicht gesetzt. Siehe weiter oben
-      or (mProbenAnalysePA_Ptr.SafePA_ID <= 0))
-      then Continue;
-
-//      fProbeData.LadePA_Detail_PI(IntToStr(mProbenAnalysePA_Ptr.PI));
-      fProbeData.LadePA_MD_PaNr(mProbenAnalysePA_Ptr.PA);
-      TryStrToInt(mProbenAnalysePA_Ptr.Analyse, mAnalyseNr);
-
-      if(not fProbeData.qrPA_MD.Locate('PiNr;Ulfd;isActive',
-                                       VarArrayOf([mProbenAnalysePA_Ptr.PI,
-                                                   mProbenAnalysePA_Ptr.ULfd,
-                                                   cAktiv]),
-                                       []))
-      then begin
-        mProbenAnalysePA_Ptr.SafePAPIAnalyse_ID := fProbeData.SpeicherPA_PI_Analyse(mProbenAnalysePA_Ptr.SafePA_ID,
-                                                                                    IntToStr(mProbenAnalysePA_Ptr.PI),
-                                                                                    mProbenAnalysePA_Ptr.PIPABemerkung,
-                                                                                    mProbenAnalysePA_Ptr.ULfd,
-                                                                                    mAnalyseNr);
-      end
-      else begin
-        mProbenAnalysePA_Ptr.SafePA_ID := fProbeData.qrPA_MD.FieldByName('SafePA_ID').AsInteger;
-
-        // Es gibt schon einen Eintrag in der Detail-Tabelle
-        // Hat sich die PI-Nr geändert?
-        if(fProbeData.qrPA_MD.FieldByName('PiNr').AsLargeInt <> mProbenAnalysePA_Ptr.PI)
-        then fProbeData.SetPA_PI(IntToStr(mProbenAnalysePA_Ptr.PI), mProbenAnalysePA_Ptr.SafePAPIAnalyse_ID);
-
-        // Hat sich die PIPA_Bemerkung geändert?
-        if(fProbeData.qrPA_MD.FieldByName('PIPABemerkung').AsString <> mProbenAnalysePA_Ptr.PIPABemerkung)
-        then fProbeData.SetPA_PIPABemerkung(mProbenAnalysePA_Ptr.PIPABemerkung, mProbenAnalysePA_Ptr.SafePAPIAnalyse_ID);
-
-        // Hat sich die Ulfd geändert?
-        if(fProbeData.qrPA_MD.FieldByName('Ulfd').AsInteger <> mProbenAnalysePA_Ptr.ULfd)
-        then fProbeData.SetPA_Ulfd(mProbenAnalysePA_Ptr.ULfd, mProbenAnalysePA_Ptr.SafePAPIAnalyse_ID);
-
-        // Hat sich die Analysen geändert?
-        if(fProbeData.qrPA_MD.FieldByName('AnalyseArt').AsInteger <> mAnalyseNr)
-        then fProbeData.SetPA_AnalyseArt(mAnalyseNr, mProbenAnalysePA_Ptr.SafePAPIAnalyse_ID);
-      end;//if
-    end;//for
-
-    if(Trim(mPiNr) <> '')
-    then FuellePA(aPA_ProbenanalysenListe,mPiNr);
-
-    for I := 0 to aPA_ProbenanalysenListe.Count - 1
-    do mPaListe.Add(IntToStr(aPA_ProbenanalysenListe[i].PA));
-
-    SendMessage(MsgWin, cPA_ProbenAnalysen, Integer(aPA_ProbenanalysenListe),0);
-    Application.ProcessMessages;
-
-//    for I := 0 to mPaListe.Count - 1
-//    do begin
-//      TryStrToInt(mPaListe[i],mPaNr);
-//
-//      if(mPaNr > 0)
-//      then SetPA_RechnungsNr(mPaNr);
-//    end;//for
-  finally
-    mPaListe.Free;
+  if(aPA_ProbenanalysenListe.Count <= 0)
+  then begin
+    PostMessage(MsgWin,cPA_ProbenAnalysen,0,0);
+    exit;
   end;
+
+  TryStrToInt64(PruefAuftragDruckPI, mDruckPI);
+  mNeu := false;
+  mCmpPI := -1;
+  mMasterID_Liste:= TStringList.Create;
+  mPA_Liste:= TStringList.Create;
+  mPA_FindList := TProbenAnalysenListe.Create();
+  mExtraPA_List := TProbenAnalysenListe.Create();
+  try
+    // PA-Nummern einmal in die Liste aufnehmen.
+    mPA_Liste.Sorted := true;
+    mPA_Liste.Duplicates := TDuplicates.dupIgnore;
+    aPA_ProbenanalysenListe.Sort_PI_PA;
+    for I := 0 to aPA_ProbenanalysenListe.Count - 1
+    do begin
+      if(aPA_ProbenanalysenListe[i].AltPA <> aPA_ProbenanalysenListe[i].PA)
+      then begin
+        mPaNr := aPA_ProbenanalysenListe[i].AltPA;
+        // Gibt es den PA mit der Druck-PI nochmal in der Liste?
+        if not aPA_ProbenanalysenListe.FindPI_PA(mDruckPI,
+                                                 mPaNr,
+                                                 mPA_FindList,
+                                                 true // sorted
+                                                 )
+        then begin
+          // Es gibt den PA mit der Druck-PI NICHT nochmal in der Liste.
+          // Prüfen, ob es den PA in einer anderen PI gibt.
+          fProbeData.LadePA_MD_PA_Status(mPaNr, cAktiv);
+          fProbeData.qrPA_MD.First;
+          while not fProbeData.qrPA_MD.Eof
+          do begin
+            if (fProbeData.qrPA_MD.FieldByName('PiNr').AsLargeInt <> mDruckPI)
+            and (not aPA_ProbenanalysenListe.FindPI_Ulfd(fProbeData.qrPA_MD.FieldByName('PiNr').AsLargeInt,
+                                                         fProbeData.qrPA_MD.FieldByName('Ulfd').AsInteger,
+                                                         mPA_FindList))
+            and (not mExtraPA_List.FindPI_Ulfd(fProbeData.qrPA_MD.FieldByName('PiNr').AsLargeInt,
+                                               fProbeData.qrPA_MD.FieldByName('Ulfd').AsInteger,
+                                               mPA_FindList))
+            then begin
+              // Es gibt den PA noch in einer anderen PI
+              mProbenAnalysePA:= TProbenAnalysePA.Create(mPaNr,
+                                                         fProbeData.qrPA_MD.FieldByName('PiNr').AsLargeInt,
+                                                         fProbeData.qrPA_MD.FieldByName('Ulfd').AsInteger,
+                                                         fProbeData.qrPA_MD.FieldByName('Analyseart').AsInteger,
+                                                         fProbeData.qrPA_MD.FieldByName('Kundennummer').AsInteger
+                                                        );
+              mProbenAnalysePA.PIPABemerkung := fProbeData.qrPA_MD.FieldByName('PIPABemerkung').AsString;
+              mExtraPA_List.Add(mProbenAnalysePA);
+              mPA_Liste.Add(IntToStr(mPaNr));
+            end;//if
+            fProbeData.qrPA_MD.Next;
+          end;//while
+          fProbeData.qrPA_MD.Close;
+          mPA_Liste.Add(IntToStr(mPaNr));
+        end
+        else mPA_Liste.Add(IntToStr(aPA_ProbenanalysenListe[i].PA));
+      end;
+      mPA_Liste.Add(IntToStr(aPA_ProbenanalysenListe[i].PA));
+    end;//for
+
+    aPA_ProbenanalysenListe.AddRange(mExtraPA_List);
+
+    for I := 0 to mPA_Liste.Count - 1
+    do begin
+      mPaNr := StrToInt(mPA_Liste[i]);
+      mMasterID_Liste.Clear;
+      fProbeData.LadePA_MD_PA_Status(mPaNr, cAktiv);
+      fProbeData.qrPA_MD.First;
+      while not fProbeData.qrPA_MD.Eof
+      do begin
+        if (mMasterID_Liste.IndexOf(fProbeData.qrPA_MD.FieldByName('SafePA_ID').AsString) < 0)
+        then begin
+          mMasterID_Liste.Add(fProbeData.qrPA_MD.FieldByName('SafePA_ID').AsString);
+          fProbeData.SetPA_Active(cNichtAktiv,
+                                  fProbeData.qrPA_MD.FieldByName('SafePA_ID').AsInteger);
+        end;//if
+
+        fProbeData.qrPA_MD.Next;
+      end;//while
+    end;//for
+
+    aPA_ProbenanalysenListe.Sort_PA_KundeNr;
+    // Liste mit den PA-Nummern abarbeiten
+    for I := 0 to mPA_Liste.Count - 1
+    do begin
+      mPaNr := StrToInt(mPA_Liste[i]);
+      mPA_FindList.Clear;
+      if aPA_ProbenanalysenListe.FindPA(mPaNr,
+                                        mPA_FindList,
+                                        true // aSorted
+                                        )
+      then begin
+        for j := 0 to mPA_FindList.Count - 1
+        do begin
+          mProbenAnalysePA_Ptr := TProbenAnalysePA(mPA_FindList[j]);
+          if(mCmpPI <> mProbenAnalysePA_Ptr.PI)
+          then begin
+            // Lade alle Daten aus der Tabelle ProbenAnalyse mit der PI -> mProbenAnalysePA_Ptr.PI
+            fProbeData.LadeProbenAnalysePI(mProbenAnalysePA_Ptr.PI,
+                                          [], // Keine PDF- oder Json-Daten laden
+                                          [THoneytraceActive.htaAktiv]
+                                          );
+            fProbeData.LadePA_MD_PI(IntToStr(mProbenAnalysePA_Ptr.PI));
+            mCmpPI  := mProbenAnalysePA_Ptr.PI
+          end;//if
+
+          if fProbeData.qrProbenAnalyse.Locate('PI;PA',
+                                               VarArrayOf([mProbenAnalysePA_Ptr.PI,
+                                                           mProbenAnalysePA_Ptr.PA
+                                                          ]),[])
+          then mPA_Bemerkung := fProbeData.qrProbenAnalyse.FieldByName('PI_PA_Bemerkung').AsString
+          else mPA_Bemerkung := mProbenAnalysePA_Ptr.PIPABemerkung;
+
+          // Erster?
+          if(j = 0)
+          then begin
+            mPA_Version := ProbeData.GetMaxVersion(mPaNr) + 1;
+            // Alle aktiven Datensätze des PAs laden
+            mMasterID := 0;
+
+            if fProbeData.LadePA_PaNr_isActive(mProbenAnalysePA_Ptr.PA,cAktiv)
+            then mMasterID := fProbeData.qrPA_Master.FieldByName('SafePA_ID').AsInteger;
+
+            mNeu := (mMasterID = 0);
+          end;//if
+
+          // Master-Daten für den PA speichern
+          if(mMasterID = 0)
+          or(    (fProbeData.qrPA_Master.FieldByName('PAVersion').AsInteger > 0)
+             and (mPA_Version > fProbeData.qrPA_Master.FieldByName('PAVersion').AsInteger))
+          then mMasterID := fProbeData.SpeicherPA(mProbenAnalysePA_Ptr.PA,
+                                                  mPA_Version,
+                                                  mProbenAnalysePA_Ptr.KundeNr,
+                                                  Now, // aCreatedOn
+                                                  1, // aIsActive
+                                                  mProbenAnalysePA_Ptr.RechnungNr,
+                                                  aAnwenderNr, // aCreatedByID: Integer;
+                                                  mProbenAnalysePA_Ptr.PA_Bemerkung,
+                                                  mMasterID);
+
+          if mNeu
+          then begin
+            TryStrToInt(mProbenAnalysePA_Ptr.Analyse, mAnalyseNr);
+            // Detail anlegen
+            fProbeData.SpeicherPA_PI_Analyse(mMasterID,
+                                             IntToStr(mProbenAnalysePA_Ptr.PI),
+                                             mPA_Bemerkung,
+                                             mProbenAnalysePA_Ptr.ULfd,
+                                             mAnalyseNr);
+          end;//if
+        end;//for
+      end;//if
+    end;//for
+    fProbeData.qrProbenAnalyse.Close;
+    fProbeData.qrPA_Master.Close;
+    fProbeData.qrPA_MD.Close;
+  finally
+    mExtraPA_List.Free;
+    mMasterID_Liste.Free;
+    mPA_Liste.Free;
+    mPA_FindList.Free;
+  end;
+
+  PostMessage(MsgWin,cPA_ProbenAnalysen,0,0);
 end;
 
 procedure TProbeManager.DoRepair(aAbDatum: TDateTime; aTraceAction, aNurInfo: Boolean);
@@ -1292,34 +1247,82 @@ begin
                            ]));
 end;
 
-//1 PA-Liste aus DB füllen
-function TProbeManager.FuellePA(aPA_ProbenanalysenListe: TProbenAnalysePA_Liste; const aPI: string): Boolean;
-var
-  mPI64: int64;
-  i: Integer;
+procedure TProbeManager.FuelleProbenAnalyseByDB(aPI: int64; aULfd: integer; aProbenAnalyse: TProbenAnalyse; aHoneytraceFields: array of THoneytraceFields);
 begin
-  aPA_ProbenanalysenListe.Clear;
-  fProbeData.LadePA_MD_PI_IsActive(aPI,
-                                   1 // isActive
-                                   );
+  if (fProbeData.LadeProbenAnalysePI_Ulfd(aPI,
+                                          aUlfd,
+                                          aHoneytraceFields,
+                                          [THoneytraceActive.htaAktiv]
+                                          ))
+  then begin
+    FuellleProbenAnalysePrim(aPI,
+                             aULfd,
+                             fProbeData.qrProbenAnalyse.FieldByName('PA').AsInteger,
+                             Boolean(fProbeData.qrProbenAnalyse.FieldByName('Honeytrace').AsInteger),
+                             fProbeData.qrProbenAnalyse.FieldByName('PI_PA_Bemerkung').AsString,
+                             TProbenAnalyse.StaticGetPB(fProbeData.qrProbenAnalyse.FieldByName('PB_NR').AsString),
+                             TProbenAnalyse.StaticGetVersion(fProbeData.qrProbenAnalyse.FieldByName('PB_NR').AsString),
+                             fProbeData.qrProbenAnalyse.FieldByName('AngelegtVon').AsString,
+                             fProbeData.qrProbenAnalyse.FieldByName('HoneytraceID').AsString,
+                             fProbeData.qrProbenAnalyse.FieldByName('HoneytraceJsonName').AsString,
+                             fProbeData.qrProbenAnalyse.FieldByName('PB_PDF_Name').AsString,
+                             aProbenAnalyse);
+  end;//if
+end;
 
-  fProbeData.qrPA_MD.First;
-  while not fProbeData.qrPA_MD.Eof
-  do begin
-    i := aPA_ProbenanalysenListe.Add(TProbenAnalysePA.Create(fProbeData.qrPA_MD.FieldByName('PaNr').AsInteger,
-                                                             fProbeData.qrPA_MD.FieldByName('PINr').AsLargeInt,
-                                                             fProbeData.qrPA_MD.FieldByName('Ulfd').AsInteger,
-                                                             fProbeData.qrPA_MD.FieldByName('Analyseart').AsInteger,
-                                                             fProbeData.qrPA_MD.FieldByName('Kundennummer').AsInteger));
+procedure TProbeManager.FuellleProbenAnalysePrim(aPI: int64; aULfd, aPA: integer; aHoneytrace: Boolean; const aPI_PA_Bemerkung: string; const aPB_Nr: int64; const aPB_Version, aAngelegtVon, aHoneytraceID, aHoneytraceJsonName, aPB_PDF_Name: string; aProbenAnalyse: TProbenAnalyse);
+begin
+  aProbenAnalyse.PI := aPI;
+  aProbenAnalyse.ULfd := aUlfd;
+  aProbenAnalyse.PA := aPA;
+  aProbenAnalyse.Honeytrace := aHoneytrace;
+  aProbenAnalyse.PIPABemerkung := aPI_PA_Bemerkung;
+  aProbenAnalyse.PB := aPB_Nr;
+  aProbenAnalyse.PbVersion := aPB_Version;
+  aProbenAnalyse.AngelegtVon := aAngelegtVon;
+  aProbenAnalyse.HoneytraceID := aHoneytraceID;
+  aProbenAnalyse.HoneytraceJsonName := aHoneytraceJsonName;
+  aProbenAnalyse.PB_PDF_Name := aPB_PDF_Name;
+end;
 
-    TProbenAnalysePA(aPA_ProbenanalysenListe[i]).SafePA_ID := fProbeData.qrPA_MD.FieldByName('SafePA_ID').AsInteger;
-    TProbenAnalysePA(aPA_ProbenanalysenListe[i]).SafePAPIAnalyse_ID := fProbeData.qrPA_MD.FieldByName('SafePAPIAnalyse_ID').AsInteger;
-    TProbenAnalysePA(aPA_ProbenanalysenListe[i]).PIPABemerkung := fProbeData.qrPA_MD.FieldByName('PIPABemerkung').AsString;
-    aPA_ProbenanalysenListe[i].PA_Bemerkung := fProbeData.qrPA_MD.FieldByName('PABemerkung').AsString;
-    fProbeData.qrPA_MD.Next;
-  end;//while
+{{
+Hole PI_PA_Bemerkung aus Tabelle ProbenAnalyse
+}
+function TProbeManager.GetPIPA_Bemerkung(const aPI: string; aPA: Integer): string;
+var
+  mUniqueCheck: TStringlist;
+  s: string;
+  mText: TStringlist;
+  mPI64: Int64;
+begin
+  mUniqueCheck:= TStringlist.Create;
+  mText:= TStringlist.Create;
+  try
+    TryStrToInt64(aPI,mPI64);
+    ProbeData.LadeProbenAnalysePA(aPA,
+                                  [], // Keine PDF- oder Json-Daten laden
+                                  [THoneytraceActive.htaAktiv]
+                                  );
+    ProbeData.qrProbenAnalyse.First;
+    while not ProbeData.qrProbenAnalyse.Eof
+    do begin
+      if (ProbeData.qrProbenAnalyse.FieldByName('PI').AsLargeInt = mPI64)
+      then begin
+        s := ProbeData.qrProbenAnalyse.FieldByName('PI').AsString + ProbeData.qrProbenAnalyse.FieldByName('PA').AsString;
+        if (mUniqueCheck.IndexOf(s) < 0)
+        then begin
+          mUniqueCheck.Add(s);
+          mText.Add(ProbeData.qrProbenAnalyse.FieldByName('PI_PA_Bemerkung').AsString);
+        end;//if
+      end;//if
 
-  result := (aPA_ProbenanalysenListe.Count > 0);
+      ProbeData.qrProbenAnalyse.Next;
+    end;//while
+    result := mText.Text;
+  finally
+    mUniqueCheck.Free;
+    mText.Free;
+  end;
 end;
 
 function TProbeManager.GetProtokollOrdner: string;
@@ -1327,87 +1330,114 @@ begin
   result := IncludeTrailingPathDelimiter(IncludeTrailingPathDelimiter(NormDirVz) + 'Repair-Protokolle');
 end;
 
-procedure TProbeManager.InitHoneytrace(aProbenAnalyseListe: TProbenAnalysenListe; aKundeNr: Integer; aPI: int64);
+function TProbeManager.HoleProbenAnalysePA_BemerkungDB(aPI: int64; aULfd: integer): string;
+begin
+  if (fProbeData.LadeProbenAnalysePI_Ulfd(aPI,
+                                          aUlfd,
+                                          [], // Keine PDF- oder Json-Datne laden
+                                          [THoneytraceActive.htaAktiv]
+                                          ))
+  then result := fProbeData.qrProbenAnalyse.FieldByName('PI_PA_Bemerkung').AsString
+  else result := '';
+end;
+
+procedure TProbeManager.InitFromDB(aProbenAnalyseListe: TProbenAnalysenListe; aKundeNr: Integer; aPI: int64);
 var
   i: integer;
   mProbenAnalysPtr: TProbenAnalyse;
   mRefresh,
   mNeuerSatz: Boolean;
+  mPI64: int64;
 begin
   mRefresh := false;
-  LadeProbenAnalysen(aPI);
-  for I := 0 to aProbenAnalyseListe.Count - 1
-  do begin
-    mProbenAnalysPtr := TProbenAnalyse(aProbenAnalyseListe[i]);
-    mProbenAnalysPtr.Honeytrace := isHoneytrace(aPI,
-                                                mProbenAnalysPtr.ULfd,
-                                                aKundeNr,
-                                                mProbenAnalysPtr.AnalyseAsInt,
-                                                mNeuerSatz
-                                                );
-    mRefresh := mRefresh or mNeuerSatz;
-// TODO:
-//  if fKundeEx.isHoneytrace(KuSatz.Nummer)
-//  and fAnalysDB.isHoneytrace(mProbenAnalysPtr.AnalyseAsInt)
-//  then begin
-//    if not fProbeManager.ProbeData.qrProbenAnalyse.Locate('Ulfd',mProbenAnalysPtr.ULfd,[])
-//    then begin
-//      fProbeManager.ProbeData.IU_ProbenAnalyse(fPI64,
-//                                               mProbenAnalysPtr.ULfd,
-//                                               true //Honeytrace
-//                                               );
-//      mProbenAnalysPtr.Honeytrace := true;
-//      mRefresh := true;
-//    end
-//    else mProbenAnalysPtr.Honeytrace := (fProbeManager.ProbeData.qrProbenAnalyse.FieldByName('Honeytrace').AsInteger = 1);
-//  end; //if
-  end;//for
+  LadeProbenAnalysen(aPI,
+                     [], (* Keine PDF- oder Json-Datne laden *)
+                     [THoneytraceActive.htaAktiv]
+                    );
+
+  //ProbeData.LadeProbenAnalysePA();
+  try
+    for I := 0 to aProbenAnalyseListe.Count - 1
+    do begin
+      mProbenAnalysPtr := TProbenAnalyse(aProbenAnalyseListe[i]);
+      mProbenAnalysPtr.Honeytrace := isHoneytrace(aPI,
+                                                  mProbenAnalysPtr.ULfd,
+                                                  aKundeNr,
+                                                  mProbenAnalysPtr.AnalyseAsInt,
+                                                  mProbenAnalysPtr.PA,
+                                                  mProbenAnalysPtr.PIPABemerkung,
+                                                  mProbenAnalysPtr.PbMitVersion,
+                                                  mProbenAnalysPtr.PB_PDF_Name,
+                                                  mProbenAnalysPtr.HoneytraceJsonName,
+                                                  mProbenAnalysPtr.HoneytraceID,
+                                                  mNeuerSatz
+                                                  );
+      TryStrToInt64(ProbeData.qrProbenAnalyse.FieldByName('PI').AsString, mPI64);
+//      if(ProbeData.qrProbenAnalyse.Locate('PI;PA;Ulfd',
+//                                          VarArrayOf([mPI64,
+//                                                      ProbeData.qrProbenAnalyse.FieldByName('PA').AsInteger,
+//                                                      ProbeData.qrProbenAnalyse.FieldByName('Ulfd').AsInteger
+//                                                     ]), []))
+      if(ProbeData.qrProbenAnalyse.Locate('PI;PA;Ulfd',
+                                          VarArrayOf([mPI64,
+                                                      mProbenAnalysPtr.PA,
+                                                      mProbenAnalysPtr.ULfd]), []))
+
+      then begin
+        FuellleProbenAnalysePrim(aPI,
+                                 mProbenAnalysPtr.ULfd,
+                                 mProbenAnalysPtr.PA,
+                                 Boolean(fProbeData.qrProbenAnalyse.FieldByName('Honeytrace').AsInteger),
+                                 fProbeData.qrProbenAnalyse.FieldByName('PI_PA_Bemerkung').AsString,
+                                 TProbenAnalyse.StaticGetPB(fProbeData.qrProbenAnalyse.FieldByName('PB_NR').AsString),
+                                 TProbenAnalyse.StaticGetVersion(fProbeData.qrProbenAnalyse.FieldByName('PB_NR').AsString),
+                                 fProbeData.qrProbenAnalyse.FieldByName('AngelegtVon').AsString,
+                                 fProbeData.qrProbenAnalyse.FieldByName('TilkalID').AsString,
+                                 fProbeData.qrProbenAnalyse.FieldByName('HoneytraceJsonName').AsString,
+                                 fProbeData.qrProbenAnalyse.FieldByName('PB_PDF_Name').AsString,
+                                 mProbenAnalysPtr);
+
+      end else
+      begin
+        FuellleProbenAnalysePrim(aPI,
+                                 mProbenAnalysPtr.ULfd,
+                                 mProbenAnalysPtr.PA,
+                                 mProbenAnalysPtr.Honeytrace,
+                                 '', // PI_PA_Bemerkung
+                                 mProbenAnalysPtr.PB,
+                                 mProbenAnalysPtr.PbVersion,
+                                 mProbenAnalysPtr.AngelegtVon,
+                                 mProbenAnalysPtr.HoneytraceID,
+                                 mProbenAnalysPtr.HoneytraceJsonName,
+                                 mProbenAnalysPtr.PB_PDF_Name,
+                                 mProbenAnalysPtr);
+      end;
+
+//      then mProbenAnalysPtr.PIPABemerkung := ProbeData.qrProbenAnalyse.FieldByName('PI_PA_Bemerkung').AsString
+//      else mProbenAnalysPtr.PIPABemerkung := '';
+
+
+//    aProbenAnalyse.PbVersion := TProbenAnalyse.StaticGetVersion(fProbeData.qrProbenAnalyse.FieldByName('PB_NR').AsString);
+//    aProbenAnalyse.AngelegtVon := fProbeData.qrProbenAnalyse.FieldByName('AngelegtVon').AsString;
+//    aProbenAnalyse.HoneytraceID := fProbeData.qrProbenAnalyse.FieldByName('HoneytraceID').AsString;
+//    aProbenAnalyse.HoneytraceJsonName := fProbeData.qrProbenAnalyse.FieldByName('HoneytraceJsonName').AsString;
+//    aProbenAnalyse.PB_PDF_Name := fProbeData.qrProbenAnalyse.FieldByName('PB_PDF_Name').AsString;
+
+      mRefresh := mRefresh or mNeuerSatz;
+    end;//for
+  except
+    on E: Exception
+    do raise ELadisException.Create('TProbeManager.InitFromDB'+#10#13+E.Message);
+  end;
 
   if mRefresh
-  then LadeProbenAnalysen(aPI);
+  then LadeProbenAnalysen(aPI,
+                          [], (* Keine PDF- oder Json-Datne laden *)
+                          [THoneytraceActive.htaAktiv]
+                           );
 end;
 
-procedure TProbeManager.InitHoneytraceFromDB(aProbenAnalyseListe: TProbenAnalysenListe; aKundeNr: Integer; aPI: int64);
-var
-  i: integer;
-  mProbenAnalysPtr: TProbenAnalyse;
-  mRefresh,
-  mNeuerSatz: Boolean;
-begin
-  mRefresh := false;
-  LadeProbenAnalysen(aPI);
-  for I := 0 to aProbenAnalyseListe.Count - 1
-  do begin
-    mProbenAnalysPtr := TProbenAnalyse(aProbenAnalyseListe[i]);
-    mProbenAnalysPtr.Honeytrace := isHoneytrace(aPI,
-                                                mProbenAnalysPtr.ULfd,
-                                                aKundeNr,
-                                                mProbenAnalysPtr.AnalyseAsInt,
-                                                mNeuerSatz
-                                                );
-    mRefresh := mRefresh or mNeuerSatz;
-// TODO:
-//  if fKundeEx.isHoneytrace(KuSatz.Nummer)
-//  and fAnalysDB.isHoneytrace(mProbenAnalysPtr.AnalyseAsInt)
-//  then begin
-//    if not fProbeManager.ProbeData.qrProbenAnalyse.Locate('Ulfd',mProbenAnalysPtr.ULfd,[])
-//    then begin
-//      fProbeManager.ProbeData.IU_ProbenAnalyse(fPI64,
-//                                               mProbenAnalysPtr.ULfd,
-//                                               true //Honeytrace
-//                                               );
-//      mProbenAnalysPtr.Honeytrace := true;
-//      mRefresh := true;
-//    end
-//    else mProbenAnalysPtr.Honeytrace := (fProbeManager.ProbeData.qrProbenAnalyse.FieldByName('Honeytrace').AsInteger = 1);
-//  end; //if
-  end;//for
-
-  if mRefresh
-  then LadeProbenAnalysen(aPI);
-end;
-
-procedure TProbeManager.InitHoneytraceFromListe(aProbenAnalyseListe, aQuellProbenAnalyseListe: TProbenAnalysenListe; aPI: int64);
+procedure TProbeManager.InitFromListe(aProbenAnalyseListe, aQuellProbenAnalyseListe: TProbenAnalysenListe; aPI: int64);
 var
   i,mIndex: integer;
   mProbenAnalysPtr: TProbenAnalyse;
@@ -1427,7 +1457,11 @@ begin
         mIndex := aProbenAnalyseListe.IndexOf(TProbenAnalyse(mSuchListe.First));
 
         if(mIndex > -1)
-        then aProbenAnalyseListe[mIndex].Honeytrace := mProbenAnalysPtr.Honeytrace;
+        then begin
+          aProbenAnalyseListe[mIndex].Honeytrace := mProbenAnalysPtr.Honeytrace;
+          { TODO -cmProbenAnalysPtr.PA_BemerkungAktiv : aProbenAnalyseListe[mIndex].PA_BemerkungAktiv }
+          //aProbenAnalyseListe[mIndex].PA_BemerkungAktiv := mProbenAnalysPtr.PA_BemerkungAktiv;
+        end;//if
       end;//if
     end;//for
   finally
@@ -1435,20 +1469,79 @@ begin
   end;
 end;
 
-function TProbeManager.isHoneytrace(aPI: int64; aUlfd, aKundeNr, aAnalyseNr: Integer; out aNeuerSatz: Boolean): Boolean;
+procedure TProbeManager.InitProbenAnalyse(aProbenAnalyseListe: TProbenAnalysenListe; aKundeNr: Integer; aPI: int64);
+var
+  i: integer;
+  mProbenAnalysPtr: TProbenAnalyse;
+  mRefresh,
+  mNeuerSatz: Boolean;
+begin
+  mRefresh := false;
+  LadeProbenAnalysen(aPI,
+                     [] (* Keine PDF- oder Json-Datne laden*),
+                     [THoneytraceActive.htaAktiv] );
+  for I := 0 to aProbenAnalyseListe.Count - 1
+  do begin
+    mProbenAnalysPtr := TProbenAnalyse(aProbenAnalyseListe[i]);
+
+    mProbenAnalysPtr.Honeytrace := isHoneytrace(aPI,
+                                                mProbenAnalysPtr.ULfd,
+                                                aKundeNr,
+                                                mProbenAnalysPtr.AnalyseAsInt,
+                                                mProbenAnalysPtr.PA,
+                                                mProbenAnalysPtr.PIPABemerkung,
+                                                mProbenAnalysPtr.PbMitVersion,
+                                                mProbenAnalysPtr.PB_PDF_Name,
+                                                mProbenAnalysPtr.HoneytraceJsonName,
+                                                mProbenAnalysPtr.HoneytraceID,
+                                                mNeuerSatz
+                                                );
+    mRefresh := mRefresh or mNeuerSatz;
+// TODO:
+//  if fKundeEx.isHoneytrace(KuSatz.Nummer)
+//  and fAnalysDB.isHoneytrace(mProbenAnalysPtr.AnalyseAsInt)
+//  then begin
+//    if not fProbeManager.ProbeData.qrProbenAnalyse.Locate('Ulfd',mProbenAnalysPtr.ULfd,[])
+//    then begin
+//      fProbeManager.ProbeData.IU_ProbenAnalyse(fPI64,
+//                                               mProbenAnalysPtr.ULfd,
+//                                               true //Honeytrace
+//                                               );
+//      mProbenAnalysPtr.Honeytrace := true;
+//      mRefresh := true;
+//    end
+//    else mProbenAnalysPtr.Honeytrace := (fProbeManager.ProbeData.qrProbenAnalyse.FieldByName('Honeytrace').AsInteger = 1);
+//  end; //if
+  end;//for
+
+  if mRefresh
+  then LadeProbenAnalysen(aPI,
+                          [] (* Keine PDF- oder Json-Datne laden *),
+                          [THoneytraceActive.htaAktiv]
+                          );
+end;
+
+function TProbeManager.isHoneytrace(aPI: int64; aUlfd, aKundeNr, aAnalyseNr, aPA: Integer; const aPA_Bemerkung, aPB_Nr, aPB_PDF_Name, aHoneytraceJsonName, aHoneytraceID: string; out aNeuerSatz: Boolean): Boolean;
 begin
   aNeuerSatz := false;
-  // Prüfen, ob für den Kunden und der Analyse „Honeytrace“ vorgesehen ist.
-  result := KundeEx.isHoneytrace(aKundeNr) and AnalyseDB.isHoneytrace(aAnalyseNr);
+  // Prüfen, ob für den Kunden „Honeytrace“ vorgesehen ist.
+  result := KundeEx.isHoneytrace(aKundeNr);
   // Jetzt prüfen, ob es einen Eintrag in der Datenmenge aus der DB gibt.
   if not ProbeData.qrProbenAnalyse.Locate('Ulfd',aULfd,[])
   // Es gibt noch keinen Eintrag.
   // Daher jetzt einen mit dem Ergebnis der zuvor gemachten Prüfung, ob „Honeytrace“ vorgesehen ist oder nicht, erzeugen.
   then begin
-    ProbeData.IU_ProbenAnalyse(aPI,
-                               aULfd,
-                               result //Honeytrace laut der vorherigen Prüfung
-                               );
+    { TODO : Honeytrace }
+    ProbeData.I_ProbenAnalyse(aPI,
+                              aULfd,
+                              aPA,
+                              result, //Honeytrace laut der vorherigen Prüfung
+                              aPA_Bemerkung,
+                              Calls.ZugriffKomplettName,
+                              aPB_Nr,
+                              aPB_PDF_Name
+                              );
+
     aNeuerSatz := true;
   end
   // Es gibt schon einen Eintrag.
@@ -1829,9 +1922,12 @@ begin
   end;
 end;
 
-procedure TProbeManager.LadeProbenAnalysen(aPI: int64);
+procedure TProbeManager.LadeProbenAnalysen(aPI: int64; aHoneytraceFields: array of THoneytraceFields; aHoneytraceStatus: array of THoneytraceActive);
 begin
-  fProbeData.LadeProbenAnalysePI(aPI);
+  fProbeData.LadeProbenAnalysePI(aPI,
+                                 aHoneytraceFields,
+                                 aHoneytraceStatus
+                                 );
 end;
 
 procedure TProbeManager.LadePruef(aVonDatum, aBisDatum: TDateTime; aNurLaufende: Boolean; aAbbruchFn: TNotifyEvent);
@@ -2446,63 +2542,6 @@ begin
   LadisDB.mtPruef.IndexFieldNames := aIndexFieldName;
 end;
 
-procedure TProbeManager.SpeicherHoneytrace(aProbenAnalyseListe: TProbenAnalysenListe);
-var
-  I: Integer;
-  mProbenAnalysePtr: TProbenAnalyse;
-  mPI_Liste: TStringlist;
-  mSuchListe: TProbenAnalysenListe;
-  mPI64: Int64;
-  j: Integer;
-begin
-  if (aProbenAnalyseListe.Count <= 0)
-  then exit;
-
-  mSuchListe:= TProbenAnalysenListe.Create;
-  mPI_Liste:= TStringlist.Create;
-  try
-    mPI_Liste.Sorted := true;
-    mPI_Liste.Duplicates := TDuplicates.dupIgnore;
-
-    for I := 0 to aProbenAnalyseListe.Count - 1
-    do mPI_Liste.Add(IntToStr(aProbenAnalyseListe[i].PI));
-
-    aProbenAnalyseListe.SortPI_Ulfd();
-
-    for I := 0 to mPI_Liste.Count - 1
-    do begin
-      TryStrToInt64(mPI_Liste[i],mPI64);
-      mSuchListe.Clear;
-      if aProbenAnalyseListe.FindPI(mPI64,
-                                    mSuchListe,
-                                    true //sorted
-                                    )
-      then begin
-        LadeProbenAnalysen(mPI64);
-
-        for j := 0 to mSuchListe.Count - 1
-        do begin
-          mProbenAnalysePtr := TProbenAnalyse(mSuchListe[j]);
-
-          if not ProbeData.qrProbenAnalyse.Locate('Ulfd',mProbenAnalysePtr.ULfd,[])
-          then ProbeData.IU_ProbenAnalyse(mProbenAnalysePtr.PI,
-                                          mProbenAnalysePtr.ULfd,
-                                          mProbenAnalysePtr.Honeytrace
-                                          )
-          else ProbeData.IU_ProbenAnalyse(mProbenAnalysePtr.PI,
-                                          mProbenAnalysePtr.ULfd,
-                                          mProbenAnalysePtr.Honeytrace,
-                                          ProbeData.qrProbenAnalyse.FieldByName('ID').AsInteger
-                                         );
-        end;//for
-      end;//if
-    end;//for
-  finally
-    mPI_Liste.Free;
-    mSuchListe.Free;
-   end;
-end;
-
 function TProbeManager.SpeicherPA(aPA_Nr, aPA_Version, aKundennummer: Integer; aCreatedOn: TDateTime; aIsActive, aRechnungsnummer, aCreatedByID: Integer; const aPA_Bemerkung: string; aSafePA_ID: Integer = 0): Integer;
 begin
   result := fProbeData.SpeicherPA(aPA_Nr,
@@ -2523,7 +2562,114 @@ begin
                                              aPI_PA_Bemerkung,
                                              aUlfd,
                                              aAnalyseart,
-                                             aSafePAPIAnalyse_ID);
+                                             aSafePAPIAnalyse_ID
+                                             );
+end;
+
+procedure TProbeManager.SpeicherProbenAnalyse(aProbenAnalyseListe: TProbenAnalysenListe);
+var
+  I: Integer;
+  mProbenAnalysePtr: TProbenAnalyse;
+  mPI_Liste: TStringlist;
+  mBemerkung_Liste: TProbenAnalysenListe;
+  mSuchListe: TProbenAnalysenListe;
+  mPI64: Int64;
+  j,mIndex: Integer;
+begin
+  if (aProbenAnalyseListe.Count <= 0)
+  then exit;
+
+  mSuchListe:= TProbenAnalysenListe.Create;
+  mPI_Liste:= TStringlist.Create;
+  mBemerkung_Liste := TProbenAnalysenListe.Create;
+  try
+    mPI_Liste.Sorted := true;
+    mPI_Liste.Duplicates := TDuplicates.dupIgnore;
+
+    aProbenAnalyseListe.Sort_PA();
+    for I := 0 to aProbenAnalyseListe.Count - 1
+    do begin
+      mProbenAnalysePtr := TProbenAnalyse(aProbenAnalyseListe[i]);
+
+      if (Trim(mProbenAnalysePtr.PIPABemerkung) <> '')
+      then begin
+        mBemerkung_Liste.Sort_PI_PA;
+        if not mBemerkung_Liste.FindPI_PA(mProbenAnalysePtr.PI,
+                                          mProbenAnalysePtr.PA,
+                                          mSuchListe,
+                                          true (* sorted*) )
+        then mBemerkung_Liste.Add(mProbenAnalysePtr);
+      end;//if
+
+      mPI_Liste.Add(IntToStr(mProbenAnalysePtr.PI));
+    end;//for
+
+    aProbenAnalyseListe.Sort_PI_PA();
+    for I := 0 to mBemerkung_Liste.Count - 1
+    do begin
+      mProbenAnalysePtr := TProbenAnalyse(mBemerkung_Liste[i]);
+      mSuchListe.Clear;
+      if aProbenAnalyseListe.FindPI_PA(mProbenAnalysePtr.PI,
+                                       mProbenAnalysePtr.PA,
+                                       mSuchListe,
+                                       true (* sorted*) )
+      then begin
+        for j := 0 to mSuchListe.Count - 1
+        do begin
+          mIndex := aProbenAnalyseListe.IndexOf(mSuchListe[j]);
+
+          if (mIndex > -1)
+          then aProbenAnalyseListe[mIndex].PIPABemerkung := mProbenAnalysePtr.PIPABemerkung;
+        end;//for
+      end;//if
+    end;//for
+
+    aProbenAnalyseListe.SortPI_Ulfd();
+    for I := 0 to mPI_Liste.Count - 1
+    do begin
+      TryStrToInt64(mPI_Liste[i],mPI64);
+      mSuchListe.Clear;
+      if aProbenAnalyseListe.FindPI(mPI64,
+                                    mSuchListe,
+                                    true //sorted
+                                    )
+      then begin
+        LadeProbenAnalysen(mPI64,
+                           [] (* Keine PDF- oder Json-Datne laden *),
+                           [THoneytraceActive.htaAktiv] );
+
+        for j := 0 to mSuchListe.Count - 1
+        do begin
+          mProbenAnalysePtr := TProbenAnalyse(mSuchListe[j]);
+
+          { TODO : Honeytrace }
+          if not ProbeData.qrProbenAnalyse.Locate('Ulfd',mProbenAnalysePtr.ULfd,[])
+          then ProbeData.I_ProbenAnalyse( mProbenAnalysePtr.PI,
+                                          mProbenAnalysePtr.ULfd,
+                                          mProbenAnalysePtr.PA,
+                                          mProbenAnalysePtr.Honeytrace,
+                                          mProbenAnalysePtr.PIPABemerkung,
+                                          Calls.ZugriffKomplettName,
+                                          mProbenAnalysePtr.PbMitVersion,
+                                          mProbenAnalysePtr.PB_PDF_Name
+                                          )
+          else ProbeData.U_ProbenAnalyse( mProbenAnalysePtr.PI,
+                                          mProbenAnalysePtr.ULfd,
+                                          mProbenAnalysePtr.PA,
+                                          mProbenAnalysePtr.Honeytrace,
+                                          mProbenAnalysePtr.PIPABemerkung,
+                                          mProbenAnalysePtr.PbMitVersion,
+                                          mProbenAnalysePtr.PB_PDF_Name,
+                                          ProbeData.qrProbenAnalyse.FieldByName('ID').AsInteger
+                                         );
+        end;//for
+      end;//if
+    end;//for
+  finally
+    mBemerkung_Liste.Free;
+    mPI_Liste.Free;
+    mSuchListe.Free;
+   end;
 end;
 
 class procedure TProbeManager.StaticDoPA_Nachtragen;
@@ -2788,6 +2934,21 @@ begin
                                                 end;//if
                                               end
                                               );
+end;
+
+{{
+Hole PI_PA_Bemerkung aus Tabelle ProbenAnalyse
+}
+class function TProbeManager.StaticGetPIPA_Bemerkung(const aPI: string; aPA: Integer): string;
+var
+  mProbeManager: TProbeManager;
+begin
+  mProbeManager:= TProbeManager.Create();
+  try
+    result := mProbeManager.GetPIPA_Bemerkung(aPI,aPA);
+  finally
+    mProbeManager.Free;
+  end;
 end;
 
 {{

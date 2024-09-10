@@ -383,10 +383,6 @@
     object TabEingang: TTabSheet
       Caption = 'Eingangsdaten'
       ImageIndex = 1
-      ExplicitLeft = 0
-      ExplicitTop = 0
-      ExplicitWidth = 0
-      ExplicitHeight = 0
       object Label5: TLabel
         Left = 8
         Top = 11
@@ -695,6 +691,10 @@
     object TabNachuntersuchung: TTabSheet
       Caption = 'Nachuntersuchung'
       ImageIndex = 3
+      ExplicitLeft = 0
+      ExplicitTop = 0
+      ExplicitWidth = 0
+      ExplicitHeight = 0
       object Label4: TLabel
         Left = 11
         Top = 10
@@ -732,6 +732,10 @@
     object TabWennDann: TTabSheet
       Caption = 'Wenn-Dann'
       ImageIndex = 6
+      ExplicitLeft = 0
+      ExplicitTop = 0
+      ExplicitWidth = 0
+      ExplicitHeight = 0
       object Label21: TLabel
         Left = 11
         Top = 2
@@ -767,6 +771,10 @@
     object TabBemerkung: TTabSheet
       Caption = 'Bemerkung'
       ImageIndex = 2
+      ExplicitLeft = 0
+      ExplicitTop = 0
+      ExplicitWidth = 0
+      ExplicitHeight = 0
       object Label14: TLabel
         Left = 8
         Top = 8
@@ -776,7 +784,7 @@
       end
       object Label29: TLabel
         Left = 8
-        Top = 222
+        Top = 262
         Width = 471
         Height = 13
         Caption = 
@@ -793,7 +801,7 @@
       object InfoMemo: TMemo
         Left = 8
         Top = 24
-        Width = 465
+        Width = 468
         Height = 81
         MaxLength = 200
         TabOrder = 0
@@ -801,8 +809,8 @@
       end
       object IntAenderGrund: TEdit
         Left = 8
-        Top = 236
-        Width = 529
+        Top = 276
+        Width = 468
         Height = 21
         Hint = '|Grund der '#196'nderung angeben: weshalb hat PB ein "A" als Zusatz ?'
         MaxLength = 100
@@ -813,11 +821,82 @@
       object PaBemerkung: TMemo
         Left = 8
         Top = 128
-        Width = 465
-        Height = 81
+        Width = 468
+        Height = 121
+        Enabled = False
         MaxLength = 200
         TabOrder = 2
         OnKeyDown = MerkeKeyDown
+      end
+      object pnPA: TJvPanel
+        AlignWithMargins = True
+        Left = 496
+        Top = 0
+        Width = 617
+        Height = 360
+        Margins.Left = 0
+        Margins.Top = 0
+        Margins.Right = 0
+        Margins.Bottom = 0
+        Align = alRight
+        BevelOuter = bvNone
+        TabOrder = 3
+        object grdPA: TDBCtrlGrid
+          AlignWithMargins = True
+          Left = 0
+          Top = 10
+          Width = 607
+          Height = 340
+          Margins.Left = 0
+          Margins.Top = 10
+          Margins.Right = 10
+          Margins.Bottom = 10
+          Align = alClient
+          DataSource = srcPA
+          PanelBorder = gbNone
+          PanelHeight = 113
+          PanelWidth = 590
+          TabOrder = 0
+          SelectedColor = clGradientInactiveCaption
+          object mmPIPA_Bemerkung: TDBMemo
+            AlignWithMargins = True
+            Left = 3
+            Top = 30
+            Width = 584
+            Height = 80
+            Align = alClient
+            BorderStyle = bsNone
+            Color = 16383999
+            DataField = 'Text'
+            DataSource = srcPA
+            PopupMenu = popPA_Bemerkung
+            TabOrder = 0
+            OnMouseEnter = mmPIPA_BemerkungMouseEnter
+            OnMouseLeave = mmPIPA_BemerkungMouseLeave
+          end
+          object lblPaBemerkung: TDBEdit
+            AlignWithMargins = True
+            Left = 3
+            Top = 3
+            Width = 584
+            Height = 21
+            Align = alTop
+            AutoSelect = False
+            BevelInner = bvLowered
+            BorderStyle = bsNone
+            DataField = 'PA_Label'
+            DataSource = srcPA
+            Font.Charset = DEFAULT_CHARSET
+            Font.Color = clWindowText
+            Font.Height = -16
+            Font.Name = 'MS Sans Serif'
+            Font.Style = [fsBold]
+            ParentColor = True
+            ParentFont = False
+            ReadOnly = True
+            TabOrder = 1
+          end
+        end
       end
     end
     object TabErgebnis: TTabSheet
@@ -1115,9 +1194,9 @@
   end
   object GroupBox2: TGroupBox
     Left = 1136
-    Top = 160
+    Top = 159
     Width = 156
-    Height = 169
+    Height = 150
     Caption = 'Label drucken'
     TabOrder = 27
     object Label20: TLabel
@@ -1126,14 +1205,6 @@
       Width = 40
       Height = 13
       Caption = 'Barcode'
-    end
-    object Label22: TLabel
-      Left = 7
-      Top = 144
-      Width = 72
-      Height = 13
-      Caption = 'Barcode-Gr'#246#223'e'
-      Visible = False
     end
     object EtikettDruckenButton: TButton
       Left = 6
@@ -1177,17 +1248,6 @@
       TabOrder = 3
       OnClick = btnEtikettLokalClick
     end
-    object edEtikettZoom: TJvMaskEdit
-      Left = 85
-      Top = 140
-      Width = 65
-      Height = 21
-      EditMask = '9,9;1;_'
-      MaxLength = 3
-      TabOrder = 4
-      Text = ' , '
-      OnExit = edEtikettBreiteExit
-    end
   end
   object Charge3: TEdit
     Left = 120
@@ -1230,6 +1290,15 @@
     Height = 21
     TabOrder = 31
     OnExit = cmbBarCodeExit
+  end
+  object btnHoneytrace: TButton
+    Left = 1094
+    Top = 128
+    Width = 115
+    Height = 25
+    Caption = 'Honeytrace'
+    TabOrder = 32
+    OnClick = btnHoneytraceClick
   end
   object ErgebnisPopup: TPopupMenu
     OnPopup = ErgebnisPopupPopup
@@ -1406,7 +1475,7 @@
       'begin'
       ''
       'end.')
-    Left = 624
+    Left = 959
     Top = 384
     Datasets = <
       item
@@ -1516,13 +1585,13 @@
     OpenDataSource = False
     DataSet = dsEtikett
     BCDToCurrency = False
-    Left = 624
+    Left = 959
     Top = 288
   end
   object dsEtikett: TClientDataSet
     Aggregates = <>
     Params = <>
-    Left = 624
+    Left = 959
     Top = 240
     object dsEtikettBarcode: TStringField
       FieldName = 'Barcode'
@@ -1547,19 +1616,60 @@
     end
   end
   object frxBarCodeObject1: TfrxBarCodeObject
-    Left = 624
+    Left = 959
     Top = 336
   end
   object popHoneytrace: TPopupMenu
+    OnPopup = popHoneytracePopup
     Left = 480
     Top = 552
     object HoneytraceDatenerzeugen1: TMenuItem
-      Caption = 'Honeytrace-Daten erzeugen '
+      Caption = 'Honeytrace '
       OnClick = HoneytraceDatenerzeugen1Click
     end
     object KeineHoneytraceDatenerzeugen1: TMenuItem
-      Caption = 'Keine Honeytrace-Daten erzeugen '
+      Caption = 'Kein Honeytrace'
       OnClick = KeineHoneytraceDatenerzeugen1Click
+    end
+  end
+  object mtPA: TClientDataSet
+    Aggregates = <>
+    IndexFieldNames = 'PA'
+    Params = <>
+    BeforeInsert = mtPABeforeInsert
+    OnNewRecord = mtPANewRecord
+    Left = 696
+    Top = 232
+    object mtPAPA: TIntegerField
+      FieldName = 'PA'
+    end
+    object mtPAAction: TSmallintField
+      FieldName = 'Action'
+    end
+    object mtPAText: TMemoField
+      FieldName = 'Text'
+      BlobType = ftMemo
+    end
+    object mtPAPI: TLargeintField
+      FieldName = 'PI'
+    end
+    object mtPAPA_Label: TStringField
+      DisplayWidth = 200
+      FieldName = 'PA_Label'
+      Size = 200
+    end
+  end
+  object srcPA: TJvDataSource
+    DataSet = mtPA
+    Left = 736
+    Top = 231
+  end
+  object popPA_Bemerkung: TPopupMenu
+    Left = 568
+    Top = 552
+    object SetzeTextaus1: TMenuItem
+      Caption = 'Setze Text aus "Hinweis auf dem Pr'#252'fauftrag:"'
+      OnClick = SetzeTextaus1Click
     end
   end
 end

@@ -269,7 +269,7 @@ type
     srcKunde: TJvDataSource;
     JvPanel1: TJvPanel;
     JvPanel2: TJvPanel;
-    JvDBCheckBox1: TJvDBCheckBox;
+    chbWirkstoff: TJvDBCheckBox;
     JvDBCheckBox2: TJvDBCheckBox;
     chbAnalysenameInPbDateiname: TJvDBCheckBox;
     chbProbenbezeichnungInPbName: TCheckBox;
@@ -344,6 +344,7 @@ type
     // MS 21.01.2021
     procedure OnNewRecord(aDataset: TDataset);
     procedure DoRadioGroupPbDateiname(aInit:Boolean = true);
+    procedure SendHoneytraceMessage();
   public
     { Public-Deklarationen }
     Data  : KundenType;
@@ -352,9 +353,20 @@ type
 
 implementation
 
-uses Druck1, Funktion, Data.Win.ADODB, uException, uExport;
+uses Druck1, Funktion, Data.Win.ADODB, uException, uExport, uHoneytrace;
 
 {$R *.DFM}
+
+procedure TKundenStamm.SendHoneytraceMessage;
+var
+  mMessage: TMessage;
+begin
+  FillChar(mMessage, Sizeof(mMessage),0);
+  mMessage.wParam := Integer(THoneytraceMessage.Create(htaAktiv,
+                                                       true, // Force
+                                                       Data.Nummer));
+  MessageAllForms(mMessage, [] (*aExcludeForms*) );
+end;
 
 procedure TKundenStamm.SetFeld(Sender : TWinControl;
                            PageInd: integer;
@@ -478,7 +490,13 @@ begin
   Encode(Data);
   SaveKunde(nr,Data);
   Benutzer(Data); //KAF 27.05.2015
+
+  srcKunde.DataSetEdit;
+  srcKunde.Dataset.FieldByName('PB_XML').AsInteger := integer(Data.EinXML);
+  srcKunde.Dataset.FieldByName('PB_AUTO_XML').AsInteger := integer(Data.AutoXML);
   TAdoDataset(srcKunde.Dataset).UpdateBatch();
+
+  SendHoneytraceMessage();
 end;
 
 procedure TKundenStamm.Decode(var Data:KundenType);
@@ -763,12 +781,13 @@ begin
   //
   //XF 23.01.2017 Beginn
   cmbRechnungszeit.ItemIndex := 0;
-  if ((Data.RechZeit_u_koPBn = 1) or
-      (Data.RechZeit_u_koPBn = 6)) then
-      cmbRechnungszeit.ItemIndex := 1;
-  if ((Data.RechZeit_u_koPBn = 2) or
-      (Data.RechZeit_u_koPBn = 7)) then
-      cmbRechnungszeit.ItemIndex := 2;
+  if ((Data.RechZeit_u_koPBn = 1)
+  or (Data.RechZeit_u_koPBn = 6))
+  then cmbRechnungszeit.ItemIndex := 1;
+
+  if ((Data.RechZeit_u_koPBn = 2)
+  or (Data.RechZeit_u_koPBn = 7))
+  then cmbRechnungszeit.ItemIndex := 2;
   //
   chkGedruckPBNotig.Checked := (Data.RechZeit_u_koPBn > 4);
   //XF 23.01.2017 Ende
@@ -1246,6 +1265,7 @@ begin
   end;//if
  //trace('fertig vor close');
   TAdoDataset(srcKunde.Dataset).UpdateBatch();
+  SendHoneytraceMessage();
   Close;
 end;
 

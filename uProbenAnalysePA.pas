@@ -4,7 +4,7 @@ interface
 
 uses
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs,
-  uProbenAnalyse;
+  uProbenAnalyse, Typen;
 
 type
   IProbenAnalysePA = interface(IBasisProbenAnalyse)
@@ -16,13 +16,10 @@ type
     function GetRechnungNr: Integer; stdcall;
     procedure SetPIPABemerkung(const Value: string); stdcall;
     procedure SetRechnungNr(Value: Integer); stdcall;
-    function GetAltPA: Integer; stdcall;
-    procedure SetAltPA(Value: Integer); stdcall;
     property SafePAPIAnalyse_ID: Integer read GetSafePAPIAnalyse_ID write SetSafePAPIAnalyse_ID;
     property SafePA_ID: Integer read GetSafePA_ID write SetSafePA_ID;
     property PIPABemerkung: string read GetPIPABemerkung write SetPIPABemerkung;
     property RechnungNr: Integer read GetRechnungNr write SetRechnungNr;
-    property AltPA: Integer read GetAltPA write SetAltPA;
   end;
 
   TProbenAnalysePA = class(TProbenAnalyse, IProbenAnalysePA)
@@ -31,7 +28,6 @@ type
     fSafePA_ID: Integer;
     fPIPABemerkung: string;
     fRechnungNr: Integer;
-    fAltPA: Integer;
     function GetSafePAPIAnalyse_ID: Integer; stdcall;
     function GetSafePA_ID: Integer; stdcall;
     procedure SetSafePAPIAnalyse_ID(Value: Integer); stdcall;
@@ -40,8 +36,6 @@ type
     function GetRechnungNr: Integer; stdcall;
     procedure SetPIPABemerkung(const Value: string); stdcall;
     procedure SetRechnungNr(Value: Integer); stdcall;
-    function GetAltPA: Integer; stdcall;
-    procedure SetAltPA(Value: Integer); stdcall;
   public
     constructor Create(aPaNr: Integer; aPI: int64; aUlfd, aAnalyseNr, aKundeNr: Integer);
     function Copy: TProbenAnalysePA;
@@ -49,10 +43,11 @@ type
     property SafePA_ID: Integer read GetSafePA_ID write SetSafePA_ID;
     property PIPABemerkung: string read GetPIPABemerkung write SetPIPABemerkung;
     property RechnungNr: Integer read GetRechnungNr write SetRechnungNr;
-    property AltPA: Integer read GetAltPA write SetAltPA;
   end;
 
   TProbenAnalysePA_Liste = class(TProbenAnalysenListe)
+  public
+    procedure AddPA_ProbenAnalyse(const aPI: string; aULfd: Integer; aKunde: KundenType; aPA, aAnalyseNr: Integer; const aBemerkung: string);
   end;
 
 implementation
@@ -75,7 +70,6 @@ begin
                     false, //Genehmigt,
                     '' // Portal-Notizen
                     );
-  AltPA := aPaNr;
 end;
 
 function TProbenAnalysePA.Copy: TProbenAnalysePA;
@@ -85,17 +79,11 @@ begin
   result.SafePA_ID := SafePA_ID;
   result.PIPABemerkung := PIPABemerkung;
   result.RechnungNr := RechnungNr;
-  result.AltPA := AltPA;
-end;
-
-function TProbenAnalysePA.GetAltPA: Integer;
-begin
-  result := fAltPA;
 end;
 
 function TProbenAnalysePA.GetPIPABemerkung: string;
 begin
-  result := fPIPABemerkung;
+  result := fPIPABemerkung
 end;
 
 function TProbenAnalysePA.GetRechnungNr: Integer;
@@ -111,11 +99,6 @@ end;
 function TProbenAnalysePA.GetSafePA_ID: Integer;
 begin
   result := fSafePA_ID;
-end;
-
-procedure TProbenAnalysePA.SetAltPA(Value: Integer);
-begin
-  fAltPA := Value;
 end;
 
 procedure TProbenAnalysePA.SetPIPABemerkung(const Value: string);
@@ -139,5 +122,46 @@ begin
 end;
 
 
+
+{ TProbenAnalysePA_Liste }
+
+{
+********************************************************************************************************************************************************************************************************************************************** TProbenAnalysePA_Liste **********************************************************************************************************************************************************************************************************************************************
+}
+procedure TProbenAnalysePA_Liste.AddPA_ProbenAnalyse(const aPI: string; aULfd: Integer; aKunde: KundenType; aPA, aAnalyseNr: Integer; const aBemerkung: string);
+var
+  mPI64: Int64;
+  mSuchliste: TProbenAnalysePA_Liste;
+  mProbenAnalysePA_Ptr: TProbenAnalysePA;
+  I, mIndex: Integer;
+begin
+  TryStrToInt64(aPI,mPI64);
+
+  mSuchListe := TProbenAnalysePA_Liste.Create();
+  try
+    if FindAnalysePI_Ulfd(mPI64,aUlfd,mSuchListe)
+    then begin
+      for I := 0 to mSuchliste.Count - 1
+      do begin
+        mIndex := IndexOf(mSuchliste[i]);
+        if(mIndex > -1)
+        then begin
+          mProbenAnalysePA_Ptr := TProbenAnalysePA(Items[mIndex]);
+          mProbenAnalysePA_Ptr.PA := aPA;
+        end;//if
+      end;//for
+    end
+    else mIndex := Add(TProbenAnalysePA.Create(aPA,
+                                               mPI64,
+                                               aULfd,
+                                               aAnalyseNr,
+                                               aKunde.Nummer
+                                               ));
+
+    TProbenAnalysePA(Items[mIndex]).PIPABemerkung := aBemerkung;
+  finally
+    mSuchListe.Free;
+  end;
+end;
 
 end.

@@ -2,7 +2,7 @@ object ProbeData: TProbeData
   OldCreateOrder = False
   OnCreate = DataModuleCreate
   OnDestroy = DataModuleDestroy
-  Height = 474
+  Height = 546
   Width = 1104
   object qrArbeit: TADOQuery
     Connection = Connection
@@ -303,5 +303,47 @@ object ProbeData: TProbeData
     Parameters = <>
     Left = 432
     Top = 392
+  end
+  object prcInc_SafePA_Version: TADOStoredProc
+    Connection = Connection
+    ProcedureName = 'Inc_SafePA_Version'
+    Parameters = <>
+    Left = 816
+    Top = 328
+  end
+  object qrMaxVersion: TADOQuery
+    Connection = Connection
+    Parameters = <
+      item
+        Name = 'PA'
+        Size = -1
+        Value = Null
+      end>
+    SQL.Strings = (
+      
+        'select Max(PAVersion) as MaxVersion from SafePA_MasterDetail_V w' +
+        'here PaNr = :PA;')
+    Left = 712
+    Top = 24
+  end
+  object prcIU_Honeytrace: TADOStoredProc
+    Connection = Connection
+    ProcedureName = 'IU_Honeytrace'
+    Parameters = <>
+    Left = 320
+    Top = 448
+  end
+  object prcU_HoneytraceAktiv: TADOStoredProc
+    Connection = Connection
+    ProcedureName = 'U_HoneytraceAktiv'
+    Parameters = <>
+    Left = 432
+    Top = 448
+  end
+  object qrHoneytrace: TADOQuery
+    Connection = Connection
+    Parameters = <>
+    Left = 216
+    Top = 452
   end
 end

@@ -313,8 +313,8 @@ type
     property prpPI_Nr: string read getPI_Nr;
     property prpStapelAbschlussPB: TStapelAbschlussPB read fprpStapelAbschlussPB write fprpStapelAbschlussPB;
     property GenehmigungSyncDB: TSyncData read fGenehmigungSyncDB write fGenehmigungSyncDB;
-    property onPollenanalysePruefen: TPollenanalysePruefen read fonPollenanalysePruefen write fonPollenanalysePruefen;
     property ProbenAnalysenListe: TProbenAnalysenListe read fProbenAnalysenListe write fProbenAnalysenListe;
+    property onPollenanalysePruefen: TPollenanalysePruefen read fonPollenanalysePruefen write fonPollenanalysePruefen;
   end;
 
 implementation
@@ -1360,91 +1360,6 @@ begin
   // Nur Dummy - Nichts tun
 end;
 
-procedure TPruefEinzel.FuellUnterschriftCombo;
-var
-  st: string;
-  i,k,j:integer;
-  Stl: TStringList;
-  hZugriff: ZugriffType;
-begin
-  Stl:= TStringList.Create;
-  try
-    for I := 1 to fFilesize(fZugriff) - 1
-    do begin
-      fSeek(fZugriff, I);
-      fRead(fZugriff, hZugriff);
-
-      if (hZugriff.Nummer > 0)
-      and (hZugriff.Laborleiter = 1)
-      then Stl.Add(stri(hZugriff.Nummer) + '=' + Strip(hZugriff.Vorname) + ' ' +  Strip(hZugriff.Nachname) + '|' + Strip(hZugriff.Funktion));
-    end;
-
-    if Stl.Count = 0
-    then Stl.Add('');
-
-    Unterschrift.Items.Clear;
-    st := GetLaborgruppe(AnSatz.Laborgruppe);
-    // liefert Laborname|UnterschriftNr,UnterschriftNr,...
-    st := GetStringAbschnitt(st, 1);
-
-    if Length(st) > 0
-    then begin
-      while Length(st) > 0
-      do begin
-        j := ValNr(st);
-        k := -1;
-
-        if j > 0
-        then begin
-          for I := 1 to 30 do
-          begin
-            if Fix.FixData.PruefleiterAnwesenheit_[I] = j
-            then begin
-              k := j;
-              break;
-            end; // Eintrag gefunden
-          end;
-        end;
-
-        if k > 0
-        then begin
-          j := -1;
-          for I := 0 to Stl.Count - 1
-          do begin
-            if ValNr(Stl[I]) = k
-            then begin
-              j := I;
-              break;
-            end;//if
-          end;//for
-
-          if (j >= 0)
-          and (Rights(Stl[j], 1) <> '*')
-          // keine ausgeschiedenen, 14.06.2010
-          then Unterschrift.Items.Add(GetStringAbschnitt(Stl[j], 0));
-        end;
-
-        while (Length(st) > 0) and (Pos(st[1], '0123456789') > 0)
-        do Delete(st, 1, 1);
-
-        while (Length(st) > 0) and (Pos(st[1], '0123456789') = 0)
-        and (Length(st) > 1)
-        do Delete(st, 1, 1);
-
-        if ((Length(st) = 1) and (st = ','))
-        then Delete(st, 1, 1);
-      end;//while
-    end
-     // ohne Definition alle zulassen
-    else begin
-      for I := 0 to Stl.Count - 1
-      do Unterschrift.Items.Add(GetStringAbschnitt(Stl[I], 0));
-    end;
-  finally
-    Stl.Free;
-  end;
-end;
-
 procedure TPruefEinzel.DoMessage(const aText: string);
 var
   mTextList: TStringList;
@@ -1934,6 +1849,91 @@ begin
     end; // for
   finally
     mTmpList.Free;
+  end;
+end;
+
+procedure TPruefEinzel.FuellUnterschriftCombo;
+var
+  st: string;
+  i,k,j:integer;
+  Stl: TStringList;
+  hZugriff: ZugriffType;
+begin
+  Stl:= TStringList.Create;
+  try
+    for I := 1 to fFilesize(fZugriff) - 1
+    do begin
+      fSeek(fZugriff, I);
+      fRead(fZugriff, hZugriff);
+
+      if (hZugriff.Nummer > 0)
+      and (hZugriff.Laborleiter = 1)
+      then Stl.Add(stri(hZugriff.Nummer) + '=' + Strip(hZugriff.Vorname) + ' ' +  Strip(hZugriff.Nachname) + '|' + Strip(hZugriff.Funktion));
+    end;
+
+    if Stl.Count = 0
+    then Stl.Add('');
+
+    Unterschrift.Items.Clear;
+    st := GetLaborgruppe(AnSatz.Laborgruppe);
+    // liefert Laborname|UnterschriftNr,UnterschriftNr,...
+    st := GetStringAbschnitt(st, 1);
+
+    if Length(st) > 0
+    then begin
+      while Length(st) > 0
+      do begin
+        j := ValNr(st);
+        k := -1;
+
+        if j > 0
+        then begin
+          for I := 1 to 30 do
+          begin
+            if Fix.FixData.PruefleiterAnwesenheit_[I] = j
+            then begin
+              k := j;
+              break;
+            end; // Eintrag gefunden
+          end;
+        end;
+
+        if k > 0
+        then begin
+          j := -1;
+          for I := 0 to Stl.Count - 1
+          do begin
+            if ValNr(Stl[I]) = k
+            then begin
+              j := I;
+              break;
+            end;//if
+          end;//for
+
+          if (j >= 0)
+          and (Rights(Stl[j], 1) <> '*')
+          // keine ausgeschiedenen, 14.06.2010
+          then Unterschrift.Items.Add(GetStringAbschnitt(Stl[j], 0));
+        end;
+
+        while (Length(st) > 0) and (Pos(st[1], '0123456789') > 0)
+        do Delete(st, 1, 1);
+
+        while (Length(st) > 0) and (Pos(st[1], '0123456789') = 0)
+        and (Length(st) > 1)
+        do Delete(st, 1, 1);
+
+        if ((Length(st) = 1) and (st = ','))
+        then Delete(st, 1, 1);
+      end;//while
+    end
+     // ohne Definition alle zulassen
+    else begin
+      for I := 0 to Stl.Count - 1
+      do Unterschrift.Items.Add(GetStringAbschnitt(Stl[I], 0));
+    end;
+  finally
+    Stl.Free;
   end;
 end;
 
@@ -4484,10 +4484,6 @@ begin
 end;
 
 end.
-
-
-
-
 
 
 

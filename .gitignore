@@ -125,6 +125,7 @@ Test/__history
 *.ttf
 *.tif
 *.HPJ
+*.json
 Ladis_org.ini
 Ladis-Entwicklung-org.ini
 LaFaktu/Sarant.xlsx

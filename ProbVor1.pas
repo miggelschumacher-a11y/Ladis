@@ -163,7 +163,7 @@ implementation
 uses Funktion, Druck1, Match, Memotext, InfoText, GridAusw, GridEin, SelEin,
      Probe2, Probe6, Probe2a, MVz, ImpExp, Variants, System.TypInfo, uUniLabCSV,
      dKalender, dPerformanceInfo, uPrognose, uEvalDB, uProbe, uKunde ,
-  uProbenTermin;
+  uProbenTermin, uProbeManager, uProbenAnalyse;
 
 procedure TProbenVorabfrage.getAPI(var Msg: TMessage);
 begin
@@ -1174,12 +1174,16 @@ var snr,zz,NeuPnr,NeuSnr,LfdNr,control,j1,j2,i,j,k,sn,zi,zb,fl : integer;
     mKuSatz : KundenType;
     mProbe : TProbe;
     mProbenListe : TProbenListe;
+    mProbeManager: TProbeManager;
+    mProbenAnalysenListe: TProbenAnalysenListe;
 begin
   mCsmPara := TStringlist.Create;
   mSatzListe := TStringlist.Create;
   mAnalysenNrListe := TStringlist.Create;
   mEvalData := TEvalData.Create;
   Enabled := false;
+  mProbeManager := TProbeManager.Create;
+  mProbenAnalysenListe:= TProbenAnalysenListe.Create;
   try
     mProbenListe := TProbenListe.Create();
     try
@@ -1728,6 +1732,11 @@ begin
               PruefVz.InsertStrTemp(GetPruefKey(PrSatz.PiDat,PrSatz.PiLfd,PrSatz.ULfd),sn);
 
               TEvalDB.AddPruefsatz(PrSatz, mEvalData.PruefListe, TAktion.akKeine, Trim(Strip(Zugriff.Vorname)+' '+Strip(Zugriff.Nachname)));
+              mProbenAnalysenListe.AddProbenAnalyse(GetPIKey(Data.PIDat,Data.PILfd),
+                                                    i, // ulfd
+                                                    KuSatz.Nummer,
+                                                    Data.PruefAuftrag[i]
+                                                   );
 
               if prpUniLabModus then
               begin
@@ -1742,6 +1751,8 @@ begin
         end;//else
     //trace('#11b: nach Proben schreiben');
       end;//for
+
+      mProbeManager.SpeicherProbenAnalyse(mProbenAnalysenListe);
 
       if (pvkz=false) and (avkz=false)
         then
@@ -1823,6 +1834,8 @@ begin
       FreeAndNil(mProbenListe);
     end;
   finally
+    FreeAndNil(mProbenAnalysenListe);
+    FreeAndNil(mProbeManager);
     FreeAndNil(mEvalData);
     FreeAndNil(mAnalysenNrListe);
     FreeAndNil(mSatzListe);

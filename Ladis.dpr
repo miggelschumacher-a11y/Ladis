@@ -10,7 +10,7 @@ uses
   Forms,
   CSVReader in 'CSV-Reader\source\CSVReader.pas',
   dDB in 'dDB.pas' {DataDB: TDataModule},
-  uLkJSON in 'Json\uLkJSON.pas',
+  uLkJSON in 'Json\uLkJSON.pas' {/  uAnsprechpartner in 'uAnsprechpartner.pas',},
   uAnsprechpartner in 'uAnsprechpartner.pas',
   Vcl.Themes,
   Vcl.Styles,
@@ -313,7 +313,8 @@ uses
   dVisio in 'dVisio.pas' {VisioDB: TDataModule},
   uVisioManager in 'uVisioManager.pas',
   uVisio in 'uVisio.pas',
-  dProbe in 'dProbe.pas' {ProbeData: TDataModule};
+  dProbe in 'dProbe.pas' {ProbeData: TDataModule},
+  uKundeManager in 'uKundeManager.pas';
 
 {$R *.RES}
 

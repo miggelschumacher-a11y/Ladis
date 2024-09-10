@@ -288,6 +288,7 @@ type
     RGAnlagesimulieren1: TMenuItem;
     PIpruefen: TMenuItem;
     FaktuDaten1: TMenuItem;
+    InitKundenXML1: TMenuItem;
     procedure Merke;
     procedure MerkeKeyDown(Sender: TObject; var Key: Word;
                            Shift: TShiftState);
@@ -450,6 +451,7 @@ type
     procedure PApruefenClick(Sender: TObject);
     procedure PIpruefenClick(Sender: TObject);
     procedure FaktuDaten1Click(Sender: TObject);
+    procedure InitKundenXML1Click(Sender: TObject);
   private
     { Private-Deklarationen }
     FprpConnectionString01 : string;
@@ -576,7 +578,7 @@ uses
  ShellApi, uWirkstoffForm,   System.IOUtils, uMitarbeiterOrdner, uKonfig, uPbVersandForm, uException, uLafaktuManager,
   Probe4, JclSysInfo, uPbVersand, uPruefsatz, Math, uLafaktuExportForm,
   uPruefBrow, Kunden2, uGlimsImportForm, uMailManager, uAutoActionDB, uProbeManager, uLadisProgressForm, uVorblattManager,
-  dDB, uMethodenManager, uVisioManager, uXmlImport, uLaborManager, uPA_Info;
+  dDB, uMethodenManager, uVisioManager, uXmlImport, uLaborManager, uPA_Info, uKundeManager;
 
 
 {$R *.DFM}
@@ -3247,7 +3249,7 @@ begin
       exit;
     end;
   end;
-  
+
   //XF 07.04.2015 Ende
   Menu.Items.Enabled:=false;
   ProgrammiererHilfsroutinen1.Visible:= CheckZugriff(199);   //MD 27.09.2011
@@ -3766,8 +3768,9 @@ end;
 
 procedure TMain.ThreadBeenden(aThread : TBasisThread);
 begin
-//  if(aThread.Status = TThreadStatus.thrAngehalten)
-//  then aThread.Priority := TThreadPriority.tpTimeCritical;
+//  if(aThread.Status = TThreadStatus.thrAngehalten) then
+  // Auf höchste Priorität setzen
+  aThread.Priority := TThreadPriority.tpTimeCritical;
   // Thread terminieren
   aThread.Terminate;
   // Der Thread kann im Wartezustand sein.
@@ -5679,7 +5682,7 @@ procedure UebernehmenHilf(Nr:integer; vz,fn,Name:string);
 var i,j,sn : integer;
     st : ansistring;
     Stl : TStringlist;
-    fs : TFilestream;                      
+    fs : TFilestream;
     Satz : ZusatzTextType;
 begin
   Stl:=TStringlist.Create;
@@ -9864,7 +9867,7 @@ var Prg : TDruckFrage;
       VonJahr:=Vali(Copy(DatumStri(VonPi),7,4));
       BisJahr:=Vali(Copy(DatumStri(BisPi),7,4));
       if VonJahr<2000 then VonJahr:=2000;
-      if BisJahr>2050 then BisJahr:=2050;    
+      if BisJahr>2050 then BisJahr:=2050;
 
       VonMon:=GetMjAusDat(VonPi);
       BisMon:=GetMjAusDat(BisPi);
@@ -14364,6 +14367,11 @@ begin
     end;
   Drucker.Preview;
   Drucker.Free;
+end;
+
+procedure TMain.InitKundenXML1Click(Sender: TObject);
+begin
+  TKundeManager.StaticInitXML(self.CurrentConString);
 end;
 
 //MD 27.09.2011 Beginn
@@ -20168,6 +20176,7 @@ finalization
   CoUnInitialize();
 
 end.
+
 
 
 

@@ -142,29 +142,30 @@ end;
 
 function TKundeDB.LadeKunde(const aFirma: string): Boolean;
 begin
-  fKundeSelectQuery.SQL.Clear;
-  fKundeSelectQuery.SQL.AddStrings(fKundeSelectSql);
-  SetQueryFirma(fKundeSelectQuery, aFirma);
-  fKundeSelectQuery.Open;
-  result := not fKundeSelectQuery.IsEmpty;
-  PostMessage(MsgWin,cOnKundeSelected,Integer(fKundeSelectQuery),0);
+  KundeSelectQuery.SQL.Clear;
+  KundeSelectQuery.SQL.AddStrings(fKundeSelectSql);
+  SetQueryFirma(KundeSelectQuery, aFirma);
+  KundeSelectQuery.Open;
+  result := not KundeSelectQuery.IsEmpty;
+  PostMessage(MsgWin,cOnKundeSelected,Integer(KundeSelectQuery),0);
   Application.ProcessMessages;
 end;
 
 function TKundeDB.LadeKunde(aOrder: TKundeOrderedBy; aDatasource: TDataSource = nil): Boolean;
 begin
-  if Assigned(aDatasource)then
-    aDatasource.DataSet := fKundeSelectQuery;
-  fKundeSelectQuery.SQL.Clear;
-  fKundeSelectQuery.SQL.AddStrings(fKundeSelectSql);
+  if Assigned(aDatasource)
+  then aDatasource.DataSet := KundeSelectQuery;
+
+  KundeSelectQuery.SQL.Clear;
+  KundeSelectQuery.SQL.AddStrings(fKundeSelectSql);
 
   if (aOrder = TKundeOrderedBy.kobFirma) then
-    fKundeSelectQuery.SQL.Add('order by Firma')
+    KundeSelectQuery.SQL.Add('order by Firma')
   else if (aOrder = TKundeOrderedBy.kobNummer) then
-    fKundeSelectQuery.SQL.Add('order by Nummer');
+    KundeSelectQuery.SQL.Add('order by Nummer');
 
-  fKundeSelectQuery.Open;
-  result := not fKundeSelectQuery.IsEmpty;
+  KundeSelectQuery.Open;
+  result := not KundeSelectQuery.IsEmpty;
 end;
 
 procedure TKundeDB.SetQueryFirma(aQuery: TADOQuery; const aFirma: string);

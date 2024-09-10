@@ -716,6 +716,11 @@ object Main: TMain
         Caption = 'Proben'
         OnClick = Proben1Click
       end
+      object InitKundenXML1: TMenuItem
+        Caption = 'Init Kunden-XML'
+        Visible = False
+        OnClick = InitKundenXML1Click
+      end
     end
     object Hilfe: TMenuItem
       Caption = '&Hilfe'
