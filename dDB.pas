@@ -3,7 +3,7 @@ unit dDB;
 interface
 
 uses
-  System.SysUtils, System.Classes, Data.DB, Data.Win.ADODB,variants;
+  System.SysUtils, System.Classes, Data.DB, Data.Win.ADODB,variants, IdSimpleServer, IdBaseComponent, IdComponent, IdTCPConnection, IdTCPClient;
 
 type
   TAfterLoad = reference to procedure(aDataset: TDataset);
@@ -16,6 +16,8 @@ type
     VersandCon: TADOConnection;
     AnalyseCon: TADOConnection;
     EmailCon: TADOConnection;
+    IdTCPClient1: TIdTCPClient;
+    IdSimpleServer1: TIdSimpleServer;
     procedure MainConBeforeConnect(Sender: TObject);
   public
     class procedure StaticSetStringProcPara(aPara: TParameter; const aText: string); static;
