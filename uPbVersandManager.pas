@@ -3738,6 +3738,7 @@ begin
       mMailItem := TMailItem(Sender);
       // Handler abschalten!
       mMailItem.OnWrite := nil;
+      Application.ProcessMessages;
 
       SetzeStatusAfterSent(TStringList(mMailItem.Tag));
       SetzeVersandStatus(TStringList(mMailItem.Tag),TPbVersandStatus.pbvsVersendet);
