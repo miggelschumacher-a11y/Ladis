@@ -14,8 +14,8 @@ begin
   mTilkatData:= TTilkatData.Create(nil);
   try
     try
-      //mTilkatData.SendPDF();
-      mTilkatData.Post;
+      mTilkatData.SendPDF();
+      //mTilkatData.Post;
     except
       on E: Exception do
         Writeln(E.ClassName, ': ', E.Message);

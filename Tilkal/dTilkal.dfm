@@ -3,7 +3,6 @@ object TilkatData: TTilkatData
   Height = 401
   Width = 628
   object HTTP: TIdHTTP
-    IOHandler = IdSSLIOHandlerSocketOpenSSL1
     AllowCookies = True
     ProxyParams.BasicAuthentication = False
     ProxyParams.ProxyPort = 0
@@ -29,5 +28,13 @@ object TilkatData: TTilkatData
     SSLOptions.VerifyDepth = 0
     Left = 120
     Top = 104
+  end
+  object IdTCPClient1: TIdTCPClient
+    ConnectTimeout = 0
+    IPVersion = Id_IPv4
+    Port = 0
+    ReadTimeout = -1
+    Left = 400
+    Top = 192
   end
 end

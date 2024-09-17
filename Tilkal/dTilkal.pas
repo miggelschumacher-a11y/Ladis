@@ -4,8 +4,7 @@ interface
 
 uses
   System.SysUtils, System.Classes, Web.Win.Sockets, IdBaseComponent, IdComponent, IdTCPConnection, IdTCPClient, IdContext, IdCustomTCPServer, IdTCPServer,
-  IDSync, IdIOHandler, IdIOHandlerSocket, IdIOHandlerStack, IdServerIOHandler, IdServerIOHandlerSocket, IdServerIOHandlerStack, IdHTTP, Web.HTTPApp, Web.HTTPProd, IdSimpleServer, IdIOHandlerStream, IdSSL, IdSSLOpenSSL
-  ;
+  IDSync, IdIOHandler, IdIOHandlerSocket, IdIOHandlerStack, IdServerIOHandler, IdServerIOHandlerSocket, IdServerIOHandlerStack, IdHTTP, Web.HTTPApp, Web.HTTPProd, IdSimpleServer, IdIOHandlerStream, IdSSL, IdSSLOpenSSL;
 
 type
   TTilkalSync = class(TIDSync)
@@ -18,13 +17,12 @@ type
   TTilkatData = class(TDataModule)
     HTTP: TIdHTTP;
     IdSSLIOHandlerSocketOpenSSL1: TIdSSLIOHandlerSocketOpenSSL;
+    IdTCPClient1: TIdTCPClient;
     procedure Post();
     procedure TestPost();
-    procedure srvTilkalExecute(AContext: TIdContext);
-    procedure srvTilkalConnect(AContext: TIdContext);
-    procedure srvTilkalStatus(ASender: TObject; const AStatus: TIdStatus; const AStatusText: string);
     procedure IdServerIOHandlerStack1Status(ASender: TObject; const AStatus: TIdStatus; const AStatusText: string);
     procedure cliTilkalStatus(ASender: TObject; const AStatus: TIdStatus; const AStatusText: string);
+  private
   public
     procedure SendPDF;
   end;
@@ -35,29 +33,6 @@ implementation
 {
 ************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************* TTilkatData **************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
-procedure TTilkatData.srvTilkalConnect(AContext: TIdContext);
-begin
-    AContext.Connection.IOHandler.WriteLn('Conectado');//Sends a message to the client
-  //If at least a client is connected to the server, then the server can communicate
-  //Enables the Send button and the edit box
-//  TThread.Queue(nil, UpdateButtons);
-end;
-
-procedure TTilkatData.srvTilkalExecute(AContext: TIdContext);
-var
-  s: string;
-begin
-  s := AContext.Connection.Socket.ReadLn;
-  s := s + '';
-end;
-
-procedure TTilkatData.srvTilkalStatus(ASender: TObject; const AStatus: TIdStatus; const AStatusText: string);
-var
-  s: string;
-begin
-  s := AStatusText;
-end;
-
 procedure TTilkatData.TestPost;
 var
   RequestBody: TStringStream;
@@ -112,10 +87,10 @@ begin
   RequestBody := TStringStream.Create('https://intertek.test.tilkal.net', TEncoding.UTF8);
   try
     try
-      ResponseBody := HTTP.Post('https://intertek.test.tilkal.net/api/documents', RequestBody);
-      WriteLn(ResponseBody);
-      WriteLn('');
-      WriteLn(HTTP.ResponseText);
+//      ResponseBody := HTTP.Post('https://intertek.test.tilkal.net/api/documents', RequestBody);
+//      WriteLn(ResponseBody);
+//      WriteLn('');
+//      WriteLn(HTTP.ResponseText);
     except
       on E: EIdHTTPProtocolException do
       begin
@@ -135,16 +110,24 @@ begin
 end;
 
 procedure TTilkatData.SendPDF;
-const cHost = '127.0.0.1';
+//const cHost = '127.0.0.1';
 // const cHost = 'https://intertek.test.tilkal.net/api/documents';
-// const cHost = 'https://intertek.test.tilkal.net/';
-const cPort = 30000;
-//const cPort = 0;
+   const cHost = 'https://intertek.test.tilkal.net/api/documents';
+
+//const cPort = 30000;
+//  const cPort = 0;
 var
   I: Integer;
+  mPara: TStringList;
+  s: string;
 begin
   try
     try
+      Http.Request.ContentType := 'application/json';
+      Http.Request.Username := 'michael.schumacher@intertek.com';
+      Http.Request.Password := 'Milkyway4711!';
+      Http.Request.CharSet := 'UTF-8';
+      s := Http.Post(cHost,'C:\Temp\OUT-995\PI2408280043-PB2409030001 #1.pdf');
       //https://intertek-suppliers.test.tilkal.net/suite/auth/login
   //    https://entity.network.tilkal.com/api/documents
   // https://intertek.test.tilkal.net/api/documents
@@ -171,7 +154,7 @@ begin
       end;
     end;
   finally
-
+    mPara.Free;
   end;
 end;
 

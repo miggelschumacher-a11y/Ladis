@@ -6,6 +6,15 @@ uses
   System.SysUtils, System.Classes, IdBaseComponent, IdComponent, IdTCPConnection, IdSimpleServer, IdTCPClient, IdIOHandler, IdIOHandlerSocket, IdIOHandlerStack, IdContext, IdCustomTCPServer, IdTCPServer, IdServerIOHandler, IdServerIOHandlerSocket, IdServerIOHandlerStack;
 
 type
+  TTcpMessage<T1:record; T2: class> = class
+  private
+    fKategorie01: T1;
+    fKategorie02: T2;
+  public
+    property Kategorie01: T1 read fKategorie01 write fKategorie01;
+    property Kategorie02: T2 read fKategorie02 write fKategorie02;
+  end;
+
   TKunde= class
   private
     fKundeNr: integer;
@@ -32,7 +41,7 @@ var
 
 implementation
 
-uses Winsock, JclSysInfo, uMessages, Windows, Forms, IdSocketHandle, IdGlobal;
+uses Winsock, JclSysInfo, uMessages, Windows, Forms, IdSocketHandle, IdGlobal, uLkJson;
 
 {%CLASSGROUP 'System.Classes.TPersistent'}
 
@@ -46,40 +55,61 @@ var
   mSocket: TIdSocketHandle;
   mSendBuffer: TIdBytes;
   mKunde: TKunde;
+  i: integer;
+  mKundeMessage: TTcpMessage<integer, TKunde>;
+  mJSONbase:  TlkJSONbase;
+  mJSONlist: TlkJSONlist;
+  mJSONnumber: TlkJSONobject;
+  mSendList: TStringList;
 begin
 //  Server.BoundIP := GetIP(GetLocalComputerName);
+  mSendList:= TStringList.Create;
+  mJSONbase:=  TlkJSONbase.Create;
+  mJSONlist:= TlkJSONlist.Create;
   try
-    s := GetIP(GetLocalComputerName);
-    mSocket := Server.Bindings.Add;
-    mSocket.IP := s;
-    mSocket.Port := cPort;
-    PostMessage(Application.MainForm.Handle,
-                cOnIPaddress,
-                Integer(Pointer(s)),
-                0);
-    Server.DefaultPort := cPort;
-    Server.Active := true;
-    Server.StartListening;
-//    Client.BoundIP := GetIP(GetLocalComputerName);
-    Client.Host := GetIP(GetLocalComputerName);
-    Client.Port := cPort;
-    Client.Connect;
-    mKunde:= TKunde.Create();
-    mKunde.KundeNr := 4711;
-    SetLength(mSendBuffer,SizeOf(mKunde));
-    Move(mKunde, mSendBuffer,SizeOf(mKunde));
-    mSendBuffer.
-    IdGlobal.RawToBytes(mSendBuffer);
-
-    Client.Socket.Write(mSendBuffer);
+    try
+      s := GetIP(GetLocalComputerName);
+      mSocket := Server.Bindings.Add;
+      mSocket.IP := s;
+      mSocket.Port := cPort;
+      PostMessage(Application.MainForm.Handle,
+                  cOnIPaddress,
+                  Integer(Pointer(s)),
+                  0);
+      Server.DefaultPort := cPort;
+      Server.Active := true;
+      Server.StartListening;
+  //    Client.BoundIP := GetIP(GetLocalComputerName);
+      Client.Host := GetIP(GetLocalComputerName);
+      Client.Port := cPort;
+      Client.Connect;
 
 
-    //Client.Socket.WriteLn('Hallo');
-  except
-    on E: Exception
-    do raise Exception.Create(E.Message);
+      //mJSONnumber := TlkJSONnumber. .Generate(4711);
+      mJSONnumber := TlkJSONobject.Create;
+      mJSONnumber.Add('KundeNr',4711);
+      mJSONnumber.Add('Name','Test-Kunde');
+      mJSONnumber.Add('Strasse','Strasse-Kunde');
+      mJSONlist.Add(mJSONnumber);
+
+      i :=0;
+      s := GenerateReadableText(mJSONnumber, i);
+      mSendList.Text := s;
+
+     // SetLength(mSendBuffer,Length(s));
+     // Move(s, mSendBuffer[0],Length(s));
+     // IdGlobal.RawToBytesF(mSendBuffer,s,length(mSendBuffer));
+      //Client.IOHandler.WriteRFCStrings(mSendBuffer,length(mSendBuffer));
+      Client.IOHandler.WriteRFCStrings(mSendList);
+    except
+      on E: Exception
+      do raise Exception.Create(E.Message);
+    end;
+  finally
+    mSendList.Free;
+    mJSONlist.Free;
+    mJSONbase.Free;
   end;
-
 end;
 
 function TDBdata.GetIP(const HostName: string): string;
@@ -102,19 +132,41 @@ procedure TDBdata.ServerExecute(AContext: TIdContext);
 var
   s: string;
   mBuffer: TIdBytes;// TArray<Byte>;
+  mBufferChar: array of char;
   mMemStream: TMemoryStream;
-  i: integer;
+  i, mBufferSize: integer;
+  mKunde: TKunde;
+  mTextBuffer: TStringlist;
+
 begin
- i := AContext.Connection.Socket.RecvBufferSize;
-// SetLength(mBuffer,AContext.Connection.Socket.RecvBufferSize);
+ i := SizeOf(AContext.Connection.Socket.InputBuffer);
  mMemStream:= TMemoryStream.Create;
+ mKunde:= TKunde.Create;
+ mTextBuffer:= TStringlist.Create;
  try
-   AContext.Connection.Socket.ReadStream(mMemStream,1,false);
+   try
+ //  AContext.Connection.Socket.ReadStream(mMemStream);
+//   s := AContext.Connection.Socket.ReadString(1);
+
+//   AContext.Connection.IOHandler.WaitFor('{', false);
+   mBufferSize := AContext.Connection.IOHandler.InputBuffer.Size;
+   if (mBufferSize <= 0)
+   then exit;
+
+   s := AContext.Connection.IOHandler.ReadString(mBufferSize);
+   mTextBuffer.Text := s;
+   AContext.Connection.Socket.Close;
+   except
+     on E: Exception
+     do raise Exception.Create(E.Message);
+   end;
  finally
+   mTextBuffer.Free;
    mMemStream.Free;
+   mKunde.Free;
  end;
- if not AContext.Connection.Socket.InputBufferIsEmpty
- then ; //Move(mBuffer,Length(AContext.Connection.Socket.InputBuffer));
+// if not AContext.Connection.Socket.InputBufferIsEmpty
+// then ; //Move(mBuffer,Length(AContext.Connection.Socket.InputBuffer));
  //.ReadBytes(mBuffer,1,false);
 
 //  s := AContext.Connection.Socket.ReadLn();// .Binding.Receive(mBuffer);
