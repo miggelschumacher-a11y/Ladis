@@ -135,16 +135,55 @@ begin
 end;
 
 procedure TTilkatData.SendPDF;
-const cHost = '127.0.0.1';
+//const cHost = '127.0.0.1';
 // const cHost = 'https://intertek.test.tilkal.net/api/documents';
-// const cHost = 'https://intertek.test.tilkal.net/';
-const cPort = 30000;
-//const cPort = 0;
+// https://intertek.test.tilkal.net/
+   const cEntity = 'intertek';
+         cNetwork = 'intertek-test';
+       //  cHost = 'https://' + cEntity + '.' + cNetwork +' .tilkal.com/api/documents';
+         cClientID = 'michael.schumacher@intertek.com';
+         cPassword = 'Milkyway4711!';
+
+//const cPort = 30000;
+//  const cPort = 0;
 var
   I: Integer;
+  mPara: TStringList;
+  s: string;
+  mScope: string;
+  mRequestBody: TStream;
 begin
+//  mScope :=  '%2F: ' + cEntity + '-' + cNetwork + '%2F' + cClientID;
+//  mScope :=  '%2F: ' + cNetwork + '%2F' + cClientID;
+  mScope :=  cNetwork + '%2Fuser';
+//  mScope :=  '%2F: ' + cEntity + '-' + cNetwork + '/' + cClientID;
+//  mScope :=  '%2F: entity-network%2F/'+ cClientID;
+  mRequestBody:= TStringStream.Create('{"grant_type":"client_credentials", "scope":"'+mScope+'"}',TEncoding.UTF8);
   try
     try
+      Http.HandleRedirects := true;
+      Http.Request.ContentType := 'application/x-www-form-urlencoded';
+      Http.Request.Username := cClientID;
+      Http.Request.Password := cPassword;
+      s := Format('data="grant_type=client_credentials&scope=%s-%s/michael.schumacher@intertek.com"',[cEntity,cNetwork]);
+      Http.Request.CustomHeaders.Add(Format('"forms-data":"grant_type=client_credentials&scope=%s-%s/%s"',[cEntity,cNetwork,cClientID]));
+      Http.Request.CustomHeaders.Add('"auth-no-challenge":"true"');
+
+//       --auth-no-challenge
+//       --http-user <<client id>> --http-password <<client secret>> --postdata="grant_type=client_credentials&scope=<<scope name>>" --header="Content-Type:
+//application/x-www-form-urlencoded" -O - https://tilkal-entity-network.auth.eu-central-1.
+//amazoncognito.com/oauth2/token
+
+      s := Http.Post('https://tilkal-intertek-test.auth.eu-central-1.amazoncognito.com/oauth2/token',mRequestBody);
+
+//      Http.HandleRedirects := true;
+//      Http.Request.ContentType := 'application/pdf';
+      //Http.Request.Username := 'michael.schumacher@intertek.com';
+      //Http.Request.Password := ;
+//      Http.Request.CharSet := 'UTF-8';
+
+    //  if FileExists('C:\Temp\OUT-995\PI2408280043-PB2409030001-#1.pdf')
+    //  then s := Http.Post(cHost,'C:\Temp\OUT-995\PI2408280043-PB2409030001-#1.pdf');
       //https://intertek-suppliers.test.tilkal.net/suite/auth/login
   //    https://entity.network.tilkal.com/api/documents
   // https://intertek.test.tilkal.net/api/documents
@@ -171,7 +210,8 @@ begin
       end;
     end;
   finally
-
+    mRequestBody.Free;
+    mPara.Free;
   end;
 end;
 

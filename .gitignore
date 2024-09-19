@@ -22,7 +22,7 @@
 *.rar
 *.tar
 *.zip
-
+*.identcache
 # Logs and databases #
 ######################
 *.log
