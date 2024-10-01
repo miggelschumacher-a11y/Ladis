@@ -490,7 +490,6 @@ type
     Client-Datasets weiter, die fuer die Ansicht im Versand-Formular verwendet werden.
     }
     procedure PruefeStatus(aVersandStatus: array of TPbVersandStatus);
-    procedure DoHoneytrace(aDateien: TStringList);
     procedure SetzeVersandStatus(aDateien: TStringList; aVersandStatus: TPbVersandStatus);
     procedure LadeMitarbeiter(aDatasource: TDatasource);
     function LadeEmailAdressen(aKundeNr: Integer; aEmailAdressen: TStringList): Boolean;
@@ -576,8 +575,8 @@ implementation
 uses uPDF, uPruefsatz, Calls, uShowPDF, System.IOUtils, Sonstig, Excel_TLB,
   JclStrings, Druck1, uKonfig, Vcl.Menus,uLadisProgressForm,
   JclFileUtils, System.DateUtils, uEmailDB, Funktion, uDatei, uKunde, uString,
-  uEMail, uMitarbeiterOrdner, uConvertDatum, JvDataSource, uAnalyseDB, TypInfo,uHoneytrace,
-  uBrukerPDF, uZusatzInfoPDF, bemerkung, CsvReader, uExportCSV, uLkJSON, uHoneytraceManager;
+  uEMail, uMitarbeiterOrdner, uConvertDatum, JvDataSource, uAnalyseDB, TypInfo,
+  uBrukerPDF, uKundeEx, uZusatzInfoPDF, bemerkung, CsvReader, uExportCSV, uLkJSON;
 
 const
   cDummyKundeNr = -1;
@@ -587,7 +586,7 @@ const
 //1 Es wird nur die Prüfberichts-Nummer gebraucht.
 //1 Es wird nur die Prüfberichts-Nummer gebraucht.
 {
-************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************ TVersandCheck *************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
+************************************************************************************************************************************************************************************************************************************************** TVersandCheck ***************************************************************************************************************************************************************************************************************************************************
 }
 //1 Es wird nur die Prüfberichts-Nummer gebraucht.
 constructor TVersandCheck.Create(const aPbMitVersion: string);
@@ -636,7 +635,7 @@ end;
 
 
 {
-********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** EPbVersandAbbruch ***********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
+************************************************************************************************************************************************************************************************************************************************ EPbVersandAbbruch *************************************************************************************************************************************************************************************************************************************************
 }
 constructor EPbVersandAbbruch.Create;
 begin
@@ -644,7 +643,7 @@ begin
 end;
 
 {
-********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TPbVersandManager ***********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
+************************************************************************************************************************************************************************************************************************************************ TPbVersandManager *************************************************************************************************************************************************************************************************************************************************
 }
 {{
 Constructor Create overrides the inherited Create.
@@ -1901,64 +1900,6 @@ begin
     mFehlendeDateien.Free;
     // FreeAndNil(fMail);
   end;
-end;
-
-procedure TPbVersandManager.DoHoneytrace(aDateien: TStringList);
-  var
-    mZeitpunkt: TDatetime;
-    mPbDateiListe: TPbVersandListe;
-    mPbVersandPtr: TPbVersand;
-    I, j, mAnalyseNr: Integer;
-    mControlList: TStringlist;
-    s :string;
-    mPB_PDF: TFileStream;
-begin
-    fVersandData.PbVersandListe.SortDatei;
-    mZeitpunkt := now;
-    mControlList:= TStringlist.Create;
-    mControlList.Sorted := true;
-    mControlList.Duplicates := TDuplicates.dupIgnore;
-    mPbDateiListe := TPbVersandListe.Create;
-    fVersandData.PbVersandListe.SortDatei;
-    try
-      for I := 0 to aDateien.Count - 1 do
-      begin
-        if not fVersandData.PbVersandListe.FindDatei(aDateien[I],
-                                                     mPbDateiListe,
-                                                     true //sortiert
-                                                     )
-        then continue;
-
-        for j := 0 to mPbDateiListe.Count - 1 do
-        begin
-          mPbVersandPtr := TPbVersand(mPbDateiListe[j]);
-          s := IntToStr(mPbVersandPtr.PI) + IntToStr(mPbVersandPtr.ULfd);
-
-          if(mControlList.IndexOf(s) > -1)
-          then continue;
-
-          if ProbeData.LadeProbenAnalysePI_Ulfd(mPbVersandPtr.PI,
-                                                mPbVersandPtr.Ulfd,
-                                                [], // Keine PDF- oder Json-Daten laden
-                                                [THoneytraceActive.htaAktiv]
-                                                )
-          and(ProbeData.qrProbenAnalyse.FieldByName('Honeytrace').AsInteger = 1)
-          then begin
-            mPB_PDF := TFileStream.Create(aDateien[I], fmOpenRead);
-            try
-              ProbeData.U_HoneytracePDF(ProbeData.qrProbenAnalyse.FieldByName('HoneytraceID').AsInteger,
-                                        mPB_PDF);
-
-            
-            finally
-              mPB_PDF.Free;
-            end;
-          end;
-        end; // for
-      end; // for
-    finally
-      mPbDateiListe.Free;
-    end;
 end;
 
 procedure TPbVersandManager.DoInfo(aInfoFn: TInfoFn);
@@ -3792,17 +3733,16 @@ procedure TPbVersandManager.OnMailSend(Sender: TObject; var Cancel: WordBool);
 var
   mMailItem: TMailItem;
 begin
-  if (Sender is TMailItem) then
-  begin
-    mMailItem := TMailItem(Sender);
-    // Handler abschalten!
-    mMailItem.OnWrite := nil;
+    if (Sender is TMailItem) then
+    begin
+      mMailItem := TMailItem(Sender);
+      // Handler abschalten!
+      mMailItem.OnWrite := nil;
+      Application.ProcessMessages;
 
-    SetzeStatusAfterSent(TStringList(mMailItem.Tag));
-    SetzeVersandStatus(TStringList(mMailItem.Tag),TPbVersandStatus.pbvsVersendet);
-    DoHoneytrace(TStringList(mMailItem.Tag));
-//    ProbeData.Lade
-  end;
+      SetzeStatusAfterSent(TStringList(mMailItem.Tag));
+      SetzeVersandStatus(TStringList(mMailItem.Tag),TPbVersandStatus.pbvsVersendet);
+    end;
 end;
 
 {{

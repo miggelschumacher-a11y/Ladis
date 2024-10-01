@@ -7860,6 +7860,7 @@ var
   i, von, bis, nr, sn, KuNr: integer;
   PSatz: PruefType;
   mPiKey: string;
+  mEvalData: TEvalData;
 begin
   if Data.Abgeschlossen = 1 then
   begin
@@ -7944,12 +7945,24 @@ begin
       end;
     end;
   SaveProbe(snr, Data);
+  Merk := Data;
+  mEvalData:= TEvalData.Create;
+  try
+    mEvalData.Probe.LadisProbe := Data;
+    mEvalData.MessageWin := Handle;
+    // SendMessage sendet die Daten "mEvalData" für die Synchronisation der DB
+    // und wartet auf die vollständige Abarbeitung der Nachricht.
+    // Wichtig, da der Speicher für die Daten sonst evt. zu früh freigegeben wird.
+    // Sie unten (mEvalData.Free)
+    SendMessage(Application.MainFormHandle, cOnEvalDB_Call, integer(mEvalData), 0);
+  finally
+    mEvalData.Free;
+  end;
 
   fProbeManager.SpeicherProbenAnalyse(ProbenAnalysenListe);
   DoMemTablePA;
-
-  Merk := Data;
   Load;
+
 end;
 
 procedure TProbeEin.NMR_Import(var aPrSatz: PruefType; aSnr, aFileNr: integer);
@@ -13210,6 +13223,7 @@ end;
 { s.d.g. }
 
 end.
+
 
 
 

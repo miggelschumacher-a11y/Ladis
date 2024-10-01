@@ -362,9 +362,16 @@ var
   mMessage: TMessage;
 begin
   FillChar(mMessage, Sizeof(mMessage),0);
-  mMessage.wParam := Integer(THoneytraceMessage.Create(htaAktiv,
-                                                       true, // Force
-                                                       Data.Nummer));
+  mMessage.Msg := cCheckHoneytrace;
+
+  if (srcKunde.Dataset.FieldByName('Honeytrace').AsInteger = 1)
+  then mMessage.wParam := Integer(THoneytraceMessage.Create(htaAktiv,
+                                                            true, // Force
+                                                            Data.Nummer))
+  else  mMessage.wParam := Integer(THoneytraceMessage.Create(htaNichtAktiv,
+                                                             true, // Force
+                                                             Data.Nummer));
+
   MessageAllForms(mMessage, [] (*aExcludeForms*) );
 end;
 
