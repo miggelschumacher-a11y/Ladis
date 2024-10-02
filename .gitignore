@@ -23,6 +23,7 @@
 *.tar
 *.zip
 *.identcache
+*.bpl
 
 # Logs and databases #
 ######################

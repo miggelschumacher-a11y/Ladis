@@ -1279,15 +1279,6 @@
     TabOrder = 31
     OnExit = cmbBarCodeExit
   end
-  object btnHoneytrace: TButton
-    Left = 1094
-    Top = 128
-    Width = 115
-    Height = 25
-    Caption = 'Honeytrace'
-    TabOrder = 32
-    OnClick = btnHoneytraceClick
-  end
   object ErgebnisPopup: TPopupMenu
     OnPopup = ErgebnisPopupPopup
     Left = 284
@@ -1457,7 +1448,7 @@
     PrintOptions.PrintOnSheet = 0
     PrintOptions.ShowDialog = False
     ReportOptions.CreateDate = 43789.418143321800000000
-    ReportOptions.LastChange = 45567.410998738430000000
+    ReportOptions.LastChange = 45468.581074270840000000
     ScriptLanguage = 'PascalScript'
     ScriptText.Strings = (
       'begin'
@@ -1478,13 +1469,13 @@
     end
     object Page1: TfrxReportPage
       PaperWidth = 32.000000000000000000
-      PaperHeight = 12.000000000000000000
+      PaperHeight = 18.000000000000000000
       PaperSize = 256
       object BarCode4: TfrxBarCodeView
-        Left = 6.000000000000000000
+        Left = 2.770130000000000000
         Top = 1.779530000000000000
         Width = 110.400000000000000000
-        Height = 18.897606060000000000
+        Height = 26.456666060000000000
         ShowHint = False
         BarType = bcCode_2_5_interleaved
         DataField = 'Barcode'
@@ -1503,8 +1494,8 @@
         Font.Style = []
       end
       object lblTyp: TfrxMemoView
-        Left = 5.267716540000001000
-        Top = 25.787415000000000000
+        Left = 2.267716540000000000
+        Top = 34.787415000000000000
         Width = 11.338590000000000000
         Height = 9.448825000000000000
         ShowHint = False
@@ -1521,8 +1512,8 @@
         ParentFont = False
       end
       object txtJahr: TfrxMemoView
-        Left = 5.338590000000000000
-        Top = 34.236240000000000000
+        Left = 2.338590000000000000
+        Top = 43.236240000000000000
         Width = 12.094488190000000000
         Height = 7.559060000000000000
         ShowHint = False
@@ -1539,9 +1530,9 @@
         ParentFont = False
       end
       object txtNr: TfrxMemoView
-        Left = 16.566945000000000000
-        Top = 25.677180000000000000
-        Width = 136.063036060000000000
+        Left = 13.566945000000000000
+        Top = 34.677180000000000000
+        Width = 139.842566060000000000
         Height = 18.897650000000000000
         ShowHint = False
         AutoWidth = True
@@ -1607,15 +1598,14 @@
     Top = 336
   end
   object popHoneytrace: TPopupMenu
-    OnPopup = popHoneytracePopup
     Left = 480
     Top = 552
     object HoneytraceDatenerzeugen1: TMenuItem
-      Caption = 'Honeytrace '
+      Caption = 'Honeytrace-Daten erzeugen '
       OnClick = HoneytraceDatenerzeugen1Click
     end
     object KeineHoneytraceDatenerzeugen1: TMenuItem
-      Caption = 'Kein Honeytrace'
+      Caption = 'Keine Honeytrace-Daten erzeugen '
       OnClick = KeineHoneytraceDatenerzeugen1Click
     end
   end
