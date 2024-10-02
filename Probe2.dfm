@@ -1468,14 +1468,13 @@
       Width = 1000.000000000000000000
     end
     object Page1: TfrxReportPage
-      PaperWidth = 42.000000000000000000
+      PaperWidth = 32.000000000000000000
       PaperHeight = 18.000000000000000000
       PaperSize = 256
       object BarCode4: TfrxBarCodeView
-        Align = baCenter
-        Left = 5.770130000000009000
+        Left = 2.770130000000000000
         Top = 1.779530000000000000
-        Width = 147.200000000000000000
+        Width = 110.400000000000000000
         Height = 26.456666060000000000
         ShowHint = False
         BarType = bcCode_2_5_interleaved
@@ -1487,7 +1486,7 @@
         ShowText = False
         Text = '119111901590'
         WideBarRatio = 1.000000000000000000
-        Zoom = 1.600000000000000000
+        Zoom = 1.200000000000000000
         Font.Charset = DEFAULT_CHARSET
         Font.Color = clBlack
         Font.Height = -12
