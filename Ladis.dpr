@@ -10,7 +10,7 @@ uses
   Forms,
   CSVReader in 'CSV-Reader\source\CSVReader.pas',
   dDB in 'dDB.pas' {DataDB: TDataModule},
-  uLkJSON in 'Json\uLkJSON.pas' {/  uAnsprechpartner in 'uAnsprechpartner.pas',},
+  uLkJSON in 'Json\uLkJSON.pas',
   uAnsprechpartner in 'uAnsprechpartner.pas',
   Vcl.Themes,
   Vcl.Styles,

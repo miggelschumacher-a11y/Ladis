@@ -26,9 +26,7 @@ implementation
 
 {$R *.dfm}
 
-uses dDB, uMessages;
-
-{ TMainForm }
+uses dTCP, uMessages;
 
 
 { TMainForm }

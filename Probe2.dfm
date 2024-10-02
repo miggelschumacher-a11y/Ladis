@@ -1457,7 +1457,7 @@
     PrintOptions.PrintOnSheet = 0
     PrintOptions.ShowDialog = False
     ReportOptions.CreateDate = 43789.418143321800000000
-    ReportOptions.LastChange = 45468.581074270840000000
+    ReportOptions.LastChange = 45567.410998738430000000
     ScriptLanguage = 'PascalScript'
     ScriptText.Strings = (
       'begin'
@@ -1477,15 +1477,14 @@
       Width = 1000.000000000000000000
     end
     object Page1: TfrxReportPage
-      PaperWidth = 42.000000000000000000
-      PaperHeight = 18.000000000000000000
+      PaperWidth = 32.000000000000000000
+      PaperHeight = 12.000000000000000000
       PaperSize = 256
       object BarCode4: TfrxBarCodeView
-        Align = baCenter
-        Left = 5.770130000000009000
+        Left = 6.000000000000000000
         Top = 1.779530000000000000
-        Width = 147.200000000000000000
-        Height = 26.456666060000000000
+        Width = 110.400000000000000000
+        Height = 18.897606060000000000
         ShowHint = False
         BarType = bcCode_2_5_interleaved
         DataField = 'Barcode'
@@ -1496,7 +1495,7 @@
         ShowText = False
         Text = '119111901590'
         WideBarRatio = 1.000000000000000000
-        Zoom = 1.600000000000000000
+        Zoom = 1.200000000000000000
         Font.Charset = DEFAULT_CHARSET
         Font.Color = clBlack
         Font.Height = -12
@@ -1504,8 +1503,8 @@
         Font.Style = []
       end
       object lblTyp: TfrxMemoView
-        Left = 2.267716540000000000
-        Top = 34.787415000000000000
+        Left = 5.267716540000001000
+        Top = 25.787415000000000000
         Width = 11.338590000000000000
         Height = 9.448825000000000000
         ShowHint = False
@@ -1522,8 +1521,8 @@
         ParentFont = False
       end
       object txtJahr: TfrxMemoView
-        Left = 2.338590000000000000
-        Top = 43.236240000000000000
+        Left = 5.338590000000000000
+        Top = 34.236240000000000000
         Width = 12.094488190000000000
         Height = 7.559060000000000000
         ShowHint = False
@@ -1540,9 +1539,9 @@
         ParentFont = False
       end
       object txtNr: TfrxMemoView
-        Left = 13.566945000000000000
-        Top = 34.677180000000000000
-        Width = 139.842566060000000000
+        Left = 16.566945000000000000
+        Top = 25.677180000000000000
+        Width = 136.063036060000000000
         Height = 18.897650000000000000
         ShowHint = False
         AutoWidth = True

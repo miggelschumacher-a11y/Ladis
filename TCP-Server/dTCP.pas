@@ -1,28 +1,13 @@
-unit dDB;
+unit dTCP;
 
 interface
 
 uses
-  System.SysUtils, System.Classes, IdBaseComponent, IdComponent, IdTCPConnection, IdSimpleServer, IdTCPClient, IdIOHandler, IdIOHandlerSocket, IdIOHandlerStack, IdContext, IdCustomTCPServer, IdTCPServer, IdServerIOHandler, IdServerIOHandlerSocket, IdServerIOHandlerStack;
+  System.SysUtils, System.Classes, IdBaseComponent, IdComponent, IdTCPConnection, IdSimpleServer, IdTCPClient, IdIOHandler, IdIOHandlerSocket, IdIOHandlerStack, IdContext,
+  IdCustomTCPServer, IdTCPServer, IdServerIOHandler, IdServerIOHandlerSocket, IdServerIOHandlerStack, uTcpMessage;
 
 type
-  TTcpMessage<T1:record; T2: class> = class
-  private
-    fKategorie01: T1;
-    fKategorie02: T2;
-  public
-    property Kategorie01: T1 read fKategorie01 write fKategorie01;
-    property Kategorie02: T2 read fKategorie02 write fKategorie02;
-  end;
-
-  TKunde= class
-  private
-    fKundeNr: integer;
-  public
-    property KundeNr: integer read fKundeNr write fKundeNr;
-  end;
-
-  TDBdata = class(TDataModule)
+  TTCPdata = class(TDataModule)
     Client: TIdTCPClient;
     IdIOHandlerStack1: TIdIOHandlerStack;
     Server: TIdTCPServer;
@@ -30,14 +15,14 @@ type
     procedure ServerExecute(AContext: TIdContext);
     procedure ServerStatus(ASender: TObject; const AStatus: TIdStatus; const AStatusText: string);
   private
+    fServerMessage: ITcpMessage;
     function GetIP(const HostName: string): string;
-    { Private-Deklarationen }
   public
-    { Public-Deklarationen }
+    property ServerMessage: ITcpMessage read fServerMessage write fServerMessage;
   end;
 
 var
-  DBdata: TDBdata;
+  TCPdata: TTCPdata;
 
 implementation
 
@@ -47,22 +32,25 @@ uses Winsock, JclSysInfo, uMessages, Windows, Forms, IdSocketHandle, IdGlobal, u
 
 {$R *.dfm}
 
-procedure TDBdata.DataModuleCreate(Sender: TObject);
+{
+***************************************************************************************************************************************************************************************************************************************************** TTCPdata *****************************************************************************************************************************************************************************************************************************************************
+}
+procedure TTCPdata.DataModuleCreate(Sender: TObject);
 const
   cPort = 50000;
 var
   s : string;
   mSocket: TIdSocketHandle;
   mSendBuffer: TIdBytes;
-  mKunde: TKunde;
   i: integer;
-  mKundeMessage: TTcpMessage<integer, TKunde>;
   mJSONbase:  TlkJSONbase;
   mJSONlist: TlkJSONlist;
   mJSONnumber: TlkJSONobject;
   mSendList: TStringList;
 begin
 //  Server.BoundIP := GetIP(GetLocalComputerName);
+  fServerMessage:= TTcpMessage.Create;
+
   mSendList:= TStringList.Create;
   mJSONbase:=  TlkJSONbase.Create;
   mJSONlist:= TlkJSONlist.Create;
@@ -72,7 +60,7 @@ begin
       mSocket := Server.Bindings.Add;
       mSocket.IP := s;
       mSocket.Port := cPort;
-      PostMessage(Application.MainForm.Handle,
+      SendMessage(Application.MainForm.Handle,
                   cOnIPaddress,
                   Integer(Pointer(s)),
                   0);
@@ -112,7 +100,7 @@ begin
   end;
 end;
 
-function TDBdata.GetIP(const HostName: string): string;
+function TTCPdata.GetIP(const HostName: string): string;
 var
   WSAData: TWSAData;
   R: PHostEnt;
@@ -128,20 +116,21 @@ begin
   end;
 end;
 
-procedure TDBdata.ServerExecute(AContext: TIdContext);
+procedure TTCPdata.ServerExecute(AContext: TIdContext);
 var
   s: string;
   mBuffer: TIdBytes;// TArray<Byte>;
   mBufferChar: array of char;
   mMemStream: TMemoryStream;
   i, mBufferSize: integer;
-  mKunde: TKunde;
   mTextBuffer: TStringlist;
 
+  mJSONbase:  TlkJSONbase;
+  mJSONlist: TlkJSONlist;
+  mJSONnumber: TlkJSONobject;
 begin
  i := SizeOf(AContext.Connection.Socket.InputBuffer);
  mMemStream:= TMemoryStream.Create;
- mKunde:= TKunde.Create;
  mTextBuffer:= TStringlist.Create;
  try
    try
@@ -163,7 +152,6 @@ begin
  finally
    mTextBuffer.Free;
    mMemStream.Free;
-   mKunde.Free;
  end;
 // if not AContext.Connection.Socket.InputBufferIsEmpty
 // then ; //Move(mBuffer,Length(AContext.Connection.Socket.InputBuffer));
@@ -174,7 +162,7 @@ begin
 //  then s := '';
 end;
 
-procedure TDBdata.ServerStatus(ASender: TObject; const AStatus: TIdStatus; const AStatusText: string);
+procedure TTCPdata.ServerStatus(ASender: TObject; const AStatus: TIdStatus; const AStatusText: string);
 var
   s: string;
 begin
@@ -182,3 +170,7 @@ begin
 end;
 
 end.
+
+
+
+
