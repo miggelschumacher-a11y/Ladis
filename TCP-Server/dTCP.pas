@@ -8,17 +8,22 @@ uses
 
 type
   TTCPdata = class(TDataModule)
-    Client: TIdTCPClient;
-    IdIOHandlerStack1: TIdIOHandlerStack;
-    Server: TIdTCPServer;
+      Client: TIdTCPClient;
+      IdIOHandlerStack1: TIdIOHandlerStack;
+      Server: TIdTCPServer;
     procedure DataModuleCreate(Sender: TObject);
     procedure ServerExecute(AContext: TIdContext);
     procedure ServerStatus(ASender: TObject; const AStatus: TIdStatus; const AStatusText: string);
   private
-    fServerMessage: ITcpMessage;
+    const
+      cDefaultPort = 50011;
+    var
+      fIP: string;
+      fPort: Word;
     function GetIP(const HostName: string): string;
   public
-    property ServerMessage: ITcpMessage read fServerMessage write fServerMessage;
+    property IP: string read fIP;
+    property Port: Word read fPort;
   end;
 
 var
@@ -26,7 +31,7 @@ var
 
 implementation
 
-uses Winsock, JclSysInfo, uMessages, Windows, Forms, IdSocketHandle, IdGlobal, uLkJson;
+uses Winsock, JclSysInfo, uMessages, Windows, Forms, IdSocketHandle, IdGlobal, uLkJson, IniFiles;
 
 {%CLASSGROUP 'System.Classes.TPersistent'}
 
@@ -36,8 +41,6 @@ uses Winsock, JclSysInfo, uMessages, Windows, Forms, IdSocketHandle, IdGlobal, u
 ***************************************************************************************************************************************************************************************************************************************************** TTCPdata *****************************************************************************************************************************************************************************************************************************************************
 }
 procedure TTCPdata.DataModuleCreate(Sender: TObject);
-const
-  cPort = 50000;
 var
   s : string;
   mSocket: TIdSocketHandle;
@@ -47,57 +50,71 @@ var
   mJSONlist: TlkJSONlist;
   mJSONnumber: TlkJSONobject;
   mSendList: TStringList;
+  mIniFile : TIniFile;
 begin
 //  Server.BoundIP := GetIP(GetLocalComputerName);
-  fServerMessage:= TTcpMessage.Create;
+  fIP := GetIP(GetLocalComputerName);
 
-  mSendList:= TStringList.Create;
-  mJSONbase:=  TlkJSONbase.Create;
-  mJSONlist:= TlkJSONlist.Create;
+  mIniFile := TIniFile.Create(ExtractFilePath(ParamStr(0)) + 'Ladis.ini');
   try
-    try
-      s := GetIP(GetLocalComputerName);
-      mSocket := Server.Bindings.Add;
-      mSocket.IP := s;
-      mSocket.Port := cPort;
-      SendMessage(Application.MainForm.Handle,
-                  cOnIPaddress,
-                  Integer(Pointer(s)),
-                  0);
-      Server.DefaultPort := cPort;
-      Server.Active := true;
-      Server.StartListening;
-  //    Client.BoundIP := GetIP(GetLocalComputerName);
-      Client.Host := GetIP(GetLocalComputerName);
-      Client.Port := cPort;
-      Client.Connect;
+    fPort := mIniFile.ReadInteger('TCP','Port', cDefaultPort);
+  finally
+    mIniFile.Free;
+  end;
+
+  mSocket := Server.Bindings.Add;
+  mSocket.IP := IP;
+  mSocket.Port := fPort;
+  Server.StartListening;
+
+//  fServerMessage:= TTcpMessage.Create;
+
+//  mSendList:= TStringList.Create;
+//  mJSONbase:=  TlkJSONbase.Create;
+//  mJSONlist:= TlkJSONlist.Create;
+//  try
+//    try
+
+
+//      SendMessage(Application.MainForm.Handle,
+//                  cOnIPaddress,
+//                  Integer(Pointer(IP)),
+//                  0);
+
+//      Server.DefaultPort := cPort;
+//      Server.Active := true;
+//      Server.StartListening;
+//  //    Client.BoundIP := GetIP(GetLocalComputerName);
+//      Client.Host := GetIP(GetLocalComputerName);
+//      Client.Port := cPort;
+//      Client.Connect;
 
 
       //mJSONnumber := TlkJSONnumber. .Generate(4711);
-      mJSONnumber := TlkJSONobject.Create;
-      mJSONnumber.Add('KundeNr',4711);
-      mJSONnumber.Add('Name','Test-Kunde');
-      mJSONnumber.Add('Strasse','Strasse-Kunde');
-      mJSONlist.Add(mJSONnumber);
-
-      i :=0;
-      s := GenerateReadableText(mJSONnumber, i);
-      mSendList.Text := s;
+//      mJSONnumber := TlkJSONobject.Create;
+//      mJSONnumber.Add('KundeNr',4711);
+//      mJSONnumber.Add('Name','Test-Kunde');
+//      mJSONnumber.Add('Strasse','Strasse-Kunde');
+//      mJSONlist.Add(mJSONnumber);
+//
+//      i :=0;
+//      s := GenerateReadableText(mJSONnumber, i);
+//      mSendList.Text := s;
 
      // SetLength(mSendBuffer,Length(s));
      // Move(s, mSendBuffer[0],Length(s));
      // IdGlobal.RawToBytesF(mSendBuffer,s,length(mSendBuffer));
       //Client.IOHandler.WriteRFCStrings(mSendBuffer,length(mSendBuffer));
-      Client.IOHandler.WriteRFCStrings(mSendList);
-    except
-      on E: Exception
-      do raise Exception.Create(E.Message);
-    end;
-  finally
-    mSendList.Free;
-    mJSONlist.Free;
-    mJSONbase.Free;
-  end;
+//      Client.IOHandler.WriteRFCStrings(mSendList);
+//    except
+//      on E: Exception
+//      do raise Exception.Create(E.Message);
+//    end;
+//  finally
+//    mSendList.Free;
+//    mJSONlist.Free;
+//    mJSONbase.Free;
+//  end;
 end;
 
 function TTCPdata.GetIP(const HostName: string): string;
@@ -170,6 +187,11 @@ begin
 end;
 
 end.
+
+
+
+
+
 
 
 

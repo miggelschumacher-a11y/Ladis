@@ -88,7 +88,11 @@
 				<DesignClass>TDataModule</DesignClass>
 			</DCCReference>
 			<DCCReference Include="uMessages.pas"/>
+			<DCCReference Include="uServerTCP.pas"/>
+			<DCCReference Include="uTcpClientManager.pas"/>
+			<DCCReference Include="uTcpManager.pas"/>
 			<DCCReference Include="uTcpMessage.pas"/>
+			<DCCReference Include="uTcpServerManager.pas"/>
 			<BuildConfiguration Include="Release">
 				<Key>Cfg_2</Key>
 				<CfgParent>Base</CfgParent>

@@ -12,6 +12,7 @@ object MainForm: TMainForm
   Font.Style = []
   OldCreateOrder = False
   Position = poScreenCenter
+  OnCreate = FormCreate
   PixelsPerInch = 96
   TextHeight = 13
   object pnProbe: TJvPanel
@@ -34,7 +35,10 @@ object MainForm: TMainForm
       Height = 19
       Panels = <
         item
-          Width = 50
+          Width = 100
+        end
+        item
+          Width = 80
         end>
     end
   end

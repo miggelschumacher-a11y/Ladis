@@ -37,6 +37,10 @@ requires
 contains
   dTCP in 'dTCP.pas' {TCPdata: TDataModule},
   uMessages in 'uMessages.pas',
-  uTcpMessage in 'uTcpMessage.pas';
+  uServerTCP in 'uServerTCP.pas',
+  uTcpClientManager in 'uTcpClientManager.pas',
+  uTcpManager in 'uTcpManager.pas',
+  uTcpMessage in 'uTcpMessage.pas',
+  uTcpServerManager in 'uTcpServerManager.pas';
 
 end.
