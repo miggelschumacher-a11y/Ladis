@@ -691,10 +691,6 @@
     object TabNachuntersuchung: TTabSheet
       Caption = 'Nachuntersuchung'
       ImageIndex = 3
-      ExplicitLeft = 0
-      ExplicitTop = 0
-      ExplicitWidth = 0
-      ExplicitHeight = 0
       object Label4: TLabel
         Left = 11
         Top = 10
@@ -732,10 +728,6 @@
     object TabWennDann: TTabSheet
       Caption = 'Wenn-Dann'
       ImageIndex = 6
-      ExplicitLeft = 0
-      ExplicitTop = 0
-      ExplicitWidth = 0
-      ExplicitHeight = 0
       object Label21: TLabel
         Left = 11
         Top = 2
@@ -771,10 +763,6 @@
     object TabBemerkung: TTabSheet
       Caption = 'Bemerkung'
       ImageIndex = 2
-      ExplicitLeft = 0
-      ExplicitTop = 0
-      ExplicitWidth = 0
-      ExplicitHeight = 0
       object Label14: TLabel
         Left = 8
         Top = 8
@@ -1480,13 +1468,14 @@
       Width = 1000.000000000000000000
     end
     object Page1: TfrxReportPage
-      PaperWidth = 40.000000000000000000
+      PaperWidth = 36.000000000000000000
       PaperHeight = 18.000000000000000000
       PaperSize = 256
       object BarCode4: TfrxBarCodeView
-        Left = 2.770130000000000000
+        Align = baCenter
+        Left = 8.231540000000010000
         Top = 1.779530000000000000
-        Width = 147.200000000000000000
+        Width = 119.600000000000000000
         Height = 26.456666060000000000
         ShowHint = False
         BarType = bcCode_2_5_interleaved
@@ -1498,7 +1487,7 @@
         ShowText = False
         Text = '119111901590'
         WideBarRatio = 1.000000000000000000
-        Zoom = 1.600000000000000000
+        Zoom = 1.300000000000000000
         Font.Charset = DEFAULT_CHARSET
         Font.Color = clBlack
         Font.Height = -12
@@ -1506,7 +1495,7 @@
         Font.Style = []
       end
       object lblTyp: TfrxMemoView
-        Left = 2.267716540000000000
+        Left = 19.267716540000000000
         Top = 34.787415000000000000
         Width = 11.338590000000000000
         Height = 9.448825000000000000
@@ -1524,7 +1513,7 @@
         ParentFont = False
       end
       object txtJahr: TfrxMemoView
-        Left = 2.338590000000000000
+        Left = 19.338590000000000000
         Top = 43.236240000000000000
         Width = 12.094488190000000000
         Height = 7.559060000000000000
@@ -1542,7 +1531,7 @@
         ParentFont = False
       end
       object txtNr: TfrxMemoView
-        Left = 13.566945000000000000
+        Left = 30.566945000000000000
         Top = 34.677180000000000000
         Width = 139.842566060000000000
         Height = 18.897650000000000000
