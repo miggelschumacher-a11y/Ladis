@@ -579,7 +579,7 @@ uses
   uMesswertInfoDB, uZusatzInfo, uWirkstoffProbenAnalyse, uWirkstoffDocManager,
   uProbenTermin, uMesswertExDB, System.IOUtils,
   uBrukerProbenAnalyse, uPbVersandManager, uEMail, uPbVersand, uPbVersandDB,
-  uBasisList, uLaborDatum, dDB, uExport, uPolleCSV, Variants;
+  uBasisList, uLaborDatum, dDB, uExport, uPolleCSV, Variants, uConvertDatum;
 
 {$R *.DFM}
 
@@ -9066,17 +9066,26 @@ begin
             CheckFormulare(PSatz, mAndererKunde.Nummer);
 
             mEvalData.PruefsatzListe.Add(TPruefsatz.create(PSatz,
-              TAnalyse.create(AnSatz), TKunde.create(KuSatz)));
+                                                           TAnalyse.create(AnSatz),
+                                         TKunde.create(KuSatz)));
+
             DruckePruefBericht(false, // Ohne Logo
-            false, // AI-Flag
-            mAndererKunde.Nummer, Data, PSatz, AnSatz, mPapierDrucker,
-              (Sender = PbDruckButton), // aEinBerichtWennMehrsprachig
-            nil, // aSprachen
-            mSeitenZaehler02);
+                               false, // AI-Flag
+                               mAndererKunde.Nummer,
+                               Data,
+                               PSatz,
+                               AnSatz,
+                               mPapierDrucker,
+                               (Sender = PbDruckButton), // aEinBerichtWennMehrsprachig
+                               nil, // aSprachen
+                               mSeitenZaehler02);
 
             TPerformanceInfoData.StaticErstelleZeitpunktPB(Vali(getPI_Nr),
-              PSatz.Analyseart, PSatz.ULfd, Calls.ZugriffKomplettName,
-              DataDB.MainCon);
+                                                           PSatz.Analyseart,
+                                                           PSatz.ULfd,
+                                                           Calls.ZugriffKomplettName,
+                                                           TConvertDatum.StaticIntDateToDateTime(Data.PruefAuftrag[i].PBDat),
+                                                           DataDB.MainCon);
 
             if mPDF_Drucker <> nil then
             begin
@@ -9099,13 +9108,25 @@ begin
               mPDF_Drucker.Titel := cxPI + getPI_Nr;
 
               // Jetzt den PB drucken
-              DruckePruefBericht(true, false, // AI-Flag
-              mAndererKunde.Nummer, Data, PSatz, AnSatz, mPDF_Drucker,
-                (Sender = PbDruckButton), mSprachenListePB, mSeitenZaehler02);
+              DruckePruefBericht(true,
+                                 false, // AI-Flag
+                                 mAndererKunde.Nummer,
+                                 Data,
+                                 PSatz,
+                                 AnSatz,
+                                 mPDF_Drucker,
+                                 (Sender = PbDruckButton),
+                                 mSprachenListePB,
+                                 mSeitenZaehler02);
 
               // Wirkstoff -> Drucker4
-              CheckWirkstoff(mEvalData, PSatz, mPDF_Drucker.WirkstoffListPDF,
-                KuSatz, AnSatz, mWirkstoffeEinbindeninPB);
+              CheckWirkstoff(mEvalData,
+                             PSatz,
+                             mPDF_Drucker.WirkstoffListPDF,
+                             KuSatz,
+                             AnSatz,
+                             mWirkstoffeEinbindeninPB);
+
               // Bruker -Drucker4
               CheckBruker(mEvalData, PSatz, mPDF_Drucker, KuSatz, AnSatz);
             end; // if
@@ -9119,15 +9140,18 @@ begin
       // und wartet auf die vollständige Abarbeitung der Nachricht.
       // Wichtig, da der Speicher für die Daten sonst evt. zu früh freigegeben wird.
       // Sie unten (mEvalData.Free)
-      SendMessage(Application.MainFormHandle, cOnEvalDB_Call,
-        integer(mEvalData), 0);
+      SendMessage(Application.MainFormHandle,
+                  cOnEvalDB_Call,
+                  integer(mEvalData),
+                  0);
 
       // Prognose
       mProbe.LadisProbe := Data;
       if (mProbe.KundenListe.Count > 0) then
-        TPrognose.StaticDoPrognose(mProbe, Zugriff.Nummer, false
-        // false ->  // Ohne Prognose-Protokoll
-          );
+        TPrognose.StaticDoPrognose(mProbe,
+                                   Zugriff.Nummer,
+                                   false // false ->  // Ohne Prognose-Protokoll
+                                  );
     end; // if
 
     if Assigned(mPDF_Drucker) then
@@ -9152,22 +9176,22 @@ begin
           mDruckeAI.KundeNr := KuSatz.Nummer;
           mDruckeAI.KundenIndex := cDruckAufAnderenKunden;
           mDruckeAI.PI := getPI_Nr;
-          mDruckeAI.PB_Nr := GetPiKey(TPruefsatz(mPruefSatzListe.Objects[i])
-            .LadisPruefsatz.PBDat, TPruefsatz(mPruefSatzListe.Objects[i])
-            .LadisPruefsatz.PBLfd);
-          mDruckeAI.AnalyseNr := TPruefsatz(mPruefSatzListe.Objects[i])
-            .LadisPruefsatz.Analyseart;
+          mDruckeAI.PB_Nr := GetPiKey(TPruefsatz(mPruefSatzListe.Objects[i]).LadisPruefsatz.PBDat,
+                                      TPruefsatz(mPruefSatzListe.Objects[i]).LadisPruefsatz.PBLfd);
+          mDruckeAI.AnalyseNr := TPruefsatz(mPruefSatzListe.Objects[i]).LadisPruefsatz.Analyseart;
           mDruckeAI.ArchivierungsDoppel := false;
           mDruckeAI.DocuwareTyp := TDocuwareTyp.dwtPruefbericht;
           mDruckeAI.PDF_Erstellen := false;
 
-          DruckeAI(KuSatz, AnSatz, mDruckeAI,
-            TPruefsatz(mPruefSatzListe.Objects[i]).LadisPruefsatz,
-            (Sender = PbDruckButton) // aEinBerichtWennMehrsprachig
-            );
+          DruckeAI(KuSatz,
+                   AnSatz,
+                   mDruckeAI,
+                   TPruefsatz(mPruefSatzListe.Objects[i]).LadisPruefsatz,
+                   (Sender = PbDruckButton) // aEinBerichtWennMehrsprachig
+                  );
 
-          if (mDruckeAI.PrintPageNr > 0) then
-            mDruckeAI.Print;
+          if (mDruckeAI.PrintPageNr > 0)
+          then mDruckeAI.Print;
         finally
           mDruckeAI.Free;
         end;
@@ -9207,8 +9231,7 @@ begin
       // Excel-Dateien fuer die Kunden in "fKundenToExcelPB" erstellen.
       for i := 0 to fKundenToExcelPB.Count - 1 do
       begin
-        mExportToExcelNevis :=
-          (fKundenToExcelPB.Objects[i] as TExportToExcelNevis);
+        mExportToExcelNevis := (fKundenToExcelPB.Objects[i] as TExportToExcelNevis);
         mExportToExcelNevis.MakeExcel(Main.CurrentConString, mExcelDateiname);
       end;
     finally
@@ -9725,25 +9748,27 @@ begin
                               AnSatz.Nummer));
                             // MS 05.01.2021
                             // Die AI koennen jetzt auch manuell bestimmt werden.
-                            TryStrToInt64
-                              (GetPiKey(Data.PiDat, Data.PiLfd), mPI64);
-                            mHatStandardZusatzInfo[i] :=
-                              TZusatzInfo.StaticFindZusatzInfo(DataDB.MainCon,
-                              mPI64, i);
+                            TryStrToInt64(GetPiKey(Data.PiDat, Data.PiLfd), mPI64);
+                            mHatStandardZusatzInfo[i] := TZusatzInfo.StaticFindZusatzInfo(DataDB.MainCon,
+                                                                                          mPI64,
+                                                                                          i);
                           end;
 
-                          TPerformanceInfoData.StaticErstelleZeitpunktPB
-                            (Vali(getPI_Nr), PSatz.Analyseart, PSatz.ULfd,
-                            Calls.ZugriffKomplettName, DataDB.MainCon);
+                          TPerformanceInfoData.StaticErstelleZeitpunktPB(Vali(getPI_Nr),
+                                                                         PSatz.Analyseart,
+                                                                         PSatz.ULfd,
+                                                                         Calls.ZugriffKomplettName,
+                                                                         TConvertDatum.StaticIntDateToDateTime(Data.PruefAuftrag[i].PBDat),
+                                                                         DataDB.MainCon);
 
                           mMesswertPara.Clear;
                           mMesswertPara.Values['Status'] :=
                             IntToStr(integer(TMesswertInfoStatus.misErledigt));
 
-                          TMesswertInfoDB.StaticUpdateMesswertInfo
-                            (Vali(getPI_Nr), i,
-                            TMesswertInfoStatus.misInLadisEingetragen,
-                            mMesswertPara);
+                          TMesswertInfoDB.StaticUpdateMesswertInfo(Vali(getPI_Nr),
+                                                                   i,
+                                                                   TMesswertInfoStatus.misInLadisEingetragen,
+                                                                   mMesswertPara);
 
                           // Formulare nur beim ersten Sprachen-Durchlauf prüfen
                           if (sp = 0) then
@@ -9786,8 +9811,8 @@ begin
                               TPollenanalyseSuchResult.
                               poaGroessereReferenzGefunden,
                               TPollenanalyseSuchResult.
-                              poaDruckDataNichtGefundenPDF]) then
-                              exit;
+                              poaDruckDataNichtGefundenPDF])
+                            then exit;
 
                             Drucker4.ZielTyp := mPOA_ZielTyp;
                             Drucker4.PDF_Erstellen := true;
@@ -9796,8 +9821,7 @@ begin
                               TDocuwareTyp.dwtPruefbericht;
                             Drucker4.KundeNr := mKundeInZeile.Nummer;
                             Drucker4.PI := getPI_Nr;
-                            Drucker4.PB_Nr :=
-                              GetPiKey(PSatz.PBDat, PSatz.PBLfd);
+                            Drucker4.PB_Nr := GetPiKey(PSatz.PBDat, PSatz.PBLfd);
                             Drucker4.AnalyseNr := PSatz.Analyseart;
 
                             // Fuer den PB-Versand
@@ -9875,31 +9899,31 @@ begin
                             // Das passiert nicht in Ladis, sondern extern.
                             // Es werden bis zu drei Kennz-Zahlen fuer die Zusatzinformationen in eine DB-Tabelle geschrieben,
                             // die dann in Ladis ausgelesen wird.
-                            TryStrToInt64
-                              (GetPiKey(Data.PiDat, Data.PiLfd), mPI64);
-                            mHatZusatzInfoC13[i] :=
-                              (TC13data.StaticFindZusatzInfo(mPI64,
-                              AnSatz.Nummer));
+                            TryStrToInt64(GetPiKey(Data.PiDat, Data.PiLfd), mPI64);
+                            mHatZusatzInfoC13[i] := (TC13data.StaticFindZusatzInfo(mPI64,
+                                                     AnSatz.Nummer));
                             // MS 05.01.2021
                             // Die AI koennen jetzt auch manuell bestimmt werden.
 
-                            mHatStandardZusatzInfo[i] :=
-                              TZusatzInfo.StaticFindZusatzInfo(DataDB.MainCon,
-                              Vali(getPI_Nr), i);
+                            mHatStandardZusatzInfo[i] := TZusatzInfo.StaticFindZusatzInfo(DataDB.MainCon,
+                                                                                          Vali(getPI_Nr),
+                                                                                          i);
                           end;
 
-                          TPerformanceInfoData.StaticErstelleZeitpunktPB
-                            (Vali(getPI_Nr), PSatz.Analyseart, PSatz.ULfd,
-                            Calls.ZugriffKomplettName, DataDB.MainCon);
+                          TPerformanceInfoData.StaticErstelleZeitpunktPB(Vali(getPI_Nr),
+                                                                         PSatz.Analyseart,
+                                                                         PSatz.ULfd,
+                                                                         Calls.ZugriffKomplettName,
+                                                                         TConvertDatum.StaticIntDateToDateTime(Data.PruefAuftrag[i].PBDat),
+                                                                         DataDB.MainCon);
 
                           mMesswertPara.Clear;
-                          mMesswertPara.Values['Status'] :=
-                            IntToStr(integer(TMesswertInfoStatus.misErledigt));
+                          mMesswertPara.Values['Status'] := IntToStr(integer(TMesswertInfoStatus.misErledigt));
 
-                          TMesswertInfoDB.StaticUpdateMesswertInfo
-                            (Vali(getPI_Nr), i,
-                            TMesswertInfoStatus.misInLadisEingetragen,
-                            mMesswertPara);
+                          TMesswertInfoDB.StaticUpdateMesswertInfo(Vali(getPI_Nr),
+                                                                   i,
+                                                                   TMesswertInfoStatus.misInLadisEingetragen,
+                                                                   mMesswertPara);
                         end;
                     end; // end of case
                   end; // end of if sn>0 then

@@ -691,6 +691,10 @@
     object TabNachuntersuchung: TTabSheet
       Caption = 'Nachuntersuchung'
       ImageIndex = 3
+      ExplicitLeft = 0
+      ExplicitTop = 0
+      ExplicitWidth = 0
+      ExplicitHeight = 0
       object Label4: TLabel
         Left = 11
         Top = 10
@@ -728,6 +732,10 @@
     object TabWennDann: TTabSheet
       Caption = 'Wenn-Dann'
       ImageIndex = 6
+      ExplicitLeft = 0
+      ExplicitTop = 0
+      ExplicitWidth = 0
+      ExplicitHeight = 0
       object Label21: TLabel
         Left = 11
         Top = 2
@@ -763,6 +771,10 @@
     object TabBemerkung: TTabSheet
       Caption = 'Bemerkung'
       ImageIndex = 2
+      ExplicitLeft = 0
+      ExplicitTop = 0
+      ExplicitWidth = 0
+      ExplicitHeight = 0
       object Label14: TLabel
         Left = 8
         Top = 8
@@ -1468,13 +1480,13 @@
       Width = 1000.000000000000000000
     end
     object Page1: TfrxReportPage
-      PaperWidth = 32.000000000000000000
+      PaperWidth = 40.000000000000000000
       PaperHeight = 18.000000000000000000
       PaperSize = 256
       object BarCode4: TfrxBarCodeView
         Left = 2.770130000000000000
         Top = 1.779530000000000000
-        Width = 110.400000000000000000
+        Width = 147.200000000000000000
         Height = 26.456666060000000000
         ShowHint = False
         BarType = bcCode_2_5_interleaved
@@ -1486,7 +1498,7 @@
         ShowText = False
         Text = '119111901590'
         WideBarRatio = 1.000000000000000000
-        Zoom = 1.200000000000000000
+        Zoom = 1.600000000000000000
         Font.Charset = DEFAULT_CHARSET
         Font.Color = clBlack
         Font.Height = -12
