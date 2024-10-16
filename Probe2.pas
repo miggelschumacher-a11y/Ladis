@@ -4865,30 +4865,26 @@ end;
 
 procedure TProbeEin.DruckeEtikettNetzwerk(Sender: TObject);
 var
-  s, s1: string;
+  s: string;
 begin
   GetKunde(GetKuNrFuerAuftrag(1, Data), KuSatz);
   s := GetPiKey(Data.PiDat, Data.PiLfd);
-  if not dsEtikett.Active then
-    dsEtikett.CreateDataSet;
+
+  if not dsEtikett.Active
+  then dsEtikett.CreateDataSet;
 
   dsEtikett.Open;
-
   dsEtikett.EmptyDataSet;
   dsEtikett.Insert;
   dsEtikett['Barcode'] := '1' + s + '0';
-
-  s1 := ConvertWinToDos(Strip(KuSatz.KKuerzel));
-  s1 := Lefts(s1, 16);
-  // dsEtikett['Kunde'] := s;
-  s1 := Copy(s, 3, Length(s)) + ' ' + s1;
-
-  dsEtikett['BelegNrKurz'] := s1; // Copy(s,3,Length(s))+ ' ' +s1;
+  dsEtikett['Kunde'] := Strip(KuSatz.KKuerzel);
+//  dsEtikett['BelegNrKurz'] := Copy(s,3,Length(s));
+  dsEtikett['BelegNrKurz'] := 'PI'+s;
   dsEtikett['Typ'] := 'PI';
   dsEtikett['Jahr'] := Vali(Copy(s, 1, 2));
   dsEtikett['Monat'] := Vali(Copy(s, 3, 2));
-
   dsEtikett.Post;
+
   frxReport1.PrintOptions.Copies := Vali(TxtNrLabelDruck.Text);
   frxReport1.PrintOptions.Printer := Trim(WFix.DruckerAnschluss[6]);
   frxReport1.PrepareReport;
