@@ -51,7 +51,7 @@ type
     constructor Create(AConnection: TAdoConnection = nil); reintroduce;
     procedure AlleLoeschen(aPI: Int64; const aBenutzer: string);
     procedure DruckZeitpunktPBS(aPI : Int64; aAnalyseNr, aULfdNr : integer);
-    procedure ErstelleZeitpunktPB(aPI: Int64; aAnalyseNr, aULfdNr: integer; const aBenutzer: string);
+    procedure ErstelleZeitpunktPB(aPI: Int64; aAnalyseNr, aULfdNr: integer; const aBenutzer: string; aErstellZeitpunktPB: TDateTime);
     procedure ErstelleZeitpunktFertigFuerVersand(aPI: Int64; aAnalyseNr, aULfdNr: integer; aZeitpunkt: TDatetime);
     procedure ErstelleZeitpunktVersand(aPI: Int64; aAnalyseNr, aULfdNr: integer; aZeitpunkt: TDatetime);
     function LadeDaten(aQuery: TADOQuery; aID: Integer; aPI: Int64; aAnalyseNr, aULfdNr, aGLIMS_SiteID: integer; const aGLIMS_Schema: string; aGLIMS_SampleNumber, aGeloescht: Integer; aAutoCloseQuery: TAutoCloseQuery; aDruckZeitpunktPBS, aDatum: TDateTime; aGLIMS_SiteID_Groesser, aPA: Integer; const aTableHints: string = ''): Boolean;
@@ -68,7 +68,7 @@ type
     procedure SetStatus(aPI : Int64; aAnalyseNr, aULfdNr : integer; aStatus : TPerformanceInfoStatus);
     class function StaticAlleLoeschen(aConnection: TAdoConnection; aPI: Int64; const aBenutzer: string): Boolean; static;
     class procedure StaticDruckZeitpunktPBS(aPI: Int64; aAnalyseNr, aULfdNr: integer; aConnection: TAdoConnection = nil); static;
-    class procedure StaticErstelleZeitpunktPB(aPI: Int64; aAnalyseNr, aULfdNr: integer; const aBenutzer: string; aConnection: TAdoConnection = nil); static;
+    class procedure StaticErstelleZeitpunktPB(aPI: Int64; aAnalyseNr, aULfdNr: integer; const aBenutzer: string; aErstellZeitpunktPB: TDateTime; aConnection: TAdoConnection = nil); static;
     class procedure StaticErstelleZeitpunktFertigfuerVersand(aPI: Int64; aAnalyseNr, aULfdNr: integer; aZeitpunkt: TDatetime; aConnection: TAdoConnection = nil); static;
     class procedure StaticErstelleZeitpunktVersand(aPI: Int64; aAnalyseNr, aULfdNr: integer; aZeitpunkt: TDatetime; aConnection: TAdoConnection = nil); static;
     class procedure StaticProbeAbschliessen(aPI: Int64; aAnalyseNr, aULfdNr: integer; aConnection: TAdoConnection = nil); static;
@@ -425,7 +425,7 @@ begin
   qrArbeit.ExecSQL;
 end;
 
-procedure TPerformanceInfoData.ErstelleZeitpunktPB(aPI: Int64; aAnalyseNr, aULfdNr: integer; const aBenutzer: string);
+procedure TPerformanceInfoData.ErstelleZeitpunktPB(aPI: Int64; aAnalyseNr, aULfdNr: integer; const aBenutzer: string; aErstellZeitpunktPB: TDateTime);
 begin
   // Ist der Infosatz vorhanden?
   if not LadeInfoSatz(aPI,aAnalyseNr,aULfdNr, TAutoCloseQuery.acqDoNotAutoCloseQuery)
@@ -441,7 +441,7 @@ begin
   qrArbeit.Sql.Clear;
   qrArbeit.Parameters.Clear;
   qrArbeit.Sql.Add('update PerformanceInfo_V set ');
-  qrArbeit.Sql.Add('   ErstellZeitpunktPB = getdate()');
+  qrArbeit.Sql.Add('   ErstellZeitpunktPB = :ErstellZeitpunktPB');
   qrArbeit.Sql.Add('  ,ErstellZeitpunktPB_Wer = :ErstellZeitpunktPB_Wer');
   qrArbeit.Sql.Add('where PI = :PI');
   qrArbeit.Sql.Add('and AnalyseNr = :AnalyseNr');
@@ -449,6 +449,7 @@ begin
   qrArbeit.Parameters.ParamByName('PI').Value := aPI;
   qrArbeit.Parameters.ParamByName('AnalyseNr').Value := aAnalyseNr;
   qrArbeit.Parameters.ParamByName('ULfdNr').Value := aULfdNr;
+  qrArbeit.Parameters.ParamByName('ErstellZeitpunktPB').Value := aErstellZeitpunktPB;
   qrArbeit.Parameters.ParamByName('ErstellZeitpunktPB_Wer').Value := aBenutzer;
   qrArbeit.ExecSQL;
 end;
@@ -1527,13 +1528,13 @@ begin
   end;
 end;
 
-class procedure TPerformanceInfoData.StaticErstelleZeitpunktPB(aPI: Int64; aAnalyseNr, aULfdNr: integer; const aBenutzer: string; aConnection: TAdoConnection = nil);
+class procedure TPerformanceInfoData.StaticErstelleZeitpunktPB(aPI: Int64; aAnalyseNr, aULfdNr: integer; const aBenutzer: string; aErstellZeitpunktPB: TDateTime; aConnection: TAdoConnection = nil);
 var
   mPerformanceInfoData : TPerformanceInfoData;
 begin
   mPerformanceInfoData := TPerformanceInfoData.Create(aConnection);
   try
-    mPerformanceInfoData.ErstelleZeitpunktPB(aPI, aAnalyseNr, aULfdNr, aBenutzer);
+    mPerformanceInfoData.ErstelleZeitpunktPB(aPI, aAnalyseNr, aULfdNr, aBenutzer, aErstellZeitpunktPB);
   finally
     mPerformanceInfoData.Free;
   end;
@@ -1738,6 +1739,25 @@ end;
 
 
 end.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
