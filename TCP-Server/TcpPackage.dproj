@@ -88,7 +88,6 @@
 				<DesignClass>TDataModule</DesignClass>
 			</DCCReference>
 			<DCCReference Include="uMessages.pas"/>
-			<DCCReference Include="uServerTCP.pas"/>
 			<DCCReference Include="uTcpClientManager.pas"/>
 			<DCCReference Include="uTcpManager.pas"/>
 			<DCCReference Include="uTcpMessage.pas"/>

@@ -24,7 +24,8 @@ implementation
 procedure TTcpServerManager.Init;
 begin
 //  TCPdata.Server
-  Server-IP in DB schreiben
+
+  { TODO -cTCP-Server : Server-IP in DB schreiben }
 end;
 
 

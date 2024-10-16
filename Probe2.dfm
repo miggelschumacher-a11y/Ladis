@@ -383,6 +383,10 @@
     object TabEingang: TTabSheet
       Caption = 'Eingangsdaten'
       ImageIndex = 1
+      ExplicitLeft = 0
+      ExplicitTop = 0
+      ExplicitWidth = 0
+      ExplicitHeight = 0
       object Label5: TLabel
         Left = 8
         Top = 11
@@ -1291,6 +1295,15 @@
     TabOrder = 31
     OnExit = cmbBarCodeExit
   end
+  object btnHoneytrace: TButton
+    Left = 1094
+    Top = 128
+    Width = 115
+    Height = 25
+    Caption = 'Honeytrace'
+    TabOrder = 32
+    OnClick = btnHoneytraceClick
+  end
   object ErgebnisPopup: TPopupMenu
     OnPopup = ErgebnisPopupPopup
     Left = 284
@@ -1480,15 +1493,14 @@
       Width = 1000.000000000000000000
     end
     object Page1: TfrxReportPage
-      PaperWidth = 36.000000000000000000
+      PaperWidth = 32.000000000000000000
       PaperHeight = 18.000000000000000000
       PaperSize = 256
       object BarCode4: TfrxBarCodeView
-        Align = baCenter
-        Left = 17.431540000000010000
-        Top = 3.000000000000000000
+        Left = 2.770130000000000000
+        Top = 1.779530000000000000
         Width = 110.400000000000000000
-        Height = 18.897650000000000000
+        Height = 26.456666060000000000
         ShowHint = False
         BarType = bcCode_2_5_interleaved
         DataField = 'Barcode'
@@ -1506,29 +1518,60 @@
         Font.Name = 'Arial'
         Font.Style = []
       end
-      object frxDBDataset1Kunde: TfrxMemoView
-        Left = 8.314960630000000000
-        Top = 44.472480000000000000
-        Width = 158.740260000000000000
-        Height = 18.897650000000000000
+      object lblTyp: TfrxMemoView
+        Left = 2.267716540000000000
+        Top = 34.787415000000000000
+        Width = 11.338590000000000000
+        Height = 9.448825000000000000
         ShowHint = False
-        DataField = 'Kunde'
+        DataField = 'Typ'
         DataSet = frxDBDataset1
         DataSetName = 'frxDBDataset1'
+        Font.Charset = DEFAULT_CHARSET
+        Font.Color = clBlack
+        Font.Height = -7
+        Font.Name = 'Arial'
+        Font.Style = []
         Memo.UTF8W = (
-          '[frxDBDataset1."Kunde"]')
+          '[frxDBDataset1."Typ"]')
+        ParentFont = False
       end
-      object frxDBDataset1BelegNrKurz: TfrxMemoView
-        Left = 8.314960629921261000
-        Top = 25.456710000000000000
-        Width = 238.110390000000000000
+      object txtJahr: TfrxMemoView
+        Left = 2.338590000000000000
+        Top = 43.236240000000000000
+        Width = 12.094488190000000000
+        Height = 7.559060000000000000
+        ShowHint = False
+        DataField = 'Jahr'
+        DataSet = frxDBDataset1
+        DataSetName = 'frxDBDataset1'
+        Font.Charset = DEFAULT_CHARSET
+        Font.Color = clBlack
+        Font.Height = -7
+        Font.Name = 'Arial'
+        Font.Style = []
+        Memo.UTF8W = (
+          '[frxDBDataset1."Jahr"]')
+        ParentFont = False
+      end
+      object txtNr: TfrxMemoView
+        Left = 13.566945000000000000
+        Top = 34.677180000000000000
+        Width = 139.842566060000000000
         Height = 18.897650000000000000
         ShowHint = False
+        AutoWidth = True
         DataField = 'BelegNrKurz'
         DataSet = frxDBDataset1
         DataSetName = 'frxDBDataset1'
+        Font.Charset = DEFAULT_CHARSET
+        Font.Color = clBlack
+        Font.Height = -13
+        Font.Name = 'Arial'
+        Font.Style = []
         Memo.UTF8W = (
           '[frxDBDataset1."BelegNrKurz"]')
+        ParentFont = False
       end
     end
   end
@@ -1580,14 +1623,15 @@
     Top = 336
   end
   object popHoneytrace: TPopupMenu
+    OnPopup = popHoneytracePopup
     Left = 480
     Top = 552
     object HoneytraceDatenerzeugen1: TMenuItem
-      Caption = 'Honeytrace-Daten erzeugen '
+      Caption = 'Honeytrace '
       OnClick = HoneytraceDatenerzeugen1Click
     end
     object KeineHoneytraceDatenerzeugen1: TMenuItem
-      Caption = 'Keine Honeytrace-Daten erzeugen '
+      Caption = 'Kein Honeytrace'
       OnClick = KeineHoneytraceDatenerzeugen1Click
     end
   end
