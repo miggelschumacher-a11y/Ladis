@@ -11184,6 +11184,7 @@ var
   k: integer;
   mKundeInZeile: KundenType;
 begin
+  ErgebnisGrid.OnSelectCell := nil;
   grdPA.AllowInsert := false;
   grdPA.AllowDelete := false;
   mtPA.Close;
@@ -11720,6 +11721,8 @@ begin
   finally
     TraceEx('TProbeEin.Run --- Ende', gTraceNummern);
   end;
+
+  ErgebnisGrid.OnSelectCell := ErgebnisGridSelectCell;
 end;
 
 procedure TProbeEin.SaveButtonClick(Sender: TObject);
