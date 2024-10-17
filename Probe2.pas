@@ -7913,7 +7913,7 @@ begin
     repeat
       Application.CreateForm(TProbeNuEingabe, NuEingabe);
       NuEingabe.Label1.Caption := sx1(gx('5454:Nachuntersuchung zu %1'),
-        cxPI + GetPiKey(Data.PiDat, Data.PiLfd));
+                                      cxPI + GetPiKey(Data.PiDat, Data.PiLfd));
       NuEingabe.AngefordertPer.Items.Clear;
       NuEingabe.AngefordertPer.Items.Add('-auswählen-');
       Stl := TStringlist.create;
