@@ -691,10 +691,6 @@
     object TabNachuntersuchung: TTabSheet
       Caption = 'Nachuntersuchung'
       ImageIndex = 3
-      ExplicitLeft = 0
-      ExplicitTop = 0
-      ExplicitWidth = 0
-      ExplicitHeight = 0
       object Label4: TLabel
         Left = 11
         Top = 10
@@ -732,10 +728,6 @@
     object TabWennDann: TTabSheet
       Caption = 'Wenn-Dann'
       ImageIndex = 6
-      ExplicitLeft = 0
-      ExplicitTop = 0
-      ExplicitWidth = 0
-      ExplicitHeight = 0
       object Label21: TLabel
         Left = 11
         Top = 2
@@ -771,10 +763,6 @@
     object TabBemerkung: TTabSheet
       Caption = 'Bemerkung'
       ImageIndex = 2
-      ExplicitLeft = 0
-      ExplicitTop = 0
-      ExplicitWidth = 0
-      ExplicitHeight = 0
       object Label14: TLabel
         Left = 8
         Top = 8
@@ -1494,8 +1482,8 @@
       PaperSize = 256
       object BarCode4: TfrxBarCodeView
         Align = baCenter
-        Left = 17.431540000000010000
-        Top = 3.000000000000000000
+        Left = 12.831540000000000000
+        Top = 6.000000000000000000
         Width = 110.400000000000000000
         Height = 18.897650000000000000
         ShowHint = False
@@ -1517,7 +1505,7 @@
       end
       object frxDBDataset1Kunde: TfrxMemoView
         Left = 8.314960630000000000
-        Top = 44.472480000000000000
+        Top = 47.472480000000000000
         Width = 158.740260000000000000
         Height = 18.897650000000000000
         ShowHint = False
@@ -1529,7 +1517,7 @@
       end
       object frxDBDataset1BelegNrKurz: TfrxMemoView
         Left = 8.314960629921261000
-        Top = 25.456710000000000000
+        Top = 28.456710000000000000
         Width = 238.110390000000000000
         Height = 18.897650000000000000
         ShowHint = False

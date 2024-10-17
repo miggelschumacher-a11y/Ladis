@@ -8010,7 +8010,7 @@ begin
     repeat
       Application.CreateForm(TProbeNuEingabe, NuEingabe);
       NuEingabe.Label1.Caption := sx1(gx('5454:Nachuntersuchung zu %1'),
-        cxPI + GetPiKey(Data.PiDat, Data.PiLfd));
+                                      cxPI + GetPiKey(Data.PiDat, Data.PiLfd));
       NuEingabe.AngefordertPer.Items.Clear;
       NuEingabe.AngefordertPer.Items.Add('-auswählen-');
       Stl := TStringlist.create;
@@ -11362,6 +11362,7 @@ var
   k: integer;
   mKundeInZeile: KundenType;
 begin
+  ErgebnisGrid.OnSelectCell := nil;
   grdPA.AllowInsert := false;
   grdPA.AllowDelete := false;
   mtPA.Close;
@@ -11898,9 +11899,13 @@ begin
     TraceEx('TProbeEin.Run --- Ende', gTraceNummern);
   end;
 
+<<<<<<< HEAD
   CheckHoneytraceKunde(KuSatz.Nummer,
                        false // Honeytrace
                       );
+=======
+  ErgebnisGrid.OnSelectCell := ErgebnisGridSelectCell;
+>>>>>>> Arbeit
 end;
 
 procedure TProbeEin.SaveButtonClick(Sender: TObject);
