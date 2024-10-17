@@ -11899,13 +11899,10 @@ begin
     TraceEx('TProbeEin.Run --- Ende', gTraceNummern);
   end;
 
-<<<<<<< HEAD
   CheckHoneytraceKunde(KuSatz.Nummer,
                        false // Honeytrace
                       );
-=======
   ErgebnisGrid.OnSelectCell := ErgebnisGridSelectCell;
->>>>>>> Arbeit
 end;
 
 procedure TProbeEin.SaveButtonClick(Sender: TObject);
