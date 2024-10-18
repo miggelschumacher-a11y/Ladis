@@ -32,6 +32,7 @@ type
 
 implementation
 
+
 {
 ************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************* TTilkatData **************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
@@ -149,71 +150,20 @@ procedure TTilkatData.SendPDF;
 //const cPort = 30000;
 //  const cPort = 0;
 var
-  I: Integer;
-//  mPara: TStringList;
   s: string;
-//  mScope: string;
-  mRequestBody: TStringStream;
+  mRequestBody: TStringlist;
 begin
-//  mScope :=  '%2F: ' + cEntity + '-' + cNetwork + '%2F' + cClientID;
-//  mScope :=  '%2F: ' + cNetwork + '%2F' + cClientID;
-//  mScope :=  cNetwork + '%2Fuser';
-//  mScope :=  '%2F: ' + cEntity + '-' + cNetwork + '/' + cClientID;
-//  mScope :=  '%2F: entity-network%2F/'+ cClientID;
-  mRequestBody:= TStringStream.Create;//('grant_type: client_credentials&scope: intertek-test/user',TEncoding.UTF8);
+  mRequestBody:= TStringlist.Create;
   try
     try
-      s :='grant_type=client_credentials';
-      s := s + '&scope=intertek-test/user';
-      mRequestBody.Clear;
-      mRequestBody.WriteString(s);
-
-//      Http.HandleRedirects := true;
+      mRequestBody.Values['grant_type'] := 'client_credentials';
+      mRequestBody.Values['scope'] := 'intertek-test/user';
       Http.Request.Clear;
-//      Http.Request.BasicAuthentication := True;
+      Http.Request.BasicAuthentication := True;
       Http.Request.ContentType := 'application/x-www-form-urlencoded';
-//      Http.Request.ContentType := 'x-www-form-urlencoded';
       Http.Request.Username := cClientID;
       Http.Request.Password := cPassword;
-      //s := Format('data="grant_type=client_credentials&scope=intertek-test/user"',[cEntity,cNetwork]);
-      // Http.Request.CustomHeaders.Add('grant_type=client_credentials&scope=intertek-test/user');
-      //Http.Request.CustomHeaders.Add(Format('"forms-data":"grant_type=client_credentials&scope=%s-%s/%s"',[cEntity,cNetwork,cClientID]));
-      //Http.Request.CustomHeaders.Add('"auth-no-challenge":"true"');
-
-//       --auth-no-challenge
-//       --http-user <<client id>> --http-password <<client secret>> --postdata="grant_type=client_credentials&scope=<<scope name>>" --header="Content-Type:
-//application/x-www-form-urlencoded" -O - https://tilkal-entity-network.auth.eu-central-1.
-//amazoncognito.com/oauth2/token
-
       s := Http.Post('https://tilkal-intertek-test.auth.eu-central-1.amazoncognito.com/oauth2/token',mRequestBody);
-      s := '';
-//      Http.HandleRedirects := true;
-//      Http.Request.ContentType := 'application/pdf';
-      //Http.Request.Username := 'michael.schumacher@intertek.com';
-      //Http.Request.Password := ;
-//      Http.Request.CharSet := 'UTF-8';
-
-    //  if FileExists('C:\Temp\OUT-995\PI2408280043-PB2409030001-#1.pdf')
-    //  then s := Http.Post(cHost,'C:\Temp\OUT-995\PI2408280043-PB2409030001-#1.pdf');
-      //https://intertek-suppliers.test.tilkal.net/suite/auth/login
-  //    https://entity.network.tilkal.com/api/documents
-  // https://intertek.test.tilkal.net/api/documents
-//    srvTilkal.Active := True;
-//    srvTilkal.StartListening;
-//
-//    cliTilkal.Host := cHost;
-//    cliTilkal.Port := cPort;
-//  //   TIdContext(list[i]).Connection.IOHandler.WriteLn(str);//Sent
-//    cliTilkal.Connect;
-//    cliTilkal.Socket.WriteLn('Hallo');
-//    srvTilkal.StopListening;
-
-//    IdHTTP1.Request.Referer :=
-
-   //   cliTilkal.Host := '';
-  //    cliTilkal.Connect;
-  //    cliTilkal.Socket.WriteLn('Hallo Welt!');
-  //    cliTilkal.SendCmd
     except
       on E:Exception
       do begin
