@@ -1689,12 +1689,13 @@ var
   mLadisAnalyse: AnalyseType;
   mPiDat: integer;
   mPiDatum: TDateTime;
+  mFaktuSatz : TFaktuTyp;
 begin
   mVersion:= TVersion.Create;
   FillChar(mLadisAnalyse,SizeOf(mLadisAnalyse),0);
   mAnalyse:= TAnalyse.Create(mLadisAnalyse);
   mProbe:= TProbe.Create;
-
+  mFaktuSatz := TFaktuTyp.Create;
   try
     mPiStr := IntToStr(aPI);
     mPiDat := TProbe.StaticExtractPiDat(mPiStr);
@@ -1745,6 +1746,16 @@ begin
           ProbeData.mtProbenAnalyse['NeuePA'] := mLadisProbe.PruefAuftrag[i].PaNr;
           ProbeData.mtProbenAnalyse['PAausPruef'] := mLadisPruefSatz.PaNr;
           ProbeData.mtProbenAnalyse['VersionNr'] := mLadisPruefSatz.PbKorrNr;
+          ProbeData.mtProbenAnalyse['PruefPIdatum'] := TConvertDatum.StaticIntDateToDateTime(mLadisPruefSatz.PiDat);
+          ProbeData.mtProbenAnalyse['PruefPBdatum'] := TConvertDatum.StaticIntDateToDateTime(mLadisPruefSatz.PbDat);
+          ProbeData.mtProbenAnalyse['ProbePIdatum'] := TConvertDatum.StaticIntDateToDateTime(mLadisProbe.PIDat);
+
+          if mFaktuSatz.LadeFaktuSatzPA(mLadisProbe.PruefAuftrag[i].PaNr)
+          then begin
+            ProbeData.mtProbenAnalyse['FaktuPiDatum'] := TConvertDatum.StaticIntDateToDateTime(mFaktuSatz.LadisLafaktuSatz.PiDat);
+            ProbeData.mtProbenAnalyse['FaktuPaDatum'] := TConvertDatum.StaticIntDateToDateTime(mFaktuSatz.LadisLafaktuSatz.PaDat);
+            ProbeData.mtProbenAnalyse['FaktuDatum'] := TConvertDatum.StaticIntDateToDateTime(mFaktuSatz.LadisLafaktuSatz.FaktuDat);
+          end;//if
 
           if(not aUpdateMode)
           then ProbeData.mtProbenAnalyse['Select'] := 0;
@@ -1779,6 +1790,7 @@ begin
       end;//if
     end;//for
   finally
+    mFaktuSatz.Free;
     mAnalyse.Free;
     mVersion.Free;
     mProbe.Free;

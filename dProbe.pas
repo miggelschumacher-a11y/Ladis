@@ -60,6 +60,12 @@ type
     prcIU_Honeytrace: TADOStoredProc;
     prcU_HoneytraceAktiv: TADOStoredProc;
     qrHoneytrace: TADOQuery;
+    mtProbenAnalyseFaktuPiDatum: TDateTimeField;
+    mtProbenAnalyseFaktuPaDatum: TDateTimeField;
+    mtProbenAnalysePruefPIdatum: TDateTimeField;
+    mtProbenAnalysePruefPBdatum: TDateTimeField;
+    mtProbenAnalyseProbePIdatum: TDateTimeField;
+    mtProbenAnalyseFaktuDatum: TDateTimeField;
     procedure DataModuleCreate(Sender: TObject);
     procedure ConnectionBeforeConnect(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
@@ -67,6 +73,7 @@ type
     procedure mtPANewRecord(DataSet: TDataSet);
     procedure mtPASelectGetText(Sender: TField; var Text: string; DisplayText: Boolean);
     procedure mtProbenAnalysePBmitVersionsNrGetText(Sender: TField; var Text: string; DisplayText: Boolean);
+    procedure mtProbenAnalyseFaktuPiDatumGetText(Sender: TField; var Text: string; DisplayText: Boolean);
   private
     fPruefWhere: TStringList;
     fSafePA_Detail_Where: TStringList;
@@ -201,7 +208,7 @@ implementation
 
 {%CLASSGROUP 'System.Classes.TPersistent'}
 
-uses Funktion, uException, uProbe, dDB, Calls, JclStrings, Typen;
+uses Funktion, uException, uProbe, dDB, Calls, JclStrings, Typen, uConvertDatum;
 
 {$R *.dfm}
 
@@ -1622,6 +1629,15 @@ begin
   Dataset['PruefPA'] := 0;
   Dataset['RechNr'] := 0;
   Dataset['FaktuKundeNr'] := 0;
+end;
+
+procedure TProbeData.mtProbenAnalyseFaktuPiDatumGetText(Sender: TField; var Text: string; DisplayText: Boolean);
+begin
+
+  if(mtProbenAnalyse.IsEmpty
+  or (TDateTimeField(Sender).AsString = '30.12.1899'))
+  then Text := ''
+  else Text := FormatDateTime('dd.mm.yyyy', TDateTimeField(Sender).AsDateTime);
 end;
 
 procedure TProbeData.mtProbenAnalysePBmitVersionsNrGetText(Sender: TField; var Text: string; DisplayText: Boolean);
