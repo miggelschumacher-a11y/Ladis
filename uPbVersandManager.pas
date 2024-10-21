@@ -3875,7 +3875,7 @@ begin
           SuchePolleCsvDateien(mInfoListe);
           // Pollen-CSV-Dateien suchen
           SucheHoneytraceDateien(mInfoListe);
-          //DB-Einträge für die Brucker-Dateien werden beim Erzeugen des PDFs erstellt.
+          //DB-Einträge für die Bruker-Dateien werden beim Erzeugen des PDFs erstellt.
           //Siehe Probe2.pas -> CheckBruker
           EvalVersion;
           // Aufbereiten der Daten fuer die Ans�cht im Versand-Formular

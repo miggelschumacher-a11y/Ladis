@@ -186,10 +186,13 @@ begin
           // Das Ziel von SendMessage ist "probe2.pas", denn dort läuft die Schleife,
           // die die Routine, in der wir uns hier befinden, aufruft.
           // Die Empfangs-Methode in "probe2.pas" sammelt die Daten.
-          SendMessage(Screen.Forms[i].Handle,
-                      cHoneytraceExport,
-                      Integer(aHoneytraceExportParameterList),
-                      Integer(aKundePI));
+
+          // MS: 18.10.2024
+          // Wird momentan nicht verwendet
+//          SendMessage(Screen.Forms[i].Handle,
+//                      cHoneytraceExport,
+//                      Integer(aHoneytraceExportParameterList),
+//                      Integer(aKundePI));
         end;
       end; // if
     end; // if
