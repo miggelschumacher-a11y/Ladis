@@ -189,10 +189,10 @@ type
     Lade alle PA von PI bis PI aus PerformanceInfo-Tabelle
     }
     function LadeProbenAnalysePI_Ulfd(aPI: int64; aUlfd: Integer; aHoneytraceFields: array of THoneytraceFields; aHoneytraceActiveStatus: array of THoneytraceActive): Boolean;
-    function I_ProbenAnalyse(aPI: int64; aUlfd, aPA: Integer; aHoneytrace: Boolean; const aPI_PA_Bemerkung, aAngelegtVon, aPB_Nr, aPB_PDF_Name: string): Integer;
-    function U_ProbenAnalyse(aPI: int64; aUlfd, aPA: Integer; aHoneytrace: Boolean; const aPI_PA_Bemerkung, aPB_Nr, aPB_PDF_Name: string; aID: Integer): Integer;
+    function I_ProbenAnalyse(aPI: int64; aUlfd, aPA: Integer; aHoneytrace: THoneytraceModus; const aPI_PA_Bemerkung, aAngelegtVon, aPB_Nr, aPB_PDF_Name: string): Integer;
+    function U_ProbenAnalyse(aPI: int64; aUlfd, aPA: Integer; aHoneytrace: THoneytraceModus; const aPI_PA_Bemerkung, aPB_Nr, aPB_PDF_Name: string; aID: Integer): Integer;
     function I_Honeytrace(aFK_ProbenAnalyse: Integer; const aJson, aDateiPfad, aJsonName, aAngelegtVon: string; aAngelegtAm: TDateTime): Integer;
-    procedure SetProbenAnalyseHoneytrace(aID: Integer; aHoneytrace: Boolean);
+    procedure SetProbenAnalyseHoneytrace(aID: Integer; aHoneytrace: THoneytraceModus);
     function GetMaxVersion(aPA: Integer): Integer;
     procedure U_HoneytraceActiveByFK(aFK_ProbenAnalyse, aActive: Integer);
     procedure U_HoneytraceActiveByID(aID, aActive: Integer);
@@ -313,7 +313,7 @@ begin
   end;
 end;
 
-function TProbeData.I_ProbenAnalyse(aPI: int64; aUlfd, aPA: Integer; aHoneytrace: Boolean; const aPI_PA_Bemerkung, aAngelegtVon, aPB_Nr, aPB_PDF_Name: string): Integer;
+function TProbeData.I_ProbenAnalyse(aPI: int64; aUlfd, aPA: Integer; aHoneytrace: THoneytraceModus; const aPI_PA_Bemerkung, aAngelegtVon, aPB_Nr, aPB_PDF_Name: string): Integer;
 begin
   try
     prcIU_ProbenAnalyse.Parameters.Refresh;
@@ -1434,8 +1434,7 @@ begin
   mSql := TStringList.Create();
   try
     mSql.Add('SELECT');
-    mSql.Add(',P.PB_PDF_Name');
-    mSql.Add(',H.ID');
+    mSql.Add(' H.ID');
     mSql.Add(',H.AngelegtAm');
     mSql.Add(',H.AngelegtVon');
     mSql.Add(',H.PB_PDF');
@@ -1952,12 +1951,12 @@ begin
   end;
 end;
 
-procedure TProbeData.SetProbenAnalyseHoneytrace(aID: Integer; aHoneytrace: Boolean);
+procedure TProbeData.SetProbenAnalyseHoneytrace(aID: Integer; aHoneytrace: THoneytraceModus);
 begin
   try
     prcIU_ProbenAnalyse.Parameters.Refresh;
     prcIU_ProbenAnalyse.Parameters.ParamByName('@ID').Value := aID;
-    prcIU_ProbenAnalyse.Parameters.ParamByName('@Honeytrace').Value := aHoneytrace;
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@Honeytrace').Value := Integer(aHoneytrace);
     prcIU_ProbenAnalyse.ExecProc;
   except
     on E: Exception
@@ -2079,7 +2078,7 @@ begin
   end;
 end;
 
-function TProbeData.U_ProbenAnalyse(aPI: int64; aUlfd, aPA: Integer; aHoneytrace: Boolean; const aPI_PA_Bemerkung, aPB_Nr, aPB_PDF_Name: string; aID: Integer): Integer;
+function TProbeData.U_ProbenAnalyse(aPI: int64; aUlfd, aPA: Integer; aHoneytrace: THoneytraceModus; const aPI_PA_Bemerkung, aPB_Nr, aPB_PDF_Name: string; aID: Integer): Integer;
 begin
   try
     prcIU_ProbenAnalyse.Parameters.Refresh;
@@ -2104,6 +2103,10 @@ end;
 
 
 end.
+
+
+
+
 
 
 

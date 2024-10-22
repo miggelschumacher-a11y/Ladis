@@ -4,7 +4,7 @@ interface
 
 uses
   SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs,
-  uBasisKunde, uExport, Data.DB, Data.Win.ADODB;
+  uBasisKunde, uExport, Data.DB, Data.Win.ADODB, uHoneytrace;
 
 type
   {{
@@ -49,7 +49,7 @@ type
     class procedure StaticFuellReportRequestList(aNameList: TStrings); overload; static;
     class procedure StaticFuellReportRequestList(aNameList, aValueList: TStrings); overload; static;
     function IU_Kunde_V(aKundeNr: Integer; const aAngelegtVon: string; aAngelegtAm: TDateTime; aAutoUnterschriftPB, aWirkstoffeInPB, aZusatzInfoWeglassen, aKompletterAuftragInPB, aAnalyseNameInPbDateiname, aCsvExport, aPB_XML, aPB_Auto_XML: Integer; aID: Integer = 0): Integer;
-    function isHoneytrace(aNummer: Integer): Boolean;
+    function isHoneytrace(aNummer: Integer): THoneytraceModus;
     function SetzeXML(aPB_XML, aPB_Auto_XML, aID: Integer): Integer;
     property AnalyseNameInPBDateiname: Boolean read GetAnalyseNameInPBDateiname;
     property ExportEigeneFeldnamen: Boolean read GetExportEigeneFeldnamen;
@@ -66,7 +66,7 @@ uses
   Funktion, TypInfo, uException;
 
 {
-***************************************************************************************************************************************************************************************************************************************************** TKundeEx *****************************************************************************************************************************************************************************************************************************************************
+*************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TKundeEx ***************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
 constructor TKundeEx.Create(const aConnectionString: string);
 begin
@@ -142,11 +142,11 @@ begin
   fKundeSelectSql.Add('where 1=1');
 end;
 
-function TKundeEx.isHoneytrace(aNummer: Integer): Boolean;
+function TKundeEx.isHoneytrace(aNummer: Integer): THoneytraceModus;
 begin
   if LadeKundeNr(aNummer)
-  then result := (KundeSelectQuery.FieldByName('Honeytrace').AsInteger = 1)
-  else result := false;
+  then result := THoneytraceModus(KundeSelectQuery.FieldByName('Honeytrace').AsInteger)
+  else result := THoneytraceModus.htmNoCreate;
 end;
 
 function TKundeEx.IU_Kunde_V(aKundeNr: Integer; const aAngelegtVon: string; aAngelegtAm: TDateTime; aAutoUnterschriftPB, aWirkstoffeInPB, aZusatzInfoWeglassen, aKompletterAuftragInPB, aAnalyseNameInPbDateiname, aCsvExport, aPB_XML, aPB_Auto_XML: Integer; aID: Integer = 0): Integer;

@@ -67,7 +67,7 @@ type
     function GetProtokollOrdner: string;
     procedure AddProtokoll(const aText: string; aAllowDups: Boolean = false);
     procedure DoLadisPruefsatzDuplikatePrim(aPruefsatzListe: TPruefsatzListe; aDoLadisPruefsatzDuplikateFn: TLadisPruefsatzDuplikateFn; aTraceAction: Boolean; aSuchListeMin: Integer);
-    procedure FuellleProbenAnalysePrim(aPI: int64; aULfd, aPA: integer; aHoneytrace: Boolean; const aPI_PA_Bemerkung: string; const aPB_Nr: int64; const aPB_Version, aAngelegtVon, aHoneytraceID, aHoneytraceJsonName, aPB_PDF_Name: string; aProbenAnalyse: TProbenAnalyse);
+    procedure FuellleProbenAnalysePrim(aPI: int64; aULfd, aPA: integer; aHoneytrace: THoneytraceModus; const aPI_PA_Bemerkung: string; const aPB_Nr: int64; const aPB_Version, aAngelegtVon, aHoneytraceID, aHoneytraceJsonName, aPB_PDF_Name: string; aProbenAnalyse: TProbenAnalyse);
   public
     type
       TPaPruefStatus = TPaPruefStatusPrim;
@@ -135,8 +135,8 @@ type
     procedure InitProbenAnalyse(aProbenAnalyseListe: TProbenAnalysenListe; aKundeNr: Integer; aPI: int64); overload;
     procedure InitFromDB(aProbenAnalyseListe: TProbenAnalysenListe; aKundeNr: Integer; aPI: int64);
     procedure InitFromListe(aProbenAnalyseListe, aQuellProbenAnalyseListe: TProbenAnalysenListe; aPI: int64);
-    function isHoneytrace(aPI: int64; aUlfd, aKundeNr, aAnalyseNr, aPA: Integer; const aPA_Bemerkung, aPB_Nr, aPB_PDF_Name, aHoneytraceJsonName, aHoneytraceID: string; out aNeuerSatz: Boolean): Boolean;
-    function CheckHoneytrace(aPI: int64; aUlfd, aKundeNr, aAnalyseNr, aPA: Integer; const aPA_Bemerkung, aPB_Nr, aPB_PDF_Name, aHoneytraceID, aHoneytraceJsonName: string): Boolean;
+    function isHoneytrace(aPI: int64; aUlfd, aKundeNr, aAnalyseNr, aPA: Integer; const aPA_Bemerkung, aPB_Nr, aPB_PDF_Name, aHoneytraceJsonName, aHoneytraceID: string; out aNeuerSatz: Boolean): THoneytraceModus;
+    function CheckHoneytrace(aPI: int64; aUlfd, aKundeNr, aAnalyseNr, aPA: Integer; const aPA_Bemerkung, aPB_Nr, aPB_PDF_Name, aHoneytraceID, aHoneytraceJsonName: string): THoneytraceModus;
     procedure SpeicherProbenAnalyse(aProbenAnalyseListe: TProbenAnalysenListe);
     {{
     Hole PI_PA_Bemerkung aus Tabelle ProbenAnalyse
@@ -438,7 +438,7 @@ begin
   end;
 end;
 
-function TProbeManager.CheckHoneytrace(aPI: int64; aUlfd, aKundeNr, aAnalyseNr, aPA: Integer; const aPA_Bemerkung, aPB_Nr, aPB_PDF_Name, aHoneytraceID, aHoneytraceJsonName: string): Boolean;
+function TProbeManager.CheckHoneytrace(aPI: int64; aUlfd, aKundeNr, aAnalyseNr, aPA: Integer; const aPA_Bemerkung, aPB_Nr, aPB_PDF_Name, aHoneytraceID, aHoneytraceJsonName: string): THoneytraceModus;
 var
   mNeuerSatzDummy: Boolean;
 begin
@@ -1258,7 +1258,7 @@ begin
     FuellleProbenAnalysePrim(aPI,
                              aULfd,
                              fProbeData.qrProbenAnalyse.FieldByName('PA').AsInteger,
-                             Boolean(fProbeData.qrProbenAnalyse.FieldByName('Honeytrace').AsInteger),
+                             THoneytraceModus(fProbeData.qrProbenAnalyse.FieldByName('Honeytrace').AsInteger),
                              fProbeData.qrProbenAnalyse.FieldByName('PI_PA_Bemerkung').AsString,
                              TProbenAnalyse.StaticGetPB(fProbeData.qrProbenAnalyse.FieldByName('PB_NR').AsString),
                              TProbenAnalyse.StaticGetVersion(fProbeData.qrProbenAnalyse.FieldByName('PB_NR').AsString),
@@ -1270,7 +1270,7 @@ begin
   end;//if
 end;
 
-procedure TProbeManager.FuellleProbenAnalysePrim(aPI: int64; aULfd, aPA: integer; aHoneytrace: Boolean; const aPI_PA_Bemerkung: string; const aPB_Nr: int64; const aPB_Version, aAngelegtVon, aHoneytraceID, aHoneytraceJsonName, aPB_PDF_Name: string; aProbenAnalyse: TProbenAnalyse);
+procedure TProbeManager.FuellleProbenAnalysePrim(aPI: int64; aULfd, aPA: integer; aHoneytrace: THoneytraceModus; const aPI_PA_Bemerkung: string; const aPB_Nr: int64; const aPB_Version, aAngelegtVon, aHoneytraceID, aHoneytraceJsonName, aPB_PDF_Name: string; aProbenAnalyse: TProbenAnalyse);
 begin
   aProbenAnalyse.PI := aPI;
   aProbenAnalyse.ULfd := aUlfd;
@@ -1387,7 +1387,7 @@ begin
         FuellleProbenAnalysePrim(aPI,
                                  mProbenAnalysPtr.ULfd,
                                  mProbenAnalysPtr.PA,
-                                 Boolean(fProbeData.qrProbenAnalyse.FieldByName('Honeytrace').AsInteger),
+                                 THoneytraceModus(fProbeData.qrProbenAnalyse.FieldByName('Honeytrace').AsInteger),
                                  fProbeData.qrProbenAnalyse.FieldByName('PI_PA_Bemerkung').AsString,
                                  TProbenAnalyse.StaticGetPB(fProbeData.qrProbenAnalyse.FieldByName('PB_NR').AsString),
                                  TProbenAnalyse.StaticGetVersion(fProbeData.qrProbenAnalyse.FieldByName('PB_NR').AsString),
@@ -1521,9 +1521,11 @@ begin
                           );
 end;
 
-function TProbeManager.isHoneytrace(aPI: int64; aUlfd, aKundeNr, aAnalyseNr, aPA: Integer; const aPA_Bemerkung, aPB_Nr, aPB_PDF_Name, aHoneytraceJsonName, aHoneytraceID: string; out aNeuerSatz: Boolean): Boolean;
+function TProbeManager.isHoneytrace(aPI: int64; aUlfd, aKundeNr, aAnalyseNr, aPA: Integer; const aPA_Bemerkung, aPB_Nr, aPB_PDF_Name, aHoneytraceJsonName, aHoneytraceID: string; out aNeuerSatz: Boolean): THoneytraceModus;
+var
+  mHoneytraceModus: THoneytraceModus;
 begin
-  aNeuerSatz := false;
+   aNeuerSatz := false;
   // Prüfen, ob für den Kunden „Honeytrace“ vorgesehen ist.
   result := KundeEx.isHoneytrace(aKundeNr);
   // Jetzt prüfen, ob es einen Eintrag in der Datenmenge aus der DB gibt.
@@ -1547,7 +1549,7 @@ begin
   // Es gibt schon einen Eintrag.
   // Jetzt wird die Entscheidung, ob die Proben-Analyse für „Honeytrace“-Daten erzeugt, aus dem gefundenen Datensatz entnommen
   // Ob die Analyse oder der Kunde für die Entscheidung vorgesehen waren, spielt hier keine Rolle mehr.
-  else result := (ProbeData.qrProbenAnalyse.FieldByName('Honeytrace').AsInteger = 1);
+  else result := THoneytraceModus(ProbeData.qrProbenAnalyse.FieldByName('Honeytrace').AsInteger);
 end;
 
 function TProbeManager.IstGenehmigt(aPI: int64; aUlfd: Integer; const aPB: string): Boolean;
