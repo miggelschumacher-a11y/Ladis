@@ -159,7 +159,7 @@ begin
       mRequestBody.Values['grant_type'] := 'client_credentials';
       mRequestBody.Values['scope'] := 'intertek-test/user';
       Http.Request.Clear;
-      Http.Request.BasicAuthentication := True;
+      Http.Request.BasicAuthentication := true;
       Http.Request.ContentType := 'application/x-www-form-urlencoded';
       Http.Request.Username := cClientID;
       Http.Request.Password := cPassword;
