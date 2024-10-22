@@ -1909,7 +1909,6 @@ in dieser Methode werden die Daten der Prüfberichts-PDF-Datei in die Datenbank 
 }
 procedure TPbVersandManager.DoHoneytrace(aPbVersand: TPbVersand);
 var
-  i: integer;
   mFileStream: TFileStream;
 begin
   // FormularTyp MUSS ftPruefberichtPDF sein
@@ -1944,10 +1943,6 @@ begin
       end;
     end;//if
   end;//if
-//  THoneytraceStatus = (htsNeu, htsPDF_Vorhanden, htsDatenAnTilkalVersendet);
-//  THoneytraceActive = (htaNichtAktiv, htaAktiv);
-//  THoneytraceFields = (pampMitPB_PDF, pampMitJson);
-  i := 0;
 end;
 
 procedure TPbVersandManager.DoInfo(aInfoFn: TInfoFn);
