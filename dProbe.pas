@@ -303,6 +303,7 @@ begin
     prcIU_Honeytrace.Parameters.ParamByName('@Status').Value := Integer(THoneytraceStatus.htsNeu);
     prcIU_Honeytrace.Parameters.ParamByName('@PB_Json').Value := aJson;
     prcIU_Honeytrace.Parameters.ParamByName('@DateiPfad').Value := aDateiPfad;
+    prcIU_Honeytrace.Parameters.ParamByName('@JsonName').Value := aJsonName;
     prcIU_Honeytrace.Parameters.ParamByName('@AngelegtVon').Value := aAngelegtVon;
     prcIU_Honeytrace.Parameters.ParamByName('@AngelegtAm').Value := aAngelegtAm;
     result := IU_Honeytrace();

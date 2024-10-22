@@ -1334,7 +1334,7 @@ function TProbeManager.HoleProbenAnalysePA_BemerkungDB(aPI: int64; aULfd: intege
 begin
   if (fProbeData.LadeProbenAnalysePI_Ulfd(aPI,
                                           aUlfd,
-                                          [], // Keine PDF- oder Json-Datne laden
+                                          [], // Keine PDF- oder Json-Daten laden
                                           [THoneytraceActive.htaAktiv]
                                           ))
   then result := fProbeData.qrProbenAnalyse.FieldByName('PI_PA_Bemerkung').AsString
