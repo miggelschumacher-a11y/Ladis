@@ -1927,7 +1927,8 @@ begin
       try
         ProbeData.U_HoneytracePDF(ProbeData.qrProbenAnalyse.FieldByName('HoneytraceID').AsInteger,
                                   mFileStream);
-
+        // Den PB-PDF-Namen in die Proben-Analyse-Tabelle eintragen.
+        // Alle anderen Einträge bleiben unverändert.
         ProbeData.U_ProbenAnalyse( ProbeData.qrProbenAnalyse.FieldByName('PI').AsLargeInt,
                                    ProbeData.qrProbenAnalyse.FieldByName('Ulfd').AsInteger,
                                    ProbeData.qrProbenAnalyse.FieldByName('PA').AsInteger,
