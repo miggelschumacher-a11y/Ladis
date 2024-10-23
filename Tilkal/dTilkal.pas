@@ -14,8 +14,8 @@ type
   end;
 
   TTilkatData = class(TDataModule)
-    HTTP: TIdHTTP;
-    IdSSLIOHandlerSocketOpenSSL1: TIdSSLIOHandlerSocketOpenSSL;
+      HTTP: TIdHTTP;
+      IdSSLIOHandlerSocketOpenSSL1: TIdSSLIOHandlerSocketOpenSSL;
     procedure Post;
     procedure TestPost;
     procedure srvTilkalExecute(AContext: TIdContext);
@@ -35,11 +35,11 @@ type
     function GetClientID(aIsTest: Boolean): string;
     function GetPassword(aIsTest: Boolean): string;
     function GetScope(aIsTest: Boolean): string;
-    function GetURL(aIsTest: Boolean): string;
+    function GetAuthURL(aIsTest: Boolean): string;
   public
-
     procedure SendToTilkal;
     procedure GetAuthorization(aIsTest: Boolean; aAuthorization: TStrings);
+    procedure SendPDF(aIsTest: Boolean; const aToken, aPDF: string; aResponse: TStrings);
     property ProbeData: TProbeData read fProbeData write fProbeData;
   end;
 
@@ -47,7 +47,7 @@ type
 implementation
 
 uses
-  uException, uLkJSON, uHoneytrace;
+  uException, uLkJSON, uHoneytrace, uBase64, IdAuthentication;
 
 
 {
@@ -71,17 +71,6 @@ begin
 end;
 
 procedure TTilkatData.GetAuthorization(aIsTest: Boolean; aAuthorization: TStrings);
-//const cHost = '127.0.0.1';
-// const cHost = 'https://intertek.test.tilkal.net/api/documents';
-// https://intertek.test.tilkal.net/
-   const cEntity = 'intertek';
-         cNetwork = 'intertek-test';
-       //  cHost = 'https://' + cEntity + '.' + cNetwork +' .tilkal.com/api/documents';
-         cClientID = '403uiok67vq318am9kcpsonftp';
-         cPassword = 'fblgd91qui10afigvleaithlq7bb28djtrpr1pltfci82uptpj9';
-
-//const cPort = 30000;
-//  const cPort = 0;
 var
   s: string;
   mRequestBody: TStringlist;
@@ -100,7 +89,7 @@ begin
       Http.Request.ContentType := 'application/x-www-form-urlencoded';
       Http.Request.Username := GetClientID(aIsTest);
       Http.Request.Password := GetPassword(aIsTest);
-      s := Http.Post(GetURL(aIsTest),mRequestBody);
+      s := Http.Post(GetAuthURL(aIsTest),mRequestBody);
       mDocumentBase:= TlkJSON.ParseText(s);
       try
         if(mDocumentBase.Count = 0)
@@ -129,6 +118,15 @@ begin
   end;
 end;
 
+function TTilkatData.GetAuthURL(aIsTest: Boolean): string;
+begin
+  if aIsTest
+  then result := 'https://tilkal-intertek-test.auth.eu-central-1.amazoncognito.com/oauth2/token'
+  else result := 'https://tilkal-intertek-n0001.auth.eu-central-1.amazoncognito.com/oauth2/token';
+//  https://entity.network.tilkal.com/api/documents
+//  else raise ELadisException.Create('TTilkatData.GetURL'+#13+#10+'Keine URL für Produktion vorhanden!');
+end;
+
 function TTilkatData.GetClientID(aIsTest: Boolean): string;
 begin
   if aIsTest
@@ -148,14 +146,6 @@ begin
   if aIsTest
   then result := 'intertek-test/user'
   else result := 'intertek-n0001/user';
-end;
-
-function TTilkatData.GetURL(aIsTest: Boolean): string;
-begin
-  if aIsTest
-  then result := 'https://tilkal-intertek-test.auth.eu-central-1.amazoncognito.com/oauth2/token'
-  else result := 'https://tilkal-intertek-n0001.auth.eu-central-1.amazoncognito.com/oauth2/token';
-//  else raise ELadisException.Create('TTilkatData.GetURL'+#13+#10+'Keine URL für Produktion vorhanden!');
 end;
 
 procedure TTilkatData.IdServerIOHandlerStack1Status(ASender: TObject; const AStatus: TIdStatus; const AStatusText: string);
@@ -198,19 +188,52 @@ begin
   end;
 end;
 
+procedure TTilkatData.SendPDF(aIsTest: Boolean; const aToken, aPDF: string; aResponse: TStrings);
+var
+  mJSON: TStringList;
+  mIdAuthentication: TIdAuthentication;
+begin
+  aResponse.Clear;
+  mIdAuthentication:= TIdAuthentication.Create;
+  mJSON:= TStringList.Create;
+//  mRequestBody:= TStringlist.Create;
+  try
+    mIdAuthentication.AuthParams.AddValue('Authorization',);
+    mJSON.Add('{');
+    mJSON.Add('"document":'+aPDF);
+//    mJSON.Add('"contentType": application/json');
+    mJSON.Add('}');
+
+//    mRequestBody.Values['grant_type'] := 'client_credentials';
+//    mRequestBody.Values['scope'] := GetScope(aIsTest);
+    Http.Request.Clear;
+    Http.Request.Authentication. := TIdAuthentication. .BasicAuthentication := true;
+    Http.Request.ContentType := 'application/json';
+    Http.Request.Username := GetClientID(aIsTest);
+    Http.Request.Password := GetPassword(aIsTest);
+    //  https://entity.network.tilkal.com/api/documents
+    //https://intertek.test.tilkal.net/api/documents
+
+  finally
+    mIdAuthentication.Free;
+    mJSON.Free;
+  end;
+  {
+2 "id": "<the document id>",
+3 "hash": "<the document fingerprint>"
+4 }
+end;
+
 procedure TTilkatData.SendToTilkal;
 var
-  mAuthorization: TStringlist;
+  mAuthorization,
+  mReponseSendPDF: TStringlist;
   s: string;
   mIsTest: Boolean;
 begin
   mAuthorization:= TStringlist.Create;
+  mReponseSendPDF:= TStringlist.Create;
   try
-//    GetAuthorization(true,mAuthorization);
-//    s := mAuthorization.Values[cAccessToken];
-//    s := mAuthorization.Values[cExpiresIn];
-//    s := mAuthorization.Values[cTokenType];
-
     ProbeData.LadeHoneytraceForTilkal;
     ProbeData.qrHoneytrace.First;
     while not ProbeData.qrHoneytrace.Eof
@@ -218,10 +241,17 @@ begin
       //SendPDF;
       mIsTest := THoneytraceModus(ProbeData.qrHoneytrace.FieldByName('Honeytrace').AsInteger) = htmCreateTest;
       GetAuthorization(mIsTest,mAuthorization);
+      mReponseSendPDF.Text := TRTLBase64.Encode(ProbeData.qrHoneytrace.FieldByName('PB_PDF').AsBytes);
+      mReponseSendPDF.SaveToFile('PDF_Base64.text');
+//      SendPDF(mIsTest,
+//              mAuthorization.Values[cAccessToken],
+//              TRTLBase64.Encode(ProbeData.qrHoneytrace.FieldByName('PB_PDF').AsBytes),
+//              mReponseSendPDF);
       ProbeData.qrHoneytrace.Next;
     end;//while
   finally
     mAuthorization.Free;
+    mReponseSendPDF.Free;
   end;
 end;
 
@@ -296,6 +326,12 @@ begin
 end;
 
 end.
+
+
+
+
+
+
 
 
 
