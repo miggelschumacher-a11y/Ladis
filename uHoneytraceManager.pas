@@ -24,7 +24,6 @@ type
     class procedure StaticDoHoneytraceExport(aHoneytraceExportParameterList: TExportParameterList; aPI: Int64; aUlfd: Integer; aKundePI: TStringList; aProbenAnalysenListe: TProbenAnalysenListe; aMsgWin: THandle); static;
     class procedure StaticHoneytraceJsonAusOrdner(aKundeNr: Integer; aPI: int64; const aPB_Nr: string; out aJson: string; const aOrdner: string = ''); static;
     class procedure StaticHoneytraceModusToStringlist(aList, aValues: TStrings); static;
-    procedure SendToTilkal;
   end;
 
 
@@ -160,18 +159,6 @@ end;
 {
 ********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** THoneytraceManager **********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
-procedure THoneytraceManager.SendToTilkal;
-begin
-   //ProbeData.LadeHoneytraceForTilkal;
-
-//   ProbeData.qrHoneytrace.First;
-//   while not ProbeData.qrHoneytrace.Eof
-//   do begin
-//     TilkatData.SendPDF;
-//     ProbeData.qrHoneytrace.Next;
-//   end;//while
-end;
-
 class procedure THoneytraceManager.StaticDoHoneytraceExport(aHoneytraceExportParameterList: TExportParameterList; aPI: Int64; aUlfd: Integer; aKundePI: TStringList; aProbenAnalysenListe: TProbenAnalysenListe; aMsgWin: THandle);
  var
     i: Integer;
