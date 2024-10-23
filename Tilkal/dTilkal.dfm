@@ -1,5 +1,7 @@
 object TilkatData: TTilkatData
   OldCreateOrder = False
+  OnCreate = DataModuleCreate
+  OnDestroy = DataModuleDestroy
   Height = 401
   Width = 628
   object HTTP: TIdHTTP

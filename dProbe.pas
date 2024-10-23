@@ -80,6 +80,7 @@ type
     fSafePA_Master_Where: TStringList;
     fSafePA_MD_Where: TStringList;
     fProbenAnalyseWhere: TStringList;
+    procedure PrepHoneytraceModusWhereSql(aHoneytraceStatus: array of THoneytraceStatus); overload;
     procedure PrepProbenAnalyseActiveWhereSql(aHoneytraceStatus: array of THoneytraceActive); overload;
     function LadeDatenPA_Detail(aSafePAPIAnalyse_ID: integer; const aPI: string; aAnalyseNr, aUlfd, aSafePA_MasterID: Integer): Boolean;
     function LadeDatenPA_Master(aSafePA_ID, aPANr, aPAVersion, aKundenNummer, aIsActive: integer): Boolean;
@@ -227,8 +228,8 @@ begin
   fSafePA_MD_Where := TStringlist.Create;
   fSafePA_Master_Where := TStringlist.Create;
   fSafePA_Detail_Where := TStringlist.Create;
-  prcD_ProbenDuplikate.Parameters.Refresh;
   prcD_ProbePruefauftragDuplikate.Parameters.Refresh;
+  prcD_ProbenDuplikate.Parameters.Refresh;
   prcD_PruefDuplikate.Parameters.Refresh;
   prcIU_SafePA.Parameters.Refresh;
   prcD_SafePA.Parameters.Refresh;
@@ -608,7 +609,8 @@ begin
       end;
     end;//for
 
-//      LadisSaveToFile(qrHoneytrace.SQL);
+//    qrHoneytrace.SQL.SaveToFile('sql.txt');
+//    LadisSaveToFile(qrHoneytrace.SQL);
     qrHoneytrace.Open;
     result := not qrHoneytrace.IsEmpty;
   except
@@ -622,6 +624,9 @@ Lade alle aktiven Honeytrace-Datansätze
 }
 function TProbeData.LadeHoneytraceForTilkal: Boolean;
 begin
+  fProbenAnalyseWhere.clear;
+  PrepProbenAnalyseActiveWhereSql([THoneytraceActive.htaAktiv]);
+  PrepHoneytraceModusWhereSql([THoneytraceStatus.htsPDF_Vorhanden]);
   result := LadeHoneytrace(0, // ID -> Wird hier nicht verwendet
                            0, // aFK_ProbenAnalyse -> Wird hier nicht verwendet
                            [THoneytraceActive.htaAktiv],
@@ -1305,6 +1310,7 @@ procedure TProbeData.LoescheProbenDuplikate(aAbDatum: TDateTime; aAfterDelDup: T
 begin
   try
     prcD_ProbenDuplikate.Close;
+    prcD_ProbenDuplikate.Parameters.Refresh;
     prcD_ProbenDuplikate.Parameters.ParamByName('@AbDatum').Value := aAbDatum;
     prcD_ProbenDuplikate.Open;
 
@@ -1320,6 +1326,7 @@ procedure TProbeData.LoescheProbePruefauftragDuplikate(aAbDatum: TDateTime; aAft
 begin
   try
     prcD_ProbePruefauftragDuplikate.Close;
+    prcD_ProbePruefauftragDuplikate.Parameters.Refresh;
     prcD_ProbePruefauftragDuplikate.Parameters.ParamByName('@AbDatum').Value := aAbDatum;
     prcD_ProbePruefauftragDuplikate.Open;
 
@@ -1335,6 +1342,7 @@ procedure TProbeData.LoeschePruefDuplikate(aAbDatum: TDateTime; aAfterDelDup: TA
 begin
   try
     prcD_PruefDuplikate.Close;
+    prcD_PruefDuplikate.Parameters.Refresh;
     prcD_PruefDuplikate.Parameters.ParamByName('@AbDatum').Value := aAbDatum;
     prcD_PruefDuplikate.Open;
 
@@ -1444,32 +1452,33 @@ begin
     mSql.Add(',H.Status');
     mSql.Add(',H.isActive');
     mSql.Add(',H.DateiPfad');
+    mSql.Add(',P.Honeytrace');
     mSql.Add('FROM Honeytrace H');
-    mSql.Add('where 1=1');
+    mSql.Add('join ProbenAnalyse P on P.ID = H.FK_ProbenAnalyse');
 
-    s := '';
-    for i := 0 to Length(aHoneytraceFields)-1
-    do begin
-      if(i > 0)
-      then s := ',' + s;
-
-      s := s + IntToStr(Integer(aHoneytraceFields[i]));
-    end;//for
-
-    if(Trim(s) <> '' )
-    then mSql.Add(Format('and H.Status in (%s)',[s]));
-
-    s := '';
-    for i := 0 to Length(aHoneytraceStatus)-1
-    do begin
-      if(i > 0)
-      then s := ',' + s;
-
-      s := s + IntToStr(Integer(aHoneytraceStatus[i]));
-    end;//for
-
-    if(Trim(s) <> '' )
-    then mSql.Add(Format('and H.isActive in (%s)',[s]));
+//  s := '';
+//  for i := 0 to Length(aHoneytraceFields)-1
+//  do begin
+//    if(i > 0)
+//    then s := ',' + s;
+//
+//    s := s + IntToStr(Integer(aHoneytraceFields[i]));
+//  end;//for
+//
+//  if(Trim(s) <> '' )
+//  then mSql.Add(Format('and H.Status in (%s)',[s]));
+//
+//  s := '';
+//  for i := 0 to Length(aHoneytraceStatus)-1
+//  do begin
+//    if(i > 0)
+//    then s := ',' + s;
+//
+//    s := s + IntToStr(Integer(aHoneytraceStatus[i]));
+//  end;//for
+//
+//  if(Trim(s) <> '' )
+//    then mSql.Add(Format('and H.isActive in (%s)',[s]));
 
     result := mSql.Text;
   finally
@@ -1649,6 +1658,23 @@ begin
   TryStrToInt64(s,mPB64);
   if (mPB64 = 0)
   then Text := ''
+end;
+
+procedure TProbeData.PrepHoneytraceModusWhereSql(aHoneytraceStatus: array of THoneytraceStatus);
+var
+  I: Integer;
+  s : string;
+begin
+  s := '';
+  for I := 0 to Length(aHoneytraceStatus)-1
+  do begin
+    s := s + ':Status' + IntToStr(i);
+    if(i < Length(aHoneytraceStatus)-1)
+    then s := s + ',';
+  end;
+
+  if(Trim(s) <> '')
+  then fProbenAnalyseWhere.Add('and H.Status in ('+s+')');
 end;
 
 procedure TProbeData.PrepProbenAnalyseActiveWhereSql(aHoneytraceStatus: array of THoneytraceActive);
@@ -2103,6 +2129,10 @@ end;
 
 
 end.
+
+
+
+
 
 
 

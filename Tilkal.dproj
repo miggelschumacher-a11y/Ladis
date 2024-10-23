@@ -69,7 +69,7 @@
 		<PropertyGroup Condition="'$(Cfg_1_Win32)'!=''">
 			<DCC_ExeOutput>C:\Projekte\LaDIS_Test\</DCC_ExeOutput>
 			<DCC_MapFile>3</DCC_MapFile>
-			<DCC_UnitSearchPath>C:\Projekte\LaDIS_Test\Tilkal;$(DCC_UnitSearchPath)</DCC_UnitSearchPath>
+			<DCC_UnitSearchPath>C:\Projekte\LaDIS_Test\Tilkal;C:\Projekte\LaDIS_Test;C:\Projekte\LaDIS_Test\Packages\Analyse;$(DCC_UnitSearchPath)</DCC_UnitSearchPath>
 			<VerInfo_Locale>1033</VerInfo_Locale>
 			<Manifest_File>None</Manifest_File>
 			<DCC_RemoteDebug>false</DCC_RemoteDebug>
@@ -86,7 +86,6 @@
 			</DelphiCompile>
 			<DCCReference Include="Tilkal\dTilkal.pas">
 				<Form>TilkatData</Form>
-				<FormType>dfm</FormType>
 				<DesignClass>TDataModule</DesignClass>
 			</DCCReference>
 			<BuildConfiguration Include="Release">
@@ -137,6 +136,7 @@
 						<VersionInfoKeys Name="Comments"/>
 					</VersionInfoKeys>
 					<Excluded_Packages>
+						<Excluded_Packages Name="C:\Projekte\LaDIS_Test\TCP-Server\TcpPackage.bpl">Datei C:\Projekte\LaDIS_Test\TCP-Server\TcpPackage.bpl nicht gefunden</Excluded_Packages>
 						<Excluded_Packages Name="$(BDSBIN)\dcloffice2k160.bpl">Microsoft Office 2000 Beispiele für gekapselte Komponenten für Automatisierungsserver</Excluded_Packages>
 						<Excluded_Packages Name="$(BDSBIN)\dclofficexp160.bpl">Microsoft Office XP Beispiele für gekapselte Komponenten für Automation Server</Excluded_Packages>
 					</Excluded_Packages>
