@@ -2859,44 +2859,47 @@ begin
     mSplit.Delimiter := '_';
     mJson.LoadFromFile(aDatei);
     mDocumentBase:= TlkJSON.ParseText(mJson.Text);
+    try
+      if(mDocumentBase.Count = 0)
+      then exit;
 
-    if(mDocumentBase.Count = 0)
-    then exit;
+      mDocumentOben := TlkJSONobject(mDocumentBase.Child[0]);
+      mAttributes := TlkJSONobject(mDocumentOben.Field['attributes']);
 
-    mDocumentOben := TlkJSONobject(mDocumentBase.Child[0]);
-    mAttributes := TlkJSONobject(mDocumentOben.Field['attributes']);
+      if not Assigned(mAttributes)
+      then exit;
 
-    if not Assigned(mAttributes)
-    then exit;
+      mAttachment := TlkJSONobject(mAttributes.Field['urn:tilkal:platform:mda#attachment']);
 
-    mAttachment := TlkJSONobject(mAttributes.Field['urn:tilkal:platform:mda#attachment']);
+      if (not Assigned(mAttachment)
+      or(mAttachment.Count < 1))
+      then exit;
 
-    if (not Assigned(mAttachment)
-    or(mAttachment.Count < 1))
-    then exit;
+      mFirstAttribute := TlkJSONobject(mAttachment.Child[0]);
+      mID := TlkJSONstring(mFirstAttribute.Field['id']);
 
-    mFirstAttribute := TlkJSONobject(mAttachment.Child[0]);
-    mID := TlkJSONstring(mFirstAttribute.Field['id']);
+      if not Assigned(mID)
+      then exit;
 
-    if not Assigned(mID)
-    then exit;
+      // Beispiel: 'K30011_PI2402090256_PB2402160913.json'
+      mSplit.DelimitedText := TPath.GetFileNameWithoutExtension(mID.Value);
 
-    // Beispiel: 'K30011_PI2402090256_PB2402160913.json'
-    mSplit.DelimitedText := TPath.GetFileNameWithoutExtension(mID.Value);
+      if(mSplit.Count >= 2)
+      then begin
+        s := mSplit[1];
+        StrReplace(s, 'PI','', [rfReplaceAll, rfIgnoreCase]);
+        aPiListe.Add(s);
+      end;//if
 
-    if(mSplit.Count >= 2)
-    then begin
-      s := mSplit[1];
-      StrReplace(s, 'PI','', [rfReplaceAll, rfIgnoreCase]);
-      aPiListe.Add(s);
-    end;//if
-
-    if(mSplit.Count >= 3)
-    then begin
-      s := mSplit[2];
-      StrReplace(s, 'PB','', [rfReplaceAll, rfIgnoreCase]);
-      aPbListe.Add(s);
-    end;//if
+      if(mSplit.Count >= 3)
+      then begin
+        s := mSplit[2];
+        StrReplace(s, 'PB','', [rfReplaceAll, rfIgnoreCase]);
+        aPbListe.Add(s);
+      end;//if
+    finally
+      mDocumentBase.Free;
+    end
   finally
     mSplit.Free;
     mJson.Free;
@@ -3874,7 +3877,7 @@ begin
           // Pollen-CSV-Dateien suchen
           SuchePolleCsvDateien(mInfoListe);
           // Pollen-CSV-Dateien suchen
-          SucheHoneytraceDateien(mInfoListe);
+          // SucheHoneytraceDateien(mInfoListe);
           //DB-Einträge für die Brucker-Dateien werden beim Erzeugen des PDFs erstellt.
           //Siehe Probe2.pas -> CheckBruker
           EvalVersion;
