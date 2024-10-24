@@ -5,7 +5,7 @@ interface
 uses
   System.SysUtils, System.Classes, Web.Win.Sockets, IdBaseComponent, IdComponent, IdTCPConnection, IdTCPClient, IdContext, IdCustomTCPServer, IdTCPServer,
   IDSync, IdIOHandler, IdIOHandlerSocket, IdIOHandlerStack, IdServerIOHandler, IdServerIOHandlerSocket, IdServerIOHandlerStack, IdHTTP, Web.HTTPApp, Web.HTTPProd, IdSimpleServer, IdIOHandlerStream, IdSSL, IdSSLOpenSSL,
-  dProbe;
+  dProbe, uProtokoll;
 
 type
   TTilkalSync = class(TIDSync)
@@ -32,6 +32,7 @@ type
       cTokenType = 'token_type';
     var
       fProbeData: TProbeData;
+      fProtokoll: TProtokoll;
     function GetClientID(aIsTest: Boolean): string;
     function GetPassword(aIsTest: Boolean): string;
     function GetScope(aIsTest: Boolean): string;
@@ -41,13 +42,14 @@ type
     procedure GetAuthorization(aIsTest: Boolean; aAuthorization: TStrings);
     procedure SendPDF(aIsTest: Boolean; const aToken, aPDF: string; aResponse: TStrings);
     property ProbeData: TProbeData read fProbeData write fProbeData;
+    property Protokoll: TProtokoll read fProtokoll write fProtokoll;
   end;
 
 
 implementation
 
 uses
-  uException, uLkJSON, uHoneytrace, uBase64, IdAuthentication;
+  uException, uLkJSON, uHoneytrace, uBase64, IdAuthentication, uEmail, uDatei;
 
 
 {
@@ -63,11 +65,22 @@ end;
 procedure TTilkatData.DataModuleCreate(Sender: TObject);
 begin
   fProbeData := TProbeData.Create(nil);
+  fProtokoll:= TProtokoll.Create(ExtractFilePath(ParamStr(0)) +'Tilkal-Versand-Protokolle' //Ordner
+                                 ,'Tilkal-Versand' // Dateiname,
+                                 ,'.prot' // Prot-Datei-Extension
+                                 ,30 // TageZurueck
+                                 ,10000 // MaxProtZeilen
+                                 ,uqfTag
+                                 ,' --- Tilkal-Versand-Start' // HeaderSuffix,
+                                 ,' --- Tilkal-Versand-Ende' // FooterSuffix
+                                 ,TEmail.TEmailTyp.OhneBefund
+                                 ,'Fehler bei Prüfen auf "Tilkal-Versand"');
 end;
 
 procedure TTilkatData.DataModuleDestroy(Sender: TObject);
 begin
   FreeAndNil(fProbeData);
+  FreeAndNil(fProtokoll);
 end;
 
 procedure TTilkatData.GetAuthorization(aIsTest: Boolean; aAuthorization: TStrings);
@@ -198,22 +211,26 @@ begin
   mJSON:= TStringList.Create;
 //  mRequestBody:= TStringlist.Create;
   try
-    mIdAuthentication.AuthParams.AddValue('Authorization',);
-    mJSON.Add('{');
-    mJSON.Add('"document":'+aPDF);
-//    mJSON.Add('"contentType": application/json');
-    mJSON.Add('}');
+    //mIdAuthentication.AuthParams.AddValue('Authorization',);
+    try
+      mJSON.Add('{');
+      mJSON.Add('"document":'+aPDF);
+  //    mJSON.Add('"contentType": application/json');
+      mJSON.Add('}');
 
-//    mRequestBody.Values['grant_type'] := 'client_credentials';
-//    mRequestBody.Values['scope'] := GetScope(aIsTest);
-    Http.Request.Clear;
-    Http.Request.Authentication. := TIdAuthentication. .BasicAuthentication := true;
-    Http.Request.ContentType := 'application/json';
-    Http.Request.Username := GetClientID(aIsTest);
-    Http.Request.Password := GetPassword(aIsTest);
-    //  https://entity.network.tilkal.com/api/documents
-    //https://intertek.test.tilkal.net/api/documents
-
+  //    mRequestBody.Values['grant_type'] := 'client_credentials';
+  //    mRequestBody.Values['scope'] := GetScope(aIsTest);
+      Http.Request.Clear;
+  //    Http.Request.Authentication. := TIdAuthentication. .BasicAuthentication := true;
+      Http.Request.ContentType := 'application/json';
+      Http.Request.Username := GetClientID(aIsTest);
+      Http.Request.Password := GetPassword(aIsTest);
+      //  https://entity.network.tilkal.com/api/documents
+      //https://intertek.test.tilkal.net/api/documents
+    except
+      on E:Exception
+      do raise ELadisException.Create(E.Message);
+    end;
   finally
     mIdAuthentication.Free;
     mJSON.Free;
@@ -234,21 +251,41 @@ begin
   mAuthorization:= TStringlist.Create;
   mReponseSendPDF:= TStringlist.Create;
   try
-    ProbeData.LadeHoneytraceForTilkal;
+    if not ProbeData.LadeHoneytraceForTilkal
+    then exit;
+
+    Protokoll.ProtokollStart();
     ProbeData.qrHoneytrace.First;
     while not ProbeData.qrHoneytrace.Eof
     do begin
-      //SendPDF;
-      mIsTest := THoneytraceModus(ProbeData.qrHoneytrace.FieldByName('Honeytrace').AsInteger) = htmCreateTest;
-      GetAuthorization(mIsTest,mAuthorization);
-      mReponseSendPDF.Text := TRTLBase64.Encode(ProbeData.qrHoneytrace.FieldByName('PB_PDF').AsBytes);
-      mReponseSendPDF.SaveToFile('PDF_Base64.text');
-//      SendPDF(mIsTest,
-//              mAuthorization.Values[cAccessToken],
-//              TRTLBase64.Encode(ProbeData.qrHoneytrace.FieldByName('PB_PDF').AsBytes),
-//              mReponseSendPDF);
-      ProbeData.qrHoneytrace.Next;
+      Protokoll.AddProtokollEintrag(Format('Datei "%s" wird vorbereitet',[ProbeData.qrHoneytrace.FieldByName('PB_PDF_NAME').AsString]));
+      try
+        try
+          mIsTest := THoneytraceModus(ProbeData.qrHoneytrace.FieldByName('Honeytrace').AsInteger) = htmCreateTest;
+          GetAuthorization(mIsTest,mAuthorization);
+          mReponseSendPDF.Text := TRTLBase64.Encode(ProbeData.qrHoneytrace.FieldByName('PB_PDF').AsBytes);
+          mReponseSendPDF.SaveToFile('PDF_Base64.text');
+    //      SendPDF(mIsTest,
+    //              mAuthorization.Values[cAccessToken],
+    //              TRTLBase64.Encode(ProbeData.qrHoneytrace.FieldByName('PB_PDF').AsBytes),
+    //              mReponseSendPDF);
+          Protokoll.AddProtokollEintrag(Format('Datei "%s" ist versendet',[ProbeData.qrHoneytrace.FieldByName('PB_PDF_NAME').AsString]));
+        except
+//          on E: ELadisException
+//          do Protokoll.AddFehlerEintrag(Format('Datei "%s"'+#13#10+E.Message,[ProbeData.qrHoneytrace.FieldByName('PB_PDF_NAME').AsString]));
+
+          on E: Exception
+          do begin
+            Protokoll.AddFehlerEintrag(E.Message);
+            // Wenn eine Exception bis hierher durchkommt, kann abgebrochen werden.
+            break;
+          end;
+        end;
+      finally
+        ProbeData.qrHoneytrace.Next;
+      end;
     end;//while
+    Protokoll.ProtokollEnde();
   finally
     mAuthorization.Free;
     mReponseSendPDF.Free;
@@ -326,6 +363,7 @@ begin
 end;
 
 end.
+
 
 
 
