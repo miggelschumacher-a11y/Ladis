@@ -36,10 +36,8 @@ object KundenStamm: TKundenStamm
     ActivePage = TabAdresse
     Align = alClient
     TabOrder = 0
-    ExplicitWidth = 1087
     object TabAdresse: TTabSheet
       Caption = 'Adresse'
-      ExplicitWidth = 1079
       object Label1: TLabel
         Left = 8
         Top = 68
@@ -2145,7 +2143,6 @@ object KundenStamm: TKundenStamm
     Align = alBottom
     BevelOuter = bvNone
     TabOrder = 1
-    ExplicitWidth = 1107
     object gbBenutzerDatum: TGroupBox
       Left = 10
       Top = 7
@@ -2235,7 +2232,6 @@ object KundenStamm: TKundenStamm
     Align = alTop
     BevelOuter = bvNone
     TabOrder = 2
-    ExplicitWidth = 1107
     object DrButton: TSpeedButton
       Left = 687
       Top = 8
@@ -2339,7 +2335,6 @@ object KundenStamm: TKundenStamm
         Width = 236
       end>
     SizeGrip = False
-    ExplicitWidth = 1107
   end
   object srcKunde: TJvDataSource
     Left = 480

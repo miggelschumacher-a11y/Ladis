@@ -346,6 +346,7 @@ type
     procedure OnNewRecord(aDataset: TDataset);
     procedure DoRadioGroupPbDateiname(aInit:Boolean = true);
     procedure SendHoneytraceMessage();
+    procedure DoKundeDB();
   public
     { Public-Deklarationen }
     Data  : KundenType;
@@ -509,11 +510,7 @@ begin
   SaveKunde(nr,Data);
   Benutzer(Data); //KAF 27.05.2015
 
-  srcKunde.DataSetEdit;
-  srcKunde.Dataset.FieldByName('PB_XML').AsInteger := integer(Data.EinXML);
-  srcKunde.Dataset.FieldByName('PB_AUTO_XML').AsInteger := integer(Data.AutoXML);
-  TAdoDataset(srcKunde.Dataset).UpdateBatch();
-
+  DoKundeDB();
   SendHoneytraceMessage();
 end;
 
@@ -1282,7 +1279,7 @@ begin
     end;
   end;//if
  //trace('fertig vor close');
-  TAdoDataset(srcKunde.Dataset).UpdateBatch();
+  DoKundeDB();
   SendHoneytraceMessage();
   Close;
 end;
@@ -1621,6 +1618,18 @@ begin
   // Es wird festgelegt, ob beim Druck von einzelnen PB die Probenbezeichnung
   // oder der Analyse-Name in den PB-Dateinamen einegebaut werden.
   DoRadioGroupPbDateiname(false); // Kein Init
+end;
+
+procedure TKundenStamm.DoKundeDB;
+begin
+  srcKunde.DataSetEdit;
+  srcKunde.Dataset['PB_XML'] := integer(Data.EinXML);
+  srcKunde.Dataset['PB_AUTO_XML'] := integer(Data.AutoXML);
+  srcKunde.Dataset['Probenbezeichnung1_In_PB_PDF'] := integer(Data.Probenbezeichnung1_In_PB_PDF);
+  srcKunde.Dataset['ExportToExcel'] := Integer(Data.ExportToExcel);
+  srcKunde.Dataset['PB_PerFTP'] := Integer(Data.PB_PerFTP);
+  srcKunde.Dataset['EigeneParameter'] := Integer(Data.EigeneParameter);
+  TAdoDataset(srcKunde.Dataset).UpdateBatch();
 end;
 
 procedure TKundenStamm.DoRadioGroupPbDateiname(aInit:Boolean = true);
