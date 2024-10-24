@@ -77,7 +77,6 @@ begin
         mKundeDB.KundeSelectQuery.FieldByName('EigeneParameter').AsInteger := Integer(mKunde.EigeneParameter);
         mKundeDB.KundeSelectQuery.Post;
       end;//if
-      break;
     end;//for
   finally
     ms.Free;
