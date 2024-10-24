@@ -677,6 +677,10 @@ object Main: TMain
           Caption = 'PI-Info '
           OnClick = PIpruefenClick
         end
+        object DBKundeninitialsieren1: TMenuItem
+          Caption = 'DB-Kunden initialsieren'
+          OnClick = DBKundeninitialsieren1Click
+        end
       end
       object PIInAusLabImport1: TMenuItem
         Caption = 'PI In/Aus Lab Import'
