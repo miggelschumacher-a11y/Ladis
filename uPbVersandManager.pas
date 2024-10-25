@@ -1928,6 +1928,7 @@ begin
         // PDF-Daten in DB eintragen und Status auf "htsPDF_Vorhanden" setzen.
         ProbeData.U_HoneytracePDF(ProbeData.qrProbenAnalyse.FieldByName('HoneytraceID').AsInteger,
                                   mFileStream);
+
         // Den PB-PDF-Namen in die Proben-Analyse-Tabelle eintragen.
         // Alle anderen Einträge bleiben unverändert.
         ProbeData.U_ProbenAnalyse( ProbeData.qrProbenAnalyse.FieldByName('PI').AsLargeInt,

@@ -258,10 +258,10 @@ begin
     ProbeData.qrHoneytrace.First;
     while not ProbeData.qrHoneytrace.Eof
     do begin
-      Protokoll.AddProtokollEintrag(Format('Datei "%s" wird vorbereitet',[ProbeData.qrHoneytrace.FieldByName('PB_PDF_NAME').AsString]));
       try
         try
-          mIsTest := THoneytraceModus(ProbeData.qrHoneytrace.FieldByName('Honeytrace').AsInteger) = htmCreateTest;
+          Protokoll.AddProtokollEintrag(Format('Datei "%s" wird vorbereitet',[ProbeData.qrHoneytrace.FieldByName('PB_PDF_NAME').AsString]));
+          mIsTest := (THoneytraceModus(ProbeData.qrHoneytrace.FieldByName('Honeytrace').AsInteger) = htmCreateTest);
           GetAuthorization(mIsTest,mAuthorization);
           mReponseSendPDF.Text := TRTLBase64.Encode(ProbeData.qrHoneytrace.FieldByName('PB_PDF').AsBytes);
           mReponseSendPDF.SaveToFile('PDF_Base64.text');

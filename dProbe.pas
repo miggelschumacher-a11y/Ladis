@@ -200,7 +200,7 @@ type
     {{
     PDF-Daten in DB eintragen und Status auf "htsPDF_Vorhanden" setzen.
     }
-    procedure U_HoneytracePDF(aPDF_Data: TStream);
+    procedure U_HoneytracePDF(aID: Integer; aPDF_Data: TStream);
     function LadeHoneytrace(aID, aFK_ProbenAnalyse: Integer; aHoneytraceActiveStatus: array of THoneytraceActive; aHoneytraceStatus: array of THoneytraceStatus; aHoneytraceFields: array of THoneytraceFields): Boolean;
     {{
     Lade alle aktiven Honeytrace-Datansätze
@@ -2096,7 +2096,7 @@ end;
 {{
 PDF-Daten in DB eintragen und Status auf "htsPDF_Vorhanden" setzen.
 }
-procedure TProbeData.U_HoneytracePDF(aPDF_Data: TStream);
+procedure TProbeData.U_HoneytracePDF(aID: Integer; aPDF_Data: TStream);
 begin
   try
     prcIU_Honeytrace.Parameters.Refresh;
