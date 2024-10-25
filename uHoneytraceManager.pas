@@ -23,6 +23,7 @@ type
   public
     class procedure StaticDoHoneytraceExport(aHoneytraceExportParameterList: TExportParameterList; aPI: Int64; aUlfd: Integer; aKundePI: TStringList; aProbenAnalysenListe: TProbenAnalysenListe; aMsgWin: THandle); static;
     class procedure StaticHoneytraceJsonAusOrdner(aKundeNr: Integer; aPI: int64; const aPB_Nr: string; out aJson: string; const aOrdner: string = ''); static;
+    class procedure StaticHoneytraceModusToStringlist(aList, aValues: TStrings); static;
   end;
 
 
@@ -186,10 +187,13 @@ begin
           // Das Ziel von SendMessage ist "probe2.pas", denn dort läuft die Schleife,
           // die die Routine, in der wir uns hier befinden, aufruft.
           // Die Empfangs-Methode in "probe2.pas" sammelt die Daten.
-          SendMessage(Screen.Forms[i].Handle,
-                      cHoneytraceExport,
-                      Integer(aHoneytraceExportParameterList),
-                      Integer(aKundePI));
+
+          // MS: 18.10.2024
+          // Wird momentan nicht verwendet
+//          SendMessage(Screen.Forms[i].Handle,
+//                      cHoneytraceExport,
+//                      Integer(aHoneytraceExportParameterList),
+//                      Integer(aKundePI));
         end;
       end; // if
     end; // if
@@ -230,6 +234,20 @@ begin
     on E:Exception
     do raise ELadisException.Create('Fehler in THoneytraceManager.StaticHoneytraceJsonAusOrdner'+#13#10+E.Message);
   end;
+end;
+
+class procedure THoneytraceManager.StaticHoneytraceModusToStringlist(aList, aValues: TStrings);
+var
+  I: THoneytraceModus;
+begin
+  aList.Clear;
+  aValues.Clear;
+
+  for I := Low(THoneytraceModus) to High(THoneytraceModus)
+  do begin
+    aList.Add(cHoneytraceModus[i]);
+    aValues.Add(IntToStr(Integer(i)));
+  end;//for
 end;
 
 

@@ -126,8 +126,8 @@ object Main: TMain
     SimplePanel = True
   end
   object Menu: TMainMenu
-    Left = 112
-    Top = 24
+    Left = 88
+    Top = 32
     object Dateimenue: TMenuItem
       Caption = '&Datei'
       object UpdateInternet: TMenuItem
@@ -676,6 +676,10 @@ object Main: TMain
         object PIpruefen: TMenuItem
           Caption = 'PI-Info '
           OnClick = PIpruefenClick
+        end
+        object DBKundeninitialsieren1: TMenuItem
+          Caption = 'DB-Kunden initialsieren'
+          OnClick = DBKundeninitialsieren1Click
         end
       end
       object PIInAusLabImport1: TMenuItem

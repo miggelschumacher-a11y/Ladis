@@ -398,7 +398,7 @@ type
     procedure mtPANewRecord(DataSet: TDataSet);
     procedure btnBemerkungUebernehmenClick(Sender: TObject);
     procedure btnHoneytraceClick(Sender: TObject);
-    procedure CheckOneHoneytraceRow(aIsActive: THoneytraceActive);
+    procedure CheckOneHoneytraceRow(aHoneytraceModus: THoneytraceModus);
     procedure HoneytraceDatenerzeugen1Click(Sender: TObject);
     procedure popHoneytracePopup(Sender: TObject);
     procedure SetzeTextaus1Click(Sender: TObject);
@@ -546,7 +546,7 @@ type
     function DoCheckPA: Boolean;
     procedure DoMemTablePA;
     function MakePA_Label(aPA: Integer): string;
-    procedure CheckAllHoneytrace(aIsActive: THoneytraceActive; aForce: Boolean);
+    procedure CheckAllHoneytrace(aIsActive: THoneytraceActive; aHoneytraceModus: THoneytraceModus; aForce: Boolean);
     procedure CheckHoneytraceKunde(aKundeNr: integer; aForce: Boolean);
     procedure DoHoneytraceButton(aIsActive: THoneytraceActive);
   public
@@ -591,7 +591,7 @@ uses
   uMesswertInfoDB, uZusatzInfo, uWirkstoffProbenAnalyse, uWirkstoffDocManager,
   uProbenTermin, uMesswertExDB, System.IOUtils,
   uBrukerProbenAnalyse, uPbVersandManager, uEMail, uPbVersand, uPbVersandDB,
-  uLaborDatum, dDB, uExport, uPolleCSV, Variants;
+  uBasisList, uLaborDatum, dDB, uExport, uPolleCSV, Variants, uConvertDatum;
 
 {$R *.DFM}
 
@@ -3857,17 +3857,19 @@ end;
 procedure TProbeEin.btnHoneytraceClick(Sender: TObject);
 begin
   if fHoneytraceAn
-  then PostMessage(Handle,
-                   cHoneytraceActiveAll,
-                   Integer(THoneytraceMessage.Create(htaAktiv,
-                                                     true, //force
-                                                     KuSatz.Nummer
-                                                     )),0)
+  then PostMessage( Handle,
+                    cHoneytraceActiveAll,
+                    Integer(THoneytraceMessage.Create(htaAktiv,
+                                                      true, //force
+                                                      KuSatz.Nummer,
+                                                      fKundeEx.isHoneytrace(KuSatz.Nummer)
+                                                      )),0)
   else PostMessage(Handle,
                    cHoneytraceActiveAll,
                    Integer(THoneytraceMessage.Create(htaNichtAktiv,
                                                      true, //force
-                                                     KuSatz.Nummer
+                                                     KuSatz.Nummer,
+                                                     THoneytraceModus.htmNoCreate
                                                      )),0);
 end;
 
@@ -4005,7 +4007,7 @@ begin
   PruefeProbenbezeichnungen();
 end;
 
-procedure TProbeEin.CheckAllHoneytrace(aIsActive: THoneytraceActive; aForce: Boolean);
+procedure TProbeEin.CheckAllHoneytrace(aIsActive: THoneytraceActive; aHoneytraceModus: THoneytraceModus; aForce: Boolean);
 var
   I: Integer;
 begin
@@ -4015,7 +4017,7 @@ begin
   for I := 0 to ProbenAnalysenListe.Count - 1
   do ProbenAnalysenListe.SetzeHoneytrace(fPI64,
                                          ProbenAnalysenListe[i].ULfd,
-                                         aIsActive,
+                                         aHoneytraceModus,
                                          aForce);
 
   DoHoneytraceButton(aIsActive);
@@ -4178,14 +4180,19 @@ begin
 end;
 
 procedure TProbeEin.CheckHoneytraceKunde(aKundeNr: integer; aForce: Boolean);
+var
+  mHoneytraceModus: THoneytraceModus;
 begin
-  if(fKundeEx.isHoneytrace(aKundeNr))
+  mHoneytraceModus := fKundeEx.isHoneytrace(aKundeNr);
+
+  if(mHoneytraceModus in [THoneytraceModus.htmCreateTest, THoneytraceModus.htmCreateProduction])
   then begin
     SendMessage(Handle,
                 cCheckHoneytrace,
                 Integer(THoneytraceMessage.Create(THoneytraceActive.htaAktiv,
                                                   aForce, // force
-                                                  aKundeNr)),
+                                                  aKundeNr,
+                                                  mHoneytraceModus)),
                 0);
   end else
   begin
@@ -4193,7 +4200,8 @@ begin
                 cCheckHoneytrace,
                 Integer(THoneytraceMessage.Create(THoneytraceActive.htaNichtAktiv,
                                                   true, // force
-                                                  aKundeNr)),
+                                                  aKundeNr,
+                                                  THoneytraceModus.htmNoCreate)),
                 0);
   end;
 end;
@@ -4400,19 +4408,20 @@ begin
   result := TExportParameterList(fKundenToPolleCsv.Objects[mIndex]);
 end;
 
-procedure TProbeEin.CheckOneHoneytraceRow(aIsActive: THoneytraceActive);
+procedure TProbeEin.CheckOneHoneytraceRow(aHoneytraceModus: THoneytraceModus);
 begin
   ProbenAnalysenListe.SetzeHoneytrace(fPI64,
                                       fAktuelleGridZeile,
-                                      aIsActive,
+                                      aHoneytraceModus,
                                       true //Force
                                       );
 
   // Ist in allen Zeilen das Honeytrace-Flag gesetzt?
-  if ProbenAnalysenListe.CheckAllHoneytrace(fPI64, true)
+  if (ProbenAnalysenListe.CheckAllHoneytrace(fPI64, THoneytraceModus.htmCreateTest)
+  or  ProbenAnalysenListe.CheckAllHoneytrace(fPI64, THoneytraceModus.htmCreateProduction))
   then DoHoneytraceButton(THoneytraceActive.htaAktiv)
   // oder ist in keiner Zeile das Honeytrace-Flag gesetzt?
-  else if ProbenAnalysenListe.CheckAllHoneytrace(fPI64, false)
+  else if ProbenAnalysenListe.CheckAllHoneytrace(fPI64, THoneytraceModus.htmNoCreate)
   then DoHoneytraceButton(THoneytraceActive.htaNichtAktiv);
 
   ErgebnisGrid.Refresh;
@@ -4953,30 +4962,26 @@ end;
 
 procedure TProbeEin.DruckeEtikettNetzwerk(Sender: TObject);
 var
-  s, s1: string;
+  s: string;
 begin
   GetKunde(GetKuNrFuerAuftrag(1, Data), KuSatz);
   s := GetPiKey(Data.PiDat, Data.PiLfd);
-  if not dsEtikett.Active then
-    dsEtikett.CreateDataSet;
+
+  if not dsEtikett.Active
+  then dsEtikett.CreateDataSet;
 
   dsEtikett.Open;
-
   dsEtikett.EmptyDataSet;
   dsEtikett.Insert;
   dsEtikett['Barcode'] := '1' + s + '0';
-
-  s1 := ConvertWinToDos(Strip(KuSatz.KKuerzel));
-  s1 := Lefts(s1, 16);
-  // dsEtikett['Kunde'] := s;
-  s1 := Copy(s, 3, Length(s)) + ' ' + s1;
-
-  dsEtikett['BelegNrKurz'] := s1; // Copy(s,3,Length(s))+ ' ' +s1;
+  dsEtikett['Kunde'] := Strip(KuSatz.KKuerzel);
+//  dsEtikett['BelegNrKurz'] := Copy(s,3,Length(s));
+  dsEtikett['BelegNrKurz'] := 'PI'+s;
   dsEtikett['Typ'] := 'PI';
   dsEtikett['Jahr'] := Vali(Copy(s, 1, 2));
   dsEtikett['Monat'] := Vali(Copy(s, 3, 2));
-
   dsEtikett.Post;
+
   frxReport1.PrintOptions.Copies := Vali(TxtNrLabelDruck.Text);
   frxReport1.PrintOptions.Printer := Trim(WFix.DruckerAnschluss[6]);
   frxReport1.PrepareReport;
@@ -6049,9 +6054,9 @@ begin
     // MS 19.06.2024
     mSuchliste := TProbenAnalysenListe.create;
     try
-      if (fProbenAnalysenListe.FindAnalysePI_Ulfd(fPI64, ARow, mSuchliste) and
-        mSuchliste.First.Honeytrace) then
-        ErgebnisGrid.Canvas.Draw(Rect.Left, Rect.Top, fGreenFlag);
+      if (fProbenAnalysenListe.FindAnalysePI_Ulfd(fPI64, ARow, mSuchliste)
+      and (mSuchliste.First.Honeytrace in [THoneytraceModus.htmCreateTest,THoneytraceModus.htmCreateProduction]))
+      then ErgebnisGrid.Canvas.Draw(Rect.Left, Rect.Top, fGreenFlag);
     finally
       mSuchliste.Free;
     end;
@@ -6377,7 +6382,7 @@ end;
 
 procedure TProbeEin.HoneytraceDatenerzeugen1Click(Sender: TObject);
 begin
-  CheckOneHoneytraceRow(THoneytraceActive.htaAktiv);
+  CheckOneHoneytraceRow(fKundeEx.isHoneytrace(KuSatz.Nummer));
 end;
 
 procedure TProbeEin.Infoanzeigen1Click(Sender: TObject);
@@ -6694,7 +6699,7 @@ end;
 
 procedure TProbeEin.KeineHoneytraceDatenerzeugen1Click(Sender: TObject);
 begin
-  CheckOneHoneytraceRow(THoneytraceActive.htaNichtAktiv);
+  CheckOneHoneytraceRow(THoneytraceModus.htmNoCreate);
 end;
 
 procedure TProbeEin.Korrekturseiteanlegen1Click(Sender: TObject);
@@ -8014,7 +8019,7 @@ begin
     repeat
       Application.CreateForm(TProbeNuEingabe, NuEingabe);
       NuEingabe.Label1.Caption := sx1(gx('5454:Nachuntersuchung zu %1'),
-        cxPI + GetPiKey(Data.PiDat, Data.PiLfd));
+                                      cxPI + GetPiKey(Data.PiDat, Data.PiLfd));
       NuEingabe.AngefordertPer.Items.Clear;
       NuEingabe.AngefordertPer.Items.Add('-auswählen-');
       Stl := TStringlist.create;
@@ -8236,6 +8241,7 @@ begin
     else ErgebnisGrid.ColWidths[cGridErgebnis_Honeytrace] := 20;
 
     CheckAllHoneytrace(mHoneytraceMessagePtr.isActive,
+                       mHoneytraceMessagePtr.HoneytraceModus,
                        mHoneytraceMessagePtr.Force);
   finally
     mHoneytraceMessagePtr.Free;
@@ -8301,7 +8307,7 @@ begin
   try
   ProbenAnalysenListe.SetzeHoneytrace(fPI64,
                                       mHoneytraceMessagePtr.Ulfd,
-                                      mHoneytraceMessagePtr.isActive,
+                                      mHoneytraceMessagePtr.HoneytraceModus,
                                       mHoneytraceMessagePtr.Force
                                       );
   finally
@@ -8317,6 +8323,7 @@ begin
   mHoneytraceMessagePtr:= THoneytraceMessage(Msg.WParam);
   try
     CheckAllHoneytrace(mHoneytraceMessagePtr.isActive,
+                       mHoneytraceMessagePtr.HoneytraceModus,
                        mHoneytraceMessagePtr.Force);
   finally
     mHoneytraceMessagePtr.Free;
@@ -9183,20 +9190,25 @@ begin
             CheckFormulare(PSatz, mAndererKunde.Nummer);
 
             mEvalData.PruefsatzListe.Add(TPruefsatz.create(PSatz,
-              TAnalyse.create(AnSatz), TKunde.create(KuSatz)));
+                                                           TAnalyse.create(AnSatz),
+                                         TKunde.create(KuSatz)));
+
             DruckePruefBericht(false, // Ohne Logo
-            false, // AI-Flag
-            mAndererKunde.Nummer, Data, PSatz, AnSatz, mPapierDrucker,
-              (Sender = PbDruckButton), // aEinBerichtWennMehrsprachig
-            nil, // aSprachen
-            mSeitenZaehler02);
+                               false, // AI-Flag
+                               mAndererKunde.Nummer,
+                               Data,
+                               PSatz,
+                               AnSatz,
+                               mPapierDrucker,
+                               (Sender = PbDruckButton), // aEinBerichtWennMehrsprachig
+                               nil, // aSprachen
+                               mSeitenZaehler02);
 
             TPerformanceInfoData.StaticErstelleZeitpunktPB(Vali(getPI_Nr),
                                                            PSatz.Analyseart,
                                                            PSatz.ULfd,
-                                                           Calls.
-                                                           ZugriffKomplettName,
-                                                           Data.PruefAuftrag[i].PBDat,
+                                                           Calls.ZugriffKomplettName,
+                                                           TConvertDatum.StaticIntDateToDateTime(Data.PruefAuftrag[i].PBDat),
                                                            DataDB.MainCon);
 
             if mPDF_Drucker <> nil then
@@ -9220,13 +9232,25 @@ begin
               mPDF_Drucker.Titel := cxPI + getPI_Nr;
 
               // Jetzt den PB drucken
-              DruckePruefBericht(true, false, // AI-Flag
-              mAndererKunde.Nummer, Data, PSatz, AnSatz, mPDF_Drucker,
-                (Sender = PbDruckButton), mSprachenListePB, mSeitenZaehler02);
+              DruckePruefBericht(true,
+                                 false, // AI-Flag
+                                 mAndererKunde.Nummer,
+                                 Data,
+                                 PSatz,
+                                 AnSatz,
+                                 mPDF_Drucker,
+                                 (Sender = PbDruckButton),
+                                 mSprachenListePB,
+                                 mSeitenZaehler02);
 
               // Wirkstoff -> Drucker4
-              CheckWirkstoff(mEvalData, PSatz, mPDF_Drucker.WirkstoffListPDF,
-                KuSatz, AnSatz, mWirkstoffeEinbindeninPB);
+              CheckWirkstoff(mEvalData,
+                             PSatz,
+                             mPDF_Drucker.WirkstoffListPDF,
+                             KuSatz,
+                             AnSatz,
+                             mWirkstoffeEinbindeninPB);
+
               // Bruker -Drucker4
               CheckBruker(mEvalData, PSatz, mPDF_Drucker, KuSatz, AnSatz);
             end; // if
@@ -9240,15 +9264,18 @@ begin
       // und wartet auf die vollständige Abarbeitung der Nachricht.
       // Wichtig, da der Speicher für die Daten sonst evt. zu früh freigegeben wird.
       // Sie unten (mEvalData.Free)
-      SendMessage(Application.MainFormHandle, cOnEvalDB_Call,
-        integer(mEvalData), 0);
+      SendMessage(Application.MainFormHandle,
+                  cOnEvalDB_Call,
+                  integer(mEvalData),
+                  0);
 
       // Prognose
       mProbe.LadisProbe := Data;
       if (mProbe.KundenListe.Count > 0) then
-        TPrognose.StaticDoPrognose(mProbe, Zugriff.Nummer, false
-        // false ->  // Ohne Prognose-Protokoll
-          );
+        TPrognose.StaticDoPrognose(mProbe,
+                                   Zugriff.Nummer,
+                                   false // false ->  // Ohne Prognose-Protokoll
+                                  );
     end; // if
 
     if Assigned(mPDF_Drucker) then
@@ -9273,22 +9300,22 @@ begin
           mDruckeAI.KundeNr := KuSatz.Nummer;
           mDruckeAI.KundenIndex := cDruckAufAnderenKunden;
           mDruckeAI.PI := getPI_Nr;
-          mDruckeAI.PB_Nr := GetPiKey(TPruefsatz(mPruefSatzListe.Objects[i])
-            .LadisPruefsatz.PBDat, TPruefsatz(mPruefSatzListe.Objects[i])
-            .LadisPruefsatz.PBLfd);
-          mDruckeAI.AnalyseNr := TPruefsatz(mPruefSatzListe.Objects[i])
-            .LadisPruefsatz.Analyseart;
+          mDruckeAI.PB_Nr := GetPiKey(TPruefsatz(mPruefSatzListe.Objects[i]).LadisPruefsatz.PBDat,
+                                      TPruefsatz(mPruefSatzListe.Objects[i]).LadisPruefsatz.PBLfd);
+          mDruckeAI.AnalyseNr := TPruefsatz(mPruefSatzListe.Objects[i]).LadisPruefsatz.Analyseart;
           mDruckeAI.ArchivierungsDoppel := false;
           mDruckeAI.DocuwareTyp := TDocuwareTyp.dwtPruefbericht;
           mDruckeAI.PDF_Erstellen := false;
 
-          DruckeAI(KuSatz, AnSatz, mDruckeAI,
-            TPruefsatz(mPruefSatzListe.Objects[i]).LadisPruefsatz,
-            (Sender = PbDruckButton) // aEinBerichtWennMehrsprachig
-            );
+          DruckeAI(KuSatz,
+                   AnSatz,
+                   mDruckeAI,
+                   TPruefsatz(mPruefSatzListe.Objects[i]).LadisPruefsatz,
+                   (Sender = PbDruckButton) // aEinBerichtWennMehrsprachig
+                  );
 
-          if (mDruckeAI.PrintPageNr > 0) then
-            mDruckeAI.Print;
+          if (mDruckeAI.PrintPageNr > 0)
+          then mDruckeAI.Print;
         finally
           mDruckeAI.Free;
         end;
@@ -9328,8 +9355,7 @@ begin
       // Excel-Dateien fuer die Kunden in "fKundenToExcelPB" erstellen.
       for i := 0 to fKundenToExcelPB.Count - 1 do
       begin
-        mExportToExcelNevis :=
-          (fKundenToExcelPB.Objects[i] as TExportToExcelNevis);
+        mExportToExcelNevis := (fKundenToExcelPB.Objects[i] as TExportToExcelNevis);
         mExportToExcelNevis.MakeExcel(Main.CurrentConString, mExcelDateiname);
       end;
     finally
@@ -9860,28 +9886,27 @@ begin
                               AnSatz.Nummer));
                             // MS 05.01.2021
                             // Die AI koennen jetzt auch manuell bestimmt werden.
-                            TryStrToInt64
-                              (GetPiKey(Data.PiDat, Data.PiLfd), mPI64);
-                            mHatStandardZusatzInfo[i] :=
-                              TZusatzInfo.StaticFindZusatzInfo(DataDB.MainCon,
-                              mPI64, i);
+                            TryStrToInt64(GetPiKey(Data.PiDat, Data.PiLfd), mPI64);
+                            mHatStandardZusatzInfo[i] := TZusatzInfo.StaticFindZusatzInfo(DataDB.MainCon,
+                                                                                          mPI64,
+                                                                                          i);
                           end;
 
                           TPerformanceInfoData.StaticErstelleZeitpunktPB(Vali(getPI_Nr),
                                                                          PSatz.Analyseart,
                                                                          PSatz.ULfd,
                                                                          Calls.ZugriffKomplettName,
-                                                                         Data.PruefAuftrag[i].PBDat,
+                                                                         TConvertDatum.StaticIntDateToDateTime(Data.PruefAuftrag[i].PBDat),
                                                                          DataDB.MainCon);
 
                           mMesswertPara.Clear;
                           mMesswertPara.Values['Status'] :=
                             IntToStr(integer(TMesswertInfoStatus.misErledigt));
 
-                          TMesswertInfoDB.StaticUpdateMesswertInfo
-                            (Vali(getPI_Nr), i,
-                            TMesswertInfoStatus.misInLadisEingetragen,
-                            mMesswertPara);
+                          TMesswertInfoDB.StaticUpdateMesswertInfo(Vali(getPI_Nr),
+                                                                   i,
+                                                                   TMesswertInfoStatus.misInLadisEingetragen,
+                                                                   mMesswertPara);
 
                           // Formulare nur beim ersten Sprachen-Durchlauf prüfen
                           if (sp = 0) then
@@ -9925,8 +9950,8 @@ begin
                               TPollenanalyseSuchResult.
                               poaGroessereReferenzGefunden,
                               TPollenanalyseSuchResult.
-                              poaDruckDataNichtGefundenPDF]) then
-                              exit;
+                              poaDruckDataNichtGefundenPDF])
+                            then exit;
 
                             Drucker4.ZielTyp := mPOA_ZielTyp;
                             Drucker4.PDF_Erstellen := true;
@@ -9935,8 +9960,7 @@ begin
                               TDocuwareTyp.dwtPruefbericht;
                             Drucker4.KundeNr := mKundeInZeile.Nummer;
                             Drucker4.PI := getPI_Nr;
-                            Drucker4.PB_Nr :=
-                              GetPiKey(PSatz.PBDat, PSatz.PBLfd);
+                            Drucker4.PB_Nr := GetPiKey(PSatz.PBDat, PSatz.PBLfd);
                             Drucker4.AnalyseNr := PSatz.Analyseart;
 
                             // Fuer den PB-Versand
@@ -10014,24 +10038,22 @@ begin
                             // Das passiert nicht in Ladis, sondern extern.
                             // Es werden bis zu drei Kennz-Zahlen fuer die Zusatzinformationen in eine DB-Tabelle geschrieben,
                             // die dann in Ladis ausgelesen wird.
-                            TryStrToInt64
-                              (GetPiKey(Data.PiDat, Data.PiLfd), mPI64);
-                            mHatZusatzInfoC13[i] :=
-                              (TC13data.StaticFindZusatzInfo(mPI64,
-                              AnSatz.Nummer));
+                            TryStrToInt64(GetPiKey(Data.PiDat, Data.PiLfd), mPI64);
+                            mHatZusatzInfoC13[i] := (TC13data.StaticFindZusatzInfo(mPI64,
+                                                     AnSatz.Nummer));
                             // MS 05.01.2021
                             // Die AI koennen jetzt auch manuell bestimmt werden.
 
-                            mHatStandardZusatzInfo[i] :=
-                              TZusatzInfo.StaticFindZusatzInfo(DataDB.MainCon,
-                              Vali(getPI_Nr), i);
+                            mHatStandardZusatzInfo[i] := TZusatzInfo.StaticFindZusatzInfo(DataDB.MainCon,
+                                                                                          Vali(getPI_Nr),
+                                                                                          i);
                           end;
 
                           TPerformanceInfoData.StaticErstelleZeitpunktPB(Vali(getPI_Nr),
                                                                          PSatz.Analyseart,
                                                                          PSatz.ULfd,
                                                                          Calls.ZugriffKomplettName,
-                                                                         Data.PruefAuftrag[i].PBDat,
+                                                                         TConvertDatum.StaticIntDateToDateTime(Data.PruefAuftrag[i].PBDat),
                                                                          DataDB.MainCon);
 
                           mMesswertPara.Clear;
@@ -11351,6 +11373,7 @@ var
   k: integer;
   mKundeInZeile: KundenType;
 begin
+  ErgebnisGrid.OnSelectCell := nil;
   grdPA.AllowInsert := false;
   grdPA.AllowDelete := false;
   mtPA.Close;
@@ -11890,6 +11913,7 @@ begin
   CheckHoneytraceKunde(KuSatz.Nummer,
                        false // Honeytrace
                       );
+  ErgebnisGrid.OnSelectCell := ErgebnisGridSelectCell;
 end;
 
 procedure TProbeEin.SaveButtonClick(Sender: TObject);
@@ -13232,6 +13256,11 @@ end;
 { s.d.g. }
 
 end.
+
+
+
+
+
 
 
 

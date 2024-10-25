@@ -394,6 +394,10 @@ begin
                               Integer(mLadisKunde.EinXML),
                               Integer(mLadisKunde.AutoXML),
                               fqKunde.FieldByName('CsvExport').AsInteger,
+                              Integer(mLadisKunde.Probenbezeichnung1_In_PB_PDF),
+                              Integer(mLadisKunde.ExportToExcel),
+                              Integer(mLadisKunde.PB_PerFTP),
+                              Integer(mLadisKunde.EigeneParameter),
                               fKundeEx.KundenZusatzTabelle.FieldByName('ID').AsInteger);
           // AutoUnterschriftPB
           // WirkstoffeInPB

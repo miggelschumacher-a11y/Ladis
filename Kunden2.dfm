@@ -5,7 +5,7 @@ object KundenStamm: TKundenStamm
   BorderStyle = bsSingle
   Caption = 'Eingabe/Korrektur eines Kunden'
   ClientHeight = 485
-  ClientWidth = 1029
+  ClientWidth = 1121
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText
@@ -27,7 +27,7 @@ object KundenStamm: TKundenStamm
     AlignWithMargins = True
     Left = 10
     Top = 73
-    Width = 1009
+    Width = 1101
     Height = 324
     Margins.Left = 10
     Margins.Top = 0
@@ -156,6 +156,13 @@ object KundenStamm: TKundenStamm
         Width = 63
         Height = 13
         Caption = 'PB-Erstellung'
+      end
+      object Label82: TLabel
+        Left = 912
+        Top = 12
+        Width = 55
+        Height = 13
+        Caption = 'Honeytrace'
       end
       object Strasse: TEdit
         Left = 88
@@ -472,23 +479,9 @@ object KundenStamm: TKundenStamm
         ListSettings.OutfilteredValueFont.Name = 'Tahoma'
         ListSettings.OutfilteredValueFont.Style = []
       end
-      object JvDBCheckBox3: TJvDBCheckBox
-        Left = 912
-        Top = 10
-        Width = 75
-        Height = 17
-        Caption = 'Honeytrace'
-        DataField = 'Honeytrace'
-        DataSource = srcKunde
-        ParentShowHint = False
-        ShowHint = False
-        TabOrder = 31
-        ValueChecked = '1'
-        ValueUnchecked = '0'
-      end
       object JvDBCheckBox4: TJvDBCheckBox
         Left = 912
-        Top = 30
+        Top = 32
         Width = 70
         Height = 17
         Hint = 'CSV-Daten f'#252'r Pollen-Analysen erzeugen'
@@ -497,10 +490,28 @@ object KundenStamm: TKundenStamm
         DataSource = srcKunde
         ParentShowHint = False
         ShowHint = True
-        TabOrder = 32
+        TabOrder = 31
         ValueChecked = '1'
         ValueUnchecked = '0'
         Visible = False
+      end
+      object cmbHoneytrace: TJvDBComboBox
+        Left = 981
+        Top = 8
+        Width = 103
+        Height = 21
+        DataField = 'Honeytrace'
+        DataSource = srcKunde
+        TabOrder = 32
+        Values.Strings = (
+          'Kein'
+          'Test'
+          'Echt')
+        ListSettings.OutfilteredValueFont.Charset = DEFAULT_CHARSET
+        ListSettings.OutfilteredValueFont.Color = clRed
+        ListSettings.OutfilteredValueFont.Height = -11
+        ListSettings.OutfilteredValueFont.Name = 'Tahoma'
+        ListSettings.OutfilteredValueFont.Style = []
       end
     end
     object TabAnsprech: TTabSheet
@@ -2127,7 +2138,7 @@ object KundenStamm: TKundenStamm
   object JvPanel1: TJvPanel
     Left = 0
     Top = 416
-    Width = 1029
+    Width = 1121
     Height = 69
     Align = alBottom
     BevelOuter = bvNone
@@ -2216,7 +2227,7 @@ object KundenStamm: TKundenStamm
   object JvPanel2: TJvPanel
     Left = 0
     Top = 0
-    Width = 1029
+    Width = 1121
     Height = 73
     Align = alTop
     BevelOuter = bvNone
@@ -2311,7 +2322,7 @@ object KundenStamm: TKundenStamm
   object StatusZeile: TStatusBar
     Left = 0
     Top = 397
-    Width = 1029
+    Width = 1121
     Height = 19
     Panels = <
       item

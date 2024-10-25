@@ -377,6 +377,10 @@ type
     }
     procedure ErstellePbNummernListe(aListe: TStringList; aVersandListe: TPbVersandListe; aClearList : Boolean = true);
     procedure EvalNotiz(aNotizListe: TStringlistEx; const aNotiz: string);
+    {{
+    in dieser Methode werden die Daten der Prüfberichts-PDF-Datei in die Datenbank geschrieben.
+    }
+    procedure DoHoneytrace(aPbVersand: TPbVersand);
   public
     {{
     Constructor Create overrides the inherited Create.
@@ -576,14 +580,15 @@ uses uPDF, uPruefsatz, Calls, uShowPDF, System.IOUtils, Sonstig, Excel_TLB,
   JclStrings, Druck1, uKonfig, Vcl.Menus,uLadisProgressForm,
   JclFileUtils, System.DateUtils, uEmailDB, Funktion, uDatei, uKunde, uString,
   uEMail, uMitarbeiterOrdner, uConvertDatum, JvDataSource, uAnalyseDB, TypInfo,
-  uBrukerPDF, uKundeEx, uZusatzInfoPDF, bemerkung, CsvReader, uExportCSV, uLkJSON;
+  uBrukerPDF, uKundeEx, uZusatzInfoPDF, bemerkung, CsvReader, uExportCSV, uLkJSON,
+  uHoneytrace;
 
 const
   cDummyKundeNr = -1;
 
 
 {
-************************************************************************************************************************************************************************************************************************************************** TVersandCheck ***************************************************************************************************************************************************************************************************************************************************
+************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************ TVersandCheck *************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
 //1 Es wird nur die Prüfberichts-Nummer gebraucht.
 constructor TVersandCheck.Create(const aPbMitVersion: string);
@@ -632,7 +637,7 @@ end;
 
 
 {
-************************************************************************************************************************************************************************************************************************************************ EPbVersandAbbruch *************************************************************************************************************************************************************************************************************************************************
+********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** EPbVersandAbbruch ***********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
 constructor EPbVersandAbbruch.Create;
 begin
@@ -640,7 +645,7 @@ begin
 end;
 
 {
-************************************************************************************************************************************************************************************************************************************************ TPbVersandManager *************************************************************************************************************************************************************************************************************************************************
+********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TPbVersandManager ***********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
 {{
 Constructor Create overrides the inherited Create.
@@ -1899,6 +1904,50 @@ begin
   end;
 end;
 
+{{
+in dieser Methode werden die Daten der Prüfberichts-PDF-Datei in die Datenbank geschrieben.
+}
+procedure TPbVersandManager.DoHoneytrace(aPbVersand: TPbVersand);
+var
+  mFileStream: TFileStream;
+begin
+  // FormularTyp MUSS ftPruefberichtPDF sein
+  if(aPbVersand.FormularTyp <> TFormularTyp.ftPruefberichtPDF)
+  then exit;
+
+  // Proben-Analysen mit Left-Join auf Honeytrace-Daten
+  if ProbeData.LadeProbenAnalysePI_Ulfd(aPbVersand.PI,
+                                        aPbVersand.Ulfd,
+                                        [], // Keine PDF- oder Json-Daten
+                                        [THoneytraceActive.htaAktiv])
+  then begin
+    if (ProbeData.qrProbenAnalyse.FieldByName('HoneytraceID').AsInteger > 0)
+    then begin
+      mFileStream:= TFileStream.Create(aPbVersand.Datei, fmOpenRead);
+      try
+        // PDF-Daten in DB eintragen und Status auf "htsPDF_Vorhanden" setzen.
+        ProbeData.U_HoneytracePDF(ProbeData.qrProbenAnalyse.FieldByName('HoneytraceID').AsInteger,
+                                  mFileStream);
+
+        // Den PB-PDF-Namen in die Proben-Analyse-Tabelle eintragen.
+        // Alle anderen Einträge bleiben unverändert.
+        ProbeData.U_ProbenAnalyse( ProbeData.qrProbenAnalyse.FieldByName('PI').AsLargeInt,
+                                   ProbeData.qrProbenAnalyse.FieldByName('Ulfd').AsInteger,
+                                   ProbeData.qrProbenAnalyse.FieldByName('PA').AsInteger,
+                                   THoneytraceModus(ProbeData.qrProbenAnalyse.FieldByName('Honeytrace').AsInteger),
+                                   ProbeData.qrProbenAnalyse.FieldByName('PI_PA_Bemerkung').AsString,
+                                   ProbeData.qrProbenAnalyse.FieldByName('PB_NR').AsString,
+                                   TPath.GetFileName(aPbVersand.Datei),
+                                   ProbeData.qrProbenAnalyse.FieldByName('ID').AsInteger
+                                  );
+
+      finally
+        mFileStream.Free;
+      end;
+    end;//if
+  end;//if
+end;
+
 procedure TPbVersandManager.DoInfo(aInfoFn: TInfoFn);
 begin
   if not MitInfo
@@ -2856,44 +2905,47 @@ begin
     mSplit.Delimiter := '_';
     mJson.LoadFromFile(aDatei);
     mDocumentBase:= TlkJSON.ParseText(mJson.Text);
+    try
+      if(mDocumentBase.Count = 0)
+      then exit;
 
-    if(mDocumentBase.Count = 0)
-    then exit;
+      mDocumentOben := TlkJSONobject(mDocumentBase.Child[0]);
+      mAttributes := TlkJSONobject(mDocumentOben.Field['attributes']);
 
-    mDocumentOben := TlkJSONobject(mDocumentBase.Child[0]);
-    mAttributes := TlkJSONobject(mDocumentOben.Field['attributes']);
+      if not Assigned(mAttributes)
+      then exit;
 
-    if not Assigned(mAttributes)
-    then exit;
+      mAttachment := TlkJSONobject(mAttributes.Field['urn:tilkal:platform:mda#attachment']);
 
-    mAttachment := TlkJSONobject(mAttributes.Field['urn:tilkal:platform:mda#attachment']);
+      if (not Assigned(mAttachment)
+      or(mAttachment.Count < 1))
+      then exit;
 
-    if (not Assigned(mAttachment)
-    or(mAttachment.Count < 1))
-    then exit;
+      mFirstAttribute := TlkJSONobject(mAttachment.Child[0]);
+      mID := TlkJSONstring(mFirstAttribute.Field['id']);
 
-    mFirstAttribute := TlkJSONobject(mAttachment.Child[0]);
-    mID := TlkJSONstring(mFirstAttribute.Field['id']);
+      if not Assigned(mID)
+      then exit;
 
-    if not Assigned(mID)
-    then exit;
+      // Beispiel: 'K30011_PI2402090256_PB2402160913.json'
+      mSplit.DelimitedText := TPath.GetFileNameWithoutExtension(mID.Value);
 
-    // Beispiel: 'K30011_PI2402090256_PB2402160913.json'
-    mSplit.DelimitedText := TPath.GetFileNameWithoutExtension(mID.Value);
+      if(mSplit.Count >= 2)
+      then begin
+        s := mSplit[1];
+        StrReplace(s, 'PI','', [rfReplaceAll, rfIgnoreCase]);
+        aPiListe.Add(s);
+      end;//if
 
-    if(mSplit.Count >= 2)
-    then begin
-      s := mSplit[1];
-      StrReplace(s, 'PI','', [rfReplaceAll, rfIgnoreCase]);
-      aPiListe.Add(s);
-    end;//if
-
-    if(mSplit.Count >= 3)
-    then begin
-      s := mSplit[2];
-      StrReplace(s, 'PB','', [rfReplaceAll, rfIgnoreCase]);
-      aPbListe.Add(s);
-    end;//if
+      if(mSplit.Count >= 3)
+      then begin
+        s := mSplit[2];
+        StrReplace(s, 'PB','', [rfReplaceAll, rfIgnoreCase]);
+        aPbListe.Add(s);
+      end;//if
+    finally
+      mDocumentBase.Free;
+    end;
   finally
     mSplit.Free;
     mJson.Free;
@@ -3870,9 +3922,11 @@ begin
           SucheCsvDateien(mInfoListe);
           // Pollen-CSV-Dateien suchen
           SuchePolleCsvDateien(mInfoListe);
-          // Pollen-CSV-Dateien suchen
-          SucheHoneytraceDateien(mInfoListe);
-          //DB-Einträge für die Brucker-Dateien werden beim Erzeugen des PDFs erstellt.
+          // MS: 24.10.2024
+          // Die Honeytrace-Json-Daten werden nicht per Mail versendet
+          // Honeytrace-Dateien suchen
+//          SucheHoneytraceDateien(mInfoListe);
+          //DB-Einträge für die Bruker-Dateien werden beim Erzeugen des PDFs erstellt.
           //Siehe Probe2.pas -> CheckBruker
           EvalVersion;
           // Aufbereiten der Daten fuer die Ans�cht im Versand-Formular
@@ -4730,6 +4784,7 @@ procedure TPbVersandManager.SetzeVersandStatus(aDateien: TStringList; aVersandSt
   var
     mZeitpunkt: TDatetime;
     mPbDateiListe: TPbVersandListe;
+    mPbVersandPtr: TPbVersand;
     I, j, mAnalyseNr: Integer;
     mControlList: TStringlist;
     s :string;
@@ -4752,28 +4807,33 @@ begin
 
         for j := 0 to mPbDateiListe.Count - 1 do
         begin
-          s := IntToStr(mPbDateiListe[j].PI) + IntToStr(mAnalyseNr) + IntToStr(mPbDateiListe[j].ULfd) ;
+          mPbVersandPtr := TPbVersand(mPbDateiListe[j]);
+          s := IntToStr(mPbVersandPtr.PI) + IntToStr(mAnalyseNr) + IntToStr(mPbVersandPtr.ULfd) ;
 
           if(mControlList.IndexOf(s) > -1)
           then continue;
 
           mControlList.Add(s);
 
-          if not TryStrToInt(mPbDateiListe[j].Analyse, mAnalyseNr)
-          then raise EPbVersandManager.CreateFmt('SetzeVersandStatus -> Datei "%s" --- Analysen-Nr. "%s" ist ungültig!',[aDateien[I], mPbDateiListe[j].Analyse]);
+          if not TryStrToInt(mPbVersandPtr.Analyse, mAnalyseNr)
+          then raise EPbVersandManager.CreateFmt('SetzeVersandStatus -> Datei "%s" --- Analysen-Nr. "%s" ist ungültig!',[aDateien[I], mPbVersandPtr.Analyse]);
 
           case aVersandStatus of
             TPbVersandStatus.pbvsVersendet:
-              TPerformanceInfoData.StaticErstelleZeitpunktVersand(mPbDateiListe[j].PI,
+            begin
+              TPerformanceInfoData.StaticErstelleZeitpunktVersand(mPbVersandPtr.PI,
                                                                   mAnalyseNr,
-                                                                  mPbDateiListe[j].ULfd,
+                                                                  mPbVersandPtr.ULfd,
                                                                   mZeitpunkt,
                                                                   fConnection);
 
+              if(mPbVersandPtr.FormularTyp = TFormularTyp.ftPruefberichtPDF)
+              then DoHoneytrace(mPbVersandPtr);
+            end;//TPbVersandStatus.pbvsVersendet
             TPbVersandStatus.pbvsFertigFuerVersand:
-              TPerformanceInfoData.StaticErstelleZeitpunktFertigfuerVersand(mPbDateiListe[j].PI,
+              TPerformanceInfoData.StaticErstelleZeitpunktFertigfuerVersand(mPbVersandPtr.PI,
                                                                             mAnalyseNr,
-                                                                            mPbDateiListe[j].ULfd,
+                                                                            mPbVersandPtr.ULfd,
                                                                             mZeitpunkt,
                                                                             fConnection);
           end; // case

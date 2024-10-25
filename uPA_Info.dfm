@@ -3,7 +3,7 @@ object PA_InfoForm: TPA_InfoForm
   Top = 0
   Caption = 'PA-Info'
   ClientHeight = 518
-  ClientWidth = 1380
+  ClientWidth = 1394
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText
@@ -22,7 +22,7 @@ object PA_InfoForm: TPA_InfoForm
     AlignWithMargins = True
     Left = 10
     Top = 0
-    Width = 1360
+    Width = 1374
     Height = 508
     Margins.Left = 10
     Margins.Top = 0
@@ -31,11 +31,12 @@ object PA_InfoForm: TPA_InfoForm
     Align = alClient
     BevelOuter = bvNone
     TabOrder = 0
+    ExplicitWidth = 1360
     object pnTop: TJvPanel
       AlignWithMargins = True
       Left = 0
       Top = 97
-      Width = 1360
+      Width = 1374
       Height = 392
       Margins.Left = 0
       Margins.Top = 0
@@ -44,12 +45,12 @@ object PA_InfoForm: TPA_InfoForm
       Align = alClient
       BevelOuter = bvNone
       TabOrder = 0
-      ExplicitHeight = 411
+      ExplicitWidth = 1360
       object JvPanel2: TJvPanel
         AlignWithMargins = True
         Left = 0
         Top = 0
-        Width = 1360
+        Width = 1374
         Height = 392
         Margins.Left = 0
         Margins.Top = 0
@@ -58,12 +59,12 @@ object PA_InfoForm: TPA_InfoForm
         Align = alClient
         BevelOuter = bvNone
         TabOrder = 0
-        ExplicitHeight = 411
+        ExplicitWidth = 1360
         object pnProbe: TJvPanel
           AlignWithMargins = True
           Left = 0
           Top = 0
-          Width = 1360
+          Width = 1374
           Height = 392
           Margins.Left = 0
           Margins.Top = 0
@@ -73,20 +74,20 @@ object PA_InfoForm: TPA_InfoForm
           BevelOuter = bvNone
           Padding.Left = 3
           TabOrder = 0
-          ExplicitHeight = 411
+          ExplicitWidth = 1360
           object JvStatusBar3: TJvStatusBar
             Left = 3
             Top = 373
-            Width = 1357
+            Width = 1371
             Height = 19
             Panels = <>
             SimplePanel = True
-            ExplicitTop = 392
+            ExplicitWidth = 1357
           end
           object grdAnalyse: TJvDBUltimGrid
             Left = 3
             Top = 0
-            Width = 1357
+            Width = 1371
             Height = 348
             Hint = 'Doppelklick '#246'ffnet Analyse'
             Align = alClient
@@ -185,19 +186,61 @@ object PA_InfoForm: TPA_InfoForm
                 FieldName = 'NeuePA'
                 Title.Caption = 'Neue PA'
                 Visible = True
+              end
+              item
+                Expanded = False
+                FieldName = 'FaktuDatum'
+                ReadOnly = True
+                Width = 70
+                Visible = True
+              end
+              item
+                Expanded = False
+                FieldName = 'FaktuPiDatum'
+                ReadOnly = True
+                Width = 70
+                Visible = True
+              end
+              item
+                Expanded = False
+                FieldName = 'FaktuPaDatum'
+                ReadOnly = True
+                Width = 70
+                Visible = True
+              end
+              item
+                Expanded = False
+                FieldName = 'ProbePIdatum'
+                ReadOnly = True
+                Width = 70
+                Visible = True
+              end
+              item
+                Expanded = False
+                FieldName = 'PruefPIdatum'
+                ReadOnly = True
+                Width = 70
+                Visible = True
+              end
+              item
+                Expanded = False
+                FieldName = 'PruefPBdatum'
+                ReadOnly = True
+                Width = 75
+                Visible = True
               end>
           end
           object JvDBNavigator4: TJvDBNavigator
             Left = 3
             Top = 348
-            Width = 1357
+            Width = 1371
             Height = 25
             DataSource = srcProbenAnalyse
             VisibleButtons = [nbFirst, nbPrior, nbNext, nbLast]
             Align = alBottom
             Kind = dbnHorizontal
             TabOrder = 2
-            ExplicitTop = 367
+            ExplicitWidth = 1357
           end
           object JvEdit1: TJvEdit
             Left = 752
@@ -214,7 +257,7 @@ object PA_InfoForm: TPA_InfoForm
       AlignWithMargins = True
       Left = 0
       Top = 0
-      Width = 1360
+      Width = 1374
       Height = 97
       Margins.Left = 0
       Margins.Top = 0
@@ -223,6 +266,7 @@ object PA_InfoForm: TPA_InfoForm
       Align = alTop
       BevelOuter = bvNone
       TabOrder = 1
+      ExplicitWidth = 1360
       object Label1: TLabel
         Left = 3
         Top = 72
@@ -379,13 +423,11 @@ object PA_InfoForm: TPA_InfoForm
     object JvStatusBar1: TJvStatusBar
       Left = 0
       Top = 489
-      Width = 1360
+      Width = 1374
       Height = 19
       Panels = <>
       SimplePanel = True
-      ExplicitLeft = 3
-      ExplicitTop = 348
-      ExplicitWidth = 1357
+      ExplicitWidth = 1360
     end
   end
   object srcProbenAnalyse: TJvDataSource

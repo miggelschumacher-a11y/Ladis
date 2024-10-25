@@ -289,6 +289,7 @@ type
     PIpruefen: TMenuItem;
     FaktuDaten1: TMenuItem;
     InitKundenXML1: TMenuItem;
+    DBKundeninitialsieren1: TMenuItem;
     procedure Merke;
     procedure MerkeKeyDown(Sender: TObject; var Key: Word;
                            Shift: TShiftState);
@@ -452,6 +453,7 @@ type
     procedure PIpruefenClick(Sender: TObject);
     procedure FaktuDaten1Click(Sender: TObject);
     procedure InitKundenXML1Click(Sender: TObject);
+    procedure DBKundeninitialsieren1Click(Sender: TObject);
   private
     { Private-Deklarationen }
     FprpConnectionString01 : string;
@@ -8302,6 +8304,11 @@ begin
   Application.Terminate;
   //ZurInfo('InterUp.exe /SAVE /U='+lw+' '+st);
   WinExec(PAnsiChar('InterUp.exe /SAVE /U='+lw+' '+st),0);  //##
+end;
+
+procedure TMain.DBKundeninitialsieren1Click(Sender: TObject);
+begin
+  TKundeManager.StaticInitXML(CurrentConString);
 end;
 
 procedure TMain.AnalysenauswertungbermehrereJahre2Click(Sender: TObject);

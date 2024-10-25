@@ -276,6 +276,30 @@ object ProbeData: TProbeData
     object mtProbenAnalysePI: TLargeintField
       FieldName = 'PI'
     end
+    object mtProbenAnalyseFaktuPiDatum: TDateTimeField
+      FieldName = 'FaktuPiDatum'
+      OnGetText = mtProbenAnalyseFaktuPiDatumGetText
+    end
+    object mtProbenAnalyseFaktuPaDatum: TDateTimeField
+      FieldName = 'FaktuPaDatum'
+      OnGetText = mtProbenAnalyseFaktuPiDatumGetText
+    end
+    object mtProbenAnalysePruefPIdatum: TDateTimeField
+      FieldName = 'PruefPIdatum'
+      OnGetText = mtProbenAnalyseFaktuPiDatumGetText
+    end
+    object mtProbenAnalysePruefPBdatum: TDateTimeField
+      FieldName = 'PruefPBdatum'
+      OnGetText = mtProbenAnalyseFaktuPiDatumGetText
+    end
+    object mtProbenAnalyseProbePIdatum: TDateTimeField
+      FieldName = 'ProbePIdatum'
+      OnGetText = mtProbenAnalyseFaktuPiDatumGetText
+    end
+    object mtProbenAnalyseFaktuDatum: TDateTimeField
+      FieldName = 'FaktuDatum'
+      OnGetText = mtProbenAnalyseFaktuPiDatumGetText
+    end
   end
   object qrPA: TADOQuery
     Parameters = <>

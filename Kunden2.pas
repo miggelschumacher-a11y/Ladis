@@ -278,8 +278,9 @@ type
     JvContextProvider1: TJvContextProvider;
     cmbReportRequest: TJvDBComboBox;
     Label81: TLabel;
-    JvDBCheckBox3: TJvDBCheckBox;
     JvDBCheckBox4: TJvDBCheckBox;
+    cmbHoneytrace: TJvDBComboBox;
+    Label82: TLabel;
 //MD 16.08.2012 Ende
 //MD 18.10.2011 Ende
     procedure ZeigeAnsprech(lnr:integer);
@@ -345,6 +346,7 @@ type
     procedure OnNewRecord(aDataset: TDataset);
     procedure DoRadioGroupPbDateiname(aInit:Boolean = true);
     procedure SendHoneytraceMessage();
+    procedure DoKundeDB();
   public
     { Public-Deklarationen }
     Data  : KundenType;
@@ -353,7 +355,7 @@ type
 
 implementation
 
-uses Druck1, Funktion, Data.Win.ADODB, uException, uExport, uHoneytrace;
+uses Druck1, Funktion, Data.Win.ADODB, uException, uExport, uHoneytrace, uHoneytraceManager;
 
 {$R *.DFM}
 
@@ -363,14 +365,24 @@ var
 begin
   FillChar(mMessage, Sizeof(mMessage),0);
   mMessage.Msg := cCheckHoneytrace;
+  case THoneytraceModus(srcKunde.Dataset.FieldByName('Honeytrace').AsInteger) of
+    THoneytraceModus.htmCreateTest:
+      mMessage.wParam := Integer(THoneytraceMessage.Create(htaAktiv,
+                                                           true, // Force
+                                                           Data.Nummer,
+                                                           THoneytraceModus.htmCreateTest));
 
-  if (srcKunde.Dataset.FieldByName('Honeytrace').AsInteger = 1)
-  then mMessage.wParam := Integer(THoneytraceMessage.Create(htaAktiv,
-                                                            true, // Force
-                                                            Data.Nummer))
-  else  mMessage.wParam := Integer(THoneytraceMessage.Create(htaNichtAktiv,
-                                                             true, // Force
-                                                             Data.Nummer));
+    THoneytraceModus.htmCreateProduction:
+      mMessage.wParam := Integer(THoneytraceMessage.Create(htaAktiv,
+                                                           true, // Force
+                                                           Data.Nummer,
+                                                           THoneytraceModus.htmCreateProduction));
+    else
+      mMessage.wParam := Integer(THoneytraceMessage.Create(htaNichtAktiv,
+                                                           true, // Force
+                                                           Data.Nummer,
+                                                           THoneytraceModus.htmNoCreate));
+  end;//case
 
   MessageAllForms(mMessage, [] (*aExcludeForms*) );
 end;
@@ -498,11 +510,7 @@ begin
   SaveKunde(nr,Data);
   Benutzer(Data); //KAF 27.05.2015
 
-  srcKunde.DataSetEdit;
-  srcKunde.Dataset.FieldByName('PB_XML').AsInteger := integer(Data.EinXML);
-  srcKunde.Dataset.FieldByName('PB_AUTO_XML').AsInteger := integer(Data.AutoXML);
-  TAdoDataset(srcKunde.Dataset).UpdateBatch();
-
+  DoKundeDB();
   SendHoneytraceMessage();
 end;
 
@@ -1271,7 +1279,7 @@ begin
     end;
   end;//if
  //trace('fertig vor close');
-  TAdoDataset(srcKunde.Dataset).UpdateBatch();
+  DoKundeDB();
   SendHoneytraceMessage();
   Close;
 end;
@@ -1515,6 +1523,7 @@ begin
   Merk:=Data;
   TKundeEx.StaticFuellReportRequestList(cmbReportRequest.Items,cmbReportRequest.Values);
   TExportPB.StaticExportKatgorieToStringlist(cmbCsvExport.Items, cmbCsvExport.Values);
+  THoneytraceManager.StaticHoneytraceModusToStringlist(cmbHoneytrace.Items, cmbHoneytrace.Values);
   // MS 21.01.2021
   fKundeEx.LadeBrowKunde(Data.Nummer, TAdoLockType.ltBatchOptimistic, srcKunde);
   srcKunde.Dataset.OnNewRecord := OnNewRecord;
@@ -1609,6 +1618,18 @@ begin
   // Es wird festgelegt, ob beim Druck von einzelnen PB die Probenbezeichnung
   // oder der Analyse-Name in den PB-Dateinamen einegebaut werden.
   DoRadioGroupPbDateiname(false); // Kein Init
+end;
+
+procedure TKundenStamm.DoKundeDB;
+begin
+  srcKunde.DataSetEdit;
+  srcKunde.Dataset['PB_XML'] := integer(Data.EinXML);
+  srcKunde.Dataset['PB_AUTO_XML'] := integer(Data.AutoXML);
+  srcKunde.Dataset['Probenbezeichnung1_In_PB_PDF'] := integer(Data.Probenbezeichnung1_In_PB_PDF);
+  srcKunde.Dataset['ExportToExcel'] := Integer(Data.ExportToExcel);
+  srcKunde.Dataset['PB_PerFTP'] := Integer(Data.PB_PerFTP);
+  srcKunde.Dataset['EigeneParameter'] := Integer(Data.EigeneParameter);
+  TAdoDataset(srcKunde.Dataset).UpdateBatch();
 end;
 
 procedure TKundenStamm.DoRadioGroupPbDateiname(aInit:Boolean = true);
