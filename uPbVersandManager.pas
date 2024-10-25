@@ -1925,6 +1925,7 @@ begin
     then begin
       mFileStream:= TFileStream.Create(aPbVersand.Datei, fmOpenRead);
       try
+        // PDF-Daten in DB eintragen und Status auf "htsPDF_Vorhanden" setzen.
         ProbeData.U_HoneytracePDF(ProbeData.qrProbenAnalyse.FieldByName('HoneytraceID').AsInteger,
                                   mFileStream);
         // Den PB-PDF-Namen in die Proben-Analyse-Tabelle eintragen.

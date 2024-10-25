@@ -197,7 +197,10 @@ type
     function GetMaxVersion(aPA: Integer): Integer;
     procedure U_HoneytraceActiveByFK(aFK_ProbenAnalyse, aActive: Integer);
     procedure U_HoneytraceActiveByID(aID, aActive: Integer);
-    procedure U_HoneytracePDF(aID: Integer; aPDF_Data: TStream);
+    {{
+    PDF-Daten in DB eintragen und Status auf "htsPDF_Vorhanden" setzen.
+    }
+    procedure U_HoneytracePDF(aPDF_Data: TStream);
     function LadeHoneytrace(aID, aFK_ProbenAnalyse: Integer; aHoneytraceActiveStatus: array of THoneytraceActive; aHoneytraceStatus: array of THoneytraceStatus; aHoneytraceFields: array of THoneytraceFields): Boolean;
     {{
     Lade alle aktiven Honeytrace-Datansätze
@@ -2090,7 +2093,10 @@ begin
   end;
 end;
 
-procedure TProbeData.U_HoneytracePDF(aID: Integer; aPDF_Data: TStream);
+{{
+PDF-Daten in DB eintragen und Status auf "htsPDF_Vorhanden" setzen.
+}
+procedure TProbeData.U_HoneytracePDF(aPDF_Data: TStream);
 begin
   try
     prcIU_Honeytrace.Parameters.Refresh;
@@ -2100,7 +2106,7 @@ begin
     prcIU_Honeytrace.ExecProc;
   except
     on E: Exception
-    do raise ELadisException.Create('TProbeData.U_HoneytraceActivePDF'+#13#10+E.Message);
+    do raise ELadisException.Create('TProbeData.U_HoneytracePDF'+#13#10+E.Message);
   end;
 end;
 
@@ -2129,6 +2135,7 @@ end;
 
 
 end.
+
 
 
 
