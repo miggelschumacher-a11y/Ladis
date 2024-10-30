@@ -32,8 +32,8 @@ object TilkatData: TTilkatData
     Left = 120
     Top = 104
   end
-  object PdfHTTP: TIdHTTP
-    IOHandler = PfdIdSSLIOHandler
+  object JsonPdfHTTP: TIdHTTP
+    IOHandler = JsonPfdIdSSLIOHandler
     AllowCookies = True
     ProxyParams.BasicAuthentication = False
     ProxyParams.ProxyPort = 0
@@ -50,7 +50,7 @@ object TilkatData: TTilkatData
     Left = 312
     Top = 40
   end
-  object PfdIdSSLIOHandler: TIdSSLIOHandlerSocketOpenSSL
+  object JsonPfdIdSSLIOHandler: TIdSSLIOHandlerSocketOpenSSL
     MaxLineAction = maException
     Port = 0
     DefaultPort = 0

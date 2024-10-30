@@ -9,9 +9,9 @@ type
   THoneytraceStatus = (htsNeu, htsPDF_Vorhanden, htsDatenAnTilkalVersendet);
   THoneytraceActive = (htaNichtAktiv, htaAktiv);
   THoneytraceFields = (pampMitPB_PDF, pampMitJson);
-  THoneytraceModus =  (htmNoCreate, htmCreateTest, htmCreateProduction);
+  THoneytraceModus =  (htmNoCreate, htmCreateProduction, htmCreateTest);
 const
-  cHoneytraceModus: array[THoneytraceModus] of string[15] = ('Nicht erzeugen','Test','Produktion');
+  cHoneytraceModus: array[THoneytraceModus] of string[15] = ('Nicht erzeugen','Produktion','Test');
 
 type
   THoneytraceMessage = class(TObject)

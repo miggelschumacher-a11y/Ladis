@@ -108,7 +108,7 @@ begin
         //   TReplaceFlags = set of (rfReplaceAll, rfIgnoreCase);
         s := fJsonData.Text;
         s := StringReplace(s,'###ANALYSIS_EVALUATION###',AnalyseErgebnisOk(mExportParameterPtr.GesamtErgebnis),[rfReplaceAll]);
-        s := StringReplace(s,'###DOCUMENT_HASH###',IntToStr(mExportParameterPtr.PI)+IntToStr(mExportParameterPtr.PB),[rfReplaceAll]);
+        //s := StringReplace(s,'###DOCUMENT_HASH###',IntToStr(mExportParameterPtr.PI)+IntToStr(mExportParameterPtr.PB),[rfReplaceAll]);
 //        s := StringReplace(s,'###DOCUMENT_ID###',ExtractFileName(fDateiname),[rfReplaceAll]);
         s := StringReplace(s,'###LADIS_PINUMBER###',IntToStr(mExportParameterPtr.PI),[rfReplaceAll]);
         s := StringReplace(s,'###PBNUMMER###',IntToStr(mExportParameterPtr.PB),[rfReplaceAll]);
@@ -171,31 +171,12 @@ begin
     if not aProbenAnalysenListe.FindAnalysePI_Ulfd(aPI,aULfd,mSuchListe)
     then exit;
 
-    if (TExportKategorie(mSuchListe.First.Honeytrace) in [TExportKategorie.EineDateiProPB,TExportKategorie.AllePBinEineDatei])
+    if (mSuchListe.First.Honeytrace in [htmCreateTest, htmCreateProduction])
     and (aHoneytraceExportParameterList.Count > 0) then
     begin
-      if (TExportKategorie(mSuchListe.First.Honeytrace) = TExportKategorie.EineDateiProPB)
-      then TExportHoneytrace.StaticDoExport(aHoneytraceExportParameterList,
-                                            TExportKategorie.EineDateiProPB,
-                                            aMsgWin)
-      else begin
-        for i := 0 to Screen.FormCount - 1
-        do begin
-          // Es muss gewartet werden, bis die Nachricht verarbeitet worden ist.
-          // Daher SendMessage verwenden!
-          // MS 05.06.2024
-          // Das Ziel von SendMessage ist "probe2.pas", denn dort läuft die Schleife,
-          // die die Routine, in der wir uns hier befinden, aufruft.
-          // Die Empfangs-Methode in "probe2.pas" sammelt die Daten.
-
-          // MS: 18.10.2024
-          // Wird momentan nicht verwendet
-//          SendMessage(Screen.Forms[i].Handle,
-//                      cHoneytraceExport,
-//                      Integer(aHoneytraceExportParameterList),
-//                      Integer(aKundePI));
-        end;
-      end; // if
+      TExportHoneytrace.StaticDoExport(aHoneytraceExportParameterList,
+                                       TExportKategorie.EineDateiProPB,
+                                       aMsgWin)
     end; // if
   finally
     mSuchListe.Free;

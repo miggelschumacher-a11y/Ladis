@@ -8,6 +8,8 @@ uses
   dProbe, uProtokoll, IdIntercept, IdLogBase, IdLogFile;
 
 type
+  TSaveResponseData = reference to procedure(const aJSON: string);
+
   TTilkalSync = class(TIDSync)
   protected
     procedure DoSynchronize; override;
@@ -16,8 +18,8 @@ type
   TTilkatData = class(TDataModule)
       AuthHTTP: TIdHTTP;
       AuthIdSSLIOHandler: TIdSSLIOHandlerSocketOpenSSL;
-      PdfHTTP: TIdHTTP;
-      PfdIdSSLIOHandler: TIdSSLIOHandlerSocketOpenSSL;
+      JsonPdfHTTP: TIdHTTP;
+      JsonPfdIdSSLIOHandler: TIdSSLIOHandlerSocketOpenSSL;
     procedure DataModuleCreate(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
   private
@@ -37,7 +39,9 @@ type
   public
     procedure SendToTilkal;
     procedure GetAuthorization(aIsTest: Boolean; aAuthorization: TStrings);
-    procedure SendJsonPDF(aHTTP: TIdHTTP; aIsTest: Boolean; const aToken, aPDF: string; aResponse: TStrings);
+    procedure SendJsonPDF(aIsTest: Boolean; const aToken, aPDF: string; aResponse: TStrings);
+    procedure SetResponseDataInJson(const aTilkalID, aTilkalHash: string);
+    procedure SetResponseDataInJsonPrim(const aTilkalID, aTilkalHash, aJson: string; aSaveResponseData: TSaveResponseData);
     property ProbeData: TProbeData read fProbeData write fProbeData;
     property Protokoll: TProtokoll read fProtokoll write fProtokoll;
   end;
@@ -46,8 +50,8 @@ type
 implementation
 
 uses
-  uException, uLkJSON, uHoneytrace, uBase64, IdAuthentication, uEmail, uDatei,
-  IdGlobalProtocols,IdHeaderList, JclStrings;
+  uException, uHoneytrace, uBase64, IdAuthentication, uEmail, uDatei,
+  IdGlobalProtocols,IdHeaderList, JclStrings, uLkJSON;
 
 
 {
@@ -152,7 +156,7 @@ begin
   else result := 'intertek-n0001/user';
 end;
 
-procedure TTilkatData.SendJsonPDF(aHTTP: TIdHTTP; aIsTest: Boolean; const aToken, aPDF: string; aResponse: TStrings);
+procedure TTilkatData.SendJsonPDF(aIsTest: Boolean; const aToken, aPDF: string; aResponse: TStrings);
 var
   mRequestBodyStream: TStringStream;
   s: string;
@@ -163,14 +167,14 @@ begin
   mRequestBodyStream:= TStringStream.Create;
   try
     try
-      aHTTP.Request.Clear;
-      aHTTP.HandleRedirects := true;
-      aHTTP.Request.BasicAuthentication := false;
-      aHTTP.Request.ContentType := 'application/json';
-      aHTTP.Request.CustomHeaders.FoldLines := false;
-      aHTTP.Request.CustomHeaders.Values['Authorization'] := 'Bearer ' + aToken;
+      JsonPdfHTTP.Request.Clear;
+      JsonPdfHTTP.HandleRedirects := true;
+      JsonPdfHTTP.Request.BasicAuthentication := false;
+      JsonPdfHTTP.Request.ContentType := 'application/json';
+      JsonPdfHTTP.Request.CustomHeaders.FoldLines := false;
+      JsonPdfHTTP.Request.CustomHeaders.Values['Authorization'] := 'Bearer ' + aToken;
       mRequestBodyStream.WriteString(Format('{ "document": "%s", "contentType": "application/pdf"}',[aPDF]));
-      s := aHTTP.Post('https://intertek.test.tilkal.net/api/documents', mRequestBodyStream);
+      s := JsonPdfHTTP.Post('https://intertek.test.tilkal.net/api/documents', mRequestBodyStream);
       mDocumentBase:= TlkJSON.ParseText(s);
       try
         mDocument := TlkJSONobject(mDocumentBase.Child[0]);
@@ -223,8 +227,7 @@ begin
 
           mBearerToken := StrRemoveChars(mBearerToken,[#13,#10]);
 
-          SendJsonPDF(PdfHTTP,
-                      mIsTest,
+          SendJsonPDF(mIsTest,
                       mAuthorization.Values[cAccessToken],
                       mBearerToken,
                       mReponseSendPDF);
@@ -233,6 +236,10 @@ begin
                                                mReponseSendPDF.Values[cID],
                                                mReponseSendPDF.Values[cHash]
                                                );
+
+          SetResponseDataInJson(mReponseSendPDF.Values[cID],
+                                mReponseSendPDF.Values[cHash]);
+
           Protokoll.AddProtokollEintrag(Format('Datei "%s" ist versendet',[ProbeData.qrHoneytrace.FieldByName('PB_PDF_NAME').AsString]));
         except
           on E: Exception
@@ -254,6 +261,54 @@ begin
   end;
 end;
 
+procedure TTilkatData.SetResponseDataInJson(const aTilkalID, aTilkalHash: string);
+var
+  mJson: TStringlist;
+  mDatei: string;
+begin
+  mJson:= TStringlist.Create;
+  try
+    mDatei := ProbeData.qrHoneytrace.FieldByName('DateiPfad').AsString + ProbeData.qrHoneytrace.FieldByName('JsonName').AsString;
+    // Ist die Json-Datei im Verzeichnis vorhanden?
+    if FileExists(mDatei)
+    then begin
+      mJson.LoadFromFile(mDatei);
+      SetResponseDataInJsonPrim(aTilkalID,
+                                aTilkalHash,
+                                mJson.Text,
+                                procedure(const aJson: string)
+                                begin
+                                  mJson.Text := aJson;
+                                  mJson.SaveToFile(mDatei);
+                                end );
+      mJson.SaveToFile(mDatei);
+    end;//if
+
+    // Die Json-Datei iat in der Datenbank Tabelle „Honeytrace“ als Blobfeld vorhanden.
+    SetResponseDataInJsonPrim(aTilkalID,
+                              aTilkalHash,
+                              ProbeData.qrHoneytrace.FieldByName('PB_Json').AsString,
+                              procedure(const aJson: string)
+                              begin
+                                ProbeData.qrHoneytrace.Edit;
+                                ProbeData.qrHoneytrace.FieldByName('PB_Json').AsString := aJson;
+                                ProbeData.qrHoneytrace.Post;
+                              end);
+  finally
+    mJson.Free;
+  end;
+end;
+
+procedure TTilkatData.SetResponseDataInJsonPrim(const aTilkalID, aTilkalHash, aJson: string; aSaveResponseData: TSaveResponseData);
+var
+  s: string;
+begin
+  s := aJson;
+  s := StringReplace(s,'###DOCUMENT_HASH###',aTilkalHash,[rfReplaceAll]);
+  s := StringReplace(s,'###DOCUMENT_ID###',aTilkalID,[rfReplaceAll]);
+  aSaveResponseData(s);
+end;
+
 // https://tilkal-intertek-test.auth.eu-central-1.amazoncognito.com/oauth2/token
 
 {%CLASSGROUP 'System.Classes.TPersistent'}
@@ -272,6 +327,14 @@ begin
 end;
 
 end.
+
+
+
+
+
+
+
+
 
 
 
