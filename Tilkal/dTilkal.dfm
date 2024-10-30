@@ -32,26 +32,8 @@ object TilkatData: TTilkatData
     Left = 120
     Top = 104
   end
-  object IdTCPClient2: TIdTCPClient
-    ConnectTimeout = 0
-    IPVersion = Id_IPv4
-    Port = 0
-    ReadTimeout = -1
-    Left = 120
-    Top = 168
-  end
-  object IdTCPClient1: TIdTCPClient
-    ConnectTimeout = 0
-    IPVersion = Id_IPv4
-    Port = 0
-    ReadTimeout = -1
-    Left = 304
-    Top = 216
-  end
   object PdfHTTP: TIdHTTP
-    Intercept = IdLogFile1
     IOHandler = PfdIdSSLIOHandler
-    OnConnected = PdfHTTPConnected
     AllowCookies = True
     ProxyParams.BasicAuthentication = False
     ProxyParams.ProxyPort = 0
@@ -69,7 +51,6 @@ object TilkatData: TTilkatData
     Top = 40
   end
   object PfdIdSSLIOHandler: TIdSSLIOHandlerSocketOpenSSL
-    Intercept = IdLogFile1
     MaxLineAction = maException
     Port = 0
     DefaultPort = 0
@@ -78,9 +59,5 @@ object TilkatData: TTilkatData
     SSLOptions.VerifyDepth = 0
     Left = 312
     Top = 104
-  end
-  object IdLogFile1: TIdLogFile
-    Left = 448
-    Top = 40
   end
 end

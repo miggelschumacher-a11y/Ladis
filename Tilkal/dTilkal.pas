@@ -16,18 +16,10 @@ type
   TTilkatData = class(TDataModule)
       AuthHTTP: TIdHTTP;
       AuthIdSSLIOHandler: TIdSSLIOHandlerSocketOpenSSL;
-      IdTCPClient2: TIdTCPClient;
-      IdTCPClient1: TIdTCPClient;
       PdfHTTP: TIdHTTP;
       PfdIdSSLIOHandler: TIdSSLIOHandlerSocketOpenSSL;
-    IdLogFile1: TIdLogFile;
-    procedure srvTilkalExecute(AContext: TIdContext);
-    procedure srvTilkalConnect(AContext: TIdContext);
-    procedure srvTilkalStatus(ASender: TObject; const AStatus: TIdStatus; const AStatusText: string);
-    procedure cliTilkalStatus(ASender: TObject; const AStatus: TIdStatus; const AStatusText: string);
     procedure DataModuleCreate(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
-    procedure PdfHTTPConnected(Sender: TObject);
   private
     const
       cAccessToken = 'access_token';
@@ -38,8 +30,6 @@ type
     var
       fProbeData: TProbeData;
       fProtokoll: TProtokoll;
-    procedure Post;
-    procedure TestPost;
     function GetClientID(aIsTest: Boolean): string;
     function GetPassword(aIsTest: Boolean): string;
     function GetScope(aIsTest: Boolean): string;
@@ -63,17 +53,9 @@ uses
 {
 ************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************* TTilkatData **************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
-procedure TTilkatData.cliTilkalStatus(ASender: TObject; const AStatus: TIdStatus; const AStatusText: string);
-var
-  s: string;
-begin
-  s := AStatusText;
-end;
-
 procedure TTilkatData.DataModuleCreate(Sender: TObject);
 begin
   fProbeData := TProbeData.Create(nil);
-  IdLogFile1.Filename :=  ExtractFilePath(ParamStr(0)) +'IdLogFile.text';
   fProtokoll:= TProtokoll.Create(ExtractFilePath(ParamStr(0)) +'Tilkal-Versand-Protokolle' //Ordner
                                  ,'Tilkal-Versand' // Dateiname,
                                  ,'.prot' // Prot-Datei-Extension
@@ -170,46 +152,6 @@ begin
   else result := 'intertek-n0001/user';
 end;
 
-procedure TTilkatData.PdfHTTPConnected(Sender: TObject);
-var
-  s: string;
-begin
-  s := Sender.Classname;
-end;
-
-procedure TTilkatData.Post;
-var
-  RequestBody: TStringStream;
-  ResponseBody: string;
-begin
-  AuthHTTP.Request.Accept := 'application/json';
-  AuthHTTP.Request.ContentType := 'application/json';
-//  RequestBody := TStringStream.Create('{"日本語":42}', TEncoding.UTF8);
-  RequestBody := TStringStream.Create('https://intertek.test.tilkal.net', TEncoding.UTF8);
-  try
-    try
-      ResponseBody := AuthHTTP.Post('https://intertek.test.tilkal.net/api/documents', RequestBody);
-      WriteLn(ResponseBody);
-      WriteLn('');
-      WriteLn(AuthHTTP.ResponseText);
-    except
-      on E: EIdHTTPProtocolException do
-      begin
-        WriteLn(E.Message);
-        WriteLn('');
-        WriteLn(E.ErrorMessage);
-      end;
-      on E: Exception do
-      begin
-        WriteLn(E.Message);
-      end;
-    end;
-  finally
-    RequestBody.Free;
-    ReadLn;
-  end;
-end;
-
 procedure TTilkatData.SendPDF(aHTTP: TIdHTTP; aIsTest: Boolean; const aToken, aPDF: string; aResponse: TStrings);
 var
   mRequestBodyStream: TStringStream;
@@ -304,59 +246,6 @@ begin
   end;
 end;
 
-procedure TTilkatData.srvTilkalConnect(AContext: TIdContext);
-begin
-    AContext.Connection.IOHandler.WriteLn('Conectado');//Sends a message to the client
-  //If at least a client is connected to the server, then the server can communicate
-  //Enables the Send button and the edit box
-//  TThread.Queue(nil, UpdateButtons);
-end;
-
-procedure TTilkatData.srvTilkalExecute(AContext: TIdContext);
-var
-  s: string;
-begin
-  s := AContext.Connection.Socket.ReadLn;
-  s := s + '';
-end;
-
-procedure TTilkatData.srvTilkalStatus(ASender: TObject; const AStatus: TIdStatus; const AStatusText: string);
-var
-  s: string;
-begin
-  s := AStatusText;
-end;
-
-procedure TTilkatData.TestPost;
-var
-  RequestBody: TStringStream;
-  ResponseBody: string;
-begin
-//  HTTP.Request.Accept := 'application/json';
-//  HTTP.Request.ContentType := 'application/json';
-//  RequestBody := TStringStream.Create('{"日本語":42}', TEncoding.UTF8);
-//  try
-//    try
-//      ResponseBody := HTTP.Post('https://httpbin.org/post', RequestBody);
-//      WriteLn(ResponseBody);
-//      WriteLn(HTTP.ResponseText);
-//    except
-//      on E: EIdHTTPProtocolException do
-//      begin
-//        WriteLn(E.Message);
-//        WriteLn(E.ErrorMessage);
-//      end;
-//      on E: Exception do
-//      begin
-//        WriteLn(E.Message);
-//      end;
-//    end;
-//    ReadLn;
-//  finally
-//    RequestBody.Free;
-//  end;
-end;
-
 // https://tilkal-intertek-test.auth.eu-central-1.amazoncognito.com/oauth2/token
 
 {%CLASSGROUP 'System.Classes.TPersistent'}
@@ -375,6 +264,8 @@ begin
 end;
 
 end.
+
+
 
 
 
