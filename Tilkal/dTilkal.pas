@@ -37,7 +37,7 @@ type
   public
     procedure SendToTilkal;
     procedure GetAuthorization(aIsTest: Boolean; aAuthorization: TStrings);
-    procedure SendPDF(aHTTP: TIdHTTP; aIsTest: Boolean; const aToken, aPDF: string; aResponse: TStrings);
+    procedure SendJsonPDF(aHTTP: TIdHTTP; aIsTest: Boolean; const aToken, aPDF: string; aResponse: TStrings);
     property ProbeData: TProbeData read fProbeData write fProbeData;
     property Protokoll: TProtokoll read fProtokoll write fProtokoll;
   end;
@@ -152,9 +152,12 @@ begin
   else result := 'intertek-n0001/user';
 end;
 
-procedure TTilkatData.SendPDF(aHTTP: TIdHTTP; aIsTest: Boolean; const aToken, aPDF: string; aResponse: TStrings);
+procedure TTilkatData.SendJsonPDF(aHTTP: TIdHTTP; aIsTest: Boolean; const aToken, aPDF: string; aResponse: TStrings);
 var
   mRequestBodyStream: TStringStream;
+  s: string;
+  mDocumentBase: TlkJSONbase;
+  mDocument,mFeld: TlkJSONobject;
 begin
   aResponse.Clear;
   mRequestBodyStream:= TStringStream.Create;
@@ -167,7 +170,17 @@ begin
       aHTTP.Request.CustomHeaders.FoldLines := false;
       aHTTP.Request.CustomHeaders.Values['Authorization'] := 'Bearer ' + aToken;
       mRequestBodyStream.WriteString(Format('{ "document": "%s", "contentType": "application/pdf"}',[aPDF]));
-      aResponse.Text := aHTTP.Post('https://intertek.test.tilkal.net/api/documents', mRequestBodyStream);
+      s := aHTTP.Post('https://intertek.test.tilkal.net/api/documents', mRequestBodyStream);
+      mDocumentBase:= TlkJSON.ParseText(s);
+      try
+        mDocument := TlkJSONobject(mDocumentBase.Child[0]);
+        mFeld := TlkJSONobject(mDocumentBase.Field[cID]);
+        aResponse.Values[cID] := mFeld.Value;
+        mFeld := TlkJSONobject(mDocumentBase.Field[cHash]);
+        aResponse.Values[cHash] := mFeld.Value;
+      finally
+        mDocumentBase.Free;
+      end;
     except
       on E:EIdHTTPProtocolException
       do raise ELadisException.Create(E.Message);
@@ -182,7 +195,7 @@ var
   mAuthorization,
   mPDFasBase64: TStringlist;
   mReponseSendPDF: TStringlist;
-  s: string;
+  mBearerToken: string;
   mIsTest: Boolean;
   I: Integer;
 begin
@@ -204,24 +217,23 @@ begin
           GetAuthorization(mIsTest,mAuthorization);
           mPDFasBase64.Text := TRTLBase64.Encode(ProbeData.qrHoneytrace.FieldByName('PB_PDF').AsBytes);
 
-          s := '';
+
+          mBearerToken  := '';
           for I := 0 to mPDFasBase64.Count - 1
-          do s := s + mPDFasBase64[i];
+          do mBearerToken := mBearerToken + mPDFasBase64[i];
 
+          mBearerToken := StrRemoveChars(mBearerToken,[#13,#10]);
 
-          s := StrRemoveChars(s,[#13,#10]);
-          i := StrFind(#13#10, s);
+          SendJsonPDF(PdfHTTP,
+                      mIsTest,
+                      mAuthorization.Values[cAccessToken],
+                      mBearerToken,
+                      mReponseSendPDF);
 
-//          s := StringReplace(s, #13, '',[rfReplaceAll]);
-//          s := StringReplace(s, #10, '',[rfReplaceAll]);
-          mPDFasBase64.Text := s;
-          mPDFasBase64.SaveToFile('PDF_Base64_1.text');
-
-          SendPDF(PdfHTTP,
-                  mIsTest,
-                  mAuthorization.Values[cAccessToken],
-                  s,
-                  mReponseSendPDF);
+          ProbeData.U_HoneytraceResponseFields(ProbeData.qrHoneytrace.FieldByName('ID').AsInteger,
+                                               mReponseSendPDF.Values[cID],
+                                               mReponseSendPDF.Values[cHash]
+                                               );
           Protokoll.AddProtokollEintrag(Format('Datei "%s" ist versendet',[ProbeData.qrHoneytrace.FieldByName('PB_PDF_NAME').AsString]));
         except
 //          on E: ELadisException
@@ -264,6 +276,7 @@ begin
 end;
 
 end.
+
 
 
 

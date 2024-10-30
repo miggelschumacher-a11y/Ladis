@@ -201,6 +201,16 @@ type
     PDF-Daten in DB eintragen und Status auf "htsPDF_Vorhanden" setzen.
     }
     procedure U_HoneytracePDF(aID: Integer; aPDF_Data: TStream);
+    {{
+    Tilkal gibt nach dem Versand des JSON-PDFs eine ID und einen Hash zurück,
+    die in die Honeytrace-Tabelle eingetragen werden.
+    }
+    procedure U_HoneytraceResponseFields(aID: Integer; const aTilkalID, aTilkalHash: string); overload;
+    {{
+    Tilkal gibt nach dem Versand des JSON-PDFs eine ID und einen Hash zurück,
+    die in die Honeytrace-Tabelle eingetragen werden.
+    }
+    procedure U_HoneytraceResponseFields(aID: Integer; const aTilkalID, aTilkalHash: string; aHoneytraceStatus: THoneytraceStatus); overload;
     function LadeHoneytrace(aID, aFK_ProbenAnalyse: Integer; aHoneytraceActiveStatus: array of THoneytraceActive; aHoneytraceStatus: array of THoneytraceStatus; aHoneytraceFields: array of THoneytraceFields): Boolean;
     {{
     Lade alle aktiven Honeytrace-Datansätze
@@ -2111,6 +2121,37 @@ begin
   end;
 end;
 
+{{
+Tilkal gibt nach dem Versand des JSON-PDFs eine ID und einen Hash zurück,
+die in die Honeytrace-Tabelle eingetragen werden.
+}
+procedure TProbeData.U_HoneytraceResponseFields(aID: Integer; const aTilkalID, aTilkalHash: string);
+begin
+  U_HoneytraceResponseFields(aID,
+                             aTilkalID,
+                             aTilkalHash,
+                             htsDatenAnTilkalVersendet);
+end;
+
+{{
+Tilkal gibt nach dem Versand des JSON-PDFs eine ID und einen Hash zurück,
+die in die Honeytrace-Tabelle eingetragen werden.
+}
+procedure TProbeData.U_HoneytraceResponseFields(aID: Integer; const aTilkalID, aTilkalHash: string; aHoneytraceStatus: THoneytraceStatus);
+begin
+  try
+    prcIU_Honeytrace.Parameters.Refresh;
+    prcIU_Honeytrace.Parameters.ParamByName('@ID').Value := aID;
+    prcIU_Honeytrace.Parameters.ParamByName('@TilkalID').Value := aTilkalID;
+    prcIU_Honeytrace.Parameters.ParamByName('@TilkalHash').Value := aTilkalHash;
+    prcIU_Honeytrace.Parameters.ParamByName('@Status').Value := Integer(htsDatenAnTilkalVersendet);
+    prcIU_Honeytrace.ExecProc;
+  except
+    on E: Exception
+    do raise ELadisException.Create('TProbeData.U_HoneytraceResponseFields'+#13#10+E.Message);
+  end;
+end;
+
 function TProbeData.U_ProbenAnalyse(aPI: int64; aUlfd, aPA: Integer; aHoneytrace: THoneytraceModus; const aPI_PA_Bemerkung, aPB_Nr, aPB_PDF_Name: string; aID: Integer): Integer;
 begin
   try
@@ -2136,6 +2177,10 @@ end;
 
 
 end.
+
+
+
+
 
 
 
