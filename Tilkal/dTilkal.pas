@@ -33,6 +33,8 @@ type
       cAccessToken = 'access_token';
       cExpiresIn = 'expires_in';
       cTokenType = 'token_type';
+      cID = 'id';
+      cHash = 'hash';
     var
       fProbeData: TProbeData;
       fProtokoll: TProtokoll;
@@ -210,59 +212,27 @@ end;
 
 procedure TTilkatData.SendPDF(aHTTP: TIdHTTP; aIsTest: Boolean; const aToken, aPDF: string; aResponse: TStrings);
 var
-  mRequestBody : TStringList;
-  mIdAuthentication: TIdAuthentication;
-  mAuthParams: TIdHeaderList;
-  mParams: TIdHeaderList;
-  mBearer: TStringlist;
-  mResponseStream: TMemoryStream;
-  i: integer;
-  s: string;
+  mRequestBodyStream: TStringStream;
 begin
   aResponse.Clear;
-//  mIdAuthentication:= TIdAuthentication.Create;
-  mRequestBody:= TStringList.Create;
-  mBearer:= TStringlist.Create;
-  mResponseStream:= TMemoryStream.Create;
-//  mAuthParms:= TIdHeaderList.Create(TIdHeaderQuotingType.QuotePlain);
-//  mRequestBody:= TStringlist.Create;
+  mRequestBodyStream:= TStringStream.Create;
   try
     try
       aHTTP.Request.Clear;
       aHTTP.HandleRedirects := true;
       aHTTP.Request.BasicAuthentication := false;
       aHTTP.Request.ContentType := 'application/json';
-//      aHTTP.Request.Accept := 'application/json';
       aHTTP.Request.CustomHeaders.FoldLines := false;
       aHTTP.Request.CustomHeaders.Values['Authorization'] := 'Bearer ' + aToken;
-      mRequestBody.Add('{');
-      mRequestBody.Add('"document":' + StrDoubleQuote(aPDF));
-      mRequestBody.Add(',');
-      mRequestBody.Add('"contentType": "application/pdf"');
-      mRequestBody.Add('}');
-   //   aHTTP.Get('https://intertek.test.tilkal.net/api/documents', mResponseStream);
-      aResponse.Text := aHTTP.Post('https://intertek.test.tilkal.net/api/documents', mRequestBody);
-      //https://intertek.test.tilkal.net/api/documents
-      i := 1;
+      mRequestBodyStream.WriteString(Format('{ "document": "%s", "contentType": "application/pdf"}',[aPDF]));
+      aResponse.Text := aHTTP.Post('https://intertek.test.tilkal.net/api/documents', mRequestBodyStream);
     except
       on E:EIdHTTPProtocolException
-      do begin
-        raise ELadisException.Create(E.Message);
-      end;
+      do raise ELadisException.Create(E.Message);
     end;
   finally
-//    mIdAuthentication.Free;
-    mResponseStream.Free;
-    mBearer.Free;
-    mRequestBody.Free;
+    mRequestBodyStream.Free;
   end;
-
-
-
-  {
-2 "id": "<the document id>",
-3 "hash": "<the document fingerprint>"
-4 }
 end;
 
 procedure TTilkatData.SendToTilkal;
