@@ -235,9 +235,6 @@ begin
                                                );
           Protokoll.AddProtokollEintrag(Format('Datei "%s" ist versendet',[ProbeData.qrHoneytrace.FieldByName('PB_PDF_NAME').AsString]));
         except
-//          on E: ELadisException
-//          do Protokoll.AddFehlerEintrag(Format('Datei "%s"'+#13#10+E.Message,[ProbeData.qrHoneytrace.FieldByName('PB_PDF_NAME').AsString]));
-
           on E: Exception
           do begin
             Protokoll.AddFehlerEintrag(E.Message);
