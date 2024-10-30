@@ -6,7 +6,7 @@
         {
           "hash": "###DOCUMENT_HASH###",
           "id": "###DOCUMENT_ID###",
-          "name": "###LADIS_PINUMBER###-###PBNUMMER###.pdf",
+          "name": "###PDF_NAME###",
           "type": "application/pdf"
         }
       ]

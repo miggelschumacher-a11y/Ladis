@@ -41,7 +41,7 @@ type
     procedure GetAuthorization(aIsTest: Boolean; aAuthorization: TStrings);
     procedure SendJsonPDF(aIsTest: Boolean; const aToken, aPDF: string; aResponse: TStrings);
     procedure SetResponseDataInJson(const aTilkalID, aTilkalHash: string);
-    procedure SetResponseDataInJsonPrim(const aTilkalID, aTilkalHash, aJson: string; aSaveResponseData: TSaveResponseData);
+    procedure SetResponseDataInJsonPrim(const aTilkalID, aTilkalHash, aPDF_Name, aJson: string; aSaveResponseData: TSaveResponseData);
     property ProbeData: TProbeData read fProbeData write fProbeData;
     property Protokoll: TProtokoll read fProtokoll write fProtokoll;
   end;
@@ -275,6 +275,7 @@ begin
       mJson.LoadFromFile(mDatei);
       SetResponseDataInJsonPrim(aTilkalID,
                                 aTilkalHash,
+                                ProbeData.qrHoneytrace.FieldByName('PB_PDF_NAME').AsString,
                                 mJson.Text,
                                 procedure(const aJson: string)
                                 begin
@@ -284,9 +285,10 @@ begin
       mJson.SaveToFile(mDatei);
     end;//if
 
-    // Die Json-Datei iat in der Datenbank Tabelle „Honeytrace“ als Blobfeld vorhanden.
+    // Die Json-Datei ist in der Datenbank Tabelle „Honeytrace“ als Blobfeld vorhanden.
     SetResponseDataInJsonPrim(aTilkalID,
                               aTilkalHash,
+                              ProbeData.qrHoneytrace.FieldByName('PB_PDF_NAME').AsString,
                               ProbeData.qrHoneytrace.FieldByName('PB_Json').AsString,
                               procedure(const aJson: string)
                               begin
@@ -299,13 +301,14 @@ begin
   end;
 end;
 
-procedure TTilkatData.SetResponseDataInJsonPrim(const aTilkalID, aTilkalHash, aJson: string; aSaveResponseData: TSaveResponseData);
+procedure TTilkatData.SetResponseDataInJsonPrim(const aTilkalID, aTilkalHash, aPDF_Name, aJson: string; aSaveResponseData: TSaveResponseData);
 var
   s: string;
 begin
   s := aJson;
   s := StringReplace(s,'###DOCUMENT_HASH###',aTilkalHash,[rfReplaceAll]);
   s := StringReplace(s,'###DOCUMENT_ID###',aTilkalID,[rfReplaceAll]);
+  s := StringReplace(s,'###PDF_NAME###',aPDF_Name,[rfReplaceAll]);
   aSaveResponseData(s);
 end;
 
@@ -327,6 +330,7 @@ begin
 end;
 
 end.
+
 
 
 
