@@ -216,8 +216,7 @@ begin
           mIsTest := (THoneytraceModus(ProbeData.qrHoneytrace.FieldByName('Honeytrace').AsInteger) = htmCreateTest);
           GetAuthorization(mIsTest,mAuthorization);
           mPDFasBase64.Text := TRTLBase64.Encode(ProbeData.qrHoneytrace.FieldByName('PB_PDF').AsBytes);
-
-
+          // Das Bearer-Token bei Tilkal funktioniert nur ohne Zeilenumbrüche.
           mBearerToken  := '';
           for I := 0 to mPDFasBase64.Count - 1
           do mBearerToken := mBearerToken + mPDFasBase64[i];
