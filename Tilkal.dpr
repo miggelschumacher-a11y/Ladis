@@ -12,19 +12,19 @@ uses
 var
   mTilkatData: TTilkatData;
 begin
-  DataDB := TDataDB.Create(nil);
-  mTilkatData:= TTilkatData.Create(nil);
   try
+    DataDB := TDataDB.Create(nil);
+    mTilkatData:= TTilkatData.Create(nil);
     try
       mTilkatData.SendToTilkal();
-      //mTilkatData.SendPDF();
-      //mTilkatData.Post;
-    except
-      on E: Exception do
-        Writeln(E.ClassName, ': ', E.Message);
+        //mTilkatData.SendPDF();
+        //mTilkatData.Post;
+    finally
+      mTilkatData.Free;
+      DataDB.Free;
     end;
-  finally
-    mTilkatData.Free;
-    DataDB.Free;
+  except
+    on E:Exception
+    do Writeln(E.ClassName, ': ', E.Message);
   end;
 end.

@@ -1456,6 +1456,7 @@ begin
     mSql.Add(',H.isActive');
     mSql.Add(',H.DateiPfad');
     mSql.Add(',P.Honeytrace');
+    mSql.Add(',P.PB_PDF_NAME');
     mSql.Add('FROM Honeytrace H');
     mSql.Add('join ProbenAnalyse P on P.ID = H.FK_ProbenAnalyse');
 
@@ -2135,6 +2136,8 @@ end;
 
 
 end.
+
+
 
 
 
