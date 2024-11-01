@@ -13,10 +13,15 @@ xcopy C:\Projekte\LaDIS_Test\*.dpr C:\Projekte\LaDIS_Test\SVN\%Jahr%%monat%%tag%
 xcopy C:\Projekte\LaDIS_Test\*.dproj C:\Projekte\LaDIS_Test\SVN\%Jahr%%monat%%tag%\ /Y
 xcopy C:\Projekte\LaDIS_Test\*.mpb C:\Projekte\LaDIS_Test\SVN\%Jahr%%monat%%tag%\ /Y
 
-xcopy C:\Projekte\LaDIS_Test\Test\*.pas C:\Projekte\LaDIS_Test\SVN\Test\%Jahr%%monat%%tag%\ /Y
-xcopy C:\Projekte\LaDIS_Test\Test\*.dfm C:\Projekte\LaDIS_Test\SVN\Test\%Jahr%%monat%%tag%\ /Y
-xcopy C:\Projekte\LaDIS_Test\Test\*.dpr C:\Projekte\LaDIS_Test\SVN\Test\%Jahr%%monat%%tag%\ /Y
-xcopy C:\Projekte\LaDIS_Test\Test\*.dproj C:\Projekte\LaDIS_Test\SVN\Test\%Jahr%%monat%%tag%\ /Y
+xcopy C:\Projekte\LaDIS_Test\Test\*.pas C:\Projekte\LaDIS_Test\SVN\%Jahr%%monat%%tag%\Test\ /Y
+xcopy C:\Projekte\LaDIS_Test\Test\*.dfm C:\Projekte\LaDIS_Test\SVN\%Jahr%%monat%%tag%\Test\ /Y
+xcopy C:\Projekte\LaDIS_Test\Test\*.dpr C:\Projekte\LaDIS_Test\SVN\%Jahr%%monat%%tag%\Test\ /Y
+xcopy C:\Projekte\LaDIS_Test\Test\*.dproj C:\Projekte\LaDIS_Test\SVN\%Jahr%%monat%%tag%\Test\ /Y
+
+xcopy C:\Projekte\LaDIS_Test\Tilkal\*.pas C:\Projekte\LaDIS_Test\SVN\%Jahr%%monat%%tag%\Tilkal\ /Y
+xcopy C:\Projekte\LaDIS_Test\Tilkal\*.dfm C:\Projekte\LaDIS_Test\SVN\%Jahr%%monat%%tag%\Tilkal\ /Y
+xcopy C:\Projekte\LaDIS_Test\Tilkal\*.dpr C:\Projekte\LaDIS_Test\SVN\%Jahr%%monat%%tag%\Tilkal\ /Y
+xcopy C:\Projekte\LaDIS_Test\Tilkal\*.dproj C:\Projekte\LaDIS_Test\SVN\%Jahr%%monat%%tag%\Tilkal\ /Y
 
 set jahr=
 set tag=
