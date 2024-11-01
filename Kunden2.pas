@@ -279,8 +279,7 @@ type
     cmbReportRequest: TJvDBComboBox;
     Label81: TLabel;
     JvDBCheckBox4: TJvDBCheckBox;
-    cmbHoneytrace: TJvDBComboBox;
-    Label82: TLabel;
+    chbHoneytrace: TJvDBCheckBox;
 //MD 16.08.2012 Ende
 //MD 18.10.2011 Ende
     procedure ZeigeAnsprech(lnr:integer);
@@ -1523,7 +1522,6 @@ begin
   Merk:=Data;
   TKundeEx.StaticFuellReportRequestList(cmbReportRequest.Items,cmbReportRequest.Values);
   TExportPB.StaticExportKatgorieToStringlist(cmbCsvExport.Items, cmbCsvExport.Values);
-  THoneytraceManager.StaticHoneytraceModusToStringlist(cmbHoneytrace.Items, cmbHoneytrace.Values);
   // MS 21.01.2021
   fKundeEx.LadeBrowKunde(Data.Nummer, TAdoLockType.ltBatchOptimistic, srcKunde);
   srcKunde.Dataset.OnNewRecord := OnNewRecord;

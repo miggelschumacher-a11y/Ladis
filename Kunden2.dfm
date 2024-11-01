@@ -157,13 +157,6 @@ object KundenStamm: TKundenStamm
         Height = 13
         Caption = 'PB-Erstellung'
       end
-      object Label82: TLabel
-        Left = 912
-        Top = 12
-        Width = 55
-        Height = 13
-        Caption = 'Honeytrace'
-      end
       object Strasse: TEdit
         Left = 88
         Top = 64
@@ -495,23 +488,17 @@ object KundenStamm: TKundenStamm
         ValueUnchecked = '0'
         Visible = False
       end
-      object cmbHoneytrace: TJvDBComboBox
-        Left = 981
-        Top = 8
-        Width = 103
-        Height = 21
+      object chbHoneytrace: TJvDBCheckBox
+        Left = 912
+        Top = 12
+        Width = 97
+        Height = 17
+        Caption = 'Honeytrace'
         DataField = 'Honeytrace'
         DataSource = srcKunde
         TabOrder = 32
-        Values.Strings = (
-          'Kein'
-          'Test'
-          'Echt')
-        ListSettings.OutfilteredValueFont.Charset = DEFAULT_CHARSET
-        ListSettings.OutfilteredValueFont.Color = clRed
-        ListSettings.OutfilteredValueFont.Height = -11
-        ListSettings.OutfilteredValueFont.Name = 'Tahoma'
-        ListSettings.OutfilteredValueFont.Style = []
+        ValueChecked = '1'
+        ValueUnchecked = '0'
       end
     end
     object TabAnsprech: TTabSheet
