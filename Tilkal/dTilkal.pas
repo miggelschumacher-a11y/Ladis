@@ -264,7 +264,7 @@ begin
               //  Alle Tilkal-Versand-Objekte mit dem gleichen PDF-Namen erhalten die gleiche TilkalID und den gleichen TilkalHash.
               mTilkalVersand.TilkalID:= mTilkalVersandFindList.First.TilkalID;
               mTilkalVersand.TilkalHash := mTilkalVersandFindList.First.TilkalHash;
-              // Den Versand überspringen und in der Finally-Anweisung das Tilkal-Versand-Objekt
+              // Den Versand überspringen, in der Finally-Anweisung das Tilkal-Versand-Objekt
               // in die Liste aufnehmen und zum nächsten Datensatz gehen.
               continue;
             end;//if
