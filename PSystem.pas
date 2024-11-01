@@ -7,7 +7,7 @@ uses
   StdCtrls, Buttons, ComCtrls, ExtCtrls, Grids, Printers,
   Calls, Sonstig, NetzIO, Typen, uKonfig, Data.DB, JvDataSource, JvExButtons, JvBitBtn, JvExStdCtrls, JvEdit, JvDialogs, JvBaseDlg, JvSelectDirectory,
   uEMail, JvExExtCtrls, JvExtComponent, JvPanel, Vcl.DBGrids, JvExDBGrids,
-  JvDBGrid, JvDBUltimGrid, Vcl.DBCtrls, JvDBControls, PDFCreator_TLB, AcroPDFLib_TLB;
+  JvDBGrid, JvDBUltimGrid, Vcl.DBCtrls, JvDBControls, PDFCreator_TLB, AcroPDFLib_TLB, JvCombobox, JvDBCombobox;
 
 
 type
@@ -131,6 +131,8 @@ type
     JvDBNavigator1: TJvDBNavigator;
     OpenDialog2: TOpenDialog;
     Button4: TButton;
+    cmbHoneytrace: TJvDBComboBox;
+    Label23: TLabel;
     procedure SetFeld(Sender : TWinControl; PageInd: integer; InpArt : byte);
     procedure Merke;
     procedure JobEintragen(Sender: TObject);
@@ -179,7 +181,7 @@ type
 
 implementation
 
-uses Funktion, Druck1, TextEin;
+uses Funktion, Druck1, TextEin, uHoneytraceManager;
 
 {$R *.DFM}
 procedure TSystemEinstellung.SetFeld(Sender : TWinControl;
@@ -328,6 +330,8 @@ begin
     mPara.Free;
   end;
 
+  THoneytraceManager.StaticHoneytraceModusToStringlist(cmbHoneytrace.Items,
+                                                       cmbHoneytrace.Values);
   fKonfig := TKonfig.Create();
   fKonfig.Oeffne;
   srcKonfig.DataSet := fKonfig.SelectQuery;
