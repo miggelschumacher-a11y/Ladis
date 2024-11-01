@@ -398,7 +398,7 @@ type
     procedure mtPANewRecord(DataSet: TDataSet);
     procedure btnBemerkungUebernehmenClick(Sender: TObject);
     procedure btnHoneytraceClick(Sender: TObject);
-    procedure CheckOneHoneytraceRow(aHoneytraceModus: THoneytraceModus);
+    procedure CheckOneHoneytraceRow(aHoneytraceActiveState: THoneytraceActive);
     procedure HoneytraceDatenerzeugen1Click(Sender: TObject);
     procedure popHoneytracePopup(Sender: TObject);
     procedure SetzeTextaus1Click(Sender: TObject);
@@ -546,7 +546,7 @@ type
     function DoCheckPA: Boolean;
     procedure DoMemTablePA;
     function MakePA_Label(aPA: Integer): string;
-    procedure CheckAllHoneytrace(aIsActive: THoneytraceActive; aHoneytraceModus: THoneytraceModus; aForce: Boolean);
+    procedure CheckAllHoneytrace(aIsActive: THoneytraceActive; aForce: Boolean);
     procedure CheckHoneytraceKunde(aKundeNr: integer; aForce: Boolean);
     procedure DoHoneytraceButton(aIsActive: THoneytraceActive);
   public
@@ -3861,15 +3861,13 @@ begin
                     cHoneytraceActiveAll,
                     Integer(THoneytraceMessage.Create(htaAktiv,
                                                       true, //force
-                                                      KuSatz.Nummer,
-                                                      fKundeEx.isHoneytrace(KuSatz.Nummer)
+                                                      KuSatz.Nummer
                                                       )),0)
   else PostMessage(Handle,
                    cHoneytraceActiveAll,
                    Integer(THoneytraceMessage.Create(htaNichtAktiv,
                                                      true, //force
-                                                     KuSatz.Nummer,
-                                                     THoneytraceModus.htmNoCreate
+                                                     KuSatz.Nummer
                                                      )),0);
 end;
 
@@ -4007,7 +4005,7 @@ begin
   PruefeProbenbezeichnungen();
 end;
 
-procedure TProbeEin.CheckAllHoneytrace(aIsActive: THoneytraceActive; aHoneytraceModus: THoneytraceModus; aForce: Boolean);
+procedure TProbeEin.CheckAllHoneytrace(aIsActive: THoneytraceActive; aForce: Boolean);
 var
   I: Integer;
 begin
@@ -4017,7 +4015,7 @@ begin
   for I := 0 to ProbenAnalysenListe.Count - 1
   do ProbenAnalysenListe.SetzeHoneytrace(fPI64,
                                          ProbenAnalysenListe[i].ULfd,
-                                         aHoneytraceModus,
+                                         aIsActive,
                                          aForce);
 
   DoHoneytraceButton(aIsActive);
@@ -4180,30 +4178,13 @@ begin
 end;
 
 procedure TProbeEin.CheckHoneytraceKunde(aKundeNr: integer; aForce: Boolean);
-var
-  mHoneytraceModus: THoneytraceModus;
 begin
-  mHoneytraceModus := fKundeEx.isHoneytrace(aKundeNr);
-
-  if(mHoneytraceModus in [THoneytraceModus.htmCreateTest, THoneytraceModus.htmCreateProduction])
-  then begin
-    SendMessage(Handle,
-                cCheckHoneytrace,
-                Integer(THoneytraceMessage.Create(THoneytraceActive.htaAktiv,
-                                                  aForce, // force
-                                                  aKundeNr,
-                                                  mHoneytraceModus)),
-                0);
-  end else
-  begin
-    SendMessage(Handle,
-                cCheckHoneytrace,
-                Integer(THoneytraceMessage.Create(THoneytraceActive.htaNichtAktiv,
-                                                  true, // force
-                                                  aKundeNr,
-                                                  THoneytraceModus.htmNoCreate)),
-                0);
-  end;
+  SendMessage(Handle,
+              cCheckHoneytrace,
+              Integer(THoneytraceMessage.Create(fKundeEx.isHoneytrace(aKundeNr),
+                                                aForce, // force
+                                                aKundeNr)),
+              0);
 end;
 
 procedure TProbeEin.Checkinput(Sender: TObject; Control: integer);
@@ -4408,20 +4389,19 @@ begin
   result := TExportParameterList(fKundenToPolleCsv.Objects[mIndex]);
 end;
 
-procedure TProbeEin.CheckOneHoneytraceRow(aHoneytraceModus: THoneytraceModus);
+procedure TProbeEin.CheckOneHoneytraceRow(aHoneytraceActiveState: THoneytraceActive);
 begin
   ProbenAnalysenListe.SetzeHoneytrace(fPI64,
                                       fAktuelleGridZeile,
-                                      aHoneytraceModus,
+                                      aHoneytraceActiveState,
                                       true //Force
                                       );
 
   // Ist in allen Zeilen das Honeytrace-Flag gesetzt?
-  if (ProbenAnalysenListe.CheckAllHoneytrace(fPI64, THoneytraceModus.htmCreateTest)
-  or  ProbenAnalysenListe.CheckAllHoneytrace(fPI64, THoneytraceModus.htmCreateProduction))
+  if ProbenAnalysenListe.CheckAllHoneytrace(fPI64, THoneytraceActive.htaAktiv)
   then DoHoneytraceButton(THoneytraceActive.htaAktiv)
   // oder ist in keiner Zeile das Honeytrace-Flag gesetzt?
-  else if ProbenAnalysenListe.CheckAllHoneytrace(fPI64, THoneytraceModus.htmNoCreate)
+  else if ProbenAnalysenListe.CheckAllHoneytrace(fPI64, THoneytraceActive.htaNichtAktiv)
   then DoHoneytraceButton(THoneytraceActive.htaNichtAktiv);
 
   ErgebnisGrid.Refresh;
@@ -6055,7 +6035,7 @@ begin
     mSuchliste := TProbenAnalysenListe.create;
     try
       if (fProbenAnalysenListe.FindAnalysePI_Ulfd(fPI64, ARow, mSuchliste)
-      and (mSuchliste.First.Honeytrace in [THoneytraceModus.htmCreateTest,THoneytraceModus.htmCreateProduction]))
+      and (mSuchliste.First.Honeytrace = THoneytraceActive.htaAktiv))
       then ErgebnisGrid.Canvas.Draw(Rect.Left, Rect.Top, fGreenFlag);
     finally
       mSuchliste.Free;
@@ -6703,7 +6683,7 @@ end;
 
 procedure TProbeEin.KeineHoneytraceDatenerzeugen1Click(Sender: TObject);
 begin
-  CheckOneHoneytraceRow(THoneytraceModus.htmNoCreate);
+  CheckOneHoneytraceRow(THoneytraceActive.htaNichtAktiv);
 end;
 
 procedure TProbeEin.Korrekturseiteanlegen1Click(Sender: TObject);
@@ -8245,7 +8225,6 @@ begin
     else ErgebnisGrid.ColWidths[cGridErgebnis_Honeytrace] := 20;
 
     CheckAllHoneytrace(mHoneytraceMessagePtr.isActive,
-                       mHoneytraceMessagePtr.HoneytraceModus,
                        mHoneytraceMessagePtr.Force);
   finally
     mHoneytraceMessagePtr.Free;
@@ -8311,7 +8290,7 @@ begin
   try
   ProbenAnalysenListe.SetzeHoneytrace(fPI64,
                                       mHoneytraceMessagePtr.Ulfd,
-                                      mHoneytraceMessagePtr.HoneytraceModus,
+                                      mHoneytraceMessagePtr.isActive,
                                       mHoneytraceMessagePtr.Force
                                       );
   finally
@@ -8327,7 +8306,6 @@ begin
   mHoneytraceMessagePtr:= THoneytraceMessage(Msg.WParam);
   try
     CheckAllHoneytrace(mHoneytraceMessagePtr.isActive,
-                       mHoneytraceMessagePtr.HoneytraceModus,
                        mHoneytraceMessagePtr.Force);
   finally
     mHoneytraceMessagePtr.Free;
@@ -13240,6 +13218,7 @@ end;
 { s.d.g. }
 
 end.
+
 
 
 

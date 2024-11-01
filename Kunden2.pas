@@ -364,25 +364,9 @@ var
 begin
   FillChar(mMessage, Sizeof(mMessage),0);
   mMessage.Msg := cCheckHoneytrace;
-  case THoneytraceModus(srcKunde.Dataset.FieldByName('Honeytrace').AsInteger) of
-    THoneytraceModus.htmCreateTest:
-      mMessage.wParam := Integer(THoneytraceMessage.Create(htaAktiv,
-                                                           true, // Force
-                                                           Data.Nummer,
-                                                           THoneytraceModus.htmCreateTest));
-
-    THoneytraceModus.htmCreateProduction:
-      mMessage.wParam := Integer(THoneytraceMessage.Create(htaAktiv,
-                                                           true, // Force
-                                                           Data.Nummer,
-                                                           THoneytraceModus.htmCreateProduction));
-    else
-      mMessage.wParam := Integer(THoneytraceMessage.Create(htaNichtAktiv,
-                                                           true, // Force
-                                                           Data.Nummer,
-                                                           THoneytraceModus.htmNoCreate));
-  end;//case
-
+  mMessage.wParam := Integer(THoneytraceMessage.Create(THoneytraceActive(srcKunde.Dataset.FieldByName('Honeytrace').AsInteger),
+                                                       true, // Force
+                                                       Data.Nummer));
   MessageAllForms(mMessage, [] (*aExcludeForms*) );
 end;
 

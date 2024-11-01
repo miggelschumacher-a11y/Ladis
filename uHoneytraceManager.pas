@@ -171,7 +171,7 @@ begin
     if not aProbenAnalysenListe.FindAnalysePI_Ulfd(aPI,aULfd,mSuchListe)
     then exit;
 
-    if (mSuchListe.First.Honeytrace in [htmCreateTest, htmCreateProduction])
+    if (mSuchListe.First.Honeytrace = htaAktiv)
     and (aHoneytraceExportParameterList.Count > 0) then
     begin
       TExportHoneytrace.StaticDoExport(aHoneytraceExportParameterList,

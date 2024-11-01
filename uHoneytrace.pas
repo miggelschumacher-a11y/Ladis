@@ -23,9 +23,8 @@ type
     fUlfd: Integer;
     fJsonData: string;
     fJsonDateiname: string;
-    fHoneytraceModus: THoneytraceModus;
   public
-    constructor Create(aIsActive: THoneytraceActive; aForce: Boolean; aKundeNr: integer; aHoneytraceModus: THoneytraceModus); reintroduce;
+    constructor Create(aIsActive: THoneytraceActive; aForce: Boolean; aKundeNr: integer); reintroduce;
     constructor CreateSimple;
     property Force: Boolean read fForce write fForce;
     property isActive: THoneytraceActive read fisActive write fisActive;
@@ -34,7 +33,6 @@ type
     property Ulfd: Integer read fUlfd write fUlfd;
     property JsonData: string read fJsonData write fJsonData;
     property JsonDateiname: string read fJsonDateiname write fJsonDateiname;
-    property HoneytraceModus: THoneytraceModus read fHoneytraceModus write fHoneytraceModus;
   end;
 
 
@@ -43,12 +41,11 @@ implementation
 {
 ********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** THoneytraceMessage **********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
-constructor THoneytraceMessage.Create(aIsActive: THoneytraceActive; aForce: Boolean; aKundeNr: integer; aHoneytraceModus: THoneytraceModus);
+constructor THoneytraceMessage.Create(aIsActive: THoneytraceActive; aForce: Boolean; aKundeNr: integer);
 begin
   isActive := aIsActive;
   Force := aForce;
   KundeNr := aKundeNr;
-  fHoneytraceModus := aHoneytraceModus;
 end;
 
 constructor THoneytraceMessage.CreateSimple;
