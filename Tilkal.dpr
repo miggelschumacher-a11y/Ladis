@@ -7,7 +7,7 @@ program Tilkal;
 uses
   System.SysUtils,
   dDB,
-  dTilkal in 'Tilkal\dTilkal.pas' {TilkatData: TDataModule};
+  dTilkal in 'Tilkal\dTilkal.pas' {TilkalData: TDataModule};
 
 var
   mTilkalData: TTilkalData;

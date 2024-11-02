@@ -1,4 +1,4 @@
-object TilkatData: TTilkatData
+object TilkalData: TTilkalData
   OldCreateOrder = False
   OnCreate = DataModuleCreate
   OnDestroy = DataModuleDestroy

@@ -10,7 +10,7 @@ uses
 type
   TSaveResponseData = reference to procedure(const aJSON: string);
 
-  TTilkatData = class(TDataModule)
+  TTilkalData = class(TDataModule)
       AuthHTTP: TIdHTTP;
       AuthIdSSLIOHandler: TIdSSLIOHandlerSocketOpenSSL;
       Base64PdfHTTP: TIdHTTP;
@@ -59,7 +59,7 @@ uses
 {
 ************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************* TTilkatData **************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
-procedure TTilkatData.DataModuleCreate(Sender: TObject);
+procedure TTilkalData.DataModuleCreate(Sender: TObject);
 begin
   fProbeData := TProbeData.Create(nil);
   fProtokoll:= TProtokoll.Create(ExtractFilePath(ParamStr(0)) +'Tilkal-Versand-Protokolle' //Ordner
@@ -74,13 +74,13 @@ begin
                                  ,'Fehler bei Prüfen auf "Tilkal-Versand"');
 end;
 
-procedure TTilkatData.DataModuleDestroy(Sender: TObject);
+procedure TTilkalData.DataModuleDestroy(Sender: TObject);
 begin
   FreeAndNil(fProbeData);
   FreeAndNil(fProtokoll);
 end;
 
-procedure TTilkatData.GetAuthorization(aIsTest: Boolean; aAuthorization: TStrings);
+procedure TTilkalData.GetAuthorization(aIsTest: Boolean; aAuthorization: TStrings);
 var
   s: string;
   mRequestBody: TStringlist;
@@ -128,7 +128,7 @@ begin
   end;
 end;
 
-function TTilkatData.GetAuthURL(aIsTest: Boolean): string;
+function TTilkalData.GetAuthURL(aIsTest: Boolean): string;
 begin
   if aIsTest
   then result := 'https://tilkal-intertek-test.auth.eu-central-1.amazoncognito.com/oauth2/token'
@@ -137,21 +137,21 @@ begin
 //  else raise ELadisException.Create('TTilkatData.GetURL'+#13+#10+'Keine URL für Produktion vorhanden!');
 end;
 
-function TTilkatData.GetClientID(aIsTest: Boolean): string;
+function TTilkalData.GetClientID(aIsTest: Boolean): string;
 begin
   if aIsTest
   then result := '403uiok67vq318am9kcpsonftp'
   else raise ELadisException.Create('TTilkatData.GetClientID'+#13+#10+'Keine ClientID für Produktion vorhanden!');
 end;
 
-function TTilkatData.GetPassword(aIsTest: Boolean): string;
+function TTilkalData.GetPassword(aIsTest: Boolean): string;
 begin
   if aIsTest
   then result := 'fblgd91qui10afigvleaithlq7bb28djtrpr1pltfci82uptpj9'
   else raise ELadisException.Create('TTilkatData.GetPassword'+#13+#10+'Keine Password für Produktion vorhanden!');
 end;
 
-function TTilkatData.GetScope(aIsTest: Boolean): string;
+function TTilkalData.GetScope(aIsTest: Boolean): string;
 begin
   if aIsTest
   then result := 'intertek-test/user'
@@ -161,7 +161,7 @@ end;
 {{
 Das Bearer-Token bei Tilkal funktioniert nur ohne Zeilenumbrüche.
 }
-function TTilkatData.PrepToken(aData: TBytes): string;
+function TTilkalData.PrepToken(aData: TBytes): string;
 var
   i: Integer;
   mBase64: TStringlist;
@@ -180,7 +180,7 @@ begin
   end;
 end;
 
-procedure TTilkatData.SendBase64PDF(const aToken, aPDF: string; aResponse: TStrings);
+procedure TTilkalData.SendBase64PDF(const aToken, aPDF: string; aResponse: TStrings);
 var
   mRequestBodyStream: TStringStream;
   s: string;
@@ -218,7 +218,7 @@ begin
   end;
 end;
 
-procedure TTilkatData.SendJSON(const aToken, aJson: string; aResponse: TStrings);
+procedure TTilkalData.SendJSON(const aToken, aJson: string; aResponse: TStrings);
 var
   mRequestBodyStream: TStringStream;
   s: string;
@@ -256,7 +256,7 @@ begin
   end;
 end;
 
-procedure TTilkatData.SendToTilkal;
+procedure TTilkalData.SendToTilkal;
 var
   mAuthorization,
   mTilkalReponsePDF,
@@ -316,7 +316,6 @@ begin
                                                  mTilkalReponseJSON.Values[cHash]
                                                 );
 
-
             Protokoll.AddProtokollEintrag(Format('Datei "%s" ist versendet',[ProbeData.qrHoneytrace.FieldByName('PB_PDF_NAME').AsString]));
           finally
             ProbeData.qrHoneytrace.Next;
@@ -338,7 +337,7 @@ begin
   end;
 end;
 
-procedure TTilkatData.SetResponseDataInJson(const aTilkalID, aTilkalHash: string);
+procedure TTilkalData.SetResponseDataInJson(const aTilkalID, aTilkalHash: string);
 var
   mJson: TStringlist;
   mDatei: string;
@@ -378,7 +377,7 @@ begin
   end;
 end;
 
-procedure TTilkatData.SetResponseDataInJsonPrim(const aTilkalID, aTilkalHash, aPDF_Name, aJson: string; aSaveResponseData: TSaveResponseData);
+procedure TTilkalData.SetResponseDataInJsonPrim(const aTilkalID, aTilkalHash, aPDF_Name, aJson: string; aSaveResponseData: TSaveResponseData);
 var
   s: string;
 begin
@@ -389,63 +388,9 @@ begin
   aSaveResponseData(s);
 end;
 
+{%CLASSGROUP 'System.Classes.TPersistent'}
+
+{$R *.dfm}
+
 end.
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 

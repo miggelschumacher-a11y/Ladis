@@ -85,7 +85,8 @@
 				<MainSource>MainSource</MainSource>
 			</DelphiCompile>
 			<DCCReference Include="Tilkal\dTilkal.pas">
-				<Form>TilkatData</Form>
+				<Form>TilkalData</Form>
+				<FormType>dfm</FormType>
 				<DesignClass>TDataModule</DesignClass>
 			</DCCReference>
 			<BuildConfiguration Include="Release">
