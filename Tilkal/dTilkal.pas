@@ -20,6 +20,31 @@ type
     procedure DataModuleCreate(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
   private
+    type
+      TTilkalVersand = class(TObject)
+      private
+        fDB_ID: Integer;
+        fTilkalHash: string;
+        fTilkalID: string;
+        fPDF_Name: string;
+      public
+        property DB_ID: Integer read fDB_ID write fDB_ID;
+        property TilkalHash: string read fTilkalHash write fTilkalHash;
+        property TilkalID: string read fTilkalID write fTilkalID;
+        property PDF_Name: string read fPDF_Name write fPDF_Name;
+      end;
+
+      TTilkalVersandList = class(TBasisList<TTilkalVersand>)
+      public
+        type
+          TSortPDF_Name = class(TComparer<TTilkalVersand>)
+            function Compare(const aTilkalVersand1, aTilkalVersand2: TTilkalVersand): Integer; override;
+          end;
+
+        function FindPDF_Name(const aPDF_Name: string; aFindList: TTilkalVersandList; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean; overload;
+      end;
+
+  private
     const
       cAccessToken = 'access_token';
       cExpiresIn = 'expires_in';
@@ -29,6 +54,7 @@ type
     var
       fProbeData: TProbeData;
       fProtokoll: TProtokoll;
+      fTilkalVersandList: TTilkalData.TTilkalVersandList;
     function GetClientID(aIsTest: Boolean): string;
     function GetPassword(aIsTest: Boolean): string;
     function GetScope(aIsTest: Boolean): string;
@@ -46,6 +72,7 @@ type
     function PrepToken(aData: TBytes): string;
     property ProbeData: TProbeData read fProbeData write fProbeData;
     property Protokoll: TProtokoll read fProtokoll write fProtokoll;
+    property TilkalVersandList: TTilkalData.TTilkalVersandList read fTilkalVersandList write fTilkalVersandList;
   end;
 
 
@@ -55,12 +82,17 @@ uses
   uException, uHoneytrace, uBase64, IdAuthentication, uEmail, uDatei,
   IdGlobalProtocols,IdHeaderList, JclStrings, uLkJSON, dKonfig;
 
+{%CLASSGROUP 'System.Classes.TPersistent'}
+
+{$R *.dfm}
+
 
 {
-************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************* TTilkatData **************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
+************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************* TTilkalData **************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
 procedure TTilkalData.DataModuleCreate(Sender: TObject);
 begin
+  fTilkalVersandList := TTilkalVersandList.Create;
   fProbeData := TProbeData.Create(nil);
   fProtokoll:= TProtokoll.Create(ExtractFilePath(ParamStr(0)) +'Tilkal-Versand-Protokolle' //Ordner
                                  ,'Tilkal-Versand' // Dateiname,
@@ -76,6 +108,7 @@ end;
 
 procedure TTilkalData.DataModuleDestroy(Sender: TObject);
 begin
+  fTilkalVersandList.Free;
   FreeAndNil(fProbeData);
   FreeAndNil(fProtokoll);
 end;
@@ -259,22 +292,25 @@ end;
 procedure TTilkalData.SendToTilkal;
 var
   mAuthorization,
-  mTilkalReponsePDF,
-  mTilkalReponseJSON: TStringlist;
+  mTilkalReponse: TStringlist;
   mIsTest: Boolean;
   I: Integer;
   mKonfigData: TKonfigData;
-  mPDF_Names: TStringlist;
+  mTilkalVersand: TTilkalVersand;
+  mSuchList: TTilkalVersandList;
+  mSorter: TTilkalVersandList.TSortPDF_Name;
 begin
+  TilkalVersandList.Clear;
+  mSuchList := TTilkalVersandList.Create();
   mKonfigData:= TKonfigData.Create(nil);
   mAuthorization:= TStringlist.Create;
-  mTilkalReponsePDF:= TStringlist.Create;
-  mTilkalReponseJSON:= TStringlist.Create;
-  mPDF_Names:= TStringlist.Create;
+  mTilkalReponse:= TStringlist.Create;
+  mSorter := TTilkalVersandList.TSortPDF_Name.Create;
   try
     if not ProbeData.LadeHoneytraceForTilkal
     then exit;
 
+    TilkalVersandList.Sort(mSorter);
     Protokoll.ProtokollStart();
     try
       try
@@ -289,34 +325,47 @@ begin
         do begin
           try
             // Da jede PDF-Datei nur einmal hochgeladen wird, prüfen, ob sie schon in mPDF_Names ist.
-            if(mPDF_Names.IndexOf(ProbeData.qrHoneytrace.FieldByName('PB_PDF_NAME').AsString) < 0)
-            then begin
-              // Die PDF-Datei ist schon in der Versand-Liste.
-              mPDF_Names.Add(ProbeData.qrHoneytrace.FieldByName('PB_PDF_NAME').AsString);
+            mSuchList.Clear;
+            if(TilkalVersandList.FindPDF_Name(ProbeData.qrHoneytrace.FieldByName('PB_PDF_NAME').AsString,
+                                              mSuchList,
+                                              true //sorted
+                                               ))
+            // Die PDF-Datei ist schon in der Versand-Liste.
+            then mTilkalVersand:= mSuchList.First
+            else begin
+              // Die PDF-Datei ist noch nicht in der Versand-Liste.
               // Versand durchführen.
               Protokoll.AddProtokollEintrag(Format('Datei "%s" wird vorbereitet',[ProbeData.qrHoneytrace.FieldByName('PB_PDF_NAME').AsString]));
               mIsTest := (THoneytraceModus(mKonfigData.qrKonfig.FieldByName('Honeytrace').AsInteger) = htmCreateTest);
               GetAuthorization(mIsTest,mAuthorization);
               SendBase64PDF(mAuthorization.Values[cAccessToken],
                             PrepToken(ProbeData.qrHoneytrace.FieldByName('PB_PDF').AsBytes),
-                            mTilkalReponsePDF);
-            end;//if
+                            mTilkalReponse);
+              mTilkalVersand:= TTilkalVersand.Create;
+              mTilkalVersand.PDF_Name := ProbeData.qrHoneytrace.FieldByName('PB_PDF_NAME').AsString;
+              mTilkalVersand.DB_ID := ProbeData.qrHoneytrace.FieldByName('ID').AsInteger;
+              mTilkalVersand.TilkalID := mTilkalReponse.Values[cID];
+              mTilkalVersand.TilkalHash := mTilkalReponse.Values[cHash];
+              TilkalVersandList.Add(mTilkalVersand);
+              TilkalVersandList.Sort(mSorter);
+              Protokoll.AddProtokollEintrag(Format('Datei "%s" ist versendet',[ProbeData.qrHoneytrace.FieldByName('PB_PDF_NAME').AsString]));
+            end;
             // JSON an Tilkal-Server senden
             // Wert des Tilkal-Versand-Objekts in die JSON-Datei eintragen
-            SetResponseDataInJson(mTilkalReponsePDF.Values[cID],
-                                  mTilkalReponsePDF.Values[cHash]);
+            SetResponseDataInJson(mTilkalVersand.TilkalID,
+                                  mTilkalVersand.TilkalHash);
 
+            Protokoll.AddProtokollEintrag(Format('Datei "%s" wird vorbereitet',[ProbeData.qrHoneytrace.FieldByName('JsonName').AsString]));
             GetAuthorization(mIsTest,mAuthorization);
             SendJSON(mAuthorization.Values[cAccessToken],
                      PrepToken(ProbeData.qrHoneytrace.FieldByName('PB_JSON').AsBytes),
-                     mTilkalReponseJSON);
+                     mTilkalReponse);
 
             ProbeData.U_HoneytraceResponseFields(ProbeData.qrHoneytrace.FieldByName('ID').AsInteger,
-                                                 mTilkalReponseJSON.Values[cID],
-                                                 mTilkalReponseJSON.Values[cHash]
+                                                 mTilkalReponse.Values[cID],
+                                                 mTilkalReponse.Values[cHash]
                                                 );
-
-            Protokoll.AddProtokollEintrag(Format('Datei "%s" ist versendet',[ProbeData.qrHoneytrace.FieldByName('PB_PDF_NAME').AsString]));
+             Protokoll.AddProtokollEintrag(Format('Datei "%s" ist versendet',[ProbeData.qrHoneytrace.FieldByName('JsonName').AsString]));
           finally
             ProbeData.qrHoneytrace.Next;
           end;
@@ -329,11 +378,10 @@ begin
       Protokoll.ProtokollEnde();
     end;
   finally
-    mPDF_Names.Free;
+    mSorter.Free;
+    mSuchList.Free;
     mKonfigData.Free;
     mAuthorization.Free;
-    mTilkalReponsePDF.Free;
-    mTilkalReponseJSON.Free;
   end;
 end;
 
@@ -388,9 +436,40 @@ begin
   aSaveResponseData(s);
 end;
 
-{%CLASSGROUP 'System.Classes.TPersistent'}
+{
+**************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TTilkalData.TTilkalVersandList ****************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
+}
+function TTilkalData.TTilkalVersandList.FindPDF_Name(const aPDF_Name: string; aFindList: TTilkalVersandList; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
+var
+  mTilkalVersand: TTilkalVersand;
+begin
+  mTilkalVersand:= TTilkalVersand.Create;
+  try
+    mTilkalVersand.PDF_Name := aPDF_Name;
+    result := Find(mTilkalVersand,
+                   aFindList,
+                   TSortPDF_Name.Create,
+                   false,
+                   aStartIndex);
+  finally
+    mTilkalVersand.Free;
+  end;
+end;
 
-{$R *.dfm}
+{
+********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************* TTilkalData.TTilkalVersandList.TSortPDF_Name *********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
+}
+function TTilkalData.TTilkalVersandList.TSortPDF_Name.Compare(const aTilkalVersand1, aTilkalVersand2: TTilkalVersand): Integer;
+begin
+  result := CompareStr(aTilkalVersand1.PDF_Name,aTilkalVersand2.PDF_Name);
+end;
 
 end.
+
+
+
+
+
+
+
 
