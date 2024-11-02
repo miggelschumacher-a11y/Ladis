@@ -32,8 +32,8 @@ object TilkatData: TTilkatData
     Left = 120
     Top = 104
   end
-  object JsonPdfHTTP: TIdHTTP
-    IOHandler = JsonPfdIdSSLIOHandler
+  object Base64PdfHTTP: TIdHTTP
+    IOHandler = Base64PfdIdSSLIOHandler
     AllowCookies = True
     ProxyParams.BasicAuthentication = False
     ProxyParams.ProxyPort = 0
@@ -50,7 +50,7 @@ object TilkatData: TTilkatData
     Left = 312
     Top = 40
   end
-  object JsonPfdIdSSLIOHandler: TIdSSLIOHandlerSocketOpenSSL
+  object Base64PfdIdSSLIOHandler: TIdSSLIOHandlerSocketOpenSSL
     MaxLineAction = maException
     Port = 0
     DefaultPort = 0
@@ -59,5 +59,33 @@ object TilkatData: TTilkatData
     SSLOptions.VerifyDepth = 0
     Left = 312
     Top = 104
+  end
+  object JsonHTTP: TIdHTTP
+    IOHandler = JsonIdSSLIOHandler
+    AllowCookies = True
+    ProxyParams.BasicAuthentication = False
+    ProxyParams.ProxyPort = 0
+    Request.ContentLength = -1
+    Request.ContentRangeEnd = -1
+    Request.ContentRangeStart = -1
+    Request.ContentRangeInstanceLength = -1
+    Request.Accept = 'text/html, */*'
+    Request.BasicAuthentication = False
+    Request.UserAgent = 'Mozilla/3.0 (compatible; Indy Library)'
+    Request.Ranges.Units = 'bytes'
+    Request.Ranges = <>
+    HTTPOptions = [hoForceEncodeParams]
+    Left = 480
+    Top = 48
+  end
+  object JsonIdSSLIOHandler: TIdSSLIOHandlerSocketOpenSSL
+    MaxLineAction = maException
+    Port = 0
+    DefaultPort = 0
+    SSLOptions.Mode = sslmBoth
+    SSLOptions.VerifyMode = []
+    SSLOptions.VerifyDepth = 0
+    Left = 480
+    Top = 105
   end
 end

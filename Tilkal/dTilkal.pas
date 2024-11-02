@@ -10,34 +10,13 @@ uses
 type
   TSaveResponseData = reference to procedure(const aJSON: string);
 
-  TTilkalVersand = class(TObject)
-  private
-    fDB_ID: Integer;
-    fTilkalHash: string;
-    fTilkalID: string;
-    fPDF_Name: string;
-  public
-    property DB_ID: Integer read fDB_ID write fDB_ID;
-    property TilkalHash: string read fTilkalHash write fTilkalHash;
-    property TilkalID: string read fTilkalID write fTilkalID;
-    property PDF_Name: string read fPDF_Name write fPDF_Name;
-  end;
-
-  TTilkalVersandList = class(TBasisList<TTilkalVersand>)
-  public
-    type
-      TSortPDF_Name = class(TComparer<TTilkalVersand>)
-        function Compare(const aTilkalVersand1, aTilkalVersand2: TTilkalVersand): Integer; override;
-      end;
-
-    function FindPDF_Name(const aPDF_Name: string; aFindList: TTilkalVersandList; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean; overload;
-  end;
-
   TTilkatData = class(TDataModule)
       AuthHTTP: TIdHTTP;
       AuthIdSSLIOHandler: TIdSSLIOHandlerSocketOpenSSL;
-      JsonPdfHTTP: TIdHTTP;
-      JsonPfdIdSSLIOHandler: TIdSSLIOHandlerSocketOpenSSL;
+      Base64PdfHTTP: TIdHTTP;
+      Base64PfdIdSSLIOHandler: TIdSSLIOHandlerSocketOpenSSL;
+      JsonHTTP: TIdHTTP;
+      JsonIdSSLIOHandler: TIdSSLIOHandlerSocketOpenSSL;
     procedure DataModuleCreate(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
   private
@@ -50,7 +29,6 @@ type
     var
       fProbeData: TProbeData;
       fProtokoll: TProtokoll;
-      fTilkalVersandList: TTilkalVersandList;
     function GetClientID(aIsTest: Boolean): string;
     function GetPassword(aIsTest: Boolean): string;
     function GetScope(aIsTest: Boolean): string;
@@ -58,12 +36,16 @@ type
   public
     procedure SendToTilkal;
     procedure GetAuthorization(aIsTest: Boolean; aAuthorization: TStrings);
-    procedure SendJsonPDF(aIsTest: Boolean; const aToken, aPDF: string; aResponse: TStrings);
+    procedure SendBase64PDF(const aToken, aPDF: string; aResponse: TStrings);
+    procedure SendJSON(const aToken, aJson: string; aResponse: TStrings);
     procedure SetResponseDataInJson(const aTilkalID, aTilkalHash: string);
     procedure SetResponseDataInJsonPrim(const aTilkalID, aTilkalHash, aPDF_Name, aJson: string; aSaveResponseData: TSaveResponseData);
+    {{
+    Das Bearer-Token bei Tilkal funktioniert nur ohne Zeilenumbrüche.
+    }
+    function PrepToken(aData: TBytes): string;
     property ProbeData: TProbeData read fProbeData write fProbeData;
     property Protokoll: TProtokoll read fProtokoll write fProtokoll;
-    property TilkalVersandList: TTilkalVersandList read fTilkalVersandList write fTilkalVersandList;
   end;
 
 
@@ -79,7 +61,6 @@ uses
 }
 procedure TTilkatData.DataModuleCreate(Sender: TObject);
 begin
-  fTilkalVersandList := TTilkalVersandList.Create;
   fProbeData := TProbeData.Create(nil);
   fProtokoll:= TProtokoll.Create(ExtractFilePath(ParamStr(0)) +'Tilkal-Versand-Protokolle' //Ordner
                                  ,'Tilkal-Versand' // Dateiname,
@@ -95,7 +76,6 @@ end;
 
 procedure TTilkatData.DataModuleDestroy(Sender: TObject);
 begin
-  fTilkalVersandList.Free;
   FreeAndNil(fProbeData);
   FreeAndNil(fProtokoll);
 end;
@@ -178,7 +158,29 @@ begin
   else result := 'intertek-n0001/user';
 end;
 
-procedure TTilkatData.SendJsonPDF(aIsTest: Boolean; const aToken, aPDF: string; aResponse: TStrings);
+{{
+Das Bearer-Token bei Tilkal funktioniert nur ohne Zeilenumbrüche.
+}
+function TTilkatData.PrepToken(aData: TBytes): string;
+var
+  i: Integer;
+  mBase64: TStringlist;
+begin
+  result := '';
+  mBase64:= TStringlist.Create;
+  try
+    mBase64.Text := TRTLBase64.Encode(aData);
+
+    for I := 0 to mBase64.Count - 1
+    do result := result + mBase64[i];
+
+    result := StrRemoveChars(result,[#13,#10]);
+  finally
+    mBase64.Free;
+  end;
+end;
+
+procedure TTilkatData.SendBase64PDF(const aToken, aPDF: string; aResponse: TStrings);
 var
   mRequestBodyStream: TStringStream;
   s: string;
@@ -189,14 +191,14 @@ begin
   mRequestBodyStream:= TStringStream.Create;
   try
     try
-      JsonPdfHTTP.Request.Clear;
-      JsonPdfHTTP.HandleRedirects := true;
-      JsonPdfHTTP.Request.BasicAuthentication := false;
-      JsonPdfHTTP.Request.ContentType := 'application/json';
-      JsonPdfHTTP.Request.CustomHeaders.FoldLines := false;
-      JsonPdfHTTP.Request.CustomHeaders.Values['Authorization'] := 'Bearer ' + aToken;
+      Base64PdfHTTP.Request.Clear;
+      Base64PdfHTTP.HandleRedirects := true;
+      Base64PdfHTTP.Request.BasicAuthentication := false;
+      Base64PdfHTTP.Request.ContentType := 'application/json';
+      Base64PdfHTTP.Request.CustomHeaders.FoldLines := false;
+      Base64PdfHTTP.Request.CustomHeaders.Values['Authorization'] := 'Bearer ' + aToken;
       mRequestBodyStream.WriteString(Format('{ "document": "%s", "contentType": "application/pdf"}',[aPDF]));
-      s := JsonPdfHTTP.Post('https://intertek.test.tilkal.net/api/documents', mRequestBodyStream);
+      s := Base64PdfHTTP.Post('https://intertek.test.tilkal.net/api/documents', mRequestBodyStream);
       mDocumentBase:= TlkJSON.ParseText(s);
       try
         mDocument := TlkJSONobject(mDocumentBase.Child[0]);
@@ -216,24 +218,59 @@ begin
   end;
 end;
 
+procedure TTilkatData.SendJSON(const aToken, aJson: string; aResponse: TStrings);
+var
+  mRequestBodyStream: TStringStream;
+  s: string;
+  mDocumentBase: TlkJSONbase;
+  mDocument,mFeld: TlkJSONobject;
+begin
+  aResponse.Clear;
+  mRequestBodyStream:= TStringStream.Create;
+  try
+    try
+        JsonHTTP.Request.Clear;
+        JsonHTTP.HandleRedirects := true;
+        JsonHTTP.Request.BasicAuthentication := false;
+        JsonHTTP.Request.ContentType := 'application/json';
+        JsonHTTP.Request.CustomHeaders.FoldLines := false;
+        JsonHTTP.Request.CustomHeaders.Values['Authorization'] := 'Bearer ' + aToken;
+        mRequestBodyStream.WriteString(Format('{ "document": "%s", "contentType": "application/pdf"}',[aJson]));
+        s := JsonHTTP.Post('https://intertek.test.tilkal.net/api/documents', mRequestBodyStream);
+        mDocumentBase:= TlkJSON.ParseText(s);
+        try
+          mDocument := TlkJSONobject(mDocumentBase.Child[0]);
+          mFeld := TlkJSONobject(mDocumentBase.Field[cID]);
+          aResponse.Values[cID] := mFeld.Value;
+          mFeld := TlkJSONobject(mDocumentBase.Field[cHash]);
+          aResponse.Values[cHash] := mFeld.Value;
+        finally
+          mDocumentBase.Free;
+        end;
+    except
+      on E:EIdHTTPProtocolException
+      do raise ELadisException.Create(E.Message);
+    end;
+  finally
+    mRequestBodyStream.Free;
+  end;
+end;
+
 procedure TTilkatData.SendToTilkal;
 var
   mAuthorization,
-  mPDFasBase64: TStringlist;
-  mReponseSendPDF: TStringlist;
-  mBearerToken: string;
+  mTilkalReponsePDF,
+  mTilkalReponseJSON: TStringlist;
   mIsTest: Boolean;
   I: Integer;
   mKonfigData: TKonfigData;
-  mTilkalVersandFindList: TTilkalVersandList;
-  mTilkalVersand: TTilkalVersand;
+  mPDF_Names: TStringlist;
 begin
-  mTilkalVersandFindList:= TTilkalVersandList.Create;
-  TilkalVersandList.Clear;
   mKonfigData:= TKonfigData.Create(nil);
   mAuthorization:= TStringlist.Create;
-  mReponseSendPDF:= TStringlist.Create;
-  mPDFasBase64:= TStringlist.Create;
+  mTilkalReponsePDF:= TStringlist.Create;
+  mTilkalReponseJSON:= TStringlist.Create;
+  mPDF_Names:= TStringlist.Create;
   try
     if not ProbeData.LadeHoneytraceForTilkal
     then exit;
@@ -251,63 +288,40 @@ begin
         while not ProbeData.qrHoneytrace.Eof
         do begin
           try
-            // Tilkal-Versand-Objekt immer erzeugen.
-            mTilkalVersand:= TTilkalVersand.Create;
-            mTilkalVersand.PDF_Name := ProbeData.qrHoneytrace.FieldByName('PB_PDF_NAME').AsString;
-            mTilkalVersand.DB_ID := ProbeData.qrHoneytrace.FieldByName('ID').AsInteger;
-            // Da jede PDF-Datei nur einmal hochgeladen wird, prüfen, ob sie schon in der Versand-Liste ist.
-            mTilkalVersandFindList.Clear;
-            if TilkalVersandList.FindPDF_Name(ProbeData.qrHoneytrace.FieldByName('PB_PDF_NAME').AsString,
-                                              mTilkalVersandFindList)
+            // Da jede PDF-Datei nur einmal hochgeladen wird, prüfen, ob sie schon in mPDF_Names ist.
+            if(mPDF_Names.IndexOf(ProbeData.qrHoneytrace.FieldByName('PB_PDF_NAME').AsString) < 0)
             then begin
               // Die PDF-Datei ist schon in der Versand-Liste.
-              //  Alle Tilkal-Versand-Objekte mit dem gleichen PDF-Namen erhalten die gleiche TilkalID und den gleichen TilkalHash.
-              mTilkalVersand.TilkalID:= mTilkalVersandFindList.First.TilkalID;
-              mTilkalVersand.TilkalHash := mTilkalVersandFindList.First.TilkalHash;
-              // Den Versand überspringen, in der Finally-Anweisung das Tilkal-Versand-Objekt
-              // in die Liste aufnehmen und zum nächsten Datensatz gehen.
-              continue;
+              mPDF_Names.Add(ProbeData.qrHoneytrace.FieldByName('PB_PDF_NAME').AsString);
+              // Versand durchführen.
+              Protokoll.AddProtokollEintrag(Format('Datei "%s" wird vorbereitet',[ProbeData.qrHoneytrace.FieldByName('PB_PDF_NAME').AsString]));
+              mIsTest := (THoneytraceModus(mKonfigData.qrKonfig.FieldByName('Honeytrace').AsInteger) = htmCreateTest);
+              GetAuthorization(mIsTest,mAuthorization);
+              SendBase64PDF(mAuthorization.Values[cAccessToken],
+                            PrepToken(ProbeData.qrHoneytrace.FieldByName('PB_PDF').AsBytes),
+                            mTilkalReponsePDF);
             end;//if
+            // JSON an Tilkal-Server senden
+            // Wert des Tilkal-Versand-Objekts in die JSON-Datei eintragen
+            SetResponseDataInJson(mTilkalReponsePDF.Values[cID],
+                                  mTilkalReponsePDF.Values[cHash]);
 
-            // Versand durchführen.
-            Protokoll.AddProtokollEintrag(Format('Datei "%s" wird vorbereitet',[ProbeData.qrHoneytrace.FieldByName('PB_PDF_NAME').AsString]));
-            mIsTest := (THoneytraceModus(mKonfigData.qrKonfig.FieldByName('Honeytrace').AsInteger) = htmCreateTest);
             GetAuthorization(mIsTest,mAuthorization);
-            mPDFasBase64.Text := TRTLBase64.Encode(ProbeData.qrHoneytrace.FieldByName('PB_PDF').AsBytes);
-            // Das Bearer-Token bei Tilkal funktioniert nur ohne Zeilenumbrüche.
-            mBearerToken  := '';
-            for I := 0 to mPDFasBase64.Count - 1
-            do mBearerToken := mBearerToken + mPDFasBase64[i];
+            SendJSON(mAuthorization.Values[cAccessToken],
+                     PrepToken(ProbeData.qrHoneytrace.FieldByName('PB_JSON').AsBytes),
+                     mTilkalReponseJSON);
 
-            mBearerToken := StrRemoveChars(mBearerToken,[#13,#10]);
+            ProbeData.U_HoneytraceResponseFields(ProbeData.qrHoneytrace.FieldByName('ID').AsInteger,
+                                                 mTilkalReponseJSON.Values[cID],
+                                                 mTilkalReponseJSON.Values[cHash]
+                                                );
 
-            SendJsonPDF(mIsTest,
-                        mAuthorization.Values[cAccessToken],
-                        mBearerToken,
-                        mReponseSendPDF);
 
-            mTilkalVersand.TilkalID:= mReponseSendPDF.Values[cID];
-            mTilkalVersand.TilkalHash := mReponseSendPDF.Values[cHash];
             Protokoll.AddProtokollEintrag(Format('Datei "%s" ist versendet',[ProbeData.qrHoneytrace.FieldByName('PB_PDF_NAME').AsString]));
           finally
-            TilkalVersandList.Add(mTilkalVersand);
             ProbeData.qrHoneytrace.Next;
           end;
         end;//while
-
-        for I := 0 to TilkalVersandList.Count - 1
-        do begin
-          ProbeData.qrHoneytrace.Locate('ID',TilkalVersandList[i].DB_ID,[]);
-          // Wert des Tilkal-Versand-Objekts in die Datenbank eintragen
-          ProbeData.U_HoneytraceResponseFields(TilkalVersandList[i].DB_ID,
-                                               TilkalVersandList[i].TilkalID,
-                                               TilkalVersandList[i].TilkalHash
-                                               );
-
-          // Wert des Tilkal-Versand-Objekts in die JSON-Datei eintragen
-          SetResponseDataInJson(TilkalVersandList[i].TilkalID,
-                                TilkalVersandList[i].TilkalHash);
-        end;//for
       except
         on E:Exception
         do Protokoll.AddProtokollEintrag(E.Message);
@@ -316,11 +330,11 @@ begin
       Protokoll.ProtokollEnde();
     end;
   finally
-    mTilkalVersandFindList.Free;
+    mPDF_Names.Free;
     mKonfigData.Free;
-    mPDFasBase64.Free;
     mAuthorization.Free;
-    mReponseSendPDF.Free;
+    mTilkalReponsePDF.Free;
+    mTilkalReponseJSON.Free;
   end;
 end;
 
@@ -375,47 +389,18 @@ begin
   aSaveResponseData(s);
 end;
 
-// https://tilkal-intertek-test.auth.eu-central-1.amazoncognito.com/oauth2/token
-
-{%CLASSGROUP 'System.Classes.TPersistent'}
-
-{$R *.dfm}
-
-{ TTilkalSync }
-
-{ TTilkalVersandList.TSortPDF_Name }
-
-{ TTilkalVersandList }
-
-{
-********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TTilkalVersandList **********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
-}
-function TTilkalVersandList.FindPDF_Name(const aPDF_Name: string; aFindList: TTilkalVersandList; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
-var
-  mTilkalVersand: TTilkalVersand;
-begin
-  mTilkalVersand:= TTilkalVersand.Create;
-  try
-    mTilkalVersand.PDF_Name := aPDF_Name;
-    result := Find(mTilkalVersand,
-                   aFindList,
-                   TSortPDF_Name.Create,
-                   false,
-                   aStartIndex);
-  finally
-    mTilkalVersand.Free;
-  end;
-end;
-
-{
-*************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TTilkalVersandList.TSortPDF_Name ***************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
-}
-function TTilkalVersandList.TSortPDF_Name.Compare(const aTilkalVersand1, aTilkalVersand2: TTilkalVersand): Integer;
-begin
-  result := CompareStr(aTilkalVersand1.PDF_Name,aTilkalVersand2.PDF_Name);
-end;
-
 end.
+
+
+
+
+
+
+
+
+
+
+
 
 
 

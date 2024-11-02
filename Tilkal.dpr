@@ -10,17 +10,15 @@ uses
   dTilkal in 'Tilkal\dTilkal.pas' {TilkatData: TDataModule};
 
 var
-  mTilkatData: TTilkatData;
+  mTilkalData: TTilkalData;
 begin
   try
     DataDB := TDataDB.Create(nil);
-    mTilkatData:= TTilkatData.Create(nil);
+    mTilkalData:= TTilkalData.Create(nil);
     try
-      mTilkatData.SendToTilkal();
-        //mTilkatData.SendPDF();
-        //mTilkatData.Post;
+      mTilkalData.SendToTilkal();
     finally
-      mTilkatData.Free;
+      mTilkalData.Free;
       DataDB.Free;
     end;
   except
