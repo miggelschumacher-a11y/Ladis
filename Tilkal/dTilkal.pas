@@ -349,7 +349,6 @@ begin
             // Wert des Tilkal-Versand-Objekts in die JSON-Datei und in das Feld für die Json-Daten des aktuellen Datensatz eintragen.
             SetResponseDataInJson(mTilkalVersand.TilkalID,
                                   mTilkalVersand.TilkalHash);
-
             // JSON-Daten an Tilkal senden.
             Protokoll.AddProtokollEintrag(Format('Datei "%s" wird vorbereitet',[ProbeData.qrHoneytrace.FieldByName('JsonName').AsString]));
             GetAuthorization(mIsTest,mAuthorization);

@@ -18,7 +18,7 @@
     ],
     "eventTime": "###PBDATE###",
     "eventTimeZoneOffset": "+02:00",
-    "id": "urn:tilkal:platform:TESTING:###LADIS_PINUMBER###-###PBNUMMER###",
+    "id": "urn:tilkal:platform:TESTING:PI###LADIS_PINUMBER###-PB###PBNUMMER###",
     "kind": "Biztransaction",
     "quantityList": [
       {
@@ -38,7 +38,7 @@
     "bizStep": "urn:epcglobal:cbv:bizstep:transforming",
     "bizTransactionList": [
       {
-        "bizTransaction": "urn:tilkal:platform:TESTING:###LADIS_PINUMBER###-###PBNUMMER###",
+        "bizTransaction": "urn:tilkal:platform:TESTING:PI###LADIS_PINUMBER###-PB###PBNUMMER###",
         "type": "TESTING"
       }
     ],
