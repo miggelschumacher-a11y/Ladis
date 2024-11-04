@@ -346,21 +346,22 @@ begin
               Protokoll.AddProtokollEintrag(Format('Datei "%s" ist versendet',[ProbeData.qrHoneytrace.FieldByName('PB_PDF_NAME').AsString]));
             end;
             // JSON an Tilkal-Server senden
-            // Wert des Tilkal-Versand-Objekts in die JSON-Datei eintragen
+            // Wert des Tilkal-Versand-Objekts in die JSON-Datei und in das Feld für die Json-Daten des aktuellen Datensatz eintragen.
             SetResponseDataInJson(mTilkalVersand.TilkalID,
                                   mTilkalVersand.TilkalHash);
 
+            // JSON-Daten an Tilkal senden.
             Protokoll.AddProtokollEintrag(Format('Datei "%s" wird vorbereitet',[ProbeData.qrHoneytrace.FieldByName('JsonName').AsString]));
             GetAuthorization(mIsTest,mAuthorization);
             SendJSON(mAuthorization.Values[cAccessToken],
                      PrepToken(ProbeData.qrHoneytrace.FieldByName('PB_JSON').AsBytes),
                      mTilkalReponse);
+            Protokoll.AddProtokollEintrag(Format('Datei "%s" ist versendet',[ProbeData.qrHoneytrace.FieldByName('JsonName').AsString]));
 
             ProbeData.U_HoneytraceResponseFields(ProbeData.qrHoneytrace.FieldByName('ID').AsInteger,
                                                  mTilkalReponse.Values[cID],
                                                  mTilkalReponse.Values[cHash]
                                                 );
-             Protokoll.AddProtokollEintrag(Format('Datei "%s" ist versendet',[ProbeData.qrHoneytrace.FieldByName('JsonName').AsString]));
           finally
             ProbeData.qrHoneytrace.Next;
           end;

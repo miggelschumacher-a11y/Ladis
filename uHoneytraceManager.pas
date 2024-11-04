@@ -30,7 +30,7 @@ type
 implementation
 
 uses
-  Sonstig,uException, JclStrings,  uConvertDatum, Typen, uPB_XML, dProbe, uHoneytrace;
+  Sonstig,uException, JclStrings,  uConvertDatum, Typen, uPB_XML, dProbe, uHoneytrace, dKonfig;
 
 {
 ********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TExportHoneytrace ***********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
@@ -161,9 +161,12 @@ end;
 }
 class procedure THoneytraceManager.StaticDoHoneytraceExport(aHoneytraceExportParameterList: TExportParameterList; aPI: Int64; aUlfd: Integer; aKundePI: TStringList; aProbenAnalysenListe: TProbenAnalysenListe; aMsgWin: THandle);
  var
-    i: Integer;
-    mSuchListe: TProbenAnalysenListe;
+   i: Integer;
+   mSuchListe: TProbenAnalysenListe;
 begin
+  if (TKonfigData.StaticLadeHoneytrace = htmNoCreate)
+  then exit;
+
   mSuchListe:= TProbenAnalysenListe.Create;
   try
     aProbenAnalysenListe.SortPI_Ulfd;
@@ -172,12 +175,10 @@ begin
     then exit;
 
     if (mSuchListe.First.Honeytrace = htaAktiv)
-    and (aHoneytraceExportParameterList.Count > 0) then
-    begin
-      TExportHoneytrace.StaticDoExport(aHoneytraceExportParameterList,
-                                       TExportKategorie.EineDateiProPB,
-                                       aMsgWin)
-    end; // if
+    and (aHoneytraceExportParameterList.Count > 0)
+    then TExportHoneytrace.StaticDoExport(aHoneytraceExportParameterList,
+                                          TExportKategorie.EineDateiProPB,
+                                          aMsgWin);
   finally
     mSuchListe.Free;
   end;

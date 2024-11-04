@@ -3,7 +3,7 @@ unit dKonfig;
 interface
 
 uses
-  System.SysUtils, System.Classes, Data.DB, Data.Win.ADODB, uBarcode;
+  System.SysUtils, System.Classes, Data.DB, Data.Win.ADODB, uBarcode, uHoneytrace;
 
 type
   TKonfigData = class(TDataModule)
@@ -34,6 +34,8 @@ type
     class function StaticLadeBarCodePC(const aPcName: string; aDruckTyp: TBarcodeDruckTyp; var aBarcodeName: string; var aID: Integer): Boolean; static;
     function LadeDaten(aBisDatum: TDateTime; aKlassifikation01: TKlassifikation01; aLadeAktuellenCEO: Boolean; aQuery: TADOQuery = nil): Boolean;
     class function StaticLadeCEO(aBisDatum: TDateTime = 0): string;
+    function LadeHoneytrace: THoneytraceModus;
+    class function StaticLadeHoneytrace: THoneytraceModus;
     class function StaticLadeVisioOrdner: string;
     function LadeVisioOrdner: string;
     function SaveBarcode(const aBarcodeName, aPcName: string; aDruckTyp: TBarcodeDruckTyp; aID: Integer = 0): Integer;
@@ -158,6 +160,14 @@ begin
 //  LadisSaveToFile(mQuery.Sql.Text);
   mQuery.Open;
   result := not mQuery.IsEmpty;
+end;
+
+function TKonfigData.LadeHoneytrace: THoneytraceModus;
+begin
+  if LadeKonfig()
+  then result := THoneytraceModus(qrKonfig.FieldByname('Honeytrace').AsInteger)
+  else result := htmNoCreate;
+  qrKonfig.Close;
 end;
 
 function TKonfigData.LadeKonfig(aQuery: TADOQuery = nil): Boolean;
@@ -299,6 +309,18 @@ begin
   end;
 end;
 
+class function TKonfigData.StaticLadeHoneytrace: THoneytraceModus;
+var
+  mKonfigData : TKonfigData;
+begin
+  try
+    mKonfigData := TKonfigData.Create(nil);
+    result := mKonfigData.LadeHoneytrace;
+  finally
+    mKonfigData.Free;
+  end;
+end;
+
 class function TKonfigData.StaticLadeVisioOrdner: string;
 var
   mKonfigData : TKonfigData;
@@ -324,6 +346,8 @@ begin
 end;
 
 end.
+
+
 
 
 
