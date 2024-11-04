@@ -298,19 +298,16 @@ var
   mKonfigData: TKonfigData;
   mTilkalVersand: TTilkalVersand;
   mSuchList: TTilkalVersandList;
-  mSorter: TTilkalVersandList.TSortPDF_Name;
 begin
   TilkalVersandList.Clear;
   mSuchList := TTilkalVersandList.Create();
   mKonfigData:= TKonfigData.Create(nil);
   mAuthorization:= TStringlist.Create;
   mTilkalReponse:= TStringlist.Create;
-  mSorter := TTilkalVersandList.TSortPDF_Name.Create;
   try
     if not ProbeData.LadeHoneytraceForTilkal
     then exit;
 
-    TilkalVersandList.Sort(mSorter);
     Protokoll.ProtokollStart();
     try
       try
@@ -327,9 +324,8 @@ begin
             // Da jede PDF-Datei nur einmal hochgeladen wird, prüfen, ob sie schon in mPDF_Names ist.
             mSuchList.Clear;
             if(TilkalVersandList.FindPDF_Name(ProbeData.qrHoneytrace.FieldByName('PB_PDF_NAME').AsString,
-                                              mSuchList,
-                                              true //sorted
-                                               ))
+                                              mSuchList
+                                              ))
             // Die PDF-Datei ist schon in der Versand-Liste.
             then mTilkalVersand:= mSuchList.First
             else begin
@@ -347,7 +343,6 @@ begin
               mTilkalVersand.TilkalID := mTilkalReponse.Values[cID];
               mTilkalVersand.TilkalHash := mTilkalReponse.Values[cHash];
               TilkalVersandList.Add(mTilkalVersand);
-              TilkalVersandList.Sort(mSorter);
               Protokoll.AddProtokollEintrag(Format('Datei "%s" ist versendet',[ProbeData.qrHoneytrace.FieldByName('PB_PDF_NAME').AsString]));
             end;
             // JSON an Tilkal-Server senden
@@ -378,7 +373,6 @@ begin
       Protokoll.ProtokollEnde();
     end;
   finally
-    mSorter.Free;
     mSuchList.Free;
     mKonfigData.Free;
     mAuthorization.Free;
