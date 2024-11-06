@@ -1020,8 +1020,11 @@ begin
       begin
         // Sortierte Daten an Druck-Routine uebergeben
         PiSatz := mProbenListe[i].LadisProbe;
-        DruckeProbenBegleitscheine(PiSatz, Drucker, false, PaNr,
-          mProbenListe[i]);
+        DruckeProbenBegleitscheine(PiSatz,
+                                   Drucker,
+                                   false,
+                                   PaNr,
+                                   mProbenListe[i]);
         PiSatz.DruckKz := PiSatz.DruckKz or $1;
         mProbenListe[i].LadisProbe := PiSatz;
         mProbenListe[i].SaveProbe;
@@ -1232,7 +1235,6 @@ begin
         SendMessage(Application.MainFormHandle, cOnEvalDB_Call, integer(mEvalData), 0);
 
         InitProbenAnalysen(mKuSatz);
-//        DoMemTablePA;
         mProbe.LadisProbe := Data;
 
         if (mProbe.KundenListe.Count > 0)
@@ -1455,8 +1457,10 @@ begin
       mEvalData.Probe.LadisProbe := Data;
       mEvalData.Probe.KundenListe.Add(TKunde.create(mKuSatz));
       mEvalData.MessageWin := Handle;
-      SendMessage(Application.MainFormHandle, cOnEvalDB_Call,
-        integer(mEvalData), 0);
+      SendMessage(Application.MainFormHandle,
+                  cOnEvalDB_Call,
+                  integer(mEvalData),
+                  0);
     finally
       mEvalData.Free;
     end;
