@@ -528,6 +528,7 @@ object Main: TMain
       end
       object BelegeinsArchivdrucken1: TMenuItem
         Caption = '&Belege ins Archiv drucken'
+        Visible = False
         OnClick = BelegeinsArchivdrucken1Click
       end
       object KonsistenzprfungderProbendatei1: TMenuItem
