@@ -119,6 +119,7 @@ begin
   fSelectKundeSql.Add(', BerichtPdfEmail');
   fSelectKundeSql.Add(', sonderkz2');
   fSelectKundeSql.Add(', Vermittler');
+  fSelectKundeSql.Add(', Telefax');
   fSelectKundeSql.Add('FROM TOLaDIS_Kunden_V');
   fSelectKundeSql.Add('where SiteID = :SiteID');
 
@@ -296,6 +297,10 @@ begin
           Sonstig.SetStr(fqKunde.FieldByName('Telefon').AsString,
                          mLadisKunde.Telefon,
                          Length(mLadisKunde.Telefon));
+
+          Sonstig.SetStr(fqKunde.FieldByName('Telefax').AsString,
+                         mLadisKunde.Telefax,
+                         Length(mLadisKunde.Telefax));
 
           Sonstig.SetStr(fqKunde.FieldByName('eMail').AsString,
                          mLadisKunde.eMail,
