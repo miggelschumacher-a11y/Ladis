@@ -5,7 +5,7 @@ interface
 uses
   System.SysUtils, System.Classes, Web.Win.Sockets, IdBaseComponent, IdComponent, IdTCPConnection, IdTCPClient, IdContext, IdCustomTCPServer, IdTCPServer,
   IDSync, IdIOHandler, IdIOHandlerSocket, IdIOHandlerStack, IdServerIOHandler, IdServerIOHandlerSocket, IdServerIOHandlerStack, IdHTTP, Web.HTTPApp, Web.HTTPProd, IdSimpleServer, IdIOHandlerStream, IdSSL, IdSSLOpenSSL,
-  dProbe, uProtokoll, IdIntercept, IdLogBase, IdLogFile, uBasisList, System.Generics.Collections, System.Generics.Defaults ;
+  dProbe, uProtokoll, IdIntercept, IdLogBase, IdLogFile, uBasisList, System.Generics.Collections, System.Generics.Defaults, IdZLibCompressorBase, IdCompressorZLib ;
 
 type
   TSaveResponseData = reference to procedure(const aJSON: string);
@@ -63,7 +63,7 @@ type
     procedure SendToTilkal;
     procedure GetAuthorization(aIsTest: Boolean; aAuthorization: TStrings);
     procedure SendBase64PDF(const aToken, aPDF: string; aResponse: TStrings);
-    procedure SendJSON(const aToken, aJson: string; aResponse: TStrings);
+    procedure SendJSON(const aToken,aJson: string; aResponse: TStrings);
     procedure SetResponseDataInJson(const aTilkalID, aTilkalHash: string);
     procedure SetResponseDataInJsonPrim(const aTilkalID, aTilkalHash, aPDF_Name, aJson: string; aSaveResponseData: TSaveResponseData);
     {{
@@ -251,40 +251,48 @@ begin
   end;
 end;
 
-procedure TTilkalData.SendJSON(const aToken, aJson: string; aResponse: TStrings);
+procedure TTilkalData.SendJSON(const aToken,aJson: string; aResponse: TStrings);
 var
   mRequestBodyStream: TStringStream;
   s: string;
   mDocumentBase: TlkJSONbase;
   mDocument,mFeld: TlkJSONobject;
+  mRequestBody: TStringlist;
 begin
   aResponse.Clear;
   mRequestBodyStream:= TStringStream.Create;
+  mRequestBody:= TStringlist.Create;
   try
     try
-        JsonHTTP.Request.Clear;
-        JsonHTTP.HandleRedirects := true;
-        JsonHTTP.Request.BasicAuthentication := false;
-        JsonHTTP.Request.ContentType := 'application/json';
-        JsonHTTP.Request.CustomHeaders.FoldLines := false;
-        JsonHTTP.Request.CustomHeaders.Values['Authorization'] := 'Bearer ' + aToken;
-        mRequestBodyStream.WriteString(Format('{ "document": "%s", "contentType": "application/pdf"}',[aJson]));
-        s := JsonHTTP.Post('https://intertek.test.tilkal.net/api/documents', mRequestBodyStream);
-        mDocumentBase:= TlkJSON.ParseText(s);
-        try
-          mDocument := TlkJSONobject(mDocumentBase.Child[0]);
-          mFeld := TlkJSONobject(mDocumentBase.Field[cID]);
-          aResponse.Values[cID] := mFeld.Value;
-          mFeld := TlkJSONobject(mDocumentBase.Field[cHash]);
-          aResponse.Values[cHash] := mFeld.Value;
-        finally
-          mDocumentBase.Free;
-        end;
+  //    JsonIdSSLIOHandler.SSLOptions.SSLVersions := [sslvTLSv1_2];
+      JsonHTTP.Request.Clear;
+      JsonHTTP.HandleRedirects := true;
+      JsonHTTP.Request.BasicAuthentication := false;
+      JsonHTTP.Request.ContentType := 'text/plain';
+//        JsonHTTP.Request.ContentType := 'application/json';
+      JsonHTTP.Request.CustomHeaders.FoldLines := false;
+      JsonHTTP.Request.CustomHeaders.Values['Authorization'] := 'Bearer ' + aToken;
+      //mRequestBody.Text := aJson;
+//        s := JsonHTTP.Post('https://intertek-node.test.tilkal.net/api/publish?channel=intertek.default&type=application/x.tilkal.epcis%2Bjson',mRequestBody );
+
+      mRequestBodyStream.WriteString(aJson);
+      s := JsonHTTP.Post('https://intertek-node.test.tilkal.net/api/publish?channel=intertek.default&type=application/x.tilkal.epcis%2Bjson', mRequestBodyStream);
+      mDocumentBase:= TlkJSON.ParseText(s);
+      try
+        mDocument := TlkJSONobject(mDocumentBase.Child[0]);
+        mFeld := TlkJSONobject(mDocumentBase.Field[cID]);
+        aResponse.Values[cID] := mFeld.Value;
+        mFeld := TlkJSONobject(mDocumentBase.Field[cHash]);
+        aResponse.Values[cHash] := mFeld.Value;
+      finally
+        mDocumentBase.Free;
+      end;
     except
       on E:EIdHTTPProtocolException
       do raise ELadisException.Create(E.Message);
     end;
   finally
+    mRequestBody.Free;
     mRequestBodyStream.Free;
   end;
 end;
@@ -353,7 +361,8 @@ begin
             Protokoll.AddProtokollEintrag(Format('Datei "%s" wird vorbereitet',[ProbeData.qrHoneytrace.FieldByName('JsonName').AsString]));
             GetAuthorization(mIsTest,mAuthorization);
             SendJSON(mAuthorization.Values[cAccessToken],
-                     PrepToken(ProbeData.qrHoneytrace.FieldByName('PB_JSON').AsBytes),
+                     ProbeData.qrHoneytrace.FieldByName('PB_JSON').AsString,
+                     //PrepToken(ProbeData.qrHoneytrace.FieldByName('PB_JSON').AsBytes),
                      mTilkalReponse);
             Protokoll.AddProtokollEintrag(Format('Datei "%s" ist versendet',[ProbeData.qrHoneytrace.FieldByName('JsonName').AsString]));
 
