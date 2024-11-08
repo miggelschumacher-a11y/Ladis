@@ -22,19 +22,19 @@
     "kind": "Biztransaction",
     "quantityList": [
       {
-        "epcClass": "urn:tilkal:platform:id:lgtin:class:no.###PRODUKT###.###LOTNUMBER###"
+        "epcClass": "urn:tilkal:platform:id:lgtin:class:no.###BATCH-NUMBER###"
       }
     ],
     "sourceList": [
       {
-        "source": "urn:tilkal:platform:id:sgln:loc:intertek.0001"
+        "source": "urn:tilkal:platform:id:sgln:loc:INTERTEK-BREMEN.0000001"
       }
     ],
     "type": "TESTING"
   },
   {
     "action": "ADD",
-    "bizLocation": "urn:tilkal:platform:id:sgln:loc:intertek.0001",
+    "bizLocation": "urn:tilkal:platform:id:sgln:loc:INTERTEK-BREMEN.0000001",
     "bizStep": "urn:epcglobal:cbv:bizstep:transforming",
     "bizTransactionList": [
       {
@@ -51,17 +51,13 @@
     },
     "inputQuantityList": [
       {
-        "epcClass": "urn:tilkal:platform:id:lgtin:class:no.###PRODUKT###.###LOTNUMBER###",
-        "quantity": "###ANZAHL###",
-        "uom": "###EINHEIT###"
+        "epcClass": "urn:tilkal:platform:id:lgtin:class:no.###BATCH-NUMBER###",
       }
     ],
     "kind": "Event",
     "outputQuantityList": [
       {
-        "epcClass": "urn:tilkal:platform:id:lgtin:class:no.###PRODUKT###.###LOTNUMBER###",
-        "quantity": "###ANZAHL###",
-        "uom": "###EINHEIT###"
+        "epcClass": "urn:tilkal:platform:id:lgtin:class:no.###BATCH-NUMBER###",
       }
     ]
   }
