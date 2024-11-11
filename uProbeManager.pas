@@ -3,7 +3,8 @@ unit uProbeManager;
 interface
 
 uses uLadisDB, uProbe, JvDataSource, uPruefsatz, uKunde, uAnalyse, Classes,dProbe, dSyncDB,Typen, uProtokoll,uAnalyseDB, uHoneytrace,
-     uFehlerForm, uFehler, JvDBUltimGrid, Vcl.DBGrids, uException, uLadisProgressForm, uProbenAnalysePA, uProbenAnalyse, uKundeEx ;
+     uFehlerForm, uFehler, JvDBUltimGrid, Vcl.DBGrids, uException, uLadisProgressForm, uProbenAnalysePA, uProbenAnalyse, uKundeEx,
+     dKonfig;
 
 type
   TPA_Status = ( pasNochOffenNichtFertig,
@@ -66,6 +67,7 @@ type
       fKundeEx: TKundeEx;
       fAnalyseDB: TAnalyseDB;
       fPruefAuftragDruckPI: string;
+      fKonfigData: TKonfigData;
     procedure SetAbbruch(Value: Boolean);
     procedure PruefsatzToMemTable(aPruefsatz: TPruefsatz; aRefToProbe: Integer = 0);
     procedure LadeEinenPruefauftragPrim(const aPI: string; aUlfd: Integer);
@@ -176,6 +178,7 @@ type
     property KundeEx: TKundeEx read fKundeEx write fKundeEx;
     property AnalyseDB: TAnalyseDB read fAnalyseDB write fAnalyseDB;
     property PruefAuftragDruckPI: string read fPruefAuftragDruckPI write fPruefAuftragDruckPI;
+    property KonfigData: TKonfigData read fKonfigData;
   end;
 
 implementation
@@ -260,10 +263,13 @@ begin
                                        ,'Fehler bei Faktu-PA-Check');
   fKundeEx := TKundeEx.Create(Main.CurrentConString);
   fAnalyseDB := TAnalyseDB.Create();
+  fKonfigData := TKonfigData.Create(nil);
+  fKonfigData.LadeKonfig();
 end;
 
 destructor TProbeManager.Destroy;
 begin
+  FreeAndNil(fKonfigData);
   FreeAndNil(fAnalyseDB);
   FreeAndNil(fKundeEx);
   FreeAndNil(fFaktuProtokoll);
@@ -1824,7 +1830,7 @@ begin
   aProbenAnalyse.PI := aPI;
   aProbenAnalyse.ULfd := aUlfd;
   aProbenAnalyse.PA := aPA;
-  aProbenAnalyse.Honeytrace := aHoneytrace;
+  aProbenAnalyse.HoneytraceActive := aHoneytrace;
   aProbenAnalyse.PIPABemerkung := aPI_PA_Bemerkung;
   aProbenAnalyse.PB := aPB_Nr;
   aProbenAnalyse.PbVersion := aPB_Version;
@@ -1896,7 +1902,8 @@ var
   mProbenAnalysPtr: TProbenAnalyse;
   mRefresh,
   mNeuerSatz: Boolean;
-  mPI64: int64;
+  mPI64:int64;
+  mHoneytraceActive: THoneytraceActive;
 begin
   mRefresh := false;
   LadeProbenAnalysen(aPI,
@@ -1909,18 +1916,18 @@ begin
     for I := 0 to aProbenAnalyseListe.Count - 1
     do begin
       mProbenAnalysPtr := TProbenAnalyse(aProbenAnalyseListe[i]);
-      mProbenAnalysPtr.Honeytrace := isHoneytrace(aPI,
-                                                  mProbenAnalysPtr.ULfd,
-                                                  aKundeNr,
-                                                  mProbenAnalysPtr.AnalyseAsInt,
-                                                  mProbenAnalysPtr.PA,
-                                                  mProbenAnalysPtr.PIPABemerkung,
-                                                  mProbenAnalysPtr.PbMitVersion,
-                                                  mProbenAnalysPtr.PB_PDF_Name,
-                                                  mProbenAnalysPtr.HoneytraceJsonName,
-                                                  mProbenAnalysPtr.HoneytraceID,
-                                                  mNeuerSatz
-                                                  );
+      mProbenAnalysPtr.HoneytraceActive := isHoneytrace(aPI,
+                                                        mProbenAnalysPtr.ULfd,
+                                                        aKundeNr,
+                                                        mProbenAnalysPtr.AnalyseAsInt,
+                                                        mProbenAnalysPtr.PA,
+                                                        mProbenAnalysPtr.PIPABemerkung,
+                                                        mProbenAnalysPtr.PbMitVersion,
+                                                        mProbenAnalysPtr.PB_PDF_Name,
+                                                        mProbenAnalysPtr.HoneytraceJsonName,
+                                                        mProbenAnalysPtr.HoneytraceID,
+                                                        mNeuerSatz
+                                                        );
       TryStrToInt64(ProbeData.qrProbenAnalyse.FieldByName('PI').AsString, mPI64);
 //      if(ProbeData.qrProbenAnalyse.Locate('PI;PA;Ulfd',
 //                                          VarArrayOf([mPI64,
@@ -1933,10 +1940,14 @@ begin
                                                       mProbenAnalysPtr.ULfd]), []))
 
       then begin
+        if(THoneytraceModus(fProbeData.qrProbenAnalyse.FieldByName('Honeytrace').AsInteger) = THoneytraceModus.htmNoCreate)
+        then mHoneytraceActive := THoneytraceActive.htaNichtAktiv
+        else mHoneytraceActive := THoneytraceActive.htaAktiv;
+
         FuellleProbenAnalysePrim(aPI,
                                  mProbenAnalysPtr.ULfd,
                                  mProbenAnalysPtr.PA,
-                                 THoneytraceActive(fProbeData.qrProbenAnalyse.FieldByName('Honeytrace').AsInteger),
+                                 mHoneytraceActive,
                                  fProbeData.qrProbenAnalyse.FieldByName('PI_PA_Bemerkung').AsString,
                                  TProbenAnalyse.StaticGetPB(fProbeData.qrProbenAnalyse.FieldByName('PB_NR').AsString),
                                  TProbenAnalyse.StaticGetVersion(fProbeData.qrProbenAnalyse.FieldByName('PB_NR').AsString),
@@ -1951,7 +1962,7 @@ begin
         FuellleProbenAnalysePrim(aPI,
                                  mProbenAnalysPtr.ULfd,
                                  mProbenAnalysPtr.PA,
-                                 mProbenAnalysPtr.Honeytrace,
+                                 mProbenAnalysPtr.HoneytraceActive,
                                  '', // PI_PA_Bemerkung
                                  mProbenAnalysPtr.PB,
                                  mProbenAnalysPtr.PbVersion,
@@ -2007,7 +2018,7 @@ begin
 
         if(mIndex > -1)
         then begin
-          aProbenAnalyseListe[mIndex].Honeytrace := mProbenAnalysPtr.Honeytrace;
+          aProbenAnalyseListe[mIndex].HoneytraceActive := mProbenAnalysPtr.HoneytraceActive;
           { TODO -cmProbenAnalysPtr.PA_BemerkungAktiv : aProbenAnalyseListe[mIndex].PA_BemerkungAktiv }
           //aProbenAnalyseListe[mIndex].PA_BemerkungAktiv := mProbenAnalysPtr.PA_BemerkungAktiv;
         end;//if
@@ -2033,18 +2044,18 @@ begin
   do begin
     mProbenAnalysPtr := TProbenAnalyse(aProbenAnalyseListe[i]);
 
-    mProbenAnalysPtr.Honeytrace := isHoneytrace(aPI,
-                                                mProbenAnalysPtr.ULfd,
-                                                aKundeNr,
-                                                mProbenAnalysPtr.AnalyseAsInt,
-                                                mProbenAnalysPtr.PA,
-                                                mProbenAnalysPtr.PIPABemerkung,
-                                                mProbenAnalysPtr.PbMitVersion,
-                                                mProbenAnalysPtr.PB_PDF_Name,
-                                                mProbenAnalysPtr.HoneytraceJsonName,
-                                                mProbenAnalysPtr.HoneytraceID,
-                                                mNeuerSatz
-                                                );
+    mProbenAnalysPtr.HoneytraceActive := isHoneytrace(aPI,
+                                                      mProbenAnalysPtr.ULfd,
+                                                      aKundeNr,
+                                                      mProbenAnalysPtr.AnalyseAsInt,
+                                                      mProbenAnalysPtr.PA,
+                                                      mProbenAnalysPtr.PIPABemerkung,
+                                                      mProbenAnalysPtr.PbMitVersion,
+                                                      mProbenAnalysPtr.PB_PDF_Name,
+                                                      mProbenAnalysPtr.HoneytraceJsonName,
+                                                      mProbenAnalysPtr.HoneytraceID,
+                                                      mNeuerSatz
+                                                      );
     mRefresh := mRefresh or mNeuerSatz;
 // TODO:
 //  if fKundeEx.isHoneytrace(KuSatz.Nummer)
@@ -2083,10 +2094,14 @@ begin
   // Daher jetzt einen mit dem Ergebnis der zuvor gemachten Prüfung, ob „Honeytrace“ vorgesehen ist oder nicht, erzeugen.
   then begin
     { TODO : Honeytrace }
+    if (result = THoneytraceActive.htaAktiv)
+    then mHoneytraceModus := THoneytraceModus(fKonfigData.qrKonfig.FieldByName('Honeytrace').AsInteger)
+    else mHoneytraceModus := THoneytraceModus.htmNoCreate;
+
     ProbeData.I_ProbenAnalyse(aPI,
                               aULfd,
                               aPA,
-                              result, //Honeytrace laut der vorherigen Prüfung
+                              mHoneytraceModus,
                               aPA_Bemerkung,
                               Calls.ZugriffKomplettName,
                               aPB_Nr,
@@ -2094,11 +2109,12 @@ begin
                               );
 
     aNeuerSatz := true;
-  end
+  end;
   // Es gibt schon einen Eintrag.
   // Jetzt wird die Entscheidung, ob die Proben-Analyse für „Honeytrace“-Daten erzeugt, aus dem gefundenen Datensatz entnommen
-  // Ob die Analyse oder der Kunde für die Entscheidung vorgesehen waren, spielt hier keine Rolle mehr.
-  else result := THoneytraceActive(ProbeData.qrProbenAnalyse.FieldByName('Honeytrace').AsInteger);
+  if (THoneytraceModus(ProbeData.qrProbenAnalyse.FieldByName('Honeytrace').AsInteger) = THoneytraceModus.htmNoCreate)
+  then result := THoneytraceActive.htaNichtAktiv
+  else result := THoneytraceActive.htaAktiv;
 end;
 
 function TProbeManager.IstGenehmigt(aPI: int64; aUlfd: Integer; const aPB: string): Boolean;
@@ -3138,6 +3154,7 @@ var
   mSuchListe: TProbenAnalysenListe;
   mPI64: Int64;
   j,mIndex: Integer;
+  mHoneytraceModus: THoneytraceModus;
 begin
   if (aProbenAnalyseListe.Count <= 0)
   then exit;
@@ -3204,13 +3221,16 @@ begin
         for j := 0 to mSuchListe.Count - 1
         do begin
           mProbenAnalysePtr := TProbenAnalyse(mSuchListe[j]);
+          if(mProbenAnalysePtr.HoneytraceActive = THoneytraceActive.htaAktiv)
+          then mHoneytraceModus := THoneytraceModus(fKonfigData.qrKonfig.FieldByName('Honeytrace').AsInteger)
+          else mHoneytraceModus := THoneytraceModus.htmNoCreate;
 
           { TODO : Honeytrace }
           if not ProbeData.qrProbenAnalyse.Locate('Ulfd',mProbenAnalysePtr.ULfd,[])
           then ProbeData.I_ProbenAnalyse( mProbenAnalysePtr.PI,
                                           mProbenAnalysePtr.ULfd,
                                           mProbenAnalysePtr.PA,
-                                          mProbenAnalysePtr.Honeytrace,
+                                          mHoneytraceModus,
                                           mProbenAnalysePtr.PIPABemerkung,
                                           Calls.ZugriffKomplettName,
                                           mProbenAnalysePtr.PbMitVersion,
@@ -3219,7 +3239,7 @@ begin
           else ProbeData.U_ProbenAnalyse( mProbenAnalysePtr.PI,
                                           mProbenAnalysePtr.ULfd,
                                           mProbenAnalysePtr.PA,
-                                          mProbenAnalysePtr.Honeytrace,
+                                          mHoneytraceModus,
                                           mProbenAnalysePtr.PIPABemerkung,
                                           mProbenAnalysePtr.PbMitVersion,
                                           mProbenAnalysePtr.PB_PDF_Name,

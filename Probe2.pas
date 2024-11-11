@@ -4584,9 +4584,7 @@ begin
     then fProbeManager.ProbeData.LadePA_MD_PI_IsActive(IntToStr(mPI64), 1 (* Nur aktive *) );
 
     if fProbeManager.ProbeData.qrPA_MD.Locate('PaNr', aPA, [])
-    then begin
-      mPA_Bemerkung := fProbeManager.ProbeData.qrPA_MD.FieldByName('PIPABemerkung').AsString;
-    end;//if
+    then mPA_Bemerkung := fProbeManager.ProbeData.qrPA_MD.FieldByName('PIPABemerkung').AsString;
   end;
 
   fPA_ProbenAnalyseListe.AddPA_ProbenAnalyse(aPI,
@@ -6039,7 +6037,7 @@ begin
     mSuchliste := TProbenAnalysenListe.create;
     try
       if (fProbenAnalysenListe.FindAnalysePI_Ulfd(fPI64, ARow, mSuchliste)
-      and (mSuchliste.First.Honeytrace = THoneytraceActive.htaAktiv))
+      and (mSuchliste.First.HoneytraceActive = THoneytraceActive.htaAktiv))
       then ErgebnisGrid.Canvas.Draw(Rect.Left, Rect.Top, fGreenFlag);
     finally
       mSuchliste.Free;
@@ -8180,7 +8178,6 @@ var
   i, k: integer;
   mBarCodeName: string;
 begin
-
   cmbBarCode.Items.Clear;
   for j := Low(TfrxBarcodeType) to High(TfrxBarcodeType) do
     cmbBarCode.Items.Add(GetEnumName(TypeInfo(TfrxBarcodeType), ord(j)));
@@ -9524,7 +9521,8 @@ begin
         //
         ProbenAnalysenListe.SortPI_Ulfd;
         fProbeManager.InitFromListe(ProbenAnalysenListe,
-          mMerkProbenAnalysenListe, fPI64);
+                                    mMerkProbenAnalysenListe,
+                                    fPI64);
       finally
         mMerkProbenAnalysenListe.Free;
       end;
@@ -9914,8 +9912,7 @@ begin
                           mPOA_ZielTyp := TZielTyp.ztPDF;
                           Drucker4 := TDru.create(); // PB-PDF
                           Drucker4.MsgWin := Handle;
-                          Drucker4.ProbenAnalysenListePtr :=
-                            ProbenAnalysenListe;
+                          Drucker4.ProbenAnalysenListePtr := ProbenAnalysenListe;
                           Drucker4.EinzelDruckPB := true;
                           fKundenToExcelPB := TStringlist.create;
                           try
@@ -13222,6 +13219,7 @@ end;
 { s.d.g. }
 
 end.
+
 
 
 

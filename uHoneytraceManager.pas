@@ -104,21 +104,21 @@ begin
         // Da nur ein Eintrag gebraucht wird, nur den ersten nehmen.
         mExportParameterPtr := TExportParameter(mSuchListe.First);
         // Lade JSON-Template
-        fJsonData.LoadFromFile(s);
-        //   TReplaceFlags = set of (rfReplaceAll, rfIgnoreCase);
-        s := fJsonData.Text;
-        s := StringReplace(s,'###ANALYSIS_EVALUATION###',AnalyseErgebnisOk(mExportParameterPtr.GesamtErgebnis),[rfReplaceAll]);
-        //s := StringReplace(s,'###DOCUMENT_HASH###',IntToStr(mExportParameterPtr.PI)+IntToStr(mExportParameterPtr.PB),[rfReplaceAll]);
-//        s := StringReplace(s,'###DOCUMENT_ID###',ExtractFileName(fDateiname),[rfReplaceAll]);
-        s := StringReplace(s,'###LADIS_PINUMBER###',IntToStr(mExportParameterPtr.PI),[rfReplaceAll]);
-        s := StringReplace(s,'###PBNUMMER###',IntToStr(mExportParameterPtr.PB),[rfReplaceAll]);
-        s := StringReplace(s,'###PBDATE###',mExportParameterPtr.PbDatum,[rfReplaceAll]);
-        s := StringReplace(s,'###PRODUKT###',mExportParameterPtr.Produkt,[rfReplaceAll]);
-        s := StringReplace(s,'###LOTNUMBER###',mExportParameterPtr.LotNumber,[rfReplaceAll]);
-        s := StringReplace(s,'###ANZAHL###',mExportParameterPtr.Anzahl,[rfReplaceAll]);
-        s := StringReplace(s,'###EINHEIT###',mExportParameterPtr.Einheit,[rfReplaceAll]);
-        fJsonData.Text := s;
-        fJsonData.SaveToFile(fDateiname);
+//        fJsonData.LoadFromFile(s);
+//        //   TReplaceFlags = set of (rfReplaceAll, rfIgnoreCase);
+//        s := fJsonData.Text;
+//        s := StringReplace(s,'###ANALYSIS_EVALUATION###',AnalyseErgebnisOk(mExportParameterPtr.GesamtErgebnis),[rfReplaceAll]);
+//        //s := StringReplace(s,'###DOCUMENT_HASH###',IntToStr(mExportParameterPtr.PI)+IntToStr(mExportParameterPtr.PB),[rfReplaceAll]);
+////        s := StringReplace(s,'###DOCUMENT_ID###',ExtractFileName(fDateiname),[rfReplaceAll]);
+//        s := StringReplace(s,'###LADIS_PINUMBER###',IntToStr(mExportParameterPtr.PI),[rfReplaceAll]);
+//        s := StringReplace(s,'###PBNUMMER###',IntToStr(mExportParameterPtr.PB),[rfReplaceAll]);
+//        s := StringReplace(s,'###PBDATE###',mExportParameterPtr.PbDatum,[rfReplaceAll]);
+//        s := StringReplace(s,'###PRODUKT###',mExportParameterPtr.Produkt,[rfReplaceAll]);
+//        s := StringReplace(s,'###BATCH-NUMBER###',mExportParameterPtr.LotNumber,[rfReplaceAll]);
+////        s := StringReplace(s,'###ANZAHL###',mExportParameterPtr.Anzahl,[rfReplaceAll]);
+////        s := StringReplace(s,'###EINHEIT###',mExportParameterPtr.Einheit,[rfReplaceAll]);
+//        fJsonData.Text := s;
+//        fJsonData.SaveToFile(fDateiname);
 
         if(MsgWin > 0)
         then begin
@@ -174,7 +174,7 @@ begin
     if not aProbenAnalysenListe.FindAnalysePI_Ulfd(aPI,aULfd,mSuchListe)
     then exit;
 
-    if (mSuchListe.First.Honeytrace = htaAktiv)
+    if (mSuchListe.First.HoneytraceActive = htaAktiv)
     and (aHoneytraceExportParameterList.Count > 0)
     then TExportHoneytrace.StaticDoExport(aHoneytraceExportParameterList,
                                           TExportKategorie.EineDateiProPB,

@@ -40,8 +40,8 @@ type
     procedure SetPA_Bemerkung(Value: string); stdcall;
     function GetPA_Version: Integer; stdcall;
     procedure SetPA_Version(Value: Integer); stdcall;
-    function GetHoneytrace: THoneytraceActive; stdcall;
-    procedure SetHoneytrace(Value: THoneytraceActive); stdcall;
+    function GetHoneytraceActive: THoneytraceActive; stdcall;
+    procedure SetHoneytraceActive(Value: THoneytraceActive); stdcall;
     function GetAngelegtVon: string; stdcall;
     function GetHoneytraceID: string; stdcall;
     function GetHoneytraceJsonName: string; stdcall;
@@ -69,7 +69,7 @@ type
     property PA: Integer read GetPA write SetPA;
     property PA_Bemerkung: string read GetPA_Bemerkung write SetPA_Bemerkung;
     property PA_Version: Integer read GetPA_Version write SetPA_Version;
-    property Honeytrace: THoneytraceActive read GetHoneytrace write SetHoneytrace;
+    property HoneytraceActive: THoneytraceActive read GetHoneytraceActive write SetHoneytraceActive;
     property AngelegtVon: string read GetAngelegtVon write SetAngelegtVon;
     property HoneytraceID: string read GetHoneytraceID write SetHoneytraceID;
     property HoneytraceJsonName: string read GetHoneytraceJsonName write SetHoneytraceJsonName;
@@ -114,7 +114,7 @@ type
     fPortalNotizen: string;
     fPA_Bemerkung: string;
     fPA_Version: Integer;
-    fHoneytrace: THoneytraceActive;
+    fHoneytraceActive: THoneytraceActive;
     fPIPABemerkung: string;
     fAngelegtVon: string;
     fHoneytraceID: string;
@@ -155,8 +155,8 @@ type
     procedure SetULfd(Value: Integer); stdcall;
     function GetPA_Version: Integer; stdcall;
     procedure SetPA_Version(Value: Integer); stdcall;
-    function GetHoneytrace: THoneytraceActive; stdcall;
-    procedure SetHoneytrace(Value: THoneytraceActive); stdcall;
+    function GetHoneytraceActive: THoneytraceActive; stdcall;
+    procedure SetHoneytraceActive(Value: THoneytraceActive); stdcall;
     function GetPIPABemerkung: string; stdcall;
     procedure SetPIPABemerkung(const Value: string); stdcall;
     function GetAngelegtVon: string; stdcall;
@@ -202,7 +202,7 @@ type
     property PortalNotizen: string read fPortalNotizen write fPortalNotizen;
     property PA_Bemerkung: string read GetPA_Bemerkung write SetPA_Bemerkung;
     property PA_Version: Integer read GetPA_Version write SetPA_Version;
-    property Honeytrace: THoneytraceActive read GetHoneytrace write SetHoneytrace;
+    property HoneytraceActive: THoneytraceActive read GetHoneytraceActive write SetHoneytraceActive;
     property PIPABemerkung: string read GetPIPABemerkung write SetPIPABemerkung;
     property AngelegtVon: string read GetAngelegtVon write SetAngelegtVon;
     property HoneytraceID: string read GetHoneytraceID write SetHoneytraceID;
@@ -385,9 +385,9 @@ begin
   result := fFehlerInfo;
 end;
 
-function TProbenAnalyse.GetHoneytrace: THoneytraceActive;
+function TProbenAnalyse.GetHoneytraceActive: THoneytraceActive;
 begin
-  result := fHoneytrace;
+  result := fHoneytraceActive;
 end;
 
 function TProbenAnalyse.GetHoneytraceID: string;
@@ -510,9 +510,9 @@ begin
   fFehlerInfo := Value;
 end;
 
-procedure TProbenAnalyse.SetHoneytrace(Value: THoneytraceActive);
+procedure TProbenAnalyse.SetHoneytraceActive(Value: THoneytraceActive);
 begin
-  fHoneytrace := Value;
+  fHoneytraceActive := Value;
 end;
 
 procedure TProbenAnalyse.SetHoneytraceID(const Value: string);
@@ -687,7 +687,7 @@ begin
    then begin
      for I := 0 to mFindList.Count - 1
      do begin
-       if (mFindList[i].Honeytrace <> aStatus)
+       if (mFindList[i].HoneytraceActive <> aStatus)
        then begin
          result := false;
          break;
@@ -893,9 +893,9 @@ begin
                          aHoneytraceActiveState,
                          procedure(aProbenAnalyse: IProbenAnalyse; aWert: Variant)
                          begin
-                           if  (((aHoneytraceActiveState = THoneytraceActive.htaAktiv) and aForce)
+                           if  (((aHoneytraceActiveState = THoneytraceActive.htaAktiv)and aForce )
                            or (aHoneytraceActiveState = THoneytraceActive.htaNichtAktiv))
-                           then aProbenAnalyse.Honeytrace := aWert
+                           then aProbenAnalyse.HoneytraceActive := aWert
                          end,
                          aIsSorted);
 end;

@@ -1934,7 +1934,7 @@ begin
         ProbeData.U_ProbenAnalyse( ProbeData.qrProbenAnalyse.FieldByName('PI').AsLargeInt,
                                    ProbeData.qrProbenAnalyse.FieldByName('Ulfd').AsInteger,
                                    ProbeData.qrProbenAnalyse.FieldByName('PA').AsInteger,
-                                   THoneytraceActive(ProbeData.qrProbenAnalyse.FieldByName('Honeytrace').AsInteger),
+                                   THoneytraceModus(ProbeData.qrProbenAnalyse.FieldByName('Honeytrace').AsInteger),
                                    ProbeData.qrProbenAnalyse.FieldByName('PI_PA_Bemerkung').AsString,
                                    ProbeData.qrProbenAnalyse.FieldByName('PB_NR').AsString,
                                    TPath.GetFileName(aPbVersand.Datei),
