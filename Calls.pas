@@ -5493,7 +5493,7 @@ begin
               end;//if
             end;//for
           end;//if
-        end;
+        end;//for
 
         PrintNr:=PrintNr+1;
         if (zx>1) or ((zx=1) and (ZaehlArray[zx].Count>=1))

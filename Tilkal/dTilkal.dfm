@@ -82,10 +82,12 @@ object TilkalData: TTilkalData
     MaxLineAction = maException
     Port = 0
     DefaultPort = 0
-    SSLOptions.Mode = sslmBoth
+    SSLOptions.Method = sslvSSLv23
+    SSLOptions.SSLVersions = [sslvSSLv2, sslvSSLv3, sslvTLSv1]
+    SSLOptions.Mode = sslmUnassigned
     SSLOptions.VerifyMode = []
     SSLOptions.VerifyDepth = 0
     Left = 480
-    Top = 105
+    Top = 104
   end
 end

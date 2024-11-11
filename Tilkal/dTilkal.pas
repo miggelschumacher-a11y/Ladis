@@ -16,7 +16,7 @@ type
       Base64PdfHTTP: TIdHTTP;
       Base64PfdIdSSLIOHandler: TIdSSLIOHandlerSocketOpenSSL;
       JsonHTTP: TIdHTTP;
-      JsonIdSSLIOHandler: TIdSSLIOHandlerSocketOpenSSL;
+    JsonIdSSLIOHandler: TIdSSLIOHandlerSocketOpenSSL;
     procedure DataModuleCreate(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
   private
@@ -231,7 +231,7 @@ begin
       Base64PdfHTTP.Request.CustomHeaders.FoldLines := false;
       Base64PdfHTTP.Request.CustomHeaders.Values['Authorization'] := 'Bearer ' + aToken;
       mRequestBodyStream.WriteString(Format('{ "document": "%s", "contentType": "application/pdf"}',[aPDF]));
-      s := Base64PdfHTTP.Post('https://intertek.test.tilkal.net/api/documents', mRequestBodyStream);
+//      s := Base64PdfHTTP.Post('https://intertek.test.tilkal.net/api/documents', mRequestBodyStream);
       mDocumentBase:= TlkJSON.ParseText(s);
       try
         mDocument := TlkJSONobject(mDocumentBase.Child[0]);
@@ -264,7 +264,11 @@ begin
   mRequestBody:= TStringlist.Create;
   try
     try
-  //    JsonIdSSLIOHandler.SSLOptions.SSLVersions := [sslvTLSv1_2];
+//      mJsonIdSSLIOHandlerSocketOpenSSL.SSLOptions.Method := ssvTLSv1_2;
+
+
+      //JsonIdSSLIOHandler.SSLOptions.SSLVersions := [sslvTLSv1_2];
+      //JsonIdSSLIOHandler.SSLOptions.VerifyCertificate := False;
       JsonHTTP.Request.Clear;
       JsonHTTP.HandleRedirects := true;
       JsonHTTP.Request.BasicAuthentication := false;
@@ -272,11 +276,10 @@ begin
 //        JsonHTTP.Request.ContentType := 'application/json';
       JsonHTTP.Request.CustomHeaders.FoldLines := false;
       JsonHTTP.Request.CustomHeaders.Values['Authorization'] := 'Bearer ' + aToken;
-      //mRequestBody.Text := aJson;
-//        s := JsonHTTP.Post('https://intertek-node.test.tilkal.net/api/publish?channel=intertek.default&type=application/x.tilkal.epcis%2Bjson',mRequestBody );
-
+      mRequestBody.Text := aJson;
       mRequestBodyStream.WriteString(aJson);
-      s := JsonHTTP.Post('https://intertek-node.test.tilkal.net/api/publish?channel=intertek.default&type=application/x.tilkal.epcis%2Bjson', mRequestBodyStream);
+//      s := JsonHTTP.Post('https://intertek-node.test.tilkal.net/api/publish?channel=intertek.default&type=application/x.tilkal.epcis%2Bjson', mRequestBody);
+//      s := JsonHTTP.Post('https://intertek-node.test.tilkal.net/api/publish?channel=intertek.default&type=application/x.tilkal.epcis%2Bjson', mRequestBodyStream);
       mDocumentBase:= TlkJSON.ParseText(s);
       try
         mDocument := TlkJSONobject(mDocumentBase.Child[0]);
@@ -358,14 +361,13 @@ begin
             SetResponseDataInJson(mTilkalVersand.TilkalID,
                                   mTilkalVersand.TilkalHash);
             // JSON-Daten an Tilkal senden.
-            Protokoll.AddProtokollEintrag(Format('Datei "%s" wird vorbereitet',[ProbeData.qrHoneytrace.FieldByName('JsonName').AsString]));
+            Protokoll.AddPro tokollEintrag(Format('Datei "%s" wird vorbereitet',[ProbeData.qrHoneytrace.FieldByName('JsonName').AsString]));
             GetAuthorization(mIsTest,mAuthorization);
             SendJSON(mAuthorization.Values[cAccessToken],
                      ProbeData.qrHoneytrace.FieldByName('PB_JSON').AsString,
                      //PrepToken(ProbeData.qrHoneytrace.FieldByName('PB_JSON').AsBytes),
                      mTilkalReponse);
             Protokoll.AddProtokollEintrag(Format('Datei "%s" ist versendet',[ProbeData.qrHoneytrace.FieldByName('JsonName').AsString]));
-
             ProbeData.U_HoneytraceResponseFields(ProbeData.qrHoneytrace.FieldByName('ID').AsInteger,
                                                  mTilkalReponse.Values[cID],
                                                  mTilkalReponse.Values[cHash]
