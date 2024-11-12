@@ -47,7 +47,11 @@ type
     procedure LadeFixParameter;
     procedure LadeVariableParameter;
     {{
-    Die Daten kommen aus der SQL-DB
+    Lädt den Datensatz mit der Nummer aus der SQL-DB
+    }
+    function LadeFixParaEx: Boolean; overload;
+    {{
+    Lädt alle Daten aus der SQL-DB.
     }
     function LadeFixParaEx(aNummer: Integer): Boolean; overload;
     function IU_FixParaEx(aNummer: Integer; const aInterneBezeichnung: string; aID: Integer = 0): Integer;
@@ -197,7 +201,17 @@ begin
 end;
 
 {{
-Die Daten kommen aus der SQL-DB
+Lädt den Datensatz mit der Nummer aus der SQL-DB
+}
+function TParameterData.LadeFixParaEx: Boolean;
+begin
+  result := LadeFixParaEx(0,// ID
+                          0 // Nummer
+                         );
+end;
+
+{{
+Lädt alle Daten aus der SQL-DB.
 }
 function TParameterData.LadeFixParaEx(aNummer: Integer): Boolean;
 begin
@@ -434,6 +448,8 @@ end;
 
 
 end.
+
+
 
 
 

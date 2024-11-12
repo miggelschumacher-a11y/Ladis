@@ -15,7 +15,7 @@ interface
 uses
   Windows, Messages, SysUtils, Classes, Graphics, Controls, Forms, Dialogs,
   ComCtrls, StdCtrls, ExtCtrls, Buttons, ImgList,    uFixPara,
-  Typen, Calls,Sonstig,NeuFrage,NetzIO,DruFrage, Grids, DirOutln, Menus, JvExExtCtrls, JvRadioGroup;
+  Typen, Calls,Sonstig,NeuFrage,NetzIO,DruFrage, Grids, DirOutln, Menus, JvExExtCtrls, JvRadioGroup, dParameter;
 
 type
   TFixParameterAuswahl = class(TForm)
@@ -80,6 +80,7 @@ type
     ListName: string;
     MerkSelected: Integer;
     fs: TFilestream;
+    fParameterData: TParameterData;
     procedure AddPara(aLadisParaFix: ParaFixType; aSatzNr: Integer);
     procedure BuildTreeView(aFixParaList: TFixParaList);
   protected
@@ -105,6 +106,10 @@ var
 begin
   mFixPara := TFixPara.Create(aLadisParaFix);
   mFixPara.SatzNr := aSatzNr;
+
+  if fParameterData.qrFixParaEx.Locate('Nummer',aLadisParaFix.Nummer,[])
+  then mFixPara.InterneBezeichnung := fParameterData.qrFixParaEx.FieldByName('InterneBezeichnung').AsString
+  else mFixPara.InterneBezeichnung := '';
 
   if(aLadisParaFix.deaktiviert = 0)
   then fAktiveFixParaList.Add(mFixPara)
@@ -132,6 +137,7 @@ var
   i: Integer;
   mTreeNode : TTreeNode;
   mFixParaPtr : TFixPara;
+  s: string;
 begin
   TreeView.Items.BeginUpdate;
   TreeView.ReadOnly:=true;
@@ -143,10 +149,18 @@ begin
   for I := aFixParaList.Count - 1 downto 0
   do begin
     mFixParaPtr := aFixParaList[i] as TFixPara;
+
+    s := '';
+    if fParameterData.qrFixParaEx.Locate('Nummer',mFixParaPtr.Nummer,[])
+    then s := fParameterData.qrFixParaEx.FieldByName('InterneBezeichnung').AsString;
+
+    if (Trim(s) <> '')
+    then s := ' ---> ' + s;
+
     TreeView.Items.AddChildObjectFirst( mTreeNode
                                        ,IntToStr(mFixParaPtr.Nummer) +
                                         ' ' + Trim(mFixParaPtr.TextD) +
-                                        '   '+ Trim(Strip(mFixParaPtr.LadisParaFix.Vorgaben.Einheit))
+                                        '   '+ Trim(Strip(mFixParaPtr.LadisParaFix.Vorgaben.Einheit)) + s
                                        ,Ptr(mFixParaPtr.LadisParaFix.Nummer));
   end;//for
 
@@ -191,6 +205,9 @@ begin
   if i=0
     then
       begin
+        if fParameterData.qrFixParaEx.Locate('Nummer',Data.Nummer,[])
+        then fParameterData.qrFixParaEx.Delete;
+
         Clear(Data,Sizeof(Data));
         SaveParaFix(LaNr,Data,fs);
       end;
@@ -338,6 +355,7 @@ end;
 
 procedure TFixParameterAuswahl.JobAustragen(Sender: TObject; var Action: TCloseAction);
 begin
+  fParameterData.Free;
   FreeAndNil(fs);
   MerkScreenPosSize(self,WFix.DefFp1Koord,WFix.DefFp1KoGross);
   Application.OnHint:=MerkHint;
@@ -348,6 +366,8 @@ end;
 procedure TFixParameterAuswahl.JobEintragen(Sender: TObject);
 begin
   {$I *.txt}
+  fParameterData:= TParameterData.Create(nil);
+//  fParameterData.LadeFixParaEx;
   fAktiveFixParaList:= TFixParaList.Create;
   fInaktiveFixParaList:= TFixParaList.Create;
   fs:=nil;
@@ -368,6 +388,8 @@ begin
 
   fAktiveFixParaList.Clear;
   fInAktiveFixParaList.Clear;
+  fParameterData.qrFixParaEx.Close;
+  fParameterData.LadeFixParaEx;
   Application.CreateForm(TInfoTextanzeige,Info);
   try
     mx:=fs.Size div Sizeof(Data);
@@ -509,6 +531,7 @@ begin
   Show;
   ActiveControl:=TreeView;
   MerkSelected:=0;
+
 end;
 
 procedure TFixParameterAuswahl.SatzEingabe(Nr:integer);

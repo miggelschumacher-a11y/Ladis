@@ -78,6 +78,7 @@ type
     procedure SaveButtonClick(Sender: TObject);
     procedure FormDeactivate(Sender: TObject);
     procedure TextDChange(Sender: TObject);
+    procedure edInterneBezeichnungEnter(Sender: TObject);
   private
     { Private-Deklarationen }
     NetJobNr : byte;  // eine Unique-Variable zur internen Unterscheidung
@@ -222,14 +223,18 @@ begin
   Encode;
   if CheckZugriff(108)then
   begin
-    SaveParaFix(snr,Data,fs);
-    MessageAllForms(cRefreshFixPara,
-                    [] // Alle aktiven Formulare
-                    );
     fParameterData.IU_FixParaEx(Data.Nummer,
                                 edInterneBezeichnung.Text,
                                 fParameterData.qrFixParaEx.FieldByName('ID').AsInteger
                                 );
+    if(fParameterData.qrFixParaEx.State in [dsInsert,dsEdit])
+    then fParameterData.qrFixParaEx.Cancel;
+
+    Application.ProcessMessages;
+    SaveParaFix(snr,Data,fs);
+    MessageAllForms(cRefreshFixPara,
+                    [] // Alle aktiven Formulare
+                    );
   end;
 end;
 
@@ -246,18 +251,22 @@ begin
    then
     if CheckZugriff(108)
     then begin
-      if (StrCmp(Merk,Data,SizeOf(Data))<>0)
-      then begin
-        SaveParaFix(snr,Data,fs);     // aktuellen Wert abspeichern
-        MessageAllForms(cRefreshFixPara,
-                        [] // Alle aktiven Formulare
-                        );
-      end;
-
       fParameterData.IU_FixParaEx(Data.Nummer,
                                   edInterneBezeichnung.Text,
                                   fParameterData.qrFixParaEx.FieldByName('ID').AsInteger
                                   );
+
+      if(fParameterData.qrFixParaEx.State in [dsInsert,dsEdit])
+      then fParameterData.qrFixParaEx.Cancel;
+
+      Application.ProcessMessages;
+      if (StrCmp(Merk,Data,SizeOf(Data))<>0)
+      then SaveParaFix(snr,Data,fs);     // aktuellen Wert abspeichern
+
+      MessageAllForms(cRefreshFixPara,
+                      [] // Alle aktiven Formulare
+                      );
+
     end;//if
   Close;
 end;
@@ -385,6 +394,11 @@ end;
 procedure TParaFixEingabe.DoShowHint(Sender: TObject);
 begin
   StatusZeile.Panels[1].Text:=Application.Hint;
+end;
+
+procedure TParaFixEingabe.edInterneBezeichnungEnter(Sender: TObject);
+begin
+  srcFixParaEx.DataSetEdit;
 end;
 
 procedure TParaFixEingabe.FormActivate(Sender: TObject);
