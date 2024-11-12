@@ -16,7 +16,7 @@ interface
 uses
   Windows, Messages, SysUtils, Classes, Graphics, Controls, Forms, Dialogs,
   ComCtrls, StdCtrls, ExtCtrls, Buttons, ImgList, Grids, DirOutln,Menus,JclStrings,
-  Typen, Calls,Sonstig,NetzIO, Vcl.Mask, Vcl.DBCtrls, Data.DB, JvExMask, JvToolEdit, JvMaskEdit, JvExStdCtrls, JvEdit;
+  Typen, Calls,Sonstig,NetzIO, Vcl.Mask, Vcl.DBCtrls, Data.DB, JvExMask, JvToolEdit, JvMaskEdit, JvExStdCtrls, JvEdit, dParameter, JvDataSource;
 
 type
   TParaFixEingabe = class(TForm)
@@ -55,7 +55,10 @@ type
     AltMethode: TComboBox;                                                      //MD 06.11.2012
     Label12: TLabel;
     Label13: TLabel;
-    edPreis2: TJvEdit;                                                            //MD 06.11.2012
+    edPreis2: TJvEdit;
+    Label14: TLabel;
+    edInterneBezeichnung: TDBEdit;
+    srcFixParaEx: TJvDataSource;                                                            //MD 06.11.2012
     procedure Load(Nr:integer);
     procedure Save(Nr:integer);
     procedure Decode;
@@ -74,6 +77,7 @@ type
     procedure FormActivate(Sender: TObject);
     procedure SaveButtonClick(Sender: TObject);
     procedure FormDeactivate(Sender: TObject);
+    procedure TextDChange(Sender: TObject);
   private
     { Private-Deklarationen }
     NetJobNr : byte;  // eine Unique-Variable zur internen Unterscheidung
@@ -82,6 +86,8 @@ type
     MerkHint : TNotifyEvent;
     snr   : integer;  // als Such- und Bl�tter-Merker
     Merk  : ParaFixType;
+    fParameterData: TParameterData;
+    fAutoUpdateInterneBezeichnung: Boolean;
   public
     { Public-Deklarationen }
     ListNr : integer;
@@ -107,10 +113,22 @@ begin
   InArr[0].InputArt:=MaxIn;
 end;
 
+procedure TParaFixEingabe.TextDChange(Sender: TObject);
+begin
+  if fAutoUpdateInterneBezeichnung
+  then begin
+    srcFixParaEx.DataSetEdit;
+    srcFixParaEx.DataSet['InterneBezeichnung'] := TextD.Text;
+  end;
+end;
+
 procedure TParaFixEingabe.Load(nr:integer);
 begin
   LoadParaFix(nr,Data,fs);
   Decode;
+  fParameterData.LadeFixParaEx(Data.Nummer);
+  srcFixParaEx.DataSet := fParameterData.qrFixParaEx;
+  fAutoUpdateInterneBezeichnung := (Trim(fParameterData.qrFixParaEx.FieldByName('InterneBezeichnung').AsString) = '');
 end;
 
 procedure TParaFixEingabe.Save(nr:integer);
@@ -180,11 +198,13 @@ begin
   if Fix.FixData.Technisch
     then StatusZeile.Panels[2].Text:=gx('1275:Job ')+stri(NetJobNr);
   label8.Caption := 'Preis 1';
+  fParameterData := TParameterData.Create(nil);
 end;
 
 
 procedure TParaFixEingabe.JobAustragen(Sender: TObject; var Action: TCloseAction);
 begin
+  fParameterData.Free;
   FreeAndNil(fs);
   MerkScreenPosition(self,WFix.Liefer2Koord);
   Application.OnHint:=MerkHint;
@@ -206,6 +226,10 @@ begin
     MessageAllForms(cRefreshFixPara,
                     [] // Alle aktiven Formulare
                     );
+    fParameterData.IU_FixParaEx(Data.Nummer,
+                                edInterneBezeichnung.Text,
+                                fParameterData.qrFixParaEx.FieldByName('ID').AsInteger
+                                );
   end;
 end;
 
@@ -220,14 +244,21 @@ begin
   Encode;
   if snr>0
    then
-    if (StrCmp(Merk,Data,SizeOf(Data))<>0) and CheckZugriff(108)
+    if CheckZugriff(108)
     then begin
-      SaveParaFix(snr,Data,fs);     // aktuellen Wert abspeichern
-       MessageAllForms(cRefreshFixPara,
-                       [] // Alle aktiven Formulare
-                       );
+      if (StrCmp(Merk,Data,SizeOf(Data))<>0)
+      then begin
+        SaveParaFix(snr,Data,fs);     // aktuellen Wert abspeichern
+        MessageAllForms(cRefreshFixPara,
+                        [] // Alle aktiven Formulare
+                        );
+      end;
 
-    end;
+      fParameterData.IU_FixParaEx(Data.Nummer,
+                                  edInterneBezeichnung.Text,
+                                  fParameterData.qrFixParaEx.FieldByName('ID').AsInteger
+                                  );
+    end;//if
   Close;
 end;
 
@@ -293,7 +324,11 @@ begin
 
   Merk:=Data;
   if snr>0
-    then Show;  // Anzeigen und Eingeben, falls echte Eingabe
+  then Show;  // Anzeigen und Eingeben, falls echte Eingabe
+
+  fParameterData.LadeFixParaEx(Data.Nummer);
+  fAutoUpdateInterneBezeichnung := (Trim(fParameterData.qrFixParaEx.FieldByName('InterneBezeichnung').AsString) = '');
+  srcFixParaEx.DataSet := fParameterData.qrFixParaEx;
 end;
 
 procedure TParaFixEingabe.Checkinput(Sender: TObject; Control:integer);
