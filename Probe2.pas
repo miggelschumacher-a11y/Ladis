@@ -1016,8 +1016,8 @@ begin
       Drucker.Titel := gx('2806:PI-Begleitschein');
       { DONE -cDruckeProbenBegleitscheine : DruckeProbenBegleitscheine }
       mProbenListe.Sort(TProbenListe.TSortPi.create);
-      for i := 0 to mProbenListe.Count - 1 do
-      begin
+      for i := 0 to mProbenListe.Count - 1
+      do begin
         // Sortierte Daten an Druck-Routine uebergeben
         PiSatz := mProbenListe[i].LadisProbe;
         DruckeProbenBegleitscheine(PiSatz,

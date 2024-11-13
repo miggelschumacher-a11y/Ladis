@@ -57,8 +57,8 @@ type
     Label13: TLabel;
     edPreis2: TJvEdit;
     Label14: TLabel;
-    edInterneBezeichnung: TDBEdit;
-    srcFixParaEx: TJvDataSource;                                                            //MD 06.11.2012
+    srcFixParaEx: TJvDataSource;
+    edInterneBezeichnung: TJvEdit;                                                            //MD 06.11.2012
     procedure Load(Nr:integer);
     procedure Save(Nr:integer);
     procedure Decode;
@@ -78,7 +78,8 @@ type
     procedure SaveButtonClick(Sender: TObject);
     procedure FormDeactivate(Sender: TObject);
     procedure TextDChange(Sender: TObject);
-    procedure edInterneBezeichnungEnter(Sender: TObject);
+    procedure edInterneBezeichnungxEnter(Sender: TObject);
+    procedure TextEEnter(Sender: TObject);
   private
     { Private-Deklarationen }
     NetJobNr : byte;  // eine Unique-Variable zur internen Unterscheidung
@@ -123,11 +124,20 @@ begin
   end;
 end;
 
+procedure TParaFixEingabe.TextEEnter(Sender: TObject);
+begin
+  srcFixParaEx.DataSetEdit;
+end;
+
 procedure TParaFixEingabe.Load(nr:integer);
 begin
   LoadParaFix(nr,Data,fs);
   Decode;
   fParameterData.LadeFixParaEx(Data.Nummer);
+  srcFixParaEx.DataSet := fParameterData.qrFixParaEx;
+  if(fParameterData.qrFixParaEx.IsEmpty)
+  then fParameterData.qrFixParaEx.Insert
+  else fParameterData.qrFixParaEx.Edit;
   srcFixParaEx.DataSet := fParameterData.qrFixParaEx;
   fAutoUpdateInterneBezeichnung := (Trim(fParameterData.qrFixParaEx.FieldByName('InterneBezeichnung').AsString) = '');
 end;
@@ -336,6 +346,9 @@ begin
   then Show;  // Anzeigen und Eingeben, falls echte Eingabe
 
   fParameterData.LadeFixParaEx(Data.Nummer);
+  if(fParameterData.qrFixParaEx.IsEmpty)
+  then fParameterData.qrFixParaEx.Insert
+  else fParameterData.qrFixParaEx.Edit;
   fAutoUpdateInterneBezeichnung := (Trim(fParameterData.qrFixParaEx.FieldByName('InterneBezeichnung').AsString) = '');
   srcFixParaEx.DataSet := fParameterData.qrFixParaEx;
 end;
@@ -396,7 +409,7 @@ begin
   StatusZeile.Panels[1].Text:=Application.Hint;
 end;
 
-procedure TParaFixEingabe.edInterneBezeichnungEnter(Sender: TObject);
+procedure TParaFixEingabe.edInterneBezeichnungxEnter(Sender: TObject);
 begin
   srcFixParaEx.DataSetEdit;
 end;

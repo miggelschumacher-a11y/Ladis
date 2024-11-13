@@ -107,7 +107,7 @@ uses Forms,Classes,StdCtrls,ComCtrls,Windows, Messages, Controls,Dialogs,
      // GR32, GR32_Transforms -> Bibliothekspfad setzen: C:\Projekte\LaDIS_Test\graphics32\graphics32-master\Source
      GR32, GR32_Transforms,uProbenAnalyse,Data.DB,
      DateUtils, NetzIO, Mapi, ComObj,Math,
-     Barcode, dHeristo, uPruefSatz, uProbe;
+     Barcode, dHeristo, uPruefSatz, uProbe, dParameter;
 
 type
   TPruefleiterResult = ( plresName, plresKuerzel);
@@ -4621,40 +4621,7 @@ var i,j,m,p,k,mx,my,myMerk,zx,snr,sn,snf,z1,z2,zz,MinPrintNr,lfdsnr : integer;
     FaSatz : FaktuType;
     ZaehlArray : array [1..100] of record Pruefart : integer; Count:word; end;
     DrKuAuftrNr: Boolean;
-
-//    procedure AddPA_ProbenAnalyse(const aPI: string; aULfd: Integer; aKunde: KundenType; aPA, aAnalyseNr: Integer; aProbenAnalysenListe: TProbenAnalysePA_Liste);
-//    var
-//      mPI64: Int64;
-//      mSuchliste: TProbenAnalysePA_Liste;
-//      mProbenAnalysePA_Ptr: TProbenAnalysePA;
-//      I, mIndex: Integer;
-//    begin
-//      TryStrToInt64(aPI,mPI64);
-//
-//      mSuchListe := TProbenAnalysePA_Liste.Create();
-//      try
-//        if aProbenAnalysenListe.FindAnalysePI_Ulfd(mPI64,aUlfd,mSuchListe)
-//        then begin
-//          for I := 0 to mSuchliste.Count - 1
-//          do begin
-//            mIndex := aProbenAnalysenListe.IndexOf(mSuchliste[i]);
-//            if(mIndex > -1)
-//            then begin
-//              mProbenAnalysePA_Ptr := TProbenAnalysePA(aProbenAnalysenListe[mIndex]);
-//              mProbenAnalysePA_Ptr.PA := aPA;
-//            end;//if
-//          end;//for
-//        end
-//        else aProbenAnalysenListe.Add(TProbenAnalysePA.Create( aPA,
-//                                                               mPI64,
-//                                                               aULfd,
-//                                                               aAnalyseNr,
-//                                                               aKunde.Nummer
-//                                                              ));
-//      finally
-//        mSuchListe.Free;
-//      end;
-//    end;
+    mParameterData: TParameterData;
 
     procedure Kopf;
     var my : integer;
@@ -4954,7 +4921,13 @@ var i,j,m,p,k,mx,my,myMerk,zx,snr,sn,snf,z1,z2,zz,MinPrintNr,lfdsnr : integer;
                              OpenParaFix(AnSatz.Teil[j].FixListeNr,fs);
                              LoadParaFix(PrSatz.Messwert[j].FixListItem,ParaFix,fs);
                              fs.Free;
+
                              sh:=Strip(ParaFix.TextD) + '(' + Strip(ParaFix.Vorgaben.Einheit) + ')';  //MD 24.04.2013
+
+                             if mParameterData.LadeFixParaEx(ParaFix.Nummer)
+                             and (Trim(mParameterData.qrFixParaEx.FieldByName('InterneBezeichnung').AsString) <> '')
+                             then sh := sh + ' --> '+ Trim(mParameterData.qrFixParaEx.FieldByName('InterneBezeichnung').AsString);
+
                              if Length(st)>0 then st:=st+',';
                              if (GetArialTextLen(26,0,0,0,st+sh)>1.46)
                                then
@@ -5071,6 +5044,7 @@ begin
   DrKuAuftrNr:= False;
   mPI_Liste:= TStringlist.Create;
   mSuchListe:= TProbenAnalysenListe.Create;
+  mParameterData:= TParameterData.Create(nil);
   try
     mPI_Liste.Sorted := true;
     mPI_Liste.Duplicates := TDuplicates.dupIgnore;
@@ -5599,6 +5573,7 @@ begin
       aSaveProbenListe(aProbenAnlysenListe);
     end;//if
   finally
+    mParameterData.Free;
     mSuchListe.Free;
     mPI_Liste.Free;
   end;
@@ -5643,7 +5618,7 @@ var i,j,k,{h,}y,my,lz,bz,NuNr,WdNr,Gruppe, zeileFuerUAuftrag, koef : integer;
     // MS 24.04.2019
     // NUR auf der ersten Seite eines Probenbegleitscheines soll ein Barcode für die stehen.
     mPI_BarcodeGedruckt : Boolean;
-
+    mParameterData: TParameterData;
     Block : array [0..MaxPruefAuftrag] of record
                 Art,Lines,Doppelspalte,FuerKunde,Nuz,PaNr,inr,Gruppe : integer;
                 NuTermin,NuTermZeit : TTag;
@@ -6100,6 +6075,11 @@ var i,j,k,{h,}y,my,lz,bz,NuNr,WdNr,Gruppe, zeileFuerUAuftrag, koef : integer;
                        LoadParaFix(PSatz.Messwert[i].FixListItem,ParaFix,fs);
                        fs.Free;
                        st:=Strip(ParaFix.TextD);
+
+                       if mParameterData.LadeFixParaEx(ParaFix.Nummer)
+                       and (Trim(mParameterData.qrFixParaEx.FieldByName('InterneBezeichnung').AsString) <> '')
+                       then st := st + ' --> '+ Trim(mParameterData.qrFixParaEx.FieldByName('InterneBezeichnung').AsString);
+
                        Einheit:= Strip(Parafix.Vorgaben.Einheit);               //MD 16.01.2012
                      end
                    else if PSatz.BestGrenzen[i].Eingetragen <> 27
@@ -6479,6 +6459,7 @@ begin
   Drucker.PrintPageNr:=0;
   PStl:=TStringlist.Create;
   Stl:=TStringlist.Create;
+  mParameterData:= TParameterData.Create(nil);
   try
     j:=0;
     zeileFuerUAuftrag := 0;                                                       //XF 28.04.2015
@@ -6996,6 +6977,7 @@ begin
         PrintNewpage;
       end;
   finally
+    mParameterData.Free;
     PStl.Free;
     Stl.Free;
   end;
