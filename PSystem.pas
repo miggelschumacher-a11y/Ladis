@@ -131,8 +131,6 @@ type
     JvDBNavigator1: TJvDBNavigator;
     OpenDialog2: TOpenDialog;
     Button4: TButton;
-    cmbHoneytrace: TJvDBComboBox;
-    Label23: TLabel;
     procedure SetFeld(Sender : TWinControl; PageInd: integer; InpArt : byte);
     procedure Merke;
     procedure JobEintragen(Sender: TObject);
@@ -330,8 +328,6 @@ begin
     mPara.Free;
   end;
 
-  THoneytraceManager.StaticHoneytraceModusToStringlist(cmbHoneytrace.Items,
-                                                       cmbHoneytrace.Values);
   fKonfig := TKonfig.Create();
   fKonfig.Oeffne;
   srcKonfig.DataSet := fKonfig.SelectQuery;

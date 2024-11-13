@@ -164,9 +164,6 @@ class procedure THoneytraceManager.StaticDoHoneytraceExport(aHoneytraceExportPar
    i: Integer;
    mSuchListe: TProbenAnalysenListe;
 begin
-  if (TKonfigData.StaticLadeHoneytrace = htmNoCreate)
-  then exit;
-
   mSuchListe:= TProbenAnalysenListe.Create;
   try
     aProbenAnalysenListe.SortPI_Ulfd;
