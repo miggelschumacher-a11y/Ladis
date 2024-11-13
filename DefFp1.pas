@@ -152,10 +152,10 @@ begin
 
     s := '';
     if fParameterData.qrFixParaEx.Locate('Nummer',mFixParaPtr.Nummer,[])
-    then s := fParameterData.qrFixParaEx.FieldByName('InterneBezeichnung').AsString;
+    then s := Trim(fParameterData.qrFixParaEx.FieldByName('InterneBezeichnung').AsString);
 
-    if (Trim(s) <> '')
-    then s := ' ---> ' + s;
+    if (s <> '')
+    then s := '<' + s + '>';
 
     TreeView.Items.AddChildObjectFirst( mTreeNode
                                        ,IntToStr(mFixParaPtr.Nummer) +

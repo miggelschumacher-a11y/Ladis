@@ -4926,7 +4926,7 @@ var i,j,m,p,k,mx,my,myMerk,zx,snr,sn,snf,z1,z2,zz,MinPrintNr,lfdsnr : integer;
 
                              if mParameterData.LadeFixParaEx(ParaFix.Nummer)
                              and (Trim(mParameterData.qrFixParaEx.FieldByName('InterneBezeichnung').AsString) <> '')
-                             then sh := sh + ' --> '+ Trim(mParameterData.qrFixParaEx.FieldByName('InterneBezeichnung').AsString);
+                             then sh := sh + ' <'+ Trim(mParameterData.qrFixParaEx.FieldByName('InterneBezeichnung').AsString)+'>';
 
                              if Length(st)>0 then st:=st+',';
                              if (GetArialTextLen(26,0,0,0,st+sh)>1.46)
@@ -6078,7 +6078,7 @@ var i,j,k,{h,}y,my,lz,bz,NuNr,WdNr,Gruppe, zeileFuerUAuftrag, koef : integer;
 
                        if mParameterData.LadeFixParaEx(ParaFix.Nummer)
                        and (Trim(mParameterData.qrFixParaEx.FieldByName('InterneBezeichnung').AsString) <> '')
-                       then st := st + ' --> '+ Trim(mParameterData.qrFixParaEx.FieldByName('InterneBezeichnung').AsString);
+                       then st := st + ' <'+ Trim(mParameterData.qrFixParaEx.FieldByName('InterneBezeichnung').AsString)+'>';
 
                        Einheit:= Strip(Parafix.Vorgaben.Einheit);               //MD 16.01.2012
                      end
