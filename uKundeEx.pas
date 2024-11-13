@@ -49,7 +49,7 @@ type
     class procedure StaticFuellReportRequestList(aNameList: TStrings); overload; static;
     class procedure StaticFuellReportRequestList(aNameList, aValueList: TStrings); overload; static;
     function IU_Kunde_V(aKundeNr: Integer; const aAngelegtVon: string; aAngelegtAm: TDateTime; aAutoUnterschriftPB, aWirkstoffeInPB, aZusatzInfoWeglassen, aKompletterAuftragInPB, aAnalyseNameInPbDateiname, aCsvExport, aPB_XML, aPB_Auto_XML, aProbenbezeichnung1_In_PB_PDF, aExportToExcel, aPB_PerFTP, aEigeneParameter: Integer; aID: Integer = 0): Integer;
-    function isHoneytrace(aNummer: Integer): THoneytraceActive;
+    function isHoneytrace(aNummer: Integer): THoneytraceModus;
     function SetzeXML(aPB_XML, aPB_Auto_XML, aID: Integer): Integer;
     property AnalyseNameInPBDateiname: Boolean read GetAnalyseNameInPBDateiname;
     property ExportEigeneFeldnamen: Boolean read GetExportEigeneFeldnamen;
@@ -150,11 +150,11 @@ begin
   fKundeSelectSql.Add('where 1=1');
 end;
 
-function TKundeEx.isHoneytrace(aNummer: Integer): THoneytraceActive;
+function TKundeEx.isHoneytrace(aNummer: Integer): THoneytraceModus;
 begin
   if LadeKundeNr(aNummer)
-  then result := THoneytraceActive(KundeSelectQuery.FieldByName('Honeytrace').AsInteger)
-  else result := THoneytraceActive.htaNichtAktiv;
+  then result := THoneytraceModus(KundeSelectQuery.FieldByName('Honeytrace').AsInteger)
+  else result := THoneytraceModus.htmNoCreate;
 end;
 
 function TKundeEx.IU_Kunde_V(aKundeNr: Integer; const aAngelegtVon: string; aAngelegtAm: TDateTime; aAutoUnterschriftPB, aWirkstoffeInPB, aZusatzInfoWeglassen, aKompletterAuftragInPB, aAnalyseNameInPbDateiname, aCsvExport, aPB_XML, aPB_Auto_XML, aProbenbezeichnung1_In_PB_PDF, aExportToExcel, aPB_PerFTP, aEigeneParameter: Integer; aID: Integer = 0): Integer;

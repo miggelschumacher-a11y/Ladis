@@ -279,7 +279,8 @@ type
     cmbReportRequest: TJvDBComboBox;
     Label81: TLabel;
     JvDBCheckBox4: TJvDBCheckBox;
-    chbHoneytrace: TJvDBCheckBox;
+    cmbHoneytrace: TJvDBComboBox;
+    Label82: TLabel;
 //MD 16.08.2012 Ende
 //MD 18.10.2011 Ende
     procedure ZeigeAnsprech(lnr:integer);
@@ -364,7 +365,7 @@ var
 begin
   FillChar(mMessage, Sizeof(mMessage),0);
   mMessage.Msg := cCheckHoneytrace;
-  mMessage.wParam := Integer(THoneytraceMessage.Create(THoneytraceActive(srcKunde.Dataset.FieldByName('Honeytrace').AsInteger),
+  mMessage.wParam := Integer(THoneytraceMessage.Create(THoneytraceModus(srcKunde.Dataset.FieldByName('Honeytrace').AsInteger),
                                                        true, // Force
                                                        Data.Nummer));
   MessageAllForms(mMessage, [] (*aExcludeForms*) );
@@ -1018,6 +1019,7 @@ begin
   aDataset['KompletterAuftragInPB'] := Integer(TKundeEx.TReportErstellung.ZumTermin);
   aDataset['AnalyseNameInPbDateiname'] := Integer(False);
   aDataset['CsvExport'] := Integer(TExportKategorie.Kein);
+  aDataset['Honeytrace'] := Integer(THoneytraceModus.htmNoCreate);
 end;
 
 procedure TKundenStamm.JobEintragen(Sender: TObject);
@@ -1506,6 +1508,7 @@ begin
   Merk:=Data;
   TKundeEx.StaticFuellReportRequestList(cmbReportRequest.Items,cmbReportRequest.Values);
   TExportPB.StaticExportKatgorieToStringlist(cmbCsvExport.Items, cmbCsvExport.Values);
+  THoneytraceManager.StaticHoneytraceModusToStringlist(cmbHoneytrace.Items, cmbHoneytrace.Values);
   // MS 21.01.2021
   fKundeEx.LadeBrowKunde(Data.Nummer, TAdoLockType.ltBatchOptimistic, srcKunde);
   srcKunde.Dataset.OnNewRecord := OnNewRecord;

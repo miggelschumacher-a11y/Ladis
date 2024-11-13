@@ -5,7 +5,7 @@ object KundenStamm: TKundenStamm
   BorderStyle = bsSingle
   Caption = 'Eingabe/Korrektur eines Kunden'
   ClientHeight = 485
-  ClientWidth = 1121
+  ClientWidth = 1155
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText
@@ -27,7 +27,7 @@ object KundenStamm: TKundenStamm
     AlignWithMargins = True
     Left = 10
     Top = 73
-    Width = 1101
+    Width = 1135
     Height = 324
     Margins.Left = 10
     Margins.Top = 0
@@ -36,8 +36,10 @@ object KundenStamm: TKundenStamm
     ActivePage = TabAdresse
     Align = alClient
     TabOrder = 0
+    ExplicitWidth = 1101
     object TabAdresse: TTabSheet
       Caption = 'Adresse'
+      ExplicitWidth = 1093
       object Label1: TLabel
         Left = 8
         Top = 68
@@ -156,6 +158,13 @@ object KundenStamm: TKundenStamm
         Width = 63
         Height = 13
         Caption = 'PB-Erstellung'
+      end
+      object Label82: TLabel
+        Left = 907
+        Top = 11
+        Width = 55
+        Height = 13
+        Caption = 'Honeytrace'
       end
       object Strasse: TEdit
         Left = 88
@@ -473,8 +482,8 @@ object KundenStamm: TKundenStamm
         ListSettings.OutfilteredValueFont.Style = []
       end
       object JvDBCheckBox4: TJvDBCheckBox
-        Left = 912
-        Top = 32
+        Left = 907
+        Top = 36
         Width = 70
         Height = 17
         Hint = 'CSV-Daten f'#252'r Pollen-Analysen erzeugen'
@@ -488,26 +497,25 @@ object KundenStamm: TKundenStamm
         ValueUnchecked = '0'
         Visible = False
       end
-      object chbHoneytrace: TJvDBCheckBox
-        Left = 912
-        Top = 12
-        Width = 97
-        Height = 17
-        Caption = 'Honeytrace'
+      object cmbHoneytrace: TJvDBComboBox
+        Left = 976
+        Top = 7
+        Width = 145
+        Height = 21
         DataField = 'Honeytrace'
         DataSource = srcKunde
         TabOrder = 32
-        ValueChecked = '1'
-        ValueUnchecked = '0'
+        ListSettings.OutfilteredValueFont.Charset = DEFAULT_CHARSET
+        ListSettings.OutfilteredValueFont.Color = clRed
+        ListSettings.OutfilteredValueFont.Height = -11
+        ListSettings.OutfilteredValueFont.Name = 'Tahoma'
+        ListSettings.OutfilteredValueFont.Style = []
       end
     end
     object TabAnsprech: TTabSheet
       Caption = 'Ansprechpartner'
       ImageIndex = 1
-      ExplicitLeft = 0
-      ExplicitTop = 0
-      ExplicitWidth = 0
-      ExplicitHeight = 0
+      ExplicitWidth = 1093
       object Label12: TLabel
         Left = 8
         Top = 6
@@ -746,10 +754,7 @@ object KundenStamm: TKundenStamm
     object TabAbsender: TTabSheet
       Caption = 'Bank'
       ImageIndex = 3
-      ExplicitLeft = 0
-      ExplicitTop = 0
-      ExplicitWidth = 0
-      ExplicitHeight = 0
+      ExplicitWidth = 1093
       object Label9: TLabel
         Left = 8
         Top = 18
@@ -840,10 +845,7 @@ object KundenStamm: TKundenStamm
     object TabSonstiges: TTabSheet
       Caption = 'Sonstiges'
       ImageIndex = 4
-      ExplicitLeft = 0
-      ExplicitTop = 0
-      ExplicitWidth = 0
-      ExplicitHeight = 0
+      ExplicitWidth = 1093
       object Label24: TLabel
         Left = 580
         Top = 53
@@ -1190,10 +1192,7 @@ object KundenStamm: TKundenStamm
     object TabLieferadresse: TTabSheet
       Caption = 'Liefer+Rechnungsanschrift'
       ImageIndex = 5
-      ExplicitLeft = 0
-      ExplicitTop = 0
-      ExplicitWidth = 0
-      ExplicitHeight = 0
+      ExplicitWidth = 1093
       object LieferBox: TGroupBox
         Left = 16
         Top = 24
@@ -1418,10 +1417,7 @@ object KundenStamm: TKundenStamm
     object TabBerichtsadresse: TTabSheet
       Caption = 'Berichtsanschrift'
       ImageIndex = 5
-      ExplicitLeft = 0
-      ExplicitTop = 0
-      ExplicitWidth = 0
-      ExplicitHeight = 0
+      ExplicitWidth = 1093
       object Label61: TLabel
         Left = 344
         Top = 8
@@ -1579,10 +1575,7 @@ object KundenStamm: TKundenStamm
     object TabNotiz: TTabSheet
       Caption = 'Vereinbarungen'
       ImageIndex = 6
-      ExplicitLeft = 0
-      ExplicitTop = 0
-      ExplicitWidth = 0
-      ExplicitHeight = 0
+      ExplicitWidth = 1093
       object Label62: TLabel
         Left = 8
         Top = 8
@@ -1623,10 +1616,7 @@ object KundenStamm: TKundenStamm
     object TabFaktu: TTabSheet
       Caption = 'Faktu-Daten'
       ImageIndex = 6
-      ExplicitLeft = 0
-      ExplicitTop = 0
-      ExplicitWidth = 0
-      ExplicitHeight = 0
+      ExplicitWidth = 1093
       object Label54: TLabel
         Left = 11
         Top = 34
@@ -1920,10 +1910,7 @@ object KundenStamm: TKundenStamm
     object TabUAuf: TTabSheet
       Caption = 'UAuftNehmer'
       ImageIndex = 8
-      ExplicitLeft = 0
-      ExplicitTop = 0
-      ExplicitWidth = 0
-      ExplicitHeight = 0
+      ExplicitWidth = 1093
       object Label72: TLabel
         Left = 44
         Top = 15
@@ -2157,11 +2144,12 @@ object KundenStamm: TKundenStamm
   object JvPanel1: TJvPanel
     Left = 0
     Top = 416
-    Width = 1121
+    Width = 1155
     Height = 69
     Align = alBottom
     BevelOuter = bvNone
     TabOrder = 1
+    ExplicitWidth = 1121
     object gbBenutzerDatum: TGroupBox
       Left = 10
       Top = 7
@@ -2246,11 +2234,12 @@ object KundenStamm: TKundenStamm
   object JvPanel2: TJvPanel
     Left = 0
     Top = 0
-    Width = 1121
+    Width = 1155
     Height = 73
     Align = alTop
     BevelOuter = bvNone
     TabOrder = 2
+    ExplicitWidth = 1121
     object DrButton: TSpeedButton
       Left = 687
       Top = 8
@@ -2341,7 +2330,7 @@ object KundenStamm: TKundenStamm
   object StatusZeile: TStatusBar
     Left = 0
     Top = 397
-    Width = 1121
+    Width = 1155
     Height = 19
     Panels = <
       item
@@ -2354,6 +2343,7 @@ object KundenStamm: TKundenStamm
         Width = 236
       end>
     SizeGrip = False
+    ExplicitWidth = 1121
   end
   object srcKunde: TJvDataSource
     Left = 480
