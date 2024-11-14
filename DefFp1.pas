@@ -155,7 +155,8 @@ begin
     then s := Trim(fParameterData.qrFixParaEx.FieldByName('InterneBezeichnung').AsString);
 
     if (s <> '')
-    then s := '<' + s + '>';
+//    then s := '<' + s + '>';
+    then s := TParameterData.StaticFormatInterneBezeichnung(s);
 
     TreeView.Items.AddChildObjectFirst( mTreeNode
                                        ,IntToStr(mFixParaPtr.Nummer) +

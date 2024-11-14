@@ -1,4 +1,4 @@
-unit dParameter;
+Ôªøunit dParameter;
 
 interface
 
@@ -47,14 +47,15 @@ type
     procedure LadeFixParameter;
     procedure LadeVariableParameter;
     {{
-    L‰dt den Datensatz mit der Nummer aus der SQL-DB
+    L√§dt den Datensatz mit der Nummer aus der SQL-DB
     }
     function LadeFixParaEx: Boolean; overload;
     {{
-    L‰dt alle Daten aus der SQL-DB.
+    L√§dt alle Daten aus der SQL-DB.
     }
     function LadeFixParaEx(aNummer: Integer): Boolean; overload;
     function IU_FixParaEx(aNummer: Integer; const aInterneBezeichnung: string; aID: Integer = 0): Integer;
+    class function StaticFormatInterneBezeichnung(const aInterneBezeichnung: string): string; static;
   end;
 
 
@@ -201,7 +202,7 @@ begin
 end;
 
 {{
-L‰dt den Datensatz mit der Nummer aus der SQL-DB
+L√§dt den Datensatz mit der Nummer aus der SQL-DB
 }
 function TParameterData.LadeFixParaEx: Boolean;
 begin
@@ -211,7 +212,7 @@ begin
 end;
 
 {{
-L‰dt alle Daten aus der SQL-DB.
+L√§dt alle Daten aus der SQL-DB.
 }
 function TParameterData.LadeFixParaEx(aNummer: Integer): Boolean;
 begin
@@ -411,7 +412,7 @@ begin
       // mParaDtlListe erzeugen.
       // Speicher-Freigabe erfolgt bei Freigabe von mParaDtlListe.
       mParaDtlListe := TStringlist.Create;
-      // mParaDtlListe an fArbeitsListe anh‰ngen.
+      // mParaDtlListe an fArbeitsListe anh√§ngen.
       fArbeitsListe.AddObject(s2, mParaDtlListe);
       cdsParaMst.Insert;
       mParaDB.Values['ParaName'] := s1;
@@ -431,7 +432,7 @@ begin
     mParaDtl.fListenNr := aListenNr;
     mParaDtl.fListenSatzNr := aListenSatzNr;
     mParaDtl.fKategorie := GetEnumName(TypeInfo(THeristoParaKetegorie), Ord(aKategorie));
-    // mParaDtl an mParaDtlListe anh‰ngen.
+    // mParaDtl an mParaDtlListe anh√§ngen.
     mParaDtlListe.AddObject(s1,mParaDtl);
   finally
     mParaDB.Free;
@@ -443,11 +444,14 @@ begin
   fFixParaExWhereSql.Add('and p.Nummer = :Nummer');
 end;
 
-
-
-
+class function TParameterData.StaticFormatInterneBezeichnung(const aInterneBezeichnung: string): string;
+begin
+  result := '<' + Trim(aInterneBezeichnung) + '>';
+end;
 
 end.
+
+
 
 
 
