@@ -4922,11 +4922,14 @@ var i,j,m,p,k,mx,my,myMerk,zx,snr,sn,snf,z1,z2,zz,MinPrintNr,lfdsnr : integer;
                              LoadParaFix(PrSatz.Messwert[j].FixListItem,ParaFix,fs);
                              fs.Free;
 
-                             sh:=Strip(ParaFix.TextD) + '(' + Strip(ParaFix.Vorgaben.Einheit) + ')';  //MD 24.04.2013
+                             sh := '';
 
-                             if mParameterData.LadeFixParaEx(ParaFix.Nummer)
+                             if mParameterData.LadeFixParaEx(AnSatz.Teil[j].FixListeNr,ParaFix.Nummer)
                              and (Trim(mParameterData.qrFixParaEx.FieldByName('InterneBezeichnung').AsString) <> '')
-                             then sh := sh + TParameterData.StaticFormatInterneBezeichnung(mParameterData.qrFixParaEx.FieldByName('InterneBezeichnung').AsString);
+                             then sh := TParameterData.StaticFormatInterneBezeichnung(mParameterData.qrFixParaEx.FieldByName('InterneBezeichnung').AsString)
+                             else sh := Strip(ParaFix.TextD);
+
+                             sh := sh + '(' + Strip(ParaFix.Vorgaben.Einheit) + ')';  //MD 24.04.2013
 
                              if Length(st)>0 then st:=st+',';
                              if (GetArialTextLen(26,0,0,0,st+sh)>1.46)
@@ -6074,11 +6077,13 @@ var i,j,k,{h,}y,my,lz,bz,NuNr,WdNr,Gruppe, zeileFuerUAuftrag, koef : integer;
                        OpenParaFix(AnSatz.Teil[i].FixListeNr,fs);
                        LoadParaFix(PSatz.Messwert[i].FixListItem,ParaFix,fs);
                        fs.Free;
-                       st:=Strip(ParaFix.TextD);
 
-                       if mParameterData.LadeFixParaEx(ParaFix.Nummer)
+                       st:='';
+
+                       if mParameterData.LadeFixParaEx(AnSatz.Teil[i].FixListeNr,ParaFix.Nummer)
                        and (Trim(mParameterData.qrFixParaEx.FieldByName('InterneBezeichnung').AsString) <> '')
-                       then st := st + TParameterData.StaticFormatInterneBezeichnung(mParameterData.qrFixParaEx.FieldByName('InterneBezeichnung').AsString);
+                       then st := TParameterData.StaticFormatInterneBezeichnung(mParameterData.qrFixParaEx.FieldByName('InterneBezeichnung').AsString)
+                       else st:= Strip(ParaFix.TextD);
 
                        Einheit:= Strip(Parafix.Vorgaben.Einheit);               //MD 16.01.2012
                      end
