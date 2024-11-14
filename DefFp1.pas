@@ -152,16 +152,17 @@ begin
 
     s := '';
     if fParameterData.qrFixParaEx.Locate('Nummer',mFixParaPtr.Nummer,[])
-    then s := Trim(fParameterData.qrFixParaEx.FieldByName('InterneBezeichnung').AsString);
+    then s := TParameterData.StaticFormatInterneBezeichnung(fParameterData.qrFixParaEx.FieldByName('InterneBezeichnung').AsString);
 
-    if (s <> '')
-//    then s := '<' + s + '>';
-    then s := TParameterData.StaticFormatInterneBezeichnung(s);
+    // Gibt es eine interne Bezeichnung?
+    if (s = '')
+    // Es gibt keine interne Bezeichnung, daher die
+    then s := Trim(mFixParaPtr.TextD);
 
     TreeView.Items.AddChildObjectFirst( mTreeNode
                                        ,IntToStr(mFixParaPtr.Nummer) +
-                                        ' ' + Trim(mFixParaPtr.TextD) +
-                                        '   '+ Trim(Strip(mFixParaPtr.LadisParaFix.Vorgaben.Einheit)) + s
+                                        ' ' + s +
+                                        '   '+ Trim(Strip(mFixParaPtr.LadisParaFix.Vorgaben.Einheit))
                                        ,Ptr(mFixParaPtr.LadisParaFix.Nummer));
   end;//for
 
@@ -390,7 +391,7 @@ begin
   fAktiveFixParaList.Clear;
   fInAktiveFixParaList.Clear;
   fParameterData.qrFixParaEx.Close;
-  fParameterData.LadeFixParaEx;
+  fParameterData.LadeFixParaEx(ListNr);
   Application.CreateForm(TInfoTextanzeige,Info);
   try
     mx:=fs.Size div Sizeof(Data);

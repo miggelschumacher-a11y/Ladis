@@ -90,6 +90,7 @@ type
     Merk  : ParaFixType;
     fParameterData: TParameterData;
     fAutoUpdateInterneBezeichnung: Boolean;
+    procedure SaveParaDB();
   public
     { Public-Deklarationen }
     ListNr : integer;
@@ -133,7 +134,7 @@ procedure TParaFixEingabe.Load(nr:integer);
 begin
   LoadParaFix(nr,Data,fs);
   Decode;
-  fParameterData.LadeFixParaEx(Data.Nummer);
+  fParameterData.LadeFixParaEx(ListNr,nr);
   srcFixParaEx.DataSet := fParameterData.qrFixParaEx;
   if(fParameterData.qrFixParaEx.IsEmpty)
   then fParameterData.qrFixParaEx.Insert
@@ -233,12 +234,7 @@ begin
   Encode;
   if CheckZugriff(108)then
   begin
-    fParameterData.IU_FixParaEx(Data.Nummer,
-                                edInterneBezeichnung.Text,
-                                fParameterData.qrFixParaEx.FieldByName('ID').AsInteger
-                                );
-    if(fParameterData.qrFixParaEx.State in [dsInsert,dsEdit])
-    then fParameterData.qrFixParaEx.Cancel;
+    SaveParaDB;
 
     Application.ProcessMessages;
     SaveParaFix(snr,Data,fs);
@@ -246,6 +242,27 @@ begin
                     [] // Alle aktiven Formulare
                     );
   end;
+end;
+
+procedure TParaFixEingabe.SaveParaDB;
+var
+  mID: integer;
+  mBez: string;
+begin
+  mID := fParameterData.qrFixParaEx.FieldByName('ID').AsInteger;
+  mBez:= edInterneBezeichnung.Text;
+
+  if(fParameterData.qrFixParaEx.State in [dsInsert,dsEdit])
+  then fParameterData.qrFixParaEx.Cancel;
+
+  fParameterData.IU_FixParaEx(ListNr,
+                              Data.Nummer,
+                              mBez,
+                              Calls.ZugriffKomplettName,
+                              now,
+                              mID,
+                              );
+
 end;
 
 procedure TParaFixEingabe.Abbruch(Sender: TObject);
@@ -261,17 +278,12 @@ begin
    then
     if CheckZugriff(108)
     then begin
-      fParameterData.IU_FixParaEx(Data.Nummer,
-                                  edInterneBezeichnung.Text,
-                                  fParameterData.qrFixParaEx.FieldByName('ID').AsInteger
-                                  );
-
-      if(fParameterData.qrFixParaEx.State in [dsInsert,dsEdit])
-      then fParameterData.qrFixParaEx.Cancel;
 
       Application.ProcessMessages;
       if (StrCmp(Merk,Data,SizeOf(Data))<>0)
       then SaveParaFix(snr,Data,fs);     // aktuellen Wert abspeichern
+
+      SaveParaDB;
 
       MessageAllForms(cRefreshFixPara,
                       [] // Alle aktiven Formulare
@@ -345,7 +357,7 @@ begin
   if snr>0
   then Show;  // Anzeigen und Eingeben, falls echte Eingabe
 
-  fParameterData.LadeFixParaEx(Data.Nummer);
+  fParameterData.LadeFixParaEx(ListNr,Data.Nummer);
   if(fParameterData.qrFixParaEx.IsEmpty)
   then fParameterData.qrFixParaEx.Insert
   else fParameterData.qrFixParaEx.Edit;

@@ -39,7 +39,8 @@ type
     {{
     Die Daten kommen aus der SQL-DB
     }
-    function LadeFixParaEX(aID, aNummer: Integer): Boolean; overload;
+    function LadeFixParaEX(aID, aNummer, aListenNr: Integer): Boolean; overload;
+    procedure PrepFixparaWhereListenNr;
     procedure PrepFixparaWhereNummer;
   public
     procedure LadeParameter;
@@ -51,10 +52,14 @@ type
     }
     function LadeFixParaEx: Boolean; overload;
     {{
+    Lädt alle Daten einer Listen-Nr aus der SQL-DB.
+    }
+    function LadeFixParaEx(aListenNr: Integer): Boolean; overload;
+    {{
     Lädt alle Daten aus der SQL-DB.
     }
-    function LadeFixParaEx(aNummer: Integer): Boolean; overload;
-    function IU_FixParaEx(aNummer: Integer; const aInterneBezeichnung: string; aID: Integer = 0): Integer;
+    function LadeFixParaEx(aListenNr, aNummer: Integer): Boolean; overload;
+    function IU_FixParaEx(aListenNr, aNummer: Integer; const aInterneBezeichnung, aAngelegtVon: string; aAngelegtAm: TDateTime; aID: Integer = 0): Integer;
     class function StaticFormatInterneBezeichnung(const aInterneBezeichnung: string): string; static;
   end;
 
@@ -148,12 +153,15 @@ begin
   fFixParaExWhereSql.Free;
 end;
 
-function TParameterData.IU_FixParaEx(aNummer: Integer; const aInterneBezeichnung: string; aID: Integer = 0): Integer;
+function TParameterData.IU_FixParaEx(aListenNr, aNummer: Integer; const aInterneBezeichnung, aAngelegtVon: string; aAngelegtAm: TDateTime; aID: Integer = 0): Integer;
 begin
  try
   prcIU_FixparaEx.Parameters.Refresh;
   prcIU_FixparaEx.Parameters.ParamByName('@ID').Value := aID;
+  prcIU_FixparaEx.Parameters.ParamByName('@ListenNr').Value := aListenNr;
   prcIU_FixparaEx.Parameters.ParamByName('@Nummer').Value := aNummer;
+  prcIU_FixparaEx.Parameters.ParamByName('@AngelegtVon').Value := aAngelegtVon;
+  prcIU_FixparaEx.Parameters.ParamByName('@AngelegtAm').Value := aAngelegtAm;
   prcIU_FixparaEx.Parameters.ParamByName('@InterneBezeichnung').Value := aInterneBezeichnung;;
   prcIU_FixparaEx.ExecProc;
  except
@@ -207,31 +215,56 @@ Lädt den Datensatz mit der Nummer aus der SQL-DB
 function TParameterData.LadeFixParaEx: Boolean;
 begin
   result := LadeFixParaEx(0,// ID
-                          0 // Nummer
+                          0, // Nummer
+                          0  //
+                         );
+end;
+
+{{
+Lädt alle Daten einer Listen-Nr aus der SQL-DB.
+}
+function TParameterData.LadeFixParaEx(aListenNr: Integer): Boolean;
+begin
+  fFixParaExWhereSql.Clear;
+  PrepFixparaWhereListenNr();
+  result := LadeFixParaEx(0, // ID
+                          0, // Nummer,
+                          aListenNr
                          );
 end;
 
 {{
 Lädt alle Daten aus der SQL-DB.
 }
-function TParameterData.LadeFixParaEx(aNummer: Integer): Boolean;
+function TParameterData.LadeFixParaEx(aListenNr, aNummer: Integer): Boolean;
 begin
   fFixParaExWhereSql.Clear;
+  PrepFixparaWhereListenNr();
   PrepFixparaWhereNummer();
   result := LadeFixParaEx(0, // ID
-                          aNummer
+                          aNummer,
+                          aListenNr
                          );
 end;
 
 {{
 Die Daten kommen aus der SQL-DB
 }
-function TParameterData.LadeFixParaEX(aID, aNummer: Integer): Boolean;
+function TParameterData.LadeFixParaEX(aID, aNummer, aListenNr: Integer): Boolean;
 var
   mPara : TParameter;
 begin
   qrFixParaEx.Sql.Text := MakeFixParaExSql();
   qrFixParaEx.Sql.AddStrings(fFixParaExWhereSql);
+
+  mPara := qrFixParaEx.Parameters.FindParam('ListenNr');
+  if (mPara <> nil)
+  then begin
+    mPara.Direction := TParameterDirection.pdInput;
+    mPara.DataType := TFieldType.ftInteger;
+    mPara.Value := aListenNr;
+  end;
+
 
   mPara := qrFixParaEx.Parameters.FindParam('Nummer');
   if (mPara <> nil)
@@ -383,6 +416,7 @@ begin
     mSql.Add(' P.ID');
     mSql.Add(',P.Nummer');
     mSql.Add(',P.InterneBezeichnung');
+    mSql.Add(',P.ListenNr');
     mSql.Add('FROM FixParaEx P');
     mSql.Add('where 1=1');
     result := mSql.Text;
@@ -439,6 +473,11 @@ begin
   end;
 end;
 
+procedure TParameterData.PrepFixparaWhereListenNr;
+begin
+  fFixParaExWhereSql.Add('and p.ListenNr = :ListenNr');
+end;
+
 procedure TParameterData.PrepFixparaWhereNummer;
 begin
   fFixParaExWhereSql.Add('and p.Nummer = :Nummer');
@@ -446,10 +485,14 @@ end;
 
 class function TParameterData.StaticFormatInterneBezeichnung(const aInterneBezeichnung: string): string;
 begin
-  result := '<' + Trim(aInterneBezeichnung) + '>';
+  result := Trim(aInterneBezeichnung);
 end;
 
 end.
+
+
+
+
 
 
 
