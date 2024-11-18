@@ -12,7 +12,7 @@ uses
   uPbVersand, uStringlistEx, JvThreadTimer,
   System.Generics.Collections, System.Generics.Defaults,
   uPB_XML, XMLDoc, XMLIntf, uPbVersandDB, Data.Win.ADODB, uException, uPbVersandFehler, uFehlerForm, uFehler,
-  uBasisList, uFehlerMemData, uBrukerProbenAnalyse, uProbeManager;
+  uBasisList, uFehlerMemData, uBrukerProbenAnalyse, uProbeManager,dPDF;
 
 type
   IVersandCheck = interface(IPbVersand)
@@ -92,6 +92,7 @@ type
       }
       fKundenListe: TStringListEx;
       fAbbruch: Boolean;
+      fPDF: TPDF_Data;
       fPbVersandDB: TPbVersandDB;
       fVersandDatasetDB: TDataSet;
       fArbeitDataset: TDataSet;
@@ -665,6 +666,7 @@ begin
   fKundenListe.Sorted := true;
   fKundenListe.Duplicates := TDuplicates.dupIgnore;
   fPbVersandDB := TPbVersandDB.Create(aConnection);
+  fPDF:= TPDF_Data.Create(nil);
   fVersandDatasetDB := fPbVersandDB.SelectQuery;
   fEinzelEmailVersandListe := TStringListEx.Create();
   fAbschlussMitarbeiterNr := TStringList.Create();
@@ -704,6 +706,7 @@ First all owned fields are free'd, finally inherited Destroy is called.
 }
 destructor TPbVersandManager.Destroy;
 begin
+  FreeAndNil(fPDF);
   FreeAndNil(fProbeManager);
   FreeAndNil(fPerformanceInfoData);
   FreeAndNil(fProbeData);
@@ -1908,8 +1911,8 @@ end;
 in dieser Methode werden die Daten der Prüfberichts-PDF-Datei in die Datenbank geschrieben.
 }
 procedure TPbVersandManager.DoHoneytrace(aPbVersand: TPbVersand);
-var
-  mFileStream: TFileStream;
+//var
+//  mPDF_Daten: TFileStream;
 begin
   // FormularTyp MUSS ftPruefberichtPDF sein
   if(aPbVersand.FormularTyp <> TFormularTyp.ftPruefberichtPDF)
@@ -1921,30 +1924,13 @@ begin
                                         [], // Keine PDF- oder Json-Daten
                                         [THoneytraceActive.htaAktiv])
   then begin
+    ProbeData.U_ProbenAnalysePB_PDF_ID(ProbeData.qrProbenAnalyse.FieldByName('ID').AsInteger,
+                                       aPbVersand.PDF_DB_ID
+                                      );
+
     if (ProbeData.qrProbenAnalyse.FieldByName('HoneytraceID').AsInteger > 0)
-    then begin
-      mFileStream:= TFileStream.Create(aPbVersand.Datei, fmOpenRead);
-      try
-        // PDF-Daten in DB eintragen und Status auf "htsPDF_Vorhanden" setzen.
-        ProbeData.U_HoneytracePDF(ProbeData.qrProbenAnalyse.FieldByName('HoneytraceID').AsInteger,
-                                  mFileStream);
-
-        // Den PB-PDF-Namen in die Proben-Analyse-Tabelle eintragen.
-        // Alle anderen Einträge bleiben unverändert.
-        ProbeData.U_ProbenAnalyse( ProbeData.qrProbenAnalyse.FieldByName('PI').AsLargeInt,
-                                   ProbeData.qrProbenAnalyse.FieldByName('Ulfd').AsInteger,
-                                   ProbeData.qrProbenAnalyse.FieldByName('PA').AsInteger,
-                                   THoneytraceModus(ProbeData.qrProbenAnalyse.FieldByName('Honeytrace').AsInteger),
-                                   ProbeData.qrProbenAnalyse.FieldByName('PI_PA_Bemerkung').AsString,
-                                   ProbeData.qrProbenAnalyse.FieldByName('PB_NR').AsString,
-                                   TPath.GetFileName(aPbVersand.Datei),
-                                   ProbeData.qrProbenAnalyse.FieldByName('ID').AsInteger
-                                  );
-
-      finally
-        mFileStream.Free;
-      end;
-    end;//if
+    then ProbeData.U_HoneytraceStatus(ProbeData.qrProbenAnalyse.FieldByName('HoneytraceID').AsInteger,
+                                      THoneytraceStatus.htsPDF_Vorhanden);
   end;//if
 end;
 
@@ -4787,10 +4773,15 @@ procedure TPbVersandManager.SetzeVersandStatus(aDateien: TStringList; aVersandSt
     mPbVersandPtr: TPbVersand;
     I, j, mAnalyseNr: Integer;
     mControlList: TStringlist;
+    mPDFControlList: TStringlist;
     s :string;
+    mPDF_Data: TFileStream;
 begin
     fVersandData.PbVersandListe.SortDatei;
     mZeitpunkt := now;
+    mPDFControlList:= TStringlist.Create;
+    mPDFControlList.Sorted := true;
+    mPDFControlList.Duplicates := TDuplicates.dupIgnore;
     mControlList:= TStringlist.Create;
     mControlList.Sorted := true;
     mControlList.Duplicates := TDuplicates.dupIgnore;
@@ -4828,7 +4819,25 @@ begin
                                                                   fConnection);
 
               if(mPbVersandPtr.FormularTyp = TFormularTyp.ftPruefberichtPDF)
-              then DoHoneytrace(mPbVersandPtr);
+              then begin
+                mPDF_Data:= TFileStream.Create(mPbVersandPtr.Datei, fmOpenRead);
+                try
+                  if fPDF.LadePerSuchname(mPbVersandPtr.NurDateiname)
+                  // PDF-Datensatz überschreiben
+                  then mPbVersandPtr.PDF_DB_ID := fPDF.IU_PDF(mPbVersandPtr.NurDateiname,
+                                                              mPDF_Data,
+                                                              fPDF.qrPDF.FieldByName('ID').Asinteger
+                                                              )
+                  // PDF-Datensatz neu anlegen
+                  else mPbVersandPtr.PDF_DB_ID := fPDF.IU_PDF(mPbVersandPtr.NurDateiname,
+                                                              mPDF_Data);
+                finally
+                  mPDF_Data.Free;
+                end;
+
+                DoHoneytrace(mPbVersandPtr);
+                mPDFControlList.Add(mPbVersandPtr.NurDateiname);
+              end;//if
             end;//TPbVersandStatus.pbvsVersendet
             TPbVersandStatus.pbvsFertigFuerVersand:
               TPerformanceInfoData.StaticErstelleZeitpunktFertigfuerVersand(mPbVersandPtr.PI,
@@ -4840,6 +4849,7 @@ begin
         end; // for
       end; // for
     finally
+      mPDFControlList.Free;
       mPbDateiListe.Free;
     end;
 end;

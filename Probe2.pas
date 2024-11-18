@@ -285,6 +285,7 @@ type
       btnHoneytrace: TButton;
       popPA_Bemerkung: TPopupMenu;
       SetzeTextaus1: TMenuItem;
+    srcExtraFields: TJvDataSource;
     procedure ErgebnisAnzeigeZeile(i: integer);
     procedure UnterauftragTerminBelegen(j: integer; AnSatz: AnalyseType);
     procedure Load;
@@ -10231,7 +10232,9 @@ begin
                                                  ExtractFilePath(mHoneytracePtr.HoneytraceJsonName),
                                                  ExtractFileName(mHoneytracePtr.HoneytraceJsonName),
                                                  Calls.ZugriffKomplettName,
-                                                 now);
+                                                 now,
+                                                 ''
+                                                 );
           end;//if
         end;//for
         fHoneytraceSammelList.Clear;

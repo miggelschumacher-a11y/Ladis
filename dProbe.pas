@@ -190,22 +190,20 @@ type
     Lade alle PA von PI bis PI aus PerformanceInfo-Tabelle
     }
     function LadeProbenAnalysePI_Ulfd(aPI: int64; aUlfd: Integer; aHoneytraceFields: array of THoneytraceFields; aHoneytraceActiveStatus: array of THoneytraceActive): Boolean;
-    function I_ProbenAnalyse(aPI: int64; aUlfd, aPA: Integer; aHoneytrace: THoneytraceModus; const aPI_PA_Bemerkung, aAngelegtVon, aPB_Nr, aPB_PDF_Name: string): Integer;
-    function U_ProbenAnalyse(aPI: int64; aUlfd, aPA: Integer; aHoneytrace: THoneytraceModus; const aPI_PA_Bemerkung, aPB_Nr, aPB_PDF_Name: string; aID: Integer): Integer;
-    function I_Honeytrace(aFK_ProbenAnalyse: Integer; const aJson, aDateiPfad, aJsonName, aAngelegtVon: string; aAngelegtAm: TDateTime): Integer;
+    function I_ProbenAnalyse(aPI: int64; aUlfd, aPA: Integer; aHoneytrace: THoneytraceModus; const aPI_PA_Bemerkung, aAngelegtVon, aPB_Nr: string; const aPDF_DB_Ref: Integer): Integer;
+    function U_ProbenAnalyse(aPI: int64; aUlfd, aPA: Integer; aHoneytrace: THoneytraceModus; const aPI_PA_Bemerkung, aPB_Nr: string; aID: Integer): Integer;
+    function U_ProbenAnalysePB_PDF_ID(aID, aPDF_DB_Ref: Integer): Integer;
+    function I_Honeytrace(aFK_ProbenAnalyse: Integer; const aJson, aDateiPfad, aJsonName, aAngelegtVon: string; aAngelegtAm: TDateTime; const aHoneytraceBatch: string): Integer;
     procedure SetProbenAnalyseHoneytrace(aID: Integer; aHoneytrace: THoneytraceModus);
     function GetMaxVersion(aPA: Integer): Integer;
     procedure U_HoneytraceActiveByFK(aFK_ProbenAnalyse, aActive: Integer);
     procedure U_HoneytraceActiveByID(aID, aActive: Integer);
     {{
-    PDF-Daten in DB eintragen und Status auf "htsPDF_Vorhanden" setzen.
-    }
-    procedure U_HoneytracePDF(aID: Integer; aPDF_Data: TStream);
-    {{
     Tilkal gibt nach dem Versand des JSON-PDFs eine ID und einen Hash zurück,
     die in die Honeytrace-Tabelle eingetragen werden.
     }
     procedure U_HoneytraceResponseFields(aID: Integer; const aTilkalID, aTilkalHash: string); overload;
+    procedure U_HoneytraceStatus(aID: Integer; aHoneytraceStatus: THoneytraceStatus); overload;
     {{
     Tilkal gibt nach dem Versand des JSON-PDFs eine ID und einen Hash zurück,
     die in die Honeytrace-Tabelle eingetragen werden.
@@ -308,7 +306,7 @@ begin
   end;
 end;
 
-function TProbeData.I_Honeytrace(aFK_ProbenAnalyse: Integer; const aJson, aDateiPfad, aJsonName, aAngelegtVon: string; aAngelegtAm: TDateTime): Integer;
+function TProbeData.I_Honeytrace(aFK_ProbenAnalyse: Integer; const aJson, aDateiPfad, aJsonName, aAngelegtVon: string; aAngelegtAm: TDateTime; const aHoneytraceBatch: string): Integer;
 begin
   try
     prcIU_Honeytrace.Parameters.Refresh;
@@ -320,6 +318,7 @@ begin
     prcIU_Honeytrace.Parameters.ParamByName('@JsonName').Value := aJsonName;
     prcIU_Honeytrace.Parameters.ParamByName('@AngelegtVon').Value := aAngelegtVon;
     prcIU_Honeytrace.Parameters.ParamByName('@AngelegtAm').Value := aAngelegtAm;
+    prcIU_Honeytrace.Parameters.ParamByName('@HoneytraceBatch').Value := aHoneytraceBatch;
     result := IU_Honeytrace();
   except
     on E: Exception
@@ -327,7 +326,7 @@ begin
   end;
 end;
 
-function TProbeData.I_ProbenAnalyse(aPI: int64; aUlfd, aPA: Integer; aHoneytrace: THoneytraceModus; const aPI_PA_Bemerkung, aAngelegtVon, aPB_Nr, aPB_PDF_Name: string): Integer;
+function TProbeData.I_ProbenAnalyse(aPI: int64; aUlfd, aPA: Integer; aHoneytrace: THoneytraceModus; const aPI_PA_Bemerkung, aAngelegtVon, aPB_Nr: string; const aPDF_DB_Ref: Integer): Integer;
 begin
   try
     prcIU_ProbenAnalyse.Parameters.Refresh;
@@ -338,6 +337,7 @@ begin
     prcIU_ProbenAnalyse.Parameters.ParamByName('@PI_PA_Bemerkung').Value := aPI_PA_Bemerkung;
     prcIU_ProbenAnalyse.Parameters.ParamByName('@AngelegtVon').Value := aAngelegtVon;
     prcIU_ProbenAnalyse.Parameters.ParamByName('@PB_Nr').Value := aPB_Nr;
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@RefPDF').Value := aPDF_DB_Ref;
     result := IU_ProbenAnalyse();
   except
     on E: Exception
@@ -988,7 +988,7 @@ begin
       end;
     end;//for
 
-//    LadisSaveToFile(qrProbenAnalyse.SQL);
+    LadisSaveToFile(qrProbenAnalyse.SQL);
     qrProbenAnalyse.Open;
     result := not qrProbenAnalyse.IsEmpty;
   except
@@ -1455,20 +1455,19 @@ begin
   mSql := TStringList.Create();
   try
     mSql.Add('SELECT');
-    mSql.Add(' H.ID');
-    mSql.Add(',H.AngelegtAm');
-    mSql.Add(',H.AngelegtVon');
-    mSql.Add(',H.PB_PDF');
-    mSql.Add(',H.JsonName');
-    mSql.Add(',H.PB_Json');
-    mSql.Add(',H.TilkalID');
-    mSql.Add(',H.Status');
-    mSql.Add(',H.isActive');
-    mSql.Add(',H.DateiPfad');
-    mSql.Add(',P.Honeytrace');
-    mSql.Add(',P.PB_PDF_NAME');
-    mSql.Add('FROM Honeytrace H');
-    mSql.Add('join ProbenAnalyse P on P.ID = H.FK_ProbenAnalyse');
+    mSql.Add(' ID');
+    mSql.Add(',AngelegtAm');
+    mSql.Add(',AngelegtVon');
+    mSql.Add(',PB_PDF');
+    mSql.Add(',PB_Json');
+    mSql.Add(',TilkalID');
+    mSql.Add(',Status');
+    mSql.Add(',isActive');
+    mSql.Add(',PDF_ID');
+    mSql.Add(',Honeytrace');
+    mSql.Add(',HoneytraceBatch');
+    mSql.Add(',PB_PDF_NAME');
+    mSql.Add('FROM Honeytrace_V H');
 
 //  s := '';
 //  for i := 0 to Length(aHoneytraceFields)-1
@@ -1581,27 +1580,28 @@ begin
   try
     mSql.Add('SELECT');
     mSql.Add(' P.ID');
+    mSql.Add(',P.RefPDF');
     mSql.Add(',P.PI');
-    mSql.Add(',P.Ulfd');
-    mSql.Add(',P.Honeytrace');
     mSql.Add(',P.PA');
     mSql.Add(',P.PI_PA_Bemerkung');
+    mSql.Add(',P.PB_Nr');
+    mSql.Add(',P.PB_Datum');
+    mSql.Add(',H.Status');
+    mSql.Add(',P.Honeytrace');
     mSql.Add(',P.AngelegtAm');
-    mSql.Add(',P.PB_NR');
     mSql.Add(',P.AngelegtVon');
+    mSql.Add(',P.PB_PDF');
     mSql.Add(',P.PB_PDF_Name');
-    mSql.Add(',H.ID as HoneytraceID');
-    mSql.Add(',H.AngelegtAm as VersendetAm');
-    mSql.Add(',H.AngelegtVon VersendetVon');
-    mSql.Add(',H.PB_PDF TilkalVersandPDF');
-    mSql.Add(',H.JsonName HoneytraceJsonName');
-    mSql.Add(',H.PB_Json HoneytraceJson');
+    mSql.Add(',P.PDF_SuchName');
     mSql.Add(',H.TilkalID');
-    mSql.Add(',H.Status HoneytraceStatus');
+    mSql.Add(',H.TilkalHash');
     mSql.Add(',H.isActive');
-    mSql.Add(',H.DateiPfad HoneytraceDateiPfad');
-    mSql.Add('FROM ProbenAnalyse P');
-    mSql.Add('Left join Honeytrace H on H.FK_ProbenAnalyse = P.ID');
+    mSql.Add(',P.Ulfd');
+    mSql.Add(',P.GesamtErgebnis');
+    mSql.Add(',P.Produkt');
+    mSql.Add(',H.ID HoneytraceID');
+    mSql.Add('FROM ProbenAnalyse_V P');
+    mSql.Add('Left join Honeytrace H on FK_ProbenAnalyse = P.ID');
 
     s := '';
     for i := 0 to Length(aHoneytraceFields)-1
@@ -1613,7 +1613,7 @@ begin
     end;//for
 
     if(Trim(s) <> '' )
-    then mSql.Add(Format('and H.Status in (%s)',[s]));
+    then mSql.Add(Format('and Status in (%s)',[s]));
 
     s := '';
     for i := 0 to Length(aHoneytraceStatus)-1
@@ -1625,7 +1625,7 @@ begin
     end;//for
 
     if(Trim(s) <> '' )
-    then mSql.Add(Format('and H.isActive in (%s)',[s]));
+    then mSql.Add(Format('and isActive in (%s)',[s]));
 
     result := mSql.Text;
   finally
@@ -1688,7 +1688,7 @@ begin
   end;
 
   if(Trim(s) <> '')
-  then fProbenAnalyseWhere.Add('and H.Status in ('+s+')');
+  then fProbenAnalyseWhere.Add('and Status in ('+s+')');
 end;
 
 procedure TProbeData.PrepProbenAnalyseActiveWhereSql(aHoneytraceStatus: array of THoneytraceActive);
@@ -2105,23 +2105,6 @@ begin
 end;
 
 {{
-PDF-Daten in DB eintragen und Status auf "htsPDF_Vorhanden" setzen.
-}
-procedure TProbeData.U_HoneytracePDF(aID: Integer; aPDF_Data: TStream);
-begin
-  try
-    prcIU_Honeytrace.Parameters.Refresh;
-    prcIU_Honeytrace.Parameters.ParamByName('@ID').Value := aID;
-    prcIU_Honeytrace.Parameters.ParamByName('@PB_PDF').LoadFromStream(aPDF_Data,ftBlob);
-    prcIU_Honeytrace.Parameters.ParamByName('@Status').Value := Integer(htsPDF_Vorhanden);
-    prcIU_Honeytrace.ExecProc;
-  except
-    on E: Exception
-    do raise ELadisException.Create('TProbeData.U_HoneytracePDF'+#13#10+E.Message);
-  end;
-end;
-
-{{
 Tilkal gibt nach dem Versand des JSON-PDFs eine ID und einen Hash zurück,
 die in die Honeytrace-Tabelle eingetragen werden.
 }
@@ -2152,7 +2135,20 @@ begin
   end;
 end;
 
-function TProbeData.U_ProbenAnalyse(aPI: int64; aUlfd, aPA: Integer; aHoneytrace: THoneytraceModus; const aPI_PA_Bemerkung, aPB_Nr, aPB_PDF_Name: string; aID: Integer): Integer;
+procedure TProbeData.U_HoneytraceStatus(aID: Integer; aHoneytraceStatus: THoneytraceStatus);
+begin
+  try
+    prcIU_Honeytrace.Parameters.Refresh;
+    prcIU_Honeytrace.Parameters.ParamByName('@ID').Value := aID;
+    prcIU_Honeytrace.Parameters.ParamByName('@Status').Value := Integer(aHoneytraceStatus);
+    prcIU_Honeytrace.ExecProc;
+  except
+    on E: Exception
+    do raise ELadisException.Create('TProbeData.U_HoneytraceStatus'+#13#10+E.Message);
+  end;
+end;
+
+function TProbeData.U_ProbenAnalyse(aPI: int64; aUlfd, aPA: Integer; aHoneytrace: THoneytraceModus; const aPI_PA_Bemerkung, aPB_Nr: string; aID: Integer): Integer;
 begin
   try
     prcIU_ProbenAnalyse.Parameters.Refresh;
@@ -2163,11 +2159,23 @@ begin
     prcIU_ProbenAnalyse.Parameters.ParamByName('@Honeytrace').Value := Integer(aHoneytrace);
     prcIU_ProbenAnalyse.Parameters.ParamByName('@PI_PA_Bemerkung').Value := aPI_PA_Bemerkung;
     prcIU_ProbenAnalyse.Parameters.ParamByName('@PB_Nr').Value := aPB_Nr;
-    prcIU_ProbenAnalyse.Parameters.ParamByName('@PB_PDF_Name').Value := aPB_PDF_Name;
     result := IU_ProbenAnalyse();
   except
     on E: Exception
-    do raise ELadisException.Create('TProbeData.UpdateProbenAnalyse'+#13#10+E.Message);
+    do raise ELadisException.Create('TProbeData.U_ProbenAnalyse'+#13#10+E.Message);
+  end;
+end;
+
+function TProbeData.U_ProbenAnalysePB_PDF_ID(aID, aPDF_DB_Ref: Integer): Integer;
+begin
+  try
+    prcIU_ProbenAnalyse.Parameters.Refresh;
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@ID').Value := aID;
+    prcIU_ProbenAnalyse.Parameters.ParamByName('@RefPDF').Value := aPDF_DB_Ref;
+    result := IU_ProbenAnalyse();
+  except
+    on E: Exception
+    do raise ELadisException.Create('TProbeData.U_ProbenAnalysePB_PDF_ID'+#13#10+E.Message);
   end;
 end;
 
@@ -2177,6 +2185,24 @@ end;
 
 
 end.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

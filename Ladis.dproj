@@ -736,22 +736,8 @@
 				<Form>/  dVorblatt in &apos;dVorblatt.pas&apos; {VorblattDB</Form>
 				<DesignClass>TDataModule},</DesignClass>
 			</DCCReference>
-			<DCCReference Include="dVorblatt.pas">
-				<Form>VorblattDB</Form>
-				<DesignClass>TDataModule</DesignClass>
-			</DCCReference>
-			<DCCReference Include="dVisio.pas">
-				<Form>VisioDB</Form>
-				<DesignClass>TDataModule</DesignClass>
-			</DCCReference>
-			<DCCReference Include="uVisioManager.pas"/>
-			<DCCReference Include="uVisio.pas"/>
-			<DCCReference Include="dProbe.pas">
-				<Form>ProbeData</Form>
-				<DesignClass>TDataModule</DesignClass>
-			</DCCReference>
-			<DCCReference Include="uKundeManager.pas"/>
-			<DCCReference Include="uHoneytrace.pas"/>
+			<DCCReference Include="dVorblatt.pas"/>
+			<DCCReference Include="dPDF.pas"/>
 			<None Include="ModelSupport_Ladis\default.txvpck"/>
 			<None Include="ModelSupport_Ladis\LaDis\default.txvpck"/>
 			<None Include="ModelSupport_Ladis\BemerkungText\default.txvpck"/>

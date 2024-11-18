@@ -56,6 +56,10 @@ type
     function GetJsonPfad: string; stdcall;
     procedure SetHontraceJsonData(const Value: string); stdcall;
     procedure SetJsonPfad(const Value: string); stdcall;
+    function GetHoneytraceBatch: string; stdcall;
+    function GetPDF_DB_ID: Integer; stdcall;
+    procedure SetHoneytraceBatch(const Value: string); stdcall;
+    procedure SetPDF_DB_ID(Value: Integer); stdcall;
     property PIPABemerkung: string read GetPIPABemerkung write SetPIPABemerkung;
     property AltPA: Integer read GetAltPA write SetAltPA;
     property Analyse: string read GetAnalyse write SetAnalyse;
@@ -77,6 +81,8 @@ type
     property PB_PDF_Name: string read GetPB_PDF_Name write SetPB_PDF_Name;
     property HontraceJsonData: string read GetHontraceJsonData write SetHontraceJsonData;
     property JsonPfad: string read GetJsonPfad write SetJsonPfad;
+    property HoneytraceBatch: string read GetHoneytraceBatch write SetHoneytraceBatch;
+    property PDF_DB_ID: Integer read GetPDF_DB_ID write SetPDF_DB_ID;
   end;
 
   IProbenAnalyse = interface(IBasisProbenAnalyse)
@@ -123,6 +129,8 @@ type
     fPB_PDF_Name: string;
     fHontraceJsonData: string;
     fJsonPfad: string;
+    fHoneytraceBatch: string;
+    fPDF_DB_ID: Integer;
     function GetAltPA: Integer; stdcall;
     procedure SetAltPA(Value: Integer); stdcall;
     function GetPbMitVersion: string;
@@ -173,6 +181,10 @@ type
     function GetJsonPfad: string; stdcall;
     procedure SetHontraceJsonData(const Value: string); stdcall;
     procedure SetJsonPfad(const Value: string); stdcall;
+    function GetHoneytraceBatch: string; stdcall;
+    function GetPDF_DB_ID: Integer; stdcall;
+    procedure SetHoneytraceBatch(const Value: string); stdcall;
+    procedure SetPDF_DB_ID(Value: Integer); stdcall;
   public
     constructor Create(const aPB: int64; const aPbVersion: string; aPI: int64; const aAnalyse, aAnalyseName: string; aKundeNr: Integer; const aKundeName: string; ADataRowID, aULfd, aPA: Integer; aGenehmigt: Boolean; aPortalNotizen: string); reintroduce; overload;
     constructor Create; reintroduce; overload;
@@ -211,6 +223,8 @@ type
     property PB_PDF_Name: string read GetPB_PDF_Name write SetPB_PDF_Name;
     property HontraceJsonData: string read GetHontraceJsonData write SetHontraceJsonData;
     property JsonPfad: string read GetJsonPfad write SetJsonPfad;
+    property HoneytraceBatch: string read GetHoneytraceBatch write SetHoneytraceBatch;
+    property PDF_DB_ID: Integer read GetPDF_DB_ID write SetPDF_DB_ID;
   end;
 
   TProbenAnalysenListe = class(TBasisList<IProbenAnalyse>)
@@ -385,6 +399,11 @@ begin
   result := fFehlerInfo;
 end;
 
+function TProbenAnalyse.GetHoneytraceBatch: string;
+begin
+  result := fHoneytraceBatch;
+end;
+
 function TProbenAnalyse.GetHoneytraceID: string;
 begin
   result := fHoneytraceID;
@@ -465,6 +484,11 @@ begin
   result := fPB_PDF_Name;
 end;
 
+function TProbenAnalyse.GetPDF_DB_ID: Integer;
+begin
+  result := fPDF_DB_ID;
+end;
+
 function TProbenAnalyse.GetPI: Int64;
 begin
   result := fPI;
@@ -508,6 +532,11 @@ end;
 procedure TProbenAnalyse.SetFehlerInfo(const Value: string);
 begin
   fFehlerInfo := Value;
+end;
+
+procedure TProbenAnalyse.SetHoneytraceBatch(const Value: string);
+begin
+  fHoneytraceBatch := Value;
 end;
 
 procedure TProbenAnalyse.SetHoneytraceID(const Value: string);
@@ -583,6 +612,11 @@ end;
 procedure TProbenAnalyse.SetPB_PDF_Name(const Value: string);
 begin
   fPB_PDF_Name := Value;
+end;
+
+procedure TProbenAnalyse.SetPDF_DB_ID(Value: Integer);
+begin
+  fPDF_DB_ID := Value;
 end;
 
 procedure TProbenAnalyse.SetPI(Value: Int64);
@@ -1139,6 +1173,8 @@ begin
   result := aProbenAnalyse1.PA - aProbenAnalyse2.PA;
 end;
 
-{ TProbenAnalysenListe.TSortAltPA }
+{
+*********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TSortPB_PDF_Name ***********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
+}
 
 end.
