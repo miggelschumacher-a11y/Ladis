@@ -1117,7 +1117,8 @@ begin
                     mProbe.LadisProbe.PIDat,
                     mProbe.LadisProbe.PILfd,
                     mProbe.MonatJahr,
-                    false // FProbenBegleitscheinScanModus
+                    false, // Neuanlage
+                    false // aProbenBegleitscheinScanned1
                     );
     end;//if
 

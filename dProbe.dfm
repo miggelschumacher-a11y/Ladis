@@ -370,4 +370,25 @@ object ProbeData: TProbeData
     Left = 216
     Top = 452
   end
+  object qrProbeEx: TJvADOQuery
+    Connection = Connection
+    Parameters = <>
+    DialogOptions.FormStyle = fsNormal
+    Left = 480
+    Top = 88
+  end
+  object prcIU_ProbeEX: TADOStoredProc
+    Connection = Connection
+    ProcedureName = 'IU_ProbeEX'
+    Parameters = <>
+    Left = 480
+    Top = 136
+  end
+  object prcD_ProbeEx: TADOStoredProc
+    Connection = Connection
+    ProcedureName = 'D_ProbeEx'
+    Parameters = <>
+    Left = 480
+    Top = 192
+  end
 end

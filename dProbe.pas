@@ -4,7 +4,7 @@ interface
 
 uses
   System.SysUtils, System.Classes, Data.DB, Data.Win.ADODB, Datasnap.DBClient, JvDataSource, uProbenAnalyse, uProbenAnalysePA,
-  uHoneytrace;
+  uHoneytrace, JvADOQuery;
 
 type
   TAfterDelDup = reference to procedure(aDelProc: TADOStoredProc);
@@ -66,6 +66,9 @@ type
     mtProbenAnalysePruefPBdatum: TDateTimeField;
     mtProbenAnalyseProbePIdatum: TDateTimeField;
     mtProbenAnalyseFaktuDatum: TDateTimeField;
+    qrProbeEx: TJvADOQuery;
+    prcIU_ProbeEX: TADOStoredProc;
+    prcD_ProbeEx: TADOStoredProc;
     procedure DataModuleCreate(Sender: TObject);
     procedure ConnectionBeforeConnect(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
@@ -80,7 +83,11 @@ type
     fSafePA_Master_Where: TStringList;
     fSafePA_MD_Where: TStringList;
     fProbenAnalyseWhere: TStringList;
+    fProbeExWhere: TStringList;
+    function LadeProbeEx(aID: Integer; const aPI: string): Boolean; overload;
     procedure PrepHoneytraceModusWhereSql(aHoneytraceStatus: array of THoneytraceStatus); overload;
+    procedure PrepProbeExID_WhereSql; overload;
+    procedure PrepProbeExPI_WhereSql; overload;
     procedure PrepProbenAnalyseActiveWhereSql(aHoneytraceStatus: array of THoneytraceActive); overload;
     function LadeDatenPA_Detail(aSafePAPIAnalyse_ID: integer; const aPI: string; aAnalyseNr, aUlfd, aSafePA_MasterID: Integer): Boolean;
     function LadeDatenPA_Master(aSafePA_ID, aPANr, aPAVersion, aKundenNummer, aIsActive: integer): Boolean;
@@ -106,6 +113,7 @@ type
     procedure PrepSafePA_MD_KundeNr_Where;
     procedure PrepSafePA_MD_PaNr_Where;
     procedure PrepSafePA_PaNr_Where;
+    function MakeProbeExSql: string;
     function MakePruefSql: string;
     procedure PrepPruefWherePbMitVersion;
     procedure PrepProbenAnalyseWhereID;
@@ -120,7 +128,10 @@ type
     function MakeSqlProbenAnalyse(aHoneytraceFields: array of THoneytraceFields; aHoneytraceStatus: array of THoneytraceActive): string;
     function IU_Honeytrace: Integer;
     function IU_ProbenAnalyse: Integer;
+    procedure LoescheProbeEx(aID: Integer; const aPI: string); overload;
   public
+    function LadeProbeEx(aID: Integer): Boolean; overload;
+    function LadeProbeEx(const aPI: string): Boolean; overload;
     procedure LoescheProbenDuplikate(aAbDatum: TDateTime; aAfterDelDup: TAfterDelDup = nil);
     procedure LoescheProbePruefauftragDuplikate(aAbDatum: TDateTime; aAfterDelDup: TAfterDelDup = nil);
     procedure LoeschePruefDuplikate(aAbDatum: TDateTime; aAfterDelDup: TAfterDelDup = nil);
@@ -214,6 +225,10 @@ type
     Lade alle aktiven Honeytrace-Datansätze
     }
     function LadeHoneytraceForTilkal: Boolean;
+    procedure LoescheProbeEx(aID: Integer); overload;
+    class procedure StaticLoescheProbeEx(aID: Integer); overload; static;
+    class procedure StaticLoescheProbeEx(const aPI: string); overload; static;
+    procedure LoescheProbeEx(const aPI: string); overload;
   end;
 
 implementation
@@ -234,6 +249,7 @@ end;
 
 procedure TProbeData.DataModuleCreate(Sender: TObject);
 begin
+  fProbeExWhere:= TStringList.Create;
   fPruefWhere := TStringList.Create();
   fProbenAnalyseWhere := TStringList.Create();
   fSafePA_MD_Where := TStringlist.Create;
@@ -255,6 +271,7 @@ end;
 
 procedure TProbeData.DataModuleDestroy(Sender: TObject);
 begin
+  fProbeExWhere.Free;
   fPruefWhere.Free;
   fProbenAnalyseWhere.Free;
   fSafePA_Master_Where.Free;
@@ -930,6 +947,62 @@ begin
                                 );
 end;
 
+function TProbeData.LadeProbeEx(aID: Integer): Boolean;
+begin
+  fProbeExWhere.clear;
+  PrepProbeExID_WhereSql;
+  result := LadeProbeEx(aID,
+                        '' // PI
+                       );
+end;
+
+function TProbeData.LadeProbeEx(aID: Integer; const aPI: string): Boolean;
+
+var
+  mPara : TParameter;
+begin
+  result := false;
+  try
+    qrProbeEx.Close;
+    qrProbeEx.Sql.Clear;
+    qrProbeEx.Sql.Text := MakeProbeExSql;
+    qrProbeEx.Sql.AddStrings(fProbeExWhere);
+    qrProbeEx.Prepared := true;
+
+    mPara := qrProbeEx.Parameters.FindParam('ID');
+    if (mPara <> nil) then
+    begin
+      mPara.Direction := TParameterDirection.pdInput;
+      mPara.DataType := TFieldType.ftInteger;
+      mPara.Value := aID;
+    end;
+
+    mPara := qrProbeEx.Parameters.FindParam('PI');
+    if (mPara <> nil) then
+    begin
+      mPara.Direction := TParameterDirection.pdInput;
+      mPara.DataType := TFieldType.ftString;
+      mPara.Value := aPI;
+    end;
+
+//      LadisSaveToFile(qrPA.SQL);
+    qrProbeEx.Open;
+    result := not qrProbeEx.IsEmpty;
+  except
+    on E : Exception
+    do raise Exception.CreateFmt('TPobeDaten.LadeProbeEx'+#13#10+'%s',[E.Message]);
+  end;
+end;
+
+function TProbeData.LadeProbeEx(const aPI: string): Boolean;
+begin
+  fProbeExWhere.clear;
+  PrepProbeExPI_WhereSql;
+  result := LadeProbeEx(0, // ID
+                        aPI
+                       );
+end;
+
 function TProbeData.LadeProbenAnalyse(aID: Integer; aPI: int64; aUlfd, aPA: Integer; aHoneytraceFields: array of THoneytraceFields; aHoneytraceActiveStatus: array of THoneytraceActive): Boolean;
 var
   mPara : TParameter;
@@ -1282,6 +1355,33 @@ begin
   end;
 end;
 
+procedure TProbeData.LoescheProbeEx(aID: Integer);
+begin
+  prcD_ProbeEx.Parameters.Refresh;
+  prcD_ProbeEx.Parameters.ParamByName('@ID').Value := aID;
+  LoescheProbeEx(aID,
+                 '' //aPI
+                 );
+end;
+
+procedure TProbeData.LoescheProbeEx(aID: Integer; const aPI: string);
+begin
+  try
+    prcD_ProbeEx.ExecProc;
+  except
+    on E: Exception
+    do raise ELadisException.Create('TProbeData.D_ProbeEx'+#13#10+E.Message);
+  end;
+end;
+
+procedure TProbeData.LoescheProbeEx(const aPI: string);
+begin
+  prcD_ProbeEx.Parameters.Refresh;
+  prcD_ProbeEx.Parameters.ParamByName('@PI').Value := aPI;
+  LoescheProbeEx(0, // aID
+                 aPI);
+end;
+
 procedure TProbeData.LoescheProbenAnalyse(aID: Integer);
 begin
   try
@@ -1380,6 +1480,27 @@ begin
   except
     on E: Exception
     do raise ELadisException.Create('TProbeData.Loesche_PKPAU'+#13#10+E.Message);
+  end;
+end;
+
+function TProbeData.MakeProbeExSql: string;
+var
+  mSql: TStringList;
+begin
+  mSql := TStringList.Create();
+  try
+    mSql.Add('SELECT');
+    mSql.Add('ID');
+    mSql.Add(',AngelegtAm');
+    mSql.Add(',AngelegtVon');
+    mSql.Add(',Produktbezeichnung3');
+    mSql.Add(',HoneytraceBatch');
+    mSql.Add(',PI');
+    mSql.Add('from ProbeEx');
+    mSql.Add('where 1=1');
+    result := mSql.Text;
+  finally
+    mSql.Free;
   end;
 end;
 
@@ -1689,6 +1810,16 @@ begin
 
   if(Trim(s) <> '')
   then fProbenAnalyseWhere.Add('and Status in ('+s+')');
+end;
+
+procedure TProbeData.PrepProbeExID_WhereSql;
+begin
+  fProbeExWhere.Add('and ID = :ID');
+end;
+
+procedure TProbeData.PrepProbeExPI_WhereSql;
+begin
+  fProbeExWhere.Add('and PI = :PI');
 end;
 
 procedure TProbeData.PrepProbenAnalyseActiveWhereSql(aHoneytraceStatus: array of THoneytraceActive);
@@ -2078,6 +2209,30 @@ begin
   end;
 end;
 
+class procedure TProbeData.StaticLoescheProbeEx(aID: Integer);
+var
+  mProbeData: TProbeData;
+begin
+  mProbeData:= TProbeData.Create(nil);
+  try
+    mProbeData.LoescheProbeEx(aID);
+  finally
+    mProbeData.Free;
+  end;
+end;
+
+class procedure TProbeData.StaticLoescheProbeEx(const aPI: string);
+var
+  mProbeData: TProbeData;
+begin
+  mProbeData:= TProbeData.Create(nil);
+  try
+    mProbeData.LoescheProbeEx(aPI);
+  finally
+    mProbeData.Free;
+  end;
+end;
+
 procedure TProbeData.U_HoneytraceActiveByFK(aFK_ProbenAnalyse, aActive: Integer);
 begin
   try
@@ -2185,6 +2340,17 @@ end;
 
 
 end.
+
+
+
+
+
+
+
+
+
+
+
 
 
 

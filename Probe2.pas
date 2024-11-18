@@ -95,7 +95,7 @@ uses
   JvDBCombobox, uProbeManager, JvEdit, Vcl.Mask, JvExMask, JvToolEdit,
   JvMaskEdit, Vcl.Imaging.pngimage, JvExCheckLst, JvCheckListBox, JvDataSource,
   Vcl.DBGrids, JvExDBGrids, JvDBGrid, JvDBUltimGrid, Vcl.DBCtrls, JvExExtCtrls,
-  JvExtComponent, JvPanel, Vcl.DBCGrids;
+  JvExtComponent, JvPanel, Vcl.DBCGrids, dProbe;
 
 type
   TProbeEin = class(TForm)
@@ -285,7 +285,9 @@ type
       btnHoneytrace: TButton;
       popPA_Bemerkung: TPopupMenu;
       SetzeTextaus1: TMenuItem;
-    srcExtraFields: TJvDataSource;
+      srcProbeEx: TJvDataSource;
+      JvEdit1: TJvEdit;
+      Label22: TLabel;
     procedure ErgebnisAnzeigeZeile(i: integer);
     procedure UnterauftragTerminBelegen(j: integer; AnSatz: AnalyseType);
     procedure Load;
@@ -293,7 +295,7 @@ type
     function StrukturAuswahl: Integer;
     procedure FixListeAbfrage(WerteDatei: integer; var AnSatz: AnalyseType; var PSatz: ProbenType; ULfd: integer);
     procedure PaNrVergeben(var PaStl: TStringlist);
-    procedure Run(Pnr: integer; Dat: TTag; LfdNr: integer; am: TMonatJahr;aProbenBegleitscheinScanned: boolean);
+    procedure Run(Pnr: integer; Dat: TTag; LfdNr: integer; am: TMonatJahr; aNeuAnlage, aProbenBegleitscheinScanned: boolean);
     procedure Fertig(Sender: TObject);
     procedure Abbruch(Sender: TObject);
     procedure SetFeld(Sender: TWinControl; PageInd: integer; InpArt: byte);
@@ -405,6 +407,7 @@ type
     procedure SetzeTextaus1Click(Sender: TObject);
     procedure mmPIPA_BemerkungMouseEnter(Sender: TObject);
     procedure mmPIPA_BemerkungMouseLeave(Sender: TObject);
+    procedure JvEdit1Enter(Sender: TObject);
   private
       fHoneytraceAn: Boolean;
       fPI64: Int64;
@@ -487,6 +490,7 @@ type
       fKundeEx: TKundeEx;
       fAnalysDB: TAnalyseDB;
       fMerkPA: Integer;
+      fProbeData: TProbeData;
     procedure SelectRow(ARow: integer);
     function CheckKundeToCsvList(aKundeNr: integer): TExportParameterList;
     function CheckKundeToPollenCsvList(aKundeNr: integer): TExportParameterList;
@@ -550,6 +554,7 @@ type
     procedure CheckAllHoneytrace(aHoneytraceModus: THoneytraceModus; aForce: Boolean);
     procedure CheckHoneytraceKunde(aKundeNr: integer; aForce: Boolean);
     procedure DoHoneytraceButton(aHoneytraceModus: THoneytraceModus);
+    procedure onNewRecordProbeEx(aDataset: TDataset);
   public
       MerkVereinbarungHwnd: Hwnd;
       ParentHandle: Hwnd;
@@ -6603,6 +6608,11 @@ var
 begin
   fPA_ProbenAnalyseListe.Free;
   fProbenAnalysenListe.Free;
+
+  if (srcProbeEx.DataSet.State in [dsInsert,dsEdit])
+  then srcProbeEx.DataSet.Cancel;
+  fProbeData.Free;
+
   fCmpProbenAnalysenListe.Free;
   if MerkVereinbarungHwnd <> 0 then
     PostMessage(MerkVereinbarungHwnd, WM_USER + 1, 11, 0);
@@ -6663,6 +6673,9 @@ begin
     dsEtikett.Open;
   }
 
+  fProbeData := TProbeData.Create(nil);
+  srcProbeEx.DataSet := fProbeData.qrProbeEx;
+  srcProbeEx.DataSet.OnNewRecord := onNewRecordProbeEx;
   fKundenToCsvPB := TStringListEx.create;
   fKundenToPolleCsv := TStringListEx.create;
   fSyncData := TSyncData.create(self);
@@ -6691,6 +6704,11 @@ begin
   if Fix.FixData.Technisch then
     StatusZeile.Panels[2].Text := gx('2757:Job ') + Stri(NetJobNr);
   FHeute := DatumVali(DateToStr(Now));
+end;
+
+procedure TProbeEin.JvEdit1Enter(Sender: TObject);
+begin
+  srcProbeEx.DataSetEdit;
 end;
 
 procedure TProbeEin.KeineHoneytraceDatenerzeugen1Click(Sender: TObject);
@@ -8217,6 +8235,13 @@ begin
     end; // if
   end; // for
 
+  fProbeData.LadeProbeEx(getPI_Nr);
+  if(fProbeData.qrProbeEx.IsEmpty)
+  then begin
+    fProbeData.qrProbeEx.Insert;
+    fProbeData.qrProbeEx.Post;
+  end;
+
   cmbBarCodeExit(nil);
   PruefeProbenbezeichnungen();
 end;
@@ -8321,6 +8346,14 @@ begin
   finally
     mHoneytraceMessagePtr.Free;
   end;
+end;
+
+procedure TProbeEin.onNewRecordProbeEx(aDataset: TDataset);
+begin
+  srcProbeEx.Dataset['AngelegtVon'] := Calls.ZugriffKomplettName;
+  srcProbeEx.Dataset['AngelegtAm'] := now;
+  srcProbeEx.DataSet['Produktbezeichnung3'] := Charge3.Text;
+  srcProbeEx.DataSet['PI'] := getPI_Nr;
 end;
 
 procedure TProbeEin.OnPA_ProbenAnalysen(var Msg: TMessage);
@@ -8555,7 +8588,14 @@ begin
 
   Application.CreateForm(TProbeEin, Prg);
   Prg.MitNebenfenster := false;
-  Prg.Run(nData.KundenNummer0, nData.PiDat, nData.PiLfd, ArchivMj, false);
+  Prg.Run(nData.KundenNummer0,
+          nData.PiDat,
+          nData.
+          PiLfd,
+          ArchivMj,
+          false, // aNeuAnlage
+          false // aProbenBegleitscheinScanned1
+          );
   // mit Hauptkunde aufrufen
 end;
 
@@ -11328,12 +11368,18 @@ begin
       LoadArProbe(arnr, Data); // Archiv-Probe
     JobAustragen(Sender, Action); // aber ohne Schließen!
     JobEintragen(Sender); // ganz neu anfangen
-    Run(Data.KundenNummer0, Data.PiDat, Data.PiLfd, mj, false);
+    Run(Data.KundenNummer0,
+        Data.PiDat,
+        Data.PiLfd,
+        mj,
+        false, // aNeuAnlage
+        false // aProbenBegleitscheinScanned1
+        );
     // komplett neu anfangen, in diesem Bild
   end;
 end;
 
-procedure TProbeEin.Run(Pnr: integer; Dat: TTag; LfdNr: integer; am: TMonatJahr;aProbenBegleitscheinScanned: boolean);
+procedure TProbeEin.Run(Pnr: integer; Dat: TTag; LfdNr: integer; am: TMonatJahr; aNeuAnlage, aProbenBegleitscheinScanned: boolean);
 var
   i, j: integer;
   st: string;
@@ -11886,7 +11932,8 @@ begin
   end;
 
   CheckHoneytraceKunde(KuSatz.Nummer,
-                       false // Honeytrace
+                      // Honeytrace-Flag bei aNeuAnlage immer setzen, wenn Honeytrace für den Kunden vorgesehen ist.
+                       aNeuAnlage
                       );
   ErgebnisGrid.OnSelectCell := ErgebnisGridSelectCell;
 end;
@@ -12149,6 +12196,13 @@ begin
     end;//for
     fProbeManager.SpeicherProbenAnalyse(ProbenAnalysenListe);
     fProbeManager.InitProbenAnalyse(ProbenAnalysenListe, KuSatz.Nummer, fPI64);
+
+    if (srcProbeEx.DataSet.State in [dsInsert,dsEdit])
+    then begin
+      srcProbeEx.DataSet['Produktbezeichnung3'] := Charge3.Text;
+      srcProbeEx.DataSet['PI'] := getPI_Nr;
+      srcProbeEx.DataSet.Post;
+    end;
   finally
     mEvalData.Free;
     mProbe.Free;
@@ -13231,6 +13285,14 @@ end;
 { s.d.g. }
 
 end.
+
+
+
+
+
+
+
+
 
 
 

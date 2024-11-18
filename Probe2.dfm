@@ -53,7 +53,7 @@
   end
   object Label3: TLabel
     Left = 8
-    Top = 79
+    Top = 82
     Width = 107
     Height = 13
     Caption = 'Probenbezeichnung 1:'
@@ -198,6 +198,13 @@
     Width = 107
     Height = 13
     Caption = 'Probenbezeichnung 3:'
+  end
+  object Label22: TLabel
+    Left = 655
+    Top = 85
+    Width = 100
+    Height = 13
+    Caption = 'Honeytrace Batch-ID'
   end
   object StatusZeile: TStatusBar
     Left = 0
@@ -1288,6 +1295,16 @@
     TabOrder = 32
     OnClick = btnHoneytraceClick
   end
+  object JvEdit1: TJvEdit
+    Left = 759
+    Top = 79
+    Width = 121
+    Height = 21
+    TabOrder = 33
+    OnEnter = JvEdit1Enter
+    DataConnector.DataSource = srcProbeEx
+    DataConnector.DataField = 'HoneytraceBatch'
+  end
   object ErgebnisPopup: TPopupMenu
     OnPopup = ErgebnisPopupPopup
     Left = 284
@@ -1629,7 +1646,7 @@
       OnClick = SetzeTextaus1Click
     end
   end
-  object srcExtraFields: TJvDataSource
+  object srcProbeEx: TJvDataSource
     Left = 808
     Top = 120
   end

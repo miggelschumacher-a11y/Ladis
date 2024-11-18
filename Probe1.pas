@@ -230,7 +230,8 @@ implementation
 
 uses Druck1, Funktion, Film, Combo, InfoText, Probe6, Probe2a,dPerformanceInfo,
      Kunden2, Kunden3, ProbVor1, Auswert, LegFrage,uStapelVerarbeitung,uProbe,
-     Match, AusFrage, GridAusw, GridEin, MVz, uEvalDB, uKunde, uProbeConst, JclStrings, uPbVersandForm, uException, uLaborDatum, uProbeManager;
+     Match, AusFrage, GridAusw, GridEin, MVz, uEvalDB, uKunde, uProbeConst,
+     JclStrings, uPbVersandForm, uException, uLaborDatum, uProbeManager, dProbe;
 
 {$R *.DFM}
 
@@ -863,7 +864,13 @@ begin
     FProbeEin.prpMsgWin := self.Handle;
     FProbeEin.Visible := false;
     FProbeEin.ParentHandle:=self.Handle;
-    FProbeEin.Run(Pnr,Dat,Lfd,ArchivMonat,FProbenBegleitscheinScanModus);
+    FProbeEin.Run(Pnr,
+                  Dat,
+                  Lfd,
+                  ArchivMonat,
+                  false, // Neuanlage
+                  FProbenBegleitscheinScanModus
+                  );
   finally
     Trace('TProbeAuswahl.SatzEingabe --- Ende');
   end;
@@ -973,6 +980,7 @@ begin
     mEvalData.Probe.KundenListe.Add(TKunde.Create(mKuSatz));
     mEvalData.MessageWin := Self.Handle;
     mEvalData.MessageType := cOnGanzePI_Geloescht;
+    TProbeData.StaticLoescheProbeEx(GetPiKey(Data.PIDat,Data.PILfd));
     PostMessage(Application.MainFormHandle, cOnEvalDB_Call, Integer(mEvalData), 0);
     Application.ProcessMessages;
   finally
