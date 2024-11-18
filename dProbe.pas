@@ -204,7 +204,7 @@ type
     function I_ProbenAnalyse(aPI: int64; aUlfd, aPA: Integer; aHoneytrace: THoneytraceModus; const aPI_PA_Bemerkung, aAngelegtVon, aPB_Nr: string; const aPDF_DB_Ref: Integer): Integer;
     function U_ProbenAnalyse(aPI: int64; aUlfd, aPA: Integer; aHoneytrace: THoneytraceModus; const aPI_PA_Bemerkung, aPB_Nr: string; aID: Integer): Integer;
     function U_ProbenAnalysePB_PDF_ID(aID, aPDF_DB_Ref: Integer): Integer;
-    function I_Honeytrace(aFK_ProbenAnalyse: Integer; const aJson, aDateiPfad, aJsonName, aAngelegtVon: string; aAngelegtAm: TDateTime; const aHoneytraceBatch: string): Integer;
+    function I_Honeytrace(aFK_ProbenAnalyse: Integer; const aJson, aDateiPfad, aJsonName, aAngelegtVon: string; aAngelegtAm: TDateTime): Integer;
     procedure SetProbenAnalyseHoneytrace(aID: Integer; aHoneytrace: THoneytraceModus);
     function GetMaxVersion(aPA: Integer): Integer;
     procedure U_HoneytraceActiveByFK(aFK_ProbenAnalyse, aActive: Integer);
@@ -323,7 +323,7 @@ begin
   end;
 end;
 
-function TProbeData.I_Honeytrace(aFK_ProbenAnalyse: Integer; const aJson, aDateiPfad, aJsonName, aAngelegtVon: string; aAngelegtAm: TDateTime; const aHoneytraceBatch: string): Integer;
+function TProbeData.I_Honeytrace(aFK_ProbenAnalyse: Integer; const aJson, aDateiPfad, aJsonName, aAngelegtVon: string; aAngelegtAm: TDateTime): Integer;
 begin
   try
     prcIU_Honeytrace.Parameters.Refresh;
@@ -335,7 +335,6 @@ begin
     prcIU_Honeytrace.Parameters.ParamByName('@JsonName').Value := aJsonName;
     prcIU_Honeytrace.Parameters.ParamByName('@AngelegtVon').Value := aAngelegtVon;
     prcIU_Honeytrace.Parameters.ParamByName('@AngelegtAm').Value := aAngelegtAm;
-    prcIU_Honeytrace.Parameters.ParamByName('@HoneytraceBatch').Value := aHoneytraceBatch;
     result := IU_Honeytrace();
   except
     on E: Exception
@@ -2340,6 +2339,7 @@ end;
 
 
 end.
+
 
 
 
