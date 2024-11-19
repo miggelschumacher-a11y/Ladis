@@ -9547,6 +9547,28 @@ begin
       end;
       //
       Load;
+
+      if ((Sender = PbPdfDruckButton)or (Sender = PdfDruckButton))
+      then begin
+        if (srcProbeEx.Dataset.State in [dsInsert,dsEdit])
+        then srcProbeEx.Dataset.Post;
+
+        for i := 1 to MaxPruefAuftrag do
+        begin
+          if (Data.PruefAuftrag[i].Art > 0) and // belegter Auftrag
+            (Data.PruefAuftrag[i].PruefErgebnis in [1 .. 3]) and
+          // fertig bewertet
+            (i >= ErgebnisGrid.Selection.Top) and
+            (i <= ErgebnisGrid.Selection.Bottom) then
+          begin
+            if (ProbenAnalysenListe.CheckHoneytraceErzeugen(fPI64,i)
+            and(Trim(srcProbeEx.DataSet.FieldByName('HoneytraceBatch').AsString) = '')
+            and (not LadisJaNein(['"Honeytrace Batch-ID" ist nicht gesetzt!','Trotzdem drucken?'], TMsgDlgBtn.mbNo)))
+            then exit;
+          end; // if
+        end; // for
+      end;//if
+
       mMerkProbenAnalysenListe := TProbenAnalysenListe.create;
       try
         // Kontroll-Liste merken
@@ -9579,11 +9601,6 @@ begin
             (i >= ErgebnisGrid.Selection.Top) and
             (i <= ErgebnisGrid.Selection.Bottom) then
           begin
-            if (mMerkProbenAnalysenListe.CheckHoneytraceErzeugen(fPI64,i)
-            and(Trim(srcProbeEx.DataSet.FieldByName('HoneytraceBatch').AsString) = '')
-            and (not LadisJaNein(['"Honeytrace Batch-ID" ist nicht gesetzt!','Trotzdem drucken?'], TMsgDlgBtn.mbNo)))
-            then exit;
-
             // Daten in Vergleichs-Kontroll-Liste.
             DruckAnalysenListe.AddProbenAnalyse(getPI_Nr,
                                                 i, //ulfd
@@ -9595,12 +9612,11 @@ begin
           end; // if
         end; // for
         //
-      finally
         ProbenAnalysenListe.SortPI_Ulfd;
         fProbeManager.InitFromListe(ProbenAnalysenListe,
                                     mMerkProbenAnalysenListe,
                                     fPI64);
-
+      finally
         mMerkProbenAnalysenListe.Free;
       end;
 
