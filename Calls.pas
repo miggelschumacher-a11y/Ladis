@@ -386,8 +386,8 @@ function pruefLagerraum(const aLagerraum : string):Boolean;
 function MessageErlaubt():Boolean;
 procedure LadisMessage(const aMessage : array of string; aType : TMsgDlgType = mtWarning);overload;
 procedure LadisMessage(const aMessage : string; aType : TMsgDlgType = mtWarning);overload;
-function LadisJaNein(const aMessage : string):Boolean;overload;
-function LadisJaNein(const aMessage : array of string):Boolean;overload;
+function LadisJaNein(const aMessage : string; aDefaultButton: TMsgDlgBtn = mbYes):Boolean;overload;
+function LadisJaNein(const aMessage : array of string; aDefaultButton: TMsgDlgBtn = mbYes):Boolean;overload;
 // MS 24.04.2018 Ende
 // MS 30.04.2018 Beginn
 function GetAnalyseTermin(StartDat:TTag; aAnalyseart, aStandardTage : integer) : TTag;
@@ -12309,7 +12309,7 @@ begin
     trace(aMessage);
 end;
 
-function LadisJaNein(const aMessage : array of string):Boolean;
+function LadisJaNein(const aMessage : array of string; aDefaultButton: TMsgDlgBtn = mbYes):Boolean;
 var
   mMessage : TStringlist;
   I: Integer;
@@ -12319,17 +12319,17 @@ begin
     for I := 0 to Length(aMessage) - 1
     do mMessage.Add(aMessage[i]);
 
-    result := LadisJaNein(mMessage.Text);
+    result := LadisJaNein(mMessage.Text,aDefaultButton);
   finally
     mMessage.Free;
   end;
 end;
 
-function LadisJaNein(const aMessage : string):Boolean;
+function LadisJaNein(const aMessage : string; aDefaultButton: TMsgDlgBtn = mbYes):Boolean;
 begin
   result := false;
   if MessageErlaubt() then
-    result := (MessageDlg(aMessage,mtConfirmation,[mbYes,mbNo],0) = mrYes)
+    result := (MessageDlg(aMessage,mtConfirmation,[mbYes,mbNo],0, aDefaultButton) = mrYes)
   else
     trace(aMessage);
 end;
