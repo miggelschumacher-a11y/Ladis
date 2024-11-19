@@ -305,9 +305,21 @@ type
     function AddProbenAnalyse(const aPI: string; aULfd, aKundeNr: integer; aProbePruefauftrag: TPruefAuftrag): Integer;
     function CheckAllHoneytrace(aPI: int64; aStatus: THoneytraceModus): Boolean;
     {{
-    Prüft, ob in den List-Items mindestens einmal das Honeytrace-Flag auf "htmCreateProduction" oder "htmCreateTest" gesetzt ist.
+    Prüft, ob in den List-Items der gesamten Liste
+    mindestens einmal das Honeytrace-Flag auf "htmCreateProduction" oder "htmCreateTest" gesetzt ist.
     }
-    function CheckHoneytraceErzeugen: Boolean;
+    function CheckHoneytraceErzeugen: Boolean; overload;
+    {{
+    Prüft, ob in den List-Items der gesamten Liste
+    oder den List-Items, die der "ULfd" im Parameter "aUlfdList" enthalten sind,
+    mindestens einmal das Honeytrace-Flag auf "htmCreateProduction" oder "htmCreateTest" gesetzt ist.
+    }
+    function CheckHoneytraceErzeugen(aPI: int64; aUlfd: Integer): Boolean; overload;
+    {{
+    Prüft, ob in den List-Items, die der Paramter "aPI" und "ULfd" im Parameter "aUlfdList" enthalten sind,
+    mindestens einmal das Honeytrace-Flag auf "htmCreateProduction" oder "htmCreateTest" gesetzt ist.
+    }
+    function CheckHoneytraceErzeugen(aPI: int64; aUlfdList: TStrings): Boolean; overload;
   end;
 
 
@@ -717,7 +729,7 @@ begin
   result := true;
   mFindList:= TProbenAnalysenListe.Create;
   try
-    SortPI;
+    SortPI_Ulfd;
     if FindPI(aPI,
               mFindList,
               true (* Sorted *)
@@ -738,21 +750,76 @@ begin
 end;
 
 {{
-Prüft, ob in den List-Items mindestens einmal das Honeytrace-Flag auf "htmCreateProduction" oder "htmCreateTest" gesetzt ist.
+Prüft, ob in den List-Items der gesamten Liste
+mindestens einmal das Honeytrace-Flag auf "htmCreateProduction" oder "htmCreateTest" gesetzt ist.
 }
 function TProbenAnalysenListe.CheckHoneytraceErzeugen: Boolean;
 var
   I: Integer;
 begin
   result := false;
-   for I := 0 to Count - 1
-   do begin
-     if (Items[i].HoneytraceModus in [htmCreateProduction, htmCreateTest])
-     then begin
-       result := true;
-       break;
-     end;//if
-   end;//for
+  for I := 0 to Count - 1
+  do begin
+    SortPI_Ulfd;
+    if (Items[i].HoneytraceModus in [htmCreateProduction, htmCreateTest])
+    then begin
+      result := true;
+      break;
+    end;//if
+  end;//for
+end;
+
+{{
+Prüft, ob in den List-Items der gesamten Liste
+oder den List-Items, die der "ULfd" im Parameter "aUlfdList" enthalten sind,
+mindestens einmal das Honeytrace-Flag auf "htmCreateProduction" oder "htmCreateTest" gesetzt ist.
+}
+function TProbenAnalysenListe.CheckHoneytraceErzeugen(aPI: int64; aUlfd: Integer): Boolean;
+var
+  mSuchListe: TProbenAnalysenListe;
+begin
+  result := false;
+  mSuchListe:= TProbenAnalysenListe.Create;
+  try
+    SortPI_Ulfd;
+    if (FindPI_Ulfd(aPI,aUlfd,mSuchListe)
+    and (mSuchListe.First.HoneytraceModus in [htmCreateProduction, htmCreateTest]))
+    then begin
+      result := true;
+      exit;
+    end;//if
+  finally
+    mSuchListe.Free;
+  end;
+end;
+
+{{
+Prüft, ob in den List-Items, die der Paramter "aPI" und "ULfd" im Parameter "aUlfdList" enthalten sind,
+mindestens einmal das Honeytrace-Flag auf "htmCreateProduction" oder "htmCreateTest" gesetzt ist.
+}
+function TProbenAnalysenListe.CheckHoneytraceErzeugen(aPI: int64; aUlfdList: TStrings): Boolean;
+var
+  I: Integer;
+  mUlfd: integer;
+  mSuchListe: TProbenAnalysenListe;
+begin
+  result := false;
+  mSuchListe:= TProbenAnalysenListe.Create;
+  try
+    SortPI_Ulfd;
+    for I := 0 to aUlfdList.Count - 1
+    do begin
+      mSuchListe.Clear;
+      TryStrToInt(aUlfdList[i],mUlfd);
+      if CheckHoneytraceErzeugen(aPI,mUlfd)
+      then begin
+        result := true;
+        break;
+      end;//if
+    end;//for
+  finally
+    mSuchListe.Free;
+  end;
 end;
 
 function TProbenAnalysenListe.FindAltPA(aAltPA: LongWord; aFindList: TProbenAnalysenListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;

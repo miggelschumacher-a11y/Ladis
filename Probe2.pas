@@ -9486,12 +9486,12 @@ var
   mMerkProbenAnalysenListe: TProbenAnalysenListe;
   mHoneytracePtr: TProbenAnalyse;
 begin
-  if ((Sender = PdfDruckButton)or (Sender = PbPdfDruckButton))
-  // Prüft, ob in den List-Items mindestens einmal das Honeytrace-Flag auf "htmCreateProduction" oder "htmCreateTest" gesetzt ist.
-  and (ProbenAnalysenListe.CheckHoneytraceErzeugen())
-  and(Trim(srcProbeEx.DataSet.FieldByName('HoneytraceBatch').AsString) = '')
-  and (not LadisJaNein(['"Honeytrace Batch-ID" ist nicht gesetzt!','Trotzdem drucken?'], TMsgDlgBtn.mbNo))
-  then exit;
+//  if ((Sender = PdfDruckButton)or (Sender = PbPdfDruckButton))
+//  // Prüft, ob in den List-Items mindestens einmal das Honeytrace-Flag auf "htmCreateProduction" oder "htmCreateTest" gesetzt ist.
+//  and (ProbenAnalysenListe.CheckHoneytraceErzeugen())
+//  and(Trim(srcProbeEx.DataSet.FieldByName('HoneytraceBatch').AsString) = '')
+//  and (not LadisJaNein(['"Honeytrace Batch-ID" ist nicht gesetzt!','Trotzdem drucken?'], TMsgDlgBtn.mbNo))
+//  then exit;
 
   fHoneytraceSammelList.Clear;
   mExcelDateiname := '';
@@ -9558,6 +9558,10 @@ begin
         Clear(fk, Sizeof(fk));
         Clear(AiArr, Sizeof(AiArr));
         k := 0;
+
+        if (srcProbeEx.Dataset.State in [dsInsert,dsEdit])
+        then srcProbeEx.Dataset.Post;
+
         for i := 1 to MaxPruefAuftrag do
         begin
           GetKunde(GetKuNrFuerAuftrag(i, Data), mKundeInZeile);
@@ -9575,6 +9579,11 @@ begin
             (i >= ErgebnisGrid.Selection.Top) and
             (i <= ErgebnisGrid.Selection.Bottom) then
           begin
+            if (mMerkProbenAnalysenListe.CheckHoneytraceErzeugen(fPI64,i)
+            and(Trim(srcProbeEx.DataSet.FieldByName('HoneytraceBatch').AsString) = '')
+            and (not LadisJaNein(['"Honeytrace Batch-ID" ist nicht gesetzt!','Trotzdem drucken?'], TMsgDlgBtn.mbNo)))
+            then exit;
+
             // Daten in Vergleichs-Kontroll-Liste.
             DruckAnalysenListe.AddProbenAnalyse(getPI_Nr,
                                                 i, //ulfd
@@ -9586,11 +9595,12 @@ begin
           end; // if
         end; // for
         //
+      finally
         ProbenAnalysenListe.SortPI_Ulfd;
         fProbeManager.InitFromListe(ProbenAnalysenListe,
                                     mMerkProbenAnalysenListe,
                                     fPI64);
-      finally
+
         mMerkProbenAnalysenListe.Free;
       end;
 
@@ -9630,9 +9640,7 @@ begin
               Drucker.TitelSpracheKuerzel := '';
               if mSprachenListePB.Count > 1 then
               begin
-                Drucker.TitelSpracheKuerzel := cSpracheKurzText
-                  [TSprache(GetEnumValue(TypeInfo(TSprache),
-                  mSprachenListePB[sp]))];
+                Drucker.TitelSpracheKuerzel := cSpracheKurzText[TSprache(GetEnumValue(TypeInfo(TSprache),mSprachenListePB[sp]))];
               end;
             end;
 
