@@ -304,6 +304,10 @@ type
     procedure SetzePIPA_Bemerkung(aPI: int64; aUlfd: Integer; const aBemerkung: string; aIsSorted: Boolean = false);
     function AddProbenAnalyse(const aPI: string; aULfd, aKundeNr: integer; aProbePruefauftrag: TPruefAuftrag): Integer;
     function CheckAllHoneytrace(aPI: int64; aStatus: THoneytraceModus): Boolean;
+    {{
+    Prüft, ob in den List-Items mindestens einmal das Honeytrace-Flag auf "htmCreateProduction" oder "htmCreateTest" gesetzt ist.
+    }
+    function CheckHoneytraceErzeugen: Boolean;
   end;
 
 
@@ -731,6 +735,24 @@ begin
   finally
     mFindList.Free;
   end;
+end;
+
+{{
+Prüft, ob in den List-Items mindestens einmal das Honeytrace-Flag auf "htmCreateProduction" oder "htmCreateTest" gesetzt ist.
+}
+function TProbenAnalysenListe.CheckHoneytraceErzeugen: Boolean;
+var
+  I: Integer;
+begin
+  result := false;
+   for I := 0 to Count - 1
+   do begin
+     if (Items[i].HoneytraceModus in [htmCreateProduction, htmCreateTest])
+     then begin
+       result := true;
+       break;
+     end;//if
+   end;//for
 end;
 
 function TProbenAnalysenListe.FindAltPA(aAltPA: LongWord; aFindList: TProbenAnalysenListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
@@ -1173,8 +1195,5 @@ begin
   result := aProbenAnalyse1.PA - aProbenAnalyse2.PA;
 end;
 
-{
-*********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TSortPB_PDF_Name ***********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
-}
 
 end.

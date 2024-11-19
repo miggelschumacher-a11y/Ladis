@@ -16,6 +16,7 @@
   ShowHint = True
   OnActivate = Prov
   OnClose = JobAustragen
+  OnCloseQuery = FormCloseQuery
   OnCreate = JobEintragen
   OnDestroy = FormDestroy
   OnDeactivate = FormDeactivate
@@ -1178,7 +1179,7 @@
     TabOrder = 25
     OnClick = btnCSMClick
   end
-  object Button1: TButton
+  object btnSave: TButton
     Left = 1153
     Top = 553
     Width = 75

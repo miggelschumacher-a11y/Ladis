@@ -246,7 +246,7 @@ type
       mnPollenanalyse: TMenuItem;
       mnPollenanalysesetzen: TMenuItem;
       Pollenanalyseansehen2: TMenuItem;
-      Button1: TButton;
+    btnSave: TButton;
       PollenanalysenPruefen: TMenuItem;
       Label18: TLabel;
       mnKorrektur: TMenuItem;
@@ -408,6 +408,7 @@ type
     procedure mmPIPA_BemerkungMouseEnter(Sender: TObject);
     procedure mmPIPA_BemerkungMouseLeave(Sender: TObject);
     procedure JvEdit1Enter(Sender: TObject);
+    procedure FormCloseQuery(Sender: TObject; var CanClose: Boolean);
   private
       fHoneytraceAn: Boolean;
       fPI64: Int64;
@@ -6281,6 +6282,15 @@ begin
   end;
 end;
 
+procedure TProbeEin.FormCloseQuery(Sender: TObject; var CanClose: Boolean);
+begin
+  if((Data.Abgeschlossen < 1 )
+  // Prüft, ob in den List-Items mindestens einmal das Honeytrace-Flag auf "htmCreateProduction" oder "htmCreateTest" gesetzt ist.
+  and ProbenAnalysenListe.CheckHoneytraceErzeugen()
+  and(Trim(srcProbeEx.DataSet.FieldByName('HoneytraceBatch').AsString) = ''))
+  then CanClose := LadisJaNein(['"Honeytrace Batch-ID" ist nicht gesetzt!','Fenster trotzdem schliessen?'], TMsgDlgBtn.mbNo);
+end;
+
 procedure TProbeEin.FormDeactivate(Sender: TObject);
 begin
   ShowHint := false;
@@ -9476,6 +9486,13 @@ var
   mMerkProbenAnalysenListe: TProbenAnalysenListe;
   mHoneytracePtr: TProbenAnalyse;
 begin
+  if ((Sender = PdfDruckButton)or (Sender = PbPdfDruckButton))
+  // Prüft, ob in den List-Items mindestens einmal das Honeytrace-Flag auf "htmCreateProduction" oder "htmCreateTest" gesetzt ist.
+  and (ProbenAnalysenListe.CheckHoneytraceErzeugen())
+  and(Trim(srcProbeEx.DataSet.FieldByName('HoneytraceBatch').AsString) = '')
+  and (not LadisJaNein(['"Honeytrace Batch-ID" ist nicht gesetzt!','Trotzdem drucken?'], TMsgDlgBtn.mbNo))
+  then exit;
+
   fHoneytraceSammelList.Clear;
   mExcelDateiname := '';
   mCsvDateiname := '';
@@ -11953,7 +11970,13 @@ var
 begin
   if (ArchivMj > 0) then
     exit; // hier nichts mehr speichern
-  //
+
+  if((Sender = btnSave)
+  // Prüft, ob in den List-Items mindestens einmal das Honeytrace-Flag auf "htmCreateProduction" oder "htmCreateTest" gesetzt ist.
+  and ProbenAnalysenListe.CheckHoneytraceErzeugen()
+  and(Trim(srcProbeEx.DataSet.FieldByName('HoneytraceBatch').AsString) = ''))
+  then LadisMessage('"Honeytrace Batch-ID" ist nicht gesetzt!');
+
   if Sender = nil then
     Einpacken(false)
   else

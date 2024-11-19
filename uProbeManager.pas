@@ -3184,7 +3184,7 @@ begin
                                     )
       then begin
         LadeProbenAnalysen(mPI64,
-                           [] (* Keine PDF- oder Json-Datne laden *),
+                           [] (* Keine PDF- oder Json-Daten laden *),
                            [THoneytraceActive.htaAktiv] );
 
         for j := 0 to mSuchListe.Count - 1
@@ -3207,7 +3207,8 @@ begin
                                           mProbenAnalysePtr.HoneytraceModus,
                                           mProbenAnalysePtr.PIPABemerkung,
                                           mProbenAnalysePtr.PbMitVersion,
-                                          ProbeData.qrProbenAnalyse.FieldByName('ID').AsInteger
+                                          ProbeData.qrProbenAnalyse.FieldByName('ID').AsInteger,
+                                          mProbenAnalysePtr.PDF_DB_ID
                                          );
         end;//for
       end;//if
