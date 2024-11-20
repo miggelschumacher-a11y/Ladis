@@ -580,7 +580,7 @@ uses
  ShellApi, uWirkstoffForm,   System.IOUtils, uMitarbeiterOrdner, uKonfig, uPbVersandForm, uException, uLafaktuManager,
   Probe4, JclSysInfo, uPbVersand, uPruefsatz, Math, uLafaktuExportForm,
   uPruefBrow, Kunden2, uGlimsImportForm, uMailManager, uAutoActionDB, uProbeManager, uLadisProgressForm, uVorblattManager,
-  dDB, uMethodenManager, uVisioManager, uXmlImport, uLaborManager, uPA_Info, uKundeManager;
+  dDB, uMethodenManager, uVisioManager, uXmlImport, uLaborManager, uPA_Info, uKundeManager, dParameter;
 
 
 {$R *.DFM}
@@ -8309,7 +8309,8 @@ end;
 
 procedure TMain.DBKundeninitialsieren1Click(Sender: TObject);
 begin
-  TKundeManager.StaticInitXML(CurrentConString);
+TParameterData.StaticInitFixPara;
+//  TKundeManager.StaticInitXML(CurrentConString);
 end;
 
 procedure TMain.AnalysenauswertungbermehrereJahre2Click(Sender: TObject);

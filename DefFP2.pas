@@ -245,22 +245,13 @@ begin
 end;
 
 procedure TParaFixEingabe.SaveParaDB;
-var
-  mID: integer;
-  mBez: string;
 begin
-  mID := fParameterData.qrFixParaEx.FieldByName('ID').AsInteger;
-  mBez:= edInterneBezeichnung.Text;
-
-  if(fParameterData.qrFixParaEx.State in [dsInsert,dsEdit])
-  then fParameterData.qrFixParaEx.Cancel;
-
   fParameterData.IU_FixParaEx(ListNr,
                               Data.Nummer,
-                              mBez,
+                              edInterneBezeichnung.Text,
                               Calls.ZugriffKomplettName,
                               now,
-                              mID,
+                              fParameterData.qrFixParaEx.FieldByName('ID').AsInteger,
                               );
 
 end;

@@ -34,6 +34,7 @@ object ParameterData: TParameterData
   end
   object qrFixParaEx: TADOQuery
     Connection = Conn
+    OnNewRecord = qrFixParaExNewRecord
     Parameters = <>
     Left = 320
     Top = 104

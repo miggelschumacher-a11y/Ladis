@@ -18,6 +18,7 @@ type
     procedure cdsParaDtlAfterOpen(DataSet: TDataSet);
     procedure cdsParaMstAfterOpen(DataSet: TDataSet);
     procedure ConnBeforeConnect(Sender: TObject);
+    procedure qrFixParaExNewRecord(DataSet: TDataSet);
   private
     type
       TParaDtl = class(TObject)
@@ -61,6 +62,8 @@ type
     function LadeFixParaEx(aListenNr, aNummer: Integer): Boolean; overload;
     function IU_FixParaEx(aListenNr, aNummer: Integer; const aInterneBezeichnung, aAngelegtVon: string; aAngelegtAm: TDateTime; aID: Integer = 0): Integer;
     class function StaticFormatInterneBezeichnung(const aInterneBezeichnung: string): string; static;
+    procedure InitFixPara;
+    class procedure StaticInitFixPara; static;
   end;
 
 
@@ -71,7 +74,8 @@ implementation
 {$R *.dfm}
 
 uses
-  Calls, Sonstig, TypInfo, InfoText, NetzIO, Forms, dDB, uException;
+  Calls, Sonstig, TypInfo, InfoText, NetzIO, Forms, dDB, uException,
+  Variants, uFixPara;
 
 {
 ************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************ TParameterData ************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
@@ -151,6 +155,46 @@ begin
   ClearArbeitsliste;
   fArbeitsListe.Free;
   fFixParaExWhereSql.Free;
+end;
+
+procedure TParameterData.InitFixPara;
+var
+  mFileStream: TFileStream;
+  mLadisParaFix: ParaFixType;
+  mListenNr,
+  mSatzNr,
+  mRecordCount: integer;
+begin
+  for mListenNr := 1 to 99
+  do begin
+    LadeFixParaEx(mListenNr);
+    mFileStream := TFixPara.StaticOpenListFile(mListenNr);
+    try
+      if not Assigned(mFileStream)
+      then exit;
+
+      mRecordcount := mFileStream.Size div SizeOf(ParaFixType);
+      for mSatzNr := 1 to mRecordCount
+      do begin
+        FillChar(mLadisParaFix, SizeOf(mLadisParaFix), 0);
+        Calls.LoadParaFix(mSatzNr, mLadisParaFix, mFileStream);
+
+        if (mLadisParaFix.Nummer <= 0)
+        then Continue;
+
+        if qrFixParaEx.Locate('ListenNr;Nummer',VarArrayOf([mListenNr,mLadisParaFix.Nummer]), [])
+        then qrFixParaEx.Edit
+        else qrFixParaEx.Insert;
+
+        qrFixParaEx['ListenNr'] := mListenNr;
+        qrFixParaEx['Nummer'] := mLadisParaFix.Nummer;
+        qrFixParaEx['InterneBezeichnung'] := Strip(mLadisParaFix.TextD);
+        qrFixParaEx.Post;
+      end;//for
+    finally
+      FreeAndNil(mFileStream);
+    end;
+  end;//for
 end;
 
 function TParameterData.IU_FixParaEx(aListenNr, aNummer: Integer; const aInterneBezeichnung, aAngelegtVon: string; aAngelegtAm: TDateTime; aID: Integer = 0): Integer;
@@ -417,6 +461,8 @@ begin
     mSql.Add(',P.Nummer');
     mSql.Add(',P.InterneBezeichnung');
     mSql.Add(',P.ListenNr');
+    mSql.Add(',P.AngelegtVon');
+    mSql.Add(',P.AngelegtAm');
     mSql.Add('FROM FixParaEx P');
     mSql.Add('where 1=1');
     result := mSql.Text;
@@ -483,12 +529,35 @@ begin
   fFixParaExWhereSql.Add('and p.Nummer = :Nummer');
 end;
 
+procedure TParameterData.qrFixParaExNewRecord(DataSet: TDataSet);
+begin
+  Dataset['AngelegtVon'] := Calls.ZugriffKomplettName;
+  Dataset['AngelegtAm'] := now;
+end;
+
 class function TParameterData.StaticFormatInterneBezeichnung(const aInterneBezeichnung: string): string;
 begin
   result := Trim(aInterneBezeichnung);
 end;
 
+class procedure TParameterData.StaticInitFixPara;
+var
+  mParameterData: TParameterData;
+begin
+  mParameterData := TParameterData.Create(nil);
+  try
+    mParameterData.InitFixPara();
+  finally
+    mParameterData.Free;
+  end;
+end;
+
+
 end.
+
+
+
+
 
 
 
