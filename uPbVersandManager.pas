@@ -4776,6 +4776,7 @@ procedure TPbVersandManager.SetzeVersandStatus(aDateien: TStringList; aVersandSt
     mPDFControlList: TStringlist;
     s :string;
     mPDF_Data: TFileStream;
+    mPDF_NameNoExt: string;
 begin
     fVersandData.PbVersandListe.SortDatei;
     mZeitpunkt := now;
@@ -4822,14 +4823,15 @@ begin
               then begin
                 mPDF_Data:= TFileStream.Create(mPbVersandPtr.Datei, fmOpenRead);
                 try
-                  if fPDF.LadePerSuchname(mPbVersandPtr.NurDateiname)
+                  mPDF_NameNoExt := TPath.GetFileNameWithoutExtension(mPbVersandPtr.NurDateiname);
+                  if fPDF.LadePerSuchname(mPDF_NameNoExt)
                   // PDF-Datensatz überschreiben
-                  then mPbVersandPtr.PDF_DB_ID := fPDF.IU_PDF(mPbVersandPtr.NurDateiname,
+                  then mPbVersandPtr.PDF_DB_ID := fPDF.IU_PDF(mPDF_NameNoExt,
                                                               mPDF_Data,
                                                               fPDF.qrPDF.FieldByName('ID').Asinteger
                                                               )
                   // PDF-Datensatz neu anlegen
-                  else mPbVersandPtr.PDF_DB_ID := fPDF.IU_PDF(mPbVersandPtr.NurDateiname,
+                  else mPbVersandPtr.PDF_DB_ID := fPDF.IU_PDF(mPDF_NameNoExt,
                                                               mPDF_Data);
                 finally
                   mPDF_Data.Free;

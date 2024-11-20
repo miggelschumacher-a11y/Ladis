@@ -28,7 +28,7 @@ implementation
 
 {%CLASSGROUP 'System.Classes.TPersistent'}
 
-uses dDB, uException;
+uses dDB, uException, JclStrings;
 
 {$R *.dfm}
 
@@ -90,12 +90,12 @@ begin
     if (mPara <> nil) then
     begin
       mPara.Direction := TParameterDirection.pdInput;
-      mPara.Size := 30; // Entspricht der DB-Feldlänge von Suchname
+      mPara.Size := 30;
       mPara.DataType := TFieldType.ftString;
-      mPara.Value := aSuchName;
+      mPara.Value := JclStrings.StrLeft(aSuchName,mPara.Size);
     end;
 
-//    LadisSaveToFile(qrPDF.SQL);
+ //   LadisSaveToFile(qrPDF.SQL);
     qrPDF.Open;
     result := not qrPDF.IsEmpty;
   except

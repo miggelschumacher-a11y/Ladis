@@ -1060,12 +1060,12 @@ begin
       end;
     end;//for
 
-    LadisSaveToFile(qrProbenAnalyse.SQL);
+//    LadisSaveToFile(qrProbenAnalyse.SQL);
     qrProbenAnalyse.Open;
     result := not qrProbenAnalyse.IsEmpty;
   except
     on E : Exception
-    do raise Exception.CreateFmt('TPobeDaten.LadeProbenAnalyse'+#13#10+'%s',[E.Message]);
+    do raise Exception.CreateFmt('TPobeData.LadeProbenAnalyse'+#13#10+'%s',[E.Message]);
   end;
 end;
 
@@ -1721,7 +1721,7 @@ begin
     mSql.Add(',P.Produkt');
     mSql.Add(',H.ID HoneytraceID');
     mSql.Add('FROM ProbenAnalyse_V P');
-    mSql.Add('Left join Honeytrace H on FK_ProbenAnalyse = P.ID');
+    mSql.Add('Left join Honeytrace H on H.FK_ProbenAnalyse = P.ID');
 
     s := '';
     for i := 0 to Length(aHoneytraceFields)-1
@@ -2340,6 +2340,7 @@ end;
 
 
 end.
+
 
 
 
