@@ -363,6 +363,8 @@ procedure TKundenStamm.SendHoneytraceMessage;
 var
   mMessage: TMessage;
 begin
+// Erstmal nicht versenden
+exit;
   FillChar(mMessage, Sizeof(mMessage),0);
   mMessage.Msg := cCheckHoneytrace;
   mMessage.wParam := Integer(THoneytraceMessage.Create(THoneytraceModus(srcKunde.Dataset.FieldByName('Honeytrace').AsInteger),

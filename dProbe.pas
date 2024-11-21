@@ -1494,6 +1494,7 @@ begin
     mSql.Add(',AngelegtVon');
     mSql.Add(',Produktbezeichnung3');
     mSql.Add(',HoneytraceBatch');
+    mSql.Add(',HoneytraceModus');
     mSql.Add(',PI');
     mSql.Add('from ProbeEx');
     mSql.Add('where 1=1');

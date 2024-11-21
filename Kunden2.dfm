@@ -36,10 +36,8 @@ object KundenStamm: TKundenStamm
     ActivePage = TabAdresse
     Align = alClient
     TabOrder = 0
-    ExplicitWidth = 1101
     object TabAdresse: TTabSheet
       Caption = 'Adresse'
-      ExplicitWidth = 1093
       object Label1: TLabel
         Left = 8
         Top = 68
@@ -515,7 +513,6 @@ object KundenStamm: TKundenStamm
     object TabAnsprech: TTabSheet
       Caption = 'Ansprechpartner'
       ImageIndex = 1
-      ExplicitWidth = 1093
       object Label12: TLabel
         Left = 8
         Top = 6
@@ -754,7 +751,10 @@ object KundenStamm: TKundenStamm
     object TabAbsender: TTabSheet
       Caption = 'Bank'
       ImageIndex = 3
+      ExplicitLeft = 0
+      ExplicitTop = 0
       ExplicitWidth = 1093
+      ExplicitHeight = 0
       object Label9: TLabel
         Left = 8
         Top = 18
@@ -845,7 +845,6 @@ object KundenStamm: TKundenStamm
     object TabSonstiges: TTabSheet
       Caption = 'Sonstiges'
       ImageIndex = 4
-      ExplicitWidth = 1093
       object Label24: TLabel
         Left = 580
         Top = 53
@@ -1192,7 +1191,10 @@ object KundenStamm: TKundenStamm
     object TabLieferadresse: TTabSheet
       Caption = 'Liefer+Rechnungsanschrift'
       ImageIndex = 5
+      ExplicitLeft = 0
+      ExplicitTop = 0
       ExplicitWidth = 1093
+      ExplicitHeight = 0
       object LieferBox: TGroupBox
         Left = 16
         Top = 24
@@ -1417,7 +1419,10 @@ object KundenStamm: TKundenStamm
     object TabBerichtsadresse: TTabSheet
       Caption = 'Berichtsanschrift'
       ImageIndex = 5
+      ExplicitLeft = 0
+      ExplicitTop = 0
       ExplicitWidth = 1093
+      ExplicitHeight = 0
       object Label61: TLabel
         Left = 344
         Top = 8
@@ -1575,7 +1580,10 @@ object KundenStamm: TKundenStamm
     object TabNotiz: TTabSheet
       Caption = 'Vereinbarungen'
       ImageIndex = 6
+      ExplicitLeft = 0
+      ExplicitTop = 0
       ExplicitWidth = 1093
+      ExplicitHeight = 0
       object Label62: TLabel
         Left = 8
         Top = 8
@@ -1616,7 +1624,6 @@ object KundenStamm: TKundenStamm
     object TabFaktu: TTabSheet
       Caption = 'Faktu-Daten'
       ImageIndex = 6
-      ExplicitWidth = 1093
       object Label54: TLabel
         Left = 11
         Top = 34
@@ -1910,7 +1917,6 @@ object KundenStamm: TKundenStamm
     object TabUAuf: TTabSheet
       Caption = 'UAuftNehmer'
       ImageIndex = 8
-      ExplicitWidth = 1093
       object Label72: TLabel
         Left = 44
         Top = 15
@@ -2149,7 +2155,6 @@ object KundenStamm: TKundenStamm
     Align = alBottom
     BevelOuter = bvNone
     TabOrder = 1
-    ExplicitWidth = 1121
     object gbBenutzerDatum: TGroupBox
       Left = 10
       Top = 7
@@ -2239,7 +2244,6 @@ object KundenStamm: TKundenStamm
     Align = alTop
     BevelOuter = bvNone
     TabOrder = 2
-    ExplicitWidth = 1121
     object DrButton: TSpeedButton
       Left = 687
       Top = 8
@@ -2343,7 +2347,6 @@ object KundenStamm: TKundenStamm
         Width = 236
       end>
     SizeGrip = False
-    ExplicitWidth = 1121
   end
   object srcKunde: TJvDataSource
     Left = 480

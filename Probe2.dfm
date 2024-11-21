@@ -200,13 +200,6 @@
     Height = 13
     Caption = 'Probenbezeichnung 3:'
   end
-  object Label22: TLabel
-    Left = 655
-    Top = 85
-    Width = 100
-    Height = 13
-    Caption = 'Honeytrace Batch-ID'
-  end
   object StatusZeile: TStatusBar
     Left = 0
     Top = 600
@@ -391,10 +384,6 @@
     object TabEingang: TTabSheet
       Caption = 'Eingangsdaten'
       ImageIndex = 1
-      ExplicitLeft = 0
-      ExplicitTop = 0
-      ExplicitWidth = 0
-      ExplicitHeight = 0
       object Label5: TLabel
         Left = 8
         Top = 11
@@ -703,10 +692,6 @@
     object TabNachuntersuchung: TTabSheet
       Caption = 'Nachuntersuchung'
       ImageIndex = 3
-      ExplicitLeft = 0
-      ExplicitTop = 0
-      ExplicitWidth = 0
-      ExplicitHeight = 0
       object Label4: TLabel
         Left = 11
         Top = 10
@@ -744,10 +729,6 @@
     object TabWennDann: TTabSheet
       Caption = 'Wenn-Dann'
       ImageIndex = 6
-      ExplicitLeft = 0
-      ExplicitTop = 0
-      ExplicitWidth = 0
-      ExplicitHeight = 0
       object Label21: TLabel
         Left = 11
         Top = 2
@@ -783,10 +764,6 @@
     object TabBemerkung: TTabSheet
       Caption = 'Bemerkung'
       ImageIndex = 2
-      ExplicitLeft = 0
-      ExplicitTop = 0
-      ExplicitWidth = 0
-      ExplicitHeight = 0
       object Label14: TLabel
         Left = 8
         Top = 8
@@ -1139,7 +1116,7 @@
   end
   object cbNachmuster: TCheckBox
     Left = 617
-    Top = 52
+    Top = 45
     Width = 134
     Height = 17
     Caption = 'Nachmuster angefordert'
@@ -1303,24 +1280,61 @@
     TabOrder = 31
     OnExit = cmbBarCodeExit
   end
-  object btnHoneytrace: TButton
-    Left = 1094
-    Top = 128
-    Width = 115
-    Height = 25
-    Caption = 'Honeytrace'
+  object pnHoneytrace: TJvPanel
+    Left = 654
+    Top = 72
+    Width = 243
+    Height = 81
+    BevelOuter = bvNone
     TabOrder = 32
-    OnClick = btnHoneytraceClick
-  end
-  object JvEdit1: TJvEdit
-    Left = 759
-    Top = 79
-    Width = 121
-    Height = 21
-    TabOrder = 33
-    OnEnter = JvEdit1Enter
-    DataConnector.DataSource = srcProbeEx
-    DataConnector.DataField = 'HoneytraceBatch'
+    object Label22: TLabel
+      Left = 13
+      Top = 33
+      Width = 100
+      Height = 13
+      Caption = 'Honeytrace Batch-ID'
+    end
+    object lblHoneytraceModus: TLabel
+      Left = 55
+      Top = 10
+      Width = 58
+      Height = 13
+      Caption = 'Honeytrace '
+    end
+    object cmbHoneytraceModus: TJvDBComboBox
+      Left = 116
+      Top = 4
+      Width = 121
+      Height = 21
+      DataField = 'HoneytraceModus'
+      DataSource = srcProbeEx
+      TabOrder = 0
+      ListSettings.OutfilteredValueFont.Charset = DEFAULT_CHARSET
+      ListSettings.OutfilteredValueFont.Color = clRed
+      ListSettings.OutfilteredValueFont.Height = -11
+      ListSettings.OutfilteredValueFont.Name = 'Tahoma'
+      ListSettings.OutfilteredValueFont.Style = []
+      OnCloseUp = cmbHoneytraceModusCloseUp
+    end
+    object JvEdit1: TJvEdit
+      Left = 116
+      Top = 27
+      Width = 121
+      Height = 21
+      TabOrder = 1
+      OnEnter = JvEdit1Enter
+      DataConnector.DataSource = srcProbeEx
+      DataConnector.DataField = 'HoneytraceBatch'
+    end
+    object btnHoneytrace: TButton
+      Left = 116
+      Top = 49
+      Width = 121
+      Height = 25
+      Caption = 'Honeytrace'
+      TabOrder = 2
+      OnClick = btnHoneytraceClick
+    end
   end
   object ErgebnisPopup: TPopupMenu
     OnPopup = ErgebnisPopupPopup
@@ -1664,7 +1678,7 @@
     end
   end
   object srcProbeEx: TJvDataSource
-    Left = 808
-    Top = 120
+    Left = 784
+    Top = 232
   end
 end
