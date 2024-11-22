@@ -1280,67 +1280,80 @@
     TabOrder = 31
     OnExit = cmbBarCodeExit
   end
-  object pnHoneytrace: TJvPanel
+  object grpHoneytrace: TJvGroupBox
     Left = 654
-    Top = 72
-    Width = 243
-    Height = 81
-    BevelOuter = bvNone
+    Top = 63
+    Width = 251
+    Height = 95
+    Caption = 'Honeytrace'
     TabOrder = 32
-    object Label22: TLabel
-      Left = 13
-      Top = 33
-      Width = 100
-      Height = 13
-      Caption = 'Honeytrace Batch-ID'
-    end
-    object lblHoneytraceModus: TLabel
-      Left = 55
-      Top = 10
-      Width = 58
-      Height = 13
-      Caption = 'Honeytrace '
-    end
-    object btnKeinerHoneytrace: TJvSpeedButton
-      Left = 131
-      Top = 52
-      Width = 99
-      Height = 25
-      Caption = 'Keiner Honeytrace'
-      OnClick = btnKeinerHoneytraceClick
-    end
-    object btnAllHoneytrace: TJvSpeedButton
-      Left = 32
-      Top = 52
-      Width = 99
-      Height = 25
-      Caption = 'Alle Honeytrace'
-      OnClick = btnAllHoneytraceClick
-    end
-    object cmbHoneytraceModus: TJvDBComboBox
-      Left = 116
-      Top = 4
-      Width = 121
-      Height = 21
-      DataField = 'HoneytraceModus'
-      DataSource = srcProbeEx
+    object pnHoneytrace: TJvPanel
+      Left = 2
+      Top = 15
+      Width = 247
+      Height = 78
+      Align = alClient
+      BevelOuter = bvNone
       TabOrder = 0
-      ListSettings.OutfilteredValueFont.Charset = DEFAULT_CHARSET
-      ListSettings.OutfilteredValueFont.Color = clRed
-      ListSettings.OutfilteredValueFont.Height = -11
-      ListSettings.OutfilteredValueFont.Name = 'Tahoma'
-      ListSettings.OutfilteredValueFont.Style = []
-      OnCloseUp = cmbHoneytraceModusCloseUp
-    end
-    object JvEdit1: TJvEdit
-      Left = 116
-      Top = 27
-      Width = 121
-      Height = 21
-      TabOrder = 1
-      OnEnter = JvEdit1Enter
-      DataConnector.DataSource = srcProbeEx
-      DataConnector.DataField = 'HoneytraceBatch'
+      ExplicitLeft = 1
+      ExplicitTop = -2
+      ExplicitWidth = 341
+      ExplicitHeight = 84
+      object Label22: TLabel
+        Left = 13
+        Top = 32
+        Width = 100
+        Height = 13
+        Caption = 'Honeytrace Batch-ID'
+      end
+      object lblHoneytraceModus: TLabel
+        Left = 55
+        Top = 9
+        Width = 58
+        Height = 13
+        Caption = 'Honeytrace '
+      end
+      object btnKeinerHoneytrace: TJvSpeedButton
+        Left = 131
+        Top = 49
+        Width = 99
+        Height = 25
+        Caption = 'Keiner Honeytrace'
+        OnClick = btnKeinerHoneytraceClick
+      end
+      object btnAllHoneytrace: TJvSpeedButton
+        Left = 32
+        Top = 49
+        Width = 99
+        Height = 25
+        Caption = 'Alle Honeytrace'
+        OnClick = btnAllHoneytraceClick
+      end
+      object cmbHoneytraceModus: TJvDBComboBox
+        Left = 116
+        Top = 3
+        Width = 121
+        Height = 21
+        DataField = 'HoneytraceModus'
+        DataSource = srcProbeEx
+        TabOrder = 0
+        ListSettings.OutfilteredValueFont.Charset = DEFAULT_CHARSET
+        ListSettings.OutfilteredValueFont.Color = clRed
+        ListSettings.OutfilteredValueFont.Height = -11
+        ListSettings.OutfilteredValueFont.Name = 'Tahoma'
+        ListSettings.OutfilteredValueFont.Style = []
+        OnCloseUp = cmbHoneytraceModusCloseUp
+      end
+      object JvEdit1: TJvEdit
+        Left = 116
+        Top = 26
+        Width = 121
+        Height = 21
+        TabOrder = 1
+        OnEnter = JvEdit1Enter
+        DataConnector.DataSource = srcProbeEx
+        DataConnector.DataField = 'HoneytraceBatch'
+      end
     end
   end
   object ErgebnisPopup: TPopupMenu

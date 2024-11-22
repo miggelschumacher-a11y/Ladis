@@ -292,6 +292,7 @@ type
     pnHoneytrace: TJvPanel;
     btnKeinerHoneytrace: TJvSpeedButton;
     btnAllHoneytrace: TJvSpeedButton;
+    grpHoneytrace: TJvGroupBox;
     procedure ErgebnisAnzeigeZeile(i: integer);
     procedure UnterauftragTerminBelegen(j: integer; AnSatz: AnalyseType);
     procedure Load;
@@ -8266,8 +8267,8 @@ begin
     if not (mHoneytraceMessagePtr.HoneytraceModus in [htmNoCreate, htmCreateProduction, htmCreateTest])
     then raise ELadisException.Create('TProbeEin.OnCheckHoneytrace'+#13#10+'Honeytrace-Modus ist ungültig!');
 
-    pnHoneytrace.Visible := (mHoneytraceMessagePtr.HoneytraceModus in [htmCreateProduction,htmCreateTest]);
-    if not pnHoneytrace.Visible
+    grpHoneytrace.Visible := (mHoneytraceMessagePtr.HoneytraceModus in [htmCreateProduction,htmCreateTest]);
+    if not grpHoneytrace.Visible
     then ErgebnisGrid.ColWidths[cGridErgebnis_Honeytrace] := -1
     else ErgebnisGrid.ColWidths[cGridErgebnis_Honeytrace] := 20;
 
