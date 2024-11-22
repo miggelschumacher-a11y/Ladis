@@ -1107,16 +1107,16 @@
     OnKeyDown = MerkeKeyDown
   end
   object cbOnHold: TCheckBox
-    Left = 617
-    Top = 29
+    Left = 654
+    Top = 27
     Width = 164
     Height = 17
     Caption = 'Probe wartet auf Informationen'
     TabOrder = 19
   end
   object cbNachmuster: TCheckBox
-    Left = 617
-    Top = 45
+    Left = 654
+    Top = 43
     Width = 134
     Height = 17
     Caption = 'Nachmuster angefordert'
@@ -1301,6 +1301,22 @@
       Height = 13
       Caption = 'Honeytrace '
     end
+    object btnKeinerHoneytrace: TJvSpeedButton
+      Left = 131
+      Top = 52
+      Width = 99
+      Height = 25
+      Caption = 'Keiner Honeytrace'
+      OnClick = btnKeinerHoneytraceClick
+    end
+    object btnAllHoneytrace: TJvSpeedButton
+      Left = 32
+      Top = 52
+      Width = 99
+      Height = 25
+      Caption = 'Alle Honeytrace'
+      OnClick = btnAllHoneytraceClick
+    end
     object cmbHoneytraceModus: TJvDBComboBox
       Left = 116
       Top = 4
@@ -1325,15 +1341,6 @@
       OnEnter = JvEdit1Enter
       DataConnector.DataSource = srcProbeEx
       DataConnector.DataField = 'HoneytraceBatch'
-    end
-    object btnHoneytrace: TButton
-      Left = 116
-      Top = 49
-      Width = 121
-      Height = 25
-      Caption = 'Honeytrace'
-      TabOrder = 2
-      OnClick = btnHoneytraceClick
     end
   end
   object ErgebnisPopup: TPopupMenu

@@ -95,7 +95,7 @@ uses
   JvDBCombobox, uProbeManager, JvEdit, Vcl.Mask, JvExMask, JvToolEdit,
   JvMaskEdit, Vcl.Imaging.pngimage, JvExCheckLst, JvCheckListBox, JvDataSource,
   Vcl.DBGrids, JvExDBGrids, JvDBGrid, JvDBUltimGrid, Vcl.DBCtrls, JvExExtCtrls,
-  JvExtComponent, JvPanel, Vcl.DBCGrids, dProbe, JvGroupBox;
+  JvExtComponent, JvPanel, Vcl.DBCGrids, dProbe, JvGroupBox, JvExControls, JvSpeedButton;
 
 type
   TProbeEin = class(TForm)
@@ -282,7 +282,6 @@ type
       mmPIPA_Bemerkung: TDBMemo;
       lblPaBemerkung: TDBEdit;
       mtPAPA_Label: TStringField;
-      btnHoneytrace: TButton;
       popPA_Bemerkung: TPopupMenu;
       SetzeTextaus1: TMenuItem;
       srcProbeEx: TJvDataSource;
@@ -291,6 +290,8 @@ type
     cmbHoneytraceModus: TJvDBComboBox;
     lblHoneytraceModus: TLabel;
     pnHoneytrace: TJvPanel;
+    btnKeinerHoneytrace: TJvSpeedButton;
+    btnAllHoneytrace: TJvSpeedButton;
     procedure ErgebnisAnzeigeZeile(i: integer);
     procedure UnterauftragTerminBelegen(j: integer; AnSatz: AnalyseType);
     procedure Load;
@@ -403,7 +404,7 @@ type
     procedure mtPABeforeInsert(DataSet: TDataSet);
     procedure mtPANewRecord(DataSet: TDataSet);
     procedure btnBemerkungUebernehmenClick(Sender: TObject);
-    procedure btnHoneytraceClick(Sender: TObject);
+    procedure btnAllHoneytraceClick(Sender: TObject);
     procedure CheckOneHoneytraceRow(aHoneytraceModus: THoneytraceModus);
     procedure HoneytraceDatenerzeugen1Click(Sender: TObject);
     procedure popHoneytracePopup(Sender: TObject);
@@ -413,8 +414,8 @@ type
     procedure JvEdit1Enter(Sender: TObject);
     procedure FormCloseQuery(Sender: TObject; var CanClose: Boolean);
     procedure cmbHoneytraceModusCloseUp(Sender: TObject);
+    procedure btnKeinerHoneytraceClick(Sender: TObject);
   private
-      fHoneytraceAn: Boolean;
       fPI64: Int64;
       FHeute: TTag;
       FOhneFrageLoeschen: Boolean;
@@ -558,7 +559,6 @@ type
     function MakePA_Label(aPA: Integer): string;
     procedure CheckAllHoneytrace(aHoneytraceModus: THoneytraceModus; aForce: Boolean);
     procedure CheckHoneytraceKunde(aKundeNr: integer; aForce: Boolean);
-    procedure DoHoneytraceButton(aHoneytraceModus: THoneytraceModus);
     procedure onNewRecordProbeEx(aDataset: TDataset);
   public
       MerkVereinbarungHwnd: Hwnd;
@@ -3869,44 +3869,24 @@ begin
   DruckeEtikettCom(Sender);
 end;
 
-procedure TProbeEin.btnHoneytraceClick(Sender: TObject);
-var
- mHoneytraceModus: THoneytraceModus;
+procedure TProbeEin.btnKeinerHoneytraceClick(Sender: TObject);
 begin
-{ TODO -cHoneytrace : btnHoneytraceClick }
-  //mHoneytraceModus:= THoneytraceModus(cmbHoneytraceModus.ItemIndex);
-  //if(THoneytraceModus(cmbHoneytraceModus.ItemIndex) in [htmCreateProduction,htmCreateTest])
-//  if fHoneytraceAn
-//  then begin
-//    if(THoneytraceModus(cmbHoneytraceModus.ItemIndex) in [htmCreateProduction,htmCreateTest])
-//    then PostMessage( Handle,
-//                      cHoneytraceActiveAll,
-//                      Integer(THoneytraceMessage.Create(mHoneytraceModus,
-//                                                        true, //force
-//                                                        KuSatz.Nummer
-//                      )),0)
-//    else PostMessage(Handle,
-//                     cHoneytraceActiveAll,
-//                     Integer(THoneytraceMessage.Create(htmNoCreate,
-//                                                       true, //force
-//                                                       KuSatz.Nummer
-//                                                       )),0);
-//  //  mHoneytraceModus:= THoneytraceModus(srcProbeEx.DataSet.FieldByName('HoneytraceModus').AsInteger);
-//  end;//if
+  PostMessage(Handle,
+              cHoneytraceActiveAll,
+              Integer(THoneytraceMessage.Create(htmNoCreate,
+                                                true, //force
+                                                KuSatz.Nummer
+                                                )),0);
+end;
 
-  if fHoneytraceAn
-  then PostMessage( Handle,
-                    cHoneytraceActiveAll,
-                    Integer(THoneytraceMessage.Create(THoneytraceModus(cmbHoneytraceModus.ItemIndex),
-                                                      true, //force
-                                                      KuSatz.Nummer
-                                                      )),0)
-  else PostMessage(Handle,
-                   cHoneytraceActiveAll,
-                   Integer(THoneytraceMessage.Create(htmNoCreate,
-                                                     true, //force
-                                                     KuSatz.Nummer
-                                                     )),0);
+procedure TProbeEin.btnAllHoneytraceClick(Sender: TObject);
+begin
+  PostMessage( Handle,
+               cHoneytraceActiveAll,
+               Integer(THoneytraceMessage.Create(THoneytraceModus(cmbHoneytraceModus.ItemIndex),
+                                                 true, //force
+                                                 KuSatz.Nummer
+                                                 )),0);
 end;
 
 procedure TProbeEin.btnMibiProbenbeglClick(Sender: TObject);
@@ -4053,26 +4033,18 @@ begin
 //  if (THoneytraceModus(cmbHoneytraceModus.ItemIndex) in [htmCreateProduction, htmCreateTest])
   if(aHoneytraceModus in [htmCreateProduction, htmCreateTest])
   then begin
-//    btnHoneytrace.Visible := true;
     for I := 0 to ProbenAnalysenListe.Count - 1
     do ProbenAnalysenListe.SetzeHoneytrace(fPI64,
                                            ProbenAnalysenListe[i].ULfd,
                                            aHoneytraceModus,
                                            aForce);
-
-    if(aHoneytraceModus in [htmCreateProduction,htmCreateTest])
-    then DoHoneytraceButton(htmNoCreate)
-    else DoHoneytraceButton(THoneytraceModus(cmbHoneytraceModus.ItemIndex));
   end
   else begin
-//    btnHoneytrace.Visible := false;
     for I := 0 to ProbenAnalysenListe.Count - 1
     do ProbenAnalysenListe.SetzeHoneytrace(fPI64,
                                            ProbenAnalysenListe[i].ULfd,
                                            THoneytraceModus.htmNoCreate,
                                            true);
-    // Durch den Parameter "htmCreateProduction" wird der Text von btnHoneytrace richtig gesetzt. (mit htmCreateTest würde es auch funbktionieren)
-    DoHoneytraceButton(htmCreateProduction);
   end; //if
 
   ErgebnisGrid.Refresh;
@@ -4452,16 +4424,6 @@ begin
                                       aHoneytraceModus,
                                       true //Force
                                       );
-
-  // Ist in allen Zeilen das Honeytrace-Flag gesetzt?
-  if ProbenAnalysenListe.CheckAllHoneytrace(fPI64, THoneytraceModus.htmCreateProduction)
-  then DoHoneytraceButton(THoneytraceModus.htmNoCreate)
-  else if ProbenAnalysenListe.CheckAllHoneytrace(fPI64, THoneytraceModus.htmCreateTest)
-  then DoHoneytraceButton(THoneytraceModus.htmNoCreate)
-  // oder ist in keiner Zeile das Honeytrace-Flag gesetzt?
-  else if ProbenAnalysenListe.CheckAllHoneytrace(fPI64, THoneytraceModus.htmNoCreate)
-  then DoHoneytraceButton(THoneytraceModus(srcProbeEx.DataSet.FieldByName('HoneytraceModus').AsInteger));
-
   ErgebnisGrid.Refresh;
 end;
 
@@ -4596,7 +4558,8 @@ begin
                      true //force
                      );
 
-  btnHoneytrace.Visible := (THoneytraceModus(cmbHoneytraceModus.ItemIndex) in [htmCreateProduction, htmCreateTest]);
+  btnAllHoneytrace.Visible := (THoneytraceModus(cmbHoneytraceModus.ItemIndex) in [htmCreateProduction, htmCreateTest]);
+  btnKeinerHoneytrace.Visible := (THoneytraceModus(cmbHoneytraceModus.ItemIndex) in [htmCreateProduction, htmCreateTest]);
 end;
 
 procedure TProbeEin.dieseKuAuftrNrkopieren1Click(Sender: TObject);
@@ -4728,19 +4691,6 @@ begin
     if mFreeMem then
       mKundeEx.Free;
   end;
-end;
-
-procedure TProbeEin.DoHoneytraceButton(aHoneytraceModus: THoneytraceModus);
-begin
-  if(aHoneytraceModus in [htmCreateProduction, htmCreateTest])
-  then begin
-    btnHoneytrace.Caption := 'Alle Honeytrace';
-    fHoneytraceAn := true;
-  end else
-  begin
-    btnHoneytrace.Caption := 'Alle kein Honeytrace';
-    fHoneytraceAn := false;
-  end;//if
 end;
 
 procedure TProbeEin.DoMemTablePA;
