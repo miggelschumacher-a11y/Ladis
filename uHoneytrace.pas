@@ -8,8 +8,8 @@ uses
 type
   THoneytraceStatus = (htsNeu, htsPDF_Vorhanden, htsVersandFertig, htsDatenAnTilkalVersendet);
   THoneytraceActive = (htaNichtAktiv, htaAktiv);
-  THoneytraceFields = (pampMitPB_PDF, pampMitJson);
   THoneytraceModus =  (htmNoCreate, htmCreateProduction, htmCreateTest);
+  THoneytraceFields = (htfPB_PDF, htfJson);
 const
   cHoneytraceModus: array[THoneytraceModus] of string[15] = ('Nicht erzeugen','Produktion','Test');
 

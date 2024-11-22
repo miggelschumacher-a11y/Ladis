@@ -4238,7 +4238,7 @@ begin
   SendMessage(Handle,
               cCheckHoneytrace,
               Integer(THoneytraceMessage.Create(THoneytraceModus(cmbHoneytraceModus.ItemIndex),
-                                                true, // force
+                                                false, // force
                                                 aKundeNr)),
               0);
 end;

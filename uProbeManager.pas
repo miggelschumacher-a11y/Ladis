@@ -90,9 +90,9 @@ type
     procedure DoRepair(aAbDatum: TDateTime; aTraceAction, aNurInfo: Boolean);
     class procedure StaticDoRepair(aAbDatum: TDateTime = 0); static;
     procedure LadeProben(aJahr: Integer; aDatasource: TJvDataSource);
-    procedure FuelleProbenAnalyseByDB(aPI: int64; aULfd: integer; aProbenAnalyse: TProbenAnalyse; aHoneytraceFields: array of THoneytraceFields);
+    procedure FuelleProbenAnalyseByDB(aPI: int64; aULfd: integer; aProbenAnalyse: TProbenAnalyse; aProbenAnalyseFields: array of TProbenAnalyseFields);
     function HoleProbenAnalysePA_BemerkungDB(aPI: int64; aULfd: integer): string;
-    procedure LadeProbenAnalysen(aPI: int64; aHoneytraceFields: array of THoneytraceFields; aHoneytraceStatus: array of THoneytraceActive);
+    procedure LadeProbenAnalysen(aPI: int64; aProbenAnalyseFields: array of TProbenAnalyseFields; aHoneytraceStatus: array of THoneytraceActive);
     procedure LadePruef(aVonDatum, aBisDatum: TDateTime; aNurLaufende: Boolean; aAbbruchFn: TNotifyEvent);
     procedure SortPruefDataset(const aIndexFieldName: string);
     procedure DoAbbruch(aObject: TObject);
@@ -1783,11 +1783,11 @@ begin
                            ]));
 end;
 
-procedure TProbeManager.FuelleProbenAnalyseByDB(aPI: int64; aULfd: integer; aProbenAnalyse: TProbenAnalyse; aHoneytraceFields: array of THoneytraceFields);
+procedure TProbeManager.FuelleProbenAnalyseByDB(aPI: int64; aULfd: integer; aProbenAnalyse: TProbenAnalyse; aProbenAnalyseFields: array of TProbenAnalyseFields);
 begin
   if (fProbeData.LadeProbenAnalysePI_Ulfd(aPI,
                                           aUlfd,
-                                          aHoneytraceFields,
+                                          aProbenAnalyseFields,
                                           [THoneytraceActive.htaAktiv]
                                           ))
   then begin
@@ -2471,10 +2471,10 @@ begin
   end;
 end;
 
-procedure TProbeManager.LadeProbenAnalysen(aPI: int64; aHoneytraceFields: array of THoneytraceFields; aHoneytraceStatus: array of THoneytraceActive);
+procedure TProbeManager.LadeProbenAnalysen(aPI: int64; aProbenAnalyseFields: array of TProbenAnalyseFields; aHoneytraceStatus: array of THoneytraceActive);
 begin
   fProbeData.LadeProbenAnalysePI(aPI,
-                                 aHoneytraceFields,
+                                 aProbenAnalyseFields,
                                  aHoneytraceStatus
                                  );
 end;

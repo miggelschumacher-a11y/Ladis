@@ -10,8 +10,7 @@ uses
 type
   IProbenAnalyse = interface;
   TSetzeWertProbenAnalyse = reference to procedure(aProbenAnalyse: IProbenAnalyse; aWert: Variant);
-
-
+  TProbenAnalyseFields = (pafPB_PDF, pafJson);
 
   IBasisProbenAnalyse = interface(IInterface)
     function GetAnalyse: string; stdcall;
