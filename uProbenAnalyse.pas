@@ -3,10 +3,15 @@ unit uProbenAnalyse;
 interface
 
 uses
-  SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs,
+  SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs, uHoneytrace,
   System.Generics.Collections, System.Generics.Defaults, uBasisList, Typen;
 
+
 type
+  IProbenAnalyse = interface;
+  TSetzeWertProbenAnalyse = reference to procedure(aProbenAnalyse: IProbenAnalyse; aWert: Variant);
+  TProbenAnalyseFields = (pafPB_PDF, pafJson);
+
   IBasisProbenAnalyse = interface(IInterface)
     function GetAnalyse: string; stdcall;
     function GetAnalyseName: string; stdcall;
@@ -34,8 +39,26 @@ type
     procedure SetPA_Bemerkung(Value: string); stdcall;
     function GetPA_Version: Integer; stdcall;
     procedure SetPA_Version(Value: Integer); stdcall;
-    function GetHoneytrace: Boolean; stdcall;
-    procedure SetHoneytrace(Value: Boolean); stdcall;
+    function GetHoneytraceModus: THoneytraceModus; stdcall;
+    procedure SetHoneytraceModus(Value: THoneytraceModus); stdcall;
+    function GetAngelegtVon: string; stdcall;
+    function GetHoneytraceID: string; stdcall;
+    function GetHoneytraceJsonName: string; stdcall;
+    function GetPB_PDF: TStream; stdcall;
+    function GetPB_PDF_Name: string; stdcall;
+    procedure SetAngelegtVon(const Value: string); stdcall;
+    procedure SetHoneytraceID(const Value: string); stdcall;
+    procedure SetHoneytraceJsonName(const Value: string); stdcall;
+    procedure SetPB_PDF(Value: TStream); stdcall;
+    procedure SetPB_PDF_Name(const Value: string); stdcall;
+    function GetHontraceJsonData: string; stdcall;
+    function GetJsonPfad: string; stdcall;
+    procedure SetHontraceJsonData(const Value: string); stdcall;
+    procedure SetJsonPfad(const Value: string); stdcall;
+    function GetHoneytraceBatch: string; stdcall;
+    function GetPDF_DB_ID: Integer; stdcall;
+    procedure SetHoneytraceBatch(const Value: string); stdcall;
+    procedure SetPDF_DB_ID(Value: Integer); stdcall;
     property PIPABemerkung: string read GetPIPABemerkung write SetPIPABemerkung;
     property AltPA: Integer read GetAltPA write SetAltPA;
     property Analyse: string read GetAnalyse write SetAnalyse;
@@ -49,7 +72,16 @@ type
     property PA: Integer read GetPA write SetPA;
     property PA_Bemerkung: string read GetPA_Bemerkung write SetPA_Bemerkung;
     property PA_Version: Integer read GetPA_Version write SetPA_Version;
-    property Honeytrace: Boolean read GetHoneytrace write SetHoneytrace;
+    property HoneytraceModus: THoneytraceModus read GetHoneytraceModus write SetHoneytraceModus;
+    property AngelegtVon: string read GetAngelegtVon write SetAngelegtVon;
+    property HoneytraceID: string read GetHoneytraceID write SetHoneytraceID;
+    property HoneytraceJsonName: string read GetHoneytraceJsonName write SetHoneytraceJsonName;
+    property PB_PDF: TStream read GetPB_PDF write SetPB_PDF;
+    property PB_PDF_Name: string read GetPB_PDF_Name write SetPB_PDF_Name;
+    property HontraceJsonData: string read GetHontraceJsonData write SetHontraceJsonData;
+    property JsonPfad: string read GetJsonPfad write SetJsonPfad;
+    property HoneytraceBatch: string read GetHoneytraceBatch write SetHoneytraceBatch;
+    property PDF_DB_ID: Integer read GetPDF_DB_ID write SetPDF_DB_ID;
   end;
 
   IProbenAnalyse = interface(IBasisProbenAnalyse)
@@ -87,8 +119,17 @@ type
     fPortalNotizen: string;
     fPA_Bemerkung: string;
     fPA_Version: Integer;
-    fHoneytrace: Boolean;
+    fHoneytraceModus: THoneytraceModus;
     fPIPABemerkung: string;
+    fAngelegtVon: string;
+    fHoneytraceID: string;
+    fHoneytraceJsonName: string;
+    fPB_PDF: TStream;
+    fPB_PDF_Name: string;
+    fHontraceJsonData: string;
+    fJsonPfad: string;
+    fHoneytraceBatch: string;
+    fPDF_DB_ID: Integer;
     function GetAltPA: Integer; stdcall;
     procedure SetAltPA(Value: Integer); stdcall;
     function GetPbMitVersion: string;
@@ -121,16 +162,37 @@ type
     procedure SetULfd(Value: Integer); stdcall;
     function GetPA_Version: Integer; stdcall;
     procedure SetPA_Version(Value: Integer); stdcall;
-    function GetHoneytrace: Boolean; stdcall;
-    procedure SetHoneytrace(Value: Boolean); stdcall;
+    function GetHoneytraceModus: THoneytraceModus; stdcall;
+    procedure SetHoneytraceModus(Value: THoneytraceModus); stdcall;
     function GetPIPABemerkung: string; stdcall;
     procedure SetPIPABemerkung(const Value: string); stdcall;
+    function GetAngelegtVon: string; stdcall;
+    function GetHoneytraceID: string; stdcall;
+    function GetHoneytraceJsonName: string; stdcall;
+    function GetPB_PDF: TStream; stdcall;
+    function GetPB_PDF_Name: string; stdcall;
+    procedure SetAngelegtVon(const Value: string); stdcall;
+    procedure SetHoneytraceID(const Value: string); stdcall;
+    procedure SetHoneytraceJsonName(const Value: string); stdcall;
+    procedure SetPB_PDF(Value: TStream); stdcall;
+    procedure SetPB_PDF_Name(const Value: string); stdcall;
+    function GetHontraceJsonData: string; stdcall;
+    function GetJsonPfad: string; stdcall;
+    procedure SetHontraceJsonData(const Value: string); stdcall;
+    procedure SetJsonPfad(const Value: string); stdcall;
+    function GetHoneytraceBatch: string; stdcall;
+    function GetPDF_DB_ID: Integer; stdcall;
+    procedure SetHoneytraceBatch(const Value: string); stdcall;
+    procedure SetPDF_DB_ID(Value: Integer); stdcall;
   public
     constructor Create(const aPB: int64; const aPbVersion: string; aPI: int64; const aAnalyse, aAnalyseName: string; aKundeNr: Integer; const aKundeName: string; ADataRowID, aULfd, aPA: Integer; aGenehmigt: Boolean; aPortalNotizen: string); reintroduce; overload;
     constructor Create; reintroduce; overload;
+    destructor Destroy; override;
     function Copy: IProbenAnalyse;
     class function StaticGetPB(const aPB: string): Int64; static;
     class function StaticGetVersion(const aPB: string): string; static;
+    class function StaticMakeFilenamePB(aKundeNr: Integer; aPI: int64; aExtension: string): string; overload; static;
+    class function StaticMakeFilenamePB(aKundeNr: Integer; aPI: int64; const aPB_Nr: string; aExtension: string): string; overload; static;
     property AltPA: Integer read GetAltPA write SetAltPA;
     //1 Die ID eines Clientdatasets
     property DataRowID: Integer read GetDataRowID write SetDataRowID;
@@ -151,11 +213,22 @@ type
     property PortalNotizen: string read fPortalNotizen write fPortalNotizen;
     property PA_Bemerkung: string read GetPA_Bemerkung write SetPA_Bemerkung;
     property PA_Version: Integer read GetPA_Version write SetPA_Version;
-    property Honeytrace: Boolean read GetHoneytrace write SetHoneytrace;
+    property HoneytraceModus: THoneytraceModus read GetHoneytraceModus write SetHoneytraceModus;
     property PIPABemerkung: string read GetPIPABemerkung write SetPIPABemerkung;
+    property AngelegtVon: string read GetAngelegtVon write SetAngelegtVon;
+    property HoneytraceID: string read GetHoneytraceID write SetHoneytraceID;
+    property HoneytraceJsonName: string read GetHoneytraceJsonName write SetHoneytraceJsonName;
+    property PB_PDF: TStream read GetPB_PDF write SetPB_PDF;
+    property PB_PDF_Name: string read GetPB_PDF_Name write SetPB_PDF_Name;
+    property HontraceJsonData: string read GetHontraceJsonData write SetHontraceJsonData;
+    property JsonPfad: string read GetJsonPfad write SetJsonPfad;
+    property HoneytraceBatch: string read GetHoneytraceBatch write SetHoneytraceBatch;
+    property PDF_DB_ID: Integer read GetPDF_DB_ID write SetPDF_DB_ID;
   end;
 
   TProbenAnalysenListe = class(TBasisList<IProbenAnalyse>)
+  private
+    procedure SetzeProbenAnalyseWert(aPI: int64; aUlfd: Integer; aWert: Variant; aSetzeWertPrim: TSetzeWertProbenAnalyse; aIsSorted: Boolean);
   public
     type
       TSortPB_MitVersion = class(TComparer<IProbenAnalyse>)
@@ -225,19 +298,37 @@ type
     procedure SortPI;
     procedure Loesche(aPI: int64; aUlfd: Integer);
     procedure SetzeAltPA(aPI: int64; aUlfd, aPA: Integer; aIsSorted: Boolean = false);
+    procedure SetzeHoneytrace(aPI: int64; aUlfd: Integer; aHoneytraceModus: THoneytraceModus; aForce: Boolean; aIsSorted: Boolean = false);
     procedure SetzePA(aPI: int64; aUlfd, aPA: Integer; aIsSorted: Boolean = false);
     procedure SetzePIPA_Bemerkung(aPI: int64; aUlfd: Integer; const aBemerkung: string; aIsSorted: Boolean = false);
     function AddProbenAnalyse(const aPI: string; aULfd, aKundeNr: integer; aProbePruefauftrag: TPruefAuftrag): Integer;
+    function CheckAllHoneytrace(aPI: int64; aStatus: THoneytraceModus): Boolean;
+    {{
+    Prüft, ob in den List-Items der gesamten Liste
+    mindestens einmal das Honeytrace-Flag auf "htmCreateProduction" oder "htmCreateTest" gesetzt ist.
+    }
+    function CheckHoneytraceErzeugen: Boolean; overload;
+    {{
+    Prüft, ob in den List-Items der gesamten Liste
+    oder den List-Items, die der "ULfd" im Parameter "aUlfdList" enthalten sind,
+    mindestens einmal das Honeytrace-Flag auf "htmCreateProduction" oder "htmCreateTest" gesetzt ist.
+    }
+    function CheckHoneytraceErzeugen(aPI: int64; aUlfd: Integer): Boolean; overload;
+    {{
+    Prüft, ob in den List-Items, die der Paramter "aPI" und "ULfd" im Parameter "aUlfdList" enthalten sind,
+    mindestens einmal das Honeytrace-Flag auf "htmCreateProduction" oder "htmCreateTest" gesetzt ist.
+    }
+    function CheckHoneytraceErzeugen(aPI: int64; aUlfdList: TStrings): Boolean; overload;
   end;
 
 
 implementation
 
 uses
-  JclStrings, uAnalyse, uProbe, uPruefSatz, Calls, Sonstig;
+  JclStrings, uAnalyse, uProbe, uPruefSatz, Calls, Sonstig, uException;
 
 {
-************************************************************************************************************************************************************************************************************************************************** TProbenAnalyse **************************************************************************************************************************************************************************************************************************************************
+************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************ TProbenAnalyse ************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
 constructor TProbenAnalyse.Create;
 begin
@@ -271,6 +362,13 @@ begin
   fDataRowID := ADataRowID;
   fULfd := aULfd;
   fGenehmigt := aGenehmigt;
+  fPB_PDF := TStream.Create();
+end;
+
+destructor TProbenAnalyse.Destroy;
+begin
+  FreeAndNil(fPB_PDF);
+  inherited Destroy;
 end;
 
 function TProbenAnalyse.Copy: IProbenAnalyse;
@@ -301,6 +399,11 @@ begin
   result := fAnalyseName;
 end;
 
+function TProbenAnalyse.GetAngelegtVon: string;
+begin
+  result := fAngelegtVon;
+end;
+
 function TProbenAnalyse.GetDataRowID: Integer;
 begin
   result := fDataRowID;
@@ -311,14 +414,39 @@ begin
   result := fFehlerInfo;
 end;
 
-function TProbenAnalyse.GetHoneytrace: Boolean;
+function TProbenAnalyse.GetHoneytraceBatch: string;
 begin
-  result := fHoneytrace;
+  result := fHoneytraceBatch;
+end;
+
+function TProbenAnalyse.GetHoneytraceID: string;
+begin
+  result := fHoneytraceID;
+end;
+
+function TProbenAnalyse.GetHoneytraceJsonName: string;
+begin
+  result := fHoneytraceJsonName;
+end;
+
+function TProbenAnalyse.GetHoneytraceModus: THoneytraceModus;
+begin
+  result := fHoneytraceModus;
+end;
+
+function TProbenAnalyse.GetHontraceJsonData: string;
+begin
+  result := fHontraceJsonData;
 end;
 
 function TProbenAnalyse.GetID: Integer;
 begin
   result := fID;
+end;
+
+function TProbenAnalyse.GetJsonPfad: string;
+begin
+  result := fJsonPfad;
 end;
 
 function TProbenAnalyse.GetKundeName: string;
@@ -361,6 +489,21 @@ begin
    result := fPbVersion;
 end;
 
+function TProbenAnalyse.GetPB_PDF: TStream;
+begin
+  result := fPB_PDF;
+end;
+
+function TProbenAnalyse.GetPB_PDF_Name: string;
+begin
+  result := fPB_PDF_Name;
+end;
+
+function TProbenAnalyse.GetPDF_DB_ID: Integer;
+begin
+  result := fPDF_DB_ID;
+end;
+
 function TProbenAnalyse.GetPI: Int64;
 begin
   result := fPI;
@@ -391,6 +534,11 @@ begin
   fAnalyseName := Value;
 end;
 
+procedure TProbenAnalyse.SetAngelegtVon(const Value: string);
+begin
+  fAngelegtVon := Value;
+end;
+
 procedure TProbenAnalyse.SetDataRowID(Value: Integer);
 begin
   fDataRowID := Value;
@@ -401,14 +549,39 @@ begin
   fFehlerInfo := Value;
 end;
 
-procedure TProbenAnalyse.SetHoneytrace(Value: Boolean);
+procedure TProbenAnalyse.SetHoneytraceBatch(const Value: string);
 begin
-  fHoneytrace := Value;
+  fHoneytraceBatch := Value;
+end;
+
+procedure TProbenAnalyse.SetHoneytraceID(const Value: string);
+begin
+  fHoneytraceID := Value;
+end;
+
+procedure TProbenAnalyse.SetHoneytraceJsonName(const Value: string);
+begin
+  fHoneytraceJsonName := Value;
+end;
+
+procedure TProbenAnalyse.SetHoneytraceModus(Value: THoneytraceModus);
+begin
+  fHoneytraceModus := Value;
+end;
+
+procedure TProbenAnalyse.SetHontraceJsonData(const Value: string);
+begin
+  fHontraceJsonData:= Value;
 end;
 
 procedure TProbenAnalyse.SetID(Value: Integer);
 begin
   fID := Value;
+end;
+
+procedure TProbenAnalyse.SetJsonPfad(const Value: string);
+begin
+  fJsonPfad := Value;
 end;
 
 procedure TProbenAnalyse.SetKundeName(Value: string);
@@ -446,6 +619,21 @@ begin
   fPbVersion := Value;
 end;
 
+procedure TProbenAnalyse.SetPB_PDF(Value: TStream);
+begin
+  fPB_PDF := Value;
+end;
+
+procedure TProbenAnalyse.SetPB_PDF_Name(const Value: string);
+begin
+  fPB_PDF_Name := Value;
+end;
+
+procedure TProbenAnalyse.SetPDF_DB_ID(Value: Integer);
+begin
+  fPDF_DB_ID := Value;
+end;
+
 procedure TProbenAnalyse.SetPI(Value: Int64);
 begin
   fPI := Value;
@@ -476,8 +664,30 @@ begin
   result := StrAfter(StrLeft(aPB,10),aPB);
 end;
 
+class function TProbenAnalyse.StaticMakeFilenamePB(aKundeNr: Integer; aPI: int64; aExtension: string): string;
+var
+  s: string;
+begin
+  result := Format('K%d_PI%s', [aKundeNr,IntToStr(aPI)]);
+
+  s := Trim(aExtension);
+  if(s <> '')
+  then result := result + s;
+end;
+
+class function TProbenAnalyse.StaticMakeFilenamePB(aKundeNr: Integer; aPI: int64; const aPB_Nr: string; aExtension: string): string;
+var
+  s: string;
+begin
+  result := Format('K%d_PI%s_PB%s', [aKundeNr,IntToStr(aPI),Trim(aPB_Nr)]);
+
+  s := Trim(aExtension);
+  if(s <> '')
+  then result := result + '.' + s;
+end;
+
 {
-*********************************************************************************************************************************************************************************************************************************************** TProbenAnalysenListe ***********************************************************************************************************************************************************************************************************************************************
+********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************* TProbenAnalysenListe *********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
 function TProbenAnalysenListe.AddProbenAnalyse(const aPI: string; aULfd, aKundeNr: integer; aProbePruefauftrag: TPruefAuftrag): Integer;
 var
@@ -507,6 +717,108 @@ begin
                                          );
 
   result := Add(mProbenAnalyse);
+end;
+
+function TProbenAnalysenListe.CheckAllHoneytrace(aPI: int64; aStatus: THoneytraceModus): Boolean;
+var
+  mFindList: TProbenAnalysenListe;
+  mIndex: integer;
+  I: Integer;
+begin
+  result := true;
+  mFindList:= TProbenAnalysenListe.Create;
+  try
+    SortPI_Ulfd;
+    if FindPI(aPI,
+              mFindList,
+              true (* Sorted *)
+              )
+   then begin
+     for I := 0 to mFindList.Count - 1
+     do begin
+       if (mFindList[i].HoneytraceModus <> aStatus)
+       then begin
+         result := false;
+         break;
+       end;//if
+     end;//for
+   end;//if
+  finally
+    mFindList.Free;
+  end;
+end;
+
+{{
+Prüft, ob in den List-Items der gesamten Liste
+mindestens einmal das Honeytrace-Flag auf "htmCreateProduction" oder "htmCreateTest" gesetzt ist.
+}
+function TProbenAnalysenListe.CheckHoneytraceErzeugen: Boolean;
+var
+  I: Integer;
+begin
+  result := false;
+  for I := 0 to Count - 1
+  do begin
+    SortPI_Ulfd;
+    if (Items[i].HoneytraceModus in [htmCreateProduction, htmCreateTest])
+    then begin
+      result := true;
+      break;
+    end;//if
+  end;//for
+end;
+
+{{
+Prüft, ob in den List-Items der gesamten Liste
+oder den List-Items, die der "ULfd" im Parameter "aUlfdList" enthalten sind,
+mindestens einmal das Honeytrace-Flag auf "htmCreateProduction" oder "htmCreateTest" gesetzt ist.
+}
+function TProbenAnalysenListe.CheckHoneytraceErzeugen(aPI: int64; aUlfd: Integer): Boolean;
+var
+  mSuchListe: TProbenAnalysenListe;
+begin
+  result := false;
+  mSuchListe:= TProbenAnalysenListe.Create;
+  try
+    SortPI_Ulfd;
+    if (FindPI_Ulfd(aPI,aUlfd,mSuchListe)
+    and (mSuchListe.First.HoneytraceModus in [htmCreateProduction, htmCreateTest]))
+    then begin
+      result := true;
+      exit;
+    end;//if
+  finally
+    mSuchListe.Free;
+  end;
+end;
+
+{{
+Prüft, ob in den List-Items, die der Paramter "aPI" und "ULfd" im Parameter "aUlfdList" enthalten sind,
+mindestens einmal das Honeytrace-Flag auf "htmCreateProduction" oder "htmCreateTest" gesetzt ist.
+}
+function TProbenAnalysenListe.CheckHoneytraceErzeugen(aPI: int64; aUlfdList: TStrings): Boolean;
+var
+  I: Integer;
+  mUlfd: integer;
+  mSuchListe: TProbenAnalysenListe;
+begin
+  result := false;
+  mSuchListe:= TProbenAnalysenListe.Create;
+  try
+    SortPI_Ulfd;
+    for I := 0 to aUlfdList.Count - 1
+    do begin
+      mSuchListe.Clear;
+      TryStrToInt(aUlfdList[i],mUlfd);
+      if CheckHoneytraceErzeugen(aPI,mUlfd)
+      then begin
+        result := true;
+        break;
+      end;//if
+    end;//for
+  finally
+    mSuchListe.Free;
+  end;
 end;
 
 function TProbenAnalysenListe.FindAltPA(aAltPA: LongWord; aFindList: TProbenAnalysenListe; aSorted: Boolean = false; aStartIndex: Integer = 0): Boolean;
@@ -685,50 +997,56 @@ begin
 end;
 
 procedure TProbenAnalysenListe.SetzeAltPA(aPI: int64; aUlfd, aPA: Integer; aIsSorted: Boolean = false);
-var
-  mFindList: TProbenAnalysenListe;
-  mIndex: integer;
 begin
-  mFindList:= TProbenAnalysenListe.Create;
-  try
-    if FindPI_Ulfd(aPI,
-                   aUlfd,
-                   mFindList,
-                   aIsSorted)
-   then begin
-     mIndex := IndexOf(mFindList[0]);
+  SetzeProbenAnalyseWert(aPI,
+                         aUlfd,
+                         aPA,
+                         procedure(aProbenAnalyse: IProbenAnalyse; aWert: Variant)
+                         begin
+                           aProbenAnalyse.AltPA := aWert;
+                         end,
+                         aIsSorted);
+end;
 
-     if (mIndex > -1)
-     then Items[mIndex].AltPA := aPA;
-   end;//if
-  finally
-    mFindList.Free;
-  end;
+procedure TProbenAnalysenListe.SetzeHoneytrace(aPI: int64; aUlfd: Integer; aHoneytraceModus: THoneytraceModus; aForce: Boolean; aIsSorted: Boolean = false);
+begin
+  SetzeProbenAnalyseWert(aPI,
+                         aUlfd,
+                         aHoneytraceModus,
+                         procedure(aProbenAnalyse: IProbenAnalyse; aWert: Variant)
+                         begin
+                           if  (((aHoneytraceModus in [htmCreateProduction, htmCreateTest])and aForce )
+                           or (aHoneytraceModus = htmNoCreate))
+                           then aProbenAnalyse.HoneytraceModus:= aWert
+                         end,
+                         aIsSorted);
 end;
 
 procedure TProbenAnalysenListe.SetzePA(aPI: int64; aUlfd, aPA: Integer; aIsSorted: Boolean = false);
-var
-  mFindList: TProbenAnalysenListe;
-  mIndex: integer;
 begin
-  mFindList:= TProbenAnalysenListe.Create;
-  try
-    if FindPI_Ulfd(aPI,
-                   aUlfd,
-                   mFindList,
-                   aIsSorted)
-   then begin
-     mIndex := IndexOf(mFindList[0]);
-
-     if (mIndex > -1)
-     then Items[mIndex].PA := aPA;
-   end;//if
-  finally
-    mFindList.Free;
-  end;
+  SetzeProbenAnalyseWert(aPI,
+                         aUlfd,
+                         aPA,
+                         procedure(aProbenAnalyse: IProbenAnalyse; aWert: Variant)
+                         begin
+                           aProbenAnalyse.PA := aWert;
+                         end,
+                         aIsSorted);
 end;
 
 procedure TProbenAnalysenListe.SetzePIPA_Bemerkung(aPI: int64; aUlfd: Integer; const aBemerkung: string; aIsSorted: Boolean = false);
+begin
+  SetzeProbenAnalyseWert(aPI,
+                         aUlfd,
+                         aBemerkung,
+                         procedure(aProbenAnalyse: IProbenAnalyse; aWert: Variant)
+                         begin
+                           aProbenAnalyse.PIPABemerkung := aWert;
+                         end,
+                         aIsSorted);
+end;
+
+procedure TProbenAnalysenListe.SetzeProbenAnalyseWert(aPI: int64; aUlfd: Integer; aWert: Variant; aSetzeWertPrim: TSetzeWertProbenAnalyse; aIsSorted: Boolean);
 var
   mFindList: TProbenAnalysenListe;
   mIndex: integer;
@@ -743,7 +1061,7 @@ begin
      mIndex := IndexOf(mFindList[0]);
 
      if (mIndex > -1)
-     then Items[mIndex].PIPABemerkung := aBemerkung;
+     then aSetzeWertPrim(Items[mIndex], aWert);
    end;//if
   finally
     mFindList.Free;
@@ -804,7 +1122,7 @@ begin
 end;
 
 {
-***************************************************************************************************************************************************************************************************************************************** TProbenAnalysenListe.TSortAltPA ******************************************************************************************************************************************************************************************************************************************
+*************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TProbenAnalysenListe.TSortAltPA ****************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
 function TProbenAnalysenListe.TSortAltPA.Compare(const aProbenAnalyse1, aProbenAnalyse2: IProbenAnalyse): Integer;
 begin
@@ -812,7 +1130,7 @@ begin
 end;
 
 {
-**************************************************************************************************************************************************************************************************************************************** TProbenAnalysenListe.TSortKundeNr *****************************************************************************************************************************************************************************************************************************************
+************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TProbenAnalysenListe.TSortKundeNr ***************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
 function TProbenAnalysenListe.TSortKundeNr.Compare(const aProbenAnalyse1, aProbenAnalyse2: IProbenAnalyse): Integer;
 begin
@@ -820,7 +1138,7 @@ begin
 end;
 
 {
-******************************************************************************************************************************************************************************************************************************************* TProbenAnalysenListe.TSortPA *******************************************************************************************************************************************************************************************************************************************
+***************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TProbenAnalysenListe.TSortPA *****************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
 function TProbenAnalysenListe.TSortPA.Compare(const aProbenAnalyse1, aProbenAnalyse2: IProbenAnalyse): Integer;
 begin
@@ -828,7 +1146,7 @@ begin
 end;
 
 {
-************************************************************************************************************************************************************************************************************************************* TProbenAnalysenListe.TSortPB_MitVersion **************************************************************************************************************************************************************************************************************************************
+*********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TProbenAnalysenListe.TSortPB_MitVersion ************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
 function TProbenAnalysenListe.TSortPB_MitVersion.Compare(const aProbenAnalyse1, aProbenAnalyse2: IProbenAnalyse): Integer;
 begin
@@ -836,7 +1154,7 @@ begin
 end;
 
 {
-************************************************************************************************************************************************************************************************************************************* TProbenAnalysenListe.TSortPB_OhneVersion *************************************************************************************************************************************************************************************************************************************
+*********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TProbenAnalysenListe.TSortPB_OhneVersion ***********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
 function TProbenAnalysenListe.TSortPB_OhneVersion.Compare(const aProbenAnalyse1, aProbenAnalyse2: IProbenAnalyse): Integer;
 begin
@@ -844,7 +1162,7 @@ begin
 end;
 
 {
-******************************************************************************************************************************************************************************************************************************************* TProbenAnalysenListe.TSortPI *******************************************************************************************************************************************************************************************************************************************
+***************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TProbenAnalysenListe.TSortPI *****************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
 function TProbenAnalysenListe.TSortPI.Compare(const aProbenAnalyse1, aProbenAnalyse2: IProbenAnalyse): Integer;
 begin
@@ -852,7 +1170,7 @@ begin
 end;
 
 {
-*************************************************************************************************************************************************************************************************************************************** TProbenAnalysenListe.TSortPiAnalyse ****************************************************************************************************************************************************************************************************************************************
+************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************* TProbenAnalysenListe.TSortPiAnalyse **************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
 function TProbenAnalysenListe.TSortPiAnalyse.Compare(const aProbenAnalyse1, aProbenAnalyse2: IProbenAnalyse): Integer;
 var
@@ -872,7 +1190,7 @@ begin
 end;
 
 {
-*************************************************************************************************************************************************************************************************************************************** TProbenAnalysenListe.TSortPIundULfd ****************************************************************************************************************************************************************************************************************************************
+************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************* TProbenAnalysenListe.TSortPIundULfd **************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
 function TProbenAnalysenListe.TSortPIundULfd.Compare(const aProbenAnalyse1, aProbenAnalyse2: IProbenAnalyse): Integer;
 begin
@@ -885,7 +1203,7 @@ begin
 end;
 
 {
-************************************************************************************************************************************************************************************************************************************** TProbenAnalysenListe.TSort_PA_KundeNr ***************************************************************************************************************************************************************************************************************************************
+************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************ TProbenAnalysenListe.TSort_PA_KundeNr *************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
 function TProbenAnalysenListe.TSort_PA_KundeNr.Compare(const aProbenAnalyse1, aProbenAnalyse2: IProbenAnalyse): Integer;
 begin
@@ -898,7 +1216,7 @@ begin
 end;
 
 {
-***************************************************************************************************************************************************************************************************************************** TProbenAnalysenListe.TSort_PA_PI_KundeNr_AnalyseNr_Ulfd ******************************************************************************************************************************************************************************************************************************
+*************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TProbenAnalysenListe.TSort_PA_PI_KundeNr_AnalyseNr_Ulfd ****************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
 function TProbenAnalysenListe.TSort_PA_PI_KundeNr_AnalyseNr_Ulfd.Compare(const aProbenAnalyse1, aProbenAnalyse2: IProbenAnalyse): Integer;
 var
@@ -931,7 +1249,7 @@ begin
 end;
 
 {
-***************************************************************************************************************************************************************************************************************************************** TProbenAnalysenListe.TSort_PI_PA *****************************************************************************************************************************************************************************************************************************************
+*************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TProbenAnalysenListe.TSort_PI_PA ***************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
 function TProbenAnalysenListe.TSort_PI_PA.Compare(const aProbenAnalyse1, aProbenAnalyse2: IProbenAnalyse): Integer;
 begin
@@ -943,6 +1261,5 @@ begin
   result := aProbenAnalyse1.PA - aProbenAnalyse2.PA;
 end;
 
-{ TProbenAnalysenListe.TSortAltPA }
 
 end.

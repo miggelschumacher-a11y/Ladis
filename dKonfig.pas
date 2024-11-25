@@ -3,7 +3,7 @@ unit dKonfig;
 interface
 
 uses
-  System.SysUtils, System.Classes, Data.DB, Data.Win.ADODB, uBarcode;
+  System.SysUtils, System.Classes, Data.DB, Data.Win.ADODB, uBarcode, uHoneytrace;
 
 type
   TKonfigData = class(TDataModule)
@@ -17,7 +17,7 @@ type
   private
       fBarCodeWhere: TStringList;
     procedure MakeBarCodeSql(aQuery: TADOQuery);
-    procedure MakeOrdnerSql(aQuery: TADOQuery);
+    procedure MakeKonfigSql(aQuery: TADOQuery);
     procedure MakeSql(aQuery: TADOQuery; aLadeAktuellenCEO: Boolean);
     procedure PrepBarCodePC;
     procedure PrepDruckTyp;
@@ -29,10 +29,10 @@ type
       cKlassifikation01: Array[TKlassifikation01] of string[20] = ('Keine','CEO');
     function LadeCEO(aBisDatum: TDateTime = 0): string;
     function LadeBarCodeDaten(const aPcName: string; aDruckTyp: TBarcodeDruckTyp; aQuery: TADOQuery = nil): Boolean;
+    function LadeKonfig(aQuery: TADOQuery = nil): Boolean;
     function LadeBarCodePC(const aPcName: string; aDruckTyp: TBarcodeDruckTyp): Boolean;
     class function StaticLadeBarCodePC(const aPcName: string; aDruckTyp: TBarcodeDruckTyp; var aBarcodeName: string; var aID: Integer): Boolean; static;
     function LadeDaten(aBisDatum: TDateTime; aKlassifikation01: TKlassifikation01; aLadeAktuellenCEO: Boolean; aQuery: TADOQuery = nil): Boolean;
-    function LadeOrdner(aQuery: TADOQuery = nil): Boolean;
     class function StaticLadeCEO(aBisDatum: TDateTime = 0): string;
     class function StaticLadeVisioOrdner: string;
     function LadeVisioOrdner: string;
@@ -47,10 +47,10 @@ implementation
 {$R *.dfm}
 
 uses
-  Funktion, Calls, uException;
+  dDB, Calls, uException;
 
 {
-*************************************************************************************************************************************************************************************************************************************************** TKonfigData ****************************************************************************************************************************************************************************************************************************************************
+************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************* TKonfigData **************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
 procedure TKonfigData.DataModuleCreate(Sender: TObject);
 begin
@@ -64,7 +64,7 @@ end;
 
 procedure TKonfigData.DBBeforeConnect(Sender: TObject);
 begin
-  DB.ConnectionString := Main.CurrentConString;
+  DB.ConnectionString := DataDB.MainCon.ConnectionString;
 end;
 
 function TKonfigData.LadeBarCodeDaten(const aPcName: string; aDruckTyp: TBarcodeDruckTyp; aQuery: TADOQuery = nil): Boolean;
@@ -160,23 +160,23 @@ begin
   result := not mQuery.IsEmpty;
 end;
 
-function TKonfigData.LadeOrdner(aQuery: TADOQuery = nil): Boolean;
+function TKonfigData.LadeKonfig(aQuery: TADOQuery = nil): Boolean;
 var
   mQuery: TADOQuery;
 begin
   if Assigned(aQuery)
   then mQuery := aQuery
   else mQuery := qrKonfig;
+  MakeKonfigSql(mQuery);
 
-  MakeOrdnerSql(mQuery);
-//  LadisSaveToFile(mQuery.Sql.Text);
+ // LadisSaveToFile(mQuery.Sql.Text);
   mQuery.Open;
   result := not mQuery.IsEmpty;
 end;
 
 function TKonfigData.LadeVisioOrdner: string;
 begin
-  LadeOrdner(qrKonfig);
+  LadeKonfig(qrKonfig);
   result := qrKonfig.FieldByName('VisioOrdner').AsString;
 end;
 
@@ -192,7 +192,7 @@ begin
   aQuery.Sql.Add('where 1=1');
 end;
 
-procedure TKonfigData.MakeOrdnerSql(aQuery: TADOQuery);
+procedure TKonfigData.MakeKonfigSql(aQuery: TADOQuery);
 begin
   aQuery.Sql.Clear;
   aQuery.Sql.Add('select top 1');
@@ -203,6 +203,7 @@ begin
   aQuery.Sql.Add(',ArchivOrdnerIntervall');
   aQuery.Sql.Add(',BrukerOrdner');
   aQuery.Sql.Add(',VisioOrdner');
+//  aQuery.Sql.Add(',Honeytrace');
   aQuery.Sql.Add('from Konfig');
   aQuery.Sql.Add('where 1=1');
 end;
@@ -323,15 +324,6 @@ begin
 end;
 
 end.
-
-
-
-
-
-
-
-
-
 
 
 

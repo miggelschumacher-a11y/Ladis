@@ -119,6 +119,7 @@ begin
   fSelectKundeSql.Add(', BerichtPdfEmail');
   fSelectKundeSql.Add(', sonderkz2');
   fSelectKundeSql.Add(', Vermittler');
+  fSelectKundeSql.Add(', Telefax');
   fSelectKundeSql.Add('FROM TOLaDIS_Kunden_V');
   fSelectKundeSql.Add('where SiteID = :SiteID');
 
@@ -297,6 +298,10 @@ begin
                          mLadisKunde.Telefon,
                          Length(mLadisKunde.Telefon));
 
+          Sonstig.SetStr(fqKunde.FieldByName('Telefax').AsString,
+                         mLadisKunde.Telefax,
+                         Length(mLadisKunde.Telefax));
+
           Sonstig.SetStr(fqKunde.FieldByName('eMail').AsString,
                          mLadisKunde.eMail,
                          Length(mLadisKunde.eMail));
@@ -394,6 +399,10 @@ begin
                               Integer(mLadisKunde.EinXML),
                               Integer(mLadisKunde.AutoXML),
                               fqKunde.FieldByName('CsvExport').AsInteger,
+                              Integer(mLadisKunde.Probenbezeichnung1_In_PB_PDF),
+                              Integer(mLadisKunde.ExportToExcel),
+                              Integer(mLadisKunde.PB_PerFTP),
+                              Integer(mLadisKunde.EigeneParameter),
                               fKundeEx.KundenZusatzTabelle.FieldByName('ID').AsInteger);
           // AutoUnterschriftPB
           // WirkstoffeInPB

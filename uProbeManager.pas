@@ -2,10 +2,18 @@ unit uProbeManager;
 
 interface
 
-uses uLadisDB, uProbe, JvDataSource, uPruefsatz, uKunde, uAnalyse, Classes,dProbe, dSyncDB,Typen, uProtokoll,uAnalyseDB,
-     uFehlerForm, uFehler, JvDBUltimGrid, Vcl.DBGrids, uException, uLadisProgressForm, uProbenAnalysePA, uProbenAnalyse, uKundeEx ;
+uses uLadisDB, uProbe, JvDataSource, uPruefsatz, uKunde, uAnalyse, Classes,dProbe, dSyncDB,Typen, uProtokoll,uAnalyseDB, uHoneytrace,
+     uFehlerForm, uFehler, JvDBUltimGrid, Vcl.DBGrids, uException, uLadisProgressForm, uProbenAnalysePA, uProbenAnalyse, uKundeEx,
+     dKonfig;
 
 type
+  TPA_Status = ( pasNochOffenNichtFertig,
+                 pasFertigOffen,
+                 pasFertigZu,
+                 pasAbgerechnet,
+                 pasOffen
+               );
+
   TLadisActionContext = (lacOhne,
                          lacDuplikat,
                          lacNullPI);
@@ -59,6 +67,7 @@ type
       fKundeEx: TKundeEx;
       fAnalyseDB: TAnalyseDB;
       fPruefAuftragDruckPI: string;
+      fKonfigData: TKonfigData;
     procedure SetAbbruch(Value: Boolean);
     procedure PruefsatzToMemTable(aPruefsatz: TPruefsatz; aRefToProbe: Integer = 0);
     procedure LadeEinenPruefauftragPrim(const aPI: string; aUlfd: Integer);
@@ -67,6 +76,7 @@ type
     function GetProtokollOrdner: string;
     procedure AddProtokoll(const aText: string; aAllowDups: Boolean = false);
     procedure DoLadisPruefsatzDuplikatePrim(aPruefsatzListe: TPruefsatzListe; aDoLadisPruefsatzDuplikateFn: TLadisPruefsatzDuplikateFn; aTraceAction: Boolean; aSuchListeMin: Integer);
+    procedure FuellleProbenAnalysePrim(aPI: int64; aULfd, aPA: integer; aHoneytraceModus: THoneytraceModus; const aPI_PA_Bemerkung: string; const aPB_Nr: int64; const aPB_Version, aAngelegtVon, aHoneytraceID, aPB_PDF_Name: string; aPDF_DB_Ref: Integer; aProbenAnalyse: TProbenAnalyse);
   public
     type
       TPaPruefStatus = TPaPruefStatusPrim;
@@ -80,9 +90,9 @@ type
     procedure DoRepair(aAbDatum: TDateTime; aTraceAction, aNurInfo: Boolean);
     class procedure StaticDoRepair(aAbDatum: TDateTime = 0); static;
     procedure LadeProben(aJahr: Integer; aDatasource: TJvDataSource);
-    procedure FuelleProbenAnalyseByDB(aPI: int64; aULfd: integer; aProbenAnalyse: TProbenAnalyse);
+    procedure FuelleProbenAnalyseByDB(aPI: int64; aULfd: integer; aProbenAnalyse: TProbenAnalyse; aProbenAnalyseFields: array of TProbenAnalyseFields);
     function HoleProbenAnalysePA_BemerkungDB(aPI: int64; aULfd: integer): string;
-    procedure LadeProbenAnalysen(aPI: int64);
+    procedure LadeProbenAnalysen(aPI: int64; aProbenAnalyseFields: array of TProbenAnalyseFields; aHoneytraceStatus: array of THoneytraceActive);
     procedure LadePruef(aVonDatum, aBisDatum: TDateTime; aNurLaufende: Boolean; aAbbruchFn: TNotifyEvent);
     procedure SortPruefDataset(const aIndexFieldName: string);
     procedure DoAbbruch(aObject: TObject);
@@ -134,8 +144,7 @@ type
     procedure InitProbenAnalyse(aProbenAnalyseListe: TProbenAnalysenListe; aKundeNr: Integer; aPI: int64); overload;
     procedure InitFromDB(aProbenAnalyseListe: TProbenAnalysenListe; aKundeNr: Integer; aPI: int64);
     procedure InitFromListe(aProbenAnalyseListe, aQuellProbenAnalyseListe: TProbenAnalysenListe; aPI: int64);
-    function isHoneytrace(aPI: int64; aUlfd, aKundeNr, aAnalyseNr, aPA: Integer; const aPA_Bemerkung: string; out aNeuerSatz: Boolean): Boolean;
-    function CheckHoneytrace(aPI: int64; aUlfd, aKundeNr, aAnalyseNr, aPA: Integer; const aPA_Bemerkung: string): Boolean;
+    function HoneytraceModus(aPI: int64; aUlfd, aKundeNr, aAnalyseNr, aPA: Integer; const aPA_Bemerkung, aPB_Nr: string; aPDF_DB_Ref: Integer; out aNeuerSatz: Boolean): THoneytraceModus;
     procedure SpeicherProbenAnalyse(aProbenAnalyseListe: TProbenAnalysenListe);
     {{
     Hole PI_PA_Bemerkung aus Tabelle ProbenAnalyse
@@ -145,6 +154,14 @@ type
     Hole PI_PA_Bemerkung aus Tabelle ProbenAnalyse
     }
     class function StaticGetPIPA_Bemerkung(const aPI: string; aPA: Integer): string; static;
+    {{
+    Abgrenzung offener Prüfberichte
+    }
+    procedure AbgrenzungOffenePB;
+    {{
+    Abgrenzung offener Prüfberichte
+    }
+    class procedure StaticAbgrenzungOffenePB; static;
     property LadisDB: TLadisDB read fLadisDB;
     property ProbenListe: TProbenListe read fProbenListe;
     property PruefsatzListe: TPruefsatzListe read fPruefsatzListe;
@@ -160,6 +177,7 @@ type
     property KundeEx: TKundeEx read fKundeEx write fKundeEx;
     property AnalyseDB: TAnalyseDB read fAnalyseDB write fAnalyseDB;
     property PruefAuftragDruckPI: string read fPruefAuftragDruckPI write fPruefAuftragDruckPI;
+    property KonfigData: TKonfigData read fKonfigData;
   end;
 
 implementation
@@ -172,7 +190,7 @@ uses Forms, Windows, SysUtils, JclStrings, uNummernliste, Sonstig, Calls,Inifile
   ************************************************************************************************************************************************************************************************************************************************** TProbeManager ***************************************************************************************************************************************************************************************************************************************************
 }
 {
-************************************************************************************************************************************************************************************************************************************************ TProbeManagerInfo *************************************************************************************************************************************************************************************************************************************************
+********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TProbeManagerInfo ***********************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
 procedure TProbeManagerInfo.Init(aGrid: TJvDBUltimGrid);
 var
@@ -201,7 +219,7 @@ begin
 end;
 
 {
-************************************************************************************************************************************************************************************************************************************************** TProbeManager ***************************************************************************************************************************************************************************************************************************************************
+************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************ TProbeManager *************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
 constructor TProbeManager.Create;
 var
@@ -244,10 +262,13 @@ begin
                                        ,'Fehler bei Faktu-PA-Check');
   fKundeEx := TKundeEx.Create(Main.CurrentConString);
   fAnalyseDB := TAnalyseDB.Create();
+  fKonfigData := TKonfigData.Create(nil);
+  fKonfigData.LadeKonfig();
 end;
 
 destructor TProbeManager.Destroy;
 begin
+  FreeAndNil(fKonfigData);
   FreeAndNil(fAnalyseDB);
   FreeAndNil(fKundeEx);
   FreeAndNil(fFaktuProtokoll);
@@ -267,6 +288,540 @@ begin
   FreeAndNil(fProbenListe);
   FreeAndNil(fLadisDB);
   inherited Destroy;
+end;
+
+{{
+Abgrenzung offener Prüfberichte
+}
+procedure TProbeManager.AbgrenzungOffenePB;
+var i,sn,VonJahr,BisJahr : integer;
+    Dat : TTag;
+    found,Testflag : boolean;
+    mj : TMonatJahr;
+    PreisFix,GSum : int64;
+    ProbenSatz : ProbenType;
+    PruefSatz : PruefType;
+    FaktuSatz : FaktuType;
+    AnSatz : AnalyseType;
+    ParaFix : ParaFixType;
+    KuSatz : KundenType;
+    StrukturSatz : StrukturType;
+    st,Excelname : string;
+    sa : astring;
+    ky : astring;
+    fs: TFilestream;
+    PaketStl : TStringlist;
+
+    procedure Durchsuche(mj:TMonatJahr; var ProbenSatz:ProbenType);
+    var i,j,k,pp,Konto,AnzKs : integer;
+        b,MitRabatt : boolean;
+        Rabatt,rb,MaxRab : real;
+        AnteilSum,KostSum : int64;
+        st : string;
+        KostArr : array [1..5] of record Kostenstelle,Anteil,Betrag : integer; end;
+        PreisArr : array [1..MaxPruefAuftrag] of record Preis:int64; PaketNr:integer; Belegt:boolean; end;
+        PaketSatz : PaketType;
+        PaketArr : array [1..MaxPruefAuftrag] of record PaketNr,lfdNr:integer; pbnr:char20; end;
+        FaktuArr : array [1..MaxPruefAuftrag] of FaktuType;
+        procedure PaketDurchsuchen;
+        var i,j,k,l,ze,AnzMoeglich : integer;
+            b : boolean;
+            st : string;
+            harr : array [1..15] of integer;
+            harn : array [1..15] of integer;
+            Stl : TStringlist;
+        begin
+          Clear(PaketArr,Sizeof(PaketArr));
+          if DatumVali(Datum)<DatumGeti(1,4,2010) then exit;
+          Stl:=TStringlist.Create;
+          Stl.AddStrings(PaketStl);  // 30.10.2017 das vorher einmal aufgebaute Feld hier nur noch übernehmen
+          AnzMoeglich:=0;
+          for ze:=1 to MaxPruefAuftrag do
+            if PaketArr[ze].PaketNr=0  // darf noch nicht verwendet worden sein (3 Teilmenge von 5)
+              then
+                if ProbenSatz.PruefAuftrag[ze].Art>0
+                  then
+                    if PreisArr[ze].Belegt   // nur diese Posten werden berücksichtigt, tel.Fr.Gamradt 25.10.2017
+                      then AnzMoeglich:=AnzMoeglich+1;
+
+          for k:=Stl.Count-1 downto 0 do // absteigende Größe (erst 5, danach 3 gleiche Analysen im Paket)
+           if ValNr(Copy(Stl[k],1,2))<=AnzMoeglich
+           then  // brauche nicht 5er Paket bei 3 vorhandenen Analysen prüfen. Nach 5er-Paket einbuchen nur noch auf Rest prüfen.
+            begin   // prüfe ein Paket, ob es vorhanden ist
+              GetPaket(ValNr(Copy(Stl[k],3,8)),PaketSatz);
+              Clear(harr,Sizeof(harr));
+              Clear(harn,Sizeof(harn));
+              b:=false; // keine Einschränkung vorhanden
+              for i:=1 to 40 do if PaketSatz.NurKunde[i]>0 then b:=true;  // einschränkung vorhanden
+              if b // Einschränkung vorhanden, jetzt auf KuNr prüfen
+                then
+                  for i:=1 to 40 do if PaketSatz.NurKunde[i]=KuSatz.Nummer then b:=false;  // false= Kunde darf Paket bekommen
+              if PaketSatz.Aktiv=false   // 08.03.2024 nur aktive Paketpreise zulassen
+                then b:=true; // nicht nehmen
+
+              if b=false
+              then // 30.10.2017 Einschränkung-prüfen hierher geholt, statt oben, false=ohne Einschränkung
+              begin
+               for j:=1 to 15 do
+                begin
+                  harr[j]:=-1; // muss nicht vorhanden sein, nicht definiert
+                  if PaketSatz.AnalyseArr15[j].e[1]>0
+                    then
+                      begin
+                        harr[j]:=0;  // nicht vorhanden, ist zu suchen
+                        for ze:=1 to MaxPruefAuftrag do
+                          if PaketArr[ze].PaketNr=0  // darf noch nicht verwendet worden sein (3 Teilmenge von 5)
+                            then
+                              if ProbenSatz.PruefAuftrag[ze].Art>0
+                                then
+                                  if PreisArr[ze].Belegt   // nur diese Posten werden berücksichtigt, tel.Fr.Gamradt 25.10.2017
+                                   then
+                                   {if (PrSatz.PruefAuftrag[ze].Status in [1,2])  // 1=erfaßt, 2=fertig, 3=deaktiviert
+                                       or
+                                       ((PrSatz.PruefAuftrag[ze].Status=0) and NurAuftrag) // zusätzlich ab 2.9.06
+                                        then
+                                         if ProbenSatz.PruefAuftrag[ze].PaNr=PaNr
+                                          then
+                                           if (ProbenSatz.PruefAuftrag[ze].PBDat=0) and (NurAuftrag=false)
+                                            then NichtOk:=true
+                                            else }
+                                              for l:=1 to 10 do  // 10 oder-Verknüpfungen möglich
+                                                if (ProbenSatz.PruefAuftrag[ze].Art div 10)=(PaketSatz.AnalyseArr15[j].e[l] div 10)
+                                                  then
+                                                    begin
+                                                      harr[j]:=PaketSatz.Nummer;
+                                                      harn[j]:=ze;
+                                                    end;
+                      end;
+                end;
+               b:=true;
+               for i:=1 to 15 do if harr[i]=0 then b:=false; // eine Analyse aus diesem Paket wurde nicht im Auftrag gefunden
+               if b
+                then   // alle geforderten Analysen wurden im Auftrag gefunden, jetzt Paketnr vermerken
+                  begin
+                    j:=0;
+                    for i:=1 to 15 do
+                     if harr[i]>0
+                     then
+                      begin
+                        ze:=harn[i];
+                        PaketArr[ze].PaketNr:=PaketSatz.Nummer;
+                        if PreisArr[ze].Preis=0
+                          then PaketArr[ze].PaketNr:=0 // vorher kein Preis, jetzt auch nicht übernehmen, z.B. Zusammenfassung
+                          else
+                            begin
+                              j:=j+1;
+                              PaketArr[ze].lfdNr:=j;  // zur Kennung, nur bei 1 wirklich anzeigen
+                            end;
+                        st:=GetPiKey(ProbenSatz.PruefAuftrag[ze].PBDat,ProbenSatz.PruefAuftrag[ze].PBLfd);
+                        SetStr(st,PaketArr[ze].pbnr,Sizeof(PaketArr[ze].pbnr));
+                        AnzMoeglich:=AnzMoeglich-1;  // für weiteres Paketsuchen schränkt das weiter ein
+                      end;
+                  end;
+              end;
+            end;
+          Stl.Free;
+        end;
+        procedure PaketeSuchen;
+        var j,ze : integer;
+            r : real;
+        begin
+          PaketDurchsuchen;  // baut das PaketArray auf
+          for ze:=1 to MaxPruefAuftrag do  // alle gefundenen Pakete müssen jetzt den Analysenpreis verändern
+            if PaketArr[ze].PaketNr<>0
+              then  // Paket verwenden
+                begin
+                  if PaketArr[ze].lfdNr=1
+                    then
+                      begin
+                        FaktuSatz:=FaktuArr[ze];
+                        {j:=FaktuVz.ReadInt(ProbenSatz.PruefAuftrag[ze].PaNr);  Optimierung: einfach aus Speicher lesen
+                        if j>0
+                          then
+                            begin
+                              fSeek(fFaktu,j);
+                              fRead(fFaktu,FaktuSatz);
+                            end
+                          else FaktuSatz.KuNr:=0;}
+                        GetKunde(FaktuSatz.KuNr,KuSatz);  //globaler!!  falsch!!! 02.04.2024 hier nochmals korrekt lesen
+                        GetPaket(PaketArr[ze].PaketNr,PaketSatz);
+                        j:=1;
+                        if (KuSatz.PreisKategorie in [1..4]) and (KuSatz.PreisKategorie>j)  // 08.03.2024  4 statt 3 ab 2021
+                          then j:=KuSatz.PreisKategorie;
+                        r:=PaketSatz.VkPreis[j];  // Preis 1, 2 oder 3 nehmen  oder 4 (2024)
+                        if KuSatz.RabattProzent_Neu>0
+                          then
+                            if PaketSatz.MaxRabatt<255
+                              then
+                                ;
+                      end  // Paketpreis verwendet
+                    else r:=0;  // den Paketpreis nur beim 1.Auftreten komplett einrechnen, bei allen anderen auf Null setzen
+                  PreisArr[ze].Preis:=Val64(Rdms(r));  // Paketpreis überschreibt den bisher ermittelten Analysenpreis
+                end;
+        end;
+        function PaStatus(PaNr:integer) : TPA_Status;
+        var i,sn : integer;
+            b1,b2,b3,found : boolean;
+            hmj : TMonatJahr;
+            st : astring;
+            PaSatz : FaktuType;
+            PruefSatz : PruefType;
+        begin
+          Result:=TPA_Status.pasNochOffenNichtFertig; // noch unerledigte
+          if PaNr<=0 then exit;
+          i:=FaktuVz.ReadInt(PaNr);
+          fSeek(fFaktu,i);
+          fRead(fFaktu,PaSatz);
+
+          if PaSatz.FaktuDat>0
+          then begin
+            Result:= pasAbgerechnet;
+            exit;
+          end; // fertig berechnet
+
+          b1:=false; b2:=false; b3:=false;
+          st:=AnsiString(DatumStri(PaSatz.PiDat));
+          hmj:=GetMJ(Vali(Copy(st,4,2)),Vali(Copy(st,7,4)));
+          st:=GetPruefKey(PaSatz.PiDat,0,0);
+          PruefVz.SearchStr(st,sn,found);
+          //PruefVz.FirstStr(st,sn,found);
+          while found do
+            begin
+              fSeek(fPruef,sn);
+              fRead(fPruef,PruefSatz);
+              if PruefSatz.PaNr=PaNr
+                then
+                  case PruefSatz.Status of
+                    1 : b1:=true;   // fertig+offen
+                    2 : b2:=true;   // fertig+zu
+                    0 : b3:=true;   // noch offen, nicht fertig
+                  end;
+              if PruefSatz.PiDat>PaSatz.PiDat
+                then found:=false  // fertig, mehr gibt es nicht
+                else PruefVz.NextStr(st,sn,found); // weitersuchen
+            end;
+          if mj<>hmj
+            then OpenArchiv(hmj);
+          st:=GetPruefKey(PaSatz.PiDat,0,0);
+          ArPruefVz.SearchStr(st,sn,found);
+          while found do
+            begin
+              fSeek(fArPruef,sn);
+              fRead(fArPruef,PruefSatz);
+              if PruefSatz.PaNr=PaNr
+                then
+                  case PruefSatz.Status of
+                    1 : b1:=true;   // fertig+offen
+                    2 : b2:=true;   // fertig+zu
+                    0 : b3:=true;   // noch offen, nicht fertig
+                  end;
+              if PruefSatz.PiDat>PaSatz.PiDat
+                then found:=false  // fertig, mehr gibt es nicht
+                else ArPruefVz.NextStr(st,sn,found); // weitersuchen
+            end;
+
+          if (mj<>hmj) and (mj>0)
+          then OpenArchiv(mj);  // wieder das alte Archiv öffnen
+
+          if b3
+          then Result:= pasOffen // noch offen und nicht fertig
+          else if b1
+          then Result:= pasFertigOffen // noch offenes dabei
+          else if b2
+          then Result:= pasFertigZu; // nur fertig+zu
+        end;
+    begin
+      Clear(PreisArr,Sizeof(PreisArr));
+      Clear(FaktuArr,Sizeof(FaktuArr));
+      //GetKunde(FaktuSatz.KuNr,KuSatz);
+      GetKunde(ProbenSatz.KundenNummer0,KuSatz);
+      for k:=1 to MaxPruefAuftrag do
+        if (ProbenSatz.PruefAuftrag[k].Art>0) and
+           (ProbenSatz.PruefAuftrag[k].PaNr>0) and    // PA-Nr schon erzeugt (ist immer so)
+           (ProbenSatz.PruefAuftrag[k].PBDat>0) and   // PB schon erzeugt,
+           (ProbenSatz.PruefAuftrag[k].PBDat<=Dat)    // aber PB nur bis zum Suchdatum
+          then
+            begin
+              b:=false;
+              j:=FaktuVz.ReadInt(ProbenSatz.PruefAuftrag[k].PaNr);
+              if j>0
+                then
+                  begin
+                    fSeek(fFaktu,j);
+                    fRead(fFaktu,FaktuSatz);
+                    FaktuArr[k]:=FaktuSatz;     // Optimierung: parallel zu den Prüfaufträgen den Faktusatz merken
+                    GetKunde(FaktuSatz.KuNr,KuSatz);
+                    if (FaktuSatz.RechNr=0) or  // noch keine Rechnung geschrieben oder
+                       (FaktuSatz.FaktuDat>Dat) // die Rechnung erst später geschrieben
+                      then b:=true;             // dann: mit einrechnen
+                    if b
+                      then
+                        if (FaktuSatz.KuNr<10000) or (FaktuSatz.KuNr=29900)
+                          then b:=false;
+                  end;
+              if b
+                then
+                  begin
+                    if mj=0
+                      then j:=PruefVz.ReadStr(GetPruefKey(ProbenSatz.PiDat,ProbenSatz.PiLfd,k))
+                      else j:=ArPruefVz.ReadStr(GetPruefKey(ProbenSatz.PiDat,ProbenSatz.PiLfd,k));
+                  end
+                else j:=0;
+              if j>0
+                then
+                  begin
+                    if mj=0
+                      then
+                        begin
+                          fSeek(fPruef,j);
+                          fRead(fPruef,PruefSatz);
+                        end
+                      else
+                        begin
+                          fSeek(fArPruef,j);
+                          fRead(fArPruef,PruefSatz);
+                        end;
+                    GetAnalyseart(ProbenSatz.PruefAuftrag[k].Art,AnSatz);
+                    PreisFix:=0;
+                    for j:=1 to MaxPruefItems do
+                      if (AnSatz.Teil[j].FixListeNr>0) and
+                         (PruefSatz.Messwert[j].FixListItem>0)
+                        then
+                              begin
+                                calls.OpenParaFix(AnSatz.Teil[j].FixListeNr,fs);
+                                calls.LoadParaFix(PruefSatz.Messwert[j].FixListItem,ParaFix,fs);
+                                fs.Free;
+                                if ParaFix.Preis>0
+                                  then PreisFix:=PreisFix+ParaFix.Preis;
+                              end;
+                    pp:=1;  // 20.03.2024 Preiskategorie auswerten
+                    if KuSatz.PreisKategorie in [1..4] then pp:=KuSatz.PreisKategorie;
+                    if AnSatz.VkPreis[pp]=0 then pp:=1;
+                    PreisFix:=PreisFix+Val64(Rdms(AnSatz.VkPreis[pp]));
+                    PreisArr[k].Preis:=PreisFix;
+                    PreisArr[k].PaketNr:=0;
+                    {if PreisFix<>0
+                      then} PreisArr[k].Belegt:=true; // nur Preisbelegte Datensätze nehmen?
+                    if TestFlag  // 01.02.2022 offene PAs suchen
+                      then
+                        begin
+                          st:='PI'+calls.GetPiKey(ProbenSatz.PIDat,ProbenSatz.PILfd)+';'+
+                              Stri(ProbenSatz.PruefAuftrag[k].Art)+';'+
+                              'PA'+Stri(ProbenSatz.PruefAuftrag[k].PaNr)+';'+
+                              'PB'+calls.GetPiKey(ProbenSatz.PruefAuftrag[k].PBDat,ProbenSatz.PruefAuftrag[k].PBDat)+';'+
+                              'FA'+Stri(FaktuSatz.PaNr)+';'+
+                              'PADat'+DatumStri(FaktuSatz.PaDat)+';'+
+                              'Rg'+Stri(FaktuSatz.RechNr)+';'+
+                              'RgDat'+DatumStri(FaktuSatz.FaktuDat)+';'+
+                              'RgArt'+Stri(FaktuSatz.RechArt)+';'+
+                              'Preis'+Rdm64k(PreisFix)+';'+
+                              'belegt '+Stri(Ord(PreisArr[k].Belegt));
+                          trace(st);
+                        end;
+                  end;
+            end;
+      // 25.10.2017 bisher alles aufgebaut und Preise ausgerechnet, jetzt Pakete suchen
+      PaketeSuchen; // bei erkennbaren Paketen überschreibt der Paketpreis den Analysenpreis im Array
+
+      // 25.10.2017 jetzt denselben Postenteil durchgehen und die Auswertung schreiben
+      for k:=1 to MaxPruefAuftrag do
+        if PreisArr[k].Belegt=true
+          then  // dieser Posten muss eingerechnet werden
+            begin
+              FaktuSatz:=FaktuArr[k];  // wurde oben gemerkt, Optimierung
+              //j:=FaktuVz.ReadInt(ProbenSatz.PruefAuftrag[k].PaNr);
+              //if j>0
+              if FaktuSatz.PaNr>0
+                then
+                  begin
+                    //fSeek(fFaktu,j);
+                    //fRead(fFaktu,FaktuSatz);  wurde eben schon aus dem Speicher belegt
+                    PreisFix:=PreisArr[k].Preis;
+                    if mj=0
+                      then
+                        begin
+                          j:=PruefVz.ReadStr(GetPruefKey(ProbenSatz.PiDat,ProbenSatz.PiLfd,k));
+                          fSeek(fPruef,j);
+                          fRead(fPruef,PruefSatz);
+                        end
+                      else
+                        begin
+                          j:=ArPruefVz.ReadStr(GetPruefKey(ProbenSatz.PiDat,ProbenSatz.PiLfd,k));
+                          fSeek(fArPruef,j);
+                          fRead(fArPruef,PruefSatz);
+                        end;
+                    GetAnalyseart(ProbenSatz.PruefAuftrag[k].Art,AnSatz);
+
+                    if (PreisFix>0) or (PaketArr[k].PaketNr>0) // PreisArr[k].Belegt   //ist oben schon geprüft worden
+                      then
+                        begin
+                          j:=StrukturVz.ReadStr(ProbenSatz.StrukturKey);
+                          ReadDatenSatz(fStruktur,j,StrukturSatz);
+                          GetKunde(FaktuSatz.KuNr,KuSatz);
+                          if KuSatz.Mwstkz>0
+                            then
+                              begin
+                                Konto:=StrukturSatz.KontoInland;
+                                if Length(Strip(KuSatz.LandKz))>0
+                                  then
+                                    if Ups(Copy(Strip(KuSatz.LandKz),1,3))<>'DEU'
+                                      then Konto:=4003; // 23.02.2012 Sonderfälle mit MWSt+ohne UStID festgelegt
+                              end
+                            else
+                              if Length(Strip(KuSatz.UmstId))>0
+                                then Konto:=StrukturSatz.KontoEgAusland
+                                else Konto:=StrukturSatz.KontoSoAusland;
+                          Clear(KostArr,Sizeof(KostArr));
+                          Anzks:=0;
+                          AnteilSum:=0;
+                          for i:=1 to 5 do
+                          if (AnSatz.Kostenstellen5[i].Kostenstelle>0) and (AnSatz.Kostenstellen5[i].Anteil>0)
+                          then
+                            begin
+                              AnzKs:=AnzKs+1;
+                              KostArr[AnzKs].Kostenstelle:=AnSatz.Kostenstellen5[i].Kostenstelle;
+                              KostArr[AnzKs].Anteil:=AnSatz.Kostenstellen5[i].Anteil;
+                              AnteilSum:=AnteilSum+KostArr[AnzKs].Anteil;
+                            end;
+                          if Anzks=0 then Anzks:=1; // Kst=Null übergeben
+                          if AnteilSum=0 then begin AnteilSum:=1; KostArr[AnzKs].Anteil:=1; end; // Faktor 1 vorgeben
+
+                          Rabatt:=0; MitRabatt:=true;
+                          if PaketArr[k].PaketNr>0
+                            then
+                              begin
+                                if PaketSatz.MaxRabatt=255 then MitRabatt:=false; // kein Rabatt
+                                MaxRab:=PaketSatz.MaxRabatt;
+                              end
+                            else
+                              begin
+                                if AnSatz.MaxRabatt=255 then MitRabatt:=false; // kein Rabatt
+                                MaxRab:=AnSatz.MaxRabatt;
+                              end;
+                          if MitRabatt
+                            then
+                              begin
+                                rb:=KuSatz.RabattProzent_Neu;
+                                if MaxRab>0
+                                  then if rb>MaxRab then rb:=MaxRab;
+                                if rb>0
+                                  then Rabatt:=(PreisFix*rb/100)/100;
+                              end;
+                          Rabatt:=Round(Rabatt);
+                          KostSum:=Val64(Rdms(Round(PreisFix/100-Rabatt)));
+
+                          for i:=1 to Anzks do
+                          begin
+                            KostArr[i].Betrag:=Val64(Rdms(Round(KostSum/100*KostArr[i].Anteil/AnteilSum)));
+                            AnteilSum:=AnteilSum-KostArr[i].Anteil;
+                            KostSum:=KostSum-KostArr[i].Betrag;
+                          end;
+
+                          st:=GetPiKey(ProbenSatz.PiDat,ProbenSatz.PiLfd)+';'+
+                              GetPiKey(PruefSatz.PbDat,PruefSatz.PbLfd)+';'+
+                              Stri(FaktuSatz.PaNr)+';'+DatumStri(FaktuSatz.PaDat)+';'+
+                              DatumStri(FaktuSatz.FaktuDat)+';'+ // 17.12.2013 zum Test
+                              Stri(FaktuSatz.KuNr)+';'+Strip(KuSatz.KKuerzel)+';'+
+                              Stri(AnSatz.Nummer)+';'+Strip(AnSatz.Oberbegriff)+';'+
+                              Rdm64k(PreisFix)+';'+
+                              Rdm64k(Val64(Rdms(Rabatt)))+';'+
+                              Rdm64k(Val64(Rdms(Round(PreisFix/100-Rabatt))))+';'+
+                              Stri(Konto)+';';  // 02.12.2013 Konto und Kostenstellen hinzu
+
+                          for i:=1 to 5 // 03.03.2016 auf 5 erweitert
+                          do st:=st+Stri(KostArr[i].Kostenstelle)+';'+Rdm64k(KostArr[i].Betrag)+';';
+
+                          if PaketArr[k].PaketNr>0
+                          then st:=st+'P'+Stri(PaketArr[k].PaketNr);
+
+                          st:=st+';';  // ein weiteres Feld in dieser Excel-Liste
+                          case PruefSatz.Status of
+                           1 : st:=st+'erfasst';  // 1=fertig + offen
+                           2 : st:=st+'fertig';  // 2=fertig + zu
+                          end;
+                          st:=st+';';  // 22.11.2018 ein weiteres Feld in dieser Excel-Liste
+
+                          case PaStatus(FaktuSatz.PaNr) of
+                            pasNochOffenNichtFertig : st:=st+'--';
+                            pasFertigOffen : st:=st+'erfasst';
+                            pasFertigZu : st:=st+'fertig';
+                            pasAbgerechnet : st:=st+'abgerechnet';
+                            pasOffen : st:=st+'offen';
+                          end;//case
+
+                          st:=st+';';  // 22.11.2018 ein weiteres Feld in dieser Excel-Liste
+                          st:=st+#13#10;
+                          sa:=ansistring(st);
+                          PreisFix:=Val64(Rdms(Round(PreisFix/100-Rabatt)));
+
+//                          PrintXY(1,-1,GetPiKey(ProbenSatz.PiDat,ProbenSatz.PiLfd));
+//                          PrintXY(16,-1,GetPiKey(PruefSatz.PbDat,PruefSatz.PbLfd));
+//                          PrintXY(31,-1,Stri(FaktuSatz.PaNr));
+//                          PrintXY(40,-1,Stri(FaktuSatz.KuNr));
+//                          PrintXY(48,-1,Lefts(Strip(KuSatz.KKuerzel),12));
+//                          PrintXY(61,-1,Strip(AnSatz.Kurztext));
+//                          PrintXYR(80,-1,Rdm64k(PreisFix));
+
+//                          if PaketArr[k].PaketNr>0 then PrintXY(82,-1,'P');
+                          GSum:=GSum+PreisFix;
+                        end;
+                  end;
+            end;
+    end;
+    procedure PaketStlAufbauen;
+    var i,j,pn,sn : integer;
+        found : boolean;
+        PaketSatz : PaketType;
+    begin
+      PaketVz.FirstInt(pn,sn,found);
+      while found do
+            begin
+              LoadPaket(sn,PaketSatz);
+              j:=0;
+              for i:=1 to 15 do if PaketSatz.AnalyseArr15[i].e[1]>0 then j:=j+1;
+              PaketStl.Add(Rights('0'+Stri(j),2)+Rights('00000000'+Stri(pn),8));
+              PaketVz.NextInt(pn,sn,found);
+            end;
+      PaketStl.Sort;  // das Laden und Aufbauen des Strings einmal vorgezogen
+    end;
+begin
+  Dat:=DatumVali(FormDatum(InputBox('Abgrenzung offener Prüfberichte','Zu welchem Datum die Abgrenzung berechnen?',Datum)));
+  if Dat=0 then exit;
+  TestFlag:=false;
+  for i:=1 to ParamCount do if Ups(ParamStr(i))='/PTEST' then TestFlag:=true;
+  st:='PI-Nr;PB-Nr;PaNr;PaDat;FaktuDat;KuNr;Kunde;Analyse;Analysenart;VK-Preis;Rabatt;Endpreis;'+
+      'Konto;KoSt1;Betrag1;KoSt2;Betrag2;KoSt3;Betrag3;KoSt4;Betrag4;KoSt5;Betrag5;'+ // 03.03.2016 auf 5 KoSt erweitert
+      'Paket;'+   // 25.10.2017 erweitert
+      'PB-Status;PA-Status;'+ // 22.11.2018 erweitert
+                                  #13#10;
+  sa:=ansistring(st);
+  //Application.CreateForm(TInfotextAnzeige,Info);
+//  Info.SetMax(100,'Die Excel-Liste wird aufbereitet...');
+  PaketStl:=TStringlist.Create;
+  PaketStlAufbauen;  // das Laden und Aufbauen des Strings einmal vorgezogen
+
+  st:=DatumStri(Dat);
+  BisJahr:=Vali(Copy(st,7,4));
+  VonJahr:=BisJahr-1;
+  GSum:=0;
+  for mj:=GetMJ(1,VonJahr) to GetMJ(12,BisJahr)
+  do begin
+    OpenArchiv(mj);
+    ArProbPiVz.FirstStr(ky,sn,found);
+    while found
+    do begin
+      LoadArProbe(sn,ProbenSatz);
+      Durchsuche(mj,ProbenSatz);
+      ArProbPiVz.NextStr(ky,sn,found);
+      end;   //while4
+  end; // for
+  ProbPiVz.FirstStr(ky,sn,found);
+  while found
+  do begin
+    LoadProbe(sn,ProbenSatz);
+    Durchsuche(0,ProbenSatz);
+    ProbPiVz.NextStr(ky,sn,found);
+  end; //while
 end;
 
 procedure TProbeManager.AddProtokoll(const aText: string; aAllowDups: Boolean = false);
@@ -435,20 +990,6 @@ begin
     mLoeschListe.Free;
     LadisDB.mtPruef.EnableControls;
   end;
-end;
-
-function TProbeManager.CheckHoneytrace(aPI: int64; aUlfd, aKundeNr, aAnalyseNr, aPA: Integer; const aPA_Bemerkung: string): Boolean;
-var
-  mNeuerSatzDummy: Boolean;
-begin
-  result := isHoneytrace(aPI,
-                         aUlfd,
-                         aKundeNr,
-                         aAnalyseNr,
-                         aPA,
-                         aPA_Bemerkung,
-                         mNeuerSatzDummy
-                         );
 end;
 
 procedure TProbeManager.CopyPA_DB_ID(aQuellPA_ProbenanalysenListe, aZielPA_ProbenanalysenListe: TProbenAnalysePA_Liste);
@@ -976,7 +1517,10 @@ begin
           if(mCmpPI <> mProbenAnalysePA_Ptr.PI)
           then begin
             // Lade alle Daten aus der Tabelle ProbenAnalyse mit der PI -> mProbenAnalysePA_Ptr.PI
-            fProbeData.LadeProbenAnalysePI(mProbenAnalysePA_Ptr.PI);
+            fProbeData.LadeProbenAnalysePI(mProbenAnalysePA_Ptr.PI,
+                                          [], // Keine PDF- oder Json-Daten laden
+                                          [THoneytraceActive.htaAktiv]
+                                          );
             fProbeData.LadePA_MD_PI(IntToStr(mProbenAnalysePA_Ptr.PI));
             mCmpPI  := mProbenAnalysePA_Ptr.PI
           end;//if
@@ -1239,16 +1783,42 @@ begin
                            ]));
 end;
 
-procedure TProbeManager.FuelleProbenAnalyseByDB(aPI: int64; aULfd: integer; aProbenAnalyse: TProbenAnalyse);
+procedure TProbeManager.FuelleProbenAnalyseByDB(aPI: int64; aULfd: integer; aProbenAnalyse: TProbenAnalyse; aProbenAnalyseFields: array of TProbenAnalyseFields);
 begin
-  if (fProbeData.LadeProbenAnalysePI_Ulfd(aPI, aUlfd))
+  if (fProbeData.LadeProbenAnalysePI_Ulfd(aPI,
+                                          aUlfd,
+                                          aProbenAnalyseFields,
+                                          [THoneytraceActive.htaAktiv]
+                                          ))
   then begin
-    aProbenAnalyse.PI := aPI;
-    aProbenAnalyse.ULfd := aUlfd;
-    aProbenAnalyse.PA := fProbeData.qrProbenAnalyse.FieldByName('PA').AsInteger;
-    aProbenAnalyse.Honeytrace := Boolean(fProbeData.qrProbenAnalyse.FieldByName('Honeytrace').AsInteger);
-    aProbenAnalyse.PIPABemerkung := fProbeData.qrProbenAnalyse.FieldByName('PI_PA_Bemerkung').AsString;
+    FuellleProbenAnalysePrim(aPI,
+                             aULfd,
+                             fProbeData.qrProbenAnalyse.FieldByName('PA').AsInteger,
+                             THoneytraceModus(fProbeData.qrProbenAnalyse.FieldByName('Honeytrace').AsInteger),
+                             fProbeData.qrProbenAnalyse.FieldByName('PI_PA_Bemerkung').AsString,
+                             TProbenAnalyse.StaticGetPB(fProbeData.qrProbenAnalyse.FieldByName('PB_NR').AsString),
+                             TProbenAnalyse.StaticGetVersion(fProbeData.qrProbenAnalyse.FieldByName('PB_NR').AsString),
+                             fProbeData.qrProbenAnalyse.FieldByName('AngelegtVon').AsString,
+                             fProbeData.qrProbenAnalyse.FieldByName('HoneytraceID').AsString,
+                             fProbeData.qrProbenAnalyse.FieldByName('PB_PDF_Name').AsString,
+                             fProbeData.qrProbenAnalyse.FieldByName('RefPDF').AsInteger,
+                             aProbenAnalyse);
   end;//if
+end;
+
+procedure TProbeManager.FuellleProbenAnalysePrim(aPI: int64; aULfd, aPA: integer; aHoneytraceModus: THoneytraceModus; const aPI_PA_Bemerkung: string; const aPB_Nr: int64; const aPB_Version, aAngelegtVon, aHoneytraceID, aPB_PDF_Name: string; aPDF_DB_Ref: Integer; aProbenAnalyse: TProbenAnalyse);
+begin
+  aProbenAnalyse.PI := aPI;
+  aProbenAnalyse.ULfd := aUlfd;
+  aProbenAnalyse.PA := aPA;
+  aProbenAnalyse.HoneytraceModus := aHoneytraceModus;
+  aProbenAnalyse.PIPABemerkung := aPI_PA_Bemerkung;
+  aProbenAnalyse.PB := aPB_Nr;
+  aProbenAnalyse.PbVersion := aPB_Version;
+  aProbenAnalyse.AngelegtVon := aAngelegtVon;
+  aProbenAnalyse.HoneytraceID := aHoneytraceID;
+  aProbenAnalyse.PB_PDF_Name := aPB_PDF_Name;
+  aProbenAnalyse.PDF_DB_ID := aPDF_DB_Ref;
 end;
 
 {{
@@ -1265,7 +1835,10 @@ begin
   mText:= TStringlist.Create;
   try
     TryStrToInt64(aPI,mPI64);
-    ProbeData.LadeProbenAnalysePA(aPA);
+    ProbeData.LadeProbenAnalysePA(aPA,
+                                  [], // Keine PDF- oder Json-Daten laden
+                                  [THoneytraceActive.htaAktiv]
+                                  );
     ProbeData.qrProbenAnalyse.First;
     while not ProbeData.qrProbenAnalyse.Eof
     do begin
@@ -1295,9 +1868,47 @@ end;
 
 function TProbeManager.HoleProbenAnalysePA_BemerkungDB(aPI: int64; aULfd: integer): string;
 begin
-  if (fProbeData.LadeProbenAnalysePI_Ulfd(aPI, aUlfd))
+  if (fProbeData.LadeProbenAnalysePI_Ulfd(aPI,
+                                          aUlfd,
+                                          [], // Keine PDF- oder Json-Daten laden
+                                          [THoneytraceActive.htaAktiv]
+                                          ))
   then result := fProbeData.qrProbenAnalyse.FieldByName('PI_PA_Bemerkung').AsString
   else result := '';
+end;
+
+function TProbeManager.HoneytraceModus(aPI: int64; aUlfd, aKundeNr, aAnalyseNr, aPA: Integer; const aPA_Bemerkung, aPB_Nr: string; aPDF_DB_Ref: Integer; out aNeuerSatz: Boolean): THoneytraceModus;
+var
+  mHoneytraceModus: THoneytraceModus;
+begin
+   aNeuerSatz := false;
+  // Prüfen, ob für den Kunden „Honeytrace“ vorgesehen ist.
+  mHoneytraceModus := KundeEx.isHoneytrace(aKundeNr);
+  // Jetzt prüfen, ob es einen Eintrag in der Datenmenge aus der DB gibt.
+  if not ProbeData.qrProbenAnalyse.Locate('Ulfd',aULfd,[])
+  // Es gibt noch keinen Eintrag.
+  // Daher jetzt einen mit dem Ergebnis der zuvor gemachten Prüfung, ob „Honeytrace“ vorgesehen ist oder nicht, erzeugen.
+  then begin
+    { TODO : Honeytrace }
+//    if (result = THoneytraceActive.htaAktiv)
+//    then mHoneytraceModus := THoneytraceModus(fKonfigData.qrKonfig.FieldByName('Honeytrace').AsInteger)
+//    else mHoneytraceModus := THoneytraceModus.htmNoCreate;
+
+    ProbeData.I_ProbenAnalyse(aPI,
+                              aULfd,
+                              aPA,
+                              mHoneytraceModus,
+                              aPA_Bemerkung,
+                              Calls.ZugriffKomplettName,
+                              aPB_Nr,
+                              aPDF_DB_Ref
+                              );
+
+    aNeuerSatz := true;
+  end;
+  // Es gibt schon einen Eintrag.
+  // Jetzt wird die Entscheidung, ob die Proben-Analyse für „Honeytrace“-Daten erzeugt, aus dem gefundenen Datensatz entnommen
+  result := THoneytraceModus(ProbeData.qrProbenAnalyse.FieldByName('Honeytrace').AsInteger);
 end;
 
 procedure TProbeManager.InitFromDB(aProbenAnalyseListe: TProbenAnalysenListe; aKundeNr: Integer; aPI: int64);
@@ -1306,32 +1917,79 @@ var
   mProbenAnalysPtr: TProbenAnalyse;
   mRefresh,
   mNeuerSatz: Boolean;
-  mPI64: int64;
+  mPI64:int64;
 begin
   mRefresh := false;
-  LadeProbenAnalysen(aPI);
+  LadeProbenAnalysen(aPI,
+                     [], (* Keine PDF- oder Json-Datne laden *)
+                     [THoneytraceActive.htaAktiv]
+                    );
 
   //ProbeData.LadeProbenAnalysePA();
   try
     for I := 0 to aProbenAnalyseListe.Count - 1
     do begin
       mProbenAnalysPtr := TProbenAnalyse(aProbenAnalyseListe[i]);
-      mProbenAnalysPtr.Honeytrace := isHoneytrace(aPI,
-                                                  mProbenAnalysPtr.ULfd,
-                                                  aKundeNr,
-                                                  mProbenAnalysPtr.AnalyseAsInt,
-                                                  mProbenAnalysPtr.PA,
-                                                  mProbenAnalysPtr.PIPABemerkung,
-                                                  mNeuerSatz
-                                                  );
+      mProbenAnalysPtr.HoneytraceModus := HoneytraceModus(  aPI,
+                                                            mProbenAnalysPtr.ULfd,
+                                                            aKundeNr,
+                                                            mProbenAnalysPtr.AnalyseAsInt,
+                                                            mProbenAnalysPtr.PA,
+                                                            mProbenAnalysPtr.PIPABemerkung,
+                                                            mProbenAnalysPtr.PbMitVersion,
+                                                            mProbenAnalysPtr.PDF_DB_ID,
+                                                            mNeuerSatz
+                                                          );
       TryStrToInt64(ProbeData.qrProbenAnalyse.FieldByName('PI').AsString, mPI64);
+//      if(ProbeData.qrProbenAnalyse.Locate('PI;PA;Ulfd',
+//                                          VarArrayOf([mPI64,
+//                                                      ProbeData.qrProbenAnalyse.FieldByName('PA').AsInteger,
+//                                                      ProbeData.qrProbenAnalyse.FieldByName('Ulfd').AsInteger
+//                                                     ]), []))
       if(ProbeData.qrProbenAnalyse.Locate('PI;PA;Ulfd',
                                           VarArrayOf([mPI64,
-                                                      ProbeData.qrProbenAnalyse.FieldByName('PA').AsInteger,
-                                                      ProbeData.qrProbenAnalyse.FieldByName('Ulfd').AsInteger
-                                                     ]), []))
-      then mProbenAnalysPtr.PIPABemerkung := ProbeData.qrProbenAnalyse.FieldByName('PI_PA_Bemerkung').AsString
-      else mProbenAnalysPtr.PIPABemerkung := '';
+                                                      mProbenAnalysPtr.PA,
+                                                      mProbenAnalysPtr.ULfd]), []))
+
+      then begin
+        FuellleProbenAnalysePrim(aPI,
+                                 mProbenAnalysPtr.ULfd,
+                                 mProbenAnalysPtr.PA,
+                                 THoneytraceModus(fProbeData.qrProbenAnalyse.FieldByName('Honeytrace').AsInteger),
+                                 fProbeData.qrProbenAnalyse.FieldByName('PI_PA_Bemerkung').AsString,
+                                 TProbenAnalyse.StaticGetPB(fProbeData.qrProbenAnalyse.FieldByName('PB_NR').AsString),
+                                 TProbenAnalyse.StaticGetVersion(fProbeData.qrProbenAnalyse.FieldByName('PB_NR').AsString),
+                                 fProbeData.qrProbenAnalyse.FieldByName('AngelegtVon').AsString,
+                                 fProbeData.qrProbenAnalyse.FieldByName('TilkalID').AsString,
+                                 fProbeData.qrProbenAnalyse.FieldByName('PB_PDF_Name').AsString,
+                                 fProbeData.qrProbenAnalyse.FieldByName('RefPDF').AsInteger,
+                                 mProbenAnalysPtr);
+
+      end else
+      begin
+        FuellleProbenAnalysePrim(aPI,
+                                 mProbenAnalysPtr.ULfd,
+                                 mProbenAnalysPtr.PA,
+                                 mProbenAnalysPtr.HoneytraceModus,
+                                 '', // PI_PA_Bemerkung
+                                 mProbenAnalysPtr.PB,
+                                 mProbenAnalysPtr.PbVersion,
+                                 mProbenAnalysPtr.AngelegtVon,
+                                 mProbenAnalysPtr.HoneytraceID,
+                                 mProbenAnalysPtr.PB_PDF_Name,
+                                 mProbenAnalysPtr.PDF_DB_ID,
+                                 mProbenAnalysPtr);
+      end;
+
+//      then mProbenAnalysPtr.PIPABemerkung := ProbeData.qrProbenAnalyse.FieldByName('PI_PA_Bemerkung').AsString
+//      else mProbenAnalysPtr.PIPABemerkung := '';
+
+
+//    aProbenAnalyse.PbVersion := TProbenAnalyse.StaticGetVersion(fProbeData.qrProbenAnalyse.FieldByName('PB_NR').AsString);
+//    aProbenAnalyse.AngelegtVon := fProbeData.qrProbenAnalyse.FieldByName('AngelegtVon').AsString;
+//    aProbenAnalyse.HoneytraceID := fProbeData.qrProbenAnalyse.FieldByName('HoneytraceID').AsString;
+//    aProbenAnalyse.HoneytraceJsonName := fProbeData.qrProbenAnalyse.FieldByName('HoneytraceJsonName').AsString;
+//    aProbenAnalyse.PB_PDF_Name := fProbeData.qrProbenAnalyse.FieldByName('PB_PDF_Name').AsString;
 
       mRefresh := mRefresh or mNeuerSatz;
     end;//for
@@ -1341,7 +1999,10 @@ begin
   end;
 
   if mRefresh
-  then LadeProbenAnalysen(aPI);
+  then LadeProbenAnalysen(aPI,
+                          [], (* Keine PDF- oder Json-Datne laden *)
+                          [THoneytraceActive.htaAktiv]
+                           );
 end;
 
 procedure TProbeManager.InitFromListe(aProbenAnalyseListe, aQuellProbenAnalyseListe: TProbenAnalysenListe; aPI: int64);
@@ -1365,7 +2026,7 @@ begin
 
         if(mIndex > -1)
         then begin
-          aProbenAnalyseListe[mIndex].Honeytrace := mProbenAnalysPtr.Honeytrace;
+          aProbenAnalyseListe[mIndex].HoneytraceModus := mProbenAnalysPtr.HoneytraceModus;
           { TODO -cmProbenAnalysPtr.PA_BemerkungAktiv : aProbenAnalyseListe[mIndex].PA_BemerkungAktiv }
           //aProbenAnalyseListe[mIndex].PA_BemerkungAktiv := mProbenAnalysPtr.PA_BemerkungAktiv;
         end;//if
@@ -1384,19 +2045,23 @@ var
   mNeuerSatz: Boolean;
 begin
   mRefresh := false;
-  LadeProbenAnalysen(aPI);
+  LadeProbenAnalysen(aPI,
+                     [] (* Keine PDF- oder Json-Datne laden*),
+                     [THoneytraceActive.htaAktiv] );
   for I := 0 to aProbenAnalyseListe.Count - 1
   do begin
     mProbenAnalysPtr := TProbenAnalyse(aProbenAnalyseListe[i]);
 
-    mProbenAnalysPtr.Honeytrace := isHoneytrace(aPI,
-                                                mProbenAnalysPtr.ULfd,
-                                                aKundeNr,
-                                                mProbenAnalysPtr.AnalyseAsInt,
-                                                mProbenAnalysPtr.PA,
-                                                mProbenAnalysPtr.PIPABemerkung,
-                                                mNeuerSatz
-                                                );
+    mProbenAnalysPtr.HoneytraceModus := HoneytraceModus(aPI,
+                                                        mProbenAnalysPtr.ULfd,
+                                                        aKundeNr,
+                                                        mProbenAnalysPtr.AnalyseAsInt,
+                                                        mProbenAnalysPtr.PA,
+                                                        mProbenAnalysPtr.PIPABemerkung,
+                                                        mProbenAnalysPtr.PbMitVersion,
+                                                        mProbenAnalysPtr.PDF_DB_ID,
+                                                        mNeuerSatz
+                                                        );
     mRefresh := mRefresh or mNeuerSatz;
 // TODO:
 //  if fKundeEx.isHoneytrace(KuSatz.Nummer)
@@ -1416,31 +2081,10 @@ begin
   end;//for
 
   if mRefresh
-  then LadeProbenAnalysen(aPI);
-end;
-
-function TProbeManager.isHoneytrace(aPI: int64; aUlfd, aKundeNr, aAnalyseNr, aPA: Integer; const aPA_Bemerkung: string; out aNeuerSatz: Boolean): Boolean;
-begin
-  aNeuerSatz := false;
-  // Prüfen, ob für den Kunden und der Analyse „Honeytrace“ vorgesehen ist.
-  result := KundeEx.isHoneytrace(aKundeNr) and AnalyseDB.isHoneytrace(aAnalyseNr);
-  // Jetzt prüfen, ob es einen Eintrag in der Datenmenge aus der DB gibt.
-  if not ProbeData.qrProbenAnalyse.Locate('Ulfd',aULfd,[])
-  // Es gibt noch keinen Eintrag.
-  // Daher jetzt einen mit dem Ergebnis der zuvor gemachten Prüfung, ob „Honeytrace“ vorgesehen ist oder nicht, erzeugen.
-  then begin
-    ProbeData.IU_ProbenAnalyse(aPI,
-                               aULfd,
-                               aPA,
-                               result, //Honeytrace laut der vorherigen Prüfung
-                               aPA_Bemerkung
-                               );
-    aNeuerSatz := true;
-  end
-  // Es gibt schon einen Eintrag.
-  // Jetzt wird die Entscheidung, ob die Proben-Analyse für „Honeytrace“-Daten erzeugt, aus dem gefundenen Datensatz entnommen
-  // Ob die Analyse oder der Kunde für die Entscheidung vorgesehen waren, spielt hier keine Rolle mehr.
-  else result := (ProbeData.qrProbenAnalyse.FieldByName('Honeytrace').AsInteger = 1);
+  then LadeProbenAnalysen(aPI,
+                          [] (* Keine PDF- oder Json-Datne laden *),
+                          [THoneytraceActive.htaAktiv]
+                          );
 end;
 
 function TProbeManager.IstGenehmigt(aPI: int64; aUlfd: Integer; const aPB: string): Boolean;
@@ -1827,9 +2471,12 @@ begin
   end;
 end;
 
-procedure TProbeManager.LadeProbenAnalysen(aPI: int64);
+procedure TProbeManager.LadeProbenAnalysen(aPI: int64; aProbenAnalyseFields: array of TProbenAnalyseFields; aHoneytraceStatus: array of THoneytraceActive);
 begin
-  fProbeData.LadeProbenAnalysePI(aPI);
+  fProbeData.LadeProbenAnalysePI(aPI,
+                                 aProbenAnalyseFields,
+                                 aHoneytraceStatus
+                                 );
 end;
 
 procedure TProbeManager.LadePruef(aVonDatum, aBisDatum: TDateTime; aNurLaufende: Boolean; aAbbruchFn: TNotifyEvent);
@@ -2536,25 +3183,32 @@ begin
                                     true //sorted
                                     )
       then begin
-        LadeProbenAnalysen(mPI64);
+        LadeProbenAnalysen(mPI64,
+                           [] (* Keine PDF- oder Json-Daten laden *),
+                           [THoneytraceActive.htaAktiv] );
 
         for j := 0 to mSuchListe.Count - 1
         do begin
           mProbenAnalysePtr := TProbenAnalyse(mSuchListe[j]);
-
+          { TODO : Honeytrace }
           if not ProbeData.qrProbenAnalyse.Locate('Ulfd',mProbenAnalysePtr.ULfd,[])
-          then ProbeData.IU_ProbenAnalyse(mProbenAnalysePtr.PI,
+          then ProbeData.I_ProbenAnalyse( mProbenAnalysePtr.PI,
                                           mProbenAnalysePtr.ULfd,
                                           mProbenAnalysePtr.PA,
-                                          mProbenAnalysePtr.Honeytrace,
-                                          mProbenAnalysePtr.PIPABemerkung
-                                             )
-          else ProbeData.IU_ProbenAnalyse(mProbenAnalysePtr.PI,
-                                          mProbenAnalysePtr.ULfd,
-                                          mProbenAnalysePtr.PA,
-                                          mProbenAnalysePtr.Honeytrace,
+                                          mProbenAnalysePtr.HoneytraceModus,
                                           mProbenAnalysePtr.PIPABemerkung,
-                                          ProbeData.qrProbenAnalyse.FieldByName('ID').AsInteger
+                                          Calls.ZugriffKomplettName,
+                                          mProbenAnalysePtr.PbMitVersion,
+                                          mProbenAnalysePtr.PDF_DB_ID
+                                          )
+          else ProbeData.U_ProbenAnalyse( mProbenAnalysePtr.PI,
+                                          mProbenAnalysePtr.ULfd,
+                                          mProbenAnalysePtr.PA,
+                                          mProbenAnalysePtr.HoneytraceModus,
+                                          mProbenAnalysePtr.PIPABemerkung,
+                                          mProbenAnalysePtr.PbMitVersion,
+                                          ProbeData.qrProbenAnalyse.FieldByName('ID').AsInteger,
+                                          mProbenAnalysePtr.PDF_DB_ID
                                          );
         end;//for
       end;//if
@@ -2564,6 +3218,21 @@ begin
     mPI_Liste.Free;
     mSuchListe.Free;
    end;
+end;
+
+{{
+Abgrenzung offener Prüfberichte
+}
+class procedure TProbeManager.StaticAbgrenzungOffenePB;
+var
+  mProbeManager: TProbeManager;
+begin
+  mProbeManager := TProbeManager.Create();
+  try
+    mProbeManager.AbgrenzungOffenePB;
+  finally
+    mProbeManager.Free;
+  end;
 end;
 
 class procedure TProbeManager.StaticDoPA_Nachtragen;

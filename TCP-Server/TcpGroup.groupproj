@@ -1,0 +1,48 @@
+﻿	<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+		<PropertyGroup>
+			<ProjectGuid>{8421FA0C-D385-4E4A-B9CC-09A058A2B035}</ProjectGuid>
+		</PropertyGroup>
+		<ItemGroup>
+			<Projects Include="TcpPackage.dproj">
+				<Dependencies/>
+			</Projects>
+			<Projects Include="TcpServer.dproj">
+				<Dependencies/>
+			</Projects>
+		</ItemGroup>
+		<ProjectExtensions>
+			<Borland.Personality>Default.Personality.12</Borland.Personality>
+			<Borland.ProjectType/>
+			<BorlandProject>
+				<Default.Personality/>
+			</BorlandProject>
+		</ProjectExtensions>
+		<Target Name="TcpPackage">
+			<MSBuild Projects="TcpPackage.dproj"/>
+		</Target>
+		<Target Name="TcpPackage:Clean">
+			<MSBuild Projects="TcpPackage.dproj" Targets="Clean"/>
+		</Target>
+		<Target Name="TcpPackage:Make">
+			<MSBuild Projects="TcpPackage.dproj" Targets="Make"/>
+		</Target>
+		<Target Name="TcpServer">
+			<MSBuild Projects="TcpServer.dproj"/>
+		</Target>
+		<Target Name="TcpServer:Clean">
+			<MSBuild Projects="TcpServer.dproj" Targets="Clean"/>
+		</Target>
+		<Target Name="TcpServer:Make">
+			<MSBuild Projects="TcpServer.dproj" Targets="Make"/>
+		</Target>
+		<Target Name="Build">
+			<CallTarget Targets="TcpPackage;TcpServer"/>
+		</Target>
+		<Target Name="Clean">
+			<CallTarget Targets="TcpPackage:Clean;TcpServer:Clean"/>
+		</Target>
+		<Target Name="Make">
+			<CallTarget Targets="TcpPackage:Make;TcpServer:Make"/>
+		</Target>
+		<Import Condition="Exists('$(BDS)\Bin\CodeGear.Group.Targets')" Project="$(BDS)\Bin\CodeGear.Group.Targets"/>
+	</Project>

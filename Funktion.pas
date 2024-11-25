@@ -289,6 +289,7 @@ type
     PIpruefen: TMenuItem;
     FaktuDaten1: TMenuItem;
     InitKundenXML1: TMenuItem;
+    DBKundeninitialsieren1: TMenuItem;
     procedure Merke;
     procedure MerkeKeyDown(Sender: TObject; var Key: Word;
                            Shift: TShiftState);
@@ -452,6 +453,7 @@ type
     procedure PIpruefenClick(Sender: TObject);
     procedure FaktuDaten1Click(Sender: TObject);
     procedure InitKundenXML1Click(Sender: TObject);
+    procedure DBKundeninitialsieren1Click(Sender: TObject);
   private
     { Private-Deklarationen }
     FprpConnectionString01 : string;
@@ -578,7 +580,7 @@ uses
  ShellApi, uWirkstoffForm,   System.IOUtils, uMitarbeiterOrdner, uKonfig, uPbVersandForm, uException, uLafaktuManager,
   Probe4, JclSysInfo, uPbVersand, uPruefsatz, Math, uLafaktuExportForm,
   uPruefBrow, Kunden2, uGlimsImportForm, uMailManager, uAutoActionDB, uProbeManager, uLadisProgressForm, uVorblattManager,
-  dDB, uMethodenManager, uVisioManager, uXmlImport, uLaborManager, uPA_Info, uKundeManager;
+  dDB, uMethodenManager, uVisioManager, uXmlImport, uLaborManager, uPA_Info, uKundeManager, dParameter;
 
 
 {$R *.DFM}
@@ -1115,7 +1117,8 @@ begin
                     mProbe.LadisProbe.PIDat,
                     mProbe.LadisProbe.PILfd,
                     mProbe.MonatJahr,
-                    false // FProbenBegleitscheinScanModus
+                    false, // Neuanlage
+                    false // aProbenBegleitscheinScanned1
                     );
     end;//if
 
@@ -3249,7 +3252,7 @@ begin
       exit;
     end;
   end;
-  
+
   //XF 07.04.2015 Ende
   Menu.Items.Enabled:=false;
   ProgrammiererHilfsroutinen1.Visible:= CheckZugriff(199);   //MD 27.09.2011
@@ -5682,7 +5685,7 @@ procedure UebernehmenHilf(Nr:integer; vz,fn,Name:string);
 var i,j,sn : integer;
     st : ansistring;
     Stl : TStringlist;
-    fs : TFilestream;                      
+    fs : TFilestream;
     Satz : ZusatzTextType;
 begin
   Stl:=TStringlist.Create;
@@ -8304,6 +8307,12 @@ begin
   WinExec(PAnsiChar('InterUp.exe /SAVE /U='+lw+' '+st),0);  //##
 end;
 
+procedure TMain.DBKundeninitialsieren1Click(Sender: TObject);
+begin
+TParameterData.StaticInitFixPara;
+//  TKundeManager.StaticInitXML(CurrentConString);
+end;
+
 procedure TMain.AnalysenauswertungbermehrereJahre2Click(Sender: TObject);
 var Prg : TAuswertFrage;
 begin
@@ -9867,7 +9876,7 @@ var Prg : TDruckFrage;
       VonJahr:=Vali(Copy(DatumStri(VonPi),7,4));
       BisJahr:=Vali(Copy(DatumStri(BisPi),7,4));
       if VonJahr<2000 then VonJahr:=2000;
-      if BisJahr>2050 then BisJahr:=2050;    
+      if BisJahr>2050 then BisJahr:=2050;
 
       VonMon:=GetMjAusDat(VonPi);
       BisMon:=GetMjAusDat(BisPi);
@@ -20176,6 +20185,7 @@ finalization
   CoUnInitialize();
 
 end.
+
 
 
 

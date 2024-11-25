@@ -16,6 +16,7 @@
   ShowHint = True
   OnActivate = Prov
   OnClose = JobAustragen
+  OnCloseQuery = FormCloseQuery
   OnCreate = JobEintragen
   OnDestroy = FormDestroy
   OnDeactivate = FormDeactivate
@@ -53,7 +54,7 @@
   end
   object Label3: TLabel
     Left = 8
-    Top = 79
+    Top = 82
     Width = 107
     Height = 13
     Caption = 'Probenbezeichnung 1:'
@@ -1106,16 +1107,16 @@
     OnKeyDown = MerkeKeyDown
   end
   object cbOnHold: TCheckBox
-    Left = 617
-    Top = 29
+    Left = 654
+    Top = 27
     Width = 164
     Height = 17
     Caption = 'Probe wartet auf Informationen'
     TabOrder = 19
   end
   object cbNachmuster: TCheckBox
-    Left = 617
-    Top = 52
+    Left = 654
+    Top = 43
     Width = 134
     Height = 17
     Caption = 'Nachmuster angefordert'
@@ -1171,7 +1172,7 @@
     TabOrder = 25
     OnClick = btnCSMClick
   end
-  object Button1: TButton
+  object btnSave: TButton
     Left = 1153
     Top = 553
     Width = 75
@@ -1278,6 +1279,82 @@
     Height = 21
     TabOrder = 31
     OnExit = cmbBarCodeExit
+  end
+  object grpHoneytrace: TJvGroupBox
+    Left = 654
+    Top = 63
+    Width = 251
+    Height = 95
+    Caption = 'Honeytrace'
+    TabOrder = 32
+    object pnHoneytrace: TJvPanel
+      Left = 2
+      Top = 15
+      Width = 247
+      Height = 78
+      Align = alClient
+      BevelOuter = bvNone
+      TabOrder = 0
+      ExplicitLeft = 1
+      ExplicitTop = -2
+      ExplicitWidth = 341
+      ExplicitHeight = 84
+      object Label22: TLabel
+        Left = 13
+        Top = 32
+        Width = 100
+        Height = 13
+        Caption = 'Honeytrace Batch-ID'
+      end
+      object lblHoneytraceModus: TLabel
+        Left = 55
+        Top = 9
+        Width = 58
+        Height = 13
+        Caption = 'Honeytrace '
+      end
+      object btnKeinerHoneytrace: TJvSpeedButton
+        Left = 131
+        Top = 49
+        Width = 99
+        Height = 25
+        Caption = 'Keiner Honeytrace'
+        OnClick = btnKeinerHoneytraceClick
+      end
+      object btnAllHoneytrace: TJvSpeedButton
+        Left = 32
+        Top = 49
+        Width = 99
+        Height = 25
+        Caption = 'Alle Honeytrace'
+        OnClick = btnAllHoneytraceClick
+      end
+      object cmbHoneytraceModus: TJvDBComboBox
+        Left = 116
+        Top = 3
+        Width = 121
+        Height = 21
+        DataField = 'HoneytraceModus'
+        DataSource = srcProbeEx
+        TabOrder = 0
+        ListSettings.OutfilteredValueFont.Charset = DEFAULT_CHARSET
+        ListSettings.OutfilteredValueFont.Color = clRed
+        ListSettings.OutfilteredValueFont.Height = -11
+        ListSettings.OutfilteredValueFont.Name = 'Tahoma'
+        ListSettings.OutfilteredValueFont.Style = []
+        OnCloseUp = cmbHoneytraceModusCloseUp
+      end
+      object JvEdit1: TJvEdit
+        Left = 116
+        Top = 26
+        Width = 121
+        Height = 21
+        TabOrder = 1
+        OnEnter = JvEdit1Enter
+        DataConnector.DataSource = srcProbeEx
+        DataConnector.DataField = 'HoneytraceBatch'
+      end
+    end
   end
   object ErgebnisPopup: TPopupMenu
     OnPopup = ErgebnisPopupPopup
@@ -1568,14 +1645,15 @@
     Top = 336
   end
   object popHoneytrace: TPopupMenu
+    OnPopup = popHoneytracePopup
     Left = 480
     Top = 552
     object HoneytraceDatenerzeugen1: TMenuItem
-      Caption = 'Honeytrace-Daten erzeugen '
+      Caption = 'Honeytrace '
       OnClick = HoneytraceDatenerzeugen1Click
     end
     object KeineHoneytraceDatenerzeugen1: TMenuItem
-      Caption = 'Keine Honeytrace-Daten erzeugen '
+      Caption = 'Kein Honeytrace'
       OnClick = KeineHoneytraceDatenerzeugen1Click
     end
   end
@@ -1618,5 +1696,9 @@
       Caption = 'Setze Text aus "Hinweis auf dem Pr'#252'fauftrag:"'
       OnClick = SetzeTextaus1Click
     end
+  end
+  object srcProbeEx: TJvDataSource
+    Left = 784
+    Top = 232
   end
 end

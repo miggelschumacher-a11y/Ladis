@@ -374,6 +374,7 @@ object ProbeAuswahl: TProbeAuswahl
     end
     object Pruefauftragdrucken1: TMenuItem
       Caption = 'Pr'#252'fauftr'#228'ge drucken'
+      Visible = False
       object Pruefauftraege1: TMenuItem
         Caption = 'Pr'#252'fauftr'#228'ge drucken'
         OnClick = Pruefauftragdrucken1Click

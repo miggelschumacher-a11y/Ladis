@@ -3,7 +3,7 @@ unit uBasisThreads;
 interface
 
 uses
-  SysUtils, Windows, Messages, Classes, Graphics, Controls, Forms, Dialogs;
+  SysUtils, Windows, Messages, Classes;
 
 type
   TThreadStatus = ( thrAngehalten, thrLaeuft );

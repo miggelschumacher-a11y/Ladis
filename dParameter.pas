@@ -1,41 +1,69 @@
-unit dParameter;
+﻿unit dParameter;
 
 interface
 
 uses
-  System.SysUtils, System.Classes, Data.DB, Datasnap.DBClient, Typen, dHeristo;
+  System.SysUtils, System.Classes, Data.DB, Datasnap.DBClient, Typen, dHeristo, Data.Win.ADODB;
 
 type
   TParameterData = class(TDataModule)
     cdsParaMst: TClientDataSet;
     cdsParaDtl: TClientDataSet;
     srcMst: TDataSource;
+    Conn: TADOConnection;
+    qrFixParaEx: TADOQuery;
+    prcIU_FixparaEx: TADOStoredProc;
     procedure DataModuleCreate(Sender: TObject);
     procedure DataModuleDestroy(Sender: TObject);
     procedure cdsParaDtlAfterOpen(DataSet: TDataSet);
     procedure cdsParaMstAfterOpen(DataSet: TDataSet);
+    procedure ConnBeforeConnect(Sender: TObject);
+    procedure qrFixParaExNewRecord(DataSet: TDataSet);
   private
     type
-      TParaDtl = class
+      TParaDtl = class(TObject)
       public
-        fAnalyseName : string;
-        fAnalyseNr,
-        fListenNr,
-        fListenSatzNr : Integer;
-        fKategorie : string;
+        fAnalyseName: string;
+        fAnalyseNr: Integer;
+        fListenNr: Integer;
+        fListenSatzNr: Integer;
+        fKategorie: string;
       end;
+
   private
-    { Private-Deklarationen }
-    fArbeitsListe : TStringlist;
-    fHeristoData : THeristoData;
+    fArbeitsListe: TStringlist;
+    fHeristoData: THeristoData;
+    fFixParaExWhereSql: TStringList;
     procedure NeuerListensatz(const aParaName, aParaNameEN,aAnalyseName : string;aAnalyseNr,aListenNr,aListenSatzNr : Integer; aKategorie : THeristoParaKetegorie);
     procedure ClearArbeitsliste;
+    function MakeFixParaExSql: string;
+    {{
+    Die Daten kommen aus der SQL-DB
+    }
+    function LadeFixParaEX(aID, aNummer, aListenNr: Integer): Boolean; overload;
+    procedure PrepFixparaWhereListenNr;
+    procedure PrepFixparaWhereNummer;
   public
-    { Public-Deklarationen }
-    procedure LadeParameter();
-    procedure LadeAnalysenParameter();
-    procedure LadeFixParameter();
-    procedure LadeVariableParameter();
+    procedure LadeParameter;
+    procedure LadeAnalysenParameter;
+    procedure LadeFixParameter;
+    procedure LadeVariableParameter;
+    {{
+    Lädt den Datensatz mit der Nummer aus der SQL-DB
+    }
+    function LadeFixParaEx: Boolean; overload;
+    {{
+    Lädt alle Daten einer Listen-Nr aus der SQL-DB.
+    }
+    function LadeFixParaEx(aListenNr: Integer): Boolean; overload;
+    {{
+    Lädt alle Daten aus der SQL-DB.
+    }
+    function LadeFixParaEx(aListenNr, aNummer: Integer): Boolean; overload;
+    function IU_FixParaEx(aListenNr, aNummer: Integer; const aInterneBezeichnung, aAngelegtVon: string; aAngelegtAm: TDateTime; aID: Integer = 0): Integer;
+    class function StaticFormatInterneBezeichnung(const aInterneBezeichnung: string): string; static;
+    procedure InitFixPara;
+    class procedure StaticInitFixPara; static;
   end;
 
 
@@ -46,14 +74,17 @@ implementation
 {$R *.dfm}
 
 uses
-  Calls, Sonstig, TypInfo, InfoText, NetzIO, Forms;
+  Calls, Sonstig, TypInfo, InfoText, NetzIO, Forms, dDB, uException,
+  Variants, uFixPara;
 
+{
+************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************ TParameterData ************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
+}
 procedure TParameterData.cdsParaDtlAfterOpen(DataSet: TDataSet);
 begin
   DataSet.FieldByName('AnalyseName').DisplayLabel := 'Analysen oder Listen-Name';
   Dataset.FieldByName('Kategorie').Visible := false;
 end;
-
 
 procedure TParameterData.cdsParaMstAfterOpen(DataSet: TDataSet);
 begin
@@ -82,8 +113,14 @@ begin
   fArbeitsListe.Clear;
 end;
 
+procedure TParameterData.ConnBeforeConnect(Sender: TObject);
+begin
+  Conn.ConnectionString := DataDB.MainCon.ConnectionString;
+end;
+
 procedure TParameterData.DataModuleCreate(Sender: TObject);
 begin
+  fFixParaExWhereSql:= TStringList.Create;
   fArbeitsListe := TStringlist.Create;
   fHeristoData := THeristoData.Create(self);
 
@@ -117,6 +154,64 @@ procedure TParameterData.DataModuleDestroy(Sender: TObject);
 begin
   ClearArbeitsliste;
   fArbeitsListe.Free;
+  fFixParaExWhereSql.Free;
+end;
+
+procedure TParameterData.InitFixPara;
+var
+  mFileStream: TFileStream;
+  mLadisParaFix: ParaFixType;
+  mListenNr,
+  mSatzNr,
+  mRecordCount: integer;
+begin
+  for mListenNr := 1 to 99
+  do begin
+    LadeFixParaEx(mListenNr);
+    mFileStream := TFixPara.StaticOpenListFile(mListenNr);
+    try
+      if not Assigned(mFileStream)
+      then exit;
+
+      mRecordcount := mFileStream.Size div SizeOf(ParaFixType);
+      for mSatzNr := 1 to mRecordCount
+      do begin
+        FillChar(mLadisParaFix, SizeOf(mLadisParaFix), 0);
+        Calls.LoadParaFix(mSatzNr, mLadisParaFix, mFileStream);
+
+        if (mLadisParaFix.Nummer <= 0)
+        then Continue;
+
+        if qrFixParaEx.Locate('ListenNr;Nummer',VarArrayOf([mListenNr,mLadisParaFix.Nummer]), [])
+        then qrFixParaEx.Edit
+        else qrFixParaEx.Insert;
+
+        qrFixParaEx['ListenNr'] := mListenNr;
+        qrFixParaEx['Nummer'] := mLadisParaFix.Nummer;
+        qrFixParaEx['InterneBezeichnung'] := Strip(mLadisParaFix.TextD);
+        qrFixParaEx.Post;
+      end;//for
+    finally
+      FreeAndNil(mFileStream);
+    end;
+  end;//for
+end;
+
+function TParameterData.IU_FixParaEx(aListenNr, aNummer: Integer; const aInterneBezeichnung, aAngelegtVon: string; aAngelegtAm: TDateTime; aID: Integer = 0): Integer;
+begin
+ try
+  prcIU_FixparaEx.Parameters.Refresh;
+  prcIU_FixparaEx.Parameters.ParamByName('@ID').Value := aID;
+  prcIU_FixparaEx.Parameters.ParamByName('@ListenNr').Value := aListenNr;
+  prcIU_FixparaEx.Parameters.ParamByName('@Nummer').Value := aNummer;
+  prcIU_FixparaEx.Parameters.ParamByName('@AngelegtVon').Value := aAngelegtVon;
+  prcIU_FixparaEx.Parameters.ParamByName('@AngelegtAm').Value := aAngelegtAm;
+  prcIU_FixparaEx.Parameters.ParamByName('@InterneBezeichnung').Value := aInterneBezeichnung;;
+  prcIU_FixparaEx.ExecProc;
+ except
+   on E: Exception
+   do raise ELadisException.Create('TParameterData.IU_FixParaEx'+#13#10+E.Message);
+ end;
 end;
 
 procedure TParameterData.LadeAnalysenParameter;
@@ -158,6 +253,75 @@ begin
   Application.ProcessMessages;
 end;
 
+{{
+Lädt den Datensatz mit der Nummer aus der SQL-DB
+}
+function TParameterData.LadeFixParaEx: Boolean;
+begin
+  result := LadeFixParaEx(0,// ID
+                          0, // Nummer
+                          0  //
+                         );
+end;
+
+{{
+Lädt alle Daten einer Listen-Nr aus der SQL-DB.
+}
+function TParameterData.LadeFixParaEx(aListenNr: Integer): Boolean;
+begin
+  fFixParaExWhereSql.Clear;
+  PrepFixparaWhereListenNr();
+  result := LadeFixParaEx(0, // ID
+                          0, // Nummer,
+                          aListenNr
+                         );
+end;
+
+{{
+Lädt alle Daten aus der SQL-DB.
+}
+function TParameterData.LadeFixParaEx(aListenNr, aNummer: Integer): Boolean;
+begin
+  fFixParaExWhereSql.Clear;
+  PrepFixparaWhereListenNr();
+  PrepFixparaWhereNummer();
+  result := LadeFixParaEx(0, // ID
+                          aNummer,
+                          aListenNr
+                         );
+end;
+
+{{
+Die Daten kommen aus der SQL-DB
+}
+function TParameterData.LadeFixParaEX(aID, aNummer, aListenNr: Integer): Boolean;
+var
+  mPara : TParameter;
+begin
+  qrFixParaEx.Sql.Text := MakeFixParaExSql();
+  qrFixParaEx.Sql.AddStrings(fFixParaExWhereSql);
+
+  mPara := qrFixParaEx.Parameters.FindParam('ListenNr');
+  if (mPara <> nil)
+  then begin
+    mPara.Direction := TParameterDirection.pdInput;
+    mPara.DataType := TFieldType.ftInteger;
+    mPara.Value := aListenNr;
+  end;
+
+
+  mPara := qrFixParaEx.Parameters.FindParam('Nummer');
+  if (mPara <> nil)
+  then begin
+    mPara.Direction := TParameterDirection.pdInput;
+    mPara.DataType := TFieldType.ftInteger;
+    mPara.Value := aNummer;
+  end;
+
+//  LadisSaveToFile(mQuery.Sql.Text);
+  qrFixParaEx.Open;
+  result := not qrFixParaEx.IsEmpty;
+end;
 
 procedure TParameterData.LadeFixParameter;
 var
@@ -286,9 +450,28 @@ begin
   Application.ProcessMessages;
 end;
 
+function TParameterData.MakeFixParaExSql: string;
+var
+  mSql: TStringList;
+begin
+  mSql := TStringList.Create();
+  try
+    mSql.Add('SELECT');
+    mSql.Add(' P.ID');
+    mSql.Add(',P.Nummer');
+    mSql.Add(',P.InterneBezeichnung');
+    mSql.Add(',P.ListenNr');
+    mSql.Add(',P.AngelegtVon');
+    mSql.Add(',P.AngelegtAm');
+    mSql.Add('FROM FixParaEx P');
+    mSql.Add('where 1=1');
+    result := mSql.Text;
+  finally
+    mSql.Free;
+  end;
+end;
 
-procedure TParameterData.NeuerListensatz(const aParaName, aParaNameEN, aAnalyseName: string;
-  aAnalyseNr, aListenNr, aListenSatzNr: Integer; aKategorie : THeristoParaKetegorie);
+procedure TParameterData.NeuerListensatz(const aParaName, aParaNameEN,aAnalyseName : string;aAnalyseNr,aListenNr,aListenSatzNr : Integer; aKategorie : THeristoParaKetegorie);
 var
   i : integer;
   mParaDB,
@@ -309,7 +492,7 @@ begin
       // mParaDtlListe erzeugen.
       // Speicher-Freigabe erfolgt bei Freigabe von mParaDtlListe.
       mParaDtlListe := TStringlist.Create;
-      // mParaDtlListe an fArbeitsListe anh�ngen.
+      // mParaDtlListe an fArbeitsListe anhängen.
       fArbeitsListe.AddObject(s2, mParaDtlListe);
       cdsParaMst.Insert;
       mParaDB.Values['ParaName'] := s1;
@@ -329,12 +512,65 @@ begin
     mParaDtl.fListenNr := aListenNr;
     mParaDtl.fListenSatzNr := aListenSatzNr;
     mParaDtl.fKategorie := GetEnumName(TypeInfo(THeristoParaKetegorie), Ord(aKategorie));
-    // mParaDtl an mParaDtlListe anh�ngen.
+    // mParaDtl an mParaDtlListe anhängen.
     mParaDtlListe.AddObject(s1,mParaDtl);
   finally
     mParaDB.Free;
   end;
 end;
 
+procedure TParameterData.PrepFixparaWhereListenNr;
+begin
+  fFixParaExWhereSql.Add('and p.ListenNr = :ListenNr');
+end;
+
+procedure TParameterData.PrepFixparaWhereNummer;
+begin
+  fFixParaExWhereSql.Add('and p.Nummer = :Nummer');
+end;
+
+procedure TParameterData.qrFixParaExNewRecord(DataSet: TDataSet);
+begin
+  Dataset['AngelegtVon'] := Calls.ZugriffKomplettName;
+  Dataset['AngelegtAm'] := now;
+end;
+
+class function TParameterData.StaticFormatInterneBezeichnung(const aInterneBezeichnung: string): string;
+begin
+  result := Trim(aInterneBezeichnung);
+end;
+
+class procedure TParameterData.StaticInitFixPara;
+var
+  mParameterData: TParameterData;
+begin
+  mParameterData := TParameterData.Create(nil);
+  try
+    mParameterData.InitFixPara();
+  finally
+    mParameterData.Free;
+  end;
+end;
+
 
 end.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

@@ -205,7 +205,9 @@ begin
                     mProbe.LadisProbe.PIDat,
                     mProbe.LadisProbe.PILfd,
                     mProbe.MonatJahr,
-                    false);
+                    false, // Neuanlage
+                    false // aProbenBegleitscheinScanned1
+                    );
       mProbeEin.SelectAnalyseZeile(srcImport.DataSet.FieldByName('Ulfd').AsInteger);
     end;
 

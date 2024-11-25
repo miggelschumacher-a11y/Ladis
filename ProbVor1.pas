@@ -1127,7 +1127,13 @@ begin
           //trace('#14: vor run ProbeEinPrg');
           Application.CreateForm(TProbeEin,Prg);
           // Prg.MerkVereinbarungHwnd:=MerkVereinbarungHwnd;  // mitgeben, Fenster ist evtl. geöffnet
-          Prg.Run(NeuPnr,NeuDat,LfdNr,0,false);
+          Prg.Run(NeuPnr,
+                  NeuDat,
+                  LfdNr,
+                  0,
+                  true, // aNeuAnlage
+                  false // aProbenBegleitscheinScanned1
+                  )
         end;
   //trace('#15: gestartet');
     if prpUniLabModus then
@@ -1821,7 +1827,13 @@ begin
           begin
             //trace('#14: vor run ProbeEinPrg');
             Application.CreateForm(TProbeEin,Prg);
-            Prg.Run(NeuPnr,NeuDat,LfdNr,0,false);
+            Prg.Run(NeuPnr,
+                    NeuDat,
+                    LfdNr,
+                    0,
+                    true, // aNeuAnlage
+                    false // aProbenBegleitscheinScanned1
+                    );
           end;
     //trace('#15: gestartet');
       if prpUniLabModus then

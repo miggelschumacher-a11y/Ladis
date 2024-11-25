@@ -44,7 +44,7 @@ uses
   uUniLabCSV, ShellApi, uPDF, uPoaPara, dC13, JvExStdCtrls, JvEdit, uZusatzInfo,
   JvExButtons, JvBitBtn, Vcl.DBCtrls, JvMenus, JvCombobox,dNMR,uProbenAnalyse,
   System.Generics.Collections, System.Generics.Defaults, uMesswertExDB, dSyncDB,
-  uMesswertEx, Vcl.Mask, JvExMask, JvToolEdit, JvMaskEdit, JvCheckBox, uMessageReceiver, uBrukerProbenAnalyse;
+  uMesswertEx, Vcl.Mask, JvExMask, JvToolEdit, JvMaskEdit, JvCheckBox, uMessageReceiver, uBrukerProbenAnalyse, dParameter;
 
 type
   TPollenanalysePruefen = function (aPI: Int64; aVon, aBis: integer; aMitMeldungOk: Boolean; aMitMeldungKeinePOA: Boolean): Boolean of object;
@@ -252,6 +252,7 @@ type
       fWirkstoffFehlerFn: TWirkstoffFehlerFn;
       fMeldungFn: TMeldungFn;
       fProbenAnalysenListe: TProbenAnalysenListe;
+      fParameterData: TParameterData;
     procedure FuellUnterschriftCombo;
     procedure DoBefundMessageReceiverPrc(var aMsg: TMessage);
     procedure SetzeLadeLaborzeiten;
@@ -1956,6 +1957,7 @@ end;
 
 procedure TPruefEinzel.JobAustragen(Sender: TObject; var Action: TCloseAction);
 begin
+  fParameterData.Free;
   if fPruefSatzNr > 0 then
     NetUnlock(fPruef, fPruefSatzNr, NetJobNr);
 
@@ -1992,6 +1994,7 @@ begin
   // Wird in "DoOhneBefund" geändert
   fMeldungFn := ScreenMessage;
 
+  fParameterData:= TParameterData.Create(nil);
   fProbenAnalysenListe := TProbenAnalysenListe.Create;
   fKundeEx := TKundeEx.Create(Main.CurrentConString);
   fUniLabSql:= TdUniLabSql.Create(Application);
@@ -2701,9 +2704,14 @@ begin
           end;
 
           Calls.LoadParaFix(PSatz.Messwert[j].FixListItem, ParaFix, fsx);
-          st := Strip(ParaFix.TextD);
-          if PSatz.Messwert[j].FixListItem = 0 then
-            st := ''; // 17.06.2011
+//          st := Strip(ParaFix.TextD);
+          if (PSatz.Messwert[j].FixListItem = 0)
+          then st := '' // 17.06.2011
+          else begin
+            fParameterData.LadeFixParaEx(AnSatz.Teil[j].FixListeNr,ParaFix.Nummer);
+            st := fParameterData.qrFixParaEx.FieldByName('InterneBezeichnung').AsString;
+          end;
+
 
           if (ParaFix.Methode > 0) and (PSatz.BestGrenzen[j].Eingetragen <> 27)
           // oder anderes Kz verwenden
@@ -4484,10 +4492,6 @@ begin
 end;
 
 end.
-
-
-
-
 
 
 

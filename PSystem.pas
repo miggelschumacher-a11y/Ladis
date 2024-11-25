@@ -7,7 +7,7 @@ uses
   StdCtrls, Buttons, ComCtrls, ExtCtrls, Grids, Printers,
   Calls, Sonstig, NetzIO, Typen, uKonfig, Data.DB, JvDataSource, JvExButtons, JvBitBtn, JvExStdCtrls, JvEdit, JvDialogs, JvBaseDlg, JvSelectDirectory,
   uEMail, JvExExtCtrls, JvExtComponent, JvPanel, Vcl.DBGrids, JvExDBGrids,
-  JvDBGrid, JvDBUltimGrid, Vcl.DBCtrls, JvDBControls, PDFCreator_TLB, AcroPDFLib_TLB;
+  JvDBGrid, JvDBUltimGrid, Vcl.DBCtrls, JvDBControls, PDFCreator_TLB, AcroPDFLib_TLB, JvCombobox, JvDBCombobox;
 
 
 type
@@ -179,7 +179,7 @@ type
 
 implementation
 
-uses Funktion, Druck1, TextEin;
+uses Funktion, Druck1, TextEin, uHoneytraceManager;
 
 {$R *.DFM}
 procedure TSystemEinstellung.SetFeld(Sender : TWinControl;

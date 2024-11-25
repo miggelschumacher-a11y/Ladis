@@ -3,10 +3,11 @@ unit dDB;
 interface
 
 uses
-  System.SysUtils, System.Classes, Data.DB, Data.Win.ADODB;
+  System.SysUtils, System.Classes, Data.DB, Data.Win.ADODB,variants, IdSimpleServer, IdBaseComponent, IdComponent, IdTCPConnection, IdTCPClient;
 
 type
   TAfterLoad = reference to procedure(aDataset: TDataset);
+  TAddSqlToWhereCondFn = reference to procedure(const aPara : string);
 
   TDataDB = class(TDataModule)
     MainCon: TADOConnection;
@@ -15,6 +16,8 @@ type
     VersandCon: TADOConnection;
     AnalyseCon: TADOConnection;
     EmailCon: TADOConnection;
+    IdTCPClient1: TIdTCPClient;
+    IdSimpleServer1: TIdSimpleServer;
     procedure MainConBeforeConnect(Sender: TObject);
   public
     class procedure StaticSetStringProcPara(aPara: TParameter; const aText: string); static;
@@ -32,7 +35,7 @@ implementation
 uses Math, Funktion;
 
 {
-***************************************************************************************************************************************************************************************************************************************************** TDataDB ******************************************************************************************************************************************************************************************************************************************************
+*************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TDataDB ****************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
 procedure TDataDB.MainConBeforeConnect(Sender: TObject);
 begin
@@ -50,5 +53,13 @@ begin
   else aPara.value := Copy(aText,1,Math.Min(Length(aText),aPara.Size));
 end;
 
+
 end.
+
+
+
+
+
+
+
 

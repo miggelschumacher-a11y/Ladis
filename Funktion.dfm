@@ -528,6 +528,7 @@ object Main: TMain
       end
       object BelegeinsArchivdrucken1: TMenuItem
         Caption = '&Belege ins Archiv drucken'
+        Visible = False
         OnClick = BelegeinsArchivdrucken1Click
       end
       object KonsistenzprfungderProbendatei1: TMenuItem
@@ -676,6 +677,11 @@ object Main: TMain
         object PIpruefen: TMenuItem
           Caption = 'PI-Info '
           OnClick = PIpruefenClick
+        end
+        object DBKundeninitialsieren1: TMenuItem
+          Caption = 'DB-Kunden initialsieren'
+          Visible = False
+          OnClick = DBKundeninitialsieren1Click
         end
       end
       object PIInAusLabImport1: TMenuItem

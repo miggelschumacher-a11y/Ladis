@@ -34,6 +34,7 @@ type
   private
       fFehlerListe: TStringList;
       fExportKategorie: TExportKategorie;
+      fMsgWin: THandle;
     function GetFehlerListe: TStringList; stdcall;
   protected
       fDateiname: string;
@@ -68,13 +69,14 @@ type
     procedure DoExport(aExportParameterList: TExportParameterList; const aDateiname: string = ''); virtual;
     procedure CloseFile; virtual; abstract;
     procedure DoFehler; virtual;
-    class procedure StaticDoExport(aExportParameterList: TExportParameterList; aExportKategorie: TExportKategorie; const aDateiname: string = ''); virtual; abstract;
+    class procedure StaticDoExport(aExportParameterList: TExportParameterList; aExportKategorie: TExportKategorie; aMsgWin: THandle; const aDateiname: string = ''); virtual; abstract;
     class function GetFileExtension: string; static;
     function GetExportKategorie: TExportKategorie; stdcall;
     procedure SetExportKategorie(Value: TExportKategorie); stdcall;
     property FehlerListe: TStringList read GetFehlerListe;
     class property FileExtension: string read GetFileExtension;
     property ExportKategorie: TExportKategorie read GetExportKategorie write SetExportKategorie;
+    property MsgWin: THandle read fMsgWin write fMsgWin;
   end;
 
   TExportPB = class(TExportDatei)
@@ -91,10 +93,10 @@ type
 implementation
 
 uses
-  Math, Calls, uPB_XML, System.IOUtils;
+  Math, Calls, uPB_XML, System.IOUtils, uProbenAnalyse;
 
 {
-*************************************************************************************************************************************************************************************************************************************************** TExportDatei ***************************************************************************************************************************************************************************************************************************************************
+************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************* TExportDatei *************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
 constructor TExportDatei.Create;
 begin
@@ -165,7 +167,7 @@ begin
 end;
 
 {
-**************************************************************************************************************************************************************************************************************************************************** TExportPB *****************************************************************************************************************************************************************************************************************************************************
+************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** TExportPB ***************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
 {{
 Erstellt aus der PI den Dateinamen.
@@ -173,33 +175,43 @@ Erstellt aus der PI den Dateinamen.
 function TExportPB.MakeFilename(const aDateiname: string): string;
 var
   mKundeVerzeichnis: string;
+  I: Integer;
 begin
   fDateiname := Trim(aDateiname);
   mKundeVerzeichnis := IncludeTrailingPathDelimiter(TPI_XML_Data.StaticKundeXmlOrdner(fKundeNr));
 
-  if not ForceDirectories(mKundeVerzeichnis)
-  then begin
-    FehlerListe.Add('Fehler in TExportPB.MakeFilename');
-    FehlerListe.Add(Format('Konnte Verzeichnis "%s" nicht erstellen!',[mKundeVerzeichnis]));
-    Abort;
-  end;
+  i := 0;
+  repeat
+    if not ForceDirectories(mKundeVerzeichnis)
+    then begin
+      FehlerListe.Add('Fehler in TExportPB.MakeFilename');
+      FehlerListe.Add(Format('Konnte Verzeichnis "%s" nicht erstellen!',[mKundeVerzeichnis]));
+      Abort;
+    end;//if
+
+    Inc(i);
+    if(i > 1)
+    then break;
+
+    mKundeVerzeichnis := mKundeVerzeichnis + 'Honeytrace\';
+  until false;
 
   if (Trim(fDateiname) =  '')
   then begin
     if(ExportKategorie = TExportKategorie.EineDateiProPB)
-    then fDateiname := Format(mKundeVerzeichnis + 'K%d_PI%s_PB%s.' + FileExtension,
-                                 [fExportParameterList.First.KundeNr,
-                                  IntToStr(fExportParameterList.First.PI),
-                                  IntToStr(fExportParameterList.First.PB)])
-    else fDateiname := Format(mKundeVerzeichnis + 'K%d_PI%s.' + FileExtension,
-                                 [fExportParameterList.First.KundeNr,
-                                  IntToStr(fExportParameterList.First.PI)]);
+    then fDateiname := TProbenAnalyse.StaticMakeFilenamePB(fExportParameterList.First.KundeNr,
+                                                           fExportParameterList.First.PI,
+                                                           IntToStr(fExportParameterList.First.PB),
+                                                           FileExtension)
+    else fDateiname := TProbenAnalyse.StaticMakeFilenamePB(fExportParameterList.First.KundeNr,
+                                                           fExportParameterList.First.PI,
+                                                           FileExtension);
+    fDateiname := mKundeVerzeichnis + fDateiname;
   end
   else begin
     fDateiname := TPath.GetFileNameWithoutExtension(fDateiname);
     fDateiname := Format(mKundeVerzeichnis + '%s.' + FileExtension,[fDateiname]);
   end;//if
-
   result := fDateiname;
 end;
 

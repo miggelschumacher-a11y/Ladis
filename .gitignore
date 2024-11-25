@@ -93,6 +93,7 @@ Ladis.*
 trace*
 *.gruen
 *.lnk
+Tilkal/
 NetSub/
 Windiff/
 XMLS/
@@ -299,5 +300,9 @@ Packages/Visio/VisioPackage.dproj
 Packages/Visio/VisioPackage.dpk
 FAKTU.VES-org
 PDF_Base64.text
-PDF_Base64_1.text
 IdLogFile.text
+PDF_Base64_1.text
+Tilkal/Tilkal API for json files and json content.htm
+Tilkal/Tilkal API for json files and json content-Dateien/filelist.xml
+Tilkal/Tilkal API for json files and json content-Dateien/colorschememapping.xml
+Tilkal/Tilkal API for json files and json content-Dateien/themedata.thmx

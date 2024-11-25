@@ -50,6 +50,7 @@ begin
   fSelectSql.Add(',EmailTemplateFileEN');
   fSelectSql.Add(',ArchivOrdnerIntervall');
   fSelectSql.Add(',BrukerOrdner');
+  fSelectSql.Add(',Honeytrace');
   fSelectSql.Add('FROM Konfig');
   fSelectSql.Add('where 1=1');
 

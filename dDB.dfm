@@ -1,7 +1,7 @@
 object DataDB: TDataDB
   OldCreateOrder = False
-  Height = 373
-  Width = 438
+  Height = 378
+  Width = 454
   object MainCon: TADOConnection
     ConnectionString = 
       'Provider=SQLOLEDB.1;Integrated Security=SSPI;Persist Security In' +
@@ -84,5 +84,21 @@ object DataDB: TDataDB
     BeforeConnect = MainConBeforeConnect
     Left = 176
     Top = 168
+  end
+  object IdTCPClient1: TIdTCPClient
+    ConnectTimeout = 0
+    IPVersion = Id_IPv4
+    Port = 0
+    ReadTimeout = -1
+    Left = 312
+    Top = 128
+  end
+  object IdSimpleServer1: TIdSimpleServer
+    BoundPort = 0
+    BoundPortMin = 0
+    BoundPortMax = 0
+    IPVersion = Id_IPv4
+    Left = 312
+    Top = 200
   end
 end

@@ -128,7 +128,6 @@ type
     srcGridVorblatt: TJvDataSource;
     JvDBCheckBox2: TJvDBCheckBox;
     JvDBCheckBox3: TJvDBCheckBox;
-    JvDBCheckBox4: TJvDBCheckBox;
     procedure Load(Nr:integer);
     procedure Save(Nr:integer);
     procedure Decode(var Data:AnalyseType);

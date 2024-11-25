@@ -807,6 +807,7 @@ object PbVersandForm: TPbVersandForm
             Width = 471
             Height = 97
             Align = alTop
+            BorderStyle = bsNone
             DataField = 'Bemerkung'
             DataSource = srcVersandDtl
             ReadOnly = True
@@ -839,6 +840,7 @@ object PbVersandForm: TPbVersandForm
               Width = 471
               Height = 85
               Align = alClient
+              BorderStyle = bsNone
               DataField = 'BemerkungPbWesen'
               DataSource = srcVersandDtl
               ReadOnly = True
@@ -868,6 +870,7 @@ object PbVersandForm: TPbVersandForm
               Width = 477
               Height = 102
               Align = alClient
+              BorderStyle = bsNone
               DataField = 'AlleNotizen'
               DataSource = srcVersandMst
               ReadOnly = True
@@ -901,6 +904,7 @@ object PbVersandForm: TPbVersandForm
             Width = 471
             Height = 97
             Align = alTop
+            BorderStyle = bsNone
             DataField = 'Vereinbarungen'
             DataSource = srcVersandMst
             ReadOnly = True

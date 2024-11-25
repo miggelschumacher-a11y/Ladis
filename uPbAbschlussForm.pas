@@ -47,11 +47,6 @@ begin
   fVersandManager:= aVersandManager;
 end;
 
-procedure TPbAbschlussForm.onProbenAnalyseAbschluss(var Msg: TMessage);
-begin
-  LadisMessage(PChar(Msg.WParam));
-end;
-
 procedure TPbAbschlussForm.btnAbschlussClick(Sender: TObject);
 begin
   Enabled := false;
@@ -63,6 +58,11 @@ begin
   finally
     Enabled := true;
   end;
+end;
+
+procedure TPbAbschlussForm.onProbenAnalyseAbschluss(var Msg : TMessage);
+begin
+  LadisMessage(PChar(Msg.WParam));
 end;
 
 class procedure TPbAbschlussForm.StaticShow(aOwner: TComponent; aVersandManager: TPbVersandManager; aStatus: TPbVersandStatus);
@@ -256,11 +256,3 @@ end;
 {$R *.dfm}
 
 end.
-
-
-
-
-
-
-
-

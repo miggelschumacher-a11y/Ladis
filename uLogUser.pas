@@ -62,7 +62,7 @@ type
 implementation
 
 uses
-  Funktion, Calls, Dialogs, NetzIO, dDB;
+  Funktion,Calls, Dialogs, NetzIO, dDB;
 
 {%CLASSGROUP 'System.Classes.TPersistent'}
 
@@ -330,5 +330,3 @@ end;
 
 
 end.
-
-

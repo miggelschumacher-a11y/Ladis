@@ -309,12 +309,8 @@ uses
   uFaktuTypeDB in 'uFaktuTypeDB.pas' {FaktuTypeData: TDataModule},
   uProbeManager in 'uProbeManager.pas',
   uHoneytraceManager in 'uHoneytraceManager.pas',
-  dVorblatt in 'dVorblatt.pas' {VorblattDB: TDataModule},
-  dVisio in 'dVisio.pas' {VisioDB: TDataModule},
-  uVisioManager in 'uVisioManager.pas',
-  uVisio in 'uVisio.pas',
-  dProbe in 'dProbe.pas' {ProbeData: TDataModule},
-  uKundeManager in 'uKundeManager.pas';
+  dVorblatt in 'dVorblatt.pas',
+  dPDF in 'dPDF.pas';
 
 {$R *.RES}
 
