@@ -57,7 +57,8 @@
     "kind": "Event",
     "outputQuantityList": [
       {
-        "epcClass": "urn:tilkal:platform:id:lgtin:class:no.###BATCH-NUMBER###",
+		"gtin": ###GTIN###,  
+        "epcClass": "urn:tilkal:platform:id:lgtin:class:no.###BATCH-NUMBER###"
       }
     ]
   }
