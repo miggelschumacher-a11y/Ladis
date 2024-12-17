@@ -253,7 +253,7 @@ begin
                               now,
                               fParameterData.qrFixParaEx.FieldByName('ID').AsInteger,
                               );
-
+  fParameterData.LadeFixParaEx(ListNr,Data.Nummer);
 end;
 
 procedure TParaFixEingabe.Abbruch(Sender: TObject);

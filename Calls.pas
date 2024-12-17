@@ -432,7 +432,8 @@ uses LZExpand, dPerformanceInfo,Variants,
   Funktion, MVz, Film, InfoText, Combo, LegFrage, SelEin, System.IOUtils,
   uDocuware, uDocuwarePruefauftrag, uDocuwarePara, uDocuwareTyp, uPrognose, uVorblattManager,
   ActiveX, ShlObj, uReorgLog, Winsock, uProbeDruckPBG, uAnalyseDB, uDatei, dVorblatt,
-  uErgebnisEx, uAnalyse, uAnalysenManager, JclStrings, dSyncDB, uException, dDB, uConvertDatum, uGLimsKunde;
+  uErgebnisEx, uAnalyse, uAnalysenManager, JclStrings, dSyncDB, uException, dDB, uConvertDatum,
+  uGLimsKunde;
 
 Procedure ReadFileMibiTxt; //KAF 11.06.2015 Read data from FIXPRM_MIBI.TXT and save them to array.
 var
@@ -4491,111 +4492,122 @@ var i,j,k,h,z,m,zz : integer;
     ParaFix : ParaFixType;
     fs : TFilestream;
     Stl : TStringlist;
+    mParameterData: TParameterData;
 begin
-  Application.CreateForm(TSelEingabe,SelEin);
-  //SelEin.Add(true,'test');
-  OpenParaFix(WerteDatei,fs);
-  LoadParaFix(0,ParaFix,fs);
-  st:=Strip(ParaFix.TextD);
-  zz:=0;
-  for i:=1 to MaxPruefItems do
-    if AnSatz.Teil[i].FixListeNr=WerteDatei then zz:=zz+1;
-  SelEin.InfoLabel.Caption:=gx('887:Markieren Sie in dieser Tabelle die Auswahl ')+st+gx('888: (max.')+Stri(zz)+').';
-  SelEin.Caption:='Auswahl für '+Stri(AnSatz.Nummer)+' '+Strip(AnSatz.Oberbegriff);                 //XF 25.10.2016
-  Stl:=TStringlist.Create;
-  for j:=1 to (fs.Size div Sizeof(ParaFix))-1 do
-    begin
-      fs.Position:=j*Sizeof(ParaFix);
-      fs.Read(ParaFix,Sizeof(ParaFix));
-      h:=ParaFix.Nummer;
-      if h>0
-        then Stl.Add(Lefts(ParaFix.TextD,10)+lefts(ParaFix.Vorgaben.Einheit,10)+Stri(j));  // Name + Position      //MD 19.02.2013
-    end;
-  Stl.Sort; // nach Name sortieren, evtl. steuerbar über irgendein Kennzeichen, ob num/alpha sortierte Liste
-  for k:=0 to Stl.Count-1 do
-    begin
-      j:=Vali(Copy(Stl[k],21,6));     // Position lesen  //MD 19.02.2013
-      fs.Position:=j*Sizeof(ParaFix);
-      fs.Read(ParaFix,Sizeof(ParaFix));
-      h:=ParaFix.Nummer;
-      if h>0
-        then
-          begin
-            b:=false;
-            for i:=1 to MaxPruefItems do
-              if (AnSatz.Teil[i].FixListeNr=WerteDatei) and   // nur zu prüfende Felder nachsehen
-                 (PSatz.Messwert[i].FixListItem=h)            // dieser Wert ist bereits eingetragen
-                then b:=true;
-            st:=GetStringAbschnitt(Strip(ParaFix.TextD),0);
-            //
-            //st:=Stri(ParaFix.Nummer)+' '+Strip(st)+'    '+ParaFix.Vorgaben.Einheit;     //MD 19.02.2013
-            st:=Stri(ParaFix.Nummer)+' '+Strip(st);
-            st:=Strip(st)+'    '+ParaFix.Vorgaben.Einheit;
-            if (ParaFix.Vorgaben.MaxWertNb > 0.0) then
-            begin
-              st:=Strip(st)+'   / n.b. '+Strr(ParaFix.Vorgaben.MaxWertNb);
-            end;
-            //
-            if b or (ParaFix.deaktiviert=0)then  // deaktivierte nur zeigen, wenn bereits ausgewählt
-            begin
-              SelEin.Add(b,st);
-              if(WerteDatei in [14,16])and Assigned(aSatzInit) then
-              begin
-                if aSatzInit.IndexOf(IntToStr(ParaFix.Nummer)) > -1 then
-                  SelEin.CheckBox.Checked[SelEin.CheckBox.Items.Count-1] := true;
-              end;
-            end;
-          end;
-    end;
-
-  // MS 14.02.2018
-  // Bei CSM-Import werden die Parameter vorbelegt und direkt übernommen.
-  // Daher ist ein Formular nicht nötig und die Übernahme kann sofort erfolgen.
-  if aDirektUebernahme then
-    SelEin.OkButton.Click
-  else
-    SelEin.ShowModal;
-
-  if SelEin.Ergebnis=1
-    then
+  mParameterData:= TParameterData.Create(nil);
+  try
+    Application.CreateForm(TSelEingabe,SelEin);
+    //SelEin.Add(true,'test');
+    mParameterData.LadeFixParaEx(WerteDatei);
+    OpenParaFix(WerteDatei,fs);
+    LoadParaFix(0,ParaFix,fs);
+    st:=Strip(ParaFix.TextD);
+    zz:=0;
+    for i:=1 to MaxPruefItems do
+      if AnSatz.Teil[i].FixListeNr=WerteDatei then zz:=zz+1;
+    SelEin.InfoLabel.Caption:=gx('887:Markieren Sie in dieser Tabelle die Auswahl ')+st+gx('888: (max.')+Stri(zz)+').';
+    SelEin.Caption:='Auswahl für '+Stri(AnSatz.Nummer)+' '+Strip(AnSatz.Oberbegriff);                 //XF 25.10.2016
+    Stl:=TStringlist.Create;
+    for j:=1 to (fs.Size div Sizeof(ParaFix))-1 do
       begin
-        for i:=1 to MaxPruefItems do
-         if (AnSatz.Teil[i].FixListeNr=WerteDatei) and   // nur zu prüfende Felder nachsehen
-            (PSatz.Messwert[i].FixListItem>0)            // dieser Wert ist bereits eingetragen
+        fs.Position:=j*Sizeof(ParaFix);
+        fs.Read(ParaFix,Sizeof(ParaFix));
+        h:=ParaFix.Nummer;
+        if h>0
+          then Stl.Add(Lefts(ParaFix.TextD,10)+lefts(ParaFix.Vorgaben.Einheit,10)+Stri(j));  // Name + Position      //MD 19.02.2013
+      end;
+    Stl.Sort; // nach Name sortieren, evtl. steuerbar über irgendein Kennzeichen, ob num/alpha sortierte Liste
+    for k:=0 to Stl.Count-1 do
+      begin
+        j:=Vali(Copy(Stl[k],21,6));     // Position lesen  //MD 19.02.2013
+        fs.Position:=j*Sizeof(ParaFix);
+        fs.Read(ParaFix,Sizeof(ParaFix));
+        h:=ParaFix.Nummer;
+
+        if h>0
           then
             begin
-              z:=0;
-              for j:=0 to SelEin.CheckBox.Items.Count-1 do
-                if (ValNr(SelEin.CheckBox.Items[j])=PSatz.Messwert[i].FixListItem) and
-                   SelEin.CheckBox.Checked[j]
-                  then begin z:=i; break; end;
-              if z=0
-                then Clear(PSatz.Messwert[i],Sizeof(PSatz.Messwert[i])); // nicht mehr gewünschte löschen
+              b:=false;
+              for i:=1 to MaxPruefItems do
+                if (AnSatz.Teil[i].FixListeNr=WerteDatei) and   // nur zu prüfende Felder nachsehen
+                   (PSatz.Messwert[i].FixListItem=h)            // dieser Wert ist bereits eingetragen
+                  then b:=true;
+
+              if mParameterData.qrFixParaEx.Locate('Nummer',ParaFix.Nummer,[])
+              then st := mParameterData.qrFixParaEx.FieldByName('InterneBezeichnung').AsString
+              else st:=GetStringAbschnitt(Strip(ParaFix.TextD),0);
+              //
+              //st:=Stri(ParaFix.Nummer)+' '+Strip(st)+'    '+ParaFix.Vorgaben.Einheit;     //MD 19.02.2013
+              st:=Stri(ParaFix.Nummer)+' '+Strip(st);
+              st:=Strip(st)+'    '+ParaFix.Vorgaben.Einheit;
+              if (ParaFix.Vorgaben.MaxWertNb > 0.0) then
+              begin
+                st:=Strip(st)+'   / n.b. '+Strr(ParaFix.Vorgaben.MaxWertNb);
+              end;
+              //
+              if b or (ParaFix.deaktiviert=0)then  // deaktivierte nur zeigen, wenn bereits ausgewählt
+              begin
+                SelEin.Add(b,st);
+                if(WerteDatei in [14,16])and Assigned(aSatzInit) then
+                begin
+                  if aSatzInit.IndexOf(IntToStr(ParaFix.Nummer)) > -1 then
+                    SelEin.CheckBox.Checked[SelEin.CheckBox.Items.Count-1] := true;
+                end;
+              end;
             end;
-        for j:=0 to SelEin.CheckBox.Items.Count-1 do
-          if SelEin.CheckBox.Checked[j]
+      end;
+
+    // MS 14.02.2018
+    // Bei CSM-Import werden die Parameter vorbelegt und direkt übernommen.
+    // Daher ist ein Formular nicht nötig und die Übernahme kann sofort erfolgen.
+    if aDirektUebernahme then
+      SelEin.OkButton.Click
+    else
+      SelEin.ShowModal;
+
+    if SelEin.Ergebnis=1
+      then
+        begin
+          for i:=1 to MaxPruefItems do
+           if (AnSatz.Teil[i].FixListeNr=WerteDatei) and   // nur zu prüfende Felder nachsehen
+              (PSatz.Messwert[i].FixListItem>0)            // dieser Wert ist bereits eingetragen
             then
               begin
-                m:=ValNr(SelEin.CheckBox.Items[j]);
                 z:=0;
-                for i:=1 to MaxPruefItems do
-                  if (AnSatz.Teil[i].FixListeNr=WerteDatei) and   // nur zu prüfende Felder nachsehen
-                     (PSatz.Messwert[i].FixListItem=m)            // suchen, ob schon vorhanden
-                  then begin z:=i; break; end;                    // ja, gefunden
+                for j:=0 to SelEin.CheckBox.Items.Count-1 do
+                  if (ValNr(SelEin.CheckBox.Items[j])=PSatz.Messwert[i].FixListItem) and
+                     SelEin.CheckBox.Checked[j]
+                    then begin z:=i; break; end;
                 if z=0
-                  then   // nicht vorhanden
-                    for i:=1 to MaxPruefItems do
-                      if (AnSatz.Teil[i].FixListeNr=WerteDatei) and   // nur zu prüfende Felder nachsehen
-                         (PSatz.Messwert[i].FixListItem=0)  // leeren Satz gefunden
-                        then begin PSatz.Messwert[i].FixListItem:=m; z:=i; break; end; // eingetragen
-                if z=0
-                  then
-                    begin
-                      ZurInfo(sx1(gx('889:Die Auswahl %1 kann nicht gespeichert werden.'),SelEin.CheckBox.Items[j]));
-                    end;
+                  then Clear(PSatz.Messwert[i],Sizeof(PSatz.Messwert[i])); // nicht mehr gewünschte löschen
               end;
-      end;
-  SelEin.Free;
+          for j:=0 to SelEin.CheckBox.Items.Count-1 do
+            if SelEin.CheckBox.Checked[j]
+              then
+                begin
+                  m:=ValNr(SelEin.CheckBox.Items[j]);
+                  z:=0;
+                  for i:=1 to MaxPruefItems do
+                    if (AnSatz.Teil[i].FixListeNr=WerteDatei) and   // nur zu prüfende Felder nachsehen
+                       (PSatz.Messwert[i].FixListItem=m)            // suchen, ob schon vorhanden
+                    then begin z:=i; break; end;                    // ja, gefunden
+                  if z=0
+                    then   // nicht vorhanden
+                      for i:=1 to MaxPruefItems do
+                        if (AnSatz.Teil[i].FixListeNr=WerteDatei) and   // nur zu prüfende Felder nachsehen
+                           (PSatz.Messwert[i].FixListItem=0)  // leeren Satz gefunden
+                          then begin PSatz.Messwert[i].FixListItem:=m; z:=i; break; end; // eingetragen
+                  if z=0
+                    then
+                      begin
+                        ZurInfo(sx1(gx('889:Die Auswahl %1 kann nicht gespeichert werden.'),SelEin.CheckBox.Items[j]));
+                      end;
+                end;
+        end;
+    SelEin.Free;
+  finally
+    mParameterData.Free;
+  end;
 end;
 
 procedure DruckeProbenPruefauftrag(PaNr,
