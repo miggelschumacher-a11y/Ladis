@@ -65,7 +65,7 @@ object LegEin: TLegEin
     Top = 39
     Width = 577
     Height = 232
-    ActivePage = TabSheet1
+    ActivePage = TabBemerk
     TabOrder = 2
     object TabAdresse: TTabSheet
       Caption = 'Adresse'

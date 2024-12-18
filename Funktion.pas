@@ -19071,7 +19071,6 @@ Begin
     end;
   end;
 
-  Trace('Beginn Export');
   //
   // Testen ob jemanden LaDIS nutz.
   ////// check2Reorganize;

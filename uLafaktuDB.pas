@@ -941,8 +941,7 @@ begin
   TryStrToFloatEx(Rdm(aRabattProzent), mFloatNumber);
   fUI_AuftragPos.Parameters.ParamByName('@RabattProzent').Value := mFloatNumber;
 
-  fUI_AuftragPos.Parameters.ParamByName('@BiodataArbeit_').Value :=
-    aBiodataArbeit_;
+  fUI_AuftragPos.Parameters.ParamByName('@BiodataArbeit_').Value := aBiodataArbeit_;
   fUI_AuftragPos.Parameters.ParamByName('@PaketFlag').Value := aPaketFlag;
   fUI_AuftragPos.Parameters.ParamByName('@StrukturKey').Value := aStrukturKey;
 
