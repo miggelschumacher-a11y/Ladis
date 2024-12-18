@@ -115,7 +115,7 @@ begin
   end;//if
 
   if FindFeldname(aFeldName,'Struktur')
-    // Wenn es ein ein Struktur- ist, wird das Feld nicht zugelassen
+    // Wenn es ein Struktur- ist, wird das Feld nicht zugelassen
     // und die Kategorie kann TPollenKategorie.Normal bleiben, da sie jetzt keine weitere Rolle spielt
   then result := false
   else if FindFeldname(aFeldName,'Andere-Werte')
