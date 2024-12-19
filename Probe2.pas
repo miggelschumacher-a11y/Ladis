@@ -10927,8 +10927,7 @@ begin
   GetAnalyseart(Data.PruefAuftrag[von].Art, mAnsatz);
   if not mAnsatz.POA_Erlaubt then
   begin
-    LadisMessage(Format('Pollenanalyse ist für die Analyse "%d" nicht erlaubt!',
-      [Data.PruefAuftrag[von].Art]), mtWarning);
+    LadisMessage(Format('Pollenanalyse ist für die Analyse "%d" nicht erlaubt!',[Data.PruefAuftrag[von].Art]), mtWarning);
     exit;
   end;
 
