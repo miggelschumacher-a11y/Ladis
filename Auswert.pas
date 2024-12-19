@@ -300,8 +300,7 @@ begin
       IntToStr(xmlFixListItem);
 
   //
-  xmlResultsParameterMethod := StringReplace(xmlResultsParameterMethod, '(a)',
-    '', [rfReplaceAll, rfIgnoreCase]);
+  xmlResultsParameterMethod := StringReplace(xmlResultsParameterMethod, '(a)','', [rfReplaceAll, rfIgnoreCase]);
   //
   xmlResultsParameter := xmlResultsParameter + #13#10 + '    [[[PARAMETER ID="'
     + paramIdStr + '"]]]' + #13#10 + '      [[[PARAM]]]' +
@@ -2850,22 +2849,16 @@ var
         TTitelSpalten.tspParameter]);
       if (mMaxwertExists) then
       begin
-        PrintXYreal(x, y + 0.0, cTitelText[mTitelSprache,
-          TTitelSpalten.tspResult]);
-        PrintXYreal(x + 10, y + 0.0, ErmittleMaxLevelTitel(mTitelSprache,
-          AnSatz.Nummer));
-        PrintXYreal(x + 20, y + 0.0, cTitelText[mTitelSprache,
-          TTitelSpalten.tspUnit]);
+        PrintXYreal(x, y + 0.0, cTitelText[mTitelSprache,TTitelSpalten.tspResult]);
+        PrintXYreal(x + 10, y + 0.0, ErmittleMaxLevelTitel(mTitelSprache,AnSatz.Nummer));
+        PrintXYreal(x + 20, y + 0.0, cTitelText[mTitelSprache,TTitelSpalten.tspUnit]);
       end
       else
       begin
-        PrintXYreal(x, y + 0.0, cTitelText[mTitelSprache,
-          TTitelSpalten.tspResult]);
-        PrintXYreal(x + 11, y + 0.0, cTitelText[mTitelSprache,
-          TTitelSpalten.tspUnit]);
+        PrintXYreal(x, y + 0.0, cTitelText[mTitelSprache,TTitelSpalten.tspResult]);
+        PrintXYreal(x + 11, y + 0.0, cTitelText[mTitelSprache,TTitelSpalten.tspUnit]);
       end;
-      PrintXYreal(62, y + 0.0, cTitelText[mTitelSprache,
-        TTitelSpalten.tspMethod]);
+      PrintXYreal(62, y + 0.0, cTitelText[mTitelSprache,TTitelSpalten.tspMethod]);
 
       RahmenXY(1, y, 81, y, 2, 0, 0);
       // y:=y+1;  // merken für Rahmenoberkante
@@ -2891,26 +2884,18 @@ var
         TTitelSpalten.tspParameter]);
       if (mMaxwertExists) then
       begin
-        PrintXYreal(26, y + 0.0, cTitelText[mTitelSprache,
-          TTitelSpalten.tspDescription]);
-        PrintXYreal(41, y + 0.0, cTitelText[mTitelSprache,
-          TTitelSpalten.tspResult]);
-        PrintXYreal(48, y + 0.0, ErmittleMaxLevelTitel(mTitelSprache,
-          AnSatz.Nummer));
-        PrintXYreal(57, y + 0.0, cTitelText[mTitelSprache,
-          TTitelSpalten.tspUnit]);
+        PrintXYreal(26, y + 0.0, cTitelText[mTitelSprache,TTitelSpalten.tspDescription]);
+        PrintXYreal(41, y + 0.0, cTitelText[mTitelSprache,TTitelSpalten.tspResult]);
+        PrintXYreal(48, y + 0.0, ErmittleMaxLevelTitel(mTitelSprache,AnSatz.Nummer));
+        PrintXYreal(57, y + 0.0, cTitelText[mTitelSprache,TTitelSpalten.tspUnit]);
       end
       else
       begin
-        PrintXYreal(28, y + 0.0, cTitelText[mTitelSprache,
-          TTitelSpalten.tspDescription]);
-        PrintXYreal(44, y + 0.0, cTitelText[mTitelSprache,
-          TTitelSpalten.tspResult]);
-        PrintXYreal(54, y + 0.0, cTitelText[mTitelSprache,
-          TTitelSpalten.tspUnit]);
+        PrintXYreal(28, y + 0.0, cTitelText[mTitelSprache,TTitelSpalten.tspDescription]);
+        PrintXYreal(44, y + 0.0, cTitelText[mTitelSprache,TTitelSpalten.tspResult]);
+        PrintXYreal(54, y + 0.0, cTitelText[mTitelSprache,TTitelSpalten.tspUnit]);
       end;
-      PrintXYreal(65, y + 0.0, cTitelText[mTitelSprache,
-        TTitelSpalten.tspMethod]);
+      PrintXYreal(65, y + 0.0, cTitelText[mTitelSprache,TTitelSpalten.tspMethod]);
 
       ry := y + 1;
     end;
@@ -2935,17 +2920,13 @@ var
 
       if (mMaxwertExists) then
       begin
-        PrintXYreal(54, y + 0.0, ErmittleMaxLevelTitel(mTitelSprache,
-          AnSatz.Nummer));
-        PrintXYreal(37, y + 0.0, cTitelText[mTitelSprache,
-          TTitelSpalten.tspResult]);
+        PrintXYreal(54, y + 0.0, ErmittleMaxLevelTitel(mTitelSprache,AnSatz.Nummer));
+        PrintXYreal(37, y + 0.0, cTitelText[mTitelSprache,TTitelSpalten.tspResult]);
       end
       else
-        PrintXYreal(40, y + 0.0, cTitelText[mTitelSprache,
-          TTitelSpalten.tspResult]);
+        PrintXYreal(40, y + 0.0, cTitelText[mTitelSprache,TTitelSpalten.tspResult]);
 
-      PrintXYreal(62, y + 0.0, cTitelText[mTitelSprache,
-        TTitelSpalten.tspMethod]);
+      PrintXYreal(62, y + 0.0, cTitelText[mTitelSprache,TTitelSpalten.tspMethod]);
 
       // case Sprache of
       // 1 : begin   // englisch
@@ -3077,24 +3058,17 @@ var
 
       if (mMaxwertExists) then
       begin
-        PrintXYreal(23, y + 0.0, cTitelText[mTitelSprache,
-          TTitelSpalten.tspDescription]);
-        PrintXYreal(45, y + 0.0, cTitelText[mTitelSprache,
-          TTitelSpalten.tspResult]);
-        PrintXYreal(55, y + 0.0, ErmittleMaxLevelTitel(mTitelSprache,
-          AnSatz.Nummer));
-        PrintXYreal(65, y + 0.0, cTitelText[mTitelSprache,
-          TTitelSpalten.tspMethod]);
+        PrintXYreal(23, y + 0.0, cTitelText[mTitelSprache,TTitelSpalten.tspDescription]);
+        PrintXYreal(45, y + 0.0, cTitelText[mTitelSprache,TTitelSpalten.tspResult]);
+        PrintXYreal(55, y + 0.0, ErmittleMaxLevelTitel(mTitelSprache,AnSatz.Nummer));
+        PrintXYreal(65, y + 0.0, cTitelText[mTitelSprache,TTitelSpalten.tspMethod]);
       end
       else
       begin
         // PrintXYreal(40,y+0.0,cTitelText[mTitelSprache,TTitelSpalten.tspResult]);
-        PrintXYreal(23, y + 0.0, cTitelText[mTitelSprache,
-          TTitelSpalten.tspDescription]);
-        PrintXYreal(54, y + 0.0, cTitelText[mTitelSprache,
-          TTitelSpalten.tspResult]);
-        PrintXYreal(65, y + 0.0, cTitelText[mTitelSprache,
-          TTitelSpalten.tspMethod]);
+        PrintXYreal(23, y + 0.0, cTitelText[mTitelSprache,TTitelSpalten.tspDescription]);
+        PrintXYreal(54, y + 0.0, cTitelText[mTitelSprache,TTitelSpalten.tspResult]);
+        PrintXYreal(65, y + 0.0, cTitelText[mTitelSprache,TTitelSpalten.tspMethod]);
       end; // if
 
       RahmenXY(1, y, 81, y, 2, 0, 0);
@@ -4634,9 +4608,7 @@ begin
                     // wurde oben abgeprüft, ob gedruckt werden soll
                     then
                     begin
-                      mExportParameter :=
-                        ClearResultsParameters(mExportParameterList, PSatz,
-                        AnSatz, KuSatz);
+                      mExportParameter := ClearResultsParameters(mExportParameterList, PSatz, AnSatz, KuSatz);
                       hx := hx + 1;
                       bn := false; // keine neue Seite anfangen
                       if ry + mx - hx + 1 + LegendeYAnz >= AnalyseEndY
