@@ -12096,11 +12096,8 @@ begin
           sn := PruefVZ.ReadStr(GetPruefKey(Data.PiDat, Data.PiLfd, j));
           if sn = 0 then
           begin
-            ZurInfo(gx
-              ('2762:Fehler! Der Pruefauftrag wurde nicht richtig gespeichert!')
-              );
-            trace(gx('2763:Fehler! Der Pruefauftrag wurde nicht richtig gespeichert!')
-              );
+            ZurInfo(gx('2762:Fehler! Der Pruefauftrag wurde nicht richtig gespeichert!'));
+            trace(gx('2763:Fehler! Der Pruefauftrag wurde nicht richtig gespeichert!'));
           end;
         end
         //
@@ -12110,8 +12107,7 @@ begin
           if (Main.gKundenAuftrag <> '') and
             (Length(Strip(PSatz.KundenAuftrag)) = 0) then
           begin
-            SetStr(Main.gKundenAuftrag, PSatz.KundenAuftrag,
-              Sizeof(PSatz.KundenAuftrag));
+            SetStr(Main.gKundenAuftrag, PSatz.KundenAuftrag,Sizeof(PSatz.KundenAuftrag));
             sn := PruefVZ.ReadStr(GetPruefKey(Data.PiDat, Data.PiLfd, j));
             if NetLock(fPruef, sn, NetJobNr) then
             begin
@@ -12125,10 +12121,9 @@ begin
           end
           else
           begin
-            if Length(Strip(PSatz.KundenAuftrag)) <> 0 then
-              Main.gKundenAuftrag := PSatz.KundenAuftrag
-            else
-              Main.gKundenAuftrag := '';
+            if Length(Strip(PSatz.KundenAuftrag)) <> 0
+            then Main.gKundenAuftrag := PSatz.KundenAuftrag
+            else Main.gKundenAuftrag := '';
           end;
         end;
         //
@@ -12138,8 +12133,8 @@ begin
           if AnSatz.Teil[i].FixListeNr > 0 then
           begin
             st := Stri(AnSatz.Teil[i].FixListeNr);
-            if Stl.IndexOf(st) = -1 then
-              Stl.Add(st);
+            if Stl.IndexOf(st) = -1
+            then Stl.Add(st);
           end;
         end;
 
@@ -12193,38 +12188,38 @@ begin
         // MS 28.06.2021
         // Fuer den PB-Versand
         mEvalData.PruefsatzListe.Add(TPruefsatz.create(PSatz,
-          TAnalyse.create(AnSatz), TKunde.create(mKuSatz)));
+                                     TAnalyse.create(AnSatz),
+                                     TKunde.create(mKuSatz)));
 
         // Fuer die Prognose
-        if not Assigned(mProbe.KundenListe.FindByKundeNr(mKuSatz.Nummer)) then
-          mProbe.KundenListe.Add(TKunde.create(mKuSatz));
+        if not Assigned(mProbe.KundenListe.FindByKundeNr(mKuSatz.Nummer))
+        then mProbe.KundenListe.Add(TKunde.create(mKuSatz));
 
         // Methode TEvalDB.AddPruefsatz ist statisch.
         // Sie hängt an die Stringlist im Parameter ein Object, das den Record "PSatz" beinhaltet.
-        if (Sender = PiProbenbegleitschein1) then
-          TEvalDB.AddPruefsatz(PSatz, mEvalData.PruefListe,
-            TAktion.akPBSgedruckt,
-            Trim(Strip(Zugriff.Vorname) + ' ' + Strip(Zugriff.Nachname)))
-        else
-          TEvalDB.AddPruefsatz(PSatz, mEvalData.PruefListe, TAktion.akKeine,
-            Trim(Strip(Zugriff.Vorname) + ' ' + Strip(Zugriff.Nachname)));
-
+        if (Sender = PiProbenbegleitschein1)
+        then TEvalDB.AddPruefsatz( PSatz,
+                                   mEvalData.PruefListe,
+                                   TAktion.akPBSgedruckt,
+                                   Trim(Strip(Zugriff.Vorname) + ' ' + Strip(Zugriff.Nachname)))
+        else TEvalDB.AddPruefsatz( PSatz,
+                                   mEvalData.PruefListe,
+                                   TAktion.akKeine,
+                                   Trim(Strip(Zugriff.Vorname) + ' ' + Strip(Zugriff.Nachname)));
         Stl.Free;
       end; // if Data.PruefAuftrag[j].Art>0...
     end; // FOR...
     //
     Load;
-    if Assigned(prpAuftragOhnePi) and not Assigned(FUniLabSql) then
-    begin
-      FUniLabSql := TdUniLabSql.create(self);
-    end;
+    if Assigned(prpAuftragOhnePi)
+    and not Assigned(FUniLabSql)
+    then FUniLabSql := TdUniLabSql.create(self);
+
     btnCSM.Visible := false;
     //
     mPiKey := GetPiKey(PSatz.PiDat, PSatz.PiLfd);
-    if Assigned(FUniLabSql) then
-    begin
-      FUniLabSql.UpdatePA(FUniLabSql.sucheAuftrag(mPiKey, PSatz.ULfd),PSatz.PaNr);
-    end;
+    if Assigned(FUniLabSql)
+    then FUniLabSql.UpdatePA(FUniLabSql.sucheAuftrag(mPiKey, PSatz.ULfd),PSatz.PaNr);
 
     mEvalData.Probe.LadisProbe := Data;
     mEvalData.MessageWin := Handle;
