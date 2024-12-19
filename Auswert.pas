@@ -1681,37 +1681,34 @@ var
         if (Methode.AccNac = 1) and (AnSatz.Akkreditiert = 1)
         // MD 30.12.2011 //MD 02.01.2012
         // MS 22.04.2021 "Akkreditierung" erzwungen vom Anwender
-          and (TAkkreditierStatus(PSatz.Akkreditiert) <>
-          TAkkreditierStatus.akkNichtAkkreditiert) then
-        begin
+          and (TAkkreditierStatus(PSatz.Akkreditiert) <> TAkkreditierStatus.akkNichtAkkreditiert)
+        then begin
           MethodenStl[i] := MethodenStl[i] + 'a'; // acc anzeigen
-          for j := 1 to MaxPruefItems do
-          begin
+          for j := 1 to MaxPruefItems
+          do begin
             // MD 06.11.2012 Beginn
             // falls die Methode mehrmals in der Analyse vorkommt,
             if AnSatz.Teil[j].MethodeNr = Methode.Nummer
             // auch hier das "acc"- zeichen setzen
-            then
-              MethodenAcc[j] := 1; // für die Anzeige merken, (a) angeben
+            then MethodenAcc[j] := 1; // für die Anzeige merken, (a) angeben
 
-            if AnSatz.Teil[j].AltMethodeNr = Methode.Nummer then
-              MethodenAcc[j] := 1; // für die Anzeige merken, (a) angeben
+            if AnSatz.Teil[j].AltMethodeNr = Methode.Nummer
+            then MethodenAcc[j] := 1; // für die Anzeige merken, (a) angeben
 
-            if AnSatz.Teil[j].FixListeNr > 0 then
-            begin
-              getParaFix(AnSatz.Teil[j].FixListeNr,
-                PSatz.Messwert[j].FixListItem, ParaFix);
-              if ParaFix.Methode = Methode.Nummer then
-                MethodenAcc[j] := 1; // für die Anzeige merken, (a) angeben
+            if AnSatz.Teil[j].FixListeNr > 0
+            then begin
+              getParaFix(AnSatz.Teil[j].FixListeNr,PSatz.Messwert[j].FixListItem, ParaFix);
+
+              if ParaFix.Methode = Methode.Nummer
+              then MethodenAcc[j] := 1; // für die Anzeige merken, (a) angeben
             end;
 
-            if AnSatz.Teil[j].FixListeNr > 0 then
-            begin
-              getParaFix(AnSatz.Teil[j].FixListeNr,
-                PSatz.Messwert[j].FixListItem, ParaFix);
+            if AnSatz.Teil[j].FixListeNr > 0
+            then begin
+              getParaFix(AnSatz.Teil[j].FixListeNr, PSatz.Messwert[j].FixListItem, ParaFix);
 
-              if ParaFix.AltMethodeNr = Methode.Nummer then
-                MethodenAcc[j] := 1; // für die Anzeige merken, (a) angeben
+              if ParaFix.AltMethodeNr = Methode.Nummer
+              then MethodenAcc[j] := 1; // für die Anzeige merken, (a) angeben
             end; // if
           end; // for
         end; // if
@@ -11513,11 +11510,11 @@ var
         MethodenStl[i] := MethodenStl[i] + 'A' + Stri(z);
         // Unterpunkt anzeigen mit Nummer
       end;
+
       if (Methode.AccNac = 1) and (AnSatz.Akkreditiert = 1)
       // MD 30.12.2011 //MD 02.01.2012
       // MS 22.04.2021 "Nicht-Akkreditierung" erzwungen vom Anwender
-        and (TAkkreditierStatus(PSatz.Akkreditiert) <>
-             TAkkreditierStatus.akkNichtAkkreditiert)
+        and (TAkkreditierStatus(PSatz.Akkreditiert) <> TAkkreditierStatus.akkNichtAkkreditiert)
       then begin
         MethodenStl[i] := MethodenStl[i] + 'a'; // acc anzeigen
         for j := 1 to MaxPruefItems
@@ -11532,8 +11529,8 @@ var
           if AnSatz.Teil[j].FixListeNr > 0
           then begin
             getParaFix(AnSatz.Teil[j].FixListeNr,PSatz.Messwert[j].FixListItem, ParaFix);
-            if ParaFix.Methode = Methode.Nummer then
-              MethodenAcc[j] := 1; // für die Anzeige merken, (a) angeben
+            if ParaFix.Methode = Methode.Nummer
+            then MethodenAcc[j] := 1; // für die Anzeige merken, (a) angeben
           end;
 
           if AnSatz.Teil[j].FixListeNr > 0
