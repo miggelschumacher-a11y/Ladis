@@ -1583,7 +1583,8 @@ var
       for i := 1 to MaxPruefItems do
         if (Length(Strip(AnSatz.LangtextD)) > 0) or
           ((AnSatz.Teil[i].FixListeNr > 0) and
-          (PSatz.Messwert[i].FixListItem > 0)) then
+          (PSatz.Messwert[i].FixListItem > 0))
+        then
           if PSatz.Messwert[i].EnAltMeth = 0 then
           begin
             if (AnSatz.Teil[i].MethodeNr > 0) and (i <= AnSatz.AnzahlWerte)
@@ -1596,41 +1597,38 @@ var
             end
             else if i <= AnSatz.AnzahlWerte then
             begin
-              getParaFix(AnSatz.Teil[i].FixListeNr,
-                PSatz.Messwert[i].FixListItem, ParaFix);
-              if MethodenStl.IndexOf(Stri(ParaFix.Methode)) < 0 then
-                MethodenStl.Add(Stri(ParaFix.Methode));
+              getParaFix(AnSatz.Teil[i].FixListeNr,PSatz.Messwert[i].FixListItem, ParaFix);
+              if MethodenStl.IndexOf(Stri(ParaFix.Methode)) < 0
+              then MethodenStl.Add(Stri(ParaFix.Methode));
               // autom. aufsteigend sortiert
             end
           end
           else
             // MD 06.11.2012 Beginn
             if (AnSatz.Teil[i].AltMethodeNr > 0) and (i <= AnSatz.AnzahlWerte)
-            then
-            begin
-              if MethodenStl.IndexOf(Stri(AnSatz.Teil[i].AltMethodeNr)) < 0 then
-                if AnSatz.Teil[i].AltMethodeNr > 0 then
-                  MethodenStl.Add(Stri(AnSatz.Teil[i].AltMethodeNr))
+            then begin
+              if (MethodenStl.IndexOf(Stri(AnSatz.Teil[i].AltMethodeNr)) < 0)
+              then begin
+                if AnSatz.Teil[i].AltMethodeNr > 0
+                then MethodenStl.Add(Stri(AnSatz.Teil[i].AltMethodeNr))
                   // autom. aufsteigend sortiert
-                else
-                  MethodenStl.Add(Stri(AnSatz.Teil[i].MethodeNr));
-            end
-            else
-            begin
-              if (AnSatz.Teil[i].FixListeNr > 0) and (i <= AnSatz.AnzahlWerte)
-              then
-              begin
-                getParaFix(AnSatz.Teil[i].FixListeNr,
-                  PSatz.Messwert[i].FixListItem, ParaFix);
-                if MethodenStl.IndexOf(Stri(ParaFix.AltMethodeNr)) < 0 then
-                  if ParaFix.AltMethodeNr > 0 then
-                    MethodenStl.Add(Stri(ParaFix.AltMethodeNr))
-                    // autom. aufsteigend sortiert
-                  else
-                    MethodenStl.Add(Stri(ParaFix.Methode));
+                else MethodenStl.Add(Stri(AnSatz.Teil[i].MethodeNr));
               end
-              else
-              begin
+            end
+            else begin
+              if (AnSatz.Teil[i].FixListeNr > 0) and (i <= AnSatz.AnzahlWerte)
+              then begin
+                getParaFix(AnSatz.Teil[i].FixListeNr,PSatz.Messwert[i].FixListItem, ParaFix);
+
+                if (MethodenStl.IndexOf(Stri(ParaFix.AltMethodeNr)) < 0)
+                then begin
+                  if ParaFix.AltMethodeNr > 0
+                  then MethodenStl.Add(Stri(ParaFix.AltMethodeNr))
+                    // autom. aufsteigend sortiert
+                  else MethodenStl.Add(Stri(ParaFix.Methode));
+                end
+              end
+              else begin
                 if i <= AnSatz.AnzahlWerte then
                 begin
                   if MethodenStl.IndexOf(Stri(AnSatz.Teil[i].MethodeNr)) < 0
@@ -1680,7 +1678,7 @@ var
 
         if (Methode.AccNac = 1) and (AnSatz.Akkreditiert = 1)
         // MD 30.12.2011 //MD 02.01.2012
-        // MS 22.04.2021 "Akkreditierung" erzwungen vom Anwender
+        // MS 22.04.2021 Akkreditierung erzwungen vom Anwender
           and (TAkkreditierStatus(PSatz.Akkreditiert) <> TAkkreditierStatus.akkNichtAkkreditiert)
         then begin
           MethodenStl[i] := MethodenStl[i] + 'a'; // acc anzeigen
@@ -1692,24 +1690,30 @@ var
             // auch hier das "acc"- zeichen setzen
             then MethodenAcc[j] := 1; // für die Anzeige merken, (a) angeben
 
-            if AnSatz.Teil[j].AltMethodeNr = Methode.Nummer
-            then MethodenAcc[j] := 1; // für die Anzeige merken, (a) angeben
+//            if AnSatz.Teil[j].AltMethodeNr = Methode.Nummer
+//            then MethodenAcc[j] := 1; // für die Anzeige merken, (a) angeben
 
             if AnSatz.Teil[j].FixListeNr > 0
             then begin
               getParaFix(AnSatz.Teil[j].FixListeNr,PSatz.Messwert[j].FixListItem, ParaFix);
 
-              if ParaFix.Methode = Methode.Nummer
+//              if(ParaFix.Methode = Methode.Nummer)
+//              then MethodenAcc[j] := 1; // für die Anzeige merken, (a) angeben
+
+
+              if((ParaFix.Methode = Methode.Nummer)
+              or ((PSatz.Messwert[j].EnAltMeth = 1) and (ParaFix.AltMethodeNr = Methode.Nummer)))
               then MethodenAcc[j] := 1; // für die Anzeige merken, (a) angeben
+
+//              if ParaFix.AltMethodeNr = Methode.Nummer
+//              then MethodenAcc[j] := 1; // für die Anzeige merken, (a) angeben
             end;
 
-            if AnSatz.Teil[j].FixListeNr > 0
-            then begin
-              getParaFix(AnSatz.Teil[j].FixListeNr, PSatz.Messwert[j].FixListItem, ParaFix);
-
-              if ParaFix.AltMethodeNr = Methode.Nummer
-              then MethodenAcc[j] := 1; // für die Anzeige merken, (a) angeben
-            end; // if
+//            if AnSatz.Teil[j].FixListeNr > 0
+//            then begin
+//              getParaFix(AnSatz.Teil[j].FixListeNr, PSatz.Messwert[j].FixListItem, ParaFix);
+//
+//            end; // if
           end; // for
         end; // if
         // MD 06.11.2012 Ende
@@ -3089,14 +3093,13 @@ var
     // MD 06.11.2012 Beginn
     if PSatz.Messwert[Zeile].FixListItem > 0 then
     begin
-      getParaFix(AnSatz.Teil[Zeile].FixListeNr,
-        PSatz.Messwert[Zeile].FixListItem, ParaFix);
+      getParaFix(AnSatz.Teil[Zeile].FixListeNr,PSatz.Messwert[Zeile].FixListItem, ParaFix);
     end;
 
     // MD 06.11.2012 Ende
-    if (PSatz.Unterauftrag = 1) and (LSatz.Partner = 0) and
-      TAnalysenManager.StaticCheckUnterauftrag(AnSatz.Nummer) then
-    begin
+    if (PSatz.Unterauftrag = 1) and (LSatz.Partner = 0)
+    and TAnalysenManager.StaticCheckUnterauftrag(AnSatz.Nummer)
+    then begin
       if Sprache = 1 then
         Result := Result + gx('749: (S)')
       else
@@ -3132,7 +3135,8 @@ var
       end;
       // XF 25.06.2017 - Beginn Ende
       //
-      for i := 0 to MethodenStl.Count - 1 do
+      for i := 0 to MethodenStl.Count - 1
+      do begin
         if (ValNr(MethodenStl[i]) = AnSatz.Teil[Zeile].MethodeNr) or
           (ValNr(MethodenStl[i]) = AnSatz.Teil[Zeile].AltMethodeNr) or
           ((ValNr(MethodenStl[i]) = ParaFix.Methode) and
@@ -3146,13 +3150,14 @@ var
           if k > 0 then
           begin
             k := ValNr(Copy(st, k + 1, 2));
+
             if k > 0
-            // then Result:=Result+' ('+Chr(64+k)+')';
-            then
-              Hochzahl := ' ' + Stri(k);
+            then Hochzahl := ' ' + Stri(k);
+
             break; // fertig, gefunden, entschieden
           end;
         end;
+      end;//for
     end;
   end;
   procedure DruckUnterschrift;
