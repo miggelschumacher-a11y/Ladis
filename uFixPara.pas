@@ -13,16 +13,20 @@ type
     procedure SetSatzNr(Value: Integer); stdcall;
     function GetListNr: Integer; stdcall;
     procedure SetListNr(Value: Integer); stdcall;
+    function GetInterneBezeichnung: string; stdcall;
+    procedure SetInterneBezeichnung(const Value: string); stdcall;
     property SatzNr: Integer read GetSatzNr write SetSatzNr;
     property ListNr: Integer read GetListNr write SetListNr;
+    property InterneBezeichnung: string read GetInterneBezeichnung write SetInterneBezeichnung;
   end;
 
-  TFixPara = class(TInterfacedObject, IParameter)
+  TFixPara = class(TInterfacedObject, IParameter, IFixPara)
   private
     fLadisParaFix: ParaFixType;
     fSatzNr: Integer;
     fNummer: Integer;
     fInterneBezeichnung: string;
+    fListNr: Integer;
   public
     constructor Create(aLadisParaFix: ParaFixType; aSatzNr: Integer = 0; aListNr: Integer = 0);
     class function EvalFixParaAnalyse(aIndex: Integer; var aAnalyse: AnalyseType; aPruefsatz: PruefType): string;
@@ -46,6 +50,10 @@ type
     procedure SetTextE(const Value: string); stdcall;
     function GetSatzNr: Integer; stdcall;
     procedure SetSatzNr(Value: Integer); stdcall;
+    function GetInterneBezeichnung: string; stdcall;
+    function GetListNr: Integer; stdcall;
+    procedure SetInterneBezeichnung(const Value: string); stdcall;
+    procedure SetListNr(Value: Integer); stdcall;
     property LadisParaFix: ParaFixType read fLadisParaFix write fLadisParaFix;
     property SatzNr: Integer read GetSatzNr write SetSatzNr;
     property Deaktiviert: Byte read GetDeaktiviert write SetDeaktiviert;
@@ -53,10 +61,19 @@ type
     property rwFlag: Byte read GetrwFlag write SetrwFlag;
     property TextD: string read GetTextD write SetTextD;
     property TextE: string read GetTextE write SetTextE;
-    property InterneBezeichnung: string read fInterneBezeichnung write fInterneBezeichnung;
+    property InterneBezeichnung: string read GetInterneBezeichnung write SetInterneBezeichnung;
+    property ListNr: Integer read GetListNr write SetListNr;
   end;
 
   TFixParaList = class(TParaListe)
+  private
+    type
+      TParaInterneBezeichnung = class(TComparer<IParameter>)
+        function Compare(const aPara1, aPara2: IParameter): Integer; override;
+      end;
+
+  public
+    procedure SortHierarchie; override;
   end;
 
 implementation
@@ -169,6 +186,16 @@ begin
   result := LadisParaFix.deaktiviert;
 end;
 
+function TFixPara.GetInterneBezeichnung: string;
+begin
+  result := fInterneBezeichnung;
+end;
+
+function TFixPara.GetListNr: Integer;
+begin
+  result := fListNr;
+end;
+
 function TFixPara.GetNummer: Integer;
 begin
   result := fNummer;
@@ -214,6 +241,16 @@ end;
 procedure TFixPara.SetDeaktiviert(Value: Byte);
 begin
   fLadisParaFix.deaktiviert := Value;
+end;
+
+procedure TFixPara.SetInterneBezeichnung(const Value: string);
+begin
+  fInterneBezeichnung := Value;
+end;
+
+procedure TFixPara.SetListNr(Value: Integer);
+begin
+  fListNr := Value;
 end;
 
 procedure TFixPara.SetNummer(Value: Integer);
@@ -278,10 +315,27 @@ begin
 end;
 
 {
-  *************************************************************************************************************************************************************************************************************************************************** TFixParaList ***************************************************************************************************************************************************************************************************************************************************
+************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************* TFixParaList *************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
 }
+procedure TFixParaList.SortHierarchie;
+var
+  mParaInterneBezeichnung: TParaInterneBezeichnung;
+begin
+  mParaInterneBezeichnung:= TParaInterneBezeichnung.Create;
+  try
+    Sort(mParaInterneBezeichnung);
+  finally
+    mParaInterneBezeichnung.Free;
+  end;
+end;
 
+{
+************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************* TFixParaList.TParaInterneBezeichnung *************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
+}
+function TFixParaList.TParaInterneBezeichnung.Compare(const aPara1, aPara2: IParameter): Integer;
+begin
+  result := CompareStr(Trim(IFixPara(aPara1).InterneBezeichnung),Trim(IFixPara(aPara2).InterneBezeichnung));
+end;
 
-{ TFixParaList.TParaSortAktivStatus }
 
 end.

@@ -109,7 +109,7 @@ begin
 
   if fParameterData.qrFixParaEx.Locate('Nummer',aLadisParaFix.Nummer,[])
   then mFixPara.InterneBezeichnung := fParameterData.qrFixParaEx.FieldByName('InterneBezeichnung').AsString
-  else mFixPara.InterneBezeichnung := '';
+  else mFixPara.InterneBezeichnung := Strip(aLadisParaFix.TextD);
 
   if(aLadisParaFix.deaktiviert = 0)
   then fAktiveFixParaList.Add(mFixPara)
