@@ -11517,28 +11517,28 @@ var
       // MD 30.12.2011 //MD 02.01.2012
       // MS 22.04.2021 "Nicht-Akkreditierung" erzwungen vom Anwender
         and (TAkkreditierStatus(PSatz.Akkreditiert) <>
-        TAkkreditierStatus.akkNichtAkkreditiert) then
-      begin
+             TAkkreditierStatus.akkNichtAkkreditiert)
+      then begin
         MethodenStl[i] := MethodenStl[i] + 'a'; // acc anzeigen
-        for j := 1 to MaxPruefItems do
-        begin // falls die Methode mehrmals in der Analyse vorkommt,
+        for j := 1 to MaxPruefItems
+        do begin // falls die Methode mehrmals in der Analyse vorkommt,
           if AnSatz.Teil[j].MethodeNr = Methode.Nummer
           // auch hier das "acc"- zeichen setzen
-          then
-            MethodenAcc[j] := 1; // für die Anzeige merken, (a) angeben
-          if AnSatz.Teil[j].AltMethodeNr = Methode.Nummer then
-            MethodenAcc[j] := 1; // für die Anzeige merken, (a) angeben
-          if AnSatz.Teil[j].FixListeNr > 0 then
-          begin
-            getParaFix(AnSatz.Teil[j].FixListeNr,
-              PSatz.Messwert[j].FixListItem, ParaFix);
+          then MethodenAcc[j] := 1; // für die Anzeige merken, (a) angeben
+
+          if AnSatz.Teil[j].AltMethodeNr = Methode.Nummer
+          then MethodenAcc[j] := 1; // für die Anzeige merken, (a) angeben
+
+          if AnSatz.Teil[j].FixListeNr > 0
+          then begin
+            getParaFix(AnSatz.Teil[j].FixListeNr,PSatz.Messwert[j].FixListItem, ParaFix);
             if ParaFix.Methode = Methode.Nummer then
               MethodenAcc[j] := 1; // für die Anzeige merken, (a) angeben
           end;
-          if AnSatz.Teil[j].FixListeNr > 0 then
-          begin
-            getParaFix(AnSatz.Teil[j].FixListeNr,
-              PSatz.Messwert[j].FixListItem, ParaFix);
+
+          if AnSatz.Teil[j].FixListeNr > 0
+          then begin
+            getParaFix(AnSatz.Teil[j].FixListeNr,PSatz.Messwert[j].FixListItem, ParaFix);
             if ParaFix.AltMethodeNr = Methode.Nummer then
               MethodenAcc[j] := 1; // für die Anzeige merken, (a) angeben
           end;
