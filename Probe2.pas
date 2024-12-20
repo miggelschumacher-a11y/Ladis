@@ -562,6 +562,7 @@ type
     procedure CheckHoneytraceKunde(aKundeNr: integer; aForce: Boolean);
     procedure onNewRecordProbeEx(aDataset: TDataset);
     procedure DoPruefauftragGedrucktAm(aPI_Liste: TStrings);
+    procedure ResetPruefauftragGedruckt;
   public
       MerkVereinbarungHwnd: Hwnd;
       ParentHandle: Hwnd;
@@ -6319,6 +6320,8 @@ begin
   and ProbenAnalysenListe.CheckHoneytraceErzeugen()
   and(Trim(srcProbeEx.DataSet.FieldByName('HoneytraceBatch').AsString) = ''))
   then CanClose := LadisJaNein(['"Honeytrace Batch-ID" ist nicht gesetzt!','Fenster trotzdem schliessen?'], TMsgDlgBtn.mbNo);
+
+
 end;
 
 procedure TProbeEin.FormDeactivate(Sender: TObject);
@@ -8003,6 +8006,7 @@ begin
       end;//if
     end; //if
   end;//for
+  ResetPruefauftragGedruckt;
   SaveProbe(snr, Data);
 
   Merk := Data;
@@ -9105,6 +9109,7 @@ begin
       end;//if
     end;//for
 
+    ResetPruefauftragGedruckt;
     fProbeManager.SpeicherProbenAnalyse(ProbenAnalysenListe);
     DoMemTablePA;
 
@@ -11322,6 +11327,14 @@ begin
   end;
 end;
 
+procedure TProbeEin.ResetPruefauftragGedruckt;
+begin
+  Data.DruckKz := Data.DruckKz and 509;
+  if (Data.DruckKz and 2) = 2
+  then pnlPA.Color := clgreen
+  else pnlPA.Color := clRed;
+end;
+
 procedure TProbeEin.RightButtonClick(Sender: TObject);
 var
   nr, sn, arnr: integer;
@@ -13258,59 +13271,3 @@ begin
 end;
 
 end.
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
