@@ -11329,7 +11329,7 @@ end;
 
 procedure TProbeEin.ResetPruefauftragGedruckt;
 begin
-  Data.DruckKz := Data.DruckKz and 509;
+  Data.DruckKz := Data.DruckKz and 253;
   if (Data.DruckKz and 2) = 2
   then pnlPA.Color := clgreen
   else pnlPA.Color := clRed;
