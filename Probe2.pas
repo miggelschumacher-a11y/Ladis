@@ -561,6 +561,7 @@ type
     procedure CheckAllHoneytrace(aHoneytraceModus: THoneytraceModus; aForce: Boolean);
     procedure CheckHoneytraceKunde(aKundeNr: integer; aForce: Boolean);
     procedure onNewRecordProbeEx(aDataset: TDataset);
+    procedure DoPruefauftragGedrucktAm(aPI_Liste: TStrings);
   public
       MerkVereinbarungHwnd: Hwnd;
       ParentHandle: Hwnd;
@@ -4211,7 +4212,7 @@ begin
   SendMessage(Handle,
               cCheckHoneytrace,
               Integer(THoneytraceMessage.Create(THoneytraceModus(cmbHoneytraceModus.ItemIndex),
-                                                false, // force
+                                                aForce,
                                                 aKundeNr)),
               0);
 end;
@@ -4781,6 +4782,37 @@ begin
     if mFreeMem then
       mKundeEx.Free;
   end;
+end;
+
+procedure TProbeEin.DoPruefauftragGedrucktAm(aPI_Liste: TStrings);
+var
+  I: Integer;
+  mProbeData: TProbeData;
+begin
+  if (srcProbeEx.DataSet.State in [dsInsert,dsEdit])
+  then srcProbeEx.DataSet.Post;
+
+  mProbeData:= TProbeData.Create(nil);
+  try
+    mProbeData.qrProbeEx.OnNewRecord := onNewRecordProbeEx;
+
+    for I := 0 to aPI_Liste.Count - 1
+    do begin
+      mProbeData.LadeProbeEx(aPI_Liste[i]);
+
+      if mProbeData.qrProbeEx.IsEmpty
+      then mProbeData.qrProbeEx.Insert
+      else mProbeData.qrProbeEx.Edit;
+
+      mProbeData.qrProbeEx['PruefauftragGedrucktAm'] := now;
+      mProbeData.qrProbeEx.Post;
+    end;//for
+  finally
+    mProbeData.Free;
+  end;
+
+  fProbeData.LadeProbeEx(getPI_Nr);
+  srcProbeEx.DataSetEdit;
 end;
 
 procedure TProbeEin.DoShowHint(Sender: TObject);
@@ -7987,6 +8019,11 @@ begin
     mEvalData.Free;
   end;
 
+  srcProbeEx.DataSetEdit;
+  srcProbeEx.Dataset.FieldByName('PruefauftragGedrucktAm').Clear;
+  srcProbeEx.Dataset.Post;
+  srcProbeEx.DataSetEdit;
+
   fProbeManager.SpeicherProbenAnalyse(ProbenAnalysenListe);
   DoMemTablePA;
   Load;
@@ -8246,8 +8283,8 @@ begin
   if(fProbeData.qrProbeEx.IsEmpty)
   then begin
     fProbeData.qrProbeEx.Insert;
-
     fProbeData.qrProbeEx.Post;
+    fProbeData.qrProbeEx.Edit;
   end;
 
   cmbBarCodeExit(nil);
@@ -9070,6 +9107,11 @@ begin
 
     fProbeManager.SpeicherProbenAnalyse(ProbenAnalysenListe);
     DoMemTablePA;
+
+    srcProbeEx.DataSetEdit;
+    srcProbeEx.Dataset.FieldByName('PruefauftragGedrucktAm').Clear;
+    srcProbeEx.Dataset.Post;
+    srcProbeEx.DataSetEdit;
 
     if (mEvalData.PruefListe.Count > 0) then
     begin
@@ -10575,7 +10617,8 @@ begin
                                         fProbeManager.GetPIPA_Bemerkung,
                                         fProbeManager.SpeicherProbenAnalyse, // TSaveProbenAnalysenListe
                                         ProbenAnalysenListe,
-                                        fProbeManager.HoleProbenAnalysePA_BemerkungDB
+                                        fProbeManager.HoleProbenAnalysePA_BemerkungDB,
+                                        DoPruefauftragGedrucktAm
                                         ) // nur alte
           else DruckeProbenPruefauftrag(FaSatz.PaNr,
                                         FaSatz.KuNr,
@@ -10586,7 +10629,8 @@ begin
                                         fProbeManager.GetPIPA_Bemerkung,
                                         fProbeManager.SpeicherProbenAnalyse,
                                         ProbenAnalysenListe,
-                                        fProbeManager.HoleProbenAnalysePA_BemerkungDB
+                                        fProbeManager.HoleProbenAnalysePA_BemerkungDB,
+                                        DoPruefauftragGedrucktAm
                                         ); // auch neue hinzufügen
         end
         else LadisMessage(Format('PA: %d nicht gefunden!', [Vali(Stl[i])]));
@@ -13214,6 +13258,9 @@ begin
 end;
 
 end.
+
+
+
 
 
 

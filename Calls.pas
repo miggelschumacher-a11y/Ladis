@@ -118,6 +118,7 @@ type
   TGetPA_BemerkungFn = reference to function(const aPI: string; aPA: integer):string;
   TSaveProbenAnalysenListe = reference to procedure (uProbenAnalysenListe: TProbenAnalysenListe);
   THoleProbenAnalysePA_BemerkungDB = reference to function(aPI: int64; aULfd: integer):string;
+  TDoPruefauftragGedrucktAm = reference to procedure (aPI_Liste: TStrings);
 
 function GetMibiTxtStr(ParamNummer, ItemNummer:Integer):MyRec;
 function GetGoodLen(str:string; len:Integer) : Integer;
@@ -284,7 +285,8 @@ procedure DruckeProbenPruefauftrag(PaNr,
                                    aGetPA_BemerkungFn: TGetPA_BemerkungFn;
                                    aSaveProbenListe: TSaveProbenAnalysenListe;
                                    aProbenAnlysenListe: TProbenAnalysenListe;
-                                   aHoleProbenAnalysePA_BemerkungDB: THoleProbenAnalysePA_BemerkungDB);
+                                   aHoleProbenAnalysePA_BemerkungDB: THoleProbenAnalysePA_BemerkungDB;
+                                   aDoPruefauftragGedrucktAm: TDoPruefauftragGedrucktAm);
 // MS 01.09.2020
 // Neuer Parameter „aPruefSatzListe“ fuer sortierten Druck.
 procedure DruckeProbenBegleitscheine(var Data:ProbenType; var Drucker:TDru; Normal:boolean; PaNr:Integer;
@@ -4619,7 +4621,8 @@ procedure DruckeProbenPruefauftrag(PaNr,
                                    aGetPA_BemerkungFn: TGetPA_BemerkungFn;
                                    aSaveProbenListe: TSaveProbenAnalysenListe;
                                    aProbenAnlysenListe: TProbenAnalysenListe;
-                                   aHoleProbenAnalysePA_BemerkungDB: THoleProbenAnalysePA_BemerkungDB);
+                                   aHoleProbenAnalysePA_BemerkungDB: THoleProbenAnalysePA_BemerkungDB;
+                                   aDoPruefauftragGedrucktAm: TDoPruefauftragGedrucktAm);
 var i,j,m,p,k,mx,my,myMerk,zx,snr,sn,snf,z1,z2,zz,MinPrintNr,lfdsnr : integer;
     found,ok,b : boolean;
     s,st,sh,SuchStr : astring;
@@ -5587,6 +5590,9 @@ begin
 
       aSaveProbenListe(aProbenAnlysenListe);
     end;//if
+
+    if Assigned(aDoPruefauftragGedrucktAm)
+    then aDoPruefauftragGedrucktAm(mPI_Liste);
   finally
     mParameterData.Free;
     mSuchListe.Free;
