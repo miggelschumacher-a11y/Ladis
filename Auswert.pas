@@ -3126,14 +3126,36 @@ var
       //
       for i := 0 to MethodenStl.Count - 1
       do begin
-        if (ValNr(MethodenStl[i]) = AnSatz.Teil[Zeile].MethodeNr) or
-          (ValNr(MethodenStl[i]) = AnSatz.Teil[Zeile].AltMethodeNr) or
-          ((ValNr(MethodenStl[i]) = ParaFix.Methode) and
-          (PSatz.Messwert[Zeile].FixListItem > 0)) or
-          ((ValNr(MethodenStl[i]) = ParaFix.AltMethodeNr) and
-          (PSatz.Messwert[Zeile].FixListItem > 0)) // MD 06.11.2012
-        then
-        begin
+//        if //
+//          (ValNr(MethodenStl[i]) = AnSatz.Teil[Zeile].MethodeNr)
+//          or  //
+//          ((ValNr(MethodenStl[i]) = AnSatz.Teil[Zeile].AltMethodeNr)and(PSatz.Messwert[j].EnAltMeth = 1))
+//          or //
+//          ((ValNr(MethodenStl[i]) = ParaFix.Methode) and (PSatz.Messwert[Zeile].FixListItem > 0))
+//          or //
+//          (((ValNr(MethodenStl[i]) = ParaFix.AltMethodeNr)and(PSatz.Messwert[j].EnAltMeth = 1)) and (PSatz.Messwert[Zeile].FixListItem > 0)) // MD 06.11.2012
+//        then
+
+        if // Die Haupt-Methode ist im Ergebnis-Formular für den Parameter gültig
+           // und es ist keine FixListe ausgewählt
+           // und die Methoden-Nr. aus der Methoden-Liste ist gleich der Methoden-Nr. der Haupt-Methode aus der Stammdaten-Analyse.
+          ((PSatz.Messwert[Zeile].EnAltMeth = 0)and(PSatz.Messwert[Zeile].FixListItem = 0)and(ValNr(MethodenStl[i]) = AnSatz.Teil[Zeile].MethodeNr))
+          or
+           // Die Alternative-Methode ist im Ergebnis-Formular für den Parameter gesetzt
+           // und es ist keine FixListe ausgewählt
+           // und die Methoden-Nr. aus der Methoden-Liste ist gleich der Methoden-Nr. der Alternativ-Methode aus der Stammdaten-Analyse.
+          ((PSatz.Messwert[Zeile].EnAltMeth = 1)and(PSatz.Messwert[Zeile].FixListItem = 0)and(ValNr(MethodenStl[i]) = AnSatz.Teil[Zeile].AltMethodeNr))
+          or
+           // Die Haupt-Methode ist im Ergebnis-Formular für den Parameter gültig
+           // und es ist eine FixListe ausgewählt
+           // und die Methoden-Nr. aus der Methoden-Liste ist gleich der Methoden-Nr. der Haupt-Methode aus dem Fix-Parameter.
+          ((PSatz.Messwert[Zeile].EnAltMeth = 0)and(PSatz.Messwert[Zeile].FixListItem > 0)and(ValNr(MethodenStl[i]) = ParaFix.Methode))
+          or
+           // Die Alternative-Methode ist im Ergebnis-Formular für den Parameter gültig
+           // und es ist eine FixListe ausgewählt
+           // und die Methoden-Nr. aus der Methoden-Liste ist gleich der Methoden-Nr. der Alternative-Methode aus dem Fix-Parameter.
+          ((PSatz.Messwert[Zeile].EnAltMeth = 1)and(PSatz.Messwert[Zeile].FixListItem > 0)and(ValNr(MethodenStl[i]) = ParaFix.AltMethodeNr)) // MD 06.11.2012
+        then begin
           st := MethodenStl[i];
           k := Pos('A', st);
           if k > 0 then
