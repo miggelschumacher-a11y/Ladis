@@ -246,7 +246,7 @@ type
       mnPollenanalyse: TMenuItem;
       mnPollenanalysesetzen: TMenuItem;
       Pollenanalyseansehen2: TMenuItem;
-    btnSave: TButton;
+      btnSave: TButton;
       PollenanalysenPruefen: TMenuItem;
       Label18: TLabel;
       mnKorrektur: TMenuItem;
@@ -287,12 +287,12 @@ type
       srcProbeEx: TJvDataSource;
       JvEdit1: TJvEdit;
       Label22: TLabel;
-    cmbHoneytraceModus: TJvDBComboBox;
-    lblHoneytraceModus: TLabel;
-    pnHoneytrace: TJvPanel;
-    btnKeinerHoneytrace: TJvSpeedButton;
-    btnAllHoneytrace: TJvSpeedButton;
-    grpHoneytrace: TJvGroupBox;
+      cmbHoneytraceModus: TJvDBComboBox;
+      lblHoneytraceModus: TLabel;
+      pnHoneytrace: TJvPanel;
+      btnKeinerHoneytrace: TJvSpeedButton;
+      btnAllHoneytrace: TJvSpeedButton;
+      grpHoneytrace: TJvGroupBox;
     procedure ErgebnisAnzeigeZeile(i: integer);
     procedure UnterauftragTerminBelegen(j: integer; AnSatz: AnalyseType);
     procedure Load;
@@ -3800,6 +3800,16 @@ begin
     or ((aKusatz.Nummer = Data.KundenNummer2) and (chbAutoXML3.Checked));
 end;
 
+procedure TProbeEin.btnAllHoneytraceClick(Sender: TObject);
+begin
+  PostMessage( Handle,
+               cHoneytraceActiveAll,
+               Integer(THoneytraceMessage.Create(THoneytraceModus(cmbHoneytraceModus.ItemIndex),
+                                                 true, //force
+                                                 KuSatz.Nummer
+                                                 )),0);
+end;
+
 procedure TProbeEin.btnBemerkungClick(Sender: TObject);
 begin
 
@@ -3878,16 +3888,6 @@ begin
                                                 true, //force
                                                 KuSatz.Nummer
                                                 )),0);
-end;
-
-procedure TProbeEin.btnAllHoneytraceClick(Sender: TObject);
-begin
-  PostMessage( Handle,
-               cHoneytraceActiveAll,
-               Integer(THoneytraceMessage.Create(THoneytraceModus(cmbHoneytraceModus.ItemIndex),
-                                                 true, //force
-                                                 KuSatz.Nummer
-                                                 )),0);
 end;
 
 procedure TProbeEin.btnMibiProbenbeglClick(Sender: TObject);
@@ -7919,8 +7919,7 @@ begin
   if nr > 0 then
   begin
     WinClr(sx1(gx('2835:%1-Nummer verändern ?'), cxPA));
-    WinSet(sx2(gx('2836:Die %1-Nr. %2 ist bereits eingetragen.'), cxPA,
-      Stri(nr)));
+    WinSet(sx2(gx('2836:Die %1-Nr. %2 ist bereits eingetragen.'), cxPA,Stri(nr)));
     WinSet(gx('2838:Soll dieser Datensatz wirklich geändert werden ?'));
     WinShowIcon(3, 3, i);
     if i <> 0 then
@@ -7931,9 +7930,7 @@ begin
   begin
     WinClr(gx('2839:kein Zugriff auf PA-Nummer'));
     WinSet(gx('2840:Es kann z.Zt. keine PA-Nummer ermittelt werden.'));
-    WinSet(gx(
-      '2841:Wahrscheinlich befindet sich ein anderer PC in den Systemstammdaten.')
-      );
+    WinSet(gx('2841:Wahrscheinlich befindet sich ein anderer PC in den Systemstammdaten.'));
     WinShowIcon(0, 2, i);
     exit;
   end;
@@ -7949,12 +7946,13 @@ begin
   FaktuAnlegen(nr, KuNr, Data.PiDat);
   // bei Mehrfachkunden nur für den 1.Kunden anlegen
   PbAnlegen(Data.PiDat, Data.PiLfd); // als ex. Datensatz garantieren
-  for i := 1 to MaxPruefAuftrag do
-    if (Data.PruefAuftrag[i].Art > 0) and (i >= von) and (i <= bis) then
-    begin
+  for i := 1 to MaxPruefAuftrag
+  do begin
+    if (Data.PruefAuftrag[i].Art > 0) and (i >= von) and (i <= bis)
+    then begin
       sn := PruefVZ.ReadStr(GetPruefKey(Data.PiDat, Data.PiLfd, i));
-      if sn > 0 then
-      begin
+      if (sn > 0)
+      then begin
         fSeek(fPruef, sn);
         fRead(fPruef, PSatz);
         PSatz.PaNr := nr;
@@ -7969,10 +7967,12 @@ begin
         begin
           mPiKey := GetPiKey(PSatz.PiDat, PSatz.PiLfd);
           FUniLabSql.UpdatePA(FUniLabSql.sucheAuftrag(mPiKey, PSatz.ULfd),PSatz.PaNr);
-        end;
-      end;
-    end;
+        end;//if
+      end;//if
+    end; //if
+  end;//for
   SaveProbe(snr, Data);
+
   Merk := Data;
   mEvalData:= TEvalData.Create;
   try
@@ -7990,7 +7990,6 @@ begin
   fProbeManager.SpeicherProbenAnalyse(ProbenAnalysenListe);
   DoMemTablePA;
   Load;
-
 end;
 
 procedure TProbeEin.NMR_Import(var aPrSatz: PruefType; aSnr, aFileNr: integer);
@@ -8947,8 +8946,7 @@ begin
   // XF 03.03.2015 Beginn
   if (Data.Abgeschlossen = 1) and (Zugriff.Nummer = 995) then
   begin
-    JaNein := InputBox('ABGESCHLOSSENE PROBE!!!',
-      'Ooops... sind Sie sicher, die PA-Nummer zu ändern?', 'Nein');
+    JaNein := InputBox('ABGESCHLOSSENE PROBE!!!', 'Ooops... sind Sie sicher, die PA-Nummer zu ändern?', 'Nein');
     JaNein := LowerCase(Strip(JaNein));
     if (JaNein <> 'ja') then
       exit;
@@ -9021,7 +9019,8 @@ begin
 
   mEvalData := TEvalData.create;
   try
-    for i := 1 to MaxPruefAuftrag do
+    for i := 1 to MaxPruefAuftrag
+    do begin
       if (Data.PruefAuftrag[i].Art > 0) and (i >= von) and (i <= bis) then
       begin
         // sn:=PruefVZ.ReadStr(GetPruefKey(Data.PiDat,Data.PiLfd,i));
@@ -9066,7 +9065,8 @@ begin
                                TAktion.akKeine,
                                Trim(Strip(Zugriff.Vorname) + ' ' + Strip(Zugriff.Nachname)));
         end;
-      end;
+      end;//if
+    end;//for
 
     fProbeManager.SpeicherProbenAnalyse(ProbenAnalysenListe);
     DoMemTablePA;
@@ -9554,6 +9554,7 @@ begin
       then begin
         if (srcProbeEx.Dataset.State in [dsInsert,dsEdit])
         then srcProbeEx.Dataset.Post;
+        srcProbeEx.DataSetEdit;
 
         for i := 1 to MaxPruefAuftrag do
         begin
@@ -9585,6 +9586,7 @@ begin
 
         if (srcProbeEx.Dataset.State in [dsInsert,dsEdit])
         then srcProbeEx.Dataset.Post;
+        srcProbeEx.DataSetEdit;
 
         for i := 1 to MaxPruefAuftrag do
         begin
@@ -10598,9 +10600,9 @@ begin
 
     Data.DruckKz := (Data.DruckKz or 2) and $7;
     DoMemTablePA;
+
     SaveButtonClick(Sender);
     Load;
-
 
     mtPA.EnableControls;
     if (fPA_ProbenAnalyseListe.Count > 0) then
@@ -11974,8 +11976,10 @@ begin
 
   fProbeData.LadeProbeEx(getPI_Nr);
   srcProbeEx.DataSetEdit;
+
   if (aNeuAnlage or (srcProbeEx.DataSet.FieldByName('HoneytraceModus').IsNull))
   then srcProbeEx.DataSet['HoneytraceModus'] := fKundeEx.isHoneytrace(KuSatz.Nummer);
+
   cmbHoneytraceModus.Visible :=  (fKundeEx.isHoneytrace(KuSatz.Nummer) in [htmCreateProduction, htmCreateTest])
                                or(THoneytraceModus(srcProbeEx.DataSet.FieldByName('HoneytraceModus').AsInteger) in [htmCreateProduction, htmCreateTest]);
   lblHoneytraceModus.Visible := cmbHoneytraceModus.Visible;
@@ -12076,16 +12080,14 @@ begin
               UnterauftragTerminBelegen(j, AnSatz);
             if (PSatz.Unterauftrag = 1) and (PSatz.UnterauftragWer = 0) then
             begin
-              Unterauftragnehmer_ermitteln(PSatz, Data.KundenNummer0,
-                AnSatz.Nummer);
+              Unterauftragnehmer_ermitteln(PSatz, Data.KundenNummer0,AnSatz.Nummer);
             end
             else
             begin
               if AnSatz.Unterauftrag = 1 then
               begin
                 PSatz.Unterauftrag := 1;
-                Unterauftragnehmer_ermitteln(PSatz, Data.KundenNummer0,
-                  AnSatz.Nummer);
+                Unterauftragnehmer_ermitteln(PSatz, Data.KundenNummer0,AnSatz.Nummer);
               end;
             end;
           except
@@ -12252,6 +12254,7 @@ begin
       srcProbeEx.DataSet['Produktbezeichnung3'] := Charge3.Text;
       srcProbeEx.DataSet['PI'] := getPI_Nr;
       srcProbeEx.DataSet.Post;
+      srcProbeEx.DataSetEdit;
     end;
   finally
     mEvalData.Free;
@@ -13210,131 +13213,8 @@ begin
   end;
 end;
 
-
-{ {
-  Honeytrace prüfen
-}
-{ {
-  Prüft, ob der Kunde einen Prüfbericht möchte.
-  In "aProbenAnalysenListe" sind alle Analysen der Probe.
-  In "aDruckListe" sind alle Analysen, die in den Prüfbericht einfließen sollen.
-}
-
-
-
-
-
-
-
-
-
-
-// MS 08.03.2019
-// Empfängt PBs, die in schon bestehenden XML-Daten in der DB vorhanden sind.
-// Siehe Unit "Auswert" Methode "DruckePruefBerichtSub3"
-// MS 08.03.2019
-// Empfängt Daten, die im XML-Format dargestellt werden sollen.
-// Siehe Unit "Auswert" Methode "DruckePruefBerichtSub3"
-// MS: 13.06.2019
-// Empfängt Daten, für den Import in Heristo.
-// Siehe Unit "Auswert" Methode "DruckePruefBerichtSub3"
-// Für den Export zur Software "Nevis"
-// Die Daten werden im Excel-Format gesendet ( *.xls und NICHT als *.csv)!
-// Die Routine wird als Message-Call in Auswert.pas beim Erstellen des PB aufgerufen.
-
-// MD 15.04.2013 Beginn
-
-// MD 25.04.2013 Ende
-
-
-//
-// XF 04.06.2014 --> Das ist nur ein Test
-// procedure logXFEmail(pWho:string);
-// var
-// Stl : TStringlist;
-// Handle: THandle;
-// Len: LongInt;
-// Title: string;
-// EmailFileName: string;
-// fh: integer;
-// begin
-// EmailFileName := NormDirVz+'MAIL_SENDER\PNDEMAIL'+pWho+'.TXT';
-// if FileExists(EmailFileName)=false
-// then begin
-// fh:= FileCreate(EmailFileName);
-// fileclose(fh);
-// end;
-// Handle := GetForegroundWindow;
-// if Handle <> 0 then
-// begin
-// Len := GetWindowTextLength(Handle) + 1;
-// SetLength(Title, Len);
-// GetWindowText(Handle, PChar(Title), Len);
-// pWho := CONCAT('<TIME>', DateToStr(Now), ':', TimeToStr(Now),'</TIME>'
-// ,'<CLIENT>', pWho, '</CLIENT>'
-// ,'<PI>', COPY(TrimRight(Title), 1, 12) , '</PI>');
-// end;
-// Stl:=TStringlist.Create;
-// Stl.Loadfromfile(EmailFileName);
-// Stl.Append(pWho);
-// Stl.SaveToFile(EmailFileName);
-// Stl.Free;
-// end;
-// XF 04.06.2014 Ende
-//
-
-
-
-// MD 07.05.2013 Beginn
-// MD 07.05.2013 Ende
-
-
-
-// MS 14.11.2017 Beginn
-// MS 14.11.2017 Ende
-
-// MS 15.05.2018 Beginn
-// aAnalysartenList muss Stringlisten-Objekte haben, die die Values 'Zeile' und 'Art' haben.
-// Der normale String-Wert hat ebenfalls die 'Zeile'
-
-
-
-
-
-// MD 04.06.2013 Ende
-
-
-// Diese Methode wird dem onFormCloseQuery-Event des Ergebnis-Fensters zugewiesen
-
-// XF 27.09.2017 Beginn
-// XF 27.09.2017 Ende
-
-// MD 15.04.2013 Beginn
-// MD 15.04.2013 Ende
-
-// ES 03.08.2011 Beginn
-
-// ES 03.08.2011 Ende
-// MD 15.11.2011 Beginn
-// MD 15.11.2011 Ende
-
-
-
-// MD 15.04.2013 Beginn
-// MD 15.04.2013 Ende
-
-
-
-
-
-
-// MD 27.09.2012 Ende
-// MD 27.06.2013 Beginn
-
-// MD 27.06.2013 Ende
-{ s.d.g. }
-
 end.
+
 
 
 

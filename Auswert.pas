@@ -1690,30 +1690,19 @@ var
             // auch hier das "acc"- zeichen setzen
             then MethodenAcc[j] := 1; // für die Anzeige merken, (a) angeben
 
-//            if AnSatz.Teil[j].AltMethodeNr = Methode.Nummer
-//            then MethodenAcc[j] := 1; // für die Anzeige merken, (a) angeben
+            if ((AnSatz.Teil[j].AltMethodeNr = Methode.Nummer)and(PSatz.Messwert[j].EnAltMeth = 1))
+            then MethodenAcc[j] := 1; // für die Anzeige merken, (a) angeben
 
             if AnSatz.Teil[j].FixListeNr > 0
             then begin
               getParaFix(AnSatz.Teil[j].FixListeNr,PSatz.Messwert[j].FixListItem, ParaFix);
 
-//              if(ParaFix.Methode = Methode.Nummer)
-//              then MethodenAcc[j] := 1; // für die Anzeige merken, (a) angeben
-
-
-              if((ParaFix.Methode = Methode.Nummer)
-              or ((PSatz.Messwert[j].EnAltMeth = 1) and (ParaFix.AltMethodeNr = Methode.Nummer)))
+              if(ParaFix.Methode = Methode.Nummer)
               then MethodenAcc[j] := 1; // für die Anzeige merken, (a) angeben
 
-//              if ParaFix.AltMethodeNr = Methode.Nummer
-//              then MethodenAcc[j] := 1; // für die Anzeige merken, (a) angeben
-            end;
-
-//            if AnSatz.Teil[j].FixListeNr > 0
-//            then begin
-//              getParaFix(AnSatz.Teil[j].FixListeNr, PSatz.Messwert[j].FixListItem, ParaFix);
-//
-//            end; // if
+              if ((ParaFix.AltMethodeNr = Methode.Nummer) and (PSatz.Messwert[j].EnAltMeth = 1))
+              then MethodenAcc[j] := 1; // für die Anzeige merken, (a) angeben
+            end;//if
           end; // for
         end; // if
         // MD 06.11.2012 Ende
