@@ -141,6 +141,7 @@ const MaxPruefAuftrag = 30;
       cProbeGridRefresh               = cHoneytraceActiveOne              + 1;                            // MS 21.06.2024
       cCheckHoneytrace                = cProbeGridRefresh                 + 1;                            // MS 29.08.2024
       cSammelHoneytrace               = cCheckHoneytrace                  + 1;                            // MS 06.09.2024
+      cProbenAnalysePA                = cSammelHoneytrace                 + 1;                            // MS 23.12.2024
 
       cErlaubteLager : array[0..2] of string[20] = ('gekühlt','gefroren','Raum-Temperatur');
       cStandardTerminTage     = 5;

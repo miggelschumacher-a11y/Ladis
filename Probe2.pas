@@ -4802,7 +4802,10 @@ begin
       mProbeData.LadeProbeEx(aPI_Liste[i]);
 
       if mProbeData.qrProbeEx.IsEmpty
-      then mProbeData.qrProbeEx.Insert
+      then begin
+        mProbeData.qrProbeEx.Insert;
+        mProbeData.qrProbeEx['PI'] := aPI_Liste[i];
+      end
       else mProbeData.qrProbeEx.Edit;
 
       mProbeData.qrProbeEx['PruefauftragGedrucktAm'] := now;
@@ -8402,10 +8405,10 @@ end;
 
 procedure TProbeEin.onNewRecordProbeEx(aDataset: TDataset);
 begin
-  srcProbeEx.Dataset['AngelegtVon'] := Calls.ZugriffKomplettName;
-  srcProbeEx.Dataset['AngelegtAm'] := now;
-  srcProbeEx.DataSet['Produktbezeichnung3'] := Charge3.Text;
-  srcProbeEx.DataSet['PI'] := getPI_Nr;
+  aDataset['AngelegtVon'] := Calls.ZugriffKomplettName;
+  aDataset['AngelegtAm'] := now;
+  aDataSet['Produktbezeichnung3'] := Charge3.Text;
+  aDataSet['PI'] := getPI_Nr;
 end;
 
 procedure TProbeEin.OnPA_ProbenAnalysen(var Msg: TMessage);
@@ -10572,6 +10575,7 @@ var
   mMerkListe: TProbenAnalysenListe;
   mProbenAnalysePtr: TProbenAnalyse;
   j, mIndex: Integer;
+  mProbenAnalysePA_ThreadData: TProbenAnalysePA_ThreadData;
 begin
   if CheckZugriffT(110) = false
   then begin
@@ -10641,7 +10645,6 @@ begin
         else LadisMessage(Format('PA: %d nicht gefunden!', [Vali(Stl[i])]));
       end; // for
 
-
       Drucker.Preview;
     finally
       Drucker.Free;
@@ -10656,30 +10659,27 @@ begin
     mtPA.EnableControls;
     if (fPA_ProbenAnalyseListe.Count > 0) then
     begin
-      mEvalData := TEvalData.create;
-      try
-        mEvalData.PA_ProbenAnalyseListe.AddRange(fPA_ProbenAnalyseListe);
-        mEvalData.PruefAuftragDruckPI := getPI_Nr;
+      // Speicher-Freigabe erfolgt in Message-Procedure "TMain.ProbenAnalysePA"
+      mProbenAnalysePA_ThreadData:= TProbenAnalysePA_ThreadData.Create;
+      mProbenAnalysePA_ThreadData.ProbenAnalysePA_Liste.AddRange(fPA_ProbenAnalyseListe);
+      mProbenAnalysePA_ThreadData.PruefAuftragDruckPI := getPI_Nr;
+      mProbenAnalysePA_ThreadData.MessageWin := Handle;
 
-        for i := 0 to mMerkListe.Count - 1 do
-        begin
-          mProbenAnalysePtr := TProbenAnalyse(mMerkListe[i]);
+      for i := 0 to mMerkListe.Count - 1 do
+      begin
+        mProbenAnalysePtr := TProbenAnalyse(mMerkListe[i]);
 
-          if (mProbenAnalysePtr.PA <> mProbenAnalysePtr.AltPA)
-          then mEvalData.PA_ProbenAnalyseListe.SetzeAltPA(mProbenAnalysePtr.PI,
-                                                          mProbenAnalysePtr.ULfd,
-                                                          mProbenAnalysePtr.AltPA);
-        end; // for
+        if (mProbenAnalysePtr.PA <> mProbenAnalysePtr.AltPA)
+        then mProbenAnalysePA_ThreadData.ProbenAnalysePA_Liste.SetzeAltPA(mProbenAnalysePtr.PI,
+                                                                          mProbenAnalysePtr.ULfd,
+                                                                          mProbenAnalysePtr.AltPA);
+      end; // for
 
-        mEvalData.MessageWin := Handle;
-        fCheckCounterPA := 1;
-        SendMessage(Application.MainFormHandle,
-                    cOnEvalDB_Call,
-                    integer(mEvalData), 0);
-        ProbenAnalysenListe.SyncAltPAzuPA;
-      finally
-        mEvalData.Free;
-      end;
+      fCheckCounterPA := 1;
+      PostMessage(Application.MainFormHandle,
+                  cProbenAnalysePA,
+                  integer(mProbenAnalysePA_ThreadData), 0);
+      ProbenAnalysenListe.SyncAltPAzuPA;
     end;
   finally
     mMerkListe.Free;

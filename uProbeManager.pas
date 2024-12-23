@@ -66,7 +66,6 @@ type
       fFaktuProtokoll: TProtokoll;
       fKundeEx: TKundeEx;
       fAnalyseDB: TAnalyseDB;
-      fPruefAuftragDruckPI: string;
       fKonfigData: TKonfigData;
     procedure SetAbbruch(Value: Boolean);
     procedure PruefsatzToMemTable(aPruefsatz: TPruefsatz; aRefToProbe: Integer = 0);
@@ -115,7 +114,7 @@ type
     procedure DelPruefsatz(aPruefsatz: TPruefsatz; aLadisActionContext: TLadisActionContext);
     procedure SaveProtokoll;
     procedure RepairProben(aNurPruefen: Boolean);
-    procedure DoProbenAnalysenPA(aPA_ProbenanalysenListe: TProbenAnalysePA_Liste; aAnwenderNr: Integer);
+    procedure DoProbenAnalysenPA(aPA_ProbenanalysenListe: TProbenAnalysePA_Liste; aAnwenderNr: Integer; const aPruefAuftragDruckPI: string; aMessageWin: THandle);
     procedure CopyPA_DB_ID(aQuellPA_ProbenanalysenListe, aZielPA_ProbenanalysenListe: TProbenAnalysePA_Liste);
     procedure SetPA_DB_ID(aPA_ProbenanalysenListe: TProbenAnalysePA_Liste); overload;
     procedure SetPA_DB_ID(aPA_ProbenanalysenListe: TProbenAnalysePA_Liste; aPI: int64; aSorted: Boolean = true); overload;
@@ -176,7 +175,6 @@ type
     property ProbeData: TProbeData read fProbeData;
     property KundeEx: TKundeEx read fKundeEx write fKundeEx;
     property AnalyseDB: TAnalyseDB read fAnalyseDB write fAnalyseDB;
-    property PruefAuftragDruckPI: string read fPruefAuftragDruckPI write fPruefAuftragDruckPI;
     property KonfigData: TKonfigData read fKonfigData;
   end;
 
@@ -1394,7 +1392,7 @@ begin
   mPA_NachtragenForm.ShowModal;
 end;
 
-procedure TProbeManager.DoProbenAnalysenPA(aPA_ProbenanalysenListe: TProbenAnalysePA_Liste; aAnwenderNr: Integer);
+procedure TProbeManager.DoProbenAnalysenPA(aPA_ProbenanalysenListe: TProbenAnalysePA_Liste; aAnwenderNr: Integer; const aPruefAuftragDruckPI: string; aMessageWin: THandle);
 const
   cNichtAktiv = 0;
   cAktiv = 1;
@@ -1420,7 +1418,7 @@ begin
     exit;
   end;
 
-  TryStrToInt64(PruefAuftragDruckPI, mDruckPI);
+  TryStrToInt64(aPruefAuftragDruckPI, mDruckPI);
   mNeu := false;
   mCmpPI := -1;
   mMasterID_Liste:= TStringList.Create;
@@ -1582,7 +1580,7 @@ begin
     mPA_FindList.Free;
   end;
 
-  PostMessage(MsgWin,cPA_ProbenAnalysen,0,0);
+  PostMessage(aMessageWin,cPA_ProbenAnalysen,0,0);
 end;
 
 procedure TProbeManager.DoRepair(aAbDatum: TDateTime; aTraceAction, aNurInfo: Boolean);

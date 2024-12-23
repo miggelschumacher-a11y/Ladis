@@ -113,7 +113,8 @@ uses
   uPbEmailVersand,
   uPbEmailVersandData,uProbe,Probe2,
   uPbVersandManager, uProbenBrow,
-  uAutoAction, uAutoActionThreads, JvExStdCtrls, JvBehaviorLabel, JvExComCtrls, JvStatusBar
+  uAutoAction, uAutoActionThreads, JvExStdCtrls, JvBehaviorLabel, JvExComCtrls, JvStatusBar,
+  uPA_Thread
   ;
 
 type
@@ -471,6 +472,7 @@ type
     fInfoTextListe : TInfoTextManager;
     fPbVersandManager: TPbVersandManager;
     fLogUserData: TLogUserData;
+    fPA_Thread: TPA_Thread;
     class var fStaticLaborLib: integer;
     procedure OnEvalDB_Info(var Msg : TMessage);message cOnEvalDB_Info;
     procedure OnPrognosToDB(var Msg : TMessage);message cOnPrognoseToDB;
@@ -494,6 +496,7 @@ type
     procedure OnPbVersandInfo (var Msg : TMessage);message cOnPbVersandInfo;
     procedure OnWaitForThreadEnd(var Msg : TMessage);message cWaitForThreadEnd;
     procedure OnShowProbe (var Msg : TMessage);message cOnShowProbe;
+    procedure ProbenAnalysePA (var Msg : TMessage);message cProbenAnalysePA;
     procedure OnPBfuerEineAnalyseDrucken(var Msg : TMessage);message cPBfuerEineAnalyseDrucken;
 
     procedure ShowProbe (const aPI: string;
@@ -580,7 +583,8 @@ uses
  ShellApi, uWirkstoffForm,   System.IOUtils, uMitarbeiterOrdner, uKonfig, uPbVersandForm, uException, uLafaktuManager,
   Probe4, JclSysInfo, uPbVersand, uPruefsatz, Math, uLafaktuExportForm,
   uPruefBrow, Kunden2, uGlimsImportForm, uMailManager, uAutoActionDB, uProbeManager, uLadisProgressForm, uVorblattManager,
-  dDB, uMethodenManager, uVisioManager, uXmlImport, uLaborManager, uPA_Info, uKundeManager, dParameter;
+  dDB, uMethodenManager, uVisioManager, uXmlImport, uLaborManager, uPA_Info, uKundeManager, dParameter,
+  uProbenAnalysePA;
 
 
 {$R *.DFM}
@@ -1179,6 +1183,21 @@ begin
              );
 end;
 
+procedure TMain.ProbenAnalysePA (var Msg : TMessage);
+var
+  mProbenAnalysePA_ThreadData: TProbenAnalysePA_ThreadData;
+begin
+  mProbenAnalysePA_ThreadData:= TProbenAnalysePA_ThreadData(Msg.WParam);
+  fPA_Thread.Lock.Acquire;
+  try
+    fPA_Thread.AddData(mProbenAnalysePA_ThreadData);
+  finally
+    fPA_Thread.Lock.Release;
+    mProbenAnalysePA_ThreadData.Free;
+  end;
+end;
+
+
 procedure TMain.OnPBfuerEineAnalyseDrucken(var Msg : TMessage);
 begin
   if CheckZugriffT(61)=false
@@ -1404,6 +1423,7 @@ var
   mStartPrognose: Boolean;
   mStartVersandOrdner: Boolean;
   mStartAutoActionThread : Boolean;
+  mStartPA_Thread: Boolean;
   mEntwicklungsIni: Boolean;
   I: Integer;
 begin
@@ -1413,6 +1433,7 @@ begin
   mStartPrognose:= false;
   mStartVersandOrdner:= false;
   mStartAutoActionThread := false;
+  mStartPA_Thread := false;
 
   mFilePath := ExtractFilePath(ParamStr(0)) + 'Ladis.ini';
   if(not FileExists(mFilePath))then
@@ -1430,6 +1451,12 @@ begin
         if (Screen.Forms[i] <> Application.MainForm)
         then Screen.Forms[i].Close;
       end;//for
+
+      if Assigned(fPA_Thread)
+      then begin
+        ThreadBeenden(fPA_Thread);
+        mStartPA_Thread := true;
+      end;//if
 
       if Assigned(fEvalDB)
       then begin
@@ -1589,6 +1616,9 @@ begin
     mnProduktionDB.Checked := not prpDevMode;
     mnTestDB.OnClick := mOrgHandlerSelecTestDB;
     mnProduktionDB.OnClick := mOrgHandlerSelecProduktionDB;
+
+    if(mStartPA_Thread = true)
+    then fPA_Thread := TPA_Thread.Create(Zugriff.Nummer);
 
     if (mStartEvalDB = true)
     then fEvalDB := TEvalDB.CreateEvalDB(cOnEvalDB_Info,
@@ -1982,7 +2012,6 @@ begin
   fLogUserData := TLogUserData.Create(self);
   fInfoTextListe := TInfoTextManager.Create;
   fPbVersandManager := TPbVersandManager.Create(DataDB.VersandCon,TPbVersandManager.StaticGetLocalOUT);
-
   STOP_BEFEHL := false; //XF 08.05.2015
   //
   LizenzEintrag;       // allererste Vorbelegungen aus der Programmnummer heraus
@@ -3204,7 +3233,8 @@ begin
                                              mPbOutOrdner
                                              );
 
-
+        if not Assigned(fPA_Thread)
+        then fPA_Thread := TPA_Thread.Create(Zugriff.Nummer);
       end;//if
     end;
   fFlushAll;
@@ -3740,6 +3770,10 @@ begin
 
     if Assigned(fAutoActionThread)
     then ThreadBeenden(fAutoActionThread);
+
+    if Assigned(fPA_Thread)
+    then ThreadBeenden(fPA_Thread);
+
   end;//finally
 
   // Timer, in dem der Thread "fPbVersandOrdner" gestartet wird, auf jeden Fall abschalten.
@@ -3751,7 +3785,6 @@ end;
 procedure TMain.FormCloseQuery(Sender: TObject; var CanClose: Boolean);
 begin
   CanClose := true;
-
 
   if Assigned(fPbEmailVersand)
   and (fPbEmailVersand.MailList.Count > 0)
