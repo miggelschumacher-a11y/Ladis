@@ -114,7 +114,7 @@ uses
   uPbEmailVersandData,uProbe,Probe2,
   uPbVersandManager, uProbenBrow,
   uAutoAction, uAutoActionThreads, JvExStdCtrls, JvBehaviorLabel, JvExComCtrls, JvStatusBar,
-  uPA_Thread
+  uPA_Thread, uPA_DelThread
   ;
 
 type
@@ -473,6 +473,7 @@ type
     fPbVersandManager: TPbVersandManager;
     fLogUserData: TLogUserData;
     fPA_Thread: TPA_Thread;
+    fPA_DelThread: TPA_DelThread;
     class var fStaticLaborLib: integer;
     procedure OnEvalDB_Info(var Msg : TMessage);message cOnEvalDB_Info;
     procedure OnPrognosToDB(var Msg : TMessage);message cOnPrognoseToDB;
@@ -497,6 +498,7 @@ type
     procedure OnWaitForThreadEnd(var Msg : TMessage);message cWaitForThreadEnd;
     procedure OnShowProbe (var Msg : TMessage);message cOnShowProbe;
     procedure ProbenAnalysePA (var Msg : TMessage);message cProbenAnalysePA;
+    procedure DelProbenAnalysePA (var Msg : TMessage);message cDelProbenAnalysePA;
     procedure OnPBfuerEineAnalyseDrucken(var Msg : TMessage);message cPBfuerEineAnalyseDrucken;
 
     procedure ShowProbe (const aPI: string;
@@ -1197,6 +1199,20 @@ begin
   end;
 end;
 
+procedure TMain.DelProbenAnalysePA (var Msg : TMessage);
+var
+  mProbenAnalysePA_ThreadData: TProbenAnalysePA_ThreadData;
+begin
+  mProbenAnalysePA_ThreadData:= TProbenAnalysePA_ThreadData(Msg.WParam);
+  fPA_DelThread.Lock.Acquire;
+  try
+    fPA_DelThread.AddData(mProbenAnalysePA_ThreadData);
+  finally
+    fPA_DelThread.Lock.Release;
+    mProbenAnalysePA_ThreadData.Free;
+  end;
+end;
+
 
 procedure TMain.OnPBfuerEineAnalyseDrucken(var Msg : TMessage);
 begin
@@ -1424,6 +1440,7 @@ var
   mStartVersandOrdner: Boolean;
   mStartAutoActionThread : Boolean;
   mStartPA_Thread: Boolean;
+  mStartPA_DelThread: Boolean;
   mEntwicklungsIni: Boolean;
   I: Integer;
 begin
@@ -1434,6 +1451,7 @@ begin
   mStartVersandOrdner:= false;
   mStartAutoActionThread := false;
   mStartPA_Thread := false;
+  mStartPA_DelThread := false;
 
   mFilePath := ExtractFilePath(ParamStr(0)) + 'Ladis.ini';
   if(not FileExists(mFilePath))then
@@ -1456,6 +1474,12 @@ begin
       then begin
         ThreadBeenden(fPA_Thread);
         mStartPA_Thread := true;
+      end;//if
+
+      if Assigned(fPA_DelThread)
+      then begin
+        ThreadBeenden(fPA_DelThread);
+        mStartPA_DelThread := true;
       end;//if
 
       if Assigned(fEvalDB)
@@ -1619,6 +1643,9 @@ begin
 
     if(mStartPA_Thread = true)
     then fPA_Thread := TPA_Thread.Create(Zugriff.Nummer);
+
+    if(mStartPA_DelThread = true)
+    then fPA_DelThread := TPA_DelThread.Create();
 
     if (mStartEvalDB = true)
     then fEvalDB := TEvalDB.CreateEvalDB(cOnEvalDB_Info,
@@ -3235,6 +3262,9 @@ begin
 
         if not Assigned(fPA_Thread)
         then fPA_Thread := TPA_Thread.Create(Zugriff.Nummer);
+
+        if not Assigned(fPA_DelThread)
+        then fPA_DelThread:= TPA_DelThread.Create();
       end;//if
     end;
   fFlushAll;
@@ -3774,6 +3804,8 @@ begin
     if Assigned(fPA_Thread)
     then ThreadBeenden(fPA_Thread);
 
+    if Assigned(fPA_DelThread)
+    then ThreadBeenden(fPA_DelThread);
   end;//finally
 
   // Timer, in dem der Thread "fPbVersandOrdner" gestartet wird, auf jeden Fall abschalten.

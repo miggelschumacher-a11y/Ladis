@@ -1362,6 +1362,8 @@ var
   mProbe: TProbe;
   mTempPruefEinzel: TPruefEinzel;
   mPruefSatz: TPruefsatz;
+  mProbenAnalysePA_ThreadData: TProbenAnalysePA_ThreadData;
+  mProbenAnalysePA: TProbenAnalysePA;
 begin
   if Data.Abgeschlossen = 1 then
     exit;
@@ -1401,6 +1403,18 @@ begin
           continue;
         end;
 
+        // Speicher-Freigabe erfolgt in Message-Procedure "TMain.DelProbenAnalysePA"
+        mProbenAnalysePA_ThreadData:= TProbenAnalysePA_ThreadData.Create;
+        mProbenAnalysePA_ThreadData.ProbenAnalysePA_Liste.Add(TProbenAnalysePA.Create(Data.PruefAuftrag[i].PaNr,
+                                                                                      fPI64,
+                                                                                      i, // Ulfd
+                                                                                      Data.PruefAuftrag[i].Art,
+                                                                                      KuSatz.Nummer
+                                                                                      ));
+        PostMessage(Application.MainFormHandle,
+                    cDelProbenAnalysePA,
+                    integer(mProbenAnalysePA_ThreadData), 0);
+
         Clear(Data.PruefAuftrag[i], Sizeof(Data.PruefAuftrag[i]));
         mPruefKey := GetPruefKey(Data.PiDat, Data.PiLfd, i);
         sn := PruefVZ.ReadStr(mPruefKey);
@@ -1417,14 +1431,14 @@ begin
           // Prüfen, ob die Ergebnis-Fenster geöffnet sind
           for f := 0 to Screen.FormCount - 1 do
           begin
-            if not(Screen.Forms[f] is TPruefEinzel) then
-              continue;
+            if not(Screen.Forms[f] is TPruefEinzel)
+            then continue;
 
             mTempPruefEinzel := TPruefEinzel(Screen.Forms[f]);
             if (GetPruefKey(mTempPruefEinzel.PSatz.PiDat,
-              mTempPruefEinzel.PSatz.PiLfd, mTempPruefEinzel.PSatz.ULfd)
-              = mPruefKey) then
-            begin
+                            mTempPruefEinzel.PSatz.PiLfd,
+                            mTempPruefEinzel.PSatz.ULfd)= mPruefKey)
+            then begin
               mTempPruefEinzel.Close;
               break;
             end;
@@ -1450,7 +1464,7 @@ begin
                                         0, // aPbKorrNr,
                                         0, // -> Nicht genehmigt
                                         Zugriff.Nummer, 0, // aDatum
-            TGenehmigungAenderStatus.genKeineAenderung);
+                                        TGenehmigungAenderStatus.genKeineAenderung);
 
           if Assigned(FUniLabSql) then
           begin
@@ -1462,6 +1476,8 @@ begin
 
         Merk := Data;
       end; // for
+
+
 
       TProbenTermin.StaticEvalLetztenTermin(Data);
       SaveProbe(snr, Data);
@@ -10657,8 +10673,8 @@ begin
     Load;
 
     mtPA.EnableControls;
-    if (fPA_ProbenAnalyseListe.Count > 0) then
-    begin
+    if (fPA_ProbenAnalyseListe.Count > 0)
+    then begin
       // Speicher-Freigabe erfolgt in Message-Procedure "TMain.ProbenAnalysePA"
       mProbenAnalysePA_ThreadData:= TProbenAnalysePA_ThreadData.Create;
       mProbenAnalysePA_ThreadData.ProbenAnalysePA_Liste.AddRange(fPA_ProbenAnalyseListe);
@@ -13271,3 +13287,4 @@ begin
 end;
 
 end.
+

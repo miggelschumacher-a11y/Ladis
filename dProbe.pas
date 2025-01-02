@@ -170,6 +170,9 @@ type
     function LadePA_MD_PaNr(aPANr: integer): Boolean;
     function LadePA_MD_PA_Status(aPANr, aAktiv: integer): Boolean;
     function LadePA_MD_PI_PaNr_Ulfd(const aPI: string; aPANr, aUlfd: integer): Boolean;
+    {{
+    Lade Daten mit der PI, Analyse und Ulfd
+    }
     function LadePA_MD_PAU(const aPI: string; aAnalyseNr, aUlfd: Integer): Boolean;
     function LadePA_MD_PI(const aPI: string): Boolean;
     function LadePA_MD_PI_IsActive(const aPI: string; aIsActive: Integer): Boolean;
@@ -189,9 +192,6 @@ type
     Lade alle PA von PI bis PI aus PerformanceInfo-Tabelle
     }
     function LadePA(aVonPI: int64; aBisPI: int64 = 0): Boolean;
-    {{
-    Lade alle PA von PI bis PI aus PerformanceInfo-Tabelle
-    }
     function LadeProbenAnalysePA(aPA: Integer; aProbenAnalyseFields: array of TProbenAnalyseFields; aHoneytraceStatus: array of THoneytraceActive): Boolean;
     {{
     Lade alle PA von PI bis PI aus PerformanceInfo-Tabelle
@@ -759,6 +759,9 @@ begin
                            );
 end;
 
+{{
+Lade Daten mit der PI, Analyse und Ulfd
+}
 function TProbeData.LadePA_MD_PAU(const aPI: string; aAnalyseNr, aUlfd: Integer): Boolean;
 begin
   fSafePA_MD_Where.Clear;
@@ -1070,7 +1073,6 @@ begin
 end;
 
 {{
-Lade alle PA von PI bis PI aus PerformanceInfo-Tabelle
 }
 function TProbeData.LadeProbenAnalysePA(aPA: Integer; aProbenAnalyseFields: array of TProbenAnalyseFields; aHoneytraceStatus: array of THoneytraceActive): Boolean;
 begin
@@ -2359,6 +2361,5 @@ begin
 end;
 
 end.
-
 
 

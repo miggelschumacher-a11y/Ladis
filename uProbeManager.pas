@@ -114,6 +114,7 @@ type
     procedure DelPruefsatz(aPruefsatz: TPruefsatz; aLadisActionContext: TLadisActionContext);
     procedure SaveProtokoll;
     procedure RepairProben(aNurPruefen: Boolean);
+    procedure DelProbenAnalysenPA(aPA_ProbenanalysenListe: TProbenAnalysePA_Liste);
     procedure DoProbenAnalysenPA(aPA_ProbenanalysenListe: TProbenAnalysePA_Liste; aAnwenderNr: Integer; const aPruefAuftragDruckPI: string; aMessageWin: THandle);
     procedure CopyPA_DB_ID(aQuellPA_ProbenanalysenListe, aZielPA_ProbenanalysenListe: TProbenAnalysePA_Liste);
     procedure SetPA_DB_ID(aPA_ProbenanalysenListe: TProbenAnalysePA_Liste); overload;
@@ -1105,6 +1106,35 @@ begin
   then AddProtokoll( Format('Datei: "%s" -> Probe gelöscht - PI %s ist mehrfach vorhanden! Satz-Nr: %d',[aProbe.Datei,aProbe.GetPI,aProbe.SatzNr])
                     ,true // Doppelten Eintrag zulassen
                     );
+end;
+
+procedure TProbeManager.DelProbenAnalysenPA(aPA_ProbenanalysenListe: TProbenAnalysePA_Liste);
+const
+  cNichtAktiv = 0;
+var
+  i: Integer;
+  mProbenAnalysePA_Ptr: TProbenAnalysePA;
+begin
+  if(aPA_ProbenanalysenListe.Count <= 0)
+  then exit;
+
+  for I := 0 to aPA_ProbenanalysenListe.Count - 1
+  do begin
+    mProbenAnalysePA_Ptr := TProbenAnalysePA(aPA_ProbenanalysenListe[i]);
+    if fProbeData.LadePA_MD_PAU(IntToStr(mProbenAnalysePA_Ptr.PI),
+                                mProbenAnalysePA_Ptr.AnalyseAsInt,
+                                mProbenAnalysePA_Ptr.ULfd)
+    then begin
+      fProbeData.qrPA_MD.First;
+      while not fProbeData.qrPA_MD.Eof
+      do begin
+        //fProbeData.!!!!!!!!!! LoeschePA_ID(fProbeData.qrPA_MD.FieldByName('SafePA_ID').AsInteger);
+        fProbeData.qrPA_MD.Next;
+      end;//while
+    end;//if
+  end;//for
+
+ fProbeData.qrPA_MD.Close;
 end;
 
 procedure TProbeManager.DelPruefsatz(aPruefsatz: TPruefsatz; aLadisActionContext: TLadisActionContext);
